@@ -4,6 +4,14 @@ extends RefCounted
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
 const KEYS := ["M1", "Q", "E", "R", "SHIFT"]
+const KEY_ACTS := ["ataque", "q", "e", "r", "dash"]   # ações de nucleo/controles.gd na ordem de KEYS
+const CTRL := preload("res://nucleo/controles.gd")
+
+
+# nome da tecla escolhida pelo jogador (ou do botão do controle, se estiver jogando com ele)
+static func key_name(g, idx: int) -> String:
+	var n := CTRL.curto(g.settings, KEY_ACTS[idx])
+	return KEYS[idx] if n == "—" else n
 const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55}
 const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2)}
 
@@ -289,11 +297,11 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		var kr := Rect2(c.x - 13.0, c.y + r - 3.0, 26.0, 11.0)
 		g.draw_rect(kr, Color(0.05, 0.05, 0.09, 0.95))
 		g.draw_rect(kr, GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
-		text(g, KEYS[idx], Vector2(kr.position.x, kr.position.y + 9.0), 7 if idx == 4 else 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+		text(g, key_name(g, idx), Vector2(kr.position.x, kr.position.y + 9.0), 7 if idx == 4 else 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
 		return
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), Color(0.05, 0.05, 0.09, 0.95))
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
-	text(g, KEYS[idx], Vector2(c.x - 15.0, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 30.0)
+	text(g, key_name(g, idx), Vector2(c.x - 15.0, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 30.0)
 	text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
 
@@ -611,7 +619,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
 	var kb := Rect2(r.position.x + 12.0, r.position.y + 10.0, 42.0, 18.0)
 	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
 	g.draw_rect(kb, col, false, 1.0)
-	text(g, KEYS[idx], Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
+	text(g, key_name(g, idx), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
 	text(g, str(S.get("nome", "?")), Vector2(r.position.x + 62.0, r.position.y + 25.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
 	text(g, SK_LABEL[idx].to_upper(), Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))

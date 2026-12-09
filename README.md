@@ -13,6 +13,12 @@
 ## Controles
 WASD mover | mouse mira (o personagem olha para o cursor) | M1 básico | Q / E / R skills | SHIFT dash | ESC volta ao menu
 
+Pings (como no LoL): G ou ALT + clique faz ping (em cima de inimigo vira ATACAR); segure G (ou ALT + clique) e arraste para a roda: cima A CAMINHO, direita AJUDA, baixo SUMIU, esquerda PERIGO. V = perigo/recuar direto. Na rede só o seu time vê.
+
+Todas as teclas mudam em Configurações > Teclas e controle (fica salvo no PC). Controle (Xbox/PlayStation/genérico): analógico esquerdo anda, direito mira, RT básico, LB Q, RB E, LT R, A dash, B cancela mira, D-pad pings (↑ ping, ← perigo, → a caminho, ↓ sumiu), Y ajuda, SELECT placar, START pausa. Nos menus o analógico mexe a setinha e A clica.
+
+Com rede, a latência aparece no canto de baixo (verde até 60 ms).
+
 ## Estrutura (v51)
 Veja `ARCHITECTURE.md` (módulos e interfaces) e `COMO_MODIFICAR.md` (receitas sem IA).
 - `main.gd`        porta de entrada: loop, telas, física, bot, entrada (chama os módulos abaixo)
@@ -40,7 +46,7 @@ logo abaixo do nome, acima do personagem, no HUD e nas barras do topo.
 - Conquistas viram títulos (aba CONQUISTAS do hub, clique para usar). Edite `data/conquistas.json` para criar ou mudar conquistas sem IA.
 - Maestria por herói: cada partida dá XP de maestria; os níveis e os títulos de maestria ficam no mesmo arquivo.
 - Contas ADM: coloque o nome da conta em `data/adm.json`. Na partida ou no treino, F1 abre o painel ADM (vida infinita, sem recarga, ult cheia, bots parados, velocidade do jogo, curar, gerar boneco, editor de balanceamento ao vivo com botão de salvar no `balance.json`). Partidas com o painel usado não contam no perfil.
-- Sala de treino (hub > TREINAR ou T): bonecos com DPS, dano total e maior golpe. 1-4 troca de herói lá dentro, T põe boneco no mouse, Y tira, G faz andar, V vida infinita, C sem recarga, X zera.
+- Sala de treino (hub > TREINAR ou T): bonecos com DPS, dano total e maior golpe. 1-4 troca de herói lá dentro, T põe boneco no mouse, Y tira, B faz andar, N vida infinita, C sem recarga, X zera.
 
 ### Arena do céu
 - Arena nova, cerca de 2x maior, com a câmera seguindo o jogador. A ilha fica separada do céu: nuvens passam devagar, ilhas flutuam ao fundo e nuvens cruzam na frente da base.
