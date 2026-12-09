@@ -23,18 +23,48 @@ static func text(g, s: String, pos: Vector2, size: int, col: Color, align: Horiz
 	g.draw_string(f, pos, s, align, w, size, col)
 
 
-# ---------------------------------------------------------------- botões elegantes
-# fonte com serifa do sistema (Georgia / Book Antiqua / Times no Windows); sem ela, usa a padrão
-static var _serif: Font = null
+# ---------------------------------------------------------------- fontes do jogo
+# Fontes livres (licença OFL) em assets/fontes/. Para trocar, ponha outro .ttf lá e mude o caminho aqui.
+# - corpo: Barlow Condensed (texto, números, HUD). Vira a fonte padrão do jogo todo em main.gd (_ready).
+# - títulos: Oswald (nomes de herói, botões, cabeçalhos).
+const FONTE_CORPO := "res://assets/fontes/BarlowCondensed-Medium.ttf"
+const FONTE_TITULO := "res://assets/fontes/Oswald.ttf"
+const PESO_TITULO := 600   # Oswald vai de 200 (fino) a 700 (grosso)
 
+static var _body: Font = null
+static var _title: Font = null
+
+static func body_font() -> Font:
+	if _body == null:
+		var f = load(FONTE_CORPO)
+		_body = f if f is Font else ThemeDB.fallback_font
+	return _body
+
+
+static func title_font() -> Font:
+	if _title == null:
+		var base = load(FONTE_TITULO)
+		if not base is Font:
+			return ThemeDB.fallback_font
+		var fv := FontVariation.new()
+		fv.base_font = base
+		fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): PESO_TITULO}
+		_title = fv
+	return _title
+
+
+# texto com a fonte de título (mesmos parâmetros de text)
+static func title(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = true) -> void:
+	var f := title_font()
+	if outline:
+		g.draw_string_outline(f, pos, s, align, w, size, maxi(2, size / 6), Color(0, 0, 0, 0.85))
+	g.draw_string(f, pos, s, align, w, size, col)
+
+
+# ---------------------------------------------------------------- botões elegantes
+# os botões e títulos "gravados" usam a fonte de título
 static func serif() -> Font:
-	if _serif == null:
-		var sf := SystemFont.new()
-		sf.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Book Antiqua", "Palatino Linotype", "Georgia", "Times New Roman", "DejaVu Serif", "Liberation Serif", "serif"])
-		sf.font_weight = 600
-		sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		_serif = sf
-	return _serif
+	return title_font()
 
 
 static func text_serif(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, spacing: int = 2) -> void:

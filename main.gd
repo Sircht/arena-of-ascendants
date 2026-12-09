@@ -314,6 +314,7 @@ var sel_anim := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
 	bal_err = load_balance()
 	if bal_err != "":

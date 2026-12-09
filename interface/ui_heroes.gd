@@ -344,8 +344,8 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 	var y := 136.0
 	for ln in lore_lines(g, cls):
 		var s := "“%s”" % ln
-		g.draw_multiline_string(UI.serif(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
-		y += UI.serif().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
+		g.draw_multiline_string(UI.body_font(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
+		y += UI.body_font().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
 	if y < 200.0:
 		g.draw_multiline_string(f, Vector2(592, y + 2), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
 	# ---- atributos

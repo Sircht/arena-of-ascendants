@@ -1,7 +1,7 @@
 extends RefCounted
-# Tela de seleção de herói (inspirada no layout de seleção de jogos como BAPBAP):
-# nome grande à esquerda, arte grande no centro, ícones de skill com descrição à direita,
-# faixa de retratos inclinados embaixo, modo 1x1 / 3x3 no topo e botão PRONTO.
+# Tela de seleção de herói, no formato de "página do herói": palco com nome enorme, citação da
+# história e atributos à esquerda e o herói grande à direita; faixa inclinada com as habilidades;
+# embaixo, como jogar + habilidade escolhida e a grade de HERÓIS com o botão PRONTO.
 # Todos os números mostrados vêm de data/balance.json (mudou lá, muda aqui).
 
 const UI := preload("res://interface/ui.gd")
@@ -27,20 +27,18 @@ static func logout_rect() -> Rect2:
 	return Rect2(870.0, 56.0, 76.0, 22.0)
 
 static func card_rect(g, i: int) -> Rect2:
-	var n: int = g.ORDER.size()
-	var w := 62.0
-	var gap := 8.0
-	var x0 := 480.0 - (n * w + (n - 1) * gap) * 0.5
-	return Rect2(x0 + i * (w + gap), 478.0, w, 96.0)
+	# grade de retratos inclinados (canto de baixo à direita)
+	return Rect2(566.0 + i * 74.0, 434.0, 64.0, 80.0)
 
 static func skill_rect(i: int) -> Rect2:
-	return Rect2(668.0 + i * 54.0, 214.0, 46.0, 46.0)
+	# fileira de ícones em cima da faixa (o 1º quadrado é o retrato do herói)
+	return Rect2(108.0 + i * 60.0, 350.0, 52.0, 52.0)
 
 static func ready_rect() -> Rect2:
-	return Rect2(770.0, 520.0, 172.0, 52.0)
+	return Rect2(770.0, 530.0, 172.0, 50.0)
 
 static func arrow_rect(i: int) -> Rect2:
-	return Rect2(8.0 if i == 0 else 916.0, 270.0, 36.0, 70.0)
+	return Rect2(420.0 if i == 0 else 904.0, 170.0, 36.0, 70.0)
 
 
 # ---------------------------------------------------------------- estado
@@ -203,184 +201,318 @@ static func logo(g) -> void:
 	UI.text(g, "PVP", Vector2(40, 64), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 92.0)
 
 
+const CREAM := Color(0.98, 0.93, 0.8)          # títulos e barras cheias
+const TEAL := Color(0.3, 0.83, 0.85)           # faixa e molduras (cor do Santuário)
+const DEEP := Color(0.025, 0.075, 0.09)        # fundo da parte de baixo
+const STAT_PT := ["VIDA", "VELOCIDADE", "DANO", "ALCANCE"]
+
+
+# Layout (960 x 600), de cima para baixo:
+#   topo: logo, modo, bots, conta
+#   palco: nome enorme, frase da história, atributos à esquerda; herói grande à direita
+#   faixa azul inclinada com o retrato + 5 habilidades (passe o mouse ou W/S para ver)
+#   embaixo: como jogar e a habilidade escolhida à esquerda; grade de HERÓIS, time e PRONTO à direita
 static func draw(g) -> void:
 	var t: float = Time.get_ticks_msec() / 1000.0
 	var cls: String = g.my_cls
 	var col: Color = UI.CLS_COL[cls]
 	var data: Dictionary = g.BAL.get(cls, {})
 	var mp: Vector2 = g.get_global_mouse_position()
-	bg(g, col)
+	var slide := SPL.ease_out(g.sel_anim / 0.3)
+	draw_stage_bg(g, col, t)
+	draw_top(g, mp)
+	draw_hero_art(g, cls, col, t)
+	draw_identity(g, cls, col, data, slide)
+	draw_band(g, cls, col, mp, t)
+	draw_skill_info(g, cls, col, data, mp)
+	draw_roster(g, cls, mp)
+	draw_team(g, cls)
+	draw_ready(g, mp, t)
+	if g.bal_err != "":
+		UI.text(g, g.bal_err, Vector2(0, 116), 11, Color(1, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	UI.text(g, "M: modo   ·   1-5 ou A/D: herói   ·   W/S: habilidade   ·   ENTER: pronto   ·   ESC: voltar", Vector2(40, 594), 11, Color(0.55, 0.7, 0.72))
+
+
+# céu e ilha do Santuário ao fundo, puxados para o azul, e a parte de baixo escura
+static func draw_stage_bg(g, col: Color, t: float) -> void:
+	g.draw_bg(0.35)
+	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.2, 0.24, 0.32))
+	# névoa da selva/ruínas: escurece as bordas e deixa o centro do herói aceso
+	for k in range(7):
+		g.draw_circle(Vector2(660, 230), 300.0 - k * 38.0, Color(col.r * 0.5 + 0.15, col.g * 0.5 + 0.4, col.b * 0.5 + 0.42, 0.018 + k * 0.006))
+	g.draw_polygon(PackedVector2Array([Vector2(0, 64), Vector2(470, 64), Vector2(380, 390), Vector2(0, 390)]),
+		PackedColorArray([Color(0.01, 0.05, 0.06, 0.82), Color(0.01, 0.05, 0.06, 0.0), Color(0.01, 0.05, 0.06, 0.0), Color(0.01, 0.05, 0.06, 0.82)]))
+	UI.embers(g, t, 22, Rect2(380, 60, 580, 320))
+	# parte de baixo
+	var low := PackedVector2Array([Vector2(-10, 394), Vector2(970, 372), Vector2(970, 610), Vector2(-10, 610)])
+	g.draw_polygon(low, PackedColorArray([DEEP, DEEP, Color(0.015, 0.045, 0.055), Color(0.015, 0.045, 0.055)]))
+	for k in range(5):
+		g.draw_circle(Vector2(250, 470), 260.0 - k * 45.0, Color(TEAL.r, TEAL.g, TEAL.b, 0.012))
+
+
+static func draw_top(g, mp: Vector2) -> void:
+	g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(960, 0), Vector2(960, 86), Vector2(0, 86)]),
+		PackedColorArray([Color(0.01, 0.04, 0.05, 0.95), Color(0.01, 0.04, 0.05, 0.95), Color(0.01, 0.04, 0.05, 0.0), Color(0.01, 0.04, 0.05, 0.0)]))
 	logo(g)
-	# ---- topo: modos, dificuldade, conta
-	for side in range(2):
-		for k in range(5 if side == 0 else 3):
-			var x0 := (366.0 - k * 14.0) if side == 0 else (616.0 + k * 14.0)
-			g.draw_colored_polygon(PackedVector2Array([Vector2(x0, 31), Vector2(x0 + 9, 31), Vector2(x0 + 6, 38), Vector2(x0 - 3, 38)]), Color(0.35, 0.4, 0.75, 0.8))
 	for i in range(3):
 		var r := mode_rect(i)
 		var on: bool = g.mode == MODES[i]
 		var hov := r.has_point(mp)
 		var shape := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(8, 0), Vector2(r.position.x, r.end.y)])
-		g.draw_colored_polygon(shape, Color(0.25, 0.32, 0.75) if on else (Color(0.13, 0.15, 0.25) if hov else Color(0.08, 0.09, 0.15)))
-		g.draw_polyline(shape + PackedVector2Array([shape[0]]), Color.WHITE if on else Color(0.35, 0.4, 0.6), 2.0)
-		UI.text(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 24), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		g.draw_colored_polygon(shape, TEAL.darkened(0.35) if on else (Color(0.06, 0.16, 0.19) if hov else Color(0.03, 0.09, 0.11, 0.9)))
+		g.draw_polyline(shape + PackedVector2Array([shape[0]]), CREAM if on else Color(TEAL, 0.45), 2.0)
+		UI.title(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 25), 17, CREAM if on else Color(0.8, 0.9, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": "TODOS CONTRA TODOS · %d JOGADORES · CARTAS" % g.ffa_n}.get(g.mode, "")
-	UI.text(g, sub, Vector2(380, 66), 10, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 222.0)
+	UI.text(g, sub, Vector2(380, 68), 12, Color(0.7, 0.85, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 222.0)
+	UI.text(g, "BOTS", Vector2(640, 17), 11, Color(0.7, 0.85, 0.86))
 	for i in range(3):
 		var r := diff_rect(i)
 		var on: bool = g.diff == i
-		g.draw_rect(r, Color(0.25, 0.2, 0.08) if on else Color(0.08, 0.09, 0.15))
-		g.draw_rect(r, GOLD if on else Color(0.3, 0.33, 0.5), false, 1.5)
-		UI.text(g, g.DIFF_NAMES[i], Vector2(r.position.x, r.position.y + 18), 12, GOLD if on else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	UI.text(g, "BOTS", Vector2(640, 16), 9, Color(0.75, 0.78, 0.9))
+		g.draw_rect(r, Color(0.25, 0.2, 0.08) if on else Color(0.03, 0.09, 0.11, 0.9))
+		g.draw_rect(r, GOLD if on else Color(TEAL, 0.4), false, 1.5)
+		UI.text(g, g.DIFF_NAMES[i], Vector2(r.position.x, r.position.y + 18), 14, GOLD if on else CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var who: String = g.acc_name + ("  <%s>" % g.acc_title if g.acc_title != "" else "")
-	UI.text(g, who, Vector2(680, 72), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 184.0, true)
+	UI.text(g, who, Vector2(680, 72), 13, CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 184.0, true)
 	var lr := logout_rect()
-	g.draw_rect(lr, Color(0.12, 0.13, 0.2) if lr.has_point(mp) else Color(0.08, 0.09, 0.15))
-	UI.text(g, "< VOLTAR", Vector2(lr.position.x, lr.position.y + 16), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
-	# ---- centro: arte grande do herói (entra com "pop" e alterna pose de ataque)
+	g.draw_rect(lr, Color(0.06, 0.16, 0.19) if lr.has_point(mp) else Color(0.03, 0.09, 0.11, 0.9))
+	g.draw_rect(lr, Color(TEAL, 0.4), false, 1.0)
+	UI.text(g, "< VOLTAR", Vector2(lr.position.x, lr.position.y + 16), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
+
+
+# o herói grande, à direita do palco; a cada 4 s faz a pose de ataque
+static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	var pop := SPL.back_out(g.sel_anim / 0.35)
 	var frame := "idle"
 	var idl = g.FR[cls]["idle"]
-	if idl is Array:
-		frame = idl[int(t * 4.0) % idl.size()]
-	else:
-		frame = idl
+	frame = idl[int(t * 4.0) % idl.size()] if idl is Array else idl
 	var cyc := fmod(g.sel_anim, 4.0)
-	if g.sel_anim > 0.5 and cyc > 3.2:
+	var posing: bool = g.sel_anim > 0.5 and cyc > 3.0
+	if posing:
 		frame = SPL.POSE[cls]
-	var h: float = 390.0 * pop if frame != SPL.POSE[cls] else SPL.POSE_H[cls] * 1.45 * pop
-	var bob := sin(t * 2.2) * 5.0
-	var foot := 470.0 + bob
-	g.draw_set_transform(Vector2(480, 470), 0.0, Vector2(1.0, 0.22))
-	g.draw_circle(Vector2.ZERO, 150.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 165.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.5), 4.0)
+	var h: float = (SPL.POSE_H[cls] * 1.2 if posing else 330.0) * pop
+	var cx := 664.0
+	var foot := 372.0 + sin(t * 2.2) * 4.0
+	# arte pintada opcional: se existir assets/<classe>/selecao.png, ela entra no lugar do sprite
+	var art := painted_art(g, cls)
+	if art != null:
+		var ah := 330.0 * pop
+		var aw := ah * art.get_width() / float(art.get_height())
+		g.draw_texture_rect(art, Rect2(cx - aw * 0.5, foot - ah, aw, ah), false)
+		return
+	g.draw_set_transform(Vector2(cx, 372), 0.0, Vector2(1.0, 0.2))
+	g.draw_circle(Vector2.ZERO, 140.0, Color(0, 0, 0, 0.45))
+	g.draw_arc(Vector2.ZERO, 156.0, 0.0, TAU, 64, Color(col, 0.45), 4.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01:
 		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
 		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
-			g.draw_spr(cls, frame, 480.0 + d.x, foot + d.y, h, false, glow)
-		g.draw_spr(cls, frame, 480.0, foot, h, false, Color.WHITE)
+			g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
+		g.draw_spr(cls, frame, cx, foot, h, false, Color.WHITE)
 		var fl := maxf(0.0, 1.0 - g.sel_anim / 0.2)
 		if fl > 0.0:
-			g.draw_spr(cls, frame, 480.0, foot, h, false, Color(3, 3, 3, fl))
-	# ---- esquerda: nome, papel, atributos e frase
-	var hero: String = str(data.get("heroi", cls)).to_upper()
-	var slide := SPL.ease_out(g.sel_anim / 0.3)
-	var lx := 60.0 - (1.0 - slide) * 40.0
-	UI.text(g, hero, Vector2(lx, 170), 50, Color(1, 1, 1, slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "%s  ·  %s" % [data.get("nome", ""), data.get("papel", "")], Vector2(lx + 2, 192), 15, Color(col.r, col.g, col.b, slide).lightened(0.25), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var dif := int(data.get("dificuldade", 1))
-	UI.text(g, "Dificuldade", Vector2(lx + 2, 214), 10, Color(0.75, 0.78, 0.9))
-	for k in range(3):
-		var c := Vector2(lx + 80 + k * 16, 210)
-		var star := PackedVector2Array()
-		for j in range(10):
-			var rr := 6.5 if j % 2 == 0 else 2.8
-			var an := -PI * 0.5 + TAU * j / 10.0
-			star.append(c + Vector2(cos(an), sin(an)) * rr)
-		g.draw_colored_polygon(star, GOLD if k < dif else Color(0.25, 0.27, 0.35))
-	var sv := stat_values(g, cls)
-	for i in range(sv.size()):
-		var y := 236.0 + i * 26.0
-		UI.text(g, sv[i][0], Vector2(lx + 2, y + 9), 10, Color(0.8, 0.82, 0.92))
-		var bar := Rect2(lx + 82, y, 150, 10)
-		var bar_poly := PackedVector2Array([bar.position + Vector2(4, 0), Vector2(bar.end.x + 4, bar.position.y), Vector2(bar.end.x, bar.end.y), Vector2(bar.position.x, bar.end.y)])
-		g.draw_colored_polygon(bar_poly, Color(0.12, 0.13, 0.2))
-		var w: float = bar.size.x * sv[i][1] * slide
-		g.draw_colored_polygon(PackedVector2Array([bar.position + Vector2(4, 0), Vector2(bar.position.x + w + 4, bar.position.y), Vector2(bar.position.x + w, bar.end.y), Vector2(bar.position.x, bar.end.y)]), col.lightened(0.15))
-	g.draw_line(Vector2(lx + 2, 362), Vector2(lx + 150, 362), Color(0.35, 0.42, 0.8), 3.0)
-	UI.text(g, "RESUMO", Vector2(lx + 2, 354), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(lx + 2, 382), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, 230.0, 12, -1, Color(0.85, 0.87, 0.95))
-	# time (3x3): você + 2 bots; durante o "PRONTO" a roleta sorteia os aliados
-	if g.mode == "3x3":
-		UI.text(g, "SEU TIME", Vector2(lx + 2, 428), 11, Color(0.6, 0.8, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		for i in range(3):
-			var r := Rect2(lx + 2 + i * 48, 436, 40, 40)
-			var c2: String = cls
-			var known := i == 0
-			if i > 0 and g.sel_phase == "lock":
-				var reveal: bool = g.sel_t > 0.45 + i * 0.3
-				c2 = g.ally_cls[i - 1] if reveal else g.ORDER[int(g.sel_t * 14.0 + i) % g.ORDER.size()]
-				known = true
-			if known:
-				var tex: Texture2D = g.get_tex(c2, "idle")
-				g.draw_rect(r, Color(0.1, 0.11, 0.16))
-				if tex != null:
-					g.draw_texture_rect_region(tex, r, Rect2(0, 0, tex.get_size().x, tex.get_size().x))
-				g.draw_rect(r, UI.CLS_COL[c2], false, 2.0)
-			else:
-				g.draw_rect(r, Color(0.08, 0.09, 0.14))
-				g.draw_rect(r, Color(0.3, 0.33, 0.5), false, 1.5)
-				UI.text(g, "?", Vector2(r.position.x, r.position.y + 28), 20, Color(0.5, 0.55, 0.7), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	# ---- direita: ícones das skills e descrição da selecionada (ou do ícone sob o mouse)
-	var show: int = g.sel_skill
-	for i in range(5):
-		if skill_rect(i).has_point(mp):
-			show = i
-	for i in range(5):
-		var r := skill_rect(i)
-		var c := r.get_center()
-		var on := i == show
-		g.draw_circle(c, 24.0 if on else 21.0, Color(0, 0, 0, 0.8))
-		g.draw_circle(c, 21.0 if on else 19.0, Color(0.18, 0.2, 0.42) if on else Color(0.12, 0.13, 0.25))
-		UI.icon(g, i, c, col.lightened(0.2) if on else col)
-		g.draw_arc(c, 24.0 if on else 21.0, 0.0, TAU, 40, Color.WHITE if on else Color(0.35, 0.4, 0.65), 2.5 if on else 1.5)
-	var sk: Dictionary = data.get("skills", {}).get(SK_KEYS[show], {})
-	var title := "%s  |  %s" % [sk.get("nome", "?"), SK_LABEL[show]]
-	UI.text(g, title, Vector2(682, 296), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
-	var kb := Rect2(640, 282, 36, 18)
-	g.draw_rect(kb, Color(0.25, 0.32, 0.75))
-	UI.text(g, UI.KEYS[show], Vector2(kb.position.x, kb.position.y + 13), 10 if show == 4 else 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(640, 320), str(sk.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 300.0, 12, -1, Color(0.9, 0.91, 0.97))
-	var dh := ThemeDB.fallback_font.get_multiline_string_size(str(sk.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, 300.0, 12).y
-	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show), Vector2(640, 320 + dh + 14.0), 300.0, col)
-	# ---- setas laterais
+			g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
 	for i in range(2):
 		var r := arrow_rect(i)
 		var c := r.get_center()
 		var s := -1.0 if i == 0 else 1.0
-		var ac := Color.WHITE if r.has_point(mp) else Color(0.7, 0.72, 0.8)
-		g.draw_polyline(PackedVector2Array([c + Vector2(-8 * s, -24), c + Vector2(10 * s, 0), c + Vector2(-8 * s, 24)]), ac, 6.0)
-	# ---- faixa de retratos inclinados
+		var ac := CREAM if r.has_point(mp_of(g)) else Color(0.6, 0.78, 0.8, 0.8)
+		g.draw_polyline(PackedVector2Array([c + Vector2(-8 * s, -24), c + Vector2(10 * s, 0), c + Vector2(-8 * s, 24)]), Color(0, 0, 0, 0.6), 9.0)
+		g.draw_polyline(PackedVector2Array([c + Vector2(-8 * s, -24), c + Vector2(10 * s, 0), c + Vector2(-8 * s, 24)]), ac, 5.0)
+
+
+static var _art := {}
+
+static func painted_art(g, cls: String) -> Texture2D:
+	if not _art.has(cls):
+		var path := "res://assets/%s/selecao.png" % cls
+		_art[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
+	return _art[cls]
+
+
+static func mp_of(g) -> Vector2:
+	return g.get_global_mouse_position()
+
+
+# nome enorme, classe e papel, frase da história numa caixa de citação e as barras de atributo
+static func draw_identity(g, cls: String, col: Color, data: Dictionary, slide: float) -> void:
+	var lx := 40.0 - (1.0 - slide) * 40.0
+	var hero: String = str(data.get("heroi", cls)).to_upper()
+	UI.title(g, hero, Vector2(lx, 138), 56, Color(CREAM, slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var sub := "%s  ·  %s" % [data.get("nome", ""), data.get("papel", "")]
+	UI.text(g, sub, Vector2(lx + 2, 163), 18, Color(col.lightened(0.35), slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var sw := UI.body_font().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var dif := int(data.get("dificuldade", 1))
+	for k in range(3):
+		star(g, Vector2(lx + sw + 22 + k * 16, 157), GOLD if k < dif else Color(0.2, 0.3, 0.33))
+	# citação: a primeira frase da história do herói (data/dicas.json -> lore)
+	var lore: Array = lore_lines(g, cls)
+	var quote: String = str(lore[0]) if lore.size() > 0 else str(data.get("frase", ""))
+	var box := Rect2(lx, 178, 350, 76)
+	g.draw_rect(box, Color(0.02, 0.08, 0.1, 0.78))
+	g.draw_rect(box, Color(TEAL, 0.55), false, 1.0)
+	UI.title(g, "“", Vector2(box.position.x - 6, box.position.y + 22), 40, TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	UI.title(g, "”", Vector2(box.end.x - 12, box.end.y + 22), 40, TEAL, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	var f := UI.body_font()
+	g.draw_multiline_string(f, Vector2(box.position.x + 16, box.position.y + 24), quote, HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 30.0, 15, 3, Color(CREAM, slide))
+	UI.text(g, "— Crônicas do Santuário", Vector2(box.position.x, box.end.y - 8), 12, Color(0.6, 0.8, 0.82, slide), HORIZONTAL_ALIGNMENT_RIGHT, box.size.x - 14.0)
+	# atributos com porcentagem
+	var sv := stat_values(g, cls)
+	for i in range(sv.size()):
+		var y := 266.0 + i * 19.0
+		UI.title(g, STAT_PT[i], Vector2(lx, y + 10), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+		var bar := Rect2(lx + 96, y, 220, 11)
+		g.draw_rect(bar, Color(0.02, 0.06, 0.07, 0.9))
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(sv[i][1]) * slide, bar.size.y)), CREAM)
+		g.draw_rect(bar, Color(TEAL, 0.5), false, 1.0)
+		UI.text(g, "%d%%" % int(round(float(sv[i][1]) * 100.0)), Vector2(bar.end.x + 8, y + 10), 13, CREAM)
+
+
+static func star(g, c: Vector2, color: Color) -> void:
+	var pts := PackedVector2Array()
+	for j in range(10):
+		var rr := 6.5 if j % 2 == 0 else 2.8
+		var an := -PI * 0.5 + TAU * j / 10.0
+		pts.append(c + Vector2(cos(an), sin(an)) * rr)
+	g.draw_colored_polygon(pts, color)
+
+
+# faixa inclinada atravessando a tela com o retrato e as 5 habilidades em cima
+static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void:
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 386), Vector2(970, 364), Vector2(970, 374), Vector2(-10, 396)]), TEAL)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 396), Vector2(970, 374), Vector2(970, 378), Vector2(-10, 400)]), TEAL.darkened(0.5))
+	# retrato do herói (1º quadrado)
+	var pr := Rect2(40, 350, 52, 52)
+	UI.portrait(g, cls, pr)
+	g.draw_rect(pr, CREAM, false, 2.0)
+	var show := shown_skill(g, mp)
+	for i in range(5):
+		var r := skill_rect(i)
+		var on := i == show
+		var c := r.get_center()
+		var top := Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) if on else Color(col.r * 0.32, col.g * 0.32, col.b * 0.32)
+		UI.panel_bg(g, r, top, Color(col.r * 0.14, col.g * 0.14, col.b * 0.14))
+		UI.icon(g, i, c, col.lightened(0.45) if on else col.lightened(0.1))
+		g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
+		g.draw_rect(r, CREAM if on else col.darkened(0.1), false, 2.0 if on else 1.0)
+		# tecla no canto
+		var kw := 16.0 if i < 4 else 30.0
+		var kb := Rect2(r.end.x - kw, r.end.y - 13, kw, 13)
+		g.draw_rect(kb, Color(0, 0, 0, 0.75))
+		UI.text(g, UI.KEYS[i], Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
+		if on:
+			# setinha embaixo do ícone escolhido, como no site de referência
+			var bx := c.x
+			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 8, r.end.y + 3), Vector2(bx + 8, r.end.y + 3), Vector2(bx, r.end.y + 11)]), CREAM)
+
+
+static func shown_skill(g, mp: Vector2) -> int:
+	for i in range(5):
+		if skill_rect(i).has_point(mp):
+			return i
+	return g.sel_skill
+
+
+# embaixo à esquerda: como jogar (frase) e a habilidade escolhida com os números do balance.json
+static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2) -> void:
+	var x := 40.0
+	var w := 480.0
+	var f := UI.body_font()
+	UI.title(g, "COMO JOGAR", Vector2(x, 438), 22, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	g.draw_multiline_string(f, Vector2(x, 458), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, w, 15, 2, Color(0.82, 0.9, 0.9))
+	var show := shown_skill(g, mp)
+	var sk: Dictionary = data.get("skills", {}).get(SK_KEYS[show], {})
+	var kb := Rect2(x, 474, 40, 18)
+	g.draw_rect(kb, col.darkened(0.35))
+	g.draw_rect(kb, col.lightened(0.2), false, 1.0)
+	UI.text(g, UI.KEYS[show], Vector2(kb.position.x, kb.end.y - 3), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
+	UI.title(g, str(sk.get("nome", "?")), Vector2(x + 48, 490), 18, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	var nw := UI.title_font().get_string_size(str(sk.get("nome", "?")), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	UI.text(g, SK_LABEL[show].to_upper(), Vector2(x + 56 + nw, 489), 13, TEAL)
+	var desc := str(sk.get("desc", ""))
+	g.draw_multiline_string(f, Vector2(x, 510), desc, HORIZONTAL_ALIGNMENT_LEFT, w, 14, 2, Color(0.92, 0.94, 0.95))
+	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w, 14).y, 34.0)
+	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show).slice(0, 3), Vector2(x, 510 + dh + 10.0), w, col)
+
+
+# embaixo à direita: aba HERÓIS e os retratos inclinados (clique ou 1-5)
+static func draw_roster(g, cls: String, mp: Vector2) -> void:
+	var tab := PackedVector2Array([Vector2(556, 404), Vector2(668, 402), Vector2(656, 428), Vector2(556, 430)])
+	g.draw_colored_polygon(tab, Color(0.02, 0.07, 0.08))
+	g.draw_colored_polygon(PackedVector2Array([Vector2(556, 400), Vector2(670, 398), Vector2(670, 402), Vector2(556, 404)]), TEAL)
+	UI.title(g, "HERÓIS", Vector2(566, 425), 20, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	for i in range(g.ORDER.size()):
 		var c3: String = g.ORDER[i]
 		var r := card_rect(g, i)
 		var sel: bool = c3 == cls
 		var hov := r.has_point(mp)
-		var up := -10.0 if sel else (-4.0 if hov else 0.0)
-		var sl := 9.0
+		var up := -6.0 if sel else (-3.0 if hov else 0.0)
+		var sl := 10.0
 		var pts := PackedVector2Array([r.position + Vector2(sl, up), Vector2(r.end.x, r.position.y + up), Vector2(r.end.x - sl, r.end.y + up), Vector2(r.position.x, r.end.y + up)])
-		g.draw_colored_polygon(pts, UI.CLS_COL[c3].darkened(0.55))
+		var cc: Color = UI.CLS_COL[c3]
+		g.draw_polygon(pts, PackedColorArray([cc.darkened(0.45), cc.darkened(0.45), Color(0.03, 0.08, 0.1), Color(0.03, 0.08, 0.1)]))
 		var tex: Texture2D = g.get_tex(c3, "idle")
 		if tex != null:
-			# recorte do rosto/tronco no formato do card
-			var aspect := r.size.x / r.size.y
-			var tw := tex.get_size().x
-			var th := tex.get_size().y
-			var uw := 0.78
-			var uh := minf(1.0, uw * tw / aspect / th)
-			var u0 := 0.5 - uw * 0.5
-			var uvs := PackedVector2Array([Vector2(u0 + uw * sl / r.size.x, 0), Vector2(u0 + uw, 0), Vector2(u0 + uw - uw * sl / r.size.x, uh), Vector2(u0, uh)])
-			var mod := Color.WHITE if sel or hov else Color(0.62, 0.62, 0.7)
+			# recorte do rosto (mesmo recorte dos retratos do jogo), esticado no formato do card
+			var src := UI.face_rect(g, c3, tex)
+			var ts := tex.get_size()
+			var asp := r.size.x / r.size.y
+			var sh := src.size.y
+			var sw2 := sh * asp
+			var sx := src.get_center().x - sw2 * 0.5
+			var u0 := sx / ts.x
+			var u1 := (sx + sw2) / ts.x
+			var v0 := src.position.y / ts.y
+			var v1 := (src.position.y + sh) / ts.y
+			var du := (u1 - u0) * sl / r.size.x
+			var uvs := PackedVector2Array([Vector2(u0 + du, v0), Vector2(u1, v0), Vector2(u1 - du, v1), Vector2(u0, v1)])
+			var mod := Color.WHITE if sel or hov else Color(0.6, 0.66, 0.7)
 			g.draw_polygon(pts, PackedColorArray([mod, mod, mod, mod]), uvs, tex)
-		g.draw_polyline(pts + PackedVector2Array([pts[0]]), GOLD if sel else (Color.WHITE if hov else Color(0.08, 0.08, 0.12)), 4.0 if sel else 2.0)
-		var nb := Rect2(r.position.x - 4, r.end.y + up - 12, 16, 16)
-		g.draw_rect(nb, Color.WHITE)
-		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.position.y + 13), 12, INK, HORIZONTAL_ALIGNMENT_CENTER, 16.0)
-		if sel:
-			g.draw_rect(Rect2(r.position.x + 6, r.end.y + up + 4, r.size.x - 12, 3), GOLD)
-	# ---- botão PRONTO
+		g.draw_polyline(pts + PackedVector2Array([pts[0]]), CREAM if sel else (TEAL if hov else Color(TEAL, 0.35)), 3.0 if sel else 1.5)
+		var nb := Rect2(r.position.x - 3, r.end.y + up - 13, 15, 15)
+		g.draw_rect(nb, CREAM if sel else Color(0.02, 0.07, 0.08))
+		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 2), 13, INK if sel else CREAM, HORIZONTAL_ALIGNMENT_CENTER, nb.size.x)
+		var nm: String = str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper()
+		UI.text(g, nm, Vector2(r.position.x, r.end.y + 14), 12, CREAM if sel else Color(0.65, 0.78, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+# 3x3: você + 2 bots; durante o "PRONTO" a roleta sorteia os aliados
+static func draw_team(g, cls: String) -> void:
+	if g.mode != "3x3":
+		return
+	UI.title(g, "SEU TIME", Vector2(566, 546), 13, Color(0.6, 0.85, 1.0), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	for i in range(3):
+		var r := Rect2(640 + i * 40, 534, 34, 34)
+		var c2: String = cls
+		var known := i == 0
+		if i > 0 and g.sel_phase == "lock":
+			var reveal: bool = g.sel_t > 0.45 + i * 0.3
+			c2 = g.ally_cls[i - 1] if reveal else g.ORDER[int(g.sel_t * 14.0 + i) % g.ORDER.size()]
+			known = true
+		if known:
+			UI.portrait(g, c2, r)
+		else:
+			g.draw_rect(r, Color(0.02, 0.07, 0.08))
+			g.draw_rect(r, Color(TEAL, 0.4), false, 1.5)
+			UI.title(g, "?", Vector2(r.position.x, r.position.y + 25), 20, Color(0.5, 0.65, 0.7), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, false)
+
+
+static func draw_ready(g, mp: Vector2, t: float) -> void:
 	var rr := ready_rect()
 	var locking: bool = g.sel_phase == "lock"
 	var pulse := 0.5 + 0.5 * sin(t * 5.0)
 	var bp := PackedVector2Array([rr.position + Vector2(12, 0), Vector2(rr.end.x, rr.position.y), rr.end - Vector2(12, 0), Vector2(rr.position.x, rr.end.y)])
 	g.draw_colored_polygon(bp, GOLD.lightened(0.15 * pulse) if not locking else Color(0.3, 0.8, 0.45))
-	g.draw_polyline(bp + PackedVector2Array([bp[0]]), Color.WHITE if rr.has_point(mp) else INK, 3.0)
+	g.draw_polyline(bp + PackedVector2Array([bp[0]]), CREAM if rr.has_point(mp) else INK, 3.0)
 	var lbl := "PRONTO!" if not locking else ("BUSCANDO" + ".".repeat(1 + int(g.sel_t * 6.0) % 3))
-	UI.text(g, lbl, Vector2(rr.position.x, rr.position.y + 34), 22, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
-	if g.bal_err != "":
-		UI.text(g, g.bal_err, Vector2(0, 116), 11, Color(1, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	g.draw_rect(Rect2(14, 574, 18, 16), Color.WHITE)
-	UI.text(g, "M", Vector2(14, 587), 11, INK, HORIZONTAL_ALIGNMENT_CENTER, 18.0)
-	UI.text(g, "troca modo   |   1-4 ou setas: herói   |   ENTER: pronto   |   F5: recarrega balanceamento", Vector2(38, 587), 10, Color(0.75, 0.77, 0.87))
+	UI.title(g, lbl, Vector2(rr.position.x, rr.position.y + 35), 26, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, false)
+
+
+# frases da história (data/dicas.json -> lore); a aba HERÓIS do hub usa as mesmas
+static func lore_lines(g, cls: String) -> Array:
+	if g.dicas_data.is_empty():
+		var f := FileAccess.open("res://data/dicas.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				g.dicas_data = d
+	return g.dicas_data.get("lore", {}).get(cls, [])
