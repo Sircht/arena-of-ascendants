@@ -1,0 +1,117 @@
+{
+ "espada_gelo": {
+  "frames": 9,
+  "w": 269,
+  "h": 158
+ },
+ "arco_fogo_azul": {
+  "frames": 7,
+  "w": 124,
+  "h": 122
+ },
+ "domo_roxo": {
+  "frames": 4,
+  "w": 210,
+  "h": 115
+ },
+ "espada_fogo": {
+  "frames": 4,
+  "w": 62,
+  "h": 125
+ },
+ "impacto_fogo": {
+  "frames": 4,
+  "w": 168,
+  "h": 152
+ },
+ "coluna_fogo": {
+  "frames": 7,
+  "w": 171,
+  "h": 264
+ },
+ "lanca_gelo": {
+  "frames": 10,
+  "w": 452,
+  "h": 273
+ },
+ "raio_slash": {
+  "frames": 4,
+  "w": 190,
+  "h": 135
+ },
+ "corte_fogo": {
+  "frames": 7,
+  "w": 454,
+  "h": 177
+ },
+ "corte_impacto": {
+  "frames": 5,
+  "w": 295,
+  "h": 163
+ },
+ "explosao_gelo": {
+  "frames": 6,
+  "w": 259,
+  "h": 122
+ },
+ "slash_vento": {
+  "frames": 5,
+  "w": 223,
+  "h": 81
+ },
+ "vento_chao": {
+  "frames": 4,
+  "w": 279,
+  "h": 142
+ },
+ "portal_roxo": {
+  "frames": 15,
+  "w": 146,
+  "h": 152
+ },
+ "slash_ciano": {
+  "frames": 5,
+  "w": 84,
+  "h": 88
+ },
+ "bola_fogo": {
+  "frames": 4,
+  "w": 94,
+  "h": 52
+ },
+ "brilho_hit": {
+  "frames": 6,
+  "w": 70,
+  "h": 70
+ },
+ "slash_branco": {
+  "frames": 5,
+  "w": 181,
+  "h": 124
+ },
+ "respingo": {
+  "frames": 5,
+  "w": 127,
+  "h": 78
+ },
+ "flecha_fogo": {
+  "frames": 4,
+  "w": 119,
+  "h": 42
+ },
+ "projetil_sombrio": {
+  "frames": 5,
+  "w": 122,
+  "h": 45
+ },
+ "explosao_roxa": {
+  "frames": 13,
+  "w": 400,
+  "h": 225
+ },
+ "orbe_roxo": {
+  "frames": 32,
+  "w": 145,
+  "h": 81
+ }
+}
