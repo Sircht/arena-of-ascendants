@@ -4,59 +4,68 @@
   "escala": 2.0,
   "obstaculos": [
     {
-      "tipo": "pedestal_cristal",
-      "x": -260,
-      "y": -120
-    },
-    {
-      "tipo": "pedestal_cristal",
-      "x": 260,
-      "y": -120
-    },
-    {
-      "tipo": "pedestal_cristal",
-      "x": -260,
-      "y": 130
-    },
-    {
-      "tipo": "pedestal_cristal",
-      "x": 260,
-      "y": 130
-    },
-    {
-      "tipo": "pilar_runico",
-      "x": -520,
-      "y": -230,
-      "largura": 50,
-      "profundidade": 30
-    },
-    {
-      "tipo": "pilar_runico",
-      "x": 520,
-      "y": -230,
-      "largura": 50,
-      "profundidade": 30
-    },
-    {
-      "tipo": "pilar_runico",
-      "x": -520,
-      "y": 240,
-      "largura": 50,
-      "profundidade": 30
-    },
-    {
-      "tipo": "pilar_runico",
-      "x": 520,
-      "y": 240,
-      "largura": 50,
-      "profundidade": 30
-    },
-    {
-      "tipo": "muro",
+      "tipo": "altar_circular",
       "x": 0,
-      "y": -340,
-      "largura": 168,
+      "y": 0,
+      "largura": 300,
+      "profundidade": 150,
+      "solido": false,
+      "plano": true
+    },
+    {
+      "tipo": "pedestal_cristal",
+      "x": -260,
+      "y": -120
+    },
+    {
+      "tipo": "pedestal_cristal",
+      "x": 260,
+      "y": -120
+    },
+    {
+      "tipo": "pedestal_cristal",
+      "x": -260,
+      "y": 130
+    },
+    {
+      "tipo": "pedestal_cristal",
+      "x": 260,
+      "y": 130
+    },
+    {
+      "tipo": "pilar_runico",
+      "x": -520,
+      "y": -230,
+      "largura": 50,
       "profundidade": 30
+    },
+    {
+      "tipo": "pilar_runico",
+      "x": 520,
+      "y": -230,
+      "largura": 50,
+      "profundidade": 30
+    },
+    {
+      "tipo": "pilar_runico",
+      "x": -520,
+      "y": 240,
+      "largura": 50,
+      "profundidade": 30
+    },
+    {
+      "tipo": "pilar_runico",
+      "x": 520,
+      "y": 240,
+      "largura": 50,
+      "profundidade": 30
+    },
+    {
+      "tipo": "portal_estandartes",
+      "x": 0,
+      "y": -330,
+      "largura": 200,
+      "profundidade": 40
     },
     {
       "tipo": "muro",

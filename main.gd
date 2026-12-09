@@ -325,6 +325,7 @@ func _ready() -> void:
 	net.g = self
 	add_child(net)
 	fx = FX.new()
+	setup_cursors()
 	bg_tex = load("res://assets/arena/ilha.png")
 	CH.clear(self)
 	CH.load_pngs(self)
@@ -1082,7 +1083,7 @@ const MAT_SETS := {
 	"arcano": ["roxo", "azul", "verde", "vermelho", "dourado"],
 }
 const PROP_MAT := {"cristal_gelo": "cristal", "cristal": "cristal", "pedestal_cristal": "cristal",
-	"estatua_guerreiro": "pedra", "muro_ruina": "pedra", "pilar_runico": "pedra", "pilar": "pedra", "bloco": "pedra", "muro": "pedra",
+	"estatua_guerreiro": "pedra", "muro_ruina": "pedra", "pilar_runico": "pedra", "portal_estandartes": "pedra", "altar_circular": "pedra", "pilar": "pedra", "bloco": "pedra", "muro": "pedra",
 	"braseiro": "fogo", "braseiro_alto": "fogo",
 	"rochas_musgo": "pedra", "arco_ruina": "pedra", "laje_rachada": "pedra",
 	"altar_lava": "fogo", "poco_lava": "fogo", "arvore_queimada": "fogo", "cristal_obsidiana": "fogo",
@@ -1099,6 +1100,8 @@ const PROP_INFO := {
 	"cristal": {"largura": 34, "profundidade": 20, "luz": "azul", "solido": true},
 	"braseiro": {"largura": 30, "profundidade": 22, "luz": "laranja", "solido": true},
 	"pilar_runico": {"largura": 50, "profundidade": 30, "solido": true, "escala": 1.4},
+	"portal_estandartes": {"largura": 200, "profundidade": 40, "luz": "roxa", "solido": true},
+	"altar_circular": {"largura": 300, "profundidade": 150, "luz": "azul", "solido": false, "plano": true},
 	"cristal_gelo": {"largura": 60, "profundidade": 30, "luz": "azul", "solido": true},
 	"barril": {"largura": 30, "profundidade": 20, "solido": true},
 	"estatua_guerreiro": {"largura": 54, "profundidade": 30, "solido": true, "escala": 1.2},
@@ -4723,9 +4726,14 @@ func draw_aim(m: Fighter) -> void:
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			var n: int = maxi(1, int(S.get("quantidade", 1)))
 			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
+			var tcol := Color(col.r, col.g, col.b, 0.8)
 			for i in range(n):
 				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
-				var pts := preview_path(o + Vector2(cos(a + off), sin(a + off)) * 18.0, a + off, rng, int(S.get("quica", 0)))
+				var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
+				# linha reta: usa a arte (chevrons); com ricochete, desenha o caminho por código
+				if int(S.get("quica", 0)) == 0 and draw_ind("linha", start, maxf(26.0, rad * 2.0 + 18.0), rng, a + off + PI * 0.5, tcol, Vector2(0.5, 1.0)):
+					continue
+				var pts := preview_path(start, a + off, rng, int(S.get("quica", 0)))
 				draw_polyline(pts, fill, maxf(8.0, rad * 2.0 + 6.0))
 				draw_polyline(pts, edge, 3.0)
 				for j in range(1, pts.size() - 1):
@@ -4740,21 +4748,29 @@ func draw_aim(m: Fighter) -> void:
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
 			var t := cur(m, rng)
-			draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
+			if not draw_ind("alcance", o, rng * 2.0, rng * 2.0, 0.0, Color(col.r, col.g, col.b, 0.45)):
+				draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
 			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
-			draw_circle(t, rad, fill)
-			draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
-			draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
+			# armadilha (raio_gatilho) usa o alvo pequeno; área normal usa o círculo de runas
+			var art := "alvo" if S.has("raio_gatilho") and not S.has("raio") else "area"
+			if not draw_ind(art, t, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 0.85)):
+				draw_circle(t, rad, fill)
+				draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
+				draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
 		"cone":
 			var rad := float(S.get("raio", 100.0))
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
-			draw_sector(o, rad, a, arc, fill)
-			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, edge, 3.0)
+			# a arte do cone tem a ponta embaixo; estica para o raio e a abertura da skill
+			var cw := 2.0 * rad * sin(minf(arc, PI * 0.95) * 0.5) * 1.15
+			if not draw_ind("cone", o, maxf(cw, 40.0), rad * 1.08, a + PI * 0.5, Color(col.r, col.g, col.b, 0.8), Vector2(0.5, 0.95)):
+				draw_sector(o, rad, a, arc, fill)
+			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, Color(edge.r, edge.g, edge.b, 0.5), 2.0)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
 			var pa := a + PI * 0.5
 			var nb: int = int(S.get("blocos", 5))
-			for i in range(nb):
+			var drew := draw_ind("muro", t, nb * 26.0 + 30.0, 44.0, pa, Color(col.r, col.g, col.b, 0.85))
+			for i in range(0 if drew else nb):
 				var kk := float(i) - (nb - 1) * 0.5
 				var bc := t + Vector2(cos(pa), sin(pa)) * kk * 26.0
 				draw_circle(bc, 15.0, fill)
@@ -4778,11 +4794,74 @@ func draw_mark(f: Fighter) -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	draw_arc(Vector2(f.mark_x, f.mark_y), 30.0, -PI * 0.5, -PI * 0.5 + TAU * f.mark_t / 4.0, 24, Color(0.8, 0.5, 1.0, 0.9), 2.0)
 
+# ---- Cursores e indicadores com arte (assets/ui/). Sem o PNG, cai no desenho por código.
+const CURSOR_DIR := "res://assets/ui/cursores/"
+const IND_DIR := "res://assets/ui/indicadores/"
+const CURSOR_TAM := 40.0   # tamanho da mira/espada na tela, em px
+var ui_tex_cache := {}
+
+# carrega um PNG (lê do disco primeiro, para pegar PNG recém-colado que o Godot ainda não importou)
+func ui_tex(path: String) -> Texture2D:
+	if not ui_tex_cache.has(path):
+		var t: Texture2D = null
+		var full := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(full):
+			var img := Image.load_from_file(full)
+			if img != null and not img.is_empty():
+				t = ImageTexture.create_from_image(img)
+		if t == null and ResourceLoader.exists(path):
+			t = load(path)
+		ui_tex_cache[path] = t
+	return ui_tex_cache[path]
+
+
+# cursor do sistema nos menus: seta dourada (normal) e mão (botões). O número é a ponta (hotspot).
+func setup_cursors() -> void:
+	if headless:
+		return
+	var seta := ui_tex(CURSOR_DIR + "seta.png")
+	if seta != null:
+		Input.set_custom_mouse_cursor(seta, Input.CURSOR_ARROW, Vector2(1, 1))
+	var mao := ui_tex(CURSOR_DIR + "mao.png")
+	if mao != null:
+		Input.set_custom_mouse_cursor(mao, Input.CURSOR_POINTING_HAND, Vector2(9, 1))
+
+
+# inimigo embaixo da mira? (aí o cursor vira espada)
+func enemy_under_aim() -> bool:
+	if P.is_empty():
+		return false
+	var me: Fighter = P[0]
+	for o in enemies(me):
+		if Vector2(o.x - me.ax, o.y - 30.0 - me.ay).length() < 46.0:
+			return true
+	return false
+
+
+# desenha um indicador de assets/ui/indicadores/ pintado com col. pivot: ponto da imagem que fica em c (0..1)
+func draw_ind(nm: String, c: Vector2, w: float, h: float, rot: float, col: Color, pivot: Vector2 = Vector2(0.5, 0.5)) -> bool:
+	var t := ui_tex(IND_DIR + nm + ".png")
+	if t == null:
+		return false
+	draw_set_transform(c, rot, Vector2.ONE)
+	draw_texture_rect(t, Rect2(-w * pivot.x, -h * pivot.y, w, h), false, col)
+	world_begin()
+	return true
+
+
 func draw_crosshair() -> void:
 	if state != "play":
 		return
 	var p := get_global_mouse_position()
 	screen_begin()
+	# arte: retícula rúnica (centro na mira) ou espada sobre inimigo (ponta na mira)
+	var art := ui_tex(CURSOR_DIR + ("espada.png" if enemy_under_aim() else "mira.png"))
+	if art != null:
+		var sz := art.get_size() * (CURSOR_TAM / maxf(art.get_size().x, art.get_size().y))
+		var org := p if enemy_under_aim() else p - sz * 0.5
+		draw_texture_rect(art, Rect2(org, sz), false)
+		world_begin()
+		return
 	var c := Color(1.0, 0.95, 0.7, 0.95)
 	draw_arc(p, 9.0, 0.0, TAU, 20, c, 2.0)
 	draw_line(p + Vector2(-16, 0), p + Vector2(-6, 0), c, 2.0)

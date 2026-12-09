@@ -319,7 +319,7 @@ func smoke() -> void:
 	sim.auto_play = false
 	sim.mode = "1x1"
 	sim.load_arena("arena")
-	# efeitos animados (assets/vfx/terceiros): todo nome usado no código precisa existir no terceiros.json
+	# efeitos animados: todo nome usado no código precisa existir em assets/vfx/proprios/ ou assets/vfx/terceiros/
 	var fxo = load("res://mundo/fx.gd").new()
 	if fxo.USE_THIRD_PARTY:
 		for src in ["herois/skills_war.gd", "herois/skills_brom.gd", "herois/skills_mag.gd", "herois/skills_dk.gd", "herois/skills_arc.gd", "main.gd"]:
@@ -328,7 +328,7 @@ func smoke() -> void:
 			for mt in rx.search_all(code):
 				var nm := mt.get_string(1)
 				if not fxo.has_vfx(nm):
-					problems.append("%s usa o efeito '%s', mas assets/vfx/terceiros/%s.png não existe" % [src, nm, nm])
+					problems.append("%s usa o efeito '%s', mas ele não existe em assets/vfx/proprios/ nem em assets/vfx/terceiros/" % [src, nm])
 	# aba HERÓIS do hub: toda animação da galeria tem que apontar para quadros que existem
 	var UIHE = load("res://interface/ui_heroes.gd")
 	for c in sim.ORDER:

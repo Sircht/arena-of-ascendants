@@ -1,0 +1,43 @@
+{
+ "explosao_roxa": {
+  "frames": 6,
+  "w": 160,
+  "h": 144
+ },
+ "explosao_gelo": {
+  "frames": 6,
+  "w": 160,
+  "h": 149
+ },
+ "impacto_fogo": {
+  "frames": 6,
+  "w": 160,
+  "h": 149
+ },
+ "brilho_hit": {
+  "frames": 6,
+  "w": 96,
+  "h": 100
+ },
+ "slash_branco": {
+  "frames": 6,
+  "w": 192,
+  "h": 138
+ },
+ "poeira": {
+  "frames": 6,
+  "w": 128,
+  "h": 128
+ },
+ "bola_fogo": {
+  "frames": 6,
+  "w": 128,
+  "h": 60
+ },
+ "coluna_fogo": {
+  "frames": 6,
+  "w": 180,
+  "h": 277
+ },
+ "_LEIA": "Efeitos animados PRÓPRIOS (arte do jogo). Mesmo formato do terceiros.json. Um efeito aqui tem prioridade sobre o de mesmo nome em assets/vfx/terceiros/. Fundo transparente; quadros lado a lado, cada um com w x h pixels."
+}

@@ -21,12 +21,15 @@ var kick_v := Vector2.ZERO
 var banners: Array = []
 var lights: Array = []   # clarão de luz no chão no momento do impacto
 
-# ---- Efeitos animados em tira (assets/vfx/terceiros/<nome>.png + terceiros.json)
-# ATENÇÃO: arte de terceiros usada só como PLACEHOLDER (sem licença). Antes de lançar,
-# troque os PNGs por arte própria/licenciada com o mesmo nome, ou desligue aqui:
+# ---- Efeitos animados em tira (<pasta>/<nome>.png + json com quadros, largura e altura)
+# Arte PRÓPRIA fica em assets/vfx/proprios/ (proprios.json) e tem prioridade.
+# Arte de TERCEIROS (assets/vfx/terceiros/) é só PLACEHOLDER, sem licença: antes de lançar,
+# troque cada uma por arte própria com o mesmo nome em proprios/, ou desligue aqui:
 const USE_THIRD_PARTY := true
+const VFX_OWN_DIR := "res://assets/vfx/proprios/"
 const VFX_DIR := "res://assets/vfx/terceiros/"
 var vfx_meta := {}
+var vfx_dir := {}   # nome -> pasta de onde o efeito vem
 var vfx_tex := {}
 var anims: Array = []
 # partida em rede: o anfitrião grava os efeitos de cada quadro para mandar aos outros PCs (net.gd)
@@ -98,25 +101,37 @@ func sprite(nm: String, x: float, y: float, size: float, life: float, rot: float
 		"grow": grow, "ground": ground, "alpha": alpha})
 
 
-func _load_vfx_meta() -> void:
-	if not vfx_meta.is_empty() or not USE_THIRD_PARTY:
-		return
-	var f := FileAccess.open(VFX_DIR + "terceiros.json", FileAccess.READ)
+func _read_vfx_json(dir: String, file: String) -> void:
+	var f := FileAccess.open(dir + file, FileAccess.READ)
 	if f == null:
 		return
 	var d = JSON.parse_string(f.get_as_text())
-	if d is Dictionary:
-		vfx_meta = d
+	if not d is Dictionary:
+		return
+	for nm in d:
+		if nm.begins_with("_") or vfx_meta.has(nm):
+			continue
+		vfx_meta[nm] = d[nm]
+		vfx_dir[nm] = dir
+
+
+func _load_vfx_meta() -> void:
+	if not vfx_meta.is_empty():
+		return
+	_read_vfx_json(VFX_OWN_DIR, "proprios.json")   # próprios primeiro: ganham do mesmo nome em terceiros
+	if USE_THIRD_PARTY:
+		_read_vfx_json(VFX_DIR, "terceiros.json")
 
 
 func has_vfx(nm: String) -> bool:
 	_load_vfx_meta()
-	return USE_THIRD_PARTY and vfx_meta.has(nm) and vfx_texture(nm) != null
+	return vfx_meta.has(nm) and vfx_texture(nm) != null
 
 
 func vfx_texture(nm: String) -> Texture2D:
 	if not vfx_tex.has(nm):
-		var path := VFX_DIR + nm + ".png"
+		_load_vfx_meta()
+		var path: String = str(vfx_dir.get(nm, VFX_DIR)) + nm + ".png"
 		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
 		if t == null:
 			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
