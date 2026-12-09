@@ -57,6 +57,7 @@ func _process(_dt: float) -> bool:
 	sim.set_process(false)
 	print("3/3 Partidas de teste...")
 	smoke()
+	check_pocao_buffs()
 	check_market()
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
@@ -104,7 +105,7 @@ func check_balance() -> void:
 		return
 	var data: Dictionary = js.data
 	for c in data:
-		if c == "geral" or c.begins_with("_"):
+		if c in ["geral", "pocao", "buffs"] or c.begins_with("_"):
 			continue
 		var h: Dictionary = data[c]
 		for k in ["vida", "velocidade", "skills"]:
@@ -349,6 +350,106 @@ func smoke() -> void:
 	sim.go_hub()
 	print("   %d confrontos 1x1 e 4 partidas 3x3 rodadas (último placar 3x3: %d x %d, rounds %d)" % [order.size() * (order.size() - 1), last3[0], last3[1], last3[2]])
 
+
+
+# poção (slot F, 1 tipo por partida) e buffs lootáveis no mapa
+func check_pocao_buffs() -> void:
+	print("   Poção e buffs de mapa...")
+	run("1x1", "war", "arc", [], [], 5.0)
+	var m = sim.P[0]
+	var foe = sim.P[1]
+	m.inv = 0.0
+	m.blk = false
+	m.blk_t = 0.0
+	foe.inv = 0.0
+	foe.blk = false
+	foe.blk_t = 0.0
+	# rede: whitelist, CD_KEYS e versão
+	if not "p" in sim.net.CD_KEYS:
+		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
+	if str(sim.net.VERSION) != "aoa-lan-3":
+		problems.append("Poção: VERSION não subiu para aoa-lan-3")
+	# cura: 30% da vida máx, cooldown 40 s
+	m.pocao_tipo = "cura"
+	m.hp = m.maxhp * 0.5
+	m.cd["p"] = 0.0
+	sim.use_pocao(m)
+	if absf(m.hp - m.maxhp * 0.8) > 1.0:
+		problems.append("Poção de cura não curou 30% da vida máx (hp=%s)" % str(m.hp))
+	if m.cd["p"] < 39.0:
+		problems.append("Poção: cooldown não foi para 40 s")
+	# segundo uso com cooldown não faz nada
+	var hp0 := m.hp
+	sim.use_pocao(m)
+	if m.hp != hp0:
+		problems.append("Poção foi usada de novo com cooldown ativo")
+	# cura com vida cheia: bloqueada, sem consumir nem entrar em cooldown
+	m.hp = m.maxhp
+	m.cd["p"] = 0.0
+	sim.use_pocao(m)
+	if m.cd["p"] > 0.0:
+		problems.append("Poção de cura com vida cheia entrou em cooldown")
+	# escudo: 25% da vida máx, absorve antes da vida
+	m.pocao_tipo = "escudo"
+	m.hp = m.maxhp * 0.5
+	m.inv = 0.0
+	m.blk = false
+	m.blk_t = 0.0
+	sim.use_pocao(m)
+	if m.escudo < m.maxhp * 0.24:
+		problems.append("Poção de escudo não deu 25% da vida máx")
+	var hp1 := m.hp
+	sim.dmg(m, 100.0, foe, {"src": "b"})
+	if m.hp != hp1:
+		problems.append("Escudo não absorveu o dano antes da vida")
+	if absf(m.escudo - (m.maxhp * 0.25 - 100.0)) > 1.0:
+		problems.append("Escudo não foi consumido pelo dano como esperado (escudo=%s)" % str(m.escudo))
+	# buffs: spawn, aplicação e limpeza na morte
+	sim.init_buffs()
+	if sim.buffs.size() != 3:
+		problems.append("Buffs: init não criou 3 pontos")
+	sim.aplicar_buff(m, "dano")
+	if m.buff_dano_t <= 0.0:
+		problems.append("Buff de Fúria não aplicou")
+	sim.aplicar_buff(m, "vel")
+	if m.buff_vel_t <= 0.0:
+		problems.append("Buff de Vento não aplicou")
+	sim.aplicar_buff(m, "regen")
+	if m.regen_t <= 0.0:
+		problems.append("Buff de Regeneração não aplicou")
+	# dano com Fúria é maior que sem
+	var C = load("res://combate/combate.gd")
+	var tgt = sim.P[1]
+	tgt.hp = tgt.maxhp
+	tgt.inv = 0.0
+	tgt.blk = false
+	tgt.blk_t = 0.0
+	m.buff_dano_t = 0.0
+	var sem := float(C.dano(sim, tgt, 100.0, m, {})["aplicado"])
+	tgt.hp = tgt.maxhp
+	tgt.inv = 0.0
+	m.buff_dano_t = 12.0
+	var com := float(C.dano(sim, tgt, 100.0, m, {})["aplicado"])
+	if com <= sem:
+		problems.append("Buff de Fúria não aumentou o dano (%s vs %s)" % [str(com), str(sem)])
+	# morrer limpa buffs e escudo
+	m.buff_dano_t = 12.0
+	m.buff_vel_t = 12.0
+	m.regen_t = 10.0
+	m.escudo = 100.0
+	m.inv = 0.0
+	m.blk = false
+	m.blk_t = 0.0
+	sim.dmg(m, 99999.0, foe, {"src": "b"})
+	if m.buff_dano_t > 0.0 or m.buff_vel_t > 0.0 or m.regen_t > 0.0 or m.escudo > 0.0:
+		problems.append("Morrer não limpou os buffs/escudo")
+	# cooldown da poção persiste entre rounds
+	run("1x1", "war", "arc", [], [], 2.0)
+	sim.P[0].cd["p"] = 20.0
+	sim.start_round()
+	if float(sim.P[0].cd.get("p", 0.0)) < 19.0:
+		problems.append("Cooldown da poção não persistiu entre rounds")
+	print("   poção/buffs: ok")
 
 
 # mercado de jogadores (mercado.gd): ordens, compra/venda na hora, cancelar, oficina e comerciantes BOT.

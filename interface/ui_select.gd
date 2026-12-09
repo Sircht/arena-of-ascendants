@@ -102,6 +102,9 @@ static func click(g, mp: Vector2) -> void:
 		if skill_rect(i).has_point(mp):
 			g.sel_skill = i
 			g.sfx.play("click", -4.0, 1.2)
+	if skill_rect(5).has_point(mp):
+		g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
+		g.sfx.play("click")
 	for i in range(2):
 		if arrow_rect(i).has_point(mp):
 			cycle(g, -1 if i == 0 else 1)
@@ -127,6 +130,9 @@ static func key(g, code: int) -> void:
 			g.sel_skill = posmod(g.sel_skill + 1, 5)
 		KEY_M:
 			g.mode = MODES[(MODES.find(g.mode) + 1) % MODES.size()]
+			g.sfx.play("click")
+		KEY_F:
+			g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
 			g.sfx.play("click")
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			lock_in(g)
@@ -406,6 +412,22 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 			# setinha embaixo do ícone escolhido, como no site de referência
 			var bx := c.x
 			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 8, r.end.y + 3), Vector2(bx + 8, r.end.y + 3), Vector2(bx, r.end.y + 11)]), CREAM)
+	# poção: 6º slot da faixa — clica (ou F) para trocar cura/escudo
+	var pr6 := skill_rect(5)
+	var pcol := Color(0.35, 0.85, 0.45) if g.my_pocao == "cura" else Color(0.4, 0.7, 1.0)
+	UI.panel_bg(g, pr6, pcol.darkened(0.4), pcol.darkened(0.7))
+	var ptex = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % g.my_pocao)
+	if ptex != null:
+		g.draw_texture_rect(ptex, Rect2(pr6.get_center() - Vector2(16, 16), Vector2(32, 32)), false)
+	else:
+		UI.icon(g, 5, pr6.get_center(), pcol.lightened(0.2))
+	g.draw_rect(pr6.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
+	g.draw_rect(pr6, pcol, false, 1.0)
+	var kw6 := 16.0
+	var kb6 := Rect2(pr6.end.x - kw6, pr6.end.y - 13, kw6, 13)
+	g.draw_rect(kb6, Color(0, 0, 0, 0.75))
+	UI.text(g, UI.KEYS[5], Vector2(kb6.position.x, kb6.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw6)
+	UI.text(g, "POÇÃO: " + ("CURA" if g.my_pocao == "cura" else "ESCUDO"), Vector2(pr6.get_center().x - 40, pr6.end.y + 14), 10, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
 
 static func shown_skill(g, mp: Vector2) -> int:

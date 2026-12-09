@@ -12,10 +12,10 @@ extends Node
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
-const VERSION := "aoa-lan-2"
+const VERSION := "aoa-lan-3"
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
-const CD_KEYS := ["b", "q", "e", "s", "r"]   # recargas vão junto com os números
+const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
 const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"]
@@ -142,7 +142,7 @@ func my_info() -> Dictionary:
 	var lv := 1
 	if g.accounts != null and g.acc_name != "":
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
-	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION}
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao}
 
 
 # IPs desta máquina que os amigos podem usar
@@ -239,10 +239,13 @@ func c_hello(info: Dictionary) -> void:
 	var cls = info.get("cls", "war")
 	if not VAL.escolha_valida("cls", cls, g.ORDER):
 		cls = g.ORDER[0]
+	var pc = info.get("pocao", "cura")
+	if not VAL.escolha_valida("pocao", pc, []):
+		pc = "cura"
 	var lv_in = info.get("lv", 1)
 	var lv := clampi(int(lv_in), 1, 999) if typeof(lv_in) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(lv_in)) else 1
 	var t0 := order.filter(func(p): return int(players[p]["team"]) == 0).size()
-	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0}
+	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc}
 	order.append(id)
 	add_chat("", "%s entrou na sala." % n)
 	g.sfx.play("lockin", -6.0)
@@ -367,14 +370,14 @@ func start() -> String:
 		var tm := int(p["team"])
 		if flip:
 			tm = 1 - tm
-		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm]})
+		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura")})
 		slots[tm] += 1
 	if lobby_mode == "3x3":
 		var names: Array = BOT_NAMES.duplicate()
 		names.shuffle()
 		for tm in range(2):
 			while slots[tm] < 3:
-				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": tm, "slot": slots[tm]})
+				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": tm, "slot": slots[tm], "pocao": ["cura", "escudo"][randi() % 2]})
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
@@ -411,6 +414,7 @@ func build_fighters() -> Array:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		m.peer = 0 if e["peer"] <= 1 else int(e["peer"])
 		m.bot = e["peer"] == 0
@@ -456,7 +460,7 @@ func c_input(a: Array) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_press(k: String) -> void:
-	if role != "host" or not in_match or not k in ["q", "e", "r", "s"]:
+	if role != "host" or not in_match or not k in ["q", "e", "r", "s", "p"]:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not VAL.pode_apertar(_press_rate, id, Time.get_ticks_msec() / 1000.0):
@@ -557,7 +561,7 @@ func snapshot() -> Dictionary:
 				continue
 			fxe.append([e[0], enc(e[1], idx)])
 	return {"st": g.state, "rid": rid, "P": ps, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
-		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx),
+		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
 		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
 
@@ -648,6 +652,7 @@ func _make_fighters() -> void:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		_host_order.append(m)
 	var P: Array = [_host_order[my_idx]]
@@ -709,6 +714,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	g.traps = dec(d["traps"])
 	g.txt = dec(d["txt"])
 	g.feed = dec(d["feed"])
+	if d.has("buffs"):
+		g.buffs = dec(d["buffs"])
 	var gv: Array = d["g"]
 	g.score = gv[0]
 	g.rodada = gv[1]

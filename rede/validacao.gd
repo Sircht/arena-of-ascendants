@@ -52,6 +52,8 @@ static func escolha_valida(chave: String, valor, classes: Array) -> bool:
 			return typeof(valor) == TYPE_STRING and valor in classes
 		"team":
 			return typeof(valor) == TYPE_INT and (valor == 0 or valor == 1)
+		"pocao":
+			return typeof(valor) == TYPE_STRING and valor in ["cura", "escudo"]
 	return false
 
 

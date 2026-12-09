@@ -126,12 +126,14 @@ var proj: Array = []
 var areas: Array = []
 var walls: Array = []
 var traps: Array = []
+var buffs: Array = []   # buffs lootáveis no mapa: {tipo, x, y, t, ativo}
 var txt: Array = []
 var state := "menu"
 var score := [0, 0]
 var msg := ""
 var msg_t := 0.0
 var my_cls := "war"
+var my_pocao := "cura"   # tipo de poção do loadout ("cura" ou "escudo")
 var enemy_cls := "mag"
 var diff := 1
 var res_text := ""
@@ -921,6 +923,7 @@ func start_card_round() -> void:
 	areas.clear()
 	walls.clear()
 	traps.clear()
+	init_buffs()
 	if rodada > 1:
 		spawn_ring = true
 		for m in P:
@@ -928,7 +931,8 @@ func start_card_round() -> void:
 			m.inv = 0.0
 			m.ult = maxf(m.ult, gv("ult_inicial", 30.0))
 			for k in m.cd:
-				m.cd[k] = 0.0
+				if k != "p":
+					m.cd[k] = 0.0
 			m.chg.clear()
 		spawn_ring = false
 	for m in P:
@@ -967,8 +971,10 @@ func next_team_round() -> void:
 		respawn(m)
 		m.inv = 0.0
 		for k in m.cd:
-			m.cd[k] = 0.0
+			if k != "p":
+				m.cd[k] = 0.0
 		m.chg.clear()
+	init_buffs()
 	snap_cam()
 	fx.banner("ROUND %d" % rodada, Color(0.94, 0.7, 0.29), 44, 1.0, 200.0)
 	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
@@ -1028,6 +1034,98 @@ func step_ffa(dt: float) -> void:
 					fx.screen(Color(0.8, 0.1, 0.4), 0.2)
 		else:
 			m.zone_t = 0.0
+
+
+# ---------------------------------------------------------------- buffs lootáveis no mapa
+# 3 pontos fixos relativos ao centro (balance.json "buffs"): Fúria +25% dano 12 s,
+# Vento +20% velocidade 12 s, Regeneração 2% da vida máx/s 10 s. Primeiro spawn
+# aos 10 s, respawn 25 s após a coleta, tipo sorteado por ponto. Mesmo tipo
+# renova a duração; tipos diferentes acumulam. Morrer limpa os buffs.
+func init_buffs() -> void:
+	var BC: Dictionary = buffs_cfg()
+	var pts: Array = BC.get("pontos", [[0, 0], [-450, 0], [450, 0]])
+	buffs.clear()
+	for p in pts:
+		var q := Vector2(float(p[0]), float(p[1]))
+		buffs.append({"tipo": "", "x": CENTER.x + q.x, "y": CENTER.y + q.y, "t": float(BC.get("primeiro_spawn", 10.0)), "ativo": false})
+
+
+func step_buffs() -> void:
+	if state != "play":
+		return
+	var BC: Dictionary = buffs_cfg()
+	var raio := float(BC.get("raio_coleta", 40.0))
+	for b in buffs:
+		if not bool(b.get("ativo", false)):
+			b["t"] = float(b.get("t", 0.0)) - DT
+			if float(b["t"]) <= 0.0:
+				if mode in ["ffa", "3x3"] and zone_u(float(b["x"]), float(b["y"])) > 1.0:
+					b["t"] = 2.0   # ponto fora da zona não spawna (a zona fecha)
+					continue
+				b["tipo"] = ["dano", "vel", "regen"][randi() % 3]
+				b["ativo"] = true
+			continue
+		for m in P:
+			if m.hp <= 0.0:
+				continue
+			if hyp(m.x - float(b["x"]), m.y - float(b["y"])) <= raio:
+				aplicar_buff(m, str(b["tipo"]))
+				b["ativo"] = false
+				b["t"] = float(BC.get("respawn", 25.0))
+				break
+
+
+func aplicar_buff(m: Fighter, tipo: String) -> void:
+	var BC: Dictionary = buffs_cfg()
+	match tipo:
+		"dano":
+			m.buff_dano_t = maxf(m.buff_dano_t, float(BC.get("dano", {}).get("duracao", 12.0)))
+			ft(m, "+DANO", Color(1, 0.55, 0.25), 16, 0.9)
+		"vel":
+			m.buff_vel_t = maxf(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))
+			ft(m, "+VEL", Color(0.4, 0.85, 1.0), 16, 0.9)
+		"regen":
+			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
+			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
+			ft(m, "+REGEN", Color(0.4, 0.9, 0.5), 16, 0.9)
+	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
+	fx.ring(m.x, m.y + 12.0, 40.0, Color(1, 0.85, 0.4), 0.4, 3.0)
+
+
+func draw_buffs() -> void:
+	for b in buffs:
+		if bool(b.get("ativo", false)):
+			draw_buff(b)
+
+
+func draw_buff(b: Dictionary) -> void:
+	var tipo := str(b.get("tipo", ""))
+	var c := Vector2(float(b["x"]), float(b["y"]))
+	var col := Color(1, 0.55, 0.25) if tipo == "dano" else (Color(0.4, 0.85, 1.0) if tipo == "vel" else Color(0.4, 0.9, 0.5))
+	var bob := sin(gtime * 3.0 + c.x * 0.01) * 3.0
+	# anel no chão
+	draw_set_transform(c + Vector2(0, 6), 0.0, Vector2(1.0, 0.45))
+	draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 24, Color(col, 0.8), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var p := c + Vector2(0, -14.0 + bob)
+	# ícone PNG se existir (assets/ui/icones/buff_<tipo>.png), senão desenho por código
+	var tex = ui_tex("res://assets/ui/icones/buff_%s.png" % tipo)
+	if tex != null:
+		var sz := Vector2(28, 28)
+		draw_texture_rect(tex, Rect2(p - sz * 0.5, sz), false)
+		return
+	match tipo:
+		"dano":
+			draw_line(p + Vector2(0, 12), p + Vector2(0, -12), col, 4.0)
+			draw_line(p + Vector2(-8, -2), p + Vector2(8, -2), col, 3.0)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-4, 12), p + Vector2(4, 12), p + Vector2(0, 18)]), col.darkened(0.2))
+		"vel":
+			for k in range(2):
+				var y0 := p.y + 10.0 - k * 10.0
+				draw_colored_polygon(PackedVector2Array([Vector2(p.x, y0 - 8), Vector2(p.x - 8, y0 + 2), Vector2(p.x + 8, y0 + 2)]), col)
+		"regen":
+			draw_circle(p + Vector2(0, 2), 8.0, col)
+			draw_colored_polygon(PackedVector2Array([Vector2(p.x, -12), Vector2(p.x - 8, 2), Vector2(p.x + 8, 2)]), col)
 
 
 func ffa_alive() -> Array:
@@ -1535,6 +1633,15 @@ func gv(key: String, def: float) -> float:
 
 func sk(m, key: String) -> Dictionary:
 	return BAL.get(m.cls, {}).get("skills", {}).get(key, {})
+
+
+# poção e buffs de mapa (balance.json; blocos "pocao" e "buffs")
+func pocao_cfg() -> Dictionary:
+	return BAL.get("pocao", {})
+
+
+func buffs_cfg() -> Dictionary:
+	return BAL.get("buffs", {})
 
 
 # dispara um "skill shot" a partir dos números do balance.json (veja o _LEIA lá dentro)
@@ -2691,8 +2798,12 @@ func upd(m: Fighter, dt: float) -> void:
 	step_charges(m, dt)
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		m.hp = minf(m.maxhp, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t"]:
+	if m.regen_t > 0.0 and m.hp > 0.0:
+		m.hp = minf(m.maxhp, m.hp + m.maxhp * m.regen * dt)
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
+	if m.escudo_t <= 0.0:
+		m.escudo = 0.0
 	m.anim += dt
 	if m.hp > 0.0:
 		m.dead_t = 0.0
@@ -2759,6 +2870,8 @@ func upd(m: Fighter, dt: float) -> void:
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
 	elif not busy:
 		var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
+		if m.buff_vel_t > 0.0:
+			sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 		if m.rage_t > 0.0:
 			sp *= 1.0 + float(sk(m, "r").get("velocidade_extra", 0.15))
 		if m.lock > 0.0:
@@ -2940,6 +3053,9 @@ func ai_target(m: Fighter) -> Fighter:
 
 func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 	var c := m.cls
+	# poção: usa quando a vida está baixa e a recarga zerou
+	if m.hp > 0.0 and m.hp < m.maxhp * 0.4 and float(m.cd.get("p", 0.0)) <= 0.0:
+		use_pocao(m)
 	var dx := f.x - m.x
 	var dy := f.y - m.y
 	var d := maxf(1.0, hyp(dx, dy))
@@ -3298,6 +3414,8 @@ func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
 	var m := make_fighter(c, 0.0, team != 0 or slot != 0)
 	m.team = team
 	m.slot = slot
+	# tipo de poção: o jogador usa o do loadout; bots sorteiam cura/escudo
+	m.pocao_tipo = my_pocao if team == 0 and slot == 0 else (["cura", "escudo"][randi() % 2])
 	m.f = PI if team == 1 else 0.0
 	place_at_spawn(m)
 	return m
@@ -3350,6 +3468,10 @@ func start_round() -> void:
 	if mode == "treino":
 		start_training()
 		return
+	# o cooldown da poção persiste entre rounds (o resto é refeito com os lutadores)
+	var keep_pocao: Array = []
+	for m in P:
+		keep_pocao.append(float(m.cd.get("p", 0.0)))
 	if net.role == "host" and net.in_match:
 		P = net.build_fighters()
 	elif mode == "ffa":
@@ -3389,6 +3511,8 @@ func start_round() -> void:
 		for i in range(keep.size()):
 			for k in ["kills", "deaths", "assists", "dmg_done", "dmg_src"]:
 				P[i].set(k, keep[i].get(k))
+	for i in range(mini(P.size(), keep_pocao.size())):
+		P[i].cd["p"] = float(keep_pocao[i])
 	P[0].pname = acc_name
 	P[0].title = acc_title
 	P[0].bot = auto_play
@@ -3400,6 +3524,7 @@ func start_round() -> void:
 	walls.clear()
 	traps.clear()
 	txt.clear()
+	init_buffs()
 	combo_n = 0
 	combo_left = 0.0
 	streak_n = 0
@@ -3424,8 +3549,10 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t"]:
 		m.set(key, 0.0)
+	m.escudo = 0.0
+	m.regen = 0.0
 	m.blk = false
 	m.inv = gv("invencivel_ao_renascer", 1.5)
 	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
@@ -3444,7 +3571,45 @@ func respawn(m: Fighter) -> void:
 const BUF_T := 0.2
 var in_buf := {}
 
+# ---------------------------------------------------------------- poção (tecla F)
+# 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
+# escudo 25% da vida máx por 4 s. Recarga 40 s, começa pronta. O uso vai pelo
+# caminho padrão de skill (queue_press "p" / c_press "p"), então a detecção de
+# uso do PR da invisibilidade (quebra ao usar skill) passa a cobri-la no merge.
+func use_pocao(m: Fighter) -> void:
+	if m == null or m.hp <= 0.0:
+		return
+	if float(m.cd.get("p", 0.0)) > 0.0:
+		return
+	var PC: Dictionary = pocao_cfg()
+	var rec := float(PC.get("recarga", 40.0))
+	if m.pocao_tipo == "escudo":
+		m.escudo = m.maxhp * float(PC.get("escudo_pct", 0.25))
+		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
+		m.cd["p"] = rec
+		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
+		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
+		sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
+		return
+	if m.hp >= m.maxhp - 0.01:
+		if not P.is_empty() and m == P[0]:
+			sfx.play("block", -6.0)
+		return
+	var cura := m.maxhp * float(PC.get("cura_pct", 0.30))
+	m.hp = minf(m.maxhp, m.hp + cura)
+	m.cd["p"] = rec
+	IMPACTO.cura(self, m, cura)
+	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.4, 0.9, 0.5), 0.7, 3.0)
+	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.4)
+
+
 func queue_press(m: Fighter, k: String) -> void:
+	if k == "p":
+		if net.is_client_match() and not P.is_empty() and m == P[0]:
+			net.send_press("p")   # em rede quem usa a poção é o anfitrião
+			return
+		use_pocao(m)
+		return
 	if net.is_client_match() and not P.is_empty() and m == P[0]:
 		net.send_press(k)   # em rede quem usa a skill é o anfitrião
 		return
@@ -3493,7 +3658,7 @@ func play_controls_ok() -> bool:
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
-const PLAY_ACTIONS := ["ping", "ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda", "cancelar", "q", "e", "r", "dash"]
+const PLAY_ACTIONS := ["ping", "ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda", "cancelar", "q", "e", "r", "dash", "pocao"]
 var pad_axis_prev := {}   # gatilhos/analógicos: o evento repete enquanto segura, aqui só conta a borda
 
 func play_action(event: InputEvent) -> bool:
@@ -3557,6 +3722,9 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 		"dash":
 			if down and alive:
 				queue_press(m, "s")
+		"pocao":
+			if down and alive:
+				queue_press(m, "p")
 	return true
 
 
@@ -4174,6 +4342,7 @@ func step() -> void:
 		step_traps()
 		step_areas()
 		step_proj()
+		step_buffs()
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:
@@ -4740,9 +4909,24 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 7.0), Color(0, 0, 0, 0.7))
 	var hpc := Color(0.3, 0.8, 0.55) if is_player else (Color(0.35, 0.75, 0.95) if is_ally(m) else Color(0.9, 0.33, 0.33))
 	draw_rect(Rect2(a.x - bw * 0.5, by, bw * maxf(0.0, m.hp / m.maxhp), 5.0), hpc)
+	if m.escudo > 0.0:
+		var hpw := bw * maxf(0.0, m.hp / m.maxhp)
+		var sw := minf(bw - hpw, bw * clampf(m.escudo / m.maxhp, 0.0, 1.0))
+		draw_rect(Rect2(a.x - bw * 0.5 + hpw, by, sw, 5.0), Color(0.45, 0.75, 1.0))
 	for k in range(3):
 		var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
 		draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
+	# marcadores de buff de mapa (quadradinhos abaixo da barra)
+	var bi := 0
+	if m.buff_dano_t > 0.0:
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(1, 0.55, 0.25))
+		bi += 1
+	if m.buff_vel_t > 0.0:
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
+		bi += 1
+	if m.regen_t > 0.0:
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
+		bi += 1
 	UI.name_tag(self, m, is_player, a)
 	world_begin()
 
@@ -5062,6 +5246,7 @@ func _draw() -> void:
 		for k in range(6):
 			var an := k * 1.05
 			draw_line(Vector2(t["x"], t["y"]), Vector2(t["x"] + cos(an) * 12.0, t["y"] + sin(an) * 12.0), Color(0.6, 0.85, 0.4), 2.0)
+	draw_buffs()
 	for a in areas:
 		draw_area(a)
 	if mode in ["ffa", "3x3"] and not render3d:
