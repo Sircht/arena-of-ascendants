@@ -4726,7 +4726,7 @@ func draw_aim(m: Fighter) -> void:
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			var n: int = maxi(1, int(S.get("quantidade", 1)))
 			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
-			var tcol := Color(col.r, col.g, col.b, 0.8)
+			var tcol := Color(col.r, col.g, col.b, 1.0)
 			for i in range(n):
 				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
 				var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
@@ -4748,12 +4748,12 @@ func draw_aim(m: Fighter) -> void:
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
 			var t := cur(m, rng)
-			if not draw_ind("alcance", o, rng * 2.0, rng * 2.0, 0.0, Color(col.r, col.g, col.b, 0.45)):
+			if not draw_ind("alcance", o, rng * 2.0, rng * 2.0, 0.0, Color(col.r, col.g, col.b, 0.75)):
 				draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
 			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
 			# armadilha (raio_gatilho) usa o alvo pequeno; área normal usa o círculo de runas
 			var art := "alvo" if S.has("raio_gatilho") and not S.has("raio") else "area"
-			if not draw_ind(art, t, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 0.85)):
+			if not draw_ind(art, t, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
 				draw_circle(t, rad, fill)
 				draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
 				draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
@@ -4762,14 +4762,14 @@ func draw_aim(m: Fighter) -> void:
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			# a arte do cone tem a ponta embaixo; estica para o raio e a abertura da skill
 			var cw := 2.0 * rad * sin(minf(arc, PI * 0.95) * 0.5) * 1.15
-			if not draw_ind("cone", o, maxf(cw, 40.0), rad * 1.08, a + PI * 0.5, Color(col.r, col.g, col.b, 0.8), Vector2(0.5, 0.95)):
+			if not draw_ind("cone", o, maxf(cw, 40.0), rad * 1.08, a + PI * 0.5, Color(col.r, col.g, col.b, 1.0), Vector2(0.5, 0.95)):
 				draw_sector(o, rad, a, arc, fill)
 			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, Color(edge.r, edge.g, edge.b, 0.5), 2.0)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
 			var pa := a + PI * 0.5
 			var nb: int = int(S.get("blocos", 5))
-			var drew := draw_ind("muro", t, nb * 26.0 + 30.0, 44.0, pa, Color(col.r, col.g, col.b, 0.85))
+			var drew := draw_ind("muro", t, nb * 26.0 + 30.0, 44.0, pa, Color(col.r, col.g, col.b, 1.0))
 			for i in range(0 if drew else nb):
 				var kk := float(i) - (nb - 1) * 0.5
 				var bc := t + Vector2(cos(pa), sin(pa)) * kk * 26.0

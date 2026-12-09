@@ -20,7 +20,7 @@ Os fundos funcionam assim:
 - **sem_fundo:** é uma textura que repete sem emenda.
 - **cheio:** é uma tela inteira.
 
-Resumo: 82 faltam, 1 para refazer, 2 opcional e 11 prontos.
+Resumo: 78 faltam, 1 para refazer, 2 opcional e 18 prontos.
 
 ## Efeitos (VFX)
 
@@ -80,45 +80,6 @@ Ultimate da Lyra: flechas caindo numa área.
 Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, arrows of green light raining down into a circular area seen from slightly above, impacts flashing on the ground, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
 ```
 
-### `vfx_lanca_gelo` · FALTA
-
-Lança de gelo do Thalion em voo.
-
-- **Tamanho:** 6 quadros, células quadradas (ex.: 3840x640)
-- **Fundo:** preto
-- **Destino:** `assets/vfx/proprios/lanca_gelo.png`
-- **Uso:** Substitui o VFX de terceiros equivalente em assets/vfx/terceiros/
-
-```
-Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a sharp ice spear projectile flying to the right, white core, cyan and light blue edges, tiny frost particles trailing, frames loop seamlessly, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
-```
-
-### `vfx_muralha_gelo` · FALTA
-
-Muralha de gelo surgindo.
-
-- **Tamanho:** 6 quadros, células quadradas (ex.: 3840x640)
-- **Fundo:** preto
-- **Destino:** `assets/vfx/proprios/muralha_gelo.png`
-- **Uso:** Substitui o VFX de terceiros equivalente em assets/vfx/terceiros/
-
-```
-Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a wall of ice crystals rising from the ground, frame 1 frost on the ground, frames 3-6 tall jagged ice wall fully formed, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
-```
-
-### `vfx_zero_absoluto` · FALTA
-
-Ultimate do Thalion: explosão de gelo em área.
-
-- **Tamanho:** 6 quadros, células quadradas (ex.: 3840x640)
-- **Fundo:** preto
-- **Destino:** `assets/vfx/proprios/zero_absoluto.png`
-- **Uso:** Substitui o VFX de terceiros equivalente em assets/vfx/terceiros/
-
-```
-Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a huge freezing shockwave ring expanding on the ground with ice shards bursting outward, white and cyan, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
-```
-
 ### `vfx_projetil_sombrio` · FALTA
 
 Orbe da Nyxar em voo (roxo).
@@ -130,19 +91,6 @@ Orbe da Nyxar em voo (roxo).
 
 ```
 Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a small dark purple shadow orb projectile flying to the right, violet core, black wisps trailing, frames loop seamlessly, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
-```
-
-### `vfx_corrente_sombria` · FALTA
-
-Corrente sombria (tira que estica).
-
-- **Tamanho:** 6 quadros, células quadradas (ex.: 3840x640)
-- **Fundo:** preto
-- **Destino:** `assets/vfx/proprios/corrente_sombria.png`
-- **Uso:** Substitui o VFX de terceiros equivalente em assets/vfx/terceiros/
-
-```
-Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a chain of dark purple shadow energy stretching horizontally from left to right, frames show it extending then snapping, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
 ```
 
 ### `vfx_eclipse` · FALTA
@@ -322,6 +270,48 @@ Bola de fogo em voo.
 Coluna de fogo que vira fumaça.
 
 - **Destino:** `assets/vfx/proprios/coluna_fogo.png (ultimate do Brom)`
+
+### `vfx_rajada_gelo` · FEITO
+
+Rajada de gelo.
+
+- **Destino:** `assets/vfx/proprios/rajada_gelo.png (Estilhaço do Thalion)`
+
+### `vfx_flecha_gelo` · FEITO
+
+Flecha de gelo em voo.
+
+- **Destino:** `assets/vfx/proprios/flecha_gelo.png (Lança do Thalion)`
+
+### `vfx_muro_gelo_surge` · FEITO
+
+Muralha de gelo surgindo.
+
+- **Destino:** `assets/vfx/proprios/muro_gelo_surge.png (Muralha do Thalion)`
+
+### `vfx_anel_gelo` · FEITO
+
+Anel de gelo explodindo.
+
+- **Destino:** `assets/vfx/proprios/anel_gelo.png (Zero Absoluto do Thalion)`
+
+### `vfx_raio_arcano` · FEITO
+
+Raio arcano com runas.
+
+- **Destino:** `assets/vfx/proprios/raio_arcano.png (Corrente do Nyxar)`
+
+### `vfx_sopro_fogo` · FEITO
+
+Sopro/jato de fogo.
+
+- **Destino:** `assets/vfx/proprios/sopro_fogo.png (pronto, ainda sem uso)`
+
+### `vfx_raio_eletrico` · FEITO
+
+Raio elétrico amarelo.
+
+- **Destino:** `assets/vfx/proprios/raio_eletrico.png (pronto, ainda sem uso)`
 
 ## Texturas que repetem
 

@@ -39,5 +39,40 @@
   "w": 180,
   "h": 277
  },
+ "rajada_gelo": {
+  "frames": 6,
+  "w": 160,
+  "h": 74
+ },
+ "raio_arcano": {
+  "frames": 6,
+  "w": 192,
+  "h": 71
+ },
+ "sopro_fogo": {
+  "frames": 6,
+  "w": 192,
+  "h": 132
+ },
+ "raio_eletrico": {
+  "frames": 6,
+  "w": 160,
+  "h": 96
+ },
+ "anel_gelo": {
+  "frames": 6,
+  "w": 160,
+  "h": 135
+ },
+ "muro_gelo_surge": {
+  "frames": 6,
+  "w": 192,
+  "h": 236
+ },
+ "flecha_gelo": {
+  "frames": 6,
+  "w": 128,
+  "h": 42
+ },
  "_LEIA": "Efeitos animados PRÓPRIOS (arte do jogo). Mesmo formato do terceiros.json. Um efeito aqui tem prioridade sobre o de mesmo nome em assets/vfx/terceiros/. Fundo transparente; quadros lado a lado, cada um com w x h pixels."
 }

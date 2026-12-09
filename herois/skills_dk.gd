@@ -41,6 +41,7 @@ static func q_chain(g, m) -> void:
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
 		"tex": "beam", "tsize": 74.0, "hitsnd": "chain"}, "q")
 	g.sfx.play("chain")
+	g.fx.anim("raio_arcano", m.x + cos(m.f) * 90.0, m.y - 10.0 + sin(m.f) * 60.0, 180.0, {"rot": m.f, "fps": 20.0})
 	g.fx.sprite("chain", m.x + cos(m.f) * 62.0, m.y - 8.0 + sin(m.f) * 62.0, 130.0, 0.28, m.f - 0.35)
 	g.fx.add_shake(2.5)
 

@@ -13,4 +13,11 @@ Um efeito daqui ganha do efeito de mesmo nome em `assets/vfx/terceiros/`. Para t
 
 O código não muda.
 
-Efeitos que já foram trocados: explosao_roxa, explosao_gelo, impacto_fogo, brilho_hit, slash_branco e coluna_fogo. Dois estão prontos, mas ainda não são usados no código: a `bola_fogo` e a `poeira`. A poeira é cinza para poder ser pintada da cor do chão.
+Efeitos que já foram trocados: explosao_roxa, explosao_gelo, impacto_fogo, brilho_hit, slash_branco e coluna_fogo.
+
+Efeitos novos já em uso:
+
+- **Thalion:** rajada_gelo (Estilhaço), flecha_gelo (Lança), muro_gelo_surge (Muralha) e anel_gelo (Zero Absoluto).
+- **Nyxar:** raio_arcano (Corrente).
+
+Prontos, mas ainda sem uso no código: bola_fogo, sopro_fogo, raio_eletrico e poeira. A poeira é cinza para poder ser pintada da cor do chão.

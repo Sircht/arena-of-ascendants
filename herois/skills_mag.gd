@@ -26,6 +26,7 @@ static func basic_shard(g, m) -> void:
 	g.shoot(m, S, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
 	g.sfx.play("frost")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
+	g.fx.anim("rajada_gelo", m.x + cos(m.f) * 46.0, m.y - 14.0 + sin(m.f) * 30.0, 90.0, {"rot": m.f, "fps": 24.0})
 
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)
@@ -35,7 +36,8 @@ static func q_lance(g, m) -> void:
 	m.lock = 0.4
 	m.lmv = 0.3
 	g.set_sp(m, ["cast2", "cast2", "cast3"], 0.4)
-	g.shoot(m, S, m.f, {"col": COL, "vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
+	g.shoot(m, S, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
+		"vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
 	g.sfx.play("icecast")
 	g.fx.ring(m.x, m.y + 14.0, 40.0, COL, 0.3, 3.0)
 	g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 8, 160.0, 0.3, 2.5, 0.0, m.f, 1.2)
@@ -58,6 +60,7 @@ static func e_wall(g, m) -> void:
 		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 30.0), "t": S.get("duracao", 3.5)})
 		g.fx.burst(wx, wy, COL, 6, 120.0, 0.4, 2.5, -60.0, -PI * 0.5, 1.0)
 	g.fx.ring(t.x, t.y, 70.0, COL, 0.4, 4.0)
+	g.fx.anim("muro_gelo_surge", t.x, t.y + 16.0, n * 26.0 + 50.0, {"anchor": "b", "fps": 14.0})
 	g.sfx.play("wall")
 
 
@@ -75,6 +78,7 @@ static func r_zero(g, m) -> void:
 		"vfx_loop": {"nm": "espada_gelo", "w": S.get("raio", 150.0) * 1.7, "anchor": "b", "oy": 14.0, "fps": 10.0, "loop_from": 3, "loop_to": 4}})
 	g.sfx.play("ultcast")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.45, 5.0)
+	g.fx.anim("anel_gelo", t.x, t.y, S.get("raio", 150.0) * 2.2, {"squash": 0.55, "under": true, "fps": 12.0, "delay": S.get("atraso", 0.5) * 0.6})
 
 
 # ---- Shift: blink curto
