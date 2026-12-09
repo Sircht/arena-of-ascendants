@@ -3,8 +3,8 @@ extends RefCounted
 
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
-const KEYS := ["M1", "Q", "E", "R", "SHIFT"]
-const KEY_ACTS := ["ataque", "q", "e", "r", "dash"]   # ações de nucleo/controles.gd na ordem de KEYS
+const KEYS := ["M1", "Q", "E", "R", "SHIFT", "F"]
+const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao"]   # ações de nucleo/controles.gd na ordem de KEYS
 const CTRL := preload("res://nucleo/controles.gd")
 
 
@@ -253,6 +253,12 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 			for k in range(2):
 				var o := Vector2(-6.0 + k * 11.0, 0)
 				g.draw_polyline(PackedVector2Array([c + o + Vector2(-5, -11), c + o + Vector2(5, 0), c + o + Vector2(-5, 11)]), col, 4.0)
+		5:
+			# frasco de poção: gargalo + corpo redondo + brilho
+			g.draw_rect(Rect2(c + Vector2(-3, -15), Vector2(6, 8)), col.darkened(0.35))
+			g.draw_circle(c + Vector2(0, 5), 11.0, col)
+			g.draw_circle(c + Vector2(0, 6), 7.5, col.lightened(0.3))
+			g.draw_rect(Rect2(c + Vector2(-6, -1), Vector2(3, 7)), Color(1, 1, 1, 0.55))
 
 
 static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) -> void:
@@ -284,6 +290,10 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			else:
 				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
 				label = "%d%%" % int(m.ult)
+		5:
+			secs = m.cd.get("p", 0.0)
+			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, float(g.BAL.get("pocao", {}).get("recarga", 40.0))), 0.0, 1.0)
+			ready = m.cd.get("p", 0.0) <= 0.0
 	if idx == 2 and m.blk:
 		ready = true
 		frac = 0.0
@@ -291,15 +301,20 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	g.draw_circle(c, r + 3.0, Color(0, 0, 0, 0.7))
 	g.draw_circle(c, r, Color(0.12, 0.13, 0.19))
 	g.draw_circle(c, r - 3.0, Color(col.r * 0.28, col.g * 0.28, col.b * 0.28))
+	var icol := col if ready else col.darkened(0.45)
+	if idx == 5:
+		icol = Color(0.35, 0.85, 0.45) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
+		if not ready:
+			icol = icol.darkened(0.45)
 	if compact:
 		# ícone menor: escala em volta do centro do botão (por cima da transformação da tela do HUD)
 		var base: Transform2D = g.transform.affine_inverse()
 		var sc := r / 24.0
 		g.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(sc, sc), 0.0, c * (1.0 - sc)))
-		icon(g, idx, c, col if ready else col.darkened(0.45))
+		icon(g, idx, c, icol)
 		g.draw_set_transform_matrix(base)
 	else:
-		icon(g, idx, c, col if ready else col.darkened(0.45))
+		icon(g, idx, c, icol)
 	pie(g, c, r - 1.0, frac, Color(0, 0, 0, 0.68))
 	if idx == 3 and ready:
 		g.draw_arc(c, r + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 40, Color(GOLD.r, GOLD.g, GOLD.b, 0.7), 3.0)
@@ -310,7 +325,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	elif label != "":
 		text(g, label, c + Vector2(-r, 4.0), 10 if compact else 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
 	# cargas: número no canto e um arco mostrando a próxima carga voltando
-	var ck: String = ["", "q", "e", "r", "s"][idx]
+	var ck: String = ["", "q", "e", "r", "s", ""][idx]
 	if ck != "" and g.max_charges(m, ck) > 1:
 		var n: int = g.charges(m, ck)
 		var mx: int = g.max_charges(m, ck)
@@ -332,24 +347,25 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), Color(0.05, 0.05, 0.09, 0.95))
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
 	text(g, key_name(g, idx), Vector2(c.x - 15.0, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 30.0)
-	text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+	if idx < 5:
+		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
 
 static func hud(g) -> void:
-	# barra enxuta: só as 5 skills numa moldura (vida fica na barra em cima do herói, ult no próprio botão R)
+	# barra enxuta: as 5 skills + o 6º slot da poção numa moldura (vida fica na barra em cima do herói, ult no próprio botão R)
 	var m = g.P[0]
-	var sp := 48.0
-	var w := sp * 5.0 + 26.0
+	var sp := 40.0
+	var w := sp * 6.0 + 26.0
 	var h := 60.0
 	var fr := Rect2(480.0 - w * 0.5, 600.0 - h - 6.0, w, h)
 	skill_frame(g, fr)
 	var mp: Vector2 = g.get_global_mouse_position()
 	var tip := -1
 	var cy := fr.position.y + 25.0
-	for i in range(5):
+	for i in range(6):
 		var c := Vector2(fr.position.x + 13.0 + sp * 0.5 + i * sp, cy)
-		slot(g, m, i, c, 20.0 if i == 3 else 18.0, true)
-		if mp.distance_to(c) < 22.0:
+		slot(g, m, i, c, 16.0 if i == 3 else 15.0, true)
+		if mp.distance_to(c) < 18.0:
 			tip = i
 	# estados que antes ficavam no painel: Colosso do Brom e frio acumulado
 	var note := ""
@@ -363,7 +379,10 @@ static func hud(g) -> void:
 	if note != "":
 		text(g, note, Vector2(fr.position.x, fr.position.y - 8.0), 11, ncol, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, true)
 	if tip >= 0:
-		skill_tip(g, m.cls, tip, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
+		if tip == 5:
+			pocao_tip(g, m, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
+		else:
+			skill_tip(g, m.cls, tip, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
 
 
 # moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
@@ -403,8 +422,8 @@ static func skill_frame(g, r: Rect2) -> void:
 		inner.append(q)
 	g.draw_polyline(inner, Color(GOLD.r, GOLD.g, GOLD.b, 0.25), 1.0)
 	# divisórias entre os botões
-	var sp := (r.size.x - 26.0) / 5.0
-	for i in range(1, 5):
+	var sp := (r.size.x - 26.0) / 6.0
+	for i in range(1, 6):
 		var x := r.position.x + 13.0 + i * sp
 		g.draw_line(Vector2(x, r.position.y + 12.0), Vector2(x, r.end.y - 12.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.16), 1.0)
 	# gema central no topo e detalhes nos cantos
@@ -442,6 +461,10 @@ static func top_bars(g) -> void:
 		if low:
 			bc = bc.lightened(0.35 * absf(sin(Time.get_ticks_msec() / 120.0)))
 		g.draw_rect(fill, bc)
+		if f.escudo > 0.0:
+			var sw := minf(bar.size.x - bar.size.x * pct, bar.size.x * clampf(f.escudo / f.maxhp, 0.0, 1.0))
+			var srect := Rect2(bar.position.x + bar.size.x * pct, bar.position.y, sw, bar.size.y) if side == 0 else Rect2(bar.end.x - bar.size.x * pct - sw, bar.position.y, sw, bar.size.y)
+			g.draw_rect(srect, Color(0.45, 0.75, 1.0))
 		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
 		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
 	text(g, "%d  x  %d" % [g.score[0], g.score[1]], Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
@@ -655,4 +678,40 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
 	# setinha apontando para o ícone
+	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+
+
+# tooltip do slot de poção (6º slot do HUD)
+static func pocao_tip(g, m, anchor: Vector2) -> void:
+	var PC: Dictionary = g.BAL.get("pocao", {})
+	var cura: bool = m.pocao_tipo == "cura"
+	var col := Color(0.35, 0.85, 0.45) if cura else Color(0.4, 0.7, 1.0)
+	var rows: Array = []
+	rows.append(["TIPO", "Cura" if cura else "Escudo"])
+	if cura:
+		rows.append(["EFEITO", "Cura %d%% da vida máx na hora" % int(float(PC.get("cura_pct", 0.30)) * 100.0)])
+	else:
+		rows.append(["EFEITO", "Escudo %d%% da vida máx por %d s" % [int(float(PC.get("escudo_pct", 0.25)) * 100.0), int(float(PC.get("escudo_duracao", 4.0)))]])
+	rows.append(["RECARGA", "%d s" % int(float(PC.get("recarga", 40.0)))])
+	rows.append(["TECLA", key_name(g, 5)])
+	var w := 290.0
+	var f := ThemeDB.fallback_font
+	var desc := "Escolhida no loadout, antes da partida. Começa pronta."
+	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
+	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
+	var sr: Rect2 = g.screen_rect()
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var r := Rect2(p, Vector2(w, h))
+	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
+	panel_bg(g, r)
+	g.draw_rect(r, GOLD, false, 1.5)
+	g.draw_rect(Rect2(r.position, Vector2(4.0, r.size.y)), col)
+	var kb := Rect2(r.position.x + 12.0, r.position.y + 10.0, 42.0, 18.0)
+	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
+	g.draw_rect(kb, col, false, 1.0)
+	text(g, key_name(g, 5), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
+	text(g, "Poção de " + ("Cura" if cura else "Escudo"), Vector2(r.position.x + 62.0, r.position.y + 25.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
+	text(g, "CONSUMÍVEL", Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
+	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)

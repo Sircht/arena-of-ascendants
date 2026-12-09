@@ -67,6 +67,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			n *= 1.0 + float(g.sk(s, "r").get("dano_extra", 0.35))
 		if t.rage_t > 0.0:
 			n *= 1.0 - float(g.sk(t, "r").get("reducao_dano", 0.3))
+	# buff de Fúria (loot do mapa): +dano por tempo limitado
+	if s != null and s != t and s.buff_dano_t > 0.0:
+		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
 	var near: bool = g.near_player(t, s)
 	IMPACTO.preparar_som(g, t)
 	# esquiva perfeita: invulnerável no dash; a primeira vez recarrega o dash e dá ult
@@ -104,6 +107,15 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if t.ghost_d <= 0.0:
 		t.ghost_hp = maxf(t.ghost_hp, t.hp)
 	t.ghost_d = 0.45
+	# escudo da poção: absorve o dano antes da vida (não vale para esquiva/parry, que já retornaram)
+	if t.escudo > 0.0 and n > 0.0:
+		var absorvido := minf(t.escudo, n)
+		t.escudo -= absorvido
+		n -= absorvido
+		if t.escudo <= 0.0:
+			t.escudo_t = 0.0
+		if n <= 0.0:
+			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
 	var real := minf(n, t.hp)
 	t.hp -= n
 	if t == g.P[0] and (g.adm.get("god", false) or (g.mode == "treino" and g.tr_god)):
@@ -153,7 +165,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	t.reveal_t = maxf(t.reveal_t, g.gv("moita_revela_ao_apanhar", 0.6))
 	if s != null and s != t:
 		s.reveal_t = maxf(s.reveal_t, g.gv("moita_revela_ao_bater", 1.0))
-	IMPACTO.golpe(g, t, s, n, o, near)
+	if n > 0.0:
+		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
 	if t.hp <= 0.0:
 		if s == g.P[0] and t.team != s.team and o.get("src", "") == "r":
@@ -170,6 +183,13 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 static func morte(g, alvo, atacante) -> void:
 	var t = alvo
 	var s = atacante
+	# morrer limpa os buffs de mapa e o escudo da poção
+	t.escudo = 0.0
+	t.escudo_t = 0.0
+	t.buff_dano_t = 0.0
+	t.buff_vel_t = 0.0
+	t.regen = 0.0
+	t.regen_t = 0.0
 	t.deaths += 1
 	var killer = s if (s != null and s.team != t.team) else null
 	if killer == null:

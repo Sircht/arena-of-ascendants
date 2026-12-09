@@ -31,6 +31,7 @@ const ACOES := [
 	["e", "Habilidade E", ["k", KEY_E], ["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	["r", "Ultimate (R)", ["k", KEY_R], ["a", JOY_AXIS_TRIGGER_LEFT, 1]],
 	["dash", "Dash", ["k", KEY_SHIFT], ["b", JOY_BUTTON_A]],
+	["pocao", "Poção", ["k", KEY_F], ["b", JOY_BUTTON_X]],
 	["cancelar", "Cancelar mira", ["m", MOUSE_BUTTON_RIGHT], ["b", JOY_BUTTON_B]],
 	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_DPAD_UP]],
 	["ping_perigo", "Ping: perigo / recuar", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],

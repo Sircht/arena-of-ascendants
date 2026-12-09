@@ -52,7 +52,7 @@ var dead_t := 0.0              # tempo desde que caiu (quadros da queda)
 var respawn := 0.0             # tempo até voltar (modos com renascer)
 
 # ---- recargas, ultimate e skills
-var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0}   # recarga de cada tecla (b = básico, s = shift)
+var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0, "p": 0.0}   # recarga de cada tecla (b = básico, s = shift, p = poção)
 var cd_prev := {}              # recarga do quadro anterior (para saber quando acabou)
 var chg := {}                  # cargas das skills ("cargas" no balance.json): estoque
 var chg_t := {}                # tempo de recarga da próxima carga
@@ -69,6 +69,14 @@ var seq_t := 0.0
 var seq_left := 0.0
 var ghost_t := 0.0             # tempo até o próximo rastro (sombra) do dash
 var rage_t := 0.0              # Brom transformado (Colosso de Fúria): tempo que falta
+# poção e buffs de mapa
+var pocao_tipo := "cura"   # "cura" ou "escudo": 1 tipo por partida, escolhido no loadout
+var escudo := 0.0          # vida extra da poção de escudo / buff Égide (absorve antes da vida)
+var escudo_t := 0.0        # tempo restante do escudo
+var buff_dano_t := 0.0     # Fúria: +dano por tempo limitado
+var buff_vel_t := 0.0      # Vento: +velocidade por tempo limitado
+var regen := 0.0           # Regeneração: fração da vida máx curada por segundo
+var regen_t := 0.0         # tempo restante da regeneração
 var mark_x := 0.0              # marca no chão (ex.: Passo Sombrio volta para cá)
 var mark_y := 0.0
 var mark_t := 0.0              # tempo que a marca ainda dura
