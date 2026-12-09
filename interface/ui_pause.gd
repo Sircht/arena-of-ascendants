@@ -209,7 +209,7 @@ static func draw(g) -> void:
 	elif g.pause_page == "config":
 		var y := PANEL.position.y + 80
 		var rows := [["Volume geral", "volume"], ["Música", "musica"], ["Tela cheia", ""], ["Números de dano", ""],
-			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Compartilhar desempenho", ""], ["Teclas e controle", ""]]
+			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Enviar desempenho", ""], ["Teclas e controle", ""]]
 		for r in rows:
 			UI.text(g, r[0], Vector2(x, y + 18), 13, Color.WHITE)
 			if r[1] != "":

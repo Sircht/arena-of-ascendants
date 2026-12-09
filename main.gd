@@ -3582,6 +3582,8 @@ func _input(event: InputEvent) -> void:
 	if CTRL.usando_controle and ((mm != null and state == "play" and not pause_open and mm.relative.length() > 3.0) or (event is InputEventKey and event.is_pressed() and event.device != CTRL.DEV_FALSO)):
 		CTRL.usando_controle = false
 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not CTRL.valido(event.device):
+			return   # teclado analógico/aparelho que não é controle: ignora
 		if event is InputEventJoypadButton and event.is_pressed():
 			CTRL.usando_controle = true
 		var jb := event as InputEventJoypadButton

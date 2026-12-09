@@ -135,14 +135,14 @@ static func desenhar(g) -> void:
 				g.draw_arc(Vector2.ZERO, 8.0 + f * 34.0, 0.0, TAU, 28, Color(cor.r, cor.g, cor.b, (1.0 - f) * 0.9 * a), 2.5)
 				g.draw_set_transform_matrix(g.transform.affine_inverse())
 			var pulo := maxf(0.0, 1.0 - idade * 4.0) * 14.0
-			var c := chao + Vector2(0.0, -34.0 - pulo)
+			var c := chao + Vector2(0.0, -62.0 - pulo)   # acima da cabeça/nome de quem está ali
 			g.draw_line(chao, c + Vector2(0, 10), Color(cor.r, cor.g, cor.b, 0.7 * a), 2.0)
 			g.draw_circle(c, 12.0, Color(0.04, 0.04, 0.07, 0.9 * a))
 			g.draw_arc(c, 12.0, 0.0, TAU, 24, Color(cor.r, cor.g, cor.b, a), 2.5)
 			UI.text(g, inf[2], Vector2(c.x - 12.0, c.y + 5.5), 15, Color(cor.r, cor.g, cor.b, a), HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
-			UI.text(g, inf[0], Vector2(c.x - 80.0, c.y - 18.0), 10, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
+			UI.text(g, inf[0], Vector2(c.x - 80.0, c.y - 17.0), 10, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
 			if not p["meu"]:
-				UI.text(g, str(p["quem"]), Vector2(c.x - 80.0, c.y + 26.0), 8, Color(cor.r, cor.g, cor.b, a * 0.9), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
+				UI.text(g, str(p["quem"]), Vector2(c.x - 80.0, c.y - 29.0), 8, Color(cor.r, cor.g, cor.b, a * 0.9), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
 		else:
 			# fora da tela: seta na borda apontando para o ping
 			var centro: Vector2 = tela.get_center()

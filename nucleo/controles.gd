@@ -217,12 +217,22 @@ static func curto(settings: Dictionary, id: String) -> String:
 
 
 # ---------------------------------------------------------------- controle (gamepad)
+# só controles de verdade: teclados analógicos (ex.: Keychron HE) também aparecem como "joypad"
+# para o sistema, mas não estão no banco de controles conhecidos do Godot
+static func controles() -> Array:
+	return Input.get_connected_joypads().filter(func(d): return Input.is_joy_known(d))
+
+
+static func valido(device: int) -> bool:
+	return Input.is_joy_known(device)
+
+
 static func tem_controle() -> bool:
-	return not Input.get_connected_joypads().is_empty()
+	return not controles().is_empty()
 
 
 static func analogico(esq: bool) -> Vector2:
-	var pads := Input.get_connected_joypads()
+	var pads := controles()
 	if pads.is_empty():
 		return Vector2.ZERO
 	var dev: int = pads[0]

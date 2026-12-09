@@ -11,7 +11,7 @@ const GOLD := Color(0.94, 0.7, 0.29)
 const LINE := Color(0.42, 0.34, 0.25)
 const PANEL := Rect2(170, 30, 620, 540)
 const LINHA := 22.0
-const TOPO := 108.0                       # y da primeira ação
+const TOPO := 118.0                       # y da primeira ação
 const COL_TEC := Rect2(420, 0, 160, 20)   # x e largura da coluna Teclado
 const COL_PAD := Rect2(600, 0, 160, 20)   # x e largura da coluna Controle
 
@@ -100,10 +100,10 @@ static func draw(g) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
 	UI.panel_bg(g, PANEL)
 	UI.deco_frame(g, PANEL)
-	UI.text(g, "TECLAS E CONTROLE", Vector2(PANEL.position.x, PANEL.position.y + 40), 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
-	var pads := Input.get_connected_joypads()
+	UI.text(g, "TECLAS E CONTROLE", Vector2(PANEL.position.x, PANEL.position.y + 36), 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
+	var pads := CTRL.controles()
 	var sub := "Controle conectado: " + Input.get_joy_name(pads[0]) if not pads.is_empty() else "Nenhum controle conectado (Xbox, PlayStation e genéricos funcionam)"
-	UI.text(g, sub, Vector2(PANEL.position.x, PANEL.position.y + 60), 10, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+	UI.text(g, sub, Vector2(PANEL.position.x, PANEL.position.y + 56), 10, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	var hy := TOPO - 10.0
 	UI.text(g, "AÇÃO", Vector2(PANEL.position.x + 40, hy), 11, GOLD)
 	UI.text(g, "TECLADO / MOUSE", Vector2(COL_TEC.position.x, hy), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, COL_TEC.size.x)
@@ -131,8 +131,8 @@ static func draw(g) -> void:
 		msg = "Aperte a nova tecla/botão para \"%s\"  ·  ESC cancela" % _nome(espera)
 	if msg != "":
 		UI.text(g, msg, Vector2(PANEL.position.x, fy), 12, Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
-	UI.text(g, "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + clique ping  ·  rodinha zoom  ·  controle: analógico esq. anda, dir. mira, A clica nos menus",
-		Vector2(PANEL.position.x + 20, fy + 20), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 40)
+	UI.text(g, "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + clique ping  ·  rodinha zoom", Vector2(PANEL.position.x, fy + 18), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+	UI.text(g, "Controle: analógico esquerdo anda, direito mira  ·  nos menus o analógico mexe a setinha e A clica", Vector2(PANEL.position.x, fy + 31), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	for b in botoes():
 		UI.ornate_button(g, b[0], b[2], 14, b[0].has_point(mp), true, false)
 
