@@ -28,17 +28,17 @@ const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
 # carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.
 const DADOS := {
-	"war": {"name": "Valeron", "classe": "Guerreiro", "hp": 150.0, "spd": 150.0, "q": 5.0, "e": 4.0, "s": 3.5,
+	"war": {"name": "Valeron", "classe": "Guerreiro", "hp": 1450.0, "spd": 138.0, "q": 5.5, "e": 4.5, "s": 3.5,
 		"keys": ["Combo", "Sísmico", "Guarda", "Quebra-Terra", "Investida"]},
-	"arc": {"name": "Lyra", "classe": "Arqueira", "hp": 90.0, "spd": 195.0, "q": 4.5, "e": 7.0, "s": 3.0,
+	"arc": {"name": "Lyra", "classe": "Arqueira", "hp": 950.0, "spd": 182.0, "q": 5.5, "e": 8.0, "s": 3.0,
 		"keys": ["Tiro", "Perfurante", "Armadilha", "Chuva", "Rolamento"]},
-	"mag": {"name": "Thalion", "classe": "Mago", "hp": 100.0, "spd": 170.0, "q": 4.0, "e": 8.0, "s": 3.5,
+	"mag": {"name": "Thalion", "classe": "Mago", "hp": 1050.0, "spd": 168.0, "q": 4.5, "e": 9.0, "s": 4.0,
 		"keys": ["Estilhaço", "Lança", "Muralha", "Zero Abs.", "Blink"]},
-	"dk": {"name": "Nyxar", "classe": "Feiticeiro", "hp": 105.0, "spd": 172.0, "q": 5.0, "e": 8.0, "s": 3.5,
+	"dk": {"name": "Nyxar", "classe": "Feiticeiro", "hp": 900.0, "spd": 176.0, "q": 5.5, "e": 9.0, "s": 4.0,
 		"keys": ["Orbes", "Corrente", "Passo Sombrio", "Eclipse", "Névoa"]},
-	"brom": {"name": "Brom", "classe": "Tanque", "hp": 190.0, "spd": 128.0, "q": 6.0, "e": 9.0, "s": 4.0,
+	"brom": {"name": "Brom", "classe": "Tanque", "hp": 1700.0, "spd": 134.0, "q": 6.0, "e": 9.0, "s": 4.0,
 		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]},
-	"ves": {"name": "Vesper", "classe": "Assassina", "hp": 100.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
+	"ves": {"name": "Vesper", "classe": "Assassina", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
 		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]}
 }
 

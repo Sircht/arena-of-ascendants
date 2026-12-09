@@ -83,7 +83,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 		v *= float(B.get("dano_costas", 1.5))
 	var pts := int(meta(t, "ves_sombra", 0)) if g.gtime < float(meta(t, "ves_sombra_ate", 0.0)) else 0
 	if pts >= int(B.get("sombra_max", 3.0)):
-		v += float(B.get("dano_sombra", 15.0))
+		v += float(B.get("dano_sombra", 150.0))
 		pts = 0
 		g.fx.burst(t.x, t.y - 20.0, ROXO, 18, 260.0, 0.4, 3.0)
 		g.fx.anim("explosao_roxa", t.x, t.y - 10.0, 90.0, {"fps": 22.0})
@@ -135,12 +135,12 @@ static func basico(g, m) -> void:
 	g.sfx.play("vesper_corte", -2.0, 0.95 if giro else 1.12)
 	if giro:
 		agendar(g, m, 0.1, func(gg, _a):
-			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 9.0), "b", S.get("empurrao_final", 220.0))
+			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 120.0), "b", S.get("empurrao_final", 220.0))
 			gg.fx.ring(m.x, m.y + 8.0, S.get("raio_final", 62.0) * 0.9, COL, 0.25, 4.0)
 			gg.fx.slash(m.x, m.y - 8.0, m.f, S.get("raio_final", 62.0) * 0.8, TAU * 0.9, COL, 0.2))
 	else:
 		agendar(g, m, 0.06, func(gg, _a):
-			golpe_area(gg, m, m.x, m.y, S.get("raio", 58.0), S.get("arco", 120.0), S.get("dano", 6.0), "b", S.get("empurrao", 60.0))
+			golpe_area(gg, m, m.x, m.y, S.get("raio", 58.0), S.get("arco", 120.0), S.get("dano", 80.0), "b", S.get("empurrao", 60.0))
 			gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 8.0, m.f, S.get("raio", 58.0) * 0.8, deg_to_rad(S.get("arco", 120.0)), COL, 0.16)
 			gg.fx.anim("slash_branco", m.x + cos(m.f) * 30.0, m.y + sin(m.f) * 20.0 - 10.0, 70.0, {"flip": cos(m.f) < 0.0, "fps": 22.0}))
 
@@ -159,7 +159,7 @@ static func q_corte_x(g, m) -> void:
 			var cy: float = m.y + sin(m.f) * 18.0
 			gg.sfx.play("vesper_corte", 0.0, 0.85 if segundo else 1.0)
 			gg.fx.slash(cx, cy - 10.0, m.f + (0.6 if segundo else -0.6), S.get("raio", 72.0) * 0.7, 1.6, ROXO if segundo else COL, 0.2)
-			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 11.0), "q", 40.0,
+			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0,
 				func(t, v):
 					if segundo and t == marcado(gg, m):
 						t.slow = maxf(t.slow, float(S.get("lentidao", 1.0)))
@@ -233,7 +233,7 @@ static func r_danca(g, m) -> void:
 			for t in gg.enemies(m):
 				if t.hp <= 0.0 or gg.hyp(t.x - m.x, t.y - m.y) > raio:
 					continue
-				var dano: float = S.get("dano", 18.0)
+				var dano: float = S.get("dano", 220.0)
 				if ultimo and t.hp - dano < t.maxhp * float(S.get("executa", 0.25)):
 					# execução: tira o que sobrou
 					gg.fx.anim("corte_impacto", t.x, t.y + 10.0, 120.0, {"anchor": "b", "fps": 16.0})
