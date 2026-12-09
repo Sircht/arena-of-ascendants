@@ -40,7 +40,7 @@ static func basic(g, m) -> void:
 		r *= R.get("alcance_transformado", 1.35)
 	var arc: float = deg_to_rad(S.get("arco_final", 150.0) if last else S.get("arco", 120.0))
 	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.14 if last else 0.1,
-		"dmg": S.get("dano_final", 15.0) if last else S.get("dano", 9.0),
+		"dmg": S.get("dano_final", 130.0) if last else S.get("dano", 80.0),
 		"stun": S.get("atordoa_final", 0.3) if last else 0.0,
 		"kb": S.get("empurrao_final", 320.0) if last else S.get("empurrao", 90.0), "col": RAGE if rage else COL,
 		"fx": "quake" if (last or rage) else "slash", "snd": "heavy" if last else "hit",
@@ -62,7 +62,7 @@ static func q_slam(g, m) -> void:
 	m.armor = maxf(m.armor, 0.6)
 	g.set_sp(m, ["wind", "wind", "atk4", "atk3"], 0.6)
 	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * 24.0, "y": m.y + sin(m.f) * 24.0, "r": S.get("raio", 135.0),
-		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 16.0), "slow": S.get("lentidao", 1.6),
+		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
 	g.sfx.play("charge", -4.0, 0.5)
@@ -102,7 +102,7 @@ static func r_colossus(g, m) -> void:
 	m.jump_len = 0.45
 	g.set_sp(m, ["wind", "dash", "atk4", "atk3"], 0.6)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
-		"dmg": S.get("dano", 24.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
+		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
 	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
 	g.sfx.play("ultcast")

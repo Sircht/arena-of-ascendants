@@ -30,7 +30,7 @@ static func basic_shot(g, m) -> void:
 	elif m.ch > 0.0 and not m.fire:
 		var p: float = m.ch / cmax
 		var spec := S.duplicate()
-		spec["dano"] = lerpf(S.get("dano", 5.0), S.get("dano_carregado", 15.0), p)
+		spec["dano"] = lerpf(S.get("dano", 70.0), S.get("dano_carregado", 150.0), p)
 		spec["velocidade"] = lerpf(S.get("velocidade", 650.0), S.get("velocidade_carregado", 930.0), p)
 		spec["raio"] = lerpf(S.get("raio", 4.0), S.get("raio_carregado", 7.0), p)
 		g.shoot(m, spec, m.f, {"col": COL}, "b")
@@ -67,7 +67,7 @@ static func e_trap(g, m) -> void:
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
 	g.traps = g.traps.filter(func(x): return x["o"] != m)
 	g.traps.append({"o": m, "x": t.x, "y": t.y, "t": 0.0, "dead": false, "arm": S.get("armar", 0.6),
-		"rad": S.get("raio_gatilho", 42.0), "dmg": S.get("dano", 8.0), "root": S.get("prende", 1.0)})
+		"rad": S.get("raio_gatilho", 42.0), "dmg": S.get("dano", 60.0), "root": S.get("prende", 1.0)})
 	g.sfx.play("trap", -6.0, 1.3)
 	g.fx.ring(t.x, t.y, 24.0, COL, 0.3, 3.0)
 
@@ -82,7 +82,7 @@ static func r_rain(g, m) -> void:
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 115.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 3.0), "tick": S.get("tick", 0.5),
-		"dmg": S.get("dano", 6.0), "col": Color(0.55, 1.0, 0.45), "fx": "rain", "snd": "rain"})
+		"dmg": S.get("dano", 85.0), "col": Color(0.55, 1.0, 0.45), "fx": "rain", "snd": "rain"})
 	g.sfx.play("ultcast")
 	g.fx.ring(m.x, m.y + 14.0, 60.0, COL, 0.4, 4.0)
 

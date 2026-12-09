@@ -36,7 +36,7 @@ static func basic_combo(g, m) -> void:
 	var r: float = S.get("raio_final", 78.0) if last else S.get("raio", 68.0)
 	var arc: float = deg_to_rad(S.get("arco_final", 126.0) if last else S.get("arco", 109.0))
 	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.1,
-		"dmg": S.get("dano_final", 12.0) if last else S.get("dano", 7.0),
+		"dmg": S.get("dano_final", 110.0) if last else S.get("dano", 70.0),
 		"kb": S.get("empurrao_final", 300.0) if last else S.get("empurrao", 80.0), "col": COL,
 		"fx": "slash", "snd": "heavy" if last else "hit"})
 	var adv: float = S.get("avanco", 420.0)
@@ -61,7 +61,7 @@ static func q_seismic(g, m) -> void:
 	g.set_sp(m, ["wind", "wind", "atk4", "atk3"], 0.75)
 	g.add_area({"o": m, "src": "q", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": S.get("raio", 115.0),
 		"arc": deg_to_rad(S.get("arco", 103.0)), "delay": S.get("atraso", 0.45),
-		"dmg": S.get("dano", 22.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "slam",
+		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "slam",
 		"vfx": {"nm": "vento_chao", "w": S.get("raio", 115.0) * 1.9, "anchor": "b", "oy": 16.0, "fps": 14.0}})
 	g.sfx.play("charge", -4.0, 0.6)
 
@@ -99,7 +99,7 @@ static func r_quake(g, m) -> void:
 	m.jump = 0.5
 	m.jump_len = 0.5
 	g.set_sp(m, ["wind", "dash", "dash", "atk4", "atk3"], 0.95)
-	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 100.0), "delay": 0.5, "dmg": S.get("dano", 36.0),
+	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 100.0), "delay": 0.5, "dmg": S.get("dano", 300.0),
 		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "corte_impacto", "w": S.get("raio", 100.0) * 2.6, "anchor": "b", "oy": 18.0, "fps": 14.0, "flip": t.x < m.x}})
 	g.fx.anim("espada_fogo", m.x, m.y - 96.0, 44.0, {"follow": m, "dy": -96.0, "fps": 10.0})

@@ -65,7 +65,7 @@ static func e_rift(g, m) -> void:
 		m.lock = 0.15
 		g.set_sp(m, ["guard"], 0.15)
 		g.add_area({"o": m, "src": "e", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 72.0), "delay": 0.12,
-			"dmg": S.get("dano", 14.0), "kb": S.get("empurrao", 280.0),
+			"dmg": S.get("dano", 120.0), "kb": S.get("empurrao", 280.0),
 			"col": DARK, "fx": "quake", "snd": "tp"})
 		if not g.fx.anim("domo_roxo", m.x, m.y + 18.0, S.get("raio", 72.0) * 2.4, {"anchor": "b", "fps": 12.0, "delay": 0.08}):
 			g.fx.sprite("spikes", m.x, m.y - 40.0, 150.0, 0.45)
@@ -94,8 +94,8 @@ static func r_eclipse(g, m) -> void:
 	g.set_sp(m, ["guard", "cast3", "cast1"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 380.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0), "delay": S.get("atraso", 0.6),
-		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 5.0), "pull": S.get("puxao", 210.0),
-		"end_dmg": S.get("dano_final", 30.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "blackhole",
+		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 40.0), "pull": S.get("puxao", 210.0),
+		"end_dmg": S.get("dano_final", 220.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "blackhole",
 		"snd": "blackhole", "decal": "circle", "spin": 1.2,
 		"vfx_loop": {"nm": "buraco_negro", "w": S.get("raio", 120.0) * 1.6, "oy": -30.0, "fps": 10.0, "loop_from": 1, "loop_to": 2},
 		"vfx_end": {"nm": "explosao_roxa", "w": S.get("raio", 120.0) * 2.8, "oy": -30.0, "fps": 18.0}})
@@ -111,7 +111,7 @@ static func shift(g, m, a: float) -> void:
 	var dur: float = S.get("duracao", 0.16)
 	for i in range(3):
 		g.add_area({"o": m, "src": "s", "k": "c", "x": m.x + cos(a) * (30.0 + i * 50.0), "y": m.y + sin(a) * (30.0 + i * 50.0),
-			"r": 28.0, "delay": 0.0, "dur": 1.6, "tick": 0.4, "dmg": S.get("dano", 3.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
+			"r": 28.0, "delay": 0.0, "dur": 1.6, "tick": 0.4, "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
 	m.dash = dur
 	m.steer = true
 	m.inv = 0.2
