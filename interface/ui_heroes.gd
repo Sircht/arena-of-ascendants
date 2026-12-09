@@ -25,6 +25,8 @@ const ANIMS := {
 		"r": [["guard", "guard", "cast3", "cast1"], 0.8], "s": [["dash", "dash"], 0.4]},
 	"brom": {"b": [["wind", "atk1", "atk3", "atk4"], 0.8], "q": [["wind", "wind", "atk4", "atk3"], 0.7],
 		"e": [["wind", "wind", "wind"], 0.7], "r": [["wind", "dash", "atk4", "atk3"], 0.8], "s": [["dash", "dash"], 0.45]},
+	"ves": {"b": [["atk_s0", "atk_s1", "atk_s2", "atk_s3", "atk_s1", "atk_s2", "atk_s1"], 0.8], "q": [["atk_s1", "atk_s2", "atk_s2", "atk_s3"], 0.4],
+		"e": [["atk_s0", "atk_s0"], 0.3], "r": [["atk_f0", "atk_f2", "atk_s1", "atk_s2", "atk_b1", "atk_b2"], 0.9], "s": [["run_s1", "run_s1"], 0.3]},
 }
 const HURT := {"dk": ["hurt", "hurt2", "hurt3"]}
 const FALL := {"dk": ["fall1", "fall2", "down"]}

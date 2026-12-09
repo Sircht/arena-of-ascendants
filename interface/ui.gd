@@ -12,8 +12,8 @@ const CTRL := preload("res://nucleo/controles.gd")
 static func key_name(g, idx: int) -> String:
 	var n := CTRL.curto(g.settings, KEY_ACTS[idx])
 	return KEYS[idx] if n == "—" else n
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:

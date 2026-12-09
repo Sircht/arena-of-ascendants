@@ -10,7 +10,7 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves"]
 
 # arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
 const SKILLS := {
@@ -18,11 +18,12 @@ const SKILLS := {
 	"arc": preload("res://herois/skills_arc.gd"),
 	"mag": preload("res://herois/skills_mag.gd"),
 	"dk": preload("res://herois/skills_dk.gd"),
-	"brom": preload("res://herois/skills_brom.gd")
+	"brom": preload("res://herois/skills_brom.gd"),
+	"ves": preload("res://herois/skills_ves.gd")
 }
 
 # frase grande que aparece na tela quando o herói solta a ultimate
-const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!"}
+const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!", "ves": "DANÇA DAS LÂMINAS!"}
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
 # carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.
@@ -36,7 +37,9 @@ const DADOS := {
 	"dk": {"name": "Nyxar", "classe": "Feiticeiro", "hp": 105.0, "spd": 172.0, "q": 5.0, "e": 8.0, "s": 3.5,
 		"keys": ["Orbes", "Corrente", "Passo Sombrio", "Eclipse", "Névoa"]},
 	"brom": {"name": "Brom", "classe": "Tanque", "hp": 190.0, "spd": 128.0, "q": 6.0, "e": 9.0, "s": 4.0,
-		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]}
+		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]},
+	"ves": {"name": "Vesper", "classe": "Assassina", "hp": 100.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
+		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -55,9 +58,15 @@ const QUADROS := {
 		"charge": ["shot1", "shot2", "shot3", "pierce2", "pierce3"], "soft": true},
 	"mag": {"idle": "idle", "run": ["run1", "run2", "run3", "run4"], "dash": "run4", "stun": "walk2", "down": "walk3"},
 	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "dash": "dash", "stun": "stun", "hurt": ["hurt", "hurt2"], "down": "down"},
-	"brom": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down"}
+	"brom": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down"},
+	# Vesper (veio do protótipo 3D): quadros por lado. _f = de frente, _b = de costas, _s = de lado.
+	# "idle_up" = parada de costas (quando mira para cima). Os ataques escolhem o lado em herois/skills_ves.gd.
+	"ves": {"idle": ["idle_f0", "idle_f1", "idle_f2", "idle_f3"], "idle_up": ["idle_b0", "idle_b1", "idle_b2", "idle_b3"],
+		"run": ["run_s0", "run_s1", "run_s2", "run_s3"], "run_fps": 10.0,
+		"up": ["run_b0", "run_b1", "run_b2", "run_b3"], "down_run": ["run_s0", "run_s1", "run_s2", "run_s3"], "walk_fps": 9.0,
+		"dash": "run_s1", "stun": "atk_s3", "down": "atk_f3", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"dk": 160.0, "arc": 180.0}
+const ALTURA_REF := {"dk": 160.0, "arc": 180.0, "ves": 200.0}

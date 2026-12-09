@@ -6,14 +6,15 @@ const UI := preload("res://interface/ui.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DUR := 3.8   # dá tempo de ler a dica (ESPAÇO pula)
 # pose de destaque de cada classe na splash
-const POSE := {"war": "atk1", "arc": "pierce3", "mag": "cast2", "dk": "guard", "brom": "atk3"}
-const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0}
+const POSE := {"war": "atk1", "arc": "pierce3", "mag": "cast2", "dk": "guard", "brom": "atk3", "ves": "atk_s2"}
+const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0, "ves": 280.0}
 const QUOTE := {
 	"war": "\"Fique de pé, se conseguir.\"",
 	"arc": "\"Uma flecha. Um alvo. Fim.\"",
 	"mag": "\"O inverno não perdoa.\"",
 	"dk": "\"A escuridão já te escolheu.\"",
-	"brom": "\"Quanto mais você bate, mais eu cresço.\""
+	"brom": "\"Quanto mais você bate, mais eu cresço.\"",
+	"ves": "\"Você nem vai me ver chegar.\""
 }
 
 

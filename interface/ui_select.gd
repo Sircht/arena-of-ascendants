@@ -28,7 +28,10 @@ static func logout_rect() -> Rect2:
 
 static func card_rect(g, i: int) -> Rect2:
 	# grade de retratos inclinados (canto de baixo à direita)
-	return Rect2(566.0 + i * 74.0, 434.0, 64.0, 80.0)
+	# 6 ou mais heróis: os cards encolhem para caber até a borda (960 px)
+	var n: int = maxi(5, g.ORDER.size())
+	var passo := minf(74.0, 380.0 / float(n))
+	return Rect2(566.0 + i * passo, 434.0, passo - 10.0, 80.0)
 
 static func skill_rect(i: int) -> Rect2:
 	# fileira de ícones em cima da faixa (o 1º quadrado é o retrato do herói)

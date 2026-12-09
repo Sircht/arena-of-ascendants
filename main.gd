@@ -2422,7 +2422,12 @@ func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> voi
 func get_tex(cls: String, nm: String) -> Texture2D:
 	var k := cls + "/" + nm
 	if not texs.has(k):
-		texs[k] = load("res://assets/%s/%s.png" % [cls, nm])
+		var path := "res://assets/%s/%s.png" % [cls, nm]
+		# herói sem idle.png (ex.: Vesper, quadros por lado): retratos usam o 1º quadro do "idle"
+		if nm == "idle" and not ResourceLoader.exists(path) and FR.has(cls):
+			var idl = FR[cls]["idle"]
+			path = "res://assets/%s/%s.png" % [cls, idl[0] if idl is Array else idl]
+		texs[k] = load(path)
 	return texs[k]
 
 func set_sp(m: Fighter, frames: Array, t: float) -> void:
@@ -2532,7 +2537,7 @@ func add_area(d: Dictionary) -> void:
 	a.merge(d, true)
 	a["hit"] = []
 	areas.append(a)
-	if a["delay"] >= 0.35:
+	if a["delay"] >= 0.35 and not a.has("cb"):
 		sfx.play("riser", (-8.0 if a["o"] == P[0] else 0.0) + dist_db(a["x"], a["y"]))
 
 func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
@@ -2962,7 +2967,7 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 	if d > rg + 40.0:
 		mx = ux
 		my = uy
-	elif d < rg - 60.0 and not c in ["war", "brom"]:
+	elif d < rg - 60.0 and not c in ["war", "brom", "ves"]:
 		mx = -ux
 		my = -uy
 	mx += -uy * m.ai_sd * 0.7
@@ -3049,6 +3054,17 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 		if ult_ready(m) and d < 320.0:
 			m.pr = true
 		if d > 200.0 and d < 380.0 and m.cd["s"] <= 0.0 and r < 0.3:
+			m.ps = true
+			m.mx = ux
+			m.my = uy
+	elif c == "ves":
+		if d < 200.0 and r < 0.3 and m.cd["e"] <= 0.0:
+			m.pe = true
+		if d < 75.0 and r < 0.4 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if ult_ready(m) and d < 170.0:
+			m.pr = true
+		if d > 140.0 and d < 260.0 and m.cd["s"] <= 0.0 and r < 0.3:
 			m.ps = true
 			m.mx = ux
 			m.my = uy
@@ -4327,6 +4343,12 @@ func step_areas() -> void:
 			if not a["done"]:
 				a["done"] = true
 				area_impact(a)
+				if a.has("cb"):
+					# golpe agendado por um herói (ex.: Vesper): a função decide quem acerta e quanto
+					if a["o"] != null and a["o"].hp > 0.0:
+						a["cb"].call(self, a)
+					a["dead"] = true
+					continue
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y):
 						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
@@ -4546,6 +4568,8 @@ func sprite_name(m: Fighter) -> String:
 		var rr: Array = fr["run"]
 		return rr[int(m.anim * float(fr.get("run_fps", 12.0))) % rr.size()]
 	var idl = fr["idle"]
+	if fr.has("idle_up") and sin(m.f) < -0.6:
+		idl = fr["idle_up"]   # mirando para cima: parado de costas
 	if idl is Array:
 		return idl[int(m.anim * 4.0) % idl.size()]
 	return idl
@@ -4725,6 +4749,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
+	if a.has("cb"):
+		return   # golpe agendado de herói: não tem desenho próprio
 	var active: bool = a["t"] >= a["delay"]
 	var col: Color = a["col"]
 	var c := Vector2(a["x"], a["y"])
