@@ -1,0 +1,139 @@
+extends RefCounted
+# Lutador: todos os dados de UM herói dentro da partida (jogador, bot ou boneco de treino).
+# O main.gd cria com Fighter.new() (veja make_fighter) e as skills em herois/skills_*.gd mexem nestes campos.
+# A rede (rede/net.gd) copia automaticamente todos os campos daqui para os outros PCs,
+# menos os da lista SKIP de net.gd. Campo novo aqui já vai junto na rede.
+
+# ---- identidade
+var cls := "war"               # classe do herói (chave em herois/herois.gd e data/balance.json)
+var bot := false               # controlado pela IA
+var pname := "Jogador"         # nome mostrado em cima do herói
+var title := ""                # título escolhido (aparece embaixo do nome)
+var team := 0                  # time (0 ou 1; no todos contra todos cada um tem o seu)
+var slot := 0                  # posição na lista de jogadores do time
+
+# ---- posição e movimento
+var x := 0.0                   # posição no mundo
+var y := 0.0
+var vx := 0.0                  # velocidade atual
+var vy := 0.0
+var sx := 0.0                  # direção de andar suavizada (aceleração curta)
+var sy := 0.0
+var f := 0.0                   # para onde está virado (ângulo em radianos)
+var lean := 0.0                # inclinação do desenho ao andar
+var anim := 0.0                # relógio da animação
+var z := 0.0                   # altura (pulos)
+var jump := 0.0                # tempo restante do pulo
+var jump_len := 0.5            # duração total do pulo
+var okx := INF                 # último ponto do chão onde dava para pisar
+var oky := 0.0
+var kx := 0.0                  # empurrão recebido (knockback)
+var ky := 0.0
+var pushed := false            # está sendo empurrado neste quadro
+var push_list: Array = []      # quem já foi empurrado pelo golpe atual
+var dash := 0.0                # tempo restante do dash
+var dvx := 0.0                 # velocidade do dash
+var dvy := 0.0
+var steer := false             # dash que dá para guiar com WASD (blink e salto não)
+
+# ---- vida e defesa
+var hp := 100.0                # vida atual
+var maxhp := 100.0             # vida máxima
+var armor := 0.0               # tempo restante de armadura (reduz dano)
+var inv := 0.0                 # tempo restante de invulnerável
+var imm := 0.0                 # tempo restante imune a controle (stun, root...)
+var blk := false               # segurando a guarda (bloqueio)
+var blk_t := 0.0               # janela de parry que ainda resta (bloqueio perfeito)
+var blk_d := 0.0               # há quanto tempo está segurando a guarda
+var ghost_hp := 100.0          # vida "fantasma" (barra que desce devagar)
+var ghost_d := 0.0             # atraso antes da barra fantasma descer
+var flash := 0.0               # piscar branco ao levar dano
+var dead_t := 0.0              # tempo desde que caiu (quadros da queda)
+var respawn := 0.0             # tempo até voltar (modos com renascer)
+
+# ---- recargas, ultimate e skills
+var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0}   # recarga de cada tecla (b = básico, s = shift)
+var cd_prev := {}              # recarga do quadro anterior (para saber quando acabou)
+var chg := {}                  # cargas das skills ("cargas" no balance.json): estoque
+var chg_t := {}                # tempo de recarga da próxima carga
+var ult := 0.0                 # barra da ultimate (0..100)
+var ult_ready := false         # ultimate cheia (aviso já mostrado)
+var lock := 0.0                # tempo preso numa animação de skill (não anda nem usa outra)
+var lmv := 1.0                 # quanto ainda anda durante o lock (1 = normal, 0 = parado)
+var ch := 0.0                  # tempo carregando uma skill (ex.: tiro carregado)
+var pd := 0.0                  # esquiva perfeita: espera até poder ganhar o bônus de novo
+var combo := 0                 # passo do combo do básico
+var combo_t := 0.0             # tempo para continuar o combo
+var seq: Array = []            # sequência de golpes programados (combos com vários acertos)
+var seq_t := 0.0
+var seq_left := 0.0
+var ghost_t := 0.0             # tempo até o próximo rastro (sombra) do dash
+var rage_t := 0.0              # Brom transformado (Colosso de Fúria): tempo que falta
+var mark_x := 0.0              # marca no chão (ex.: Passo Sombrio volta para cá)
+var mark_y := 0.0
+var mark_t := 0.0              # tempo que a marca ainda dura
+var last_cast := "b"           # última skill usada (ícone no kill feed)
+var aim := ""                  # skill sendo mirada (segurando Q/E/R): mostra o indicador e usa ao soltar
+
+# ---- estados de controle (tempo restante de cada um)
+var stun := 0.0                # atordoado: não faz nada
+var root := 0.0                # preso: não anda, mas ataca
+var frz := 0.0                 # congelado
+var slow := 0.0                # lento
+var cold := 0.0                # acúmulo de frio (vira congelado)
+var cold_t := 0.0              # tempo até o frio sumir
+var reveal_t := 0.0            # bateu ou apanhou: aparece mesmo dentro da moita
+
+# ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)
+var mx := 0.0                  # para onde quer andar (WASD)
+var my := 0.0
+var ax := 0.0                  # ponto mirado (mouse)
+var ay := 0.0
+var fire := false              # botão esquerdo segurado (básico)
+var eh := false                # E segurado
+var pq := false                # apertou Q neste quadro
+var pe := false                # apertou E neste quadro
+var pr := false                # apertou R (ultimate) neste quadro
+var ps := false                # apertou SHIFT (dash) neste quadro
+var buf := {}                  # comandos guardados um instante (como o in_buf do jogador local)
+var say := ""                  # balão de fala
+var say_t := 0.0               # tempo que o balão ainda aparece
+
+# ---- IA (bots)
+var ai_t := 0.0                # relógio de decisões
+var ai_sd := 1.0               # lado para onde anda em círculo
+var ai_st := 0.0               # tempo até trocar o lado
+var ai_fire := 0.0             # vontade de atacar
+var ai_nx := 0.0               # direção de desvio
+var ai_ny := 0.0
+var ai_nt := 0.0               # tempo do desvio
+var ai_tg = null               # alvo atual
+var ai_tg_t := 0.0             # tempo até escolher outro alvo
+
+# ---- placar e estatísticas
+var kills := 0
+var deaths := 0
+var assists := 0
+var dmg_done := 0.0            # dano total causado
+var dmg_by := {}               # atacante -> último momento em que causou dano (assistências)
+var hit_src := ""              # skill do último golpe recebido
+var dmg_src := {}              # skill -> dano total (relatório de balanceamento)
+
+# ---- todos contra todos (cartas e zona)
+var mods := {}                 # cartas: bônus somados de todas as cartas escolhidas
+var cards: Array = []          # ids das cartas escolhidas
+var zone_t := 0.0              # fora da zona: tempo até o próximo dano
+var pts := 0                   # pontos da partida
+var rwins := 0                 # rounds vencidos
+
+# ---- boneco de treino (medidor de DPS)
+var dummy := false             # é o boneco de treino
+var dhits: Array = []          # [momento, dano] para o DPS
+var dtotal := 0.0              # dano total recebido
+var dbig := 0.0                # maior golpe
+var dlast := 0.0               # último golpe
+var dlast_t := -99.0           # momento do último golpe
+var dhome := Vector2.ZERO      # lugar onde o boneco volta
+
+# ---- rede
+var peer := 0                  # partida em rede: id do PC que controla este lutador (0 = este PC ou bot)

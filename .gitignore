@@ -1,0 +1,13 @@
+# Godot
+.godot/
+*.tmp
+/android/
+/export/
+/builds/
+# gerado pelas ferramentas
+/relatorios/
+ferramentas/godot_path.txt
+# arquivo morto (não vai para o GitHub)
+/_arquivo/
+# configurações locais
+.mcp.json

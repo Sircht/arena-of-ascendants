@@ -1,0 +1,5056 @@
+extends Node2D
+# Arena Skill-Based - protótipo Godot 4.x
+# Seleção: clique no herói (ou 1-4), escolha 1x1 ou 3x3 e a dificuldade, ENTER/PRONTO começa. ESC volta.
+# Jogo: WASD mover, mouse mirar, botão esquerdo básico, Q/E/R skills, SHIFT dash, TAB placar, ENTER chat.
+# F5 recarrega data/balance.json sem reiniciar (todos os números de dano, velocidade, recarga etc.).
+
+const ARENA := Rect2(60, 60, 840, 480)
+const CENTER := Vector2(468, 334)
+const BASE_RAD := Vector2(800, 266)     # elipse onde dá para andar na ilha em escala 1
+const BASE_BG_POS := Vector2(-574, -229) # canto da imagem assets/arena/ilha.png (centro do chão = CENTER)
+const BASE_BG_SIZE := Vector2(2090, 1176)
+const ARENA_PATH := "res://data/arena.json"
+const MAPS_DIR := "res://data/mapas/"
+const PROPS_DIR := "res://assets/props/"
+# mapa atual (data/arena.json ou data/mapas/<nome>.json); a escala aumenta a ilha inteira
+var RAD := BASE_RAD
+var BG_POS := BASE_BG_POS
+var BG_SIZE := BASE_BG_SIZE
+var map_name := "arena"
+var map_scale := 1.0
+var map_info: Dictionary = {}     # o JSON do mapa como foi lido (o editor usa)
+# arenas com cenário pronto (floresta, gelo, vulcão, deserto): imagem de fundo inteira em vez da ilha
+#   "fundo": "floresta" -> assets/arena/fundo_floresta.png; "fundo_centro": [x, y] = pixel da imagem que fica no centro;
+#   "fundo_escala": tamanho da imagem no mundo; "area": [rx, ry] = elipse de andar (em pixels da imagem);
+#   "luzes": [[x, y, "laranja"], ...] em pixels da imagem; "clima": {"particula", "tom", "nuvens", "cor_fundo"}
+var map_bg_tex: Texture2D = null
+var map_bg_cache := {}
+var map_fill := Color(0.05, 0.05, 0.07)
+var map_emit: Array = []   # cachoeiras e brilhos de cristal do cenário pronto (em pixels do mundo)
+var arena_pick := ""   # escolha do hub: "" = padrão do modo, "aleatoria" ou o nome de um mapa
+var map_lights: Array = []        # LIGHTS na escala do mapa + luzes dos props
+var prop_tex: Dictionary = {}     # nome -> Texture2D de assets/props/*.png
+const ACC := preload("res://nucleo/accounts.gd")
+const SFX := preload("res://mundo/sfx.gd")
+const FX := preload("res://mundo/fx.gd")
+const UI := preload("res://interface/ui.gd")
+const UIM := preload("res://interface/ui_menu.gd")
+const SPL := preload("res://interface/splash.gd")
+const UIS := preload("res://interface/ui_select.gd")
+const UIH := preload("res://interface/ui_hub.gd")
+const COMBATE := preload("res://combate/combate.gd")
+const BOARD := preload("res://interface/ui_board.gd")
+const PRG := preload("res://nucleo/progress.gd")
+const UIA := preload("res://interface/ui_adm.gd")
+const UIP := preload("res://interface/ui_pick.gd")
+const UIE := preload("res://interface/ui_editor.gd")
+const UIPA := preload("res://interface/ui_pause.gd")
+const UIHA := preload("res://interface/ui_hub_adm.gd")
+const NET := preload("res://rede/net.gd")
+const UILAN := preload("res://interface/ui_lan.gd")
+const TEL := preload("res://nucleo/telemetria.gd")
+const CH := preload("res://mundo/chao.gd")
+const MUS := preload("res://nucleo/musica.gd")
+const ATM := preload("res://mundo/atmos.gd")
+var atmos = ATM.new()
+var music
+const DATA_PATH := "res://data/balance.json"
+const HEROIS := preload("res://herois/herois.gd")   # registro dos heróis (lista, skills, quadros...)
+const SK := HEROIS.SKILLS
+const SPR_H := 80.0
+const RT := [0.45, 0.28, 0.14]
+const DP := [0.15, 0.5, 0.85]
+const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
+var ORDER: Array = HEROIS.LISTA.duplicate()
+const BOT_NAMES := ["Ravena", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
+
+var CLS: Dictionary = HEROIS.DADOS.duplicate(true)   # o load do balance.json troca pelos números de lá
+var FR: Dictionary = HEROIS.QUADROS.duplicate(true)   # quadros de cada estado (veja herois/herois.gd)
+# Brom é maior que os outros; transformado (Colosso) cresce mais ainda
+const BROM_SIZE := 1.15
+const COLOSSUS_SIZE := 1.4
+const REFS := HEROIS.ALTURA_REF
+
+# dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
+const Fighter := preload("res://nucleo/lutador.gd")
+
+var P: Array = []
+# ---- todos contra todos (mode "ffa")
+const UIC := preload("res://interface/ui_cards.gd")
+const CARDS_PATH := "res://data/cartas.json"
+const FFA_SIZES := [4, 6, 8, 10]
+var ffa_n := 8                 # jogadores na partida (você + bots)
+var spawn_ring := false        # começo da partida: todos numa roda
+var test_map := ""             # editor de mapa: TESTAR abre a sala de treino neste mapa
+var ed: Dictionary = {}        # estado do editor de mapa (ui_editor.gd)
+# títulos de situação: o que aconteceu no golpe final e na partida
+var last_hit: Dictionary = {}
+var first_blood := false
+var last_killer = null
+var last_parry_t := -99.0
+var last_ult_kill_t := -99.0
+var was_last := false
+var ach_scroll := 0
+var ach_filter := "todas"      # aba CONQUISTAS: todas, obtidas, faltam, favoritas
+var favs: Array = []           # conquistas favoritas (ids)
+var hadm_open := false         # painel ADM do lobby (ui_hub_adm.gd)
+var hadm_acc := ""
+var hadm_hero := 0
+var hadm_confirm := ""
+var hadm_msg := ""
+var hadm_msg_t := 0.0
+var pause_open := false        # menu do ESC
+var pause_page := "main"
+var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
+var CARDS: Array = []          # data/cartas.json
+var CARD_CFG: Dictionary = {}
+var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
+var rodada_t := 0.0            # tempo dentro da rodada
+var card_open := false         # escolhendo carta (o jogo fica parado)
+var card_opts: Array = []      # 3 cartas oferecidas ao jogador
+var card_t := 0.0
+var card_rolls := 0            # "rolar de novo" restantes
+var card_pick := -1            # carta escolhida (animação)
+var card_anim := 0.0
+var zone_k := 1.0              # tamanho atual da zona (1 = ilha inteira)
+var zone_from := 1.0
+var zone_to := 1.0
+var zone_anim := 1.0           # 0..1 durante o fechamento
+var round_end_t := -1.0        # fim de round: contagem até o próximo (-1 = round rolando)
+var round_winner = null
+var proj: Array = []
+var areas: Array = []
+var walls: Array = []
+var traps: Array = []
+var txt: Array = []
+var state := "menu"
+var score := [0, 0]
+var msg := ""
+var msg_t := 0.0
+var my_cls := "war"
+var enemy_cls := "mag"
+var diff := 1
+var res_text := ""
+var DT := 0.016
+var texs := {}
+var sfx
+var fx
+var acc_name := ""
+var acc_title := ""
+var accounts
+var auth_mode := "login"
+var f_name := ""
+var f_pass := ""
+var f_pass2 := ""
+var focus := 0
+var heart_t := 0.0
+var login_msg := ""
+var bg_tex: Texture2D
+# "dopamina": combo do jogador, maior combo da partida
+var combo_n := 0
+var combo_left := 0.0
+var combo_pop := 0.0
+var best_combo := 0
+var vs_t := 0.0
+var vs_tip := ""        # dica e lore da tela de VS (data/dicas.json)
+var vs_lore := ""
+var vs_lore_by := ""
+var dicas_data := {}
+# transição entre telas: a última imagem da tela anterior some por cima da nova (com um leve escurecido)
+var trans_layer: CanvasLayer
+var trans_img: TextureRect
+var trans_dark: ColorRect
+var trans_t := 0.0
+var last_screen := ""
+const TRANS_DUR := 0.38
+# modo 3D (HD-2D): quando a simulação roda dentro de hd2d/game3d.tscn
+var render3d := false
+var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
+var obs_draw: Array = []         # arena 2D: {r, h, tipo} para desenhar os obstáculos
+var cam := Vector2(468, 334)     # arena 2D: ponto do mundo no centro da tela
+var sky_tex := {}                # céu: nuvens, ilhas ao fundo e sprites dos obstáculos
+var sky_clouds: Array = []
+# luz e sombras da arena 2D
+const SUN_SHADOW := Vector2(0.6, -0.34)   # para onde as sombras se esticam (sol no alto, à direita)
+const CLOUD_DRIFT := Vector2(30.0, 6.0)   # velocidade das sombras das nuvens (px/s)
+const LIGHTS := [
+	# x, y (mundo), raio, intensidade, cor, tipo
+	[-341.0, 91.0, 170.0, 0.55, Color(0.35, 0.65, 1.0), "cristal"],
+	[1276.0, 94.0, 170.0, 0.55, Color(0.35, 0.65, 1.0), "cristal"],
+	[-350.0, 498.0, 170.0, 0.55, Color(0.35, 0.65, 1.0), "cristal"],
+	[1297.0, 490.0, 170.0, 0.55, Color(0.35, 0.65, 1.0), "cristal"],
+	[468.0, -73.0, 190.0, 0.6, Color(0.45, 0.75, 1.0), "cristal"],
+	[474.0, 306.0, 150.0, 0.45, Color(0.4, 0.9, 1.0), "simbolo"],
+	[-46.0, 152.0, 130.0, 0.7, Color(1.0, 0.6, 0.25), "tocha"],
+	[981.0, 151.0, 130.0, 0.7, Color(1.0, 0.6, 0.25), "tocha"],
+	[281.0, 620.0, 130.0, 0.7, Color(1.0, 0.6, 0.25), "tocha"],
+	[666.0, 620.0, 130.0, 0.7, Color(1.0, 0.6, 0.25), "tocha"],
+]
+var layer_sky: Node2D
+var layer_island: Node2D
+var layer_floor: Node2D
+# chão pintado do mapa (chao.gd)
+var floor_on := false
+var floor_free := false
+var floor_cols := 56
+var floor_rows := 22
+var floor_cells := PackedByteArray()
+var floor_mats: Array = []
+var floor_img: Image
+var floor_tex: ImageTexture
+var mat_png: Dictionary = {}
+var mat_cache: Dictionary = {}
+var layer_front: Node2D
+# sombras projetadas desenhadas numa tela com metade da resolução: borda em degraus (pixel art),
+# poucos tons e sem escurecer mais onde duas sombras se cruzam
+const SHADOW_PIX := 2
+const SHADOW_COL := Color(0.05, 0.04, 0.12, 0.36)
+var shadow_vp: SubViewport
+var shadow_canvas: Node2D
+var island_mat: ShaderMaterial
+var cloud_img: Image
+var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
+var vignette_tex: Texture2D
+var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
+const HALF3D := Vector2(480.0, 336.0)   # arena 3D: 40 x 28 m com 24 px por metro
+const SPAWN3D := 384.0
+# caixas de texto nativas (login e chat) numa camada de interface fixa
+var ui_layer: CanvasLayer
+var le_fields: Array = []
+var le_chat: LineEdit
+var chat_open := false
+var bot_reply_t := 0.0
+const SAY_TIME := 4.5
+const BOT_REPLIES := ["gg", "só isso?", "kkkkk", "vem!", "boa sorte", "tá com medo?", "foi sorte", "agora é sério", "ok ok", "..."]
+const BOT_WIN := ["gg ez", "mais uma?", "treina mais", "fácil", "gg"]
+const BOT_LOSE := ["foi sorte", "gg wp", "lag!", "de novo!", "ok, essa foi boa"]
+var vs_hit := false
+const COMBO_WINDOW := 2.2
+const ULT_NAMES := HEROIS.NOMES_ULT
+# balanceamento (data/balance.json), modos e placar
+var BAL := {}
+var bal_err := ""
+var mode := "1x1"
+var team_kills := [0, 0]
+var match_t := 0.0
+var gtime := 0.0
+var overtime := false
+var feed: Array = []
+var streak_n := 0
+var streak_t := 0.0
+var ally_cls: Array = []
+var foe_cls: Array = []
+var auto_play := false      # P[0] também é bot (testes e relatório de balanceamento)
+var headless := false
+var max_frames_over := 0
+var force_board := false   # testes: mostra o placar sem apertar TAB
+# hub, perfil e histórico
+var hub_tab := "jogar"
+var city := {}
+var layer_city: Node2D = null          # estado do lobby-cidade (ui_city.gd)
+var party: Array = []   # grupo montado na taverna: [{n, cls}] (amigos que entram como aliados no 3x3)
+# aba HERÓIS: herói mostrado, animação ("auto" passa por todas), tempo dela e skill em destaque
+var gal_cls := ""
+var gal_anim := "auto"
+var gal_t := 0.0
+var gal_pop := 0.0
+var gal_auto_i := 0
+var gal_skill := 0
+var gal_fit := {}   # escala de cada animação para caber no palco (cache)
+var hist_scroll := 0
+var prof := {}
+var hist: Array = []
+var last_rec := {}
+var lvl_up := 0
+var lvl_up_t := 0.0
+var hub_anim := 0.0
+var match_vs := "bots"
+var match_t0 := 0.0
+var hub_msg := ""
+var hub_msg_t := 0.0
+var pvp_available := true
+var net                        # partidas em rede (net.gd)
+var lan_open := false          # painel da sala em rede (ui_lan.gd) aberto no hub
+# conquistas, maestria, ADM e sala de treino
+var mstats := {}              # estatísticas da partida atual (parries, esquivas...)
+var round_log: Array = []     # quem ganhou cada round do 1x1 (0 = você)
+var unlocks: Array = []       # títulos novos para mostrar no hub
+var unlock_t := 0.0
+var is_adm := false
+var adm_open := false
+var adm_used := false         # partida com trapaça do ADM não conta no perfil
+var adm := {"god": false, "nocd": false, "ult": false, "freeze": false, "speed": 1.0}
+var adm_hero := "war"
+var adm_part := 0
+var adm_scroll := 0
+var adm_msg := ""
+var adm_msg_t := 0.0
+var tr_walk := false          # sala de treino: bonecos andando
+var tr_god := true
+var tr_nocd := false
+var title_scroll := 0
+var le_adm: LineEdit
+var le_search: LineEdit         # aba CONQUISTAS: pesquisar por nome
+var ach_hero := ""              # aba CONQUISTAS: filtrar por herói ("" = todos)
+var pick_open := false         # seleção de herói na sala de treino (tecla H)
+var pick_sel := "war"
+var pick_t := 0.0
+var adm_edit := ""               # campo sendo digitado no painel ADM ("" = nenhum)
+# zoom da câmera escolhido pelo jogador (rodinha do mouse na partida); fica salvo
+const ZOOM_MIN := 0.55
+const ZOOM_MAX := 1.3
+var view_zoom := 0.8
+var view_zoom_target := 0.8
+# tela de seleção
+var sel_skill := 0
+var sel_phase := "pick"     # pick -> lock (bots escolhendo) -> vs
+var sel_t := 0.0
+var sel_anim := 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	randomize()
+	bal_err = load_balance()
+	if bal_err != "":
+		push_warning(bal_err)
+	sfx = SFX.new()
+	sfx.enabled = not headless
+	music = MUS.new()
+	music.enabled = not headless
+	add_child(music)
+	add_child(sfx)
+	net = NET.new()
+	net.name = "Net"
+	net.g = self
+	add_child(net)
+	fx = FX.new()
+	bg_tex = load("res://assets/arena/ilha.png")
+	CH.clear(self)
+	CH.load_pngs(self)
+	logo_tex = load_png("res://assets/logo/logo.png")
+	marca_tex = load_png("res://assets/logo/marca.png")
+	load_sky()
+	load_props()
+	var cerr := load_cards()
+	if cerr != "":
+		push_warning(cerr)
+	if not render3d:
+		setup_lighting()
+	if not render3d:
+		var aerr := load_arena()
+		if aerr != "":
+			push_warning(aerr)
+	if not headless:
+		setup_transition()
+	accounts = ACC.new()
+	view_zoom_target = clampf(float(accounts.cf.get_value("meta", "zoom", 0.8)), ZOOM_MIN, ZOOM_MAX)
+	arena_pick = str(accounts.cf.get_value("meta", "arena", ""))
+	view_zoom = view_zoom_target
+	UIPA.load_settings(self)
+	TEL.start(self)
+	f_name = accounts.last_user
+	focus = 1 if f_name != "" else 0
+	state = "login"
+	build_text_inputs()
+
+
+# ---------------------------------------------------------------- hub e perfil
+func refresh_profile() -> void:
+	if accounts == null or acc_name == "":
+		return
+	accounts.ensure_daily(acc_name)
+	prof = accounts.get_profile(acc_name)
+	hist = accounts.get_history(acc_name)
+	TEL.profile(self)
+
+
+# sair da partida pelo menu do ESC (conta como abandono, menos na sala de treino)
+func leave_match() -> void:
+	pause_open = false
+	close_chat()
+	if net.is_client_match():
+		net.in_match = false
+		finish_match(false, true)
+		net.leave()
+		net.say_status("Você saiu da partida em rede.")
+		UIS.reset(self)
+		go_hub()
+		return
+	if mode != "treino":
+		finish_match(false, true)
+	else:
+		mode = "1x1"
+	if test_map != "":
+		UIE.open(self, test_map)
+		return
+	UIS.reset(self)
+	go_hub()
+
+
+func go_hub() -> void:
+	state = "hub"
+	arena_opts = []   # relê a lista (o editor pode ter criado mapas novos)
+	hub_anim = 0.0
+	hist_scroll = 0
+	close_chat_if_open()
+	refresh_profile()
+
+
+func close_chat_if_open() -> void:
+	if chat_open and le_chat != null:
+		close_chat()
+
+
+# grava a partida no perfil (histórico, XP, K/D/A) e mostra o resultado na hub
+func finish_match(win: bool, left: bool = false) -> void:
+	if P.is_empty():
+		return
+	if net.role == "host" and net.in_match:
+		net.host_finish(left)
+	var me: Fighter = P[0]
+	var rec := {"mode": mode, "vs": match_vs, "diff": diff, "hero": me.cls, "win": win, "left": left,
+		"allies": P.filter(func(o): return o.team == me.team and o != me).map(func(o): return o.cls),
+		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
+		"score": ("%dº/%d" % [ffa_rank(me), P.size()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
+		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo}
+	TEL.match_end(self, rec)
+	var st: Dictionary = mstats.duplicate()
+	if win and not left and me.hp > 0.0 and me.hp < me.maxhp * PRG.LOW_HP:
+		st["por_um_fio"] = 1
+	if win and mode == "1x1" and round_log.size() > 0 and round_log[0] == 1:
+		st["viradas"] = 1
+	if mode == "ffa" and not left:
+		var rk := ffa_rank(me)
+		if rk == 1:
+			st["ffa_vitorias"] = 1
+			if me.deaths == 0:
+				st["ffa_imortal"] = 1
+			if was_last:
+				st["ffa_fenix"] = 1
+		if rk <= 3:
+			st["ffa_top3"] = 1
+		if int(st.get("cartas_lendarias", 0)) >= 3:
+			st["build_divina"] = 1
+		if me.kills >= 20:
+			st["ffa_20_abates"] = 1
+	if win and not left and mode == "3x3" and me.deaths == 0:
+		st["3x3_sem_morrer"] = 1
+	rec["st"] = st
+	last_rec = rec
+	if headless or acc_name == "" or mode == "treino":
+		return
+	if adm_used:
+		hub_msg = "Partida com painel ADM não conta no perfil"
+		hub_msg_t = 3.0
+		return
+	var before: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
+	rec["xp"] = accounts.record_match(acc_name, rec)
+	var after: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
+	if after > before:
+		lvl_up = after
+		lvl_up_t = 3.0
+	for t in rec.get("novos", []):
+		unlocks.append("Novo título: " + str(t))
+	for mo in rec.get("missoes_ok", []):
+		unlocks.append("Missão do dia: %s  +%d XP" % [str(mo["desc"]).replace("{heroi}", str(BAL.get(mo.get("heroi", ""), {}).get("heroi", ""))), int(mo["xp"])])
+	if int(rec.get("ouro", 0)) > 0:
+		hub_msg = "+%d XP  ·  +%d de ouro" % [int(rec["xp"]), int(rec["ouro"])]
+		if not rec.get("drops", {}).is_empty():
+			hub_msg += "  ·  " + UIH.UICITY.MERC.drops_text(rec["drops"])
+		hub_msg_t = 5.0
+	if rec.get("missoes_todas", false):
+		unlocks.append("Todas as missões de hoje!  +%d XP" % int(PRG.missions_data().get("bonus_todas", 100)))
+	if rec.has("maestria_up"):
+		unlocks.append("Maestria de %s: %s" % [BAL.get(me.cls, {}).get("heroi", me.cls), rec["maestria_up"]])
+	if not unlocks.is_empty():
+		unlock_t = 3.5 if lvl_up_t <= 0.0 else 6.5
+
+
+# ---------------------------------------------------------------- sala de treino
+# Você contra bonecos que não revidam. 1-4 troca de herói ali mesmo; o boneco mostra dano, DPS e maior golpe.
+func start_training() -> void:
+	P = [make_team_fighter(my_cls, 0, 0)]
+	P[0].pname = acc_name
+	P[0].title = acc_title
+	P[0].x = CENTER.x - 160.0
+	P[0].y = CENTER.y
+	add_dummy(Vector2(CENTER.x + 120.0, CENTER.y))
+	add_dummy(Vector2(CENTER.x + 300.0, CENTER.y - 110.0))
+	add_dummy(Vector2(CENTER.x + 300.0, CENTER.y + 110.0))
+	snap_cam()
+	fx = FX.new()
+	proj.clear()
+	areas.clear()
+	walls.clear()
+	traps.clear()
+	txt.clear()
+	combo_n = 0
+	combo_left = 0.0
+	state = "play"
+	fx.banner("SALA DE TREINO", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+
+
+func go_training() -> void:
+	mode = "treino"
+	match_vs = "treino"
+	begin()
+	state = "play"
+	start_training()
+	sfx.play("fight")
+
+
+func add_dummy(at: Vector2) -> void:
+	var d := make_fighter("war", at.x, false)
+	d.dummy = true
+	d.team = 1
+	d.y = at.y
+	d.maxhp = 1000.0
+	d.hp = d.maxhp
+	d.ghost_hp = d.hp
+	d.pname = "Boneco"
+	d.title = ""
+	d.f = PI
+	d.dhome = at
+	for r in obstacles:
+		push_out(d, r, 14.0)
+	P.append(d)
+
+
+func remove_dummies() -> void:
+	P = P.filter(func(o): return not o.dummy)
+
+
+func dummy_ai(m: Fighter) -> void:
+	m.fire = false
+	m.ax = P[0].x
+	m.ay = P[0].y
+	if tr_walk:
+		var t := gtime * 0.8 + m.dhome.x * 0.01
+		var want := m.dhome + Vector2(sin(t) * 120.0, cos(t * 0.7) * 50.0)
+		var d := want - Vector2(m.x, m.y)
+		m.mx = clampf(d.x / 40.0, -1.0, 1.0)
+		m.my = clampf(d.y / 40.0, -1.0, 1.0)
+	else:
+		m.mx = 0.0
+		m.my = 0.0
+
+
+func dummy_dps(m: Fighter) -> float:
+	var tot := 0.0
+	for h in m.dhits:
+		tot += float(h[1])
+	if m.dhits.is_empty():
+		return 0.0
+	var span := clampf(gtime - float(m.dhits[0][0]), 1.0, 5.0)
+	return tot / span
+
+
+func training_step() -> void:
+	for m in P:
+		if not m.dummy:
+			continue
+		m.dhits = m.dhits.filter(func(h): return gtime - float(h[0]) <= 5.0)
+		# depois de 3 s sem apanhar, o boneco se cura
+		if gtime - m.dlast_t > 3.0 and m.hp < m.maxhp:
+			m.hp = m.maxhp
+			m.ghost_hp = m.hp
+	if P[0].hp <= 0.0:
+		P[0].hp = P[0].maxhp
+
+
+func swap_hero(c: String) -> void:
+	if not CLS.has(c) or P.is_empty():
+		return
+	var old: Fighter = P[0]
+	var nf := make_team_fighter(c, 0, 0)
+	nf.x = old.x
+	nf.y = old.y
+	nf.pname = old.pname
+	nf.title = old.title
+	nf.ult = old.ult
+	P[0] = nf
+	my_cls = c
+	proj = proj.filter(func(p): return p["o"] != old)
+	areas = areas.filter(func(a): return a["o"] != old)
+	fx.burst(nf.x, nf.y - 20.0, UI.CLS_COL.get(c, Color.WHITE), 20, 220.0, 0.5, 3.0)
+	sfx.play("select")
+	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
+
+
+func training_key(code: int) -> bool:
+	match code:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
+			var i := code - KEY_1
+			if i < ORDER.size():
+				swap_hero(ORDER[i])
+		KEY_H:
+			UIP.open(self)
+			return true
+		KEY_T:
+			var mp := get_local_mouse_position()
+			add_dummy(clamp_point(mp))
+			sfx.play("click")
+		KEY_Y:
+			remove_dummies()
+			sfx.play("click")
+		KEY_G:
+			tr_walk = not tr_walk
+		KEY_V:
+			tr_god = not tr_god
+		KEY_C:
+			tr_nocd = not tr_nocd
+		KEY_X:
+			for m in P:
+				if m.dummy:
+					m.dhits.clear()
+					m.dtotal = 0.0
+					m.dbig = 0.0
+					m.dlast = 0.0
+		_:
+			return false
+	sfx.play("click", -6.0)
+	return true
+
+
+func draw_dummy(m: Fighter) -> void:
+	var foot := m.y + 16.0
+	var lc := light_at(m.x, m.y)
+	var hit := clampf((m.flash) / 0.12, 0.0, 1.0)
+	var wob := sin(gtime * 30.0) * 4.0 * hit
+	if island_mat != null and shadow_vp == null:
+		# sombra projetada simples (poste + corpo)
+		var xf := Transform2D(Vector2(1, 0), SUN_SHADOW, Vector2(m.x, foot - 2.0))
+		draw_set_transform_matrix(xf)
+		draw_rect(Rect2(-4, -70, 8, 70), Color(0.05, 0.04, 0.12, 0.3))
+		draw_circle(Vector2(0, -52), 15.0, Color(0.05, 0.04, 0.12, 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if shadow_vp == null:
+		draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
+		draw_circle(Vector2.ZERO, 18.0, Color(0, 0, 0, 0.3))
+	draw_set_transform(Vector2(m.x, foot), wob * 0.02, Vector2.ONE)
+	var wood := Color(0.45 * lc.r, 0.3 * lc.g, 0.18 * lc.b)
+	var straw := Color(0.86 * lc.r, 0.72 * lc.g, 0.4 * lc.b)
+	var straw_d := Color(0.66 * lc.r, 0.52 * lc.g, 0.28 * lc.b)
+	if m.flash > 0.0:
+		straw = Color(1.6, 1.5, 1.3)
+	draw_rect(Rect2(-4, -74, 8, 74), wood)
+	draw_rect(Rect2(-24, -58, 48, 7), wood)
+	draw_circle(Vector2(0, -44), 17.0, straw_d)
+	draw_circle(Vector2(0, -46), 15.0, straw)
+	draw_circle(Vector2(0, -74), 11.0, straw)
+	draw_arc(Vector2(0, -46), 10.0, 0.0, TAU, 20, Color(0.8, 0.2, 0.2), 2.5)
+	draw_circle(Vector2(0, -46), 4.0, Color(0.8, 0.2, 0.2))
+	draw_line(Vector2(-5, -77), Vector2(-2, -74), Color(0.2, 0.15, 0.1), 2.0)
+	draw_line(Vector2(5, -77), Vector2(2, -74), Color(0.2, 0.15, 0.1), 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# medidor em cima do boneco
+	var a := head(m.x, m.y, 122.0)
+	screen_begin()
+	var dps := dummy_dps(m)
+	if m.dtotal > 0.0:
+		draw_rect(Rect2(a.x - 56.0, a.y - 34.0, 112.0, 30.0), Color(0, 0, 0, 0.6))
+		UI.text(self, "DPS %d" % int(dps), Vector2(a.x - 56.0, a.y - 20.0), 12, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 112.0, true)
+		UI.text(self, "total %d  ·  maior %d" % [int(m.dtotal), int(m.dbig)], Vector2(a.x - 56.0, a.y - 7.0), 9, Color(0.9, 0.9, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 112.0)
+	world_begin()
+
+
+func draw_training_hud() -> void:
+	var r := Rect2(12, 10, 300, 128)
+	draw_rect(r, Color(0.03, 0.035, 0.06, 0.82))
+	draw_rect(r, Color(0.94, 0.7, 0.29), false, 1.5)
+	UI.text(self, "SALA DE TREINO", Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var heroes := ""
+	for i in range(ORDER.size()):
+		heroes += "%d %s   " % [i + 1, BAL.get(ORDER[i], {}).get("heroi", ORDER[i])]
+	UI.text(self, heroes, Vector2(24, 48), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0)
+	var lines := [
+		"H escolher herói   T boneco no mouse   Y tirar   X zerar",
+		"G bonecos andando: %s" % ("SIM" if tr_walk else "não"),
+		"V vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
+		"ESC volta para o editor" if test_map != "" else "ESC volta para o hub",
+	]
+	for i in range(lines.size()):
+		UI.text(self, lines[i], Vector2(24, 68 + i * 16), 10, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 290.0)
+	# resumo de todos os bonecos
+	var tot := 0.0
+	var dps := 0.0
+	for m in P:
+		if m.dummy:
+			tot += m.dtotal
+			dps += dummy_dps(m)
+	var rr := Rect2(784, 10, 164, 52)
+	draw_rect(rr, Color(0.03, 0.035, 0.06, 0.82))
+	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
+	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+
+
+# ---------------------------------------------------------------- painel ADM
+func adm_action(id: String) -> void:
+	adm_used = true
+	match id:
+		"reset_cd":
+			for m in P:
+				for k in m.cd:
+					m.cd[k] = 0.0
+			adm_note("Recargas zeradas")
+		"heal":
+			for m in P:
+				if m.hp > 0.0:
+					m.hp = m.maxhp
+			adm_note("Todos curados")
+		"dummy":
+			var c := clamp_point(Vector2(P[0].x + cos(P[0].f) * 120.0, P[0].y + sin(P[0].f) * 60.0))
+			add_dummy(c)
+			adm_note("Boneco criado (perto de você)")
+		"clear_dummy":
+			remove_dummies()
+			adm_note("Bonecos removidos")
+		"kill":
+			for m in P:
+				if m.team != P[0].team and m.hp > 0.0 and not m.dummy:
+					dmg(m, m.hp + 1.0, P[0], {"src": "adm"})
+			adm_note("Inimigos derrotados")
+		"reload":
+			reload_balance()
+			adm_note("JSON recarregado")
+
+
+# clique no número do painel ADM: abre a caixa de texto em cima dele
+func adm_begin_edit(field: String, r: Rect2) -> void:
+	adm_edit = field
+	if P.size() > 0:
+		P[0].aim = ""
+	var v := UIA.get_field(self, field)
+	le_adm.text = ("%d" % int(v)) if is_equal_approx(v, roundf(v)) else str(snappedf(v, 0.001))
+	le_adm.position = r.position - Vector2(6, 3)
+	le_adm.size = Vector2(r.size.x + 12, r.size.y + 6)
+	le_adm.visible = true
+	le_adm.grab_focus()
+	le_adm.select_all()
+
+
+func adm_cancel_edit() -> void:
+	adm_edit = ""
+	if le_adm != null:
+		le_adm.visible = false
+
+
+func _on_adm_submit(t: String) -> void:
+	var f := adm_edit
+	var txt_v := t.strip_edges().replace(",", ".")
+	adm_cancel_edit()
+	le_adm.release_focus()
+	if f == "":
+		return
+	if not txt_v.is_valid_float():
+		adm_note("Número inválido: " + t)
+		sfx.play("block", -6.0)
+		return
+	var v := float(txt_v)
+	if v < 0.0 and f != "aceleracao":
+		adm_note("Não pode ser negativo")
+		sfx.play("block", -6.0)
+		return
+	if f == "cargas":
+		v = clampf(roundf(v), 1.0, 9.0)
+	elif UIA.is_int_field(f):
+		v = roundf(v)
+	UIA.set_field(self, f, v)
+	apply_balance()
+	adm_used = true
+	adm_note("%s = %s (lembre de salvar)" % [f.replace("tiro/", "tiro · "), txt_v])
+	sfx.play("click")
+
+
+func adm_note(t: String) -> void:
+	adm_msg = t
+	adm_msg_t = 2.5
+
+
+func adm_save_balance() -> void:
+	var f := FileAccess.open(DATA_PATH, FileAccess.WRITE)
+	if f == null:
+		adm_note("Não consegui salvar o balance.json")
+		return
+	f.store_string(JSON.stringify(BAL, "  ", false))
+	f.close()
+	adm_note("Salvo em data/balance.json")
+	sfx.play("ultready", -6.0)
+
+
+# ---------------------------------------------------------------- balanceamento por arquivo
+# Lê data/balance.json. Devolve "" se deu certo ou a mensagem de erro (o jogo continua com os valores antigos).
+func load_balance() -> String:
+	if not FileAccess.file_exists(DATA_PATH):
+		return "Arquivo %s não encontrado" % DATA_PATH
+	var txt_data := FileAccess.get_file_as_string(DATA_PATH)
+	var js := JSON.new()
+	if js.parse(txt_data) != OK:
+		return "Erro no balance.json, linha %d: %s" % [js.get_error_line(), js.get_error_message()]
+	if not (js.data is Dictionary):
+		return "balance.json precisa ser um objeto { ... }"
+	BAL = js.data
+	apply_balance()
+	return ""
+
+
+# monta a tabela dos heróis a partir de BAL (também usado pelo painel ADM ao mexer nos números)
+func apply_balance() -> void:
+	# o 3x3 virou "por rounds": as chaves antigas não fazem mais nada, então saem do painel ADM
+	# e as que valem aparecem lá (são gravadas no balance.json ao salvar)
+	if BAL.has("geral") and BAL["geral"] is Dictionary:
+		var G: Dictionary = BAL["geral"]
+		G.erase("abates_para_vencer_3x3")
+		G.erase("tempo_partida_3x3")
+		if not G.has("rounds_para_vencer_3x3"):
+			G["rounds_para_vencer_3x3"] = 3.0
+		if not G.has("segundos_entre_rounds_3x3"):
+			G["segundos_entre_rounds_3x3"] = 3.5
+	var order: Array = []
+	for c in BAL.keys():
+		if c == "geral" or c.begins_with("_") or not SK.has(c):
+			continue
+		order.append(c)
+		var d: Dictionary = BAL[c]
+		var sks: Dictionary = d.get("skills", {})
+		var names: Array = []
+		for k in ["b", "q", "e", "r", "s"]:
+			names.append(sks.get(k, {}).get("nome", k.to_upper()))
+		CLS[c] = {"name": str(d.get("heroi", c)), "classe": str(d.get("nome", c)), "hp": float(d.get("vida", 100)),
+			"spd": float(d.get("velocidade", 170)), "q": float(sks.get("q", {}).get("recarga", 5.0)),
+			"e": float(sks.get("e", {}).get("recarga", 6.0)), "s": float(sks.get("s", {}).get("recarga", 3.5)), "keys": names}
+	if not order.is_empty():
+		ORDER = order
+
+
+# ---------------------------------------------------------------- cartas (todos contra todos)
+func load_cards() -> String:
+	CARDS = []
+	CARD_CFG = {}
+	var f := FileAccess.open(CARDS_PATH, FileAccess.READ)
+	if f == null:
+		return "Falta data/cartas.json"
+	var js := JSON.new()
+	if js.parse(f.get_as_text()) != OK:
+		return "cartas.json: erro na linha %d (%s)" % [js.get_error_line(), js.get_error_message()]
+	if typeof(js.data) != TYPE_DICTIONARY:
+		return "cartas.json: formato inválido"
+	CARD_CFG = js.data.get("config", {})
+	for c in js.data.get("cartas", []):
+		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
+			CARDS.append(c)
+	return ""
+
+
+func ccfg(k: String, def: float) -> float:
+	return float(CARD_CFG.get(k, def))
+
+
+func modv(m, k: String) -> float:
+	return float(m.mods.get(k, 0.0)) if m != null else 0.0
+
+
+func card_by_id(id: String) -> Dictionary:
+	for c in CARDS:
+		if str(c["id"]) == id:
+			return c
+	return {}
+
+
+# sorteia 3 cartas diferentes que o lutador ainda não tem (lendárias ficam mais comuns nas rodadas finais)
+func roll_cards(m: Fighter) -> Array:
+	var pesos: Dictionary = CARD_CFG.get("peso_raridade", {"comum": 60, "rara": 30, "lendaria": 10})
+	var pool: Array = CARDS.filter(func(c): return not m.cards.has(str(c["id"])) and (not c.has("herois") or c["herois"].has(m.cls)))
+	var out: Array = []
+	for i in range(3):
+		if pool.is_empty():
+			break
+		var tot := 0.0
+		var w: Array = []
+		for c in pool:
+			var r := str(c.get("raridade", "comum"))
+			var pw := float(pesos.get(r, 10))
+			if r == "lendaria":
+				pw *= 1.0 + 0.5 * maxf(0.0, rodada - 1)
+			w.append(pw)
+			tot += pw
+		var x := randf() * tot
+		var k := 0
+		while k < w.size() - 1 and x > w[k]:
+			x -= w[k]
+			k += 1
+		out.append(pool[k])
+		pool.remove_at(k)
+	return out
+
+
+func apply_card(m: Fighter, c: Dictionary) -> void:
+	m.cards.append(str(c["id"]))
+	var ef: Dictionary = c.get("efeitos", {})
+	for k in ef:
+		m.mods[k] = float(m.mods.get(k, 0.0)) + float(ef[k])
+		if k == "vida":
+			var add: float = CLS[m.cls]["hp"] * float(ef[k])
+			m.maxhp += add
+			m.hp = minf(m.maxhp, m.hp + maxf(0.0, add))
+	if m == P[0]:
+		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
+		if str(c.get("raridade", "")) == "lendaria":
+			mstats["cartas_lendarias"] = int(mstats.get("cartas_lendarias", 0)) + 1
+
+
+# começo de cada rodada: todos escolhem uma carta (bots na hora) e a zona fecha um pouco
+# começo de cada round: todo mundo volta vivo, a zona abre de novo e cada um escolhe uma carta (bots na hora)
+func start_card_round() -> void:
+	rodada += 1
+	rodada_t = 0.0
+	round_end_t = -1.0
+	round_winner = null
+	zone_k = 1.0
+	zone_from = 1.0
+	zone_to = 1.0
+	zone_anim = 1.0
+	proj.clear()
+	areas.clear()
+	walls.clear()
+	traps.clear()
+	if rodada > 1:
+		spawn_ring = true
+		for m in P:
+			respawn(m)
+			m.inv = 0.0
+			m.ult = maxf(m.ult, gv("ult_inicial", 30.0))
+			for k in m.cd:
+				m.cd[k] = 0.0
+			m.chg.clear()
+		spawn_ring = false
+	for m in P:
+		if m == P[0] and not m.bot:
+			continue
+		var opts := roll_cards(m)
+		if not opts.is_empty():
+			apply_card(m, opts[randi() % opts.size()])
+	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
+	snap_cam()
+	if P[0].bot:
+		return
+	card_opts = roll_cards(P[0])
+	if card_opts.is_empty():
+		return
+	card_open = true
+	card_t = 0.0
+	card_pick = -1
+	card_anim = 0.0
+	P[0].aim = ""
+	sfx.play("riser")
+
+
+# 3x3: novo round com todo mundo de volta no seu lado
+func next_team_round() -> void:
+	rodada += 1
+	rodada_t = 0.0
+	round_end_t = -1.0
+	zone_k = 1.0
+	zone_anim = 1.0
+	proj.clear()
+	areas.clear()
+	walls.clear()
+	traps.clear()
+	for m in P:
+		respawn(m)
+		m.inv = 0.0
+		for k in m.cd:
+			m.cd[k] = 0.0
+		m.chg.clear()
+	snap_cam()
+	fx.banner("ROUND %d" % rodada, Color(0.94, 0.7, 0.29), 44, 1.0, 200.0)
+	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
+	sfx.play("fight")
+
+
+func choose_card(i: int) -> void:
+	if not card_open or card_pick >= 0 or i < 0 or i >= card_opts.size():
+		return
+	card_pick = i
+	card_anim = 0.0
+	apply_card(P[0], card_opts[i])
+	sfx.play("lockin")
+	var c: Dictionary = card_opts[i]
+	fx.banner(str(c.get("nome", "")).to_upper(), UIC.rar_col(str(c.get("raridade", "comum"))), 30, 1.2, 200.0)
+	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
+
+
+func reroll_cards() -> void:
+	if not card_open or card_pick >= 0 or card_rolls <= 0:
+		return
+	card_rolls -= 1
+	card_opts = roll_cards(P[0])
+	card_anim = 0.0
+	sfx.play("select")
+
+
+# zona: elipse em volta do centro que encolhe a cada rodada; fora dela o lutador toma dano
+func zone_u(x: float, y: float) -> float:
+	return hyp((x - CENTER.x) / RAD.x, (y - CENTER.y) / RAD.y) / maxf(0.05, zone_k)
+
+
+func step_ffa(dt: float) -> void:
+	if round_end_t >= 0.0:
+		return
+	rodada_t += dt
+	# a zona começa a fechar depois de um tempo e vai até quase sumir no fim do round
+	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
+	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
+	var zf := ccfg("zona_final", 0.1) if mode == "ffa" else gv("zona_3x3_final", 0.15)
+	var k := clampf((rodada_t - t0) / dur, 0.0, 1.0)
+	zone_from = 1.0
+	zone_to = zf
+	zone_anim = k if k < 1.0 else 1.0
+	zone_k = lerpf(1.0, zf, k)
+	var dano := ccfg("zona_dano_por_segundo", 6.0) * (1.0 + maxf(0.0, rodada_t - t0 - dur) * 0.2)
+	for m in P:
+		if m.hp <= 0.0:
+			continue
+		if zone_u(m.x, m.y) > 1.0:
+			m.zone_t -= dt
+			if m.zone_t <= 0.0:
+				m.zone_t = 0.5
+				m.inv = 0.0
+				dmg(m, maxf(1.0, (dano + m.maxhp * 0.02) * 0.5), null, {"src": "zona", "snd": "", "dot": true})
+				if m == P[0]:
+					fx.screen(Color(0.8, 0.1, 0.4), 0.2)
+		else:
+			m.zone_t = 0.0
+
+
+func ffa_alive() -> Array:
+	return P.filter(func(o): return o.hp > 0.0)
+
+
+# ponto de renascer: o mais longe possível dos inimigos, dentro da zona
+func ffa_spawn(m: Fighter) -> Vector2:
+	var best := CENTER
+	var bs := -1.0
+	for i in range(14):
+		var a := randf() * TAU
+		var r := randf_range(0.35, 0.8) * minf(1.0, zone_k)
+		var q := CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * r
+		var blocked := false
+		for o in obstacles:
+			if o.grow(26.0).has_point(q):
+				blocked = true
+		if blocked:
+			continue
+		var near := INF
+		for o in P:
+			if o != m and o.hp > 0.0:
+				near = minf(near, q.distance_to(Vector2(o.x, o.y)))
+		if near > bs:
+			bs = near
+			best = q
+	return best
+
+
+func ffa_better(a, b) -> bool:
+	if a.pts != b.pts:
+		return a.pts > b.pts
+	if a.rwins != b.rwins:
+		return a.rwins > b.rwins
+	return a.kills > b.kills
+
+
+func ffa_rank(m) -> int:
+	var r := 1
+	for o in P:
+		if o != m and ffa_better(o, m):
+			r += 1
+	return r
+
+
+# ---------------------------------------------------------------- mapas
+# data/arena.json é o mapa "arena" (1x1, 3x3, treino); outros mapas ficam em data/mapas/<nome>.json
+const LIGHT_COLS := {"azul": Color(0.35, 0.65, 1.0), "laranja": Color(1.0, 0.6, 0.25), "verde": Color(0.4, 1.0, 0.55),
+	"roxa": Color(0.75, 0.45, 1.0), "branca": Color(1.0, 0.95, 0.85), "vermelha": Color(1.0, 0.3, 0.3), "dourada": Color(1.0, 0.82, 0.35)}
+# materiais (variações de cor) de cada objeto: o editor tem o botão MATERIAL; no JSON é "material": "rubi"
+const MAT_SETS := {
+	"cristal": ["azul", "rubi", "esmeralda", "ametista", "dourado"],
+	"pedra": ["cinza", "marmore", "arenito", "obsidiana", "bronze", "jade"],
+	"fogo": ["laranja", "azul", "verde", "roxo"],
+	"tecido": ["vermelho", "azul", "verde", "roxo", "dourado"],
+	"metal": ["ouro", "prata", "bronze"],
+	"arcano": ["roxo", "azul", "verde", "vermelho", "dourado"],
+}
+const PROP_MAT := {"cristal_gelo": "cristal", "cristal": "cristal", "pedestal_cristal": "cristal",
+	"estatua_guerreiro": "pedra", "muro_ruina": "pedra", "pilar_runico": "pedra", "pilar": "pedra", "bloco": "pedra", "muro": "pedra",
+	"braseiro": "fogo", "braseiro_alto": "fogo",
+	"rochas_musgo": "pedra", "arco_ruina": "pedra", "laje_rachada": "pedra",
+	"altar_lava": "fogo", "poco_lava": "fogo", "arvore_queimada": "fogo", "cristal_obsidiana": "fogo",
+	"estandarte_rasgado": "tecido", "selo_dourado": "metal",
+	"rochas_lava": "fogo", "muro_gelo": "cristal", "cachoeira_gelo": "cristal",
+	"lapide": "pedra", "altar_maldito": "arcano", "pilar_sombrio": "arcano"}
+# luz que acompanha o material (quando o objeto não tem uma luz escolhida à mão)
+const MAT_LUZ := {"azul": "azul", "rubi": "vermelha", "esmeralda": "verde", "ametista": "roxa", "dourado": "dourada",
+	"laranja": "laranja", "verde": "verde", "roxo": "roxa", "vermelho": "vermelha", "ouro": "dourada", "prata": "branca", "bronze": "laranja"}
+var mat_tex := {}
+# padrões de cada prop quando colocado no editor (o PNG em assets/props define a arte)
+const PROP_INFO := {
+	"pedestal_cristal": {"largura": 56, "profundidade": 30, "luz": "azul", "solido": true},
+	"cristal": {"largura": 34, "profundidade": 20, "luz": "azul", "solido": true},
+	"braseiro": {"largura": 30, "profundidade": 22, "luz": "laranja", "solido": true},
+	"pilar_runico": {"largura": 50, "profundidade": 30, "solido": true, "escala": 1.4},
+	"cristal_gelo": {"largura": 60, "profundidade": 30, "luz": "azul", "solido": true},
+	"barril": {"largura": 30, "profundidade": 20, "solido": true},
+	"estatua_guerreiro": {"largura": 54, "profundidade": 30, "solido": true, "escala": 1.2},
+	"braseiro_alto": {"largura": 30, "profundidade": 20, "luz": "laranja", "solido": true},
+	"muro_ruina": {"largura": 110, "profundidade": 30, "solido": true},
+	"ilhota_arvore": {"largura": 140, "profundidade": 40, "solido": false},   # enfeite flutuando fora da arena
+	"rochas_musgo": {"largura": 90, "profundidade": 40, "solido": true},
+	"estandarte_rasgado": {"largura": 34, "profundidade": 16, "solido": true, "escala": 1.6},
+	"arco_ruina": {"largura": 130, "profundidade": 40, "solido": true},
+	"altar_lava": {"largura": 150, "profundidade": 70, "luz": "laranja", "solido": true},
+	"arvore_queimada": {"largura": 70, "profundidade": 26, "luz": "laranja", "solido": true, "escala": 1.3},
+	"cristal_obsidiana": {"largura": 60, "profundidade": 30, "luz": "laranja", "solido": true},
+	# planos: ficam no chão, por baixo dos personagens (dá para andar por cima)
+	"laje_rachada": {"largura": 140, "profundidade": 70, "solido": false, "plano": true},
+	"selo_dourado": {"largura": 150, "profundidade": 70, "luz": "dourada", "solido": false, "plano": true, "achatar": 0.5},
+	"poco_lava": {"largura": 160, "profundidade": 60, "luz": "laranja", "solido": false, "plano": true},
+	"moita": {"largura": 110, "profundidade": 50, "solido": false, "moita": true},
+	"moita_florida": {"largura": 118, "profundidade": 54, "solido": false, "moita": true},
+	# lote 2: lava, gelo, deserto, floresta e cripta
+	"rochas_lava": {"largura": 100, "profundidade": 46, "luz": "laranja", "solido": true},
+	"muro_gelo": {"largura": 130, "profundidade": 34, "solido": true},
+	"cachoeira_gelo": {"largura": 90, "profundidade": 40, "luz": "azul", "solido": true, "escala": 1.2},
+	"potes_barro": {"largura": 64, "profundidade": 34, "solido": true},
+	"palmeira": {"largura": 36, "profundidade": 20, "solido": true, "escala": 3.5},
+	"obelisco": {"largura": 34, "profundidade": 22, "solido": true, "escala": 1.3},
+	"toco_fada": {"largura": 80, "profundidade": 40, "solido": true, "escala": 1.1},
+	"tronco_musgo": {"largura": 110, "profundidade": 34, "solido": true},
+	"poste_lanterna": {"largura": 20, "profundidade": 14, "luz": "laranja", "solido": true, "escala": 3.2},
+	"jaula": {"largura": 64, "profundidade": 40, "solido": true, "escala": 1.2},
+	"lapide": {"largura": 50, "profundidade": 26, "solido": true, "escala": 1.2},
+	"altar_maldito": {"largura": 120, "profundidade": 60, "luz": "roxa", "solido": true},
+	"pilar_sombrio": {"largura": 44, "profundidade": 28, "luz": "roxa", "solido": true, "escala": 1.4},
+}
+const BASE_TYPES := ["pilar"]
+
+
+# "muro" e "bloco" antigos (arte recortada da arena, com o fundo mal cortado) viram as
+# peças novas ao abrir qualquer mapa: muro em pé -> muro em ruína; muro deitado e bloco -> rochas.
+func convert_old_prop(o: Dictionary) -> void:
+	var tipo := str(o.get("tipo", "bloco"))
+	if tipo == "muro":
+		var l := float(o.get("largura", 112))
+		var a := float(o.get("profundidade", 30))
+		o["tipo"] = "muro_ruina" if l >= a else "rochas_musgo"
+		if l < a and not o.has("escala"):
+			o["escala"] = minf(3.0, a / maxf(l, 1.0) * 0.6)  # pedras em pé: desenha do tamanho do muro
+	elif tipo == "bloco":
+		o["tipo"] = "rochas_musgo"
+
+
+func map_path(n: String) -> String:
+	return ARENA_PATH if n == "arena" else MAPS_DIR + n + ".json"
+
+
+func list_maps() -> Array:
+	var out := ["arena"]
+	var d := DirAccess.open(MAPS_DIR)
+	if d != null:
+		var names: Array = []
+		for f in d.get_files():
+			if f.ends_with(".json"):
+				names.append(f.get_basename())
+		names.sort()
+		out.append_array(names)
+	return out
+
+
+var force_map := ""   # ferramentas/testar.gd usa para jogar em todos os mapas
+
+
+# opções do seletor de arena do hub: padrão do modo, aleatória e cada mapa (com nome e cenário)
+var arena_opts: Array = []
+
+func arena_options() -> Array:
+	if arena_opts.is_empty():
+		arena_opts = [{"id": "", "nome": "Padrão", "fundo": "ceu" if FileAccess.file_exists(map_path("ceu")) else ""}, {"id": "aleatoria", "nome": "Aleatória", "fundo": ""}]
+		for n in list_maps():
+			var nome: String = "Santuário" if n == "arena" else n.capitalize()
+			var fundo := ""
+			var f := FileAccess.open(map_path(n), FileAccess.READ)
+			if f != null:
+				var d = JSON.parse_string(f.get_as_text())
+				if d is Dictionary:
+					nome = str(d.get("nome", nome))
+					fundo = str(d.get("fundo", ""))
+			arena_opts.append({"id": n, "nome": nome, "fundo": fundo})
+	return arena_opts
+
+
+func arena_current() -> Dictionary:
+	for it in arena_options():
+		if it["id"] == arena_pick:
+			return it
+	return arena_options()[0]
+
+
+func cycle_arena(d: int) -> void:
+	var opts := arena_options()
+	var i := 0
+	for k in range(opts.size()):
+		if opts[k]["id"] == arena_pick:
+			i = k
+	arena_pick = str(opts[posmod(i + d, opts.size())]["id"])
+	if accounts != null and not headless:
+		accounts.cf.set_value("meta", "arena", arena_pick)
+		accounts.cf.save(ACC.FILE)
+
+
+func arena_thumb(fundo: String) -> Texture2D:
+	if fundo == "":
+		return bg_tex
+	if not map_bg_cache.has(fundo):
+		map_bg_cache[fundo] = load_png("res://assets/arena/fundo_%s.png" % fundo)
+	return map_bg_cache[fundo]
+
+
+func map_for_mode(m: String) -> String:
+	if force_map != "":
+		return force_map
+	if arena_pick == "aleatoria":
+		var all := list_maps()
+		return all[randi() % all.size()]
+	if arena_pick != "" and FileAccess.file_exists(map_path(arena_pick)):
+		return arena_pick
+	if m == "ffa":
+		return "grande" if FileAccess.file_exists(map_path("grande")) else "arena"
+	return "ceu" if FileAccess.file_exists(map_path("ceu")) else "arena"
+
+
+# PNGs de assets/props (funciona até com um PNG recém-colado que o Godot ainda não importou)
+func load_props() -> void:
+	prop_tex.clear()
+	var d := DirAccess.open(PROPS_DIR)
+	if d == null:
+		return
+	var seen := {}
+	for f in d.get_files():
+		var fn: String = f.trim_suffix(".import").trim_suffix(".remap")
+		if not fn.to_lower().ends_with(".png") or seen.has(fn):
+			continue
+		seen[fn] = true
+		var path := PROPS_DIR + fn
+		var tex: Texture2D = null
+		# lê o PNG direto do disco (pega na hora os que acabaram de ser importados no editor); no jogo exportado usa o importado
+		var full := ProjectSettings.globalize_path(path)
+		if FileAccess.file_exists(full):
+			var img := Image.load_from_file(full)
+			if img != null and not img.is_empty():
+				tex = ImageTexture.create_from_image(img)
+		if tex == null and ResourceLoader.exists(path):
+			tex = load(path)
+		if tex != null:
+			prop_tex[fn.get_basename()] = tex
+
+
+func obstacle_tex(tipo: String, mat: String = "") -> Texture2D:
+	var base: Texture2D
+	if prop_tex.has(tipo):
+		base = prop_tex[tipo]
+	else:
+		base = sky_tex.get("pilar" if tipo == "pilar" else "bloco", null)
+	if mat == "" or base == null or not PROP_MAT.has(tipo) or MAT_SETS[PROP_MAT[tipo]][0] == mat:
+		return base
+	var k := tipo + "@" + mat
+	if not mat_tex.has(k):
+		mat_tex[k] = recolor(base, PROP_MAT[tipo], mat)
+	return mat_tex[k]
+
+
+# pinta uma variação: cristal e fogo trocam de matiz; pedra troca a cor da rocha (musgo e runas ficam)
+func recolor(tex: Texture2D, kind: String, mat: String) -> Texture2D:
+	var img := tex.get_image()
+	if img == null:
+		return tex
+	img = img.duplicate()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var hues := {"rubi": 0.985, "esmeralda": 0.36, "ametista": 0.78, "dourado": 0.12, "azul": 0.58, "verde": 0.33, "roxo": 0.8}
+	var stone := {"marmore": [Color(0.97, 0.95, 0.92), 0.7, 1.25], "arenito": [Color(0.9, 0.72, 0.48), 1.0, 1.1],
+		"obsidiana": [Color(0.42, 0.34, 0.58), 1.3, 0.65], "bronze": [Color(0.85, 0.58, 0.3), 1.0, 1.05], "jade": [Color(0.5, 0.85, 0.62), 1.0, 1.0]}
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			var c := img.get_pixel(x, y)
+			if c.a < 0.02:
+				continue
+			if kind == "cristal":
+				# só os tons azul-ciano do cristal mudam
+				if c.s > 0.15 and absf(c.h - 0.53) < 0.16:
+					c.h = hues.get(mat, c.h)
+					if mat == "dourado":
+						c.s = minf(1.0, c.s * 1.1)
+			elif kind == "tecido":
+				# pano vermelho
+				if c.s > 0.4 and (c.h < 0.05 or c.h > 0.93):
+					c.h = {"azul": 0.6, "verde": 0.33, "roxo": 0.78, "dourado": 0.12}.get(mat, c.h)
+			elif kind == "metal":
+				# dourado vira prata ou bronze (as gemas azuis ficam)
+				if c.h > 0.07 and c.h < 0.2 and c.s > 0.3:
+					if mat == "prata":
+						c.s *= 0.08
+						c.v = minf(1.0, c.v * 1.02)
+					elif mat == "bronze":
+						c.h = 0.065
+						c.s = minf(1.0, c.s * 1.05)
+						c.v *= 0.85
+			elif kind == "arcano":
+				# chama e cristais roxos (a pedra escura, pouco saturada, fica como está)
+				if c.h > 0.68 and c.h < 0.93 and (c.s > 0.58 or (c.v > 0.5 and c.s > 0.35)):
+					c.h = {"azul": 0.58, "verde": 0.36, "vermelho": 0.985, "dourado": 0.12}.get(mat, c.h)
+			elif kind == "fogo":
+				# chama: laranja/amarelo forte e claro
+				if c.s > 0.35 and c.v > 0.55 and (c.h < 0.17 or c.h > 0.97):
+					c.h = hues.get(mat, c.h)
+			else:
+				var s: Array = stone.get(mat, [])
+				if s.is_empty():
+					continue
+				# rocha = pouco saturada; quanto mais cinza, mais muda
+				var k := clampf(1.0 - (c.s - 0.18) / 0.34, 0.0, 1.0)
+				if c.s > 0.2 and c.h > 0.17 and c.h < 0.45:
+					k = 0.0   # musgo e folhas ficam verdes
+				if k <= 0.0:
+					continue
+				var lum := pow(c.get_luminance(), float(s[1])) * float(s[2])
+				var tc: Color = s[0]
+				var nc := Color(clampf(tc.r * lum, 0, 1), clampf(tc.g * lum, 0, 1), clampf(tc.b * lum, 0, 1), c.a)
+				c = c.lerp(nc, k)
+			img.set_pixel(x, y, c)
+	return ImageTexture.create_from_image(img)
+
+
+# lê o mapa e monta os obstáculos, a escala da ilha e as luzes
+func load_arena(n: String = "") -> String:
+	if n != "":
+		map_name = n
+	obstacles.clear()
+	obs_draw.clear()
+	CH.clear(self)
+	if prop_tex.is_empty():
+		load_props()
+	var f := FileAccess.open(map_path(map_name), FileAccess.READ)
+	if f == null:
+		map_info = {"obstaculos": []}
+		setup_map_look()
+		set_map_scale(1.0)
+		return "Falta o arquivo %s (arena fica sem obstáculos)" % map_path(map_name)
+	var js := JSON.new()
+	if js.parse(f.get_as_text()) != OK:
+		set_map_scale(1.0)
+		return "%s: erro na linha %d (%s)" % [map_path(map_name), js.get_error_line(), js.get_error_message()]
+	if typeof(js.data) != TYPE_DICTIONARY:
+		return "%s: formato inválido" % map_path(map_name)
+	map_info = js.data
+	for o in map_info.get("obstaculos", []):
+		if typeof(o) == TYPE_DICTIONARY:
+			convert_old_prop(o)
+	setup_map_look()
+	set_map_scale(clampf(float(map_info.get("escala", 1.0)), 0.5, 3.0))
+	CH.load_from(self, map_info)
+	for o in map_info.get("obstaculos", []):
+		if typeof(o) != TYPE_DICTIONARY:
+			continue
+		add_obstacle_from(o)
+	add_map_blocks()
+	return ""
+
+
+# cenário pronto: "bloqueios" são retângulos [x, y, largura, altura] em pixels da imagem
+# (pilares, tochas e paredes desenhados no fundo) que bloqueiam sem desenhar nada por cima
+func add_map_blocks() -> void:
+	if map_bg_tex == null:
+		return
+	var e := float(map_info.get("fundo_escala", 1.0)) * map_scale
+	var c := v2(map_info.get("fundo_centro", []), map_bg_tex.get_size() * 0.5)
+	for b in map_info.get("bloqueios", []):
+		if b is Array and b.size() >= 4:
+			obstacles.append(Rect2(CENTER + (Vector2(float(b[0]), float(b[1])) - c) * e, Vector2(float(b[2]), float(b[3])) * e))
+
+
+func add_obstacle_from(o: Dictionary) -> void:
+	convert_old_prop(o)
+	var tipo := str(o.get("tipo", "rochas_musgo"))
+	var info: Dictionary = PROP_INFO.get(tipo, {})
+	var l := float(o.get("largura", info.get("largura", 40)))
+	var a := float(o.get("profundidade", info.get("profundidade", 30)))
+	var r := Rect2(CENTER.x + float(o.get("x", 0)) - l * 0.5, CENTER.y + float(o.get("y", 0)) - a * 0.5, l, a)
+	var solid := bool(o.get("solido", info.get("solido", true)))
+	if solid:
+		obstacles.append(r)
+	var mat := str(o.get("material", ""))
+	var luz := str(o.get("luz", info.get("luz", "")))
+	if mat != "" and not o.has("luz") and str(info.get("luz", "")) != "":
+		luz = MAT_LUZ.get(mat, luz)
+	obs_draw.append({"r": r, "h": float(o.get("altura", 40)), "tipo": tipo, "solido": solid,
+		"escala": clampf(float(o.get("escala", info.get("escala", 1.0))), 0.2, 5.0), "luz": luz, "mat": mat, "plano": bool(info.get("plano", false))})
+	if luz != "" and LIGHT_COLS.has(luz) and map_lights.size() < 24:
+		var big := clampf(float(o.get("escala", 1.0)), 0.5, 2.5)
+		map_lights.append([r.get_center().x, r.end.y - 6.0, 140.0 * big, 0.6, LIGHT_COLS[luz], "tocha" if luz == "laranja" else "cristal"])
+
+
+# a ilha inteira cresce em volta do centro (o símbolo dourado fica sempre em CENTER)
+func set_map_scale(k: float) -> void:
+	map_scale = k
+	RAD = BASE_RAD * k
+	BG_POS = CENTER + (BASE_BG_POS - CENTER) * k
+	BG_SIZE = BASE_BG_SIZE * k
+	map_lights.clear()
+	map_emit.clear()
+	if map_bg_tex != null:
+		# cenário pronto: imagem, elipse e luzes vêm do JSON (em pixels da imagem)
+		var e := float(map_info.get("fundo_escala", 1.0)) * k
+		var c := v2(map_info.get("fundo_centro", []), map_bg_tex.get_size() * 0.5)
+		BG_POS = CENTER - c * e
+		BG_SIZE = map_bg_tex.get_size() * e
+		RAD = v2(map_info.get("area", []), Vector2(600, 330)) * e
+		map_emit.clear()
+		for m in map_info.get("emissores", []):
+			if m is Dictionary:
+				var at := CENTER + (Vector2(float(m.get("x", 0)), float(m.get("y", 0))) - c) * e
+				map_emit.append({"tipo": str(m.get("tipo", "brilho")), "p": at, "w": float(m.get("w", 60)) * e,
+					"h": float(m.get("h", 200)) * e, "cor": str(m.get("cor", "agua")), "acc": randf()})
+		for L in map_info.get("luzes", []):
+			if not L is Array or L.size() < 3 or map_lights.size() >= 18:
+				continue
+			var at := CENTER + (Vector2(float(L[0]), float(L[1])) - c) * e
+			var cn := str(L[2])
+			var big := float(L[3]) if L.size() > 3 else 1.0
+			map_lights.append([at.x, at.y, 130.0 * big * sqrt(e), 0.7 if cn == "laranja" else 0.55, LIGHT_COLS.get(cn, Color.WHITE), "tocha" if cn == "laranja" else "cristal"])
+	else:
+		for L in LIGHTS:
+			var q: Array = L.duplicate()
+			var at := CENTER + (Vector2(L[0], L[1]) - CENTER) * k
+			q[0] = at.x
+			q[1] = at.y
+			q[2] = float(L[2]) * sqrt(k)
+			map_lights.append(q)
+	CH.after_scale(self)
+
+
+const EMIT_COLS := {"agua": [Color(0.86, 0.95, 1.0), Color(0.6, 0.82, 1.0)], "lava": [Color(1.0, 0.62, 0.2), Color(1.0, 0.85, 0.4)],
+	"areia": [Color(0.93, 0.78, 0.5), Color(0.78, 0.6, 0.36)]}
+
+# partículas do cenário: gotas, respingos e névoa nas cachoeiras (água, lava ou areia) e brilhos nos cristais
+func map_particles(dt: float) -> void:
+	if map_emit.is_empty():
+		return
+	for m in map_emit:
+		var p: Vector2 = m["p"]
+		if m["tipo"] == "cachoeira":
+			var cs: Array = EMIT_COLS.get(m["cor"], EMIT_COLS["agua"])
+			var w: float = m["w"]
+			var h: float = m["h"]
+			m["acc"] += dt * clampf(w / 3.0, 8.0, 34.0)
+			while m["acc"] >= 1.0:
+				m["acc"] -= 1.0
+				var x: float = p.x + randf_range(-0.5, 0.5) * w
+				if m["cor"] == "lava":
+					# brasas subindo da lava que cai
+					fx.parts.append({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30), "t": 0.0,
+						"life": randf_range(0.8, 1.6), "col": cs[randi() % 2], "size": randf_range(2.0, 3.5), "grav": -10.0})
+				else:
+					# gota caindo pela cachoeira
+					fx.parts.append({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120), "t": 0.0,
+						"life": randf_range(0.5, 0.9), "col": cs[randi() % 2], "size": randf_range(2.0, 3.0), "grav": 420.0})
+				if randf() < 0.35:
+					# respingo / névoa na beirada de cima
+					var c0: Color = cs[0]
+					fx.parts.append({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
+						"t": 0.0, "life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
+		else:
+			m["acc"] += dt * 3.0
+			while m["acc"] >= 1.0:
+				m["acc"] -= 1.0
+				var col: Color = LIGHT_COLS.get(m["cor"], Color.WHITE)
+				fx.parts.append({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
+					"t": 0.0, "life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
+
+
+func v2(a, def: Vector2) -> Vector2:
+	if a is Array and a.size() >= 2:
+		return Vector2(float(a[0]), float(a[1]))
+	return def
+
+
+# fundo, cor do céu, tom da luz, sombra das nuvens e partículas do clima de cada mapa
+func setup_map_look() -> void:
+	map_bg_tex = null
+	var fundo := str(map_info.get("fundo", ""))
+	if fundo != "":
+		if not map_bg_cache.has(fundo):
+			map_bg_cache[fundo] = load_png("res://assets/arena/fundo_%s.png" % fundo)
+		map_bg_tex = map_bg_cache[fundo]
+	var cl: Dictionary = map_info.get("clima", {}) if map_info.get("clima", {}) is Dictionary else {}
+	map_fill = Color.html(str(cl.get("cor_fundo", "#0d0d12")))
+	if atmos != null:
+		atmos.set_kind(str(cl.get("particula", "ilha")))
+	if island_mat != null:
+		var tl: Array = cl.get("tom", [1.06, 1.01, 0.93]) if cl.get("tom", []) is Array and cl.get("tom", []).size() >= 3 else [1.06, 1.01, 0.93]
+		island_mat.set_shader_parameter("sun_tint", Vector3(float(tl[0]), float(tl[1]), float(tl[2])))
+		island_mat.set_shader_parameter("cloud_strength", float(cl.get("nuvens", 0.6)))
+
+
+func reload_balance() -> void:
+	if not render3d:
+		var aerr := load_arena()
+		if aerr != "":
+			print(aerr)
+	var err := load_balance()
+	var cerr := load_cards()
+	if err == "" and cerr != "":
+		err = cerr
+	if err == "":
+		fx.banner("BALANCEAMENTO RECARREGADO", Color(0.5, 1.0, 0.6), 24, 1.4, 120.0)
+		sfx.play("ultready", -6.0)
+	else:
+		fx.banner("ERRO NO balance.json", Color(1, 0.4, 0.35), 26, 2.5, 120.0)
+		msg = err
+		print(err)
+		sfx.play("block")
+
+
+func gv(key: String, def: float) -> float:
+	return float(BAL.get("geral", {}).get(key, def))
+
+
+func sk(m, key: String) -> Dictionary:
+	return BAL.get(m.cls, {}).get("skills", {}).get(key, {})
+
+
+# dispara um "skill shot" a partir dos números do balance.json (veja o _LEIA lá dentro)
+func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: String = "") -> void:
+	var n: int = maxi(1, int(S.get("quantidade", 1)) + int(modv(m, "projeteis")))
+	var spread: float = deg_to_rad(float(S.get("espalhamento", 0.0)))
+	if spread <= 0.0 and n > 1:
+		spread = deg_to_rad(10.0 * (n - 1))
+	for i in range(n):
+		var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
+		var extra := {"bonus": float(S.get("bonus_distancia", 0.0)), "pierce": int(S.get("perfura", 0)),
+			"bounce": int(S.get("quica", 0)), "chain": int(S.get("salta", 0)), "homing": deg_to_rad(float(S.get("teleguiado", 0.0))),
+			"accel": float(S.get("aceleracao", 0.0)), "kb": float(S.get("empurrao", 0.0)), "stun": float(S.get("atordoa", 0.0)),
+			"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src}
+		extra.merge(look, true)
+		if not m.mods.is_empty():
+			extra["bounce"] += int(modv(m, "quica"))
+			extra["pierce"] += int(modv(m, "perfura"))
+		spawn_proj(m, a + off, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
+			float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
+			float(S.get("dano", 5.0)), extra)
+
+
+# ---------------------------------------------------------------- times
+func alive(m) -> bool:
+	return m != null and m.hp > 0.0
+
+func enemies(m) -> Array:
+	return P.filter(func(o): return o.team != m.team and o.hp > 0.0)
+
+func is_ally(m) -> bool:
+	return P.size() > 0 and m.team == P[0].team
+
+# o evento envolve o jogador? (efeitos fortes como câmera lenta e tremor só nesses casos no 3x3)
+func near_player(a, b = null) -> bool:
+	return mode == "1x1" or a == P[0] or b == P[0]
+
+# atenuação de som pela distância até o jogador (no 3x3 tem muita coisa acontecendo)
+func dist_db(x: float, y: float) -> float:
+	if mode == "1x1" or P.is_empty():
+		return 0.0
+	var d := hyp(x - P[0].x, y - P[0].y)
+	return -clampf((d - 220.0) / 600.0, 0.0, 1.0) * 14.0
+
+
+func style_le(le: LineEdit, size: int, bg: bool) -> void:
+	var sb: StyleBox = StyleBoxEmpty.new()
+	if bg:
+		var flat := StyleBoxFlat.new()
+		flat.bg_color = Color(0.05, 0.05, 0.09, 0.92)
+		flat.border_color = Color(0.94, 0.7, 0.29)
+		flat.set_border_width_all(2)
+		flat.content_margin_left = 10.0
+		flat.content_margin_right = 10.0
+		sb = flat
+	for k in ["normal", "focus", "read_only"]:
+		le.add_theme_stylebox_override(k, sb)
+	le.add_theme_font_size_override("font_size", size)
+	le.add_theme_color_override("font_color", Color.WHITE)
+	le.add_theme_color_override("caret_color", Color(0.94, 0.7, 0.29))
+	le.add_theme_color_override("font_placeholder_color", Color(0.7, 0.72, 0.82, 0.7))
+
+
+func build_text_inputs() -> void:
+	ui_layer = CanvasLayer.new()
+	add_child(ui_layer)
+	for i in range(3):
+		var le := LineEdit.new()
+		style_le(le, 18, false)
+		le.max_length = 16 if i == 0 else 32
+		le.secret = i > 0
+		le.placeholder_text = ["seu nome de herói", "sua senha", "a mesma senha de novo"][i]
+		var r := field_rect(i)
+		le.position = r.position + Vector2(44, 2)
+		le.size = r.size - Vector2(50, 4)
+		le.text_changed.connect(_on_field_changed.bind(i))
+		le.text_submitted.connect(func(_t): do_auth())
+		le.focus_entered.connect(func(): focus = i)
+		ui_layer.add_child(le)
+		le_fields.append(le)
+	le_fields[0].text = f_name
+	le_chat = LineEdit.new()
+	style_le(le_chat, 15, true)
+	le_chat.max_length = 80
+	le_chat.placeholder_text = "Mensagem... ENTER envia, ESC cancela"
+	le_chat.position = Vector2(250, 448)
+	le_chat.size = Vector2(460, 34)
+	le_chat.text_submitted.connect(_on_chat_submit)
+	le_chat.visible = false
+	ui_layer.add_child(le_chat)
+	# caixa para digitar um número no painel ADM
+	le_search = LineEdit.new()
+	style_le(le_search, 12, true)
+	le_search.max_length = 30
+	le_search.placeholder_text = "Pesquisar conquista..."
+	le_search.position = Vector2(480, 156)
+	le_search.size = Vector2(214, 24)
+	le_search.clear_button_enabled = true
+	le_search.text_changed.connect(func(_t): ach_scroll = 0)
+	le_search.text_submitted.connect(func(_t): le_search.release_focus())
+	le_search.visible = false
+	ui_layer.add_child(le_search)
+	le_adm = LineEdit.new()
+	style_le(le_adm, 12, true)
+	le_adm.max_length = 12
+	le_adm.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	le_adm.text_submitted.connect(_on_adm_submit)
+	le_adm.focus_exited.connect(func(): adm_cancel_edit())
+	le_adm.visible = false
+	ui_layer.add_child(le_adm)
+	sync_text_inputs()
+
+
+func _on_field_changed(t: String, i: int) -> void:
+	match i:
+		0:
+			var clean := t.strip_edges()
+			if clean != t:
+				le_fields[0].text = clean
+				le_fields[0].caret_column = clean.length()
+			f_name = clean
+		1:
+			f_pass = t
+		2:
+			f_pass2 = t
+	login_msg = ""
+
+
+# mostra/esconde os campos conforme a tela e coloca o cursor no campo ativo
+func sync_text_inputs() -> void:
+	if le_fields.is_empty():
+		return
+	var on_login := state == "login"
+	for i in range(3):
+		var le: LineEdit = le_fields[i]
+		le.visible = on_login and i < auth_field_count()
+		var r := field_rect(i)
+		le.position = r.position + Vector2(44, 2)
+	if on_login:
+		le_fields[0].text = f_name
+		le_fields[1].text = f_pass
+		le_fields[2].text = f_pass2
+		le_fields[clampi(focus, 0, auth_field_count() - 1)].grab_focus()
+	if not on_login and le_fields[0].has_focus():
+		le_fields[0].release_focus()
+
+
+func open_chat() -> void:
+	chat_open = true
+	if P.size() > 0:
+		P[0].aim = ""
+	le_chat.text = ""
+	le_chat.visible = true
+	le_chat.grab_focus()
+
+
+func close_chat() -> void:
+	chat_open = false
+	le_chat.visible = false
+	le_chat.release_focus()
+
+
+func _on_chat_submit(t: String) -> void:
+	var msg_txt := t.strip_edges()
+	close_chat()
+	if net.playing() and state in ["vs", "play", "over"]:
+		net.send_chat(msg_txt)
+		return
+	if state == "hub" and msg_txt != "":
+		UIH.UICITY.on_chat(self, msg_txt)
+		return
+	if msg_txt == "" or P.size() < 2:
+		return
+	say(P[0], msg_txt)
+	if randf() < 0.6:
+		bot_reply_t = randf_range(0.8, 1.8)
+
+
+func say(m: Fighter, t: String) -> void:
+	m.say = t
+	m.say_t = SAY_TIME
+	sfx.play("chat", -6.0, 1.3 if m == P[0] else 0.9)
+
+
+func draw_bubble(m: Fighter, is_player: bool) -> void:
+	if m.say_t <= 0.0 or m.say == "":
+		return
+	var f := ThemeDB.fallback_font
+	var fs := 13
+	var tw := minf(f.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
+	var lines := f.get_multiline_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs)
+	var w := tw + 18.0
+	var h := maxf(24.0, lines.y + 10.0)
+	var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (SAY_TIME - m.say_t) * 8.0)
+	var a := minf(1.0, m.say_t * 2.0)
+	var base := head(m.x, m.y, 98.0 + (12.0 if m.title != "" else 0.0) + m.z)
+	screen_begin()
+	var r := Rect2(base.x - w * 0.5 * pop, base.y - h * pop, w * pop, h * pop)
+	var bg := Color(1, 1, 1, 0.94 * a) if is_player else (Color(0.9, 0.95, 1, 0.94 * a) if is_ally(m) else Color(1, 0.92, 0.9, 0.94 * a))
+	var fg := Color(0.08, 0.08, 0.12, a)
+	# balão comprado no Mercado da cidade
+	var bs: Dictionary = UIH.UICITY.equipped(self, "balao") if is_player and m == P[0] else {}
+	if not bs.is_empty():
+		bg = UIH.UICITY.item_col(bs)
+		bg.a = 0.94 * a
+		if bg.get_luminance() < 0.5:
+			fg = Color(1, 0.95, 0.88, a)
+	draw_rect(r, bg)
+	draw_rect(r, Color(0, 0, 0, 0.8 * a), false, 2.0)
+	draw_colored_polygon(PackedVector2Array([Vector2(base.x - 6, r.end.y), Vector2(base.x + 6, r.end.y), Vector2(base.x, r.end.y + 8)]), bg)
+	draw_multiline_string(f, Vector2(r.position.x + 9.0 * pop, r.position.y + 17.0 * pop), m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0 * pop, int(fs * pop), -1, fg)
+	world_begin()
+
+
+# ---------------------------------------------------------------- conta / nome do personagem
+const LOGIN_DX := 222.0
+var logo_tex: Texture2D
+var marca_tex: Texture2D
+
+
+func load_png(path: String) -> Texture2D:
+	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	if img != null and not img.is_empty():
+		return ImageTexture.create_from_image(img)
+	if ResourceLoader.exists(path):
+		return load(path)
+	return null
+
+
+func tab_rect(i: int) -> Rect2:
+	return Rect2(492.0 + i * 210.0, 160.0, 210.0, 32.0)
+
+func field_rect(i: int) -> Rect2:
+	return Rect2(492.0, 230.0 + i * 64.0, 420.0, 40.0)
+
+func auth_btn_rect() -> Rect2:
+	return Rect2(572.0, 442.0 if auth_mode != "login" else 380.0, 260.0, 46.0)
+
+# link "Esqueci minha senha" (login) / "Voltar" (redefinir)
+func forgot_rect() -> Rect2:
+	return Rect2(602.0, auth_btn_rect().end.y + 30.0, 200.0, 18.0)
+
+# engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
+func gear_rect() -> Rect2:
+	return Rect2(918.0, 10.0, 32.0, 32.0) if state == "login" else Rect2(842.0, 62.0, 22.0, 20.0)
+
+
+func open_settings() -> void:
+	pause_open = true
+	pause_page = "config"
+	sfx.play("click")
+
+
+func logout_rect() -> Rect2:
+	return Rect2(800.0, 14.0, 140.0, 30.0)
+
+func auth_field_count() -> int:
+	return 3 if auth_mode != "login" else 2
+
+func set_auth_mode(mode: String) -> void:
+	auth_mode = mode
+	f_pass = ""
+	f_pass2 = ""
+	login_msg = ""
+	focus = 0 if f_name == "" else 1
+	sync_text_inputs()
+	sfx.play("click")
+
+func auth_type(ch: String) -> void:
+	match focus:
+		0:
+			if f_name.length() < 16 and ch.strip_edges() != "":
+				f_name += ch
+		1:
+			if f_pass.length() < 32:
+				f_pass += ch
+		2:
+			if f_pass2.length() < 32:
+				f_pass2 += ch
+	login_msg = ""
+
+func auth_backspace() -> void:
+	match focus:
+		0:
+			f_name = f_name.substr(0, f_name.length() - 1)
+		1:
+			f_pass = f_pass.substr(0, f_pass.length() - 1)
+		2:
+			f_pass2 = f_pass2.substr(0, f_pass2.length() - 1)
+
+func do_auth() -> void:
+	var err := ""
+	if auth_mode == "register":
+		err = accounts.register(f_name, f_pass, f_pass2)
+	elif auth_mode == "reset":
+		err = accounts.reset_password(f_name, f_pass, f_pass2)
+		if err == "":
+			auth_mode = "login"
+			f_pass = ""
+			f_pass2 = ""
+			login_msg = "Senha nova salva! Agora é só entrar."
+			focus = 1
+			sync_text_inputs()
+			sfx.play("click")
+			return
+	else:
+		err = accounts.login(f_name, f_pass)
+	f_pass = ""
+	f_pass2 = ""
+	if err != "":
+		login_msg = err
+		sfx.play("block")
+		focus = 1 if f_name != "" else 0
+		sync_text_inputs()
+		return
+	acc_name = accounts.display_name(f_name)
+	PRG.load_all()
+	is_adm = PRG.is_adm(acc_name)
+	acc_title = accounts.get_title(f_name)
+	favs = accounts.get_favs(f_name)
+	login_msg = ""
+	res_text = ""
+	# fase de testes ligada (data/testers.json): a conta ganha o título Alpha/Beta Tester para sempre
+	var ph := PRG.tester_phase()
+	if PRG.TESTER_TITLES.has(ph) and accounts.mark_tester(acc_name, ph):
+		unlocks.append("Novo título: " + str(PRG.TESTER_TITLES[ph]))
+		unlock_t = 3.5
+	go_hub()
+	sync_text_inputs()
+	sfx.play("fight")
+
+func logout() -> void:
+	# a cidade e o grupo são da conta: zera para a próxima
+	net.leave()
+	lan_open = false
+	for k in ["le", "adm_le", "lan_ip", "lan_chat"]:
+		if city.has(k) and is_instance_valid(city[k]):
+			city[k].queue_free()
+	city = {}
+	party = []
+	hub_tab = "jogar"
+	hadm_open = false
+	hadm_acc = ""
+	acc_name = ""
+	acc_title = ""
+	favs = []
+	f_name = accounts.last_user
+	f_pass = ""
+	f_pass2 = ""
+	auth_mode = "login"
+	focus = 1 if f_name != "" else 0
+	login_msg = ""
+	state = "login"
+	sync_text_inputs()
+
+# câmera da arena 2D: segue o jogador, puxando um pouco para o inimigo mais próximo
+# espectador (todos contra todos): segue quem te derrubou, ou quem estiver vivo
+func spect_target() -> Fighter:
+	if mode == "3x3":
+		for o in P:
+			if o.hp > 0.0 and o.team == P[0].team:
+				return o
+	if alive(last_killer) and last_killer in P:
+		return last_killer
+	for o in P:
+		if o.hp > 0.0:
+			return o
+	return P[0]
+
+
+func cam_target() -> Vector2:
+	if P.is_empty():
+		return CENTER
+	var p0: Fighter = P[0]
+	if mode in ["ffa", "3x3"] and p0.hp <= 0.0 and p0.respawn <= 1.5:
+		var sp := spect_target()
+		return Vector2(sp.x, sp.y - 30.0)
+	var t := Vector2(p0.x, p0.y - 30.0)
+	var best := INF
+	var foe_p := t
+	for o in P:
+		if o.team != p0.team and o.hp > 0.0:
+			var d := hyp(o.x - p0.x, o.y - p0.y)
+			if d < best:
+				best = d
+				foe_p = Vector2(o.x, o.y - 30.0)
+	if best < 560.0:
+		t = t.lerp(foe_p, 0.3)
+	# olha um pouco para onde o mouse aponta (mais campo de visão na direção da mira)
+	if p0.hp > 0.0 and state == "play" and not auto_play:
+		var look := Vector2(p0.ax - p0.x, p0.ay - p0.y) * 0.14
+		t += look.limit_length(70.0)
+	return t
+
+
+func save_zoom() -> void:
+	if accounts == null or headless:
+		return
+	accounts.cf.set_value("meta", "zoom", snappedf(view_zoom_target, 0.01))
+	accounts.cf.save(ACC.FILE)
+
+
+# arena com cenário pronto: a câmera não mostra além da imagem (se a tela for maior, centraliza)
+func clamp_to_bg(c: Vector2, z: float) -> Vector2:
+	var vs := (scr_size if scr_size.x > 0.0 else Vector2(960, 600)) / maxf(z, 0.01)
+	var h := vs * 0.5
+	var out := c
+	for i in range(2):
+		var lo: float = BG_POS[i] + h[i]
+		var hi: float = BG_POS[i] + BG_SIZE[i] - h[i]
+		out[i] = (lo + hi) * 0.5 if lo > hi else clampf(c[i], lo, hi)
+	return out
+
+
+func update_cam(dt: float) -> void:
+	# suavização exponencial: igual em 30, 60 ou 144 FPS
+	cam = cam.lerp(cam_target(), 1.0 - exp(-dt * 7.0))
+
+
+func snap_cam() -> void:
+	cam = cam_target()
+
+
+# ---------------------------------------------------------------- luz e camadas de fundo (arena 2D)
+# três camadas filhas desenhadas ANTES deste nó: céu, ilha (com shader de luz) e nuvens da frente
+func setup_lighting() -> void:
+	var noise := FastNoiseLite.new()
+	noise.seed = 7
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.006
+	noise.fractal_octaves = 3
+	cloud_img = noise.get_seamless_image(256, 256)
+	var cloud_tex := ImageTexture.create_from_image(cloud_img)
+	island_mat = ShaderMaterial.new()
+	island_mat.shader = load("res://shaders/ilha.gdshader")
+	island_mat.set_shader_parameter("cloud_noise", cloud_tex)
+	island_mat.set_shader_parameter("center", CENTER)
+	island_mat.set_shader_parameter("sun_dir", Vector2(-SUN_SHADOW.x, -1.0).normalized())
+	layer_sky = make_layer(func(): draw_sky(layer_sky))
+	layer_island = make_layer(func(): draw_island(layer_island))
+	layer_island.material = island_mat
+	layer_floor = make_layer(func(): CH.draw(self, layer_floor))
+	layer_floor.material = island_mat
+	layer_floor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	layer_front = make_layer(func(): draw_front_clouds(layer_front))
+	# fundo da cidade (lobby) num nó próprio, com o shader de líquido na fonte
+	layer_city = make_layer(func(): UIH.UICITY.draw_ground(self, layer_city))
+	var cm := ShaderMaterial.new()
+	cm.shader = load("res://shaders/liquido.gdshader")
+	layer_city.material = cm
+	shadow_vp = SubViewport.new()
+	shadow_vp.size = Vector2i(960 / SHADOW_PIX, 600 / SHADOW_PIX)
+	shadow_vp.transparent_bg = true
+	shadow_vp.disable_3d = true
+	shadow_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	shadow_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+	shadow_canvas = Node2D.new()
+	var shm := ShaderMaterial.new()
+	shm.shader = load("res://shaders/sombra.gdshader")
+	shadow_canvas.material = shm
+	shadow_canvas.draw.connect(func(): draw_shadows(shadow_canvas))
+	shadow_vp.add_child(shadow_canvas)
+	add_child(shadow_vp)
+	var g := Gradient.new()
+	g.set_color(0, Color(0, 0, 0, 0))
+	g.set_color(1, Color(0.05, 0.04, 0.12, 0.3))
+	g.add_point(0.55, Color(0, 0, 0, 0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.05, 1.05)
+	gt.width = 128
+	gt.height = 80
+	vignette_tex = gt
+	update_lighting()
+
+
+func make_layer(fn: Callable) -> Node2D:
+	var n := Node2D.new()
+	n.show_behind_parent = true
+	n.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	n.visible = false
+	n.draw.connect(fn)
+	add_child(n)
+	return n
+
+
+func update_lighting() -> void:
+	if island_mat == null:
+		return
+	var t := sky_time()
+	var fight := (state == "play" or state == "over" or state == "editor") and not render3d
+	for n in [layer_sky, layer_island, layer_floor, layer_front]:
+		n.visible = fight
+		if fight:
+			n.queue_redraw()
+	if layer_city != null:
+		layer_city.visible = state == "hub" and hub_tab == "cidade"
+		if layer_city.visible:
+			layer_city.queue_redraw()
+	if shadow_canvas != null:
+		shadow_canvas.visible = fight
+		if fight:
+			var want := Vector2i(int(ceil(scr_size.x / SHADOW_PIX)), int(ceil(scr_size.y / SHADOW_PIX)))
+			if shadow_vp.size != want:
+				shadow_vp.size = want
+			shadow_canvas.transform = Transform2D(0.0, scale / SHADOW_PIX, 0.0, (position + scr_off) / SHADOW_PIX)
+			shadow_canvas.queue_redraw()
+	light_now.clear()
+	var pos := PackedVector4Array()
+	var cols := PackedVector4Array()
+	for i in range(map_lights.size()):
+		var L: Array = map_lights[i]
+		var k: float = L[3]
+		if L[5] == "tocha":
+			k *= 0.8 + 0.12 * sin(t * 13.0 + i * 1.7) + 0.08 * sin(t * 29.0 + i)
+		else:
+			k *= 0.85 + 0.15 * sin(t * 2.0 + i)
+		light_now.append([Vector2(L[0], L[1]), float(L[2]), k, L[4]])
+		pos.append(Vector4(L[0], L[1], L[2], k))
+		var c: Color = L[4]
+		cols.append(Vector4(c.r, c.g, c.b, 1.0))
+	island_mat.set_shader_parameter("lights", pos)
+	island_mat.set_shader_parameter("lcols", cols)
+	island_mat.set_shader_parameter("n_lights", map_lights.size())
+	update_fluids()
+	island_mat.set_shader_parameter("cloud_off", -CLOUD_DRIFT * t)
+
+
+# cachoeiras do cenário ondulam e escorrem no shader da ilha (água, lava e areia com ritmos diferentes)
+const FLUID_CFG := {"agua": Vector4(3.0, 2.2, 14.0, 60.0), "lava": Vector4(2.4, 0.9, 18.0, 25.0), "areia": Vector4(1.8, 1.4, 12.0, 40.0)}
+
+func update_fluids() -> void:
+	var rects := PackedVector4Array()
+	var cfg := PackedVector4Array()
+	if map_bg_tex != null and state in ["play", "over"]:
+		for m in map_emit:
+			if m["tipo"] == "cachoeira" and rects.size() < 8:
+				var p: Vector2 = m["p"]
+				rects.append(Vector4(p.x - m["w"] * 0.6, p.y - 6.0, m["w"] * 1.2, m["h"] + 12.0))
+				cfg.append(FLUID_CFG.get(m["cor"], FLUID_CFG["agua"]))
+	while rects.size() < 8:
+		rects.append(Vector4.ZERO)
+		cfg.append(Vector4.ZERO)
+	island_mat.set_shader_parameter("fluids", rects)
+	island_mat.set_shader_parameter("fluid_cfg", cfg)
+	island_mat.set_shader_parameter("n_fluids", mini(8, 0 if map_bg_tex == null or not state in ["play", "over"] else map_emit.filter(func(m): return m["tipo"] == "cachoeira").size()))
+	island_mat.set_shader_parameter("uv_per_px", Vector2.ONE / BG_SIZE if BG_SIZE.x > 0.0 else Vector2.ZERO)
+
+
+# mesma conta do shader, para os personagens e obstáculos escurecerem na sombra das nuvens
+func cloud_shadow(x: float, y: float) -> float:
+	if cloud_img == null:
+		return 0.0
+	var t := sky_time()
+	var u := (Vector2(x, y) - CLOUD_DRIFT * t) / 1100.0
+	var w := cloud_img.get_width()
+	var h := cloud_img.get_height()
+	var px := int(fposmod(u.x, 1.0) * w) % w
+	var py := int(fposmod(u.y, 1.0) * h) % h
+	return smoothstep(0.47, 0.66, cloud_img.get_pixel(px, py).r)
+
+
+# cor da luz num ponto do chão (multiplica o sprite)
+func light_at(x: float, y: float) -> Color:
+	if render3d or island_mat == null:
+		return Color.WHITE
+	var s := cloud_shadow(x, y) * 0.6
+	var c := Color(1.06, 1.01, 0.93).lerp(Color(1.06 * 0.6, 1.01 * 0.66, 0.93 * 0.84), s)
+	for L in light_now:
+		var d: Vector2 = Vector2(x, y) - L[0]
+		d.y *= 1.6
+		var a := clampf(1.0 - d.length() / float(L[1]), 0.0, 1.0)
+		if a > 0.0:
+			var lc: Color = L[3]
+			var k: float = a * a * float(L[2]) * 0.9
+			c = Color(c.r + lc.r * k, c.g + lc.g * k, c.b + lc.b * k)
+	return c
+
+
+# a tela das sombras (metade da resolução) esticada por cima do chão, em coordenadas da tela
+func draw_pix_shadows() -> void:
+	if shadow_vp == null:
+		return
+	var inv := get_global_transform().affine_inverse()
+	draw_set_transform_matrix(inv)
+	draw_texture_rect(shadow_vp.get_texture(), screen_rect(), false, SHADOW_COL)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# todas as sombras (contato + projetada) de lutadores, bonecos e objetos, desenhadas em "ci"
+# (a tela de meia resolução). Branco com alfa: o shader corta em poucos tons.
+func draw_shadows(ci: CanvasItem) -> void:
+	if render3d:
+		return
+	for ob in obs_draw:
+		if ob.get("plano", false):
+			continue
+		var r: Rect2 = ob["r"]
+		var esc: float = ob.get("escala", 1.0)
+		ci.draw_set_transform(Vector2(r.get_center().x, r.end.y - 2.0), 0.0, Vector2(1.0, 0.32))
+		ci.draw_circle(Vector2.ZERO, r.size.x * 0.6 * esc, Color(1, 1, 1, 0.55))
+		var tex: Texture2D = obstacle_tex(ob["tipo"], ob.get("mat", ""))
+		if tex != null:
+			var sz := tex.get_size() * (r.size.x * 1.12 * esc / tex.get_size().x)
+			shadow_shape(ci, tex, Vector2(r.get_center().x, r.end.y + 2.0), sz, false, 1.0)
+	if state == "editor":
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	for m in P:
+		if not body_visible(m) or not seen_by(P[0].team, m):
+			continue
+		var foot: float = m.y + 16.0
+		if m.dummy:
+			ci.draw_set_transform_matrix(Transform2D(Vector2(1, 0), SUN_SHADOW, Vector2(m.x, foot - 2.0)))
+			ci.draw_rect(Rect2(-4, -70, 8, 70), Color.WHITE)
+			ci.draw_circle(Vector2(0, -52), 15.0, Color.WHITE)
+			ci.draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
+			ci.draw_circle(Vector2.ZERO, 18.0, Color(1, 1, 1, 0.8))
+			continue
+		var fade: float = (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
+		if m.hp <= 0.0 and mode in ["3x3", "ffa"]:
+			fade *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+		ci.draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
+		ci.draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(1, 1, 1, 0.8 * fade))
+		var stex := get_tex(m.cls, sprite_name(m))
+		if stex != null:
+			var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
+			if m.cls == "brom":
+				ssz *= COLOSSUS_SIZE if m.rage_t > 0.0 else BROM_SIZE
+			shadow_shape(ci, stex, Vector2(m.x + m.z * 0.4, foot - 2.0), ssz, cos(m.f) < 0.0, fade)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func shadow_shape(ci: CanvasItem, tex: Texture2D, foot: Vector2, sz: Vector2, flip: bool, alpha: float) -> void:
+	ci.draw_set_transform_matrix(Transform2D(Vector2(-1.0 if flip else 1.0, 0.0), SUN_SHADOW, foot))
+	ci.draw_texture_rect(tex, Rect2(-sz.x * 0.5, -sz.y, sz.x, sz.y), false, Color(1, 1, 1, alpha))
+
+
+# sombra projetada de um sprite, esticada para longe do sol
+func draw_cast_shadow(tex: Texture2D, foot: Vector2, sz: Vector2, flip: bool, alpha: float, lift: float = 0.0) -> void:
+	var k := 1.0 - cloud_shadow(foot.x, foot.y) * 0.7
+	var xf := Transform2D(Vector2(-1.0 if flip else 1.0, 0.0), SUN_SHADOW, foot + Vector2(lift * 0.4, 0.0))
+	draw_set_transform_matrix(xf)
+	draw_texture_rect(tex, Rect2(-sz.x * 0.5, -sz.y, sz.x, sz.y), false, Color(0.05, 0.04, 0.12, alpha * k))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# fundo das telas de menu (login): céu e a ilha inteira na tela
+func draw_bg(dim: float) -> void:
+	draw_sky(self)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if bg_tex != null:
+		draw_texture_rect(bg_tex, Rect2(-40, 20, 1040, 585), false)
+	if dim > 0.0:
+		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.02, 0.06, dim))
+
+
+func draw_island(cv: CanvasItem) -> void:
+	if map_bg_tex != null and state in ["play", "over", "editor"]:
+		cv.draw_rect(Rect2(BG_POS - Vector2(3000, 3000), BG_SIZE + Vector2(6000, 6000)), map_fill)
+		cv.draw_texture_rect(map_bg_tex, Rect2(BG_POS, BG_SIZE), false)
+		return
+	if bg_tex != null and not (floor_on and floor_free):
+		cv.draw_texture_rect(bg_tex, Rect2(BG_POS, BG_SIZE), false)
+
+
+# escurece os cantos (por cima do mundo, por baixo da interface)
+func draw_vignette() -> void:
+	if vignette_tex != null:
+		draw_texture_rect(vignette_tex, screen_rect(), false)
+
+
+# ---------------------------------------------------------------- céu (fica atrás da ilha e se mexe sozinho)
+func load_sky() -> void:
+	for n in ["pilar", "bloco", "ilha_1", "ilha_2", "ilha_3", "nuvem_1", "nuvem_2", "nuvem_3", "nuvem_4", "nuvem_5", "nuvem_6", "nuvem_7", "nuvem_8"]:
+		var path := "res://assets/arena/%s.png" % n
+		if ResourceLoader.exists(path):
+			sky_tex[n] = load(path)
+	# nuvens: [camada, x inicial, y na tela, escala, velocidade px/s]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for i in range(22):
+		var layer := 0 if i < 9 else (1 if i < 17 else 2)
+		sky_clouds.append({
+			"layer": layer,
+			"tex": "nuvem_%d" % (rng.randi_range(1, 8)),
+			"x": rng.randf_range(0.0, 2400.0),
+			"y": rng.randf_range(-40.0, 620.0) if layer < 2 else rng.randf_range(0.0, 140.0),
+			"s": [0.55, 0.85, 1.25][layer] * rng.randf_range(0.8, 1.2),
+			"v": [5.0, 11.0, 18.0][layer] * rng.randf_range(0.8, 1.25),
+		})
+
+
+func sky_time() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+# desenhado em coordenadas da tela; a câmera mexe as camadas devagar (parallax)
+func draw_sky(cv: CanvasItem) -> void:
+	cv.draw_set_transform_matrix(transform.affine_inverse())
+	var top := Color(0.27, 0.49, 0.8)
+	var mid := Color(0.52, 0.7, 0.92)
+	var low := Color(0.78, 0.84, 0.95)
+	cv.draw_polygon(PackedVector2Array([Vector2(-400, -300), Vector2(1360, -300), Vector2(1360, 330), Vector2(-400, 330)]), PackedColorArray([top, top, mid, mid]))
+	cv.draw_polygon(PackedVector2Array([Vector2(-400, 330), Vector2(1360, 330), Vector2(1360, 900), Vector2(-400, 900)]), PackedColorArray([mid, mid, low, low]))
+	var off := cam - CENTER
+	var t := sky_time()
+	# raios de sol
+	for k in range(4):
+		var x0 := 760.0 + k * 70.0 - off.x * 0.05
+		cv.draw_colored_polygon(PackedVector2Array([Vector2(x0, -10), Vector2(x0 + 40.0, -10), Vector2(x0 - 220.0, 600), Vector2(x0 - 300.0, 600)]), Color(1, 0.97, 0.85, 0.035 + 0.015 * sin(t * 0.6 + k)))
+	draw_cloud_layer(cv, 0, off, t)
+	# ilhas flutuantes ao fundo
+	var isl := [["ilha_2", Vector2(40, 40), 0.75, 0.18], ["ilha_3", Vector2(250, 120), 0.6, 0.12], ["ilha_3", Vector2(620, 30), 0.45, 0.08],
+		["ilha_1", Vector2(700, 60), 0.85, 0.22], ["ilha_3", Vector2(900, 300), 0.5, 0.1], ["ilha_2", Vector2(-60, 360), 0.5, 0.1]]
+	for it in isl:
+		if not sky_tex.has(it[0]):
+			continue
+		var tex: Texture2D = sky_tex[it[0]]
+		var sc: float = it[2]
+		var p: Vector2 = it[1] - off * float(it[3]) + Vector2(0.0, sin(t * 0.5 + it[1].x) * 5.0)
+		cv.draw_texture_rect(tex, Rect2(p, tex.get_size() * sc), false, Color(0.88, 0.92, 1.0, 0.95))
+	draw_cloud_layer(cv, 1, off, t)
+
+
+func draw_cloud_layer(cv: CanvasItem, layer: int, off: Vector2, t: float) -> void:
+	var par: float = [0.08, 0.2, 0.0][layer]
+	var span := 2400.0
+	for c in sky_clouds:
+		if c["layer"] != layer or not sky_tex.has(c["tex"]):
+			continue
+		var tex: Texture2D = sky_tex[c["tex"]]
+		var sz: Vector2 = tex.get_size() * float(c["s"])
+		var x: float = fposmod(float(c["x"]) + t * float(c["v"]) - off.x * par, span) - 500.0
+		var y: float = float(c["y"]) - off.y * par
+		var a := 0.75 if layer == 0 else 0.92
+		cv.draw_texture_rect(tex, Rect2(Vector2(x, y), sz), false, Color(1, 1, 1, a))
+
+
+# nuvens que passam na frente da base da ilha (escondem o corte de baixo da imagem)
+func draw_front_clouds(cv: CanvasItem) -> void:
+	if map_bg_tex != null:
+		return   # arena fechada (floresta, gelo...): sem nuvens passando na frente
+	var t := sky_time()
+	var base := BG_POS.y + BG_SIZE.y - 70.0
+	for c in sky_clouds:
+		if c["layer"] != 2 or not sky_tex.has(c["tex"]):
+			continue
+		var tex: Texture2D = sky_tex[c["tex"]]
+		var sz: Vector2 = tex.get_size() * float(c["s"])
+		var x: float = BG_POS.x + fposmod(float(c["x"]) + t * float(c["v"]), BG_SIZE.x + 600.0) - 400.0
+		cv.draw_texture_rect(tex, Rect2(Vector2(x, base + float(c["y"]) * 0.5 - sz.y * 0.5), sz), false, Color(1, 1, 1, 0.97))
+
+
+func ellipse_u(x: float, y: float) -> float:
+	if render3d:
+		return maxf(absf(x - CENTER.x) / HALF3D.x, absf(y - CENTER.y) / HALF3D.y)
+	if floor_on and floor_free:
+		# forma livre: "dentro" = em cima do chão pintado
+		return 0.5 if CH.has_floor(self, x, y) else 1.2
+	return hyp((x - CENTER.x) / RAD.x, (y - CENTER.y) / RAD.y)
+
+
+# empurra um círculo (lutador) para fora de um retângulo (obstáculo)
+func push_out(m: Fighter, r: Rect2, rad: float) -> void:
+	var cx := clampf(m.x, r.position.x, r.end.x)
+	var cy := clampf(m.y, r.position.y, r.end.y)
+	var dx := m.x - cx
+	var dy := m.y - cy
+	var d := hyp(dx, dy)
+	if d >= rad:
+		return
+	if d > 0.001:
+		m.x = cx + dx / d * rad
+		m.y = cy + dy / d * rad
+	else:
+		var left := m.x - r.position.x
+		var right := r.end.x - m.x
+		var top := m.y - r.position.y
+		var bottom := r.end.y - m.y
+		var mn := minf(minf(left, right), minf(top, bottom))
+		if mn == left:
+			m.x = r.position.x - rad
+		elif mn == right:
+			m.x = r.end.x + rad
+		elif mn == top:
+			m.y = r.position.y - rad
+		else:
+			m.y = r.end.y + rad
+
+
+func blocked(x: float, y: float) -> bool:
+	for r in obstacles:
+		if r.has_point(Vector2(x, y)):
+			return true
+	return false
+
+
+# posição na tela de um ponto acima do lutador (barra de vida, nome, balão)
+func head(x: float, y: float, up_px: float) -> Vector2:
+	if render3d and proj3d.is_valid():
+		return proj3d.call(x, y, up_px / 24.0 * 0.78)
+	return transform * Vector2(x, y - up_px)
+
+
+func screen_begin() -> void:
+	draw_set_transform_matrix(transform.affine_inverse())
+
+
+func world_begin() -> void:
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func clamp_point(v: Vector2) -> Vector2:
+	if not (floor_on and floor_free) or render3d:
+		var u := ellipse_u(v.x, v.y)
+		if u > 0.94:
+			v = CENTER + (v - CENTER) * (0.94 / u)
+	if floor_on and not render3d:
+		v = CH.nearest_walkable(self, v)
+	return v
+
+func clamp_arena(m: Fighter) -> void:
+	if not (floor_on and floor_free) or render3d:
+		var u := ellipse_u(m.x, m.y)
+		if u > 0.96:
+			var k := 0.96 / u
+			m.x = CENTER.x + (m.x - CENTER.x) * k
+			m.y = CENTER.y + (m.y - CENTER.y) * k
+	if not floor_on or render3d:
+		return
+	if CH.walk_ok(self, m.x, m.y):
+		m.okx = m.x
+		m.oky = m.y
+		return
+	# saiu do chão (ou entrou na água): volta pelo eixo que ainda dá, ou para o último ponto bom
+	var far := m.okx == INF or Vector2(m.x, m.y).distance_to(Vector2(m.okx, m.oky)) > CH.cell_size(self) * 3.0
+	if far:
+		var q := CH.nearest_walkable(self, Vector2(m.x, m.y))
+		m.x = q.x
+		m.y = q.y
+	elif CH.walk_ok(self, m.x, m.oky):
+		m.y = m.oky
+	elif CH.walk_ok(self, m.okx, m.y):
+		m.x = m.okx
+	else:
+		m.x = m.okx
+		m.y = m.oky
+	m.okx = m.x
+	m.oky = m.y
+
+
+# bot perto da beirada? (forma livre: olha se tem chão um pouco à frente em volta)
+func near_edge(x: float, y: float) -> bool:
+	if floor_on and floor_free and not render3d:
+		for d in [Vector2(70, 0), Vector2(-70, 0), Vector2(0, 50), Vector2(0, -50)]:
+			if not CH.walk_ok(self, x + d.x, y + d.y):
+				return true
+		return false
+	return ellipse_u(x, y) > 0.8
+
+
+# ---------------------------------------------------------------- utilidades
+func hyp(a: float, b: float) -> float:
+	return sqrt(a * a + b * b)
+
+func adiff(a: float, b: float) -> float:
+	return wrapf(a - b, -PI, PI)
+
+# primeiro inimigo vivo (ou qualquer inimigo); no 1x1 é o oponente
+func foe(m: Fighter) -> Fighter:
+	for o in P:
+		if o.team != m.team and o.hp > 0.0:
+			return o
+	for o in P:
+		if o.team != m.team:
+			return o
+	return m
+
+func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> void:
+	txt.append({"x": t.x + randf_range(-14.0, 14.0), "y": t.y - 50.0, "gy": t.y, "s": s, "c": c, "t": life, "life": life,
+		"sz": sz, "vx": randf_range(-40.0, 40.0), "vy": -90.0 - sz * 2.0})
+
+func get_tex(cls: String, nm: String) -> Texture2D:
+	var k := cls + "/" + nm
+	if not texs.has(k):
+		texs[k] = load("res://assets/%s/%s.png" % [cls, nm])
+	return texs[k]
+
+func set_sp(m: Fighter, frames: Array, t: float) -> void:
+	m.seq = frames
+	m.seq_t = t
+	m.seq_left = t
+
+func cur(m: Fighter, maxd: float) -> Vector2:
+	var dx := m.ax - m.x
+	var dy := m.ay - m.y
+	var d := maxf(1.0, hyp(dx, dy))
+	var k := minf(1.0, maxd / d)
+	return clamp_point(Vector2(m.x + dx * k, m.y + dy * k))
+
+func make_fighter(c: String, x: float, bot: bool) -> Fighter:
+	var m := Fighter.new()
+	m.cls = c
+	m.bot = bot
+	m.x = x
+	m.y = CENTER.y
+	m.hp = CLS[c]["hp"]
+	m.maxhp = CLS[c]["hp"]
+	m.f = PI if bot else 0.0
+	m.ult = gv("ult_inicial", 30.0)
+	m.ghost_hp = m.hp
+	m.ax = x
+	m.ay = CENTER.y
+	return m
+
+
+# ---------------------------------------------------------------- dano / CC
+func add_cold(t: Fighter, n: float) -> void:
+	COMBATE.frio(self, t, n)
+
+func cc(t: Fighter, k: String, d: float) -> void:
+	COMBATE.controle(self, t, k, d)
+
+# regras em combate/combate.gd, efeitos em combate/impacto.gd
+func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> void:
+	COMBATE.dano(self, t, n, s, o)
+
+
+# abate: K/D/A, feed de abates, sequência de abates do jogador e renascimento no 3x3
+func on_death(t: Fighter, s) -> void:
+	COMBATE.morte(self, t, s)
+
+
+# conta as situações que dão títulos (só para o jogador)
+func add_st(k: String, n: int = 1) -> void:
+	mstats[k] = int(mstats.get(k, 0)) + n
+
+
+func track_kill(t: Fighter, killer) -> void:
+	var src := str(last_hit.get("src", ""))
+	if t.dummy:
+		return
+	if killer != null and not first_blood:
+		first_blood = true
+		if killer == P[0]:
+			add_st("primeiro_sangue")
+			fx.banner("PRIMEIRO SANGUE!", Color(1, 0.3, 0.3), 34, 1.2, 130.0)
+	if t == P[0]:
+		last_killer = killer
+		if src == "zona":
+			add_st("mortes_zona")
+		return
+	if killer != P[0]:
+		return
+	var me: Fighter = P[0]
+	if last_killer != null and t == last_killer:
+		add_st("vingancas")
+		last_killer = null
+		fx.banner("VINGANÇA!", Color(1, 0.5, 0.2), 30, 1.0, 130.0)
+	if me.hp > 0.0 and me.hp < me.maxhp * 0.1:
+		add_st("abates_sangue_frio")
+	if src == "espinhos":
+		add_st("abates_espinhos")
+	if last_hit.get("ric", false):
+		add_st("abates_ricochete")
+		fx.banner("RICOCHETE!", Color(0.6, 0.95, 1.0), 28, 1.0, 130.0)
+	if src == "zona":
+		add_st("abates_zona")
+	if gtime - last_parry_t < 2.5:
+		add_st("contra_ataques")
+	if src == "r":
+		if gtime - last_ult_kill_t < 2.5:
+			add_st("ult_multipla")
+		last_ult_kill_t = gtime
+
+
+# ---------------------------------------------------------------- spawns
+func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float, extra: Dictionary = {}) -> void:
+	var p := {"o": o, "x": o.x + cos(a) * 18.0, "y": o.y + sin(a) * 18.0, "vx": cos(a) * sp, "vy": sin(a) * sp,
+		"dist": 0.0, "rng": rng, "r": r, "dmg": dm, "bonus": 0.0, "cold": 0.0, "pierce": false, "kb": 0.0,
+		"pull": false, "stun": 0.0, "tex": "", "spin": 0.0, "tsize": 0.0, "hitsnd": "hit",
+		"bounce": 0, "chain": 0, "homing": 0.0, "accel": 0.0, "slow": 0.0, "src": "",
+		"col": Color.WHITE, "hit": [], "dead": false}
+	p.merge(extra, true)
+	if p["pierce"] is bool:
+		p["pierce"] = 99 if p["pierce"] else 0
+	proj.append(p)
+
+func add_area(d: Dictionary) -> void:
+	var a := {"k": "c", "x": 0.0, "y": 0.0, "a": 0.0, "r": 50.0, "arc": 0.0, "delay": 0.2, "dur": 0.0, "tick": 0.5,
+		"dmg": 0.0, "stun": 0.0, "kb": 0.0, "zone": false, "cold": 0.0, "col": Color(1, 0.3, 0.25),
+		"t": 0.0, "tk": 0.0, "done": false, "dead": false, "fx": "", "snd": "", "started": false, "pull": 0.0, "slow": 0.0, "end_dmg": 0.0, "end_stun": 0.0, "decal": "", "spin": 0.0}
+	a.merge(d, true)
+	a["hit"] = []
+	areas.append(a)
+	if a["delay"] >= 0.35:
+		sfx.play("riser", (-8.0 if a["o"] == P[0] else 0.0) + dist_db(a["x"], a["y"]))
+
+func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
+	var dx: float = px - a["x"]
+	var dy: float = py - a["y"]
+	var d := hyp(dx, dy)
+	if d > a["r"] + pad:
+		return false
+	if a["k"] == "c":
+		return true
+	return absf(adiff(atan2(dy, dx), a["a"])) < a["arc"] * 0.5 + 0.12
+
+
+# ---------------------------------------------------------------- dash
+func do_shift(m: Fighter) -> void:
+	var cancel := m.lock > 0.0
+	var a := m.f
+	if m.mx != 0.0 or m.my != 0.0:
+		a = atan2(m.my, m.mx)
+	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
+	m.lock = 0.0
+	m.armor = 0.0
+	m.blk = false
+	m.ch = 0.0
+	m.pushed = false
+	m.seq_left = 0.0
+	m.ghost_t = 0.0
+	m.push_list = []
+	m.last_cast = "s"
+	SK[m.cls].shift(self, m, a)
+
+
+# Os ataques de cada classe ficam em herois/skills_<classe>.gd (lista em herois/herois.gd).
+
+func spawn_ghost(m: Fighter) -> void:
+	if render3d:
+		return
+	var nm := sprite_name(m)
+	var t := get_tex(m.cls, nm)
+	var ref := sprite_ref(m.cls, nm)
+	fx.ghost(t, m.x, m.y + 16.0 - m.z, t.get_size() * (SPR_H / ref), cos(m.f) < 0.0, UI.CLS_COL[m.cls], 0.25)
+
+# Efeito animado de terceiros (fx.anim). v = {"nm": nome, "w": largura, "oy": desloca y, + opções do fx.anim}
+func play_vfx(v: Dictionary, x: float, y: float, extra: Dictionary = {}) -> bool:
+	var o := v.duplicate()
+	o.merge(extra)
+	return fx.anim(o["nm"], x, y + float(o.get("oy", 0.0)), float(o.get("w", 60.0)), o)
+
+func area_impact(a: Dictionary) -> void:
+	var near := near_player(a["o"]) or hyp(a["x"] - P[0].x, a["y"] - P[0].y) < 260.0
+	var col: Color = a["col"]
+	col.a = 1.0
+	var cx: float = a["x"]
+	var cy: float = a["y"]
+	if a["k"] == "f":
+		cx += cos(a["a"]) * a["r"] * 0.6
+		cy += sin(a["a"]) * a["r"] * 0.6
+	fx.light(cx, cy + 10.0, a["r"] * 0.9, col, 0.28)
+	if a.has("vfx"):
+		play_vfx(a["vfx"], cx, cy, {"flip": cos(a["a"]) < 0.0} if a["k"] == "f" else {})
+	match a["fx"]:
+		"slash":
+			fx.burst(cx, cy, col, 8, 200.0, 0.25, 2.5, 0.0, a["a"], 1.4)
+			fx.sparks(cx, cy - 6.0, a["a"], col.lightened(0.3), 6, 360.0, 1.0)
+		"quake":
+			fx.ring(cx, cy + 10.0, a["r"] * 0.8, col, 0.4, 5.0)
+			# rachaduras: pedrinhas pulando em volta
+			for i in range(10):
+				var ra := randf() * TAU
+				var rd: float = randf_range(0.3, 0.9) * float(a["r"])
+				fx.burst(cx + cos(ra) * rd, cy + sin(ra) * rd * 0.6, Color(0.55, 0.48, 0.38), 1, 60.0, 0.45, 3.0, 500.0, -PI * 0.5, 0.6)
+			fx.burst(cx, cy + 8.0, Color(0.85, 0.75, 0.55), 18, 220.0, 0.5, 4.0, 300.0)
+			if near:
+				fx.add_shake(5.0)
+				fx.stop(0.04)
+		"smash":
+			fx.ring(cx, cy + 10.0, a["r"], col, 0.5, 7.0)
+			fx.pixel_burst(cx, cy - 6.0, col, 20, 300.0)
+			fx.sparks(cx, cy - 6.0, -PI * 0.5, col.lightened(0.3), 14, 460.0, TAU)
+			fx.ring(cx, cy + 10.0, a["r"] * 0.6, Color.WHITE, 0.35, 4.0)
+			fx.burst(cx, cy + 8.0, Color(0.85, 0.75, 0.55), 30, 320.0, 0.6, 5.0, 350.0)
+			if near:
+				fx.add_shake(11.0)
+				fx.stop(0.09)
+	if a["snd"] != "":
+		sfx.play(a["snd"], dist_db(a["x"], a["y"]))
+
+func area_end(a: Dictionary) -> void:
+	if a["end_dmg"] <= 0.0:
+		return
+	var col: Color = a["col"]
+	col.a = 1.0
+	fx.ring(a["x"], a["y"] + 8.0, a["r"] * 1.1, col, 0.5, 8.0)
+	if not (a.has("vfx_end") and play_vfx(a["vfx_end"], a["x"], a["y"])):
+		fx.sprite("spikes2", a["x"], a["y"] + 8.0 - a["r"] * 0.73, a["r"] * 2.2, 0.55)
+	fx.burst(a["x"], a["y"], col, 30, 380.0, 0.6, 4.0, 200.0)
+	if near_player(a["o"]) or hyp(a["x"] - P[0].x, a["y"] - P[0].y) < 260.0:
+		fx.add_shake(12.0)
+		fx.stop(0.1)
+		fx.screen(col, 0.35)
+	sfx.play("bhend", dist_db(a["x"], a["y"]))
+	for tg in enemies(a["o"]):
+		if in_shape(a, tg.x, tg.y, 10.0):
+			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+
+func area_ambient(a: Dictionary) -> void:
+	var col: Color = a["col"]
+	col.a = 1.0
+	if not a["started"]:
+		a["started"] = true
+		if a["r"] >= 60.0:
+			fx.ring(a["x"], a["y"], a["r"], col, 0.5, 6.0)
+			if near_player(a["o"]):
+				fx.add_shake(4.0)
+		var vl := a.has("vfx_loop") and play_vfx(a["vfx_loop"], a["x"], a["y"], {"loop": a["dur"]})
+		if a["fx"] == "blackhole":
+			fx.sprite("swirl1", a["x"], a["y"], a["r"] * 1.7, a["dur"], 0.0, 3.0, 0.0, true, 0.85)
+			if not vl:
+				fx.sprite("orb", a["x"], a["y"] - 6.0, 64.0, a["dur"], 0.0, 2.0, 0.25)
+		if a["snd"] != "":
+			sfx.play(a["snd"], dist_db(a["x"], a["y"]))
+	var ang := randf() * TAU
+	var rr: float = a["r"] * sqrt(randf())
+	var px: float = a["x"] + cos(ang) * rr
+	var py: float = a["y"] + sin(ang) * rr * 0.6
+	if a["fx"] == "rain":
+		fx.burst(px, py - 110.0, Color(0.85, 1.0, 0.6), 1, 60.0, 0.22, 2.0, 1500.0, PI * 0.5, 0.1)
+		if randf() < 0.3:
+			fx.burst(px, py, col, 2, 80.0, 0.2, 2.0)
+	elif a["fx"] == "zone":
+		fx.burst(px, py, Color(0.8, 0.95, 1.0), 1, 20.0, 0.9, 2.5, -30.0)
+	elif a["fx"] == "shadow":
+		fx.burst(px, py, Color(0.55, 0.25, 0.85), 1, 25.0, 0.7, 3.0, -50.0)
+	elif a["fx"] == "blackhole":
+		for i in range(3):
+			var ga := randf() * TAU
+			var gx: float = a["x"] + cos(ga) * a["r"] * 1.5
+			var gy: float = a["y"] + sin(ga) * a["r"] * 1.1
+			fx.parts.append({"x": gx, "y": gy, "vx": (a["x"] - gx) * 2.4, "vy": (a["y"] - gy) * 2.4, "t": 0.0,
+				"life": 0.42, "col": Color(0.7, 0.4, 1.0), "size": 3.0, "grav": 1.0})
+
+
+# ---------------------------------------------------------------- update de um lutador
+func upd(m: Fighter, dt: float) -> void:
+	sfx.bias = dist_db(m.x, m.y)
+	var ox := m.x
+	var oy := m.y
+	var haste := 1.0 + modv(m, "recarga")
+	for k in m.cd:
+		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + (modv(m, "recarga_dash") if k == "s" else 0.0)))
+	step_charges(m, dt)
+	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
+		m.hp = minf(m.maxhp, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t"]:
+		m.set(k, maxf(0.0, m.get(k) - dt))
+	m.anim += dt
+	if m.hp > 0.0:
+		m.dead_t = 0.0
+	if m.rage_t > 0.0:
+		m.rage_t = maxf(0.0, m.rage_t - dt)
+		if randf() < 0.35:
+			fx.burst(m.x + randf_range(-16.0, 16.0), m.y - randf_range(10.0, 60.0), Color(1, 0.3 + randf() * 0.3, 0.1, 0.9), 1, 40.0, 0.5, 3.0, -120.0)
+		if m.rage_t <= 0.0:
+			fx.ring(m.x, m.y, 60.0, Color(1, 0.5, 0.3), 0.35, 3.0)
+			if m == P[0]:
+				sfx.play("block", -6.0, 0.7)
+	if m.ghost_d > 0.0:
+		m.ghost_d -= dt
+	else:
+		m.ghost_hp = move_toward(m.ghost_hp, maxf(0.0, m.hp), m.maxhp * 0.9 * dt)
+	if m.jump > 0.0:
+		m.jump = maxf(0.0, m.jump - dt)
+		m.z = sin(PI * (1.0 - m.jump / m.jump_len)) * 105.0
+	else:
+		m.z = 0.0
+	if m.cold_t > 0.0:
+		m.cold_t -= dt
+		if m.cold_t <= 0.0:
+			m.cold = 0.0
+	m.x += m.kx * dt
+	m.y += m.ky * dt
+	var kk := pow(0.0005, dt)
+	m.kx *= kk
+	m.ky *= kk
+	var busy := m.stun > 0.0 or m.frz > 0.0
+	if busy:
+		m.blk = false
+		m.ch = 0.0
+	if m.lock <= 0.0 or m.blk:
+		m.f = atan2(m.ay - m.y, m.ax - m.x)
+	if m.dash > 0.0:
+		m.dash -= dt
+		var dl := hyp(m.dvx, m.dvy)
+		if dl > 0.0:
+			# sai do dash já andando na direção dele, sem parada seca
+			m.sx = m.dvx / dl
+			m.sy = m.dvy / dl
+		# dashes (não os blinks) curvam para onde o WASD aponta
+		if m.steer and absf(m.mx) + absf(m.my) > 0.1:
+			var dsp := hyp(m.dvx, m.dvy)
+			var cur := atan2(m.dvy, m.dvx)
+			var turn := gv("dash_controle", 12.0) * dt
+			var na := cur + clampf(adiff(atan2(m.my, m.mx), cur), -turn, turn)
+			m.dvx = cos(na) * dsp
+			m.dvy = sin(na) * dsp
+		if m.dash <= 0.0:
+			m.steer = false
+		m.ghost_t -= dt
+		if m.ghost_t <= 0.0:
+			m.ghost_t = 0.03
+			spawn_ghost(m)
+		m.x += m.dvx * dt
+		m.y += m.dvy * dt
+		if m.cls in ["war", "brom"] and not m.pushed:
+			var S := sk(m, "s")
+			for f in enemies(m):
+				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 38.0:
+					m.push_list.append(f)
+					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
+	elif not busy:
+		var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
+		if m.rage_t > 0.0:
+			sp *= 1.0 + float(sk(m, "r").get("velocidade_extra", 0.15))
+		if m.lock > 0.0:
+			sp *= m.lmv
+		if m.slow > 0.0:
+			sp *= 0.5
+		if m.blk:
+			sp *= 0.5
+		if m.root > 0.0:
+			sp = 0.0
+		if m.ch > 0.0:
+			sp *= 0.6
+		# aceleração curtinha: chega na velocidade máxima em ~0,06 s e para em ~0,04 s.
+		# Tira o "tranco" do começo e do fim do passo sem deixar o controle mole.
+		var l := hyp(m.mx, m.my)
+		var wx := m.mx / l if l > 0.0 else 0.0
+		var wy := m.my / l if l > 0.0 else 0.0
+		var rate := (1.0 / 0.06) if l > 0.0 else (1.0 / 0.04)
+		if wx * m.sx + wy * m.sy < 0.0:
+			rate *= 2.0  # virar para o lado oposto é ainda mais rápido
+		var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
+		m.sx = sv.x
+		m.sy = sv.y
+		m.x += m.sx * sp * dt
+		m.y += m.sy * sp * dt
+		if m.ps and m.cd["s"] <= 0.0 and m.root <= 0.0:
+			do_shift(m)
+		elif m.lock <= 0.0 or m.blk:
+			var cd0: Dictionary = m.cd.duplicate()
+			var u0 := m.ult
+			SK[m.cls].act(self, m)
+			# descobre qual skill saiu (a recarga subiu ou a ult foi gasta)
+			if m.ult < u0 - 1.0 or float(m.cd.get("r", 0.0)) > float(cd0.get("r", 0.0)):
+				m.last_cast = "r"
+			else:
+				for k in ["q", "e", "b"]:
+					if float(m.cd.get(k, 0.0)) > float(cd0.get(k, 0.0)) + 0.01:
+						m.last_cast = k
+						break
+	for w in walls:
+		var dx: float = m.x - w["x"]
+		var dy: float = m.y - w["y"]
+		var dd := hyp(dx, dy)
+		if dd < w["r"] + 14.0 and dd > 0.0:
+			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
+			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
+	for r in obstacles:
+		push_out(m, r, 14.0)
+	for f in P:
+		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
+			continue
+		var ddx: float = m.x - f.x
+		var ddy: float = m.y - f.y
+		var d2 := hyp(ddx, ddy)
+		if d2 < 30.0 and d2 > 0.0:
+			m.x += ddx / d2 * (30.0 - d2) * 0.5
+			m.y += ddy / d2 * (30.0 - d2) * 0.5
+	clamp_arena(m)
+	m.vx = (m.x - ox) / dt
+	m.vy = (m.y - oy) / dt
+	m.lean = lerpf(m.lean, clampf(m.vx / 300.0, -0.18, 0.18), minf(1.0, dt * 12.0))
+	if m.dash <= 0.0 and hyp(m.vx, m.vy) > 120.0 and randf() < 0.12:
+		fx.burst(m.x, m.y + 14.0, Color(0.75, 0.68, 0.58, 0.8), 1, 30.0, 0.3, 2.5)
+	sfx.bias = 0.0
+
+
+# ---------------------------------------------------------------- bot
+# ---------------------------------------------------------------- moitas e névoa (fog of war)
+const FOG_PX := 6.0         # cada "pixel" da névoa cobre 6 px do mundo
+const FOG_COL := Color(0.03, 0.03, 0.09)
+var fog_tex: ImageTexture
+var fog_key := ""
+
+
+# textura da névoa: transparente no meio, escurece em degraus pontilhados até a força máxima
+func fog_texture(rad: float, k: float) -> ImageTexture:
+	var key := "%d/%.2f" % [int(rad), k]
+	if fog_tex != null and key == fog_key:
+		return fog_tex
+	var soft := 140.0
+	var half := int(ceil((rad + soft) / FOG_PX)) + 2
+	var n := half * 2
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	var bayer := [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+	for y in range(n):
+		for x in range(n):
+			var d := Vector2(x - half + 0.5, (y - half + 0.5) * 1.15).length() * FOG_PX
+			var v := clampf((d - rad + soft * 0.5) / soft, 0.0, 1.0)
+			var q := v * 3.0
+			var lvl := floorf(q) + (1.0 if fmod(q, 1.0) > (bayer[(y % 4) * 4 + (x % 4)] + 0.5) / 16.0 else 0.0)
+			img.set_pixel(x, y, Color(FOG_COL, k * clampf(lvl / 3.0, 0.0, 1.0)))
+	fog_tex = ImageTexture.create_from_image(img)
+	fog_key = key
+	return fog_tex
+
+
+func draw_fog() -> void:
+	if not fog_on() or P.is_empty() or not state in ["play", "over"]:
+		return
+	var k := clampf(gv("neblina_forca", 0.4), 0.0, 1.0)
+	if k <= 0.0:
+		return
+	var p0: Fighter = P[0]
+	var c := Vector2(p0.x, p0.y - 10.0)
+	if p0.hp <= 0.0 and mode in ["ffa", "3x3"]:
+		var sp := spect_target()
+		c = Vector2(sp.x, sp.y - 10.0)
+	var tex := fog_texture(gv("visao_raio", 460.0), k)
+	var sz := tex.get_size() * FOG_PX
+	var r := Rect2(c - sz * 0.5, sz)
+	draw_texture_rect(tex, r, false)
+	var col := Color(FOG_COL, k)
+	var big := 6000.0
+	draw_rect(Rect2(r.position.x - big, r.position.y - big, sz.x + big * 2.0, big), col)
+	draw_rect(Rect2(r.position.x - big, r.end.y, sz.x + big * 2.0, big), col)
+	draw_rect(Rect2(r.position.x - big, r.position.y, big, sz.y), col)
+	draw_rect(Rect2(r.end.x, r.position.y, big, sz.y), col)
+
+# Dentro de uma moita você some para os inimigos, a não ser que eles estejam na mesma moita,
+# bem perto, ou que você tenha batido/apanhado há pouco. A névoa esconde quem está longe
+# de você e dos seus aliados (raio em geral.visao_raio; geral.neblina 0 desliga).
+func bush_at(x: float, y: float) -> int:
+	for i in range(obs_draw.size()):
+		var ob: Dictionary = obs_draw[i]
+		if not PROP_INFO.get(ob["tipo"], {}).get("moita", false):
+			continue
+		var r: Rect2 = ob["r"]
+		var c := r.get_center()
+		var dx := (x - c.x) / (r.size.x * 0.5)
+		var dy := (y - c.y) / (r.size.y * 0.5 + 6.0)
+		if dx * dx + dy * dy <= 1.0:
+			return i
+	return -1
+
+
+func fog_on() -> bool:
+	return gv("neblina", 0.0) > 0.5 and mode != "treino" and state != "editor" and not render3d
+
+
+# "team" enxerga "o"?
+func seen_by(team: int, o: Fighter) -> bool:
+	if o.team == team or o.reveal_t > 0.0 or o.hp <= 0.0:
+		return true
+	var near_d := gv("moita_revela_distancia", 90.0)
+	var vis_r := gv("visao_raio", 460.0)
+	var ob := bush_at(o.x, o.y + 10.0)
+	var fog := fog_on()
+	var seen := not fog
+	for a in P:
+		if a.team != team or a.hp <= 0.0:
+			continue
+		var d := hyp(a.x - o.x, a.y - o.y)
+		if ob >= 0:
+			if d < near_d or bush_at(a.x, a.y + 10.0) == ob:
+				return true
+		elif fog and d < vis_r:
+			seen = true
+	return seen and ob < 0
+
+
+# alvo do bot: inimigo mais perto, com preferência por quem está com pouca vida
+func ai_target(m: Fighter) -> Fighter:
+	m.ai_tg_t -= DT
+	if m.ai_tg_t > 0.0 and alive(m.ai_tg) and m.ai_tg.team != m.team:
+		return m.ai_tg
+	m.ai_tg_t = 0.6 + randf() * 0.6
+	var best = null
+	var bs := INF
+	for o in enemies(m):
+		if not seen_by(m.team, o):
+			continue
+		var sc: float = hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
+		if sc < bs:
+			bs = sc
+			best = o
+	m.ai_tg = best
+	return best if best != null else foe(m)
+
+
+func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
+	var c := m.cls
+	var dx := f.x - m.x
+	var dy := f.y - m.y
+	var d := maxf(1.0, hyp(dx, dy))
+	var ux := dx / d
+	var uy := dy / d
+	m.ai_nt -= dt
+	if m.ai_nt <= 0.0:
+		m.ai_nt = 0.3
+		var e := (3 - diff) * 22.0
+		m.ai_nx = (randf() - 0.5) * e
+		m.ai_ny = (randf() - 0.5) * e
+	m.ax = f.x + f.vx * 0.22 + m.ai_nx
+	m.ay = f.y + f.vy * 0.22 + m.ai_ny
+	var rg := 70.0
+	if c == "arc":
+		rg = 330.0
+	elif c == "mag":
+		rg = 260.0
+	m.ai_st -= dt
+	if m.ai_st <= 0.0:
+		m.ai_sd = -1.0 if randf() < 0.5 else 1.0
+		m.ai_st = 0.8 + randf() * 1.2
+	var mx := 0.0
+	var my := 0.0
+	if d > rg + 40.0:
+		mx = ux
+		my = uy
+	elif d < rg - 60.0 and not c in ["war", "brom"]:
+		mx = -ux
+		my = -uy
+	mx += -uy * m.ai_sd * 0.7
+	my += ux * m.ai_sd * 0.7
+	if near_edge(m.x, m.y):
+		mx += (CENTER.x - m.x) / 300.0
+		my += (CENTER.y - m.y) / 300.0
+	# desvia dos obstáculos: afasta e contorna pelo lado mais perto do alvo
+	for r in obstacles:
+		var cx := clampf(m.x, r.position.x, r.end.x)
+		var cy := clampf(m.y, r.position.y, r.end.y)
+		var ox := m.x - cx
+		var oy := m.y - cy
+		var od := hyp(ox, oy)
+		if od < 56.0 and od > 0.001:
+			var push := (56.0 - od) / 56.0
+			var nx := ox / od
+			var ny := oy / od
+			if mx * nx + my * ny < 0.0:
+				var tside := 1.0 if (-ny * ux + nx * uy) >= 0.0 else -1.0
+				mx += (nx * 0.6 - ny * tside * 1.4) * push * 1.5
+				my += (ny * 0.6 + nx * tside * 1.4) * push * 1.5
+	m.mx = mx
+	m.my = my
+	if c == "arc":
+		m.ai_fire -= dt
+		if m.ai_fire < -0.3:
+			m.ai_fire = 0.2 + randf() * 0.6
+		m.fire = m.ai_fire > 0.0 and d < 520.0
+	elif c == "mag":
+		m.fire = d < 460.0
+	else:
+		m.fire = d < 80.0
+	m.ai_t -= dt
+	if m.ai_t > 0.0:
+		return
+	m.ai_t = RT[diff] * (0.6 + randf() * 0.8)
+	if c == "war" and m.blk:
+		m.eh = m.blk_d < 0.7
+	elif not m.blk:
+		m.eh = false
+	var th = null
+	for p in proj:
+		if p["o"].team != m.team:
+			var sp := hyp(p["vx"], p["vy"])
+			var rx: float = m.x - p["x"]
+			var ry: float = m.y - p["y"]
+			var dot: float = (rx * p["vx"] + ry * p["vy"]) / sp
+			if dot > 0.0 and dot < 240.0 and absf(rx * p["vy"] - ry * p["vx"]) / sp < 32.0:
+				th = Vector2(-p["vy"] / sp, p["vx"] / sp)
+	for a in areas:
+		if a["o"].team != m.team and a["t"] < a["delay"] and in_shape(a, m.x, m.y, 20.0):
+			var ax: float = m.x - a["x"]
+			var ay: float = m.y - a["y"]
+			var al := maxf(1.0, hyp(ax, ay))
+			th = Vector2(ax / al, ay / al)
+	if th != null and randf() < DP[diff] and m.cd["s"] <= 0.0:
+		m.ps = true
+		var sg := -1.0 if randf() < 0.5 else 1.0
+		m.mx = th.x * sg
+		m.my = th.y * sg
+		if c == "arc":
+			m.mx = 0.0
+			m.my = 0.0
+		return
+	var r := randf()
+	if c == "brom":
+		if d < 150.0 and r < 0.3 and m.cd["e"] <= 0.0:
+			m.pe = true
+		if d < 140.0 and r < 0.35 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if ult_ready(m) and m.rage_t <= 0.0 and d < 220.0:
+			m.pr = true
+		if d > 200.0 and d < 360.0 and m.cd["s"] <= 0.0 and r < 0.3:
+			m.ps = true
+			m.mx = ux
+			m.my = uy
+	elif c == "war":
+		if not m.blk and f.lock > 0.0 and d < 140.0 and r < 0.3 and m.cd["e"] <= 0.0:
+			m.pe = true
+			m.eh = true
+		if d < 125.0 and r < 0.35 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if ult_ready(m) and d < 320.0:
+			m.pr = true
+		if d > 200.0 and d < 380.0 and m.cd["s"] <= 0.0 and r < 0.3:
+			m.ps = true
+			m.mx = ux
+			m.my = uy
+	elif c == "arc":
+		if d < 580.0 and r < 0.25 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if d < 260.0 and r < 0.15 and m.cd["e"] <= 0.0:
+			m.pe = true
+			m.ax = f.x
+			m.ay = f.y
+		if ult_ready(m):
+			m.pr = true
+		if d < 140.0 and r < 0.5 and m.cd["s"] <= 0.0:
+			m.ps = true
+	else:
+		if d < 520.0 and r < 0.25 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if d < 220.0 and r < 0.12 and m.cd["e"] <= 0.0:
+			m.pe = true
+		if ult_ready(m) and d < 420.0:
+			m.pr = true
+		if d < 110.0 and r < 0.5 and m.cd["s"] <= 0.0:
+			m.ps = true
+			m.mx = -ux
+			m.my = -uy
+
+
+# ---------------------------------------------------------------- fluxo de jogo
+# monta os times (sem repetir herói dentro do mesmo time, quando dá)
+func pick_teams() -> void:
+	var others: Array = ORDER.filter(func(k): return k != my_cls)
+	others.shuffle()
+	if mode == "ffa":
+		ally_cls = []
+		foe_cls = []
+		for i in range(ffa_n - 1):
+			foe_cls.append(ORDER[randi() % ORDER.size()])
+		enemy_cls = foe_cls[0]
+		return
+	if mode == "3x3":
+		ally_cls = []
+		for i in range(2):
+			# amigos do grupo (taverna) entram primeiro, com o herói deles
+			ally_cls.append(party[i]["cls"] if i < party.size() else others[i % others.size()])
+		var pool: Array = ORDER.duplicate()
+		pool.shuffle()
+		foe_cls = []
+		for i in range(3):
+			foe_cls.append(pool[i % pool.size()])
+		enemy_cls = foe_cls[0]
+	else:
+		ally_cls = []
+		enemy_cls = others[0]
+		foe_cls = [enemy_cls]
+
+
+func begin() -> void:
+	score = [0, 0]
+	team_kills = [0, 0]
+	match_t = 0.0
+	overtime = false
+	best_combo = 0
+	match_t0 = gtime
+	feed.clear()
+	mstats = {}
+	round_log = []
+	first_blood = false
+	last_killer = null
+	last_parry_t = -99.0
+	last_ult_kill_t = -99.0
+	was_last = false
+	adm_used = false
+	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1):
+		pick_teams()
+	if not render3d:
+		var aerr := load_arena(test_map if mode == "treino" and test_map != "" else map_for_mode(mode))
+		if aerr != "":
+			print(aerr)
+	rodada = 0
+	rodada_t = 0.0
+	card_open = false
+	zone_k = 1.0
+	zone_from = 1.0
+	zone_to = 1.0
+	zone_anim = 1.0
+	card_rolls = int(ccfg("rolar_de_novo", 2))
+	round_end_t = -1.0
+	if mode == "ffa":
+		team_kills = []
+		team_kills.resize(ffa_n)
+		team_kills.fill(0)
+		res_text = ""
+		start_round()
+		return
+	res_text = ""
+	TEL.match_start(self)
+	roll_tip()
+	# tela VS com a splash art dos dois lutadores antes do round 1
+	state = "vs"
+	vs_t = 0.0
+	vs_hit = false
+	sfx.play("ultcast")
+
+# sorteia a dica e o trecho de lore que aparecem na tela de VS
+func roll_tip() -> void:
+	if dicas_data.is_empty():
+		var f := FileAccess.open("res://data/dicas.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				dicas_data = d
+	var tips: Array = dicas_data.get("dicas", [])
+	vs_tip = str(tips[randi() % tips.size()]) if not tips.is_empty() else ""
+	var lore: Dictionary = dicas_data.get("lore", {})
+	var roll := randf()
+	var who := my_cls if roll < 0.5 else enemy_cls
+	var lst: Array = lore.get(who, [])
+	vs_lore_by = str(CLS.get(who, {}).get("name", ""))
+	if roll >= 0.8 or lst.is_empty():
+		lst = dicas_data.get("mundo", [])
+		vs_lore_by = "Crônicas da Arena"
+	vs_lore = str(lst[randi() % lst.size()]) if not lst.is_empty() else ""
+
+
+# Golpe final: câmera lenta, zoom no derrotado, clarão, explosão e selo do round
+func knockout(loser: Fighter) -> void:
+	var w := foe(loser)
+	var a := atan2(loser.y - w.y, loser.x - w.x)
+	loser.kx += cos(a) * 700.0
+	loser.ky += sin(a) * 700.0
+	fx.slow(1.1, 0.18)
+	fx.punch_zoom(1.4, Vector2(loser.x, loser.y - 20.0), 1.2)
+	fx.screen(Color.WHITE, 0.6)
+	fx.add_shake(14.0)
+	fx.stop(0.12)
+	fx.ring(loser.x, loser.y + 10.0, 120.0, Color(1, 0.9, 0.5), 0.7, 8.0)
+	fx.ring(loser.x, loser.y + 10.0, 70.0, Color.WHITE, 0.5, 5.0)
+	fx.burst(loser.x, loser.y - 14.0, Color(1, 0.85, 0.5), 40, 420.0, 0.8, 4.0, 300.0)
+	fx.burst(loser.x, loser.y - 14.0, UI.CLS_COL[loser.cls], 24, 300.0, 0.7, 3.0)
+	sfx.play("bhend")
+	sfx.play("parry", -2.0, 0.7)
+	if randf() < 0.7:
+		var lines: Array = BOT_WIN if loser.team == P[0].team else BOT_LOSE
+		bot_reply_t = 0.0
+		say(foe(P[0]), lines[randi() % lines.size()])
+	fx.banner("K.O.!", Color(1, 0.3, 0.25) if loser.team == P[0].team else Color(1, 0.85, 0.3), 72, 1.6, 230.0)
+	if loser.team != P[0].team:
+		var pct := w.hp / w.maxhp
+		var tag := ""
+		if pct >= 0.9:
+			tag = "IMPECÁVEL!"
+		elif pct <= 0.15:
+			tag = "NO LIMITE!"
+		elif combo_n >= 5:
+			tag = "COMBO FINAL x%d!" % combo_n
+		if tag != "":
+			fx.banner(tag, Color(0.6, 0.95, 1.0), 30, 1.6, 300.0)
+
+
+# Ultimate: congela o tempo por um instante, escurece a tela e anuncia o nome
+# ---------------------------------------------------------------- cargas
+# Skill com "cargas": N guarda até N usos. Cada uso gasta uma carga; elas voltam uma de cada vez
+# (uma a cada "recarga" segundos). Entre um uso e outro há um intervalo curto (geral.intervalo_entre_cargas).
+const CHARGE_KEYS := ["q", "e", "s", "r"]
+
+func max_charges(m: Fighter, k: String) -> int:
+	return maxi(1, int(sk(m, k).get("cargas", 1)) + int(modv(m, "cargas_" + k)))
+
+
+func charges(m: Fighter, k: String) -> int:
+	return int(m.chg.get(k, max_charges(m, k)))
+
+
+func step_charges(m: Fighter, dt: float) -> void:
+	for k in CHARGE_KEYS:
+		var mx := max_charges(m, k)
+		var cur: float = m.cd.get(k, 0.0)
+		if mx <= 1:
+			m.cd_prev[k] = cur
+			m.chg.erase(k)
+			continue
+		var full := float(sk(m, k).get("recarga", CLS[m.cls].get(k, 5.0) if k != "r" else 35.0))
+		if not m.chg.has(k):
+			m.chg[k] = mx
+			m.chg_t[k] = 0.0
+		var prev: float = m.cd_prev.get(k, 0.0)
+		# a skill acabou de ser usada (a recarga pulou para cima)
+		if cur > prev + 0.05:
+			m.chg[k] = int(m.chg[k]) - 1
+			if int(m.chg[k]) > 0:
+				m.cd[k] = gv("intervalo_entre_cargas", 0.3)
+			else:
+				m.cd[k] = maxf(0.0, full - float(m.chg_t[k]))
+		# recarrega uma carga por vez
+		if int(m.chg[k]) < mx:
+			m.chg_t[k] = float(m.chg_t[k]) + dt
+			if float(m.chg_t[k]) >= full:
+				m.chg_t[k] = 0.0
+				m.chg[k] = int(m.chg[k]) + 1
+				if int(m.chg[k]) == 1:
+					m.cd[k] = 0.0
+		else:
+			m.chg_t[k] = 0.0
+		m.cd_prev[k] = m.cd[k]
+
+
+# ultimate: precisa da barra cheia E da recarga zerada
+func ult_ready(m: Fighter) -> bool:
+	return m.ult >= 100.0 and m.cd.get("r", 0.0) <= 0.0
+
+
+# chamada pelas skills ao soltar a ultimate: zera a barra e começa a recarga
+func spend_ult(m: Fighter) -> void:
+	m.ult = 0.0
+	m.cd["r"] = float(sk(m, "r").get("recarga", 40.0))
+
+
+func ult_cinematic(m: Fighter) -> void:
+	m.ult_ready = false
+	if not near_player(m):
+		ft(m, ULT_NAMES[m.cls], UI.CLS_COL[m.cls].lightened(0.3), 16, 1.0)
+		return
+	fx.slow(0.32, 0.2)
+	fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
+	fx.screen(Color(0.02, 0.02, 0.06), 0.45)
+	var c: Color = UI.CLS_COL[m.cls]
+	fx.banner(ULT_NAMES[m.cls], c.lightened(0.3), 44, 1.0, 140.0 if m == P[0] else 120.0)
+
+
+func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
+	var m := make_fighter(c, 0.0, team != 0 or slot != 0)
+	m.team = team
+	m.slot = slot
+	m.f = PI if team == 1 else 0.0
+	place_at_spawn(m)
+	return m
+
+
+func place_at_spawn(m: Fighter) -> void:
+	if mode == "ffa" and not render3d:
+		var q: Vector2
+		if spawn_ring:
+			# começo: todos numa roda em volta do centro
+			var a := TAU * float(m.slot) / float(maxi(1, ffa_n)) + PI
+			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * 0.62
+		else:
+			q = ffa_spawn(m)
+		m.x = q.x
+		m.y = q.y
+		m.f = atan2(CENTER.y - q.y, CENTER.x - q.x)
+		m.ax = CENTER.x
+		m.ay = CENTER.y
+		for r in obstacles:
+			push_out(m, r, 14.0)
+		spawn_fix(m)
+		return
+	var sx := SPAWN3D if render3d else 420.0
+	var side := -1.0 if m.team == 0 else 1.0
+	m.x = CENTER.x + side * sx
+	m.y = CENTER.y
+	if mode == "3x3":
+		m.x -= side * absf(m.slot - 1) * 30.0
+		m.y = CENTER.y + (m.slot - 1) * (110.0 if render3d else 80.0)
+	m.ax = CENTER.x
+	m.ay = m.y
+	for r in obstacles:
+		push_out(m, r, 14.0)
+	spawn_fix(m)
+
+
+# nasceu fora do chão pintado ou na água: vai para o chão mais perto
+func spawn_fix(m: Fighter) -> void:
+	if floor_on and not render3d:
+		var q := CH.nearest_walkable(self, Vector2(m.x, m.y))
+		m.x = q.x
+		m.y = q.y
+	m.okx = m.x
+	m.oky = m.y
+
+
+func start_round() -> void:
+	in_buf.clear()
+	if mode == "treino":
+		start_training()
+		return
+	if net.role == "host" and net.in_match:
+		P = net.build_fighters()
+	elif mode == "ffa":
+		spawn_ring = true
+		P = [make_team_fighter(my_cls, 0, 0)]
+		var fnames: Array = BOT_NAMES.duplicate()
+		fnames.shuffle()
+		for i in range(foe_cls.size()):
+			var e := make_team_fighter(foe_cls[i], i + 1, i + 1)
+			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)
+			e.title = "BOT " + DIFF_NAMES[diff].to_upper()
+			P.append(e)
+		spawn_ring = false
+	elif mode == "3x3":
+		P = [make_team_fighter(my_cls, 0, 0)]
+		var names: Array = BOT_NAMES.duplicate()
+		names.shuffle()
+		for i in range(ally_cls.size()):
+			var a := make_team_fighter(ally_cls[i], 0, i + 1)
+			a.pname = names.pop_back()
+			a.title = "BOT"
+			if i < party.size() and party[i]["cls"] == ally_cls[i]:
+				a.pname = party[i]["n"]
+				a.title = "GRUPO"
+			P.append(a)
+		for i in range(foe_cls.size()):
+			var e := make_team_fighter(foe_cls[i], 1, i)
+			e.pname = names.pop_back()
+			e.title = "BOT " + DIFF_NAMES[diff].to_upper()
+			P.append(e)
+	else:
+		var keep: Array = P.duplicate() if P.size() == 2 and score[0] + score[1] > 0 else []
+		P = [make_team_fighter(my_cls, 0, 0), make_team_fighter(enemy_cls, 1, 0)]
+		P[1].pname = "Bot " + DIFF_NAMES[diff]
+		P[1].title = ""
+		# K/D/A continua de um round para o outro
+		for i in range(keep.size()):
+			for k in ["kills", "deaths", "assists", "dmg_done", "dmg_src"]:
+				P[i].set(k, keep[i].get(k))
+	P[0].pname = acc_name
+	P[0].title = acc_title
+	P[0].bot = auto_play
+	snap_cam()
+	fx = FX.new()
+	sfx.play("fight")
+	proj.clear()
+	areas.clear()
+	walls.clear()
+	traps.clear()
+	txt.clear()
+	combo_n = 0
+	combo_left = 0.0
+	streak_n = 0
+	state = "play"
+	if mode == "ffa":
+		fx.banner("TODOS CONTRA TODOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+		fx.banner("%d ROUNDS · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(ccfg("rodadas", 6)), Color.WHITE, 24, 1.6, 260.0)
+		start_card_round()
+	elif mode == "3x3":
+		fx.banner("3 x 3", Color(0.94, 0.7, 0.29), 40, 1.0, 200.0)
+		rodada = 1
+		rodada_t = 0.0
+		round_end_t = -1.0
+		fx.banner("%d ROUNDS VENCEM · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(gv("rounds_para_vencer_3x3", 3)), Color.WHITE, 22, 1.4, 260.0)
+	else:
+		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
+		fx.banner("LUTE!", Color.WHITE, 54, 1.1, 270.0)
+
+
+func respawn(m: Fighter) -> void:
+	var k := m.kills
+	var d := m.deaths
+	m.hp = m.maxhp
+	m.ghost_hp = m.hp
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t"]:
+		m.set(key, 0.0)
+	m.blk = false
+	m.inv = gv("invencivel_ao_renascer", 1.5)
+	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
+	place_at_spawn(m)
+	m.kills = k
+	m.deaths = d
+	fx.ring(m.x, m.y + 12.0, 60.0, Color(1, 1, 1), 0.5, 4.0)
+	fx.burst(m.x, m.y - 10.0, UI.CLS_COL[m.cls], 20, 220.0, 0.5, 3.0, -100.0)
+	if m == P[0] and mode != "ffa":
+		sfx.play("respawn")
+		fx.banner("DE VOLTA!", Color(0.6, 1.0, 0.7), 30, 0.8, 200.0)
+
+
+# buffer de comandos: Q/E/R/SHIFT apertados um pouco antes da hora (durante um golpe ou
+# no fim da recarga) saem assim que der, em vez de serem perdidos
+const BUF_T := 0.2
+var in_buf := {}
+
+func queue_press(m: Fighter, k: String) -> void:
+	if net.is_client_match() and not P.is_empty() and m == P[0]:
+		net.send_press(k)   # em rede quem usa a skill é o anfitrião
+		return
+	m.set("p" + k, true)
+	if not P.is_empty() and m == P[0]:
+		in_buf[k] = BUF_T
+	elif m.peer != 0:
+		m.buf[k] = BUF_T
+
+
+func read_input() -> void:
+	var m: Fighter = P[0]
+	if auto_play:
+		run_ai(m, ai_target(m), DT)
+		return
+	m.mx = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+	m.my = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+	if chat_open or adm_edit != "" or pick_open:
+		m.mx = 0.0
+		m.my = 0.0
+	var mp := get_local_mouse_position()
+	m.ax = mp.x
+	m.ay = mp.y
+	m.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
+		m.fire = false
+	m.eh = Input.is_key_pressed(KEY_E) and not chat_open
+
+# Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
+func press_skill(m: Fighter, k: String) -> void:
+	var ind: String = sk(m, k).get("indicador", "linha")
+	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0)
+	if instant:
+		queue_press(m, k)
+	else:
+		m.aim = k
+
+
+func _input(event: InputEvent) -> void:
+	if state == "editor":
+		UIE.input(self, event)
+		return
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "play" and P.size() > 0 and P[0].aim != "":
+		P[0].aim = ""
+		sfx.play("click", -8.0, 0.8)
+		return
+	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
+		var vp := get_global_mouse_position()
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
+			UIA.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
+			return
+	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# rodinha: para cima aproxima, para baixo afasta
+		var f := 1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1
+		view_zoom_target = clampf(view_zoom_target * f, ZOOM_MIN, ZOOM_MAX)
+		save_zoom()
+		return
+	if pause_open and state in ["play", "over", "hub", "login"]:
+		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			UIPA.click(self, get_global_mouse_position())
+		if mb != null or event is InputEventMouseMotion:
+			return
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and card_open and state == "play":
+		UIC.click(self, get_global_mouse_position())
+		return
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
+		UIP.click(self, get_global_mouse_position())
+		return
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open:
+		if UIH.adm_toggle_ach(self, get_global_mouse_position()):
+			return
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		if state == "vs":
+			if vs_t > 0.6 and not net.playing():
+				start_round()
+			return
+		var mp := get_global_mouse_position()
+		if state in ["login", "hub"] and gear_rect().has_point(mp) and not hadm_open:
+			open_settings()
+			return
+		if state == "login":
+			for i in range(2):
+				if tab_rect(i).has_point(mp):
+					set_auth_mode("login" if i == 0 else "register")
+			for i in range(auth_field_count()):
+				if field_rect(i).has_point(mp):
+					focus = i
+					le_fields[i].grab_focus()
+			if auth_btn_rect().has_point(mp):
+				do_auth()
+			elif forgot_rect().has_point(mp) and auth_mode != "register":
+				set_auth_mode("reset" if auth_mode == "login" else "login")
+		elif state == "menu":
+			UIS.click(self, mp)
+		elif state == "hub":
+			if hadm_open and is_adm:
+				UIHA.click(self, mp)
+			elif lan_open:
+				UILAN.click(self, mp)
+			elif is_adm and Rect2(700, 60, 56, 20).has_point(mp):
+				UIHA.open(self)
+			else:
+				UIH.click(self, mp)
+		return
+	if mb != null and mb.pressed and state == "hub" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		if hub_tab == "conquistas" and get_global_mouse_position().x > 466.0:
+			ach_scroll = maxi(0, ach_scroll + wd)
+		elif hub_tab == "conquistas":
+			title_scroll = maxi(0, title_scroll + wd)
+		elif hub_tab == "herois":
+			UIH.UIHE.cycle(self, wd)
+		elif hub_tab == "cidade":
+			UIH.UICITY.wheel(self, wd)
+		else:
+			hist_scroll = clampi(hist_scroll + wd, 0, maxi(0, hist.size() - 6))
+		return
+	var ke := event as InputEventKey
+	if ke != null and not ke.pressed and state == "play" and P.size() >= 1:
+		var rk: String = {KEY_Q: "q", KEY_E: "e", KEY_R: "r"}.get(ke.keycode, "")
+		if rk != "" and P[0].aim == rk:
+			P[0].aim = ""
+			if P[0].hp > 0.0 and not chat_open:
+				queue_press(P[0], rk)
+		return
+	if ke == null or not ke.pressed:
+		return
+	if state == "login" and pause_open:
+		UIPA.key(self, ke.keycode)
+		get_viewport().set_input_as_handled()
+		return
+	if state == "login":
+		# o texto é digitado nas caixas nativas; aqui só TAB troca de campo
+		if ke.keycode == KEY_TAB:
+			var n := auth_field_count()
+			focus = (focus + (n - 1 if ke.shift_pressed else 1)) % n
+			le_fields[focus].grab_focus()
+			get_viewport().set_input_as_handled()
+		return
+	if ke.keycode == KEY_F5:
+		reload_balance()
+		return
+	if ke.keycode == KEY_TAB:
+		get_viewport().set_input_as_handled()
+	if ke.echo:
+		return
+	if state == "vs":
+		if net.playing():
+			return
+		if ke.keycode == KEY_ESCAPE:
+			state = "menu"
+			UIS.reset(self)
+		elif vs_t > 0.6 and ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			start_round()
+		return
+	if state == "menu":
+		UIS.key(self, ke.keycode)
+		return
+	if state == "hub":
+		if ke.keycode == KEY_F1 and is_adm:
+			if hadm_open:
+				UIHA.close(self)
+			else:
+				UIHA.open(self)
+			return
+		if hadm_open:
+			if ke.keycode == KEY_ESCAPE:
+				UIHA.close(self)
+			return
+		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
+			return
+		if le_search != null and le_search.has_focus():
+			if ke.keycode == KEY_ESCAPE:
+				le_search.release_focus()
+			return
+		if pause_open:
+			UIPA.key(self, ke.keycode)
+			return
+		if chat_open:
+			if ke.keycode == KEY_ESCAPE:
+				close_chat()
+				get_viewport().set_input_as_handled()
+			return
+		if city.has("le") and city["le"].has_focus():
+			if ke.keycode == KEY_ESCAPE:
+				city["le"].release_focus()
+			return
+		if ke.keycode == KEY_ESCAPE and hub_tab == "cidade" and UIH.UICITY.has_panel(self):
+			UIH.UICITY.close_panel(self)
+			return
+		if ke.keycode == KEY_ESCAPE:
+			# no lobby o ESC abre direto as configurações (volume, música, tela cheia...)
+			open_settings()
+			return
+		UIH.key(self, ke.keycode)
+		return
+	else:
+		if chat_open:
+			if ke.keycode == KEY_ESCAPE:
+				close_chat()
+				get_viewport().set_input_as_handled()
+			return
+		if pause_open:
+			UIPA.key(self, ke.keycode)
+			get_viewport().set_input_as_handled()
+			return
+		if pick_open:
+			UIP.key(self, ke.keycode)
+			get_viewport().set_input_as_handled()
+			return
+		if card_open and state == "play" and ke.keycode != KEY_ESCAPE:
+			UIC.key(self, ke.keycode)
+			get_viewport().set_input_as_handled()
+			return
+		if adm_edit != "":
+			if ke.keycode == KEY_ESCAPE:
+				adm_cancel_edit()
+				le_adm.release_focus()
+				get_viewport().set_input_as_handled()
+			return
+		if state == "over" and ke.keycode == KEY_SPACE and msg_t > 0.35 and not chat_open and not net.is_client_match():
+			msg_t = 0.35  # pula a espera do fim do round
+			sfx.play("click", -6.0)
+			return
+		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and P.size() >= 2:
+			open_chat()
+			get_viewport().set_input_as_handled()
+			return
+		if ke.keycode == KEY_F1 and is_adm and state in ["play", "over"] and not net.playing():
+			adm_open = not adm_open
+			adm_cancel_edit()
+			adm_hero = P[0].cls if P.size() > 0 else adm_hero
+			sfx.play("click")
+			return
+		if ke.keycode == KEY_ESCAPE:
+			if adm_open:
+				adm_open = false
+				return
+			if state == "over":
+				return
+			UIPA.open(self)
+			return
+		if mode == "treino" and state == "play" and training_key(ke.keycode):
+			return
+		if state == "play" and P.size() >= 1 and P[0].hp > 0.0:
+			var m: Fighter = P[0]
+			match ke.keycode:
+				KEY_Q:
+					press_skill(m, "q")
+				KEY_E:
+					press_skill(m, "e")
+				KEY_R:
+					press_skill(m, "r")
+				KEY_SHIFT:
+					queue_press(m, "s")
+
+# telas mais largas (16:9) ou mais altas que 960x600: a área do jogo fica no meio e o
+# fundo/arena preenche as laterais (project.godot: stretch aspect = expand)
+var scr_off := Vector2.ZERO
+var scr_size := Vector2(960, 600)
+
+func screen_rect() -> Rect2:
+	return Rect2(-scr_off, scr_size)
+
+
+func fit_screen() -> void:
+	var vs := get_viewport().get_visible_rect().size
+	var off := ((vs - Vector2(960, 600)) * 0.5).floor()
+	off = Vector2(maxf(0.0, off.x), maxf(0.0, off.y))
+	if off != scr_off or vs != scr_size:
+		scr_off = off
+		scr_size = vs
+		get_viewport().canvas_transform = Transform2D(0.0, scr_off)
+		if ui_layer != null:
+			ui_layer.offset = scr_off
+
+
+func _process(delta: float) -> void:
+	if not headless:
+		fit_screen()
+	tick(delta)
+	if not headless:
+		update_transition(delta)
+		queue_redraw()
+
+
+func setup_transition() -> void:
+	trans_layer = CanvasLayer.new()
+	trans_layer.layer = 100
+	add_child(trans_layer)
+	trans_dark = ColorRect.new()
+	trans_dark.color = Color(0, 0, 0, 0)
+	trans_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trans_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	trans_layer.add_child(trans_dark)
+	trans_img = TextureRect.new()
+	trans_img.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	trans_img.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	trans_img.stretch_mode = TextureRect.STRETCH_SCALE
+	trans_img.set_anchors_preset(Control.PRESET_FULL_RECT)
+	trans_img.visible = false
+	trans_layer.add_child(trans_img)
+
+
+# telas que contam como "lugares" diferentes (o fim de partida fica na mesma tela da luta)
+func screen_key() -> String:
+	if state == "over":
+		return "play"
+	if state == "hub":
+		return "hub:" + hub_tab
+	return state
+
+
+func update_transition(delta: float) -> void:
+	if trans_img == null:
+		return
+	var key := screen_key()
+	if key != last_screen:
+		if last_screen != "" and gv("transicoes", 1.0) > 0.5:
+			var img := get_viewport().get_texture().get_image()
+			if img != null and not img.is_empty():
+				trans_img.texture = ImageTexture.create_from_image(img)
+				trans_t = 1.0
+		last_screen = key
+	if trans_t > 0.0:
+		trans_t = maxf(0.0, trans_t - delta / TRANS_DUR)
+		var k := trans_t * trans_t * (3.0 - 2.0 * trans_t)
+		trans_img.visible = trans_t > 0.0
+		trans_img.modulate = Color(1, 1, 1, k)
+		trans_dark.color = Color(0.02, 0.02, 0.04, sin(PI * (1.0 - trans_t)) * 0.4)
+	else:
+		trans_img.visible = false
+		trans_dark.color = Color(0, 0, 0, 0)
+
+
+# um passo do jogo inteiro (separado do _process para as ferramentas rodarem partidas em alta velocidade)
+func tick(delta: float) -> void:
+	DT = minf(delta, 0.033)
+	if fx.hitstop > 0.0:
+		fx.hitstop -= delta
+		DT *= 0.08
+	DT *= fx.time_scale()
+	if state == "play" or state == "over":
+		DT *= float(adm.get("speed", 1.0))
+	adm_msg_t = maxf(0.0, adm_msg_t - delta)
+	hadm_msg_t = maxf(0.0, hadm_msg_t - delta)
+	unlock_t = maxf(0.0, unlock_t - delta) if state == "hub" else unlock_t
+	if state != "login" and not le_fields.is_empty() and le_fields[0].visible:
+		sync_text_inputs()
+	fx.shake_mul = float(settings.get("tremor", 1.0))
+	fx.update(delta)
+	if not headless and state in ["play", "over"] and not render3d:
+		atmos.update(delta)
+		map_particles(delta)
+	if music != null:
+		music.volume = clampf(float(settings.get("musica", 0.6)), 0.0, 1.0)
+		var calm := state in ["hub", "editor"] or (mode == "treino" and state in ["play", "over"])
+		music.play("tema_calmo" if calm else "tema_principal")
+	if not headless:
+		update_lighting()
+	if render3d:
+		pass  # a cena 3D controla a câmera e o mapeamento do mundo para a tela
+	elif state == "editor":
+		UIE.update(self, delta)
+		var ez: float = ed["zoom"]
+		scale = Vector2(ez, ez)
+		position = Vector2(480.0, 300.0) - ed["cam"] * ez
+	elif state == "play" or state == "over":
+		view_zoom = lerpf(view_zoom, view_zoom_target, minf(1.0, delta * 10.0))
+		var z: float = fx.zoom * view_zoom
+		scale = Vector2(z, z)
+		update_cam(delta)
+		# zoom puxando a câmera para o foco (golpe final, ult)
+		var pan := clampf((fx.zoom - 1.0) / 0.4, 0.0, 1.0) * 0.9
+		var cc := cam.lerp(fx.focus, pan)
+		if map_bg_tex != null:
+			cc = clamp_to_bg(cc, z)
+		position = Vector2(480.0, 300.0) - cc * z + fx.offset()
+	else:
+		scale = Vector2.ONE
+		position = Vector2.ZERO
+	pick_t += delta
+	if state != "play" or mode != "treino":
+		pick_open = false
+	if not state in ["play", "over", "hub", "login"]:
+		pause_open = false
+	if state == "login" and not le_fields.is_empty():
+		for i in range(3):
+			var vis: bool = i < auth_field_count() and not pause_open
+			if le_fields[i].visible != vis:
+				le_fields[i].visible = vis
+	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not adm_open and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
+	if Input.mouse_mode != want and not headless:
+		Input.mouse_mode = want
+	if state == "menu":
+		sel_anim += delta
+		UIS.update(self, delta)
+	if le_search != null:
+		var show_search: bool = state == "hub" and hub_tab == "conquistas" and not hadm_open and not pause_open
+		if le_search.visible != show_search:
+			le_search.visible = show_search
+			if not show_search:
+				le_search.release_focus()
+	if state == "hub":
+		hub_anim += delta
+		if hub_tab == "herois":
+			UIH.UIHE.update(self, delta)
+		elif hub_tab == "cidade":
+			UIH.UICITY.update(self, delta)
+		lvl_up_t = maxf(0.0, lvl_up_t - delta)
+		hub_msg_t = maxf(0.0, hub_msg_t - delta)
+	if state == "play" or state == "over":
+		for m in P:
+			m.say_t = maxf(0.0, m.say_t - delta)
+		if bot_reply_t > 0.0:
+			bot_reply_t -= delta
+			var bots: Array = P.filter(func(o): return o != P[0] and not o.dummy)
+			if bot_reply_t <= 0.0 and not bots.is_empty():
+				say(bots[randi() % bots.size()], BOT_REPLIES[randi() % BOT_REPLIES.size()])
+		if net.is_client_match():
+			net.client_update(delta)   # convidado: quem roda a luta é o anfitrião
+		elif pause_open and not net.playing():
+			pass
+		elif card_open:
+			# escolha de carta: o jogo fica parado até todos escolherem
+			card_t += delta
+			card_anim += delta
+			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
+				choose_card(randi() % card_opts.size())
+			if card_pick >= 0 and card_anim >= 0.7:
+				card_open = false
+		else:
+			step()
+			# puxões e teleportes depois do passo do lutador: garante que ninguém fique fora do chão pintado
+			if floor_on and not render3d:
+				for f in P:
+					if f.hp > 0.0:
+						clamp_arena(f)
+	else:
+		# fora da partida o chat só fica aberto na praça da cidade (antes ele fechava a cada quadro e não dava para digitar)
+		if chat_open and not (state == "hub" and hub_tab == "cidade"):
+			close_chat()
+	net.status_t = maxf(0.0, net.status_t - delta)
+	UILAN.sync_inputs(self)
+	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
+		city["adm_le"].visible = false
+	if state == "vs":
+		vs_t += delta
+		if vs_t >= 0.45 and not vs_hit:
+			vs_hit = true
+			sfx.play("slam")
+			sfx.play("parry", -4.0, 0.8)
+		if vs_t >= SPL.DUR and not net.is_client_match():
+			start_round()
+	net.host_update(delta)
+
+func step() -> void:
+	gtime += DT
+	for e in feed:
+		e["t"] -= DT
+	feed = feed.filter(func(e): return e["t"] > 0.0)
+	streak_t = maxf(0.0, streak_t - DT)
+	if state == "over":
+		msg_t -= DT
+		for m in P:
+			m.anim += DT
+			if m.hp <= 0.0:
+				m.dead_t += DT
+			m.x += m.kx * DT
+			m.y += m.ky * DT
+			var kk := pow(0.002, DT)
+			m.kx *= kk
+			m.ky *= kk
+			clamp_arena(m)
+			m.ghost_hp = move_toward(m.ghost_hp, maxf(0.0, m.hp), m.maxhp * 0.9 * DT)
+		if msg_t <= 0.0:
+			var need := int(gv("rounds_para_vencer_1x1", 2))
+			if mode == "ffa":
+				var rk := ffa_rank(P[0])
+				res_text = ("Você venceu! 1º lugar " if rk == 1 else "%dº lugar de %d. " % [rk, P.size()]) + "  |   %d pontos, %d rounds vencidos, %d abates" % [P[0].pts, P[0].rwins, P[0].kills]
+				if P[0].cards.size() > 0:
+					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
+				finish_match(rk == 1)
+				UIS.reset(self)
+				go_hub()
+			elif mode == "3x3":
+				var won: bool = score[0] > score[1]
+				res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d rounds" % [score[0], score[1]]
+				res_text += "   |   Você: %d/%d/%d" % [P[0].kills, P[0].deaths, P[0].assists]
+				finish_match(won)
+				UIS.reset(self)
+				go_hub()
+			elif score[0] >= need or score[1] >= need:
+				res_text = ("Você venceu a partida! " if score[0] > score[1] else "Você perdeu a partida. ") + "%d x %d" % [score[0], score[1]]
+				if best_combo >= 3:
+					res_text += "   |   Maior combo: %d" % best_combo
+				finish_match(score[0] > score[1])
+				UIS.reset(self)
+				go_hub()
+			else:
+				start_round()
+	else:
+		read_input()
+		if net.role == "host" and net.in_match:
+			net.apply_inputs()
+		for m in P:
+			if m != P[0] and m.peer == 0 and m.hp > 0.0:
+				if m.dummy:
+					dummy_ai(m)
+				elif adm.get("freeze", false):
+					m.mx = 0.0
+					m.my = 0.0
+					m.fire = false
+				elif enemies(m).is_empty() or round_end_t >= 0.0:
+					# round decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
+					m.mx = 0.0
+					m.my = 0.0
+					m.fire = false
+					m.pq = false
+					m.pe = false
+					m.pr = false
+					m.ps = false
+					m.eh = false
+				else:
+					var tg: Fighter = ai_target(m)
+					run_ai(m, tg, DT)
+					# alvo escondido (moita ou névoa): o bot não sabe onde mirar, então não ataca e só procura
+					if tg != null and not seen_by(m.team, tg):
+						m.fire = false
+						m.pq = false
+						m.pe = false
+						m.pr = false
+						if m.ai_st < 0.3:
+							m.mx = -m.my
+							m.my = m.mx
+					# bots fogem da zona
+					if mode in ["ffa", "3x3"] and zone_u(m.x, m.y) > 0.88:
+						var to := (CENTER - Vector2(m.x, m.y)).normalized()
+						m.mx = to.x
+						m.my = to.y
+		if combo_left > 0.0:
+			combo_left -= DT
+			if combo_left <= 0.0:
+				combo_n = 0
+		combo_pop = maxf(0.0, combo_pop - DT * 5.0)
+		for m in P:
+			if m.hp <= 0.0:
+				# caído: escorrega com o impacto e renasce no 3x3
+				m.anim += DT
+				m.dead_t += DT
+				m.x += m.kx * DT
+				m.y += m.ky * DT
+				var kd := pow(0.002, DT)
+				m.kx *= kd
+				m.ky *= kd
+				clamp_arena(m)
+				m.ghost_hp = move_toward(m.ghost_hp, 0.0, m.maxhp * 0.9 * DT)
+				if mode in ["3x3", "ffa"]:
+					m.respawn = maxf(0.0, m.respawn - DT)
+					pass
+				m.pq = false
+				m.pe = false
+				m.pr = false
+				m.ps = false
+				if m == P[0]:
+					in_buf.clear()
+				m.buf.clear()
+				continue
+			var bufd: Dictionary = in_buf if m == P[0] else m.buf
+			var buffered: bool = not bufd.is_empty()
+			var cd0: Dictionary = m.cd.duplicate() if buffered else {}
+			var dash0: float = m.dash
+			var ult0: float = m.ult
+			if buffered:
+				for k in bufd:
+					m.set("p" + k, true)
+			upd(m, DT)
+			if buffered:
+				# saiu? (a recarga dela subiu; dash começou; barra da ult gasta)
+				for k in bufd.keys():
+					var fired: bool = float(m.cd.get(k, 0.0)) > float(cd0.get(k, 0.0)) + 0.01
+					fired = fired or (k == "s" and m.dash > dash0 + 0.01) or (k == "r" and m.ult < ult0 - 1.0)
+					if fired:
+						bufd.erase(k)
+					else:
+						bufd[k] = float(bufd[k]) - DT
+						if float(bufd[k]) <= 0.0:
+							bufd.erase(k)
+			if m.ult_ready and m.ult < 100.0:
+				ult_cinematic(m)
+			m.pq = false
+			m.pe = false
+			m.pr = false
+			m.ps = false
+			if ult_ready(m) and not m.ult_ready:
+				m.ult_ready = true
+				if m == P[0]:
+					sfx.play("ultready")
+			elif m.ult < 100.0:
+				m.ult_ready = false
+		if adm.get("nocd", false) or (mode == "treino" and tr_nocd):
+			for k in P[0].cd:
+				P[0].cd[k] = 0.0
+				P[0].cd_prev[k] = 0.0
+			P[0].chg.clear()
+		if adm.get("ult", false):
+			P[0].ult = 100.0
+		var hp0: Fighter = P[0]
+		if hp0.hp > 0.0 and hp0.hp < hp0.maxhp * 0.3:
+			heart_t -= DT
+			if heart_t <= 0.0:
+				heart_t = 0.85
+				sfx.play("heart")
+		step_traps()
+		step_areas()
+		step_proj()
+		for w in walls:
+			w["t"] -= DT
+		for w in walls:
+			if w["hp"] <= 0.0:
+				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 12, 220.0, 0.5, 3.0, 400.0)
+				sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
+			elif w["t"] <= 0.0:
+				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 5, 60.0, 0.5, 2.0, 100.0)
+		walls = walls.filter(func(w): return w["t"] > 0.0 and w["hp"] > 0.0)
+		check_end()
+	for tx in txt:
+		tx["t"] -= DT
+		tx["x"] += tx.get("vx", 0.0) * DT
+		tx["y"] += tx.get("vy", -30.0) * DT
+		tx["vy"] = tx.get("vy", -30.0) * pow(0.02, DT)
+	txt = txt.filter(func(t): return t["t"] > 0.0)
+
+
+func check_end() -> void:
+	if mode == "treino":
+		training_step()
+		return
+	if mode == "ffa":
+		match_t += DT
+		step_ffa(DT)
+		var alive := ffa_alive()
+		if round_end_t < 0.0 and alive.size() <= 1:
+			# fim do round: o último de pé leva os pontos de quem durou mais e um bônus
+			round_end_t = ccfg("segundos_entre_rounds", 4.0)
+			round_winner = alive[0] if alive.size() == 1 else null
+			if round_winner != null:
+				round_winner.pts += (P.size() - 1) + int(ccfg("pontos_por_vencer_round", 3))
+				round_winner.rwins += 1
+				if round_winner == P[0]:
+					add_st("ffa_rounds")
+			if not was_last and ffa_rank(P[0]) == P.size():
+				was_last = true
+			var last := rodada >= int(ccfg("rodadas", 6))
+			if round_winner == P[0]:
+				fx.banner("VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
+				sfx.play("round_win")
+			else:
+				fx.banner(("%s VENCEU O ROUND" % round_winner.pname.to_upper()) if round_winner != null else "NINGUÉM SOBROU", Color(1, 0.6, 0.4), 34, 2.0, 200.0)
+				sfx.play("round_lose", -4.0)
+			fx.banner("Você está em %dº" % ffa_rank(P[0]) if not last else "FIM DE PARTIDA", Color.WHITE, 26, 2.0, 260.0)
+			fx.slow(0.8, 0.3)
+		if round_end_t >= 0.0:
+			round_end_t -= DT
+			if round_end_t <= 0.0:
+				if rodada >= int(ccfg("rodadas", 6)):
+					var wonf: bool = ffa_rank(P[0]) == 1
+					msg = "VITÓRIA! 1º LUGAR" if wonf else "%dº LUGAR" % ffa_rank(P[0])
+					state = "over"
+					msg_t = 4.0
+					fx.banner("FIM DE PARTIDA", Color(0.94, 0.7, 0.29), 50, 2.0, 200.0)
+					sfx.play("round_win" if wonf else "round_lose")
+				else:
+					start_card_round()
+		return
+	if mode == "3x3":
+		# por rounds: quem cai só volta no próximo round; o time que eliminar o outro leva o round
+		match_t += DT
+		step_ffa(DT)
+		var need := int(gv("rounds_para_vencer_3x3", 3))
+		var vivos := [0, 0]
+		for m in P:
+			if m.hp > 0.0:
+				vivos[m.team] += 1
+		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0):
+			var w := 0 if vivos[0] > 0 else 1
+			score[w] += 1
+			round_log.append(w)
+			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
+			var won_r: bool = w == P[0].team
+			fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
+			fx.banner("%d x %d" % [score[0], score[1]], Color.WHITE, 30, 2.0, 260.0)
+			fx.slow(0.8, 0.3)
+			sfx.play("round_win" if won_r else "round_lose")
+		if round_end_t >= 0.0:
+			round_end_t -= DT
+			if round_end_t <= 0.0:
+				if score[0] >= need or score[1] >= need:
+					var won: bool = score[0] > score[1]
+					msg = "VITÓRIA!" if won else "DERROTA"
+					state = "over"
+					msg_t = 3.5
+					var loser: Fighter = P[0]
+					for m in P:
+						if m.team == (1 if won else 0):
+							loser = m
+					knockout(loser)
+				else:
+					next_team_round()
+		return
+	var a0: Fighter = P[0]
+	var a1: Fighter = P[1]
+	if a0.hp <= 0.0 or a1.hp <= 0.0:
+		if a0.hp > 0.0:
+			score[0] += 1
+			round_log.append(0)
+			msg = "Round ganho!"
+			if a0.hp >= a0.maxhp - 0.01 and not adm.get("god", false):
+				mstats["impecavel"] = int(mstats.get("impecavel", 0)) + 1
+		elif a1.hp > 0.0:
+			score[1] += 1
+			round_log.append(1)
+			msg = "Round perdido"
+		else:
+			msg = "Empate"
+		state = "over"
+		msg_t = 2.6
+		knockout(a1 if a1.hp <= 0.0 else a0)
+		sfx.play("round_win" if a0.hp > 0.0 else "round_lose")
+
+
+func step_traps() -> void:
+	for tr in traps:
+		tr["t"] += DT
+		if tr["t"] <= tr.get("arm", 0.6):
+			continue
+		for tf in enemies(tr["o"]):
+			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
+				cc(tf, "root", tr.get("root", 1.0))
+				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
+				sfx.play("trap", dist_db(tr["x"], tr["y"]))
+				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
+				tr["dead"] = true
+				break
+	traps = traps.filter(func(t): return not t["dead"])
+
+
+func step_areas() -> void:
+	for a in areas:
+		a["t"] += DT
+		if a["t"] < a["delay"]:
+			continue
+		var targets := enemies(a["o"])
+		if a["dur"] > 0.0:
+			area_ambient(a)
+			if a["pull"] > 0.0:
+				for tg in targets:
+					if tg.dash > 0.0 or tg.armor > 0.0:
+						continue
+					var pdx: float = a["x"] - tg.x
+					var pdy: float = a["y"] - tg.y
+					var pd := hyp(pdx, pdy)
+					if pd < a["r"] * 2.0 and pd > 8.0:
+						var ps: float = a["pull"] * (1.0 - pd / (a["r"] * 2.0) * 0.5)
+						tg.x += pdx / pd * ps * DT
+						tg.y += pdy / pd * ps * DT
+			a["tk"] -= DT
+			if a["tk"] <= 0.0:
+				a["tk"] = a["tick"]
+				for tg in targets:
+					if in_shape(a, tg.x, tg.y):
+						if a["slow"] > 0.0:
+							tg.slow = a["slow"]
+						if a["zone"]:
+							tg.slow = 0.6
+							add_cold(tg, a["cold"])
+						elif a["dmg"] > 0.0:
+							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true})
+			if a["t"] >= a["delay"] + a["dur"]:
+				a["dead"] = true
+				area_end(a)
+		else:
+			if not a["done"]:
+				a["done"] = true
+				area_impact(a)
+				for tg in targets:
+					if in_shape(a, tg.x, tg.y):
+						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+				for w in walls:
+					if in_shape(a, w["x"], w["y"], w["r"]):
+						w["hp"] = 0.0
+			if a["t"] > a["delay"] + 0.15:
+				a["dead"] = true
+	areas = areas.filter(func(a): return not a["dead"])
+
+
+# rebate a velocidade do projétil numa parede/pilar (Rect2) ou na borda da arena
+func bounce_proj(p: Dictionary, ox: float, oy: float, r = null) -> void:
+	if r != null:
+		var hit_x: bool = r.has_point(Vector2(p["x"], oy))
+		var hit_y: bool = r.has_point(Vector2(ox, p["y"]))
+		if hit_x or not hit_y:
+			p["vx"] = -p["vx"]
+		if hit_y or not hit_x:
+			p["vy"] = -p["vy"]
+	elif render3d:
+		if absf(p["x"] - CENTER.x) / HALF3D.x >= 0.97:
+			p["vx"] = -p["vx"]
+		if absf(p["y"] - CENTER.y) / HALF3D.y >= 0.97:
+			p["vy"] = -p["vy"]
+	else:
+		var nx: float = (p["x"] - CENTER.x) / (RAD.x * RAD.x)
+		var ny: float = (p["y"] - CENTER.y) / (RAD.y * RAD.y)
+		var nl := maxf(0.000001, hyp(nx, ny))
+		nx /= nl
+		ny /= nl
+		var dot: float = p["vx"] * nx + p["vy"] * ny
+		if dot > 0.0:
+			p["vx"] -= 2.0 * dot * nx
+			p["vy"] -= 2.0 * dot * ny
+	p["x"] = ox
+	p["y"] = oy
+	p["bounce"] -= 1
+	p["ric"] = true
+	p["hit"] = []
+	fx.burst(ox, oy - 10.0, p["col"], 6, 160.0, 0.25, 2.0)
+	sfx.play("ricochet", -4.0 + dist_db(ox, oy), randf_range(0.9, 1.15))
+
+
+func obstacle_at(x: float, y: float):
+	for r in obstacles:
+		if r.has_point(Vector2(x, y)):
+			return r
+	return null
+
+
+func step_proj() -> void:
+	for p in proj:
+		var sp := hyp(p["vx"], p["vy"])
+		# teleguiado: curva em direção ao inimigo mais próximo à frente
+		if p["homing"] > 0.0:
+			var best = null
+			var bd := 380.0
+			for e in enemies(p["o"]):
+				var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+				if dd < bd and not p["hit"].has(e):
+					bd = dd
+					best = e
+			if best != null:
+				var cur_a := atan2(p["vy"], p["vx"])
+				var want := atan2(best.y - p["y"], best.x - p["x"])
+				var na := cur_a + clampf(adiff(want, cur_a), -p["homing"] * DT, p["homing"] * DT)
+				p["vx"] = cos(na) * sp
+				p["vy"] = sin(na) * sp
+		if p["accel"] != 0.0:
+			var ns := maxf(60.0, sp + p["accel"] * DT)
+			p["vx"] *= ns / sp
+			p["vy"] *= ns / sp
+			sp = ns
+		var ox: float = p["x"]
+		var oy: float = p["y"]
+		p["x"] += p["vx"] * DT
+		p["y"] += p["vy"] * DT
+		p["dist"] += sp * DT
+		fx.burst(p["x"], p["y"] - 10.0, p["col"], 1, 25.0, 0.25, p["r"] * 0.5)
+		# rastro em pixel: núcleo claro + brilhinho de vez em quando
+		fx.burst(p["x"] - p["vx"] * 0.01, p["y"] - 10.0 - p["vy"] * 0.01, Color(1, 1, 1, 0.8), 1, 10.0, 0.12, maxf(2.0, p["r"] * 0.35))
+		if randf() < 0.25:
+			fx.sparks(p["x"], p["y"] - 10.0, atan2(-p["vy"], -p["vx"]), p["col"], 1, 120.0, 0.8)
+		var edge := ellipse_u(p["x"], p["y"]) > (0.97 if render3d else 1.0)
+		if p["dist"] > p["rng"]:
+			p["dead"] = true
+			continue
+		if edge:
+			if p["bounce"] > 0:
+				bounce_proj(p, ox, oy)
+				continue
+			if ellipse_u(p["x"], p["y"]) > 1.12 or render3d:
+				p["dead"] = true
+				continue
+		var ob = obstacle_at(p["x"], p["y"])
+		if ob != null:
+			if p["bounce"] > 0:
+				bounce_proj(p, ox, oy, ob)
+				continue
+			p["dead"] = true
+			if p.has("vfx_hit"):
+				play_vfx(p["vfx_hit"], p["x"], p["y"])
+			fx.burst(p["x"], p["y"] - 10.0, Color(0.85, 0.8, 0.7), 8, 160.0, 0.3, 2.5)
+			fx.pixel_burst(p["x"], p["y"] - 10.0, p["col"], 8, 160.0)
+			sfx.play("block", -8.0 + dist_db(p["x"], p["y"]), 1.6)
+			continue
+		for w in walls:
+			if not p["dead"] and hyp(p["x"] - w["x"], p["y"] - w["y"]) < w["r"] + p["r"]:
+				w["hp"] -= p["dmg"]
+				fx.burst(p["x"], p["y"], Color(0.8, 0.95, 1.0), 6, 150.0, 0.25, 2.0)
+				sfx.play("block", -6.0 + dist_db(p["x"], p["y"]), 1.4)
+				if p["bounce"] > 0:
+					bounce_proj(p, ox, oy, Rect2(w["x"] - w["r"], w["y"] - w["r"], w["r"] * 2.0, w["r"] * 2.0))
+				else:
+					p["dead"] = true
+		if p["dead"]:
+			continue
+		for pt in enemies(p["o"]):
+			if p["hit"].has(pt) or hyp(p["x"] - pt.x, p["y"] - pt.y) >= p["r"] + 14.0:
+				continue
+			p["hit"].append(pt)
+			if p.has("vfx_hit"):
+				play_vfx(p["vfx_hit"], p["x"], p["y"])
+			fx.pixel_burst(p["x"], p["y"] - 10.0, p["col"], 12, 220.0)
+			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
+			dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
+				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+			if p["chain"] > 0:
+				# salta: vai para o próximo inimigo que ainda não foi atingido
+				var nxt = null
+				var nd := 300.0
+				for e in enemies(p["o"]):
+					var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+					if not p["hit"].has(e) and dd < nd:
+						nd = dd
+						nxt = e
+				if nxt != null:
+					p["chain"] -= 1
+					var na := atan2(nxt.y - p["y"], nxt.x - p["x"])
+					p["vx"] = cos(na) * sp
+					p["vy"] = sin(na) * sp
+					p["dist"] = maxf(0.0, p["dist"] - 200.0)
+					fx.ring(p["x"], p["y"], 18.0, p["col"], 0.2, 2.0)
+					sfx.play("chainhop", -6.0 + dist_db(p["x"], p["y"]), 1.0 + (3 - p["chain"]) * 0.1)
+					break
+			if p["pierce"] > 0:
+				p["pierce"] -= 1
+			else:
+				p["dead"] = true
+				break
+	for p in proj:
+		for q in proj:
+			if p["o"].team != q["o"].team and p["pierce"] == 0 and q["pierce"] == 0 and not p["dead"] and not q["dead"] \
+					and hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
+				p["dead"] = true
+				q["dead"] = true
+				fx.burst((p["x"] + q["x"]) * 0.5, (p["y"] + q["y"]) * 0.5 - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
+				sfx.play("block", -4.0 + dist_db(p["x"], p["y"]), 1.5)
+	proj = proj.filter(func(p): return not p["dead"])
+
+
+# ---------------------------------------------------------------- desenho
+func draw_spr(cls: String, nm: String, x: float, foot_y: float, ref_h: float, flip: bool, mod: Color, sx: float = 1.0, sy: float = 1.0, rot: float = 0.0) -> void:
+	var t := get_tex(cls, nm)
+	if t == null:
+		return
+	var ref := sprite_ref(cls, nm)
+	var sz := t.get_size() * (ref_h / ref)
+	draw_set_transform(Vector2(x, foot_y), rot, Vector2(-sx if flip else sx, sy))
+	draw_texture_rect(t, Rect2(-sz.x * 0.5, -sz.y, sz.x, sz.y), false, mod)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+func sprite_ref(cls: String, nm: String) -> float:
+	if REFS.has(cls):
+		return REFS[cls]
+	return 225.0 if nm == "idle" else 132.0
+
+func sprite_name(m: Fighter) -> String:
+	var fr: Dictionary = FR[m.cls]
+	if m.hp <= 0.0:
+		var dn = fr["down"]
+		# lista: sequência da queda, para no último quadro
+		return dn[mini(dn.size() - 1, int(m.dead_t * 8.0))] if dn is Array else dn
+	if m.stun > 0.0 or m.frz > 0.0:
+		var st = fr["stun"]
+		return st[int(m.anim * 4.0) % st.size()] if st is Array else st
+	if m.flash > 0.0 and fr.has("hurt") and m.seq_left <= 0.0 and m.dash <= 0.0 and m.ch <= 0.0:
+		var hu: Array = fr["hurt"]
+		return hu[clampi(int((1.0 - m.flash / 0.12) * hu.size()), 0, hu.size() - 1)]
+	if m.dash > 0.0:
+		var dsh = fr["dash"]
+		if dsh is Array:
+			var dur := maxf(0.05, float(sk(m, "s").get("duracao", 0.22)))
+			return dsh[clampi(int((1.0 - m.dash / dur) * dsh.size()), 0, dsh.size() - 1)]
+		return dsh
+	if m.blk and fr.has("block"):
+		return fr["block"]
+	if m.ch > 0.0 and fr.has("charge"):
+		var chg = fr["charge"]
+		if chg is Array:
+			var cmax := maxf(0.1, float(sk(m, "b").get("carga_max", 0.8)))
+			if m.ch >= cmax:
+				return chg[chg.size() - 2 + int(m.anim * 10.0) % 2]   # carga cheia: brilho pulsando
+			return chg[clampi(int(m.ch / cmax * float(chg.size() - 1)), 0, chg.size() - 2)]
+		return chg
+	var moving := hyp(m.vx, m.vy) > 60.0 and m.lock <= 0.0
+	if m.seq_left > 0.0 and not m.seq.is_empty() and moving and fr.get("soft", false) and (str(m.seq[0]).begins_with("trap") or str(m.seq[0]).begins_with("ult")):
+		pass   # já voltou a andar: a pose agachada/da ult não fica "deslizando"
+	elif m.seq_left > 0.0 and not m.seq.is_empty():
+		var p := 1.0 - m.seq_left / m.seq_t
+		return m.seq[mini(m.seq.size() - 1, int(p * m.seq.size()))]
+	if hyp(m.vx, m.vy) > 25.0:
+		if fr.has("up") and absf(m.vy) > absf(m.vx) * 1.4:
+			var wv = fr["up"] if m.vy < 0.0 else fr["down_run"]
+			return wv[int(m.anim * float(fr.get("walk_fps", 8.0))) % wv.size()] if wv is Array else wv
+		var rr: Array = fr["run"]
+		return rr[int(m.anim * float(fr.get("run_fps", 12.0))) % rr.size()]
+	var idl = fr["idle"]
+	if idl is Array:
+		return idl[int(m.anim * 4.0) % idl.size()]
+	return idl
+
+func team_col(m) -> Color:
+	if m == P[0]:
+		return Color(0.3, 0.65, 1.0)
+	return Color(0.45, 0.9, 0.85) if is_ally(m) else Color(1.0, 0.33, 0.33)
+
+
+# zona do todos contra todos: fora dela fica roxo e machuca
+func draw_zone() -> void:
+	if zone_k >= 0.999 and zone_to >= 0.999:
+		return
+	var t := sky_time()
+	var ry := RAD.y / RAD.x
+	draw_set_transform(CENTER, 0.0, Vector2(1.0, ry))
+	var r := RAD.x * zone_k
+	if zone_k < 0.999:
+		draw_arc(Vector2.ZERO, r + 1500.0, 0.0, TAU, 96, Color(0.45, 0.05, 0.35, 0.28), 3000.0)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 128, Color(1.0, 0.35, 0.75, 0.55 + 0.25 * sin(t * 5.0)), 6.0 / ry)
+		draw_arc(Vector2.ZERO, r + 10.0, 0.0, TAU, 128, Color(1.0, 0.5, 0.85, 0.25), 14.0 / ry)
+	if zone_anim < 1.0:
+		# onde a zona vai parar
+		var r2 := RAD.x * zone_to
+		for i in range(48):
+			var a0 := TAU * i / 48.0 + t * 0.2
+			draw_arc(Vector2.ZERO, r2, a0, a0 + TAU / 96.0, 4, Color(1, 1, 1, 0.5), 3.0 / ry)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func respawn_time() -> float:
+	return ccfg("tempo_renascer", 3.0) if mode == "ffa" else gv("tempo_renascer_3x3", 4.0)
+
+
+# no 3x3 o corpo some um pouco depois de cair
+func body_visible(m) -> bool:
+	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time() - 1.4
+
+
+func draw_fighter(m: Fighter, is_player: bool) -> void:
+	var foot := m.y + 16.0
+	var dead := m.hp <= 0.0
+	var ring_col := team_col(m)
+	if render3d:
+		draw_fighter_marks(m, is_player, dead)
+		return
+	if m.dummy:
+		draw_dummy(m)
+		draw_fighter_marks(m, false, false)
+		return
+	if shadow_vp == null:
+		draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
+		draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(0, 0, 0, 0.3))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var stex := get_tex(m.cls, sprite_name(m))
+	if stex != null and island_mat != null and shadow_vp == null:
+		var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
+		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
+		if dead and mode in ["3x3", "ffa"]:
+			sa *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+		draw_cast_shadow(stex, Vector2(m.x, foot - 2.0), ssz, cos(m.f) < 0.0, sa, m.z)
+	# aura comprada no Mercado (só a do jogador)
+	if is_player and not dead and P.size() > 0 and m == P[0]:
+		var au: Dictionary = UIH.UICITY.equipped(self, "aura")
+		if not au.is_empty():
+			var ac: Color = UIH.UICITY.item_col(au)
+			UIH.UICITY.draw_aura(self, Vector2(m.x, foot - 4.0), ac, gtime)
+			if randf() < 0.25:
+				fx.parts.append({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60), "t": 0.0,
+					"life": 0.5, "col": ac.lightened(0.2), "size": 2.5, "grav": 0.0})
+	draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.45))
+	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, ring_col, 2.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# animação procedural por cima dos frames
+	var t := m.anim
+	var sx := 1.0
+	var sy := 1.0
+	var rot := m.lean
+	var soft: bool = FR.get(m.cls, {}).get("soft", false)
+	var dx := 0.0
+	var dy := 0.0
+	if dead:
+		rot = 0.0
+		sy = 0.9
+	elif m.stun > 0.0:
+		rot = sin(t * 22.0) * 0.1
+	elif soft and m.dash > 0.0:
+		dy = -sin(clampf(1.0 - m.dash / maxf(0.05, float(sk(m, "s").get("duracao", 0.22))), 0.0, 1.0) * PI) * 6.0
+	elif m.dash > 0.0:
+		sx = 1.2
+		sy = 0.88
+	elif m.seq_left > 0.0 and m.seq_t > 0.0:
+		# heróis com quadros de ataque desenhados (Lyra) só ganham um empurrãozinho, sem esticar a arte
+		var k := sin((1.0 - m.seq_left / m.seq_t) * PI)
+		var w := 0.25 if soft else 1.0
+		sx = 1.0 + 0.14 * k * w
+		sy = 1.0 - 0.07 * k * w
+		dx = cos(m.f) * 9.0 * k * w
+		dy = sin(m.f) * 4.0 * k * w
+	elif soft and hyp(m.vx, m.vy) > 25.0:
+		var fr: Dictionary = FR[m.cls]
+		if fr.has("up") and absf(m.vy) > absf(m.vx) * 1.4:
+			# andando para cima/baixo (costas/frente): passinhos com balanço de lado
+			dy = -absf(sin(t * 11.0)) * 1.5
+			rot = sin(t * 11.0) * 0.02
+		else:
+			# os quadros da corrida já sobem e descem; aqui só um pulinho leve por ciclo
+			var cyc := float(fr["run"].size()) / float(fr.get("run_fps", 9.0))
+			dy = -absf(sin(t * PI / cyc)) * 2.5
+	elif hyp(m.vx, m.vy) > 25.0:
+		dy = -absf(sin(t * 12.0)) * 3.5
+		sy = 1.0 + 0.03 * sin(t * 24.0)
+	else:
+		sy = 1.0 + 0.018 * sin(t * 3.0)
+		sx = 1.0 - 0.01 * sin(t * 3.0)
+	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
+	if m.frz > 0.0:
+		mod = Color(0.7, 0.9, 1.0, 1.0)
+	if m.flash > 0.0:
+		# piscar branco: primeiro quadro bem estourado (silhueta branca), depois volta
+		var wf := 6.0 if m.flash > 0.07 else 2.2
+		mod = Color(wf, wf, wf, mod.a)
+	if dead and mode in ["3x3", "ffa"]:
+		mod.a = clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	if m.flash <= 0.0:
+		var lc := light_at(m.x, m.y)
+		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
+	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y + 10.0) >= 0:
+		mod.a *= 0.6  # escondido na moita (você e seus aliados se veem meio transparentes)
+	var hgt := SPR_H
+	if m.cls == "brom":
+		hgt *= BROM_SIZE
+		if m.rage_t > 0.0:
+			# Colosso: cresce no começo, encolhe nos últimos 0,4 s, brilha vermelho
+			var grow := clampf((float(sk(m, "r").get("duracao", 8.0)) - m.rage_t) / 0.35, 0.0, 1.0) * clampf(m.rage_t / 0.4, 0.0, 1.0)
+			hgt *= lerpf(1.0, COLOSSUS_SIZE / BROM_SIZE, grow)
+			var pulse := 0.5 + 0.5 * sin(gtime * 10.0)
+			draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.45))
+			draw_arc(Vector2.ZERO, 30.0 + 4.0 * pulse, 0.0, TAU, 32, Color(1, 0.3, 0.12, 0.7), 3.0)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			if m.flash <= 0.0:
+				mod = Color(mod.r * 1.35, mod.g * (0.75 + 0.1 * pulse), mod.b * 0.65, mod.a)
+	draw_spr(m.cls, sprite_name(m), m.x + dx, foot + dy - m.z, hgt, cos(m.f) < 0.0, mod, sx, sy, rot)
+	draw_fighter_marks(m, is_player, dead)
+
+
+# seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
+func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
+	if is_player and state == "play" and not dead:
+		var c := Vector2(m.x, m.y - 6.0)
+		var d := Vector2(cos(m.f), sin(m.f))
+		var pp := Vector2(-d.y, d.x)
+		draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
+		draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
+	if m.blk:
+		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
+		draw_arc(Vector2(m.x, m.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
+	if m.ch > 0.0:
+		draw_arc(Vector2(m.x, m.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
+	# barra, frio e nome ficam em coordenadas de tela (não deformam com a câmera)
+	if dead:
+		return
+	var a := head(m.x, m.y, 78.0 + m.z)
+	screen_begin()
+	var bw := 48.0
+	var by := a.y
+	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 7.0), Color(0, 0, 0, 0.7))
+	var hpc := Color(0.3, 0.8, 0.55) if is_player else (Color(0.35, 0.75, 0.95) if is_ally(m) else Color(0.9, 0.33, 0.33))
+	draw_rect(Rect2(a.x - bw * 0.5, by, bw * maxf(0.0, m.hp / m.maxhp), 5.0), hpc)
+	for k in range(3):
+		var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
+		draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
+	UI.name_tag(self, m, is_player, a)
+	world_begin()
+
+# área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
+# Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
+func draw_area(a: Dictionary) -> void:
+	var active: bool = a["t"] >= a["delay"]
+	var col: Color = a["col"]
+	var c := Vector2(a["x"], a["y"])
+	var enemy: bool = a["o"].team != P[0].team
+	var tcol := Color(1.0, 0.25, 0.2) if enemy else Color(0.35, 0.7, 1.0)
+	var t_ms := Time.get_ticks_msec() / 1000.0
+	if not active:
+		var prog: float = clampf(a["t"] / maxf(0.01, a["delay"]), 0.0, 1.0)
+		var base := Color(col.r, col.g, col.b, 0.14)
+		var inner := Color(col.r, col.g, col.b, 0.22 + 0.25 * prog)
+		var pulse := 0.6 + 0.4 * sin(t_ms * (10.0 + prog * 20.0))
+		var ec := Color(tcol.r, tcol.g, tcol.b, 0.55 + 0.4 * pulse)
+		if a["k"] == "f":
+			draw_sector(c, a["r"], a["a"], a["arc"], base)
+			draw_sector(c, a["r"] * prog, a["a"], a["arc"], inner)
+			var a0: float = a["a"] - a["arc"] * 0.5
+			var a1: float = a["a"] + a["arc"] * 0.5
+			draw_arc(c, a["r"], a0, a1, 24, ec, 3.0)
+			draw_line(c, c + Vector2(cos(a0), sin(a0)) * a["r"], ec, 2.0)
+			draw_line(c, c + Vector2(cos(a1), sin(a1)) * a["r"], ec, 2.0)
+		else:
+			draw_circle(c, a["r"], base)
+			draw_circle(c, a["r"] * prog, inner)
+			draw_arc(c, a["r"], 0.0, TAU, 48, ec, 3.0 if enemy else 2.0)
+			if enemy and a["delay"] >= 0.3:
+				# marcas de perigo girando na borda
+				for k in range(4):
+					var an := t_ms * 2.0 + k * PI * 0.5
+					draw_arc(c, a["r"] + 5.0, an, an + 0.5, 8, Color(tcol.r, tcol.g, tcol.b, 0.8), 3.0)
+	else:
+		var al: float = 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
+		var fc := Color(col.r, col.g, col.b, maxf(0.0, al))
+		if a["k"] == "f":
+			draw_sector(c, a["r"], a["a"], a["arc"], fc)
+		else:
+			draw_circle(c, a["r"], fc)
+			draw_arc(c, a["r"], 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.8), 2.0)
+			if a["dur"] > 0.0:
+				# quanto tempo a zona ainda dura
+				var left: float = 1.0 - (a["t"] - a["delay"]) / a["dur"]
+				draw_arc(c, a["r"] + 4.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(tcol.r, tcol.g, tcol.b, 0.7), 2.0)
+	if a["decal"] != "":
+		var dt: Texture2D = fx.tex(a["decal"])
+		var dsc: float = a["r"] * 2.0 / dt.get_size().x
+		draw_set_transform(c, a["t"] * a["spin"], Vector2(dsc, dsc))
+		draw_texture_rect(dt, Rect2(-dt.get_size() * 0.5, dt.get_size()), false, Color(1, 1, 1, 0.9 if active else 0.45))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# caminho previsto de um tiro, incluindo os ricochetes (para o indicador de mira)
+func preview_path(start: Vector2, ang: float, length: float, bounces: int) -> PackedVector2Array:
+	var pts := PackedVector2Array([start])
+	var p := start
+	var v := Vector2(cos(ang), sin(ang))
+	var left := length
+	var guard := 0
+	while left > 0.0 and guard < 400:
+		guard += 1
+		var np := p + v * 6.0
+		var edge := ellipse_u(np.x, np.y) > (0.97 if render3d else 1.0)
+		var ob = obstacle_at(np.x, np.y)
+		if edge or ob != null:
+			pts.append(p)
+			if bounces <= 0:
+				return pts
+			bounces -= 1
+			if ob != null:
+				var hx: bool = ob.has_point(Vector2(np.x, p.y))
+				var hy: bool = ob.has_point(Vector2(p.x, np.y))
+				if hx or not hy:
+					v.x = -v.x
+				if hy or not hx:
+					v.y = -v.y
+			elif render3d:
+				if absf(np.x - CENTER.x) / HALF3D.x >= 0.97:
+					v.x = -v.x
+				if absf(np.y - CENTER.y) / HALF3D.y >= 0.97:
+					v.y = -v.y
+			else:
+				var n := Vector2((np.x - CENTER.x) / (RAD.x * RAD.x), (np.y - CENTER.y) / (RAD.y * RAD.y)).normalized()
+				if v.dot(n) > 0.0:
+					v = v - 2.0 * v.dot(n) * n
+			continue
+		p = np
+		left -= 6.0
+	pts.append(p)
+	return pts
+
+
+# indicador de mira do jogador enquanto segura Q/E/R (e enquanto carrega o tiro da arqueira)
+func draw_aim(m: Fighter) -> void:
+	if state != "play" or m.hp <= 0.0:
+		return
+	var k := m.aim
+	var charging: bool = m.ch > 0.0 and k == ""
+	if charging:
+		k = "b"
+	if k == "":
+		return
+	var S := sk(m, k)
+	var ind: String = S.get("indicador", "linha")
+	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
+	var col: Color = UI.CLS_COL[m.cls].lightened(0.35) if ready else Color(0.6, 0.6, 0.66)
+	var fill := Color(col.r, col.g, col.b, 0.2)
+	var edge := Color(col.r, col.g, col.b, 0.9)
+	var o := Vector2(m.x, m.y)
+	var a := atan2(m.ay - m.y, m.ax - m.x)
+	match ind:
+		"linha":
+			var rng := float(S.get("alcance", 500.0))
+			var rad := float(S.get("raio", 6.0))
+			if charging:
+				var p := m.ch / float(S.get("carga_max", 0.8))
+				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
+			var n: int = maxi(1, int(S.get("quantidade", 1)))
+			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
+			for i in range(n):
+				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
+				var pts := preview_path(o + Vector2(cos(a + off), sin(a + off)) * 18.0, a + off, rng, int(S.get("quica", 0)))
+				draw_polyline(pts, fill, maxf(8.0, rad * 2.0 + 6.0))
+				draw_polyline(pts, edge, 3.0)
+				for j in range(1, pts.size() - 1):
+					draw_circle(pts[j], 5.0, edge)
+				var end := pts[pts.size() - 1]
+				var dir := (end - pts[pts.size() - 2]).normalized() if pts.size() >= 2 else Vector2(cos(a), sin(a))
+				var pp := Vector2(-dir.y, dir.x)
+				draw_colored_polygon(PackedVector2Array([end + dir * 12.0, end + pp * 9.0, end - pp * 9.0]), edge)
+			if int(S.get("perfura", 0)) > 0:
+				draw_arc(o, 26.0, a - 0.3, a + 0.3, 8, edge, 3.0)
+		"area":
+			var rng := float(S.get("alcance", 300.0))
+			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
+			var t := cur(m, rng)
+			draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
+			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
+			draw_circle(t, rad, fill)
+			draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
+			draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
+		"cone":
+			var rad := float(S.get("raio", 100.0))
+			var arc := deg_to_rad(float(S.get("arco", 100.0)))
+			draw_sector(o, rad, a, arc, fill)
+			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, edge, 3.0)
+		"muro":
+			var t := cur(m, float(S.get("alcance", 230.0)))
+			var pa := a + PI * 0.5
+			var nb: int = int(S.get("blocos", 5))
+			for i in range(nb):
+				var kk := float(i) - (nb - 1) * 0.5
+				var bc := t + Vector2(cos(pa), sin(pa)) * kk * 26.0
+				draw_circle(bc, 15.0, fill)
+				draw_arc(bc, 15.0, 0.0, TAU, 16, edge, 2.0)
+			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
+	if not ready:
+		var left: float = m.cd[k]
+		var lbl := "%.1f" % left if k != "r" or m.ult >= 100.0 else ("FÚRIA %d%%" if m.cls == "brom" else "ULT %d%%") % int(m.ult)
+		var sp := head(m.ax, m.ay, 10.0)
+		screen_begin()
+		UI.text(self, lbl, Vector2(sp.x - 60.0, sp.y - 14.0), 14, Color(1, 0.6, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+		world_begin()
+
+
+func draw_mark(f: Fighter) -> void:
+	var tt: Texture2D = fx.tex("circle")
+	var sc := 56.0 / tt.get_size().x
+	var xf := Transform2D(0.0, Vector2(1.0, 0.6), 0.0, Vector2(f.mark_x, f.mark_y)) * Transform2D(Time.get_ticks_msec() / 400.0, Vector2(sc, sc), 0.0, Vector2.ZERO)
+	draw_set_transform_matrix(xf)
+	draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false, Color(1, 1, 1, 0.55 + 0.3 * sin(Time.get_ticks_msec() / 150.0)))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_arc(Vector2(f.mark_x, f.mark_y), 30.0, -PI * 0.5, -PI * 0.5 + TAU * f.mark_t / 4.0, 24, Color(0.8, 0.5, 1.0, 0.9), 2.0)
+
+func draw_crosshair() -> void:
+	if state != "play":
+		return
+	var p := get_global_mouse_position()
+	screen_begin()
+	var c := Color(1.0, 0.95, 0.7, 0.95)
+	draw_arc(p, 9.0, 0.0, TAU, 20, c, 2.0)
+	draw_line(p + Vector2(-16, 0), p + Vector2(-6, 0), c, 2.0)
+	draw_line(p + Vector2(6, 0), p + Vector2(16, 0), c, 2.0)
+	draw_line(p + Vector2(0, -16), p + Vector2(0, -6), c, 2.0)
+	draw_line(p + Vector2(0, 6), p + Vector2(0, 16), c, 2.0)
+	draw_circle(p, 1.6, c)
+	world_begin()
+
+func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void:
+	var pts := PackedVector2Array([c])
+	var n := 20
+	for i in range(n + 1):
+		var an := a - arc * 0.5 + arc * float(i) / float(n)
+		pts.append(c + Vector2(cos(an), sin(an)) * r)
+	draw_colored_polygon(pts, col)
+	pts.append(c)
+	draw_polyline(pts, Color(col.r, col.g, col.b, 0.9), 2.0)
+
+func draw_text(s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0) -> void:
+	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
+
+func _draw() -> void:
+	var in_fight := state == "play" or state == "over" or state == "editor"
+	if not in_fight and not (layer_city != null and layer_city.visible):
+		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
+	if state == "login":
+		UIM.login(self)
+		UI.gear(self, gear_rect(), gear_rect().has_point(get_global_mouse_position()))
+		if pause_open:
+			UIPA.draw(self)
+		return
+	if state == "menu":
+		UIS.draw(self)
+		return
+	if state == "hub":
+		UIH.draw(self)
+		if lan_open:
+			UILAN.draw(self, get_global_mouse_position())
+		if hadm_open and is_adm:
+			UIHA.draw(self)
+		if pause_open:
+			UIPA.draw(self)
+		return
+	if state == "vs":
+		SPL.draw_vs(self, vs_t)
+		return
+	if state == "editor":
+		UIE.draw(self)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		return
+	for t in traps:
+		var armed: bool = t["t"] > 0.6
+		draw_arc(Vector2(t["x"], t["y"]), 14.0, 0.0, TAU, 20, Color(0.6, 0.85, 0.4) if armed else Color(0.4, 0.45, 0.33), 2.0)
+		for k in range(6):
+			var an := k * 1.05
+			draw_line(Vector2(t["x"], t["y"]), Vector2(t["x"] + cos(an) * 12.0, t["y"] + sin(an) * 12.0), Color(0.6, 0.85, 0.4), 2.0)
+	for a in areas:
+		draw_area(a)
+	if mode in ["ffa", "3x3"] and not render3d:
+		draw_zone()
+	if P.size() > 0:
+		draw_aim(P[0])
+	for w in ([] if render3d else walls):
+		var r := Rect2(w["x"] - 13.0, w["y"] - 30.0, 26.0, 38.0)
+		draw_rect(r, Color(0.62, 0.89, 1.0))
+		draw_rect(r, Color(0.91, 0.98, 1.0), false, 2.0)
+		draw_rect(Rect2(w["x"] - 9.0, w["y"] - 28.0, 6.0, 30.0), Color(1, 1, 1, 0.4))
+	# objetos planos (selo, laje, poço) ficam no chão, por baixo de tudo
+	if not render3d:
+		for ob in obs_draw:
+			if ob.get("plano", false):
+				draw_obstacle(ob)
+	for mk in P:
+		if mk.mark_t > 0.0:
+			draw_mark(mk)
+	fx.draw_under(self)
+	var order: Array = P.filter(func(o): return body_visible(o) and (P.is_empty() or seen_by(P[0].team, o)))
+	order.sort_custom(func(a, b): return a.y < b.y)
+	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
+	var layers: Array = []
+	for m in order:
+		layers.append([m.y, m])
+	if not render3d:
+		for ob in obs_draw:
+			if not ob.get("plano", false):
+				layers.append([ob["r"].end.y - 2.0, ob])
+	layers.sort_custom(func(a, b): return a[0] < b[0])
+	if not render3d:
+		if shadow_vp != null:
+			draw_pix_shadows()
+		else:
+			for ob in obs_draw:
+				if not ob.get("plano", false):
+					draw_obstacle(ob, true)
+	for it in layers:
+		if it[1] is Dictionary:
+			draw_obstacle(it[1])
+		else:
+			draw_fighter(it[1], it[1] == P[0])
+	for m in order:
+		draw_bubble(m, m == P[0])
+	for p in proj:
+		var pc: Color = p["col"]
+		var pos := Vector2(p["x"], p["y"] - 10.0)
+		draw_set_transform(Vector2(p["x"], p["y"] + 8.0), 0.0, Vector2(1.0, 0.35))
+		draw_circle(Vector2.ZERO, p["r"] * 1.2, Color(0, 0, 0, 0.25))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		if p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0), atan2(p["vy"], p["vx"]), int(gtime * p.get("vfx_fps", 20.0))):
+			pass
+		elif p["tex"] != "":
+			var tt: Texture2D = fx.tex(p["tex"])
+			var ang: float = atan2(p["vy"], p["vx"]) if p["spin"] == 0.0 else p["dist"] * 0.03 * p["spin"]
+			var sc: float = p["tsize"] / tt.get_size().x
+			draw_set_transform(pos, ang, Vector2(sc, sc))
+			draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		else:
+			draw_line(pos, pos - Vector2(p["vx"], p["vy"]) * 0.03, pc, p["r"] * 1.2)
+			draw_circle(pos, p["r"] * 1.8, Color(pc.r, pc.g, pc.b, 0.25))
+			draw_circle(pos, p["r"] * 0.8, Color(1, 1, 1, 0.95))
+	fx.draw_over(self)
+	for tx in txt:
+		var life: float = tx.get("life", 0.8)
+		var age: float = life - tx["t"]
+		var pop := 1.0 + 0.9 * maxf(0.0, 1.0 - age * 8.0)
+		var tsz := int(tx.get("sz", 15) * pop)
+		var tc: Color = tx["c"]
+		tc.a = minf(1.0, tx["t"] * 4.0)
+		var rise: float = tx.get("gy", tx["y"] + 50.0) - 50.0 - tx["y"]
+		var sp: Vector2 = head(tx["x"], tx.get("gy", tx["y"] + 50.0), 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(tx["x"], tx["y"])
+		screen_begin()
+		UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+		world_begin()
+	draw_fog()
+	draw_crosshair()
+	# daqui em diante, interface fixa na tela (não treme nem dá zoom)
+	draw_set_transform_matrix(transform.affine_inverse())
+	if not render3d:
+		atmos.draw(self, cam - CENTER)
+		draw_vignette()
+	fx.draw_screen(self)
+	if not render3d:
+		draw_offscreen()
+	if mode == "ffa":
+		BOARD.top_ffa(self)
+	elif mode == "3x3":
+		BOARD.top_3x3(self)
+	elif mode == "treino":
+		draw_training_hud()
+	else:
+		UI.top_bars(self)
+	UI.hud(self)
+	BOARD.feed(self)
+	draw_combo()
+	if P[0].hp <= 0.0 and mode in ["ffa", "3x3"] and state == "play" and round_end_t < 0.0:
+		draw_rect(Rect2(0, 420, 960, 44), Color(0, 0, 0, 0.5))
+		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  volta no próximo round" % spect_target().pname, Vector2(0, 448), 16, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+
+	if state == "over":
+		draw_rect(Rect2(0, 330, 960, 50), Color(0, 0, 0, 0.45))
+		draw_text(msg, Vector2(0, 366), 30, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		if msg_t > 0.35:
+			UI.text(self, "ESPAÇO continua", Vector2(0, 396), 11, Color(1, 1, 1, 0.55 + 0.25 * sin(gtime * 4.0)), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	var final_over: bool = state == "over" and (mode in ["3x3", "ffa"] or score[0] >= int(gv("rounds_para_vencer_1x1", 2)) or score[1] >= int(gv("rounds_para_vencer_1x1", 2)))
+	fx.draw_banners(self)
+	if mode != "treino" and ((Input.is_key_pressed(KEY_TAB) and not chat_open) or force_board or (final_over and msg_t < 3.0)):
+		BOARD.board(self)
+	if card_open:
+		UIC.draw(self)
+	if settings.get("mostrar_fps", false):
+		UI.text(self, "%d FPS" % Engine.get_frames_per_second(), Vector2(6, 596), 10, Color(0.7, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT, 80.0, true)
+	if pause_open:
+		UIPA.draw(self)
+	if pick_open:
+		UIP.draw(self)
+	if adm_open:
+		UIA.draw(self)
+	elif is_adm and state == "play":
+		UI.text(self, "F1 painel ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# obstáculos com a arte recortada da própria arena (pilar e bloco de pedra)
+func draw_obstacle(ob: Dictionary, shadow_only: bool = false, tint: Color = Color.WHITE) -> void:
+	var r: Rect2 = ob["r"]
+	var tipo: String = ob["tipo"]
+	var esc: float = ob.get("escala", 1.0)
+	var tex: Texture2D = obstacle_tex(tipo, str(ob.get("mat", "")))
+	var is_prop := prop_tex.has(tipo)
+	# altura do desenho (para a transparência quando o jogador passa atrás)
+	var hgt: float = 125.0 if tipo == "pilar" else 100.0
+	if tex != null:
+		hgt = tex.get_size().y * (r.size.x * 1.12 * esc / tex.get_size().x)
+	var a := tint.a
+	if P.size() > 0 and state != "editor" and not ob.get("plano", false):
+		var p0: Fighter = P[0]
+		if p0.y < r.end.y and p0.y > r.end.y - hgt and p0.x > r.position.x - 24.0 and p0.x < r.end.x + 24.0:
+			a *= 0.45
+	# sombra de contato no chão (desenhada antes de tudo, junto com a sombra projetada)
+	if shadow_only:
+		draw_set_transform(Vector2(r.get_center().x, r.end.y - 2.0), 0.0, Vector2(1.0, 0.32))
+		draw_circle(Vector2.ZERO, r.size.x * 0.6 * esc, Color(0, 0, 0, 0.22))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if tex == null:
+		if not shadow_only:
+			draw_rect(Rect2(r.position.x, r.end.y - hgt, r.size.x, hgt), Color(0.6 * tint.r, 0.52 * tint.g, 0.45 * tint.b, a))
+		return
+	var ts := tex.get_size()
+	# muro: vários blocos em fila no lado mais comprido
+	var n := 1
+	if tipo == "muro":
+		n = maxi(1, int(round(r.size.y / (r.size.x * 0.9)))) if r.size.y > r.size.x else maxi(1, int(round(r.size.x / 56.0)))
+	var vertical := tipo == "muro" and r.size.y > r.size.x
+	for k in range(n):
+		var w: float = r.size.x if vertical else r.size.x / float(n)
+		var sc := w * 1.12 * esc / ts.x
+		var foot_y: float = r.position.y + r.size.y * (float(k) + 1.0) / float(n) if vertical else r.end.y
+		var cx: float = r.get_center().x if vertical else r.position.x + w * (float(k) + 0.5)
+		var sz := ts * sc
+		if ob.get("plano", false):
+			# visto de cima (como o selo): achata para deitar no chão
+			sz.y *= float(PROP_INFO.get(tipo, {}).get("achatar", 1.0))
+			foot_y = r.get_center().y + sz.y * 0.5 - 4.0   # plano: a imagem fica centrada no retângulo do chão
+		if shadow_only:
+			draw_cast_shadow(tex, Vector2(cx, foot_y + 2.0), sz, false, 0.42)
+			continue
+		var lc := light_at(cx, foot_y)
+		if is_prop and ob.get("luz", "") != "":
+			lc = Color(maxf(lc.r, 1.0), maxf(lc.g, 1.0), maxf(lc.b, 1.0))
+		draw_texture_rect(tex, Rect2(Vector2(cx - sz.x * 0.5, foot_y + 4.0 - sz.y), sz), false, Color(lc.r * tint.r, lc.g * tint.g, lc.b * tint.b, a))
+
+
+# setas na borda da tela apontando para inimigos fora da visão
+func draw_offscreen() -> void:
+	if P.is_empty():
+		return
+	var scr := Rect2(18, 70, 924, 440)
+	for o in P:
+		if o.team == P[0].team or o.hp <= 0.0 or not seen_by(P[0].team, o):
+			continue
+		var sp: Vector2 = transform * Vector2(o.x, o.y - 30.0)
+		if screen_rect().has_point(sp):
+			continue
+		var c := Vector2(480, 300)
+		var d := sp - c
+		var k := minf(absf((scr.size.x * 0.5) / maxf(absf(d.x), 0.001)), absf((scr.size.y * 0.5) / maxf(absf(d.y), 0.001)))
+		var at := c + d * k
+		var ang := d.angle()
+		var col := team_col(o)
+		var pts := PackedVector2Array([at + Vector2(14, 0).rotated(ang), at + Vector2(-8, -9).rotated(ang), at + Vector2(-8, 9).rotated(ang)])
+		draw_colored_polygon(pts, col)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
+		UI.text(self, "%dm" % int(d.length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
+
+
+func draw_combo() -> void:
+	if combo_n < 2:
+		return
+	var k := clampf(combo_left / COMBO_WINDOW, 0.0, 1.0)
+	var heat := minf(1.0, combo_n / 20.0)
+	var col := Color.from_hsv(0.13 - heat * 0.13, 0.75 + heat * 0.25, 1.0)
+	var sz := int((34.0 + minf(combo_n, 30) * 1.2) * (1.0 + combo_pop * 0.5))
+	var x := 820.0
+	var y := 170.0
+	var wob := sin(Time.get_ticks_msec() / 40.0) * heat * 3.0
+	UI.text(self, "x%d" % combo_n, Vector2(x - 100.0 + wob, y), sz, col, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
+	UI.text(self, "COMBO", Vector2(x - 100.0, y + 22.0), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
+	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0, 5.0), Color(0, 0, 0, 0.7))
+	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0 * k, 5.0), col)

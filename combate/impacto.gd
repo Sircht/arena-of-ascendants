@@ -1,0 +1,146 @@
+extends RefCounted
+# ---------------------------------------------------------------- impacto (EFEITO)
+# Tudo o que o combate MOSTRA ou TOCA, sem mudar o resultado da luta:
+# partículas (g.fx), sons (g.sfx), textos/números flutuantes (g.ft), banners,
+# hitstop, tremor de tela, zoom e o contador de combo do jogador.
+# Quem decide QUANDO chamar é combate/combate.gd (a regra). Aqui só se decide COMO fica.
+# Para trocar cor, tamanho de número, som ou intensidade de tremor: mexa aqui.
+# Nada aqui deve alterar hp, cd, ult ou status de lutador.
+
+
+# som posicional: o volume dos próximos sons depende da distância do alvo à câmera
+static func preparar_som(g, t) -> void:
+	g.sfx.bias = g.dist_db(t.x, t.y)
+
+
+static func limpar_som(g) -> void:
+	g.sfx.bias = 0.0
+
+
+static func critico(g, t) -> void:
+	g.ft(t, "CRÍTICO!", Color(1, 0.4, 0.2), 18, 0.7)
+
+
+static func esquiva(g, t, near: bool) -> void:
+	g.ft(t, "ESQUIVA PERFEITA!", Color(0.5, 1, 1), 20, 1.0)
+	g.sfx.play("dodge")
+	g.fx.ring(t.x, t.y + 12.0, 34.0, Color(0.5, 1, 1), 0.3, 3.0)
+	g.fx.ring(t.x, t.y + 12.0, 70.0, Color(1, 1, 1), 0.45, 2.0)
+	if near:
+		g.fx.slow(0.28, 0.25)
+		g.fx.screen(Color(0.5, 1, 1), 0.12)
+	if t == g.P[0]:
+		g.fx.punch_zoom(1.08, Vector2(t.x, t.y), 0.25)
+
+
+static func parry(g, t, near: bool) -> void:
+	g.ft(t, "PARRY!", Color(1, 0.85, 0.3), 26, 1.0)
+	g.sfx.play("parry")
+	g.fx.ring(t.x, t.y, 44.0, Color(1, 0.9, 0.5), 0.35, 5.0)
+	g.fx.burst(t.x + cos(t.f) * 24.0, t.y - 10.0, Color(1, 0.95, 0.6), 16, 280.0, 0.3, 2.5)
+	if near:
+		g.fx.slow(0.35, 0.15)
+		g.fx.screen(Color(1, 0.95, 0.7), 0.25)
+		g.fx.punch_zoom(1.15, Vector2(t.x, t.y), 0.35)
+		g.fx.add_shake(6.0)
+		g.fx.stop(0.1)
+	if t == g.P[0]:
+		g.fx.banner("PARRY!", Color(1, 0.85, 0.3), 46, 0.8, 170.0)
+
+
+static func bloqueio(g, t) -> void:
+	g.ft(t, "bloqueado", Color.GRAY)
+	g.sfx.play("block")
+	g.fx.burst(t.x + cos(t.f) * 22.0, t.y - 10.0, Color(1, 0.9, 0.6), 6, 180.0, 0.2, 2.0)
+
+
+# golpe que entrou: som, empurrão de câmera, estrelinha, combo do jogador, faíscas, hitstop, número de dano
+static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
+	var snd: String = o.get("snd", "hit")
+	if snd != "":
+		g.sfx.play(snd, 0.0, 1.0 - minf(0.3, n * 0.01))
+	if s != null and near:
+		g.fx.kick(atan2(t.y - s.y, t.x - s.x), minf(9.0, 2.0 + n * 0.3))
+	# estrelinha de impacto nos golpes que não são dano contínuo (maior quanto mais forte)
+	if not o.get("dot", false) and n >= 4.0 and near:
+		g.fx.anim("brilho_hit", t.x + randf_range(-6, 6), t.y - 34.0 + randf_range(-6, 6), clampf(34.0 + n * 2.2, 40.0, 96.0), {"fps": 24.0, "rot": randf() * TAU})
+	if t == g.P[0]:
+		g.sfx.play("hurt")
+		g.fx.screen(Color(0.9, 0.1, 0.1), minf(0.4, 0.1 + n * 0.01))
+		if g.combo_n >= 3:
+			g.ft(t, "combo quebrado", Color(0.7, 0.7, 0.75), 12)
+		g.combo_n = 0
+		g.combo_left = 0.0
+	elif s == g.P[0]:
+		g.combo_n += 1
+		g.combo_left = g.COMBO_WINDOW
+		g.combo_pop = 1.0
+		g.best_combo = maxi(g.best_combo, g.combo_n)
+		# o "tick" de acerto sobe de tom a cada golpe do combo
+		g.sfx.play("confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
+		if g.combo_n in [5, 10, 15, 20, 30]:
+			var names := {5: "BOA!", 10: "INSANO!", 15: "IMPARÁVEL!", 20: "DIVINO!", 30: "LENDÁRIO!"}
+			g.fx.banner(names[g.combo_n], Color.from_hsv(fmod(0.12 + g.combo_n * 0.04, 1.0), 0.8, 1.0), 40, 0.9, 150.0)
+			g.sfx.play("ultready", -4.0, 1.0 + g.combo_n * 0.01)
+	g.fx.burst(t.x, t.y - 10.0, Color(1, 0.88, 0.65), clampi(int(n), 3, 16), 150.0 + n * 5.0, 0.3, 2.5)
+	# impacto: faíscas na direção do golpe, estrelinha branca, clarão e uma pausa curtinha (hitstop)
+	var hit_a := atan2(t.y - s.y, t.x - s.x) if s != null and s != t else randf() * TAU
+	var hcol: Color = g.UI.CLS_COL.get(s.cls, Color(1, 0.85, 0.5)) if s != null else Color(1, 0.85, 0.5)
+	if n >= 3.0 and not o.get("dot", false):
+		g.fx.sparks(t.x, t.y - 14.0, hit_a, hcol.lightened(0.3), clampi(int(4 + n * 0.4), 5, 14), 300.0 + n * 8.0)
+		g.fx.ring(t.x, t.y - 14.0, 16.0 + minf(20.0, n), Color(1, 1, 1), 0.12, 3.0)
+		g.fx.light(t.x, t.y + 8.0, 34.0 + minf(40.0, n * 1.5), hcol, 0.18)
+		if s != null and s != t and (s == g.P[0] or t == g.P[0]):
+			g.fx.stop(clampf(0.02 + n * 0.0016, 0.02, 0.065))
+		if n >= 10.0 and near:
+			g.sfx.play("heavy", -10.0, 1.25)
+	if near:
+		if n >= 12.0:
+			g.fx.add_shake(minf(8.0, n * 0.25))
+		if n >= 20.0:
+			g.fx.stop(0.06)
+	# número de dano: cresce com o golpe; golpes grandes ficam dourados com "!"
+	var big := n >= 20.0
+	var ncol := Color(1, 0.82, 0.3) if big else (Color(1, 0.55, 0.5) if t == g.P[0] else Color.WHITE)
+	if not near and not big:
+		ncol.a = 0.75
+	if g.settings.get("numeros_dano", true):
+		g.ft(t, str(int(round(n))) + ("!" if big else ""), ncol, clampi(14 + int(n * 0.6), 14, 36), 0.9 if big else 0.75)
+
+
+# atordoado / congelado / preso
+static func controle(g, t, k: String) -> void:
+	var label := "ATORDOADO"
+	if k == "frz":
+		label = "CONGELADO"
+	elif k == "root":
+		label = "PRESO"
+	g.ft(t, label, Color(1, 1, 0.5))
+	g.sfx.play("freeze" if k == "frz" else "stun")
+	g.fx.burst(t.x, t.y - 14.0, Color(0.7, 0.95, 1.0) if k == "frz" else Color(1, 0.95, 0.4), 10, 160.0, 0.4, 2.5)
+
+
+# "+N" de vida ao abater (cartas)
+static func cura(g, t, valor: float) -> void:
+	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 16)
+
+
+# queda no 3x3 / ffa: explosão, som de abate e banners (a sequência g.streak_n já foi contada pela regra)
+static func morte(g, t, killer, helpers: Array) -> void:
+	g.fx.burst(t.x, t.y - 14.0, g.UI.CLS_COL[t.cls], 24, 300.0, 0.6, 3.0)
+	g.fx.ring(t.x, t.y + 10.0, 80.0, Color(1, 0.9, 0.5), 0.5, 5.0)
+	g.sfx.bias = g.dist_db(t.x, t.y)
+	g.sfx.play("kill")
+	if killer == g.P[0]:
+		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
+		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
+		g.fx.slow(0.4, 0.3)
+		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
+		g.fx.add_shake(8.0)
+		g.sfx.play("killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
+	elif helpers.has(g.P[0]):
+		g.fx.banner("ASSISTÊNCIA", Color(0.6, 0.9, 1.0), 26, 0.9, 170.0)
+	elif t == g.P[0]:
+		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
+		g.fx.screen(Color(0.4, 0, 0), 0.5)
+		g.sfx.play("round_lose", -4.0)

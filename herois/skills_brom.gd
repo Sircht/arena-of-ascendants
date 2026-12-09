@@ -1,0 +1,121 @@
+extends RefCounted
+# BROM: tanque de martelo. Bater e apanhar enche a FÚRIA (a barra da ult).
+# Com a Fúria no máximo, R transforma Brom no Colosso: maior, mais forte, resistente e imparável.
+# Os números vêm de data/balance.json -> "brom".
+
+const COL := Color(1.0, 0.55, 0.25)
+const RAGE := Color(1.0, 0.25, 0.15)
+
+
+static func act(g, m) -> void:
+	if m.pe and m.cd["e"] <= 0.0:
+		e_roar(g, m)
+	elif m.pq and m.cd["q"] <= 0.0:
+		q_slam(g, m)
+	elif m.pr and g.ult_ready(m) and m.rage_t <= 0.0:
+		r_colossus(g, m)
+	elif m.fire and m.cd["b"] <= 0.0:
+		basic(g, m)
+
+
+# ---- Botão esquerdo: duas marteladas (a segunda é pesada e atordoa rapidinho).
+# Transformado: as marteladas viram ondas de choque maiores.
+static func basic(g, m) -> void:
+	var S: Dictionary = g.sk(m, "b")
+	if m.combo_t <= 0.0:
+		m.combo = 0
+	var last: bool = m.combo == 1
+	m.combo = (m.combo + 1) % 2
+	m.combo_t = 1.0
+	var rage: bool = m.rage_t > 0.0
+	var R: Dictionary = g.sk(m, "r")
+	m.lock = S.get("recarga_final", 0.55) if last else S.get("recarga", 0.38)
+	if rage:
+		m.lock *= R.get("ataque_mais_rapido", 0.85)
+	m.lmv = 0.15
+	m.cd["b"] = m.lock
+	g.set_sp(m, ["atk3", "atk4"] if last else ["wind", "atk1"], m.lock)
+	var r: float = S.get("raio_final", 84.0) if last else S.get("raio", 72.0)
+	if rage:
+		r *= R.get("alcance_transformado", 1.35)
+	var arc: float = deg_to_rad(S.get("arco_final", 150.0) if last else S.get("arco", 120.0))
+	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.14 if last else 0.1,
+		"dmg": S.get("dano_final", 15.0) if last else S.get("dano", 9.0),
+		"stun": S.get("atordoa_final", 0.3) if last else 0.0,
+		"kb": S.get("empurrao_final", 320.0) if last else S.get("empurrao", 90.0), "col": RAGE if rage else COL,
+		"fx": "quake" if (last or rage) else "slash", "snd": "heavy" if last else "hit",
+		"vfx": {"nm": "impacto_fogo", "w": r * (2.2 if rage else 1.8), "anchor": "b", "oy": 16.0, "fps": 14.0}
+			if (last or rage) else {"nm": "slash_branco", "w": r * 1.5, "fps": 20.0, "oy": -10.0}})
+	var adv: float = S.get("avanco", 260.0)
+	m.kx += cos(m.f) * adv
+	m.ky += sin(m.f) * adv
+	g.sfx.play("swing_big" if last else "swing", 0.0, 0.8 if last else 0.9)
+	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, RAGE if rage else COL, 0.24 if last else 0.18)
+
+
+# ---- Q: Terremoto: crava o martelo no chão, área em volta que deixa lento
+static func q_slam(g, m) -> void:
+	var S: Dictionary = g.sk(m, "q")
+	m.cd["q"] = S.get("recarga", 6.0)
+	m.lock = 0.6
+	m.lmv = 0.0
+	m.armor = maxf(m.armor, 0.6)
+	g.set_sp(m, ["wind", "wind", "atk4", "atk3"], 0.6)
+	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * 24.0, "y": m.y + sin(m.f) * 24.0, "r": S.get("raio", 135.0),
+		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 16.0), "slow": S.get("lentidao", 1.6),
+		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
+		"vfx": {"nm": "impacto_fogo", "w": S.get("raio", 135.0) * 2.0, "anchor": "b", "oy": 20.0, "fps": 12.0}})
+	g.sfx.play("charge", -4.0, 0.5)
+
+
+# ---- E: Rugido: fica imparável, se cura um pouco, ganha Fúria e deixa lento quem está perto
+static func e_roar(g, m) -> void:
+	var S: Dictionary = g.sk(m, "e")
+	m.cd["e"] = S.get("recarga", 9.0)
+	m.armor = maxf(m.armor, S.get("duracao", 2.0))
+	m.hp = minf(m.maxhp, m.hp + m.maxhp * S.get("cura", 0.08))
+	m.ult = minf(100.0, m.ult + S.get("furia", 15.0))
+	var rr: float = S.get("raio", 160.0)
+	for f in g.enemies(m):
+		if f.hp > 0.0 and g.hyp(f.x - m.x, f.y - m.y) < rr:
+			f.slow = maxf(f.slow, S.get("lentidao", 1.2))
+	g.set_sp(m, ["wind"], 0.3)
+	m.lock = 0.3
+	m.lmv = 0.0
+	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
+	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
+	g.sfx.play("guard", -2.0, 0.6)
+	g.sfx.play("slam", -8.0, 0.7)
+
+
+# ---- R: Colosso de Fúria: transformação. Salta no lugar e esmaga em volta.
+static func r_colossus(g, m) -> void:
+	var S: Dictionary = g.sk(m, "r")
+	g.spend_ult(m)
+	m.rage_t = S.get("duracao", 8.0)
+	m.armor = maxf(m.armor, m.rage_t)
+	m.hp = minf(m.maxhp, m.hp + m.maxhp * S.get("cura", 0.15))
+	m.lock = 0.6
+	m.lmv = 0.0
+	m.jump = 0.45
+	m.jump_len = 0.45
+	g.set_sp(m, ["wind", "dash", "atk4", "atk3"], 0.6)
+	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
+		"dmg": S.get("dano", 24.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
+		"vfx": {"nm": "impacto_fogo", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
+	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
+	g.sfx.play("ultcast")
+	g.fx.ring(m.x, m.y + 14.0, 90.0, RAGE, 0.5, 6.0)
+	g.fx.burst(m.x, m.y - 20.0, RAGE, 30, 260.0, 0.6, 4.0, -80.0)
+
+
+# ---- Shift: Avalanche: corrida de ombro curta que empurra (o empurrão está em main.gd -> upd)
+static func shift(g, m, a: float) -> void:
+	var S: Dictionary = g.sk(m, "s")
+	var sp: float = S.get("velocidade", 560.0)
+	m.dash = S.get("duracao", 0.14)
+	m.steer = true
+	m.inv = 0.1
+	m.dvx = cos(a) * sp
+	m.dvy = sin(a) * sp
+	g.sfx.play("dash", 0.0, 0.8)

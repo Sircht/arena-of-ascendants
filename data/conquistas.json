@@ -1,0 +1,588 @@
+{
+  "_LEIA": "Conquistas e maestria. Cada conquista libera um título que você escolhe na aba CONQUISTAS do hub. stat é o que é contado (veja a lista em _stats), meta é quanto precisa. Edite à vontade: o jogo lê este arquivo ao abrir.",
+  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, 3x3_sem_morrer, missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk)",
+  "conquistas": [
+    {
+      "id": "primeira",
+      "titulo": "Desafiante",
+      "desc": "Jogue sua primeira partida",
+      "stat": "partidas",
+      "meta": 1
+    },
+    {
+      "id": "parry_10",
+      "titulo": "Muralha",
+      "desc": "Faça 10 parries",
+      "stat": "parries",
+      "meta": 10
+    },
+    {
+      "id": "parry_50",
+      "titulo": "Mestre do Parry",
+      "desc": "Faça 50 parries",
+      "stat": "parries",
+      "meta": 50
+    },
+    {
+      "id": "fio_1",
+      "titulo": "Por um Fio",
+      "desc": "Vença uma partida com menos de 15% de vida",
+      "stat": "por_um_fio",
+      "meta": 1
+    },
+    {
+      "id": "fio_5",
+      "titulo": "Coração de Ferro",
+      "desc": "Vença 5 partidas com menos de 15% de vida",
+      "stat": "por_um_fio",
+      "meta": 5
+    },
+    {
+      "id": "esquiva_25",
+      "titulo": "Intocável",
+      "desc": "Faça 25 esquivas perfeitas",
+      "stat": "esquivas",
+      "meta": 25
+    },
+    {
+      "id": "impecavel",
+      "titulo": "Impecável",
+      "desc": "Vença um round sem tomar dano",
+      "stat": "impecavel",
+      "meta": 1
+    },
+    {
+      "id": "virada",
+      "titulo": "Virada Épica",
+      "desc": "Vença uma melhor de 3 depois de perder o 1º round",
+      "stat": "viradas",
+      "meta": 1
+    },
+    {
+      "id": "abates_100",
+      "titulo": "Caçador",
+      "desc": "100 abates",
+      "stat": "abates",
+      "meta": 100
+    },
+    {
+      "id": "abates_500",
+      "titulo": "Carrasco",
+      "desc": "500 abates",
+      "stat": "abates",
+      "meta": 500
+    },
+    {
+      "id": "assist_100",
+      "titulo": "Parceiro Fiel",
+      "desc": "100 assistências",
+      "stat": "assistencias",
+      "meta": 100
+    },
+    {
+      "id": "vitorias_10",
+      "titulo": "Vencedor",
+      "desc": "Vença 10 partidas",
+      "stat": "vitorias",
+      "meta": 10
+    },
+    {
+      "id": "vitorias_50",
+      "titulo": "Campeão da Arena",
+      "desc": "Vença 50 partidas",
+      "stat": "vitorias",
+      "meta": 50
+    },
+    {
+      "id": "ult_20",
+      "titulo": "Ultimato",
+      "desc": "20 abates com a ultimate",
+      "stat": "abates_ult",
+      "meta": 20
+    },
+    {
+      "id": "triplo",
+      "titulo": "Massacre",
+      "desc": "Faça um abate triplo no 3x3",
+      "stat": "abates_triplos",
+      "meta": 1
+    },
+    {
+      "id": "combo_15",
+      "titulo": "Imparável",
+      "desc": "Combo de 15 golpes",
+      "stat": "maior_combo",
+      "meta": 15
+    },
+    {
+      "id": "sequencia_5",
+      "titulo": "Em Chamas",
+      "desc": "5 vitórias seguidas",
+      "stat": "melhor_sequencia",
+      "meta": 5
+    },
+    {
+      "id": "partidas_100",
+      "titulo": "Veterano",
+      "desc": "Jogue 100 partidas",
+      "stat": "partidas",
+      "meta": 100
+    },
+    {
+      "id": "abates_1000",
+      "titulo": "Ceifador",
+      "desc": "1000 abates",
+      "stat": "abates",
+      "meta": 1000
+    },
+    {
+      "id": "vitorias_100",
+      "titulo": "Imortal da Arena",
+      "desc": "Vença 100 partidas",
+      "stat": "vitorias",
+      "meta": 100
+    },
+    {
+      "id": "partidas_500",
+      "titulo": "Morador da Arena",
+      "desc": "Jogue 500 partidas",
+      "stat": "partidas",
+      "meta": 500
+    },
+    {
+      "id": "dano_100k",
+      "titulo": "Destruidor",
+      "desc": "Cause 100 mil de dano no total",
+      "stat": "dano_total",
+      "meta": 100000
+    },
+    {
+      "id": "parry_200",
+      "titulo": "Espelho Vivo",
+      "desc": "Faça 200 parries",
+      "stat": "parries",
+      "meta": 200
+    },
+    {
+      "id": "esquiva_100",
+      "titulo": "Fantasma",
+      "desc": "Faça 100 esquivas perfeitas",
+      "stat": "esquivas",
+      "meta": 100
+    },
+    {
+      "id": "combo_30",
+      "titulo": "Divino",
+      "desc": "Combo de 30 golpes",
+      "stat": "maior_combo",
+      "meta": 30
+    },
+    {
+      "id": "sequencia_10",
+      "titulo": "Inabalável",
+      "desc": "10 vitórias seguidas",
+      "stat": "melhor_sequencia",
+      "meta": 10
+    },
+    {
+      "id": "fio_20",
+      "titulo": "Sete Vidas",
+      "desc": "Vença 20 partidas com menos de 15% de vida",
+      "stat": "por_um_fio",
+      "meta": 20
+    },
+    {
+      "id": "virada_10",
+      "titulo": "Rei da Virada",
+      "desc": "Vença 10 melhores de 3 depois de perder o 1º round",
+      "stat": "viradas",
+      "meta": 10
+    },
+    {
+      "id": "impecavel_10",
+      "titulo": "Sem Arranhões",
+      "desc": "Vença 10 rounds sem tomar dano",
+      "stat": "impecavel",
+      "meta": 10
+    },
+    {
+      "id": "ult_100",
+      "titulo": "Apocalíptico",
+      "desc": "100 abates com a ultimate",
+      "stat": "abates_ult",
+      "meta": 100
+    },
+    {
+      "id": "ult_multi",
+      "titulo": "Chuva de Fogo",
+      "desc": "Abata 2 inimigos com a ultimate em menos de 2,5s",
+      "stat": "ult_multipla",
+      "meta": 1
+    },
+    {
+      "id": "duplo_10",
+      "titulo": "Dose Dupla",
+      "desc": "10 abates duplos",
+      "stat": "abates_duplos",
+      "meta": 10
+    },
+    {
+      "id": "triplo_10",
+      "titulo": "Tempestade",
+      "desc": "10 abates triplos",
+      "stat": "abates_triplos",
+      "meta": 10
+    },
+    {
+      "id": "massacre",
+      "titulo": "Massacre Total",
+      "desc": "4 abates seguidos sem parar",
+      "stat": "massacres",
+      "meta": 1
+    },
+    {
+      "id": "massacre_10",
+      "titulo": "Pesadelo Vivo",
+      "desc": "10 massacres (4 abates seguidos)",
+      "stat": "massacres",
+      "meta": 10
+    },
+    {
+      "id": "sangue_1",
+      "titulo": "Primeiro Sangue",
+      "desc": "Faça o primeiro abate da partida",
+      "stat": "primeiro_sangue",
+      "meta": 1
+    },
+    {
+      "id": "sangue_25",
+      "titulo": "Sempre o Primeiro",
+      "desc": "Faça o primeiro abate da partida 25 vezes",
+      "stat": "primeiro_sangue",
+      "meta": 25
+    },
+    {
+      "id": "vinganca_1",
+      "titulo": "Vingador",
+      "desc": "Abata quem te derrubou por último",
+      "stat": "vingancas",
+      "meta": 1
+    },
+    {
+      "id": "vinganca_25",
+      "titulo": "Rancoroso",
+      "desc": "25 vinganças",
+      "stat": "vingancas",
+      "meta": 25
+    },
+    {
+      "id": "frio_1",
+      "titulo": "Sangue Frio",
+      "desc": "Abata alguém com menos de 10% de vida",
+      "stat": "abates_sangue_frio",
+      "meta": 1
+    },
+    {
+      "id": "frio_25",
+      "titulo": "Nervos de Aço",
+      "desc": "25 abates com menos de 10% de vida",
+      "stat": "abates_sangue_frio",
+      "meta": 25
+    },
+    {
+      "id": "contra_1",
+      "titulo": "Contra-Golpe",
+      "desc": "Abata alguém até 2,5s depois de um parry",
+      "stat": "contra_ataques",
+      "meta": 1
+    },
+    {
+      "id": "contra_30",
+      "titulo": "Mestre do Contra-Ataque",
+      "desc": "30 abates logo depois de um parry",
+      "stat": "contra_ataques",
+      "meta": 30
+    },
+    {
+      "id": "ricochete_1",
+      "titulo": "Tabelinha",
+      "desc": "Abata alguém com um tiro que ricocheteou",
+      "stat": "abates_ricochete",
+      "meta": 1
+    },
+    {
+      "id": "ricochete_25",
+      "titulo": "Geômetra",
+      "desc": "25 abates com ricochete",
+      "stat": "abates_ricochete",
+      "meta": 25
+    },
+    {
+      "id": "espinhos_1",
+      "titulo": "Toque Proibido",
+      "desc": "Abata alguém com dano de espinhos",
+      "stat": "abates_espinhos",
+      "meta": 1
+    },
+    {
+      "id": "espinhos_25",
+      "titulo": "Ouriço",
+      "desc": "25 abates com espinhos",
+      "stat": "abates_espinhos",
+      "meta": 25
+    },
+    {
+      "id": "zona_abate",
+      "titulo": "Empurrado pro Abismo",
+      "desc": "Leve o abate de alguém que caiu na zona",
+      "stat": "abates_zona",
+      "meta": 1
+    },
+    {
+      "id": "zona_morte",
+      "titulo": "Turista",
+      "desc": "Morra para a zona (ela fecha, viu?)",
+      "stat": "mortes_zona",
+      "meta": 1
+    },
+    {
+      "id": "zona_morte_20",
+      "titulo": "Ignora o Mapa",
+      "desc": "Morra para a zona 20 vezes",
+      "stat": "mortes_zona",
+      "meta": 20
+    },
+    {
+      "id": "ffa_1",
+      "titulo": "Último de Pé",
+      "desc": "Vença uma partida de todos contra todos",
+      "stat": "ffa_vitorias",
+      "meta": 1
+    },
+    {
+      "id": "ffa_25",
+      "titulo": "Rei do Caos",
+      "desc": "Vença 25 partidas de todos contra todos",
+      "stat": "ffa_vitorias",
+      "meta": 25
+    },
+    {
+      "id": "ffa_top3_20",
+      "titulo": "Sempre no Pódio",
+      "desc": "Fique no top 3 do todos contra todos 20 vezes",
+      "stat": "ffa_top3",
+      "meta": 20
+    },
+    {
+      "id": "ffa_imortal",
+      "titulo": "Intocado",
+      "desc": "Vença um todos contra todos sem morrer nenhuma vez",
+      "stat": "ffa_imortal",
+      "meta": 1
+    },
+    {
+      "id": "ffa_fenix",
+      "titulo": "Fênix",
+      "desc": "Vença um todos contra todos depois de estar em último",
+      "stat": "ffa_fenix",
+      "meta": 1
+    },
+    {
+      "id": "ffa_20",
+      "titulo": "Moedor",
+      "desc": "Faça 20 abates numa partida de todos contra todos",
+      "stat": "ffa_20_abates",
+      "meta": 1
+    },
+    {
+      "id": "cartas_100",
+      "titulo": "Colecionador",
+      "desc": "Escolha 100 cartas",
+      "stat": "cartas",
+      "meta": 100
+    },
+    {
+      "id": "lendaria_25",
+      "titulo": "Abençoado",
+      "desc": "Escolha 25 cartas lendárias",
+      "stat": "cartas_lendarias",
+      "meta": 25
+    },
+    {
+      "id": "build_divina",
+      "titulo": "Build Divina",
+      "desc": "Tenha 3 cartas lendárias na mesma partida",
+      "stat": "build_divina",
+      "meta": 1
+    },
+    {
+      "id": "3x3_sem_morrer",
+      "titulo": "Pilar do Time",
+      "desc": "Vença um 3x3 sem morrer",
+      "stat": "3x3_sem_morrer",
+      "meta": 1
+    },
+    {
+      "id": "war_k_100",
+      "titulo": "Quebra-Escudos",
+      "desc": "100 abates com Valeron",
+      "stat": "heroi:war:k",
+      "meta": 100
+    },
+    {
+      "id": "war_w_50",
+      "titulo": "Rocha Inquebrável",
+      "desc": "50 vitórias com Valeron",
+      "stat": "heroi:war:w",
+      "meta": 50
+    },
+    {
+      "id": "arc_k_100",
+      "titulo": "Olho de Falcão",
+      "desc": "100 abates com Lyra",
+      "stat": "heroi:arc:k",
+      "meta": 100
+    },
+    {
+      "id": "arc_w_50",
+      "titulo": "Flecha Certeira",
+      "desc": "50 vitórias com Lyra",
+      "stat": "heroi:arc:w",
+      "meta": 50
+    },
+    {
+      "id": "mag_k_100",
+      "titulo": "Arcanista",
+      "desc": "100 abates com Thalion",
+      "stat": "heroi:mag:k",
+      "meta": 100
+    },
+    {
+      "id": "mag_w_50",
+      "titulo": "Senhor do Gelo",
+      "desc": "50 vitórias com Thalion",
+      "stat": "heroi:mag:w",
+      "meta": 50
+    },
+    {
+      "id": "dk_k_100",
+      "titulo": "Mão das Sombras",
+      "desc": "100 abates com Nyxar",
+      "stat": "heroi:dk:k",
+      "meta": 100
+    },
+    {
+      "id": "dk_w_50",
+      "titulo": "Arauto do Vazio",
+      "desc": "50 vitórias com Nyxar",
+      "stat": "heroi:dk:w",
+      "meta": 50
+    },
+    {
+      "id": "ffa_rounds_10",
+      "titulo": "Sobrevivente",
+      "desc": "Seja o último de pé em 10 rounds do todos contra todos",
+      "stat": "ffa_rounds",
+      "meta": 10
+    },
+    {
+      "id": "ffa_rounds_50",
+      "titulo": "Lenda do Caos",
+      "desc": "Seja o último de pé em 50 rounds do todos contra todos",
+      "stat": "ffa_rounds",
+      "meta": 50
+    },
+    {
+      "id": "missoes_5",
+      "titulo": "Disciplinado",
+      "desc": "Complete 5 missões do dia",
+      "stat": "missoes",
+      "meta": 5
+    },
+    {
+      "id": "missoes_25",
+      "titulo": "Incansável",
+      "desc": "Complete 25 missões do dia",
+      "stat": "missoes",
+      "meta": 25
+    },
+    {
+      "id": "missoes_100",
+      "titulo": "Lenda Diária",
+      "desc": "Complete 100 missões do dia",
+      "stat": "missoes",
+      "meta": 100
+    }
+  ],
+  "maestria": {
+    "_LEIA": "XP de maestria por partida com cada herói. niveis = XP total para chegar em cada nível (o 1º é 0). Ao chegar no nível de titulo_nivel o jogador ganha o título 'nome do nível + de + herói'. titulos_herois: títulos próprios de cada herói por nível de maestria (o número é o nível).",
+    "niveis": [
+      0,
+      400,
+      1000,
+      2000,
+      3500,
+      5500,
+      8000
+    ],
+    "nomes": [
+      "Novato",
+      "Aprendiz",
+      "Adepto",
+      "Veterano",
+      "Mestre",
+      "Grão-Mestre",
+      "Lenda"
+    ],
+    "titulo_niveis": [
+      5,
+      7
+    ],
+    "xp_partida": 60,
+    "xp_vitoria": 120,
+    "xp_abate": 12,
+    "xp_assistencia": 6,
+    "titulos_herois": {
+      "war": {
+        "2": "Escudeiro de Valeron",
+        "3": "Punho de Ferro",
+        "4": "Muralha Viva",
+        "5": "Martelo do Norte",
+        "6": "Juramento de Aço",
+        "7": "O Bastião"
+      },
+      "arc": {
+        "2": "Aprendiz de Lyra",
+        "3": "Pés Ligeiros",
+        "4": "Caçadora de Recompensas",
+        "5": "Chuva de Penas",
+        "6": "Vento Cortante",
+        "7": "A Flecha que Não Erra"
+      },
+      "mag": {
+        "2": "Aprendiz de Thalion",
+        "3": "Faísca Arcana",
+        "4": "Coração de Gelo",
+        "5": "Tecelão de Runas",
+        "6": "Tempestade Viva",
+        "7": "O Arquimago"
+      },
+      "dk": {
+        "2": "Iniciado de Nyxar",
+        "3": "Sussurro do Vazio",
+        "4": "Passo Sombrio",
+        "5": "Devorador de Luz",
+        "6": "Eclipse",
+        "7": "O Fim de Tudo"
+      },
+      "brom": {
+        "2": "Aprendiz de Brom",
+        "3": "Punho de Bronze",
+        "4": "Sangue Quente",
+        "5": "Muralha Viva",
+        "6": "Fúria Ancestral",
+        "7": "O Colosso"
+      }
+    }
+  }
+}

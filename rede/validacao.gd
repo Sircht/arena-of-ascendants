@@ -1,0 +1,71 @@
+extends RefCounted
+# VALIDAÇÃO DO QUE CHEGA DOS CONVIDADOS
+#
+# Regra de ouro da rede: o anfitrião é a única autoridade. O cliente (convidado) NUNCA é autoridade
+# sobre dano, recarga, posição ou resultado da partida: ele só manda intenções (direção, mira, clique,
+# teclas, escolhas do lobby, chat, nome). Tudo que chega de um convidado passa por aqui antes de ser usado.
+# Só funções estáticas, sem depender de nós da cena (dá para testar sozinho).
+
+const MX_LIM := 1.0
+const AIM_LIM := 20000.0
+
+
+# entrada do c_input: [mx, my, ax, ay, fire, eh]. Devolve [] se for inválida (o anfitrião descarta).
+static func limpar_entrada(a) -> Array:
+	if typeof(a) != TYPE_ARRAY or a.size() != 6:
+		return []
+	for x in a:
+		if not typeof(x) in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL]:
+			return []
+	var nums: Array = []
+	for i in range(4):
+		var f := float(a[i])
+		if is_nan(f) or is_inf(f):
+			return []
+		nums.append(f)
+	return [
+		clampf(nums[0], -MX_LIM, MX_LIM),
+		clampf(nums[1], -MX_LIM, MX_LIM),
+		clampf(nums[2], -AIM_LIM, AIM_LIM),
+		clampf(nums[3], -AIM_LIM, AIM_LIM),
+		bool(a[4]),
+		bool(a[5]),
+	]
+
+
+# limite de envios por peer: janela deslizante de 1 segundo guardada em `estado` (peer -> [tempos])
+static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_seg: int = 12) -> bool:
+	var tempos: Array = estado.get(peer, [])
+	tempos = tempos.filter(func(t): return agora - float(t) < 1.0)
+	if tempos.size() >= max_por_seg:
+		estado[peer] = tempos
+		return false
+	tempos.append(agora)
+	estado[peer] = tempos
+	return true
+
+
+# escolhas do lobby (c_set): só herói que existe e time 0/1
+static func escolha_valida(chave: String, valor, classes: Array) -> bool:
+	match chave:
+		"cls":
+			return typeof(valor) == TYPE_STRING and valor in classes
+		"team":
+			return typeof(valor) == TYPE_INT and (valor == 0 or valor == 1)
+	return false
+
+
+# texto vindo de convidado (chat, nome, título): sem quebras de linha nem caracteres de controle, cortado
+static func limpar_texto(s, max_len: int = 200) -> String:
+	if typeof(s) != TYPE_STRING and typeof(s) != TYPE_STRING_NAME:
+		return ""
+	var src := String(s)
+	var out := ""
+	for i in range(src.length()):
+		var c := src.unicode_at(i)
+		if c < 32 or (c >= 127 and c < 160) or c == 0x2028 or c == 0x2029:
+			continue
+		out += char(c)
+		if out.length() > max_len * 2:
+			break
+	return out.strip_edges().substr(0, max_len)

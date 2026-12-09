@@ -1,0 +1,620 @@
+extends RefCounted
+# Interface em jogo: HUD estilo RPG, barras do topo e placa de nome/título.
+
+const GOLD := Color(0.94, 0.7, 0.29)
+const PANEL := Color(0.05, 0.05, 0.09, 0.88)
+const KEYS := ["M1", "Q", "E", "R", "SHIFT"]
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2)}
+
+
+static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
+	var f := ThemeDB.fallback_font
+	if outline:
+		g.draw_string_outline(f, pos, s, align, w, size, maxi(2, size / 4), Color(0, 0, 0, 0.9))
+	g.draw_string(f, pos, s, align, w, size, col)
+
+
+# ---------------------------------------------------------------- botões elegantes
+# fonte com serifa do sistema (Georgia / Book Antiqua / Times no Windows); sem ela, usa a padrão
+static var _serif: Font = null
+
+static func serif() -> Font:
+	if _serif == null:
+		var sf := SystemFont.new()
+		sf.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Book Antiqua", "Palatino Linotype", "Georgia", "Times New Roman", "DejaVu Serif", "Liberation Serif", "serif"])
+		sf.font_weight = 600
+		sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+		_serif = sf
+	return _serif
+
+
+static func text_serif(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, spacing: int = 2) -> void:
+	# letras espaçadas (como em títulos gravados): desenha letra por letra
+	var f := serif()
+	var total := 0.0
+	for ch in s:
+		total += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + spacing
+	total -= spacing
+	var x := pos.x
+	if w > 0.0 and align == HORIZONTAL_ALIGNMENT_CENTER:
+		x = pos.x + (w - total) * 0.5
+	elif w > 0.0 and align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x = pos.x + w - total
+	for ch in s:
+		g.draw_string_outline(f, Vector2(x, pos.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 3, Color(0, 0, 0, 0.55))
+		g.draw_string(f, Vector2(x, pos.y), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		x += f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x + spacing
+
+
+# enfeite da ponta: traço + losango + volutas pequenas (side = -1 esquerda, 1 direita)
+static func flourish(g, c: Vector2, side: float, col: Color) -> void:
+	var o := c + Vector2(side * 6.0, 0.0)
+	g.draw_line(c, o, col, 1.0)
+	gem(g, o, 3.0, col)
+	g.draw_rect(Rect2(o + Vector2(side * 6.0 - 1.0, -1.0), Vector2(2, 2)), col)
+	g.draw_rect(Rect2(o + Vector2(side * 3.0 - 1.0, -5.0), Vector2(2, 1)), col)
+	g.draw_rect(Rect2(o + Vector2(side * 3.0 - 1.0, 4.0), Vector2(2, 1)), col)
+
+
+# botão no estilo "gravado em ouro": fundo escuro translúcido, cantos chanfrados, contorno dourado fino
+# duplo, enfeites nas pontas e brilho quente quando o mouse está em cima (ou é o botão principal)
+static func ornate_button(g, r: Rect2, label: String, size: int, hot: bool, enabled: bool = true, primary: bool = false) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var ch := minf(7.0, r.size.y * 0.25)
+	var pts := PackedVector2Array([r.position + Vector2(ch, 0), Vector2(r.end.x - ch, r.position.y), Vector2(r.end.x, r.position.y + ch),
+		Vector2(r.end.x, r.end.y - ch), r.end - Vector2(ch, 0), Vector2(r.position.x + ch, r.end.y), Vector2(r.position.x, r.end.y - ch), r.position + Vector2(0, ch)])
+	var lit := enabled and (hot or primary)
+	# brilho quente em volta (degraus, como pixel art)
+	if lit:
+		var pulse := 0.75 + 0.25 * sin(t * 3.0)
+		for i in range(4):
+			var gr := r.grow(2.0 + i * 2.0)
+			g.draw_rect(gr, Color(1.0, 0.62, 0.2, (0.16 - i * 0.035) * pulse * (1.0 if hot else 0.7)), false, 2.0)
+	# sombra
+	var sh := PackedVector2Array()
+	for p in pts:
+		sh.append(p + Vector2(0, 3))
+	g.draw_colored_polygon(sh, Color(0, 0, 0, 0.4))
+	# fundo em degradê
+	var top := Color(0.11, 0.07, 0.05, 0.86)
+	var bot := Color(0.04, 0.03, 0.04, 0.9)
+	if lit:
+		top = Color(0.46, 0.27, 0.08, 0.92) if hot else Color(0.36, 0.2, 0.06, 0.9)
+		bot = Color(0.2, 0.09, 0.03, 0.94)
+	if not enabled:
+		top = Color(0.09, 0.09, 0.1, 0.8)
+		bot = Color(0.05, 0.05, 0.06, 0.85)
+	var cols := PackedColorArray([top, top, top.lerp(bot, ch / r.size.y), bot.lerp(top, ch / r.size.y), bot, bot, bot.lerp(top, ch / r.size.y), top.lerp(bot, ch / r.size.y)])
+	g.draw_polygon(pts, cols)
+	# luz no topo (meia altura) quando aceso
+	if lit:
+		g.draw_rect(Rect2(r.position.x + ch, r.position.y + 2, r.size.x - ch * 2.0, 2), Color(1, 0.85, 0.5, 0.35))
+	var line := GOLD if enabled else Color(0.35, 0.33, 0.33)
+	if lit:
+		line = Color(1.0, 0.86, 0.5)
+	g.draw_polyline(pts + PackedVector2Array([pts[0]]), line, 1.0)
+	var inner := PackedVector2Array()
+	var c := r.get_center()
+	for p in pts:
+		inner.append(p + (c - p).sign() * 3.0)
+	g.draw_polyline(inner + PackedVector2Array([inner[0]]), Color(line, 0.35), 1.0)
+	# enfeites nas pontas
+	var fc := Color(line, 0.95 if lit else 0.7)
+	flourish(g, Vector2(r.position.x - 2.0, c.y), -1.0, fc)
+	flourish(g, Vector2(r.end.x + 2.0, c.y), 1.0, fc)
+	var tc := Color(1.0, 0.95, 0.82) if lit else Color(0.93, 0.84, 0.66)
+	if not enabled:
+		tc = Color(0.5, 0.48, 0.5)
+	# o texto encolhe se não couber
+	var sz := size
+	var sp := 2 if size < 18 else 3
+	while sz > 9 and serif().get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + sp * label.length() > r.size.x - 14.0:
+		if sp > 0:
+			sp -= 1
+		else:
+			sz -= 1
+	text_serif(g, label, Vector2(r.position.x, c.y + sz * 0.36), sz, tc, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, sp)
+
+
+# ---------------------------------------------------------------- retrato do herói
+# recorte do rosto: acha onde o desenho começa (pixels não transparentes) e pega um quadrado
+# em volta da cabeça, com uma folguinha em cima (o cabelo não fica mais cortado)
+static var _face := {}
+
+static func face_rect(g, cls: String, tex: Texture2D) -> Rect2:
+	if _face.has(cls):
+		return _face[cls]
+	var sz := tex.get_size()
+	var out := Rect2(0, 0, sz.x, sz.x)
+	var img: Image = tex.get_image()
+	if img != null and not img.is_empty():
+		if img.is_compressed():
+			img.decompress()
+		var used := img.get_used_rect()
+		if used.size.x > 0:
+			var side := minf(float(used.size.x) * 0.92, float(used.size.y) * 0.55)
+			var cx := float(used.position.x) + float(used.size.x) * 0.5
+			# centro da cabeça: média dos pixels opacos no quinto de cima do desenho
+			var sx := 0.0
+			var n := 0
+			for y in range(used.position.y, used.position.y + int(used.size.y * 0.2)):
+				for x in range(used.position.x, used.end.x):
+					if img.get_pixel(x, y).a > 0.5:
+						sx += x
+						n += 1
+			if n > 20:
+				cx = clampf(sx / n, float(used.position.x) + side * 0.5, float(used.end.x) - side * 0.5)
+			var top := float(used.position.y) - side * 0.06
+			out = Rect2(cx - side * 0.5, top, side, side)
+	_face[cls] = out
+	return out
+
+
+static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0) -> void:
+	var col: Color = CLS_COL.get(cls, GOLD)
+	# fundo: degradê com um brilho da cor do herói atrás da cabeça
+	var top := Color(0.13, 0.1, 0.12, a)
+	var bot := Color(0.04, 0.035, 0.05, a)
+	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
+	if not dim:
+		g.draw_circle(r.get_center() + Vector2(0, r.size.y * 0.08), r.size.x * 0.42, Color(col, 0.22 * a))
+	var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
+	if tex != null:
+		var src := face_rect(g, cls, tex)
+		var inner := r.grow(-2.0)
+		g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
+	# moldura: fio escuro, fio dourado, fio da cor do herói por dentro e cantos com gema
+	var gd := GOLD.darkened(0.25) if dim else GOLD
+	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7 * a), false, 1.0)
+	g.draw_rect(r, Color(gd, a), false, 1.0)
+	g.draw_rect(r.grow(-2.0), Color(col, (0.4 if dim else 0.85) * a), false, 1.0)
+	if r.size.x >= 40.0:
+		var gr := 3.0 if r.size.x < 56.0 else 4.0
+		for c in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+			gem(g, c, gr, Color(GOLD, a))
+			gem(g, c, gr * 0.45, Color(col, a))
+
+
+static func pie(g, c: Vector2, r: float, frac: float, col: Color) -> void:
+	if frac <= 0.0:
+		return
+	var pts := PackedVector2Array([c])
+	var n := maxi(3, int(48.0 * minf(frac, 1.0)))
+	for i in range(n + 1):
+		var a := -PI * 0.5 + TAU * minf(frac, 1.0) * float(i) / float(n)
+		pts.append(c + Vector2(cos(a), sin(a)) * r)
+	g.draw_colored_polygon(pts, col)
+
+
+static func icon(g, idx: int, c: Vector2, col: Color) -> void:
+	var dark := Color(0, 0, 0, 0.6)
+	match idx:
+		0:
+			g.draw_arc(c, 13.0, -2.4, 0.7, 14, dark, 7.0)
+			g.draw_arc(c, 13.0, -2.4, 0.7, 14, col, 4.0)
+			g.draw_line(c + Vector2(-8, 9), c + Vector2(10, -10), col, 3.0)
+		1:
+			var pts := PackedVector2Array([c + Vector2(0, 14)])
+			for i in range(9):
+				var a := -PI * 0.5 - 0.8 + 1.6 * float(i) / 8.0
+				pts.append(c + Vector2(cos(a), sin(a)) * 18.0 + Vector2(0, 6))
+			g.draw_colored_polygon(pts, col)
+		2:
+			var d := PackedVector2Array([c + Vector2(0, -15), c + Vector2(13, -5), c + Vector2(9, 11), c + Vector2(0, 17), c + Vector2(-9, 11), c + Vector2(-13, -5)])
+			g.draw_colored_polygon(d, col)
+			g.draw_polyline(d + PackedVector2Array([d[0]]), dark, 2.0)
+		3:
+			var s := PackedVector2Array()
+			for i in range(16):
+				var rr := 19.0 if i % 2 == 0 else 7.0
+				var a := -PI * 0.5 + TAU * float(i) / 16.0
+				s.append(c + Vector2(cos(a), sin(a)) * rr)
+			g.draw_colored_polygon(s, col)
+		4:
+			for k in range(2):
+				var o := Vector2(-6.0 + k * 11.0, 0)
+				g.draw_polyline(PackedVector2Array([c + o + Vector2(-5, -11), c + o + Vector2(5, 0), c + o + Vector2(-5, 11)]), col, 4.0)
+
+
+static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) -> void:
+	var cd: Dictionary = g.CLS[m.cls]
+	var bs: Dictionary = g.sk(m, "b")
+	var bcd := maxf(float(bs.get("recarga", BCD.get(m.cls, 0.4))), float(bs.get("recarga_final", 0.0)))
+	var t := Time.get_ticks_msec() / 1000.0
+	var col: Color = CLS_COL[m.cls]
+	var frac := 0.0
+	var secs := 0.0
+	var ready := true
+	var label := ""
+	match idx:
+		0:
+			secs = m.cd["b"]
+			frac = clampf(m.cd["b"] / bcd, 0.0, 1.0)
+			ready = m.cd["b"] <= 0.0
+		1, 2, 4:
+			var k: String = ["", "q", "e", "", "s"][idx]
+			secs = m.cd[k]
+			frac = clampf(m.cd[k] / maxf(0.1, cd[k]), 0.0, 1.0)
+			ready = m.cd[k] <= 0.0
+		3:
+			ready = g.ult_ready(m)
+			var rcd: float = m.cd.get("r", 0.0)
+			if rcd > 0.0:
+				secs = rcd
+				frac = clampf(rcd / maxf(0.1, float(g.sk(m, "r").get("recarga", 40.0))), 0.0, 1.0)
+			else:
+				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
+				label = "%d%%" % int(m.ult)
+	if idx == 2 and m.blk:
+		ready = true
+		frac = 0.0
+		label = "ATIVO"
+	g.draw_circle(c, r + 3.0, Color(0, 0, 0, 0.7))
+	g.draw_circle(c, r, Color(0.12, 0.13, 0.19))
+	g.draw_circle(c, r - 3.0, Color(col.r * 0.28, col.g * 0.28, col.b * 0.28))
+	if compact:
+		# ícone menor: escala em volta do centro do botão (por cima da transformação da tela do HUD)
+		var base: Transform2D = g.transform.affine_inverse()
+		var sc := r / 24.0
+		g.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(sc, sc), 0.0, c * (1.0 - sc)))
+		icon(g, idx, c, col if ready else col.darkened(0.45))
+		g.draw_set_transform_matrix(base)
+	else:
+		icon(g, idx, c, col if ready else col.darkened(0.45))
+	pie(g, c, r - 1.0, frac, Color(0, 0, 0, 0.68))
+	if idx == 3 and ready:
+		g.draw_arc(c, r + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 40, Color(GOLD.r, GOLD.g, GOLD.b, 0.7), 3.0)
+	g.draw_arc(c, r + 1.0, 0.0, TAU, 40, GOLD if ready else Color(0.4, 0.42, 0.5), 2.5 if ready else 2.0)
+	var fs := 13 if compact else 16
+	if secs > 0.0 and idx != 0:
+		text(g, "%.1f" % secs if secs < 10.0 else str(int(ceilf(secs))), c + Vector2(-r, fs * 0.38), fs, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
+	elif label != "":
+		text(g, label, c + Vector2(-r, 4.0), 10 if compact else 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
+	# cargas: número no canto e um arco mostrando a próxima carga voltando
+	var ck: String = ["", "q", "e", "r", "s"][idx]
+	if ck != "" and g.max_charges(m, ck) > 1:
+		var n: int = g.charges(m, ck)
+		var mx: int = g.max_charges(m, ck)
+		if n < mx:
+			var full := float(g.sk(m, ck).get("recarga", 5.0))
+			var pr := clampf(float(m.chg_t.get(ck, 0.0)) / maxf(0.1, full), 0.0, 1.0)
+			g.draw_arc(c, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * pr, 32, Color(0.6, 0.85, 1.0, 0.9), 2.0)
+		var bc := c + Vector2(r * 0.72, -r * 0.72)
+		g.draw_circle(bc, 8.0, Color(0.05, 0.05, 0.09, 0.95))
+		g.draw_arc(bc, 8.0, 0.0, TAU, 16, GOLD if n > 0 else Color(0.4, 0.42, 0.5), 1.5)
+		text(g, str(n), bc + Vector2(-8.0, 4.0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+	if compact:
+		# só a tecla, num selinho embaixo do botão (o nome da skill aparece passando o mouse)
+		var kr := Rect2(c.x - 13.0, c.y + r - 3.0, 26.0, 11.0)
+		g.draw_rect(kr, Color(0.05, 0.05, 0.09, 0.95))
+		g.draw_rect(kr, GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
+		text(g, KEYS[idx], Vector2(kr.position.x, kr.position.y + 9.0), 7 if idx == 4 else 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+		return
+	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), Color(0.05, 0.05, 0.09, 0.95))
+	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
+	text(g, KEYS[idx], Vector2(c.x - 15.0, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 30.0)
+	text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+
+
+static func hud(g) -> void:
+	# barra enxuta: só as 5 skills numa moldura (vida fica na barra em cima do herói, ult no próprio botão R)
+	var m = g.P[0]
+	var sp := 48.0
+	var w := sp * 5.0 + 26.0
+	var h := 60.0
+	var fr := Rect2(480.0 - w * 0.5, 600.0 - h - 6.0, w, h)
+	skill_frame(g, fr)
+	var mp: Vector2 = g.get_global_mouse_position()
+	var tip := -1
+	var cy := fr.position.y + 25.0
+	for i in range(5):
+		var c := Vector2(fr.position.x + 13.0 + sp * 0.5 + i * sp, cy)
+		slot(g, m, i, c, 20.0 if i == 3 else 18.0, true)
+		if mp.distance_to(c) < 22.0:
+			tip = i
+	# estados que antes ficavam no painel: Colosso do Brom e frio acumulado
+	var note := ""
+	var ncol := Color(1, 0.85, 0.5)
+	if m.rage_t > 0.0:
+		note = "COLOSSO %.1fs" % m.rage_t
+		ncol = Color(1.0, 0.5, 0.25)
+	elif m.cold > 0.0:
+		note = "FRIO %d/3" % int(m.cold)
+		ncol = Color(0.5, 0.88, 1.0)
+	if note != "":
+		text(g, note, Vector2(fr.position.x, fr.position.y - 8.0), 11, ncol, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, true)
+	if tip >= 0:
+		skill_tip(g, m.cls, tip, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
+
+
+# moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
+# asas nas pontas, gema no topo e divisórias entre os botões
+static func skill_frame(g, r: Rect2) -> void:
+	var k := 10.0
+	var pts := PackedVector2Array([
+		r.position + Vector2(k, 0), Vector2(r.end.x - k, r.position.y), Vector2(r.end.x, r.position.y + k),
+		Vector2(r.end.x, r.end.y - k), Vector2(r.end.x - k, r.end.y), Vector2(r.position.x + k, r.end.y),
+		Vector2(r.position.x, r.end.y - k), Vector2(r.position.x, r.position.y + k)])
+	# sombra e placa
+	# fundo quase transparente: dá para ver a arena por trás da barra
+	var top := Color(0.05, 0.04, 0.07, 0.18)
+	var bot := Color(0.03, 0.03, 0.05, 0.3)
+	var cols := PackedColorArray()
+	for q in pts:
+		cols.append(top.lerp(bot, (q.y - r.position.y) / r.size.y))
+	g.draw_polygon(pts, cols)
+	# asas laterais
+	var my := r.position.y + r.size.y * 0.45
+	for sd in [-1.0, 1.0]:
+		var ex: float = r.position.x if sd < 0.0 else r.end.x
+		var wing := PackedVector2Array([Vector2(ex, my - 12.0), Vector2(ex + sd * 12.0, my), Vector2(ex, my + 12.0)])
+		g.draw_colored_polygon(wing, Color(0.06, 0.05, 0.08, 0.3))
+		g.draw_polyline(PackedVector2Array([wing[0], wing[1], wing[2]]), GOLD, 1.5)
+		gem(g, Vector2(ex + sd * 5.0, my), 3.0, Color(0.75, 0.15, 0.1))
+	# filetes
+	var outline := pts.duplicate()
+	outline.append(pts[0])
+	g.draw_polyline(outline, GOLD.darkened(0.1), 2.0)
+	var inner := PackedVector2Array()
+	var ir := r.grow(-4.0)
+	var k2 := k - 3.0
+	for q in [ir.position + Vector2(k2, 0), Vector2(ir.end.x - k2, ir.position.y), Vector2(ir.end.x, ir.position.y + k2),
+		Vector2(ir.end.x, ir.end.y - k2), Vector2(ir.end.x - k2, ir.end.y), Vector2(ir.position.x + k2, ir.end.y),
+		Vector2(ir.position.x, ir.end.y - k2), Vector2(ir.position.x, ir.position.y + k2), ir.position + Vector2(k2, 0)]:
+		inner.append(q)
+	g.draw_polyline(inner, Color(GOLD.r, GOLD.g, GOLD.b, 0.25), 1.0)
+	# divisórias entre os botões
+	var sp := (r.size.x - 26.0) / 5.0
+	for i in range(1, 5):
+		var x := r.position.x + 13.0 + i * sp
+		g.draw_line(Vector2(x, r.position.y + 12.0), Vector2(x, r.end.y - 12.0), Color(GOLD.r, GOLD.g, GOLD.b, 0.16), 1.0)
+	# gema central no topo e detalhes nos cantos
+	var gc := Vector2(r.get_center().x, r.position.y)
+	g.draw_colored_polygon(PackedVector2Array([gc + Vector2(-16, 0), gc + Vector2(-7, -6), gc + Vector2(7, -6), gc + Vector2(16, 0)]), Color(0.06, 0.05, 0.08, 0.3))
+	g.draw_polyline(PackedVector2Array([gc + Vector2(-16, 0), gc + Vector2(-7, -6), gc + Vector2(7, -6), gc + Vector2(16, 0)]), GOLD, 1.5)
+	gem(g, gc + Vector2(0, -2), 5.0, GOLD)
+	gem(g, gc + Vector2(0, -2), 2.5, Color(0.75, 0.15, 0.1))
+	for c in [Vector2(r.position.x + k * 0.5, r.position.y + k * 0.5), Vector2(r.end.x - k * 0.5, r.position.y + k * 0.5),
+		Vector2(r.position.x + k * 0.5, r.end.y - k * 0.5), Vector2(r.end.x - k * 0.5, r.end.y - k * 0.5)]:
+		gem(g, c, 2.5, GOLD)
+
+
+static func top_bars(g) -> void:
+	var m = g.P[0]
+	var e = g.foe(m)
+	for side in range(2):
+		var f = m if side == 0 else e
+		var x := 40.0 if side == 0 else 620.0
+		var al := HORIZONTAL_ALIGNMENT_LEFT if side == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+		var pct := clampf(f.hp / f.maxhp, 0.0, 1.0)
+		var bar := Rect2(x, 30.0, 300.0, 14.0)
+		g.draw_rect(bar.grow(2.0), Color(0, 0, 0, 0.75))
+		var fill := Rect2(bar.position, Vector2(bar.size.x * pct, bar.size.y))
+		if side == 1:
+			fill = Rect2(Vector2(bar.end.x - bar.size.x * pct, bar.position.y), Vector2(bar.size.x * pct, bar.size.y))
+		# barra "fantasma": o pedaço perdido fica branco e some devagar (mostra o tamanho do golpe)
+		var gp := clampf(f.ghost_hp / f.maxhp, 0.0, 1.0)
+		var gfill := Rect2(bar.position, Vector2(bar.size.x * gp, bar.size.y))
+		if side == 1:
+			gfill = Rect2(Vector2(bar.end.x - bar.size.x * gp, bar.position.y), Vector2(bar.size.x * gp, bar.size.y))
+		g.draw_rect(gfill, Color(1, 0.95, 0.85, 0.7))
+		var low: bool = pct < 0.3 and pct > 0.0
+		var bc := Color(0.35, 0.8, 0.55) if side == 0 else Color(0.9, 0.33, 0.33)
+		if low:
+			bc = bc.lightened(0.35 * absf(sin(Time.get_ticks_msec() / 120.0)))
+		g.draw_rect(fill, bc)
+		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
+		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
+	text(g, "%d  x  %d" % [g.score[0], g.score[1]], Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	text(g, "Melhor de 3", Vector2(0, 58.0), 10, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+
+
+# Nome acima do personagem; título <Título> logo abaixo do nome
+static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF)) -> void:
+	if anchor.x == INF:
+		anchor = Vector2(f.x, f.y - 78.0)
+	var by: float = anchor.y
+	var col := Color(0.6, 0.85, 1.0) if is_player else (Color(0.6, 1.0, 0.9) if g.is_ally(f) else Color(1.0, 0.6, 0.55))
+	if is_player and g.P.size() > 0 and f == g.P[0]:
+		var ne: Dictionary = g.UIH.UICITY.equipped(g, "nome")
+		if not ne.is_empty():
+			col = g.UIH.UICITY.item_col(ne)
+	var ny := by - 4.0
+	if f.title != "":
+		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 3.0), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		ny = by - 15.0
+	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 13, col, HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+
+
+# ---------------------------------------------------------------- estilo "Arena of Ascendants" (dourado, gemas, brasas)
+const GOLD_UI := Color(0.94, 0.7, 0.29)
+
+static func gem(g, c: Vector2, r: float, col: Color) -> void:
+	g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r, 0), c + Vector2(0, r), c + Vector2(-r, 0)]), col)
+
+
+# moldura de painel: borda dourada, filete interno e gemas nos cantos
+static func deco_frame(g, r: Rect2, accent: Color = GOLD_UI, gems: bool = true) -> void:
+	g.draw_rect(r.grow(3), Color(0, 0, 0, 0.35), false, 3.0)
+	g.draw_rect(r, accent.darkened(0.15), false, 1.5)
+	g.draw_rect(r.grow(-4), Color(accent, 0.22), false, 1.0)
+	if gems:
+		for c in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+			gem(g, c, 5.0, accent)
+			gem(g, c, 2.5, Color(0.7, 0.14, 0.1))
+
+
+# fundo escuro com degradê de cima para baixo
+static func panel_bg(g, r: Rect2, top: Color = Color(0.07, 0.06, 0.08, 0.94), bottom: Color = Color(0.03, 0.03, 0.05, 0.96)) -> void:
+	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bottom, bottom]))
+
+
+# título de seção com gema e traço dourado
+static func section(g, s: String, pos: Vector2, size: int = 15, w: float = 200.0) -> void:
+	gem(g, pos + Vector2(4, -size * 0.35), 4.0, GOLD_UI)
+	text(g, s, pos + Vector2(14, 0), size, GOLD_UI, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	g.draw_line(pos + Vector2(14, 5), pos + Vector2(14 + w, 5), Color(GOLD_UI, 0.35), 1.0)
+
+
+static func embers(g, t: float, n: int = 46, area: Rect2 = Rect2(0, 0, 960, 600)) -> void:
+	for i in range(n):
+		var h := absi(hash(i * 7919))
+		var sp := 18.0 + float(h % 40)
+		var x := area.position.x + float(h % int(area.size.x)) + sin(t * 0.7 + i) * 18.0
+		var y := area.end.y + 40.0 - fposmod(t * sp + float(h % 700), area.size.y + 100.0)
+		var a := (0.35 + 0.35 * sin(t * 3.0 + i)) * clampf((y - area.position.y) / area.size.y, 0.0, 1.0)
+		var s := 1.5 + float(h % 3)
+		g.draw_rect(Rect2(x, y, s, s), Color(1.0, 0.55 + float(h % 30) / 100.0, 0.2, a))
+
+
+# engrenagem de configurações
+static func gear(g, r: Rect2, hov: bool) -> void:
+	var c := r.get_center()
+	var rad := minf(r.size.x, r.size.y) * 0.5
+	var col := Color(1, 0.85, 0.5) if hov else Color(0.85, 0.75, 0.6)
+	g.draw_rect(r, Color(0.2, 0.12, 0.08, 0.85) if hov else Color(0.06, 0.05, 0.06, 0.75))
+	g.draw_rect(r, GOLD_UI if hov else Color(0.45, 0.37, 0.27), false, 1.0)
+	var t := Time.get_ticks_msec() / 1000.0 if hov else 0.0
+	for i in range(8):
+		var a := t * 1.5 + i * TAU / 8.0
+		var d := Vector2(cos(a), sin(a))
+		var p := Vector2(-d.y, d.x)
+		var o := c + d * rad * 0.52
+		var w := rad * 0.16
+		g.draw_colored_polygon(PackedVector2Array([o + p * w, o + d * rad * 0.28 + p * w * 0.8, o + d * rad * 0.28 - p * w * 0.8, o - p * w]), col)
+	g.draw_circle(c, rad * 0.56, col)
+	g.draw_circle(c, rad * 0.24, Color(0.06, 0.05, 0.06))
+
+
+# ---------------------------------------------------------------- tooltip das skills
+const SK_KEYS := ["b", "q", "e", "r", "s"]
+const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
+
+
+static func num(v) -> String:
+	var f := float(v)
+	if absf(f - roundf(f)) < 0.001:
+		return str(int(roundf(f)))
+	return ("%.1f" % f).replace(".", ",")
+
+
+static func meters(px: float) -> String:
+	return num(roundf(px / 24.0 * 10.0) / 10.0) + " m"
+
+
+# linhas [rótulo, valor] com os números de verdade do balance.json (dano, recarga, alcance, efeitos)
+static func skill_rows(g, cls: String, idx: int) -> Array:
+	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
+	var rows: Array = []
+	# dano
+	var d := ""
+	if S.has("tick") and float(S.get("dano", 0)) > 0.0:
+		d = "%s a cada %s s" % [num(S["dano"]), num(S["tick"])]
+		if float(S.get("dano_final", 0)) > 0.0:
+			d += " · %s na explosão" % num(S["dano_final"])
+	elif float(S.get("dano", 0)) > 0.0:
+		d = num(S["dano"])
+		if int(S.get("quantidade", 1)) > 1:
+			d += " x%d" % int(S["quantidade"])
+		if float(S.get("dano_final", 0)) > 0.0:
+			d += " · último golpe %s" % num(S["dano_final"])
+		if float(S.get("dano_carregado", 0)) > 0.0:
+			d += " · carregado %s" % num(S["dano_carregado"])
+	if d != "":
+		rows.append(["DANO", d])
+	# recarga
+	var rc := ""
+	if idx == 3:
+		rc = "Fúria no ápice (apanhar enche)" if cls == "brom" else "barra de ult cheia (causar dano enche)"
+		if float(S.get("recarga", 0)) > 0.0:
+			rc += " · %s s" % num(S["recarga"])
+	elif float(S.get("recarga", 0)) > 0.0:
+		rc = num(S["recarga"]) + " s"
+		if float(S.get("recarga_final", 0)) > 0.0:
+			rc += " (último golpe %s s)" % num(S["recarga_final"])
+	if int(S.get("cargas", 0)) > 1:
+		rc += " · %d cargas" % int(S["cargas"])
+	if rc != "":
+		rows.append(["RECARGA", rc])
+	# alcance
+	var al := ""
+	if float(S.get("alcance", 0)) > 0.0:
+		al = meters(float(S["alcance"]))
+		if float(S.get("raio", 0)) >= 24.0:
+			al += " · área de %s" % meters(float(S["raio"]))
+	elif float(S.get("distancia", 0)) > 0.0:
+		al = meters(float(S["distancia"]))
+	elif idx == 4 and float(S.get("velocidade", 0)) > 0.0 and float(S.get("duracao", 0)) > 0.0:
+		al = "avança %s" % meters(float(S["velocidade"]) * float(S["duracao"]))
+	elif float(S.get("raio", 0)) > 12.0:
+		al = "corpo a corpo · %s" % meters(float(S["raio"])) if idx == 0 else "área de %s" % meters(float(S["raio"]))
+	if al != "":
+		rows.append(["ALCANCE", al])
+	# efeitos
+	var ef: Array = []
+	for k in [["atordoa", "atordoa %s s"], ["atordoa_parry", "parry atordoa %s s"], ["prende", "prende %s s"], ["frio", "+%s Frio"],
+			["lentidao", "lentidão"], ["cura", "cura %s"], ["perfura", "atravessa"], ["quica", "ricocheteia"], ["armadura", "imparável"],
+			["teleguiado", "teleguiado"], ["puxao", "puxa"], ["forca_puxao", "puxa"], ["duracao", "dura %s s"]]:
+		var v := float(S.get(k[0], 0))
+		if v <= 0.0 or (k[0] == "duracao" and idx == 4):
+			continue
+		if k[0] in ["perfura", "quica"] and v < 1.0:
+			continue
+		var s: String = k[1] % num(v) if "%s" in k[1] else k[1]
+		if k[0] == "cura" and v < 1.0:
+			s = "cura %d%% da vida" % int(roundf(v * 100.0))
+		if not s in ef:
+			ef.append(s)
+	if not ef.is_empty():
+		rows.append(["EFEITOS", ", ".join(ef.slice(0, 4))])
+	return rows
+
+
+static func rows_height(rows: Array, w: float) -> float:
+	var f := ThemeDB.fallback_font
+	var h := 0.0
+	for r in rows:
+		h += maxf(18.0, minf(f.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0) + 4.0)
+	return h
+
+
+static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, a: float = 1.0) -> float:
+	var y := pos.y
+	var f := ThemeDB.fallback_font
+	for r in rows:
+		g.draw_rect(Rect2(pos.x, y - 10.0, 62.0, 14.0), Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.9 * a))
+		text(g, r[0], Vector2(pos.x, y + 1.5), 9, Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
+		var lines := minf(f.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0)
+		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11, 2, Color(0.95, 0.95, 1.0, a))
+		y += maxf(18.0, lines + 4.0)
+	return y
+
+
+# painel flutuante: nome, tecla, descrição e as linhas de números
+static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
+	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
+	var col: Color = CLS_COL.get(cls, GOLD)
+	var rows := skill_rows(g, cls, idx)
+	var w := 290.0
+	var f := ThemeDB.fallback_font
+	var desc := str(S.get("desc", ""))
+	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
+	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
+	var sr: Rect2 = g.screen_rect()
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var r := Rect2(p, Vector2(w, h))
+	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
+	panel_bg(g, r)
+	g.draw_rect(r, GOLD, false, 1.5)
+	g.draw_rect(Rect2(r.position, Vector2(4.0, r.size.y)), col)
+	var kb := Rect2(r.position.x + 12.0, r.position.y + 10.0, 42.0, 18.0)
+	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
+	g.draw_rect(kb, col, false, 1.0)
+	text(g, KEYS[idx], Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
+	text(g, str(S.get("nome", "?")), Vector2(r.position.x + 62.0, r.position.y + 25.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
+	text(g, SK_LABEL[idx].to_upper(), Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
+	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
+	# setinha apontando para o ícone
+	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)

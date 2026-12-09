@@ -1,0 +1,17 @@
+{
+	"_LEIA": "Itens do Mercado de Pedraluz (lobby-cidade). tipo: aura (brilho embaixo do herói, na cidade e nas partidas), nome (cor do seu nome), balao (estilo do balão de chat). cor = [r, g, b] de 0 a 1. preco em ouro. O ouro vem das partidas (accounts.gd -> record_match).",
+	"itens": [
+		{"id": "aura_brasas", "nome": "Aura de Brasas", "tipo": "aura", "cor": [1.0, 0.5, 0.2], "preco": 150, "desc": "Faíscas sobem dos seus pés."},
+		{"id": "aura_geada", "nome": "Aura de Geada", "tipo": "aura", "cor": [0.55, 0.88, 1.0], "preco": 150, "desc": "Um anel de gelo que nunca derrete."},
+		{"id": "aura_bosque", "nome": "Aura do Bosque", "tipo": "aura", "cor": [0.5, 0.95, 0.45], "preco": 150, "desc": "Folhas e vagalumes te seguem."},
+		{"id": "aura_eclipse", "nome": "Aura do Eclipse", "tipo": "aura", "cor": [0.7, 0.4, 1.0], "preco": 220, "desc": "Sombras roxas giram em volta."},
+		{"id": "aura_ascendente", "nome": "Aura Ascendente", "tipo": "aura", "cor": [1.0, 0.82, 0.35], "preco": 450, "desc": "A luz dourada dos campeões."},
+		{"id": "nome_ouro", "nome": "Nome Dourado", "tipo": "nome", "cor": [1.0, 0.82, 0.35], "preco": 250, "desc": "Seu nome em ouro na cidade e nas partidas."},
+		{"id": "nome_rubi", "nome": "Nome Rubi", "tipo": "nome", "cor": [1.0, 0.42, 0.45], "preco": 120, "desc": "Vermelho de quem não foge da briga."},
+		{"id": "nome_esmeralda", "nome": "Nome Esmeralda", "tipo": "nome", "cor": [0.45, 1.0, 0.6], "preco": 120, "desc": "Verde como as copas da Floresta Velha."},
+		{"id": "nome_ametista", "nome": "Nome Ametista", "tipo": "nome", "cor": [0.8, 0.6, 1.0], "preco": 120, "desc": "Roxo dos pactos antigos."},
+		{"id": "balao_pergaminho", "nome": "Balão Pergaminho", "tipo": "balao", "cor": [0.93, 0.85, 0.66], "preco": 90, "desc": "Fale como um cronista."},
+		{"id": "balao_noite", "nome": "Balão da Noite", "tipo": "balao", "cor": [0.16, 0.18, 0.32], "preco": 90, "desc": "Escuro, com letras claras."},
+		{"id": "balao_brasa", "nome": "Balão de Brasa", "tipo": "balao", "cor": [0.55, 0.16, 0.1], "preco": 90, "desc": "Cada palavra pega fogo."}
+	]
+}

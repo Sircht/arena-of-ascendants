@@ -1,0 +1,14 @@
+{
+	"_LEIA": "Histórias que o Cronista Aldric conta na praça de Pedraluz. Cada página: titulo + linhas.",
+	"paginas": [
+		{"titulo": "As Ilhas dos Ascendentes", "linhas": ["Muito acima do mar de nuvens flutuam as Ilhas dos Ascendentes.", "Ninguém lembra quem as ergueu. Os cristais que as mantêm no céu brilham mais forte a cada duelo vencido.", "Por isso os campeões lutam: cada vitória mantém as ilhas no alto por mais um dia."]},
+		{"titulo": "Pedraluz, a cidade da praça", "linhas": ["Pedraluz nasceu ao redor da fonte que nunca seca. Ali os viajantes descansam antes de cruzar o Portal.", "A Mercadora Mira vende o que o ouro da arena pode comprar. Na Taverna do Caneco se fazem amizades e grupos.", "No Salão dos Heróis ficam os estandartes de cada campeão. Quem vence muito tem o nome bordado neles."]},
+		{"titulo": "O Portal da Fila", "linhas": ["O arco de pedra ao norte é o único caminho até as arenas.", "Dizem que o Portal escolhe os oponentes, juntando quem tem a mesma fome de vitória.", "Entre sozinho, ou leve amigos da taverna para lutar em grupo no 3 contra 3."]},
+		{"titulo": "Valeron, o Muro", "linhas": ["Valeron foi o último capitão da Guarda de Ferro. A muralha caiu, mas ele não.", "Dizem que o escudo dele tem as marcas de cem golpes e nenhuma retirada.", "Hoje ele luta para provar que a Guarda ainda existe enquanto ele estiver de pé."]},
+		{"titulo": "Lyra, a Flecha Verde", "linhas": ["Lyra aprendeu a atirar nas copas da Floresta Velha, onde errar um tiro era virar caça.", "Ninguém sabe de onde vem a flecha de Lyra. Só sabem que ela já está a caminho.", "Ela veio a Pedraluz atrás de um rival que nunca errou um tiro. Ainda não o encontrou."]},
+		{"titulo": "Thalion do Inverno Eterno", "linhas": ["Thalion congelou o próprio coração para sobreviver ao Inverno Eterno. Desde então, não sente medo.", "Os magos de Gelo Antigo dizem que ele não lança o frio: apenas o deixa sair.", "Na fonte da praça, a água nunca congela quando ele passa. Ninguém sabe por quê."]},
+		{"titulo": "Nyxar e o Pacto do Eclipse", "linhas": ["Nyxar fez um pacto com o Eclipse. Cada sombra é uma porta, e ele tem a chave de todas.", "Os que o enfrentam juram que ele estava atrás deles o tempo todo.", "Na taverna, ninguém senta de costas para a janela quando Nyxar está na cidade."]},
+		{"titulo": "Brom, o Martelo do Vulcão", "linhas": ["Brom forjou o próprio martelo no coração de um vulcão. A raiva veio junto, de brinde.", "Quando a Fúria dele transborda, até as pedras da arena saem da frente.", "É o melhor cliente da Mira. Diz que ouro serve para comprar martelos maiores."]},
+		{"titulo": "O que dorme debaixo da arena", "linhas": ["Os pilares rúnicos das arenas não estão lá de enfeite: foram erguidos para conter algo.", "Os cronistas antigos chamavam isso de O Primeiro Ascendente.", "Diz a lenda que quem vencer cem duelos seguidos ouve o nome verdadeiro dele. E que ele responde."]}
+	]
+}

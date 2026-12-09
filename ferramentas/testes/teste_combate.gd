@@ -1,0 +1,215 @@
+extends RefCounted
+# Testes das regras de combate (dano, bloqueio, parry, esquiva, armadura, CC, frio, abates e ult).
+# Usa a simulação de ferramentas/testar.gd. Cada teste cria lutadores novos, perto um do outro e de times diferentes.
+# Devolve a lista de problemas (vazia = tudo certo).
+
+const GUARDAR := ["P", "mode", "mstats", "combo_n", "combo_left", "best_combo", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit"]
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	# guarda o estado global que os testes mexem
+	var salvo := {}
+	for k in GUARDAR:
+		var v = sim.get(k)
+		salvo[k] = v.duplicate() if (v is Array or v is Dictionary) else v
+	var adm_god = sim.adm.get("god", false)
+	sim.adm["god"] = false
+	sim.mode = "1x1"
+	sim.mstats = {}
+	var testes := 0
+	var falha := func(s: String): problemas.append("Combate: " + s)
+
+	# 1. dano simples tira vida
+	testes += 1
+	var d := _dupla(sim)
+	var a = d[0]
+	var b = d[1]
+	var hp0: float = b.hp
+	sim.dmg(b, 10.0, a)
+	if not is_equal_approx(b.hp, hp0 - 10.0):
+		falha.call("dano simples: vida %.1f -> %.1f (esperado -10)" % [hp0, b.hp])
+
+	# 2. morto não toma dano (nem morre de novo)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.hp = 0.0
+	sim.dmg(b, 30.0, a)
+	if b.hp != 0.0 or b.deaths != 0 or a.kills != 0:
+		falha.call("morto tomou dano ou morreu de novo (hp %.1f, mortes %d, abates %d)" % [b.hp, b.deaths, a.kills])
+
+	# 3. bloqueio de frente reduz pelo dano_bloqueado do E
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.blk = true
+	b.blk_t = 0.0
+	b.f = atan2(a.y - b.y, a.x - b.x)  # olhando para o atacante
+	hp0 = b.hp
+	var fator := float(sim.sk(b, "e").get("dano_bloqueado", 0.15))
+	sim.dmg(b, 20.0, a)
+	if not is_equal_approx(hp0 - b.hp, 20.0 * fator):
+		falha.call("bloqueio de frente: tirou %.2f (esperado %.2f)" % [hp0 - b.hp, 20.0 * fator])
+
+	# 4. bloqueio de costas não reduz
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.blk = true
+	b.blk_t = 0.0
+	b.f = atan2(a.y - b.y, a.x - b.x) + PI  # de costas para o atacante
+	hp0 = b.hp
+	sim.dmg(b, 20.0, a)
+	if not is_equal_approx(hp0 - b.hp, 20.0):
+		falha.call("bloqueio de costas: tirou %.2f (esperado 20)" % (hp0 - b.hp))
+
+	# 5. parry (blk_t > 0) atordoa o atacante e não tira vida
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.blk = true
+	b.blk_t = 0.2
+	b.f = atan2(a.y - b.y, a.x - b.x)
+	hp0 = b.hp
+	sim.dmg(b, 20.0, a)
+	if b.hp != hp0:
+		falha.call("parry tirou vida (%.1f -> %.1f)" % [hp0, b.hp])
+	if a.stun <= 0.0:
+		falha.call("parry não atordoou o atacante")
+
+	# 6. esquiva (inv > 0) não tira vida
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.inv = 0.5
+	hp0 = b.hp
+	sim.dmg(b, 25.0, a)
+	if b.hp != hp0:
+		falha.call("esquiva tirou vida (%.1f -> %.1f)" % [hp0, b.hp])
+
+	# 7. armadura ignora atordoamento e empurrão (mas toma o dano)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.armor = 1.0
+	hp0 = b.hp
+	sim.dmg(b, 10.0, a, {"stun": 1.0, "kb": 400.0, "ka": 0.0})
+	if b.stun > 0.0 or b.kx != 0.0 or b.ky != 0.0:
+		falha.call("armadura não segurou (atordoado %.2f, empurrão %.1f/%.1f)" % [b.stun, b.kx, b.ky])
+	if not is_equal_approx(b.hp, hp0 - 10.0):
+		falha.call("armadura mudou o dano (%.1f -> %.1f)" % [hp0, b.hp])
+	# controle: sem armadura o mesmo golpe atordoa e empurra
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.dmg(b, 10.0, a, {"stun": 1.0, "kb": 400.0, "ka": 0.0})
+	if b.stun <= 0.0 or b.kx <= 0.0:
+		falha.call("sem armadura o golpe não atordoou/empurrou (atordoado %.2f, empurrão %.1f)" % [b.stun, b.kx])
+
+	# 8. imunidade impede controle seguido
+	testes += 1
+	d = _dupla(sim)
+	b = d[1]
+	sim.cc(b, "stun", 1.0)
+	if b.stun <= 0.0 or b.imm <= 0.0:
+		falha.call("primeiro atordoamento não pegou ou não deu imunidade")
+	sim.cc(b, "root", 1.0)
+	sim.cc(b, "frz", 1.0)
+	if b.root > 0.0 or b.frz > 0.0:
+		falha.call("imunidade não impediu o controle seguido (preso %.2f, congelado %.2f)" % [b.root, b.frz])
+
+	# 9. frio 3x congela (2x não)
+	testes += 1
+	d = _dupla(sim)
+	b = d[1]
+	sim.add_cold(b, 1.0)
+	sim.add_cold(b, 1.0)
+	if b.frz > 0.0:
+		falha.call("congelou com só 2 de frio")
+	sim.add_cold(b, 1.0)
+	if b.frz <= 0.0:
+		falha.call("3 de frio não congelou")
+
+	# 10. morte soma mortes e abates
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.hp = 5.0
+	sim.dmg(b, 50.0, a)
+	if b.deaths != 1 or a.kills != 1:
+		falha.call("abate não contou (mortes %d, abates %d)" % [b.deaths, a.kills])
+
+	# 11. assistência conta dentro da janela (e não fora)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	var ajuda = sim.make_fighter("war", 560.0, false)
+	ajuda.team = a.team
+	var velho = sim.make_fighter("war", 520.0, false)
+	velho.team = a.team
+	var janela := float(sim.gv("janela_assistencia", 8.0))
+	sim.gtime = 1000.0
+	sim.dmg(b, 5.0, velho)
+	sim.gtime = 1000.0 + janela * 0.5
+	sim.dmg(b, 5.0, ajuda)
+	sim.gtime = 1000.0 + janela + 1.0  # "velho" já saiu da janela, "ajuda" ainda não
+	b.hp = 5.0
+	sim.dmg(b, 50.0, a)
+	if ajuda.assists != 1:
+		falha.call("assistência dentro da janela não contou (%d)" % ajuda.assists)
+	if velho.assists != 0:
+		falha.call("assistência fora da janela contou (%d)" % velho.assists)
+	if a.assists != 0 or a.kills != 1:
+		falha.call("quem matou ganhou assistência ou não ganhou o abate (abates %d, assist. %d)" % [a.kills, a.assists])
+
+	# 12. dano enche a ult do atacante e do alvo
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.ult = 0.0
+	b.ult = 0.0
+	sim.dmg(b, 10.0, a)
+	if a.ult <= 0.0:
+		falha.call("dano não encheu a ult do atacante")
+	if b.ult <= 0.0:
+		falha.call("dano não encheu a ult do alvo")
+
+	# restaura o estado global
+	for k in GUARDAR:
+		sim.set(k, salvo[k])
+	sim.adm["god"] = adm_god
+	sim.sfx.bias = 0.0
+	print("   combate: %d testes, ok = %s" % [testes, str(problemas.is_empty())])
+	return problemas
+
+
+# dois guerreiros novos, perto, de times diferentes, olhando um para o outro; P[0] é um terceiro longe
+static func _dupla(sim) -> Array:
+	var x0: float = sim.CENTER.x
+	var a = sim.make_fighter("war", x0 - 20.0, false)
+	var b = sim.make_fighter("war", x0 + 20.0, true)
+	var obs = sim.make_fighter("war", x0 - 2000.0, false)
+	a.team = 0
+	b.team = 1
+	obs.team = 0
+	for m in [a, b]:
+		m.inv = 0.0
+		m.imm = 0.0
+		m.armor = 0.0
+		m.blk = false
+		m.blk_t = 0.0
+		m.mods = {}
+	sim.P = [obs, a, b]
+	sim.feed = []
+	sim.team_kills = [0, 0]
+	return [a, b]

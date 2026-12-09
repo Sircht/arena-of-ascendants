@@ -1,0 +1,393 @@
+extends RefCounted
+# Aba HERÓIS do hub: galeria para conhecer cada personagem.
+# Esquerda: lista dos heróis. Centro: o herói animado (parado, correndo, cada skill, dano e queda),
+# com botões para escolher a animação. Direita: lore, atributos (do balance.json) e as skills
+# com os números de verdade. Embaixo do palco: as suas estatísticas com aquele herói.
+
+const UI := preload("res://interface/ui.gd")
+const UIS := preload("res://interface/ui_select.gd")
+const SPL := preload("res://interface/splash.gd")
+const PRG := preload("res://nucleo/progress.gd")
+const GOLD := Color(0.94, 0.7, 0.29)
+const INK := Color(0.03, 0.035, 0.06)
+
+# animações de cada herói: [quadros, duração em segundos]. As das skills são as mesmas sequências do jogo.
+const ANIMS := {
+	"war": {"b": [["wind", "atk1", "atk1", "atk2", "atk3", "atk4"], 0.9], "q": [["wind", "wind", "atk4", "atk3"], 0.75],
+		"e": [["wind", "wind", "wind"], 0.8], "r": [["wind", "dash", "dash", "atk4", "atk3"], 0.95], "s": [["dash", "dash"], 0.45]},
+	"arc": {"b": [["shot1", "shot2", "shot3", "shot4", "shot5", "shot2", "pierce2", "pierce3", "pierce3", "shot4", "shot5"], 1.5],
+		"q": [["pierce1", "pierce2", "pierce3", "pierce4", "pierce5", "pierce6"], 0.75],
+		"e": [["trap1", "trap2", "trap3", "trap4", "trap5"], 0.75], "r": [["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 1.0],
+		"s": [["roll1", "roll2", "roll3", "land", "land2"], 0.65]},
+	"mag": {"b": [["cast5", "cast3"], 0.4], "q": [["cast2", "cast2", "cast3"], 0.6], "e": [["cast2", "cast1"], 0.5],
+		"r": [["cast1", "cast2", "cast2", "cast4", "cast5"], 0.9], "s": [["run4", "run4"], 0.3]},
+	"dk": {"b": [["cast3", "aim2"], 0.4], "q": [["aim1", "aim2", "aim2"], 0.55], "e": [["guard", "cast3"], 0.5],
+		"r": [["guard", "guard", "cast3", "cast1"], 0.8], "s": [["dash", "dash"], 0.4]},
+	"brom": {"b": [["wind", "atk1", "atk3", "atk4"], 0.8], "q": [["wind", "wind", "atk4", "atk3"], 0.7],
+		"e": [["wind", "wind", "wind"], 0.7], "r": [["wind", "dash", "atk4", "atk3"], 0.8], "s": [["dash", "dash"], 0.45]},
+}
+const HURT := {"dk": ["hurt", "hurt2", "hurt3"]}
+const FALL := {"dk": ["fall1", "fall2", "down"]}
+const TOP_PILLS := [["auto", "AUTO"], ["idle", "PARADO"], ["run", "CORRER"], ["hurt", "DANO"], ["down", "QUEDA"]]
+const AUTO_ORDER := ["idle", "run", "b", "q", "e", "r", "s"]
+
+
+# ---------------------------------------------------------------- áreas clicáveis
+static func list_rect(i: int) -> Rect2:
+	return Rect2(20.0, 92.0 + i * 98.0, 150.0, 90.0)
+
+static func pill_rect(row: int, i: int) -> Rect2:
+	return Rect2(196.0 + i * 72.0, 390.0 + row * 30.0, 66.0, 24.0)
+
+static func skill_rect(i: int) -> Rect2:
+	return Rect2(598.0 + i * 66.0, 352.0, 46.0, 46.0)
+
+static func arrow_rect(i: int) -> Rect2:
+	return Rect2(190.0 if i == 0 else 514.0, 200.0, 40.0, 90.0)
+
+
+# ---------------------------------------------------------------- estado
+static func open(g) -> void:
+	if not g.ORDER.has(g.gal_cls):
+		g.gal_cls = g.my_cls if g.ORDER.has(g.my_cls) else g.ORDER[0]
+	pick_anim(g, "auto")
+
+
+static func pick_hero(g, cls: String) -> void:
+	if cls == g.gal_cls:
+		return
+	g.gal_cls = cls
+	g.gal_pop = 0.0
+	g.gal_skill = 0
+	pick_anim(g, "auto")
+	g.sfx.play("select")
+
+
+static func cycle(g, d: int) -> void:
+	var i: int = g.ORDER.find(g.gal_cls)
+	pick_hero(g, g.ORDER[posmod(i + d, g.ORDER.size())])
+
+
+static func pick_anim(g, a: String) -> void:
+	g.gal_anim = a
+	g.gal_t = 0.0
+	g.gal_auto_i = 0
+
+
+static func update(g, dt: float) -> void:
+	if not g.ORDER.has(g.gal_cls):
+		open(g)
+	g.gal_t += dt
+	g.gal_pop += dt
+	if g.gal_anim == "auto":
+		var k: String = AUTO_ORDER[g.gal_auto_i % AUTO_ORDER.size()]
+		if g.gal_t >= anim_len(g, g.gal_cls, k) + 0.5:
+			g.gal_t = 0.0
+			g.gal_auto_i += 1
+
+
+# quadros e duração de uma animação
+static func anim_of(g, cls: String, a: String) -> Array:
+	var fr: Dictionary = g.FR[cls]
+	match a:
+		"idle":
+			var idl = fr["idle"]
+			return [idl if idl is Array else [idl], (0.25 * idl.size()) if idl is Array else 1.2]
+		"run":
+			var rn: Array = fr["run"]
+			return [rn, rn.size() / float(fr.get("run_fps", 10.0))]
+		"hurt":
+			var st = fr["stun"]
+			var hs: Array = HURT.get(cls, fr.get("hurt", st if st is Array else [st]))
+			return [hs, maxf(0.6, hs.size() * 0.2)]
+		"down":
+			var dn = fr["down"]
+			var ds: Array = FALL.get(cls, dn if dn is Array else [dn])
+			return [ds, maxf(0.8, ds.size() * 0.25)]
+	return ANIMS[cls].get(a, [[fr["idle"] if not fr["idle"] is Array else fr["idle"][0]], 1.0])
+
+
+static func anim_len(g, cls: String, a: String) -> float:
+	var an := anim_of(g, cls, a)
+	return float(an[1]) * (2.0 if a in ["idle", "run"] else 1.0)
+
+
+static func current_anim(g) -> String:
+	if g.gal_anim == "auto":
+		return AUTO_ORDER[g.gal_auto_i % AUTO_ORDER.size()]
+	return g.gal_anim
+
+
+# quadro atual: a animação toca e, nas skills, segura o último quadro um pouco antes de repetir
+static func current_frame(g) -> String:
+	var a := current_anim(g)
+	var an := anim_of(g, g.gal_cls, a)
+	var frames: Array = an[0]
+	var dur: float = an[1]
+	var t: float = g.gal_t
+	if a in ["idle", "run"]:
+		t = fmod(t, dur)
+	elif g.gal_anim != "auto":
+		t = fmod(t, dur + 0.6)
+	var k := clampi(int(t / dur * frames.size()), 0, frames.size() - 1)
+	return frames[k]
+
+
+# ---------------------------------------------------------------- entrada
+static func click(g, mp: Vector2) -> void:
+	for i in range(g.ORDER.size()):
+		if list_rect(i).has_point(mp):
+			pick_hero(g, g.ORDER[i])
+			return
+	for i in range(2):
+		if arrow_rect(i).has_point(mp):
+			cycle(g, -1 if i == 0 else 1)
+			return
+	for i in range(TOP_PILLS.size()):
+		if pill_rect(0, i).has_point(mp):
+			pick_anim(g, TOP_PILLS[i][0])
+			g.sfx.play("click")
+			return
+	for i in range(5):
+		if pill_rect(1, i).has_point(mp) or skill_rect(i).has_point(mp):
+			g.gal_skill = i
+			pick_anim(g, UI.SK_KEYS[i])
+			g.sfx.play("click")
+			return
+
+
+static func key(g, code: int) -> void:
+	match code:
+		KEY_LEFT, KEY_A:
+			cycle(g, -1)
+		KEY_RIGHT, KEY_D:
+			cycle(g, 1)
+		KEY_UP, KEY_W:
+			g.gal_skill = posmod(g.gal_skill - 1, 5)
+			pick_anim(g, UI.SK_KEYS[g.gal_skill])
+		KEY_DOWN, KEY_S:
+			g.gal_skill = posmod(g.gal_skill + 1, 5)
+			pick_anim(g, UI.SK_KEYS[g.gal_skill])
+
+
+# ---------------------------------------------------------------- desenho
+static func lore_lines(g, cls: String) -> Array:
+	if g.dicas_data.is_empty():
+		var f := FileAccess.open("res://data/dicas.json", FileAccess.READ)
+		if f != null:
+			var d = JSON.parse_string(f.get_as_text())
+			if d is Dictionary:
+				g.dicas_data = d
+	return g.dicas_data.get("lore", {}).get(cls, [])
+
+
+static func draw(g, mp: Vector2) -> void:
+	if not g.ORDER.has(g.gal_cls):
+		open(g)
+	var t: float = Time.get_ticks_msec() / 1000.0
+	var cls: String = g.gal_cls
+	var col: Color = UI.CLS_COL[cls]
+	var data: Dictionary = g.BAL.get(cls, {})
+	draw_list(g, mp)
+	draw_stage(g, cls, col, data, mp, t)
+	draw_info(g, cls, col, data, mp)
+
+
+static func draw_list(g, mp: Vector2) -> void:
+	for i in range(g.ORDER.size()):
+		var c: String = g.ORDER[i]
+		var r := list_rect(i)
+		var sel: bool = c == g.gal_cls
+		var hov := r.has_point(mp)
+		var cc: Color = UI.CLS_COL[c]
+		var x := r.position.x + (8.0 if sel else (3.0 if hov else 0.0))
+		var rr := Rect2(x, r.position.y, r.size.x, r.size.y)
+		UI.panel_bg(g, rr, Color(cc.r * 0.3, cc.g * 0.3, cc.b * 0.3, 0.95) if sel else Color(0.07, 0.06, 0.08, 0.92), Color(0.03, 0.03, 0.05, 0.96))
+		g.draw_rect(rr, cc if sel else (GOLD if hov else Color(0.3, 0.26, 0.22)), false, 2.0 if sel else 1.0)
+		g.draw_rect(Rect2(rr.position, Vector2(4, rr.size.y)), cc)
+		UI.portrait(g, c, Rect2(rr.position.x + 10, rr.position.y + 15, 58, 58), not sel and not hov)
+		var d: Dictionary = g.BAL.get(c, {})
+		UI.text(g, str(d.get("heroi", g.CLS[c]["name"])).to_upper(), Vector2(rr.position.x + 76, rr.position.y + 32), 14, Color.WHITE if sel or hov else Color(0.8, 0.8, 0.86), HORIZONTAL_ALIGNMENT_LEFT, 72.0, true)
+		UI.text(g, str(d.get("nome", g.CLS[c]["classe"])), Vector2(rr.position.x + 76, rr.position.y + 47), 10, cc.lightened(0.3))
+		var hd: Dictionary = g.prof.get("heroes", {}).get(c, {})
+		var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
+		UI.text(g, "Maestria %d" % ml[0], Vector2(rr.position.x + 76, rr.position.y + 63), 10, GOLD)
+
+
+static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2, t: float) -> void:
+	var S := Rect2(184, 92, 376, 486)
+	UI.panel_bg(g, S)
+	UI.deco_frame(g, S, col.lerp(GOLD, 0.5))
+	# brilho da cor do herói atrás do palco
+	for k in range(6):
+		g.draw_circle(Vector2(372, 300), 170.0 - k * 26.0, Color(col.r, col.g, col.b, 0.025 + k * 0.01))
+	var slide := SPL.ease_out(g.gal_pop / 0.3)
+	var hero: String = str(data.get("heroi", g.CLS[cls]["name"])).to_upper()
+	UI.text(g, hero, Vector2(184, 138 - (1.0 - slide) * 16.0), 38, Color(1, 1, 1, slide), HORIZONTAL_ALIGNMENT_CENTER, 376.0, true)
+	var sub := str(data.get("nome", ""))
+	if str(data.get("papel", "")) != "" and str(data.get("papel", "")) != sub:
+		sub += "  ·  " + str(data.get("papel", ""))
+	UI.text(g, sub, Vector2(184, 160), 13, Color(col.r, col.g, col.b, slide).lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER, 376.0, true)
+	# chão do palco
+	var foot := 366.0
+	g.draw_set_transform(Vector2(372, foot), 0.0, Vector2(1.0, 0.24))
+	g.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.5))
+	g.draw_arc(Vector2.ZERO, 124.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.55), 4.0)
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	var a := current_anim(g)
+	var frame := current_frame(g)
+	var pop := SPL.back_out(g.gal_pop / 0.35)
+	var h: float = 172.0 * pop * fit_scale(g, cls, a) * (1.06 if cls == "brom" else 1.0)
+	var bob := sin(t * 2.2) * 3.0 if a == "idle" else 0.0
+	var dx := 0.0
+	if a == "run":
+		# poeira passando no chão para dar sensação de corrida
+		for k in range(5):
+			var px := 372.0 + 120.0 - fmod(t * 260.0 + k * 52.0, 260.0)
+			g.draw_rect(Rect2(px, foot - 3.0 + (k % 2) * 4.0, 10, 3), Color(1, 1, 1, 0.18))
+		bob = -absf(sin(t * 10.0)) * 4.0
+	if a in ["b", "q", "e", "r", "s"]:
+		# pulso da cor do herói no momento da skill
+		var an := anim_of(g, cls, a)
+		var p := clampf(fmod(g.gal_t, float(an[1]) + 0.6) / float(an[1]), 0.0, 1.0)
+		var glow := sin(p * PI)
+		g.draw_circle(Vector2(372, foot - h * 0.45), 70.0 + 40.0 * glow, Color(col.r, col.g, col.b, 0.10 * glow))
+		if a == "s":
+			dx = sin(p * PI) * 26.0
+	if pop > 0.01:
+		var gl := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
+		for d in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4)]:
+			g.draw_spr(cls, frame, 372.0 + dx + d.x, foot + bob + d.y, h, false, gl)
+		g.draw_spr(cls, frame, 372.0 + dx, foot + bob, h, false, Color.WHITE)
+		var fl := maxf(0.0, 1.0 - g.gal_pop / 0.2)
+		if fl > 0.0:
+			g.draw_spr(cls, frame, 372.0 + dx, foot + bob, h, false, Color(3, 3, 3, fl))
+	# nome da animação tocando
+	var label := ""
+	for p in TOP_PILLS:
+		if p[0] == a:
+			label = p[1]
+	var si := UI.SK_KEYS.find(a)
+	if si >= 0:
+		label = "%s  ·  %s" % [UI.KEYS[si], data.get("skills", {}).get(a, {}).get("nome", "")]
+	UI.text(g, label, Vector2(184, 382), 11, Color(0.85, 0.86, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 376.0)
+	# setas para trocar de herói
+	for i in range(2):
+		var r := arrow_rect(i)
+		var c := r.get_center()
+		var s := -1.0 if i == 0 else 1.0
+		var ac := Color.WHITE if r.has_point(mp) else Color(0.6, 0.62, 0.7)
+		g.draw_polyline(PackedVector2Array([c + Vector2(-7 * s, -20), c + Vector2(9 * s, 0), c + Vector2(-7 * s, 20)]), ac, 5.0)
+	# botões de animação
+	for i in range(TOP_PILLS.size()):
+		pill(g, pill_rect(0, i), TOP_PILLS[i][1], g.gal_anim == TOP_PILLS[i][0], mp, col)
+	for i in range(5):
+		pill(g, pill_rect(1, i), UI.KEYS[i], g.gal_anim == UI.SK_KEYS[i], mp, col)
+	# suas estatísticas com o herói
+	UI.section(g, "VOCÊ COM %s" % hero, Vector2(200, 476), 12, 340.0)
+	var hd: Dictionary = g.prof.get("heroes", {}).get(cls, {})
+	var games := int(hd.get("g", 0))
+	var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
+	var boxes := [
+		["PARTIDAS", str(games)],
+		["VITÓRIAS", "%d (%s)" % [int(hd.get("w", 0)), ("%d%%" % int(round(100.0 * float(hd.get("w", 0)) / games))) if games > 0 else "-"]],
+		["KDA", ("%.2f" % ((float(hd.get("k", 0)) + float(hd.get("a", 0))) / maxf(1.0, float(hd.get("d", 0))))) if games > 0 else "-"],
+		["MAESTRIA", "%d · %s" % [ml[0], ml[1]]],
+	]
+	for i in range(4):
+		var x := 200.0 + (i % 2) * 176.0
+		var y := 488.0 + int(i / 2) * 42.0
+		g.draw_rect(Rect2(x, y, 168, 36), Color(0.11, 0.09, 0.09))
+		g.draw_rect(Rect2(x, y, 2, 36), Color(col, 0.8))
+		UI.text(g, boxes[i][0], Vector2(x + 8, y + 12), 9, Color(0.7, 0.72, 0.85))
+		UI.text(g, boxes[i][1], Vector2(x + 8, y + 29), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 156.0, true)
+	if int(ml[3]) > 0:
+		var bar := Rect2(376 + 8, 488 + 42 + 31, 152, 3)
+		g.draw_rect(bar, Color(0.2, 0.17, 0.12))
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(ml[2]) / float(ml[3]), bar.size.y)), GOLD)
+
+
+# quadros com efeitos grandes (magias do Thalion, por exemplo) encolhem para caber no palco;
+# a escala é a mesma para todos os quadros da animação, então o herói não "pula" de tamanho
+static func fit_scale(g, cls: String, a: String) -> float:
+	var key := cls + ":" + a
+	if g.gal_fit.has(key):
+		return g.gal_fit[key]
+	var k := 1.0
+	for nm in anim_of(g, cls, a)[0]:
+		var tex: Texture2D = g.get_tex(cls, nm)
+		if tex == null:
+			continue
+		var sz: Vector2 = tex.get_size() * (172.0 / g.sprite_ref(cls, nm))
+		k = minf(k, minf(330.0 / sz.x, 200.0 / sz.y))
+	g.gal_fit[key] = k
+	return k
+
+
+static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, col: Color) -> void:
+	var hov := r.has_point(mp)
+	if on:
+		UI.panel_bg(g, r, col.lightened(0.15), col.darkened(0.35))
+	else:
+		g.draw_rect(r, Color(0.13, 0.11, 0.12) if hov else Color(0.06, 0.06, 0.08))
+	g.draw_rect(r, Color.WHITE if on else (GOLD if hov else Color(0.4, 0.33, 0.25)), false, 1.5)
+	UI.text(g, label, Vector2(r.position.x, r.position.y + 16), 10, INK if on else Color(0.9, 0.87, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, on)
+
+
+static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2) -> void:
+	var R := Rect2(574, 92, 366, 486)
+	UI.panel_bg(g, R)
+	UI.deco_frame(g, R)
+	var f := ThemeDB.fallback_font
+	# ---- história
+	UI.section(g, "HISTÓRIA", Vector2(590, 118), 13, 320.0)
+	var y := 136.0
+	for ln in lore_lines(g, cls):
+		var s := "“%s”" % ln
+		g.draw_multiline_string(UI.serif(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
+		y += UI.serif().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
+	if y < 200.0:
+		g.draw_multiline_string(f, Vector2(592, y + 2), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
+	# ---- atributos
+	UI.section(g, "ATRIBUTOS", Vector2(590, 222), 13, 320.0)
+	var sv := UIS.stat_values(g, cls)
+	var raw := ["%d" % int(data.get("vida", g.CLS[cls]["hp"])), "%d" % int(data.get("velocidade", g.CLS[cls]["spd"])), "", ""]
+	for i in range(sv.size()):
+		var yy := 236.0 + i * 18.0
+		UI.text(g, sv[i][0], Vector2(592, yy + 9), 9, Color(0.8, 0.82, 0.92))
+		var bar := Rect2(668, yy + 1, 200, 8)
+		g.draw_rect(bar, Color(0.12, 0.13, 0.2))
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(sv[i][1]), bar.size.y)), col.lightened(0.15))
+		UI.text(g, raw[i], Vector2(874, yy + 9), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 50.0)
+	var dif := int(data.get("dificuldade", 1))
+	UI.text(g, "DIFICULDADE", Vector2(592, 318), 9, Color(0.8, 0.82, 0.92))
+	for k in range(3):
+		var c := Vector2(676 + k * 16, 314)
+		var star := PackedVector2Array()
+		for j in range(10):
+			var rr := 6.0 if j % 2 == 0 else 2.6
+			var an := -PI * 0.5 + TAU * j / 10.0
+			star.append(c + Vector2(cos(an), sin(an)) * rr)
+		g.draw_colored_polygon(star, GOLD if k < dif else Color(0.25, 0.27, 0.35))
+	# ---- habilidades
+	UI.section(g, "HABILIDADES", Vector2(590, 342), 13, 320.0)
+	var show: int = g.gal_skill
+	for i in range(5):
+		if skill_rect(i).has_point(mp):
+			show = i
+	for i in range(5):
+		var r := skill_rect(i)
+		var c := r.get_center()
+		var on := i == show
+		g.draw_circle(c, 23.0 if on else 20.0, Color(0, 0, 0, 0.8))
+		g.draw_circle(c, 20.0 if on else 18.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35) if on else Color(0.1, 0.1, 0.14))
+		UI.icon(g, i, c, col.lightened(0.2) if on else col)
+		g.draw_arc(c, 23.0 if on else 20.0, 0.0, TAU, 40, Color.WHITE if on else Color(0.35, 0.33, 0.4), 2.5 if on else 1.5)
+		UI.text(g, UI.KEYS[i], Vector2(r.position.x - 6, r.end.y + 12), 9, Color.WHITE if on else Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 12)
+	var sk: Dictionary = data.get("skills", {}).get(UI.SK_KEYS[show], {})
+	UI.text(g, str(sk.get("nome", "?")), Vector2(590, 432), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240.0, true)
+	UI.text(g, UI.SK_LABEL[show].to_upper(), Vector2(590, 432), 9, col.lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, 330.0)
+	var desc := str(sk.get("desc", ""))
+	g.draw_multiline_string(f, Vector2(590, 450), desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11, 3, Color(0.9, 0.91, 0.97))
+	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11).y, 48.0)
+	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show), Vector2(590, 450 + dh + 10.0), 334.0, col)

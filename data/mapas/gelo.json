@@ -1,0 +1,38 @@
+{
+  "_LEIA": "Arena com cenário pronto (assets/arena/fundo_gelo.png). fundo_centro, area, luzes, bloqueios e emissores estão em pixels da imagem; obstaculos em pixels do mundo a partir do centro, como nos outros mapas. bloqueios: [x, y, largura, altura] de pilares e paredes do desenho (bloqueiam sem desenhar nada). emissores: cachoeira (x, y = topo, w, h, cor agua/lava/areia) ou brilho (x, y, cor da luz). clima.particula: folhas, neve, cinzas, areia ou ilha. clima.tom: cor da luz (r, g, b). clima.nuvens: força da sombra das nuvens.",
+  "nome": "Fortaleza Congelada",
+  "fundo": "gelo",
+  "fundo_centro": [962, 525],
+  "fundo_escala": 1.1,
+  "area": [650, 255],
+  "luzes": [
+    [210, 300, "azul", 1.1],
+    [1710, 300, "azul", 1.1],
+    [210, 690, "azul", 1.1],
+    [1730, 690, "azul", 1.1],
+    [962, 120, "azul", 1.1],
+    [962, 500, "azul", 1.4],
+    [493, 370, "azul", 0.8],
+    [1455, 370, "azul", 0.8]
+  ],
+  "bloqueios": [
+    [475, 355, 40, 34],
+    [1437, 355, 40, 34]
+  ],
+  "emissores": [
+    {"tipo": "brilho", "x": 962, "y": 110, "cor": "azul"},
+    {"tipo": "brilho", "x": 210, "y": 290, "cor": "azul"},
+    {"tipo": "brilho", "x": 1710, "y": 290, "cor": "azul"},
+    {"tipo": "brilho", "x": 210, "y": 680, "cor": "azul"},
+    {"tipo": "brilho", "x": 1730, "y": 680, "cor": "azul"}
+  ],
+  "clima": {"particula": "neve", "tom": [0.95, 1.0, 1.1], "nuvens": 0.35, "cor_fundo": "#c9d8e8"},
+  "obstaculos": [
+    {"tipo": "cristal_gelo", "x": -460, "y": -175},
+    {"tipo": "cristal_gelo", "x": 460, "y": 175},
+    {"tipo": "muro_gelo", "x": -240, "y": 150},
+    {"tipo": "muro_gelo", "x": 240, "y": -150},
+    {"tipo": "braseiro", "x": -590, "y": 40, "material": "azul"},
+    {"tipo": "braseiro", "x": 590, "y": -40, "material": "azul"}
+  ]
+}

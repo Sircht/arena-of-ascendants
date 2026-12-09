@@ -1,0 +1,382 @@
+extends RefCounted
+# Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
+
+var parts: Array = []
+var rings: Array = []
+var slashes: Array = []
+var ghosts: Array = []
+var shake := 0.0
+var hitstop := 0.0
+var sprs: Array = []
+var texcache := {}
+var flash_col := Color(1, 1, 1, 0)
+# câmera lenta (tempo real), zoom de câmera, chute direcional e faixas de texto grandes
+var slow_t := 0.0
+var slow_k := 1.0
+var zoom := 1.0
+var zoom_target := 1.0
+var zoom_t := 0.0
+var focus := Vector2(480, 300)
+var kick_v := Vector2.ZERO
+var banners: Array = []
+var lights: Array = []   # clarão de luz no chão no momento do impacto
+
+# ---- Efeitos animados em tira (assets/vfx/terceiros/<nome>.png + terceiros.json)
+# ATENÇÃO: arte de terceiros usada só como PLACEHOLDER (sem licença). Antes de lançar,
+# troque os PNGs por arte própria/licenciada com o mesmo nome, ou desligue aqui:
+const USE_THIRD_PARTY := true
+const VFX_DIR := "res://assets/vfx/terceiros/"
+var vfx_meta := {}
+var vfx_tex := {}
+var anims: Array = []
+# partida em rede: o anfitrião grava os efeitos de cada quadro para mandar aos outros PCs (net.gd)
+var rec = null
+
+func _r(nm: String, a: Array) -> void:
+	if rec != null:
+		rec.append([nm, a])
+
+
+func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size: float = 3.0, grav: float = 0.0, ang: float = 0.0, spread: float = TAU) -> void:
+	_r("burst", [x, y, col, n, spd, life, size, grav, ang, spread])
+	for i in range(n):
+		var a := ang + (randf() - 0.5) * spread
+		var s := spd * randf_range(0.3, 1.0)
+		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s, "t": 0.0,
+			"life": life * randf_range(0.6, 1.0), "col": col, "size": size * randf_range(0.6, 1.3), "grav": grav})
+
+
+# faíscas: riscos rápidos saindo na direção do golpe (desenhados como traços, não bolinhas)
+func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float = 420.0, spread: float = 1.3) -> void:
+	_r("sparks", [x, y, ang, col, n, spd, spread])
+	for i in range(n):
+		var a := ang + (randf() - 0.5) * spread
+		var sp := spd * randf_range(0.45, 1.0)
+		parts.append({"x": x, "y": y, "vx": cos(a) * sp, "vy": sin(a) * sp, "t": 0.0, "life": randf_range(0.12, 0.22),
+			"col": col if randf() < 0.6 else Color(1, 1, 0.9), "size": 2.0, "grav": 0.0, "streak": true})
+
+
+# explosão em pixel: quadradinhos em 3 tons (branco no centro, cor, cor escura) + clarão
+func pixel_burst(x: float, y: float, col: Color, n: int = 14, spd: float = 240.0) -> void:
+	burst(x, y, Color(1, 1, 0.95), maxi(2, n / 4), spd * 0.5, 0.16, 3.0)
+	burst(x, y, col.lightened(0.25), n, spd, 0.32, 3.5)
+	burst(x, y, col.darkened(0.35), maxi(2, n / 2), spd * 0.7, 0.45, 2.5, 160.0)
+	light(x, y + 10.0, 46.0, col, 0.22)
+
+
+func light(x: float, y: float, r: float, col: Color, life: float = 0.2) -> void:
+	_r("light", [x, y, r, col, life])
+	if lights.size() > 40:
+		return
+	lights.append({"x": x, "y": y, "r": r, "col": col, "t": 0.0, "life": life})
+
+
+func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float = 4.0) -> void:
+	_r("ring", [x, y, r, col, life, w])
+	rings.append({"x": x, "y": y, "r": r, "t": 0.0, "life": life, "col": col, "w": w})
+
+
+func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life: float = 0.2) -> void:
+	_r("slash", [x, y, a, r, arc, col, life])
+	slashes.append({"x": x, "y": y, "a": a, "r": r, "arc": arc, "t": 0.0, "life": life, "col": col})
+
+
+func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
+	ghosts.append({"tex": tex, "x": x, "foot": foot, "sz": sz, "flip": flip, "col": col, "t": 0.0, "life": life})
+
+
+func tex(nm: String) -> Texture2D:
+	if not texcache.has(nm):
+		texcache[nm] = load("res://assets/fx/%s.png" % nm)
+	return texcache[nm]
+
+
+# Sprite de efeito. size = largura em px. ground=true: achatado no chão (2.5D) e desenhado sob os personagens.
+func sprite(nm: String, x: float, y: float, size: float, life: float, rot: float = 0.0, spin: float = 0.0, grow: float = 0.0, ground: bool = false, alpha: float = 1.0) -> void:
+	_r("sprite", [nm, x, y, size, life, rot, spin, grow, ground, alpha])
+	sprs.append({"tex": tex(nm), "x": x, "y": y, "size": size, "life": life, "t": 0.0, "rot": rot, "spin": spin,
+		"grow": grow, "ground": ground, "alpha": alpha})
+
+
+func _load_vfx_meta() -> void:
+	if not vfx_meta.is_empty() or not USE_THIRD_PARTY:
+		return
+	var f := FileAccess.open(VFX_DIR + "terceiros.json", FileAccess.READ)
+	if f == null:
+		return
+	var d = JSON.parse_string(f.get_as_text())
+	if d is Dictionary:
+		vfx_meta = d
+
+
+func has_vfx(nm: String) -> bool:
+	_load_vfx_meta()
+	return USE_THIRD_PARTY and vfx_meta.has(nm) and vfx_texture(nm) != null
+
+
+func vfx_texture(nm: String) -> Texture2D:
+	if not vfx_tex.has(nm):
+		var path := VFX_DIR + nm + ".png"
+		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		if t == null:
+			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+			if img != null and not img.is_empty():
+				t = ImageTexture.create_from_image(img)
+		vfx_tex[nm] = t
+	return vfx_tex[nm]
+
+
+# Efeito animado quadro a quadro. w = largura na tela (px). Opções em o:
+#   fps (16), rot (radianos), flip (espelha na horizontal), anchor ("c" centro / "b" base no chão),
+#   under (desenha sob os personagens), alpha, squash (achatamento vertical),
+#   loop (segundos repetindo os quadros loop_from..loop_to antes de terminar),
+#   follow (lutador que o efeito acompanha), dx/dy (deslocamento do follow), delay (segundos).
+# Retorna false se o efeito não existe (aí quem chamou usa o efeito antigo).
+func anim(nm: String, x: float, y: float, w: float, o: Dictionary = {}) -> bool:
+	_r("anim", [nm, x, y, w, o])
+	if not has_vfx(nm):
+		return false
+	var m: Dictionary = vfx_meta[nm]
+	var n: int = int(m["frames"])
+	var fps: float = o.get("fps", 16.0)
+	var loop: float = o.get("loop", 0.0)
+	var lf: int = int(o.get("loop_from", 0))
+	var lt: int = int(o.get("loop_to", n - 1))
+	# com loop: quadros 0..loop_from-1 de entrada, repete loop_from..loop_to por "loop" segundos, depois o resto
+	var life: float = (float(lf) / fps + loop + float(n - lt - 1) / fps) if loop > 0.0 else float(n) / fps
+	anims.append({"nm": nm, "x": x, "y": y, "w": w, "n": n, "fw": float(m["w"]), "fh": float(m["h"]), "fps": fps,
+		"rot": o.get("rot", 0.0), "flip": o.get("flip", false), "anchor": o.get("anchor", "c"), "under": o.get("under", false),
+		"alpha": o.get("alpha", 1.0), "squash": o.get("squash", 1.0), "loop": loop, "lf": lf, "lt": lt,
+		"follow": o.get("follow", null), "dx": o.get("dx", 0.0), "dy": o.get("dy", 0.0),
+		"t": -float(o.get("delay", 0.0)), "life": life, "tex": vfx_texture(nm)})
+	return true
+
+
+# Desenha um quadro solto (ex.: corpo de um projétil). rot gira em volta do centro.
+func draw_frame(ci: CanvasItem, nm: String, pos: Vector2, w: float, rot: float, frame: int, alpha: float = 1.0) -> bool:
+	if not has_vfx(nm):
+		return false
+	var m: Dictionary = vfx_meta[nm]
+	var fw: float = float(m["w"])
+	var fh: float = float(m["h"])
+	var sc := w / fw
+	var fr: int = posmod(frame, int(m["frames"]))
+	ci.draw_set_transform(pos, rot, Vector2(sc, sc))
+	ci.draw_texture_rect_region(vfx_texture(nm), Rect2(-fw * 0.5, -fh * 0.5, fw, fh), Rect2(fr * fw, 0.0, fw, fh), Color(1, 1, 1, alpha))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
+func _anim_frame(a: Dictionary) -> int:
+	var t: float = a["t"]
+	if a["loop"] > 0.0:
+		var intro: float = float(a["lf"]) / a["fps"]
+		if t < intro:
+			return int(t * a["fps"])
+		t -= intro
+		if t < a["loop"]:
+			return a["lf"] + int(t * a["fps"]) % (a["lt"] - a["lf"] + 1)
+		return mini(a["n"] - 1, a["lt"] + 1 + int((t - a["loop"]) * a["fps"]))
+	return mini(a["n"] - 1, int(t * a["fps"]))
+
+
+func _draw_anims(ci: CanvasItem, under: bool) -> void:
+	for a in anims:
+		if a["under"] != under or a["t"] < 0.0:
+			continue
+		var fr := _anim_frame(a)
+		var fw: float = a["fw"]
+		var fh: float = a["fh"]
+		var sc: float = a["w"] / fw
+		var org := Vector2(-fw * 0.5, -fh if a["anchor"] == "b" else -fh * 0.5)
+		var xf := Transform2D(a["rot"], Vector2((-sc if a["flip"] else sc), sc * a["squash"]), 0.0, Vector2(a["x"], a["y"]))
+		ci.draw_set_transform_matrix(xf)
+		var k: float = a["t"] / a["life"]
+		var al: float = a["alpha"] * (1.0 if k < 0.85 else (1.0 - k) / 0.15)
+		ci.draw_texture_rect_region(a["tex"], Rect2(org, Vector2(fw, fh)), Rect2(fr * fw, 0.0, fw, fh), Color(1, 1, 1, al))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func screen(col: Color, a: float) -> void:
+	flash_col = Color(col.r, col.g, col.b, maxf(flash_col.a, a))
+
+
+func _draw_sprs(ci: CanvasItem, ground: bool) -> void:
+	for s in sprs:
+		if s["ground"] != ground or s["tex"] == null:
+			continue
+		var p: float = s["t"] / s["life"]
+		var t: Texture2D = s["tex"]
+		var sc: float = s["size"] * (1.0 + s["grow"] * p) / t.get_size().x
+		var squash := 0.6 if ground else 1.0
+		var xf := Transform2D(0.0, Vector2(1.0, squash), 0.0, Vector2(s["x"], s["y"])) * Transform2D(s["rot"], Vector2(sc, sc), 0.0, Vector2.ZERO)
+		ci.draw_set_transform_matrix(xf)
+		var a: float = s["alpha"] * (1.0 - p * p)
+		ci.draw_texture_rect(t, Rect2(-t.get_size() * 0.5, t.get_size()), false, Color(1, 1, 1, a))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func draw_screen(ci: CanvasItem) -> void:
+	if flash_col.a > 0.01:
+		ci.draw_rect(Rect2(-30, -30, 1020, 660), flash_col)
+
+
+var shake_mul := 1.0   # configuração "tremor da tela" (menu do ESC)
+
+func add_shake(v: float) -> void:
+	_r("add_shake", [v])
+	shake = maxf(shake, v * shake_mul)
+
+
+func stop(t: float) -> void:
+	hitstop = maxf(hitstop, t)
+
+
+func offset() -> Vector2:
+	return Vector2(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * shake + kick_v
+
+
+# k = fração da velocidade normal (0.2 = 5x mais lento) por t segundos reais
+func slow(t: float, k: float) -> void:
+	if t >= slow_t or k <= slow_k:
+		slow_t = maxf(slow_t, t)
+		slow_k = minf(slow_k, k) if slow_t > 0.0 else k
+
+
+func time_scale() -> float:
+	return slow_k if slow_t > 0.0 else 1.0
+
+
+func punch_zoom(z: float, at: Vector2, hold: float) -> void:
+	zoom_target = maxf(zoom_target if zoom_t > 0.0 else 1.0, z)
+	zoom_t = maxf(zoom_t, hold)
+	focus = at
+
+
+func kick(dir: float, amount: float) -> void:
+	kick_v += Vector2(cos(dir), sin(dir)) * amount
+
+
+# Texto grande no centro da tela que entra com "pop"
+func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
+	_r("banner", [s, col, size, life, y])
+	banners.append({"s": s, "col": col, "size": size, "t": 0.0, "life": life, "y": y})
+
+
+func update(dt: float) -> void:
+	shake = maxf(0.0, shake - dt * 40.0)
+	if slow_t > 0.0:
+		slow_t -= dt
+		if slow_t <= 0.0:
+			slow_k = 1.0
+	kick_v *= pow(0.0001, dt)
+	if zoom_t > 0.0:
+		zoom_t -= dt
+	else:
+		zoom_target = 1.0
+	zoom = lerpf(zoom, zoom_target, minf(1.0, dt * (14.0 if zoom_target > zoom else 6.0)))
+	for b in banners:
+		b["t"] += dt
+	banners = banners.filter(func(b): return b["t"] < b["life"])
+	for p in parts:
+		p["t"] += dt
+		p["x"] += p["vx"] * dt
+		p["y"] += p["vy"] * dt
+		p["vy"] += p["grav"] * dt
+		p["vx"] *= pow(0.12, dt)
+		p["vy"] *= pow(0.12, dt) if p["grav"] == 0.0 else 1.0
+	parts = parts.filter(func(p): return p["t"] < p["life"])
+	for r in rings:
+		r["t"] += dt
+	rings = rings.filter(func(r): return r["t"] < r["life"])
+	for L in lights:
+		L["t"] += dt
+	lights = lights.filter(func(L): return L["t"] < L["life"])
+	for s in slashes:
+		s["t"] += dt
+	slashes = slashes.filter(func(s): return s["t"] < s["life"])
+	flash_col.a = maxf(0.0, flash_col.a - dt * 2.5)
+	for sp in sprs:
+		sp["t"] += dt
+		sp["rot"] += sp["spin"] * dt
+	sprs = sprs.filter(func(sp): return sp["t"] < sp["life"])
+	for a in anims:
+		a["t"] += dt
+		var f = a["follow"]
+		if f != null and is_instance_valid(f) and a["t"] >= 0.0:
+			a["x"] = f.x + a["dx"]
+			a["y"] = f.y + a["dy"]
+	anims = anims.filter(func(a): return a["t"] < a["life"])
+	for g in ghosts:
+		g["t"] += dt
+	ghosts = ghosts.filter(func(g): return g["t"] < g["life"])
+
+
+func draw_under(ci: CanvasItem) -> void:
+	# clarões no chão: 3 elipses em degraus (sem degradê suave, combina com o pixel art)
+	for L in lights:
+		var k: float = 1.0 - L["t"] / L["life"]
+		var c: Color = L["col"]
+		ci.draw_set_transform(Vector2(L["x"], L["y"]), 0.0, Vector2(1.0, 0.55))
+		for i in range(3):
+			var rr: float = L["r"] * (1.0 - i * 0.3) * (0.7 + 0.3 * k)
+			ci.draw_circle(Vector2.ZERO, rr, Color(c.r, c.g, c.b, 0.12 * k * (i + 1)))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	_draw_sprs(ci, true)
+	_draw_anims(ci, true)
+	for r in rings:
+		var p: float = r["t"] / r["life"]
+		var c: Color = r["col"]
+		c.a = (1.0 - p) * 0.9
+		ci.draw_set_transform(Vector2(r["x"], r["y"]), 0.0, Vector2(1.0, 0.6))
+		ci.draw_arc(Vector2.ZERO, r["r"] * (0.2 + 0.8 * sqrt(p)), 0.0, TAU, 40, c, r["w"] * (1.0 - p) + 1.0)
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for g in ghosts:
+		var al: float = (1.0 - g["t"] / g["life"]) * 0.45
+		var col: Color = g["col"]
+		var sz: Vector2 = g["sz"]
+		ci.draw_set_transform(Vector2(g["x"], 0.0), 0.0, Vector2(-1.0 if g["flip"] else 1.0, 1.0))
+		ci.draw_texture_rect(g["tex"], Rect2(-sz.x * 0.5, g["foot"] - sz.y, sz.x, sz.y), false, Color(col.r, col.g, col.b, al))
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+func draw_over(ci: CanvasItem) -> void:
+	_draw_sprs(ci, false)
+	_draw_anims(ci, false)
+	for s in slashes:
+		var p: float = s["t"] / s["life"]
+		var c: Color = s["col"]
+		var head: float = minf(1.0, p * 2.5)
+		var a0: float = s["a"] - s["arc"] * 0.5
+		var a1: float = a0 + s["arc"] * head
+		var tail: float = a0 + s["arc"] * maxf(0.0, p * 1.4 - 0.2)
+		var center := Vector2(s["x"], s["y"])
+		c.a = (1.0 - p) * 0.95
+		ci.draw_arc(center, s["r"], tail, a1, 20, c, 11.0 * (1.0 - p) + 2.0)
+		var w := Color(1, 1, 1, c.a)
+		ci.draw_arc(center, s["r"] * 0.92, tail, a1, 20, w, 4.0 * (1.0 - p) + 1.0)
+	for p in parts:
+		var k: float = 1.0 - p["t"] / p["life"]
+		var c: Color = p["col"]
+		c.a = k
+		if p.get("streak", false):
+			var v := Vector2(p["vx"], p["vy"]) * 0.03
+			ci.draw_line(Vector2(p["x"], p["y"]) - v, Vector2(p["x"], p["y"]), c, 2.0)
+		else:
+			# partícula em pixel: quadradinho alinhado à grade de 2 px
+			var sz: float = maxf(2.0, roundf(p["size"] * k * 0.5) * 2.0)
+			ci.draw_rect(Rect2((Vector2(p["x"], p["y"]) / 2.0).floor() * 2.0 - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), c)
+
+
+func draw_banners(ci: CanvasItem) -> void:
+	var f := ThemeDB.fallback_font
+	for b in banners:
+		var p: float = b["t"] / b["life"]
+		var pop := 1.0 + 1.2 * maxf(0.0, 1.0 - p * 7.0)
+		var sz := int(b["size"] * pop)
+		var a := 1.0 if p < 0.75 else (1.0 - p) * 4.0
+		var c: Color = b["col"]
+		c.a = a
+		var pos := Vector2(0.0, b["y"] + sz * 0.35)
+		ci.draw_string_outline(f, pos, b["s"], HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, maxi(3, sz / 6), Color(0, 0, 0, 0.9 * a))
+		ci.draw_string(f, pos, b["s"], HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)

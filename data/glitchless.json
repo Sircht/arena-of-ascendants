@@ -1,0 +1,6 @@
+{
+	"_LEIA": "Glitchless (telemetria de desempenho e partidas, telemetria.gd). client_token é o token PÚBLICO do jogo (gl_pub_...), que só envia dados: pode ficar no jogo. Vazio = nada é enviado. Nunca coloque aqui uma chave secreta (gl_sk_ / gl_ws_).",
+	"intake": "https://api.glitchless.gg",
+	"client_token": "gl_pub_WMPXpuYhBxlDBS6VD-LSrOw9",
+	"bug_reports": false
+}

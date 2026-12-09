@@ -1,0 +1,19 @@
+{
+  "_LEIA": "Missões do dia: todo dia cada conta recebe 3 missões sorteadas desta lista. stat = o que conta (partidas, vitorias, abates, assistencias, dano, combo, parries, esquivas, abates_ult, primeiro_sangue, heroi, modo). meta = quanto precisa. xp = recompensa. tipo \"max\" = precisa fazer numa partida só. heroi \"?\" = sorteia um herói. bonus_todas = XP extra por completar as 3 do dia.",
+  "bonus_todas": 100,
+  "missoes": [
+    {"id": "jogar_3", "desc": "Jogue 3 partidas", "stat": "partidas", "meta": 3, "xp": 60},
+    {"id": "vencer_2", "desc": "Vença 2 partidas", "stat": "vitorias", "meta": 2, "xp": 90},
+    {"id": "abates_10", "desc": "Faça 10 abates", "stat": "abates", "meta": 10, "xp": 80},
+    {"id": "assist_5", "desc": "Dê 5 assistências", "stat": "assistencias", "meta": 5, "xp": 60},
+    {"id": "dano_1500", "desc": "Cause 1500 de dano", "stat": "dano", "meta": 1500, "xp": 70},
+    {"id": "parry_3", "desc": "Faça 3 parries", "stat": "parries", "meta": 3, "xp": 80},
+    {"id": "esquiva_5", "desc": "Faça 5 esquivas perfeitas", "stat": "esquivas", "meta": 5, "xp": 70},
+    {"id": "combo_8", "desc": "Faça um combo de 8 numa partida", "stat": "combo", "meta": 8, "xp": 70, "tipo": "max"},
+    {"id": "ult_2", "desc": "Abata 2 inimigos com a ultimate", "stat": "abates_ult", "meta": 2, "xp": 90},
+    {"id": "sangue_1", "desc": "Consiga o primeiro abate da partida", "stat": "primeiro_sangue", "meta": 1, "xp": 60},
+    {"id": "heroi_2", "desc": "Jogue 2 partidas com {heroi}", "stat": "heroi", "heroi": "?", "meta": 2, "xp": 70},
+    {"id": "ffa_1", "desc": "Jogue 1 partida de Todos contra todos", "stat": "modo", "modo": "ffa", "meta": 1, "xp": 60},
+    {"id": "time_1", "desc": "Jogue 1 partida 3x3", "stat": "modo", "modo": "3x3", "meta": 1, "xp": 60}
+  ]
+}

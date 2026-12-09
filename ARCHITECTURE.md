@@ -1,0 +1,61 @@
+# Arquitetura (v51)
+
+## Visão geral
+```
+main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
+  ├── herois/herois.gd ──> herois/skills_<classe>.gd     act(g, m): decide e usa as skills
+  │                           └── g.add_area / g.shoot ──> áreas e projéteis (main.gd)
+  │                                                          └── g.dmg / g.cc ──> combate/combate.gd (REGRA)
+  │                                                                                  └── combate/impacto.gd (EFEITO)
+  ├── nucleo/lutador.gd      dados de um lutador (vida, recargas, estados, placar)
+  ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
+  ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
+  ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
+  └── data/*.json            todos os números e conteúdos
+```
+
+## Pastas e donos
+| Pasta | Dono (agente) | O que tem |
+|---|---|---|
+| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot |
+| `combate/` | combat-engineer | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
+| `herois/`, `assets/<classe>/` | character-engineer | heróis, skills, sprites, lista única de heróis |
+| `rede/` | network-engineer | lobby, partida em rede, snapshot, validação |
+| `interface/` | ui-ux-engineer | menus, hub, HUD, placar, seleção |
+| `ferramentas/` | qa-engineer | `testar.gd`, `testes/`, balanceamento |
+| `data/` | todos (cada um no seu bloco) | números e conteúdo |
+
+## Interfaces (contratos que não podem quebrar)
+
+### Herói (`herois/skills_<classe>.gd`)
+- `static func act(g, m) -> void` — chamado todo passo. Leia `m.fire` (botão esquerdo), `m.pq / m.pe / m.pr / m.ps` (Q, E, R, SHIFT apertados), `m.cd["b"|"q"|"e"|"r"|"s"]` (recargas).
+- `static func shift(g, m, a: float) -> void` — dash.
+- Pode usar: `g.sk(m, "q")` (números do balance.json), `g.add_area({...})`, `g.shoot(m, S, ângulo)`, `g.spawn_proj(...)`, `g.dmg(alvo, n, m, {...})`, `g.cc(alvo, "stun", s)`, `g.set_sp(m, quadros, tempo)`, `g.cur(m, distância)`, `g.ult_ready(m)`, `g.spend_ult(m)`, `g.enemies(m)`, `g.fx.*`, `g.sfx.play(...)`.
+- Registro: `herois/herois.gd` (`LISTA`, `SKILLS`, `NOMES_ULT`, `DADOS`, `QUADROS`, `ALTURA_REF`).
+
+### Combate (`combate/combate.gd`, só `static func`)
+- `dano(g, alvo, valor, atacante, opcoes = {}) -> {aplicado, esquiva, bloqueado, parry, morreu}`
+  - `opcoes`: `src` (b/q/e/r/s), `stun`, `slow`, `cold`, `kb` + `ka` (empurrão e ângulo), `snd`, `dot`.
+- `controle(g, alvo, "stun"|"frz"|"root", duração)`, `frio(g, alvo, n)`, `morte(g, alvo, atacante)`.
+- `main.gd` mantém `dmg()`, `cc()`, `add_cold()`, `on_death()` como atalhos para estas funções.
+- **Regra** fica em `combate.gd`; **efeito** (números na tela, faíscas, som, hitstop, tremor) fica em `impacto.gd`.
+
+### Lutador (`nucleo/lutador.gd`)
+- Só dados. Em `main.gd` ele se chama `Fighter` (`const Fighter := preload(...)`). A rede copia os campos pela lista de propriedades, então **campo novo entra automaticamente no snapshot**.
+
+### Rede (`rede/net.gd` + `rede/validacao.gd`)
+- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh])`, `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`.
+- Anfitrião → convidados: `h_lobby`, `h_start`, `h_snap` (estado comprimido), `h_end`.
+- Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
+- O convidado **nunca** decide dano, recarga, posição ou resultado.
+
+### Testes (`ferramentas/testar.gd`)
+- Carrega todos os scripts, confere `data/balance.json` e os mapas, roda partidas bot x bot em todos os mapas e modos, o mercado, e `testes/teste_combate.gd` + `testes/teste_rede.gd`. Resultado: **TUDO OK** ou a lista do que quebrou.
+
+## Telemetria
+`addons/glitchless` (autoload `Glitchless`) + `nucleo/telemetria.gd`. Ganchos `TEL.*` em `main.gd` (`_ready`, `refresh_profile`, `begin`, `finish_match`), `rede/net.gd` e `nucleo/mercado.gd`. Não remova.
+
+## Pontos conhecidos para melhorar
+- `main.gd` ainda tem ~5.200 linhas: próximos candidatos a módulo são projéteis/áreas (`step_proj`, `step_areas`), bot (`run_ai`) e desenho (`_draw`).
+- A lista de heróis ainda se repete em algumas telas (cores, descrições, poses): veja `COMO_MODIFICAR.md`.
+- Fúria do Brom (`rage_t`) só altera o dano quando o alvo tem cartas (modo todos contra todos). Parece bug; confirmar com o dono antes de mudar.

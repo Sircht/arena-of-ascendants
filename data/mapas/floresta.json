@@ -1,0 +1,46 @@
+{
+  "_LEIA": "Arena com cenário pronto (assets/arena/fundo_floresta.png). fundo_centro, area, luzes, bloqueios e emissores estão em pixels da imagem; obstaculos em pixels do mundo a partir do centro, como nos outros mapas. bloqueios: [x, y, largura, altura] de pilares e paredes do desenho (bloqueiam sem desenhar nada). emissores: cachoeira (x, y = topo, w, h, cor agua/lava/areia) ou brilho (x, y, cor da luz). clima.particula: folhas, neve, cinzas, areia ou ilha. clima.tom: cor da luz (r, g, b). clima.nuvens: força da sombra das nuvens.",
+  "nome": "Bosque Encantado",
+  "fundo": "floresta",
+  "fundo_centro": [962, 525],
+  "fundo_escala": 1.1,
+  "area": [650, 258],
+  "luzes": [
+    [485, 360, "laranja"],
+    [1455, 350, "laranja"],
+    [838, 885, "laranja"],
+    [1115, 885, "laranja"],
+    [210, 300, "verde", 0.9],
+    [1700, 300, "verde", 0.9],
+    [205, 690, "verde", 0.9],
+    [1725, 690, "verde", 0.9],
+    [962, 140, "verde", 1.0],
+    [962, 505, "verde", 1.3],
+    [440, 900, "azul", 0.8],
+    [1540, 900, "azul", 0.8]
+  ],
+  "bloqueios": [
+    [468, 342, 36, 34],
+    [1437, 333, 36, 34],
+    [445, 665, 70, 40],
+    [1445, 655, 70, 40]
+  ],
+  "emissores": [
+    {"tipo": "cachoeira", "x": 443, "y": 825, "w": 90, "h": 260, "cor": "agua"},
+    {"tipo": "cachoeira", "x": 1540, "y": 825, "w": 95, "h": 260, "cor": "agua"},
+    {"tipo": "brilho", "x": 962, "y": 130, "cor": "verde"},
+    {"tipo": "brilho", "x": 210, "y": 290, "cor": "verde"},
+    {"tipo": "brilho", "x": 1700, "y": 290, "cor": "verde"},
+    {"tipo": "brilho", "x": 205, "y": 680, "cor": "verde"},
+    {"tipo": "brilho", "x": 1725, "y": 680, "cor": "verde"}
+  ],
+  "clima": {"particula": "folhas", "tom": [0.98, 1.04, 0.95], "nuvens": 0.5, "cor_fundo": "#8fbfe6"},
+  "obstaculos": [
+    {"tipo": "moita", "x": -460, "y": -175},
+    {"tipo": "moita", "x": 460, "y": 175},
+    {"tipo": "moita_florida", "x": -240, "y": 150},
+    {"tipo": "moita_florida", "x": 240, "y": -150},
+    {"tipo": "tronco_musgo", "x": -590, "y": 40},
+    {"tipo": "tronco_musgo", "x": 590, "y": -40}
+  ]
+}

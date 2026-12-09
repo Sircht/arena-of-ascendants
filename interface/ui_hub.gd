@@ -1,0 +1,828 @@
+extends RefCounted
+# Hub (lobby) depois do login: JOGAR (contra bots / contra jogadores / última partida) e PERFIL
+# (nível, estatísticas, heróis mais jogados e histórico de partidas).
+# Os dados vêm de accounts.gd (get_profile / get_history), gravados ao fim de cada partida.
+
+const UI := preload("res://interface/ui.gd")
+const UIS := preload("res://interface/ui_select.gd")
+const SPL := preload("res://interface/splash.gd")
+const PRG := preload("res://nucleo/progress.gd")
+const UIHE := preload("res://interface/ui_heroes.gd")
+const UICITY := preload("res://interface/ui_city.gd")
+# a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
+const TABS := ["jogar", "herois", "perfil", "conquistas", "cidade"]
+const TAB_NAMES := ["JOGAR", "HERÓIS", "PERFIL", "CONQUISTAS", "CIDADE"]
+const GOLD := Color(0.94, 0.7, 0.29)
+const INK := Color(0.03, 0.035, 0.06)
+const WIN := Color(0.35, 0.85, 0.5)
+const LOSS := Color(0.95, 0.38, 0.35)
+
+
+# ---------------------------------------------------------------- áreas clicáveis
+static func tab_rect(i: int) -> Rect2:
+	return Rect2(190.0 + i * 100.0, 18.0, 94.0, 34.0)
+
+static func logout_rect() -> Rect2:
+	return Rect2(870.0, 62.0, 76.0, 20.0)
+
+static func card_rect(i: int) -> Rect2:
+	return [Rect2(520, 96, 412, 196), Rect2(520, 302, 412, 84), Rect2(520, 470, 412, 100), Rect2(520, 394, 412, 68)][i]
+
+static func arena_rect() -> Rect2:
+	return Rect2(792, 104, 126, 54)
+
+static func mode_rect(i: int) -> Rect2:
+	return Rect2(548.0 + i * 78.0, 174.0, 70.0, 28.0)
+
+static func size_rect(i: int) -> Rect2:
+	return Rect2(790.0 + i * 32.0, 174.0, 28.0, 28.0)
+
+static func diff_rect(i: int) -> Rect2:
+	return Rect2(548.0 + i * 78.0, 230.0, 70.0, 26.0)
+
+static func play_rect() -> Rect2:
+	return Rect2(790, 220, 128, 50)
+
+static func pvp_rect(i: int) -> Rect2:
+	return Rect2(700.0 + i * 112.0, 340.0, 104.0, 32.0)
+
+static func rematch_rect() -> Rect2:
+	return Rect2(806, 518, 112, 36)
+
+static func train_rect() -> Rect2:
+	return Rect2(796, 410, 122, 36)
+
+static func editor_rect() -> Rect2:
+	return Rect2(696, 410, 92, 36)
+
+# lista de títulos na aba CONQUISTAS (clique para usar)
+static func title_rect(i: int) -> Rect2:
+	return Rect2(36.0 + (i % 2) * 196.0, 150.0 + int(i / 2) * 34.0, 188.0, 28.0)
+
+const TITLE_ROWS := 6
+
+
+# ---------------------------------------------------------------- ações
+static func go_select(g, mode: String = "") -> void:
+	if mode != "":
+		g.mode = mode
+	g.match_vs = "bots"
+	UIS.reset(g)
+	g.sel_anim = 0.0
+	g.res_text = ""
+	g.state = "menu"
+	g.sfx.play("select")
+
+
+static func toast(g, s: String) -> void:
+	g.hub_msg = s
+	g.hub_msg_t = 2.5
+	g.sfx.play("block", -6.0)
+
+
+static func click(g, mp: Vector2) -> void:
+	for i in range(TABS.size()):
+		if tab_rect(i).has_point(mp):
+			set_tab(g, TABS[i])
+			g.sfx.play("click")
+	if logout_rect().has_point(mp):
+		g.logout()
+		return
+	if g.hub_tab == "cidade":
+		UICITY.click(g, mp)
+		return
+	if g.hub_tab == "conquistas":
+		click_titles(g, mp)
+		return
+	if g.hub_tab == "herois":
+		UIHE.click(g, mp)
+		return
+	if g.hub_tab != "jogar":
+		return
+	if train_rect().has_point(mp):
+		g.go_training()
+		return
+	if editor_rect().has_point(mp):
+		g.sfx.play("select")
+		g.UIE.open(g, "arena")
+		return
+	var ar := arena_rect()
+	if ar.has_point(mp):
+		# metade esquerda volta, metade direita avança
+		g.cycle_arena(-1 if mp.x < ar.get_center().x - 20.0 else 1)
+		g.sfx.play("click")
+		return
+	for i in range(3):
+		if mode_rect(i).has_point(mp):
+			g.mode = ["1x1", "3x3", "ffa"][i]
+			g.sfx.play("click")
+	if g.mode == "ffa":
+		for i in range(g.FFA_SIZES.size()):
+			if size_rect(i).has_point(mp):
+				g.ffa_n = g.FFA_SIZES[i]
+				g.foe_cls = []
+				g.sfx.play("click")
+	for i in range(3):
+		if diff_rect(i).has_point(mp):
+			g.diff = i
+			g.sfx.play("click")
+	if play_rect().has_point(mp):
+		go_select(g)
+	for i in range(2):
+		if pvp_rect(i).has_point(mp):
+			if g.pvp_available:
+				g.UILAN.open(g, i == 0)
+			else:
+				toast(g, "Partidas contra jogadores chegam em breve")
+	if rematch_rect().has_point(mp) and not g.hist.is_empty():
+		rematch(g)
+
+
+# revanche: mesmo herói, modo e dificuldade, direto para a luta (sem passar pela seleção)
+static func rematch(g) -> void:
+	if g.hist.is_empty():
+		return
+	var h: Dictionary = g.hist[0]
+	var md: String = h.get("mode", g.mode)
+	if not md in ["1x1", "3x3", "ffa"] or h.get("vs", "bots") != "bots":
+		go_select(g, md if md in ["1x1", "3x3", "ffa"] else "")
+		return
+	g.diff = int(h.get("diff", g.diff))
+	g.my_cls = h.get("hero", g.my_cls)
+	g.mode = md
+	g.match_vs = "bots"
+	g.res_text = ""
+	g.foe_cls = []
+	g.pick_teams()
+	g.sfx.play("lockin")
+	g.begin()
+
+
+static func set_tab(g, tab: String) -> void:
+	if tab == "herois" and g.hub_tab != "herois":
+		UIHE.open(g)
+	g.hub_tab = tab
+	g.hub_anim = 0.0
+
+
+static func key(g, code: int) -> void:
+	if g.hub_tab == "cidade" and UICITY.key(g, code):
+		return
+	if g.hub_tab == "herois" and code in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_D, KEY_W, KEY_S]:
+		UIHE.key(g, code)
+		return
+	match code:
+		KEY_1:
+			set_tab(g, "jogar")
+		KEY_2:
+			set_tab(g, "herois")
+		KEY_3:
+			set_tab(g, "perfil")
+		KEY_4:
+			set_tab(g, "conquistas")
+		KEY_5:
+			set_tab(g, "cidade")
+		KEY_T:
+			if g.hub_tab == "jogar":
+				g.go_training()
+		KEY_M:
+			g.mode = "3x3" if g.mode == "1x1" else "1x1"
+			g.sfx.play("click")
+		KEY_R:
+			if g.hub_tab == "jogar" and not g.hist.is_empty():
+				rematch(g)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if g.hub_tab == "jogar":
+				go_select(g)
+
+
+# ---------------------------------------------------------------- dados
+static func fav_hero(g) -> String:
+	var best := ""
+	var bg := -1
+	for h in g.prof.get("heroes", {}):
+		if g.ORDER.has(h) and int(g.prof["heroes"][h]["g"]) > bg:
+			bg = int(g.prof["heroes"][h]["g"])
+			best = h
+	return best if best != "" else g.my_cls
+
+
+static func pct(a: float, b: float) -> String:
+	return "%d%%" % int(round(100.0 * a / b)) if b > 0.0 else "-"
+
+
+# os n heróis mais jogados pela conta (empate: mais maestria, depois a ordem normal)
+static func top_heroes(g, n: int) -> Array:
+	var hs: Dictionary = g.prof.get("heroes", {})
+	var list: Array = g.ORDER.duplicate()
+	list.sort_custom(func(a, b):
+		var ga := int(hs.get(a, {}).get("g", 0))
+		var gb := int(hs.get(b, {}).get("g", 0))
+		if ga != gb:
+			return ga > gb
+		var ma := int(hs.get(a, {}).get("mxp", 0))
+		var mb := int(hs.get(b, {}).get("mxp", 0))
+		if ma != mb:
+			return ma > mb
+		return g.ORDER.find(a) < g.ORDER.find(b))
+	return list.slice(0, n)
+
+
+static func portrait(g, cls: String, r: Rect2, dim: bool = false) -> void:
+	UI.portrait(g, cls, r, dim)
+
+
+static func para(g, r: Rect2, fill: Color, line: Color, sl: float = 14.0) -> void:
+	var pts := PackedVector2Array([r.position + Vector2(sl, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(sl, 0), Vector2(r.position.x, r.end.y)])
+	var top := fill.lightened(0.06)
+	var bot := fill.darkened(0.35)
+	g.draw_polygon(pts, PackedColorArray([top, top, bot, bot]))
+	# trilho dourado em cima + borda da cor do card
+	g.draw_polyline(pts + PackedVector2Array([pts[0]]), line.lerp(GOLD, 0.35), 2.0)
+	if r.size.y > 50.0:
+		g.draw_line(pts[0] + Vector2(6, 5), pts[1] + Vector2(-10, 5), Color(GOLD, 0.25), 1.0)
+		UI.gem(g, pts[0], 5.0, GOLD)
+		UI.gem(g, pts[1], 5.0, GOLD)
+		UI.gem(g, pts[0], 2.5, line)
+		UI.gem(g, pts[1], 2.5, line)
+
+
+# escolha da arena: miniatura do cenário, nome e setas (clique dos lados para trocar)
+static func draw_arena_pick(g, mp: Vector2) -> void:
+	var r := arena_rect()
+	var it: Dictionary = g.arena_current()
+	var hov := r.has_point(mp)
+	g.draw_rect(r, Color(0.04, 0.04, 0.06))
+	var tex: Texture2D = g.arena_thumb(str(it.get("fundo", "")))
+	if tex != null:
+		var ts := tex.get_size()
+		var src_h := ts.x * r.size.y / r.size.x
+		var src := Rect2(0, (ts.y - src_h) * 0.5, ts.x, src_h) if it.get("fundo", "") != "" else Rect2(ts.x * 0.25, ts.y * 0.3, ts.x * 0.5, ts.x * 0.5 * r.size.y / r.size.x)
+		g.draw_texture_rect_region(tex, r.grow(-2.0), src, Color(0.75, 0.75, 0.75) if hov else Color(0.55, 0.55, 0.55))
+	if str(it.get("id", "")) == "aleatoria":
+		UI.text(g, "?", Vector2(r.position.x, r.position.y + 36), 30, Color(1, 1, 1, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	g.draw_rect(Rect2(r.position.x, r.end.y - 20, r.size.x, 20), Color(0, 0, 0, 0.65))
+	g.draw_rect(r, GOLD if hov else Color(0.6, 0.45, 0.25), false, 1.5)
+	UI.text(g, "ARENA", Vector2(r.position.x, r.position.y - 3), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	UI.text(g, str(it.get("nome", "")), Vector2(r.position.x + 14, r.end.y - 6), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
+	var ac := GOLD if hov else Color(0.85, 0.8, 0.7)
+	for side in [-1.0, 1.0]:
+		var c := Vector2(r.get_center().x + side * (r.size.x * 0.5 - 8.0), r.end.y - 10.0)
+		g.draw_colored_polygon(PackedVector2Array([c + Vector2(4 * side, 0), c + Vector2(-3 * side, -5), c + Vector2(-3 * side, 5)]), ac)
+
+
+static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, size: int = 13) -> void:
+	var hov := r.has_point(mp)
+	if on:
+		UI.panel_bg(g, r, Color(0.98, 0.76, 0.34), Color(0.74, 0.4, 0.12))
+	else:
+		g.draw_rect(r, Color(0.13, 0.11, 0.12) if hov else Color(0.06, 0.06, 0.08))
+	g.draw_rect(r, Color(1, 0.92, 0.65) if on else (GOLD if hov else Color(0.4, 0.33, 0.25)), false, 1.5)
+	UI.text(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + size * 0.36), size, Color(0.18, 0.07, 0.02) if on else Color(0.9, 0.87, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, on)
+
+
+static func big_button(g, r: Rect2, label: String, mp: Vector2, enabled: bool = true, size: int = 20) -> void:
+	UI.ornate_button(g, r, label, size, r.has_point(mp) and enabled, enabled, label == "JOGAR")
+
+
+# ---------------------------------------------------------------- desenho
+static func draw(g) -> void:
+	var mp: Vector2 = g.get_global_mouse_position()
+	var fav := fav_hero(g)
+	var city: bool = g.hub_tab == "cidade"
+	if city:
+		UICITY.draw(g, mp)
+	else:
+		UIS.bg(g, UI.CLS_COL.get(fav, GOLD))
+		UIS.logo(g)
+	for i in range(TABS.size()):
+		var r := tab_rect(i)
+		var on: bool = g.hub_tab == TABS[i]
+		var shape := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(8, 0), Vector2(r.position.x, r.end.y)])
+		if on:
+			g.draw_polygon(shape, PackedColorArray([Color(0.45, 0.12, 0.08), Color(0.45, 0.12, 0.08), Color(0.22, 0.05, 0.04), Color(0.22, 0.05, 0.04)]))
+		else:
+			g.draw_colored_polygon(shape, Color(0.12, 0.1, 0.1) if r.has_point(mp) else Color(0.05, 0.05, 0.07, 0.9))
+		g.draw_polyline(shape + PackedVector2Array([shape[0]]), GOLD if on or r.has_point(mp) else Color(0.4, 0.33, 0.25), 2.0)
+		if on:
+			UI.gem(g, Vector2(r.get_center().x, r.end.y + 1), 5.0, GOLD)
+			UI.gem(g, Vector2(r.get_center().x, r.end.y + 1), 2.5, Color(0.8, 0.15, 0.1))
+		UI.text(g, TAB_NAMES[i], Vector2(r.position.x, r.position.y + 23), 14, GOLD if on else Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+	account_chip(g, fav, mp)
+	if city:
+		pass
+	elif g.hub_tab == "jogar":
+		draw_play(g, fav, mp)
+	elif g.hub_tab == "herois":
+		UIHE.draw(g, mp)
+	elif g.hub_tab == "perfil":
+		draw_profile(g, mp)
+	else:
+		draw_achievements(g, mp)
+	if g.hub_msg_t > 0.0:
+		var a := minf(1.0, g.hub_msg_t * 2.0)
+		g.draw_rect(Rect2(280, 560, 400, 30), Color(0, 0, 0, 0.8 * a))
+		UI.text(g, g.hub_msg, Vector2(280, 580), 13, Color(1, 0.9, 0.6, a), HORIZONTAL_ALIGNMENT_CENTER, 400.0)
+	if g.lvl_up_t > 0.0:
+		var k := SPL.back_out((3.0 - g.lvl_up_t) / 0.4)
+		var a := minf(1.0, g.lvl_up_t)
+		g.draw_rect(Rect2(0, 230, 960, 110), Color(0, 0, 0, 0.6 * a))
+		UI.text(g, "NÍVEL %d!" % g.lvl_up, Vector2(0, 300), int(64 * k), Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(g, "Você subiu de nível", Vector2(0, 328), 14, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	elif g.unlock_t > 0.0 and not g.unlocks.is_empty():
+		var a := minf(1.0, g.unlock_t * 2.0)
+		var h: float = 40.0 + g.unlocks.size() * 26.0
+		g.draw_rect(Rect2(0, 250, 960, h), Color(0, 0, 0, 0.7 * a))
+		UI.text(g, "CONQUISTA!", Vector2(0, 280), 26, Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		for i in range(g.unlocks.size()):
+			UI.text(g, g.unlocks[i], Vector2(0, 306 + i * 24), 15, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		if g.unlock_t <= 0.05:
+			g.unlocks.clear()
+
+
+static func account_chip(g, fav: String, mp: Vector2) -> void:
+	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
+	portrait(g, fav, Rect2(706, 14, 44, 44))
+	g.draw_rect(Rect2(690, 44, 26, 16), GOLD)
+	UI.text(g, str(lv[0]), Vector2(690, 57), 12, INK, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
+	UI.text(g, g.acc_name, Vector2(758, 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 120.0, true)
+	if g.is_adm:
+		g.draw_rect(Rect2(706, 62, 44, 14), Color(0.85, 0.25, 0.3))
+		UI.text(g, "ADM · F1", Vector2(706, 73), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
+	if g.acc_title != "":
+		UI.text(g, "<%s>" % g.acc_title, Vector2(860, 32), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
+	var xb := Rect2(758, 42, 188, 7)
+	g.draw_rect(xb, Color(0.13, 0.1, 0.09))
+	g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * float(lv[1]) / float(lv[2]), xb.size.y)), Color(0.95, 0.62, 0.22))
+	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(758, 58), 9, Color(0.75, 0.78, 0.9))
+	UI.gear(g, g.gear_rect(), g.gear_rect().has_point(mp))
+	var lr := logout_rect()
+	g.draw_rect(lr, Color(0.2, 0.12, 0.1) if lr.has_point(mp) else Color(0.08, 0.07, 0.08))
+	g.draw_rect(lr, Color(0.4, 0.33, 0.25), false, 1.0)
+	UI.text(g, "Sair da conta", Vector2(lr.position.x, lr.position.y + 14), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
+
+
+# ---- missões do dia (coluna da esquerda do JOGAR)
+static func draw_missions(g, r: Rect2) -> void:
+	var d: Dictionary = g.prof.get("daily", {})
+	var list: Array = d.get("list", [])
+	UI.panel_bg(g, r)
+	UI.deco_frame(g, r)
+	UI.text_serif(g, "MISSÕES DO DIA", Vector2(r.position.x, r.position.y + 26), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	var now := Time.get_datetime_dict_from_system()
+	var left := (23 - int(now["hour"])) * 60 + (59 - int(now["minute"]))
+	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 47), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var y := r.position.y + 58.0
+	if list.is_empty():
+		UI.text(g, "Entre numa partida para liberar", Vector2(r.position.x, y + 30), 11, Color(0.75, 0.75, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		return
+	var done_n := 0
+	for m in list:
+		var done: bool = m.get("done", false)
+		if done:
+			done_n += 1
+		var row := Rect2(r.position.x + 10, y, r.size.x - 20, 62)
+		g.draw_rect(row, Color(0.2, 0.14, 0.05, 0.8) if done else Color(0.05, 0.04, 0.05, 0.75))
+		g.draw_rect(row, GOLD if done else Color(0.4, 0.33, 0.24), false, 1.0)
+		# selo: gema acesa quando completa
+		UI.gem(g, Vector2(row.position.x + 14, row.position.y + 18), 7.0, GOLD if done else Color(0.3, 0.27, 0.24))
+		if done:
+			UI.gem(g, Vector2(row.position.x + 14, row.position.y + 18), 3.5, Color(1, 0.95, 0.7))
+		var hero_name := str(g.BAL.get(str(m.get("heroi", "")), {}).get("heroi", ""))
+		var desc := str(m.get("desc", "")).replace("{heroi}", hero_name)
+		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(row.position.x + 28, row.position.y + 16), desc, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 34, 11, 2, Color(1, 0.95, 0.85) if done else Color.WHITE)
+		var meta := int(m.get("meta", 1))
+		var prog := mini(meta, int(m.get("prog", 0)))
+		var bar := Rect2(row.position.x + 28, row.position.y + 38, row.size.x - 92, 7)
+		g.draw_rect(bar, Color(0.12, 0.1, 0.09))
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(prog) / float(maxi(1, meta)), bar.size.y)), Color(0.95, 0.62, 0.22) if not done else GOLD)
+		UI.text(g, "%d/%d" % [prog, meta], Vector2(bar.position.x, bar.position.y + 19), 9, Color(0.75, 0.78, 0.9))
+		UI.text(g, "✓ FEITA" if done else "+%d XP" % int(m.get("xp", 0)), Vector2(row.end.x - 60, row.position.y + 50), 10, GOLD if done else Color(0.95, 0.85, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, 54.0, true)
+		y += 70.0
+	var bonus := int(g.PRG.missions_data().get("bonus_todas", 100))
+	UI.text(g, ("Bônus do dia recebido!" if d.get("bonus", false) else "Complete as 3: +%d XP" % bonus), Vector2(r.position.x, r.end.y - 10), 10,
+		GOLD if d.get("bonus", false) else Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+
+
+static func draw_play(g, fav: String, mp: Vector2) -> void:
+	var t: float = g.hub_anim
+	var col: Color = UI.CLS_COL.get(fav, GOLD)
+	# herói em destaque à esquerda
+	var pop := SPL.back_out(t / 0.4)
+	var bob := sin(Time.get_ticks_msec() / 450.0) * 4.0
+	var hx := 372.0
+	g.draw_set_transform(Vector2(hx, 548), 0.0, Vector2(1.0, 0.22))
+	g.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.45))
+	g.draw_arc(Vector2.ZERO, 133.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.5), 4.0)
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if pop > 0.01 and g.ORDER.has(fav):
+		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
+		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5)]:
+			g.draw_spr(fav, "idle", hx + d.x, 548.0 + bob + d.y, 350.0 * pop, false, glow)
+		g.draw_spr(fav, "idle", hx, 548.0 + bob, 350.0 * pop, false, Color.WHITE)
+	draw_missions(g, Rect2(22, 160, 238, 300))
+	var p: Dictionary = g.prof
+	UI.text(g, "BEM-VINDO, %s" % str(g.acc_name).to_upper(), Vector2(30, 112), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 470.0, true)
+	UI.text(g, "%d partidas  ·  %s de vitórias  ·  sequência atual %d" % [int(p.get("games", 0)), pct(p.get("wins", 0), p.get("games", 0)), int(p.get("streak", 0))],
+		Vector2(32, 134), 12, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 470.0)
+	# card: contra bots
+	var c0 := card_rect(0)
+	para(g, c0, Color(0.2, 0.08, 0.06, 0.95), Color(0.85, 0.4, 0.22))
+	UI.text(g, "CONTRA BOTS", Vector2(c0.position.x + 28, c0.position.y + 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Treine combos, teste heróis e suba de nível", Vector2(c0.position.x + 30, c0.position.y + 60), 11, Color(0.78, 0.8, 0.92))
+	draw_arena_pick(g, mp)
+	UI.text(g, "MODO", Vector2(548, 171), 9, Color(0.7, 0.72, 0.85))
+	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1", mp, 14)
+	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 14)
+	pill(g, mode_rect(2), "TODOS", g.mode == "ffa", mp, 13)
+	if g.mode == "ffa":
+		UI.text(g, "JOGADORES", Vector2(790, 171), 9, Color(0.7, 0.72, 0.85))
+		for i in range(g.FFA_SIZES.size()):
+			pill(g, size_rect(i), str(g.FFA_SIZES[i]), g.ffa_n == g.FFA_SIZES[i], mp, 12)
+	UI.text(g, "DIFICULDADE", Vector2(548, 224), 9, Color(0.7, 0.72, 0.85))
+	for i in range(3):
+		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 12)
+	big_button(g, play_rect(), "JOGAR", mp, true, 24)
+	UI.text(g, "ENTER", Vector2(790, 284), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 128.0)
+	# card: contra jogadores
+	var c1 := card_rect(1)
+	para(g, c1, Color(0.12, 0.08, 0.14, 0.95), Color(0.6, 0.35, 0.7))
+	UI.text(g, "CONTRA JOGADORES", Vector2(c1.position.x + 28, c1.position.y + 34), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Em rede: LAN, Hamachi", Vector2(c1.position.x + 30, c1.position.y + 52), 11, Color(0.82, 0.78, 0.9))
+	UI.text(g, "ou Radmin VPN", Vector2(c1.position.x + 30, c1.position.y + 66), 11, Color(0.82, 0.78, 0.9))
+	if not g.pvp_available:
+		var badge := Rect2(c1.end.x - 112, c1.position.y + 8, 80, 18)
+		g.draw_rect(badge, Color(0.9, 0.4, 0.55))
+		UI.text(g, "EM BREVE", Vector2(badge.position.x, badge.position.y + 13), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
+	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 14)
+	big_button(g, pvp_rect(1), "ENTRAR", mp, g.pvp_available, 14)
+	# card: sala de treino
+	var c3 := card_rect(3)
+	para(g, c3, Color(0.08, 0.12, 0.1, 0.95), Color(0.35, 0.7, 0.45))
+	UI.text(g, "SALA DE TREINO", Vector2(c3.position.x + 28, c3.position.y + 30), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Bonecos com dano e DPS", Vector2(c3.position.x + 30, c3.position.y + 48), 11, Color(0.8, 0.9, 0.82))
+	UI.text(g, "Troque de herói (H)", Vector2(c3.position.x + 30, c3.position.y + 62), 11, Color(0.8, 0.9, 0.82))
+	big_button(g, editor_rect(), "EDITOR", mp, true, 13)
+	big_button(g, train_rect(), "TREINAR", mp, true, 15)
+	# card: última partida
+	var c2 := card_rect(2)
+	para(g, c2, Color(0.08, 0.07, 0.08, 0.95), Color(0.45, 0.38, 0.3))
+	UI.text(g, "ÚLTIMA PARTIDA", Vector2(c2.position.x + 26, c2.position.y + 24), 12, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	if g.hist.is_empty():
+		UI.text(g, "Nenhuma partida ainda. Que tal a primeira?", Vector2(c2.position.x + 26, c2.position.y + 62), 13, Color.WHITE)
+	else:
+		var h: Dictionary = g.hist[0]
+		var win: bool = h.get("win", false)
+		portrait(g, h.get("hero", ""), Rect2(c2.position.x + 26, c2.position.y + 36, 56, 56))
+		var res := "ABANDONO" if h.get("left", false) else ("VITÓRIA" if win else "DERROTA")
+		UI.text(g, res, Vector2(c2.position.x + 94, c2.position.y + 58), 24, WIN if win else LOSS, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.text(g, "%s contra %s  ·  %s" % [h.get("mode", ""), h.get("vs", ""), h.get("score", "")],
+			Vector2(c2.position.x + 96, c2.position.y + 78), 11, Color(0.85, 0.87, 0.95), HORIZONTAL_ALIGNMENT_LEFT, 190.0)
+		UI.text(g, "K/D/A %d/%d/%d  ·  +%d XP" % [int(h.get("k", 0)), int(h.get("d", 0)), int(h.get("a", 0)), int(h.get("xp", 0))],
+			Vector2(c2.position.x + 96, c2.position.y + 94), 11, Color(0.6, 0.75, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 190.0)
+		big_button(g, rematch_rect(), "REVANCHE (R)", mp, true, 13)
+	UI.text(g, "1 jogar  |  2 heróis  |  3 perfil  |  4 conquistas  |  5 cidade  |  M troca modo  |  ENTER joga  |  R revanche  |  T treino", Vector2(16, 590), 10, Color(0.7, 0.72, 0.82))
+
+
+static func draw_profile(g, mp: Vector2) -> void:
+	var p: Dictionary = g.prof
+	var games := float(p.get("games", 0))
+	# ---- painel esquerdo: resumo
+	var L := Rect2(20, 92, 392, 486)
+	UI.panel_bg(g, L)
+	UI.deco_frame(g, L)
+	var fav := fav_hero(g)
+	portrait(g, fav, Rect2(36, 108, 64, 64))
+	var lv: Array = g.accounts.level_of(int(p.get("xp", 0)))
+	UI.text(g, g.acc_name, Vector2(112, 132), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título", Vector2(112, 150), 11, Color(0.95, 0.85, 0.5))
+	UI.text(g, "NÍVEL %d" % lv[0], Vector2(112, 168), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var xb := Rect2(180, 160, 214, 8)
+	g.draw_rect(xb, Color(0.13, 0.1, 0.09))
+	g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * float(lv[1]) / float(lv[2]), xb.size.y)), Color(0.95, 0.62, 0.22))
+	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(180, 180), 9, Color(0.75, 0.78, 0.9))
+	var k := float(p.get("kills", 0))
+	var d := float(p.get("deaths", 0))
+	var a := float(p.get("assists", 0))
+	var stats := [
+		["PARTIDAS", str(int(games))],
+		["VITÓRIAS", "%d (%s)" % [int(p.get("wins", 0)), pct(p.get("wins", 0), games)]],
+		["K / D / A MÉDIO", "%.1f / %.1f / %.1f" % [k / maxf(1.0, games), d / maxf(1.0, games), a / maxf(1.0, games)]],
+		["KDA", "%.2f" % ((k + a) / maxf(1.0, d))],
+		["DANO MÉDIO", str(int(float(p.get("dmg", 0.0)) / maxf(1.0, games)))],
+		["MAIOR COMBO", "x%d" % int(p.get("best_combo", 0))],
+		["SEQUÊNCIA ATUAL", str(int(p.get("streak", 0)))],
+		["MELHOR SEQUÊNCIA", str(int(p.get("best_streak", 0)))],
+	]
+	for i in range(stats.size()):
+		var x := 36.0 + (i % 2) * 186.0
+		var y := 196.0 + int(i / 2) * 44.0
+		g.draw_rect(Rect2(x, y, 176, 38), Color(0.11, 0.09, 0.09))
+		g.draw_rect(Rect2(x, y, 2, 38), Color(GOLD, 0.7))
+		UI.text(g, stats[i][0], Vector2(x + 8, y + 13), 9, Color(0.7, 0.72, 0.85))
+		UI.text(g, stats[i][1], Vector2(x + 8, y + 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 165.0, true)
+	UI.text(g, "HERÓIS MAIS JOGADOS", Vector2(36, 390), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "partidas  vitória   KDA    maestria", Vector2(196, 390), 9, Color(0.7, 0.72, 0.85))
+	var heroes: Dictionary = p.get("heroes", {})
+	var y := 398.0
+	for c in top_heroes(g, 5):
+		var hd: Dictionary = heroes.get(c, {"g": 0, "w": 0, "k": 0, "d": 0, "a": 0})
+		portrait(g, c, Rect2(38, y, 28, 28), int(hd["g"]) == 0)
+		UI.text(g, g.CLS[c]["name"], Vector2(74, y + 20), 11, Color.WHITE if int(hd["g"]) > 0 else Color(0.55, 0.57, 0.65), HORIZONTAL_ALIGNMENT_LEFT, 120.0)
+		UI.text(g, str(int(hd["g"])), Vector2(190, y + 20), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 36.0)
+		UI.text(g, pct(hd["w"], hd["g"]), Vector2(232, y + 20), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
+		UI.text(g, "%.1f" % ((float(hd["k"]) + float(hd["a"])) / maxf(1.0, float(hd["d"]))) if int(hd["g"]) > 0 else "-", Vector2(278, y + 20), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 40.0)
+		var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
+		UI.text(g, "%d %s" % [ml[0], ml[1]], Vector2(322, y + 20), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 80.0)
+		y += 34.0
+	# ---- painel direito: histórico
+	var R := Rect2(426, 92, 514, 486)
+	UI.panel_bg(g, R)
+	UI.deco_frame(g, R)
+	UI.text(g, "HISTÓRICO DE PARTIDAS", Vector2(442, 118), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "últimas %d  ·  role o mouse" % g.hist.size(), Vector2(700, 118), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_RIGHT, 226.0)
+	if g.hist.is_empty():
+		UI.text(g, "Nenhuma partida ainda.", Vector2(426, 300), 14, Color(0.75, 0.77, 0.87), HORIZONTAL_ALIGNMENT_CENTER, 514.0)
+		return
+	var ry := 130.0
+	for i in range(g.hist_scroll, mini(g.hist.size(), g.hist_scroll + 6)):
+		var h: Dictionary = g.hist[i]
+		var win: bool = h.get("win", false)
+		var left: bool = h.get("left", false)
+		var rc := Color(0.6, 0.6, 0.65) if left else (WIN if win else LOSS)
+		var row := Rect2(438, ry, 490, 68)
+		g.draw_rect(row, Color(rc.r * 0.14, rc.g * 0.14, rc.b * 0.14, 0.95))
+		g.draw_rect(Rect2(row.position, Vector2(5, row.size.y)), rc)
+		portrait(g, h.get("hero", ""), Rect2(452, ry + 10, 48, 48))
+		UI.text(g, "ABANDONO" if left else ("VITÓRIA" if win else "DERROTA"), Vector2(512, ry + 26), 16, rc, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		var diff_name: String = g.DIFF_NAMES[clampi(int(h.get("diff", 1)), 0, 2)]
+		UI.text(g, "%s  ·  contra %s%s" % [h.get("mode", ""), h.get("vs", ""), (" (" + diff_name + ")") if h.get("vs", "") == "bots" else ""], Vector2(512, ry + 44), 10, Color(0.8, 0.82, 0.92))
+		UI.text(g, str(h.get("date", "")).replace("T", " "), Vector2(512, ry + 59), 9, Color(0.6, 0.62, 0.72))
+		UI.text(g, str(h.get("score", "")), Vector2(660, ry + 30), 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
+		var dur := int(h.get("dur", 0))
+		UI.text(g, "%d:%02d" % [dur / 60, dur % 60], Vector2(660, ry + 48), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 70.0)
+		UI.text(g, "%d / %d / %d" % [int(h.get("k", 0)), int(h.get("d", 0)), int(h.get("a", 0))], Vector2(736, ry + 30), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 90.0, true)
+		UI.text(g, "%d dano" % int(h.get("dmg", 0)), Vector2(736, ry + 48), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 90.0)
+		UI.text(g, "+%d XP" % int(h.get("xp", 0)), Vector2(830, ry + 30), 13, Color(0.55, 0.7, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 90.0, true)
+		if int(h.get("ouro", 0)) > 0:
+			UI.text(g, "+%d ouro" % int(h.get("ouro", 0)), Vector2(830, ry + 58), 10, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 90.0, true)
+		# companheiros e inimigos (quadradinhos na cor do herói)
+		var allies: Array = h.get("allies", [])
+		var foes: Array = h.get("foes", [])
+		for j in range(allies.size()):
+			g.draw_rect(Rect2(840 + j * 12, ry + 42, 10, 10), UI.CLS_COL.get(allies[j], Color.GRAY))
+		UI.text(g, "x", Vector2(840 + allies.size() * 12, ry + 51), 9, Color(0.7, 0.72, 0.85))
+		for j in range(foes.size()):
+			g.draw_rect(Rect2(850 + allies.size() * 12 + j * 12, ry + 42, 10, 10), UI.CLS_COL.get(foes[j], Color.GRAY))
+		ry += 74.0
+
+
+# ---------------------------------------------------------------- aba CONQUISTAS: títulos e maestria
+static func hero_names(g) -> Dictionary:
+	var out := {}
+	for c in g.ORDER:
+		out[c] = str(g.BAL.get(c, {}).get("heroi", c))
+	return out
+
+
+const FILTERS := [["todas", "TODAS"], ["obtidas", "OBTIDAS"], ["faltam", "NÃO OBTIDAS"], ["favoritas", "★ FAVORITAS"]]
+const ACH_ROWS := 7
+
+static func hero_rect(i: int) -> Rect2:
+	# i = 0: todos; 1..: heróis
+	if i == 0:
+		return Rect2(702, 156, 44, 24)
+	return Rect2(750.0 + (i - 1) * 30.0, 156, 26, 24)
+
+
+# sem acento e minúsculo, para a pesquisa achar "camp" em "Campeão"
+static func norm(s: String) -> String:
+	var from := "áàâãäéèêëíìîïóòôõöúùûüç"
+	var to := "aaaaaeeeeiiiiooooouuuuc"
+	var out := ""
+	for ch in s.to_lower():
+		var k := from.find(ch)
+		out += to[k] if k >= 0 else ch
+	return out
+
+
+# a conquista é de um herói? (stat heroi:<herói>:... ou o nome do herói no texto)
+static func ach_hero_of(g, a: Dictionary) -> String:
+	var st := str(a.get("stat", ""))
+	if st.begins_with("heroi:"):
+		return st.split(":")[1]
+	return ""
+
+static func filter_rect(i: int) -> Rect2:
+	return Rect2(480.0 + i * 112.0, 128.0, 106.0, 22.0)
+
+static func ach_box(k: int) -> Rect2:
+	return Rect2(480.0 + (k % 2) * 228.0, 186.0 + int(k / 2) * 49.0, 220.0, 44.0)
+
+static func star_rect(k: int) -> Rect2:
+	var b := ach_box(k)
+	return Rect2(b.end.x - 22.0, b.position.y + 3.0, 18.0, 18.0)
+
+
+static func is_done(g, a: Dictionary) -> bool:
+	return PRG.has_ach(g.prof, a)
+
+
+# conquistas que aparecem com o filtro atual (favoritas primeiro)
+static func ach_list(g) -> Array:
+	var favs: Array = g.favs
+	var out: Array = []
+	var q: String = norm(g.le_search.text.strip_edges()) if g.le_search != null else ""
+	for a in PRG.achievements():
+		var id := str(a.get("id", ""))
+		if g.ach_hero != "" and ach_hero_of(g, a) != g.ach_hero:
+			continue
+		if q != "" and not norm(str(a.get("titulo", "")) + " " + str(a.get("desc", ""))).contains(q):
+			continue
+		var done := is_done(g, a)
+		match g.ach_filter:
+			"obtidas":
+				if not done:
+					continue
+			"faltam":
+				if done:
+					continue
+			"favoritas":
+				if not favs.has(id):
+					continue
+		out.append(a)
+	out.sort_custom(func(x, y): return favs.has(str(x.get("id", ""))) and not favs.has(str(y.get("id", ""))))
+	return out
+
+
+# títulos para usar: favoritos primeiro
+static func title_list(g) -> Array:
+	var all: Array = PRG.titles(g.prof, g.acc_name, hero_names(g))
+	var fav_titles: Array = []
+	for a in PRG.achievements():
+		if g.favs.has(str(a.get("id", ""))):
+			fav_titles.append(str(a.get("titulo", "")))
+	var first: Array = all.filter(func(t): return fav_titles.has(t))
+	var rest: Array = all.filter(func(t): return not fav_titles.has(t))
+	return [""] + first + rest
+
+
+# ADM: botão direito numa conquista libera / tira (sem mexer nas estatísticas)
+static func adm_toggle_ach(g, mp: Vector2) -> bool:
+	if not g.is_adm or g.hub_tab != "conquistas":
+		return false
+	var shown := ach_list(g)
+	for k in range(ACH_ROWS * 2):
+		var i: int = g.ach_scroll * 2 + k
+		if i >= shown.size():
+			break
+		if ach_box(k).has_point(mp):
+			var id := str(shown[i].get("id", ""))
+			var lib: Array = g.accounts.get_unlocked(g.acc_name)
+			if lib.has(id):
+				lib.erase(id)
+			else:
+				lib.append(id)
+			g.accounts.set_unlocked(g.acc_name, lib)
+			g.refresh_profile()
+			toast(g, ("Liberada: " if lib.has(id) else "Removida: ") + str(shown[i].get("titulo", "")))
+			return true
+	return false
+
+
+static func click_titles(g, mp: Vector2) -> void:
+	for i in range(g.ORDER.size() + 1):
+		if hero_rect(i).has_point(mp):
+			var h: String = "" if i == 0 else g.ORDER[i - 1]
+			g.ach_hero = "" if g.ach_hero == h else h
+			g.ach_scroll = 0
+			g.sfx.play("click")
+			return
+	for i in range(FILTERS.size()):
+		if filter_rect(i).has_point(mp):
+			g.ach_filter = FILTERS[i][0]
+			g.ach_scroll = 0
+			g.sfx.play("click")
+			return
+	var shown := ach_list(g)
+	for k in range(ACH_ROWS * 2):
+		var i: int = g.ach_scroll * 2 + k
+		if i >= shown.size():
+			break
+		if star_rect(k).grow(3.0).has_point(mp) or (ach_box(k).has_point(mp) and Input.is_key_pressed(KEY_CTRL)):
+			var id := str(shown[i].get("id", ""))
+			var favs: Array = g.favs.duplicate()
+			if favs.has(id):
+				favs.erase(id)
+			else:
+				favs.append(id)
+			g.favs = favs
+			g.accounts.set_favs(g.acc_name, favs)
+			g.sfx.play("select" if favs.has(id) else "click")
+			return
+	var list: Array = title_list(g)
+	for i in range(g.title_scroll * 2, mini(list.size(), g.title_scroll * 2 + TITLE_ROWS * 2)):
+		if title_rect(i - g.title_scroll * 2).has_point(mp):
+			g.acc_title = list[i]
+			g.accounts.set_title(g.acc_name, list[i])
+			g.sfx.play("lockin")
+			toast(g, "Título: " + (list[i] if list[i] != "" else "nenhum"))
+			return
+
+
+static func star(g, c: Vector2, r: float, col: Color, filled: bool) -> void:
+	var pts := PackedVector2Array()
+	for k in range(10):
+		var a := -PI * 0.5 + TAU * k / 10.0
+		pts.append(c + Vector2(cos(a), sin(a)) * (r if k % 2 == 0 else r * 0.45))
+	if filled:
+		g.draw_colored_polygon(pts, col)
+	pts.append(pts[0])
+	g.draw_polyline(pts, col, 1.5)
+
+
+static func draw_achievements(g, mp: Vector2) -> void:
+	var p: Dictionary = g.prof
+	# ---- esquerda: títulos para usar + maestria dos heróis
+	var L := Rect2(20, 92, 432, 486)
+	UI.panel_bg(g, L)
+	UI.deco_frame(g, L)
+	UI.text(g, "SEUS TÍTULOS", Vector2(36, 118), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "clique para usar  ·  aparece em cima do seu personagem  ·  ★ favoritos primeiro", Vector2(36, 136), 9, Color(0.7, 0.72, 0.85))
+	var list: Array = title_list(g)
+	g.title_scroll = clampi(g.title_scroll, 0, maxi(0, int((list.size() + 1) / 2) - TITLE_ROWS))
+	for i in range(g.title_scroll * 2, mini(list.size(), g.title_scroll * 2 + TITLE_ROWS * 2)):
+		var r := title_rect(i - g.title_scroll * 2)
+		var on: bool = g.acc_title == list[i]
+		pill(g, r, ("<%s>" % list[i]) if list[i] != "" else "Sem título", on, mp, 11)
+	if list.size() > TITLE_ROWS * 2:
+		UI.text(g, "role o mouse para ver mais", Vector2(36, 362), 9, Color(0.6, 0.62, 0.72))
+	UI.text(g, "MAESTRIA", Vector2(36, 388), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var y := 398.0
+	for c in top_heroes(g, 5):
+		var hd: Dictionary = p.get("heroes", {}).get(c, {})
+		var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
+		portrait(g, c, Rect2(38, y, 30, 30), int(hd.get("g", 0)) == 0)
+		UI.text(g, str(g.BAL.get(c, {}).get("heroi", c)), Vector2(80, y + 12), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
+		UI.text(g, "Nível %d · %s" % [ml[0], ml[1]], Vector2(80, y + 27), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 130.0)
+		var bar := Rect2(220, y + 9, 210, 8)
+		g.draw_rect(bar, Color(0.13, 0.1, 0.09))
+		var frac := 1.0 if int(ml[3]) == 0 else float(ml[2]) / float(ml[3])
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * frac, bar.size.y)), UI.CLS_COL.get(c, GOLD))
+		UI.text(g, "MÁXIMO" if int(ml[3]) == 0 else "%d / %d" % [ml[2], ml[3]], Vector2(220, y + 28), 9, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, 210.0)
+		y += 34.0
+	# ---- direita: lista de conquistas com progresso
+	var R := Rect2(466, 92, 474, 486)
+	UI.panel_bg(g, R)
+	UI.deco_frame(g, R)
+	var ach: Array = PRG.achievements()
+	var done := 0
+	for a in ach:
+		if is_done(g, a):
+			done += 1
+	UI.text(g, "CONQUISTAS", Vector2(482, 118), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%d de %d" % [done, ach.size()], Vector2(700, 118), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_RIGHT, 226.0)
+	for i in range(FILTERS.size()):
+		pill(g, filter_rect(i), FILTERS[i][1], g.ach_filter == FILTERS[i][0], mp, 10)
+	# pesquisa (caixa de texto nativa por cima) e filtro por herói
+	g.draw_rect(Rect2(480, 156, 214, 24), Color(0.06, 0.05, 0.06))
+	pill(g, hero_rect(0), "TODOS", g.ach_hero == "", mp, 9)
+	for i in range(g.ORDER.size()):
+		var hr := hero_rect(i + 1)
+		var on: bool = g.ach_hero == g.ORDER[i]
+		portrait(g, g.ORDER[i], hr, not on and g.ach_hero != "")
+		if on:
+			g.draw_rect(hr.grow(1.5), GOLD, false, 2.0)
+	var shown := ach_list(g)
+	g.ach_scroll = clampi(g.ach_scroll, 0, maxi(0, int((shown.size() + 1) / 2) - ACH_ROWS))
+	if shown.is_empty():
+		var empty_msg: String = {"favoritas": "Nenhuma favorita ainda. Clique na ☆ de uma conquista para favoritar.", "obtidas": "Nenhuma conquista obtida ainda.", "faltam": "Você já tem todas!"}.get(g.ach_filter, "")
+		if (g.le_search != null and g.le_search.text.strip_edges() != "") or g.ach_hero != "":
+			empty_msg = "Nenhuma conquista encontrada."
+		UI.text(g, empty_msg, Vector2(480, 236), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 446.0)
+	if shown.size() > ACH_ROWS * 2:
+		UI.text(g, "role o mouse aqui para ver todas (%d/%d)  ·  ☆ favorita" % [mini(shown.size(), (g.ach_scroll + ACH_ROWS) * 2), shown.size()], Vector2(482, 572), 9, Color(0.6, 0.62, 0.75))
+	for k in range(ACH_ROWS * 2):
+		var i: int = g.ach_scroll * 2 + k
+		if i >= shown.size():
+			break
+		var a: Dictionary = shown[i]
+		var box := ach_box(k)
+		var x := box.position.x
+		var yy := box.position.y
+		var v := PRG.stat(p, str(a.get("stat", "")))
+		var meta := float(a.get("meta", 1))
+		var ok := PRG.has_ach(p, a)
+		var manual: bool = ok and v < meta
+		g.draw_rect(box, Color(0.16, 0.13, 0.06, 0.95) if ok else Color(0.08, 0.07, 0.08))
+		g.draw_rect(box, GOLD if ok else Color(0.33, 0.27, 0.22), false, 1.0)
+		UI.text(g, "<%s>" % a.get("titulo", ""), Vector2(x + 8, yy + 15), 11, GOLD if ok else Color(0.75, 0.77, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 184.0, ok)
+		UI.text(g, str(a.get("desc", "")), Vector2(x + 8, yy + 28), 9, Color(0.82, 0.84, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 204.0)
+		var bar := Rect2(x + 8, yy + 34, 150, 5)
+		g.draw_rect(bar, Color(0.14, 0.15, 0.22))
+		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(v / meta, 0.0, 1.0), bar.size.y)), GOLD if ok else Color(0.95, 0.62, 0.22))
+		UI.text(g, "ADM" if manual else "%d/%d" % [int(minf(v, meta)), int(meta)], Vector2(x + 162, yy + 40), 9, Color(1, 0.5, 0.45) if manual else Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, 54.0)
+		var sr := star_rect(k)
+		var fav: bool = g.favs.has(str(a.get("id", "")))
+		var sh := sr.grow(3.0).has_point(mp)
+		star(g, sr.get_center(), 8.0 if not sh else 9.5, Color(1, 0.8, 0.25) if fav else (Color(1, 1, 1, 0.75) if sh else Color(1, 1, 1, 0.28)), fav)

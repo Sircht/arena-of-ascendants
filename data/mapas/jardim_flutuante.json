@@ -1,0 +1,52 @@
+{
+  "_LEIA": "Obstáculos da arena 2D. x e y são relativos ao centro do chão (o símbolo dourado), em pixels. largura e profundidade são o tamanho da base no chão: é isso que bloqueia personagens e projéteis. tipo: pilar (coluna alta), bloco (pedra), muro (fila de blocos no lado mais comprido) ou o nome de qualquer PNG de assets/props (ex.: braseiro, cristal, pedestal_cristal). Opcionais: escala (tamanho do desenho, 1 = normal), solido (false = só enfeite, dá para atravessar), luz (azul, laranja, verde, roxa ou branca). No mapa: escala aumenta a ilha inteira (2 = duas vezes maior). Outros mapas ficam em data/mapas/. O jeito mais fácil de mexer é o EDITOR DE MAPA do jogo (hub, card da sala de treino). A área de andar é uma elipse de -800 a 800 na horizontal e de -266 a 266 na vertical. Salve e aperte F5 no jogo para recarregar.",
+  "nome": "Jardim Flutuante",
+  "chao": {
+    "forma": "livre",
+    "materiais": ["mato","pedra","piso_runico","areia","agua","mato_florido","terra"],
+    "grade": [
+      "........................................................",
+      "........................................................",
+      "...............ddddd................ddddd...............",
+      "...............deeed..aa..abb.aaaaaadeeed...............",
+      "..............adeeedaaaaaaabbaaaaaaadeeed.aa............",
+      ".........a..aaadeeefffaaaaabbaaaaafffeeedaa.............",
+      ".......aaaaaaaaddddfffaaaaabbaaaaafffddddaaaaaaa........",
+      ".....aaaaaaaaaaaaaafffaaaaabbaaaaafffaaaaaaaaaaa..a.....",
+      "....aaaaaaaaaaaaaaaaaaaacccccccaaaaaaaaaaaaaaaaaa.......",
+      "...aagggaaaaaaaaaaaaaaaacccccccaaaaaaaaaaaaaaaaaggg.a...",
+      "...a.gggbbbbbbbbbbbbbbbbcccccccbbbbbbbbbbbbbbbbbgggaa...",
+      "...aagggbbbbbbbbbbbbbbbbcccccccbbbbbbbbbbbbbbbbbgggaa...",
+      "...aaaaaaaaaaaaaaaaaaaaacccccccaaaaaaaaaaaaaaaaaaa..a...",
+      "......aaaaaaaaaaaaaaaaaaaaabbaaaaaaaaaaaaaaaaaaaaa......",
+      "......aaaaaaaaaaaaaaaaaaaaabbaaaaaaaaaaaaaaaaaaa..a.....",
+      ".......aaaaaaaaddfffaaaaaaabbaaaaaaafffddaaaaaaa........",
+      ".........aaaaaadefffaaaaaaabbaaaaaaafffedaaa............",
+      "............aa.defffaaaaaaabbaaaaaaafffedaaa............",
+      "...............deeedaaaaaaabbaaa..aadeeed...............",
+      "...............ddddd.......bb.......ddddd...............",
+      "........................................................",
+      "........................................................"
+    ]
+  },
+  "obstaculos": [
+    {"tipo":"pilar_runico","x":-300,"y":-125,"largura":50,"profundidade":30,"luz":"azul"},
+    {"tipo":"pilar_runico","x":300,"y":-125,"largura":50,"profundidade":30,"luz":"azul"},
+    {"tipo":"pilar_runico","x":-300,"y":140,"largura":50,"profundidade":30,"luz":"azul"},
+    {"tipo":"pilar_runico","x":300,"y":140,"largura":50,"profundidade":30,"luz":"azul"},
+    {"tipo":"rochas_musgo","x":-600,"y":-45,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":-580,"y":70,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":600,"y":-45,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":580,"y":70,"largura":56,"profundidade":30},
+    {"tipo":"muro_ruina","x":0,"y":-215,"largura":112,"profundidade":30},
+    {"tipo":"muro_ruina","x":0,"y":225,"largura":112,"profundidade":30},
+    {"tipo":"rochas_musgo","x":-470,"y":-185,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":470,"y":-185,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":-470,"y":195,"largura":56,"profundidade":30},
+    {"tipo":"rochas_musgo","x":470,"y":195,"largura":56,"profundidade":30},
+    {"tipo":"moita_florida","x":-420,"y":60,"largura":118,"profundidade":54,"solido":false},
+    {"tipo":"moita_florida","x":420,"y":60,"largura":118,"profundidade":54,"solido":false},
+    {"tipo":"moita","x":0,"y":-150,"largura":110,"profundidade":50,"solido":false},
+    {"tipo":"moita","x":0,"y":160,"largura":110,"profundidade":50,"solido":false}
+  ]
+}

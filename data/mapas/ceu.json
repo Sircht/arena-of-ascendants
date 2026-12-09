@@ -1,0 +1,42 @@
+{
+  "_LEIA": "Arena com cenário pronto (assets/arena/fundo_ceu.png). fundo_centro, area, luzes, bloqueios e emissores estão em pixels da imagem; obstaculos em pixels do mundo a partir do centro, como nos outros mapas. bloqueios: [x, y, largura, altura] de pilares e paredes do desenho (bloqueiam sem desenhar nada). emissores: cachoeira (x, y = topo, w, h, cor agua/lava/areia) ou brilho (x, y, cor da luz). clima.particula: folhas, neve, cinzas, areia ou ilha. clima.tom: cor da luz (r, g, b). clima.nuvens: força da sombra das nuvens.",
+  "nome": "Ruínas Celestes",
+  "fundo": "ceu",
+  "fundo_centro": [805, 425],
+  "fundo_escala": 1.3,
+  "area": [560, 200],
+  "luzes": [
+    [405, 297, "laranja"],
+    [1190, 297, "laranja"],
+    [655, 655, "laranja"],
+    [948, 655, "laranja"],
+    [178, 250, "azul"],
+    [1422, 250, "azul"],
+    [169, 560, "azul"],
+    [1431, 560, "azul"],
+    [800, 110, "azul", 1.0],
+    [800, 425, "azul", 1.2]
+  ],
+  "bloqueios": [
+    [388, 283, 36, 30],
+    [1172, 283, 36, 30]
+  ],
+  "emissores": [
+    {"tipo": "cachoeira", "x": 348, "y": 680, "w": 75, "h": 220, "cor": "agua"},
+    {"tipo": "cachoeira", "x": 1262, "y": 680, "w": 75, "h": 220, "cor": "agua"},
+    {"tipo": "brilho", "x": 800, "y": 105, "cor": "azul"},
+    {"tipo": "brilho", "x": 178, "y": 240, "cor": "azul"},
+    {"tipo": "brilho", "x": 1422, "y": 240, "cor": "azul"},
+    {"tipo": "brilho", "x": 169, "y": 550, "cor": "azul"},
+    {"tipo": "brilho", "x": 1431, "y": 550, "cor": "azul"}
+  ],
+  "clima": {"particula": "ilha", "tom": [1.06, 1.01, 0.93], "nuvens": 0.6, "cor_fundo": "#8fc3ea"},
+  "obstaculos": [
+    {"tipo": "pedestal_cristal", "x": -440, "y": -160},
+    {"tipo": "pedestal_cristal", "x": 440, "y": 160},
+    {"tipo": "moita", "x": -240, "y": 135},
+    {"tipo": "moita", "x": 240, "y": -135},
+    {"tipo": "rochas_musgo", "x": -590, "y": 35},
+    {"tipo": "rochas_musgo", "x": 590, "y": -35}
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "_LEIA": "Arena com cenário pronto (assets/arena/fundo_deserto.png). fundo_centro, area, luzes, bloqueios e emissores estão em pixels da imagem; obstaculos em pixels do mundo a partir do centro, como nos outros mapas. bloqueios: [x, y, largura, altura] de pilares e paredes do desenho (bloqueiam sem desenhar nada). emissores: cachoeira (x, y = topo, w, h, cor agua/lava/areia) ou brilho (x, y, cor da luz). clima.particula: folhas, neve, cinzas, areia ou ilha. clima.tom: cor da luz (r, g, b). clima.nuvens: força da sombra das nuvens.",
+  "nome": "Acampamento do Dragão",
+  "fundo": "deserto",
+  "fundo_centro": [980, 535],
+  "fundo_escala": 1.1,
+  "area": [620, 250],
+  "luzes": [
+    [493, 362, "laranja"],
+    [1452, 362, "laranja"],
+    [800, 828, "laranja"],
+    [1162, 828, "laranja"],
+    [220, 300, "dourada"],
+    [1755, 300, "dourada"],
+    [210, 672, "dourada"],
+    [1765, 668, "dourada"],
+    [975, 150, "dourada", 1.0],
+    [975, 515, "dourada", 1.4]
+  ],
+  "bloqueios": [
+    [475, 345, 40, 35],
+    [1435, 345, 40, 35],
+    [490, 670, 55, 35],
+    [1425, 670, 55, 35],
+    [615, 725, 50, 30],
+    [1280, 745, 50, 30]
+  ],
+  "emissores": [
+    {"tipo": "cachoeira", "x": 405, "y": 835, "w": 105, "h": 260, "cor": "areia"},
+    {"tipo": "cachoeira", "x": 1555, "y": 810, "w": 110, "h": 280, "cor": "areia"},
+    {"tipo": "brilho", "x": 975, "y": 145, "cor": "dourada"},
+    {"tipo": "brilho", "x": 220, "y": 290, "cor": "dourada"},
+    {"tipo": "brilho", "x": 1755, "y": 290, "cor": "dourada"},
+    {"tipo": "brilho", "x": 210, "y": 662, "cor": "dourada"},
+    {"tipo": "brilho", "x": 1765, "y": 658, "cor": "dourada"}
+  ],
+  "clima": {"particula": "areia", "tom": [1.1, 1.02, 0.88], "nuvens": 0.4, "cor_fundo": "#e0b878"},
+  "obstaculos": [
+    {"tipo": "obelisco", "x": -440, "y": -165},
+    {"tipo": "obelisco", "x": 440, "y": 165},
+    {"tipo": "potes_barro", "x": -240, "y": 160},
+    {"tipo": "potes_barro", "x": 240, "y": -160},
+    {"tipo": "rochas_musgo", "x": -590, "y": 40, "material": "arenito"},
+    {"tipo": "rochas_musgo", "x": 590, "y": -40, "material": "arenito"}
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "_LEIA": "Títulos de tester. fase_atual: \"alpha\", \"beta\" ou \"\" (nenhuma). Toda conta que entrar no jogo enquanto a fase estiver ligada ganha o título daquela fase para sempre (Alpha Tester ou Beta Tester). Quando o jogo sair do alpha, troque para \"beta\"; quando lançar, deixe \"\". Também dá para dar o título na mão colocando o nome da conta nas listas alpha ou beta.",
+  "fase_atual": "alpha",
+  "alpha": ["Saint"],
+  "beta": []
+}

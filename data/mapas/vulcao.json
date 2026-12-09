@@ -1,0 +1,46 @@
+{
+  "_LEIA": "Arena com cenário pronto (assets/arena/fundo_vulcao.png). fundo_centro, area, luzes, bloqueios e emissores estão em pixels da imagem; obstaculos em pixels do mundo a partir do centro, como nos outros mapas. bloqueios: [x, y, largura, altura] de pilares e paredes do desenho (bloqueiam sem desenhar nada). emissores: cachoeira (x, y = topo, w, h, cor agua/lava/areia) ou brilho (x, y, cor da luz). clima.particula: folhas, neve, cinzas, areia ou ilha. clima.tom: cor da luz (r, g, b). clima.nuvens: força da sombra das nuvens.",
+  "nome": "Forja do Vulcão",
+  "fundo": "vulcao",
+  "fundo_centro": [962, 525],
+  "fundo_escala": 1.1,
+  "area": [650, 255],
+  "luzes": [
+    [492, 360, "laranja"],
+    [1455, 355, "laranja"],
+    [798, 805, "laranja"],
+    [1160, 805, "laranja"],
+    [215, 300, "vermelha"],
+    [1720, 300, "vermelha"],
+    [210, 680, "vermelha"],
+    [1720, 680, "vermelha"],
+    [962, 130, "vermelha", 1.0],
+    [962, 505, "vermelha", 1.4],
+    [430, 920, "laranja", 1.3],
+    [1535, 920, "laranja", 1.3]
+  ],
+  "bloqueios": [
+    [472, 342, 42, 36],
+    [1435, 337, 42, 36]
+  ],
+  "emissores": [
+    {"tipo": "cachoeira", "x": 430, "y": 815, "w": 80, "h": 280, "cor": "lava"},
+    {"tipo": "cachoeira", "x": 1535, "y": 815, "w": 95, "h": 280, "cor": "lava"},
+    {"tipo": "cachoeira", "x": 92, "y": 450, "w": 30, "h": 250, "cor": "lava"},
+    {"tipo": "cachoeira", "x": 1875, "y": 450, "w": 30, "h": 250, "cor": "lava"},
+    {"tipo": "brilho", "x": 962, "y": 120, "cor": "vermelha"},
+    {"tipo": "brilho", "x": 215, "y": 290, "cor": "vermelha"},
+    {"tipo": "brilho", "x": 1720, "y": 290, "cor": "vermelha"},
+    {"tipo": "brilho", "x": 210, "y": 670, "cor": "vermelha"},
+    {"tipo": "brilho", "x": 1720, "y": 670, "cor": "vermelha"}
+  ],
+  "clima": {"particula": "cinzas", "tom": [1.1, 0.96, 0.9], "nuvens": 0.45, "cor_fundo": "#2a1210"},
+  "obstaculos": [
+    {"tipo": "rochas_lava", "x": -460, "y": -175},
+    {"tipo": "rochas_lava", "x": 460, "y": 175},
+    {"tipo": "cristal_obsidiana", "x": -240, "y": 150},
+    {"tipo": "cristal_obsidiana", "x": 240, "y": -150},
+    {"tipo": "braseiro_alto", "x": -590, "y": 40},
+    {"tipo": "braseiro_alto", "x": 590, "y": -40}
+  ]
+}

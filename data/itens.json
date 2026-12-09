@@ -1,0 +1,29 @@
+{
+	"_LEIA": "Itens do mercado de jogadores (mercado.gd). tipo: material (cai nas partidas) ou aura/nome/balao (cosméticos, fabricados na Oficina e negociáveis). valor = preço de referência em ouro (os comerciantes BOT negociam em volta dele). receita = materiais + ouro para fabricar. cor = [r, g, b].",
+	"taxa_venda": 0.04,
+	"taxa_ordem": 0.025,
+	"materiais": [
+		{"id": "fragmento", "nome": "Fragmento Rúnico", "desc": "Pedaço dos pilares da arena. Cai em toda partida.", "cor": [0.75, 0.72, 0.68], "valor": 6},
+		{"id": "ess_aco", "nome": "Essência de Aço", "desc": "Cai jogando com Valeron.", "cor": [1.0, 0.78, 0.4], "valor": 14},
+		{"id": "ess_fogo", "nome": "Essência de Fogo", "desc": "Cai jogando com Brom.", "cor": [1.0, 0.5, 0.2], "valor": 14},
+		{"id": "ess_gelo", "nome": "Essência de Gelo", "desc": "Cai jogando com Thalion.", "cor": [0.55, 0.88, 1.0], "valor": 14},
+		{"id": "ess_sombra", "nome": "Essência de Sombra", "desc": "Cai jogando com Nyxar.", "cor": [0.7, 0.4, 1.0], "valor": 16},
+		{"id": "ess_bosque", "nome": "Essência do Bosque", "desc": "Cai jogando com Lyra.", "cor": [0.5, 0.95, 0.45], "valor": 14},
+		{"id": "cristal", "nome": "Cristal Ascendente", "desc": "Raro: chance maior quando você vence.", "cor": [1.0, 0.85, 0.35], "valor": 90}
+	],
+	"essencia_do_heroi": {"war": "ess_aco", "brom": "ess_fogo", "mag": "ess_gelo", "dk": "ess_sombra", "arc": "ess_bosque"},
+	"receitas": {
+		"aura_brasas": {"ess_fogo": 8, "fragmento": 6, "ouro": 40},
+		"aura_geada": {"ess_gelo": 8, "fragmento": 6, "ouro": 40},
+		"aura_bosque": {"ess_bosque": 8, "fragmento": 6, "ouro": 40},
+		"aura_eclipse": {"ess_sombra": 10, "fragmento": 8, "ouro": 60},
+		"aura_ascendente": {"cristal": 3, "ess_aco": 6, "fragmento": 12, "ouro": 120},
+		"nome_ouro": {"cristal": 1, "ess_aco": 6, "ouro": 80},
+		"nome_rubi": {"ess_fogo": 5, "fragmento": 4, "ouro": 30},
+		"nome_esmeralda": {"ess_bosque": 5, "fragmento": 4, "ouro": 30},
+		"nome_ametista": {"ess_sombra": 5, "fragmento": 4, "ouro": 30},
+		"balao_pergaminho": {"fragmento": 8, "ouro": 25},
+		"balao_noite": {"ess_sombra": 3, "fragmento": 5, "ouro": 25},
+		"balao_brasa": {"ess_fogo": 3, "fragmento": 5, "ouro": 25}
+	}
+}

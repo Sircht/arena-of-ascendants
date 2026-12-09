@@ -1,0 +1,4 @@
+{
+  "_LEIA": "Contas ADM: coloque aqui os nomes das contas (sem diferenciar maiúsculas). Uma conta ADM abre o painel de ADM com F1 dentro da partida ou da sala de treino (balancear ao vivo, resetar recargas, vida infinita, gerar boneco etc.) e pode usar o título ADM.",
+  "contas": ["Saint"]
+}

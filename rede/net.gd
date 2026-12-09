@@ -1,0 +1,798 @@
+extends Node
+# PARTIDAS EM REDE (LAN, Hamachi, Radmin VPN, ZeroTier...): um PC HOSPEDA a sala e os outros ENTRAM pelo IP.
+#
+# Como funciona:
+# - O anfitrião roda a partida de verdade (a mesma simulação do jogo contra bots).
+# - Cada convidado manda só os comandos (WASD, mira, clique, Q/E/R/SHIFT) e recebe o estado da luta
+#   cerca de 30 vezes por segundo (lutadores, projéteis, áreas, placar), junto com os efeitos e sons.
+# - Vagas sem jogador viram bots. Quem cair no meio da partida vira bot também.
+# Porta UDP 7777 (o Windows pode pedir para liberar no firewall na primeira vez: aceite em "redes privadas").
+# Modos em rede: 1x1 e 3x3. Ao terminar, cada PC grava a partida (XP, ouro, materiais) na própria conta.
+
+const PORT := 7777
+const MAX_PEERS := 5
+const SNAP_DT := 1.0 / 30.0
+const VERSION := "aoa-lan-2"
+# campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
+const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
+const CD_KEYS := ["b", "q", "e", "s", "r"]   # recargas vão junto com os números
+# faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
+const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
+const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"]
+# tudo que chega de um convidado passa pela validação (o cliente nunca é autoridade)
+const VAL := preload("res://rede/validacao.gd")
+const NOME_MAX := 20
+const CHAT_MAX := 80
+
+var g                         # main.gd
+var role := ""                # "" (fora da rede), "host" ou "client"
+var players := {}             # peer -> {n, cls, title, lv, team}
+var order: Array = []         # peers na ordem em que entraram (anfitrião = 1 primeiro)
+var lobby_mode := "1x1"
+var chat_log: Array = []      # [quem, texto]
+var status := ""
+var status_t := 0.0
+var in_match := false
+var roster: Array = []        # {peer, n, title, cls, team, slot}
+var my_idx := 0               # convidado: posição do meu lutador na lista do anfitrião
+var inputs := {}              # anfitrião: peer -> [mx, my, ax, ay, fire, eh]
+var snap_t := 0.0
+var rid := 0                  # número do round (convidado refaz a câmera/efeitos quando muda)
+var last_ip := ""
+var _fields: Array = []
+var _num: Array = []          # campos numéricos do lutador (vão juntos num pacote de floats)
+var _num_t: Array = []        # tipo de cada um (TYPE_FLOAT / TYPE_INT / TYPE_BOOL)
+var _oth: Array = []          # o resto (textos, listas, dicionários): só vai quando muda
+var _oth_last := {}           # anfitrião: último "resto" enviado de cada lutador
+var _snap_n := 0
+var _host_order: Array = []   # convidado: lutadores na ordem do anfitrião
+var _targets := {}            # convidado: posição de destino de cada lutador (suaviza o movimento)
+var _got_snap := false
+var snaps_rx := 0             # quantos estados chegaram (teste)
+var snap_size := 0            # tamanho do último estado enviado (bytes, comprimido)
+var force_input: Array = []   # teste automático: comandos fixos no lugar do teclado
+var _press_rate := {}         # anfitrião: peer -> tempos das últimas teclas (limite por segundo)
+var _chat_rate := {}          # anfitrião: peer -> tempos das últimas mensagens de chat
+
+
+func _ready() -> void:
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_on_failed)
+	multiplayer.server_disconnected.connect(_on_server_gone)
+
+
+func active() -> bool:
+	return role != ""
+
+
+func playing() -> bool:
+	return role != "" and in_match
+
+
+func is_client_match() -> bool:
+	return role == "client" and in_match
+
+
+func say_status(s: String) -> void:
+	status = s
+	status_t = 5.0
+
+
+# ---------------------------------------------------------------- abrir / entrar / sair
+func host() -> String:
+	leave()
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(PORT, MAX_PEERS)
+	if err != OK:
+		return "Não deu para abrir a sala na porta %d (já tem outro jogo usando?)." % PORT
+	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+	multiplayer.multiplayer_peer = peer
+	role = "host"
+	players = {1: my_info()}
+	players[1]["team"] = 0
+	order = [1]
+	chat_log = []
+	add_chat("", "Sala aberta. Passe um dos seus IPs para os amigos.")
+	return ""
+
+
+func join(ip: String) -> String:
+	leave()
+	ip = ip.strip_edges()
+	if ip == "":
+		return "Digite o IP do anfitrião."
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(ip, PORT)
+	if err != OK:
+		return "IP inválido."
+	peer.host.compress(ENetConnection.COMPRESS_RANGE_CODER)
+	multiplayer.multiplayer_peer = peer
+	role = "client"
+	last_ip = ip
+	players = {}
+	order = []
+	chat_log = []
+	say_status("Conectando em %s..." % ip)
+	return ""
+
+
+func leave() -> void:
+	if multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = null
+	role = ""
+	in_match = false
+	g.TEL.lan_group(g, "")
+	players = {}
+	order = []
+	inputs = {}
+	_press_rate = {}
+	_chat_rate = {}
+	_host_order = []
+	_targets = {}
+	if g != null:
+		g.fx.rec = null
+		g.sfx.rec = null
+
+
+func my_info() -> Dictionary:
+	var lv := 1
+	if g.accounts != null and g.acc_name != "":
+		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION}
+
+
+# IPs desta máquina que os amigos podem usar
+static func my_ips() -> Array:
+	var out: Array = []
+	for a in IP.get_local_addresses():
+		var s := str(a)
+		if s.contains(":") or s.begins_with("127.") or s.begins_with("169.254."):
+			continue
+		var kind := "rede local"
+		if s.begins_with("25."):
+			kind = "Hamachi"
+		elif s.begins_with("26."):
+			kind = "Radmin VPN"
+		elif s.begins_with("100."):
+			kind = "Tailscale/VPN"
+		out.append([s, kind])
+	out.sort_custom(func(a, b): return a[1] != "rede local" and b[1] == "rede local")
+	return out
+
+
+# ---------------------------------------------------------------- sinais
+func _on_peer_connected(id: int) -> void:
+	if role == "client" and id == 1:
+		return
+
+
+func _on_connected() -> void:
+	say_status("Conectado! Entrando na sala...")
+	c_hello.rpc_id(1, my_info())
+
+
+func _on_failed() -> void:
+	say_status("Não conectou. Confira o IP, se o anfitrião abriu a sala e o firewall dele.")
+	role = ""
+	multiplayer.multiplayer_peer = null
+
+
+func _on_server_gone() -> void:
+	var was := in_match
+	leave()
+	say_status("O anfitrião fechou a sala.")
+	if was and g.state in ["vs", "play", "over"]:
+		g.res_text = "A conexão com o anfitrião caiu."
+		g.go_hub()
+	g.lan_open = true
+
+
+func _on_peer_disconnected(id: int) -> void:
+	if role != "host":
+		return
+	if players.has(id):
+		add_chat("", "%s saiu da sala." % players[id]["n"])
+		players.erase(id)
+		order.erase(id)
+		inputs.erase(id)
+	_press_rate.erase(id)
+	_chat_rate.erase(id)
+	if in_match:
+		for m in g.P:
+			if m.peer == id:
+				m.peer = 0
+				m.bot = true
+				m.title = "saiu · BOT"
+		for e in roster:
+			if e["peer"] == id:
+				e["peer"] = 0
+	send_lobby()
+
+
+# ---------------------------------------------------------------- sala (lobby)
+@rpc("any_peer", "call_remote", "reliable")
+func c_hello(info: Dictionary) -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if str(info.get("v", "")) != VERSION:
+		h_reject.rpc_id(id, "Versão diferente do jogo. Os dois PCs precisam da mesma versão.")
+		return
+	if in_match:
+		h_reject.rpc_id(id, "A partida já começou. Espere acabar e entre de novo.")
+		return
+	if players.size() >= 6:
+		h_reject.rpc_id(id, "Sala cheia (6 jogadores).")
+		return
+	if players.has(id):
+		return
+	var n := VAL.limpar_texto(info.get("n", "Jogador"), NOME_MAX)
+	if n == "":
+		n = "Jogador"
+	for k in players:
+		if str(players[k]["n"]).to_lower() == n.to_lower():
+			n = n.substr(0, NOME_MAX - 3) + "#" + str(id % 100)
+	var cls = info.get("cls", "war")
+	if not VAL.escolha_valida("cls", cls, g.ORDER):
+		cls = g.ORDER[0]
+	var lv_in = info.get("lv", 1)
+	var lv := clampi(int(lv_in), 1, 999) if typeof(lv_in) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(lv_in)) else 1
+	var t0 := order.filter(func(p): return int(players[p]["team"]) == 0).size()
+	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0}
+	order.append(id)
+	add_chat("", "%s entrou na sala." % n)
+	g.sfx.play("lockin", -6.0)
+	send_lobby()
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_reject(why: String) -> void:
+	say_status(why)
+	leave()
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_lobby(d: Dictionary) -> void:
+	players = d["players"]
+	order = d["order"]
+	lobby_mode = d["mode"]
+	chat_log = d["chat"]
+
+
+func send_lobby() -> void:
+	if role == "host":
+		h_lobby.rpc({"players": players, "order": order, "mode": lobby_mode, "chat": chat_log})
+
+
+func add_chat(who: String, s: String) -> void:
+	chat_log.append([who, s])
+	chat_log = chat_log.slice(-40)
+
+
+# convidado ou anfitrião mudam o próprio herói/time
+func set_me(k: String, v) -> void:
+	if role == "host":
+		players[1][k] = v
+		send_lobby()
+	elif role == "client":
+		c_set.rpc_id(1, k, v)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_set(k: String, v) -> void:
+	if role != "host" or in_match:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if players.has(id) and VAL.escolha_valida(k, v, g.ORDER):
+		players[id][k] = v
+		send_lobby()
+
+
+func host_set_team(id: int, team: int) -> void:
+	if role == "host" and players.has(id):
+		players[id]["team"] = team
+		send_lobby()
+
+
+func host_set_mode(m: String) -> void:
+	if role == "host":
+		lobby_mode = m
+		send_lobby()
+
+
+func send_chat(s: String) -> void:
+	s = VAL.limpar_texto(s, CHAT_MAX)
+	if s == "":
+		return
+	if role == "host":
+		_chat_from(1, s)
+	elif role == "client":
+		c_chat.rpc_id(1, s)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_chat(s: String) -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id) or not VAL.pode_apertar(_chat_rate, id, Time.get_ticks_msec() / 1000.0, 3):
+		return
+	s = VAL.limpar_texto(s, CHAT_MAX)
+	if s != "":
+		_chat_from(id, s)
+
+
+func _chat_from(id: int, s: String) -> void:
+	var n: String = players.get(id, {}).get("n", "?")
+	add_chat(n, s)
+	if in_match:
+		# na partida o texto aparece no balão em cima do lutador
+		for m in g.P:
+			if (id == 1 and m == g.P[0]) or (id != 1 and m.peer == id):
+				g.say(m, s)
+	send_lobby()
+
+
+# ---------------------------------------------------------------- começar a partida (anfitrião)
+func can_start() -> String:
+	var t := [0, 0]
+	for id in order:
+		t[int(players[id]["team"])] += 1
+	if order.size() < 2:
+		return "Espere alguém entrar na sala."
+	if lobby_mode == "1x1":
+		if order.size() != 2 or t[0] != 1 or t[1] != 1:
+			return "1x1: precisa de exatamente 2 jogadores, um em cada time."
+	else:
+		if t[0] > 3 or t[1] > 3:
+			return "3x3: no máximo 3 por time."
+	return ""
+
+
+func start() -> String:
+	var why := can_start()
+	if why != "":
+		return why
+	roster = []
+	var slots := [0, 0]
+	# o anfitrião joga sempre no time 0 (a simulação conta o placar a partir dele): se ele escolheu o outro lado, inverte todos
+	var flip := int(players[1]["team"]) == 1
+	# o anfitrião é sempre o primeiro (P[0] neste PC)
+	for id in order:
+		var p: Dictionary = players[id]
+		var tm := int(p["team"])
+		if flip:
+			tm = 1 - tm
+		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm]})
+		slots[tm] += 1
+	if lobby_mode == "3x3":
+		var names: Array = BOT_NAMES.duplicate()
+		names.shuffle()
+		for tm in range(2):
+			while slots[tm] < 3:
+				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": tm, "slot": slots[tm]})
+				slots[tm] += 1
+	var host_team := 0
+	g.mode = lobby_mode
+	g.match_vs = "jogadores"
+	g.my_cls = players[1]["cls"]
+	g.ally_cls = roster.filter(func(e): return e["team"] == host_team and e["peer"] != 1).map(func(e): return e["cls"])
+	g.foe_cls = roster.filter(func(e): return e["team"] != host_team).map(func(e): return e["cls"])
+	g.enemy_cls = g.foe_cls[0]
+	var map: String = g.map_for_mode(g.mode)
+	g.force_map = map
+	in_match = true
+	rid = 0
+	inputs = {}
+	_oth_last = {}
+	g.lan_open = false
+	# um id da partida, igual para todos da sala (o Glitchless junta as sessões de uma mesma partida)
+	var gid := "lan_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 1000000]
+	g.TEL.lan_group(g, gid)
+	g.begin()
+	g.force_map = ""
+	for i in range(roster.size()):
+		var e: Dictionary = roster[i]
+		if e["peer"] > 1:
+			h_start.rpc_id(e["peer"], {"mode": g.mode, "map": map, "roster": roster, "idx": i, "gid": gid, "tip": g.vs_tip, "lore": g.vs_lore, "lore_by": g.vs_lore_by})
+	g.fx.rec = []
+	g.sfx.rec = []
+	return ""
+
+
+# chamado por main.start_round: monta os lutadores com quem está na sala (vagas vazias = bots)
+func build_fighters() -> Array:
+	var old: Array = g.P
+	var out: Array = []
+	for e in roster:
+		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
+		m.pname = e["n"]
+		m.title = e["title"]
+		m.peer = 0 if e["peer"] <= 1 else int(e["peer"])
+		m.bot = e["peer"] == 0
+		out.append(m)
+	# 1x1: abates e dano continuam de um round para o outro
+	if old.size() == out.size() and g.score[0] + g.score[1] > 0:
+		for i in range(out.size()):
+			for k in ["kills", "deaths", "assists", "dmg_done", "dmg_src"]:
+				out[i].set(k, old[i].get(k))
+	rid += 1
+	return out
+
+
+# o anfitrião terminou a partida: cada convidado grava a dele
+func host_finish(left: bool) -> void:
+	if not in_match:
+		return
+	in_match = false
+	g.fx.rec = null
+	g.sfx.rec = null
+	for i in range(g.P.size()):
+		var m = g.P[i]
+		if m.peer > 1:
+			var t: int = m.team
+			var won: bool = g.score[t] > g.score[1 - t] if not left else true
+			h_end.rpc_id(m.peer, {"won": won, "score": [g.score[t], g.score[1 - t]], "left": left})
+	g.lan_open = true
+	send_lobby()
+
+
+# ---------------------------------------------------------------- partida: anfitrião
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func c_input(a: Array) -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id):
+		return
+	var limpa := VAL.limpar_entrada(a)
+	if not limpa.is_empty():
+		inputs[id] = limpa
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_press(k: String) -> void:
+	if role != "host" or not in_match or not k in ["q", "e", "r", "s"]:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not VAL.pode_apertar(_press_rate, id, Time.get_ticks_msec() / 1000.0):
+		return
+	for m in g.P:
+		if m.peer == id and m.hp > 0.0:
+			g.queue_press(m, k)
+
+
+# antes de cada passo da simulação: comandos dos convidados nos lutadores deles
+func apply_inputs() -> void:
+	for m in g.P:
+		if m.peer == 0:
+			continue
+		var a: Array = inputs.get(m.peer, [])
+		if a.is_empty() or m.hp <= 0.0:
+			m.mx = 0.0
+			m.my = 0.0
+			m.fire = false
+			continue
+		m.mx = clampf(float(a[0]), -1.0, 1.0)
+		m.my = clampf(float(a[1]), -1.0, 1.0)
+		m.ax = float(a[2])
+		m.ay = float(a[3])
+		m.fire = bool(a[4])
+		m.eh = bool(a[5])
+
+
+func host_update(delta: float) -> void:
+	if role != "host" or not in_match:
+		return
+	if not g.state in ["vs", "play", "over"]:
+		return
+	snap_t += delta
+	# estado grande (3x3 com muita coisa na tela): 20 por segundo em vez de 30, para não picotar na VPN
+	if snap_t < (SNAP_DT if snap_size < 1300 else 0.05):
+		return
+	snap_t = 0.0
+	var raw := var_to_bytes(snapshot())
+	var bytes := raw.compress(FileAccess.COMPRESSION_ZSTD)
+	snap_size = bytes.size()
+	if g.fx.rec == null:
+		g.fx.rec = []
+	g.fx.rec.clear()
+	g.sfx.rec = []
+	for e in roster:
+		if e["peer"] > 1:
+			h_snap.rpc_id(e["peer"], bytes, raw.size())
+
+
+func fields() -> Array:
+	if _fields.is_empty():
+		var f = g.Fighter.new()
+		for p in f.get_property_list():
+			if (p["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE) and not str(p["name"]) in SKIP:
+				var n := str(p["name"])
+				_fields.append(n)
+				var t := typeof(f.get(n))
+				if t in [TYPE_FLOAT, TYPE_INT, TYPE_BOOL]:
+					_num.append(n)
+					_num_t.append(t)
+				else:
+					_oth.append(n)
+	return _fields
+
+
+func snapshot() -> Dictionary:
+	var idx := {}
+	for i in range(g.P.size()):
+		idx[g.P[i]] = i
+		idx["@" + str(g.P[i].pname)] = i
+	fields()
+	_snap_n += 1
+	var ps: Array = []
+	for i in range(g.P.size()):
+		var m = g.P[i]
+		var nums := PackedFloat32Array()
+		nums.resize(_num.size() + CD_KEYS.size())
+		for j in range(_num.size()):
+			var v = m.get(_num[j])
+			nums[j] = float(v) if typeof(v) != TYPE_FLOAT or is_finite(v) else 0.0
+		for j in range(CD_KEYS.size()):
+			nums[_num.size() + j] = float(m.cd.get(CD_KEYS[j], 0.0))
+		var oth: Array = []
+		for k in _oth:
+			oth.append(enc(m.get(k), idx))
+		# o resto só vai quando muda (e de meio em meio segundo, caso um pacote se perca)
+		var hsh := hash(oth)
+		if _oth_last.get(i, -1) == hsh and _snap_n % 15 != 0:
+			ps.append([nums])
+		else:
+			_oth_last[i] = hsh
+			ps.append([nums, oth])
+	var fxe: Array = []
+	if g.fx.rec != null:
+		for e in g.fx.rec:
+			if e[0] == "banner" and str(e[1][0]) in HOST_ONLY_BANNERS:
+				continue
+			fxe.append([e[0], enc(e[1], idx)])
+	return {"st": g.state, "rid": rid, "P": ps, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
+		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx),
+		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime],
+		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
+
+
+# lutadores viram {"__f": posição}; o resto que não dá para mandar (texturas, funções) vira null
+func enc(v, idx: Dictionary):
+	match typeof(v):
+		TYPE_OBJECT:
+			if v == null:
+				return null
+			if idx.has(v):
+				return {"__f": idx[v]}
+			# lutador de um round anterior (o 1x1 recria os lutadores a cada round): acha pelo nome
+			if v is RefCounted and "pname" in v and idx.has("@" + str(v.pname)):
+				return {"__f": idx["@" + str(v.pname)]}
+			return null
+		TYPE_ARRAY:
+			var out: Array = []
+			for x in v:
+				out.append(enc(x, idx))
+			return out
+		TYPE_DICTIONARY:
+			var out := {}
+			for k in v:
+				if typeof(k) == TYPE_OBJECT:
+					continue
+				out[k] = enc(v[k], idx)
+			return out
+		TYPE_CALLABLE, TYPE_SIGNAL, TYPE_RID:
+			return null
+	return v
+
+
+func dec(v):
+	match typeof(v):
+		TYPE_ARRAY:
+			var out: Array = []
+			for x in v:
+				out.append(dec(x))
+			return out
+		TYPE_DICTIONARY:
+			if v.size() == 1 and v.has("__f"):
+				var i := int(v["__f"])
+				return _host_order[i] if i >= 0 and i < _host_order.size() else null
+			var out := {}
+			for k in v:
+				out[k] = dec(v[k])
+			return out
+	return v
+
+
+# ---------------------------------------------------------------- partida: convidado
+@rpc("authority", "call_remote", "reliable")
+func h_start(d: Dictionary) -> void:
+	roster = d["roster"]
+	my_idx = int(d["idx"])
+	in_match = true
+	_got_snap = false
+	rid = -1
+	g.lan_open = false
+	g.TEL.lan_group(g, str(d.get("gid", "")))
+	g.mode = d["mode"]
+	g.match_vs = "jogadores"
+	g.load_arena(d["map"])
+	var me: Dictionary = roster[my_idx]
+	g.my_cls = me["cls"]
+	var foes: Array = roster.filter(func(e): return e["team"] != me["team"])
+	g.enemy_cls = foes[0]["cls"] if not foes.is_empty() else g.my_cls
+	g.foe_cls = foes.map(func(e): return e["cls"])
+	g.ally_cls = roster.filter(func(e): return e["team"] == me["team"] and e != me).map(func(e): return e["cls"])
+	g.vs_tip = d.get("tip", "")
+	g.vs_lore = d.get("lore", "")
+	g.vs_lore_by = d.get("lore_by", "")
+	g.score = [0, 0]
+	g.best_combo = 0
+	g.match_t0 = g.gtime
+	g.mstats = {}
+	g.adm_used = false
+	_make_fighters()
+	g.state = "vs"
+	g.vs_t = 0.0
+	g.vs_hit = false
+	g.sfx.play("ultcast")
+
+
+func _make_fighters() -> void:
+	_host_order = []
+	for e in roster:
+		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
+		m.pname = e["n"]
+		m.title = e["title"]
+		_host_order.append(m)
+	var P: Array = [_host_order[my_idx]]
+	for i in range(_host_order.size()):
+		if i != my_idx:
+			P.append(_host_order[i])
+	g.P = P
+	_targets = {}
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func h_snap(bytes: PackedByteArray, raw: int) -> void:
+	if role != "client" or not in_match:
+		return
+	var d = bytes_to_var(bytes.decompress(raw, FileAccess.COMPRESSION_ZSTD))
+	if not d is Dictionary:
+		return
+	var ps: Array = d["P"]
+	if ps.size() != _host_order.size():
+		return
+	var new_round: bool = int(d["rid"]) != rid
+	rid = int(d["rid"])
+	var keep_aim: String = g.P[0].aim
+	fields()
+	var xi := _num.find("x")
+	var yi := _num.find("y")
+	for i in range(ps.size()):
+		var m = _host_order[i]
+		var row: Array = ps[i]
+		var ox: float = m.x
+		var oy: float = m.y
+		var nums: PackedFloat32Array = row[0]
+		for j in range(mini(nums.size(), _num.size())):
+			match _num_t[j]:
+				TYPE_INT:
+					m.set(_num[j], int(round(nums[j])))
+				TYPE_BOOL:
+					m.set(_num[j], nums[j] > 0.5)
+				_:
+					m.set(_num[j], nums[j])
+		if nums.size() >= _num.size() + CD_KEYS.size():
+			for j in range(CD_KEYS.size()):
+				m.cd[CD_KEYS[j]] = nums[_num.size() + j]
+		if row.size() > 1:
+			var oth: Array = row[1]
+			for j in range(mini(oth.size(), _oth.size())):
+				m.set(_oth[j], dec(oth[j]))
+		var tx: float = nums[xi]
+		var ty: float = nums[yi]
+		_targets[m] = Vector2(tx, ty)
+		# suaviza: começa de onde estava e anda até o destino (pula se for longe: renasceu, teleporte)
+		if _got_snap and not new_round and Vector2(ox, oy).distance_to(Vector2(tx, ty)) < 140.0:
+			m.x = ox
+			m.y = oy
+	g.P[0].aim = keep_aim
+	g.proj = dec(d["proj"])
+	g.areas = dec(d["areas"])
+	g.walls = dec(d["walls"])
+	g.traps = dec(d["traps"])
+	g.txt = dec(d["txt"])
+	g.feed = dec(d["feed"])
+	var gv: Array = d["g"]
+	g.score = gv[0]
+	g.rodada = gv[1]
+	g.rodada_t = gv[2]
+	g.round_end_t = gv[3]
+	g.match_t = gv[4]
+	g.zone_k = gv[5]
+	g.zone_from = gv[6]
+	g.zone_to = gv[7]
+	g.zone_anim = gv[8]
+	g.msg_t = gv[9]
+	g.res_text = gv[10]
+	g.team_kills = gv[12]
+	g.overtime = gv[13]
+	var st: String = d["st"]
+	if st != g.state and st in ["vs", "play", "over"]:
+		if st == "play" and g.state == "vs":
+			new_round = true
+		g.state = st
+	if new_round and st == "play":
+		g.fx = g.FX.new()
+		g.snap_cam()
+		g.in_buf.clear()
+	for e in d["fx"]:
+		g.fx.callv(e[0], dec(e[1]))
+	for e in d["sfx"]:
+		g.sfx.play(e[0], e[1], e[2])
+	_got_snap = true
+	snaps_rx += 1
+
+
+# a cada quadro no convidado (no lugar da simulação): manda os comandos e anda com o que veio
+func client_update(delta: float) -> void:
+	if not is_client_match() or g.P.is_empty():
+		return
+	var m = g.P[0]
+	var mx := 0.0
+	var my := 0.0
+	var fire := false
+	var eh := false
+	if not g.chat_open and not g.pause_open:
+		mx = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+		my = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+		fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		eh = Input.is_key_pressed(KEY_E)
+	var mp: Vector2 = g.get_local_mouse_position()
+	m.ax = mp.x
+	m.ay = mp.y
+	if not force_input.is_empty():
+		c_input.rpc_id(1, force_input)
+	else:
+		c_input.rpc_id(1, [mx, my, mp.x, mp.y, fire, eh])
+	var k := minf(1.0, delta * 18.0)
+	for f in g.P:
+		if _targets.has(f):
+			var t: Vector2 = _targets[f]
+			f.x = lerpf(f.x, t.x, k)
+			f.y = lerpf(f.y, t.y, k)
+	for p in g.proj:
+		p["x"] = float(p["x"]) + float(p.get("vx", 0.0)) * delta
+		p["y"] = float(p["y"]) + float(p.get("vy", 0.0)) * delta
+	for f in g.P:
+		f.anim += delta
+
+
+func send_press(k: String) -> void:
+	if is_client_match():
+		c_press.rpc_id(1, k)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_end(d: Dictionary) -> void:
+	if role != "client":
+		return
+	in_match = false
+	var won: bool = d["won"]
+	var sc: Array = d["score"]
+	if d.get("left", false):
+		g.res_text = "O anfitrião saiu da partida. Vitória sua!"
+	elif g.mode == "3x3":
+		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d rounds   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
+	else:
+		g.res_text = ("Você venceu a partida! " if won else "Você perdeu a partida. ") + "%d x %d" % [sc[0], sc[1]]
+	g.score = sc
+	g.finish_match(won)
+	g.UIS.reset(g)
+	g.go_hub()
+	g.lan_open = true

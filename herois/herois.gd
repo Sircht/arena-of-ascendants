@@ -1,0 +1,63 @@
+extends RefCounted
+# REGISTRO DOS HERÓIS: o lugar único onde a lista de heróis do jogo fica escrita.
+# O main.gd lê tudo daqui (SK, ORDER, ULT_NAMES, CLS, FR, REFS).
+# Para criar um herói novo, veja o passo a passo em herois/_modelo_heroi.gd.
+#
+# A "classe" é uma palavra curta, sem espaço nem acento (ex.: "war", "mag").
+# Ela precisa ser IGUAL em todos estes lugares:
+#   - aqui (LISTA, SKILLS, NOMES_ULT, DADOS, QUADROS)
+#   - o nome do bloco em data/balance.json
+#   - a pasta dos desenhos assets/<classe>/
+
+# ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
+const LISTA := ["war", "arc", "mag", "dk", "brom"]
+
+# arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
+const SKILLS := {
+	"war": preload("res://herois/skills_war.gd"),
+	"arc": preload("res://herois/skills_arc.gd"),
+	"mag": preload("res://herois/skills_mag.gd"),
+	"dk": preload("res://herois/skills_dk.gd"),
+	"brom": preload("res://herois/skills_brom.gd")
+}
+
+# frase grande que aparece na tela quando o herói solta a ultimate
+const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!"}
+
+# números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
+# carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.
+const DADOS := {
+	"war": {"name": "Valeron", "classe": "Guerreiro", "hp": 150.0, "spd": 150.0, "q": 5.0, "e": 4.0, "s": 3.5,
+		"keys": ["Combo", "Sísmico", "Guarda", "Quebra-Terra", "Investida"]},
+	"arc": {"name": "Lyra", "classe": "Arqueira", "hp": 90.0, "spd": 195.0, "q": 4.5, "e": 7.0, "s": 3.0,
+		"keys": ["Tiro", "Perfurante", "Armadilha", "Chuva", "Rolamento"]},
+	"mag": {"name": "Thalion", "classe": "Mago", "hp": 100.0, "spd": 170.0, "q": 4.0, "e": 8.0, "s": 3.5,
+		"keys": ["Estilhaço", "Lança", "Muralha", "Zero Abs.", "Blink"]},
+	"dk": {"name": "Nyxar", "classe": "Feiticeiro", "hp": 105.0, "spd": 172.0, "q": 5.0, "e": 8.0, "s": 3.5,
+		"keys": ["Orbes", "Corrente", "Passo Sombrio", "Eclipse", "Névoa"]},
+	"brom": {"name": "Brom", "classe": "Tanque", "hp": 190.0, "spd": 128.0, "q": 6.0, "e": 9.0, "s": 4.0,
+		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]}
+}
+
+# quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
+# Um nome sozinho = imagem parada; uma lista = animação.
+# idle = parado, run = correndo, dash = no shift, stun = atordoado, down = caído.
+# Opcionais: block (guarda), hurt (levando dano), up/down_run (andando de costas/de frente),
+# charge (carregando tiro), run_fps/walk_fps (velocidade da animação), soft (filtro suave).
+const QUADROS := {
+	"war": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down", "block": "wind"},
+	# Lyra (arte nova): tudo na mesma escala (ALTURA_REF), pés na borda de baixo e centro dos pés no meio da imagem.
+	# run = salto de elfa em 4 quadros; "up"/"down_run" = costas/frente quando anda na vertical;
+	# dash e charge são listas: o quadro segue o progresso do rolamento e da carga.
+	"arc": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 8.0,
+		"dash": ["roll1", "roll2", "roll3"], "stun": ["stun1", "stun2"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"],
+		"charge": ["shot1", "shot2", "shot3", "pierce2", "pierce3"], "soft": true},
+	"mag": {"idle": "idle", "run": ["run1", "run2", "run3", "run4"], "dash": "run4", "stun": "walk2", "down": "walk3"},
+	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "dash": "dash", "stun": "stun", "hurt": ["hurt", "hurt2"], "down": "down"},
+	"brom": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down"}
+}
+
+# opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
+# o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
+const ALTURA_REF := {"dk": 160.0, "arc": 180.0}

@@ -1,0 +1,433 @@
+extends SceneTree
+# Teste automático SEM IA: confere se todos os scripts carregam, se o balance.json está certo
+# e roda partidas rápidas bot x bot (1x1 com todos os confrontos e algumas 3x3) procurando erros.
+# Rode com ferramentas\testar.bat. No fim mostra "TUDO OK" ou a lista de problemas.
+
+const STEP := 1.0 / 30.0
+const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
+	"raio_carregado", "arco", "arco_final", "empurrao", "empurrao_final", "avanco", "atraso", "atordoa", "armadura",
+	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
+	"duracao", "carga_max", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
+	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
+	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas"]
+
+var problems: Array = []
+var errors := 0
+var sim
+var started := false
+
+
+class ErrCounter extends Logger:
+	var owner_ref
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, script_backtrace: Array) -> void:
+		if owner_ref == null or error_type == 1:
+			return
+		owner_ref.errors += 1
+		var where := "%s:%d (%s)" % [file, line, function]
+		for bt in script_backtrace:
+			if bt is ScriptBacktrace and bt.get_frame_count() > 0:
+				where = "%s:%d (%s)" % [bt.get_frame_file(0), bt.get_frame_line(0), bt.get_frame_function(0)]
+				break
+		var msg := rationale if rationale != "" else code
+		if owner_ref.problems.size() < 40:
+			owner_ref.problems.append("Erro em execução: %s  em %s" % [msg, where])
+
+
+func _initialize() -> void:
+	var lg := ErrCounter.new()
+	lg.owner_ref = self
+	OS.add_logger(lg)
+	print("1/3 Carregando scripts...")
+	check_scripts("res://")
+	print("2/3 Conferindo data/balance.json e data/arena.json...")
+	check_balance()
+	check_arena()
+	sim = load("res://main.gd").new()
+	sim.headless = true
+	sim.auto_play = true
+	sim.acc_name = "Teste"
+	root.add_child(sim)
+
+
+func _process(_dt: float) -> bool:
+	if started:
+		return true
+	started = true
+	sim.set_process(false)
+	print("3/3 Partidas de teste...")
+	smoke()
+	check_market()
+	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
+	print("")
+	if problems.is_empty():
+		print("==============================")
+		print("  TUDO OK  (nenhum erro encontrado)")
+		print("==============================")
+		quit(0)
+	else:
+		print("==============================")
+		print("  %d PROBLEMA(S):" % problems.size())
+		for p in problems:
+			print("  - " + p)
+		print("==============================")
+		quit(1)
+	return true
+
+
+func check_scripts(dir: String) -> void:
+	var d := DirAccess.open(dir)
+	if d == null:
+		return
+	for f in d.get_files():
+		if f.ends_with(".gd"):
+			var path := dir.path_join(f)
+			var sc = load(path)
+			if sc == null or not sc.can_instantiate():
+				problems.append("Script com erro de sintaxe: " + path)
+	for sub in d.get_directories():
+		if sub.begins_with(".") or sub in ["addons", "test"]:
+			continue
+		check_scripts(dir.path_join(sub))
+
+
+func check_balance() -> void:
+	var path := "res://data/balance.json"
+	if not FileAccess.file_exists(path):
+		problems.append("Falta o arquivo data/balance.json")
+		return
+	var js := JSON.new()
+	if js.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("balance.json: erro na linha %d (%s). Dica: vírgula sobrando ou faltando, aspas, ou número com vírgula em vez de ponto." % [js.get_error_line(), js.get_error_message()])
+		return
+	var data: Dictionary = js.data
+	for c in data:
+		if c == "geral" or c.begins_with("_"):
+			continue
+		var h: Dictionary = data[c]
+		for k in ["vida", "velocidade", "skills"]:
+			if not h.has(k):
+				problems.append("balance.json: herói '%s' sem o campo '%s'" % [c, k])
+		for k in ["b", "q", "e", "r", "s"]:
+			if not h.get("skills", {}).has(k):
+				problems.append("balance.json: herói '%s' sem a skill '%s'" % [c, k])
+		for sk in h.get("skills", {}):
+			check_skill_keys("%s.%s" % [c, sk], h["skills"][sk])
+
+
+func check_arena() -> void:
+	if not FileAccess.file_exists("res://data/arena.json"):
+		problems.append("Falta o arquivo data/arena.json")
+		return
+	var props: Array = []
+	var dp := DirAccess.open("res://assets/props/")
+	if dp != null:
+		for f in dp.get_files():
+			var fn: String = f.trim_suffix(".import")
+			if fn.to_lower().ends_with(".png"):
+				props.append(fn.get_basename())
+	var maps := {"arena.json": "res://data/arena.json"}
+	var dm := DirAccess.open("res://data/mapas/")
+	if dm != null:
+		for f in dm.get_files():
+			if f.ends_with(".json"):
+				maps["mapas/" + f] = "res://data/mapas/" + f
+	for name in maps:
+		check_map(name, maps[name], props)
+	check_cards()
+
+
+func check_map(name: String, path: String, props: Array) -> void:
+	var js := JSON.new()
+	if js.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("%s: erro na linha %d (%s)" % [name, js.get_error_line(), js.get_error_message()])
+		return
+	var k: float = float(js.data.get("escala", 1.0))
+	var rad := Vector2(800, 266) * k
+	# cenário pronto: a área de andar vem do próprio mapa (pixels da imagem x fundo_escala)
+	var ar = js.data.get("area", null)
+	if ar is Array and ar.size() >= 2 and js.data.has("fundo"):
+		rad = Vector2(float(ar[0]), float(ar[1])) * float(js.data.get("fundo_escala", 1.0)) * k
+	var spawns := [Vector2(-420, 0), Vector2(420, 0), Vector2(-390, -80), Vector2(-390, 80), Vector2(390, -80), Vector2(390, 80)]
+	if name != "arena.json":
+		spawns = [] if not js.data.has("fundo") else spawns
+		for j in range(10):
+			var a := TAU * j / 10.0 + PI
+			spawns.append(Vector2(cos(a) * rad.x, sin(a) * rad.y) * 0.62)
+	var i := 0
+	for o in js.data.get("obstaculos", []):
+		i += 1
+		var where := "obstáculo %d (%s)" % [i, o.get("tipo", "")]
+		var tipo := str(o.get("tipo", ""))
+		if not tipo in ["pilar", "bloco", "muro"] and not tipo in props:
+			problems.append("%s: %s com tipo '%s' (use pilar, bloco, muro ou o nome de um PNG de assets/props)" % [name, where, tipo])
+		for key in ["x", "y", "largura", "profundidade"]:
+			if o.has(key) and not (o.get(key) is float or o.get(key) is int):
+				problems.append("%s: %s sem número em '%s'" % [name, where, key])
+		var c := Vector2(float(o.get("x", 0)), float(o.get("y", 0)))
+		var info: Dictionary = load("res://main.gd").PROP_INFO.get(tipo, {})
+		# enfeite (não sólido) pode ficar fora da ilha
+		if not bool(o.get("solido", info.get("solido", true))):
+			continue
+		if Vector2(c.x / rad.x, c.y / rad.y).length() > 0.95:
+			problems.append("%s: %s está fora da área de andar" % [name, where])
+		var r := Rect2(c - Vector2(float(o.get("largura", 40)), float(o.get("profundidade", 30))) * 0.5, Vector2(float(o.get("largura", 40)), float(o.get("profundidade", 30)))).grow(16.0)
+		for sp in spawns:
+			if r.has_point(sp):
+				problems.append("%s: %s está em cima de um ponto de nascimento (%d, %d)" % [name, where, sp.x, sp.y])
+
+
+func check_cards() -> void:
+	var path := "res://data/cartas.json"
+	if not FileAccess.file_exists(path):
+		problems.append("Falta o arquivo data/cartas.json")
+		return
+	var js := JSON.new()
+	if js.parse(FileAccess.get_file_as_string(path)) != OK:
+		problems.append("cartas.json: erro na linha %d (%s)" % [js.get_error_line(), js.get_error_message()])
+		return
+	var ok_fx := ["dano", "vida", "velocidade", "recarga", "recarga_dash", "ult", "roubo_de_vida", "regeneracao", "resistencia",
+		"espinhos", "executar", "critico", "cura_ao_abater", "recarga_ao_abater", "projeteis", "quica", "perfura", "alcance",
+		"velocidade_projetil", "tamanho_projetil", "cargas_q", "cargas_e", "cargas_s", "cargas_r"]
+	var ids := {}
+	for c in js.data.get("cartas", []):
+		var id := str(c.get("id", ""))
+		if id == "" or ids.has(id):
+			problems.append("cartas.json: carta sem id ou com id repetido ('%s')" % id)
+		ids[id] = true
+		if not str(c.get("raridade", "comum")) in ["comum", "rara", "lendaria"]:
+			problems.append("cartas.json: '%s' com raridade '%s' (use comum, rara ou lendaria)" % [id, c.get("raridade", "")])
+		for k in c.get("efeitos", {}):
+			if not k in ok_fx:
+				problems.append("cartas.json: efeito desconhecido '%s' na carta '%s'" % [k, id])
+	if ids.size() < 6:
+		problems.append("cartas.json: poucas cartas (precisa de pelo menos 6)")
+
+
+func check_skill_keys(where: String, d: Dictionary) -> void:
+	for k in d:
+		if not k in KNOWN:
+			problems.append("balance.json: campo desconhecido '%s' em %s (erro de digitação?)" % [k, where])
+		elif k == "tiro" and d[k] is Dictionary:
+			check_skill_keys(where + ".tiro", d[k])
+		elif k == "indicador":
+			if not d[k] in ["linha", "area", "cone", "muro", "dash", "nenhum"]:
+				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, cone, muro, dash ou nenhum)" % [d[k], where])
+		elif not k in ["nome", "desc", "tiro"] and not (d[k] is float or d[k] is int):
+			problems.append("balance.json: '%s' em %s precisa ser número" % [k, where])
+		elif not k in ["nome", "desc", "tiro"] and float(d[k]) < 0.0 and k != "aceleracao":
+			problems.append("balance.json: '%s' em %s está negativo" % [k, where])
+
+
+func run(mode: String, a: String, b: String, allies: Array = [], foes: Array = [], seconds: float = 40.0) -> void:
+	sim.mode = mode
+	sim.my_cls = a
+	sim.enemy_cls = b
+	sim.ally_cls = allies
+	sim.foe_cls = foes if mode == "3x3" else [b]
+	sim.score = [0, 0]
+	sim.team_kills = [0, 0]
+	sim.match_t = 0.0
+	sim.start_round()
+	for i in range(int(seconds / STEP)):
+		sim.tick(STEP)
+		if sim.state != "play" and sim.state != "over":
+			break
+
+
+var last3 := [0, 0, 0]
+
+func smoke() -> void:
+	var order: Array = sim.ORDER
+	for a in order:
+		for b in order:
+			if a != b:
+				var before := errors
+				run("1x1", a, b)
+				if errors > before:
+					problems.append("Erros durante 1x1 %s x %s" % [a, b])
+	for k in range(4):
+		var p: Array = order.duplicate()
+		p.shuffle()
+		run("3x3", p[0], p[1 % p.size()], [p[1 % p.size()], p[2 % p.size()]], [p[3 % p.size()], p[0], p[1 % p.size()]], 300.0)
+		last3 = [sim.score[0], sim.score[1], sim.rodada]
+	# todos contra todos com 10 jogadores, cartas e zona (o "jogador" também é bot)
+	for k in range(2):
+		var before := errors
+		sim.mode = "ffa"
+		sim.ffa_n = 10
+		sim.my_cls = order[k % order.size()]
+		sim.foe_cls = []
+		sim.auto_play = true
+		sim.begin()
+		sim.P[0].bot = true
+		if sim.card_open:
+			sim.choose_card(0)
+			sim.card_open = false
+		for i in range(int(420.0 / STEP)):
+			sim.tick(STEP)
+			if sim.card_open:
+				sim.choose_card(randi() % sim.card_opts.size())
+				sim.card_open = false
+			if sim.state != "play":
+				break
+		if errors > before:
+			problems.append("Erros durante o todos contra todos")
+		var ks: Array = sim.P.map(func(o): return o.kills)
+		print("   FFA %d: rounds %d, estado %s, pontos %s, cartas do 1º: %s" % [k + 1, sim.rodada, sim.state, str(sim.P.map(func(o): return o.pts)), str(sim.P[0].cards)])
+	# mapas com chão pintado na forma livre: todo mundo tem que ficar em cima do chão
+	var dm := DirAccess.open("res://data/mapas/")
+	if dm != null:
+		for f in dm.get_files():
+			if not f.ends_with(".json"):
+				continue
+			var txt := FileAccess.get_file_as_string("res://data/mapas/" + f)
+			if not txt.contains("\"livre\"") and not txt.contains("\"fundo\""):
+				continue
+			var before := errors
+			sim.force_map = f.get_basename()
+			sim.mode = "ffa"
+			sim.ffa_n = 6
+			sim.my_cls = order[0]
+			sim.foe_cls = []
+			sim.auto_play = true
+			sim.begin()
+			sim.P[0].bot = true
+			var fora := 0
+			var seguidos := {}
+			for i in range(int(200.0 / STEP)):
+				sim.tick(STEP)
+				if sim.card_open:
+					sim.choose_card(0)
+					sim.card_open = false
+				if sim.state != "play":
+					break
+				# um quadro fora pode acontecer (puxão/teleporte depois do passo do lutador); dois seguidos é erro
+				for o in sim.P:
+					if o.hp > 0.0 and not sim.CH.walk_ok(sim, o.x, o.y):
+						seguidos[o] = seguidos.get(o, 0) + 1
+						if seguidos[o] >= 2:
+							fora += 1
+					else:
+						seguidos[o] = 0
+			sim.force_map = ""
+			if errors > before:
+				problems.append("Erros jogando no mapa %s" % f)
+			if fora > 0:
+				problems.append("Mapa %s: lutador fora do chão %d vezes" % [f, fora])
+			print("   %s %s: %d rounds, ninguém fora do chão: %s" % ["cenário" if txt.contains("\"fundo\"") else "chão livre", f, sim.rodada, str(fora == 0)])
+	sim.auto_play = false
+	sim.mode = "1x1"
+	sim.load_arena("arena")
+	# efeitos animados (assets/vfx/terceiros): todo nome usado no código precisa existir no terceiros.json
+	var fxo = load("res://mundo/fx.gd").new()
+	if fxo.USE_THIRD_PARTY:
+		for src in ["herois/skills_war.gd", "herois/skills_brom.gd", "herois/skills_mag.gd", "herois/skills_dk.gd", "herois/skills_arc.gd", "main.gd"]:
+			var code := FileAccess.get_file_as_string("res://" + src)
+			var rx := RegEx.create_from_string("(?:\"nm\": |fx\\.anim\\(|\"vfx\": )\"([a-z_]+)\"")
+			for mt in rx.search_all(code):
+				var nm := mt.get_string(1)
+				if not fxo.has_vfx(nm):
+					problems.append("%s usa o efeito '%s', mas assets/vfx/terceiros/%s.png não existe" % [src, nm, nm])
+	# aba HERÓIS do hub: toda animação da galeria tem que apontar para quadros que existem
+	var UIHE = load("res://interface/ui_heroes.gd")
+	for c in sim.ORDER:
+		for a in ["idle", "run", "hurt", "down", "b", "q", "e", "r", "s"]:
+			for nm in UIHE.anim_of(sim, c, a)[0]:
+				if not FileAccess.file_exists("res://assets/%s/%s.png" % [c, nm]):
+					problems.append("Aba HERÓIS: %s/%s.png não existe (animação %s)" % [c, nm, a])
+		sim.gal_cls = c
+		UIHE.pick_anim(sim, "auto")
+		for i in range(400):
+			UIHE.update(sim, 0.05)
+			UIHE.current_frame(sim)
+	# a tela de seleção e o placar também precisam desenhar sem erro: chama a lógica deles
+	sim.state = "menu"
+	sim.UIS.update(sim, 0.1)
+	sim.go_hub()
+	print("   %d confrontos 1x1 e 4 partidas 3x3 rodadas (último placar 3x3: %d x %d, rounds %d)" % [order.size() * (order.size() - 1), last3[0], last3[1], last3[2]])
+
+
+
+# mercado de jogadores (mercado.gd): ordens, compra/venda na hora, cancelar, oficina e comerciantes BOT.
+# Usa um livro temporário e um perfil de mentira, sem mexer nas contas nem no mercado de verdade.
+func check_market() -> void:
+	print("   Mercado de jogadores...")
+	var M = load("res://nucleo/mercado.gd")
+	var before := errors
+	var old_acc = sim.accounts
+	var old_prof = sim.prof
+	var old_name = sim.acc_name
+	M.file_path = "user://mercado_teste.cfg"
+	M.reset_cache()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(M.file_path))
+	sim.accounts = null
+	sim.acc_name = "Teste"
+	sim.prof = {"gold": 1000, "equip": {}}
+	if not sim.city.has("log"):
+		sim.city["log"] = []
+	var fail := func(s: String): problems.append("Mercado: " + s)
+	if M.catalog(sim).size() < 10:
+		fail.call("catálogo com poucos itens")
+	M.tick_bots(sim)
+	for id in M.catalog(sim):
+		var b: Array = M.best(sim, id)
+		if b[0] <= 0 or b[1] <= 0 or b[1] >= b[0]:
+			fail.call("BOTs não abriram ordens certas para %s (%s)" % [id, str(b)])
+	# comprar agora: paga o preço do livro e recebe o item
+	var b0: Array = M.best(sim, "fragmento")
+	var r: Array = M.buy_now(sim, "fragmento", 1)
+	if r[0] != 1 or r[1] != b0[0] or M.qty(sim, "fragmento") != 1 or int(sim.prof["gold"]) != 1000 - b0[0]:
+		fail.call("comprar agora deu errado %s" % str(r))
+	# vender agora: recebe a melhor compra menos a taxa
+	var g0 := int(sim.prof["gold"])
+	var bb: int = M.best(sim, "fragmento")[1]
+	r = M.sell_now(sim, "fragmento", 1)
+	if r[0] != 1 or int(sim.prof["gold"]) != g0 + int(floor(bb * (1.0 - M.tax_sale()))) or M.qty(sim, "fragmento") != 0:
+		fail.call("vender agora deu errado %s" % str(r))
+	# ordem de compra abaixo do mercado: guarda o ouro + taxa; cancelar devolve o ouro
+	g0 = int(sim.prof["gold"])
+	var msg: String = M.place(sim, "compra", "cristal", 5, 2)
+	if M.my_orders(sim).size() != 1 or int(sim.prof["gold"]) != g0 - 10 - 1:
+		fail.call("ordem de compra: %s" % msg)
+	M.cancel(sim, int(M.my_orders(sim)[0]["id"]))
+	if M.my_orders(sim).size() != 0 or int(sim.prof["gold"]) != g0 - 1:
+		fail.call("cancelar não devolveu o ouro")
+	# ordem de venda acima do mercado: o item fica guardado
+	M.add_item(sim.prof, "fragmento", 5)
+	M.place(sim, "venda", "fragmento", 9999, 3)
+	if M.qty(sim, "fragmento") != 2 or M.my_orders(sim).size() != 1:
+		fail.call("ordem de venda não guardou os itens")
+	M.cancel(sim, int(M.my_orders(sim)[0]["id"]))
+	if M.qty(sim, "fragmento") != 5:
+		fail.call("cancelar venda não devolveu os itens")
+	# oficina
+	sim.prof["gold"] = 1000
+	for k in M.item(sim, "balao_pergaminho")["receita"]:
+		if k != "ouro":
+			M.add_item(sim.prof, k, 20)
+	if not M.can_craft(sim, "balao_pergaminho") or not M.craft(sim, "balao_pergaminho").begins_with("Fabricou") or M.qty(sim, "balao_pergaminho") != 1:
+		fail.call("oficina não fabricou")
+	# vender o último cosmético equipado desequipa
+	sim.prof["equip"]["balao"] = "balao_pergaminho"
+	M.sell_now(sim, "balao_pergaminho", 1)
+	if M.qty(sim, "balao_pergaminho") == 0 and sim.prof["equip"].has("balao"):
+		fail.call("vendeu o item equipado e ele continuou equipado")
+	# materiais da partida
+	var dr: Dictionary = M.roll_drops(sim.prof, {"win": true, "hero": "brom", "k": 6})
+	if int(dr.get("fragmento", 0)) < 4 or int(dr.get("ess_fogo", 0)) < 2:
+		fail.call("materiais da partida: %s" % str(dr))
+	# tela do mercado: desenhar cada aba não pode dar erro
+	sim.city["panel"] = "loja"
+	for t in ["mercado", "oficina", "inv", "ordens"]:
+		sim.UIH.UICITY.UIMK.st(sim)["tab"] = t
+	if errors > before:
+		fail.call("erros durante o teste do mercado")
+	print("   mercado: %d itens, ok = %s" % [M.catalog(sim).size(), str(errors == before)])
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(M.file_path))
+	M.file_path = M.FILE
+	M.reset_cache()
+	sim.city["panel"] = ""
+	sim.accounts = old_acc
+	sim.prof = old_prof
+	sim.acc_name = old_name
