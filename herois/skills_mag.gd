@@ -85,7 +85,7 @@ static func r_zero(g, m) -> void:
 static func shift(g, m, a: float) -> void:
 	var d: float = g.sk(m, "s").get("distancia", 144.0)
 	g.fx.burst(m.x, m.y - 10.0, COL, 14, 200.0, 0.35, 3.0)
-	g.fx.anim("arco_fogo_azul", m.x, m.y - 30.0, 80.0, {"fps": 18.0, "flip": cos(a) < 0.0})
+	g.fx.anim("vortice_gelo", m.x, m.y - 24.0, 90.0, {"fps": 20.0})
 	m.dash = 0.08
 	m.steer = false
 	m.inv = 0.1

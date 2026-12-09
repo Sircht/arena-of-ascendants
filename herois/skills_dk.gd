@@ -41,7 +41,7 @@ static func q_chain(g, m) -> void:
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
 		"tex": "beam", "tsize": 74.0, "hitsnd": "chain"}, "q")
 	g.sfx.play("chain")
-	g.fx.anim("raio_arcano", m.x + cos(m.f) * 90.0, m.y - 10.0 + sin(m.f) * 60.0, 180.0, {"rot": m.f, "fps": 20.0})
+	g.fx.anim("correntes", m.x + cos(m.f) * 70.0, m.y - 14.0 + sin(m.f) * 46.0, 120.0, {"rot": m.f - PI * 0.25, "fps": 16.0})
 	g.fx.sprite("chain", m.x + cos(m.f) * 62.0, m.y - 8.0 + sin(m.f) * 62.0, 130.0, 0.28, m.f - 0.35)
 	g.fx.add_shake(2.5)
 
@@ -53,7 +53,7 @@ static func e_rift(g, m) -> void:
 		var ox: float = m.x
 		var oy: float = m.y
 		g.fx.burst(ox, oy - 10.0, COL, 24, 300.0, 0.5, 3.5)
-		if not g.fx.anim("portal_roxo", ox, oy - 26.0, 80.0, {"fps": 30.0}):
+		if not g.fx.anim("espiral_roxa", ox, oy - 26.0, 96.0, {"fps": 20.0}):
 			g.fx.sprite("swirl3", ox, oy - 24.0, 100.0, 0.4, 0.0, 0.0, 0.8)
 		g.spawn_ghost(m)
 		m.x = m.mark_x
@@ -97,7 +97,7 @@ static func r_eclipse(g, m) -> void:
 		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 5.0), "pull": S.get("puxao", 210.0),
 		"end_dmg": S.get("dano_final", 30.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "blackhole",
 		"snd": "blackhole", "decal": "circle", "spin": 1.2,
-		"vfx_loop": {"nm": "portal_roxo", "w": 120.0, "oy": -40.0, "fps": 12.0, "loop_from": 0, "loop_to": 10},
+		"vfx_loop": {"nm": "buraco_negro", "w": S.get("raio", 120.0) * 1.6, "oy": -30.0, "fps": 10.0, "loop_from": 1, "loop_to": 2},
 		"vfx_end": {"nm": "explosao_roxa", "w": S.get("raio", 120.0) * 2.8, "oy": -30.0, "fps": 18.0}})
 	g.sfx.play("ultcast")
 	g.fx.ring(m.x, m.y + 14.0, 80.0, COL, 0.5, 5.0)

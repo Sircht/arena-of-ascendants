@@ -64,7 +64,7 @@ static func q_slam(g, m) -> void:
 	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * 24.0, "y": m.y + sin(m.f) * 24.0, "r": S.get("raio", 135.0),
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 16.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
-		"vfx": {"nm": "impacto_fogo", "w": S.get("raio", 135.0) * 2.0, "anchor": "b", "oy": 20.0, "fps": 12.0}})
+		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
 	g.sfx.play("charge", -4.0, 0.5)
 
 
@@ -84,6 +84,7 @@ static func e_roar(g, m) -> void:
 	m.lmv = 0.0
 	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
 	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
+	g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
 	g.sfx.play("guard", -2.0, 0.6)
 	g.sfx.play("slam", -8.0, 0.7)
 
@@ -102,7 +103,7 @@ static func r_colossus(g, m) -> void:
 	g.set_sp(m, ["wind", "dash", "atk4", "atk3"], 0.6)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
 		"dmg": S.get("dano", 24.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
-		"vfx": {"nm": "impacto_fogo", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
+		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
 	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
 	g.sfx.play("ultcast")
 	g.fx.ring(m.x, m.y + 14.0, 90.0, RAGE, 0.5, 6.0)

@@ -20,7 +20,7 @@ Os fundos funcionam assim:
 - **sem_fundo:** é uma textura que repete sem emenda.
 - **cheio:** é uma tela inteira.
 
-Resumo: 78 faltam, 1 para refazer, 2 opcional e 18 prontos.
+Resumo: 78 faltam, 2 para refazer, 2 opcional e 29 prontos.
 
 ## Efeitos (VFX)
 
@@ -37,6 +37,21 @@ Motivo para refazer: Primeira versão veio com brilho borrado e degradê; tem qu
 
 ```
 Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, level up burst: a golden ring expanding on the ground with small 4-point star sparkles rising upward, frame 1 small ring, frames 3-4 widest, frames 5-6 fading sparkles, max 8 colors, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
+```
+
+### `vfx_rosto_sombrio` · REFAZER
+
+Rosto sombrio (Névoa do Nyxar).
+
+Motivo para refazer: Os quadros vieram de tamanhos diferentes e encostados; não deu para separar sem cortar o rosto.
+
+- **Tamanho:** 6 quadros, células quadradas
+- **Fundo:** preto
+- **Destino:** `assets/vfx/proprios/rosto_sombrio.png`
+- **Uso:** Névoa do Nyxar
+
+```
+Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a dark purple shadow cloud forming a menacing face with glowing violet eyes, then dissolving into wisps, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
 ```
 
 ### `vfx_corte_azul_v3` · OPCIONAL
@@ -312,6 +327,72 @@ Sopro/jato de fogo.
 Raio elétrico amarelo.
 
 - **Destino:** `assets/vfx/proprios/raio_eletrico.png (pronto, ainda sem uso)`
+
+### `vfx_vortice_gelo` · FEITO
+
+Vórtice de gelo.
+
+- **Destino:** `assets/vfx/proprios/vortice_gelo.png (Blink do Thalion)`
+
+### `vfx_escudo_runico` · FEITO
+
+Escudo rúnico (domo).
+
+- **Destino:** `assets/vfx/proprios/escudo_runico.png (Guarda do Valeron)`
+
+### `vfx_martelada_chao` · FEITO
+
+Martelada no chão.
+
+- **Destino:** `assets/vfx/proprios/martelada_chao.png (Terremoto do Brom)`
+
+### `vfx_explosao_rocha` · FEITO
+
+Explosão de rocha.
+
+- **Destino:** `assets/vfx/proprios/explosao_rocha.png (Colosso do Brom)`
+
+### `vfx_cura_dourada` · FEITO
+
+Cura dourada.
+
+- **Destino:** `assets/vfx/proprios/cura_dourada.png (Rugido do Brom, que cura)`
+
+### `vfx_correntes` · FEITO
+
+Correntes sombrias.
+
+- **Destino:** `assets/vfx/proprios/correntes.png (Corrente do Nyxar)`
+
+### `vfx_espiral_roxa` · FEITO
+
+Espiral roxa.
+
+- **Destino:** `assets/vfx/proprios/espiral_roxa.png (Passo Sombrio do Nyxar)`
+
+### `vfx_buraco_negro` · FEITO
+
+Buraco negro.
+
+- **Destino:** `assets/vfx/proprios/buraco_negro.png (Eclipse do Nyxar)`
+
+### `vfx_corte_crescente_azul` · FEITO
+
+Corte crescente azul.
+
+- **Destino:** `assets/vfx/proprios/corte_impacto.png (último golpe e Quebra-Terra do Valeron)`
+
+### `vfx_estrela_dourada` · FEITO
+
+Estrela dourada com anéis.
+
+- **Destino:** `assets/vfx/proprios/estrela_dourada.png (pronta, ainda sem uso)`
+
+### `vfx_corte_vento_verde` · FEITO
+
+Corte de vento verde.
+
+- **Destino:** `assets/vfx/proprios/corte_vento_verde.png (pronto, ainda sem uso)`
 
 ## Texturas que repetem
 

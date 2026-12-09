@@ -71,6 +71,7 @@ static func e_guard(g, m) -> void:
 	m.blk = true
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25)
 	m.blk_d = 0.0
+	g.fx.anim("escudo_runico", m.x, m.y + 14.0, 96.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
 	g.sfx.play("guard", -6.0, 1.0)
 
 

@@ -74,5 +74,60 @@
   "w": 128,
   "h": 42
  },
+ "vortice_gelo": {
+  "frames": 6,
+  "w": 160,
+  "h": 189
+ },
+ "cura_dourada": {
+  "frames": 6,
+  "w": 160,
+  "h": 179
+ },
+ "escudo_runico": {
+  "frames": 6,
+  "w": 160,
+  "h": 137
+ },
+ "explosao_rocha": {
+  "frames": 6,
+  "w": 160,
+  "h": 156
+ },
+ "buraco_negro": {
+  "frames": 6,
+  "w": 160,
+  "h": 176
+ },
+ "correntes": {
+  "frames": 6,
+  "w": 160,
+  "h": 167
+ },
+ "espiral_roxa": {
+  "frames": 6,
+  "w": 160,
+  "h": 97
+ },
+ "estrela_dourada": {
+  "frames": 6,
+  "w": 160,
+  "h": 174
+ },
+ "corte_vento_verde": {
+  "frames": 6,
+  "w": 192,
+  "h": 206
+ },
+ "martelada_chao": {
+  "frames": 6,
+  "w": 180,
+  "h": 161
+ },
+ "corte_impacto": {
+  "frames": 6,
+  "w": 180,
+  "h": 214
+ },
  "_LEIA": "Efeitos animados PRÓPRIOS (arte do jogo). Mesmo formato do terceiros.json. Um efeito aqui tem prioridade sobre o de mesmo nome em assets/vfx/terceiros/. Fundo transparente; quadros lado a lado, cada um com w x h pixels."
 }
