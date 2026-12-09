@@ -41,6 +41,7 @@ var hp := 100.0                # vida atual
 var maxhp := 100.0             # vida máxima
 var armor := 0.0               # tempo restante de armadura (reduz dano)
 var inv := 0.0                 # tempo restante de invulnerável
+var invis_t := 0.0             # tempo restante de invisibilidade (Vesper: Shift e R)
 var imm := 0.0                 # tempo restante imune a controle (stun, root...)
 var blk := false               # segurando a guarda (bloqueio)
 var blk_t := 0.0               # janela de parry que ainda resta (bloqueio perfeito)
