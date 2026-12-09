@@ -53,6 +53,7 @@ var snap_size := 0            # tamanho do último estado enviado (bytes, compri
 var force_input: Array = []   # teste automático: comandos fixos no lugar do teclado
 var _press_rate := {}         # anfitrião: peer -> tempos das últimas teclas (limite por segundo)
 var _chat_rate := {}          # anfitrião: peer -> tempos das últimas mensagens de chat
+var _ping_rate := {}          # anfitrião: peer -> tempos dos últimos pings
 
 
 func _ready() -> void:
@@ -748,12 +749,14 @@ func client_update(delta: float) -> void:
 	var my := 0.0
 	var fire := false
 	var eh := false
+	# teclado, mouse e controle (as teclas escolhidas em Configurações > Teclas e controle)
+	var ctl: Dictionary = g.local_controls()
 	if not g.chat_open and not g.pause_open:
-		mx = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
-		my = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
-		fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		eh = Input.is_key_pressed(KEY_E)
-	var mp: Vector2 = g.get_local_mouse_position()
+		mx = ctl["mx"]
+		my = ctl["my"]
+		fire = ctl["fire"]
+		eh = ctl["eh"]
+	var mp: Vector2 = ctl["aim"]
 	m.ax = mp.x
 	m.ay = mp.y
 	if not force_input.is_empty():
@@ -776,6 +779,72 @@ func client_update(delta: float) -> void:
 func send_press(k: String) -> void:
 	if is_client_match():
 		c_press.rpc_id(1, k)
+
+
+# ---------------------------------------------------------------- pings (só aviso visual, não mexe na partida)
+func send_ping(tipo: String, x: float, y: float) -> void:
+	if is_client_match():
+		c_ping.rpc_id(1, tipo, x, y)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_ping(tipo, x, y) -> void:
+	if role != "host" or not in_match:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id):
+		return
+	var p := VAL.limpar_ping(tipo, x, y)
+	if p.is_empty() or not VAL.pode_pingar(_ping_rate, id, Time.get_ticks_msec() / 1000.0):
+		return
+	host_ping(id, p[0], p[1], p[2])
+
+
+# anfitrião: repassa o ping só para o time de quem pingou (peer 1 = o próprio anfitrião, que já desenhou o dele)
+func host_ping(de: int, tipo: String, x: float, y: float) -> void:
+	if role != "host":
+		return
+	var time := -1
+	var quem := ""
+	for e in roster:
+		if e["peer"] == de:
+			time = int(e["team"])
+			quem = str(e["n"])
+	if time < 0:
+		return
+	for e in roster:
+		if e["peer"] > 1 and e["peer"] != de and int(e["team"]) == time:
+			h_ping.rpc_id(e["peer"], tipo, x, y, quem)
+	if de != 1 and not g.P.is_empty() and g.P[0].team == time:
+		g.PINGS.criar(g, tipo, x, y, quem)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_ping(tipo, x, y, quem) -> void:
+	if role != "client" or not in_match:
+		return
+	var p := VAL.limpar_ping(tipo, x, y)
+	if not p.is_empty():
+		g.PINGS.criar(g, p[0], p[1], p[2], VAL.limpar_texto(quem, NOME_MAX))
+
+
+# latência até o anfitrião (ms). Anfitrião: a maior entre os convidados. -1 = fora da rede.
+func latencia_ms() -> int:
+	if not playing():
+		return -1
+	var mp := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	if mp == null:
+		return -1
+	if role == "client":
+		var pp := mp.get_peer(1)
+		return int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if pp != null else -1
+	var pior := -1
+	for e in roster:
+		if e["peer"] > 1:
+			var pp := mp.get_peer(int(e["peer"]))
+			if pp != null:
+				pior = maxi(pior, int(pp.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)))
+	return pior
 
 
 @rpc("authority", "call_remote", "reliable")

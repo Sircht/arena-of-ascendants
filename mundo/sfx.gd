@@ -18,9 +18,9 @@ var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
 	"slam", "riser", "ultcast", "ultready", "fight", "click", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
-	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose"]
+	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo"]
 const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
-	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0}
+	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
 
 func _ready() -> void:
@@ -479,6 +479,10 @@ func build(kind: String) -> PackedFloat32Array:
 		"lockin":  # PRONTO
 			o = mix(punch(0.5), env(chime(988.0, 0.6, 0.25), 0.001, 0.25, 0.5), 0.0)
 			o = reverb(mix(o, env(chime(1319.0, 0.6, 0.25), 0.001, 0.25, 0.5), 0.08), 0.3, 1.0, 0.5)
+		"ping":  # ping no mapa: "plim-plim" curto e claro
+			o = mix(env(chime(1568.0, 0.6, 0.18), 0.001, 0.12, 0.6), env(chime(2093.0, 0.6, 0.2), 0.001, 0.14, 0.55), 0.07)
+		"ping_perigo":  # ping de perigo: duas notas descendo, mais grave
+			o = mix(env(chime(988.0, 0.7, 0.2), 0.001, 0.12, 0.7), env(chime(740.0, 0.7, 0.22), 0.001, 0.15, 0.7), 0.1)
 		"chat":  # balão de chat: "plop"
 			o = env(osc(0.08, 500.0, 1100.0, 0), 0.002, 0.03, 0.7)
 		# ---------- retorno ao jogador

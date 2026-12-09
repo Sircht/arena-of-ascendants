@@ -25,6 +25,8 @@ const ANIMS := {
 		"r": [["guard", "guard", "cast3", "cast1"], 0.8], "s": [["dash", "dash"], 0.4]},
 	"brom": {"b": [["wind", "atk1", "atk3", "atk4"], 0.8], "q": [["wind", "wind", "atk4", "atk3"], 0.7],
 		"e": [["wind", "wind", "wind"], 0.7], "r": [["wind", "dash", "atk4", "atk3"], 0.8], "s": [["dash", "dash"], 0.45]},
+	"ves": {"b": [["atk_s0", "atk_s1", "atk_s2", "atk_s3", "atk_s1", "atk_s2", "atk_s1"], 0.8], "q": [["atk_s1", "atk_s2", "atk_s2", "atk_s3"], 0.4],
+		"e": [["atk_s0", "atk_s0"], 0.3], "r": [["atk_f0", "atk_f2", "atk_s1", "atk_s2", "atk_b1", "atk_b2"], 0.9], "s": [["run_s1", "run_s1"], 0.3]},
 }
 const HURT := {"dk": ["hurt", "hurt2", "hurt3"]}
 const FALL := {"dk": ["fall1", "fall2", "down"]}
@@ -344,8 +346,8 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 	var y := 136.0
 	for ln in lore_lines(g, cls):
 		var s := "“%s”" % ln
-		g.draw_multiline_string(UI.serif(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
-		y += UI.serif().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
+		g.draw_multiline_string(UI.body_font(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
+		y += UI.body_font().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
 	if y < 200.0:
 		g.draw_multiline_string(f, Vector2(592, y + 2), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
 	# ---- atributos

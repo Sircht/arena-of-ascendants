@@ -8,7 +8,8 @@ const DESC := {
 	"arc": ["Dano à distância, frágil", "Tiro carregado e armadilha", "Rolamento atirando"],
 	"mag": ["Controle de espaço e ritmo", "Frio: 3 acúmulos congelam", "Muralha e Zero Absoluto"],
 	"dk": ["Controle e mobilidade sombria", "Corrente puxa o alvo", "Passo Sombrio e Eclipse"],
-	"brom": ["Tanque de martelo, muita vida", "Bater e apanhar enche a Fúria", "Fúria no ápice: vira o Colosso"]
+	"brom": ["Tanque de martelo, muita vida", "Bater e apanhar enche a Fúria", "Fúria no ápice: vira o Colosso"],
+	"ves": ["Assassina de adagas, pouca vida", "Pelas costas bate 50% mais", "Marca, some e executa"]
 }
 
 

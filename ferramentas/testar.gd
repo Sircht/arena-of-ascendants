@@ -9,7 +9,8 @@ const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocida
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
 	"duracao", "carga_max", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
-	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas"]
+	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
+	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa"]
 
 var problems: Array = []
 var errors := 0
@@ -59,6 +60,7 @@ func _process(_dt: float) -> bool:
 	check_market()
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
+	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")

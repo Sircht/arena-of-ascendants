@@ -3,10 +3,12 @@ extends RefCounted
 # O jogo fica parado enquanto o menu está aberto. As configurações ficam salvas neste PC (accounts.cfg, seção meta).
 
 const UI := preload("res://interface/ui.gd")
+const UIT := preload("res://interface/ui_teclas.gd")   # página "teclas e controle"
+const CTRL := preload("res://nucleo/controles.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
-const PANEL := Rect2(300, 92, 360, 420)
+const PANEL := Rect2(300, 70, 360, 466)
 
 const DEFAULTS := {"volume": 0.8, "musica": 0.6, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true}
 
@@ -19,6 +21,7 @@ static func load_settings(g) -> void:
 		if typeof(saved) == TYPE_DICTIONARY:
 			s.merge(saved, true)
 	g.settings = s
+	CTRL.aplicar(s)   # teclas e controle escolhidos (nucleo/controles.gd)
 	apply(g)
 
 
@@ -55,7 +58,9 @@ static func close(g) -> void:
 
 
 static func back(g) -> void:
-	if g.pause_page == "main" or g.state in ["hub", "login"]:
+	if g.pause_page == "teclas":
+		g.pause_page = "config"
+	elif g.pause_page == "main" or g.state in ["hub", "login"]:
 		close(g)
 	else:
 		g.pause_page = "main"
@@ -92,6 +97,8 @@ static func buttons(g) -> Array:
 			out.append([Rect2(x + 150, y, 130, 26), "mostrar_fps", ""])
 			y += 33
 			out.append([Rect2(x + 150, y, 130, 26), "compartilhar", ""])
+			y += 33
+			out.append([Rect2(x + 150, y, 130, 26), "teclas", "ALTERAR"])
 			out.append([Rect2(x, PANEL.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
 			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "yes", "SIM, SAIR"])
@@ -100,6 +107,9 @@ static func buttons(g) -> Array:
 
 
 static func click(g, mp: Vector2) -> void:
+	if g.pause_page == "teclas":
+		UIT.click(g, mp)
+		return
 	for b in buttons(g):
 		if b[0].has_point(mp):
 			press(g, b[1])
@@ -113,6 +123,8 @@ static func press(g, id: String) -> void:
 			close(g)
 		"config":
 			g.pause_page = "config"
+		"teclas":
+			g.pause_page = "teclas"
 		"leave":
 			# sala de treino e teste do editor saem direto; partida de verdade pergunta (conta como derrota)
 			if g.mode == "treino":
@@ -164,6 +176,9 @@ static func press(g, id: String) -> void:
 
 
 static func key(g, code: int) -> void:
+	if g.pause_page == "teclas":
+		UIT.key(g, code)
+		return
 	match code:
 		KEY_ESCAPE:
 			back(g)
@@ -175,6 +190,9 @@ static func key(g, code: int) -> void:
 # ---------------------------------------------------------------- desenho
 static func draw(g) -> void:
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
+	if g.pause_page == "teclas":
+		UIT.draw(g)
+		return
 	var mp: Vector2 = g.get_global_mouse_position()
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
 	UI.panel_bg(g, PANEL)
@@ -191,7 +209,7 @@ static func draw(g) -> void:
 	elif g.pause_page == "config":
 		var y := PANEL.position.y + 80
 		var rows := [["Volume geral", "volume"], ["Música", "musica"], ["Tela cheia", ""], ["Números de dano", ""],
-			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Compartilhar desempenho", ""]]
+			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Enviar desempenho", ""], ["Teclas e controle", ""]]
 		for r in rows:
 			UI.text(g, r[0], Vector2(x, y + 18), 13, Color.WHITE)
 			if r[1] != "":

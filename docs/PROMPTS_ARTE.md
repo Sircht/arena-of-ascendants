@@ -49,3 +49,20 @@ Cada frame é um PNG separado, transparente, virado para a direita, com o mesmo 
 | Feiticeiro `dk` | `win.png` | "Pixel art sprite, victory pose, floating slightly with purple aura, arms open." |
 
 Com os frames de dano (`hurt`), eu ligo a animação de levar golpe em todos os personagens, e com `win` entra uma pose de vitória no K.O.
+
+## Arte pintada da tela de escolha (estilo ilustrado)
+A tela de escolha usa o sprite do herói em tamanho grande. Se existir `assets/<classe>/selecao.png`, ela entra no lugar do sprite sozinha (sem mexer no código). Formato: PNG com **fundo transparente**, mais ou menos **900x1000**, herói de corpo inteiro com os pés na borda de baixo, virado levemente para a esquerda (ele fica no lado direito da tela).
+
+Estilo: ilustração pintada à mão, cores fortes, luz de recorte na cor do herói, contorno marcado (combina com o fundo azul-esverdeado das ruínas do Santuário). Não é pixel art.
+
+> Same character as the reference image, same outfit and colors. Hand-painted stylized game illustration, bold saturated colors, clean shapes, strong rim light in **[COR]**, dynamic action pose **[POSE]**, full body, feet touching the bottom edge, three-quarter view facing slightly left, transparent background, no text, no logo, no frame.
+
+Negative prompt: `pixel art, blurry, photo, 3d render, extra limbs, cropped feet, text, watermark, background scenery`.
+
+| Herói | Pasta | [COR] | [POSE] |
+|---|---|---|---|
+| Valeron | `war` | warm orange and gold | leaping forward with sword raised, scarf flowing |
+| Lyra | `arc` | bright green | mid-air, bow fully drawn with a glowing arrow |
+| Thalion | `mag` | icy blue | staff raised, frost runes swirling around |
+| Nyxar | `dk` | deep purple | floating, dark energy orb in hand, cape spreading |
+| Brom | `brom` | lava orange and red | hammer slammed down, cracks and embers |

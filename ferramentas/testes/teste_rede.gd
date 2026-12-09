@@ -81,5 +81,24 @@ static func rodar() -> Array:
 	if t.length() > 50:
 		falha.call("limpar_texto ignorou max_len (%d)" % t.length())
 
+	# pings: tipo desconhecido, NaN e spam são barrados
+	testes += 1
+	if V.limpar_ping("hack", 0.0, 0.0) != [] or V.limpar_ping("alvo", NAN, 0.0) != [] or V.limpar_ping("alvo", 0.0, INF) != [] or V.limpar_ping("alvo", "x", 0.0) != []:
+		falha.call("ping inválido passou")
+	testes += 1
+	var pg: Array = V.limpar_ping("perigo", 99999.0, 120.0)
+	if pg.size() != 3 or not is_equal_approx(float(pg[1]), 20000.0) or not is_equal_approx(float(pg[2]), 120.0):
+		falha.call("ping válido foi recusado ou não foi cortado: %s" % str(pg))
+	testes += 1
+	var est_ping := {}
+	var ok_ping := 0
+	for i in range(10):
+		if V.pode_pingar(est_ping, 7, 1.0 + i * 0.05):
+			ok_ping += 1
+	if ok_ping != V.PING_MAX:
+		falha.call("limite de pings deixou passar %d (esperado %d)" % [ok_ping, V.PING_MAX])
+	if not V.pode_pingar(est_ping, 7, 1.0 + V.PING_JANELA + 0.6):
+		falha.call("ping não voltou a funcionar depois da janela")
+
 	print("   rede: %d testes, ok = %s" % [testes, str(problemas.is_empty())])
 	return problemas

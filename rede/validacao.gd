@@ -69,3 +69,35 @@ static func limpar_texto(s, max_len: int = 200) -> String:
 		if out.length() > max_len * 2:
 			break
 	return out.strip_edges().substr(0, max_len)
+
+
+# ---------------------------------------------------------------- pings (avisos no mapa)
+const PING_TIPOS := ["alvo", "atacar", "perigo", "caminho", "sumiu", "ajuda"]
+const PING_MAX := 4          # no máximo 4 pings...
+const PING_JANELA := 3.0     # ...a cada 3 segundos por jogador (mesmo limite do jogo local)
+const PING_LIM := 20000.0
+
+
+# ping vindo de convidado: tipo conhecido e posição com número de verdade. Devolve [] se inválido.
+static func limpar_ping(tipo, x, y) -> Array:
+	if typeof(tipo) != TYPE_STRING or not tipo in PING_TIPOS:
+		return []
+	if not typeof(x) in [TYPE_FLOAT, TYPE_INT] or not typeof(y) in [TYPE_FLOAT, TYPE_INT]:
+		return []
+	var fx := float(x)
+	var fy := float(y)
+	if is_nan(fx) or is_inf(fx) or is_nan(fy) or is_inf(fy):
+		return []
+	return [tipo, clampf(fx, -PING_LIM, PING_LIM), clampf(fy, -PING_LIM, PING_LIM)]
+
+
+# limite de spam de pings: janela deslizante guardada em `estado` (peer -> [tempos])
+static func pode_pingar(estado: Dictionary, peer: int, agora: float) -> bool:
+	var tempos: Array = estado.get(peer, [])
+	tempos = tempos.filter(func(t): return agora - float(t) < PING_JANELA)
+	if tempos.size() >= PING_MAX:
+		estado[peer] = tempos
+		return false
+	tempos.append(agora)
+	estado[peer] = tempos
+	return true

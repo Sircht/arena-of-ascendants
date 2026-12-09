@@ -390,5 +390,72 @@
         "cargas": 1.0
       }
     }
+  },
+  "ves": {
+    "nome": "Assassina",
+    "heroi": "Vesper",
+    "papel": "Assassino",
+    "dificuldade": 3.0,
+    "frase": "Entra pelas costas, mata em 3 segundos e some.",
+    "vida": 1000.0,
+    "velocidade": 160.0,
+    "skills": {
+      "b": {
+        "nome": "Corte Duplo",
+        "indicador": "cone",
+        "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
+        "recarga": 0.2,
+        "recarga_final": 0.34,
+        "dano": 80.0,
+        "dano_final": 120.0,
+        "raio": 54.0,
+        "raio_final": 52.0,
+        "arco": 120.0,
+        "empurrao": 60.0,
+        "empurrao_final": 220.0,
+        "dano_costas": 1.5,
+        "sombra_max": 3.0,
+        "sombra_dur": 4.0,
+        "dano_sombra": 150.0
+      },
+      "q": {
+        "nome": "Corte em X",
+        "indicador": "cone",
+        "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento.",
+        "recarga": 6.0,
+        "dano": 140.0,
+        "raio": 56.0,
+        "arco": 120.0,
+        "lentidao": 1.0
+      },
+      "e": {
+        "nome": "Marca da Morte",
+        "indicador": "nenhum",
+        "desc": "Marca o inimigo mais perto do mouse por 4 s: +20% de dano nele. Matar o marcado recarrega o SHIFT.",
+        "recarga": 10.0,
+        "alcance": 168.0,
+        "duracao": 4.0,
+        "dano_extra": 0.2
+      },
+      "r": {
+        "nome": "Dança das Lâminas",
+        "indicador": "area",
+        "desc": "Some 1 s invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
+        "alcance": 144.0,
+        "raio": 72.0,
+        "atraso": 1.0,
+        "dano": 220.0,
+        "executa": 0.25
+      },
+      "s": {
+        "nome": "Passo Sombrio",
+        "indicador": "dash",
+        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele.",
+        "recarga": 8.0,
+        "distancia": 120.0,
+        "alcance": 192.0,
+        "duracao": 0.3
+      }
+    }
   }
 }

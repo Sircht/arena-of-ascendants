@@ -77,6 +77,9 @@ const Fighter := preload("res://nucleo/lutador.gd")
 var P: Array = []
 # ---- todos contra todos (mode "ffa")
 const UIC := preload("res://interface/ui_cards.gd")
+const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
+const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
+const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
 const CARDS_PATH := "res://data/cartas.json"
 const FFA_SIZES := [4, 6, 8, 10]
 var ffa_n := 8                 # jogadores na partida (você + bots)
@@ -102,6 +105,7 @@ var hadm_msg_t := 0.0
 var pause_open := false        # menu do ESC
 var pause_page := "main"
 var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
+var pings: Array = []          # pings na tela (nucleo/pings.gd)
 var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
@@ -310,6 +314,7 @@ var sel_anim := 0.0
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
 	bal_err = load_balance()
 	if bal_err != "":
@@ -595,9 +600,9 @@ func training_key(code: int) -> bool:
 		KEY_Y:
 			remove_dummies()
 			sfx.play("click")
-		KEY_G:
+		KEY_B:   # (G e V são dos pings)
 			tr_walk = not tr_walk
-		KEY_V:
+		KEY_N:
 			tr_god = not tr_god
 		KEY_C:
 			tr_nocd = not tr_nocd
@@ -667,8 +672,8 @@ func draw_training_hud() -> void:
 	UI.text(self, heroes, Vector2(24, 48), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 	var lines := [
 		"H escolher herói   T boneco no mouse   Y tirar   X zerar",
-		"G bonecos andando: %s" % ("SIM" if tr_walk else "não"),
-		"V vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
+		"B bonecos andando: %s" % ("SIM" if tr_walk else "não"),
+		"N vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
 		"ESC volta para o editor" if test_map != "" else "ESC volta para o hub",
 	]
 	for i in range(lines.size()):
@@ -2417,7 +2422,12 @@ func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> voi
 func get_tex(cls: String, nm: String) -> Texture2D:
 	var k := cls + "/" + nm
 	if not texs.has(k):
-		texs[k] = load("res://assets/%s/%s.png" % [cls, nm])
+		var path := "res://assets/%s/%s.png" % [cls, nm]
+		# herói sem idle.png (ex.: Vesper, quadros por lado): retratos usam o 1º quadro do "idle"
+		if nm == "idle" and not ResourceLoader.exists(path) and FR.has(cls):
+			var idl = FR[cls]["idle"]
+			path = "res://assets/%s/%s.png" % [cls, idl[0] if idl is Array else idl]
+		texs[k] = load(path)
 	return texs[k]
 
 func set_sp(m: Fighter, frames: Array, t: float) -> void:
@@ -2527,7 +2537,7 @@ func add_area(d: Dictionary) -> void:
 	a.merge(d, true)
 	a["hit"] = []
 	areas.append(a)
-	if a["delay"] >= 0.35:
+	if a["delay"] >= 0.35 and not a.has("cb"):
 		sfx.play("riser", (-8.0 if a["o"] == P[0] else 0.0) + dist_db(a["x"], a["y"]))
 
 func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
@@ -2957,7 +2967,7 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 	if d > rg + 40.0:
 		mx = ux
 		my = uy
-	elif d < rg - 60.0 and not c in ["war", "brom"]:
+	elif d < rg - 60.0 and not c in ["war", "brom", "ves"]:
 		mx = -ux
 		my = -uy
 	mx += -uy * m.ai_sd * 0.7
@@ -3044,6 +3054,17 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 		if ult_ready(m) and d < 320.0:
 			m.pr = true
 		if d > 200.0 and d < 380.0 and m.cd["s"] <= 0.0 and r < 0.3:
+			m.ps = true
+			m.mx = ux
+			m.my = uy
+	elif c == "ves":
+		if d < 200.0 and r < 0.3 and m.cd["e"] <= 0.0:
+			m.pe = true
+		if d < 75.0 and r < 0.4 and m.cd["q"] <= 0.0:
+			m.pq = true
+		if ult_ready(m) and d < 170.0:
+			m.pr = true
+		if d > 140.0 and d < 260.0 and m.cd["s"] <= 0.0 and r < 0.3:
 			m.ps = true
 			m.mx = ux
 			m.my = uy
@@ -3439,18 +3460,123 @@ func read_input() -> void:
 	if auto_play:
 		run_ai(m, ai_target(m), DT)
 		return
-	m.mx = float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
-	m.my = float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+	var ctl := local_controls()
+	m.mx = ctl["mx"]
+	m.my = ctl["my"]
 	if chat_open or adm_edit != "" or pick_open:
 		m.mx = 0.0
 		m.my = 0.0
-	var mp := get_local_mouse_position()
-	m.ax = mp.x
-	m.ay = mp.y
-	m.fire = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	m.ax = ctl["aim"].x
+	m.ay = ctl["aim"].y
+	m.fire = ctl["fire"]
 	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
 		m.fire = false
-	m.eh = Input.is_key_pressed(KEY_E) and not chat_open
+	m.eh = ctl["eh"] and not chat_open
+
+
+# teclado + mouse + controle do jogador deste PC (as teclas vêm de nucleo/controles.gd)
+func local_controls() -> Dictionary:
+	var mx := Input.get_axis(CTRL.A("esq"), CTRL.A("dir"))
+	var my := Input.get_axis(CTRL.A("cima"), CTRL.A("baixo"))
+	var aim := get_local_mouse_position()
+	if CTRL.usando_controle and not P.is_empty():
+		aim = CTRL.mira_mundo(P[0])
+	# ALT + clique e a roda de pings não atacam
+	var pinging: bool = Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
+		"eh": Input.is_action_pressed(CTRL.A("e"))}
+
+
+# pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
+func play_controls_ok() -> bool:
+	return state == "play" and P.size() >= 1 and not chat_open and not pause_open and not pick_open and not card_open and adm_edit == ""
+
+
+# comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
+const PLAY_ACTIONS := ["ping", "ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda", "cancelar", "q", "e", "r", "dash"]
+var pad_axis_prev := {}   # gatilhos/analógicos: o evento repete enquanto segura, aqui só conta a borda
+
+func play_action(event: InputEvent) -> bool:
+	# ALT + clique: ping (segurar e arrastar abre a roda)
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and (mb.alt_pressed or PINGS.segurando.get("fonte", "") == "alt"):
+		if mb.pressed:
+			PINGS.comecar_roda(self, "alt")
+		else:
+			PINGS.soltar_roda(self, "alt")
+		return true
+	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
+	var used := false
+	for id in PLAY_ACTIONS:
+		if not event.is_action(CTRL.A(id)):
+			continue
+		if event is InputEventJoypadMotion:
+			var now := Input.is_action_pressed(CTRL.A(id))
+			if now == bool(pad_axis_prev.get(id, false)):
+				used = true
+				continue
+			pad_axis_prev[id] = now
+			used = play_press(id, now, pad) or used
+		elif event.is_action_pressed(CTRL.A(id)):
+			used = play_press(id, true, pad) or used
+		elif event.is_action_released(CTRL.A(id)):
+			used = play_press(id, false, pad) or used
+	return used
+
+
+func play_press(id: String, down: bool, pad: bool) -> bool:
+	var m: Fighter = P[0]
+	var alive: bool = m.hp > 0.0
+	match id:
+		"ping":   # funciona até caído, como no LoL
+			if pad:
+				if down:
+					var w := CTRL.mira_mundo(m)
+					PINGS.pingar(self, PINGS.tipo_no_ponto(self, w.x, w.y), w.x, w.y)
+			elif down:
+				PINGS.comecar_roda(self, "tecla")
+			else:
+				PINGS.soltar_roda(self, "tecla")
+		"ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda":
+			if down:
+				PINGS.pingar(self, id.trim_prefix("ping_"), m.ax, m.ay)
+		"cancelar":
+			if not down or m.aim == "":
+				return false   # sem mira aberta o botão segue o caminho normal
+			m.aim = ""
+			sfx.play("click", -8.0, 0.8)
+		"q", "e", "r":
+			# segura para mirar e solta para usar
+			if down:
+				if alive:
+					press_skill(m, id)
+			elif m.aim == id:
+				m.aim = ""
+				if alive:
+					queue_press(m, id)
+		"dash":
+			if down and alive:
+				queue_press(m, "s")
+	return true
+
+
+# botões do controle fora da luta (e START/BACK sempre): A clica, B volta, START pausa
+func pad_menu_event(event: InputEvent) -> void:
+	var jb := event as InputEventJoypadButton
+	if jb == null:
+		return
+	if jb.button_index == JOY_BUTTON_START and jb.pressed:
+		CTRL.tecla(KEY_ESCAPE)
+		return
+	if jb.button_index == JOY_BUTTON_A:
+		if state in ["over", "vs"] and not pause_open:
+			if jb.pressed:
+				CTRL.tecla(KEY_SPACE)
+		else:
+			CTRL.clicar(self, jb.pressed)
+		return
+	if jb.button_index == JOY_BUTTON_B and jb.pressed:
+		CTRL.tecla(KEY_ESCAPE)
 
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
 func press_skill(m: Fighter, k: String) -> void:
@@ -3463,14 +3589,33 @@ func press_skill(m: Fighter, k: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# tela de trocar teclas esperando a tecla nova: ela pega o evento antes de tudo
+	if pause_open and pause_page == "teclas" and UIT.capturando():
+		if UIT.capturar(self, event):
+			get_viewport().set_input_as_handled()
+		return
+	# usou mouse/teclado de novo: a mira e os nomes das teclas voltam para o mouse/teclado
+	var mm := event as InputEventMouseMotion
+	if CTRL.usando_controle and ((mm != null and state == "play" and not pause_open and mm.relative.length() > 3.0) or (event is InputEventKey and event.is_pressed() and event.device != CTRL.DEV_FALSO)):
+		CTRL.usando_controle = false
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		if not CTRL.valido(event.device):
+			return   # teclado analógico/aparelho que não é controle: ignora
+		if event is InputEventJoypadButton and event.is_pressed():
+			CTRL.usando_controle = true
+		var jb := event as InputEventJoypadButton
+		var fixed: bool = jb != null and jb.button_index == JOY_BUTTON_START
+		if play_controls_ok() and not fixed:
+			play_action(event)
+		elif state != "editor":
+			pad_menu_event(event)
+		return
 	if state == "editor":
 		UIE.input(self, event)
 		return
-	var mb := event as InputEventMouseButton
-	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "play" and P.size() > 0 and P[0].aim != "":
-		P[0].aim = ""
-		sfx.play("click", -8.0, 0.8)
+	if play_controls_ok() and not event is InputEventMouseMotion and play_action(event):
 		return
+	var mb := event as InputEventMouseButton
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
 		var vp := get_global_mouse_position()
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
@@ -3545,13 +3690,6 @@ func _input(event: InputEvent) -> void:
 			hist_scroll = clampi(hist_scroll + wd, 0, maxi(0, hist.size() - 6))
 		return
 	var ke := event as InputEventKey
-	if ke != null and not ke.pressed and state == "play" and P.size() >= 1:
-		var rk: String = {KEY_Q: "q", KEY_E: "e", KEY_R: "r"}.get(ke.keycode, "")
-		if rk != "" and P[0].aim == rk:
-			P[0].aim = ""
-			if P[0].hp > 0.0 and not chat_open:
-				queue_press(P[0], rk)
-		return
 	if ke == null or not ke.pressed:
 		return
 	if state == "login" and pause_open:
@@ -3671,17 +3809,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if mode == "treino" and state == "play" and training_key(ke.keycode):
 			return
-		if state == "play" and P.size() >= 1 and P[0].hp > 0.0:
-			var m: Fighter = P[0]
-			match ke.keycode:
-				KEY_Q:
-					press_skill(m, "q")
-				KEY_E:
-					press_skill(m, "e")
-				KEY_R:
-					press_skill(m, "r")
-				KEY_SHIFT:
-					queue_press(m, "s")
+		# Q/E/R/SHIFT e pings: play_action() no começo do _input (teclas trocáveis)
 
 # telas mais largas (16:9) ou mais altas que 960x600: a área do jogo fica no meio e o
 # fundo/arena preenche as laterais (project.godot: stretch aspect = expand)
@@ -3778,6 +3906,9 @@ func tick(delta: float) -> void:
 		sync_text_inputs()
 	fx.shake_mul = float(settings.get("tremor", 1.0))
 	fx.update(delta)
+	PINGS.atualizar(self, delta)
+	if not headless:
+		CTRL.atualizar(self, delta, play_controls_ok())
 	if not headless and state in ["play", "over"] and not render3d:
 		atmos.update(delta)
 		map_particles(delta)
@@ -4212,6 +4343,12 @@ func step_areas() -> void:
 			if not a["done"]:
 				a["done"] = true
 				area_impact(a)
+				if a.has("cb"):
+					# golpe agendado por um herói (ex.: Vesper): a função decide quem acerta e quanto
+					if a["o"] != null and a["o"].hp > 0.0:
+						a["cb"].call(self, a)
+					a["dead"] = true
+					continue
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y):
 						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
@@ -4431,6 +4568,8 @@ func sprite_name(m: Fighter) -> String:
 		var rr: Array = fr["run"]
 		return rr[int(m.anim * float(fr.get("run_fps", 12.0))) % rr.size()]
 	var idl = fr["idle"]
+	if fr.has("idle_up") and sin(m.f) < -0.6:
+		idl = fr["idle_up"]   # mirando para cima: parado de costas
 	if idl is Array:
 		return idl[int(m.anim * 4.0) % idl.size()]
 	return idl
@@ -4610,6 +4749,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
+	if a.has("cb"):
+		return   # golpe agendado de herói: não tem desenho próprio
 	var active: bool = a["t"] >= a["delay"]
 	var col: Color = a["col"]
 	var c := Vector2(a["x"], a["y"])
@@ -4853,6 +4994,8 @@ func draw_crosshair() -> void:
 	if state != "play":
 		return
 	var p := get_global_mouse_position()
+	if CTRL.usando_controle and not P.is_empty():
+		p = head(P[0].ax, P[0].ay, 0.0)
 	screen_begin()
 	# arte: retícula rúnica (centro na mira) ou espada sobre inimigo (ponta na mira)
 	var art := ui_tex(CURSOR_DIR + ("espada.png" if enemy_under_aim() else "mira.png"))
@@ -5006,6 +5149,7 @@ func _draw() -> void:
 	fx.draw_screen(self)
 	if not render3d:
 		draw_offscreen()
+	PINGS.desenhar(self)
 	if mode == "ffa":
 		BOARD.top_ffa(self)
 	elif mode == "3x3":
@@ -5028,12 +5172,17 @@ func _draw() -> void:
 			UI.text(self, "ESPAÇO continua", Vector2(0, 396), 11, Color(1, 1, 1, 0.55 + 0.25 * sin(gtime * 4.0)), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	var final_over: bool = state == "over" and (mode in ["3x3", "ffa"] or score[0] >= int(gv("rounds_para_vencer_1x1", 2)) or score[1] >= int(gv("rounds_para_vencer_1x1", 2)))
 	fx.draw_banners(self)
-	if mode != "treino" and ((Input.is_key_pressed(KEY_TAB) and not chat_open) or force_board or (final_over and msg_t < 3.0)):
+	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0)):
 		BOARD.board(self)
 	if card_open:
 		UIC.draw(self)
 	if settings.get("mostrar_fps", false):
 		UI.text(self, "%d FPS" % Engine.get_frames_per_second(), Vector2(6, 596), 10, Color(0.7, 1, 0.7), HORIZONTAL_ALIGNMENT_LEFT, 80.0, true)
+	# latência da partida em rede (verde até 60 ms, amarelo até 120, vermelho acima)
+	var lat: int = net.latencia_ms()
+	if lat >= 0:
+		var lc := Color(0.5, 1.0, 0.55) if lat <= 60 else (Color(1.0, 0.85, 0.35) if lat <= 120 else Color(1.0, 0.4, 0.35))
+		UI.text(self, "%d ms" % lat, Vector2(62.0 if settings.get("mostrar_fps", false) else 6.0, 596), 10, lc, HORIZONTAL_ALIGNMENT_LEFT, 80.0, true)
 	if pause_open:
 		UIPA.draw(self)
 	if pick_open:

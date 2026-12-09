@@ -6,14 +6,15 @@ const UI := preload("res://interface/ui.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DUR := 3.8   # dá tempo de ler a dica (ESPAÇO pula)
 # pose de destaque de cada classe na splash
-const POSE := {"war": "atk1", "arc": "pierce3", "mag": "cast2", "dk": "guard", "brom": "atk3"}
-const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0}
+const POSE := {"war": "atk1", "arc": "pierce3", "mag": "cast2", "dk": "guard", "brom": "atk3", "ves": "atk_s2"}
+const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0, "ves": 280.0}
 const QUOTE := {
 	"war": "\"Fique de pé, se conseguir.\"",
 	"arc": "\"Uma flecha. Um alvo. Fim.\"",
 	"mag": "\"O inverno não perdoa.\"",
 	"dk": "\"A escuridão já te escolheu.\"",
-	"brom": "\"Quanto mais você bate, mais eu cresço.\""
+	"brom": "\"Quanto mais você bate, mais eu cresço.\"",
+	"ves": "\"Você nem vai me ver chegar.\""
 }
 
 
@@ -161,4 +162,4 @@ static func draw_tip(g, t: float) -> void:
 	g.draw_multiline_string(f, Vector2(r.position.x + 14, r.position.y + 36), g.vs_tip, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 12, 2, Color(1, 0.97, 0.9, k))
 	g.draw_line(Vector2(r.position.x + 14, r.position.y + 56), Vector2(r.end.x - 14, r.position.y + 56), Color(GOLD.r, GOLD.g, GOLD.b, 0.25 * k), 1.0)
 	var lore := "\u201c%s\u201d  \u2014 %s" % [g.vs_lore, g.vs_lore_by]
-	g.draw_multiline_string(UI.serif(), Vector2(r.position.x + 14, r.position.y + 70), lore, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 11, 2, Color(0.78, 0.74, 0.92, k))
+	g.draw_multiline_string(UI.body_font(), Vector2(r.position.x + 14, r.position.y + 70), lore, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 11, 2, Color(0.78, 0.74, 0.92, k))
