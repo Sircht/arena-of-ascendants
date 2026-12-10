@@ -114,9 +114,25 @@ static func anunciar_combos(g, m, antes: Array) -> void:
 	for cb in combos_ativos(g, m.cards):
 		if antes.has(cb):
 			continue
-		g.fx.banner("COMBO SECRETO: " + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		var novo := not combo_descoberto(g, str(cb.get("id", "")))
+		g.fx.banner(("NOVO COMBO SECRETO: " if novo else "COMBO SECRETO: ") + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
 		g.sfx.play("card_legend")
 		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
+		g.mstats["combo:" + str(cb.get("id", ""))] = 1   # fica no perfil: combo descoberto
+
+
+# o jogador já ligou esse combo alguma vez (no perfil ou nesta partida)?
+static func combo_descoberto(g, id: String) -> bool:
+	return int(g.mstats.get("combo:" + id, 0)) > 0 or int(g.prof.get("stats", {}).get("combo:" + id, 0)) > 0
+
+
+# quantos combos o jogador já descobriu: [descobertos, total]
+static func combos_descobertos(g) -> Array:
+	var n := 0
+	for cb in g.CARD_COMBOS:
+		if combo_descoberto(g, str(cb.get("id", ""))):
+			n += 1
+	return [n, g.CARD_COMBOS.size()]
 
 
 # combo que a carta c liga se o lutador pegar agora (ou {} se nenhum)

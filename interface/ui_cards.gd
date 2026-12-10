@@ -492,6 +492,10 @@ static func draw(g) -> void:
 	_reroll(g, mp)
 	var hov_fam := str(g.card_opts[hov_i].get("familia", "")) if hov_i >= 0 else ""
 	_build(g, me, Rect2(40, 498, 470, 92))
+	# coleção: quantos combos secretos você já descobriu (fica no perfil)
+	var cd: Array = CARTAS.combos_descobertos(g)
+	if int(cd[1]) > 0:
+		UI.text(g, "✦ COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
 	_fly(g, me)
@@ -847,8 +851,15 @@ static func _build(g, me, box: Rect2) -> void:
 			tot_parts.append((str(ln["v"]) + " " + str(ln["r"])).strip_edges())
 		if tot_parts.size() >= 4:
 			break
+	# combos secretos ligados: nome em roxo no canto direito do cabeçalho
+	var cbs: Array = CARTAS.combos_ativos(g, me.cards).map(func(cb): return str(cb.get("nome", "")).to_upper())
+	var cb_w := 0.0
+	if not cbs.is_empty():
+		var cb_txt := "✦ " + "  ✦ ".join(cbs)
+		cb_w = minf(box.size.x * 0.45, UI.body_font().get_string_size(cb_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0)
+		UI.text(g, cb_txt, Vector2(box.end.x - 10 - cb_w, box.position.y + 17), 11, Color(0.95, 0.65, 1.0), HORIZONTAL_ALIGNMENT_RIGHT, cb_w, true)
 	if not tot_parts.is_empty():
-		var maxw := box.size.x - 170.0
+		var maxw := box.size.x - 170.0 - cb_w
 		var tot_txt := "TOTAIS: " + "  ·  ".join(tot_parts)
 		while tot_parts.size() > 1 and UI.body_font().get_string_size(tot_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x > maxw:
 			tot_parts.remove_at(tot_parts.size() - 1)
