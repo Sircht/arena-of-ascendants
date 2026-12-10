@@ -18,7 +18,7 @@ var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
 	"slam", "riser", "ultcast", "ultready", "fight", "click", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
-	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo"]
+	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo", "golpe_final"]
 const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
@@ -468,6 +468,12 @@ func build(kind: String) -> PackedFloat32Array:
 			for k in range(3):
 				o = mix(o, env(chime([1319.0, 1661.0, 1976.0][k], 0.6, 0.25), 0.001, 0.25, 0.6), k * 0.07)
 			o = reverb(mix(o, whoosh(0.3, 1500.0, 6000.0, 1.0, 0.7), 0.0, 0.25), 0.3, 1.0, 0.5)
+		"golpe_final":  # último golpe do round: ar sugado subindo, pancada grave e sino que ecoa
+			o = hump(svf(noise(0.45), 300.0, 4000.0, 1.5, 1), 0.95, 0.6)
+			var hit := mix(punch(1.0), drum(55.0, 1.0), 0.0, 0.9)
+			hit = mix(hit, env(chime(220.0, 2.2, 0.9), 0.001, 0.9, 0.7))
+			hit = mix(hit, env(chime(331.0, 2.2, 0.7), 0.001, 0.7, 0.45))
+			o = reverb(mix(o, hit, 0.42), 0.4, 1.6, 0.9)
 		"respawn":  # voltando: brilho subindo
 			o = env(mix(osc(0.6, 400.0, 1200.0, 3), osc(0.6, 600.0, 1800.0, 3), 0.0, 0.6), 0.2, 0.3, 0.5)
 			o = reverb(mix(o, env(chime(1568.0, 0.6, 0.3), 0.001, 0.3, 0.5), 0.4), 0.3, 1.0, 0.5)
