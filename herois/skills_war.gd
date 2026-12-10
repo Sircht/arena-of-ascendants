@@ -31,7 +31,7 @@ static func basic_combo(g, m) -> void:
 	m.lock = S.get("recarga_final", 0.42) if last else S.get("recarga", 0.26)
 	m.lmv = 0.2
 	m.cd["b"] = m.lock
-	var seqs := [["wind", "atk1"], ["atk1", "atk2"], ["atk3", "atk4"]]
+	var seqs := [["atk1", "atk2"], ["atk3", "atk4"], ["atk5", "atk6"]]
 	g.set_sp(m, seqs[c], m.lock)
 	var r: float = S.get("raio_final", 78.0) if last else S.get("raio", 68.0)
 	var arc: float = deg_to_rad(S.get("arco_final", 126.0) if last else S.get("arco", 109.0))
@@ -58,7 +58,7 @@ static func q_seismic(g, m) -> void:
 	m.lock = 0.75
 	m.lmv = 0.3
 	m.armor = S.get("armadura", 0.75)
-	g.set_sp(m, ["wind", "wind", "atk4", "atk3"], 0.75)
+	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.75)
 	g.add_area({"o": m, "src": "q", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": S.get("raio", 115.0),
 		"arc": deg_to_rad(S.get("arco", 103.0)), "delay": S.get("atraso", 0.45),
 		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "slam",
@@ -98,7 +98,7 @@ static func r_quake(g, m) -> void:
 	m.armor = 0.95
 	m.jump = 0.5
 	m.jump_len = 0.5
-	g.set_sp(m, ["wind", "dash", "dash", "atk4", "atk3"], 0.95)
+	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.95)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 100.0), "delay": 0.5, "dmg": S.get("dano", 300.0),
 		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "corte_impacto", "w": S.get("raio", 100.0) * 2.6, "anchor": "b", "oy": 18.0, "fps": 14.0, "flip": t.x < m.x}})

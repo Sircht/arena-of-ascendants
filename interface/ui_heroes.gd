@@ -13,23 +13,23 @@ const INK := Color(0.03, 0.035, 0.06)
 
 # animações de cada herói: [quadros, duração em segundos]. As das skills são as mesmas sequências do jogo.
 const ANIMS := {
-	"war": {"b": [["wind", "atk1", "atk1", "atk2", "atk3", "atk4"], 0.9], "q": [["wind", "wind", "atk4", "atk3"], 0.75],
-		"e": [["wind", "wind", "wind"], 0.8], "r": [["wind", "dash", "dash", "atk4", "atk3"], 0.95], "s": [["dash", "dash"], 0.45]},
+	"war": {"b": [["atk1", "atk2", "atk3", "atk4", "atk5", "atk6"], 0.9], "q": [["q1", "q2", "q3", "q4", "q5", "q6"], 0.75],
+		"e": [["guard1", "guard2", "guard3", "guard4", "guard5"], 0.8], "r": [["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.95], "s": [["dash1", "dash2", "dash3", "dash4", "dash5"], 0.45]},
 	"arc": {"b": [["shot1", "shot2", "shot3", "shot4", "shot5", "shot2", "pierce2", "pierce3", "pierce3", "shot4", "shot5"], 1.5],
 		"q": [["pierce1", "pierce2", "pierce3", "pierce4", "pierce5", "pierce6"], 0.75],
 		"e": [["trap1", "trap2", "trap3", "trap4", "trap5"], 0.75], "r": [["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 1.0],
 		"s": [["roll1", "roll2", "roll3", "land", "land2"], 0.65]},
-	"mag": {"b": [["cast5", "cast3"], 0.4], "q": [["cast2", "cast2", "cast3"], 0.6], "e": [["cast2", "cast1"], 0.5],
-		"r": [["cast1", "cast2", "cast2", "cast4", "cast5"], 0.9], "s": [["run4", "run4"], 0.3]},
-	"dk": {"b": [["cast3", "aim2"], 0.4], "q": [["aim1", "aim2", "aim2"], 0.55], "e": [["guard", "cast3"], 0.5],
-		"r": [["guard", "guard", "cast3", "cast1"], 0.8], "s": [["dash", "dash"], 0.4]},
-	"brom": {"b": [["wind", "atk1", "atk3", "atk4"], 0.8], "q": [["wind", "wind", "atk4", "atk3"], 0.7],
-		"e": [["wind", "wind", "wind"], 0.7], "r": [["wind", "dash", "atk4", "atk3"], 0.8], "s": [["dash", "dash"], 0.45]},
+	"mag": {"b": [["atk1", "atk2", "atk3", "atk4", "atk5", "atk6"], 0.5], "q": [["q1", "q2", "q3", "q4", "q5"], 0.6], "e": [["wall1", "wall2", "wall3", "wall4"], 0.5],
+		"r": [["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.9], "s": [["blink1", "blink2", "blink3", "blink4"], 0.4]},
+	"dk": {"b": [["atk1", "atk2", "atk3", "atk4", "atk5", "atk6"], 0.5], "q": [["q1", "q2", "q3", "q4", "q5", "q6"], 0.6], "e": [["step1", "step2", "step3", "step4", "step5"], 0.6],
+		"r": [["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.9], "s": [["mist1", "mist2", "mist3", "mist4", "mist5"], 0.5]},
+	"brom": {"b": [["atk1", "atk2", "atk3", "atk4", "atk5"], 0.8], "q": [["q1", "q2", "q3", "q4", "q5"], 0.7],
+		"e": [["roar1", "roar2", "roar3", "roar4"], 0.7], "r": [["ult1", "ult2", "ult3", "ult4", "ult5"], 0.9], "s": [["dash1", "dash2", "dash3", "dash4"], 0.45]},
 	"ves": {"b": [["atk_s0", "atk_s1", "atk_s2", "atk_s3", "atk_s1", "atk_s2", "atk_s1"], 0.8], "q": [["atk_s1", "atk_s2", "atk_s2", "atk_s3"], 0.4],
 		"e": [["atk_s0", "atk_s0"], 0.3], "r": [["atk_f0", "atk_f2", "atk_s1", "atk_s2", "atk_b1", "atk_b2"], 0.9], "s": [["run_s1", "run_s1"], 0.3]},
 }
-const HURT := {"dk": ["hurt", "hurt2", "hurt3"]}
-const FALL := {"dk": ["fall1", "fall2", "down"]}
+const HURT := {}   # sequência de dano própria (sem entrada, usa o "hurt" do herois.gd)
+const FALL := {}   # sequência de queda própria (sem entrada, usa o "down" do herois.gd)
 const TOP_PILLS := [["auto", "AUTO"], ["idle", "PARADO"], ["run", "CORRER"], ["hurt", "DANO"], ["down", "QUEDA"]]
 const AUTO_ORDER := ["idle", "run", "b", "q", "e", "r", "s"]
 

@@ -432,7 +432,7 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 	for tipo in ["cura", "escudo"]:
 		var mr := pocao_rect(tipo)
 		var pcol := pcol_cura if tipo == "cura" else pcol_esc
-		var sel := g.my_pocao == tipo
+		var sel: bool = g.my_pocao == tipo
 		var hov := mr.has_point(mp)
 		UI.hov(g, mr, hov)
 		var ba := 0.55 if sel else (0.38 if hov else 0.22)
