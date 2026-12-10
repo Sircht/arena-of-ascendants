@@ -3314,20 +3314,15 @@ func roll_tip() -> void:
 	vs_lore = str(lst[randi() % lst.size()]) if not lst.is_empty() else ""
 
 
-# Golpe final: câmera lenta, zoom no derrotado, clarão, explosão e selo do round
+# Golpe final da partida: câmera lenta, zoom no derrotado, clarão, explosão e selo do round
+# (a câmera lenta, o zoom e o som ficam em IMPACTO.golpe_final, o mesmo do último golpe de cada round)
 func knockout(loser: Fighter) -> void:
 	var w := foe(loser)
 	var a := atan2(loser.y - w.y, loser.x - w.x)
 	loser.kx += cos(a) * 700.0
 	loser.ky += sin(a) * 700.0
-	fx.slow(1.1, 0.18)
-	fx.punch_zoom(1.4, Vector2(loser.x, loser.y - 20.0), 1.2)
-	fx.screen(Color.WHITE, 0.6)
-	fx.add_shake(14.0)
+	IMPACTO.golpe_final(self, loser)
 	fx.stop(0.12)
-	fx.ring(loser.x, loser.y + 10.0, 120.0, Color(1, 0.9, 0.5), 0.7, 8.0)
-	fx.ring(loser.x, loser.y + 10.0, 70.0, Color.WHITE, 0.5, 5.0)
-	fx.burst(loser.x, loser.y - 14.0, Color(1, 0.85, 0.5), 40, 420.0, 0.8, 4.0, 300.0)
 	fx.burst(loser.x, loser.y - 14.0, UI.CLS_COL[loser.cls], 24, 300.0, 0.7, 3.0)
 	sfx.play("bhend")
 	sfx.play("parry", -2.0, 0.7)
@@ -4382,6 +4377,13 @@ func step() -> void:
 	txt = txt.filter(func(t): return t["t"] > 0.0)
 
 
+# quem caiu no abate mais recente (linha de cima do feed); null se ninguém caiu agora
+func ultimo_abatido():
+	if feed.is_empty() or float(feed[0]["t"]) < 4.5:
+		return null
+	return feed[0]["v"]
+
+
 func check_end() -> void:
 	if mode == "treino":
 		training_step()
@@ -4394,6 +4396,7 @@ func check_end() -> void:
 			# fim do round: o último de pé leva os pontos de quem durou mais e um bônus
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
 			round_winner = alive[0] if alive.size() == 1 else null
+			IMPACTO.golpe_final(self, ultimo_abatido())
 			if round_winner != null:
 				round_winner.pts += (P.size() - 1) + int(ccfg("pontos_por_vencer_round", 3))
 				round_winner.rwins += 1
@@ -4438,8 +4441,19 @@ func check_end() -> void:
 			round_log.append(w)
 			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
 			var won_r: bool = w == P[0].team
-			fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
-			fx.banner("%d x %d" % [score[0], score[1]], Color.WHITE, 30, 2.0, 260.0)
+			# último golpe: se este round fecha a partida, já é o K.O. final; senão, só a câmera lenta + som
+			var caido = ultimo_abatido()
+			if caido == null:
+				for m in P:
+					if m.team != w:
+						caido = m
+			if score[w] >= need:
+				knockout(caido)
+			else:
+				IMPACTO.golpe_final(self, caido)
+			if score[w] < need:
+				fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
+				fx.banner("%d x %d" % [score[0], score[1]], Color.WHITE, 30, 2.0, 260.0)
 			fx.slow(0.8, 0.3)
 			sfx.play("round_win" if won_r else "round_lose")
 		if round_end_t >= 0.0:
@@ -4450,11 +4464,6 @@ func check_end() -> void:
 					msg = "VITÓRIA!" if won else "DERROTA"
 					state = "over"
 					msg_t = 3.5
-					var loser: Fighter = P[0]
-					for m in P:
-						if m.team == (1 if won else 0):
-							loser = m
-					knockout(loser)
 				else:
 					next_team_round()
 		return

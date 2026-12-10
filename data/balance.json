@@ -11,7 +11,10 @@
     "conjurar_ao_soltar": true,
     "_conjurar_ao_soltar": "true = segure Q/E/R para ver o indicador de mira e solte para usar (botão direito cancela). false = usa na hora em que aperta.",
     "rounds_para_vencer_3x3": 3.0,
-    "segundos_entre_rounds_3x3": 3.5
+    "segundos_entre_rounds_3x3": 3.5,
+    "golpe_final_segundos": 1.1,
+    "golpe_final_velocidade": 0.18,
+    "_golpe_final": "Último golpe do round: câmera lenta por golpe_final_segundos (tempo real) a golpe_final_velocidade da velocidade normal (0.18 = ~5x mais lento)."
   },
   "pocao": {
     "recarga": 40.0,
