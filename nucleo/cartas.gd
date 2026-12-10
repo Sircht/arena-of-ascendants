@@ -552,6 +552,9 @@ static func meteoros_passo(g, dt: float) -> void:
 	var alvo = vivos[randi() % vivos.size()]
 	var off := Vector2.from_angle(randf() * TAU) * randf() * 110.0
 	g.meteoros.append({"x": alvo.x + off.x, "y": alvo.y + off.y, "t": 0.0})
+	# assobio só para os meteoros perto de você (senão vira barulho)
+	if Vector2(alvo.x + off.x - g.P[0].x, alvo.y + off.y - g.P[0].y).length() < 520.0:
+		g.sfx.play("meteoro")
 
 
 static func _meteoro_cai(g, mt: Dictionary) -> void:

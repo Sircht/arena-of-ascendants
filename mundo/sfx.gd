@@ -16,10 +16,10 @@ var enabled := true
 var bias := 0.0          # dB extra (main.gd abaixa sons de lutadores longe do jogador no 3x3)
 var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
-	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "bau_cai", "bau_abre", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
+	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "bau_cai", "bau_abre", "meteoro", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
 	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo", "golpe_final"]
-const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "bau_cai": -3.0, "bau_abre": -3.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
+const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "bau_cai": -3.0, "bau_abre": -3.0, "meteoro": -9.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
 
@@ -492,6 +492,9 @@ func build(kind: String) -> PackedFloat32Array:
 			o = mix(svf(punch(0.7), 700.0, 300.0, 0.8, 0), env(osc(0.25, 120.0, 60.0, 1), 0.002, 0.1, 0.5))
 			for k in range(4):
 				o = mix(o, env(chime(2200.0 + k * 330.0, 0.5, 0.12), 0.001, 0.08, 0.25), 0.05 + k * 0.045)
+		"meteoro":  # meteoro caindo: assobio descendo + chiado de fogo crescendo (dura o aviso)
+			o = env(osc(1.3, 1900.0, 420.0, 3, 0.012, 9.0), 0.5, 1.2, 0.5)
+			o = mix(o, env(svf(noise(1.3), 900.0, 3500.0, 0.8, 0), 0.9, 0.6, 0.35))
 		"bau_abre":  # baú abriu: tampa + arpejo dourado subindo
 			o = mix(env(osc(0.12, 300.0, 520.0, 1), 0.002, 0.05, 0.4), env(chime(988.0, 0.7, 0.3), 0.001, 0.25, 0.45), 0.06)
 			o = mix(o, env(chime(1319.0, 0.7, 0.3), 0.001, 0.25, 0.45), 0.13)
