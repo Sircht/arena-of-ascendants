@@ -144,3 +144,22 @@ static func morte(g, t, killer, helpers: Array) -> void:
 		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
 		g.fx.screen(Color(0.4, 0, 0), 0.5)
 		g.sfx.play("round_lose", -4.0)
+
+
+# Último golpe: o abate que decide o round (1x1, 3x3 e todos contra todos).
+# Câmera lenta + zoom em quem caiu + som "golpe_final" bem alto (sem abaixar pela distância)
+# e a linha desse abate no feed ganha destaque dourado ("fim") e fica mais tempo na tela.
+# Mudar a duração/velocidade: data/balance.json, geral.golpe_final_segundos e geral.golpe_final_velocidade.
+static func golpe_final(g, t) -> void:
+	if t == null:
+		return
+	g.fx.golpe_final(t.x, t.y, g.gv("golpe_final_segundos", 1.1), g.gv("golpe_final_velocidade", 0.18))
+	var bias: float = g.sfx.bias
+	g.sfx.bias = 0.0
+	g.sfx.play("golpe_final")
+	g.sfx.bias = bias
+	for e in g.feed:
+		if e["v"] == t:
+			e["fim"] = true
+			e["t"] = maxf(float(e["t"]), 8.0)
+			break

@@ -258,6 +258,20 @@ func slow(t: float, k: float) -> void:
 		slow_k = minf(slow_k, k) if slow_t > 0.0 else k
 
 
+# Último golpe (o abate que decide o round): câmera lenta forte, zoom em quem caiu e clarão.
+# Vai gravado para a rede, então o convidado também vê o zoom e o clarão.
+# Duração e velocidade vêm de data/balance.json (geral.golpe_final_segundos / golpe_final_velocidade).
+func golpe_final(x: float, y: float, t: float, k: float) -> void:
+	_r("golpe_final", [x, y, t, k])
+	slow(t, k)
+	punch_zoom(1.35, Vector2(x, y - 20.0), t)
+	screen(Color(1, 0.95, 0.85), 0.45)
+	add_shake(12.0)
+	ring(x, y + 10.0, 110.0, Color(1, 0.9, 0.5), 0.8, 7.0)
+	ring(x, y + 10.0, 60.0, Color.WHITE, 0.5, 4.0)
+	burst(x, y - 14.0, Color(1, 0.85, 0.5), 32, 380.0, 0.9, 4.0, 250.0)
+
+
 func time_scale() -> float:
 	return slow_k if slow_t > 0.0 else 1.0
 

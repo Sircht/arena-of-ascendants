@@ -58,7 +58,7 @@ O jogo sintetiza todos os sons sozinho. Para usar sons de verdade (ex.: pacotes 
 - Gelo: `frost`, `ice`, `icecast`, `wall`, `shatter`, `freeze`, `zero`, `blink`
 - Sombras: `orb`, `chain`, `portal`, `tp`, `blackhole`, `bhend`, `shadow`
 - Movimento e status: `dash`, `dodge`, `stun`, `heart`
-- Partida: `fight`, `round_win`, `round_lose`, `kill`, `killconfirm`, `respawn`, `ultready`, `ultcast`, `riser`
+- Partida: `fight`, `round_win`, `round_lose`, `kill`, `killconfirm`, `golpe_final` (último golpe do round), `respawn`, `ultready`, `ultcast`, `riser`
 - Menus: `click`, `select`, `lockin`, `chat`
 
 O que não tiver arquivo continua sintetizado, então dá para trocar um som por vez.

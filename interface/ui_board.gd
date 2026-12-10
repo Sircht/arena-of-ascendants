@@ -154,6 +154,12 @@ static func feed(g) -> void:
 		g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), Color(team_color(g, k.team) if k != null else Color.GRAY, a))
 		if involved:
 			g.draw_rect(row, Color(GOLD.r, GOLD.g, GOLD.b, a), false, 1.0)
+		# último golpe do round: linha dourada e selo "ÚLTIMO GOLPE" do lado de fora
+		var fim: bool = e.get("fim", false)
+		if fim:
+			g.draw_rect(row, Color(GOLD.r, GOLD.g, GOLD.b, 0.18 * a))
+			g.draw_rect(row, Color(GOLD.r, GOLD.g, GOLD.b, a), false, 2.0)
+			UI.text(g, "ÚLTIMO GOLPE", Vector2(x - 110, y + 19), 10, Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_RIGHT, 104.0, true)
 		var kn: String = k.pname if k != null else "Arena"
 		var kc: Color = team_color(g, k.team) if k != null else Color.GRAY
 		var vc: Color = team_color(g, v.team)
@@ -163,14 +169,18 @@ static func feed(g) -> void:
 		var kcls: String = str(e.get("kc", ""))
 		if kcls != "":
 			UI.portrait(g, kcls, Rect2(x + 6, y + 3, 24, 24), false, a)
-		UI.text(g, kn + (" +%d" % e["a"] if e["a"] > 0 else ""), Vector2(x + 35, y + 19), 11, kc, HORIZONTAL_ALIGNMENT_LEFT, 92.0, true)
+		var src: String = str(e.get("src", ""))
+		var skn := nome_golpe(g, kcls, src)
+		UI.text(g, kn + (" +%d" % e["a"] if e["a"] > 0 else ""), Vector2(x + 35, y + (14 if skn != "" else 19)), 11, kc, HORIZONTAL_ALIGNMENT_LEFT, 92.0, true)
+		# com qual habilidade (nome vem de data/balance.json, skills.<tecla>.nome)
+		if skn != "":
+			UI.text(g, skn, Vector2(x + 35, y + 26), 9, Color(0.78, 0.8, 0.88, a), HORIZONTAL_ALIGNMENT_LEFT, 92.0)
 		# ícone da skill do golpe final (ou espadas cruzadas quando não dá para saber)
 		var c := Vector2(x + w * 0.5, y + 15)
 		var icol: Color = UI.CLS_COL.get(kcls, Color(0.8, 0.8, 0.85))
 		g.draw_circle(c, 12.0, Color(0, 0, 0, 0.8 * a))
 		g.draw_circle(c, 10.5, Color(icol.r * 0.3, icol.g * 0.3, icol.b * 0.3, a))
 		g.draw_arc(c, 11.5, 0.0, TAU, 24, Color(icol, a), 1.5)
-		var src: String = str(e.get("src", ""))
 		var idx: int = ["b", "q", "e", "r", "s"].find(src)
 		if idx >= 0:
 			g.draw_set_transform_matrix(g.transform.affine_inverse() * Transform2D(0.0, Vector2(0.5, 0.5), 0.0, c))
@@ -189,6 +199,17 @@ static func feed(g) -> void:
 		g.draw_line(vr.position + Vector2(5, 5), vr.end - Vector2(5, 5), Color(0.95, 0.25, 0.2, 0.85 * a), 2.0)
 		g.draw_line(Vector2(vr.end.x - 5, vr.position.y + 5), Vector2(vr.position.x + 5, vr.end.y - 5), Color(0.95, 0.25, 0.2, 0.85 * a), 2.0)
 		y += 34.0
+
+
+# nome da habilidade que deu o abate ("" quando não dá para saber)
+static func nome_golpe(g, cls: String, src: String) -> String:
+	if src == "zona":
+		return "Zona"
+	if src == "espinhos":
+		return "Espinhos"
+	if cls == "" or src == "":
+		return ""
+	return str(g.BAL.get(cls, {}).get("skills", {}).get(src, {}).get("nome", ""))
 
 
 # ---------------------------------------------------------------- placar (TAB)
