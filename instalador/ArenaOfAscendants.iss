@@ -34,9 +34,21 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\{#MyAppExeName}
-; Para usar o ícone do jogo no instalador: converta assets\logo\icone.png
-; para .ico, salve como assets\logo\icone.ico e descomente a linha abaixo.
-;SetupIconFile=..\assets\logo\icone.ico
+; Ícone do jogo no instalador (o mesmo usado no .exe pelo Godot).
+SetupIconFile=..\assets\logo\icone.ico
+; Dados de "fornecedor" que o Windows mostra em Propriedades > Detalhes do
+; setup.exe e no Painel de Controle. Mude aqui e em export_presets.cfg juntos.
+AppPublisherURL=https://github.com/Sircht/arena-of-ascendants
+AppSupportURL=https://github.com/Sircht/arena-of-ascendants
+AppCopyright=Copyright (C) 2026 {#MyAppPublisher}
+VersionInfoVersion={#MyAppVersion}
+VersionInfoCompany={#MyAppPublisher}
+VersionInfoProductName={#MyAppName}
+VersionInfoDescription=Instalador do {#MyAppName}
+VersionInfoCopyright=Copyright (C) 2026 {#MyAppPublisher}
+; Assinatura digital do instalador (só quando tiver certificado): no Inno Setup,
+; Tools > Configure Sign Tools, crie uma chamada "assinar" e descomente a linha.
+;SignTool=assinar
 
 [Languages]
 Name: "portuguese"; MessagesFile: "compiler:Languages\Portuguese.isl"

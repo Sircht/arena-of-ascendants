@@ -58,6 +58,43 @@ jobs:
         run: |
           mkdir -p build/windows
           ~/godot/godot --headless --path . --export-release "Windows Desktop" "build/windows/Arena of Ascendants.exe"
+
+      # Assinatura digital do .exe (opcional). Só roda se existirem os segredos
+      # WINDOWS_CERT_PFX (o certificado .pfx em base64) e WINDOWS_CERT_PASSWORD
+      # em Settings > Secrets and variables > Actions. Sem eles o passo só avisa e
+      # o .exe sai sem assinatura, como antes. Passo a passo: instalador/LEIA-ME.md.
+      - name: Assinar o .exe (se houver certificado)
+        env:
+          CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+          CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if [ -z "$CERT_PFX" ]; then
+            echo "::notice::Sem certificado configurado: o .exe sai sem assinatura digital."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq osslsigncode
+          echo "$CERT_PFX" | base64 -d > /tmp/cert.pfx
+          EXE="build/windows/Arena of Ascendants.exe"
+          # Tenta dois servidores de carimbo de data (timestamp); sem ele a
+          # assinatura deixaria de valer quando o certificado vencer.
+          for TSA in http://timestamp.digicert.com http://timestamp.sectigo.com; do
+            if osslsigncode sign -pkcs12 /tmp/cert.pfx -pass "$CERT_PASSWORD" \
+                -n "Arena of Ascendants" -i "https://github.com/${{ github.repository }}" \
+                -h sha256 -ts "$TSA" -in "$EXE" -out /tmp/assinado.exe; then
+              break
+            fi
+            rm -f /tmp/assinado.exe
+          done
+          rm -f /tmp/cert.pfx
+          if [ ! -f /tmp/assinado.exe ]; then
+            echo "::error::Não consegui assinar o .exe (certificado, senha ou servidor de timestamp)."
+            exit 1
+          fi
+          mv /tmp/assinado.exe "$EXE"
+          osslsigncode verify -in "$EXE" || true
+
+      - name: Compactar
+        run: |
           cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck"
 
       - name: Publicar a Release
