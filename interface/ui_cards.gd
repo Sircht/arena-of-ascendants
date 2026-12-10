@@ -340,15 +340,15 @@ static func _header(g, a: float) -> void:
 	if g.card_opts.size() > 3:
 		sub = "VOCÊ ESTÁ EM ÚLTIMO  ·  ESCOLHA ENTRE %d CARTAS" % g.card_opts.size()
 	UI.text(g, sub, Vector2(0, 72), 13, ca(Color(0.7, 0.88, 0.88), a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	# tempo para escolher
+	# tempo para escolher: anel circular de contagem
 	var tot: float = maxf(1.0, g.ccfg("segundos_para_escolher", 15.0))
 	var left := maxf(0.0, tot - g.card_t)
 	var k := left / tot
-	var bar := Rect2(330, 82, 300, 4)
-	g.draw_rect(bar, Color(1, 1, 1, 0.1 * a))
 	var bc := GOLD if left > 5.0 else BAD.lerp(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0))
-	g.draw_rect(Rect2(bar.position + Vector2(bar.size.x * (1.0 - k) * 0.5, 0), Vector2(bar.size.x * k, bar.size.y)), ca(bc, a))
-	UI.text(g, "%d" % ceili(left), Vector2(636, 88), 12, ca(bc, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var tc := Vector2(300, 79)
+	g.draw_circle(tc, 17.0, Color(1, 1, 1, 0.08 * a))
+	g.draw_arc(tc, 17.0, -PI * 0.5, -PI * 0.5 + TAU * k, 40, ca(bc, a), 3.5)
+	UI.text(g, "%d" % ceili(left), Vector2(tc.x - 17, tc.y + 4.5), 12, ca(bc, a), HORIZONTAL_ALIGNMENT_CENTER, 34.0, true)
 	# aviso do sorteio automático: se o tempo acabar sem escolha, o jogo sorteia uma carta
 	if g.card_pick < 0:
 		if left <= 5.0:
@@ -440,23 +440,25 @@ static func _card(g, i: int, hover: bool) -> void:
 	var ctr := r.get_center()
 	g.draw_set_transform_matrix(g.transform.affine_inverse() * Transform2D(0.0, Vector2(maxf(0.02, flip), 1.0), 0.0, ctr) * Transform2D(0.0, -ctr))
 	if not front:
-		_back(g, r)
+		_back(g, r, c)
 	else:
 		_front(g, c, me, r, i, hover, chosen, al, ms)
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 
 
-static func _back(g, r: Rect2) -> void:
+static func _back(g, r: Rect2, c: Dictionary) -> void:
+	var fam := str(c.get("familia", ""))
+	var fcol := fam_col(g, fam)
 	var sh := chamfer(r, CUT)
 	g.draw_colored_polygon(sh, Color(0.03, 0.12, 0.14))
 	outline(g, sh, GOLD, 2.0)
 	var inner := chamfer(r.grow(-10.0), CUT * 0.6)
-	outline(g, inner, Color(TEAL, 0.5), 1.0)
-	var c := r.get_center()
+	outline(g, inner, Color(fcol.r, fcol.g, fcol.b, 0.5), 1.0)
+	var cc := r.get_center()
 	for k in range(3):
-		g.draw_arc(c, 26.0 + k * 16.0, 0.0, TAU, 36, Color(TEAL, 0.35 - k * 0.08), 1.5)
-	UI.gem(g, c, 14.0, GOLD)
-	UI.gem(g, c, 7.0, Color(0.03, 0.12, 0.14))
+		g.draw_arc(cc, 26.0 + k * 16.0, 0.0, TAU, 36, Color(fcol.r, fcol.g, fcol.b, 0.35 - k * 0.08), 1.5)
+	UI.gem(g, cc, 14.0, GOLD)
+	UI.gem(g, cc, 7.0, fcol)
 
 
 static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: bool, al: float, ms: float) -> void:
