@@ -113,6 +113,7 @@ var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
 var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
 var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
+var CARD_COMBOS: Array = []     # cartas.json "combos": pares de cartas com bônus escondido (nucleo/cartas.gd)
 var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round para todos
 var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
@@ -877,6 +878,7 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 
 
 func apply_card(m: Fighter, c: Dictionary) -> void:
+	var combos_antes := CARTAS.combos_ativos(self, m.cards)
 	m.cards.append(str(c["id"]))
 	CARTAS.recalcular(self, m)
 	# Coringa: puxa cartas surpresa da pilha
@@ -885,6 +887,7 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 		var puxadas := CARTAS.puxar_surpresa(self, m, extra)
 		if m == P[0] and not puxadas.is_empty():
 			fx.banner("CORINGA: " + " + ".join(puxadas.map(func(p): return str(p.get("nome", "")).to_upper())), Color(0.85, 0.55, 1.0), 22, 2.2, 330.0)
+	CARTAS.anunciar_combos(self, m, combos_antes)   # combo secreto que ligou agora (também pelo Coringa)
 	if m == P[0]:
 		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
 		if str(c.get("raridade", "")) == "lendaria":

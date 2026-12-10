@@ -15,6 +15,7 @@ static func carregar(g, path: String) -> String:
 	g.CARD_INFO = {}
 	g.CARD_FAM = {}
 	g.CARD_EVENTS = []
+	g.CARD_COMBOS = []
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return "Falta data/cartas.json"
@@ -32,6 +33,9 @@ static func carregar(g, path: String) -> String:
 	for c in js.data.get("cartas", []):
 		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
 			g.CARDS.append(c)
+	for cb in js.data.get("combos", []):
+		if typeof(cb) == TYPE_DICTIONARY and cb.has("id"):
+			g.CARD_COMBOS.append(cb)
 	return ""
 
 
@@ -73,6 +77,10 @@ static func recalcular(g, m) -> void:
 			if cont[fam] >= d[0]:
 				for k in d[1]:
 					mods[k] = float(mods.get(k, 0.0)) + float(d[1][k])
+	for cb in combos_ativos(g, m.cards):
+		var ec: Dictionary = cb.get("efeitos", {})
+		for k in ec:
+			mods[k] = float(mods.get(k, 0.0)) + float(ec[k])
 	m.mods = mods
 	# vida: base do herói x (1 + soma de "vida"); quem ganhou vida máx ganha a mesma vida atual
 	var base: float = float(g.CLS[m.cls]["hp"]) if g.CLS.has(m.cls) else m.maxhp
@@ -80,6 +88,48 @@ static func recalcular(g, m) -> void:
 	var dif: float = novo - m.maxhp
 	m.maxhp = novo
 	m.hp = minf(m.maxhp, m.hp + maxf(0.0, dif)) if m.hp > 0.0 else m.hp
+
+
+# ---------------------------------------------------------------- combos secretos
+# Duas (ou mais) cartas específicas juntas liberam um bônus escondido (cartas.json "combos").
+# A tela de escolha só avisa que a carta "completa um combo secreto"; o nome aparece quando liga.
+static func combos_ativos(g, cards: Array) -> Array:
+	var out: Array = []
+	for cb in g.CARD_COMBOS:
+		var tem := true
+		for id in cb.get("cartas", []):
+			if not str(id) in cards:
+				tem = false
+				break
+		if tem:
+			out.append(cb)
+	return out
+
+
+# combos que ligaram desde 'antes' (lista de combos_ativos): banner com o nome e conta para as conquistas.
+# Chamado depois de qualquer jeito de ganhar carta (escolha, Coringa, baú).
+static func anunciar_combos(g, m, antes: Array) -> void:
+	if m != g.P[0] or m.bot:
+		return
+	for cb in combos_ativos(g, m.cards):
+		if antes.has(cb):
+			continue
+		g.fx.banner("COMBO SECRETO: " + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		g.sfx.play("card_legend")
+		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
+
+
+# combo que a carta c liga se o lutador pegar agora (ou {} se nenhum)
+static func completa_combo(g, m, c: Dictionary) -> Dictionary:
+	var id := str(c.get("id", ""))
+	if id in m.cards:
+		return {}
+	var depois: Array = m.cards.duplicate()
+	depois.append(id)
+	for cb in g.CARD_COMBOS:
+		if id in cb.get("cartas", []) and combos_ativos(g, depois).has(cb):
+			return cb
+	return {}
 
 
 # ---------------------------------------------------------------- sorteio
@@ -189,6 +239,8 @@ static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
 	for c in opts:
 		var s := {"comum": 1.0, "rara": 2.0, "lendaria": 3.5, "maldita": 2.5}.get(str(c.get("raridade", "comum")), 1.0) as float
 		s += 1.5 * float(cont.get(str(c.get("familia", "")), 0)) + randf() * 1.5
+		if not completa_combo(g, m, c).is_empty():
+			s += 2.0   # bot também gosta de fechar combo
 		if s > bs:
 			bs = s
 			best = c
@@ -415,13 +467,16 @@ static func bau_passo(g, dt: float) -> void:
 
 static func _abrir_bau(g, m) -> void:
 	var b: Dictionary = g.bau
+	var antes := combos_ativos(g, m.cards)
 	var ganhou := puxar_surpresa(g, m, 1)
+	anunciar_combos(g, m, antes)
 	g.bau = {}
 	g.fx.pixel_burst(b["x"], b["y"] - 10.0, Color(1.0, 0.8, 0.35), 26)
 	g.fx.ring(b["x"], b["y"], 60.0, Color(1.0, 0.85, 0.4), 0.45)
 	var nome := str(ganhou[0].get("nome", "")).to_upper() if not ganhou.is_empty() else "NADA"
 	if m == g.P[0] and not m.bot:
 		g.fx.banner("BAÚ: " + nome, Color(1.0, 0.8, 0.35), 26, 2.0, 200.0)
+		g.mstats["baus"] = int(g.mstats.get("baus", 0)) + 1
 	else:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
 	g.sfx.play("bau_abre")

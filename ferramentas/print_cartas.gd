@@ -1,7 +1,7 @@
 extends SceneTree
 # Tira prints da escolha de cartas do TODOS CONTRA TODOS (para revisar o visual sem jogar).
 # Uso: godot --path . -s res://ferramentas/print_cartas.gd -- <pasta> [heroi]
-# Gera cartas_teclado.png (destaque pelo teclado), cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png e hud_cartas.png (com o baú de cartas).
+# Gera cartas_teclado.png (destaque pelo teclado), cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png, hud_cartas.png (com o baú de cartas), cartas_combo.png e podio.png.
 
 var g
 var out := "user://prints"
@@ -105,6 +105,20 @@ func _process(_dt: float) -> bool:
 				g.get_viewport().warp_mouse(Vector2(5, 5))
 			if frames == 180:
 				salvar("cartas_raras")
+				# combo secreto: você tem Brasa Viva e aparece Berserker
+				if not "brasa_viva" in g.P[0].cards:
+					g.P[0].cards.append("brasa_viva")
+				g.card_opts = ["berserker", "sorte_de_principiante", "casca_grossa"].map(func(id): return g.card_by_id(id))
+				g.card_open = true
+				g.card_pick = -1
+				g.card_anim = 0.0
+				g.card_t = 0.0
+			if frames == 200:
+				salvar("cartas_combo")
+				g.choose_card(0)
+			if frames == 215:
+				salvar("combo_banner")
+			if frames == 230:
 				# fim de partida: pódio
 				g.card_open = false
 				# você em 5º, para ver a sua build embaixo do pódio
@@ -114,7 +128,7 @@ func _process(_dt: float) -> bool:
 				g.P[0].pts = 17
 				g.state = "over"
 				g.msg_t = g.ccfg("segundos_no_podio", 8.0) - 3.0
-			if frames == 200:
+			if frames == 250:
 				salvar("podio")
 				return true
 	return false
