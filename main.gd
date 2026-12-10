@@ -117,6 +117,7 @@ var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round 
 var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento do round anterior (não repete)
+var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
 var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -916,12 +917,15 @@ func start_card_round() -> void:
 	# evento do round (vale para todos) e coroa do líder
 	CARTAS.sortear_evento(self)
 	CARTAS.escolher_coroa(self)
+	card_rivais = []
 	for m in P:
 		if m == P[0] and not m.bot:
 			continue
 		var opts := roll_cards(m, CARTAS.quantas_ofertas(self, m))
 		if not opts.is_empty():
-			apply_card(m, CARTAS.escolha_do_bot(self, m, opts))
+			var pega := CARTAS.escolha_do_bot(self, m, opts)
+			apply_card(m, pega)
+			card_rivais.append({"m": m, "c": pega})
 		CARTAS.bonus_de_round(self, m)
 	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
 	if not evento.is_empty():
@@ -4401,7 +4405,7 @@ func check_end() -> void:
 					var wonf: bool = ffa_rank(P[0]) == 1
 					msg = "VITÓRIA! 1º LUGAR" if wonf else "%dº LUGAR" % ffa_rank(P[0])
 					state = "over"
-					msg_t = 4.0
+					msg_t = ccfg("segundos_no_podio", 8.0)   # tempo do pódio (ESPAÇO pula)
 					fx.banner("FIM DE PARTIDA", Color(0.94, 0.7, 0.29), 50, 2.0, 200.0)
 					sfx.play("round_win" if wonf else "round_lose")
 				else:
@@ -5358,14 +5362,16 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 420, 960, 44), Color(0, 0, 0, 0.5))
 		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  volta no próximo round" % spect_target().pname, Vector2(0, 448), 16, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 
-	if state == "over":
+	if state == "over" and mode == "ffa":
+		BOARD.podio_ffa(self)   # pódio com os 3 primeiros e as builds
+	elif state == "over":
 		draw_rect(Rect2(0, 330, 960, 50), Color(0, 0, 0, 0.45))
 		draw_text(msg, Vector2(0, 366), 30, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 		if msg_t > 0.35:
 			UI.text(self, "ESPAÇO continua", Vector2(0, 396), 11, Color(1, 1, 1, 0.55 + 0.25 * sin(gtime * 4.0)), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	var final_over: bool = state == "over" and (mode in ["3x3", "ffa"] or score[0] >= int(gv("rounds_para_vencer_1x1", 2)) or score[1] >= int(gv("rounds_para_vencer_1x1", 2)))
 	fx.draw_banners(self)
-	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0)):
+	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and mode != "ffa")):
 		BOARD.board(self)
 	if card_open:
 		UIC.draw(self)

@@ -246,12 +246,14 @@ static func draw(g) -> void:
 	# fundo: escurece a arena e cobre o placar do topo
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.035, 0.045, 0.84 * a))
 	# faixa de cima quase opaca: esconde o placar do topo atrás do título
-	g.draw_polygon(PackedVector2Array([Vector2(-400, -300), Vector2(1360, -300), Vector2(1360, 150), Vector2(-400, 150)]),
+	g.draw_rect(Rect2(-400, -300, 1760, 370), Color(0.01, 0.035, 0.045, 0.9 * a))
+	g.draw_polygon(PackedVector2Array([Vector2(-400, 70), Vector2(1360, 70), Vector2(1360, 150), Vector2(-400, 150)]),
 		PackedColorArray([Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.0), Color(0.01, 0.035, 0.045, 0.0)]))
 	for k in range(6):
 		g.draw_circle(Vector2(480, 300), 420.0 - k * 60.0, Color(TEAL.r, TEAL.g, TEAL.b, 0.012 * a))
 	UI.embers(g, Time.get_ticks_msec() / 1000.0, 30)
 	_header(g, a)
+	_rivais(g, a)
 	var hov_i := -1
 	for i in range(g.card_opts.size()):
 		if card_rect(g, i).has_point(mp) and g.card_pick < 0:
@@ -306,6 +308,38 @@ static func _header(g, a: float) -> void:
 		var who: String = "VOCÊ USA A COROA: TODOS QUEREM SUA CABEÇA" if g.crown == g.P[0] else "%s USA A COROA  ·  DERRUBE PARA +%d PONTOS" % [g.crown.pname.to_upper(), int(g.ccfg("pontos_por_derrubar_coroa", 2))]
 		icon(g, "coroa", Vector2(480, 112), 8.0, ca(GOLD, a))
 		UI.text(g, who, Vector2(0, 136), 12, ca(GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+
+
+# canto de cima à esquerda: o que os rivais pegaram (lendárias e malditas primeiro, depois quem lidera)
+static func _rivais(g, a: float) -> void:
+	if g.card_rivais.is_empty():
+		return
+	var peso := {"maldita": 3, "lendaria": 4, "rara": 2, "comum": 1}
+	var lst: Array = g.card_rivais.duplicate()
+	lst.sort_custom(func(x, y):
+		var px: int = peso.get(str(x["c"].get("raridade", "comum")), 1) * 10 - g.ffa_rank(x["m"])
+		var py: int = peso.get(str(y["c"].get("raridade", "comum")), 1) * 10 - g.ffa_rank(y["m"])
+		return px > py)
+	var x := 16.0
+	var y := 16.0
+	UI.text(g, "RIVAIS ESCOLHERAM", Vector2(x, y + 9), 11, ca(TEAL, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	for i in range(mini(4, lst.size())):
+		# aparecem um por um
+		var k := clampf((g.card_t - 0.3 - i * 0.35) * 4.0, 0.0, 1.0) * a
+		if k <= 0.0:
+			break
+		var m = lst[i]["m"]
+		var c: Dictionary = lst[i]["c"]
+		var col := rar_col(str(c.get("raridade", "comum")))
+		var fcol := fam_col(g, str(c.get("familia", "")))
+		var ry := y + 16.0 + i * 24.0
+		var row := Rect2(x - 4.0 * (1.0 - k) * 10.0, ry, 236, 21)
+		g.draw_rect(row, Color(0.02, 0.07, 0.085, 0.85 * k))
+		g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), ca(col, k))
+		UI.portrait(g, m.cls, Rect2(row.position.x + 6, ry + 2, 17, 17), false, k)
+		UI.text(g, "%dº %s" % [g.ffa_rank(m), m.pname], Vector2(row.position.x + 28, ry + 15), 11, Color(0.85, 0.9, 0.9, k), HORIZONTAL_ALIGNMENT_LEFT, 78.0)
+		icon(g, str(c.get("icone", "estrela")), Vector2(row.position.x + 116, ry + 10.5), 6.0, ca(fcol.lightened(0.3), k))
+		UI.text(g, str(c.get("nome", "")), Vector2(row.position.x + 127, ry + 15), 11, ca(col.lightened(0.25), k), HORIZONTAL_ALIGNMENT_LEFT, 106.0)
 
 
 # uma carta, com entrada virando (verso -> frente), destaque ao passar o mouse e brilho por raridade
