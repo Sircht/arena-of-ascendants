@@ -18,9 +18,9 @@ var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
 	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "bau_cai", "bau_abre", "meteoro", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
-	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo", "golpe_final"]
+	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo", "golpe_final", "pocao_cura", "pocao_escudo"]
 const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "bau_cai": -3.0, "bau_abre": -3.0, "meteoro": -9.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
-	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
+	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0, "pocao_cura": -4.0, "pocao_escudo": -4.0}
 
 
 func _ready() -> void:
@@ -517,6 +517,13 @@ func build(kind: String) -> PackedFloat32Array:
 		# ---------- retorno ao jogador
 		"confirm":  # você acertou: tique seco e brilhante
 			o = mix(env(modal(0.06, 2300.0, [1.0, 1.5], [0.02, 0.012]), 0.0005, 0.02, 0.6), env(svf(noise(0.01), 4000.0, 4000.0, 1.0, 2), 0.0005, 0.003, 0.4))
+		"pocao_cura":  # beber poção de cura: glug-glug + arpejo quente subindo
+			o = mix(env(osc(0.09, 420.0, 240.0, 0, 0.25, 8.0), 0.005, 0.05, 0.7), env(osc(0.09, 340.0, 190.0, 0, 0.25, 8.0), 0.005, 0.05, 0.7), 0.09)
+			for k in range(3):
+				o = mix(o, env(chime([523.0, 659.0, 784.0][k], 0.4, 0.2), 0.001, 0.2, 0.5), 0.12 + k * 0.06)
+			o = reverb(o, 0.25, 1.0, 0.4)
+		"pocao_escudo":  # beber poção de escudo: brilho de metal + baque grave de guarda
+			o = mix(env(clang(1800.0, 0.4, 0.2), 0.001, 0.2, 0.6), env(osc(0.22, 220.0, 160.0, 1), 0.002, 0.12, 0.8), 0.02)
 		"hurt":  # você levou dano: baque abafado
 			o = mix(svf(punch(0.6), 900.0, 500.0, 0.7, 0), env(osc(0.18, 160.0, 90.0, 1), 0.002, 0.06, 0.35))
 		"heart":  # vida baixa

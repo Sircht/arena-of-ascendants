@@ -3652,7 +3652,7 @@ func use_pocao(m: Fighter) -> void:
 		m.cd["p"] = rec
 		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
-		sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
+		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
 		return
 	if m.hp >= m.maxhp - 0.01:
 		if not P.is_empty() and m == P[0]:
@@ -3662,8 +3662,8 @@ func use_pocao(m: Fighter) -> void:
 	m.hp = minf(m.maxhp, m.hp + cura)
 	m.cd["p"] = rec
 	IMPACTO.cura(self, m, cura)
-	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.4, 0.9, 0.5), 0.7, 3.0)
-	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.4)
+	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
+	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 
 
 func queue_press(m: Fighter, k: String) -> void:
