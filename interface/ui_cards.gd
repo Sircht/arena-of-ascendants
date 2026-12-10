@@ -543,11 +543,11 @@ static func _build(g, me, box: Rect2) -> void:
 		var col := rar_col(str(cd.get("raridade", "comum")))
 		var fcol := fam_col(g, str(cd.get("familia", "")))
 		var cr := Rect2(box.position.x + 10 + (i % 4) * 114, box.position.y + 28 + int(i / 4) * 30, 108, 25)
-		if lv > 1:
-			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, cr.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
 		var shp := chamfer(cr, 5.0)
 		g.draw_colored_polygon(shp, Color(fcol.r * 0.16, fcol.g * 0.16, fcol.b * 0.16, 0.95))
 		outline(g, shp, Color(col, 0.8), 1.0)
+		if lv > 1:
+			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, cr.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
 		icon(g, str(cd.get("icone", "estrela")), cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
 		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0 if lv <= 1 else 60.0)
 
