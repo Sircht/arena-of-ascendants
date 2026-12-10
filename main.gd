@@ -120,7 +120,9 @@ var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para 
 var evento_ant := ""            # evento do round anterior (não repete)
 var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
 var bau: Dictionary = {}        # baú de cartas do round (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
-var bau_sorteado := false       # este round já tentou soltar o baú
+var bau_sorteado := false
+var meteoros: Array = []        # evento Chuva de Meteoros: avisos no chão {x, y, t} (nucleo/cartas.gd)
+var meteoro_t := 0.0           # tempo até o próximo meteoro       # este round já tentou soltar o baú
 var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -926,6 +928,8 @@ func start_card_round() -> void:
 	CARTAS.escolher_coroa(self)
 	bau = {}
 	bau_sorteado = false
+	meteoros = []
+	meteoro_t = 0.0
 	card_rivais = []
 	for m in P:
 		if m == P[0] and not m.bot:
@@ -1014,6 +1018,7 @@ func step_ffa(dt: float) -> void:
 		return
 	rodada_t += dt
 	CARTAS.bau_passo(self, dt)   # baú de cartas (só no todos contra todos)
+	CARTAS.meteoros_passo(self, dt)   # evento Chuva de Meteoros
 	# a zona começa a fechar depois de um tempo e vai até quase sumir no fim do round
 	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
 	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
@@ -3135,6 +3140,11 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 	if rumo != Vector2.ZERO:
 		mx = rumo.x if rumo.length() > 0.01 else 0.0
 		my = rumo.y if rumo.length() > 0.01 else 0.0
+	# aviso de meteoro (evento do modo de cartas): sai de baixo, nem que seja do baú
+	var fuga := CARTAS.meteoro_perigo(self, m)
+	if fuga != Vector2.ZERO:
+		mx = fuga.x
+		my = fuga.y
 	if near_edge(m.x, m.y):
 		mx += (CENTER.x - m.x) / 300.0
 		my += (CENTER.y - m.y) / 300.0
@@ -3187,6 +3197,10 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 			var ay: float = m.y - a["y"]
 			var al := maxf(1.0, hyp(ax, ay))
 			th = Vector2(ax / al, ay / al)
+	# aviso de meteoro: às vezes usa o dash para sair de baixo
+	if fuga != Vector2.ZERO and randf() < DP[diff] and m.cd["s"] <= 0.0:
+		m.ps = true
+		return
 	if th != null and randf() < DP[diff] and m.cd["s"] <= 0.0:
 		m.ps = true
 		var sg := -1.0 if randf() < 0.5 else 1.0
@@ -3311,6 +3325,7 @@ func begin() -> void:
 	card_open = false
 	bau = {}
 	bau_sorteado = false
+	meteoros = []
 	zone_k = 1.0
 	zone_from = 1.0
 	zone_to = 1.0
@@ -5339,6 +5354,7 @@ func _draw() -> void:
 	draw_buffs()
 	if mode == "ffa":
 		UIC.draw_bau(self)
+		UIC.draw_meteoros(self, true)   # aviso no chão
 	for a in areas:
 		draw_area(a)
 	if mode in ["ffa", "3x3"] and not render3d:
@@ -5404,6 +5420,8 @@ func _draw() -> void:
 			draw_circle(pos, p["r"] * 1.8, Color(pc.r, pc.g, pc.b, 0.25))
 			draw_circle(pos, p["r"] * 0.8, Color(1, 1, 1, 0.95))
 	fx.draw_over(self)
+	if mode == "ffa":
+		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]
