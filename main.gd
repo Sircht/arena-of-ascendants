@@ -4112,7 +4112,8 @@ func tick(delta: float) -> void:
 	fx.shake_mul = float(settings.get("tremor", 1.0))
 	fx.update(delta)
 	PINGS.atualizar(self, delta)
-	if not headless:
+	# na escolha de cartas o analógico anda o destaque (interface/ui_cards.gd, pad), não a setinha
+	if not headless and not (card_open and state == "play" and not pause_open):
 		CTRL.atualizar(self, delta, play_controls_ok())
 	if not headless and state in ["play", "over"] and not render3d:
 		atmos.update(delta)
