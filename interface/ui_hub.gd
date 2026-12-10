@@ -44,6 +44,10 @@ static func mode_rect(i: int) -> Rect2:
 static func size_rect(i: int) -> Rect2:
 	return Rect2(790.0 + i * 32.0, 174.0, 28.0, 28.0)
 
+# MODO CAOS: SOLO (todos contra todos) ou DUPLAS (times de 2), embaixo dos botões de modo
+static func formato_rect(i: int) -> Rect2:
+	return Rect2(548.0 + i * 78.0, 204.0, 70.0, 13.0)
+
 static func diff_rect(i: int) -> Rect2:
 	return Rect2(548.0 + i * 78.0, 230.0, 70.0, 26.0)
 
@@ -124,9 +128,18 @@ static func click(g, mp: Vector2) -> void:
 			g.mode = ["1x1", "3x3", "ffa"][i]
 			g.sfx.play("click")
 	if g.mode == "ffa":
-		for i in range(g.FFA_SIZES.size()):
+		for i in range(2):
+			if formato_rect(i).has_point(mp):
+				g.ffa_duplas = i == 1
+				# duplas: 4, 6 ou 8 jogadores (2, 3 ou 4 duplas)
+				if g.ffa_duplas and not g.ffa_n in g.FFA_DUPLAS_SIZES:
+					g.ffa_n = g.FFA_DUPLAS_SIZES[-1]
+				g.foe_cls = []
+				g.sfx.play("click")
+		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
+		for i in range(sizes.size()):
 			if size_rect(i).has_point(mp):
-				g.ffa_n = g.FFA_SIZES[i]
+				g.ffa_n = sizes[i]
 				g.foe_cls = []
 				g.sfx.play("click")
 	for i in range(3):
@@ -447,10 +460,13 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 14)
 	pill(g, mode_rect(2), "MODO CAOS", g.mode == "ffa", mp, 13)
 	if g.mode == "ffa":
-		UI.text(g, "JOGADORES", Vector2(790, 171), 9, Color(0.7, 0.72, 0.85))
-		for i in range(g.FFA_SIZES.size()):
-			pill(g, size_rect(i), str(g.FFA_SIZES[i]), g.ffa_n == g.FFA_SIZES[i], mp, 12)
-		UI.text(g, "Muito Maluco Multi Madness Mode", Vector2(548, 214), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 234.0)
+		# DUPLAS: os botões mostram quantas duplas (2, 3 ou 4); SOLO: quantos jogadores
+		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
+		UI.text(g, "DUPLAS" if g.ffa_duplas else "JOGADORES", Vector2(790, 171), 9, Color(0.7, 0.72, 0.85))
+		for i in range(sizes.size()):
+			pill(g, size_rect(i), str(sizes[i] / 2 if g.ffa_duplas else sizes[i]), g.ffa_n == sizes[i], mp, 12)
+		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 9)
+		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 9)
 	UI.text(g, "DIFICULDADE", Vector2(548, 224), 9, Color(0.7, 0.72, 0.85))
 	for i in range(3):
 		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 12)

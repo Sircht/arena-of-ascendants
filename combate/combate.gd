@@ -248,10 +248,11 @@ static func morte(g, alvo, atacante) -> void:
 		# cartas: explosão ao cair, disparada ao abater e coroa derrubada
 		IMPACTO.queda_cartas(g, t, killer, CARTAS.ao_cair(g, t, killer))
 	if g.mode == "ffa":
-		# pontos: +1 por abate e +1 por cada jogador que você durou mais que (quem cai fica fora até o próximo round)
+		# pontos: +1 por abate e +1 por cada inimigo que você durou mais que (quem cai fica fora até o próximo round)
+		# em duplas, o parceiro que caiu antes não conta
 		if killer != null:
 			killer.pts += int(g.ccfg("pontos_por_abate", 1))
-		t.pts += g.P.size() - g.ffa_alive().size() - 1
+		t.pts += g.P.filter(func(o): return o != t and o.team != t.team and o.hp <= 0.0).size()
 	if g.mode in ["3x3", "ffa"]:
 		t.respawn = g.gv("tempo_renascer_3x3", 4.0) if g.mode == "3x3" else g.ccfg("tempo_renascer", 3.0)
 		t.kx += randf_range(-200, 200)

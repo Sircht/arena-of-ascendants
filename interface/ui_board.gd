@@ -65,26 +65,25 @@ static func top_ffa(g) -> void:
 	UI.text(g, "%dº" % rk, Vector2(cx - 126, 48), 32, GOLD if rk == 1 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
 	var vivos: int = g.ffa_alive().size()
 	UI.text(g, "ROUND %d/%d  ·  %d vivos" % [g.rodada, total, vivos], Vector2(cx - 56, 30), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
-	UI.text(g, "%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins], Vector2(cx - 56, 47), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 180.0)
+	UI.text(g, ("%d pontos da dupla  ·  %d rounds" % [g.ffa_pts(me), me.rwins]) if g.ffa_duplas else ("%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins]), Vector2(cx - 56, 47), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 180.0)
 	# a zona fechando ao longo do round
 	var k: float = clampf((1.0 - g.zone_k) / maxf(0.01, 1.0 - g.ccfg("zona_final", 0.1)), 0.0, 1.0)
 	g.draw_rect(Rect2(cx - 50, 55, 170, 5), Color(0, 0, 0, 0.7))
 	g.draw_rect(Rect2(cx - 50, 55, 170 * k, 5), Color(1, 0.4, 0.8))
-	# os 3 primeiros (à esquerda)
-	var order: Array = g.P.duplicate()
-	order.sort_custom(func(a, b): return g.ffa_better(a, b))
+	# os 3 primeiros (à esquerda); em duplas, as 3 primeiras duplas
+	var order: Array = g.ffa_lados()
 	for i in range(mini(3, order.size())):
 		var m = order[i]
 		var y := 12.0 + i * 22.0
 		var x := cx - 340.0
-		var isme: bool = m == me
+		var isme: bool = m.team == me.team
 		g.draw_rect(Rect2(x, y, 200, 20), Color(0.12, 0.1, 0.05, 0.85) if isme else Color(0.05, 0.05, 0.09, 0.75))
 		UI.text(g, "%d" % (i + 1), Vector2(x + 4, y + 15), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		portrait(g, m.cls, Rect2(x + 18, y + 2, 16, 16), m.hp <= 0.0)
-		UI.text(g, m.pname, Vector2(x + 40, y + 15), 11, GOLD if isme else (Color(0.6, 0.6, 0.65) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
-		if m == g.crown:
+		UI.text(g, g.ffa_nome(m), Vector2(x + 40, y + 15), 10 if g.ffa_duplas else 11, GOLD if isme else (Color(0.6, 0.6, 0.65) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
+		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 130, y + 10))
-		UI.text(g, "%d pts" % m.pts, Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
+		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "A ZONA ESTÁ FECHANDO", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# cartas escolhidas (em cima da barra de baixo, à esquerda): ícone na cor da família, borda na cor da raridade
@@ -114,7 +113,7 @@ static func board_ffa(g) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
 	g.draw_rect(panel, Color(0.04, 0.045, 0.08, 0.95))
 	g.draw_rect(panel, GOLD, false, 2.0)
-	UI.text(g, "PLACAR  -  TODOS CONTRA TODOS", Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
+	UI.text(g, "PLACAR  -  DUPLAS" if g.ffa_duplas else "PLACAR  -  TODOS CONTRA TODOS", Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	var order: Array = g.P.duplicate()
 	order.sort_custom(func(a, b): return g.ffa_better(a, b))
 	var rh := minf(42.0, 430.0 / maxf(1.0, order.size()))
@@ -132,7 +131,9 @@ static func board_ffa(g) -> void:
 		if me:
 			g.draw_rect(row, GOLD, false, 1.5)
 		var mid := y + rh * 0.5
-		UI.text(g, "%dº" % (i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		if g.ffa_duplas:
+			g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), team_color(g, m.team))   # azul = sua dupla
+		UI.text(g, "%dº" % (g.ffa_rank(m) if g.ffa_duplas else i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
 		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
@@ -288,12 +289,11 @@ static func podio_ffa(g) -> void:
 	g.draw_polygon(PackedVector2Array([Vector2(-400, 70), Vector2(1360, 70), Vector2(1360, 130), Vector2(-400, 130)]),
 		PackedColorArray([Color(0.01, 0.035, 0.045, 0.95 * a), Color(0.01, 0.035, 0.045, 0.95 * a), Color(0.01, 0.035, 0.045, 0.0), Color(0.01, 0.035, 0.045, 0.0)]))
 	UI.embers(g, Time.get_ticks_msec() / 1000.0, 40)
-	var order: Array = g.P.duplicate()
-	order.sort_custom(func(x, y): return g.ffa_better(x, y))
+	var order: Array = g.ffa_lados()   # em duplas, um degrau por dupla
 	var me = g.P[0]
 	var rk: int = g.ffa_rank(me)
 	UI.title(g, "FIM DE PARTIDA", Vector2(0, 58), 36, Color(CREAM, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-	var sub := "VOCÊ VENCEU!" if rk == 1 else "VOCÊ FICOU EM %dº DE %d" % [rk, g.P.size()]
+	var sub := ("SUA DUPLA VENCEU!" if g.ffa_duplas else "VOCÊ VENCEU!") if rk == 1 else ("SUA DUPLA FICOU EM %dº DE %d" if g.ffa_duplas else "VOCÊ FICOU EM %dº DE %d") % [rk, g.ffa_times()]
 	UI.text(g, sub, Vector2(0, 82), 16, Color(GOLD if rk <= 3 else TEAL, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# pódio: 2º à esquerda, 1º no meio, 3º à direita
 	var lugares := [[1, 220.0, 84.0], [0, 400.0, 120.0], [2, 580.0, 60.0]]   # [posição no ranking, x, altura do degrau]
@@ -326,9 +326,9 @@ static func podio_ffa(g) -> void:
 		UI.portrait(g, m.cls, pr, false, k * a)
 		if pos == 1:
 			UIC.crown_mark(g, Vector2(x + 80, pr.position.y - 10))
-		var isme: bool = m == me
-		UI.title(g, m.pname, Vector2(x, base_y - bh - 14), 16, Color(GOLD if isme else CREAM, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
-		UI.text(g, "%d pts  ·  %d abates" % [m.pts, m.kills], Vector2(x, base_y - bh - 1), 11, Color(0.75, 0.88, 0.88, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
+		var isme: bool = m.team == me.team if g.ffa_duplas else m == me
+		UI.title(g, g.ffa_nome(m), Vector2(x, base_y - bh - 14), 12 if g.ffa_duplas else 16, Color(GOLD if isme else CREAM, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
+		UI.text(g, "%d pts  ·  %d abates" % [g.ffa_pts(m), int(g.ffa_team_score(m.team)[2]) if g.ffa_duplas else m.kills], Vector2(x, base_y - bh - 1), 11, Color(0.75, 0.88, 0.88, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
 		# build do lutador embaixo do degrau
 		var n: int = m.cards.size()
 		var w := n * 24.0 - 4.0

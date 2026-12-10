@@ -317,6 +317,44 @@ func smoke() -> void:
 			problems.append("Erros durante o todos contra todos")
 		var ks: Array = sim.P.map(func(o): return o.kills)
 		print("   FFA %d: rounds %d, estado %s, pontos %s, cartas do 1º: %s" % [k + 1, sim.rodada, sim.state, str(sim.P.map(func(o): return o.pts)), str(sim.P[0].cards)])
+	# MODO CAOS em duplas: 2 e 4 duplas; cada dupla tem 2, o round só acaba quando sobra uma dupla,
+	# e os dois da dupla dividem a colocação
+	for n in [4, 8]:
+		var before := errors
+		sim.mode = "ffa"
+		sim.ffa_duplas = true
+		sim.ffa_n = n
+		sim.my_cls = order[0]
+		sim.foe_cls = []
+		sim.auto_play = true
+		sim.begin()
+		sim.P[0].bot = true
+		if sim.ffa_times() != n / 2:
+			problems.append("Duplas %d: esperava %d duplas, veio %d" % [n, n / 2, sim.ffa_times()])
+		for t in range(n / 2):
+			if sim.P.filter(func(o): return o.team == t).size() != 2:
+				problems.append("Duplas %d: o time %d não tem 2 lutadores" % [n, t])
+		var fins := 0
+		for i in range(int(420.0 / STEP)):
+			var antes: float = sim.round_end_t
+			sim.tick(STEP)
+			if sim.card_open:
+				sim.choose_card(randi() % sim.card_opts.size())
+				sim.card_open = false
+			if antes < 0.0 and sim.round_end_t >= 0.0:
+				fins += 1
+				if sim.ffa_times_vivos().size() > 1:
+					problems.append("Duplas %d: round acabou com %d duplas vivas" % [n, sim.ffa_times_vivos().size()])
+			if sim.state != "play":
+				break
+		if fins == 0:
+			problems.append("Duplas %d: nenhum round terminou" % n)
+		if sim.ffa_rank(sim.P[0]) != sim.ffa_rank(sim.P[1]):
+			problems.append("Duplas %d: você e seu parceiro ficaram em lugares diferentes" % n)
+		if errors > before:
+			problems.append("Erros durante o Caos em duplas")
+		print("   Caos em duplas (%d): rounds %d, estado %s, pontos por dupla %s" % [n, sim.rodada, sim.state, str(range(n / 2).map(func(t): return sim.ffa_team_score(t)[0]))])
+		sim.ffa_duplas = false
 	# mapas com chão pintado na forma livre: todo mundo tem que ficar em cima do chão
 	var dm := DirAccess.open("res://data/mapas/")
 	if dm != null:

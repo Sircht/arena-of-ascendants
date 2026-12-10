@@ -280,7 +280,7 @@ static func draw_top(g, mp: Vector2) -> void:
 		g.draw_colored_polygon(shape, TEAL.darkened(0.35) if on else (Color(0.06, 0.16, 0.19) if hov else Color(0.03, 0.09, 0.11, 0.9)))
 		g.draw_polyline(shape + PackedVector2Array([shape[0]]), CREAM if on else Color(TEAL, 0.45), 2.0)
 		UI.title(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 25), 17, CREAM if on else Color(0.8, 0.9, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": "MODO CAOS · %d JOGADORES · CARTAS" % g.ffa_n}.get(g.mode, "")
+	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": ("MODO CAOS · %d DUPLAS · CARTAS" % (g.ffa_n / 2)) if g.ffa_duplas else ("MODO CAOS · %d JOGADORES · CARTAS" % g.ffa_n)}.get(g.mode, "")
 	UI.text(g, sub, Vector2(380, 68), 12, Color(0.7, 0.85, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 222.0)
 	UI.text(g, "BOTS", Vector2(640, 17), 11, Color(0.7, 0.85, 0.86))
 	for i in range(3):
