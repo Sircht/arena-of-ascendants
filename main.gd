@@ -4161,7 +4161,19 @@ func tick(delta: float) -> void:
 		elif card_open:
 			# escolha de carta: o jogo fica parado até todos escolherem
 			card_t += delta
+			var anim0 := card_anim
 			card_anim += delta
+			# som de cada carta virando (no meio da virada, igual ao desenho de interface/ui_cards.gd)
+			if card_pick < 0:
+				for i in range(card_opts.size()):
+					var meio := i * 0.1 + 0.4 / 2.6
+					if anim0 < meio and card_anim >= meio:
+						sfx.play("card_flip", 0.0, randf_range(0.92, 1.08))
+						var rar := str(card_opts[i].get("raridade", ""))
+						if rar == "lendaria":
+							sfx.play("card_legend")
+						elif rar == "maldita":
+							sfx.play("card_curse")
 			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
 				choose_card(randi() % card_opts.size())
 			if card_pick >= 0 and card_anim >= 0.7:
