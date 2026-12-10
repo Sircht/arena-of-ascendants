@@ -286,6 +286,21 @@ static func rodar(sim) -> Array:
 		CARTAS.anunciar_combos(sim, eu, antes)
 		if int(sim.mstats.get("combos", 0)) != 1:
 			falha.call("combo do jogador não contou em mstats.combos")
+		# coleção: grava combo:<id>, conta como descoberto e continua descoberto vindo do perfil
+		var marca: String = "combo:" + str(cb["id"])
+		if int(sim.mstats.get(marca, 0)) != 1:
+			falha.call("combo do jogador não gravou '%s' para o perfil" % marca)
+		if int(CARTAS.combos_descobertos(sim)[0]) != 1:
+			falha.call("contador de combos descobertos não somou o combo da partida")
+		var prof_salvo: Dictionary = sim.prof
+		sim.prof = {"stats": {marca: 1}}   # como fica depois de salvar a partida no perfil
+		sim.mstats = {}
+		if not CARTAS.combo_descoberto(sim, str(cb["id"])) or int(CARTAS.combos_descobertos(sim)[0]) != 1:
+			falha.call("combo salvo no perfil não conta como descoberto")
+		sim.prof = {}
+		if CARTAS.combo_descoberto(sim, str(cb["id"])):
+			falha.call("perfil vazio diz que o combo já foi descoberto")
+		sim.prof = prof_salvo
 		eu.cards = []
 		var sem_combo := 0.0
 		var cont := CARTAS.contar_familias(sim, a.cards)
