@@ -1,3 +1,5 @@
+> **Desligado.** Todos estes efeitos já têm versão própria em `assets/vfx/proprios/` e `USE_THIRD_PARTY` está `false` em `mundo/fx.gd`. O jogo não usa mais nada desta pasta. Antes de lançar, tire a pasta do Git (mova para `_arquivo/`).
+
 # VFX de terceiros (PLACEHOLDER)
 
 Estes efeitos foram recortados de imagens/GIFs encontrados no Pinterest (autoria desconhecida;

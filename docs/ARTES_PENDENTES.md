@@ -20,7 +20,7 @@ Os fundos funcionam assim:
 - **sem_fundo:** é uma textura que repete sem emenda.
 - **cheio:** é uma tela inteira.
 
-Resumo: 78 faltam, 2 para refazer, 2 opcional e 29 prontos.
+Resumo: 76 faltam, 2 para refazer, 2 opcional e 31 prontos.
 
 ## Efeitos (VFX)
 
@@ -95,7 +95,7 @@ Ultimate da Lyra: flechas caindo numa área.
 Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, arrows of green light raining down into a circular area seen from slightly above, impacts flashing on the ground, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
 ```
 
-### `vfx_projetil_sombrio` · FALTA
+### `vfx_projetil_sombrio` · FEITO
 
 Orbe da Nyxar em voo (roxo).
 
@@ -212,7 +212,7 @@ Teleporte (blink do Thalion).
 Pixel art VFX animation strip, 6 frames in one horizontal row, same size square cells, same pivot point in every frame, the effect occupies only the central 70% of each cell, never crossing into the neighbor cell, a quick flash of cyan light imploding into a point then vanishing, small sparkles, crisp hard pixel edges, no anti-aliasing, no glow blur, limited palette, on pure black #000000 background, the whole effect fully inside each cell with margin, no text.
 ```
 
-### `vfx_respingo` · FALTA
+### `vfx_respingo` · FEITO
 
 Respingo de água/poça.
 

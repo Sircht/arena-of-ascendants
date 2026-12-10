@@ -13,7 +13,9 @@ Um efeito daqui ganha do efeito de mesmo nome em `assets/vfx/terceiros/`. Para t
 
 O código não muda.
 
-Efeitos que já foram trocados: explosao_roxa, explosao_gelo, impacto_fogo, brilho_hit, slash_branco, coluna_fogo e corte_impacto.
+Todos os efeitos de terceiros já têm versão própria aqui: explosao_roxa, explosao_gelo, impacto_fogo, brilho_hit, slash_branco, coluna_fogo, corte_impacto, bola_fogo, arco_fogo_azul, corte_fogo, domo_roxo, espada_fogo, espada_gelo, flecha_fogo, lanca_gelo, orbe_roxo, portal_roxo, projetil_sombrio, raio_slash, respingo, slash_ciano, slash_vento e vento_chao. Por isso `USE_THIRD_PARTY` está desligado em `mundo/fx.gd`.
+
+Arte nova com fundo preto: o fundo vira transparente pelo brilho de cada pixel (quanto mais escuro, mais transparente), igual aos outros efeitos desta pasta.
 
 Efeitos novos já em uso:
 

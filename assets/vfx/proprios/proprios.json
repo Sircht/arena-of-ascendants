@@ -129,5 +129,80 @@
   "w": 180,
   "h": 214
  },
+ "arco_fogo_azul": {
+  "frames": 6,
+  "w": 124,
+  "h": 122
+ },
+ "corte_fogo": {
+  "frames": 6,
+  "w": 454,
+  "h": 177
+ },
+ "domo_roxo": {
+  "frames": 6,
+  "w": 210,
+  "h": 115
+ },
+ "espada_fogo": {
+  "frames": 6,
+  "w": 62,
+  "h": 125
+ },
+ "espada_gelo": {
+  "frames": 6,
+  "w": 269,
+  "h": 158
+ },
+ "flecha_fogo": {
+  "frames": 6,
+  "w": 119,
+  "h": 42
+ },
+ "lanca_gelo": {
+  "frames": 6,
+  "w": 452,
+  "h": 273
+ },
+ "orbe_roxo": {
+  "frames": 6,
+  "w": 145,
+  "h": 81
+ },
+ "portal_roxo": {
+  "frames": 6,
+  "w": 146,
+  "h": 152
+ },
+ "projetil_sombrio": {
+  "frames": 6,
+  "w": 122,
+  "h": 45
+ },
+ "raio_slash": {
+  "frames": 6,
+  "w": 190,
+  "h": 135
+ },
+ "respingo": {
+  "frames": 6,
+  "w": 127,
+  "h": 78
+ },
+ "slash_ciano": {
+  "frames": 6,
+  "w": 84,
+  "h": 88
+ },
+ "slash_vento": {
+  "frames": 6,
+  "w": 223,
+  "h": 81
+ },
+ "vento_chao": {
+  "frames": 6,
+  "w": 279,
+  "h": 142
+ },
  "_LEIA": "Efeitos animados PRÓPRIOS (arte do jogo). Mesmo formato do terceiros.json. Um efeito aqui tem prioridade sobre o de mesmo nome em assets/vfx/terceiros/. Fundo transparente; quadros lado a lado, cada um com w x h pixels."
 }

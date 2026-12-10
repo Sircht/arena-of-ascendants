@@ -758,7 +758,7 @@ static func smoke(g, p: Vector2, t: float) -> void:
 
 
 static func draw_portal(g, c: Vector2, sz: float, t: float) -> void:
-	if not g.fx.draw_frame(g, "portal_roxo", c, sz * 2.0, 0.0, int(t * 12.0) % 11, 0.95):
+	if not g.fx.draw_frame(g, "portal_roxo", c, sz * 2.0, 0.0, int(t * 8.0) % 6, 0.95):
 		for i in range(5):
 			g.draw_arc(c, 30.0 + i * 10.0, t * (1.0 + i * 0.3), t * (1.0 + i * 0.3) + 4.5, 24, Color(0.7, 0.45, 1.0, 0.7 - i * 0.12), 3.0)
 	# runas subindo
