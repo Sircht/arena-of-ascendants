@@ -61,8 +61,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		if g.modv(s, "critico") > 0.0 and randf() < g.modv(s, "critico"):
 			n *= 1.8
 			IMPACTO.critico(g, t)
-		# fúria (pouca vida) e caçador de coroa
-		n *= CARTAS.mult_ataque(g, s, t)
+		# fúria (pouca vida), caçador de coroa, vingança e dano por skill (cartas de especialista)
+		n *= CARTAS.mult_ataque(g, s, t, hsrc)
 	# carta de resistência e fúria (ult do Brom): bate mais forte e apanha menos
 	if not t.mods.is_empty() and o.get("src", "") != "zona":
 		n *= maxf(0.2, 1.0 - g.modv(t, "resistencia"))
@@ -74,6 +74,10 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if s != null and s != t and s.buff_dano_t > 0.0:
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
 	var near: bool = g.near_player(t, s)
+	# carta Pé de Coelho: chance de o golpe simplesmente errar
+	if s != null and s != t and CARTAS.sorte_esquiva(g, t, o):
+		IMPACTO.sorte(g, t)
+		return res
 	IMPACTO.preparar_som(g, t)
 	# esquiva perfeita: invulnerável no dash; a primeira vez recarrega o dash e dá ult
 	if t.inv > 0.0:

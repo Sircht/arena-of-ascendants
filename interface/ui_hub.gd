@@ -261,6 +261,7 @@ static func draw_arena_pick(g, mp: Vector2) -> void:
 	var r := arena_rect()
 	var it: Dictionary = g.arena_current()
 	var hov := r.has_point(mp)
+	UI.hov(g, r, hov)   # som de hover
 	g.draw_rect(r, Color(0.04, 0.04, 0.06))
 	var tex: Texture2D = g.arena_thumb(str(it.get("fundo", "")))
 	if tex != null:
@@ -282,6 +283,7 @@ static func draw_arena_pick(g, mp: Vector2) -> void:
 
 static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, size: int = 13) -> void:
 	var hov := r.has_point(mp)
+	UI.hov(g, r, hov)   # som de hover
 	if on:
 		UI.panel_bg(g, r, Color(0.98, 0.76, 0.34), Color(0.74, 0.4, 0.12))
 	else:

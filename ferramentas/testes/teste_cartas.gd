@@ -1,6 +1,6 @@
 extends RefCounted
 # Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
-# eventos, coroa, explosão, queimadura, sorteio e texto das cartas. Regras em nucleo/cartas.gd.
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho e Rancor. Regras em nucleo/cartas.gd.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
@@ -137,6 +137,55 @@ static func rodar(sim) -> Array:
 	var ln: Array = CARTAS.linhas(sim, {"dano": 0.12, "vida": -0.15, "projeteis": 2})
 	if ln.size() != 3 or ln[0]["v"] != "+12%" or ln[1]["v"] != "-15%" or ln[1]["bom"] or ln[2]["v"] != "+2":
 		falha.call("texto das cartas: %s" % str(ln))
+
+	# 11. carta de especialista: E travado não sai e o Q fica mais forte
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.apply_card(a, sim.card_by_id("voto_do_relampago"))
+	a.pe = true
+	a.eh = true
+	a.pq = true
+	CARTAS.travar_skills(sim, a)
+	if a.pe or a.eh or not a.pq:
+		falha.call("trava do E: pe %s eh %s pq %s" % [a.pe, a.eh, a.pq])
+	hp0 = b.hp
+	sim.dmg(b, 10.0, a, {"src": "q"})
+	if not is_equal_approx(hp0 - b.hp, 12.0):
+		falha.call("dano do Q +20%%: tirou %.1f (esperado 12)" % (hp0 - b.hp))
+
+	# 12. não oferece carta que reforça skill travada (nem trava skill reforçada)
+	testes += 1
+	if not CARTAS.carta_inutil(sim, a, sim.card_by_id("reflexo_treinado")) or not CARTAS.carta_inutil(sim, a, sim.card_by_id("mao_unica")):
+		falha.call("sorteio ofereceu carta inútil para quem travou o E")
+	if CARTAS.carta_inutil(sim, a, sim.card_by_id("lamina_afiada")):
+		falha.call("carta comum marcada como inútil")
+
+	# 13. Coringa puxa 2 cartas surpresa
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	sim.apply_card(a, sim.card_by_id("coringa"))
+	if a.cards.size() != 3:
+		falha.call("Coringa: build com %d cartas (esperado 3)" % a.cards.size())
+
+	# 14. Pé de Coelho com 100% faz o golpe errar; Rancor bate mais em quem te derrubou
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.mods = {"esquiva_chance": 1.0}
+	hp0 = b.hp
+	sim.dmg(b, 10.0, a)
+	if b.hp != hp0:
+		falha.call("Pé de Coelho 100%% ainda tomou dano")
+	b.mods = {}
+	a.mods = {"vinganca": 0.5}
+	a.nemesis = b
+	sim.dmg(b, 10.0, a)
+	if not is_equal_approx(hp0 - b.hp, 15.0):
+		falha.call("Rancor +50%%: tirou %.1f (esperado 15)" % (hp0 - b.hp))
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

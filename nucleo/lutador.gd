@@ -138,6 +138,7 @@ var burn_t := 0.0              # queimadura (cartas): tempo que falta
 var burn_dps := 0.0            # queimadura: dano por segundo
 var burn_tick := 0.0           # queimadura: tempo até o próximo dano
 var burn_by = null             # queimadura: quem pôs fogo (leva o abate)
+var nemesis = null             # quem te derrubou por último (carta Vingança dá dano extra nele)
 
 # ---- boneco de treino (medidor de DPS)
 var dummy := false             # é o boneco de treino

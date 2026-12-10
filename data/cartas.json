@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Cartas do modo TODOS CONTRA TODOS. No começo de cada round todo mundo escolhe 1 de 3 cartas (o último colocado vê 4); elas se somam e viram a build da partida. CARTA: id, nome, raridade (comum, rara, lendaria ou maldita = muito forte com um preço), icone (veja icones em interface/ui_cards.gd), familia (chave de 'familias'), efeitos, lore (frase curta de sabor) e herois (opcional: lista de heróis que podem receber a carta). O texto da carta é montado sozinho a partir dos efeitos usando 'efeitos_info' (rótulo e tipo: % = porcentagem, n = número, s = segundos, x = sem número). FAMÍLIAS: juntar cartas da mesma família ativa bônus de conjunto (chave = quantas cartas precisa). EVENTOS: a partir de 'evento_a_partir_da_rodada', cada round tem 'chance_evento' de vir com um evento que dá os efeitos dele a TODOS (não use 'vida' em evento). COROA: quem lidera no começo do round usa a coroa; derrubar quem usa dá 'pontos_por_derrubar_coroa'. config: rodadas, segundos_por_rodada, zona_comeca_em, zona_final, zona_dano_por_segundo, segundos_entre_rounds, pontos_por_abate, pontos_por_vencer_round, tempo_renascer, segundos_para_escolher, rolar_de_novo, peso_raridade, maldita_a_partir_da_rodada, cartas_para_o_ultimo, segunda_chance_vida (vida ao voltar), atordoar_duracao, queimar_duracao, explosao_raio, furia_abaixo_de, escudo_duracao. Salve e aperte F5 para recarregar.",
+  "_LEIA": "Cartas do modo TODOS CONTRA TODOS. No começo de cada round todo mundo escolhe 1 de 3 cartas (o último colocado vê 4); elas se somam e viram a build da partida. CARTA: id, nome, raridade (comum, rara, lendaria ou maldita = muito forte com um preço), icone (veja icones em interface/ui_cards.gd), familia (chave de 'familias'), efeitos, lore (frase curta de sabor) e herois (opcional: lista de heróis que podem receber a carta). O texto da carta é montado sozinho a partir dos efeitos usando 'efeitos_info' (rótulo, tipo: % = porcentagem, n = número, s = segundos, x = sem número; ruim: true = é um preço, aparece em vermelho). Cartas de especialista usam trava_q / trava_e (a skill para de sair) com recarga_b/q/e e dano_b/q/e/r. Coringa puxa N cartas surpresa da pilha. FAMÍLIAS: juntar cartas da mesma família ativa bônus de conjunto (chave = quantas cartas precisa). EVENTOS: a partir de 'evento_a_partir_da_rodada', cada round tem 'chance_evento' de vir com um evento que dá os efeitos dele a TODOS (não use 'vida' em evento). COROA: quem lidera no começo do round usa a coroa; derrubar quem usa dá 'pontos_por_derrubar_coroa'. config: rodadas, segundos_por_rodada, zona_comeca_em, zona_final, zona_dano_por_segundo, segundos_entre_rounds, pontos_por_abate, pontos_por_vencer_round, tempo_renascer, segundos_para_escolher, rolar_de_novo, peso_raridade, maldita_a_partir_da_rodada, cartas_para_o_ultimo, segunda_chance_vida (vida ao voltar), atordoar_duracao, queimar_duracao, explosao_raio, furia_abaixo_de, escudo_duracao. Salve e aperte F5 para recarregar.",
   "config": {
       "rodadas": 6,
       "segundos_por_rodada": 60,
@@ -63,7 +63,19 @@
     "explosao_ao_morrer": {"rotulo": "Explode ao cair (% da vida)", "tipo": "%"},
     "velocidade_ao_abater": {"rotulo": "Disparada ao abater", "tipo": "s"},
     "ult_inicial": {"rotulo": "Ult a cada round", "tipo": "%"},
-    "cacador": {"rotulo": "Dano em quem usa a coroa", "tipo": "%"}
+    "cacador": {"rotulo": "Dano em quem usa a coroa", "tipo": "%"},
+    "trava_q": {"rotulo": "Q travado", "tipo": "x", "ruim": true},
+    "trava_e": {"rotulo": "E travado", "tipo": "x", "ruim": true},
+    "recarga_b": {"rotulo": "Recarga do básico", "tipo": "%"},
+    "recarga_q": {"rotulo": "Recarga do Q", "tipo": "%"},
+    "recarga_e": {"rotulo": "Recarga do E", "tipo": "%"},
+    "dano_b": {"rotulo": "Dano do básico", "tipo": "%"},
+    "dano_q": {"rotulo": "Dano do Q", "tipo": "%"},
+    "dano_e": {"rotulo": "Dano do E", "tipo": "%"},
+    "dano_r": {"rotulo": "Dano da ult", "tipo": "%"},
+    "esquiva_chance": {"rotulo": "Chance de o golpe errar", "tipo": "%"},
+    "vinganca": {"rotulo": "Dano em quem te derrubou", "tipo": "%"},
+    "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"}
   },
   "familias": {
     "lamina": {"nome": "Lâmina", "cor": [1.0, 0.47, 0.36], "icone": "espada", "conjuntos": {"2": {"critico": 0.08}, "4": {"dano": 0.12, "executar": 0.15}}},
@@ -72,7 +84,8 @@
     "arcano": {"nome": "Arcano", "cor": [0.58, 0.62, 1.0], "icone": "raio", "conjuntos": {"2": {"ult": 0.2}, "4": {"recarga": 0.2, "ult_inicial": 0.3}}},
     "sangue": {"nome": "Sangue", "cor": [0.95, 0.3, 0.42], "icone": "gota", "conjuntos": {"2": {"roubo_de_vida": 0.05}, "4": {"cura_ao_abater": 0.25, "regeneracao": 0.01}}},
     "artilharia": {"nome": "Artilharia", "cor": [1.0, 0.8, 0.38], "icone": "seta", "conjuntos": {"2": {"velocidade_projetil": 0.2}, "3": {"projeteis": 1}}},
-    "caos": {"nome": "Caos", "cor": [0.78, 0.35, 0.95], "icone": "caveira", "conjuntos": {"2": {"dano": 0.1}, "3": {"segunda_chance": 1}}}
+    "caos": {"nome": "Caos", "cor": [0.78, 0.35, 0.95], "icone": "caveira", "conjuntos": {"2": {"dano": 0.1}, "3": {"segunda_chance": 1}}},
+    "foco": {"nome": "Foco", "cor": [1.0, 0.62, 0.3], "icone": "punho", "conjuntos": {"2": {"recarga": 0.1}, "3": {"dano": 0.1, "esquiva_chance": 0.1}}}
   },
   "eventos": [
     {"id": "lua_de_sangue", "nome": "Lua de Sangue", "icone": "lua", "cor": [0.95, 0.3, 0.35], "desc": "Todo mundo cura 15% do dano que causa.", "efeitos": {"roubo_de_vida": 0.15}},
@@ -139,6 +152,20 @@
     {"id": "olho_do_abismo", "nome": "Olho do Abismo", "raridade": "maldita", "icone": "olho", "familia": "caos", "efeitos": {"critico": 0.3, "resistencia": -0.15}, "lore": "Ele também está olhando para você."},
     {"id": "pele_de_papel", "nome": "Pele de Papel", "raridade": "maldita", "icone": "folha", "familia": "caos", "efeitos": {"velocidade": 0.25, "recarga": 0.25, "vida": -0.25}, "lore": "Leve como uma folha. Frágil como uma."},
     {"id": "coroa_de_ossos", "nome": "Coroa de Ossos", "raridade": "maldita", "icone": "coroa", "familia": "caos", "efeitos": {"segunda_chance": 1, "dano": 0.15, "vida": -0.2}, "lore": "Os mortos emprestam uma vida. E cobram."},
-    {"id": "relogio_quebrado", "nome": "Relógio Quebrado", "raridade": "maldita", "icone": "relogio", "familia": "caos", "efeitos": {"recarga": 0.45, "ult": -0.4}, "lore": "Os ponteiros correm, a ult se arrasta."}
+    {"id": "relogio_quebrado", "nome": "Relógio Quebrado", "raridade": "maldita", "icone": "relogio", "familia": "caos", "efeitos": {"recarga": 0.45, "ult": -0.4}, "lore": "Os ponteiros correm, a ult se arrasta."},
+    {"id": "voto_do_relampago", "nome": "Voto do Relâmpago", "raridade": "rara", "icone": "raio", "familia": "foco", "efeitos": {"recarga_q": 0.7, "dano_q": 0.2, "trava_e": 1}, "lore": "Uma técnica. Mil repetições."},
+    {"id": "mao_unica", "nome": "Mão Única", "raridade": "rara", "icone": "punho", "familia": "foco", "efeitos": {"recarga_e": 0.7, "dano_e": 0.2, "trava_q": 1}, "lore": "Por que duas, se uma basta?"},
+    {"id": "voto_de_aco", "nome": "Voto de Aço", "raridade": "lendaria", "icone": "espada", "familia": "foco", "efeitos": {"dano_b": 0.55, "recarga_b": 0.35, "velocidade": 0.1, "trava_q": 1, "trava_e": 1}, "lore": "Sem truques. Só aço."},
+    {"id": "ultimato", "nome": "Ultimato", "raridade": "maldita", "icone": "sol", "familia": "foco", "efeitos": {"ult": 1.0, "dano_r": 0.3, "trava_q": 1, "trava_e": 1}, "lore": "Tudo ou nada, toda vez."},
+    {"id": "bolsa_de_pergaminhos", "nome": "Bolsa de Pergaminhos", "raridade": "rara", "icone": "livro", "familia": "foco", "efeitos": {"cargas_q": 1, "ult": -0.25}, "lore": "Mais páginas, menos fôlego."},
+    {"id": "punho_firme", "nome": "Punho Firme", "raridade": "comum", "icone": "punho", "familia": "foco", "efeitos": {"dano_b": 0.15}, "lore": "O básico bem feito."},
+    {"id": "memoria_muscular", "nome": "Memória Muscular", "raridade": "comum", "icone": "relogio", "familia": "foco", "efeitos": {"recarga_q": 0.25}, "lore": "O corpo lembra antes da cabeça."},
+    {"id": "reflexo_treinado", "nome": "Reflexo Treinado", "raridade": "comum", "icone": "relogio", "familia": "foco", "efeitos": {"recarga_e": 0.25}, "lore": "Antes de pensar, já foi."},
+    {"id": "gatilho_duplo", "nome": "Gatilho Duplo", "raridade": "comum", "icone": "seta", "familia": "artilharia", "efeitos": {"projeteis": 1, "dano_b": -0.25}, "herois": ["arc", "mag", "dk"], "lore": "Dois tiros pelo preço de um e meio."},
+    {"id": "luneta", "nome": "Luneta do Vigia", "raridade": "comum", "icone": "olho", "familia": "artilharia", "efeitos": {"alcance": 0.4, "velocidade_projetil": 0.15}, "herois": ["arc", "mag", "dk"], "lore": "Do outro lado da arena, um alvo."},
+    {"id": "sete_leguas", "nome": "Botas de Sete Léguas", "raridade": "rara", "icone": "bota", "familia": "vento", "efeitos": {"cargas_s": 2, "velocidade": -0.05}, "lore": "Três passos e você sumiu."},
+    {"id": "pe_de_coelho", "nome": "Pé de Coelho", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"esquiva_chance": 0.15}, "lore": "Errou? Que pena."},
+    {"id": "rancor", "nome": "Rancor", "raridade": "comum", "icone": "presa", "familia": "sangue", "efeitos": {"vinganca": 0.35}, "lore": "Ele vai lembrar de você."},
+    {"id": "coringa", "nome": "Coringa", "raridade": "lendaria", "icone": "coringa", "familia": "caos", "efeitos": {"coringa": 2}, "lore": "Duas cartas surpresa. Nem ela sabe quais."}
   ]
 }

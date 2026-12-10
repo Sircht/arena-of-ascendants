@@ -158,6 +158,12 @@ static func queda_cartas(g, t, killer, ev: Dictionary) -> void:
 			g.fx.banner("PERDEU A COROA", Color(1.0, 0.6, 0.4), 28, 1.2, 240.0)
 
 
+# carta Pé de Coelho: o golpe passou de raspão
+static func sorte(g, t) -> void:
+	g.ft(t, "ERROU!", Color(0.6, 1.0, 0.7), 15, 0.6)
+	g.fx.burst(t.x, t.y - 20.0, Color(0.6, 1.0, 0.7), 8, 140.0, 0.35, 2.5)
+
+
 # queda no 3x3 / ffa: explosão, som de abate e banners (a sequência g.streak_n já foi contada pela regra)
 static func morte(g, t, killer, helpers: Array) -> void:
 	g.fx.burst(t.x, t.y - 14.0, g.UI.CLS_COL[t.cls], 24, 300.0, 0.6, 3.0)

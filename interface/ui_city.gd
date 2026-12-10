@@ -943,6 +943,7 @@ static func hud(g, mp: Vector2) -> void:
 	for i in range(QUICK.size()):
 		var r := quick_rect(i)
 		var hov := r.has_point(mp) and not has_panel(g)
+		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r, Color(0.13, 0.11, 0.12, 0.92) if hov else Color(0.04, 0.04, 0.06, 0.82))
 		g.draw_rect(r, GOLD if hov else Color(0.5, 0.4, 0.28), false, 1.5)
 		var lbl: String = QUICK[i][1]
@@ -976,6 +977,7 @@ static func close_rect() -> Rect2:
 
 static func button(g, r: Rect2, label_: String, mp: Vector2, col: Color = GOLD, on: bool = true) -> void:
 	var hov := r.has_point(mp) and on
+	UI.hov(g, r, hov)   # som de hover
 	g.draw_rect(r, col.darkened(0.55) if hov else Color(0.07, 0.06, 0.08, 0.95))
 	g.draw_rect(r, col if on else Color(0.35, 0.33, 0.33), false, 1.5)
 	UI.text(g, label_, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 4.0), 11, (Color(1, 0.96, 0.88) if on else Color(0.5, 0.5, 0.5)), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
@@ -1049,6 +1051,7 @@ static func draw_shop(g, mp: Vector2) -> void:
 		var it: Dictionary = items[i]
 		var r := shop_rect(i)
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		var col := item_col(it)
 		g.draw_rect(r, Color(0.1, 0.09, 0.1, 0.95) if hov else Color(0.06, 0.055, 0.07, 0.95))
 		g.draw_rect(r, col.darkened(0.2) if hov else Color(0.3, 0.26, 0.22), false, 1.5)

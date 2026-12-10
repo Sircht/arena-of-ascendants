@@ -78,7 +78,7 @@ func _process(_dt: float) -> bool:
 			if frames == 120:
 				salvar("hud_cartas")
 				# vitrine: uma maldita, uma lendária e uma rara lado a lado
-				g.card_opts = ["pacto_de_sangue", "fenix", "cacador_de_coroas"].map(func(id): return g.card_by_id(id))
+				g.card_opts = ["voto_do_relampago", "coringa", "gatilho_duplo"].map(func(id): return g.card_by_id(id))
 				g.card_open = true
 				g.card_pick = -1
 				g.card_anim = 0.0

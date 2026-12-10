@@ -874,6 +874,12 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 func apply_card(m: Fighter, c: Dictionary) -> void:
 	m.cards.append(str(c["id"]))
 	CARTAS.recalcular(self, m)
+	# Coringa: puxa cartas surpresa da pilha
+	var extra := int(c.get("efeitos", {}).get("coringa", 0))
+	if extra > 0:
+		var puxadas := CARTAS.puxar_surpresa(self, m, extra)
+		if m == P[0] and not puxadas.is_empty():
+			fx.banner("CORINGA: " + " + ".join(puxadas.map(func(p): return str(p.get("nome", "")).to_upper())), Color(0.85, 0.55, 1.0), 22, 2.2, 330.0)
 	if m == P[0]:
 		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
 		if str(c.get("raridade", "")) == "lendaria":
@@ -2784,7 +2790,7 @@ func upd(m: Fighter, dt: float) -> void:
 	var oy := m.y
 	var haste := 1.0 + modv(m, "recarga")
 	for k in m.cd:
-		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + (modv(m, "recarga_dash") if k == "s" else 0.0)))
+		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + modv(m, "recarga_dash" if k == "s" else "recarga_" + k)))
 	step_charges(m, dt)
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		m.hp = minf(m.maxhp, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
@@ -2896,6 +2902,7 @@ func upd(m: Fighter, dt: float) -> void:
 		elif m.lock <= 0.0 or m.blk:
 			var cd0: Dictionary = m.cd.duplicate()
 			var u0 := m.ult
+			CARTAS.travar_skills(self, m)
 			SK[m.cls].act(self, m)
 			# descobre qual skill saiu (a recarga subiu ou a ult foi gasta)
 			if m.ult < u0 - 1.0 or float(m.cd.get("r", 0.0)) > float(cd0.get("r", 0.0)):
@@ -5212,6 +5219,7 @@ func draw_text(s: String, pos: Vector2, size: int, col: Color, align: Horizontal
 	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
 
 func _draw() -> void:
+	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
 	var in_fight := state == "play" or state == "over" or state == "editor"
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))

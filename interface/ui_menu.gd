@@ -67,6 +67,7 @@ static func login(g) -> void:
 		var r: Rect2 = g.tab_rect(i)
 		var on: bool = (not rst) and reg == (i == 1)
 		var hov: bool = r.has_point(g.get_global_mouse_position())
+		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r, Color(0.3, 0.2, 0.08) if on else (Color(0.12, 0.11, 0.13) if hov else Color(0.07, 0.07, 0.09)))
 		if on:
 			g.draw_rect(Rect2(r.position.x, r.end.y - 3, r.size.x, 3), GOLD)
@@ -164,6 +165,7 @@ static func menu(g) -> void:
 		var r: Rect2 = g.card_rect(i)
 		var sel: bool = c == g.my_cls
 		var hov: bool = r.has_point(g.get_global_mouse_position())
+		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r, Color(0.05, 0.06, 0.1, 0.9) if not hov else Color(0.1, 0.12, 0.18, 0.92))
 		g.draw_rect(r, GOLD if sel else Color(0.28, 0.3, 0.4), false, 3.0 if sel else 1.0)
 		g.draw_spr(c, "idle", r.position.x + r.size.x * 0.5, r.position.y + 215.0, 190.0, false, Color.WHITE if sel else Color(0.65, 0.65, 0.7))

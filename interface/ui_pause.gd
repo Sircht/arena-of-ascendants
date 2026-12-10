@@ -227,6 +227,7 @@ static func draw(g) -> void:
 	for b in buttons(g):
 		var r: Rect2 = b[0]
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		var label: String = b[2]
 		var on := false
 		match b[1]:

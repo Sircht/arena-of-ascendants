@@ -90,6 +90,8 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 			continue
 		if not maldita_ok and str(c.get("raridade", "")) == "maldita":
 			continue
+		if carta_inutil(g, m, c):
+			continue
 		pool.append(c)
 	var out: Array = []
 	for i in range(quantas):
@@ -111,6 +113,38 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 			k += 1
 		out.append(pool[k])
 		pool.remove_at(k)
+	return out
+
+
+# carta que não faz sentido para a build: reforça uma skill travada, ou trava uma skill que você reforçou
+static func carta_inutil(g, m, c: Dictionary) -> bool:
+	var ef: Dictionary = c.get("efeitos", {})
+	for k in ["q", "e"]:
+		var travada: bool = float(m.mods.get("trava_" + k, 0.0)) > 0.0
+		var reforcada := false
+		for pre in ["recarga_", "dano_", "cargas_"]:
+			if float(m.mods.get(pre + k, 0.0)) > 0.0:
+				reforcada = true
+		if travada:
+			for pre in ["recarga_", "dano_", "cargas_"]:
+				if float(ef.get(pre + k, 0.0)) > 0.0:
+					return true
+		if reforcada and float(ef.get("trava_" + k, 0.0)) > 0.0:
+			return true
+	return false
+
+
+# carta Coringa: puxa N cartas surpresa da pilha (sem puxar outro Coringa). Devolve as cartas puxadas.
+static func puxar_surpresa(g, m, n: int) -> Array:
+	var out: Array = []
+	for i in range(n):
+		var opts: Array = sortear(g, m, 6).filter(func(c): return not c.get("efeitos", {}).has("coringa"))
+		if opts.is_empty():
+			break
+		var c: Dictionary = opts[randi() % opts.size()]
+		m.cards.append(str(c["id"]))
+		out.append(c)
+	recalcular(g, m)
 	return out
 
 
@@ -194,14 +228,39 @@ static func bonus_de_round(g, m) -> void:
 
 
 # ---------------------------------------------------------------- no combate (chamado por combate/combate.gd)
-# multiplicador de dano do atacante contra o alvo (fúria com pouca vida e caçador de coroa)
-static func mult_ataque(g, s, t) -> float:
+# multiplicador de dano do atacante contra o alvo (fúria, caçador de coroa, vingança e dano por skill)
+static func mult_ataque(g, s, t, src: String = "") -> float:
 	var k := 1.0
+	if src in ["b", "q", "e", "r"]:
+		k *= maxf(0.1, 1.0 + g.modv(s, "dano_" + src))
+	if t == s.nemesis and g.modv(s, "vinganca") > 0.0:
+		k *= 1.0 + g.modv(s, "vinganca")
 	if g.modv(s, "furia") > 0.0 and s.hp < s.maxhp * g.ccfg("furia_abaixo_de", 0.4):
 		k *= 1.0 + g.modv(s, "furia")
 	if t == g.crown and g.modv(s, "cacador") > 0.0:
 		k *= 1.0 + g.modv(s, "cacador")
 	return k
+
+
+# carta de especialista: skill travada não sai (a tecla é ignorada antes do herói agir)
+static func travar_skills(g, m) -> void:
+	if g.modv(m, "trava_q") > 0.0:
+		m.pq = false
+		if m.aim == "q":
+			m.aim = ""
+	if g.modv(m, "trava_e") > 0.0:
+		m.pe = false
+		m.eh = false
+		if m.aim == "e":
+			m.aim = ""
+
+
+# carta Pé de Coelho: chance de o golpe errar (não vale para zona, queimadura e espinhos)
+static func sorte_esquiva(g, t, o: Dictionary) -> bool:
+	var ch: float = g.modv(t, "esquiva_chance")
+	if ch <= 0.0 or o.get("dot", false) or str(o.get("src", "")) in ["zona", "queimar", "espinhos"]:
+		return false
+	return randf() < ch
 
 
 # depois de um golpe que tirou vida: chance de atordoar e queimadura
@@ -241,6 +300,8 @@ static func ao_cair(g, t, killer) -> Dictionary:
 	if g.mode != "ffa":
 		return res
 	t.burn_t = 0.0
+	if killer != null:
+		t.nemesis = killer
 	var ex: float = g.modv(t, "explosao_ao_morrer")
 	if ex > 0.0:
 		res["explodiu"] = g.ccfg("explosao_raio", 130.0)
@@ -291,5 +352,6 @@ static func linhas(g, ef: Dictionary) -> Array:
 				vs = "%+d" % roundi(v)
 			"s":
 				vs = "%ds" % roundi(v)
-		out.append({"v": vs, "r": str(info.get("rotulo", k)), "bom": v >= 0.0})
+		# "ruim": true no efeitos_info = efeito que é um preço (ex.: skill travada)
+		out.append({"v": vs, "r": str(info.get("rotulo", k)), "bom": (v >= 0.0) != bool(info.get("ruim", false))})
 	return out

@@ -141,6 +141,7 @@ static func draw(g) -> void:
 		var sel: bool = c == cls
 		var cur: bool = c == g.my_cls
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
 		UIH.portrait(g, c, r, false)
 		if not sel:

@@ -209,6 +209,17 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 				var a := TAU * k / 10.0
 				g.draw_line(c + Vector2(cos(a), sin(a)) * s * 0.6, c + Vector2(cos(a), sin(a)) * s, col, maxf(1.0, s * 0.14))
 			g.draw_circle(c, s * 0.5, col)
+		"trevo":
+			for k in range(4):
+				var a := PI * 0.25 + TAU * k / 4.0
+				g.draw_circle(c + Vector2(cos(a), sin(a)) * s * 0.42, s * 0.4, col)
+			g.draw_line(c, c + Vector2(s * 0.35, s), col.darkened(0.25), maxf(1.0, s * 0.14))
+		"coringa":
+			var cr := Rect2(c - Vector2(s * 0.65, s * 0.9), Vector2(s * 1.3, s * 1.8))
+			g.draw_rect(Rect2(cr.position + Vector2(s * 0.25, -s * 0.12), cr.size), col.darkened(0.4))
+			g.draw_rect(cr, col)
+			g.draw_rect(cr.grow(-s * 0.12), Color(0.02, 0.05, 0.07, col.a), false, maxf(1.0, s * 0.08))
+			UI.title(g, "?", Vector2(cr.position.x, c.y + s * 0.42), int(maxf(8.0, s * 1.2)), Color(0.02, 0.05, 0.07, col.a), HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, false)
 		_:
 			# estrela
 			var pts := PackedVector2Array()
@@ -245,6 +256,8 @@ static func draw(g) -> void:
 	for i in range(g.card_opts.size()):
 		if card_rect(g, i).has_point(mp) and g.card_pick < 0:
 			hov_i = i
+	if hov_i >= 0:
+		UI.hov(g, card_rect(g, hov_i), true)   # som de hover
 	for i in range(g.card_opts.size()):
 		if i != hov_i:
 			_card(g, i, false)
@@ -412,7 +425,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	for ln in lines:
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":
-			UI.text(g, "◆", Vector2(inner.position.x + 10, y), 12, ca(GOLD, al))
+			UI.text(g, "✕" if not ln["bom"] else "◆", Vector2(inner.position.x + 10, y), 12, ca(GOLD if ln["bom"] else BAD, al))
 			UI.text(g, ln["r"], Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 30.0)
 		else:
 			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
@@ -459,6 +472,7 @@ static func _reroll(g, mp: Vector2) -> void:
 	var rr := reroll_rect()
 	var ok: bool = g.card_rolls > 0
 	var hv: bool = rr.has_point(mp) and ok
+	UI.hov(g, rr, hv)   # som de hover
 	var sl := 10.0
 	var shape := PackedVector2Array([rr.position + Vector2(sl, 0), Vector2(rr.end.x, rr.position.y), Vector2(rr.end.x - sl, rr.end.y), Vector2(rr.position.x, rr.end.y)])
 	g.draw_colored_polygon(shape, GOLD if hv else (Color(0.2, 0.15, 0.05, 0.95) if ok else Color(0.05, 0.08, 0.09, 0.9)))
