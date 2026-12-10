@@ -72,6 +72,7 @@ const BROM_SIZE := 1.15
 const COLOSSUS_SIZE := 1.4
 const REFS := HEROIS.ALTURA_REF
 const FILTRO_PX := preload("res://mundo/filtro_pixel.gd")
+const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const Fighter := preload("res://nucleo/lutador.gd")
@@ -230,6 +231,7 @@ var mat_png: Dictionary = {}
 var mat_cache: Dictionary = {}
 var layer_front: Node2D
 var filtro_px: Node2D            # filtro de pixel do cenário (F6 painel, F7/F8 tamanho, F9 liga)
+var zona_vis: Node2D             # borda e chamas da zona que fecha (mundo/zona_visual.gd)
 # sombras projetadas desenhadas numa tela com metade da resolução: borda em degraus (pixel art),
 # poucos tons e sem escurecer mais onde duas sombras se cruzam
 const SHADOW_PIX := 2
@@ -2228,6 +2230,10 @@ func setup_lighting() -> void:
 	filtro_px = FILTRO_PX.new()
 	add_child(filtro_px)
 	filtro_px.montar(self)
+	# zona que fecha: depois do filtro (fica nítida) e antes dos heróis
+	zona_vis = ZONA_VIS.new()
+	add_child(zona_vis)
+	zona_vis.montar(self)
 	layer_front = make_layer(func(): draw_front_clouds(layer_front))
 	# fundo da cidade (lobby) num nó próprio, com o shader de líquido na fonte
 	layer_city = make_layer(func(): UIH.UICITY.draw_ground(self, layer_city))
@@ -2281,6 +2287,8 @@ func update_lighting() -> void:
 		n.visible = fight
 		if fight:
 			n.queue_redraw()
+	if zona_vis != null:
+		zona_vis.atualizar(self)
 	if layer_city != null:
 		layer_city.visible = state == "hub" and hub_tab == "cidade"
 		if layer_city.visible:
@@ -5020,34 +5028,18 @@ func team_col(m) -> Color:
 	return Color(0.45, 0.9, 0.85) if is_ally(m) else Color(1.0, 0.33, 0.33)
 
 
-# zona do todos contra todos: fora dela fica roxo e machuca
+# zona do todos contra todos: a borda e as chamas de fora são o shader (mundo/zona_visual.gd);
+# aqui fica só a marcação tracejada de onde a zona vai parar
 func draw_zone() -> void:
 	if zone_k >= 0.999 and zone_to >= 0.999:
 		return
 	var t := sky_time()
 	var ry := RAD.y / RAD.x
 	draw_set_transform(CENTER, 0.0, Vector2(1.0, ry))
-	var r := RAD.x * zone_k
-	if zone_k < 0.999:
-		# fora da zona: gradiente em 4 anéis que escurecem para fora.
-		# As faixas se encostam sem se sobrepor, senão o alpha somado inverteria o gradiente.
-		var wash := Color(0.45, 0.05, 0.35)
-		draw_arc(Vector2.ZERO, r + 75.0, 0.0, TAU, 96, Color(wash, 0.10), 150.0)
-		draw_arc(Vector2.ZERO, r + 275.0, 0.0, TAU, 96, Color(wash, 0.18), 250.0)
-		draw_arc(Vector2.ZERO, r + 600.0, 0.0, TAU, 96, Color(wash, 0.26), 400.0)
-		draw_arc(Vector2.ZERO, r + 1900.0, 0.0, TAU, 96, Color(wash, 0.34), 2200.0)
-		# borda viva: o pulso acelera conforme a zona encolhe
-		var freq := 5.0 + 6.0 * (1.0 - zone_k)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 128, Color(1.0, 0.35, 0.75, 0.55 + 0.25 * sin(t * freq)), 6.0 / ry)
-		draw_arc(Vector2.ZERO, r + 10.0, 0.0, TAU, 128, Color(1.0, 0.5, 0.85, 0.25), 14.0 / ry)
-		# traços marchando sobre a borda, no mesmo sentido do círculo de destino
-		for i in range(48):
-			var a0 := TAU * i / 48.0 + t * 0.2
-			draw_arc(Vector2.ZERO, r, a0, a0 + TAU / 96.0, 4, Color(1.0, 0.85, 0.95, 0.6), 3.0 / ry)
 	# onde a zona vai parar
 	if zone_anim < 1.0:
 		var r2 := RAD.x * zone_to
-		var dest_col := Color(1.0, 0.7, 0.9, 0.7)
+		var dest_col := Color(0.6, 1.0, 0.9, 0.7)
 		if _zone_pre_close():
 			dest_col = Color(0.94, 0.7, 0.29, 0.5 + 0.5 * sin(t * 8.0))
 		for i in range(48):
@@ -5077,9 +5069,9 @@ func _zone_arrow() -> void:
 	var ang := (CENTER - Vector2(m.x, m.y)).angle()
 	var dir := Vector2(cos(ang), sin(ang))
 	var perp := Vector2(-dir.y, dir.x)
-	var col := Color(1.0, 0.35, 0.75, a)
+	var col := Color(0.35, 1.0, 0.85, a)
 	draw_colored_polygon(PackedVector2Array([pos + dir * 18.0, pos - dir * 12.0 + perp * 11.0, pos - dir * 12.0 - perp * 11.0]), col)
-	draw_text("ZONA", Vector2(pos.x - 30.0, pos.y + 34.0), 12, Color(1.0, 0.6, 0.85, a), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
+	draw_text("ZONA", Vector2(pos.x - 30.0, pos.y + 34.0), 12, Color(0.6, 1.0, 0.9, a), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 
 
 func respawn_time() -> float:
