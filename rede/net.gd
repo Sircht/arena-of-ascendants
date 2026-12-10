@@ -12,7 +12,7 @@ extends Node
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
-const VERSION := "aoa-lan-3"
+const VERSION := "aoa-lan-4"   # aoa-lan-4: comandos numerados (previsão de movimento)
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -22,6 +22,12 @@ const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"
 # tudo que chega de um convidado passa pela validação (o cliente nunca é autoridade)
 const VAL := preload("res://rede/validacao.gd")
 const NOME_MAX := 20
+# PREVISÃO DE MOVIMENTO (convidado): o seu herói anda na hora, sem esperar o anfitrião responder.
+# Quando chega o estado do anfitrião, o convidado parte da posição oficial e refaz os comandos que o
+# anfitrião ainda não tinha usado. Se a conta não bater (empurrão, puxão, parede), a diferença some aos poucos.
+const PREV_SUAVE := 15.0      # quão rápido some a diferença (maior = corrige mais seco)
+const PREV_SALTO := 140.0     # diferença maior que isso (px): pula direto (renasceu, teleporte)
+const PREV_HIST := 90         # quantos comandos guardar no máximo (~1,5 s a 60 fps)
 const CHAT_MAX := 80
 
 var g                         # main.gd
@@ -54,6 +60,14 @@ var force_input: Array = []   # teste automático: comandos fixos no lugar do te
 var _press_rate := {}         # anfitrião: peer -> tempos das últimas teclas (limite por segundo)
 var _chat_rate := {}          # anfitrião: peer -> tempos das últimas mensagens de chat
 var _ping_rate := {}          # anfitrião: peer -> tempos dos últimos pings
+var previsao := true          # convidado: liga a previsão de movimento do próprio herói
+var _seq_in := {}             # anfitrião: peer -> número do último comando que chegou
+var _ack := {}                # anfitrião: peer -> número do comando usado no último passo da simulação
+var _seq := 0                 # convidado: número do último comando enviado
+var _hist: Array = []         # convidado: comandos ainda não confirmados [n, mx, my, ax, ay, dt]
+var _prevendo := false        # convidado: o meu herói está sendo previsto agora
+var _pred := Vector2.ZERO     # convidado: posição prevista do meu herói
+var _err := Vector2.ZERO      # convidado: diferença que ainda está sumindo (desenho = _pred + _err)
 
 
 func _ready() -> void:
@@ -133,6 +147,9 @@ func leave() -> void:
 	_chat_rate = {}
 	_host_order = []
 	_targets = {}
+	_seq_in = {}
+	_ack = {}
+	_limpar_previsao()
 	if g != null:
 		g.fx.rec = null
 		g.sfx.rec = null
@@ -199,6 +216,8 @@ func _on_peer_disconnected(id: int) -> void:
 		players.erase(id)
 		order.erase(id)
 		inputs.erase(id)
+		_seq_in.erase(id)
+		_ack.erase(id)
 	_press_rate.erase(id)
 	_chat_rate.erase(id)
 	if in_match:
@@ -391,6 +410,8 @@ func start() -> String:
 	in_match = true
 	rid = 0
 	inputs = {}
+	_seq_in = {}
+	_ack = {}
 	_oth_last = {}
 	g.lan_open = false
 	# um id da partida, igual para todos da sala (o Glitchless junta as sessões de uma mesma partida)
@@ -447,15 +468,17 @@ func host_finish(left: bool) -> void:
 
 # ---------------------------------------------------------------- partida: anfitrião
 @rpc("any_peer", "call_remote", "unreliable_ordered", 1)
-func c_input(a: Array) -> void:
+func c_input(a: Array, n) -> void:
 	if role != "host":
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not players.has(id):
 		return
 	var limpa := VAL.limpar_entrada(a)
-	if not limpa.is_empty():
+	var seq := VAL.limpar_seq(n)
+	if not limpa.is_empty() and seq >= 0:
 		inputs[id] = limpa
+		_seq_in[id] = seq
 
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -476,6 +499,8 @@ func apply_inputs() -> void:
 		if m.peer == 0:
 			continue
 		var a: Array = inputs.get(m.peer, [])
+		# este passo usa o comando N: o estado que sair daqui já tem ele (o convidado refaz só os depois dele)
+		_ack[m.peer] = int(_seq_in.get(m.peer, 0))
 		if a.is_empty() or m.hp <= 0.0:
 			m.mx = 0.0
 			m.my = 0.0
@@ -554,13 +579,17 @@ func snapshot() -> Dictionary:
 		else:
 			_oth_last[i] = hsh
 			ps.append([nums, oth])
+	# último comando usado de cada lutador (0 = bot ou o anfitrião): o convidado confere a previsão por ele
+	var ack := PackedInt32Array()
+	for m in g.P:
+		ack.append(int(_ack.get(m.peer, 0)) if m.peer > 1 else 0)
 	var fxe: Array = []
 	if g.fx.rec != null:
 		for e in g.fx.rec:
 			if e[0] == "banner" and str(e[1][0]) in HOST_ONLY_BANNERS:
 				continue
 			fxe.append([e[0], enc(e[1], idx)])
-	return {"st": g.state, "rid": rid, "P": ps, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
+	return {"st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
 		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
@@ -641,6 +670,7 @@ func h_start(d: Dictionary) -> void:
 	g.mstats = {}
 	g.adm_used = false
 	_make_fighters()
+	_limpar_previsao()
 	g.state = "vs"
 	g.vs_t = 0.0
 	g.vs_hit = false
@@ -676,6 +706,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	var new_round: bool = int(d["rid"]) != rid
 	rid = int(d["rid"])
 	var keep_aim: String = g.P[0].aim
+	var my_ox: float = _host_order[my_idx].x
+	var my_oy: float = _host_order[my_idx].y
 	fields()
 	var xi := _num.find("x")
 	var yi := _num.find("y")
@@ -703,11 +735,16 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		var tx: float = nums[xi]
 		var ty: float = nums[yi]
 		_targets[m] = Vector2(tx, ty)
+		if i == my_idx:
+			continue   # o meu herói é acertado depois, com a previsão
 		# suaviza: começa de onde estava e anda até o destino (pula se for longe: renasceu, teleporte)
 		if _got_snap and not new_round and Vector2(ox, oy).distance_to(Vector2(tx, ty)) < 140.0:
 			m.x = ox
 			m.y = oy
 	g.P[0].aim = keep_aim
+	var acks = d.get("ack", PackedInt32Array())
+	var ack: int = int(acks[my_idx]) if my_idx < acks.size() else 0
+	_reconciliar(_host_order[my_idx], ack, Vector2(my_ox, my_oy), new_round or not _got_snap)
 	g.proj = dec(d["proj"])
 	g.areas = dec(d["areas"])
 	g.walls = dec(d["walls"])
@@ -766,12 +803,32 @@ func client_update(delta: float) -> void:
 	var mp: Vector2 = ctl["aim"]
 	m.ax = mp.x
 	m.ay = mp.y
+	_seq += 1
 	if not force_input.is_empty():
-		c_input.rpc_id(1, force_input)
+		c_input.rpc_id(1, force_input, _seq)
+		mx = float(force_input[0])
+		my = float(force_input[1])
 	else:
-		c_input.rpc_id(1, [mx, my, mp.x, mp.y, fire, eh])
+		c_input.rpc_id(1, [mx, my, mp.x, mp.y, fire, eh], _seq)
+	# guarda o comando até o anfitrião confirmar (o mesmo tempo de passo que a simulação usaria: g.DT)
+	_hist.append([_seq, mx, my, mp.x, mp.y, g.DT])
+	if _hist.size() > PREV_HIST:
+		_hist = _hist.slice(-PREV_HIST)
+	if _prevendo and pode_prever(m):
+		# anda já, sem esperar o anfitrião
+		m.x = _pred.x
+		m.y = _pred.y
+		passo_previsto(m, mx, my, mp.x, mp.y, g.DT)
+		_pred = Vector2(m.x, m.y)
+		_err *= exp(-PREV_SUAVE * delta)
+		m.x = _pred.x + _err.x
+		m.y = _pred.y + _err.y
+	else:
+		_prevendo = false
 	var k := minf(1.0, delta * 18.0)
 	for f in g.P:
+		if f == m and _prevendo:
+			continue
 		if _targets.has(f):
 			var t: Vector2 = _targets[f]
 			f.x = lerpf(f.x, t.x, k)
@@ -781,6 +838,65 @@ func client_update(delta: float) -> void:
 		p["y"] = float(p["y"]) + float(p.get("vy", 0.0)) * delta
 	for f in g.P:
 		f.anim += delta
+
+
+# ---------------------------------------------------------------- previsão de movimento (convidado)
+func _limpar_previsao() -> void:
+	_seq = 0
+	_hist = []
+	_prevendo = false
+	_pred = Vector2.ZERO
+	_err = Vector2.ZERO
+
+
+# dá para prever o meu herói agora? Só andando: dash, atordoado, congelado, morto ou fora do round
+# ficam com o anfitrião (o convidado só mostra o que chegou, suavizado como os outros lutadores).
+func pode_prever(m) -> bool:
+	return previsao and g.state == "play" and m.hp > 0.0 and m.dash <= 0.0 and m.stun <= 0.0 and m.frz <= 0.0
+
+
+# um passo de movimento do meu herói, igual ao da simulação (main.andar + empurrão + cenário + chão)
+func passo_previsto(m, mx: float, my: float, ax: float, ay: float, dt: float) -> void:
+	m.mx = mx
+	m.my = my
+	m.ax = ax
+	m.ay = ay
+	var ox: float = m.x
+	var oy: float = m.y
+	m.x += m.kx * dt
+	m.y += m.ky * dt
+	var kk := pow(0.0005, dt)
+	m.kx *= kk
+	m.ky *= kk
+	if m.lock <= 0.0 or m.blk:
+		m.f = atan2(m.ay - m.y, m.ax - m.x)
+	g.andar(m, dt)
+	g.colidir_cenario(m)
+	g.clamp_arena(m)
+	if dt > 0.0:
+		m.vx = (m.x - ox) / dt
+		m.vy = (m.y - oy) / dt
+
+
+# chegou o estado do anfitrião: parte da posição oficial (já em m.x/m.y) e refaz os comandos que ele
+# ainda não tinha usado. A diferença para o que estava na tela vira _err e some aos poucos.
+func _reconciliar(m, ack: int, na_tela: Vector2, pular: bool) -> void:
+	_hist = _hist.filter(func(e): return int(e[0]) > ack)
+	if not pode_prever(m):
+		# sem previsão: igual aos outros lutadores (fica onde estava e anda até o destino)
+		_prevendo = false
+		if not pular and na_tela.distance_to(Vector2(m.x, m.y)) < PREV_SALTO:
+			m.x = na_tela.x
+			m.y = na_tela.y
+		return
+	for e in _hist:
+		passo_previsto(m, e[1], e[2], e[3], e[4], e[5])
+	_pred = Vector2(m.x, m.y)
+	# renasceu, round novo ou teleporte: pula direto. Senão continua desenhando onde estava e a diferença some aos poucos.
+	_err = Vector2.ZERO if pular or na_tela.distance_to(_pred) >= PREV_SALTO else na_tela - _pred
+	_prevendo = true
+	m.x = _pred.x + _err.x
+	m.y = _pred.y + _err.y
 
 
 func send_press(k: String) -> void:

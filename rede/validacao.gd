@@ -33,6 +33,16 @@ static func limpar_entrada(a) -> Array:
 	]
 
 
+# número do comando (previsão de movimento): inteiro de 0 a SEQ_MAX. Devolve -1 se for inválido.
+# Só serve para o anfitrião dizer "já usei até o comando N"; não dá poder nenhum ao convidado.
+const SEQ_MAX := 2147483647
+
+static func limpar_seq(n) -> int:
+	if typeof(n) != TYPE_INT or n < 0 or n > SEQ_MAX:
+		return -1
+	return n
+
+
 # limite de envios por peer: janela deslizante de 1 segundo guardada em `estado` (peer -> [tempos])
 static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_seg: int = 12) -> bool:
 	var tempos: Array = estado.get(peer, [])
