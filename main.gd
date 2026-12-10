@@ -2804,7 +2804,7 @@ func upd(m: Fighter, dt: float) -> void:
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		m.hp = minf(m.maxhp, m.hp + m.maxhp * m.regen * dt)
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if m.escudo_t <= 0.0:
 		m.escudo = 0.0
@@ -2882,13 +2882,19 @@ func upd(m: Fighter, dt: float) -> void:
 			CARTAS.travar_skills(self, m)
 			SK[m.cls].act(self, m)
 			# descobre qual skill saiu (a recarga subiu ou a ult foi gasta)
+			var usou := ""
 			if m.ult < u0 - 1.0 or float(m.cd.get("r", 0.0)) > float(cd0.get("r", 0.0)):
 				m.last_cast = "r"
+				usou = "r"
 			else:
 				for k in ["q", "e", "b"]:
 					if float(m.cd.get(k, 0.0)) > float(cd0.get(k, 0.0)) + 0.01:
 						m.last_cast = k
+						usou = k
 						break
+			# usar qualquer skill quebra a invisibilidade (menos a ult da Vesper, que some)
+			if usou != "" and m.invis_t > 0.0 and not (m.cls == "ves" and usou == "r"):
+				m.invis_t = 0.0
 	colidir_cenario(m)
 	for f in P:
 		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
@@ -3032,6 +3038,8 @@ func fog_on() -> bool:
 func seen_by(team: int, o: Fighter) -> bool:
 	if o.team == team or o.reveal_t > 0.0 or o.hp <= 0.0:
 		return true
+	if o.invis_t > 0.0:
+		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
 	var near_d := gv("moita_revela_distancia", 90.0)
 	var vis_r := gv("visao_raio", 460.0)
 	var ob := bush_at(o.x, o.y + 10.0)
@@ -3052,7 +3060,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 # alvo do bot: inimigo mais perto, com preferência por quem está com pouca vida
 func ai_target(m: Fighter) -> Fighter:
 	m.ai_tg_t -= DT
-	if m.ai_tg_t > 0.0 and alive(m.ai_tg) and m.ai_tg.team != m.team:
+	if m.ai_tg_t > 0.0 and alive(m.ai_tg) and m.ai_tg.team != m.team and seen_by(m.team, m.ai_tg):
 		return m.ai_tg
 	m.ai_tg_t = 0.6 + randf() * 0.6
 	var best = null
@@ -3565,7 +3573,7 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t"]:
 		m.set(key, 0.0)
 	m.escudo = 0.0
 	m.regen = 0.0
@@ -4620,7 +4628,7 @@ func step_proj() -> void:
 			var bd := 380.0
 			for e in enemies(p["o"]):
 				var dd: float = hyp(e.x - p["x"], e.y - p["y"])
-				if dd < bd and not p["hit"].has(e):
+				if dd < bd and not p["hit"].has(e) and e.invis_t <= 0.0:
 					bd = dd
 					best = e
 			if best != null:
@@ -4694,7 +4702,7 @@ func step_proj() -> void:
 				var nd := 300.0
 				for e in enemies(p["o"]):
 					var dd: float = hyp(e.x - p["x"], e.y - p["y"])
-					if not p["hit"].has(e) and dd < nd:
+					if not p["hit"].has(e) and dd < nd and e.invis_t <= 0.0:
 						nd = dd
 						nxt = e
 				if nxt != null:
@@ -4825,6 +4833,10 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	var foot := m.y + 16.0
 	var dead := m.hp <= 0.0
 	var ring_col := team_col(m)
+	# invisibilidade: só aliados e você chegam aqui (inimigo é filtrado por seen_by no _draw)
+	var invis_a := 1.0
+	if m.invis_t > 0.0 and not dead:
+		invis_a = 0.5 if (not P.is_empty() and m == P[0]) else 0.4
 	if render3d:
 		draw_fighter_marks(m, is_player, dead)
 		return
@@ -4834,12 +4846,12 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		return
 	if shadow_vp == null:
 		draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
-		draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(0, 0, 0, 0.3))
+		draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(0, 0, 0, 0.3 * invis_a))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var stex := get_tex(m.cls, sprite_name(m))
 	if stex != null and island_mat != null and shadow_vp == null:
 		var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
-		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
+		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0) * invis_a
 		if dead and mode in ["3x3", "ffa"]:
 			sa *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 		draw_cast_shadow(stex, Vector2(m.x, foot - 2.0), ssz, cos(m.f) < 0.0, sa, m.z)
@@ -4853,7 +4865,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 				fx.parts.append({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60), "t": 0.0,
 					"life": 0.5, "col": ac.lightened(0.2), "size": 2.5, "grav": 0.0})
 	draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, ring_col, 2.0)
+	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, Color(ring_col, ring_col.a * invis_a), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	# animação procedural por cima dos frames
 	var t := m.anim
@@ -4911,6 +4923,8 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
 	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y + 10.0) >= 0:
 		mod.a *= 0.6  # escondido na moita (você e seus aliados se veem meio transparentes)
+	if m.invis_t > 0.0 and not dead:
+		mod.a *= invis_a  # invisível: aliado vê a silhueta (40%), você se vê a 50%
 	var hgt := SPR_H
 	if m.cls == "brom":
 		hgt *= BROM_SIZE
@@ -4969,6 +4983,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.regen_t > 0.0:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
+	if is_player and m.invis_t > 0.0:
+		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	UI.name_tag(self, m, is_player, a)
 	if m == crown and mode == "ffa":
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))

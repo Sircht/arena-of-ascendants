@@ -8,9 +8,9 @@ extends RefCounted
 # M1 Corte Duplo: 2 cortes rápidos e o 3º é um giro em volta que empurra.
 # Q  Corte em X: 2 cortes seguidos. No alvo marcado o 2º corte dobra e deixa lento.
 # E  Marca da Morte: marca o inimigo mais perto do mouse. Ela bate mais forte nele; matar o marcado zera o SHIFT.
-# R  Dança das Lâminas: some invulnerável, aparece na área do mouse e dá 3 cortes. O último executa.
+# R  Dança das Lâminas: some invisível e invulnerável, aparece na área do mouse e dá 3 cortes. O último executa.
 #    Se não matar ninguém, volta para onde ativou.
-# SHIFT Passo Sombrio: blink. Mirando no marcado (perto do mouse), aparece nas costas dele.
+# SHIFT Passo Sombrio: blink. Mirando no marcado (perto do mouse), aparece nas costas dele. Fica invisível 1,5 s.
 #
 # Estado da Vesper e dos alvos fica em "meta" do lutador (set_meta), só no anfitrião:
 #   ves_alvo (lutador marcado), ves_marca_ate (tempo do jogo), ves_sombra / ves_sombra_ate (no alvo).
@@ -203,6 +203,7 @@ static func r_danca(g, m) -> void:
 	var sumir: float = S.get("atraso", 1.0)
 	var raio: float = S.get("raio", 90.0)
 	m.inv = sumir + 0.75
+	m.invis_t = sumir
 	m.lock = sumir + 0.75
 	m.lmv = 0.0
 	g.spawn_ghost(m)
@@ -270,5 +271,5 @@ static func shift(g, m, a: float) -> void:
 		m.y = p.y
 	m.kx = 0.0
 	m.ky = 0.0
-	m.inv = S.get("duracao", 0.3)
+	m.invis_t = S.get("invis_duracao", 1.5)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)

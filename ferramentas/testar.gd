@@ -10,7 +10,7 @@ const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocida
 	"duracao", "carga_max", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
-	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa"]
+	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao"]
 
 var problems: Array = []
 var errors := 0
