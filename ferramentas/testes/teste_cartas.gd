@@ -1,10 +1,10 @@
 extends RefCounted
 # Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
-# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho e Rancor. Regras em nucleo/cartas.gd.
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor e baú de cartas. Regras em nucleo/cartas.gd.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado"]
 
 
 static func rodar(sim) -> Array:
@@ -222,6 +222,29 @@ static func rodar(sim) -> Array:
 	if sim.ai_target(a) != c2:
 		falha.call("bot não preferiu quem usa a coroa")
 	sim.crown = null
+
+	# 17. baú de cartas: sozinho em cima abre e ganha 1 carta; com dois em cima ninguém abre
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.bau = {"x": a.x, "y": a.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	b.x = a.x + 10.0
+	b.y = a.y
+	var abrir: float = sim.ccfg("bau_segundos_para_abrir", 2.5)
+	CARTAS.bau_passo(sim, abrir + 0.5)
+	if sim.bau.is_empty() or not a.cards.is_empty() or not b.cards.is_empty():
+		falha.call("baú abriu com dois lutadores em cima")
+	b.x = a.x + 400.0
+	for i in range(int(abrir / 0.1) + 2):
+		CARTAS.bau_passo(sim, 0.1)
+	if not sim.bau.is_empty() or a.cards.size() != 1:
+		falha.call("baú não abriu para quem ficou sozinho em cima (cartas: %d)" % a.cards.size())
+	# bot perto corre para o baú
+	sim.bau = {"x": b.x - 100.0, "y": b.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	if CARTAS.bau_rumo(sim, b).x >= 0.0:
+		falha.call("bot não foi na direção do baú")
+	sim.bau = {}
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

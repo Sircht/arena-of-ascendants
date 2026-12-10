@@ -342,6 +342,81 @@ static func crown_mark(g, c: Vector2) -> void:
 	icon(g, "coroa", c + Vector2(0, b - 1.0), 8.0, Color(1.0, 0.82, 0.3))
 
 
+# ---------------------------------------------------------------- baú de cartas (desenho na arena)
+# Regra em nucleo/cartas.gd (bau_passo). Cai do céu, brilha, e o anel enche enquanto alguém abre.
+static func draw_bau(g) -> void:
+	if g.bau.is_empty():
+		return
+	var b: Dictionary = g.bau
+	var t := Time.get_ticks_msec() / 1000.0
+	var cai: float = b["cai"]
+	var chao := Vector2(float(b["x"]), float(b["y"]))
+	var alt := 260.0 * pow(1.0 - cai, 2.0)   # altura enquanto cai
+	var ouro := Color(1.0, 0.8, 0.35)
+	# coluna de luz para achar o baú de longe
+	var pul := 0.5 + 0.5 * sin(t * 3.0)
+	g.draw_colored_polygon(PackedVector2Array([chao + Vector2(-14, 0), chao + Vector2(14, 0), chao + Vector2(6, -220), chao + Vector2(-6, -220)]), Color(1.0, 0.85, 0.45, (0.16 + 0.10 * pul) * cai))
+	# anel no chão (do tamanho da área de abrir)
+	var raio: float = g.ccfg("bau_raio", 34.0)
+	g.draw_set_transform(chao + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
+	g.draw_circle(Vector2.ZERO, raio, Color(1.0, 0.8, 0.35, 0.10 * cai))
+	g.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 36, Color(ouro, 0.7 * cai), 2.0)
+	var abre: float = clampf(float(b["abre"]) / g.ccfg("bau_segundos_para_abrir", 2.5), 0.0, 1.0)
+	if abre > 0.0:
+		var quem = b["quem"]
+		var col: Color = g.team_col(quem) if quem != null and is_instance_valid(quem) else ouro
+		g.draw_arc(Vector2.ZERO, raio + 5.0, -PI * 0.5, -PI * 0.5 + TAU * abre, 40, col, 5.0)
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# sombra que cresce enquanto o baú cai
+	g.draw_set_transform(chao + Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
+	g.draw_circle(Vector2.ZERO, 24.0 * (0.4 + 0.6 * cai), Color(0, 0, 0, 0.35))
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# o baú (pixel art por código): tampa treme quando está quase abrindo
+	var tre := sin(t * 40.0) * 1.5 * abre
+	var p := chao + Vector2(tre, -alt + sin(t * 2.5) * 1.5 * cai)
+	_bau_icone(g, p, 1.6, abre)
+	if cai >= 1.0:
+		var rot := "ABRINDO..." if abre > 0.0 else "BAÚ DE CARTAS"
+		UI.text(g, rot, p + Vector2(-60, -56 - sin(t * 2.5) * 2.0), 13, Color(1.0, 0.88, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+	# fora da tela: setinha dourada na borda
+	var sp: Vector2 = g.transform * p
+	if cai >= 1.0 and not g.screen_rect().has_point(sp):
+		g.draw_set_transform_matrix(g.transform.affine_inverse())
+		var c := Vector2(480, 300)
+		var d := sp - c
+		var k := minf(absf(450.0 / maxf(absf(d.x), 0.001)), absf(210.0 / maxf(absf(d.y), 0.001)))
+		var at := c + d * k
+		var ang := d.angle()
+		var pts := PackedVector2Array([at + Vector2(16, 0).rotated(ang), at + Vector2(-6, -8).rotated(ang), at + Vector2(-6, 8).rotated(ang)])
+		g.draw_colored_polygon(pts, ouro)
+		_bau_icone(g, at - Vector2(16, 0).rotated(ang) + Vector2(0, 6), 0.7, 0.0)
+		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# baú pequeno: corpo de madeira, faixas e fecho dourados. p = base do baú.
+static func _bau_icone(g, p: Vector2, s: float, abre: float) -> void:
+	var w := 26.0 * s
+	var h := 14.0 * s
+	var madeira := Color(0.45, 0.26, 0.14)
+	var ouro := Color(1.0, 0.8, 0.35)
+	var corpo := Rect2(p.x - w * 0.5, p.y - h, w, h)
+	g.draw_rect(corpo.grow(1.5), Color(0.08, 0.05, 0.03))
+	g.draw_rect(corpo, madeira)
+	g.draw_rect(Rect2(corpo.position.x, corpo.position.y, w, 3.0 * s), madeira.lightened(0.2))
+	# tampa (levanta um pouco quando está abrindo; brilho escapa pela fresta)
+	var lev := 3.0 * s * abre
+	var tampa := Rect2(p.x - w * 0.5, p.y - h - 9.0 * s - lev, w, 9.0 * s)
+	if abre > 0.0:
+		g.draw_rect(Rect2(tampa.position.x + 2.0, tampa.end.y, w - 4.0, lev + 1.0), Color(1.0, 0.95, 0.6, 0.9))
+	g.draw_rect(tampa.grow(1.5), Color(0.08, 0.05, 0.03))
+	g.draw_rect(tampa, madeira.lightened(0.1))
+	g.draw_rect(Rect2(tampa.position.x, tampa.position.y, w, 2.0 * s), madeira.lightened(0.35))
+	for fx in [0.18, 0.82]:
+		g.draw_rect(Rect2(p.x - w * 0.5 + w * fx - 1.5 * s, tampa.position.y, 3.0 * s, h + 9.0 * s + lev), ouro)
+	g.draw_rect(Rect2(p.x - 3.0 * s, p.y - h - 3.0 * s, 6.0 * s, 6.0 * s), ouro)
+	g.draw_rect(Rect2(p.x - 1.0 * s, p.y - h - 1.0 * s, 2.0 * s, 2.0 * s), Color(0.2, 0.1, 0.05))
+
+
 # ---------------------------------------------------------------- tela de escolha
 static var _ultimo_mouse := Vector2.ZERO
 

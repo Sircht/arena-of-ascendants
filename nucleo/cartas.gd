@@ -1,7 +1,7 @@
 extends RefCounted
 # ---------------------------------------------------------------- cartas do TODOS CONTRA TODOS (REGRA)
 # Tudo que é regra das cartas mora aqui: sortear, aplicar, somar bônus de conjunto (famílias),
-# eventos de round, coroa do líder e os bônus de começo de round.
+# eventos de round, coroa do líder, baú de cartas e os bônus de começo de round.
 # Os números e textos vêm de data/cartas.json (F5 recarrega). O desenho fica em interface/ui_cards.gd.
 # Tudo recebe `g` = o main.gd. Só roda no PC que simula a partida (o todos contra todos é contra bots).
 
@@ -360,6 +360,89 @@ static func passo(g, m, dt: float) -> void:
 	if m.burn_t <= 0.0:
 		m.burn_dps = 0.0
 		m.burn_by = null
+
+
+# ---------------------------------------------------------------- baú de cartas (no meio do round)
+# Depois de 'bau_aparece_em' segundos o round pode ('chance_bau') soltar um baú dentro da zona.
+# Quem ficar parado em cima dele sozinho por 'bau_segundos_para_abrir' ganha 1 carta surpresa.
+# Se outro lutador vivo também estiver em cima, ninguém abre (é disputa!). g.bau guarda o estado.
+static func bau_passo(g, dt: float) -> void:
+	if g.mode != "ffa":
+		return
+	if g.bau.is_empty():
+		if g.bau_sorteado or g.rodada_t < g.ccfg("bau_aparece_em", 22.0):
+			return
+		g.bau_sorteado = true
+		if randf() >= g.ccfg("chance_bau", 0.6):
+			return
+		var pos := _lugar_do_bau(g)
+		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
+		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
+		g.sfx.play("card_legend")
+		return
+	var b: Dictionary = g.bau
+	b["cai"] = minf(1.0, float(b["cai"]) + dt * 2.0)
+	if b["cai"] < 1.0:
+		return
+	var raio: float = g.ccfg("bau_raio", 34.0)
+	var em_cima: Array = []
+	for m in g.P:
+		if m.hp > 0.0 and Vector2(m.x - b["x"], m.y - b["y"]).length() <= raio:
+			em_cima.append(m)
+	if em_cima.size() == 1:
+		if b["quem"] != em_cima[0]:
+			b["quem"] = em_cima[0]
+			b["abre"] = 0.0
+		b["abre"] = float(b["abre"]) + dt
+		if b["abre"] >= g.ccfg("bau_segundos_para_abrir", 2.5):
+			_abrir_bau(g, em_cima[0])
+	else:
+		# ninguém (esfria devagar) ou disputa (trava)
+		if em_cima.is_empty():
+			b["abre"] = maxf(0.0, float(b["abre"]) - dt)
+
+
+static func _abrir_bau(g, m) -> void:
+	var b: Dictionary = g.bau
+	var ganhou := puxar_surpresa(g, m, 1)
+	g.bau = {}
+	g.fx.pixel_burst(b["x"], b["y"] - 10.0, Color(1.0, 0.8, 0.35), 26)
+	g.fx.ring(b["x"], b["y"], 60.0, Color(1.0, 0.85, 0.4), 0.45)
+	var nome := str(ganhou[0].get("nome", "")).to_upper() if not ganhou.is_empty() else "NADA"
+	if m == g.P[0] and not m.bot:
+		g.fx.banner("BAÚ: " + nome, Color(1.0, 0.8, 0.35), 26, 2.0, 200.0)
+		g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + ganhou.size()
+	else:
+		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
+	g.sfx.play("lockin")
+
+
+# lugar do baú: ponto sorteado no miolo da zona, longe dos obstáculos
+static func _lugar_do_bau(g) -> Vector2:
+	for i in range(30):
+		var a := randf() * TAU
+		var r: float = sqrt(randf()) * 0.55 * g.zone_k
+		var p: Vector2 = Vector2(g.CENTER.x + cos(a) * g.RAD.x * r, g.CENTER.y + sin(a) * g.RAD.y * r)
+		var livre := true
+		for o in g.obstacles:
+			if o.grow(40.0).has_point(p):
+				livre = false
+				break
+		if livre:
+			return p
+	return g.CENTER
+
+
+# bot: vale a pena ir no baú? (perto o bastante, ou já está abrindo). Devolve a direção ou ZERO.
+static func bau_rumo(g, m) -> Vector2:
+	if g.mode != "ffa" or g.bau.is_empty() or float(g.bau["cai"]) < 1.0:
+		return Vector2.ZERO
+	var d := Vector2(float(g.bau["x"]) - m.x, float(g.bau["y"]) - m.y)
+	if d.length() > g.ccfg("bots_buscam_bau", 420.0):
+		return Vector2.ZERO
+	if d.length() < g.ccfg("bau_raio", 34.0) * 0.5:
+		return Vector2(0.0001, 0.0)   # já em cima: fica parado
+	return d.normalized()
 
 
 # ---------------------------------------------------------------- texto das cartas
