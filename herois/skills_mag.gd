@@ -22,7 +22,7 @@ static func basic_shard(g, m) -> void:
 	m.cd["b"] = S.get("recarga", 0.38)
 	m.lock = 0.12
 	m.lmv = 0.6
-	g.set_sp(m, ["cast5", "cast3"], 0.2)
+	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
 	g.shoot(m, S, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
 	g.sfx.play("frost")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
@@ -35,7 +35,7 @@ static func q_lance(g, m) -> void:
 	m.cd["q"] = S.get("recarga", 4.0)
 	m.lock = 0.4
 	m.lmv = 0.3
-	g.set_sp(m, ["cast2", "cast2", "cast3"], 0.4)
+	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.4)
 	g.shoot(m, S, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
 		"vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
 	g.sfx.play("icecast")
@@ -49,7 +49,7 @@ static func e_wall(g, m) -> void:
 	m.cd["e"] = S.get("recarga", 8.0)
 	m.lock = 0.3
 	m.lmv = 0.3
-	g.set_sp(m, ["cast2", "cast1"], 0.3)
+	g.set_sp(m, ["wall1", "wall2", "wall3", "wall4"], 0.3)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
 	var pa: float = m.f + PI * 0.5
 	var n: int = int(S.get("blocos", 5))
@@ -70,7 +70,7 @@ static func r_zero(g, m) -> void:
 	g.spend_ult(m)
 	m.lock = 0.4
 	m.lmv = 0.3
-	g.set_sp(m, ["cast2", "cast2"], 0.4)
+	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.4)
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 150.0), "delay": S.get("atraso", 0.5),
 		"dur": S.get("duracao", 5.0), "tick": S.get("tick", 0.5),

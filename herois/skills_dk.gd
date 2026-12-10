@@ -24,7 +24,7 @@ static func basic_orbs(g, m) -> void:
 	m.cd["b"] = S.get("recarga", 0.55)
 	m.lock = 0.2
 	m.lmv = 0.5
-	g.set_sp(m, ["cast3", "aim2"], 0.28)
+	g.set_sp(m, ["atk1", "atk2", "atk3", "atk4", "atk5"], 0.28)
 	g.shoot(m, S, m.f, {"col": COL, "tex": "orb", "tsize": 30.0, "spin": 1.0, "vfx": "orbe_roxo", "vfx_w": 58.0,
 		"vfx_hit": {"nm": "explosao_roxa", "w": 96.0, "oy": -10.0, "fps": 22.0}}, "b")
 	g.sfx.play("orb")
@@ -37,7 +37,7 @@ static func q_chain(g, m) -> void:
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.35
 	m.lmv = 0.3
-	g.set_sp(m, ["aim1", "aim2", "aim2"], 0.35)
+	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.35)
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
 		"tex": "beam", "tsize": 74.0, "hitsnd": "chain"}, "q")
 	g.sfx.play("chain")
@@ -63,7 +63,7 @@ static func e_rift(g, m) -> void:
 		m.mark_t = 0.0
 		m.inv = 0.25
 		m.lock = 0.15
-		g.set_sp(m, ["guard"], 0.15)
+		g.set_sp(m, ["step1", "step2", "step3"], 0.15)
 		g.add_area({"o": m, "src": "e", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 72.0), "delay": 0.12,
 			"dmg": S.get("dano", 120.0), "kb": S.get("empurrao", 280.0),
 			"col": DARK, "fx": "quake", "snd": "tp"})
@@ -79,7 +79,7 @@ static func e_rift(g, m) -> void:
 		m.cd["e"] = S.get("recarga", 8.0)
 		m.lock = 0.18
 		m.lmv = 0.5
-		g.set_sp(m, ["cast3"], 0.18)
+		g.set_sp(m, ["step4", "step5"], 0.18)
 		g.fx.sprite("circle", t.x, t.y, 80.0, 0.4, 0.0, 3.0, 0.7, true)
 		g.fx.burst(t.x, t.y, COL, 12, 160.0, 0.4, 2.5, -40.0)
 		g.sfx.play("portal")
@@ -91,7 +91,7 @@ static func r_eclipse(g, m) -> void:
 	g.spend_ult(m)
 	m.lock = 0.5
 	m.lmv = 0.2
-	g.set_sp(m, ["guard", "cast3", "cast1"], 0.5)
+	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 380.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 40.0), "pull": S.get("puxao", 210.0),

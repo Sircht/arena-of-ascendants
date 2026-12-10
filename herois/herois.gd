@@ -48,7 +48,11 @@ const DADOS := {
 # Opcionais: block (guarda), hurt (levando dano), up/down_run (andando de costas/de frente),
 # charge (carregando tiro), run_fps/walk_fps (velocidade da animação), soft (filtro suave).
 const QUADROS := {
-	"war": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down", "block": "wind"},
+	# Valeron, Brom, Thalion e Nyxar (folhas do ChatGPT no estilo do Nyxar, fundo tirado e pés alinhados):
+	# pés na borda de baixo e corpo no meio da imagem. "dash" é lista: o quadro segue o progresso do shift.
+	"war": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
+		"dash": ["dash1", "dash2", "dash3", "dash4", "dash5"], "block": "guard3", "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
 	# Lyra (arte nova): tudo na mesma escala (ALTURA_REF), pés na borda de baixo e centro dos pés no meio da imagem.
 	# run = salto de elfa em 4 quadros; "up"/"down_run" = costas/frente quando anda na vertical;
 	# dash e charge são listas: o quadro segue o progresso do rolamento e da carga.
@@ -56,9 +60,15 @@ const QUADROS := {
 		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 8.0,
 		"dash": ["roll1", "roll2", "roll3"], "stun": ["stun1", "stun2"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"],
 		"charge": ["shot1", "shot2", "shot3", "pierce2", "pierce3"], "soft": true},
-	"mag": {"idle": "idle", "run": ["run1", "run2", "run3", "run4"], "dash": "run4", "stun": "walk2", "down": "walk3"},
-	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "dash": "dash", "stun": "stun", "hurt": ["hurt", "hurt2"], "down": "down"},
-	"brom": {"idle": "idle", "run": ["run1", "run2", "run3", "run4", "run5"], "dash": "dash", "stun": "stun", "down": "down"},
+	"mag": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 8.0,
+		"dash": ["blink1", "blink2", "blink3", "blink4"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
+	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
+		"dash": ["mist1", "mist2", "mist3", "mist4", "mist5"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
+	"brom": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 10.0,
+		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 7.0,
+		"dash": ["dash1", "dash2", "dash3", "dash4"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
 	# Vesper (veio do protótipo 3D): quadros por lado. _f = de frente, _b = de costas, _s = de lado.
 	# "idle_up" = parada de costas (quando mira para cima). Os ataques escolhem o lado em herois/skills_ves.gd.
 	"ves": {"idle": ["idle_f0", "idle_f1", "idle_f2", "idle_f3"], "idle_up": ["idle_b0", "idle_b1", "idle_b2", "idle_b3"],
@@ -69,4 +79,4 @@ const QUADROS := {
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"dk": 160.0, "arc": 180.0, "ves": 200.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0}

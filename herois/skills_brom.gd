@@ -34,7 +34,7 @@ static func basic(g, m) -> void:
 		m.lock *= R.get("ataque_mais_rapido", 0.85)
 	m.lmv = 0.15
 	m.cd["b"] = m.lock
-	g.set_sp(m, ["atk3", "atk4"] if last else ["wind", "atk1"], m.lock)
+	g.set_sp(m, ["atk3", "atk4", "atk5"] if last else ["atk1", "atk2"], m.lock)
 	var r: float = S.get("raio_final", 84.0) if last else S.get("raio", 72.0)
 	if rage:
 		r *= R.get("alcance_transformado", 1.35)
@@ -60,7 +60,7 @@ static func q_slam(g, m) -> void:
 	m.lock = 0.6
 	m.lmv = 0.0
 	m.armor = maxf(m.armor, 0.6)
-	g.set_sp(m, ["wind", "wind", "atk4", "atk3"], 0.6)
+	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.6)
 	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * 24.0, "y": m.y + sin(m.f) * 24.0, "r": S.get("raio", 135.0),
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
@@ -79,7 +79,7 @@ static func e_roar(g, m) -> void:
 	for f in g.enemies(m):
 		if f.hp > 0.0 and g.hyp(f.x - m.x, f.y - m.y) < rr:
 			f.slow = maxf(f.slow, S.get("lentidao", 1.2))
-	g.set_sp(m, ["wind"], 0.3)
+	g.set_sp(m, ["roar1", "roar2", "roar3", "roar4"], 0.3)
 	m.lock = 0.3
 	m.lmv = 0.0
 	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
@@ -100,7 +100,7 @@ static func r_colossus(g, m) -> void:
 	m.lmv = 0.0
 	m.jump = 0.45
 	m.jump_len = 0.45
-	g.set_sp(m, ["wind", "dash", "atk4", "atk3"], 0.6)
+	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5"], 0.6)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
 		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
