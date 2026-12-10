@@ -184,6 +184,30 @@ static func rodar(sim) -> Array:
 	if b.ult <= 0.0:
 		falha.call("dano não encheu a ult do alvo")
 
+	# 13. abate entra no feed com a habilidade; o último golpe marca a linha e liga a câmera lenta
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.last_cast = "q"
+	sim.dmg(b, b.hp + 50.0, a, {"src": "q"})
+	if sim.feed.is_empty() or sim.feed[0]["v"] != b or sim.feed[0]["k"] != a:
+		falha.call("abate não entrou no feed com quem matou e quem caiu")
+	elif str(sim.feed[0]["src"]) != "q":
+		falha.call("feed: habilidade do abate '%s' (esperado 'q')" % str(sim.feed[0]["src"]))
+	else:
+		if sim.ultimo_abatido() != b:
+			falha.call("ultimo_abatido() não achou quem acabou de cair")
+		sim.fx.slow_t = 0.0
+		sim.fx.slow_k = 1.0
+		sim.IMPACTO.golpe_final(sim, b)
+		if not sim.feed[0].get("fim", false):
+			falha.call("último golpe não marcou a linha do feed")
+		if sim.fx.time_scale() >= 1.0:
+			falha.call("último golpe não ligou a câmera lenta")
+		sim.fx.slow_t = 0.0
+		sim.fx.slow_k = 1.0
+
 	# restaura o estado global
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
