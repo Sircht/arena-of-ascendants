@@ -42,6 +42,7 @@ Dica: no relatório, a linha "De onde vem o dano" mostra se um herói depende de
 | `teleguiado` | Graus por segundo que o tiro curva até o alvo (0 = reto) | `90` |
 | `aceleracao` | Ganha (ou perde, se negativo) velocidade por segundo | `-400` |
 | `bonus_distancia` | Dano extra quando acerta no alcance máximo | `14` |
+| `bloqueia_projeteis` | `true` = apaga os projéteis inimigos que encostam nele e segue voando (parede de vento). Sem isso, projéteis se atravessam | `true` |
 | `empurrao`, `atordoa`, `lentidao`, `frio` | Efeitos no alvo (atordoa e lentidão em segundos) | `0.4` |
 
 Skills de área usam `raio`, `atraso` (aviso antes de explodir), `duracao`, `tick` e `dano`.
