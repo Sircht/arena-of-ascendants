@@ -35,8 +35,33 @@ const AUTO_ORDER := ["idle", "run", "b", "q", "e", "r", "s"]
 
 
 # ---------------------------------------------------------------- áreas clicáveis
+# lista da esquerda: cabem LIST_VIS heróis; com mais, ela rola (rodinha do mouse em cima da lista,
+# setas/D-pad trocam de herói e a lista acompanha). Para mudar a altura de cada cartão, mude LIST_ROW.
+const LIST_TOP := 92.0
+const LIST_H := 486.0   # mesma altura do palco e do painel da direita
+const LIST_ROW := 98.0
+const LIST_VIS := 5     # quantos cartões cabem em LIST_H
+
+# cartão na posição "slot" da tela (0 = primeiro visível)
 static func list_rect(i: int) -> Rect2:
-	return Rect2(20.0, 92.0 + i * 98.0, 150.0, 90.0)
+	return Rect2(20.0, LIST_TOP + i * LIST_ROW, 150.0, 90.0)
+
+# cartão do herói de índice i em g.ORDER, já descontando a rolagem
+static func hero_rect(g, i: int) -> Rect2:
+	return list_rect(i - g.gal_list_scroll)
+
+static func hero_visible(g, i: int) -> bool:
+	return i >= g.gal_list_scroll and i < g.gal_list_scroll + LIST_VIS
+
+static func list_max_scroll(g) -> int:
+	return maxi(0, g.ORDER.size() - LIST_VIS)
+
+# barra de rolagem fininha entre a lista e o palco
+static func scrollbar_rect() -> Rect2:
+	return Rect2(177.0, LIST_TOP, 4.0, LIST_H - 8.0)
+
+static func list_area() -> Rect2:
+	return Rect2(0.0, LIST_TOP, 182.0, LIST_H)
 
 static func pill_rect(row: int, i: int) -> Rect2:
 	return Rect2(196.0 + i * 72.0, 390.0 + row * 30.0, 66.0, 24.0)
@@ -52,13 +77,40 @@ static func arrow_rect(i: int) -> Rect2:
 static func open(g) -> void:
 	if not g.ORDER.has(g.gal_cls):
 		g.gal_cls = g.my_cls if g.ORDER.has(g.my_cls) else g.ORDER[0]
+	show_selected(g)
 	pick_anim(g, "auto")
+
+
+# rola a lista o mínimo para o herói escolhido aparecer inteiro
+static func show_selected(g) -> void:
+	var i: int = g.ORDER.find(g.gal_cls)
+	if i < g.gal_list_scroll:
+		g.gal_list_scroll = i
+	elif i >= g.gal_list_scroll + LIST_VIS:
+		g.gal_list_scroll = i - LIST_VIS + 1
+	g.gal_list_scroll = clampi(g.gal_list_scroll, 0, list_max_scroll(g))
+
+
+static func scroll_list(g, d: int) -> void:
+	var s := clampi(g.gal_list_scroll + d, 0, list_max_scroll(g))
+	if s != g.gal_list_scroll:
+		g.gal_list_scroll = s
+		g.sfx.play("click")
+
+
+# rodinha do mouse: em cima da lista rola a lista; no resto da tela troca de herói (como antes)
+static func wheel(g, d: int, mp: Vector2) -> void:
+	if list_area().has_point(mp) and list_max_scroll(g) > 0:
+		scroll_list(g, d)
+	else:
+		cycle(g, d)
 
 
 static func pick_hero(g, cls: String) -> void:
 	if cls == g.gal_cls:
 		return
 	g.gal_cls = cls
+	show_selected(g)
 	g.gal_pop = 0.0
 	g.gal_skill = 0
 	pick_anim(g, "auto")
@@ -138,9 +190,17 @@ static func current_frame(g) -> String:
 # ---------------------------------------------------------------- entrada
 static func click(g, mp: Vector2) -> void:
 	for i in range(g.ORDER.size()):
-		if list_rect(i).has_point(mp):
+		if hero_visible(g, i) and hero_rect(g, i).has_point(mp):
 			pick_hero(g, g.ORDER[i])
 			return
+	# clique na barra de rolagem: acima do trilho rola para cima, abaixo rola para baixo
+	if list_max_scroll(g) > 0 and scrollbar_rect().grow_individual(4, 0, 4, 0).has_point(mp):
+		var th := scrollbar_thumb(g)
+		if mp.y < th.position.y:
+			scroll_list(g, -1)
+		elif mp.y > th.end.y:
+			scroll_list(g, 1)
+		return
 	for i in range(2):
 		if arrow_rect(i).has_point(mp):
 			cycle(g, -1 if i == 0 else 1)
@@ -195,10 +255,23 @@ static func draw(g, mp: Vector2) -> void:
 	draw_info(g, cls, col, data, mp)
 
 
+# pedaço claro da barra: tamanho = parte visível da lista, posição = rolagem
+static func scrollbar_thumb(g) -> Rect2:
+	var tr := scrollbar_rect()
+	var n: int = maxi(1, g.ORDER.size())
+	var h := tr.size.y * minf(1.0, float(LIST_VIS) / n)
+	var mx := list_max_scroll(g)
+	var y := tr.position.y + ((tr.size.y - h) * float(g.gal_list_scroll) / mx if mx > 0 else 0.0)
+	return Rect2(tr.position.x, y, tr.size.x, h)
+
+
 static func draw_list(g, mp: Vector2) -> void:
+	g.gal_list_scroll = clampi(g.gal_list_scroll, 0, list_max_scroll(g))
 	for i in range(g.ORDER.size()):
+		if not hero_visible(g, i):
+			continue
 		var c: String = g.ORDER[i]
-		var r := list_rect(i)
+		var r := hero_rect(g, i)
 		var sel: bool = c == g.gal_cls
 		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)   # som de hover
@@ -215,6 +288,20 @@ static func draw_list(g, mp: Vector2) -> void:
 		var hd: Dictionary = g.prof.get("heroes", {}).get(c, {})
 		var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
 		UI.text(g, "Maestria %d" % ml[0], Vector2(rr.position.x + 76, rr.position.y + 63), 10, GOLD)
+	# barra de rolagem por cima dos cartões
+	if list_max_scroll(g) > 0:
+		var tr := scrollbar_rect()
+		var hov := tr.grow_individual(4, 0, 4, 0).has_point(mp)
+		g.draw_rect(tr, Color(0.07, 0.06, 0.08, 0.9))
+		g.draw_rect(scrollbar_thumb(g), GOLD if hov else Color(0.55, 0.45, 0.32))
+		# setinhas avisando que tem mais herói para cima/para baixo
+		var cx := 95.0
+		if g.gal_list_scroll > 0:
+			var y0 := LIST_TOP - 6.0
+			g.draw_colored_polygon(PackedVector2Array([Vector2(cx - 8, y0 + 4), Vector2(cx + 8, y0 + 4), Vector2(cx, y0 - 4)]), GOLD)
+		if g.gal_list_scroll < list_max_scroll(g):
+			var y1 := LIST_TOP + LIST_H + 2.0
+			g.draw_colored_polygon(PackedVector2Array([Vector2(cx - 8, y1 - 4), Vector2(cx + 8, y1 - 4), Vector2(cx, y1 + 4)]), GOLD)
 
 
 static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2, t: float) -> void:

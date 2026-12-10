@@ -282,6 +282,7 @@ var gal_t := 0.0
 var gal_pop := 0.0
 var gal_auto_i := 0
 var gal_skill := 0
+var gal_list_scroll := 0   # quantos heróis a lista da esquerda rolou (ui_heroes.gd)
 var gal_fit := {}   # escala de cada animação para caber no palco (cache)
 var hist_scroll := 0
 var prof := {}
@@ -3850,6 +3851,18 @@ func pad_menu_event(event: InputEvent) -> void:
 		return
 	if jb.button_index == JOY_BUTTON_B and jb.pressed:
 		CTRL.tecla(KEY_ESCAPE)
+		return
+	# aba HERÓIS: D-pad para cima/baixo troca de herói (a lista rola junto), esquerda/direita troca a skill
+	if jb.pressed and state == "hub" and hub_tab == "herois" and not pause_open:
+		match jb.button_index:
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_LEFT_SHOULDER:
+				UIH.UIHE.cycle(self, -1)
+			JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_RIGHT_SHOULDER:
+				UIH.UIHE.cycle(self, 1)
+			JOY_BUTTON_DPAD_LEFT:
+				UIH.UIHE.key(self, KEY_UP)
+			JOY_BUTTON_DPAD_RIGHT:
+				UIH.UIHE.key(self, KEY_DOWN)
 
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
 func press_skill(m: Fighter, k: String) -> void:
@@ -3963,7 +3976,7 @@ func _input(event: InputEvent) -> void:
 		elif hub_tab == "conquistas":
 			title_scroll = maxi(0, title_scroll + wd)
 		elif hub_tab == "herois":
-			UIH.UIHE.cycle(self, wd)
+			UIH.UIHE.wheel(self, wd, get_global_mouse_position())
 		elif hub_tab == "cidade":
 			UIH.UICITY.wheel(self, wd)
 		else:
