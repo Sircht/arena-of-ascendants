@@ -259,6 +259,27 @@ static func rodar(sim) -> Array:
 	sim.obstacles = obst_salvo
 	sim.walls = walls_salvo
 
+	# zona de gelo (Zero Absoluto) com "dmg" tira vida por tick, deixa lento e dá Frio
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.slow = 0.0
+	b.cold = 0.0
+	hp0 = b.hp
+	var areas_salvas: Array = sim.areas
+	sim.areas = []
+	sim.add_area({"o": a, "src": "r", "k": "c", "x": b.x, "y": b.y, "r": 100.0, "delay": 0.0, "dur": 1.0, "tick": 0.5,
+		"zone": true, "cold": 0.5, "dmg": 20.0, "slow": 1.0, "col": Color.WHITE})
+	sim.step_areas()
+	if not is_equal_approx(hp0 - b.hp, 20.0):
+		falha.call("zona de gelo: tirou %.1f no tick (esperado 20)" % (hp0 - b.hp))
+	if b.slow < 1.0:
+		falha.call("zona de gelo: lentidão %.2f (esperado 1.0)" % b.slow)
+	if b.cold <= 0.0:
+		falha.call("zona de gelo não deu Frio")
+	sim.areas = areas_salvas
+
 	# restaura o estado global
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

@@ -4753,11 +4753,13 @@ func step_areas() -> void:
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y):
 						if a["slow"] > 0.0:
-							tg.slow = a["slow"]
+							tg.slow = maxf(tg.slow, a["slow"])
 						if a["zone"]:
-							tg.slow = 0.6
+							# zona de gelo (Zero Absoluto): lentidão mínima de 0,6 s + Frio a cada tick
+							tg.slow = maxf(tg.slow, 0.6)
 							add_cold(tg, a["cold"])
-						elif a["dmg"] > 0.0:
+						# dano por tick (zonas de gelo também machucam se a skill tiver "dano")
+						if a["dmg"] > 0.0:
 							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true})
 			if a["t"] >= a["delay"] + a["dur"]:
 				a["dead"] = true
@@ -5402,6 +5404,14 @@ func draw_aim(m: Fighter) -> void:
 				draw_circle(t, rad, fill)
 				draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
 				draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
+		"em_volta":
+			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
+			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
+			var rad := float(S.get("raio", 100.0))
+			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
+			if not draw_ind("area", c, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
+				draw_circle(c, rad, fill)
+				draw_arc(c, rad, 0.0, TAU, 48, edge, 2.5)
 		"cone":
 			var rad := float(S.get("raio", 100.0))
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))

@@ -10,7 +10,7 @@ const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocida
 	"duracao", "carga_max", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
-	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis"]
+	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento"]
 
 var problems: Array = []
 var errors := 0
@@ -253,8 +253,8 @@ func check_skill_keys(where: String, d: Dictionary) -> void:
 		elif k == "tiro" and d[k] is Dictionary:
 			check_skill_keys(where + ".tiro", d[k])
 		elif k == "indicador":
-			if not d[k] in ["linha", "area", "cone", "muro", "dash", "nenhum"]:
-				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, cone, muro, dash ou nenhum)" % [d[k], where])
+			if not d[k] in ["linha", "area", "em_volta", "cone", "muro", "dash", "nenhum"]:
+				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, em_volta, cone, muro, dash ou nenhum)" % [d[k], where])
 		elif not k in ["nome", "desc", "tiro"] and not (d[k] is float or d[k] is int):
 			problems.append("balance.json: '%s' em %s precisa ser número" % [k, where])
 		elif not k in ["nome", "desc", "tiro"] and float(d[k]) < 0.0 and k != "aceleracao":
