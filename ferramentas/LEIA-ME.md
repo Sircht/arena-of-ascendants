@@ -13,6 +13,7 @@ Na primeira vez, cada `.bat` procura o Godot sozinho. Se não achar, ele pede pa
 | **F5 dentro do jogo** | Recarrega o `balance.json` na hora, sem fechar o jogo. |
 | `testar.bat` | Confere scripts, o `balance.json` (vírgula faltando, campo com nome errado, número negativo) e roda partidas bot x bot procurando erros. Termina com **TUDO OK** ou a lista do que quebrou. |
 | `balancear.bat` | Roda dezenas de partidas bot x bot em alta velocidade (1x1 e 3x3) e gera `relatorios/balanceamento.txt` e `.csv`: quem ganha de quem, duração das lutas, K/D/A médio e de qual skill vem o dano. |
+| `balancear_cartas.bat` | Roda partidas de todos contra todos só com bots e gera `relatorios/cartas.txt` e `.csv`: para cada carta, quantas vezes foi pega, a colocação média de quem pegou, vitórias e pódios (marca **forte?** e **fraca?**). Mesmo relatório para os conjuntos. |
 | `fatiar_sprites.bat` | Arraste uma folha de sprites (ChatGPT/Leonardo) em cima dele: corta em quadros, apaga o fundo, alinha os pés e salva em `assets/<herói>/<nome>.png`. |
 
 ## Ciclo de balanceamento (sem IA)
