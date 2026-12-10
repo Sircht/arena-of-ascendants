@@ -124,7 +124,15 @@ func _process(_dt: float) -> bool:
 				g.choose_card(0)
 			if frames == 215:
 				salvar("combo_banner")
-			if frames == 230:
+				# build com o combo ligado (aparece em roxo no cabeçalho)
+				g.card_opts = ["luneta", "pe_de_coelho", "ampulheta"].map(func(id): return g.card_by_id(id))
+				g.card_open = true
+				g.card_pick = -1
+				g.card_anim = 0.0
+				g.card_t = 0.0
+			if frames == 228:
+				salvar("build_combo")
+			if frames == 232:
 				# fim de partida: pódio
 				g.card_open = false
 				# você em 5º, para ver a sua build embaixo do pódio
