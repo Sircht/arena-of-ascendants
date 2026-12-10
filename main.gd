@@ -1986,7 +1986,8 @@ func do_auth() -> void:
 		# lembrar senha: marcada = novo código de 30 dias; desmarcada = esquece o que tinha
 		if err == "" and remember_on:
 			accounts.remember(f_name)
-	if err == "" and auth_mode == "login" and not remember_on and is_remembered(f_name):
+	# caixinha desmarcada: esquece qualquer conta lembrada (mesmo que seja outra)
+	if err == "" and auth_mode == "login" and not remember_on:
 		accounts.forget()
 	f_pass = ""
 	f_pass2 = ""
