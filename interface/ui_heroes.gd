@@ -201,6 +201,7 @@ static func draw_list(g, mp: Vector2) -> void:
 		var r := list_rect(i)
 		var sel: bool = c == g.gal_cls
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		var cc: Color = UI.CLS_COL[c]
 		var x := r.position.x + (8.0 if sel else (3.0 if hov else 0.0))
 		var rr := Rect2(x, r.position.y, r.size.x, r.size.y)
@@ -328,6 +329,7 @@ static func fit_scale(g, cls: String, a: String) -> float:
 
 static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, col: Color) -> void:
 	var hov := r.has_point(mp)
+	UI.hov(g, r, hov)   # som de hover
 	if on:
 		UI.panel_bg(g, r, col.lightened(0.15), col.darkened(0.35))
 	else:

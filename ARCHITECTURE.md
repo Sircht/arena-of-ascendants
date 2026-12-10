@@ -17,7 +17,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 ## Pastas e donos
 | Pasta | Dono (agente) | O que tem |
 |---|---|---|
-| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot |
+| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`) |
 | `combate/` | combat-engineer | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
 | `herois/`, `assets/<classe>/` | character-engineer | heróis, skills, sprites, lista única de heróis |
 | `rede/` | network-engineer | lobby, partida em rede, snapshot, validação |

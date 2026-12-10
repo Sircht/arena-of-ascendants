@@ -82,18 +82,29 @@ static func top_ffa(g) -> void:
 		UI.text(g, "%d" % (i + 1), Vector2(x + 4, y + 15), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		portrait(g, m.cls, Rect2(x + 18, y + 2, 16, 16), m.hp <= 0.0)
 		UI.text(g, m.pname, Vector2(x + 40, y + 15), 11, GOLD if isme else (Color(0.6, 0.6, 0.65) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
+		if m == g.crown:
+			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 130, y + 10))
 		UI.text(g, "%d pts" % m.pts, Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "A ZONA ESTÁ FECHANDO", Vector2(0, 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	# cartas escolhidas (em cima da barra de baixo, à esquerda)
+		UI.text(g, "A ZONA ESTÁ FECHANDO", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	# cartas escolhidas (em cima da barra de baixo, à esquerda): ícone na cor da família, borda na cor da raridade
 	const UIC := preload("res://interface/ui_cards.gd")
 	for i in range(me.cards.size()):
 		var cd: Dictionary = g.card_by_id(me.cards[i])
-		var c := Vector2(24.0 + i * 24.0, 484.0)
+		var c := Vector2(24.0 + i * 26.0, 484.0)
 		var col := UIC.rar_col(str(cd.get("raridade", "comum")))
-		g.draw_circle(c, 10.0, Color(0.05, 0.05, 0.09, 0.85))
-		g.draw_arc(c, 10.0, 0.0, TAU, 20, col, 1.5)
-		UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, col.lightened(0.3))
+		var fcol := UIC.fam_col(g, str(cd.get("familia", "")))
+		g.draw_colored_polygon(UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), Color(fcol.r * 0.18, fcol.g * 0.18, fcol.b * 0.18, 0.92))
+		UIC.outline(g, UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), col, 1.5)
+		UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.5, fcol.lightened(0.3))
+	# evento do round (embaixo do topo)
+	if not g.evento.is_empty():
+		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
+		var er := Rect2(cx - 110, 69, 220, 17)
+		g.draw_rect(er, Color(ecol.r * 0.15, ecol.g * 0.15, ecol.b * 0.15, 0.85))
+		g.draw_rect(er, Color(ecol, 0.7), false, 1.0)
+		UIC.icon(g, str(g.evento.get("icone", "estrela")), er.position + Vector2(11, 9), 5.5, ecol)
+		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 20, er.position.y + 13.5), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 24.0)
 
 
 # placar do todos contra todos: todo mundo numa lista só, com a build de cada um

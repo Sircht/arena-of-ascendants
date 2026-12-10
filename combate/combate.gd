@@ -16,6 +16,7 @@ extends RefCounted
 # Quem chama: main.gd mantém atalhos g.dmg / g.cc / g.add_cold / g.on_death.
 
 const IMPACTO := preload("res://combate/impacto.gd")
+const CARTAS := preload("res://nucleo/cartas.gd")   # efeitos especiais das cartas (todos contra todos)
 
 
 # acumula frio; com 3 cargas o alvo congela
@@ -53,13 +54,15 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	elif s != null and s != t:
 		t.hit_src = s.last_cast
 	# cartas (todos contra todos): dano, execução, crítico e resistência
-	if s != null and s != t and not s.mods.is_empty():
+	if s != null and s != t and (not s.mods.is_empty() or not g.ev_mods.is_empty()):
 		n *= 1.0 + g.modv(s, "dano")
 		if t.hp < t.maxhp * 0.35:
 			n *= 1.0 + g.modv(s, "executar")
 		if g.modv(s, "critico") > 0.0 and randf() < g.modv(s, "critico"):
 			n *= 1.8
 			IMPACTO.critico(g, t)
+		# fúria (pouca vida), caçador de coroa, vingança e dano por skill (cartas de especialista)
+		n *= CARTAS.mult_ataque(g, s, t, hsrc)
 	# carta de resistência e fúria (ult do Brom): bate mais forte e apanha menos
 	if not t.mods.is_empty() and o.get("src", "") != "zona":
 		n *= maxf(0.2, 1.0 - g.modv(t, "resistencia"))
@@ -71,6 +74,10 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if s != null and s != t and s.buff_dano_t > 0.0:
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
 	var near: bool = g.near_player(t, s)
+	# carta Pé de Coelho: chance de o golpe simplesmente errar
+	if s != null and s != t and CARTAS.sorte_esquiva(g, t, o):
+		IMPACTO.sorte(g, t)
+		return res
 	IMPACTO.preparar_som(g, t)
 	# esquiva perfeita: invulnerável no dash; a primeira vez recarrega o dash e dá ult
 	if t.inv > 0.0:
@@ -144,6 +151,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			s.hp = minf(s.maxhp, s.hp + real * g.modv(s, "roubo_de_vida"))
 		if s != t and g.modv(t, "espinhos") > 0.0 and o.get("src", "") != "espinhos" and s.hp > 0.0:
 			dano(g, s, real * g.modv(t, "espinhos"), t, {"src": "espinhos", "snd": "", "dot": true})
+		# cartas: chance de atordoar e queimadura
+		if s != t and s.team != t.team and g.mode == "ffa":
+			CARTAS.ao_acertar(g, s, t, real, o)
 		# estatísticas: dano causado, por origem, e quem bateu (para assistência)
 		if s.team != t.team:
 			s.dmg_done += real
@@ -168,6 +178,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if n > 0.0:
 		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
+	# carta "volta da morte": segura o golpe fatal uma vez por round
+	if t.hp <= 0.0 and CARTAS.segurar_morte(g, t):
+		IMPACTO.volta_da_morte(g, t)
 	if t.hp <= 0.0:
 		if s == g.P[0] and t.team != s.team and o.get("src", "") == "r":
 			g.mstats["abates_ult"] = int(g.mstats.get("abates_ult", 0)) + 1
@@ -223,6 +236,9 @@ static func morte(g, alvo, atacante) -> void:
 		if g.modv(killer, "recarga_ao_abater") > 0.0:
 			for k in killer.cd:
 				killer.cd[k] = 0.0
+	if g.mode == "ffa":
+		# cartas: explosão ao cair, disparada ao abater e coroa derrubada
+		IMPACTO.queda_cartas(g, t, killer, CARTAS.ao_cair(g, t, killer))
 	if g.mode == "ffa":
 		# pontos: +1 por abate e +1 por cada jogador que você durou mais que (quem cai fica fora até o próximo round)
 		if killer != null:

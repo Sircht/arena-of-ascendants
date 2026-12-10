@@ -1012,6 +1012,7 @@ static func draw_chao_pal(g, sp: Vector2) -> void:
 		var id: String = b[1]
 		var on: bool = (id.begins_with("brush") and not g.ed["bucket"] and int(id.substr(5)) == int(g.ed["brush"])) or (id == "bucket" and g.ed["bucket"]) or (id == "forma" and g.floor_free)
 		var hov := r.has_point(sp)
+		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r, Color(0.25, 0.32, 0.75) if on else (Color(0.14, 0.16, 0.26) if hov else Color(0.08, 0.09, 0.15)))
 		g.draw_rect(r, Color.WHITE if on or hov else LINE, false, 1.5)
 		UI.text(g, b[2], Vector2(r.position.x, r.position.y + 16), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
@@ -1027,6 +1028,7 @@ static func draw_ui(g, sp: Vector2) -> void:
 		var r: Rect2 = b[0]
 		var on: bool = (b[1] == "mirror" and g.ed["mirror"]) or (b[1] == "snap" and g.ed["snap"])
 		var hov := r.has_point(sp)
+		UI.hov(g, r, hov)   # som de hover
 		var main: bool = b[1] in ["save", "test"]
 		g.draw_rect(r, Color(0.25, 0.32, 0.75) if on else (Color(0.2, 0.17, 0.08) if main else (Color(0.14, 0.16, 0.26) if hov else Color(0.08, 0.09, 0.15))))
 		g.draw_rect(r, GOLD if main else (Color.WHITE if on or hov else LINE), false, 1.5)
@@ -1091,6 +1093,7 @@ static func draw_ui(g, sp: Vector2) -> void:
 		for b in prop_buttons(g):
 			var r: Rect2 = b[0]
 			var hov := r.has_point(sp)
+			UI.hov(g, r, hov)   # som de hover
 			if b[1] in ["dec", "inc"]:
 				if b[1] == "dec":
 					UI.text(g, b[2], Vector2(x, r.position.y + 15), 11, Color(0.8, 0.82, 0.92))

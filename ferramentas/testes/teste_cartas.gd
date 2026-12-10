@@ -1,0 +1,218 @@
+extends RefCounted
+# Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho e Rancor. Regras em nucleo/cartas.gd.
+# Devolve a lista de problemas (vazia = tudo certo).
+
+const CARTAS := preload("res://nucleo/cartas.gd")
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada"]
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var salvo := {}
+	for k in GUARDAR:
+		var v = sim.get(k)
+		salvo[k] = v.duplicate() if (v is Array or v is Dictionary) else v
+	var adm_god = sim.adm.get("god", false)
+	sim.adm["god"] = false
+	sim.mode = "ffa"
+	sim.mstats = {}
+	sim.ev_mods = {}
+	sim.evento = {}
+	sim.crown = null
+	var testes := 0
+	var falha := func(s: String): problemas.append("Cartas: " + s)
+
+	# 1. duas cartas da mesma família ligam o conjunto de 2
+	testes += 1
+	var d := _dupla(sim)
+	var a = d[0]
+	var b = d[1]
+	var lam: Array = sim.CARDS.filter(func(c): return str(c.get("familia", "")) == "lamina" and not c.has("herois"))
+	var bonus2 := float(sim.CARD_FAM["lamina"]["conjuntos"]["2"].get("critico", 0.0))
+	var base_crit := float(lam[0]["efeitos"].get("critico", 0.0)) + float(lam[1]["efeitos"].get("critico", 0.0))
+	sim.apply_card(a, lam[0])
+	sim.apply_card(a, lam[1])
+	if not is_equal_approx(sim.modv(a, "critico"), base_crit + bonus2):
+		falha.call("conjunto de 2 não somou: crítico %.2f (esperado %.2f)" % [sim.modv(a, "critico"), base_crit + bonus2])
+
+	# 2. carta de vida aumenta a vida máxima sobre a base do herói (e cura o que ganhou)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	var base_hp: float = sim.CLS["war"]["hp"]
+	sim.apply_card(a, sim.card_by_id("pele_de_pedra"))
+	if not is_equal_approx(a.maxhp, base_hp * 1.2) or not is_equal_approx(a.hp, a.maxhp):
+		falha.call("vida: maxhp %.1f hp %.1f (esperado %.1f)" % [a.maxhp, a.hp, base_hp * 1.2])
+
+	# 3. volta da morte segura um golpe fatal por round, o segundo derruba
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.mods = {"segunda_chance": 1.0}
+	sim.dmg(b, 9999.0, a)
+	if b.hp <= 0.0 or b.deaths != 0:
+		falha.call("volta da morte não segurou (hp %.1f, mortes %d)" % [b.hp, b.deaths])
+	b.inv = 0.0
+	sim.dmg(b, 9999.0, a)
+	if b.hp > 0.0:
+		falha.call("volta da morte segurou duas vezes no mesmo round")
+
+	# 4. carta maldita que sangra nunca mata
+	testes += 1
+	d = _dupla(sim)
+	b = d[1]
+	b.mods = {"regeneracao": -0.5}
+	b.hp = 3.0
+	for i in range(20):
+		sim.upd(b, 0.1)
+	if b.hp < 1.0 or b.hp > 3.0:
+		falha.call("sangrar: vida %.2f (devia parar em 1)" % b.hp)
+
+	# 5. evento do round vale para todos, mesmo sem cartas
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.ev_mods = {"dano": 0.5}
+	var hp0: float = b.hp
+	sim.dmg(b, 10.0, a)
+	if not is_equal_approx(hp0 - b.hp, 15.0):
+		falha.call("evento +50%% de dano: tirou %.1f (esperado 15)" % (hp0 - b.hp))
+	sim.ev_mods = {}
+
+	# 6. derrubar quem usa a coroa dá os pontos extras
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.crown = b
+	var pts0: int = a.pts
+	sim.dmg(b, 9999.0, a)
+	var extra := int(sim.ccfg("pontos_por_abate", 1)) + int(sim.ccfg("pontos_por_derrubar_coroa", 2))
+	if a.pts - pts0 != extra or sim.crown != null:
+		falha.call("coroa: ganhou %d pontos (esperado %d), coroa ainda em alguém: %s" % [a.pts - pts0, extra, str(sim.crown != null)])
+
+	# 7. explosão ao cair acerta quem está perto
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.mods = {"explosao_ao_morrer": 0.3}
+	var hpa: float = a.hp
+	sim.dmg(b, 9999.0, a)
+	if a.hp >= hpa:
+		falha.call("explosão ao cair não acertou quem estava perto")
+
+	# 8. queimadura continua tirando vida depois do golpe
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.mods = {"queimar": 1.0}
+	sim.dmg(b, 10.0, a)
+	var hpb: float = b.hp
+	for i in range(10):
+		CARTAS.passo(sim, b, 0.25)
+	if b.hp >= hpb - 5.0:
+		falha.call("queimadura: tirou só %.1f em 2,5 s (esperado ~10)" % (hpb - b.hp))
+
+	# 9. sorteio: sem malditas no round 1, cartas sem repetir e só do herói certo
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	sim.rodada = 1
+	for i in range(30):
+		for c in sim.roll_cards(a, 4):
+			if str(c.get("raridade", "")) == "maldita":
+				falha.call("carta maldita no round 1")
+				break
+			if c.has("herois") and not c["herois"].has(a.cls):
+				falha.call("carta '%s' oferecida a herói errado" % c["id"])
+				break
+
+	# 10. texto da carta sai pronto
+	testes += 1
+	var ln: Array = CARTAS.linhas(sim, {"dano": 0.12, "vida": -0.15, "projeteis": 2})
+	if ln.size() != 3 or ln[0]["v"] != "+12%" or ln[1]["v"] != "-15%" or ln[1]["bom"] or ln[2]["v"] != "+2":
+		falha.call("texto das cartas: %s" % str(ln))
+
+	# 11. carta de especialista: E travado não sai e o Q fica mais forte
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.apply_card(a, sim.card_by_id("voto_do_relampago"))
+	a.pe = true
+	a.eh = true
+	a.pq = true
+	CARTAS.travar_skills(sim, a)
+	if a.pe or a.eh or not a.pq:
+		falha.call("trava do E: pe %s eh %s pq %s" % [a.pe, a.eh, a.pq])
+	hp0 = b.hp
+	sim.dmg(b, 10.0, a, {"src": "q"})
+	if not is_equal_approx(hp0 - b.hp, 12.0):
+		falha.call("dano do Q +20%%: tirou %.1f (esperado 12)" % (hp0 - b.hp))
+
+	# 12. não oferece carta que reforça skill travada (nem trava skill reforçada)
+	testes += 1
+	if not CARTAS.carta_inutil(sim, a, sim.card_by_id("reflexo_treinado")) or not CARTAS.carta_inutil(sim, a, sim.card_by_id("mao_unica")):
+		falha.call("sorteio ofereceu carta inútil para quem travou o E")
+	if CARTAS.carta_inutil(sim, a, sim.card_by_id("lamina_afiada")):
+		falha.call("carta comum marcada como inútil")
+
+	# 13. Coringa puxa 2 cartas surpresa
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	sim.apply_card(a, sim.card_by_id("coringa"))
+	if a.cards.size() != 3:
+		falha.call("Coringa: build com %d cartas (esperado 3)" % a.cards.size())
+
+	# 14. Pé de Coelho com 100% faz o golpe errar; Rancor bate mais em quem te derrubou
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.mods = {"esquiva_chance": 1.0}
+	hp0 = b.hp
+	sim.dmg(b, 10.0, a)
+	if b.hp != hp0:
+		falha.call("Pé de Coelho 100%% ainda tomou dano")
+	b.mods = {}
+	a.mods = {"vinganca": 0.5}
+	a.nemesis = b
+	sim.dmg(b, 10.0, a)
+	if not is_equal_approx(hp0 - b.hp, 15.0):
+		falha.call("Rancor +50%%: tirou %.1f (esperado 15)" % (hp0 - b.hp))
+
+	for k in GUARDAR:
+		sim.set(k, salvo[k])
+	sim.adm["god"] = adm_god
+	sim.sfx.bias = 0.0
+	print("   cartas: %d testes, ok = %s" % [testes, str(problemas.is_empty())])
+	return problemas
+
+
+# dois lutadores perto, cada um no seu "time" (como no todos contra todos); P[0] é um terceiro longe
+static func _dupla(sim) -> Array:
+	var x0: float = sim.CENTER.x
+	var a = sim.make_fighter("war", x0 - 20.0, false)
+	var b = sim.make_fighter("war", x0 + 20.0, true)
+	var obs = sim.make_fighter("war", x0 - 2000.0, false)
+	a.team = 0
+	b.team = 1
+	obs.team = 2
+	for m in [a, b]:
+		m.inv = 0.0
+		m.imm = 0.0
+		m.armor = 0.0
+		m.blk = false
+		m.blk_t = 0.0
+		m.mods = {}
+		m.cards = []
+	sim.P = [obs, a, b]
+	sim.feed = []
+	sim.team_kills = [0, 0, 0]
+	return [a, b]

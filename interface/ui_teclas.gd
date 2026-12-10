@@ -119,6 +119,7 @@ static func draw(g) -> void:
 			var r := celula(i, col)
 			var esperando: bool = espera == a[0] and coluna == col
 			var hov := r.has_point(mp) and not capturando()
+			UI.hov(g, r, hov)   # som de hover
 			var label := CTRL.nome(CTRL.atual(g.settings, a[0], col))
 			if esperando:
 				label = "aperte..." if pisca else ""

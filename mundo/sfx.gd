@@ -16,10 +16,10 @@ var enabled := true
 var bias := 0.0          # dB extra (main.gd abaixa sons de lutadores longe do jogador no 3x3)
 var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
-	"slam", "riser", "ultcast", "ultready", "fight", "click", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
+	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
 	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo"]
-const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
+const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
 
@@ -472,6 +472,8 @@ func build(kind: String) -> PackedFloat32Array:
 			o = env(mix(osc(0.6, 400.0, 1200.0, 3), osc(0.6, 600.0, 1800.0, 3), 0.0, 0.6), 0.2, 0.3, 0.5)
 			o = reverb(mix(o, env(chime(1568.0, 0.6, 0.3), 0.001, 0.3, 0.5), 0.4), 0.3, 1.0, 0.5)
 		# ---------- interface
+		"hover":  # mouse entrou num botão ou carta: "tic" brilhante bem curto e baixo
+			o = env(modal(0.07, 2600.0, [1.0, 1.51, 2.02], [0.018, 0.012, 0.008], [1.0, 0.5, 0.25]), 0.0008, 0.016, 0.45)
 		"click":
 			o = env(modal(0.06, 1800.0, [1.0, 2.3], [0.012, 0.008]), 0.0005, 0.012, 0.7)
 		"select":  # trocar de herói

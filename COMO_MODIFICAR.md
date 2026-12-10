@@ -43,6 +43,8 @@ Passo a passo completo no topo de **`herois/_modelo_heroi.gd`** (é um herói in
 ## 6. Itens, loja, cartas, conquistas, missões, dicas
 Tudo em `data/`: `itens.json`, `loja.json`, `cartas.json` (modo todos contra todos), `conquistas.json` (viram títulos), `missoes.json`, `dicas.json`, `lore.json`, `cidade.json`. Copie uma entrada existente, troque o `id` e os textos.
 
+**Cartas (`data/cartas.json`)**: cada carta tem `familia` (juntar 2/3/4 da mesma família liga o bônus de conjunto em `familias`), `lore` (frase de sabor) e `efeitos`. O texto da carta é montado sozinho pelos `efeitos_info` (rótulo e tipo). Raridades: comum, rara, lendaria e maldita (forte com um preço). `eventos` são modificadores de round que valem para todos. Regras em `nucleo/cartas.gd`, desenho em `interface/ui_cards.gd`. Para ver a tela sem jogar: `godot --path . -s res://ferramentas/print_cartas.gd -- <pasta>`.
+
 ## 7. Contas ADM e sala de treino
 - `data/adm.json`: nomes de conta com painel ADM (F1 na partida).
 - Sala de treino (hub → TREINAR ou T): bonecos com DPS para testar skills.

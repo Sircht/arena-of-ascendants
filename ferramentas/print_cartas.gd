@@ -1,0 +1,90 @@
+extends SceneTree
+# Tira prints da escolha de cartas do TODOS CONTRA TODOS (para revisar o visual sem jogar).
+# Uso: godot --path . -s res://ferramentas/print_cartas.gd -- <pasta> [heroi]
+# Gera cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png e hud_cartas.png.
+
+var g
+var out := "user://prints"
+var frames := 0
+var etapa := 0
+
+
+func _initialize() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.size() > 0:
+		out = args[0]
+	DirAccess.make_dir_recursive_absolute(out)
+	g = load("res://main.tscn").instantiate()
+	root.add_child(g)
+	g.my_cls = args[1] if args.size() > 1 else "arc"
+
+
+func salvar(nome: String) -> void:
+	var img: Image = root.get_texture().get_image()
+	img.save_png(out.path_join(nome + ".png"))
+	print("print: ", out.path_join(nome + ".png"))
+
+
+func _process(_dt: float) -> bool:
+	frames += 1
+	if frames < 6:
+		return false
+	match etapa:
+		0:
+			g.acc_name = "Christopher"
+			g.mode = "ffa"
+			g.ffa_n = 8
+			g.foe_cls = []
+			g.begin()
+			if g.state != "play":
+				g.start_round()
+			etapa = 1
+			frames = 6
+		1:
+			if frames == 60:
+				salvar("cartas_r1")
+				g.get_viewport().warp_mouse(g.UIC.card_rect(g, 1).get_center())
+			if frames == 80:
+				salvar("cartas_hover")
+				g.choose_card(0)
+				etapa = 2
+				frames = 6
+		2:
+			# simula 3 rodadas para ter build e conjuntos
+			if g.card_open and g.card_pick >= 0:
+				return false
+			if frames == 20:
+				for i in range(3):
+					g.start_card_round()
+					if g.card_open:
+						g.choose_card(randi() % g.card_opts.size())
+						g.card_open = false
+				# você em último (vê 4 cartas), um bot na liderança (coroa) e um evento no round
+				for i in range(1, g.P.size()):
+					g.P[i].pts = 3 + i
+				g.P[0].pts = 0
+				g.start_card_round()
+				if g.evento.is_empty() and not g.CARD_EVENTS.is_empty():
+					g.evento = g.CARD_EVENTS[0]
+					g.ev_mods = g.evento.get("efeitos", {})
+				etapa = 3
+				frames = 6
+		3:
+			if frames == 60:
+				g.get_viewport().warp_mouse(g.UIC.card_rect(g, 2).get_center())
+			if frames == 80:
+				salvar("cartas_r4")
+				g.choose_card(0)
+			if frames == 120:
+				salvar("hud_cartas")
+				# vitrine: uma maldita, uma lendária e uma rara lado a lado
+				g.card_opts = ["voto_do_relampago", "coringa", "gatilho_duplo"].map(func(id): return g.card_by_id(id))
+				g.card_open = true
+				g.card_pick = -1
+				g.card_anim = 0.0
+				g.card_t = 0.0
+				g.get_viewport().warp_mouse(Vector2(5, 5))
+			if frames == 180:
+				salvar("cartas_raras")
+				return true
+	return false

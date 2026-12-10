@@ -79,6 +79,7 @@ const Fighter := preload("res://nucleo/lutador.gd")
 var P: Array = []
 # ---- todos contra todos (mode "ffa")
 const UIC := preload("res://interface/ui_cards.gd")
+const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjuntos, eventos e coroa
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
@@ -110,10 +111,17 @@ var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (u
 var pings: Array = []          # pings na tela (nucleo/pings.gd)
 var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
+var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
+var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
+var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round para todos
+var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
+var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
+var evento_ant := ""            # evento do round anterior (não repete)
+var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
 var card_open := false         # escolhendo carta (o jogo fica parado)
-var card_opts: Array = []      # 3 cartas oferecidas ao jogador
+var card_opts: Array = []      # cartas oferecidas ao jogador (3; o último colocado vê 4)
 var card_t := 0.0
 var card_rolls := 0            # "rolar de novo" restantes
 var card_pick := -1            # carta escolhida (animação)
@@ -837,29 +845,18 @@ func apply_balance() -> void:
 
 # ---------------------------------------------------------------- cartas (todos contra todos)
 func load_cards() -> String:
-	CARDS = []
-	CARD_CFG = {}
-	var f := FileAccess.open(CARDS_PATH, FileAccess.READ)
-	if f == null:
-		return "Falta data/cartas.json"
-	var js := JSON.new()
-	if js.parse(f.get_as_text()) != OK:
-		return "cartas.json: erro na linha %d (%s)" % [js.get_error_line(), js.get_error_message()]
-	if typeof(js.data) != TYPE_DICTIONARY:
-		return "cartas.json: formato inválido"
-	CARD_CFG = js.data.get("config", {})
-	for c in js.data.get("cartas", []):
-		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
-			CARDS.append(c)
-	return ""
+	return CARTAS.carregar(self, CARDS_PATH)
 
 
 func ccfg(k: String, def: float) -> float:
 	return float(CARD_CFG.get(k, def))
 
 
+# bônus de carta do lutador (cartas + conjuntos) somado ao evento do round, que vale para todos
 func modv(m, k: String) -> float:
-	return float(m.mods.get(k, 0.0)) if m != null else 0.0
+	if m == null:
+		return 0.0
+	return float(m.mods.get(k, 0.0)) + (float(ev_mods.get(k, 0.0)) if mode == "ffa" else 0.0)
 
 
 func card_by_id(id: String) -> Dictionary:
@@ -869,42 +866,20 @@ func card_by_id(id: String) -> Dictionary:
 	return {}
 
 
-# sorteia 3 cartas diferentes que o lutador ainda não tem (lendárias ficam mais comuns nas rodadas finais)
-func roll_cards(m: Fighter) -> Array:
-	var pesos: Dictionary = CARD_CFG.get("peso_raridade", {"comum": 60, "rara": 30, "lendaria": 10})
-	var pool: Array = CARDS.filter(func(c): return not m.cards.has(str(c["id"])) and (not c.has("herois") or c["herois"].has(m.cls)))
-	var out: Array = []
-	for i in range(3):
-		if pool.is_empty():
-			break
-		var tot := 0.0
-		var w: Array = []
-		for c in pool:
-			var r := str(c.get("raridade", "comum"))
-			var pw := float(pesos.get(r, 10))
-			if r == "lendaria":
-				pw *= 1.0 + 0.5 * maxf(0.0, rodada - 1)
-			w.append(pw)
-			tot += pw
-		var x := randf() * tot
-		var k := 0
-		while k < w.size() - 1 and x > w[k]:
-			x -= w[k]
-			k += 1
-		out.append(pool[k])
-		pool.remove_at(k)
-	return out
+# sorteia as cartas oferecidas (regras em nucleo/cartas.gd)
+func roll_cards(m: Fighter, quantas: int = 3) -> Array:
+	return CARTAS.sortear(self, m, quantas)
 
 
 func apply_card(m: Fighter, c: Dictionary) -> void:
 	m.cards.append(str(c["id"]))
-	var ef: Dictionary = c.get("efeitos", {})
-	for k in ef:
-		m.mods[k] = float(m.mods.get(k, 0.0)) + float(ef[k])
-		if k == "vida":
-			var add: float = CLS[m.cls]["hp"] * float(ef[k])
-			m.maxhp += add
-			m.hp = minf(m.maxhp, m.hp + maxf(0.0, add))
+	CARTAS.recalcular(self, m)
+	# Coringa: puxa cartas surpresa da pilha
+	var extra := int(c.get("efeitos", {}).get("coringa", 0))
+	if extra > 0:
+		var puxadas := CARTAS.puxar_surpresa(self, m, extra)
+		if m == P[0] and not puxadas.is_empty():
+			fx.banner("CORINGA: " + " + ".join(puxadas.map(func(p): return str(p.get("nome", "")).to_upper())), Color(0.85, 0.55, 1.0), 22, 2.2, 330.0)
 	if m == P[0]:
 		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
 		if str(c.get("raridade", "")) == "lendaria":
@@ -938,18 +913,27 @@ func start_card_round() -> void:
 					m.cd[k] = 0.0
 			m.chg.clear()
 		spawn_ring = false
+	# evento do round (vale para todos) e coroa do líder
+	CARTAS.sortear_evento(self)
+	CARTAS.escolher_coroa(self)
 	for m in P:
 		if m == P[0] and not m.bot:
 			continue
-		var opts := roll_cards(m)
+		var opts := roll_cards(m, CARTAS.quantas_ofertas(self, m))
 		if not opts.is_empty():
-			apply_card(m, opts[randi() % opts.size()])
+			apply_card(m, CARTAS.escolha_do_bot(self, m, opts))
+		CARTAS.bonus_de_round(self, m)
 	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
+	if not evento.is_empty():
+		fx.banner("EVENTO: " + str(evento.get("nome", "")).to_upper(), UIC.arr_col(evento.get("cor", []), Color(0.94, 0.7, 0.29)), 26, 1.6, 140.0)
+	if crown != null:
+		fx.banner("%s USA A COROA  ·  DERRUBE PARA +%d PTS" % [crown.pname.to_upper(), int(ccfg("pontos_por_derrubar_coroa", 2))], Color(1.0, 0.85, 0.35), 18, 1.6, 330.0)
 	snap_cam()
 	if P[0].bot:
 		return
-	card_opts = roll_cards(P[0])
+	card_opts = roll_cards(P[0], CARTAS.quantas_ofertas(self, P[0]))
 	if card_opts.is_empty():
+		CARTAS.bonus_de_round(self, P[0])
 		return
 	card_open = true
 	card_t = 0.0
@@ -990,6 +974,7 @@ func choose_card(i: int) -> void:
 	card_pick = i
 	card_anim = 0.0
 	apply_card(P[0], card_opts[i])
+	CARTAS.bonus_de_round(self, P[0])
 	sfx.play("lockin")
 	var c: Dictionary = card_opts[i]
 	fx.banner(str(c.get("nome", "")).to_upper(), UIC.rar_col(str(c.get("raridade", "comum"))), 30, 1.2, 200.0)
@@ -1000,7 +985,7 @@ func reroll_cards() -> void:
 	if not card_open or card_pick >= 0 or card_rolls <= 0:
 		return
 	card_rolls -= 1
-	card_opts = roll_cards(P[0])
+	card_opts = roll_cards(P[0], card_opts.size())   # o último colocado continua vendo 4
 	card_anim = 0.0
 	sfx.play("select")
 
@@ -2805,10 +2790,14 @@ func upd(m: Fighter, dt: float) -> void:
 	var oy := m.y
 	var haste := 1.0 + modv(m, "recarga")
 	for k in m.cd:
-		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + (modv(m, "recarga_dash") if k == "s" else 0.0)))
+		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + modv(m, "recarga_dash" if k == "s" else "recarga_" + k)))
 	step_charges(m, dt)
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		m.hp = minf(m.maxhp, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
+	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
+		# cartas malditas: sangra devagar, mas nunca mata (para em 1 de vida)
+		m.hp = maxf(1.0, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
+	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		m.hp = minf(m.maxhp, m.hp + m.maxhp * m.regen * dt)
 	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t"]:
@@ -2913,6 +2902,7 @@ func upd(m: Fighter, dt: float) -> void:
 		elif m.lock <= 0.0 or m.blk:
 			var cd0: Dictionary = m.cd.duplicate()
 			var u0 := m.ult
+			CARTAS.travar_skills(self, m)
 			SK[m.cls].act(self, m)
 			# descobre qual skill saiu (a recarga subiu ou a ult foi gasta)
 			if m.ult < u0 - 1.0 or float(m.cd.get("r", 0.0)) > float(cd0.get("r", 0.0)):
@@ -3279,6 +3269,10 @@ func begin() -> void:
 	zone_anim = 1.0
 	card_rolls = int(ccfg("rolar_de_novo", 2))
 	round_end_t = -1.0
+	evento = {}
+	ev_mods = {}
+	evento_ant = ""
+	crown = null
 	if mode == "ffa":
 		team_kills = []
 		team_kills.resize(ffa_n)
@@ -4939,6 +4933,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
 	UI.name_tag(self, m, is_player, a)
+	if m == crown and mode == "ffa":
+		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
 	world_begin()
 
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
@@ -5223,6 +5219,7 @@ func draw_text(s: String, pos: Vector2, size: int, col: Color, align: Horizontal
 	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
 
 func _draw() -> void:
+	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
 	var in_fight := state == "play" or state == "over" or state == "editor"
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))

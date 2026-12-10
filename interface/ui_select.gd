@@ -267,6 +267,7 @@ static func draw_top(g, mp: Vector2) -> void:
 		var r := mode_rect(i)
 		var on: bool = g.mode == MODES[i]
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		var shape := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(8, 0), Vector2(r.position.x, r.end.y)])
 		g.draw_colored_polygon(shape, TEAL.darkened(0.35) if on else (Color(0.06, 0.16, 0.19) if hov else Color(0.03, 0.09, 0.11, 0.9)))
 		g.draw_polyline(shape + PackedVector2Array([shape[0]]), CREAM if on else Color(TEAL, 0.45), 2.0)
@@ -470,6 +471,7 @@ static func draw_roster(g, cls: String, mp: Vector2) -> void:
 		var r := card_rect(g, i)
 		var sel: bool = c3 == cls
 		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
 		var up := -6.0 if sel else (-3.0 if hov else 0.0)
 		var sl := 10.0
 		var pts := PackedVector2Array([r.position + Vector2(sl, up), Vector2(r.end.x, r.position.y + up), Vector2(r.end.x - sl, r.end.y + up), Vector2(r.position.x, r.end.y + up)])

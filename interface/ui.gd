@@ -98,6 +98,7 @@ static func flourish(g, c: Vector2, side: float, col: Color) -> void:
 # botão no estilo "gravado em ouro": fundo escuro translúcido, cantos chanfrados, contorno dourado fino
 # duplo, enfeites nas pontas e brilho quente quando o mouse está em cima (ou é o botão principal)
 static func ornate_button(g, r: Rect2, label: String, size: int, hot: bool, enabled: bool = true, primary: bool = false) -> void:
+	hov(g, r, hot and enabled)
 	var t := Time.get_ticks_msec() / 1000.0
 	var ch := minf(7.0, r.size.y * 0.25)
 	var pts := PackedVector2Array([r.position + Vector2(ch, 0), Vector2(r.end.x - ch, r.position.y), Vector2(r.end.x, r.position.y + ch),
@@ -337,6 +338,11 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_circle(bc, 8.0, Color(0.05, 0.05, 0.09, 0.95))
 		g.draw_arc(bc, 8.0, 0.0, TAU, 16, GOLD if n > 0 else Color(0.4, 0.42, 0.5), 1.5)
 		text(g, str(n), bc + Vector2(-8.0, 4.0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+	# cartas de especialista (todos contra todos): skill travada ganha um X
+	if idx in [0, 1, 2] and g.modv(m, "trava_" + ["b", "q", "e"][idx]) > 0.0:
+		g.draw_circle(c, r, Color(0.05, 0.02, 0.03, 0.85))
+		g.draw_line(c + Vector2(-r * 0.45, -r * 0.45), c + Vector2(r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
+		g.draw_line(c + Vector2(r * 0.45, -r * 0.45), c + Vector2(-r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 	if compact:
 		# só a tecla, num selinho embaixo do botão (o nome da skill aparece passando o mouse)
 		var kr := Rect2(c.x - 13.0, c.y + r - 3.0, 26.0, 11.0)
@@ -530,13 +536,14 @@ static func embers(g, t: float, n: int = 46, area: Rect2 = Rect2(0, 0, 960, 600)
 
 
 # engrenagem de configurações
-static func gear(g, r: Rect2, hov: bool) -> void:
+static func gear(g, r: Rect2, hov_on: bool) -> void:
+	hov(g, r, hov_on)
 	var c := r.get_center()
 	var rad := minf(r.size.x, r.size.y) * 0.5
-	var col := Color(1, 0.85, 0.5) if hov else Color(0.85, 0.75, 0.6)
-	g.draw_rect(r, Color(0.2, 0.12, 0.08, 0.85) if hov else Color(0.06, 0.05, 0.06, 0.75))
-	g.draw_rect(r, GOLD_UI if hov else Color(0.45, 0.37, 0.27), false, 1.0)
-	var t := Time.get_ticks_msec() / 1000.0 if hov else 0.0
+	var col := Color(1, 0.85, 0.5) if hov_on else Color(0.85, 0.75, 0.6)
+	g.draw_rect(r, Color(0.2, 0.12, 0.08, 0.85) if hov_on else Color(0.06, 0.05, 0.06, 0.75))
+	g.draw_rect(r, GOLD_UI if hov_on else Color(0.45, 0.37, 0.27), false, 1.0)
+	var t := Time.get_ticks_msec() / 1000.0 if hov_on else 0.0
 	for i in range(8):
 		var a := t * 1.5 + i * TAU / 8.0
 		var d := Vector2(cos(a), sin(a))
@@ -715,3 +722,24 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+
+
+# ---------------------------------------------------------------- som de hover
+# Toda tela chama UI.hov(g, retângulo, mouse_em_cima) ao desenhar um botão/carta. Quando o mouse
+# entra num retângulo novo, toca o som "hover" (uma vez). main.gd chama hover_tick no começo do _draw.
+static var _hov_now := Rect2()
+static var _hov_last := Rect2()
+static var _hov_any := false
+
+
+static func hov(_g, r: Rect2, on: bool) -> void:
+	if on:
+		_hov_now = r
+		_hov_any = true
+
+
+static func hover_tick(g) -> void:
+	if _hov_any and _hov_now != _hov_last and g.settings.get("som_hover", true):
+		g.sfx.play("hover")
+	_hov_last = _hov_now if _hov_any else Rect2()
+	_hov_any = false

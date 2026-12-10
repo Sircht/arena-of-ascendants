@@ -182,6 +182,7 @@ static func wheel(g, dir: int) -> void:
 
 static func button_look(g, r: Rect2, label: String, on: bool, mp: Vector2) -> void:
 	var hov := r.has_point(mp)
+	UI.hov(g, r, hov)   # som de hover
 	g.draw_rect(r, Color(0.25, 0.32, 0.75) if on else (Color(0.16, 0.18, 0.28) if hov else Color(0.09, 0.1, 0.16)))
 	g.draw_rect(r, Color.WHITE if on else Color(0.35, 0.4, 0.6), false, 1.0)
 	UI.text(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 4.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)

@@ -133,6 +133,12 @@ var cards: Array = []          # ids das cartas escolhidas
 var zone_t := 0.0              # fora da zona: tempo até o próximo dano
 var pts := 0                   # pontos da partida
 var rwins := 0                 # rounds vencidos
+var voltas := 0                # cartas "volta da morte" já usadas neste round
+var burn_t := 0.0              # queimadura (cartas): tempo que falta
+var burn_dps := 0.0            # queimadura: dano por segundo
+var burn_tick := 0.0           # queimadura: tempo até o próximo dano
+var burn_by = null             # queimadura: quem pôs fogo (leva o abate)
+var nemesis = null             # quem te derrubou por último (carta Vingança dá dano extra nele)
 
 # ---- boneco de treino (medidor de DPS)
 var dummy := false             # é o boneco de treino
