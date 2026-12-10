@@ -59,10 +59,10 @@ func _process(_dt: float) -> bool:
 	smoke()
 	check_pocao_buffs()
 	check_market()
+	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")

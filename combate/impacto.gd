@@ -125,27 +125,6 @@ static func cura(g, t, valor: float) -> void:
 	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 16)
 
 
-# queda no 3x3 / ffa: explosão, som de abate e banners (a sequência g.streak_n já foi contada pela regra)
-static func morte(g, t, killer, helpers: Array) -> void:
-	g.fx.burst(t.x, t.y - 14.0, g.UI.CLS_COL[t.cls], 24, 300.0, 0.6, 3.0)
-	g.fx.ring(t.x, t.y + 10.0, 80.0, Color(1, 0.9, 0.5), 0.5, 5.0)
-	g.sfx.bias = g.dist_db(t.x, t.y)
-	g.sfx.play("kill")
-	if killer == g.P[0]:
-		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
-		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
-		g.fx.slow(0.4, 0.3)
-		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
-		g.fx.add_shake(8.0)
-		g.sfx.play("killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
-	elif helpers.has(g.P[0]):
-		g.fx.banner("ASSISTÊNCIA", Color(0.6, 0.9, 1.0), 26, 0.9, 170.0)
-	elif t == g.P[0]:
-		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
-		g.fx.screen(Color(0.4, 0, 0), 0.5)
-		g.sfx.play("round_lose", -4.0)
-
-
 # ---------------------------------------------------------------- cartas (todos contra todos)
 # carta "volta da morte": o golpe fatal não derrubou
 static func volta_da_morte(g, t) -> void:
@@ -177,3 +156,25 @@ static func queda_cartas(g, t, killer, ev: Dictionary) -> void:
 			g.sfx.play("round_win", -6.0)
 		elif t == g.P[0]:
 			g.fx.banner("PERDEU A COROA", Color(1.0, 0.6, 0.4), 28, 1.2, 240.0)
+
+
+# queda no 3x3 / ffa: explosão, som de abate e banners (a sequência g.streak_n já foi contada pela regra)
+static func morte(g, t, killer, helpers: Array) -> void:
+	g.fx.burst(t.x, t.y - 14.0, g.UI.CLS_COL[t.cls], 24, 300.0, 0.6, 3.0)
+	g.fx.ring(t.x, t.y + 10.0, 80.0, Color(1, 0.9, 0.5), 0.5, 5.0)
+	g.sfx.bias = g.dist_db(t.x, t.y)
+	g.sfx.play("kill")
+	if killer == g.P[0]:
+		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
+		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
+		g.fx.slow(0.4, 0.3)
+		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
+		g.fx.add_shake(8.0)
+		g.sfx.play("killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
+	elif helpers.has(g.P[0]):
+		g.fx.banner("ASSISTÊNCIA", Color(0.6, 0.9, 1.0), 26, 0.9, 170.0)
+	elif t == g.P[0]:
+		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
+		g.fx.screen(Color(0.4, 0, 0), 0.5)
+		g.sfx.play("round_lose", -4.0)
+
