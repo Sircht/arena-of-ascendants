@@ -2873,34 +2873,7 @@ func upd(m: Fighter, dt: float) -> void:
 					m.push_list.append(f)
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
 	elif not busy:
-		var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
-		if m.buff_vel_t > 0.0:
-			sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
-		if m.rage_t > 0.0:
-			sp *= 1.0 + float(sk(m, "r").get("velocidade_extra", 0.15))
-		if m.lock > 0.0:
-			sp *= m.lmv
-		if m.slow > 0.0:
-			sp *= 0.5
-		if m.blk:
-			sp *= 0.5
-		if m.root > 0.0:
-			sp = 0.0
-		if m.ch > 0.0:
-			sp *= 0.6
-		# aceleração curtinha: chega na velocidade máxima em ~0,06 s e para em ~0,04 s.
-		# Tira o "tranco" do começo e do fim do passo sem deixar o controle mole.
-		var l := hyp(m.mx, m.my)
-		var wx := m.mx / l if l > 0.0 else 0.0
-		var wy := m.my / l if l > 0.0 else 0.0
-		var rate := (1.0 / 0.06) if l > 0.0 else (1.0 / 0.04)
-		if wx * m.sx + wy * m.sy < 0.0:
-			rate *= 2.0  # virar para o lado oposto é ainda mais rápido
-		var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
-		m.sx = sv.x
-		m.sy = sv.y
-		m.x += m.sx * sp * dt
-		m.y += m.sy * sp * dt
+		andar(m, dt)
 		if m.ps and m.cd["s"] <= 0.0 and m.root <= 0.0:
 			do_shift(m)
 		elif m.lock <= 0.0 or m.blk:
@@ -2916,15 +2889,7 @@ func upd(m: Fighter, dt: float) -> void:
 					if float(m.cd.get(k, 0.0)) > float(cd0.get(k, 0.0)) + 0.01:
 						m.last_cast = k
 						break
-	for w in walls:
-		var dx: float = m.x - w["x"]
-		var dy: float = m.y - w["y"]
-		var dd := hyp(dx, dy)
-		if dd < w["r"] + 14.0 and dd > 0.0:
-			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
-			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
-	for r in obstacles:
-		push_out(m, r, 14.0)
+	colidir_cenario(m)
 	for f in P:
 		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
 			continue
@@ -2941,6 +2906,53 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.dash <= 0.0 and hyp(m.vx, m.vy) > 120.0 and randf() < 0.12:
 		fx.burst(m.x, m.y + 14.0, Color(0.75, 0.68, 0.58, 0.8), 1, 30.0, 0.3, 2.5)
 	sfx.bias = 0.0
+
+
+# andar com WASD (m.mx, m.my): velocidade do herói com lentidão, bloqueio, buffs etc. e aceleração curtinha.
+# Usado pela simulação (upd) e pela previsão do convidado na rede (rede/net.gd), por isso fica separado:
+# mudou o jeito de andar aqui, a previsão online acompanha sozinha.
+func andar(m: Fighter, dt: float) -> void:
+	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
+	if m.buff_vel_t > 0.0:
+		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
+	if m.rage_t > 0.0:
+		sp *= 1.0 + float(sk(m, "r").get("velocidade_extra", 0.15))
+	if m.lock > 0.0:
+		sp *= m.lmv
+	if m.slow > 0.0:
+		sp *= 0.5
+	if m.blk:
+		sp *= 0.5
+	if m.root > 0.0:
+		sp = 0.0
+	if m.ch > 0.0:
+		sp *= 0.6
+	# aceleração curtinha: chega na velocidade máxima em ~0,06 s e para em ~0,04 s.
+	# Tira o "tranco" do começo e do fim do passo sem deixar o controle mole.
+	var l := hyp(m.mx, m.my)
+	var wx := m.mx / l if l > 0.0 else 0.0
+	var wy := m.my / l if l > 0.0 else 0.0
+	var rate := (1.0 / 0.06) if l > 0.0 else (1.0 / 0.04)
+	if wx * m.sx + wy * m.sy < 0.0:
+		rate *= 2.0  # virar para o lado oposto é ainda mais rápido
+	var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
+	m.sx = sv.x
+	m.sy = sv.y
+	m.x += m.sx * sp * dt
+	m.y += m.sy * sp * dt
+
+
+# empurra o lutador para fora das paredes de gelo/pedra (walls) e dos obstáculos do mapa
+func colidir_cenario(m: Fighter) -> void:
+	for w in walls:
+		var dx: float = m.x - w["x"]
+		var dy: float = m.y - w["y"]
+		var dd := hyp(dx, dy)
+		if dd < w["r"] + 14.0 and dd > 0.0:
+			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
+			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
+	for r in obstacles:
+		push_out(m, r, 14.0)
 
 
 # ---------------------------------------------------------------- bot
