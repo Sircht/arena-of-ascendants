@@ -73,6 +73,7 @@ const COLOSSUS_SIZE := 1.4
 const REFS := HEROIS.ALTURA_REF
 const FILTRO_PX := preload("res://mundo/filtro_pixel.gd")
 const ZONA_VIS := preload("res://mundo/zona_visual.gd")
+const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const Fighter := preload("res://nucleo/lutador.gd")
@@ -1127,38 +1128,12 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 
 func draw_buffs() -> void:
 	for b in buffs:
-		if bool(b.get("ativo", false)):
-			draw_buff(b)
+		draw_buff(b)   # apagado também: mostra o pedestal e quanto falta para voltar
 
 
+# desenho do pedestal e do ícone: mundo/buffs_visual.gd
 func draw_buff(b: Dictionary) -> void:
-	var tipo := str(b.get("tipo", ""))
-	var c := Vector2(float(b["x"]), float(b["y"]))
-	var col := Color(1, 0.55, 0.25) if tipo == "dano" else (Color(0.4, 0.85, 1.0) if tipo == "vel" else Color(0.4, 0.9, 0.5))
-	var bob := sin(gtime * 3.0 + c.x * 0.01) * 3.0
-	# anel no chão
-	draw_set_transform(c + Vector2(0, 6), 0.0, Vector2(1.0, 0.45))
-	draw_arc(Vector2.ZERO, 20.0, 0.0, TAU, 24, Color(col, 0.8), 2.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	var p := c + Vector2(0, -14.0 + bob)
-	# ícone PNG se existir (assets/ui/icones/buff_<tipo>.png), senão desenho por código
-	var tex = ui_tex("res://assets/ui/icones/buff_%s.png" % tipo)
-	if tex != null:
-		var sz := Vector2(28, 28)
-		draw_texture_rect(tex, Rect2(p - sz * 0.5, sz), false)
-		return
-	match tipo:
-		"dano":
-			draw_line(p + Vector2(0, 12), p + Vector2(0, -12), col, 4.0)
-			draw_line(p + Vector2(-8, -2), p + Vector2(8, -2), col, 3.0)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-4, 12), p + Vector2(4, 12), p + Vector2(0, 18)]), col.darkened(0.2))
-		"vel":
-			for k in range(2):
-				var y0 := p.y + 10.0 - k * 10.0
-				draw_colored_polygon(PackedVector2Array([Vector2(p.x, y0 - 8), Vector2(p.x - 8, y0 + 2), Vector2(p.x + 8, y0 + 2)]), col)
-		"regen":
-			draw_circle(p + Vector2(0, 2), 8.0, col)
-			draw_colored_polygon(PackedVector2Array([Vector2(p.x, -12), Vector2(p.x - 8, 2), Vector2(p.x + 8, 2)]), col)
+	BUFF_VIS.draw_ponto(self, b, gtime, float(buffs_cfg().get("respawn", 25.0)))
 
 
 func ffa_alive() -> Array:
@@ -5627,6 +5602,8 @@ func _draw() -> void:
 		else:
 			draw_fighter(it[1], it[1] == P[0])
 	_zone_arrow()
+	for m in order:
+		BUFF_VIS.draw_pegou(self, m, buffs_cfg())   # efeito de quem acabou de pegar um buff
 	for m in order:
 		draw_bubble(m, m == P[0])
 	for p in proj:
