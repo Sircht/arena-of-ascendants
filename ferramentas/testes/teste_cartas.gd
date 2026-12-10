@@ -328,6 +328,34 @@ static func rodar(sim) -> Array:
 		falha.call("meteoro: vida %.0f -> %.0f (perto) e %.0f -> %.0f (longe)" % [vida_a, a.hp, vida_b, b.hp])
 	sim.meteoros = []
 
+	# 21. Pele de Magma: metade do dano do meteoro; Ímã de Ouro: abre o baú na metade do tempo
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.y = a.y + 2000.0
+	b.x = a.x
+	sim.apply_card(a, sim.card_by_id("pele_de_magma"))
+	var vida_magma: float = a.hp
+	sim.meteoros = [{"x": a.x, "y": a.y, "t": 0.0}]
+	CARTAS.meteoros_passo(sim, sim.ccfg("meteoro_aviso", 1.3) + 0.05)
+	var tirou: float = vida_magma - a.hp
+	var cheio: float = a.maxhp * sim.ccfg("meteoro_dano", 0.18) * (1.0 - sim.modv(a, "resistencia"))
+	if absf(tirou - cheio * 0.5) > 1.0:
+		falha.call("Pele de Magma: meteoro tirou %.1f (esperado %.1f)" % [tirou, cheio * 0.5])
+	a.mods = {}
+	a.cards = []
+	sim.apply_card(a, sim.card_by_id("ima_de_ouro"))
+	var a_antes: int = a.cards.size()
+	sim.bau = {"x": a.x, "y": a.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	var abrir2: float = sim.ccfg("bau_segundos_para_abrir", 2.5)
+	for i in range(int(abrir2 * 0.5 / 0.1) + 2):
+		CARTAS.bau_passo(sim, 0.1)
+	if not sim.bau.is_empty() or a.cards.size() != a_antes + 1:
+		falha.call("Ímã de Ouro não abriu o baú na metade do tempo")
+	sim.bau = {}
+	sim.meteoros = []
+
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
 	sim.adm["god"] = adm_god

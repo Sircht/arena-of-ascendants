@@ -472,7 +472,7 @@ static func bau_passo(g, dt: float) -> void:
 		if b["quem"] != em_cima[0]:
 			b["quem"] = em_cima[0]
 			b["abre"] = 0.0
-		b["abre"] = float(b["abre"]) + dt
+		b["abre"] = float(b["abre"]) + dt * (1.0 + g.modv(em_cima[0], "bau_rapido"))   # carta Ímã de Ouro
 		if b["abre"] >= g.ccfg("bau_segundos_para_abrir", 2.5):
 			_abrir_bau(g, em_cima[0])
 	else:

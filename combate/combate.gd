@@ -63,6 +63,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			IMPACTO.critico(g, t)
 		# fúria (pouca vida), caçador de coroa, vingança e dano por skill (cartas de especialista)
 		n *= CARTAS.mult_ataque(g, s, t, hsrc)
+	# carta Pele de Magma: menos dano da zona e dos meteoros (evento)
+	if hsrc in ["zona", "meteoro"] and not t.mods.is_empty():
+		n *= maxf(0.0, 1.0 - g.modv(t, "resiste_ambiente"))
 	# carta de resistência e fúria (ult do Brom): bate mais forte e apanha menos
 	if not t.mods.is_empty() and o.get("src", "") != "zona":
 		n *= maxf(0.2, 1.0 - g.modv(t, "resistencia"))
