@@ -985,7 +985,7 @@ func reroll_cards() -> void:
 	if not card_open or card_pick >= 0 or card_rolls <= 0:
 		return
 	card_rolls -= 1
-	card_opts = roll_cards(P[0])
+	card_opts = roll_cards(P[0], card_opts.size())   # o último colocado continua vendo 4
 	card_anim = 0.0
 	sfx.play("select")
 

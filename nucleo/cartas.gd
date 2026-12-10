@@ -208,7 +208,8 @@ static func escolher_coroa(g) -> void:
 		return
 	var order: Array = g.P.duplicate()
 	order.sort_custom(func(a, b): return g.ffa_better(a, b))
-	if order[0].pts > 0 and (order.size() < 2 or order[0].pts > order[1].pts):
+	# mesmo desempate do placar (pontos, rounds vencidos, abates): só não tem coroa se empatar em tudo
+	if order[0].pts > 0 and (order.size() < 2 or g.ffa_better(order[0], order[1])):
 		g.crown = order[0]
 
 
@@ -289,8 +290,9 @@ static func segurar_morte(g, t) -> bool:
 		return false
 	t.voltas += 1
 	t.hp = t.maxhp * g.ccfg("segunda_chance_vida", 0.35)
-	t.inv = maxf(t.inv, 1.2)
-	t.imm = maxf(t.imm, 1.2)
+	var prot: float = g.ccfg("segunda_chance_invulneravel", 1.2)
+	t.inv = maxf(t.inv, prot)
+	t.imm = maxf(t.imm, prot)
 	return true
 
 
