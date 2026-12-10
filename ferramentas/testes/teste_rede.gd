@@ -39,6 +39,13 @@ static func rodar() -> Array:
 	if e.size() != 6 or not is_equal_approx(float(e[0]), 0.5) or not is_equal_approx(float(e[2]), 300.0):
 		falha.call("entrada normal foi alterada: %s" % str(e))
 
+	# número do comando (previsão de movimento)
+	testes += 1
+	if V.limpar_seq(-1) != -1 or V.limpar_seq(1.5) != -1 or V.limpar_seq("7") != -1 or V.limpar_seq(null) != -1:
+		falha.call("número de comando inválido passou")
+	if V.limpar_seq(0) != 0 or V.limpar_seq(12345) != 12345:
+		falha.call("número de comando válido foi recusado")
+
 	# spam: 30 apertos em 1 s, só 12 passam; depois de 1 s volta a passar
 	testes += 1
 	var estado := {}
