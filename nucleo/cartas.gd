@@ -457,6 +457,7 @@ static func _abrir_bau(g, m) -> void:
 	if m == g.P[0] and not m.bot:
 		g.fx.banner("BAÚ: " + nome, Color(1.0, 0.8, 0.35), 26, 2.0, 200.0)
 		g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + ganhou.size()
+		g.mstats["baus"] = int(g.mstats.get("baus", 0)) + 1
 	else:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
 	g.sfx.play("bau_abre")
