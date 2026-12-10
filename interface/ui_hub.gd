@@ -12,6 +12,9 @@ const UICITY := preload("res://interface/ui_city.gd")
 # a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
 const TABS := ["jogar", "herois", "perfil", "conquistas", "cidade"]
 const TAB_NAMES := ["JOGAR", "HERÓIS", "PERFIL", "CONQUISTAS", "CIDADE"]
+# CIDADE DESLIGADA por enquanto (pedido do Christopher): a aba some e a tecla 5 não abre.
+# O código da cidade continua todo aqui; para voltar, troque para true.
+const CIDADE_LIGADA := false
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const WIN := Color(0.35, 0.85, 0.5)
@@ -19,6 +22,10 @@ const LOSS := Color(0.95, 0.38, 0.35)
 
 
 # ---------------------------------------------------------------- áreas clicáveis
+# abas que aparecem no hub (sem a cidade quando ela está desligada)
+static func tabs() -> Array:
+	return TABS if CIDADE_LIGADA else TABS.filter(func(t): return t != "cidade")
+
 static func tab_rect(i: int) -> Rect2:
 	return Rect2(190.0 + i * 100.0, 18.0, 94.0, 34.0)
 
@@ -81,9 +88,9 @@ static func toast(g, s: String) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
-	for i in range(TABS.size()):
+	for i in range(tabs().size()):
 		if tab_rect(i).has_point(mp):
-			set_tab(g, TABS[i])
+			set_tab(g, tabs()[i])
 			g.sfx.play("click")
 	if logout_rect().has_point(mp):
 		g.logout()
@@ -159,6 +166,8 @@ static func rematch(g) -> void:
 
 
 static func set_tab(g, tab: String) -> void:
+	if not tab in tabs():
+		return
 	if tab == "herois" and g.hub_tab != "herois":
 		UIHE.open(g)
 	g.hub_tab = tab
@@ -295,9 +304,9 @@ static func draw(g) -> void:
 	else:
 		UIS.bg(g, UI.CLS_COL.get(fav, GOLD))
 		UIS.logo(g)
-	for i in range(TABS.size()):
+	for i in range(tabs().size()):
 		var r := tab_rect(i)
-		var on: bool = g.hub_tab == TABS[i]
+		var on: bool = g.hub_tab == tabs()[i]
 		var shape := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(8, 0), Vector2(r.position.x, r.end.y)])
 		if on:
 			g.draw_polygon(shape, PackedColorArray([Color(0.45, 0.12, 0.08), Color(0.45, 0.12, 0.08), Color(0.22, 0.05, 0.04), Color(0.22, 0.05, 0.04)]))
@@ -307,7 +316,7 @@ static func draw(g) -> void:
 		if on:
 			UI.gem(g, Vector2(r.get_center().x, r.end.y + 1), 5.0, GOLD)
 			UI.gem(g, Vector2(r.get_center().x, r.end.y + 1), 2.5, Color(0.8, 0.15, 0.1))
-		UI.text(g, TAB_NAMES[i], Vector2(r.position.x, r.position.y + 23), 14, GOLD if on else Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		UI.text(g, TAB_NAMES[TABS.find(tabs()[i])], Vector2(r.position.x, r.position.y + 23), 14, GOLD if on else Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
 	account_chip(g, fav, mp)
 	if city:
 		pass
@@ -481,7 +490,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 		UI.text(g, "K/D/A %d/%d/%d  ·  +%d XP" % [int(h.get("k", 0)), int(h.get("d", 0)), int(h.get("a", 0)), int(h.get("xp", 0))],
 			Vector2(c2.position.x + 96, c2.position.y + 94), 11, Color(0.6, 0.75, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 190.0)
 		big_button(g, rematch_rect(), "REVANCHE (R)", mp, true, 13)
-	UI.text(g, "1 jogar  |  2 heróis  |  3 perfil  |  4 conquistas  |  5 cidade  |  M troca modo  |  ENTER joga  |  R revanche  |  T treino", Vector2(16, 590), 10, Color(0.7, 0.72, 0.82))
+	UI.text(g, ("1 jogar  |  2 heróis  |  3 perfil  |  4 conquistas  |  " + ("5 cidade  |  " if CIDADE_LIGADA else "") + "M troca modo  |  ENTER joga  |  R revanche  |  T treino"), Vector2(16, 590), 10, Color(0.7, 0.72, 0.82))
 
 
 static func draw_profile(g, mp: Vector2) -> void:
