@@ -375,5 +375,14 @@ static func podio_ffa(g) -> void:
 			g.draw_colored_polygon(sh, Color(fc.r * 0.18, fc.g * 0.18, fc.b * 0.18, ka))
 			UIC.outline(g, sh, Color(rc, ka), 1.0)
 			UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, Color(fc.lightened(0.3), ka))
+	# combos secretos da sua build (NOVO = descoberto nesta partida, ainda não está no perfil)
+	if ka > 0.0:
+		var partes: Array = []
+		for cb in UIC.CARTAS.combos_ativos(g, me.cards):
+			var id := str(cb.get("id", ""))
+			var novo: bool = int(g.prof.get("stats", {}).get("combo:" + id, 0)) == 0
+			partes.append(str(cb.get("nome", "")).to_upper() + ("  (NOVO!)" if novo else ""))
+		if not partes.is_empty():
+			UI.text(g, "✦ COMBOS: " + "  ·  ".join(partes), Vector2(0, 552), 12, Color(0.95, 0.65, 1.0, ka), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	if g.msg_t > 0.35:
-		UI.text(g, "ESPAÇO continua", Vector2(0, 560), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		UI.text(g, "ESPAÇO continua", Vector2(0, 574), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
