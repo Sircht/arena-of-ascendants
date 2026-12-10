@@ -393,6 +393,39 @@ static func draw_bau(g) -> void:
 		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
+# evento Chuva de Meteoros: aviso no chão que enche e a pedra em chamas descendo
+static func draw_meteoros(g, chao: bool) -> void:
+	var aviso: float = g.ccfg("meteoro_aviso", 1.3)
+	var raio: float = g.ccfg("meteoro_raio", 70.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	for mt in g.meteoros:
+		var k := clampf(float(mt["t"]) / aviso, 0.0, 1.0)
+		var c := Vector2(float(mt["x"]), float(mt["y"]))
+		if chao:
+			# aviso: círculo vermelho piscando que enche até a pedra cair, com mira no meio
+			var pisca := 0.6 + 0.4 * sin(t * (10.0 + k * 20.0))
+			g.draw_set_transform(c, 0.0, Vector2(1.0, 0.55))
+			g.draw_circle(Vector2.ZERO, raio, Color(0.9, 0.15, 0.08, 0.16 + 0.12 * pisca))
+			g.draw_circle(Vector2.ZERO, raio * k, Color(1.0, 0.4, 0.12, 0.30))
+			g.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 40, Color(1.0, 0.45, 0.15, 0.95), 3.0)
+			g.draw_arc(Vector2.ZERO, raio * 0.35, 0.0, TAU, 20, Color(1.0, 0.7, 0.3, 0.8), 2.0)
+			for an in [0.0, PI * 0.5, PI, PI * 1.5]:
+				g.draw_line(Vector2.from_angle(an) * raio * 0.45, Vector2.from_angle(an) * raio * 0.8, Color(1.0, 0.6, 0.25, 0.9), 2.0)
+			g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			continue
+		# a pedra vem do alto, na diagonal, com rastro de fogo
+		var alt := 460.0 * (1.0 - k)
+		var p := c + Vector2(alt * 0.45, -alt)
+		g.draw_circle(p, 26.0, Color(1.0, 0.5, 0.15, 0.18))
+		for j in range(7):
+			var q := p + Vector2(j * 8.0, -j * 17.0)
+			g.draw_circle(q, 15.0 - j * 1.9, Color(1.0, 0.65 - j * 0.07, 0.2, 0.75 - j * 0.09))
+		g.draw_circle(p, 12.0, Color(0.3, 0.2, 0.17))
+		g.draw_circle(p + Vector2(-3, -3), 5.0, Color(0.55, 0.38, 0.3))
+		g.draw_circle(p + Vector2(4, 3), 3.0, Color(0.2, 0.13, 0.11))
+		g.draw_arc(p, 12.0, -0.4, PI * 0.9, 16, Color(1.0, 0.75, 0.35), 3.0)
+
+
 # baú pequeno: corpo de madeira, faixas e fecho dourados. p = base do baú.
 static func _bau_icone(g, p: Vector2, s: float, abre: float) -> void:
 	var w := 26.0 * s

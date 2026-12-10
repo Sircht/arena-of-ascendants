@@ -1,10 +1,10 @@
 extends RefCounted
 # Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
-# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor, baú de cartas e combos secretos. Regras em nucleo/cartas.gd.
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor, baú de cartas, combos secretos e meteoros. Regras em nucleo/cartas.gd.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t"]
 
 
 static func rodar(sim) -> Array:
@@ -295,6 +295,23 @@ static func rodar(sim) -> Array:
 					sem_combo += float(dg[1].get(k0, 0.0))
 		if not is_equal_approx(sim.modv(a, k0), esperado + sem_combo):
 			falha.call("combo '%s' não somou %s: %.3f (esperado %.3f)" % [cb["id"], k0, sim.modv(a, k0), esperado + sem_combo])
+
+	# 20. meteoro: quem está no aviso toma dano quando ele cai; quem está longe não; bot foge do aviso
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.x = a.x + 600.0
+	var vida_a: float = a.hp
+	var vida_b: float = b.hp
+	sim.evento = {}
+	sim.meteoros = [{"x": a.x + 10.0, "y": a.y, "t": 0.0}]
+	if CARTAS.meteoro_perigo(sim, a).x >= 0.0:
+		falha.call("bot não fugiu do aviso de meteoro")
+	CARTAS.meteoros_passo(sim, sim.ccfg("meteoro_aviso", 1.3) + 0.05)
+	if not sim.meteoros.is_empty() or a.hp >= vida_a or b.hp != vida_b:
+		falha.call("meteoro: vida %.0f -> %.0f (perto) e %.0f -> %.0f (longe)" % [vida_a, a.hp, vida_b, b.hp])
+	sim.meteoros = []
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

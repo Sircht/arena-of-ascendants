@@ -49,7 +49,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if t.hp <= 0.0:
 		return res
 	var hsrc := str(o.get("src", ""))
-	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao"]:
+	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao", "meteoro"]:
 		t.hit_src = hsrc
 	elif s != null and s != t:
 		t.hit_src = s.last_cast
@@ -226,7 +226,7 @@ static func morte(g, alvo, atacante) -> void:
 	if killer != null:
 		killer.kills += 1
 		g.team_kills[killer.team] += 1
-	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao"] else "",
+	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao", "meteoro"] else "",
 		"kc": killer.cls if killer != null else "", "vc": t.cls})
 	if g.feed.size() > 5:
 		g.feed.resize(5)

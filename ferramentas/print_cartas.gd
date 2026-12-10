@@ -1,7 +1,7 @@
 extends SceneTree
 # Tira prints da escolha de cartas do TODOS CONTRA TODOS (para revisar o visual sem jogar).
 # Uso: godot --path . -s res://ferramentas/print_cartas.gd -- <pasta> [heroi]
-# Gera cartas_teclado.png (destaque pelo teclado), cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png, hud_cartas.png (com o baú de cartas), cartas_combo.png e podio.png.
+# Gera cartas_teclado.png (destaque pelo teclado), cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png, hud_cartas.png (com o baú de cartas), meteoros.png, cartas_combo.png e podio.png.
 
 var g
 var out := "user://prints"
@@ -91,6 +91,12 @@ func _process(_dt: float) -> bool:
 			if frames == 120:
 				salvar("hud_cartas")
 				g.bau = {}
+				# evento Chuva de Meteoros: dois avisos perto de você
+				var eu = g.P[0]
+				g.meteoros = [{"x": eu.x + 60.0, "y": eu.y - 40.0, "t": 0.9}, {"x": eu.x - 150.0, "y": eu.y + 60.0, "t": 0.4}]
+			if frames == 124:
+				salvar("meteoros")
+				g.meteoros = []
 				# vitrine: uma maldita, uma lendária e uma rara lado a lado
 				g.card_opts = ["voto_do_relampago", "coringa", "gatilho_duplo"].map(func(id): return g.card_by_id(id))
 				# a primeira carta da sua build que pode subir de nível aparece no lugar da última

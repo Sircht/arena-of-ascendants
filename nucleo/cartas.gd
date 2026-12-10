@@ -510,6 +510,57 @@ static func bau_rumo(g, m) -> Vector2:
 	return d.normalized()
 
 
+# ---------------------------------------------------------------- chuva de meteoros (evento)
+# Evento com "meteoros": true. A cada 'meteoro_intervalo' segundos um meteoro mira perto de um lutador
+# vivo: aparece o aviso no chão e, depois de 'meteoro_aviso' segundos, cai tirando 'meteoro_dano'
+# da vida máxima de quem estiver dentro de 'meteoro_raio'. g.meteoros guarda os que estão caindo.
+static func meteoros_passo(g, dt: float) -> void:
+	if g.mode != "ffa":
+		return
+	for mt in g.meteoros:
+		mt["t"] = float(mt["t"]) + dt
+	var aviso: float = g.ccfg("meteoro_aviso", 1.3)
+	for mt in g.meteoros.duplicate():
+		if mt["t"] >= aviso:
+			g.meteoros.erase(mt)
+			_meteoro_cai(g, mt)
+	if not bool(g.evento.get("meteoros", false)) or g.card_open or g.rodada_t < 4.0:
+		return
+	g.meteoro_t -= dt
+	if g.meteoro_t > 0.0:
+		return
+	g.meteoro_t = g.ccfg("meteoro_intervalo", 2.2) * (0.7 + randf() * 0.6)
+	var vivos: Array = g.P.filter(func(o): return o.hp > 0.0)
+	if vivos.is_empty():
+		return
+	var alvo = vivos[randi() % vivos.size()]
+	var off := Vector2.from_angle(randf() * TAU) * randf() * 110.0
+	g.meteoros.append({"x": alvo.x + off.x, "y": alvo.y + off.y, "t": 0.0})
+
+
+static func _meteoro_cai(g, mt: Dictionary) -> void:
+	var raio: float = g.ccfg("meteoro_raio", 70.0)
+	var dano: float = g.ccfg("meteoro_dano", 0.18)
+	g.fx.ring(mt["x"], mt["y"], raio, Color(1.0, 0.55, 0.2), 0.4, 5.0)
+	g.fx.pixel_burst(mt["x"], mt["y"], Color(1.0, 0.5, 0.15), 22, 300.0)
+	g.fx.pixel_burst(mt["x"], mt["y"], Color(0.35, 0.28, 0.25), 12, 180.0)
+	g.fx.add_shake(5.0)
+	g.sfx.play("slam")
+	for o in g.P.duplicate():
+		if o.hp > 0.0 and Vector2((o.x - mt["x"]) / raio, (o.y - mt["y"]) / (raio * 0.55)).length() <= 1.0:
+			g.dmg(o, o.maxhp * dano, null, {"src": "meteoro", "kb": 220.0, "ka": atan2(o.y - mt["y"], o.x - mt["x"])})
+
+
+# bot: está em cima de um aviso de meteoro? Devolve a direção para fugir (ou ZERO)
+static func meteoro_perigo(g, m) -> Vector2:
+	var raio: float = g.ccfg("meteoro_raio", 70.0) + 20.0
+	for mt in g.meteoros:
+		var d := Vector2(m.x - float(mt["x"]), (m.y - float(mt["y"])) / 0.55)
+		if d.length() < raio:
+			return d.normalized() if d.length() > 1.0 else Vector2.RIGHT
+	return Vector2.ZERO
+
+
 # ---------------------------------------------------------------- texto das cartas
 # linhas de efeito prontas para desenhar: [{v: "+12%", r: "Dano", bom: true}, ...]
 static func linhas(g, ef: Dictionary) -> Array:
