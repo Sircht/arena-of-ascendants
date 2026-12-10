@@ -187,6 +187,25 @@ static func rodar(sim) -> Array:
 	if not is_equal_approx(hp0 - b.hp, 15.0):
 		falha.call("Rancor +50%%: tirou %.1f (esperado 15)" % (hp0 - b.hp))
 
+	# 15. carta repetida sobe de nível: efeito soma de novo, mas o conjunto conta uma vez só; lendária não repete
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	var afiada: Dictionary = sim.card_by_id("lamina_afiada")
+	sim.apply_card(a, afiada)
+	sim.apply_card(a, afiada)
+	var por_carta := float(afiada["efeitos"]["dano"])
+	if not is_equal_approx(sim.modv(a, "dano"), por_carta * 2.0):
+		falha.call("nível II: dano %.2f (esperado %.2f)" % [sim.modv(a, "dano"), por_carta * 2.0])
+	if int(CARTAS.contar_familias(sim, a.cards).get("lamina", 0)) != 1:
+		falha.call("carta repetida contou duas vezes no conjunto")
+	sim.apply_card(a, afiada)
+	if CARTAS.pode_repetir(sim, a, afiada):
+		falha.call("carta passou do nível máximo")
+	sim.apply_card(a, sim.card_by_id("fenix"))
+	if CARTAS.pode_repetir(sim, a, sim.card_by_id("fenix")):
+		falha.call("lendária pode repetir")
+
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
 	sim.adm["god"] = adm_god

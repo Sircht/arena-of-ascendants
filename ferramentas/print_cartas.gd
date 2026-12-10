@@ -79,6 +79,11 @@ func _process(_dt: float) -> bool:
 				salvar("hud_cartas")
 				# vitrine: uma maldita, uma lendária e uma rara lado a lado
 				g.card_opts = ["voto_do_relampago", "coringa", "gatilho_duplo"].map(func(id): return g.card_by_id(id))
+				# a primeira carta da sua build que pode subir de nível aparece no lugar da última
+				for id in g.P[0].cards:
+					if g.CARTAS.pode_repetir(g, g.P[0], g.card_by_id(id)):
+						g.card_opts[2] = g.card_by_id(id)
+						break
 				g.card_open = true
 				g.card_pick = -1
 				g.card_anim = 0.0

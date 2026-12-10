@@ -36,10 +36,14 @@ static func carregar(g, path: String) -> String:
 
 
 # ---------------------------------------------------------------- famílias e conjuntos
-# quantas cartas de cada família o lutador tem
+# quantas cartas DIFERENTES de cada família o lutador tem (carta repetida sobe de nível, não conta de novo)
 static func contar_familias(g, cards: Array) -> Dictionary:
 	var n := {}
+	var vistos := {}
 	for id in cards:
+		if vistos.has(id):
+			continue
+		vistos[id] = true
 		var fam := str(g.card_by_id(id).get("familia", ""))
 		if fam != "":
 			n[fam] = int(n.get(fam, 0)) + 1
@@ -86,7 +90,7 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 	var maldita_ok: bool = g.rodada >= int(g.ccfg("maldita_a_partir_da_rodada", 2))
 	var pool: Array = []
 	for c in g.CARDS:
-		if m.cards.has(str(c["id"])) or (c.has("herois") and not c["herois"].has(m.cls)):
+		if (c.has("herois") and not c["herois"].has(m.cls)) or not pode_repetir(g, m, c):
 			continue
 		if not maldita_ok and str(c.get("raridade", "")) == "maldita":
 			continue
@@ -104,6 +108,8 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 			var pw := float(pesos.get(r, 10))
 			if r == "lendaria":
 				pw *= 1.0 + 0.5 * maxf(0.0, g.rodada - 1)
+			if m.cards.has(str(c["id"])):
+				pw *= g.ccfg("peso_carta_repetida", 0.5)
 			w.append(pw)
 			tot += pw
 		var x := randf() * tot
@@ -114,6 +120,21 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 		out.append(pool[k])
 		pool.remove_at(k)
 	return out
+
+
+# nível da carta na build (quantas cópias o lutador tem)
+static func nivel(m, id: String) -> int:
+	return m.cards.count(id)
+
+
+# carta repetida: comuns e raras podem voltar e subir de nível (efeitos somam de novo), até 'max_nivel_carta'
+static func pode_repetir(g, m, c: Dictionary) -> bool:
+	var n := nivel(m, str(c["id"]))
+	if n == 0:
+		return true
+	if not str(c.get("raridade", "comum")) in ["comum", "rara"] or c.get("efeitos", {}).has("coringa"):
+		return false
+	return n < int(g.ccfg("max_nivel_carta", 3))
 
 
 # carta que não faz sentido para a build: reforça uma skill travada, ou trava uma skill que você reforçou
@@ -174,6 +195,10 @@ static func efeito_no_conjunto(g, m, c: Dictionary) -> Dictionary:
 	var fam := str(c.get("familia", ""))
 	var antes := int(contar_familias(g, m.cards).get(fam, 0))
 	var out := {"fam": fam, "antes": antes, "depois": antes + 1, "ativa": {}, "prox": 0}
+	if m.cards.has(str(c.get("id", ""))):
+		# subir de nível não muda o conjunto
+		out["depois"] = antes
+		return out
 	for d in degraus(g, fam):
 		if d[0] == antes + 1:
 			out["ativa"] = d[1]
