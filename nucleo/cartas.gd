@@ -242,7 +242,7 @@ static func puxar_surpresa(g, m, n: int) -> Array:
 
 # quantas cartas o lutador vê neste round (o último colocado vê mais)
 static func quantas_ofertas(g, m) -> int:
-	if g.rodada > 1 and g.ffa_rank(m) == g.P.size():
+	if g.rodada > 1 and g.ffa_rank(m) == g.ffa_times():
 		return maxi(3, int(g.ccfg("cartas_para_o_ultimo", 4)))
 	return 3
 
@@ -309,6 +309,12 @@ static func escolher_coroa(g) -> void:
 	# mesmo desempate do placar (pontos, rounds vencidos, abates): só não tem coroa se empatar em tudo
 	if order[0].pts > 0 and (order.size() < 2 or g.ffa_better(order[0], order[1])):
 		g.crown = order[0]
+	# duplas: a coroa vai para o melhor da dupla líder, se a dupla estiver sozinha na frente
+	if g.ffa_duplas:
+		g.crown = null
+		var lados: Array = g.ffa_lados()
+		if order[0].pts > 0 and (lados.size() < 2 or g.ffa_rank(lados[1]) > 1):
+			g.crown = order[0]
 
 
 # ---------------------------------------------------------------- começo de round

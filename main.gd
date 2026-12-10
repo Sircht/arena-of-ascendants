@@ -86,6 +86,9 @@ const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
 const CARDS_PATH := "res://data/cartas.json"
 const FFA_SIZES := [4, 6, 8, 10]
 var ffa_n := 8                 # jogadores na partida (você + bots)
+# MODO CAOS em duplas: times de 2 (você + um bot parceiro). 4, 6 ou 8 jogadores = 2, 3 ou 4 duplas.
+const FFA_DUPLAS_SIZES := [4, 6, 8]
+var ffa_duplas := false
 var spawn_ring := false        # começo da partida: todos numa roda
 var test_map := ""             # editor de mapa: TESTAR abre a sala de treino neste mapa
 var ed: Dictionary = {}        # estado do editor de mapa (ui_editor.gd)
@@ -445,7 +448,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	var rec := {"mode": mode, "vs": match_vs, "diff": diff, "hero": me.cls, "win": win, "left": left,
 		"allies": P.filter(func(o): return o.team == me.team and o != me).map(func(o): return o.cls),
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
-		"score": ("%dº/%d" % [ffa_rank(me), P.size()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
+		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
 		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo}
 	TEL.match_end(self, rec)
 	var st: Dictionary = mstats.duplicate()
@@ -1162,7 +1165,7 @@ func ffa_spawn(m: Fighter) -> Vector2:
 			continue
 		var near := INF
 		for o in P:
-			if o != m and o.hp > 0.0:
+			if o != m and o.team != m.team and o.hp > 0.0:
 				near = minf(near, q.distance_to(Vector2(o.x, o.y)))
 		if near > bs:
 			bs = near
@@ -1170,20 +1173,103 @@ func ffa_spawn(m: Fighter) -> Vector2:
 	return best
 
 
+# ordem do placar: pontos, rounds vencidos, abates. Em duplas vale a soma da dupla
+# (a dupla na frente vem primeiro; dentro da dupla, quem fez mais).
 func ffa_better(a, b) -> bool:
-	if a.pts != b.pts:
-		return a.pts > b.pts
-	if a.rwins != b.rwins:
-		return a.rwins > b.rwins
-	return a.kills > b.kills
+	if ffa_duplas and a.team != b.team:
+		var ta := ffa_team_score(a.team)
+		var tb := ffa_team_score(b.team)
+		if ta != tb:
+			return _score_better(ta, tb)
+		return a.team < b.team   # empate em tudo: só para a lista ficar sempre na mesma ordem
+	return _score_better([a.pts, a.rwins, a.kills], [b.pts, b.rwins, b.kills])
 
 
+func _score_better(a: Array, b: Array) -> bool:
+	for i in range(a.size()):
+		if a[i] != b[i]:
+			return a[i] > b[i]
+	return false
+
+
+# colocação: sozinho, a sua; em duplas, a da sua dupla (os dois dividem o lugar)
 func ffa_rank(m) -> int:
 	var r := 1
+	if ffa_duplas:
+		var mine := ffa_team_score(m.team)
+		var seen := {}
+		for o in P:
+			if o.team != m.team and not seen.has(o.team):
+				seen[o.team] = true
+				if _score_better(ffa_team_score(o.team), mine):
+					r += 1
+		return r
 	for o in P:
 		if o != m and ffa_better(o, m):
 			r += 1
 	return r
+
+
+# duplas: em que time entra o lutador da posição i (0 = você, 1 = seu parceiro, 2 e 3 = segunda dupla...)
+func ffa_team_of(i: int) -> int:
+	return i / 2 if ffa_duplas else i
+
+
+# quantos lados disputam o Caos: jogadores (sozinho) ou duplas
+func ffa_times() -> int:
+	if not ffa_duplas:
+		return P.size()
+	var seen := {}
+	for o in P:
+		seen[o.team] = true
+	return seen.size()
+
+
+# soma da dupla: [pontos, rounds vencidos, abates]
+func ffa_team_score(team: int) -> Array:
+	var s := [0, 0, 0]
+	for o in P:
+		if o.team == team:
+			s[0] += o.pts
+			s[1] += o.rwins
+			s[2] += o.kills
+	return s
+
+
+# um lutador por lado, do melhor para o pior (em duplas, o melhor de cada dupla): topo e pódio
+func ffa_lados() -> Array:
+	var order: Array = P.duplicate()
+	order.sort_custom(func(a, b): return ffa_better(a, b))
+	if not ffa_duplas:
+		return order
+	var out: Array = []
+	var seen := {}
+	for o in order:
+		if not seen.has(o.team):
+			seen[o.team] = true
+			out.append(o)
+	return out
+
+
+# nome do lado no placar: o lutador, ou os dois da dupla ("Ana & Bot")
+func ffa_nome(m) -> String:
+	if not ffa_duplas:
+		return m.pname
+	return " & ".join(P.filter(func(o): return o.team == m.team).map(func(o): return o.pname))
+
+
+# pontos do lado no placar: os do lutador, ou a soma da dupla
+func ffa_pts(m) -> int:
+	return int(ffa_team_score(m.team)[0]) if ffa_duplas else m.pts
+
+
+# quem ainda tem alguém vivo (o round acaba quando sobra só um time)
+func ffa_times_vivos() -> Array:
+	var out: Array = []
+	for o in ffa_alive():
+		if not o.team in out:
+			out.append(o.team)
+	return out
 
 
 # ---------------------------------------------------------------- mapas
@@ -2043,7 +2129,7 @@ func logout() -> void:
 # câmera da arena 2D: segue o jogador, puxando um pouco para o inimigo mais próximo
 # espectador (todos contra todos): segue quem te derrubou, ou quem estiver vivo
 func spect_target() -> Fighter:
-	if mode == "3x3":
+	if mode == "3x3" or (mode == "ffa" and ffa_duplas):
 		for o in P:
 			if o.hp > 0.0 and o.team == P[0].team:
 				return o
@@ -3314,6 +3400,9 @@ func pick_teams() -> void:
 		foe_cls = []
 		for i in range(ffa_n - 1):
 			foe_cls.append(ORDER[randi() % ORDER.size()])
+		# duplas: o primeiro da lista é o seu parceiro (amigo do grupo da taverna, se tiver)
+		if ffa_duplas and not party.is_empty():
+			foe_cls[0] = party[0]["cls"]
 		enemy_cls = foe_cls[0]
 		return
 	if mode == "3x3":
@@ -3525,6 +3614,9 @@ func place_at_spawn(m: Fighter) -> void:
 		if spawn_ring:
 			# começo: todos numa roda em volta do centro
 			var a := TAU * float(m.slot) / float(maxi(1, ffa_n)) + PI
+			if ffa_duplas:
+				# duplas: os dois do time nascem lado a lado, cada dupla num ponto da roda
+				a = TAU * float(m.team) / float(maxi(1, ffa_times())) + PI + (0.2 if m.slot % 2 == 1 else -0.2)
 			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * 0.62
 		else:
 			q = ffa_spawn(m)
@@ -3578,9 +3670,11 @@ func start_round() -> void:
 		var fnames: Array = BOT_NAMES.duplicate()
 		fnames.shuffle()
 		for i in range(foe_cls.size()):
-			var e := make_team_fighter(foe_cls[i], i + 1, i + 1)
+			var e := make_team_fighter(foe_cls[i], ffa_team_of(i + 1), i + 1)
 			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)
 			e.title = "BOT " + DIFF_NAMES[diff].to_upper()
+			if ffa_duplas and e.team == 0:
+				e.title = "SUA DUPLA · " + e.title
 			P.append(e)
 		spawn_ring = false
 	elif mode == "3x3":
@@ -3628,7 +3722,7 @@ func start_round() -> void:
 	streak_n = 0
 	state = "play"
 	if mode == "ffa":
-		fx.banner("MODO CAOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+		fx.banner("MODO CAOS" + (" · DUPLAS" if ffa_duplas else ""), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("%d ROUNDS · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(ccfg("rodadas", 6)), Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
 	elif mode == "3x3":
@@ -4323,7 +4417,7 @@ func step() -> void:
 			var need := int(gv("rounds_para_vencer_1x1", 2))
 			if mode == "ffa":
 				var rk := ffa_rank(P[0])
-				res_text = ("Você venceu! 1º lugar " if rk == 1 else "%dº lugar de %d. " % [rk, P.size()]) + "  |   %d pontos, %d rounds vencidos, %d abates" % [P[0].pts, P[0].rwins, P[0].kills]
+				res_text = ("Você venceu! 1º lugar " if rk == 1 else "%dº lugar de %d. " % [rk, ffa_times()]) + ("  |   dupla com %s" % ffa_nome(P[0]) if ffa_duplas else "") + "  |   %d pontos, %d rounds vencidos, %d abates" % [P[0].pts, P[0].rwins, P[0].kills]
 				if P[0].cards.size() > 0:
 					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
 				finish_match(rk == 1)
@@ -4494,24 +4588,32 @@ func check_end() -> void:
 		match_t += DT
 		step_ffa(DT)
 		var alive := ffa_alive()
-		if round_end_t < 0.0 and alive.size() <= 1:
-			# fim do round: o último de pé leva os pontos de quem durou mais e um bônus
+		var vivos_t := ffa_times_vivos()
+		if round_end_t < 0.0 and vivos_t.size() <= 1:
+			# fim do round: o último de pé (ou a última dupla) leva os pontos de quem durou mais e um bônus
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
-			round_winner = alive[0] if alive.size() == 1 else null
+			round_winner = alive[0] if vivos_t.size() == 1 else null
 			IMPACTO.golpe_final(self, ultimo_abatido())
 			if round_winner != null:
-				round_winner.pts += (P.size() - 1) + int(ccfg("pontos_por_vencer_round", 3))
-				round_winner.rwins += 1
-				if round_winner == P[0]:
+				for o in P:
+					if o.team != round_winner.team:
+						continue
+					# quem ficou de pé ganha 1 por inimigo que durou mais; a dupla inteira ganha o bônus e o round
+					if o.hp > 0.0:
+						o.pts += P.filter(func(x): return x.team != o.team).size()
+					o.pts += int(ccfg("pontos_por_vencer_round", 3))
+					o.rwins += 1
+				if round_winner.team == P[0].team:
 					add_st("ffa_rounds")
-			if not was_last and ffa_rank(P[0]) == P.size():
+			if not was_last and ffa_rank(P[0]) == ffa_times():
 				was_last = true
 			var last := rodada >= int(ccfg("rodadas", 6))
-			if round_winner == P[0]:
-				fx.banner("VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
+			var ganhei: bool = round_winner != null and round_winner.team == P[0].team
+			if ganhei:
+				fx.banner("SUA DUPLA VENCEU O ROUND!" if ffa_duplas else "VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
 				sfx.play("round_win")
 			else:
-				fx.banner(("%s VENCEU O ROUND" % round_winner.pname.to_upper()) if round_winner != null else "NINGUÉM SOBROU", Color(1, 0.6, 0.4), 34, 2.0, 200.0)
+				fx.banner(("%s VENCEU O ROUND" % ffa_nome(round_winner).to_upper()) if round_winner != null else "NINGUÉM SOBROU", Color(1, 0.6, 0.4), 34, 2.0, 200.0)
 				sfx.play("round_lose", -4.0)
 			fx.banner("Você está em %dº" % ffa_rank(P[0]) if not last else "FIM DE PARTIDA", Color.WHITE, 26, 2.0, 260.0)
 			fx.slow(0.8, 0.3)
