@@ -64,7 +64,7 @@ static func e_wall(g, m) -> void:
 	g.sfx.play("wall")
 
 
-# ---- R: Zero Absoluto (zona gigante que lentifica e congela)
+# ---- R: Zero Absoluto (zona gigante: dano por tick, lentidão e Frio até congelar)
 static func r_zero(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
@@ -74,7 +74,7 @@ static func r_zero(g, m) -> void:
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 150.0), "delay": S.get("atraso", 0.5),
 		"dur": S.get("duracao", 5.0), "tick": S.get("tick", 0.5),
-		"zone": true, "cold": S.get("frio", 0.5), "col": Color(0.47, 0.78, 1.0), "fx": "zone", "snd": "zero",
+		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "fx": "zone", "snd": "zero",
 		"vfx_loop": {"nm": "espada_gelo", "w": S.get("raio", 150.0) * 1.7, "anchor": "b", "oy": 14.0, "fps": 10.0, "loop_from": 3, "loop_to": 4}})
 	g.sfx.play("ultcast")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.45, 5.0)

@@ -71,7 +71,7 @@ extends RefCounted
 #    g.add_area({...})   área de dano no chão (círculo "k": "c" ou cone "k": "f"); campos principais:
 #        "o": m (dono), "src": "r" (qual skill), "x"/"y", "r" (raio), "delay" (atraso até bater),
 #        "dmg" (dano), "dur" e "tick" (zona que fica batendo a cada "tick" segundos), "stun", "kb" (empurrão),
-#        "slow", "col" (cor). "zone": true + "cold" = zona de gelo do Thalion (só lentifica e dá Frio, sem dano).
+#        "slow", "col" (cor). "zone": true + "cold" = zona de gelo do Thalion (lentifica e dá Frio; com "dmg" também machuca por tick).
 #    g.cur(m, alcance)   ponto do mouse limitado ao alcance (onde colocar áreas e muros)
 #    g.set_sp(m, ["cast1", "cast2"], 0.4)   mostra esses quadros (PNG) por 0.4 s
 #    g.ult_ready(m)      true quando a barra da ultimate está cheia e sem recarga

@@ -61,7 +61,7 @@ static func q_slam(g, m) -> void:
 	m.lmv = 0.0
 	m.armor = maxf(m.armor, 0.6)
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.6)
-	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * 24.0, "y": m.y + sin(m.f) * 24.0, "r": S.get("raio", 135.0),
+	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * S.get("deslocamento", 24.0), "y": m.y + sin(m.f) * S.get("deslocamento", 24.0), "r": S.get("raio", 135.0),
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
 		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
