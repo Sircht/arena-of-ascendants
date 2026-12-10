@@ -379,7 +379,7 @@ func check_pocao_buffs() -> void:
 	if m.cd["p"] < 39.0:
 		problems.append("Poção: cooldown não foi para 40 s")
 	# segundo uso com cooldown não faz nada
-	var hp0 := m.hp
+	var hp0: float = m.hp
 	sim.use_pocao(m)
 	if m.hp != hp0:
 		problems.append("Poção foi usada de novo com cooldown ativo")
@@ -398,7 +398,7 @@ func check_pocao_buffs() -> void:
 	sim.use_pocao(m)
 	if m.escudo < m.maxhp * 0.24:
 		problems.append("Poção de escudo não deu 25% da vida máx")
-	var hp1 := m.hp
+	var hp1: float = m.hp
 	sim.dmg(m, 100.0, foe, {"src": "b"})
 	if m.hp != hp1:
 		problems.append("Escudo não absorveu o dano antes da vida")

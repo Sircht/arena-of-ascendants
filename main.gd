@@ -39,6 +39,7 @@ const SPL := preload("res://interface/splash.gd")
 const UIS := preload("res://interface/ui_select.gd")
 const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
+const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
@@ -70,6 +71,7 @@ var FR: Dictionary = HEROIS.QUADROS.duplicate(true)   # quadros de cada estado (
 const BROM_SIZE := 1.15
 const COLOSSUS_SIZE := 1.4
 const REFS := HEROIS.ALTURA_REF
+const FILTRO_PX := preload("res://mundo/filtro_pixel.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const Fighter := preload("res://nucleo/lutador.gd")
@@ -207,6 +209,7 @@ var floor_tex: ImageTexture
 var mat_png: Dictionary = {}
 var mat_cache: Dictionary = {}
 var layer_front: Node2D
+var filtro_px: Node2D            # filtro de pixel do cenário (F6 painel, F7/F8 tamanho, F9 liga)
 # sombras projetadas desenhadas numa tela com metade da resolução: borda em degraus (pixel art),
 # poucos tons e sem escurecer mais onde duas sombras se cruzam
 const SHADOW_PIX := 2
@@ -2086,6 +2089,14 @@ func setup_lighting() -> void:
 	layer_floor = make_layer(func(): CH.draw(self, layer_floor))
 	layer_floor.material = island_mat
 	layer_floor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# filtro de pixel do cenário (mundo/filtro_pixel.gd): fica logo depois do chão, antes dos heróis
+	var copia := BackBufferCopy.new()   # copia a tela neste ponto: o filtro lê só o cenário
+	copia.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
+	copia.show_behind_parent = true
+	add_child(copia)
+	filtro_px = FILTRO_PX.new()
+	add_child(filtro_px)
+	filtro_px.montar(self)
 	layer_front = make_layer(func(): draw_front_clouds(layer_front))
 	# fundo da cidade (lobby) num nó próprio, com o shader de líquido na fonte
 	layer_city = make_layer(func(): UIH.UICITY.draw_ground(self, layer_city))
