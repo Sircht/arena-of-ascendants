@@ -202,6 +202,11 @@ static func puxar_surpresa(g, m, n: int) -> Array:
 		var c: Dictionary = opts[randi() % opts.size()]
 		m.cards.append(str(c["id"]))
 		out.append(c)
+		# carta surpresa (Coringa ou baú) também conta para as conquistas de cartas
+		if m == g.P[0] and not m.bot:
+			g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + 1
+			if str(c.get("raridade", "")) == "lendaria":
+				g.mstats["cartas_lendarias"] = int(g.mstats.get("cartas_lendarias", 0)) + 1
 	recalcular(g, m)
 	return out
 
@@ -403,7 +408,7 @@ static func passo(g, m, dt: float) -> void:
 
 # ---------------------------------------------------------------- baú de cartas (no meio do round)
 # Depois de 'bau_aparece_em' segundos o round pode ('chance_bau') soltar um baú dentro da zona.
-# Quem ficar parado em cima dele sozinho por 'bau_segundos_para_abrir' ganha 1 carta surpresa.
+# Quem ficar em cima dele (dentro de 'bau_raio', pode se mexer e desviar) sozinho por 'bau_segundos_para_abrir' ganha 1 carta surpresa.
 # Se outro lutador vivo também estiver em cima, ninguém abre (é disputa!). g.bau guarda o estado.
 static func bau_passo(g, dt: float) -> void:
 	if g.mode != "ffa":
@@ -456,7 +461,6 @@ static func _abrir_bau(g, m) -> void:
 	var nome := str(ganhou[0].get("nome", "")).to_upper() if not ganhou.is_empty() else "NADA"
 	if m == g.P[0] and not m.bot:
 		g.fx.banner("BAÚ: " + nome, Color(1.0, 0.8, 0.35), 26, 2.0, 200.0)
-		g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + ganhou.size()
 		g.mstats["baus"] = int(g.mstats.get("baus", 0)) + 1
 	else:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
