@@ -844,7 +844,7 @@ func apply_balance() -> void:
 		var names: Array = []
 		for k in ["b", "q", "e", "r", "s"]:
 			names.append(sks.get(k, {}).get("nome", k.to_upper()))
-		CLS[c] = {"name": str(d.get("heroi", c)), "classe": str(d.get("nome", c)), "titulo": str(d.get("titulo", HEROIS.DADOS.get(c, {}).get("titulo", ""))), "hp": float(d.get("vida", 100)),
+		CLS[c] = {"name": str(d.get("heroi", c)), "classe": str(d.get("nome", c)), "hp": float(d.get("vida", 100)),
 			"spd": float(d.get("velocidade", 170)), "q": float(sks.get("q", {}).get("recarga", 5.0)),
 			"e": float(sks.get("e", {}).get("recarga", 6.0)), "s": float(sks.get("s", {}).get("recarga", 3.5)), "keys": names}
 	if not order.is_empty():
@@ -1028,6 +1028,9 @@ func step_ffa(dt: float) -> void:
 	zone_to = zf
 	zone_anim = k if k < 1.0 else 1.0
 	zone_k = lerpf(1.0, zf, k)
+	# aviso único quando faltam 3 s para a zona começar a fechar
+	if rodada_t - dt < t0 - 3.0 and rodada_t >= t0 - 3.0:
+		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
 	var dano := ccfg("zona_dano_por_segundo", 6.0) * (1.0 + maxf(0.0, rodada_t - t0 - dur) * 0.2)
 	for m in P:
 		if m.hp <= 0.0:
@@ -3593,7 +3596,7 @@ func start_round() -> void:
 	streak_n = 0
 	state = "play"
 	if mode == "ffa":
-		fx.banner("MODO CAOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+		fx.banner("TODOS CONTRA TODOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("%d ROUNDS · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(ccfg("rodadas", 6)), Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
 	elif mode == "3x3":
@@ -4852,16 +4855,57 @@ func draw_zone() -> void:
 	draw_set_transform(CENTER, 0.0, Vector2(1.0, ry))
 	var r := RAD.x * zone_k
 	if zone_k < 0.999:
-		draw_arc(Vector2.ZERO, r + 1500.0, 0.0, TAU, 96, Color(0.45, 0.05, 0.35, 0.28), 3000.0)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 128, Color(1.0, 0.35, 0.75, 0.55 + 0.25 * sin(t * 5.0)), 6.0 / ry)
+		# fora da zona: gradiente em 4 anéis que escurecem para fora.
+		# As faixas se encostam sem se sobrepor, senão o alpha somado inverteria o gradiente.
+		var wash := Color(0.45, 0.05, 0.35)
+		draw_arc(Vector2.ZERO, r + 75.0, 0.0, TAU, 96, Color(wash, 0.10), 150.0)
+		draw_arc(Vector2.ZERO, r + 275.0, 0.0, TAU, 96, Color(wash, 0.18), 250.0)
+		draw_arc(Vector2.ZERO, r + 600.0, 0.0, TAU, 96, Color(wash, 0.26), 400.0)
+		draw_arc(Vector2.ZERO, r + 1900.0, 0.0, TAU, 96, Color(wash, 0.34), 2200.0)
+		# borda viva: o pulso acelera conforme a zona encolhe
+		var freq := 5.0 + 6.0 * (1.0 - zone_k)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 128, Color(1.0, 0.35, 0.75, 0.55 + 0.25 * sin(t * freq)), 6.0 / ry)
 		draw_arc(Vector2.ZERO, r + 10.0, 0.0, TAU, 128, Color(1.0, 0.5, 0.85, 0.25), 14.0 / ry)
-	if zone_anim < 1.0:
-		# onde a zona vai parar
-		var r2 := RAD.x * zone_to
+		# traços marchando sobre a borda, no mesmo sentido do círculo de destino
 		for i in range(48):
 			var a0 := TAU * i / 48.0 + t * 0.2
-			draw_arc(Vector2.ZERO, r2, a0, a0 + TAU / 96.0, 4, Color(1, 1, 1, 0.5), 3.0 / ry)
+			draw_arc(Vector2.ZERO, r, a0, a0 + TAU / 96.0, 4, Color(1.0, 0.85, 0.95, 0.6), 3.0 / ry)
+	# onde a zona vai parar
+	if zone_anim < 1.0:
+		var r2 := RAD.x * zone_to
+		var dest_col := Color(1.0, 0.7, 0.9, 0.7)
+		if _zone_pre_close():
+			dest_col = Color(0.94, 0.7, 0.29, 0.5 + 0.5 * sin(t * 8.0))
+		for i in range(48):
+			var a0 := TAU * i / 48.0 + t * 0.2
+			draw_arc(Vector2.ZERO, r2, a0, a0 + TAU / 96.0, 4, dest_col, 4.5 / ry)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# 3 s antes de a zona começar a fechar (mesmo t0 do step_ffa)
+func _zone_pre_close() -> bool:
+	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
+	return rodada_t >= t0 - 3.0 and rodada_t < t0
+
+
+# seta acima do jogador apontando para o centro quando ele está fora da zona.
+# É chamada no _draw DEPOIS dos lutadores: desenhada dentro do draw_zone ela
+# ficaria escondida atrás do sprite do jogador.
+func _zone_arrow() -> void:
+	if state != "play" or mode not in ["ffa", "3x3"] or render3d or P.is_empty():
+		return
+	var m = P[0]
+	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0:
+		return
+	var t := sky_time()
+	var a := 0.6 + 0.4 * sin(t * 6.0)
+	var pos := Vector2(m.x, m.y - 54.0 + sin(t * 3.0) * 3.0)
+	var ang := (CENTER - Vector2(m.x, m.y)).angle()
+	var dir := Vector2(cos(ang), sin(ang))
+	var perp := Vector2(-dir.y, dir.x)
+	var col := Color(1.0, 0.35, 0.75, a)
+	draw_colored_polygon(PackedVector2Array([pos + dir * 18.0, pos - dir * 12.0 + perp * 11.0, pos - dir * 12.0 - perp * 11.0]), col)
+	draw_text("ZONA", Vector2(pos.x - 30.0, pos.y + 34.0), 12, Color(1.0, 0.6, 0.85, a), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 
 
 func respawn_time() -> float:
@@ -5398,6 +5442,7 @@ func _draw() -> void:
 			draw_obstacle(it[1])
 		else:
 			draw_fighter(it[1], it[1] == P[0])
+	_zone_arrow()
 	for m in order:
 		draw_bubble(m, m == P[0])
 	for p in proj:
