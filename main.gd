@@ -169,6 +169,7 @@ var f_pass2 := ""
 var focus := 0
 var heart_t := 0.0
 var login_msg := ""
+var remember_on := false       # caixinha "Lembrar senha (30 dias)" da tela de login
 var bg_tex: Texture2D
 # "dopamina": combo do jogador, maior combo da partida
 var combo_n := 0
@@ -377,6 +378,11 @@ func _ready() -> void:
 	UIPA.load_settings(self)
 	TEL.start(self)
 	f_name = accounts.last_user
+	# conta lembrada (até 30 dias): já vem com o nome e a caixinha marcada
+	var rem: String = accounts.remembered_user()
+	if rem != "":
+		f_name = rem
+		remember_on = true
 	focus = 1 if f_name != "" else 0
 	state = "login"
 	build_text_inputs()
@@ -1771,6 +1777,7 @@ func _on_field_changed(t: String, i: int) -> void:
 				le_fields[0].text = clean
 				le_fields[0].caret_column = clean.length()
 			f_name = clean
+			update_pass_hint()
 		1:
 			f_pass = t
 		2:
@@ -1789,12 +1796,25 @@ func sync_text_inputs() -> void:
 		var r := field_rect(i)
 		le.position = r.position + Vector2(44, 2)
 	if on_login:
+		update_pass_hint()
 		le_fields[0].text = f_name
 		le_fields[1].text = f_pass
 		le_fields[2].text = f_pass2
 		le_fields[clampi(focus, 0, auth_field_count() - 1)].grab_focus()
 	if not on_login and le_fields[0].has_focus():
 		le_fields[0].release_focus()
+
+
+# campo da senha: avisa quando a conta digitada está lembrada (dá para entrar sem senha)
+func update_pass_hint() -> void:
+	if le_fields.size() < 2:
+		return
+	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
+	le_fields[1].placeholder_text = ("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+
+
+func is_remembered(n: String) -> bool:
+	return accounts != null and n.strip_edges() != "" and ACC.key_of(accounts.remembered_user()) == ACC.key_of(n)
 
 
 func open_chat() -> void:
@@ -1892,6 +1912,10 @@ func auth_btn_rect() -> Rect2:
 func forgot_rect() -> Rect2:
 	return Rect2(602.0, auth_btn_rect().end.y + 30.0, 200.0, 18.0)
 
+# caixinha "Lembrar senha (30 dias)" (só na aba ENTRAR)
+func remember_rect() -> Rect2:
+	return Rect2(494.0, 342.0, 220.0, 18.0)
+
 # engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
 func gear_rect() -> Rect2:
 	return Rect2(918.0, 10.0, 32.0, 32.0) if state == "login" else Rect2(842.0, 62.0, 22.0, 20.0)
@@ -1955,8 +1979,16 @@ func do_auth() -> void:
 			sync_text_inputs()
 			sfx.play("click")
 			return
+	elif f_pass == "" and is_remembered(f_name):
+		err = accounts.login_remembered(f_name)
 	else:
 		err = accounts.login(f_name, f_pass)
+		# lembrar senha: marcada = novo código de 30 dias; desmarcada = esquece o que tinha
+		if err == "" and remember_on:
+			accounts.remember(f_name)
+	# caixinha desmarcada: esquece qualquer conta lembrada (mesmo que seja outra)
+	if err == "" and auth_mode == "login" and not remember_on:
+		accounts.forget()
 	f_pass = ""
 	f_pass2 = ""
 	if err != "":
@@ -1996,6 +2028,9 @@ func logout() -> void:
 	acc_name = ""
 	acc_title = ""
 	favs = []
+	# sair da conta = esquecer a senha lembrada neste computador
+	accounts.forget()
+	remember_on = false
 	f_name = accounts.last_user
 	f_pass = ""
 	f_pass2 = ""
@@ -3895,7 +3930,10 @@ func _input(event: InputEvent) -> void:
 				if field_rect(i).has_point(mp):
 					focus = i
 					le_fields[i].grab_focus()
-			if auth_btn_rect().has_point(mp):
+			if auth_mode == "login" and remember_rect().has_point(mp):
+				remember_on = not remember_on
+				sfx.play("click")
+			elif auth_btn_rect().has_point(mp):
 				do_auth()
 			elif forgot_rect().has_point(mp) and auth_mode != "register":
 				set_auth_mode("reset" if auth_mode == "login" else "login")
