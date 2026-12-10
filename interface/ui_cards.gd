@@ -246,7 +246,8 @@ static func draw(g) -> void:
 	# fundo: escurece a arena e cobre o placar do topo
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.035, 0.045, 0.84 * a))
 	# faixa de cima quase opaca: esconde o placar do topo atrás do título
-	g.draw_polygon(PackedVector2Array([Vector2(-400, -300), Vector2(1360, -300), Vector2(1360, 150), Vector2(-400, 150)]),
+	g.draw_rect(Rect2(-400, -300, 1760, 370), Color(0.01, 0.035, 0.045, 0.9 * a))
+	g.draw_polygon(PackedVector2Array([Vector2(-400, 70), Vector2(1360, 70), Vector2(1360, 150), Vector2(-400, 150)]),
 		PackedColorArray([Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.0), Color(0.01, 0.035, 0.045, 0.0)]))
 	for k in range(6):
 		g.draw_circle(Vector2(480, 300), 420.0 - k * 60.0, Color(TEAL.r, TEAL.g, TEAL.b, 0.012 * a))
