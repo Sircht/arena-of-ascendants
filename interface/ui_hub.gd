@@ -445,11 +445,12 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	UI.text(g, "MODO", Vector2(548, 171), 9, Color(0.7, 0.72, 0.85))
 	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1", mp, 14)
 	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 14)
-	pill(g, mode_rect(2), "TODOS", g.mode == "ffa", mp, 13)
+	pill(g, mode_rect(2), "MODO CAOS", g.mode == "ffa", mp, 13)
 	if g.mode == "ffa":
 		UI.text(g, "JOGADORES", Vector2(790, 171), 9, Color(0.7, 0.72, 0.85))
 		for i in range(g.FFA_SIZES.size()):
 			pill(g, size_rect(i), str(g.FFA_SIZES[i]), g.ffa_n == g.FFA_SIZES[i], mp, 12)
+		UI.text(g, "Muito Maluco Multi Madness Mode", Vector2(548, 214), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 234.0)
 	UI.text(g, "DIFICULDADE", Vector2(548, 224), 9, Color(0.7, 0.72, 0.85))
 	for i in range(3):
 		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 12)

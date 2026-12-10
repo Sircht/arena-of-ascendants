@@ -34,6 +34,7 @@
   "war": {
     "nome": "Guerreiro",
     "heroi": "Valeron",
+    "titulo": "a Lâmina de Brasa",
     "papel": "Lutador",
     "dificuldade": 1.0,
     "frase": "Avança, aguenta o tranco e pune quem erra.",
@@ -104,6 +105,7 @@
   "arc": {
     "nome": "Arqueira",
     "heroi": "Lyra",
+    "titulo": "a Flecha do Vento",
     "papel": "Atiradora",
     "dificuldade": 2.0,
     "frase": "Mantém distância e cobra cada erro de posição.",
@@ -184,6 +186,7 @@
   "mag": {
     "nome": "Mago",
     "heroi": "Thalion",
+    "titulo": "o Coração do Inverno",
     "papel": "Controle",
     "dificuldade": 2.0,
     "frase": "Congela o ritmo da luta. Três acúmulos de Frio congelam.",
@@ -253,6 +256,7 @@
   "dk": {
     "nome": "Feiticeiro",
     "heroi": "Nyxar",
+    "titulo": "o Arauto do Eclipse",
     "papel": "Assassino",
     "dificuldade": 3.0,
     "frase": "Puxa, some e reaparece onde ninguém espera.",
@@ -331,6 +335,7 @@
   "brom": {
     "nome": "Tanque",
     "heroi": "Brom",
+    "titulo": "o Inabalável",
     "papel": "Tanque",
     "dificuldade": 1.0,
     "frase": "Apanha, se enfurece e vira um colosso.",
@@ -412,6 +417,7 @@
   "ves": {
     "nome": "Assassina",
     "heroi": "Vesper",
+    "titulo": "a Sem-Rosto",
     "papel": "Assassino",
     "dificuldade": 3.0,
     "frase": "Entra pelas costas, mata em 3 segundos e some.",
