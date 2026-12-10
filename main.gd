@@ -117,6 +117,7 @@ var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round 
 var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento do round anterior (não repete)
+var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
 var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -916,12 +917,15 @@ func start_card_round() -> void:
 	# evento do round (vale para todos) e coroa do líder
 	CARTAS.sortear_evento(self)
 	CARTAS.escolher_coroa(self)
+	card_rivais = []
 	for m in P:
 		if m == P[0] and not m.bot:
 			continue
 		var opts := roll_cards(m, CARTAS.quantas_ofertas(self, m))
 		if not opts.is_empty():
-			apply_card(m, CARTAS.escolha_do_bot(self, m, opts))
+			var pega := CARTAS.escolha_do_bot(self, m, opts)
+			apply_card(m, pega)
+			card_rivais.append({"m": m, "c": pega})
 		CARTAS.bonus_de_round(self, m)
 	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
 	if not evento.is_empty():

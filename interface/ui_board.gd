@@ -190,6 +190,11 @@ static func feed(g) -> void:
 		elif src == "zona":
 			g.draw_arc(c, 6.0, 0.0, TAU, 16, Color(0.75, 0.45, 1.0, a), 2.0)
 			g.draw_circle(c, 2.5, Color(0.75, 0.45, 1.0, a))
+		elif src in ["espinhos", "queimar", "explosao"]:
+			# abates das cartas: espinhos, queimadura e explosão ao cair
+			var ic: String = {"espinhos": "espinho", "queimar": "chama", "explosao": "bomba"}[src]
+			var cc: Color = {"espinhos": Color(0.55, 0.95, 0.55), "queimar": Color(1.0, 0.6, 0.25), "explosao": Color(1.0, 0.75, 0.35)}[src]
+			preload("res://interface/ui_cards.gd").icon(g, ic, c, 6.5, Color(cc, a))
 		else:
 			g.draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), Color(1, 1, 1, a), 2.0)
 			g.draw_line(c + Vector2(5, -5), c + Vector2(-5, 5), Color(1, 1, 1, a), 2.0)
