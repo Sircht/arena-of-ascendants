@@ -170,8 +170,9 @@ static func menu(g) -> void:
 		g.draw_rect(r, GOLD if sel else Color(0.28, 0.3, 0.4), false, 3.0 if sel else 1.0)
 		g.draw_spr(c, "idle", r.position.x + r.size.x * 0.5, r.position.y + 215.0, 190.0, false, Color.WHITE if sel else Color(0.65, 0.65, 0.7))
 		UI.text(g, g.CLS[c]["name"], Vector2(r.position.x, r.position.y + 240.0), 15, GOLD if sel else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		UI.text(g, str(g.CLS[c].get("titulo", "")), Vector2(r.position.x, r.position.y + 258.0), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		for k in range(3):
-			UI.text(g, DESC[c][k], Vector2(r.position.x, r.position.y + 262.0 + k * 15.0), 10, Color(0.78, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+			UI.text(g, DESC[c][k], Vector2(r.position.x, r.position.y + 275.0 + k * 15.0), 10, Color(0.78, 0.8, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	for i in range(3):
 		button(g, g.diff_rect(i), "Bot: " + g.DIFF_NAMES[i], 14, i == g.diff)
 	button(g, g.play_rect(), "JOGAR", 22, true)

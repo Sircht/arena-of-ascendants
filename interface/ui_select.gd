@@ -18,7 +18,7 @@ static func mode_rect(i: int) -> Rect2:
 	return Rect2(380.0 + i * 76.0, 18.0, 70.0, 34.0)
 
 const MODES := ["1x1", "3x3", "ffa"]
-const MODE_LABELS := ["1 x 1", "3 x 3", "TODOS"]
+const MODE_LABELS := ["1 x 1", "3 x 3", "CAOS"]
 
 static func diff_rect(i: int) -> Rect2:
 	return Rect2(640.0 + i * 74.0, 22.0, 70.0, 26.0)
@@ -272,7 +272,7 @@ static func draw_top(g, mp: Vector2) -> void:
 		g.draw_colored_polygon(shape, TEAL.darkened(0.35) if on else (Color(0.06, 0.16, 0.19) if hov else Color(0.03, 0.09, 0.11, 0.9)))
 		g.draw_polyline(shape + PackedVector2Array([shape[0]]), CREAM if on else Color(TEAL, 0.45), 2.0)
 		UI.title(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 25), 17, CREAM if on else Color(0.8, 0.9, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": "TODOS CONTRA TODOS · %d JOGADORES · CARTAS" % g.ffa_n}.get(g.mode, "")
+	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": "MODO CAOS · %d JOGADORES · CARTAS" % g.ffa_n}.get(g.mode, "")
 	UI.text(g, sub, Vector2(380, 68), 12, Color(0.7, 0.85, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 222.0)
 	UI.text(g, "BOTS", Vector2(640, 17), 11, Color(0.7, 0.85, 0.86))
 	for i in range(3):
@@ -354,6 +354,10 @@ static func draw_identity(g, cls: String, col: Color, data: Dictionary, slide: f
 	var dif := int(data.get("dificuldade", 1))
 	for k in range(3):
 		star(g, Vector2(lx + sw + 22 + k * 16, 157), GOLD if k < dif else Color(0.2, 0.3, 0.33))
+	# título do herói (ex.: "a Lâmina de Brasa"), em dourado depois das estrelas
+	var titulo := str(data.get("titulo", ""))
+	if titulo != "":
+		UI.text(g, titulo, Vector2(lx + sw + 22 + 3 * 16 + 12, 163), 16, Color(GOLD, slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	# citação: a primeira frase da história do herói (data/dicas.json -> lore)
 	var lore: Array = lore_lines(g, cls)
 	var quote: String = str(lore[0]) if lore.size() > 0 else str(data.get("frase", ""))
