@@ -144,3 +144,36 @@ static func morte(g, t, killer, helpers: Array) -> void:
 		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
 		g.fx.screen(Color(0.4, 0, 0), 0.5)
 		g.sfx.play("round_lose", -4.0)
+
+
+# ---------------------------------------------------------------- cartas (todos contra todos)
+# carta "volta da morte": o golpe fatal não derrubou
+static func volta_da_morte(g, t) -> void:
+	g.fx.burst(t.x, t.y - 20.0, Color(1.0, 0.6, 0.25), 30, 260.0, 0.7, 3.5, -160.0)
+	g.fx.ring(t.x, t.y + 8.0, 90.0, Color(1.0, 0.8, 0.4), 0.6, 6.0)
+	g.fx.light(t.x, t.y - 20.0, 140.0, Color(1.0, 0.6, 0.25), 0.5)
+	g.ft(t, "VOLTOU DA MORTE!", Color(1.0, 0.75, 0.35), 18, 1.2)
+	g.sfx.bias = g.dist_db(t.x, t.y)
+	g.sfx.play("respawn")
+	if t == g.P[0]:
+		g.fx.banner("VOLTOU DA MORTE!", Color(1.0, 0.75, 0.35), 34, 1.2, 200.0)
+
+
+# queda com cartas: explosão (Bomba-Relógio / Supernova) e coroa derrubada
+static func queda_cartas(g, t, killer, ev: Dictionary) -> void:
+	var r: float = ev.get("explodiu", 0.0)
+	if r > 0.0:
+		g.fx.ring(t.x, t.y + 6.0, r, Color(1.0, 0.55, 0.2), 0.45, 8.0)
+		g.fx.burst(t.x, t.y - 10.0, Color(1.0, 0.6, 0.25), 40, 380.0, 0.6, 4.0)
+		g.fx.light(t.x, t.y, r * 1.4, Color(1.0, 0.55, 0.2), 0.35)
+		g.fx.add_shake(6.0 if g.near_player(t, null) else 2.0)
+		g.sfx.bias = g.dist_db(t.x, t.y)
+		g.sfx.play("slam")
+	if ev.get("coroa", false) and killer != null:
+		g.fx.burst(t.x, t.y - 60.0, Color(1.0, 0.85, 0.35), 26, 240.0, 0.8, 3.0, -120.0)
+		g.ft(killer, "+%d COROA!" % int(g.ccfg("pontos_por_derrubar_coroa", 2)), Color(1.0, 0.85, 0.35), 18, 1.2)
+		if killer == g.P[0]:
+			g.fx.banner("COROA DERRUBADA!", Color(1.0, 0.85, 0.35), 36, 1.3, 240.0)
+			g.sfx.play("round_win", -6.0)
+		elif t == g.P[0]:
+			g.fx.banner("PERDEU A COROA", Color(1.0, 0.6, 0.4), 28, 1.2, 240.0)

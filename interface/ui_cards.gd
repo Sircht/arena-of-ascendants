@@ -1,34 +1,72 @@
 extends RefCounted
-# Escolha de carta do TODOS CONTRA TODOS: no começo de cada rodada aparecem 3 cartas; a escolhida entra na build.
-# Clique numa carta (ou 1, 2, 3). R sorteia de novo (poucas vezes por partida). O jogo fica parado enquanto isso.
+# Escolha de carta do TODOS CONTRA TODOS: no começo de cada round aparecem 3 cartas (4 para o último colocado).
+# Clique numa carta (ou 1, 2, 3, 4). R sorteia de novo (poucas vezes por partida). O jogo fica parado enquanto isso.
+# Visual no estilo da tela de heróis (Santuário: creme, turquesa, dourado; Oswald nos títulos, Barlow no texto).
+# Só desenha: as regras ficam em nucleo/cartas.gd e os números/textos em data/cartas.json.
 
 const UI := preload("res://interface/ui.gd")
+const CARTAS := preload("res://nucleo/cartas.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
-const CW := 210.0
-const CH := 290.0
+const CREAM := Color(0.98, 0.93, 0.8)
+const TEAL := Color(0.3, 0.83, 0.85)
+const INK := Color(0.025, 0.05, 0.065)
+const GOOD := Color(0.55, 0.95, 0.6)
+const BAD := Color(1.0, 0.45, 0.42)
+const CW := 196.0          # largura da carta
+const CH := 292.0          # altura da carta
+const GAP := 20.0
+const TOP := 150.0         # y das cartas
+const CUT := 12.0          # canto cortado da moldura
 
 
+# ---------------------------------------------------------------- cores
 static func rar_col(r: String) -> Color:
 	match r:
 		"rara":
-			return Color(0.72, 0.45, 1.0)
+			return Color(0.72, 0.5, 1.0)
 		"lendaria":
 			return Color(1.0, 0.76, 0.25)
-	return Color(0.55, 0.78, 1.0)
+		"maldita":
+			return Color(0.95, 0.25, 0.35)
+	return Color(0.55, 0.82, 0.95)
 
 
 static func rar_name(r: String) -> String:
-	return {"comum": "COMUM", "rara": "RARA", "lendaria": "LENDÁRIA"}.get(r, r.to_upper())
+	return {"comum": "COMUM", "rara": "RARA", "lendaria": "LENDÁRIA", "maldita": "MALDITA"}.get(r, r.to_upper())
 
 
+static func rar_gems(r: String) -> int:
+	return {"comum": 1, "rara": 2, "lendaria": 3, "maldita": 3}.get(r, 1)
+
+
+# [r, g, b] do json -> Color
+static func arr_col(a, def: Color) -> Color:
+	if a is Array and a.size() >= 3:
+		return Color(float(a[0]), float(a[1]), float(a[2]))
+	return def
+
+
+static func fam_col(g, fam: String) -> Color:
+	return arr_col(g.CARD_FAM.get(fam, {}).get("cor", []), Color(0.7, 0.75, 0.85))
+
+
+static func fam_name(g, fam: String) -> String:
+	return str(g.CARD_FAM.get(fam, {}).get("nome", fam.capitalize()))
+
+
+static func ca(c: Color, a: float) -> Color:
+	return Color(c.r, c.g, c.b, c.a * a)
+
+
+# ---------------------------------------------------------------- posições
 static func card_rect(g, i: int) -> Rect2:
 	var n: int = g.card_opts.size()
-	var w := n * CW + (n - 1) * 26.0
-	return Rect2(480.0 - w * 0.5 + i * (CW + 26.0), 120.0, CW, CH)
+	var w := n * CW + (n - 1) * GAP
+	return Rect2(480.0 - w * 0.5 + i * (CW + GAP), TOP, CW, CH)
 
 
 static func reroll_rect() -> Rect2:
-	return Rect2(390, 440, 180, 34)
+	return Rect2(380, 454, 200, 32)
 
 
 static func click(g, mp: Vector2) -> void:
@@ -42,15 +80,27 @@ static func click(g, mp: Vector2) -> void:
 
 static func key(g, code: int) -> void:
 	match code:
-		KEY_1, KEY_2, KEY_3:
+		KEY_1, KEY_2, KEY_3, KEY_4:
 			g.choose_card(code - KEY_1)
 		KEY_R:
 			g.reroll_cards()
 
 
-# ícones simples desenhados com formas (sem precisar de arte)
+# polígono com os cantos cortados (moldura das cartas e botões)
+static func chamfer(r: Rect2, c: float) -> PackedVector2Array:
+	return PackedVector2Array([r.position + Vector2(c, 0), Vector2(r.end.x - c, r.position.y), Vector2(r.end.x, r.position.y + c),
+		Vector2(r.end.x, r.end.y - c), Vector2(r.end.x - c, r.end.y), Vector2(r.position.x + c, r.end.y),
+		Vector2(r.position.x, r.end.y - c), Vector2(r.position.x, r.position.y + c)])
+
+
+static func outline(g, pts: PackedVector2Array, col: Color, w: float) -> void:
+	g.draw_polyline(pts + PackedVector2Array([pts[0]]), col, w)
+
+
+# ---------------------------------------------------------------- ícones (formas simples, sem precisar de arte)
+# Para um ícone novo: acrescente um "match" aqui e use o nome no campo "icone" do cartas.json.
 static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
-	var dark := Color(0, 0, 0, 0.5)
+	var dark := Color(0, 0, 0, 0.5 * col.a)
 	match kind:
 		"espada":
 			g.draw_line(c + Vector2(-s, s), c + Vector2(s * 0.8, -s * 0.8), col, s * 0.28)
@@ -58,37 +108,39 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 			g.draw_circle(c + Vector2(-s, s), s * 0.16, col)
 		"escudo":
 			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.8, -s * 0.8), c + Vector2(s * 0.8, -s * 0.8), c + Vector2(s * 0.7, s * 0.2), c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.2)]), col)
-			g.draw_line(c + Vector2(0, -s * 0.6), c + Vector2(0, s * 0.7), dark, 3.0)
+			g.draw_line(c + Vector2(0, -s * 0.6), c + Vector2(0, s * 0.7), dark, maxf(1.0, s * 0.12))
 		"bota":
-			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.4, -s), c + Vector2(s * 0.2, -s), c + Vector2(s * 0.2, s * 0.3), c + Vector2(s, s * 0.5), c + Vector2(s, s * 0.9), c + Vector2(-s * 0.4, s * 0.9)]), col)
+			# bota com asinha
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.35, -s * 0.9), c + Vector2(s * 0.3, -s * 0.9), c + Vector2(s * 0.3, s * 0.2), c + Vector2(s * 0.95, s * 0.45), c + Vector2(s * 0.95, s * 0.8), c + Vector2(-s * 0.35, s * 0.8)]), col)
+			g.draw_rect(Rect2(c + Vector2(-s * 0.4, s * 0.72), Vector2(s * 1.4, s * 0.2)), col.darkened(0.35))
+			g.draw_rect(Rect2(c + Vector2(-s * 0.4, -s * 0.95), Vector2(s * 0.75, s * 0.22)), col.darkened(0.2))
 			for k in range(3):
-				g.draw_line(c + Vector2(-s * 1.4, -s * 0.5 + k * s * 0.5), c + Vector2(-s * 0.7, -s * 0.5 + k * s * 0.5), col, 2.0)
+				g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.35, -s * 0.55 + k * s * 0.28), c + Vector2(-s * (1.25 - k * 0.15), -s * (0.85 - k * 0.2)), c + Vector2(-s * (1.05 - k * 0.15), -s * (0.45 - k * 0.25))]), col.lightened(0.15))
 		"relogio":
 			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s), c + Vector2(s * 0.7, -s), c + Vector2(0, 0)]), col)
 			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, s), c + Vector2(s * 0.7, s), c + Vector2(0, 0)]), col.darkened(0.25))
-			g.draw_line(c + Vector2(-s * 0.85, -s), c + Vector2(s * 0.85, -s), col, 3.0)
-			g.draw_line(c + Vector2(-s * 0.85, s), c + Vector2(s * 0.85, s), col, 3.0)
-		"gota", "coracao":
-			if kind == "gota":
-				g.draw_circle(c + Vector2(0, s * 0.3), s * 0.65, col)
-				g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.6, s * 0.1), c + Vector2(-s * 0.6, s * 0.1)]), col)
-			else:
-				g.draw_circle(c + Vector2(-s * 0.4, -s * 0.2), s * 0.48, col)
-				g.draw_circle(c + Vector2(s * 0.4, -s * 0.2), s * 0.48, col)
-				g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.86, 0), c + Vector2(s * 0.86, 0), c + Vector2(0, s)]), col)
+			g.draw_line(c + Vector2(-s * 0.85, -s), c + Vector2(s * 0.85, -s), col, maxf(1.0, s * 0.12))
+			g.draw_line(c + Vector2(-s * 0.85, s), c + Vector2(s * 0.85, s), col, maxf(1.0, s * 0.12))
+		"gota":
+			g.draw_circle(c + Vector2(0, s * 0.3), s * 0.65, col)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.6, s * 0.1), c + Vector2(-s * 0.6, s * 0.1)]), col)
+		"coracao":
+			g.draw_circle(c + Vector2(-s * 0.4, -s * 0.2), s * 0.48, col)
+			g.draw_circle(c + Vector2(s * 0.4, -s * 0.2), s * 0.48, col)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.86, 0), c + Vector2(s * 0.86, 0), c + Vector2(0, s)]), col)
 		"folha":
-			g.draw_set_transform_matrix(g.transform.affine_inverse() * Transform2D(-0.6, Vector2(0.55, 1.0), 0.0, c))
-			g.draw_circle(Vector2.ZERO, s, col)
-			g.draw_set_transform_matrix(g.transform.affine_inverse())
-			g.draw_line(c + Vector2(-s * 0.6, s * 0.8), c + Vector2(s * 0.5, -s * 0.7), dark, 2.0)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.8, s * 0.8), c + Vector2(-s * 0.7, -s * 0.2), c + Vector2(0, -s * 0.85), c + Vector2(s * 0.85, -s * 0.9), c + Vector2(s * 0.6, 0), c + Vector2(0, s * 0.6)]), col)
+			g.draw_line(c + Vector2(-s * 0.8, s * 0.8), c + Vector2(s * 0.5, -s * 0.55), dark, maxf(1.0, s * 0.1))
 		"raio":
 			g.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.2, -s), c + Vector2(-s * 0.6, s * 0.15), c + Vector2(0, s * 0.15), c + Vector2(-s * 0.2, s), c + Vector2(s * 0.6, -s * 0.15), c + Vector2(0, -s * 0.15)]), col)
 		"olho":
-			g.draw_set_transform_matrix(g.transform.affine_inverse() * Transform2D(0.0, Vector2(1.0, 0.55), 0.0, c))
-			g.draw_circle(Vector2.ZERO, s, col)
-			g.draw_set_transform_matrix(g.transform.affine_inverse())
+			var pts := PackedVector2Array()
+			for k in range(20):
+				var a := TAU * k / 20.0
+				pts.append(c + Vector2(cos(a) * s, sin(a) * s * 0.55))
+			g.draw_colored_polygon(pts, col)
 			g.draw_circle(c, s * 0.4, dark)
-			g.draw_circle(c, s * 0.18, Color.WHITE)
+			g.draw_circle(c, s * 0.18, Color(1, 1, 1, col.a))
 		"caveira":
 			g.draw_circle(c + Vector2(0, -s * 0.15), s * 0.75, col)
 			g.draw_rect(Rect2(c + Vector2(-s * 0.4, s * 0.35), Vector2(s * 0.8, s * 0.5)), col)
@@ -100,13 +152,63 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 				g.draw_colored_polygon(PackedVector2Array([c + Vector2(cos(a), sin(a)) * s, c + Vector2(cos(a + 0.35), sin(a + 0.35)) * s * 0.4, c + Vector2(cos(a - 0.35), sin(a - 0.35)) * s * 0.4]), col)
 			g.draw_circle(c, s * 0.42, col)
 		"seta":
-			g.draw_line(c + Vector2(-s, s * 0.6), c + Vector2(s * 0.6, -s * 0.5), col, s * 0.16)
+			g.draw_line(c + Vector2(-s, s * 0.6), c + Vector2(s * 0.6, -s * 0.5), col, maxf(1.0, s * 0.16))
 			g.draw_colored_polygon(PackedVector2Array([c + Vector2(s, -s * 0.8), c + Vector2(s * 0.2, -s * 0.6), c + Vector2(s * 0.75, -s * 0.05)]), col)
-			g.draw_line(c + Vector2(-s, s * 0.6), c + Vector2(-s * 0.7, s), col, 3.0)
+			g.draw_line(c + Vector2(-s, s * 0.6), c + Vector2(-s * 0.7, s), col, maxf(1.0, s * 0.12))
 		"circulo":
-			g.draw_circle(c, s * 0.9, Color(col.r, col.g, col.b, 0.5))
-			g.draw_circle(c + Vector2(-s * 0.3, -s * 0.3), s * 0.25, Color(1, 1, 1, 0.8))
-			g.draw_arc(c, s * 0.9, 0.0, TAU, 32, col, 3.0)
+			g.draw_circle(c, s * 0.9, ca(col, 0.5))
+			g.draw_circle(c + Vector2(-s * 0.3, -s * 0.3), s * 0.25, Color(1, 1, 1, 0.8 * col.a))
+			g.draw_arc(c, s * 0.9, 0.0, TAU, 32, col, maxf(1.0, s * 0.12))
+		"chama":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s * 0.35, -s * 0.35), c + Vector2(s * 0.75, -s * 0.1), c + Vector2(s * 0.7, s * 0.5), c + Vector2(0, s), c + Vector2(-s * 0.7, s * 0.5), c + Vector2(-s * 0.6, -s * 0.1), c + Vector2(-s * 0.25, s * 0.05)]), col)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s * 0.1), c + Vector2(s * 0.35, s * 0.45), c + Vector2(0, s * 0.8), c + Vector2(-s * 0.35, s * 0.45)]), Color(1, 0.95, 0.7, col.a))
+		"punho":
+			g.draw_rect(Rect2(c + Vector2(-s * 0.7, -s * 0.5), Vector2(s * 1.4, s * 0.9)), col)
+			for k in range(4):
+				g.draw_line(c + Vector2(-s * 0.7 + k * s * 0.35 + s * 0.17, -s * 0.5), c + Vector2(-s * 0.7 + k * s * 0.35 + s * 0.17, -s * 0.15), dark, maxf(1.0, s * 0.08))
+			g.draw_rect(Rect2(c + Vector2(-s * 0.5, s * 0.4), Vector2(s * 1.0, s * 0.6)), col.darkened(0.2))
+		"lua":
+			g.draw_circle(c, s * 0.85, col)
+			g.draw_circle(c + Vector2(s * 0.4, -s * 0.25), s * 0.7, Color(0.02, 0.05, 0.07, col.a))
+		"presa":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, -s * 0.8), c + Vector2(s * 0.1, -s * 0.8), c + Vector2(-s * 0.2, s), c + Vector2(-s * 0.45, s * 0.1)]), col)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.2, -s * 0.8), c + Vector2(s * 0.85, -s * 0.8), c + Vector2(s * 0.55, s * 0.3), c + Vector2(s * 0.4, s * 0.6)]), col.darkened(0.15))
+		"martelo":
+			g.draw_line(c + Vector2(-s * 0.8, s), c + Vector2(s * 0.3, -s * 0.2), col.darkened(0.3), maxf(1.0, s * 0.22))
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.1, -s * 0.9), c + Vector2(s * 0.4, -s * 1.0), c + Vector2(s * 1.0, -s * 0.2), c + Vector2(s * 0.5, s * 0.1)]), col)
+		"coroa":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s, s * 0.6), c + Vector2(-s, -s * 0.5), c + Vector2(-s * 0.5, 0), c + Vector2(0, -s * 0.8), c + Vector2(s * 0.5, 0), c + Vector2(s, -s * 0.5), c + Vector2(s, s * 0.6)]), col)
+			g.draw_rect(Rect2(c + Vector2(-s, s * 0.45), Vector2(s * 2.0, s * 0.3)), col.darkened(0.25))
+			g.draw_circle(c + Vector2(0, s * 0.2), s * 0.16, Color(1.0, 0.3, 0.35, col.a))
+		"bomba":
+			g.draw_circle(c + Vector2(-s * 0.1, s * 0.15), s * 0.75, col)
+			g.draw_circle(c + Vector2(-s * 0.35, -s * 0.1), s * 0.18, Color(1, 1, 1, 0.5 * col.a))
+			g.draw_line(c + Vector2(s * 0.35, -s * 0.45), c + Vector2(s * 0.7, -s * 0.85), col.darkened(0.3), maxf(1.0, s * 0.12))
+			g.draw_circle(c + Vector2(s * 0.75, -s * 0.9), s * 0.18, Color(1.0, 0.7, 0.3, col.a))
+		"espiral":
+			var prev := c
+			for k in range(1, 28):
+				var a := k * 0.45
+				var p := c + Vector2(cos(a), sin(a)) * s * k / 27.0
+				g.draw_line(prev, p, col, maxf(1.0, s * 0.14))
+				prev = p
+		"livro":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s, -s * 0.7), c + Vector2(0, -s * 0.5), c + Vector2(0, s * 0.8), c + Vector2(-s, s * 0.6)]), col)
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(s, -s * 0.7), c + Vector2(0, -s * 0.5), c + Vector2(0, s * 0.8), c + Vector2(s, s * 0.6)]), col.darkened(0.2))
+			g.draw_circle(c + Vector2(s * 0.5, 0), s * 0.18, Color(1, 1, 1, 0.7 * col.a))
+		"calice":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.75, -s * 0.85), c + Vector2(s * 0.75, -s * 0.85), c + Vector2(s * 0.45, -s * 0.05), c + Vector2(-s * 0.45, -s * 0.05)]), col)
+			g.draw_line(c + Vector2(0, -s * 0.05), c + Vector2(0, s * 0.7), col, maxf(1.0, s * 0.2))
+			g.draw_rect(Rect2(c + Vector2(-s * 0.5, s * 0.65), Vector2(s, s * 0.25)), col)
+			g.draw_rect(Rect2(c + Vector2(-s * 0.6, -s * 0.75), Vector2(s * 1.2, s * 0.25)), Color(0.85, 0.15, 0.25, col.a))
+		"pena":
+			g.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.8, s), c + Vector2(-s * 0.4, s * 0.1), c + Vector2(s * 0.2, -s * 0.6), c + Vector2(s * 0.9, -s), c + Vector2(s * 0.6, -s * 0.2), c + Vector2(0, s * 0.4)]), col)
+			g.draw_line(c + Vector2(-s * 0.85, s * 1.05), c + Vector2(s * 0.7, -s * 0.75), dark, maxf(1.0, s * 0.08))
+		"sol":
+			for k in range(10):
+				var a := TAU * k / 10.0
+				g.draw_line(c + Vector2(cos(a), sin(a)) * s * 0.6, c + Vector2(cos(a), sin(a)) * s, col, maxf(1.0, s * 0.14))
+			g.draw_circle(c, s * 0.5, col)
 		_:
 			# estrela
 			var pts := PackedVector2Array()
@@ -116,69 +218,328 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 			g.draw_colored_polygon(pts, col)
 
 
+# coroa em cima do nome de quem lidera (coordenadas de tela)
+static func crown_mark(g, c: Vector2) -> void:
+	var b := sin(Time.get_ticks_msec() / 260.0) * 1.5
+	icon(g, "coroa", c + Vector2(0, b), 9.0, Color(0, 0, 0, 0.6))
+	icon(g, "coroa", c + Vector2(0, b - 1.0), 8.0, Color(1.0, 0.82, 0.3))
+
+
+# ---------------------------------------------------------------- tela de escolha
 static func draw(g) -> void:
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 	var t: float = g.card_t
 	var a := clampf(t * 4.0, 0.0, 1.0)
-	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.02, 0.06, 0.78 * a))
-	var mp: Vector2 = g.get_global_mouse_position()
-	UI.text(g, "RODADA %d" % g.rodada, Vector2(0, 62), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	UI.text(g, "ESCOLHA UMA CARTA", Vector2(0, 88), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	var left := maxf(0.0, g.ccfg("segundos_para_escolher", 15.0) - t)
-	g.draw_rect(Rect2(380, 98, 200, 4), Color(1, 1, 1, 0.15))
-	g.draw_rect(Rect2(380, 98, 200 * left / maxf(1.0, g.ccfg("segundos_para_escolher", 15.0)), 4), GOLD)
-	for i in range(g.card_opts.size()):
-		var c: Dictionary = g.card_opts[i]
-		var r := card_rect(g, i)
-		# entra de baixo, uma depois da outra
-		var k := clampf((g.card_anim - i * 0.08) * 4.0, 0.0, 1.0)
-		r.position.y += (1.0 - k) * 60.0
-		var chosen: bool = g.card_pick == i
-		var faded: bool = g.card_pick >= 0 and not chosen
-		var hover: bool = r.has_point(mp) and g.card_pick < 0
-		if hover:
-			r = r.grow(6.0)
-		if chosen:
-			r = r.grow(10.0 * minf(1.0, g.card_anim * 5.0))
-		var rar := str(c.get("raridade", "comum"))
-		var col := rar_col(rar)
-		var al := k * (0.25 if faded else 1.0)
-		g.draw_rect(r, Color(0.07, 0.07, 0.12, 0.97 * al))
-		# faixa de cor da raridade no topo
-		g.draw_rect(Rect2(r.position, Vector2(r.size.x, 54)), Color(col.r * 0.35, col.g * 0.35, col.b * 0.35, al))
-		if rar == "lendaria":
-			var sh := fposmod(Time.get_ticks_msec() / 900.0, 1.6) - 0.3
-			var sx := r.position.x + sh * r.size.x
-			g.draw_colored_polygon(PackedVector2Array([Vector2(sx, r.position.y), Vector2(sx + 26, r.position.y), Vector2(sx - 30, r.end.y), Vector2(sx - 56, r.end.y)]), Color(1, 0.95, 0.7, 0.08 * al))
-		g.draw_rect(r, Color(col.r, col.g, col.b, al), false, 4.0 if hover or chosen else 2.0)
-		UI.text(g, rar_name(rar), Vector2(r.position.x, r.position.y + 20), 11, Color(col.r, col.g, col.b, al), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
-		UI.text(g, str(c.get("nome", "")), Vector2(r.position.x + 8, r.position.y + 44), 17, Color(1, 1, 1, al), HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16, true)
-		var ic := Vector2(r.get_center().x, r.position.y + 122)
-		g.draw_circle(ic, 46.0, Color(col.r * 0.2, col.g * 0.2, col.b * 0.2, al))
-		g.draw_arc(ic, 46.0, 0.0, TAU, 40, Color(col.r, col.g, col.b, 0.6 * al), 2.0)
-		icon(g, str(c.get("icone", "estrela")), ic, 26.0, Color(col.lightened(0.3).r, col.lightened(0.3).g, col.lightened(0.3).b, al))
-		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(r.position.x + 14, r.position.y + 196), str(c.get("desc", "")),
-			HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, 14, -1, Color(0.9, 0.9, 0.95, al))
-		UI.text(g, str(i + 1), Vector2(r.position.x, r.end.y - 12), 13, Color(0.7, 0.72, 0.85, al), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
-	# rolar de novo
-	if g.card_pick < 0:
-		var rr := reroll_rect()
-		var ok: bool = g.card_rolls > 0
-		var hv: bool = rr.has_point(mp) and ok
-		g.draw_rect(rr, Color(0.16, 0.14, 0.08, 0.95) if hv else Color(0.08, 0.08, 0.12, 0.95))
-		g.draw_rect(rr, GOLD if ok else Color(0.3, 0.3, 0.38), false, 2.0)
-		UI.text(g, "SORTEAR DE NOVO (R)  x%d" % g.card_rolls, Vector2(rr.position.x, rr.position.y + 22), 12, Color.WHITE if ok else Color(0.5, 0.5, 0.58), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
-	# build atual
 	var me = g.P[0]
-	if me.cards.size() > 0:
-		UI.text(g, "SUA BUILD", Vector2(0, 500), 11, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-		var n: int = me.cards.size()
-		var w := n * 120.0 - 8.0
-		for i in range(n):
-			var cd: Dictionary = g.card_by_id(me.cards[i])
-			var cr := Rect2(480.0 - w * 0.5 + i * 120.0, 510, 112, 26)
-			var cc := rar_col(str(cd.get("raridade", "comum")))
-			g.draw_rect(cr, Color(cc.r * 0.25, cc.g * 0.25, cc.b * 0.25, 0.95))
-			g.draw_rect(cr, cc, false, 1.5)
-			icon(g, str(cd.get("icone", "estrela")), cr.position + Vector2(14, 13), 8.0, cc.lightened(0.3))
-			UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 26, cr.position.y + 17), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 84.0)
+	var mp: Vector2 = g.get_global_mouse_position()
+	# fundo: escurece a arena e cobre o placar do topo
+	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.035, 0.045, 0.84 * a))
+	# faixa de cima quase opaca: esconde o placar do topo atrás do título
+	g.draw_polygon(PackedVector2Array([Vector2(-400, -300), Vector2(1360, -300), Vector2(1360, 150), Vector2(-400, 150)]),
+		PackedColorArray([Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.9 * a), Color(0.01, 0.035, 0.045, 0.0), Color(0.01, 0.035, 0.045, 0.0)]))
+	for k in range(6):
+		g.draw_circle(Vector2(480, 300), 420.0 - k * 60.0, Color(TEAL.r, TEAL.g, TEAL.b, 0.012 * a))
+	UI.embers(g, Time.get_ticks_msec() / 1000.0, 30)
+	_header(g, a)
+	var hov_i := -1
+	for i in range(g.card_opts.size()):
+		if card_rect(g, i).has_point(mp) and g.card_pick < 0:
+			hov_i = i
+	for i in range(g.card_opts.size()):
+		if i != hov_i:
+			_card(g, i, false)
+	if hov_i >= 0:
+		_card(g, hov_i, true)
+	_reroll(g, mp)
+	var hov_fam := str(g.card_opts[hov_i].get("familia", "")) if hov_i >= 0 else ""
+	_build(g, me, Rect2(40, 498, 470, 92))
+	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
+
+
+static func _header(g, a: float) -> void:
+	var total := int(g.ccfg("rodadas", 6))
+	UI.title(g, "ROUND %d" % g.rodada, Vector2(0, 52), 38, ca(CREAM, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	UI.text(g, "DE %d" % total, Vector2(560, 52), 14, ca(TEAL, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var sub := "ESCOLHA UMA CARTA"
+	if g.card_opts.size() > 3:
+		sub = "VOCÊ ESTÁ EM ÚLTIMO  ·  ESCOLHA ENTRE %d CARTAS" % g.card_opts.size()
+	UI.text(g, sub, Vector2(0, 72), 13, ca(Color(0.7, 0.88, 0.88), a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	# tempo para escolher
+	var tot: float = maxf(1.0, g.ccfg("segundos_para_escolher", 15.0))
+	var left := maxf(0.0, tot - g.card_t)
+	var k := left / tot
+	var bar := Rect2(330, 82, 300, 4)
+	g.draw_rect(bar, Color(1, 1, 1, 0.1 * a))
+	var bc := GOLD if left > 5.0 else BAD.lerp(GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 90.0))
+	g.draw_rect(Rect2(bar.position + Vector2(bar.size.x * (1.0 - k) * 0.5, 0), Vector2(bar.size.x * k, bar.size.y)), ca(bc, a))
+	UI.text(g, "%d" % ceili(left), Vector2(636, 88), 12, ca(bc, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	# evento do round
+	var ev: Dictionary = g.evento
+	if not ev.is_empty():
+		var col := arr_col(ev.get("cor", []), GOLD)
+		var r := Rect2(250, 98, 460, 42)
+		var sl := 14.0
+		var shape := PackedVector2Array([r.position + Vector2(sl, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x - sl, r.end.y), Vector2(r.position.x, r.end.y)])
+		g.draw_colored_polygon(shape, Color(col.r * 0.18, col.g * 0.18, col.b * 0.18, 0.95 * a))
+		outline(g, shape, ca(col, 0.8 * a), 1.5)
+		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
+		g.draw_circle(r.position + Vector2(36, 21), 15.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35, a))
+		g.draw_arc(r.position + Vector2(36, 21), 15.0 + pulse * 2.0, 0.0, TAU, 28, ca(col, (0.4 + 0.4 * pulse) * a), 1.5)
+		icon(g, str(ev.get("icone", "estrela")), r.position + Vector2(36, 21), 9.0, ca(col.lightened(0.3), a))
+		UI.text(g, "EVENTO DO ROUND", Vector2(r.position.x + 60, r.position.y + 15), 10, ca(col, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.title(g, str(ev.get("nome", "")).to_upper(), Vector2(r.position.x + 150, r.position.y + 16), 15, ca(CREAM, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+		UI.text(g, str(ev.get("desc", "")), Vector2(r.position.x + 60, r.position.y + 33), 12, ca(Color(0.85, 0.9, 0.9), a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0)
+	elif g.crown != null:
+		var who: String = "VOCÊ USA A COROA: TODOS QUEREM SUA CABEÇA" if g.crown == g.P[0] else "%s USA A COROA  ·  DERRUBE PARA +%d PONTOS" % [g.crown.pname.to_upper(), int(g.ccfg("pontos_por_derrubar_coroa", 2))]
+		icon(g, "coroa", Vector2(480, 112), 8.0, ca(GOLD, a))
+		UI.text(g, who, Vector2(0, 136), 12, ca(GOLD, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+
+
+# uma carta, com entrada virando (verso -> frente), destaque ao passar o mouse e brilho por raridade
+static func _card(g, i: int, hover: bool) -> void:
+	var c: Dictionary = g.card_opts[i]
+	var me = g.P[0]
+	var r := card_rect(g, i)
+	var ms := Time.get_ticks_msec() / 1000.0
+	# entrada: sobe e vira, uma depois da outra
+	var p := clampf((g.card_anim - i * 0.1) * 2.6, 0.0, 1.0)
+	if p <= 0.0:
+		return
+	var e := 1.0 - pow(1.0 - p, 3.0)
+	r.position.y += (1.0 - e) * 70.0
+	var chosen: bool = g.card_pick == i
+	var faded: bool = g.card_pick >= 0 and not chosen
+	if hover:
+		r.position.y -= 10.0
+	if chosen:
+		r = r.grow(8.0 * minf(1.0, g.card_anim * 5.0))
+	if faded:
+		r.position.y += minf(1.0, g.card_anim * 3.0) * 30.0
+	var al := 0.25 if faded else 1.0
+	var flip := absf(cos(minf(p * 1.25, 1.0) * PI))
+	var front := p * 1.25 >= 0.5
+	var ctr := r.get_center()
+	g.draw_set_transform_matrix(g.transform.affine_inverse() * Transform2D(0.0, Vector2(maxf(0.02, flip), 1.0), 0.0, ctr) * Transform2D(0.0, -ctr))
+	if not front:
+		_back(g, r)
+	else:
+		_front(g, c, me, r, i, hover, chosen, al, ms)
+	g.draw_set_transform_matrix(g.transform.affine_inverse())
+
+
+static func _back(g, r: Rect2) -> void:
+	var sh := chamfer(r, CUT)
+	g.draw_colored_polygon(sh, Color(0.03, 0.12, 0.14))
+	outline(g, sh, GOLD, 2.0)
+	var inner := chamfer(r.grow(-10.0), CUT * 0.6)
+	outline(g, inner, Color(TEAL, 0.5), 1.0)
+	var c := r.get_center()
+	for k in range(3):
+		g.draw_arc(c, 26.0 + k * 16.0, 0.0, TAU, 36, Color(TEAL, 0.35 - k * 0.08), 1.5)
+	UI.gem(g, c, 14.0, GOLD)
+	UI.gem(g, c, 7.0, Color(0.03, 0.12, 0.14))
+
+
+static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: bool, al: float, ms: float) -> void:
+	var rar := str(c.get("raridade", "comum"))
+	var col := rar_col(rar)
+	var fam := str(c.get("familia", ""))
+	var fcol := fam_col(g, fam)
+	var sh := chamfer(r, CUT)
+	# sombra e aura
+	g.draw_colored_polygon(chamfer(Rect2(r.position + Vector2(6, 8), r.size), CUT), Color(0, 0, 0, 0.45 * al))
+	if hover or chosen or rar in ["lendaria", "maldita"]:
+		var pulse := 0.5 + 0.5 * sin(ms * (5.0 if rar == "maldita" else 3.0))
+		for k in range(4):
+			outline(g, chamfer(r.grow(2.0 + k * 3.0), CUT + k * 2.0), ca(col, (0.22 - k * 0.05) * (0.6 + 0.4 * pulse) * al), 3.0)
+	# moldura: cor da raridade escura, miolo escuro com faixa da família
+	g.draw_colored_polygon(sh, Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, al))
+	var inner := r.grow(-5.0)
+	var ish := chamfer(inner, CUT * 0.7)
+	g.draw_polygon(ish, PackedColorArray([Color(0.05, 0.1, 0.12, al), Color(0.05, 0.1, 0.12, al), Color(0.05, 0.1, 0.12, al), Color(0.05, 0.1, 0.12, al),
+		Color(0.02, 0.04, 0.05, al), Color(0.02, 0.04, 0.05, al), Color(0.02, 0.04, 0.05, al), Color(0.02, 0.04, 0.05, al)]))
+	# janela da arte: brilho da família + ícone grande
+	var art := Rect2(inner.position.x + 6, inner.position.y + 22, inner.size.x - 12, 108)
+	g.draw_rect(art, Color(fcol.r * 0.12, fcol.g * 0.12, fcol.b * 0.12, al))
+	var ac := art.get_center() + Vector2(0, 2)
+	for k in range(5):
+		g.draw_circle(ac, 52.0 - k * 9.0, Color(fcol.r, fcol.g, fcol.b, (0.05 + k * 0.025) * al))
+	if rar == "lendaria":
+		# raios girando atrás do ícone
+		for k in range(10):
+			var an := ms * 0.4 + TAU * k / 10.0
+			g.draw_colored_polygon(PackedVector2Array([ac, ac + Vector2(cos(an - 0.09), sin(an - 0.09)) * 70.0, ac + Vector2(cos(an + 0.09), sin(an + 0.09)) * 70.0]), Color(1.0, 0.85, 0.4, 0.07 * al))
+	if rar == "maldita":
+		# rachaduras na janela
+		var cr := Color(col.r, col.g, col.b, (0.35 + 0.25 * sin(ms * 5.0)) * al)
+		g.draw_polyline(PackedVector2Array([art.position + Vector2(8, 10), art.position + Vector2(30, 34), art.position + Vector2(24, 58), art.position + Vector2(46, 82)]), cr, 1.5)
+		g.draw_polyline(PackedVector2Array([Vector2(art.end.x - 6, art.position.y + 6), Vector2(art.end.x - 28, art.position.y + 30), Vector2(art.end.x - 20, art.position.y + 52)]), cr, 1.5)
+	# partículas subindo na janela
+	for k in range(7):
+		var sd := float(i * 13 + k * 7)
+		var px := art.position.x + fposmod(sd * 23.7, art.size.x)
+		var py := art.end.y - fposmod(ms * (14.0 + fposmod(sd, 9.0)) + sd * 11.0, art.size.y)
+		g.draw_rect(Rect2(px, py, 2, 2), Color(fcol.r, fcol.g, fcol.b, 0.5 * al))
+	var bob := sin(ms * 2.2 + i) * (3.0 if hover else 1.5)
+	icon(g, str(c.get("icone", "estrela")), ac + Vector2(2, 3 + bob), 30.0, Color(0, 0, 0, 0.5 * al))
+	icon(g, str(c.get("icone", "estrela")), ac + Vector2(0, bob), 30.0, Color(fcol.lightened(0.35).r, fcol.lightened(0.35).g, fcol.lightened(0.35).b, al))
+	g.draw_rect(art, Color(fcol.r, fcol.g, fcol.b, 0.45 * al), false, 1.0)
+	# topo: raridade com gemas
+	var gems := rar_gems(rar)
+	for k in range(gems):
+		UI.gem(g, Vector2(inner.position.x + 14 + k * 10, inner.position.y + 11), 3.5, ca(col, al))
+	UI.text(g, rar_name(rar), Vector2(inner.position.x, inner.position.y + 15), 11, ca(col.lightened(0.2), al), HORIZONTAL_ALIGNMENT_RIGHT, inner.size.x - 10.0, true)
+	# faixa "fecha conjunto" na base da janela
+	var cj: Dictionary = CARTAS.efeito_no_conjunto(g, me, c)
+	if not cj["ativa"].is_empty():
+		var band := Rect2(art.position.x, art.end.y - 18, art.size.x, 18)
+		var pl := 0.65 + 0.35 * sin(ms * 6.0)
+		g.draw_rect(band, Color(fcol.r * 0.5, fcol.g * 0.5, fcol.b * 0.5, 0.95 * al))
+		g.draw_rect(band, Color(1, 0.9, 0.6, pl * al), false, 1.0)
+		UI.text(g, "★ ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
+	# nome e família
+	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
+	var ft := "%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]
+	var fw := UI.body_font().get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
+	var chip := Rect2(r.get_center().x - fw * 0.5, art.end.y + 32, fw, 15)
+	g.draw_rect(chip, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, al))
+	g.draw_rect(chip, Color(fcol.r, fcol.g, fcol.b, 0.7 * al), false, 1.0)
+	icon(g, str(g.CARD_FAM.get(fam, {}).get("icone", "estrela")), chip.position + Vector2(9, 7.5), 4.5, ca(fcol, al))
+	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), 11, ca(fcol.lightened(0.25), al))
+	# efeitos: número grande colorido + rótulo
+	var y := art.end.y + 66.0
+	var lines: Array = CARTAS.linhas(g, c.get("efeitos", {}))
+	for ln in lines:
+		var vc: Color = GOOD if ln["bom"] else BAD
+		if ln["v"] == "":
+			UI.text(g, "◆", Vector2(inner.position.x + 10, y), 12, ca(GOLD, al))
+			UI.text(g, ln["r"], Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 30.0)
+		else:
+			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
+			# rótulo comprido quebra em duas linhas
+			var lw := inner.size.x - 66.0
+			var bf := UI.body_font()
+			if bf.get_string_size(ln["r"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= lw:
+				UI.text(g, ln["r"], Vector2(inner.position.x + 62, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, lw)
+			elif bf.get_string_size(ln["r"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= lw:
+				UI.text(g, ln["r"], Vector2(inner.position.x + 62, y), 12, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, lw)
+			else:
+				g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 62, y - 1), ln["r"], HORIZONTAL_ALIGNMENT_LEFT, lw, 12, 2, ca(CREAM, al))
+				y += 13.0
+		y += 19.0
+	# lore no pé da carta
+	var lore := str(c.get("lore", ""))
+	if lore != "":
+		g.draw_line(Vector2(inner.position.x + 30, inner.end.y - 36), Vector2(inner.end.x - 30, inner.end.y - 36), Color(col.r, col.g, col.b, 0.3 * al), 1.0)
+		g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 10, inner.end.y - 22), lore, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 20.0, 11, 2, Color(0.62, 0.72, 0.74, al))
+	# borda (mais grossa no hover) e brilho correndo nas lendárias
+	outline(g, sh, ca(col, al), 3.0 if hover or chosen else 2.0)
+	outline(g, ish, Color(col.r, col.g, col.b, 0.35 * al), 1.0)
+	if rar in ["lendaria", "rara"]:
+		var sp := fposmod(ms / (1.0 if rar == "lendaria" else 1.8), 2.2) - 0.6
+		var sx := r.position.x + sp * r.size.x
+		var gl := Color(1, 0.96, 0.8, (0.1 if rar == "lendaria" else 0.05) * al)
+		var x0 := clampf(sx, r.position.x, r.end.x)
+		var x1 := clampf(sx + 24.0, r.position.x, r.end.x)
+		if x1 > x0:
+			g.draw_colored_polygon(PackedVector2Array([Vector2(x0, r.position.y + 2), Vector2(x1, r.position.y + 2), Vector2(maxf(r.position.x, x1 - 40.0), r.end.y - 2), Vector2(maxf(r.position.x, x0 - 40.0), r.end.y - 2)]), gl)
+	# tecla
+	var kr := Rect2(r.get_center().x - 11, r.end.y - 7, 22, 16)
+	g.draw_rect(kr, Color(0.02, 0.05, 0.06, al))
+	g.draw_rect(kr, ca(col, al), false, 1.0)
+	UI.text(g, str(i + 1), Vector2(kr.position.x, kr.position.y + 12.5), 12, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+	if chosen:
+		var fl := maxf(0.0, 1.0 - g.card_anim * 3.0)
+		g.draw_colored_polygon(sh, Color(1, 1, 1, 0.6 * fl))
+
+
+static func _reroll(g, mp: Vector2) -> void:
+	if g.card_pick >= 0:
+		return
+	var rr := reroll_rect()
+	var ok: bool = g.card_rolls > 0
+	var hv: bool = rr.has_point(mp) and ok
+	var sl := 10.0
+	var shape := PackedVector2Array([rr.position + Vector2(sl, 0), Vector2(rr.end.x, rr.position.y), Vector2(rr.end.x - sl, rr.end.y), Vector2(rr.position.x, rr.end.y)])
+	g.draw_colored_polygon(shape, GOLD if hv else (Color(0.2, 0.15, 0.05, 0.95) if ok else Color(0.05, 0.08, 0.09, 0.9)))
+	outline(g, shape, GOLD if ok else Color(0.3, 0.38, 0.4), 1.5)
+	var tc := INK if hv else (CREAM if ok else Color(0.45, 0.52, 0.55))
+	UI.title(g, "SORTEAR DE NOVO", Vector2(rr.position.x + 16, rr.position.y + 22), 14, tc, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	UI.text(g, "R  ·  x%d" % g.card_rolls, Vector2(rr.position.x, rr.position.y + 21), 12, tc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 18.0)
+
+
+# painel "SUA BUILD": as cartas que você já tem
+static func _build(g, me, box: Rect2) -> void:
+	g.draw_rect(box, Color(0.02, 0.07, 0.085, 0.88))
+	g.draw_rect(box, Color(TEAL, 0.4), false, 1.0)
+	UI.title(g, "SUA BUILD", Vector2(box.position.x + 12, box.position.y + 18), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	UI.text(g, "%d carta%s" % [me.cards.size(), "" if me.cards.size() == 1 else "s"], Vector2(box.position.x + 92, box.position.y + 17), 11, Color(0.6, 0.78, 0.8))
+	if me.cards.is_empty():
+		UI.text(g, "Sua primeira carta começa a build. Juntar cartas da mesma família ativa bônus de conjunto.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
+		return
+	for i in range(me.cards.size()):
+		var cd: Dictionary = g.card_by_id(me.cards[i])
+		var col := rar_col(str(cd.get("raridade", "comum")))
+		var fcol := fam_col(g, str(cd.get("familia", "")))
+		var cr := Rect2(box.position.x + 10 + (i % 4) * 114, box.position.y + 28 + int(i / 4) * 30, 108, 25)
+		var shp := chamfer(cr, 5.0)
+		g.draw_colored_polygon(shp, Color(fcol.r * 0.16, fcol.g * 0.16, fcol.b * 0.16, 0.95))
+		outline(g, shp, Color(col, 0.8), 1.0)
+		icon(g, str(cd.get("icone", "estrela")), cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
+		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0)
+
+
+# painel "CONJUNTOS": famílias que você tem, degraus e o que a carta sob o mouse muda
+static func _sets(g, me, box: Rect2, hov_fam: String) -> void:
+	g.draw_rect(box, Color(0.02, 0.07, 0.085, 0.88))
+	g.draw_rect(box, Color(TEAL, 0.4), false, 1.0)
+	UI.title(g, "CONJUNTOS", Vector2(box.position.x + 12, box.position.y + 18), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	var cont: Dictionary = CARTAS.contar_familias(g, me.cards)
+	var fams: Array = cont.keys()
+	fams.sort_custom(func(a, b): return cont[a] > cont[b])
+	if hov_fam != "" and not fams.has(hov_fam):
+		fams.push_front(hov_fam)
+	elif hov_fam != "":
+		fams.erase(hov_fam)
+		fams.push_front(hov_fam)
+	if fams.is_empty():
+		UI.text(g, "Nenhum ainda. Passe o mouse numa carta para ver a família dela.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
+		return
+	var y := box.position.y + 30.0
+	for fam in fams.slice(0, 3):
+		var n := int(cont.get(fam, 0))
+		var prev: bool = fam == hov_fam
+		var fcol := fam_col(g, fam)
+		var row := Rect2(box.position.x + 8, y, box.size.x - 16, 19)
+		if prev:
+			g.draw_rect(row, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, 0.9))
+			g.draw_rect(row, Color(fcol, 0.6), false, 1.0)
+		icon(g, str(g.CARD_FAM.get(fam, {}).get("icone", "estrela")), row.position + Vector2(11, 9.5), 6.0, fcol)
+		UI.text(g, fam_name(g, fam).to_upper(), Vector2(row.position.x + 22, row.position.y + 14), 12, fcol.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 70.0)
+		# pips até o maior degrau
+		var ds: Array = CARTAS.degraus(g, fam)
+		var top := 4
+		if not ds.is_empty():
+			top = ds[ds.size() - 1][0]
+		for k in range(top):
+			var pc := Vector2(row.position.x + 100 + k * 11, row.position.y + 9.5)
+			var lit := k < n
+			var nxt := prev and k == n
+			UI.gem(g, pc, 4.0, fcol if lit else (Color(1, 0.9, 0.6, 0.6 + 0.4 * sin(Time.get_ticks_msec() / 120.0)) if nxt else Color(0.15, 0.22, 0.24)))
+		# texto do próximo degrau (ou do último ativo)
+		var txt := ""
+		var tc := Color(0.65, 0.75, 0.78)
+		var alvo := n + (1 if prev else 0)
+		for d in ds:
+			if d[0] > n or (prev and d[0] == alvo):
+				var parts: Array = CARTAS.linhas(g, d[1]).map(func(l): return (l["v"] + " " + l["r"]).strip_edges())
+				txt = ("%d: " % d[0]) + ", ".join(parts)
+				if prev and d[0] == alvo:
+					tc = Color(1, 0.88, 0.55)
+					txt = "ATIVA! " + txt
+				break
+			if d[0] <= n:
+				txt = "✓ %d: " % d[0] + ", ".join(CARTAS.linhas(g, d[1]).map(func(l): return (l["v"] + " " + l["r"]).strip_edges()))
+				tc = GOOD
+		UI.text(g, txt, Vector2(row.position.x + 100 + top * 11 + 6, row.position.y + 14), 11, tc, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 110.0 - top * 11.0)
+		y += 20.0

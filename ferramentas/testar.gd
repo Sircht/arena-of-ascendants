@@ -62,6 +62,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -189,17 +190,36 @@ func check_cards() -> void:
 	if js.parse(FileAccess.get_file_as_string(path)) != OK:
 		problems.append("cartas.json: erro na linha %d (%s)" % [js.get_error_line(), js.get_error_message()])
 		return
-	var ok_fx := ["dano", "vida", "velocidade", "recarga", "recarga_dash", "ult", "roubo_de_vida", "regeneracao", "resistencia",
+	# efeitos conhecidos = os de "efeitos_info" (cada um tem regra no código: veja nucleo/cartas.gd e combate/combate.gd)
+	var ok_fx: Array = js.data.get("efeitos_info", {}).keys()
+	for k in ["dano", "vida", "velocidade", "recarga", "recarga_dash", "ult", "roubo_de_vida", "regeneracao", "resistencia",
 		"espinhos", "executar", "critico", "cura_ao_abater", "recarga_ao_abater", "projeteis", "quica", "perfura", "alcance",
-		"velocidade_projetil", "tamanho_projetil", "cargas_q", "cargas_e", "cargas_s", "cargas_r"]
+		"velocidade_projetil", "tamanho_projetil", "cargas_q", "cargas_e", "cargas_s", "cargas_r", "segunda_chance", "atordoar_chance",
+		"queimar", "furia", "escudo_por_round", "explosao_ao_morrer", "velocidade_ao_abater", "ult_inicial", "cacador"]:
+		if not k in ok_fx:
+			problems.append("cartas.json: falta '%s' em efeitos_info (rótulo da carta)" % k)
+	var fams: Dictionary = js.data.get("familias", {})
+	for fam in fams:
+		for n in fams[fam].get("conjuntos", {}):
+			if int(n) < 2:
+				problems.append("cartas.json: conjunto '%s' com %s carta (precisa de 2 ou mais)" % [fam, n])
+			for k in fams[fam]["conjuntos"][n]:
+				if not k in ok_fx:
+					problems.append("cartas.json: efeito desconhecido '%s' no conjunto '%s'" % [k, fam])
+	for e in js.data.get("eventos", []):
+		for k in e.get("efeitos", {}):
+			if not k in ok_fx or k == "vida":
+				problems.append("cartas.json: efeito '%s' não vale em evento ('%s')" % [k, e.get("id", "")])
 	var ids := {}
 	for c in js.data.get("cartas", []):
 		var id := str(c.get("id", ""))
 		if id == "" or ids.has(id):
 			problems.append("cartas.json: carta sem id ou com id repetido ('%s')" % id)
 		ids[id] = true
-		if not str(c.get("raridade", "comum")) in ["comum", "rara", "lendaria"]:
-			problems.append("cartas.json: '%s' com raridade '%s' (use comum, rara ou lendaria)" % [id, c.get("raridade", "")])
+		if not str(c.get("raridade", "comum")) in ["comum", "rara", "lendaria", "maldita"]:
+			problems.append("cartas.json: '%s' com raridade '%s' (use comum, rara, lendaria ou maldita)" % [id, c.get("raridade", "")])
+		if not fams.has(str(c.get("familia", ""))):
+			problems.append("cartas.json: '%s' com família '%s' que não existe em 'familias'" % [id, c.get("familia", "")])
 		for k in c.get("efeitos", {}):
 			if not k in ok_fx:
 				problems.append("cartas.json: efeito desconhecido '%s' na carta '%s'" % [k, id])

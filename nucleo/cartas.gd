@@ -1,0 +1,295 @@
+extends RefCounted
+# ---------------------------------------------------------------- cartas do TODOS CONTRA TODOS (REGRA)
+# Tudo que é regra das cartas mora aqui: sortear, aplicar, somar bônus de conjunto (famílias),
+# eventos de round, coroa do líder e os bônus de começo de round.
+# Os números e textos vêm de data/cartas.json (F5 recarrega). O desenho fica em interface/ui_cards.gd.
+# Tudo recebe `g` = o main.gd. Só roda no PC que simula a partida (o todos contra todos é contra bots).
+
+const RARIDADES := ["comum", "rara", "lendaria", "maldita"]
+
+
+# lê data/cartas.json para dentro do main.gd. Devolve "" ou o texto do erro.
+static func carregar(g, path: String) -> String:
+	g.CARDS = []
+	g.CARD_CFG = {}
+	g.CARD_INFO = {}
+	g.CARD_FAM = {}
+	g.CARD_EVENTS = []
+	var f := FileAccess.open(path, FileAccess.READ)
+	if f == null:
+		return "Falta data/cartas.json"
+	var js := JSON.new()
+	if js.parse(f.get_as_text()) != OK:
+		return "cartas.json: erro na linha %d (%s)" % [js.get_error_line(), js.get_error_message()]
+	if typeof(js.data) != TYPE_DICTIONARY:
+		return "cartas.json: formato inválido"
+	g.CARD_CFG = js.data.get("config", {})
+	g.CARD_INFO = js.data.get("efeitos_info", {})
+	g.CARD_FAM = js.data.get("familias", {})
+	for e in js.data.get("eventos", []):
+		if typeof(e) == TYPE_DICTIONARY and e.has("id"):
+			g.CARD_EVENTS.append(e)
+	for c in js.data.get("cartas", []):
+		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
+			g.CARDS.append(c)
+	return ""
+
+
+# ---------------------------------------------------------------- famílias e conjuntos
+# quantas cartas de cada família o lutador tem
+static func contar_familias(g, cards: Array) -> Dictionary:
+	var n := {}
+	for id in cards:
+		var fam := str(g.card_by_id(id).get("familia", ""))
+		if fam != "":
+			n[fam] = int(n.get(fam, 0)) + 1
+	return n
+
+
+# degraus de conjunto da família, em ordem: [[quantas, efeitos], ...]
+static func degraus(g, fam: String) -> Array:
+	var cj: Dictionary = g.CARD_FAM.get(fam, {}).get("conjuntos", {})
+	var out: Array = []
+	for k in cj:
+		out.append([int(k), cj[k]])
+	out.sort_custom(func(a, b): return a[0] < b[0])
+	return out
+
+
+# refaz m.mods: soma dos efeitos das cartas + bônus dos conjuntos ativos. Ajusta a vida máxima junto.
+static func recalcular(g, m) -> void:
+	var mods := {}
+	for id in m.cards:
+		var ef: Dictionary = g.card_by_id(id).get("efeitos", {})
+		for k in ef:
+			mods[k] = float(mods.get(k, 0.0)) + float(ef[k])
+	var cont := contar_familias(g, m.cards)
+	for fam in cont:
+		for d in degraus(g, fam):
+			if cont[fam] >= d[0]:
+				for k in d[1]:
+					mods[k] = float(mods.get(k, 0.0)) + float(d[1][k])
+	m.mods = mods
+	# vida: base do herói x (1 + soma de "vida"); quem ganhou vida máx ganha a mesma vida atual
+	var base: float = float(g.CLS[m.cls]["hp"]) if g.CLS.has(m.cls) else m.maxhp
+	var novo := maxf(base * 0.25, base * (1.0 + float(mods.get("vida", 0.0))))
+	var dif: float = novo - m.maxhp
+	m.maxhp = novo
+	m.hp = minf(m.maxhp, m.hp + maxf(0.0, dif)) if m.hp > 0.0 else m.hp
+
+
+# ---------------------------------------------------------------- sorteio
+# sorteia as cartas oferecidas (3, ou 'cartas_para_o_ultimo' para quem está em último).
+# Lendárias ficam mais comuns nas rodadas finais; malditas só a partir de 'maldita_a_partir_da_rodada'.
+static func sortear(g, m, quantas: int = 3) -> Array:
+	var pesos: Dictionary = g.CARD_CFG.get("peso_raridade", {"comum": 60, "rara": 30, "lendaria": 10, "maldita": 8})
+	var maldita_ok: bool = g.rodada >= int(g.ccfg("maldita_a_partir_da_rodada", 2))
+	var pool: Array = []
+	for c in g.CARDS:
+		if m.cards.has(str(c["id"])) or (c.has("herois") and not c["herois"].has(m.cls)):
+			continue
+		if not maldita_ok and str(c.get("raridade", "")) == "maldita":
+			continue
+		pool.append(c)
+	var out: Array = []
+	for i in range(quantas):
+		if pool.is_empty():
+			break
+		var tot := 0.0
+		var w: Array = []
+		for c in pool:
+			var r := str(c.get("raridade", "comum"))
+			var pw := float(pesos.get(r, 10))
+			if r == "lendaria":
+				pw *= 1.0 + 0.5 * maxf(0.0, g.rodada - 1)
+			w.append(pw)
+			tot += pw
+		var x := randf() * tot
+		var k := 0
+		while k < w.size() - 1 and x > w[k]:
+			x -= w[k]
+			k += 1
+		out.append(pool[k])
+		pool.remove_at(k)
+	return out
+
+
+# quantas cartas o lutador vê neste round (o último colocado vê mais)
+static func quantas_ofertas(g, m) -> int:
+	if g.rodada > 1 and g.ffa_rank(m) == g.P.size():
+		return maxi(3, int(g.ccfg("cartas_para_o_ultimo", 4)))
+	return 3
+
+
+# bot escolhe: raridade + vontade de fechar conjunto da família que já tem
+static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
+	var cont := contar_familias(g, m.cards)
+	var best: Dictionary = opts[0]
+	var bs := -1.0
+	for c in opts:
+		var s := {"comum": 1.0, "rara": 2.0, "lendaria": 3.5, "maldita": 2.5}.get(str(c.get("raridade", "comum")), 1.0) as float
+		s += 1.5 * float(cont.get(str(c.get("familia", "")), 0)) + randf() * 1.5
+		if s > bs:
+			bs = s
+			best = c
+	return best
+
+
+# o que a carta muda no conjunto da família: {fam, antes, depois, ativa (efeitos do degrau que liga, ou {})}
+static func efeito_no_conjunto(g, m, c: Dictionary) -> Dictionary:
+	var fam := str(c.get("familia", ""))
+	var antes := int(contar_familias(g, m.cards).get(fam, 0))
+	var out := {"fam": fam, "antes": antes, "depois": antes + 1, "ativa": {}, "prox": 0}
+	for d in degraus(g, fam):
+		if d[0] == antes + 1:
+			out["ativa"] = d[1]
+		if d[0] > antes + 1 and out["prox"] == 0:
+			out["prox"] = d[0]
+	return out
+
+
+# ---------------------------------------------------------------- eventos de round
+# sorteia (ou não) o evento do round. Os efeitos do evento valem para todo mundo (veja g.modv).
+static func sortear_evento(g) -> void:
+	g.evento = {}
+	g.ev_mods = {}
+	if g.CARD_EVENTS.is_empty() or g.rodada < int(g.ccfg("evento_a_partir_da_rodada", 2)):
+		return
+	if randf() >= g.ccfg("chance_evento", 0.65):
+		return
+	# não repete o evento do round anterior
+	var pool: Array = g.CARD_EVENTS.filter(func(e): return str(e["id"]) != g.evento_ant)
+	if pool.is_empty():
+		pool = g.CARD_EVENTS
+	g.evento = pool[randi() % pool.size()]
+	g.evento_ant = str(g.evento["id"])
+	g.ev_mods = g.evento.get("efeitos", {})
+
+
+# ---------------------------------------------------------------- coroa do líder
+# no começo do round, quem está sozinho na liderança (com pontos) usa a coroa
+static func escolher_coroa(g) -> void:
+	g.crown = null
+	if g.rodada <= 1 or g.P.is_empty():
+		return
+	var order: Array = g.P.duplicate()
+	order.sort_custom(func(a, b): return g.ffa_better(a, b))
+	if order[0].pts > 0 and (order.size() < 2 or order[0].pts > order[1].pts):
+		g.crown = order[0]
+
+
+# ---------------------------------------------------------------- começo de round
+# bônus que valem a cada round: escudo, ult inicial, voltas da morte. Chame depois de escolher a carta.
+static func bonus_de_round(g, m) -> void:
+	m.voltas = 0
+	m.burn_t = 0.0
+	m.burn_dps = 0.0
+	var esc: float = g.modv(m, "escudo_por_round")
+	if esc > 0.0 and m.hp > 0.0:
+		m.escudo = maxf(m.escudo, m.maxhp * esc)
+		m.escudo_t = maxf(m.escudo_t, g.ccfg("escudo_duracao", 20.0))
+	var ui: float = g.modv(m, "ult_inicial")
+	if ui > 0.0:
+		m.ult = minf(100.0, m.ult + 100.0 * ui)
+
+
+# ---------------------------------------------------------------- no combate (chamado por combate/combate.gd)
+# multiplicador de dano do atacante contra o alvo (fúria com pouca vida e caçador de coroa)
+static func mult_ataque(g, s, t) -> float:
+	var k := 1.0
+	if g.modv(s, "furia") > 0.0 and s.hp < s.maxhp * g.ccfg("furia_abaixo_de", 0.4):
+		k *= 1.0 + g.modv(s, "furia")
+	if t == g.crown and g.modv(s, "cacador") > 0.0:
+		k *= 1.0 + g.modv(s, "cacador")
+	return k
+
+
+# depois de um golpe que tirou vida: chance de atordoar e queimadura
+static func ao_acertar(g, s, t, real: float, o: Dictionary) -> void:
+	if o.get("dot", false) or str(o.get("src", "")) in ["espinhos", "zona", "queimar", "explosao"] or t.hp <= 0.0:
+		return
+	var at: float = g.modv(s, "atordoar_chance")
+	if at > 0.0 and randf() < at and t.armor <= 0.0:
+		g.cc(t, "stun", g.ccfg("atordoar_duracao", 0.45))
+	var q: float = g.modv(s, "queimar")
+	if q > 0.0 and real > 0.0:
+		var dur := maxf(0.5, g.ccfg("queimar_duracao", 2.0))
+		# a queimadura nova substitui a antiga se for mais forte
+		var dps := real * q / dur
+		if t.burn_t <= 0.0 or dps >= t.burn_dps:
+			t.burn_dps = dps
+			t.burn_by = s
+		t.burn_t = dur
+
+
+# golpe que mataria: a carta "volta da morte" segura o lutador uma vez por round. Devolve true se segurou.
+static func segurar_morte(g, t) -> bool:
+	if g.mode != "ffa" or t.dummy or t.hp > 0.0:
+		return false
+	if g.modv(t, "segunda_chance") <= float(t.voltas):
+		return false
+	t.voltas += 1
+	t.hp = t.maxhp * g.ccfg("segunda_chance_vida", 0.35)
+	t.inv = maxf(t.inv, 1.2)
+	t.imm = maxf(t.imm, 1.2)
+	return true
+
+
+# alvo caiu: explosão, disparada e coroa. Devolve o que aconteceu para o efeito visual.
+static func ao_cair(g, t, killer) -> Dictionary:
+	var res := {"explodiu": 0.0, "coroa": false}
+	if g.mode != "ffa":
+		return res
+	t.burn_t = 0.0
+	var ex: float = g.modv(t, "explosao_ao_morrer")
+	if ex > 0.0:
+		res["explodiu"] = g.ccfg("explosao_raio", 130.0)
+		for o in g.P.duplicate():
+			if o != t and o.hp > 0.0 and Vector2(o.x - t.x, o.y - t.y).length() <= res["explodiu"]:
+				g.dmg(o, t.maxhp * ex, t, {"src": "explosao", "kb": 260.0, "ka": atan2(o.y - t.y, o.x - t.x)})
+	if killer != null:
+		var vel: float = g.modv(killer, "velocidade_ao_abater")
+		if vel > 0.0:
+			killer.buff_vel_t = maxf(killer.buff_vel_t, vel)
+	if t == g.crown:
+		g.crown = null
+		if killer != null:
+			killer.pts += int(g.ccfg("pontos_por_derrubar_coroa", 2))
+			res["coroa"] = true
+	return res
+
+
+# queimadura: tira vida aos poucos (chamado no passo de cada lutador)
+static func passo(g, m, dt: float) -> void:
+	if m.burn_t <= 0.0 or m.hp <= 0.0:
+		return
+	m.burn_t -= dt
+	m.burn_tick -= dt
+	if m.burn_tick <= 0.0:
+		m.burn_tick = 0.25
+		var by = m.burn_by if (m.burn_by != null and is_instance_valid(m.burn_by)) else null
+		g.dmg(m, m.burn_dps * 0.25, by, {"src": "queimar", "snd": "", "dot": true})
+	if m.burn_t <= 0.0:
+		m.burn_dps = 0.0
+		m.burn_by = null
+
+
+# ---------------------------------------------------------------- texto das cartas
+# linhas de efeito prontas para desenhar: [{v: "+12%", r: "Dano", bom: true}, ...]
+static func linhas(g, ef: Dictionary) -> Array:
+	var out: Array = []
+	for k in ef:
+		var info: Dictionary = g.CARD_INFO.get(k, {"rotulo": k, "tipo": "%"})
+		var v := float(ef[k])
+		var tipo := str(info.get("tipo", "%"))
+		var vs := ""
+		match tipo:
+			"%":
+				vs = "%+d%%" % roundi(v * 100.0) if absf(v * 100.0 - roundi(v * 100.0)) < 0.05 else "%+.1f%%" % (v * 100.0)
+				vs = vs.replace(".", ",")
+			"n":
+				vs = "%+d" % roundi(v)
+			"s":
+				vs = "%ds" % roundi(v)
+		out.append({"v": vs, "r": str(info.get("rotulo", k)), "bom": v >= 0.0})
+	return out
