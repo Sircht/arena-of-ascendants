@@ -1663,7 +1663,8 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 		var extra := {"bonus": float(S.get("bonus_distancia", 0.0)), "pierce": int(S.get("perfura", 0)),
 			"bounce": int(S.get("quica", 0)), "chain": int(S.get("salta", 0)), "homing": deg_to_rad(float(S.get("teleguiado", 0.0))),
 			"accel": float(S.get("aceleracao", 0.0)), "kb": float(S.get("empurrao", 0.0)), "stun": float(S.get("atordoa", 0.0)),
-			"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src}
+			"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src,
+			"bloqueia_proj": bool(S.get("bloqueia_projeteis", false))}
 		extra.merge(look, true)
 		if not m.mods.is_empty():
 			extra["bounce"] += int(modv(m, "quica"))
@@ -2647,7 +2648,10 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 		"dist": 0.0, "rng": rng, "r": r, "dmg": dm, "bonus": 0.0, "cold": 0.0, "pierce": false, "kb": 0.0,
 		"pull": false, "stun": 0.0, "tex": "", "spin": 0.0, "tsize": 0.0, "hitsnd": "hit",
 		"bounce": 0, "chain": 0, "homing": 0.0, "accel": 0.0, "slow": 0.0, "src": "",
-		"col": Color.WHITE, "hit": [], "dead": false}
+		"col": Color.WHITE, "hit": [], "dead": false,
+		# bloqueia_proj: se true, este projétil destrói os projéteis INIMIGOS que encostarem nele e continua
+		# voando (use para uma "parede de vento" que bloqueia tiros). Padrão false: projéteis se atravessam.
+		"bloqueia_proj": false}
 	p.merge(extra, true)
 	if p["pierce"] is bool:
 		p["pierce"] = 99 if p["pierce"] else 0
@@ -4763,14 +4767,18 @@ func step_proj() -> void:
 			else:
 				p["dead"] = true
 				break
+	# projéteis NÃO colidem entre si. A exceção é quem tem "bloqueia_proj" (ex.: parede de vento):
+	# ele apaga os projéteis do time inimigo que tocar e segue inteiro.
 	for p in proj:
+		if not p["bloqueia_proj"] or p["dead"]:
+			continue
 		for q in proj:
-			if p["o"].team != q["o"].team and p["pierce"] == 0 and q["pierce"] == 0 and not p["dead"] and not q["dead"] \
-					and hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
-				p["dead"] = true
+			if q["dead"] or q["bloqueia_proj"] or q["o"].team == p["o"].team:
+				continue
+			if hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
 				q["dead"] = true
-				fx.burst((p["x"] + q["x"]) * 0.5, (p["y"] + q["y"]) * 0.5 - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
-				sfx.play("block", -4.0 + dist_db(p["x"], p["y"]), 1.5)
+				fx.burst(q["x"], q["y"] - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
+				sfx.play("block", -4.0 + dist_db(q["x"], q["y"]), 1.5)
 	proj = proj.filter(func(p): return not p["dead"])
 
 
