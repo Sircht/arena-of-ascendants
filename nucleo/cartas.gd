@@ -1,7 +1,7 @@
 extends RefCounted
 # ---------------------------------------------------------------- cartas do TODOS CONTRA TODOS (REGRA)
 # Tudo que é regra das cartas mora aqui: sortear, aplicar, somar bônus de conjunto (famílias),
-# eventos de round, coroa do líder e os bônus de começo de round.
+# eventos de round, coroa do líder, baú de cartas e os bônus de começo de round.
 # Os números e textos vêm de data/cartas.json (F5 recarrega). O desenho fica em interface/ui_cards.gd.
 # Tudo recebe `g` = o main.gd. Só roda no PC que simula a partida (o todos contra todos é contra bots).
 
@@ -15,6 +15,7 @@ static func carregar(g, path: String) -> String:
 	g.CARD_INFO = {}
 	g.CARD_FAM = {}
 	g.CARD_EVENTS = []
+	g.CARD_COMBOS = []
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return "Falta data/cartas.json"
@@ -32,6 +33,9 @@ static func carregar(g, path: String) -> String:
 	for c in js.data.get("cartas", []):
 		if typeof(c) == TYPE_DICTIONARY and c.has("id"):
 			g.CARDS.append(c)
+	for cb in js.data.get("combos", []):
+		if typeof(cb) == TYPE_DICTIONARY and cb.has("id"):
+			g.CARD_COMBOS.append(cb)
 	return ""
 
 
@@ -73,6 +77,10 @@ static func recalcular(g, m) -> void:
 			if cont[fam] >= d[0]:
 				for k in d[1]:
 					mods[k] = float(mods.get(k, 0.0)) + float(d[1][k])
+	for cb in combos_ativos(g, m.cards):
+		var ec: Dictionary = cb.get("efeitos", {})
+		for k in ec:
+			mods[k] = float(mods.get(k, 0.0)) + float(ec[k])
 	m.mods = mods
 	# vida: base do herói x (1 + soma de "vida"); quem ganhou vida máx ganha a mesma vida atual
 	var base: float = float(g.CLS[m.cls]["hp"]) if g.CLS.has(m.cls) else m.maxhp
@@ -80,6 +88,64 @@ static func recalcular(g, m) -> void:
 	var dif: float = novo - m.maxhp
 	m.maxhp = novo
 	m.hp = minf(m.maxhp, m.hp + maxf(0.0, dif)) if m.hp > 0.0 else m.hp
+
+
+# ---------------------------------------------------------------- combos secretos
+# Duas (ou mais) cartas específicas juntas liberam um bônus escondido (cartas.json "combos").
+# A tela de escolha só avisa que a carta "completa um combo secreto"; o nome aparece quando liga.
+static func combos_ativos(g, cards: Array) -> Array:
+	var out: Array = []
+	for cb in g.CARD_COMBOS:
+		var tem := true
+		for id in cb.get("cartas", []):
+			if not str(id) in cards:
+				tem = false
+				break
+		if tem:
+			out.append(cb)
+	return out
+
+
+# combos que ligaram desde 'antes' (lista de combos_ativos): banner com o nome e conta para as conquistas.
+# Chamado depois de qualquer jeito de ganhar carta (escolha, Coringa, baú).
+static func anunciar_combos(g, m, antes: Array) -> void:
+	if m != g.P[0] or m.bot:
+		return
+	for cb in combos_ativos(g, m.cards):
+		if antes.has(cb):
+			continue
+		var novo := not combo_descoberto(g, str(cb.get("id", "")))
+		g.fx.banner(("NOVO COMBO SECRETO: " if novo else "COMBO SECRETO: ") + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		g.sfx.play("card_legend")
+		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
+		g.mstats["combo:" + str(cb.get("id", ""))] = 1   # fica no perfil: combo descoberto
+
+
+# o jogador já ligou esse combo alguma vez (no perfil ou nesta partida)?
+static func combo_descoberto(g, id: String) -> bool:
+	return int(g.mstats.get("combo:" + id, 0)) > 0 or int(g.prof.get("stats", {}).get("combo:" + id, 0)) > 0
+
+
+# quantos combos o jogador já descobriu: [descobertos, total]
+static func combos_descobertos(g) -> Array:
+	var n := 0
+	for cb in g.CARD_COMBOS:
+		if combo_descoberto(g, str(cb.get("id", ""))):
+			n += 1
+	return [n, g.CARD_COMBOS.size()]
+
+
+# combo que a carta c liga se o lutador pegar agora (ou {} se nenhum)
+static func completa_combo(g, m, c: Dictionary) -> Dictionary:
+	var id := str(c.get("id", ""))
+	if id in m.cards:
+		return {}
+	var depois: Array = m.cards.duplicate()
+	depois.append(id)
+	for cb in g.CARD_COMBOS:
+		if id in cb.get("cartas", []) and combos_ativos(g, depois).has(cb):
+			return cb
+	return {}
 
 
 # ---------------------------------------------------------------- sorteio
@@ -165,6 +231,11 @@ static func puxar_surpresa(g, m, n: int) -> Array:
 		var c: Dictionary = opts[randi() % opts.size()]
 		m.cards.append(str(c["id"]))
 		out.append(c)
+		# carta surpresa (Coringa ou baú) também conta para as conquistas de cartas
+		if m == g.P[0] and not m.bot:
+			g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + 1
+			if str(c.get("raridade", "")) == "lendaria":
+				g.mstats["cartas_lendarias"] = int(g.mstats.get("cartas_lendarias", 0)) + 1
 	recalcular(g, m)
 	return out
 
@@ -184,6 +255,8 @@ static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
 	for c in opts:
 		var s := {"comum": 1.0, "rara": 2.0, "lendaria": 3.5, "maldita": 2.5}.get(str(c.get("raridade", "comum")), 1.0) as float
 		s += 1.5 * float(cont.get(str(c.get("familia", "")), 0)) + randf() * 1.5
+		if not completa_combo(g, m, c).is_empty():
+			s += 2.0   # bot também gosta de fechar combo
 		if s > bs:
 			bs = s
 			best = c
@@ -360,6 +433,151 @@ static func passo(g, m, dt: float) -> void:
 	if m.burn_t <= 0.0:
 		m.burn_dps = 0.0
 		m.burn_by = null
+
+
+# ---------------------------------------------------------------- baú de cartas (no meio do round)
+# Depois de 'bau_aparece_em' segundos o round pode ('chance_bau') soltar um baú dentro da zona.
+# Quem ficar em cima dele (dentro de 'bau_raio', pode se mexer e desviar) sozinho por 'bau_segundos_para_abrir' ganha 1 carta surpresa.
+# Se outro lutador vivo também estiver em cima, ninguém abre (é disputa!). g.bau guarda o estado.
+static func bau_passo(g, dt: float) -> void:
+	if g.mode != "ffa":
+		return
+	if g.bau.is_empty():
+		# evento Febre do Ouro ("bau": true): o baú cai com certeza e na metade do tempo
+		var febre := bool(g.evento.get("bau", false))
+		var quando: float = g.ccfg("bau_aparece_em", 22.0) * (0.5 if febre else 1.0)
+		if g.bau_sorteado or g.rodada_t < quando:
+			return
+		g.bau_sorteado = true
+		if not febre and randf() >= g.ccfg("chance_bau", 0.6):
+			return
+		var pos := _lugar_do_bau(g)
+		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
+		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
+		return
+	var b: Dictionary = g.bau
+	if b["cai"] < 1.0:
+		b["cai"] = minf(1.0, float(b["cai"]) + dt * 2.0)
+		if b["cai"] >= 1.0:   # bateu no chão
+			g.sfx.play("bau_cai")
+			g.fx.ring(b["x"], b["y"], 50.0, Color(1.0, 0.85, 0.4), 0.35)
+			g.fx.add_shake(4.0)
+		return
+	var raio: float = g.ccfg("bau_raio", 34.0)
+	var em_cima: Array = []
+	for m in g.P:
+		if m.hp > 0.0 and Vector2(m.x - b["x"], m.y - b["y"]).length() <= raio:
+			em_cima.append(m)
+	if em_cima.size() == 1:
+		if b["quem"] != em_cima[0]:
+			b["quem"] = em_cima[0]
+			b["abre"] = 0.0
+		b["abre"] = float(b["abre"]) + dt * (1.0 + g.modv(em_cima[0], "bau_rapido"))   # carta Ímã de Ouro
+		if b["abre"] >= g.ccfg("bau_segundos_para_abrir", 2.5):
+			_abrir_bau(g, em_cima[0])
+	else:
+		# ninguém (esfria devagar) ou disputa (trava)
+		if em_cima.is_empty():
+			b["abre"] = maxf(0.0, float(b["abre"]) - dt)
+
+
+static func _abrir_bau(g, m) -> void:
+	var b: Dictionary = g.bau
+	var antes := combos_ativos(g, m.cards)
+	var ganhou := puxar_surpresa(g, m, 1)
+	anunciar_combos(g, m, antes)
+	g.bau = {}
+	g.fx.pixel_burst(b["x"], b["y"] - 10.0, Color(1.0, 0.8, 0.35), 26)
+	g.fx.ring(b["x"], b["y"], 60.0, Color(1.0, 0.85, 0.4), 0.45)
+	var nome := str(ganhou[0].get("nome", "")).to_upper() if not ganhou.is_empty() else "NADA"
+	if m == g.P[0] and not m.bot:
+		g.fx.banner("BAÚ: " + nome, Color(1.0, 0.8, 0.35), 26, 2.0, 200.0)
+		g.mstats["baus"] = int(g.mstats.get("baus", 0)) + 1
+	else:
+		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
+	g.sfx.play("bau_abre")
+
+
+# lugar do baú: ponto sorteado no miolo da zona, longe dos obstáculos
+static func _lugar_do_bau(g) -> Vector2:
+	for i in range(30):
+		var a := randf() * TAU
+		var r: float = sqrt(randf()) * 0.55 * g.zone_k
+		var p: Vector2 = Vector2(g.CENTER.x + cos(a) * g.RAD.x * r, g.CENTER.y + sin(a) * g.RAD.y * r)
+		var livre := true
+		for o in g.obstacles:
+			if o.grow(40.0).has_point(p):
+				livre = false
+				break
+		if livre:
+			return p
+	return g.CENTER
+
+
+# bot: vale a pena ir no baú? (perto o bastante, ou já está abrindo). Devolve a direção ou ZERO.
+static func bau_rumo(g, m) -> Vector2:
+	if g.mode != "ffa" or g.bau.is_empty() or float(g.bau["cai"]) < 1.0:
+		return Vector2.ZERO
+	var d := Vector2(float(g.bau["x"]) - m.x, float(g.bau["y"]) - m.y)
+	if d.length() > g.ccfg("bots_buscam_bau", 420.0):
+		return Vector2.ZERO
+	if d.length() < g.ccfg("bau_raio", 34.0) * 0.5:
+		return Vector2(0.0001, 0.0)   # já em cima: fica parado
+	return d.normalized()
+
+
+# ---------------------------------------------------------------- chuva de meteoros (evento)
+# Evento com "meteoros": true. A cada 'meteoro_intervalo' segundos um meteoro mira perto de um lutador
+# vivo: aparece o aviso no chão e, depois de 'meteoro_aviso' segundos, cai tirando 'meteoro_dano'
+# da vida máxima de quem estiver dentro de 'meteoro_raio'. g.meteoros guarda os que estão caindo.
+static func meteoros_passo(g, dt: float) -> void:
+	if g.mode != "ffa":
+		return
+	for mt in g.meteoros:
+		mt["t"] = float(mt["t"]) + dt
+	var aviso: float = g.ccfg("meteoro_aviso", 1.3)
+	for mt in g.meteoros.duplicate():
+		if mt["t"] >= aviso:
+			g.meteoros.erase(mt)
+			_meteoro_cai(g, mt)
+	if not bool(g.evento.get("meteoros", false)) or g.card_open or g.rodada_t < 4.0:
+		return
+	g.meteoro_t -= dt
+	if g.meteoro_t > 0.0:
+		return
+	g.meteoro_t = g.ccfg("meteoro_intervalo", 2.2) * (0.7 + randf() * 0.6)
+	var vivos: Array = g.P.filter(func(o): return o.hp > 0.0)
+	if vivos.is_empty():
+		return
+	var alvo = vivos[randi() % vivos.size()]
+	var off := Vector2.from_angle(randf() * TAU) * randf() * 110.0
+	g.meteoros.append({"x": alvo.x + off.x, "y": alvo.y + off.y, "t": 0.0})
+	# assobio só para os meteoros perto de você (senão vira barulho)
+	if Vector2(alvo.x + off.x - g.P[0].x, alvo.y + off.y - g.P[0].y).length() < 520.0:
+		g.sfx.play("meteoro")
+
+
+static func _meteoro_cai(g, mt: Dictionary) -> void:
+	var raio: float = g.ccfg("meteoro_raio", 70.0)
+	var dano: float = g.ccfg("meteoro_dano", 0.18)
+	g.fx.ring(mt["x"], mt["y"], raio, Color(1.0, 0.55, 0.2), 0.4, 5.0)
+	g.fx.pixel_burst(mt["x"], mt["y"], Color(1.0, 0.5, 0.15), 22, 300.0)
+	g.fx.pixel_burst(mt["x"], mt["y"], Color(0.35, 0.28, 0.25), 12, 180.0)
+	g.fx.add_shake(5.0)
+	g.sfx.play("slam")
+	for o in g.P.duplicate():
+		if o.hp > 0.0 and Vector2((o.x - mt["x"]) / raio, (o.y - mt["y"]) / (raio * 0.55)).length() <= 1.0:
+			g.dmg(o, o.maxhp * dano, null, {"src": "meteoro", "kb": 220.0, "ka": atan2(o.y - mt["y"], o.x - mt["x"])})
+
+
+# bot: está em cima de um aviso de meteoro? Devolve a direção para fugir (ou ZERO)
+static func meteoro_perigo(g, m) -> Vector2:
+	var raio: float = g.ccfg("meteoro_raio", 70.0) + 20.0
+	for mt in g.meteoros:
+		var d := Vector2(m.x - float(mt["x"]), (m.y - float(mt["y"])) / 0.55)
+		if d.length() < raio:
+			return d.normalized() if d.length() > 1.0 else Vector2.RIGHT
+	return Vector2.ZERO
 
 
 # ---------------------------------------------------------------- texto das cartas

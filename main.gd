@@ -113,11 +113,16 @@ var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
 var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
 var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
+var CARD_COMBOS: Array = []     # cartas.json "combos": pares de cartas com bônus escondido (nucleo/cartas.gd)
 var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round para todos
 var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento do round anterior (não repete)
 var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
+var bau: Dictionary = {}        # baú de cartas do round (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
+var bau_sorteado := false
+var meteoros: Array = []        # evento Chuva de Meteoros: avisos no chão {x, y, t} (nucleo/cartas.gd)
+var meteoro_t := 0.0           # tempo até o próximo meteoro       # este round já tentou soltar o baú
 var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -127,6 +132,8 @@ var card_t := 0.0
 var card_rolls := 0            # "rolar de novo" restantes
 var card_pick := -1            # carta escolhida (animação)
 var card_anim := 0.0
+var card_focus := -1           # carta destacada pelo teclado/controle (-1 = segue o mouse)
+var card_stick := 0.0          # analógico do controle: trava até voltar ao centro
 var zone_k := 1.0              # tamanho atual da zona (1 = ilha inteira)
 var zone_from := 1.0
 var zone_to := 1.0
@@ -873,6 +880,7 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 
 
 func apply_card(m: Fighter, c: Dictionary) -> void:
+	var combos_antes := CARTAS.combos_ativos(self, m.cards)
 	m.cards.append(str(c["id"]))
 	CARTAS.recalcular(self, m)
 	# Coringa: puxa cartas surpresa da pilha
@@ -881,6 +889,7 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 		var puxadas := CARTAS.puxar_surpresa(self, m, extra)
 		if m == P[0] and not puxadas.is_empty():
 			fx.banner("CORINGA: " + " + ".join(puxadas.map(func(p): return str(p.get("nome", "")).to_upper())), Color(0.85, 0.55, 1.0), 22, 2.2, 330.0)
+	CARTAS.anunciar_combos(self, m, combos_antes)   # combo secreto que ligou agora (também pelo Coringa)
 	if m == P[0]:
 		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
 		if str(c.get("raridade", "")) == "lendaria":
@@ -917,6 +926,10 @@ func start_card_round() -> void:
 	# evento do round (vale para todos) e coroa do líder
 	CARTAS.sortear_evento(self)
 	CARTAS.escolher_coroa(self)
+	bau = {}
+	bau_sorteado = false
+	meteoros = []
+	meteoro_t = 0.0
 	card_rivais = []
 	for m in P:
 		if m == P[0] and not m.bot:
@@ -941,6 +954,7 @@ func start_card_round() -> void:
 		return
 	card_open = true
 	card_t = 0.0
+	card_focus = -1
 	card_pick = -1
 	card_anim = 0.0
 	P[0].aim = ""
@@ -1003,6 +1017,8 @@ func step_ffa(dt: float) -> void:
 	if round_end_t >= 0.0:
 		return
 	rodada_t += dt
+	CARTAS.bau_passo(self, dt)   # baú de cartas (só no todos contra todos)
+	CARTAS.meteoros_passo(self, dt)   # evento Chuva de Meteoros
 	# a zona começa a fechar depois de um tempo e vai até quase sumir no fim do round
 	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
 	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
@@ -3074,7 +3090,7 @@ func ai_target(m: Fighter) -> Fighter:
 			if o == crown:
 				sc *= ccfg("bots_cacam_coroa", 0.7)
 			if o == m.nemesis and modv(m, "vinganca") > 0.0:
-				sc *= 0.8
+				sc *= ccfg("bots_cacam_rancor", 0.8)
 		if sc < bs:
 			bs = sc
 			best = o
@@ -3119,6 +3135,16 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 		my = -uy
 	mx += -uy * m.ai_sd * 0.7
 	my += ux * m.ai_sd * 0.7
+	# baú de cartas perto: larga a briga e corre para abrir
+	var rumo := CARTAS.bau_rumo(self, m)
+	if rumo != Vector2.ZERO:
+		mx = rumo.x if rumo.length() > 0.01 else 0.0
+		my = rumo.y if rumo.length() > 0.01 else 0.0
+	# aviso de meteoro (evento do modo de cartas): sai de baixo, nem que seja do baú
+	var fuga := CARTAS.meteoro_perigo(self, m)
+	if fuga != Vector2.ZERO:
+		mx = fuga.x
+		my = fuga.y
 	if near_edge(m.x, m.y):
 		mx += (CENTER.x - m.x) / 300.0
 		my += (CENTER.y - m.y) / 300.0
@@ -3171,6 +3197,10 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 			var ay: float = m.y - a["y"]
 			var al := maxf(1.0, hyp(ax, ay))
 			th = Vector2(ax / al, ay / al)
+	# aviso de meteoro: às vezes usa o dash para sair de baixo
+	if fuga != Vector2.ZERO and randf() < DP[diff] and m.cd["s"] <= 0.0:
+		m.ps = true
+		return
 	if th != null and randf() < DP[diff] and m.cd["s"] <= 0.0:
 		m.ps = true
 		var sg := -1.0 if randf() < 0.5 else 1.0
@@ -3293,6 +3323,9 @@ func begin() -> void:
 	rodada = 0
 	rodada_t = 0.0
 	card_open = false
+	bau = {}
+	bau_sorteado = false
+	meteoros = []
 	zone_k = 1.0
 	zone_from = 1.0
 	zone_to = 1.0
@@ -3792,6 +3825,10 @@ func _input(event: InputEvent) -> void:
 		if UIT.capturar(self, event):
 			get_viewport().set_input_as_handled()
 		return
+	# escolha de cartas com controle: D-pad/analógico escolhe, A pega, Y sorteia de novo
+	if card_open and state == "play" and not pause_open and UIC.pad(self, event):
+		get_viewport().set_input_as_handled()
+		return
 	# usou mouse/teclado de novo: a mira e os nomes das teclas voltam para o mouse/teclado
 	var mm := event as InputEventMouseMotion
 	if CTRL.usando_controle and ((mm != null and state == "play" and not pause_open and mm.relative.length() > 3.0) or (event is InputEventKey and event.is_pressed() and event.device != CTRL.DEV_FALSO)):
@@ -4105,7 +4142,8 @@ func tick(delta: float) -> void:
 	fx.shake_mul = float(settings.get("tremor", 1.0))
 	fx.update(delta)
 	PINGS.atualizar(self, delta)
-	if not headless:
+	# na escolha de cartas o analógico anda o destaque (interface/ui_cards.gd, pad), não a setinha
+	if not headless and not (card_open and state == "play" and not pause_open):
 		CTRL.atualizar(self, delta, play_controls_ok())
 	if not headless and state in ["play", "over"] and not render3d:
 		atmos.update(delta)
@@ -5314,6 +5352,9 @@ func _draw() -> void:
 			var an := k * 1.05
 			draw_line(Vector2(t["x"], t["y"]), Vector2(t["x"] + cos(an) * 12.0, t["y"] + sin(an) * 12.0), Color(0.6, 0.85, 0.4), 2.0)
 	draw_buffs()
+	if mode == "ffa":
+		UIC.draw_bau(self)
+		UIC.draw_meteoros(self, true)   # aviso no chão
 	for a in areas:
 		draw_area(a)
 	if mode in ["ffa", "3x3"] and not render3d:
@@ -5379,6 +5420,8 @@ func _draw() -> void:
 			draw_circle(pos, p["r"] * 1.8, Color(pc.r, pc.g, pc.b, 0.25))
 			draw_circle(pos, p["r"] * 0.8, Color(1, 1, 1, 0.95))
 	fx.draw_over(self)
+	if mode == "ffa":
+		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]

@@ -45,6 +45,13 @@ Tudo em `data/`: `itens.json`, `loja.json`, `cartas.json` (modo todos contra tod
 
 **Cartas (`data/cartas.json`)**: cada carta tem `familia` (juntar 2/3/4 da mesma família liga o bônus de conjunto em `familias`), `lore` (frase de sabor) e `efeitos`. O texto da carta é montado sozinho pelos `efeitos_info` (rótulo e tipo). Raridades: comum, rara, lendaria e maldita (forte com um preço). `eventos` são modificadores de round que valem para todos. Regras em `nucleo/cartas.gd`, desenho em `interface/ui_cards.gd`. Para ver a tela sem jogar: `godot --path . -s res://ferramentas/print_cartas.gd -- <pasta>`.
 
+Coisas do modo de cartas que você muda só no `data/cartas.json` (F5 recarrega):
+- **Combos secretos** (`combos`): duas cartas certas juntas ligam um bônus escondido. Copie um combo, troque `id`, `nome`, `cartas` (ids das cartas) e `efeitos`. A tela só avisa "completa um combo secreto"; o nome aparece quando liga e fica salvo no perfil (contador "combos descobertos").
+- **Baú de cartas** (`config`: `chance_bau`, `bau_aparece_em`, `bau_segundos_para_abrir`, `bau_raio`, `bots_buscam_bau`): cai no meio do round; quem fica sozinho no anel ganha 1 carta surpresa.
+- **Eventos especiais**: `"bau": true` (Febre do Ouro: baú garantido e mais cedo) e `"meteoros": true` (Chuva de Meteoros, números `meteoro_*` no `config`).
+- **Novo número no `config`**: coloque também o nome na lista `cfg_ok` de `ferramentas/testar.gd`, senão o teste acusa.
+- **Balanço**: `ferramentas/balancear_cartas.bat` roda partidas só de bots e mostra cartas, conjuntos e combos fortes/fracos em `relatorios/cartas.txt`.
+
 ## 7. Contas ADM e sala de treino
 - `data/adm.json`: nomes de conta com painel ADM (F1 na partida).
 - Sala de treino (hub → TREINAR ou T): bonecos com DPS para testar skills.

@@ -1,6 +1,6 @@
 {
   "_LEIA": "Conquistas e maestria. Cada conquista libera um título que você escolhe na aba CONQUISTAS do hub. stat é o que é contado (veja a lista em _stats), meta é quanto precisa. Edite à vontade: o jogo lê este arquivo ao abrir.",
-  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, 3x3_sem_morrer, missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk)",
+  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, combos (combos secretos de cartas ligados), baus (baús de cartas abertos), 3x3_sem_morrer, missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk)",
   "conquistas": [
     {
       "id": "primeira",
@@ -414,6 +414,27 @@
       "desc": "Tenha 3 cartas lendárias na mesma partida",
       "stat": "build_divina",
       "meta": 1
+    },
+    {
+      "id": "combo_1",
+      "titulo": "Alquimista",
+      "desc": "Ligue um combo secreto de cartas",
+      "stat": "combos",
+      "meta": 1
+    },
+    {
+      "id": "combos_25",
+      "titulo": "Mestre dos Combos",
+      "desc": "Ligue 25 combos secretos de cartas",
+      "stat": "combos",
+      "meta": 25
+    },
+    {
+      "id": "baus_10",
+      "titulo": "Caçador de Tesouros",
+      "desc": "Abra 10 baús de cartas",
+      "stat": "baus",
+      "meta": 10
     },
     {
       "id": "3x3_sem_morrer",

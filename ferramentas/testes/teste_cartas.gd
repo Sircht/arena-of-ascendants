@@ -1,10 +1,10 @@
 extends RefCounted
 # Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
-# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho e Rancor. Regras em nucleo/cartas.gd.
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor, baú de cartas, combos secretos e meteoros. Regras em nucleo/cartas.gd.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t"]
 
 
 static func rodar(sim) -> Array:
@@ -222,6 +222,139 @@ static func rodar(sim) -> Array:
 	if sim.ai_target(a) != c2:
 		falha.call("bot não preferiu quem usa a coroa")
 	sim.crown = null
+
+	# 17. baú de cartas: sozinho em cima abre e ganha 1 carta; com dois em cima ninguém abre
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	sim.bau = {"x": a.x, "y": a.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	b.x = a.x + 10.0
+	b.y = a.y
+	var abrir: float = sim.ccfg("bau_segundos_para_abrir", 2.5)
+	CARTAS.bau_passo(sim, abrir + 0.5)
+	if sim.bau.is_empty() or not a.cards.is_empty() or not b.cards.is_empty():
+		falha.call("baú abriu com dois lutadores em cima")
+	b.x = a.x + 400.0
+	for i in range(int(abrir / 0.1) + 2):
+		CARTAS.bau_passo(sim, 0.1)
+	if not sim.bau.is_empty() or a.cards.size() != 1:
+		falha.call("baú não abriu para quem ficou sozinho em cima (cartas: %d)" % a.cards.size())
+	# carta surpresa sua (baú/Coringa) conta para as conquistas de cartas
+	sim.mstats = {}
+	CARTAS.puxar_surpresa(sim, sim.P[0], 1)
+	if int(sim.mstats.get("cartas", 0)) != 1:
+		falha.call("carta surpresa não contou em mstats.cartas")
+	# bot perto corre para o baú
+	sim.bau = {"x": b.x - 100.0, "y": b.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	if CARTAS.bau_rumo(sim, b).x >= 0.0:
+		falha.call("bot não foi na direção do baú")
+	sim.bau = {}
+
+	# 18. evento Febre do Ouro: o baú cai com certeza na metade do tempo
+	testes += 1
+	sim.evento = {"bau": true}
+	sim.bau_sorteado = false
+	sim.rodada_t = sim.ccfg("bau_aparece_em", 22.0) * 0.5 + 0.1
+	CARTAS.bau_passo(sim, 0.016)
+	if sim.bau.is_empty():
+		falha.call("Febre do Ouro não soltou o baú")
+	sim.bau = {}
+	sim.evento = {}
+
+	# 19. combo secreto: as duas cartas juntas somam o bônus escondido; a tela sabe que a 2ª fecha o combo
+	testes += 1
+	if not sim.CARD_COMBOS.is_empty():
+		d = _dupla(sim)
+		a = d[0]
+		var cb: Dictionary = sim.CARD_COMBOS[0]
+		var c1: Dictionary = sim.card_by_id(str(cb["cartas"][0]))
+		var c2c: Dictionary = sim.card_by_id(str(cb["cartas"][1]))
+		sim.apply_card(a, c1)
+		if CARTAS.completa_combo(sim, a, c2c).get("id", "") != cb["id"]:
+			falha.call("carta não avisou que completa o combo '%s'" % cb["id"])
+		var k0: String = cb["efeitos"].keys()[0]
+		var esperado: float = float(c1["efeitos"].get(k0, 0.0)) + float(c2c["efeitos"].get(k0, 0.0)) + float(cb["efeitos"][k0])
+		# conjuntos da família também podem somar: tira o bônus de conjunto da conta
+		sim.apply_card(a, c2c)
+		# combo do jogador (P[0]) conta para a conquista, mesmo vindo de carta surpresa
+		sim.mstats = {}
+		var eu = sim.P[0]
+		eu.cards = [str(cb["cartas"][0])]
+		var antes := CARTAS.combos_ativos(sim, eu.cards)
+		eu.cards.append(str(cb["cartas"][1]))
+		CARTAS.anunciar_combos(sim, eu, antes)
+		if int(sim.mstats.get("combos", 0)) != 1:
+			falha.call("combo do jogador não contou em mstats.combos")
+		# coleção: grava combo:<id>, conta como descoberto e continua descoberto vindo do perfil
+		var marca: String = "combo:" + str(cb["id"])
+		if int(sim.mstats.get(marca, 0)) != 1:
+			falha.call("combo do jogador não gravou '%s' para o perfil" % marca)
+		if int(CARTAS.combos_descobertos(sim)[0]) != 1:
+			falha.call("contador de combos descobertos não somou o combo da partida")
+		var prof_salvo: Dictionary = sim.prof
+		sim.prof = {"stats": {marca: 1}}   # como fica depois de salvar a partida no perfil
+		sim.mstats = {}
+		if not CARTAS.combo_descoberto(sim, str(cb["id"])) or int(CARTAS.combos_descobertos(sim)[0]) != 1:
+			falha.call("combo salvo no perfil não conta como descoberto")
+		sim.prof = {}
+		if CARTAS.combo_descoberto(sim, str(cb["id"])):
+			falha.call("perfil vazio diz que o combo já foi descoberto")
+		sim.prof = prof_salvo
+		eu.cards = []
+		var sem_combo := 0.0
+		var cont := CARTAS.contar_familias(sim, a.cards)
+		for fam in cont:
+			for dg in CARTAS.degraus(sim, fam):
+				if cont[fam] >= dg[0]:
+					sem_combo += float(dg[1].get(k0, 0.0))
+		if not is_equal_approx(sim.modv(a, k0), esperado + sem_combo):
+			falha.call("combo '%s' não somou %s: %.3f (esperado %.3f)" % [cb["id"], k0, sim.modv(a, k0), esperado + sem_combo])
+
+	# 20. meteoro: quem está no aviso toma dano quando ele cai; quem está longe não; bot foge do aviso
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.x = a.x + 600.0
+	var vida_a: float = a.hp
+	var vida_b: float = b.hp
+	sim.evento = {}
+	sim.meteoros = [{"x": a.x + 10.0, "y": a.y, "t": 0.0}]
+	if CARTAS.meteoro_perigo(sim, a).x >= 0.0:
+		falha.call("bot não fugiu do aviso de meteoro")
+	CARTAS.meteoros_passo(sim, sim.ccfg("meteoro_aviso", 1.3) + 0.05)
+	if not sim.meteoros.is_empty() or a.hp >= vida_a or b.hp != vida_b:
+		falha.call("meteoro: vida %.0f -> %.0f (perto) e %.0f -> %.0f (longe)" % [vida_a, a.hp, vida_b, b.hp])
+	sim.meteoros = []
+
+	# 21. Pele de Magma: metade do dano do meteoro; Ímã de Ouro: abre o baú na metade do tempo
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	b.y = a.y + 2000.0
+	b.x = a.x
+	sim.apply_card(a, sim.card_by_id("pele_de_magma"))
+	var vida_magma: float = a.hp
+	sim.meteoros = [{"x": a.x, "y": a.y, "t": 0.0}]
+	CARTAS.meteoros_passo(sim, sim.ccfg("meteoro_aviso", 1.3) + 0.05)
+	var tirou: float = vida_magma - a.hp
+	var cheio: float = a.maxhp * sim.ccfg("meteoro_dano", 0.18) * (1.0 - sim.modv(a, "resistencia"))
+	if absf(tirou - cheio * 0.5) > 1.0:
+		falha.call("Pele de Magma: meteoro tirou %.1f (esperado %.1f)" % [tirou, cheio * 0.5])
+	a.mods = {}
+	a.cards = []
+	sim.apply_card(a, sim.card_by_id("ima_de_ouro"))
+	var a_antes: int = a.cards.size()
+	sim.bau = {"x": a.x, "y": a.y, "cai": 1.0, "abre": 0.0, "quem": null}
+	var abrir2: float = sim.ccfg("bau_segundos_para_abrir", 2.5)
+	for i in range(int(abrir2 * 0.5 / 0.1) + 2):
+		CARTAS.bau_passo(sim, 0.1)
+	if not sim.bau.is_empty() or a.cards.size() != a_antes + 1:
+		falha.call("Ímã de Ouro não abriu o baú na metade do tempo")
+	sim.bau = {}
+	sim.meteoros = []
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

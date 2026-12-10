@@ -200,10 +200,10 @@ static func feed(g) -> void:
 		elif src == "zona":
 			g.draw_arc(c, 6.0, 0.0, TAU, 16, Color(0.75, 0.45, 1.0, a), 2.0)
 			g.draw_circle(c, 2.5, Color(0.75, 0.45, 1.0, a))
-		elif src in ["espinhos", "queimar", "explosao"]:
-			# abates das cartas: espinhos, queimadura e explosão ao cair
-			var ic: String = {"espinhos": "espinho", "queimar": "chama", "explosao": "bomba"}[src]
-			var cc: Color = {"espinhos": Color(0.55, 0.95, 0.55), "queimar": Color(1.0, 0.6, 0.25), "explosao": Color(1.0, 0.75, 0.35)}[src]
+		elif src in ["espinhos", "queimar", "explosao", "meteoro"]:
+			# abates das cartas: espinhos, queimadura, explosão ao cair e meteoro (evento)
+			var ic: String = {"espinhos": "espinho", "queimar": "chama", "explosao": "bomba", "meteoro": "sol"}[src]
+			var cc: Color = {"espinhos": Color(0.55, 0.95, 0.55), "queimar": Color(1.0, 0.6, 0.25), "explosao": Color(1.0, 0.75, 0.35), "meteoro": Color(1.0, 0.5, 0.2)}[src]
 			preload("res://interface/ui_cards.gd").icon(g, ic, c, 6.5, Color(cc, a))
 		else:
 			g.draw_line(c + Vector2(-5, -5), c + Vector2(5, 5), Color(1, 1, 1, a), 2.0)
@@ -223,6 +223,8 @@ static func nome_golpe(g, cls: String, src: String) -> String:
 		return "Zona"
 	if src == "espinhos":
 		return "Espinhos"
+	if src == "meteoro":
+		return "Meteoro"
 	if cls == "" or src == "":
 		return ""
 	return str(g.BAL.get(cls, {}).get("skills", {}).get(src, {}).get("nome", ""))
@@ -373,5 +375,14 @@ static func podio_ffa(g) -> void:
 			g.draw_colored_polygon(sh, Color(fc.r * 0.18, fc.g * 0.18, fc.b * 0.18, ka))
 			UIC.outline(g, sh, Color(rc, ka), 1.0)
 			UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, Color(fc.lightened(0.3), ka))
+	# combos secretos da sua build (NOVO = descoberto nesta partida, ainda não está no perfil)
+	if ka > 0.0:
+		var partes: Array = []
+		for cb in UIC.CARTAS.combos_ativos(g, me.cards):
+			var id := str(cb.get("id", ""))
+			var novo: bool = int(g.prof.get("stats", {}).get("combo:" + id, 0)) == 0
+			partes.append(str(cb.get("nome", "")).to_upper() + ("  (NOVO!)" if novo else ""))
+		if not partes.is_empty():
+			UI.text(g, "✦ COMBOS: " + "  ·  ".join(partes), Vector2(0, 552), 12, Color(0.95, 0.65, 1.0, ka), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	if g.msg_t > 0.35:
-		UI.text(g, "ESPAÇO continua", Vector2(0, 560), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		UI.text(g, "ESPAÇO continua", Vector2(0, 574), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)

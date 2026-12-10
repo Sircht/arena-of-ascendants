@@ -193,7 +193,7 @@ func check_cards() -> void:
 		return
 	# números do modo de cartas ficam no "config" do cartas.json (como o KNOWN do balance.json):
 	# campo com nome errado ou esquecido no código aparece aqui. Campo novo: acrescente nesta lista.
-	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rolar_de_novo", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "peso_carta_repetida", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
+	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rolar_de_novo", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
 	for k in js.data.get("config", {}):
 		if not k in cfg_ok:
 			problems.append("cartas.json: campo '%s' desconhecido no config (nome errado? se for novo, ponha em check_cards de testar.gd)" % k)
@@ -213,6 +213,17 @@ func check_cards() -> void:
 			for k in fams[fam]["conjuntos"][n]:
 				if not k in ok_fx:
 					problems.append("cartas.json: efeito desconhecido '%s' no conjunto '%s'" % [k, fam])
+	# combos secretos: cartas que existem e efeitos conhecidos
+	var ids_cartas: Array = js.data.get("cartas", []).map(func(c): return str(c.get("id", "")))
+	for cb in js.data.get("combos", []):
+		if cb.get("cartas", []).size() < 2:
+			problems.append("cartas.json: combo '%s' precisa de 2 cartas ou mais" % cb.get("id", ""))
+		for id in cb.get("cartas", []):
+			if not str(id) in ids_cartas:
+				problems.append("cartas.json: combo '%s' usa carta que não existe ('%s')" % [cb.get("id", ""), id])
+		for k in cb.get("efeitos", {}):
+			if not k in ok_fx:
+				problems.append("cartas.json: efeito desconhecido '%s' no combo '%s'" % [k, cb.get("id", "")])
 	for e in js.data.get("eventos", []):
 		for k in e.get("efeitos", {}):
 			if not k in ok_fx or k == "vida":

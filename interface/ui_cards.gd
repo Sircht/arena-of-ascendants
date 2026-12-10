@@ -84,6 +84,52 @@ static func key(g, code: int) -> void:
 			g.choose_card(code - KEY_1)
 		KEY_R:
 			g.reroll_cards()
+		KEY_LEFT, KEY_A:
+			mover_foco(g, -1)
+		KEY_RIGHT, KEY_D:
+			mover_foco(g, 1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if g.card_focus >= 0:
+				g.choose_card(g.card_focus)
+
+
+# teclado/controle: anda o destaque entre as cartas (com som de hover)
+static func mover_foco(g, d: int) -> void:
+	var n: int = g.card_opts.size()
+	if n == 0 or g.card_pick >= 0:
+		return
+	g.card_focus = (1 if d > 0 else n - 2) if g.card_focus < 0 else clampi(g.card_focus + d, 0, n - 1)
+	g.card_focus = clampi(g.card_focus, 0, n - 1)
+
+
+# controle: D-pad ou analógico esquerdo escolhem, A pega, Y sorteia de novo. Devolve true se usou o evento.
+static func pad(g, ev: InputEvent) -> bool:
+	var jb := ev as InputEventJoypadButton
+	if jb != null and jb.pressed:
+		match jb.button_index:
+			JOY_BUTTON_DPAD_LEFT:
+				mover_foco(g, -1)
+			JOY_BUTTON_DPAD_RIGHT:
+				mover_foco(g, 1)
+			JOY_BUTTON_A:
+				if g.card_focus < 0:
+					mover_foco(g, 1)
+				else:
+					g.choose_card(g.card_focus)
+			JOY_BUTTON_Y:
+				g.reroll_cards()
+			_:
+				return false
+		return true
+	var jm := ev as InputEventJoypadMotion
+	if jm != null and jm.axis == JOY_AXIS_LEFT_X:
+		if absf(jm.axis_value) < 0.3:
+			g.card_stick = 0.0
+		elif absf(jm.axis_value) > 0.6 and g.card_stick == 0.0:
+			g.card_stick = signf(jm.axis_value)
+			mover_foco(g, int(g.card_stick))
+		return true
+	return false
 
 
 # polígono com os cantos cortados (moldura das cartas e botões)
@@ -236,7 +282,118 @@ static func crown_mark(g, c: Vector2) -> void:
 	icon(g, "coroa", c + Vector2(0, b - 1.0), 8.0, Color(1.0, 0.82, 0.3))
 
 
+# ---------------------------------------------------------------- baú de cartas (desenho na arena)
+# Regra em nucleo/cartas.gd (bau_passo). Cai do céu, brilha, e o anel enche enquanto alguém abre.
+static func draw_bau(g) -> void:
+	if g.bau.is_empty():
+		return
+	var b: Dictionary = g.bau
+	var t := Time.get_ticks_msec() / 1000.0
+	var cai: float = b["cai"]
+	var chao := Vector2(float(b["x"]), float(b["y"]))
+	var alt := 260.0 * pow(1.0 - cai, 2.0)   # altura enquanto cai
+	var ouro := Color(1.0, 0.8, 0.35)
+	# coluna de luz para achar o baú de longe
+	var pul := 0.5 + 0.5 * sin(t * 3.0)
+	g.draw_colored_polygon(PackedVector2Array([chao + Vector2(-14, 0), chao + Vector2(14, 0), chao + Vector2(6, -220), chao + Vector2(-6, -220)]), Color(1.0, 0.85, 0.45, (0.16 + 0.10 * pul) * cai))
+	# anel no chão (do tamanho da área de abrir)
+	var raio: float = g.ccfg("bau_raio", 34.0)
+	g.draw_set_transform(chao + Vector2(0, 4), 0.0, Vector2(1.0, 0.45))
+	g.draw_circle(Vector2.ZERO, raio, Color(1.0, 0.8, 0.35, 0.10 * cai))
+	g.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 36, Color(ouro, 0.7 * cai), 2.0)
+	var abre: float = clampf(float(b["abre"]) / g.ccfg("bau_segundos_para_abrir", 2.5), 0.0, 1.0)
+	if abre > 0.0:
+		var quem = b["quem"]
+		var col: Color = g.team_col(quem) if quem != null and is_instance_valid(quem) else ouro
+		g.draw_arc(Vector2.ZERO, raio + 5.0, -PI * 0.5, -PI * 0.5 + TAU * abre, 40, col, 5.0)
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# sombra que cresce enquanto o baú cai
+	g.draw_set_transform(chao + Vector2(0, 3), 0.0, Vector2(1.0, 0.4))
+	g.draw_circle(Vector2.ZERO, 24.0 * (0.4 + 0.6 * cai), Color(0, 0, 0, 0.35))
+	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	# o baú (pixel art por código): tampa treme quando está quase abrindo
+	var tre := sin(t * 40.0) * 1.5 * abre
+	var p := chao + Vector2(tre, -alt + sin(t * 2.5) * 1.5 * cai)
+	_bau_icone(g, p, 1.6, abre)
+	if cai >= 1.0:
+		var rot := "ABRINDO..." if abre > 0.0 else "BAÚ DE CARTAS"
+		UI.text(g, rot, p + Vector2(-60, -56 - sin(t * 2.5) * 2.0), 13, Color(1.0, 0.88, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+	# fora da tela: setinha dourada na borda
+	var sp: Vector2 = g.transform * p
+	if cai >= 1.0 and not g.screen_rect().has_point(sp):
+		g.draw_set_transform_matrix(g.transform.affine_inverse())
+		var c := Vector2(480, 300)
+		var d := sp - c
+		var k := minf(absf(450.0 / maxf(absf(d.x), 0.001)), absf(210.0 / maxf(absf(d.y), 0.001)))
+		var at := c + d * k
+		var ang := d.angle()
+		var pts := PackedVector2Array([at + Vector2(16, 0).rotated(ang), at + Vector2(-6, -8).rotated(ang), at + Vector2(-6, 8).rotated(ang)])
+		g.draw_colored_polygon(pts, ouro)
+		_bau_icone(g, at - Vector2(16, 0).rotated(ang) + Vector2(0, 6), 0.7, 0.0)
+		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# evento Chuva de Meteoros: aviso no chão que enche e a pedra em chamas descendo
+static func draw_meteoros(g, chao: bool) -> void:
+	var aviso: float = g.ccfg("meteoro_aviso", 1.3)
+	var raio: float = g.ccfg("meteoro_raio", 70.0)
+	var t := Time.get_ticks_msec() / 1000.0
+	for mt in g.meteoros:
+		var k := clampf(float(mt["t"]) / aviso, 0.0, 1.0)
+		var c := Vector2(float(mt["x"]), float(mt["y"]))
+		if chao:
+			# aviso: círculo vermelho piscando que enche até a pedra cair, com mira no meio
+			var pisca := 0.6 + 0.4 * sin(t * (10.0 + k * 20.0))
+			g.draw_set_transform(c, 0.0, Vector2(1.0, 0.55))
+			g.draw_circle(Vector2.ZERO, raio, Color(0.9, 0.15, 0.08, 0.16 + 0.12 * pisca))
+			g.draw_circle(Vector2.ZERO, raio * k, Color(1.0, 0.4, 0.12, 0.30))
+			g.draw_arc(Vector2.ZERO, raio, 0.0, TAU, 40, Color(1.0, 0.45, 0.15, 0.95), 3.0)
+			g.draw_arc(Vector2.ZERO, raio * 0.35, 0.0, TAU, 20, Color(1.0, 0.7, 0.3, 0.8), 2.0)
+			for an in [0.0, PI * 0.5, PI, PI * 1.5]:
+				g.draw_line(Vector2.from_angle(an) * raio * 0.45, Vector2.from_angle(an) * raio * 0.8, Color(1.0, 0.6, 0.25, 0.9), 2.0)
+			g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			continue
+		# a pedra vem do alto, na diagonal, com rastro de fogo
+		var alt := 460.0 * (1.0 - k)
+		var p := c + Vector2(alt * 0.45, -alt)
+		g.draw_circle(p, 26.0, Color(1.0, 0.5, 0.15, 0.18))
+		for j in range(7):
+			var q := p + Vector2(j * 8.0, -j * 17.0)
+			g.draw_circle(q, 15.0 - j * 1.9, Color(1.0, 0.65 - j * 0.07, 0.2, 0.75 - j * 0.09))
+		g.draw_circle(p, 12.0, Color(0.3, 0.2, 0.17))
+		g.draw_circle(p + Vector2(-3, -3), 5.0, Color(0.55, 0.38, 0.3))
+		g.draw_circle(p + Vector2(4, 3), 3.0, Color(0.2, 0.13, 0.11))
+		g.draw_arc(p, 12.0, -0.4, PI * 0.9, 16, Color(1.0, 0.75, 0.35), 3.0)
+
+
+# baú pequeno: corpo de madeira, faixas e fecho dourados. p = base do baú.
+static func _bau_icone(g, p: Vector2, s: float, abre: float) -> void:
+	var w := 26.0 * s
+	var h := 14.0 * s
+	var madeira := Color(0.45, 0.26, 0.14)
+	var ouro := Color(1.0, 0.8, 0.35)
+	var corpo := Rect2(p.x - w * 0.5, p.y - h, w, h)
+	g.draw_rect(corpo.grow(1.5), Color(0.08, 0.05, 0.03))
+	g.draw_rect(corpo, madeira)
+	g.draw_rect(Rect2(corpo.position.x, corpo.position.y, w, 3.0 * s), madeira.lightened(0.2))
+	# tampa (levanta um pouco quando está abrindo; brilho escapa pela fresta)
+	var lev := 3.0 * s * abre
+	var tampa := Rect2(p.x - w * 0.5, p.y - h - 9.0 * s - lev, w, 9.0 * s)
+	if abre > 0.0:
+		g.draw_rect(Rect2(tampa.position.x + 2.0, tampa.end.y, w - 4.0, lev + 1.0), Color(1.0, 0.95, 0.6, 0.9))
+	g.draw_rect(tampa.grow(1.5), Color(0.08, 0.05, 0.03))
+	g.draw_rect(tampa, madeira.lightened(0.1))
+	g.draw_rect(Rect2(tampa.position.x, tampa.position.y, w, 2.0 * s), madeira.lightened(0.35))
+	for fx in [0.18, 0.82]:
+		g.draw_rect(Rect2(p.x - w * 0.5 + w * fx - 1.5 * s, tampa.position.y, 3.0 * s, h + 9.0 * s + lev), ouro)
+	g.draw_rect(Rect2(p.x - 3.0 * s, p.y - h - 3.0 * s, 6.0 * s, 6.0 * s), ouro)
+	g.draw_rect(Rect2(p.x - 1.0 * s, p.y - h - 1.0 * s, 2.0 * s, 2.0 * s), Color(0.2, 0.1, 0.05))
+
+
 # ---------------------------------------------------------------- tela de escolha
+static var _ultimo_mouse := Vector2.ZERO
+
+
 static func draw(g) -> void:
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 	var t: float = g.card_t
@@ -258,6 +415,13 @@ static func draw(g) -> void:
 	for i in range(g.card_opts.size()):
 		if card_rect(g, i).has_point(mp) and g.card_pick < 0:
 			hov_i = i
+	# o mouse só manda no destaque quando se mexe; parado, vale o do teclado/controle
+	var mexeu := mp.distance_to(_ultimo_mouse) > 2.0
+	_ultimo_mouse = mp
+	if hov_i >= 0 and (mexeu or g.card_focus < 0):
+		g.card_focus = hov_i
+	if g.card_focus >= 0 and g.card_focus < g.card_opts.size() and g.card_pick < 0:
+		hov_i = g.card_focus
 	if hov_i >= 0:
 		UI.hov(g, card_rect(g, hov_i), true)   # som de hover
 	for i in range(g.card_opts.size()):
@@ -268,6 +432,11 @@ static func draw(g) -> void:
 	_reroll(g, mp)
 	var hov_fam := str(g.card_opts[hov_i].get("familia", "")) if hov_i >= 0 else ""
 	_build(g, me, Rect2(40, 498, 470, 92))
+	# coleção: quantos combos secretos você já descobriu (fica no perfil)
+	var cd: Array = CARTAS.combos_descobertos(g)
+	if int(cd[1]) > 0:
+		UI.text(g, "✦ COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
+	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
 
 
@@ -451,6 +620,16 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		g.draw_rect(band, Color(fcol.r * 0.5, fcol.g * 0.5, fcol.b * 0.5, 0.95 * al))
 		g.draw_rect(band, Color(1, 0.9, 0.6, pl * al), false, 1.0)
 		UI.text(g, "★ ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
+	# faixa "combo secreto" no topo da janela (não conta qual: só que esta carta fecha um)
+	if not CARTAS.completa_combo(g, me, c).is_empty():
+		var cb_r := Rect2(art.position.x, art.position.y, art.size.x, 18)
+		var cp := 0.6 + 0.4 * sin(ms * 7.0)
+		g.draw_rect(cb_r, Color(0.32, 0.12, 0.42, 0.95 * al))
+		g.draw_rect(cb_r, Color(0.95, 0.6, 1.0, cp * al), false, 1.0)
+		UI.text(g, "✦ COMPLETA UM COMBO SECRETO ✦", Vector2(cb_r.position.x, cb_r.position.y + 13), 11, ca(Color(1.0, 0.85, 1.0), al), HORIZONTAL_ALIGNMENT_CENTER, cb_r.size.x, true)
+		for k in range(4):
+			var an := ms * 2.0 + TAU * k / 4.0
+			g.draw_rect(Rect2(ac + Vector2(cos(an) * 44.0, sin(an) * 30.0) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.95, 0.6, 1.0, 0.8 * al))
 	# nome e família
 	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
 	var ft := ("%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]) if lv == 0 else "%s  ·  SOBE DE NÍVEL" % fam_name(g, fam).to_upper()
