@@ -84,6 +84,52 @@ static func key(g, code: int) -> void:
 			g.choose_card(code - KEY_1)
 		KEY_R:
 			g.reroll_cards()
+		KEY_LEFT, KEY_A:
+			mover_foco(g, -1)
+		KEY_RIGHT, KEY_D:
+			mover_foco(g, 1)
+		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+			if g.card_focus >= 0:
+				g.choose_card(g.card_focus)
+
+
+# teclado/controle: anda o destaque entre as cartas (com som de hover)
+static func mover_foco(g, d: int) -> void:
+	var n: int = g.card_opts.size()
+	if n == 0 or g.card_pick >= 0:
+		return
+	g.card_focus = (1 if d > 0 else n - 2) if g.card_focus < 0 else clampi(g.card_focus + d, 0, n - 1)
+	g.card_focus = clampi(g.card_focus, 0, n - 1)
+
+
+# controle: D-pad ou analógico esquerdo escolhem, A pega, Y sorteia de novo. Devolve true se usou o evento.
+static func pad(g, ev: InputEvent) -> bool:
+	var jb := ev as InputEventJoypadButton
+	if jb != null and jb.pressed:
+		match jb.button_index:
+			JOY_BUTTON_DPAD_LEFT:
+				mover_foco(g, -1)
+			JOY_BUTTON_DPAD_RIGHT:
+				mover_foco(g, 1)
+			JOY_BUTTON_A:
+				if g.card_focus < 0:
+					mover_foco(g, 1)
+				else:
+					g.choose_card(g.card_focus)
+			JOY_BUTTON_Y:
+				g.reroll_cards()
+			_:
+				return false
+		return true
+	var jm := ev as InputEventJoypadMotion
+	if jm != null and jm.axis == JOY_AXIS_LEFT_X:
+		if absf(jm.axis_value) < 0.3:
+			g.card_stick = 0.0
+		elif absf(jm.axis_value) > 0.6 and g.card_stick == 0.0:
+			g.card_stick = signf(jm.axis_value)
+			mover_foco(g, int(g.card_stick))
+		return true
+	return false
 
 
 # polígono com os cantos cortados (moldura das cartas e botões)
@@ -297,6 +343,9 @@ static func crown_mark(g, c: Vector2) -> void:
 
 
 # ---------------------------------------------------------------- tela de escolha
+static var _ultimo_mouse := Vector2.ZERO
+
+
 static func draw(g) -> void:
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 	var t: float = g.card_t
@@ -318,6 +367,13 @@ static func draw(g) -> void:
 	for i in range(g.card_opts.size()):
 		if card_rect(g, i).has_point(mp) and g.card_pick < 0:
 			hov_i = i
+	# o mouse só manda no destaque quando se mexe; parado, vale o do teclado/controle
+	var mexeu := mp.distance_to(_ultimo_mouse) > 2.0
+	_ultimo_mouse = mp
+	if hov_i >= 0 and (mexeu or g.card_focus < 0):
+		g.card_focus = hov_i
+	if g.card_focus >= 0 and g.card_focus < g.card_opts.size() and g.card_pick < 0:
+		hov_i = g.card_focus
 	if hov_i >= 0:
 		UI.hov(g, card_rect(g, hov_i), true)   # som de hover
 	for i in range(g.card_opts.size()):
@@ -328,6 +384,7 @@ static func draw(g) -> void:
 	_reroll(g, mp)
 	var hov_fam := str(g.card_opts[hov_i].get("familia", "")) if hov_i >= 0 else ""
 	_build(g, me, Rect2(40, 498, 470, 92))
+	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
 	_fly(g, me)
 

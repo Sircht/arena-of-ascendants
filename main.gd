@@ -127,6 +127,8 @@ var card_t := 0.0
 var card_rolls := 0            # "rolar de novo" restantes
 var card_pick := -1            # carta escolhida (animação)
 var card_anim := 0.0
+var card_focus := -1           # carta destacada pelo teclado/controle (-1 = segue o mouse)
+var card_stick := 0.0          # analógico do controle: trava até voltar ao centro
 var zone_k := 1.0              # tamanho atual da zona (1 = ilha inteira)
 var zone_from := 1.0
 var zone_to := 1.0
@@ -941,6 +943,7 @@ func start_card_round() -> void:
 		return
 	card_open = true
 	card_t = 0.0
+	card_focus = -1
 	card_pick = -1
 	card_anim = 0.0
 	P[0].aim = ""
@@ -3074,7 +3077,7 @@ func ai_target(m: Fighter) -> Fighter:
 			if o == crown:
 				sc *= ccfg("bots_cacam_coroa", 0.7)
 			if o == m.nemesis and modv(m, "vinganca") > 0.0:
-				sc *= 0.8
+				sc *= ccfg("bots_cacam_rancor", 0.8)
 		if sc < bs:
 			bs = sc
 			best = o
@@ -3792,6 +3795,10 @@ func _input(event: InputEvent) -> void:
 		if UIT.capturar(self, event):
 			get_viewport().set_input_as_handled()
 		return
+	# escolha de cartas com controle: D-pad/analógico escolhe, A pega, Y sorteia de novo
+	if card_open and state == "play" and not pause_open and UIC.pad(self, event):
+		get_viewport().set_input_as_handled()
+		return
 	# usou mouse/teclado de novo: a mira e os nomes das teclas voltam para o mouse/teclado
 	var mm := event as InputEventMouseMotion
 	if CTRL.usando_controle and ((mm != null and state == "play" and not pause_open and mm.relative.length() > 3.0) or (event is InputEventKey and event.is_pressed() and event.device != CTRL.DEV_FALSO)):
@@ -4105,7 +4112,8 @@ func tick(delta: float) -> void:
 	fx.shake_mul = float(settings.get("tremor", 1.0))
 	fx.update(delta)
 	PINGS.atualizar(self, delta)
-	if not headless:
+	# na escolha de cartas o analógico anda o destaque (interface/ui_cards.gd, pad), não a setinha
+	if not headless and not (card_open and state == "play" and not pause_open):
 		CTRL.atualizar(self, delta, play_controls_ok())
 	if not headless and state in ["play", "over"] and not render3d:
 		atmos.update(delta)

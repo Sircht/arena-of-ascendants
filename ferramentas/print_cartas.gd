@@ -1,7 +1,7 @@
 extends SceneTree
 # Tira prints da escolha de cartas do TODOS CONTRA TODOS (para revisar o visual sem jogar).
 # Uso: godot --path . -s res://ferramentas/print_cartas.gd -- <pasta> [heroi]
-# Gera cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png e hud_cartas.png.
+# Gera cartas_teclado.png (destaque pelo teclado), cartas_r1.png (primeira escolha), cartas_r4.png (com build), cartas_hover.png e hud_cartas.png.
 
 var g
 var out := "user://prints"
@@ -41,6 +41,13 @@ func _process(_dt: float) -> bool:
 			etapa = 1
 			frames = 6
 		1:
+			if frames == 40:
+				# teclado: mouse fora das cartas e a seta para a direita duas vezes
+				g.get_viewport().warp_mouse(Vector2(5, 5))
+				g.UIC.key(g, KEY_RIGHT)
+				g.UIC.key(g, KEY_RIGHT)
+			if frames == 55:
+				salvar("cartas_teclado")
 			if frames == 60:
 				salvar("cartas_r1")
 				g.get_viewport().warp_mouse(g.UIC.card_rect(g, 1).get_center())
