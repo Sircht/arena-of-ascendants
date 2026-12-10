@@ -58,7 +58,7 @@
     "cargas_r": {"rotulo": "Carga na ult", "tipo": "n"},
     "segunda_chance": {"rotulo": "Volta da morte por round", "tipo": "n"},
     "atordoar_chance": {"rotulo": "Chance de atordoar", "tipo": "%"},
-    "queimar": {"rotulo": "Queimadura (do dano, em 2 s)", "tipo": "%"},
+    "queimar": {"rotulo": "Queimadura em 2 s", "tipo": "%"},
     "furia": {"rotulo": "Dano com < 40% de vida", "tipo": "%"},
     "escudo_por_round": {"rotulo": "Escudo a cada round", "tipo": "%"},
     "explosao_ao_morrer": {"rotulo": "Explode ao cair (% da vida)", "tipo": "%"},

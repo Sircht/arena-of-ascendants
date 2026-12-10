@@ -10,7 +10,7 @@ const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
 const PANEL := Rect2(300, 70, 360, 466)
 
-const DEFAULTS := {"volume": 0.8, "musica": 0.6, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true}
+const DEFAULTS := {"volume": 0.8, "musica": 0.6, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -82,22 +82,24 @@ static func buttons(g) -> Array:
 		"config":
 			out.append([Rect2(x + 150, y, 28, 26), "vol-", "-"])
 			out.append([Rect2(x + 252, y, 28, 26), "vol+", "+"])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 28, 26), "mus-", "-"])
 			out.append([Rect2(x + 252, y, 28, 26), "mus+", "+"])
-			y += 33
+			y += 31
+			out.append([Rect2(x + 150, y, 130, 26), "som_hover", ""])
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "tela_cheia", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "numeros_dano", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "tremor", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "zoom", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "mostrar_fps", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "compartilhar", ""])
-			y += 33
+			y += 31
 			out.append([Rect2(x + 150, y, 130, 26), "teclas", "ALTERAR"])
 			out.append([Rect2(x, PANEL.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
@@ -158,6 +160,9 @@ static func press(g, id: String) -> void:
 		"tela_cheia", "numeros_dano", "mostrar_fps":
 			g.settings[id] = not g.settings.get(id, false)
 			apply(g)
+		"som_hover":
+			g.settings[id] = not g.settings.get(id, true)
+			save_settings(g)
 		"compartilhar":
 			g.settings[id] = not g.settings.get(id, true)
 			g.TEL.set_enabled(g, g.settings[id])
@@ -208,7 +213,7 @@ static func draw(g) -> void:
 		UI.text(g, sub + "  ·  o jogo está parado", Vector2(PANEL.position.x, PANEL.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	elif g.pause_page == "config":
 		var y := PANEL.position.y + 80
-		var rows := [["Volume geral", "volume"], ["Música", "musica"], ["Tela cheia", ""], ["Números de dano", ""],
+		var rows := [["Volume geral", "volume"], ["Música", "musica"], ["Som ao passar o mouse", ""], ["Tela cheia", ""], ["Números de dano", ""],
 			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Enviar desempenho", ""], ["Teclas e controle", ""]]
 		for r in rows:
 			UI.text(g, r[0], Vector2(x, y + 18), 13, Color.WHITE)
@@ -217,7 +222,7 @@ static func draw(g) -> void:
 				UI.text(g, "%d%%" % int(round(val * 100.0)), Vector2(x + 180, y + 18), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
 				g.draw_rect(Rect2(x + 182, y + 22, 66, 3), Color(0, 0, 0, 0.6))
 				g.draw_rect(Rect2(x + 182, y + 22, 66 * val, 3), GOLD)
-			y += 33
+			y += 31
 		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(PANEL.position.x, PANEL.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	else:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "Se estiver numa partida, ela conta como derrota."
@@ -234,8 +239,8 @@ static func draw(g) -> void:
 			"tela_cheia", "numeros_dano", "mostrar_fps":
 				on = g.settings.get(b[1], false)
 				label = "LIGADO" if on else "DESLIGADO"
-			"compartilhar":
-				on = g.settings.get("compartilhar", true)
+			"compartilhar", "som_hover":
+				on = g.settings.get(b[1], true)
 				label = "LIGADO" if on else "DESLIGADO"
 			"tremor":
 				var t: float = g.settings.get("tremor", 1.0)
