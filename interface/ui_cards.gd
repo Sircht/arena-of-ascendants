@@ -447,8 +447,8 @@ static func _card(g, i: int, hover: bool) -> void:
 
 
 static func _back(g, r: Rect2, c: Dictionary) -> void:
-	var fam := str(c.get("familia", ""))
-	var fcol := fam_col(g, fam)
+	# cor da RARIDADE (não da família): comum azul-claro, rara roxa, lendária dourada, maldita vermelha
+	var fcol := rar_col(str(c.get("raridade", "comum")))
 	var sh := chamfer(r, CUT)
 	g.draw_colored_polygon(sh, Color(0.03, 0.12, 0.14))
 	outline(g, sh, GOLD, 2.0)
