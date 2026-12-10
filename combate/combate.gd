@@ -125,6 +125,11 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
 	var real := minf(n, t.hp)
 	t.hp -= n
+	# invisibilidade: tomar dano revela; causar dano com golpe ativo também revela
+	if real > 0.0:
+		t.invis_t = 0.0
+		if s != null and s != t and str(o.get("src", "")) in ["b", "q", "e", "r"]:
+			s.invis_t = 0.0
 	if t == g.P[0] and (g.adm.get("god", false) or (g.mode == "treino" and g.tr_god)):
 		t.hp = t.maxhp
 	if t.dummy:

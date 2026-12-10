@@ -458,7 +458,7 @@
       "r": {
         "nome": "Dança das Lâminas",
         "indicador": "area",
-        "desc": "Some 1 s invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
+        "desc": "Some 1 s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
         "alcance": 144.0,
         "raio": 72.0,
         "atraso": 1.0,
@@ -468,11 +468,11 @@
       "s": {
         "nome": "Passo Sombrio",
         "indicador": "dash",
-        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele.",
+        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
         "recarga": 8.0,
         "distancia": 120.0,
         "alcance": 192.0,
-        "duracao": 0.3
+        "invis_duracao": 1.5
       }
     }
   }
