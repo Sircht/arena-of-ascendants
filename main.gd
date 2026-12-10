@@ -844,7 +844,7 @@ func apply_balance() -> void:
 		var names: Array = []
 		for k in ["b", "q", "e", "r", "s"]:
 			names.append(sks.get(k, {}).get("nome", k.to_upper()))
-		CLS[c] = {"name": str(d.get("heroi", c)), "classe": str(d.get("nome", c)), "hp": float(d.get("vida", 100)),
+		CLS[c] = {"name": str(d.get("heroi", c)), "classe": str(d.get("nome", c)), "titulo": str(d.get("titulo", HEROIS.DADOS.get(c, {}).get("titulo", ""))), "hp": float(d.get("vida", 100)),
 			"spd": float(d.get("velocidade", 170)), "q": float(sks.get("q", {}).get("recarga", 5.0)),
 			"e": float(sks.get("e", {}).get("recarga", 6.0)), "s": float(sks.get("s", {}).get("recarga", 3.5)), "keys": names}
 	if not order.is_empty():
@@ -3596,7 +3596,7 @@ func start_round() -> void:
 	streak_n = 0
 	state = "play"
 	if mode == "ffa":
-		fx.banner("TODOS CONTRA TODOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+		fx.banner("MODO CAOS", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("%d ROUNDS · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(ccfg("rodadas", 6)), Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
 	elif mode == "3x3":
@@ -3655,7 +3655,7 @@ func use_pocao(m: Fighter) -> void:
 		m.cd["p"] = rec
 		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
-		sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
+		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
 		return
 	if m.hp >= m.maxhp - 0.01:
 		if not P.is_empty() and m == P[0]:
@@ -3665,8 +3665,8 @@ func use_pocao(m: Fighter) -> void:
 	m.hp = minf(m.maxhp, m.hp + cura)
 	m.cd["p"] = rec
 	IMPACTO.cura(self, m, cura)
-	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.4, 0.9, 0.5), 0.7, 3.0)
-	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.4)
+	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
+	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 
 
 func queue_press(m: Fighter, k: String) -> void:
