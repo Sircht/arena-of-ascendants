@@ -118,6 +118,8 @@ var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento do round anterior (não repete)
 var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
+var bau: Dictionary = {}        # baú de cartas do round (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
+var bau_sorteado := false       # este round já tentou soltar o baú
 var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -919,6 +921,8 @@ func start_card_round() -> void:
 	# evento do round (vale para todos) e coroa do líder
 	CARTAS.sortear_evento(self)
 	CARTAS.escolher_coroa(self)
+	bau = {}
+	bau_sorteado = false
 	card_rivais = []
 	for m in P:
 		if m == P[0] and not m.bot:
@@ -1006,6 +1010,7 @@ func step_ffa(dt: float) -> void:
 	if round_end_t >= 0.0:
 		return
 	rodada_t += dt
+	CARTAS.bau_passo(self, dt)   # baú de cartas (só no todos contra todos)
 	# a zona começa a fechar depois de um tempo e vai até quase sumir no fim do round
 	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
 	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
@@ -3122,6 +3127,11 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 		my = -uy
 	mx += -uy * m.ai_sd * 0.7
 	my += ux * m.ai_sd * 0.7
+	# baú de cartas perto: larga a briga e corre para abrir
+	var rumo := CARTAS.bau_rumo(self, m)
+	if rumo != Vector2.ZERO:
+		mx = rumo.x if rumo.length() > 0.01 else 0.0
+		my = rumo.y if rumo.length() > 0.01 else 0.0
 	if near_edge(m.x, m.y):
 		mx += (CENTER.x - m.x) / 300.0
 		my += (CENTER.y - m.y) / 300.0
@@ -3296,6 +3306,8 @@ func begin() -> void:
 	rodada = 0
 	rodada_t = 0.0
 	card_open = false
+	bau = {}
+	bau_sorteado = false
 	zone_k = 1.0
 	zone_from = 1.0
 	zone_to = 1.0
@@ -5322,6 +5334,8 @@ func _draw() -> void:
 			var an := k * 1.05
 			draw_line(Vector2(t["x"], t["y"]), Vector2(t["x"] + cos(an) * 12.0, t["y"] + sin(an) * 12.0), Color(0.6, 0.85, 0.4), 2.0)
 	draw_buffs()
+	if mode == "ffa":
+		UIC.draw_bau(self)
 	for a in areas:
 		draw_area(a)
 	if mode in ["ffa", "3x3"] and not render3d:
