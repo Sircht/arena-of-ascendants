@@ -16,10 +16,10 @@ var enabled := true
 var bias := 0.0          # dB extra (main.gd abaixa sons de lutadores longe do jogador no 3x3)
 var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
-	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
+	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
 	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo"]
-const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
+const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
 
@@ -472,6 +472,16 @@ func build(kind: String) -> PackedFloat32Array:
 			o = env(mix(osc(0.6, 400.0, 1200.0, 3), osc(0.6, 600.0, 1800.0, 3), 0.0, 0.6), 0.2, 0.3, 0.5)
 			o = reverb(mix(o, env(chime(1568.0, 0.6, 0.3), 0.001, 0.3, 0.5), 0.4), 0.3, 1.0, 0.5)
 		# ---------- interface
+		"card_flip":  # carta virando na escolha de cartas: "fsss" curto de papel
+			o = env(whoosh(0.16, 1400.0, 4200.0, 1.2, 0.3), 0.001, 0.06, 0.55)
+			o = mix(o, env(modal(0.05, 3200.0, [1.0, 1.7], [0.008, 0.005]), 0.0005, 0.008, 0.25), 0.11)
+		"card_legend":  # apareceu carta lendária: brilho dourado subindo
+			o = env(chime(1319.0, 0.9, 0.35), 0.002, 0.35, 0.45)
+			o = mix(o, env(chime(1760.0, 0.9, 0.35), 0.002, 0.35, 0.4), 0.07)
+			o = reverb(mix(o, env(chime(2637.0, 0.9, 0.3), 0.002, 0.3, 0.35), 0.14), 0.35, 1.2, 0.6)
+		"card_curse":  # apareceu carta maldita: zumbido grave descendo
+			o = env(osc(0.7, 196.0, 98.0, 2, 0.02, 7.0), 0.01, 0.35, 0.5)
+			o = reverb(mix(o, env(osc(0.7, 233.0, 116.0, 1), 0.02, 0.3, 0.3), 0.0), 0.4, 1.3, 0.6)
 		"hover":  # mouse entrou num botão ou carta: "tic" brilhante bem curto e baixo
 			o = env(modal(0.07, 2600.0, [1.0, 1.51, 2.02], [0.018, 0.012, 0.008], [1.0, 0.5, 0.25]), 0.0008, 0.016, 0.45)
 		"click":
