@@ -113,6 +113,7 @@ var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
 var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
 var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
+var CARD_COMBOS: Array = []     # cartas.json "combos": pares de cartas com bônus escondido (nucleo/cartas.gd)
 var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round para todos
 var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
@@ -877,8 +878,14 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 
 
 func apply_card(m: Fighter, c: Dictionary) -> void:
+	var combo := CARTAS.completa_combo(self, m, c)
 	m.cards.append(str(c["id"]))
 	CARTAS.recalcular(self, m)
+	# combo secreto ligou: o nome aparece agora
+	if not combo.is_empty() and m == P[0]:
+		fx.banner("COMBO SECRETO: " + str(combo.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		sfx.play("card_legend")
+		mstats["combos"] = int(mstats.get("combos", 0)) + 1
 	# Coringa: puxa cartas surpresa da pilha
 	var extra := int(c.get("efeitos", {}).get("coringa", 0))
 	if extra > 0:

@@ -213,6 +213,17 @@ func check_cards() -> void:
 			for k in fams[fam]["conjuntos"][n]:
 				if not k in ok_fx:
 					problems.append("cartas.json: efeito desconhecido '%s' no conjunto '%s'" % [k, fam])
+	# combos secretos: cartas que existem e efeitos conhecidos
+	var ids_cartas: Array = js.data.get("cartas", []).map(func(c): return str(c.get("id", "")))
+	for cb in js.data.get("combos", []):
+		if cb.get("cartas", []).size() < 2:
+			problems.append("cartas.json: combo '%s' precisa de 2 cartas ou mais" % cb.get("id", ""))
+		for id in cb.get("cartas", []):
+			if not str(id) in ids_cartas:
+				problems.append("cartas.json: combo '%s' usa carta que não existe ('%s')" % [cb.get("id", ""), id])
+		for k in cb.get("efeitos", {}):
+			if not k in ok_fx:
+				problems.append("cartas.json: efeito desconhecido '%s' no combo '%s'" % [k, cb.get("id", "")])
 	for e in js.data.get("eventos", []):
 		for k in e.get("efeitos", {}):
 			if not k in ok_fx or k == "vida":

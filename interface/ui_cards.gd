@@ -658,6 +658,16 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		g.draw_rect(band, Color(fcol.r * 0.5, fcol.g * 0.5, fcol.b * 0.5, 0.95 * al))
 		g.draw_rect(band, Color(1, 0.9, 0.6, pl * al), false, 1.0)
 		UI.text(g, "★ ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
+	# faixa "combo secreto" no topo da janela (não conta qual: só que esta carta fecha um)
+	if not CARTAS.completa_combo(g, me, c).is_empty():
+		var cb_r := Rect2(art.position.x, art.position.y, art.size.x, 18)
+		var cp := 0.6 + 0.4 * sin(ms * 7.0)
+		g.draw_rect(cb_r, Color(0.32, 0.12, 0.42, 0.95 * al))
+		g.draw_rect(cb_r, Color(0.95, 0.6, 1.0, cp * al), false, 1.0)
+		UI.text(g, "✦ COMPLETA UM COMBO SECRETO ✦", Vector2(cb_r.position.x, cb_r.position.y + 13), 11, ca(Color(1.0, 0.85, 1.0), al), HORIZONTAL_ALIGNMENT_CENTER, cb_r.size.x, true)
+		for k in range(4):
+			var an := ms * 2.0 + TAU * k / 4.0
+			g.draw_rect(Rect2(ac + Vector2(cos(an) * 44.0, sin(an) * 30.0) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.95, 0.6, 1.0, 0.8 * al))
 	# nome e família
 	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
 	var ft := ("%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]) if lv == 0 else "%s  ·  SOBE DE NÍVEL" % fam_name(g, fam).to_upper()

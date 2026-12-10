@@ -1,6 +1,6 @@
 extends RefCounted
 # Testes das cartas do TODOS CONTRA TODOS: conjuntos, vida, volta da morte, sangrar sem matar,
-# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor e baú de cartas. Regras em nucleo/cartas.gd.
+# eventos, coroa, explosão, queimadura, sorteio, texto, especialista, Coringa, Pé de Coelho, Rancor, baú de cartas e combos secretos. Regras em nucleo/cartas.gd.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
@@ -256,6 +256,30 @@ static func rodar(sim) -> Array:
 		falha.call("Febre do Ouro não soltou o baú")
 	sim.bau = {}
 	sim.evento = {}
+
+	# 19. combo secreto: as duas cartas juntas somam o bônus escondido; a tela sabe que a 2ª fecha o combo
+	testes += 1
+	if not sim.CARD_COMBOS.is_empty():
+		d = _dupla(sim)
+		a = d[0]
+		var cb: Dictionary = sim.CARD_COMBOS[0]
+		var c1: Dictionary = sim.card_by_id(str(cb["cartas"][0]))
+		var c2c: Dictionary = sim.card_by_id(str(cb["cartas"][1]))
+		sim.apply_card(a, c1)
+		if CARTAS.completa_combo(sim, a, c2c).get("id", "") != cb["id"]:
+			falha.call("carta não avisou que completa o combo '%s'" % cb["id"])
+		var k0: String = cb["efeitos"].keys()[0]
+		var esperado: float = float(c1["efeitos"].get(k0, 0.0)) + float(c2c["efeitos"].get(k0, 0.0)) + float(cb["efeitos"][k0])
+		# conjuntos da família também podem somar: tira o bônus de conjunto da conta
+		sim.apply_card(a, c2c)
+		var sem_combo := 0.0
+		var cont := CARTAS.contar_familias(sim, a.cards)
+		for fam in cont:
+			for dg in CARTAS.degraus(sim, fam):
+				if cont[fam] >= dg[0]:
+					sem_combo += float(dg[1].get(k0, 0.0))
+		if not is_equal_approx(sim.modv(a, k0), esperado + sem_combo):
+			falha.call("combo '%s' não somou %s: %.3f (esperado %.3f)" % [cb["id"], k0, sim.modv(a, k0), esperado + sem_combo])
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
