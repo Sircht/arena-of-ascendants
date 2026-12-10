@@ -12,6 +12,9 @@ const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocida
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento"]
 
+# números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
+const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo"]
+
 var problems: Array = []
 var errors := 0
 var sim
@@ -65,6 +68,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_previsao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_login.gd").rodar())
+	problems.append_array(load("res://ferramentas/testes/teste_bots.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -108,7 +112,7 @@ func check_balance() -> void:
 		return
 	var data: Dictionary = js.data
 	for c in data:
-		if c in ["geral", "pocao", "buffs"] or c.begins_with("_"):
+		if c in ["geral", "pocao", "buffs", "bots"] or c.begins_with("_"):
 			continue
 		var h: Dictionary = data[c]
 		for k in ["vida", "velocidade", "skills"]:
@@ -119,6 +123,18 @@ func check_balance() -> void:
 				problems.append("balance.json: herói '%s' sem a skill '%s'" % [c, k])
 		for sk in h.get("skills", {}):
 			check_skill_keys("%s.%s" % [c, sk], h["skills"][sk])
+	# dificuldade dos bots (nucleo/bot.gd): as três faixas com todos os números
+	var bots: Dictionary = data.get("bots", {})
+	for nv in ["facil", "normal", "dificil"]:
+		if not bots.has(nv):
+			problems.append("balance.json: falta bots.%s" % nv)
+			continue
+		for k in BOT_KEYS:
+			if not (bots[nv].get(k) is float or bots[nv].get(k) is int):
+				problems.append("balance.json: bots.%s sem o número '%s'" % [nv, k])
+		for k in bots[nv]:
+			if not k in BOT_KEYS:
+				problems.append("balance.json: bots.%s.%s não é usado pelo bot (erro de digitação?)" % [nv, k])
 
 
 func check_arena() -> void:

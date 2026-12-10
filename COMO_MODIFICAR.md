@@ -50,6 +50,7 @@ Coisas do modo de cartas que você muda só no `data/cartas.json` (F5 recarrega)
 - **Baú de cartas** (`config`: `chance_bau`, `bau_aparece_em`, `bau_segundos_para_abrir`, `bau_raio`, `bots_buscam_bau`): cai no meio do round; quem fica sozinho no anel ganha 1 carta surpresa.
 - **Eventos especiais**: `"bau": true` (Febre do Ouro: baú garantido e mais cedo) e `"meteoros": true` (Chuva de Meteoros, números `meteoro_*` no `config`).
 - **Novo número no `config`**: coloque também o nome na lista `cfg_ok` de `ferramentas/testar.gd`, senão o teste acusa.
+- **Bots**: dificuldade (reação, erro de mira, desvio, uso de skills, cartas) em `data/balance.json` → `"bots"` → `facil` / `normal` / `dificil`. Comportamento de cada herói em `nucleo/bot.gd` → `skills()`.
 - **Balanço**: `ferramentas/balancear_cartas.bat` roda partidas só de bots e mostra cartas, conjuntos e combos fortes/fracos em `relatorios/cartas.txt`.
 
 ## 7. Contas ADM e sala de treino

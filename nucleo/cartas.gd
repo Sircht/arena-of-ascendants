@@ -249,6 +249,9 @@ static func quantas_ofertas(g, m) -> int:
 
 # bot escolhe: raridade + vontade de fechar conjunto da família que já tem
 static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
+	# bot mais fácil às vezes pega uma carta qualquer (data/balance.json -> bots -> carta_aleatoria)
+	if randf() < g.BOT.cfg(g, m, "carta_aleatoria"):
+		return opts[randi() % opts.size()]
 	var cont := contar_familias(g, m.cards)
 	var best: Dictionary = opts[0]
 	var bs := -1.0

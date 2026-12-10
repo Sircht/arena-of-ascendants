@@ -8,6 +8,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   │                                                          └── g.dmg / g.cc ──> combate/combate.gd (REGRA)
   │                                                                                  └── combate/impacto.gd (EFEITO)
   ├── nucleo/lutador.gd      dados de um lutador (vida, recargas, estados, placar)
+  ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots")
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
@@ -57,6 +58,6 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 `addons/glitchless` (autoload `Glitchless`) + `nucleo/telemetria.gd`. Ganchos `TEL.*` em `main.gd` (`_ready`, `refresh_profile`, `begin`, `finish_match`), `rede/net.gd` e `nucleo/mercado.gd`. Não remova.
 
 ## Pontos conhecidos para melhorar
-- `main.gd` ainda tem ~5.200 linhas: próximos candidatos a módulo são projéteis/áreas (`step_proj`, `step_areas`), bot (`run_ai`) e desenho (`_draw`).
+- `main.gd` ainda tem ~5.200 linhas: próximos candidatos a módulo são projéteis/áreas (`step_proj`, `step_areas`) e desenho (`_draw`). O bot já saiu para `nucleo/bot.gd` (`run_ai`/`ai_target` em `main.gd` só repassam).
 - A lista de heróis ainda se repete em algumas telas (cores, descrições, poses): veja `COMO_MODIFICAR.md`.
 - Fúria do Brom (`rage_t`) só altera o dano quando o alvo tem cartas (modo todos contra todos). Parece bug; confirmar com o dono antes de mudar.
