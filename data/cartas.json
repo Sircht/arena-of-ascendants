@@ -90,6 +90,8 @@
     "dano_r": {"rotulo": "Dano da ult", "tipo": "%"},
     "esquiva_chance": {"rotulo": "Chance de o golpe errar", "tipo": "%"},
     "vinganca": {"rotulo": "Dano em quem te derrubou", "tipo": "%"},
+    "bau_rapido": {"rotulo": "Abre o baú mais rápido", "tipo": "%"},
+    "resiste_ambiente": {"rotulo": "Menos dano de zona e meteoro", "tipo": "%"},
     "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"}
   },
   "familias": {
@@ -195,6 +197,8 @@
     {"id": "sete_leguas", "nome": "Botas de Sete Léguas", "raridade": "rara", "icone": "bota", "familia": "vento", "efeitos": {"cargas_s": 2, "velocidade": -0.05}, "lore": "Três passos e você sumiu."},
     {"id": "pe_de_coelho", "nome": "Pé de Coelho", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"esquiva_chance": 0.15}, "lore": "Errou? Que pena."},
     {"id": "rancor", "nome": "Rancor", "raridade": "comum", "icone": "presa", "familia": "sangue", "efeitos": {"vinganca": 0.35}, "lore": "Ele vai lembrar de você."},
+    {"id": "ima_de_ouro", "nome": "Ímã de Ouro", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"bau_rapido": 1.0, "velocidade": 0.06}, "lore": "Todo baú tem um dono. É você."},
+    {"id": "pele_de_magma", "nome": "Pele de Magma", "raridade": "rara", "icone": "chama", "familia": "bastiao", "efeitos": {"resiste_ambiente": 0.5, "resistencia": 0.05}, "lore": "Meteoro? Já fui um."},
     {"id": "coringa", "nome": "Coringa", "raridade": "lendaria", "icone": "coringa", "familia": "caos", "efeitos": {"coringa": 2}, "lore": "Duas cartas surpresa. Nem ela sabe quais."}
   ]
 }
