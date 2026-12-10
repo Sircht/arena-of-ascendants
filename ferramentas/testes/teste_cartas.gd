@@ -277,6 +277,16 @@ static func rodar(sim) -> Array:
 		var esperado: float = float(c1["efeitos"].get(k0, 0.0)) + float(c2c["efeitos"].get(k0, 0.0)) + float(cb["efeitos"][k0])
 		# conjuntos da família também podem somar: tira o bônus de conjunto da conta
 		sim.apply_card(a, c2c)
+		# combo do jogador (P[0]) conta para a conquista, mesmo vindo de carta surpresa
+		sim.mstats = {}
+		var eu = sim.P[0]
+		eu.cards = [str(cb["cartas"][0])]
+		var antes := CARTAS.combos_ativos(sim, eu.cards)
+		eu.cards.append(str(cb["cartas"][1]))
+		CARTAS.anunciar_combos(sim, eu, antes)
+		if int(sim.mstats.get("combos", 0)) != 1:
+			falha.call("combo do jogador não contou em mstats.combos")
+		eu.cards = []
 		var sem_combo := 0.0
 		var cont := CARTAS.contar_familias(sim, a.cards)
 		for fam in cont:

@@ -106,6 +106,19 @@ static func combos_ativos(g, cards: Array) -> Array:
 	return out
 
 
+# combos que ligaram desde 'antes' (lista de combos_ativos): banner com o nome e conta para as conquistas.
+# Chamado depois de qualquer jeito de ganhar carta (escolha, Coringa, baú).
+static func anunciar_combos(g, m, antes: Array) -> void:
+	if m != g.P[0] or m.bot:
+		return
+	for cb in combos_ativos(g, m.cards):
+		if antes.has(cb):
+			continue
+		g.fx.banner("COMBO SECRETO: " + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		g.sfx.play("card_legend")
+		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
+
+
 # combo que a carta c liga se o lutador pegar agora (ou {} se nenhum)
 static func completa_combo(g, m, c: Dictionary) -> Dictionary:
 	var id := str(c.get("id", ""))
@@ -454,7 +467,9 @@ static func bau_passo(g, dt: float) -> void:
 
 static func _abrir_bau(g, m) -> void:
 	var b: Dictionary = g.bau
+	var antes := combos_ativos(g, m.cards)
 	var ganhou := puxar_surpresa(g, m, 1)
+	anunciar_combos(g, m, antes)
 	g.bau = {}
 	g.fx.pixel_burst(b["x"], b["y"] - 10.0, Color(1.0, 0.8, 0.35), 26)
 	g.fx.ring(b["x"], b["y"], 60.0, Color(1.0, 0.85, 0.4), 0.45)

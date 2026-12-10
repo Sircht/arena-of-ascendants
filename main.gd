@@ -878,20 +878,16 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 
 
 func apply_card(m: Fighter, c: Dictionary) -> void:
-	var combo := CARTAS.completa_combo(self, m, c)
+	var combos_antes := CARTAS.combos_ativos(self, m.cards)
 	m.cards.append(str(c["id"]))
 	CARTAS.recalcular(self, m)
-	# combo secreto ligou: o nome aparece agora
-	if not combo.is_empty() and m == P[0]:
-		fx.banner("COMBO SECRETO: " + str(combo.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
-		sfx.play("card_legend")
-		mstats["combos"] = int(mstats.get("combos", 0)) + 1
 	# Coringa: puxa cartas surpresa da pilha
 	var extra := int(c.get("efeitos", {}).get("coringa", 0))
 	if extra > 0:
 		var puxadas := CARTAS.puxar_surpresa(self, m, extra)
 		if m == P[0] and not puxadas.is_empty():
 			fx.banner("CORINGA: " + " + ".join(puxadas.map(func(p): return str(p.get("nome", "")).to_upper())), Color(0.85, 0.55, 1.0), 22, 2.2, 330.0)
+	CARTAS.anunciar_combos(self, m, combos_antes)   # combo secreto que ligou agora (também pelo Coringa)
 	if m == P[0]:
 		mstats["cartas"] = int(mstats.get("cartas", 0)) + 1
 		if str(c.get("raridade", "")) == "lendaria":
