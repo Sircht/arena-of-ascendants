@@ -42,6 +42,7 @@ func rodar() -> void:
 	# por carta: escolhas, soma das colocações (0 = 1º, 1 = último), vitórias, pódios
 	var st := {}
 	var fam := {}
+	var combos := {}   # combo secreto -> {n, pos, win}
 	var t0 := Time.get_ticks_msec()
 	for p in range(n):
 		sim.mode = "ffa"
@@ -72,6 +73,12 @@ func rodar() -> void:
 				s["win"] += 1 if r == 0 else 0
 				s["pod"] += 1 if r < 3 else 0
 				st[id] = s
+			for cb in sim.CARTAS.combos_ativos(sim, m.cards):
+				var sc: Dictionary = combos.get(str(cb["id"]), {"n": 0, "pos": 0.0, "win": 0})
+				sc["n"] += 1
+				sc["pos"] += pos
+				sc["win"] += 1 if r == 0 else 0
+				combos[str(cb["id"])] = sc
 			for f in cont:
 				if cont[f] >= 2:
 					var s: Dictionary = fam.get(f, {"n": 0, "pos": 0.0, "win": 0})
@@ -100,6 +107,11 @@ func rodar() -> void:
 	for f in fam:
 		var s: Dictionary = fam[f]
 		rep.append("%-12s vezes %4d   colocação %3d%%   vitórias %3d" % [f, s["n"], roundi(s["pos"] / float(s["n"]) * 100.0), s["win"]])
+	rep.append("")
+	rep.append("COMBOS SECRETOS (ligados no fim da partida)")
+	for k in combos:
+		var s: Dictionary = combos[k]
+		rep.append("%-20s vezes %4d   colocação %3d%%   vitórias %3d" % [k, s["n"], roundi(s["pos"] / float(s["n"]) * 100.0), s["win"]])
 	rep.append("")
 	rep.append("Cartas nunca escolhidas: " + ", ".join(sim.CARDS.filter(func(c): return not st.has(str(c["id"]))).map(func(c): return str(c["id"]))))
 	rep.append("Tempo: %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
