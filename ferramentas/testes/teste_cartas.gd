@@ -240,6 +240,11 @@ static func rodar(sim) -> Array:
 		CARTAS.bau_passo(sim, 0.1)
 	if not sim.bau.is_empty() or a.cards.size() != 1:
 		falha.call("baú não abriu para quem ficou sozinho em cima (cartas: %d)" % a.cards.size())
+	# carta surpresa sua (baú/Coringa) conta para as conquistas de cartas
+	sim.mstats = {}
+	CARTAS.puxar_surpresa(sim, sim.P[0], 1)
+	if int(sim.mstats.get("cartas", 0)) != 1:
+		falha.call("carta surpresa não contou em mstats.cartas")
 	# bot perto corre para o baú
 	sim.bau = {"x": b.x - 100.0, "y": b.y, "cai": 1.0, "abre": 0.0, "quem": null}
 	if CARTAS.bau_rumo(sim, b).x >= 0.0:
