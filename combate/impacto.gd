@@ -177,4 +177,3 @@ static func morte(g, t, killer, helpers: Array) -> void:
 		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
 		g.fx.screen(Color(0.4, 0, 0), 0.5)
 		g.sfx.play("round_lose", -4.0)
-
