@@ -370,19 +370,25 @@ static func bau_passo(g, dt: float) -> void:
 	if g.mode != "ffa":
 		return
 	if g.bau.is_empty():
-		if g.bau_sorteado or g.rodada_t < g.ccfg("bau_aparece_em", 22.0):
+		# evento Febre do Ouro ("bau": true): o baú cai com certeza e na metade do tempo
+		var febre := bool(g.evento.get("bau", false))
+		var quando: float = g.ccfg("bau_aparece_em", 22.0) * (0.5 if febre else 1.0)
+		if g.bau_sorteado or g.rodada_t < quando:
 			return
 		g.bau_sorteado = true
-		if randf() >= g.ccfg("chance_bau", 0.6):
+		if not febre and randf() >= g.ccfg("chance_bau", 0.6):
 			return
 		var pos := _lugar_do_bau(g)
 		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
 		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
-		g.sfx.play("card_legend")
 		return
 	var b: Dictionary = g.bau
-	b["cai"] = minf(1.0, float(b["cai"]) + dt * 2.0)
 	if b["cai"] < 1.0:
+		b["cai"] = minf(1.0, float(b["cai"]) + dt * 2.0)
+		if b["cai"] >= 1.0:   # bateu no chão
+			g.sfx.play("bau_cai")
+			g.fx.ring(b["x"], b["y"], 50.0, Color(1.0, 0.85, 0.4), 0.35)
+			g.fx.add_shake(4.0)
 		return
 	var raio: float = g.ccfg("bau_raio", 34.0)
 	var em_cima: Array = []
@@ -414,7 +420,7 @@ static func _abrir_bau(g, m) -> void:
 		g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + ganhou.size()
 	else:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
-	g.sfx.play("lockin")
+	g.sfx.play("bau_abre")
 
 
 # lugar do baú: ponto sorteado no miolo da zona, longe dos obstáculos

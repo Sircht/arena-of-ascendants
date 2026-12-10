@@ -4,7 +4,7 @@ extends RefCounted
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t"]
 
 
 static func rodar(sim) -> Array:
@@ -245,6 +245,17 @@ static func rodar(sim) -> Array:
 	if CARTAS.bau_rumo(sim, b).x >= 0.0:
 		falha.call("bot não foi na direção do baú")
 	sim.bau = {}
+
+	# 18. evento Febre do Ouro: o baú cai com certeza na metade do tempo
+	testes += 1
+	sim.evento = {"bau": true}
+	sim.bau_sorteado = false
+	sim.rodada_t = sim.ccfg("bau_aparece_em", 22.0) * 0.5 + 0.1
+	CARTAS.bau_passo(sim, 0.016)
+	if sim.bau.is_empty():
+		falha.call("Febre do Ouro não soltou o baú")
+	sim.bau = {}
+	sim.evento = {}
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

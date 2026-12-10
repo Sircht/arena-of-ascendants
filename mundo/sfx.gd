@@ -16,10 +16,10 @@ var enabled := true
 var bias := 0.0          # dB extra (main.gd abaixa sons de lutadores longe do jogador no 3x3)
 var last_t := {}
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
-	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
+	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "bau_cai", "bau_abre", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
 	"shatter", "freeze", "zero", "blink", "chain", "portal", "tp", "blackhole", "bhend", "shadow", "heart", "round_win", "round_lose", "ping", "ping_perigo", "golpe_final"]
-const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
+const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover": -12.0, "card_flip": -8.0, "card_legend": -4.0, "card_curse": -3.0, "bau_cai": -3.0, "bau_abre": -3.0, "heart": 2.0, "riser": -3.0, "rain": -2.0,
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0}
 
 
@@ -488,6 +488,14 @@ func build(kind: String) -> PackedFloat32Array:
 		"card_curse":  # apareceu carta maldita: zumbido grave descendo
 			o = env(osc(0.7, 196.0, 98.0, 2, 0.02, 7.0), 0.01, 0.35, 0.5)
 			o = reverb(mix(o, env(osc(0.7, 233.0, 116.0, 1), 0.02, 0.3, 0.3), 0.0), 0.4, 1.3, 0.6)
+		"bau_cai":  # baú de cartas bate no chão: baque de madeira + moedas tilintando
+			o = mix(svf(punch(0.7), 700.0, 300.0, 0.8, 0), env(osc(0.25, 120.0, 60.0, 1), 0.002, 0.1, 0.5))
+			for k in range(4):
+				o = mix(o, env(chime(2200.0 + k * 330.0, 0.5, 0.12), 0.001, 0.08, 0.25), 0.05 + k * 0.045)
+		"bau_abre":  # baú abriu: tampa + arpejo dourado subindo
+			o = mix(env(osc(0.12, 300.0, 520.0, 1), 0.002, 0.05, 0.4), env(chime(988.0, 0.7, 0.3), 0.001, 0.25, 0.45), 0.06)
+			o = mix(o, env(chime(1319.0, 0.7, 0.3), 0.001, 0.25, 0.45), 0.13)
+			o = reverb(mix(o, env(chime(1976.0, 0.8, 0.4), 0.001, 0.35, 0.5), 0.2), 0.3, 1.1, 0.55)
 		"hover":  # mouse entrou num botão ou carta: "tic" brilhante bem curto e baixo
 			o = env(modal(0.07, 2600.0, [1.0, 1.51, 2.02], [0.018, 0.012, 0.008], [1.0, 0.5, 0.25]), 0.0008, 0.016, 0.45)
 		"click":
