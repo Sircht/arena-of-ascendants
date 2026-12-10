@@ -304,7 +304,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	g.draw_circle(c, r - 3.0, Color(col.r * 0.28, col.g * 0.28, col.b * 0.28))
 	var icol := col if ready else col.darkened(0.45)
 	if idx == 5:
-		icol = Color(0.35, 0.85, 0.45) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
+		icol = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
 		if not ready:
 			icol = icol.darkened(0.45)
 	if compact:
@@ -692,7 +692,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
 static func pocao_tip(g, m, anchor: Vector2) -> void:
 	var PC: Dictionary = g.BAL.get("pocao", {})
 	var cura: bool = m.pocao_tipo == "cura"
-	var col := Color(0.35, 0.85, 0.45) if cura else Color(0.4, 0.7, 1.0)
+	var col := Color(0.95, 0.25, 0.30) if cura else Color(0.4, 0.7, 1.0)
 	var rows: Array = []
 	rows.append(["TIPO", "Cura" if cura else "Escudo"])
 	if cura:

@@ -37,6 +37,11 @@ static func skill_rect(i: int) -> Rect2:
 	# fileira de ícones em cima da faixa (o 1º quadrado é o retrato do herói)
 	return Rect2(108.0 + i * 60.0, 350.0, 52.0, 52.0)
 
+static func pocao_rect(tipo: String) -> Rect2:
+	# 6º slot dividido em dois mini-slots (cura à esquerda, escudo à direita)
+	var pr6 := skill_rect(5)
+	return Rect2(pr6.position.x, pr6.position.y, 25.0, 52.0) if tipo == "cura" else Rect2(pr6.position.x + 27.0, pr6.position.y, 25.0, 52.0)
+
 static func ready_rect() -> Rect2:
 	return Rect2(770.0, 530.0, 172.0, 50.0)
 
@@ -102,8 +107,11 @@ static func click(g, mp: Vector2) -> void:
 		if skill_rect(i).has_point(mp):
 			g.sel_skill = i
 			g.sfx.play("click", -4.0, 1.2)
-	if skill_rect(5).has_point(mp):
-		g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
+	if pocao_rect("cura").has_point(mp):
+		g.my_pocao = "cura"
+		g.sfx.play("click")
+	elif pocao_rect("escudo").has_point(mp):
+		g.my_pocao = "escudo"
 		g.sfx.play("click")
 	for i in range(2):
 		if arrow_rect(i).has_point(mp):
@@ -417,22 +425,32 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 			# setinha embaixo do ícone escolhido, como no site de referência
 			var bx := c.x
 			g.draw_colored_polygon(PackedVector2Array([Vector2(bx - 8, r.end.y + 3), Vector2(bx + 8, r.end.y + 3), Vector2(bx, r.end.y + 11)]), CREAM)
-	# poção: 6º slot da faixa — clica (ou F) para trocar cura/escudo
+	# poção: 6º slot da faixa — DOIS mini-slots, um por tipo (clica para escolher, F alterna)
 	var pr6 := skill_rect(5)
-	var pcol := Color(0.35, 0.85, 0.45) if g.my_pocao == "cura" else Color(0.4, 0.7, 1.0)
-	UI.panel_bg(g, pr6, pcol.darkened(0.4), pcol.darkened(0.7))
-	var ptex = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % g.my_pocao)
-	if ptex != null:
-		g.draw_texture_rect(ptex, Rect2(pr6.get_center() - Vector2(16, 16), Vector2(32, 32)), false)
-	else:
-		UI.icon(g, 5, pr6.get_center(), pcol.lightened(0.2))
-	g.draw_rect(pr6.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
-	g.draw_rect(pr6, pcol, false, 1.0)
+	var pcol_cura := Color(0.95, 0.25, 0.30)
+	var pcol_esc := Color(0.4, 0.7, 1.0)
+	for tipo in ["cura", "escudo"]:
+		var mr := pocao_rect(tipo)
+		var pcol := pcol_cura if tipo == "cura" else pcol_esc
+		var sel := g.my_pocao == tipo
+		var hov := mr.has_point(mp)
+		UI.hov(g, mr, hov)
+		var ba := 0.55 if sel else (0.38 if hov else 0.22)
+		g.draw_rect(mr, Color(pcol.r, pcol.g, pcol.b, ba))
+		var cc := mr.get_center()
+		var ptex = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % tipo)
+		var fa := 1.0 if sel else (0.75 if hov else 0.45)
+		if ptex != null:
+			g.draw_texture_rect(ptex, Rect2(cc - Vector2(11, 11), Vector2(22, 22)), false, Color(1, 1, 1, fa))
+		else:
+			UI.icon(g, 5, cc, Color(pcol.r, pcol.g, pcol.b, fa))
+		g.draw_rect(mr.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
+		g.draw_rect(mr, GOLD if sel else pcol, false, 2.0 if sel else 1.0)
 	var kw6 := 16.0
 	var kb6 := Rect2(pr6.end.x - kw6, pr6.end.y - 13, kw6, 13)
 	g.draw_rect(kb6, Color(0, 0, 0, 0.75))
 	UI.text(g, UI.KEYS[5], Vector2(kb6.position.x, kb6.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw6)
-	UI.text(g, "POÇÃO: " + ("CURA" if g.my_pocao == "cura" else "ESCUDO"), Vector2(pr6.get_center().x - 40, pr6.end.y + 14), 10, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+	UI.text(g, "POÇÃO — CLIQUE PARA ESCOLHER · F TROCA", Vector2(pr6.get_center().x - 110, pr6.end.y + 14), 10, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 220.0)
 
 
 static func shown_skill(g, mp: Vector2) -> int:
