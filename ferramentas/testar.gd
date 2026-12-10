@@ -193,7 +193,7 @@ func check_cards() -> void:
 		return
 	# números do modo de cartas ficam no "config" do cartas.json (como o KNOWN do balance.json):
 	# campo com nome errado ou esquecido no código aparece aqui. Campo novo: acrescente nesta lista.
-	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rolar_de_novo", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "peso_carta_repetida", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
+	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rolar_de_novo", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "peso_carta_repetida", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
 	for k in js.data.get("config", {}):
 		if not k in cfg_ok:
 			problems.append("cartas.json: campo '%s' desconhecido no config (nome errado? se for novo, ponha em check_cards de testar.gd)" % k)
