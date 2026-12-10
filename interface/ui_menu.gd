@@ -79,6 +79,8 @@ static func login(g) -> void:
 	if reg:
 		field(g, 2, "CONFIRMAR SENHA", g.f_pass2, true)
 	var br: Rect2 = g.auth_btn_rect()
+	if not reg:
+		remember_box(g)
 	if g.login_msg != "":
 		var ok_msg: bool = g.login_msg.begins_with("Senha nova")
 		UI.text(g, g.login_msg, Vector2(panel.position.x, br.position.y - 10.0), 12, Color(0.55, 1.0, 0.6) if ok_msg else Color(1.0, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
@@ -101,6 +103,19 @@ static func login(g) -> void:
 		g.draw_rect(pr, GOLD, false, 1.0)
 		UI.text(g, ph, Vector2(pr.position.x, pr.position.y + 13), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, true)
 	UI.text(g, "Contas salvas neste computador", Vector2(700, 586), 9, Color(0.6, 0.6, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, 248.0)
+
+
+# caixinha "Lembrar senha (30 dias)" embaixo do campo da senha
+static func remember_box(g) -> void:
+	var r: Rect2 = g.remember_rect()
+	var hov: bool = r.has_point(g.get_global_mouse_position())
+	UI.hov(g, r, hov)   # som de hover
+	var b := Rect2(r.position.x, r.position.y + 2, 14, 14)
+	g.draw_rect(b, Color(0.04, 0.04, 0.06))
+	g.draw_rect(b, GOLD if (hov or g.remember_on) else Color(0.45, 0.38, 0.3), false, 1.0)
+	if g.remember_on:
+		g.draw_polyline(PackedVector2Array([b.position + Vector2(3, 7), b.position + Vector2(6, 10), b.position + Vector2(11, 3)]), GOLD, 2.0)
+	UI.text(g, "Lembrar senha (30 dias)", Vector2(b.end.x + 8, r.position.y + 13), 11, Color(1.0, 0.9, 0.7) if hov else Color(0.8, 0.76, 0.7), HORIZONTAL_ALIGNMENT_LEFT, -1.0)
 
 
 # painel escuro com moldura dourada dupla e cantos enfeitados

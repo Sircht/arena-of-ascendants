@@ -10,16 +10,21 @@ const ROUNDS := 3000
 const RESERVED := ["admin", "administrador", "moderador", "gm", "sistema", "bot", "voce", "you"]
 const MAX_TRIES := 5
 const LOCK_MS := 30000
+# "Lembrar senha": por quantos dias o jogo entra sem pedir a senha de novo (mude aqui)
+const REMEMBER_DAYS := 30
 
 var cf := ConfigFile.new()
+var path := FILE                  # arquivo das contas (o teste usa outro, para não mexer nas suas)
 var last_user := ""
 var tries := {}
 var locked := {}
 
 
-func _init() -> void:
-	migrate_old()
-	cf.load(FILE)
+func _init(p: String = FILE) -> void:
+	path = p
+	if path == FILE:
+		migrate_old()
+	cf.load(path)
 	last_user = str(cf.get_value("meta", "last_user", ""))
 
 
@@ -56,7 +61,7 @@ func sec_of(n: String) -> String:
 
 
 func exists(n: String) -> bool:
-	cf.load(FILE)
+	cf.load(path)
 	return cf.has_section(sec_of(n))
 
 
@@ -88,7 +93,7 @@ func check_pass(p: String) -> String:
 # Retorna "" se deu certo, ou a mensagem de erro.
 func register(n: String, pw: String, pw2: String) -> String:
 	n = n.strip_edges()
-	cf.load(FILE)
+	cf.load(path)
 	var e := check_name(n)
 	if e != "":
 		return e
@@ -107,7 +112,7 @@ func register(n: String, pw: String, pw2: String) -> String:
 	cf.set_value(s, "title", "")
 	cf.set_value(s, "created", Time.get_datetime_string_from_system())
 	cf.set_value("meta", "last_user", n)
-	if cf.save(FILE) != OK:
+	if cf.save(path) != OK:
 		return "Não foi possível salvar a conta neste computador."
 	last_user = n
 	return ""
@@ -118,23 +123,25 @@ func login(n: String, pw: String) -> String:
 	var now := Time.get_ticks_msec()
 	if locked.has(k) and now < int(locked[k]):
 		return "Muitas tentativas. Aguarde %d s." % int(ceil((int(locked[k]) - now) / 1000.0))
-	cf.load(FILE)
+	cf.load(path)
 	var s := sec_of(n)
 	var ok := false
 	if k != "" and cf.has_section(s):
 		var salt := str(cf.get_value(s, "salt", ""))
 		ok = hash_pw(pw, salt) == str(cf.get_value(s, "hash", ""))
+	if k != "" and not cf.has_section(s):
+		return "Esse usuário não existe."
 	if not ok:
 		tries[k] = int(tries.get(k, 0)) + 1
 		if int(tries[k]) >= MAX_TRIES:
 			tries[k] = 0
 			locked[k] = now + LOCK_MS
 			return "Muitas tentativas. Aguarde 30 s."
-		return "Nome ou senha incorretos."
+		return "Senha incorreta."
 	tries.erase(k)
 	cf.set_value(s, "last_seen", int(Time.get_unix_time_from_system()))
 	cf.set_value("meta", "last_user", str(cf.get_value(s, "name", n)))
-	cf.save(FILE)
+	cf.save(path)
 	last_user = str(cf.get_value(s, "name", n))
 	return ""
 
@@ -142,7 +149,7 @@ func login(n: String, pw: String) -> String:
 # Contas locais: quem tem acesso ao computador já poderia apagar o arquivo, então
 # redefinir aqui só pede o nome. Num jogo online isto seria por e-mail, no servidor.
 func reset_password(n: String, pw: String, pw2: String) -> String:
-	cf.load(FILE)
+	cf.load(path)
 	var s := sec_of(n)
 	if key_of(n) == "" or not cf.has_section(s):
 		return "Não existe conta com esse nome neste computador."
@@ -154,11 +161,84 @@ func reset_password(n: String, pw: String, pw2: String) -> String:
 	var salt := Crypto.new().generate_random_bytes(16).hex_encode()
 	cf.set_value(s, "salt", salt)
 	cf.set_value(s, "hash", hash_pw(pw, salt))
-	if cf.save(FILE) != OK:
+	# senha nova: quem estava "lembrado" precisa digitar de novo
+	cf.set_value(s, "remember_hash", "")
+	cf.set_value(s, "remember_until", 0)
+	if cf.get_value("meta", "remember_user", "") == key_of(n):
+		cf.set_value("meta", "remember_user", "")
+		cf.set_value("meta", "remember_token", "")
+	if cf.save(path) != OK:
 		return "Não foi possível salvar a conta neste computador."
 	tries.erase(key_of(n))
 	locked.erase(key_of(n))
 	return ""
+
+
+# ---------------------------------------------------------------- lembrar senha (30 dias)
+# A senha NÃO é guardada. Ao entrar com "Lembrar senha" marcado, o jogo sorteia um código
+# (token) aleatório: o código fica no [meta] e, na conta, só o hash dele e a data em que vence.
+# Sair da conta, trocar a senha ou passar dos 30 dias apaga o código.
+func remember(n: String) -> void:
+	cf.load(path)
+	var s := sec_of(n)
+	if not cf.has_section(s):
+		return
+	var token := Crypto.new().generate_random_bytes(32).hex_encode()
+	cf.set_value(s, "remember_hash", token.sha256_text())
+	cf.set_value(s, "remember_until", int(Time.get_unix_time_from_system()) + REMEMBER_DAYS * 86400)
+	cf.set_value("meta", "remember_user", key_of(n))
+	cf.set_value("meta", "remember_token", token)
+	cf.save(path)
+
+
+# nome da conta lembrada (vazio se não tem nenhuma ou se já venceu)
+func remembered_user() -> String:
+	cf.load(path)
+	var k := str(cf.get_value("meta", "remember_user", ""))
+	var token := str(cf.get_value("meta", "remember_token", ""))
+	if k == "" or token == "":
+		return ""
+	var s := "u_" + k
+	var ok := cf.has_section(s) \
+		and str(cf.get_value(s, "remember_hash", "")) == token.sha256_text() \
+		and int(cf.get_value(s, "remember_until", 0)) > int(Time.get_unix_time_from_system())
+	if not ok:
+		forget()
+		return ""
+	return str(cf.get_value(s, "name", k))
+
+
+# entra sem senha se a conta n é a lembrada e o código ainda vale. "" = entrou.
+func login_remembered(n: String) -> String:
+	if key_of(n) == "" or key_of(remembered_user()) != key_of(n):
+		return "Digite a senha."
+	var s := sec_of(n)
+	cf.set_value(s, "last_seen", int(Time.get_unix_time_from_system()))
+	cf.set_value("meta", "last_user", str(cf.get_value(s, "name", n)))
+	cf.save(path)
+	last_user = str(cf.get_value(s, "name", n))
+	return ""
+
+
+# apaga o código salvo (botão "Sair da conta")
+func forget() -> void:
+	cf.load(path)
+	var k := str(cf.get_value("meta", "remember_user", ""))
+	if k != "" and cf.has_section("u_" + k):
+		cf.set_value("u_" + k, "remember_hash", "")
+		cf.set_value("u_" + k, "remember_until", 0)
+	cf.set_value("meta", "remember_user", "")
+	cf.set_value("meta", "remember_token", "")
+	cf.save(path)
+
+
+# data em que o "lembrar" vence, para mostrar na tela (ex.: 09/01)
+func remember_until_text(n: String) -> String:
+	var u := int(cf.get_value(sec_of(n), "remember_until", 0))
+	if u <= 0:
+		return ""
+	var d := Time.get_datetime_dict_from_unix_time(u)
+	return "%02d/%02d" % [d["day"], d["month"]]
 
 
 func display_name(n: String) -> String:
@@ -170,15 +250,15 @@ func get_title(n: String) -> String:
 
 
 func set_title(n: String, t: String) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if cf.has_section(sec_of(n)):
 		cf.set_value(sec_of(n), "title", t)
-		cf.save(FILE)
+		cf.save(path)
 
 
 # ---------------------------------------------------------------- ADM (painel do lobby)
 func list_accounts() -> Array:
-	cf.load(FILE)
+	cf.load(path)
 	var out: Array = []
 	for sec in cf.get_sections():
 		if sec.begins_with("u_"):
@@ -188,21 +268,21 @@ func list_accounts() -> Array:
 
 
 func save_profile(n: String, p: Dictionary) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if not cf.has_section(sec_of(n)):
 		return
 	var c := p.duplicate(true)
 	c.erase("tester")
 	c.erase("liberadas")
 	cf.set_value(sec_of(n), "profile", c)
-	cf.save(FILE)
+	cf.save(path)
 
 
 func clear_history(n: String) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if cf.has_section(sec_of(n)):
 		cf.set_value(sec_of(n), "history", [])
-		cf.save(FILE)
+		cf.save(path)
 
 
 # conquistas liberadas pelo ADM (não mexe nas estatísticas)
@@ -212,17 +292,17 @@ func get_unlocked(n: String) -> Array:
 
 
 func set_unlocked(n: String, ids: Array) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if cf.has_section(sec_of(n)):
 		cf.set_value(sec_of(n), "liberadas", ids)
-		cf.save(FILE)
+		cf.save(path)
 
 
 func set_tester(n: String, phases: Array) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if cf.has_section(sec_of(n)):
 		cf.set_value(sec_of(n), "tester", phases)
-		cf.save(FILE)
+		cf.save(path)
 
 
 static func xp_total_for(lv: int) -> int:
@@ -242,7 +322,7 @@ func get_tester(n: String) -> Array:
 func mark_tester(n: String, phase: String) -> bool:
 	if phase == "":
 		return false
-	cf.load(FILE)
+	cf.load(path)
 	if not cf.has_section(sec_of(n)):
 		return false
 	var t: Array = get_tester(n)
@@ -250,7 +330,7 @@ func mark_tester(n: String, phase: String) -> bool:
 		return false
 	t.append(phase)
 	cf.set_value(sec_of(n), "tester", t)
-	cf.save(FILE)
+	cf.save(path)
 	return true
 
 
@@ -261,10 +341,10 @@ func get_favs(n: String) -> Array:
 
 
 func set_favs(n: String, favs: Array) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if cf.has_section(sec_of(n)):
 		cf.set_value(sec_of(n), "favs", favs)
-		cf.save(FILE)
+		cf.save(path)
 
 
 # ---------------------------------------------------------------- perfil e histórico
@@ -311,7 +391,7 @@ func daily_of(p: Dictionary, n: String) -> Dictionary:
 
 
 func ensure_daily(n: String) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	var s := sec_of(n)
 	if not cf.has_section(s):
 		return
@@ -322,11 +402,11 @@ func ensure_daily(n: String) -> void:
 	if p.get("daily", {}) != d:
 		p["daily"] = d
 		cf.set_value(s, "profile", p)
-		cf.save(FILE)
+		cf.save(path)
 
 
 func get_profile(n: String) -> Dictionary:
-	cf.load(FILE)
+	cf.load(path)
 	var p = cf.get_value(sec_of(n), "profile", {})
 	var base := empty_profile()
 	if p is Dictionary:
@@ -337,7 +417,7 @@ func get_profile(n: String) -> Dictionary:
 
 
 func get_history(n: String) -> Array:
-	cf.load(FILE)
+	cf.load(path)
 	var h = cf.get_value(sec_of(n), "history", [])
 	return h if h is Array else []
 
@@ -345,7 +425,7 @@ func get_history(n: String) -> Array:
 # rec: {mode, vs, diff, hero, allies, foes, win, score, k, d, a, dmg, dur, combo, left}
 # Devolve o XP ganho.
 func record_match(n: String, rec: Dictionary) -> int:
-	cf.load(FILE)
+	cf.load(path)
 	var s := sec_of(n)
 	if not cf.has_section(s):
 		return 0
@@ -438,14 +518,14 @@ func record_match(n: String, rec: Dictionary) -> int:
 		h.resize(HISTORY_MAX)
 	cf.set_value(s, "profile", p)
 	cf.set_value(s, "history", h)
-	cf.save(FILE)
+	cf.save(path)
 	return xp
 
 
 # ---------------------------------------------------------------- social (amigos)
 # {"friends": {nome: {"since": unix, "bot": bool, "cls": herói}}, "in": [pedidos recebidos], "out": [pedidos enviados]}
 func get_social(n: String) -> Dictionary:
-	cf.load(FILE)
+	cf.load(path)
 	var d = cf.get_value(sec_of(n), "social", {})
 	var base := {"friends": {}, "in": [], "out": []}
 	if d is Dictionary:
@@ -454,13 +534,13 @@ func get_social(n: String) -> Dictionary:
 
 
 func set_social(n: String, d: Dictionary) -> void:
-	cf.load(FILE)
+	cf.load(path)
 	if not cf.has_section(sec_of(n)):
 		return
 	cf.set_value(sec_of(n), "social", d)
-	cf.save(FILE)
+	cf.save(path)
 
 
 func last_seen(n: String) -> int:
-	cf.load(FILE)
+	cf.load(path)
 	return int(cf.get_value(sec_of(n), "last_seen", 0))
