@@ -44,13 +44,14 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - Só dados. Em `main.gd` ele se chama `Fighter` (`const Fighter := preload(...)`). A rede copia os campos pela lista de propriedades, então **campo novo entra automaticamente no snapshot**.
 
 ### Rede (`rede/net.gd` + `rede/validacao.gd`)
-- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh])`, `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`.
+- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`.
 - Anfitrião → convidados: `h_lobby`, `h_start`, `h_snap` (estado comprimido), `h_end`.
-- Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
+- Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
 - O convidado **nunca** decide dano, recarga, posição ou resultado.
+- **Previsão de movimento:** o convidado anda com o próprio herói na hora (`passo_previsto`, que usa `main.andar` + `main.colidir_cenario` + `clamp_arena`, as mesmas da simulação). O `h_snap` traz `ack` (último comando usado de cada lutador); o convidado parte da posição oficial, refaz os comandos depois dele e a diferença some aos poucos (`PREV_SUAVE`). Dash, atordoado, congelado e morto ficam só com o anfitrião. A posição na tela é só desenho: o anfitrião continua decidindo onde o herói está.
 
 ### Testes (`ferramentas/testar.gd`)
-- Carrega todos os scripts, confere `data/balance.json` e os mapas, roda partidas bot x bot em todos os mapas e modos, o mercado, e `testes/teste_combate.gd` + `testes/teste_rede.gd`. Resultado: **TUDO OK** ou a lista do que quebrou.
+- Carrega todos os scripts, confere `data/balance.json` e os mapas, roda partidas bot x bot em todos os mapas e modos, o mercado, e `testes/teste_combate.gd` + `testes/teste_rede.gd` + `testes/teste_previsao.gd`. Resultado: **TUDO OK** ou a lista do que quebrou.
 
 ## Telemetria
 `addons/glitchless` (autoload `Glitchless`) + `nucleo/telemetria.gd`. Ganchos `TEL.*` em `main.gd` (`_ready`, `refresh_profile`, `begin`, `finish_match`), `rede/net.gd` e `nucleo/mercado.gd`. Não remova.
