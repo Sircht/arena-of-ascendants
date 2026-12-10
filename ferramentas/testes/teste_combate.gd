@@ -208,6 +208,57 @@ static func rodar(sim) -> Array:
 		sim.fx.slow_t = 0.0
 		sim.fx.slow_k = 1.0
 
+	# projéteis de times diferentes se atravessam (não se anulam)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	var proj_salvo: Array = sim.proj
+	var obst_salvo: Array = sim.obstacles
+	var walls_salvo: Array = sim.walls
+	sim.obstacles = []  # sem pilares/paredes no caminho
+	sim.walls = []
+	sim.proj = []
+	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0)
+	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 1.0)
+	sim.proj[1]["x"] = sim.proj[0]["x"]
+	sim.proj[1]["y"] = sim.proj[0]["y"]
+	for p in sim.proj:
+		p["hit"] = [a, b]  # não acertam lutadores neste teste
+	sim.step_proj()
+	if sim.proj.size() != 2:
+		falha.call("projéteis inimigos colidiram entre si (sobraram %d de 2)" % sim.proj.size())
+
+	# projétil com bloqueia_proj apaga o inimigo e continua
+	testes += 1
+	sim.proj = []
+	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0, {"bloqueia_proj": true})
+	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 1.0)
+	sim.proj[1]["x"] = sim.proj[0]["x"]
+	sim.proj[1]["y"] = sim.proj[0]["y"]
+	for p in sim.proj:
+		p["hit"] = [a, b]
+	sim.step_proj()
+	if sim.proj.size() != 1 or not sim.proj[0]["bloqueia_proj"]:
+		falha.call("bloqueia_proj não apagou o projétil inimigo (sobraram %d)" % sim.proj.size())
+	# tiro inimigo em cima do lutador E da parede de vento no mesmo quadro: a parede ganha, sem dano
+	testes += 1
+	sim.proj = []
+	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0, {"bloqueia_proj": true})
+	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 25.0)
+	sim.proj[0]["x"] = a.x
+	sim.proj[0]["y"] = a.y
+	sim.proj[1]["x"] = a.x
+	sim.proj[1]["y"] = a.y
+	sim.proj[0]["hit"] = [a, b]
+	hp0 = a.hp
+	sim.step_proj()
+	if a.hp != hp0 or sim.proj.size() != 1:
+		falha.call("parede de vento deixou o tiro dar dano (vida %.1f -> %.1f, sobraram %d)" % [hp0, a.hp, sim.proj.size()])
+	sim.proj = proj_salvo
+	sim.obstacles = obst_salvo
+	sim.walls = walls_salvo
+
 	# restaura o estado global
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
