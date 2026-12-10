@@ -16,6 +16,12 @@
     "golpe_final_velocidade": 0.18,
     "_golpe_final": "Último golpe do round: câmera lenta por golpe_final_segundos (tempo real) a golpe_final_velocidade da velocidade normal (0.18 = ~5x mais lento)."
   },
+  "bots": {
+    "_LEIA": "Dificuldade dos bots (nucleo/bot.gd). reacao: segundos entre decisões. erro_mira: px que a mira erra no máximo. previsao: 0..1, quanto adianta a mira para onde o alvo anda. desvio: chance de usar o SHIFT para fugir de um tiro/área (uma tentativa por ameaça). uso_skill: multiplica a vontade de usar Q/E/SHIFT. ult_espera: segundos com a ultimate pronta antes de usar. cadencia: 0..1, quanto do tempo ataca quando está no alcance. pocao_vida: usa a poção abaixo desta fração da vida. carta_aleatoria: chance de pegar carta qualquer no modo caos. dividir_alvos: no modo caos, quanto evita o alvo que outros bots já caçam. recuo: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado).",
+    "facil": {"reacao": 0.5, "erro_mira": 40.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.55, "ult_espera": 3.0, "cadencia": 0.6, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3},
+    "normal": {"reacao": 0.32, "erro_mira": 24.0, "previsao": 0.7, "desvio": 0.35, "uso_skill": 0.8, "ult_espera": 1.2, "cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55},
+    "dificil": {"reacao": 0.2, "erro_mira": 14.0, "previsao": 0.9, "desvio": 0.6, "uso_skill": 1.0, "ult_espera": 0.4, "cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8}
+  },
   "pocao": {
     "recarga": 40.0,
     "cura_pct": 0.30,

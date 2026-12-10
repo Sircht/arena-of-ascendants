@@ -59,8 +59,6 @@ const DATA_PATH := "res://data/balance.json"
 const HEROIS := preload("res://herois/herois.gd")   # registro dos heróis (lista, skills, quadros...)
 const SK := HEROIS.SKILLS
 const SPR_H := 80.0
-const RT := [0.45, 0.28, 0.14]
-const DP := [0.15, 0.5, 0.85]
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
 var ORDER: Array = HEROIS.LISTA.duplicate()
 const BOT_NAMES := ["Ravena", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
@@ -80,6 +78,7 @@ var P: Array = []
 # ---- todos contra todos (mode "ffa")
 const UIC := preload("res://interface/ui_cards.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjuntos, eventos e coroa
+const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminho, mira, skills)
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
@@ -3202,200 +3201,14 @@ func seen_by(team: int, o: Fighter) -> bool:
 	return seen and ob < 0
 
 
-# alvo do bot: inimigo mais perto, com preferência por quem está com pouca vida
+# IA dos bots: tudo mora em nucleo/bot.gd (alvo, caminho sem prender em parede, mira, skills).
+# A dificuldade (reação, erro de mira, desvio...) fica em data/balance.json -> "bots".
 func ai_target(m: Fighter) -> Fighter:
-	m.ai_tg_t -= DT
-	if m.ai_tg_t > 0.0 and alive(m.ai_tg) and m.ai_tg.team != m.team and seen_by(m.team, m.ai_tg):
-		return m.ai_tg
-	m.ai_tg_t = 0.6 + randf() * 0.6
-	var best = null
-	var bs := INF
-	for o in enemies(m):
-		if not seen_by(m.team, o):
-			continue
-		var sc: float = hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
-		# todos contra todos: bots caçam quem usa a coroa (e quem os derrubou, com a carta Rancor)
-		if mode == "ffa":
-			if o == crown:
-				sc *= ccfg("bots_cacam_coroa", 0.7)
-			if o == m.nemesis and modv(m, "vinganca") > 0.0:
-				sc *= ccfg("bots_cacam_rancor", 0.8)
-		if sc < bs:
-			bs = sc
-			best = o
-	m.ai_tg = best
-	return best if best != null else foe(m)
+	return BOT.alvo(self, m)
 
 
 func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
-	var c := m.cls
-	# poção: usa quando a vida está baixa e a recarga zerou
-	if m.hp > 0.0 and m.hp < m.maxhp * 0.4 and float(m.cd.get("p", 0.0)) <= 0.0:
-		use_pocao(m)
-	var dx := f.x - m.x
-	var dy := f.y - m.y
-	var d := maxf(1.0, hyp(dx, dy))
-	var ux := dx / d
-	var uy := dy / d
-	m.ai_nt -= dt
-	if m.ai_nt <= 0.0:
-		m.ai_nt = 0.3
-		var e := (3 - diff) * 22.0
-		m.ai_nx = (randf() - 0.5) * e
-		m.ai_ny = (randf() - 0.5) * e
-	m.ax = f.x + f.vx * 0.22 + m.ai_nx
-	m.ay = f.y + f.vy * 0.22 + m.ai_ny
-	var rg := 70.0
-	if c == "arc":
-		rg = 330.0
-	elif c == "mag":
-		rg = 260.0
-	m.ai_st -= dt
-	if m.ai_st <= 0.0:
-		m.ai_sd = -1.0 if randf() < 0.5 else 1.0
-		m.ai_st = 0.8 + randf() * 1.2
-	var mx := 0.0
-	var my := 0.0
-	if d > rg + 40.0:
-		mx = ux
-		my = uy
-	elif d < rg - 60.0 and not c in ["war", "brom", "ves"]:
-		mx = -ux
-		my = -uy
-	mx += -uy * m.ai_sd * 0.7
-	my += ux * m.ai_sd * 0.7
-	# baú de cartas perto: larga a briga e corre para abrir
-	var rumo := CARTAS.bau_rumo(self, m)
-	if rumo != Vector2.ZERO:
-		mx = rumo.x if rumo.length() > 0.01 else 0.0
-		my = rumo.y if rumo.length() > 0.01 else 0.0
-	# aviso de meteoro (evento do modo de cartas): sai de baixo, nem que seja do baú
-	var fuga := CARTAS.meteoro_perigo(self, m)
-	if fuga != Vector2.ZERO:
-		mx = fuga.x
-		my = fuga.y
-	if near_edge(m.x, m.y):
-		mx += (CENTER.x - m.x) / 300.0
-		my += (CENTER.y - m.y) / 300.0
-	# desvia dos obstáculos: afasta e contorna pelo lado mais perto do alvo
-	for r in obstacles:
-		var cx := clampf(m.x, r.position.x, r.end.x)
-		var cy := clampf(m.y, r.position.y, r.end.y)
-		var ox := m.x - cx
-		var oy := m.y - cy
-		var od := hyp(ox, oy)
-		if od < 56.0 and od > 0.001:
-			var push := (56.0 - od) / 56.0
-			var nx := ox / od
-			var ny := oy / od
-			if mx * nx + my * ny < 0.0:
-				var tside := 1.0 if (-ny * ux + nx * uy) >= 0.0 else -1.0
-				mx += (nx * 0.6 - ny * tside * 1.4) * push * 1.5
-				my += (ny * 0.6 + nx * tside * 1.4) * push * 1.5
-	m.mx = mx
-	m.my = my
-	if c == "arc":
-		m.ai_fire -= dt
-		if m.ai_fire < -0.3:
-			m.ai_fire = 0.2 + randf() * 0.6
-		m.fire = m.ai_fire > 0.0 and d < 520.0
-	elif c == "mag":
-		m.fire = d < 460.0
-	else:
-		m.fire = d < 80.0
-	m.ai_t -= dt
-	if m.ai_t > 0.0:
-		return
-	m.ai_t = RT[diff] * (0.6 + randf() * 0.8)
-	if c == "war" and m.blk:
-		m.eh = m.blk_d < 0.7
-	elif not m.blk:
-		m.eh = false
-	var th = null
-	for p in proj:
-		if p["o"].team != m.team:
-			var sp := hyp(p["vx"], p["vy"])
-			var rx: float = m.x - p["x"]
-			var ry: float = m.y - p["y"]
-			var dot: float = (rx * p["vx"] + ry * p["vy"]) / sp
-			if dot > 0.0 and dot < 240.0 and absf(rx * p["vy"] - ry * p["vx"]) / sp < 32.0:
-				th = Vector2(-p["vy"] / sp, p["vx"] / sp)
-	for a in areas:
-		if a["o"].team != m.team and a["t"] < a["delay"] and in_shape(a, m.x, m.y, 20.0):
-			var ax: float = m.x - a["x"]
-			var ay: float = m.y - a["y"]
-			var al := maxf(1.0, hyp(ax, ay))
-			th = Vector2(ax / al, ay / al)
-	# aviso de meteoro: às vezes usa o dash para sair de baixo
-	if fuga != Vector2.ZERO and randf() < DP[diff] and m.cd["s"] <= 0.0:
-		m.ps = true
-		return
-	if th != null and randf() < DP[diff] and m.cd["s"] <= 0.0:
-		m.ps = true
-		var sg := -1.0 if randf() < 0.5 else 1.0
-		m.mx = th.x * sg
-		m.my = th.y * sg
-		if c == "arc":
-			m.mx = 0.0
-			m.my = 0.0
-		return
-	var r := randf()
-	if c == "brom":
-		if d < 150.0 and r < 0.3 and m.cd["e"] <= 0.0:
-			m.pe = true
-		if d < 140.0 and r < 0.35 and m.cd["q"] <= 0.0:
-			m.pq = true
-		if ult_ready(m) and m.rage_t <= 0.0 and d < 220.0:
-			m.pr = true
-		if d > 200.0 and d < 360.0 and m.cd["s"] <= 0.0 and r < 0.3:
-			m.ps = true
-			m.mx = ux
-			m.my = uy
-	elif c == "war":
-		if not m.blk and f.lock > 0.0 and d < 140.0 and r < 0.3 and m.cd["e"] <= 0.0:
-			m.pe = true
-			m.eh = true
-		if d < 125.0 and r < 0.35 and m.cd["q"] <= 0.0:
-			m.pq = true
-		if ult_ready(m) and d < 320.0:
-			m.pr = true
-		if d > 200.0 and d < 380.0 and m.cd["s"] <= 0.0 and r < 0.3:
-			m.ps = true
-			m.mx = ux
-			m.my = uy
-	elif c == "ves":
-		if d < 200.0 and r < 0.3 and m.cd["e"] <= 0.0:
-			m.pe = true
-		if d < 75.0 and r < 0.4 and m.cd["q"] <= 0.0:
-			m.pq = true
-		if ult_ready(m) and d < 170.0:
-			m.pr = true
-		if d > 140.0 and d < 260.0 and m.cd["s"] <= 0.0 and r < 0.3:
-			m.ps = true
-			m.mx = ux
-			m.my = uy
-	elif c == "arc":
-		if d < 580.0 and r < 0.25 and m.cd["q"] <= 0.0:
-			m.pq = true
-		if d < 260.0 and r < 0.15 and m.cd["e"] <= 0.0:
-			m.pe = true
-			m.ax = f.x
-			m.ay = f.y
-		if ult_ready(m):
-			m.pr = true
-		if d < 140.0 and r < 0.5 and m.cd["s"] <= 0.0:
-			m.ps = true
-	else:
-		if d < 520.0 and r < 0.25 and m.cd["q"] <= 0.0:
-			m.pq = true
-		if d < 220.0 and r < 0.12 and m.cd["e"] <= 0.0:
-			m.pe = true
-		if ult_ready(m) and d < 420.0:
-			m.pr = true
-		if d < 110.0 and r < 0.5 and m.cd["s"] <= 0.0:
-			m.ps = true
-			m.mx = -ux
-			m.my = -uy
+	BOT.pensar(self, m, f, dt)
 
 
 # ---------------------------------------------------------------- fluxo de jogo
@@ -4482,22 +4295,8 @@ func step() -> void:
 					m.ps = false
 					m.eh = false
 				else:
-					var tg: Fighter = ai_target(m)
-					run_ai(m, tg, DT)
-					# alvo escondido (moita ou névoa): o bot não sabe onde mirar, então não ataca e só procura
-					if tg != null and not seen_by(m.team, tg):
-						m.fire = false
-						m.pq = false
-						m.pe = false
-						m.pr = false
-						if m.ai_st < 0.3:
-							m.mx = -m.my
-							m.my = m.mx
-					# bots fogem da zona
-					if mode in ["ffa", "3x3"] and zone_u(m.x, m.y) > 0.88:
-						var to := (CENTER - Vector2(m.x, m.y)).normalized()
-						m.mx = to.x
-						m.my = to.y
+					# alvo escondido (moita/névoa), zona fechando e paredes: tudo tratado em nucleo/bot.gd
+					run_ai(m, ai_target(m), DT)
 		if combo_left > 0.0:
 			combo_left -= DT
 			if combo_left <= 0.0:

@@ -14,7 +14,7 @@ const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 const VERSION := "aoa-lan-4"   # aoa-lan-4: comandos numerados (previsão de movimento)
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
-const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
+const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]

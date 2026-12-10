@@ -118,6 +118,28 @@ var ai_ny := 0.0
 var ai_nt := 0.0               # tempo do desvio
 var ai_tg = null               # alvo atual
 var ai_tg_t := 0.0             # tempo até escolher outro alvo
+var ai_nivel := -1             # dificuldade só deste bot (0 fácil, 1 normal, 2 difícil; -1 = a do menu)
+var ai_pausa := 0.0            # pausa entre rajadas de ataque
+var ai_path := PackedVector2Array()   # caminho pela grade (nucleo/bot.gd)
+var ai_path_t := 0.0           # tempo até recalcular o caminho
+var ai_path_alvo := Vector2.INF
+var ai_linha_ok := false       # dá para ir reto até o destino? (guardado um instante)
+var ai_linha_t := 0.0
+var ai_linha_alvo := Vector2.INF
+var ai_tiro_ok := false        # tem linha de tiro até o alvo? (guardado um instante)
+var ai_tiro_t := 0.0
+var ai_visto := Vector2.INF    # onde viu o alvo pela última vez
+var ai_passeio := Vector2.INF  # ponto para onde anda procurando alguém
+var ai_passeio_t := 0.0
+var ai_chk_t := 0.0            # relógio do "estou preso?"
+var ai_ult_pos := Vector2.INF
+var ai_preso := 0
+var ai_fuga := Vector2.ZERO    # direção para sair de onde encalhou
+var ai_fuga_t := 0.0
+var ai_lado := 1.0             # lado para contornar obstáculo
+var ai_recua := true           # herói de longe: recua agora ou anda de lado
+var ai_desv_t := 0.0           # espera até tentar desviar de outra ameaça
+var ai_ult_t := 0.0            # há quanto tempo a ultimate está pronta
 
 # ---- placar e estatísticas
 var kills := 0
