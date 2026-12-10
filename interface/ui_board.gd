@@ -289,12 +289,14 @@ static func podio_ffa(g) -> void:
 		g.draw_rect(blk, Color(col, a), false, 2.0)
 		if k <= 0.05:
 			continue
-		UI.title(g, "%dº" % (i + 1), Vector2(x, base_y - bh + 40), 30, Color(col, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
+		# colocação de verdade (empate em tudo divide a posição, igual ao placar)
+		var pos: int = g.ffa_rank(m)
+		UI.title(g, "%dº" % pos, Vector2(x, base_y - bh + 40), 30, Color(col, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
 		# retrato e nome em cima do degrau
 		var ps := 86.0 if i == 0 else 72.0
 		var pr := Rect2(x + 80 - ps * 0.5, base_y - bh - ps - 34, ps, ps)
 		UI.portrait(g, m.cls, pr, false, k * a)
-		if i == 0:
+		if pos == 1:
 			UIC.crown_mark(g, Vector2(x + 80, pr.position.y - 10))
 		var isme: bool = m == me
 		UI.title(g, m.pname, Vector2(x, base_y - bh - 14), 16, Color(GOLD if isme else CREAM, k * a), HORIZONTAL_ALIGNMENT_CENTER, 160.0)
@@ -331,5 +333,19 @@ static func podio_ffa(g) -> void:
 			UI.text(g, boxes[i][0], Vector2(r.position.x + 12, r.position.y + 16), 10, Color(TEAL, ka))
 			UI.title(g, boxes[i][1], Vector2(r.position.x + 12, r.position.y + 36), 16, Color(CREAM, ka), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0, false)
 			UI.text(g, boxes[i][2], Vector2(r.position.x + 12, r.position.y + 50), 11, Color(0.75, 0.85, 0.86, ka), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20.0)
+	# fora do pódio: a sua build aparece embaixo dos destaques
+	if rk > 3 and ka > 0.0 and not me.cards.is_empty():
+		var n: int = me.cards.size()
+		var w := n * 24.0 - 4.0
+		UI.text(g, "SUA BUILD", Vector2(480 - w * 0.5 - 70, 530), 10, Color(TEAL, ka), HORIZONTAL_ALIGNMENT_RIGHT, 62.0)
+		for j in range(n):
+			var cd: Dictionary = g.card_by_id(me.cards[j])
+			var c := Vector2(480 - w * 0.5 + 10 + j * 24.0, 526)
+			var rc := UIC.rar_col(str(cd.get("raridade", "comum")))
+			var fc := UIC.fam_col(g, str(cd.get("familia", "")))
+			var sh := UIC.chamfer(Rect2(c - Vector2(10, 10), Vector2(20, 20)), 4.0)
+			g.draw_colored_polygon(sh, Color(fc.r * 0.18, fc.g * 0.18, fc.b * 0.18, ka))
+			UIC.outline(g, sh, Color(rc, ka), 1.0)
+			UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, Color(fc.lightened(0.3), ka))
 	if g.msg_t > 0.35:
-		UI.text(g, "ESPAÇO continua", Vector2(0, 540), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		UI.text(g, "ESPAÇO continua", Vector2(0, 560), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)

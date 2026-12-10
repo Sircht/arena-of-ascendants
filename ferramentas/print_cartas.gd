@@ -88,9 +88,11 @@ func _process(_dt: float) -> bool:
 				salvar("cartas_raras")
 				# fim de partida: pódio
 				g.card_open = false
+				# você em 5º, para ver a sua build embaixo do pódio
 				for i in range(g.P.size()):
 					g.P[i].pts = 30 - i * 3
 					g.P[i].kills = 9 - i
+				g.P[0].pts = 17
 				g.state = "over"
 				g.msg_t = g.ccfg("segundos_no_podio", 8.0) - 3.0
 			if frames == 200:
