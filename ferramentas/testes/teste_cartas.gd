@@ -206,6 +206,23 @@ static func rodar(sim) -> Array:
 	if CARTAS.pode_repetir(sim, a, sim.card_by_id("fenix")):
 		falha.call("lendária pode repetir")
 
+	# 16. bot prefere atacar quem usa a coroa (mesma distância)
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	var c2 = sim.make_fighter("war", a.x + 40.0, true)
+	c2.y = a.y
+	b.x = a.x - 40.0
+	b.y = a.y
+	c2.team = 3
+	sim.P.append(c2)
+	sim.crown = c2
+	a.ai_tg_t = 0.0
+	if sim.ai_target(a) != c2:
+		falha.call("bot não preferiu quem usa a coroa")
+	sim.crown = null
+
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
 	sim.adm["god"] = adm_god

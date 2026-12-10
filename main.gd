@@ -3069,6 +3069,12 @@ func ai_target(m: Fighter) -> Fighter:
 		if not seen_by(m.team, o):
 			continue
 		var sc: float = hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
+		# todos contra todos: bots caçam quem usa a coroa (e quem os derrubou, com a carta Rancor)
+		if mode == "ffa":
+			if o == crown:
+				sc *= ccfg("bots_cacam_coroa", 0.7)
+			if o == m.nemesis and modv(m, "vinganca") > 0.0:
+				sc *= 0.8
 		if sc < bs:
 			bs = sc
 			best = o
@@ -5514,6 +5520,8 @@ func draw_offscreen() -> void:
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
 		UI.text(self, "%dm" % int(d.length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
+		if o == crown and mode == "ffa":
+			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela
 
 
 func draw_combo() -> void:
