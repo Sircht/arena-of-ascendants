@@ -4,7 +4,7 @@ extends RefCounted
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t", "match_t"]
 
 
 static func rodar(sim) -> Array:
@@ -355,6 +355,17 @@ static func rodar(sim) -> Array:
 		falha.call("Ímã de Ouro não abriu o baú na metade do tempo")
 	sim.bau = {}
 	sim.meteoros = []
+
+	# 22. dano da zona cresce com o tempo de partida (zona_dano_aumento_por_minuto)
+	testes += 1
+	sim.rodada_t = 0.0
+	sim.match_t = 0.0
+	var z0: float = sim.zona_dano_atual()
+	sim.match_t = 120.0
+	var z2: float = sim.zona_dano_atual()
+	var esperado: float = z0 * (1.0 + sim.ccfg("zona_dano_aumento_por_minuto", 0.4) * 2.0)
+	if absf(z0 - sim.ccfg("zona_dano_por_segundo", 6.0)) > 0.01 or absf(z2 - esperado) > 0.01 or z2 <= z0:
+		falha.call("dano da zona não cresce com o tempo de partida (%.2f -> %.2f)" % [z0, z2])
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

@@ -1043,7 +1043,7 @@ func step_ffa(dt: float) -> void:
 	# aviso único quando faltam 3 s para a zona começar a fechar
 	if rodada_t - dt < t0 - 3.0 and rodada_t >= t0 - 3.0:
 		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
-	var dano := ccfg("zona_dano_por_segundo", 6.0) * (1.0 + maxf(0.0, rodada_t - t0 - dur) * 0.2)
+	var dano := zona_dano_atual()
 	for m in P:
 		if m.hp <= 0.0:
 			continue
@@ -1057,6 +1057,16 @@ func step_ffa(dt: float) -> void:
 					fx.screen(Color(0.8, 0.1, 0.4), 0.2)
 		else:
 			m.zone_t = 0.0
+
+
+# dano por segundo de quem está fora da zona. Cresce aos poucos com o tempo de partida
+# (zona_dano_aumento_por_minuto no data/cartas.json) e sobe rápido depois que a zona termina de fechar.
+func zona_dano_atual() -> float:
+	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
+	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
+	var por_tempo := 1.0 + ccfg("zona_dano_aumento_por_minuto", 0.4) * match_t / 60.0
+	var fechada := 1.0 + maxf(0.0, rodada_t - t0 - dur) * 0.2
+	return ccfg("zona_dano_por_segundo", 6.0) * por_tempo * fechada
 
 
 # ---------------------------------------------------------------- buffs lootáveis no mapa
