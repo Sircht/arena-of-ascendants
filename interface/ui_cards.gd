@@ -402,6 +402,13 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	for k in range(gems):
 		UI.gem(g, Vector2(inner.position.x + 14 + k * 10, inner.position.y + 11), 3.5, ca(col, al))
 	UI.text(g, rar_name(rar), Vector2(inner.position.x, inner.position.y + 15), 11, ca(col.lightened(0.2), al), HORIZONTAL_ALIGNMENT_RIGHT, inner.size.x - 10.0, true)
+	# carta que você já tem: sobe de nível
+	var lv := CARTAS.nivel(me, str(c.get("id", "")))
+	if lv > 0:
+		var lr := Rect2(art.position.x + 6, art.position.y + 6, 62, 18)
+		g.draw_rect(lr, Color(0.1, 0.07, 0.02, 0.92 * al))
+		g.draw_rect(lr, ca(GOLD, al), false, 1.0)
+		UI.title(g, "NÍVEL " + ["", "", "II", "III", "IV", "V"][mini(lv + 1, 5)], Vector2(lr.position.x, lr.position.y + 14), 12, ca(GOLD, al), HORIZONTAL_ALIGNMENT_CENTER, lr.size.x, false)
 	# faixa "fecha conjunto" na base da janela
 	var cj: Dictionary = CARTAS.efeito_no_conjunto(g, me, c)
 	if not cj["ativa"].is_empty():
@@ -412,7 +419,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		UI.text(g, "★ ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
 	# nome e família
 	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
-	var ft := "%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]
+	var ft := ("%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]) if lv == 0 else "%s  ·  SOBE DE NÍVEL" % fam_name(g, fam).to_upper()
 	var fw := UI.body_font().get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
 	var chip := Rect2(r.get_center().x - fw * 0.5, art.end.y + 32, fw, 15)
 	g.draw_rect(chip, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, al))
@@ -491,16 +498,24 @@ static func _build(g, me, box: Rect2) -> void:
 	if me.cards.is_empty():
 		UI.text(g, "Sua primeira carta começa a build. Juntar cartas da mesma família ativa bônus de conjunto.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
 		return
-	for i in range(me.cards.size()):
-		var cd: Dictionary = g.card_by_id(me.cards[i])
+	# cartas repetidas aparecem uma vez só, com o nível (x2, x3)
+	var unicas: Array = []
+	for id in me.cards:
+		if not unicas.has(id):
+			unicas.append(id)
+	for i in range(unicas.size()):
+		var cd: Dictionary = g.card_by_id(unicas[i])
+		var lv := CARTAS.nivel(me, str(unicas[i]))
 		var col := rar_col(str(cd.get("raridade", "comum")))
 		var fcol := fam_col(g, str(cd.get("familia", "")))
 		var cr := Rect2(box.position.x + 10 + (i % 4) * 114, box.position.y + 28 + int(i / 4) * 30, 108, 25)
+		if lv > 1:
+			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, cr.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
 		var shp := chamfer(cr, 5.0)
 		g.draw_colored_polygon(shp, Color(fcol.r * 0.16, fcol.g * 0.16, fcol.b * 0.16, 0.95))
 		outline(g, shp, Color(col, 0.8), 1.0)
 		icon(g, str(cd.get("icone", "estrela")), cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
-		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0)
+		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0 if lv <= 1 else 60.0)
 
 
 # painel "CONJUNTOS": famílias que você tem, degraus e o que a carta sob o mouse muda
