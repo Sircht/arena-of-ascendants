@@ -4667,6 +4667,20 @@ func obstacle_at(x: float, y: float):
 	return null
 
 
+# o projétil q encostou num projétil inimigo com "bloqueia_proj"? Se sim, apaga q (com efeito) e devolve true
+func blocked_by_wind(q: Dictionary) -> bool:
+	if q["bloqueia_proj"]:
+		return false
+	for p in proj:
+		if p["bloqueia_proj"] and not p["dead"] and p["o"].team != q["o"].team \
+				and hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
+			q["dead"] = true
+			fx.burst(q["x"], q["y"] - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
+			sfx.play("block", -4.0 + dist_db(q["x"], q["y"]), 1.5)
+			return true
+	return false
+
+
 func step_proj() -> void:
 	for p in proj:
 		var sp := hyp(p["vx"], p["vy"])
@@ -4734,6 +4748,9 @@ func step_proj() -> void:
 					p["dead"] = true
 		if p["dead"]:
 			continue
+		# parede de vento inimiga: apaga o tiro ANTES de ele acertar alguém neste quadro
+		if blocked_by_wind(p):
+			continue
 		for pt in enemies(p["o"]):
 			if p["hit"].has(pt) or hyp(p["x"] - pt.x, p["y"] - pt.y) >= p["r"] + 14.0:
 				continue
@@ -4768,17 +4785,11 @@ func step_proj() -> void:
 				p["dead"] = true
 				break
 	# projéteis NÃO colidem entre si. A exceção é quem tem "bloqueia_proj" (ex.: parede de vento):
-	# ele apaga os projéteis do time inimigo que tocar e segue inteiro.
-	for p in proj:
-		if not p["bloqueia_proj"] or p["dead"]:
-			continue
-		for q in proj:
-			if q["dead"] or q["bloqueia_proj"] or q["o"].team == p["o"].team:
-				continue
-			if hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
-				q["dead"] = true
-				fx.burst(q["x"], q["y"] - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
-				sfx.play("block", -4.0 + dist_db(q["x"], q["y"]), 1.5)
+	# ele apaga os projéteis do time inimigo que tocar e segue inteiro. Repetido aqui no fim para pegar
+	# os tiros que já tinham andado antes de a parede se mexer neste quadro.
+	for q in proj:
+		if not q["dead"]:
+			blocked_by_wind(q)
 	proj = proj.filter(func(p): return not p["dead"])
 
 

@@ -241,6 +241,20 @@ static func rodar(sim) -> Array:
 	sim.step_proj()
 	if sim.proj.size() != 1 or not sim.proj[0]["bloqueia_proj"]:
 		falha.call("bloqueia_proj não apagou o projétil inimigo (sobraram %d)" % sim.proj.size())
+	# tiro inimigo em cima do lutador E da parede de vento no mesmo quadro: a parede ganha, sem dano
+	testes += 1
+	sim.proj = []
+	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0, {"bloqueia_proj": true})
+	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 25.0)
+	sim.proj[0]["x"] = a.x
+	sim.proj[0]["y"] = a.y
+	sim.proj[1]["x"] = a.x
+	sim.proj[1]["y"] = a.y
+	sim.proj[0]["hit"] = [a, b]
+	hp0 = a.hp
+	sim.step_proj()
+	if a.hp != hp0 or sim.proj.size() != 1:
+		falha.call("parede de vento deixou o tiro dar dano (vida %.1f -> %.1f, sobraram %d)" % [hp0, a.hp, sim.proj.size()])
 	sim.proj = proj_salvo
 	sim.obstacles = obst_salvo
 	sim.walls = walls_salvo
