@@ -6,6 +6,7 @@ const PANEL := Color(0.05, 0.05, 0.09, 0.88)
 const KEYS := ["M1", "Q", "E", "R", "SHIFT", "F"]
 const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao"]   # ações de nucleo/controles.gd na ordem de KEYS
 const CTRL := preload("res://nucleo/controles.gd")
+const IDIOMA := preload("res://interface/idioma.gd")   # tradução (português / inglês)
 
 
 # nome da tecla escolhida pelo jogador (ou do botão do controle, se estiver jogando com ele)
@@ -17,6 +18,7 @@ const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
+	s = IDIOMA.t(s)
 	var f := ThemeDB.fallback_font
 	if outline:
 		g.draw_string_outline(f, pos, s, align, w, size, maxi(2, size / 4), Color(0, 0, 0, 0.9))
@@ -55,6 +57,7 @@ static func title_font() -> Font:
 
 # texto com a fonte de título (mesmos parâmetros de text)
 static func title(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = true) -> void:
+	s = IDIOMA.t(s)
 	var f := title_font()
 	if outline:
 		g.draw_string_outline(f, pos, s, align, w, size, maxi(2, size / 6), Color(0, 0, 0, 0.85))
@@ -69,6 +72,7 @@ static func serif() -> Font:
 
 static func text_serif(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, spacing: int = 2) -> void:
 	# letras espaçadas (como em títulos gravados): desenha letra por letra
+	s = IDIOMA.t(s)
 	var f := serif()
 	var total := 0.0
 	for ch in s:
@@ -99,6 +103,7 @@ static func flourish(g, c: Vector2, side: float, col: Color) -> void:
 # duplo, enfeites nas pontas e brilho quente quando o mouse está em cima (ou é o botão principal)
 static func ornate_button(g, r: Rect2, label: String, size: int, hot: bool, enabled: bool = true, primary: bool = false) -> void:
 	hov(g, r, hot and enabled)
+	label = IDIOMA.t(label)
 	var t := Time.get_ticks_msec() / 1000.0
 	var ch := minf(7.0, r.size.y * 0.25)
 	var pts := PackedVector2Array([r.position + Vector2(ch, 0), Vector2(r.end.x - ch, r.position.y), Vector2(r.end.x, r.position.y + ch),
@@ -643,7 +648,7 @@ static func rows_height(rows: Array, w: float) -> float:
 	var f := ThemeDB.fallback_font
 	var h := 0.0
 	for r in rows:
-		h += maxf(18.0, minf(f.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0) + 4.0)
+		h += maxf(18.0, minf(f.get_multiline_string_size(IDIOMA.t(r[1]), HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0) + 4.0)
 	return h
 
 
@@ -653,8 +658,9 @@ static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, 
 	for r in rows:
 		g.draw_rect(Rect2(pos.x, y - 10.0, 62.0, 14.0), Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.9 * a))
 		text(g, r[0], Vector2(pos.x, y + 1.5), 9, Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
-		var lines := minf(f.get_multiline_string_size(r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0)
-		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r[1], HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11, 2, Color(0.95, 0.95, 1.0, a))
+		var r1 := IDIOMA.t(r[1])
+		var lines := minf(f.get_multiline_string_size(r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0)
+		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11, 2, Color(0.95, 0.95, 1.0, a))
 		y += maxf(18.0, lines + 4.0)
 	return y
 
@@ -666,7 +672,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
 	var rows := skill_rows(g, cls, idx)
 	var w := 290.0
 	var f := ThemeDB.fallback_font
-	var desc := str(S.get("desc", ""))
+	var desc := IDIOMA.t(str(S.get("desc", "")))
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()
@@ -703,7 +709,7 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	rows.append(["TECLA", key_name(g, 5)])
 	var w := 290.0
 	var f := ThemeDB.fallback_font
-	var desc := "Escolhida no loadout, antes da partida. Começa pronta."
+	var desc := IDIOMA.t("Escolhida no loadout, antes da partida. Começa pronta.")
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()

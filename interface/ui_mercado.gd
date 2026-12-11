@@ -221,7 +221,7 @@ static func draw_detail(g, mp: Vector2) -> void:
 	UI.text_serif(g, it.get("nome", id), Vector2(x + 50.0, y + 22.0), 17, MERC.col(g, id).lerp(Color.WHITE, 0.4))
 	var tipo := {"material": "Material", "aura": "Aura (cosmético)", "nome": "Cor do nome (cosmético)", "balao": "Balão de chat (cosmético)"}
 	UI.text(g, "%s  ·  você tem %d" % [tipo.get(str(it.get("tipo", "")), ""), MERC.qty(g, id)], Vector2(x + 50.0, y + 38.0), 11, DIM)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x + 50.0, y + 53.0), str(it.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, w - 60.0, 10, 1, Color(0.8, 0.77, 0.72))
+	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x + 50.0, y + 53.0), UI.IDIOMA.t(str(it.get("desc", ""))), HORIZONTAL_ALIGNMENT_LEFT, w - 60.0, 10, 1, Color(0.8, 0.77, 0.72))
 	# livro de ordens
 	var b := MERC.book(g, id)
 	var by := y + 72.0

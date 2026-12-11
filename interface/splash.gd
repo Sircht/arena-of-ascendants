@@ -159,7 +159,7 @@ static func draw_tip(g, t: float) -> void:
 	var blink := 0.5 + 0.5 * sin(t * 6.0)
 	UI.text(g, "clique ou ESPAÇO para pular", Vector2(r.position.x, r.position.y + 19), 9, Color(1, 1, 1, (0.35 + 0.35 * blink) * k), HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 12.0)
 	var f := ThemeDB.fallback_font
-	g.draw_multiline_string(f, Vector2(r.position.x + 14, r.position.y + 36), g.vs_tip, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 12, 2, Color(1, 0.97, 0.9, k))
+	g.draw_multiline_string(f, Vector2(r.position.x + 14, r.position.y + 36), UI.IDIOMA.t(g.vs_tip), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 12, 2, Color(1, 0.97, 0.9, k))
 	g.draw_line(Vector2(r.position.x + 14, r.position.y + 56), Vector2(r.end.x - 14, r.position.y + 56), Color(GOLD.r, GOLD.g, GOLD.b, 0.25 * k), 1.0)
-	var lore := "\u201c%s\u201d  \u2014 %s" % [g.vs_lore, g.vs_lore_by]
+	var lore := "\u201c%s\u201d  \u2014 %s" % [UI.IDIOMA.t(g.vs_lore), UI.IDIOMA.t(g.vs_lore_by)]
 	g.draw_multiline_string(UI.body_font(), Vector2(r.position.x + 14, r.position.y + 70), lore, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 11, 2, Color(0.78, 0.74, 0.92, k))

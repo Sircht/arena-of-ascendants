@@ -1887,7 +1887,7 @@ func update_pass_hint() -> void:
 	if le_fields.size() < 2:
 		return
 	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = ("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
 
 
 func is_remembered(n: String) -> bool:
@@ -1936,8 +1936,9 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 		return
 	var f := ThemeDB.fallback_font
 	var fs := 13
-	var tw := minf(f.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
-	var lines := f.get_multiline_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs)
+	var say := UI.IDIOMA.t(m.say)   # frases dos bots traduzidas
+	var tw := minf(f.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
+	var lines := f.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs)
 	var w := tw + 18.0
 	var h := maxf(24.0, lines.y + 10.0)
 	var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (SAY_TIME - m.say_t) * 8.0)
@@ -1957,7 +1958,7 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 	draw_rect(r, bg)
 	draw_rect(r, Color(0, 0, 0, 0.8 * a), false, 2.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(base.x - 6, r.end.y), Vector2(base.x + 6, r.end.y), Vector2(base.x, r.end.y + 8)]), bg)
-	draw_multiline_string(f, Vector2(r.position.x + 9.0 * pop, r.position.y + 17.0 * pop), m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0 * pop, int(fs * pop), -1, fg)
+	draw_multiline_string(f, Vector2(r.position.x + 9.0 * pop, r.position.y + 17.0 * pop), say, HORIZONTAL_ALIGNMENT_LEFT, 220.0 * pop, int(fs * pop), -1, fg)
 	world_begin()
 
 
@@ -3843,6 +3844,8 @@ func _input(event: InputEvent) -> void:
 			open_settings()
 			return
 		if state == "login":
+			if UIM.click_flags(self, mp):   # bandeiras de idioma (interface/ui_menu.gd)
+				return
 			for i in range(2):
 				if tab_rect(i).has_point(mp):
 					set_auth_mode("login" if i == 0 else "register")
@@ -5315,7 +5318,7 @@ func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void
 	draw_polyline(pts, Color(col.r, col.g, col.b, 0.9), 2.0)
 
 func draw_text(s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0) -> void:
-	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
+	draw_string(ThemeDB.fallback_font, pos, UI.IDIOMA.t(s), align, w, size, col)
 
 func _draw() -> void:
 	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
@@ -5325,6 +5328,7 @@ func _draw() -> void:
 	if state == "login":
 		UIM.login(self)
 		UI.gear(self, gear_rect(), gear_rect().has_point(get_global_mouse_position()))
+		UIM.flags(self)
 		if pause_open:
 			UIPA.draw(self)
 		return

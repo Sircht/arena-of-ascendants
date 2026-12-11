@@ -434,11 +434,11 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 	UI.section(g, "HISTÓRIA", Vector2(590, 118), 13, 320.0)
 	var y := 136.0
 	for ln in lore_lines(g, cls):
-		var s := "“%s”" % ln
+		var s := "“%s”" % UI.IDIOMA.t(ln)
 		g.draw_multiline_string(UI.body_font(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
 		y += UI.body_font().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
 	if y < 200.0:
-		g.draw_multiline_string(f, Vector2(592, y + 2), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
+		g.draw_multiline_string(f, Vector2(592, y + 2), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
 	# ---- atributos
 	UI.section(g, "ATRIBUTOS", Vector2(590, 222), 13, 320.0)
 	var sv := UIS.stat_values(g, cls)
@@ -478,7 +478,7 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 	var sk: Dictionary = data.get("skills", {}).get(UI.SK_KEYS[show], {})
 	UI.text(g, str(sk.get("nome", "?")), Vector2(590, 432), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240.0, true)
 	UI.text(g, UI.SK_LABEL[show].to_upper(), Vector2(590, 432), 9, col.lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, 330.0)
-	var desc := str(sk.get("desc", ""))
+	var desc := UI.IDIOMA.t(str(sk.get("desc", "")))
 	g.draw_multiline_string(f, Vector2(590, 450), desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11, 3, Color(0.9, 0.91, 0.97))
 	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11).y, 48.0)
 	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show), Vector2(590, 450 + dh + 10.0), 334.0, col)

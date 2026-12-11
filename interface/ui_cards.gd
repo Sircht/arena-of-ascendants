@@ -633,6 +633,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	# nome e família
 	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
 	var ft := ("%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]) if lv == 0 else "%s  ·  SOBE DE NÍVEL" % fam_name(g, fam).to_upper()
+	ft = UI.IDIOMA.t(ft)
 	var fw := UI.body_font().get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
 	var chip := Rect2(r.get_center().x - fw * 0.5, art.end.y + 32, fw, 15)
 	g.draw_rect(chip, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, al))
@@ -651,6 +652,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
 			# rótulo comprido quebra em duas linhas
 			var lw := inner.size.x - 66.0
+			ln["r"] = UI.IDIOMA.t(str(ln["r"]))   # mede já traduzido
 			var bf := UI.body_font()
 			if bf.get_string_size(ln["r"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= lw:
 				UI.text(g, ln["r"], Vector2(inner.position.x + 62, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, lw)
@@ -661,7 +663,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 				y += 13.0
 		y += 19.0
 	# lore no pé da carta
-	var lore := str(c.get("lore", ""))
+	var lore := UI.IDIOMA.t(str(c.get("lore", "")))
 	if lore != "":
 		g.draw_line(Vector2(inner.position.x + 30, inner.end.y - 36), Vector2(inner.end.x - 30, inner.end.y - 36), Color(col.r, col.g, col.b, 0.3 * al), 1.0)
 		g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 10, inner.end.y - 22), lore, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 20.0, 11, 2, Color(0.62, 0.72, 0.74, al))
