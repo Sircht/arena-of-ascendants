@@ -42,7 +42,7 @@ static func basic_combo(g, m) -> void:
 	var adv: float = S.get("avanco", 420.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
-	g.sfx.play("swing_big" if last else "swing", 0.0, 0.9 if last else 1.0 + c * 0.06)
+	g.sfx.play("war_corte_forte" if last else "war_corte", 0.0, 0.9 if last else 1.0 + c * 0.06)
 	# efeito animado (arte de terceiros, placeholder); se não existir, usa o corte desenhado
 	var fl: bool = cos(m.f) < 0.0
 	var ok: bool = g.fx.anim("corte_impacto" if last else "slash_branco", m.x + cos(m.f) * r * 0.55, m.y + sin(m.f) * r * 0.35 + (14.0 if last else -10.0),
@@ -61,9 +61,10 @@ static func q_seismic(g, m) -> void:
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.75)
 	g.add_area({"o": m, "src": "q", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": S.get("raio", 115.0),
 		"arc": deg_to_rad(S.get("arco", 103.0)), "delay": S.get("atraso", 0.45),
-		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "slam",
+		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "war_sismico",
 		"vfx": {"nm": "vento_chao", "w": S.get("raio", 115.0) * 1.9, "anchor": "b", "oy": 16.0, "fps": 14.0}})
-	g.sfx.play("charge", -4.0, 0.6)
+	g.sfx.play("war_sismico_prep", -4.0, 1.0)
+	g.sfx.play("war_sismico", -2.0, 1.0)
 
 
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
@@ -72,7 +73,7 @@ static func e_guard(g, m) -> void:
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25)
 	m.blk_d = 0.0
 	g.fx.anim("escudo_runico", m.x, m.y + 14.0, 96.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
-	g.sfx.play("guard", -6.0, 1.0)
+	g.sfx.play("war_guarda", -6.0, 1.0)
 
 
 static func e_hold(g, m) -> void:
@@ -100,10 +101,12 @@ static func r_quake(g, m) -> void:
 	m.jump_len = 0.5
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.95)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 100.0), "delay": 0.5, "dmg": S.get("dano", 300.0),
-		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "slam",
+		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "war_quebra_impacto",
 		"vfx": {"nm": "corte_impacto", "w": S.get("raio", 100.0) * 2.6, "anchor": "b", "oy": 18.0, "fps": 14.0, "flip": t.x < m.x}})
 	g.fx.anim("espada_fogo", m.x, m.y - 96.0, 44.0, {"follow": m, "dy": -96.0, "fps": 10.0})
+	g.sfx.play("war_quebra_salto")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("war", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.4, 5.0)
 
 
@@ -116,4 +119,4 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.12
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
-	g.sfx.play("dash")
+	g.sfx.play("war_investida")

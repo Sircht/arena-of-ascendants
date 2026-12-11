@@ -116,7 +116,7 @@ static func anunciar_combos(g, m, antes: Array) -> void:
 			continue
 		var novo := not combo_descoberto(g, str(cb.get("id", "")))
 		g.fx.banner(("NOVO COMBO SECRETO: " if novo else "COMBO SECRETO: ") + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
-		g.sfx.play("card_legend")
+		g.sfx.play("carta_combo", -2.0)
 		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
 		g.mstats["combo:" + str(cb.get("id", ""))] = 1   # fica no perfil: combo descoberto
 
@@ -299,6 +299,14 @@ static func sortear_evento(g) -> void:
 	g.evento = pool[randi() % pool.size()]
 	g.evento_ant = str(g.evento["id"])
 	g.ev_mods = g.evento.get("efeitos", {})
+	var snd := {"lua_de_sangue": "evento_lua_sangue", "chuva_de_criticos": "evento_noite_criticos",
+		"terra_em_chamas": "evento_terra_chamas"}.get(g.evento_ant, "evento_" + g.evento_ant)
+	if g.sfx.has_file(snd):
+		g.sfx.play(snd, -2.0)
+	if g.evento_ant == "lua_de_sangue":
+		g.sfx.play_loop("lua_sangue_loop", -14.0)
+	else:
+		g.sfx.stop_loop("lua_sangue_loop")
 
 
 # ---------------------------------------------------------------- coroa do líder
@@ -463,6 +471,7 @@ static func bau_passo(g, dt: float) -> void:
 		var pos := _lugar_do_bau(g)
 		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
 		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
+		g.sfx.play_loop("bau_loop", -12.0)
 		return
 	var b: Dictionary = g.bau
 	if b["cai"] < 1.0:
@@ -504,6 +513,7 @@ static func _abrir_bau(g, m) -> void:
 		g.mstats["baus"] = int(g.mstats.get("baus", 0)) + 1
 	else:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
+	g.sfx.stop_loop("bau_loop")
 	g.sfx.play("bau_abre")
 
 
@@ -573,7 +583,7 @@ static func _meteoro_cai(g, mt: Dictionary) -> void:
 	g.fx.pixel_burst(mt["x"], mt["y"], Color(1.0, 0.5, 0.15), 22, 300.0)
 	g.fx.pixel_burst(mt["x"], mt["y"], Color(0.35, 0.28, 0.25), 12, 180.0)
 	g.fx.add_shake(5.0)
-	g.sfx.play("slam")
+	g.sfx.play("meteoro_impacto", -2.0)
 	for o in g.P.duplicate():
 		if o.hp > 0.0 and Vector2((o.x - mt["x"]) / raio, (o.y - mt["y"]) / (raio * 0.55)).length() <= 1.0:
 			g.dmg(o, o.maxhp * dano, null, {"src": "meteoro", "kb": 220.0, "ka": atan2(o.y - mt["y"], o.x - mt["x"])})

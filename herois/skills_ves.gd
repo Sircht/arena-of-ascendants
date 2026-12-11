@@ -82,7 +82,8 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 	if costas:
 		v *= float(B.get("dano_costas", 1.5))
 	var pts := int(meta(t, "ves_sombra", 0)) if g.gtime < float(meta(t, "ves_sombra_ate", 0.0)) else 0
-	if pts >= int(B.get("sombra_max", 3.0)):
+	var explodiu := pts >= int(B.get("sombra_max", 3.0))
+	if explodiu:
 		v += float(B.get("dano_sombra", 150.0))
 		pts = 0
 		g.fx.burst(t.x, t.y - 20.0, ROXO, 18, 260.0, 0.4, 3.0)
@@ -94,11 +95,14 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 	t.set_meta("ves_sombra", pts)
 	if t == marcado(g, m):
 		v *= 1.0 + float(g.sk(m, "e").get("dano_extra", 0.2))
-	g.dmg(t, v, m, {"src": src, "kb": kb, "ka": atan2(t.y - m.y, t.x - m.x), "snd": "hit"})
+	g.dmg(t, v, m, {"src": src, "kb": kb, "ka": atan2(t.y - m.y, t.x - m.x), "snd": "ves_explosao" if explodiu else ("ves_costas" if costas else "hit")})
+	if costas and not explodiu:
+		g.sfx.play("ves_ponto", -6.0)
 	if t.hp <= 0.0 and t == meta(m, "ves_alvo"):
 		# matou o marcado: SHIFT pronto
 		m.cd["s"] = 0.0
 		m.set_meta("ves_alvo", null)
+		g.sfx.play("ves_marca_mata")
 		if m == g.P[0]:
 			g.fx.banner("SHIFT PRONTO", COL, 22, 0.8, 160.0)
 
@@ -157,7 +161,7 @@ static func q_corte_x(g, m) -> void:
 		agendar(g, m, 0.06 if not segundo else 0.2, func(gg, _a):
 			var cx: float = m.x + cos(m.f) * 26.0
 			var cy: float = m.y + sin(m.f) * 18.0
-			gg.sfx.play("vesper_corte", 0.0, 0.85 if segundo else 1.0)
+			gg.sfx.play("ves_corte_x", 0.0, 0.85 if segundo else 1.0)
 			gg.fx.slash(cx, cy - 10.0, m.f + (0.6 if segundo else -0.6), S.get("raio", 72.0) * 0.7, 1.6, ROXO if segundo else COL, 0.2)
 			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0,
 				func(t, v):
@@ -190,7 +194,7 @@ static func e_marca(g, m) -> void:
 	g.fx.anim("espiral_roxa", melhor.x, melhor.y - 30.0, 70.0, {"follow": melhor, "dy": -30.0, "fps": 16.0})
 	g.fx.ring(melhor.x, melhor.y + 12.0, 30.0, ROXO, 0.5, 4.0)
 	g.fx.burst(melhor.x, melhor.y - 50.0, ROXO, 10, 120.0, 0.4, 3.0)
-	g.sfx.play("portal", -4.0, 1.3)
+	g.sfx.play("ves_marca", -4.0, 1.0)
 
 
 # ---- R: Dança das Lâminas (some, aparece na área e dá 3 cortes; o último executa)
@@ -209,8 +213,9 @@ static func r_danca(g, m) -> void:
 	g.spawn_ghost(m)
 	g.fx.burst(ox, oy - 14.0, ROXO, 22, 260.0, 0.5, 3.5)
 	g.fx.sprite("circle", alvo.x, alvo.y, raio * 2.0, sumir + 0.7, 0.0, 1.5, 0.0, true)
-	g.sfx.play("shadow")
+	g.sfx.play("ves_danca_some")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("ves", "ult")
 	var estado := {"matou": false}
 	# aparece na borda de dentro da área, do lado de onde veio
 	agendar(g, m, sumir, func(gg, _a):
@@ -228,7 +233,7 @@ static func r_danca(g, m) -> void:
 		var ultimo := i == 2
 		agendar(g, m, sumir + 0.05 + i * 0.22, func(gg, _a):
 			gg.set_sp(m, quadros(m, i % 3), 0.22)
-			gg.sfx.play("vesper_corte", 0.0, 0.8 + i * 0.12)
+			gg.sfx.play("ves_danca_corte", 0.0, 0.8 + i * 0.12)
 			gg.fx.slash(m.x, m.y - 10.0, m.f + i * 2.1, raio * 0.8, 2.4, ROXO if ultimo else COL, 0.22)
 			gg.fx.add_shake(3.0 if not ultimo else 6.0)
 			for t in gg.enemies(m):
@@ -238,7 +243,7 @@ static func r_danca(g, m) -> void:
 				if ultimo and t.hp - dano < t.maxhp * float(S.get("executa", 0.25)):
 					# execução: tira o que sobrou
 					gg.fx.anim("corte_impacto", t.x, t.y + 10.0, 120.0, {"anchor": "b", "fps": 16.0})
-					gg.dmg(t, maxf(t.hp, dano), m, {"src": "r", "snd": "heavy"})
+					gg.dmg(t, maxf(t.hp, dano), m, {"src": "r", "snd": "ves_executa"})
 				else:
 					bater(gg, m, t, dano, "r")
 				if t.hp <= 0.0:
@@ -257,7 +262,7 @@ static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	g.spawn_ghost(m)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
-	g.sfx.play("shadow")
+	g.sfx.play("ves_passo")
 	var t = marcado(g, m)
 	if t != null and g.hyp(t.x - m.ax, t.y - m.ay) < 80.0 and g.hyp(t.x - m.x, t.y - m.y) <= S.get("alcance", 240.0):
 		var p: Vector2 = g.clamp_point(Vector2(t.x - cos(t.f) * 30.0, t.y - sin(t.f) * 30.0))

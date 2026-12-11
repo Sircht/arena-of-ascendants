@@ -68,7 +68,7 @@ static func e_trap(g, m) -> void:
 	g.traps = g.traps.filter(func(x): return x["o"] != m)
 	g.traps.append({"o": m, "x": t.x, "y": t.y, "t": 0.0, "dead": false, "arm": S.get("armar", 0.6),
 		"rad": S.get("raio_gatilho", 42.0), "dmg": S.get("dano", 60.0), "root": S.get("prende", 1.0)})
-	g.sfx.play("trap", -6.0, 1.3)
+	g.sfx.play("arc_armadilha", -6.0, 1.0)
 	g.fx.ring(t.x, t.y, 24.0, COL, 0.3, 3.0)
 
 
@@ -83,7 +83,9 @@ static func r_rain(g, m) -> void:
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 115.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 3.0), "tick": S.get("tick", 0.5),
 		"dmg": S.get("dano", 85.0), "col": Color(0.55, 1.0, 0.45), "fx": "rain", "snd": "rain"})
+	g.sfx.play("arc_chuva_lanca")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("arc", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 60.0, COL, 0.4, 4.0)
 
 
@@ -100,5 +102,5 @@ static func shift(g, m, a: float) -> void:
 	# quadros do rolamento seguem o dash; depois aterrissa atirando
 	g.set_sp(m, ["land", "land", "land2"], m.dash + 0.2)
 	g.shoot(m, S.get("tiro", {}), m.f, {"col": COL}, "s")
-	g.sfx.play("dash")
+	g.sfx.play("arc_rolamento")
 	g.sfx.play("shot", -6.0, 1.3)

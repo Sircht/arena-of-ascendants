@@ -43,13 +43,13 @@ static func basic(g, m) -> void:
 		"dmg": S.get("dano_final", 130.0) if last else S.get("dano", 80.0),
 		"stun": S.get("atordoa_final", 0.3) if last else 0.0,
 		"kb": S.get("empurrao_final", 320.0) if last else S.get("empurrao", 90.0), "col": RAGE if rage else COL,
-		"fx": "quake" if (last or rage) else "slash", "snd": "heavy" if last else "hit",
+		"fx": "quake" if (last or rage) else "slash", "snd": "brom_martelo_forte" if last else "brom_martelo",
 		"vfx": {"nm": "impacto_fogo", "w": r * (2.2 if rage else 1.8), "anchor": "b", "oy": 16.0, "fps": 14.0}
 			if (last or rage) else {"nm": "slash_branco", "w": r * 1.5, "fps": 20.0, "oy": -10.0}})
 	var adv: float = S.get("avanco", 260.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
-	g.sfx.play("swing_big" if last else "swing", 0.0, 0.8 if last else 0.9)
+	g.sfx.play("brom_martelo_forte" if last else "brom_martelo", 0.0, 0.8 if last else 0.9)
 	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, RAGE if rage else COL, 0.24 if last else 0.18)
 
 
@@ -63,9 +63,9 @@ static func q_slam(g, m) -> void:
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.6)
 	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x + cos(m.f) * S.get("deslocamento", 24.0), "y": m.y + sin(m.f) * S.get("deslocamento", 24.0), "r": S.get("raio", 135.0),
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
-		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "slam",
+		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
-	g.sfx.play("charge", -4.0, 0.5)
+	g.sfx.play("brom_terremoto", -2.0, 1.0)
 
 
 # ---- E: Rugido: fica imparável, se cura um pouco, ganha Fúria e deixa lento quem está perto
@@ -85,8 +85,8 @@ static func e_roar(g, m) -> void:
 	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
 	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
 	g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
-	g.sfx.play("guard", -2.0, 0.6)
-	g.sfx.play("slam", -8.0, 0.7)
+	g.sfx.play("brom_rugido", -2.0, 1.0)
+	g.sfx.play("brom_furia", -6.0, 1.0)
 
 
 # ---- R: Colosso de Fúria: transformação. Salta no lugar e esmaga em volta.
@@ -102,10 +102,12 @@ static func r_colossus(g, m) -> void:
 	m.jump_len = 0.45
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5"], 0.6)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
-		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "slam",
+		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
 	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
+	g.sfx.play("brom_colosso")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("brom", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 90.0, RAGE, 0.5, 6.0)
 	g.fx.burst(m.x, m.y - 20.0, RAGE, 30, 260.0, 0.6, 4.0, -80.0)
 
@@ -119,4 +121,4 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.1
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
-	g.sfx.play("dash", 0.0, 0.8)
+	g.sfx.play("brom_avalanche", 0.0, 1.0)

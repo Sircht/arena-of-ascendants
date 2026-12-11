@@ -66,6 +66,8 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 		g.fx.anim("brilho_hit", t.x + randf_range(-6, 6), t.y - 34.0 + randf_range(-6, 6), clampf(34.0 + n * 2.2, 40.0, 96.0), {"fps": 24.0, "rot": randf() * TAU})
 	if t == g.P[0]:
 		g.sfx.play("hurt")
+		if n >= 12.0 and not o.get("dot", false):
+			g.sfx.play_voice(t.cls, "dor", -6.0)
 		g.fx.screen(Color(0.9, 0.1, 0.1), minf(0.4, 0.1 + n * 0.01))
 		if g.combo_n >= 3:
 			g.ft(t, "combo quebrado", Color(0.7, 0.7, 0.75), 12)
@@ -123,6 +125,7 @@ static func controle(g, t, k: String) -> void:
 # "+N" de vida ao abater (cartas)
 static func cura(g, t, valor: float) -> void:
 	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 16)
+	g.sfx.play("cura", -8.0)
 
 
 # ---------------------------------------------------------------- cartas (todos contra todos)
@@ -170,6 +173,12 @@ static func morte(g, t, killer, helpers: Array) -> void:
 	g.fx.ring(t.x, t.y + 10.0, 80.0, Color(1, 0.9, 0.5), 0.5, 5.0)
 	g.sfx.bias = g.dist_db(t.x, t.y)
 	g.sfx.play("kill")
+	g.sfx.play("morte", -4.0)
+	g.sfx.play_voice(t.cls, "morte", -4.0)
+	if killer != null and killer != g.P[0]:
+		g.sfx.play_voice(killer.cls, "abate", -8.0)
+	if t.team == g.P[0].team and t != g.P[0]:
+		g.sfx.play("aliado_cai", -2.0)
 	if killer == g.P[0]:
 		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
 		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
@@ -177,8 +186,12 @@ static func morte(g, t, killer, helpers: Array) -> void:
 		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
 		g.fx.add_shake(8.0)
 		g.sfx.play("killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
+		g.sfx.play_voice(g.P[0].cls, "abate", -4.0)
+		if g.streak_n >= 2:
+			g.sfx.play("sequencia_%d" % mini(g.streak_n, 4), -2.0)
 	elif helpers.has(g.P[0]):
 		g.fx.banner("ASSISTÊNCIA", Color(0.6, 0.9, 1.0), 26, 0.9, 170.0)
+		g.sfx.play("assist", -2.0)
 	elif t == g.P[0]:
 		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
 		g.fx.screen(Color(0.4, 0, 0), 0.5)

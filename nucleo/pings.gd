@@ -61,7 +61,8 @@ static func criar(g, tipo: String, x: float, y: float, quem: String, meu: bool =
 	# o anfitrião grava os sons para mandar a todos: o do ping fica fora (o time inimigo não pode ouvir)
 	var rec = g.sfx.rec
 	g.sfx.rec = null
-	g.sfx.play("ping_perigo" if tipo in ["perigo", "atacar"] else "ping")
+	g.sfx.play({"perigo": "ping_perigo", "atacar": "ping_atacar", "ajuda": "ping_ajuda",
+		"caminho": "ping_caminho", "sumiu": "ping_sumiu"}.get(tipo, "ping"))
 	g.sfx.rec = rec
 
 
@@ -80,6 +81,7 @@ static func comecar_roda(g, fonte: String) -> void:
 	if g.P.is_empty():
 		return
 	segurando = {"fonte": fonte, "tela": g.get_global_mouse_position(), "mundo": Vector2(g.P[0].ax, g.P[0].ay)}
+	g.sfx.play("ping_roda", -8.0)
 
 
 static func roda_escolha(g) -> String:
