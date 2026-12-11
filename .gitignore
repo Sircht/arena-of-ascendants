@@ -46,3 +46,10 @@ temp/
 *.pem
 *.key
 credentials*.json
+
+# Entradas específicas do projeto (preservadas do .gitignore original)
+/android/
+/relatorios/
+ferramentas/godot_path.txt
+/_arquivo/
+.mcp.json
