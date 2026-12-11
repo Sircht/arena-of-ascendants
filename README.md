@@ -1,0 +1,100 @@
+# Arena of Ascendants
+
+PVP de arena **top-down 2.5D (HD-2D)** em pixel art de fantasia épica,
+feito em **Godot 4 (GDScript)** para **Windows**. Heróis com kits completos
+(ataque básico, Q, E, suprema no R e dash no Shift) lutam em arenas com
+zona que fecha, buffs no mapa e — no Modo Caos — draft de cartas que
+transformam a build a cada rodada.
+
+> Projeto privado em desenvolvimento ativo. Veja o estado e os próximos
+> passos em [ROADMAP.md](ROADMAP.md) e o histórico em
+> [CHANGELOG.md](CHANGELOG.md).
+
+## Heróis
+
+| Herói | Título | Papel |
+|---|---|---|
+| **Valeron** | a Lâmina de Brasa | Guerreiro de espada e fogo; combos, controle e o Quebra-Terra |
+| **Lyra** | a Flecha do Vento | Arqueira de tiro carregado, flecha perfurante e armadilhas |
+| **Thalion** | o Coração do Inverno | Mago de gelo; acumula Frio até congelar, muralha e Zero Absoluto |
+| **Nyxar** | o Arauto do Eclipse | Mago sombrio de orbes teleguiados, corrente de almas e buraco negro |
+| **Brom** | o Inabalável | Tanque de martelo e fúria; vira o Colosso na suprema |
+| **Vesper** | a Sem-Rosto | Assassina de adagas gêmeas; invisibilidade, marca da morte e execução |
+
+## Modos de jogo
+
+- **1x1** e **3x3** — vagas vazias são preenchidas por bots.
+- **Modo Caos** — todos contra todos com draft de cartas entre rodadas
+  (cartas comuns, raras, lendárias e malditas, com níveis ao repetir).
+- **Treino** — sala para testar heróis, skills e números.
+- **Cidade de Pedraluz** — lobby jogável com Portal da Fila, Salão dos
+  Heróis, Taverna, Mercado, Quadro de Missões e Fonte dos Desejos.
+
+## Sistemas
+
+- Contas locais com XP, nível, conquistas, missões, perfil e histórico/KDA
+  por herói; ouro por partida e materiais (Fragmento Rúnico, essência do
+  herói, Cristal Ascendente).
+- Oficina de cosméticos e mercado entre jogadores (ordens de compra/venda).
+- Mapas variados (Ruínas Celestes, Floresta, Deserto, Gelo, Vulcão, Jardim
+  Flutuante) com editor de mapas próprio.
+- Interface em **português e inglês** (bandeiras na tela de login).
+- Multiplayer por rede local/virtual (LAN, Hamachi, Radmin, ZeroTier) via
+  ENet/UDP na porta **7777**, com anfitrião autoritativo.
+
+## Áudio
+
+Pacote completo ligado no código (dez/2026): **501 efeitos** em
+`assets/sfx/` (variações automáticas, sons por herói, ambientes por bioma,
+vozes sem palavras e stingers de narrador) e músicas de seleção, combate,
+combate final, cidade e jingles de vitória/derrota em `assets/musica/` —
+os temas principal e calmo originais foram preservados. Buses de volume
+(Música/Efeitos/Interface/Ambiente/Vozes) e ducking em ult/golpe final.
+Detalhes, contagens e pendências em [docs/AUDIO.md](docs/AUDIO.md);
+origem dos sons em `assets/sfx/CREDITOS.md` (síntese própria).
+
+## Como rodar
+
+Pré-requisito: **Godot 4.x** (versão usada no projeto; ver `project.godot`).
+
+1. Clone o repositório e abra a pasta no Godot (`project.godot`).
+2. Rode o projeto (F5). Para jogar em rede, um jogador hospeda e os demais
+   entram pelo IP do anfitrião na porta 7777.
+
+Builds de Windows são geradas pelo workflow
+`.github/workflows/release-windows.yml` e pelo instalador em `instalador/`.
+
+## Testes e ferramentas
+
+Na pasta `ferramentas/` (Windows, `.bat`):
+
+- `testar.bat` — testes automatizados headless do jogo.
+- `balancear.bat` / `balancear_cartas.bat` — simulações de balanceamento
+  de heróis e cartas.
+- `fatiar_sprites.bat`, `print_cartas.gd`, `print_telas.gd` — utilidades
+  de arte e conferência visual.
+
+## Estrutura do projeto
+
+| Pasta | Conteúdo |
+|---|---|
+| `herois/` | Kits e lógica dos heróis |
+| `combate/` | Dano, efeitos de status e resolução de combate |
+| `mundo/` | Arena, zona, mapas, efeitos visuais e sons |
+| `interface/` | Telas, HUD, lobby/cidade e idioma |
+| `rede/` | Multiplayer (ENet, snapshot do anfitrião) |
+| `nucleo/` | Sistemas centrais (contas, música, dados) |
+| `data/` | Balanceamento e cartas em JSON, tradução EN |
+| `assets/` | Arte, ícones, VFX e áudio |
+| `ferramentas/` | Testes, balanceamento e utilidades |
+| `docs/` | Artes pendentes e prompts de arte |
+| `instalador/` | Instalador do Windows (Inno Setup) |
+
+Guias: [ARCHITECTURE.md](ARCHITECTURE.md) ·
+[COMO_MODIFICAR.md](COMO_MODIFICAR.md) · [AGENTS.md](AGENTS.md) ·
+[CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Licença
+
+Todos os direitos reservados — ver [LICENSE](LICENSE). Repositório privado;
+nada aqui pode ser reutilizado sem autorização do autor.
