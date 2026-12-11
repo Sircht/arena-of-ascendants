@@ -53,6 +53,12 @@ Coisas do modo de cartas que você muda só no `data/cartas.json` (F5 recarrega)
 - **Bots**: dificuldade (reação, erro de mira, desvio, uso de skills, cartas) em `data/balance.json` → `"bots"` → `facil` / `normal` / `dificil`. Comportamento de cada herói em `nucleo/bot.gd` → `skills()`.
 - **Balanço**: `ferramentas/balancear_cartas.bat` roda partidas só de bots e mostra cartas, conjuntos e combos fortes/fracos em `relatorios/cartas.txt`.
 
+### Idiomas (português e inglês)
+O jogo continua escrito em português no código e nos JSON. Na hora de desenhar, `interface/idioma.gd` troca pelo inglês usando `data/idioma_en.json` (chave = texto em português, valor = inglês). O jogador escolhe pelas bandeirinhas no canto da tela de login e a escolha fica salva.
+- **Texto novo** (carta, conquista, botão...): adicione `"texto em português": "English text"` em `data/idioma_en.json`. Se esquecer, o `testar.bat` mostra um **AVISO** com o que falta (não quebra o teste) e o jogo mostra em português.
+- **Texto com número ou nome no meio**: use `%d` (número) e `%s` (texto) igual ao código, ex.: `"Nível %d": "Level %d"`.
+- **Achar o que ficou em português**: `godot --headless --path . -s res://ferramentas/conferir_traducao.gd` passa pelas telas e lista o que não traduziu.
+
 ## 7. Contas ADM e sala de treino
 - `data/adm.json`: nomes de conta com painel ADM (F1 na partida).
 - Sala de treino (hub → TREINAR ou T): bonecos com DPS para testar skills.

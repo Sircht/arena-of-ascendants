@@ -11,6 +11,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots")
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
+  │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
   └── data/*.json            todos os números e conteúdos
 ```

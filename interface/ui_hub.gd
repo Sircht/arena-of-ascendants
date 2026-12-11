@@ -413,7 +413,7 @@ static func draw_missions(g, r: Rect2) -> void:
 		if done:
 			UI.gem(g, Vector2(row.position.x + 14, row.position.y + 18), 3.5, Color(1, 0.95, 0.7))
 		var hero_name := str(g.BAL.get(str(m.get("heroi", "")), {}).get("heroi", ""))
-		var desc := str(m.get("desc", "")).replace("{heroi}", hero_name)
+		var desc := UI.IDIOMA.t(str(m.get("desc", ""))).replace("{heroi}", hero_name)
 		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(row.position.x + 28, row.position.y + 16), desc, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 34, 11, 2, Color(1, 0.95, 0.85) if done else Color.WHITE)
 		var meta := int(m.get("meta", 1))
 		var prog := mini(meta, int(m.get("prog", 0)))

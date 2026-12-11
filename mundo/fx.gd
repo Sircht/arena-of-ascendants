@@ -1,6 +1,8 @@
 extends RefCounted
 # Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
 
+const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
+
 var parts: Array = []
 var rings: Array = []
 var slashes: Array = []
@@ -293,7 +295,7 @@ func kick(dir: float, amount: float) -> void:
 # Texto grande no centro da tela que entra com "pop"
 func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
 	_r("banner", [s, col, size, life, y])
-	banners.append({"s": s, "col": col, "size": size, "t": 0.0, "life": life, "y": y})
+	banners.append({"s": IDIOMA.t(s), "col": col, "size": size, "t": 0.0, "life": life, "y": y})
 
 
 func update(dt: float) -> void:

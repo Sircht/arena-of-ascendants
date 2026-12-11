@@ -192,3 +192,69 @@ static func menu(g) -> void:
 		button(g, g.diff_rect(i), "Bot: " + g.DIFF_NAMES[i], 14, i == g.diff)
 	button(g, g.play_rect(), "JOGAR", 22, true)
 	UI.text(g, "Clique para escolher  |  WASD mover  |  mouse mira  |  M1 básico  |  Q/E/R skills  |  SHIFT dash  |  ENTER chat  |  ESC menu", Vector2(0, 590), 11, Color(0.75, 0.77, 0.87), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+
+
+# ---------------------------------------------------------------- bandeiras de idioma (tela de login)
+# Duas bandeirinhas no canto de cima, ao lado da engrenagem: Brasil = português, EUA = inglês.
+# A escolha fica salva nas configurações (settings["idioma"]). Tradução: interface/idioma.gd.
+const BANDEIRAS := ["pt", "en"]
+
+static func flag_rect(i: int) -> Rect2:
+	return Rect2(838.0 + i * 38.0, 16.0, 30.0, 20.0)
+
+
+static func flags(g) -> void:
+	var mp: Vector2 = g.get_global_mouse_position()
+	for i in BANDEIRAS.size():
+		var r := flag_rect(i)
+		var on: bool = UI.IDIOMA.atual == BANDEIRAS[i]
+		var hov: bool = r.has_point(mp)
+		UI.hov(g, r, hov)   # som de hover
+		g.draw_rect(Rect2(r.position + Vector2(1, 2), r.size), Color(0, 0, 0, 0.5))   # sombra
+		if i == 0:
+			flag_br(g, r)
+		else:
+			flag_us(g, r)
+		if not on:
+			g.draw_rect(r, Color(0.02, 0.02, 0.05, 0.25 if hov else 0.5))   # apagada
+		g.draw_rect(r.grow(1.0), GOLD if on else (Color(1.0, 0.85, 0.5) if hov else Color(0.36, 0.3, 0.24)), false, 2.0 if on else 1.0)
+		if on:
+			gem(g, Vector2(r.get_center().x, r.end.y + 6.0), 2.5, GOLD)
+
+
+# bandeira do Brasil: verde, losango amarelo, círculo azul com faixa branca
+static func flag_br(g, r: Rect2) -> void:
+	var c := r.get_center()
+	g.draw_rect(r, Color(0.0, 0.6, 0.28))
+	var dx := r.size.x * 0.5 - 3.0
+	var dy := r.size.y * 0.5 - 2.5
+	g.draw_colored_polygon(PackedVector2Array([c + Vector2(-dx, 0), c + Vector2(0, -dy), c + Vector2(dx, 0), c + Vector2(0, dy)]), Color(1.0, 0.86, 0.0))
+	g.draw_circle(c, r.size.y * 0.24, Color(0.0, 0.15, 0.5))
+	g.draw_line(c + Vector2(-r.size.y * 0.24, -0.5), c + Vector2(r.size.y * 0.24, 1.0), Color(1, 1, 1, 0.9), 1.0)
+
+
+# bandeira dos EUA: listras vermelhas e brancas, canto azul com estrelinhas
+static func flag_us(g, r: Rect2) -> void:
+	g.draw_rect(r, Color(1, 1, 1))
+	var h := r.size.y / 7.0
+	for k in range(0, 7, 2):
+		g.draw_rect(Rect2(r.position.x, r.position.y + k * h, r.size.x, h), Color(0.75, 0.1, 0.17))
+	var cant := Rect2(r.position, Vector2(r.size.x * 0.45, h * 4.0))
+	g.draw_rect(cant, Color(0.12, 0.15, 0.42))
+	for yy in range(3):
+		for xx in range(4):
+			g.draw_rect(Rect2(cant.position.x + 1.5 + xx * 3.2, cant.position.y + 1.5 + yy * 3.6, 1, 1), Color.WHITE)
+
+
+# clique numa bandeira: troca o idioma e salva. Devolve true se clicou numa.
+static func click_flags(g, mp: Vector2) -> bool:
+	for i in BANDEIRAS.size():
+		if flag_rect(i).has_point(mp):
+			if UI.IDIOMA.atual != BANDEIRAS[i]:
+				g.settings["idioma"] = BANDEIRAS[i]
+				g.UIPA.save_settings(g)
+				g.UIPA.apply(g)
+				g.update_pass_hint()   # o aviso do campo de senha também troca de idioma
+			g.sfx.play("click")
+			return true
+	return false

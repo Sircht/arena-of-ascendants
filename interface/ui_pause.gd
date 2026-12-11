@@ -20,6 +20,9 @@ static func load_settings(g) -> void:
 		var saved = g.accounts.cf.get_value("meta", "config", {})
 		if typeof(saved) == TYPE_DICTIONARY:
 			s.merge(saved, true)
+	# idioma: na primeira vez segue o idioma do Windows (português ou inglês)
+	if not s.has("idioma"):
+		s["idioma"] = "pt" if g.headless or OS.get_locale_language() == "pt" else "en"
 	g.settings = s
 	CTRL.aplicar(s)   # teclas e controle escolhidos (nucleo/controles.gd)
 	apply(g)
@@ -33,6 +36,7 @@ static func save_settings(g) -> void:
 
 
 static func apply(g) -> void:
+	UI.IDIOMA.definir(str(g.settings.get("idioma", "pt")))   # interface/idioma.gd
 	var v: float = clampf(float(g.settings.get("volume", 0.8)), 0.0, 1.0)
 	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.0001)))
 	AudioServer.set_bus_mute(0, v <= 0.001)
@@ -228,7 +232,7 @@ static func draw(g) -> void:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "Se estiver numa partida, ela conta como derrota."
 		if g.pause_page == "confirm_quit" and g.mode == "treino":
 			msg = "O jogo vai fechar."
-		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, PANEL.position.y + 120), msg, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
+		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, PANEL.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
 	for b in buttons(g):
 		var r: Rect2 = b[0]
 		var hov := r.has_point(mp)

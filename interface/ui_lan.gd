@@ -140,7 +140,7 @@ static func draw_start(g, mp: Vector2) -> void:
 	UI.text_serif(g, "JOGAR EM REDE", Vector2(P.position.x, P.position.y + 36.0), 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.text(g, "Mesma rede (LAN) ou pela internet com Hamachi, Radmin VPN ou ZeroTier", Vector2(P.position.x, P.position.y + 58.0), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.section(g, "HOSPEDAR", Vector2(P.position.x + 40.0, P.position.y + 104.0), 15)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), "Você abre a sala, escolhe o modo (1x1 ou 3x3) e os amigos entram pelo seu IP.", HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
+	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), UI.IDIOMA.t("Você abre a sala, escolhe o modo (1x1 ou 3x3) e os amigos entram pelo seu IP."), HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
 	g.UIH.big_button(g, host_btn(), "CRIAR SALA", mp, true, 16)
 	UI.section(g, "ENTRAR", Vector2(P.position.x + 372.0, P.position.y + 104.0), 15)
 	g.UIH.big_button(g, join_btn(), "ENTRAR NA SALA" if g.net.role == "" else "CONECTANDO...", mp, g.net.role == "", 16)

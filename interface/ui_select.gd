@@ -356,7 +356,7 @@ static func draw_identity(g, cls: String, col: Color, data: Dictionary, slide: f
 	var lx := 40.0 - (1.0 - slide) * 40.0
 	var hero: String = str(data.get("heroi", cls)).to_upper()
 	UI.title(g, hero, Vector2(lx, 138), 56, Color(CREAM, slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var sub := "%s  ·  %s" % [data.get("nome", ""), data.get("papel", "")]
+	var sub := UI.IDIOMA.t("%s  ·  %s" % [data.get("nome", ""), data.get("papel", "")])
 	UI.text(g, sub, Vector2(lx + 2, 163), 18, Color(col.lightened(0.35), slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var sw := UI.body_font().get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	var dif := int(data.get("dificuldade", 1))
@@ -368,7 +368,7 @@ static func draw_identity(g, cls: String, col: Color, data: Dictionary, slide: f
 		UI.text(g, titulo, Vector2(lx + sw + 22 + 3 * 16 + 12, 163), 16, Color(GOLD, slide), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	# citação: a primeira frase da história do herói (data/dicas.json -> lore)
 	var lore: Array = lore_lines(g, cls)
-	var quote: String = str(lore[0]) if lore.size() > 0 else str(data.get("frase", ""))
+	var quote: String = UI.IDIOMA.t(str(lore[0]) if lore.size() > 0 else str(data.get("frase", "")))
 	var box := Rect2(lx, 178, 350, 76)
 	g.draw_rect(box, Color(0.02, 0.08, 0.1, 0.78))
 	g.draw_rect(box, Color(TEAL, 0.55), false, 1.0)
@@ -466,7 +466,7 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 	var w := 480.0
 	var f := UI.body_font()
 	UI.title(g, "COMO JOGAR", Vector2(x, 438), 22, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-	g.draw_multiline_string(f, Vector2(x, 458), str(data.get("frase", "")), HORIZONTAL_ALIGNMENT_LEFT, w, 15, 2, Color(0.82, 0.9, 0.9))
+	g.draw_multiline_string(f, Vector2(x, 458), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, w, 15, 2, Color(0.82, 0.9, 0.9))
 	var show := shown_skill(g, mp)
 	var sk: Dictionary = data.get("skills", {}).get(SK_KEYS[show], {})
 	var kb := Rect2(x, 474, 40, 18)
@@ -474,9 +474,9 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 	g.draw_rect(kb, col.lightened(0.2), false, 1.0)
 	UI.text(g, UI.KEYS[show], Vector2(kb.position.x, kb.end.y - 3), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
 	UI.title(g, str(sk.get("nome", "?")), Vector2(x + 48, 490), 18, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-	var nw := UI.title_font().get_string_size(str(sk.get("nome", "?")), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var nw := UI.title_font().get_string_size(UI.IDIOMA.t(str(sk.get("nome", "?"))), HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	UI.text(g, SK_LABEL[show].to_upper(), Vector2(x + 56 + nw, 489), 13, TEAL)
-	var desc := str(sk.get("desc", ""))
+	var desc := UI.IDIOMA.t(str(sk.get("desc", "")))
 	g.draw_multiline_string(f, Vector2(x, 510), desc, HORIZONTAL_ALIGNMENT_LEFT, w, 14, 2, Color(0.92, 0.94, 0.95))
 	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w, 14).y, 34.0)
 	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show).slice(0, 3), Vector2(x, 510 + dh + 10.0), w, col)

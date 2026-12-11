@@ -847,7 +847,7 @@ static func label(g, p: Vector2, n: String, col: Color, title: String = "", bot:
 		ny -= 12.0
 	UI.text(g, n, Vector2(p.x - 80.0, ny), 13, col, HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
 	if bot:
-		var w: float = ThemeDB.fallback_font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
+		var w: float = ThemeDB.fallback_font.get_string_size(UI.IDIOMA.t(n), HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x
 		var r := Rect2(p.x + w * 0.5 + 3.0, ny - 10.0, 24.0, 11.0)
 		g.draw_rect(r, Color(0.2, 0.22, 0.3, 0.85))
 		UI.text(g, "BOT", Vector2(r.position.x, r.end.y - 2.0), 8, Color(0.75, 0.8, 0.95), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
@@ -859,8 +859,9 @@ static func bubble(g, c: Dictionary, is_me: bool) -> void:
 	var p := w2s(g, c["x"], c["y"] - CHAR_H - 34.0)
 	var f := ThemeDB.fallback_font
 	var fs := 12
-	var tw := minf(f.get_string_size(c["say"], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 200.0)
-	var lines := f.get_multiline_string_size(c["say"], HORIZONTAL_ALIGNMENT_LEFT, 200.0, fs)
+	var say := UI.IDIOMA.t(str(c["say"]))
+	var tw := minf(f.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 200.0)
+	var lines := f.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, 200.0, fs)
 	var w := tw + 16.0
 	var h := maxf(22.0, lines.y + 8.0)
 	var a := minf(1.0, c["say_t"] * 2.0)
@@ -876,7 +877,7 @@ static func bubble(g, c: Dictionary, is_me: bool) -> void:
 	g.draw_rect(r.grow(1.5), Color(0, 0, 0, 0.5 * a))
 	g.draw_rect(r, bg)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(p.x - 5, r.end.y), Vector2(p.x + 5, r.end.y), Vector2(p.x, r.end.y + 6)]), bg)
-	g.draw_multiline_string(f, Vector2(r.position.x + 8.0, r.position.y + 14.0), c["say"], HORIZONTAL_ALIGNMENT_LEFT, 200.0, fs, -1, fg)
+	g.draw_multiline_string(f, Vector2(r.position.x + 8.0, r.position.y + 14.0), say, HORIZONTAL_ALIGNMENT_LEFT, 200.0, fs, -1, fg)
 
 
 static func spot_hint(g, t: float) -> void:
@@ -885,7 +886,7 @@ static func spot_hint(g, t: float) -> void:
 		return
 	var p := w2s(g, s["x"], s["y"] - 110.0)
 	var bob := sin(t * 4.0) * 3.0
-	var txt := "%s  ·  %s" % [s["nome"], s["acao"]]
+	var txt := UI.IDIOMA.t("%s  ·  %s" % [s["nome"], s["acao"]])
 	var w: float = ThemeDB.fallback_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 48.0
 	var r := Rect2(p.x - w * 0.5, p.y + bob - 16.0, w, 28.0)
 	UI.panel_bg(g, r)
@@ -1059,7 +1060,7 @@ static func draw_shop(g, mp: Vector2) -> void:
 		var pc := Vector2(r.position.x + 30.0, r.position.y + 40.0)
 		preview(g, it, pc, t)
 		UI.text(g, it["nome"], Vector2(r.position.x + 62.0, r.position.y + 20.0), 12, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 134.0, true)
-		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(r.position.x + 62.0, r.position.y + 34.0), it.get("desc", ""), HORIZONTAL_ALIGNMENT_LEFT, 134.0, 10, 2, Color(0.75, 0.72, 0.68))
+		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(r.position.x + 62.0, r.position.y + 34.0), UI.IDIOMA.t(str(it.get("desc", ""))), HORIZONTAL_ALIGNMENT_LEFT, 134.0, 10, 2, Color(0.75, 0.72, 0.68))
 		var br2 := shop_btn(i)
 		if owned.has(it["id"]):
 			var on: bool = str(eq.get(it["tipo"], "")) == it["id"]
@@ -1304,8 +1305,9 @@ static func draw_lore(g, mp: Vector2) -> void:
 	UI.text_serif(g, pg["titulo"], Vector2(PR.position.x + 110.0, PR.position.y + 76.0), 22, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 520.0)
 	var y := PR.position.y + 150.0
 	var f := ThemeDB.fallback_font
-	for l in pg["linhas"]:
-		g.draw_multiline_string(f, Vector2(PR.position.x + 60.0, y), "“" + l + "”" if false else l, HORIZONTAL_ALIGNMENT_LEFT, 540.0, 15, -1, Color(0.93, 0.9, 0.84))
+	for l0 in pg["linhas"]:
+		var l := UI.IDIOMA.t(str(l0))
+		g.draw_multiline_string(f, Vector2(PR.position.x + 60.0, y), l, HORIZONTAL_ALIGNMENT_LEFT, 540.0, 15, -1, Color(0.93, 0.9, 0.84))
 		y += f.get_multiline_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, 540.0, 15).y + 14.0
 	for d in [-1, 1]:
 		button(g, lore_arrow(d), "<" if d < 0 else ">", mp)
