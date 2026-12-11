@@ -1,0 +1,24 @@
+name: Restaurar temas originais
+on:
+  push:
+    branches: [audio-completo]
+    paths: [.github/workflows/restaurar-temas.yml]
+permissions:
+  contents: write
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audio-completo
+          fetch-depth: 0
+      - name: Restaurar da main e commitar
+        run: |
+          git checkout origin/main -- assets/musica/tema_principal.ogg assets/musica/tema_calmo.ogg
+          rm .github/workflows/restaurar-temas.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Restaura tema_principal e tema_calmo originais"
+          git push
