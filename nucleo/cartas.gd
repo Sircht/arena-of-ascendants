@@ -299,7 +299,7 @@ static func sortear_evento(g) -> void:
 	g.evento = pool[randi() % pool.size()]
 	g.evento_ant = str(g.evento["id"])
 	g.ev_mods = g.evento.get("efeitos", {})
-	var snd := {"lua_de_sangue": "evento_lua_sangue", "chuva_de_criticos": "evento_noite_criticos",
+	var snd: String = {"lua_de_sangue": "evento_lua_sangue", "chuva_de_criticos": "evento_noite_criticos",
 		"terra_em_chamas": "evento_terra_chamas"}.get(g.evento_ant, "evento_" + g.evento_ant)
 	if g.sfx.has_file(snd):
 		g.sfx.play(snd, -2.0)
