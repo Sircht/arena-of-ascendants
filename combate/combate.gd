@@ -22,6 +22,7 @@ const CARTAS := preload("res://nucleo/cartas.gd")   # efeitos especiais das cart
 # acumula frio; com 3 cargas o alvo congela
 static func frio(g, t, n: float) -> void:
 	t.cold += n
+	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
 	t.cold_t = 3.0
 	if t.cold >= 3.0:
 		t.cold = 0.0
@@ -124,6 +125,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		n -= absorvido
 		if t.escudo <= 0.0:
 			t.escudo_t = 0.0
+			g.sfx.play("escudo_quebra", -4.0)
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
 	var real := minf(n, t.hp)

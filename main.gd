@@ -112,6 +112,9 @@ var hadm_msg_t := 0.0
 var pause_open := false        # menu do ESC
 var pause_page := "main"
 var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
+var snd_cd_prev := {}   # recargas do jogador no frame anterior (skill_pronta/pocao_pronta)
+var snd_zona_fechando := false
+var snd_match_point := false
 var pings: Array = []          # pings na tela (nucleo/pings.gd)
 var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
@@ -445,6 +448,11 @@ func close_chat_if_open() -> void:
 func finish_match(win: bool, left: bool = false) -> void:
 	if P.is_empty():
 		return
+	if not headless and mode != "treino":
+		sfx.play("fim_partida", -2.0)
+		sfx.play("voz_vitoria" if win else "voz_derrota", -2.0)
+		if music != null:
+			music.play_jingle("vitoria" if win else "derrota")
 	if net.role == "host" and net.in_match:
 		net.host_finish(left)
 	var me: Fighter = P[0]
@@ -489,6 +497,8 @@ func finish_match(win: bool, left: bool = false) -> void:
 	if after > before:
 		lvl_up = after
 		lvl_up_t = 3.0
+		sfx.play("nivel_sobe")
+		sfx.play("xp_sobe", -6.0)
 	for t in rec.get("novos", []):
 		unlocks.append("Novo título: " + str(t))
 	for mo in rec.get("missoes_ok", []):
@@ -498,6 +508,10 @@ func finish_match(win: bool, left: bool = false) -> void:
 		if not rec.get("drops", {}).is_empty():
 			hub_msg += "  ·  " + UIH.UICITY.MERC.drops_text(rec["drops"])
 		hub_msg_t = 5.0
+	if not rec.get("missoes_ok", []).is_empty():
+		sfx.play("missao_ok", -2.0)
+	if rec.has("maestria_up"):
+		sfx.play("maestria_sobe_" + me.cls, -2.0)
 	if rec.get("missoes_todas", false):
 		unlocks.append("Todas as missões de hoje!  +%d XP" % int(PRG.missions_data().get("bonus_todas", 100)))
 	if rec.has("maestria_up"):
@@ -614,6 +628,8 @@ func swap_hero(c: String) -> void:
 	areas = areas.filter(func(a): return a["o"] != old)
 	fx.burst(nf.x, nf.y - 20.0, UI.CLS_COL.get(c, Color.WHITE), 20, 220.0, 0.5, 3.0)
 	sfx.play("select")
+	sfx.play("apresenta_" + c, -4.0)
+	sfx.play_voice(c, "select", -4.0)
 	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
 
 
@@ -953,6 +969,8 @@ func start_card_round() -> void:
 			card_rivais.append({"m": m, "c": pega})
 		CARTAS.bonus_de_round(self, m)
 	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
+	sfx.play("round_final" if rodada >= int(ccfg("rodadas", 6)) else "round_%d" % clampi(rodada, 1, 6), -2.0)
+	snd_zona_fechando = false
 	if not evento.is_empty():
 		fx.banner("EVENTO: " + str(evento.get("nome", "")).to_upper(), UIC.arr_col(evento.get("cor", []), Color(0.94, 0.7, 0.29)), 26, 1.6, 140.0)
 	if crown != null:
@@ -995,7 +1013,9 @@ func next_team_round() -> void:
 	snap_cam()
 	fx.banner("ROUND %d" % rodada, Color(0.94, 0.7, 0.29), 44, 1.0, 200.0)
 	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
+	sfx.play("round_%d" % clampi(rodada, 1, 6), -2.0)
 	sfx.play("fight")
+	snd_zona_fechando = false
 
 
 func choose_card(i: int) -> void:
@@ -1006,6 +1026,16 @@ func choose_card(i: int) -> void:
 	apply_card(P[0], card_opts[i])
 	CARTAS.bonus_de_round(self, P[0])
 	sfx.play("lockin")
+	sfx.play("carta_escolhe", -4.0)
+	match str(card_opts[i].get("raridade", "comum")):
+		"comum":
+			sfx.play("carta_comum", -6.0)
+		"rara":
+			sfx.play("carta_rara", -4.0)
+		"lendaria":
+			sfx.play("card_legend")
+		"maldita":
+			sfx.play("card_curse")
 	var c: Dictionary = card_opts[i]
 	fx.banner(str(c.get("nome", "")).to_upper(), UIC.rar_col(str(c.get("raridade", "comum"))), 30, 1.2, 200.0)
 	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
@@ -1017,7 +1047,7 @@ func reroll_cards() -> void:
 	card_rolls -= 1
 	card_opts = roll_cards(P[0], card_opts.size())   # o último colocado continua vendo 4
 	card_anim = 0.0
-	sfx.play("select")
+	sfx.play("carta_rerola")
 
 
 # zona: elipse em volta do centro que encolhe a cada rodada; fora dela o lutador toma dano
@@ -1043,6 +1073,14 @@ func step_ffa(dt: float) -> void:
 	# aviso único quando faltam 3 s para a zona começar a fechar
 	if rodada_t - dt < t0 - 3.0 and rodada_t >= t0 - 3.0:
 		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
+		sfx.play("zona_aviso", -2.0)
+	if rodada_t >= t0 and not snd_zona_fechando:
+		snd_zona_fechando = true
+		sfx.play("zona_fecha", -4.0)
+	sfx.set_loop("zona_borda", state == "play" and rodada_t >= t0, -16.0)
+	sfx.set_loop("zona_final", state == "play" and zone_k <= zf + 0.01 and rodada_t >= t0, -14.0)
+	if not P.is_empty():
+		sfx.set_loop("zona_fora", state == "play" and P[0].hp > 0.0 and zone_u(P[0].x, P[0].y) > 1.0, -10.0)
 	var dano := zona_dano_atual()
 	for m in P:
 		if m.hp <= 0.0:
@@ -1054,6 +1092,7 @@ func step_ffa(dt: float) -> void:
 				m.inv = 0.0
 				dmg(m, maxf(1.0, (dano + m.maxhp * 0.02) * 0.5), null, {"src": "zona", "snd": "", "dot": true})
 				if m == P[0]:
+					sfx.play("zona_dano", -6.0)
 					fx.screen(Color(0.8, 0.1, 0.4), 0.2)
 		else:
 			m.zone_t = 0.0
@@ -1097,6 +1136,7 @@ func step_buffs() -> void:
 					continue
 				b["tipo"] = ["dano", "vel", "regen"][randi() % 3]
 				b["ativo"] = true
+				sfx.play("buff_surge", -8.0 + dist_db(float(b["x"]), float(b["y"])))
 			continue
 		for m in P:
 			if m.hp <= 0.0:
@@ -1122,6 +1162,7 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
 			ft(m, "+REGEN", Color(0.4, 0.9, 0.5), 16, 0.9)
 	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
+	sfx.play({"dano": "buff_dano", "vel": "buff_velocidade", "regen": "buff_regen"}.get(tipo, "buff_surge"), -4.0 + dist_db(m.x, m.y))
 	fx.ring(m.x, m.y + 12.0, 40.0, Color(1, 0.85, 0.4), 0.4, 3.0)
 
 
@@ -1887,7 +1928,7 @@ func update_pass_hint() -> void:
 	if le_fields.size() < 2:
 		return
 	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+	le_fields[1].placeholder_text = ("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
 
 
 func is_remembered(n: String) -> bool:
@@ -1936,9 +1977,8 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 		return
 	var f := ThemeDB.fallback_font
 	var fs := 13
-	var say := UI.IDIOMA.t(m.say)   # frases dos bots traduzidas
-	var tw := minf(f.get_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
-	var lines := f.get_multiline_string_size(say, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs)
+	var tw := minf(f.get_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x, 220.0)
+	var lines := f.get_multiline_string_size(m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0, fs)
 	var w := tw + 18.0
 	var h := maxf(24.0, lines.y + 10.0)
 	var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (SAY_TIME - m.say_t) * 8.0)
@@ -1958,7 +1998,7 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 	draw_rect(r, bg)
 	draw_rect(r, Color(0, 0, 0, 0.8 * a), false, 2.0)
 	draw_colored_polygon(PackedVector2Array([Vector2(base.x - 6, r.end.y), Vector2(base.x + 6, r.end.y), Vector2(base.x, r.end.y + 8)]), bg)
-	draw_multiline_string(f, Vector2(r.position.x + 9.0 * pop, r.position.y + 17.0 * pop), say, HORIZONTAL_ALIGNMENT_LEFT, 220.0 * pop, int(fs * pop), -1, fg)
+	draw_multiline_string(f, Vector2(r.position.x + 9.0 * pop, r.position.y + 17.0 * pop), m.say, HORIZONTAL_ALIGNMENT_LEFT, 220.0 * pop, int(fs * pop), -1, fg)
 	world_begin()
 
 
@@ -2728,6 +2768,7 @@ func track_kill(t: Fighter, killer) -> void:
 		return
 	if killer != null and not first_blood:
 		first_blood = true
+		sfx.play("primeiro_sangue", -2.0)
 		if killer == P[0]:
 			add_st("primeiro_sangue")
 			fx.banner("PRIMEIRO SANGUE!", Color(1, 0.3, 0.3), 34, 1.2, 130.0)
@@ -3549,6 +3590,8 @@ func start_round() -> void:
 	else:
 		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
 		fx.banner("LUTE!", Color.WHITE, 54, 1.1, 270.0)
+		sfx.play("round_%d" % clampi(score[0] + score[1] + 1, 1, 6), -2.0)
+	snd_zona_fechando = false
 
 
 func respawn(m: Fighter) -> void:
@@ -3844,8 +3887,6 @@ func _input(event: InputEvent) -> void:
 			open_settings()
 			return
 		if state == "login":
-			if UIM.click_flags(self, mp):   # bandeiras de idioma (interface/ui_menu.gd)
-				return
 			for i in range(2):
 				if tab_rect(i).has_point(mp):
 					set_auth_mode("login" if i == 0 else "register")
@@ -4086,6 +4127,89 @@ func update_transition(delta: float) -> void:
 		trans_dark.color = Color(0, 0, 0, 0)
 
 
+# faixa por contexto. tema_principal e tema_calmo são as músicas atuais do
+# Christopher e ficam exatamente onde já tocavam (login/menu e hub/treino/editor);
+# as faixas novas entram nos contextos que não tinham música própria.
+func musica_contexto() -> String:
+	match state:
+		"login", "menu":
+			return "tema_principal"
+		"vs":
+			return "selecao"
+		"hub":
+			if hub_tab == "cidade":
+				return "cidade"
+			if hub_tab == "herois":
+				return "selecao"
+			return "tema_calmo"
+		"editor":
+			return "tema_calmo"
+		"play", "over":
+			if mode == "treino":
+				return "tema_calmo"
+			return "combate_final" if match_point() else "combate"
+	return "tema_principal"
+
+
+func match_point() -> bool:
+	if mode == "ffa":
+		return rodada >= int(ccfg("rodadas", 6))
+	var need := int(gv("rounds_para_vencer_3x3", 3)) if mode == "3x3" else int(gv("rounds_para_vencer_1x1", 2))
+	return score[0] >= need - 1 or score[1] >= need - 1
+
+
+func amb_do_mapa() -> String:
+	match map_name:
+		"floresta":
+			return "amb_floresta"
+		"deserto":
+			return "amb_deserto"
+		"gelo":
+			return "amb_gelo"
+		"vulcao":
+			return "amb_vulcao"
+	return "amb_ceu"
+
+
+# loops de ambiente/zona/buff e avisos de recarga pronta (só o jogador)
+func snd_step() -> void:
+	if headless:
+		return
+	var amb := ""
+	if state in ["play", "over"]:
+		amb = amb_do_mapa()
+	elif state == "hub" and hub_tab == "cidade":
+		amb = "amb_cidade"
+	for k in ["amb_ceu", "amb_floresta", "amb_deserto", "amb_gelo", "amb_vulcao", "amb_cidade"]:
+		sfx.set_loop(k, k == amb, -14.0)
+	if state != "play":
+		sfx.stop_loops_except([amb])
+		snd_zona_fechando = false
+	if P.is_empty() or state != "play":
+		return
+	var me: Fighter = P[0]
+	var buff_on := me.buff_dano_t > 0.0 or me.buff_vel_t > 0.0 or me.regen_t > 0.0
+	if sfx.loops.has("buff_loop") and sfx.loops["buff_loop"].playing and not buff_on:
+		sfx.play("buff_acaba", -8.0)
+	sfx.set_loop("buff_loop", buff_on and me.hp > 0.0, -16.0)
+	if match_point() and not snd_match_point:
+		snd_match_point = true
+		sfx.play("match_point", -2.0)
+	if not match_point():
+		snd_match_point = false
+	for k in ["q", "e", "s", "p"]:
+		var cur := float(me.cd.get(k, 0.0))
+		var prev := float(snd_cd_prev.get(k, 0.0))
+		if prev > 0.0 and cur <= 0.0 and me.hp > 0.0:
+			sfx.play("pocao_pronta" if k == "p" else "skill_pronta", -8.0)
+		snd_cd_prev[k] = cur
+	if me.cls == "brom" and me.ult >= 100.0 and not bool(snd_cd_prev.get("furia", false)):
+		snd_cd_prev["furia"] = true
+		sfx.play("furia_cheia", -4.0)
+	elif me.ult < 100.0:
+		snd_cd_prev["furia"] = false
+
+
 # um passo do jogo inteiro (separado do _process para as ferramentas rodarem partidas em alta velocidade)
 func tick(delta: float) -> void:
 	DT = minf(delta, 0.033)
@@ -4111,8 +4235,10 @@ func tick(delta: float) -> void:
 		map_particles(delta)
 	if music != null:
 		music.volume = clampf(float(settings.get("musica", 0.6)), 0.0, 1.0)
-		var calm := state in ["hub", "editor"] or (mode == "treino" and state in ["play", "over"])
-		music.play("tema_calmo" if calm else "tema_principal")
+		music.play(musica_contexto())
+		if Time.get_ticks_msec() < sfx.duck_until:
+			music.duck(0.2)
+	snd_step()
 	if not headless:
 		update_lighting()
 	if render3d:
@@ -4194,6 +4320,8 @@ func tick(delta: float) -> void:
 							sfx.play("card_legend")
 						elif rar == "maldita":
 							sfx.play("card_curse")
+			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0) - 5.0 and card_t - delta < ccfg("segundos_para_escolher", 15.0) - 5.0:
+				sfx.play("carta_tempo", -4.0)
 			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
 				choose_card(randi() % card_opts.size())
 			if card_pick >= 0 and card_anim >= 0.7:
@@ -4218,6 +4346,8 @@ func tick(delta: float) -> void:
 		if vs_t >= 0.45 and not vs_hit:
 			vs_hit = true
 			sfx.play("slam")
+			sfx.play("apresenta_" + my_cls, -4.0)
+			sfx.play_voice(my_cls, "select", -4.0)
 			sfx.play("parry", -4.0, 0.8)
 		if vs_t >= SPL.DUR and not net.is_client_match():
 			start_round()
@@ -4516,7 +4646,7 @@ func step_traps() -> void:
 			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
 				cc(tf, "root", tr.get("root", 1.0))
 				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
-				sfx.play("trap", dist_db(tr["x"], tr["y"]))
+				sfx.play("arc_armadilha_prende", dist_db(tr["x"], tr["y"]))
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
 				tr["dead"] = true
 				break
@@ -5318,7 +5448,7 @@ func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void
 	draw_polyline(pts, Color(col.r, col.g, col.b, 0.9), 2.0)
 
 func draw_text(s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0) -> void:
-	draw_string(ThemeDB.fallback_font, pos, UI.IDIOMA.t(s), align, w, size, col)
+	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
 
 func _draw() -> void:
 	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
@@ -5328,7 +5458,6 @@ func _draw() -> void:
 	if state == "login":
 		UIM.login(self)
 		UI.gear(self, gear_rect(), gear_rect().has_point(get_global_mouse_position()))
-		UIM.flags(self)
 		if pause_open:
 			UIPA.draw(self)
 		return

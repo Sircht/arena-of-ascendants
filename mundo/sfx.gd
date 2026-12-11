@@ -8,13 +8,33 @@ extends Node
 
 const RATE := 32000
 const SFX_DIR := "res://assets/sfx"
+# sons que tocam em loop (play_loop/stop_loop); o arquivo .ogg ganha loop=true ao carregar
+const LOOP_KINDS := ["amb_ceu", "amb_floresta", "amb_deserto", "amb_gelo", "amb_vulcao", "amb_cidade",
+	"heart", "charge", "rain", "portal_fila", "bau_loop", "xp_sobe", "zona_fecha", "zona_borda",
+	"zona_fora", "zona_final", "buff_loop", "lua_sangue_loop", "mag_nevasca_loop", "dk_marca_loop",
+	"ves_invisivel", "cachoeira_agua", "cachoeira_areia", "cachoeira_lava", "braseiro_deserto",
+	"braseiro_gelo", "tocha_loop", "estandarte_loop", "fonte_loop"]
+# buses de volume (criados se o projeto não tiver): Música/Efeitos/Interface/Ambiente/Vozes
+const BUSES := ["Musica", "Efeitos", "Interface", "Ambiente", "Vozes"]
+const UI_PREFIX := ["card_", "carta_", "ping", "emote_", "login_", "fila_", "sala_", "bau_", "boneco_", "evento_"]
+const UI_KINDS := ["hover", "click", "select", "lockin", "chat", "aba", "slider", "voltar", "erro", "modo",
+	"time", "notificacao", "splash", "digitar", "partida_achada", "conquista", "missao_ok", "material",
+	"material_raro", "venda", "compra", "ouro", "forja_item", "titulo_equipa", "maestria_sobe",
+	"nivel_sobe", "subir_de_elo", "interagir", "adm", "placar", "pausa", "jogar_denovo", "rede_caiu",
+	"fim_partida", "mvp", "contagem", "match_point", "tempo_30", "tempo_tique", "skill_pronta",
+	"skill_nao", "pocao_pronta", "furia_cheia", "renascer_tique", "assist", "janela_abre", "janela_fecha"]
+const AMB_PREFIX := ["amb_", "cachoeira_", "braseiro_", "zona_borda", "zona_fora", "zona_fecha", "zona_final"]
+const AMB_KINDS := ["tocha_loop", "estandarte_loop", "fonte_loop", "lua_sangue_loop", "buff_loop", "portal_fila"]
 var cache := {}
-var files := {}
+var files := {}          # base -> [streams] (variações _1.._N agrupadas)
+var exact := {}          # nome exato do arquivo -> stream (round_1 NÃO é variação de "round")
 var pool: Array = []
+var loops := {}          # kind -> AudioStreamPlayer em loop
 var idx := 0
 var enabled := true
 var bias := 0.0          # dB extra (main.gd abaixa sons de lutadores longe do jogador no 3x3)
 var last_t := {}
+var duck_until := 0      # msec: até quando a música abaixa (ult/golpe final); main.gd lê
 var warm: Array = ["hit", "swing", "confirm", "hurt", "dash", "shot", "frost", "orb", "heavy", "swing_big", "block", "parry",
 	"slam", "riser", "ultcast", "ultready", "fight", "click", "hover", "card_flip", "card_legend", "card_curse", "bau_cai", "bau_abre", "meteoro", "select", "lockin", "chat", "kill", "killconfirm", "respawn",
 	"ricochet", "chainhop", "dodge", "stun", "guard", "shot_big", "charge", "pierce", "trap", "rain", "ice", "icecast", "wall",
@@ -23,9 +43,37 @@ const VOL := {"hit": -2.0, "confirm": -5.0, "swing": -3.0, "click": -6.0, "hover
 	"blackhole": -1.0, "frost": -2.0, "orb": -2.0, "ricochet": -2.0, "chat": -4.0, "ping": -4.0, "ping_perigo": -3.0, "pocao_cura": -4.0, "pocao_escudo": -4.0}
 
 
+static func ensure_buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) < 0:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
+
+
+func bus_for(kind: String) -> String:
+	if kind.begins_with("voz_") or kind.begins_with("apresenta_") or kind.begins_with("round_") \
+			or kind.begins_with("sequencia_") or kind == "primeiro_sangue":
+		return "Vozes"
+	for p in AMB_PREFIX:
+		if kind.begins_with(p):
+			return "Ambiente"
+	if kind in AMB_KINDS:
+		return "Ambiente"
+	if kind in UI_KINDS:
+		return "Interface"
+	for p in UI_PREFIX:
+		if kind.begins_with(p):
+			return "Interface"
+	return "Efeitos"
+
+
 func _ready() -> void:
+	ensure_buses()
 	for i in range(28):
 		var p := AudioStreamPlayer.new()
+		p.bus = "Efeitos"
 		add_child(p)
 		pool.append(p)
 	scan_files()
@@ -46,12 +94,19 @@ func scan_files() -> void:
 		var ext := nm.get_extension().to_lower()
 		if not ext in ["ogg", "wav", "mp3"]:
 			continue
-		var base := nm.get_basename()
+		var full := nm.get_basename()
+		var base := full
 		var us := base.rfind("_")
 		if us > 0 and base.substr(us + 1).is_valid_int():
 			base = base.substr(0, us)
 		var st = load(SFX_DIR + "/" + nm)
 		if st is AudioStream:
+			if full in LOOP_KINDS or base in LOOP_KINDS:
+				if "loop" in st:
+					st.loop = true
+			# nome exato sempre ganha: play("round_1") toca round_1, não um round_N sorteado;
+			# play("hit") sorteia entre hit_1..hit_5 (grupo da base sem o sufixo)
+			exact[full] = st
 			if not files.has(base):
 				files[base] = []
 			if not files[base].has(st):
@@ -64,7 +119,7 @@ func _process(_dt: float) -> void:
 		return
 	while not warm.is_empty():
 		var k: String = warm.pop_front()
-		if not cache.has(k) and not files.has(k):
+		if not cache.has(k) and not files.has(k) and not exact.has(k):
 			cache[k] = make(build(k))
 			return
 
@@ -81,19 +136,76 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if now - int(last_t.get(kind, -1000)) < 30:
 		return
 	last_t[kind] = now
-	var st: AudioStream
-	if files.has(kind):
-		st = files[kind][randi() % files[kind].size()]
-	else:
-		if not cache.has(kind):
-			cache[kind] = make(build(kind))
-		st = cache[kind]
+	var st := stream_for(kind)
 	var p: AudioStreamPlayer = pool[idx]
 	idx = (idx + 1) % pool.size()
 	p.stream = st
+	p.bus = bus_for(kind)
 	p.volume_db = vol + bias + float(VOL.get(kind, 0.0)) - 3.0
 	p.pitch_scale = pitch * randf_range(0.96, 1.04)
 	p.play()
+	if kind in ["ultcast", "golpe_final"]:
+		duck_until = now + 1200   # música abaixa ~1,2 s (main.gd aplica)
+
+
+# arquivo exato > variação sorteada da base > síntese (fallback de sempre)
+func stream_for(kind: String) -> AudioStream:
+	if exact.has(kind):
+		return exact[kind]
+	if files.has(kind):
+		return files[kind][randi() % files[kind].size()]
+	if not cache.has(kind):
+		cache[kind] = make(build(kind))
+	return cache[kind]
+
+
+func has_file(kind: String) -> bool:
+	return exact.has(kind) or files.has(kind)
+
+
+# voz sem palavras do herói: play_voice("war", "ult") -> voz_war_ult (variações sorteadas)
+func play_voice(cls: String, evento: String, vol: float = -2.0) -> void:
+	var kind := "voz_%s_%s" % [cls, evento]
+	if has_file(kind):
+		play(kind, vol)
+
+
+# loop seguro: chamar todo frame com o mesmo kind não reinicia; stop_loop é idempotente
+func play_loop(kind: String, vol: float = -10.0) -> void:
+	if not enabled or kind == "" or not has_file(kind):
+		return
+	if loops.has(kind) and loops[kind].playing:
+		loops[kind].volume_db = vol + float(VOL.get(kind, 0.0))
+		return
+	var p: AudioStreamPlayer = loops.get(kind, null)
+	if p == null:
+		p = AudioStreamPlayer.new()
+		add_child(p)
+		loops[kind] = p
+	p.stream = stream_for(kind)
+	p.bus = bus_for(kind)
+	p.volume_db = vol + float(VOL.get(kind, 0.0))
+	p.pitch_scale = 1.0
+	p.play()
+
+
+func stop_loop(kind: String) -> void:
+	if loops.has(kind):
+		loops[kind].stop()
+
+
+func set_loop(kind: String, on: bool, vol: float = -10.0) -> void:
+	if on:
+		play_loop(kind, vol)
+	else:
+		stop_loop(kind)
+
+
+# para todos os loops menos os listados (troca de mapa/estado)
+func stop_loops_except(keep: Array = []) -> void:
+	for k in loops:
+		if not k in keep:
+			loops[k].stop()
 
 
 # ================================================================ blocos de síntese

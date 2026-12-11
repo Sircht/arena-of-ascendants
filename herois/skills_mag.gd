@@ -24,7 +24,7 @@ static func basic_shard(g, m) -> void:
 	m.lmv = 0.6
 	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
 	g.shoot(m, S, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
-	g.sfx.play("frost")
+	g.sfx.play("mag_estilhaco")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
 	g.fx.anim("rajada_gelo", m.x + cos(m.f) * 46.0, m.y - 14.0 + sin(m.f) * 30.0, 90.0, {"rot": m.f, "fps": 24.0})
 
@@ -38,7 +38,7 @@ static func q_lance(g, m) -> void:
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.4)
 	g.shoot(m, S, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
 		"vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
-	g.sfx.play("icecast")
+	g.sfx.play("mag_lanca")
 	g.fx.ring(m.x, m.y + 14.0, 40.0, COL, 0.3, 3.0)
 	g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 8, 160.0, 0.3, 2.5, 0.0, m.f, 1.2)
 
@@ -61,7 +61,7 @@ static func e_wall(g, m) -> void:
 		g.fx.burst(wx, wy, COL, 6, 120.0, 0.4, 2.5, -60.0, -PI * 0.5, 1.0)
 	g.fx.ring(t.x, t.y, 70.0, COL, 0.4, 4.0)
 	g.fx.anim("muro_gelo_surge", t.x, t.y + 16.0, n * 26.0 + 50.0, {"anchor": "b", "fps": 14.0})
-	g.sfx.play("wall")
+	g.sfx.play("mag_muralha")
 
 
 # ---- R: Zero Absoluto (zona gigante: dano por tick, lentidão e Frio até congelar)
@@ -76,7 +76,9 @@ static func r_zero(g, m) -> void:
 		"dur": S.get("duracao", 5.0), "tick": S.get("tick", 0.5),
 		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "fx": "zone", "snd": "zero",
 		"vfx_loop": {"nm": "espada_gelo", "w": S.get("raio", 150.0) * 1.7, "anchor": "b", "oy": 14.0, "fps": 10.0, "loop_from": 3, "loop_to": 4}})
+	g.sfx.play("zero")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("mag", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.45, 5.0)
 	g.fx.anim("anel_gelo", t.x, t.y, S.get("raio", 150.0) * 2.2, {"squash": 0.55, "under": true, "fps": 12.0, "delay": S.get("atraso", 0.5) * 0.6})
 

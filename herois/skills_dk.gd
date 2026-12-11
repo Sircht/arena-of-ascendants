@@ -27,7 +27,7 @@ static func basic_orbs(g, m) -> void:
 	g.set_sp(m, ["atk1", "atk2", "atk3", "atk4", "atk5"], 0.28)
 	g.shoot(m, S, m.f, {"col": COL, "tex": "orb", "tsize": 30.0, "spin": 1.0, "vfx": "orbe_roxo", "vfx_w": 58.0,
 		"vfx_hit": {"nm": "explosao_roxa", "w": 96.0, "oy": -10.0, "fps": 22.0}}, "b")
-	g.sfx.play("orb")
+	g.sfx.play("dk_orbe")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 6, 150.0, 0.25, 2.5, 0.0, m.f, 0.9)
 
 
@@ -39,8 +39,8 @@ static func q_chain(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.35)
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
-		"tex": "beam", "tsize": 74.0, "hitsnd": "chain"}, "q")
-	g.sfx.play("chain")
+		"tex": "beam", "tsize": 74.0, "hitsnd": "dk_corrente_puxa"}, "q")
+	g.sfx.play("dk_corrente")
 	g.fx.anim("correntes", m.x + cos(m.f) * 70.0, m.y - 14.0 + sin(m.f) * 46.0, 120.0, {"rot": m.f - PI * 0.25, "fps": 16.0})
 	g.fx.sprite("chain", m.x + cos(m.f) * 62.0, m.y - 8.0 + sin(m.f) * 62.0, 130.0, 0.28, m.f - 0.35)
 	g.fx.add_shake(2.5)
@@ -82,7 +82,7 @@ static func e_rift(g, m) -> void:
 		g.set_sp(m, ["step4", "step5"], 0.18)
 		g.fx.sprite("circle", t.x, t.y, 80.0, 0.4, 0.0, 3.0, 0.7, true)
 		g.fx.burst(t.x, t.y, COL, 12, 160.0, 0.4, 2.5, -40.0)
-		g.sfx.play("portal")
+		g.sfx.play("dk_marca_loop", -6.0, 1.0)
 
 
 # ---- R: Eclipse (buraco negro: suga os inimigos e explode, atordoando)
@@ -99,7 +99,9 @@ static func r_eclipse(g, m) -> void:
 		"snd": "blackhole", "decal": "circle", "spin": 1.2,
 		"vfx_loop": {"nm": "buraco_negro", "w": S.get("raio", 120.0) * 1.6, "oy": -30.0, "fps": 10.0, "loop_from": 1, "loop_to": 2},
 		"vfx_end": {"nm": "explosao_roxa", "w": S.get("raio", 120.0) * 2.8, "oy": -30.0, "fps": 18.0}})
+	g.sfx.play("blackhole")
 	g.sfx.play("ultcast")
+	g.sfx.play_voice("dk", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 80.0, COL, 0.5, 5.0)
 	g.fx.screen(DARK, 0.3)
 
@@ -117,5 +119,5 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.2
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
-	g.sfx.play("shadow")
+	g.sfx.play("dk_nevoa")
 	g.fx.burst(m.x, m.y - 10.0, COL, 16, 240.0, 0.4, 3.0)
