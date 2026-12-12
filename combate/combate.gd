@@ -147,13 +147,13 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		if t.hp <= 0.0:
 			t.hp = t.maxhp
 	# Brom: a Fúria (barra da ult) enche mais rápido batendo e apanhando; transformado, não enche
-	var fury_t := float(g.BAL.get("brom", {}).get("furia_ganho", 1.6)) * (1.0 + g.modv(t, "furia_ganho")) if t.cls == "brom" else 1.0
+	var fury_t: float = float(g.BAL.get("brom", {}).get("furia_ganho", 1.6)) * (1.0 + g.modv(t, "furia_ganho")) if t.cls == "brom" else 1.0
 	if t.rage_t <= 0.0:
 		t.ult = minf(100.0, t.ult + n * g.gv("ult_por_dano_recebido", 2.4) * fury_t)
 	# o dano da própria ultimate não enche a ult de quem usou
 	if s != null:
 		if o.get("src", "") != "r":
-			var fury_s := float(g.BAL.get("brom", {}).get("furia_ganho", 1.6)) * (1.0 + g.modv(s, "furia_ganho")) if s.cls == "brom" else 1.0
+			var fury_s: float = float(g.BAL.get("brom", {}).get("furia_ganho", 1.6)) * (1.0 + g.modv(s, "furia_ganho")) if s.cls == "brom" else 1.0
 			if s.rage_t <= 0.0:
 				s.ult = minf(100.0, s.ult + n * g.gv("ult_por_dano_causado", 1.8) * (1.0 + g.modv(s, "ult")) * fury_s)
 		# cartas: roubo de vida e espinhos (devolve parte do dano a quem bateu)
