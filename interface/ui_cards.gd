@@ -275,6 +275,45 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 			g.draw_colored_polygon(pts, col)
 
 
+# ---------------------------------------------------------------- arte das cartas (pixel art)
+# Arte própria de cada carta em assets/ui/cartas/<id>.png (512x512, grade 128, fundo transparente).
+# Sem o arquivo (ex.: PR ainda sem o upload dos PNGs) cai no ícone genérico do campo "icone",
+# então o jogo roda igual antes e depois do upload — só ganha a arte quando o PNG chega.
+static var _arte_cache := {}
+
+
+static func arte_carta(id: String) -> Texture2D:
+	if id == "":
+		return null
+	if not _arte_cache.has(id):
+		var path := "res://assets/ui/cartas/%s.png" % id
+		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
+		if t == null and FileAccess.file_exists(path):
+			# arquivo ainda não importado pelo editor: lê o PNG direto (mesmo truque do mundo/fx.gd)
+			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+			if img != null and not img.is_empty():
+				t = ImageTexture.create_from_image(img)
+		_arte_cache[id] = t
+	return _arte_cache[id]
+
+
+# Desenha a arte da carta centrada, com "tamanho" de lado. Devolve false se a carta não tem arte.
+static func desenhar_arte(g, c: Dictionary, centro: Vector2, tamanho: float, alfa: float = 1.0) -> bool:
+	var tex := arte_carta(str(c.get("id", "")))
+	if tex == null:
+		return false
+	g.draw_texture_rect(tex, Rect2(centro - Vector2(tamanho, tamanho) * 0.5, Vector2(tamanho, tamanho)),
+		false, Color(1, 1, 1, alfa))
+	return true
+
+
+# Ícone pequeno da carta (HUD, build, placar, pódio): arte se existir, senão o ícone genérico.
+# "s" segue a escala do icon() genérico; a arte entra um pouco maior para caber na caixinha.
+static func icon_carta(g, c: Dictionary, centro: Vector2, s: float, col: Color) -> void:
+	if not desenhar_arte(g, c, centro, s * 2.6, col.a):
+		icon(g, str(c.get("icone", "estrela")), centro, s, col)
+
+
 # coroa em cima do nome de quem lidera (coordenadas de tela)
 static func crown_mark(g, c: Vector2) -> void:
 	var b := sin(Time.get_ticks_msec() / 260.0) * 1.5
@@ -507,7 +546,7 @@ static func _rivais(g, a: float) -> void:
 		g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), ca(col, k))
 		UI.portrait(g, m.cls, Rect2(row.position.x + 6, ry + 2, 17, 17), false, k)
 		UI.text(g, "%dº %s" % [g.ffa_rank(m), m.pname], Vector2(row.position.x + 28, ry + 15), 11, Color(0.85, 0.9, 0.9, k), HORIZONTAL_ALIGNMENT_LEFT, 78.0)
-		icon(g, str(c.get("icone", "estrela")), Vector2(row.position.x + 116, ry + 10.5), 6.0, ca(fcol.lightened(0.3), k))
+		icon_carta(g, c, Vector2(row.position.x + 116, ry + 10.5), 6.0, ca(fcol.lightened(0.3), k))
 		UI.text(g, str(c.get("nome", "")), Vector2(row.position.x + 127, ry + 15), 11, ca(col.lightened(0.25), k), HORIZONTAL_ALIGNMENT_LEFT, 106.0)
 
 
@@ -597,8 +636,10 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		var py := art.end.y - fposmod(ms * (14.0 + fposmod(sd, 9.0)) + sd * 11.0, art.size.y)
 		g.draw_rect(Rect2(px, py, 2, 2), Color(fcol.r, fcol.g, fcol.b, 0.5 * al))
 	var bob := sin(ms * 2.2 + i) * (3.0 if hover else 1.5)
-	icon(g, str(c.get("icone", "estrela")), ac + Vector2(2, 3 + bob), 30.0, Color(0, 0, 0, 0.5 * al))
-	icon(g, str(c.get("icone", "estrela")), ac + Vector2(0, bob), 30.0, Color(fcol.lightened(0.35).r, fcol.lightened(0.35).g, fcol.lightened(0.35).b, al))
+	# arte própria da carta (assets/ui/cartas/<id>.png); sem arquivo, ícone genérico como antes
+	if not desenhar_arte(g, c, ac + Vector2(0, bob), 104.0, al):
+		icon(g, str(c.get("icone", "estrela")), ac + Vector2(2, 3 + bob), 30.0, Color(0, 0, 0, 0.5 * al))
+		icon(g, str(c.get("icone", "estrela")), ac + Vector2(0, bob), 30.0, Color(fcol.lightened(0.35).r, fcol.lightened(0.35).g, fcol.lightened(0.35).b, al))
 	g.draw_rect(art, Color(fcol.r, fcol.g, fcol.b, 0.45 * al), false, 1.0)
 	# topo: raridade com gemas
 	var gems := rar_gems(rar)
@@ -732,7 +773,7 @@ static func _build(g, me, box: Rect2) -> void:
 		outline(g, shp, Color(col, 0.8), 1.0)
 		if lv > 1:
 			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, cr.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
-		icon(g, str(cd.get("icone", "estrela")), cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
+		icon_carta(g, cd, cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
 		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0 if lv <= 1 else 60.0)
 
 
