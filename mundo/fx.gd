@@ -27,7 +27,7 @@ var lights: Array = []   # clarão de luz no chão no momento do impacto
 # Arte PRÓPRIA fica em assets/vfx/proprios/ (proprios.json) e tem prioridade.
 # Arte de TERCEIROS (assets/vfx/terceiros/) é só PLACEHOLDER, sem licença: antes de lançar,
 # troque cada uma por arte própria com o mesmo nome em proprios/, ou desligue aqui:
-const USE_THIRD_PARTY := true
+const USE_THIRD_PARTY := false
 const VFX_OWN_DIR := "res://assets/vfx/proprios/"
 const VFX_DIR := "res://assets/vfx/terceiros/"
 var vfx_meta := {}
