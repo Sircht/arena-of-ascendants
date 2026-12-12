@@ -1,0 +1,429 @@
+extends Node3D
+# JOGO NO MAPA BASE 3D — a simulação de combate de main.gd roda por baixo (menu,
+# HUD, cartas, rede iguais) e esta cena desenha a cidade-templo de Pedraluz em 3D:
+# prédios com telhado, lutadores em sprite billboard, fog de linha de visão
+# (não se vê inimigo atrás de parede), zona retangular de tinta fechando as ruas.
+# Abra arena3d/jogo_base.tscn e aperte F6. O desenho do mapa mora em mapa_base.gd.
+
+const MAPA := preload("res://arena3d/mapa_base.gd")
+const PPM := 24.0                    # pixels da simulação por metro
+const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
+const INCLINACAO := 38.0             # graus da câmera
+const TAM_CAMERA := 14.0             # altura da vista ortográfica (m)
+const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
+const ALFA_NUNCA := 0.72             # fog: lugar nunca visto
+const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
+
+var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
+var sim
+var cam: Camera3D
+var cam_alvo := Vector3.ZERO
+var corpos: Array = []
+var gelo_pool: Array = []
+var _tex := {}
+# fog de linha de visão
+var _fog_cols := 0
+var _fog_lins := 0
+var _fog_alfa: Array = []    # alfa atual de cada célula
+var _fog_alvo: Array = []    # alfa desejado
+var _fog_visto: Array = []   # já foi visto alguma vez
+var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
+var _fog_t := 0.0
+# zona (moldura retangular de tinta)
+var _zona_lados: Array = []
+
+
+func _ready() -> void:
+	mapa = MAPA.new()
+	add_child(mapa)
+	mapa.construir()
+	cam = Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = TAM_CAMERA
+	cam.far = 220.0
+	add_child(cam)
+	for i in range(12):
+		var b := _criar_corpo()
+		b.visible = false
+		corpos.append(b)
+	_criar_fog()
+	_criar_zona()
+	sim = load("res://main.gd").new()
+	sim.render3d = true
+	sim.HALF3D = Vector2(mapa.LARG, mapa.PROF) * 0.5 * PPM   # área andável = retângulo do mapa
+	sim.RAD = sim.HALF3D
+	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
+	sim.spawns_mapa = _pontos_px(mapa.spawns())
+	sim.los_mapa = Callable(self, "_time_enxerga")
+	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
+		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
+	add_child(sim)
+	process_priority = 100   # depois da simulação: desenha o estado já atualizado
+	_atualizar_camera(1.0)
+
+
+func _pontos_px(pontos: Array) -> Array:
+	var out: Array = []
+	for p in pontos:
+		out.append(CENTRO + Vector2(float(p[0]), float(p[1])) * PPM)
+	return out
+
+
+# pixel da simulação -> posição 3D no chão
+func _mundo(x: float, y: float) -> Vector3:
+	return Vector3((x - CENTRO.x) / PPM, 0.0, (y - CENTRO.y) / PPM)
+
+
+func _metros(m) -> Vector2:
+	return Vector2((m.x - CENTRO.x) / PPM, (m.y - CENTRO.y) / PPM)
+
+
+# ------------------------------------------------------------------ fog: quem enxerga quem
+# Ligado em sim.los_mapa: main.gd (seen_by) só mostra o inimigo se isto der true.
+# Vale para o jogador (corpo, barra de vida, seta fora da tela) e para os bots
+# (não miram através de parede). Apanhar/bater revela por reveal_t (combate.gd),
+# e bem de perto (2,6 m) sempre se percebe o inimigo.
+func _time_enxerga(time: int, o) -> bool:
+	var alvo := _metros(o)
+	var raio := float(sim.gv("visao_raio", 460.0)) / PPM
+	for a in sim.P:
+		if a.team != time or a.hp <= 0.0:
+			continue
+		var de := _metros(a)
+		var d := de.distance_to(alvo)
+		if d < 2.6 or (d <= raio and mapa.linha_visao_livre(de, alvo)):
+			return true
+	return false
+
+
+var _fog_img: Image
+var _fog_tex: ImageTexture
+
+
+func _criar_fog() -> void:
+	_fog_cols = int(mapa.LARG / CELULA_FOG)
+	_fog_lins = int(mapa.PROF / CELULA_FOG)
+	for l in range(_fog_lins):
+		for c in range(_fog_cols):
+			_fog_alfa.append(ALFA_NUNCA)
+			_fog_alvo.append(ALFA_NUNCA)
+			_fog_visto.append(false)
+			_fog_mostrado.append(ALFA_NUNCA)
+	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
+	_fog_img.fill(Color(0.05, 0.06, 0.16, ALFA_NUNCA))
+	_fog_tex = ImageTexture.create_from_image(_fog_img)
+	var sh := Shader.new()
+	sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, cull_disabled;\nuniform sampler2D fog_tex : filter_linear;\nvoid fragment() { vec4 t = texture(fog_tex, UV); ALBEDO = t.rgb; ALPHA = t.a; }"
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	mat.set_shader_parameter("fog_tex", _fog_tex)
+	mat.render_priority = 2
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(mapa.LARG, mapa.PROF)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(0, 0.18, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _centro_celula(c: int, l: int) -> Vector2:
+	return Vector2(-mapa.LARG * 0.5 + (c + 0.5) * CELULA_FOG,
+		-mapa.PROF * 0.5 + (l + 0.5) * CELULA_FOG)
+
+
+# recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
+func _passo_fog() -> void:
+	if sim.P.is_empty():
+		return
+	var time: int = sim.P[0].team
+	var olhos: Array = []
+	for a in sim.P:
+		if a.team == time and a.hp > 0.0:
+			olhos.append(_metros(a))
+	var raio := float(sim.gv("visao_raio", 460.0)) / PPM
+	var i := 0
+	for l in range(_fog_lins):
+		for c in range(_fog_cols):
+			var centro := _centro_celula(c, l)
+			var visivel := false
+			for olho in olhos:
+				var d: float = (olho as Vector2).distance_to(centro)
+				if d < 3.0 or (d <= raio and mapa.linha_visao_livre(olho, centro)):
+					visivel = true
+					break
+			if visivel:
+				_fog_visto[i] = true
+				_fog_alvo[i] = 0.0
+			else:
+				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
+			i += 1
+
+
+func _suavizar_fog(dt: float) -> void:
+	var k := minf(1.0, dt * 9.0)
+	var mudou := false
+	for l in range(_fog_lins):
+		for c in range(_fog_cols):
+			var i := l * _fog_cols + c
+			_fog_alfa[i] = lerpf(float(_fog_alfa[i]), float(_fog_alvo[i]), k)
+			if absf(float(_fog_alfa[i]) - float(_fog_mostrado[i])) > 0.004:
+				_fog_mostrado[i] = _fog_alfa[i]
+				_fog_img.set_pixel(c, l, Color(0.05, 0.06, 0.16, float(_fog_alfa[i])))
+				mudou = true
+	if mudou:
+		_fog_tex.update(_fog_img)
+
+
+# ------------------------------------------------------------------ zona de tinta
+func _criar_zona() -> void:
+	# parede de tinta sumi-e: pinceladas verticais que somem no topo, fio dourado na base
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = _textura_zona()
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.render_priority = 3
+	for i in range(4):
+		var mi := MeshInstance3D.new()
+		var q := QuadMesh.new()
+		q.size = Vector2(1.0, 2.6)
+		mi.mesh = q
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.visible = false
+		if i >= 2:
+			mi.rotation_degrees.y = 90.0
+		add_child(mi)
+		_zona_lados.append(mi)
+
+
+func _textura_zona() -> ImageTexture:
+	var w := 256
+	var h := 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 777
+	var alturas: Array = []
+	for x in range(w):
+		alturas.append(0.55 + 0.4 * absf(sin(x * 0.11)) * rng.randf_range(0.7, 1.0))
+	for y in range(h):
+		var v := 1.0 - float(y) / h   # 1 na base, 0 no topo
+		for x in range(w):
+			var pincel := 0.75 + 0.25 * sin(x * 1.7)
+			var a := clampf((float(alturas[x]) - (1.0 - v)) * 3.0, 0.0, 1.0) * pincel
+			var cor := Color(0.16, 0.08, 0.34, a * 0.88)
+			if v > 0.93:
+				cor = Color(1.0, 0.78, 0.3, 0.95)   # fio dourado onde a tinta toca o chão
+			img.set_pixel(x, y, cor)
+	return ImageTexture.create_from_image(img)
+
+
+func _atualizar_zona() -> void:
+	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"] \
+		and sim.zone_k < 0.995
+	var hx: float = mapa.LARG * 0.5 * sim.zone_k
+	var hz: float = mapa.PROF * 0.5 * sim.zone_k
+	var lados := [
+		[Vector3(0, 1.3, -hz), hx * 2.0],
+		[Vector3(0, 1.3, hz), hx * 2.0],
+		[Vector3(-hx, 1.3, 0), hz * 2.0],
+		[Vector3(hx, 1.3, 0), hz * 2.0],
+	]
+	for i in range(4):
+		var mi: MeshInstance3D = _zona_lados[i]
+		mi.visible = mostrar
+		mi.position = lados[i][0]
+		mi.scale = Vector3(float(lados[i][1]), 1.0, 1.0)
+
+
+# ------------------------------------------------------------------ loot nos distritos
+# Os buffs da simulação nascem em 3 pontos do balance.json; aqui eles moram nos
+# pontos de loot do mapa (santuário, mercado, pátio...), para premiar explorar.
+# Pontos que faltam são criados com o mesmo formato; o resto (tipo sorteado,
+# respawn, coleta) continua sendo da simulação.
+func _garantir_loot() -> void:
+	var pontos: Array = mapa.loot()
+	if sim.buffs.size() < pontos.size():
+		var t0 := float(sim.buffs_cfg().get("primeiro_spawn", 10.0))
+		while sim.buffs.size() < pontos.size():
+			sim.buffs.append({"tipo": "", "x": 0.0, "y": 0.0, "t": t0, "ativo": false})
+	for i in range(pontos.size()):
+		var q := CENTRO + Vector2(float(pontos[i][0]), float(pontos[i][1])) * PPM
+		sim.buffs[i]["x"] = q.x
+		sim.buffs[i]["y"] = q.y
+
+
+# ------------------------------------------------------------------ câmera e corpos
+func _lutando() -> bool:
+	return (sim.state == "play" or sim.state == "over") and sim.P.size() >= 2
+
+
+func _quem_segue():
+	var p0 = sim.P[0]
+	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3"]:
+		return sim.spect_target()
+	return p0
+
+
+func _atualizar_camera(dt: float) -> void:
+	var alvo := Vector3.ZERO
+	var zoom := 1.0
+	if _lutando():
+		var quem = _quem_segue()
+		alvo = _mundo(quem.x, quem.y)
+		# puxa um pouco para o inimigo visível mais perto (nunca para quem está no fog)
+		var melhor := INF
+		var puxar := Vector3.ZERO
+		for o in sim.P:
+			if o.team != quem.team and o.hp > 0.0 and sim.seen_by(quem.team, o):
+				var d: float = Vector2(o.x - quem.x, o.y - quem.y).length()
+				if d < melhor:
+					melhor = d
+					puxar = _mundo(o.x, o.y)
+		if melhor < 520.0:
+			alvo = alvo.lerp(puxar, 0.28)
+		zoom = sim.fx.zoom
+		if zoom > 1.01:
+			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
+				clampf((zoom - 1.0) / 0.4, 0.0, 1.0) * 0.85)
+	alvo.x = clampf(alvo.x, -mapa.LARG * 0.5 + 6.0, mapa.LARG * 0.5 - 6.0)
+	alvo.z = clampf(alvo.z, -mapa.PROF * 0.5 + 5.0, mapa.PROF * 0.5 - 5.0)
+	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * 5.0))
+	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
+	cam.size = TAM_CAMERA / (zoom * sim.view_zoom)
+	var pr := deg_to_rad(INCLINACAO)
+	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
+	cam.look_at(cam_alvo, Vector3.UP)
+	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
+	cam.h_offset = -tremor.x * 0.6
+	cam.v_offset = tremor.y * 0.6
+
+
+func _criar_corpo() -> Node3D:
+	var corpo := Node3D.new()
+	add_child(corpo)
+	var sp := Sprite3D.new()
+	sp.name = "Sprite"
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.shaded = true
+	sp.double_sided = true
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	corpo.add_child(sp)
+	var anel := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.55
+	tor.outer_radius = 0.66
+	anel.mesh = tor
+	anel.scale = Vector3(1, 0.06, 1)
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	anel.material_override = rm
+	anel.position = Vector3(0, 0.07, 0)
+	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corpo.add_child(anel)
+	return corpo
+
+
+func _textura(cls: String, nome: String) -> Texture2D:
+	var chave := cls + "/" + nome
+	if not _tex.has(chave):
+		_tex[chave] = load("res://assets/%s/%s.png" % [cls, nome])
+	return _tex[chave]
+
+
+func _sincronizar_corpo(corpo: Node3D, m) -> void:
+	var sp: Sprite3D = corpo.get_node("Sprite")
+	var nome: String = sim.sprite_name(m)
+	var tex := _textura(m.cls, nome)
+	if tex != null:
+		sp.texture = tex
+		sp.offset = Vector2(0, tex.get_height() * 0.5)
+		sp.pixel_size = 1.95 / sim.sprite_ref(m.cls, nome)   # herói com ~1,95 m
+		sp.flip_h = cos(m.f) < 0.0
+	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
+	if m.frz > 0.0:
+		mod = Color(0.7, 0.9, 1.0, 1.0)
+	if m.flash > 0.0:
+		mod = Color(3.0, 3.0, 3.0, mod.a)
+	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
+		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	sp.modulate = mod
+	var sx := 1.0
+	var sy := 1.0
+	if m.dash > 0.0:
+		sx = 1.2
+		sy = 0.88
+	elif m.seq_left > 0.0 and m.seq_t > 0.0:
+		var k := sin((1.0 - m.seq_left / m.seq_t) * PI)
+		sx = 1.0 + 0.14 * k
+		sy = 1.0 - 0.07 * k
+	elif m.hp > 0.0:
+		sy = 1.0 + 0.02 * sin(m.anim * 3.0)
+	sp.scale = Vector3(sx, sy, 1.0)
+	var anel: MeshInstance3D = corpo.get_child(1)
+	(anel.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
+	anel.visible = m.hp > 0.0
+
+
+# muralhas de gelo do Thalion viram blocos 3D
+func _sincronizar_gelo() -> void:
+	var paredes: Array = sim.walls
+	while gelo_pool.size() < paredes.size():
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(1.1, 1.7, 1.1)
+		mi.mesh = bm
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.65, 0.9, 1.0, 0.8)
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.emission_enabled = true
+		mat.emission = Color(0.4, 0.75, 1.0)
+		mat.emission_energy_multiplier = 0.4
+		mi.material_override = mat
+		add_child(mi)
+		gelo_pool.append(mi)
+	for i in range(gelo_pool.size()):
+		var mi: MeshInstance3D = gelo_pool[i]
+		mi.visible = i < paredes.size()
+		if mi.visible:
+			mi.position = _mundo(float(paredes[i]["x"]), float(paredes[i]["y"])) + Vector3(0, 0.85, 0)
+
+
+func _process(dt: float) -> void:
+	# load_arena pode resetar RAD; o mapa base manda no tamanho
+	sim.HALF3D = Vector2(mapa.LARG, mapa.PROF) * 0.5 * PPM
+	sim.RAD = sim.HALF3D
+	_atualizar_camera(dt)
+	_atualizar_zona()
+	if not _lutando():
+		sim.transform = Transform2D.IDENTITY
+		for corpo in corpos:
+			corpo.visible = false
+		for gelo in gelo_pool:
+			gelo.visible = false
+		return
+	_garantir_loot()
+	# mapeamento exato chão da simulação -> tela (câmera ortográfica = transformação afim)
+	var o := cam.unproject_position(_mundo(0, 0))
+	var ax := cam.unproject_position(_mundo(100, 0)) - o
+	var ay := cam.unproject_position(_mundo(0, 100)) - o
+	sim.transform = Transform2D(ax / 100.0, ay / 100.0, o)
+	for i in range(corpos.size()):
+		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
+			and sim.seen_by(sim.P[0].team, sim.P[i])
+		corpos[i].visible = mostrar
+		if mostrar:
+			_sincronizar_corpo(corpos[i], sim.P[i])
+	_sincronizar_gelo()
+	mapa.atualizar_fade(_metros(_quem_segue()), dt)
+	_fog_t -= dt
+	if _fog_t <= 0.0:
+		_fog_t = 0.1
+		_passo_fog()
+		_suavizar_fog(0.1)
