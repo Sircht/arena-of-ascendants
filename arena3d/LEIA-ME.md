@@ -1,4 +1,17 @@
-# Mapa base 3D — Cidade-templo de Pedraluz
+# Mapa base 3D — Ilha-Templo v2 (padrão) e Cidade-templo de Pedraluz
+
+**Mapa padrão: Ilha-Templo v2** (`mapa_ilha.gd`, 66 × 54 m), feita para jogar
+como os mapas do BAPBAP do reel de referência: ilha com borda caindo no vazio,
+dois canais com 3 pontes cada (pontes desencontradas, sem corredor reto),
+Santuário no centro com a Fonte Rúnica e 4 biomas com papéis diferentes:
+Bosque (NO, campo de cobertura com moitas), Geleira (NE, platô aberto),
+Ruínas (SO, labirinto de salas) e Forja (SE, vila de prédios pequenos).
+Moitas verde-limão escondem quem está dentro (regra das moitas do `main.gd`).
+Ainda é só cenário: encher/secar os canais, lava dando dano, o Mirante
+revelando e a alavanca do Cais **não** estão ligados.
+
+Para jogar na Pedraluz antiga: rode com `-- --pedraluz` (ex.:
+`godot --path . arena3d/jogo_base.tscn -- --pedraluz`). Ela continua descrita abaixo.
 
 O mapa onde o jogo acontece: arena 3D grande (90 × 64 m) de exploração, inspirada
 na complexidade do BAPBAP (quarteirões, becos, pátios, cobertura, distritos), mas
@@ -24,6 +37,11 @@ funcionam dentro da cena). Rode `ferramentas/testar.bat` (precisa mostrar
 - `jogo_base.gd` — a integração: cria a simulação em modo `render3d`, converte os
   sólidos em obstáculos, câmera inclinada que segue o jogador, corpos em sprite
   billboard, fog, zona de tinta e loot nos distritos.
+- `mapa_ilha.gd` — a Ilha-Templo v2. Herda de `mapa_base.gd` e só troca as
+  tabelas (`ILHA_SOLIDOS`, `ILHA_MOITAS`, `ILHA_LOOT`, `ILHA_SPAWNS`, `CANAIS`,
+  `PONTES`), o chão pintado por bioma e o vazio em volta. **Para mudar a ilha,
+  edite as tabelas no topo desse arquivo.** Os 2 primeiros spawns são os dos
+  times (1x1/3x3).
 - `jogo_base.tscn` — a cena para abrir e apertar F6.
 
 ## O mapa
@@ -59,9 +77,22 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
 - Raio de visão: `visao_raio` do `data/balance.json` (460 px ≈ 19 m), contado de
   qualquer aliado vivo. Bem de perto (2,6 m) sempre se percebe o inimigo.
 - Bater ou apanhar revela por ~1 s (`reveal_t`, que já existia para as moitas).
-- O chão fora da visão escurece numa grade de células de 2 m (atualizada 10×/s):
-  nunca visto = tinta forte; já explorado = tinta fraca. Telhados continuam
-  visíveis como silhueta, para o jogador se orientar.
+- O chão fora da visão escurece numa grade de células de 1,5 m (atualizada 10×/s),
+  no estilo do BAPBAP (`shaders/fog_reel.gdshader`): nunca fica preto, perde cor,
+  escurece e ganha uma trama de pontos fixa na tela. Nunca visto = forte; já
+  explorado = fraco. Telhados continuam visíveis como silhueta, para se orientar.
+- Até `VISAO_PERTO` (4 m, em `jogo_base.gd`) sempre se vê, mesmo sem linha de visão.
+
+## Câmera (estilo BAPBAP)
+
+- Ortográfica, 60° abaixo do horizonte, ~29 m de largura no zoom padrão (`INCLINACAO`,
+  `TAM_CAMERA` em `jogo_base.gd`). A rodinha só ajusta ±15% (`ZOOM_FAIXA`).
+- A câmera anda até 3 m na direção da mira (`OLHAR_MIRA`, `OLHAR_MAX`).
+- Herói em sprite: billboard virado para a câmera, altura aparente `ALTURA_SPRITE`
+  (~7-8% da altura da tela, como no BAPBAP).
+- Indicadores (main.gd): a sua mira é branca (cinza se em recarga); o aviso de área
+  inimiga é vermelho, com o recheio crescendo até a borda.
+- Prints sem jogar: `godot --path . -s res://ferramentas/print_arena3d.gd -- <pasta> [herói]`.
 - Telhado/parede entre a câmera e o jogador fica translúcido; o teto da
   biblioteca some quando o jogador entra nela.
 

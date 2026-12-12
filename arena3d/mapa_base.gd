@@ -233,6 +233,16 @@ const SPAWNS := [
 	[-13.5, 4.2],
 ]
 
+# O mapa que o jogo usa lê estas variáveis (não as constantes): outro mapa pode estender
+# este arquivo e trocar as tabelas no _init (ex.: arena3d/mapa_ilha.gd).
+var larg: float = LARG
+var prof: float = PROF
+var solidos: Array = SOLIDOS
+var props: Array = PROPS
+var pontos_loot: Array = LOOT
+var pontos_spawn: Array = SPAWNS
+var moitas: Array = []      # [x, z, largura, profundidade] (metros): quem está dentro some para o inimigo
+
 var altos: Array = []       # Rect2 (metros) dos sólidos que bloqueiam a visão
 var _fade: Array = []       # {mat, rect, alfa}: telhados/paredes que somem p/ não esconder o jogador
 var _tex := {}
@@ -240,17 +250,27 @@ var _mats := {}
 
 
 func loot() -> Array:
-	return LOOT
+	return pontos_loot
 
 
 func spawns() -> Array:
-	return SPAWNS
+	return pontos_spawn
+
+
+# moitas no formato que main.gd (bush_at) entende: {r (px), tipo "moita"}
+func moitas_obs(ppm: float, centro: Vector2) -> Array:
+	var out: Array = []
+	for m in moitas:
+		var c := centro + Vector2(float(m[0]), float(m[1])) * ppm
+		var tam := Vector2(float(m[2]), float(m[3])) * ppm
+		out.append({"r": Rect2(c - tam * 0.5, tam), "h": 30.0, "tipo": "moita", "solido": false})
+	return out
 
 
 # obstáculos da simulação (Rect2 em pixels), a partir dos sólidos
 func retangulos_obstaculo(ppm: float, centro: Vector2) -> Array:
 	var out: Array = []
-	for s in SOLIDOS:
+	for s in solidos:
 		var c := centro + Vector2(float(s[0]), float(s[1])) * ppm
 		out.append(Rect2(c - Vector2(float(s[2]), float(s[3])) * ppm * 0.5,
 			Vector2(float(s[2]), float(s[3])) * ppm))
@@ -311,9 +331,9 @@ func construir() -> void:
 	# chão base (tinta/grama escura fora das ruas) + manchas de chão por distrito
 	_caixa(Vector3(LARG + 3, 1, PROF + 3), Vector3(0, -0.52, 0), "pedra_media")
 	_chao_unificado()
-	for s in SOLIDOS:
+	for s in solidos:
 		_solido(s)
-	for p in PROPS:
+	for p in props:
 		_prop(float(p[0]), float(p[1]), str(p[2]))
 
 
