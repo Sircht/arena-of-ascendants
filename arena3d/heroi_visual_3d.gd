@@ -1,0 +1,357 @@
+extends Node3D
+# BONECO 3D DE UM LUTADOR — troca o sprite billboard pelo modelo GLB animado (Valeron, Brom...).
+#
+# Regra de ouro: este nó SÓ DESENHA. Quem decide golpe, dano, posição e estado é a simulação
+# (main.gd + herois/skills_*.gd + combate/). Aqui a gente lê os campos do lutador (Fighter) e
+# escolhe a animação. Como esses campos já vão no snapshot da rede, o convidado anima igual
+# ao anfitrião sem nenhuma mensagem nova.
+#
+# Sincronia de golpe: a skill chama g.set_sp(m, quadros, tempo) e g.add_area({"delay": ...}).
+# O main.gd guarda o delay do 1º golpe em m.seq_hit. Aqui a animação do golpe é acelerada ou
+# freada para que o FRAME DE IMPACTO do clipe (data/herois_3d.json -> "impacto") caia
+# exatamente quando o dano entra. Mudou o delay no balance? A animação acompanha sozinha.
+#
+# Onde mudar: modelo, clipes, impacto e escala ficam em data/herois_3d.json (sem código).
+# Sem GLB (ou GLB sem o clipe), configurar() devolve false e o jogo continua com o sprite.
+
+const CONFIG := "res://data/herois_3d.json"
+const MISTURA := 0.12            # s de transição entre animações (crossfade)
+const MISTURA_GOLPE := 0.05      # golpe entra rápido: leitura de combate em primeiro lugar
+const PPM := 24.0                # pixels da simulação por metro (mesmo de jogo_base.gd)
+const VEL_MIN := 0.5             # limites de aceleração de um golpe (abaixo/acima disso, corta o começo do clipe)
+const VEL_MAX := 3.0
+
+static var _cfg := {}            # data/herois_3d.json (lido uma vez)
+static var _cenas := {}          # caminho -> PackedScene ou Node (cache de modelos)
+static var forcar := {}          # classe -> caminho de GLB que passa na frente do JSON (prova rápida, prints)
+
+var cls := ""
+var cfg := {}                    # bloco do herói no JSON
+var modelo: Node3D               # a cena do GLB instanciada
+var ap: AnimationPlayer
+var malhas: Array = []           # MeshInstance3D do modelo (piscar, transparência)
+var _brilho: StandardMaterial3D  # camada branca do "piscar ao levar dano"
+var clipe := ""                  # animação tocando agora
+var estado := ""                 # nome lógico (idle, run, golpe:atk1...) — usado nos testes
+var velocidade := 1.0            # velocidade do clipe atual
+var _seq_ref: Array = []         # sequência de golpe que já começou (para não reiniciar)
+var _seq_left_ant := 0.0
+var _yaw := 0.0
+
+
+# ------------------------------------------------------------------ montagem
+static func config() -> Dictionary:
+	if _cfg.is_empty() and FileAccess.file_exists(CONFIG):
+		var d = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
+		_cfg = d if d is Dictionary else {}
+	return _cfg
+
+
+## Esvazia o cache de modelos (testes; ou depois de trocar um GLB com o jogo aberto).
+static func limpar_cache() -> void:
+	for k in _cenas:
+		var r = _cenas[k]
+		if r is Node:
+			(r as Node).free()
+	_cenas.clear()
+	_cfg = {}
+
+
+## Tem modelo 3D configurado e existente para esta classe?
+static func tem_modelo(c: String) -> bool:
+	var b: Dictionary = config().get(c, {})
+	var p := str(forcar.get(c, b.get("modelo", "")))
+	return p != "" and (ResourceLoader.exists(p) or FileAccess.file_exists(p))
+
+
+## Carrega o modelo da classe. Devolve false se não deu (o chamador usa o sprite).
+## `caminho` opcional troca o modelo do JSON (testes, ou provar um GLB novo sem mexer no JSON).
+func configurar(c: String, caminho := "") -> bool:
+	if c == cls and modelo != null and caminho == "":
+		return true
+	_limpar()
+	cls = c
+	cfg = config().get(c, {})
+	var p := caminho if caminho != "" else str(forcar.get(c, cfg.get("modelo", "")))
+	if p == "":
+		return false
+	var no := _instanciar(p)
+	if no == null:
+		return false
+	modelo = no
+	add_child(modelo)
+	ap = _achar_player(modelo)
+	if ap == null:
+		push_warning("HeroiVisual3D: %s sem AnimationPlayer (%s)" % [c, p])
+		_limpar()
+		return false
+	# a simulação manda no relógio: avançamos à mão (hitstop e congelado = avançar 0)
+	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	_ajustar_loops()
+	_juntar_malhas(modelo)
+	_normalizar_escala()
+	_brilho = StandardMaterial3D.new()
+	_brilho.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_brilho.albedo_color = Color(1, 1, 1, 0)
+	for mi in malhas:
+		(mi as MeshInstance3D).material_overlay = _brilho
+		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	clipe = ""
+	estado = ""
+	_tocar("idle", _nome_clipe("idle"), true, 1.0, 0.0)
+	return true
+
+
+func _limpar() -> void:
+	if modelo != null:
+		modelo.queue_free()
+	modelo = null
+	ap = null
+	malhas.clear()
+	_seq_ref = []
+	clipe = ""
+	estado = ""
+
+
+func _instanciar(p: String) -> Node3D:
+	# res:// importado pelo Godot (jogo exportado) ou .glb solto (user://, teste, prova rápida do Muse)
+	if not _cenas.has(p):
+		if ResourceLoader.exists(p):
+			_cenas[p] = load(p)
+		elif FileAccess.file_exists(p):
+			var doc := GLTFDocument.new()
+			var st := GLTFState.new()
+			if doc.append_from_file(p, st) != OK:
+				return null
+			_cenas[p] = doc.generate_scene(st)
+		else:
+			return null
+	var r = _cenas[p]
+	if r is PackedScene:
+		return (r as PackedScene).instantiate() as Node3D
+	if r is Node3D:
+		return (r as Node3D).duplicate() as Node3D
+	return null
+
+
+func _achar_player(n: Node) -> AnimationPlayer:
+	if n is AnimationPlayer:
+		return n
+	for c in n.get_children():
+		var a := _achar_player(c)
+		if a != null:
+			return a
+	return null
+
+
+func _juntar_malhas(n: Node) -> void:
+	if n is MeshInstance3D:
+		malhas.append(n)
+	for c in n.get_children():
+		_juntar_malhas(c)
+
+
+# loop ligado nos clipes contínuos (idle, run...) e desligado nos golpes: o GLB do Blender
+# não traz essa informação, então ela fica no JSON ("loop").
+func _ajustar_loops() -> void:
+	var loops: Array = cfg.get("loop", ["idle", "run", "walk", "stun", "block", "charge"])
+	for nome in ap.get_animation_list():
+		var an := ap.get_animation(nome)
+		var logico := _logico_de(nome)
+		an.loop_mode = Animation.LOOP_LINEAR if (logico in loops or nome in loops) else Animation.LOOP_NONE
+
+
+# nome lógico de um clipe (o inverso de "clipes"): "Valeron_Run" -> "run"
+func _logico_de(nome: String) -> String:
+	var cl: Dictionary = cfg.get("clipes", {})
+	for k in cl:
+		if str(cl[k]) == nome:
+			return str(k)
+	return nome
+
+
+# deixa o herói com a altura do JSON e os pés no chão, venha o GLB na escala que vier
+func _normalizar_escala() -> void:
+	var caixa := AABB()
+	var primeira := true
+	for mi in malhas:
+		var m3 := mi as MeshInstance3D
+		if m3.mesh == null:
+			continue
+		var t := _transform_ate(m3, modelo)
+		var b := t * m3.mesh.get_aabb()
+		caixa = b if primeira else caixa.merge(b)
+		primeira = false
+	if primeira or caixa.size.y < 0.001:
+		return
+	var alt := float(cfg.get("altura_m", 1.95))
+	var k := alt / caixa.size.y
+	modelo.scale = Vector3.ONE * k
+	modelo.position.y = -caixa.position.y * k
+
+
+func _transform_ate(n: Node3D, topo: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var p: Node = n
+	while p != null and p != topo:
+		if p is Node3D:
+			t = (p as Node3D).transform * t
+		p = p.get_parent()
+	return t
+
+
+# ------------------------------------------------------------------ escolha da animação
+func _nome_clipe(logico: String) -> String:
+	var cl: Dictionary = cfg.get("clipes", {})
+	var n := str(cl.get(logico, logico))
+	return n if ap != null and ap.has_animation(n) else ""
+
+
+## Clipe do golpe para uma sequência de quadros da skill (ex.: ["atk3", "atk4"]).
+## Procura no JSON "golpes" pelo 1º quadro, depois pelo nome sem número ("atk3" -> "atk").
+func clipe_do_golpe(seq: Array) -> String:
+	if seq.is_empty():
+		return ""
+	var q := str(seq[0])
+	var gl: Dictionary = cfg.get("golpes", {})
+	var sem_num := q.rstrip("0123456789")
+	for chave in [q, sem_num]:
+		if gl.has(chave):
+			var n := str(gl[chave])
+			if ap.has_animation(n):
+				return n
+	for chave in [q, sem_num]:
+		if ap.has_animation(chave):
+			return chave
+	return ""
+
+
+## Em que segundo do clipe está o frame de impacto (JSON "impacto"; sem isso, 40% do clipe).
+func impacto_do_clipe(n: String) -> float:
+	var imp: Dictionary = cfg.get("impacto", {})
+	if imp.has(n):
+		return float(imp[n])
+	var an := ap.get_animation(n)
+	if an.has_marker("hit"):
+		return an.get_marker_time("hit")
+	return an.length * 0.4
+
+
+## Velocidade e ponto de partida do golpe para o impacto cair em `hit` segundos (tempo da simulação).
+## Sem hit (projétil que sai na hora, skill sem área): o clipe inteiro cabe no tempo da sequência.
+## Devolve [velocidade, segundo do clipe onde começar].
+func plano_golpe(n: String, dur_seq: float, hit: float) -> Array:
+	var an := ap.get_animation(n)
+	var comp := maxf(0.01, an.length)
+	if hit < 0.0:
+		return [clampf(comp / maxf(0.05, dur_seq), VEL_MIN, VEL_MAX), 0.0]
+	var h := impacto_do_clipe(n)
+	if hit < 0.01:
+		# sai na hora (tiro): começa um pouquinho antes do impacto, na velocidade normal
+		return [1.0, maxf(0.0, h - 0.04)]
+	var v := clampf(h / hit, VEL_MIN, VEL_MAX)
+	# se bateu no limite, corta o começo do clipe para o impacto ainda cair no lugar certo
+	return [v, maxf(0.0, h - hit * v)]
+
+
+func _tocar(logico: String, n: String, reiniciar: bool, vel: float, mistura: float, inicio := 0.0) -> void:
+	if n == "":
+		return
+	estado = logico
+	velocidade = vel
+	if n == clipe and not reiniciar:
+		ap.speed_scale = vel
+		return
+	clipe = n
+	ap.play(n, mistura, 1.0)
+	ap.speed_scale = vel
+	if inicio > 0.0:
+		ap.seek(inicio, true)
+
+
+# ------------------------------------------------------------------ a cada quadro
+## sim = main.gd (só leitura), m = Fighter, dt = tempo do quadro.
+func sincronizar(m, sim, dt: float) -> void:
+	if ap == null:
+		return
+	var golpe: bool = m.seq_left > 0.0 and not m.seq.is_empty()
+	var correndo: bool = Vector2(m.vx, m.vy).length() > 25.0
+	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
+	if m.hp <= 0.0:
+		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
+	elif m.stun > 0.0 or m.frz > 0.0:
+		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
+	elif m.flash > 0.0 and not golpe and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
+		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
+	elif m.dash > 0.0:
+		var dur := 0.22
+		if sim != null:
+			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))
+		var nd := _nome_clipe("dash")
+		if nd != "":
+			_tocar("dash", nd, estado != "dash", clampf(ap.get_animation(nd).length / dur, VEL_MIN, VEL_MAX), MISTURA_GOLPE)
+	elif m.blk:
+		_tocar("block", _nome_clipe("block"), false, 1.0, MISTURA)
+	elif m.ch > 0.0 and _nome_clipe("charge") != "":
+		_tocar("charge", _nome_clipe("charge"), false, 1.0, MISTURA)
+	elif golpe:
+		_golpe(m)
+	elif estado == "hurt" and ap.is_playing():
+		pass   # deixa o tranco de dano terminar
+	elif correndo:
+		var ref := float(cfg.get("vel_ref", 0.0))
+		if ref <= 0.0 and sim != null:
+			ref = float(sim.CLS.get(m.cls, {}).get("spd", 150.0))
+		var k := clampf(Vector2(m.vx, m.vy).length() / maxf(1.0, ref), 0.6, 1.6)
+		_tocar("run", _nome_clipe("run"), false, k, MISTURA)
+	else:
+		_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
+	if not golpe:
+		_seq_ref = []
+	_seq_left_ant = m.seq_left
+	# 2) para onde olha
+	_virar(m, golpe, correndo, dt)
+	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
+	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
+	ap.advance(0.0 if parado else dt)
+	# 4) piscar, invisível, morte
+	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
+	if m.frz > 0.0:
+		_brilho.albedo_color = Color(0.45, 0.75, 1.0, 0.45)
+	else:
+		_brilho.albedo_color = Color(1, 1, 1, _brilho.albedo_color.a)
+	var transp := 0.45 if (m.inv > 0.0 or m.invis_t > 0.0) else 0.0
+	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
+		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	for mi in malhas:
+		(mi as MeshInstance3D).transparency = transp
+
+
+func _golpe(m) -> void:
+	# golpe novo = sequência diferente, ou a mesma sequência recomeçou (combo repetindo atk1)
+	var novo: bool = m.seq != _seq_ref or m.seq_left > _seq_left_ant + 0.02
+	if not novo:
+		return
+	_seq_ref = m.seq
+	var n := clipe_do_golpe(m.seq)
+	if n == "":
+		return   # sem clipe para esta skill: continua a pose que estava (nunca T-pose)
+	var plano := plano_golpe(n, float(m.seq_t), float(m.seq_hit))
+	# o convidado pode receber a sequência já andando (snapshot chega ~33 ms depois): compensa
+	var ja := maxf(0.0, float(m.seq_t) - float(m.seq_left))
+	_tocar("golpe:" + str(m.seq[0]), n, true, plano[0], MISTURA_GOLPE, float(plano[1]) + ja * float(plano[0]))
+
+
+func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
+	# virado para a mira ao atacar/mirar/bloquear; para onde anda quando só corre
+	var ang: float = m.f
+	var segue_mov := str(cfg.get("virar_para", "movimento")) == "movimento"
+	if segue_mov and correndo and not golpe and not m.blk and m.ch <= 0.0 and m.aim == "" and m.lock <= 0.0:
+		ang = atan2(m.vy, m.vx)
+	# x da simulação = x do mundo, y da simulação = z do mundo; o GLB olha para +Z
+	var alvo := atan2(cos(ang), sin(ang)) + deg_to_rad(float(cfg.get("giro_graus", 0.0)))
+	var k := 1.0 if golpe else minf(1.0, dt * 18.0)   # golpe vira na hora (leitura de mira)
+	_yaw = lerp_angle(_yaw, alvo, k)
+	rotation.y = _yaw

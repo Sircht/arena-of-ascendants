@@ -1,0 +1,23 @@
+{
+	"_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com 'modelo' que não existe, continua em sprite. clipes = nome lógico -> nome da animação no GLB. golpes = 1º quadro do set_sp da skill -> animação (sem número também vale: 'atk3' tenta 'atk'). impacto = segundo do CLIPE em que a arma acerta (no Blender: frame do impacto / fps); sem valor usa 40% do clipe. loop = clipes que repetem. altura_m = altura do herói em pé. giro_graus = correção se o modelo não olha para +Z. virar_para = 'movimento' (corre olhando para onde anda) ou 'mira'.",
+	"war": {
+		"modelo": "res://assets/war/3d/valeron.glb",
+		"altura_m": 1.95,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {"idle": "idle", "run": "run", "dash": "dash", "stun": "stun", "hurt": "hurt", "die": "die", "block": "block"},
+		"golpes": {"atk1": "atk1", "atk3": "atk2", "atk5": "atk3", "q1": "q", "ult1": "r"},
+		"impacto": {"atk1": 0.12, "atk2": 0.12, "atk3": 0.18, "q": 0.5, "r": 0.55},
+		"loop": ["idle", "run", "stun", "block"]
+	},
+	"brom": {
+		"modelo": "res://assets/brom/3d/brom.glb",
+		"altura_m": 1.7,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {"idle": "idle", "run": "run", "dash": "dash", "stun": "stun", "hurt": "hurt", "die": "die"},
+		"golpes": {"atk1": "atk1", "atk3": "atk2", "q1": "q", "roar1": "e", "ult1": "r"},
+		"impacto": {"atk1": 0.14, "atk2": 0.2, "q": 0.42, "e": 0.1, "r": 0.5},
+		"loop": ["idle", "run", "stun"]
+	}
+}

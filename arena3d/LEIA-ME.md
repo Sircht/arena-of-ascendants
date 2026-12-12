@@ -25,6 +25,7 @@ funcionam dentro da cena). Rode `ferramentas/testar.bat` (precisa mostrar
   sólidos em obstáculos, câmera inclinada que segue o jogador, corpos em sprite
   billboard, fog, zona de tinta e loot nos distritos.
 - `jogo_base.tscn` — a cena para abrir e apertar F6.
+- `heroi_visual_3d.gd` — herói GLB animado no lugar do sprite (veja `HEROIS_3D.md`).
 
 ## O mapa
 

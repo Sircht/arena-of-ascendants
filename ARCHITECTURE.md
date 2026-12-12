@@ -42,6 +42,11 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - `main.gd` mantém `dmg()`, `cc()`, `add_cold()`, `on_death()` como atalhos para estas funções.
 - **Regra** fica em `combate.gd`; **efeito** (números na tela, faíscas, som, hitstop, tremor) fica em `impacto.gd`.
 
+### Boneco 3D (`arena3d/heroi_visual_3d.gd` + `data/herois_3d.json`)
+- Só desenha: lê o `Fighter` e escolhe o clipe do GLB. Nunca causa dano nem muda estado.
+- `m.seq_hit`: o `main.gd` guarda quando o 1º golpe do `set_sp` acerta (`delay` da área; 0 no projétil); o clipe é acelerado/freado para o frame de impacto cair ali. Detalhes e passo a passo em `arena3d/HEROIS_3D.md`.
+- Herói sem GLB no JSON continua em sprite.
+
 ### Lutador (`nucleo/lutador.gd`)
 - Só dados. Em `main.gd` ele se chama `Fighter` (`const Fighter := preload(...)`). A rede copia os campos pela lista de propriedades, então **campo novo entra automaticamente no snapshot**.
 

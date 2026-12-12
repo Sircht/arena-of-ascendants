@@ -6,6 +6,7 @@ extends Node3D
 # Abra arena3d/jogo_base.tscn e aperte F6. O desenho do mapa mora em mapa_base.gd.
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
+const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 38.0             # graus da câmera
@@ -23,6 +24,8 @@ var cam_alvo := Vector3.ZERO
 var corpos: Array = []
 var gelo_pool: Array = []
 var _tex := {}
+# heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
+var herois_3d := not ("--sprites" in OS.get_cmdline_user_args())
 # fog de linha de visão
 var _fog_cols := 0
 var _fog_lins := 0
@@ -350,6 +353,11 @@ func _criar_corpo() -> Node3D:
 	anel.position = Vector3(0, 0.07, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(anel)
+	# boneco 3D (fica invisível até a classe ter GLB em data/herois_3d.json)
+	var modelo := HeroiVisual3D.new()
+	modelo.name = "Modelo3D"
+	modelo.visible = false
+	corpo.add_child(modelo)
 	return corpo
 
 
@@ -360,8 +368,19 @@ func _textura(cls: String, nome: String) -> Texture2D:
 	return _tex[chave]
 
 
-func _sincronizar_corpo(corpo: Node3D, m) -> void:
+func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	var sp: Sprite3D = corpo.get_node("Sprite")
+	var modelo = corpo.get_node("Modelo3D")
+	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)
+	modelo.visible = usa_3d
+	sp.visible = not usa_3d
+	if usa_3d:
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+		modelo.sincronizar(m, sim, dt)
+		var anel3: MeshInstance3D = corpo.get_child(1)
+		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
+		anel3.visible = m.hp > 0.0
+		return
 	var nome: String = sim.sprite_name(m)
 	var tex := _textura(m.cls, nome)
 	if tex != null:
@@ -452,7 +471,7 @@ func _process(dt: float) -> void:
 			and sim.seen_by(sim.P[0].team, sim.P[i])
 		corpos[i].visible = mostrar
 		if mostrar:
-			_sincronizar_corpo(corpos[i], sim.P[i])
+			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt

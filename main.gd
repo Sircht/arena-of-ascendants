@@ -2740,6 +2740,7 @@ func set_sp(m: Fighter, frames: Array, t: float) -> void:
 	m.seq = frames
 	m.seq_t = t
 	m.seq_left = t
+	m.seq_hit = -1.0   # o add_area/spawn_proj logo em seguida diz quando o golpe acerta
 
 func cur(m: Fighter, maxd: float) -> Vector2:
 	var dx := m.ax - m.x
@@ -2839,6 +2840,16 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 	if p["pierce"] is bool:
 		p["pierce"] = 99 if p["pierce"] else 0
 	proj.append(p)
+	_marcar_impacto(o, 0.0)   # projétil sai na hora
+
+
+# boneco 3D (arena3d/heroi_visual_3d.gd): o 1º golpe criado no mesmo passo do set_sp
+# diz quando a animação deve mostrar o impacto. Só informação de desenho: não muda regra.
+func _marcar_impacto(o, delay: float) -> void:
+	if o == null or not (o is Fighter):
+		return
+	if o.seq_left > 0.0 and o.seq_hit < 0.0 and o.seq_t - o.seq_left < 0.001:
+		o.seq_hit = delay
 
 func add_area(d: Dictionary) -> void:
 	var a := {"k": "c", "x": 0.0, "y": 0.0, "a": 0.0, "r": 50.0, "arc": 0.0, "delay": 0.2, "dur": 0.0, "tick": 0.5,
@@ -2847,6 +2858,7 @@ func add_area(d: Dictionary) -> void:
 	a.merge(d, true)
 	a["hit"] = []
 	areas.append(a)
+	_marcar_impacto(a.get("o"), float(a["delay"]))
 	if a["delay"] >= 0.35 and not a.has("cb"):
 		sfx.play("riser", (-8.0 if a["o"] == P[0] else 0.0) + dist_db(a["x"], a["y"]))
 
