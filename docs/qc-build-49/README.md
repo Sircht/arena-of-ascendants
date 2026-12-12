@@ -1,10 +1,14 @@
-# Candidata build-49 • a7c61fb
+# Build-49 • exterior violeta • 545fa12
 
-Capturas controladas em Godot 4.7, câmera a 50° e 26 m. Os seis heróis e os três pontos de coleta foram aproximados para comparar silhuetas e ancoragem, com visão liberada. O relógio foi posicionado nos marcos da curva. No último quadro, o jogo resolveu o limite a partir de 89,99 s com seis sobreviventes em times diferentes. Os prints não medem FPS, latência, fog ou duração de uma partida natural.
+Cena controlada em Godot 4.7.2, câmera a 50° e 26 m, renderização llvmpipe. Os seis heróis e três pickups foram aproximados com visão liberada para comparar composição e ancoragem. Os quadros são independentes e o relógio foi posicionado nos marcos indicados. Aos 75 s, o teste ativa o Q de Brom e avança o aviso de área. Aos 90 s, o jogo resolveu o limite a partir de 89,99 s com seis sobreviventes em times diferentes. As capturas não medem FPS, rede ou duração de uma partida natural.
 
-|Tempo|Raio|720p|1080p|
+[Comparar com a candidata anterior](https://github.com/Sircht/arena-of-ascendants/tree/f41084f1c187e58309c7a36856d782ef8eeb50c0/docs/qc-build-49)
+
+|Tempo|Situação|720p|1080p|
 |---|---|---|---|
-|70 s|9,061 m|[PNG](70s-720.png)|[PNG](70s-1080.png)|
-|82 s|3,624 m|[PNG](82s-720.png)|[PNG](82s-1080.png)|
-|89 s|0,453 m|[PNG](89s-720.png)|[PNG](89s-1080.png)|
-|90 s|0 m|[PNG](90s-720.png)|[PNG](90s-1080.png)|
+|55 s|Área aberta|[PNG](55s-720.png)|[PNG](55s-1080.png)|
+|70 s|Fronteira junto aos buffs|[PNG](70s-720.png)|[PNG](70s-1080.png)|
+|75 s|Q de Brom|[PNG](75s-720.png)|[PNG](75s-1080.png)|
+|82 s|Últimos 8 s|[PNG](82s-720.png)|[PNG](82s-1080.png)|
+|89 s|Último segundo|[PNG](89s-720.png)|[PNG](89s-1080.png)|
+|90 s|Raio zero e empate|[PNG](90s-720.png)|[PNG](90s-1080.png)|
