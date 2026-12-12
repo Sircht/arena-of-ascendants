@@ -23,7 +23,8 @@ static func top_3x3(g) -> void:
 	g.draw_rect(Rect2(cx - 120, 8, 240, 62), GOLD, false, 2.0)
 	UI.text(g, str(g.score[0]), Vector2(cx - 110, 50), 34, BLUE, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
 	UI.text(g, str(g.score[1]), Vector2(cx + 30, 50), 34, RED, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
-	UI.text(g, "ROUND %d" % maxi(1, g.rodada), Vector2(cx - 60, 34), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+	var resta3 := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
+	UI.text(g, "ROUND %d  ·  %d:%02d" % [maxi(1, g.rodada), resta3 / 60, resta3 % 60], Vector2(cx - 60, 34), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
 	UI.text(g, "%d vencem" % need, Vector2(cx - 60, 52), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 120.0)
 	# bolinhas de rounds vencidos
 	for side in range(2):
@@ -32,7 +33,7 @@ static func top_3x3(g) -> void:
 			var c := Vector2(cx - 100.0 + i * 14.0, 62.0) if side == 0 else Vector2(cx + 100.0 - i * 14.0, 62.0)
 			g.draw_circle(c, 4.0, (BLUE if side == 0 else RED) if on else Color(0, 0, 0, 0.7))
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "A ZONA ESTÁ FECHANDO", Vector2(0, 88), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 88), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# integrantes de cada time
 	for side in range(2):
 		var team: Array = g.P.filter(func(o): return o.team == side)
@@ -64,10 +65,11 @@ static func top_ffa(g) -> void:
 	g.draw_rect(Rect2(cx - 130, 8, 260, 58), GOLD, false, 2.0)
 	UI.text(g, "%dº" % rk, Vector2(cx - 126, 48), 32, GOLD if rk == 1 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
 	var vivos: int = g.ffa_alive().size()
-	UI.text(g, "ROUND %d/%d  ·  %d vivos" % [g.rodada, total, vivos], Vector2(cx - 56, 30), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
+	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
+	UI.text(g, "ROUND %d/%d  ·  %d vivos  ·  %d:%02d" % [g.rodada, total, vivos, resta / 60, resta % 60], Vector2(cx - 56, 30), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
 	UI.text(g, ("%d pontos da dupla  ·  %d rounds" % [g.ffa_pts(me), me.rwins]) if g.ffa_duplas else ("%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins]), Vector2(cx - 56, 47), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 180.0)
 	# a zona fechando ao longo do round
-	var k: float = clampf((1.0 - g.zone_k) / maxf(0.01, 1.0 - g.ccfg("zona_final", 0.1)), 0.0, 1.0)
+	var k: float = clampf(g.zone_anim, 0.0, 1.0)
 	g.draw_rect(Rect2(cx - 50, 55, 170, 5), Color(0, 0, 0, 0.7))
 	g.draw_rect(Rect2(cx - 50, 55, 170 * k, 5), Color(1, 0.4, 0.8))
 	# os 3 primeiros (à esquerda); em duplas, as 3 primeiras duplas
@@ -85,7 +87,7 @@ static func top_ffa(g) -> void:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 130, y + 10))
 		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "A ZONA ESTÁ FECHANDO", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# cartas escolhidas (em cima da barra de baixo, à esquerda): ícone na cor da família, borda na cor da raridade
 	const UIC := preload("res://interface/ui_cards.gd")
 	for i in range(me.cards.size()):

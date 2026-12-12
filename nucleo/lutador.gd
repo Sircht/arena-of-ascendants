@@ -154,7 +154,10 @@ var dmg_src := {}              # skill -> dano total (relatório de balanceament
 # ---- todos contra todos (cartas e zona)
 var mods := {}                 # cartas: bônus somados de todas as cartas escolhidas
 var cards: Array = []          # ids das cartas escolhidas
-var zone_t := 0.0              # fora da zona: tempo até o próximo dano
+var zone_t := 0.0              # fora da zona: tempo acumulado até o próximo tick
+var zone_graca_usada := false  # tolerância da primeira exposição, uma vez por rodada
+var ai_zona_t := 0.0           # tempo até o bot rever a decisão da zona
+var ai_zona_rumo := Vector2.ZERO  # última direção segura calculada pelo bot
 var pts := 0                   # pontos da partida
 var rwins := 0                 # rounds vencidos
 var voltas := 0                # cartas "volta da morte" já usadas neste round

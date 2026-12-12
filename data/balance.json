@@ -16,7 +16,40 @@
     "segundos_entre_rounds_3x3": 3.5,
     "golpe_final_segundos": 1.1,
     "golpe_final_velocidade": 0.18,
-    "_golpe_final": "Último golpe do round: câmera lenta por golpe_final_segundos (tempo real) a golpe_final_velocidade da velocidade normal (0.18 = ~5x mais lento)."
+    "_golpe_final": "Último golpe do round: câmera lenta por golpe_final_segundos (tempo real) a golpe_final_velocidade da velocidade normal (0.18 = ~5x mais lento).",
+    "zona_raio_inicial_fracao_diagonal": 0.85,
+    "_zona_raio_inicial_fracao_diagonal": "Legado da primeira zona circular. O bloco zona abaixo manda."
+  },
+  "zona": {
+    "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, round máximo de 90 segundos, fechamento contínuo por fases. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Valores iniciais de playtest, configuráveis aqui.",
+    "centro_m": [0, 0],
+    "raio_inicial_m": 0,
+    "raio_inicial_fracao_diagonal": 0.85,
+    "duracao_total": 90,
+    "tempo_maximo_round": 90,
+    "fases": [
+      {"inicio": 0, "fim": 10, "raio_inicio": 1.0, "raio_fim": 1.0, "dano_pct_maxhp_s": 0.0},
+      {"inicio": 10, "fim": 35, "raio_inicio": 1.0, "raio_fim": 0.70, "dano_pct_maxhp_s": 0.01},
+      {"inicio": 35, "fim": 55, "raio_inicio": 0.70, "raio_fim": 0.45, "dano_pct_maxhp_s": 0.02},
+      {"inicio": 55, "fim": 70, "raio_inicio": 0.45, "raio_fim": 0.25, "dano_pct_maxhp_s": 0.03},
+      {"inicio": 70, "fim": 82, "raio_inicio": 0.25, "raio_fim": 0.10, "dano_pct_maxhp_s": 0.05},
+      {"inicio": 82, "fim": 90, "raio_inicio": 0.10, "raio_fim": 0.0, "dano_pct_maxhp_s": 0.10}
+    ],
+    "aviso_antes": 5,
+    "pulso_fase_antes": 3,
+    "tolerancia_primeira_exposicao": 0.5,
+    "tick_dano": 0.5,
+    "bot_margem_m": 2.25,
+    "bot_antecipacao_segundos": 6,
+    "bot_decisao_segundos": 0.35,
+    "terreno_escurecer": 0.25,
+    "terreno_dessaturar": 0.20,
+    "terreno_tingir_violeta": 0.15,
+    "anel_nucleo_m": 0.12,
+    "anel_faixa_m": 0.30,
+    "parede_altura_m": 5.4,
+    "parede_opacidade_media": 0.28,
+    "parede_opacidade_maxima": 0.65
   },
   "bots": {
     "_LEIA": "Dificuldade dos bots (nucleo/bot.gd). reacao: segundos entre decisões. erro_mira: px que a mira erra no máximo. previsao: 0..1, quanto adianta a mira para onde o alvo anda. desvio: chance de usar o SHIFT para fugir de um tiro/área (uma tentativa por ameaça). uso_skill: multiplica a vontade de usar Q/E/SHIFT. ult_espera: segundos com a ultimate pronta antes de usar. cadencia: 0..1, quanto do tempo ataca quando está no alcance. pocao_vida: usa a poção abaixo desta fração da vida. carta_aleatoria: chance de pegar carta qualquer no modo caos. dividir_alvos: no modo caos, quanto evita o alvo que outros bots já caçam. recuo: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado).",
