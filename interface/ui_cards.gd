@@ -604,7 +604,10 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	var gems := rar_gems(rar)
 	for k in range(gems):
 		UI.gem(g, Vector2(inner.position.x + 14 + k * 10, inner.position.y + 11), 3.5, ca(col, al))
-	UI.text(g, rar_name(rar), Vector2(inner.position.x, inner.position.y + 15), 11, ca(col.lightened(0.2), al), HORIZONTAL_ALIGNMENT_RIGHT, inner.size.x - 10.0, true)
+	var rotulo_rar := rar_name(rar)
+	if c.get("herois", []).size() == 1:
+		rotulo_rar += " · " + str({"war": "VALERON", "arc": "LYRA", "mag": "THALION", "dk": "NYXAR", "brom": "BROM", "ves": "VESPER"}.get(str(c["herois"][0]), ""))
+	UI.text(g, rotulo_rar, Vector2(inner.position.x, inner.position.y + 15), 11, ca(col.lightened(0.2), al), HORIZONTAL_ALIGNMENT_RIGHT, inner.size.x - 10.0, true)
 	# carta que você já tem: sobe de nível
 	var lv := CARTAS.nivel(me, str(c.get("id", "")))
 	if lv > 0:

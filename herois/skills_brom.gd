@@ -93,7 +93,7 @@ static func e_roar(g, m) -> void:
 static func r_colossus(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
-	m.rage_t = S.get("duracao", 8.0)
+	m.rage_t = S.get("duracao", 8.0) * (1.0 + g.modv(m, "colosso_duracao"))
 	m.armor = maxf(m.armor, m.rage_t)
 	m.hp = minf(m.maxhp, m.hp + m.maxhp * S.get("cura", 0.15))
 	m.lock = 0.6

@@ -6,6 +6,12 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-11
 
+- Cartas de herói no Modo Caos: 2 por personagem (83 cartas no total),
+  únicas, bem mais prováveis no draft do dono (`peso_carta_heroi`) e que
+  transformam o kit com um preço — ex.: Skilled Sniper (Lyra só atira com a
+  carga cheia, +45% de dano), Juramento da Brasa, Coração Sem Degelo,
+  Enxame do Eclipse, Sangue de Vulcão e Caça Sem Rosto.
+
 - Arrumação do repositório: licença proprietária, README/ROADMAP
   atualizados, `.gitignore` completo, templates de issue/PR,
   CONTRIBUTING/SECURITY e este changelog (PR da branch `repo-profissional`).
