@@ -247,6 +247,7 @@ var altos: Array = []       # Rect2 (metros) dos sólidos que bloqueiam a visão
 var _fade: Array = []       # {mat, rect, alfa}: telhados/paredes que somem p/ não esconder o jogador
 var _tex := {}
 var _mats := {}
+var _mat_zona_superficie: ShaderMaterial  # cor fora da zona nas superfícies do mapa
 
 
 func loot() -> Array:
@@ -323,6 +324,8 @@ func atualizar_fade(pos: Vector2, dt: float) -> void:
 		var alfa: float = lerpf(float(f["alfa"]), alvo, minf(1.0, dt * 7.0))
 		f["alfa"] = alfa
 		(f["mat"] as StandardMaterial3D).albedo_color.a = alfa
+		if f.has("zona_mat"):
+			(f["zona_mat"] as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
 
 
 # ------------------------------------------------------------------ construção
@@ -908,7 +911,12 @@ func _caixa(tam: Vector3, pos: Vector3, kind: String, rect: Variant = null) -> M
 		# Fade e so visual, quem decide visao e o host por linha de visao.
 		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 		mi.material_override = m
-		_fade.append({"mat": m, "rect": rect, "alfa": 1.0})
+		var entrada := {"mat": m, "rect": rect, "alfa": 1.0}
+		if m.next_pass != null:
+			# O véu da zona acompanha o fade da parede para não sobrar fantasma.
+			m.next_pass = m.next_pass.duplicate()
+			entrada["zona_mat"] = m.next_pass
+		_fade.append(entrada)
 	else:
 		mi.material_override = _mat(kind)
 	mi.position = pos
@@ -972,8 +980,19 @@ func _mat(kind: String) -> StandardMaterial3D:
 		"estandarte_azul", "estandarte_vermelho":
 			m.uv1_triplanar = false
 			m.uv1_scale = Vector3.ONE
+	if kind != "nuvem":
+		m.next_pass = _zona_superficie()
 	_mats[kind] = m
 	return m
+
+
+# Véu de cor fora da zona segura, só nos materiais do mapa. Números em
+# data/balance.json, bloco zona, campo superficie_forca.
+func _zona_superficie() -> ShaderMaterial:
+	if _mat_zona_superficie == null:
+		_mat_zona_superficie = ShaderMaterial.new()
+		_mat_zona_superficie.shader = load("res://shaders/zona_superficie.gdshader")
+	return _mat_zona_superficie
 
 
 # ruído de valor determinístico (para desgaste/veios sem repetir grade)

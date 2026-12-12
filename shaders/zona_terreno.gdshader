@@ -15,16 +15,16 @@ uniform float fechando = 0.0;
 void fragment() {
 	vec2 pos = (UV - vec2(0.5)) * tamanho_m;
 	float d = length(pos - centro_m);
-	float fora = smoothstep(raio_m - 0.06, raio_m + 0.18, d);
+	float fora = smoothstep(raio_m - 0.04, raio_m + 0.12, d);
 	if (fora <= 0.003) {
 		discard;
 	}
 	// Véu violeta escuro sobre chão e água. A dessaturação é aproximada pela
 	// mistura com violeta acinzentado, sem amostrar a tela.
-	vec3 tinta = mix(vec3(0.08, 0.05, 0.16), vec3(0.30, 0.14, 0.52), tingir_violeta + dessaturar * 0.5);
-	float alfa = fora * clamp(escurecer * 0.75 + tingir_violeta * 0.5 + dessaturar * 0.2, 0.0, 0.40);
+	vec3 tinta = mix(vec3(0.06, 0.03, 0.15), vec3(0.24, 0.10, 0.46), tingir_violeta + dessaturar * 0.5);
+	float alfa = fora * clamp(escurecer * 0.85 + tingir_violeta * 0.55 + dessaturar * 0.25, 0.0, 0.62);
 	alfa *= 0.98 + 0.02 * sin(TIME * 6.2831853 * 1.05) + fechando * 0.04;
 	ALBEDO = tinta;
-	ALPHA = clamp(alfa, 0.0, 0.58);
+	ALPHA = clamp(alfa, 0.0, 0.66);
 	EMISSION = tinta * 0.12;
 }

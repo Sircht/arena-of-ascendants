@@ -793,6 +793,7 @@ func _mat(kind: String) -> StandardMaterial3D:
 					m.albedo_color = Color(0.45, 0.17, 0.13)
 		_:
 			return super._mat(kind)
+	m.next_pass = _zona_superficie()
 	_mats[kind] = m
 	return m
 

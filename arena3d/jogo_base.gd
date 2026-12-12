@@ -347,6 +347,8 @@ func _atualizar_zona() -> void:
 	_zona_anel.visible = mostrar and raio > 0.0
 	_zona_destino.visible = false  # sem segunda fronteira ambígua
 	if not mostrar:
+		# O parâmetro global persiste entre rodadas e modos.
+		RenderingServer.global_shader_parameter_set("zona_cor_forca", 0.0)
 		return
 	_zona_parede.position = Vector3(centro_m.x, altura * 0.5, centro_m.y)
 	if raio > 0.0:
@@ -357,6 +359,7 @@ func _atualizar_zona() -> void:
 	_zona_destino.scale = Vector3(raio_destino + 0.3, 1.0, raio_destino + 0.3)
 	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
 	RenderingServer.global_shader_parameter_set("zona_raio_m", raio)
+	RenderingServer.global_shader_parameter_set("zona_cor_forca", float(cfg.get("superficie_forca", 0.46)))
 	_zona_terreno_mat.set_shader_parameter("centro_m", centro_m)
 	_zona_terreno_mat.set_shader_parameter("raio_m", raio)
 	_zona_terreno_mat.set_shader_parameter("escurecer", float(cfg.get("terreno_escurecer", 0.25)))
@@ -376,6 +379,7 @@ func _atualizar_zona() -> void:
 	_zona_mat.set_shader_parameter("urgencia", urgencia)
 	_zona_mat.set_shader_parameter("fechando", 1.0 if aviso or fechando else 0.0)
 	var pulso_fase := 0.9 if bool(estado["pulsando_para_fase"]) else 0.0
+	_zona_anel_mat.set_shader_parameter("glow", float(cfg.get("anel_glow", 0.6)) * pulso)
 	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso)
 	var alfa_destino := (0.42 + 0.38 * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0))) if aviso else 0.5
 	_zona_destino_mat.set_shader_parameter("cor", Color(1.0, 0.9, 0.55, alfa_destino))

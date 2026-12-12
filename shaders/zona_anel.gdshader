@@ -10,6 +10,7 @@ uniform float escala_m = 36.3;
 uniform float nucleo_m = 0.12;
 uniform float faixa_m = 0.30;
 uniform float intensidade = 1.0;
+uniform float glow = 0.6;
 uniform float tracejado = 0.0;
 
 void fragment() {
@@ -23,11 +24,13 @@ void fragment() {
 		faixa *= step(0.42, fract((angulo / 6.2831853 + giro) * 36.0));
 		nucleo *= faixa;
 	}
-	if (faixa <= 0.003) {
+	// Glow contido ao redor do fio, sem bloom e sem segunda fronteira.
+	float halo = exp(-abs(distancia) / 0.30) * glow;
+	if (faixa <= 0.003 && halo <= 0.01) {
 		discard;
 	}
 	vec3 cor_nucleo = mix(vec3(1.0, 0.96, 0.82), vec3(1.0, 0.78, 0.28), 0.45);
 	ALBEDO = mix(cor.rgb, cor_nucleo, nucleo);
-	ALPHA = cor.a * max(faixa * 0.55, nucleo);
-	EMISSION = ALBEDO * intensidade * (0.65 + nucleo * 0.75);
+	ALPHA = clamp(cor.a * max(faixa * 0.55, nucleo) + halo * 0.22, 0.0, 1.0);
+	EMISSION = ALBEDO * intensidade * (0.65 + nucleo * 0.75 + halo * 0.45);
 }
