@@ -197,6 +197,7 @@ var last_screen := ""
 const TRANS_DUR := 0.38
 # modo 3D (HD-2D): quando a simulação roda dentro de hd2d/game3d.tscn
 var render3d := false
+var modo3d := false   # ASCENSÃO 3D escolhido no hub: Modo Caos no mapa base (arena3d/)
 var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
 var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
 var los_mapa: Callable           # mapa base 3D: (time, lutador) -> bool, teste extra de linha de visão do fog
@@ -397,6 +398,24 @@ func _ready() -> void:
 	focus = 1 if f_name != "" else 0
 	state = "login"
 	build_text_inputs()
+	if Engine.has_meta("arena3d_volta"):
+		var volta: Dictionary = Engine.get_meta("arena3d_volta")
+		Engine.remove_meta("arena3d_volta")
+		if str(volta.get("acc_name", "")) != "":
+			f_name = str(volta.get("f_name", ""))
+			acc_name = str(volta["acc_name"])
+			acc_title = str(volta.get("acc_title", ""))
+			favs = volta.get("favs", [])
+			is_adm = bool(volta.get("is_adm", false))
+			my_cls = str(volta.get("my_cls", my_cls))
+			diff = int(volta.get("diff", diff))
+			ffa_n = int(volta.get("ffa_n", ffa_n))
+			ffa_duplas = bool(volta.get("ffa_duplas", false))
+			mode = "ffa"
+			modo3d = true
+			PRG.load_all()
+			go_hub()
+			sync_text_inputs()
 
 
 # ---------------------------------------------------------------- hub e perfil
@@ -458,7 +477,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	if net.role == "host" and net.in_match:
 		net.host_finish(left)
 	var me: Fighter = P[0]
-	var rec := {"mode": mode, "vs": match_vs, "diff": diff, "hero": me.cls, "win": win, "left": left,
+	var rec := {"mode": mode, "3d": modo3d, "vs": match_vs, "diff": diff, "hero": me.cls, "win": win, "left": left,
 		"allies": P.filter(func(o): return o.team == me.team and o != me).map(func(o): return o.cls),
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
 		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
@@ -547,6 +566,7 @@ func start_training() -> void:
 
 
 func go_training() -> void:
+	modo3d = false
 	mode = "treino"
 	match_vs = "treino"
 	begin()
@@ -3287,6 +3307,14 @@ func pick_teams() -> void:
 
 
 func begin() -> void:
+	if modo3d and not render3d:
+		# ASCENSÃO 3D: a partida roda na cena do mapa base, com a mesma conta e herói;
+		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
+		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
+			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
+			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao})
+		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
+		return
 	score = [0, 0]
 	team_kills = [0, 0]
 	match_t = 0.0

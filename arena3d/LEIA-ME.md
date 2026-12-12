@@ -7,10 +7,13 @@ esta pasta só desenha o mundo em 3D e liga o fog de linha de visão.
 
 ## Como testar
 
-1. Abra o projeto no Godot 4.
-2. Abra `arena3d/jogo_base.tscn` e aperte **F6**.
-3. Jogue qualquer modo (1x1, 3x3, Modo Caos/FFA): menu, HUD e cartas são os mesmos.
-4. Rode `ferramentas/testar.bat` (precisa mostrar **TUDO OK**).
+No jogo: hub → card **CONTRA BOTS** → modo **ASCENSÃO** → JOGAR → escolha o
+herói. É o Modo Caos (todos contra todos, draft de cartas) no mapa base 3D;
+ao fim da partida — ou saindo pelo ESC — volta direto para o hub.
+
+Para desenvolver: abra `arena3d/jogo_base.tscn` e aperte **F6** (login e modos
+funcionam dentro da cena). Rode `ferramentas/testar.bat` (precisa mostrar
+**TUDO OK**).
 
 ## Arquivos
 

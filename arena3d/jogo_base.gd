@@ -16,6 +16,8 @@ const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
 var sim
+var _partida_do_menu := false   # veio do hub (ASCENSÃO 3D): ao acabar, volta para o hub
+var _voltando := false
 var cam: Camera3D
 var cam_alvo := Vector3.ZERO
 var corpos: Array = []
@@ -60,6 +62,28 @@ func _ready() -> void:
 	add_child(sim)
 	process_priority = 100   # depois da simulação: desenha o estado já atualizado
 	_atualizar_camera(1.0)
+	if Engine.has_meta("arena3d_partida"):
+		# ASCENSÃO 3D pelo menu: entra direto na partida, com a conta e o herói escolhidos
+		var cfg: Dictionary = Engine.get_meta("arena3d_partida")
+		Engine.remove_meta("arena3d_partida")
+		_partida_do_menu = true
+		sim.acc_name = str(cfg.get("acc_name", ""))
+		sim.f_name = str(cfg.get("f_name", ""))
+		sim.acc_title = str(cfg.get("acc_title", ""))
+		sim.favs = cfg.get("favs", [])
+		sim.is_adm = bool(cfg.get("is_adm", false))
+		sim.my_cls = str(cfg.get("my_cls", sim.my_cls))
+		sim.diff = int(cfg.get("diff", sim.diff))
+		sim.ffa_n = int(cfg.get("ffa_n", sim.ffa_n))
+		sim.ffa_duplas = bool(cfg.get("ffa_duplas", false))
+		sim.my_pocao = str(cfg.get("my_pocao", sim.my_pocao))
+		sim.modo3d = true
+		sim.mode = "ffa"
+		sim.match_vs = "bots"
+		sim.refresh_profile()
+		sim.pick_teams()
+		sim.begin()
+		sim.sync_text_inputs()
 
 
 func _pontos_px(pontos: Array) -> Array:
@@ -396,6 +420,15 @@ func _sincronizar_gelo() -> void:
 
 
 func _process(dt: float) -> void:
+	if _partida_do_menu and not _voltando and sim.state in ["hub", "login"]:
+		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
+		_voltando = true
+		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
+			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
+			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
+			"ffa_duplas": sim.ffa_duplas})
+		get_tree().change_scene_to_file("res://main.tscn")
+		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
 	sim.HALF3D = Vector2(mapa.LARG, mapa.PROF) * 0.5 * PPM
 	sim.RAD = sim.HALF3D

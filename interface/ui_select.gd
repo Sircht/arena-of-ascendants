@@ -15,10 +15,10 @@ const LOCK_TIME := 1.3
 
 # ---------------------------------------------------------------- áreas clicáveis
 static func mode_rect(i: int) -> Rect2:
-	return Rect2(380.0 + i * 76.0, 18.0, 70.0, 34.0)
+	return Rect2(380.0 + i * 64.0, 18.0, 60.0, 34.0)
 
-const MODES := ["1x1", "3x3", "ffa"]
-const MODE_LABELS := ["1 x 1", "3 x 3", "CAOS"]
+const MODES := ["1x1", "3x3", "ffa", "ffa"]
+const MODE_LABELS := ["1 x 1", "3 x 3", "CAOS", "ASCENSÃO"]
 
 static func diff_rect(i: int) -> Rect2:
 	return Rect2(640.0 + i * 74.0, 22.0, 70.0, 26.0)
@@ -92,8 +92,9 @@ static func update(g, dt: float) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
-	for i in range(3):
+	for i in range(4):
 		if mode_rect(i).has_point(mp) and g.sel_phase == "pick":
+			g.modo3d = i == 3
 			g.mode = MODES[i]
 			g.sfx.play("click")
 	for i in range(3):
@@ -137,7 +138,15 @@ static func key(g, code: int) -> void:
 		KEY_DOWN, KEY_S:
 			g.sel_skill = posmod(g.sel_skill + 1, 5)
 		KEY_M:
-			g.mode = MODES[(MODES.find(g.mode) + 1) % MODES.size()]
+			if g.modo3d:
+				g.modo3d = false
+				g.mode = "1x1"
+			elif g.mode == "1x1":
+				g.mode = "3x3"
+			elif g.mode == "3x3":
+				g.mode = "ffa"
+			else:
+				g.modo3d = true
 			g.sfx.play("click")
 		KEY_F:
 			g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
@@ -271,17 +280,19 @@ static func draw_top(g, mp: Vector2) -> void:
 	g.draw_polygon(PackedVector2Array([Vector2(0, 0), Vector2(960, 0), Vector2(960, 86), Vector2(0, 86)]),
 		PackedColorArray([Color(0.01, 0.04, 0.05, 0.95), Color(0.01, 0.04, 0.05, 0.95), Color(0.01, 0.04, 0.05, 0.0), Color(0.01, 0.04, 0.05, 0.0)]))
 	logo(g)
-	for i in range(3):
+	for i in range(4):
 		var r := mode_rect(i)
-		var on: bool = g.mode == MODES[i]
+		var on: bool = g.modo3d if i == 3 else (g.mode == MODES[i] and not g.modo3d)
 		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)   # som de hover
 		var shape := PackedVector2Array([r.position + Vector2(8, 0), Vector2(r.end.x, r.position.y), r.end - Vector2(8, 0), Vector2(r.position.x, r.end.y)])
 		g.draw_colored_polygon(shape, TEAL.darkened(0.35) if on else (Color(0.06, 0.16, 0.19) if hov else Color(0.03, 0.09, 0.11, 0.9)))
 		g.draw_polyline(shape + PackedVector2Array([shape[0]]), CREAM if on else Color(TEAL, 0.45), 2.0)
-		UI.title(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 25), 17, CREAM if on else Color(0.8, 0.9, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		UI.title(g, MODE_LABELS[i], Vector2(r.position.x, r.position.y + 25), 12 if i == 3 else 17, CREAM if on else Color(0.8, 0.9, 0.9), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": ("MODO CAOS · %d DUPLAS · CARTAS" % (g.ffa_n / 2)) if g.ffa_duplas else ("MODO CAOS · %d JOGADORES · CARTAS" % g.ffa_n)}.get(g.mode, "")
-	UI.text(g, sub, Vector2(380, 68), 12, Color(0.7, 0.85, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 222.0)
+	if g.modo3d:
+		sub = "ASCENSÃO 3D · PEDRALUZ · CARTAS"
+	UI.text(g, sub, Vector2(380, 68), 12, Color(0.7, 0.85, 0.86), HORIZONTAL_ALIGNMENT_CENTER, 252.0)
 	UI.text(g, "BOTS", Vector2(640, 17), 11, Color(0.7, 0.85, 0.86))
 	for i in range(3):
 		var r := diff_rect(i)
