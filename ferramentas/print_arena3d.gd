@@ -42,6 +42,9 @@ func _process(_dt: float) -> bool:
 		root.push_input(solta)
 	elif frames == 300:
 		_salvar("arena3d_1.png")
+		if sim.P.size() > 0:
+			var p0 = sim.P[0]
+			print("jogador em metros: ", (Vector2(p0.x, p0.y) - cena.CENTRO) / cena.PPM)
 	elif frames == 310 and sim.P.size() > 0:
 		# mira a skill Q para a direita (mostra o indicador de mira)
 		var p = sim.P[0]

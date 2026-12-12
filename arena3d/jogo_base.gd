@@ -17,6 +17,7 @@ const ZOOM_FAIXA := 0.15             # a rodinha só ajusta ±15% em volta do pa
 const OLHAR_MIRA := 0.25             # a câmera anda esta fração do caminho até a mira...
 const OLHAR_MAX := 3.0               # ...até no máximo 3 m à frente do herói
 const ALTURA_SPRITE := 1.45          # altura aparente do herói em sprite (m) -> ~7-8% da tela
+const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
@@ -44,7 +45,7 @@ var _zona_lados: Array = []
 
 
 func _ready() -> void:
-	mapa = MAPA.new()
+	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
 	add_child(mapa)
 	mapa.construir()
 	cam = Camera3D.new()
@@ -60,7 +61,7 @@ func _ready() -> void:
 	_criar_zona()
 	sim = load("res://main.gd").new()
 	sim.render3d = true
-	sim.HALF3D = Vector2(mapa.LARG, mapa.PROF) * 0.5 * PPM   # área andável = retângulo do mapa
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM   # área andável = retângulo do mapa
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
@@ -68,6 +69,7 @@ func _ready() -> void:
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
 	add_child(sim)
+	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)   # só as moitas do mapa 3D (esconder dentro delas)
 	process_priority = 100   # depois da simulação: desenha o estado já atualizado
 	_atualizar_camera(1.0)
 	if Engine.has_meta("arena3d_partida"):
@@ -133,8 +135,8 @@ var _fog_tex: ImageTexture
 
 
 func _criar_fog() -> void:
-	_fog_cols = int(mapa.LARG / CELULA_FOG)
-	_fog_lins = int(mapa.PROF / CELULA_FOG)
+	_fog_cols = int(mapa.larg / CELULA_FOG)
+	_fog_lins = int(mapa.prof / CELULA_FOG)
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
 			_fog_alfa.append(ALFA_NUNCA)
@@ -150,7 +152,7 @@ func _criar_fog() -> void:
 	mat.render_priority = 2
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
-	plano.size = Vector2(mapa.LARG, mapa.PROF)
+	plano.size = Vector2(mapa.larg, mapa.prof)
 	mi.mesh = plano
 	mi.material_override = mat
 	mi.position = Vector3(0, 0.18, 0)
@@ -159,8 +161,8 @@ func _criar_fog() -> void:
 
 
 func _centro_celula(c: int, l: int) -> Vector2:
-	return Vector2(-mapa.LARG * 0.5 + (c + 0.5) * CELULA_FOG,
-		-mapa.PROF * 0.5 + (l + 0.5) * CELULA_FOG)
+	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * CELULA_FOG,
+		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
 
 
 # recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
@@ -254,8 +256,8 @@ func _textura_zona() -> ImageTexture:
 func _atualizar_zona() -> void:
 	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"] \
 		and sim.zone_k < 0.995
-	var hx: float = mapa.LARG * 0.5 * sim.zone_k
-	var hz: float = mapa.PROF * 0.5 * sim.zone_k
+	var hx: float = mapa.larg * 0.5 * sim.zone_k
+	var hz: float = mapa.prof * 0.5 * sim.zone_k
 	var lados := [
 		[Vector3(0, 1.3, -hz), hx * 2.0],
 		[Vector3(0, 1.3, hz), hx * 2.0],
@@ -312,8 +314,8 @@ func _atualizar_camera(dt: float) -> void:
 		if zoom > 1.01:
 			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
 				clampf((zoom - 1.0) / 0.4, 0.0, 1.0) * 0.85)
-	alvo.x = clampf(alvo.x, -mapa.LARG * 0.5 + 6.0, mapa.LARG * 0.5 - 6.0)
-	alvo.z = clampf(alvo.z, -mapa.PROF * 0.5 + 5.0, mapa.PROF * 0.5 - 5.0)
+	alvo.x = clampf(alvo.x, -mapa.larg * 0.5 + 6.0, mapa.larg * 0.5 - 6.0)
+	alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
 	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * 5.0))
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
 	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta ±15% em volta do padrão
@@ -432,7 +434,7 @@ func _process(dt: float) -> void:
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
-	sim.HALF3D = Vector2(mapa.LARG, mapa.PROF) * 0.5 * PPM
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_atualizar_camera(dt)
 	_atualizar_zona()
