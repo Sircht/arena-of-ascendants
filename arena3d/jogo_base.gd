@@ -8,10 +8,18 @@ extends Node3D
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-const INCLINACAO := 38.0             # graus da câmera
-const TAM_CAMERA := 14.0             # altura da vista ortográfica (m)
+# Câmera no estilo BAPBAP (docs: "Mapas estilo BAPBAP", seção Especificação igual ao reel):
+# alta, larga, herói pequeno na tela. Com o zoom padrão (0,8) a tela mostra ~29 m de largura.
+const INCLINACAO := 60.0             # graus da câmera abaixo do horizonte (antes 38)
+const TAM_CAMERA := 13.0             # altura da vista ortográfica em zoom 1,0 (m); no padrão 0,8 dá 16,3 m
+const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd)
+const ZOOM_FAIXA := 0.15             # a rodinha só ajusta ±15% em volta do padrão
+const OLHAR_MIRA := 0.25             # a câmera anda esta fração do caminho até a mira...
+const OLHAR_MAX := 3.0               # ...até no máximo 3 m à frente do herói
+const ALTURA_SPRITE := 1.45          # altura aparente do herói em sprite (m) -> ~7-8% da tela
+const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
-const ALFA_NUNCA := 0.72             # fog: lugar nunca visto
+const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
@@ -115,7 +123,7 @@ func _time_enxerga(time: int, o) -> bool:
 			continue
 		var de := _metros(a)
 		var d := de.distance_to(alvo)
-		if d < 2.6 or (d <= raio and mapa.linha_visao_livre(de, alvo)):
+		if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(de, alvo)):
 			return true
 	return false
 
@@ -136,10 +144,8 @@ func _criar_fog() -> void:
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
 	_fog_img.fill(Color(0.05, 0.06, 0.16, ALFA_NUNCA))
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
-	var sh := Shader.new()
-	sh.code = "shader_type spatial;\nrender_mode unshaded, depth_draw_never, cull_disabled;\nuniform sampler2D fog_tex : filter_linear;\nvoid fragment() { vec4 t = texture(fog_tex, UV); ALBEDO = t.rgb; ALPHA = t.a; }"
 	var mat := ShaderMaterial.new()
-	mat.shader = sh
+	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
 	mat.render_priority = 2
 	var mi := MeshInstance3D.new()
@@ -174,7 +180,7 @@ func _passo_fog() -> void:
 			var visivel := false
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
-				if d < 3.0 or (d <= raio and mapa.linha_visao_livre(olho, centro)):
+				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)):
 					visivel = true
 					break
 			if visivel:
@@ -298,17 +304,10 @@ func _atualizar_camera(dt: float) -> void:
 	if _lutando():
 		var quem = _quem_segue()
 		alvo = _mundo(quem.x, quem.y)
-		# puxa um pouco para o inimigo visível mais perto (nunca para quem está no fog)
-		var melhor := INF
-		var puxar := Vector3.ZERO
-		for o in sim.P:
-			if o.team != quem.team and o.hp > 0.0 and sim.seen_by(quem.team, o):
-				var d: float = Vector2(o.x - quem.x, o.y - quem.y).length()
-				if d < melhor:
-					melhor = d
-					puxar = _mundo(o.x, o.y)
-		if melhor < 520.0:
-			alvo = alvo.lerp(puxar, 0.28)
+		# olha para onde o jogador mira (como no BAPBAP): anda um pouco na direção do mouse
+		if quem == sim.P[0] and quem.hp > 0.0 and sim.state == "play":
+			var olhar := Vector3((quem.ax - quem.x) / PPM, 0.0, (quem.ay - quem.y) / PPM) * OLHAR_MIRA
+			alvo += olhar.limit_length(OLHAR_MAX)
 		zoom = sim.fx.zoom
 		if zoom > 1.01:
 			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
@@ -317,7 +316,9 @@ func _atualizar_camera(dt: float) -> void:
 	alvo.z = clampf(alvo.z, -mapa.PROF * 0.5 + 5.0, mapa.PROF * 0.5 - 5.0)
 	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * 5.0))
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
-	cam.size = TAM_CAMERA / (zoom * sim.view_zoom)
+	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta ±15% em volta do padrão
+	var zoom_vista := clampf(sim.view_zoom, ZOOM_PADRAO * (1.0 - ZOOM_FAIXA), ZOOM_PADRAO * (1.0 + ZOOM_FAIXA))
+	cam.size = TAM_CAMERA / (zoom * zoom_vista)
 	var pr := deg_to_rad(INCLINACAO)
 	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 	cam.look_at(cam_alvo, Vector3.UP)
@@ -331,7 +332,8 @@ func _criar_corpo() -> Node3D:
 	add_child(corpo)
 	var sp := Sprite3D.new()
 	sp.name = "Sprite"
-	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	# virado de frente para a câmera: com a câmera alta (60°) o FIXED_Y achatava o herói pela metade
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.shaded = true
@@ -367,7 +369,7 @@ func _sincronizar_corpo(corpo: Node3D, m) -> void:
 	if tex != null:
 		sp.texture = tex
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
-		sp.pixel_size = 1.95 / sim.sprite_ref(m.cls, nome)   # herói com ~1,95 m
+		sp.pixel_size = ALTURA_SPRITE / sim.sprite_ref(m.cls, nome)   # altura aparente (ver ALTURA_SPRITE)
 		sp.flip_h = cos(m.f) < 0.0
 	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)

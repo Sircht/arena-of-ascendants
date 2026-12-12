@@ -5212,8 +5212,10 @@ func draw_area(a: Dictionary) -> void:
 	var t_ms := Time.get_ticks_msec() / 1000.0
 	if not active:
 		var prog: float = clampf(a["t"] / maxf(0.01, a["delay"]), 0.0, 1.0)
-		var base := Color(col.r, col.g, col.b, 0.14)
-		var inner := Color(col.r, col.g, col.b, 0.22 + 0.25 * prog)
+		# aviso de inimigo: recheio vermelho crescendo até a borda (vermelho = perigo, sempre)
+		var rc: Color = tcol if enemy else col
+		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14)
+		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else 0.22 + 0.25 * prog)
 		var pulse := 0.6 + 0.4 * sin(t_ms * (10.0 + prog * 20.0))
 		var ec := Color(tcol.r, tcol.g, tcol.b, 0.55 + 0.4 * pulse)
 		if a["k"] == "f":
@@ -5306,7 +5308,8 @@ func draw_aim(m: Fighter) -> void:
 	var S := sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
-	var col: Color = UI.CLS_COL[m.cls].lightened(0.35) if ready else Color(0.6, 0.6, 0.66)
+	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
+	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var fill := Color(col.r, col.g, col.b, 0.2)
 	var edge := Color(col.r, col.g, col.b, 0.9)
 	var o := Vector2(m.x, m.y)

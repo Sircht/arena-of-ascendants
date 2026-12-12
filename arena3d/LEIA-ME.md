@@ -59,9 +59,22 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
 - Raio de visão: `visao_raio` do `data/balance.json` (460 px ≈ 19 m), contado de
   qualquer aliado vivo. Bem de perto (2,6 m) sempre se percebe o inimigo.
 - Bater ou apanhar revela por ~1 s (`reveal_t`, que já existia para as moitas).
-- O chão fora da visão escurece numa grade de células de 2 m (atualizada 10×/s):
-  nunca visto = tinta forte; já explorado = tinta fraca. Telhados continuam
-  visíveis como silhueta, para o jogador se orientar.
+- O chão fora da visão escurece numa grade de células de 1,5 m (atualizada 10×/s),
+  no estilo do BAPBAP (`shaders/fog_reel.gdshader`): nunca fica preto, perde cor,
+  escurece e ganha uma trama de pontos fixa na tela. Nunca visto = forte; já
+  explorado = fraco. Telhados continuam visíveis como silhueta, para se orientar.
+- Até `VISAO_PERTO` (4 m, em `jogo_base.gd`) sempre se vê, mesmo sem linha de visão.
+
+## Câmera (estilo BAPBAP)
+
+- Ortográfica, 60° abaixo do horizonte, ~29 m de largura no zoom padrão (`INCLINACAO`,
+  `TAM_CAMERA` em `jogo_base.gd`). A rodinha só ajusta ±15% (`ZOOM_FAIXA`).
+- A câmera anda até 3 m na direção da mira (`OLHAR_MIRA`, `OLHAR_MAX`).
+- Herói em sprite: billboard virado para a câmera, altura aparente `ALTURA_SPRITE`
+  (~7-8% da altura da tela, como no BAPBAP).
+- Indicadores (main.gd): a sua mira é branca (cinza se em recarga); o aviso de área
+  inimiga é vermelho, com o recheio crescendo até a borda.
+- Prints sem jogar: `godot --path . -s res://ferramentas/print_arena3d.gd -- <pasta> [herói]`.
 - Telhado/parede entre a câmera e o jogador fica translúcido; o teto da
   biblioteca some quando o jogador entra nela.
 
