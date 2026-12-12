@@ -1,5 +1,7 @@
 # Arena of Ascendants
 
+![Os seis heróis do Arena of Ascendants](docs/key-art.jpg)
+
 PVP de arena **top-down 2.5D (HD-2D)** em pixel art de fantasia épica,
 feito em **Godot 4 (GDScript)** para **Windows**. Heróis com kits completos
 (ataque básico, Q, E, suprema no R e dash no Shift) lutam em arenas com
