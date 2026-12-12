@@ -19,12 +19,12 @@ void fragment() {
 	if (fora <= 0.003) {
 		discard;
 	}
-	// Véu violeta escuro sobre chão e água. A dessaturação é aproximada pela
-	// mistura com violeta acinzentado, sem amostrar a tela.
-	vec3 tinta = mix(vec3(0.06, 0.03, 0.15), vec3(0.24, 0.10, 0.46), tingir_violeta + dessaturar * 0.5);
-	float alfa = fora * clamp(escurecer * 0.85 + tingir_violeta * 0.55 + dessaturar * 0.25, 0.0, 0.62);
-	alfa *= 0.98 + 0.02 * sin(TIME * 6.2831853 * 1.05) + fechando * 0.04;
+	// Overlay frio e translúcido sobre chão e água, sem amostrar a tela.
+	// Mantém a cor própria do mapa reconhecível. A dessaturação é aproximada
+	// pela mistura com azul violeta acinzentado em alfa baixo.
+	vec3 tinta = mix(vec3(0.28, 0.27, 0.42), vec3(0.34, 0.28, 0.52), tingir_violeta + dessaturar * 0.5);
+	float alfa = fora * clamp(escurecer * 0.85 + tingir_violeta * 0.55 + dessaturar * 0.25, 0.0, 0.30);
+	alfa *= 0.99 + 0.01 * sin(TIME * 6.2831853 * 1.05) + fechando * 0.02;
 	ALBEDO = tinta;
-	ALPHA = clamp(alfa, 0.0, 0.66);
-	EMISSION = tinta * 0.12;
+	ALPHA = clamp(alfa, 0.0, 0.32);
 }

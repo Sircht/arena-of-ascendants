@@ -24,10 +24,10 @@ void fragment() {
 	if (fora <= 0.003 || alfa_fade <= 0.003) {
 		discard;
 	}
-	// Violeta celestial escuro e dessaturado: a superfície perde cor e luz
-	// ao sair da área segura, com transição nítida na fronteira da regra.
-	vec3 tinta = vec3(0.10, 0.05, 0.24);
+	// Overlay frio e translúcido, na leitura da referência BAPBAP: a cor
+	// própria do mapa continua reconhecível, só um pouco mais fria e apagada.
+	// A fronteira e o glow fazem a leitura principal, não uma tinta pesada.
+	vec3 tinta = vec3(0.30, 0.27, 0.46);
 	ALBEDO = tinta;
-	ALPHA = fora * clamp(zona_cor_forca, 0.0, 0.75) * alfa_fade;
-	EMISSION = tinta * 0.10;
+	ALPHA = fora * clamp(zona_cor_forca, 0.0, 0.30) * alfa_fade;
 }
