@@ -1,185 +1,230 @@
 extends RefCounted
-# VISUAL DOS BUFFS DO MAPA (Fúria, Vento e Vida/Regeneração).
-# - draw_ponto: o pedestal de pedra com anéis de energia girando e o ícone flutuando e brilhando.
-#   Quando o buff já foi pego, o pedestal fica apagado e um arco mostra quanto falta para voltar.
-# - draw_pegou: o efeito em volta do herói logo depois de pegar (meias-luas girando e subindo,
-#   ícone subindo acima da cabeça). Usa o tempo do buff no lutador, então aparece igual na rede.
-# A regra (onde nasce, quanto dura, o que dá) continua no main.gd e no data/balance.json ("buffs").
-# Cores de cada buff: COR logo abaixo.
-
-const COR := {
-	"dano": Color(1.0, 0.36, 0.2),
-	"vel": Color(0.4, 0.85, 1.0),
-	"regen": Color(0.3, 1.0, 0.62),
+# Relíquias do santuário. Só lê os pontos e os relógios da simulação.
+const OURO := Color("#d69a40")
+const LUZ := Color("#ffedac")
+const BRONZE := Color("#734126")
+const MARFIM := Color("#fff0cb")
+const TERRA := Color("#b86242")
+const COR := {"dano": Color("#d43529"), "vel": Color("#139fae"), "regen": Color("#26965b")}
+const TIPOS := ["dano", "vel", "regen"]
+# Rubi em forma de chama, asa de turquesa e coração de jade.
+const JOIAS := {
+	"dano":
+	[
+		0,
+		-24,
+		6,
+		-15,
+		9,
+		-7,
+		15,
+		-12,
+		17,
+		1,
+		13,
+		11,
+		0,
+		20,
+		-13,
+		11,
+		-17,
+		1,
+		-15,
+		-12,
+		-9,
+		-7,
+		-6,
+		-15
+	],
+	"vel":
+	[
+		-21,
+		-14,
+		-7,
+		-11,
+		0,
+		-16,
+		7,
+		-11,
+		21,
+		-14,
+		17,
+		-3,
+		12,
+		0,
+		15,
+		1,
+		10,
+		9,
+		0,
+		19,
+		-10,
+		9,
+		-15,
+		1,
+		-12,
+		0,
+		-17,
+		-3
+	],
+	"regen": [-19, -5, -16, -13, -8, -17, 0, -12, 8, -17, 16, -13, 19, -5, 16, 4, 0, 20, -16, 4],
 }
-const PEGOU_DUR := 1.1   # segundos do efeito em volta do herói depois de pegar
-
-const PEDRA_TOPO := Color(0.36, 0.41, 0.46)
-const PEDRA_LADO := Color(0.2, 0.23, 0.27)
-const PEDRA_BORDA := Color(0.09, 0.1, 0.13)
+const SELOS := {
+	"dano":
+	[0, -13, 4, -6, 2, 3, 8, 3, 8, 6, 2, 6, 2, 11, -2, 11, -2, 6, -8, 6, -8, 3, -2, 3, -4, -6],
+	"vel": [-10, -5, 0, -10, 10, -5, 8, -1, 0, -5, -8, -1],
+	"regen":
+	[-3, -10, 3, -10, 3, -4, 10, -4, 10, 2, 3, 2, 3, 9, -3, 9, -3, 2, -10, 2, -10, -4, -3, -4],
+}
 
 
 static func cor(tipo: String) -> Color:
-	return COR.get(tipo, Color(0.8, 0.8, 0.8))
+	return COR.get(tipo, MARFIM)
 
 
-# losango achatado (2.5D) com lateral: uma laje do pedestal
-static func _laje(ci: CanvasItem, c: Vector2, w: float, h: float, alt: float, topo: Color, lado: Color) -> void:
-	var l := c + Vector2(-w, 0)
-	var r := c + Vector2(w, 0)
-	var t := c + Vector2(0, -h)
-	var b := c + Vector2(0, h)
-	var dn := Vector2(0, alt)
-	ci.draw_colored_polygon(PackedVector2Array([l, b, b + dn, l + dn]), lado.darkened(0.15))
-	ci.draw_colored_polygon(PackedVector2Array([b, r, r + dn, b + dn]), lado)
-	ci.draw_colored_polygon(PackedVector2Array([l, t, r, b]), topo)
-	ci.draw_polyline(PackedVector2Array([l, t, r, r + dn, b + dn, l + dn, l]), PEDRA_BORDA, 1.0)
-	ci.draw_line(l, b, PEDRA_BORDA, 1.0)
-	ci.draw_line(b, r, PEDRA_BORDA, 1.0)
-	ci.draw_line(b, b + dn, PEDRA_BORDA, 1.0)
+# O canvas desloca a interface para o centro. O chão 3D já foi projetado na tela.
+static func _centro(ci, p: Vector2) -> Vector2:
+	if ci.render3d:
+		return ci.transform.affine_inverse() * (ci.transform * p - ci.scr_off)
+	return p
 
 
-# ícone do buff em pixel: contorno escuro, cor e um brilho branco
-static func _icone(ci: CanvasItem, tipo: String, p: Vector2, col: Color, a: float, esc: float = 1.0) -> void:
-	var esc_borda := Color(0.03, 0.06, 0.06, a)
-	var claro := Color(col.lightened(0.35), a)
-	var branco := Color(1, 1, 1, a * 0.85)
-	match tipo:
-		"regen":
-			# cruz de vida
-			var s := 5.0 * esc
-			var L := 13.0 * esc
-			for k in [[s + 2.0, L + 2.0, esc_borda], [s, L, claro]]:
-				var ww: float = k[0]
-				var hh: float = k[1]
-				ci.draw_rect(Rect2(p.x - ww, p.y - hh, ww * 2.0, hh * 2.0), k[2])
-				ci.draw_rect(Rect2(p.x - hh, p.y - ww, hh * 2.0, ww * 2.0), k[2])
-			ci.draw_rect(Rect2(p.x - s + 2.0, p.y - L + 2.0, 3.0 * esc, L - 2.0), branco)
-		"dano":
-			# espada para baixo
-			var poly := PackedVector2Array([p + Vector2(-3, -14) * esc, p + Vector2(3, -14) * esc, p + Vector2(3, 6) * esc, p + Vector2(0, 11) * esc, p + Vector2(-3, 6) * esc])
-			ci.draw_colored_polygon(poly, claro)
-			ci.draw_polyline(poly + PackedVector2Array([poly[0]]), esc_borda, 2.0)
-			ci.draw_rect(Rect2(p.x - 9.0 * esc, p.y - 16.0 * esc, 18.0 * esc, 4.0 * esc), esc_borda)
-			ci.draw_rect(Rect2(p.x - 8.0 * esc, p.y - 15.0 * esc, 16.0 * esc, 2.0 * esc), Color(col.darkened(0.1), a))
-			ci.draw_rect(Rect2(p.x - 2.0 * esc, p.y - 22.0 * esc, 4.0 * esc, 6.0 * esc), esc_borda)
-			ci.draw_line(p + Vector2(-1, -12) * esc, p + Vector2(-1, 4) * esc, branco, 1.0)
-		"vel":
-			# duas setas para cima
-			for k in range(2):
-				var y0 := p.y + (7.0 - k * 11.0) * esc
-				var tri := PackedVector2Array([Vector2(p.x, y0 - 9.0 * esc), Vector2(p.x + 11.0 * esc, y0 + 3.0 * esc), Vector2(p.x + 5.0 * esc, y0 + 3.0 * esc), Vector2(p.x, y0 - 2.0 * esc), Vector2(p.x - 5.0 * esc, y0 + 3.0 * esc), Vector2(p.x - 11.0 * esc, y0 + 3.0 * esc)])
-				ci.draw_colored_polygon(tri, claro)
-				ci.draw_polyline(tri + PackedVector2Array([tri[0]]), esc_borda, 1.5)
-		_:
-			ci.draw_circle(p, 8.0 * esc, claro)
+static func _forma(xy: Array, p: Vector2, escala: float) -> PackedVector2Array:
+	var pontos := PackedVector2Array()
+	for i in range(0, xy.size(), 2):
+		pontos.append(p + Vector2(xy[i], xy[i + 1]) * escala)
+	return pontos
 
 
-# pedestal + energia + ícone. b = {tipo, x, y, t, ativo}; respawn = segundos até voltar
-static func draw_ponto(ci: CanvasItem, b: Dictionary, tempo: float, respawn: float) -> void:
-	var c := Vector2(float(b["x"]), float(b["y"]))
-	var ativo := bool(b.get("ativo", false))
-	var tipo := str(b.get("tipo", ""))
-	var col := cor(tipo) if ativo else Color(0.55, 0.65, 0.7)
-	var base := c + Vector2(0, 10)
-	# brilho no chão em 3 degraus (visível de longe)
+static func _joia(ci: CanvasItem, tipo: String, p: Vector2, s: float, a: float) -> void:
+	var cor_base := cor(tipo)
+	var face := _forma(JOIAS[tipo], p, s)
+	ci.draw_colored_polygon(
+		_forma(JOIAS[tipo], p + Vector2.DOWN * 1.5 * s, s * 1.16), Color(BRONZE, a)
+	)
+	ci.draw_colored_polygon(_forma(JOIAS[tipo], p, s * 1.1), Color(LUZ, a))
+	for i in range(face.size()):
+		var v := face[i]
+		var tom := cor_base.lightened(0.36) if v.y < p.y else cor_base.darkened(0.32)
+		if v.x > p.x:
+			tom = tom.darkened(0.18)
+		ci.draw_colored_polygon(
+			PackedVector2Array([p, v, face[(i + 1) % face.size()]]), Color(tom, a)
+		)
+	ci.draw_colored_polygon(_forma(JOIAS[tipo], p, s * 0.77), Color(cor_base.darkened(0.14), a))
+	for j in range(2 if tipo == "vel" else 1):
+		var selo := _forma(SELOS[tipo], p + Vector2.DOWN * j * 9.0 * s, s)
+		ci.draw_colored_polygon(selo, Color(MARFIM, a))
+	ci.draw_line(p + Vector2(-12, -9) * s, p + Vector2(-10, -7) * s, Color(LUZ, a), 1.6 * s, true)
+
+
+# Cornijas octogonais com faces em luz e sombra.
+static func _laje(ci: CanvasItem, p: Vector2, r: float, h: float, topo: Color, lado: Color) -> void:
+	var v := PackedVector2Array()
+	for i in range(8):
+		v.append(p + Vector2.from_angle((i - 0.5) * TAU / 8.0) * Vector2(r, r * 0.67))
+	var dh := Vector2.DOWN * h
+	for i in range(1, 4):
+		var face := PackedVector2Array([v[i], v[i + 1], v[i + 1] + dh, v[i] + dh])
+		ci.draw_colored_polygon(face, lado.darkened((3 - i) * 0.13))
+	ci.draw_colored_polygon(v, topo)
+
+
+static func draw_ponto(ci, b: Dictionary, tempo: float, respawn: float) -> void:
+	var p := _centro(ci, Vector2(b.x, b.y))
+	var ativo := bool(b.ativo) and JOIAS.has(b.tipo)
+	var tinta := cor(b.tipo) if ativo else OURO
+	var cfg: Dictionary = ci.buffs_cfg()
 	if ativo:
-		var pul := 0.85 + 0.15 * sin(tempo * 4.0)
-		ci.draw_set_transform(base, 0.0, Vector2(1.0, 0.5))
-		for i in range(3):
-			ci.draw_circle(Vector2.ZERO, (72.0 - i * 18.0) * pul, Color(col, 0.12 + 0.08 * i))
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# pedestal: duas lajes de pedra
-	_laje(ci, base, 36.0, 17.0, 8.0, PEDRA_TOPO.darkened(0.1), PEDRA_LADO)
-	_laje(ci, base + Vector2(0, -8), 24.0, 11.0, 7.0, PEDRA_TOPO, PEDRA_LADO.lightened(0.05))
-	var topo := base + Vector2(0, -8)
+		var raio := float(cfg.get("raio_coleta", 40.0))
+		for i in range(4):
+			var ang := i * PI * 0.5
+			ci.draw_arc(p, raio, ang + 0.12, ang + 1.45, 16, Color(BRONZE, 0.39), 1.8, true)
+			ci.draw_arc(p, raio - 0.7, ang + 0.12, ang + 1.45, 16, Color(LUZ, 0.74), 0.85, true)
+			ci.draw_colored_polygon(
+				_forma([0, -2, 2, 0, 0, 2, -2, 0], p + Vector2.from_angle(ang) * raio, 1), OURO
+			)
+	# O canvas é desenhado à frente dos modelos. Sob um herói visível,
+	# restam só os encaixes laterais da pedra para não ocultar a silhueta.
+	if ci.render3d:
+		for m in ci.P:
+			var d := Vector2(m.x - b.x, m.y - b.y)
+			if absf(d.x) > 39 or d.y < -23 or d.y > 68:
+				continue
+			if not ci.body_visible(m) or not ci.seen_by(ci.P[0].team, m):
+				continue
+			for lado in [0, 1]:
+				var ang := PI * float(lado)
+				ci.draw_arc(p, 27, ang - 0.55, ang + 0.55, 12, Color(BRONZE, 0.5), 4, true)
+				ci.draw_arc(p, 27, ang - 0.55, ang + 0.55, 12, Color(MARFIM, 0.9), 2, true)
+			if ativo:
+				_joia(ci, b.tipo, p + Vector2(0, -51), 0.55, 0.75)
+			return
+	_laje(ci, p + Vector2(2, 4), 29, 2, Color("#85604680"), Color("#70533c66"))
+	_laje(ci, p, 28, 5, Color("#edd1a1"), Color("#aa7955"))
+	_laje(ci, p + Vector2.UP * 2, 25, 3, MARFIM, Color("#e0b47b"))
+	_laje(ci, p + Vector2.UP * 8, 22, 7, TERRA, Color("#c18563"))
+	_laje(ci, p + Vector2.UP * 10, 24, 2, LUZ, OURO)
+	_laje(ci, p + Vector2.UP * 13, 25, 3, MARFIM, Color("#e3be8e"))
+	var c := p + Vector2.UP * 14
+	_laje(ci, c, 18, 1, OURO, BRONZE)
+	_laje(ci, c, 15, 1, Color("#a75738"), BRONZE)
+	for i in range(8):
+		var d := Vector2.from_angle(i * PI / 4.0) * Vector2(1, 0.68)
+		ci.draw_line(c + d * 7, c + d * 13, LUZ, 1.5, true)
+	ci.draw_circle(c, 5, LUZ)
+	ci.draw_colored_polygon(_forma([0, -4, 5, 0, 0, 5, -5, 0], p + Vector2.DOWN * 6, 1), BRONZE)
+	ci.draw_colored_polygon(_forma([0, -3, 3, 0, 0, 3, -3, 0], p + Vector2.DOWN * 6, 1), tinta)
 	if not ativo:
-		# apagado: arco mostrando o tempo até voltar
-		var falta := clampf(float(b.get("t", 0.0)) / maxf(0.1, respawn), 0.0, 1.0)
-		ci.draw_set_transform(topo, 0.0, Vector2(1.0, 0.45))
-		ci.draw_arc(Vector2.ZERO, 18.0, 0.0, TAU, 24, Color(0.05, 0.08, 0.1, 0.5), 3.0)
-		if falta < 1.0:
-			ci.draw_arc(Vector2.ZERO, 18.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - falta), 24, Color(0.6, 0.85, 0.9, 0.7), 3.0)
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var dur := respawn if b.tipo != "" else float(cfg.get("primeiro_spawn", 10.0))
+		var carga := clampf(1.0 - float(b.t) / maxf(dur, 0.01), 0, 1)
+		ci.draw_set_transform(c, 0, Vector2(1, 0.68))
+		ci.draw_arc(Vector2.ZERO, 12, 0, TAU, 40, BRONZE, 4, true)
+		if carga > 0.001:
+			ci.draw_arc(Vector2.ZERO, 12, -PI / 2, -PI / 2 + TAU * carga, 40, LUZ, 3, true)
+		ci.draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)
+		if carga < 0.88:
+			return
+		tinta = LUZ
+	else:
+		var centro := c + Vector2.UP * (32 + 2.5 * sin(tempo * 2.7 + p.x))
+		ci.draw_circle(centro, 25, Color(tinta, 0.09))
+		_joia(ci, b.tipo, centro, 0.91, 1)
+	for i in range(5):
+		var f := fposmod(tempo * 0.57 + i * 0.2, 1.0)
+		var q := c + Vector2((1 if i % 2 else -1) * (18 + 4 * sin(tempo + i)), -f * 44)
+		ci.draw_colored_polygon(
+			_forma([0, -3, 1.5, 0, 0, 3, -1.5, 0], q, sin(PI * f)), tinta.lightened(0.45)
+		)
+
+
+# O selo acompanha a duração já replicada. Ocupa a frente dos pés, sem cobrir o corpo.
+static func draw_pegou(ci: CanvasItem, m, cfg: Dictionary) -> void:
+	if m.hp <= 0:
 		return
-	# frestas acesas na pedra
-	ci.draw_line(base + Vector2(-22, 7), base + Vector2(-10, 14), Color(col, 0.8), 2.0)
-	ci.draw_line(base + Vector2(12, 9), base + Vector2(22, 4), Color(col, 0.7), 2.0)
-	# coluna de luz fraca
-	ci.draw_rect(Rect2(topo.x - 14.0, topo.y - 70.0, 28.0, 70.0), Color(col, 0.13))
-	ci.draw_rect(Rect2(topo.x - 6.0, topo.y - 70.0, 12.0, 70.0), Color(col, 0.16))
-	# anéis de energia girando em alturas diferentes (meias-voltas que correm em volta)
+	var tempos := [m.buff_dano_t, m.buff_vel_t, m.regen_t]
+	var chaves := ["dano", "velocidade", "regeneracao"]
+	var ativos := 0
+	for t in tempos:
+		if t > 0:
+			ativos += 1
+	if ativos == 0:
+		return
+	var p := _centro(ci, Vector2(m.x, m.y))
+	var x := -8.0 * (ativos - 1)
 	for i in range(3):
-		var h := topo + Vector2(0, -4.0 - i * 9.0)
-		var r := 24.0 - i * 3.5
-		var a0 := tempo * (2.2 + i * 0.9) * (1.0 if i % 2 == 0 else -1.0) + i * 2.0
-		ci.draw_set_transform(h, 0.0, Vector2(1.0, 0.38))
-		ci.draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(col, 0.35), 3.0)
-		ci.draw_arc(Vector2.ZERO, r, a0, a0 + 2.2, 16, Color(col.lightened(0.25), 0.95), 5.0)
-		ci.draw_arc(Vector2.ZERO, r, a0 + 0.3, a0 + 1.6, 10, Color(1, 1, 1, 0.7), 2.0)
-		ci.draw_arc(Vector2.ZERO, r, a0 + PI, a0 + PI + 1.0, 8, Color(col, 0.7), 3.0)
-	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# ícone flutuando com auréola
-	var bob := sin(tempo * 3.0 + c.x * 0.01) * 3.0
-	var p := topo + Vector2(0, -52.0 + bob)
-	ci.draw_circle(p, 30.0, Color(col, 0.14))
-	ci.draw_circle(p, 22.0, Color(col, 0.2))
-	ci.draw_circle(p, 15.0, Color(0.03, 0.08, 0.08, 0.35))
-	_icone(ci, tipo, p, col, 1.0, 1.45)
-	# faíscas subindo em volta
-	for k in range(4):
-		var f := fmod(tempo * 0.6 + k * 0.25, 1.0)
-		var ang := k * 1.7 + tempo * 1.3
-		var q := topo + Vector2(cos(ang) * 22.0, -8.0 - f * 66.0 + sin(ang) * 6.0)
-		var s := 4.0 if k % 2 == 0 else 3.0
-		ci.draw_rect(Rect2(q.floor() - Vector2(s, s) * 0.5, Vector2(s, s)), Color(col.lightened(0.3), 1.0 - f))
-
-
-# tempo desde que pegou cada buff (usa o tempo restante do lutador; < 0 = não acabou de pegar)
-static func _desde(t_restante: float, duracao: float) -> float:
-	if t_restante <= 0.0:
-		return -1.0
-	var d := duracao - t_restante
-	return d if d >= 0.0 and d < PEGOU_DUR else -1.0
-
-
-# efeito em volta do herói que acabou de pegar um buff (desenhado na frente dele)
-static func draw_pegou(ci: CanvasItem, m, BC: Dictionary) -> void:
-	if m.hp <= 0.0:
-		return
-	var lista := [
-		["dano", _desde(m.buff_dano_t, float(BC.get("dano", {}).get("duracao", 12.0)))],
-		["vel", _desde(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))],
-		["regen", _desde(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))],
-	]
-	for it in lista:
-		var dt: float = it[1]
-		if dt < 0.0:
+		if tempos[i] <= 0:
 			continue
-		var tipo: String = it[0]
-		var col := cor(tipo)
-		var p := dt / PEGOU_DUR
-		var a := 1.0 - p * p
-		var foot := Vector2(m.x, m.y + 16.0)
-		# anel no chão abrindo
-		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.45))
-		ci.draw_arc(Vector2.ZERO, 22.0 + 34.0 * sqrt(p), 0.0, TAU, 32, Color(col, 0.8 * a), 4.0)
-		ci.draw_circle(Vector2.ZERO, 34.0, Color(col, 0.2 * a))
-		# meias-luas girando em volta do corpo e subindo
-		for k in range(3):
-			var h := foot + Vector2(0, -6.0 - k * 16.0 - p * 30.0)
-			var ang := p * TAU * 1.6 + k * TAU / 3.0
-			ci.draw_set_transform(h, 0.0, Vector2(1.0, 0.42))
-			ci.draw_arc(Vector2.ZERO, 32.0 - k * 3.0, ang, ang + 1.4, 14, Color(col, 0.45 * a), 10.0)
-			ci.draw_arc(Vector2.ZERO, 32.0 - k * 3.0, ang, ang + 1.3, 14, Color(col.lightened(0.3), a), 5.0)
-			ci.draw_arc(Vector2.ZERO, 32.0 - k * 3.0, ang + 0.15, ang + 1.0, 8, Color(1, 1, 1, 0.8 * a), 2.0)
-		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		# ícone subindo acima da cabeça
-		var ic := Vector2(m.x, m.y - 62.0 - 30.0 * p)
-		ci.draw_circle(ic, 20.0, Color(col, 0.25 * a))
-		_icone(ci, tipo, ic, col, a, 1.1)
-		# faíscas subindo
-		for k in range(5):
-			var f := fmod(p * 1.4 + k * 0.2, 1.0)
-			var q := Vector2(m.x + sin(k * 2.3) * 18.0, foot.y - 8.0 - f * 64.0)
-			ci.draw_rect(Rect2(q.floor() - Vector2(1.5, 1.5), Vector2(3, 3)), Color(col.lightened(0.3), a * (1.0 - f)))
+		var tipo: String = TIPOS[i]
+		var dt := float(cfg[chaves[i]].duracao) - float(tempos[i])
+		var f := clampf(dt / 0.72, 0, 1)
+		var q := p + Vector2(x, 23)
+		_joia(ci, tipo, q, 0.34 + 0.15 * (1 - f), 1)
+		if f < 1:
+			for lado in [-1, 1]:
+				for k in range(3):
+					var v := q + Vector2(float(lado) * (12 + f * 15 + k * 3), -f * (30 + 14 * k))
+					ci.draw_colored_polygon(
+						_forma([0, -4, 2, 0, 0, 4, -2, 0], v, 1 - f), cor(tipo).lightened(0.3)
+					)
+		x += 16
