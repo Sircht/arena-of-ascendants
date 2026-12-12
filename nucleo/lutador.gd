@@ -68,6 +68,7 @@ var combo_t := 0.0             # tempo para continuar o combo
 var seq: Array = []            # sequência de golpes programados (combos com vários acertos)
 var seq_t := 0.0
 var seq_left := 0.0
+var seq_hit := -1.0            # em quantos segundos depois do set_sp o 1º golpe acerta (-1 = sem golpe). O boneco 3D alinha o frame de impacto aqui
 var ghost_t := 0.0             # tempo até o próximo rastro (sombra) do dash
 var rage_t := 0.0              # Brom transformado (Colosso de Fúria): tempo que falta
 # poção e buffs de mapa

@@ -904,8 +904,9 @@ func _caixa(tam: Vector3, pos: Vector3, kind: String, rect: Variant = null) -> M
 	mi.mesh = bm
 	if rect != null:
 		var m := _mat(kind).duplicate() as StandardMaterial3D
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		# fade com dither opaco: alfa translucido quebra ordenacao e sombra.
+		# Fade e so visual, quem decide visao e o host por linha de visao.
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
 		mi.material_override = m
 		_fade.append({"mat": m, "rect": rect, "alfa": 1.0})
 	else:
