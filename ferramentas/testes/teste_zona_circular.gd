@@ -15,7 +15,7 @@ static func rodar(sim) -> Array:
 		"mode": sim.mode, "state": sim.state, "rodada_t": sim.rodada_t,
 		"match_t": sim.match_t, "P": sim.P, "round_end_t": sim.round_end_t,
 		"round_winner": sim.round_winner, "round_timeout_team": sim.round_timeout_team,
-		"obstacles": sim.obstacles,
+		"obstacles": sim.obstacles, "DT": sim.DT, "score": sim.score, "round_log": sim.round_log,
 	}
 	sim.render3d = true
 	sim.HALF3D = Vector2(66.0, 54.0) * 0.5 * PPM
@@ -239,6 +239,35 @@ static func rodar(sim) -> Array:
 	sim.check_end()
 	if sim.rodada_t > 90.0 or sim.round_end_t < 0.0 or sim.round_winner != null:
 		falha.call("check_end não encerrou em empate aos 90 s")
+
+	if sim.fx.banners[-2].s != preload("res://interface/idioma.gd").t("EMPATE"):
+		falha.call("empate no limite deve anunciar empate, sem derrota")
+
+	# O convidado só lê o snapshot. Consultar o desenho não pode reabrir o círculo.
+	sim.reiniciar_zona()
+	for par in [[82.0, 0.1], [89.6, 0.005], [90.0, 0.0], [0.0, 1.0]]:
+		sim.receber_zona(par[0], par[1])
+		var espelho: Dictionary = sim.zona_estado()
+		if absf(espelho.raio_m - raio_m * par[1]) > 0.001 or sim.zone_manager.tempo != par[0]:
+			falha.call("snapshot da zona divergente em %.1f s" % par[0])
+
+	sim.mode = "3x3"
+	sim.score = [1, 1]
+	sim.round_log = []
+	sim.round_end_t = -1.0
+	sim.reiniciar_zona()
+	sim.rodada_t = 0.0
+	sim.DT = 1.0 / 30.0  # passo controlado, sem herdar o delta do teste anterior
+	for passo in range(2700):
+		sim.check_end()
+		if sim.round_end_t >= 0.0:
+			if passo != 2699:
+				falha.call("fim prematuro do 3x3 no passo %d" % (passo + 1))
+			break
+	if sim.rodada_t != 90.0 or sim.zona_raio_px() != 0.0:
+		falha.call("o passo 2700 deve fechar com raio zero aos 90 s")
+	if sim.score != [1, 1] or sim.round_log != [-1] or sim.round_end_t < 0.0:
+		falha.call("empate no 3x3 deve fechar sem ponto")
 
 	# Reset de rodada: tempo, raio, tolerância e decisão do bot voltam ao início.
 	sim.P = lutadores

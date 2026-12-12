@@ -1117,6 +1117,15 @@ func reiniciar_zona() -> void:
 		m.ai_zona_rumo = Vector2.ZERO
 
 
+# No convidado, espelha o relógio e o raio enviados pelo anfitrião.
+# Não avança a simulação, não aplica dano nem repete avisos.
+func receber_zona(tempo: float, fracao: float) -> void:
+	_configurar_zona()
+	zone_manager.tempo = clampf(tempo, 0.0, zone_manager.tempo_maximo_round)
+	zone_manager.raio_atual_px = zone_manager.raio_inicial_px * clampf(fracao, 0.0, 1.0)
+	_sincronizar_zona_legado()
+
+
 func zona_centro_px() -> Vector2:
 	_configurar_zona()
 	return zone_manager.centro_px
@@ -1148,10 +1157,7 @@ func zona_precisa_seguranca(pos: Vector2) -> bool:
 func zona_raio_px(k: float = -1.0) -> float:
 	_configurar_zona()
 	if k >= 0.0:
-		return zone_manager.raio_inicial_px * maxf(0.01, k)
-	# Rede e ferramentas de print podem espelhar só zone_k; respeita esse valor.
-	if absf(zone_k - zone_manager.fracao_atual()) > 0.0001:
-		return zone_manager.raio_inicial_px * maxf(0.01, zone_k)
+		return zone_manager.raio_inicial_px * clampf(k, 0.0, 1.0)
 	return zone_manager.raio_atual_px
 
 
@@ -1170,6 +1176,8 @@ func step_ffa(dt: float) -> void:
 	var limite: float = zone_manager.tempo_maximo_round
 	var antes: float = rodada_t
 	rodada_t = minf(limite, rodada_t + maxf(0.0, dt))
+	if limite - rodada_t < 0.000001:  # arredondamento do passo 1/30 no último quadro
+		rodada_t = limite
 	var dt_round := maxf(0.0, rodada_t - antes)
 	CARTAS.bau_passo(self, dt_round)   # baú de cartas (só no todos contra todos)
 	CARTAS.meteoros_passo(self, dt_round)   # evento Chuva de Meteoros
@@ -1216,7 +1224,7 @@ func step_ffa(dt: float) -> void:
 # Limite duro do round: aos 90 s toda a arena fica insegura, inclusive o
 # centro exato. O host encerra a simulação competitiva sem prorrogação e sem
 # desempate por vida. Um time vivo vence; mais de um time vivo é empate
-# explícito, com todos eliminados ao mesmo tempo pelo fim do round.
+# explícito, sem eliminar ninguém artificialmente.
 func _resolver_limite_round() -> void:
 	if round_timeout_team != -999999:
 		return
@@ -1230,8 +1238,6 @@ func _resolver_limite_round() -> void:
 	else:
 		round_timeout_team = -1
 		round_timeout_criterio = "tempo esgotado, empate"
-	fx.banner("TEMPO ESGOTADO", Color(0.94, 0.7, 0.29), 34, 1.6, 170.0)
-	fx.banner("Toda a arena ficou insegura." if times.size() == 1 else "EMPATE: ninguém venceu o round.", Color.WHITE, 16, 2.2, 205.0)
 
 
 # Fração da vida máxima por segundo na fase atual.
@@ -4720,7 +4726,7 @@ func check_end() -> void:
 		var alive := ffa_alive()
 		var vivos_t := ffa_times_vivos()
 		if round_end_t < 0.0 and (vivos_t.size() <= 1 or round_timeout_team != -999999):
-			# fim do round: último de pé, última dupla ou desempate justo aos 90 s
+			# fim do round: último de pé, última dupla ou empate no limite
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
 			round_winner = alive[0] if vivos_t.size() == 1 else null
 			IMPACTO.golpe_final(self, ultimo_abatido())
@@ -4739,7 +4745,10 @@ func check_end() -> void:
 				was_last = true
 			var last := rodada >= int(ccfg("rodadas", 6))
 			var ganhei: bool = round_winner != null and round_winner.team == P[0].team
-			if ganhei:
+			if round_timeout_team == -1:
+				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
+				sfx.play("zona_aviso")
+			elif ganhei:
 				fx.banner("SUA DUPLA VENCEU O ROUND!" if ffa_duplas else "VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
 				sfx.play("round_win")
 			else:
@@ -4771,7 +4780,7 @@ func check_end() -> void:
 				vivos[m.team] += 1
 		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0 or round_timeout_team != -999999):
 			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
-			if vivos[0] > 0 and vivos[1] > 0:
+			if round_timeout_team == -1 or (vivos[0] == 0 and vivos[1] == 0):
 				# Aos 90 s com os dois times vivos: empate explícito, sem ponto.
 				round_log.append(-1)
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)

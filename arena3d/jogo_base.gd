@@ -276,7 +276,7 @@ func _criar_zona() -> void:
 	plano_mapa.size = Vector2(mapa.larg, mapa.prof)
 	_zona_terreno.mesh = plano_mapa
 	_zona_terreno.material_override = _zona_terreno_mat
-	_zona_terreno.position = Vector3(0, 0.08, 0)
+	_zona_terreno.position = Vector3(0, 0.11, 0)  # acima do piso das pontes (0,08 m)
 	_zona_terreno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_zona_terreno.visible = false
 	add_child(_zona_terreno)
@@ -343,13 +343,14 @@ func _atualizar_zona() -> void:
 	var urgencia := clampf(1.0 - sim.zone_k, 0.0, 1.0)
 	var pulso := 0.92 + 0.08 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.05)
 	_zona_terreno.visible = mostrar
-	_zona_parede.visible = mostrar
-	_zona_anel.visible = mostrar
+	_zona_parede.visible = mostrar and raio > 0.0
+	_zona_anel.visible = mostrar and raio > 0.0
 	_zona_destino.visible = false  # sem segunda fronteira ambígua
 	if not mostrar:
 		return
 	_zona_parede.position = Vector3(centro_m.x, altura * 0.5, centro_m.y)
-	_zona_parede.scale = Vector3(raio, altura / ZONA_ALTURA, raio)
+	if raio > 0.0:
+		_zona_parede.scale = Vector3(raio, altura / ZONA_ALTURA, raio)
 	_zona_anel.position = Vector3(centro_m.x, 0.24, centro_m.y)
 	_zona_anel.scale = Vector3(raio + 0.3, 1.0, raio + 0.3)
 	_zona_destino.position = Vector3(centro_m.x, 0.26, centro_m.y)
