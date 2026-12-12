@@ -1,0 +1,87 @@
+# Mapa base 3D — Cidade-templo de Pedraluz
+
+O mapa onde o jogo acontece: arena 3D grande (90 × 64 m) de exploração, inspirada
+na complexidade do BAPBAP (quarteirões, becos, pátios, cobertura, distritos), mas
+no tema do Arena of Ascendants. A simulação continua a mesma (`main.gd`, x/y);
+esta pasta só desenha o mundo em 3D e liga o fog de linha de visão.
+
+## Como testar
+
+1. Abra o projeto no Godot 4.
+2. Abra `arena3d/jogo_base.tscn` e aperte **F6**.
+3. Jogue qualquer modo (1x1, 3x3, Modo Caos/FFA): menu, HUD e cartas são os mesmos.
+4. Rode `ferramentas/testar.bat` (precisa mostrar **TUDO OK**).
+
+## Arquivos
+
+- `mapa_base.gd` — o desenho do mapa: tabelas de sólidos/chão/props/loot/spawns
+  (em metros), construção dos prédios com telhado, texturas pixel art geradas,
+  linha de visão contra os sólidos altos e o fade de telhado/parede que esconderia
+  o jogador. **Para mudar o mapa, edite as tabelas no topo deste arquivo.**
+- `jogo_base.gd` — a integração: cria a simulação em modo `render3d`, converte os
+  sólidos em obstáculos, câmera inclinada que segue o jogador, corpos em sprite
+  billboard, fog, zona de tinta e loot nos distritos.
+- `jogo_base.tscn` — a cena para abrir e apertar F6.
+
+## O mapa
+
+Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
+
+| Onde | Distrito | O que tem |
+|---|---|---|
+| centro | Praça do Templo | aberta, pórticos N/S, altares, círculo de tinta, loot disputado |
+| NO / SE | Biblioteca / Arquivo | salas fechadas de 1 porta, estantes que bloqueiam a visão, santuário com loot |
+| NE / SO | Mercado | barracas baixas em fileiras, corredores, quarteirões nos cantos |
+| E / O | Pátio das Lanternas | arena de luta cercada de prédios, fonte no meio, becos de saída |
+| N / S | Quarteirões | prédios altos, becos e quintais com loot |
+| volta | Anel de ruas + beco perimetral | rotas de flanco atrás dos prédios, muralha da cidade |
+
+- **Cobertura alta** (prédio, parede, pilar, estante — altura ≥ 2,2 m): bloqueia
+  corpo, projétil **e visão**.
+- **Cobertura baixa** (barraca, mureta, caixa, fonte, altar): bloqueia corpo e
+  projétil, não a visão.
+- **Spawns do FFA**: 12 pontos espalhados pelos distritos (pares vizinhos para
+  duplas). 1x1/3x3 nascem nas bordas da praça, como antes.
+- **Loot**: 9 pontos de buff nos distritos (santuários, mercados, pátios, beco e
+  centro da praça), usando o sistema de buffs que já existia.
+- **Zona**: retângulo de tinta sumi-e que fecha as ruas (mesma regra de dano da
+  zona antiga, forma do mapa novo).
+
+## Fog de linha de visão
+
+- Inimigo atrás de prédio/parede **não aparece**: nem corpo, nem barra de vida,
+  nem seta fora da tela. A regra mora em `seen_by` (`main.gd`) com o gancho
+  `los_mapa` ligado por `jogo_base.gd`; vale também para os bots, que não miram
+  através de parede.
+- Raio de visão: `visao_raio` do `data/balance.json` (460 px ≈ 19 m), contado de
+  qualquer aliado vivo. Bem de perto (2,6 m) sempre se percebe o inimigo.
+- Bater ou apanhar revela por ~1 s (`reveal_t`, que já existia para as moitas).
+- O chão fora da visão escurece numa grade de células de 2 m (atualizada 10×/s):
+  nunca visto = tinta forte; já explorado = tinta fraca. Telhados continuam
+  visíveis como silhueta, para o jogador se orientar.
+- Telhado/parede entre a câmera e o jogador fica translúcido; o teto da
+  biblioteca some quando o jogador entra nela.
+
+## Mudanças no main.gd (mínimas, sem efeito no 2D)
+
+- `HALF3D` virou variável (mesmo valor padrão): o mapa define a área andável.
+- Ganchos novos, vazios por padrão: `spawns_mapa` (spawns do FFA) e `los_mapa`
+  (teste extra de visão usado por `seen_by`/`fog_on`).
+- `zone_u` usa retângulo em `render3d` (a zona acompanha a forma do mapa).
+- `draw_fog` (névoa radial 2D) não desenha em `render3d`: quem escurece é a
+  grade 3D desta pasta.
+
+## Limitações conhecidas
+
+- **Não testado no Godot** por quem escreveu (sem binário no ambiente): layout
+  validado por script externo (BFS de alcançabilidade, spawns/loot livres,
+  simetria), mas o visual e a sensação precisam do F6.
+- Pedestais de buff e o baú de cartas aparecem através do fog (são desenhados
+  pela camada 2D da simulação) — funcionam como farol de loot; se incomodar,
+  dá para filtrar em `draw_buffs`/`draw_bau` usando o mesmo gancho de visão.
+- Projéteis e áreas de inimigo escondido também vazam pela camada 2D até bater
+  na parede. O corpo e a barra de vida, não.
+- 9 pontos de buff é chute inicial de exploração: se sobrar buff, reduza a
+  tabela `LOOT` em `mapa_base.gd` ou aumente o `respawn` no balance.json.
+- Sem minimapa por enquanto; o fog explorado cumpre parte desse papel.
+- O protótipo antigo (`prototipos/hd2d/`) continua intacto e não é o mapa final.

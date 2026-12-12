@@ -198,6 +198,8 @@ const TRANS_DUR := 0.38
 # modo 3D (HD-2D): quando a simulação roda dentro de hd2d/game3d.tscn
 var render3d := false
 var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
+var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
+var los_mapa: Callable           # mapa base 3D: (time, lutador) -> bool, teste extra de linha de visão do fog
 var obs_draw: Array = []         # arena 2D: {r, h, tipo} para desenhar os obstáculos
 var cam := Vector2(468, 334)     # arena 2D: ponto do mundo no centro da tela
 var sky_tex := {}                # céu: nuvens, ilhas ao fundo e sprites dos obstáculos
@@ -246,7 +248,7 @@ var cloud_img: Image
 var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
-const HALF3D := Vector2(480.0, 336.0)   # arena 3D: 40 x 28 m com 24 px por metro
+var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em px (24 px/m); o mapa base (arena3d/) ajusta para 90x64 m
 const SPAWN3D := 384.0
 # caixas de texto nativas (login e chat) numa camada de interface fixa
 var ui_layer: CanvasLayer
@@ -1052,6 +1054,8 @@ func reroll_cards() -> void:
 
 # zona: elipse em volta do centro que encolhe a cada rodada; fora dela o lutador toma dano
 func zone_u(x: float, y: float) -> float:
+	if render3d:   # mapa base: a zona é o retângulo do mapa fechando (tinta nas ruas)
+		return maxf(absf(x - CENTER.x) / HALF3D.x, absf(y - CENTER.y) / HALF3D.y) / maxf(0.05, zone_k)
 	return hyp((x - CENTER.x) / RAD.x, (y - CENTER.y) / RAD.y) / maxf(0.05, zone_k)
 
 
@@ -3171,7 +3175,7 @@ func fog_texture(rad: float, k: float) -> ImageTexture:
 
 
 func draw_fog() -> void:
-	if not fog_on() or P.is_empty() or not state in ["play", "over"]:
+	if render3d or not fog_on() or P.is_empty() or not state in ["play", "over"]:
 		return
 	var k := clampf(gv("neblina_forca", 0.4), 0.0, 1.0)
 	if k <= 0.0:
@@ -3210,7 +3214,8 @@ func bush_at(x: float, y: float) -> int:
 
 
 func fog_on() -> bool:
-	return gv("neblina", 0.0) > 0.5 and mode != "treino" and state != "editor" and not render3d
+	return (gv("neblina", 0.0) > 0.5 or los_mapa.is_valid()) and mode != "treino" \
+		and state != "editor" and (not render3d or los_mapa.is_valid())
 
 
 # "team" enxerga "o"?
@@ -3233,7 +3238,10 @@ func seen_by(team: int, o: Fighter) -> bool:
 				return true
 		elif fog and d < vis_r:
 			seen = true
-	return seen and ob < 0
+	var visivel := seen and ob < 0
+	if visivel and los_mapa.is_valid():   # mapa base: parede alta esconde de verdade
+		visivel = bool(los_mapa.call(team, o))
+	return visivel
 
 
 # IA dos bots: tudo mora em nucleo/bot.gd (alvo, caminho sem prender em parede, mira, skills).
@@ -3465,15 +3473,17 @@ func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
 
 
 func place_at_spawn(m: Fighter) -> void:
-	if mode == "ffa" and not render3d:
+	if mode == "ffa":
 		var q: Vector2
-		if spawn_ring:
+		if render3d and not spawns_mapa.is_empty():
+			q = spawns_mapa[m.slot % spawns_mapa.size()]   # nascimento nos distritos do mapa base
+		elif spawn_ring:
 			# começo: todos numa roda em volta do centro
 			var a := TAU * float(m.slot) / float(maxi(1, ffa_n)) + PI
 			if ffa_duplas:
 				# duplas: os dois do time nascem lado a lado, cada dupla num ponto da roda
 				a = TAU * float(m.team) / float(maxi(1, ffa_times())) + PI + (0.2 if m.slot % 2 == 1 else -0.2)
-			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * 0.62
+			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * (0.8 if render3d else 0.62)
 		else:
 			q = ffa_spawn(m)
 		m.x = q.x
