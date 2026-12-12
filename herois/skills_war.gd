@@ -36,7 +36,7 @@ static func basic_combo(g, m) -> void:
 	var r: float = S.get("raio_final", 78.0) if last else S.get("raio", 68.0)
 	var arc: float = deg_to_rad(S.get("arco_final", 126.0) if last else S.get("arco", 109.0))
 	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.1,
-		"dmg": S.get("dano_final", 110.0) if last else S.get("dano", 70.0),
+		"dmg": (S.get("dano_final", 110.0) * (1.0 + g.modv(m, "dano_final_combo"))) if last else S.get("dano", 70.0),
 		"kb": S.get("empurrao_final", 300.0) if last else S.get("empurrao", 80.0), "col": COL,
 		"fx": "slash", "snd": "heavy" if last else "hit"})
 	var adv: float = S.get("avanco", 420.0)
@@ -70,7 +70,7 @@ static func q_seismic(g, m) -> void:
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
 static func e_guard(g, m) -> void:
 	m.blk = true
-	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25)
+	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
 	m.blk_d = 0.0
 	g.fx.anim("escudo_runico", m.x, m.y + 14.0, 96.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
 	g.sfx.play("war_guarda", -6.0, 1.0)

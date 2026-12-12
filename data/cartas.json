@@ -39,6 +39,7 @@
       "meteoro_raio": 70,
       "meteoro_dano": 0.18,
       "peso_carta_repetida": 0.5,
+      "peso_carta_heroi": 4.0,
       "atordoar_duracao": 0.45,
       "queimar_duracao": 2.0,
       "explosao_raio": 130,
@@ -92,6 +93,17 @@
     "vinganca": {"rotulo": "Dano em quem te derrubou", "tipo": "%"},
     "bau_rapido": {"rotulo": "Abre o baú mais rápido", "tipo": "%"},
     "resiste_ambiente": {"rotulo": "Menos dano de zona e meteoro", "tipo": "%"},
+    "so_carregado": {"rotulo": "Só atira com a carga cheia", "tipo": "x", "ruim": true},
+    "armadilhas_extra": {"rotulo": "Armadilhas ao mesmo tempo", "tipo": "n"},
+    "janela_parry": {"rotulo": "Janela de parry da Guarda", "tipo": "%"},
+    "dano_final_combo": {"rotulo": "Dano do golpe final do combo", "tipo": "%"},
+    "frio_extra": {"rotulo": "Frio extra por golpe", "tipo": "n"},
+    "muralha_extra": {"rotulo": "Blocos extras na Muralha", "tipo": "n"},
+    "orbes_extra": {"rotulo": "Orbe extra no básico", "tipo": "n"},
+    "furia_ganho": {"rotulo": "Fúria ao bater e ao apanhar", "tipo": "%"},
+    "colosso_duracao": {"rotulo": "Duração do Colosso", "tipo": "%"},
+    "dano_costas": {"rotulo": "Bônus de dano pelas costas", "tipo": "%"},
+    "marca_dano": {"rotulo": "Dano extra no alvo marcado", "tipo": "%"},
     "coringa": {"rotulo": "Cartas surpresa", "tipo": "n"}
   },
   "familias": {
@@ -199,6 +211,18 @@
     {"id": "rancor", "nome": "Rancor", "raridade": "comum", "icone": "presa", "familia": "sangue", "efeitos": {"vinganca": 0.35}, "lore": "Ele vai lembrar de você."},
     {"id": "ima_de_ouro", "nome": "Ímã de Ouro", "raridade": "rara", "icone": "trevo", "familia": "vento", "efeitos": {"bau_rapido": 1.0, "velocidade": 0.06}, "lore": "Todo baú tem um dono. É você."},
     {"id": "pele_de_magma", "nome": "Pele de Magma", "raridade": "rara", "icone": "chama", "familia": "bastiao", "efeitos": {"resiste_ambiente": 0.5, "resistencia": 0.05}, "lore": "Meteoro? Já fui um."},
-    {"id": "coringa", "nome": "Coringa", "raridade": "lendaria", "icone": "coringa", "familia": "caos", "efeitos": {"coringa": 2}, "lore": "Duas cartas surpresa. Nem ela sabe quais."}
+    {"id": "coringa", "nome": "Coringa", "raridade": "lendaria", "icone": "coringa", "familia": "caos", "efeitos": {"coringa": 2}, "lore": "Duas cartas surpresa. Nem ela sabe quais."},
+    {"id": "juramento_da_brasa", "nome": "Juramento da Brasa", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["war"], "unica": true, "efeitos": {"janela_parry": 0.8, "recarga_e": 0.3, "dano_b": -0.1}, "lore": "Valeron não recua. Ele espera o golpe chegar."},
+    {"id": "terceiro_ato", "nome": "Terceiro Ato", "raridade": "rara", "icone": "espada", "familia": "lamina", "herois": ["war"], "unica": true, "efeitos": {"dano_final_combo": 0.6, "recarga_b": -0.15}, "lore": "Os dois primeiros cortes são o aviso. O terceiro é a sentença."},
+    {"id": "skilled_sniper", "nome": "Skilled Sniper", "raridade": "rara", "icone": "seta", "familia": "artilharia", "herois": ["arc"], "unica": true, "efeitos": {"so_carregado": 1, "dano_b": 0.45, "alcance": 0.25, "velocidade_projetil": 0.2}, "lore": "Lyra largou os tiros rápidos. Agora cada flecha é uma decisão."},
+    {"id": "jardim_de_espinhos", "nome": "Jardim de Espinhos", "raridade": "rara", "icone": "espinho", "familia": "vento", "herois": ["arc"], "unica": true, "efeitos": {"armadilhas_extra": 2, "dano_e": 0.3, "recarga_e": -0.2}, "lore": "Ela não guarda um caminho. Ela guarda todos."},
+    {"id": "coracao_sem_degelo", "nome": "Coração Sem Degelo", "raridade": "rara", "icone": "estrela", "familia": "arcano", "herois": ["mag"], "unica": true, "efeitos": {"frio_extra": 1, "dano_b": -0.2, "recarga_b": -0.15}, "lore": "Thalion não machuca mais. Ele só apressa o inverno."},
+    {"id": "fortaleza_de_pedraluz", "nome": "Fortaleza de Pedraluz", "raridade": "rara", "icone": "escudo", "familia": "bastiao", "herois": ["mag"], "unica": true, "efeitos": {"muralha_extra": 2, "recarga_e": 0.25, "velocidade": -0.08}, "lore": "A cidade inteira cabe atrás da muralha dele. Quase."},
+    {"id": "enxame_do_eclipse", "nome": "Enxame do Eclipse", "raridade": "rara", "icone": "lua", "familia": "arcano", "herois": ["dk"], "unica": true, "efeitos": {"orbes_extra": 1, "dano_b": -0.25, "recarga_b": 0.15}, "lore": "Um orbe é um aviso. Dois são o eclipse chegando."},
+    {"id": "porta_do_eclipse", "nome": "Porta do Eclipse", "raridade": "rara", "icone": "espiral", "familia": "caos", "herois": ["dk"], "unica": true, "efeitos": {"dano_e": 0.7, "recarga_e": 0.4, "vida": -0.1}, "lore": "Nyxar não volta pelo Passo Sombrio. Ele explode de volta."},
+    {"id": "sangue_de_vulcao", "nome": "Sangue de Vulcão", "raridade": "rara", "icone": "chama", "familia": "sangue", "herois": ["brom"], "unica": true, "efeitos": {"furia_ganho": 0.6, "resistencia": 0.08, "velocidade": -0.06}, "lore": "Cada pancada em Brom é lenha na fogueira."},
+    {"id": "inabalavel_eterno", "nome": "O Inabalável Eterno", "raridade": "lendaria", "icone": "martelo", "familia": "bastiao", "herois": ["brom"], "unica": true, "efeitos": {"colosso_duracao": 0.5, "dano_r": 0.2, "ult": -0.2}, "lore": "O Colosso demora mais para acordar. E muito mais para dormir."},
+    {"id": "caca_sem_rosto", "nome": "Caça Sem Rosto", "raridade": "rara", "icone": "presa", "familia": "lamina", "herois": ["ves"], "unica": true, "efeitos": {"dano_costas": 0.4, "velocidade": 0.06, "vida": -0.1}, "lore": "Vesper não luta de frente. Ela colhe pelas costas."},
+    {"id": "marca_sem_nome", "nome": "Marca Sem Nome", "raridade": "rara", "icone": "olho", "familia": "sangue", "herois": ["ves"], "unica": true, "efeitos": {"marca_dano": 0.25, "recarga_e": 0.35, "critico": 0.1}, "lore": "Quem ela marca já foi enterrado. Só falta cair."}
   ]
 }

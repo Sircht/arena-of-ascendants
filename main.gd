@@ -3465,7 +3465,7 @@ func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
 
 
 func place_at_spawn(m: Fighter) -> void:
-	if mode == "ffa" and not render3d:
+	if mode == "ffa":
 		var q: Vector2
 		if spawn_ring:
 			# começo: todos numa roda em volta do centro
@@ -3473,7 +3473,7 @@ func place_at_spawn(m: Fighter) -> void:
 			if ffa_duplas:
 				# duplas: os dois do time nascem lado a lado, cada dupla num ponto da roda
 				a = TAU * float(m.team) / float(maxi(1, ffa_times())) + PI + (0.2 if m.slot % 2 == 1 else -0.2)
-			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * 0.62
+			q = CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * (0.8 if render3d else 0.62)
 		else:
 			q = ffa_spawn(m)
 		m.x = q.x

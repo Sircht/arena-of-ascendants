@@ -23,7 +23,9 @@ static func basic_shard(g, m) -> void:
 	m.lock = 0.12
 	m.lmv = 0.6
 	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
-	g.shoot(m, S, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
+	var spec := S.duplicate()
+	spec["frio"] = float(S.get("frio", 1.0)) + g.modv(m, "frio_extra")
+	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
 	g.sfx.play("mag_estilhaco")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
 	g.fx.anim("rajada_gelo", m.x + cos(m.f) * 46.0, m.y - 14.0 + sin(m.f) * 30.0, 90.0, {"rot": m.f, "fps": 24.0})
@@ -36,7 +38,9 @@ static func q_lance(g, m) -> void:
 	m.lock = 0.4
 	m.lmv = 0.3
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.4)
-	g.shoot(m, S, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
+	var spec := S.duplicate()
+	spec["frio"] = float(S.get("frio", 2.0)) + g.modv(m, "frio_extra")
+	g.shoot(m, spec, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
 		"vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
 	g.sfx.play("mag_lanca")
 	g.fx.ring(m.x, m.y + 14.0, 40.0, COL, 0.3, 3.0)
@@ -52,7 +56,7 @@ static func e_wall(g, m) -> void:
 	g.set_sp(m, ["wall1", "wall2", "wall3", "wall4"], 0.3)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
 	var pa: float = m.f + PI * 0.5
-	var n: int = int(S.get("blocos", 5))
+	var n: int = int(S.get("blocos", 5)) + int(g.modv(m, "muralha_extra"))
 	for i in range(n):
 		var k := float(i) - (n - 1) * 0.5
 		var wx: float = t.x + cos(pa) * k * 26.0

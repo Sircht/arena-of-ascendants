@@ -1,10 +1,12 @@
 extends Node3D
-# Protótipo HD-2D: arena 3D grande (estilo arena PVP do Lost Ark) com personagens em sprites 2D (billboard).
+# Protótipo HD-2D: DISTRITO DE PEDRALUZ — arena 3D grande de exploração (salas abertas e
+# fechadas, becos, mercado, templo) com personagens em sprites 2D (billboard). A simulação
+# continua em x/y (main.gd); as paredes daqui viram obstáculos dela (solids).
 # Abra hd2d/arena3d.tscn e aperte F6. WASD move, mouse mira, SHIFT dash, 1-4 troca de personagem, ESC sai.
 # Tudo é montado por código para não depender de arquivos novos de arte: blocos com texturas pixel art geradas.
 
-const ARENA_W := 40.0   # metros (eixo X)
-const ARENA_D := 28.0   # metros (eixo Z)
+const ARENA_W := 76.0   # metros (eixo X)
+const ARENA_D := 54.0   # metros (eixo Z)
 const PX := 1.0 / 40.0  # tamanho de 1 pixel do sprite em metros (personagem de ~1,8 m)
 const CLASSES := ["war", "arc", "mag", "dk"]
 const RUN := {"war": ["run1", "run2", "run3", "run4", "run5"], "arc": ["run1", "run2", "run3", "run4", "run5"],
@@ -212,17 +214,49 @@ func build_arena() -> void:
 	box(Vector3(ARENA_W + 2, 1.2, 1), Vector3(0, 0.6, hd + 0.5), "wall")
 	box(Vector3(1, 3, ARENA_D), Vector3(-hw - 0.5, 1.5, 0), "wall")
 	box(Vector3(1, 3, ARENA_D), Vector3(hw + 0.5, 1.5, 0), "wall")
-	# cobertura espelhada nos dois lados: pilares, muros baixos, caixas e arbustos
+	build_distrito()
+
+# parede do distrito: centro (x, z), largura no X, profundidade no Z.
+# Paredes ao sul (z grande, perto da câmera) ficam baixas para não esconder quem está atrás.
+func parede(x: float, z: float, larg: float, prof: float, altura: float = 3.2, kind: String = "wall") -> void:
+	var h := altura if z < 8.0 else minf(altura, 1.3)
+	box(Vector3(larg, h, prof), Vector3(x, h * 0.5, z), kind)
+
+# Distrito de Pedraluz: praça central aberta, templo ao norte, mercado a oeste/leste,
+# quatro salas fechadas nos cantos (uma ou duas portas) e becos em L ligando tudo.
+# Simetria de rotação de 180 graus: nenhum lado nasce com vantagem.
+func build_distrito() -> void:
 	for s in [-1.0, 1.0]:
-		box(Vector3(1.2, 3.2, 1.2), Vector3(7 * s, 1.6, -5), "wall")
-		box(Vector3(1.2, 3.2, 1.2), Vector3(7 * s, 1.6, 5), "wall")
-		box(Vector3(1, 1.1, 5), Vector3(13 * s, 0.55, 0), "wall")
-		box(Vector3(4, 1.1, 1), Vector3(15 * s, 0.55, -9), "wall")
-		box(Vector3(4, 1.1, 1), Vector3(15 * s, 0.55, 9), "wall")
-		for c in [Vector3(10 * s, 0.45, -10), Vector3(10.9 * s, 0.45, -10), Vector3(10.4 * s, 1.35, -10), Vector3(4 * s, 0.45, 10.5)]:
-			box(Vector3(0.9, 0.9, 0.9), c, "wood")
-		box(Vector3(2.4, 1.0, 1.6), Vector3(4 * s, 0.5, -10.5), "bush", false)
-		box(Vector3(2.4, 1.0, 1.6), Vector3(17 * s, 0.5, 4), "bush", false)
+		# --- templo / sala norte-sul: parede com duas portas e laterais com uma porta
+		parede(13.5 * s, -15, 13, 1)            # frente do templo (portas em x=+-6)
+		parede(20 * s, -21, 1, 12)              # lateral externa
+		parede(6.5 * s, -21, 1, 4)              # lateral interna (porta entre z=-19 e -23)
+		parede(6.5 * s, -25.5, 1, 3)
+		box(Vector3(1.4, 3.6, 1.4), Vector3(13 * s, 1.8, -21), "wall")   # pilar do templo
+		# --- sala fechada do canto (sala do tesouro): porta única virada para o centro
+		parede(30 * s, -15, 16, 1)              # parede interna horizontal
+		parede(22 * s, -19.5, 1, 8)             # parede interna vertical (porta em z=-23.5..-27)
+		box(Vector3(1.0, 1.0, 1.0), Vector3(34 * s, 0.5, -23), "gold")
+		box(Vector3(1.0, 1.0, 1.0), Vector3(34 * s, 0.5, -21.8), "wood")
+		# --- mercado: bancas em fileiras com corredores (cobertura baixa, tiro por cima não passa)
+		for i in range(3):
+			var bx: float = (24.0 + i * 5.0) * s
+			parede(bx, -6, 3.4, 1.2, 1.2, "wood")
+			parede(bx, 2, 3.4, 1.2, 1.2, "wood")
+			parede(bx, 10, 3.4, 1.2, 1.2, "wood")
+		# --- becos em L entre o mercado e a praça
+		parede(17 * s, -8, 1, 10)
+		parede(13 * s, -3, 8, 1)
+		parede(17 * s, 8, 1, 10)
+		parede(13 * s, 13, 8, 1)
+		# --- sala aberta do sul: muretas baixas, entra por qualquer lado
+		parede(28 * s, 18, 12, 1, 1.2)
+		parede(22 * s, 22.5, 1, 8, 1.2)
+		box(Vector3(2.6, 1.0, 1.8), Vector3(30 * s, 0.5, 22), "bush", false)
+		# --- pilares da praça e cobertura solta
+		box(Vector3(1.2, 3.2, 1.2), Vector3(9 * s, 1.6, -9), "wall")
+		box(Vector3(1.2, 3.2, 1.2), Vector3(9 * s, 1.6, 9), "wall")
+		box(Vector3(2.4, 1.0, 1.6), Vector3(12 * s, 0.5, 0), "bush", false)
 	# plateia (arquibancada de madeira atrás da muralha do fundo)
 	for i in range(4):
 		box(Vector3(ARENA_W, 0.6, 1.4), Vector3(0, 3.0 + i * 0.6, -hd - 1.7 - i * 1.4), "wood", true, 0.5)

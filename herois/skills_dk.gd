@@ -25,7 +25,11 @@ static func basic_orbs(g, m) -> void:
 	m.lock = 0.2
 	m.lmv = 0.5
 	g.set_sp(m, ["atk1", "atk2", "atk3", "atk4", "atk5"], 0.28)
-	g.shoot(m, S, m.f, {"col": COL, "tex": "orb", "tsize": 30.0, "spin": 1.0, "vfx": "orbe_roxo", "vfx_w": 58.0,
+	var spec := S.duplicate()
+	spec["quantidade"] = int(S.get("quantidade", 1)) + int(g.modv(m, "orbes_extra"))
+	if spec["quantidade"] > 1 and float(spec.get("espalhamento", 0.0)) <= 0.0:
+		spec["espalhamento"] = 14.0
+	g.shoot(m, spec, m.f, {"col": COL, "tex": "orb", "tsize": 30.0, "spin": 1.0, "vfx": "orbe_roxo", "vfx_w": 58.0,
 		"vfx_hit": {"nm": "explosao_roxa", "w": 96.0, "oy": -10.0, "fps": 22.0}}, "b")
 	g.sfx.play("dk_orbe")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 6, 150.0, 0.25, 2.5, 0.0, m.f, 0.9)

@@ -29,6 +29,8 @@ static func basic_shot(g, m) -> void:
 			g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 12.0, COL, 1, 60.0, 0.3, 2.5)
 	elif m.ch > 0.0 and not m.fire:
 		var p: float = m.ch / cmax
+		if g.modv(m, "so_carregado") > 0.0 and p < 0.999:
+			return   # Skilled Sniper: soltou antes da carga cheia, a flecha fica no arco
 		var spec := S.duplicate()
 		spec["dano"] = lerpf(S.get("dano", 70.0), S.get("dano_carregado", 150.0), p)
 		spec["velocidade"] = lerpf(S.get("velocidade", 650.0), S.get("velocidade_carregado", 930.0), p)
@@ -65,7 +67,10 @@ static func e_trap(g, m) -> void:
 	m.lmv = 0.4
 	g.set_sp(m, ["trap1", "trap2", "trap3", "trap4", "trap5"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
-	g.traps = g.traps.filter(func(x): return x["o"] != m)
+	var max_armadilhas: int = 1 + int(g.modv(m, "armadilhas_extra"))
+	var minhas: Array = g.traps.filter(func(x): return x["o"] == m)
+	while minhas.size() >= max_armadilhas:
+		g.traps.erase(minhas.pop_front())   # Jardim de Espinhos: a mais antiga sai
 	g.traps.append({"o": m, "x": t.x, "y": t.y, "t": 0.0, "dead": false, "arm": S.get("armar", 0.6),
 		"rad": S.get("raio_gatilho", 42.0), "dmg": S.get("dano", 60.0), "root": S.get("prende", 1.0)})
 	g.sfx.play("arc_armadilha", -6.0, 1.0)

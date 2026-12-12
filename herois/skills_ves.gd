@@ -80,7 +80,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 	var v := base
 	var costas := pelas_costas(m, t)
 	if costas:
-		v *= float(B.get("dano_costas", 1.5))
+		v *= float(B.get("dano_costas", 1.5)) + g.modv(m, "dano_costas")
 	var pts := int(meta(t, "ves_sombra", 0)) if g.gtime < float(meta(t, "ves_sombra_ate", 0.0)) else 0
 	var explodiu := pts >= int(B.get("sombra_max", 3.0))
 	if explodiu:
@@ -94,7 +94,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 		t.set_meta("ves_sombra_ate", g.gtime + float(B.get("sombra_dur", 4.0)))
 	t.set_meta("ves_sombra", pts)
 	if t == marcado(g, m):
-		v *= 1.0 + float(g.sk(m, "e").get("dano_extra", 0.2))
+		v *= 1.0 + float(g.sk(m, "e").get("dano_extra", 0.2)) + g.modv(m, "marca_dano")
 	g.dmg(t, v, m, {"src": src, "kb": kb, "ka": atan2(t.y - m.y, t.x - m.x), "snd": "ves_explosao" if explodiu else ("ves_costas" if costas else "hit")})
 	if costas and not explodiu:
 		g.sfx.play("ves_ponto", -6.0)

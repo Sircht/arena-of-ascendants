@@ -176,6 +176,9 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 				pw *= 1.0 + 0.5 * maxf(0.0, g.rodada - 1)
 			if m.cards.has(str(c["id"])):
 				pw *= g.ccfg("peso_carta_repetida", 0.5)
+			if c.get("herois", []).size() == 1:
+				# carta do próprio herói aparece bem mais: é a identidade da build
+				pw *= g.ccfg("peso_carta_heroi", 4.0)
 			w.append(pw)
 			tot += pw
 		var x := randf() * tot
@@ -198,6 +201,8 @@ static func pode_repetir(g, m, c: Dictionary) -> bool:
 	var n := nivel(m, str(c["id"]))
 	if n == 0:
 		return true
+	if c.get("unica", false):
+		return false
 	if not str(c.get("raridade", "comum")) in ["comum", "rara"] or c.get("efeitos", {}).has("coringa"):
 		return false
 	return n < int(g.ccfg("max_nivel_carta", 3))
@@ -258,6 +263,8 @@ static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
 	for c in opts:
 		var s := {"comum": 1.0, "rara": 2.0, "lendaria": 3.5, "maldita": 2.5}.get(str(c.get("raridade", "comum")), 1.0) as float
 		s += 1.5 * float(cont.get(str(c.get("familia", "")), 0)) + randf() * 1.5
+		if c.get("herois", []).size() == 1:
+			s += 2.0   # bot também quer a carta do próprio herói
 		if not completa_combo(g, m, c).is_empty():
 			s += 2.0   # bot também gosta de fechar combo
 		if s > bs:
