@@ -10,25 +10,6 @@ const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_
 static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var salvo := {}
-	# 23. cartas de herói: só do dono, únicas e com efeito ligado
-	testes += 1
-	d = _dupla(sim)
-	a = d[0]
-	a.cls = "arc"
-	sim.rodada = 3
-	var viu_sniper := false
-	for i in range(60):
-		for c in CARTAS.sortear(sim, a, 3):
-			if c.get("herois", []).size() == 1 and str(c["herois"][0]) != "arc":
-				falha.call("carta de outro herói apareceu para a Lyra: %s" % c["id"])
-			if str(c["id"]) == "skilled_sniper":
-				viu_sniper = true
-	if not viu_sniper:
-		falha.call("Skilled Sniper nunca apareceu para a Lyra em 60 sorteios")
-	sim.apply_card(a, sim.card_by_id("skilled_sniper"))
-	if sim.modv(a, "so_carregado") <= 0.0 or CARTAS.pode_repetir(sim, a, sim.card_by_id("skilled_sniper")):
-		falha.call("Skilled Sniper: efeito so_carregado ou unicidade quebrados")
-
 	for k in GUARDAR:
 		var v = sim.get(k)
 		salvo[k] = v.duplicate() if (v is Array or v is Dictionary) else v
@@ -41,6 +22,26 @@ static func rodar(sim) -> Array:
 	sim.crown = null
 	var testes := 0
 	var falha := func(s: String): problemas.append("Cartas: " + s)
+
+	# 23. cartas de herói: só do dono, únicas e com efeito ligado
+	testes += 1
+	var d23 = _dupla(sim)
+	var a23 = d23[0]
+	a23.cls = "arc"
+	sim.rodada = 3
+	var viu_sniper := false
+	for i in range(60):
+		for c in CARTAS.sortear(sim, a23, 3):
+			if c.get("herois", []).size() == 1 and str(c["herois"][0]) != "arc":
+				falha.call("carta de outro herói apareceu para a Lyra: %s" % c["id"])
+			if str(c["id"]) == "skilled_sniper":
+				viu_sniper = true
+	if not viu_sniper:
+		falha.call("Skilled Sniper nunca apareceu para a Lyra em 60 sorteios")
+	sim.apply_card(a23, sim.card_by_id("skilled_sniper"))
+	if sim.modv(a23, "so_carregado") <= 0.0 or CARTAS.pode_repetir(sim, a23, sim.card_by_id("skilled_sniper")):
+		falha.call("Skilled Sniper: efeito so_carregado ou unicidade quebrados")
+
 
 	# 1. duas cartas da mesma família ligam o conjunto de 2
 	testes += 1
