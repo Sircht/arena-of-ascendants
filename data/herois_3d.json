@@ -1,0 +1,213 @@
+{
+	"_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento ou mira. Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção.",
+	"war": {
+		"modelo": "res://assets/war/3d/valeron.glb",
+		"altura_m": 2.2,
+		"altura_corpo_geo_m": 1.8,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash"
+		},
+		"golpes": {
+			"atk1": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.5115,
+				"loop": false
+			},
+			"atk3": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.5115,
+				"loop": false
+			},
+			"atk5": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.5115,
+				"loop": false
+			},
+			"q1": {
+				"clipe": "attack",
+				"velocidade": 1.25,
+				"impacto": 0.5115,
+				"loop": false
+			},
+			"ult1": {
+				"clipe": "attack",
+				"velocidade": 0.85,
+				"impacto": 0.5115,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.5115
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		]
+	},
+	"brom": {
+		"modelo": "res://assets/brom/3d/brom.glb",
+		"altura_m": 1.85,
+		"altura_corpo_geo_m": 1.502,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash"
+		},
+		"golpes": {
+			"atk1": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.752,
+				"loop": false
+			},
+			"atk3": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.752,
+				"loop": false
+			},
+			"q1": {
+				"clipe": "attack",
+				"velocidade": 1.25,
+				"impacto": 0.752,
+				"loop": false
+			},
+			"roar1": {
+				"clipe": "attack",
+				"velocidade": 0.85,
+				"impacto": 0.752,
+				"loop": false
+			},
+			"ult1": {
+				"clipe": "attack",
+				"velocidade": 0.85,
+				"impacto": 0.752,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.752
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		]
+	},
+	"dk": {
+		"modelo": "res://assets/dk/3d/nyxar.glb",
+		"altura_m": 2.35,
+		"altura_corpo_geo_m": 2.051,
+		"giro_graus": 0.0,
+		"virar_para": "mira",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash"
+		},
+		"golpes": {
+			"atk": {
+				"clipe": "attack",
+				"velocidade": 1.15,
+				"impacto": 0.767,
+				"loop": false
+			},
+			"q": {
+				"clipe": "attack",
+				"velocidade": 1.35,
+				"impacto": 0.767,
+				"loop": false
+			},
+			"step": {
+				"clipe": "dash",
+				"velocidade": 1.4,
+				"loop": false
+			},
+			"ult": {
+				"clipe": "attack",
+				"velocidade": 0.8,
+				"impacto": 0.767,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.767
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		]
+	},
+	"ves": {
+		"modelo": "res://assets/ves/3d/vesper.glb",
+		"altura_m": 2.05,
+		"altura_corpo_geo_m": 1.679,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash"
+		},
+		"golpes": {
+			"atk_f": {
+				"clipe": "attack",
+				"velocidade": 1.3,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"atk_b": {
+				"clipe": "attack",
+				"velocidade": 1.3,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"atk_s": {
+				"clipe": "attack",
+				"velocidade": 1.3,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"q": {
+				"clipe": "attack",
+				"velocidade": 1.55,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"step": {
+				"clipe": "dash",
+				"velocidade": 1.5,
+				"loop": false
+			},
+			"ult": {
+				"clipe": "attack",
+				"velocidade": 1.1,
+				"impacto": 0.417,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.417
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		]
+	}
+}

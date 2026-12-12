@@ -1,0 +1,8 @@
+{
+  "_LEIA": "Camera congelada provisoriamente pelo conselho em 12/12/2026. jogo_base.gd le daqui, as constantes no codigo sao so reserva se o arquivo faltar.",
+  "inclinacao_graus": 50.0,
+  "largura_m": 26.0,
+  "zoom_faixa": 0.1,
+  "olhar_min_m": 1.5,
+  "olhar_max_m": 2.0
+}

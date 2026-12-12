@@ -240,54 +240,148 @@ func construir() -> void:
 
 # chão pintado por bioma, escuro e pouco saturado (o que é jogo fica saturado).
 # Fora da ilha e nos canais o chão é transparente (aparece a água ou o vazio).
+# chão pintado por bioma com hierarquia tonal: templo de mármore creme com
+# juntas e filete de bronze fosco, bosque verde profundo, geleira azul pedra,
+# ruínas de arenito e forja de basalto. Santuário com mármore do tar e anéis
+# de bronze discretos (antes: amarelo saturado competindo com os heróis).
+# Fora da ilha e nos canais o chão é transparente (água ou vazio).
 func _chao_unificado() -> void:
-	var w := 528
-	var h := 432
+	var w := 1584   # 24 px por metro, mesma densidade da simulacao
+	var h := 1296
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var cores := [Color(0.5, 0.46, 0.4), Color(0.26, 0.33, 0.22), Color(0.4, 0.47, 0.57),
-		Color(0.56, 0.42, 0.28), Color(0.24, 0.21, 0.21)]
+	var marmore := _imagem_importada("marmore_chao")
+	var cores := [Color(0.62, 0.58, 0.5), Color(0.2, 0.3, 0.18), Color(0.48, 0.56, 0.62),
+		Color(0.55, 0.42, 0.28), Color(0.23, 0.2, 0.2)]
+	# retangulos de vazio precomputados: chamar _no_vazio por pixel varria
+	# todos os solidos 2 milhoes de vezes e travava a abertura do mapa
+	var vazios: Array = []
+	for sol in ILHA_SOLIDOS:
+		if str(sol[5]) == "vazio":
+			vazios.append(Rect2(float(sol[0]) - float(sol[2]) * 0.5,
+				float(sol[1]) - float(sol[3]) * 0.5, float(sol[2]), float(sol[3])))
+	# ruido em grade grossa de 6 px com consulta direta: pintar 2 milhoes de
+	# pixels chamando _ruido 4 vezes por pixel travava a abertura do mapa
+	var gw := w / 6 + 1
+	var gh := h / 6 + 1
+	var grade: Array = []
+	for gy in range(gh):
+		for gx in range(gw):
+			var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
+			var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
+			grade.append(Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9),
+				_ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47)))
 	for py in range(h):
 		for px in range(w):
 			var mx := (float(px) / w - 0.5) * ILHA_LARG
 			var mz := (float(py) / h - 0.5) * ILHA_PROF
-			# borda irregular: o vazio "morde" a ilha com ruído
-			var bx := mx + (_ruido(mx * 0.5, mz * 0.5, 5) - 0.5) * 1.4
-			var bz := mz + (_ruido(mx * 0.5, mz * 0.5, 9) - 0.5) * 1.4
-			if _no_vazio(bx, bz) or _na_agua(mx, mz):
+			var g: Vector4 = grade[(py / 6) * gw + px / 6]
+			var bx := mx + (g.x - 0.5) * 1.4
+			var bz := mz + (g.y - 0.5) * 1.4
+			var fora := false
+			for r in vazios:
+				if (r as Rect2).has_point(Vector2(bx, bz)):
+					fora = true
+					break
+			if fora or _na_agua(mx, mz):
 				img.set_pixel(px, py, Color(0, 0, 0, 0))
 				continue
-			var n := _ruido(mx * 0.4, mz * 0.4, 31)
-			var n2 := _ruido(mx * 1.7, mz * 1.7, 47)
-			# mistura suave entre biomas (sem fronteira reta)
+			var n := g.z
+			var n2 := g.w
 			var b := _bioma(mx + (n - 0.5) * 4.0, mz + (n2 - 0.5) * 4.0)
 			var cor: Color = cores[b]
-			cor = cor.darkened(n * 0.12 + n2 * 0.06)
-			if b == 4 and absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.05 and n2 > 0.45:
-				cor = Color(0.95, 0.42, 0.12)   # fenda de lava
-			if b == 0:
-				# lajes do templo
-				if absf(fmod(absf(mx) + 0.15, 2.4)) < 0.08 or absf(fmod(absf(mz) + 0.15, 2.4)) < 0.08:
-					cor = cor.darkened(0.12)
-			# Santuário: mármore claro com anel dourado
+			cor = cor.darkened(n * 0.14 + n2 * 0.07)
+			match b:
+				0:
+					# marmore pintado na densidade unica de 24 texels por
+					# metro: base creme, veios finos de ruido e juntas. Amostrar
+					# a foto do tar nessa densidade virava laje gigante palida.
+					cor = Color(0.52, 0.5, 0.45).darkened(n * 0.1 + n2 * 0.05)
+					if n2 > 0.88:
+						cor = cor.darkened(0.1)   # mancha mineral do marmore
+					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
+						cor = cor.darkened(0.2)
+					# filete de bronze fosco a cada 6 m: identidade sem gritar
+					if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
+						cor = cor.lerp(Color(0.6, 0.47, 0.26), 0.55)
+					# caminhos cardeais um tom acima, guiando o olho às pontes
+					if absf(mx) < 1.7 or absf(mz) < 1.7:
+						cor = cor.lightened(0.07)
+				1:
+					if n2 > 0.72:
+						cor = cor.lightened(0.16)   # clareiras e pedrinhas do bosque
+					if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
+						cor = Color(0.42, 0.38, 0.3)   # trilha de pedra apagada
+				2:
+					if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
+						cor = Color(0.72, 0.8, 0.86)   # fenda clara do gelo
+					if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
+						cor = cor.darkened(0.12)
+				3:
+					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
+						cor = cor.darkened(0.24)   # junta da cantaria das ruínas
+				4:
+					if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
+						cor = cor.darkened(0.3)   # laje de basalto da forja
+					if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
+						cor = Color(0.8, 0.34, 0.1)   # fenda de lava contida
+			# Santuário: mármore um tom acima do templo, anéis de bronze fosco
+			# finos e apagados (intensidade cerca de 60 por cento menor que o
+			# amarelo saturado anterior, sem apagar a leitura da praça)
 			var d := Vector2(mx, mz).length()
 			if d < 8.0:
-				cor = Color(0.7, 0.65, 0.56).darkened(n2 * 0.08)
-			if absf(d - 8.0) < 0.25 or absf(d - 5.8) < 0.12:
-				cor = Color(0.86, 0.66, 0.28)
+				cor = Color(0.58, 0.55, 0.5).darkened(n * 0.07 + n2 * 0.04)
+				if n2 > 0.9:
+					cor = cor.darkened(0.08)
+			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
+				cor = cor.lerp(Color(0.5, 0.4, 0.24), 0.38)
 			img.set_pixel(px, py, cor)
 	img.generate_mipmaps()
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
 	mat.alpha_scissor_threshold = 0.5
-	mat.roughness = 0.92
+	mat.roughness = 0.94
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(ILHA_LARG, ILHA_PROF)
 	mi.mesh = plano
 	mi.material_override = mat
 	mi.position = Vector3(0, 0.02, 0)
+	add_child(mi)
+	_bussola_santuario()
+
+
+# bússola celestial do tar como medalhão do Santuário, recortada em círculo
+# e apagada para assentar no mármore sem competir com os heróis
+func _bussola_santuario() -> void:
+	var fonte := _imagem_importada("bussola")
+	if fonte == null:
+		return
+	var img := fonte.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var n := img.get_width()
+	for y in range(n):
+		for x in range(n):
+			var d := Vector2(float(x) / n - 0.5, float(y) / n - 0.5).length()
+			var c := img.get_pixel(x, y)
+			c.a = clampf((0.5 - d) * 24.0, 0.0, 1.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.albedo_color = Color(0.48, 0.46, 0.43)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.roughness = 0.9
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(11.2, 11.2)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(0, 0.045, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
 
@@ -318,32 +412,50 @@ func _nuvens_e_poeira() -> void:
 func _agua_e_pontes() -> void:
 	for r in trechos_canal:
 		var c: Vector2 = (r as Rect2).get_center()
-		_caixa(Vector3(r.size.x, 0.12, r.size.y), Vector3(c.x, -0.55, c.y), "agua")
-		_caixa(Vector3(r.size.x + 0.6, 0.9, r.size.y), Vector3(c.x, -1.05, c.y), "pedra_escura")
+		_caixa(Vector3(r.size.x, 0.12, r.size.y), Vector3(c.x, -0.55, c.y), "agua_ilha")
+		_caixa(Vector3(r.size.x + 0.7, 0.95, r.size.y), Vector3(c.x, -1.08, c.y), "pedra_mural_escura")
+		# beirada clara dos dois lados: a margem lê como pedra trabalhada e
+		# marca onde o corpo para, sem linha de cor de jogo
+		_caixa(Vector3(0.35, 0.28, r.size.y), Vector3(c.x - r.size.x * 0.5 - 0.12, -0.12, c.y), "marmore_ilha")
+		_caixa(Vector3(0.35, 0.28, r.size.y), Vector3(c.x + r.size.x * 0.5 + 0.12, -0.12, c.y), "marmore_ilha")
 	for p in pontes_m:
 		var x := float(p[0])
 		var z := float(p[1])
-		_caixa(Vector3(CANAL_LARG + 1.6, 0.3, PONTE_COMP), Vector3(x, -0.1, z), "madeira")
-		_caixa(Vector3(0.3, 0.5, PONTE_COMP), Vector3(x - CANAL_LARG * 0.5 - 0.65, 0.2, z), "pedra_media")
-		_caixa(Vector3(0.3, 0.5, PONTE_COMP), Vector3(x + CANAL_LARG * 0.5 + 0.65, 0.2, z), "pedra_media")
+		# ponte de pedra: tabuleiro de mármore, laterais de pedra mural,
+		# filete de bronze e postes baixos com chama nas quatro pontas
+		_caixa(Vector3(CANAL_LARG + 1.8, 0.32, PONTE_COMP), Vector3(x, -0.08, z), "marmore_ilha")
+		_caixa(Vector3(0.34, 0.55, PONTE_COMP), Vector3(x - CANAL_LARG * 0.5 - 0.72, 0.22, z), "pedra_mural")
+		_caixa(Vector3(0.34, 0.55, PONTE_COMP), Vector3(x + CANAL_LARG * 0.5 + 0.72, 0.22, z), "pedra_mural")
+		_caixa(Vector3(0.4, 0.1, PONTE_COMP), Vector3(x - CANAL_LARG * 0.5 - 0.72, 0.55, z), "bronze")
+		_caixa(Vector3(0.4, 0.1, PONTE_COMP), Vector3(x + CANAL_LARG * 0.5 + 0.72, 0.55, z), "bronze")
+		for sx in [-1.0, 1.0]:
+			for sz in [-1.0, 1.0]:
+				var px: float = x + sx * (CANAL_LARG * 0.5 + 0.72)
+				var pz: float = z + sz * (PONTE_COMP * 0.5 - 0.25)
+				_caixa(Vector3(0.3, 0.85, 0.3), Vector3(px, 0.42, pz), "pedra_mural")
+				_chama(px, 1.05, pz)
 
 
 func _moita(x: float, z: float, l: float, p: float) -> void:
-	# bolha verde-limão saturada: a única coisa do cenário tão viva quanto um herói
+	# moita de bosque profundo: verde escuro dessaturado em massas variadas,
+	# longe do verde-limão fluorescente anterior. Continua legível como
+	# esconderijo pelo volume e pela sombra, não pela cor de jogo.
 	var mat := _mat("moita")
-	for k in range(5):
-		var ang := k * 1.3
-		var off := Vector3(cos(ang) * l * 0.25, 0.0, sin(ang) * p * 0.22)
+	var mat2 := _mat("moita_clara")
+	for k in range(7):
+		var ang := k * 0.95
+		var raio := minf(l, p) * (0.34 + 0.1 * sin(k * 2.7))
+		var off := Vector3(cos(ang) * l * 0.26, 0.0, sin(ang) * p * 0.24)
 		var mi := MeshInstance3D.new()
 		var sm := SphereMesh.new()
-		sm.radius = minf(l, p) * 0.42
-		sm.height = minf(l, p) * 0.55
+		sm.radius = raio
+		sm.height = raio * 1.25
 		sm.radial_segments = 10
 		sm.rings = 5
 		mi.mesh = sm
-		mi.material_override = mat
-		mi.position = Vector3(x, 0.45, z) + off
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = mat2 if k % 3 == 0 else mat
+		mi.position = Vector3(x, 0.42 + 0.08 * sin(k * 1.9), z) + off
+		mi.scale = Vector3(1.15, 0.78, 1.15)
 		add_child(mi)
 
 
@@ -360,14 +472,52 @@ func _solido(s: Array) -> void:
 			return
 		"fonte_runica":
 			altos.append(rect)
-			_caixa(Vector3(lg + 1.2, 0.5, pf + 1.2), Vector3(x, 0.25, z), "pedra_media")
-			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "marmore", rect)
-			_caixa(Vector3(lg * 0.5, 0.5, pf * 0.5), Vector3(x, alt + 0.25, z), "runa")
+			_caixa(Vector3(lg + 1.4, 0.45, pf + 1.4), Vector3(x, 0.22, z), "pedra_mural", rect)
+			var fuste := MeshInstance3D.new()
+			var fc := CylinderMesh.new()
+			fc.top_radius = lg * 0.38
+			fc.bottom_radius = lg * 0.52
+			fc.height = alt
+			fc.radial_segments = 18
+			fuste.mesh = fc
+			var fm := _mat("marmore_ilha").duplicate() as StandardMaterial3D
+			fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH   # dither opaco, sem quebrar ordenacao nem sombra
+			fuste.material_override = fm
+			_fade.append({"mat": fm, "rect": rect, "alfa": 1.0})
+			fuste.position = Vector3(x, alt * 0.5, z)
+			add_child(fuste)
+			var anel_f := MeshInstance3D.new()
+			var acf := CylinderMesh.new()
+			acf.top_radius = lg * 0.42
+			acf.bottom_radius = lg * 0.44
+			acf.height = 0.14
+			acf.radial_segments = 18
+			anel_f.mesh = acf
+			anel_f.material_override = _mat("bronze")
+			anel_f.position = Vector3(x, alt + 0.08, z)
+			add_child(anel_f)
+			# cristal celeste contido no lugar do bloco ciano: pequeno,
+			# emissão baixa, cor de céu e não de interface
+			var cr := MeshInstance3D.new()
+			var cc := CylinderMesh.new()
+			cc.top_radius = 0.04
+			cc.bottom_radius = 0.3
+			cc.height = 0.8
+			cc.radial_segments = 6
+			cr.mesh = cc
+			cr.material_override = _mat("runa")
+			cr.position = Vector3(x, alt + 0.7, z)
+			cr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(cr)
+			_estandarte_ilha(x - lg * 0.72, alt - 0.35, z + pf * 0.42)
+			_estandarte_ilha(x + lg * 0.72, alt - 0.35, z + pf * 0.42)
 		"mirante":
 			altos.append(rect)
-			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_media", rect)
-			_caixa(Vector3(lg + 0.5, 0.3, pf + 0.5), Vector3(x, alt + 0.15, z), "ouro", rect)
-			_chama(x, alt + 0.6, z)
+			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_mural", rect)
+			_caixa(Vector3(lg + 0.45, 0.28, pf + 0.45), Vector3(x, alt + 0.14, z), "marmore_ilha", rect)
+			_telhado(x, z, lg, pf, alt + 0.28, rect, "telha_ilha", 34.0)
+			_estandarte_ilha(x, alt - 0.15, z + pf * 0.5 + 0.06)
+			_chama(x, alt + 1.55, z)
 		"tronco":
 			altos.append(rect)
 			var tr := MeshInstance3D.new()
@@ -398,11 +548,14 @@ func _solido(s: Array) -> void:
 		"ruina":
 			altos.append(rect)
 			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "arenito", rect)
-			_caixa(Vector3(lg + 0.2, 0.2, pf + 0.2), Vector3(x, alt + 0.1, z), "arenito_topo", rect)
+			# topo claro de mármore com filete de bronze: a parede lê como
+			# obstáculo de visão pelo contraste do topo contra o chão
+			_caixa(Vector3(lg + 0.24, 0.24, pf + 0.24), Vector3(x, alt + 0.12, z), "arenito_topo", rect)
+			_caixa(Vector3(lg + 0.3, 0.09, pf + 0.3), Vector3(x, alt + 0.28, z), "bronze", rect)
 		"forja":
 			altos.append(rect)
 			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "basalto", rect)
-			_telhado(x, z, lg, pf, alt, rect, "telha", 30.0)
+			_telhado(x, z, lg, pf, alt, rect, "telha_ilha", 30.0)
 			_chama(x + lg * 0.3, 0.6, z + pf * 0.5 + 0.2)
 		"braseiro":
 			_caixa(Vector3(lg, alt * 0.7, pf), Vector3(x, alt * 0.35, z), "basalto")
@@ -418,51 +571,228 @@ func _solido(s: Array) -> void:
 			br.material_override = _mat("barril")
 			br.position = Vector3(x, alt * 0.5, z)
 			add_child(br)
-		"toco", "pedra":
-			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_media")
+		"toco":
+			# pilar baixo do Santuário: pedra mural, capitel de mármore e chama
+			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_mural")
+			_caixa(Vector3(lg + 0.28, 0.2, pf + 0.28), Vector3(x, alt + 0.1, z), "marmore_ilha")
+			_chama(x, alt + 0.5, z)
+		"pedra":
+			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_mural")
+			_caixa(Vector3(lg + 0.16, 0.16, pf + 0.16), Vector3(x, alt + 0.08, z), "marmore_ilha")
+		"mureta":
+			# cobertura baixa com topo claro: lê como proteção sem virar parede
+			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "pedra_mural")
+			_caixa(Vector3(lg + 0.18, 0.18, pf + 0.18), Vector3(x, alt + 0.09, z), "marmore_ilha")
 		"comporta":
 			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "madeira")
-			_caixa(Vector3(0.4, alt + 0.8, 0.4), Vector3(x - lg * 0.5, (alt + 0.8) * 0.5, z), "ouro")
-			_caixa(Vector3(0.4, alt + 0.8, 0.4), Vector3(x + lg * 0.5, (alt + 0.8) * 0.5, z), "ouro")
+			_caixa(Vector3(0.4, alt + 0.8, 0.4), Vector3(x - lg * 0.5, (alt + 0.8) * 0.5, z), "pedra_mural")
+			_caixa(Vector3(0.4, alt + 0.8, 0.4), Vector3(x + lg * 0.5, (alt + 0.8) * 0.5, z), "pedra_mural")
+			_caixa(Vector3(lg + 0.5, 0.22, 0.5), Vector3(x, alt + 0.9, z), "bronze")
+			_estandarte_ilha(x, alt + 0.75, z + pf * 0.5 + 0.35)
 		_:
 			super._solido(s)
+
+
+# luz da ilha: sol menos quente e saturação contida, para o cabelo preto do
+# Valeron continuar preto e a Vesper separar capa, capuz e corpo. Céu azul
+# profundo com horizonte dourado suave, identidade celestial da Ilha 8,5.
+func _ambiente() -> void:
+	var ceu := ProceduralSkyMaterial.new()
+	ceu.sky_top_color = Color(0.14, 0.28, 0.58)
+	ceu.sky_horizon_color = Color(0.92, 0.74, 0.52)
+	ceu.sky_curve = 0.09
+	ceu.ground_bottom_color = Color(0.3, 0.28, 0.42)
+	ceu.ground_horizon_color = Color(0.88, 0.7, 0.5)
+	ceu.sun_angle_max = 18.0
+	ceu.sun_curve = 0.06
+	var sky := Sky.new()
+	sky.sky_material = ceu
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_energy = 0.36
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 0.92
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.05
+	env.adjustment_brightness = 0.98
+	env.glow_enabled = true
+	env.glow_intensity = 0.3
+	env.glow_bloom = 0.06
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.84, 0.78, 0.7)
+	env.fog_density = 0.0012
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sol := DirectionalLight3D.new()
+	sol.light_color = Color(1.0, 0.97, 0.92)   # luz principal quase neutra, calor fica no ambiente
+	sol.light_energy = 1.04
+	sol.shadow_enabled = true
+	sol.shadow_opacity = 0.62
+	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sol.directional_shadow_max_distance = 160.0
+	sol.rotation_degrees = Vector3(-50, -35, 0)
+	add_child(sol)
+	_nuvens_e_poeira()
+
+
+# círculo do centro sem enso (pincelada aposentada): estrado baixo de
+# mármore em dois degraus sob a bússola pintada no chão
+func _prop(x: float, z: float, tipo: String) -> void:
+	if tipo == "circulo_tinta":
+		for i in range(2):
+			var degrau := MeshInstance3D.new()
+			var dc := CylinderMesh.new()
+			dc.top_radius = 3.4 - i * 0.55
+			dc.bottom_radius = 3.5 - i * 0.55
+			dc.height = 0.14
+			dc.radial_segments = 36
+			degrau.mesh = dc
+			degrau.material_override = _mat("marmore_ilha" if i == 0 else "pedra_mural")
+			degrau.position = Vector3(x, 0.07 + i * 0.13, z)
+			add_child(degrau)
+		return
+	super._prop(x, z, tipo)
+
+
+# copa em massas sobrepostas de verde profundo com flores douradas da
+# textura copa, no lugar da esfera única
+func _copa(x: float, y: float, z: float, raio: float) -> void:
+	for k in range(4):
+		var ang := k * 1.7
+		var mi := MeshInstance3D.new()
+		var sm := SphereMesh.new()
+		var r := raio * (0.72 if k == 0 else 0.52)
+		sm.radius = r
+		sm.height = r * 2.0
+		sm.radial_segments = 12
+		sm.rings = 7
+		mi.mesh = sm
+		mi.material_override = _mat("copa_ilha")
+		mi.position = Vector3(x + cos(ang) * raio * 0.42, y + (0.35 if k == 0 else 0.0),
+			z + sin(ang) * raio * 0.42)
+		mi.scale = Vector3(1.12, 0.74, 1.12)
+		add_child(mi)
+
+
+# estandarte do tar pendurado numa face sul, tecido vermelho com sol dourado
+func _estandarte_ilha(x: float, y_topo: float, z: float) -> void:
+	_caixa(Vector3(0.9, 0.07, 0.07), Vector3(x, y_topo, z), "bronze")
+	var pano := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.72, 1.4)
+	pano.mesh = quad
+	pano.material_override = _mat("estandarte_ilha")
+	pano.position = Vector3(x, y_topo - 0.72, z)
+	pano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(pano)
+
+
+func _imagem_importada(nome: String) -> Image:
+	var chave := "img_" + nome
+	if _tex.has(chave):
+		return _tex[chave]
+	var tex := load("res://assets/arena3d/%s.png" % nome) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img != null:
+		img.convert(Image.FORMAT_RGBA8)
+	_tex[chave] = img
+	return img
+
+
+func _mat_textura(nome: String, escala: float, tinta: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/arena3d/%s.png" % nome)
+	m.albedo_color = tinta
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(escala, escala, escala)
+	m.roughness = 0.88
+	return m
 
 
 func _mat(kind: String) -> StandardMaterial3D:
 	if _mats.has(kind):
 		return _mats[kind]
+	var m: StandardMaterial3D
 	match kind:
 		"abismo":
-			var a := StandardMaterial3D.new()
-			a.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			a.albedo_color = Color(0.07, 0.06, 0.13)   # roxo quase preto
-			_mats[kind] = a
-			return a
-		"moita", "cristal", "runa", "barril", "arenito", "arenito_topo", "basalto":
-			var m := StandardMaterial3D.new()
+			m = StandardMaterial3D.new()
+			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			m.albedo_color = Color(0.08, 0.08, 0.16)
+		"marmore_ilha":
+			m = _mat_textura("marmore_chao", 0.0469, Color(0.58, 0.55, 0.5))
+		"pedra_mural":
+			m = _mat_textura("pedra_mural", 0.0469, Color(0.6, 0.56, 0.5))
+		"pedra_mural_escura":
+			m = _mat_textura("pedra_mural", 0.0469, Color(0.42, 0.4, 0.42))
+		"arenito":
+			# parede das ruínas: pedra mural tingida de arenito quente,
+			# escura o bastante para o topo claro marcar o obstáculo
+			m = _mat_textura("pedra_mural", 0.0469, Color(0.66, 0.52, 0.38))
+		"arenito_topo":
+			m = _mat_textura("marmore_chao", 0.0469, Color(0.92, 0.88, 0.8))
+		"basalto":
+			m = _mat_textura("pedra_mural", 0.0469, Color(0.34, 0.32, 0.36))
+		"telha_ilha":
+			m = _mat_textura("telha", 0.0469, Color(0.78, 0.66, 0.6))
+		"estandarte_ilha":
+			m = StandardMaterial3D.new()
+			m.albedo_texture = load("res://assets/arena3d/estandarte.png")
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			m.roughness = 0.92
+			m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		"bronze":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.62, 0.48, 0.26)
+			m.metallic = 0.55
+			m.roughness = 0.42
+		"agua_ilha":
+			# água profunda de canal celestial: azul petróleo, brilho contido,
+			# sem o azul claro chapado com emissão de interface
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.02, 0.1, 0.22)
 			m.roughness = 0.9
+			m.metallic = 0.0
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		"moita", "moita_clara", "copa_ilha", "cristal", "runa", "barril":
+			m = StandardMaterial3D.new()
+			m.roughness = 0.92
 			match kind:
 				"moita":
-					m.albedo_color = Color(0.55, 0.85, 0.18)   # verde-limão: informação de jogo
+					m.albedo_color = Color(0.07, 0.18, 0.09)
+				"moita_clara":
+					m.albedo_color = Color(0.11, 0.26, 0.12)
+				"copa_ilha":
+					m.albedo_texture = _tex_pixel("copa")
+					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+					m.uv1_triplanar = true
+					m.uv1_world_triplanar = true
+					m.uv1_scale = Vector3(0.375, 0.375, 0.375)   # textura de 64 px a 24 texels por metro
+					m.albedo_color = Color(0.82, 0.88, 0.8)
 				"cristal":
-					m.albedo_color = Color(0.62, 0.86, 1.0)
+					m.albedo_color = Color(0.55, 0.76, 0.9)
 					m.emission_enabled = true
-					m.emission = Color(0.35, 0.65, 1.0)
-					m.emission_energy_multiplier = 0.45
+					m.emission = Color(0.3, 0.55, 0.85)
+					m.emission_energy_multiplier = 0.3
 					m.roughness = 0.3
 				"runa":
-					m.albedo_color = Color(0.4, 0.95, 1.0)
+					m.albedo_color = Color(0.3, 0.62, 0.72)
 					m.emission_enabled = true
-					m.emission = Color(0.3, 0.85, 1.0)
-					m.emission_energy_multiplier = 1.6
+					m.emission = Color(0.25, 0.6, 0.72)
+					m.emission_energy_multiplier = 0.5
+					m.roughness = 0.3
 				"barril":
-					m.albedo_color = Color(0.85, 0.22, 0.16)   # interativo: cor própria e forte
-				"arenito":
-					m.albedo_color = Color(0.36, 0.27, 0.2)    # parede escura sobre areia clara
-				"arenito_topo":
-					m.albedo_color = Color(0.75, 0.62, 0.45)   # topo bem mais claro que o chão
-				"basalto":
-					m.albedo_color = Color(0.17, 0.15, 0.16)
-			_mats[kind] = m
-			return m
-	return super._mat(kind)
+					m.albedo_color = Color(0.45, 0.17, 0.13)
+		_:
+			return super._mat(kind)
+	_mats[kind] = m
+	return m
+

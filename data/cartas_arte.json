@@ -1,0 +1,13 @@
+{
+	"_leia": "Especificação v1.1 da arte das cartas (assets/ui/cartas/<id>.png), revisão explícita do conselho em 12/12/2026. Obrigatório e eliminatório: 512x512, grade lógica 128x128, blocos 4x4 uniformes, alfa binário, no máximo 32 cores visíveis e cantos transparentes, além de revisão visual de contorno e contraste e leitura a 104 px com mínimo 8,8. A fração na paleta comum dos 69 originais é só informativa: o percentual continua reportado e nunca escondido, mas não reprova, porque paleta elemental própria é permitida. Sem remapeamento automático e sem alterar os 69 originais. Usado por interface/cartas_arte.gd, ferramentas/testes/teste_cartas_arte.gd e ferramentas/auditar_cartas.gd. O gabarito medido dos 69 originais fica em data/cartas_gabarito.json.",
+	"versao_especificacao": "1.1",
+	"lado_entrega": 512,
+	"grade": 128,
+	"lado_mini": 32,
+	"mini_abaixo_de_px": 48,
+	"max_cores_visiveis": 32,
+	"paleta_comum_modo": "informativo",
+	"referencia_na_paleta": 0.9,
+	"novas": ["caca_sem_rosto", "coracao_sem_degelo", "enxame_do_eclipse", "fortaleza_de_pedraluz", "ima_de_ouro", "inabalavel_eterno", "jardim_de_espinhos", "juramento_da_brasa", "marca_sem_nome", "pele_de_magma", "porta_do_eclipse", "sangue_de_vulcao", "skilled_sniper", "terceiro_ato"],
+	"companheiras_no_draft": ["ampulheta", "broquel"]
+}

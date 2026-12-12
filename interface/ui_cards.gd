@@ -280,21 +280,53 @@ static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 # Sem o arquivo (ex.: PR ainda sem o upload dos PNGs) cai no ícone genérico do campo "icone",
 # então o jogo roda igual antes e depois do upload — só ganha a arte quando o PNG chega.
 static var _arte_cache := {}
+static var _mini_cache := {}
+const ARTE := preload("res://interface/cartas_arte.gd")
 
 
+# Textura da arte na grade 128: a entrega 512 é reduzida ao carregar (exato, sem perda),
+# e assim as 83 cartas ocupam ~5 MB de vídeo em vez de ~83 MB.
 static func arte_carta(id: String) -> Texture2D:
 	if id == "":
 		return null
 	if not _arte_cache.has(id):
-		var path := "res://assets/ui/cartas/%s.png" % id
-		var t: Texture2D = load(path) if ResourceLoader.exists(path) else null
-		if t == null and FileAccess.file_exists(path):
-			# arquivo ainda não importado pelo editor: lê o PNG direto (mesmo truque do mundo/fx.gd)
-			var img := Image.load_from_file(ProjectSettings.globalize_path(path))
-			if img != null and not img.is_empty():
-				t = ImageTexture.create_from_image(img)
-		_arte_cache[id] = t
+		var img := _imagem_carta(id)
+		_arte_cache[id] = ImageTexture.create_from_image(ARTE.para_grade_rapido(img)) if img != null else null
 	return _arte_cache[id]
+
+
+# Mini 32x32 para microícone (HUD, placar, pódio): média 4x4 com borda dura.
+# Onde mudar o tamanho: data/cartas_arte.json (lado_mini, mini_abaixo_de_px).
+static func arte_carta_mini(id: String) -> Texture2D:
+	if id == "":
+		return null
+	if not _mini_cache.has(id):
+		# variante simplificada desenhada à mão (assets/ui/cartas/mini/<id>.png, 32x32) ganha da automática
+		var feita := ARTE.ler_mini(id)
+		if feita != null:
+			_mini_cache[id] = ImageTexture.create_from_image(feita)
+		else:
+			var img := _imagem_carta(id)
+			_mini_cache[id] = ImageTexture.create_from_image(ARTE.mini(ARTE.para_grade_rapido(img))) if img != null else null
+	return _mini_cache[id]
+
+
+static func _imagem_carta(id: String) -> Image:
+	var path := "res://assets/ui/cartas/%s.png" % id
+	var img: Image = null
+	if ResourceLoader.exists(path):
+		var t: Texture2D = load(path)
+		if t != null:
+			img = t.get_image()
+	if img == null and FileAccess.file_exists(path):
+		# arquivo ainda não importado pelo editor: lê o PNG direto (mesmo truque do mundo/fx.gd)
+		img = Image.load_from_file(ProjectSettings.globalize_path(path))
+	if img == null or img.is_empty():
+		return null
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return img
 
 
 # Desenha a arte da carta centrada, com "tamanho" de lado. Devolve false se a carta não tem arte.
@@ -310,7 +342,13 @@ static func desenhar_arte(g, c: Dictionary, centro: Vector2, tamanho: float, alf
 # Ícone pequeno da carta (HUD, build, placar, pódio): arte se existir, senão o ícone genérico.
 # "s" segue a escala do icon() genérico; a arte entra um pouco maior para caber na caixinha.
 static func icon_carta(g, c: Dictionary, centro: Vector2, s: float, col: Color) -> void:
-	if not desenhar_arte(g, c, centro, s * 2.6, col.a):
+	var lado := s * 2.6
+	if lado < float(ARTE.cfg().get("mini_abaixo_de_px", 48)):
+		var tm := arte_carta_mini(str(c.get("id", "")))
+		if tm != null:
+			g.draw_texture_rect(tm, Rect2(centro - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false, Color(1, 1, 1, col.a))
+			return
+	if not desenhar_arte(g, c, centro, lado, col.a):
 		icon(g, str(c.get("icone", "estrela")), centro, s, col)
 
 

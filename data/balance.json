@@ -1,6 +1,8 @@
 {
   "_LEIA": "Balanceamento v2 (x10, estilo Albion). Vida e dano absoluto multiplicados por 10; ult_por_dano_* divididos por 10 para a ult carregar no mesmo ritmo (barra 0..100, ganho = dano * taxa). Porcentagens, recargas, velocidades, alcances, raios, durações e stuns NÃO mudaram. Ajustes relativos: Nyxar Orbes 100->90 de dano, raio 20->12, quica 2->1; Lyra Flecha Perfurante 200->180, bonus_distancia 100->60; Thalion Zero Absoluto tick 40->30, duracao 5->4s, frio 0.65->0.5; Lyra velocidade 188->182, Brom 128->134.",
   "geral": {
+    "visao_raio": 372.0,
+    "_visao_raio": "Raio de visao do fog em px da simulacao (24 px por metro, 372 px igual a 15,5 m). Fonte unica: main.gd seen_by e a tela 3D leem daqui. Antes a simulacao usava o padrao 460 px (19,2 m) e a tela 15,5 m, divergencia que vazava informacao.",
     "ult_por_dano_causado": 0.12,
     "ult_por_dano_recebido": 0.03,
     "ult_inicial": 0.0,

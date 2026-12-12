@@ -6,19 +6,23 @@ extends Node3D
 # Abra arena3d/jogo_base.tscn e aperte F6. O desenho do mapa mora em mapa_base.gd.
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
+const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-# Câmera no estilo BAPBAP (docs: "Mapas estilo BAPBAP", seção Especificação igual ao reel):
-# alta, larga, herói pequeno na tela. Com o zoom padrão (0,8) a tela mostra ~29 m de largura.
-const INCLINACAO := 60.0             # graus da câmera abaixo do horizonte (antes 38)
-const TAM_CAMERA := 13.0             # altura da vista ortográfica em zoom 1,0 (m); no padrão 0,8 dá 16,3 m
-const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd)
-const ZOOM_FAIXA := 0.15             # a rodinha só ajusta ±15% em volta do padrão
-const OLHAR_MIRA := 0.25             # a câmera anda esta fração do caminho até a mira...
-const OLHAR_MAX := 3.0               # ...até no máximo 3 m à frente do herói
-const ALTURA_SPRITE := 1.45          # altura aparente do herói em sprite (m) -> ~7-8% da tela
+# Câmera do consenso do conselho (12/12/2026), sistema de leitura estilo BAPBAP com
+# tema e assets próprios: 50 graus, 26 m de largura travados com KEEP_WIDTH, herói
+# projetado perto de 10 por cento da altura da tela em 16:9, zoom de mais ou menos
+# 10 por cento e look-ahead dinâmico de 1,5 a 2 m na direção da mira.
+const INCLINACAO := 50.0             # graus da câmera abaixo do horizonte
+const LARGURA_CAMERA := 26.0         # largura visível em metros, em qualquer proporção de tela
+const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
+const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
+const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
+const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
+const ALTURA_SPRITE := 1.45          # altura aparente do sprite, cerca de 10 por cento da tela
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
+const RAIO_VISAO := 15.5             # raio do fog em metros, sempre cortado por linha de visão
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
@@ -29,9 +33,15 @@ var _partida_do_menu := false   # veio do hub (ASCENSÃO 3D): ao acabar, volta p
 var _voltando := false
 var cam: Camera3D
 var cam_alvo := Vector3.ZERO
+static var _cam_cfg := {}
+var _raio_visao := -1.0
+var inclinacao_override := -1.0      # só para print comparativo 38, 50 e 60 graus
+var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var gelo_pool: Array = []
 var _tex := {}
+# heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
+var herois_3d := not ("--sprites" in OS.get_cmdline_user_args())
 # fog de linha de visão
 var _fog_cols := 0
 var _fog_lins := 0
@@ -42,6 +52,18 @@ var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
 # zona (moldura retangular de tinta)
 var _zona_lados: Array = []
+var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		_modo_debug = (_modo_debug + 1) % 4
+		for corpo in corpos:
+			var modelo = corpo.get_node_or_null("Modelo3D")
+			if modelo != null and modelo.has_method("definir_modo_debug"):
+				modelo.definir_modo_debug(_modo_debug)
+		print("Diagnóstico F3: ", ["modelo", "esqueleto", "clay", "só ossos"][_modo_debug])
+		get_viewport().set_input_as_handled()
 
 
 func _ready() -> void:
@@ -50,7 +72,8 @@ func _ready() -> void:
 	mapa.construir()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = TAM_CAMERA
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = _cam_num("largura_m", LARGURA_CAMERA)
 	cam.far = 220.0
 	add_child(cam)
 	for i in range(12):
@@ -108,6 +131,29 @@ func _mundo(x: float, y: float) -> Vector3:
 	return Vector3((x - CENTRO.x) / PPM, 0.0, (y - CENTRO.y) / PPM)
 
 
+# numeros da camera moram em data/camera.json (regra do projeto: numero de
+# ajuste fora do codigo). Constantes acima sao so reserva.
+static func _cam_num(chave: String, reserva: float) -> float:
+	if _cam_cfg.is_empty() and FileAccess.file_exists("res://data/camera.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/camera.json"))
+		_cam_cfg = d if d is Dictionary else {}
+	return float(_cam_cfg.get(chave, reserva))
+
+
+# raio do fog com fonte unica: data/balance.json geral.visao_raio em px da
+# simulacao, o mesmo numero que main.gd seen_by usa no host. Tela e host
+# nao podem divergir, senao a tela esconde o que o host mandou ou o contrario.
+func raio_visao_m() -> float:
+	if _raio_visao < 0.0:
+		_raio_visao = RAIO_VISAO
+		if FileAccess.file_exists("res://data/balance.json"):
+			var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+			if d is Dictionary:
+				var px := float(d.get("geral", {}).get("visao_raio", RAIO_VISAO * PPM))
+				_raio_visao = px / PPM
+	return _raio_visao
+
+
 func _metros(m) -> Vector2:
 	return Vector2((m.x - CENTRO.x) / PPM, (m.y - CENTRO.y) / PPM)
 
@@ -119,7 +165,7 @@ func _metros(m) -> Vector2:
 # e bem de perto (2,6 m) sempre se percebe o inimigo.
 func _time_enxerga(time: int, o) -> bool:
 	var alvo := _metros(o)
-	var raio := float(sim.gv("visao_raio", 460.0)) / PPM
+	var raio := raio_visao_m()
 	for a in sim.P:
 		if a.team != time or a.hp <= 0.0:
 			continue
@@ -174,7 +220,7 @@ func _passo_fog() -> void:
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
 			olhos.append(_metros(a))
-	var raio := float(sim.gv("visao_raio", 460.0)) / PPM
+	var raio := raio_visao_m()
 	var i := 0
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
@@ -300,6 +346,20 @@ func _quem_segue():
 	return p0
 
 
+## Look-ahead dinâmico: mira perto desloca pouco, mira longe desloca de 1,5 a 2 m.
+## O alcance da skill entra pela distância da mira, com clamp nos dois extremos.
+static func olhar_mira(quem) -> Vector3:
+	var mira := Vector3((quem.ax - quem.x) / PPM, 0.0, (quem.ay - quem.y) / PPM)
+	var d := mira.length()
+	if d < 0.001:
+		return Vector3.ZERO
+	var desloca := clampf(d * 0.22, 0.0, _cam_num("olhar_max_m", OLHAR_MAX))
+	if d > 6.0:
+		var omin := _cam_num("olhar_min_m", OLHAR_MIN)
+		desloca = clampf(omin + (d - 6.0) * 0.06, omin, _cam_num("olhar_max_m", OLHAR_MAX))
+	return mira / d * desloca
+
+
 func _atualizar_camera(dt: float) -> void:
 	var alvo := Vector3.ZERO
 	var zoom := 1.0
@@ -308,8 +368,7 @@ func _atualizar_camera(dt: float) -> void:
 		alvo = _mundo(quem.x, quem.y)
 		# olha para onde o jogador mira (como no BAPBAP): anda um pouco na direção do mouse
 		if quem == sim.P[0] and quem.hp > 0.0 and sim.state == "play":
-			var olhar := Vector3((quem.ax - quem.x) / PPM, 0.0, (quem.ay - quem.y) / PPM) * OLHAR_MIRA
-			alvo += olhar.limit_length(OLHAR_MAX)
+			alvo += olhar_mira(quem)
 		zoom = sim.fx.zoom
 		if zoom > 1.01:
 			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
@@ -318,10 +377,12 @@ func _atualizar_camera(dt: float) -> void:
 	alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
 	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * 5.0))
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
-	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta ±15% em volta do padrão
-	var zoom_vista := clampf(sim.view_zoom, ZOOM_PADRAO * (1.0 - ZOOM_FAIXA), ZOOM_PADRAO * (1.0 + ZOOM_FAIXA))
-	cam.size = TAM_CAMERA / (zoom * zoom_vista)
-	var pr := deg_to_rad(INCLINACAO)
+	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento
+	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
+	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = (largura_override if largura_override > 0.0 else _cam_num("largura_m", LARGURA_CAMERA)) / (zoom * zoom_vista)
+	var pr := deg_to_rad(inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO))
 	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 	cam.look_at(cam_alvo, Vector3.UP)
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
@@ -344,8 +405,8 @@ func _criar_corpo() -> Node3D:
 	corpo.add_child(sp)
 	var anel := MeshInstance3D.new()
 	var tor := TorusMesh.new()
-	tor.inner_radius = 0.55
-	tor.outer_radius = 0.66
+	tor.inner_radius = 0.58
+	tor.outer_radius = 0.67
 	anel.mesh = tor
 	anel.scale = Vector3(1, 0.06, 1)
 	var rm := StandardMaterial3D.new()
@@ -354,6 +415,30 @@ func _criar_corpo() -> Node3D:
 	anel.position = Vector3(0, 0.07, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(anel)
+	# sombra de contato padronizada: disco macio sob todo lutador, sprite ou
+	# 3D, para o elenco assentar no chão com o mesmo peso visual
+	var contato := MeshInstance3D.new()
+	contato.name = "Contato"
+	var disco := CylinderMesh.new()
+	disco.top_radius = 0.52
+	disco.bottom_radius = 0.58
+	disco.height = 0.02
+	disco.radial_segments = 24
+	contato.mesh = disco
+	var cm := StandardMaterial3D.new()
+	cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	cm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	cm.albedo_color = Color(0.05, 0.04, 0.08, 0.34)
+	cm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	contato.material_override = cm
+	contato.position = Vector3(0, 0.035, 0)
+	contato.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corpo.add_child(contato)
+	# boneco 3D (fica invisível até a classe ter GLB em data/herois_3d.json)
+	var modelo := HeroiVisual3D.new()
+	modelo.name = "Modelo3D"
+	modelo.visible = false
+	corpo.add_child(modelo)
 	return corpo
 
 
@@ -364,8 +449,19 @@ func _textura(cls: String, nome: String) -> Texture2D:
 	return _tex[chave]
 
 
-func _sincronizar_corpo(corpo: Node3D, m) -> void:
+func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	var sp: Sprite3D = corpo.get_node("Sprite")
+	var modelo = corpo.get_node("Modelo3D")
+	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)
+	modelo.visible = usa_3d
+	sp.visible = not usa_3d
+	if usa_3d:
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+		modelo.sincronizar(m, sim, dt)
+		var anel3: MeshInstance3D = corpo.get_child(1)
+		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
+		anel3.visible = m.hp > 0.0
+		return
 	var nome: String = sim.sprite_name(m)
 	var tex := _textura(m.cls, nome)
 	if tex != null:
@@ -456,7 +552,7 @@ func _process(dt: float) -> void:
 			and sim.seen_by(sim.P[0].team, sim.P[i])
 		corpos[i].visible = mostrar
 		if mostrar:
-			_sincronizar_corpo(corpos[i], sim.P[i])
+			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt

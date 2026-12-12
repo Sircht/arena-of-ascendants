@@ -43,6 +43,7 @@ funcionam dentro da cena). Rode `ferramentas/testar.bat` (precisa mostrar
   edite as tabelas no topo desse arquivo.** Os 2 primeiros spawns são os dos
   times (1x1/3x3).
 - `jogo_base.tscn` — a cena para abrir e apertar F6.
+- `heroi_visual_3d.gd` — herói GLB animado no lugar do sprite (veja `HEROIS_3D.md`).
 
 ## O mapa
 
