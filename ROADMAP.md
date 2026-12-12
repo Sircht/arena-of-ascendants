@@ -28,9 +28,8 @@ polimento de UX e preparação para testes com mais gente.
 - [ ] Fim de partida estilo Valorant (tabela de KDA/pontos + JOGAR DE NOVO),
       lobby de partida personalizada e seleção de herói em grade com
       escolha às cegas
-- [ ] Artes próprias das cartas do Modo Caos integradas (71 de 71 cartas
-      gerais em `assets/ui/cartas/`; faltam as artes das 12 cartas de herói)
-      e ícones de skills em pixel art detalhada
+- [ ] Artes próprias das 69 cartas do Modo Caos, cartas de herói e ícones
+      de skills em pixel art detalhada (pacotes prontos, falta integrar)
 - [ ] Elos ranqueados: emblemas prontos (Ferro → Ascendente); sistema de
       PDL/divisões ainda é proposta
 

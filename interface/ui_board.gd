@@ -95,7 +95,7 @@ static func top_ffa(g) -> void:
 		var fcol := UIC.fam_col(g, str(cd.get("familia", "")))
 		g.draw_colored_polygon(UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), Color(fcol.r * 0.18, fcol.g * 0.18, fcol.b * 0.18, 0.92))
 		UIC.outline(g, UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), col, 1.5)
-		UIC.icon_carta(g, cd, c, 6.5, fcol.lightened(0.3))
+		UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.5, fcol.lightened(0.3))
 	# evento do round (embaixo do topo)
 	if not g.evento.is_empty():
 		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
@@ -146,7 +146,7 @@ static func board_ffa(g) -> void:
 			var c := Vector2(panel.position.x + 700 + j * 18.0, mid)
 			g.draw_circle(c, 8.0, Color(col.r * 0.25, col.g * 0.25, col.b * 0.25))
 			g.draw_arc(c, 8.0, 0.0, TAU, 16, col, 1.2)
-			UIC.icon_carta(g, cd, c, 4.5, col.lightened(0.3))
+			UIC.icon(g, str(cd.get("icone", "estrela")), c, 4.5, col.lightened(0.3))
 		y += rh
 	UI.text(g, "Segure TAB para ver o placar", Vector2(panel.position.x, panel.end.y - 8), 10, Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 
@@ -340,7 +340,7 @@ static func podio_ffa(g) -> void:
 			var sh := UIC.chamfer(Rect2(c - Vector2(10, 10), Vector2(20, 20)), 4.0)
 			g.draw_colored_polygon(sh, Color(fc.r * 0.18, fc.g * 0.18, fc.b * 0.18, k * a))
 			UIC.outline(g, sh, Color(rc, k * a), 1.0)
-			UIC.icon_carta(g, cd, c, 6.0, Color(fc.lightened(0.3), k * a))
+			UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, Color(fc.lightened(0.3), k * a))
 	g.draw_line(Vector2(180, base_y), Vector2(780, base_y), Color(TEAL, 0.5 * a), 1.0)
 	# destaques da partida
 	var ka := clampf((t - 1.3) * 3.0, 0.0, 1.0) * a
@@ -374,7 +374,7 @@ static func podio_ffa(g) -> void:
 			var sh := UIC.chamfer(Rect2(c - Vector2(10, 10), Vector2(20, 20)), 4.0)
 			g.draw_colored_polygon(sh, Color(fc.r * 0.18, fc.g * 0.18, fc.b * 0.18, ka))
 			UIC.outline(g, sh, Color(rc, ka), 1.0)
-			UIC.icon_carta(g, cd, c, 6.0, Color(fc.lightened(0.3), ka))
+			UIC.icon(g, str(cd.get("icone", "estrela")), c, 6.0, Color(fc.lightened(0.3), ka))
 	# combos secretos da sua build (NOVO = descoberto nesta partida, ainda não está no perfil)
 	if ka > 0.0:
 		var partes: Array = []

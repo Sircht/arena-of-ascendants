@@ -21,13 +21,12 @@ func _ready() -> void:
 	cam.size = CAM_SIZE
 	cam.far = 200.0
 	add_child(cam)
-	for i in range(10):
+	for i in range(6):
 		var b := make_fighter("war", Vector3.ZERO, false)
 		b.visible = false
 		bodies.append(b)
 	sim = load(sim_script).new()
 	sim.render3d = true
-	sim.RAD = Vector2(ARENA_W * 0.5 * PPM, ARENA_D * 0.5 * PPM)   # zona/elipse do tamanho do distrito
 	sim.obstacles = obstacle_rects()
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2: return cam.unproject_position(w(x, y) + Vector3(0, h, 0))
 	add_child(sim)
@@ -95,7 +94,6 @@ func update_cam(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	sim.RAD = Vector2(ARENA_W * 0.5 * PPM, ARENA_D * 0.5 * PPM)   # load_arena pode ter resetado
 	var fighting: bool = (sim.state == "play" or sim.state == "over") and sim.P.size() >= 2
 	update_cam(dt)
 	for i in range(bodies.size()):
