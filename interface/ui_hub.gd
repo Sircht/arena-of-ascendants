@@ -39,7 +39,8 @@ static func arena_rect() -> Rect2:
 	return Rect2(792, 104, 126, 54)
 
 static func mode_rect(i: int) -> Rect2:
-	return Rect2(548.0 + i * 78.0, 174.0, 70.0, 28.0)
+	# 1x1, 3x3, MODO CAOS e ASCENSÃO (Modo Caos no mapa base 3D)
+	return Rect2(548.0 + i * 59.0, 174.0, 55.0, 28.0)
 
 static func size_rect(i: int) -> Rect2:
 	return Rect2(790.0 + i * 32.0, 174.0, 28.0, 28.0)
@@ -114,18 +115,20 @@ static func click(g, mp: Vector2) -> void:
 		g.go_training()
 		return
 	if editor_rect().has_point(mp):
+		g.modo3d = false
 		g.sfx.play("select")
 		g.UIE.open(g, "arena")
 		return
 	var ar := arena_rect()
-	if ar.has_point(mp):
+	if ar.has_point(mp) and not g.modo3d:
 		# metade esquerda volta, metade direita avança
 		g.cycle_arena(-1 if mp.x < ar.get_center().x - 20.0 else 1)
 		g.sfx.play("click")
 		return
-	for i in range(3):
+	for i in range(4):
 		if mode_rect(i).has_point(mp):
-			g.mode = ["1x1", "3x3", "ffa"][i]
+			g.modo3d = i == 3
+			g.mode = ["1x1", "3x3", "ffa", "ffa"][i]
 			g.sfx.play("click")
 	if g.mode == "ffa":
 		for i in range(2):
@@ -150,6 +153,7 @@ static func click(g, mp: Vector2) -> void:
 		go_select(g)
 	for i in range(2):
 		if pvp_rect(i).has_point(mp):
+			g.modo3d = false
 			if g.pvp_available:
 				g.UILAN.open(g, i == 0)
 			else:
@@ -169,6 +173,7 @@ static func rematch(g) -> void:
 		return
 	g.diff = int(h.get("diff", g.diff))
 	g.my_cls = h.get("hero", g.my_cls)
+	g.modo3d = bool(h.get("3d", false))
 	g.mode = md
 	g.match_vs = "bots"
 	g.res_text = ""
@@ -208,7 +213,15 @@ static func key(g, code: int) -> void:
 			if g.hub_tab == "jogar":
 				g.go_training()
 		KEY_M:
-			g.mode = "3x3" if g.mode == "1x1" else "1x1"
+			if g.modo3d:
+				g.modo3d = false
+				g.mode = "1x1"
+			elif g.mode == "1x1":
+				g.mode = "3x3"
+			elif g.mode == "3x3":
+				g.mode = "ffa"
+			else:
+				g.modo3d = true
 			g.sfx.play("click")
 		KEY_R:
 			if g.hub_tab == "jogar" and not g.hist.is_empty():
@@ -287,7 +300,7 @@ static func draw_arena_pick(g, mp: Vector2) -> void:
 	g.draw_rect(Rect2(r.position.x, r.end.y - 20, r.size.x, 20), Color(0, 0, 0, 0.65))
 	g.draw_rect(r, GOLD if hov else Color(0.6, 0.45, 0.25), false, 1.5)
 	UI.text(g, "ARENA", Vector2(r.position.x, r.position.y - 3), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	UI.text(g, str(it.get("nome", "")), Vector2(r.position.x + 14, r.end.y - 6), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
+	UI.text(g, "PEDRALUZ 3D" if g.modo3d else str(it.get("nome", "")), Vector2(r.position.x + 14, r.end.y - 6), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
 	var ac := GOLD if hov else Color(0.85, 0.8, 0.7)
 	for side in [-1.0, 1.0]:
 		var c := Vector2(r.get_center().x + side * (r.size.x * 0.5 - 8.0), r.end.y - 10.0)
@@ -456,9 +469,10 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	UI.text(g, "Treine combos, teste heróis e suba de nível", Vector2(c0.position.x + 30, c0.position.y + 60), 11, Color(0.78, 0.8, 0.92))
 	draw_arena_pick(g, mp)
 	UI.text(g, "MODO", Vector2(548, 171), 9, Color(0.7, 0.72, 0.85))
-	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1", mp, 14)
-	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 14)
-	pill(g, mode_rect(2), "MODO CAOS", g.mode == "ffa", mp, 13)
+	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1" and not g.modo3d, mp, 13)
+	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3" and not g.modo3d, mp, 13)
+	pill(g, mode_rect(2), "CAOS", g.mode == "ffa" and not g.modo3d, mp, 13)
+	pill(g, mode_rect(3), "ASCENSÃO", g.modo3d, mp, 10)
 	if g.mode == "ffa":
 		# DUPLAS: os botões mostram quantas duplas (2, 3 ou 4); SOLO: quantos jogadores
 		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES

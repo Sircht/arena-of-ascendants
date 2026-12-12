@@ -6,6 +6,10 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-11
 
+- Modo **ASCENSÃO** no hub: Modo Caos (todos contra todos, draft de cartas) no
+  mapa base 3D de Pedraluz, acessível pelo menu — entra com o herói escolhido
+  e volta direto para o hub ao fim da partida ou saindo pelo ESC.
+
 - Cartas de herói no Modo Caos: 2 por personagem (83 cartas no total),
   únicas, bem mais prováveis no draft do dono (`peso_carta_heroi`) e que
   transformam o kit com um preço — ex.: Skilled Sniper (Lyra só atira com a
