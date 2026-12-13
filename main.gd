@@ -2642,10 +2642,25 @@ func blocked(x: float, y: float) -> bool:
 
 
 # posição na tela de um ponto acima do lutador (barra de vida, nome, balão)
+func _hud_3d(x: float, y: float, altura_m: float) -> Vector2:
+	# A câmera já projeta na janela inteira. fit_screen desloca o canvas
+	# da interface depois de screen_begin, então remova esse deslocamento aqui.
+	return proj3d.call(x, y, altura_m) - scr_off
+
+
 func head(x: float, y: float, up_px: float) -> Vector2:
 	if render3d and proj3d.is_valid():
-		return proj3d.call(x, y, up_px / 24.0 * 0.78)
+		return _hud_3d(x, y, up_px / 24.0 * 0.78)
 	return transform * Vector2(x, y - up_px)
+
+
+# Pivô do corpo, independente da orientação, arma ou quadro da animação.
+func ancora_vida(m: Fighter) -> Vector2:
+	if render3d and proj3d.is_valid():
+		# Mesmo salto de _sincronizar_corpo. Folga fixa para os marcadores sob a barra.
+		var altura_m := (78.0 * 0.78 + m.z * 0.6) / 24.0
+		return _hud_3d(m.x, m.y, altura_m) + Vector2.UP * 18.0
+	return head(m.x, m.y, 78.0 + m.z)
 
 
 func screen_begin() -> void:
@@ -5179,7 +5194,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	# barra, frio e nome ficam em coordenadas de tela (não deformam com a câmera)
 	if dead:
 		return
-	var a := head(m.x, m.y, 78.0 + m.z)
+	var a := ancora_vida(m)
 	screen_begin()
 	var bw := 48.0
 	var by := a.y

@@ -8,6 +8,7 @@ const JOGO := preload("res://arena3d/jogo_base.gd")
 static func rodar(_sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Câmera e fog: " + s)
+	_testar_ancora(_sim, falha)
 	if JOGO.INCLINACAO != 50.0:
 		falha.call("inclinação %.1f, esperado 50 graus" % JOGO.INCLINACAO)
 	if JOGO.LARGURA_CAMERA != 26.0:
@@ -49,3 +50,49 @@ class LutadorFalso:
 	var y := 0.0
 	var ax := 0.0
 	var ay := 0.0
+
+# A câmera retorna coordenadas do viewport. Só o desenho recebe a margem do canvas.
+static func _testar_ancora(sim, falha: Callable) -> void:
+	var anterior := [sim.render3d, sim.proj3d, sim.scr_off]
+	var janela := SubViewport.new()
+	sim.add_child(janela)
+	var cam := Camera3D.new()
+	janela.add_child(cam)
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.position = Vector3(0, 35, 29)
+	cam.look_at(Vector3.ZERO)
+	cam.force_update_transform()
+	var m := preload("res://nucleo/lutador.gd").new()
+	sim.render3d = true
+	sim.proj3d = func(x, y, h):
+		return cam.unproject_position(Vector3(x / JOGO.PPM, h, y / JOGO.PPM))
+	var total := 0
+	var erro := 0.0
+	for res in [Vector2i(960,600), Vector2i(1280,720), Vector2i(1920,1080), Vector2i(2560,1080), Vector2i(1024,768)]:
+		var escala := minf(res.x / 960.0, res.y / 600.0)
+		janela.size = Vector2i(Vector2(res) / escala)
+		sim.scr_off = ((Vector2(janela.size) - Vector2(960,600)) * 0.5).floor()
+		for zoom in [0.9, 1.0, 1.1]:
+			cam.size = JOGO.LARGURA_CAMERA / zoom
+			for classe in ["war", "brom", "dk", "ves", "arc", "mag"]:
+				m.cls = classe
+				for i in range(8):
+					m.f = TAU * i / 8.0
+					m.x = cos(m.f) * 100.0
+					m.y = sin(m.f) * 100.0
+					m.z = 24.0 if i % 2 else 0.0
+					var pe := Vector3(m.x, m.z * 0.6, m.y) / JOGO.PPM
+					var centro := cam.unproject_position(pe)
+					var barra: Vector2 = sim.ancora_vida(m) + sim.scr_off
+					erro = maxf(erro, absf(barra.x - centro.x) * escala)
+					if not barra.is_finite() or barra.y >= centro.y:
+						falha.call("barra sem projeção acima do corpo")
+					total += 1
+	sim.render3d = anterior[0]
+	sim.proj3d = anterior[1]
+	sim.scr_off = anterior[2]
+	janela.free()
+	if erro > 0.5:
+		falha.call("desvio horizontal da barra de %.3f px" % erro)
+	print("   ancoragem: %d casos, erro horizontal máximo %.4f px" % [total, erro])
