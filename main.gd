@@ -3289,12 +3289,12 @@ func andar(m: Fighter, dt: float) -> void:
 		sp = 0.0
 	if m.ch > 0.0:
 		sp *= 0.6
-	# aceleração curtinha: chega na velocidade máxima em ~0,06 s e para em ~0,04 s.
-	# Tira o "tranco" do começo e do fim do passo sem deixar o controle mole.
+	# aceleração curta: chega na velocidade máxima em aceleracao_s e para em parada_s
+	# (data/balance.json -> geral). Tira o "tranco" do passo sem deixar o controle mole.
 	var l := hyp(m.mx, m.my)
 	var wx := m.mx / l if l > 0.0 else 0.0
 	var wy := m.my / l if l > 0.0 else 0.0
-	var rate := (1.0 / 0.06) if l > 0.0 else (1.0 / 0.04)
+	var rate := (1.0 / maxf(0.01, gv("aceleracao_s", 0.08))) if l > 0.0 else (1.0 / maxf(0.01, gv("parada_s", 0.05)))
 	if wx * m.sx + wy * m.sy < 0.0:
 		rate *= 2.0  # virar para o lado oposto é ainda mais rápido
 	var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
