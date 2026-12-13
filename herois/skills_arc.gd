@@ -36,6 +36,7 @@ static func basic_shot(g, m) -> void:
 		spec["velocidade"] = lerpf(S.get("velocidade", 650.0), S.get("velocidade_carregado", 930.0), p)
 		spec["raio"] = lerpf(S.get("raio", 4.0), S.get("raio_carregado", 7.0), p)
 		g.shoot(m, spec, m.f, {"col": COL}, "b")
+		g.fx.atlas_skill("arc_b", m.x, m.y, m.f)  # atlas Codex no chao
 		if p > 0.7:
 			g.set_sp(m, ["pierce3", "shot4", "shot5"], 0.34)
 		else:
@@ -48,6 +49,7 @@ static func basic_shot(g, m) -> void:
 
 # ---- Q: Flecha Perfurante (atravessa e causa mais dano à distância)
 static func q_pierce(g, m) -> void:
+	g.fx.atlas_skill("arc_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.5)
 	m.lock = 0.3
@@ -61,6 +63,7 @@ static func q_pierce(g, m) -> void:
 
 # ---- E: Armadilha de Espinhos (prende por 1s ao pisar)
 static func e_trap(g, m) -> void:
+	g.fx.atlas_skill("arc_e", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 7.0)
 	m.lock = 0.25
@@ -79,6 +82,7 @@ static func e_trap(g, m) -> void:
 
 # ---- R: Chuva de Flechas (área grande por 3s)
 static func r_rain(g, m) -> void:
+	g.fx.atlas_skill("arc_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.lock = 0.4
@@ -96,6 +100,7 @@ static func r_rain(g, m) -> void:
 
 # ---- Shift: rolamento para trás atirando
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("arc_s", m.x, m.y, a)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "s")
 	var back: float = m.f + PI
 	var sp: float = S.get("velocidade", 520.0)

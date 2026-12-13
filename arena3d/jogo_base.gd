@@ -873,3 +873,5 @@ func _drenar_vfx_piloto() -> void:
 				_vfx_piloto.avalanche_brom(pos, float(e["angulo"]))
 			"explosao":
 				_vfx_piloto.explosao(pos, e.get("cor", Color.WHITE), raio_m)
+			"atlas":
+				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))

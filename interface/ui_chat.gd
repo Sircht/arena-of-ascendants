@@ -576,7 +576,7 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	var gear := engrenagem_rect(painel, esquerda_grip)
 	g.draw_rect(gear, Color(OURO, 0.22 * fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05 * fator))
 	# engrenagem recortada da folha de elementos do Chat, fundo limpo
-	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem.png"), gear.grow(-2.0), false, Color(1, 1, 1, fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8 * fator))
+	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem_flow.png"), gear.grow(-2.0), false, Color(1, 1, 1, fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8 * fator))
 	var canto := Vector2(painel.end.x, painel.position.y) if esquerda_grip else painel.position
 	var dir_grip := -1.0 if esquerda_grip else 1.0
 	var tam_grip := 30.0 if zona == "canto" or ativa_resize else 26.0

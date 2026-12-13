@@ -5,28 +5,33 @@ extends Node3D
 
 const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
 const DIR := "res://assets/vfx/unreal_licenciado/"
+const DIR_ATLAS := "res://assets/vfx/atlas_codex/"
+const DIR_FLIP := "res://assets/vfx/niagara_p0/"
 var _efeitos: Array = []
 var _tex := {}
 
 
-func _textura(nome: String) -> Texture2D:
-	if not _tex.has(nome):
-		_tex[nome] = load(DIR + nome + ".png")
-	return _tex[nome]
+func _textura(nome: String, dir: String = DIR) -> Texture2D:
+	var chave := dir + nome
+	if not _tex.has(chave):
+		_tex[chave] = load(dir + nome + ".png")
+	return _tex[chave]
 
 
-func _quad(nome: String, tamanho: Vector2, cor: Color, vida: float, grade := Vector2.ONE, quadros := 1.0, varredura := false) -> MeshInstance3D:
+func _quad(nome: String, tamanho: Vector2, cor: Color, vida: float, grade := Vector2.ONE, quadros := 1.0, varredura := false, dir: String = DIR, colorido := false, fade := true) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = tamanho
 	mi.mesh = q
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
-	mat.set_shader_parameter("mascara", _textura(nome))
+	mat.set_shader_parameter("mascara", _textura(nome, dir))
 	mat.set_shader_parameter("cor", cor)
 	mat.set_shader_parameter("grade", grade)
 	mat.set_shader_parameter("quadros", quadros)
 	mat.set_shader_parameter("varredura", 1.0 if varredura else 0.0)
+	mat.set_shader_parameter("colorido", 1.0 if colorido else 0.0)
+	mat.set_shader_parameter("fade", 1.0 if fade else 0.0)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -71,6 +76,23 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	_efeitos.append({"no": p, "mat": null, "t": 0.0, "vida": vida + 0.25, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
 
 
+# Atlas Codex: plano no chao, 8x8 quadros, cor propria, mira para +X girada pelo angulo.
+func atlas(nome: String, pos: Vector3, angulo: float, lado_m: float, vida: float) -> void:
+	if nome == "":
+		return
+	var lado := clampf(lado_m, 3.0, 18.0)
+	var mi := _quad(nome, Vector2(lado, lado), Color(1, 1, 1, 0.95), maxf(vida, 0.15), Vector2(8, 8), 64.0, false, DIR_ATLAS, true, false)
+	mi.position = pos + Vector3(0, 0.22, 0)
+	mi.rotation_degrees = Vector3(-90.0, 0.0, -rad_to_deg(angulo))
+
+
+# Flipbook Niagara P0 do Chat: grade 4x4 em cinza, tingido pela cor da skill.
+func _flip(nome: String, pos: Vector3, tamanho: Vector2, cor: Color, vida: float, rot: Vector3) -> void:
+	var mi := _quad(nome, tamanho, cor, vida, Vector2(4, 4), 16.0, false, DIR_FLIP)
+	mi.position = pos
+	mi.rotation_degrees = rot
+
+
 # Valeron: slash nasce na frente da lâmina e varre o arco, trilha atrás.
 func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	var dir := Vector3(cos(angulo), 0, sin(angulo))
@@ -82,6 +104,7 @@ func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	var trilha := _quad("valeron_trilha", tam * Vector2(1.05, 0.62), Color(1.0, 0.62, 0.12, 0.72), 0.42, Vector2.ONE, 1.0, true)
 	trilha.position = pos + dir * 0.95 + Vector3(0, 1.02, 0)
 	trilha.rotation = mi.rotation + Vector3(0, 0, deg_to_rad(9.0))
+	_flip("flipbook_energia", pos + dir * 1.5 + Vector3(0, 1.1, 0), tam * 0.9, Color(1.0, 0.5, 0.12, 0.85), 0.4, Vector3(-50.0, -rad_to_deg(angulo), 0.0))
 	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
 
 
@@ -93,6 +116,7 @@ func shockwave_brom(pos: Vector3, raio_m: float) -> void:
 	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
 	_efeitos[-1]["escala0"] = Vector3(0.35, 0.35, 0.35)
 	_efeitos[-1]["escala1"] = Vector3.ONE
+	_flip("flipbook_onda", pos + Vector3(0, 0.12, 0), Vector2(d, d), Color(1.0, 0.55, 0.15, 0.8), 0.55, Vector3(-90, 0, 0))
 	var rachadura := _quad("brom_rachadura", Vector2(d * 0.92, d * 0.92), Color(0.85, 0.28, 0.04, 0.82), 1.15)
 	rachadura.position = pos + Vector3(0, 0.055, 0)
 	rachadura.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
@@ -158,6 +182,7 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	mi.rotation_degrees = Vector3(-50, 0, 0)
 	_efeitos[-1]["escala0"] = Vector3(0.72, 0.72, 0.72)
 	_efeitos[-1]["escala1"] = Vector3(1.12, 1.12, 1.12)
+	_flip("flipbook_explosao", pos + Vector3(0, d * 0.3, 0), Vector2(d, d), Color(cor, 0.9), 0.7, Vector3(-50, 0, 0))
 	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
 
 

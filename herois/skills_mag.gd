@@ -18,6 +18,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: estilhaço rápido (1 acúmulo de Frio)
 static func basic_shard(g, m) -> void:
+	g.fx.atlas_skill("mag_b", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "b")
 	m.cd["b"] = S.get("recarga", 0.38)
 	m.lock = 0.12
@@ -33,6 +34,7 @@ static func basic_shard(g, m) -> void:
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)
 static func q_lance(g, m) -> void:
+	g.fx.atlas_skill("mag_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.0)
 	m.lock = 0.4
@@ -49,6 +51,7 @@ static func q_lance(g, m) -> void:
 
 # ---- E: Muralha de Gelo (bloqueia projéteis e movimento, dá para quebrar)
 static func e_wall(g, m) -> void:
+	g.fx.atlas_skill("mag_e", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 8.0)
 	m.lock = 0.3
@@ -70,6 +73,7 @@ static func e_wall(g, m) -> void:
 
 # ---- R: Zero Absoluto (zona gigante: dano por tick, lentidão e Frio até congelar)
 static func r_zero(g, m) -> void:
+	g.fx.atlas_skill("mag_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.lock = 0.4
@@ -89,6 +93,7 @@ static func r_zero(g, m) -> void:
 
 # ---- Shift: blink curto
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("mag_s", m.x, m.y, a)  # atlas Codex no chao
 	var d: float = g.sk(m, "s").get("distancia", 144.0)
 	g.fx.burst(m.x, m.y - 10.0, COL, 14, 200.0, 0.35, 3.0)
 	g.fx.anim("vortice_gelo", m.x, m.y - 24.0, 90.0, {"fps": 20.0})

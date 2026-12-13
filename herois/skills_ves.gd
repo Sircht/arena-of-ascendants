@@ -125,6 +125,7 @@ static func agendar(g, m, delay: float, cb: Callable) -> void:
 
 # ---- Botão esquerdo: Corte Duplo Rápido (2 cortes e um giro)
 static func basico(g, m) -> void:
+	g.fx.atlas_skill("ves_b", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -151,6 +152,7 @@ static func basico(g, m) -> void:
 
 # ---- Q: Corte em X (2 cortes; no marcado o 2º dobra e deixa lento)
 static func q_corte_x(g, m) -> void:
+	g.fx.atlas_skill("ves_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.36
@@ -173,6 +175,7 @@ static func q_corte_x(g, m) -> void:
 
 # ---- E: Marca da Morte (inimigo mais perto do mouse, dentro do alcance)
 static func e_marca(g, m) -> void:
+	g.fx.atlas_skill("ves_e", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "e")
 	var melhor = null
 	var md := INF
@@ -199,6 +202,7 @@ static func e_marca(g, m) -> void:
 
 # ---- R: Dança das Lâminas (some, aparece na área e dá 3 cortes; o último executa)
 static func r_danca(g, m) -> void:
+	g.fx.atlas_skill("ves_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	var ox: float = m.x
@@ -259,6 +263,7 @@ static func r_danca(g, m) -> void:
 
 # ---- Shift: Passo Sombrio (blink; no marcado perto do mouse, aparece nas costas dele)
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("ves_s", m.x, m.y, a)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "s")
 	g.spawn_ghost(m)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)

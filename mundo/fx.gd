@@ -88,9 +88,53 @@ func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life:
 
 
 # Piloto VFX 3D: skill pede, cena 3D desenha. Rede grava igual aos outros efeitos.
-func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false) -> void:
-	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande])
-	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande})
+func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false, nome: String = "", vida: float = 0.0) -> void:
+	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande, nome, vida])
+	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande, "nome": nome, "vida": vida})
+
+
+# Atlas animado do Codex (30 skills, 8x8 quadros, arte no plano do chao, mira +X).
+# Lado e duracao vem do manifesto; duracao longa e cortada em 2,2 s para nao poluir.
+# Onde mudar: assets/vfx/atlas_codex/manifesto.json
+const ATLAS := {
+	"war_b": ["T_Valeron_Combo", 7.0, 1.02],
+	"war_q": ["T_Valeron_GolpeSismico", 18.0, 0.72],
+	"war_e": ["T_Valeron_GuardadeFerro", 5.0, 2.2],
+	"war_r": ["T_Valeron_QuebraTerra", 12.0, 0.85],
+	"war_s": ["T_Valeron_Investida", 11.0, 0.18],
+	"arc_b": ["T_Lyra_Tiro", 9.0, 1.35],
+	"arc_q": ["T_Lyra_FlechaPerfurante", 12.0, 0.5],
+	"arc_e": ["T_Lyra_Armadilha", 5.0, 2],
+	"arc_r": ["T_Lyra_ChuvadeFlechas", 10.0, 2.2],
+	"arc_s": ["T_Lyra_Rolamento", 15.0, 0.55],
+	"mag_b": ["T_Thalion_Estilhaco", 6.0, 0.69],
+	"mag_q": ["T_Thalion_LancadeGelo", 8.0, 1.37],
+	"mag_e": ["T_Thalion_MuralhadeGelo", 6.0, 2.2],
+	"mag_r": ["T_Thalion_ZeroAbsoluto", 14.0, 2.2],
+	"mag_s": ["T_Thalion_Blink", 9.0, 0.34],
+	"dk_b": ["T_Nyxar_Orbes", 6.0, 0.8],
+	"dk_q": ["T_Nyxar_CorrentedeAlmas", 13.0, 0.78],
+	"dk_e": ["T_Nyxar_PassoSombrio", 7.0, 2.2],
+	"dk_r": ["T_Nyxar_Eclipse", 10.0, 2.2],
+	"dk_s": ["T_Nyxar_Nevoa", 9.0, 1.6],
+	"brom_b": ["T_Brom_Martelada", 8.0, 0.93],
+	"brom_q": ["T_Brom_Terremoto", 13.0, 0.72],
+	"brom_e": ["T_Brom_Rugido", 15.0, 2],
+	"brom_r": ["T_Brom_ColossodeFuria", 14.0, 2.2],
+	"brom_s": ["T_Brom_Avalanche", 8.0, 0.14],
+	"ves_b": ["T_Vesper_CorteDuplo", 6.0, 0.74],
+	"ves_q": ["T_Vesper_CorteemX", 6.0, 0.4],
+	"ves_e": ["T_Vesper_MarcadaMorte", 5.0, 2.2],
+	"ves_r": ["T_Vesper_DancadasLaminas", 7.0, 1.75],
+	"ves_s": ["T_Vesper_PassoSombrio", 9.0, 1.5],
+}
+
+
+func atlas_skill(chave: String, x: float, y: float, angulo: float) -> void:
+	if not ATLAS.has(chave):
+		return
+	var a: Array = ATLAS[chave]
+	vfx3d("atlas", x, y, angulo, float(a[1]) * 24.0, Color.WHITE, 0.0, false, str(a[0]), float(a[2]))
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:

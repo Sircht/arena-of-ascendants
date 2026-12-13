@@ -20,6 +20,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: par de orbes sombrios em leque
 static func basic_orbs(g, m) -> void:
+	g.fx.atlas_skill("dk_b", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "b")
 	m.cd["b"] = S.get("recarga", 0.55)
 	m.lock = 0.2
@@ -37,6 +38,7 @@ static func basic_orbs(g, m) -> void:
 
 # ---- Q: Corrente de Almas (projétil rápido: puxa o alvo até você e o atordoa)
 static func q_chain(g, m) -> void:
+	g.fx.atlas_skill("dk_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.35
@@ -52,6 +54,7 @@ static func q_chain(g, m) -> void:
 
 # ---- E: Passo Sombrio. 1º uso marca um ponto; apertar E de novo (em até 4s) teleporta
 static func e_rift(g, m) -> void:
+	g.fx.atlas_skill("dk_e", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "e")
 	if m.mark_t > 0.0:
 		var ox: float = m.x
@@ -91,6 +94,7 @@ static func e_rift(g, m) -> void:
 
 # ---- R: Eclipse (buraco negro: suga os inimigos e explode, atordoando)
 static func r_eclipse(g, m) -> void:
+	g.fx.atlas_skill("dk_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.lock = 0.5
@@ -113,6 +117,7 @@ static func r_eclipse(g, m) -> void:
 
 # ---- Shift: Névoa Sombria (dash com i-frames que deixa um rastro que machuca e lentifica)
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("dk_s", m.x, m.y, a)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 900.0)
 	var dur: float = S.get("duracao", 0.16)

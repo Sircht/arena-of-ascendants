@@ -24,6 +24,18 @@ static func rodar(sim) -> Array:
 		var tex: Texture2D = load(caminho)
 		if tex == null or tex.get_width() > 1024 or tex.get_height() > 1024:
 			problemas.append("VFX piloto: textura fora do limite 1024 em " + nome)
+	# atlas Codex: 30 skills mapeadas, texturas existem e cabem em 1024
+	if sim.fx.ATLAS.size() != 30:
+		problemas.append("Atlas Codex: mapa devia ter 30 skills")
+	for chave in sim.fx.ATLAS:
+		var caminho_atlas := "res://assets/vfx/atlas_codex/%s.png" % sim.fx.ATLAS[chave][0]
+		if not ResourceLoader.exists(caminho_atlas):
+			problemas.append("Atlas Codex: falta " + caminho_atlas)
+	for nome_flip in ["flipbook_energia", "flipbook_onda", "flipbook_explosao", "flipbook_fumaca", "flipbook_cupula"]:
+		if not ResourceLoader.exists("res://assets/vfx/niagara_p0/%s.png" % nome_flip):
+			problemas.append("Niagara P0: falta " + nome_flip)
+	if not ResourceLoader.exists("res://assets/ui/hud/engrenagem_flow.png"):
+		problemas.append("HUD Flow: falta engrenagem_flow.png")
 	if not ResourceLoader.exists("res://shaders/vfx_mascara_idade.gdshader"):
 		problemas.append("VFX piloto: falta shader de máscara e idade")
 	sim.fx.vfx3d_fila = fila_antes
