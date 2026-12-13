@@ -29,6 +29,7 @@ const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no sha
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
+var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
 var sim
 var _partida_do_menu := false   # veio do hub (ASCENSÃO 3D): ao acabar, volta para o hub
 var _voltando := false
@@ -89,6 +90,7 @@ static func criar_mapa(args: PackedStringArray):
 
 func _ready() -> void:
 	mapa = criar_mapa(OS.get_cmdline_user_args())
+	_tem_mirante = mapa.has_method("revela_mirante")
 	add_child(mapa)
 	mapa.construir()
 	cam = Camera3D.new()
@@ -209,6 +211,8 @@ func _time_enxerga(time: int, o) -> bool:
 		var d := de.distance_to(alvo)
 		if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(de, alvo)):
 			return true
+		if _tem_mirante and mapa.revela_mirante(de, alvo):
+			return true   # mecânica do Mirante (mapa modular): vê por cima das paredes
 	return false
 
 
@@ -264,7 +268,8 @@ func _passo_fog() -> void:
 			var visivel := false
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
-				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)):
+				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
+						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
 					visivel = true
 					break
 			if visivel:

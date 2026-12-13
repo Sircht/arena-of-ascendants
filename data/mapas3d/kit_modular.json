@@ -3,12 +3,12 @@
  "grade": {"celula_terreno_m": 2.0, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
  "terreno": {
   " ": {"nome": "vazio", "anda": false, "visao": true, "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."},
-  ".": {"nome": "chao_pedra", "anda": true, "mat": "marmore_ilha", "cor": [0.56, 0.53, 0.48], "uso": "Lajes das praças e do templo."},
-  ":": {"nome": "chao_ronda", "anda": true, "mat": "marmore_ilha", "cor": [0.66, 0.62, 0.54], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
-  ",": {"nome": "chao_grama", "anda": true, "mat": "copa_ilha", "cor": [0.3, 0.42, 0.26], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
-  "o": {"nome": "chao_selo", "anda": true, "mat": "marmore_ilha", "cor": [0.7, 0.66, 0.58], "uso": "Praça do Selo Solar (centro/objetivo)."},
-  "~": {"nome": "agua", "anda": false, "visao": true, "mat": "agua_kit", "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."},
-  "=": {"nome": "ponte", "anda": true, "mat": "marmore_ilha", "cor": [0.62, 0.58, 0.52], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."}
+  ".": {"nome": "chao_pedra", "anda": true, "mat": "marmore_ilha", "cor": [0.44, 0.42, 0.39], "uso": "Lajes das praças e do templo."},
+  ":": {"nome": "chao_ronda", "anda": true, "mat": "marmore_ilha", "cor": [0.54, 0.51, 0.45], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
+  ",": {"nome": "chao_grama", "anda": true, "mat": "copa_ilha", "cor": [0.26, 0.38, 0.22], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
+  "o": {"nome": "chao_selo", "anda": true, "mat": "marmore_ilha", "cor": [0.6, 0.57, 0.5], "uso": "Praça do Selo Solar (centro/objetivo)."},
+  "~": {"nome": "agua", "anda": false, "visao": true, "mat": "agua_kit", "cor": [0.07, 0.26, 0.38], "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."},
+  "=": {"nome": "ponte", "anda": true, "mat": "marmore_ilha", "cor": [0.58, 0.5, 0.4], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."}
  },
  "pecas": {
   "muro_alto_2": {
@@ -41,8 +41,9 @@
    "colisao": [[0, 0, 2.0, 1.0]],
    "altura": 1.1,
    "partes": [
-    {"forma": "caixa", "tam": [2.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural"},
-    {"forma": "caixa", "tam": [2.18, 0.18, 1.18], "pos": [0, 1.19, 0], "mat": "marmore_ilha"}
+    {"forma": "caixa", "tam": [2.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural_escura"},
+    {"forma": "caixa", "tam": [2.18, 0.14, 1.18], "pos": [0, 1.17, 0], "mat": "basalto"},
+    {"forma": "caixa", "tam": [2.22, 0.05, 1.22], "pos": [0, 1.26, 0], "mat": "bronze"}
    ],
    "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido."
   },
@@ -52,8 +53,9 @@
    "colisao": [[0, 0, 4.0, 1.0]],
    "altura": 1.1,
    "partes": [
-    {"forma": "caixa", "tam": [4.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural"},
-    {"forma": "caixa", "tam": [4.18, 0.18, 1.18], "pos": [0, 1.19, 0], "mat": "marmore_ilha"}
+    {"forma": "caixa", "tam": [4.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural_escura"},
+    {"forma": "caixa", "tam": [4.18, 0.14, 1.18], "pos": [0, 1.17, 0], "mat": "basalto"},
+    {"forma": "caixa", "tam": [4.22, 0.05, 1.22], "pos": [0, 1.26, 0], "mat": "bronze"}
    ],
    "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido."
   },
@@ -228,6 +230,21 @@
     {"forma": "chama", "pos": [0, 1.55, 0]}
    ],
    "uso": "Poste de lanterna sobre base de 0,6 m (a base desenha a colisão)."
+  },
+  "placa_mirante": {
+   "categoria": "mecanica",
+   "tam": [7.0, 0.06, 7.0],
+   "colisao": [],
+   "altura": 0.0,
+   "partes": [
+    {"forma": "caixa", "tam": [7.0, 0.03, 0.25], "pos": [0, 0.03, -3.375], "mat": "bronze"},
+    {"forma": "caixa", "tam": [7.0, 0.03, 0.25], "pos": [0, 0.03, 3.375], "mat": "bronze"},
+    {"forma": "caixa", "tam": [0.25, 0.03, 6.5], "pos": [-3.375, 0.03, 0], "mat": "bronze"},
+    {"forma": "caixa", "tam": [0.25, 0.03, 6.5], "pos": [3.375, 0.03, 0], "mat": "bronze"},
+    {"forma": "chama", "pos": [-3.375, 0.4, 3.375]},
+    {"forma": "chama", "pos": [3.375, 0.4, 3.375]}
+   ],
+   "uso": "Moldura de bronze no chão que marca a área do Mirante (quem pisa dentro enxerga por cima das paredes). Sem colisão."
   },
   "degraus": {
    "categoria": "decor",

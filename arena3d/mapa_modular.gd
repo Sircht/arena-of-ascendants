@@ -185,6 +185,19 @@ func spawns_de_time() -> Array:
 	return spawns_times
 
 
+# MECÂNICA DO MIRANTE: quem está na área do Mirante enxerga inimigos até raio_m, mesmo atrás
+# de parede (vale para o fog e para seen_by, pelo gancho de jogo_base._time_enxerga).
+# Números em data/mapas3d/<mapa>.json, bloco mecanicas.mirante (ativo, area, raio_m).
+func revela_mirante(de: Vector2, alvo: Vector2) -> bool:
+	var mir: Dictionary = layout.get("mecanicas", {}).get("mirante", {})
+	if not bool(mir.get("ativo", false)):
+		return false
+	var a: Array = mir.get("area", [0, 0, 0, 0])
+	if not Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3])).has_point(de):
+		return false
+	return de.distance_to(alvo) <= float(mir.get("raio_m", 0.0))
+
+
 # ------------------------------------------------------------------ construção (desenho)
 func construir() -> void:
 	_ambiente()
@@ -218,8 +231,9 @@ func _terreno_visual() -> void:
 			saia.append(cel)
 		if c == "~" or c == "=":
 			# água também passa por baixo das pontes
+			var ca: Array = kit["terreno"]["~"].get("cor", [0.07, 0.26, 0.38])
 			_multimesh(por_tipo[c], Vector3(CELULA, 0.12, CELULA), -0.55,
-				str(kit["terreno"]["~"].get("mat", "agua_kit")), Color(1, 1, 1), 0.04)
+				str(kit["terreno"]["~"].get("mat", "agua_kit")), Color(float(ca[0]), float(ca[1]), float(ca[2])), 0.03)
 		if c == "~":
 			continue
 		var cor: Array = t.get("cor", [1, 1, 1])
@@ -227,7 +241,7 @@ func _terreno_visual() -> void:
 		_multimesh(por_tipo[c], Vector3(CELULA, 0.12, CELULA), y, str(t.get("mat", "marmore_ilha")),
 			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
 	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
-	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "pedra_mural_escura", Color(1, 1, 1), 0.0)
+	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "pedra_mural_escura", Color(0.34, 0.31, 0.33), 0.03)
 	# margens de mármore e guardas de ponte: lado de célula que encosta na água
 	var margens: Array = []   # [x, z, l, p]
 	var guardas: Array = []
@@ -518,14 +532,57 @@ func _nuvens_e_poeira() -> void:
 # ------------------------------------------------------------------ fade por peça
 # A peça some quando tapa o herói visto da câmera (ao sul, inclinada): o herói em z_h fica
 # escondido se a face sul da peça (z1) estiver ao sul dele e a peça for alta o bastante:
-# z1 - z_h < altura / tan(inclinação). Usa GeometryInstance3D.transparency (sem duplicar material).
+# z1 - z_h < altura / tan(inclinação).
+# Como fica transparente: enquanto some, cada malha da peça usa uma cópia transparente do
+# próprio material (alfa de verdade, que o renderer Compatibility desenha; o ALPHA_HASH e o
+# GeometryInstance3D.transparency não apareceram no llvmpipe). Voltando ao normal, a malha
+# volta ao material opaco compartilhado (sombra e custo de antes).
 func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
 	for f in _fade_kit:
-		f["alfa"] = lerpf(float(f["alfa"]), 0.22 if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
-		var tr := 1.0 - float(f["alfa"])
+		var antes := float(f["alfa"])
+		var alfa := lerpf(antes, 0.22 if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
+		if alfa > 0.985:
+			alfa = 1.0
+		f["alfa"] = alfa
+		if alfa == antes:
+			continue
 		for no in f["nos"]:
-			(no as GeometryInstance3D).transparency = tr if tr > 0.01 else 0.0
+			_aplicar_alfa(no as MeshInstance3D, alfa)
+
+
+func _aplicar_alfa(mi: MeshInstance3D, alfa: float) -> void:
+	if alfa >= 1.0:
+		if mi.has_meta("mat_opaco"):
+			mi.material_override = mi.get_meta("mat_opaco")
+			mi.remove_meta("mat_opaco")
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return
+	if not mi.has_meta("mat_opaco"):
+		var opaco := mi.material_override as StandardMaterial3D
+		if opaco == null:
+			return
+		mi.set_meta("mat_opaco", opaco)
+		if not mi.has_meta("mat_fade"):
+			var t := opaco.duplicate() as StandardMaterial3D
+			t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+			if t.next_pass != null:
+				t.next_pass = t.next_pass.duplicate()
+			mi.set_meta("mat_fade", t)
+		mi.material_override = mi.get_meta("mat_fade")
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var m := mi.material_override as StandardMaterial3D
+	m.albedo_color.a = alfa
+	if m.next_pass is ShaderMaterial:
+		(m.next_pass as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
+
+
+func alfa_de(no: Node) -> float:
+	var mi := no as MeshInstance3D
+	if mi == null or not mi.has_meta("mat_opaco"):
+		return 1.0
+	return (mi.material_override as StandardMaterial3D).albedo_color.a
 
 
 func tapa(f: Dictionary, pos: Vector2) -> bool:
