@@ -26,6 +26,7 @@ const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está lo
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
+const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): "-- --aneis"
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
@@ -90,6 +91,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Qual mapa abre: padrão = o do main (mapa_ilha.gd); "-- --aneis" = Arena dos Anéis
+# (kit modular da branch mapa-definitivo); "-- --pedraluz" = cidade antiga.
+static func criar_mapa(args: PackedStringArray):
+	if "--pedraluz" in args:
+		return MAPA.new()
+	if "--aneis" in args:
+		return MAPA_MODULAR.new()
+	return MAPA_ILHA.new()
+
+
 func _ready() -> void:
 	_loading_inicio = Time.get_ticks_msec()
 	if Engine.has_meta("arena3d_partida"):
@@ -129,7 +140,7 @@ func _carregar_ascensao() -> void:
 	var t := Time.get_ticks_msec()
 	_etapa("Construindo o mapa", 0)
 	await _aguardar_frames(1)
-	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
+	mapa = criar_mapa(OS.get_cmdline_user_args())
 	add_child(mapa)
 	if mapa.has_method("construir_async"):
 		await mapa.construir_async()
@@ -161,6 +172,8 @@ func _carregar_ascensao() -> void:
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
+	if mapa.has_method("spawns_de_time"):
+		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
