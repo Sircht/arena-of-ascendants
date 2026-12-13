@@ -161,6 +161,13 @@ static func rodar(sim) -> Array:
 			falha.call("caminho até o centro desigual entre os times: %.1f m x %.1f m" % [c0, c1])
 		if maxf(c0, c1) / VEL > 8.0:
 			falha.call("spawn de time a %.1f s do centro (máximo 8 s)" % (maxf(c0, c1) / VEL))
+	# 3x3: os 3 do time nascem em volta do ponto (main.gd place_at_spawn: 30 px e 110 px por slot)
+	for t in range(2):
+		var lado := -1.0 if t == 0 else 1.0
+		for slot in range(3):
+			var q := Vector2(float(st[t][0]) - lado * absf(slot - 1) * 30.0 / JOGO.PPM, float(st[t][1]) + (slot - 1) * 110.0 / JOGO.PPM)
+			if custo.call([q.x, q.y]) < 0.0:
+				falha.call("slot %d do time %d no 3x3 nasce fora do chão livre (%s)" % [slot, t, q])
 	if m.linha_visao_livre(Vector2(st[0][0], st[0][1]), Vector2(st[1][0], st[1][1])):
 		falha.call("um spawn de time enxerga o outro")
 	var ffa: Array = lay["spawns_ffa"]
@@ -279,6 +286,18 @@ static func rodar(sim) -> Array:
 			falha.call("herói 1 m ao norte de peça alta não aciona o fade")
 		if m.tapa(f_alto, longe_p):
 			falha.call("herói 9 m ao norte de peça alta aciona o fade")
+	# R. Mirante: de dentro da moldura vê 15 m ao sul através da torre/muros; de fora, não
+	var mir: Dictionary = lay.get("mecanicas", {}).get("mirante", {})
+	if bool(mir.get("ativo", false)):
+		var ar: Array = mir["area"]
+		var dentro_m := Rect2(float(ar[0]), float(ar[1]), float(ar[2]), float(ar[3])).get_center() + Vector2(0, 2.5)
+		if not m.revela_mirante(dentro_m, dentro_m + Vector2(0, 15)):
+			falha.call("Mirante não revela a 15 m de dentro da área")
+		if m.revela_mirante(dentro_m + Vector2(0, 8), dentro_m + Vector2(0, 15)):
+			falha.call("Mirante revela de fora da área")
+		for p in lay["spawns_ffa"] + lay["spawns_times"]:
+			if Rect2(float(ar[0]), float(ar[1]), float(ar[2]), float(ar[3])).has_point(Vector2(p[0], p[1])):
+				falha.call("spawn %s dentro do Mirante (revela ao nascer)" % [p])
 	# O. desempenho
 	if ms_montar > 1500:
 		falha.call("montagem levou %d ms (máximo 1500)" % ms_montar)

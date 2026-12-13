@@ -124,6 +124,7 @@
   ["lanterna", -28, 2.5, 0],
   ["lanterna", 28, 2.5, 0],
   ["torre_mirante", 0, -24.5, 0],
+  ["placa_mirante", 0, -24.5, 0],
   ["muro_baixo_2", -4, -20.5, 0],
   ["muro_baixo_2", 4, -20.5, 0],
   ["moita", -8.5, -20.5, 0],
@@ -198,8 +199,8 @@
   ["comportas", "casario_se", "estrada de borda (ao sul do canal)"]
  ],
  "mecanicas": {
-  "_LEIA": "Marcadores de mecânica. Nenhuma regra está ligada na simulação ainda (pendente, decisão do Christopher).",
-  "mirante": {"area": [-4, -28, 8, 7], "regra": "pendente: ficar aqui revela inimigos num raio (valor a definir)"},
+  "_LEIA": "Mecânicas do mapa. Só o Mirante está ligado (valores de hipótese, decisão do Christopher). Alavanca e canais: marcadores, regra pendente (precisa de sincronia de rede).",
+  "mirante": {"ativo": true, "area": [-3.5, -28, 7, 7], "raio_m": 18, "regra": "LIGADA (hipótese reversível): quem pisa na moldura do Mirante enxerga inimigos até 18 m, mesmo atrás de parede. Desligar: ativo = false"},
   "alavanca": {"pos": [0, 24.5], "regra": "pendente: abre/fecha as comportas; canais sobem e descem"},
   "canais": {"celulas": "~", "regra": "pendente: quando secos, as células de água viram vau andável"},
   "lava": {"regra": "não usada neste mapa (o concept não tem lava); tipo de terreno reservado"}
