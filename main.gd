@@ -3086,8 +3086,8 @@ func cc(t: Fighter, k: String, d: float) -> void:
 	COMBATE.controle(self, t, k, d)
 
 # regras em combate/combate.gd, efeitos em combate/impacto.gd
-func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> void:
-	COMBATE.dano(self, t, n, s, o)
+func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
+	return COMBATE.dano(self, t, n, s, o)
 
 
 # abate: K/D/A, feed de abates, sequência de abates do jogador e renascimento no 3x3

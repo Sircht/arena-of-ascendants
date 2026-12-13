@@ -292,7 +292,8 @@ func _chao_unificado() -> void:
 
 
 func _bussola_santuario() -> void:
-	var fonte := _imagem_importada("bussola")
+	var tex_bussola := load("res://assets/arena3d/bussola.png") as Texture2D
+	var fonte: Image = tex_bussola.get_image() if tex_bussola != null else null
 	if fonte == null:
 		return
 	var img := fonte.duplicate() as Image
