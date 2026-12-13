@@ -8,6 +8,7 @@ extends Node3D
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
+const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
@@ -70,6 +71,7 @@ var tempos_loading := {}
 var _loading
 var _cfg_partida := {}
 var _loading_inicio := 0
+var _vfx_piloto
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -143,6 +145,8 @@ func _carregar_ascensao() -> void:
 		corpos.append(b)
 	_criar_fog()
 	_criar_zona()
+	_vfx_piloto = VfxPiloto3D.new()
+	add_child(_vfx_piloto)
 	_marcar_etapa("mapa", t)
 
 	t = Time.get_ticks_msec()
@@ -821,9 +825,33 @@ func _process(dt: float) -> void:
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
+	_drenar_vfx_piloto()
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
 		_fog_t = 0.1
 		_passo_fog()
 		_suavizar_fog(0.1)
+
+
+# Piloto VFX Unreal licenciado: consome pedidos das skills sem tocar na regra.
+func _drenar_vfx_piloto() -> void:
+	if _vfx_piloto == null or sim == null or sim.fx == null:
+		return
+	var fila: Array = sim.fx.vfx3d_fila
+	var i := 0
+	while i < fila.size():
+		var e: Dictionary = fila[i]
+		if float(e.get("atraso", 0.0)) > 0.0:
+			i += 1
+			continue
+		fila.remove_at(i)
+		var pos := _mundo(float(e["x"]), float(e["y"]))
+		var raio_m := float(e.get("raio_px", 72.0)) / PPM
+		match str(e["tipo"]):
+			"slash_valeron":
+				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
+			"shockwave_brom":
+				_vfx_piloto.shockwave_brom(pos, raio_m)
+			"explosao":
+				_vfx_piloto.explosao(pos, e.get("cor", Color.WHITE), raio_m)

@@ -106,6 +106,7 @@ static func r_eclipse(g, m) -> void:
 	g.sfx.play("blackhole")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("dk", "ult")
+	g.fx.vfx3d("explosao", t.x, t.y, m.f, S.get("raio", 120.0), Color(0.62, 0.28, 1.0), S.get("atraso", 0.6) + S.get("duracao", 2.6), true)
 	g.fx.ring(m.x, m.y + 14.0, 80.0, COL, 0.5, 5.0)
 	g.fx.screen(DARK, 0.3)
 

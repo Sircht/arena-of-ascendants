@@ -21,6 +21,7 @@ var zoom_t := 0.0
 var focus := Vector2(480, 300)
 var kick_v := Vector2.ZERO
 var banners: Array = []
+var vfx3d_fila: Array = []  # pedidos para arena3d/vfx_piloto_3d.gd, drenados pelo jogo 3D
 var lights: Array = []   # clarão de luz no chão no momento do impacto
 
 # ---- Efeitos animados em tira (<pasta>/<nome>.png + json com quadros, largura e altura)
@@ -84,6 +85,12 @@ func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float
 func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life: float = 0.2) -> void:
 	_r("slash", [x, y, a, r, arc, col, life])
 	slashes.append({"x": x, "y": y, "a": a, "r": r, "arc": arc, "t": 0.0, "life": life, "col": col})
+
+
+# Piloto VFX 3D: skill pede, cena 3D desenha. Rede grava igual aos outros efeitos.
+func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false) -> void:
+	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande])
+	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande})
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
@@ -310,6 +317,8 @@ func update(dt: float) -> void:
 	else:
 		zoom_target = 1.0
 	zoom = lerpf(zoom, zoom_target, minf(1.0, dt * (14.0 if zoom_target > zoom else 6.0)))
+	for e in vfx3d_fila:
+		e["atraso"] -= dt
 	for b in banners:
 		b["t"] += dt
 	banners = banners.filter(func(b): return b["t"] < b["life"])

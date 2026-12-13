@@ -65,6 +65,7 @@ static func q_slam(g, m) -> void:
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
+	g.fx.vfx3d("shockwave_brom", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, S.get("raio", 135.0), COL, S.get("atraso", 0.35), true)
 	g.sfx.play("brom_terremoto", -2.0, 1.0)
 
 

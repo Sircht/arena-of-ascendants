@@ -1,0 +1,126 @@
+extends Node3D
+# Piloto VFX 3D com máscaras dos pacotes Unreal liberados por Christopher.
+# Só entram texturas convertidas e incorporadas ao jogo, nunca o pacote bruto.
+# Leitura BAPBAP: forma grande, cor saturada, núcleo quase branco, vida curta.
+
+const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
+const DIR := "res://assets/vfx/unreal_licenciado/"
+var _efeitos: Array = []
+var _tex := {}
+
+
+func _textura(nome: String) -> Texture2D:
+	if not _tex.has(nome):
+		_tex[nome] = load(DIR + nome + ".png")
+	return _tex[nome]
+
+
+func _quad(nome: String, tamanho: Vector2, cor: Color, vida: float, grade := Vector2.ONE, quadros := 1.0, varredura := false) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = tamanho
+	mi.mesh = q
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER
+	mat.set_shader_parameter("mascara", _textura(nome))
+	mat.set_shader_parameter("cor", cor)
+	mat.set_shader_parameter("grade", grade)
+	mat.set_shader_parameter("quadros", quadros)
+	mat.set_shader_parameter("varredura", 1.0 if varredura else 0.0)
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	_efeitos.append({"no": mi, "mat": mat, "t": 0.0, "vida": vida, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
+	return mi
+
+
+func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: float, tamanho: float) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = n
+	p.lifetime = vida
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 72.0
+	pm.initial_velocity_min = velocidade * 0.45
+	pm.initial_velocity_max = velocidade
+	pm.gravity = Vector3(0, -5.5, 0)
+	pm.damping_min = 1.5
+	pm.damping_max = 3.0
+	pm.scale_min = tamanho * 0.6
+	pm.scale_max = tamanho
+	pm.color = cor
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.16, 0.16)
+	q.orientation = PlaneMesh.FACE_Z
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_texture = _textura("brilho_mascara")
+	mat.albedo_color = cor
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	q.material = mat
+	p.draw_pass_1 = q
+	p.position = pos
+	add_child(p)
+	p.emitting = true
+	_efeitos.append({"no": p, "mat": null, "t": 0.0, "vida": vida + 0.25, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
+
+
+# Valeron: slash nasce na frente da lâmina e varre o arco, trilha atrás.
+func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
+	var dir := Vector3(cos(angulo), 0, sin(angulo))
+	var cor := Color(1.0, 0.32, 0.08, 0.96)
+	var tam := Vector2(5.4, 3.0) if grande else Vector2(4.4, 2.4)
+	var mi := _quad("valeron_slash", tam, cor, 0.34 if grande else 0.27, Vector2.ONE, 1.0, true)
+	mi.position = pos + dir * 1.15 + Vector3(0, 1.15, 0)
+	mi.rotation_degrees = Vector3(-50.0, -rad_to_deg(angulo), -18.0)
+	var trilha := _quad("valeron_trilha", tam * Vector2(1.05, 0.62), Color(1.0, 0.62, 0.12, 0.72), 0.42, Vector2.ONE, 1.0, true)
+	trilha.position = pos + dir * 0.95 + Vector3(0, 1.02, 0)
+	trilha.rotation = mi.rotation + Vector3(0, 0, deg_to_rad(9.0))
+	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
+
+
+# Brom: shockwave no chão, rachadura acesa que fica um pouco mais.
+func shockwave_brom(pos: Vector3, raio_m: float) -> void:
+	var d := maxf(2.5, raio_m * 1.72)
+	var onda := _quad("brom_shockwave", Vector2(d, d), Color(1.0, 0.42, 0.08, 0.78), 0.48)
+	onda.position = pos + Vector3(0, 0.08, 0)
+	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
+	_efeitos[-1]["escala0"] = Vector3(0.35, 0.35, 0.35)
+	_efeitos[-1]["escala1"] = Vector3.ONE
+	var rachadura := _quad("brom_rachadura", Vector2(d * 0.92, d * 0.92), Color(0.85, 0.28, 0.04, 0.82), 1.15)
+	rachadura.position = pos + Vector3(0, 0.055, 0)
+	rachadura.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
+	_particulas(pos + Vector3(0, 0.25, 0), Color(1, 0.62, 0.2), 30, 5.2, 0.55, 1.25)
+
+
+# Explosão de ult e Eclipse: flipbook 4x4 recolorido, cauda curta.
+func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
+	var d := maxf(3.2, raio_m * 1.62)
+	var mi := _quad("explosao_flipbook", Vector2(d, d), cor, 0.62, Vector2(4, 4), 16.0)
+	mi.position = pos + Vector3(0, d * 0.28, 0)
+	# Billboard simples voltado para a câmera alta do Arena.
+	mi.rotation_degrees = Vector3(-50, 0, 0)
+	_efeitos[-1]["escala0"] = Vector3(0.72, 0.72, 0.72)
+	_efeitos[-1]["escala1"] = Vector3(1.12, 1.12, 1.12)
+	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
+
+
+func _process(dt: float) -> void:
+	for e in _efeitos:
+		e["t"] += dt
+		var k: float = clampf(e["t"] / e["vida"], 0.0, 1.0)
+		if e["mat"] != null:
+			e["mat"].set_shader_parameter("idade", k)
+		var no: Node3D = e["no"]
+		no.scale = e["escala0"].lerp(e["escala1"], sqrt(k))
+	_efeitos = _efeitos.filter(func(e):
+		if e["t"] >= e["vida"]:
+			e["no"].queue_free()
+			return false
+		return true)

@@ -78,6 +78,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_fundido.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_cartas_arte.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_esqueleto_debug.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_vfx_piloto.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")

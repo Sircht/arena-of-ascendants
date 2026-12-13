@@ -48,6 +48,7 @@ static func basic_combo(g, m) -> void:
 	var ok: bool = g.fx.anim("corte_impacto" if last else "slash_branco", m.x + cos(m.f) * r * 0.55, m.y + sin(m.f) * r * 0.35 + (14.0 if last else -10.0),
 		r * (2.0 if last else 1.5), {"flip": fl, "anchor": "b" if last else "c", "fps": 20.0, "delay": 0.04,
 		"rot": 0.0 if last else (atan2(sin(m.f), absf(cos(m.f))) * 0.5 * (-1.0 if fl else 1.0))})
+	g.fx.vfx3d("slash_valeron", m.x, m.y, m.f, r, COL, 0.04, last)
 	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, COL, (0.22 if last else 0.16) * (0.6 if ok else 1.0))
 
 
@@ -108,6 +109,7 @@ static func r_quake(g, m) -> void:
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("war", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.4, 5.0)
+	g.fx.vfx3d("explosao", t.x, t.y, m.f, S.get("raio", 100.0), Color(1.0, 0.42, 0.1), 0.5, true)
 
 
 # ---- Shift: investida de ombro (empurra quem estiver na frente; o dano está em main.gd -> upd)
