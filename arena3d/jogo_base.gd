@@ -12,15 +12,14 @@ const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-# Câmera candidata (13/12/2026): Christopher percebeu o estilo perto de 75
-# graus. No comparativo 50/60/75 da mesma cena, 75 derruba o herói 3D para
-# 3,9 por cento da altura da tela (topo de cabeça, sprite billboard 2,5x maior
-# que o 3D). Candidato jogável: 60 graus e 24 m, herói em 8,2 por cento, zona
-# mais redonda (elipse 0,87 contra 0,77) e menos oclusão de parede, ao custo de
-# profundidade visível de 15,6 m contra 19,1 m. Números mandam em
-# data/camera.json, constantes são só reserva. Voltar: 50 graus e 26 m no JSON.
-const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo)
-const LARGURA_CAMERA := 24.0         # largura visível em metros, em qualquer proporção de tela
+# Câmera decidida por Christopher em 13/12/2026: 75 graus mesmo. Para o
+# herói não virar topo de cabeça, a vista aproxima para 20 m e o corpo visual
+# escala 1,35, sem mudar colisão, alcance ou simulação. Números mandam em
+# data/camera.json, constantes são só reserva. Voltar: 60 graus, 24 m e
+# escala_heroi 1 no JSON.
+const INCLINACAO := 75.0             # graus da câmera acima do horizonte (90 = topo)
+const LARGURA_CAMERA := 20.0         # largura visível em metros, em qualquer proporção de tela
+const ESCALA_HEROI := 1.35           # só leitura visual a 75 graus, simulação intocada
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
 const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
 const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
@@ -366,7 +365,7 @@ func _ancora_pose(m) -> Vector2:
 	var modelo = _modelo_do_lutador(m)
 	if modelo == null or cam == null:
 		return Vector2.INF
-	return cam.unproject_position(modelo.centro_pose_global() + Vector3.UP * 0.32) - sim.scr_off
+	return cam.unproject_position(modelo.centro_pose_global() + Vector3.UP * 0.32 * escala_heroi()) - sim.scr_off
 
 
 func _centro_pose(m) -> Vector2:
@@ -649,11 +648,15 @@ func inclinacao_atual() -> float:
 	return inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO)
 
 
-## Sprite billboard não achata com a inclinação, o modelo 3D achata pelo
-## cosseno. Escalar a altura aparente pelo mesmo cosseno mantém Lyra e
-## Thalion do tamanho dos heróis 3D em qualquer ângulo.
+## Sprite billboard não achata com a inclinação. A 75 graus, escalar pelo
+## cosseno inteiro encolhia Lyra e Thalion até sumirem; o expoente 0,65
+## acompanha o 3D sem perder a leitura do corpo inteiro.
 static func altura_sprite(inclinacao_graus: float) -> float:
-	return ALTURA_SPRITE * cos(deg_to_rad(inclinacao_graus)) / cos(deg_to_rad(50.0))
+	return ALTURA_SPRITE * pow(cos(deg_to_rad(inclinacao_graus)) / cos(deg_to_rad(50.0)), 0.65)
+
+
+static func escala_heroi() -> float:
+	return _cam_num("escala_heroi", ESCALA_HEROI)
 
 
 func _atualizar_camera(dt: float) -> void:
@@ -705,7 +708,7 @@ func _criar_corpo() -> Node3D:
 	corpo.add_child(contorno)
 	var sp := Sprite3D.new()
 	sp.name = "Sprite"
-	# virado de frente para a câmera: com a câmera alta (60°) o FIXED_Y achatava o herói pela metade
+	# virado de frente para a câmera: com a câmera alta (75°) o FIXED_Y achatava o herói
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -760,6 +763,7 @@ func _textura(cls: String, nome: String) -> Texture2D:
 
 
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
+	corpo.scale = Vector3.ONE * escala_heroi()
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
 	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)

@@ -1,6 +1,6 @@
 extends SceneTree
 # Comparativo de camera na MESMA cena: 50, 60 e 75 graus a 26 m, mais o
-# candidato implementado (60 graus e 24 m). Seis herois espalhados, fonte runica alta no meio (parede que
+# candidato implementado (75 graus e 20 m, escala visual 1,35). Seis herois espalhados, fonte runica alta no meio (parede que
 # bloqueia visao) e zona ja fechando (t=70 s), para julgar
 # leitura de personagem, oclusao de parede e forma da zona.
 # Uso: godot --path . --resolution 1920x1080 -s res://ferramentas/print_camera_50_60_75.gd -- <pasta>
@@ -11,7 +11,7 @@ var frames := 0
 var etapa := 0
 var encenado := false
 var frame_encena := -1
-const VISTAS := [[50.0, 26.0], [60.0, 26.0], [75.0, 26.0], [60.0, 24.0]]
+const VISTAS := [[60.0, 24.0], [75.0, 26.0], [75.0, 20.0]]
 const CLASSES := ["war", "arc", "mag", "dk", "brom", "ves"]
 # posicoes em metros a partir do centro; fileira de tras encosta na muralha
 const POSICOES := [Vector2(0.0, 2.5), Vector2(-6.0, 3.0), Vector2(-3.0, -1.0),

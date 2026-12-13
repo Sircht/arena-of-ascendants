@@ -100,11 +100,11 @@ func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	var tam := Vector2(5.4, 3.0) if grande else Vector2(4.4, 2.4)
 	var mi := _quad("valeron_slash", tam, cor, 0.34 if grande else 0.27, Vector2.ONE, 1.0, true)
 	mi.position = pos + dir * 1.15 + Vector3(0, 1.15, 0)
-	mi.rotation_degrees = Vector3(-60.0, -rad_to_deg(angulo), -18.0)   # plano do slash de frente para a câmera de 60 graus
+	mi.rotation_degrees = Vector3(-75.0, -rad_to_deg(angulo), -18.0)   # plano do slash de frente para a câmera de 75 graus
 	var trilha := _quad("valeron_trilha", tam * Vector2(1.05, 0.62), Color(1.0, 0.62, 0.12, 0.72), 0.42, Vector2.ONE, 1.0, true)
 	trilha.position = pos + dir * 0.95 + Vector3(0, 1.02, 0)
 	trilha.rotation = mi.rotation + Vector3(0, 0, deg_to_rad(9.0))
-	_flip("flipbook_energia", pos + dir * 1.5 + Vector3(0, 1.1, 0), tam * 0.9, Color(1.0, 0.5, 0.12, 0.85), 0.4, Vector3(-60.0, -rad_to_deg(angulo), 0.0))
+	_flip("flipbook_energia", pos + dir * 1.5 + Vector3(0, 1.1, 0), tam * 0.9, Color(1.0, 0.5, 0.12, 0.85), 0.4, Vector3(-75.0, -rad_to_deg(angulo), 0.0))
 	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
 
 
@@ -130,7 +130,7 @@ func martelada_brom(pos: Vector3, angulo: float, grande: bool) -> void:
 	var tam := Vector2(5.8, 3.4) if grande else Vector2(4.7, 2.7)
 	var arco := _quad("valeron_slash", tam, cor, 0.36 if grande else 0.28, Vector2.ONE, 1.0, true)
 	arco.position = pos + dir * 1.35 + Vector3(0, 1.05, 0)
-	arco.rotation_degrees = Vector3(-58.0, -rad_to_deg(angulo), 24.0)
+	arco.rotation_degrees = Vector3(-73.0, -rad_to_deg(angulo), 24.0)
 	var trilha := _quad("valeron_trilha", tam * Vector2(1.02, 0.58), Color(1.0, 0.66, 0.14, 0.7), 0.44, Vector2.ONE, 1.0, true)
 	trilha.position = pos + dir * 1.15 + Vector3(0, 0.92, 0)
 	trilha.rotation = arco.rotation + Vector3(0, 0, deg_to_rad(-10.0))

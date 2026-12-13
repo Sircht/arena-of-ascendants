@@ -1,8 +1,9 @@
 {
-  "_LEIA": "Candidato 13/12/2026: Christopher percebeu o estilo perto de 75 graus. Comparativo 50/60/75 na mesma cena (ferramentas/print_camera_50_60_75.gd, docs/qc-camera-50-60-75): a 75 o heroi 3D cai para 3,9% da altura da tela e vira topo de cabeca, reprovado. Candidato jogavel: 60 graus e 24 m, heroi em 8,2%, zona mais redonda e menos oclusao de parede. Para voltar ao anterior: inclinacao 50, largura 26.",
-  "inclinacao_graus": 60.0,
-  "largura_m": 24.0,
+  "_LEIA": "Decisao Christopher 13/12/2026: camera 75 graus mesmo. Largura 20 m e escala visual dos herois 1,35 para leitura a 75 graus, sem mudar colisao nem simulacao. Sprite acompanha o achatamento do 3D. Voltar: inclinacao 60, largura 24, escala_heroi 1.",
+  "inclinacao_graus": 75.0,
+  "largura_m": 20.0,
   "zoom_faixa": 0.1,
   "olhar_min_m": 1.5,
-  "olhar_max_m": 2.0
+  "olhar_max_m": 2.0,
+  "escala_heroi": 1.35
 }
