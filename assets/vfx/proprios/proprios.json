@@ -129,5 +129,30 @@
   "w": 180,
   "h": 214
  },
+ "vento_chao": {
+  "frames": 6,
+  "w": 192,
+  "h": 98
+ },
+ "espada_fogo": {
+  "frames": 4,
+  "w": 48,
+  "h": 96
+ },
+ "espada_gelo": {
+  "frames": 8,
+  "w": 192,
+  "h": 112
+ },
+ "orbe_roxo": {
+  "frames": 8,
+  "w": 144,
+  "h": 80
+ },
+ "domo_roxo": {
+  "frames": 6,
+  "w": 176,
+  "h": 96
+ },
  "_LEIA": "Efeitos animados PRÓPRIOS (arte do jogo). Mesmo formato do terceiros.json. Um efeito aqui tem prioridade sobre o de mesmo nome em assets/vfx/terceiros/. Fundo transparente; quadros lado a lado, cada um com w x h pixels."
 }

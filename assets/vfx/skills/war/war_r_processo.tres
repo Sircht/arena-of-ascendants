@@ -1,0 +1,53 @@
+[gd_resource type="ParticleProcessMaterial" load_steps=3 format=3]
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1.0000, 0.9569, 0.8392, 1, 1.0000, 0.7804, 0.4000, 0.9, 1.0000, 0.4157, 0.1216, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cores"]
+gradient = SubResource("Gradient_cores")
+width = 64
+
+[resource]
+resource_name = "war_r_processo"
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.0
+emission_ring_radius = 2.5
+emission_ring_inner_radius = 2.125
+emission_shape_offset = Vector3(0, 0.1, 0)
+direction = Vector3(0, 1, 0)
+spread = 35
+flatness = 0
+initial_velocity_min = 3
+initial_velocity_max = 6
+gravity = Vector3(0, -14, 0)
+radial_accel_min = 5
+radial_accel_max = 9
+tangential_accel_min = 0
+tangential_accel_max = 0
+damping_min = 1
+damping_max = 2
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.3
+scale_max = 0.7
+color_ramp = SubResource("GradientTexture1D_cores")
+anim_speed_min = 1
+anim_speed_max = 1
+anim_offset_min = 0
+anim_offset_max = 0
+metadata/skill = "war_r"
+metadata/quantidade = 98
+metadata/orcamento = 140
+metadata/vida_s = 0.7
+metadata/explosividade = 0.95
+metadata/um_tiro = true
+metadata/blend = "add"
+metadata/sprite_modo = "billboard"
+metadata/sprite_largura_m = 11.3636
+metadata/particula_textura = "res://assets/vfx/skills/texturas/mascara_brilho_128.png"
+metadata/ancora = Vector3(0.5, 0.5518, 0)
+metadata/raio_jogo_m = 5
+metadata/quadro_inicio = 0
+metadata/quadros_usados = 8

@@ -1,0 +1,1277 @@
+{
+ "_LEIA": "Pacote de VFX das skills (fonte única). Gerado por ferramentas/vfx_skills/spec.py a partir de data/balance.json e do código em herois/. Cores = COL de cada skills_<heroi>.gd. Arte 100% procedural própria (sem asset de terceiros).",
+ "camera": {
+  "jogo_graus": 50.0,
+  "referencia_graus": 60.0,
+  "ppm": 24.0
+ },
+ "skills": [
+  {
+   "id": "war_b",
+   "heroi": "war",
+   "nome_heroi": "Valeron",
+   "slot": "b",
+   "nome": "Combo",
+   "indicador": "cone",
+   "desc": "3 golpes em arco. O terceiro empurra longe.",
+   "balance": {
+    "recarga": 0.3,
+    "raio": 48.0,
+    "arco": 109.0,
+    "raio_final": 74.0
+   },
+   "arquetipo": "corte_arco",
+   "vfx_atual_no_codigo": [
+    "slash_branco (próprio)",
+    "corte_impacto (próprio, 3º golpe)",
+    "fx.slash procedural"
+   ],
+   "cores": [
+    "#ffc766",
+    "#ff6a1f",
+    "#fff4d6"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/war/war_b_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/war/war_b_frames.tres",
+    "processo": "res://assets/vfx/skills/war/war_b_processo.tres"
+   },
+   "orcamento_particulas": 40
+  },
+  {
+   "id": "war_q",
+   "heroi": "war",
+   "nome_heroi": "Valeron",
+   "slot": "q",
+   "nome": "Golpe Sísmico",
+   "indicador": "cone",
+   "desc": "Cone com atraso que atordoa. Super armor durante o golpe.",
+   "balance": {
+    "recarga": 5.5,
+    "atraso": 0.4,
+    "raio": 198.0,
+    "arco": 130.0
+   },
+   "arquetipo": "onda_cone",
+   "vfx_atual_no_codigo": [
+    "vento_chao (SÓ terceiro, desligado: USE_THIRD_PARTY=false)",
+    "telegraph de área"
+   ],
+   "cores": [
+    "#ffc766",
+    "#ff6a1f",
+    "#fff4d6"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/war/war_q_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 128,
+    "fps": 16,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/war/war_q_frames.tres",
+    "processo": "res://assets/vfx/skills/war/war_q_processo.tres"
+   },
+   "orcamento_particulas": 90
+  },
+  {
+   "id": "war_e",
+   "heroi": "war",
+   "nome_heroi": "Valeron",
+   "slot": "e",
+   "nome": "Guarda de Ferro",
+   "indicador": "nenhum",
+   "desc": "Segure para bloquear. Nos primeiros 0,25 s vira parry e atordoa.",
+   "balance": {
+    "recarga": 4.5
+   },
+   "arquetipo": "escudo",
+   "vfx_atual_no_codigo": [
+    "escudo_runico (próprio)"
+   ],
+   "cores": [
+    "#ffc766",
+    "#ff6a1f",
+    "#fff4d6"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/war/war_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 14,
+    "loop": true,
+    "quadros_loop": [
+     2,
+     5
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/war/war_e_frames.tres",
+    "processo": "res://assets/vfx/skills/war/war_e_processo.tres"
+   },
+   "orcamento_particulas": 40
+  },
+  {
+   "id": "war_r",
+   "heroi": "war",
+   "nome_heroi": "Valeron",
+   "slot": "r",
+   "nome": "Quebra-Terra",
+   "indicador": "area",
+   "desc": "Salta até o cursor e esmaga a área.",
+   "balance": {
+    "raio": 120.0,
+    "alcance": 360.0
+   },
+   "arquetipo": "impacto_salto",
+   "vfx_atual_no_codigo": [
+    "corte_impacto (próprio)",
+    "espada_fogo (SÓ terceiro, desligado)",
+    "fx.ring"
+   ],
+   "cores": [
+    "#ffc766",
+    "#ff6a1f",
+    "#fff4d6"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/war/war_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 160,
+    "fps": 16,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/war/war_r_frames.tres",
+    "processo": "res://assets/vfx/skills/war/war_r_processo.tres"
+   },
+   "orcamento_particulas": 140
+  },
+  {
+   "id": "war_s",
+   "heroi": "war",
+   "nome_heroi": "Valeron",
+   "slot": "s",
+   "nome": "Investida",
+   "indicador": "dash",
+   "desc": "Avanço de ombro que empurra quem estiver na frente.",
+   "balance": {
+    "recarga": 3.5,
+    "duracao": 0.18,
+    "velocidade": 620.0
+   },
+   "arquetipo": "rastro_dash",
+   "vfx_atual_no_codigo": [
+    "nenhum flipbook (só fantasma/partículas do dash genérico)"
+   ],
+   "cores": [
+    "#ffc766",
+    "#ff6a1f",
+    "#fff4d6"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/war/war_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 96,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/war/war_s_frames.tres",
+    "processo": "res://assets/vfx/skills/war/war_s_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "arc_b",
+   "heroi": "arc",
+   "nome_heroi": "Lyra",
+   "slot": "b",
+   "nome": "Tiro",
+   "indicador": "linha",
+   "desc": "Toque para tiro rápido. Segure para carregar um tiro forte.",
+   "balance": {
+    "recarga": 0.36,
+    "raio": 4.0,
+    "alcance": 450.0,
+    "velocidade": 620.0
+   },
+   "arquetipo": "projetil_flecha",
+   "vfx_atual_no_codigo": [
+    "fx.burst procedural",
+    "projétil desenhado"
+   ],
+   "cores": [
+    "#ccff80",
+    "#3fbf6a",
+    "#f4ffe0"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/arc/arc_b_sheet.png",
+    "colunas": 4,
+    "linhas": 1,
+    "quadros": 4,
+    "quadro_w": 128,
+    "quadro_h": 48,
+    "fps": 20,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     3
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/arc/arc_b_frames.tres",
+    "processo": "res://assets/vfx/skills/arc/arc_b_processo.tres"
+   },
+   "orcamento_particulas": 24
+  },
+  {
+   "id": "arc_q",
+   "heroi": "arc",
+   "nome_heroi": "Lyra",
+   "slot": "q",
+   "nome": "Flecha Perfurante",
+   "indicador": "linha",
+   "desc": "Atravessa todos e causa mais dano de longe.",
+   "balance": {
+    "recarga": 5.5,
+    "raio": 7.0,
+    "alcance": 800.0,
+    "velocidade": 1600.0
+   },
+   "arquetipo": "projetil_perfurante",
+   "vfx_atual_no_codigo": [
+    "fx.slash procedural",
+    "projétil desenhado"
+   ],
+   "cores": [
+    "#ccff80",
+    "#3fbf6a",
+    "#f4ffe0"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/arc/arc_q_sheet.png",
+    "colunas": 4,
+    "linhas": 1,
+    "quadros": 4,
+    "quadro_w": 160,
+    "quadro_h": 48,
+    "fps": 24,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     3
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/arc/arc_q_frames.tres",
+    "processo": "res://assets/vfx/skills/arc/arc_q_processo.tres"
+   },
+   "orcamento_particulas": 40
+  },
+  {
+   "id": "arc_e",
+   "heroi": "arc",
+   "nome_heroi": "Lyra",
+   "slot": "e",
+   "nome": "Armadilha",
+   "indicador": "area",
+   "desc": "Espinhos que prendem por 1 s quem pisar.",
+   "balance": {
+    "recarga": 8.0,
+    "alcance": 250.0
+   },
+   "arquetipo": "armadilha",
+   "vfx_atual_no_codigo": [
+    "fx.ring procedural"
+   ],
+   "cores": [
+    "#ccff80",
+    "#3fbf6a",
+    "#f4ffe0"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/arc/arc_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 14,
+    "loop": true,
+    "quadros_loop": [
+     4,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/arc/arc_e_frames.tres",
+    "processo": "res://assets/vfx/skills/arc/arc_e_processo.tres"
+   },
+   "orcamento_particulas": 40
+  },
+  {
+   "id": "arc_r",
+   "heroi": "arc",
+   "nome_heroi": "Lyra",
+   "slot": "r",
+   "nome": "Chuva de Flechas",
+   "indicador": "area",
+   "desc": "Área grande que machuca por 3 s.",
+   "balance": {
+    "atraso": 0.7,
+    "duracao": 3.0,
+    "raio": 105.0,
+    "alcance": 500.0
+   },
+   "arquetipo": "chuva_area",
+   "vfx_atual_no_codigo": [
+    "fx.ring procedural",
+    "telegraph de área"
+   ],
+   "cores": [
+    "#ccff80",
+    "#3fbf6a",
+    "#f4ffe0"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/arc/arc_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 192,
+    "fps": 14,
+    "loop": true,
+    "quadros_loop": [
+     2,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/arc/arc_r_frames.tres",
+    "processo": "res://assets/vfx/skills/arc/arc_r_processo.tres"
+   },
+   "orcamento_particulas": 160
+  },
+  {
+   "id": "arc_s",
+   "heroi": "arc",
+   "nome_heroi": "Lyra",
+   "slot": "s",
+   "nome": "Rolamento",
+   "indicador": "dash",
+   "desc": "Rola para trás e dispara uma flecha.",
+   "balance": {
+    "recarga": 3.0,
+    "duracao": 0.2,
+    "velocidade": 500.0
+   },
+   "arquetipo": "rastro_dash",
+   "vfx_atual_no_codigo": [
+    "nenhum flipbook"
+   ],
+   "cores": [
+    "#ccff80",
+    "#3fbf6a",
+    "#f4ffe0"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/arc/arc_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 96,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/arc/arc_s_frames.tres",
+    "processo": "res://assets/vfx/skills/arc/arc_s_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "mag_b",
+   "heroi": "mag",
+   "nome_heroi": "Thalion",
+   "slot": "b",
+   "nome": "Estilhaço",
+   "indicador": "linha",
+   "desc": "Projétil rápido que aplica 1 Frio.",
+   "balance": {
+    "recarga": 0.6,
+    "raio": 12.0,
+    "alcance": 450.0,
+    "velocidade": 650.0
+   },
+   "arquetipo": "projetil_orbe",
+   "vfx_atual_no_codigo": [
+    "rajada_gelo (próprio)",
+    "explosao_gelo (próprio, hit)"
+   ],
+   "cores": [
+    "#8ce0ff",
+    "#2f7dff",
+    "#f0fbff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/mag/mag_b_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 96,
+    "quadro_h": 96,
+    "fps": 20,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/mag/mag_b_frames.tres",
+    "processo": "res://assets/vfx/skills/mag/mag_b_processo.tres"
+   },
+   "orcamento_particulas": 36
+  },
+  {
+   "id": "mag_q",
+   "heroi": "mag",
+   "nome_heroi": "Thalion",
+   "slot": "q",
+   "nome": "Lança de Gelo",
+   "indicador": "linha",
+   "desc": "Lenta e forte, aplica 2 Frio e empurra.",
+   "balance": {
+    "recarga": 4.5,
+    "raio": 16.0,
+    "alcance": 520.0,
+    "velocidade": 380.0
+   },
+   "arquetipo": "projetil_lanca",
+   "vfx_atual_no_codigo": [
+    "flecha_gelo (próprio)",
+    "explosao_gelo (próprio, hit)"
+   ],
+   "cores": [
+    "#8ce0ff",
+    "#2f7dff",
+    "#f0fbff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/mag/mag_q_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 160,
+    "quadro_h": 64,
+    "fps": 16,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/mag/mag_q_frames.tres",
+    "processo": "res://assets/vfx/skills/mag/mag_q_processo.tres"
+   },
+   "orcamento_particulas": 48
+  },
+  {
+   "id": "mag_e",
+   "heroi": "mag",
+   "nome_heroi": "Thalion",
+   "slot": "e",
+   "nome": "Muralha de Gelo",
+   "indicador": "muro",
+   "desc": "Blocos que barram tiros e passagem. Dá para quebrar.",
+   "balance": {
+    "recarga": 9.0,
+    "duracao": 3.0,
+    "alcance": 210.0
+   },
+   "arquetipo": "muro",
+   "vfx_atual_no_codigo": [
+    "muro_gelo_surge (próprio)",
+    "fx.ring/burst"
+   ],
+   "cores": [
+    "#8ce0ff",
+    "#2f7dff",
+    "#f0fbff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/mag/mag_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 192,
+    "fps": 14,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/mag/mag_e_frames.tres",
+    "processo": "res://assets/vfx/skills/mag/mag_e_processo.tres"
+   },
+   "orcamento_particulas": 90
+  },
+  {
+   "id": "mag_r",
+   "heroi": "mag",
+   "nome_heroi": "Thalion",
+   "slot": "r",
+   "nome": "Zero Absoluto",
+   "indicador": "area",
+   "desc": "Zona gigante que causa dano, lentifica e acumula Frio.",
+   "balance": {
+    "atraso": 0.7,
+    "duracao": 4.0,
+    "raio": 130.0,
+    "alcance": 380.0
+   },
+   "arquetipo": "zona_area",
+   "vfx_atual_no_codigo": [
+    "anel_gelo (próprio)",
+    "espada_gelo (SÓ terceiro, desligado, vfx_loop)"
+   ],
+   "cores": [
+    "#8ce0ff",
+    "#2f7dff",
+    "#f0fbff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/mag/mag_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 192,
+    "fps": 12,
+    "loop": true,
+    "quadros_loop": [
+     3,
+     4
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/mag/mag_r_frames.tres",
+    "processo": "res://assets/vfx/skills/mag/mag_r_processo.tres"
+   },
+   "orcamento_particulas": 180
+  },
+  {
+   "id": "mag_s",
+   "heroi": "mag",
+   "nome_heroi": "Thalion",
+   "slot": "s",
+   "nome": "Blink",
+   "indicador": "dash",
+   "desc": "Teleporte curto na direção do movimento.",
+   "balance": {
+    "recarga": 4.0
+   },
+   "arquetipo": "blink",
+   "vfx_atual_no_codigo": [
+    "vortice_gelo (próprio)"
+   ],
+   "cores": [
+    "#8ce0ff",
+    "#2f7dff",
+    "#f0fbff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/mag/mag_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 160,
+    "fps": 20,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/mag/mag_s_frames.tres",
+    "processo": "res://assets/vfx/skills/mag/mag_s_processo.tres"
+   },
+   "orcamento_particulas": 70
+  },
+  {
+   "id": "dk_b",
+   "heroi": "dk",
+   "nome_heroi": "Nyxar",
+   "slot": "b",
+   "nome": "Orbes",
+   "indicador": "linha",
+   "desc": "Orbe sombrio teleguiado que atravessa um inimigo.",
+   "balance": {
+    "recarga": 0.64,
+    "raio": 12,
+    "alcance": 520.0,
+    "velocidade": 650.0
+   },
+   "arquetipo": "projetil_orbe",
+   "vfx_atual_no_codigo": [
+    "orbe_roxo (SÓ terceiro, desligado)",
+    "explosao_roxa (próprio, hit)",
+    "sprite orb"
+   ],
+   "cores": [
+    "#b866ff",
+    "#3a0f6e",
+    "#f3e6ff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/dk/dk_b_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 96,
+    "quadro_h": 96,
+    "fps": 20,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/dk/dk_b_frames.tres",
+    "processo": "res://assets/vfx/skills/dk/dk_b_processo.tres"
+   },
+   "orcamento_particulas": 36
+  },
+  {
+   "id": "dk_q",
+   "heroi": "dk",
+   "nome_heroi": "Nyxar",
+   "slot": "q",
+   "nome": "Corrente de Almas",
+   "indicador": "linha",
+   "desc": "Puxa o alvo até você e atordoa.",
+   "balance": {
+    "recarga": 5.5,
+    "raio": 10.0,
+    "alcance": 270.0,
+    "velocidade": 500.0
+   },
+   "arquetipo": "corrente",
+   "vfx_atual_no_codigo": [
+    "correntes (próprio)",
+    "sprite chain"
+   ],
+   "cores": [
+    "#b866ff",
+    "#3a0f6e",
+    "#f3e6ff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/dk/dk_q_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 96,
+    "fps": 16,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/dk/dk_q_frames.tres",
+    "processo": "res://assets/vfx/skills/dk/dk_q_processo.tres"
+   },
+   "orcamento_particulas": 50
+  },
+  {
+   "id": "dk_e",
+   "heroi": "dk",
+   "nome_heroi": "Nyxar",
+   "slot": "e",
+   "nome": "Passo Sombrio",
+   "indicador": "area",
+   "desc": "Marca um ponto. Aperte de novo em até 4 s para teleportar e explodir.",
+   "balance": {
+    "recarga": 9.0,
+    "raio": 65.0,
+    "alcance": 280.0
+   },
+   "arquetipo": "portal_marca",
+   "vfx_atual_no_codigo": [
+    "espiral_roxa (próprio)",
+    "domo_roxo (SÓ terceiro, desligado)",
+    "sprite circle"
+   ],
+   "cores": [
+    "#b866ff",
+    "#3a0f6e",
+    "#f3e6ff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/dk/dk_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 14,
+    "loop": true,
+    "quadros_loop": [
+     2,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/dk/dk_e_frames.tres",
+    "processo": "res://assets/vfx/skills/dk/dk_e_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "dk_r",
+   "heroi": "dk",
+   "nome_heroi": "Nyxar",
+   "slot": "r",
+   "nome": "Eclipse",
+   "indicador": "area",
+   "desc": "Buraco negro que suga e explode atordoando.",
+   "balance": {
+    "atraso": 0.78,
+    "duracao": 1.4,
+    "raio": 101.0,
+    "alcance": 260.0
+   },
+   "arquetipo": "buraco_negro",
+   "vfx_atual_no_codigo": [
+    "buraco_negro (próprio, loop)",
+    "explosao_roxa (próprio, fim)"
+   ],
+   "cores": [
+    "#b866ff",
+    "#3a0f6e",
+    "#f3e6ff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/dk/dk_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 192,
+    "fps": 12,
+    "loop": true,
+    "quadros_loop": [
+     1,
+     2
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/dk/dk_r_frames.tres",
+    "processo": "res://assets/vfx/skills/dk/dk_r_processo.tres"
+   },
+   "orcamento_particulas": 200
+  },
+  {
+   "id": "dk_s",
+   "heroi": "dk",
+   "nome_heroi": "Nyxar",
+   "slot": "s",
+   "nome": "Névoa",
+   "indicador": "dash",
+   "desc": "Dash com invencibilidade que deixa rastro que lentifica.",
+   "balance": {
+    "recarga": 4.0,
+    "duracao": 0.05,
+    "velocidade": 3000.0
+   },
+   "arquetipo": "rastro_dash",
+   "vfx_atual_no_codigo": [
+    "fx.burst procedural"
+   ],
+   "cores": [
+    "#b866ff",
+    "#3a0f6e",
+    "#f3e6ff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/dk/dk_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 96,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/dk/dk_s_frames.tres",
+    "processo": "res://assets/vfx/skills/dk/dk_s_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "brom_b",
+   "heroi": "brom",
+   "nome_heroi": "Brom",
+   "slot": "b",
+   "nome": "Martelada",
+   "indicador": "cone",
+   "desc": "Duas marteladas. A segunda é pesada e atordoa rapidinho.",
+   "balance": {
+    "recarga": 0.38,
+    "raio": 72.0,
+    "arco": 120.0,
+    "raio_final": 84.0
+   },
+   "arquetipo": "impacto_martelo",
+   "vfx_atual_no_codigo": [
+    "impacto_fogo (próprio)",
+    "fx.slash"
+   ],
+   "cores": [
+    "#ff8c40",
+    "#ff4026",
+    "#fff0c8"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/brom/brom_b_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 160,
+    "quadro_h": 128,
+    "fps": 16,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/brom/brom_b_frames.tres",
+    "processo": "res://assets/vfx/skills/brom/brom_b_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "brom_q",
+   "heroi": "brom",
+   "nome_heroi": "Brom",
+   "slot": "q",
+   "nome": "Terremoto",
+   "indicador": "em_volta",
+   "desc": "Crava o martelo no chão: dano em volta e deixa lento.",
+   "balance": {
+    "recarga": 6.0,
+    "atraso": 0.35,
+    "raio": 135.0
+   },
+   "arquetipo": "onda_anel",
+   "vfx_atual_no_codigo": [
+    "martelada_chao (próprio)"
+   ],
+   "cores": [
+    "#ff8c40",
+    "#ff4026",
+    "#fff0c8"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/brom/brom_q_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 160,
+    "fps": 14,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/brom/brom_q_frames.tres",
+    "processo": "res://assets/vfx/skills/brom/brom_q_processo.tres"
+   },
+   "orcamento_particulas": 120
+  },
+  {
+   "id": "brom_e",
+   "heroi": "brom",
+   "nome_heroi": "Brom",
+   "slot": "e",
+   "nome": "Rugido",
+   "indicador": "nenhum",
+   "desc": "Fica imparável, cura um pouco, ganha Fúria e deixa lento quem está perto.",
+   "balance": {
+    "recarga": 9.0,
+    "duracao": 2.0,
+    "raio": 160.0
+   },
+   "arquetipo": "aura_rugido",
+   "vfx_atual_no_codigo": [
+    "cura_dourada (próprio)",
+    "fx.ring x2"
+   ],
+   "cores": [
+    "#ff8c40",
+    "#ff4026",
+    "#fff0c8"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/brom/brom_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 160,
+    "quadro_h": 160,
+    "fps": 14,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/brom/brom_e_frames.tres",
+    "processo": "res://assets/vfx/skills/brom/brom_e_processo.tres"
+   },
+   "orcamento_particulas": 90
+  },
+  {
+   "id": "brom_r",
+   "heroi": "brom",
+   "nome_heroi": "Brom",
+   "slot": "r",
+   "nome": "Colosso de Fúria",
+   "indicador": "nenhum",
+   "desc": "Com a Fúria no ápice, vira o Colosso: maior, mais dano, menos dano recebido, imparável e marteladas em onda de choque.",
+   "balance": {
+    "duracao": 8.0,
+    "raio": 150.0
+   },
+   "arquetipo": "transformacao",
+   "vfx_atual_no_codigo": [
+    "explosao_rocha (próprio)",
+    "coluna_fogo (próprio)"
+   ],
+   "cores": [
+    "#ff8c40",
+    "#ff4026",
+    "#fff0c8"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/brom/brom_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 160,
+    "quadro_h": 224,
+    "fps": 12,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/brom/brom_r_frames.tres",
+    "processo": "res://assets/vfx/skills/brom/brom_r_processo.tres"
+   },
+   "orcamento_particulas": 200
+  },
+  {
+   "id": "brom_s",
+   "heroi": "brom",
+   "nome_heroi": "Brom",
+   "slot": "s",
+   "nome": "Avalanche",
+   "indicador": "dash",
+   "desc": "Corrida de ombro curta que empurra quem estiver na frente.",
+   "balance": {
+    "recarga": 4.0,
+    "duracao": 0.14,
+    "velocidade": 560.0
+   },
+   "arquetipo": "rastro_dash",
+   "vfx_atual_no_codigo": [
+    "nenhum flipbook"
+   ],
+   "cores": [
+    "#ff8c40",
+    "#ff4026",
+    "#fff0c8"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/brom/brom_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 192,
+    "quadro_h": 96,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/brom/brom_s_frames.tres",
+    "processo": "res://assets/vfx/skills/brom/brom_s_processo.tres"
+   },
+   "orcamento_particulas": 60
+  },
+  {
+   "id": "ves_b",
+   "heroi": "ves",
+   "nome_heroi": "Vesper",
+   "slot": "b",
+   "nome": "Corte Duplo",
+   "indicador": "cone",
+   "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
+   "balance": {
+    "recarga": 0.2,
+    "raio": 54.0,
+    "arco": 120.0,
+    "raio_final": 52.0
+   },
+   "arquetipo": "corte_arco",
+   "vfx_atual_no_codigo": [
+    "slash_branco (próprio)",
+    "fx.slash",
+    "explosao_roxa (passiva Sombra)"
+   ],
+   "cores": [
+    "#54f0ff",
+    "#9a4dff",
+    "#f0ffff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/ves/ves_b_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 24,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/ves/ves_b_frames.tres",
+    "processo": "res://assets/vfx/skills/ves/ves_b_processo.tres"
+   },
+   "orcamento_particulas": 40
+  },
+  {
+   "id": "ves_q",
+   "heroi": "ves",
+   "nome_heroi": "Vesper",
+   "slot": "q",
+   "nome": "Corte em X",
+   "indicador": "cone",
+   "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento.",
+   "balance": {
+    "recarga": 6.0,
+    "raio": 56.0,
+    "arco": 120.0
+   },
+   "arquetipo": "corte_x",
+   "vfx_atual_no_codigo": [
+    "fx.slash procedural"
+   ],
+   "cores": [
+    "#54f0ff",
+    "#9a4dff",
+    "#f0ffff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/ves/ves_q_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 128,
+    "fps": 22,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/ves/ves_q_frames.tres",
+    "processo": "res://assets/vfx/skills/ves/ves_q_processo.tres"
+   },
+   "orcamento_particulas": 48
+  },
+  {
+   "id": "ves_e",
+   "heroi": "ves",
+   "nome_heroi": "Vesper",
+   "slot": "e",
+   "nome": "Marca da Morte",
+   "indicador": "nenhum",
+   "desc": "Marca o inimigo mais perto do mouse por 4 s: +20% de dano nele. Matar o marcado recarrega o SHIFT.",
+   "balance": {
+    "recarga": 10.0,
+    "duracao": 4.0,
+    "alcance": 168.0
+   },
+   "arquetipo": "marca_alvo",
+   "vfx_atual_no_codigo": [
+    "espiral_roxa (próprio)",
+    "fx.ring/burst"
+   ],
+   "cores": [
+    "#54f0ff",
+    "#9a4dff",
+    "#f0ffff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/ves/ves_e_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 96,
+    "quadro_h": 96,
+    "fps": 12,
+    "loop": true,
+    "quadros_loop": [
+     0,
+     7
+    ],
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/ves/ves_e_frames.tres",
+    "processo": "res://assets/vfx/skills/ves/ves_e_processo.tres"
+   },
+   "orcamento_particulas": 24
+  },
+  {
+   "id": "ves_r",
+   "heroi": "ves",
+   "nome_heroi": "Vesper",
+   "slot": "r",
+   "nome": "Dança das Lâminas",
+   "indicador": "area",
+   "desc": "Some 1 s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
+   "balance": {
+    "atraso": 1.0,
+    "raio": 72.0,
+    "alcance": 144.0
+   },
+   "arquetipo": "danca_laminas",
+   "vfx_atual_no_codigo": [
+    "corte_impacto (próprio)",
+    "sprite circle",
+    "fx.slash"
+   ],
+   "cores": [
+    "#54f0ff",
+    "#9a4dff",
+    "#f0ffff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/ves/ves_r_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 160,
+    "quadro_h": 160,
+    "fps": 18,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/ves/ves_r_frames.tres",
+    "processo": "res://assets/vfx/skills/ves/ves_r_processo.tres"
+   },
+   "orcamento_particulas": 120
+  },
+  {
+   "id": "ves_s",
+   "heroi": "ves",
+   "nome_heroi": "Vesper",
+   "slot": "s",
+   "nome": "Passo Sombrio",
+   "indicador": "dash",
+   "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
+   "balance": {
+    "recarga": 8.0,
+    "alcance": 192.0
+   },
+   "arquetipo": "blink",
+   "vfx_atual_no_codigo": [
+    "fx.burst procedural"
+   ],
+   "cores": [
+    "#54f0ff",
+    "#9a4dff",
+    "#f0ffff"
+   ],
+   "flipbook": {
+    "arquivo": "res://assets/vfx/skills/ves/ves_s_sheet.png",
+    "colunas": 4,
+    "linhas": 2,
+    "quadros": 8,
+    "quadro_w": 128,
+    "quadro_h": 160,
+    "fps": 20,
+    "loop": false,
+    "quadros_loop": null,
+    "alpha": "reto (straight), fundo transparente, sem premultiplicar"
+   },
+   "godot": {
+    "spriteframes": "res://assets/vfx/skills/ves/ves_s_frames.tres",
+    "processo": "res://assets/vfx/skills/ves/ves_s_processo.tres"
+   },
+   "orcamento_particulas": 70
+  }
+ ]
+}

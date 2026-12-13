@@ -1,0 +1,53 @@
+[gd_resource type="ParticleProcessMaterial" load_steps=3 format=3]
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(1.0000, 0.9412, 0.7843, 1, 1.0000, 0.5490, 0.2510, 0.9, 1.0000, 0.2510, 0.1490, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cores"]
+gradient = SubResource("Gradient_cores")
+width = 64
+
+[resource]
+resource_name = "brom_e_processo"
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.0
+emission_ring_radius = 6
+emission_ring_inner_radius = 5.1
+emission_shape_offset = Vector3(0, 0.1, 0)
+direction = Vector3(0, 1, 0)
+spread = 25
+flatness = 0
+initial_velocity_min = 0.3
+initial_velocity_max = 0.9
+gravity = Vector3(0, 1.2, 0)
+radial_accel_min = 2.66667
+radial_accel_max = 5.33333
+tangential_accel_min = 1
+tangential_accel_max = 2
+damping_min = 0.5
+damping_max = 1
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.35
+scale_max = 0.7
+color_ramp = SubResource("GradientTexture1D_cores")
+anim_speed_min = 1
+anim_speed_max = 1
+anim_offset_min = 0
+anim_offset_max = 0
+metadata/skill = "brom_e"
+metadata/quantidade = 63
+metadata/orcamento = 90
+metadata/vida_s = 1
+metadata/explosividade = 0.1
+metadata/um_tiro = false
+metadata/blend = "add"
+metadata/sprite_modo = "billboard"
+metadata/sprite_largura_m = 14.8148
+metadata/particula_textura = "res://assets/vfx/skills/texturas/mascara_brilho_128.png"
+metadata/ancora = Vector3(0.5, 0.6116, 0)
+metadata/raio_jogo_m = 6.6667
+metadata/quadro_inicio = 0
+metadata/quadros_usados = 8
