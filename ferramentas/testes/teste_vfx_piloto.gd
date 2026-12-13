@@ -9,8 +9,10 @@ static func rodar(sim) -> Array:
 	sim.fx.vfx3d("slash_valeron", 100.0, 120.0, 0.5, 78.0, Color.ORANGE, 0.04, true)
 	sim.fx.vfx3d("shockwave_brom", 200.0, 220.0, 0.0, 135.0, Color.ORANGE, 0.35, true)
 	sim.fx.vfx3d("explosao", 300.0, 320.0, 0.0, 120.0, Color.PURPLE, 0.5, true)
-	if sim.fx.vfx3d_fila.size() != 3:
-		problemas.append("VFX piloto: fila devia ter 3 pedidos")
+	for tipo in ["martelada_brom", "rugido_brom", "colosso_brom", "avalanche_brom"]:
+		sim.fx.vfx3d(tipo, 240.0, 260.0, 0.25, 150.0, Color.ORANGE, 0.45, true)
+	if sim.fx.vfx3d_fila.size() != 7:
+		problemas.append("VFX piloto: fila devia ter 7 pedidos")
 	sim.fx.update(0.1)
 	if float(sim.fx.vfx3d_fila[0]["atraso"]) > 0.0:
 		problemas.append("VFX piloto: atraso do slash não andou")

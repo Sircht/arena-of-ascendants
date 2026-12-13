@@ -51,6 +51,7 @@ static func basic(g, m) -> void:
 	m.ky += sin(m.f) * adv
 	g.sfx.play("brom_martelo_forte" if last else "brom_martelo", 0.0, 0.8 if last else 0.9)
 	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, RAGE if rage else COL, 0.24 if last else 0.18)
+	g.fx.vfx3d("martelada_brom", m.x, m.y, m.f, r, RAGE if rage else COL, 0.14 if last else 0.1, last or rage)
 
 
 # ---- Q: Terremoto: crava o martelo no chão, área em volta que deixa lento
@@ -83,6 +84,7 @@ static func e_roar(g, m) -> void:
 	g.set_sp(m, ["roar1", "roar2", "roar3", "roar4"], 0.3)
 	m.lock = 0.3
 	m.lmv = 0.0
+	g.fx.vfx3d("rugido_brom", m.x, m.y, m.f, rr, COL, 0.0, true)
 	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
 	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
 	g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
@@ -106,6 +108,7 @@ static func r_colossus(g, m) -> void:
 		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
 	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
+	g.fx.vfx3d("colosso_brom", m.x, m.y, m.f, S.get("raio", 150.0), RAGE, 0.45, true)
 	g.sfx.play("brom_colosso")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("brom", "ult")
@@ -122,4 +125,5 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.1
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
+	g.fx.vfx3d("avalanche_brom", m.x, m.y, a, 84.0, COL, 0.0, false)
 	g.sfx.play("brom_avalanche", 0.0, 1.0)

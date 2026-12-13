@@ -99,6 +99,56 @@ func shockwave_brom(pos: Vector3, raio_m: float) -> void:
 	_particulas(pos + Vector3(0, 0.25, 0), Color(1, 0.62, 0.2), 30, 5.2, 0.55, 1.25)
 
 
+# Brom básico: arco pesado do martelo. Segundo golpe e Colosso racham o chão.
+func martelada_brom(pos: Vector3, angulo: float, grande: bool) -> void:
+	var dir := Vector3(cos(angulo), 0, sin(angulo))
+	var cor := Color(1.0, 0.22, 0.06, 0.96) if grande else Color(1.0, 0.48, 0.1, 0.92)
+	var tam := Vector2(5.8, 3.4) if grande else Vector2(4.7, 2.7)
+	var arco := _quad("valeron_slash", tam, cor, 0.36 if grande else 0.28, Vector2.ONE, 1.0, true)
+	arco.position = pos + dir * 1.35 + Vector3(0, 1.05, 0)
+	arco.rotation_degrees = Vector3(-58.0, -rad_to_deg(angulo), 24.0)
+	var trilha := _quad("valeron_trilha", tam * Vector2(1.02, 0.58), Color(1.0, 0.66, 0.14, 0.7), 0.44, Vector2.ONE, 1.0, true)
+	trilha.position = pos + dir * 1.15 + Vector3(0, 0.92, 0)
+	trilha.rotation = arco.rotation + Vector3(0, 0, deg_to_rad(-10.0))
+	if grande:
+		shockwave_brom(pos + dir * 1.55, 3.4)
+	_particulas(pos + dir * 1.9 + Vector3(0, 0.65, 0), Color(1, 0.52, 0.14), 26 if grande else 15, 5.0, 0.48, 1.2)
+
+
+# Brom E: Rugido comunica área de lentidão e cura, sem fingir barreira.
+func rugido_brom(pos: Vector3, raio_m: float) -> void:
+	var d := maxf(4.0, raio_m * 1.72)
+	var onda := _quad("brom_shockwave", Vector2(d, d), Color(1.0, 0.58, 0.12, 0.72), 0.62)
+	onda.position = pos + Vector3(0, 0.1, 0)
+	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
+	_efeitos[-1]["escala0"] = Vector3(0.22, 0.22, 0.22)
+	_efeitos[-1]["escala1"] = Vector3.ONE
+	var aura := _quad("valeron_trilha", Vector2(3.4, 4.6), Color(1.0, 0.34, 0.08, 0.58), 0.72, Vector2.ONE, 1.0, true)
+	aura.position = pos + Vector3(0, 1.55, 0)
+	aura.rotation_degrees = Vector3(-50, 0, -90)
+	_particulas(pos + Vector3(0, 0.8, 0), Color(1, 0.72, 0.24), 34, 4.4, 0.72, 1.25)
+
+
+# Brom R: impacto da transformação, explosão do Drive mais onda e rachadura.
+func colosso_brom(pos: Vector3, raio_m: float) -> void:
+	explosao(pos, Color(1.0, 0.3, 0.06, 0.98), raio_m)
+	shockwave_brom(pos, raio_m * 1.08)
+	var coluna := _quad("valeron_trilha", Vector2(4.8, 6.4), Color(1.0, 0.24, 0.05, 0.72), 0.9, Vector2.ONE, 1.0, true)
+	coluna.position = pos + Vector3(0, 2.15, 0)
+	coluna.rotation_degrees = Vector3(-50, 0, -90)
+	_particulas(pos + Vector3(0, 1.1, 0), Color(1, 0.42, 0.1), 52, 7.2, 0.82, 1.55)
+
+
+# Brom Shift: Avalanche deixa rastro de fogo e pedra atrás do ombro.
+func avalanche_brom(pos: Vector3, angulo: float) -> void:
+	var dir := Vector3(cos(angulo), 0, sin(angulo))
+	for i in range(3):
+		var rastro := _quad("valeron_trilha", Vector2(3.8 - i * 0.55, 1.55), Color(1.0, 0.42, 0.08, 0.66 - i * 0.14), 0.42 + i * 0.08, Vector2.ONE, 1.0, true)
+		rastro.position = pos - dir * (0.55 + i * 0.72) + Vector3(0, 0.62, 0)
+		rastro.rotation_degrees = Vector3(-62.0, -rad_to_deg(angulo), 0.0)
+	_particulas(pos + Vector3(0, 0.55, 0), Color(1, 0.58, 0.16), 24, 4.8, 0.5, 1.15)
+
+
 # Explosão de ult e Eclipse: flipbook 4x4 recolorido, cauda curta.
 func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	var d := maxf(3.2, raio_m * 1.62)

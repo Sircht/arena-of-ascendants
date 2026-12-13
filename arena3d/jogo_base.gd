@@ -861,7 +861,15 @@ func _drenar_vfx_piloto() -> void:
 		match str(e["tipo"]):
 			"slash_valeron":
 				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
+			"martelada_brom":
+				_vfx_piloto.martelada_brom(pos, float(e["angulo"]), bool(e.get("grande", false)))
 			"shockwave_brom":
 				_vfx_piloto.shockwave_brom(pos, raio_m)
+			"rugido_brom":
+				_vfx_piloto.rugido_brom(pos, raio_m)
+			"colosso_brom":
+				_vfx_piloto.colosso_brom(pos, raio_m)
+			"avalanche_brom":
+				_vfx_piloto.avalanche_brom(pos, float(e["angulo"]))
 			"explosao":
 				_vfx_piloto.explosao(pos, e.get("cor", Color.WHITE), raio_m)
