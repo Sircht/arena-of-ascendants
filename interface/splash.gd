@@ -50,7 +50,7 @@ static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip :
 		var sh := h * 1.02
 		var sw := sh * 0.75
 		var srect := Rect2(cx - sw * 0.5, foot - sh, sw, sh)
-		g.draw_texture_rect(splash, srect, false, Color(1, 1, 1, 0.62 * alpha))
+		g.draw_texture_rect(splash, srect, false, Color(1, 1, 1, 0.42 * alpha))
 		g.draw_rect(srect, Color(0.03, 0.04, 0.10, 0.28 * alpha))
 		g.draw_rect(srect, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * alpha), false, 2.0)
 	# aura curta atras do corpo: separa do fundo sem virar borrao colorido
