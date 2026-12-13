@@ -88,16 +88,8 @@ static func top_ffa(g) -> void:
 		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	# cartas escolhidas (em cima da barra de baixo, à esquerda): ícone na cor da família, borda na cor da raridade
 	const UIC := preload("res://interface/ui_cards.gd")
-	for i in range(me.cards.size()):
-		var cd: Dictionary = g.card_by_id(me.cards[i])
-		var c := Vector2(24.0 + i * 26.0, 484.0)
-		var col := UIC.rar_col(str(cd.get("raridade", "comum")))
-		var fcol := UIC.fam_col(g, str(cd.get("familia", "")))
-		g.draw_colored_polygon(UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), Color(fcol.r * 0.18, fcol.g * 0.18, fcol.b * 0.18, 0.92))
-		UIC.outline(g, UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), col, 1.5)
-		UIC.icon_carta(g, cd, c, 6.5, fcol.lightened(0.3))
+	# cartas escolhidas ficam na HUD circular inferior direita (interface/ui.gd), sem duplicar aqui.
 	# evento do round (embaixo do topo)
 	if not g.evento.is_empty():
 		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
