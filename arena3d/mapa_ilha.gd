@@ -271,195 +271,11 @@ func construir() -> void:
 	print("[loading-mapa] solidos_props_kit: %d ms" % (Time.get_ticks_msec() - _t0))
 
 
-# chão pintado por bioma, escuro e pouco saturado (o que é jogo fica saturado).
-# Fora da ilha e nos canais o chão é transparente (aparece a água ou o vazio).
-# chão pintado por bioma com hierarquia tonal: templo de mármore creme com
-# juntas e filete de bronze fosco, bosque verde profundo, geleira azul pedra,
-# ruínas de arenito e forja de basalto. Santuário com mármore do tar e anéis
-# de bronze discretos (antes: amarelo saturado competindo com os heróis).
-# Fora da ilha e nos canais o chão é transparente (água ou vazio).
-## Cache do chão pintado: a pintura pixel a pixel levava ~4,4 s (78% da abertura do mapa).
-## Ela é determinística, então na 1ª vez grava em user://cache e nas próximas só carrega o PNG.
-## A chave muda sozinha se mudar este arquivo, os sólidos ou VERSAO_CHAO (suba o número se
-## mudar algo que a chave não enxerga, como a imagem do mármore).
-const VERSAO_CHAO := 1
-const PASTA_CACHE := "user://cache"
-static var usar_cache_chao := true   # testes desligam para comparar com a pintura nova
-var chao_do_cache := false           # true = esta montagem veio do cache (teste e telemetria)
-
-
-func chave_chao() -> String:
-	# assinatura deste script E do mapa_base.gd (ruído/hash da pintura moram lá) + versão do Godot.
-	# No jogo exportado o source_code vem vazio (scripts viram .gdc), então usa o md5 do .gdc
-	# (QC 2026-12-13, L2/MP1: antes a chave ficava "1_5381_..." no build e nunca mudava).
-	var assin := "%s_%s_%s" % [_assinatura_script(get_script()),
-		_assinatura_script(load("res://arena3d/mapa_base.gd")), Engine.get_version_info().string]
-	return "%d_%s_%s" % [VERSAO_CHAO, str(assin.hash()), str(str(ILHA_SOLIDOS).hash())]
-
-
-static func _assinatura_script(sc) -> String:
-	if sc == null:
-		return "?"
-	var src: String = sc.source_code
-	if src != "":
-		return str(src.hash())
-	var caminho: String = sc.resource_path
-	for c in [caminho + "c", caminho]:
-		if FileAccess.file_exists(c):
-			return FileAccess.get_md5(c)
-	return "?" + caminho
-
-
-func caminho_cache_chao() -> String:
-	return "%s/chao_ilha_%s.png" % [PASTA_CACHE, chave_chao()]
-
-
-func imagem_chao() -> Image:
-	var caminho := caminho_cache_chao()
-	chao_do_cache = false
-	if usar_cache_chao and FileAccess.file_exists(caminho):
-		var lida := Image.load_from_file(caminho)
-		if lida != null and lida.get_width() == 1584 and lida.get_height() == 1296:
-			lida.convert(Image.FORMAT_RGBA8)
-			chao_do_cache = true
-			return lida
-	var img := pintar_chao()
-	if usar_cache_chao:
-		DirAccess.make_dir_recursive_absolute(PASTA_CACHE)
-		# chaves velhas não acumulam: apaga os PNGs de chão anteriores
-		var d := DirAccess.open(PASTA_CACHE)
-		if d != null:
-			for f in d.get_files():
-				if f.begins_with("chao_ilha_") and f.ends_with(".png"):
-					d.remove(f)
-		if img.save_png(caminho) != OK:
-			push_warning("Mapa: não consegui gravar o cache do chão em %s" % caminho)
-	return img
-
-
-func _chao_unificado() -> void:
-	var img := imagem_chao()
-	img.generate_mipmaps()
-	_aplicar_chao(img)
-
-
-func pintar_chao() -> Image:
-	var w := 1584   # 24 px por metro, mesma densidade da simulacao
-	var h := 1296
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var cores := [Color(0.62, 0.58, 0.5), Color(0.2, 0.3, 0.18), Color(0.48, 0.56, 0.62),
-		Color(0.55, 0.42, 0.28), Color(0.23, 0.2, 0.2)]
-	# retangulos de vazio precomputados: chamar _no_vazio por pixel varria
-	# todos os solidos 2 milhoes de vezes e travava a abertura do mapa
-	var vazios: Array = []
-	for sol in ILHA_SOLIDOS:
-		if str(sol[5]) == "vazio":
-			vazios.append(Rect2(float(sol[0]) - float(sol[2]) * 0.5,
-				float(sol[1]) - float(sol[3]) * 0.5, float(sol[2]), float(sol[3])))
-	# ruido em grade grossa de 6 px com consulta direta: pintar 2 milhoes de
-	# pixels chamando _ruido 4 vezes por pixel travava a abertura do mapa
-	var gw := w / 6 + 1
-	var gh := h / 6 + 1
-	var grade: Array = []
-	for gy in range(gh):
-		for gx in range(gw):
-			var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
-			var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
-			grade.append(Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9),
-				_ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47)))
-	for py in range(h):
-		for px in range(w):
-			var mx := (float(px) / w - 0.5) * ILHA_LARG
-			var mz := (float(py) / h - 0.5) * ILHA_PROF
-			var g: Vector4 = grade[(py / 6) * gw + px / 6]
-			var bx := mx + (g.x - 0.5) * 1.4
-			var bz := mz + (g.y - 0.5) * 1.4
-			var fora := false
-			for r in vazios:
-				if (r as Rect2).has_point(Vector2(bx, bz)):
-					fora = true
-					break
-			if fora or _na_agua(mx, mz):
-				img.set_pixel(px, py, Color(0, 0, 0, 0))
-				continue
-			var n := g.z
-			var n2 := g.w
-			var b := _bioma(mx + (n - 0.5) * 4.0, mz + (n2 - 0.5) * 4.0)
-			var cor: Color = cores[b]
-			cor = cor.darkened(n * 0.14 + n2 * 0.07)
-			match b:
-				0:
-					# marmore pintado na densidade unica de 24 texels por
-					# metro: base creme, veios finos de ruido e juntas. Amostrar
-					# a foto do tar nessa densidade virava laje gigante palida.
-					cor = Color(0.52, 0.5, 0.45).darkened(n * 0.1 + n2 * 0.05)
-					if n2 > 0.88:
-						cor = cor.darkened(0.1)   # mancha mineral do marmore
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
-						cor = cor.darkened(0.2)
-					# filete de bronze fosco a cada 6 m: identidade sem gritar
-					if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
-						cor = cor.lerp(Color(0.6, 0.47, 0.26), 0.55)
-					# caminhos cardeais um tom acima, guiando o olho às pontes
-					if absf(mx) < 1.7 or absf(mz) < 1.7:
-						cor = cor.lightened(0.07)
-				1:
-					if n2 > 0.72:
-						cor = cor.lightened(0.16)   # clareiras e pedrinhas do bosque
-					if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
-						cor = Color(0.42, 0.38, 0.3)   # trilha de pedra apagada
-				2:
-					if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
-						cor = Color(0.72, 0.8, 0.86)   # fenda clara do gelo
-					if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
-						cor = cor.darkened(0.12)
-				3:
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
-						cor = cor.darkened(0.24)   # junta da cantaria das ruínas
-				4:
-					if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
-						cor = cor.darkened(0.3)   # laje de basalto da forja
-					if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
-						cor = Color(0.8, 0.34, 0.1)   # fenda de lava contida
-			# Santuário: mármore um tom acima do templo, anéis de bronze fosco
-			# finos e apagados (intensidade cerca de 60 por cento menor que o
-			# amarelo saturado anterior, sem apagar a leitura da praça)
-			var d := Vector2(mx, mz).length()
-			if d < 8.0:
-				cor = Color(0.58, 0.55, 0.5).darkened(n * 0.07 + n2 * 0.04)
-				if n2 > 0.9:
-					cor = cor.darkened(0.08)
-			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
-				cor = cor.lerp(Color(0.5, 0.4, 0.24), 0.38)
-			img.set_pixel(px, py, cor)
-	return img
-
-
-func _aplicar_chao(img: Image) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.roughness = 0.94
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(ILHA_LARG, ILHA_PROF)
-	mi.mesh = plano
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.02, 0)
-	add_child(mi)
-	_bussola_santuario()
-
-
-# bússola celestial do tar como medalhão do Santuário, recortada em círculo
-# e apagada para assentar no mármore sem competir com os heróis
-func _bussola_santuario() -> void:
-	var fonte := _imagem_importada("bussola")
-	if fonte == null:# cenario modular (casas, templos, muralha, portoes, vegetacao, moitas):
+# cenario modular (casas, templos, muralha, portoes, vegetacao, moitas):
 # pecas e instancias moram em data/mapa_ilha_kit.json, montagem em MultiMesh
 func _kit_modular() -> void:
-	if kit_dados.is_empty():		return
+	if kit_dados.is_empty():
+		return
 	kit_stats = KIT.new().construir(self, kit_dados, _mat, _zona_superficie())
 	print("[mapa-kit] %d instancias, %d subpartes, %d multimeshes" % [
 		int(kit_stats.get("instancias", 0)), int(kit_stats.get("subpartes", 0)),
@@ -473,6 +289,37 @@ func _kit_modular() -> void:
 # que le como junta/terra entre as pecas.
 func _chao_unificado() -> void:
 	_caixa(Vector3(ILHA_LARG, 0.12, ILHA_PROF), Vector3(0, -0.24, 0), "terra_ilha")
+
+
+func _bussola_santuario() -> void:
+	var fonte := _imagem_importada("bussola")
+	if fonte == null:
+		return
+	var img := fonte.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var n := img.get_width()
+	for y in range(n):
+		for x in range(n):
+			var d := Vector2(float(x) / n - 0.5, float(y) / n - 0.5).length()
+			var c := img.get_pixel(x, y)
+			c.a = clampf((0.5 - d) * 24.0, 0.0, 1.0)
+			img.set_pixel(x, y, c)
+	img.generate_mipmaps()
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.albedo_color = Color(0.48, 0.46, 0.43)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.roughness = 0.9
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(11.2, 11.2)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(0, 0.045, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 
 
 func _nuvens_e_poeira() -> void:

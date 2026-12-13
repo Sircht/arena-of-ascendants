@@ -46,7 +46,8 @@ static func rodar(_sim) -> Array:
 		falha.call("mapa_ilha e mapa_base com a mesma assinatura")
 	print("   cache do chão: pintar %.0f ms, do cache %.0f ms, ok = %s" % [ms_pintar, ms_cache, problemas.is_empty()])
 	sim.remove_child(m)
-	m.free()	if true:
+	m.free()
+	if true:
 		var falha := func(s: String): problemas.append("Chao modular: " + s)
 		var mapa = MAPA.new()
 		if mapa.has_method("imagem_chao") or mapa.has_method("pintar_chao"):
