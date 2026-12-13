@@ -74,13 +74,17 @@ class Peca:
         bpy.data.meshes.remove(tmp)
 
     # caixa com chanfro: c = centro (x, y_sul_negativo, z), t = tamanho (x, y, z)
-    def caixa(self, c, t, m, chanfro=0.04, rot_z=0.0, rot_x=0.0, rot_y=0.0):
+    # polimento: chanfro de 2 segmentos (aresta macia) a partir de 3,5 cm; abaixo disso, 1 segmento
+    def caixa(self, c, t, m, chanfro=0.04, rot_z=0.0, rot_x=0.0, rot_y=0.0, seg=None):
         bm2 = bmesh.new()
         bmesh.ops.create_cube(bm2, size=1.0)
         bmesh.ops.scale(bm2, vec=Vector(t), verts=bm2.verts)
         ch = min(chanfro, min(t) * 0.45)
+        if seg is None:
+            seg = 2 if ch >= 0.035 else 1
         if ch > 0.002:
-            bmesh.ops.bevel(bm2, geom=list(bm2.edges), offset=ch, segments=1, profile=0.5, affect="EDGES")
+            bmesh.ops.bevel(bm2, geom=list(bm2.edges), offset=ch, segments=seg,
+                            profile=0.6 if seg > 1 else 0.5, affect="EDGES")
         r = Matrix.Rotation(rot_x, 4, "X") @ Matrix.Rotation(rot_y, 4, "Y") @ Matrix.Rotation(rot_z, 4, "Z")
         bmesh.ops.transform(bm2, matrix=Matrix.Translation(Vector(c)) @ r, verts=bm2.verts)
         self._adicionar(bm2, m)
@@ -91,7 +95,7 @@ class Peca:
                               radius1=r_base, radius2=r_topo, depth=alt)
         if chanfro > 0.0:
             bordas = [e for e in bm2.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-4]
-            bmesh.ops.bevel(bm2, geom=bordas, offset=chanfro, segments=1, profile=0.5, affect="EDGES")
+            bmesh.ops.bevel(bm2, geom=bordas, offset=chanfro, segments=2, profile=0.6, affect="EDGES")
         rr = Matrix.Identity(4)
         if eixo == "X":
             rr = Matrix.Rotation(math.pi / 2, 4, "Y")
@@ -217,11 +221,11 @@ def muro_alto(L, variante="a"):
     p = Peca(f"muro_alto_{int(L)}")
     s = 11 if variante == "a" else 29
     p.caixa((0, 0, 0.15), (L, 1.0, 0.3), "pedra_mural_escura", 0.05)          # embasamento na pegada toda
-    blocos_parede(p, L, 0.9, 0.3, 2.38, "arenito", s, fiada=0.52, bloco=1.0)
+    blocos_parede(p, L, 0.9, 0.3, 2.38, "arenito", s, fiada=0.52, bloco=1.0, chanfro=0.06)
     n = max(1, int(round(L / 2.0)))                                            # capeamento em lajes de 2 m
     for i in range(n):
         lx = (L + 0.12) / n
-        p.caixa((-(L + 0.12) * 0.5 + lx * (i + 0.5), 0, 2.49), (lx - 0.03, 1.12, 0.22), "marmore_ilha", 0.05)
+        p.caixa((-(L + 0.12) * 0.5 + lx * (i + 0.5), 0, 2.49), (lx - 0.03, 1.12, 0.22), "marmore_ilha", 0.07)
     p.caixa((0, 0, 2.34), (L + 0.04, 1.04, 0.07), "bronze", 0.015)            # filete de bronze sob o capeamento
     # pilastras discretas nas pontas (marcam o módulo ao encaixar paredes em fila)
     for sx in (-1, 1):
@@ -237,9 +241,9 @@ def muro_baixo(L, variante="a"):
     p = Peca(f"muro_baixo_{int(L)}")
     s = 5 if variante == "a" else 17
     p.caixa((0, 0, 0.11), (L, 1.0, 0.22), "pedra_mural_escura", 0.04)
-    blocos_parede(p, L, 0.9, 0.22, 0.98, "pedra_mural", s, fiada=0.38, bloco=0.66, chanfro=0.05)
+    blocos_parede(p, L, 0.9, 0.22, 0.98, "pedra_mural", s, fiada=0.38, bloco=0.66, chanfro=0.06)
     p.caixa((0, 0, 0.95), (L + 0.03, 1.03, 0.05), "bronze", 0.012)           # filete sob o topo
-    p.caixa((0, 0, 1.04), (L + 0.1, 1.1, 0.14), "basalto", 0.04)
+    p.caixa((0, 0, 1.04), (L + 0.1, 1.1, 0.14), "basalto", 0.05)
     return p.finalizar()
 
 
@@ -303,7 +307,7 @@ def altar_selo():
 
 def caixote():
     p = Peca("caixote")
-    p.caixa((0, 0, 0.5), (0.94, 0.94, 0.94), "madeira", 0.03)
+    p.caixa((0, 0, 0.5), (0.94, 0.94, 0.94), "madeira", 0.04)
     for sy in (-1, 1):   # tábuas em X nas faces sul/norte
         for d in (-1, 1):
             p.caixa((0, sy * 0.48, 0.5), (1.18, 0.05, 0.1), "madeira", 0.015,
@@ -318,11 +322,11 @@ def barris():
     p = Peca("barris")
     for sx in (-1, 1):
         x = sx * 0.5
-        p.cilindro((x, 0, 0.25), 0.4, 0.46, 0.5, "barril", 14, 0.02)
-        p.cilindro((x, 0, 0.755), 0.459, 0.4, 0.49, "barril", 14, 0.02)  # 1 cm de folga, escondida pelo aro
+        p.cilindro((x, 0, 0.25), 0.4, 0.46, 0.5, "barril", 16, 0.02)
+        p.cilindro((x, 0, 0.755), 0.459, 0.4, 0.49, "barril", 16, 0.02)  # 1 cm de folga, escondida pelo aro
         for z in (0.14, 0.5, 0.86):
-            p.cilindro((x, 0, z), 0.47 if z == 0.5 else 0.43, 0.47 if z == 0.5 else 0.43, 0.06, "bronze", 14)
-        p.cilindro((x, 0, 1.01), 0.36, 0.36, 0.03, "madeira", 14)
+            p.cilindro((x, 0, z), 0.47 if z == 0.5 else 0.43, 0.47 if z == 0.5 else 0.43, 0.06, "bronze", 16)
+        p.cilindro((x, 0, 1.01), 0.36, 0.36, 0.03, "madeira", 16)
     return p.finalizar()
 
 
@@ -414,7 +418,7 @@ def alavanca():
 def arvore():
     p = Peca("arvore")
     p.cilindro((0, 0, 0.12), 0.5, 0.46, 0.24, "madeira", 8, 0.03)              # raízes (dentro do 1 x 1)
-    p.cilindro((0, 0, 1.6), 0.4, 0.26, 2.8, "madeira", 8)
+    p.cilindro((0, 0, 1.6), 0.4, 0.26, 2.8, "madeira", 10)
     p.cilindro((0.3, 0.05, 2.6), 0.12, 0.06, 1.1, "madeira", 6, rot=0.0)       # galho
     # copa com o mesmo raio de leitura do kit (1,7 m): massa central + 5 lóbulos
     copa = [((0, 0, 3.55), (1.45, 1.45, 1.0)), ((0.95, 0.35, 3.3), (0.9, 0.85, 0.7)),
@@ -435,7 +439,7 @@ def moita():
     for k, (x, y, r) in enumerate(tufos):
         x, y, r = x * 1.0, y * 1.02, r * 1.08   # borda visível = borda da regra (3,0 x 2,4 m)
         z = 0.28 + r * 0.3 + rnd.random() * 0.06
-        p.bolha((x, y, z), (r * 1.05, r, r * 0.68), "moita_clara" if k % 3 == 1 else "moita", 1, 70 + k, 0.16)
+        p.bolha((x, y, z), (r * 1.05, r, r * 0.68), "moita_clara" if k % 3 == 1 else "moita", 2, 70 + k, 0.12)
     return p.finalizar()
 
 
