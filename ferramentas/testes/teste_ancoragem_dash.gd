@@ -51,6 +51,21 @@ static func medir(hv, nome_clipe: String) -> Dictionary:
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
+	# seta de direção do 3D: colada no anel do pé (raio externo 0,67 m = 16 px), simétrica no pivô
+	var lut := preload("res://nucleo/lutador.gd").new()
+	lut.x = 300.0
+	lut.y = 200.0
+	for f in [0.0, 0.6, 2.4, -1.9]:
+		lut.f = f
+		var pts: PackedVector2Array = sim.seta_direcao(lut)
+		var piv := Vector2(lut.x, lut.y)
+		for p in pts:
+			var dist := p.distance_to(piv)
+			if dist < 16.0 or dist > 32.0:
+				problemas.append("Seta: ponto a %.1f px do pivô (fora de 16 a 32)" % dist)
+		var eixo := ((pts[1] + pts[3]) * 0.5 - piv).normalized()
+		if eixo.distance_to(Vector2(cos(f), sin(f))) > 0.001:
+			problemas.append("Seta: não está centrada no pivô (f = %.1f)" % f)
 	var cfg_todo: Dictionary = HV.config()
 	if cfg_todo.is_empty():
 		return ["Ancoragem: data/herois_3d.json não abriu (JSON quebrado?)"]

@@ -22,7 +22,7 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite, cerca de 10 por cento da tela
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
-const RAIO_VISAO := 15.5             # raio do fog em metros, sempre cortado por linha de visão
+const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
@@ -134,6 +134,19 @@ func _pontos_px(pontos: Array) -> Array:
 	for p in pontos:
 		out.append(CENTRO + Vector2(float(p[0]), float(p[1])) * PPM)
 	return out
+
+
+## Mapeamento exato chão da simulação -> canvas do main.gd (câmera ortográfica = afim).
+## projetar(x, y) devolve o ponto na JANELA. O canvas do jogo já é deslocado por scr_off
+## (main.gd fit_screen centraliza a interface de 960x600), então o desenho no chão (seta,
+## mira, áreas) e a mira do mouse (get_local_mouse_position) precisam descontar scr_off.
+## Sem isso tudo que é desenhado no chão saía scr_off para a direita (53 px no 16:9 = 106 px
+## em 1080p) e a mira do mouse errava ~1,3 m para a esquerda.
+static func transformacao_chao(projetar: Callable, scr_off: Vector2) -> Transform2D:
+	var o: Vector2 = projetar.call(0.0, 0.0)
+	var ax: Vector2 = projetar.call(100.0, 0.0) - o
+	var ay: Vector2 = projetar.call(0.0, 100.0) - o
+	return Transform2D(ax / 100.0, ay / 100.0, o - scr_off)
 
 
 # pixel da simulação -> posição 3D no chão
@@ -610,11 +623,8 @@ func _process(dt: float) -> void:
 			gelo.visible = false
 		return
 	_garantir_loot()
-	# mapeamento exato chão da simulação -> tela (câmera ortográfica = transformação afim)
-	var o := cam.unproject_position(_mundo(0, 0))
-	var ax := cam.unproject_position(_mundo(100, 0)) - o
-	var ay := cam.unproject_position(_mundo(0, 100)) - o
-	sim.transform = Transform2D(ax / 100.0, ay / 100.0, o)
+	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
+		return cam.unproject_position(_mundo(x, y)), sim.scr_off)
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
 			and sim.seen_by(sim.P[0].team, sim.P[i])

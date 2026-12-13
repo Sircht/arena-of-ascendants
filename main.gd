@@ -5313,14 +5313,37 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	draw_fighter_marks(m, is_player, dead)
 
 
+# Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
+# O anel do pé (arena3d/jogo_base.gd) tem raio externo de 0,67 m = 16 px. A seta é um chevron
+# que gira em volta do pivô: base a SETA_BASE, ponta a SETA_PONTA, meia largura SETA_MEIA.
+const SETA_BASE := 19.0    # 0,79 m: logo fora do anel
+const SETA_PONTA := 29.0   # 1,21 m
+const SETA_MEIA := 7.0     # 0,29 m
+const SETA_ENTALHE := 3.5  # quanto o meio da base entra (forma de chevron)
+
+
+func seta_direcao(m) -> PackedVector2Array:
+	var c := Vector2(m.x, m.y)
+	var d := Vector2(cos(m.f), sin(m.f))
+	var pp := Vector2(-d.y, d.x)
+	return PackedVector2Array([c + d * SETA_PONTA, c + d * SETA_BASE + pp * SETA_MEIA,
+		c + d * (SETA_BASE + SETA_ENTALHE), c + d * SETA_BASE - pp * SETA_MEIA])
+
+
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if is_player and state == "play" and not dead:
-		var c := Vector2(m.x, m.y - 6.0)
-		var d := Vector2(cos(m.f), sin(m.f))
-		var pp := Vector2(-d.y, d.x)
-		draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
-		draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
+		if render3d:
+			# 3D: seta curta colada no anel do pé, centrada no pivô (não no "pé - 6" do sprite 2D)
+			var pts := seta_direcao(m)
+			draw_colored_polygon(pts, Color(1, 1, 1, 0.85))
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.35), 1.0)
+		else:
+			var c := Vector2(m.x, m.y - 6.0)
+			var d := Vector2(cos(m.f), sin(m.f))
+			var pp := Vector2(-d.y, d.x)
+			draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
+			draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
 	if m.blk:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
 		draw_arc(Vector2(m.x, m.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
