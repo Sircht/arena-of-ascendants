@@ -1,8 +1,11 @@
 {
   "_LEIA": "Balanceamento v2 (x10, estilo Albion). Vida e dano absoluto multiplicados por 10; ult_por_dano_* divididos por 10 para a ult carregar no mesmo ritmo (barra 0..100, ganho = dano * taxa). Porcentagens, recargas, velocidades, alcances, raios, durações e stuns NÃO mudaram. Ajustes relativos: Nyxar Orbes 100->90 de dano, raio 20->12, quica 2->1; Lyra Flecha Perfurante 200->180, bonus_distancia 100->60; Thalion Zero Absoluto tick 40->30, duracao 5->4s, frio 0.65->0.5; Lyra velocidade 188->182, Brom 128->134.",
   "geral": {
-    "visao_raio": 372.0,
-    "_visao_raio": "Raio de visao do fog em px da simulacao (24 px por metro, 372 px igual a 15,5 m). Fonte unica: main.gd seen_by e a tela 3D leem daqui. Antes a simulacao usava o padrao 460 px (19,2 m) e a tela 15,5 m, divergencia que vazava informacao.",
+    "aceleracao_s": 0.08,
+    "parada_s": 0.05,
+    "_movimento": "Movimento: aceleracao_s = segundos de parado ate a velocidade maxima; parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
+    "visao_raio": 316.0,
+    "_visao_raio": "Raio de visao do fog em px da simulacao (24 px por metro, 316 px igual a 13,2 m; era 372 px = 15,5 m ate 13/12/2026, cortado 15 por cento a pedido do Christopher). Fonte unica: main.gd seen_by e a tela 3D leem daqui. Antes a simulacao usava o padrao 460 px (19,2 m) e a tela 15,5 m, divergencia que vazava informacao.",
     "ult_por_dano_causado": 0.12,
     "ult_por_dano_recebido": 0.03,
     "ult_inicial": 0.0,
@@ -83,7 +86,7 @@
     "dificuldade": 1.0,
     "frase": "Avança, aguenta o tranco e pune quem erra.",
     "vida": 1450.0,
-    "velocidade": 138.0,
+    "velocidade": 117,
     "skills": {
       "b": {
         "nome": "Combo",
@@ -154,7 +157,7 @@
     "dificuldade": 2.0,
     "frase": "Mantém distância e cobra cada erro de posição.",
     "vida": 950.0,
-    "velocidade": 182,
+    "velocidade": 155,
     "skills": {
       "b": {
         "nome": "Tiro",
@@ -235,7 +238,7 @@
     "dificuldade": 2.0,
     "frase": "Congela o ritmo da luta. Três acúmulos de Frio congelam.",
     "vida": 1050.0,
-    "velocidade": 168.0,
+    "velocidade": 143,
     "skills": {
       "b": {
         "nome": "Estilhaço",
@@ -306,7 +309,7 @@
     "dificuldade": 3.0,
     "frase": "Puxa, some e reaparece onde ninguém espera.",
     "vida": 900.0,
-    "velocidade": 176.0,
+    "velocidade": 150,
     "skills": {
       "b": {
         "nome": "Orbes",
@@ -385,7 +388,7 @@
     "dificuldade": 1.0,
     "frase": "Apanha, se enfurece e vira um colosso.",
     "vida": 1700.0,
-    "velocidade": 134,
+    "velocidade": 114,
     "furia_ganho": 1.3,
     "_furia": "furia_ganho: multiplica quanto a Fúria (barra da ult) enche ao bater e ao apanhar.",
     "skills": {
@@ -468,7 +471,7 @@
     "dificuldade": 3.0,
     "frase": "Entra pelas costas, mata em 3 segundos e some.",
     "vida": 1000.0,
-    "velocidade": 160.0,
+    "velocidade": 136,
     "skills": {
       "b": {
         "nome": "Corte Duplo",

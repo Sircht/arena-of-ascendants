@@ -1,0 +1,7 @@
+{
+	"_leia": "Som por distância (main.gd dist_db, mundo/sfx.gd). pontos_m = [distância em metros do som até o seu herói, volume em dB]; entre os pontos o volume cai em linha reta. Depois de corte_m o som nem toca (não gasta voz). Vale em todos os modos, inclusive 1x1. Golpes (combate), habilidades (Q/E/R/shift), áreas, projéteis, poções e buffs passam por aqui; sons de interface e anúncios de rodada não.",
+	"distancia": {
+		"pontos_m": [[3.0, 0.0], [8.0, -6.0], [13.0, -14.0], [20.0, -24.0]],
+		"corte_m": 26.0
+	}
+}

@@ -15,8 +15,11 @@ static func rodar(_sim) -> Array:
 		falha.call("largura %.1f m, esperado 26 m" % JOGO.LARGURA_CAMERA)
 	if JOGO.ZOOM_FAIXA != 0.10:
 		falha.call("faixa de zoom %.2f, esperado 0,10" % JOGO.ZOOM_FAIXA)
-	if JOGO.RAIO_VISAO != 15.5:
-		falha.call("raio de visão %.1f m, esperado 15,5 m" % JOGO.RAIO_VISAO)
+	# visão cortada 15 por cento em 13/12/2026: 15,5 m -> 13,2 m (316 px). Simulação e tela juntas.
+	if JOGO.RAIO_VISAO != 13.2:
+		falha.call("raio de visão reserva %.1f m, esperado 13,2 m" % JOGO.RAIO_VISAO)
+	if _sim != null and absf(_sim.gv("visao_raio", 0.0) - 316.0) > 0.01:
+		falha.call("geral.visao_raio %.0f px, esperado 316 (13,2 m)" % _sim.gv("visao_raio", 0.0))
 	# herói de referência projetado em 16:9, corpo de 2,2 m a 50 graus
 	var altura_tela_m := JOGO.LARGURA_CAMERA * 9.0 / 16.0
 	var projetado := 2.2 * cos(deg_to_rad(JOGO.INCLINACAO)) / altura_tela_m
@@ -73,6 +76,16 @@ static func _testar_ancora(sim, falha: Callable) -> void:
 		var escala := minf(res.x / 960.0, res.y / 600.0)
 		janela.size = Vector2i(Vector2(res) / escala)
 		sim.scr_off = ((Vector2(janela.size) - Vector2(960,600)) * 0.5).floor()
+		# chão: o que o main.gd desenha no chão (seta, mira, áreas) cai onde a câmera 3D projeta,
+		# já contando o deslocamento do canvas (scr_off). Antes saía 53 px para a direita no 16:9.
+		cam.size = JOGO.LARGURA_CAMERA
+		cam.force_update_transform()
+		var xf: Transform2D = JOGO.transformacao_chao(func(x, y): return sim.proj3d.call(x, y, 0.0), sim.scr_off)
+		for p in [Vector2(0, 0), Vector2(240, -120), Vector2(-480, 300)]:
+			var desenhado: Vector2 = Transform2D(0.0, sim.scr_off) * xf * p
+			var e_chao: float = desenhado.distance_to(sim.proj3d.call(p.x, p.y, 0.0))
+			if e_chao > 0.5:
+				falha.call("chão desenhado %.1f px fora da projeção 3D em %s" % [e_chao, res])
 		for zoom in [0.9, 1.0, 1.1]:
 			cam.size = JOGO.LARGURA_CAMERA / zoom
 			for classe in ["war", "brom", "dk", "ves", "arc", "mag"]:

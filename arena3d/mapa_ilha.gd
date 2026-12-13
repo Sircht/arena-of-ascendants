@@ -278,156 +278,214 @@ func construir() -> void:
 # ruínas de arenito e forja de basalto. Santuário com mármore do tar e anéis
 # de bronze discretos (antes: amarelo saturado competindo com os heróis).
 # Fora da ilha e nos canais o chão é transparente (água ou vazio).
+## Cache do chão pintado: a pintura pixel a pixel levava ~4,4 s (78% da abertura do mapa).
+## Ela é determinística, então na 1ª vez grava em user://cache e nas próximas só carrega o PNG.
+## A chave muda sozinha se mudar este arquivo, os sólidos ou VERSAO_CHAO (suba o número se
+## mudar algo que a chave não enxerga, como a imagem do mármore).
+const VERSAO_CHAO := 1
+const PASTA_CACHE := "user://cache"
+static var usar_cache_chao := true   # testes desligam para comparar com a pintura nova
+var chao_do_cache := false           # true = esta montagem veio do cache (teste e telemetria)
+
+
+func chave_chao() -> String:
+	var src: String = get_script().source_code if get_script() != null else ""
+	return "%d_%s_%s" % [VERSAO_CHAO, str(src.hash()), str(str(ILHA_SOLIDOS).hash())]
+
+
+func caminho_cache_chao() -> String:
+	return "%s/chao_ilha_%s.png" % [PASTA_CACHE, chave_chao()]
+
+
+func imagem_chao() -> Image:
+	var caminho := caminho_cache_chao()
+	chao_do_cache = false
+	if usar_cache_chao and _chao_cache != null and FileAccess.file_exists(caminho):
+		chao_do_cache = true
+		var copia := _chao_cache.duplicate()
+		copia.clear_mipmaps()
+		return copia
+	if usar_cache_chao and FileAccess.file_exists(caminho):
+		var lida := Image.load_from_file(caminho)
+		if lida != null and lida.get_width() == 1584 and lida.get_height() == 1296:
+			lida.convert(Image.FORMAT_RGBA8)
+			chao_do_cache = true
+			return lida
+	var img := pintar_chao()
+	if usar_cache_chao:
+		DirAccess.make_dir_recursive_absolute(PASTA_CACHE)
+		# chaves velhas não acumulam: apaga os PNGs de chão anteriores
+		var d := DirAccess.open(PASTA_CACHE)
+		if d != null:
+			for f in d.get_files():
+				if f.begins_with("chao_ilha_") and f.ends_with(".png"):
+					d.remove(f)
+		if img.save_png(caminho) != OK:
+			push_warning("Mapa: não consegui gravar o cache do chão em %s" % caminho)
+	return img
+
+
 func _chao_unificado() -> void:
+	var img := imagem_chao()
+	img.generate_mipmaps()
+	_chao_cache = img
+	_aplicar_chao(img)
+
+
+func pintar_chao() -> Image:
+	if _chao_cache != null:
+		var copia := _chao_cache.duplicate()
+		copia.clear_mipmaps()
+		return copia
 	var w := 1584
 	var h := 1296
 	var img: Image
-	if _chao_cache != null:
-		img = _chao_cache
-	else:
-		var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
-		var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
-		var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
-		var vazios: Array = []
-		for sol in ILHA_SOLIDOS:
-			if str(sol[5]) == "vazio":
-				vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
-		var gw := w / 6 + 1
-		var gh := h / 6 + 1
-		var grade := PackedVector4Array()
-		grade.resize(gw * gh)
-		var gi := 0
-		for gy in range(gh):
-			for gx in range(gw):
-				var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
-				var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
-				grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
-				gi += 1
-		var agua := PackedByteArray()
-		agua.resize(w * h)
-		for r in trechos_canal:
-			var rr := r as Rect2
-			var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-			var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-			var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-			var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-			for yy in range(y0, y1 + 1):
-				var base := yy * w
-				for xx in range(x0, x1 + 1):
-					agua[base + xx] = 1
-		var dados := PackedByteArray()
-		dados.resize(w * h * 4)
-		var idx := 0
-		var pidx := 0
-		for py in range(h):
-			var mz := (float(py) / h - 0.5) * ILHA_PROF
-			var linha_grade := (py / 6) * gw
-			for px in range(w):
-				if agua[pidx] == 1:
-					idx += 4
-					pidx += 1
-					continue
-				var mx := (float(px) / w - 0.5) * ILHA_LARG
-				var g: Vector4 = grade[linha_grade + px / 6]
-				var bx := mx + (g.x - 0.5) * 1.4
-				var bz := mz + (g.y - 0.5) * 1.4
-				var fora := false
-				for v in vazios:
-					if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
-						fora = true
-						break
-				if fora:
-					idx += 4
-					pidx += 1
-					continue
-				var n := g.z
-				var n2 := g.w
-				var bmx := mx + (n - 0.5) * 4.0
-				var bmz := mz + (n2 - 0.5) * 4.0
-				var b := 0
-				if absf(bmx) >= 15.0:
-					b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
-				var esc := 1.0 - (n * 0.14 + n2 * 0.07)
-				var r: float = cores_r[b] * esc
-				var gg: float = cores_g[b] * esc
-				var bb: float = cores_b[b] * esc
-				match b:
-					0:
-						esc = 1.0 - (n * 0.1 + n2 * 0.05)
-						r = 0.52 * esc
-						gg = 0.5 * esc
-						bb = 0.45 * esc
-						if n2 > 0.88:
-							r *= 0.9
-							gg *= 0.9
-							bb *= 0.9
-						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
-							r *= 0.8
-							gg *= 0.8
-							bb *= 0.8
-						if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
-							r = lerpf(r, 0.6, 0.55)
-							gg = lerpf(gg, 0.47, 0.55)
-							bb = lerpf(bb, 0.26, 0.55)
-						if absf(mx) < 1.7 or absf(mz) < 1.7:
-							r += (1.0 - r) * 0.07
-							gg += (1.0 - gg) * 0.07
-							bb += (1.0 - bb) * 0.07
-					1:
-						if n2 > 0.72:
-							r += (1.0 - r) * 0.16
-							gg += (1.0 - gg) * 0.16
-							bb += (1.0 - bb) * 0.16
-						if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
-							r = 0.42
-							gg = 0.38
-							bb = 0.3
-					2:
-						if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
-							r = 0.72
-							gg = 0.8
-							bb = 0.86
-						if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
-							r *= 0.88
-							gg *= 0.88
-							bb *= 0.88
-					3:
-						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
-							r *= 0.76
-							gg *= 0.76
-							bb *= 0.76
-					4:
-						if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
-							r *= 0.7
-							gg *= 0.7
-							bb *= 0.7
-						if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
-							r = 0.8
-							gg = 0.34
-							bb = 0.1
-				var d := sqrt(mx * mx + mz * mz)
-				if d < 8.0:
-					esc = 1.0 - (n * 0.07 + n2 * 0.04)
-					r = 0.58 * esc
-					gg = 0.55 * esc
-					bb = 0.5 * esc
-					if n2 > 0.9:
-						r *= 0.92
-						gg *= 0.92
-						bb *= 0.92
-				if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
-					r = lerpf(r, 0.5, 0.38)
-					gg = lerpf(gg, 0.4, 0.38)
-					bb = lerpf(bb, 0.24, 0.38)
-				dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
-				dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
-				dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
-				dados[idx + 3] = 255
+	var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
+	var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
+	var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
+	var vazios: Array = []
+	for sol in ILHA_SOLIDOS:
+		if str(sol[5]) == "vazio":
+			vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
+	var gw := w / 6 + 1
+	var gh := h / 6 + 1
+	var grade := PackedVector4Array()
+	grade.resize(gw * gh)
+	var gi := 0
+	for gy in range(gh):
+		for gx in range(gw):
+			var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
+			var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
+			grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
+			gi += 1
+	var agua := PackedByteArray()
+	agua.resize(w * h)
+	for r in trechos_canal:
+		var rr := r as Rect2
+		var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+		var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+		var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+		var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+		for yy in range(y0, y1 + 1):
+			var base := yy * w
+			for xx in range(x0, x1 + 1):
+				agua[base + xx] = 1
+	var dados := PackedByteArray()
+	dados.resize(w * h * 4)
+	var idx := 0
+	var pidx := 0
+	for py in range(h):
+		var mz := (float(py) / h - 0.5) * ILHA_PROF
+		var linha_grade := (py / 6) * gw
+		for px in range(w):
+			if agua[pidx] == 1:
 				idx += 4
 				pidx += 1
-		img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
-		img.generate_mipmaps()
-		_chao_cache = img
+				continue
+			var mx := (float(px) / w - 0.5) * ILHA_LARG
+			var g: Vector4 = grade[linha_grade + px / 6]
+			var bx := mx + (g.x - 0.5) * 1.4
+			var bz := mz + (g.y - 0.5) * 1.4
+			var fora := false
+			for v in vazios:
+				if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
+					fora = true
+					break
+			if fora:
+				idx += 4
+				pidx += 1
+				continue
+			var n := g.z
+			var n2 := g.w
+			var bmx := mx + (n - 0.5) * 4.0
+			var bmz := mz + (n2 - 0.5) * 4.0
+			var b := 0
+			if absf(bmx) >= 15.0:
+				b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
+			var esc := 1.0 - (n * 0.14 + n2 * 0.07)
+			var r: float = cores_r[b] * esc
+			var gg: float = cores_g[b] * esc
+			var bb: float = cores_b[b] * esc
+			match b:
+				0:
+					esc = 1.0 - (n * 0.1 + n2 * 0.05)
+					r = 0.52 * esc
+					gg = 0.5 * esc
+					bb = 0.45 * esc
+					if n2 > 0.88:
+						r *= 0.9
+						gg *= 0.9
+						bb *= 0.9
+					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
+						r *= 0.8
+						gg *= 0.8
+						bb *= 0.8
+					if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
+						r = lerpf(r, 0.6, 0.55)
+						gg = lerpf(gg, 0.47, 0.55)
+						bb = lerpf(bb, 0.26, 0.55)
+					if absf(mx) < 1.7 or absf(mz) < 1.7:
+						r += (1.0 - r) * 0.07
+						gg += (1.0 - gg) * 0.07
+						bb += (1.0 - bb) * 0.07
+				1:
+					if n2 > 0.72:
+						r += (1.0 - r) * 0.16
+						gg += (1.0 - gg) * 0.16
+						bb += (1.0 - bb) * 0.16
+					if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
+						r = 0.42
+						gg = 0.38
+						bb = 0.3
+				2:
+					if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
+						r = 0.72
+						gg = 0.8
+						bb = 0.86
+					if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
+						r *= 0.88
+						gg *= 0.88
+						bb *= 0.88
+				3:
+					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
+						r *= 0.76
+						gg *= 0.76
+						bb *= 0.76
+				4:
+					if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
+						r *= 0.7
+						gg *= 0.7
+						bb *= 0.7
+					if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
+						r = 0.8
+						gg = 0.34
+						bb = 0.1
+			var d := sqrt(mx * mx + mz * mz)
+			if d < 8.0:
+				esc = 1.0 - (n * 0.07 + n2 * 0.04)
+				r = 0.58 * esc
+				gg = 0.55 * esc
+				bb = 0.5 * esc
+				if n2 > 0.9:
+					r *= 0.92
+					gg *= 0.92
+					bb *= 0.92
+			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
+				r = lerpf(r, 0.5, 0.38)
+				gg = lerpf(gg, 0.4, 0.38)
+				bb = lerpf(bb, 0.24, 0.38)
+			dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
+			dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
+			dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
+			dados[idx + 3] = 255
+			idx += 4
+			pidx += 1
+	img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
+	_chao_cache = img
+	return img
+
+
+func _aplicar_chao(img: Image) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS

@@ -41,8 +41,8 @@ static func rodar(_sim) -> Array:
 	var jogo = JOGO.new()
 	if absf(jogo.raio_visao_m() - raio_px / 24.0) > 0.01:
 		falha.call("raio da tela %.2f m diverge do balance %.1f px" % [jogo.raio_visao_m(), raio_px])
-	if absf(raio_px / 24.0 - 15.5) > 0.01:
-		falha.call("raio de visao %.2f m, esperado 15,5 m do consenso" % (raio_px / 24.0))
+	if absf(raio_px / 24.0 - 316.0 / 24.0) > 0.01:
+		falha.call("raio de visao %.2f m, esperado 13,17 m (316 px, visão cortada 15 por cento em 13/12)" % (raio_px / 24.0))
 	jogo.free()
 	mapa.free()
 	print("   mapa fundido: colisao hash %d, LOS da Fonte ok, raio unico %.1f m, ok = %s" % [hash_atual, raio_px / 24.0, problemas.is_empty()])

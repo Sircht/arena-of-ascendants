@@ -192,6 +192,8 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 		rec.append([kind, vol, pitch])
 	if not enabled or pool.is_empty() or kind == "":
 		return
+	if vol + bias <= -60.0:
+		return   # longe demais (main.gd dist_db): não gasta voz do pool
 	var now := Time.get_ticks_msec()
 	# o mesmo som disparado no mesmo instante várias vezes vira chiado: segura por 30 ms
 	if now - int(last_t.get(kind, -1000)) < 30:

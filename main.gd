@@ -49,6 +49,7 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const UILAN := preload("res://interface/ui_lan.gd")
+const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
 const MUS := preload("res://nucleo/musica.gd")
@@ -264,6 +265,11 @@ var ui_layer: CanvasLayer
 var le_fields: Array = []
 var le_chat: LineEdit
 var chat_open := false
+var chat_tab := "geral"
+var chat_scroll := 0
+var chat_nao_lidas := {}
+var chat_ultimo_id := 0
+var chat_alvo := ""
 var bot_reply_t := 0.0
 const SAY_TIME := 4.5
 const BOT_REPLIES := ["gg", "só isso?", "kkkkk", "vem!", "boa sorte", "tá com medo?", "foi sorte", "agora é sério", "ok ok", "..."]
@@ -1194,6 +1200,8 @@ func step_ffa(dt: float) -> void:
 	if bool(eventos.get("aviso", false)):
 		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
 		sfx.play("zona_aviso", -2.0)
+		if not net.is_client_match():
+			net.add_chat("", "A zona vai fechar.", "sistema")
 	if bool(eventos.get("pulso_fase", false)):
 		sfx.play("zona_aviso", -10.0)
 	if bool(eventos.get("comecou", false)) and not snd_zona_fechando:
@@ -1956,11 +1964,37 @@ func near_player(a, b = null) -> bool:
 	return mode == "1x1" or a == P[0] or b == P[0]
 
 # atenuação de som pela distância até o jogador (no 3x3 tem muita coisa acontecendo)
+# Som por distância: dB pela distância (m) até o seu herói, curva em data/audio.json.
+# Longe demais (corte_m) devolve SOM_MUDO e o sfx.gd nem toca o som.
+const SOM_MUDO := -80.0
+var _audio_cfg := {}
+
+
+func audio_cfg() -> Dictionary:
+	if _audio_cfg.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio.json")) if FileAccess.file_exists("res://data/audio.json") else null
+		_audio_cfg = d if d is Dictionary else {"distancia": {}}
+	return _audio_cfg
+
+
+static func db_por_metros(d_m: float, cfg: Dictionary) -> float:
+	var pontos: Array = cfg.get("pontos_m", [[3.0, 0.0], [8.0, -6.0], [13.0, -14.0], [20.0, -24.0]])
+	if d_m >= float(cfg.get("corte_m", 26.0)):
+		return SOM_MUDO
+	if pontos.is_empty() or d_m <= float(pontos[0][0]):
+		return float(pontos[0][1]) if not pontos.is_empty() else 0.0
+	for i in range(1, pontos.size()):
+		var a: Array = pontos[i - 1]
+		var b: Array = pontos[i]
+		if d_m <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), (d_m - float(a[0])) / maxf(0.001, float(b[0]) - float(a[0])))
+	return float(pontos[pontos.size() - 1][1])
+
+
 func dist_db(x: float, y: float) -> float:
-	if mode == "1x1" or P.is_empty():
+	if P.is_empty():
 		return 0.0
-	var d := hyp(x - P[0].x, y - P[0].y)
-	return -clampf((d - 220.0) / 600.0, 0.0, 1.0) * 14.0
+	return db_por_metros(hyp(x - P[0].x, y - P[0].y) / 24.0, audio_cfg().get("distancia", {}))
 
 
 func style_le(le: LineEdit, size: int, bg: bool) -> void:
@@ -2001,10 +2035,11 @@ func build_text_inputs() -> void:
 	le_fields[0].text = f_name
 	le_chat = LineEdit.new()
 	style_le(le_chat, 15, true)
-	le_chat.max_length = 80
-	le_chat.placeholder_text = "Mensagem... ENTER envia, ESC cancela"
-	le_chat.position = Vector2(250, 448)
-	le_chat.size = Vector2(460, 34)
+	le_chat.max_length = 100
+	le_chat.placeholder_text = UICHAT.placeholder(self)
+	var entrada := UICHAT.entrada_rect(UICHAT.painel_partida())
+	le_chat.position = entrada.position
+	le_chat.size = entrada.size
 	le_chat.text_submitted.connect(_on_chat_submit)
 	le_chat.visible = false
 	ui_layer.add_child(le_chat)
@@ -2079,35 +2114,64 @@ func is_remembered(n: String) -> bool:
 	return accounts != null and n.strip_edges() != "" and ACC.key_of(accounts.remembered_user()) == ACC.key_of(n)
 
 
-func open_chat() -> void:
+func chat_painel() -> Rect2:
+	return UICHAT.painel_lobby() if state == "hub" and lan_open else UICHAT.painel_partida()
+
+
+func open_chat(canal := "") -> void:
+	if canal != "":
+		UICHAT.selecionar(self, canal)
 	chat_open = true
+	chat_scroll = 0
 	if P.size() > 0:
 		P[0].aim = ""
 	le_chat.text = ""
+	le_chat.placeholder_text = UICHAT.placeholder(self)
+	var entrada := UICHAT.entrada_rect(chat_painel())
+	le_chat.position = entrada.position
+	le_chat.size = entrada.size
 	le_chat.visible = true
 	le_chat.grab_focus()
 
 
 func close_chat() -> void:
 	chat_open = false
-	le_chat.visible = false
-	le_chat.release_focus()
+	if le_chat != null:
+		le_chat.visible = false
+		le_chat.release_focus()
 
 
 func _on_chat_submit(t: String) -> void:
-	var msg_txt := t.strip_edges()
-	close_chat()
-	if net.playing() and state in ["vs", "play", "over"]:
-		net.send_chat(msg_txt)
+	var analise: Dictionary = UICHAT.analisar(t, chat_tab, chat_alvo)
+	if not analise.get("ok", false):
+		if str(analise.get("erro", "")) != "":
+			net.add_chat("", str(analise["erro"]), "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
+			UICHAT.selecionar(self, "sistema")
+		close_chat()
 		return
-	if state == "hub" and msg_txt != "":
+	var canal := str(analise["canal"])
+	var alvo := str(analise.get("alvo", ""))
+	var msg_txt := str(analise["texto"])
+	UICHAT.selecionar(self, canal)
+	if canal == "sussurro":
+		chat_alvo = alvo
+	var na_sala: bool = state == "hub" and lan_open
+	if not na_sala:
+		close_chat()
+	else:
+		le_chat.text = ""
+		le_chat.grab_focus()
+	if net.playing() or (na_sala and net.role != ""):
+		net.send_chat(msg_txt, canal, alvo)
+		return
+	if state == "hub" and not na_sala:
 		UIH.UICITY.on_chat(self, msg_txt)
 		return
-	if msg_txt == "" or P.size() < 2:
-		return
-	say(P[0], msg_txt)
-	if randf() < 0.6:
-		bot_reply_t = randf_range(0.8, 1.8)
+	net.chat_local_jogador(canal, msg_txt, alvo, f_name if f_name != "" else "Você", P[0].team if P.size() > 0 else -1)
+	if canal == "geral" and P.size() >= 2:
+		say(P[0], msg_txt)
+		if randf() < 0.6:
+			bot_reply_t = randf_range(0.8, 1.8)
 
 
 func say(m: Fighter, t: String) -> void:
@@ -2970,6 +3034,11 @@ func track_kill(t: Fighter, killer) -> void:
 	var src := str(last_hit.get("src", ""))
 	if t.dummy:
 		return
+	if not net.is_client_match():
+		var evento := "%s abateu %s." % [killer.pname, t.pname] if killer != null else "%s caiu." % t.pname
+		if src == "zona":
+			evento = "%s caiu para a zona." % t.pname
+		net.add_chat("", evento, "combate")
 	if killer != null and not first_blood:
 		first_blood = true
 		sfx.play("primeiro_sangue", -2.0)
@@ -3327,12 +3396,12 @@ func andar(m: Fighter, dt: float) -> void:
 		sp = 0.0
 	if m.ch > 0.0:
 		sp *= 0.6
-	# aceleração curtinha: chega na velocidade máxima em ~0,06 s e para em ~0,04 s.
-	# Tira o "tranco" do começo e do fim do passo sem deixar o controle mole.
+	# aceleração curta: chega na velocidade máxima em aceleracao_s e para em parada_s
+	# (data/balance.json -> geral). Tira o "tranco" do passo sem deixar o controle mole.
 	var l := hyp(m.mx, m.my)
 	var wx := m.mx / l if l > 0.0 else 0.0
 	var wy := m.my / l if l > 0.0 else 0.0
-	var rate := (1.0 / 0.06) if l > 0.0 else (1.0 / 0.04)
+	var rate := (1.0 / maxf(0.01, gv("aceleracao_s", 0.08))) if l > 0.0 else (1.0 / maxf(0.01, gv("parada_s", 0.05)))
 	if wx * m.sx + wy * m.sy < 0.0:
 		rate *= 2.0  # virar para o lado oposto é ainda mais rápido
 	var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
@@ -3907,9 +3976,18 @@ func read_input() -> void:
 	var ctl := local_controls()
 	m.mx = ctl["mx"]
 	m.my = ctl["my"]
-	if chat_open or adm_edit != "" or pick_open:
+	if adm_edit != "" or pick_open:
 		m.mx = 0.0
 		m.my = 0.0
+	elif chat_open:
+		# Digitar não congela o boneco: setas e controle continuam movendo.
+		# WASD vira texto enquanto o foco está no chat.
+		m.mx = Input.get_axis("ui_left", "ui_right")
+		m.my = Input.get_axis("ui_up", "ui_down")
+		var eixo := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if eixo.length() > 0.2:
+			m.mx = eixo.x
+			m.my = eixo.y
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
@@ -3933,7 +4011,7 @@ func local_controls() -> Dictionary:
 
 # pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
 func play_controls_ok() -> bool:
-	return state == "play" and P.size() >= 1 and not chat_open and not pause_open and not pick_open and not card_open and adm_edit == ""
+	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
@@ -4076,7 +4154,7 @@ func _input(event: InputEvent) -> void:
 	if state == "editor":
 		UIE.input(self, event)
 		return
-	if play_controls_ok() and not event is InputEventMouseMotion and play_action(event):
+	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
@@ -4092,6 +4170,15 @@ func _input(event: InputEvent) -> void:
 				else:
 					UIPA.soltar(self)
 		return
+	if mb != null and mb.pressed and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var painel_chat := chat_painel()
+		var mp_chat := get_global_mouse_position()
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UICHAT.roda(self, painel_chat, mp_chat, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1):
+			get_viewport().set_input_as_handled()
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT and painel_chat.has_point(mp_chat) and UICHAT.clique(self, painel_chat, mp_chat):
+			get_viewport().set_input_as_handled()
+			return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
 		var vp := get_global_mouse_position()
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
@@ -4209,6 +4296,10 @@ func _input(event: InputEvent) -> void:
 				UIHA.close(self)
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
+			return
+		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and hub_tab == "cidade" and not chat_open:
+			open_chat()
+			get_viewport().set_input_as_handled()
 			return
 		if le_search != null and le_search.has_focus():
 			if ke.keycode == KEY_ESCAPE:
@@ -4571,7 +4662,7 @@ func tick(delta: float) -> void:
 						clamp_arena(f)
 	else:
 		# fora da partida o chat só fica aberto na praça da cidade (antes ele fechava a cada quadro e não dava para digitar)
-		if chat_open and not (state == "hub" and hub_tab == "cidade"):
+		if chat_open and not (state == "hub" and (hub_tab == "cidade" or lan_open)):
 			close_chat()
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
@@ -5369,15 +5460,38 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	draw_fighter_marks(m, is_player, dead)
 
 
+# Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
+# O anel do pé (arena3d/jogo_base.gd) tem raio externo de 0,67 m = 16 px. A seta é um chevron
+# que gira em volta do pivô: base a SETA_BASE, ponta a SETA_PONTA, meia largura SETA_MEIA.
+const SETA_BASE := 19.0    # 0,79 m: logo fora do anel
+const SETA_PONTA := 29.0   # 1,21 m
+const SETA_MEIA := 7.0     # 0,29 m
+const SETA_ENTALHE := 3.5  # quanto o meio da base entra (forma de chevron)
+
+
+func seta_direcao(m) -> PackedVector2Array:
+	var c := Vector2(m.x, m.y)
+	var d := Vector2(cos(m.f), sin(m.f))
+	var pp := Vector2(-d.y, d.x)
+	return PackedVector2Array([c + d * SETA_PONTA, c + d * SETA_BASE + pp * SETA_MEIA,
+		c + d * (SETA_BASE + SETA_ENTALHE), c + d * SETA_BASE - pp * SETA_MEIA])
+
+
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
 	if is_player and state == "play" and not dead:
-		var c := Vector2(centro.x, centro.y - 6.0)
-		var d := Vector2(cos(m.f), sin(m.f))
-		var pp := Vector2(-d.y, d.x)
-		draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
-		draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
+		if render3d:
+			# 3D: seta curta colada no anel do pé, centrada no pivô (não no "pé - 6" do sprite 2D)
+			var pts := seta_direcao(m)
+			draw_colored_polygon(pts, Color(1, 1, 1, 0.85))
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.35), 1.0)
+		else:
+			var c := Vector2(centro.x, centro.y - 6.0)
+			var d := Vector2(cos(m.f), sin(m.f))
+			var pp := Vector2(-d.y, d.x)
+			draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
+			draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
 	if m.blk:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
 		draw_arc(Vector2(centro.x, centro.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
@@ -5547,10 +5661,12 @@ func draw_aim(m: Fighter) -> void:
 	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
-	var fill := Color(col.r, col.g, col.b, 0.2)
 	var edge := Color(col.r, col.g, col.b, 0.9)
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)
+	# desenho procedural (interface/indicadores.gd). Os PNGs de assets/ui/indicadores/ saíram
+	# da mira das skills (continuam no disco; draw_ind ainda serve a outros usos).
+	var IND := preload("res://interface/indicadores.gd")
 	match ind:
 		"linha":
 			var rng := float(S.get("alcance", 500.0))
@@ -5560,64 +5676,36 @@ func draw_aim(m: Fighter) -> void:
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			var n: int = maxi(1, int(S.get("quantidade", 1)))
 			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
-			var tcol := Color(col.r, col.g, col.b, 1.0)
 			for i in range(n):
 				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
-				var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
-				# linha reta: usa a arte (chevrons); com ricochete, desenha o caminho por código
-				if int(S.get("quica", 0)) == 0 and draw_ind("linha", start, maxf(26.0, rad * 2.0 + 18.0), rng, a + off + PI * 0.5, tcol, Vector2(0.5, 1.0)):
-					continue
-				var pts := preview_path(start, a + off, rng, int(S.get("quica", 0)))
-				draw_polyline(pts, fill, maxf(8.0, rad * 2.0 + 6.0))
-				draw_polyline(pts, edge, 3.0)
-				for j in range(1, pts.size() - 1):
-					draw_circle(pts[j], 5.0, edge)
-				var end := pts[pts.size() - 1]
-				var dir := (end - pts[pts.size() - 2]).normalized() if pts.size() >= 2 else Vector2(cos(a), sin(a))
-				var pp := Vector2(-dir.y, dir.x)
-				draw_colored_polygon(PackedVector2Array([end + dir * 12.0, end + pp * 9.0, end - pp * 9.0]), edge)
+				if int(S.get("quica", 0)) == 0:
+					IND.linha(self, o, a + off, rng, rad, col)
+				else:
+					var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
+					IND.caminho(self, preview_path(start, a + off, rng, int(S.get("quica", 0))), rad, col)
 			if int(S.get("perfura", 0)) > 0:
 				draw_arc(o, 26.0, a - 0.3, a + 0.3, 8, edge, 3.0)
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
 			var t := cur(m, rng)
-			if not draw_ind("alcance", o, rng * 2.0, rng * 2.0, 0.0, Color(col.r, col.g, col.b, 0.75)):
-				draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
-			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
-			# armadilha (raio_gatilho) usa o alvo pequeno; área normal usa o círculo de runas
-			var art := "alvo" if S.has("raio_gatilho") and not S.has("raio") else "area"
-			if not draw_ind(art, t, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
-				draw_circle(t, rad, fill)
-				draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
-				draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
+			IND.alcance(self, o, rng, col)
+			IND.guia(self, o, t, col)
+			IND.area(self, t, rad, col)
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
 			var rad := float(S.get("raio", 100.0))
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
-			if not draw_ind("area", c, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
-				draw_circle(c, rad, fill)
-				draw_arc(c, rad, 0.0, TAU, 48, edge, 2.5)
+			IND.area(self, c, rad, col)
 		"cone":
 			var rad := float(S.get("raio", 100.0))
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
-			# a arte do cone tem a ponta embaixo; estica para o raio e a abertura da skill
-			var cw := 2.0 * rad * sin(minf(arc, PI * 0.95) * 0.5) * 1.15
-			if not draw_ind("cone", o, maxf(cw, 40.0), rad * 1.08, a + PI * 0.5, Color(col.r, col.g, col.b, 1.0), Vector2(0.5, 0.95)):
-				draw_sector(o, rad, a, arc, fill)
-			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, Color(edge.r, edge.g, edge.b, 0.5), 2.0)
+			IND.cone(self, o, rad, a, arc, col)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
-			var pa := a + PI * 0.5
-			var nb: int = int(S.get("blocos", 5))
-			var drew := draw_ind("muro", t, nb * 26.0 + 30.0, 44.0, pa, Color(col.r, col.g, col.b, 1.0))
-			for i in range(0 if drew else nb):
-				var kk := float(i) - (nb - 1) * 0.5
-				var bc := t + Vector2(cos(pa), sin(pa)) * kk * 26.0
-				draw_circle(bc, 15.0, fill)
-				draw_arc(bc, 15.0, 0.0, TAU, 16, edge, 2.0)
-			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
+			IND.guia(self, o, t, col)
+			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 5)), col)
 	if not ready:
 		var left: float = m.cd[k]
 		var lbl := "%.1f" % left if k != "r" or m.ult >= 100.0 else ("FÚRIA %d%%" if m.cls == "brom" else "ULT %d%%") % int(m.ult)
@@ -5746,6 +5834,8 @@ func _draw() -> void:
 		UIH.draw(self)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
+		elif hub_tab == "cidade":
+			UICHAT.desenhar(self, UICHAT.painel_partida(), get_global_mouse_position())
 		if hadm_open and is_adm:
 			UIHA.draw(self)
 		if pause_open:
@@ -5873,6 +5963,7 @@ func _draw() -> void:
 	else:
 		UI.top_bars(self)
 	UI.hud(self)
+	UICHAT.desenhar(self, UICHAT.painel_partida(), get_global_mouse_position())
 	BOARD.feed(self)
 	draw_combo()
 	if P[0].hp <= 0.0 and mode in ["ffa", "3x3"] and state == "play" and round_end_t < 0.0:
