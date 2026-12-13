@@ -1,6 +1,7 @@
 {
-	"_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento ou mira. Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação.",
+	"_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento ou mira. Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação. vel_ref = velocidade natural da passada do clipe run em px/s da simulação (pé de apoio, medida por ferramentas/testes/teste_passada.gd): o clipe toca na razão velocidade real / vel_ref, entre 0,6 e 1,6.",
 	"war": {
+		"vel_ref": 101,
 		"modelo": "res://assets/war/3d/valeron.glb",
 		"altura_m": 2.2,
 		"altura_corpo_geo_m": 1.8,
@@ -54,6 +55,7 @@
 		]
 	},
 	"brom": {
+		"vel_ref": 48,
 		"modelo": "res://assets/brom/3d/brom.glb",
 		"altura_m": 1.85,
 		"altura_corpo_geo_m": 1.502,
@@ -107,6 +109,7 @@
 		]
 	},
 	"dk": {
+		"vel_ref": 66,
 		"modelo": "res://assets/dk/3d/nyxar.glb",
 		"altura_m": 2.35,
 		"altura_corpo_geo_m": 2.051,
@@ -153,6 +156,7 @@
 		]
 	},
 	"ves": {
+		"vel_ref": 79,
 		"modelo": "res://assets/ves/3d/vesper.glb",
 		"altura_m": 2.05,
 		"altura_corpo_geo_m": 1.679,
