@@ -6,11 +6,21 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SPL := preload("res://interface/splash.gd")
+const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
 const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
 const LOCK_TIME := 1.3
+# ícone de cada skill no draft: arte das cartas (assets/ui/cartas/<id>.png), ordem b/q/e/r/s
+const SK_ICONES := {
+	"war": ["lamina_afiada", "sangue_de_vulcao", "broquel", "supernova", "botas_do_vento"],
+	"arc": ["skilled_sniper", "labareda", "espinheiro", "chuva_de_flechas", "passo_leve"],
+	"mag": ["pedra_lunar", "faisca", "fortaleza_de_pedraluz", "coracao_sem_degelo", "atravessador"],
+	"dk": ["enxame_do_eclipse", "olho_do_abismo", "fantasma", "porta_do_eclipse", "bolhas"],
+	"brom": ["martelo_atordoante", "pele_de_pedra", "dente_de_lobo", "berserker", "sete_leguas"],
+	"ves": ["duelista", "terceiro_ato", "marca_sem_nome", "redemoinho", "caca_sem_rosto"],
+}
 
 
 # ---------------------------------------------------------------- áreas clicáveis
@@ -411,8 +421,8 @@ static func star(g, c: Vector2, color: Color) -> void:
 
 # faixa inclinada atravessando a tela com o retrato e as 5 habilidades em cima
 static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void:
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 386), Vector2(970, 364), Vector2(970, 374), Vector2(-10, 396)]), TEAL)
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 396), Vector2(970, 374), Vector2(970, 378), Vector2(-10, 400)]), TEAL.darkened(0.5))
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 386), Vector2(970, 364), Vector2(970, 374), Vector2(-10, 396)]), GOLD)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 396), Vector2(970, 374), Vector2(970, 378), Vector2(-10, 400)]), GOLD.darkened(0.45))
 	# retrato do herói (1º quadrado)
 	var pr := Rect2(40, 350, 52, 52)
 	UI.portrait(g, cls, pr)
@@ -424,7 +434,11 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 		var c := r.get_center()
 		var top := Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) if on else Color(col.r * 0.32, col.g * 0.32, col.b * 0.32)
 		UI.panel_bg(g, r, top, Color(col.r * 0.14, col.g * 0.14, col.b * 0.14))
-		UI.icon(g, i, c, col.lightened(0.45) if on else col.lightened(0.1))
+		var arte: Texture2D = CARTAS.arte_carta(str(SK_ICONES.get(cls, [])[i])) if SK_ICONES.has(cls) else null
+		if arte != null:
+			g.draw_texture_rect(arte, r.grow(-3.0), false, Color.WHITE if on else Color(0.82, 0.82, 0.86))
+		else:
+			UI.icon(g, i, c, col.lightened(0.45) if on else col.lightened(0.1))
 		g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
 		g.draw_rect(r, CREAM if on else col.darkened(0.1), false, 2.0 if on else 1.0)
 		# tecla no canto
@@ -497,7 +511,7 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 static func draw_roster(g, cls: String, mp: Vector2) -> void:
 	var tab := PackedVector2Array([Vector2(556, 404), Vector2(668, 402), Vector2(656, 428), Vector2(556, 430)])
 	g.draw_colored_polygon(tab, Color(0.02, 0.07, 0.08))
-	g.draw_colored_polygon(PackedVector2Array([Vector2(556, 400), Vector2(670, 398), Vector2(670, 402), Vector2(556, 404)]), TEAL)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(556, 400), Vector2(670, 398), Vector2(670, 402), Vector2(556, 404)]), GOLD)
 	UI.title(g, "HERÓIS", Vector2(566, 425), 20, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	for i in range(g.ORDER.size()):
 		var c3: String = g.ORDER[i]

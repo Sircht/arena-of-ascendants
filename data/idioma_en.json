@@ -1545,6 +1545,9 @@
     "Escreva a mensagem depois de /geral.": "Type the message after /geral.",
     "Você não está em uma guild.": "You are not in a guild.",
     "Use /w Nome mensagem.": "Use /w Name message.",
-    "Comando de chat desconhecido. Use /p equipe, /g guild ou /w Nome mensagem.": "Unknown chat command. Use /p party, /g guild or /w Name message."
+    "Comando de chat desconhecido. Use /p equipe, /g guild ou /w Nome mensagem.": "Unknown chat command. Use /p party, /g guild or /w Name message.",
+    "Fonte": "Font",
+    "arraste os sliders, fica salvo": "drag the sliders, it saves",
+    "Missão do dia %d": "Daily quest %d"
   }
 }

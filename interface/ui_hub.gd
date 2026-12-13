@@ -411,7 +411,17 @@ static func draw_missions(g, r: Rect2) -> void:
 	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 47), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	var y := r.position.y + 58.0
 	if list.is_empty():
-		UI.text(g, "Entre numa partida para liberar", Vector2(r.position.x, y + 30), 11, Color(0.75, 0.75, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		# sem missões ainda: mostra o que vem aí (3 vagas) em vez de painel vazio
+		for k in range(3):
+			var vaga := Rect2(r.position.x + 10, y + k * 40.0, r.size.x - 20, 34)
+			g.draw_rect(vaga, Color(0.05, 0.04, 0.05, 0.75))
+			g.draw_rect(vaga, Color(0.4, 0.33, 0.24, 0.6), false, 1.0)
+			UI.gem(g, Vector2(vaga.position.x + 16, vaga.get_center().y), 6.0, Color(0.35, 0.3, 0.26))
+			UI.text(g, "Missão do dia %d" % (k + 1), Vector2(vaga.position.x + 30, vaga.position.y + 15), 11, Color(0.72, 0.7, 0.78))
+			UI.text(g, "+XP", Vector2(vaga.end.x - 44, vaga.position.y + 15), 10, Color(0.95, 0.85, 0.55, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 36.0)
+			var trava := Rect2(vaga.position.x + 30, vaga.position.y + 21, vaga.size.x - 44, 5)
+			g.draw_rect(trava, Color(0.12, 0.1, 0.09))
+		UI.text(g, "Entre numa partida para liberar", Vector2(r.position.x, y + 3 * 40.0 + 16.0), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		return
 	var done_n := 0
 	for m in list:
@@ -450,14 +460,22 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	var hx := 372.0
 	g.draw_set_transform(Vector2(hx, 548), 0.0, Vector2(1.0, 0.22))
 	g.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 133.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.5), 4.0)
+	g.draw_arc(Vector2.ZERO, 133.0, 0.0, TAU, 64, Color(0.94, 0.7, 0.29, 0.75), 3.0)
+	g.draw_arc(Vector2.ZERO, 118.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.45), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01 and g.ORDER.has(fav):
 		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
 		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5)]:
 			g.draw_spr(fav, "idle", hx + d.x, 548.0 + bob + d.y, 350.0 * pop, false, glow)
 		g.draw_spr(fav, "idle", hx, 548.0 + bob, 350.0 * pop, false, Color.WHITE)
-	draw_missions(g, Rect2(22, 160, 238, 300))
+		# placa do herói em destaque: nome e título sobre o pedestal
+		var dados: Dictionary = g.BAL.get(fav, {})
+		var placa := Rect2(hx - 105, 538, 210, 34)
+		g.draw_rect(placa, Color(0.03, 0.035, 0.06, 0.88))
+		g.draw_rect(placa, Color(0.94, 0.7, 0.29, 0.85), false, 1.2)
+		UI.text(g, str(dados.get("heroi", fav)).to_upper(), Vector2(placa.position.x, placa.position.y + 16), 14, Color(0.98, 0.93, 0.8), HORIZONTAL_ALIGNMENT_CENTER, placa.size.x, true)
+		UI.text(g, str(dados.get("titulo", "")), Vector2(placa.position.x, placa.position.y + 29), 10, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, placa.size.x)
+	draw_missions(g, Rect2(22, 160, 238, 300 if not g.prof.get("daily", {}).get("list", []).is_empty() else 252))
 	var p: Dictionary = g.prof
 	UI.text(g, "BEM-VINDO, %s" % str(g.acc_name).to_upper(), Vector2(30, 112), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 470.0, true)
 	UI.text(g, "%d partidas  ·  %s de vitórias  ·  sequência atual %d" % [int(p.get("games", 0)), pct(p.get("wins", 0), p.get("games", 0)), int(p.get("streak", 0))],
