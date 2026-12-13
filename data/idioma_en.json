@@ -1,6 +1,11 @@
 {
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
+    "Idioma": "Language",
+    "Bot Normal": "Normal Bot",
+    "Efeitos": "Effects",
+    "ZONA FECHANDO · FECHA A ZERO AOS 90S": "ZONE CLOSING · REACHES ZERO AT 90s",
+    "%d vivos": "%d alive",
     "\"A escuridão já te escolheu.\"": "\"The darkness has already chosen you.\"",
     "\"Fique de pé, se conseguir.\"": "\"Stay standing, if you can.\"",
     "\"O inverno não perdoa.\"": "\"Winter doesn't forgive.\"",

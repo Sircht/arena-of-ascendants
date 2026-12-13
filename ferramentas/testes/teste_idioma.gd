@@ -20,6 +20,13 @@ static func rodar(sim) -> Array:
 	# inglês: texto fixo, com número, com nome, montado com +, juntado com " · ", em maiúsculas
 	IDIOMA.definir("en")
 	var casos := {
+		"ZONA FECHANDO · FECHA A ZERO AOS 90S": "ZONE CLOSING · REACHES ZERO AT 90s",
+		"ROUND 1/6  ·  6 vivos  ·  0:08": "ROUND 1/6  ·  6 alive  ·  0:08",
+		"CONFIGURAÇÕES": "SETTINGS",
+		"EMPATE": "DRAW",
+		"2 de 6": "2 of 6",
+		"2: +5% Roubo de vida": "2: +5% Lifesteal",
+		"VOLTAR AO LOBBY": "BACK TO LOBBY",
 		"ENTRAR NA ARENA": "ENTER THE ARENA",
 		"Nível 12": "Level 12",
 		"Muitas tentativas. Aguarde 30 s.": "Too many attempts. Wait 30 s.",
@@ -48,6 +55,7 @@ static func rodar(sim) -> Array:
 
 	# o idioma fica nas configurações (settings["idioma"]) e apply() aplica
 	if sim != null:
+		_testar_config(sim, falha)
 		var s_antes = sim.settings.get("idioma", "pt")
 		sim.settings["idioma"] = "en"
 		sim.UIPA.apply(sim)
@@ -110,3 +118,67 @@ static func _sem_traducao(sim) -> Array:
 static func _json(path: String) -> Dictionary:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(path))
 	return d if d is Dictionary else {}
+
+
+# A mesma configuração é lida por outra instância de Accounts, sem usar a conta real.
+static func _testar_config(sim, falha: Callable) -> void:
+	var conta = sim.accounts
+	var config = sim.settings
+	var pagina = sim.pause_page
+	var aberto = sim.pause_open
+	var estado = sim.state
+	sim.state = "login"
+	sim.pause_open = true
+	var caminho := "user://teste_menu_%d.cfg" % OS.get_process_id()
+	sim.accounts = sim.ACC.new(caminho)
+	sim.pause_page = "config"
+	sim.UIPA.load_settings(sim)
+	for lang in ["pt", "en", "pt"]:
+		var botao = sim.UIPA.buttons(sim)[0 if lang == "pt" else 1]
+		sim.UIPA.click(sim, botao[0].get_center())
+		if IDIOMA.atual != lang or TranslationServer.get_locale() != lang:
+			falha.call("seletor não aplicou " + lang)
+		for pct in [0, 50, 100]:
+			for chave in sim.UIPA.CANAIS:
+				var r: Rect2 = sim.UIPA.trilho(chave)
+				var clique := InputEventMouseButton.new()
+				clique.button_index = MOUSE_BUTTON_LEFT
+				clique.position = sim.get_canvas_transform() * r.get_center()
+				clique.pressed = true
+				sim._input(clique)
+				var mover := InputEventMouseMotion.new()
+				mover.button_mask = MOUSE_BUTTON_MASK_LEFT
+				mover.position = sim.get_canvas_transform() * Vector2(r.position.x + r.size.x * pct / 100.0, r.end.y + 35)
+				sim._input(mover)
+				for nome in sim.UIPA.CANAIS[chave]:
+					var bus := AudioServer.get_bus_index(nome)
+					if bus < 0 or AudioServer.is_bus_mute(bus) != (pct == 0):
+						falha.call("mute incorreto em " + nome)
+					elif pct != 0 and not is_equal_approx(db_to_linear(AudioServer.get_bus_volume_db(bus)), pct / 100.0):
+						falha.call("ganho incorreto em " + nome)
+				clique.pressed = false
+				clique.position = mover.position
+				sim._input(clique)
+			sim.accounts = sim.ACC.new(caminho)
+			sim.UIPA.load_settings(sim)
+			if IDIOMA.atual != lang:
+				falha.call("idioma não persistiu")
+			for chave in sim.UIPA.CANAIS:
+				if sim.settings[chave] != pct / 100.0:
+					falha.call("volume não persistiu em " + chave)
+	# A música silenciada não altera o ganho geral nem os avisos de interface.
+	sim.UIPA.click(sim, sim.UIPA.trilho("musica").position)
+	sim.UIPA.soltar(sim)
+	sim.accounts = sim.ACC.new(caminho)
+	sim.UIPA.load_settings(sim)
+	for nome in ["Master", "Musica", "Efeitos", "Interface", "Ambiente", "Vozes"]:
+		if AudioServer.is_bus_mute(AudioServer.get_bus_index(nome)) != (nome == "Musica"):
+			falha.call("canais não independentes após reabrir: " + nome)
+	sim.pause_open = aberto
+	sim.state = estado
+	sim.accounts = conta
+	sim.settings = config
+	sim.pause_page = pagina
+	sim.CTRL.aplicar(config)
+	sim.UIPA.apply(sim)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))

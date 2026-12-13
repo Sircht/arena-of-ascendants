@@ -240,7 +240,7 @@ static func rodar(sim) -> Array:
 	if sim.rodada_t > 90.0 or sim.round_end_t < 0.0 or sim.round_winner != null:
 		falha.call("check_end não encerrou em empate aos 90 s")
 
-	if sim.fx.banners[-2].s != preload("res://interface/idioma.gd").t("EMPATE"):
+	if sim.fx.banners[-2].s != "EMPATE":
 		falha.call("empate no limite deve anunciar empate, sem derrota")
 
 	# O convidado só lê o snapshot. Consultar o desenho não pode reabrir o círculo.
