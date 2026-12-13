@@ -1,0 +1,53 @@
+[gd_resource type="ParticleProcessMaterial" load_steps=3 format=3]
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.9412, 0.9843, 1.0000, 1, 0.5490, 0.8784, 1.0000, 0.9, 0.1843, 0.4902, 1.0000, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cores"]
+gradient = SubResource("Gradient_cores")
+width = 64
+
+[resource]
+resource_name = "mag_r_processo"
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.0
+emission_ring_radius = 5.41667
+emission_ring_inner_radius = 4.60417
+emission_shape_offset = Vector3(0, 0.05, 0)
+direction = Vector3(0, 1, 0)
+spread = 15
+flatness = 0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.2
+gravity = Vector3(0, 1.5, 0)
+radial_accel_min = 0
+radial_accel_max = 0
+tangential_accel_min = 0
+tangential_accel_max = 0
+damping_min = 0.5
+damping_max = 1
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.3
+scale_max = 0.6
+color_ramp = SubResource("GradientTexture1D_cores")
+anim_speed_min = 7.2
+anim_speed_max = 7.2
+anim_offset_min = 0
+anim_offset_max = 1
+metadata/skill = "mag_r"
+metadata/quantidade = 126
+metadata/orcamento = 180
+metadata/vida_s = 1.2
+metadata/explosividade = 0
+metadata/um_tiro = false
+metadata/blend = "add"
+metadata/sprite_modo = "billboard"
+metadata/sprite_largura_m = 12.8968
+metadata/particula_textura = "res://assets/vfx/skills/texturas/mascara_brilho_128.png"
+metadata/ancora = Vector3(0.5, 0.6418, 0)
+metadata/raio_jogo_m = 5.4167
+metadata/quadro_inicio = 3
+metadata/quadros_usados = 2

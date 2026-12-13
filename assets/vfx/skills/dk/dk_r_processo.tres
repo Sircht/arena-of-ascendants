@@ -1,0 +1,53 @@
+[gd_resource type="ParticleProcessMaterial" load_steps=3 format=3]
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.9529, 0.9020, 1.0000, 1, 0.7216, 0.4000, 1.0000, 0.9, 0.2275, 0.0588, 0.4314, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cores"]
+gradient = SubResource("Gradient_cores")
+width = 64
+
+[resource]
+resource_name = "dk_r_processo"
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.0
+emission_ring_radius = 4.20833
+emission_ring_inner_radius = 3.57708
+emission_shape_offset = Vector3(0, 0.05, 0)
+direction = Vector3(0, 1, 0)
+spread = 15
+flatness = 0
+initial_velocity_min = 0.4
+initial_velocity_max = 1.2
+gravity = Vector3(0, 0, 0)
+radial_accel_min = -6.73333
+radial_accel_max = -4.20833
+tangential_accel_min = 2
+tangential_accel_max = 4
+damping_min = 0.5
+damping_max = 1
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.3
+scale_max = 0.6
+color_ramp = SubResource("GradientTexture1D_cores")
+anim_speed_min = 4.8
+anim_speed_max = 4.8
+anim_offset_min = 0
+anim_offset_max = 1
+metadata/skill = "dk_r"
+metadata/quantidade = 140
+metadata/orcamento = 200
+metadata/vida_s = 0.8
+metadata/explosividade = 0
+metadata/um_tiro = false
+metadata/blend = "mix"
+metadata/sprite_modo = "billboard"
+metadata/sprite_largura_m = 9.3519
+metadata/particula_textura = "res://assets/vfx/skills/texturas/mascara_brilho_128.png"
+metadata/ancora = Vector3(0.5, 0.47, 0)
+metadata/raio_jogo_m = 4.2083
+metadata/quadro_inicio = 1
+metadata/quadros_usados = 2

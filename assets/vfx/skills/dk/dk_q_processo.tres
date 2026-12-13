@@ -1,0 +1,50 @@
+[gd_resource type="ParticleProcessMaterial" load_steps=3 format=3]
+
+[sub_resource type="Gradient" id="Gradient_cores"]
+offsets = PackedFloat32Array(0, 0.35, 1)
+colors = PackedColorArray(0.9529, 0.9020, 1.0000, 1, 0.7216, 0.4000, 1.0000, 0.9, 0.2275, 0.0588, 0.4314, 0)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_cores"]
+gradient = SubResource("Gradient_cores")
+width = 64
+
+[resource]
+resource_name = "dk_q_processo"
+emission_shape = 1
+emission_sphere_radius = 0.25
+emission_shape_offset = Vector3(0, 0.9, 0)
+direction = Vector3(0, 0, 1)
+spread = 12
+flatness = 0
+initial_velocity_min = 3
+initial_velocity_max = 7
+gravity = Vector3(0, -2, 0)
+radial_accel_min = 0
+radial_accel_max = 0
+tangential_accel_min = 0
+tangential_accel_max = 0
+damping_min = 4
+damping_max = 8
+angle_min = -180.0
+angle_max = 180.0
+scale_min = 0.12
+scale_max = 0.3
+color_ramp = SubResource("GradientTexture1D_cores")
+anim_speed_min = 1
+anim_speed_max = 1
+anim_offset_min = 0
+anim_offset_max = 0
+metadata/skill = "dk_q"
+metadata/quantidade = 35
+metadata/orcamento = 50
+metadata/vida_s = 0.4
+metadata/explosividade = 0
+metadata/um_tiro = false
+metadata/blend = "mix"
+metadata/sprite_modo = "billboard"
+metadata/sprite_largura_m = 4
+metadata/particula_textura = "res://assets/vfx/skills/texturas/mascara_brilho_128.png"
+metadata/ancora = Vector3(0.05, 0.5, 0.9)
+metadata/raio_jogo_m = 0.4167
+metadata/quadro_inicio = 0
+metadata/quadros_usados = 8
