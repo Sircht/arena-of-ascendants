@@ -91,6 +91,8 @@ func configurar(c: String, caminho := "") -> bool:
 	# a simulação manda no relógio: avançamos à mão (hitstop e congelado = avançar 0)
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
 	_ajustar_loops()
+	if bool(cfg.get("travar_raiz", true)):
+		_travar_raiz()
 	_juntar_malhas(modelo)
 	_normalizar_escala()
 	_debug = EsqueletoDebug.new()
@@ -179,6 +181,42 @@ func _ajustar_loops() -> void:
 		var an := ap.get_animation(nome)
 		var logico := _logico_de(nome)
 		an.loop_mode = Animation.LOOP_LINEAR if (logico in loops or nome in loops) else Animation.LOOP_NONE
+
+
+# Clipe com deslocamento de raiz (o quadril anda pelo chão dentro do clipe, como o dash dos GLBs
+# atuais, que avança 0,95 a 1,4 m) faz o boneco sair de cima da posição da simulação: a barra de
+# vida e a seta, presas à simulação, ficam para trás. Aqui o quadril fica parado no chão (só o
+# sobe-e-desce continua) e quem anda é sempre a simulação. Desligar: "travar_raiz": false no JSON.
+func _travar_raiz() -> void:
+	var sk := _achar_esqueleto(modelo)
+	if sk == null:
+		return
+	for nome in ap.get_animation_list():
+		var an := ap.get_animation(nome)
+		if an.has_meta("raiz_travada"):
+			continue   # a animação é compartilhada entre bonecos do mesmo GLB: trava uma vez só
+		an.set_meta("raiz_travada", true)
+		for t in an.get_track_count():
+			if an.track_get_type(t) != Animation.TYPE_POSITION_3D:
+				continue
+			var caminho := an.track_get_path(t)
+			var osso := sk.find_bone(caminho.get_concatenated_subnames())
+			if osso < 0 or sk.get_bone_parent(osso) >= 0:
+				continue   # só o osso raiz do esqueleto (quadril)
+			var repouso := sk.get_bone_rest(osso).origin
+			for k in an.track_get_key_count(t):
+				var v: Vector3 = an.track_get_key_value(t, k)
+				an.track_set_key_value(t, k, Vector3(repouso.x, v.y, repouso.z))
+
+
+func _achar_esqueleto(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var r := _achar_esqueleto(c)
+		if r != null:
+			return r
+	return null
 
 
 # nome lógico de um clipe (o inverso de "clipes"): "Valeron_Run" -> "run"
