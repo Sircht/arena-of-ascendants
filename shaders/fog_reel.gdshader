@@ -14,10 +14,26 @@ uniform float tirar_cor = 0.66;                   // força total: tira 85% da s
 uniform vec3 tinta = vec3(0.06, 0.08, 0.16);       // leve tom azul-noite
 uniform float pontos_passo = 10.0;                 // distância entre os pontos da trama (px de tela)
 uniform float pontos_raio = 1.35;                  // raio de cada ponto (px)
-uniform float pontos_forca = 0.2;                // quanto cada ponto escurece
+uniform float pontos_forca = 0.0;                // quanto cada ponto escurece (0 = sem trama; era 0,2: "pontilhado")
+uniform float suave = 1.0;                        // raio do desfoque da máscara, em células (1 célula = 1,5 m)
+uniform float ondula = 0.3;                       // borda viva: quanto a borda ondula (células)
+uniform float ondula_vel = 0.35;                  // velocidade da ondulação
 
 void fragment() {
-	float k = clamp(texture(fog_tex, UV).a / alfa_max, 0.0, 1.0);
+	// máscara de células (1,5 m) suavizada: filtro tenda 3x3 sobre a textura já filtrada
+	// em linear = borda redonda e macia, sem degraus de célula. Custo: 9 leituras por pixel.
+	vec2 tx = 1.0 / vec2(textureSize(fog_tex, 0));
+	vec2 uv = UV + ondula * tx * vec2(sin(UV.y * 37.0 + TIME * ondula_vel * 6.2832),
+		cos(UV.x * 29.0 - TIME * ondula_vel * 5.1));
+	float a = 0.0;
+	for (int y = -1; y <= 1; y++) {
+		for (int x = -1; x <= 1; x++) {
+			float w = (2.0 - abs(float(x))) * (2.0 - abs(float(y)));
+			a += texture(fog_tex, uv + vec2(float(x), float(y)) * tx * suave).a * w;
+		}
+	}
+	a /= 16.0;
+	float k = smoothstep(0.0, 1.0, clamp(a / alfa_max, 0.0, 1.0));
 	vec3 cor = texture(tela, SCREEN_UV).rgb;
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(cor, vec3(cinza), tirar_cor * k);

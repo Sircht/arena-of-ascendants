@@ -1,0 +1,16 @@
+{
+	"_leia": "Chat com abas (rede/chat.gd). Tudo que é número do chat fica aqui. limite_caracteres = tamanho máximo de uma mensagem. balde_* = antispam por jogador: cabe balde_capacidade mensagens seguidas e volta 1 a cada balde_recarga_s. repetida_janela_s = mesma mensagem (normalizada) dentro dessa janela é bloqueada. infracoes_para_silenciar dentro de infracoes_janela_s silencia por silencio_inicial_s, dobrando a cada vez até silencio_max_s. historico_max = mensagens guardadas no anfitrião; historico_ao_entrar = quantas quem entra recebe. maiusculas_frac = acima disso (e com mais de 8 letras) a mensagem vira minúscula. repeticao_letras_max = kkkkkkk vira kkkk. palavras_bloqueadas = raízes já normalizadas (minúsculas, sem acento, sem números de disfarce); a palavra inteira vira asteriscos.",
+	"limite_caracteres": 100,
+	"balde_capacidade": 5,
+	"balde_recarga_s": 2.0,
+	"repetida_janela_s": 15.0,
+	"infracoes_para_silenciar": 3,
+	"infracoes_janela_s": 30.0,
+	"silencio_inicial_s": 30.0,
+	"silencio_max_s": 300.0,
+	"historico_max": 100,
+	"historico_ao_entrar": 20,
+	"maiusculas_frac": 0.7,
+	"repeticao_letras_max": 4,
+	"palavras_bloqueadas": ["porra", "caralho", "merda", "puta", "fdp", "vsf", "arrombado", "viado", "fuck", "shit", "bitch", "nigger", "faggot"]
+}
