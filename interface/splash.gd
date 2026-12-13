@@ -18,6 +18,57 @@ const QUOTE := {
 }
 
 
+static var _arte_rework := {}
+static var _splash_rework := {}
+
+## Rework dos personagens: selecao.png e o recorte com alfa do heroi e
+## splash_rework.jpg e a arte cheia do Chat, usada como fundo da
+## apresentacao em lobby, draft, herois e VS.
+static func arte_rework(g, cls: String) -> Texture2D:
+	if not _arte_rework.has(cls):
+		var path := "res://assets/%s/selecao.png" % cls
+		_arte_rework[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
+	return _arte_rework[cls]
+
+
+static func splash_rework(g, cls: String) -> Texture2D:
+	if not _splash_rework.has(cls):
+		var path := "res://assets/%s/splash_rework.jpg" % cls
+		_splash_rework[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
+	return _splash_rework[cls]
+
+
+static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0) -> bool:
+	var art := arte_rework(g, cls)
+	if art == null or h <= 1.0:
+		return false
+	var w := h * float(art.get_width()) / float(art.get_height())
+	var col: Color = UI.CLS_COL.get(cls, GOLD)
+	# splash cheia atras, esmaecida e com moldura dourada fina
+	var splash := splash_rework(g, cls)
+	if splash != null:
+		var sh := h * 1.02
+		var sw := sh * 0.75
+		var srect := Rect2(cx - sw * 0.5, foot - sh, sw, sh)
+		g.draw_texture_rect(splash, srect, false, Color(1, 1, 1, 0.42 * alpha))
+		g.draw_rect(srect, Color(0.03, 0.04, 0.10, 0.28 * alpha))
+		g.draw_rect(srect, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * alpha), false, 2.0)
+	# aura curta atras do corpo: separa do fundo sem virar borrao colorido
+	for k in range(4):
+		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.34 - k * 0.045), Color(col.r, col.g, col.b, (0.035 + k * 0.018) * alpha))
+	var rect := Rect2(cx - w * 0.5, foot - h, w, h)
+	if flip:
+		g.draw_set_transform(Vector2(cx, foot), 0.0, Vector2(-1.0, 1.0))
+		rect.position.x = -w * 0.5
+		rect.position.y = -h
+	g.draw_texture_rect(art, rect, false, Color(1, 1, 1, alpha))
+	if flash > 0.0:
+		g.draw_texture_rect(art, rect, false, Color(3, 3, 3, flash * alpha))
+	if flip:
+		g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	return true
+
+
 static func ease_out(x: float) -> float:
 	x = clampf(x, 0.0, 1.0)
 	return 1.0 - pow(1.0 - x, 3.0)
@@ -81,20 +132,12 @@ static func draw_side(g, cls: String, side: int, t: float, pname: String, title:
 	# personagem: entra com "pop", depois respira
 	var pop := back_out((t - 0.12) / 0.45)
 	if pop > 0.0:
-		var nm: String = POSE[cls]
-		var h: float = POSE_H[cls] * pop
+		var h: float = 330.0 * pop
 		var bob := sin(t * 2.4) * 4.0
-		var foot := 430.0 + bob
-		var flip := side == 1
-		# sombra colorida (contorno/brilho) atrás do personagem
-		var glow := Color(col.r * 1.6, col.g * 1.6, col.b * 1.6, 0.55)
-		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
-			g.draw_spr(cls, nm, cx + d.x, foot + d.y, h, flip, glow)
-		g.draw_spr(cls, nm, cx, foot, h, flip, Color.WHITE)
-		# clarão branco no momento em que aparece
+		var foot := 452.0 + bob
 		var fl := maxf(0.0, 1.0 - (t - 0.12) / 0.25)
-		if fl > 0.0:
-			g.draw_spr(cls, nm, cx, foot, h, flip, Color(3, 3, 3, fl))
+		if not draw_rework(g, cls, cx, foot, h, side == 1, 1.0, fl):
+			g.draw_spr(cls, POSE[cls], cx, foot, POSE_H[cls] * pop, side == 1, Color.WHITE)
 	# textos: nome do herói, classe, título do jogador e frase
 	var tx := ease_out((t - 0.3) / 0.35)
 	if tx > 0.0:

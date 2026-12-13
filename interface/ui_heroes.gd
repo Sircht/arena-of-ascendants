@@ -322,12 +322,13 @@ static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2
 	var foot := 366.0
 	g.draw_set_transform(Vector2(372, foot), 0.0, Vector2(1.0, 0.24))
 	g.draw_circle(Vector2.ZERO, 110.0, Color(0, 0, 0, 0.5))
-	g.draw_arc(Vector2.ZERO, 124.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.55), 4.0)
+	g.draw_arc(Vector2.ZERO, 124.0, 0.0, TAU, 64, Color(0.94, 0.7, 0.29, 0.65), 3.0)
+	g.draw_arc(Vector2.ZERO, 112.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.55), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	var a := current_anim(g)
 	var frame := current_frame(g)
 	var pop := SPL.back_out(g.gal_pop / 0.35)
-	var h: float = 172.0 * pop * fit_scale(g, cls, a) * (1.06 if cls == "brom" else 1.0)
+	var h: float = 205.0 * pop * fit_scale(g, cls, a) * (1.06 if cls == "brom" else 1.0)
 	var bob := sin(t * 2.2) * 3.0 if a == "idle" else 0.0
 	var dx := 0.0
 	if a == "run":

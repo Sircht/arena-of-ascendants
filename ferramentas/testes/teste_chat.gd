@@ -5,6 +5,7 @@ extends RefCounted
 # grito e kkkk, histórico de quem entra sem segredo dos outros. Devolve a lista de problemas.
 
 const CHAT := preload("res://rede/chat.gd")
+const UICHAT := preload("res://interface/ui_chat.gd")
 
 
 static func rodar(sim = null) -> Array:
@@ -117,8 +118,144 @@ static func rodar(sim = null) -> Array:
 		if m.has("todos") or m.has("para"):
 			falha.call("histórico público mostra campos internos")
 	if not aviso.ok or not viu_aviso:
-		falha.call("aviso para todos sumiu do histórico de quem entra")
+		falha.call("aviso para todos sumiu do histórico de quem entra")	# guild: só mesma guild recebe, sem guild avisa, histórico não vaza
+	var JG := {1: {"n": "Host", "team": 0, "guild": "Ascendentes"}, 2: {"n": "Ana", "team": 1, "guild": "ascendentes"},
+		3: {"n": "Bia", "team": 0, "guild": "Outra"}, 4: {"n": "Caio", "team": 1, "guild": ""}}
+	var cg = CHAT.new()
+	r = cg.receber(1, "guild", "reunião hoje", "", JG, 0.0)
+	if not r.ok or r.para.size() != 2 or not (2 in r.para) or 3 in r.para or 4 in r.para:
+		falha.call("guild vazou ou não chegou na mesma guild: %s" % [r.get("para")])
+	if cg.receber(4, "guild", "oi", "", JG, 3.0).ok:
+		falha.call("quem não tem guild falou no canal guild")
+	var hg: Array = cg.historico_para(3, 0, "Outra")
+	for m in hg:
+		if m.c == "guild":
+			falha.call("histórico entregou guild alheia")
+	if cg.historico_para(2, 1, "Ascendentes").size() != 1:
+		falha.call("membro não viu histórico da própria guild")
+	# interface: /p equipe, /g guild, /w sussurro, aliases sem conflito
+	var a: Dictionary = UICHAT.analisar("/p vai pela esquerda", "geral")
+	if not a.ok or a.canal != "equipe" or a.texto != "vai pela esquerda":
+		falha.call("comando /p não virou equipe")
+	a = UICHAT.analisar("/g reunião hoje", "geral")
+	if not a.ok or a.canal != "guild" or a.texto != "reunião hoje":
+		falha.call("comando /g não virou guild")
+	for alias in ["/party oi", "/equipe oi", "/e oi"]:
+		if UICHAT.analisar(alias, "geral").canal != "equipe":
+			falha.call("alias de equipe quebrou: %s" % alias)
+	for alias in ["/guild oi", "/guilda oi"]:
+		if UICHAT.analisar(alias, "geral").canal != "guild":
+			falha.call("alias de guild quebrou: %s" % alias)
+	for alias in ["/geral oi", "/all oi"]:
+		if UICHAT.analisar(alias, "equipe").canal != "geral":
+			falha.call("alias de geral quebrou: %s" % alias)
+	if UICHAT.analisar("/p", "geral").ok or UICHAT.analisar("/g", "geral").ok:
+		falha.call("comando sem mensagem passou")
+	a = UICHAT.analisar("/w Ana psiu aqui", "geral")
+	if not a.ok or a.canal != "sussurro" or a.alvo != "Ana" or a.texto != "psiu aqui":
+		falha.call("comando /w não separou alvo e texto")
+	a = UICHAT.analisar("oi time", "equipe")
+	if not a.ok or a.canal != "equipe":
+		falha.call("texto sem comando não usou a aba atual")
+	if UICHAT.analisar("/w Ana", "geral").ok or UICHAT.analisar("/x oi", "geral").ok:
+		falha.call("comando inválido passou na interface")
+	if UICHAT.CANAIS != ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]:
+		falha.call("abas fora da ordem combinada")
+	if not UICHAT.linha({"c": "combate", "a": "", "x": "Ana abateu Bia."}).begins_with("[Combate]"):
+		falha.call("linha de combate sem prefixo")
+	# configurações estilo Albion: valores inválidos voltam ao seguro e persistem em settings
+	var falso = RefCounted.new()
+	falso.set_meta("x", 1)
+	var cfg := UICHAT.cfg(null)
+	if cfg.chat_tamanho != "normal" or cfg.chat_canais.size() != 6:
+		falha.call("config padrão do chat quebrada")
+	if cfg.chat_fonte_pct != 100 or cfg.chat_opacidade != 0.9 or cfg.chat_linhas != 7:
+		falha.call("sliders do chat fora do padrão")
+	var cfg_slider := UICHAT.cfg({"settings": {"chat_fonte_pct": 999, "chat_opacidade": 0.03, "chat_linhas": 99}})
+	if cfg_slider.chat_fonte_pct != 140 or cfg_slider.chat_opacidade != 0.4 or cfg_slider.chat_linhas != 12:
+		falha.call("sliders do chat não limitaram valores")
+	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai", "t": 65}, true, true) != "[1:05] [Equipe] Ana: vai":
+		falha.call("horário e prefixo configuráveis não entraram na linha")
+	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai"}, false, false) != "Ana: vai":
+		falha.call("desligar prefixo não limpou a linha")
+	# janela ajustável: limites, esquerda/direita ancoradas e conta do arrasto
+	var cfg_r := UICHAT.cfg({"settings": {"chat_largura": 9999, "chat_altura": 10}})
+	if cfg_r.chat_largura != 620 or cfg_r.chat_altura != 120:
+		falha.call("resize não limitou largura/altura")
+	var painel_e := UICHAT.painel_partida({"settings": {"chat_largura": 560, "chat_altura": 280, "chat_posicao": "esquerda"}})
+	if painel_e.position.x != 12.0 or painel_e.size != Vector2(560, 280) or painel_e.end.y != 546.0:
+		falha.call("painel esquerda redimensionado errado: %s" % painel_e)
+	var painel_d := UICHAT.painel_partida({"settings": {"chat_largura": 560, "chat_altura": 280, "chat_posicao": "direita"}})
+	if painel_d.end.x != 948.0 or painel_d.size != Vector2(560, 280):
+		falha.call("painel direita redimensionado errado: %s" % painel_d)
+	if UICHAT.novo_tamanho(painel_e, Vector2(2000, -500), true, "canto") != Vector2(620, 320):
+		falha.call("arrasto canto esquerda não limitou no máximo")
+	if UICHAT.novo_tamanho(painel_d, Vector2(900, 540), false, "canto") != Vector2(300, 120):
+		falha.call("arrasto canto direita não limitou no mínimo")
+	if UICHAT.zona_resize({"settings": {"chat_posicao": "esquerda"}}, painel_e, Vector2(painel_e.end.x, painel_e.position.y)) != "canto":
+		falha.call("canto de dentro não virou zona de resize")
+	if UICHAT.zona_resize({"settings": {"chat_posicao": "direita"}}, painel_d, Vector2(painel_d.position.x, painel_d.position.y + 60)) != "lado":
+		falha.call("borda de dentro direita não virou zona de resize")
+	# fechado some 100%: sem fade parcial, sem hover, só Enter abre e Esc fecha
+	if UICHAT.visivel({"chat_open": false, "chat_config_open": false}):
+		falha.call("chat fechado continuou visível")
+	if not UICHAT.visivel({"chat_open": true, "chat_config_open": false}):
+		falha.call("chat aberto pelo Enter não ficou visível")
+	if UICHAT.fator_fade(0, 0.9, 0.0, false) != 0.0 or UICHAT.fator_fade(30, 0.9, 999.0, false) != 0.0:
+		falha.call("chat fechado não sumiu 100%")
+	if UICHAT.fator_fade(0, 0.0, 999.0, true) != 1.0:
+		falha.call("chat aberto não voltou 100%")
+	if UICHAT.clique({"chat_open": false, "chat_config_open": false, "settings": {}}, painel_e, painel_e.get_center()):
+		falha.call("chat fechado consumiu clique invisível")
+	if UICHAT.roda({"chat_open": false, "chat_config_open": false, "chat_scroll": 0}, painel_e, painel_e.get_center(), 1):
+		falha.call("chat fechado consumiu roda invisível")
+	for canal in ["geral", "equipe", "guild", "sussurro"]:
+		if not UICHAT.deve_avisar(canal):
+			falha.call("mensagem de jogador não avisaria fechado: " + canal)
+	for canal in ["sistema", "combate"]:
+		if UICHAT.deve_avisar(canal):
+			falha.call("canal automático poluiria fechado: " + canal)
+	if UICHAT.aviso_alpha(4.0) != 1.0 or UICHAT.aviso_alpha(0.3) != 0.5 or UICHAT.aviso_alpha(0.0) != 0.0:
+		falha.call("aviso discreto fora da curva")
 	if sim != null and sim.get("net") != null:
+		var guarda_chat := [sim.chat_open, sim.chat_config_open, sim.chat_tab, sim.chat_ultimo_id,
+			sim.chat_nao_lidas.duplicate(), sim.chat_historico_visto, sim.chat_aviso_msg.duplicate(),
+			sim.chat_aviso_ate, sim.net.chat_msgs.duplicate(true), sim.f_name]
+		sim.chat_open = false
+		sim.chat_config_open = false
+		sim.chat_tab = "geral"
+		sim.chat_nao_lidas = {}
+		sim.chat_historico_visto = false
+		sim.chat_aviso_msg = {}
+		sim.chat_aviso_ate = 0.0
+		sim.f_name = "Saint"
+		sim.net.chat_msgs = [{"id": 10, "c": "equipe", "a": "Mira", "x": "histórico antigo"}]
+		UICHAT.atualizar_nao_lidas(sim)
+		if not sim.chat_aviso_msg.is_empty() or not sim.chat_nao_lidas.is_empty():
+			falha.call("histórico antigo virou aviso ou não lida")
+		sim.net.chat_msgs.append({"id": 11, "c": "equipe", "a": "Mira", "x": "cobre a ponte"})
+		UICHAT.atualizar_nao_lidas(sim)
+		if str(sim.chat_aviso_msg.get("x", "")) != "cobre a ponte" or int(sim.chat_nao_lidas.get("equipe", 0)) != 1:
+			falha.call("mensagem nova fechada não virou aviso discreto e não lida")
+		sim.net.chat_msgs.append({"id": 12, "c": "combate", "a": "", "x": "Mira abateu Caio"})
+		UICHAT.atualizar_nao_lidas(sim)
+		if str(sim.chat_aviso_msg.get("x", "")) != "cobre a ponte":
+			falha.call("combate substituiu aviso de jogador")
+		sim.chat_open = guarda_chat[0]
+		sim.chat_config_open = guarda_chat[1]
+		sim.chat_tab = guarda_chat[2]
+		sim.chat_ultimo_id = guarda_chat[3]
+		sim.chat_nao_lidas = guarda_chat[4]
+		sim.chat_historico_visto = guarda_chat[5]
+		sim.chat_aviso_msg = guarda_chat[6]
+		sim.chat_aviso_ate = guarda_chat[7]
+		sim.net.chat_msgs = guarda_chat[8]
+		sim.f_name = guarda_chat[9]
+	# quininha não fica embaixo da engrenagem em nenhum dos lados
+	if UICHAT.engrenagem_rect(painel_e, true).end.x > painel_e.end.x - 24.0:
+		falha.call("engrenagem cobriu a quininha da esquerda")
+	if UICHAT.engrenagem_rect(painel_d, false).position.x < painel_d.position.x + 24.0:
+		falha.call("engrenagem cobriu a quininha da direita")	if sim != null and sim.get("net") != null:
 		_testar_rede(sim.net, falha)
 	print("   chat: canais, antispam, filtro e histórico, ok = %s" % problemas.is_empty())
 	return problemas

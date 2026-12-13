@@ -3,7 +3,7 @@ extends RefCounted
 # Usa a simulação de ferramentas/testar.gd. Cada teste cria lutadores novos, perto um do outro e de times diferentes.
 # Devolve a lista de problemas (vazia = tudo certo).
 
-const GUARDAR := ["P", "mode", "mstats", "combo_n", "combo_left", "best_combo", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit"]
+const GUARDAR := ["P", "mode", "mstats", "combo_n", "combo_left", "best_combo", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "txt"]
 
 
 static func rodar(sim) -> Array:
@@ -279,6 +279,74 @@ static func rodar(sim) -> Array:
 	if b.cold <= 0.0:
 		falha.call("zona de gelo não deu Frio")
 	sim.areas = areas_salvas
+
+	# números de dano: mesma fonte soma na janela curta, fontes diferentes empilham
+	# em vagas separadas, crítico sai no próprio número e a fonte tem teto
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	var numeros_dano = sim.settings.get("numeros_dano", true)
+	sim.settings["numeros_dano"] = true
+	sim.txt = []
+	sim.gtime = 500.0
+	sim.dmg(b, 60.0, a, {"src": "b"})
+	sim.gtime += 0.2
+	sim.dmg(b, 70.0, a, {"src": "b"})
+	if sim.txt.size() != 1 or str(sim.txt[0]["s"]) != "130":
+		falha.call("números: mesma fonte não somou (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
+	sim.dmg(b, 180.0, a, {"src": "q"})
+	var outro = sim.make_fighter("war", sim.CENTER.x - 60.0, false)
+	outro.team = 0
+	outro.mods = {}
+	sim.P.append(outro)
+	sim.dmg(b, 80.0, outro, {"src": "b"})
+	if sim.txt.size() != 3:
+		falha.call("números: fontes diferentes não empilharam (ficou %d)" % sim.txt.size())
+	else:
+		var vagas := {}
+		for tx in sim.txt:
+			vagas[int(tx["slot"])] = Vector2(float(tx["ox"]), float(tx["oy"]))
+		if vagas.size() != 3:
+			falha.call("números: vagas repetidas %s" % str(vagas.keys()))
+		var pts := vagas.values()
+		for i in range(pts.size()):
+			for j in range(i + 1, pts.size()):
+				if absf(pts[i].x - pts[j].x) < 50.0 and absf(pts[i].y - pts[j].y) < 34.0:
+					falha.call("números: vagas sobrepostas %s e %s" % [str(pts[i]), str(pts[j])])
+		if int(sim.txt[1]["sz"]) > 24 or not str(sim.txt[1]["s"]).ends_with("!"):
+			falha.call("números: golpe grande fora da escala (%s, fonte %d)" % [str(sim.txt[1]["s"]), int(sim.txt[1]["sz"])])
+	# fora da janela, a mesma fonte vira número novo (os velhos já expiraram)
+	for tx in sim.txt:
+		tx["t"] = float(tx["t"]) - 1.0
+	sim.txt = sim.txt.filter(func(tx): return float(tx["t"]) > 0.0)
+	sim.gtime += 0.6
+	sim.dmg(b, 60.0, a, {"src": "b"})
+	if sim.txt.size() != 1 or str(sim.txt[0]["s"]) != "60":
+		falha.call("números: fora da janela não abriu número novo (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
+	# crítico: um número só, marcado, sem texto solto, maior que o comum e com teto
+	sim.txt = []
+	a.mods = {"critico": 1.0}
+	var res_crit: Dictionary = sim.dmg(b, 100.0, a, {"src": "b"})
+	a.mods = {}
+	if not bool(res_crit.get("critico", false)) or sim.txt.size() != 1 or not bool(sim.txt[0].get("critico", false)):
+		falha.call("números: crítico não veio marcado no número (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
+	elif str(sim.txt[0]["s"]) != "180!" or int(sim.txt[0]["sz"]) < 22 or int(sim.txt[0]["sz"]) > 28:
+		falha.call("números: crítico fora da escala (%s, fonte %d)" % [str(sim.txt[0]["s"]), int(sim.txt[0]["sz"])])
+	# grade cheia: no máximo 6 números por alvo, vagas únicas, cura não soma com dano
+	sim.txt = []
+	for i in range(8):
+		sim.ft(b, str(50 + i), Color.WHITE, 34, 0.9, {"fonte": "teste%d" % i})
+	sim.ft(b, "+40", Color(0.5, 1, 0.6), 15, 0.8, {"fonte": "teste7"})
+	var vagas2 := {}
+	for tx in sim.txt:
+		vagas2[int(tx["slot"])] = true
+		if int(tx["sz"]) > 24:
+			falha.call("números: fonte passou do teto (%d)" % int(tx["sz"]))
+	if sim.txt.size() != 6 or vagas2.size() != 6:
+		falha.call("números: grade passou de 6 ou repetiu vaga (%d números, %d vagas)" % [sim.txt.size(), vagas2.size()])
+	sim.settings["numeros_dano"] = numeros_dano
+	sim.txt = []
 
 	# restaura o estado global
 	for k in GUARDAR:

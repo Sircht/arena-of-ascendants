@@ -49,6 +49,7 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const UILAN := preload("res://interface/ui_lan.gd")
+const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
 const MUS := preload("res://nucleo/musica.gd")
@@ -255,6 +256,8 @@ var cloud_img: Image
 var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
+var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
+var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
 var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em px (24 px/m); o mapa base (arena3d/) ajusta para 90x64 m
 const SPAWN3D := 384.0
 # caixas de texto nativas (login e chat) numa camada de interface fixa
@@ -262,6 +265,18 @@ var ui_layer: CanvasLayer
 var le_fields: Array = []
 var le_chat: LineEdit
 var chat_open := false
+var chat_config_open := false
+var chat_slider_ativo := ""
+var chat_resize_ativo := ""
+var chat_ultima_atividade := 0.0
+var chat_historico_visto := false   # histórico antigo não vira aviso de mensagem nova
+var chat_aviso_msg := {}            # última mensagem de jogador com o chat fechado
+var chat_aviso_ate := 0.0           # quando o aviso de uma linha some
+var chat_tab := "geral"
+var chat_scroll := 0
+var chat_nao_lidas := {}
+var chat_ultimo_id := 0
+var chat_alvo := ""
 var bot_reply_t := 0.0
 const SAY_TIME := 4.5
 const BOT_REPLIES := ["gg", "só isso?", "kkkkk", "vem!", "boa sorte", "tá com medo?", "foi sorte", "agora é sério", "ok ok", "..."]
@@ -371,13 +386,16 @@ func _ready() -> void:
 	add_child(net)
 	fx = FX.new()
 	setup_cursors()
-	bg_tex = load("res://assets/arena/ilha.png")
-	CH.clear(self)
-	CH.load_pngs(self)
+	if not render3d:
+		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
+		# isso aqui era parte da travada ao entrar na partida.
+		bg_tex = load("res://assets/arena/ilha.png")
+		CH.clear(self)
+		CH.load_pngs(self)
+		load_sky()
+		load_props()
 	logo_tex = load_png("res://assets/logo/logo.png")
 	marca_tex = load_png("res://assets/logo/marca.png")
-	load_sky()
-	load_props()
 	var cerr := load_cards()
 	if cerr != "":
 		push_warning(cerr)
@@ -1189,6 +1207,8 @@ func step_ffa(dt: float) -> void:
 	if bool(eventos.get("aviso", false)):
 		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
 		sfx.play("zona_aviso", -2.0)
+		if not net.is_client_match():
+			net.add_chat("", "A zona vai fechar.", "sistema")
 	if bool(eventos.get("pulso_fase", false)):
 		sfx.play("zona_aviso", -10.0)
 	if bool(eventos.get("comecou", false)) and not snd_zona_fechando:
@@ -2010,7 +2030,8 @@ func build_text_inputs() -> void:
 		style_le(le, 18, false)
 		le.max_length = 16 if i == 0 else 32
 		le.secret = i > 0
-		le.placeholder_text = ["seu nome de herói", "sua senha", "a mesma senha de novo"][i]
+		le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # placeholder já traduzido por IDIOMA.t
+		le.placeholder_text = UI.IDIOMA.t(["seu nome de herói", "sua senha", "a mesma senha de novo"][i])
 		var r := field_rect(i)
 		le.position = r.position + Vector2(44, 2)
 		le.size = r.size - Vector2(50, 4)
@@ -2022,10 +2043,11 @@ func build_text_inputs() -> void:
 	le_fields[0].text = f_name
 	le_chat = LineEdit.new()
 	style_le(le_chat, 15, true)
-	le_chat.max_length = 80
-	le_chat.placeholder_text = "Mensagem... ENTER envia, ESC cancela"
-	le_chat.position = Vector2(250, 448)
-	le_chat.size = Vector2(460, 34)
+	le_chat.max_length = 100
+	le_chat.placeholder_text = UICHAT.placeholder(self)
+	var entrada := UICHAT.entrada_rect(UICHAT.painel_partida(self))
+	le_chat.position = entrada.position
+	le_chat.size = entrada.size
 	le_chat.text_submitted.connect(_on_chat_submit)
 	le_chat.visible = false
 	ui_layer.add_child(le_chat)
@@ -2093,42 +2115,78 @@ func update_pass_hint() -> void:
 	if le_fields.size() < 2:
 		return
 	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else UI.IDIOMA.t("sua senha")
 
 
 func is_remembered(n: String) -> bool:
 	return accounts != null and n.strip_edges() != "" and ACC.key_of(accounts.remembered_user()) == ACC.key_of(n)
 
 
-func open_chat() -> void:
+func chat_painel() -> Rect2:
+	return UICHAT.painel_lobby(self) if state == "hub" and lan_open else UICHAT.painel_partida(self)
+
+
+func open_chat(canal := "") -> void:
+	UICHAT.tocar(self)
+	chat_config_open = false
+	chat_aviso_msg = {}
+	chat_aviso_ate = 0.0
+	UICHAT.selecionar(self, canal if canal != "" else chat_tab)
 	chat_open = true
+	chat_scroll = 0
 	if P.size() > 0:
 		P[0].aim = ""
 	le_chat.text = ""
+	le_chat.placeholder_text = UICHAT.placeholder(self)
+	UICHAT.aplicar_layout(self)
 	le_chat.visible = true
 	le_chat.grab_focus()
 
 
 func close_chat() -> void:
 	chat_open = false
-	le_chat.visible = false
-	le_chat.release_focus()
+	chat_config_open = false
+	chat_slider_ativo = ""
+	chat_resize_ativo = ""
+	chat_aviso_msg = {}
+	chat_aviso_ate = 0.0
+	if le_chat != null:
+		le_chat.visible = false
+		le_chat.release_focus()
 
 
 func _on_chat_submit(t: String) -> void:
-	var msg_txt := t.strip_edges()
-	close_chat()
-	if net.playing() and state in ["vs", "play", "over"]:
-		net.send_chat(msg_txt)
+	UICHAT.tocar(self)
+	var analise: Dictionary = UICHAT.analisar(t, chat_tab, chat_alvo)
+	if not analise.get("ok", false):
+		if str(analise.get("erro", "")) != "":
+			net.add_chat("", str(analise["erro"]), "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
+			UICHAT.selecionar(self, "sistema")
+			le_chat.grab_focus()
 		return
-	if state == "hub" and msg_txt != "":
+	var canal := str(analise["canal"])
+	var alvo := str(analise.get("alvo", ""))
+	var msg_txt := str(analise["texto"])
+	UICHAT.selecionar(self, canal)
+	if canal == "sussurro":
+		chat_alvo = alvo
+	var na_sala: bool = state == "hub" and lan_open
+	if not na_sala:
+		close_chat()
+	else:
+		le_chat.text = ""
+		le_chat.grab_focus()
+	if net.playing() or (na_sala and net.role != ""):
+		net.send_chat(msg_txt, canal, alvo)
+		return
+	if state == "hub" and not na_sala:
 		UIH.UICITY.on_chat(self, msg_txt)
 		return
-	if msg_txt == "" or P.size() < 2:
-		return
-	say(P[0], msg_txt)
-	if randf() < 0.6:
-		bot_reply_t = randf_range(0.8, 1.8)
+	net.chat_local_jogador(canal, msg_txt, alvo, f_name if f_name != "" else "Você", P[0].team if P.size() > 0 else -1)
+	if canal == "geral" and P.size() >= 2:
+		say(P[0], msg_txt)
+		if randf() < 0.6:
+			bot_reply_t = randf_range(0.8, 1.8)
 
 
 func say(m: Fighter, t: String) -> void:
@@ -2635,7 +2693,11 @@ func draw_cast_shadow(tex: Texture2D, foot: Vector2, sz: Vector2, flip: bool, al
 func draw_bg(dim: float) -> void:
 	draw_sky(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if bg_tex != null:
+	# variação recomendada do menu: arena celestial do Chat; partida segue com ilha própria
+	var fundo_menu: Texture2D = ui_tex("res://assets/ui/fundo_menu_arena.png")
+	if fundo_menu != null:
+		draw_texture_rect(fundo_menu, Rect2(-40, -20, 1040, 640), false)
+	elif bg_tex != null:
 		draw_texture_rect(bg_tex, Rect2(-40, 20, 1040, 585), false)
 	if dim > 0.0:
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.02, 0.06, dim))
@@ -2807,13 +2869,27 @@ func head(x: float, y: float, up_px: float) -> Vector2:
 	return transform * Vector2(x, y - up_px)
 
 
-# Pivô do corpo, independente da orientação, arma ou quadro da animação.
+# Barra colada no eixo do tronco animado. Sem pose 3D, volta ao pivô da simulação.
 func ancora_vida(m: Fighter) -> Vector2:
+	if render3d and ancora_pose.is_valid():
+		var a: Vector2 = ancora_pose.call(m)
+		if a.is_finite():
+			return a
 	if render3d and proj3d.is_valid():
 		# Mesmo salto de _sincronizar_corpo. Folga fixa para os marcadores sob a barra.
 		var altura_m := (78.0 * 0.78 + m.z * 0.6) / 24.0
-		return _hud_3d(m.x, m.y, altura_m) + Vector2.UP * 18.0
+		# sprite billboard fica mais alto na tela que o corpo 3D achatado a 75 graus
+		var folga := 30.0 if m.cls in ["arc", "mag"] else 10.0
+		return _hud_3d(m.x, m.y, altura_m) + Vector2.UP * folga
 	return head(m.x, m.y, 78.0 + m.z)
+
+
+func centro_visual(m: Fighter) -> Vector2:
+	if render3d and centro_pose.is_valid():
+		var c: Vector2 = centro_pose.call(m)
+		if c.is_finite():
+			return c
+	return Vector2(m.x, m.y)
 
 
 func screen_begin() -> void:
@@ -2889,9 +2965,78 @@ func foe(m: Fighter) -> Fighter:
 			return o
 	return m
 
-func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> void:
-	txt.append({"x": t.x + randf_range(-14.0, 14.0), "y": t.y - 50.0, "gy": t.y, "s": s, "c": c, "t": life, "life": life,
-		"sz": sz, "vx": randf_range(-40.0, 40.0), "vy": -90.0 - sz * 2.0})
+# Texto flutuante sobre o lutador. meta (opcional): "fonte" identifica quem causou
+# (atacante + habilidade, montado em combate/impacto.gd) e "critico" marca o crítico.
+# Números do mesmo alvo e da mesma fonte somam numa janela curta (0,30 s entre golpes,
+# 0,55 s desde o primeiro). Fontes diferentes ocupam vagas fixas em grade de tela
+# (3 colunas x 2 linhas, no máximo 6 por alvo), então não se sobrepõem nem com zoom.
+func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8, meta: Dictionary = {}) -> void:
+	var centro := centro_visual(t)
+	if not is_finite(centro.x) or not is_finite(centro.y):
+		centro = Vector2(t.x, t.y)
+	var numero := s.trim_suffix("!").is_valid_int() or (s.begins_with("+") and s.substr(1).is_valid_int())
+	var critico := numero and bool(meta.get("critico", false))
+	var sinal := "+" if s.begins_with("+") else ""
+	var fonte := str(meta.get("fonte", str(c)))
+	if numero:
+		sz = clampi(sz, 14, 28 if critico else 24)
+		for tx in txt:
+			if tx.get("dono", 0) != t.get_instance_id() or not tx.get("numero", false):
+				continue
+			var nasc := float(tx.get("nasc", gtime - (float(tx.get("life", life)) - float(tx["t"]))))
+			var ultimo := float(tx.get("ultimo", nasc))
+			if str(tx.get("fonte", "")) != fonte or bool(tx.get("critico", false)) != critico or str(tx.get("sinal", "")) != sinal:
+				continue
+			if gtime - ultimo > 0.30 or gtime - nasc > 0.55:
+				continue
+			var total := int(str(tx["s"]).trim_prefix("+").trim_suffix("!")) + int(s.trim_prefix("+").trim_suffix("!"))
+			var exclamacao := critico or (sinal == "" and total >= 180) or s.ends_with("!") or str(tx["s"]).ends_with("!")
+			tx["s"] = sinal + str(total) + ("!" if exclamacao else "")
+			if critico:
+				tx["c"] = c
+			elif sinal == "" and total >= 180:
+				tx["c"] = Color(1, 0.82, 0.3, c.a)
+			else:
+				tx["c"] = c
+			tx["sz"] = clampi(maxi(int(tx["sz"]), 14 + int(sqrt(float(total)) * 0.55) + (4 if critico else 0)), 14, 28 if critico else 24)
+			tx["t"] = maxf(float(tx["t"]), minf(life, 0.5))
+			tx["ultimo"] = gtime
+			return
+	while txt.size() >= 24:
+		txt.pop_front()
+	var vagas := [Vector2(0, -18), Vector2(-56, -20), Vector2(56, -20), Vector2(-56, -58), Vector2(56, -58), Vector2(0, -62)]   # linha de baixo acima da barra e do nome
+	var vaga := -1
+	var desloc := Vector2.ZERO
+	if numero:
+		var ocupadas := {}
+		for tx in txt:
+			if tx.get("dono", 0) == t.get_instance_id():
+				if tx.get("numero", false) and int(tx.get("slot", -1)) >= 0:
+					ocupadas[int(tx["slot"])] = tx
+				elif not tx.get("numero", false):
+					tx["oy"] = minf(float(tx.get("oy", 0.0)), -96.0)   # rótulo sobe para fora da grade
+		if ocupadas.size() >= vagas.size():
+			# grade cheia: o número mais antigo (de preferência não crítico) sai
+			var velho = null
+			for tx in ocupadas.values():
+				if velho == null or (bool(velho.get("critico", false)) and not bool(tx.get("critico", false))) or (bool(tx.get("critico", false)) == bool(velho.get("critico", false)) and float(tx.get("ultimo", 0.0)) < float(velho.get("ultimo", 0.0))):
+					velho = tx
+			ocupadas.erase(int(velho["slot"]))
+			txt.erase(velho)
+		for i in range(vagas.size()):
+			if not ocupadas.has(i):
+				vaga = i
+				desloc = vagas[i]
+				break
+	else:
+		for tx in txt:
+			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false):
+				desloc = Vector2(0, -96)
+				break
+	txt.append({"x": centro.x + (0.0 if numero else randf_range(-6.0, 6.0)), "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
+		"sz": sz, "vx": 0.0 if numero else randf_range(-10.0, 10.0), "vy": -46.0 if numero else -56.0,
+		"dono": t.get_instance_id(), "numero": numero, "slot": vaga, "ox": desloc.x, "oy": desloc.y,
+		"fonte": fonte, "critico": critico, "sinal": sinal, "nasc": gtime, "ultimo": gtime})
 
 func get_tex(cls: String, nm: String) -> Texture2D:
 	var k := cls + "/" + nm
@@ -2959,6 +3104,11 @@ func track_kill(t: Fighter, killer) -> void:
 	var src := str(last_hit.get("src", ""))
 	if t.dummy:
 		return
+	if not net.is_client_match():
+		var evento := "%s abateu %s." % [killer.pname, t.pname] if killer != null else "%s caiu." % t.pname
+		if src == "zona":
+			evento = "%s caiu para a zona." % t.pname
+		net.add_chat("", evento, "combate")
 	if killer != null and not first_blood:
 		first_blood = true
 		IMPACTO.som_meu(self, "primeiro_sangue", -2.0)
@@ -3896,9 +4046,18 @@ func read_input() -> void:
 	var ctl := local_controls()
 	m.mx = ctl["mx"]
 	m.my = ctl["my"]
-	if chat_open or adm_edit != "" or pick_open:
+	if adm_edit != "" or pick_open:
 		m.mx = 0.0
 		m.my = 0.0
+	elif chat_open:
+		# Digitar não congela o boneco: setas e controle continuam movendo.
+		# WASD vira texto enquanto o foco está no chat.
+		m.mx = Input.get_axis("ui_left", "ui_right")
+		m.my = Input.get_axis("ui_up", "ui_down")
+		var eixo := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+		if eixo.length() > 0.2:
+			m.mx = eixo.x
+			m.my = eixo.y
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
@@ -3922,7 +4081,7 @@ func local_controls() -> Dictionary:
 
 # pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
 func play_controls_ok() -> bool:
-	return state == "play" and P.size() >= 1 and not chat_open and not pause_open and not pick_open and not card_open and adm_edit == ""
+	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
@@ -4065,7 +4224,7 @@ func _input(event: InputEvent) -> void:
 	if state == "editor":
 		UIE.input(self, event)
 		return
-	if play_controls_ok() and not event is InputEventMouseMotion and play_action(event):
+	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
@@ -4081,6 +4240,41 @@ func _input(event: InputEvent) -> void:
 				else:
 					UIPA.soltar(self)
 		return
+	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var mp_resize := get_global_mouse_position()
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UICHAT.soltar_resize(self)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				UICHAT.arrastar_resize(self, chat_painel(), mp_resize)
+			else:
+				UICHAT.soltar_resize(self)
+			get_viewport().set_input_as_handled()
+			return
+	if chat_slider_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var mp_slider := get_global_mouse_position()
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UICHAT.soltar_slider(self)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				UICHAT.arrastar_slider(self, chat_painel(), mp_slider)
+			else:
+				UICHAT.soltar_slider(self)
+			get_viewport().set_input_as_handled()
+			return
+	if mb != null and mb.pressed and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var painel_chat := chat_painel()
+		var mp_chat := get_global_mouse_position()
+		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UICHAT.roda(self, painel_chat, mp_chat, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1):
+			get_viewport().set_input_as_handled()
+			return
+		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
+			get_viewport().set_input_as_handled()
+			return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
 		var vp := get_global_mouse_position()
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
@@ -4198,6 +4392,10 @@ func _input(event: InputEvent) -> void:
 				UIHA.close(self)
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
+			return
+		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and hub_tab == "cidade" and not chat_open and not pause_open:
+			open_chat()
+			get_viewport().set_input_as_handled()
 			return
 		if le_search != null and le_search.has_focus():
 			if ke.keycode == KEY_ESCAPE:
@@ -4560,7 +4758,7 @@ func tick(delta: float) -> void:
 						clamp_arena(f)
 	else:
 		# fora da partida o chat só fica aberto na praça da cidade (antes ele fechava a cada quadro e não dava para digitar)
-		if chat_open and not (state == "hub" and hub_tab == "cidade"):
+		if chat_open and not (state == "hub" and (hub_tab == "cidade" or lan_open)):
 			close_chat()
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
@@ -5209,15 +5407,26 @@ func _zone_pre_close() -> bool:
 # É chamada no _draw DEPOIS dos lutadores: desenhada dentro do draw_zone ela
 # ficaria escondida atrás do sprite do jogador.
 func _zone_arrow() -> void:
-	if state != "play" or mode not in ["ffa", "3x3"] or render3d or P.is_empty():
+	if state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
 		return
 	var m = P[0]
 	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0:
 		return
 	var t := sky_time()
 	var a := 0.6 + 0.4 * sin(t * 6.0)
-	var pos := Vector2(m.x, m.y - 54.0 + sin(t * 3.0) * 3.0)
+	var centro := centro_visual(m)
 	var ang := (CENTER - Vector2(m.x, m.y)).angle()
+	if render3d:
+		# Mesma âncora da barra, só um pouco acima do nome.
+		screen_begin()
+		var pos3 := ancora_vida(m) + Vector2(0, -34.0 + sin(t * 3.0) * 2.0)
+		var dir3 := Vector2(cos(ang), sin(ang) * 0.64).normalized()
+		var perp3 := Vector2(-dir3.y, dir3.x)
+		var col3 := Color(0.35, 1.0, 0.85, a)
+		draw_colored_polygon(PackedVector2Array([pos3 + dir3 * 15.0, pos3 - dir3 * 10.0 + perp3 * 9.0, pos3 - dir3 * 10.0 - perp3 * 9.0]), col3)
+		world_begin()
+		return
+	var pos := Vector2(centro.x, centro.y - 54.0 + sin(t * 3.0) * 3.0)
 	var dir := Vector2(cos(ang), sin(ang))
 	var perp := Vector2(-dir.y, dir.x)
 	var col := Color(0.35, 1.0, 0.85, a)
@@ -5366,6 +5575,7 @@ func seta_direcao(m) -> PackedVector2Array:
 
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
+	var centro := centro_visual(m)
 	if is_player and state == "play" and not dead:
 		if render3d:
 			# 3D: seta curta colada no anel do pé, centrada no pivô (não no "pé - 6" do sprite 2D)
@@ -5373,45 +5583,60 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			draw_colored_polygon(pts, Color(1, 1, 1, 0.85))
 			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.35), 1.0)
 		else:
-			var c := Vector2(m.x, m.y - 6.0)
+			var c := Vector2(centro.x, centro.y - 6.0)
 			var d := Vector2(cos(m.f), sin(m.f))
 			var pp := Vector2(-d.y, d.x)
 			draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
 			draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
 	if m.blk:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
-		draw_arc(Vector2(m.x, m.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
+		draw_arc(Vector2(centro.x, centro.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
 	if m.ch > 0.0:
-		draw_arc(Vector2(m.x, m.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
+		draw_arc(Vector2(centro.x, centro.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
 	# barra, frio e nome ficam em coordenadas de tela (não deformam com a câmera)
 	if dead:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	var bw := 48.0
+	# Leitura BAPBAP com desenho próprio: barra curta, segmentada e colada no nome.
+	var bw := 58.0   # leitura a 75 graus, herói visual maior
 	var by := a.y
-	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 7.0), Color(0, 0, 0, 0.7))
-	var hpc := Color(0.3, 0.8, 0.55) if is_player else (Color(0.35, 0.75, 0.95) if is_ally(m) else Color(0.9, 0.33, 0.33))
-	draw_rect(Rect2(a.x - bw * 0.5, by, bw * maxf(0.0, m.hp / m.maxhp), 5.0), hpc)
-	if m.escudo > 0.0:
-		var hpw := bw * maxf(0.0, m.hp / m.maxhp)
-		var sw := minf(bw - hpw, bw * clampf(m.escudo / m.maxhp, 0.0, 1.0))
-		draw_rect(Rect2(a.x - bw * 0.5 + hpw, by, sw, 5.0), Color(0.45, 0.75, 1.0))
-	# cargas de frio: só aparecem quando há frio (antes ficavam 3 quadrados escuros sempre)
+	var pct := clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
+	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
+	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
+	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 9.0), Color(0.02, 0.02, 0.04, 0.82))
+	var hpc := Color(0.25, 0.95, 0.48) if is_player or is_ally(m) else Color(1.0, 0.25, 0.42)
+	for seg in range(5):
+		var sx := a.x - bw * 0.5 + seg * bw / 5.0
+		var sw2 := bw / 5.0 - 1.0
+		draw_rect(Rect2(sx, by, sw2, 7.0), Color(0.08, 0.09, 0.12, 0.92))
+		var seg_ini := seg / 5.0
+		var seg_fim := (seg + 1) / 5.0
+		var perda := clampf((fantasma - seg_ini) * 5.0, 0.0, 1.0)
+		if perda > 0.0:
+			draw_rect(Rect2(sx, by, sw2 * perda, 7.0), Color(1, 0.96, 0.88, 0.72))
+		var cheio := clampf((pct - seg_ini) * 5.0, 0.0, 1.0)
+		if cheio > 0.0:
+			draw_rect(Rect2(sx, by, sw2 * cheio, 7.0), hpc)
+		var esc_ini := pct
+		var esc_fim := pct + escudo_pct
+		var esc := clampf((minf(seg_fim, esc_fim) - maxf(seg_ini, esc_ini)) * 5.0, 0.0, 1.0)
+		if esc > 0.0:
+			var ex := sx + sw2 * clampf((esc_ini - seg_ini) * 5.0, 0.0, 1.0)
+			draw_rect(Rect2(ex, by, sw2 * esc, 7.0), Color(0.45, 0.78, 1.0))
 	if m.cold > 0.0:
 		for k in range(3):
 			var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
-			draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
-	# marcadores de buff de mapa (quadradinhos abaixo da barra)
+			draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 9.0, 8.0, 4.0), col)	# marcadores de buff de mapa (quadradinhos abaixo da barra)
 	var bi := 0
 	if m.buff_dano_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(1, 0.55, 0.25))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(1, 0.55, 0.25))
 		bi += 1
 	if m.buff_vel_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
 		bi += 1
 	if m.regen_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
 	if is_player and m.invis_t > 0.0:
 		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
@@ -5709,6 +5934,8 @@ func _draw() -> void:
 		UIH.draw(self)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
+		elif hub_tab == "cidade":
+			UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 		if hadm_open and is_adm:
 			UIHA.draw(self)
 		if pause_open:
@@ -5804,14 +6031,29 @@ func _draw() -> void:
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]
-		var pop := 1.0 + 0.9 * maxf(0.0, 1.0 - age * 8.0)
+		# pop curto e contido: número comum até 1,20x, crítico até 1,34x (antes era 1,55x)
+		var age_pop: float = gtime - float(tx.get("ultimo", gtime - age))
+		var pop := 1.0
+		if tx.get("numero", false):
+			pop += (0.34 if tx.get("critico", false) else 0.20) * maxf(0.0, 1.0 - age_pop * 7.0)
+		else:
+			pop += 0.45 * maxf(0.0, 1.0 - age * 9.0)
 		var tsz := int(tx.get("sz", 15) * pop)
+		if tx.get("numero", false):
+			tsz = mini(tsz, 38 if tx.get("critico", false) else 29)
 		var tc: Color = tx["c"]
 		tc.a = minf(1.0, tx["t"] * 4.0)
 		var rise: float = tx.get("gy", tx["y"] + 50.0) - 50.0 - tx["y"]
 		var sp: Vector2 = head(tx["x"], tx.get("gy", tx["y"] + 50.0), 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(tx["x"], tx["y"])
+		sp += Vector2(float(tx.get("ox", 0.0)), float(tx.get("oy", 0.0)))   # vaga da grade, em px de tela
 		screen_begin()
-		UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+		if tx.get("numero", false):
+			if tx.get("critico", false):
+				sp.y += 6.0
+				UI.text(self, "CRÍTICO", Vector2(sp.x - 60.0, sp.y - tsz - 2.0), 10, Color(1, 0.55, 0.2, tc.a), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+			UI.title(self, tx["s"], Vector2(sp.x - 60.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+		else:
+			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()
 	draw_fog()
 	draw_crosshair()
@@ -5822,8 +6064,7 @@ func _draw() -> void:
 		draw_vignette()
 	draw_zona_vinheta()
 	fx.draw_screen(self)
-	if not render3d:
-		draw_offscreen()
+	draw_offscreen()
 	PINGS.desenhar(self)
 	if mode == "ffa":
 		BOARD.top_ffa(self)
@@ -5834,6 +6075,7 @@ func _draw() -> void:
 	else:
 		UI.top_bars(self)
 	UI.hud(self)
+	UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 	BOARD.feed(self)
 	draw_combo()
 	if P[0].hp <= 0.0 and mode in ["ffa", "3x3"] and state == "play" and round_end_t < 0.0:
@@ -5929,8 +6171,8 @@ func draw_offscreen() -> void:
 	for o in P:
 		if o.team == P[0].team or o.hp <= 0.0 or not seen_by(P[0].team, o):
 			continue
-		var sp: Vector2 = transform * Vector2(o.x, o.y - 30.0)
-		if screen_rect().has_point(sp):
+		var sp: Vector2 = ancora_vida(o) if render3d else transform * Vector2(o.x, o.y - 30.0)
+		if Rect2(0, 0, 960, 600).has_point(sp):
 			continue
 		var c := Vector2(480, 300)
 		var d := sp - c
@@ -5942,7 +6184,7 @@ func draw_offscreen() -> void:
 		draw_colored_polygon(pts, col)
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
-		UI.text(self, "%dm" % int(d.length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
+		UI.text(self, "%dm" % int(Vector2(o.x - P[0].x, o.y - P[0].y).length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
 		if o == crown and mode == "ffa":
 			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela
 

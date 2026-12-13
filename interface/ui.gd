@@ -295,7 +295,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 				frac = clampf(rcd / maxf(0.1, float(g.sk(m, "r").get("recarga", 40.0))), 0.0, 1.0)
 			else:
 				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
-				label = "%d%%" % int(m.ult)
+				label = "" if ready else "%d%%" % int(m.ult)
 		5:
 			secs = m.cd.get("p", 0.0)
 			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, float(g.BAL.get("pocao", {}).get("recarga", 40.0))), 0.0, 1.0)
@@ -304,9 +304,10 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		ready = true
 		frac = 0.0
 		label = "ATIVO"
-	g.draw_circle(c, r + 3.0, Color(0, 0, 0, 0.7))
-	g.draw_circle(c, r, Color(0.12, 0.13, 0.19))
-	g.draw_circle(c, r - 3.0, Color(col.r * 0.28, col.g * 0.28, col.b * 0.28))
+	# HUD circular estilo BAPBAP: disco azul marinho, ícone colorido e anel vivo quando pronto.
+	g.draw_circle(c + Vector2(0, 2.0), r + 2.0, Color(0, 0, 0, 0.55))
+	g.draw_circle(c, r, Color(0.035, 0.09, 0.16, 0.94))
+	g.draw_circle(c, r - 3.0, Color(col.r * 0.16, col.g * 0.16, col.b * 0.22, 0.95))
 	var icol := col if ready else col.darkened(0.45)
 	if idx == 5:
 		icol = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
@@ -321,10 +322,14 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_set_transform_matrix(base)
 	else:
 		icon(g, idx, c, icol)
-	pie(g, c, r - 1.0, frac, Color(0, 0, 0, 0.68))
+	pie(g, c, r - 1.0, frac, Color(0.01, 0.02, 0.05, 0.72))
+	if frac > 0.0 and frac < 1.0:
+		# recarga radial: arco claro mostra quanto já voltou, sem esconder o ícone.
+		g.draw_arc(c, r + 1.5, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - frac), 40, Color(col.lightened(0.25), 0.95), 3.0)
 	if idx == 3 and ready:
-		g.draw_arc(c, r + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 40, Color(GOLD.r, GOLD.g, GOLD.b, 0.7), 3.0)
-	g.draw_arc(c, r + 1.0, 0.0, TAU, 40, GOLD if ready else Color(0.4, 0.42, 0.5), 2.5 if ready else 2.0)
+		g.draw_arc(c, r + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3.0)
+	var ring := GOLD if idx == 3 and ready else (col.lightened(0.18) if ready else Color(0.32, 0.38, 0.48))
+	g.draw_arc(c, r + 0.5, 0.0, TAU, 48, ring, 3.0 if ready else 2.0)
 	var fs := 13 if compact else 16
 	if secs > 0.0 and idx != 0:
 		text(g, "%.1f" % secs if secs < 10.0 else str(int(ceilf(secs))), c + Vector2(-r, fs * 0.38), fs, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
@@ -349,11 +354,8 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_line(c + Vector2(-r * 0.45, -r * 0.45), c + Vector2(r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 		g.draw_line(c + Vector2(r * 0.45, -r * 0.45), c + Vector2(-r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 	if compact:
-		# só a tecla, num selinho embaixo do botão (o nome da skill aparece passando o mouse)
-		var kr := Rect2(c.x - 13.0, c.y + r - 3.0, 26.0, 11.0)
-		g.draw_rect(kr, Color(0.05, 0.05, 0.09, 0.95))
-		g.draw_rect(kr, GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
-		text(g, key_name(g, idx), Vector2(kr.position.x, kr.position.y + 9.0), 7 if idx == 4 else 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kr.size.x)
+		# tecla solta embaixo do círculo, igual à referência, sem caixa competindo com a arena.
+		text(g, key_name(g, idx), Vector2(c.x - 24.0, c.y + r + 13.0), 8 if idx == 4 else 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 48.0, true)
 		return
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), Color(0.05, 0.05, 0.09, 0.95))
 	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
@@ -362,38 +364,86 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
 
+static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> void:
+	g.draw_circle(c + Vector2(0, 1.5), r + 1.5, Color(0, 0, 0, 0.5))
+	g.draw_circle(c, r, Color(0.035, 0.09, 0.16, 0.92))
+	g.draw_arc(c, r, 0.0, TAU, 32, Color(col, 0.9), 2.0)
+	if frac < 1.0:
+		g.draw_arc(c, r + 2.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(frac, 0.0, 1.0), 32, Color(col.lightened(0.3), 0.95), 2.5)
+
+
+static func hud_extras(g, m, base: Vector2) -> void:
+	# Direita menor: passiva do herói, cartas escolhidas e buffs ativos com tempo restante.
+	var itens: Array = []
+	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": 1.0})
+	for id in m.cards:
+		var cd: Dictionary = g.card_by_id(id)
+		if not cd.is_empty():
+			itens.append({"tipo": "carta", "cd": cd, "col": Color(0.65, 0.8, 1.0), "frac": 1.0})
+	var bc: Dictionary = g.BAL.get("buffs", {})
+	if m.buff_dano_t > 0.0:
+		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.42, 0.22), "frac": m.buff_dano_t / maxf(0.1, float(bc.get("dano", {}).get("duracao", 12.0)))})
+	if m.buff_vel_t > 0.0:
+		itens.append({"tipo": "buff", "icone": 4, "col": Color(0.3, 0.9, 0.85), "frac": m.buff_vel_t / maxf(0.1, float(bc.get("velocidade", {}).get("duracao", 12.0)))})
+	if m.regen_t > 0.0:
+		itens.append({"tipo": "buff", "icone": 5, "col": Color(0.45, 0.95, 0.45), "frac": m.regen_t / maxf(0.1, float(bc.get("regeneracao", {}).get("duracao", 10.0)))})
+	if m.rage_t > 0.0:
+		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.5, 0.2), "frac": clampf(m.rage_t / 8.0, 0.0, 1.0)})
+	if m.cold > 0.0:
+		itens.append({"tipo": "buff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf(m.cold / 3.0, 0.0, 1.0)})
+	var uic = load("res://interface/ui_cards.gd")
+	for i in range(itens.size()):
+		var it: Dictionary = itens[i]
+		var c := base + Vector2(float(i % 7) * 29.0, -float(i / 7) * 29.0)
+		var col: Color = it["col"]
+		if it["tipo"] == "carta":
+			col = uic.rar_col(str(it["cd"].get("raridade", "comum")))
+		mini_hud(g, c, 12.5, col, float(it.get("frac", 1.0)))
+		if it["tipo"] == "carta":
+			uic.icon_carta(g, it["cd"], c, 5.2, uic.fam_col(g, str(it["cd"].get("familia", ""))).lightened(0.35))
+		elif it["tipo"] == "passiva":
+			var base_t: Transform2D = g.transform.affine_inverse()
+			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
+			icon(g, 3, c, col.lightened(0.25))
+			g.draw_set_transform_matrix(base_t)
+		else:
+			var base_t: Transform2D = g.transform.affine_inverse()
+			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
+			icon(g, int(it["icone"]), c, col.lightened(0.2))
+			g.draw_set_transform_matrix(base_t)
+
+
 static func hud(g) -> void:
-	# barra enxuta: as 5 skills + o 6º slot da poção numa moldura (vida fica na barra em cima do herói, ult no próprio botão R)
+	# HUD circular estilo BAPBAP: item à esquerda, skills no centro inferior e extras menores à direita.
+	# Sem moldura grande e sem painel no meio, para o centro da tela ficar livre durante o combate.
 	var m = g.P[0]
-	var sp := 40.0
-	var w := sp * 6.0 + 26.0
-	var h := 60.0
-	var fr := Rect2(480.0 - w * 0.5, 600.0 - h - 6.0, w, h)
-	skill_frame(g, fr)
+	var y := 558.0
 	var mp: Vector2 = g.get_global_mouse_position()
 	var tip := -1
-	var cy := fr.position.y + 25.0
-	for i in range(6):
-		var c := Vector2(fr.position.x + 13.0 + sp * 0.5 + i * sp, cy)
-		slot(g, m, i, c, 16.0 if i == 3 else 15.0, true)
-		if mp.distance_to(c) < 18.0:
-			tip = i
-	# estados que antes ficavam no painel: Colosso do Brom e frio acumulado
-	var note := ""
-	var ncol := Color(1, 0.85, 0.5)
-	if m.rage_t > 0.0:
-		note = "COLOSSO %.1fs" % m.rage_t
-		ncol = Color(1.0, 0.5, 0.25)
-	elif m.cold > 0.0:
-		note = "FRIO %d/3" % int(m.cold)
-		ncol = Color(0.5, 0.88, 1.0)
-	if note != "":
-		text(g, note, Vector2(fr.position.x, fr.position.y - 8.0), 11, ncol, HORIZONTAL_ALIGNMENT_CENTER, fr.size.x, true)
+	var centros := {}
+	# item consumível separado à esquerda
+	var item_c := Vector2(252.0, y)
+	centros[5] = item_c
+	slot(g, m, 5, item_c, 17.0, true)
+	if mp.distance_to(item_c) < 20.0:
+		tip = 5
+	# básico, Q, E, ultimate e dash no centro inferior; ult um pouco maior
+	var ordem := [0, 1, 2, 3, 4]
+	var raios := [17.0, 19.0, 19.0, 22.0, 18.0]
+	for j in range(ordem.size()):
+		var idx: int = ordem[j]
+		var c := Vector2(480.0 + (float(j) - 2.0) * 46.0, y)
+		centros[idx] = c
+		slot(g, m, idx, c, raios[j], true)
+		if mp.distance_to(c) < raios[j] + 3.0:
+			tip = idx
+	hud_extras(g, m, Vector2(654.0, y))
 	if tip >= 0:
+		var c: Vector2 = centros[tip]
 		if tip == 5:
-			pocao_tip(g, m, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
+			pocao_tip(g, m, Vector2(c.x, c.y - 30.0))
 		else:
-			skill_tip(g, m.cls, tip, Vector2(fr.position.x + 13.0 + sp * 0.5 + tip * sp, fr.position.y - 18.0))
+			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0))
 
 
 # moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
@@ -492,11 +542,11 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		var ne: Dictionary = g.UIH.UICITY.equipped(g, "nome")
 		if not ne.is_empty():
 			col = g.UIH.UICITY.item_col(ne)
-	var ny := by - 4.0
+	var ny := by - 3.0
 	if f.title != "":
-		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 3.0), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-		ny = by - 15.0
-	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 13, col, HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		ny = by - 13.0
+	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 
 
 # ---------------------------------------------------------------- estilo "Arena of Ascendants" (dourado, gemas, brasas)

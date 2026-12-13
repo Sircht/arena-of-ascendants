@@ -7,19 +7,24 @@ extends Node3D
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
+const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
+const SFX := preload("res://mundo/sfx.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-# Câmera do consenso do conselho (12/12/2026), sistema de leitura estilo BAPBAP com
-# tema e assets próprios: 50 graus, 26 m de largura travados com KEEP_WIDTH, herói
-# projetado perto de 10 por cento da altura da tela em 16:9, zoom de mais ou menos
-# 10 por cento e look-ahead dinâmico de 1,5 a 2 m na direção da mira.
-const INCLINACAO := 50.0             # graus da câmera abaixo do horizonte
-const LARGURA_CAMERA := 26.0         # largura visível em metros, em qualquer proporção de tela
+# Câmera decidida por Christopher em 13/12/2026: 75 graus mesmo. Para o
+# herói não virar topo de cabeça, a vista aproxima para 20 m e o corpo visual
+# escala 1,35, sem mudar colisão, alcance ou simulação. Números mandam em
+# data/camera.json, constantes são só reserva. Voltar: 60 graus, 24 m e
+# escala_heroi 1 no JSON.
+const INCLINACAO := 75.0             # graus da câmera acima do horizonte (90 = topo)
+const LARGURA_CAMERA := 20.0         # largura visível em metros, em qualquer proporção de tela
+const ESCALA_HEROI := 1.35           # só leitura visual a 75 graus, simulação intocada
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
 const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
 const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
-const ALTURA_SPRITE := 1.45          # altura aparente do sprite, cerca de 10 por cento da tela
+const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -35,7 +40,7 @@ var cam: Camera3D
 var cam_alvo := Vector3.ZERO
 static var _cam_cfg := {}
 var _raio_visao := -1.0
-var inclinacao_override := -1.0      # só para print comparativo 38, 50 e 60 graus
+var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var gelo_pool: Array = []
@@ -63,9 +68,18 @@ var _zona_mat: ShaderMaterial
 var _zona_anel_mat: ShaderMaterial
 var _zona_destino_mat: ShaderMaterial
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
+var carregando := true
+var tempos_loading := {}
+var _loading
+var _cfg_partida := {}
+var _loading_inicio := 0
+var _vfx_piloto
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if carregando:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_modo_debug = (_modo_debug + 1) % 4
 		for corpo in corpos:
@@ -77,9 +91,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	_loading_inicio = Time.get_ticks_msec()
+	if Engine.has_meta("arena3d_partida"):
+		_cfg_partida = Engine.get_meta("arena3d_partida")
+		Engine.remove_meta("arena3d_partida")
+		_partida_do_menu = true
+	_loading = LoadingAscensao.new()
+	add_child(_loading)
+	_loading.voltar.connect(_voltar_loading)
+	_carregar_ascensao()
+
+
+func _voltar_loading() -> void:
+	if not _cfg_partida.is_empty():
+		Engine.set_meta("arena3d_volta", _cfg_partida)
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+func _etapa(nome: String, feitas: int) -> void:
+	if _loading != null:
+		_loading.definir(nome, feitas, 7)
+
+
+func _marcar_etapa(chave: String, inicio: int) -> void:
+	tempos_loading[chave] = Time.get_ticks_msec() - inicio
+	print("[loading] %s: %d ms" % [chave, tempos_loading[chave]])
+
+
+func _aguardar_frames(n: int) -> void:
+	for i in range(n):
+		await get_tree().process_frame
+
+
+func _carregar_ascensao() -> void:
+	# Primeiro a tela aparece. Só depois começa o trabalho pesado.
+	await _aguardar_frames(2)
+	var t := Time.get_ticks_msec()
+	_etapa("Construindo o mapa", 0)
+	await _aguardar_frames(1)
 	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
 	add_child(mapa)
-	mapa.construir()
+	if mapa.has_method("construir_async"):
+		await mapa.construir_async()
+	else:
+		mapa.construir()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
@@ -92,24 +147,39 @@ func _ready() -> void:
 		corpos.append(b)
 	_criar_fog()
 	_criar_zona()
+	_vfx_piloto = VfxPiloto3D.new()
+	add_child(_vfx_piloto)
+	_marcar_etapa("mapa", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Preparando a simulação", 1)
+	await _aguardar_frames(1)
+	SFX.adiar_scan = true
 	sim = load("res://main.gd").new()
 	sim.render3d = true
-	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM   # área andável = retângulo do mapa
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
+	sim.ancora_pose = Callable(self, "_ancora_pose")
+	sim.centro_pose = Callable(self, "_centro_pose")
 	add_child(sim)
-	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)   # só as moitas do mapa 3D (esconder dentro delas)
-	process_priority = 100   # depois da simulação: desenha o estado já atualizado
+	sim.set_process(false)
+	sim.set_process_input(false)
+	sim.set_process_unhandled_input(false)
+	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)
+	process_priority = 100
 	_atualizar_camera(1.0)
-	if Engine.has_meta("arena3d_partida"):
-		# ASCENSÃO 3D pelo menu: entra direto na partida, com a conta e o herói escolhidos
-		var cfg: Dictionary = Engine.get_meta("arena3d_partida")
-		Engine.remove_meta("arena3d_partida")
-		_partida_do_menu = true
+	_marcar_etapa("simulacao", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Montando a partida", 2)
+	await _aguardar_frames(1)
+	if _partida_do_menu:
+		var cfg := _cfg_partida
 		sim.acc_name = str(cfg.get("acc_name", ""))
 		sim.f_name = str(cfg.get("f_name", ""))
 		sim.acc_title = str(cfg.get("acc_title", ""))
@@ -127,6 +197,110 @@ func _ready() -> void:
 		sim.pick_teams()
 		sim.begin()
 		sim.sync_text_inputs()
+	_marcar_etapa("partida", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Carregando os heróis", 3)
+	await _aguardar_frames(1)
+	_preaquecer_herois()
+	_marcar_etapa("herois_glb_texturas", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Preparando o áudio", 4)
+	await _aguardar_frames(1)
+	await _preaquecer_audio()
+	_marcar_etapa("audio", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Aquecendo shaders e renderização", 5)
+	await _aguardar_frames(1)
+	await _preaquecer_renderizacao()
+	_marcar_etapa("shaders_primeira_renderizacao", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Confirmando spawn e rede", 6)
+	await _aguardar_frames(1)
+	var erro := _validar_spawn_rede()
+	_marcar_etapa("spawn_rede", t)
+	if erro != "":
+		_loading.mostrar_erro(erro)
+		return
+
+	_etapa("Pronto", 7)
+	await _aguardar_frames(2)
+	tempos_loading["total"] = Time.get_ticks_msec() - _loading_inicio
+	print("[loading] total: %d ms, etapas: %s" % [tempos_loading["total"], JSON.stringify(tempos_loading)])
+	carregando = false
+	sim.set_process(true)
+	sim.set_process_input(true)
+	sim.set_process_unhandled_input(true)
+	if _loading != null:
+		_loading.queue_free()
+		_loading = null
+
+
+func _preaquecer_herois() -> void:
+	if sim == null or sim.P.is_empty():
+		return
+	_garantir_loot()
+	for i in range(mini(corpos.size(), sim.P.size())):
+		corpos[i].visible = true
+		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
+
+
+func _preaquecer_audio() -> void:
+	if sim == null:
+		return
+	if sim.sfx != null and sim.sfx.has_method("scan_files_async"):
+		await sim.sfx.scan_files_async()
+	SFX.adiar_scan = false
+	if sim.sfx != null and sim.sfx.has_method("preaquecer_essenciais"):
+		sim.sfx.preaquecer_essenciais(8)
+	if sim.music != null and sim.music.has_method("load_track"):
+		sim.music.load_track("combate")
+		sim.music.load_track("selecao")
+
+
+func _preaquecer_renderizacao() -> void:
+	_atualizar_camera(1.0)
+	_atualizar_zona()
+	_passo_fog()
+	_suavizar_fog(0.1)
+	_preaquecer_herois()
+	var aquecedores: Array = []
+	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
+	# atrás da loading opaca, para compilar antes do primeiro uso.
+	for caminho in ["res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
+		if not ResourceLoader.exists(caminho):
+			continue
+		var mi := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.35, 0.35)
+		mi.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = load(caminho)
+		mi.material_override = mat
+		mi.position = cam_alvo + Vector3(-2.0 + aquecedores.size() * 0.5, 0.25, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		aquecedores.append(mi)
+	await _aguardar_frames(4)
+	for mi in aquecedores:
+		mi.queue_free()
+
+
+func _validar_spawn_rede() -> String:
+	if sim == null:
+		return "A simulação não carregou."
+	if _partida_do_menu and sim.P.is_empty():
+		return "Nenhum lutador entrou na partida."
+	for m in sim.P:
+		if not is_finite(m.x) or not is_finite(m.y):
+			return "Um spawn nasceu em posição inválida."
+	# Ascension contra bots não abre rede. Se houver sala, o host continua mandando.
+	if sim.net != null and sim.net.role == "client" and not sim.net.in_match:
+		return "A conexão com a sala caiu durante o carregamento."
+	return ""
 
 
 func _pontos_px(pontos: Array) -> Array:
@@ -175,6 +349,31 @@ func raio_visao_m() -> float:
 				var px := float(d.get("geral", {}).get("visao_raio", RAIO_VISAO * PPM))
 				_raio_visao = px / PPM
 	return _raio_visao
+
+
+func _modelo_do_lutador(m):
+	if sim == null:
+		return null
+	var i: int = sim.P.find(m)
+	if i < 0 or i >= corpos.size():
+		return null
+	var modelo = corpos[i].get_node_or_null("Modelo3D")
+	return modelo if modelo != null and modelo.visible else null
+
+
+func _ancora_pose(m) -> Vector2:
+	var modelo = _modelo_do_lutador(m)
+	if modelo == null or cam == null:
+		return Vector2.INF
+	return cam.unproject_position(modelo.centro_pose_global() + Vector3.UP * 0.32 * escala_heroi()) - sim.scr_off
+
+
+func _centro_pose(m) -> Vector2:
+	var modelo = _modelo_do_lutador(m)
+	if modelo == null:
+		return Vector2.INF
+	var c: Vector3 = modelo.centro_pose_global()
+	return CENTRO + Vector2(c.x, c.z) * PPM
 
 
 func _metros(m) -> Vector2:
@@ -373,6 +572,10 @@ func _atualizar_zona() -> void:
 	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
 	RenderingServer.global_shader_parameter_set("zona_raio_m", raio)
 	RenderingServer.global_shader_parameter_set("zona_cor_forca", float(cfg.get("superficie_forca", 0.46)))
+	var cor_overlay: Array = cfg.get("overlay_cor", [0.78, 0.22, 0.52])
+	var cor_vec := Vector3(float(cor_overlay[0]), float(cor_overlay[1]), float(cor_overlay[2]))
+	RenderingServer.global_shader_parameter_set("zona_cor", cor_vec)
+	_zona_terreno_mat.set_shader_parameter("cor_overlay", cor_vec)
 	_zona_terreno_mat.set_shader_parameter("centro_m", centro_m)
 	_zona_terreno_mat.set_shader_parameter("raio_m", raio)
 	_zona_terreno_mat.set_shader_parameter("escurecer", float(cfg.get("terreno_escurecer", 0.25)))
@@ -441,6 +644,21 @@ static func olhar_mira(quem) -> Vector3:
 	return mira / d * desloca
 
 
+func inclinacao_atual() -> float:
+	return inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO)
+
+
+## Sprite billboard não achata com a inclinação. A 75 graus, escalar pelo
+## cosseno inteiro encolhia Lyra e Thalion até sumirem; o expoente 0,65
+## acompanha o 3D sem perder a leitura do corpo inteiro.
+static func altura_sprite(inclinacao_graus: float) -> float:
+	return ALTURA_SPRITE * pow(cos(deg_to_rad(inclinacao_graus)) / cos(deg_to_rad(50.0)), 0.65)
+
+
+static func escala_heroi() -> float:
+	return _cam_num("escala_heroi", ESCALA_HEROI)
+
+
 func _atualizar_camera(dt: float) -> void:
 	var alvo := Vector3.ZERO
 	var zoom := 1.0
@@ -463,7 +681,7 @@ func _atualizar_camera(dt: float) -> void:
 	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.size = (largura_override if largura_override > 0.0 else _cam_num("largura_m", LARGURA_CAMERA)) / (zoom * zoom_vista)
-	var pr := deg_to_rad(inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO))
+	var pr := deg_to_rad(inclinacao_atual())
 	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 	cam.look_at(cam_alvo, Vector3.UP)
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
@@ -474,10 +692,23 @@ func _atualizar_camera(dt: float) -> void:
 func _criar_corpo() -> Node3D:
 	var corpo := Node3D.new()
 	add_child(corpo)
+	# contorno do sprite: copia escura um pouco maior atras (Sprite3D nao
+	# tem outline proprio), para Lyra e Thalion casarem com os GLBs
+	var contorno := Sprite3D.new()
+	contorno.name = "Contorno"
+	contorno.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	contorno.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	contorno.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	contorno.shaded = false
+	contorno.double_sided = true
+	contorno.render_priority = -10
+	contorno.position = Vector3(0, 0, -0.05)
+	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95)
+	contorno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corpo.add_child(contorno)
 	var sp := Sprite3D.new()
 	sp.name = "Sprite"
-	# virado de frente para a câmera: com a câmera alta (50°, data/camera.json) o FIXED_Y achatava o herói pela metade
-	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	# virado de frente para a câmera: com a câmera alta (75°) o FIXED_Y achatava o herói	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.shaded = true
@@ -531,15 +762,18 @@ func _textura(cls: String, nome: String) -> Texture2D:
 
 
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
+	corpo.scale = Vector3.ONE * escala_heroi()
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
 	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
+	var contorno: Sprite3D = corpo.get_node("Contorno")
+	contorno.visible = not usa_3d
 	if usa_3d:
 		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 		modelo.sincronizar(m, sim, dt)
-		var anel3: MeshInstance3D = corpo.get_child(1)
+		var anel3: MeshInstance3D = corpo.get_child(2)
 		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
 		anel3.visible = m.hp > 0.0
 		return
@@ -548,8 +782,12 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	if tex != null:
 		sp.texture = tex
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
-		sp.pixel_size = ALTURA_SPRITE / sim.sprite_ref(m.cls, nome)   # altura aparente (ver ALTURA_SPRITE)
+		sp.pixel_size = altura_sprite(inclinacao_atual()) / sim.sprite_ref(m.cls, nome)   # casa com o achatamento do 3D
 		sp.flip_h = cos(m.f) < 0.0
+		contorno.texture = tex
+		contorno.offset = sp.offset
+		contorno.pixel_size = sp.pixel_size * 1.045
+		contorno.flip_h = sp.flip_h
 	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
 	if m.frz > 0.0:
@@ -559,6 +797,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	sp.modulate = mod
+	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
 	var sx := 1.0
 	var sy := 1.0
 	if m.dash > 0.0:
@@ -571,7 +810,8 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	elif m.hp > 0.0:
 		sy = 1.0 + 0.02 * sin(m.anim * 3.0)
 	sp.scale = Vector3(sx, sy, 1.0)
-	var anel: MeshInstance3D = corpo.get_child(1)
+	contorno.scale = sp.scale
+	var anel: MeshInstance3D = corpo.get_child(2)
 	(anel.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
 	anel.visible = m.hp > 0.0
 
@@ -601,6 +841,8 @@ func _sincronizar_gelo() -> void:
 
 
 func _process(dt: float) -> void:
+	if carregando or sim == null or mapa == null:
+		return
 	if _partida_do_menu and not _voltando and sim.state in ["hub", "login"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true
@@ -632,9 +874,43 @@ func _process(dt: float) -> void:
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
+	_drenar_vfx_piloto()
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
 		_fog_t = 0.1
 		_passo_fog()
 		_suavizar_fog(0.1)
+
+
+# Piloto VFX Unreal licenciado: consome pedidos das skills sem tocar na regra.
+func _drenar_vfx_piloto() -> void:
+	if _vfx_piloto == null or sim == null or sim.fx == null:
+		return
+	var fila: Array = sim.fx.vfx3d_fila
+	var i := 0
+	while i < fila.size():
+		var e: Dictionary = fila[i]
+		if float(e.get("atraso", 0.0)) > 0.0:
+			i += 1
+			continue
+		fila.remove_at(i)
+		var pos := _mundo(float(e["x"]), float(e["y"]))
+		var raio_m := float(e.get("raio_px", 72.0)) / PPM
+		match str(e["tipo"]):
+			"slash_valeron":
+				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
+			"martelada_brom":
+				_vfx_piloto.martelada_brom(pos, float(e["angulo"]), bool(e.get("grande", false)))
+			"shockwave_brom":
+				_vfx_piloto.shockwave_brom(pos, raio_m)
+			"rugido_brom":
+				_vfx_piloto.rugido_brom(pos, raio_m)
+			"colosso_brom":
+				_vfx_piloto.colosso_brom(pos, raio_m)
+			"avalanche_brom":
+				_vfx_piloto.avalanche_brom(pos, float(e["angulo"]))
+			"explosao":
+				_vfx_piloto.explosao(pos, e.get("cor", Color.WHITE), raio_m)
+			"atlas":
+				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))

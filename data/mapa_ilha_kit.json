@@ -1,0 +1,7532 @@
+{
+ "_LEIA": "Kit modular do mapa Ilha-Templo (mapa definitivo parte 1, concept Art Master 12/12/2026). pecas: definicoes reutilizaveis em subpartes {geo: caixa|cilindro|cone|esfera, mat: nome em mapa_ilha._mat, pos/tam em metros, rot em graus}. instancias: {peca, x, z, rot (graus, frente +Z), escala (numero ou [x,y,z])}. arena3d/mapa_kit.gd monta tudo em MultiMesh agrupado por geometria+material. Cenario fica fora da area jogavel 66x54 ou sobre vazio bloqueado; moita e a excecao andavel e o gameplay le posicao/tamanho daqui. Gerado por ferramentas/gerar_mapa_kit.py, pode editar a mao.",
+ "versao": 2,
+ "pecas": {
+  "casa": {
+   "descricao": "Casa terracota do distrito (concept: reboco creme, telha vermelha, filete dourado)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.25,
+      0
+     ],
+     "tam": [
+      4.6,
+      0.5,
+      3.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "reboco_ilha",
+     "pos": [
+      0,
+      1.6,
+      0
+     ],
+     "tam": [
+      4.2,
+      2.2,
+      3.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "madeira",
+     "pos": [
+      -2.05,
+      1.6,
+      1.65
+     ],
+     "tam": [
+      0.24,
+      2.2,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "madeira",
+     "pos": [
+      2.05,
+      1.6,
+      1.65
+     ],
+     "tam": [
+      0.24,
+      2.2,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "madeira",
+     "pos": [
+      -2.05,
+      1.6,
+      -1.65
+     ],
+     "tam": [
+      0.24,
+      2.2,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "madeira",
+     "pos": [
+      2.05,
+      1.6,
+      -1.65
+     ],
+     "tam": [
+      0.24,
+      2.2,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "madeira",
+     "pos": [
+      0,
+      1.3,
+      1.72
+     ],
+     "tam": [
+      0.95,
+      1.7,
+      0.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "vitral",
+     "pos": [
+      -1.35,
+      1.85,
+      1.72
+     ],
+     "tam": [
+      0.75,
+      0.85,
+      0.08
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "vitral",
+     "pos": [
+      1.35,
+      1.85,
+      1.72
+     ],
+     "tam": [
+      0.75,
+      0.85,
+      0.08
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "telha_ilha",
+     "pos": [
+      0,
+      3.32,
+      -0.92
+     ],
+     "tam": [
+      5.0,
+      0.18,
+      2.35
+     ],
+     "rot": [
+      -32,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "telha_ilha",
+     "pos": [
+      0,
+      3.32,
+      0.92
+     ],
+     "tam": [
+      5.0,
+      0.18,
+      2.35
+     ],
+     "rot": [
+      32,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      0,
+      3.95,
+      0
+     ],
+     "tam": [
+      5.1,
+      0.22,
+      0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      1.45,
+      3.85,
+      -0.6
+     ],
+     "tam": [
+      0.5,
+      1.0,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "templo": {
+   "descricao": "Templo de esquina: plataforma, colunas, frontao terracota, estandarte carmesim e sol dourado",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.3,
+      0
+     ],
+     "tam": [
+      6.2,
+      0.6,
+      5.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      0.68,
+      0
+     ],
+     "tam": [
+      5.6,
+      0.18,
+      4.6
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.18,
+      3.0
+     ],
+     "tam": [
+      2.6,
+      0.36,
+      0.9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cilindro",
+     "mat": "marmore_ilha",
+     "pos": [
+      -2.4,
+      2.35,
+      1.7
+     ],
+     "tam": [
+      0.64,
+      3.2,
+      0.64
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cilindro",
+     "mat": "marmore_ilha",
+     "pos": [
+      2.4,
+      2.35,
+      1.7
+     ],
+     "tam": [
+      0.64,
+      3.2,
+      0.64
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cilindro",
+     "mat": "marmore_ilha",
+     "pos": [
+      -2.4,
+      2.35,
+      -1.7
+     ],
+     "tam": [
+      0.64,
+      3.2,
+      0.64
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cilindro",
+     "mat": "marmore_ilha",
+     "pos": [
+      2.4,
+      2.35,
+      -1.7
+     ],
+     "tam": [
+      0.64,
+      3.2,
+      0.64
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      -2.4,
+      4.02,
+      1.7
+     ],
+     "tam": [
+      0.85,
+      0.18,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      2.4,
+      4.02,
+      1.7
+     ],
+     "tam": [
+      0.85,
+      0.18,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      -2.4,
+      4.02,
+      -1.7
+     ],
+     "tam": [
+      0.85,
+      0.18,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      2.4,
+      4.02,
+      -1.7
+     ],
+     "tam": [
+      0.85,
+      0.18,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "reboco_ilha",
+     "pos": [
+      0,
+      2.2,
+      -0.6
+     ],
+     "tam": [
+      4.4,
+      2.9,
+      2.6
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      4.32,
+      0
+     ],
+     "tam": [
+      6.5,
+      0.45,
+      5.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "telha_ilha",
+     "pos": [
+      0,
+      4.95,
+      -1.25
+     ],
+     "tam": [
+      6.7,
+      0.18,
+      3.1
+     ],
+     "rot": [
+      -30,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "telha_ilha",
+     "pos": [
+      0,
+      4.95,
+      1.25
+     ],
+     "tam": [
+      6.7,
+      0.18,
+      3.1
+     ],
+     "rot": [
+      30,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      0,
+      5.72,
+      0
+     ],
+     "tam": [
+      6.8,
+      0.24,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "carmesim",
+     "pos": [
+      0,
+      2.6,
+      2.62
+     ],
+     "tam": [
+      1.05,
+      1.9,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "bronze",
+     "pos": [
+      0,
+      4.32,
+      2.82
+     ],
+     "tam": [
+      0.62,
+      0.62,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "portao": {
+   "descricao": "Portao carmesim de borda (concept: pilares de pedra, lintel, estandarte e sol)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      -1.95,
+      1.7,
+      0
+     ],
+     "tam": [
+      0.75,
+      3.4,
+      0.75
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      1.95,
+      1.7,
+      0
+     ],
+     "tam": [
+      0.75,
+      3.4,
+      0.75
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      -1.95,
+      3.5,
+      0
+     ],
+     "tam": [
+      0.95,
+      0.2,
+      0.95
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      1.95,
+      3.5,
+      0
+     ],
+     "tam": [
+      0.95,
+      0.2,
+      0.95
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      3.85,
+      0
+     ],
+     "tam": [
+      5.0,
+      0.55,
+      0.9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "telha_ilha",
+     "pos": [
+      0,
+      4.3,
+      0
+     ],
+     "tam": [
+      5.3,
+      0.2,
+      1.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      0,
+      4.48,
+      0
+     ],
+     "tam": [
+      5.35,
+      0.14,
+      0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "carmesim",
+     "pos": [
+      0,
+      2.45,
+      0.5
+     ],
+     "tam": [
+      1.15,
+      2.1,
+      0.07
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "bronze",
+     "pos": [
+      0,
+      3.85,
+      0.52
+     ],
+     "tam": [
+      0.66,
+      0.66,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "bronze",
+     "pos": [
+      -1.95,
+      3.85,
+      0
+     ],
+     "tam": [
+      0.44,
+      0.44,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "bronze",
+     "pos": [
+      1.95,
+      3.85,
+      0
+     ],
+     "tam": [
+      0.44,
+      0.44,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "muro_baixo": {
+   "descricao": "Trecho de muralha baixa perimetral com topo claro (3 m)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.5,
+      0
+     ],
+     "tam": [
+      3.0,
+      1.0,
+      0.55
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      1.08,
+      0
+     ],
+     "tam": [
+      3.16,
+      0.17,
+      0.72
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "poste_dourado": {
+   "descricao": "Poste de pedra com esfera dourada (concept: bolas de ouro na muralha)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.62,
+      0
+     ],
+     "tam": [
+      0.44,
+      1.25,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      1.32,
+      0
+     ],
+     "tam": [
+      0.58,
+      0.16,
+      0.58
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "bronze",
+     "pos": [
+      0,
+      1.66,
+      0
+     ],
+     "tam": [
+      0.5,
+      0.5,
+      0.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "arvore": {
+   "descricao": "Arvore de copa redonda em massas (concept: verde vivo agrupado)",
+   "subpartes": [
+    {
+     "geo": "cilindro",
+     "mat": "madeira",
+     "pos": [
+      0,
+      1.1,
+      0
+     ],
+     "tam": [
+      0.56,
+      2.2,
+      0.56
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "copa_ilha",
+     "pos": [
+      0,
+      3.1,
+      0
+     ],
+     "tam": [
+      3.1,
+      2.3,
+      3.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "copa_ilha",
+     "pos": [
+      -0.95,
+      2.55,
+      0.35
+     ],
+     "tam": [
+      2.0,
+      1.6,
+      2.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "copa_ilha",
+     "pos": [
+      0.95,
+      2.6,
+      -0.3
+     ],
+     "tam": [
+      2.1,
+      1.7,
+      2.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      0.25,
+      3.75,
+      0.55
+     ],
+     "tam": [
+      1.7,
+      1.3,
+      1.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "pinheiro": {
+   "descricao": "Pinheiro de borda (concept: coniferas nos cantos da ilha)",
+   "subpartes": [
+    {
+     "geo": "cilindro",
+     "mat": "madeira",
+     "pos": [
+      0,
+      0.8,
+      0
+     ],
+     "tam": [
+      0.44,
+      1.6,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cone",
+     "mat": "moita",
+     "pos": [
+      0,
+      2.3,
+      0
+     ],
+     "tam": [
+      2.5,
+      2.4,
+      2.5
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cone",
+     "mat": "moita",
+     "pos": [
+      0,
+      3.6,
+      0
+     ],
+     "tam": [
+      1.9,
+      2.2,
+      1.9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cone",
+     "mat": "moita_clara",
+     "pos": [
+      0,
+      4.8,
+      0
+     ],
+     "tam": [
+      1.25,
+      1.9,
+      1.25
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "moita": {
+   "descricao": "Moita andavel que esconde (gameplay le posicao e tamanho da instancia; unidade 1x1 m)",
+   "subpartes": [
+    {
+     "geo": "esfera",
+     "mat": "moita",
+     "pos": [
+      0,
+      0.42,
+      0
+     ],
+     "tam": [
+      0.72,
+      0.62,
+      0.72
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      -0.28,
+      0.36,
+      0.14
+     ],
+     "tam": [
+      0.52,
+      0.46,
+      0.52
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita",
+     "pos": [
+      0.28,
+      0.38,
+      -0.12
+     ],
+     "tam": [
+      0.56,
+      0.5,
+      0.56
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita",
+     "pos": [
+      -0.14,
+      0.34,
+      -0.26
+     ],
+     "tam": [
+      0.48,
+      0.42,
+      0.48
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      0.16,
+      0.55,
+      0.2
+     ],
+     "tam": [
+      0.46,
+      0.42,
+      0.46
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita",
+     "pos": [
+      0.02,
+      0.3,
+      0.3
+     ],
+     "tam": [
+      0.44,
+      0.38,
+      0.44
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      -0.3,
+      0.5,
+      -0.2
+     ],
+     "tam": [
+      0.4,
+      0.38,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "sebe": {
+   "descricao": "Sebe de jardim (caixa verde com topo em massas)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "moita",
+     "pos": [
+      0,
+      0.45,
+      0
+     ],
+     "tam": [
+      2.7,
+      0.9,
+      0.75
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      -0.8,
+      0.95,
+      0
+     ],
+     "tam": [
+      1.1,
+      0.7,
+      0.85
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita",
+     "pos": [
+      0.15,
+      1.0,
+      0
+     ],
+     "tam": [
+      1.2,
+      0.75,
+      0.9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "esfera",
+     "mat": "moita_clara",
+     "pos": [
+      0.95,
+      0.92,
+      0
+     ],
+     "tam": [
+      1.0,
+      0.65,
+      0.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "pedra_jardim": {
+   "descricao": "Pedra de jardim com topo claro",
+   "subpartes": [
+    {
+     "geo": "esfera",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      0.32,
+      0
+     ],
+     "tam": [
+      1.35,
+      0.75,
+      1.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "caixa",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      0.68,
+      0
+     ],
+     "tam": [
+      0.95,
+      0.16,
+      0.8
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "arvore_solar": {
+   "descricao": "Arvore de modelo CC0 recolorida (base Kenney tree_default)",
+   "modelo": "res://assets/arena3d/kit_livre/arvore_solar.glb",
+   "subpartes": []
+  },
+  "pinheiro_solar": {
+   "descricao": "Pinheiro de modelo CC0 recolorido (base Kenney tree_cone)",
+   "modelo": "res://assets/arena3d/kit_livre/pinheiro_solar.glb",
+   "subpartes": []
+  },
+  "rocha_solar": {
+   "descricao": "Rocha de pedra marfim de modelo CC0 recolorido (base Kenney rock_largeA)",
+   "modelo": "res://assets/arena3d/kit_livre/rocha_solar.glb",
+   "subpartes": []
+  },
+  "arbusto_solar": {
+   "descricao": "Arbusto de modelo CC0 recolorido (base Kenney plant_bushLarge)",
+   "modelo": "res://assets/arena3d/kit_livre/arbusto_solar.glb",
+   "subpartes": []
+  },
+  "laje_pedra": {
+   "descricao": "Laje de rua/praca 2x2 m, textura de marmore",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      -0.03,
+      0
+     ],
+     "tam": [
+      1.97,
+      0.14,
+      1.97
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "laje_pedra_quente": {
+   "descricao": "Laje de pedra quente 2x2 m (anel 2 e distrito)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "arenito",
+     "pos": [
+      0,
+      -0.03,
+      0
+     ],
+     "tam": [
+      1.97,
+      0.14,
+      1.97
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "laje_grama": {
+   "descricao": "Laje de grama 2x2 m (jardins e distrito)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "grama_ilha",
+     "pos": [
+      0,
+      -0.03,
+      0
+     ],
+     "tam": [
+      1.97,
+      0.14,
+      1.97
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "laje_grama_clara": {
+   "descricao": "Laje de grama clara 2x2 m (variacao dos jardins)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "grama_clara",
+     "pos": [
+      0,
+      -0.03,
+      0
+     ],
+     "tam": [
+      1.97,
+      0.14,
+      1.97
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "laje_terra": {
+   "descricao": "Laje de terra batida 2x2 m (manchas do distrito)",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "terra_ilha",
+     "pos": [
+      0,
+      -0.03,
+      0
+     ],
+     "tam": [
+      1.97,
+      0.14,
+      1.97
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "praca_solar": {
+   "descricao": "Disco da praca solar com faixa do muro baixo e aneis de bronze (simbolo em 3D)",
+   "subpartes": [
+    {
+     "geo": "cilindro",
+     "mat": "pedra_mural",
+     "pos": [
+      0,
+      -0.02,
+      0
+     ],
+     "tam": [
+      17.9,
+      0.14,
+      17.9
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "anel",
+     "mat": "bronze",
+     "pos": [
+      0,
+      0.06,
+      0
+     ],
+     "tam": [
+      17.7,
+      1.6,
+      17.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "cilindro",
+     "mat": "marmore_ilha",
+     "pos": [
+      0,
+      0.01,
+      0
+     ],
+     "tam": [
+      16.4,
+      0.18,
+      16.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "anel",
+     "mat": "bronze",
+     "pos": [
+      0,
+      0.11,
+      0
+     ],
+     "tam": [
+      15.7,
+      1.6,
+      15.7
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "anel",
+     "mat": "bronze",
+     "pos": [
+      0,
+      0.11,
+      0
+     ],
+     "tam": [
+      11.3,
+      1.6,
+      11.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "geo": "anel",
+     "mat": "bronze",
+     "pos": [
+      0,
+      0.11,
+      0
+     ],
+     "tam": [
+      4.6,
+      1.6,
+      4.6
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  "raio_solar": {
+   "descricao": "Raio do simbolo solar em bronze, peca radial da praca",
+   "subpartes": [
+    {
+     "geo": "caixa",
+     "mat": "bronze",
+     "pos": [
+      0,
+      0.11,
+      0
+     ],
+     "tam": [
+      2.7,
+      0.05,
+      0.3
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  }
+ },
+ "instancias": [
+  {
+   "peca": "muro_baixo",
+   "x": -32.6,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -32.6,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -29.55,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -29.55,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -26.5,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -26.5,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -23.45,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -23.45,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -20.4,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -20.4,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -17.35,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -17.35,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -14.3,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -14.3,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -5.15,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -5.15,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 4.0,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 4.0,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 13.15,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 13.15,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 16.2,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 16.2,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 19.25,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 19.25,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 22.3,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 22.3,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 25.35,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 25.35,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 28.4,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 28.4,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 31.45,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 31.45,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -26.6,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -26.6,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -23.55,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -23.55,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -20.5,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -20.5,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -17.45,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -17.45,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -14.4,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -14.4,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -11.35,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -11.35,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -8.3,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -8.3,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": -5.25,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": -5.25,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 3.9,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 3.9,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 6.95,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 6.95,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 10.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 10.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 13.05,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 13.05,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 16.1,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 16.1,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 19.15,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 19.15,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 22.2,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 22.2,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": -34.2,
+   "z": 25.25,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "muro_baixo",
+   "x": 34.2,
+   "z": 25.25,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -23.45,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -23.45,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -14.3,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -14.3,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -5.15,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -5.15,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 4.0,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 4.0,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 13.15,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 13.15,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 22.3,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 22.3,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 31.45,
+   "z": -28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 31.45,
+   "z": 28.2,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": -17.45,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": -17.45,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": -8.3,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": -8.3,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": 10.0,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": 10.0,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": -34.2,
+   "z": 19.15,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "poste_dourado",
+   "x": 34.2,
+   "z": 19.15,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "portao",
+   "x": 0,
+   "z": -28.2,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "portao",
+   "x": 0,
+   "z": 28.2,
+   "rot": 180,
+   "escala": 1.0
+  },
+  {
+   "peca": "portao",
+   "x": -34.2,
+   "z": 0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "portao",
+   "x": 34.2,
+   "z": 0,
+   "rot": -90,
+   "escala": 1.0
+  },
+  {
+   "peca": "casa",
+   "x": -26,
+   "z": -31.8,
+   "rot": 0,
+   "escala": 1.05
+  },
+  {
+   "peca": "casa",
+   "x": -26,
+   "z": 31.8,
+   "rot": 180,
+   "escala": 0.95
+  },
+  {
+   "peca": "casa",
+   "x": -19.5,
+   "z": -31.8,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "casa",
+   "x": -19.5,
+   "z": 31.8,
+   "rot": 180,
+   "escala": 1.1
+  },
+  {
+   "peca": "casa",
+   "x": 19.5,
+   "z": -31.8,
+   "rot": 0,
+   "escala": 0.95
+  },
+  {
+   "peca": "casa",
+   "x": 19.5,
+   "z": 31.8,
+   "rot": 180,
+   "escala": 1.05
+  },
+  {
+   "peca": "casa",
+   "x": 26,
+   "z": -31.8,
+   "rot": 0,
+   "escala": 1.12
+  },
+  {
+   "peca": "casa",
+   "x": 26,
+   "z": 31.8,
+   "rot": 180,
+   "escala": 1.0
+  },
+  {
+   "peca": "casa",
+   "x": -38.0,
+   "z": -16.5,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "casa",
+   "x": 38.0,
+   "z": -16.5,
+   "rot": -90,
+   "escala": 1.12
+  },
+  {
+   "peca": "casa",
+   "x": -38.0,
+   "z": 16.5,
+   "rot": 90,
+   "escala": 1.12
+  },
+  {
+   "peca": "casa",
+   "x": 38.0,
+   "z": 16.5,
+   "rot": -90,
+   "escala": 0.95
+  },
+  {
+   "peca": "templo",
+   "x": -36.5,
+   "z": -30.5,
+   "rot": 50.1,
+   "escala": 1.05
+  },
+  {
+   "peca": "templo",
+   "x": -36.5,
+   "z": 30.5,
+   "rot": 129.9,
+   "escala": 1.05
+  },
+  {
+   "peca": "templo",
+   "x": 36.5,
+   "z": -30.5,
+   "rot": -50.1,
+   "escala": 1.05
+  },
+  {
+   "peca": "templo",
+   "x": 36.5,
+   "z": 30.5,
+   "rot": -129.9,
+   "escala": 1.05
+  },
+  {
+   "peca": "arvore",
+   "x": 44.4,
+   "z": 5.63,
+   "rot": 349.3,
+   "escala": 1.34
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 41.2,
+   "z": 9.35,
+   "rot": 325.5,
+   "escala": 3.35
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 37.36,
+   "z": 15.38,
+   "rot": 259.9,
+   "escala": 3.32
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 35.41,
+   "z": 19.16,
+   "rot": 55.8,
+   "escala": 3.05
+  },
+  {
+   "peca": "arvore",
+   "x": 31.76,
+   "z": 24.78,
+   "rot": 200.8,
+   "escala": 1.33
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 27.32,
+   "z": 28.07,
+   "rot": 294.6,
+   "escala": 3.26
+  },
+  {
+   "peca": "arvore",
+   "x": 25.22,
+   "z": 30.62,
+   "rot": 37.7,
+   "escala": 1.17
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 19.27,
+   "z": 33.23,
+   "rot": 9.1,
+   "escala": 2.86
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 10.46,
+   "z": 35.29,
+   "rot": 78.0,
+   "escala": 3.26
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 7.2,
+   "z": 35.29,
+   "rot": 85.4,
+   "escala": 3.4
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -6.63,
+   "z": 34.61,
+   "rot": 97.5,
+   "escala": 3.44
+  },
+  {
+   "peca": "arvore",
+   "x": -13.93,
+   "z": 34.98,
+   "rot": 168.9,
+   "escala": 1.15
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -17.95,
+   "z": 33.8,
+   "rot": 93.7,
+   "escala": 2.46
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -24.65,
+   "z": 29.06,
+   "rot": 186.6,
+   "escala": 3.5
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -28.18,
+   "z": 29.05,
+   "rot": 115.2,
+   "escala": 3.43
+  },
+  {
+   "peca": "arvore",
+   "x": -30.88,
+   "z": 24.82,
+   "rot": 338.6,
+   "escala": 1.34
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -36.62,
+   "z": 18.43,
+   "rot": 276.1,
+   "escala": 3.91
+  },
+  {
+   "peca": "arvore",
+   "x": -38.08,
+   "z": 16.01,
+   "rot": 296.3,
+   "escala": 0.87
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -41.62,
+   "z": 8.74,
+   "rot": 47.1,
+   "escala": 3.21
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -44.14,
+   "z": 5.82,
+   "rot": 243.6,
+   "escala": 3.41
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -43.22,
+   "z": -8.83,
+   "rot": 359.8,
+   "escala": 3.78
+  },
+  {
+   "peca": "arvore",
+   "x": -41.11,
+   "z": -14.83,
+   "rot": 272.2,
+   "escala": 0.94
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -36.3,
+   "z": -19.5,
+   "rot": 165.2,
+   "escala": 3.05
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -31.99,
+   "z": -24.26,
+   "rot": 276.8,
+   "escala": 2.73
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -28.74,
+   "z": -28.61,
+   "rot": 319.8,
+   "escala": 2.46
+  },
+  {
+   "peca": "arvore",
+   "x": -22.9,
+   "z": -30.19,
+   "rot": 338.3,
+   "escala": 1.14
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -18.95,
+   "z": -32.03,
+   "rot": 264.1,
+   "escala": 3.29
+  },
+  {
+   "peca": "arvore",
+   "x": -12.64,
+   "z": -33.6,
+   "rot": 53.6,
+   "escala": 0.92
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -4.79,
+   "z": -36.83,
+   "rot": 141.1,
+   "escala": 2.67
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 6.64,
+   "z": -35.66,
+   "rot": 99.2,
+   "escala": 2.43
+  },
+  {
+   "peca": "arvore",
+   "x": 11.61,
+   "z": -35.42,
+   "rot": 349.3,
+   "escala": 1.06
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 16.72,
+   "z": -32.62,
+   "rot": 83.3,
+   "escala": 3.78
+  },
+  {
+   "peca": "arvore",
+   "x": 21.5,
+   "z": -31.69,
+   "rot": 136.0,
+   "escala": 0.93
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 27.59,
+   "z": -28.92,
+   "rot": 180.2,
+   "escala": 2.48
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 33.37,
+   "z": -23.16,
+   "rot": 207.7,
+   "escala": 3.53
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 35.5,
+   "z": -19.84,
+   "rot": 302.8,
+   "escala": 3.1
+  },
+  {
+   "peca": "arvore",
+   "x": 40.29,
+   "z": -15.36,
+   "rot": 235.2,
+   "escala": 1.32
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 40.54,
+   "z": -9.1,
+   "rot": 89.6,
+   "escala": 2.76
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -22.7,
+   "z": -30.2,
+   "rot": 329.8,
+   "escala": 2.68
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 22.7,
+   "z": -30.2,
+   "rot": 317.6,
+   "escala": 2.35
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -22.7,
+   "z": 30.2,
+   "rot": 252.3,
+   "escala": 2.38
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 22.7,
+   "z": 30.2,
+   "rot": 17.4,
+   "escala": 2.91
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -36.4,
+   "z": -8,
+   "rot": 223.5,
+   "escala": 2.48
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -36.4,
+   "z": 8,
+   "rot": 90.3,
+   "escala": 2.19
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 36.4,
+   "z": -8,
+   "rot": 270.5,
+   "escala": 3.09
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 36.4,
+   "z": 8,
+   "rot": 355.0,
+   "escala": 3.03
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -13,
+   "z": -30.4,
+   "rot": 353.5,
+   "escala": 2.31
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 13,
+   "z": -30.4,
+   "rot": 354.0,
+   "escala": 2.45
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -13,
+   "z": 30.4,
+   "rot": 184.0,
+   "escala": 2.64
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 13,
+   "z": 30.4,
+   "rot": 59.9,
+   "escala": 2.24
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -30.8,
+   "z": -24.8,
+   "rot": 0.0,
+   "escala": 3.3
+  },
+  {
+   "peca": "arvore",
+   "x": -28.6,
+   "z": -25.6,
+   "rot": 0.0,
+   "escala": 0.85
+  },
+  {
+   "peca": "pedra_jardim",
+   "x": -31.6,
+   "z": -22.6,
+   "rot": -20,
+   "escala": 1.0
+  },
+  {
+   "peca": "arbusto_solar",
+   "x": -29.8,
+   "z": -22.7,
+   "rot": 90,
+   "escala": 4.6
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": -30.8,
+   "z": 24.8,
+   "rot": 0.0,
+   "escala": 3.3
+  },
+  {
+   "peca": "arvore",
+   "x": -28.6,
+   "z": 25.6,
+   "rot": 0.0,
+   "escala": 0.85
+  },
+  {
+   "peca": "pedra_jardim",
+   "x": -31.6,
+   "z": 22.6,
+   "rot": -20,
+   "escala": 1.0
+  },
+  {
+   "peca": "arbusto_solar",
+   "x": -29.8,
+   "z": 22.7,
+   "rot": 0,
+   "escala": 4.6
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 30.8,
+   "z": -24.8,
+   "rot": 0.0,
+   "escala": 3.3
+  },
+  {
+   "peca": "arvore",
+   "x": 28.6,
+   "z": -25.6,
+   "rot": 0.0,
+   "escala": 0.85
+  },
+  {
+   "peca": "pedra_jardim",
+   "x": 31.6,
+   "z": -22.6,
+   "rot": 20,
+   "escala": 1.0
+  },
+  {
+   "peca": "arbusto_solar",
+   "x": 29.8,
+   "z": -22.7,
+   "rot": 0,
+   "escala": 4.6
+  },
+  {
+   "peca": "pinheiro_solar",
+   "x": 30.8,
+   "z": 24.8,
+   "rot": 0.0,
+   "escala": 3.3
+  },
+  {
+   "peca": "arvore",
+   "x": 28.6,
+   "z": 25.6,
+   "rot": 0.0,
+   "escala": 0.85
+  },
+  {
+   "peca": "pedra_jardim",
+   "x": 31.6,
+   "z": 22.6,
+   "rot": 20,
+   "escala": 1.0
+  },
+  {
+   "peca": "arbusto_solar",
+   "x": 29.8,
+   "z": 22.7,
+   "rot": 90,
+   "escala": 4.6
+  },
+  {
+   "peca": "arvore_solar",
+   "x": -32.0,
+   "z": -13.5,
+   "rot": 0.0,
+   "escala": 2.6
+  },
+  {
+   "peca": "arvore_solar",
+   "x": 32.0,
+   "z": 13.5,
+   "rot": 0.0,
+   "escala": 2.6
+  },
+  {
+   "peca": "sebe",
+   "x": -32.0,
+   "z": -10.8,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "sebe",
+   "x": 32.0,
+   "z": 10.8,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "rocha_solar",
+   "x": -4.6,
+   "z": -29.6,
+   "rot": 15,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": 4.6,
+   "z": -29.6,
+   "rot": -20,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": -4.6,
+   "z": 29.6,
+   "rot": -10,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": 4.6,
+   "z": 29.6,
+   "rot": 25,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": -35.6,
+   "z": -4.6,
+   "rot": 40,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": -35.6,
+   "z": 4.6,
+   "rot": -30,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": 35.6,
+   "z": -4.6,
+   "rot": -15,
+   "escala": 3.4
+  },
+  {
+   "peca": "rocha_solar",
+   "x": 35.6,
+   "z": 4.6,
+   "rot": 35,
+   "escala": 3.4
+  },
+  {
+   "peca": "moita",
+   "x": -24.0,
+   "z": -22.5,
+   "rot": 0.0,
+   "escala": [
+    3.6,
+    1.0,
+    2.6
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": -20.0,
+   "z": -13.0,
+   "rot": 0.0,
+   "escala": [
+    3.4,
+    1.0,
+    2.6
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": -27.0,
+   "z": -9.5,
+   "rot": 0.0,
+   "escala": [
+    3.6,
+    1.0,
+    2.6
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": -12.5,
+   "z": 9.0,
+   "rot": 0.0,
+   "escala": [
+    3.0,
+    1.0,
+    2.4
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": 12.0,
+   "z": -9.5,
+   "rot": 0.0,
+   "escala": [
+    3.0,
+    1.0,
+    2.4
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": 29.0,
+   "z": 4.0,
+   "rot": 0.0,
+   "escala": [
+    3.0,
+    1.0,
+    2.4
+   ]
+  },
+  {
+   "peca": "moita",
+   "x": -29.0,
+   "z": -1.5,
+   "rot": 0.0,
+   "escala": [
+    3.0,
+    1.0,
+    2.4
+   ]
+  },
+  {
+   "peca": "praca_solar",
+   "x": 0,
+   "z": 0,
+   "rot": 0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 3.95,
+   "z": 0.0,
+   "rot": -0.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 3.42,
+   "z": 1.97,
+   "rot": -30.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 1.98,
+   "z": 3.42,
+   "rot": -60.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 0.0,
+   "z": 3.95,
+   "rot": -90.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -1.97,
+   "z": 3.42,
+   "rot": -120.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -3.42,
+   "z": 1.97,
+   "rot": -150.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -3.95,
+   "z": 0.0,
+   "rot": -180.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -3.42,
+   "z": -1.98,
+   "rot": -210.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -1.98,
+   "z": -3.42,
+   "rot": -240.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": -0.0,
+   "z": -3.95,
+   "rot": -270.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 1.98,
+   "z": -3.42,
+   "rot": -300.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "raio_solar",
+   "x": 3.42,
+   "z": -1.98,
+   "rot": -330.0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -31.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -31.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -31.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -31.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -31.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -31.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -31.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -31.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -31.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -29.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -29.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -29.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -29.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -29.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -29.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -29.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -29.0,
+   "z": 21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -27.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -27.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -27.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -27.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": 3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -27.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -27.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -27.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -27.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -25.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": -21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -25.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -25.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -25.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -25.0,
+   "z": 21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -25.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -25.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -23.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -23.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -23.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -23.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -23.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -23.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -23.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -23.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -23.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -23.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -23.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -23.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -23.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -21.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -21.0,
+   "z": -21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -21.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -21.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -21.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -21.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -21.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -21.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -21.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -21.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -21.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -21.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -21.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -21.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -19.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -19.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -19.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -19.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -19.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -19.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -19.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -19.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -19.0,
+   "z": 3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -19.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -19.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -19.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -19.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -19.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -17.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -17.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -17.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -17.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -17.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -17.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -17.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -17.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -17.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -17.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -17.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -17.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -17.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -15.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -15.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -15.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -15.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -15.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -15.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -15.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -15.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -15.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -15.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -15.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -15.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -15.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -15.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -15.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -15.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -13.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -13.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -13.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -13.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -13.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -13.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -13.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -13.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -13.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -11.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -11.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -11.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -11.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -9.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -9.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -7.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -7.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -7.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -7.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -7.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -7.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -7.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -5.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -5.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -5.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -5.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -5.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -5.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -5.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -5.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -5.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -5.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -5.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -5.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -3.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -3.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -3.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -3.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -3.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -3.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -3.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -3.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -3.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -3.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -3.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -3.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -3.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -1.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": -1.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -1.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -1.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -1.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -1.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -1.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -1.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": -1.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -1.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": -1.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -1.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": -1.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": -1.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 1.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 1.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 1.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 1.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 1.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 1.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 1.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 1.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 1.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 1.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 1.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 3.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 3.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 3.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 3.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 3.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 3.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 3.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 3.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 3.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 3.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 3.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 3.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 5.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 5.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 5.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 5.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 5.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 5.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 5.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 5.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 5.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 5.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 5.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 7.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 7.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 7.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 7.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 7.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 7.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 7.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 7.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 7.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 7.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 7.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 7.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 7.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 9.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 9.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 9.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 9.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 11.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 11.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 11.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 13.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 13.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 13.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 13.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 13.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 13.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 13.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 13.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 15.0,
+   "z": -25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 15.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 15.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 15.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 15.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 15.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 15.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 15.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 15.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 15.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": -21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 17.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 17.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 17.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 17.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 17.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 17.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 17.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 17.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 19.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 19.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 19.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 19.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 19.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 19.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 19.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 19.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 19.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 19.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 19.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 19.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 19.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 19.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 19.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 21.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 21.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 21.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": 3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 21.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 21.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 21.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 21.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 23.0,
+   "z": -23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 23.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra_quente",
+   "x": 23.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 23.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 23.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 23.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 23.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 25.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 25.0,
+   "z": -21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 25.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 25.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 25.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 25.0,
+   "z": 21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 25.0,
+   "z": 23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 25.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 25.0,
+   "z": 27.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 27.0,
+   "z": -25.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -23.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": -1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 27.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 27.0,
+   "z": 11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 27.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 27.0,
+   "z": 23.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 27.0,
+   "z": 25.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 27.0,
+   "z": 27.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 29.0,
+   "z": -13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 29.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 1.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 29.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 29.0,
+   "z": 11.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_pedra",
+   "x": 29.0,
+   "z": 13.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 15.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 29.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 29.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 29.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 31.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": -19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 31.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 31.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 31.0,
+   "z": -9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 31.0,
+   "z": -7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": -3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 31.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 31.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 9.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 17.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 31.0,
+   "z": 19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 31.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -21.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 33.0,
+   "z": -19.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -15.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -13.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_terra",
+   "x": 33.0,
+   "z": -11.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -7.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 33.0,
+   "z": -5.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 33.0,
+   "z": -3.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": -1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 1.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 3.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 5.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 7.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 33.0,
+   "z": 9.0,
+   "rot": 0,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama_clara",
+   "x": 33.0,
+   "z": 17.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 19.0,
+   "rot": 90,
+   "escala": 1.0
+  },
+  {
+   "peca": "laje_grama",
+   "x": 33.0,
+   "z": 21.0,
+   "rot": 90,
+   "escala": 1.0
+  }
+ ]
+}

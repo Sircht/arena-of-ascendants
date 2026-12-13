@@ -50,23 +50,23 @@ const DADOS := {
 const QUADROS := {
 	# Valeron, Brom, Thalion e Nyxar (folhas do ChatGPT no estilo do Nyxar, fundo tirado e pés alinhados):
 	# pés na borda de baixo e corpo no meio da imagem. "dash" é lista: o quadro segue o progresso do shift.
-	"war": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+	"war": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
 		"dash": ["dash1", "dash2", "dash3", "dash4", "dash5"], "block": "guard3", "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
 	# Lyra (arte nova): tudo na mesma escala (ALTURA_REF), pés na borda de baixo e centro dos pés no meio da imagem.
 	# run = salto de elfa em 4 quadros; "up"/"down_run" = costas/frente quando anda na vertical;
 	# dash e charge são listas: o quadro segue o progresso do rolamento e da carga.
-	"arc": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+	"arc": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 8.0,
 		"dash": ["roll1", "roll2", "roll3"], "stun": ["stun1", "stun2"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"],
 		"charge": ["shot1", "shot2", "shot3", "pierce2", "pierce3"], "soft": true},
-	"mag": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+	"mag": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 8.0,
 		"dash": ["blink1", "blink2", "blink3", "blink4"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
-	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 11.0,
+	"dk": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
 		"dash": ["mist1", "mist2", "mist3", "mist4", "mist5"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
-	"brom": {"idle": ["idle", "idle2", "idle3", "idle4", "idle5", "idle6"], "run": ["run1", "run2", "run3", "run4", "run5", "run6"], "run_fps": 10.0,
+	"brom": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 10.0,
 		"up": ["back1", "back2", "back3", "back4"], "down_run": ["front1", "front2", "front3", "front4"], "walk_fps": 7.0,
 		"dash": ["dash1", "dash2", "dash3", "dash4"], "hurt": ["hurt1", "hurt2"], "down": ["die1", "die2", "die3", "die4"], "stun": ["stun1", "stun2"], "soft": true},
 	# Vesper (veio do protótipo 3D): quadros por lado. _f = de frente, _b = de costas, _s = de lado.

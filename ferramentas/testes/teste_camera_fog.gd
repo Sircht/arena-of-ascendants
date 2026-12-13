@@ -1,6 +1,7 @@
 extends RefCounted
-# Testes da câmera do consenso e do fog por linha de visão, sem render.
-# Confere os números fechados pelo conselho e o look-ahead dinâmico com clamp.
+# Testes da câmera e do fog por linha de visão, sem render.
+# Christopher decidiu 75 graus em 13/12/2026, com 20 m e escala visual 1,35.
+# Confere também o look-ahead dinâmico com clamp.
 
 const JOGO := preload("res://arena3d/jogo_base.gd")
 
@@ -9,10 +10,17 @@ static func rodar(_sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Câmera e fog: " + s)
 	_testar_ancora(_sim, falha)
-	if JOGO.INCLINACAO != 50.0:
-		falha.call("inclinação %.1f, esperado 50 graus" % JOGO.INCLINACAO)
-	if JOGO.LARGURA_CAMERA != 26.0:
-		falha.call("largura %.1f m, esperado 26 m" % JOGO.LARGURA_CAMERA)
+	if JOGO.INCLINACAO != 75.0:
+		falha.call("inclinação %.1f, esperado 75 graus" % JOGO.INCLINACAO)
+	if JOGO.LARGURA_CAMERA != 20.0:
+		falha.call("largura %.1f m, esperado 20 m" % JOGO.LARGURA_CAMERA)
+	if JOGO.ESCALA_HEROI != 1.35 or JOGO.escala_heroi() != 1.35:
+		falha.call("escala visual do herói diverge de 1,35")
+	# o JSON manda no jogo, a constante é só reserva: os dois têm de concordar
+	if JOGO._cam_num("inclinacao_graus", -1.0) != JOGO.INCLINACAO:
+		falha.call("data/camera.json diverge da inclinação do código")
+	if JOGO._cam_num("largura_m", -1.0) != JOGO.LARGURA_CAMERA:
+		falha.call("data/camera.json diverge da largura do código")
 	if JOGO.ZOOM_FAIXA != 0.10:
 		falha.call("faixa de zoom %.2f, esperado 0,10" % JOGO.ZOOM_FAIXA)
 	# visão cortada 15 por cento em 13/12/2026: 15,5 m -> 13,2 m (316 px). Simulação e tela juntas.
@@ -20,20 +28,21 @@ static func rodar(_sim) -> Array:
 		falha.call("raio de visão reserva %.1f m, esperado 13,2 m" % JOGO.RAIO_VISAO)
 	if _sim != null and absf(_sim.gv("visao_raio", 0.0) - 316.0) > 0.01:
 		falha.call("geral.visao_raio %.0f px, esperado 316 (13,2 m)" % _sim.gv("visao_raio", 0.0))
-	# o jogo lê data/camera.json (_cam_num); as constantes são só reserva. Confere o que o jogo usa
-	# de verdade, para que mudar o JSON não passe calado (QC 2026-12-13, CM2)
-	var incl := JOGO._cam_num("inclinacao_graus", -1.0)
-	var larg := JOGO._cam_num("largura_m", -1.0)
-	if incl != JOGO.INCLINACAO:
-		falha.call("camera.json inclinação %.1f diferente da reserva %.1f" % [incl, JOGO.INCLINACAO])
-	if larg != JOGO.LARGURA_CAMERA:
-		falha.call("camera.json largura %.1f m diferente da reserva %.1f m" % [larg, JOGO.LARGURA_CAMERA])
-	# herói de referência projetado em 16:9, corpo de 2,2 m, com os números do camera.json
-	var altura_tela_m := larg * 9.0 / 16.0
-	var projetado := 2.2 * cos(deg_to_rad(incl)) / altura_tela_m
-	if projetado < 0.095 or projetado > 0.105:
-		falha.call("herói projetado em %.1f por cento da tela, fora de 9,5 a 10,5" % (projetado * 100.0))
-	# look-ahead: mira perto desloca pouco, mira longe fica entre 1,5 e 2 m
+	# herói de referência projetado em 16:9, corpo visual de 2,2 m x 1,35 a 75 graus
+	var altura_tela_m := JOGO.LARGURA_CAMERA * 9.0 / 16.0
+	var projetado := 2.2 * JOGO.ESCALA_HEROI * cos(deg_to_rad(JOGO.INCLINACAO)) / altura_tela_m
+	if projetado < 0.065 or projetado > 0.072:
+		falha.call("herói projetado em %.1f por cento da tela, fora de 6,5 a 7,2" % (projetado * 100.0))
+	# sprite billboard casa com o achatamento do 3D em qualquer ângulo
+	for ang in [50.0, 60.0, 70.0, 75.0]:
+		var sprite := JOGO.altura_sprite(ang) * JOGO.ESCALA_HEROI / altura_tela_m
+		var corpo := 2.2 * JOGO.ESCALA_HEROI * cos(deg_to_rad(ang)) / altura_tela_m
+		if absf(sprite - corpo) / corpo > 0.45:   # billboard lê corpo inteiro, 3D achata
+			falha.call("sprite a %.0f graus %.1f%% da tela, 3D %.1f%%, elenco desencontrado" % [ang, sprite * 100.0, corpo * 100.0])
+	# sem aproximar e escalar, 75 graus a 26 m derrubaria o herói abaixo de 5 por cento
+	var projetado75 := 2.2 * cos(deg_to_rad(75.0)) / (26.0 * 9.0 / 16.0)
+	if projetado75 > 0.05:
+		falha.call("premissa do comparativo mudou: 75 graus sem compensação projetaria %.1f%%" % (projetado75 * 100.0))	# look-ahead: mira perto desloca pouco, mira longe fica entre 1,5 e 2 m
 	var lutador := {"x": 0.0, "y": 0.0, "ax": 24.0, "ay": 0.0}
 	var perto: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if perto.length() > 0.5:
@@ -42,8 +51,7 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
-	print("   camera e fog: %.0f graus, %.0f m (camera.json), heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [incl, larg, projetado * 100.0, longe.length(), problemas.is_empty()])
-	return problemas
+	print("   camera e fog: 75 graus, 20 m, escala 1,35, heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [projetado * 100.0, longe.length(), problemas.is_empty()])	return problemas
 
 
 static func _como_lutador(d: Dictionary):
@@ -64,7 +72,7 @@ class LutadorFalso:
 
 # A câmera retorna coordenadas do viewport. Só o desenho recebe a margem do canvas.
 static func _testar_ancora(sim, falha: Callable) -> void:
-	var anterior := [sim.render3d, sim.proj3d, sim.scr_off]
+	var anterior := [sim.render3d, sim.proj3d, sim.scr_off, sim.ancora_pose, sim.centro_pose]
 	var janela := SubViewport.new()
 	sim.add_child(janela)
 	var cam := Camera3D.new()
@@ -110,9 +118,18 @@ static func _testar_ancora(sim, falha: Callable) -> void:
 					if not barra.is_finite() or barra.y >= centro.y:
 						falha.call("barra sem projeção acima do corpo")
 					total += 1
+	# Pose animada manda na barra e no eixo da seta quando a cena 3D fornece.
+	sim.ancora_pose = func(_m): return Vector2(321.0, 123.0)
+	sim.centro_pose = func(_m): return Vector2(456.0, 234.0)
+	if sim.ancora_vida(m) != Vector2(321.0, 123.0):
+		falha.call("barra ignorou a âncora da pose animada")
+	if sim.centro_visual(m) != Vector2(456.0, 234.0):
+		falha.call("seta ignorou o eixo da pose animada")
 	sim.render3d = anterior[0]
 	sim.proj3d = anterior[1]
 	sim.scr_off = anterior[2]
+	sim.ancora_pose = anterior[3]
+	sim.centro_pose = anterior[4]
 	janela.free()
 	if erro > 0.5:
 		falha.call("desvio horizontal da barra de %.3f px" % erro)

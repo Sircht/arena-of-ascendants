@@ -125,6 +125,7 @@ static func agendar(g, m, delay: float, cb: Callable) -> void:
 
 # ---- Botão esquerdo: Corte Duplo Rápido (2 cortes e um giro)
 static func basico(g, m) -> void:
+	g.fx.atlas_skill("ves_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -151,6 +152,7 @@ static func basico(g, m) -> void:
 
 # ---- Q: Corte em X (2 cortes; no marcado o 2º dobra e deixa lento)
 static func q_corte_x(g, m) -> void:
+	g.fx.atlas_skill("ves_q", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.36
@@ -184,7 +186,8 @@ static func e_marca(g, m) -> void:
 			md = dm
 			melhor = t
 	if melhor == null:
-		return
+		return  # sem alvo nao nasce atlas (antes poluia na Vesper a cada aperto)
+	g.fx.atlas_skill("ves_e", melhor.x, melhor.y, m.f, m)  # atlas no alvo marcado, nao na Vesper
 	m.cd["e"] = S.get("recarga", 10.0)
 	m.set_meta("ves_alvo", melhor)
 	m.set_meta("ves_marca_ate", g.gtime + float(S.get("duracao", 4.0)))
@@ -204,6 +207,7 @@ static func r_danca(g, m) -> void:
 	var ox: float = m.x
 	var oy: float = m.y
 	var alvo: Vector2 = g.cur(m, S.get("alcance", 180.0))
+	g.fx.atlas_skill("ves_r", alvo.x, alvo.y, m.f, m)  # atlas no destino da danca, nao na Vesper
 	var sumir: float = S.get("atraso", 1.0)
 	var raio: float = S.get("raio", 90.0)
 	m.inv = sumir + 0.75
@@ -259,6 +263,7 @@ static func r_danca(g, m) -> void:
 
 # ---- Shift: Passo Sombrio (blink; no marcado perto do mouse, aparece nas costas dele)
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("ves_s", m.x, m.y, a, m)  # atlas so na origem: destino invisivel nao pode vazar
 	var S: Dictionary = g.sk(m, "s")
 	g.spawn_ghost(m)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)

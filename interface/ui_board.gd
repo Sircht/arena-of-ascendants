@@ -15,97 +15,69 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false) -> void:
 	UI.portrait(g, cls, r, dim)
 
 
-# ---------------------------------------------------------------- topo do 3x3
+# ---------------------------------------------------------------- topo simples
+# Referencia do Christopher (13/12/2026): retratos pequenos com barrinha dos
+# dois lados e centro minimo. Sem capsula grande, sem nomes, sem placar no topo.
+# Detalhe completo continua no TAB.
+static func _chip_topo(g, m, x: float, espelhado: bool, cor: Color, rotulo := "") -> void:
+	var dead: bool = m.hp <= 0.0
+	var pr := Rect2(x + 76.0 if espelhado else x, 8, 28, 28)
+	portrait(g, m.cls, pr, dead)
+	if m == g.P[0]:
+		g.draw_rect(pr.grow(2.0), GOLD, false, 2.0)
+	if dead:
+		UI.text(g, "X", Vector2(pr.position.x, pr.position.y + 21), 16, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 28.0, true)
+	# barrinha de vida colada no retrato, crescendo para o centro da tela
+	var bx := x if espelhado else x + 32.0
+	var fundo := Rect2(bx, 17, 72, 9)
+	g.draw_rect(fundo.grow(1.5), Color(0, 0, 0, 0.75))
+	g.draw_rect(fundo, Color(0.08, 0.08, 0.12, 0.9))
+	if not dead:
+		var w := fundo.size.x * clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
+		var fill := Rect2(fundo.end.x - w, fundo.position.y, w, fundo.size.y) if espelhado else Rect2(fundo.position, Vector2(w, fundo.size.y))
+		g.draw_rect(fill, Color(cor, 0.95))
+		g.draw_rect(Rect2(fill.position, Vector2(fill.size.x, 3)), Color(1, 1, 1, 0.35))
+	if rotulo != "":
+		UI.text(g, rotulo, Vector2(bx, 38), 10, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_RIGHT if espelhado else HORIZONTAL_ALIGNMENT_LEFT, 72.0, true)
+
+
+static func _centro_topo(g, titulo: String, detalhe: String, resta: int) -> void:
+	UI.text(g, titulo, Vector2(430, 25), 19, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100.0, true)
+	UI.text(g, detalhe, Vector2(430, 40), 10, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 100.0, true)
+
+
 static func top_3x3(g) -> void:
-	var need := int(g.gv("rounds_para_vencer_3x3", 3))
-	var cx := 480.0
-	g.draw_rect(Rect2(cx - 120, 8, 240, 62), Color(0.05, 0.05, 0.09, 0.85))
-	g.draw_rect(Rect2(cx - 120, 8, 240, 62), GOLD, false, 2.0)
-	UI.text(g, str(g.score[0]), Vector2(cx - 110, 50), 34, BLUE, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
-	UI.text(g, str(g.score[1]), Vector2(cx + 30, 50), 34, RED, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
-	var resta3 := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
-	UI.text(g, "ROUND %d  ·  %d:%02d" % [maxi(1, g.rodada), resta3 / 60, resta3 % 60], Vector2(cx - 60, 34), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
-	UI.text(g, "%d vencem" % need, Vector2(cx - 60, 52), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 120.0)
-	# bolinhas de rounds vencidos
-	for side in range(2):
-		for i in range(need):
-			var on: bool = i < g.score[side]
-			var c := Vector2(cx - 100.0 + i * 14.0, 62.0) if side == 0 else Vector2(cx + 100.0 - i * 14.0, 62.0)
-			g.draw_circle(c, 4.0, (BLUE if side == 0 else RED) if on else Color(0, 0, 0, 0.7))
-	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 88), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	# integrantes de cada time
+	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
 	for side in range(2):
 		var team: Array = g.P.filter(func(o): return o.team == side)
-		for i in range(team.size()):
-			var m = team[i]
-			var x := (cx - 140.0 - (i + 1) * 92.0) if side == 0 else (cx + 140.0 + i * 92.0)
-			var r := Rect2(x, 12, 30, 30)
-			var dead: bool = m.hp <= 0.0
-			portrait(g, m.cls, r, dead)
-			if m == g.P[0]:
-				g.draw_rect(r.grow(2.0), GOLD, false, 2.0)
-			var hb := Rect2(x + 34, 16, 52, 7)
-			g.draw_rect(hb.grow(1.0), Color(0, 0, 0, 0.7))
-			if not dead:
-				g.draw_rect(Rect2(hb.position, Vector2(hb.size.x * clampf(m.hp / m.maxhp, 0.0, 1.0), hb.size.y)), BLUE if side == 0 else RED)
-			else:
-				UI.text(g, "X", Vector2(x, 34), 16, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 30.0, true)
-			UI.text(g, m.pname, Vector2(x + 34, 36), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 56.0, true)
-			UI.text(g, "%d/%d/%d" % [m.kills, m.deaths, m.assists], Vector2(x + 34, 48), 9, Color(0.8, 0.82, 0.9))
-
-
-# ---------------------------------------------------------------- topo do todos contra todos
-static func top_ffa(g) -> void:
-	var cx := 480.0
-	var me = g.P[0]
-	var rk: int = g.ffa_rank(me)
-	var total := int(g.ccfg("rodadas", 6))
-	g.draw_rect(Rect2(cx - 130, 8, 260, 58), Color(0.05, 0.05, 0.09, 0.85))
-	g.draw_rect(Rect2(cx - 130, 8, 260, 58), GOLD, false, 2.0)
-	UI.text(g, "%dº" % rk, Vector2(cx - 126, 48), 32, GOLD if rk == 1 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
-	var vivos: int = g.ffa_alive().size()
-	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
-	UI.text(g, "ROUND %d/%d  ·  %d vivos  ·  %d:%02d" % [g.rodada, total, vivos, resta / 60, resta % 60], Vector2(cx - 56, 30), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
-	UI.text(g, ("%d pontos da dupla  ·  %d rounds" % [g.ffa_pts(me), me.rwins]) if g.ffa_duplas else ("%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins]), Vector2(cx - 56, 47), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 180.0)
-	# a zona fechando ao longo do round
-	var k: float = clampf(g.zone_anim, 0.0, 1.0)
-	g.draw_rect(Rect2(cx - 50, 55, 170, 5), Color(0, 0, 0, 0.7))
-	g.draw_rect(Rect2(cx - 50, 55, 170 * k, 5), Color(1, 0.4, 0.8))
-	# os 3 primeiros (à esquerda); em duplas, as 3 primeiras duplas
-	var order: Array = g.ffa_lados()
-	for i in range(mini(3, order.size())):
-		var m = order[i]
-		var y := 12.0 + i * 22.0
-		var x := cx - 340.0
-		var isme: bool = m.team == me.team
-		g.draw_rect(Rect2(x, y, 200, 20), Color(0.12, 0.1, 0.05, 0.85) if isme else Color(0.05, 0.05, 0.09, 0.75))
-		UI.text(g, "%d" % (i + 1), Vector2(x + 4, y + 15), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		portrait(g, m.cls, Rect2(x + 18, y + 2, 16, 16), m.hp <= 0.0)
-		UI.text(g, g.ffa_nome(m), Vector2(x + 40, y + 15), 10 if g.ffa_duplas else 11, GOLD if isme else (Color(0.6, 0.6, 0.65) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
-		if g.crown != null and g.crown.team == m.team:
-			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 130, y + 10))
-		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
+		for i in range(mini(3, team.size())):
+			var x := 10.0 + i * 112.0 if side == 0 else 950.0 - 104.0 - i * 112.0
+			_chip_topo(g, team[i], x, side == 1, BLUE if side == 0 else RED)
+	_centro_topo(g, "%d : %d" % [g.score[0], g.score[1]], "%d:%02d" % [resta / 60, resta % 60], resta)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	# cartas escolhidas (em cima da barra de baixo, à esquerda): ícone na cor da família, borda na cor da raridade
-	const UIC := preload("res://interface/ui_cards.gd")
-	for i in range(me.cards.size()):
-		var cd: Dictionary = g.card_by_id(me.cards[i])
-		var c := Vector2(24.0 + i * 26.0, 484.0)
-		var col := UIC.rar_col(str(cd.get("raridade", "comum")))
-		var fcol := UIC.fam_col(g, str(cd.get("familia", "")))
-		g.draw_colored_polygon(UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), Color(fcol.r * 0.18, fcol.g * 0.18, fcol.b * 0.18, 0.92))
-		UIC.outline(g, UIC.chamfer(Rect2(c - Vector2(11, 11), Vector2(22, 22)), 4.0), col, 1.5)
-		UIC.icon_carta(g, cd, c, 6.5, fcol.lightened(0.3))
-	# evento do round (embaixo do topo)
+		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
+
+
+static func top_ffa(g) -> void:
+	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
+	var order: Array = g.ffa_lados()
+	# ranking da esquerda para a direita, tres de cada lado do relogio
+	for i in range(mini(6, order.size())):
+		var m = order[i]
+		var espelhado := i >= 3
+		var j := i - 3 if espelhado else i
+		var x := 10.0 + j * 112.0 if not espelhado else 622.0 + j * 112.0
+		var cor: Color = UI.CLS_COL.get(m.cls, GOLD)
+		_chip_topo(g, m, x, espelhado, cor, "#%d  %d" % [i + 1, g.ffa_pts(m)])
+		if g.crown != null and g.crown.team == m.team:
+			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 90.0 if espelhado else x + 14.0, 5.0))
+	_centro_topo(g, "%d:%02d" % [resta / 60, resta % 60], "R%d · %d vivos" % [maxi(1, g.rodada), g.ffa_alive().size()], resta)
+	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
+		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	if not g.evento.is_empty():
+		const UIC := preload("res://interface/ui_cards.gd")
 		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
-		var er := Rect2(cx - 110, 69, 220, 17)
-		g.draw_rect(er, Color(ecol.r * 0.15, ecol.g * 0.15, ecol.b * 0.15, 0.85))
-		g.draw_rect(er, Color(ecol, 0.7), false, 1.0)
-		UIC.icon(g, str(g.evento.get("icone", "estrela")), er.position + Vector2(11, 9), 5.5, ecol)
-		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 20, er.position.y + 13.5), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 24.0)
+		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(380, 70), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 
 
 # placar do todos contra todos: todo mundo numa lista só, com a build de cada um

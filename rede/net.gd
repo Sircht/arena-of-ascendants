@@ -166,7 +166,7 @@ func my_info() -> Dictionary:
 	var lv := 1
 	if g.accounts != null and g.acc_name != "":
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
-	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao}
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else ""}
 
 
 # IPs desta máquina que os amigos podem usar
@@ -273,13 +273,13 @@ func c_hello(info: Dictionary) -> void:
 	var lv_in = info.get("lv", 1)
 	var lv := clampi(int(lv_in), 1, 999) if typeof(lv_in) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(lv_in)) else 1
 	var t0 := order.filter(func(p): return int(players[p]["team"]) == 0).size()
-	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc}
+	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc, "guild": VAL.limpar_texto(info.get("guild", ""), 24)}
 	order.append(id)
 	add_chat("", "%s entrou na sala." % n)
 	g.sfx.play("lockin", -6.0)
 	send_lobby()
 	if chat_host != null:
-		h_chat_hist.rpc_id(id, chat_host.historico_para(id, int(players[id]["team"])))
+		h_chat_hist.rpc_id(id, chat_host.historico_para(id, int(players[id]["team"]), str(players[id].get("guild", ""))))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -307,7 +307,7 @@ func add_chat(_who: String, s: String, canal := "sistema", para: Array = []) -> 
 	if role == "host":
 		_rotear(chat_host.sistema(canal, s, _jogadores_chat(), _agora(), para))
 	elif role == "":
-		_chat_local({"id": 0, "c": canal, "a": "", "tm": -1, "x": s, "t": _agora()})
+		chat_local_jogador(canal, s, "", "", -1)
 
 
 func _agora() -> float:
@@ -317,7 +317,7 @@ func _agora() -> float:
 func _jogadores_chat() -> Dictionary:
 	var j := {}
 	for id in players:
-		j[id] = {"n": players[id].get("n", "?"), "team": int(players[id].get("team", -1))}
+		j[id] = {"n": players[id].get("n", "?"), "team": int(players[id].get("team", -1)), "guild": str(players[id].get("guild", ""))}
 	return j
 
 
@@ -344,6 +344,17 @@ func h_chat_hist(lista: Array) -> void:
 	for m in lista:
 		if m is Dictionary:
 			_chat_local(m)
+
+
+## Mensagem local fora de rede (solo, bots e testes da interface).
+func chat_local_jogador(canal: String, texto: String, alvo: String, autor: String, time: int) -> void:
+	var maior := 0
+	for m in chat_msgs:
+		maior = maxi(maior, int(m.get("id", 0)))
+	var msg := {"id": maior + 1, "c": canal, "a": autor, "tm": time, "x": texto, "t": _agora()}
+	if canal == "sussurro":
+		msg["alvo"] = alvo
+	_chat_local(msg)
 
 
 func _chat_local(msg: Dictionary) -> void:
@@ -384,7 +395,7 @@ func host_set_mode(m: String) -> void:
 		send_lobby()
 
 
-# canal: "geral", "equipe" ou "sussurro" (alvo = nome). Sistema e combate só o anfitrião gera.
+# canal: "geral", "equipe", "guild" ou "sussurro" (alvo = nome). Sistema e combate só o anfitrião gera.
 func send_chat(s: String, canal := "geral", alvo := "") -> void:
 	s = VAL.limpar_texto(s, CHAT_MAX)
 	if s == "":

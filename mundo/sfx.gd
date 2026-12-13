@@ -25,6 +25,10 @@ const UI_KINDS := ["hover", "click", "select", "lockin", "chat", "aba", "slider"
 	"skill_nao", "pocao_pronta", "furia_cheia", "renascer_tique", "assist", "janela_abre", "janela_fecha"]
 const AMB_PREFIX := ["amb_", "cachoeira_", "braseiro_", "zona_borda", "zona_fora", "zona_fecha", "zona_final"]
 const AMB_KINDS := ["tocha_loop", "estandarte_loop", "fonte_loop", "lua_sangue_loop", "buff_loop", "portal_fila"]
+static var adiar_scan := false
+static var _cache_compartilhado := {}
+static var _files_compartilhado := {}
+static var _exact_compartilhado := {}
 var cache := {}
 var files := {}          # base -> [streams] (variações _1.._N agrupadas)
 var exact := {}          # nome exato do arquivo -> stream (round_1 NÃO é variação de "round")
@@ -76,7 +80,8 @@ func _ready() -> void:
 		p.bus = "Efeitos"
 		add_child(p)
 		pool.append(p)
-	scan_files()
+	if not adiar_scan:
+		scan_files()
 	# limitador no Master: muitos sons juntos não estouram
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var lim := AudioEffectLimiter.new()
@@ -85,7 +90,48 @@ func _ready() -> void:
 		AudioServer.add_bus_effect(0, lim)
 
 
+func scan_files_async() -> void:
+	if not _files_compartilhado.is_empty():
+		files = _files_compartilhado
+		exact = _exact_compartilhado
+		cache = _cache_compartilhado
+		return
+	var d := DirAccess.open(SFX_DIR)
+	if d == null:
+		return
+	var lista := d.get_files()
+	for i in range(lista.size()):
+		if i % 400 == 399:
+			await get_tree().process_frame
+		var f: String = lista[i]
+		var nm := f.trim_suffix(".import").trim_suffix(".remap")
+		var ext := nm.get_extension().to_lower()
+		if not ext in ["ogg", "wav", "mp3"]:
+			continue
+		var full := nm.get_basename()
+		var base := full
+		var us := base.rfind("_")
+		if us > 0 and base.substr(us + 1).is_valid_int():
+			base = base.substr(0, us)
+		# Só indexa o caminho. Carregar 1003 sons na entrada travava o Ascension;
+		# cada arquivo carrega no primeiro uso e fica no cache compartilhado.
+		var caminho := SFX_DIR + "/" + nm
+		exact[full] = caminho
+		if not files.has(base):
+			files[base] = []
+		if not files[base].has(caminho):
+			files[base].append(caminho)
+	_files_compartilhado = files
+	_exact_compartilhado = exact
+	_cache_compartilhado = cache
+
+
 func scan_files() -> void:
+	if not _files_compartilhado.is_empty():
+		files = _files_compartilhado
+		exact = _exact_compartilhado
+		cache = _cache_compartilhado
+		return
 	var d := DirAccess.open(SFX_DIR)
 	if d == null:
 		return
@@ -99,18 +145,33 @@ func scan_files() -> void:
 		var us := base.rfind("_")
 		if us > 0 and base.substr(us + 1).is_valid_int():
 			base = base.substr(0, us)
-		var st = load(SFX_DIR + "/" + nm)
-		if st is AudioStream:
-			if full in LOOP_KINDS or base in LOOP_KINDS:
-				if "loop" in st:
-					st.loop = true
-			# nome exato sempre ganha: play("round_1") toca round_1, não um round_N sorteado;
-			# play("hit") sorteia entre hit_1..hit_5 (grupo da base sem o sufixo)
-			exact[full] = st
-			if not files.has(base):
-				files[base] = []
-			if not files[base].has(st):
-				files[base].append(st)
+		var caminho := SFX_DIR + "/" + nm
+		# nome exato sempre ganha: play("round_1") toca round_1, não um round_N sorteado;
+		# play("hit") sorteia entre hit_1..hit_5 (grupo da base sem o sufixo)
+		exact[full] = caminho
+		if not files.has(base):
+			files[base] = []
+		if not files[base].has(caminho):
+			files[base].append(caminho)
+
+
+	_files_compartilhado = files
+	_exact_compartilhado = exact
+	_cache_compartilhado = cache
+
+
+# Loading do Ascension: constrói já os sons essenciais da luta.
+func preaquecer_essenciais(limite: int = 18) -> int:
+	var feitos := 0
+	var restantes: Array = []
+	for k in warm:
+		if feitos < limite:
+			stream_for(k)
+			feitos += 1
+		else:
+			restantes.append(k)
+	warm = restantes
+	return feitos
 
 
 # pré-constrói um som por frame para não travar o jogo na primeira vez
@@ -150,12 +211,36 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 		duck_until = now + 1200   # música abaixa ~1,2 s (main.gd aplica)
 
 
+func _resolver_stream(kind: String, valor) -> AudioStream:
+	if valor is AudioStream:
+		return valor
+	var caminho := str(valor)
+	if cache.has(caminho):
+		return cache[caminho]
+	var st = load(caminho)
+	if st is AudioStream:
+		var base := kind
+		var us := base.rfind("_")
+		if us > 0 and base.substr(us + 1).is_valid_int():
+			base = base.substr(0, us)
+		if kind in LOOP_KINDS or base in LOOP_KINDS:
+			if "loop" in st:
+				st.loop = true
+		cache[caminho] = st
+		return st
+	return null
+
+
 # arquivo exato > variação sorteada da base > síntese (fallback de sempre)
 func stream_for(kind: String) -> AudioStream:
 	if exact.has(kind):
-		return exact[kind]
+		var exato := _resolver_stream(kind, exact[kind])
+		if exato != null:
+			return exato
 	if files.has(kind):
-		return files[kind][randi() % files[kind].size()]
+		var variacao := _resolver_stream(kind, files[kind][randi() % files[kind].size()])
+		if variacao != null:
+			return variacao
 	if not cache.has(kind):
 		cache[kind] = make(build(kind))
 	return cache[kind]

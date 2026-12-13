@@ -1,14 +1,14 @@
 extends RefCounted
 # CHAT COM ABAS — regras do anfitrião (sem rede e sem interface: dá para testar sozinho).
-# Canais: geral, equipe, sussurro (jogador escreve) e sistema, combate (só o anfitrião gera).
+# Canais: geral, equipe, guild, sussurro (jogador escreve) e sistema, combate (só o anfitrião gera).
 # Quem decide quem recebe cada mensagem é o ANFITRIÃO: o convidado só manda (canal, texto, alvo).
-# Mensagem de equipe nunca sai para o outro time; sussurro só vai para quem mandou e para o alvo.
+# Equipe nunca sai para o outro time; guild só para a mesma guild; sussurro só para os dois.
 # Antispam (balde de fichas + repetida + silêncio automático) e filtro de palavras ficam aqui.
 # Onde mudar: números e lista de palavras em data/chat.json. Rede em rede/net.gd (c_chat / h_chat).
 
 const CONFIG := "res://data/chat.json"
-const CANAIS := ["geral", "equipe", "sussurro", "sistema", "combate"]
-const DO_JOGADOR := ["geral", "equipe", "sussurro"]
+const CANAIS := ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]
+const DO_JOGADOR := ["geral", "equipe", "guild", "sussurro"]
 const ANFITRIAO := 1
 
 var cfg := {}
@@ -34,7 +34,7 @@ func num(k: String, reserva: float) -> float:
 
 # ------------------------------------------------------------------ entrada do jogador
 ## Mensagem que chegou de um jogador (convidado pela rede, ou o próprio anfitrião).
-## jogadores: peer -> {"n": nome, "team": time}. Devolve:
+## jogadores: peer -> {"n": nome, "team": time, "guild": nome da guild ou ""}. Devolve:
 ## {"ok": true, "msg": {...}, "para": [peers]}  ou  {"ok": false, "erro": "texto para o remetente"}
 func receber(peer: int, canal, texto, alvo, jogadores: Dictionary, agora: float) -> Dictionary:
 	if not jogadores.has(peer):
@@ -63,6 +63,13 @@ func receber(peer: int, canal, texto, alvo, jogadores: Dictionary, agora: float)
 			for id in jogadores:
 				if int(jogadores[id].get("team", -1)) == int(autor.get("team", -2)):
 					para.append(id)
+		"guild":
+			var minha := str(autor.get("guild", "")).strip_edges()
+			if minha == "":
+				return {"ok": false, "erro": "Você não está em uma guild."}
+			for id in jogadores:
+				if str(jogadores[id].get("guild", "")).strip_edges().to_lower() == minha.to_lower():
+					para.append(id)
 		"sussurro":
 			var alvo_id := achar_por_nome(alvo, jogadores)
 			if alvo_id < 0:
@@ -71,6 +78,9 @@ func receber(peer: int, canal, texto, alvo, jogadores: Dictionary, agora: float)
 				return {"ok": false, "erro": ""}
 			para = [peer, alvo_id]
 	var msg := _registrar(canal, str(autor.get("n", "?")), int(autor.get("team", -1)), s, agora, para)
+	if canal == "guild":
+		msg["guild"] = str(autor.get("guild", "")).strip_edges()
+		historico[-1]["guild"] = msg["guild"]
 	if canal == "sussurro":
 		msg["alvo"] = str(jogadores[para[1]].get("n", "?"))
 	return {"ok": true, "msg": msg, "para": para}
@@ -97,12 +107,12 @@ func silenciar(peer: int, segundos: float, agora: float) -> void:
 
 ## O que um jogador que acabou de entrar pode ver (só mensagens em que ele já estava em "para"
 ## ou do geral). Nunca manda equipe do outro time nem sussurro dos outros.
-func historico_para(peer: int, time: int) -> Array:
+func historico_para(peer: int, time: int, guild := "") -> Array:
 	var out: Array = []
 	for m in historico:
-		if m["c"] == "geral" or m.get("todos", false) or peer in m["para"] \
-				or (m["c"] == "equipe" and int(m["tm"]) == time and time >= 0):
-			out.append(_publica(m))
+		if m["c"] == "geral" or m.get("todos", false) or m["c"] == "sistema" or peer in m["para"] \
+				or (m["c"] == "equipe" and int(m["tm"]) == time and time >= 0) \
+				or (m["c"] == "guild" and guild != "" and str(m.get("guild", "")).to_lower() == guild.strip_edges().to_lower()):			out.append(_publica(m))
 	return out.slice(-int(num("historico_ao_entrar", 20)))
 
 

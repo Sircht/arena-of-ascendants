@@ -383,7 +383,7 @@ static func rodar(sim) -> Array:
 	var z0: float = sim.zona_dano_atual()
 	sim.zone_manager.tempo = 76.0
 	var z2: float = sim.zona_dano_atual()
-	if absf(z0 - 0.01) > 0.0001 or absf(z2 - 0.05) > 0.0001:
+	if absf(z0 - 0.02) > 0.0001 or absf(z2 - 0.10) > 0.0001:
 		falha.call("dano da zona por fases errado (%.3f -> %.3f)" % [z0, z2])
 
 	for k in GUARDAR:

@@ -939,8 +939,6 @@ static func hud(g, mp: Vector2) -> void:
 		g.draw_rect(Rect2(10, y - 13.0, 380, 17), Color(0, 0, 0, 0.35 * a))
 		UI.text(g, s, Vector2(16, y), 12, Color(l["c"].r, l["c"].g, l["c"].b, a), HORIZONTAL_ALIGNMENT_LEFT, 372.0, true)
 		y -= 18.0
-	if not g.chat_open:
-		UI.text(g, "ENTER conversar", Vector2(16, 584), 11, Color(1, 1, 1, 0.45), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	for i in range(QUICK.size()):
 		var r := quick_rect(i)
 		var hov := r.has_point(mp) and not has_panel(g)
@@ -1113,7 +1111,7 @@ static func shop_click(g, mp: Vector2) -> void:
 			eq[it["tipo"]] = it["id"]
 			toast(g, "Comprou %s! Já está equipado." % it["nome"])
 			g.sfx.play("lockin")
-			fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(it))
+			fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(it)) if g.city.has("me") else null
 		else:
 			toast(g, "Falta ouro: ganhe mais jogando partidas.")
 			return

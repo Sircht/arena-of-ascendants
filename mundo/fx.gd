@@ -21,6 +21,8 @@ var zoom_t := 0.0
 var focus := Vector2(480, 300)
 var kick_v := Vector2.ZERO
 var banners: Array = []
+var vfx3d_fila: Array = []  # pedidos para arena3d/vfx_piloto_3d.gd, drenados pelo jogo 3D
+var _atlas_ativos: Array = []  # atlas ja disparado por dono+skill, para nao empilhar a mesma animacao
 var lights: Array = []   # clarão de luz no chão no momento do impacto
 
 # ---- Efeitos animados em tira (<pasta>/<nome>.png + json com quadros, largura e altura)
@@ -84,6 +86,82 @@ func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float
 func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life: float = 0.2) -> void:
 	_r("slash", [x, y, a, r, arc, col, life])
 	slashes.append({"x": x, "y": y, "a": a, "r": r, "arc": arc, "t": 0.0, "life": life, "col": col})
+
+
+# Piloto VFX 3D: skill pede, cena 3D desenha. Rede grava igual aos outros efeitos.
+func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false, nome: String = "", vida: float = 0.0) -> void:
+	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande, nome, vida])
+	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande, "nome": nome, "vida": vida})
+
+
+# Atlas animado do Codex (30 skills, 8x8 quadros, arte no plano do chao, mira +X).
+# Lado e duracao vem do manifesto; duracao longa e cortada em 2,2 s para nao poluir.
+# Onde mudar: assets/vfx/atlas_codex/manifesto.json
+const ATLAS := {
+	"war_b": ["T_Valeron_Combo", 7.0, 1.02],
+	"war_q": ["T_Valeron_GolpeSismico", 18.0, 0.72],
+	"war_e": ["T_Valeron_GuardadeFerro", 5.0, 2.2],
+	"war_r": ["T_Valeron_QuebraTerra", 12.0, 0.85],
+	"war_s": ["T_Valeron_Investida", 11.0, 0.18],
+	"arc_b": ["T_Lyra_Tiro", 9.0, 1.35],
+	"arc_q": ["T_Lyra_FlechaPerfurante", 12.0, 0.5],
+	"arc_e": ["T_Lyra_Armadilha", 5.0, 2],
+	"arc_r": ["T_Lyra_ChuvadeFlechas", 10.0, 2.2],
+	"arc_s": ["T_Lyra_Rolamento", 15.0, 0.55],
+	"mag_b": ["T_Thalion_Estilhaco", 6.0, 0.69],
+	"mag_q": ["T_Thalion_LancadeGelo", 8.0, 1.37],
+	"mag_e": ["T_Thalion_MuralhadeGelo", 6.0, 2.2],
+	"mag_r": ["T_Thalion_ZeroAbsoluto", 14.0, 2.2],
+	"mag_s": ["T_Thalion_Blink", 9.0, 0.34],
+	"dk_b": ["T_Nyxar_Orbes", 6.0, 0.8],
+	"dk_q": ["T_Nyxar_CorrentedeAlmas", 13.0, 0.78],
+	"dk_e": ["T_Nyxar_PassoSombrio", 7.0, 2.2],
+	"dk_r": ["T_Nyxar_Eclipse", 10.0, 2.2],
+	"dk_s": ["T_Nyxar_Nevoa", 9.0, 1.6],
+	"brom_b": ["T_Brom_Martelada", 8.0, 0.93],
+	"brom_q": ["T_Brom_Terremoto", 13.0, 0.72],
+	"brom_e": ["T_Brom_Rugido", 15.0, 2],
+	"brom_r": ["T_Brom_ColossodeFuria", 14.0, 2.2],
+	"brom_s": ["T_Brom_Avalanche", 8.0, 0.14],
+	"ves_b": ["T_Vesper_CorteDuplo", 6.0, 0.74],
+	"ves_q": ["T_Vesper_CorteemX", 6.0, 0.4],
+	"ves_e": ["T_Vesper_MarcadaMorte", 5.0, 2.2],
+	"ves_r": ["T_Vesper_DancadasLaminas", 7.0, 1.75],
+	"ves_s": ["T_Vesper_PassoSombrio", 9.0, 1.5],
+}
+
+
+# O centro do plano e o centro da skill, nao sempre o heroi: area mira no destino,
+# projetil usa atlas_frente() e dash/teleporte usa atlas_entre() quando o manifesto
+# pede "meio". Se o mesmo dono repetir a skill enquanto o atlas ainda vive (basico
+# em combo, por exemplo), nao empilha outra copia: a animacao ja contem os golpes
+# seguintes e os efeitos legados de cada golpe continuam saindo.
+func atlas_skill(chave: String, x: float, y: float, angulo: float, dono = null) -> bool:
+	if not ATLAS.has(chave):
+		return false
+	var dono_id: int = dono.get_instance_id() if dono is Object else 0
+	for ativo in _atlas_ativos:
+		if ativo["chave"] == chave and int(ativo["dono"]) == dono_id:
+			return false
+	var a: Array = ATLAS[chave]
+	_atlas_ativos.append({"chave": chave, "dono": dono_id, "t": 0.0, "vida": float(a[2])})
+	vfx3d("atlas", x, y, angulo, float(a[1]) * 24.0, Color.WHITE, 0.0, false, str(a[0]), float(a[2]))
+	return true
+
+
+# Projetil/corrente: a arte nasce na borda esquerda do plano e avanca para +X.
+# Deslocar meio lado poe a cauda no heroi e o corpo do efeito na frente dele.
+func atlas_frente(chave: String, x: float, y: float, angulo: float, dono = null) -> bool:
+	if not ATLAS.has(chave):
+		return false
+	var meio_lado_px: float = float(ATLAS[chave][1]) * 12.0  # lado_m * 24 px/m / 2
+	return atlas_skill(chave, x + cos(angulo) * meio_lado_px, y + sin(angulo) * meio_lado_px, angulo, dono)
+
+
+# Dash/teleporte/corrente com centro "meio" no manifesto: plano centrado entre
+# origem e destino, nao colado no heroi antes de ele sair do lugar.
+func atlas_entre(chave: String, x0: float, y0: float, x1: float, y1: float, angulo: float, dono = null) -> bool:
+	return atlas_skill(chave, (x0 + x1) * 0.5, (y0 + y1) * 0.5, angulo, dono)
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
@@ -310,6 +388,11 @@ func update(dt: float) -> void:
 	else:
 		zoom_target = 1.0
 	zoom = lerpf(zoom, zoom_target, minf(1.0, dt * (14.0 if zoom_target > zoom else 6.0)))
+	for e in vfx3d_fila:
+		e["atraso"] -= dt
+	for ativo in _atlas_ativos:
+		ativo["t"] += dt
+	_atlas_ativos = _atlas_ativos.filter(func(ativo): return float(ativo["t"]) < float(ativo["vida"]))
 	for b in banners:
 		b["t"] += dt
 	banners = banners.filter(func(b): return b["t"] < b["life"])

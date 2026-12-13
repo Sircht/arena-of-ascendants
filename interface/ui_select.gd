@@ -6,11 +6,21 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SPL := preload("res://interface/splash.gd")
+const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
 const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
 const LOCK_TIME := 1.3
+# ícone de cada skill no draft: arte das cartas (assets/ui/cartas/<id>.png), ordem b/q/e/r/s
+const SK_ICONES := {
+	"war": ["lamina_afiada", "sangue_de_vulcao", "broquel", "supernova", "botas_do_vento"],
+	"arc": ["skilled_sniper", "labareda", "espinheiro", "chuva_de_flechas", "passo_leve"],
+	"mag": ["pedra_lunar", "faisca", "fortaleza_de_pedraluz", "coracao_sem_degelo", "atravessador"],
+	"dk": ["enxame_do_eclipse", "olho_do_abismo", "fantasma", "porta_do_eclipse", "bolhas"],
+	"brom": ["martelo_atordoante", "pele_de_pedra", "dente_de_lobo", "berserker", "sete_leguas"],
+	"ves": ["duelista", "terceiro_ato", "marca_sem_nome", "redemoinho", "caca_sem_rosto"],
+}
 
 
 # ---------------------------------------------------------------- áreas clicáveis
@@ -321,25 +331,22 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	var h: float = (SPL.POSE_H[cls] * 1.2 if posing else 330.0) * pop
 	var cx := 664.0
 	var foot := 372.0 + sin(t * 2.2) * 4.0
-	# arte pintada opcional: se existir assets/<classe>/selecao.png, ela entra no lugar do sprite
-	var art := painted_art(g, cls)
-	if art != null:
-		var ah := 330.0 * pop
-		var aw := ah * art.get_width() / float(art.get_height())
-		g.draw_texture_rect(art, Rect2(cx - aw * 0.5, foot - ah, aw, ah), false)
-		return
 	g.draw_set_transform(Vector2(cx, 372), 0.0, Vector2(1.0, 0.2))
 	g.draw_circle(Vector2.ZERO, 140.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 156.0, 0.0, TAU, 64, Color(col, 0.45), 4.0)
+	g.draw_arc(Vector2.ZERO, 156.0, 0.0, TAU, 64, Color(0.94, 0.7, 0.29, 0.65), 3.0)
+	g.draw_arc(Vector2.ZERO, 142.0, 0.0, TAU, 64, Color(col, 0.5), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01:
-		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
-		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
-			g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
-		g.draw_spr(cls, frame, cx, foot, h, false, Color.WHITE)
 		var fl := maxf(0.0, 1.0 - g.sel_anim / 0.2)
-		if fl > 0.0:
-			g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
+		# parado usa a arte padronizada do rework; a cada 4 s a pose de ataque
+		# animada entra por cima, para o draft continuar vivo
+		if posing or not SPL.draw_rework(g, cls, cx, foot, 315.0 * pop, false, 1.0, fl):
+			var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
+			for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
+				g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
+			g.draw_spr(cls, frame, cx, foot, h, false, Color.WHITE)
+			if fl > 0.0:
+				g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
 	for i in range(2):
 		var r := arrow_rect(i)
 		var c := r.get_center()
@@ -349,13 +356,8 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 		g.draw_polyline(PackedVector2Array([c + Vector2(-8 * s, -24), c + Vector2(10 * s, 0), c + Vector2(-8 * s, 24)]), ac, 5.0)
 
 
-static var _art := {}
-
 static func painted_art(g, cls: String) -> Texture2D:
-	if not _art.has(cls):
-		var path := "res://assets/%s/selecao.png" % cls
-		_art[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
-	return _art[cls]
+	return SPL.arte_rework(g, cls)
 
 
 static func mp_of(g) -> Vector2:
@@ -411,8 +413,8 @@ static func star(g, c: Vector2, color: Color) -> void:
 
 # faixa inclinada atravessando a tela com o retrato e as 5 habilidades em cima
 static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void:
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 386), Vector2(970, 364), Vector2(970, 374), Vector2(-10, 396)]), TEAL)
-	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 396), Vector2(970, 374), Vector2(970, 378), Vector2(-10, 400)]), TEAL.darkened(0.5))
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 386), Vector2(970, 364), Vector2(970, 374), Vector2(-10, 396)]), GOLD)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(-10, 396), Vector2(970, 374), Vector2(970, 378), Vector2(-10, 400)]), GOLD.darkened(0.45))
 	# retrato do herói (1º quadrado)
 	var pr := Rect2(40, 350, 52, 52)
 	UI.portrait(g, cls, pr)
@@ -424,7 +426,14 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 		var c := r.get_center()
 		var top := Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) if on else Color(col.r * 0.32, col.g * 0.32, col.b * 0.32)
 		UI.panel_bg(g, r, top, Color(col.r * 0.14, col.g * 0.14, col.b * 0.14))
-		UI.icon(g, i, c, col.lightened(0.45) if on else col.lightened(0.1))
+		# ícone próprio da skill (Chat) quando existir; senão arte da carta
+		var arte: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [cls, SK_KEYS[i]])
+		if arte == null and SK_ICONES.has(cls):
+			arte = CARTAS.arte_carta(str(SK_ICONES[cls][i]))
+		if arte != null:
+			g.draw_texture_rect(arte, r.grow(-3.0), false, Color.WHITE if on else Color(0.82, 0.82, 0.86))
+		else:
+			UI.icon(g, i, c, col.lightened(0.45) if on else col.lightened(0.1))
 		g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.8), false, 1.0)
 		g.draw_rect(r, CREAM if on else col.darkened(0.1), false, 2.0 if on else 1.0)
 		# tecla no canto
@@ -497,7 +506,7 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 static func draw_roster(g, cls: String, mp: Vector2) -> void:
 	var tab := PackedVector2Array([Vector2(556, 404), Vector2(668, 402), Vector2(656, 428), Vector2(556, 430)])
 	g.draw_colored_polygon(tab, Color(0.02, 0.07, 0.08))
-	g.draw_colored_polygon(PackedVector2Array([Vector2(556, 400), Vector2(670, 398), Vector2(670, 402), Vector2(556, 404)]), TEAL)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(556, 400), Vector2(670, 398), Vector2(670, 402), Vector2(556, 404)]), GOLD)
 	UI.title(g, "HERÓIS", Vector2(566, 425), 20, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	for i in range(g.ORDER.size()):
 		var c3: String = g.ORDER[i]

@@ -1,0 +1,1504 @@
+{
+  "camera_graus": 50,
+  "largura_m": 26,
+  "px_m": 24,
+  "grade": [
+    8,
+    8
+  ],
+  "master": "M_Ascendants",
+  "efeitos": [
+    {
+      "heroi": "Valeron",
+      "classe": "war",
+      "tecla": "b",
+      "skill": "Combo",
+      "sistema": "NS_Valeron_Combo",
+      "material": "MI_Valeron_Combo",
+      "texturas": [
+        "texturas/T_Valeron_Combo.png"
+      ],
+      "base": {
+        "nome": "Combo",
+        "indicador": "cone",
+        "desc": "3 golpes em arco. O terceiro empurra longe.",
+        "recarga": 0.3,
+        "recarga_final": 0.42,
+        "dano": 70.0,
+        "dano_final": 110.0,
+        "raio": 48.0,
+        "raio_final": 74.0,
+        "arco": 109.0,
+        "arco_final": 126.0,
+        "empurrao": 70.0,
+        "empurrao_final": 220.0,
+        "avanco": 380.0
+      },
+      "duracao_s": 1.02,
+      "avisos_s": [],
+      "eventos_s": [
+        0.1,
+        0.4,
+        0.7
+      ],
+      "foto_s": 0.75,
+      "centro": "arma",
+      "lado_m": 7,
+      "tile_px": 160,
+      "paleta": [
+        "5a102c",
+        "e53116",
+        "ff9b22",
+        "ffd872"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Valeron",
+      "classe": "war",
+      "tecla": "q",
+      "skill": "Golpe Sísmico",
+      "sistema": "NS_Valeron_GolpeSismico",
+      "material": "MI_Valeron_GolpeSismico",
+      "texturas": [
+        "texturas/T_Valeron_GolpeSismico.png"
+      ],
+      "base": {
+        "nome": "Golpe Sísmico",
+        "indicador": "cone",
+        "desc": "Cone com atraso que atordoa. Super armor durante o golpe.",
+        "recarga": 5.5,
+        "dano": 180.0,
+        "raio": 198.0,
+        "arco": 130.0,
+        "atraso": 0.4,
+        "atordoa": 1.0,
+        "empurrao": 280.0,
+        "armadura": 1.0
+      },
+      "duracao_s": 0.72,
+      "avisos_s": [
+        [
+          0,
+          0.4
+        ]
+      ],
+      "eventos_s": [
+        0.4
+      ],
+      "foto_s": 0.47,
+      "centro": "origem",
+      "lado_m": 18,
+      "tile_px": 256,
+      "paleta": [
+        "5a102c",
+        "e53116",
+        "ff9b22",
+        "ffd872"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Valeron",
+      "classe": "war",
+      "tecla": "e",
+      "skill": "Guarda de Ferro",
+      "sistema": "NS_Valeron_GuardadeFerro",
+      "material": "MI_Valeron_GuardadeFerro",
+      "texturas": [
+        "texturas/T_Valeron_GuardadeFerro.png"
+      ],
+      "base": {
+        "nome": "Guarda de Ferro",
+        "indicador": "nenhum",
+        "desc": "Segure para bloquear. Nos primeiros 0,25 s vira parry e atordoa.",
+        "recarga": 4.5,
+        "duracao_max": 2.2,
+        "janela_parry": 0.25,
+        "dano_bloqueado": 0.2,
+        "atordoa_parry": 0.65
+      },
+      "duracao_s": 2.2,
+      "avisos_s": [],
+      "eventos_s": [
+        0.25
+      ],
+      "foto_s": 0.12,
+      "centro": "herói",
+      "lado_m": 5,
+      "tile_px": 160,
+      "paleta": [
+        "5a102c",
+        "e53116",
+        "ff9b22",
+        "ffd872"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Valeron",
+      "classe": "war",
+      "tecla": "r",
+      "skill": "Quebra-Terra",
+      "sistema": "NS_Valeron_QuebraTerra",
+      "material": "MI_Valeron_QuebraTerra",
+      "texturas": [
+        "texturas/T_Valeron_QuebraTerra.png"
+      ],
+      "base": {
+        "nome": "Quebra-Terra",
+        "indicador": "area",
+        "desc": "Salta até o cursor e esmaga a área.",
+        "dano": 300.0,
+        "raio": 120.0,
+        "alcance": 360.0,
+        "atordoa": 1.0,
+        "empurrao": 420.0
+      },
+      "duracao_s": 0.85,
+      "avisos_s": [
+        [
+          0,
+          0.5
+        ]
+      ],
+      "eventos_s": [
+        0.5
+      ],
+      "foto_s": 0.58,
+      "centro": "destino",
+      "lado_m": 12,
+      "tile_px": 256,
+      "paleta": [
+        "5a102c",
+        "e53116",
+        "ff9b22",
+        "ffd872"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Valeron",
+      "classe": "war",
+      "tecla": "s",
+      "skill": "Investida",
+      "sistema": "NS_Valeron_Investida",
+      "material": "MI_Valeron_Investida",
+      "texturas": [
+        "texturas/T_Valeron_Investida.png"
+      ],
+      "base": {
+        "nome": "Investida",
+        "indicador": "dash",
+        "desc": "Avanço de ombro que empurra quem estiver na frente.",
+        "recarga": 3.5,
+        "velocidade": 620.0,
+        "duracao": 0.18,
+        "dano": 60.0,
+        "empurrao": 360.0
+      },
+      "duracao_s": 0.18,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.15,
+      "centro": "origem",
+      "lado_m": 11,
+      "tile_px": 256,
+      "paleta": [
+        "5a102c",
+        "e53116",
+        "ff9b22",
+        "ffd872"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Lyra",
+      "classe": "arc",
+      "tecla": "b",
+      "skill": "Tiro",
+      "sistema": "NS_Lyra_Tiro",
+      "material": "MI_Lyra_Tiro",
+      "texturas": [
+        "texturas/T_Lyra_Tiro.png"
+      ],
+      "base": {
+        "nome": "Tiro",
+        "indicador": "linha",
+        "desc": "Toque para tiro rápido. Segure para carregar um tiro forte.",
+        "recarga": 0.36,
+        "carga_max": 1.0,
+        "dano": 70.0,
+        "velocidade": 620.0,
+        "alcance": 450.0,
+        "raio": 4.0,
+        "dano_carregado": 150.0,
+        "velocidade_carregado": 1300.0,
+        "raio_carregado": 6.0,
+        "perfura": 1.7,
+        "quica": 1.1,
+        "salta": 0.0
+      },
+      "duracao_s": 1.346154,
+      "avisos_s": [],
+      "eventos_s": [
+        1
+      ],
+      "foto_s": 1.14,
+      "centro": "projétil",
+      "lado_m": 9,
+      "tile_px": 256,
+      "paleta": [
+        "053f3b",
+        "009766",
+        "85ef55",
+        "d5ff89"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Lyra",
+      "classe": "arc",
+      "tecla": "q",
+      "skill": "Flecha Perfurante",
+      "sistema": "NS_Lyra_FlechaPerfurante",
+      "material": "MI_Lyra_FlechaPerfurante",
+      "texturas": [
+        "texturas/T_Lyra_FlechaPerfurante.png"
+      ],
+      "base": {
+        "nome": "Flecha Perfurante",
+        "indicador": "linha",
+        "desc": "Atravessa todos e causa mais dano de longe.",
+        "recarga": 5.5,
+        "dano": 180,
+        "bonus_distancia": 60,
+        "velocidade": 1600.0,
+        "alcance": 800.0,
+        "raio": 7.0,
+        "perfura": 99.0,
+        "quica": 0.0,
+        "salta": 0.0
+      },
+      "duracao_s": 0.5,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.23,
+      "centro": "projétil",
+      "lado_m": 12,
+      "tile_px": 256,
+      "paleta": [
+        "053f3b",
+        "009766",
+        "85ef55",
+        "d5ff89"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Lyra",
+      "classe": "arc",
+      "tecla": "e",
+      "skill": "Armadilha",
+      "sistema": "NS_Lyra_Armadilha",
+      "material": "MI_Lyra_Armadilha",
+      "texturas": [
+        "texturas/T_Lyra_Armadilha.png"
+      ],
+      "base": {
+        "nome": "Armadilha",
+        "indicador": "area",
+        "desc": "Espinhos que prendem por 1 s quem pisar.",
+        "recarga": 8.0,
+        "dano": 60.0,
+        "prende": 1.0,
+        "alcance": 250.0,
+        "raio_gatilho": 50.0,
+        "armar": 0.75,
+        "cargas": 3.0
+      },
+      "duracao_s": 2,
+      "avisos_s": [
+        [
+          0,
+          0.75
+        ]
+      ],
+      "eventos_s": [
+        0.75
+      ],
+      "foto_s": 1.1,
+      "centro": "armadilha",
+      "lado_m": 5,
+      "tile_px": 160,
+      "paleta": [
+        "053f3b",
+        "009766",
+        "85ef55",
+        "d5ff89"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Lyra",
+      "classe": "arc",
+      "tecla": "r",
+      "skill": "Chuva de Flechas",
+      "sistema": "NS_Lyra_ChuvadeFlechas",
+      "material": "MI_Lyra_ChuvadeFlechas",
+      "texturas": [
+        "texturas/T_Lyra_ChuvadeFlechas.png"
+      ],
+      "base": {
+        "nome": "Chuva de Flechas",
+        "indicador": "area",
+        "desc": "Área grande que machuca por 3 s.",
+        "dano": 85.0,
+        "raio": 105.0,
+        "alcance": 500.0,
+        "duracao": 3.0,
+        "tick": 0.5,
+        "atraso": 0.7
+      },
+      "duracao_s": 3.7,
+      "avisos_s": [
+        [
+          0,
+          0.7
+        ]
+      ],
+      "eventos_s": [
+        0.7,
+        1.2,
+        1.7,
+        2.2,
+        2.7,
+        3.2
+      ],
+      "foto_s": 1.28,
+      "centro": "destino",
+      "lado_m": 10,
+      "tile_px": 256,
+      "paleta": [
+        "053f3b",
+        "009766",
+        "85ef55",
+        "d5ff89"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Lyra",
+      "classe": "arc",
+      "tecla": "s",
+      "skill": "Rolamento",
+      "sistema": "NS_Lyra_Rolamento",
+      "material": "MI_Lyra_Rolamento",
+      "texturas": [
+        "texturas/T_Lyra_Rolamento.png"
+      ],
+      "base": {
+        "nome": "Rolamento",
+        "indicador": "dash",
+        "desc": "Rola para trás e dispara uma flecha.",
+        "recarga": 3.0,
+        "velocidade": 500.0,
+        "duracao": 0.2,
+        "tiro": {
+          "dano": 40.0,
+          "velocidade": 760.0,
+          "alcance": 420.0,
+          "raio": 5.0,
+          "quica": 1.0
+        }
+      },
+      "duracao_s": 0.552632,
+      "avisos_s": [],
+      "eventos_s": [
+        0,
+        0.2
+      ],
+      "foto_s": 0.14,
+      "centro": "origem",
+      "lado_m": 15,
+      "tile_px": 256,
+      "paleta": [
+        "053f3b",
+        "009766",
+        "85ef55",
+        "d5ff89"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Thalion",
+      "classe": "mag",
+      "tecla": "b",
+      "skill": "Estilhaço",
+      "sistema": "NS_Thalion_Estilhaco",
+      "material": "MI_Thalion_Estilhaco",
+      "texturas": [
+        "texturas/T_Thalion_Estilhaco.png"
+      ],
+      "base": {
+        "nome": "Estilhaço",
+        "indicador": "linha",
+        "desc": "Projétil rápido que aplica 1 Frio.",
+        "recarga": 0.6,
+        "dano": 95.0,
+        "velocidade": 650.0,
+        "alcance": 450.0,
+        "raio": 12.0,
+        "frio": 1.0,
+        "perfura": 0.0,
+        "quica": 0.0,
+        "salta": 0.0
+      },
+      "duracao_s": 0.692308,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.28,
+      "centro": "projétil",
+      "lado_m": 6,
+      "tile_px": 160,
+      "paleta": [
+        "0f3174",
+        "1475df",
+        "3ad6ff",
+        "a4faff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Thalion",
+      "classe": "mag",
+      "tecla": "q",
+      "skill": "Lança de Gelo",
+      "sistema": "NS_Thalion_LancadeGelo",
+      "material": "MI_Thalion_LancadeGelo",
+      "texturas": [
+        "texturas/T_Thalion_LancadeGelo.png"
+      ],
+      "base": {
+        "nome": "Lança de Gelo",
+        "indicador": "linha",
+        "desc": "Lenta e forte, aplica 2 Frio e empurra.",
+        "recarga": 4.5,
+        "dano": 130.0,
+        "velocidade": 380.0,
+        "alcance": 520.0,
+        "raio": 16.0,
+        "frio": 2.0,
+        "empurrao": 65.0,
+        "perfura": 0.0,
+        "quica": 0.0,
+        "salta": 2.0
+      },
+      "duracao_s": 1.368421,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.65,
+      "centro": "projétil",
+      "lado_m": 8,
+      "tile_px": 256,
+      "paleta": [
+        "0f3174",
+        "1475df",
+        "3ad6ff",
+        "a4faff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Thalion",
+      "classe": "mag",
+      "tecla": "e",
+      "skill": "Muralha de Gelo",
+      "sistema": "NS_Thalion_MuralhadeGelo",
+      "material": "MI_Thalion_MuralhadeGelo",
+      "texturas": [
+        "texturas/T_Thalion_MuralhadeGelo.png"
+      ],
+      "base": {
+        "nome": "Muralha de Gelo",
+        "indicador": "muro",
+        "desc": "Blocos que barram tiros e passagem. Dá para quebrar.",
+        "recarga": 9.0,
+        "blocos": 4.0,
+        "vida_bloco": 280.0,
+        "duracao": 3.0,
+        "alcance": 210.0
+      },
+      "duracao_s": 3,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.91,
+      "centro": "muralha",
+      "lado_m": 6,
+      "tile_px": 160,
+      "paleta": [
+        "0f3174",
+        "1475df",
+        "3ad6ff",
+        "a4faff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Thalion",
+      "classe": "mag",
+      "tecla": "r",
+      "skill": "Zero Absoluto",
+      "sistema": "NS_Thalion_ZeroAbsoluto",
+      "material": "MI_Thalion_ZeroAbsoluto",
+      "texturas": [
+        "texturas/T_Thalion_ZeroAbsoluto.png"
+      ],
+      "base": {
+        "nome": "Zero Absoluto",
+        "indicador": "area",
+        "desc": "Zona gigante que causa dano, lentifica e acumula Frio.",
+        "dano": 30.0,
+        "raio": 130.0,
+        "alcance": 380.0,
+        "duracao": 4.0,
+        "tick": 0.2,
+        "atraso": 0.7,
+        "frio": 0.5,
+        "lentidao": 1.0
+      },
+      "duracao_s": 4.7,
+      "avisos_s": [
+        [
+          0,
+          0.7
+        ]
+      ],
+      "eventos_s": [
+        0.7,
+        0.9,
+        1.1,
+        1.3,
+        1.5,
+        1.7,
+        1.9,
+        2.1,
+        2.3,
+        2.5,
+        2.7,
+        2.9,
+        3.1,
+        3.3,
+        3.5,
+        3.7,
+        3.9,
+        4.1,
+        4.3,
+        4.5
+      ],
+      "foto_s": 1.89,
+      "centro": "destino",
+      "lado_m": 14,
+      "tile_px": 256,
+      "paleta": [
+        "0f3174",
+        "1475df",
+        "3ad6ff",
+        "a4faff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Thalion",
+      "classe": "mag",
+      "tecla": "s",
+      "skill": "Blink",
+      "sistema": "NS_Thalion_Blink",
+      "material": "MI_Thalion_Blink",
+      "texturas": [
+        "texturas/T_Thalion_Blink.png"
+      ],
+      "base": {
+        "nome": "Blink",
+        "indicador": "dash",
+        "desc": "Teleporte curto na direção do movimento.",
+        "recarga": 4.0,
+        "distancia": 132.0
+      },
+      "duracao_s": 0.34,
+      "avisos_s": [],
+      "eventos_s": [
+        0,
+        0.08
+      ],
+      "foto_s": 0.13,
+      "centro": "meio",
+      "lado_m": 9,
+      "tile_px": 256,
+      "paleta": [
+        "0f3174",
+        "1475df",
+        "3ad6ff",
+        "a4faff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Nyxar",
+      "classe": "dk",
+      "tecla": "b",
+      "skill": "Orbes",
+      "sistema": "NS_Nyxar_Orbes",
+      "material": "MI_Nyxar_Orbes",
+      "texturas": [
+        "texturas/T_Nyxar_Orbes.png"
+      ],
+      "base": {
+        "nome": "Orbes",
+        "indicador": "linha",
+        "desc": "Orbe sombrio teleguiado que atravessa um inimigo.",
+        "recarga": 0.64,
+        "dano": 90,
+        "velocidade": 650.0,
+        "alcance": 520.0,
+        "raio": 12,
+        "quantidade": 1.0,
+        "espalhamento": 0.0,
+        "perfura": 0.0,
+        "quica": 1,
+        "salta": 1.0,
+        "teleguiado": 2.0
+      },
+      "duracao_s": 0.8,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.37,
+      "centro": "projétil",
+      "lado_m": 6,
+      "tile_px": 160,
+      "paleta": [
+        "210c42",
+        "6524b9",
+        "c160ff",
+        "ff9aea"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Nyxar",
+      "classe": "dk",
+      "tecla": "q",
+      "skill": "Corrente de Almas",
+      "sistema": "NS_Nyxar_CorrentedeAlmas",
+      "material": "MI_Nyxar_CorrentedeAlmas",
+      "texturas": [
+        "texturas/T_Nyxar_CorrentedeAlmas.png"
+      ],
+      "base": {
+        "nome": "Corrente de Almas",
+        "indicador": "linha",
+        "desc": "Puxa o alvo até você e atordoa.",
+        "recarga": 5.5,
+        "dano": 100.0,
+        "velocidade": 500.0,
+        "alcance": 270.0,
+        "raio": 10.0,
+        "atordoa": 0.5,
+        "forca_puxao": 1140.0,
+        "perfura": 0.0,
+        "quica": 0.0,
+        "salta": 0.0
+      },
+      "duracao_s": 0.776842,
+      "avisos_s": [],
+      "eventos_s": [
+        0.54
+      ],
+      "foto_s": 0.52,
+      "centro": "meio",
+      "lado_m": 13,
+      "tile_px": 256,
+      "paleta": [
+        "210c42",
+        "6524b9",
+        "c160ff",
+        "ff9aea"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Nyxar",
+      "classe": "dk",
+      "tecla": "e",
+      "skill": "Passo Sombrio",
+      "sistema": "NS_Nyxar_PassoSombrio",
+      "material": "MI_Nyxar_PassoSombrio",
+      "texturas": [
+        "texturas/T_Nyxar_PassoSombrio.png"
+      ],
+      "base": {
+        "nome": "Passo Sombrio",
+        "indicador": "area",
+        "desc": "Marca um ponto. Aperte de novo em até 4 s para teleportar e explodir.",
+        "recarga": 9.0,
+        "janela": 4.0,
+        "alcance": 280.0,
+        "dano": 120.0,
+        "raio": 65.0,
+        "empurrao": 0.0,
+        "cargas": 2.0
+      },
+      "duracao_s": 4.44,
+      "avisos_s": [
+        [
+          4,
+          4.12
+        ]
+      ],
+      "eventos_s": [
+        4,
+        4.12
+      ],
+      "foto_s": 2.4,
+      "centro": "marca",
+      "lado_m": 7,
+      "tile_px": 160,
+      "paleta": [
+        "210c42",
+        "6524b9",
+        "c160ff",
+        "ff9aea"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Nyxar",
+      "classe": "dk",
+      "tecla": "r",
+      "skill": "Eclipse",
+      "sistema": "NS_Nyxar_Eclipse",
+      "material": "MI_Nyxar_Eclipse",
+      "texturas": [
+        "texturas/T_Nyxar_Eclipse.png"
+      ],
+      "base": {
+        "nome": "Eclipse",
+        "indicador": "area",
+        "desc": "Buraco negro que suga e explode atordoando.",
+        "raio": 101.0,
+        "alcance": 260.0,
+        "duracao": 1.4,
+        "tick": 0.55,
+        "atraso": 0.78,
+        "dano": 40.0,
+        "puxao": 300.0,
+        "dano_final": 220.0,
+        "atordoa_final": 0.55
+      },
+      "duracao_s": 2.53,
+      "avisos_s": [
+        [
+          0,
+          0.78
+        ]
+      ],
+      "eventos_s": [
+        0.78,
+        1.33,
+        1.88,
+        2.18
+      ],
+      "foto_s": 1.68,
+      "centro": "destino",
+      "lado_m": 10,
+      "tile_px": 256,
+      "paleta": [
+        "210c42",
+        "6524b9",
+        "c160ff",
+        "ff9aea"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Nyxar",
+      "classe": "dk",
+      "tecla": "s",
+      "skill": "Névoa",
+      "sistema": "NS_Nyxar_Nevoa",
+      "material": "MI_Nyxar_Nevoa",
+      "texturas": [
+        "texturas/T_Nyxar_Nevoa.png"
+      ],
+      "base": {
+        "nome": "Névoa",
+        "indicador": "dash",
+        "desc": "Dash com invencibilidade que deixa rastro que lentifica.",
+        "recarga": 4.0,
+        "velocidade": 3000.0,
+        "duracao": 0.05,
+        "dano": 20.0,
+        "lentidao": 0.4
+      },
+      "duracao_s": 1.6,
+      "avisos_s": [],
+      "eventos_s": [
+        0,
+        0.05,
+        0.4,
+        0.8,
+        1.2
+      ],
+      "foto_s": 0.35,
+      "centro": "meio",
+      "lado_m": 9,
+      "tile_px": 256,
+      "paleta": [
+        "210c42",
+        "6524b9",
+        "c160ff",
+        "ff9aea"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Brom",
+      "classe": "brom",
+      "tecla": "b",
+      "skill": "Martelada",
+      "sistema": "NS_Brom_Martelada",
+      "material": "MI_Brom_Martelada",
+      "texturas": [
+        "texturas/T_Brom_Martelada.png"
+      ],
+      "base": {
+        "nome": "Martelada",
+        "indicador": "cone",
+        "desc": "Duas marteladas. A segunda é pesada e atordoa rapidinho.",
+        "recarga": 0.38,
+        "recarga_final": 0.55,
+        "dano": 80.0,
+        "dano_final": 130.0,
+        "raio": 72.0,
+        "raio_final": 84.0,
+        "arco": 120.0,
+        "arco_final": 150.0,
+        "empurrao": 90.0,
+        "empurrao_final": 320.0,
+        "atordoa_final": 0.3,
+        "avanco": 260.0
+      },
+      "duracao_s": 0.93,
+      "avisos_s": [],
+      "eventos_s": [
+        0.1,
+        0.52
+      ],
+      "foto_s": 0.57,
+      "centro": "arma",
+      "lado_m": 8,
+      "tile_px": 256,
+      "paleta": [
+        "431832",
+        "9b3425",
+        "f76113",
+        "ffc249"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Brom",
+      "classe": "brom",
+      "tecla": "q",
+      "skill": "Terremoto",
+      "sistema": "NS_Brom_Terremoto",
+      "material": "MI_Brom_Terremoto",
+      "texturas": [
+        "texturas/T_Brom_Terremoto.png"
+      ],
+      "base": {
+        "nome": "Terremoto",
+        "indicador": "em_volta",
+        "desc": "Crava o martelo no chão: dano em volta e deixa lento.",
+        "recarga": 6.0,
+        "dano": 160.0,
+        "raio": 135.0,
+        "deslocamento": 24.0,
+        "atraso": 0.35,
+        "lentidao": 1.6,
+        "empurrao": 160.0,
+        "cargas": 1.0
+      },
+      "duracao_s": 0.72,
+      "avisos_s": [
+        [
+          0,
+          0.35
+        ]
+      ],
+      "eventos_s": [
+        0.35
+      ],
+      "foto_s": 0.43,
+      "centro": "centro +1 m",
+      "lado_m": 13,
+      "tile_px": 256,
+      "paleta": [
+        "431832",
+        "9b3425",
+        "f76113",
+        "ffc249"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Brom",
+      "classe": "brom",
+      "tecla": "e",
+      "skill": "Rugido",
+      "sistema": "NS_Brom_Rugido",
+      "material": "MI_Brom_Rugido",
+      "texturas": [
+        "texturas/T_Brom_Rugido.png"
+      ],
+      "base": {
+        "nome": "Rugido",
+        "indicador": "nenhum",
+        "desc": "Fica imparável, cura um pouco, ganha Fúria e deixa lento quem está perto.",
+        "recarga": 9.0,
+        "duracao": 2.0,
+        "cura": 0.08,
+        "furia": 15.0,
+        "raio": 160.0,
+        "lentidao": 1.2,
+        "cargas": 1.0
+      },
+      "duracao_s": 2,
+      "avisos_s": [],
+      "eventos_s": [
+        0,
+        1.2
+      ],
+      "foto_s": 0.19,
+      "centro": "herói",
+      "lado_m": 15,
+      "tile_px": 256,
+      "paleta": [
+        "431832",
+        "9b3425",
+        "f76113",
+        "ffc249"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Brom",
+      "classe": "brom",
+      "tecla": "r",
+      "skill": "Colosso de Fúria",
+      "sistema": "NS_Brom_ColossodeFuria",
+      "material": "MI_Brom_ColossodeFuria",
+      "texturas": [
+        "texturas/T_Brom_ColossodeFuria.png"
+      ],
+      "base": {
+        "nome": "Colosso de Fúria",
+        "indicador": "nenhum",
+        "desc": "Com a Fúria no ápice, vira o Colosso: maior, mais dano, menos dano recebido, imparável e marteladas em onda de choque.",
+        "duracao": 8.0,
+        "cura": 0.15,
+        "dano": 240.0,
+        "raio": 150.0,
+        "empurrao": 420.0,
+        "dano_extra": 0.25,
+        "reducao_dano": 0.25,
+        "velocidade_extra": 0.15,
+        "alcance_transformado": 1.35,
+        "ataque_mais_rapido": 0.85,
+        "cargas": 1.0
+      },
+      "duracao_s": 8,
+      "avisos_s": [
+        [
+          0,
+          0.45
+        ]
+      ],
+      "eventos_s": [
+        0.45
+      ],
+      "foto_s": 1.39,
+      "centro": "herói",
+      "lado_m": 14,
+      "tile_px": 256,
+      "paleta": [
+        "431832",
+        "9b3425",
+        "f76113",
+        "ffc249"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Brom",
+      "classe": "brom",
+      "tecla": "s",
+      "skill": "Avalanche",
+      "sistema": "NS_Brom_Avalanche",
+      "material": "MI_Brom_Avalanche",
+      "texturas": [
+        "texturas/T_Brom_Avalanche.png"
+      ],
+      "base": {
+        "nome": "Avalanche",
+        "indicador": "dash",
+        "desc": "Corrida de ombro curta que empurra quem estiver na frente.",
+        "recarga": 4.0,
+        "velocidade": 560.0,
+        "duracao": 0.14,
+        "dano": 60.0,
+        "empurrao": 900.0,
+        "cargas": 1.0
+      },
+      "duracao_s": 0.14,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.12,
+      "centro": "origem",
+      "lado_m": 8,
+      "tile_px": 256,
+      "paleta": [
+        "431832",
+        "9b3425",
+        "f76113",
+        "ffc249"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Vesper",
+      "classe": "ves",
+      "tecla": "b",
+      "skill": "Corte Duplo",
+      "sistema": "NS_Vesper_CorteDuplo",
+      "material": "MI_Vesper_CorteDuplo",
+      "texturas": [
+        "texturas/T_Vesper_CorteDuplo.png"
+      ],
+      "base": {
+        "nome": "Corte Duplo",
+        "indicador": "cone",
+        "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
+        "recarga": 0.2,
+        "recarga_final": 0.34,
+        "dano": 80.0,
+        "dano_final": 120.0,
+        "raio": 54.0,
+        "raio_final": 52.0,
+        "arco": 120.0,
+        "empurrao": 60.0,
+        "empurrao_final": 220.0,
+        "dano_costas": 1.5,
+        "sombra_max": 3.0,
+        "sombra_dur": 4.0,
+        "dano_sombra": 150.0
+      },
+      "duracao_s": 0.74,
+      "avisos_s": [],
+      "eventos_s": [
+        0.06,
+        0.26,
+        0.5
+      ],
+      "foto_s": 0.55,
+      "centro": "arma",
+      "lado_m": 6,
+      "tile_px": 160,
+      "paleta": [
+        "201338",
+        "5736af",
+        "04bfe1",
+        "6dffff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Vesper",
+      "classe": "ves",
+      "tecla": "q",
+      "skill": "Corte em X",
+      "sistema": "NS_Vesper_CorteemX",
+      "material": "MI_Vesper_CorteemX",
+      "texturas": [
+        "texturas/T_Vesper_CorteemX.png"
+      ],
+      "base": {
+        "nome": "Corte em X",
+        "indicador": "cone",
+        "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento.",
+        "recarga": 6.0,
+        "dano": 140.0,
+        "raio": 56.0,
+        "arco": 120.0,
+        "lentidao": 1.0
+      },
+      "duracao_s": 0.4,
+      "avisos_s": [],
+      "eventos_s": [
+        0.06,
+        0.2
+      ],
+      "foto_s": 0.23,
+      "centro": "arma",
+      "lado_m": 6,
+      "tile_px": 160,
+      "paleta": [
+        "201338",
+        "5736af",
+        "04bfe1",
+        "6dffff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Vesper",
+      "classe": "ves",
+      "tecla": "e",
+      "skill": "Marca da Morte",
+      "sistema": "NS_Vesper_MarcadaMorte",
+      "material": "MI_Vesper_MarcadaMorte",
+      "texturas": [
+        "texturas/T_Vesper_MarcadaMorte.png"
+      ],
+      "base": {
+        "nome": "Marca da Morte",
+        "indicador": "nenhum",
+        "desc": "Marca o inimigo mais perto do mouse por 4 s: +20% de dano nele. Matar o marcado recarrega o SHIFT.",
+        "recarga": 10.0,
+        "alcance": 168.0,
+        "duracao": 4.0,
+        "dano_extra": 0.2
+      },
+      "duracao_s": 4,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 2,
+      "centro": "alvo",
+      "lado_m": 5,
+      "tile_px": 160,
+      "paleta": [
+        "201338",
+        "5736af",
+        "04bfe1",
+        "6dffff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Vesper",
+      "classe": "ves",
+      "tecla": "r",
+      "skill": "Dança das Lâminas",
+      "sistema": "NS_Vesper_DancadasLaminas",
+      "material": "MI_Vesper_DancadasLaminas",
+      "texturas": [
+        "texturas/T_Vesper_DancadasLaminas.png"
+      ],
+      "base": {
+        "nome": "Dança das Lâminas",
+        "indicador": "area",
+        "desc": "Some 1 s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
+        "alcance": 144.0,
+        "raio": 72.0,
+        "atraso": 1.0,
+        "dano": 220.0,
+        "executa": 0.25
+      },
+      "duracao_s": 1.75,
+      "avisos_s": [
+        [
+          0,
+          1
+        ]
+      ],
+      "eventos_s": [
+        1.05,
+        1.27,
+        1.49
+      ],
+      "foto_s": 1.54,
+      "centro": "destino",
+      "lado_m": 7,
+      "tile_px": 160,
+      "paleta": [
+        "201338",
+        "5736af",
+        "04bfe1",
+        "6dffff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "linha_de_visao"
+    },
+    {
+      "heroi": "Vesper",
+      "classe": "ves",
+      "tecla": "s",
+      "skill": "Passo Sombrio",
+      "sistema": "NS_Vesper_PassoSombrio",
+      "material": "MI_Vesper_PassoSombrio",
+      "texturas": [
+        "texturas/T_Vesper_PassoSombrio.png"
+      ],
+      "base": {
+        "nome": "Passo Sombrio",
+        "indicador": "dash",
+        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
+        "recarga": 8.0,
+        "distancia": 120.0,
+        "alcance": 192.0,
+        "invis_duracao": 1.5
+      },
+      "duracao_s": 1.5,
+      "avisos_s": [],
+      "eventos_s": [
+        0
+      ],
+      "foto_s": 0.09,
+      "centro": "meio",
+      "lado_m": 9,
+      "tile_px": 256,
+      "paleta": [
+        "201338",
+        "5736af",
+        "04bfe1",
+        "6dffff"
+      ],
+      "tinta": [
+        1,
+        1,
+        1
+      ],
+      "intensidade": 1.08,
+      "escala": 1.0,
+      "visibilidade": "somente_origem"
+    }
+  ]
+}

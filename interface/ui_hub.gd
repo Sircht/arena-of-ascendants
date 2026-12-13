@@ -10,8 +10,8 @@ const PRG := preload("res://nucleo/progress.gd")
 const UIHE := preload("res://interface/ui_heroes.gd")
 const UICITY := preload("res://interface/ui_city.gd")
 # a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
-const TABS := ["jogar", "herois", "perfil", "conquistas", "cidade"]
-const TAB_NAMES := ["JOGAR", "HERÓIS", "PERFIL", "CONQUISTAS", "CIDADE"]
+const TABS := ["jogar", "herois", "missoes", "loja", "config", "perfil", "conquistas", "cidade"]
+const TAB_NAMES := ["JOGAR", "HERÓIS", "MISSÕES", "LOJA", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
 # CIDADE DESLIGADA por enquanto (pedido do Christopher): a aba some e a tecla 5 não abre.
 # O código da cidade continua todo aqui; para voltar, troque para true.
 const CIDADE_LIGADA := false
@@ -24,7 +24,7 @@ const LOSS := Color(0.95, 0.38, 0.35)
 # ---------------------------------------------------------------- áreas clicáveis
 # abas que aparecem no hub (sem a cidade quando ela está desligada)
 static func tabs() -> Array:
-	return TABS if CIDADE_LIGADA else TABS.filter(func(t): return t != "cidade")
+	return ["jogar", "herois", "missoes", "loja", "config"]
 
 static func tab_rect(i: int) -> Rect2:
 	return Rect2(190.0 + i * 100.0, 18.0, 94.0, 34.0)
@@ -33,39 +33,39 @@ static func logout_rect() -> Rect2:
 	return Rect2(870.0, 62.0, 76.0, 20.0)
 
 static func card_rect(i: int) -> Rect2:
-	return [Rect2(520, 96, 412, 196), Rect2(520, 302, 412, 84), Rect2(520, 470, 412, 100), Rect2(520, 394, 412, 68)][i]
+	return [Rect2(540, 104, 392, 252), Rect2(540, 372, 392, 164), Rect2(540, 372, 392, 164), Rect2(540, 372, 392, 164)][i]
 
 static func arena_rect() -> Rect2:
-	return Rect2(792, 104, 126, 54)
+	return Rect2(806, 122, 104, 46)
 
 static func mode_rect(i: int) -> Rect2:
 	# 1x1, 3x3, MODO CAOS e ASCENSÃO (Modo Caos no mapa base 3D)
-	return Rect2(548.0 + i * 59.0, 174.0, 55.0, 28.0)
+	return Rect2(570.0 + i * 64.0, 190.0, 60.0, 30.0)
 
 static func size_rect(i: int) -> Rect2:
-	return Rect2(790.0 + i * 32.0, 174.0, 28.0, 28.0)
+	return Rect2(832.0 + i * 32.0, 190.0, 28.0, 28.0)
 
 # MODO CAOS: SOLO (todos contra todos) ou DUPLAS (times de 2), embaixo dos botões de modo
 static func formato_rect(i: int) -> Rect2:
-	return Rect2(548.0 + i * 78.0, 204.0, 70.0, 13.0)
+	return Rect2(570.0 + i * 64.0, 224.0, 60.0, 14.0)
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(548.0 + i * 78.0, 230.0, 70.0, 26.0)
+	return Rect2(570.0 + i * 78.0, 244.0, 70.0, 28.0)
 
 static func play_rect() -> Rect2:
-	return Rect2(790, 220, 128, 50)
+	return Rect2(626, 288, 220, 54)
 
 static func pvp_rect(i: int) -> Rect2:
-	return Rect2(700.0 + i * 112.0, 340.0, 104.0, 32.0)
+	return Rect2(744.0 + i * 92.0, 388.0, 84.0, 34.0)
 
 static func rematch_rect() -> Rect2:
-	return Rect2(806, 518, 112, 36)
+	return Rect2(744, 484, 176, 34)
 
 static func train_rect() -> Rect2:
-	return Rect2(796, 410, 122, 36)
+	return Rect2(836, 436, 84, 34)
 
 static func editor_rect() -> Rect2:
-	return Rect2(696, 410, 92, 36)
+	return Rect2(744, 436, 84, 34)
 
 # lista de títulos na aba CONQUISTAS (clique para usar)
 static func title_rect(i: int) -> Rect2:
@@ -100,6 +100,10 @@ static func click(g, mp: Vector2) -> void:
 	if logout_rect().has_point(mp):
 		g.logout()
 		return
+	if Rect2(700, 10, 246, 52).has_point(mp):
+		set_tab(g, "perfil")
+		g.sfx.play("click")
+		return
 	if g.hub_tab == "cidade":
 		UICITY.click(g, mp)
 		return
@@ -108,6 +112,26 @@ static func click(g, mp: Vector2) -> void:
 		return
 	if g.hub_tab == "herois":
 		UIHE.click(g, mp)
+		return
+	if g.hub_tab == "loja":
+		UICITY.shop_click(g, mp)
+		return
+	if g.hub_tab == "missoes":
+		if Rect2(620, 500, 220, 44).has_point(mp):
+			set_tab(g, "conquistas")
+			g.sfx.play("click")
+		return
+	if g.hub_tab == "config":
+		if Rect2(330, 190, 300, 52).has_point(mp):
+			g.open_settings()
+		elif Rect2(330, 262, 300, 52).has_point(mp):
+			set_tab(g, "perfil")
+			g.sfx.play("click")
+		elif Rect2(330, 334, 300, 52).has_point(mp):
+			set_tab(g, "conquistas")
+			g.sfx.play("click")
+		elif Rect2(330, 406, 300, 52).has_point(mp):
+			g.logout()
 		return
 	if g.hub_tab != "jogar":
 		return
@@ -184,7 +208,7 @@ static func rematch(g) -> void:
 
 
 static func set_tab(g, tab: String) -> void:
-	if not tab in tabs():
+	if not tab in TABS:
 		return
 	if tab == "herois" and g.hub_tab != "herois":
 		UIHE.open(g)
@@ -204,11 +228,11 @@ static func key(g, code: int) -> void:
 		KEY_2:
 			set_tab(g, "herois")
 		KEY_3:
-			set_tab(g, "perfil")
+			set_tab(g, "missoes")
 		KEY_4:
-			set_tab(g, "conquistas")
+			set_tab(g, "loja")
 		KEY_5:
-			set_tab(g, "cidade")
+			set_tab(g, "config")
 		KEY_T:
 			if g.hub_tab == "jogar":
 				g.go_training()
@@ -352,6 +376,12 @@ static func draw(g) -> void:
 		draw_play(g, fav, mp)
 	elif g.hub_tab == "herois":
 		UIHE.draw(g, mp)
+	elif g.hub_tab == "missoes":
+		draw_missions_tab(g, mp)
+	elif g.hub_tab == "loja":
+		draw_loja(g, mp)
+	elif g.hub_tab == "config":
+		draw_config(g, mp)
 	elif g.hub_tab == "perfil":
 		draw_profile(g, mp)
 	else:
@@ -388,9 +418,15 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 		UI.text(g, "ADM · F1", Vector2(706, 73), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
 	if g.acc_title != "":
 		UI.text(g, "<%s>" % g.acc_title, Vector2(860, 32), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
-	var xb := Rect2(758, 42, 188, 7)
-	g.draw_rect(xb, Color(0.13, 0.1, 0.09))
-	g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * float(lv[1]) / float(lv[2]), xb.size.y)), Color(0.95, 0.62, 0.22))
+	var xb := Rect2(758, 40, 188, 12)
+	var barra: Texture2D = g.ui_tex("res://assets/ui/barra_xp.png")
+	if barra != null:
+		var frac := clampf(float(lv[1]) / float(maxi(1, int(lv[2]))), 0.0, 1.0)
+		g.draw_texture_rect(barra, xb, false, Color(0.35, 0.38, 0.5))
+		if frac > 0.01:
+			g.draw_texture_rect_region(barra, Rect2(xb.position, Vector2(xb.size.x * frac, xb.size.y)), Rect2(0, 0, barra.get_width() * frac, barra.get_height()))
+	else:
+		g.draw_rect(xb, Color(0.13, 0.1, 0.09))
 	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(758, 58), 9, Color(0.75, 0.78, 0.9))
 	UI.gear(g, g.gear_rect(), g.gear_rect().has_point(mp))
 	var lr := logout_rect()
@@ -404,14 +440,28 @@ static func draw_missions(g, r: Rect2) -> void:
 	var d: Dictionary = g.prof.get("daily", {})
 	var list: Array = d.get("list", [])
 	UI.panel_bg(g, r)
-	UI.deco_frame(g, r)
-	UI.text_serif(g, "MISSÕES DO DIA", Vector2(r.position.x, r.position.y + 26), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	var moldura: Texture2D = g.ui_tex("res://assets/ui/moldura_quests.png")
+	if moldura != null:
+		g.draw_texture_rect(moldura, r.grow(4.0), false)
+	else:
+		UI.deco_frame(g, r)
+	UI.text_serif(g, "MISSÕES DO DIA", Vector2(r.position.x, r.position.y + 34), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
 	var now := Time.get_datetime_dict_from_system()
 	var left := (23 - int(now["hour"])) * 60 + (59 - int(now["minute"]))
-	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 47), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var y := r.position.y + 58.0
+	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 54), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var y := r.position.y + 66.0
 	if list.is_empty():
-		UI.text(g, "Entre numa partida para liberar", Vector2(r.position.x, y + 30), 11, Color(0.75, 0.75, 0.8), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		# sem missões ainda: mostra o que vem aí (3 vagas) em vez de painel vazio
+		for k in range(3):
+			var vaga := Rect2(r.position.x + 10, y + k * 40.0, r.size.x - 20, 34)
+			g.draw_rect(vaga, Color(0.05, 0.04, 0.05, 0.75))
+			g.draw_rect(vaga, Color(0.4, 0.33, 0.24, 0.6), false, 1.0)
+			UI.gem(g, Vector2(vaga.position.x + 16, vaga.get_center().y), 6.0, Color(0.35, 0.3, 0.26))
+			UI.text(g, "Missão do dia %d" % (k + 1), Vector2(vaga.position.x + 30, vaga.position.y + 15), 11, Color(0.72, 0.7, 0.78))
+			UI.text(g, "+XP", Vector2(vaga.end.x - 44, vaga.position.y + 15), 10, Color(0.95, 0.85, 0.55, 0.7), HORIZONTAL_ALIGNMENT_RIGHT, 36.0)
+			var trava := Rect2(vaga.position.x + 30, vaga.position.y + 21, vaga.size.x - 44, 5)
+			g.draw_rect(trava, Color(0.12, 0.1, 0.09))
+		UI.text(g, "Entre numa partida para liberar", Vector2(r.position.x, y + 3 * 40.0 + 16.0), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		return
 	var done_n := 0
 	for m in list:
@@ -442,88 +492,95 @@ static func draw_missions(g, r: Rect2) -> void:
 
 
 static func draw_play(g, fav: String, mp: Vector2) -> void:
+	# Tela inicial simples: herói à esquerda, uma ação principal à direita e
+	# tudo que é secundário recolhido numa lista curta ou no botão de missões.
 	var t: float = g.hub_anim
 	var col: Color = UI.CLS_COL.get(fav, GOLD)
-	# herói em destaque à esquerda
+	UI.text(g, "OLÁ, %s" % str(g.acc_name).to_upper(), Vector2(40, 112), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 430.0, true)
+	UI.text(g, "Escolha o modo e entre na arena", Vector2(42, 132), 12, Color(0.8, 0.82, 0.92))
+	# herói em destaque, sem painel competindo com ele
 	var pop := SPL.back_out(t / 0.4)
-	var bob := sin(Time.get_ticks_msec() / 450.0) * 4.0
-	var hx := 372.0
-	g.draw_set_transform(Vector2(hx, 548), 0.0, Vector2(1.0, 0.22))
-	g.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 133.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.5), 4.0)
+	var bob := sin(Time.get_ticks_msec() / 450.0) * 3.0
+	var hx := 336.0
+	g.draw_set_transform(Vector2(hx, 486), 0.0, Vector2(1.0, 0.22))
+	g.draw_circle(Vector2.ZERO, 132.0, Color(0, 0, 0, 0.45))
+	g.draw_arc(Vector2.ZERO, 146.0, 0.0, TAU, 64, Color(0.94, 0.7, 0.29, 0.7), 3.0)
+	g.draw_arc(Vector2.ZERO, 130.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.4), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01 and g.ORDER.has(fav):
-		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
-		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5)]:
-			g.draw_spr(fav, "idle", hx + d.x, 548.0 + bob + d.y, 350.0 * pop, false, glow)
-		g.draw_spr(fav, "idle", hx, 548.0 + bob, 350.0 * pop, false, Color.WHITE)
-	draw_missions(g, Rect2(22, 160, 238, 300))
-	var p: Dictionary = g.prof
-	UI.text(g, "BEM-VINDO, %s" % str(g.acc_name).to_upper(), Vector2(30, 112), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 470.0, true)
-	UI.text(g, "%d partidas  ·  %s de vitórias  ·  sequência atual %d" % [int(p.get("games", 0)), pct(p.get("wins", 0), p.get("games", 0)), int(p.get("streak", 0))],
-		Vector2(32, 134), 12, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 470.0)
-	# card: contra bots
+		if not SPL.draw_rework(g, fav, hx, 486.0 + bob, 338.0 * pop):
+			g.draw_spr(fav, "idle", hx, 486.0 + bob, 322.0 * pop, false, Color.WHITE)
+		var dados: Dictionary = g.BAL.get(fav, {})
+		UI.text(g, str(dados.get("heroi", fav)).to_upper(), Vector2(hx - 130, 518), 17, Color(0.98, 0.93, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 260.0, true)
+		UI.text(g, str(dados.get("titulo", "")), Vector2(hx - 130, 534), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 260.0)
+	# ação principal: contra bots
 	var c0 := card_rect(0)
-	para(g, c0, Color(0.2, 0.08, 0.06, 0.95), Color(0.85, 0.4, 0.22))
-	UI.text(g, "CONTRA BOTS", Vector2(c0.position.x + 28, c0.position.y + 40), 28, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Treine combos, teste heróis e suba de nível", Vector2(c0.position.x + 30, c0.position.y + 60), 11, Color(0.78, 0.8, 0.92))
+	para(g, c0, Color(0.16, 0.07, 0.05, 0.96), Color(0.85, 0.4, 0.22))
+	UI.text(g, "JOGAR CONTRA BOTS", Vector2(c0.position.x + 30, c0.position.y + 42), 25, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Treine, teste heróis e suba de nível", Vector2(c0.position.x + 32, c0.position.y + 62), 11, Color(0.78, 0.8, 0.92))
 	draw_arena_pick(g, mp)
-	UI.text(g, "MODO", Vector2(548, 171), 9, Color(0.7, 0.72, 0.85))
+	UI.text(g, "MODO", Vector2(570, 186), 9, Color(0.7, 0.72, 0.85))
 	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1" and not g.modo3d, mp, 13)
 	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3" and not g.modo3d, mp, 13)
 	pill(g, mode_rect(2), "CAOS", g.mode == "ffa" and not g.modo3d, mp, 13)
 	pill(g, mode_rect(3), "ASCENSÃO", g.modo3d, mp, 10)
 	if g.mode == "ffa":
-		# DUPLAS: os botões mostram quantas duplas (2, 3 ou 4); SOLO: quantos jogadores
 		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
-		UI.text(g, "DUPLAS" if g.ffa_duplas else "JOGADORES", Vector2(790, 171), 9, Color(0.7, 0.72, 0.85))
+		UI.text(g, "DUPLAS" if g.ffa_duplas else "JOGADORES", Vector2(832, 186), 9, Color(0.7, 0.72, 0.85))
 		for i in range(sizes.size()):
 			pill(g, size_rect(i), str(sizes[i] / 2 if g.ffa_duplas else sizes[i]), g.ffa_n == sizes[i], mp, 12)
 		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 9)
 		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 9)
-	UI.text(g, "DIFICULDADE", Vector2(548, 224), 9, Color(0.7, 0.72, 0.85))
+	UI.text(g, "DIFICULDADE", Vector2(570, 240), 9, Color(0.7, 0.72, 0.85))
 	for i in range(3):
 		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 12)
-	big_button(g, play_rect(), "JOGAR", mp, true, 24)
-	UI.text(g, "ENTER", Vector2(790, 284), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 128.0)
-	# card: contra jogadores
+	big_button(g, play_rect(), "JOGAR", mp, true, 26)
+	# secundários: uma divisão só, três linhas curtas
 	var c1 := card_rect(1)
-	para(g, c1, Color(0.12, 0.08, 0.14, 0.95), Color(0.6, 0.35, 0.7))
-	UI.text(g, "CONTRA JOGADORES", Vector2(c1.position.x + 28, c1.position.y + 34), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Em rede: LAN, Hamachi", Vector2(c1.position.x + 30, c1.position.y + 52), 11, Color(0.82, 0.78, 0.9))
-	UI.text(g, "ou Radmin VPN", Vector2(c1.position.x + 30, c1.position.y + 66), 11, Color(0.82, 0.78, 0.9))
-	if not g.pvp_available:
-		var badge := Rect2(c1.end.x - 112, c1.position.y + 8, 80, 18)
-		g.draw_rect(badge, Color(0.9, 0.4, 0.55))
-		UI.text(g, "EM BREVE", Vector2(badge.position.x, badge.position.y + 13), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, badge.size.x)
-	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 14)
-	big_button(g, pvp_rect(1), "ENTRAR", mp, g.pvp_available, 14)
-	# card: sala de treino
-	var c3 := card_rect(3)
-	para(g, c3, Color(0.08, 0.12, 0.1, 0.95), Color(0.35, 0.7, 0.45))
-	UI.text(g, "SALA DE TREINO", Vector2(c3.position.x + 28, c3.position.y + 30), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Bonecos com dano e DPS", Vector2(c3.position.x + 30, c3.position.y + 48), 11, Color(0.8, 0.9, 0.82))
-	UI.text(g, "Troque de herói (H)", Vector2(c3.position.x + 30, c3.position.y + 62), 11, Color(0.8, 0.9, 0.82))
-	big_button(g, editor_rect(), "EDITOR", mp, true, 13)
-	big_button(g, train_rect(), "TREINAR", mp, true, 15)
-	# card: última partida
-	var c2 := card_rect(2)
-	para(g, c2, Color(0.08, 0.07, 0.08, 0.95), Color(0.45, 0.38, 0.3))
-	UI.text(g, "ÚLTIMA PARTIDA", Vector2(c2.position.x + 26, c2.position.y + 24), 12, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	para(g, c1, Color(0.06, 0.055, 0.075, 0.94), Color(0.45, 0.38, 0.3))
+	UI.text(g, "CONTRA JOGADORES", Vector2(570, 404), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "LAN, Hamachi ou Radmin", Vector2(570, 420), 10, Color(0.72, 0.74, 0.86))
+	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 11)
+	big_button(g, pvp_rect(1), "ENTRAR", mp, g.pvp_available, 11)
+	g.draw_line(Vector2(566, 430), Vector2(906, 430), Color(GOLD, 0.18), 1.0)
+	UI.text(g, "SALA DE TREINO", Vector2(570, 452), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Bonecos, dano e DPS", Vector2(570, 468), 10, Color(0.72, 0.8, 0.74))
+	big_button(g, editor_rect(), "EDITOR", mp, true, 11)
+	big_button(g, train_rect(), "TREINAR", mp, true, 11)
+	g.draw_line(Vector2(566, 478), Vector2(906, 478), Color(GOLD, 0.18), 1.0)
 	if g.hist.is_empty():
-		UI.text(g, "Nenhuma partida ainda. Que tal a primeira?", Vector2(c2.position.x + 26, c2.position.y + 62), 13, Color.WHITE)
+		UI.text(g, "PRIMEIRA PARTIDA", Vector2(570, 500), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.text(g, "Sua última partida aparece aqui", Vector2(570, 516), 10, Color(0.72, 0.74, 0.86))
 	else:
 		var h: Dictionary = g.hist[0]
 		var win: bool = h.get("win", false)
-		portrait(g, h.get("hero", ""), Rect2(c2.position.x + 26, c2.position.y + 36, 56, 56))
 		var res := "ABANDONO" if h.get("left", false) else ("VITÓRIA" if win else "DERROTA")
-		UI.text(g, res, Vector2(c2.position.x + 94, c2.position.y + 58), 24, WIN if win else LOSS, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		UI.text(g, "%s contra %s  ·  %s" % [h.get("mode", ""), h.get("vs", ""), h.get("score", "")],
-			Vector2(c2.position.x + 96, c2.position.y + 78), 11, Color(0.85, 0.87, 0.95), HORIZONTAL_ALIGNMENT_LEFT, 190.0)
-		UI.text(g, "K/D/A %d/%d/%d  ·  +%d XP" % [int(h.get("k", 0)), int(h.get("d", 0)), int(h.get("a", 0)), int(h.get("xp", 0))],
-			Vector2(c2.position.x + 96, c2.position.y + 94), 11, Color(0.6, 0.75, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 190.0)
-		big_button(g, rematch_rect(), "REVANCHE (R)", mp, true, 13)
-	UI.text(g, ("1 jogar  |  2 heróis  |  3 perfil  |  4 conquistas  |  " + ("5 cidade  |  " if CIDADE_LIGADA else "") + "M troca modo  |  ENTER joga  |  R revanche  |  T treino"), Vector2(16, 590), 10, Color(0.7, 0.72, 0.82))
+		UI.text(g, "ÚLTIMA PARTIDA", Vector2(570, 500), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.text(g, "%s  ·  %s  ·  %s" % [res, h.get("mode", ""), h.get("score", "")], Vector2(570, 516), 10, WIN if win else LOSS)
+		big_button(g, rematch_rect(), "REVANCHE", mp, true, 12)
+
+
+static func draw_missions_tab(g, mp: Vector2) -> void:
+	UI.text(g, "MISSÕES", Vector2(40, 112), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "Complete jogando e ganhe XP e ouro", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))
+	draw_missions(g, Rect2(240, 150, 480, 330))
+	big_button(g, Rect2(620, 500, 220, 44), "CONQUISTAS", mp, true, 15)
+
+
+static func draw_loja(g, mp: Vector2) -> void:
+	var r := Rect2(120, 92, 720, 470)
+	UI.panel_bg(g, r)
+	UI.deco_frame(g, r)
+	UICITY.draw_shop(g, mp)
+
+
+static func draw_config(g, mp: Vector2) -> void:
+	UI.text(g, "CONFIG", Vector2(0, 132), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	UI.text(g, "Uma coisa por vez", Vector2(0, 154), 12, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	big_button(g, Rect2(330, 190, 300, 52), "SOM, IDIOMA E TELA", mp, true, 15)
+	big_button(g, Rect2(330, 262, 300, 52), "PERFIL", mp, true, 15)
+	big_button(g, Rect2(330, 334, 300, 52), "CONQUISTAS", mp, true, 15)
+	big_button(g, Rect2(330, 406, 300, 52), "SAIR DA CONTA", mp, true, 15)
 
 
 static func draw_profile(g, mp: Vector2) -> void:

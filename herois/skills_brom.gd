@@ -21,6 +21,7 @@ static func act(g, m) -> void:
 # ---- Botão esquerdo: duas marteladas (a segunda é pesada e atordoa rapidinho).
 # Transformado: as marteladas viram ondas de choque maiores.
 static func basic(g, m) -> void:
+	g.fx.atlas_skill("brom_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -51,11 +52,13 @@ static func basic(g, m) -> void:
 	m.ky += sin(m.f) * adv
 	g.sfx.play("brom_martelo_forte" if last else "brom_martelo", 0.0, 0.8 if last else 0.9)
 	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, RAGE if rage else COL, 0.24 if last else 0.18)
+	g.fx.vfx3d("martelada_brom", m.x, m.y, m.f, r, RAGE if rage else COL, 0.14 if last else 0.1, last or rage)
 
 
 # ---- Q: Terremoto: crava o martelo no chão, área em volta que deixa lento
 static func q_slam(g, m) -> void:
 	var S: Dictionary = g.sk(m, "q")
+	g.fx.atlas_skill("brom_q", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, m)  # atlas no centro da area (deslocamento do balance)
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.6
 	m.lmv = 0.0
@@ -65,11 +68,13 @@ static func q_slam(g, m) -> void:
 		"delay": S.get("atraso", 0.35), "dmg": S.get("dano", 160.0), "slow": S.get("lentidao", 1.6),
 		"kb": S.get("empurrao", 160.0), "col": COL, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "martelada_chao", "w": S.get("raio", 135.0) * 1.8, "anchor": "b", "oy": 20.0, "fps": 12.0}})
+	g.fx.vfx3d("shockwave_brom", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, S.get("raio", 135.0), COL, S.get("atraso", 0.35), true)
 	g.sfx.play("brom_terremoto", -2.0, 1.0)
 
 
 # ---- E: Rugido: fica imparável, se cura um pouco, ganha Fúria e deixa lento quem está perto
 static func e_roar(g, m) -> void:
+	g.fx.atlas_skill("brom_e", m.x, m.y, m.f, m)  # atlas no heroi (rugido em volta)
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 9.0)
 	m.armor = maxf(m.armor, S.get("duracao", 2.0))
@@ -82,6 +87,7 @@ static func e_roar(g, m) -> void:
 	g.set_sp(m, ["roar1", "roar2", "roar3", "roar4"], 0.3)
 	m.lock = 0.3
 	m.lmv = 0.0
+	g.fx.vfx3d("rugido_brom", m.x, m.y, m.f, rr, COL, 0.0, true)
 	g.fx.ring(m.x, m.y, rr, COL, 0.45, 5.0)
 	g.fx.ring(m.x, m.y, rr * 0.6, Color(1, 0.9, 0.6), 0.3, 3.0)
 	g.fx.anim("cura_dourada", m.x, m.y + 14.0, 90.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
@@ -91,6 +97,7 @@ static func e_roar(g, m) -> void:
 
 # ---- R: Colosso de Fúria: transformação. Salta no lugar e esmaga em volta.
 static func r_colossus(g, m) -> void:
+	g.fx.atlas_skill("brom_r", m.x, m.y, m.f, m)  # atlas no heroi (transformacao)
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.rage_t = S.get("duracao", 8.0) * (1.0 + g.modv(m, "colosso_duracao"))
@@ -105,6 +112,7 @@ static func r_colossus(g, m) -> void:
 		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "brom_onda",
 		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
 	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
+	g.fx.vfx3d("colosso_brom", m.x, m.y, m.f, S.get("raio", 150.0), RAGE, 0.45, true)
 	g.sfx.play("brom_colosso")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("brom", "ult")
@@ -114,6 +122,7 @@ static func r_colossus(g, m) -> void:
 
 # ---- Shift: Avalanche: corrida de ombro curta que empurra (o empurrão está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("brom_s", m.x, m.y, a, m)  # atlas na origem da avalanche
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 560.0)
 	m.dash = S.get("duracao", 0.14)
@@ -121,4 +130,5 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.1
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
+	g.fx.vfx3d("avalanche_brom", m.x, m.y, a, 84.0, COL, 0.0, false)
 	g.sfx.play("brom_avalanche", 0.0, 1.0)

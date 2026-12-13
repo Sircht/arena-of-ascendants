@@ -47,8 +47,8 @@ static func rodar(sim) -> Array:
 		falha.call("canto do mapa ainda conta como dentro, regra continua retangular")
 
 	# Fases exatas do checkpoint: fração no fim de cada fase e dano da fase.
-	var marcos := [[0.0, 1.0, 0.0], [10.0, 1.0, 0.01], [35.0, 0.70, 0.02],
-		[55.0, 0.45, 0.03], [70.0, 0.25, 0.05], [82.0, 0.10, 0.10], [90.0, 0.0, 0.10]]
+	var marcos := [[0.0, 1.0, 0.0], [10.0, 1.0, 0.02], [35.0, 0.70, 0.04],
+		[55.0, 0.45, 0.06], [70.0, 0.25, 0.10], [82.0, 0.10, 0.20], [90.0, 0.0, 0.20]]
 	for marco in marcos:
 		var t := float(marco[0])
 		var fracao: float = sim.zone_manager.fracao_em(t)
@@ -117,7 +117,7 @@ static func rodar(sim) -> Array:
 	if fora.hp != hp0:
 		falha.call("tolerância de 0,5 s da primeira exposição não foi respeitada")
 	sim.step_ffa(0.1)
-	var esperado: float = fora.maxhp * 0.01 * 0.5
+	var esperado: float = fora.maxhp * 0.02 * 0.5
 	if absf((hp0 - fora.hp) - esperado) > 1.0:
 		falha.call("tick devia tirar %.1f de vida, tirou %.1f" % [esperado, hp0 - fora.hp])
 	if dentro.hp != dentro.maxhp:

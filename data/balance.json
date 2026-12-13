@@ -24,7 +24,7 @@
     "_zona_raio_inicial_fracao_diagonal": "Legado da primeira zona circular. O bloco zona abaixo manda."
   },
   "zona": {
-    "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, round máximo de 90 segundos, fechamento contínuo por fases. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Valores iniciais de playtest, configuráveis aqui.",
+    "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, round máximo de 90 segundos, fechamento contínuo por fases. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Dano dobrado em 13/12/2026 a pedido de Christopher: 0, 2, 4, 6, 10 e 20 por cento da vida máxima por segundo.",
     "centro_m": [0, 0],
     "raio_inicial_m": 0,
     "raio_inicial_fracao_diagonal": 0.85,
@@ -32,11 +32,11 @@
     "tempo_maximo_round": 90,
     "fases": [
       {"inicio": 0, "fim": 10, "raio_inicio": 1.0, "raio_fim": 1.0, "dano_pct_maxhp_s": 0.0},
-      {"inicio": 10, "fim": 35, "raio_inicio": 1.0, "raio_fim": 0.70, "dano_pct_maxhp_s": 0.01},
-      {"inicio": 35, "fim": 55, "raio_inicio": 0.70, "raio_fim": 0.45, "dano_pct_maxhp_s": 0.02},
-      {"inicio": 55, "fim": 70, "raio_inicio": 0.45, "raio_fim": 0.25, "dano_pct_maxhp_s": 0.03},
-      {"inicio": 70, "fim": 82, "raio_inicio": 0.25, "raio_fim": 0.10, "dano_pct_maxhp_s": 0.05},
-      {"inicio": 82, "fim": 90, "raio_inicio": 0.10, "raio_fim": 0.0, "dano_pct_maxhp_s": 0.10}
+      {"inicio": 10, "fim": 35, "raio_inicio": 1.0, "raio_fim": 0.70, "dano_pct_maxhp_s": 0.02},
+      {"inicio": 35, "fim": 55, "raio_inicio": 0.70, "raio_fim": 0.45, "dano_pct_maxhp_s": 0.04},
+      {"inicio": 55, "fim": 70, "raio_inicio": 0.45, "raio_fim": 0.25, "dano_pct_maxhp_s": 0.06},
+      {"inicio": 70, "fim": 82, "raio_inicio": 0.25, "raio_fim": 0.10, "dano_pct_maxhp_s": 0.10},
+      {"inicio": 82, "fim": 90, "raio_inicio": 0.10, "raio_fim": 0.0, "dano_pct_maxhp_s": 0.20}
     ],
     "aviso_antes": 5,
     "pulso_fase_antes": 3,
@@ -45,11 +45,12 @@
     "bot_margem_m": 2.25,
     "bot_antecipacao_segundos": 6,
     "bot_decisao_segundos": 0.35,
-    "terreno_escurecer": 0.08,
-    "terreno_dessaturar": 0.10,
-    "terreno_tingir_violeta": 0.05,
-    "superficie_forca": 0.04,
+    "terreno_escurecer": 0.02,
+    "terreno_dessaturar": 0.06,
+    "terreno_tingir_violeta": 0.18,
+    "superficie_forca": 0.08,
     "anel_glow": 0.45,
+    "overlay_cor": [0.78, 0.22, 0.52],
     "anel_nucleo_m": 0.12,
     "anel_faixa_m": 0.30,
     "parede_altura_m": 5.4,

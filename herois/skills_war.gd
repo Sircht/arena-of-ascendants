@@ -21,6 +21,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: combo de 3 golpes (o último é o mais forte)
 static func basic_combo(g, m) -> void:
+	g.fx.atlas_skill("war_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -48,11 +49,13 @@ static func basic_combo(g, m) -> void:
 	var ok: bool = g.fx.anim("corte_impacto" if last else "slash_branco", m.x + cos(m.f) * r * 0.55, m.y + sin(m.f) * r * 0.35 + (14.0 if last else -10.0),
 		r * (2.0 if last else 1.5), {"flip": fl, "anchor": "b" if last else "c", "fps": 20.0, "delay": 0.04,
 		"rot": 0.0 if last else (atan2(sin(m.f), absf(cos(m.f))) * 0.5 * (-1.0 if fl else 1.0))})
+	g.fx.vfx3d("slash_valeron", m.x, m.y, m.f, r, COL, 0.04, last)
 	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, COL, (0.22 if last else 0.16) * (0.6 if ok else 1.0))
 
 
 # ---- Q: Golpe Sísmico (cone com delay, atordoa, super armor)
 static func q_seismic(g, m) -> void:
+	g.fx.atlas_skill("war_q", m.x, m.y, m.f, m)  # atlas na origem do cone
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.75
@@ -69,6 +72,7 @@ static func q_seismic(g, m) -> void:
 
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
 static func e_guard(g, m) -> void:
+	g.fx.atlas_skill("war_e", m.x, m.y, m.f, m)  # atlas no heroi (guarda)
 	m.blk = true
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
 	m.blk_d = 0.0
@@ -88,6 +92,7 @@ static func r_quake(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	var t: Vector2 = g.cur(m, S.get("alcance", 300.0))
+	g.fx.atlas_skill("war_r", t.x, t.y, m.f, m)  # atlas no destino do salto, nao no heroi
 	m.dvx = (t.x - m.x) / 0.5
 	m.dvy = (t.y - m.y) / 0.5
 	m.dash = 0.5
@@ -108,10 +113,12 @@ static func r_quake(g, m) -> void:
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("war", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.4, 5.0)
+	g.fx.vfx3d("explosao", t.x, t.y, m.f, S.get("raio", 100.0), Color(1.0, 0.42, 0.1), 0.5, true)
 
 
 # ---- Shift: investida de ombro (empurra quem estiver na frente; o dano está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
+	g.fx.atlas_skill("war_s", m.x, m.y, a, m)  # atlas na origem da investida
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 650.0)
 	m.dash = S.get("duracao", 0.2)

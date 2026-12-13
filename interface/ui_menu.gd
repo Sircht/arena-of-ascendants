@@ -85,8 +85,9 @@ static func login(g) -> void:
 		var ok_msg: bool = g.login_msg.begins_with("Senha nova")
 		UI.text(g, g.login_msg, Vector2(panel.position.x, br.position.y - 10.0), 12, Color(0.55, 1.0, 0.6) if ok_msg else Color(1.0, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	big_button(g, br, "SALVAR SENHA" if rst else ("CRIAR CONTA" if reg else "ENTRAR NA ARENA"), t)
-	var hint := ("Senha de 6 a 32 caracteres" if rst else "3 a 16 letras, números, _ ou -  ·  senha de 6 a 32 caracteres") if reg else "TAB troca de campo  ·  ENTER entra"
-	UI.text(g, hint, Vector2(panel.position.x, br.end.y + 22.0), 10, Color(0.65, 0.66, 0.74), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
+	if reg:
+		var hint := "Senha de 6 a 32 caracteres" if rst else "3 a 16 letras, números, _ ou -  ·  senha de 6 a 32 caracteres"
+		UI.text(g, hint, Vector2(panel.position.x, br.end.y + 22.0), 10, Color(0.65, 0.66, 0.74), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 	if g.auth_mode != "register":
 		var fr: Rect2 = g.forgot_rect()
 		var fh: bool = fr.has_point(g.get_global_mouse_position())
@@ -102,7 +103,6 @@ static func login(g) -> void:
 		g.draw_rect(pr, Color(0.55, 0.12, 0.1))
 		g.draw_rect(pr, GOLD, false, 1.0)
 		UI.text(g, ph, Vector2(pr.position.x, pr.position.y + 13), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, pr.size.x, true)
-	UI.text(g, "Contas salvas neste computador", Vector2(700, 586), 9, Color(0.6, 0.6, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, 248.0)
 
 
 # caixinha "Lembrar senha (30 dias)" embaixo do campo da senha

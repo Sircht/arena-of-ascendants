@@ -5,6 +5,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const UIH := preload("res://interface/ui_hub.gd")
+const SPL := preload("res://interface/splash.gd")
 const RED := Color(1.0, 0.27, 0.33)
 const INK := Color(0.06, 0.1, 0.14)
 const PALE := Color(0.93, 0.92, 0.88)
@@ -108,10 +109,11 @@ static func draw(g) -> void:
 	g.draw_set_transform_matrix(scr * Transform2D(0.0, Vector2(1.0, 0.2), 0.0, Vector2(ax, 432)))
 	g.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.5))
 	g.draw_set_transform_matrix(scr)
-	var t: Texture2D = g.get_tex(cls, "idle")
-	if t != null:
-		var sz: Vector2 = t.get_size() * (360.0 / g.sprite_ref(cls, "idle"))
-		g.draw_texture_rect(t, Rect2(ax - sz.x * 0.5, 436.0 + bob - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
+	if not SPL.draw_rework(g, cls, ax, 436.0 + bob, 370.0, false, ease):
+		var t: Texture2D = g.get_tex(cls, "idle")
+		if t != null:
+			var sz: Vector2 = t.get_size() * (360.0 / g.sprite_ref(cls, "idle"))
+			g.draw_texture_rect(t, Rect2(ax - sz.x * 0.5, 436.0 + bob - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
 	# esquerda: nome, papel, frase e habilidades
 	var lx := 40.0 - (1.0 - ease) * 40.0
 	UI.text(g, str(d.get("papel", "")).to_upper(), Vector2(lx, 118), 12, RED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)

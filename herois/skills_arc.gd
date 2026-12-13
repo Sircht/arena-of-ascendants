@@ -36,6 +36,7 @@ static func basic_shot(g, m) -> void:
 		spec["velocidade"] = lerpf(S.get("velocidade", 650.0), S.get("velocidade_carregado", 930.0), p)
 		spec["raio"] = lerpf(S.get("raio", 4.0), S.get("raio_carregado", 7.0), p)
 		g.shoot(m, spec, m.f, {"col": COL}, "b")
+		g.fx.atlas_frente("arc_b", m.x, m.y, m.f, m)  # atlas do projetil, cauda no arco e corpo a frente
 		if p > 0.7:
 			g.set_sp(m, ["pierce3", "shot4", "shot5"], 0.34)
 		else:
@@ -48,6 +49,7 @@ static func basic_shot(g, m) -> void:
 
 # ---- Q: Flecha Perfurante (atravessa e causa mais dano à distância)
 static func q_pierce(g, m) -> void:
+	g.fx.atlas_frente("arc_q", m.x, m.y, m.f, m)  # atlas do projetil, cauda no arco e corpo a frente
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.5)
 	m.lock = 0.3
@@ -67,6 +69,7 @@ static func e_trap(g, m) -> void:
 	m.lmv = 0.4
 	g.set_sp(m, ["trap1", "trap2", "trap3", "trap4", "trap5"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
+	g.fx.atlas_skill("arc_e", t.x, t.y, m.f, m)  # atlas na armadilha, nao na Lyra
 	var max_armadilhas: int = 1 + int(g.modv(m, "armadilhas_extra"))
 	var minhas: Array = g.traps.filter(func(x): return x["o"] == m)
 	while minhas.size() >= max_armadilhas:
@@ -85,6 +88,7 @@ static func r_rain(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.7)
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
+	g.fx.atlas_skill("arc_r", t.x, t.y, m.f, m)  # atlas no centro da chuva, nao na Lyra
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 115.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 3.0), "tick": S.get("tick", 0.5),
 		"dmg": S.get("dano", 85.0), "col": Color(0.55, 1.0, 0.45), "fx": "rain", "snd": "rain"})
@@ -98,6 +102,7 @@ static func r_rain(g, m) -> void:
 static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	var back: float = m.f + PI
+	g.fx.atlas_skill("arc_s", m.x, m.y, back, m)  # atlas na origem, virado para onde ela rola
 	var sp: float = S.get("velocidade", 520.0)
 	m.dash = S.get("duracao", 0.22)
 	m.steer = true

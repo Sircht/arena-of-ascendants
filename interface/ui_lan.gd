@@ -2,6 +2,7 @@ extends RefCounted
 # PAINEL "JOGAR EM REDE" (aba JOGAR -> CONTRA JOGADORES -> HOSPEDAR / ENTRAR). Regras da rede em net.gd.
 
 const UI := preload("res://interface/ui.gd")
+const UICHAT := preload("res://interface/ui_chat.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DIM := Color(0.66, 0.64, 0.7)
 const TEAM_COL := [Color(0.45, 0.7, 1.0), Color(1.0, 0.45, 0.4)]
@@ -58,8 +59,8 @@ static func sync_inputs(g) -> void:
 	var connected: bool = g.net.role != "" and not g.net.players.is_empty()
 	if g.city.has("lan_ip") or (show and not connected):
 		le(g, "lan_ip").visible = show and g.net.role == ""
-	if g.city.has("lan_chat") or (show and connected):
-		le(g, "lan_chat").visible = show and connected
+	if g.city.has("lan_chat"):
+		le(g, "lan_chat").visible = false
 
 
 static func do_join(g) -> void:
@@ -174,6 +175,8 @@ static func draw_room(g, mp: Vector2) -> void:
 	for i in range(2):
 		var mname: String = ["1x1", "3x3"][i]
 		g.UIH.pill(g, mode_rect(i), mname, net.lobby_mode == mname, mp if net.role == "host" else Vector2(-99, -99), 12)
+	if (UICHAT.painel_lobby(g).has_point(mp) or g.chat_config_open) and UICHAT.clique(g, UICHAT.painel_lobby(g), mp):
+		return
 	var me := my_id(g)
 	for team in range(2):
 		var x := P.position.x + 18.0 + team * 336.0
@@ -200,14 +203,7 @@ static func draw_room(g, mp: Vector2) -> void:
 				g.UIH.UICITY.button(g, arrow_rect(r, 1), ">", mp)
 			if mine or net.role == "host":
 				g.UIH.UICITY.button(g, swap_rect(r), "TIME", mp, TEAM_COL[1 - team])
-	# conversa
-	var cr := Rect2(P.position.x + 18.0, P.end.y - 172.0, 430.0, 122.0)
-	g.draw_rect(cr, Color(0.02, 0.02, 0.03, 0.85))
-	g.draw_rect(cr, Color(0.3, 0.26, 0.22), false, 1.0)
-	var lines: Array = net.chat_log.slice(-7)
-	for i in range(lines.size()):
-		var who: String = lines[i][0]
-		UI.text(g, (who + ": " if who != "" else "· ") + str(lines[i][1]), Vector2(cr.position.x + 8.0, cr.position.y + 18.0 + i * 16.0), 11, Color(0.95, 0.92, 0.85) if who != "" else Color(0.65, 0.85, 1.0), HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 16.0)
+	UICHAT.desenhar(g, UICHAT.painel_lobby(g), mp, true)
 	if net.role == "host":
 		var why: String = net.can_start()
 		g.UIH.big_button(g, start_btn(), "COMEÇAR", mp, why == "", 18)
@@ -273,6 +269,10 @@ static func click(g, mp: Vector2) -> void:
 
 
 static func key(g, code: int) -> bool:
+	if g.chat_open:
+		if code == KEY_ESCAPE:
+			g.close_chat()
+		return true
 	for k in ["lan_ip", "lan_chat"]:
 		if g.city.has(k) and is_instance_valid(g.city[k]) and g.city[k].has_focus():
 			if code == KEY_ESCAPE:
@@ -282,6 +282,6 @@ static func key(g, code: int) -> bool:
 		close(g)
 		return true
 	if code in [KEY_ENTER, KEY_KP_ENTER] and g.net.role != "":
-		le(g, "lan_chat").grab_focus()
+		g.open_chat()
 		return true
 	return true
