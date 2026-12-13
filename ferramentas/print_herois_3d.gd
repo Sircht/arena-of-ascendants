@@ -1,6 +1,6 @@
 extends SceneTree
 # Partida de 8 no mapa base 3D para conferir os heróis GLB animados (sem jogar).
-# Uso: godot --path . -s res://ferramentas/print_herois_3d.gd -- <pasta> [heroi] [glb]
+# Uso: godot --path . -s res://ferramentas/print_herois_3d.gd -- <pasta> [heroi] [glb] [--aneis]
 #   heroi: classe do jogador (padrão war). glb: caminho de um GLB para provar sem mexer no JSON
 #   ("teste" = boneco de caixa gerado na hora, só para ver se o encanamento funciona).
 # Gera herois3d_1.png, _2, _3 e imprime quantos lutadores estão em 3D e quais animações tocaram.
@@ -14,7 +14,8 @@ var estados := {}
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	# flags de mapa ("--aneis", "--pedraluz") passam direto para o jogo_base; aqui só os posicionais
+	var args := Array(OS.get_cmdline_user_args()).filter(func(a): return not str(a).begins_with("--"))
 	out = args[0] if args.size() > 0 else out
 	var heroi: String = args[1] if args.size() > 1 else "war"
 	if args.size() > 2:

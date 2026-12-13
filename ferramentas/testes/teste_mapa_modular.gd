@@ -350,12 +350,17 @@ static func rodar(sim) -> Array:
 		falha.call("%d retângulos de colisão (máximo 220)" % m.solidos.size())
 	# P. bot: caminho A* do spawn de cada time até o centro com a grade real dos bots
 	_conferir_bot(sim, m, falha)
-	# Q. Ilha-Templo continua abrindo pelo atalho
-	var ilha = JOGO.criar_mapa(PackedStringArray(["--ilha"]))
-	if ilha == null or not ilha.has_method("pintar_chao"):
-		falha.call("-- --ilha não abre mais a Ilha-Templo")
+	# Q. sem flag abre o mapa do main (Ilha-Templo); "-- --aneis" abre a Arena dos Anéis
+	var ilha = JOGO.criar_mapa(PackedStringArray([]))
+	if ilha == null or ilha.get_script() != JOGO.MAPA_ILHA:
+		falha.call("sem flag o jogo não abre mais o mapa do main (mapa_ilha.gd)")
 	if ilha != null:
 		ilha.free()
+	var aneis = JOGO.criar_mapa(PackedStringArray(["--aneis"]))
+	if aneis == null or aneis.get_script() != JOGO.MAPA_MODULAR:
+		falha.call("-- --aneis não abre a Arena dos Anéis (mapa_modular.gd)")
+	if aneis != null:
+		aneis.free()
 	print("   mapa modular: %d peças, %d malhas, %d colisões, montagem %d ms, time %.1f/%.1f m do centro, cobertura máx %.1f m, linha pelo centro %.1f m, ok = %s" % [
 		m.instancias.size(), m.custo_malhas, m.solidos.size(), ms_montar, c0, c1, longe, maior, problemas.is_empty()])
 	sim.remove_child(m)
