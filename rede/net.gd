@@ -12,7 +12,7 @@ extends Node
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
-const VERSION := "aoa-lan-4"   # aoa-lan-4: comandos numerados (previsão de movimento)
+const VERSION := "aoa-lan-5"   # aoa-lan-5: chat por canal (c_chat com canal e alvo, h_chat por destinatário)
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -21,6 +21,7 @@ const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAI
 const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"]
 # tudo que chega de um convidado passa pela validação (o cliente nunca é autoridade)
 const VAL := preload("res://rede/validacao.gd")
+const CHAT := preload("res://rede/chat.gd")   # chat com abas: roteamento, antispam e filtro no anfitrião
 const NOME_MAX := 20
 # PREVISÃO DE MOVIMENTO (convidado): o seu herói anda na hora, sem esperar o anfitrião responder.
 # Quando chega o estado do anfitrião, o convidado parte da posição oficial e refaz os comandos que o
@@ -28,14 +29,16 @@ const NOME_MAX := 20
 const PREV_SUAVE := 15.0      # quão rápido some a diferença (maior = corrige mais seco)
 const PREV_SALTO := 140.0     # diferença maior que isso (px): pula direto (renasceu, teleporte)
 const PREV_HIST := 90         # quantos comandos guardar no máximo (~1,5 s a 60 fps)
-const CHAT_MAX := 80
+const CHAT_MAX := 200         # teto bruto de rede; o limite de verdade é data/chat.json (limite_caracteres)
 
 var g                         # main.gd
 var role := ""                # "" (fora da rede), "host" ou "client"
 var players := {}             # peer -> {n, cls, title, lv, team}
 var order: Array = []         # peers na ordem em que entraram (anfitrião = 1 primeiro)
 var lobby_mode := "1x1"
-var chat_log: Array = []      # [quem, texto]
+var chat_log: Array = []      # [quem, texto] (compatível com a sala LAN: últimas linhas)
+var chat_msgs: Array = []     # mensagens com canal {"id","c","a","tm","x","t"} que ESTE jogador pode ver
+var chat_host = null          # anfitrião: rede/chat.gd (decide quem recebe cada mensagem)
 var status := ""
 var status_t := 0.0
 var in_match := false
@@ -109,6 +112,8 @@ func host() -> String:
 	players[1]["team"] = 0
 	order = [1]
 	chat_log = []
+	chat_msgs = []
+	chat_host = CHAT.new()
 	add_chat("", "Sala aberta. Passe um dos seus IPs para os amigos.")
 	return ""
 
@@ -129,6 +134,8 @@ func join(ip: String) -> String:
 	players = {}
 	order = []
 	chat_log = []
+	chat_msgs = []
+	chat_host = CHAT.new()
 	say_status("Conectando em %s..." % ip)
 	return ""
 
@@ -220,6 +227,8 @@ func _on_peer_disconnected(id: int) -> void:
 		_ack.erase(id)
 	_press_rate.erase(id)
 	_chat_rate.erase(id)
+	if chat_host != null:
+		chat_host.esquecer(id)
 	if in_match:
 		for m in g.P:
 			if m.peer == id:
@@ -269,6 +278,8 @@ func c_hello(info: Dictionary) -> void:
 	add_chat("", "%s entrou na sala." % n)
 	g.sfx.play("lockin", -6.0)
 	send_lobby()
+	if chat_host != null:
+		h_chat_hist.rpc_id(id, chat_host.historico_para(id, int(players[id]["team"])))
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -282,16 +293,63 @@ func h_lobby(d: Dictionary) -> void:
 	players = d["players"]
 	order = d["order"]
 	lobby_mode = d["mode"]
-	chat_log = d["chat"]
 
 
 func send_lobby() -> void:
 	if role == "host":
-		h_lobby.rpc({"players": players, "order": order, "mode": lobby_mode, "chat": chat_log})
+		h_lobby.rpc({"players": players, "order": order, "mode": lobby_mode})
 
 
-func add_chat(who: String, s: String) -> void:
-	chat_log.append([who, s])
+# aviso do jogo (entrou, saiu, abate). Só o anfitrião gera; vai para todos ou para "para".
+func add_chat(_who: String, s: String, canal := "sistema", para: Array = []) -> void:
+	if chat_host == null:
+		chat_host = CHAT.new()
+	if role == "host":
+		_rotear(chat_host.sistema(canal, s, _jogadores_chat(), _agora(), para))
+	elif role == "":
+		_chat_local({"id": 0, "c": canal, "a": "", "tm": -1, "x": s, "t": _agora()})
+
+
+func _agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _jogadores_chat() -> Dictionary:
+	var j := {}
+	for id in players:
+		j[id] = {"n": players[id].get("n", "?"), "team": int(players[id].get("team", -1))}
+	return j
+
+
+# entrega cada mensagem só para quem pode ver (equipe não vaza, sussurro só para os dois)
+func _rotear(r: Dictionary) -> void:
+	if not r.get("ok", false):
+		return
+	for id in r["para"]:
+		if int(id) == 1:
+			_chat_local(r["msg"])
+		elif multiplayer.has_multiplayer_peer() and int(id) in multiplayer.get_peers():
+			h_chat.rpc_id(int(id), r["msg"])
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_chat(msg: Dictionary) -> void:
+	_chat_local(msg)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_chat_hist(lista: Array) -> void:
+	chat_msgs = []
+	chat_log = []
+	for m in lista:
+		if m is Dictionary:
+			_chat_local(m)
+
+
+func _chat_local(msg: Dictionary) -> void:
+	chat_msgs.append(msg)
+	chat_msgs = chat_msgs.slice(-200)
+	chat_log.append([str(msg.get("a", "")), str(msg.get("x", ""))])
 	chat_log = chat_log.slice(-40)
 
 
@@ -326,37 +384,42 @@ func host_set_mode(m: String) -> void:
 		send_lobby()
 
 
-func send_chat(s: String) -> void:
+# canal: "geral", "equipe" ou "sussurro" (alvo = nome). Sistema e combate só o anfitrião gera.
+func send_chat(s: String, canal := "geral", alvo := "") -> void:
 	s = VAL.limpar_texto(s, CHAT_MAX)
 	if s == "":
 		return
 	if role == "host":
-		_chat_from(1, s)
+		_chat_from(1, canal, s, alvo)
 	elif role == "client":
-		c_chat.rpc_id(1, s)
+		c_chat.rpc_id(1, canal, s, alvo)
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_chat(s: String) -> void:
+func c_chat(canal, s, alvo) -> void:
 	if role != "host":
 		return
 	var id := multiplayer.get_remote_sender_id()
-	if not players.has(id) or not VAL.pode_apertar(_chat_rate, id, Time.get_ticks_msec() / 1000.0, 3):
+	# trava bruta de rede (antes de qualquer trabalho); o antispam fino fica em rede/chat.gd
+	if not players.has(id) or not VAL.pode_apertar(_chat_rate, id, _agora(), 3):
 		return
-	s = VAL.limpar_texto(s, CHAT_MAX)
-	if s != "":
-		_chat_from(id, s)
+	_chat_from(id, canal, s, alvo)
 
 
-func _chat_from(id: int, s: String) -> void:
-	var n: String = players.get(id, {}).get("n", "?")
-	add_chat(n, s)
-	if in_match:
-		# na partida o texto aparece no balão em cima do lutador
+func _chat_from(id: int, canal, s, alvo) -> void:
+	if chat_host == null:
+		chat_host = CHAT.new()
+	var r: Dictionary = chat_host.receber(id, canal, s, alvo, _jogadores_chat(), _agora())
+	if not r.get("ok", false):
+		if str(r.get("erro", "")) != "":
+			add_chat("", str(r["erro"]), "sistema", [id])   # aviso só para quem mandou
+		return
+	_rotear(r)
+	if in_match and r["msg"]["c"] == "geral":
+		# balão em cima do lutador vai no snapshot para todos: só para o canal geral
 		for m in g.P:
 			if (id == 1 and m == g.P[0]) or (id != 1 and m.peer == id):
-				g.say(m, s)
-	send_lobby()
+				g.say(m, r["msg"]["x"])
 
 
 # ---------------------------------------------------------------- começar a partida (anfitrião)
