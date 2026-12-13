@@ -36,7 +36,7 @@ func _posicionar_botao() -> void:
 	if _botao == null:
 		return
 	var vs := get_viewport().get_visible_rect().size
-	_botao.position = Vector2(vs.x * 0.5 - 90.0, vs.y * 0.68)
+	_botao.position = Vector2(vs.x * 0.5 - 90.0, vs.y * 0.90)
 
 func _process(dt: float) -> void:
 	_t += dt
