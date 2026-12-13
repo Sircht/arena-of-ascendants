@@ -140,6 +140,24 @@ class Peca:
         bmesh.ops.translate(bm2, vec=Vector(c), verts=bm2.verts)
         self._adicionar(bm2, m)
 
+    def empena(self, c, lx, ly, subida, m):
+        """Prisma triangular cheio ao longo de X (parede da empena debaixo do telhado)."""
+        bm2 = bmesh.new()
+        hx, hy = lx * 0.5, ly * 0.5
+        tri = []
+        for sx in (-1, 1):
+            tri.append([bm2.verts.new((sx * hx, -hy, 0.0)), bm2.verts.new((sx * hx, hy, 0.0)),
+                        bm2.verts.new((sx * hx, 0.0, subida))])
+        a, b = tri
+        bm2.faces.new(a)
+        bm2.faces.new(list(reversed(b)))
+        for i in range(3):
+            j = (i + 1) % 3
+            bm2.faces.new((a[i], b[i], b[j], a[j]))
+        bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces)
+        bmesh.ops.translate(bm2, vec=Vector(c), verts=bm2.verts)
+        self._adicionar(bm2, m)
+
     def finalizar(self):
         bm = self.bm
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0005)
@@ -323,11 +341,13 @@ def casa(lx, ly, alt_parede, nome):
     for sx in (-1, 1):
         p.caixa((sx * (lx * 0.5 + 0.02), 0, 1.6), (0.1, 0.8, 0.7), "madeira", 0.02)
     if lx > 5:
-        p.caixa((lx * 0.25, -ly * 0.5 - 0.02, 1.6), (0.9, 0.1, 0.7), "madeira", 0.02)
+        p.caixa((lx * 0.1, -ly * 0.5 - 0.02, 1.6), (0.9, 0.1, 0.7), "madeira", 0.02)   # janela longe da arandela
         # arandela de bronze sob a chama do kit (pos Godot [1.6, 2.2, 2.2])
         p.caixa((1.6, -ly * 0.5 - 0.1, 2.08), (0.26, 0.26, 0.08), "bronze", 0.02)
         p.caixa((1.6, -ly * 0.5 - 0.04, 1.96), (0.08, 0.12, 0.24), "bronze", 0.01)
     subida = math.tan(math.radians(32)) * (ly * 0.5 + 0.3)
+    # empenas fechadas: sem elas a 3/4 mostra o vão do telhado
+    p.empena((0, 0, alt_parede + 0.2), lx - 0.1, ly - 0.1, math.tan(math.radians(32)) * (ly * 0.5 - 0.05) - 0.02, "arenito")
     p.prisma_telhado((0, 0, alt_parede + 0.2), lx, ly, subida, 0.3, "telha_ilha")
     # fiadas de telha (ripas) e cumeeira de bronze
     n = 4
@@ -360,6 +380,7 @@ def torre_mirante():
         for sy in (-1, 1):
             p.caixa((sx * 1.3, sy * 1.3, 4.25), (0.22, 0.22, 0.9), "madeira", 0.02)
     subida = math.tan(math.radians(34)) * 1.9
+    p.empena((0, 0, 4.7), 2.8, 2.8, math.tan(math.radians(34)) * 1.4 - 0.02, "arenito")   # empena fechada
     p.prisma_telhado((0, 0, 4.7), 3.0, 3.0, subida, 0.3, "telha_ilha")
     p.caixa((0, 0, 4.7 + subida + 0.04), (3.7, 0.3, 0.16), "bronze", 0.03)
     return p.finalizar()
