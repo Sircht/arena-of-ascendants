@@ -53,7 +53,7 @@ class LutadorFalso:
 
 # A câmera retorna coordenadas do viewport. Só o desenho recebe a margem do canvas.
 static func _testar_ancora(sim, falha: Callable) -> void:
-	var anterior := [sim.render3d, sim.proj3d, sim.scr_off]
+	var anterior := [sim.render3d, sim.proj3d, sim.scr_off, sim.ancora_pose, sim.centro_pose]
 	var janela := SubViewport.new()
 	sim.add_child(janela)
 	var cam := Camera3D.new()
@@ -89,9 +89,18 @@ static func _testar_ancora(sim, falha: Callable) -> void:
 					if not barra.is_finite() or barra.y >= centro.y:
 						falha.call("barra sem projeção acima do corpo")
 					total += 1
+	# Pose animada manda na barra e no eixo da seta quando a cena 3D fornece.
+	sim.ancora_pose = func(_m): return Vector2(321.0, 123.0)
+	sim.centro_pose = func(_m): return Vector2(456.0, 234.0)
+	if sim.ancora_vida(m) != Vector2(321.0, 123.0):
+		falha.call("barra ignorou a âncora da pose animada")
+	if sim.centro_visual(m) != Vector2(456.0, 234.0):
+		falha.call("seta ignorou o eixo da pose animada")
 	sim.render3d = anterior[0]
 	sim.proj3d = anterior[1]
 	sim.scr_off = anterior[2]
+	sim.ancora_pose = anterior[3]
+	sim.centro_pose = anterior[4]
 	janela.free()
 	if erro > 0.5:
 		falha.call("desvio horizontal da barra de %.3f px" % erro)

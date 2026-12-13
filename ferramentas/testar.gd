@@ -13,7 +13,7 @@ const KNOWN := ["nome", "cura", "furia", "dano_extra", "reducao_dano", "velocida
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
-const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima"]
+const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima"]
 const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo"]
 
 var problems: Array = []

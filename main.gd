@@ -255,6 +255,8 @@ var cloud_img: Image
 var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
+var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
+var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
 var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em px (24 px/m); o mapa base (arena3d/) ajusta para 90x64 m
 const SPAWN3D := 384.0
 # caixas de texto nativas (login e chat) numa camada de interface fixa
@@ -2784,13 +2786,25 @@ func head(x: float, y: float, up_px: float) -> Vector2:
 	return transform * Vector2(x, y - up_px)
 
 
-# Pivô do corpo, independente da orientação, arma ou quadro da animação.
+# Barra colada no eixo do tronco animado. Sem pose 3D, volta ao pivô da simulação.
 func ancora_vida(m: Fighter) -> Vector2:
+	if render3d and ancora_pose.is_valid():
+		var a: Vector2 = ancora_pose.call(m)
+		if a.is_finite():
+			return a
 	if render3d and proj3d.is_valid():
 		# Mesmo salto de _sincronizar_corpo. Folga fixa para os marcadores sob a barra.
 		var altura_m := (78.0 * 0.78 + m.z * 0.6) / 24.0
 		return _hud_3d(m.x, m.y, altura_m) + Vector2.UP * 18.0
 	return head(m.x, m.y, 78.0 + m.z)
+
+
+func centro_visual(m: Fighter) -> Vector2:
+	if render3d and centro_pose.is_valid():
+		var c: Vector2 = centro_pose.call(m)
+		if c.is_finite():
+			return c
+	return Vector2(m.x, m.y)
 
 
 func screen_begin() -> void:
@@ -2867,8 +2881,28 @@ func foe(m: Fighter) -> Fighter:
 	return m
 
 func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> void:
-	txt.append({"x": t.x + randf_range(-14.0, 14.0), "y": t.y - 50.0, "gy": t.y, "s": s, "c": c, "t": life, "life": life,
-		"sz": sz, "vx": randf_range(-40.0, 40.0), "vy": -90.0 - sz * 2.0})
+	var centro := centro_visual(t)
+	var numero := s.trim_suffix("!").is_valid_int() or (s.begins_with("+") and s.substr(1).is_valid_int())
+	# Ticks repetidos no mesmo herói viram um número só, como na leitura BAPBAP.
+	if numero:
+		for tx in txt:
+			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false) and tx["c"].is_equal_approx(c) and float(tx["life"]) - float(tx["t"]) < 0.18:
+				var sinal := "+" if s.begins_with("+") else ""
+				var total := int(str(tx["s"]).trim_prefix("+").trim_suffix("!")) + int(s.trim_prefix("+").trim_suffix("!"))
+				tx["s"] = sinal + str(total) + ("!" if s.ends_with("!") or str(tx["s"]).ends_with("!") else "")
+				tx["sz"] = maxi(int(tx["sz"]), sz)
+				tx["t"] = maxf(float(tx["t"]), life * 0.82)
+				return
+	if txt.size() >= 24:
+		txt.pop_front()
+	var numeros := 0
+	if numero:
+		for tx in txt:
+			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false):
+				numeros += 1
+	txt.append({"x": centro.x + randf_range(-8.0, 8.0) + (float(numeros % 3) - 1.0) * 42.0, "y": centro.y - 50.0 - float(numeros % 2) * 20.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
+		"sz": sz, "vx": randf_range(-28.0, 28.0), "vy": -82.0 - sz * 1.7,
+		"dono": t.get_instance_id(), "numero": numero})
 
 func get_tex(cls: String, nm: String) -> Texture2D:
 	var k := cls + "/" + nm
@@ -5186,15 +5220,26 @@ func _zone_pre_close() -> bool:
 # É chamada no _draw DEPOIS dos lutadores: desenhada dentro do draw_zone ela
 # ficaria escondida atrás do sprite do jogador.
 func _zone_arrow() -> void:
-	if state != "play" or mode not in ["ffa", "3x3"] or render3d or P.is_empty():
+	if state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
 		return
 	var m = P[0]
 	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0:
 		return
 	var t := sky_time()
 	var a := 0.6 + 0.4 * sin(t * 6.0)
-	var pos := Vector2(m.x, m.y - 54.0 + sin(t * 3.0) * 3.0)
+	var centro := centro_visual(m)
 	var ang := (CENTER - Vector2(m.x, m.y)).angle()
+	if render3d:
+		# Mesma âncora da barra, só um pouco acima do nome.
+		screen_begin()
+		var pos3 := ancora_vida(m) + Vector2(0, -34.0 + sin(t * 3.0) * 2.0)
+		var dir3 := Vector2(cos(ang), sin(ang) * 0.64).normalized()
+		var perp3 := Vector2(-dir3.y, dir3.x)
+		var col3 := Color(0.35, 1.0, 0.85, a)
+		draw_colored_polygon(PackedVector2Array([pos3 + dir3 * 15.0, pos3 - dir3 * 10.0 + perp3 * 9.0, pos3 - dir3 * 10.0 - perp3 * 9.0]), col3)
+		world_begin()
+		return
+	var pos := Vector2(centro.x, centro.y - 54.0 + sin(t * 3.0) * 3.0)
 	var dir := Vector2(cos(ang), sin(ang))
 	var perp := Vector2(-dir.y, dir.x)
 	var col := Color(0.35, 1.0, 0.85, a)
@@ -5326,44 +5371,63 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
+	var centro := centro_visual(m)
 	if is_player and state == "play" and not dead:
-		var c := Vector2(m.x, m.y - 6.0)
+		var c := Vector2(centro.x, centro.y - 6.0)
 		var d := Vector2(cos(m.f), sin(m.f))
 		var pp := Vector2(-d.y, d.x)
 		draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
 		draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
 	if m.blk:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
-		draw_arc(Vector2(m.x, m.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
+		draw_arc(Vector2(centro.x, centro.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
 	if m.ch > 0.0:
-		draw_arc(Vector2(m.x, m.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
+		draw_arc(Vector2(centro.x, centro.y - 10.0), 24.0, -PI * 0.5, -PI * 0.5 + TAU * m.ch / 0.8, 24, Color(0.8, 1, 0.5), 3.0)
 	# barra, frio e nome ficam em coordenadas de tela (não deformam com a câmera)
 	if dead:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	var bw := 48.0
+	# Leitura BAPBAP com desenho próprio: barra curta, segmentada e colada no nome.
+	var bw := 52.0
 	var by := a.y
-	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 7.0), Color(0, 0, 0, 0.7))
-	var hpc := Color(0.3, 0.8, 0.55) if is_player else (Color(0.35, 0.75, 0.95) if is_ally(m) else Color(0.9, 0.33, 0.33))
-	draw_rect(Rect2(a.x - bw * 0.5, by, bw * maxf(0.0, m.hp / m.maxhp), 5.0), hpc)
-	if m.escudo > 0.0:
-		var hpw := bw * maxf(0.0, m.hp / m.maxhp)
-		var sw := minf(bw - hpw, bw * clampf(m.escudo / m.maxhp, 0.0, 1.0))
-		draw_rect(Rect2(a.x - bw * 0.5 + hpw, by, sw, 5.0), Color(0.45, 0.75, 1.0))
-	for k in range(3):
-		var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
-		draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
+	var pct := clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
+	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
+	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
+	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 8.0), Color(0.02, 0.02, 0.04, 0.82))
+	var hpc := Color(0.25, 0.95, 0.48) if is_player or is_ally(m) else Color(1.0, 0.25, 0.42)
+	for seg in range(5):
+		var sx := a.x - bw * 0.5 + seg * bw / 5.0
+		var sw2 := bw / 5.0 - 1.0
+		draw_rect(Rect2(sx, by, sw2, 6.0), Color(0.08, 0.09, 0.12, 0.92))
+		var seg_ini := seg / 5.0
+		var seg_fim := (seg + 1) / 5.0
+		var perda := clampf((fantasma - seg_ini) * 5.0, 0.0, 1.0)
+		if perda > 0.0:
+			draw_rect(Rect2(sx, by, sw2 * perda, 6.0), Color(1, 0.96, 0.88, 0.72))
+		var cheio := clampf((pct - seg_ini) * 5.0, 0.0, 1.0)
+		if cheio > 0.0:
+			draw_rect(Rect2(sx, by, sw2 * cheio, 6.0), hpc)
+		var esc_ini := pct
+		var esc_fim := pct + escudo_pct
+		var esc := clampf((minf(seg_fim, esc_fim) - maxf(seg_ini, esc_ini)) * 5.0, 0.0, 1.0)
+		if esc > 0.0:
+			var ex := sx + sw2 * clampf((esc_ini - seg_ini) * 5.0, 0.0, 1.0)
+			draw_rect(Rect2(ex, by, sw2 * esc, 6.0), Color(0.45, 0.78, 1.0))
+	if m.cold > 0.0:
+		for k in range(3):
+			var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
+			draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 9.0, 8.0, 4.0), col)
 	# marcadores de buff de mapa (quadradinhos abaixo da barra)
 	var bi := 0
 	if m.buff_dano_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(1, 0.55, 0.25))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(1, 0.55, 0.25))
 		bi += 1
 	if m.buff_vel_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
 		bi += 1
 	if m.regen_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 14.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
+		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
 	if is_player and m.invis_t > 0.0:
 		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
@@ -5777,14 +5841,17 @@ func _draw() -> void:
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]
-		var pop := 1.0 + 0.9 * maxf(0.0, 1.0 - age * 8.0)
+		var pop := 1.0 + (0.55 if tx.get("numero", false) else 0.9) * maxf(0.0, 1.0 - age * 9.0)
 		var tsz := int(tx.get("sz", 15) * pop)
 		var tc: Color = tx["c"]
 		tc.a = minf(1.0, tx["t"] * 4.0)
 		var rise: float = tx.get("gy", tx["y"] + 50.0) - 50.0 - tx["y"]
 		var sp: Vector2 = head(tx["x"], tx.get("gy", tx["y"] + 50.0), 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(tx["x"], tx["y"])
 		screen_begin()
-		UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+		if tx.get("numero", false):
+			UI.title(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+		else:
+			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()
 	draw_fog()
 	draw_crosshair()
@@ -5795,8 +5862,7 @@ func _draw() -> void:
 		draw_vignette()
 	draw_zona_vinheta()
 	fx.draw_screen(self)
-	if not render3d:
-		draw_offscreen()
+	draw_offscreen()
 	PINGS.desenhar(self)
 	if mode == "ffa":
 		BOARD.top_ffa(self)
@@ -5902,8 +5968,8 @@ func draw_offscreen() -> void:
 	for o in P:
 		if o.team == P[0].team or o.hp <= 0.0 or not seen_by(P[0].team, o):
 			continue
-		var sp: Vector2 = transform * Vector2(o.x, o.y - 30.0)
-		if screen_rect().has_point(sp):
+		var sp: Vector2 = ancora_vida(o) if render3d else transform * Vector2(o.x, o.y - 30.0)
+		if Rect2(0, 0, 960, 600).has_point(sp):
 			continue
 		var c := Vector2(480, 300)
 		var d := sp - c
@@ -5915,7 +5981,7 @@ func draw_offscreen() -> void:
 		draw_colored_polygon(pts, col)
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
-		UI.text(self, "%dm" % int(d.length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
+		UI.text(self, "%dm" % int(Vector2(o.x - P[0].x, o.y - P[0].y).length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
 		if o == crown and mode == "ffa":
 			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela
 

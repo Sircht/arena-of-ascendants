@@ -103,11 +103,11 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 			g.fx.stop(0.06)
 	# número de dano: cresce com o golpe; golpes grandes ficam dourados com "!"
 	var big := n >= 20.0
-	var ncol := Color(1, 0.82, 0.3) if big else (Color(1, 0.55, 0.5) if t == g.P[0] else Color.WHITE)
+	var ncol := Color(1, 0.82, 0.3) if big else (Color(1, 0.25, 0.3) if t == g.P[0] else Color.WHITE)
 	if not near and not big:
 		ncol.a = 0.75
 	if g.settings.get("numeros_dano", true):
-		g.ft(t, str(int(round(n))) + ("!" if big else ""), ncol, clampi(14 + int(n * 0.6), 14, 36), 0.9 if big else 0.75)
+		g.ft(t, str(int(round(n))) + ("!" if big else ""), ncol, clampi(18 + int(n * 0.55), 18, 42), 0.9 if big else 0.75)
 
 
 # atordoado / congelado / preso

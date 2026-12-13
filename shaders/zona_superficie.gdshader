@@ -7,6 +7,7 @@ render_mode blend_mix, depth_draw_never, cull_back, unshaded, fog_disabled;
 global uniform vec2 zona_centro_m;
 global uniform float zona_raio_m;
 global uniform float zona_cor_forca;
+global uniform vec3 zona_cor;
 
 uniform float alfa_fade = 1.0;
 
@@ -24,10 +25,10 @@ void fragment() {
 	if (fora <= 0.003 || alfa_fade <= 0.003) {
 		discard;
 	}
-	// Overlay frio e translúcido, na leitura da referência BAPBAP: a cor
-	// própria do mapa continua reconhecível, só um pouco mais fria e apagada.
+	// Overlay rosa violeta translúcido, na leitura da referência BAPBAP: a cor
+	// própria do mapa continua reconhecível sob o véu quente e leve.
 	// A fronteira e o glow fazem a leitura principal, não uma tinta pesada.
-	vec3 tinta = vec3(0.30, 0.27, 0.46);
+	vec3 tinta = zona_cor;
 	ALBEDO = tinta;
 	ALPHA = fora * clamp(zona_cor_forca, 0.0, 0.30) * alfa_fade;
 }

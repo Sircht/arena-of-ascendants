@@ -7,6 +7,8 @@ var cena
 var out := "user://prints-zona"
 var frames := 0
 var etapa := 0
+var encenado := false
+var frame_encena := -1
 const CLASSES := ["war", "brom", "dk", "ves", "arc", "mag"]
 # nome, tempo da rodada em segundos, posição do jogador em metros
 const ETAPAS := [
@@ -120,14 +122,20 @@ func _aplicar_etapa() -> void:
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	if frames == 15:
+	if not encenado:
+		if cena.sim == null or cena.sim.P.size() < 6:
+			return false
 		_encenar()
-	if frames >= 20 and (frames - 20) % 14 == 0:
+		encenado = true
+		frame_encena = frames
+		return false
+	var f := frames - frame_encena
+	if f >= 5 and (f - 5) % 14 == 0:
 		if etapa >= ETAPAS.size():
 			print("prints da zona gerados em ", out)
 			return true
 		_aplicar_etapa()
-	if frames >= 28 and (frames - 28) % 14 == 0 and etapa < ETAPAS.size():
+	if f >= 13 and (f - 13) % 14 == 0 and etapa < ETAPAS.size():
 		var res := root.get_texture().get_size()
 		var nome := "zona_%s_%dx%d.png" % [ETAPAS[etapa][0], res.x, res.y]
 		root.get_texture().get_image().save_png(out.path_join(nome))

@@ -158,6 +158,8 @@ func _carregar_ascensao() -> void:
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
+	sim.ancora_pose = Callable(self, "_ancora_pose")
+	sim.centro_pose = Callable(self, "_centro_pose")
 	add_child(sim)
 	sim.set_process(false)
 	sim.set_process_input(false)
@@ -328,6 +330,31 @@ func raio_visao_m() -> float:
 				var px := float(d.get("geral", {}).get("visao_raio", RAIO_VISAO * PPM))
 				_raio_visao = px / PPM
 	return _raio_visao
+
+
+func _modelo_do_lutador(m):
+	if sim == null:
+		return null
+	var i: int = sim.P.find(m)
+	if i < 0 or i >= corpos.size():
+		return null
+	var modelo = corpos[i].get_node_or_null("Modelo3D")
+	return modelo if modelo != null and modelo.visible else null
+
+
+func _ancora_pose(m) -> Vector2:
+	var modelo = _modelo_do_lutador(m)
+	if modelo == null or cam == null:
+		return Vector2.INF
+	return cam.unproject_position(modelo.centro_pose_global() + Vector3.UP * 0.32) - sim.scr_off
+
+
+func _centro_pose(m) -> Vector2:
+	var modelo = _modelo_do_lutador(m)
+	if modelo == null:
+		return Vector2.INF
+	var c: Vector3 = modelo.centro_pose_global()
+	return CENTRO + Vector2(c.x, c.z) * PPM
 
 
 func _metros(m) -> Vector2:
@@ -526,6 +553,10 @@ func _atualizar_zona() -> void:
 	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
 	RenderingServer.global_shader_parameter_set("zona_raio_m", raio)
 	RenderingServer.global_shader_parameter_set("zona_cor_forca", float(cfg.get("superficie_forca", 0.46)))
+	var cor_overlay: Array = cfg.get("overlay_cor", [0.78, 0.22, 0.52])
+	var cor_vec := Vector3(float(cor_overlay[0]), float(cor_overlay[1]), float(cor_overlay[2]))
+	RenderingServer.global_shader_parameter_set("zona_cor", cor_vec)
+	_zona_terreno_mat.set_shader_parameter("cor_overlay", cor_vec)
 	_zona_terreno_mat.set_shader_parameter("centro_m", centro_m)
 	_zona_terreno_mat.set_shader_parameter("raio_m", raio)
 	_zona_terreno_mat.set_shader_parameter("escurecer", float(cfg.get("terreno_escurecer", 0.25)))

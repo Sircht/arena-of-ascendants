@@ -492,11 +492,11 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		var ne: Dictionary = g.UIH.UICITY.equipped(g, "nome")
 		if not ne.is_empty():
 			col = g.UIH.UICITY.item_col(ne)
-	var ny := by - 4.0
+	var ny := by - 3.0
 	if f.title != "":
-		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 3.0), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-		ny = by - 15.0
-	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 13, col, HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		ny = by - 13.0
+	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 
 
 # ---------------------------------------------------------------- estilo "Arena of Ascendants" (dourado, gemas, brasas)

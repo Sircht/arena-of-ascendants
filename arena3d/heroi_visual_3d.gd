@@ -31,6 +31,7 @@ var cls := ""
 var cfg := {}                    # bloco do herói no JSON
 var modelo: Node3D               # a cena do GLB instanciada
 var ap: AnimationPlayer
+var esqueleto: Skeleton3D
 var malhas: Array = []           # MeshInstance3D do modelo (piscar, transparência)
 var _brilho: StandardMaterial3D  # camada branca do "piscar ao levar dano"
 var clipe := ""                  # animação tocando agora
@@ -84,6 +85,7 @@ func configurar(c: String, caminho := "") -> bool:
 	modelo = no
 	add_child(modelo)
 	ap = _achar_player(modelo)
+	esqueleto = _achar_esqueleto(modelo)
 	if ap == null:
 		push_warning("HeroiVisual3D: %s sem AnimationPlayer (%s)" % [c, p])
 		_limpar()
@@ -126,6 +128,7 @@ func _limpar() -> void:
 	modelo = null
 	_debug = null
 	ap = null
+	esqueleto = null
 	malhas.clear()
 	_seq_ref = []
 	clipe = ""
@@ -162,6 +165,44 @@ func _achar_player(n: Node) -> AnimationPlayer:
 		if a != null:
 			return a
 	return null
+
+
+func _achar_esqueleto(n: Node) -> Skeleton3D:
+	if n is Skeleton3D:
+		return n
+	for c in n.get_children():
+		var e := _achar_esqueleto(c)
+		if e != null:
+			return e
+	return null
+
+
+## Eixo visual do tronco na pose já animada. Cabeça, peito e quadril mandam;
+## arma, capa e membros ficam fora para a barra não perseguir o golpe.
+## O y devolvido é o topo estimado da cabeça, pronto para nome e barra.
+func centro_pose_global() -> Vector3:
+	var altura := float(cfg.get("altura_m", 1.95))
+	if esqueleto == null:
+		return global_position + Vector3.UP * altura
+	esqueleto.force_update_all_bone_transforms()
+	var soma := Vector3.ZERO
+	var peso_total := 0.0
+	var topo := global_position.y
+	for item in [["head", 0.45], ["chest", 0.35], ["hips", 0.20]]:
+		var i := esqueleto.find_bone(str(item[0]))
+		if i < 0:
+			continue
+		var pos := esqueleto.global_transform * esqueleto.get_bone_global_pose(i).origin
+		var peso := float(item[1])
+		soma += pos * peso
+		peso_total += peso
+		if item[0] == "head":
+			topo = pos.y + altura * 0.16
+	if peso_total <= 0.0:
+		return global_position + Vector3.UP * altura
+	var centro := soma / peso_total
+	centro.y = topo
+	return centro
 
 
 func _juntar_malhas(n: Node) -> void:

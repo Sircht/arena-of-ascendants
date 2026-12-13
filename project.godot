@@ -51,3 +51,4 @@ renderer/rendering_method="gl_compatibility"
 zona_centro_m={"type": "vec2", "value": Vector2(0, 0)}
 zona_raio_m={"type": "float", "value": 36.0}
 zona_cor_forca={"type": "float", "value": 0.0}
+zona_cor={"type": "vec3", "value": Vector3(0.78, 0.22, 0.52)}
