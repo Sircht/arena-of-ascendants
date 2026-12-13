@@ -628,6 +628,20 @@ func _estandarte_ilha(x: float, y_topo: float, z: float) -> void:
 	add_child(pano)
 
 
+func _imagem_importada(nome: String) -> Image:
+	var chave := "img_" + nome
+	if _tex.has(chave):
+		return _tex[chave]
+	var tex := load("res://assets/arena3d/%s.png" % nome) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img != null:
+		img.convert(Image.FORMAT_RGBA8)
+	_tex[chave] = img
+	return img
+
+
 func _mat_textura(nome: String, escala: float, tinta: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/arena3d/%s.png" % nome)
