@@ -2027,7 +2027,8 @@ func build_text_inputs() -> void:
 		style_le(le, 18, false)
 		le.max_length = 16 if i == 0 else 32
 		le.secret = i > 0
-		le.placeholder_text = ["seu nome de herói", "sua senha", "a mesma senha de novo"][i]
+		le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # placeholder já traduzido por IDIOMA.t
+		le.placeholder_text = UI.IDIOMA.t(["seu nome de herói", "sua senha", "a mesma senha de novo"][i])
 		var r := field_rect(i)
 		le.position = r.position + Vector2(44, 2)
 		le.size = r.size - Vector2(50, 4)
@@ -2111,7 +2112,7 @@ func update_pass_hint() -> void:
 	if le_fields.size() < 2:
 		return
 	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else UI.IDIOMA.t("sua senha")
 
 
 func is_remembered(n: String) -> bool:

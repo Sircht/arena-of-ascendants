@@ -1113,7 +1113,7 @@ static func shop_click(g, mp: Vector2) -> void:
 			eq[it["tipo"]] = it["id"]
 			toast(g, "Comprou %s! Já está equipado." % it["nome"])
 			g.sfx.play("lockin")
-			fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(it))
+			fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(it)) if g.city.has("me") else null
 		else:
 			toast(g, "Falta ouro: ganhe mais jogando partidas.")
 			return
