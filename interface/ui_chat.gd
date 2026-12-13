@@ -433,7 +433,8 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
 	var gear := engrenagem_rect(painel)
 	g.draw_rect(gear, Color(OURO, 0.22) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05))
-	UI.text(g, "⚙", Vector2(gear.position.x, gear.position.y + 16), 14, OURO, HORIZONTAL_ALIGNMENT_CENTER, gear.size.x, true)
+	# engrenagem recortada da folha de elementos do Chat, fundo limpo
+	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem.png"), gear.grow(-2.0), false, Color.WHITE if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8))
 	var hist := historico_rect(painel)
 	var lista := mensagens(g)
 	var altura_linha := float(fonte(g) + 5)
