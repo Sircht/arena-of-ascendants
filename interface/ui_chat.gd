@@ -24,7 +24,7 @@ const TAMANHOS := {
 	"grande": {"w": 470.0, "h": 232.0, "fonte": 13},
 }
 const PADRAO := {
-	"chat_tamanho": "normal", "chat_opacidade": 0.9, "chat_posicao": "esquerda",
+	"chat_tamanho": "normal", "chat_fonte_pct": 100, "chat_opacidade": 0.9, "chat_posicao": "esquerda",
 	"chat_linhas": 7, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
 	"chat_canais": ["geral", "equipe", "sussurro", "sistema", "combate"], "chat_cores": {},
 }
@@ -38,7 +38,8 @@ static func cfg(g) -> Dictionary:
 				out[k] = g.settings[k]
 	if not TAMANHOS.has(str(out.chat_tamanho)):
 		out.chat_tamanho = "normal"
-	out.chat_opacidade = clampf(roundf(float(out.chat_opacidade) * 10.0) / 10.0, 0.4, 1.0)
+	out.chat_fonte_pct = clampi(int(roundf(float(out.chat_fonte_pct) / 5.0) * 5.0), 80, 140)
+	out.chat_opacidade = clampf(roundf(float(out.chat_opacidade) * 20.0) / 20.0, 0.4, 1.0)
 	out.chat_linhas = clampi(int(out.chat_linhas), 3, 12)
 	if not str(out.chat_posicao) in ["esquerda", "direita"]:
 		out.chat_posicao = "esquerda"
@@ -72,7 +73,8 @@ static func cor(g, canal: String) -> Color:
 
 
 static func fonte(g) -> int:
-	return int(TAMANHOS[cfg(g).chat_tamanho].fonte)
+	var c := cfg(g)
+	return maxi(8, roundi(float(TAMANHOS[c.chat_tamanho].fonte) * float(c.chat_fonte_pct) / 100.0))
 
 
 static func painel_partida(g = null) -> Rect2:
@@ -213,14 +215,14 @@ static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
 static func config_rect(painel: Rect2) -> Rect2:
 	var w := minf(430.0, painel.size.x + 26.0)
 	var x := clampf(painel.position.x, 8.0, 952.0 - w)
-	var h := 286.0
+	var h := 309.0
 	var y := maxf(8.0, painel.position.y - h - 8.0)
 	return Rect2(x, y, w, h)
 
 
 static func _linhas_config() -> Array:
 	return [
-		["tamanho", "Tamanho"], ["opacidade", "Opacidade"], ["posicao", "Posição"],
+		["tamanho", "Tamanho"], ["fonte", "Fonte"], ["opacidade", "Opacidade"], ["posicao", "Posição"],
 		["linhas", "Linhas do histórico"], ["horario", "Mostrar horário"],
 		["prefixo", "Prefixo do canal"], ["nao_lidas", "Aviso de não lidas"],
 	]
@@ -230,9 +232,10 @@ static func _valor_config(g, id: String) -> String:
 	var c := cfg(g)
 	match id:
 		"tamanho": return str(c.chat_tamanho).capitalize()
+		"fonte": return "%d%%" % int(c.chat_fonte_pct)
 		"opacidade": return "%d%%" % roundi(float(c.chat_opacidade) * 100.0)
 		"posicao": return "Esquerda" if c.chat_posicao == "esquerda" else "Direita"
-		"linhas": return str(c.chat_linhas)
+		"linhas": return "%d" % int(c.chat_linhas)
 		"horario": return "Ligado" if c.chat_horario else "Desligado"
 		"prefixo": return "Ligado" if c.chat_prefixo else "Desligado"
 		"nao_lidas": return "Ligado" if c.chat_nao_lidas else "Desligado"
@@ -258,22 +261,79 @@ static func _alternar(g, id: String, dir: int) -> void:
 	g.queue_redraw()
 
 
+
+static func _slider_frac(g, id: String) -> float:
+	var c := cfg(g)
+	match id:
+		"fonte": return (float(c.chat_fonte_pct) - 80.0) / 60.0
+		"opacidade": return (float(c.chat_opacidade) - 0.4) / 0.6
+		"linhas": return (float(c.chat_linhas) - 3.0) / 9.0
+	return 0.0
+
+
+static func _slider_rect(r: Rect2, y: float) -> Rect2:
+	return Rect2(r.end.x - 202.0, y + 7.0, 138.0, 7.0)
+
+
+static func _definir_slider(g, id: String, frac: float) -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	match id:
+		"fonte": salvar(g, "chat_fonte_pct", clampi(int(roundf((80.0 + frac * 60.0) / 5.0) * 5.0), 80, 140))
+		"opacidade": salvar(g, "chat_opacidade", clampf(roundf((0.4 + frac * 0.6) * 20.0) / 20.0, 0.4, 1.0))
+		"linhas": salvar(g, "chat_linhas", clampi(roundi(3.0 + frac * 9.0), 3, 12))
+	g.queue_redraw()
+
+
+static func arrastar_slider(g, painel: Rect2, mp: Vector2) -> bool:
+	var id := str(g.get("chat_slider_ativo"))
+	if not id in ["fonte", "opacidade", "linhas"]:
+		return false
+	var r := config_rect(painel)
+	var y := r.position.y + 48.0
+	for item in _linhas_config():
+		if item[0] == id:
+			var trilho := _slider_rect(r, y)
+			_definir_slider(g, id, (mp.x - trilho.position.x) / trilho.size.x)
+			return true
+		y += 23.0
+	return false
+
+
+static func soltar_slider(g) -> void:
+	if str(g.get("chat_slider_ativo")) != "":
+		g.chat_slider_ativo = ""
+		if g.get("UIPA") != null:
+			g.UIPA.save_settings(g)
+		g.queue_redraw()
+
 static func desenhar_config(g, painel: Rect2, mp: Vector2) -> void:
 	var r := config_rect(painel)
 	g.draw_rect(r, Color(0.025, 0.03, 0.05, 0.97))
 	g.draw_rect(r, Color(OURO, 0.85), false, 1.2)
 	UI.text(g, "CONFIGURAR CHAT", Vector2(r.position.x + 14, r.position.y + 22), 14, OURO, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "clique no valor para mudar, fica salvo", Vector2(r.position.x + 14, r.position.y + 38), 10, Color(0.72, 0.74, 0.82))
+	UI.text(g, "arraste os sliders, fica salvo", Vector2(r.position.x + 14, r.position.y + 38), 10, Color(0.72, 0.74, 0.82))
 	var y := r.position.y + 48.0
 	for item in _linhas_config():
 		var linha_r := Rect2(r.position.x + 12, y, r.size.x - 24, 21)
 		if linha_r.has_point(mp):
 			g.draw_rect(linha_r, Color(1, 1, 1, 0.06))
 		UI.text(g, item[1], Vector2(linha_r.position.x + 4, y + 15), 12, Color.WHITE)
-		var valor := Rect2(linha_r.end.x - 126, y + 1, 122, 19)
-		g.draw_rect(valor, Color(0.16, 0.12, 0.05, 0.95))
-		g.draw_rect(valor, Color(OURO, 0.55), false, 1.0)
-		UI.text(g, "<  %s  >" % _valor_config(g, item[0]), Vector2(valor.position.x, y + 15), 11, Color(1, 0.92, 0.78), HORIZONTAL_ALIGNMENT_CENTER, valor.size.x, true)
+		if item[0] in ["fonte", "opacidade", "linhas"]:
+			var trilho := _slider_rect(r, y)
+			var frac := _slider_frac(g, item[0])
+			var ativo: bool = str(g.get("chat_slider_ativo")) == item[0] or trilho.grow(6).has_point(mp)
+			g.draw_rect(trilho, Color(0.08, 0.09, 0.13, 0.98))
+			g.draw_rect(Rect2(trilho.position, Vector2(trilho.size.x * frac, trilho.size.y)), Color(OURO, 0.95))
+			g.draw_rect(trilho, Color(OURO, 0.75 if ativo else 0.42), false, 1.0)
+			var botao := Vector2(trilho.position.x + trilho.size.x * frac, trilho.get_center().y)
+			g.draw_circle(botao, 8.0 if ativo else 7.0, Color(1, 0.9, 0.68))
+			g.draw_circle(botao, 8.0 if ativo else 7.0, Color(0.28, 0.18, 0.05), false, 1.4)
+			UI.text(g, _valor_config(g, item[0]), Vector2(r.end.x - 58, y + 15), 11, Color(1, 0.92, 0.78), HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+		else:
+			var valor := Rect2(linha_r.end.x - 126, y + 1, 122, 19)
+			g.draw_rect(valor, Color(0.16, 0.12, 0.05, 0.95))
+			g.draw_rect(valor, Color(OURO, 0.55), false, 1.0)
+			UI.text(g, "<  %s  >" % _valor_config(g, item[0]), Vector2(valor.position.x, y + 15), 11, Color(1, 0.92, 0.78), HORIZONTAL_ALIGNMENT_CENTER, valor.size.x, true)
 		y += 23.0
 	y += 4.0
 	UI.text(g, "ABAS E CORES", Vector2(r.position.x + 14, y + 12), 11, OURO, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
@@ -299,10 +359,17 @@ static func clique_config(g, painel: Rect2, mp: Vector2) -> bool:
 		return false
 	var y := r.position.y + 48.0
 	for item in _linhas_config():
-		var valor := Rect2(r.end.x - 138, y + 1, 122, 19)
-		if valor.has_point(mp):
-			_alternar(g, item[0], -1 if mp.x < valor.get_center().x else 1)
-			return true
+		if item[0] in ["fonte", "opacidade", "linhas"]:
+			var trilho := _slider_rect(r, y)
+			if trilho.grow(7).has_point(mp):
+				g.chat_slider_ativo = item[0]
+				_definir_slider(g, item[0], (mp.x - trilho.position.x) / trilho.size.x)
+				return true
+		else:
+			var valor := Rect2(r.end.x - 138, y + 1, 122, 19)
+			if valor.has_point(mp):
+				_alternar(g, item[0], -1 if mp.x < valor.get_center().x else 1)
+				return true
 		y += 23.0
 	y += 22.0
 	var visiveis := canais_visiveis(g).duplicate()

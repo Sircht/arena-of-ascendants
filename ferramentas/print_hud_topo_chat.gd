@@ -37,10 +37,10 @@ func _rodar() -> void:
 	sim.chat_ultimo_id=4; sim.chat_nao_lidas={"equipe":2,"combate":1}; sim.chat_tab="geral"
 	sim.settings["idioma"]="pt"; sim.UI.IDIOMA.definir("pt")
 	await _esperar(45); _salvar("hud_topo_pt")
-	sim.chat_config_open=true; await _esperar(25); _salvar("chat_config_pt")
+	sim.settings["chat_fonte_pct"]=120; sim.settings["chat_opacidade"]=0.75; sim.settings["chat_linhas"]=10; sim.chat_config_open=true; await _esperar(25); _salvar("chat_config_pt")
 	sim.settings["idioma"]="en"; sim.UI.IDIOMA.definir("en"); await _esperar(25); _salvar("chat_config_en")
 	sim.chat_config_open=false; sim.settings["chat_posicao"]="direita"; sim.settings["chat_tamanho"]="compacto"; sim.settings["chat_opacidade"]=0.6
 	await _esperar(25); _salvar("hud_topo_en_chat_direita")
 	# volta ao padrão para não deixar preferência de evidência no perfil local
-	sim.settings["idioma"]="pt"; sim.settings.erase("chat_posicao"); sim.settings.erase("chat_tamanho"); sim.settings.erase("chat_opacidade")
+	sim.settings["idioma"]="pt"; sim.settings.erase("chat_posicao"); sim.settings.erase("chat_tamanho"); sim.settings.erase("chat_opacidade"); sim.settings.erase("chat_fonte_pct"); sim.settings.erase("chat_linhas")
 	quit(0)

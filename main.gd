@@ -266,6 +266,7 @@ var le_fields: Array = []
 var le_chat: LineEdit
 var chat_open := false
 var chat_config_open := false
+var chat_slider_ativo := ""
 var chat_tab := "geral"
 var chat_scroll := 0
 var chat_nao_lidas := {}
@@ -4169,6 +4170,19 @@ func _input(event: InputEvent) -> void:
 				else:
 					UIPA.soltar(self)
 		return
+	if chat_slider_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var mp_slider := get_global_mouse_position()
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UICHAT.soltar_slider(self)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				UICHAT.arrastar_slider(self, chat_painel(), mp_slider)
+			else:
+				UICHAT.soltar_slider(self)
+			get_viewport().set_input_as_handled()
+			return
 	if mb != null and mb.pressed and (state in ["play", "over"] or (state == "hub" and lan_open)):
 		var painel_chat := chat_painel()
 		var mp_chat := get_global_mouse_position()

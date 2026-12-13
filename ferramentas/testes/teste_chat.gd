@@ -122,6 +122,11 @@ static func rodar(sim = null) -> Array:
 	var cfg := UICHAT.cfg(null)
 	if cfg.chat_tamanho != "normal" or cfg.chat_canais.size() != 5:
 		falha.call("config padrão do chat quebrada")
+	if cfg.chat_fonte_pct != 100 or cfg.chat_opacidade != 0.9 or cfg.chat_linhas != 7:
+		falha.call("sliders do chat fora do padrão")
+	var cfg_slider := UICHAT.cfg({"settings": {"chat_fonte_pct": 999, "chat_opacidade": 0.03, "chat_linhas": 99}})
+	if cfg_slider.chat_fonte_pct != 140 or cfg_slider.chat_opacidade != 0.4 or cfg_slider.chat_linhas != 12:
+		falha.call("sliders do chat não limitaram valores")
 	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai", "t": 65}, true, true) != "[1:05] [Equipe] Ana: vai":
 		falha.call("horário e prefixo configuráveis não entraram na linha")
 	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai"}, false, false) != "Ana: vai":
