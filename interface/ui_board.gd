@@ -5,6 +5,7 @@ const UI := preload("res://interface/ui.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
 const RED := Color(1.0, 0.38, 0.35)
+const NAVY := Color(0.03, 0.07, 0.14, 0.94)   # azul-marinho da folha de elementos do Chat
 const SELOS := [preload("res://assets/ui/hud/selo_1.png"), preload("res://assets/ui/hud/selo_2.png"), preload("res://assets/ui/hud/selo_3.png")]
 
 
@@ -20,11 +21,13 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false) -> void:
 static func top_3x3(g) -> void:
 	var need := int(g.gv("rounds_para_vencer_3x3", 3))
 	var cx := 480.0
-	_texto_sombra(g, str(g.score[0]), Vector2(cx - 110, 50), 34, BLUE, HORIZONTAL_ALIGNMENT_CENTER, 80.0)
-	_texto_sombra(g, str(g.score[1]), Vector2(cx + 30, 50), 34, RED, HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+	g.draw_rect(Rect2(cx - 120, 8, 240, 62), Color(0.05, 0.05, 0.09, 0.85))
+	g.draw_rect(Rect2(cx - 120, 8, 240, 62), GOLD, false, 2.0)
+	UI.text(g, str(g.score[0]), Vector2(cx - 110, 50), 34, BLUE, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
+	UI.text(g, str(g.score[1]), Vector2(cx + 30, 50), 34, RED, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
 	var resta3 := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
-	_texto_sombra(g, "ROUND %d  ·  %d:%02d" % [maxi(1, g.rodada), resta3 / 60, resta3 % 60], Vector2(cx - 60, 34), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0)
-	_texto_sombra(g, "%d vencem" % need, Vector2(cx - 60, 52), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 120.0)
+	UI.text(g, "ROUND %d  ·  %d:%02d" % [maxi(1, g.rodada), resta3 / 60, resta3 % 60], Vector2(cx - 60, 34), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+	UI.text(g, "%d vencem" % need, Vector2(cx - 60, 52), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 120.0)
 	# bolinhas de rounds vencidos
 	for side in range(2):
 		for i in range(need):
@@ -32,7 +35,7 @@ static func top_3x3(g) -> void:
 			var c := Vector2(cx - 100.0 + i * 14.0, 62.0) if side == 0 else Vector2(cx + 100.0 - i * 14.0, 62.0)
 			g.draw_circle(c, 4.0, (BLUE if side == 0 else RED) if on else Color(0, 0, 0, 0.7))
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		_texto_sombra(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 88), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 88), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# integrantes de cada time
 	for side in range(2):
 		var team: Array = g.P.filter(func(o): return o.team == side)
@@ -49,20 +52,35 @@ static func top_3x3(g) -> void:
 			if not dead:
 				g.draw_rect(Rect2(hb.position, Vector2(hb.size.x * clampf(m.hp / m.maxhp, 0.0, 1.0), hb.size.y)), BLUE if side == 0 else RED)
 			else:
-				_texto_sombra(g, "X", Vector2(x, 34), 16, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 30.0)
-			_texto_sombra(g, m.pname, Vector2(x + 34, 36), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 56.0)
-			_texto_sombra(g, "%d/%d/%d" % [m.kills, m.deaths, m.assists], Vector2(x + 34, 48), 9, Color(0.8, 0.82, 0.9))
+				UI.text(g, "X", Vector2(x, 34), 16, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 30.0, true)
+			UI.text(g, m.pname, Vector2(x + 34, 36), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 56.0, true)
+			UI.text(g, "%d/%d/%d" % [m.kills, m.deaths, m.assists], Vector2(x + 34, 48), 9, Color(0.8, 0.82, 0.9))
 
 
 # ---------------------------------------------------------------- topo do todos contra todos
-static func _texto_sombra(g, texto: String, pos: Vector2, tamanho: int, cor: Color, alinhamento: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, largura: float = -1.0) -> void:
-	var fonte := ThemeDB.fallback_font
-	g.draw_string_outline(fonte, pos + Vector2(1.0, 1.5), UI.IDIOMA.t(texto), alinhamento, largura, tamanho, 4, Color(0, 0, 0, 0.55))
-	UI.text(g, texto, pos, tamanho, cor, alinhamento, largura)
+static func _capsula(g, r: Rect2, fundo: Color, borda: Color, corte := 10.0) -> void:
+	const UIC := preload("res://interface/ui_cards.gd")
+	var pts := UIC.chamfer(r, corte)
+	g.draw_colored_polygon(pts, fundo)
+	UIC.outline(g, pts, borda, 1.2)
 
 
-# HUD de topo sem caixa: selos, nomes, pontos, round, vivos, relógio e zona
-# flutuam sobre o jogo, só com a sombra leve do texto para manter a leitura.
+static func _pilula(g, r: Rect2, fundo: Color, borda: Color, raio := 20.0, espessura := 1.5) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fundo
+	sb.border_color = borda
+	sb.set_border_width_all(int(espessura))
+	sb.set_corner_radius_all(int(raio))
+	sb.anti_aliasing = true
+	g.draw_style_box(sb, r)
+
+
+static func _divisor(g, x: float, r: Rect2) -> void:
+	g.draw_line(Vector2(x, r.position.y + 9), Vector2(x, r.end.y - 9), Color(GOLD, 0.45), 1.2)
+
+
+# HUD de topo montada da folha de elementos aprovada: cápsula única azul-marinho e
+# dourada com top 3 (selos recortados), round, vivos, relógio e pílula da zona.
 # Todo texto é dinâmico, nada de nome ou número embutido em imagem.
 static func top_ffa(g) -> void:
 	var cx := 480.0
@@ -72,7 +90,9 @@ static func top_ffa(g) -> void:
 	var vivos: int = g.ffa_alive().size()
 	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
 	var painel := Rect2(cx - 425, 8, 850, 46)
-	# top 3 sem fundo, selo recortado da folha + nome e pontos dinâmicos
+	_pilula(g, painel, NAVY, Color(GOLD, 0.9), 23.0, 1.6)
+	g.draw_line(Vector2(painel.position.x + 30, painel.position.y + 3), Vector2(painel.end.x - 30, painel.position.y + 3), Color(1, 1, 1, 0.13), 1.0)
+	# top 3 dentro da cápsula, selo recortado da folha + nome e pontos dinâmicos
 	var order: Array = g.ffa_lados()
 	var eu_no_top := false
 	for i in range(mini(3, order.size())):
@@ -80,13 +100,16 @@ static func top_ffa(g) -> void:
 		var x := painel.position.x + 14.0 + i * 158.0
 		var isme: bool = m.team == me.team
 		eu_no_top = eu_no_top or isme
+		if isme:
+			_pilula(g, Rect2(x - 4, painel.position.y + 6, 152, 34), Color(GOLD, 0.20), Color(GOLD, 0.65), 17.0, 1.0)
 		g.draw_texture_rect(SELOS[i], Rect2(x, painel.position.y + 8, 30, 30), false, Color(1, 1, 1, 0.45) if m.hp <= 0.0 else Color.WHITE)
-		_texto_sombra(g, g.ffa_nome(m).to_upper(), Vector2(x + 36, painel.position.y + 29), 14, GOLD if isme else (Color(0.6, 0.62, 0.68) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 72.0)
+		UI.text(g, g.ffa_nome(m).to_upper(), Vector2(x + 36, painel.position.y + 29), 14, GOLD if isme else (Color(0.6, 0.62, 0.68) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 72.0, true)
 		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 116, painel.position.y + 16))
-		_texto_sombra(g, str(g.ffa_pts(m)), Vector2(x + 104, painel.position.y + 30), 17, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 40.0)
+		UI.text(g, str(g.ffa_pts(m)), Vector2(x + 104, painel.position.y + 30), 17, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 40.0, true)
 	var x := painel.position.x + 492.0
-	_texto_sombra(g, "ROUND %d/%d" % [g.rodada, total], Vector2(x, painel.position.y + 22), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 86.0)
+	_divisor(g, x - 8, painel)
+	UI.text(g, "ROUND %d/%d" % [g.rodada, total], Vector2(x, painel.position.y + 22), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 86.0, true)
 	for i in range(total):
 		var c := Vector2(x + 6 + i * 13.0, painel.position.y + 34)
 		if i < g.rodada - 1:
@@ -94,31 +117,36 @@ static func top_ffa(g) -> void:
 		else:
 			g.draw_arc(c, 4.0, 0, TAU, 20, Color(GOLD, 0.8), 1.2)
 	x += 92.0
+	_divisor(g, x - 8, painel)
 	# ícone de vivos: duas silhuetas simples
 	var ic := Vector2(x + 8, painel.get_center().y)
-	g.draw_circle(ic + Vector2(-2.5, -4.5), 4.5, Color(0, 0, 0, 0.35))
 	g.draw_circle(ic + Vector2(-4, -6), 4.5, Color.WHITE)
 	g.draw_circle(ic + Vector2(6, -6), 4.5, Color(1, 1, 1, 0.75))
 	g.draw_circle(ic + Vector2(-4, 7), 7.0, Color.WHITE)
 	g.draw_circle(ic + Vector2(7, 7), 7.0, Color(1, 1, 1, 0.75))
-	_texto_sombra(g, "VIVOS %d" % vivos, Vector2(x + 24, painel.position.y + 29), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 74.0)
+	g.draw_rect(Rect2(ic + Vector2(-12, 7), Vector2(26, 8)), NAVY)
+	UI.text(g, "VIVOS %d" % vivos, Vector2(x + 24, painel.position.y + 29), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 74.0, true)
 	x += 104.0
-	_texto_sombra(g, "%d:%02d" % [resta / 60, resta % 60], Vector2(x, painel.position.y + 30), 17, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 52.0)
-	# zona à direita sem pílula, vermelha fechando e apagada aberta
+	_divisor(g, x - 8, painel)
+	UI.text(g, "%d:%02d" % [resta / 60, resta % 60], Vector2(x, painel.position.y + 30), 17, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 52.0, true)
+	# pílula da zona à direita, vermelha fechando, apagada aberta
 	var fechando: bool = g.zone_anim > 0.0 and g.zone_anim < 1.0
+	var pulso := 0.82 + 0.18 * sin(g.gtime * 5.0) if fechando else 1.0
 	var zona := Rect2(painel.end.x - 132, painel.position.y + 7, 120, 32)
-	var zona_cor := Color(1.0, 0.42, 0.48) if fechando or resta <= 30 else Color(1.0, 0.72, 0.76)
-	_texto_sombra(g, "ZONA %d:%02d" % [resta / 60, resta % 60], Vector2(zona.position.x, zona.position.y + 22), 15, zona_cor, HORIZONTAL_ALIGNMENT_CENTER, zona.size.x)
-	# sua posição quando fora do top 3, texto curto embaixo do topo
+	_pilula(g, zona, Color(0.62, 0.10, 0.12, pulso) if fechando or resta <= 30 else Color(0.30, 0.08, 0.10, 0.9), Color(GOLD, 0.85), 16.0, 1.2)
+	UI.text(g, "ZONA %d:%02d" % [resta / 60, resta % 60], Vector2(zona.position.x, zona.position.y + 22), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, zona.size.x, true)
+	# sua posição quando fora do top 3, pílula curta embaixo da cápsula
 	if not eu_no_top:
 		var meu := Rect2(cx - 110, painel.end.y + 5, 220, 24)
-		_texto_sombra(g, "#%d  %s  ·  %d pts" % [rk, g.ffa_nome(me), g.ffa_pts(me)], Vector2(meu.position.x, meu.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, meu.size.x)
+		_pilula(g, meu, Color(NAVY, 0.92), Color(GOLD, 0.7), 12.0, 1.0)
+		UI.text(g, "#%d  %s  ·  %d pts" % [rk, g.ffa_nome(me), g.ffa_pts(me)], Vector2(meu.position.x, meu.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, meu.size.x, true)
 	const UIC := preload("res://interface/ui_cards.gd")
 	if not g.evento.is_empty():
 		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
 		var er := Rect2(cx - 110, painel.end.y + (34 if not eu_no_top else 5), 220, 22)
+		_pilula(g, er, Color(ecol.r * 0.15, ecol.g * 0.15, ecol.b * 0.15, 0.92), Color(ecol, 0.8), 11.0, 1.0)
 		UIC.icon(g, str(g.evento.get("icone", "estrela")), er.position + Vector2(14, 11), 5.5, ecol)
-		_texto_sombra(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 24, er.position.y + 15), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 28.0)
+		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 24, er.position.y + 15), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 28.0, true)
 
 
 # placar do todos contra todos: todo mundo numa lista só, com a build de cada um
