@@ -1,0 +1,245 @@
+{
+ "_LEIA": "Kit modular da Arena (arena3d/mapa_modular.gd). Cada peça: tam [x, altura, z] em metros na rotação 0, pivô no centro da base (y = 0), snap de 0,5 m na posição e rotação só em 0/90/180/270 (a colisão da simulação é retângulo alinhado: com rotação de 90 em 90 ela continua exata). colisao = retângulos locais [cx, cz, largura, profundidade]; altura >= 2,2 bloqueia a visão (fog). partes = o desenho; fade = some quando tapa o herói. custo = malhas desenhadas por instância. Mudar uma peça aqui muda todas as instâncias.",
+ "grade": {"celula_terreno_m": 2.0, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
+ "terreno": {
+  " ": {"nome": "vazio", "anda": false, "visao": true, "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."},
+  ".": {"nome": "chao_pedra", "anda": true, "mat": "marmore_ilha", "cor": [0.56, 0.53, 0.48], "uso": "Lajes das praças e do templo."},
+  ":": {"nome": "chao_ronda", "anda": true, "mat": "marmore_ilha", "cor": [0.66, 0.62, 0.54], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
+  ",": {"nome": "chao_grama", "anda": true, "mat": "copa_ilha", "cor": [0.3, 0.42, 0.26], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
+  "o": {"nome": "chao_selo", "anda": true, "mat": "marmore_ilha", "cor": [0.7, 0.66, 0.58], "uso": "Praça do Selo Solar (centro/objetivo)."},
+  "~": {"nome": "agua", "anda": false, "visao": true, "mat": "agua_kit", "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."},
+  "=": {"nome": "ponte", "anda": true, "mat": "marmore_ilha", "cor": [0.62, 0.58, 0.52], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."}
+ },
+ "pecas": {
+  "muro_alto_2": {
+   "categoria": "parede",
+   "tam": [2.0, 2.6, 1.0],
+   "colisao": [[0, 0, 2.0, 1.0]],
+   "altura": 2.6,
+   "partes": [
+    {"forma": "caixa", "tam": [2.0, 2.6, 1.0], "pos": [0, 1.3, 0], "mat": "arenito", "fade": true},
+    {"forma": "caixa", "tam": [2.24, 0.24, 1.24], "pos": [0, 2.72, 0], "mat": "arenito_topo", "fade": true},
+    {"forma": "caixa", "tam": [2.3, 0.09, 1.3], "pos": [0, 2.88, 0], "mat": "bronze", "fade": true}
+   ],
+   "uso": "Parede alta (bloqueia corpo, projétil e visão). Regra: só no sentido N-S (rot 90/270) ou com no máximo 2 m no sentido L-O, para não esconder o herói da câmera ao sul."
+  },
+  "muro_alto_4": {
+   "categoria": "parede",
+   "tam": [4.0, 2.6, 1.0],
+   "colisao": [[0, 0, 4.0, 1.0]],
+   "altura": 2.6,
+   "partes": [
+    {"forma": "caixa", "tam": [4.0, 2.6, 1.0], "pos": [0, 1.3, 0], "mat": "arenito", "fade": true},
+    {"forma": "caixa", "tam": [4.24, 0.24, 1.24], "pos": [0, 2.72, 0], "mat": "arenito_topo", "fade": true},
+    {"forma": "caixa", "tam": [4.3, 0.09, 1.3], "pos": [0, 2.88, 0], "mat": "bronze", "fade": true}
+   ],
+   "uso": "Parede alta (bloqueia corpo, projétil e visão). Regra: só no sentido N-S (rot 90/270) ou com no máximo 2 m no sentido L-O, para não esconder o herói da câmera ao sul."
+  },
+  "muro_baixo_2": {
+   "categoria": "parede",
+   "tam": [2.0, 1.1, 1.0],
+   "colisao": [[0, 0, 2.0, 1.0]],
+   "altura": 1.1,
+   "partes": [
+    {"forma": "caixa", "tam": [2.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural"},
+    {"forma": "caixa", "tam": [2.18, 0.18, 1.18], "pos": [0, 1.19, 0], "mat": "marmore_ilha"}
+   ],
+   "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido."
+  },
+  "muro_baixo_4": {
+   "categoria": "parede",
+   "tam": [4.0, 1.1, 1.0],
+   "colisao": [[0, 0, 4.0, 1.0]],
+   "altura": 1.1,
+   "partes": [
+    {"forma": "caixa", "tam": [4.0, 1.1, 1.0], "pos": [0, 0.55, 0], "mat": "pedra_mural"},
+    {"forma": "caixa", "tam": [4.18, 0.18, 1.18], "pos": [0, 1.19, 0], "mat": "marmore_ilha"}
+   ],
+   "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido."
+  },
+  "pilar": {
+   "categoria": "pilar",
+   "tam": [1.0, 2.8, 1.0],
+   "colisao": [[0, 0, 1.0, 1.0]],
+   "altura": 2.8,
+   "partes": [
+    {"forma": "caixa", "tam": [1.0, 2.6, 1.0], "pos": [0, 1.3, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [1.3, 0.25, 1.3], "pos": [0, 2.72, 0], "mat": "marmore_ilha", "fade": true}
+   ],
+   "uso": "Pilar alto: canto de muro, ponta de portão, quebra de linha de visão pontual."
+  },
+  "arco_portao": {
+   "categoria": "portao",
+   "tam": [6.0, 3.6, 1.0],
+   "colisao": [[-2.5, 0, 1.0, 1.0], [2.5, 0, 1.0, 1.0]],
+   "altura": 3.2,
+   "partes": [
+    {"forma": "caixa", "tam": [1.0, 3.2, 1.0], "pos": [-2.5, 1.6, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [1.0, 3.2, 1.0], "pos": [2.5, 1.6, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [6.3, 0.5, 1.2], "pos": [0, 3.45, 0], "mat": "arenito_topo", "fade": true},
+    {"forma": "caixa", "tam": [6.4, 0.09, 1.3], "pos": [0, 3.74, 0], "mat": "bronze", "fade": true},
+    {"forma": "estandarte", "pos": [0, 3.2, 0.62], "mat": "estandarte_ilha", "fade": true}
+   ],
+   "uso": "Portão de 4 m livres entre dois pilares; o lintel (sem colisão) some quando o herói passa por baixo."
+  },
+  "pedestal": {
+   "categoria": "cobertura",
+   "tam": [1.0, 1.0, 1.0],
+   "colisao": [[0, 0, 1.0, 1.0]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "caixa", "tam": [1.0, 1.0, 1.0], "pos": [0, 0.5, 0], "mat": "pedra_mural"},
+    {"forma": "caixa", "tam": [1.28, 0.2, 1.28], "pos": [0, 1.1, 0], "mat": "marmore_ilha"},
+    {"forma": "chama", "pos": [0, 1.5, 0]}
+   ],
+   "uso": "Cobertura baixa de 1 m com chama (ponto de referência)."
+  },
+  "altar_selo": {
+   "categoria": "objetivo",
+   "tam": [2.0, 1.0, 2.0],
+   "colisao": [[0, 0, 2.0, 2.0]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "caixa", "tam": [2.0, 0.8, 2.0], "pos": [0, 0.4, 0], "mat": "pedra_mural"},
+    {"forma": "caixa", "tam": [2.3, 0.2, 2.3], "pos": [0, 0.9, 0], "mat": "marmore_ilha"},
+    {"forma": "cilindro", "raio": [0.3, 0.04], "alt": 0.8, "pos": [0, 1.4, 0], "mat": "runa", "lados": 6}
+   ],
+   "uso": "Altar do Selo Solar no centro: quebra as linhas retas que cruzam o mapa pelo meio."
+  },
+  "caixote": {
+   "categoria": "cobertura",
+   "tam": [1.0, 1.0, 1.0],
+   "colisao": [[0, 0, 1.0, 1.0]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "caixa", "tam": [1.0, 1.0, 1.0], "pos": [0, 0.5, 0], "mat": "madeira"},
+    {"forma": "caixa", "tam": [1.06, 0.1, 1.06], "pos": [0, 0.75, 0], "mat": "bronze"}
+   ],
+   "uso": "Caixote de carga (cobertura baixa)."
+  },
+  "barris": {
+   "categoria": "cobertura",
+   "tam": [2.0, 1.0, 1.0],
+   "colisao": [[0, 0, 2.0, 1.0]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "cilindro", "raio": [0.45, 0.45], "alt": 1.0, "pos": [-0.5, 0.5, 0], "mat": "barril", "lados": 10},
+    {"forma": "cilindro", "raio": [0.45, 0.45], "alt": 1.0, "pos": [0.5, 0.5, 0], "mat": "barril", "lados": 10}
+   ],
+   "uso": "Par de barris (cobertura baixa de 2 m)."
+  },
+  "casa_pequena": {
+   "categoria": "predio",
+   "tam": [4.0, 3.4, 4.0],
+   "colisao": [[0, 0, 4.0, 4.0]],
+   "altura": 3.4,
+   "partes": [
+    {"forma": "caixa", "tam": [4.0, 2.4, 4.0], "pos": [0, 1.2, 0], "mat": "arenito", "fade": true},
+    {"forma": "caixa", "tam": [4.2, 0.2, 4.2], "pos": [0, 2.5, 0], "mat": "arenito_topo", "fade": true},
+    {"forma": "telhado", "tam": [4.0, 4.0], "base_y": 2.6, "mat": "telha_ilha", "fade": true},
+    {"forma": "caixa", "tam": [1.0, 1.6, 0.1], "pos": [0, 0.8, 2.03], "mat": "madeira", "fade": true}
+   ],
+   "uso": "Casa de 4 x 4 m (bloqueia visão). Telhado e paredes somem quando tapam o herói."
+  },
+  "casa_grande": {
+   "categoria": "predio",
+   "tam": [6.0, 3.8, 4.0],
+   "colisao": [[0, 0, 6.0, 4.0]],
+   "altura": 3.8,
+   "partes": [
+    {"forma": "caixa", "tam": [6.0, 2.8, 4.0], "pos": [0, 1.4, 0], "mat": "arenito", "fade": true},
+    {"forma": "caixa", "tam": [6.2, 0.2, 4.2], "pos": [0, 2.9, 0], "mat": "arenito_topo", "fade": true},
+    {"forma": "telhado", "tam": [6.0, 4.0], "base_y": 3.0, "mat": "telha_ilha", "fade": true},
+    {"forma": "caixa", "tam": [1.2, 1.8, 0.1], "pos": [-1.2, 0.9, 2.03], "mat": "madeira", "fade": true},
+    {"forma": "chama", "pos": [1.6, 2.2, 2.2]}
+   ],
+   "uso": "Casa de 6 x 4 m (bloqueia visão), só nos bordos da ilha."
+  },
+  "torre_mirante": {
+   "categoria": "marco",
+   "tam": [3.0, 4.6, 3.0],
+   "colisao": [[0, 0, 3.0, 3.0]],
+   "altura": 4.6,
+   "partes": [
+    {"forma": "caixa", "tam": [3.0, 3.6, 3.0], "pos": [0, 1.8, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [3.5, 0.3, 3.5], "pos": [0, 3.75, 0], "mat": "marmore_ilha", "fade": true},
+    {"forma": "telhado", "tam": [3.0, 3.0], "base_y": 3.9, "mat": "telha_ilha", "fade": true},
+    {"forma": "estandarte", "pos": [0, 3.4, 1.56], "mat": "estandarte_ilha", "fade": true},
+    {"forma": "chama", "pos": [0, 5.6, 0]}
+   ],
+   "uso": "Torre do Mirante (marco do norte, bloqueia visão). Mecânica de revelar: pendente."
+  },
+  "comporta": {
+   "categoria": "marco",
+   "tam": [6.0, 1.4, 1.2],
+   "colisao": [[0, 0, 6.0, 1.2]],
+   "altura": 1.4,
+   "partes": [
+    {"forma": "caixa", "tam": [5.2, 1.4, 1.0], "pos": [0, 0.7, 0], "mat": "madeira"},
+    {"forma": "caixa", "tam": [0.5, 2.2, 1.2], "pos": [-2.75, 1.1, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [0.5, 2.2, 1.2], "pos": [2.75, 1.1, 0], "mat": "pedra_mural", "fade": true},
+    {"forma": "caixa", "tam": [6.2, 0.2, 0.5], "pos": [0, 2.3, 0], "mat": "bronze", "fade": true}
+   ],
+   "uso": "Comporta do sul (cobertura baixa, marco). Pilares visuais somem ao tapar o herói."
+  },
+  "alavanca": {
+   "categoria": "mecanica",
+   "tam": [1.0, 1.3, 1.0],
+   "colisao": [[0, 0, 1.0, 1.0]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "caixa", "tam": [1.0, 0.6, 1.0], "pos": [0, 0.3, 0], "mat": "pedra_mural"},
+    {"forma": "cilindro", "raio": [0.07, 0.07], "alt": 1.0, "pos": [0, 1.0, 0], "mat": "bronze", "lados": 6},
+    {"forma": "cilindro", "raio": [0.16, 0.16], "alt": 0.2, "pos": [0, 1.5, 0], "mat": "barril", "lados": 8}
+   ],
+   "uso": "Alavanca das comportas (marcador). Regra de encher/secar canais: pendente."
+  },
+  "arvore": {
+   "categoria": "natureza",
+   "tam": [1.0, 3.2, 1.0],
+   "colisao": [[0, 0, 1.0, 1.0]],
+   "altura": 3.2,
+   "partes": [
+    {"forma": "cilindro", "raio": [0.45, 0.32], "alt": 3.2, "pos": [0, 1.6, 0], "mat": "madeira", "lados": 8},
+    {"forma": "copa", "pos": [0, 3.5, 0], "raio": 1.7, "mat": "copa_ilha", "fade": true}
+   ],
+   "uso": "Árvore: tronco de 1 m bloqueia visão; a copa some quando tapa o herói."
+  },
+  "moita": {
+   "categoria": "natureza",
+   "tam": [3.0, 0.9, 2.4],
+   "colisao": [],
+   "altura": 0.0,
+   "moita": [0, 0, 3.0, 2.4],
+   "partes": [
+    {"forma": "moita", "tam": [3.0, 2.4]}
+   ],
+   "uso": "Moita: sem colisão; quem está dentro some para o inimigo (regra das moitas do main.gd)."
+  },
+  "lanterna": {
+   "categoria": "decor",
+   "tam": [0.6, 1.6, 0.6],
+   "colisao": [[0, 0, 0.6, 0.6]],
+   "altura": 1.0,
+   "partes": [
+    {"forma": "caixa", "tam": [0.6, 0.3, 0.6], "pos": [0, 0.15, 0], "mat": "pedra_mural"},
+    {"forma": "cilindro", "raio": [0.08, 0.08], "alt": 1.1, "pos": [0, 0.85, 0], "mat": "pedra_mural_escura", "lados": 6},
+    {"forma": "caixa", "tam": [0.32, 0.32, 0.32], "pos": [0, 1.45, 0], "mat": "bronze"},
+    {"forma": "chama", "pos": [0, 1.55, 0]}
+   ],
+   "uso": "Poste de lanterna sobre base de 0,6 m (a base desenha a colisão)."
+  },
+  "degraus": {
+   "categoria": "decor",
+   "tam": [4.0, 0.16, 1.0],
+   "colisao": [],
+   "altura": 0.0,
+   "partes": [
+    {"forma": "caixa", "tam": [4.0, 0.08, 1.0], "pos": [0, 0.06, 0.0], "mat": "marmore_ilha"},
+    {"forma": "caixa", "tam": [4.0, 0.08, 0.5], "pos": [0, 0.14, -0.25], "mat": "marmore_ilha"}
+   ],
+   "uso": "Degraus só visuais (a simulação é plana): sugerem desnível nos portões. Sem colisão."
+  }
+ },
+ "automaticas": {"guarda_ponte": "Guarda de pedra de 0,3 m, sobre a água, em cada lado de ponte que dá para a água (gerada do terreno).", "borda_penhasco": "Saia de rocha sob cada célula de chão (gerada do terreno): a borda lê como queda.", "margem_canal": "Beirada de mármore baixa no lado de terra de cada célula de água (gerada do terreno)."}
+}

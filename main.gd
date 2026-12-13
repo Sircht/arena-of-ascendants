@@ -206,6 +206,7 @@ var render3d := false
 var modo3d := false   # ASCENSÃO 3D escolhido no hub: Modo Caos no mapa base (arena3d/)
 var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
 var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
+var spawns_times_mapa: Array = []  # mapa base 3D: nascimento dos 2 times no 1x1/3x3 (Vector2 em px); vazio = SPAWN3D antigo
 var los_mapa: Callable           # mapa base 3D: (time, lutador) -> bool, teste extra de linha de visão do fog
 var obs_draw: Array = []         # arena 2D: {r, h, tipo} para desenhar os obstáculos
 var cam := Vector2(468, 334)     # arena 2D: ponto do mundo no centro da tela
@@ -3704,9 +3705,14 @@ func place_at_spawn(m: Fighter) -> void:
 	var side := -1.0 if m.team == 0 else 1.0
 	m.x = CENTER.x + side * sx
 	m.y = CENTER.y
+	if render3d and spawns_times_mapa.size() >= 2:
+		# o mapa modular diz onde cada time nasce (data/mapas3d/<mapa>.json, spawns_times)
+		var base: Vector2 = spawns_times_mapa[clampi(m.team, 0, 1)]
+		m.x = base.x
+		m.y = base.y
 	if mode == "3x3":
 		m.x -= side * absf(m.slot - 1) * 30.0
-		m.y = CENTER.y + (m.slot - 1) * (110.0 if render3d else 80.0)
+		m.y += (m.slot - 1) * (110.0 if render3d else 80.0)
 	m.ax = CENTER.x
 	m.ay = m.y
 	for r in obstacles:

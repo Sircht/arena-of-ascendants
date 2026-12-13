@@ -20,7 +20,8 @@ const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por
 const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite, cerca de 10 por cento da tela
-const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
+const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2: "-- --ilha"
+const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena definitiva (padrão), montada do kit modular
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
@@ -76,8 +77,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Qual mapa abre: padrão = Arena definitiva (kit modular); "-- --ilha" = Ilha-Templo v2;
+# "-- --pedraluz" = cidade antiga. Para voltar a Ilha como padrão, troque a última linha.
+static func criar_mapa(args: PackedStringArray):
+	if "--pedraluz" in args:
+		return MAPA.new()
+	if "--ilha" in args:
+		return MAPA_ILHA.new()
+	return MAPA_MODULAR.new()
+
+
 func _ready() -> void:
-	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
+	mapa = criar_mapa(OS.get_cmdline_user_args())
 	add_child(mapa)
 	mapa.construir()
 	cam = Camera3D.new()
@@ -98,6 +109,8 @@ func _ready() -> void:
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
+	if mapa.has_method("spawns_de_time"):
+		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
