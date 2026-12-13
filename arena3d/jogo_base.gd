@@ -12,17 +12,20 @@ const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-# Câmera do consenso do conselho (12/12/2026), sistema de leitura estilo BAPBAP com
-# tema e assets próprios: 50 graus, 26 m de largura travados com KEEP_WIDTH, herói
-# projetado perto de 10 por cento da altura da tela em 16:9, zoom de mais ou menos
-# 10 por cento e look-ahead dinâmico de 1,5 a 2 m na direção da mira.
-const INCLINACAO := 50.0             # graus da câmera abaixo do horizonte
-const LARGURA_CAMERA := 26.0         # largura visível em metros, em qualquer proporção de tela
+# Câmera candidata (13/12/2026): Christopher percebeu o estilo perto de 75
+# graus. No comparativo 50/60/75 da mesma cena, 75 derruba o herói 3D para
+# 3,9 por cento da altura da tela (topo de cabeça, sprite billboard 2,5x maior
+# que o 3D). Candidato jogável: 60 graus e 24 m, herói em 8,2 por cento, zona
+# mais redonda (elipse 0,87 contra 0,77) e menos oclusão de parede, ao custo de
+# profundidade visível de 15,6 m contra 19,1 m. Números mandam em
+# data/camera.json, constantes são só reserva. Voltar: 50 graus e 26 m no JSON.
+const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo)
+const LARGURA_CAMERA := 24.0         # largura visível em metros, em qualquer proporção de tela
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
 const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
 const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
-const ALTURA_SPRITE := 1.45          # altura aparente do sprite, cerca de 10 por cento da tela
+const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -38,7 +41,7 @@ var cam: Camera3D
 var cam_alvo := Vector3.ZERO
 static var _cam_cfg := {}
 var _raio_visao := -1.0
-var inclinacao_override := -1.0      # só para print comparativo 38, 50 e 60 graus
+var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var gelo_pool: Array = []
@@ -642,6 +645,17 @@ static func olhar_mira(quem) -> Vector3:
 	return mira / d * desloca
 
 
+func inclinacao_atual() -> float:
+	return inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO)
+
+
+## Sprite billboard não achata com a inclinação, o modelo 3D achata pelo
+## cosseno. Escalar a altura aparente pelo mesmo cosseno mantém Lyra e
+## Thalion do tamanho dos heróis 3D em qualquer ângulo.
+static func altura_sprite(inclinacao_graus: float) -> float:
+	return ALTURA_SPRITE * cos(deg_to_rad(inclinacao_graus)) / cos(deg_to_rad(50.0))
+
+
 func _atualizar_camera(dt: float) -> void:
 	var alvo := Vector3.ZERO
 	var zoom := 1.0
@@ -664,7 +678,7 @@ func _atualizar_camera(dt: float) -> void:
 	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.size = (largura_override if largura_override > 0.0 else _cam_num("largura_m", LARGURA_CAMERA)) / (zoom * zoom_vista)
-	var pr := deg_to_rad(inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO))
+	var pr := deg_to_rad(inclinacao_atual())
 	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 	cam.look_at(cam_alvo, Vector3.UP)
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
@@ -765,7 +779,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	if tex != null:
 		sp.texture = tex
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
-		sp.pixel_size = ALTURA_SPRITE / sim.sprite_ref(m.cls, nome)   # altura aparente (ver ALTURA_SPRITE)
+		sp.pixel_size = altura_sprite(inclinacao_atual()) / sim.sprite_ref(m.cls, nome)   # casa com o achatamento do 3D
 		sp.flip_h = cos(m.f) < 0.0
 		contorno.texture = tex
 		contorno.offset = sp.offset
