@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arena of Ascendants — PVP de arena em Godot 4</title>
+<meta name="description" content="Arena of Ascendants: PVP de arena top-down 2.5D (HD-2D) em pixel art de fantasia épica, feito em Godot 4. Seis heróis, Modo Caos com draft de cartas, cidade-lobby e multiplayer LAN.">
+<style>
+:root{--bg:#0b0a14;--panel:#17142a;--line:#342c5c;--text:#f2eefc;--muted:#b9b0d8;--gold:#f5c86b;--violet:#9b6bff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1000px 500px at 50% -10%,#35235f 0,var(--bg) 60%);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.6}
+main{max-width:1040px;margin:0 auto;padding:0 20px 64px}
+header{text-align:center;padding:56px 0 24px}
+h1{font-size:clamp(2.2rem,6vw,4rem);margin:0 0 8px;letter-spacing:.02em;color:var(--gold)}
+.tagline{color:var(--muted);font-size:1.15rem;max-width:760px;margin:0 auto}
+.keyart{width:100%;height:auto;border:1px solid var(--line);border-radius:16px;margin:28px 0 8px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:28px 0 8px}
+.cta a{display:inline-block;padding:13px 26px;border-radius:999px;text-decoration:none;font-weight:700}
+.cta .primary{background:linear-gradient(135deg,var(--violet),#5b3df0);color:#fff}
+.cta .secondary{border:1px solid var(--line);color:var(--text)}
+h2{color:var(--gold);margin:48px 0 14px;font-size:1.7rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.card h3{margin:0 0 4px;font-size:1.15rem}
+.card .title{color:var(--violet);font-style:italic;margin:0 0 8px}
+.card p{margin:0;color:var(--muted)}
+ul{color:var(--muted);padding-left:22px}
+li{margin:6px 0}
+strong{color:var(--text)}
+footer{border-top:1px solid var(--line);margin-top:56px;padding-top:20px;color:var(--muted);text-align:center;font-size:.92rem}
+footer a{color:var(--gold)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>Arena of Ascendants</h1>
+<p class="tagline">PVP de arena top-down 2.5D (HD-2D) em pixel art de fantasia épica, feito em Godot 4 para Windows. Seis heróis com kits completos lutam em arenas com zona que fecha, buffs no mapa e — no Modo Caos — draft de cartas que transformam a build a cada rodada.</p>
+<img class="keyart" src="docs/key-art.jpg" alt="Key art dos seis heróis de Arena of Ascendants">
+<div class="cta">
+<a class="primary" href="https://github.com/Sircht/arena-of-ascendants/releases/latest">Baixar a build mais recente (Windows)</a>
+<a class="secondary" href="https://github.com/Sircht/arena-of-ascendants">Ver o projeto no GitHub</a>
+</div>
+</header>
+
+<h2>Heróis</h2>
+<div class="grid">
+<div class="card"><h3>Valeron</h3><p class="title">a Lâmina de Brasa</p><p>Guerreiro de espada e fogo; combos, controle e o Quebra-Terra.</p></div>
+<div class="card"><h3>Lyra</h3><p class="title">a Flecha do Vento</p><p>Arqueira de tiro carregado, flecha perfurante e armadilhas.</p></div>
+<div class="card"><h3>Thalion</h3><p class="title">o Coração do Inverno</p><p>Mago de gelo; acumula Frio até congelar, muralha e Zero Absoluto.</p></div>
+<div class="card"><h3>Nyxar</h3><p class="title">o Arauto do Eclipse</p><p>Mago sombrio de orbes teleguiados, corrente de almas e buraco negro.</p></div>
+<div class="card"><h3>Brom</h3><p class="title">o Inabalável</p><p>Tanque de martelo e fúria; vira o Colosso na suprema.</p></div>
+<div class="card"><h3>Vesper</h3><p class="title">a Sem-Rosto</p><p>Assassina de adagas gêmeas; invisibilidade, marca da morte e execução.</p></div>
+</div>
+<p>Cada herói tem ataque básico, habilidades no Q e no E, suprema no R e dash no Shift.</p>
+
+<h2>Modos de jogo</h2>
+<ul>
+<li><strong>1x1 e 3x3</strong> — vagas vazias são preenchidas por bots.</li>
+<li><strong>Modo Caos</strong> — todos contra todos com draft de cartas entre rodadas: cartas comuns, raras, lendárias e malditas, com níveis ao repetir.</li>
+<li><strong>Treino</strong> — sala para testar heróis, skills e números.</li>
+<li><strong>Cidade de Pedraluz</strong> — lobby jogável com Portal da Fila, Salão dos Heróis, Taverna, Mercado, Quadro de Missões e Fonte dos Desejos.</li>
+</ul>
+
+<h2>Sistemas</h2>
+<ul>
+<li>Contas locais com XP, nível, conquistas, missões, perfil e histórico/KDA por herói; ouro por partida e materiais de progressão.</li>
+<li>Oficina de cosméticos e mercado entre jogadores, com ordens de compra e venda.</li>
+<li>Mapas variados — Ruínas Celestes, Floresta, Deserto, Gelo, Vulcão e Jardim Flutuante — com editor de mapas próprio.</li>
+<li>Interface em português e inglês.</li>
+<li>Multiplayer por rede local/virtual (LAN, Hamachi, Radmin, ZeroTier) via ENet/UDP na porta 7777, com anfitrião autoritativo.</li>
+<li>Pacote de áudio completo: centenas de efeitos sonoros, ambientes por bioma e músicas de seleção, combate e cidade.</li>
+</ul>
+
+<h2>Como jogar</h2>
+<p>Baixe a build de Windows mais recente na página de releases do projeto, ou clone o repositório e abra a pasta no Godot 4.x (project.godot), rodando com F5. Para jogar em rede, um jogador hospeda e os demais entram pelo IP do anfitrião na porta 7777.</p>
+
+<footer>
+<p>Arena of Ascendants — projeto em desenvolvimento ativo, feito em Godot 4 (GDScript).<br>
+Todos os direitos reservados. Código e builds em <a href="https://github.com/Sircht/arena-of-ascendants">github.com/Sircht/arena-of-ascendants</a>.</p>
+</footer>
+</main>
+</body>
+</html>
