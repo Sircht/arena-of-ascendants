@@ -388,9 +388,15 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 		UI.text(g, "ADM · F1", Vector2(706, 73), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
 	if g.acc_title != "":
 		UI.text(g, "<%s>" % g.acc_title, Vector2(860, 32), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
-	var xb := Rect2(758, 42, 188, 7)
-	g.draw_rect(xb, Color(0.13, 0.1, 0.09))
-	g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * float(lv[1]) / float(lv[2]), xb.size.y)), Color(0.95, 0.62, 0.22))
+	var xb := Rect2(758, 40, 188, 12)
+	var barra: Texture2D = g.ui_tex("res://assets/ui/barra_xp.png")
+	if barra != null:
+		var frac := clampf(float(lv[1]) / float(maxi(1, int(lv[2]))), 0.0, 1.0)
+		g.draw_texture_rect(barra, xb, false, Color(0.35, 0.38, 0.5))
+		if frac > 0.01:
+			g.draw_texture_rect_region(barra, Rect2(xb.position, Vector2(xb.size.x * frac, xb.size.y)), Rect2(0, 0, barra.get_width() * frac, barra.get_height()))
+	else:
+		g.draw_rect(xb, Color(0.13, 0.1, 0.09))
 	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(758, 58), 9, Color(0.75, 0.78, 0.9))
 	UI.gear(g, g.gear_rect(), g.gear_rect().has_point(mp))
 	var lr := logout_rect()
@@ -404,12 +410,16 @@ static func draw_missions(g, r: Rect2) -> void:
 	var d: Dictionary = g.prof.get("daily", {})
 	var list: Array = d.get("list", [])
 	UI.panel_bg(g, r)
-	UI.deco_frame(g, r)
-	UI.text_serif(g, "MISSÕES DO DIA", Vector2(r.position.x, r.position.y + 26), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
+	var moldura: Texture2D = g.ui_tex("res://assets/ui/moldura_quests.png")
+	if moldura != null:
+		g.draw_texture_rect(moldura, r.grow(4.0), false)
+	else:
+		UI.deco_frame(g, r)
+	UI.text_serif(g, "MISSÕES DO DIA", Vector2(r.position.x, r.position.y + 34), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 2)
 	var now := Time.get_datetime_dict_from_system()
 	var left := (23 - int(now["hour"])) * 60 + (59 - int(now["minute"]))
-	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 47), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	var y := r.position.y + 58.0
+	UI.text(g, "novas em %dh%02d" % [left / 60, left % 60], Vector2(r.position.x, r.position.y + 54), 10, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	var y := r.position.y + 66.0
 	if list.is_empty():
 		# sem missões ainda: mostra o que vem aí (3 vagas) em vez de painel vazio
 		for k in range(3):

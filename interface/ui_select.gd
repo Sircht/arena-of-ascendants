@@ -434,7 +434,10 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2, t: float) -> void
 		var c := r.get_center()
 		var top := Color(col.r * 0.55, col.g * 0.55, col.b * 0.55) if on else Color(col.r * 0.32, col.g * 0.32, col.b * 0.32)
 		UI.panel_bg(g, r, top, Color(col.r * 0.14, col.g * 0.14, col.b * 0.14))
-		var arte: Texture2D = CARTAS.arte_carta(str(SK_ICONES.get(cls, [])[i])) if SK_ICONES.has(cls) else null
+		# ícone próprio da skill (Chat) quando existir; senão arte da carta
+		var arte: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [cls, SK_KEYS[i]])
+		if arte == null and SK_ICONES.has(cls):
+			arte = CARTAS.arte_carta(str(SK_ICONES[cls][i]))
 		if arte != null:
 			g.draw_texture_rect(arte, r.grow(-3.0), false, Color.WHITE if on else Color(0.82, 0.82, 0.86))
 		else:

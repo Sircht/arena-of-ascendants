@@ -2682,7 +2682,11 @@ func draw_cast_shadow(tex: Texture2D, foot: Vector2, sz: Vector2, flip: bool, al
 func draw_bg(dim: float) -> void:
 	draw_sky(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if bg_tex != null:
+	# variação recomendada do menu: arena celestial do Chat; partida segue com ilha própria
+	var fundo_menu: Texture2D = ui_tex("res://assets/ui/fundo_menu_arena.png")
+	if fundo_menu != null:
+		draw_texture_rect(fundo_menu, Rect2(-40, -20, 1040, 640), false)
+	elif bg_tex != null:
 		draw_texture_rect(bg_tex, Rect2(-40, 20, 1040, 585), false)
 	if dim > 0.0:
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.02, 0.06, dim))
