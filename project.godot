@@ -45,3 +45,9 @@ run/main_run_args="--glitchless"
 
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
+
+[shader_globals]
+
+zona_centro_m={"type": "vec2", "value": Vector2(0, 0)}
+zona_raio_m={"type": "float", "value": 36.0}
+zona_cor_forca={"type": "float", "value": 0.0}

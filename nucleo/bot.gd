@@ -129,6 +129,36 @@ static func linha_livre(g, a: Vector2, b: Vector2, folga: float = RAIO) -> bool:
 	return true
 
 
+# Direção para sair do perigo da zona, ou zero se já está seguro com margem.
+# O ponto seguro vem do ZoneManager; a rota continua sendo o A* dos bots.
+static func rumo_zona_segura(g, m) -> Vector2:
+	if g.mode not in ["ffa", "3x3"]:
+		return Vector2.ZERO
+	var pos := Vector2(m.x, m.y)
+	var fora: bool = g.zone_u(m.x, m.y) > 1.0
+	var risco_alto: bool = fora and (m.hp / maxf(1.0, m.maxhp) < 0.45 or g.zona_dano_atual() >= 0.03)
+	m.ai_zona_t -= g.DT
+	if m.ai_zona_t > 0.0 and not risco_alto:
+		return m.ai_zona_rumo
+	m.ai_zona_t = g.zone_manager.decisao_bot
+	if not g.zona_precisa_seguranca(pos):
+		m.ai_zona_rumo = Vector2.ZERO
+		return Vector2.ZERO
+	var destino: Vector2 = g.zona_ponto_seguro(pos)
+	# No fim, espalha os bots pelo anel seguro em vez de empilhar todos no centro.
+	var estado: Dictionary = g.zona_estado()
+	if float(estado["raio_futuro_m"]) < 6.0:
+		var centro: Vector2 = g.zona_centro_px()
+		var raio_seguro := maxf(0.0, destino.distance_to(centro))
+		var ang := (destino - centro).angle() + float(m.slot) * 0.55
+		destino = centro + Vector2(cos(ang), sin(ang)) * raio_seguro
+	if pos.distance_to(destino) < 8.0:
+		m.ai_zona_rumo = (g.zona_centro_px() - pos).normalized()
+	else:
+		m.ai_zona_rumo = caminho(g, m, destino)
+	return m.ai_zona_rumo
+
+
 # o tiro passa de a até b? (projéteis batem nos obstáculos, mas voam por cima da água)
 static func linha_tiro(g, a: Vector2, b: Vector2) -> bool:
 	for r in g.obstacles:
@@ -355,9 +385,11 @@ static func pensar(g, m, f, dt: float) -> void:
 	var fuga: Vector2 = g.CARTAS.meteoro_perigo(g, m)
 	if fuga != Vector2.ZERO:
 		quer = fuga
-	# zona fechando: volta para o centro pelo caminho (antes ia reto e encalhava nos pilares)
-	if g.mode in ["ffa", "3x3"] and g.zone_u(m.x, m.y) > 0.85:
-		quer = caminho(g, m, g.CENTER)
+	# Zona: informação legítima e igual para todos. O bot antecipa a fronteira,
+	# escolhe ponto seguro com margem e usa o caminho A* existente até lá.
+	var rumo_zona := rumo_zona_segura(g, m)
+	if rumo_zona != Vector2.ZERO:
+		quer = rumo_zona
 	# ---- preso? (queria andar e quase não saiu do lugar): anda um tempo para um lado livre
 	m.ai_chk_t -= dt
 	if m.ai_chk_t <= 0.0:

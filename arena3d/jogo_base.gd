@@ -2,7 +2,7 @@ extends Node3D
 # JOGO NO MAPA BASE 3D — a simulação de combate de main.gd roda por baixo (menu,
 # HUD, cartas, rede iguais) e esta cena desenha a cidade-templo de Pedraluz em 3D:
 # prédios com telhado, lutadores em sprite billboard, fog de linha de visão
-# (não se vê inimigo atrás de parede), zona retangular de tinta fechando as ruas.
+# (não se vê inimigo atrás de parede), Zona Juízo Celestial circular fechando.
 # Abra arena3d/jogo_base.tscn e aperte F6. O desenho do mapa mora em mapa_base.gd.
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
@@ -50,8 +50,18 @@ var _fog_alvo: Array = []    # alfa desejado
 var _fog_visto: Array = []   # já foi visto alguma vez
 var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
-# zona (moldura retangular de tinta)
-var _zona_lados: Array = []
+# Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
+# no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
+# Orçamento: 4 draw calls, sem partícula e sem textura.
+const ZONA_ALTURA := 5.4             # padrão: 3 alturas de herói de referência (1,8 m)
+var _zona_terreno: MeshInstance3D
+var _zona_parede: MeshInstance3D
+var _zona_anel: MeshInstance3D
+var _zona_destino: MeshInstance3D
+var _zona_terreno_mat: ShaderMaterial
+var _zona_mat: ShaderMaterial
+var _zona_anel_mat: ShaderMaterial
+var _zona_destino_mat: ShaderMaterial
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
 
 
@@ -195,7 +205,7 @@ func _criar_fog() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
-	mat.render_priority = 2
+	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(mapa.larg, mapa.prof)
@@ -254,67 +264,125 @@ func _suavizar_fog(dt: float) -> void:
 		_fog_tex.update(_fog_img)
 
 
-# ------------------------------------------------------------------ zona de tinta
+# ------------------------------------------------------------------ Zona Juízo Celestial
 func _criar_zona() -> void:
-	# parede de tinta sumi-e: pinceladas verticais que somem no topo, fio dourado na base
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_texture = _textura_zona()
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mat.render_priority = 3
-	for i in range(4):
-		var mi := MeshInstance3D.new()
-		var q := QuadMesh.new()
-		q.size = Vector2(1.0, 2.6)
-		mi.mesh = q
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		mi.visible = false
-		if i >= 2:
-			mi.rotation_degrees.y = 90.0
-		add_child(mi)
-		_zona_lados.append(mi)
+	# Terreno fora da zona: plano com máscara radial, abaixo do fog e dos heróis.
+	_zona_terreno_mat = ShaderMaterial.new()
+	_zona_terreno_mat.shader = load("res://shaders/zona_terreno.gdshader")
+	_zona_terreno_mat.set_shader_parameter("tamanho_m", Vector2(mapa.larg, mapa.prof))
+	_zona_terreno_mat.render_priority = 2
+	_zona_terreno = MeshInstance3D.new()
+	var plano_mapa := PlaneMesh.new()
+	plano_mapa.size = Vector2(mapa.larg, mapa.prof)
+	_zona_terreno.mesh = plano_mapa
+	_zona_terreno.material_override = _zona_terreno_mat
+	_zona_terreno.position = Vector3(0, 0.11, 0)  # acima do piso das pontes (0,08 m)
+	_zona_terreno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_zona_terreno.visible = false
+	add_child(_zona_terreno)
+	# Parede: um cilindro aberto com shader procedural, topo vivo fluindo para cima.
+	_zona_mat = ShaderMaterial.new()
+	_zona_mat.shader = load("res://shaders/zona_juizo.gdshader")
+	_zona_mat.set_shader_parameter("altura", ZONA_ALTURA)
+	_zona_mat.render_priority = 3
+	_zona_parede = MeshInstance3D.new()
+	var cilindro := CylinderMesh.new()
+	cilindro.top_radius = 1.0
+	cilindro.bottom_radius = 1.0
+	cilindro.height = ZONA_ALTURA
+	cilindro.radial_segments = 96
+	cilindro.rings = 1
+	cilindro.cap_top = false
+	cilindro.cap_bottom = false
+	_zona_parede.mesh = cilindro
+	_zona_parede.material_override = _zona_mat
+	_zona_parede.position = Vector3(0, ZONA_ALTURA * 0.5, 0)
+	_zona_parede.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_zona_parede.visible = false
+	add_child(_zona_parede)
+	# Fio branco e dourado contínuo no chão, exatamente sobre a borda da regra.
+	_zona_anel_mat = ShaderMaterial.new()
+	_zona_anel_mat.shader = load("res://shaders/zona_anel.gdshader")
+	_zona_anel_mat.set_shader_parameter("cor", Color(1.0, 0.82, 0.38, 0.96))
+	_zona_anel_mat.set_shader_parameter("nucleo_m", 0.12)
+	_zona_anel_mat.set_shader_parameter("faixa_m", 0.30)
+	_zona_anel_mat.render_priority = 3
+	_zona_anel = _criar_anel_zona(_zona_anel_mat, 0.24)
+	# Destino final: anel tracejado e discreto, acende no aviso e durante o fechamento.
+	_zona_destino_mat = ShaderMaterial.new()
+	_zona_destino_mat.shader = load("res://shaders/zona_anel.gdshader")
+	_zona_destino_mat.set_shader_parameter("cor", Color(1.0, 0.9, 0.55, 0.55))
+	_zona_destino_mat.set_shader_parameter("nucleo_m", 0.08)
+	_zona_destino_mat.set_shader_parameter("faixa_m", 0.22)
+	_zona_destino_mat.set_shader_parameter("tracejado", 1.0)
+	_zona_destino_mat.render_priority = 3
+	_zona_destino = _criar_anel_zona(_zona_destino_mat, 0.26)
 
-
-func _textura_zona() -> ImageTexture:
-	var w := 256
-	var h := 64
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 777
-	var alturas: Array = []
-	for x in range(w):
-		alturas.append(0.55 + 0.4 * absf(sin(x * 0.11)) * rng.randf_range(0.7, 1.0))
-	for y in range(h):
-		var v := 1.0 - float(y) / h   # 1 na base, 0 no topo
-		for x in range(w):
-			var pincel := 0.75 + 0.25 * sin(x * 1.7)
-			var a := clampf((float(alturas[x]) - (1.0 - v)) * 3.0, 0.0, 1.0) * pincel
-			var cor := Color(0.16, 0.08, 0.34, a * 0.88)
-			if v > 0.93:
-				cor = Color(1.0, 0.78, 0.3, 0.95)   # fio dourado onde a tinta toca o chão
-			img.set_pixel(x, y, cor)
-	return ImageTexture.create_from_image(img)
-
+func _criar_anel_zona(mat: Material, y: float) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(2.0, 2.0)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(0, y, 0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visible = false
+	add_child(mi)
+	return mi
 
 func _atualizar_zona() -> void:
-	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"] \
-		and sim.zone_k < 0.995
-	var hx: float = mapa.larg * 0.5 * sim.zone_k
-	var hz: float = mapa.prof * 0.5 * sim.zone_k
-	var lados := [
-		[Vector3(0, 1.3, -hz), hx * 2.0],
-		[Vector3(0, 1.3, hz), hx * 2.0],
-		[Vector3(-hx, 1.3, 0), hz * 2.0],
-		[Vector3(hx, 1.3, 0), hz * 2.0],
-	]
-	for i in range(4):
-		var mi: MeshInstance3D = _zona_lados[i]
-		mi.visible = mostrar
-		mi.position = lados[i][0]
-		mi.scale = Vector3(float(lados[i][1]), 1.0, 1.0)
+	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"]
+	var estado: Dictionary = sim.zona_estado()
+	var raio: float = float(estado["raio_m"])
+	var raio_destino: float = sim.zone_manager.raio_em(minf(sim.zone_manager.duracao_total, sim.zone_manager.tempo + 10.0)) / PPM
+	var centro_m: Vector2 = estado["centro_m"]
+	var cfg: Dictionary = sim.BAL.get("zona", {})
+	var altura := float(cfg.get("parede_altura_m", ZONA_ALTURA))
+	var aviso: bool = mostrar and (bool(estado["avisando"]) or bool(estado["pulsando_para_fase"]))
+	var fechando: bool = mostrar and bool(estado["fechando"])
+	var urgencia := clampf(1.0 - sim.zone_k, 0.0, 1.0)
+	var pulso := 0.92 + 0.08 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 1.05)
+	_zona_terreno.visible = mostrar
+	_zona_parede.visible = mostrar and raio > 0.0
+	_zona_anel.visible = mostrar and raio > 0.0
+	_zona_destino.visible = false  # sem segunda fronteira ambígua
+	if not mostrar:
+		# O parâmetro global persiste entre rodadas e modos.
+		RenderingServer.global_shader_parameter_set("zona_cor_forca", 0.0)
+		return
+	_zona_parede.position = Vector3(centro_m.x, altura * 0.5, centro_m.y)
+	if raio > 0.0:
+		_zona_parede.scale = Vector3(raio, altura / ZONA_ALTURA, raio)
+	_zona_anel.position = Vector3(centro_m.x, 0.24, centro_m.y)
+	_zona_anel.scale = Vector3(raio + 0.3, 1.0, raio + 0.3)
+	_zona_destino.position = Vector3(centro_m.x, 0.26, centro_m.y)
+	_zona_destino.scale = Vector3(raio_destino + 0.3, 1.0, raio_destino + 0.3)
+	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
+	RenderingServer.global_shader_parameter_set("zona_raio_m", raio)
+	RenderingServer.global_shader_parameter_set("zona_cor_forca", float(cfg.get("superficie_forca", 0.46)))
+	_zona_terreno_mat.set_shader_parameter("centro_m", centro_m)
+	_zona_terreno_mat.set_shader_parameter("raio_m", raio)
+	_zona_terreno_mat.set_shader_parameter("escurecer", float(cfg.get("terreno_escurecer", 0.25)))
+	_zona_terreno_mat.set_shader_parameter("dessaturar", float(cfg.get("terreno_dessaturar", 0.20)))
+	_zona_terreno_mat.set_shader_parameter("tingir_violeta", float(cfg.get("terreno_tingir_violeta", 0.15)))
+	_zona_terreno_mat.set_shader_parameter("fechando", 1.0 if aviso or fechando else 0.0)
+	_zona_terreno_mat.set_shader_parameter("urgencia", urgencia)
+	_zona_mat.set_shader_parameter("altura", ZONA_ALTURA)
+	_zona_mat.set_shader_parameter("opacidade_media", float(cfg.get("parede_opacidade_media", 0.28)))
+	_zona_mat.set_shader_parameter("opacidade_maxima", float(cfg.get("parede_opacidade_maxima", 0.65)))
+	_zona_anel_mat.set_shader_parameter("nucleo_m", float(cfg.get("anel_nucleo_m", 0.12)))
+	_zona_anel_mat.set_shader_parameter("faixa_m", float(cfg.get("anel_faixa_m", 0.30)))
+	_zona_anel_mat.set_shader_parameter("escala_m", raio + 0.3)
+	_zona_destino_mat.set_shader_parameter("escala_m", raio_destino + 0.3)
+	_zona_anel_mat.set_shader_parameter("raio_m", raio)
+	_zona_destino_mat.set_shader_parameter("raio_m", raio_destino)
+	_zona_mat.set_shader_parameter("urgencia", urgencia)
+	_zona_mat.set_shader_parameter("fechando", 1.0 if aviso or fechando else 0.0)
+	var pulso_fase := 0.9 if bool(estado["pulsando_para_fase"]) else 0.0
+	_zona_anel_mat.set_shader_parameter("glow", float(cfg.get("anel_glow", 0.6)) * pulso)
+	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso)
+	var alfa_destino := (0.42 + 0.38 * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0))) if aviso else 0.5
+	_zona_destino_mat.set_shader_parameter("cor", Color(1.0, 0.9, 0.55, alfa_destino))
 
 
 # ------------------------------------------------------------------ loot nos distritos

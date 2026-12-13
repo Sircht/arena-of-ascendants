@@ -9,6 +9,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   │                                                                                  └── combate/impacto.gd (EFEITO)
   ├── nucleo/lutador.gd      dados de um lutador (vida, recargas, estados, placar)
   ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots")
+  ├── nucleo/zone_manager.gd zona segura circular: centro fixo, fases, raio, dano percentual e ponto seguro dos bots
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
@@ -19,7 +20,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 ## Pastas e donos
 | Pasta | Dono (agente) | O que tem |
 |---|---|---|
-| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`) |
+| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`), zona segura (`nucleo/zone_manager.gd`, dano aplicado por `main.gd` via combate) |
 | `combate/` | combat-engineer | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
 | `herois/`, `assets/<classe>/` | character-engineer | heróis, skills, sprites, lista única de heróis |
 | `rede/` | network-engineer | lobby, partida em rede, snapshot, validação |

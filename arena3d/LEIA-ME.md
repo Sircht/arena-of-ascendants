@@ -36,7 +36,7 @@ funcionam dentro da cena). Rode `ferramentas/testar.bat` (precisa mostrar
   o jogador. **Para mudar o mapa, edite as tabelas no topo deste arquivo.**
 - `jogo_base.gd` — a integração: cria a simulação em modo `render3d`, converte os
   sólidos em obstáculos, câmera inclinada que segue o jogador, corpos em sprite
-  billboard, fog, zona de tinta e loot nos distritos.
+  billboard, fog, Zona Juízo Celestial circular e loot nos distritos.
 - `mapa_ilha.gd` — a Ilha-Templo v2. Herda de `mapa_base.gd` e só troca as
   tabelas (`ILHA_SOLIDOS`, `ILHA_MOITAS`, `ILHA_LOOT`, `ILHA_SPAWNS`, `CANAIS`,
   `PONTES`), o chão pintado por bioma e o vazio em volta. **Para mudar a ilha,
@@ -66,8 +66,16 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
   duplas). 1x1/3x3 nascem nas bordas da praça, como antes.
 - **Loot**: 9 pontos de buff nos distritos (santuários, mercados, pátios, beco e
   centro da praça), usando o sistema de buffs que já existia.
-- **Zona**: retângulo de tinta sumi-e que fecha as ruas (mesma regra de dano da
-  zona antiga, forma do mapa novo).
+- **Zona Juízo Celestial**: checkpoint P0 com ZoneManager independente
+  (`nucleo/zone_manager.gd`). Centro fixo na rodada, fechamento contínuo por
+  round máximo de 90 segundos, raio de 100 para 70, 45, 25, 10 e 0 por
+  cento, dano fora de 0, 1, 2, 3, 5 e 10 por cento da vida máxima por
+  segundo. Aos 90 s toda a arena fica insegura, inclusive o centro. Um time
+  vivo vence; mais de um time vivo é empate explícito, sem prorrogação. Fio branco
+  e dourado de núcleo 0,12 m no chão marca o início do dano, parede violeta
+  de 5,4 m com topo fluindo, terreno fora escurecido, dessaturado e tingido
+  sem esconder heróis ou skills. Números em `data/balance.json`, bloco `zona`.
+  Regra e desenho usam o mesmo estado do ZoneManager.
 
 ## Fog de linha de visão
 
@@ -102,7 +110,7 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
 - `HALF3D` virou variável (mesmo valor padrão): o mapa define a área andável.
 - Ganchos novos, vazios por padrão: `spawns_mapa` (spawns do FFA) e `los_mapa`
   (teste extra de visão usado por `seen_by`/`fog_on`).
-- `zone_u` usa retângulo em `render3d` (a zona acompanha a forma do mapa).
+- `zone_u` usa círculo em `render3d`, pelo ZoneManager; o 2D legado mantém a elipse antiga.
 - `draw_fog` (névoa radial 2D) não desenha em `render3d`: quem escurece é a
   grade 3D desta pasta.
 

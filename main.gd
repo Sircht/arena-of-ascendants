@@ -81,6 +81,7 @@ var P: Array = []
 const UIC := preload("res://interface/ui_cards.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjuntos, eventos e coroa
 const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminho, mira, skills)
+const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
@@ -141,12 +142,16 @@ var card_pick := -1            # carta escolhida (animação)
 var card_anim := 0.0
 var card_focus := -1           # carta destacada pelo teclado/controle (-1 = segue o mouse)
 var card_stick := 0.0          # analógico do controle: trava até voltar ao centro
-var zone_k := 1.0              # tamanho atual da zona (1 = ilha inteira)
+var zone_k := 1.0              # espelho para rede e HUD: fração do raio inicial
 var zone_from := 1.0
 var zone_to := 1.0
-var zone_anim := 1.0           # 0..1 durante o fechamento
+var zone_anim := 0.0           # espelho para rede e HUD: progresso do fechamento
+var zone_manager = ZoneManager.new()  # regra da zona; dano continua em step_ffa via dmg()
+var _zona_cfg_chave := ""
 var round_end_t := -1.0        # fim de round: contagem até o próximo (-1 = round rolando)
 var round_winner = null
+var round_timeout_team := -999999  # time vencedor no limite de 90 s, -999999 = ainda não
+var round_timeout_criterio := ""   # texto visível do encerramento aos 90 s
 var proj: Array = []
 var areas: Array = []
 var walls: Array = []
@@ -953,10 +958,7 @@ func start_card_round() -> void:
 	rodada_t = 0.0
 	round_end_t = -1.0
 	round_winner = null
-	zone_k = 1.0
-	zone_from = 1.0
-	zone_to = 1.0
-	zone_anim = 1.0
+	reiniciar_zona()
 	proj.clear()
 	areas.clear()
 	walls.clear()
@@ -1018,8 +1020,7 @@ func next_team_round() -> void:
 	rodada += 1
 	rodada_t = 0.0
 	round_end_t = -1.0
-	zone_k = 1.0
-	zone_anim = 1.0
+	reiniciar_zona()
 	proj.clear()
 	areas.clear()
 	walls.clear()
@@ -1072,49 +1073,143 @@ func reroll_cards() -> void:
 	sfx.play("carta_rerola")
 
 
-# zona: elipse em volta do centro que encolhe a cada rodada; fora dela o lutador toma dano
+# Zona Juízo Celestial: ZoneManager calcula centro, raio contínuo, tempo e
+# dano. main.gd só espelha zone_k para rede e HUD e aplica dano por dmg(),
+# a via existente de combate. Números em data/balance.json, bloco "zona";
+# no todos contra todos, data/cartas.json sobrescreve início, final e dano.
+func _zona_config() -> Dictionary:
+	var cfg: Dictionary = BAL.get("zona", {}).duplicate(true)
+	if not cfg.has("raio_inicial_fracao_diagonal"):
+		cfg["raio_inicial_fracao_diagonal"] = gv("zona_raio_inicial_fracao_diagonal", 0.85)
+	return cfg
+
+
+func _configurar_zona(forcar: bool = false) -> void:
+	var cfg := _zona_config()
+	var chave := "%s|%s|%s" % [mode, str(HALF3D), str(hash(cfg))]
+	if forcar or chave != _zona_cfg_chave:
+		var tempo_antes: float = zone_manager.tempo
+		zone_manager.configurar(cfg, CENTER, HALF3D.length())
+		zone_manager.tempo = tempo_antes
+		zone_manager.raio_atual_px = zone_manager.raio_em(tempo_antes)
+		_zona_cfg_chave = chave
+	_sincronizar_zona_legado()
+
+
+func _sincronizar_zona_legado() -> void:
+	zone_k = zone_manager.fracao_atual()
+	zone_from = 1.0
+	zone_to = zone_manager.fracao_final()
+	zone_anim = zone_manager.progresso()
+
+
+func reiniciar_zona() -> void:
+	_configurar_zona(true)
+	zone_manager.reiniciar()
+	_sincronizar_zona_legado()
+	snd_zona_fechando = false
+	round_timeout_team = -999999
+	round_timeout_criterio = ""
+	for m in P:
+		m.zone_t = 0.0
+		m.zone_graca_usada = false
+		m.ai_zona_t = 0.0
+		m.ai_zona_rumo = Vector2.ZERO
+
+
+# No convidado, espelha o relógio e o raio enviados pelo anfitrião.
+# Não avança a simulação, não aplica dano nem repete avisos.
+func receber_zona(tempo: float, fracao: float) -> void:
+	_configurar_zona()
+	zone_manager.tempo = clampf(tempo, 0.0, zone_manager.tempo_maximo_round)
+	zone_manager.raio_atual_px = zone_manager.raio_inicial_px * clampf(fracao, 0.0, 1.0)
+	_sincronizar_zona_legado()
+
+
+func zona_centro_px() -> Vector2:
+	_configurar_zona()
+	return zone_manager.centro_px
+
+
+func zona_centro_m() -> Vector2:
+	_configurar_zona()
+	return zone_manager.centro_m
+
+
+func zona_estado() -> Dictionary:
+	_configurar_zona()
+	var estado: Dictionary = zone_manager.estado()
+	estado["raio_m"] = zona_raio_px() / 24.0
+	estado["fracao"] = zone_k
+	return estado
+
+
+func zona_ponto_seguro(pos: Vector2) -> Vector2:
+	_configurar_zona()
+	return zone_manager.ponto_seguro(pos)
+
+
+func zona_precisa_seguranca(pos: Vector2) -> bool:
+	_configurar_zona()
+	return zone_manager.precisa_buscar_seguranca(pos)
+
+
+func zona_raio_px(k: float = -1.0) -> float:
+	_configurar_zona()
+	if k >= 0.0:
+		return zone_manager.raio_inicial_px * clampf(k, 0.0, 1.0)
+	return zone_manager.raio_atual_px
+
+
 func zone_u(x: float, y: float) -> float:
-	if render3d:   # mapa base: a zona é o retângulo do mapa fechando (tinta nas ruas)
-		return maxf(absf(x - CENTER.x) / HALF3D.x, absf(y - CENTER.y) / HALF3D.y) / maxf(0.05, zone_k)
+	if rodada_t >= zone_manager.tempo_maximo_round:
+		return INF
+	if render3d:
+		return Vector2(x, y).distance_to(zona_centro_px()) / maxf(1.0, zona_raio_px())
 	return hyp((x - CENTER.x) / RAD.x, (y - CENTER.y) / RAD.y) / maxf(0.05, zone_k)
 
 
 func step_ffa(dt: float) -> void:
 	if round_end_t >= 0.0:
 		return
-	rodada_t += dt
-	CARTAS.bau_passo(self, dt)   # baú de cartas (só no todos contra todos)
-	CARTAS.meteoros_passo(self, dt)   # evento Chuva de Meteoros
-	# a zona começa a fechar depois de um tempo e vai até quase sumir no fim do round
-	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
-	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
-	var zf := ccfg("zona_final", 0.1) if mode == "ffa" else gv("zona_3x3_final", 0.15)
-	var k := clampf((rodada_t - t0) / dur, 0.0, 1.0)
-	zone_from = 1.0
-	zone_to = zf
-	zone_anim = k if k < 1.0 else 1.0
-	zone_k = lerpf(1.0, zf, k)
-	# aviso único quando faltam 3 s para a zona começar a fechar
-	if rodada_t - dt < t0 - 3.0 and rodada_t >= t0 - 3.0:
+	_configurar_zona()
+	var limite: float = zone_manager.tempo_maximo_round
+	var antes: float = rodada_t
+	rodada_t = minf(limite, rodada_t + maxf(0.0, dt))
+	if limite - rodada_t < 0.000001:  # arredondamento do passo 1/30 no último quadro
+		rodada_t = limite
+	var dt_round := maxf(0.0, rodada_t - antes)
+	CARTAS.bau_passo(self, dt_round)   # baú de cartas (só no todos contra todos)
+	CARTAS.meteoros_passo(self, dt_round)   # evento Chuva de Meteoros
+	if absf(zone_manager.tempo - antes) > maxf(0.1, dt_round * 1.5):
+		zone_manager.tempo = maxf(0.0, antes)
+	var eventos: Dictionary = zone_manager.avancar(dt_round)
+	_sincronizar_zona_legado()
+	if bool(eventos.get("aviso", false)):
 		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
 		sfx.play("zona_aviso", -2.0)
-	if rodada_t >= t0 and not snd_zona_fechando:
+	if bool(eventos.get("pulso_fase", false)):
+		sfx.play("zona_aviso", -10.0)
+	if bool(eventos.get("comecou", false)) and not snd_zona_fechando:
 		snd_zona_fechando = true
 		sfx.play("zona_fecha", -4.0)
-	sfx.set_loop("zona_borda", state == "play" and rodada_t >= t0, -16.0)
-	sfx.set_loop("zona_final", state == "play" and zone_k <= zf + 0.01 and rodada_t >= t0, -14.0)
+	sfx.set_loop("zona_borda", state == "play" and zone_manager.tempo >= zone_manager.comeca_em, -16.0)
+	sfx.set_loop("zona_final", state == "play" and zone_manager.progresso() >= 1.0, -14.0)
 	if not P.is_empty():
 		sfx.set_loop("zona_fora", state == "play" and P[0].hp > 0.0 and zone_u(P[0].x, P[0].y) > 1.0, -10.0)
-	var dano := zona_dano_atual()
+	var dano_pct := zona_dano_atual()
 	for m in P:
 		if m.hp <= 0.0:
 			continue
-		if zone_u(m.x, m.y) > 1.0:
-			m.zone_t -= dt
-			if m.zone_t <= 0.0:
-				m.zone_t = 0.5
+		if zone_u(m.x, m.y) > 1.0 and dano_pct > 0.0:
+			m.zone_t += dt_round
+			var espera: float = zone_manager.tolerancia_primeira_exposicao if not m.zone_graca_usada else zone_manager.tick_dano
+			if m.zone_t >= espera:
+				m.zone_graca_usada = true
+				m.zone_t = 0.0
 				m.inv = 0.0
-				dmg(m, maxf(1.0, (dano + m.maxhp * 0.02) * 0.5), null, {"src": "zona", "snd": "", "dot": true})
+				# Dano percentual sem lentidão, atordoamento ou interrupção.
+				dmg(m, m.maxhp * dano_pct * zone_manager.tick_dano, null, {"src": "zona", "snd": "", "dot": true})
 				if m == P[0]:
 					sfx.play("zona_dano", -6.0)
 					fx.screen(Color(0.8, 0.1, 0.4), 0.2)
@@ -1122,14 +1217,33 @@ func step_ffa(dt: float) -> void:
 			m.zone_t = 0.0
 
 
-# dano por segundo de quem está fora da zona. Cresce aos poucos com o tempo de partida
-# (zona_dano_aumento_por_minuto no data/cartas.json) e sobe rápido depois que a zona termina de fechar.
+	if rodada_t >= limite:
+		_resolver_limite_round()
+
+
+# Limite duro do round: aos 90 s toda a arena fica insegura, inclusive o
+# centro exato. O host encerra a simulação competitiva sem prorrogação e sem
+# desempate por vida. Um time vivo vence; mais de um time vivo é empate
+# explícito, sem eliminar ninguém artificialmente.
+func _resolver_limite_round() -> void:
+	if round_timeout_team != -999999:
+		return
+	var times := {}
+	for m in P:
+		if m.hp > 0.0:
+			times[m.team] = true
+	if times.size() == 1:
+		round_timeout_team = int(times.keys()[0])
+		round_timeout_criterio = "tempo esgotado, um time vivo"
+	else:
+		round_timeout_team = -1
+		round_timeout_criterio = "tempo esgotado, empate"
+
+
+# Fração da vida máxima por segundo na fase atual.
 func zona_dano_atual() -> float:
-	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
-	var dur := maxf(5.0, (ccfg("segundos_por_rodada", 60.0) if mode == "ffa" else gv("segundos_round_3x3", 90.0)) - t0)
-	var por_tempo := 1.0 + ccfg("zona_dano_aumento_por_minuto", 0.4) * match_t / 60.0
-	var fechada := 1.0 + maxf(0.0, rodada_t - t0 - dur) * 0.2
-	return ccfg("zona_dano_por_segundo", 6.0) * por_tempo * fechada
+	_configurar_zona()
+	return zone_manager.dano_pct_maxhp_s()
 
 
 # ---------------------------------------------------------------- buffs lootáveis no mapa
@@ -1211,7 +1325,7 @@ func ffa_spawn(m: Fighter) -> Vector2:
 	for i in range(14):
 		var a := randf() * TAU
 		var r := randf_range(0.35, 0.8) * minf(1.0, zone_k)
-		var q := CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * r
+		var q := zona_centro_px() + Vector2(cos(a), sin(a)) * zona_raio_px() * r if render3d else CENTER + Vector2(cos(a) * RAD.x, sin(a) * RAD.y) * r
 		var blocked := false
 		for o in obstacles:
 			if o.grow(26.0).has_point(q):
@@ -2515,6 +2629,18 @@ func draw_vignette() -> void:
 		draw_texture_rect(vignette_tex, screen_rect(), false)
 
 
+# Fora da zona no 3D: vinheta violeta pulsante nas bordas, sem cobrir o combate.
+# O flash de dano a cada meio segundo continua no step_ffa.
+func draw_zona_vinheta() -> void:
+	if not render3d or state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
+		return
+	var m = P[0]
+	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0 or vignette_tex == null:
+		return
+	var pulso := 0.72 + 0.28 * sin(gtime * TAU * 1.1)
+	draw_texture_rect(vignette_tex, screen_rect(), false, Color(1.5, 0.35, 2.4, 0.82 * pulso))
+
+
 # ---------------------------------------------------------------- céu (fica atrás da ilha e se mexe sozinho)
 func load_sky() -> void:
 	for n in ["pilar", "bloco", "ilha_1", "ilha_2", "ilha_3", "nuvem_1", "nuvem_2", "nuvem_3", "nuvem_4", "nuvem_5", "nuvem_6", "nuvem_7", "nuvem_8"]:
@@ -3369,10 +3495,7 @@ func begin() -> void:
 	bau = {}
 	bau_sorteado = false
 	meteoros = []
-	zone_k = 1.0
-	zone_from = 1.0
-	zone_to = 1.0
-	zone_anim = 1.0
+	reiniciar_zona()
 	card_rolls = int(ccfg("rolar_de_novo", 2))
 	round_end_t = -1.0
 	evento = {}
@@ -3651,6 +3774,7 @@ func start_round() -> void:
 		rodada = 1
 		rodada_t = 0.0
 		round_end_t = -1.0
+		reiniciar_zona()
 		fx.banner("%d ROUNDS VENCEM · QUEM CAI SÓ VOLTA NO PRÓXIMO" % int(gv("rounds_para_vencer_3x3", 3)), Color.WHITE, 22, 1.4, 260.0)
 	else:
 		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
@@ -3670,6 +3794,8 @@ func respawn(m: Fighter) -> void:
 	m.regen = 0.0
 	m.blk = false
 	m.inv = gv("invencivel_ao_renascer", 1.5)
+	m.zone_t = 0.0
+	m.zone_graca_usada = false
 	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
 	place_at_spawn(m)
 	m.kills = k
@@ -4599,8 +4725,8 @@ func check_end() -> void:
 		step_ffa(DT)
 		var alive := ffa_alive()
 		var vivos_t := ffa_times_vivos()
-		if round_end_t < 0.0 and vivos_t.size() <= 1:
-			# fim do round: o último de pé (ou a última dupla) leva os pontos de quem durou mais e um bônus
+		if round_end_t < 0.0 and (vivos_t.size() <= 1 or round_timeout_team != -999999):
+			# fim do round: último de pé, última dupla ou empate no limite
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
 			round_winner = alive[0] if vivos_t.size() == 1 else null
 			IMPACTO.golpe_final(self, ultimo_abatido())
@@ -4619,7 +4745,10 @@ func check_end() -> void:
 				was_last = true
 			var last := rodada >= int(ccfg("rodadas", 6))
 			var ganhei: bool = round_winner != null and round_winner.team == P[0].team
-			if ganhei:
+			if round_timeout_team == -1:
+				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
+				sfx.play("zona_aviso")
+			elif ganhei:
 				fx.banner("SUA DUPLA VENCEU O ROUND!" if ffa_duplas else "VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
 				sfx.play("round_win")
 			else:
@@ -4649,27 +4778,33 @@ func check_end() -> void:
 		for m in P:
 			if m.hp > 0.0:
 				vivos[m.team] += 1
-		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0):
-			var w := 0 if vivos[0] > 0 else 1
-			score[w] += 1
-			round_log.append(w)
+		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0 or round_timeout_team != -999999):
 			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
-			var won_r: bool = w == P[0].team
-			# último golpe: se este round fecha a partida, já é o K.O. final; senão, só a câmera lenta + som
-			var caido = ultimo_abatido()
-			if caido == null:
-				for m in P:
-					if m.team != w:
-						caido = m
-			if score[w] >= need:
-				knockout(caido)
-			else:
-				IMPACTO.golpe_final(self, caido)
-			if score[w] < need:
-				fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
+			if round_timeout_team == -1 or (vivos[0] == 0 and vivos[1] == 0):
+				# Aos 90 s com os dois times vivos: empate explícito, sem ponto.
+				round_log.append(-1)
+				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
 				fx.banner("%d x %d" % [score[0], score[1]], Color.WHITE, 30, 2.0, 260.0)
-			fx.slow(0.8, 0.3)
-			sfx.play("round_win" if won_r else "round_lose")
+				sfx.play("zona_aviso")
+			else:
+				var w := 0 if vivos[0] > 0 else 1
+				score[w] += 1
+				round_log.append(w)
+				var won_r: bool = w == P[0].team
+				var caido = ultimo_abatido()
+				if caido == null:
+					for m in P:
+						if m.team != w:
+							caido = m
+				if score[w] >= need:
+					knockout(caido)
+				else:
+					IMPACTO.golpe_final(self, caido)
+				if score[w] < need:
+					fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
+					fx.banner("%d x %d" % [score[0], score[1]], Color.WHITE, 30, 2.0, 260.0)
+				fx.slow(0.8, 0.3)
+				sfx.play("round_win" if won_r else "round_lose")
 		if round_end_t >= 0.0:
 			round_end_t -= DT
 			if round_end_t <= 0.0:
@@ -5033,7 +5168,7 @@ func draw_zone() -> void:
 # 3 s antes de a zona começar a fechar (mesmo t0 do step_ffa)
 func _zone_pre_close() -> bool:
 	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
-	return rodada_t >= t0 - 3.0 and rodada_t < t0
+	return zone_manager.avisando() or zone_manager.pulsando_para_fase()
 
 
 # seta acima do jogador apontando para o centro quando ele está fora da zona.
@@ -5647,6 +5782,7 @@ func _draw() -> void:
 	if not render3d:
 		atmos.draw(self, cam - CENTER)
 		draw_vignette()
+	draw_zona_vinheta()
 	fx.draw_screen(self)
 	if not render3d:
 		draw_offscreen()

@@ -376,16 +376,15 @@ static func rodar(sim) -> Array:
 	sim.bau = {}
 	sim.meteoros = []
 
-	# 22. dano da zona cresce com o tempo de partida (zona_dano_aumento_por_minuto)
+	# 22. dano da zona por fases do checkpoint P0, em fração da vida máxima
 	testes += 1
-	sim.rodada_t = 0.0
-	sim.match_t = 0.0
+	sim.reiniciar_zona()
+	sim.zone_manager.tempo = 20.0
 	var z0: float = sim.zona_dano_atual()
-	sim.match_t = 120.0
+	sim.zone_manager.tempo = 76.0
 	var z2: float = sim.zona_dano_atual()
-	var esperado: float = z0 * (1.0 + sim.ccfg("zona_dano_aumento_por_minuto", 0.4) * 2.0)
-	if absf(z0 - sim.ccfg("zona_dano_por_segundo", 6.0)) > 0.01 or absf(z2 - esperado) > 0.01 or z2 <= z0:
-		falha.call("dano da zona não cresce com o tempo de partida (%.2f -> %.2f)" % [z0, z2])
+	if absf(z0 - 0.01) > 0.0001 or absf(z2 - 0.05) > 0.0001:
+		falha.call("dano da zona por fases errado (%.3f -> %.3f)" % [z0, z2])
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

@@ -763,6 +763,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	g.zone_from = gv[6]
 	g.zone_to = gv[7]
 	g.zone_anim = gv[8]
+	if g.mode in ["ffa", "3x3"]:
+		g.receber_zona(g.rodada_t, g.zone_k)
 	g.msg_t = gv[9]
 	g.res_text = gv[10]
 	g.team_kills = gv[12]
