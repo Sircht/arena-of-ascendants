@@ -245,11 +245,58 @@ func construir() -> void:
 # ruínas de arenito e forja de basalto. Santuário com mármore do tar e anéis
 # de bronze discretos (antes: amarelo saturado competindo com os heróis).
 # Fora da ilha e nos canais o chão é transparente (água ou vazio).
+## Cache do chão pintado: a pintura pixel a pixel levava ~4,4 s (78% da abertura do mapa).
+## Ela é determinística, então na 1ª vez grava em user://cache e nas próximas só carrega o PNG.
+## A chave muda sozinha se mudar este arquivo, os sólidos ou VERSAO_CHAO (suba o número se
+## mudar algo que a chave não enxerga, como a imagem do mármore).
+const VERSAO_CHAO := 1
+const PASTA_CACHE := "user://cache"
+static var usar_cache_chao := true   # testes desligam para comparar com a pintura nova
+var chao_do_cache := false           # true = esta montagem veio do cache (teste e telemetria)
+
+
+func chave_chao() -> String:
+	var src: String = get_script().source_code if get_script() != null else ""
+	return "%d_%s_%s" % [VERSAO_CHAO, str(src.hash()), str(str(ILHA_SOLIDOS).hash())]
+
+
+func caminho_cache_chao() -> String:
+	return "%s/chao_ilha_%s.png" % [PASTA_CACHE, chave_chao()]
+
+
+func imagem_chao() -> Image:
+	var caminho := caminho_cache_chao()
+	chao_do_cache = false
+	if usar_cache_chao and FileAccess.file_exists(caminho):
+		var lida := Image.load_from_file(caminho)
+		if lida != null and lida.get_width() == 1584 and lida.get_height() == 1296:
+			lida.convert(Image.FORMAT_RGBA8)
+			chao_do_cache = true
+			return lida
+	var img := pintar_chao()
+	if usar_cache_chao:
+		DirAccess.make_dir_recursive_absolute(PASTA_CACHE)
+		# chaves velhas não acumulam: apaga os PNGs de chão anteriores
+		var d := DirAccess.open(PASTA_CACHE)
+		if d != null:
+			for f in d.get_files():
+				if f.begins_with("chao_ilha_") and f.ends_with(".png"):
+					d.remove(f)
+		if img.save_png(caminho) != OK:
+			push_warning("Mapa: não consegui gravar o cache do chão em %s" % caminho)
+	return img
+
+
 func _chao_unificado() -> void:
+	var img := imagem_chao()
+	img.generate_mipmaps()
+	_aplicar_chao(img)
+
+
+func pintar_chao() -> Image:
 	var w := 1584   # 24 px por metro, mesma densidade da simulacao
 	var h := 1296
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var marmore := _imagem_importada("marmore_chao")
 	var cores := [Color(0.62, 0.58, 0.5), Color(0.2, 0.3, 0.18), Color(0.48, 0.56, 0.62),
 		Color(0.55, 0.42, 0.28), Color(0.23, 0.2, 0.2)]
 	# retangulos de vazio precomputados: chamar _no_vazio por pixel varria
@@ -335,7 +382,10 @@ func _chao_unificado() -> void:
 			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
 				cor = cor.lerp(Color(0.5, 0.4, 0.24), 0.38)
 			img.set_pixel(px, py, cor)
-	img.generate_mipmaps()
+	return img
+
+
+func _aplicar_chao(img: Image) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
