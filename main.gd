@@ -267,6 +267,8 @@ var le_chat: LineEdit
 var chat_open := false
 var chat_config_open := false
 var chat_slider_ativo := ""
+var chat_resize_ativo := ""
+var chat_ultima_atividade := 0.0
 var chat_tab := "geral"
 var chat_scroll := 0
 var chat_nao_lidas := {}
@@ -2121,6 +2123,7 @@ func chat_painel() -> Rect2:
 
 
 func open_chat(canal := "") -> void:
+	UICHAT.tocar(self)
 	if canal != "":
 		UICHAT.selecionar(self, canal)
 	chat_open = true
@@ -2142,6 +2145,7 @@ func close_chat() -> void:
 
 
 func _on_chat_submit(t: String) -> void:
+	UICHAT.tocar(self)
 	var analise: Dictionary = UICHAT.analisar(t, chat_tab, chat_alvo)
 	if not analise.get("ok", false):
 		if str(analise.get("erro", "")) != "":
@@ -4170,6 +4174,19 @@ func _input(event: InputEvent) -> void:
 				else:
 					UIPA.soltar(self)
 		return
+	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+		var mp_resize := get_global_mouse_position()
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UICHAT.soltar_resize(self)
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				UICHAT.arrastar_resize(self, chat_painel(), mp_resize)
+			else:
+				UICHAT.soltar_resize(self)
+			get_viewport().set_input_as_handled()
+			return
 	if chat_slider_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
 		var mp_slider := get_global_mouse_position()
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
@@ -4189,7 +4206,7 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UICHAT.roda(self, painel_chat, mp_chat, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1):
 			get_viewport().set_input_as_handled()
 			return
-		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
+		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:

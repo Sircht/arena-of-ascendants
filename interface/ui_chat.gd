@@ -6,11 +6,12 @@ extends RefCounted
 # Quem recebe cada mensagem continua sendo o anfitrião em rede/chat.gd.
 
 const UI := preload("res://interface/ui.gd")
-const CANAIS := ["geral", "equipe", "sussurro", "sistema", "combate"]
-const ROTULOS := {"geral": "Geral", "equipe": "Equipe", "sussurro": "Sussurro", "sistema": "Sistema", "combate": "Combate"}
+const CANAIS := ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]
+const ROTULOS := {"geral": "Geral", "equipe": "Equipe", "guild": "Guild", "sussurro": "Sussurro", "sistema": "Sistema", "combate": "Combate"}
 const CORES := {
 	"geral": Color(0.94, 0.92, 0.86),
 	"equipe": Color(0.45, 0.95, 0.62),
+	"guild": Color(0.72, 0.52, 1.0),
 	"sussurro": Color(0.92, 0.58, 1.0),
 	"sistema": Color(0.55, 0.82, 1.0),
 	"combate": Color(1.0, 0.62, 0.42),
@@ -23,10 +24,15 @@ const TAMANHOS := {
 	"normal": {"w": 404.0, "h": 190.0, "fonte": 11},
 	"grande": {"w": 470.0, "h": 232.0, "fonte": 13},
 }
+const LARG_MIN := 300.0
+const LARG_MAX := 620.0
+const ALT_MIN := 120.0
+const ALT_MAX := 320.0
 const PADRAO := {
-	"chat_tamanho": "normal", "chat_fonte_pct": 100, "chat_opacidade": 0.9, "chat_posicao": "esquerda",
-	"chat_linhas": 7, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
-	"chat_canais": ["geral", "equipe", "sussurro", "sistema", "combate"], "chat_cores": {},
+	"chat_tamanho": "normal", "chat_largura": 0, "chat_altura": 0,
+	"chat_fonte_pct": 100, "chat_opacidade": 0.9, "chat_posicao": "esquerda",
+	"chat_linhas": 7, "chat_fade_tempo": 8, "chat_fade_opacidade": 0.25, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
+	"chat_canais": ["geral", "equipe", "guild", "sussurro", "sistema", "combate"], "chat_cores": {},
 }
 
 
@@ -41,6 +47,11 @@ static func cfg(g) -> Dictionary:
 	out.chat_fonte_pct = clampi(int(roundf(float(out.chat_fonte_pct) / 5.0) * 5.0), 80, 140)
 	out.chat_opacidade = clampf(roundf(float(out.chat_opacidade) * 20.0) / 20.0, 0.4, 1.0)
 	out.chat_linhas = clampi(int(out.chat_linhas), 3, 12)
+	# 0 = tamanho do preset; arrastar a borda grava largura/altura próprias dentro dos limites
+	out.chat_largura = 0 if int(out.chat_largura) <= 0 else clampi(int(out.chat_largura), int(LARG_MIN), int(LARG_MAX))
+	out.chat_altura = 0 if int(out.chat_altura) <= 0 else clampi(int(out.chat_altura), int(ALT_MIN), int(ALT_MAX))
+	out.chat_fade_tempo = clampi(int(out.chat_fade_tempo), 0, 30)
+	out.chat_fade_opacidade = clampf(roundf(float(out.chat_fade_opacidade) * 20.0) / 20.0, 0.0, 0.9)
 	if not str(out.chat_posicao) in ["esquerda", "direita"]:
 		out.chat_posicao = "esquerda"
 	var canais: Array = []
@@ -48,6 +59,9 @@ static func cfg(g) -> Dictionary:
 		for c in out.chat_canais:
 			if str(c) in CANAIS and not str(c) in canais:
 				canais.append(str(c))
+	# quem tinha o padrão antigo (sem guild) ganha a aba nova; escolha própria fica como está
+	if canais == ["geral", "equipe", "sussurro", "sistema", "combate"]:
+		canais.insert(2, "guild")
 	out.chat_canais = canais if not canais.is_empty() else ["geral"]
 	if not out.chat_cores is Dictionary:
 		out.chat_cores = {}
@@ -77,18 +91,28 @@ static func fonte(g) -> int:
 	return maxi(8, roundi(float(TAMANHOS[c.chat_tamanho].fonte) * float(c.chat_fonte_pct) / 100.0))
 
 
-static func painel_partida(g = null) -> Rect2:
+static func tamanho_painel(g = null) -> Vector2:
 	var c := cfg(g)
 	var t: Dictionary = TAMANHOS[c.chat_tamanho]
-	var x := 12.0 if c.chat_posicao == "esquerda" else 948.0 - float(t.w)
-	return Rect2(x, 546.0 - float(t.h), float(t.w), float(t.h))
+	var w := float(c.chat_largura) if int(c.chat_largura) > 0 else float(t.w)
+	var h := float(c.chat_altura) if int(c.chat_altura) > 0 else float(t.h)
+	return Vector2(clampf(w, LARG_MIN, LARG_MAX), clampf(h, ALT_MIN, ALT_MAX))
+
+
+static func painel_partida(g = null) -> Rect2:
+	var c := cfg(g)
+	var tam := tamanho_painel(g)
+	var x := 12.0 if c.chat_posicao == "esquerda" else 948.0 - tam.x
+	return Rect2(x, 546.0 - tam.y, tam.x, tam.y)
 
 
 static func painel_lobby(g = null) -> Rect2:
-	# Lobby tem layout próprio, mas respeita tamanho e opacidade escolhidos.
-	var t: Dictionary = TAMANHOS[cfg(g).chat_tamanho]
-	var h := minf(float(t.h), 150.0)
-	return Rect2(148, 524.0 - h, minf(float(t.w) + 26.0, 470.0), h)
+	# Lobby tem layout próprio, mas respeita tamanho arrastado e opacidade escolhidos.
+	var c := cfg(g)
+	var tam := tamanho_painel(g)
+	var w := clampf(tam.x + (26.0 if int(c.chat_largura) <= 0 else 0.0), LARG_MIN, 470.0)
+	var h := clampf(tam.y, ALT_MIN, 220.0)
+	return Rect2(148, 524.0 - h, w, h)
 
 
 static func engrenagem_rect(painel: Rect2) -> Rect2:
@@ -120,7 +144,7 @@ static func aplicar_layout(g) -> void:
 
 
 static func canal_envio(g) -> String:
-	return g.chat_tab if g.chat_tab in ["geral", "equipe", "sussurro"] else "geral"
+	return g.chat_tab if g.chat_tab in ["geral", "equipe", "guild", "sussurro"] else "geral"
 
 
 static func mensagens(g) -> Array:
@@ -135,6 +159,7 @@ static func atualizar_nao_lidas(g) -> void:
 	for m in g.net.chat_msgs:
 		var id := int(m.get("id", 0))
 		if id > g.chat_ultimo_id:
+			tocar(g)
 			var canal := str(m.get("c", "geral"))
 			if canal != g.chat_tab and canal in canais_visiveis(g):
 				g.chat_nao_lidas[canal] = int(g.chat_nao_lidas.get(canal, 0)) + 1
@@ -154,11 +179,13 @@ static func selecionar(g, canal: String) -> void:
 static func placeholder(g) -> String:
 	match canal_envio(g):
 		"equipe":
-			return "[Equipe] Mensagem... /g geral, /w nome"
+			return "[Equipe] Mensagem... /p equipe, /g guild, /w nome"
+		"guild":
+			return "[Guild] Mensagem... /p equipe, /w nome"
 		"sussurro":
 			return "[Sussurro] /w Nome mensagem"
 		_:
-			return "[Geral] Mensagem... /e equipe, /w nome"
+			return "[Geral] Mensagem... /p equipe, /g guild, /w nome"
 
 
 static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Dictionary:
@@ -166,7 +193,7 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 	if s == "":
 		return {"ok": false, "erro": ""}
 	if not s.begins_with("/"):
-		var canal := canal_atual if canal_atual in ["geral", "equipe", "sussurro"] else "geral"
+		var canal := canal_atual if canal_atual in ["geral", "equipe", "guild", "sussurro"] else "geral"
 		if canal == "sussurro" and alvo_atual.strip_edges() == "":
 			return {"ok": false, "erro": "Use /w Nome mensagem para sussurrar."}
 		return {"ok": true, "canal": canal, "alvo": alvo_atual, "texto": s}
@@ -175,10 +202,12 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 	var comando := (resto if espaco < 0 else resto.substr(0, espaco)).to_lower()
 	var corpo := "" if espaco < 0 else resto.substr(espaco + 1).strip_edges()
 	match comando:
-		"g", "geral":
-			return {"ok": corpo != "", "canal": "geral", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /g."}
-		"e", "equipe", "party":
-			return {"ok": corpo != "", "canal": "equipe", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /e."}
+		"geral", "all", "a":
+			return {"ok": corpo != "", "canal": "geral", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /geral."}
+		"p", "party", "equipe", "e":
+			return {"ok": corpo != "", "canal": "equipe", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /p."}
+		"g", "guild", "guilda":
+			return {"ok": corpo != "", "canal": "guild", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /g."}
 		"w", "sussurro", "whisper":
 			var corte := corpo.find(" ")
 			if corte <= 0:
@@ -188,7 +217,7 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 			if alvo_atual.strip_edges() == "" or corpo == "":
 				return {"ok": false, "erro": "Use /w Nome mensagem."}
 			return {"ok": true, "canal": "sussurro", "alvo": alvo_atual, "texto": corpo}
-	return {"ok": false, "erro": "Comando de chat desconhecido. Use /g, /e ou /w Nome."}
+	return {"ok": false, "erro": "Comando de chat desconhecido. Use /p equipe, /g guild ou /w Nome mensagem."}
 
 
 static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
@@ -215,7 +244,7 @@ static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
 static func config_rect(painel: Rect2) -> Rect2:
 	var w := minf(430.0, painel.size.x + 26.0)
 	var x := clampf(painel.position.x, 8.0, 952.0 - w)
-	var h := 309.0
+	var h := 355.0
 	var y := maxf(8.0, painel.position.y - h - 8.0)
 	return Rect2(x, y, w, h)
 
@@ -223,7 +252,8 @@ static func config_rect(painel: Rect2) -> Rect2:
 static func _linhas_config() -> Array:
 	return [
 		["tamanho", "Tamanho"], ["fonte", "Fonte"], ["opacidade", "Opacidade"], ["posicao", "Posição"],
-		["linhas", "Linhas do histórico"], ["horario", "Mostrar horário"],
+		["linhas", "Linhas do histórico"], ["fade_tempo", "Fade ocioso (tempo)"],
+		["fade_opacidade", "Fade ocioso (opacidade)"], ["horario", "Mostrar horário"],
 		["prefixo", "Prefixo do canal"], ["nao_lidas", "Aviso de não lidas"],
 	]
 
@@ -236,6 +266,8 @@ static func _valor_config(g, id: String) -> String:
 		"opacidade": return "%d%%" % roundi(float(c.chat_opacidade) * 100.0)
 		"posicao": return "Esquerda" if c.chat_posicao == "esquerda" else "Direita"
 		"linhas": return "%d" % int(c.chat_linhas)
+		"fade_tempo": return "Nunca" if int(c.chat_fade_tempo) <= 0 else "%ds" % int(c.chat_fade_tempo)
+		"fade_opacidade": return "%d%%" % roundi(float(c.chat_fade_opacidade) * 100.0)
 		"horario": return "Ligado" if c.chat_horario else "Desligado"
 		"prefixo": return "Ligado" if c.chat_prefixo else "Desligado"
 		"nao_lidas": return "Ligado" if c.chat_nao_lidas else "Desligado"
@@ -247,6 +279,8 @@ static func _alternar(g, id: String, dir: int) -> void:
 	match id:
 		"tamanho":
 			var ordem := ["compacto", "normal", "grande"]
+			g.settings["chat_largura"] = 0
+			g.settings["chat_altura"] = 0
 			salvar(g, "chat_tamanho", ordem[(ordem.find(c.chat_tamanho) + dir + 3) % 3])
 		"opacidade":
 			salvar(g, "chat_opacidade", clampf(roundf((float(c.chat_opacidade) + 0.1 * dir) * 10.0) / 10.0, 0.4, 1.0))
@@ -268,6 +302,8 @@ static func _slider_frac(g, id: String) -> float:
 		"fonte": return (float(c.chat_fonte_pct) - 80.0) / 60.0
 		"opacidade": return (float(c.chat_opacidade) - 0.4) / 0.6
 		"linhas": return (float(c.chat_linhas) - 3.0) / 9.0
+		"fade_tempo": return float(c.chat_fade_tempo) / 30.0
+		"fade_opacidade": return float(c.chat_fade_opacidade) / 0.9
 	return 0.0
 
 
@@ -281,12 +317,14 @@ static func _definir_slider(g, id: String, frac: float) -> void:
 		"fonte": salvar(g, "chat_fonte_pct", clampi(int(roundf((80.0 + frac * 60.0) / 5.0) * 5.0), 80, 140))
 		"opacidade": salvar(g, "chat_opacidade", clampf(roundf((0.4 + frac * 0.6) * 20.0) / 20.0, 0.4, 1.0))
 		"linhas": salvar(g, "chat_linhas", clampi(roundi(3.0 + frac * 9.0), 3, 12))
+		"fade_tempo": salvar(g, "chat_fade_tempo", clampi(roundi(frac * 30.0), 0, 30))
+		"fade_opacidade": salvar(g, "chat_fade_opacidade", clampf(roundf(frac * 0.9 * 20.0) / 20.0, 0.0, 0.9))
 	g.queue_redraw()
 
 
 static func arrastar_slider(g, painel: Rect2, mp: Vector2) -> bool:
 	var id := str(g.get("chat_slider_ativo"))
-	if not id in ["fonte", "opacidade", "linhas"]:
+	if not id in ["fonte", "opacidade", "linhas", "fade_tempo", "fade_opacidade"]:
 		return false
 	var r := config_rect(painel)
 	var y := r.position.y + 48.0
@@ -318,7 +356,7 @@ static func desenhar_config(g, painel: Rect2, mp: Vector2) -> void:
 		if linha_r.has_point(mp):
 			g.draw_rect(linha_r, Color(1, 1, 1, 0.06))
 		UI.text(g, item[1], Vector2(linha_r.position.x + 4, y + 15), 12, Color.WHITE)
-		if item[0] in ["fonte", "opacidade", "linhas"]:
+		if item[0] in ["fonte", "opacidade", "linhas", "fade_tempo", "fade_opacidade"]:
 			var trilho := _slider_rect(r, y)
 			var frac := _slider_frac(g, item[0])
 			var ativo: bool = str(g.get("chat_slider_ativo")) == item[0] or trilho.grow(6).has_point(mp)
@@ -359,7 +397,7 @@ static func clique_config(g, painel: Rect2, mp: Vector2) -> bool:
 		return false
 	var y := r.position.y + 48.0
 	for item in _linhas_config():
-		if item[0] in ["fonte", "opacidade", "linhas"]:
+		if item[0] in ["fonte", "opacidade", "linhas", "fade_tempo", "fade_opacidade"]:
 			var trilho := _slider_rect(r, y)
 			if trilho.grow(7).has_point(mp):
 				g.chat_slider_ativo = item[0]
@@ -405,6 +443,90 @@ static func clique_config(g, painel: Rect2, mp: Vector2) -> bool:
 	return true
 
 
+
+# ---------------------------------------------------------------- redimensionar arrastando
+## Borda de cima muda a altura, borda de dentro muda a largura, canto de dentro muda os dois.
+## Esquerda: borda de dentro é a direita. Direita: borda de dentro é a esquerda. Fundo fica ancorado.
+
+## Lado ancorado pelo painel real: partida direita encosta em 948, esquerda/lobby encostam na esquerda.
+static func _ancorado_esquerda(g, painel: Rect2) -> bool:
+	if painel.end.x >= 940.0:
+		return false
+	if painel.position.x <= 160.0:
+		return true
+	return cfg(g).chat_posicao == "esquerda"
+
+static func zona_resize(g, painel: Rect2, mp: Vector2) -> String:
+	var esquerda: bool = _ancorado_esquerda(g, painel)
+	var x_dentro := painel.end.x if esquerda else painel.position.x
+	var no_topo: bool = absf(mp.y - painel.position.y) <= 7.0 and mp.x >= painel.position.x - 4.0 and mp.x <= painel.end.x + 4.0
+	var no_lado: bool = absf(mp.x - x_dentro) <= 7.0 and mp.y >= painel.position.y - 4.0 and mp.y <= painel.end.y
+	if no_topo and absf(mp.x - x_dentro) <= 16.0:
+		return "canto"
+	if no_topo:
+		return "topo"
+	if no_lado:
+		return "lado"
+	return ""
+
+
+static func novo_tamanho(painel: Rect2, mp: Vector2, esquerda: bool, modo: String) -> Vector2:
+	var w := painel.size.x
+	var h := painel.size.y
+	if modo in ["lado", "canto"]:
+		w = mp.x - painel.position.x if esquerda else painel.end.x - mp.x
+	if modo in ["topo", "canto"]:
+		h = painel.end.y - mp.y
+	return Vector2(clampf(w, LARG_MIN, LARG_MAX), clampf(h, ALT_MIN, ALT_MAX))
+
+
+static func arrastar_resize(g, painel: Rect2, mp: Vector2) -> bool:
+	var modo := str(g.get("chat_resize_ativo"))
+	if not modo in ["topo", "lado", "canto"]:
+		return false
+	var esquerda: bool = _ancorado_esquerda(g, painel)
+	var tam := novo_tamanho(painel, mp, esquerda, modo)
+	g.settings["chat_largura"] = int(roundf(tam.x))
+	g.settings["chat_altura"] = int(roundf(tam.y))
+	aplicar_layout(g)
+	g.queue_redraw()
+	return true
+
+
+static func soltar_resize(g) -> void:
+	if str(g.get("chat_resize_ativo")) != "":
+		g.chat_resize_ativo = ""
+		if g.get("UIPA") != null:
+			g.UIPA.save_settings(g)
+		g.queue_redraw()
+
+
+
+# ---------------------------------------------------------------- fade ocioso
+static func tocar(g) -> void:
+	if g != null and not g is Dictionary:
+		g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0
+
+
+## 1 = visível, cai até a opacidade ociosa depois do tempo, com 1 s de transição suave.
+static func fator_fade(tempo_s: int, opacidade_ociosa: float, decorrido: float, ativo: bool) -> float:
+	if ativo or tempo_s <= 0 or decorrido <= float(tempo_s):
+		return 1.0
+	var k := clampf(decorrido - float(tempo_s), 0.0, 1.0)
+	return lerpf(1.0, clampf(opacidade_ociosa, 0.0, 0.9), k)
+
+
+static func fator_atual(g, painel: Rect2, mp: Vector2) -> float:
+	var ativo: bool = g.chat_open or g.chat_config_open or str(g.get("chat_resize_ativo")) != "" \
+		or str(g.get("chat_slider_ativo")) != "" or painel.grow(8).has_point(mp)
+	if ativo:
+		tocar(g)
+		return 1.0
+	var c := cfg(g)
+	var decorrido := Time.get_ticks_msec() / 1000.0 - float(g.get("chat_ultima_atividade"))
+	return fator_fade(int(c.chat_fade_tempo), float(c.chat_fade_opacidade), decorrido, false)
+
+
 # ---------------------------------------------------------------- desenho
 static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	atualizar_nao_lidas(g)
@@ -412,29 +534,42 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	var visiveis := canais_visiveis(g)
 	if not g.chat_tab in visiveis:
 		g.chat_tab = visiveis[0]
-	var op := float(c.chat_opacidade)
+	var fator := fator_atual(g, painel, mp)
+	var op := float(c.chat_opacidade) * fator
 	g.draw_rect(painel, Color(0.025, 0.03, 0.045, op))
-	g.draw_rect(painel, Color(0.48, 0.38, 0.22, minf(1.0, op + 0.1)), false, 1.0)
+	g.draw_rect(painel, Color(0.48, 0.38, 0.22, minf(1.0, op + 0.1 * fator)), false, 1.0)
+	# alça de arrastar no canto de cima de dentro: três risquinhos dourados
+	var zona := zona_resize(g, painel, mp)
+	var ativa_resize: bool = str(g.get("chat_resize_ativo")) != ""
+	if zona != "" or ativa_resize:
+		g.draw_rect(painel, Color(OURO, 0.9 * fator), false, 1.6)
+	var esquerda_grip: bool = _ancorado_esquerda(g, painel)
+	var gx := painel.end.x - 4.0 if esquerda_grip else painel.position.x + 4.0
+	var dir_grip := -1.0 if esquerda_grip else 1.0
+	for i in 3:
+		var d := 4.0 + i * 4.0
+		g.draw_line(Vector2(gx, painel.position.y + d), Vector2(gx + dir_grip * d, painel.position.y + 2.0),
+			Color(OURO, (0.95 if zona != "" or ativa_resize else 0.55) * fator), 1.6)
 	for i in visiveis.size():
 		var canal: String = visiveis[i]
 		var r := aba_rect(g, painel, i)
 		var ativa: bool = canal == g.chat_tab
 		var cor_canal := cor(g, canal)
-		g.draw_rect(r, Color(cor_canal.r, cor_canal.g, cor_canal.b, 0.24) if ativa else Color(1, 1, 1, 0.045))
+		g.draw_rect(r, Color(cor_canal.r, cor_canal.g, cor_canal.b, 0.24 * fator) if ativa else Color(1, 1, 1, 0.045 * fator))
 		if r.has_point(mp) and not ativa:
-			g.draw_rect(r, Color(1, 1, 1, 0.08))
-		g.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), cor_canal if ativa else Color(0.35, 0.32, 0.28), 2.0 if ativa else 1.0)
+			g.draw_rect(r, Color(1, 1, 1, 0.08 * fator))
+		g.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), Color(cor_canal, fator) if ativa else Color(0.35, 0.32, 0.28, fator), 2.0 if ativa else 1.0)
 		var rotulo: String = ROTULOS[canal]
 		var nao_lidas := int(g.chat_nao_lidas.get(canal, 0)) if c.chat_nao_lidas else 0
 		if nao_lidas > 0:
 			rotulo += " %d" % mini(nao_lidas, 99)
 		UI.text(g, rotulo, Vector2(r.position.x, r.position.y + 16), maxi(10, fonte(g) - (1 if compacto else 0)),
-			cor_canal if ativa or nao_lidas > 0 else Color(0.72, 0.7, 0.68),
+			Color(cor_canal, fator) if ativa or nao_lidas > 0 else Color(0.72, 0.7, 0.68, fator),
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
 	var gear := engrenagem_rect(painel)
-	g.draw_rect(gear, Color(OURO, 0.22) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05))
+	g.draw_rect(gear, Color(OURO, 0.22 * fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05 * fator))
 	# engrenagem recortada da folha de elementos do Chat, fundo limpo
-	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem.png"), gear.grow(-2.0), false, Color.WHITE if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8))
+	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem.png"), gear.grow(-2.0), false, Color(1, 1, 1, fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8 * fator))
 	var hist := historico_rect(painel)
 	var lista := mensagens(g)
 	var altura_linha := float(fonte(g) + 5)
@@ -444,26 +579,31 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	var fim: int = lista.size() - g.chat_scroll
 	var inicio: int = maxi(0, fim - por_pagina)
 	if lista.is_empty():
-		UI.text(g, "Sem mensagens nesta aba.", Vector2(hist.position.x + 4, hist.position.y + 16), fonte(g), Color(0.62, 0.64, 0.7))
+		UI.text(g, "Sem mensagens nesta aba.", Vector2(hist.position.x + 4, hist.position.y + 16), fonte(g), Color(0.62, 0.64, 0.7, fator))
 	for i in range(inicio, fim):
 		var m: Dictionary = lista[i]
 		var canal := str(m.get("c", "geral"))
 		UI.text(g, linha(m, c.chat_prefixo, c.chat_horario), Vector2(hist.position.x + 4, hist.position.y + fonte(g) + 4 + (i - inicio) * altura_linha),
-			fonte(g), cor(g, canal), HORIZONTAL_ALIGNMENT_LEFT, hist.size.x - 8, true)
+			fonte(g), Color(cor(g, canal), fator), HORIZONTAL_ALIGNMENT_LEFT, hist.size.x - 8, true)
 	if g.chat_scroll > 0:
-		UI.text(g, "histórico, roda do mouse volta", Vector2(hist.end.x - 150, hist.position.y + 12), 9, OURO,
+		UI.text(g, "histórico, roda do mouse volta", Vector2(hist.end.x - 150, hist.position.y + 12), 9, Color(OURO, fator),
 			HORIZONTAL_ALIGNMENT_RIGHT, 146)
 	if not g.chat_open:
 		var r := entrada_rect(painel)
-		g.draw_rect(r, Color(0, 0, 0, 0.42))
-		g.draw_rect(r, Color(0.42, 0.36, 0.26, 0.8), false, 1.0)
-		UI.text(g, "ENTER conversa  ·  /e equipe  ·  /w nome sussurro", Vector2(r.position.x + 8, r.position.y + 18),
-			fonte(g), Color(0.78, 0.76, 0.72), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, true)
+		g.draw_rect(r, Color(0, 0, 0, 0.42 * fator))
+		g.draw_rect(r, Color(0.42, 0.36, 0.26, 0.8 * fator), false, 1.0)
+		UI.text(g, "ENTER conversa  ·  /p equipe  ·  /g guild  ·  /w nome sussurro", Vector2(r.position.x + 8, r.position.y + 18),
+			fonte(g), Color(0.78, 0.76, 0.72, fator), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, true)
 	if g.chat_config_open:
 		desenhar_config(g, painel, mp)
 
 
 static func clique(g, painel: Rect2, mp: Vector2) -> bool:
+	var zona := zona_resize(g, painel, mp)
+	if zona != "" and not g.chat_config_open:
+		g.chat_resize_ativo = zona
+		g.queue_redraw()
+		return true
 	if g.chat_config_open and clique_config(g, painel, mp):
 		return true
 	if engrenagem_rect(painel).has_point(mp):

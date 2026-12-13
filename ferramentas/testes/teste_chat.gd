@@ -100,10 +100,39 @@ static func rodar(sim = null) -> Array:
 	var s2: Dictionary = c.sistema("combate", "Bia abateu Ana", J, t)
 	if not s2.ok or s2.msg.c != "combate" or s2.para.size() != 4:
 		falha.call("evento de combate não foi para todos")
-	# interface: comandos /g /e /w, aba atual e linha colorida por canal
-	var a: Dictionary = UICHAT.analisar("/e vai pela esquerda", "geral")
+	# guild: só mesma guild recebe, sem guild avisa, histórico não vaza
+	var JG := {1: {"n": "Host", "team": 0, "guild": "Ascendentes"}, 2: {"n": "Ana", "team": 1, "guild": "ascendentes"},
+		3: {"n": "Bia", "team": 0, "guild": "Outra"}, 4: {"n": "Caio", "team": 1, "guild": ""}}
+	var cg = CHAT.new()
+	r = cg.receber(1, "guild", "reunião hoje", "", JG, 0.0)
+	if not r.ok or r.para.size() != 2 or not (2 in r.para) or 3 in r.para or 4 in r.para:
+		falha.call("guild vazou ou não chegou na mesma guild: %s" % [r.get("para")])
+	if cg.receber(4, "guild", "oi", "", JG, 3.0).ok:
+		falha.call("quem não tem guild falou no canal guild")
+	var hg: Array = cg.historico_para(3, 0, "Outra")
+	for m in hg:
+		if m.c == "guild":
+			falha.call("histórico entregou guild alheia")
+	if cg.historico_para(2, 1, "Ascendentes").size() != 1:
+		falha.call("membro não viu histórico da própria guild")
+	# interface: /p equipe, /g guild, /w sussurro, aliases sem conflito
+	var a: Dictionary = UICHAT.analisar("/p vai pela esquerda", "geral")
 	if not a.ok or a.canal != "equipe" or a.texto != "vai pela esquerda":
-		falha.call("comando /e não virou equipe")
+		falha.call("comando /p não virou equipe")
+	a = UICHAT.analisar("/g reunião hoje", "geral")
+	if not a.ok or a.canal != "guild" or a.texto != "reunião hoje":
+		falha.call("comando /g não virou guild")
+	for alias in ["/party oi", "/equipe oi", "/e oi"]:
+		if UICHAT.analisar(alias, "geral").canal != "equipe":
+			falha.call("alias de equipe quebrou: %s" % alias)
+	for alias in ["/guild oi", "/guilda oi"]:
+		if UICHAT.analisar(alias, "geral").canal != "guild":
+			falha.call("alias de guild quebrou: %s" % alias)
+	for alias in ["/geral oi", "/all oi"]:
+		if UICHAT.analisar(alias, "equipe").canal != "geral":
+			falha.call("alias de geral quebrou: %s" % alias)
+	if UICHAT.analisar("/p", "geral").ok or UICHAT.analisar("/g", "geral").ok:
+		falha.call("comando sem mensagem passou")
 	a = UICHAT.analisar("/w Ana psiu aqui", "geral")
 	if not a.ok or a.canal != "sussurro" or a.alvo != "Ana" or a.texto != "psiu aqui":
 		falha.call("comando /w não separou alvo e texto")
@@ -112,7 +141,7 @@ static func rodar(sim = null) -> Array:
 		falha.call("texto sem comando não usou a aba atual")
 	if UICHAT.analisar("/w Ana", "geral").ok or UICHAT.analisar("/x oi", "geral").ok:
 		falha.call("comando inválido passou na interface")
-	if UICHAT.CANAIS != ["geral", "equipe", "sussurro", "sistema", "combate"]:
+	if UICHAT.CANAIS != ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]:
 		falha.call("abas fora da ordem combinada")
 	if not UICHAT.linha({"c": "combate", "a": "", "x": "Ana abateu Bia."}).begins_with("[Combate]"):
 		falha.call("linha de combate sem prefixo")
@@ -120,7 +149,7 @@ static func rodar(sim = null) -> Array:
 	var falso = RefCounted.new()
 	falso.set_meta("x", 1)
 	var cfg := UICHAT.cfg(null)
-	if cfg.chat_tamanho != "normal" or cfg.chat_canais.size() != 5:
+	if cfg.chat_tamanho != "normal" or cfg.chat_canais.size() != 6:
 		falha.call("config padrão do chat quebrada")
 	if cfg.chat_fonte_pct != 100 or cfg.chat_opacidade != 0.9 or cfg.chat_linhas != 7:
 		falha.call("sliders do chat fora do padrão")
@@ -131,6 +160,37 @@ static func rodar(sim = null) -> Array:
 		falha.call("horário e prefixo configuráveis não entraram na linha")
 	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai"}, false, false) != "Ana: vai":
 		falha.call("desligar prefixo não limpou a linha")
+	# janela ajustável: limites, esquerda/direita ancoradas e conta do arrasto
+	var cfg_r := UICHAT.cfg({"settings": {"chat_largura": 9999, "chat_altura": 10}})
+	if cfg_r.chat_largura != 620 or cfg_r.chat_altura != 120:
+		falha.call("resize não limitou largura/altura")
+	var painel_e := UICHAT.painel_partida({"settings": {"chat_largura": 560, "chat_altura": 280, "chat_posicao": "esquerda"}})
+	if painel_e.position.x != 12.0 or painel_e.size != Vector2(560, 280) or painel_e.end.y != 546.0:
+		falha.call("painel esquerda redimensionado errado: %s" % painel_e)
+	var painel_d := UICHAT.painel_partida({"settings": {"chat_largura": 560, "chat_altura": 280, "chat_posicao": "direita"}})
+	if painel_d.end.x != 948.0 or painel_d.size != Vector2(560, 280):
+		falha.call("painel direita redimensionado errado: %s" % painel_d)
+	if UICHAT.novo_tamanho(painel_e, Vector2(2000, -500), true, "canto") != Vector2(620, 320):
+		falha.call("arrasto canto esquerda não limitou no máximo")
+	if UICHAT.novo_tamanho(painel_d, Vector2(900, 540), false, "canto") != Vector2(300, 120):
+		falha.call("arrasto canto direita não limitou no mínimo")
+	if UICHAT.zona_resize({"settings": {"chat_posicao": "esquerda"}}, painel_e, Vector2(painel_e.end.x, painel_e.position.y)) != "canto":
+		falha.call("canto de dentro não virou zona de resize")
+	if UICHAT.zona_resize({"settings": {"chat_posicao": "direita"}}, painel_d, Vector2(painel_d.position.x, painel_d.position.y + 60)) != "lado":
+		falha.call("borda de dentro direita não virou zona de resize")
+	# fade ocioso: limites, nunca, transição e volta ao ficar ativo
+	var cfg_f := UICHAT.cfg({"settings": {"chat_fade_tempo": 999, "chat_fade_opacidade": 2.0}})
+	if cfg_f.chat_fade_tempo != 30 or cfg_f.chat_fade_opacidade != 0.9:
+		falha.call("fade ocioso não limitou tempo/opacidade")
+	if UICHAT.fator_fade(0, 0.0, 999.0, false) != 1.0:
+		falha.call("fade Nunca sumiu")
+	if UICHAT.fator_fade(8, 0.25, 8.0, false) != 1.0 or UICHAT.fator_fade(8, 0.25, 9.0, false) != 0.25:
+		falha.call("fade ocioso fora da curva")
+	var meio := UICHAT.fator_fade(8, 0.25, 8.5, false)
+	if meio <= 0.25 or meio >= 1.0:
+		falha.call("fade ocioso sem transição suave")
+	if UICHAT.fator_fade(8, 0.0, 99.0, true) != 1.0:
+		falha.call("fade não voltou ao ficar ativo")
 	if sim != null and sim.get("net") != null:
 		_testar_rede(sim.net, falha)
 	print("   chat: canais, antispam, filtro e histórico, ok = %s" % problemas.is_empty())
