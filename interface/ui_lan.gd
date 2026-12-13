@@ -175,7 +175,7 @@ static func draw_room(g, mp: Vector2) -> void:
 	for i in range(2):
 		var mname: String = ["1x1", "3x3"][i]
 		g.UIH.pill(g, mode_rect(i), mname, net.lobby_mode == mname, mp if net.role == "host" else Vector2(-99, -99), 12)
-	if UICHAT.painel_lobby().has_point(mp) and UICHAT.clique(g, UICHAT.painel_lobby(), mp):
+	if (UICHAT.painel_lobby(g).has_point(mp) or g.chat_config_open) and UICHAT.clique(g, UICHAT.painel_lobby(g), mp):
 		return
 	var me := my_id(g)
 	for team in range(2):
@@ -203,7 +203,7 @@ static func draw_room(g, mp: Vector2) -> void:
 				g.UIH.UICITY.button(g, arrow_rect(r, 1), ">", mp)
 			if mine or net.role == "host":
 				g.UIH.UICITY.button(g, swap_rect(r), "TIME", mp, TEAM_COL[1 - team])
-	UICHAT.desenhar(g, UICHAT.painel_lobby(), mp, true)
+	UICHAT.desenhar(g, UICHAT.painel_lobby(g), mp, true)
 	if net.role == "host":
 		var why: String = net.can_start()
 		g.UIH.big_button(g, start_btn(), "COMEÇAR", mp, why == "", 18)

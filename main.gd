@@ -265,6 +265,7 @@ var ui_layer: CanvasLayer
 var le_fields: Array = []
 var le_chat: LineEdit
 var chat_open := false
+var chat_config_open := false
 var chat_tab := "geral"
 var chat_scroll := 0
 var chat_nao_lidas := {}
@@ -2037,7 +2038,7 @@ func build_text_inputs() -> void:
 	style_le(le_chat, 15, true)
 	le_chat.max_length = 100
 	le_chat.placeholder_text = UICHAT.placeholder(self)
-	var entrada := UICHAT.entrada_rect(UICHAT.painel_partida())
+	var entrada := UICHAT.entrada_rect(UICHAT.painel_partida(self))
 	le_chat.position = entrada.position
 	le_chat.size = entrada.size
 	le_chat.text_submitted.connect(_on_chat_submit)
@@ -2115,7 +2116,7 @@ func is_remembered(n: String) -> bool:
 
 
 func chat_painel() -> Rect2:
-	return UICHAT.painel_lobby() if state == "hub" and lan_open else UICHAT.painel_partida()
+	return UICHAT.painel_lobby(self) if state == "hub" and lan_open else UICHAT.painel_partida(self)
 
 
 func open_chat(canal := "") -> void:
@@ -2127,9 +2128,7 @@ func open_chat(canal := "") -> void:
 		P[0].aim = ""
 	le_chat.text = ""
 	le_chat.placeholder_text = UICHAT.placeholder(self)
-	var entrada := UICHAT.entrada_rect(chat_painel())
-	le_chat.position = entrada.position
-	le_chat.size = entrada.size
+	UICHAT.aplicar_layout(self)
 	le_chat.visible = true
 	le_chat.grab_focus()
 
@@ -4176,7 +4175,7 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UICHAT.roda(self, painel_chat, mp_chat, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1):
 			get_viewport().set_input_as_handled()
 			return
-		if mb.button_index == MOUSE_BUTTON_LEFT and painel_chat.has_point(mp_chat) and UICHAT.clique(self, painel_chat, mp_chat):
+		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
@@ -5835,7 +5834,7 @@ func _draw() -> void:
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
-			UICHAT.desenhar(self, UICHAT.painel_partida(), get_global_mouse_position())
+			UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 		if hadm_open and is_adm:
 			UIHA.draw(self)
 		if pause_open:
@@ -5963,7 +5962,7 @@ func _draw() -> void:
 	else:
 		UI.top_bars(self)
 	UI.hud(self)
-	UICHAT.desenhar(self, UICHAT.painel_partida(), get_global_mouse_position())
+	UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 	BOARD.feed(self)
 	draw_combo()
 	if P[0].hp <= 0.0 and mode in ["ffa", "3x3"] and state == "play" and round_end_t < 0.0:

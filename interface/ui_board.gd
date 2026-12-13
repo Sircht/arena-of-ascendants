@@ -56,48 +56,71 @@ static func top_3x3(g) -> void:
 
 
 # ---------------------------------------------------------------- topo do todos contra todos
+static func _capsula(g, r: Rect2, fundo: Color, borda: Color, corte := 10.0) -> void:
+	const UIC := preload("res://interface/ui_cards.gd")
+	var pts := UIC.chamfer(r, corte)
+	g.draw_colored_polygon(pts, fundo)
+	UIC.outline(g, pts, borda, 1.2)
+
+
 static func top_ffa(g) -> void:
 	var cx := 480.0
 	var me = g.P[0]
 	var rk: int = g.ffa_rank(me)
 	var total := int(g.ccfg("rodadas", 6))
-	g.draw_rect(Rect2(cx - 130, 8, 260, 58), Color(0.05, 0.05, 0.09, 0.85))
-	g.draw_rect(Rect2(cx - 130, 8, 260, 58), GOLD, false, 2.0)
-	UI.text(g, "%dº" % rk, Vector2(cx - 126, 48), 32, GOLD if rk == 1 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
 	var vivos: int = g.ffa_alive().size()
 	var resta := maxi(0, int(ceil(g.zone_manager.tempo_maximo_round - g.rodada_t)))
-	UI.text(g, "ROUND %d/%d  ·  %d vivos  ·  %d:%02d" % [g.rodada, total, vivos, resta / 60, resta % 60], Vector2(cx - 56, 30), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
-	UI.text(g, ("%d pontos da dupla  ·  %d rounds" % [g.ffa_pts(me), me.rwins]) if g.ffa_duplas else ("%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins]), Vector2(cx - 56, 47), 10, Color(0.75, 0.78, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 180.0)
-	# a zona fechando ao longo do round
+	# cápsula central única: posição, round, vivos, tempo e pontos sem caixa gigante
+	var painel := Rect2(cx - 218, 8, 436, 54)
+	_capsula(g, painel, Color(0.025, 0.035, 0.065, 0.88), Color(GOLD, 0.78), 13.0)
+	g.draw_line(Vector2(painel.position.x + 14, painel.end.y - 3), Vector2(painel.end.x - 14, painel.end.y - 3), Color(GOLD, 0.28), 1.0)
+	var centro_rank := Vector2(painel.position.x + 38, painel.get_center().y - 1)
+	g.draw_circle(centro_rank, 24.0, Color(0.18, 0.11, 0.025, 0.96))
+	g.draw_arc(centro_rank, 23.0, 0, TAU, 40, GOLD if rk == 1 else Color(0.72, 0.76, 0.86), 2.0)
+	UI.text(g, "#%d" % rk, Vector2(centro_rank.x - 24, centro_rank.y + 9), 23, GOLD if rk == 1 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 48.0, true)
+	var x := painel.position.x + 76.0
+	UI.text(g, "ROUND %d/%d" % [g.rodada, total], Vector2(x, 29), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 112.0, true)
+	UI.text(g, "%d vivos" % vivos, Vector2(x + 118, 29), 13, Color(0.72, 0.95, 0.82), HORIZONTAL_ALIGNMENT_LEFT, 82.0, true)
+	UI.text(g, "%d:%02d" % [resta / 60, resta % 60], Vector2(painel.end.x - 76, 30), 19, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 58.0, true)
+	UI.text(g, ("%d pontos da dupla  ·  %d rounds" % [g.ffa_pts(me), me.rwins]) if g.ffa_duplas else ("%d pontos  ·  %d rounds vencidos" % [me.pts, me.rwins]), Vector2(x, 49), 11, Color(0.78, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 250.0)
+	# progresso da zona como filete inferior da cápsula, sem segunda barra solta
 	var k: float = clampf(g.zone_anim, 0.0, 1.0)
-	g.draw_rect(Rect2(cx - 50, 55, 170, 5), Color(0, 0, 0, 0.7))
-	g.draw_rect(Rect2(cx - 50, 55, 170 * k, 5), Color(1, 0.4, 0.8))
-	# os 3 primeiros (à esquerda); em duplas, as 3 primeiras duplas
+	var trilho := Rect2(x, painel.end.y - 7, painel.end.x - x - 18, 3)
+	g.draw_rect(trilho, Color(1, 1, 1, 0.14))
+	if k > 0.0:
+		g.draw_rect(Rect2(trilho.position, Vector2(trilho.size.x * k, 3)), Color(1.0, 0.36, 0.76, 0.95))
+		g.draw_circle(Vector2(trilho.position.x + trilho.size.x * k, trilho.get_center().y), 3.2, Color(1, 0.82, 0.92))
+	# top 3 compacto à esquerda, linhas translúcidas e destaque só para você
 	var order: Array = g.ffa_lados()
 	for i in range(mini(3, order.size())):
 		var m = order[i]
-		var y := 12.0 + i * 22.0
-		var x := cx - 340.0
+		var y := 10.0 + i * 25.0
+		var lx := 12.0
 		var isme: bool = m.team == me.team
-		g.draw_rect(Rect2(x, y, 200, 20), Color(0.12, 0.1, 0.05, 0.85) if isme else Color(0.05, 0.05, 0.09, 0.75))
-		UI.text(g, "%d" % (i + 1), Vector2(x + 4, y + 15), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		portrait(g, m.cls, Rect2(x + 18, y + 2, 16, 16), m.hp <= 0.0)
-		UI.text(g, g.ffa_nome(m), Vector2(x + 40, y + 15), 10 if g.ffa_duplas else 11, GOLD if isme else (Color(0.6, 0.6, 0.65) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 110.0, true)
+		var row := Rect2(lx, y, 196, 22)
+		_capsula(g, row, Color(0.16, 0.11, 0.035, 0.92) if isme else Color(0.025, 0.035, 0.065, 0.72), Color(GOLD, 0.9) if isme else Color(1, 1, 1, 0.16), 7.0)
+		g.draw_circle(Vector2(lx + 14, y + 11), 8.5, Color(GOLD, 0.95) if i == 0 else Color(0.16, 0.18, 0.24, 0.95))
+		UI.text(g, "%d" % (i + 1), Vector2(lx + 6, y + 15), 11, Color(0.12, 0.08, 0.02) if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+		portrait(g, m.cls, Rect2(lx + 27, y + 3, 16, 16), m.hp <= 0.0)
+		UI.text(g, g.ffa_nome(m), Vector2(lx + 48, y + 15), 11, GOLD if isme else (Color(0.62, 0.64, 0.7) if m.hp <= 0.0 else Color.WHITE), HORIZONTAL_ALIGNMENT_LEFT, 92.0, true)
 		if g.crown != null and g.crown.team == m.team:
-			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 130, y + 10))
-		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(x + 140, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
-	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
-		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(0, 104 if not g.evento.is_empty() else 86), 13, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(lx + 139, y + 11))
+		UI.text(g, "%d pts" % g.ffa_pts(m), Vector2(lx + 132, y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 56.0, true)
+	# aviso da zona em pílula curta, pulso suave em vez de piscar texto solto
+	if g.zone_anim > 0.0 and g.zone_anim < 1.0:
+		var pulso := 0.72 + 0.28 * sin(g.gtime * 5.0)
+		var aviso := Rect2(cx - 142, 67, 284, 22)
+		_capsula(g, aviso, Color(0.16, 0.025, 0.11, 0.82), Color(1.0, 0.38, 0.76, pulso), 8.0)
+		g.draw_arc(Vector2(aviso.position.x + 17, aviso.get_center().y), 6.0, 0, TAU, 24, Color(1, 0.55, 0.85, pulso), 1.6)
+		g.draw_circle(Vector2(aviso.position.x + 17, aviso.get_center().y), 2.0, Color(1, 0.82, 0.92, pulso))
+		UI.text(g, "ZONA FECHANDO · FECHA A ZERO AOS 90S", Vector2(aviso.position.x + 28, aviso.position.y + 15), 11, Color(1, 0.72, 0.9), HORIZONTAL_ALIGNMENT_CENTER, aviso.size.x - 36.0, true)
 	const UIC := preload("res://interface/ui_cards.gd")
-	# cartas escolhidas ficam na HUD circular inferior direita (interface/ui.gd), sem duplicar aqui.
-	# evento do round (embaixo do topo)
 	if not g.evento.is_empty():
 		var ecol := UIC.arr_col(g.evento.get("cor", []), GOLD)
-		var er := Rect2(cx - 110, 69, 220, 17)
-		g.draw_rect(er, Color(ecol.r * 0.15, ecol.g * 0.15, ecol.b * 0.15, 0.85))
-		g.draw_rect(er, Color(ecol, 0.7), false, 1.0)
-		UIC.icon(g, str(g.evento.get("icone", "estrela")), er.position + Vector2(11, 9), 5.5, ecol)
-		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 20, er.position.y + 13.5), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 24.0)
+		var er := Rect2(cx - 110, 93, 220, 20)
+		_capsula(g, er, Color(ecol.r * 0.15, ecol.g * 0.15, ecol.b * 0.15, 0.88), Color(ecol, 0.75), 7.0)
+		UIC.icon(g, str(g.evento.get("icone", "estrela")), er.position + Vector2(12, 10), 5.5, ecol)
+		UI.text(g, str(g.evento.get("nome", "")).to_upper(), Vector2(er.position.x + 22, er.position.y + 14), 11, ecol.lightened(0.3), HORIZONTAL_ALIGNMENT_LEFT, er.size.x - 26.0)
 
 
 # placar do todos contra todos: todo mundo numa lista só, com a build de cada um

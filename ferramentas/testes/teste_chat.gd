@@ -116,6 +116,16 @@ static func rodar(sim = null) -> Array:
 		falha.call("abas fora da ordem combinada")
 	if not UICHAT.linha({"c": "combate", "a": "", "x": "Ana abateu Bia."}).begins_with("[Combate]"):
 		falha.call("linha de combate sem prefixo")
+	# configurações estilo Albion: valores inválidos voltam ao seguro e persistem em settings
+	var falso = RefCounted.new()
+	falso.set_meta("x", 1)
+	var cfg := UICHAT.cfg(null)
+	if cfg.chat_tamanho != "normal" or cfg.chat_canais.size() != 5:
+		falha.call("config padrão do chat quebrada")
+	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai", "t": 65}, true, true) != "[1:05] [Equipe] Ana: vai":
+		falha.call("horário e prefixo configuráveis não entraram na linha")
+	if UICHAT.linha({"c": "equipe", "a": "Ana", "x": "vai"}, false, false) != "Ana: vai":
+		falha.call("desligar prefixo não limpou a linha")
 	if sim != null and sim.get("net") != null:
 		_testar_rede(sim.net, falha)
 	print("   chat: canais, antispam, filtro e histórico, ok = %s" % problemas.is_empty())
