@@ -35,6 +35,14 @@ static func rodar(sim) -> Array:
 	# chave nova (simula mudar o código): arquivo velho não serve
 	if m.caminho_cache_chao() != caminho:
 		falha.call("chave mudou sozinha entre duas chamadas")
+	# build exportado: o script chega sem source_code; a assinatura não pode cair no hash de ""
+	# (5381), senão a chave nunca muda entre versões (QC 2026-12-13, L2/MP1)
+	var sem_fonte := GDScript.new()
+	sem_fonte.resource_path = ""
+	if m._assinatura_script(sem_fonte) == str("".hash()):
+		falha.call("script sem fonte dá a mesma assinatura que texto vazio")
+	if m._assinatura_script(MAPA) == m._assinatura_script(load("res://arena3d/mapa_base.gd")):
+		falha.call("mapa_ilha e mapa_base com a mesma assinatura")
 	print("   cache do chão: pintar %.0f ms, do cache %.0f ms, ok = %s" % [ms_pintar, ms_cache, problemas.is_empty()])
 	sim.remove_child(m)
 	m.free()

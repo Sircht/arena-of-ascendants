@@ -2,6 +2,11 @@
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
     "Idioma": "Language",
+    "Jogador não encontrado.": "Player not found.",
+    "Calma: muitas mensagens seguidas.": "Slow down: too many messages in a row.",
+    "Mensagem repetida.": "Repeated message.",
+    "Você está silenciado por %d s.": "You are muted for %d s.",
+    "Silenciado por %d s (spam).": "Muted for %d s (spam).",
     "Bot Normal": "Normal Bot",
     "Efeitos": "Effects",
     "ZONA FECHANDO · FECHA A ZERO AOS 90S": "ZONE CLOSING · REACHES ZERO AT 90s",

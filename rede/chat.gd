@@ -81,7 +81,12 @@ func sistema(canal: String, texto: String, jogadores: Dictionary, agora: float, 
 	if not canal in ["sistema", "combate"]:
 		canal = "sistema"
 	var lista: Array = para if not para.is_empty() else jogadores.keys()
-	var msg := _registrar(canal, "", -1, texto, agora, lista)
+	# aviso privado (ex.: "você está silenciado") não entra no histórico: não vaza para quem
+	# entra depois e não empurra para fora as mensagens de verdade (QC 2026-12-13, CH-2)
+	var guardar := para.is_empty()
+	var msg := _registrar(canal, "", -1, texto, agora, lista, guardar)
+	if guardar:
+		historico.back()["todos"] = true
 	return {"ok": true, "msg": msg, "para": lista}
 
 
@@ -95,7 +100,7 @@ func silenciar(peer: int, segundos: float, agora: float) -> void:
 func historico_para(peer: int, time: int) -> Array:
 	var out: Array = []
 	for m in historico:
-		if m["c"] == "geral" or m["c"] == "sistema" or peer in m["para"] \
+		if m["c"] == "geral" or m.get("todos", false) or peer in m["para"] \
 				or (m["c"] == "equipe" and int(m["tm"]) == time and time >= 0):
 			out.append(_publica(m))
 	return out.slice(-int(num("historico_ao_entrar", 20)))
@@ -228,9 +233,11 @@ func _infracao(peer: int, agora: float, erro: String) -> Dictionary:
 
 
 # ------------------------------------------------------------------ histórico
-func _registrar(canal: String, autor: String, time: int, texto: String, agora: float, para: Array) -> Dictionary:
+func _registrar(canal: String, autor: String, time: int, texto: String, agora: float, para: Array, guardar := true) -> Dictionary:
 	_seq += 1
 	var m := {"id": _seq, "c": canal, "a": autor, "tm": time, "x": texto, "t": agora, "para": para.duplicate()}
+	if not guardar:
+		return _publica(m)
 	historico.append(m)
 	if historico.size() > int(num("historico_max", 100)):
 		historico = historico.slice(-int(num("historico_max", 100)))
@@ -241,4 +248,5 @@ func _registrar(canal: String, autor: String, time: int, texto: String, agora: f
 static func _publica(m: Dictionary) -> Dictionary:
 	var p := m.duplicate()
 	p.erase("para")
+	p.erase("todos")
 	return p

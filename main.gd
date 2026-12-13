@@ -2961,7 +2961,7 @@ func track_kill(t: Fighter, killer) -> void:
 		return
 	if killer != null and not first_blood:
 		first_blood = true
-		sfx.play("primeiro_sangue", -2.0)
+		IMPACTO.som_meu(self, "primeiro_sangue", -2.0)
 		if killer == P[0]:
 			add_st("primeiro_sangue")
 			fx.banner("PRIMEIRO SANGUE!", Color(1, 0.3, 0.3), 34, 1.2, 130.0)
@@ -5397,9 +5397,11 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		var hpw := bw * maxf(0.0, m.hp / m.maxhp)
 		var sw := minf(bw - hpw, bw * clampf(m.escudo / m.maxhp, 0.0, 1.0))
 		draw_rect(Rect2(a.x - bw * 0.5 + hpw, by, sw, 5.0), Color(0.45, 0.75, 1.0))
-	for k in range(3):
-		var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
-		draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
+	# cargas de frio: só aparecem quando há frio (antes ficavam 3 quadrados escuros sempre)
+	if m.cold > 0.0:
+		for k in range(3):
+			var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
+			draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 8.0, 8.0, 4.0), col)
 	# marcadores de buff de mapa (quadradinhos abaixo da barra)
 	var bi := 0
 	if m.buff_dano_t > 0.0:
@@ -5537,17 +5539,22 @@ func draw_aim(m: Fighter) -> void:
 	var IND := preload("res://interface/indicadores.gd")
 	match ind:
 		"linha":
-			var rng := float(S.get("alcance", 500.0))
+			# mesmos números do shoot()/spawn_proj(): alcance e raio com as cartas, e o projétil
+			# nasce 18 px à frente do pivô, então a ponta real fica em 18 + alcance (QC 2026-12-13, IND-1)
+			var rng := float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance"))
 			var rad := float(S.get("raio", 6.0))
 			if charging:
 				var p := m.ch / float(S.get("carga_max", 0.8))
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
-			var n: int = maxi(1, int(S.get("quantidade", 1)))
+			rad *= 1.0 + modv(m, "tamanho_projetil")
+			var n: int = maxi(1, int(S.get("quantidade", 1)) + int(modv(m, "projeteis")))
 			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
+			if spread <= 0.0 and n > 1:
+				spread = deg_to_rad(10.0 * (n - 1))
 			for i in range(n):
 				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
 				if int(S.get("quica", 0)) == 0:
-					IND.linha(self, o, a + off, rng, rad, col)
+					IND.linha(self, o, a + off, rng + 18.0, rad, col)
 				else:
 					var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
 					IND.caminho(self, preview_path(start, a + off, rng, int(S.get("quica", 0))), rad, col)

@@ -99,6 +99,25 @@ static func rodar(sim = null) -> Array:
 	var s2: Dictionary = c.sistema("combate", "Bia abateu Ana", J, t)
 	if not s2.ok or s2.msg.c != "combate" or s2.para.size() != 4:
 		falha.call("evento de combate não foi para todos")
+	# aviso privado (silenciado, jogador não encontrado) não vaza no histórico de quem entra
+	# depois nem empurra mensagens de verdade para fora (QC 2026-12-13, CH-2)
+	var n_antes: int = c.historico.size()
+	for i in range(30):
+		c.sistema("sistema", "Você está silenciado por 30 s.", J, t, [3])
+	if c.historico.size() != n_antes:
+		falha.call("aviso privado entrou no histórico do anfitrião")
+	for m in c.historico_para(4, 1):
+		if str(m.x).begins_with("Você está silenciado"):
+			falha.call("aviso privado de outro jogador vazou no histórico de quem entra")
+	var aviso: Dictionary = c.sistema("sistema", "Dani entrou na sala.", J, t)
+	var viu_aviso := false
+	for m in c.historico_para(4, 1):
+		if m.x == "Dani entrou na sala.":
+			viu_aviso = true
+		if m.has("todos") or m.has("para"):
+			falha.call("histórico público mostra campos internos")
+	if not aviso.ok or not viu_aviso:
+		falha.call("aviso para todos sumiu do histórico de quem entra")
 	if sim != null and sim.get("net") != null:
 		_testar_rede(sim.net, falha)
 	print("   chat: canais, antispam, filtro e histórico, ok = %s" % problemas.is_empty())
