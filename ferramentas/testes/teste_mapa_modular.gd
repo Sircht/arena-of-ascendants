@@ -99,6 +99,49 @@ static func rodar(sim) -> Array:
 			if base > 0.05 or forma == "":
 				continue
 			chao.append(r)
+		if pc.has("modelo"):
+			# peça modelada: cada vértice do GLB rente ao chão (y < 0,05) tem que estar dentro de
+			# uma colisão (folga 0,16 m) e cada colisão tem que ter chão desenhado (>= 60 por cento)
+			var arquivos: Array = [pc["modelo"]] + pc.get("variantes", [])
+			for arq in arquivos:
+				var pts := _pontos_chao(str(arq))
+				if pts.is_empty():
+					if not cols.is_empty():
+						falha.call("%s: modelo %s sem nada no chão (flutua?)" % [id, arq])
+					continue
+				if cols.is_empty():
+					if not str(pc.get("categoria", "")) in ["natureza", "decor", "mecanica"]:
+						falha.call("%s: modelo no chão sem colisão" % id)
+					continue
+				var rcs: Array = []
+				for c in cols:
+					rcs.append(Rect2(float(c[0]) - float(c[2]) * 0.5, float(c[1]) - float(c[3]) * 0.5, float(c[2]), float(c[3])))
+				var fora := 0
+				var caixas: Array = []
+				for r in rcs:
+					caixas.append(Rect2())
+				var tem: Array = []
+				tem.resize(rcs.size())
+				tem.fill(false)
+				for q in pts:
+					var achou := false
+					for k in range(rcs.size()):
+						if (rcs[k] as Rect2).grow(0.16).has_point(q):
+							achou = true
+							if not tem[k]:
+								caixas[k] = Rect2(q, Vector2.ZERO)
+								tem[k] = true
+							else:
+								caixas[k] = (caixas[k] as Rect2).expand(q)
+					if not achou:
+						fora += 1
+				if fora > 0:
+					falha.call("%s (%s): %d vértices no chão fora da colisão (dá para atravessar o desenho)" % [id, arq.get_file(), fora])
+				for k in range(rcs.size()):
+					var cob := (rcs[k] as Rect2).intersection(caixas[k]).get_area() if tem[k] else 0.0
+					if cob < (rcs[k] as Rect2).get_area() * 0.6:
+						falha.call("%s (%s): colisão %s sem desenho no chão (parede invisível)" % [id, arq.get_file(), (rcs[k] as Rect2).get_center()])
+			continue
 		if cols.is_empty():
 			continue   # sem colisão (moita, degraus): nada para conferir
 		for r in chao:
@@ -261,7 +304,7 @@ static func rodar(sim) -> Array:
 		var pc: Dictionary = kit["pecas"][inst["id"]]
 		if float(pc.get("altura", 0.0)) < m.ALTURA_VISAO:
 			continue
-		var tem_fade := false
+		var tem_fade := bool(pc.get("fade_modelo", false))
 		for parte in pc.get("partes", []):
 			if bool(parte.get("fade", false)):
 				tem_fade = true
@@ -318,6 +361,31 @@ static func rodar(sim) -> Array:
 	sim.remove_child(m)
 	m.free()
 	return problemas
+
+
+# pontos (x, z) dos vértices de um GLB com y < 0,05 m (o que encosta no chão)
+static func _pontos_chao(caminho: String) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if not ResourceLoader.exists(caminho):
+		return out
+	var cena: PackedScene = load(caminho)
+	var no := cena.instantiate()
+	var pilha: Array = [no]
+	while not pilha.is_empty():
+		var n: Node = pilha.pop_back()
+		pilha.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var tr := mi.transform
+		for i in range(mi.mesh.get_surface_count()):
+			var vs: PackedVector3Array = mi.mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+			for v in vs:
+				var w: Vector3 = tr * v
+				if w.y < 0.05:
+					out.append(Vector2(w.x, w.z))
+	no.free()
+	return out
 
 
 static func _conferir_largura_pontes(m, falha: Callable) -> void:

@@ -356,6 +356,18 @@ func _desenhar_peca(inst: Dictionary) -> void:
 	raiz.rotation_degrees.y = -float(inst["rot"])
 	add_child(raiz)
 	var com_fade: Array = []
+	if peca.has("modelo"):
+		# peça modelada (GLB do ferramentas/blender/kit_modular.py): uma malha só, materiais
+		# trocados pelos do mapa pelo nome; variante escolhida pela posição (sempre a mesma)
+		var caminho := str(peca["modelo"])
+		var vars: Array = peca.get("variantes", [])
+		if not vars.is_empty():
+			var k := int(absf(float(inst["x"]) * 7.0 + float(inst["z"]) * 13.0)) % (vars.size() + 1)
+			if k > 0:
+				caminho = str(vars[k - 1])
+		for mi in _instanciar_modelo(caminho, raiz):
+			if bool(peca.get("fade_modelo", false)):
+				com_fade.append(mi)
 	for parte in peca.get("partes", []):
 		for no in _parte(parte, raiz):
 			if bool(parte.get("fade", false)):
@@ -368,6 +380,36 @@ func _desenhar_peca(inst: Dictionary) -> void:
 			rect = Rect2(float(inst["x"]) - 0.5, float(inst["z"]) - 0.5, 1.0, 1.0)
 		var alt_vis := float((peca["tam"] as Array)[1])
 		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis, "alfa": 1.0})
+
+
+var _cenas := {}
+
+
+func _instanciar_modelo(caminho: String, raiz: Node3D) -> Array:
+	if not _cenas.has(caminho):
+		_cenas[caminho] = load(caminho) if ResourceLoader.exists(caminho) else null
+	var cena: PackedScene = _cenas[caminho]
+	if cena == null:
+		push_error("Mapa modular: modelo não encontrado: " + caminho)
+		return []
+	var no := cena.instantiate()
+	raiz.add_child(no)
+	var malhas: Array = []
+	var pilha: Array = [no]
+	while not pilha.is_empty():
+		var n: Node = pilha.pop_back()
+		pilha.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i in range(mi.mesh.get_surface_count()):
+			var orig := mi.mesh.surface_get_material(i)
+			var nome := orig.resource_name if orig != null else ""
+			if nome != "":
+				mi.set_surface_override_material(i, _mat(nome))
+		malhas.append(mi)
+	custo_malhas += malhas.size()
+	return malhas
 
 
 func _parte(parte: Dictionary, raiz: Node3D) -> Array:
@@ -552,37 +594,62 @@ func atualizar_fade(pos: Vector2, dt: float) -> void:
 
 
 func _aplicar_alfa(mi: MeshInstance3D, alfa: float) -> void:
+	# guarda os materiais opacos (override do nó ou de cada superfície) e troca por cópias
+	# transparentes enquanto a peça some; volta aos opacos compartilhados quando reaparece
+	var n_sup := mi.mesh.get_surface_count() if mi.mesh != null else 0
 	if alfa >= 1.0:
 		if mi.has_meta("mat_opaco"):
-			mi.material_override = mi.get_meta("mat_opaco")
+			var op: Array = mi.get_meta("mat_opaco")
+			mi.material_override = op[0]
+			for i in range(n_sup):
+				mi.set_surface_override_material(i, op[i + 1])
 			mi.remove_meta("mat_opaco")
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		return
 	if not mi.has_meta("mat_opaco"):
-		var opaco := mi.material_override as StandardMaterial3D
-		if opaco == null:
-			return
-		mi.set_meta("mat_opaco", opaco)
+		var op: Array = [mi.material_override]
+		for i in range(n_sup):
+			op.append(mi.get_surface_override_material(i))
+		mi.set_meta("mat_opaco", op)
 		if not mi.has_meta("mat_fade"):
-			var t := opaco.duplicate() as StandardMaterial3D
-			t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-			if t.next_pass != null:
-				t.next_pass = t.next_pass.duplicate()
-			mi.set_meta("mat_fade", t)
-		mi.material_override = mi.get_meta("mat_fade")
+			var tr: Array = []
+			for m in op:
+				tr.append(_copia_transparente(m))
+			mi.set_meta("mat_fade", tr)
+		var tr2: Array = mi.get_meta("mat_fade")
+		mi.material_override = tr2[0]
+		for i in range(n_sup):
+			mi.set_surface_override_material(i, tr2[i + 1])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var m := mi.material_override as StandardMaterial3D
-	m.albedo_color.a = alfa
-	if m.next_pass is ShaderMaterial:
-		(m.next_pass as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
+	for m in mi.get_meta("mat_fade"):
+		var sm := m as StandardMaterial3D
+		if sm == null:
+			continue
+		sm.albedo_color.a = alfa
+		if sm.next_pass is ShaderMaterial:
+			(sm.next_pass as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
+
+
+func _copia_transparente(m: Material) -> Material:
+	var sm := m as StandardMaterial3D
+	if sm == null:
+		return m
+	var t := sm.duplicate() as StandardMaterial3D
+	t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	if t.next_pass != null:
+		t.next_pass = t.next_pass.duplicate()
+	return t
 
 
 func alfa_de(no: Node) -> float:
 	var mi := no as MeshInstance3D
-	if mi == null or not mi.has_meta("mat_opaco"):
+	if mi == null or not mi.has_meta("mat_fade") or not mi.has_meta("mat_opaco"):
 		return 1.0
-	return (mi.material_override as StandardMaterial3D).albedo_color.a
+	for m in mi.get_meta("mat_fade"):
+		if m is StandardMaterial3D:
+			return (m as StandardMaterial3D).albedo_color.a
+	return 1.0
 
 
 func tapa(f: Dictionary, pos: Vector2) -> bool:
