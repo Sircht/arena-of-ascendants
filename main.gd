@@ -269,6 +269,9 @@ var chat_config_open := false
 var chat_slider_ativo := ""
 var chat_resize_ativo := ""
 var chat_ultima_atividade := 0.0
+var chat_historico_visto := false   # histórico antigo não vira aviso de mensagem nova
+var chat_aviso_msg := {}            # última mensagem de jogador com o chat fechado
+var chat_aviso_ate := 0.0           # quando o aviso de uma linha some
 var chat_tab := "geral"
 var chat_scroll := 0
 var chat_nao_lidas := {}
@@ -2125,8 +2128,10 @@ func chat_painel() -> Rect2:
 
 func open_chat(canal := "") -> void:
 	UICHAT.tocar(self)
-	if canal != "":
-		UICHAT.selecionar(self, canal)
+	chat_config_open = false
+	chat_aviso_msg = {}
+	chat_aviso_ate = 0.0
+	UICHAT.selecionar(self, canal if canal != "" else chat_tab)
 	chat_open = true
 	chat_scroll = 0
 	if P.size() > 0:
@@ -2140,6 +2145,11 @@ func open_chat(canal := "") -> void:
 
 func close_chat() -> void:
 	chat_open = false
+	chat_config_open = false
+	chat_slider_ativo = ""
+	chat_resize_ativo = ""
+	chat_aviso_msg = {}
+	chat_aviso_ate = 0.0
 	if le_chat != null:
 		le_chat.visible = false
 		le_chat.release_focus()
@@ -2152,7 +2162,7 @@ func _on_chat_submit(t: String) -> void:
 		if str(analise.get("erro", "")) != "":
 			net.add_chat("", str(analise["erro"]), "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
 			UICHAT.selecionar(self, "sistema")
-		close_chat()
+			le_chat.grab_focus()
 		return
 	var canal := str(analise["canal"])
 	var alvo := str(analise.get("alvo", ""))
@@ -4334,7 +4344,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
 			return
-		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and hub_tab == "cidade" and not chat_open:
+		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and hub_tab == "cidade" and not chat_open and not pause_open:
 			open_chat()
 			get_viewport().set_input_as_handled()
 			return

@@ -1,5 +1,7 @@
 extends RefCounted
 # CHAT COM ABAS estilo Albion, desenho próprio do Arena.
+# Fechado, some 100%: só o Enter abre o painel e o Esc fecha. Mensagem nova
+# de jogador vira um aviso curto de uma linha, sem painel nem abas.
 # Configurável pela engrenagem: abas visíveis, cor por canal, tamanho, opacidade,
 # posição, linhas do histórico, horário, prefixo e aviso de não lidas.
 # Tudo fica em g.settings (salvo por ui_pause.save_settings) e vale na hora.
@@ -31,7 +33,7 @@ const ALT_MAX := 320.0
 const PADRAO := {
 	"chat_tamanho": "normal", "chat_largura": 0, "chat_altura": 0,
 	"chat_fonte_pct": 100, "chat_opacidade": 0.9, "chat_posicao": "esquerda",
-	"chat_linhas": 7, "chat_fade_tempo": 8, "chat_fade_opacidade": 0.25, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
+	"chat_linhas": 7, "chat_fade_tempo": 0, "chat_fade_opacidade": 0.0, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
 	"chat_canais": ["geral", "equipe", "guild", "sussurro", "sistema", "combate"], "chat_cores": {},
 }
 
@@ -158,14 +160,44 @@ static func mensagens(g) -> Array:
 	return out
 
 
+const AVISO_SEGUNDOS := 4.0
+
+
+## Painel só existe aberto pelo Enter (ou com a configuração aberta a partir dele).
+static func visivel(g) -> bool:
+	return g != null and (bool(g.get("chat_open")) or bool(g.get("chat_config_open")))
+
+
+## Só conversa de jogador avisa fechado. Sistema e combate já têm HUD e feed próprios.
+static func deve_avisar(canal: String) -> bool:
+	return canal in ["geral", "equipe", "guild", "sussurro"]
+
+
+static func aviso_alpha(restante: float) -> float:
+	return clampf(restante / 0.6, 0.0, 1.0)
+
+
 static func atualizar_nao_lidas(g) -> void:
+	var maior := 0
+	for m in g.net.chat_msgs:
+		maior = maxi(maior, int(m.get("id", 0)))
+	# primeira leitura e troca de histórico não viram aviso: é passado, não mensagem nova
+	if not bool(g.get("chat_historico_visto")) or maior < int(g.chat_ultimo_id):
+		g.chat_historico_visto = true
+		g.chat_ultimo_id = maior
+		g.chat_aviso_msg = {}
+		g.chat_aviso_ate = 0.0
+		return
 	for m in g.net.chat_msgs:
 		var id := int(m.get("id", 0))
 		if id > g.chat_ultimo_id:
-			tocar(g)
 			var canal := str(m.get("c", "geral"))
-			if canal != g.chat_tab and canal in canais_visiveis(g):
+			if not visivel(g) and canal in canais_visiveis(g):
 				g.chat_nao_lidas[canal] = int(g.chat_nao_lidas.get(canal, 0)) + 1
+				var autor := str(m.get("a", ""))
+				if deve_avisar(canal) and autor != "" and autor != str(g.get("f_name")) and autor != "Você":
+					g.chat_aviso_msg = m.duplicate()
+					g.chat_aviso_ate = Time.get_ticks_msec() / 1000.0 + AVISO_SEGUNDOS
 			g.chat_ultimo_id = maxi(g.chat_ultimo_id, id)
 
 
@@ -247,7 +279,7 @@ static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
 static func config_rect(painel: Rect2) -> Rect2:
 	var w := minf(430.0, painel.size.x + 26.0)
 	var x := clampf(painel.position.x, 8.0, 952.0 - w)
-	var h := 355.0
+	var h := 309.0
 	var y := maxf(8.0, painel.position.y - h - 8.0)
 	return Rect2(x, y, w, h)
 
@@ -255,8 +287,7 @@ static func config_rect(painel: Rect2) -> Rect2:
 static func _linhas_config() -> Array:
 	return [
 		["tamanho", "Tamanho"], ["fonte", "Fonte"], ["opacidade", "Opacidade"], ["posicao", "Posição"],
-		["linhas", "Linhas do histórico"], ["fade_tempo", "Fade ocioso (tempo)"],
-		["fade_opacidade", "Fade ocioso (opacidade)"], ["horario", "Mostrar horário"],
+		["linhas", "Linhas do histórico"], ["horario", "Mostrar horário"],
 		["prefixo", "Prefixo do canal"], ["nao_lidas", "Aviso de não lidas"],
 	]
 
@@ -511,28 +542,43 @@ static func tocar(g) -> void:
 		g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0
 
 
-## 1 = visível, cai até a opacidade ociosa depois do tempo, com 1 s de transição suave.
-static func fator_fade(tempo_s: int, opacidade_ociosa: float, decorrido: float, ativo: bool) -> float:
-	if ativo or tempo_s <= 0 or decorrido <= float(tempo_s):
-		return 1.0
-	var k := clampf(decorrido - float(tempo_s), 0.0, 1.0)
-	return lerpf(1.0, clampf(opacidade_ociosa, 0.0, 0.9), k)
+## Compatível com os testes antigos: fechado é 0, aberto é 1. Sem meio-termo e sem hover.
+static func fator_fade(_tempo_s: int, _opacidade_ociosa: float, _decorrido: float, ativo: bool) -> float:
+	return 1.0 if ativo else 0.0
 
 
-static func fator_atual(g, painel: Rect2, mp: Vector2) -> float:
-	var ativo: bool = g.chat_open or g.chat_config_open or str(g.get("chat_resize_ativo")) != "" \
-		or str(g.get("chat_slider_ativo")) != "" or painel.grow(8).has_point(mp)
-	if ativo:
-		tocar(g)
-		return 1.0
+static func fator_atual(g, _painel: Rect2, _mp: Vector2) -> float:
+	return 1.0 if visivel(g) else 0.0
+
+
+## Aviso discreto de mensagem nova: uma linha só, sem painel, abas ou campo.
+static func desenhar_aviso(g, painel: Rect2) -> void:
+	var msg: Dictionary = g.get("chat_aviso_msg") if g.get("chat_aviso_msg") is Dictionary else {}
+	var restante := float(g.get("chat_aviso_ate")) - Time.get_ticks_msec() / 1000.0
+	if msg.is_empty() or restante <= 0.0:
+		return
+	# na praça o log da cidade já é o aviso discreto, não duplica
+	if str(g.get("state")) == "hub" and str(g.get("hub_tab")) == "cidade" and not bool(g.get("lan_open")):
+		return
 	var c := cfg(g)
-	var decorrido := Time.get_ticks_msec() / 1000.0 - float(g.get("chat_ultima_atividade"))
-	return fator_fade(int(c.chat_fade_tempo), float(c.chat_fade_opacidade), decorrido, false)
+	var alfa := aviso_alpha(restante)
+	var w := minf(painel.size.x, 430.0)
+	var x := painel.position.x if _ancorado_esquerda(g, painel) else painel.end.x - w
+	var r := Rect2(x, painel.end.y - 24.0, w, 22.0)
+	var canal := str(msg.get("c", "geral"))
+	g.draw_rect(r, Color(0.025, 0.03, 0.045, 0.62 * alfa))
+	g.draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(cor(g, canal), alfa))
+	UI.text(g, linha(msg, c.chat_prefixo, c.chat_horario), Vector2(r.position.x + 9.0, r.position.y + 15.0),
+		fonte(g), Color(cor(g, canal), alfa), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16.0, true)
 
 
 # ---------------------------------------------------------------- desenho
 static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	atualizar_nao_lidas(g)
+	if not visivel(g):
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		desenhar_aviso(g, painel)
+		return
 	var c := cfg(g)
 	var visiveis := canais_visiveis(g)
 	if not g.chat_tab in visiveis:
@@ -617,6 +663,8 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 
 
 static func clique(g, painel: Rect2, mp: Vector2) -> bool:
+	if not visivel(g):
+		return false
 	var zona := zona_resize(g, painel, mp)
 	if zona != "" and not g.chat_config_open:
 		g.chat_resize_ativo = zona
@@ -642,7 +690,7 @@ static func clique(g, painel: Rect2, mp: Vector2) -> bool:
 
 
 static func roda(g, painel: Rect2, mp: Vector2, direcao: int) -> bool:
-	if not painel.has_point(mp):
+	if not visivel(g) or not painel.has_point(mp):
 		return false
 	g.chat_scroll = maxi(0, g.chat_scroll + direcao)
 	return true

@@ -178,19 +178,61 @@ static func rodar(sim = null) -> Array:
 		falha.call("canto de dentro não virou zona de resize")
 	if UICHAT.zona_resize({"settings": {"chat_posicao": "direita"}}, painel_d, Vector2(painel_d.position.x, painel_d.position.y + 60)) != "lado":
 		falha.call("borda de dentro direita não virou zona de resize")
-	# fade ocioso: limites, nunca, transição e volta ao ficar ativo
-	var cfg_f := UICHAT.cfg({"settings": {"chat_fade_tempo": 999, "chat_fade_opacidade": 2.0}})
-	if cfg_f.chat_fade_tempo != 30 or cfg_f.chat_fade_opacidade != 0.9:
-		falha.call("fade ocioso não limitou tempo/opacidade")
-	if UICHAT.fator_fade(0, 0.0, 999.0, false) != 1.0:
-		falha.call("fade Nunca sumiu")
-	if UICHAT.fator_fade(8, 0.25, 8.0, false) != 1.0 or UICHAT.fator_fade(8, 0.25, 9.0, false) != 0.25:
-		falha.call("fade ocioso fora da curva")
-	var meio := UICHAT.fator_fade(8, 0.25, 8.5, false)
-	if meio <= 0.25 or meio >= 1.0:
-		falha.call("fade ocioso sem transição suave")
-	if UICHAT.fator_fade(8, 0.0, 99.0, true) != 1.0:
-		falha.call("fade não voltou ao ficar ativo")
+	# fechado some 100%: sem fade parcial, sem hover, só Enter abre e Esc fecha
+	if UICHAT.visivel({"chat_open": false, "chat_config_open": false}):
+		falha.call("chat fechado continuou visível")
+	if not UICHAT.visivel({"chat_open": true, "chat_config_open": false}):
+		falha.call("chat aberto pelo Enter não ficou visível")
+	if UICHAT.fator_fade(0, 0.9, 0.0, false) != 0.0 or UICHAT.fator_fade(30, 0.9, 999.0, false) != 0.0:
+		falha.call("chat fechado não sumiu 100%")
+	if UICHAT.fator_fade(0, 0.0, 999.0, true) != 1.0:
+		falha.call("chat aberto não voltou 100%")
+	if UICHAT.clique({"chat_open": false, "chat_config_open": false, "settings": {}}, painel_e, painel_e.get_center()):
+		falha.call("chat fechado consumiu clique invisível")
+	if UICHAT.roda({"chat_open": false, "chat_config_open": false, "chat_scroll": 0}, painel_e, painel_e.get_center(), 1):
+		falha.call("chat fechado consumiu roda invisível")
+	for canal in ["geral", "equipe", "guild", "sussurro"]:
+		if not UICHAT.deve_avisar(canal):
+			falha.call("mensagem de jogador não avisaria fechado: " + canal)
+	for canal in ["sistema", "combate"]:
+		if UICHAT.deve_avisar(canal):
+			falha.call("canal automático poluiria fechado: " + canal)
+	if UICHAT.aviso_alpha(4.0) != 1.0 or UICHAT.aviso_alpha(0.3) != 0.5 or UICHAT.aviso_alpha(0.0) != 0.0:
+		falha.call("aviso discreto fora da curva")
+	if sim != null and sim.get("net") != null:
+		var guarda_chat := [sim.chat_open, sim.chat_config_open, sim.chat_tab, sim.chat_ultimo_id,
+			sim.chat_nao_lidas.duplicate(), sim.chat_historico_visto, sim.chat_aviso_msg.duplicate(),
+			sim.chat_aviso_ate, sim.net.chat_msgs.duplicate(true), sim.f_name]
+		sim.chat_open = false
+		sim.chat_config_open = false
+		sim.chat_tab = "geral"
+		sim.chat_nao_lidas = {}
+		sim.chat_historico_visto = false
+		sim.chat_aviso_msg = {}
+		sim.chat_aviso_ate = 0.0
+		sim.f_name = "Saint"
+		sim.net.chat_msgs = [{"id": 10, "c": "equipe", "a": "Mira", "x": "histórico antigo"}]
+		UICHAT.atualizar_nao_lidas(sim)
+		if not sim.chat_aviso_msg.is_empty() or not sim.chat_nao_lidas.is_empty():
+			falha.call("histórico antigo virou aviso ou não lida")
+		sim.net.chat_msgs.append({"id": 11, "c": "equipe", "a": "Mira", "x": "cobre a ponte"})
+		UICHAT.atualizar_nao_lidas(sim)
+		if str(sim.chat_aviso_msg.get("x", "")) != "cobre a ponte" or int(sim.chat_nao_lidas.get("equipe", 0)) != 1:
+			falha.call("mensagem nova fechada não virou aviso discreto e não lida")
+		sim.net.chat_msgs.append({"id": 12, "c": "combate", "a": "", "x": "Mira abateu Caio"})
+		UICHAT.atualizar_nao_lidas(sim)
+		if str(sim.chat_aviso_msg.get("x", "")) != "cobre a ponte":
+			falha.call("combate substituiu aviso de jogador")
+		sim.chat_open = guarda_chat[0]
+		sim.chat_config_open = guarda_chat[1]
+		sim.chat_tab = guarda_chat[2]
+		sim.chat_ultimo_id = guarda_chat[3]
+		sim.chat_nao_lidas = guarda_chat[4]
+		sim.chat_historico_visto = guarda_chat[5]
+		sim.chat_aviso_msg = guarda_chat[6]
+		sim.chat_aviso_ate = guarda_chat[7]
+		sim.net.chat_msgs = guarda_chat[8]
+		sim.f_name = guarda_chat[9]
 	# quininha não fica embaixo da engrenagem em nenhum dos lados
 	if UICHAT.engrenagem_rect(painel_e, true).end.x > painel_e.end.x - 24.0:
 		falha.call("engrenagem cobriu a quininha da esquerda")
