@@ -1950,11 +1950,37 @@ func near_player(a, b = null) -> bool:
 	return mode == "1x1" or a == P[0] or b == P[0]
 
 # atenuação de som pela distância até o jogador (no 3x3 tem muita coisa acontecendo)
+# Som por distância: dB pela distância (m) até o seu herói, curva em data/audio.json.
+# Longe demais (corte_m) devolve SOM_MUDO e o sfx.gd nem toca o som.
+const SOM_MUDO := -80.0
+var _audio_cfg := {}
+
+
+func audio_cfg() -> Dictionary:
+	if _audio_cfg.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/audio.json")) if FileAccess.file_exists("res://data/audio.json") else null
+		_audio_cfg = d if d is Dictionary else {"distancia": {}}
+	return _audio_cfg
+
+
+static func db_por_metros(d_m: float, cfg: Dictionary) -> float:
+	var pontos: Array = cfg.get("pontos_m", [[3.0, 0.0], [8.0, -6.0], [13.0, -14.0], [20.0, -24.0]])
+	if d_m >= float(cfg.get("corte_m", 26.0)):
+		return SOM_MUDO
+	if pontos.is_empty() or d_m <= float(pontos[0][0]):
+		return float(pontos[0][1]) if not pontos.is_empty() else 0.0
+	for i in range(1, pontos.size()):
+		var a: Array = pontos[i - 1]
+		var b: Array = pontos[i]
+		if d_m <= float(b[0]):
+			return lerpf(float(a[1]), float(b[1]), (d_m - float(a[0])) / maxf(0.001, float(b[0]) - float(a[0])))
+	return float(pontos[pontos.size() - 1][1])
+
+
 func dist_db(x: float, y: float) -> float:
-	if mode == "1x1" or P.is_empty():
+	if P.is_empty():
 		return 0.0
-	var d := hyp(x - P[0].x, y - P[0].y)
-	return -clampf((d - 220.0) / 600.0, 0.0, 1.0) * 14.0
+	return db_por_metros(hyp(x - P[0].x, y - P[0].y) / 24.0, audio_cfg().get("distancia", {}))
 
 
 func style_le(le: LineEdit, size: int, bg: bool) -> void:

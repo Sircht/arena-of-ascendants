@@ -1,0 +1,45 @@
+extends RefCounted
+# SOM POR DISTÂNCIA (main.gd dist_db + data/audio.json + mundo/sfx.gd).
+# Confere a curva (perto cheio, borda da tela bem mais baixo, longe mudo), que ela só desce,
+# que vale no 1x1 também e que som mudo não gasta voz do pool. Devolve a lista de problemas.
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Áudio: " + s)
+	var cfg: Dictionary = sim.audio_cfg().get("distancia", {})
+	var esperado := {0.0: 0.0, 3.0: 0.0, 8.0: -6.0, 13.0: -14.0, 20.0: -24.0}
+	for d in esperado:
+		var v: float = sim.db_por_metros(d, cfg)
+		if absf(v - esperado[d]) > 0.01:
+			falha.call("a %.0f m deu %.1f dB, esperado %.1f" % [d, v, esperado[d]])
+	var ant := 1.0
+	for i in 260:
+		var v: float = sim.db_por_metros(i * 0.1, cfg)
+		if v > ant + 0.0001:
+			falha.call("volume subiu com a distância em %.1f m" % (i * 0.1))
+			break
+		ant = v
+	if sim.db_por_metros(26.0, cfg) > -60.0:
+		falha.call("som a 26 m ainda toca")
+	# 1x1 também atenua (antes o 1x1 ficava sempre em 0 dB)
+	var modo_antes: String = sim.mode
+	sim.mode = "1x1"
+	if not sim.P.is_empty():
+		var p0 = sim.P[0]
+		if sim.dist_db(p0.x + 13.0 * 24.0, p0.y) > -13.0:
+			falha.call("no 1x1 o som a 13 m não abaixou")
+	sim.mode = modo_antes
+	# som mudo não gasta voz
+	var sfx = load("res://mundo/sfx.gd").new()
+	sim.add_child(sfx)
+	sfx.enabled = true
+	var idx0: int = sfx.idx
+	sfx.bias = -80.0
+	sfx.play("hit")
+	if sfx.idx != idx0:
+		falha.call("som mudo (longe) gastou uma voz do pool")
+	sfx.bias = 0.0
+	sim.remove_child(sfx)
+	sfx.free()
+	print("   audio: curva 0/-6/-14/-24 dB em 3/8/13/20 m, mudo a partir de 26 m, ok = %s" % problemas.is_empty())
+	return problemas
