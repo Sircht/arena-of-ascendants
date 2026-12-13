@@ -150,6 +150,8 @@ const ILHA_SPAWNS := [
 	[-4.0, 25.5],
 ]
 
+static var _chao_cache: Image
+static var _bussola_cache: Image
 var pontes_m: Array = []     # [x, z] de cada ponte (metros), calculado dos canais
 var trechos_canal: Array = []  # Rect2 (metros) de cada trecho de água
 
@@ -225,10 +227,40 @@ func _bioma(x: float, z: float) -> int:
 
 
 # ------------------------------------------------------------------ construção
-func construir() -> void:
-	_ambiente()   # chama _nuvens_e_poeira (trocada abaixo pelo vazio da ilha)
-	_chao_unificado()
+func construir_async() -> void:
+	var _t0 := Time.get_ticks_msec()
+	_ambiente()
+	print("[loading-mapa] ambiente: %d ms" % (Time.get_ticks_msec() - _t0))
+	await get_tree().process_frame
+	_t0 = Time.get_ticks_msec()
+	await _chao_unificado_async()
+	print("[loading-mapa] chao: %d ms" % (Time.get_ticks_msec() - _t0))
+	await get_tree().process_frame
+	_t0 = Time.get_ticks_msec()
 	_agua_e_pontes()
+	print("[loading-mapa] agua: %d ms" % (Time.get_ticks_msec() - _t0))
+	_t0 = Time.get_ticks_msec()
+	for sol in solidos:
+		if str(sol[5]) != "canal":
+			_solido(sol)
+	for prop in props:
+		_prop(float(prop[0]), float(prop[1]), str(prop[2]))
+	for m in moitas:
+		_moita(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
+	print("[loading-mapa] solidos_props_moitas: %d ms" % (Time.get_ticks_msec() - _t0))
+
+
+func construir() -> void:
+	var _t0 := Time.get_ticks_msec()
+	_ambiente()   # chama _nuvens_e_poeira (trocada abaixo pelo vazio da ilha)
+	print("[loading-mapa] ambiente: %d ms" % (Time.get_ticks_msec() - _t0))
+	_t0 = Time.get_ticks_msec()
+	_chao_unificado()
+	print("[loading-mapa] chao: %d ms" % (Time.get_ticks_msec() - _t0))
+	_t0 = Time.get_ticks_msec()
+	_agua_e_pontes()
+	print("[loading-mapa] agua: %d ms" % (Time.get_ticks_msec() - _t0))
+	_t0 = Time.get_ticks_msec()
 	for s in solidos:
 		if str(s[5]) != "canal":
 			_solido(s)
@@ -236,6 +268,7 @@ func construir() -> void:
 		_prop(float(p[0]), float(p[1]), str(p[2]))
 	for m in moitas:
 		_moita(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
+	print("[loading-mapa] solidos_props_moitas: %d ms" % (Time.get_ticks_msec() - _t0))
 
 
 # chão pintado por bioma, escuro e pouco saturado (o que é jogo fica saturado).
@@ -246,96 +279,155 @@ func construir() -> void:
 # de bronze discretos (antes: amarelo saturado competindo com os heróis).
 # Fora da ilha e nos canais o chão é transparente (água ou vazio).
 func _chao_unificado() -> void:
-	var w := 1584   # 24 px por metro, mesma densidade da simulacao
+	var w := 1584
 	var h := 1296
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var marmore := _imagem_importada("marmore_chao")
-	var cores := [Color(0.62, 0.58, 0.5), Color(0.2, 0.3, 0.18), Color(0.48, 0.56, 0.62),
-		Color(0.55, 0.42, 0.28), Color(0.23, 0.2, 0.2)]
-	# retangulos de vazio precomputados: chamar _no_vazio por pixel varria
-	# todos os solidos 2 milhoes de vezes e travava a abertura do mapa
-	var vazios: Array = []
-	for sol in ILHA_SOLIDOS:
-		if str(sol[5]) == "vazio":
-			vazios.append(Rect2(float(sol[0]) - float(sol[2]) * 0.5,
-				float(sol[1]) - float(sol[3]) * 0.5, float(sol[2]), float(sol[3])))
-	# ruido em grade grossa de 6 px com consulta direta: pintar 2 milhoes de
-	# pixels chamando _ruido 4 vezes por pixel travava a abertura do mapa
-	var gw := w / 6 + 1
-	var gh := h / 6 + 1
-	var grade: Array = []
-	for gy in range(gh):
-		for gx in range(gw):
-			var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
-			var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
-			grade.append(Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9),
-				_ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47)))
-	for py in range(h):
-		for px in range(w):
-			var mx := (float(px) / w - 0.5) * ILHA_LARG
+	var img: Image
+	if _chao_cache != null:
+		img = _chao_cache
+	else:
+		var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
+		var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
+		var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
+		var vazios: Array = []
+		for sol in ILHA_SOLIDOS:
+			if str(sol[5]) == "vazio":
+				vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
+		var gw := w / 6 + 1
+		var gh := h / 6 + 1
+		var grade := PackedVector4Array()
+		grade.resize(gw * gh)
+		var gi := 0
+		for gy in range(gh):
+			for gx in range(gw):
+				var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
+				var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
+				grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
+				gi += 1
+		var agua := PackedByteArray()
+		agua.resize(w * h)
+		for r in trechos_canal:
+			var rr := r as Rect2
+			var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+			var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+			var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+			var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+			for yy in range(y0, y1 + 1):
+				var base := yy * w
+				for xx in range(x0, x1 + 1):
+					agua[base + xx] = 1
+		var dados := PackedByteArray()
+		dados.resize(w * h * 4)
+		var idx := 0
+		var pidx := 0
+		for py in range(h):
 			var mz := (float(py) / h - 0.5) * ILHA_PROF
-			var g: Vector4 = grade[(py / 6) * gw + px / 6]
-			var bx := mx + (g.x - 0.5) * 1.4
-			var bz := mz + (g.y - 0.5) * 1.4
-			var fora := false
-			for r in vazios:
-				if (r as Rect2).has_point(Vector2(bx, bz)):
-					fora = true
-					break
-			if fora or _na_agua(mx, mz):
-				img.set_pixel(px, py, Color(0, 0, 0, 0))
-				continue
-			var n := g.z
-			var n2 := g.w
-			var b := _bioma(mx + (n - 0.5) * 4.0, mz + (n2 - 0.5) * 4.0)
-			var cor: Color = cores[b]
-			cor = cor.darkened(n * 0.14 + n2 * 0.07)
-			match b:
-				0:
-					# marmore pintado na densidade unica de 24 texels por
-					# metro: base creme, veios finos de ruido e juntas. Amostrar
-					# a foto do tar nessa densidade virava laje gigante palida.
-					cor = Color(0.52, 0.5, 0.45).darkened(n * 0.1 + n2 * 0.05)
-					if n2 > 0.88:
-						cor = cor.darkened(0.1)   # mancha mineral do marmore
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
-						cor = cor.darkened(0.2)
-					# filete de bronze fosco a cada 6 m: identidade sem gritar
-					if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
-						cor = cor.lerp(Color(0.6, 0.47, 0.26), 0.55)
-					# caminhos cardeais um tom acima, guiando o olho às pontes
-					if absf(mx) < 1.7 or absf(mz) < 1.7:
-						cor = cor.lightened(0.07)
-				1:
-					if n2 > 0.72:
-						cor = cor.lightened(0.16)   # clareiras e pedrinhas do bosque
-					if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
-						cor = Color(0.42, 0.38, 0.3)   # trilha de pedra apagada
-				2:
-					if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
-						cor = Color(0.72, 0.8, 0.86)   # fenda clara do gelo
-					if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
-						cor = cor.darkened(0.12)
-				3:
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
-						cor = cor.darkened(0.24)   # junta da cantaria das ruínas
-				4:
-					if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
-						cor = cor.darkened(0.3)   # laje de basalto da forja
-					if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
-						cor = Color(0.8, 0.34, 0.1)   # fenda de lava contida
-			# Santuário: mármore um tom acima do templo, anéis de bronze fosco
-			# finos e apagados (intensidade cerca de 60 por cento menor que o
-			# amarelo saturado anterior, sem apagar a leitura da praça)
-			var d := Vector2(mx, mz).length()
-			if d < 8.0:
-				cor = Color(0.58, 0.55, 0.5).darkened(n * 0.07 + n2 * 0.04)
-				if n2 > 0.9:
-					cor = cor.darkened(0.08)
-			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
-				cor = cor.lerp(Color(0.5, 0.4, 0.24), 0.38)
-			img.set_pixel(px, py, cor)
-	img.generate_mipmaps()
+			var linha_grade := (py / 6) * gw
+			for px in range(w):
+				if agua[pidx] == 1:
+					idx += 4
+					pidx += 1
+					continue
+				var mx := (float(px) / w - 0.5) * ILHA_LARG
+				var g: Vector4 = grade[linha_grade + px / 6]
+				var bx := mx + (g.x - 0.5) * 1.4
+				var bz := mz + (g.y - 0.5) * 1.4
+				var fora := false
+				for v in vazios:
+					if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
+						fora = true
+						break
+				if fora:
+					idx += 4
+					pidx += 1
+					continue
+				var n := g.z
+				var n2 := g.w
+				var bmx := mx + (n - 0.5) * 4.0
+				var bmz := mz + (n2 - 0.5) * 4.0
+				var b := 0
+				if absf(bmx) >= 15.0:
+					b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
+				var esc := 1.0 - (n * 0.14 + n2 * 0.07)
+				var r: float = cores_r[b] * esc
+				var gg: float = cores_g[b] * esc
+				var bb: float = cores_b[b] * esc
+				match b:
+					0:
+						esc = 1.0 - (n * 0.1 + n2 * 0.05)
+						r = 0.52 * esc
+						gg = 0.5 * esc
+						bb = 0.45 * esc
+						if n2 > 0.88:
+							r *= 0.9
+							gg *= 0.9
+							bb *= 0.9
+						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
+							r *= 0.8
+							gg *= 0.8
+							bb *= 0.8
+						if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
+							r = lerpf(r, 0.6, 0.55)
+							gg = lerpf(gg, 0.47, 0.55)
+							bb = lerpf(bb, 0.26, 0.55)
+						if absf(mx) < 1.7 or absf(mz) < 1.7:
+							r += (1.0 - r) * 0.07
+							gg += (1.0 - gg) * 0.07
+							bb += (1.0 - bb) * 0.07
+					1:
+						if n2 > 0.72:
+							r += (1.0 - r) * 0.16
+							gg += (1.0 - gg) * 0.16
+							bb += (1.0 - bb) * 0.16
+						if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
+							r = 0.42
+							gg = 0.38
+							bb = 0.3
+					2:
+						if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
+							r = 0.72
+							gg = 0.8
+							bb = 0.86
+						if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
+							r *= 0.88
+							gg *= 0.88
+							bb *= 0.88
+					3:
+						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
+							r *= 0.76
+							gg *= 0.76
+							bb *= 0.76
+					4:
+						if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
+							r *= 0.7
+							gg *= 0.7
+							bb *= 0.7
+						if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
+							r = 0.8
+							gg = 0.34
+							bb = 0.1
+				var d := sqrt(mx * mx + mz * mz)
+				if d < 8.0:
+					esc = 1.0 - (n * 0.07 + n2 * 0.04)
+					r = 0.58 * esc
+					gg = 0.55 * esc
+					bb = 0.5 * esc
+					if n2 > 0.9:
+						r *= 0.92
+						gg *= 0.92
+						bb *= 0.92
+				if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
+					r = lerpf(r, 0.5, 0.38)
+					gg = lerpf(gg, 0.4, 0.38)
+					bb = lerpf(bb, 0.24, 0.38)
+				dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
+				dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
+				dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
+				dados[idx + 3] = 255
+				idx += 4
+				pidx += 1
+		img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
+		img.generate_mipmaps()
+		_chao_cache = img
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
@@ -351,6 +443,172 @@ func _chao_unificado() -> void:
 	add_child(mi)
 	_bussola_santuario()
 
+func _chao_unificado_async() -> void:
+	var w := 1584
+	var h := 1296
+	var img: Image
+	if _chao_cache != null:
+		img = _chao_cache
+	else:
+		var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
+		var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
+		var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
+		var vazios: Array = []
+		for sol in ILHA_SOLIDOS:
+			if str(sol[5]) == "vazio":
+				vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
+		var gw := w / 6 + 1
+		var gh := h / 6 + 1
+		var grade := PackedVector4Array()
+		grade.resize(gw * gh)
+		var gi := 0
+		for gy in range(gh):
+			for gx in range(gw):
+				var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
+				var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
+				grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
+				gi += 1
+		var agua := PackedByteArray()
+		agua.resize(w * h)
+		for r in trechos_canal:
+			var rr := r as Rect2
+			var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+			var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
+			var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+			var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
+			for yy in range(y0, y1 + 1):
+				var base := yy * w
+				for xx in range(x0, x1 + 1):
+					agua[base + xx] = 1
+		var dados := PackedByteArray()
+		dados.resize(w * h * 4)
+		var idx := 0
+		var pidx := 0
+		for py in range(h):
+			if py % 96 == 95:
+				await get_tree().process_frame
+			var mz := (float(py) / h - 0.5) * ILHA_PROF
+			var linha_grade := (py / 6) * gw
+			for px in range(w):
+				if agua[pidx] == 1:
+					idx += 4
+					pidx += 1
+					continue
+				var mx := (float(px) / w - 0.5) * ILHA_LARG
+				var g: Vector4 = grade[linha_grade + px / 6]
+				var bx := mx + (g.x - 0.5) * 1.4
+				var bz := mz + (g.y - 0.5) * 1.4
+				var fora := false
+				for v in vazios:
+					if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
+						fora = true
+						break
+				if fora:
+					idx += 4
+					pidx += 1
+					continue
+				var n := g.z
+				var n2 := g.w
+				var bmx := mx + (n - 0.5) * 4.0
+				var bmz := mz + (n2 - 0.5) * 4.0
+				var b := 0
+				if absf(bmx) >= 15.0:
+					b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
+				var esc := 1.0 - (n * 0.14 + n2 * 0.07)
+				var r: float = cores_r[b] * esc
+				var gg: float = cores_g[b] * esc
+				var bb: float = cores_b[b] * esc
+				match b:
+					0:
+						esc = 1.0 - (n * 0.1 + n2 * 0.05)
+						r = 0.52 * esc
+						gg = 0.5 * esc
+						bb = 0.45 * esc
+						if n2 > 0.88:
+							r *= 0.9
+							gg *= 0.9
+							bb *= 0.9
+						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
+							r *= 0.8
+							gg *= 0.8
+							bb *= 0.8
+						if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
+							r = lerpf(r, 0.6, 0.55)
+							gg = lerpf(gg, 0.47, 0.55)
+							bb = lerpf(bb, 0.26, 0.55)
+						if absf(mx) < 1.7 or absf(mz) < 1.7:
+							r += (1.0 - r) * 0.07
+							gg += (1.0 - gg) * 0.07
+							bb += (1.0 - bb) * 0.07
+					1:
+						if n2 > 0.72:
+							r += (1.0 - r) * 0.16
+							gg += (1.0 - gg) * 0.16
+							bb += (1.0 - bb) * 0.16
+						if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
+							r = 0.42
+							gg = 0.38
+							bb = 0.3
+					2:
+						if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
+							r = 0.72
+							gg = 0.8
+							bb = 0.86
+						if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
+							r *= 0.88
+							gg *= 0.88
+							bb *= 0.88
+					3:
+						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
+							r *= 0.76
+							gg *= 0.76
+							bb *= 0.76
+					4:
+						if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
+							r *= 0.7
+							gg *= 0.7
+							bb *= 0.7
+						if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
+							r = 0.8
+							gg = 0.34
+							bb = 0.1
+				var d := sqrt(mx * mx + mz * mz)
+				if d < 8.0:
+					esc = 1.0 - (n * 0.07 + n2 * 0.04)
+					r = 0.58 * esc
+					gg = 0.55 * esc
+					bb = 0.5 * esc
+					if n2 > 0.9:
+						r *= 0.92
+						gg *= 0.92
+						bb *= 0.92
+				if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
+					r = lerpf(r, 0.5, 0.38)
+					gg = lerpf(gg, 0.4, 0.38)
+					bb = lerpf(bb, 0.24, 0.38)
+				dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
+				dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
+				dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
+				dados[idx + 3] = 255
+				idx += 4
+				pidx += 1
+		img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
+		img.generate_mipmaps()
+		_chao_cache = img
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.roughness = 0.94
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(ILHA_LARG, ILHA_PROF)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(0, 0.02, 0)
+	add_child(mi)
+	_bussola_santuario()
 
 # bússola celestial do tar como medalhão do Santuário, recortada em círculo
 # e apagada para assentar no mármore sem competir com os heróis
@@ -358,16 +616,23 @@ func _bussola_santuario() -> void:
 	var fonte := _imagem_importada("bussola")
 	if fonte == null:
 		return
-	var img := fonte.duplicate() as Image
-	img.convert(Image.FORMAT_RGBA8)
-	var n := img.get_width()
-	for y in range(n):
-		for x in range(n):
-			var d := Vector2(float(x) / n - 0.5, float(y) / n - 0.5).length()
-			var c := img.get_pixel(x, y)
-			c.a = clampf((0.5 - d) * 24.0, 0.0, 1.0)
-			img.set_pixel(x, y, c)
-	img.generate_mipmaps()
+	var img: Image
+	if _bussola_cache != null:
+		img = _bussola_cache
+	else:
+		img = fonte.duplicate() as Image
+		img.convert(Image.FORMAT_RGBA8)
+		var n := img.get_width()
+		var dados := img.get_data()
+		for y in range(n):
+			var dy := float(y) / n - 0.5
+			for x in range(n):
+				var dx := float(x) / n - 0.5
+				var d := sqrt(dx * dx + dy * dy)
+				dados[(y * n + x) * 4 + 3] = int(clampf((0.5 - d) * 24.0, 0.0, 1.0) * 255.0)
+		img = Image.create_from_data(n, img.get_height(), false, Image.FORMAT_RGBA8, dados)
+		img.generate_mipmaps()
+		_bussola_cache = img
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = ImageTexture.create_from_image(img)
 	mat.albedo_color = Color(0.48, 0.46, 0.43)

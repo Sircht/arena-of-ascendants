@@ -371,13 +371,16 @@ func _ready() -> void:
 	add_child(net)
 	fx = FX.new()
 	setup_cursors()
-	bg_tex = load("res://assets/arena/ilha.png")
-	CH.clear(self)
-	CH.load_pngs(self)
+	if not render3d:
+		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
+		# isso aqui era parte da travada ao entrar na partida.
+		bg_tex = load("res://assets/arena/ilha.png")
+		CH.clear(self)
+		CH.load_pngs(self)
+		load_sky()
+		load_props()
 	logo_tex = load_png("res://assets/logo/logo.png")
 	marca_tex = load_png("res://assets/logo/marca.png")
-	load_sky()
-	load_props()
 	var cerr := load_cards()
 	if cerr != "":
 		push_warning(cerr)

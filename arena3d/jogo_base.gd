@@ -7,6 +7,8 @@ extends Node3D
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
+const SFX := preload("res://mundo/sfx.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera do consenso do conselho (12/12/2026), sistema de leitura estilo BAPBAP com
@@ -63,9 +65,17 @@ var _zona_mat: ShaderMaterial
 var _zona_anel_mat: ShaderMaterial
 var _zona_destino_mat: ShaderMaterial
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
+var carregando := true
+var tempos_loading := {}
+var _loading
+var _cfg_partida := {}
+var _loading_inicio := 0
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if carregando:
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
 		_modo_debug = (_modo_debug + 1) % 4
 		for corpo in corpos:
@@ -77,9 +87,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _ready() -> void:
+	_loading_inicio = Time.get_ticks_msec()
+	if Engine.has_meta("arena3d_partida"):
+		_cfg_partida = Engine.get_meta("arena3d_partida")
+		Engine.remove_meta("arena3d_partida")
+		_partida_do_menu = true
+	_loading = LoadingAscensao.new()
+	add_child(_loading)
+	_loading.voltar.connect(_voltar_loading)
+	_carregar_ascensao()
+
+
+func _voltar_loading() -> void:
+	if not _cfg_partida.is_empty():
+		Engine.set_meta("arena3d_volta", _cfg_partida)
+	get_tree().change_scene_to_file("res://main.tscn")
+
+
+func _etapa(nome: String, feitas: int) -> void:
+	if _loading != null:
+		_loading.definir(nome, feitas, 7)
+
+
+func _marcar_etapa(chave: String, inicio: int) -> void:
+	tempos_loading[chave] = Time.get_ticks_msec() - inicio
+	print("[loading] %s: %d ms" % [chave, tempos_loading[chave]])
+
+
+func _aguardar_frames(n: int) -> void:
+	for i in range(n):
+		await get_tree().process_frame
+
+
+func _carregar_ascensao() -> void:
+	# Primeiro a tela aparece. Só depois começa o trabalho pesado.
+	await _aguardar_frames(2)
+	var t := Time.get_ticks_msec()
+	_etapa("Construindo o mapa", 0)
+	await _aguardar_frames(1)
 	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
 	add_child(mapa)
-	mapa.construir()
+	if mapa.has_method("construir_async"):
+		await mapa.construir_async()
+	else:
+		mapa.construir()
 	cam = Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
@@ -92,9 +143,15 @@ func _ready() -> void:
 		corpos.append(b)
 	_criar_fog()
 	_criar_zona()
+	_marcar_etapa("mapa", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Preparando a simulação", 1)
+	await _aguardar_frames(1)
+	SFX.adiar_scan = true
 	sim = load("res://main.gd").new()
 	sim.render3d = true
-	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM   # área andável = retângulo do mapa
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
@@ -102,14 +159,19 @@ func _ready() -> void:
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
 	add_child(sim)
-	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)   # só as moitas do mapa 3D (esconder dentro delas)
-	process_priority = 100   # depois da simulação: desenha o estado já atualizado
+	sim.set_process(false)
+	sim.set_process_input(false)
+	sim.set_process_unhandled_input(false)
+	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)
+	process_priority = 100
 	_atualizar_camera(1.0)
-	if Engine.has_meta("arena3d_partida"):
-		# ASCENSÃO 3D pelo menu: entra direto na partida, com a conta e o herói escolhidos
-		var cfg: Dictionary = Engine.get_meta("arena3d_partida")
-		Engine.remove_meta("arena3d_partida")
-		_partida_do_menu = true
+	_marcar_etapa("simulacao", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Montando a partida", 2)
+	await _aguardar_frames(1)
+	if _partida_do_menu:
+		var cfg := _cfg_partida
 		sim.acc_name = str(cfg.get("acc_name", ""))
 		sim.f_name = str(cfg.get("f_name", ""))
 		sim.acc_title = str(cfg.get("acc_title", ""))
@@ -127,6 +189,110 @@ func _ready() -> void:
 		sim.pick_teams()
 		sim.begin()
 		sim.sync_text_inputs()
+	_marcar_etapa("partida", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Carregando os heróis", 3)
+	await _aguardar_frames(1)
+	_preaquecer_herois()
+	_marcar_etapa("herois_glb_texturas", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Preparando o áudio", 4)
+	await _aguardar_frames(1)
+	await _preaquecer_audio()
+	_marcar_etapa("audio", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Aquecendo shaders e renderização", 5)
+	await _aguardar_frames(1)
+	await _preaquecer_renderizacao()
+	_marcar_etapa("shaders_primeira_renderizacao", t)
+
+	t = Time.get_ticks_msec()
+	_etapa("Confirmando spawn e rede", 6)
+	await _aguardar_frames(1)
+	var erro := _validar_spawn_rede()
+	_marcar_etapa("spawn_rede", t)
+	if erro != "":
+		_loading.mostrar_erro(erro)
+		return
+
+	_etapa("Pronto", 7)
+	await _aguardar_frames(2)
+	tempos_loading["total"] = Time.get_ticks_msec() - _loading_inicio
+	print("[loading] total: %d ms, etapas: %s" % [tempos_loading["total"], JSON.stringify(tempos_loading)])
+	carregando = false
+	sim.set_process(true)
+	sim.set_process_input(true)
+	sim.set_process_unhandled_input(true)
+	if _loading != null:
+		_loading.queue_free()
+		_loading = null
+
+
+func _preaquecer_herois() -> void:
+	if sim == null or sim.P.is_empty():
+		return
+	_garantir_loot()
+	for i in range(mini(corpos.size(), sim.P.size())):
+		corpos[i].visible = true
+		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
+
+
+func _preaquecer_audio() -> void:
+	if sim == null:
+		return
+	if sim.sfx != null and sim.sfx.has_method("scan_files_async"):
+		await sim.sfx.scan_files_async()
+	SFX.adiar_scan = false
+	if sim.sfx != null and sim.sfx.has_method("preaquecer_essenciais"):
+		sim.sfx.preaquecer_essenciais(8)
+	if sim.music != null and sim.music.has_method("load_track"):
+		sim.music.load_track("combate")
+		sim.music.load_track("selecao")
+
+
+func _preaquecer_renderizacao() -> void:
+	_atualizar_camera(1.0)
+	_atualizar_zona()
+	_passo_fog()
+	_suavizar_fog(0.1)
+	_preaquecer_herois()
+	var aquecedores: Array = []
+	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
+	# atrás da loading opaca, para compilar antes do primeiro uso.
+	for caminho in ["res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
+		if not ResourceLoader.exists(caminho):
+			continue
+		var mi := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = Vector2(0.35, 0.35)
+		mi.mesh = quad
+		var mat := ShaderMaterial.new()
+		mat.shader = load(caminho)
+		mi.material_override = mat
+		mi.position = cam_alvo + Vector3(-2.0 + aquecedores.size() * 0.5, 0.25, 0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mi)
+		aquecedores.append(mi)
+	await _aguardar_frames(4)
+	for mi in aquecedores:
+		mi.queue_free()
+
+
+func _validar_spawn_rede() -> String:
+	if sim == null:
+		return "A simulação não carregou."
+	if _partida_do_menu and sim.P.is_empty():
+		return "Nenhum lutador entrou na partida."
+	for m in sim.P:
+		if not is_finite(m.x) or not is_finite(m.y):
+			return "Um spawn nasceu em posição inválida."
+	# Ascension contra bots não abre rede. Se houver sala, o host continua mandando.
+	if sim.net != null and sim.net.role == "client" and not sim.net.in_match:
+		return "A conexão com a sala caiu durante o carregamento."
+	return ""
 
 
 func _pontos_px(pontos: Array) -> Array:
@@ -588,6 +754,8 @@ func _sincronizar_gelo() -> void:
 
 
 func _process(dt: float) -> void:
+	if carregando or sim == null or mapa == null:
+		return
 	if _partida_do_menu and not _voltando and sim.state in ["hub", "login"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true

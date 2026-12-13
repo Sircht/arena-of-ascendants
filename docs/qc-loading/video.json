@@ -1,0 +1,18 @@
+{
+	"etapas_ms": {
+		"audio": 1646,
+		"herois_glb_texturas": 575,
+		"mapa": 6887,
+		"partida": 815,
+		"shaders_primeira_renderizacao": 2355,
+		"simulacao": 3280,
+		"spawn_rede": 395,
+		"total": 16840
+	},
+	"frames": 53,
+	"p95_frame_ms": 816.0,
+	"pior_frame_ms": 2460.0,
+	"pior_frame_numero": 20,
+	"rotulo": "video",
+	"tempo_ate_liberar_ms": 17701
+}
