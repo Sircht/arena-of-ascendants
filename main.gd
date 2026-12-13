@@ -5521,10 +5521,12 @@ func draw_aim(m: Fighter) -> void:
 	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
-	var fill := Color(col.r, col.g, col.b, 0.2)
 	var edge := Color(col.r, col.g, col.b, 0.9)
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)
+	# desenho procedural (interface/indicadores.gd). Os PNGs de assets/ui/indicadores/ saíram
+	# da mira das skills (continuam no disco; draw_ind ainda serve a outros usos).
+	var IND := preload("res://interface/indicadores.gd")
 	match ind:
 		"linha":
 			var rng := float(S.get("alcance", 500.0))
@@ -5534,64 +5536,36 @@ func draw_aim(m: Fighter) -> void:
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			var n: int = maxi(1, int(S.get("quantidade", 1)))
 			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
-			var tcol := Color(col.r, col.g, col.b, 1.0)
 			for i in range(n):
 				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
-				var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
-				# linha reta: usa a arte (chevrons); com ricochete, desenha o caminho por código
-				if int(S.get("quica", 0)) == 0 and draw_ind("linha", start, maxf(26.0, rad * 2.0 + 18.0), rng, a + off + PI * 0.5, tcol, Vector2(0.5, 1.0)):
-					continue
-				var pts := preview_path(start, a + off, rng, int(S.get("quica", 0)))
-				draw_polyline(pts, fill, maxf(8.0, rad * 2.0 + 6.0))
-				draw_polyline(pts, edge, 3.0)
-				for j in range(1, pts.size() - 1):
-					draw_circle(pts[j], 5.0, edge)
-				var end := pts[pts.size() - 1]
-				var dir := (end - pts[pts.size() - 2]).normalized() if pts.size() >= 2 else Vector2(cos(a), sin(a))
-				var pp := Vector2(-dir.y, dir.x)
-				draw_colored_polygon(PackedVector2Array([end + dir * 12.0, end + pp * 9.0, end - pp * 9.0]), edge)
+				if int(S.get("quica", 0)) == 0:
+					IND.linha(self, o, a + off, rng, rad, col)
+				else:
+					var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
+					IND.caminho(self, preview_path(start, a + off, rng, int(S.get("quica", 0))), rad, col)
 			if int(S.get("perfura", 0)) > 0:
 				draw_arc(o, 26.0, a - 0.3, a + 0.3, 8, edge, 3.0)
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
 			var t := cur(m, rng)
-			if not draw_ind("alcance", o, rng * 2.0, rng * 2.0, 0.0, Color(col.r, col.g, col.b, 0.75)):
-				draw_arc(o, rng, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.28), 2.0)
-			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
-			# armadilha (raio_gatilho) usa o alvo pequeno; área normal usa o círculo de runas
-			var art := "alvo" if S.has("raio_gatilho") and not S.has("raio") else "area"
-			if not draw_ind(art, t, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
-				draw_circle(t, rad, fill)
-				draw_arc(t, rad, 0.0, TAU, 48, edge, 2.5)
-				draw_arc(t, rad * 0.25, 0.0, TAU, 16, edge, 2.0)
+			IND.alcance(self, o, rng, col)
+			IND.guia(self, o, t, col)
+			IND.area(self, t, rad, col)
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
 			var rad := float(S.get("raio", 100.0))
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
-			if not draw_ind("area", c, rad * 2.2, rad * 2.2, 0.0, Color(col.r, col.g, col.b, 1.0)):
-				draw_circle(c, rad, fill)
-				draw_arc(c, rad, 0.0, TAU, 48, edge, 2.5)
+			IND.area(self, c, rad, col)
 		"cone":
 			var rad := float(S.get("raio", 100.0))
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
-			# a arte do cone tem a ponta embaixo; estica para o raio e a abertura da skill
-			var cw := 2.0 * rad * sin(minf(arc, PI * 0.95) * 0.5) * 1.15
-			if not draw_ind("cone", o, maxf(cw, 40.0), rad * 1.08, a + PI * 0.5, Color(col.r, col.g, col.b, 1.0), Vector2(0.5, 0.95)):
-				draw_sector(o, rad, a, arc, fill)
-			draw_arc(o, rad, a - arc * 0.5, a + arc * 0.5, 24, Color(edge.r, edge.g, edge.b, 0.5), 2.0)
+			IND.cone(self, o, rad, a, arc, col)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
-			var pa := a + PI * 0.5
-			var nb: int = int(S.get("blocos", 5))
-			var drew := draw_ind("muro", t, nb * 26.0 + 30.0, 44.0, pa, Color(col.r, col.g, col.b, 1.0))
-			for i in range(0 if drew else nb):
-				var kk := float(i) - (nb - 1) * 0.5
-				var bc := t + Vector2(cos(pa), sin(pa)) * kk * 26.0
-				draw_circle(bc, 15.0, fill)
-				draw_arc(bc, 15.0, 0.0, TAU, 16, edge, 2.0)
-			draw_line(o, t, Color(col.r, col.g, col.b, 0.35), 2.0)
+			IND.guia(self, o, t, col)
+			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 5)), col)
 	if not ready:
 		var left: float = m.cd[k]
 		var lbl := "%.1f" % left if k != "r" or m.ult >= 100.0 else ("FÚRIA %d%%" if m.cls == "brom" else "ULT %d%%") % int(m.ult)
