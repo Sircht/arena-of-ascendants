@@ -38,6 +38,15 @@ static func rodar(sim) -> Array:
 	sfx.play("hit")
 	if sfx.idx != idx0:
 		falha.call("som mudo (longe) gastou uma voz do pool")
+	# retorno do próprio jogador (acerto/abate/anúncio) toca mesmo com o alvo longe,
+	# e devolve o bias de antes para os sons seguintes (QC 2026-12-13, P0-B)
+	var IMP := load("res://combate/impacto.gd")
+	sfx.last_t.clear()
+	IMP.som_meu({"sfx": sfx}, "confirm")
+	if sfx.pool.size() > 0 and sfx.idx == idx0:
+		falha.call("acerto do jogador num alvo a 26+ m ficou mudo")
+	if sfx.bias != -80.0:
+		falha.call("som_meu não devolveu o bias de antes")
 	sfx.bias = 0.0
 	sim.remove_child(sfx)
 	sfx.free()

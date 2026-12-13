@@ -20,9 +20,17 @@ static func rodar(_sim) -> Array:
 		falha.call("raio de visão reserva %.1f m, esperado 13,2 m" % JOGO.RAIO_VISAO)
 	if _sim != null and absf(_sim.gv("visao_raio", 0.0) - 316.0) > 0.01:
 		falha.call("geral.visao_raio %.0f px, esperado 316 (13,2 m)" % _sim.gv("visao_raio", 0.0))
-	# herói de referência projetado em 16:9, corpo de 2,2 m a 50 graus
-	var altura_tela_m := JOGO.LARGURA_CAMERA * 9.0 / 16.0
-	var projetado := 2.2 * cos(deg_to_rad(JOGO.INCLINACAO)) / altura_tela_m
+	# o jogo lê data/camera.json (_cam_num); as constantes são só reserva. Confere o que o jogo usa
+	# de verdade, para que mudar o JSON não passe calado (QC 2026-12-13, CM2)
+	var incl := JOGO._cam_num("inclinacao_graus", -1.0)
+	var larg := JOGO._cam_num("largura_m", -1.0)
+	if incl != JOGO.INCLINACAO:
+		falha.call("camera.json inclinação %.1f diferente da reserva %.1f" % [incl, JOGO.INCLINACAO])
+	if larg != JOGO.LARGURA_CAMERA:
+		falha.call("camera.json largura %.1f m diferente da reserva %.1f m" % [larg, JOGO.LARGURA_CAMERA])
+	# herói de referência projetado em 16:9, corpo de 2,2 m, com os números do camera.json
+	var altura_tela_m := larg * 9.0 / 16.0
+	var projetado := 2.2 * cos(deg_to_rad(incl)) / altura_tela_m
 	if projetado < 0.095 or projetado > 0.105:
 		falha.call("herói projetado em %.1f por cento da tela, fora de 9,5 a 10,5" % (projetado * 100.0))
 	# look-ahead: mira perto desloca pouco, mira longe fica entre 1,5 e 2 m
@@ -34,7 +42,7 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
-	print("   camera e fog: 50 graus, 26 m, heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [projetado * 100.0, longe.length(), problemas.is_empty()])
+	print("   camera e fog: %.0f graus, %.0f m (camera.json), heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [incl, larg, projetado * 100.0, longe.length(), problemas.is_empty()])
 	return problemas
 
 

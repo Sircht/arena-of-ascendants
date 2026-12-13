@@ -476,7 +476,7 @@ func _criar_corpo() -> Node3D:
 	add_child(corpo)
 	var sp := Sprite3D.new()
 	sp.name = "Sprite"
-	# virado de frente para a câmera: com a câmera alta (60°) o FIXED_Y achatava o herói pela metade
+	# virado de frente para a câmera: com a câmera alta (50°, data/camera.json) o FIXED_Y achatava o herói pela metade
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD

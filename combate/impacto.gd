@@ -17,6 +17,22 @@ static func limpar_som(g) -> void:
 	g.sfx.bias = 0.0
 
 
+# som de retorno do PRÓPRIO jogador (acerto, abate, anúncios): nunca abaixa pela distância.
+# data/audio.json: "interface e anúncios não" atenuam. Mudar volume: o vol de cada chamada.
+static func som_meu(g, kind: String, vol := 0.0, pitch := 1.0) -> void:
+	var b: float = g.sfx.bias
+	g.sfx.bias = 0.0
+	g.sfx.play(kind, vol, pitch)
+	g.sfx.bias = b
+
+
+static func voz_minha(g, cls: String, kind: String, vol := 0.0) -> void:
+	var b: float = g.sfx.bias
+	g.sfx.bias = 0.0
+	g.sfx.play_voice(cls, kind, vol)
+	g.sfx.bias = b
+
+
 static func critico(g, t) -> void:
 	g.ft(t, "CRÍTICO!", Color(1, 0.4, 0.2), 18, 0.7)
 
@@ -79,11 +95,11 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 		g.combo_pop = 1.0
 		g.best_combo = maxi(g.best_combo, g.combo_n)
 		# o "tick" de acerto sobe de tom a cada golpe do combo
-		g.sfx.play("confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
+		som_meu(g, "confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
 		if g.combo_n in [5, 10, 15, 20, 30]:
 			var names := {5: "BOA!", 10: "INSANO!", 15: "IMPARÁVEL!", 20: "DIVINO!", 30: "LENDÁRIO!"}
 			g.fx.banner(names[g.combo_n], Color.from_hsv(fmod(0.12 + g.combo_n * 0.04, 1.0), 0.8, 1.0), 40, 0.9, 150.0)
-			g.sfx.play("ultready", -4.0, 1.0 + g.combo_n * 0.01)
+			som_meu(g, "ultready", -4.0, 1.0 + g.combo_n * 0.01)
 	g.fx.burst(t.x, t.y - 10.0, Color(1, 0.88, 0.65), clampi(int(n), 3, 16), 150.0 + n * 5.0, 0.3, 2.5)
 	# impacto: faíscas na direção do golpe, estrelinha branca, clarão e uma pausa curtinha (hitstop)
 	var hit_a := atan2(t.y - s.y, t.x - s.x) if s != null and s != t else randf() * TAU
@@ -156,7 +172,7 @@ static func queda_cartas(g, t, killer, ev: Dictionary) -> void:
 		g.ft(killer, "+%d COROA!" % int(g.ccfg("pontos_por_derrubar_coroa", 2)), Color(1.0, 0.85, 0.35), 18, 1.2)
 		if killer == g.P[0]:
 			g.fx.banner("COROA DERRUBADA!", Color(1.0, 0.85, 0.35), 36, 1.3, 240.0)
-			g.sfx.play("round_win", -6.0)
+			som_meu(g, "round_win", -6.0)
 		elif t == g.P[0]:
 			g.fx.banner("PERDEU A COROA", Color(1.0, 0.6, 0.4), 28, 1.2, 240.0)
 
@@ -178,24 +194,24 @@ static func morte(g, t, killer, helpers: Array) -> void:
 	if killer != null and killer != g.P[0]:
 		g.sfx.play_voice(killer.cls, "abate", -8.0)
 	if t.team == g.P[0].team and t != g.P[0]:
-		g.sfx.play("aliado_cai", -2.0)
+		som_meu(g, "aliado_cai", -2.0)
 	if killer == g.P[0]:
 		var names := {1: "ABATE!", 2: "ABATE DUPLO!", 3: "ABATE TRIPLO!", 4: "MASSACRE!"}
 		g.fx.banner(names.get(mini(g.streak_n, 4), "MASSACRE!"), Color(1, 0.85, 0.3), 44 + g.streak_n * 4, 1.2, 170.0)
 		g.fx.slow(0.4, 0.3)
 		g.fx.punch_zoom(1.15, Vector2(t.x, t.y - 20.0), 0.4)
 		g.fx.add_shake(8.0)
-		g.sfx.play("killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
-		g.sfx.play_voice(g.P[0].cls, "abate", -4.0)
+		som_meu(g, "killconfirm", 0.0, 1.0 + g.streak_n * 0.08)
+		voz_minha(g, g.P[0].cls, "abate", -4.0)
 		if g.streak_n >= 2:
-			g.sfx.play("sequencia_%d" % mini(g.streak_n, 4), -2.0)
+			som_meu(g, "sequencia_%d" % mini(g.streak_n, 4), -2.0)
 	elif helpers.has(g.P[0]):
 		g.fx.banner("ASSISTÊNCIA", Color(0.6, 0.9, 1.0), 26, 0.9, 170.0)
-		g.sfx.play("assist", -2.0)
+		som_meu(g, "assist", -2.0)
 	elif t == g.P[0]:
 		g.fx.banner("VOCÊ CAIU", Color(1, 0.35, 0.3), 40, 1.4, 200.0)
 		g.fx.screen(Color(0.4, 0, 0), 0.5)
-		g.sfx.play("round_lose", -4.0)
+		som_meu(g, "round_lose", -4.0)
 
 
 # Último golpe: o abate que decide o round (1x1, 3x3 e todos contra todos).

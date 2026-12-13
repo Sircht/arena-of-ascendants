@@ -256,8 +256,25 @@ var chao_do_cache := false           # true = esta montagem veio do cache (teste
 
 
 func chave_chao() -> String:
-	var src: String = get_script().source_code if get_script() != null else ""
-	return "%d_%s_%s" % [VERSAO_CHAO, str(src.hash()), str(str(ILHA_SOLIDOS).hash())]
+	# assinatura deste script E do mapa_base.gd (ruído/hash da pintura moram lá) + versão do Godot.
+	# No jogo exportado o source_code vem vazio (scripts viram .gdc), então usa o md5 do .gdc
+	# (QC 2026-12-13, L2/MP1: antes a chave ficava "1_5381_..." no build e nunca mudava).
+	var assin := "%s_%s_%s" % [_assinatura_script(get_script()),
+		_assinatura_script(load("res://arena3d/mapa_base.gd")), Engine.get_version_info().string]
+	return "%d_%s_%s" % [VERSAO_CHAO, str(assin.hash()), str(str(ILHA_SOLIDOS).hash())]
+
+
+static func _assinatura_script(sc) -> String:
+	if sc == null:
+		return "?"
+	var src: String = sc.source_code
+	if src != "":
+		return str(src.hash())
+	var caminho: String = sc.resource_path
+	for c in [caminho + "c", caminho]:
+		if FileAccess.file_exists(c):
+			return FileAccess.get_md5(c)
+	return "?" + caminho
 
 
 func caminho_cache_chao() -> String:

@@ -83,20 +83,21 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
   nem seta fora da tela. A regra mora em `seen_by` (`main.gd`) com o gancho
   `los_mapa` ligado por `jogo_base.gd`; vale também para os bots, que não miram
   através de parede.
-- Raio de visão: `visao_raio` do `data/balance.json` (460 px ≈ 19 m), contado de
-  qualquer aliado vivo. Bem de perto (2,6 m) sempre se percebe o inimigo.
+- Raio de visão: `visao_raio` do `data/balance.json` (316 px ≈ 13,2 m desde 13/12/2026), contado de
+  qualquer aliado vivo. Bem de perto (`VISAO_PERTO`, 4 m) sempre se percebe o inimigo.
 - Bater ou apanhar revela por ~1 s (`reveal_t`, que já existia para as moitas).
 - O chão fora da visão escurece numa grade de células de 1,5 m (atualizada 10×/s),
   no estilo do BAPBAP (`shaders/fog_reel.gdshader`): nunca fica preto, perde cor,
-  escurece e ganha uma trama de pontos fixa na tela. Nunca visto = forte; já
+  e escurece (a trama de pontos foi desligada em 13/12/2026, `pontos_forca = 0`). Nunca visto = forte; já
   explorado = fraco. Telhados continuam visíveis como silhueta, para se orientar.
 - Até `VISAO_PERTO` (4 m, em `jogo_base.gd`) sempre se vê, mesmo sem linha de visão.
 
 ## Câmera (estilo BAPBAP)
 
-- Ortográfica, 60° abaixo do horizonte, ~29 m de largura no zoom padrão (`INCLINACAO`,
-  `TAM_CAMERA` em `jogo_base.gd`). A rodinha só ajusta ±15% (`ZOOM_FAIXA`).
-- A câmera anda até 3 m na direção da mira (`OLHAR_MIRA`, `OLHAR_MAX`).
+- Ortográfica, 50° abaixo do horizonte, 26 m de largura no zoom padrão (lidos de
+  `data/camera.json`; `INCLINACAO` e `LARGURA_CAMERA` em `jogo_base.gd` são só reserva).
+  A rodinha só ajusta ±10% (`zoom_faixa`). O PR 57 tinha 60°; o conselho de 12/12 fixou 50°.
+- A câmera anda de 1,5 a 2 m na direção da mira (`olhar_min_m`, `olhar_max_m`).
 - Herói em sprite: billboard virado para a câmera, altura aparente `ALTURA_SPRITE`
   (~7-8% da altura da tela, como no BAPBAP).
 - Indicadores (main.gd): a sua mira é branca (cinza se em recarga); o aviso de área
