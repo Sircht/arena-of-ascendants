@@ -271,5 +271,56 @@
 			"walk",
 			"charge"
 		]
+	},
+	"mag": {
+		"vel_ref": 123,
+		"modelo": "res://assets/mag/3d/thalion.glb",
+		"altura_m": 2.05,
+		"altura_corpo_geo_m": 1.66,
+		"giro_graus": 0.0,
+		"virar_para": "mira",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash"
+		},
+		"golpes": {
+			"atk": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.208,
+				"loop": false
+			},
+			"q": {
+				"clipe": "q",
+				"velocidade": 1.0,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"wall": {
+				"clipe": "wall",
+				"velocidade": 1.0,
+				"impacto": 0.292,
+				"loop": false
+			},
+			"ult": {
+				"clipe": "ult",
+				"velocidade": 1.0,
+				"impacto": 0.5,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.208,
+			"q": 0.417,
+			"wall": 0.292,
+			"ult": 0.5
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		]
 	}
 }
