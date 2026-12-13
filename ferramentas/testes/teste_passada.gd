@@ -52,7 +52,7 @@ static func medir_passada(hv) -> float:
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
-	for cls in ["war", "brom", "dk", "ves"]:
+	for cls in ["war", "brom", "dk", "ves", "arc"]:
 		if not HV.tem_modelo(cls):
 			continue
 		var hv = HV.new()

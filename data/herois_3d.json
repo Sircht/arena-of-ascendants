@@ -213,5 +213,63 @@
 			"run",
 			"walk"
 		]
+	},
+	"arc": {
+		"vel_ref": 133,
+		"modelo": "res://assets/arc/3d/lyra.glb",
+		"altura_m": 2.05,
+		"altura_corpo_geo_m": 1.63,
+		"giro_graus": 0.0,
+		"virar_para": "mira",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash",
+			"charge": "charge"
+		},
+		"golpes": {
+			"shot": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.333,
+				"loop": false
+			},
+			"pierce": {
+				"clipe": "attack",
+				"velocidade": 0.8,
+				"impacto": 0.333,
+				"loop": false
+			},
+			"land": {
+				"clipe": "attack",
+				"velocidade": 1.2,
+				"impacto": 0.333,
+				"loop": false
+			},
+			"trap": {
+				"clipe": "trap",
+				"velocidade": 1.0,
+				"impacto": 0.4,
+				"loop": false
+			},
+			"ult": {
+				"clipe": "ult",
+				"velocidade": 1.0,
+				"impacto": 0.5,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.333,
+			"trap": 0.4,
+			"ult": 0.5
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk",
+			"charge"
+		]
 	}
 }
