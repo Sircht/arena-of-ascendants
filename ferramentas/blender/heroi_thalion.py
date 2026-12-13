@@ -21,6 +21,7 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 SAIDA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".glb") else os.path.join(RAIZ, "assets/mag/3d/thalion.glb")
 
 hb.limpar()
+hb.DETALHE = 1.3
 M = {
     "pele": hb.mat("Thalion pele", (0.96, 0.82, 0.74), 0.7),
     "pele_sombra": hb.mat("Thalion pele sombra", (0.82, 0.64, 0.58), 0.7),
@@ -225,6 +226,25 @@ for k in range(4):   # lascas em volta
     b = c + Vector((math.cos(a) * 0.075, math.sin(a) * 0.075, 0.02 * (k % 2)))
     P.cilindro(b, b + Vector((math.cos(a) * 0.03, math.sin(a) * 0.03, 0.06)), 0.014, 0.0, M["gelo_claro"], 4)
 partes.append(P)
+
+# ------------------------------------------------------------------ polimento de proporções
+# Mais perto dos heróis atuais (Valeron, Vesper): cabeça maior, membros e botas mais cheios,
+# mais segmentos nas formas redondas. Só a malha muda; ossos, pivôs e clipes ficam iguais.
+for P in partes:
+    n = P.nome
+    lado = 1 if n.endswith(".R") else -1
+    if n == "head":
+        P.escalar(1.28, (0, 0, 1.34))
+    elif n.startswith(("upper_arm", "forearm")):
+        P.escalar(1.3, (0, 0, OMBRO_Z), (0, 1, 1))
+    elif n.startswith("hand."):
+        P.escalar(1.2, (lado * 0.70, 0, OMBRO_Z))
+    elif n.startswith(("thigh", "shin")):
+        P.escalar(1.3, (lado * 0.09, 0, 0), (1, 1, 0))
+    elif n.startswith("foot."):
+        P.escalar(1.15, (lado * 0.09, -0.05, 0))
+    elif n in ("chest", "spine", "hips"):
+        P.escalar(1.1, (0, 0, 0), (1, 1, 0))
 
 rig = hb.criar_rig("ThalionRig", OSSOS)
 obs = hb.ligar(partes, rig, "Thalion")
