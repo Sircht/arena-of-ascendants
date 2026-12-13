@@ -215,10 +215,10 @@
 		]
 	},
 	"arc": {
-		"vel_ref": 133,
+		"vel_ref": 127,
 		"modelo": "res://assets/arc/3d/lyra.glb",
 		"altura_m": 2.05,
-		"altura_corpo_geo_m": 1.63,
+		"altura_corpo_geo_m": 1.706,
 		"giro_graus": 0.0,
 		"virar_para": "mira",
 		"clipes": {
@@ -273,10 +273,10 @@
 		]
 	},
 	"mag": {
-		"vel_ref": 123,
+		"vel_ref": 113,
 		"modelo": "res://assets/mag/3d/thalion.glb",
 		"altura_m": 2.05,
-		"altura_corpo_geo_m": 1.66,
+		"altura_corpo_geo_m": 1.801,
 		"giro_graus": 0.0,
 		"virar_para": "mira",
 		"clipes": {

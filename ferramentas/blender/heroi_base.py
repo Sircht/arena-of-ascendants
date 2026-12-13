@@ -26,6 +26,7 @@ def limpar():
 
 
 _MATS = {}
+DETALHE = 1.0   # polimento: multiplica segmentos de elipsoides e lados de cilindros/tubos
 
 
 def mat(nome, cor, rough=0.8, metal=0.0, emissao=0.0):
@@ -90,6 +91,7 @@ class Parte:
     def elipsoide(self, c, r, m, seg=12, aneis=8, rot=None, corte=None):
         """corte(co) -> True apaga a face (capuz aberto, meia-casca)."""
         bm2 = bmesh.new()
+        seg, aneis = int(round(seg * DETALHE)), int(round(aneis * DETALHE))
         bmesh.ops.create_uvsphere(bm2, u_segments=seg, v_segments=aneis, radius=1.0)
         for v in bm2.verts:
             v.co = Vector((v.co.x * r[0], v.co.y * r[1], v.co.z * r[2]))
@@ -104,6 +106,7 @@ class Parte:
         a, b = Vector(a), Vector(b)
         d = b - a
         bm2 = bmesh.new()
+        lados = int(round(lados * DETALHE)) if lados >= 8 else lados
         bmesh.ops.create_cone(bm2, cap_ends=tampa, cap_tris=False, segments=lados,
                               radius1=ra, radius2=rb, depth=d.length)
         q = Vector((0, 0, 1)).rotation_difference(d.normalized())
@@ -161,6 +164,15 @@ class Parte:
                 bm2.faces.new((fr[i][j], vs[i][j], vs[i][j + 1], fr[i][j + 1]))
         bmesh.ops.recalc_face_normals(bm2, faces=bm2.faces)
         self._juntar(bm2, m)
+
+    def escalar(self, fator, pivo, eixos=(1, 1, 1)):
+        """Polimento de proporção: escala a parte em volta de um pivô, só nos eixos pedidos
+        (ex.: engrossar braço sem mudar o comprimento, aumentar a cabeça em volta do pescoço)."""
+        pv = Vector(pivo)
+        for v in self.bm.verts:
+            d = v.co - pv
+            v.co = pv + Vector((d.x * (fator if eixos[0] else 1.0), d.y * (fator if eixos[1] else 1.0),
+                                d.z * (fator if eixos[2] else 1.0)))
 
     def objeto(self, prefixo):
         bmesh.ops.remove_doubles(self.bm, verts=self.bm.verts, dist=0.0002)

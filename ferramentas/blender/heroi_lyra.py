@@ -21,6 +21,7 @@ RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 SAIDA = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1].endswith(".glb") else os.path.join(RAIZ, "assets/arc/3d/lyra.glb")
 
 hb.limpar()
+hb.DETALHE = 1.3
 M = {
     "pele": hb.mat("Lyra pele", (0.93, 0.74, 0.6), 0.7),
     "pele_sombra": hb.mat("Lyra pele sombra", (0.78, 0.55, 0.45), 0.7),
@@ -282,6 +283,25 @@ for sz in (-1, 1):
 P.caixa((X_CORDA + 0.04, 0.01, OMBRO_Z), (0.05, 0.018, 0.004), M["verde_vivo"], 0.001)
 partes.append(P)
 
+# ------------------------------------------------------------------ polimento de proporções
+# Mais perto dos heróis atuais (Valeron, Vesper): cabeça maior, membros e botas mais cheios,
+# mais segmentos nas formas redondas. Só a malha muda; ossos, pivôs e clipes ficam iguais.
+for P in partes:
+    n = P.nome
+    lado = 1 if n.endswith(".R") else -1
+    if n == "head":
+        P.escalar(1.28, (0, 0, 1.36))
+    elif n.startswith(("upper_arm", "forearm")):
+        P.escalar(1.3, (0, 0, OMBRO_Z), (0, 1, 1))
+    elif n.startswith("hand."):
+        P.escalar(1.2, (lado * 0.70, 0, OMBRO_Z))
+    elif n.startswith(("thigh", "shin")):
+        P.escalar(1.3, (lado * 0.085, 0, 0), (1, 1, 0))
+    elif n.startswith("foot."):
+        P.escalar(1.15, (lado * 0.085, -0.05, 0))
+    elif n in ("chest", "spine", "hips"):
+        P.escalar(1.1, (0, 0, 0), (1, 1, 0))
+
 rig = hb.criar_rig("LyraRig", OSSOS)
 obs = hb.ligar(partes, rig, "Lyra")
 
@@ -327,7 +347,7 @@ def pose_tiro(puxada, frente=0.0, mira_cima=0.0, agacha=0.0):
         "upper_arm.R": [("Z", -82 - frente * 0.0), ("Y", -mira_cima * 0.75)],
         "forearm.R": [("Z", 4)],
         # cotovelo da corda vai para trás e a mão chega ao queixo na puxada cheia
-        "upper_arm.L": [("Z", 80 - 70 * puxada), ("Y", 8 + mira_cima * 0.75), ("X", -4)],
+        "upper_arm.L": [("Z", 80 - 70 * puxada), ("Y", 8 + 12 * puxada + mira_cima * 0.75), ("X", -4)],
         "forearm.L": [("Z", 70 + 80 * puxada)],
         "hand.L": [("Z", 20 * puxada)],
         "thigh.R": [("X", -12), ("Y", 6)], "shin.R": [("X", 6 + agacha * 30)],
