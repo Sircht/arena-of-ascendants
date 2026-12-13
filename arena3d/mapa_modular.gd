@@ -1,4 +1,5 @@
 extends "res://arena3d/mapa_ilha.gd"
+
 # MAPA 3D MODULAR — monta o mapa só com peças de um kit reutilizável, lidas de dados.
 #
 #   data/mapas3d/kit_modular.json ...... catálogo de peças (tamanho, colisão, visão, fade, desenho)
@@ -11,6 +12,7 @@ extends "res://arena3d/mapa_ilha.gd"
 # e a colisão de cada peça é exatamente o retângulo que ela desenha (sem diferença visual x colisão).
 # Herda os materiais, o céu e o vazio em volta da Ilha-Templo (mapa_ilha.gd).
 
+const TEX_MADEIRA := "res://assets/arena3d/madeira.png"   # opcional (ver texturas-assets-modelados.md)
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
 const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
@@ -548,6 +550,12 @@ func _mat(kind: String) -> StandardMaterial3D:
 		m.emission = Color(0.05, 0.16, 0.22)
 		m.next_pass = _zona_superficie()
 		_mats[kind] = m
+	if kind == "madeira" and not _mats.has(kind) and ResourceLoader.exists(TEX_MADEIRA):
+		# madeira do kit (caixote, barris, comporta, casas, torre, tronco): usa a textura
+		# pintada quando existe; sem ela, cai na madeira procedural de 64 px da base
+		var mm := _mat_textura("madeira", 0.55, Color(1, 1, 1))
+		mm.next_pass = _zona_superficie()
+		_mats[kind] = mm
 	return super._mat(kind)
 
 
