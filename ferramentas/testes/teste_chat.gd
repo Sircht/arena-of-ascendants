@@ -191,6 +191,11 @@ static func rodar(sim = null) -> Array:
 		falha.call("fade ocioso sem transição suave")
 	if UICHAT.fator_fade(8, 0.0, 99.0, true) != 1.0:
 		falha.call("fade não voltou ao ficar ativo")
+	# quininha não fica embaixo da engrenagem em nenhum dos lados
+	if UICHAT.engrenagem_rect(painel_e, true).end.x > painel_e.end.x - 24.0:
+		falha.call("engrenagem cobriu a quininha da esquerda")
+	if UICHAT.engrenagem_rect(painel_d, false).position.x < painel_d.position.x + 24.0:
+		falha.call("engrenagem cobriu a quininha da direita")
 	if sim != null and sim.get("net") != null:
 		_testar_rede(sim.net, falha)
 	print("   chat: canais, antispam, filtro e histórico, ok = %s" % problemas.is_empty())

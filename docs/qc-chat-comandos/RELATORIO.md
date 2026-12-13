@@ -17,6 +17,11 @@ Pedidos do Christopher em 13/12/2026.
 - Persiste em `chat_largura` e `chat_altura` nas settings ao soltar. Escolher preset de tamanho na config volta ao preset.
 - Lobby respeita o tamanho arrastado com teto próprio.
 
+## Quininha visível
+- Triângulo dourado de 26 px no canto de cima de dentro, 30 px no hover ou arrasto, com três risquinhos. Esquerda fica no canto de cima da direita, direita fica no canto de cima da esquerda. Engrenagem anda para o lado para não cobrir.
+- Cursor vira diagonal no canto, vertical na borda de cima e horizontal na borda de dentro.
+- Quininha mantém pelo menos 60% de opacidade mesmo com o chat ocioso sumido, para continuar achável.
+
 ## Fade ocioso
 - Sliders na config: tempo 0 a 30 s (0 é Nunca, padrão 8 s) e opacidade ociosa 0 a 90% (padrão 25%).
 - Depois do tempo, o chat inteiro cai para a opacidade ociosa com transição de 1 s.

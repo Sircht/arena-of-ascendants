@@ -115,13 +115,16 @@ static func painel_lobby(g = null) -> Rect2:
 	return Rect2(148, 524.0 - h, w, h)
 
 
-static func engrenagem_rect(painel: Rect2) -> Rect2:
-	return Rect2(painel.end.x - 27, painel.position.y + 2, 24, 20)
+static func engrenagem_rect(painel: Rect2, esquerda := true) -> Rect2:
+	# esquerda: quininha ocupa o canto de cima da direita, engrenagem anda para o lado dela
+	var x := painel.end.x - 53.0 if esquerda else painel.end.x - 27.0
+	return Rect2(x, painel.position.y + 2, 24, 20)
 
 
 static func aba_rect(g, painel: Rect2, i: int) -> Rect2:
 	var n := maxi(1, canais_visiveis(g).size())
-	var larg := (painel.size.x - 29.0) / n
+	var reserva := 55.0 if _ancorado_esquerda(g, painel) else 29.0
+	var larg := (painel.size.x - reserva) / n
 	return Rect2(painel.position.x + i * larg, painel.position.y, larg, 24)
 
 
@@ -538,18 +541,22 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 	var op := float(c.chat_opacidade) * fator
 	g.draw_rect(painel, Color(0.025, 0.03, 0.045, op))
 	g.draw_rect(painel, Color(0.48, 0.38, 0.22, minf(1.0, op + 0.1 * fator)), false, 1.0)
-	# alça de arrastar no canto de cima de dentro: três risquinhos dourados
+	# quininha visível de arrastar no canto de cima de dentro, com cursor de redimensionar
 	var zona := zona_resize(g, painel, mp)
 	var ativa_resize: bool = str(g.get("chat_resize_ativo")) != ""
-	if zona != "" or ativa_resize:
-		g.draw_rect(painel, Color(OURO, 0.9 * fator), false, 1.6)
 	var esquerda_grip: bool = _ancorado_esquerda(g, painel)
-	var gx := painel.end.x - 4.0 if esquerda_grip else painel.position.x + 4.0
-	var dir_grip := -1.0 if esquerda_grip else 1.0
-	for i in 3:
-		var d := 4.0 + i * 4.0
-		g.draw_line(Vector2(gx, painel.position.y + d), Vector2(gx + dir_grip * d, painel.position.y + 2.0),
-			Color(OURO, (0.95 if zona != "" or ativa_resize else 0.55) * fator), 1.6)
+	if not g.chat_config_open:
+		match zona:
+			"canto":
+				Input.set_default_cursor_shape(Input.CURSOR_BDIAGSIZE if esquerda_grip else Input.CURSOR_FDIAGSIZE)
+			"topo":
+				Input.set_default_cursor_shape(Input.CURSOR_VSIZE)
+			"lado":
+				Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+			_:
+				Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	if zona != "" or ativa_resize:
+		g.draw_rect(painel, Color(OURO, 0.95), false, 1.8)
 	for i in visiveis.size():
 		var canal: String = visiveis[i]
 		var r := aba_rect(g, painel, i)
@@ -566,10 +573,21 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 		UI.text(g, rotulo, Vector2(r.position.x, r.position.y + 16), maxi(10, fonte(g) - (1 if compacto else 0)),
 			Color(cor_canal, fator) if ativa or nao_lidas > 0 else Color(0.72, 0.7, 0.68, fator),
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
-	var gear := engrenagem_rect(painel)
+	var gear := engrenagem_rect(painel, esquerda_grip)
 	g.draw_rect(gear, Color(OURO, 0.22 * fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05 * fator))
 	# engrenagem recortada da folha de elementos do Chat, fundo limpo
 	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem.png"), gear.grow(-2.0), false, Color(1, 1, 1, fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8 * fator))
+	var canto := Vector2(painel.end.x, painel.position.y) if esquerda_grip else painel.position
+	var dir_grip := -1.0 if esquerda_grip else 1.0
+	var tam_grip := 30.0 if zona == "canto" or ativa_resize else 26.0
+	var alfa_grip := maxf(fator, 0.6)
+	var tri := PackedVector2Array([canto, canto + Vector2(dir_grip * tam_grip, 0), canto + Vector2(0, tam_grip)])
+	g.draw_colored_polygon(tri, Color(0.16, 0.11, 0.03, 0.95 * alfa_grip))
+	g.draw_line(tri[1], tri[2], Color(OURO, alfa_grip), 1.8)
+	for i in 3:
+		var d := 6.0 + i * 5.0
+		g.draw_line(canto + Vector2(dir_grip * 2.0, d), canto + Vector2(dir_grip * d, 2.0),
+			Color(1.0, 0.88, 0.55, alfa_grip), 2.4)
 	var hist := historico_rect(painel)
 	var lista := mensagens(g)
 	var altura_linha := float(fonte(g) + 5)
@@ -606,7 +624,7 @@ static func clique(g, painel: Rect2, mp: Vector2) -> bool:
 		return true
 	if g.chat_config_open and clique_config(g, painel, mp):
 		return true
-	if engrenagem_rect(painel).has_point(mp):
+	if engrenagem_rect(painel, _ancorado_esquerda(g, painel)).has_point(mp):
 		g.chat_config_open = not g.chat_config_open
 		g.sfx.play("click", -8.0)
 		g.queue_redraw()

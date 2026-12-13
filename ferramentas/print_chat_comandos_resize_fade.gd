@@ -37,11 +37,15 @@ func _rodar() -> void:
 		{"id":5,"c":"sistema","a":"","tm":-1,"x":"A zona vai fechar.","t":58.0}]
 	sim.chat_ultimo_id=5; sim.chat_nao_lidas={"equipe":1,"sussurro":1}
 	sim.settings["idioma"]="pt"; sim.UI.IDIOMA.definir("pt")
-	sim.settings["chat_fade_tempo"]=8; sim.settings["chat_fade_opacidade"]=0.15
+	sim.settings["chat_fade_tempo"]=0; sim.settings["chat_fade_opacidade"]=0.15
 	# 1) aba Guild PT, janela grande arrastada, esquerda
 	sim.settings["chat_posicao"]="esquerda"; sim.settings["chat_largura"]=560; sim.settings["chat_altura"]=280
 	sim.chat_tab="guild"; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0
 	await _esperar(45); _salvar("chat_guild_grande_pt")
+	# 1b) quininha no hover: mouse no canto de cima da direita do painel
+	sim.chat_resize_ativo="canto"
+	await _esperar(20); _salvar("chat_quininha_hover_pt")
+	sim.chat_resize_ativo=""
 	# 2) config com sliders de fade PT
 	sim.chat_config_open=true; await _esperar(25); _salvar("chat_config_fade_pt")
 	# 3) config EN
@@ -49,11 +53,11 @@ func _rodar() -> void:
 	sim.chat_config_open=false
 	# 4) ocioso sumido: atividade antiga, mouse longe
 	sim.settings["idioma"]="pt"; sim.UI.IDIOMA.definir("pt")
-	sim.chat_tab="geral"; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0-30.0
+	sim.settings["chat_fade_tempo"]=8; sim.chat_tab="geral"; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0-30.0
 	root.warp_mouse(Vector2(10,10))
 	await _esperar(25); _salvar("chat_ocioso_fade_pt")
 	# 5) volta ao passar o mouse: atividade renovada pelo hover simulado
-	sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0
+	sim.settings["chat_fade_tempo"]=0; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0
 	await _esperar(25); _salvar("chat_voltou_pt")
 	# 6) direita compacta arrastada
 	sim.settings["chat_posicao"]="direita"; sim.settings["chat_largura"]=320; sim.settings["chat_altura"]=140
