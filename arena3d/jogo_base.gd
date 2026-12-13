@@ -675,6 +675,20 @@ func _atualizar_camera(dt: float) -> void:
 func _criar_corpo() -> Node3D:
 	var corpo := Node3D.new()
 	add_child(corpo)
+	# contorno do sprite: copia escura um pouco maior atras (Sprite3D nao
+	# tem outline proprio), para Lyra e Thalion casarem com os GLBs
+	var contorno := Sprite3D.new()
+	contorno.name = "Contorno"
+	contorno.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	contorno.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	contorno.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	contorno.shaded = false
+	contorno.double_sided = true
+	contorno.render_priority = -10
+	contorno.position = Vector3(0, 0, -0.05)
+	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95)
+	contorno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	corpo.add_child(contorno)
 	var sp := Sprite3D.new()
 	sp.name = "Sprite"
 	# virado de frente para a câmera: com a câmera alta (60°) o FIXED_Y achatava o herói pela metade
@@ -737,10 +751,12 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
+	var contorno: Sprite3D = corpo.get_node("Contorno")
+	contorno.visible = not usa_3d
 	if usa_3d:
 		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 		modelo.sincronizar(m, sim, dt)
-		var anel3: MeshInstance3D = corpo.get_child(1)
+		var anel3: MeshInstance3D = corpo.get_child(2)
 		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
 		anel3.visible = m.hp > 0.0
 		return
@@ -751,6 +767,10 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
 		sp.pixel_size = ALTURA_SPRITE / sim.sprite_ref(m.cls, nome)   # altura aparente (ver ALTURA_SPRITE)
 		sp.flip_h = cos(m.f) < 0.0
+		contorno.texture = tex
+		contorno.offset = sp.offset
+		contorno.pixel_size = sp.pixel_size * 1.045
+		contorno.flip_h = sp.flip_h
 	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
 	if m.frz > 0.0:
@@ -760,6 +780,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	sp.modulate = mod
+	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
 	var sx := 1.0
 	var sy := 1.0
 	if m.dash > 0.0:
@@ -772,7 +793,8 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	elif m.hp > 0.0:
 		sy = 1.0 + 0.02 * sin(m.anim * 3.0)
 	sp.scale = Vector3(sx, sy, 1.0)
-	var anel: MeshInstance3D = corpo.get_child(1)
+	contorno.scale = sp.scale
+	var anel: MeshInstance3D = corpo.get_child(2)
 	(anel.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
 	anel.visible = m.hp > 0.0
 

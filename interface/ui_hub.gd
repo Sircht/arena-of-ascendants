@@ -474,10 +474,8 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	g.draw_arc(Vector2.ZERO, 118.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.45), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01 and g.ORDER.has(fav):
-		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
-		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5)]:
-			g.draw_spr(fav, "idle", hx + d.x, 548.0 + bob + d.y, 350.0 * pop, false, glow)
-		g.draw_spr(fav, "idle", hx, 548.0 + bob, 350.0 * pop, false, Color.WHITE)
+		if not SPL.draw_rework(g, fav, hx, 548.0 + bob, 370.0 * pop):
+			g.draw_spr(fav, "idle", hx, 548.0 + bob, 350.0 * pop, false, Color.WHITE)
 		# placa do herói em destaque: nome e título sobre o pedestal
 		var dados: Dictionary = g.BAL.get(fav, {})
 		var placa := Rect2(hx - 105, 538, 210, 34)

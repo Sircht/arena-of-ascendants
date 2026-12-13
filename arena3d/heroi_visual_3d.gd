@@ -106,8 +106,7 @@ func configurar(c: String, caminho := "") -> bool:
 	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_brilho.albedo_color = Color(1, 1, 1, 0)
-	if cls == "ves":
-		_contraste_vesper()
+	_rework_materiais()
 	for mi in malhas:
 		(mi as MeshInstance3D).material_overlay = _brilho
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -118,6 +117,20 @@ func configurar(c: String, caminho := "") -> bool:
 
 
 ## F3 do laboratório de animação: troca só a aparência de diagnóstico, sem tocar a simulação.
+# Ao liberar o boneco, solta contorno e brilho antes: o renderizador dummy
+# dos testes acusa material nulo se a malha morre com next_pass pendurado.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for mi in malhas:
+			var inst := mi as MeshInstance3D
+			inst.material_overlay = null
+			if inst.mesh != null:
+				for i in range(inst.mesh.get_surface_count()):
+					var mat = inst.get_surface_override_material(i)
+					if mat is StandardMaterial3D:
+						(mat as StandardMaterial3D).next_pass = null
+
+
 func definir_modo_debug(m: int) -> void:
 	modo_debug = clampi(m, 0, 3)
 	if _debug != null and is_instance_valid(_debug):
@@ -478,10 +491,25 @@ func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
 	rotation.y = _yaw
 
 
-# Vesper lia como massa escura única contra o mármore: materiais muito
-# escuros ganham um degrau de luz e um fio de emissão violeta, separando
-# capa, capuz e corpo sem clarear a personagem inteira nem mudar o modelo.
-func _contraste_vesper() -> void:
+# Rework visual dos personagens em partida: os 4 GLBs ganham o mesmo
+# acabamento (toon, sem brilho plastico, luz de borda na cor do heroi e
+# contorno escuro), para lerem como um elenco so ao lado dos sprites com
+# contorno de Lyra e Thalion. So material: geometria, clipes e gameplay
+# nao mudam. Cores por classe iguais as da interface (interface/ui.gd).
+const COR_HEROI := {
+	"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42),
+	"mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0),
+	"brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0),
+}
+
+func _rework_materiais() -> void:
+	var cor: Color = COR_HEROI.get(cls, Color(0.94, 0.7, 0.29))
+	var contorno := StandardMaterial3D.new()
+	contorno.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	contorno.albedo_color = Color(0.03, 0.04, 0.10)
+	contorno.cull_mode = BaseMaterial3D.CULL_FRONT
+	contorno.grow = true
+	contorno.grow_amount = 0.016
 	for mi in malhas:
 		var inst := mi as MeshInstance3D
 		if inst.mesh == null:
@@ -490,12 +518,27 @@ func _contraste_vesper() -> void:
 			var base := inst.get_surface_override_material(i)
 			if base == null:
 				base = inst.mesh.surface_get_material(i)
-			if base is StandardMaterial3D:
-				var m := (base as StandardMaterial3D).duplicate() as StandardMaterial3D
-				var lum := m.albedo_color.r * 0.3 + m.albedo_color.g * 0.59 + m.albedo_color.b * 0.11
-				if lum < 0.3:
-					m.albedo_color = m.albedo_color.lightened(0.22)
-					m.emission_enabled = true
-					m.emission = Color(0.32, 0.22, 0.48)
-					m.emission_energy_multiplier = 0.14
-				inst.set_surface_override_material(i, m)
+			if not (base is StandardMaterial3D):
+				continue
+			var m := (base as StandardMaterial3D).duplicate() as StandardMaterial3D
+			m.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+			m.metallic = 0.0
+			m.roughness = 0.85
+			# cor um pouco mais viva e escuro levantado: leitura no chao claro
+			var c := m.albedo_color
+			var lum := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+			if lum < 0.30:
+				c = c.lightened(0.20)
+			m.albedo_color = c
+			m.rim_enabled = true
+			m.rim = 0.38
+			m.rim_tint = 0.72
+			# emissao fraca na cor do heroi so nos materiais escuros, para
+			# capa e capuz nao virarem massa unica (caso da Vesper)
+			if lum < 0.30:
+				m.emission_enabled = true
+				m.emission = cor.darkened(0.35)
+				m.emission_energy_multiplier = 0.16
+			m.next_pass = contorno
+			inst.set_surface_override_material(i, m)

@@ -331,25 +331,22 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	var h: float = (SPL.POSE_H[cls] * 1.2 if posing else 330.0) * pop
 	var cx := 664.0
 	var foot := 372.0 + sin(t * 2.2) * 4.0
-	# arte pintada opcional: se existir assets/<classe>/selecao.png, ela entra no lugar do sprite
-	var art := painted_art(g, cls)
-	if art != null:
-		var ah := 330.0 * pop
-		var aw := ah * art.get_width() / float(art.get_height())
-		g.draw_texture_rect(art, Rect2(cx - aw * 0.5, foot - ah, aw, ah), false)
-		return
 	g.draw_set_transform(Vector2(cx, 372), 0.0, Vector2(1.0, 0.2))
 	g.draw_circle(Vector2.ZERO, 140.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 156.0, 0.0, TAU, 64, Color(col, 0.45), 4.0)
+	g.draw_arc(Vector2.ZERO, 156.0, 0.0, TAU, 64, Color(0.94, 0.7, 0.29, 0.65), 3.0)
+	g.draw_arc(Vector2.ZERO, 142.0, 0.0, TAU, 64, Color(col, 0.5), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01:
-		var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
-		for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
-			g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
-		g.draw_spr(cls, frame, cx, foot, h, false, Color.WHITE)
 		var fl := maxf(0.0, 1.0 - g.sel_anim / 0.2)
-		if fl > 0.0:
-			g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
+		# parado usa a arte padronizada do rework; a cada 4 s a pose de ataque
+		# animada entra por cima, para o draft continuar vivo
+		if posing or not SPL.draw_rework(g, cls, cx, foot, 315.0 * pop, false, 1.0, fl):
+			var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
+			for d in [Vector2(-5, 0), Vector2(5, 0), Vector2(0, -5), Vector2(0, 5)]:
+				g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
+			g.draw_spr(cls, frame, cx, foot, h, false, Color.WHITE)
+			if fl > 0.0:
+				g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
 	for i in range(2):
 		var r := arrow_rect(i)
 		var c := r.get_center()
@@ -359,13 +356,8 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 		g.draw_polyline(PackedVector2Array([c + Vector2(-8 * s, -24), c + Vector2(10 * s, 0), c + Vector2(-8 * s, 24)]), ac, 5.0)
 
 
-static var _art := {}
-
 static func painted_art(g, cls: String) -> Texture2D:
-	if not _art.has(cls):
-		var path := "res://assets/%s/selecao.png" % cls
-		_art[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
-	return _art[cls]
+	return SPL.arte_rework(g, cls)
 
 
 static func mp_of(g) -> Vector2:
