@@ -1,0 +1,39 @@
+{
+ "tris": 6040,
+ "altura_geo_m": 2.18,
+ "z_min": 0.0,
+ "materiais": [
+  "Thalion bota",
+  "Thalion cabelo",
+  "Thalion cabelo lavanda",
+  "Thalion cajado",
+  "Thalion calca",
+  "Thalion casaco azul",
+  "Thalion casaco azul claro",
+  "Thalion gelo",
+  "Thalion gelo claro",
+  "Thalion luva",
+  "Thalion olho gelo",
+  "Thalion ouro",
+  "Thalion pele",
+  "Thalion pele branca",
+  "Thalion pele sombra",
+  "Thalion quase preto",
+  "Thalion runa",
+  "Thalion sola"
+ ],
+ "n_materiais": 18,
+ "ossos": 23,
+ "malhas": 19,
+ "clipes": [
+  "attack",
+  "dash",
+  "idle",
+  "q",
+  "run",
+  "ult",
+  "walk",
+  "wall"
+ ],
+ "saida": "/home/user/sircht/arena-of-ascendants/assets/mag/3d/thalion.glb"
+}
