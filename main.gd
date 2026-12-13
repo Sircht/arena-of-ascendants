@@ -110,6 +110,7 @@ var hadm_hero := 0
 var hadm_confirm := ""
 var hadm_msg := ""
 var hadm_msg_t := 0.0
+var slider_ativo := ""
 var pause_open := false        # menu do ESC
 var pause_page := "main"
 var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
@@ -2066,7 +2067,7 @@ func update_pass_hint() -> void:
 	if le_fields.size() < 2:
 		return
 	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = ("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
+	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else "sua senha"
 
 
 func is_remembered(n: String) -> bool:
@@ -4041,6 +4042,19 @@ func _input(event: InputEvent) -> void:
 	if play_controls_ok() and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
+	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
+		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			UIPA.click(self, pos_menu)
+		elif slider_ativo != "":
+			if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+				UIPA.soltar(self)
+			elif event is InputEventMouseMotion:
+				if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+					UIPA.arrastar(self, pos_menu.x)
+				else:
+					UIPA.soltar(self)
+		return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
 		var vp := get_global_mouse_position()
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
@@ -4054,11 +4068,6 @@ func _input(event: InputEvent) -> void:
 		view_zoom_target = clampf(view_zoom_target * f, ZOOM_MIN, ZOOM_MAX)
 		save_zoom()
 		return
-	if pause_open and state in ["play", "over", "hub", "login"]:
-		if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			UIPA.click(self, get_global_mouse_position())
-		if mb != null or event is InputEventMouseMotion:
-			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and card_open and state == "play":
 		UIC.click(self, get_global_mouse_position())
 		return
@@ -4425,7 +4434,6 @@ func tick(delta: float) -> void:
 		atmos.update(delta)
 		map_particles(delta)
 	if music != null:
-		music.volume = clampf(float(settings.get("musica", 0.6)), 0.0, 1.0)
 		music.play(musica_contexto())
 		if Time.get_ticks_msec() < sfx.duck_until:
 			music.duck(0.2)

@@ -176,7 +176,7 @@ static func _add_modelo(pt: String, en: String) -> void:
 	if not re.is_valid():
 		erros.append("\"%s\": não virou RegEx" % pt)
 		return
-	_modelos.append([re, en, maior, textos])
+	_modelos.append([re, en, maior, textos, pt])
 
 
 static func _escapar(s: String) -> String:
@@ -209,12 +209,20 @@ static func _traduzir(s: String, fundo: int) -> String:
 			var td := _traduzir(dentro, fundo + 1)
 			if td != dentro:
 				return q[0] + td + q[1]
+	# Tenta o modelo genérico “X de Y” só depois de separar valores e rótulos.
+	# Assim “2: +5% Roubo de vida” usa a tradução completa de “Roubo de vida”.
+	var generico: RegExMatch = null
+	var formato := ""
 	# modelos com números e nomes
 	for md in _modelos:
 		if md[2] != "" and not (md[2] in s):
 			continue
 		var r: RegExMatch = md[0].search(s)
 		if r != null and _pedacos_ok(r, md[3]):
+			if md[4] == "%s de %s":
+				formato = md[1]
+				generico = r
+				continue
 			return _preencher(md[1], r, fundo)
 	# frases montadas: "Novo título: " + nome
 	for p in _prefixos:
@@ -243,6 +251,8 @@ static func _traduzir(s: String, fundo: int) -> String:
 		var antes := _traduzir(rn.get_string(1), fundo + 1)
 		if antes != rn.get_string(1):
 			return antes + rn.get_string(2)
+	if generico != null:
+		return _preencher(formato, generico, fundo)
 	return s
 
 

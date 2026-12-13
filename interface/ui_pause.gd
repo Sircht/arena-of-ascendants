@@ -8,9 +8,13 @@ const CTRL := preload("res://nucleo/controles.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
-const PANEL := Rect2(300, 70, 360, 466)
+const PAUSA := Rect2(300, 70, 360, 466)
+const CONFIG := Rect2(270, 25, 420, 550)
+const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"]}
+const ROTULOS := ["Idioma", "Volume geral", "Música", "Efeitos", "Som ao passar o mouse", "Tela cheia", "Números de dano", "Tremor da tela", "Zoom da câmera", "Mostrar FPS", "Enviar desempenho", "Teclas e controle"]
+const OPCOES := ["som_hover", "tela_cheia", "numeros_dano", "tremor", "zoom", "mostrar_fps", "compartilhar", "teclas"]
 
-const DEFAULTS := {"volume": 0.8, "musica": 0.6, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+const DEFAULTS := {"volume": 0.8, "musica": 0.6, "efeitos": 1.0, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -29,22 +33,53 @@ static func load_settings(g) -> void:
 
 
 static func save_settings(g) -> void:
-	if g.accounts == null or g.headless:
+	if g.accounts == null or (g.headless and g.accounts.path == g.ACC.FILE):
 		return
 	g.accounts.cf.set_value("meta", "config", g.settings)
-	g.accounts.cf.save(g.ACC.FILE)
+	if g.accounts.cf.save(g.accounts.path) != OK:
+		push_warning("Falha ao salvar configurações")
 
 
 static func apply(g) -> void:
 	UI.IDIOMA.definir(str(g.settings.get("idioma", "pt")))   # interface/idioma.gd
-	var v: float = clampf(float(g.settings.get("volume", 0.8)), 0.0, 1.0)
-	AudioServer.set_bus_volume_db(0, linear_to_db(maxf(v, 0.0001)))
-	AudioServer.set_bus_mute(0, v <= 0.001)
+	g.SFX.ensure_buses()
+	for chave in CANAIS:
+		_aplicar_volume(g, chave)
 	if not g.headless:
 		var fs: bool = g.settings.get("tela_cheia", false)
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want and not (not fs and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED):
 			DisplayServer.window_set_mode(want)
+
+
+static func _aplicar_volume(g, chave: String) -> void:
+	var valor := clampf(float(g.settings.get(chave, DEFAULTS[chave])), 0.0, 1.0)
+	for nome in CANAIS[chave]:
+		var bus := AudioServer.get_bus_index(nome)
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(valor, 0.0001)))
+		AudioServer.set_bus_mute(bus, valor == 0.0)
+
+
+static func linha(i: int) -> Rect2:
+	return Rect2(CONFIG.position.x + 210, CONFIG.position.y + 64 + i * 33 + (8 if i >= 4 else 0), 176, 26)
+
+
+static func trilho(chave: String) -> Rect2:
+	var r := linha(1 + CANAIS.keys().find(chave))
+	return Rect2(r.position.x + 5, r.get_center().y - 2, r.size.x - 54, 4)
+
+
+static func arrastar(g, x: float) -> void:
+	var r := trilho(g.slider_ativo)
+	g.settings[g.slider_ativo] = roundf(clampf((x - r.position.x) / r.size.x, 0, 1) * 100) / 100
+	_aplicar_volume(g, g.slider_ativo)
+	g.queue_redraw()
+
+
+static func soltar(g) -> void:
+	if g.slider_ativo != "":
+		g.slider_ativo = ""
+		save_settings(g)
 
 
 # ---------------------------------------------------------------- abrir / fechar
@@ -57,11 +92,13 @@ static func open(g) -> void:
 
 
 static func close(g) -> void:
+	g.slider_ativo = ""
 	g.pause_open = false
 	save_settings(g)
 
 
 static func back(g) -> void:
+	soltar(g)
 	if g.pause_page == "teclas":
 		g.pause_page = "config"
 	elif g.pause_page == "main" or g.state in ["hub", "login"]:
@@ -73,10 +110,11 @@ static func back(g) -> void:
 
 # ---------------------------------------------------------------- botões
 static func buttons(g) -> Array:
+	var painel := CONFIG if g.pause_page == "config" else PAUSA
 	var out: Array = []
-	var x := PANEL.position.x + 40
-	var w := PANEL.size.x - 80
-	var y := PANEL.position.y + 80
+	var x := painel.position.x + 40
+	var w := painel.size.x - 80
+	var y := painel.position.y + 80
 	match g.pause_page:
 		"main":
 			var leave := "VOLTAR AO EDITOR" if g.test_map != "" else "VOLTAR AO LOBBY"
@@ -84,28 +122,12 @@ static func buttons(g) -> Array:
 				out.append([Rect2(x, y, w, 44), b[0], b[1]])
 				y += 56
 		"config":
-			out.append([Rect2(x + 150, y, 28, 26), "vol-", "-"])
-			out.append([Rect2(x + 252, y, 28, 26), "vol+", "+"])
-			y += 31
-			out.append([Rect2(x + 150, y, 28, 26), "mus-", "-"])
-			out.append([Rect2(x + 252, y, 28, 26), "mus+", "+"])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "som_hover", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "tela_cheia", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "numeros_dano", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "tremor", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "zoom", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "mostrar_fps", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "compartilhar", ""])
-			y += 31
-			out.append([Rect2(x + 150, y, 130, 26), "teclas", "ALTERAR"])
-			out.append([Rect2(x, PANEL.end.y - 56, w, 38), "back", "VOLTAR"])
+			var r := linha(0)
+			out.append([Rect2(r.position, Vector2(90, 26)), "pt", "Português"])
+			out.append([Rect2(r.position + Vector2(94, 0), Vector2(82, 26)), "en", "English"])
+			for i in OPCOES.size():
+				out.append([linha(i + 4), OPCOES[i], "ALTERAR" if OPCOES[i] == "teclas" else ""])
+			out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
 			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "yes", "SIM, SAIR"])
 			out.append([Rect2(x + w * 0.5 + 6, y + 110, w * 0.5 - 6, 42), "back", "CANCELAR"])
@@ -116,6 +138,12 @@ static func click(g, mp: Vector2) -> void:
 	if g.pause_page == "teclas":
 		UIT.click(g, mp)
 		return
+	if g.pause_page == "config":
+		for chave in CANAIS:
+			if trilho(chave).grow_individual(7, 11, 7, 11).has_point(mp):
+				g.slider_ativo = chave
+				arrastar(g, mp.x)
+				return
 	for b in buttons(g):
 		if b[0].has_point(mp):
 			press(g, b[1])
@@ -154,13 +182,12 @@ static func press(g, id: String) -> void:
 				close(g)
 			else:
 				g.pause_page = "main"
-		"vol-", "vol+":
-			var v: float = g.settings.get("volume", 0.8)
-			g.settings["volume"] = clampf(snappedf(v + (0.1 if id == "vol+" else -0.1), 0.1), 0.0, 1.0)
-			apply(g)
-		"mus-", "mus+":
-			var mv: float = g.settings.get("musica", 0.6)
-			g.settings["musica"] = clampf(snappedf(mv + (0.1 if id == "mus+" else -0.1), 0.1), 0.0, 1.0)
+		"pt", "en":
+			g.settings["idioma"] = id
+			UI.IDIOMA.definir(id)
+			g.update_pass_hint()
+			save_settings(g)
+			g.queue_redraw()
 		"tela_cheia", "numeros_dano", "mostrar_fps":
 			g.settings[id] = not g.settings.get(id, false)
 			apply(g)
@@ -198,41 +225,45 @@ static func key(g, code: int) -> void:
 
 # ---------------------------------------------------------------- desenho
 static func draw(g) -> void:
+	var painel := CONFIG if g.pause_page == "config" else PAUSA
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 	if g.pause_page == "teclas":
 		UIT.draw(g)
 		return
 	var mp: Vector2 = g.get_global_mouse_position()
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
-	UI.panel_bg(g, PANEL)
-	UI.deco_frame(g, PANEL)
-	var top := Vector2(PANEL.get_center().x, PANEL.position.y)
+	UI.panel_bg(g, painel)
+	UI.deco_frame(g, painel)
+	var top := Vector2(painel.get_center().x, painel.position.y)
 	UI.gem(g, top, 8.0, GOLD)
 	UI.gem(g, top, 4.0, Color(0.8, 0.15, 0.1))
 	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "VOLTAR AO LOBBY?", "confirm_quit": "SAIR DO JOGO?"}.get(g.pause_page, "")
-	UI.text(g, title, Vector2(PANEL.position.x, PANEL.position.y + 46), 26, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
-	var x := PANEL.position.x + 40
+	UI.text(g, title, Vector2(painel.position.x, painel.position.y + 46), 26, GOLD, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x, true)
+	var x := painel.position.x + 40
 	if g.pause_page == "main":
 		var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode)
-		UI.text(g, sub + "  ·  o jogo está parado", Vector2(PANEL.position.x, PANEL.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+		UI.text(g, sub + "  ·  o jogo está parado", Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	elif g.pause_page == "config":
-		var y := PANEL.position.y + 80
-		var rows := [["Volume geral", "volume"], ["Música", "musica"], ["Som ao passar o mouse", ""], ["Tela cheia", ""], ["Números de dano", ""],
-			["Tremor da tela", ""], ["Zoom da câmera", ""], ["Mostrar FPS", ""], ["Enviar desempenho", ""], ["Teclas e controle", ""]]
-		for r in rows:
-			UI.text(g, r[0], Vector2(x, y + 18), 13, Color.WHITE)
-			if r[1] != "":
-				var val := float(g.settings.get(r[1], 0.8 if r[1] == "volume" else 0.6))
-				UI.text(g, "%d%%" % int(round(val * 100.0)), Vector2(x + 180, y + 18), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 70.0, true)
-				g.draw_rect(Rect2(x + 182, y + 22, 66, 3), Color(0, 0, 0, 0.6))
-				g.draw_rect(Rect2(x + 182, y + 22, 66 * val, 3), GOLD)
-			y += 31
-		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(PANEL.position.x, PANEL.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+		for i in ROTULOS.size():
+			var r := linha(i)
+			UI.text(g, ROTULOS[i], Vector2(x - 6, r.position.y + 18), 14, Color.WHITE)
+		g.draw_line(Vector2(x - 6, linha(4).position.y - 8), Vector2(linha(4).end.x, linha(4).position.y - 8), LINE)
+		for chave in CANAIS:
+			var r := trilho(chave)
+			var val := float(g.settings[chave])
+			var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)
+			var ativo: bool = g.slider_ativo == chave or r.grow(7).has_point(mp)
+			g.draw_rect(r, Color(0.24, 0.24, 0.29))
+			g.draw_rect(Rect2(r.position, Vector2(r.size.x * val, r.size.y)), GOLD)
+			UI.gem(g, ponta, 8 if ativo else 6, GOLD)
+			UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
+			UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(painel.position.x, painel.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	else:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "Se estiver numa partida, ela conta como derrota."
 		if g.pause_page == "confirm_quit" and g.mode == "treino":
 			msg = "O jogo vai fechar."
-		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, PANEL.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
+		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, painel.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
 	for b in buttons(g):
 		var r: Rect2 = b[0]
 		var hov := r.has_point(mp)
@@ -240,6 +271,8 @@ static func draw(g) -> void:
 		var label: String = b[2]
 		var on := false
 		match b[1]:
+			"pt", "en":
+				on = UI.IDIOMA.atual == b[1]
 			"tela_cheia", "numeros_dano", "mostrar_fps":
 				on = g.settings.get(b[1], false)
 				label = "LIGADO" if on else "DESLIGADO"
@@ -263,4 +296,4 @@ static func draw(g) -> void:
 			g.draw_rect(r, Color(1.0, 0.86, 0.5) if hov else (GOLD if on else LINE), false, 1.0)
 			UI.text_serif(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), fs, Color(1.0, 0.95, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 1)
 	if g.pause_page == "main":
-		UI.text(g, "ESC continua", Vector2(PANEL.position.x, PANEL.end.y - 12), 9, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+		UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), 9, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)

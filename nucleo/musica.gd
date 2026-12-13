@@ -14,7 +14,6 @@ const FADE := 1.6            # segundos da transição
 const NO_LOOP := ["vitoria", "derrota"]   # jingles: tocam uma vez
 const SFX := preload("res://mundo/sfx.gd")
 var enabled := true
-var volume := 0.6            # 0..1 (configurações)
 var players: Array = []
 var cur := -1                # qual player está tocando
 var track := ""
@@ -94,7 +93,7 @@ func duck(segundos: float = 1.2) -> void:
 
 
 func target_db() -> float:
-	return linear_to_db(maxf(volume, 0.0001)) - 6.0 - (4.0 if duck_t > 0.0 else 0.0)
+	return -6.0 - (4.0 if duck_t > 0.0 else 0.0)
 
 
 func _process(delta: float) -> void:
@@ -106,7 +105,7 @@ func _process(delta: float) -> void:
 		var p: AudioStreamPlayer = players[i]
 		if not p.playing:
 			continue
-		if i == cur and volume > 0.001:
+		if i == cur:
 			p.volume_db = move_toward(p.volume_db, target_db(), step)
 		else:
 			p.volume_db = move_toward(p.volume_db, -60.0, step)

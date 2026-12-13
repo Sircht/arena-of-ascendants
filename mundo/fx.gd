@@ -295,7 +295,7 @@ func kick(dir: float, amount: float) -> void:
 # Texto grande no centro da tela que entra com "pop"
 func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
 	_r("banner", [s, col, size, life, y])
-	banners.append({"s": IDIOMA.t(s), "col": col, "size": size, "t": 0.0, "life": life, "y": y})
+	banners.append({"s": s, "col": col, "size": size, "t": 0.0, "life": life, "y": y})
 
 
 func update(dt: float) -> void:
@@ -413,5 +413,6 @@ func draw_banners(ci: CanvasItem) -> void:
 		var c: Color = b["col"]
 		c.a = a
 		var pos := Vector2(0.0, b["y"] + sz * 0.35)
-		ci.draw_string_outline(f, pos, b["s"], HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, maxi(3, sz / 6), Color(0, 0, 0, 0.9 * a))
-		ci.draw_string(f, pos, b["s"], HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)
+		var texto := IDIOMA.t(b["s"])
+		ci.draw_string_outline(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, maxi(3, sz / 6), Color(0, 0, 0, 0.9 * a))
+		ci.draw_string(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)
