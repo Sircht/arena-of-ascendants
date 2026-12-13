@@ -17,10 +17,6 @@ static func limpar_som(g) -> void:
 	g.sfx.bias = 0.0
 
 
-static func critico(g, t) -> void:
-	g.ft(t, "CRÍTICO!", Color(1, 0.4, 0.2), 18, 0.7)
-
-
 static func esquiva(g, t, near: bool) -> void:
 	g.ft(t, "ESQUIVA PERFEITA!", Color(0.5, 1, 1), 20, 1.0)
 	g.sfx.play("dodge")
@@ -101,13 +97,22 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 			g.fx.add_shake(minf(8.0, n * 0.25))
 		if n >= 20.0:
 			g.fx.stop(0.06)
-	# número de dano: cresce com o golpe; golpes grandes ficam dourados com "!"
-	var big := n >= 20.0
-	var ncol := Color(1, 0.82, 0.3) if big else (Color(1, 0.25, 0.3) if t == g.P[0] else Color.WHITE)
-	if not near and not big:
+	# Número de dano na escala atual do jogo (vida na casa dos mil, golpe comum
+	# 60 a 95, habilidade 100 a 300): fonte de 15 a 24, crítico até 28 em laranja
+	# com rótulo, golpe grande (180+) dourado com "!". A fonte (atacante +
+	# habilidade) vai junto para o ft agrupar só repetições da mesma origem.
+	var critico := bool(o.get("critico", false))
+	var big := n >= 180.0
+	var ncol := Color(1, 0.42, 0.12) if critico else (Color(1, 0.82, 0.3) if big else (Color(1, 0.25, 0.3) if t == g.P[0] else Color.WHITE))
+	if not near and not big and not critico:
 		ncol.a = 0.75
 	if g.settings.get("numeros_dano", true):
-		g.ft(t, str(int(round(n))) + ("!" if big else ""), ncol, clampi(18 + int(n * 0.55), 18, 42), 0.9 if big else 0.75)
+		var src := str(o.get("src", ""))
+		if src == "":
+			src = str(t.hit_src)
+		var fonte := "%d:%s" % [s.get_instance_id() if s != null else 0, src]
+		var nsz := clampi(14 + int(sqrt(maxf(n, 0.0)) * 0.55) + (4 if critico else 0), 15, 28 if critico else 24)
+		g.ft(t, str(int(round(n))) + ("!" if big or critico else ""), ncol, nsz, 0.9 if big or critico else 0.72, {"fonte": fonte, "critico": critico})
 
 
 # atordoado / congelado / preso
@@ -124,7 +129,7 @@ static func controle(g, t, k: String) -> void:
 
 # "+N" de vida ao abater (cartas)
 static func cura(g, t, valor: float) -> void:
-	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 16)
+	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 15, 0.8, {"fonte": "cura"})
 	g.sfx.play("cura", -8.0)
 
 

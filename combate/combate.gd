@@ -46,7 +46,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	var n := valor
 	var s = atacante
 	var o := opcoes
-	var res := {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false}
+	var res := {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
 	if t.hp <= 0.0:
 		return res
 	var hsrc := str(o.get("src", ""))
@@ -61,7 +61,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			n *= 1.0 + g.modv(s, "executar")
 		if g.modv(s, "critico") > 0.0 and randf() < g.modv(s, "critico"):
 			n *= 1.8
-			IMPACTO.critico(g, t)
+			res["critico"] = true   # o número sai laranja e maior, sem texto solto por cima
 		# fúria (pouca vida), caçador de coroa, vingança e dano por skill (cartas de especialista)
 		n *= CARTAS.mult_ataque(g, s, t, hsrc)
 	# carta Pele de Magma: menos dano da zona e dos meteoros (evento)
@@ -186,6 +186,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if s != null and s != t:
 		s.reveal_t = maxf(s.reveal_t, g.gv("moita_revela_ao_bater", 1.0))
 	if n > 0.0:
+		if res["critico"]:
+			o = o.duplicate()
+			o["critico"] = true
 		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
 	# carta "volta da morte": segura o golpe fatal uma vez por round

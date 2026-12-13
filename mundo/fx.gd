@@ -22,6 +22,7 @@ var focus := Vector2(480, 300)
 var kick_v := Vector2.ZERO
 var banners: Array = []
 var vfx3d_fila: Array = []  # pedidos para arena3d/vfx_piloto_3d.gd, drenados pelo jogo 3D
+var _atlas_ativos: Array = []  # atlas ja disparado por dono+skill, para nao empilhar a mesma animacao
 var lights: Array = []   # clarão de luz no chão no momento do impacto
 
 # ---- Efeitos animados em tira (<pasta>/<nome>.png + json com quadros, largura e altura)
@@ -130,11 +131,37 @@ const ATLAS := {
 }
 
 
-func atlas_skill(chave: String, x: float, y: float, angulo: float) -> void:
+# O centro do plano e o centro da skill, nao sempre o heroi: area mira no destino,
+# projetil usa atlas_frente() e dash/teleporte usa atlas_entre() quando o manifesto
+# pede "meio". Se o mesmo dono repetir a skill enquanto o atlas ainda vive (basico
+# em combo, por exemplo), nao empilha outra copia: a animacao ja contem os golpes
+# seguintes e os efeitos legados de cada golpe continuam saindo.
+func atlas_skill(chave: String, x: float, y: float, angulo: float, dono = null) -> bool:
 	if not ATLAS.has(chave):
-		return
+		return false
+	var dono_id: int = dono.get_instance_id() if dono is Object else 0
+	for ativo in _atlas_ativos:
+		if ativo["chave"] == chave and int(ativo["dono"]) == dono_id:
+			return false
 	var a: Array = ATLAS[chave]
+	_atlas_ativos.append({"chave": chave, "dono": dono_id, "t": 0.0, "vida": float(a[2])})
 	vfx3d("atlas", x, y, angulo, float(a[1]) * 24.0, Color.WHITE, 0.0, false, str(a[0]), float(a[2]))
+	return true
+
+
+# Projetil/corrente: a arte nasce na borda esquerda do plano e avanca para +X.
+# Deslocar meio lado poe a cauda no heroi e o corpo do efeito na frente dele.
+func atlas_frente(chave: String, x: float, y: float, angulo: float, dono = null) -> bool:
+	if not ATLAS.has(chave):
+		return false
+	var meio_lado_px: float = float(ATLAS[chave][1]) * 12.0  # lado_m * 24 px/m / 2
+	return atlas_skill(chave, x + cos(angulo) * meio_lado_px, y + sin(angulo) * meio_lado_px, angulo, dono)
+
+
+# Dash/teleporte/corrente com centro "meio" no manifesto: plano centrado entre
+# origem e destino, nao colado no heroi antes de ele sair do lugar.
+func atlas_entre(chave: String, x0: float, y0: float, x1: float, y1: float, angulo: float, dono = null) -> bool:
+	return atlas_skill(chave, (x0 + x1) * 0.5, (y0 + y1) * 0.5, angulo, dono)
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
@@ -363,6 +390,9 @@ func update(dt: float) -> void:
 	zoom = lerpf(zoom, zoom_target, minf(1.0, dt * (14.0 if zoom_target > zoom else 6.0)))
 	for e in vfx3d_fila:
 		e["atraso"] -= dt
+	for ativo in _atlas_ativos:
+		ativo["t"] += dt
+	_atlas_ativos = _atlas_ativos.filter(func(ativo): return float(ativo["t"]) < float(ativo["vida"]))
 	for b in banners:
 		b["t"] += dt
 	banners = banners.filter(func(b): return b["t"] < b["life"])

@@ -1,5 +1,13 @@
 extends "res://arena3d/mapa_base.gd"
-# MAPA 3D — Ilha-Templo v2 (66 x 54 m), desenhada pelas regras do doc "Mapas estilo BAPBAP"
+# MAPA 3D — Ilha-Templo (66 x 54 m jogaveis), mapa definitivo parte 1 sobre o
+# concept Art Master de Christopher (12/12/2026): praca solar central com
+# simbolo, aneis de rua e jardins, 6 radiais ate as pontes, canais turquesa,
+# muralha baixa com postes dourados e distrito de casas/templos terracota na
+# borda. Cenario modular dirigido por dados: data/mapa_ilha_kit.json +
+# arena3d/mapa_kit.gd (MultiMesh). Colisao/spawns/zona NAO mudaram nesta
+# fatia (hash congelado em teste_mapa_fundido); a topologia jogavel nova
+# (graybox F0 r45) e a parte seguinte, com gate. Plano: docs/mapa-definitivo-plano.md.
+# Desenhada tambem pelas regras do doc "Mapas estilo BAPBAP"
 # (câmera alta e larga, salas de 8 a 14 m, passagens de 3 a 5 m, nenhuma linha reta que
 # cruze o mapa, cobertura a no máximo 5 m de qualquer ponto, borda caindo no vazio).
 #
@@ -150,8 +158,9 @@ const ILHA_SPAWNS := [
 	[-4.0, 25.5],
 ]
 
-static var _chao_cache: Image
-static var _bussola_cache: Image
+const KIT := preload("res://arena3d/mapa_kit.gd")
+var kit_dados: Dictionary = {}   # data/mapa_ilha_kit.json (pecas + instancias)
+var kit_stats: Dictionary = {}   # instancias/subpartes/multimeshes montados
 var pontes_m: Array = []     # [x, z] de cada ponte (metros), calculado dos canais
 var trechos_canal: Array = []  # Rect2 (metros) de cada trecho de água
 
@@ -162,7 +171,9 @@ func _init() -> void:
 	props = ILHA_PROPS
 	pontos_loot = ILHA_LOOT
 	pontos_spawn = ILHA_SPAWNS
-	moitas = ILHA_MOITAS
+	kit_dados = KIT.carregar()
+	var moitas_kit: Array = KIT.moitas_de(kit_dados)
+	moitas = moitas_kit if not moitas_kit.is_empty() else ILHA_MOITAS
 	solidos = ILHA_SOLIDOS.duplicate()
 	_gerar_canais()
 
@@ -217,15 +228,6 @@ func _na_agua(x: float, z: float) -> bool:
 	return false
 
 
-# bioma de cada ponto: 0 meio (templo), 1 bosque, 2 geleira, 3 ruínas, 4 forja
-func _bioma(x: float, z: float) -> int:
-	if absf(x) < 15.0:
-		return 0
-	if z < 0.0:
-		return 1 if x < 0.0 else 2
-	return 3 if x < 0.0 else 4
-
-
 # ------------------------------------------------------------------ construção
 func construir_async() -> void:
 	var _t0 := Time.get_ticks_msec()
@@ -233,7 +235,7 @@ func construir_async() -> void:
 	print("[loading-mapa] ambiente: %d ms" % (Time.get_ticks_msec() - _t0))
 	await get_tree().process_frame
 	_t0 = Time.get_ticks_msec()
-	await _chao_unificado_async()
+	_chao_unificado()
 	print("[loading-mapa] chao: %d ms" % (Time.get_ticks_msec() - _t0))
 	await get_tree().process_frame
 	_t0 = Time.get_ticks_msec()
@@ -245,9 +247,8 @@ func construir_async() -> void:
 			_solido(sol)
 	for prop in props:
 		_prop(float(prop[0]), float(prop[1]), str(prop[2]))
-	for m in moitas:
-		_moita(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
-	print("[loading-mapa] solidos_props_moitas: %d ms" % (Time.get_ticks_msec() - _t0))
+	_kit_modular()
+	print("[loading-mapa] solidos_props_kit: %d ms" % (Time.get_ticks_msec() - _t0))
 
 
 func construir() -> void:
@@ -266,456 +267,44 @@ func construir() -> void:
 			_solido(s)
 	for p in props:
 		_prop(float(p[0]), float(p[1]), str(p[2]))
-	for m in moitas:
-		_moita(float(m[0]), float(m[1]), float(m[2]), float(m[3]))
-	print("[loading-mapa] solidos_props_moitas: %d ms" % (Time.get_ticks_msec() - _t0))
+	_kit_modular()
+	print("[loading-mapa] solidos_props_kit: %d ms" % (Time.get_ticks_msec() - _t0))
 
 
-# chão pintado por bioma, escuro e pouco saturado (o que é jogo fica saturado).
-# Fora da ilha e nos canais o chão é transparente (aparece a água ou o vazio).
-# chão pintado por bioma com hierarquia tonal: templo de mármore creme com
-# juntas e filete de bronze fosco, bosque verde profundo, geleira azul pedra,
-# ruínas de arenito e forja de basalto. Santuário com mármore do tar e anéis
-# de bronze discretos (antes: amarelo saturado competindo com os heróis).
-# Fora da ilha e nos canais o chão é transparente (água ou vazio).
-## Cache do chão pintado: a pintura pixel a pixel levava ~4,4 s (78% da abertura do mapa).
-## Ela é determinística, então na 1ª vez grava em user://cache e nas próximas só carrega o PNG.
-## A chave muda sozinha se mudar este arquivo, os sólidos ou VERSAO_CHAO (suba o número se
-## mudar algo que a chave não enxerga, como a imagem do mármore).
-const VERSAO_CHAO := 1
-const PASTA_CACHE := "user://cache"
-static var usar_cache_chao := true   # testes desligam para comparar com a pintura nova
-var chao_do_cache := false           # true = esta montagem veio do cache (teste e telemetria)
-
-
-func chave_chao() -> String:
-	var src: String = get_script().source_code if get_script() != null else ""
-	return "%d_%s_%s" % [VERSAO_CHAO, str(src.hash()), str(str(ILHA_SOLIDOS).hash())]
-
-
-func caminho_cache_chao() -> String:
-	return "%s/chao_ilha_%s.png" % [PASTA_CACHE, chave_chao()]
-
-
-func imagem_chao() -> Image:
-	var caminho := caminho_cache_chao()
-	chao_do_cache = false
-	if usar_cache_chao and _chao_cache != null and FileAccess.file_exists(caminho):
-		chao_do_cache = true
-		var copia := _chao_cache.duplicate()
-		copia.clear_mipmaps()
-		return copia
-	if usar_cache_chao and FileAccess.file_exists(caminho):
-		var lida := Image.load_from_file(caminho)
-		if lida != null and lida.get_width() == 1584 and lida.get_height() == 1296:
-			lida.convert(Image.FORMAT_RGBA8)
-			chao_do_cache = true
-			return lida
-	var img := pintar_chao()
-	if usar_cache_chao:
-		DirAccess.make_dir_recursive_absolute(PASTA_CACHE)
-		# chaves velhas não acumulam: apaga os PNGs de chão anteriores
-		var d := DirAccess.open(PASTA_CACHE)
-		if d != null:
-			for f in d.get_files():
-				if f.begins_with("chao_ilha_") and f.ends_with(".png"):
-					d.remove(f)
-		if img.save_png(caminho) != OK:
-			push_warning("Mapa: não consegui gravar o cache do chão em %s" % caminho)
-	return img
-
-
-func _chao_unificado() -> void:
-	var img := imagem_chao()
-	img.generate_mipmaps()
-	_chao_cache = img
-	_aplicar_chao(img)
-
-
-func pintar_chao() -> Image:
-	if _chao_cache != null:
-		var copia := _chao_cache.duplicate()
-		copia.clear_mipmaps()
-		return copia
-	var w := 1584
-	var h := 1296
-	var img: Image
-	var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
-	var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
-	var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
-	var vazios: Array = []
-	for sol in ILHA_SOLIDOS:
-		if str(sol[5]) == "vazio":
-			vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
-	var gw := w / 6 + 1
-	var gh := h / 6 + 1
-	var grade := PackedVector4Array()
-	grade.resize(gw * gh)
-	var gi := 0
-	for gy in range(gh):
-		for gx in range(gw):
-			var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
-			var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
-			grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
-			gi += 1
-	var agua := PackedByteArray()
-	agua.resize(w * h)
-	for r in trechos_canal:
-		var rr := r as Rect2
-		var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-		var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-		var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-		var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-		for yy in range(y0, y1 + 1):
-			var base := yy * w
-			for xx in range(x0, x1 + 1):
-				agua[base + xx] = 1
-	var dados := PackedByteArray()
-	dados.resize(w * h * 4)
-	var idx := 0
-	var pidx := 0
-	for py in range(h):
-		var mz := (float(py) / h - 0.5) * ILHA_PROF
-		var linha_grade := (py / 6) * gw
-		for px in range(w):
-			if agua[pidx] == 1:
-				idx += 4
-				pidx += 1
-				continue
-			var mx := (float(px) / w - 0.5) * ILHA_LARG
-			var g: Vector4 = grade[linha_grade + px / 6]
-			var bx := mx + (g.x - 0.5) * 1.4
-			var bz := mz + (g.y - 0.5) * 1.4
-			var fora := false
-			for v in vazios:
-				if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
-					fora = true
-					break
-			if fora:
-				idx += 4
-				pidx += 1
-				continue
-			var n := g.z
-			var n2 := g.w
-			var bmx := mx + (n - 0.5) * 4.0
-			var bmz := mz + (n2 - 0.5) * 4.0
-			var b := 0
-			if absf(bmx) >= 15.0:
-				b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
-			var esc := 1.0 - (n * 0.14 + n2 * 0.07)
-			var r: float = cores_r[b] * esc
-			var gg: float = cores_g[b] * esc
-			var bb: float = cores_b[b] * esc
-			match b:
-				0:
-					esc = 1.0 - (n * 0.1 + n2 * 0.05)
-					r = 0.52 * esc
-					gg = 0.5 * esc
-					bb = 0.45 * esc
-					if n2 > 0.88:
-						r *= 0.9
-						gg *= 0.9
-						bb *= 0.9
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
-						r *= 0.8
-						gg *= 0.8
-						bb *= 0.8
-					if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
-						r = lerpf(r, 0.6, 0.55)
-						gg = lerpf(gg, 0.47, 0.55)
-						bb = lerpf(bb, 0.26, 0.55)
-					if absf(mx) < 1.7 or absf(mz) < 1.7:
-						r += (1.0 - r) * 0.07
-						gg += (1.0 - gg) * 0.07
-						bb += (1.0 - bb) * 0.07
-				1:
-					if n2 > 0.72:
-						r += (1.0 - r) * 0.16
-						gg += (1.0 - gg) * 0.16
-						bb += (1.0 - bb) * 0.16
-					if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
-						r = 0.42
-						gg = 0.38
-						bb = 0.3
-				2:
-					if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
-						r = 0.72
-						gg = 0.8
-						bb = 0.86
-					if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
-						r *= 0.88
-						gg *= 0.88
-						bb *= 0.88
-				3:
-					if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
-						r *= 0.76
-						gg *= 0.76
-						bb *= 0.76
-				4:
-					if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
-						r *= 0.7
-						gg *= 0.7
-						bb *= 0.7
-					if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
-						r = 0.8
-						gg = 0.34
-						bb = 0.1
-			var d := sqrt(mx * mx + mz * mz)
-			if d < 8.0:
-				esc = 1.0 - (n * 0.07 + n2 * 0.04)
-				r = 0.58 * esc
-				gg = 0.55 * esc
-				bb = 0.5 * esc
-				if n2 > 0.9:
-					r *= 0.92
-					gg *= 0.92
-					bb *= 0.92
-			if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
-				r = lerpf(r, 0.5, 0.38)
-				gg = lerpf(gg, 0.4, 0.38)
-				bb = lerpf(bb, 0.24, 0.38)
-			dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
-			dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
-			dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
-			dados[idx + 3] = 255
-			idx += 4
-			pidx += 1
-	img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
-	_chao_cache = img
-	return img
-
-
-func _aplicar_chao(img: Image) -> void:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.roughness = 0.94
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(ILHA_LARG, ILHA_PROF)
-	mi.mesh = plano
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.02, 0)
-	add_child(mi)
-	_bussola_santuario()
-
-func _chao_unificado_async() -> void:
-	var w := 1584
-	var h := 1296
-	var img: Image
-	if _chao_cache != null:
-		img = _chao_cache
-	else:
-		var cores_r := [0.62, 0.2, 0.48, 0.55, 0.23]
-		var cores_g := [0.58, 0.3, 0.56, 0.42, 0.2]
-		var cores_b := [0.5, 0.18, 0.62, 0.28, 0.2]
-		var vazios: Array = []
-		for sol in ILHA_SOLIDOS:
-			if str(sol[5]) == "vazio":
-				vazios.append([float(sol[0]) - float(sol[2]) * 0.5, float(sol[1]) - float(sol[3]) * 0.5, float(sol[0]) + float(sol[2]) * 0.5, float(sol[1]) + float(sol[3]) * 0.5])
-		var gw := w / 6 + 1
-		var gh := h / 6 + 1
-		var grade := PackedVector4Array()
-		grade.resize(gw * gh)
-		var gi := 0
-		for gy in range(gh):
-			for gx in range(gw):
-				var gmx := (float(gx * 6) / w - 0.5) * ILHA_LARG
-				var gmz := (float(gy * 6) / h - 0.5) * ILHA_PROF
-				grade[gi] = Vector4(_ruido(gmx * 0.5, gmz * 0.5, 5), _ruido(gmx * 0.5, gmz * 0.5, 9), _ruido(gmx * 0.4, gmz * 0.4, 31), _ruido(gmx * 1.7, gmz * 1.7, 47))
-				gi += 1
-		var agua := PackedByteArray()
-		agua.resize(w * h)
-		for r in trechos_canal:
-			var rr := r as Rect2
-			var x0 := clampi(int((rr.position.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-			var x1 := clampi(int((rr.end.x / ILHA_LARG + 0.5) * w), 0, w - 1)
-			var y0 := clampi(int((rr.position.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-			var y1 := clampi(int((rr.end.y / ILHA_PROF + 0.5) * h), 0, h - 1)
-			for yy in range(y0, y1 + 1):
-				var base := yy * w
-				for xx in range(x0, x1 + 1):
-					agua[base + xx] = 1
-		var dados := PackedByteArray()
-		dados.resize(w * h * 4)
-		var idx := 0
-		var pidx := 0
-		for py in range(h):
-			if py % 96 == 95:
-				await get_tree().process_frame
-			var mz := (float(py) / h - 0.5) * ILHA_PROF
-			var linha_grade := (py / 6) * gw
-			for px in range(w):
-				if agua[pidx] == 1:
-					idx += 4
-					pidx += 1
-					continue
-				var mx := (float(px) / w - 0.5) * ILHA_LARG
-				var g: Vector4 = grade[linha_grade + px / 6]
-				var bx := mx + (g.x - 0.5) * 1.4
-				var bz := mz + (g.y - 0.5) * 1.4
-				var fora := false
-				for v in vazios:
-					if bx >= v[0] and bz >= v[1] and bx < v[2] and bz < v[3]:
-						fora = true
-						break
-				if fora:
-					idx += 4
-					pidx += 1
-					continue
-				var n := g.z
-				var n2 := g.w
-				var bmx := mx + (n - 0.5) * 4.0
-				var bmz := mz + (n2 - 0.5) * 4.0
-				var b := 0
-				if absf(bmx) >= 15.0:
-					b = (1 if bmx < 0.0 else 2) if bmz < 0.0 else (3 if bmx < 0.0 else 4)
-				var esc := 1.0 - (n * 0.14 + n2 * 0.07)
-				var r: float = cores_r[b] * esc
-				var gg: float = cores_g[b] * esc
-				var bb: float = cores_b[b] * esc
-				match b:
-					0:
-						esc = 1.0 - (n * 0.1 + n2 * 0.05)
-						r = 0.52 * esc
-						gg = 0.5 * esc
-						bb = 0.45 * esc
-						if n2 > 0.88:
-							r *= 0.9
-							gg *= 0.9
-							bb *= 0.9
-						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.05 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.05:
-							r *= 0.8
-							gg *= 0.8
-							bb *= 0.8
-						if absf(fmod(absf(mx) + 0.05, 6.0)) < 0.035 or absf(fmod(absf(mz) + 0.05, 6.0)) < 0.035:
-							r = lerpf(r, 0.6, 0.55)
-							gg = lerpf(gg, 0.47, 0.55)
-							bb = lerpf(bb, 0.26, 0.55)
-						if absf(mx) < 1.7 or absf(mz) < 1.7:
-							r += (1.0 - r) * 0.07
-							gg += (1.0 - gg) * 0.07
-							bb += (1.0 - bb) * 0.07
-					1:
-						if n2 > 0.72:
-							r += (1.0 - r) * 0.16
-							gg += (1.0 - gg) * 0.16
-							bb += (1.0 - bb) * 0.16
-						if absf(sin(mx * 0.7 + mz * 0.4 + n * 5.0)) < 0.04:
-							r = 0.42
-							gg = 0.38
-							bb = 0.3
-					2:
-						if absf(sin(mx * 1.1 - mz * 0.6 + n * 7.0)) < 0.035:
-							r = 0.72
-							gg = 0.8
-							bb = 0.86
-						if absf(fmod(absf(mx) + 0.1, 3.0)) < 0.05:
-							r *= 0.88
-							gg *= 0.88
-							bb *= 0.88
-					3:
-						if absf(fmod(absf(mx) + 0.1, 2.0)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.0)) < 0.06:
-							r *= 0.76
-							gg *= 0.76
-							bb *= 0.76
-					4:
-						if absf(fmod(absf(mx) + 0.1, 2.4)) < 0.06 or absf(fmod(absf(mz) + 0.1, 2.4)) < 0.06:
-							r *= 0.7
-							gg *= 0.7
-							bb *= 0.7
-						if absf(sin(mx * 0.9 + mz * 0.35 + n * 6.0)) < 0.045 and n2 > 0.45:
-							r = 0.8
-							gg = 0.34
-							bb = 0.1
-				var d := sqrt(mx * mx + mz * mz)
-				if d < 8.0:
-					esc = 1.0 - (n * 0.07 + n2 * 0.04)
-					r = 0.58 * esc
-					gg = 0.55 * esc
-					bb = 0.5 * esc
-					if n2 > 0.9:
-						r *= 0.92
-						gg *= 0.92
-						bb *= 0.92
-				if absf(d - 7.85) < 0.09 or absf(d - 5.65) < 0.06:
-					r = lerpf(r, 0.5, 0.38)
-					gg = lerpf(gg, 0.4, 0.38)
-					bb = lerpf(bb, 0.24, 0.38)
-				dados[idx] = int(clampf(r, 0.0, 1.0) * 255.0)
-				dados[idx + 1] = int(clampf(gg, 0.0, 1.0) * 255.0)
-				dados[idx + 2] = int(clampf(bb, 0.0, 1.0) * 255.0)
-				dados[idx + 3] = 255
-				idx += 4
-				pidx += 1
-		img = Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, dados)
-		img.generate_mipmaps()
-		_chao_cache = img
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.roughness = 0.94
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(ILHA_LARG, ILHA_PROF)
-	mi.mesh = plano
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.02, 0)
-	add_child(mi)
-	_bussola_santuario()
-
-# bússola celestial do tar como medalhão do Santuário, recortada em círculo
-# e apagada para assentar no mármore sem competir com os heróis
-func _bussola_santuario() -> void:
-	var fonte := _imagem_importada("bussola")
-	if fonte == null:
+# cenario modular (casas, templos, muralha, portoes, vegetacao, moitas):
+# pecas e instancias moram em data/mapa_ilha_kit.json, montagem em MultiMesh
+func _kit_modular() -> void:
+	if kit_dados.is_empty():
 		return
-	var img: Image
-	if _bussola_cache != null:
-		img = _bussola_cache
-	else:
-		img = fonte.duplicate() as Image
-		img.convert(Image.FORMAT_RGBA8)
-		var n := img.get_width()
-		var dados := img.get_data()
-		for y in range(n):
-			var dy := float(y) / n - 0.5
-			for x in range(n):
-				var dx := float(x) / n - 0.5
-				var d := sqrt(dx * dx + dy * dy)
-				dados[(y * n + x) * 4 + 3] = int(clampf((0.5 - d) * 24.0, 0.0, 1.0) * 255.0)
-		img = Image.create_from_data(n, img.get_height(), false, Image.FORMAT_RGBA8, dados)
-		img.generate_mipmaps()
-		_bussola_cache = img
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.albedo_color = Color(0.48, 0.46, 0.43)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
-	mat.roughness = 0.9
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(11.2, 11.2)
-	mi.mesh = plano
-	mi.material_override = mat
-	mi.position = Vector3(0, 0.045, 0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	kit_stats = KIT.new().construir(self, kit_dados, _mat, _zona_superficie())
+	print("[mapa-kit] %d instancias, %d subpartes, %d multimeshes" % [
+		int(kit_stats.get("instancias", 0)), int(kit_stats.get("subpartes", 0)),
+		int(kit_stats.get("multimeshes", 0))])
 
 
-# água dos canais (mais baixa que o chão), beiradas de pedra e as pontes
-# vazio em volta da ilha (substitui a rocha e as nuvens da Pedraluz): um poço
-# escuro bem abaixo do chão, para a borda ler como "queda" (regra R15), com um
-# véu de nuvem bem fraco lá embaixo. Onde mudar: a cor está em _mat("abismo").
+# Chao 3D modular (regra do Christopher: jogo 3D, imagem so como textura,
+# nunca sprite de chao): as lajes, o disco da praca solar, aneis, raios e
+# avenidas sao pecas do kit em data/mapa_ilha_kit.json montadas em
+# MultiMesh por _kit_modular(). Aqui fica so a base escura sob as lajes,
+# que le como junta/terra entre as pecas.
+func _chao_unificado() -> void:
+	_caixa(Vector3(ILHA_LARG, 0.12, ILHA_PROF), Vector3(0, -0.24, 0), "terra_ilha")
+
+
 func _nuvens_e_poeira() -> void:
-	_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
-	# saia de rocha logo abaixo da borda da ilha (dá espessura ao penhasco)
-	_caixa(Vector3(larg - 1.0, 2.5, prof - 1.0), Vector3(0.0, -2.0, 0.0), "basalto")
+	# concept: ilha cercada de agua turquesa. Mar amplo abaixo do chao, saia
+	# de rocha e disco de grama onde assentam muralha, casas e templos do kit
+	# (fora da area jogavel). Veu de nuvem bem fraco por cima do mar, longe.
+	var mar := MeshInstance3D.new()
+	var plano_mar := PlaneMesh.new()
+	plano_mar.size = Vector2(420.0, 340.0)
+	mar.mesh = plano_mar
+	mar.material_override = _mat("mar_ilha")
+	mar.position = Vector3(0.0, -1.35, 0.0)
+	mar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mar)
+	_disco_ilha(47.5, 40.5, -0.55, 1.5, "pedra_mural_escura")
+	_disco_ilha(46.0, 39.0, -0.3, 0.55, "grama_ilha")
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
 	plano.size = Vector2(300.0, 220.0)
@@ -724,10 +313,26 @@ func _nuvens_e_poeira() -> void:
 	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	nm.albedo_texture = _tex_nuvens()
-	nm.albedo_color = Color(0.55, 0.5, 0.75, 0.35)
+	nm.albedo_color = Color(0.9, 0.88, 0.85, 0.16)
 	nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mi.material_override = nm
-	mi.position = Vector3(0.0, -7.0, 0.0)
+	mi.position = Vector3(0.0, -0.9, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+# disco eliptico da ilha (raios em metros, topo em y_topo)
+func _disco_ilha(rx: float, rz: float, y_topo: float, altura: float, kind: String) -> void:
+	var mi := MeshInstance3D.new()
+	var cil := CylinderMesh.new()
+	cil.top_radius = 1.0
+	cil.bottom_radius = 0.96
+	cil.height = altura
+	cil.radial_segments = 72
+	mi.mesh = cil
+	mi.material_override = _mat(kind)
+	mi.scale = Vector3(rx, 1.0, rz)
+	mi.position = Vector3(0.0, y_topo - altura * 0.5, 0.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 
@@ -735,7 +340,7 @@ func _nuvens_e_poeira() -> void:
 func _agua_e_pontes() -> void:
 	for r in trechos_canal:
 		var c: Vector2 = (r as Rect2).get_center()
-		_caixa(Vector3(r.size.x, 0.12, r.size.y), Vector3(c.x, -0.55, c.y), "agua_ilha")
+		_caixa(Vector3(r.size.x, 0.12, r.size.y), Vector3(c.x, -0.18, c.y), "agua_ilha")
 		_caixa(Vector3(r.size.x + 0.7, 0.95, r.size.y), Vector3(c.x, -1.08, c.y), "pedra_mural_escura")
 		# beirada clara dos dois lados: a margem lê como pedra trabalhada e
 		# marca onde o corpo para, sem linha de cor de jogo
@@ -757,29 +362,6 @@ func _agua_e_pontes() -> void:
 				var pz: float = z + sz * (PONTE_COMP * 0.5 - 0.25)
 				_caixa(Vector3(0.3, 0.85, 0.3), Vector3(px, 0.42, pz), "pedra_mural")
 				_chama(px, 1.05, pz)
-
-
-func _moita(x: float, z: float, l: float, p: float) -> void:
-	# moita de bosque profundo: verde escuro dessaturado em massas variadas,
-	# longe do verde-limão fluorescente anterior. Continua legível como
-	# esconderijo pelo volume e pela sombra, não pela cor de jogo.
-	var mat := _mat("moita")
-	var mat2 := _mat("moita_clara")
-	for k in range(7):
-		var ang := k * 0.95
-		var raio := minf(l, p) * (0.34 + 0.1 * sin(k * 2.7))
-		var off := Vector3(cos(ang) * l * 0.26, 0.0, sin(ang) * p * 0.24)
-		var mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = raio
-		sm.height = raio * 1.25
-		sm.radial_segments = 10
-		sm.rings = 5
-		mi.mesh = sm
-		mi.material_override = mat2 if k % 3 == 0 else mat
-		mi.position = Vector3(x, 0.42 + 0.08 * sin(k * 1.9), z) + off
-		mi.scale = Vector3(1.15, 0.78, 1.15)
-		add_child(mi)
 
 
 func _solido(s: Array) -> void:
@@ -877,7 +459,7 @@ func _solido(s: Array) -> void:
 			_caixa(Vector3(lg + 0.3, 0.09, pf + 0.3), Vector3(x, alt + 0.28, z), "bronze", rect)
 		"forja":
 			altos.append(rect)
-			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "basalto", rect)
+			_caixa(Vector3(lg, alt, pf), Vector3(x, alt * 0.5, z), "reboco_ilha", rect)
 			_telhado(x, z, lg, pf, alt, rect, "telha_ilha", 30.0)
 			_chama(x + lg * 0.3, 0.6, z + pf * 0.5 + 0.2)
 		"braseiro":
@@ -1015,20 +597,6 @@ func _estandarte_ilha(x: float, y_topo: float, z: float) -> void:
 	add_child(pano)
 
 
-func _imagem_importada(nome: String) -> Image:
-	var chave := "img_" + nome
-	if _tex.has(chave):
-		return _tex[chave]
-	var tex := load("res://assets/arena3d/%s.png" % nome) as Texture2D
-	if tex == null:
-		return null
-	var img := tex.get_image()
-	if img != null:
-		img.convert(Image.FORMAT_RGBA8)
-	_tex[chave] = img
-	return img
-
-
 func _mat_textura(nome: String, escala: float, tinta: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = load("res://assets/arena3d/%s.png" % nome)
@@ -1051,21 +619,48 @@ func _mat(kind: String) -> StandardMaterial3D:
 			m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			m.albedo_color = Color(0.08, 0.08, 0.16)
 		"marmore_ilha":
-			m = _mat_textura("marmore_chao", 0.0469, Color(0.58, 0.55, 0.5))
+			m = _mat_textura("marmore_chao", 0.18, Color(0.52, 0.49, 0.44))
 		"pedra_mural":
-			m = _mat_textura("pedra_mural", 0.0469, Color(0.6, 0.56, 0.5))
+			m = _mat_textura("pedra_mural", 0.18, Color(0.6, 0.56, 0.5))
 		"pedra_mural_escura":
-			m = _mat_textura("pedra_mural", 0.0469, Color(0.42, 0.4, 0.42))
+			m = _mat_textura("pedra_mural", 0.18, Color(0.42, 0.4, 0.42))
 		"arenito":
-			# parede das ruínas: pedra mural tingida de arenito quente,
-			# escura o bastante para o topo claro marcar o obstáculo
-			m = _mat_textura("pedra_mural", 0.0469, Color(0.66, 0.52, 0.38))
+			# parede de ruina do concept: pedra marfim quente, topo claro
+			# marcando o obstaculo de visao
+			m = _mat_textura("pedra_mural", 0.18, Color(0.78, 0.7, 0.56))
+		"reboco_ilha":
+			# parede das casas/templos: reboco creme do concept
+			m = _mat_textura("marmore_chao", 0.18, Color(0.94, 0.88, 0.76))
+		"carmesim":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.62, 0.12, 0.2)
+			m.roughness = 0.92
+		"grama_ilha", "grama_clara":
+			m = StandardMaterial3D.new()
+			m.albedo_texture = _tex_pixel("copa")
+			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+			m.uv1_triplanar = true
+			m.uv1_world_triplanar = true
+			m.uv1_scale = Vector3(0.09, 0.09, 0.09)
+			m.albedo_color = Color(0.3, 0.52, 0.3) if kind == "grama_ilha" else Color(0.38, 0.6, 0.36)
+			m.roughness = 0.95
+		"terra_ilha":
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.52, 0.43, 0.31)
+			m.roughness = 0.97
+		"mar_ilha":
+			# agua turquesa que cerca a ilha no concept
+			m = StandardMaterial3D.new()
+			m.albedo_color = Color(0.02, 0.36, 0.44)
+			m.roughness = 0.55
+			m.metallic = 0.0
+			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		"arenito_topo":
-			m = _mat_textura("marmore_chao", 0.0469, Color(0.92, 0.88, 0.8))
+			m = _mat_textura("marmore_chao", 0.18, Color(0.92, 0.88, 0.8))
 		"basalto":
-			m = _mat_textura("pedra_mural", 0.0469, Color(0.34, 0.32, 0.36))
+			m = _mat_textura("pedra_mural", 0.18, Color(0.34, 0.32, 0.36))
 		"telha_ilha":
-			m = _mat_textura("telha", 0.0469, Color(0.78, 0.66, 0.6))
+			m = _mat_textura("telha", 0.18, Color(0.78, 0.66, 0.6))
 		"estandarte_ilha":
 			m = StandardMaterial3D.new()
 			m.albedo_texture = load("res://assets/arena3d/estandarte.png")
@@ -1078,11 +673,10 @@ func _mat(kind: String) -> StandardMaterial3D:
 			m.metallic = 0.55
 			m.roughness = 0.42
 		"agua_ilha":
-			# água profunda de canal celestial: azul petróleo, brilho contido,
-			# sem o azul claro chapado com emissão de interface
+			# canal turquesa do concept, um tom mais fundo que o mar
 			m = StandardMaterial3D.new()
-			m.albedo_color = Color(0.02, 0.1, 0.22)
-			m.roughness = 0.9
+			m.albedo_color = Color(0.02, 0.34, 0.42)
+			m.roughness = 0.55
 			m.metallic = 0.0
 			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 		"moita", "moita_clara", "copa_ilha", "cristal", "runa", "barril":
@@ -1090,21 +684,21 @@ func _mat(kind: String) -> StandardMaterial3D:
 			m.roughness = 0.92
 			match kind:
 				"moita":
-					m.albedo_color = Color(0.07, 0.18, 0.09)
+					m.albedo_color = Color(0.1, 0.3, 0.13)
 				"moita_clara":
-					m.albedo_color = Color(0.11, 0.26, 0.12)
+					m.albedo_color = Color(0.16, 0.4, 0.17)
 				"copa_ilha":
 					m.albedo_texture = _tex_pixel("copa")
 					m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 					m.uv1_triplanar = true
 					m.uv1_world_triplanar = true
 					m.uv1_scale = Vector3(0.375, 0.375, 0.375)   # textura de 64 px a 24 texels por metro
-					m.albedo_color = Color(0.82, 0.88, 0.8)
+					m.albedo_color = Color(0.95, 1.0, 0.88)
 				"cristal":
-					m.albedo_color = Color(0.55, 0.76, 0.9)
+					m.albedo_color = Color(0.85, 0.66, 0.32)
 					m.emission_enabled = true
-					m.emission = Color(0.3, 0.55, 0.85)
-					m.emission_energy_multiplier = 0.3
+					m.emission = Color(0.7, 0.5, 0.2)
+					m.emission_energy_multiplier = 0.25
 					m.roughness = 0.3
 				"runa":
 					m.albedo_color = Color(0.3, 0.62, 0.72)

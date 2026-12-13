@@ -87,8 +87,12 @@ func _rodar() -> void:
 	for quadro in range(20):
 		await process_frame
 	var chaves := ["war_q", "brom_q", "dk_r", "mag_r", "arc_r", "ves_r"]
+	# destino da skill, nao o heroi: Q do Valeron nasce na origem, Brom no centro
+	# da area (+deslocamento) e as ults de area no ponto mirado a frente
+	var desloc := {"war_q": 0.0, "brom_q": 24.0, "dk_r": 220.0, "mag_r": 220.0, "arc_r": 220.0, "ves_r": 144.0}
 	for idx in range(chaves.size()):
-		sim.fx.atlas_skill(chaves[idx], m.x, m.y, -0.4)
+		var d: float = desloc[chaves[idx]]
+		sim.fx.atlas_skill(chaves[idx], m.x + cos(-0.4) * d, m.y + sin(-0.4) * d, -0.4)
 		sim.fx.vfx3d("slash_valeron", m.x, m.y, -0.4, 78.0, Color.ORANGE, 0.0, true)
 		sim.fx.vfx3d("explosao", m.x + 90.0, m.y - 40.0, 0.0, 120.0, Color(0.62, 0.28, 1.0), 0.0, true)
 		for quadro in range(10):

@@ -2965,29 +2965,78 @@ func foe(m: Fighter) -> Fighter:
 			return o
 	return m
 
-func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8) -> void:
+# Texto flutuante sobre o lutador. meta (opcional): "fonte" identifica quem causou
+# (atacante + habilidade, montado em combate/impacto.gd) e "critico" marca o crítico.
+# Números do mesmo alvo e da mesma fonte somam numa janela curta (0,30 s entre golpes,
+# 0,55 s desde o primeiro). Fontes diferentes ocupam vagas fixas em grade de tela
+# (3 colunas x 2 linhas, no máximo 6 por alvo), então não se sobrepõem nem com zoom.
+func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8, meta: Dictionary = {}) -> void:
 	var centro := centro_visual(t)
+	if not is_finite(centro.x) or not is_finite(centro.y):
+		centro = Vector2(t.x, t.y)
 	var numero := s.trim_suffix("!").is_valid_int() or (s.begins_with("+") and s.substr(1).is_valid_int())
-	# Ticks repetidos no mesmo herói viram um número só, como na leitura BAPBAP.
+	var critico := numero and bool(meta.get("critico", false))
+	var sinal := "+" if s.begins_with("+") else ""
+	var fonte := str(meta.get("fonte", str(c)))
 	if numero:
+		sz = clampi(sz, 14, 28 if critico else 24)
 		for tx in txt:
-			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false) and tx["c"].is_equal_approx(c) and float(tx["life"]) - float(tx["t"]) < 0.18:
-				var sinal := "+" if s.begins_with("+") else ""
-				var total := int(str(tx["s"]).trim_prefix("+").trim_suffix("!")) + int(s.trim_prefix("+").trim_suffix("!"))
-				tx["s"] = sinal + str(total) + ("!" if s.ends_with("!") or str(tx["s"]).ends_with("!") else "")
-				tx["sz"] = maxi(int(tx["sz"]), sz)
-				tx["t"] = maxf(float(tx["t"]), life * 0.82)
-				return
-	if txt.size() >= 24:
+			if tx.get("dono", 0) != t.get_instance_id() or not tx.get("numero", false):
+				continue
+			var nasc := float(tx.get("nasc", gtime - (float(tx.get("life", life)) - float(tx["t"]))))
+			var ultimo := float(tx.get("ultimo", nasc))
+			if str(tx.get("fonte", "")) != fonte or bool(tx.get("critico", false)) != critico or str(tx.get("sinal", "")) != sinal:
+				continue
+			if gtime - ultimo > 0.30 or gtime - nasc > 0.55:
+				continue
+			var total := int(str(tx["s"]).trim_prefix("+").trim_suffix("!")) + int(s.trim_prefix("+").trim_suffix("!"))
+			var exclamacao := critico or (sinal == "" and total >= 180) or s.ends_with("!") or str(tx["s"]).ends_with("!")
+			tx["s"] = sinal + str(total) + ("!" if exclamacao else "")
+			if critico:
+				tx["c"] = c
+			elif sinal == "" and total >= 180:
+				tx["c"] = Color(1, 0.82, 0.3, c.a)
+			else:
+				tx["c"] = c
+			tx["sz"] = clampi(maxi(int(tx["sz"]), 14 + int(sqrt(float(total)) * 0.55) + (4 if critico else 0)), 14, 28 if critico else 24)
+			tx["t"] = maxf(float(tx["t"]), minf(life, 0.5))
+			tx["ultimo"] = gtime
+			return
+	while txt.size() >= 24:
 		txt.pop_front()
-	var numeros := 0
+	var vagas := [Vector2(0, -18), Vector2(-56, -20), Vector2(56, -20), Vector2(-56, -58), Vector2(56, -58), Vector2(0, -62)]   # linha de baixo acima da barra e do nome
+	var vaga := -1
+	var desloc := Vector2.ZERO
 	if numero:
+		var ocupadas := {}
+		for tx in txt:
+			if tx.get("dono", 0) == t.get_instance_id():
+				if tx.get("numero", false) and int(tx.get("slot", -1)) >= 0:
+					ocupadas[int(tx["slot"])] = tx
+				elif not tx.get("numero", false):
+					tx["oy"] = minf(float(tx.get("oy", 0.0)), -96.0)   # rótulo sobe para fora da grade
+		if ocupadas.size() >= vagas.size():
+			# grade cheia: o número mais antigo (de preferência não crítico) sai
+			var velho = null
+			for tx in ocupadas.values():
+				if velho == null or (bool(velho.get("critico", false)) and not bool(tx.get("critico", false))) or (bool(tx.get("critico", false)) == bool(velho.get("critico", false)) and float(tx.get("ultimo", 0.0)) < float(velho.get("ultimo", 0.0))):
+					velho = tx
+			ocupadas.erase(int(velho["slot"]))
+			txt.erase(velho)
+		for i in range(vagas.size()):
+			if not ocupadas.has(i):
+				vaga = i
+				desloc = vagas[i]
+				break
+	else:
 		for tx in txt:
 			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false):
-				numeros += 1
-	txt.append({"x": centro.x + randf_range(-8.0, 8.0) + (float(numeros % 3) - 1.0) * 42.0, "y": centro.y - 50.0 - float(numeros % 2) * 20.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
-		"sz": sz, "vx": randf_range(-28.0, 28.0), "vy": -82.0 - sz * 1.7,
-		"dono": t.get_instance_id(), "numero": numero})
+				desloc = Vector2(0, -96)
+				break
+	txt.append({"x": centro.x + (0.0 if numero else randf_range(-6.0, 6.0)), "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
+		"sz": sz, "vx": 0.0 if numero else randf_range(-10.0, 10.0), "vy": -46.0 if numero else -56.0,
+		"dono": t.get_instance_id(), "numero": numero, "slot": vaga, "ox": desloc.x, "oy": desloc.y,
+		"fonte": fonte, "critico": critico, "sinal": sinal, "nasc": gtime, "ultimo": gtime})
 
 func get_tex(cls: String, nm: String) -> Texture2D:
 	var k := cls + "/" + nm
@@ -5978,15 +6027,27 @@ func _draw() -> void:
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]
-		var pop := 1.0 + (0.55 if tx.get("numero", false) else 0.9) * maxf(0.0, 1.0 - age * 9.0)
+		# pop curto e contido: número comum até 1,20x, crítico até 1,34x (antes era 1,55x)
+		var age_pop: float = gtime - float(tx.get("ultimo", gtime - age))
+		var pop := 1.0
+		if tx.get("numero", false):
+			pop += (0.34 if tx.get("critico", false) else 0.20) * maxf(0.0, 1.0 - age_pop * 7.0)
+		else:
+			pop += 0.45 * maxf(0.0, 1.0 - age * 9.0)
 		var tsz := int(tx.get("sz", 15) * pop)
+		if tx.get("numero", false):
+			tsz = mini(tsz, 38 if tx.get("critico", false) else 29)
 		var tc: Color = tx["c"]
 		tc.a = minf(1.0, tx["t"] * 4.0)
 		var rise: float = tx.get("gy", tx["y"] + 50.0) - 50.0 - tx["y"]
 		var sp: Vector2 = head(tx["x"], tx.get("gy", tx["y"] + 50.0), 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(tx["x"], tx["y"])
+		sp += Vector2(float(tx.get("ox", 0.0)), float(tx.get("oy", 0.0)))   # vaga da grade, em px de tela
 		screen_begin()
 		if tx.get("numero", false):
-			UI.title(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+			if tx.get("critico", false):
+				sp.y += 6.0
+				UI.text(self, "CRÍTICO", Vector2(sp.x - 60.0, sp.y - tsz - 2.0), 10, Color(1, 0.55, 0.2, tc.a), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
+			UI.title(self, tx["s"], Vector2(sp.x - 60.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
 		else:
 			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()

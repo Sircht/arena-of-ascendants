@@ -20,7 +20,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: par de orbes sombrios em leque
 static func basic_orbs(g, m) -> void:
-	g.fx.atlas_skill("dk_b", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_frente("dk_b", m.x, m.y, m.f, m)  # atlas do projetil, cauda no Nyxar e corpo a frente
 	var S: Dictionary = g.sk(m, "b")
 	m.cd["b"] = S.get("recarga", 0.55)
 	m.lock = 0.2
@@ -38,8 +38,9 @@ static func basic_orbs(g, m) -> void:
 
 # ---- Q: Corrente de Almas (projétil rápido: puxa o alvo até você e o atordoa)
 static func q_chain(g, m) -> void:
-	g.fx.atlas_skill("dk_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
+	var alcance_q: float = S.get("alcance", 270.0)
+	g.fx.atlas_entre("dk_q", m.x, m.y, m.x + cos(m.f) * alcance_q, m.y + sin(m.f) * alcance_q, m.f, m)  # atlas no meio da corrente
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.35
 	m.lmv = 0.3
@@ -54,9 +55,9 @@ static func q_chain(g, m) -> void:
 
 # ---- E: Passo Sombrio. 1º uso marca um ponto; apertar E de novo (em até 4s) teleporta
 static func e_rift(g, m) -> void:
-	g.fx.atlas_skill("dk_e", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "e")
 	if m.mark_t > 0.0:
+		g.fx.atlas_skill("dk_e", m.mark_x, m.mark_y, m.f, m)  # atlas na marca/destino do teleporte
 		var ox: float = m.x
 		var oy: float = m.y
 		g.fx.burst(ox, oy - 10.0, COL, 24, 300.0, 0.5, 3.5)
@@ -80,6 +81,7 @@ static func e_rift(g, m) -> void:
 		g.sfx.play("tp")
 	else:
 		var t: Vector2 = g.cur(m, S.get("alcance", 340.0))
+		g.fx.atlas_skill("dk_e", t.x, t.y, m.f, m)  # atlas na marca, nao no Nyxar
 		m.mark_x = t.x
 		m.mark_y = t.y
 		m.mark_t = S.get("janela", 4.0)
@@ -94,13 +96,13 @@ static func e_rift(g, m) -> void:
 
 # ---- R: Eclipse (buraco negro: suga os inimigos e explode, atordoando)
 static func r_eclipse(g, m) -> void:
-	g.fx.atlas_skill("dk_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.lock = 0.5
 	m.lmv = 0.2
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 380.0))
+	g.fx.atlas_skill("dk_r", t.x, t.y, m.f, m)  # atlas no centro do Eclipse, nao no Nyxar
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 40.0), "pull": S.get("puxao", 210.0),
 		"end_dmg": S.get("dano_final", 220.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "blackhole",
@@ -117,10 +119,10 @@ static func r_eclipse(g, m) -> void:
 
 # ---- Shift: Névoa Sombria (dash com i-frames que deixa um rastro que machuca e lentifica)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("dk_s", m.x, m.y, a)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 900.0)
 	var dur: float = S.get("duracao", 0.16)
+	g.fx.atlas_entre("dk_s", m.x, m.y, m.x + cos(a) * sp * dur, m.y + sin(a) * sp * dur, a, m)  # atlas no meio do rastro
 	for i in range(3):
 		g.add_area({"o": m, "src": "s", "k": "c", "x": m.x + cos(a) * (30.0 + i * 50.0), "y": m.y + sin(a) * (30.0 + i * 50.0),
 			"r": 28.0, "delay": 0.0, "dur": 1.6, "tick": 0.4, "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})

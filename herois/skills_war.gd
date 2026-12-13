@@ -21,7 +21,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: combo de 3 golpes (o último é o mais forte)
 static func basic_combo(g, m) -> void:
-	g.fx.atlas_skill("war_b", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("war_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -55,7 +55,7 @@ static func basic_combo(g, m) -> void:
 
 # ---- Q: Golpe Sísmico (cone com delay, atordoa, super armor)
 static func q_seismic(g, m) -> void:
-	g.fx.atlas_skill("war_q", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("war_q", m.x, m.y, m.f, m)  # atlas na origem do cone
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.75
@@ -72,7 +72,7 @@ static func q_seismic(g, m) -> void:
 
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
 static func e_guard(g, m) -> void:
-	g.fx.atlas_skill("war_e", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("war_e", m.x, m.y, m.f, m)  # atlas no heroi (guarda)
 	m.blk = true
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
 	m.blk_d = 0.0
@@ -89,10 +89,10 @@ static func e_hold(g, m) -> void:
 
 # ---- R: Quebra-Terra (salta até o cursor e esmaga a área)
 static func r_quake(g, m) -> void:
-	g.fx.atlas_skill("war_r", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	var t: Vector2 = g.cur(m, S.get("alcance", 300.0))
+	g.fx.atlas_skill("war_r", t.x, t.y, m.f, m)  # atlas no destino do salto, nao no heroi
 	m.dvx = (t.x - m.x) / 0.5
 	m.dvy = (t.y - m.y) / 0.5
 	m.dash = 0.5
@@ -118,7 +118,7 @@ static func r_quake(g, m) -> void:
 
 # ---- Shift: investida de ombro (empurra quem estiver na frente; o dano está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("war_s", m.x, m.y, a)  # atlas Codex no chao
+	g.fx.atlas_skill("war_s", m.x, m.y, a, m)  # atlas na origem da investida
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 650.0)
 	m.dash = S.get("duracao", 0.2)

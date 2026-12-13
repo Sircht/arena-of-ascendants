@@ -21,7 +21,7 @@ static func act(g, m) -> void:
 # ---- Botão esquerdo: duas marteladas (a segunda é pesada e atordoa rapidinho).
 # Transformado: as marteladas viram ondas de choque maiores.
 static func basic(g, m) -> void:
-	g.fx.atlas_skill("brom_b", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("brom_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -57,8 +57,8 @@ static func basic(g, m) -> void:
 
 # ---- Q: Terremoto: crava o martelo no chão, área em volta que deixa lento
 static func q_slam(g, m) -> void:
-	g.fx.atlas_skill("brom_q", m.x, m.y, m.f)  # atlas Codex no chao
 	var S: Dictionary = g.sk(m, "q")
+	g.fx.atlas_skill("brom_q", m.x + cos(m.f) * S.get("deslocamento", 24.0), m.y + sin(m.f) * S.get("deslocamento", 24.0), m.f, m)  # atlas no centro da area (deslocamento do balance)
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.6
 	m.lmv = 0.0
@@ -74,7 +74,7 @@ static func q_slam(g, m) -> void:
 
 # ---- E: Rugido: fica imparável, se cura um pouco, ganha Fúria e deixa lento quem está perto
 static func e_roar(g, m) -> void:
-	g.fx.atlas_skill("brom_e", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("brom_e", m.x, m.y, m.f, m)  # atlas no heroi (rugido em volta)
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 9.0)
 	m.armor = maxf(m.armor, S.get("duracao", 2.0))
@@ -97,7 +97,7 @@ static func e_roar(g, m) -> void:
 
 # ---- R: Colosso de Fúria: transformação. Salta no lugar e esmaga em volta.
 static func r_colossus(g, m) -> void:
-	g.fx.atlas_skill("brom_r", m.x, m.y, m.f)  # atlas Codex no chao
+	g.fx.atlas_skill("brom_r", m.x, m.y, m.f, m)  # atlas no heroi (transformacao)
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.rage_t = S.get("duracao", 8.0) * (1.0 + g.modv(m, "colosso_duracao"))
@@ -122,7 +122,7 @@ static func r_colossus(g, m) -> void:
 
 # ---- Shift: Avalanche: corrida de ombro curta que empurra (o empurrão está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("brom_s", m.x, m.y, a)  # atlas Codex no chao
+	g.fx.atlas_skill("brom_s", m.x, m.y, a, m)  # atlas na origem da avalanche
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 560.0)
 	m.dash = S.get("duracao", 0.14)
