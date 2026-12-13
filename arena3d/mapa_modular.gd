@@ -199,6 +199,13 @@ func revela_mirante(de: Vector2, alvo: Vector2) -> bool:
 
 
 # ------------------------------------------------------------------ construção (desenho)
+# o jogo_base do main monta o mapa com construir_async quando ele existe: sem isto a
+# Arena dos Anéis herdaria o da Ilha e montaria a ilha por cima
+func construir_async() -> void:
+	construir()
+	await get_tree().process_frame
+
+
 func construir() -> void:
 	_ambiente()
 	_tan_camera = tan(deg_to_rad(_inclinacao_camera()))
