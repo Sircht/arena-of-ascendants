@@ -7,6 +7,7 @@ extends Node3D
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera do consenso do conselho (12/12/2026), sistema de leitura estilo BAPBAP com
@@ -28,6 +29,7 @@ const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
+var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
 var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
 var sim
@@ -99,6 +101,10 @@ func _ready() -> void:
 	cam.size = _cam_num("largura_m", LARGURA_CAMERA)
 	cam.far = 220.0
 	add_child(cam)
+	# ambiência (grade, vinheta, fog, sol, água/lava/gelo, poeira); F10 abre os sliders
+	ambiente = AMBIENTE.new()
+	add_child(ambiente)
+	ambiente.montar(mapa, cam)
 	for i in range(12):
 		var b := _criar_corpo()
 		b.visible = false

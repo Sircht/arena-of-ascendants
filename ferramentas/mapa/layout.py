@@ -1,13 +1,22 @@
 # Gera data/mapas3d/arena_definitiva.json (terreno ASCII + peças + spawns + grafo)
-import json, math
+# v2 (14/12): 76 x 76 m, praça central, anel de ronda e 4 quadrantes (2 jardins-labirinto ao norte,
+# 2 casarios ao sul), praças de spawn a oeste/leste, Mirante ao norte e Comportas ao sul.
+import json, math, random
 from kit import KIT
 
-N = 30          # células por lado
+N = 38          # células por lado
 C = 2.0         # metros por célula
-R_ILHA = 29.5   # centro da célula até aqui = chão
+H = N * C / 2   # meia largura (m)
+R_ILHA = 36.0   # superelipse (p = 4): centro da célula até aqui = chão
+
 
 def cel_centro(i):
-    return -30.0 + C * i + 1.0
+    return -H + C * i + 1.0
+
+
+def raio4(x, z):
+    return (abs(x) ** 4 + abs(z) ** 4) ** 0.25
+
 
 def terreno():
     g = []
@@ -15,174 +24,277 @@ def terreno():
         row = []
         for i in range(N):
             x, z = cel_centro(i), cel_centro(j)
-            r = math.hypot(x, z)
-            ch = max(abs(x), abs(z))
-            if r > R_ILHA:
+            ax, az = abs(x), abs(z)
+            ch = max(ax, az)
+            if raio4(x, z) > R_ILHA:
                 c = " "
-            elif ch < 7:
+            elif ch < 8:
                 c = "o"
-            elif ch < 15:
+            elif ch < 16:
                 c = ":"
             else:
                 c = "."
-                # cantos (fora dos eixos): jardins ao norte, grama baixa no sul
-                if abs(x) > 12 and abs(z) > 12:
-                    c = ","
-                # norte: jardins do templo
-                if z < -16 and abs(x) > 6:
-                    c = ","
-            # canais oeste/leste: x em [-20,-16] e [16,20], z em [-10,10]
-            if 16 < abs(x) < 20 and abs(z) < 10:
-                c = "="if abs(z) < 2 else "~"
-            # canal sul: z em [16,20], x em [-10,10]
-            if 16 < z < 20 and abs(x) < 10:
-                c = "=" if abs(x) < 2 else "~"
+                if z < -17 and ax > 17:
+                    c = ","          # jardins-labirinto (NO/NE)
+                if z > 17 and ax > 17:
+                    c = ";"          # casarios (SO/SE)
+                if az < 3 and ax < 28:
+                    c = ":"          # estrada oeste-leste
+                if ax < 3 and az < 28:
+                    c = ":"          # estrada norte-sul
+            # canais oeste/leste (ponte no eixo) e canal sul (ponte no eixo)
+            if 20 < ax < 24 and az < 12:
+                c = "=" if az < 2 else "~"
+            if 26 < z < 30 and ax < 12:
+                c = "=" if ax < 2 else "~"
+            # lagos dos jardins
+            if 26 < ax < 30 and -26 < z < -22:
+                c = "~"
             row.append(c)
         g.append("".join(row))
     return g
 
+
 P = []   # [id, x, z, rot]
+
 
 def add(pid, x, z, rot=0, espelha=True):
     P.append([pid, x, z, rot])
     if espelha and abs(x) > 0.01:
-        # espelho no eixo N-S (x -> -x): peças simétricas mantêm a rotação
-        r2 = {0: 0, 90: 270, 180: 180, 270: 90}[rot] if pid in ASSIM else rot
-        P.append([pid, -x, z, r2])
+        # espelho no eixo N-S (x -> -x): as peças do kit são simétricas, a rotação fica
+        P.append([pid, -x, z, rot])
 
-ASSIM = set()   # peças assimétricas (nenhuma por enquanto)
 
-# --- Selo Solar (centro)
+# --- Selo Solar (centro, 16 x 16 m)
 add("altar_selo", 0, 0)
 add("pedestal", -4, -4); add("pedestal", -4, 4)
-# --- anel interno (Chebyshev 7..8): N/S baixos, L/O altos, portões nas diagonais
-for x in (-2, 0, 2):
-    add("muro_baixo_2", x, -7.5, espelha=False)
-    add("muro_baixo_2", x, 7.5, espelha=False)
-for z in (-2, 0, 2):
-    add("muro_alto_2", -7.5, z, 90)
-add("pilar", -3.5, -7.5); add("pilar", -3.5, 7.5)
-add("pilar", -7.5, -3.5); add("pilar", -7.5, 3.5)
-# --- anel do meio (Chebyshev 15..16): portões nos 4 pontos cardeais, cantos abertos
-add("arco_portao", 0, -15.5, 0, espelha=False)
-add("arco_portao", 0, 15.5, 0, espelha=False)
-add("arco_portao", -15.5, 0, 90)
-for t in (5, 9):
-    add("muro_baixo_4", -t, -15.5); add("muro_baixo_4", -t, 15.5)
-    add("muro_alto_4", -15.5, -t, 90); add("muro_alto_4", -15.5, t, 90)
-add("pilar", -11.5, -15.5); add("pilar", -11.5, 15.5)
-add("pilar", -15.5, -11.5); add("pilar", -15.5, 11.5)
-# degraus visuais nos portões
-add("degraus", 0, -14.5, 0, espelha=False); add("degraus", 0, 14.5, 180, espelha=False)
-add("degraus", -14.5, 0, 270)
-# --- ronda: cobertura baixa nos lados e nos cantos
-add("barris", -5.5, -11.5); add("barris", -5.5, 11.5)
-add("caixote", -11.5, -6); add("caixote", -11.5, 6)
-add("caixote", 0, -12, espelha=False); add("caixote", 0, 12, espelha=False)
-add("pedestal", -11.5, -11.5); add("pedestal", -11.5, 11.5)
-# --- Praça Oeste (spawn do time oeste) e Leste por espelho
-add("pilar", -21.5, -4.5); add("pilar", -21.5, 4.5)
-add("muro_baixo_4", -26.5, -6.5, 90); add("muro_baixo_4", -26.5, 6.5, 90)
-add("arvore", -25.5, -10.5); add("arvore", -25.5, 10.5)
-add("lanterna", -28, -2.5); add("lanterna", -28, 2.5)
-# --- Templo do Mirante (norte)
-add("torre_mirante", 0, -24.5, 0, espelha=False)
-add("placa_mirante", 0, -24.5, 0, espelha=False)
-add("muro_baixo_2", -4, -20.5)
-add("moita", -8.5, -20.5)
-add("arvore", -12.5, -19.5)
-add("arvore", -5.5, -26.5)
-add("lanterna", -2.5, -20.5)
-add("pedestal", -8.5, -17.5)
-# --- Portão das Comportas (sul)
-add("comporta", 0, 27.5, 0, espelha=False)
-add("alavanca", 0, 24.5, 0, espelha=False)
-add("pedestal", -6, 23)
-add("barris", -8, 26.5)
-add("lanterna", -4, 26.5)
-# --- cantos: Jardim NO/NE e Casario SO/SE
-add("arvore", -18.5, -16.5)
-add("moita", -18.5, -19)
-add("arvore", -14, -22)
-add("caixote", -20.5, -14.5)
-add("casa_pequena", -17, 20)
-add("arvore", -21, 14.5)
+# anel interno (Chebyshev 8,5): N/S baixos, L/O altos (cortam a linha entre os spawns), portões nas diagonais
+for zz in (-8.5, 8.5):
+    add("muro_baixo_2", 0, zz, espelha=False)
+    add("muro_baixo_2", -2, zz)
+for zz in (-2, 0, 2):
+    add("muro_alto_2", -8.5, zz, 90)
+add("pilar", -4.5, -8.5); add("pilar", -4.5, 8.5)
+add("pilar", -8.5, -4.5); add("pilar", -8.5, 4.5)
 
-add("moita", -13.5, 21.5)
+# --- anel do meio (Chebyshev 16): portões nos 4 pontos cardeais, cantos abertos
+add("arco_portao", 0, -16, 0, espelha=False)
+add("arco_portao", 0, 16, 0, espelha=False)
+add("arco_portao", -16, 0, 90)
+for t in (5, 9):
+    add("muro_baixo_4", -t, -16); add("muro_baixo_4", -t, 16)
+    add("muro_alto_4", -16, -t, 90); add("muro_alto_4", -16, t, 90)
+add("pilar", -12.5, -16); add("pilar", -12.5, 16)
+add("pilar", -16, -12.5); add("pilar", -16, 12.5)
+add("degraus", 0, -15, 0, espelha=False); add("degraus", 0, 15, 180, espelha=False)
+add("degraus", -15, 0, 270)
+# ronda (anel de 6,5 m): cobertura baixa no meio do anel
+add("barris", -5, -12.5); add("barris", -5, 12.5)
+add("caixote", -12.5, -5); add("caixote", -12.5, 5)
+add("caixote", 0, -10.5, espelha=False); add("caixote", 0, 10.5, espelha=False)
+add("lanterna", -13.5, -12.5); add("lanterna", -13.5, 12.5)
+add("caixote", -10, -12); add("caixote", -10, 12)
+
+# --- estrada oeste (do portão à ponte) e Praça Oeste (spawn do time oeste)
+add("lanterna", -19, -6); add("lanterna", -19, 6)
+add("pilar", -25.5, -3.5); add("pilar", -25.5, 3.5)
+add("pilar", -28.5, -6.5); add("pilar", -28.5, 6.5)
+add("muro_baixo_4", -32.5, -6.5, 90); add("muro_baixo_4", -32.5, 6.5, 90)
+add("lanterna", -34, -2.5); add("lanterna", -34, 2.5)
+add("arvore", -29.5, -10); add("arvore", -29.5, 10)
+add("caixote", -26, -9.5); add("caixote", -26, 9.5)
+add("muro_baixo_2", -25.5, -14.5, 90); add("muro_baixo_2", -25.5, 14.5, 90)
+add("barris", -19.5, -14); add("barris", -19.5, 14)
+
+# --- Templo do Mirante (norte)
+add("torre_mirante", 0, -30.5, 0, espelha=False)
+add("placa_mirante", 0, -30.5, 0, espelha=False)
+add("muro_alto_4", -6.5, -30, 90)
+add("pilar", -6.5, -26.5)
+add("muro_baixo_2", -4.5, -23.5)
+add("lanterna", -2.5, -19.5)
+add("pedestal", -8.5, -17.5)
+add("moita", -9, -21.5)
+add("arvore", -11.5, -26)
+add("caixote", -12.5, -31)
+
+# --- Jardins-labirinto (NO e, por espelho, NE): sebes baixas, paredes altas N-S, lago, árvores e moitas
+add("muro_alto_4", -17, -21, 90)          # divisa com o Mirante, com passagens
+add("muro_alto_4", -17, -29.5, 90)
+add("muro_baixo_4", -21, -17.5)           # frente do jardim (lado da praça)
+add("muro_baixo_4", -31, -17.5)
+add("muro_baixo_2", -26, -20.5, 90)       # sebes em volta do lago, com aberturas
+add("muro_baixo_2", -32.5, -24, 90)
+add("muro_alto_2", -22.5, -25, 90)
+add("muro_baixo_4", -27, -28.5)
+add("arvore", -21, -30.5)
+add("arvore", -31.5, -21.5)
+add("moita", -20.5, -22)
+add("moita", -24, -30)
+add("caixote", -24, -21)
+add("lanterna", -21, -27)
+
+# --- Casarios (SO e, por espelho, SE): casas fechadas, ruelas e um pátio com duas saídas
+add("casa_grande", -28, 19.5)
+add("casa_pequena", -19.5, 20.5)
+add("casa_pequena", -30, 28)
+add("casa_grande", -21, 30.5, 90)
+add("caixote", -24.5, 24.5)
+add("barris", -25.5, 31)
+add("lanterna", -16.5, 25)
+add("caixote", -33, 23.5)
+add("lanterna", -33.5, 14)
+add("muro_baixo_4", -17.5, 32.5, 90)
+
+# --- Portão das Comportas (sul)
+add("comporta", 0, 33, 0, espelha=False)
+add("alavanca", 0, 23.5, 0, espelha=False)
+add("pedestal", -6, 22.5)
+add("barris", -8, 32.5)
+add("lanterna", -4, 32.5)
+add("moita", -9, 19)
+add("arvore", -12.5, 24)
+
 
 def spawns():
-    # FFA: os 8 primeiros bem espalhados (FFA solo de 8 = W, E, N, S e os 4 cantos), depois os segundos pontos
-    s = [[-24, -3], [24, 3], [-4, -22.5], [4, 23], [-22, -16.5], [18, 17], [22, -16.5], [-18, 17],
-         [-24, 3], [24, -3], [4, -22.5], [-4, 23], [-16, -22], [12, 23], [16, -22], [-12, 23]]
-    return s
+    # FFA: os 8 primeiros bem espalhados (W, E, N, S e os 4 quadrantes), depois os segundos pontos
+    return [[-31, -2], [31, 2], [-4, -25.5], [4, 21], [-25, -24], [24.5, 22.5], [25, -24], [-24.5, 22.5],
+            [-31, 2], [31, -2], [4, -25.5], [-4, 21], [-20, -33], [16, 34], [20, -33], [-16, 34]]
+
+
+def cenario():
+    """Anel externo FORA da área jogável: só desenho (sem colisão, sem fade, sem sombra).
+    plataformas [x, z, l, p, y_topo, mat]; pecas [id, x, z, rot, y, escala];
+    ilhas [x, y, z, raio]; cachoeiras [x, y_topo, z, largura, altura, rot_y].
+    Norte alto (fica atrás do combate), sul baixo (a câmera olha de lá)."""
+    pl, pc, il, ca = [], [], [], []
+    def par(lista, item, ix=1):
+        lista.append(item)
+        if abs(item[ix]) > 0.01:
+            m = list(item)
+            m[ix] = -m[ix]
+            if lista is pc:
+                m[3] = (360 - m[3]) % 360 if m[3] in (90, 270) else m[3]
+            lista.append(m)
+    # plataformas: norte (muralha e templos), laterais (casario e torres), sul (jardim baixo)
+    pl += [[0, -54, 132, 18, -2.4, "lajes_kit"], [0, 51, 132, 10, -4.5, "grama_kit"]]
+    par(pl, [-55, -1, 18, 82, -3.4, "terra_kit"], 0)
+    # muralha norte contínua com torres
+    for k in range(-10, 11):
+        pc.append(["muro_alto_4", round(k * 5.6, 1), -62.5, 0, -2.4, 1.4])
+    for x in (-58, -38, -18, 18, 38, 58):
+        pc.append(["torre_mirante", x, -62, 0, -2.4, 1.3])
+    # templos do norte: casa grande escalada entre pilares, arco na frente
+    for x in (-28, 28):
+        pc.append(["casa_grande", x, -54, 0, -2.4, 1.7])
+        pc.append(["arco_portao", x, -47.5, 0, -2.4, 1.2])
+        for dx in (-5, 5):
+            pc.append(["pilar", x + dx, -48, 0, -2.4, 1.3])
+            pc.append(["lanterna", x + dx, -46.5, 0, -2.4, 1.0])
+    pc.append(["torre_mirante", 0, -54, 0, -2.4, 2.2])
+    for dx in (-7, 7):
+        pc.append(["arvore", dx, -48, 0, -2.4, 1.5])
+    for x in (-48, -42, -12, 12, 42, 48):
+        pc.append(["arvore", x, -47, 0, -2.4, 1.4])
+    # laterais: casario em degraus e torres de vigia
+    for z, pid, rot in [(-34, "casa_grande", 90), (-24, "casa_pequena", 0), (-12, "casa_grande", 90),
+                        (12, "casa_pequena", 90), (22, "casa_grande", 90), (33, "casa_pequena", 0)]:
+        par(pc, [pid, -56, z, rot, -3.4, 1.3])
+    for z in (-38, -2, 36):
+        par(pc, ["torre_mirante", -60, z, 0, -3.4, 1.2])
+    for k in range(-8, 9):
+        par(pc, ["muro_baixo_4", -63.5, round(k * 4.8, 1), 90, -3.4, 1.2])
+    for z in (-29, -18, -6, 6, 17, 28):
+        par(pc, ["arvore", -48.5, z, 0, -3.4, 1.3])
+    for z in (-18, 6):
+        par(pc, ["lanterna", -49.5, z + 3, 0, -3.4, 1.0])
+    # sul: só baixo (moitas, árvores pequenas, muro baixo, barris) para não tapar o combate
+    for x in range(-56, 57, 8):
+        pc.append(["moita", x, 46.5, 0, -4.5, 1.2])
+    for x in (-52, -36, -20, 20, 36, 52):
+        pc.append(["arvore", x, 51, 0, -4.5, 1.0])
+    for x in range(-58, 59, 4):
+        pc.append(["muro_baixo_4", x, 55.2, 0, -4.5, 1.0])
+    for x in (-44, -28, 28, 44):
+        pc.append(["barris", x, 49, 0, -4.5, 1.0])
+    # ilhas flutuantes ao longe, em alturas diferentes
+    rnd = random.Random(7)
+    for k in range(14):
+        a = k * (2 * math.pi / 14) + rnd.uniform(-0.15, 0.15)
+        r = rnd.uniform(78, 98)
+        il.append([round(math.cos(a) * r, 1), round(rnd.uniform(-9, 5), 1), round(math.sin(a) * r * 0.9 - 6, 1),
+                   round(rnd.uniform(4, 9), 1)])
+    # cachoeiras: das bordas externas das plataformas e de algumas ilhas
+    for z in (-26, 14):
+        par(ca, [-64.2, -3.4, z, 5.0, 14.0, 90], 0)
+    for x in (-46, 46, -8, 8):
+        ca.append([x, -2.4, -62.2, 4.0, 13.0, 0])
+    for i in (0, 3, 5, 9, 11):
+        x, y, z, r = il[i]
+        ca.append([x, y + 0.3, z + r * 0.9, r * 0.5, 9.0, 0])
+    return {"plataformas": pl, "pecas": pc, "ilhas": il, "cachoeiras": ca}
+
 
 LAYOUT = {
     "_LEIA": "Layout da Arena definitiva, montado só com peças do kit (data/mapas3d/kit_modular.json). "
-             "terreno: 30 x 30 células de 2 m, linha 0 = norte (z = -30), coluna 0 = oeste (x = -30); "
+             "terreno: 38 x 38 células de 2 m (76 x 76 m), linha 0 = norte (z = -38), coluna 0 = oeste (x = -38); "
              "legenda no kit. pecas: [id, x, z, rotação] em metros (x = leste, z = sul, câmera ao sul). "
-             "Para remontar ou variar o mapa, troque peças/posições aqui e rode o teste (ferramentas/testar.gd).",
-    "nome": "Arena dos Anéis (definitiva v1)",
-    "tamanho_m": [60, 60],
+             "cenario: construções, ilhas e cachoeiras FORA da área jogável (só desenho, sem colisão). "
+             "Para remontar ou variar o mapa, edite ferramentas/mapa/layout.py, rode gerar_json.py e o teste (ferramentas/testar.gd).",
+    "nome": "Arena dos Anéis (definitiva v2)",
+    "tamanho_m": [76, 76],
     "simetria": "espelho_x",
     "terreno": terreno(),
     "pecas": P,
-    "spawns_times": [[-24, 0], [24, 0]],
+    "cenario": cenario(),
+    "spawns_times": [[-31, 0], [31, 0]],
     "spawns_ffa": spawns(),
-    "loot": [[0, 3.0], [0, -20.0], [0, 21.5], [-19, -12.5], [19, -12.5], [-19, 13.5], [19, 13.5]],
+    "loot": [[0, 3.0], [0, -24.5], [0, 20.5], [-24, -24], [24, -24], [-26.5, 26], [26.5, 26], [-31, -6], [31, -6]],
     "zona_centro_m": [0, 0],
     "zonas": {
-        "selo": {"nome": "Selo Solar", "rect": [-7, -7, 14, 14], "papel": "objetivo/centro, cobertura baixa, sem parede alta dentro"},
-        "ronda": {"nome": "Anel de Ronda", "rect": [-15, -15, 30, 30], "papel": "anel de flanco em volta do selo (loop interno)"},
-        "praca_o": {"nome": "Praça Oeste", "rect": [-30, -9, 10, 18], "papel": "spawn do time oeste"},
-        "praca_l": {"nome": "Praça Leste", "rect": [20, -9, 10, 18], "papel": "spawn do time leste"},
-        "mirante": {"nome": "Templo do Mirante", "rect": [-10, -30, 20, 14], "papel": "marco norte, neutro"},
-        "comportas": {"nome": "Portão das Comportas", "rect": [-10, 20, 20, 10], "papel": "marco sul, neutro"},
-        "jardim_no": {"nome": "Jardim NO", "rect": [-26, -26, 14, 14], "papel": "flanco com moitas"},
-        "jardim_ne": {"nome": "Jardim NE", "rect": [12, -26, 14, 14], "papel": "flanco com moitas"},
-        "casario_so": {"nome": "Casario SO", "rect": [-26, 12, 14, 14], "papel": "flanco com casas"},
-        "casario_se": {"nome": "Casario SE", "rect": [12, 12, 14, 14], "papel": "flanco com casas"},
+        "selo": {"nome": "Selo Solar", "rect": [-8, -8, 16, 16], "papel": "objetivo/centro, cobertura baixa, sem parede alta dentro"},
+        "ronda": {"nome": "Anel de Ronda", "rect": [-16, -16, 32, 32], "papel": "anel de flanco em volta do selo (loop interno)"},
+        "praca_o": {"nome": "Praça Oeste", "rect": [-36, -11, 11, 22], "papel": "spawn do time oeste"},
+        "praca_l": {"nome": "Praça Leste", "rect": [25, -11, 11, 22], "papel": "spawn do time leste"},
+        "mirante": {"nome": "Templo do Mirante", "rect": [-17, -36, 34, 19], "papel": "marco norte, neutro, revela de cima"},
+        "comportas": {"nome": "Portão das Comportas", "rect": [-17, 17, 34, 19], "papel": "marco sul, neutro, ponte sobre o canal"},
+        "jardim_no": {"nome": "Jardim-Labirinto NO", "rect": [-36, -36, 19, 19], "papel": "labirinto de sebes com lago: corredores e moitas"},
+        "jardim_ne": {"nome": "Jardim-Labirinto NE", "rect": [17, -36, 19, 19], "papel": "labirinto de sebes com lago: corredores e moitas"},
+        "casario_so": {"nome": "Casario SO", "rect": [-36, 17, 19, 19], "papel": "casas fechadas, ruelas e pátio"},
+        "casario_se": {"nome": "Casario SE", "rect": [17, 17, 19, 19], "papel": "casas fechadas, ruelas e pátio"},
     },
     "ligacoes": [
-        ["selo", "ronda", "portão NO do anel interno (4,2 m)"],
-        ["selo", "ronda", "portão NE do anel interno (4,2 m)"],
-        ["selo", "ronda", "portão SO do anel interno (4,2 m)"],
-        ["selo", "ronda", "portão SE do anel interno (4,2 m)"],
-        ["ronda", "praca_o", "ponte oeste + portão oeste"],
-        ["ronda", "praca_l", "ponte leste + portão leste"],
+        ["selo", "ronda", "portão NO do anel interno"],
+        ["selo", "ronda", "portão NE do anel interno"],
+        ["selo", "ronda", "portão SO do anel interno"],
+        ["selo", "ronda", "portão SE do anel interno"],
+        ["ronda", "praca_o", "portão oeste + ponte oeste"],
+        ["ronda", "praca_l", "portão leste + ponte leste"],
         ["ronda", "mirante", "portão norte"],
-        ["ronda", "comportas", "portão sul + ponte sul"],
-        ["ronda", "jardim_no", "abertura do canto NO"],
-        ["ronda", "jardim_ne", "abertura do canto NE"],
-        ["ronda", "casario_so", "abertura do canto SO"],
-        ["ronda", "casario_se", "abertura do canto SE"],
-        ["praca_o", "jardim_no", "estrada de borda"],
-        ["praca_o", "casario_so", "estrada de borda"],
-        ["praca_l", "jardim_ne", "estrada de borda"],
-        ["praca_l", "casario_se", "estrada de borda"],
-        ["mirante", "jardim_no", "estrada de borda"],
-        ["mirante", "jardim_ne", "estrada de borda"],
-        ["comportas", "casario_so", "estrada de borda (ao sul do canal)"],
-        ["comportas", "casario_se", "estrada de borda (ao sul do canal)"],
+        ["ronda", "comportas", "portão sul"],
+        ["ronda", "jardim_no", "canto NO aberto"],
+        ["ronda", "jardim_ne", "canto NE aberto"],
+        ["ronda", "casario_so", "canto SO aberto"],
+        ["ronda", "casario_se", "canto SE aberto"],
+        ["praca_o", "jardim_no", "fim norte do canal oeste"],
+        ["praca_o", "casario_so", "fim sul do canal oeste"],
+        ["praca_l", "jardim_ne", "fim norte do canal leste"],
+        ["praca_l", "casario_se", "fim sul do canal leste"],
+        ["mirante", "jardim_no", "passagens na parede do templo"],
+        ["mirante", "jardim_ne", "passagens na parede do templo"],
+        ["comportas", "casario_so", "ruela oeste e beira do canal sul"],
+        ["comportas", "casario_se", "ruela leste e beira do canal sul"],
     ],
     "mecanicas": {
         "_LEIA": "Mecânicas do mapa. Só o Mirante está ligado (valores de hipótese, decisão do Christopher). Alavanca e canais: marcadores, regra pendente (precisa de sincronia de rede).",
-        "mirante": {"ativo": True, "area": [-3.5, -28, 7, 7], "raio_m": 18, "regra": "LIGADA (hipótese reversível): quem pisa na moldura do Mirante enxerga inimigos até 18 m, mesmo atrás de parede. Desligar: ativo = false"},
-        "alavanca": {"pos": [0, 24.5], "regra": "pendente: abre/fecha as comportas; canais sobem e descem"},
+        "mirante": {"ativo": True, "area": [-3.5, -35, 7, 7], "raio_m": 18, "regra": "LIGADA (hipótese reversível): quem pisa na moldura do Mirante enxerga inimigos até 18 m, mesmo atrás de parede. Desligar: ativo = false"},
+        "alavanca": {"pos": [0, 23.5], "regra": "pendente: abre/fecha as comportas; canais sobem e descem"},
         "canais": {"celulas": "~", "regra": "pendente: quando secos, as células de água viram vau andável"},
         "lava": {"regra": "não usada neste mapa (o concept não tem lava); tipo de terreno reservado"},
     },
 }
 
 if __name__ == "__main__":
-    import sys
-    out = sys.argv[1]
-    with open(out + "/kit_modular.json", "w") as f:
-        json.dump(KIT, f, ensure_ascii=False, indent=1)
-    lay = dict(LAYOUT)
-    with open(out + "/arena_definitiva.json", "w") as f:
-        # terreno legível: uma linha por fileira
-        s = json.dumps(lay, ensure_ascii=False, indent=1)
-        f.write(s)
     print(len(P), "peças")
     for r in LAYOUT["terreno"]:
         print("|" + r + "|")

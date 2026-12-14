@@ -51,19 +51,22 @@ func _initialize() -> void:
 	boneco.material_override = bm
 	root.add_child(boneco)
 	# [nome, x, z do boneco, largura da câmera, inclinação]
-	vistas.append(["topo", 0.0, 0.0, 64.0, 90.0])
+	vistas.append(["topo", 0.0, 0.0, 80.0, 90.0])
+	vistas.append(["topo_cenario", 0.0, 0.0, 150.0, 90.0])
+	vistas.append(["partida_planta", 0.0, 0.0, 96.0, graus])
 	for z in mapa.layout["zonas"].keys():
 		var r: Array = mapa.layout["zonas"][z]["rect"]
 		var c := Rect2(float(r[0]), float(r[1]), float(r[2]), float(r[3])).get_center()
 		vistas.append([z, c.x, c.y, largura, graus])
 	# pontos de QC: atrás de parede alta, sob o portão, ponte, spawn de time
-	vistas.append(["atras_muro_oeste", -6.5, -1.0, largura, graus])
-	vistas.append(["atras_casa_so", -17.0, 17.4, largura, graus])
-	vistas.append(["atras_torre_mirante", 0.0, -26.8, largura, graus])
-	vistas.append(["sob_portao_norte", 0.0, -15.5, largura, graus])
-	vistas.append(["ponte_oeste", -18.0, 0.0, largura, graus])
-	vistas.append(["ponte_sul", 0.0, 18.0, largura, graus])
-	vistas.append(["spawn_time_oeste", -24.0, 0.0, largura, graus])
+	vistas.append(["atras_muro_oeste", -9.5, 0.0, largura, graus])
+	vistas.append(["atras_casa_so", -28.0, 23.0, largura, graus])
+	vistas.append(["atras_torre_mirante", 0.0, -27.5, largura, graus])
+	vistas.append(["sob_portao_norte", 0.0, -16.0, largura, graus])
+	vistas.append(["ponte_oeste", -22.0, 0.0, largura, graus])
+	vistas.append(["ponte_sul", 0.0, 28.0, largura, graus])
+	vistas.append(["borda_sul_cenario", 0.0, 34.0, largura, graus])
+	vistas.append(["spawn_time_oeste", -31.0, 0.0, largura, graus])
 
 
 func _process(_dt: float) -> bool:

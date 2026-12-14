@@ -3494,7 +3494,8 @@ func begin() -> void:
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao})
-		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
+		# passa pelo loading (arena3d/carregando.gd): pré-carrega e aquece os shaders antes da luta
+		get_tree().change_scene_to_file("res://arena3d/carregando.tscn")
 		return
 	score = [0, 0]
 	team_kills = [0, 0]
