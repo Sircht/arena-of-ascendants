@@ -3277,6 +3277,8 @@ func do_shift(m: Fighter) -> void:
 	m.ghost_t = 0.0
 	m.push_list = []
 	m.last_cast = "s"
+	if m.cls != "ves":
+		revelar_na_moita(m)   # dash de dentro da moita revela (o da Vesper some: não)
 	SK[m.cls].shift(self, m, a)
 
 
@@ -3498,6 +3500,10 @@ func upd(m: Fighter, dt: float) -> void:
 			# usar qualquer skill quebra a invisibilidade (menos a ult da Vesper, que some)
 			if usou != "" and m.invis_t > 0.0 and not (m.cls == "ves" and usou == "r"):
 				m.invis_t = 0.0
+			# atacar ou usar skill de dentro da moita revela, mesmo errando (menos a
+			# ult da Vesper, que some de propósito)
+			if usou != "" and not (m.cls == "ves" and usou == "r"):
+				revelar_na_moita(m)
 	colidir_cenario(m)
 	for f in P:
 		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
@@ -3619,18 +3625,49 @@ func draw_fog() -> void:
 # Dentro de uma moita você some para os inimigos, a não ser que eles estejam na mesma moita,
 # bem perto, ou que você tenha batido/apanhado há pouco. A névoa esconde quem está longe
 # de você e dos seus aliados (raio em geral.visao_raio; geral.neblina 0 desliga).
+# (x, y) é o centro do lutador. A área que esconde é o retângulo visual da moita
+# (data/mapas3d/kit_modular.json, peça moita) com cantos arredondados e uma margem
+# pequena (geral.moita_margem_px): a elipse antiga cortava os cantos e, com o ponto
+# do pé 10 px ao sul, a borda sul visual já não escondia.
 func bush_at(x: float, y: float) -> int:
+	var margem := gv("moita_margem_px", 6.0)
 	for i in range(obs_draw.size()):
 		var ob: Dictionary = obs_draw[i]
 		if not PROP_INFO.get(ob["tipo"], {}).get("moita", false):
 			continue
 		var r: Rect2 = ob["r"]
 		var c := r.get_center()
-		var dx := (x - c.x) / (r.size.x * 0.5)
-		var dy := (y - c.y) / (r.size.y * 0.5 + 6.0)
-		if dx * dx + dy * dy <= 1.0:
+		var dx := absf(x - c.x) / (r.size.x * 0.5 + margem)
+		var dy := absf(y - c.y) / (r.size.y * 0.5 + margem)
+		if pow(dx, 4.0) + pow(dy, 4.0) <= 1.0:
 			return i
 	return -1
+
+
+# Atacar ou usar skill de dentro da moita revela pelo mesmo tempo de bater
+# (geral.moita_revela_ao_bater), mesmo se errar: o projétil saindo da folhagem
+# entregaria o ponto de qualquer jeito. Fora da moita não faz nada.
+func revelar_na_moita(m: Fighter) -> void:
+	if bush_at(m.x, m.y) >= 0:
+		m.reveal_t = maxf(m.reveal_t, gv("moita_revela_ao_bater", 1.0))
+
+
+# "o" está dentro de uma moita e escondido agora (não bateu nem apanhou há pouco)?
+# Serve para o sinal de "escondido" que você e seus aliados veem (main.gd e o corpo 3D).
+func escondido_na_moita(o: Fighter) -> bool:
+	return o.hp > 0.0 and o.reveal_t <= 0.0 and bush_at(o.x, o.y) >= 0
+
+
+# o ponto (x, y) está dentro de uma moita ou a menos de "margem" px da borda dela?
+# Usado pelo bot: alvo que sumiu colado numa moita entrou nela, então ele não vai atrás.
+func perto_de_moita(x: float, y: float, margem: float) -> bool:
+	for ob in obs_draw:
+		if not PROP_INFO.get(ob["tipo"], {}).get("moita", false):
+			continue
+		var r: Rect2 = ob["r"]
+		if r.grow(margem).has_point(Vector2(x, y)):
+			return true
+	return false
 
 
 func fog_on() -> bool:
@@ -3644,9 +3681,9 @@ func seen_by(team: int, o: Fighter) -> bool:
 		return true
 	if o.invis_t > 0.0:
 		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
-	var near_d := gv("moita_revela_distancia", 90.0)
+	var near_d := gv("moita_revela_distancia", 40.0)   # data/balance.json geral
 	var vis_r := gv("visao_raio", 460.0)
-	var ob := bush_at(o.x, o.y + 10.0)
+	var ob := bush_at(o.x, o.y)
 	var fog := fog_on()
 	var seen := not fog
 	for a in P:
@@ -3654,7 +3691,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 			continue
 		var d := hyp(a.x - o.x, a.y - o.y)
 		if ob >= 0:
-			if d < near_d or bush_at(a.x, a.y + 10.0) == ob:
+			if d < near_d or bush_at(a.x, a.y) == ob:
 				return true
 		elif fog and d < vis_r:
 			seen = true
@@ -5341,18 +5378,25 @@ func blocked_by_wind(q: Dictionary) -> bool:
 	return false
 
 
+# alvo do projétil teleguiado: inimigo mais perto (até 380 px) que o time do dono enxerga.
+# Quem está na moita ou invisível não puxa a curva (senão o tiro entrega onde ele está).
+func alvo_teleguiado(p: Dictionary):
+	var best = null
+	var bd := 380.0
+	for e in enemies(p["o"]):
+		var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+		if dd < bd and not p["hit"].has(e) and seen_by(p["o"].team, e):
+			bd = dd
+			best = e
+	return best
+
+
 func step_proj() -> void:
 	for p in proj:
 		var sp := hyp(p["vx"], p["vy"])
 		# teleguiado: curva em direção ao inimigo mais próximo à frente
 		if p["homing"] > 0.0:
-			var best = null
-			var bd := 380.0
-			for e in enemies(p["o"]):
-				var dd: float = hyp(e.x - p["x"], e.y - p["y"])
-				if dd < bd and not p["hit"].has(e) and e.invis_t <= 0.0:
-					bd = dd
-					best = e
+			var best = alvo_teleguiado(p)
 			if best != null:
 				var cur_a := atan2(p["vy"], p["vx"])
 				var want := atan2(best.y - p["y"], best.x - p["x"])
@@ -5680,7 +5724,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	if m.flash <= 0.0:
 		var lc := light_at(m.x, m.y)
 		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
-	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y + 10.0) >= 0:
+	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y) >= 0:
 		mod.a *= 0.6  # escondido na moita (você e seus aliados se veem meio transparentes)
 	if m.invis_t > 0.0 and not dead:
 		mod.a *= invis_a  # invisível: aliado vê a silhueta (40%), você se vê a 50%
@@ -5699,6 +5743,24 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 				mod = Color(mod.r * 1.35, mod.g * (0.75 + 0.1 * pulse), mod.b * 0.65, mod.a)
 	draw_spr(m.cls, sprite_name(m), m.x + dx, foot + dy - m.z, hgt, cos(m.f) < 0.0, mod, sx, sy, rot)
 	draw_fighter_marks(m, is_player, dead)
+
+
+# Sinal de "escondido na moita" (só você e aliados veem): folhinha verde ao lado da barra.
+# Revelado (bateu/apanhou dentro da moita): a folha fica laranja e pisca até sumir o reveal_t.
+func draw_icone_moita(c: Vector2, revelado: bool) -> void:
+	var col := Color(0.45, 0.95, 0.45, 0.95)
+	if revelado:
+		col = Color(1.0, 0.6, 0.2, 0.55 + 0.4 * absf(sin(gtime * 9.0)))
+	var k := 1.5   # tamanho da folha (1 = 10 px de altura)
+	var folha := PackedVector2Array()
+	for v in [Vector2(0, -5), Vector2(4, -1), Vector2(3, 3), Vector2(0, 5), Vector2(-3, 3), Vector2(-4, -1)]:
+		folha.append(c + v * k)
+	draw_colored_polygon(folha, Color(0.02, 0.05, 0.02, 0.85))   # contorno escuro (lê em qualquer chão)
+	var dentro := PackedVector2Array()
+	for p in folha:
+		dentro.append(c + (p - c) * 0.7)
+	draw_colored_polygon(dentro, col)
+	draw_line(c + Vector2(0, -3) * k, c + Vector2(0, 4) * k, Color(0.02, 0.05, 0.02, 0.7), 1.0)
 
 
 # Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
@@ -5832,6 +5894,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.regen_t > 0.0:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
+	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y) >= 0:
+		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if is_player and m.invis_t > 0.0:
 		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	UI.name_tag(self, m, is_player, a)

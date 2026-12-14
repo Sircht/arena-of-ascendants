@@ -207,7 +207,8 @@
    ],
    "uso": "Moita: sem colisão; quem está dentro some para o inimigo (regra das moitas do main.gd).",
    "modelo": "res://assets/arena3d/kit/moita.glb",
-   "fade_modelo": false
+   "fade_modelo": true,
+   "fade_alfa": 0.45
   },
   "lanterna": {
    "categoria": "decor",

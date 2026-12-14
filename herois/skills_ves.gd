@@ -179,7 +179,7 @@ static func e_marca(g, m) -> void:
 	var melhor = null
 	var md := INF
 	for t in g.enemies(m):
-		if t.hp <= 0.0 or g.hyp(t.x - m.x, t.y - m.y) > S.get("alcance", 210.0):
+		if t.hp <= 0.0 or g.hyp(t.x - m.x, t.y - m.y) > S.get("alcance", 210.0) or not g.seen_by(m.team, t):   # não marca quem está escondido
 			continue
 		var dm: float = g.hyp(t.x - m.ax, t.y - m.ay)
 		if dm < md:

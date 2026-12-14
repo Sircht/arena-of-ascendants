@@ -338,8 +338,16 @@ static func pensar(g, m, f, dt: float) -> void:
 	var vel_tiro := float(b.get("velocidade", 650.0)) if longe else 0.0
 	var adianta := clampf(d / vel_tiro, 0.0, 0.6) if vel_tiro > 0.0 else 0.15
 	adianta *= cfg(g, m, "previsao")
-	m.ax = f.x + f.vx * adianta + m.ai_nx
-	m.ay = f.y + f.vy * adianta + m.ai_ny
+	if visivel:
+		m.ax = f.x + f.vx * adianta + m.ai_nx
+		m.ay = f.y + f.vy * adianta + m.ai_ny
+	else:
+		# não vê (moita, névoa, parede): não mira na posição real, senão o boneco vira para
+		# quem está escondido e entrega onde ele está. Olha para onde viu por último ou para onde anda.
+		var olhar: Vector2 = m.ai_visto if m.ai_visto != Vector2.INF else pos + Vector2(m.mx, m.my) * 100.0
+		if olhar.distance_to(pos) > 8.0:
+			m.ax = olhar.x
+			m.ay = olhar.y
 	# ---- linha de tiro (cache curto: é a conta mais cara)
 	m.ai_tiro_t -= dt
 	if m.ai_tiro_t <= 0.0:
@@ -356,7 +364,11 @@ static func pensar(g, m, f, dt: float) -> void:
 	var quer := Vector2.ZERO
 	var pref := alc * 0.72 if longe else 0.0
 	if not visivel:
-		# não vê o alvo: vai até onde o viu por último; chegando lá, procura pelo mapa
+		# não vê o alvo: vai até onde o viu por último; chegando lá, procura pelo mapa.
+		# Sumiu colado numa moita = entrou nela: o bot perde o rastro e não vai atrás
+		# (margem em data/balance.json geral.moita_bot_desiste_margem).
+		if m.ai_visto != Vector2.INF and g.perto_de_moita(m.ai_visto.x, m.ai_visto.y, g.gv("moita_bot_desiste_margem", 36.0)):
+			m.ai_visto = Vector2.INF
 		if m.ai_visto == Vector2.INF or pos.distance_to(m.ai_visto) < 40.0:
 			m.ai_visto = Vector2.INF
 			m.ai_passeio_t -= dt

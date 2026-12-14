@@ -943,6 +943,8 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		mod = Color(3.0, 3.0, 3.0, mod.a)
 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	if m.team == sim.P[0].team and sim.escondido_na_moita(m):
+		mod.a *= 1.0 - sim.gv("moita_transparencia_aliado", 0.5)   # escondido na moita (só aliados chegam aqui)
 	sp.modulate = mod
 	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
 	var sx := 1.0
