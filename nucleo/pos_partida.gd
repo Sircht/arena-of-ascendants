@@ -106,7 +106,7 @@ func fechar(g) -> void:
 				lv = g.accounts.level_of(g.prof.xp)[0]
 		var lugar:int = g.ffa_rank(m) if caos else (1 if g.score[m.team] > g.score[1-m.team] else 2)
 		var pontos:int = g.ffa_team_score(m.team)[0] if caos else g.score[m.team]
-		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls,
+		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone),
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,
 			"ouro":_ouro_base(caos, lugar, r, tempo) if humano and not g.adm_used else -1})

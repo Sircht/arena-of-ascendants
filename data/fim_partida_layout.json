@@ -1,0 +1,42 @@
+{
+  "explicacao": "Tela de FIM DE PARTIDA (antes das estatísticas). Palavra gigante no fundo (VITÓRIA, DERROTA ou EMPATE), placar nos cantos de cima, heróis da sua equipe em pé lado a lado e um cartão translúcido embaixo de cada um. Números em pixels de uma tela 1920x1080. Os números do cartão (pontuação e K/D/A) são os do boletim da partida (nucleo/pos_partida.gd), fechado no anfitrião. Pontuação = nota de contribuição do boletim dividida por 100. PNGs em assets/interface/fim_partida/. Textos em data/textos_fim_partida.json. Guia: assets/interface/fim_partida/COMO-TROCAR.md",
+  "pasta": "res://assets/interface/fim_partida/",
+  "fontes": {
+    "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
+    "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf",
+    "titulo": "res://assets/fontes/Oswald.ttf"
+  },
+  "cores": {
+    "vitoria": "#f2cc72",
+    "derrota": "#d8283f",
+    "empate": "#a9c4e8",
+    "placar_meu": "#f6dfa6",
+    "placar_inimigo": "#ff8f9a",
+    "texto_claro": "#eef3ff",
+    "texto_suave": "#b9c8ea",
+    "ouro": "#f6dfa6",
+    "texto_selo": "#3a2408",
+    "texto_botao": "#f6dfa6"
+  },
+  "estados_botao": { "hover_brilho": 1.2, "desativado_brilho": 0.55, "desativado_opacidade": 0.7 },
+  "pontuacao_divisor": 100,
+  "fundo": { "arquivo": "res://assets/ui/fundo_menu_arena.png", "veu_vitoria": "#061030c8", "veu_derrota": "#1a0610d0", "veu_empate": "#0a1424cc", "visivel": true },
+  "palavra": { "x": 960, "y": 360, "tamanho": 380, "fonte": "titulo", "opacidade": 0.88, "alinhar": "centro", "visivel": true },
+  "placar_meu": { "x": 90, "y": 130, "tamanho": 150, "fonte": "titulo", "alinhar": "esquerda", "visivel": true },
+  "placar_inimigo": { "x": 1830, "y": 130, "tamanho": 150, "fonte": "titulo", "alinhar": "direita", "visivel": true },
+  "enfeite_placar_meu": { "arquivo": "enfeite-placar.png", "x": 40, "y": 222, "largura": 300, "visivel": true },
+  "enfeite_placar_inimigo": { "arquivo": "enfeite-placar.png", "x": 1580, "y": 222, "largura": 300, "visivel": true },
+  "brilho_chao": { "arquivo": "brilho-chao.png", "x": 160, "y": 640, "largura": 1600, "opacidade": 0.7, "visivel": true },
+  "herois": { "explicacao": "centro_x = meio da fileira; espaco = distância entre um herói e o próximo; pe_y = onde ficam os pés; altura = altura da arte (assets/<classe>/selecao.png).", "centro_x": 960, "espaco": 540, "pe_y": 800, "altura": 640, "entrada_s": 0.45 },
+  "cartao": { "arquivo": "cartao-jogador.png", "arquivo_mvp": "cartao-jogador-mvp.png", "arquivo_derrota": "cartao-jogador-derrota.png", "y": 700, "largura": 440, "altura": 250 },
+  "foto_cartao": { "x": 64, "y": 66, "raio": 42, "moldura": "res://assets/interface/selecao/moldura-retrato.png" },
+  "heroi_cartao": { "x": 262, "y": 50, "tamanho": 48, "fonte": "titulo", "alinhar": "centro", "largura": 300 },
+  "jogador_cartao": { "x": 262, "y": 96, "tamanho": 28, "fonte": "negrito", "alinhar": "centro", "largura": 300 },
+  "linha_cartao": { "x": 36, "y": 124, "largura": 368 },
+  "pontos_cartao": { "x": 220, "y": 150, "tamanho": 28, "fonte": "negrito", "alinhar": "centro" },
+  "kda_cartao": { "x": 220, "y": 192, "tamanho": 34, "fonte": "negrito", "alinhar": "centro" },
+  "legenda_cartao": { "x": 220, "y": 226, "tamanho": 18, "fonte": "texto", "alinhar": "centro" },
+  "selo_mvp": { "arquivo": "selo-mvp.png", "y": 636, "largura": 320, "tamanho_texto": 34 },
+  "botao_continuar": { "arquivo": "botao-continuar.png", "x": 750, "y": 980, "largura": 420, "altura": 80, "tamanho_texto": 36, "visivel": true },
+  "rodape": { "x": 1890, "y": 1058, "tamanho": 20, "fonte": "texto", "cor": "texto_suave", "alinhar": "direita", "visivel": true }
+}
