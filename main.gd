@@ -301,6 +301,8 @@ var streak_t := 0.0
 var ally_cls: Array = []
 var foe_cls: Array = []
 var auto_play := false      # P[0] também é bot (testes e relatório de balanceamento)
+var boletim := preload("res://nucleo/pos_partida.gd").new()
+var pos_ui := preload("res://interface/ui_pos_partida.gd").new()
 var headless := false
 var max_frames_over := 0
 var force_board := false   # testes: mostra o placar sem apertar TAB
@@ -452,6 +454,9 @@ func _ready() -> void:
 					net.send_lobby()
 				else:
 					net.c_hello.rpc_id(1, net.my_info())
+			if volta.has("resultado"):
+				boletim.final = volta.resultado
+				pos_ui.abrir(self, volta.eu)
 
 
 # ---------------------------------------------------------------- hub e perfil
@@ -501,6 +506,14 @@ func close_chat_if_open() -> void:
 		close_chat()
 
 
+func mostrar_resultado(eu := 0) -> void:
+	if headless or boletim.final.is_empty():
+		UIS.reset(self)
+		go_hub()
+	else:
+		pos_ui.abrir(self, eu)
+
+
 # grava a partida no perfil (histórico, XP, K/D/A) e mostra o resultado na hub
 func finish_match(win: bool, left: bool = false) -> void:
 	if P.is_empty():
@@ -510,6 +523,8 @@ func finish_match(win: bool, left: bool = false) -> void:
 		sfx.play("voz_vitoria" if win else "voz_derrota", -2.0)
 		if music != null:
 			music.play_jingle("vitoria" if win else "derrota")
+	if not left and mode != "treino" and net.role != "client" and boletim.ativo:
+		boletim.fechar(self)
 	if net.role == "host" and net.in_match:
 		net.host_finish(left)
 	var me: Fighter = P[0]
@@ -518,6 +533,12 @@ func finish_match(win: bool, left: bool = false) -> void:
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
 		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
 		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo}
+	if not left and not boletim.final.is_empty():
+		var fim: Dictionary = boletim.final
+		var r: Dictionary = fim.lista[net.my_idx if net.role == "client" else 0]
+		rec.merge({"k":r.k, "d":r.d, "a":r.a, "dmg":r.dano, "dur":int(fim.tempo)}, true)
+		if mode == "ffa":
+			rec.score = "%dº/%d" % [r.lugar, ffa_times()]
 	TEL.match_end(self, rec)
 	var st: Dictionary = mstats.duplicate()
 	if win and not left and me.hp > 0.0 and me.hp < me.maxhp * PRG.LOW_HP:
@@ -525,7 +546,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	if win and mode == "1x1" and round_log.size() > 0 and round_log[0] == 1:
 		st["viradas"] = 1
 	if mode == "ffa" and not left:
-		var rk := ffa_rank(me)
+		var rk := ffa_rank(me) if boletim.final.is_empty() else int(boletim.final.lista[net.my_idx if net.role == "client" else 0].lugar)
 		if rk == 1:
 			st["ffa_vitorias"] = 1
 			if me.deaths == 0:
@@ -3104,11 +3125,25 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 
 # ---------------------------------------------------------------- dano / CC
-func add_cold(t: Fighter, n: float) -> void:
-	COMBATE.frio(self, t, n)
+func curar(m: Fighter, valor: float) -> void:
+	var antes := m.hp
+	m.hp = minf(m.maxhp, antes + valor)
+	boletim.somar(self, m, "cura", m.hp - antes)
 
-func cc(t: Fighter, k: String, d: float) -> void:
-	COMBATE.controle(self, t, k, d)
+func escudar(m: Fighter, valor: float) -> void:
+	boletim.somar(self, m, "oferta", valor - m.escudo)
+	m.escudo = valor
+
+func lentidao(t: Fighter, duracao: float, origem) -> void:
+	if t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0:
+		boletim.somar(self, origem, "cc")
+	t.slow = maxf(t.slow, duracao)
+
+func add_cold(t: Fighter, n: float, origem = null) -> void:
+	COMBATE.frio(self, t, n, origem)
+
+func cc(t: Fighter, k: String, d: float, origem = null) -> void:
+	COMBATE.controle(self, t, k, d, origem)
 
 # regras em combate/combate.gd, efeitos em combate/impacto.gd
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
@@ -3355,13 +3390,13 @@ func upd(m: Fighter, dt: float) -> void:
 		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + modv(m, "recarga_dash" if k == "s" else "recarga_" + k)))
 	step_charges(m, dt)
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
-		m.hp = minf(m.maxhp, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
+		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
 		# cartas malditas: sangra devagar, mas nunca mata (para em 1 de vida)
 		m.hp = maxf(1.0, m.hp + m.maxhp * modv(m, "regeneracao") * dt)
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
-		m.hp = minf(m.maxhp, m.hp + m.maxhp * m.regen * dt)
+		curar(m, m.maxhp * m.regen * dt)
 	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if m.escudo_t <= 0.0:
@@ -3662,6 +3697,7 @@ func pick_teams() -> void:
 
 
 func begin() -> void:
+	boletim.iniciar()
 	if modo3d and not render3d:
 		# ASCENSÃO 3D: a partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
@@ -4032,7 +4068,7 @@ func use_pocao(m: Fighter) -> void:
 	var PC: Dictionary = pocao_cfg()
 	var rec := float(PC.get("recarga", 40.0))
 	if m.pocao_tipo == "escudo":
-		m.escudo = m.maxhp * float(PC.get("escudo_pct", 0.25))
+		escudar(m, m.maxhp * float(PC.get("escudo_pct", 0.25)))
 		m.escudo_t = float(PC.get("escudo_duracao", 4.0))
 		m.cd["p"] = rec
 		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
@@ -4044,7 +4080,7 @@ func use_pocao(m: Fighter) -> void:
 			sfx.play("block", -6.0)
 		return
 	var cura := m.maxhp * float(PC.get("cura_pct", 0.30))
-	m.hp = minf(m.maxhp, m.hp + cura)
+	curar(m, cura)
 	m.cd["p"] = rec
 	IMPACTO.cura(self, m, cura)
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
@@ -4245,6 +4281,9 @@ func press_skill(m: Fighter, k: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if state == "pos":
+		pos_ui.entrada(self, event)
+		return
 	# tela de trocar teclas esperando a tecla nova: ela pega o evento antes de tudo
 	if pause_open and pause_page == "teclas" and UIT.capturando():
 		if UIT.capturar(self, event):
@@ -4696,6 +4735,8 @@ func snd_step() -> void:
 
 # um passo do jogo inteiro (separado do _process para as ferramentas rodarem partidas em alta velocidade)
 func tick(delta: float) -> void:
+	if state == "pos":
+		pos_ui.atualizar(delta)
 	DT = minf(delta, 0.033)
 	if fx.hitstop > 0.0:
 		fx.hitstop -= delta
@@ -4853,6 +4894,8 @@ func _depois_do_tick(delta: float) -> void:
 	net.host_update(delta)
 
 func step() -> void:
+	if state == "play":
+		boletim.passo(self, DT)
 	gtime += DT
 	for e in feed:
 		e["t"] -= DT
@@ -4879,22 +4922,19 @@ func step() -> void:
 				if P[0].cards.size() > 0:
 					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
 				finish_match(rk == 1)
-				UIS.reset(self)
-				go_hub()
+				mostrar_resultado()
 			elif mode == "3x3":
 				var won: bool = score[0] > score[1]
 				res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d rounds" % [score[0], score[1]]
 				res_text += "   |   Você: %d/%d/%d" % [P[0].kills, P[0].deaths, P[0].assists]
 				finish_match(won)
-				UIS.reset(self)
-				go_hub()
+				mostrar_resultado()
 			elif score[0] >= need or score[1] >= need:
 				res_text = ("Você venceu a partida! " if score[0] > score[1] else "Você perdeu a partida. ") + "%d x %d" % [score[0], score[1]]
 				if best_combo >= 3:
 					res_text += "   |   Maior combo: %d" % best_combo
 				finish_match(score[0] > score[1])
-				UIS.reset(self)
-				go_hub()
+				mostrar_resultado()
 			else:
 				start_round()
 	else:
@@ -5152,7 +5192,7 @@ func step_traps() -> void:
 			continue
 		for tf in enemies(tr["o"]):
 			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
-				cc(tf, "root", tr.get("root", 1.0))
+				cc(tf, "root", tr.get("root", 1.0), tr.o)
 				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
 				sfx.play("arc_armadilha_prende", dist_db(tr["x"], tr["y"]))
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
@@ -5186,11 +5226,11 @@ func step_areas() -> void:
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y):
 						if a["slow"] > 0.0:
-							tg.slow = maxf(tg.slow, a["slow"])
+							lentidao(tg, a["slow"], a.o)
 						if a["zone"]:
 							# zona de gelo (Zero Absoluto): lentidão mínima de 0,6 s + Frio a cada tick
-							tg.slow = maxf(tg.slow, 0.6)
-							add_cold(tg, a["cold"])
+							lentidao(tg, 0.6, a.o)
+							add_cold(tg, a["cold"], a.o)
 						# dano por tick (zonas de gelo também machucam se a skill tiver "dano")
 						if a["dmg"] > 0.0:
 							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true})
@@ -6010,6 +6050,10 @@ func draw_text(s: String, pos: Vector2, size: int, col: Color, align: Horizontal
 	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
 
 func _draw() -> void:
+	if state == "pos":
+		draw_set_transform_matrix(transform.affine_inverse())
+		pos_ui.desenhar(self)
+		return
 	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
 	var in_fight := state == "play" or state == "over" or state == "editor"
 	if not in_fight and not (layer_city != null and layer_city.visible):

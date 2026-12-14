@@ -343,7 +343,7 @@ static func bonus_de_round(g, m) -> void:
 	m.burn_dps = 0.0
 	var esc: float = g.modv(m, "escudo_por_round")
 	if esc > 0.0 and m.hp > 0.0:
-		m.escudo = maxf(m.escudo, m.maxhp * esc)
+		g.escudar(m, maxf(m.escudo, m.maxhp * esc))
 		m.escudo_t = maxf(m.escudo_t, g.ccfg("escudo_duracao", 20.0))
 	var ui: float = g.modv(m, "ult_inicial")
 	if ui > 0.0:
@@ -392,7 +392,7 @@ static func ao_acertar(g, s, t, real: float, o: Dictionary) -> void:
 		return
 	var at: float = g.modv(s, "atordoar_chance")
 	if at > 0.0 and randf() < at and t.armor <= 0.0:
-		g.cc(t, "stun", g.ccfg("atordoar_duracao", 0.45))
+		g.cc(t, "stun", g.ccfg("atordoar_duracao", 0.45), s)
 	var q: float = g.modv(s, "queimar")
 	if q > 0.0 and real > 0.0:
 		var dur := maxf(0.5, g.ccfg("queimar_duracao", 2.0))
@@ -507,6 +507,7 @@ static func bau_passo(g, dt: float) -> void:
 
 
 static func _abrir_bau(g, m) -> void:
+	g.boletim.somar(g, m, "baus")
 	var b: Dictionary = g.bau
 	var antes := combos_ativos(g, m.cards)
 	var ganhou := puxar_surpresa(g, m, 1)

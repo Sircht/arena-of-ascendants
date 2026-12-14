@@ -12,7 +12,8 @@ extends Node
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
-const VERSION := "aoa-lan-6"   # aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+var partida_id := ""
+const VERSION := "aoa-lan-7"  # resultado final autoritativo por partida
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -236,8 +237,8 @@ func _on_server_gone() -> void:
 func _on_peer_disconnected(id: int) -> void:
 	if role != "host":
 		return
+	var nome := str(players.get(id,{}).get("n",""))
 	if players.has(id):
-		add_chat("", "%s saiu da sala." % players[id]["n"])
 		players.erase(id)
 		order.erase(id)
 		inputs.erase(id)
@@ -256,6 +257,16 @@ func _on_peer_disconnected(id: int) -> void:
 		for e in roster:
 			if e["peer"] == id:
 				e["peer"] = 0
+	# O ENet pode notificar mais de uma saída no mesmo poll. Só reenviar
+	# depois que a lista de conexões tiver sido atualizada por inteiro.
+	_avisar_saida.call_deferred(nome, multiplayer.multiplayer_peer)
+
+
+func _avisar_saida(nome:String, sala:MultiplayerPeer) -> void:
+	if role != "host" or sala != multiplayer.multiplayer_peer:
+		return
+	if nome != "":
+		add_chat("", "%s saiu da sala." % nome)
 	send_lobby()
 
 
@@ -271,11 +282,11 @@ func c_hello(info: Dictionary) -> void:
 	if in_match:
 		h_reject.rpc_id(id, "A partida já começou. Espere acabar e entre de novo.")
 		return
-	if players.size() >= 6:
-		h_reject.rpc_id(id, "Sala cheia (6 jogadores).")
-		return
 	if players.has(id):
 		send_lobby()   # voltou da partida 3D (Ascensão): só reenvia a sala
+		return
+	if players.size() >= 6:
+		h_reject.rpc_id(id, "Sala cheia (6 jogadores).")
 		return
 	var n := VAL.limpar_texto(info.get("n", "Jogador"), NOME_MAX)
 	if n == "":
@@ -523,6 +534,7 @@ func start() -> String:
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
+	g.modo3d = ascensao
 	if caos1v1 or ascensao:
 		# Modo Caos (cartas, zona, rounds rápidos e placar de pontos): Caos 1v1 só com os dois
 		# jogadores; Ascensão no mapa 3D com vagas completadas por bots
@@ -545,6 +557,7 @@ func start() -> String:
 	g.lan_open = false
 	# um id da partida, igual para todos da sala (o Glitchless junta as sessões de uma mesma partida)
 	var gid := "lan_%d_%d" % [int(Time.get_unix_time_from_system()), randi() % 1000000]
+	partida_id = gid
 	g.TEL.lan_group(g, gid)
 	g.begin()
 	g.force_map = ""
@@ -589,14 +602,18 @@ func host_finish(left: bool) -> void:
 		var m = g.P[i]
 		if m.peer > 1:
 			var t: int = m.team
-			var won: bool = g.score[t] > g.score[1 - t] if not left else true
-			var sc := [g.score[t], g.score[1 - t]]
+			var won := true
+			var sc: Array
 			if g.mode == "ffa":
 				# Caos 1v1: vence quem fez mais pontos (desempate: rounds e abates, a mesma regra do Caos)
 				won = g.ffa_rank(m) == 1 if not left else true
 				var outro = g.P[0]
 				sc = [int(m.pts), int(outro.pts)]
-			h_end.rpc_id(m.peer, {"won": won, "score": sc, "left": left})
+			else:
+				sc = [g.score[t], g.score[1 - t]]
+				won = left or sc[0] > sc[1]
+			h_end.rpc_id(m.peer, {"won":won, "score":sc, "left":left,
+				"gid":partida_id, "resultado":{} if left else g.boletim.final})
 	g.lan_open = true
 	partidas_na_sala += 1
 	send_lobby()
@@ -787,8 +804,12 @@ func h_start(d: Dictionary) -> void:
 	_got_snap = false
 	rid = -1
 	g.lan_open = false
-	g.TEL.lan_group(g, str(d.get("gid", "")))
+	partida_id = str(d.get("gid", ""))
+	g.boletim.ativo = false
+	g.boletim.final = {}
+	g.TEL.lan_group(g, partida_id)
 	g.mode = d["mode"]
+	g.modo3d = g.render3d
 	if g.mode == "ffa":
 		g.ffa_n = roster.size()
 		g.ffa_duplas = false
@@ -1114,8 +1135,19 @@ func latencia_ms() -> int:
 
 @rpc("authority", "call_remote", "reliable")
 func h_end(d: Dictionary) -> void:
-	if role != "client":
+	if role != "client" or not in_match or d.get("gid","") != partida_id:
 		return
+	var fim: Dictionary = d.get("resultado", {})
+	if not d.get("left", false):
+		if my_idx < 0 or my_idx >= fim.get("lista", []).size() or g.P.is_empty():
+			return
+		g.boletim.final = fim
+		# O último snapshot de movimento é descartável e pode não ter chegado.
+		var r: Dictionary = fim.lista[my_idx]
+		g.P[0].kills = r.k
+		g.P[0].deaths = r.d
+		g.P[0].assists = r.a
+		g.P[0].dmg_done = r.dano
 	in_match = false
 	var won: bool = d["won"]
 	var sc: Array = d["score"]
@@ -1129,8 +1161,7 @@ func h_end(d: Dictionary) -> void:
 		g.res_text = ("Você venceu a partida! " if won else "Você perdeu a partida. ") + "%d x %d" % [sc[0], sc[1]]
 	g.score = sc
 	g.finish_match(won)
-	g.UIS.reset(g)
-	g.go_hub()
+	g.mostrar_resultado(my_idx)
 	g.lan_open = true
 
 

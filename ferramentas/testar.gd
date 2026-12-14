@@ -93,6 +93,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_menu_arte_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rework_personagens.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_modular.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -494,8 +495,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-6":
-		problems.append("Rede: VERSION deveria ser aoa-lan-6 (cartas na tela de cada jogador; aoa-lan-5 trouxe o chat por canal)")
+	if str(sim.net.VERSION) != "aoa-lan-7":
+		problems.append("Rede: VERSION deveria ser aoa-lan-7 (resultado final por partida)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

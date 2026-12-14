@@ -20,19 +20,20 @@ const CARTAS := preload("res://nucleo/cartas.gd")   # efeitos especiais das cart
 
 
 # acumula frio; com 3 cargas o alvo congela
-static func frio(g, t, n: float) -> void:
+static func frio(g, t, n: float, origem = null) -> void:
 	t.cold += n
 	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
 	t.cold_t = 3.0
 	if t.cold >= 3.0:
 		t.cold = 0.0
-		controle(g, t, "frz", 0.8)
+		controle(g, t, "frz", 0.8, origem)
 
 
 # tipo: "stun", "frz" ou "root" (propriedades do lutador). Depois dá imunidade curta.
-static func controle(g, t, tipo: String, duracao: float) -> void:
+static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
 	if t.imm > 0.0 or t.hp <= 0.0:
 		return
+	g.boletim.somar(g, origem, "cc")
 	t.set(tipo, maxf(t.get(tipo), duracao))
 	t.imm = duracao + 1.3
 	IMPACTO.controle(g, t, tipo)
@@ -98,7 +99,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	# bloqueio de frente; no começo do bloqueio (blk_t) vira parry e atordoa quem bateu
 	if t.blk and s != null and absf(g.adiff(atan2(s.y - t.y, s.x - t.x), t.f)) < 1.4:
 		if t.blk_t > 0.0:
-			controle(g, s, "stun", float(g.sk(t, "e").get("atordoa_parry", 0.8)))
+			controle(g, s, "stun", float(g.sk(t, "e").get("atordoa_parry", 0.8)), t)
 			t.cd["s"] = 0.0
 			t.ult = minf(100.0, t.ult + 20.0)
 			if t == g.P[0]:
@@ -121,6 +122,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	# escudo da poção: absorve o dano antes da vida (não vale para esquiva/parry, que já retornaram)
 	if t.escudo > 0.0 and n > 0.0:
 		var absorvido := minf(t.escudo, n)
+		g.boletim.somar(g, t, "abs", absorvido)
 		t.escudo -= absorvido
 		n -= absorvido
 		if t.escudo <= 0.0:
@@ -129,6 +131,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
 	var real := minf(n, t.hp)
+	g.boletim.somar(g, t, "recebido", real)
+	if s != null and s.team != t.team:
+		g.boletim.somar(g, s, "dano", real)
 	t.hp -= n
 	# invisibilidade: tomar dano revela; causar dano com golpe ativo também revela
 	if real > 0.0:
@@ -158,7 +163,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 				s.ult = minf(100.0, s.ult + n * g.gv("ult_por_dano_causado", 1.8) * (1.0 + g.modv(s, "ult")) * fury_s)
 		# cartas: roubo de vida e espinhos (devolve parte do dano a quem bateu)
 		if s != t and g.modv(s, "roubo_de_vida") > 0.0 and s.hp > 0.0:
-			s.hp = minf(s.maxhp, s.hp + real * g.modv(s, "roubo_de_vida"))
+			g.curar(s, real * g.modv(s, "roubo_de_vida"))
 		if s != t and g.modv(t, "espinhos") > 0.0 and o.get("src", "") != "espinhos" and s.hp > 0.0:
 			dano(g, s, real * g.modv(t, "espinhos"), t, {"src": "espinhos", "snd": "", "dot": true})
 		# cartas: chance de atordoar e queimadura
@@ -172,11 +177,11 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			s.dmg_src[src] = s.dmg_src.get(src, 0.0) + real
 	# efeitos de status do golpe (armadura ignora stun e empurrão)
 	if o.get("cold", 0.0) > 0.0:
-		frio(g, t, o["cold"])
+		frio(g, t, o["cold"], s)
 	if o.get("stun", 0.0) > 0.0 and t.armor <= 0.0:
-		controle(g, t, "stun", o["stun"])
+		controle(g, t, "stun", o["stun"], s)
 	if o.get("slow", 0.0) > 0.0:
-		t.slow = maxf(t.slow, o["slow"])
+		g.lentidao(t, o["slow"], s)
 	if o.get("kb", 0.0) > 0.0 and t.armor <= 0.0:
 		t.kx += cos(o["ka"]) * o["kb"]
 		t.ky += sin(o["ka"]) * o["kb"]
@@ -234,6 +239,7 @@ static func morte(g, alvo, atacante) -> void:
 	if killer != null:
 		killer.kills += 1
 		g.team_kills[killer.team] += 1
+	g.boletim.queda(g, t, killer, helpers)
 	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao", "meteoro"] else "",
 		"kc": killer.cls if killer != null else "", "vc": t.cls})
 	if g.feed.size() > 5:
@@ -244,7 +250,7 @@ static func morte(g, alvo, atacante) -> void:
 		# carta "sede de sangue" e afins: cura ao abater
 		var heal: float = g.modv(killer, "cura_ao_abater")
 		if heal > 0.0:
-			killer.hp = minf(killer.maxhp, killer.hp + killer.maxhp * heal)
+			g.curar(killer, killer.maxhp * heal)
 			IMPACTO.cura(g, killer, killer.maxhp * heal)
 		if g.modv(killer, "recarga_ao_abater") > 0.0:
 			for k in killer.cd:

@@ -976,7 +976,7 @@ func _sincronizar_gelo() -> void:
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
 		return
-	if _partida_do_menu and not _voltando and sim.state in ["hub", "login"]:
+	if _partida_do_menu and not _voltando and sim.state in ["hub", "login", "pos"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true
 		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
@@ -984,6 +984,11 @@ func _process(dt: float) -> void:
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
 			"ffa_duplas": sim.ffa_duplas,
 			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
+		if sim.state == "pos":
+			var volta: Dictionary = Engine.get_meta("arena3d_volta")
+			volta.resultado = sim.boletim.final
+			volta.eu = sim.pos_ui.eu
+			Engine.set_meta("arena3d_volta", volta)
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho

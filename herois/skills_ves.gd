@@ -168,7 +168,7 @@ static func q_corte_x(g, m) -> void:
 			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0,
 				func(t, v):
 					if segundo and t == marcado(gg, m):
-						t.slow = maxf(t.slow, float(S.get("lentidao", 1.0)))
+						g.lentidao(t, float(S.get("lentidao", 1.0)), m)
 						return v * 2.0
 					return v))
 

@@ -78,12 +78,12 @@ static func e_roar(g, m) -> void:
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 9.0)
 	m.armor = maxf(m.armor, S.get("duracao", 2.0))
-	m.hp = minf(m.maxhp, m.hp + m.maxhp * S.get("cura", 0.08))
+	g.curar(m, m.maxhp * S.get("cura", 0.08))
 	m.ult = minf(100.0, m.ult + S.get("furia", 15.0))
 	var rr: float = S.get("raio", 160.0)
 	for f in g.enemies(m):
 		if f.hp > 0.0 and g.hyp(f.x - m.x, f.y - m.y) < rr:
-			f.slow = maxf(f.slow, S.get("lentidao", 1.2))
+			g.lentidao(f, S.get("lentidao", 1.2), m)
 	g.set_sp(m, ["roar1", "roar2", "roar3", "roar4"], 0.3)
 	m.lock = 0.3
 	m.lmv = 0.0
@@ -102,7 +102,7 @@ static func r_colossus(g, m) -> void:
 	g.spend_ult(m)
 	m.rage_t = S.get("duracao", 8.0) * (1.0 + g.modv(m, "colosso_duracao"))
 	m.armor = maxf(m.armor, m.rage_t)
-	m.hp = minf(m.maxhp, m.hp + m.maxhp * S.get("cura", 0.15))
+	g.curar(m, m.maxhp * S.get("cura", 0.15))
 	m.lock = 0.6
 	m.lmv = 0.0
 	m.jump = 0.45

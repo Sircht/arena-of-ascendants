@@ -422,6 +422,10 @@ func get_history(n: String) -> Array:
 	return h if h is Array else []
 
 
+static func ouro_partida(venceu: bool, abates: int, assistencias: int) -> int:
+	return 15 + (20 if venceu else 0) + 3 * abates + assistencias
+
+
 # rec: {mode, vs, diff, hero, allies, foes, win, score, k, d, a, dmg, dur, combo, left}
 # Devolve o XP ganho.
 func record_match(n: String, rec: Dictionary) -> int:
@@ -439,7 +443,7 @@ func record_match(n: String, rec: Dictionary) -> int:
 	# ouro (moeda do Mercado da cidade): por partida, vitória, abates e assistências
 	var gold := 0
 	if not rec.get("left", false):
-		gold = 15 + (20 if win else 0) + 3 * int(rec.get("k", 0)) + int(rec.get("a", 0))
+		gold = ouro_partida(win, int(rec.get("k", 0)), int(rec.get("a", 0)))
 	rec["ouro"] = gold
 	p["gold"] = int(p.get("gold", START_GOLD)) + gold
 	# materiais que caem na partida (vendidos e usados no Mercado de Pedraluz)
