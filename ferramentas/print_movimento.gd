@@ -123,6 +123,8 @@ func _process(_dt: float) -> bool:
 		print("print: partida_%s.png e hud_%s.png" % [cls, cls])
 	if t > 245:
 		_solta()
+		if cena.synty != null:
+			print("SYNTY: ", cena.synty.contagem, " disponivel ", cena.synty.disponivel())
 		print("MOVIMENTO 3D %s: giro máximo do modelo %.0f graus/s; correndo e atirando, o modelo fica fora da mira em média %.0f graus (máx %.0f); projétil mais longe %.0f px (alcance %s)" % [cls, rad_to_deg(giro_max), rad_to_deg(fora_soma / maxf(1.0, fora_n)), rad_to_deg(fora_max), proj_max, str(sim.sk(P[0], "b").get("alcance", "corpo a corpo"))])
 		return true
 	return false

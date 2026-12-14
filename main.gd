@@ -5642,11 +5642,25 @@ const SETA_ENTALHE := 3.5  # quanto o meio da base entra (forma de chevron)
 
 
 func seta_direcao(m) -> PackedVector2Array:
-	var c := Vector2(m.x, m.y)
+	# Eixo visual do personagem (pose animada no 3D), não só o pivô da simulação:
+	# no dash o tronco inclina e a seta precisa continuar centrada nele.
+	var c := centro_visual(m)
 	var d := Vector2(cos(m.f), sin(m.f))
 	var pp := Vector2(-d.y, d.x)
 	return PackedVector2Array([c + d * SETA_PONTA, c + d * SETA_BASE + pp * SETA_MEIA,
 		c + d * (SETA_BASE + SETA_ENTALHE), c + d * SETA_BASE - pp * SETA_MEIA])
+
+
+# Pontos da seta já projetados pela câmera 3D. A transformação afim do chão só é exata
+# na ortográfica; na perspectiva ela descentralizava a seta longe do centro da tela.
+func seta_direcao_tela(m) -> PackedVector2Array:
+	var pts := seta_direcao(m)
+	if not proj3d.is_valid():
+		return pts
+	var tela := PackedVector2Array()
+	for p in pts:
+		tela.append(_hud_3d(p.x, p.y, 0.0))
+	return tela
 
 
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
@@ -5654,10 +5668,13 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
 	if is_player and state == "play" and not dead:
 		if render3d:
-			# 3D: seta curta colada no anel do pé, centrada no pivô (não no "pé - 6" do sprite 2D)
-			var pts := seta_direcao(m)
+			# 3D: seta curta colada no anel do pé, centrada no personagem e projetada
+			# ponto a ponto pela câmera (perspectiva não aceita a transformação afim).
+			var pts := seta_direcao_tela(m)
+			screen_begin()
 			draw_colored_polygon(pts, Color(1, 1, 1, 0.85))
 			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.35), 1.0)
+			world_begin()
 		else:
 			var c := Vector2(centro.x, centro.y - 6.0)
 			var d := Vector2(cos(m.f), sin(m.f))
@@ -6088,6 +6105,8 @@ func _draw() -> void:
 	for m in order:
 		draw_bubble(m, m == P[0])
 	for p in proj:
+		if p.get("modelo3d", false):
+			continue   # a cena 3D desenha esta como modelo (flechas da Lyra com o pack Synty)
 		var pc: Color = p["col"]
 		var pos := Vector2(p["x"], p["y"] - 10.0)
 		draw_set_transform(Vector2(p["x"], p["y"] + 8.0), 0.0, Vector2(1.0, 0.35))

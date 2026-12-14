@@ -4,6 +4,22 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (build-65)
+
+- Setinha de direção centrada de volta (patch do Muse, `setinha-centralizada.patch`), com o
+  teste de ancoragem do dash conferindo as 8 direções.
+- Animações KayKit nos heróis: morte e tranco de dano do KayKit (o mesmo `anim_geral.glb` do
+  público) convertidos para o esqueleto dos 6 heróis (`arena3d/kaykit_retarget.gd`).
+- As 28 texturas VFX do lote `ue_fonte` ligadas: além das 6 de antes, 22 entram por skill
+  (buraco negro, escudo rúnico, lança e cristais de gelo, armadilha, marca da morte, blink,
+  corrente, runa, espada de fogo, chuva de flechas, linhas de dash, lascas de pedra, brilho)
+  e os gradientes e ruídos nas partículas e na dissolução.
+- Mapa: 233 peças Quaternius (natureza e vila, CC0) nos jardins, ilhas e beiras das plataformas.
+- Synty (comprado) e Crisp Juice: ligados no código e carregados só se as pastas existirem; a
+  build completa com eles vai como anexo da Release (`docs/BUILD_COMPLETA.md`).
+- Launcher novo para Windows (`Iniciar Arena.bat`): atualiza para a Release mais nova e abre o
+  jogo. Vai dentro do zip.
+
 ## 2026-12-14 (build-64)
 
 - Rede: a escolha de cartas entre rounds agora aparece na tela de cada

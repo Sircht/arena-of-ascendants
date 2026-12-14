@@ -13,10 +13,17 @@ uniform float quadros = 1.0;
 uniform float varredura = 0.0;
 uniform float colorido = 0.0;  // 1 = usa a cor da textura (atlas Codex)
 uniform float fade = 1.0;      // 0 = quadros ja dissipam sozinhos
+// Lote ue_fonte: ruído tileável (Perlin na fumaça/sombra, Voronoi no gelo) come a forma com a idade.
+uniform sampler2D ruido : hint_default_white, filter_linear, repeat_enable;
+uniform float erosao = 0.0;    // 0 = sem erosão (efeitos antigos não mudam)
+uniform float quadro_fixo = -1.0;  // >= 0: quadro fixo da grade (variações lado a lado, sem animar)
 
 void fragment() {
 	vec2 uv = UV;
-	if (quadros > 1.5) {
+	if (quadro_fixo > -0.5) {
+		vec2 celula_f = vec2(mod(quadro_fixo, grade.x), floor(quadro_fixo / grade.x));
+		uv = (celula_f + UV) / grade;
+	} else if (quadros > 1.5) {
 		float quadro = floor(min(idade, 0.999) * quadros);
 		vec2 celula = vec2(mod(quadro, grade.x), floor(quadro / grade.x));
 		uv = (celula + UV) / grade;
@@ -33,6 +40,11 @@ void fragment() {
 	float alpha = m * revelado * nasce * mix(1.0, some, fade) * cor.a;
 	if (colorido > 0.5) {
 		alpha = tex.a * revelado * nasce * mix(1.0, some, fade) * cor.a;
+	}
+	if (erosao > 0.0) {
+		float n = texture(ruido, UV * 1.5 + vec2(idade * 0.2, 0.0)).r;
+		float corte = idade * erosao;
+		alpha *= smoothstep(corte, corte + 0.18, n);
 	}
 	if (alpha < 0.004) {
 		discard;

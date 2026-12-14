@@ -16,6 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
+const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const MISTURA_GOLPE := 0.05      # golpe entra rápido: leitura de combate em primeiro lugar
 const PPM := 24.0                # pixels da simulação por metro (mesmo de jogo_base.gd)
@@ -95,6 +96,8 @@ func configurar(c: String, caminho := "") -> bool:
 		return false
 	# a simulação manda no relógio: avançamos à mão (hitstop e congelado = avançar 0)
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	# morte e tranco de dano do KayKit (anim_geral.glb) convertidos para o esqueleto do herói
+	KayKit.adicionar(ap, esqueleto, cfg.get("kaykit", {}), p)
 	_ajustar_loops()
 	if bool(cfg.get("travar_raiz", true)):
 		_travar_raiz()
@@ -311,6 +314,8 @@ func _transform_ate(n: Node3D, topo: Node3D) -> Transform3D:
 func _nome_clipe(logico: String) -> String:
 	var cl: Dictionary = cfg.get("clipes", {})
 	var n := str(cl.get(logico, logico))
+	if ap != null and not ap.has_animation(n) and ap.has_animation(logico):
+		n = logico   # ex.: kaykit/die ausente (GLB sem esqueleto compatível) mas o GLB tem "die"
 	return n if ap != null and ap.has_animation(n) else ""
 
 
@@ -417,7 +422,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
 	elif m.stun > 0.0 or m.frz > 0.0:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
-	elif m.flash > 0.0 and not golpe and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
+	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
 	elif m.dash > 0.0:
 		var dur := 0.22
@@ -432,8 +437,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("charge", _nome_clipe("charge"), false, 1.0, MISTURA)
 	elif golpe:
 		_golpe(m)
-	elif estado == "hurt" and ap.is_playing():
-		pass   # deixa o tranco de dano terminar
+	elif estado == "hurt" and ap.is_playing() and not correndo:
+		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
 	elif correndo:
 		var ref := float(cfg.get("vel_ref", 0.0))
 		if ref <= 0.0 and sim != null:

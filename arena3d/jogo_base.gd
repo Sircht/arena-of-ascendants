@@ -19,6 +19,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
+const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
@@ -77,6 +78,7 @@ var tempos_loading := {}
 var _loading
 var _cfg_partida := {}
 var _loading_inicio := 0
+var synty   # arena3d/synty_fx.gd
 var juice   # arena3d/efeitos_juice.gd
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
@@ -177,6 +179,11 @@ func _carregar_ascensao() -> void:
 	juice = JUICE.new()
 	add_child(juice)
 	juice.acender_lava(mapa)
+	# packs Synty comprados (só na build completa; ver arena3d/synty_fx.gd)
+	synty = SYNTY.new()
+	synty.name = "SyntyFx"
+	add_child(synty)
+	synty.preparar(self)
 	_marcar_etapa("mapa", t)
 
 	t = Time.get_ticks_msec()
@@ -1010,6 +1017,7 @@ func _process(dt: float) -> void:
 			var ve: bool = i < corpos.size() and corpos[i].visible
 			pes.append(_mundo(f.x, f.y) if ve else Vector3(INF, INF, INF))
 		juice.acompanhar(sim.P, pes, dt)
+		synty.atualizar(sim)
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:

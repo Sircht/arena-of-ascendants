@@ -848,6 +848,8 @@ func _cenario() -> void:
 		_cachoeira(float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5]))
 	if not "--sem-publico" in OS.get_cmdline_user_args():
 		_publico(cen)
+	if not "--sem-quaternius" in OS.get_cmdline_user_args():
+		_natureza_quaternius(cen)
 
 
 # PÚBLICO no anel de fora (só visual): aventureiros do KayKit Adventurers 2.0 FREE (CC0,
@@ -927,6 +929,119 @@ func _publico(cen: Dictionary) -> void:
 					ap.seek(rng.randf_range(0.0, ap.current_animation_length), true)
 			publico.append(boneco)
 			n += 1
+
+
+# NATUREZA E ADEREÇOS DO QUATERNIUS (CC0; ver assets/arena3d/quaternius/LEIA-ME.md). Só desenho:
+# sem colisão, sem sombra, fora das rotas. Tufos baixos (até 0,5 m) nos jardins de grama da
+# área de luta; árvores, rochas e arbustos nas ilhas flutuantes; cercas, trepadeiras, arbustos
+# e flores na beira de fora das plataformas (atrás do público); carroça e caixotes nos cantos.
+const QUAT_DIR := "res://assets/arena3d/quaternius/"
+const QUAT_ALTURA := {   # altura alvo em metros (o modelo é medido e escalado para ela)
+	"natureza/pecas/maple_tree_1.tscn": 6.5, "natureza/pecas/normal_tree_2.tscn": 6.0, "natureza/pecas/birch_tree_2.tscn": 7.0,
+	"natureza/pecas/bush.tscn": 1.1, "natureza/pecas/bush_flowers.tscn": 1.1, "natureza/pecas/bush_large_flowers.tscn": 1.6,
+	"natureza/pecas/bush_small_flowers.tscn": 0.7, "natureza/pecas/flower_3_clump.tscn": 0.45, "natureza/pecas/flower_4_clump.tscn": 0.45,
+	"natureza/pecas/grass_large.tscn": 0.5, "natureza/pecas/grass_small.tscn": 0.3, "natureza/pecas/rock_1.tscn": 1.2,
+	"natureza/pecas/rock_2.tscn": 0.9, "natureza/pecas/rock_3.tscn": 1.5, "natureza/pecas/plant_1.tscn": 0.6,
+	"natureza/pecas/plant_flowers.tscn": 0.6, "vila/Prop_Crate.gltf": 0.9, "vila/Prop_Wagon.gltf": 2.0,
+	"vila/Prop_WoodenFence_Single.gltf": 1.1, "vila/Prop_WoodenFence_Extension1.gltf": 1.1,
+	"vila/Prop_MetalFence_Ornament.gltf": 1.4, "vila/Prop_ExteriorBorder_Straight1.gltf": 0.5,
+	"vila/Prop_Vine2.gltf": 2.2, "vila/Prop_Vine5.gltf": 2.2,
+}
+const QUAT_TUFOS := ["natureza/pecas/grass_large.tscn", "natureza/pecas/grass_small.tscn", "natureza/pecas/flower_3_clump.tscn", "natureza/pecas/flower_4_clump.tscn", "natureza/pecas/plant_flowers.tscn", "natureza/pecas/grass_small.tscn"]
+const QUAT_ARVORES := ["natureza/pecas/maple_tree_1.tscn", "natureza/pecas/normal_tree_2.tscn", "natureza/pecas/birch_tree_2.tscn"]
+const QUAT_ROCHAS := ["natureza/pecas/rock_1.tscn", "natureza/pecas/rock_2.tscn", "natureza/pecas/rock_3.tscn"]
+const QUAT_ARBUSTOS := ["natureza/pecas/bush.tscn", "natureza/pecas/bush_flowers.tscn", "natureza/pecas/bush_large_flowers.tscn", "natureza/pecas/bush_small_flowers.tscn", "natureza/pecas/plant_1.tscn"]
+var quaternius: Array = []   # teste/print: as peças criadas [caminho, Node3D]
+var _quat_cenas := {}
+var _quat_escala := {}
+
+
+func _quat(caminho: String, pos: Vector3, giro: float, var_escala := 1.0) -> Node3D:
+	var full := QUAT_DIR + caminho
+	if not _quat_cenas.has(full):
+		_quat_cenas[full] = load(full) if ResourceLoader.exists(full) else null
+	var cena: PackedScene = _quat_cenas[full]
+	if cena == null:
+		return null
+	var no: Node3D = cena.instantiate()
+	add_child(no)
+	if not _quat_escala.has(full):
+		var alto := 0.0
+		for mi in no.find_children("*", "MeshInstance3D", true, false):
+			var m := mi as MeshInstance3D
+			if m.mesh != null:
+				var ab: AABB = (no.global_transform.affine_inverse() * m.global_transform) * m.mesh.get_aabb()
+				alto = maxf(alto, ab.end.y)
+		_quat_escala[full] = float(QUAT_ALTURA.get(caminho, 1.0)) / maxf(0.01, alto)
+	no.scale = Vector3.ONE * float(_quat_escala[full]) * var_escala
+	no.position = pos
+	no.rotation.y = giro
+	for gi in no.find_children("*", "GeometryInstance3D", true, false):
+		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	quaternius.append([caminho, no])
+	return no
+
+
+func _natureza_quaternius(cen: Dictionary) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7171
+	# 1) tufos nos jardins (células "," do terreno), longe das peças e das bordas de água
+	var ocupado: Array = []
+	for d in layout.get("pecas", []):
+		ocupado.append(Vector2(float(d[1]), float(d[2])))
+	var linhas: Array = layout.get("terreno", [])
+	var meia := linhas.size()   # 38 células de 2 m: x e z de -38 a +38
+	for r in range(linhas.size()):
+		var linha := str(linhas[r])
+		for c in range(linha.length()):
+			if linha[c] != ",":
+				continue
+			if rng.randf() > 0.45:
+				continue
+			var pos := Vector2(-meia + c * 2.0 + 1.0 + rng.randf_range(-0.6, 0.6), -meia + r * 2.0 + 1.0 + rng.randf_range(-0.6, 0.6))
+			var livre := true
+			for o in ocupado:
+				if (o as Vector2).distance_to(pos) < 1.8:
+					livre = false
+					break
+			if livre:
+				_quat(QUAT_TUFOS[rng.randi() % QUAT_TUFOS.size()], Vector3(pos.x, 0.0, pos.y), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
+	# 2) ilhas flutuantes: uma árvore, rochas e arbustos em cima de cada
+	for il in cen.get("ilhas", []):
+		var c3 := Vector3(float(il[0]), float(il[1]) + 0.35, float(il[2]))
+		var r := float(il[3])
+		_quat(QUAT_ARVORES[rng.randi() % QUAT_ARVORES.size()], c3 + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)) * r, rng.randf() * TAU, rng.randf_range(0.85, 1.15))
+		for k in range(3):
+			var a := rng.randf() * TAU
+			var lista: Array = QUAT_ROCHAS if k == 0 else QUAT_ARBUSTOS
+			_quat(lista[rng.randi() % lista.size()], c3 + Vector3(cos(a), 0, sin(a)) * r * rng.randf_range(0.45, 0.75), rng.randf() * TAU)
+	# 3) beira de fora das plataformas: cerca e trepadeira alternadas, com arbusto e flores entre elas
+	for p in cen.get("plataformas", []):
+		var c := Vector2(float(p[0]), float(p[1]))
+		var tam := Vector2(float(p[2]), float(p[3]))
+		var y := float(p[4])
+		var horizontal := tam.x > tam.y
+		var comp := minf(tam.x if horizontal else tam.y, 70.0)
+		var k := -comp * 0.5 + 2.0
+		var i := 0
+		while k <= comp * 0.5 - 2.0:
+			var pos := Vector2(c.x + k, c.y + signf(c.y) * (tam.y * 0.5 - 0.8)) if horizontal else Vector2(c.x + signf(c.x) * (tam.x * 0.5 - 0.8), c.y + k)
+			var giro := 0.0 if horizontal else PI * 0.5
+			var peca := "vila/Prop_WoodenFence_Single.gltf" if i % 3 != 2 else ("vila/Prop_Vine2.gltf" if i % 2 == 0 else "vila/Prop_Vine5.gltf")
+			if p[5] == "lajes_kit":
+				peca = "vila/Prop_MetalFence_Ornament.gltf" if i % 3 != 2 else "vila/Prop_ExteriorBorder_Straight1.gltf"
+			_quat(peca, Vector3(pos.x, y, pos.y), giro)
+			var dentro := Vector2(0, -signf(c.y)) if horizontal else Vector2(-signf(c.x), 0)
+			var p2 := pos + dentro * 1.2 + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 0.6
+			var deco: Array = QUAT_ARBUSTOS if i % 2 == 0 else QUAT_TUFOS
+			_quat(deco[rng.randi() % deco.size()], Vector3(p2.x, y, p2.y), rng.randf() * TAU)
+			k += 4.0
+			i += 1
+		# cantos de cada plataforma: carroça e caixotes
+		var canto := c + (Vector2(tam.x * 0.5 - 3.0, 0) if horizontal else Vector2(0, tam.y * 0.5 - 3.0))
+		_quat("vila/Prop_Wagon.gltf", Vector3(canto.x, y, canto.y), rng.randf() * TAU)
+		for q in range(2):
+			_quat("vila/Prop_Crate.gltf", Vector3(canto.x + rng.randf_range(-2.0, 2.0), y, canto.y + rng.randf_range(1.2, 2.2) * (1 if q == 0 else -1)), rng.randf() * TAU)
 
 
 func _troca_cenario(id: String) -> Dictionary:

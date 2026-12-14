@@ -39,6 +39,11 @@ fora de publicação, como manda o AGENTS.md.
   `assets/arena3d/publico_kaykit/`. Viram o público do anel de fora da Arena
   dos Anéis (só visual, sem colisão), em `arena3d/mapa_modular.gd` → `_publico()`.
   Armas, escudos e outros props do pack não entraram.
+- Build-65: os clipes `Death_A` e `Hit_A` do mesmo `anim_geral.glb` (nenhum ficheiro novo)
+  são convertidos em tempo de carga para o esqueleto dos 6 heróis por
+  `arena3d/kaykit_retarget.gd` (mapa de ossos por lado do mundo, rotação no mundo a partir da
+  pose T, quadril na escala de cada herói). Viram os clipes lógicos `die` e `hurt`
+  (`data/herois_3d.json` → `kaykit`). Teste: `ferramentas/testes/teste_kaykit_herois.gd`.
 - Crédito de cortesia: personagens do público por Kay Lousberg (KayKit), CC0.
 
 ## Universal Animation Library 2 Standard (CC0) — recebido, não usado ainda
@@ -64,3 +69,23 @@ fora de publicação, como manda o AGENTS.md.
 - Usado só o que o sampler traz: fogo (tochas de lava da Arena), acerto (pancadas fortes e
   quedas), fumaça (quedas e explosões) e brilhos (ao pegar buff). A moeda (coin_pickup) não entrou.
 - Escudo, buff e cura são próprios (`arena3d/efeitos_juice.gd`), sem copiar efeitos do pack.
+
+## Quaternius Ultimate Stylized Nature e Medieval Village MegaKit (CC0) — build-65
+
+- Fonte: links enviados por Christopher (Quaternius). Cópias usadas: espelhos públicos
+  `walterpalladino/godot-quaternius-ultimate-stylized-nature` (prefabs Godot, MIT no código do
+  espelho, modelos CC0) e `J-Ponzo/gltf-medieval-village-megakit` (glTF, CC0).
+- Licença: CC0 (Quaternius). Cópias das licenças em `assets/arena3d/quaternius/natureza/` e
+  `assets/arena3d/quaternius/vila/`.
+- O que entrou: 16 peças de natureza (árvores, rochas, arbustos, tufos, flores) e 8 props da vila
+  (caixote, carroça, cercas, trepadeiras, borda de pedra), texturas reduzidas para 512/256 px.
+  Distribuídas pelo mapa em `arena3d/mapa_modular.gd` → `_natureza_quaternius()` (233 peças,
+  sem colisão, sem sombra). Desligar: `--sem-quaternius`.
+
+## Synty POLYGON Particle FX e POLYGON Pride Weapons — licença de uso, NÃO redistribuir a fonte
+
+- Fonte: pacotes comprados por Christopher (uploads de 14/12/2026). Ficam só na máquina de build
+  em `res://Assets/` (no `.gitignore`); o repositório é público e não leva nenhum ficheiro deles.
+- Uso no jogo: `arena3d/synty_fx.gd` (flecha 3D da Lyra no básico e no Q, poeira do dash, folhas
+  e moscas de ambiente). Sem a pasta, o jogo usa o desenho de antes. Só a build completa
+  (`docs/BUILD_COMPLETA.md`) leva os modelos, compilados dentro do `.pck`.

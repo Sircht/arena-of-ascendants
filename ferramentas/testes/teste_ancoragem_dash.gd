@@ -66,6 +66,29 @@ static func rodar(sim) -> Array:
 		var eixo := ((pts[1] + pts[3]) * 0.5 - piv).normalized()
 		if eixo.distance_to(Vector2(cos(f), sin(f))) > 0.001:
 			problemas.append("Seta: não está centrada no pivô (f = %.1f)" % f)
+	# 8 direções com o eixo visual deslocado da simulação (pose do dash): a seta
+	# acompanha o personagem, e a projeção em perspectiva é ponto a ponto.
+	var anterior := [sim.render3d, sim.proj3d, sim.scr_off, sim.centro_pose]
+	sim.render3d = true
+	sim.scr_off = Vector2(53.0, 0.0)
+	sim.centro_pose = func(_m): return Vector2(312.0, 188.0)
+	sim.proj3d = func(x, y, _h): return Vector2(480.0 + x * 1.7 + y * 0.03, 300.0 + y * 0.9 - x * x * 0.0004)
+	for i in range(8):
+		lut.f = TAU * i / 8.0
+		var eixo_visual := Vector2(312.0, 188.0)
+		var pts_pose: PackedVector2Array = sim.seta_direcao(lut)
+		var eixo_seta := ((pts_pose[1] + pts_pose[3]) * 0.5 - eixo_visual).normalized()
+		if eixo_seta.distance_to(Vector2(cos(lut.f), sin(lut.f))) > 0.001:
+			problemas.append("Seta: descentralizou do personagem na direção %d" % i)
+		var pts_tela: PackedVector2Array = sim.seta_direcao_tela(lut)
+		for j in range(pts_pose.size()):
+			var esperado: Vector2 = sim.proj3d.call(pts_pose[j].x, pts_pose[j].y, 0.0) - sim.scr_off
+			if pts_tela[j].distance_to(esperado) > 0.001:
+				problemas.append("Seta: projeção em perspectiva não é exata")
+	sim.render3d = anterior[0]
+	sim.proj3d = anterior[1]
+	sim.scr_off = anterior[2]
+	sim.centro_pose = anterior[3]
 	var cfg_todo: Dictionary = HV.config()
 	if cfg_todo.is_empty():
 		return ["Ancoragem: data/herois_3d.json não abriu (JSON quebrado?)"]

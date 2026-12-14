@@ -12,6 +12,18 @@ const DIR_FLIP := "res://assets/vfx/niagara_p0/"
 # Desligar: UE_FONTE_LIGADO = false.
 const DIR_UE := "res://assets/vfx/ue_fonte/"
 const UE_FONTE_LIGADO := true
+# Build-65: as outras 22 do lote entram por skill, em cima do atlas Codex (que continua a arte
+# principal). Cada herói tem o seu gradiente nas partículas; Perlin e Voronoi dissolvem fumaça,
+# sombra e gelo. Tabela: nome do atlas -> camadas. Contagem por textura em `uso_ue` (testes).
+const UE_GRADIENTE := {"Valeron": "T_VFX_Gradiente_Fogo", "Brom": "T_VFX_Gradiente_Fogo",
+	"Thalion": "T_VFX_Gradiente_Gelo", "Nyxar": "T_VFX_Gradiente_Sombra",
+	"Lyra": "T_VFX_Gradiente_Natureza", "Vesper": "T_VFX_Gradiente_Ciano"}
+const UE_DASH := ["T_Valeron_Investida", "T_Lyra_Rolamento", "T_Thalion_Blink", "T_Nyxar_Nevoa",
+	"T_Brom_Avalanche", "T_Vesper_PassoSombrio"]
+const UE_BLINK := ["T_Thalion_Blink", "T_Vesper_PassoSombrio", "T_Nyxar_PassoSombrio"]
+const UE_PEDRA := ["T_Valeron_GolpeSismico", "T_Valeron_QuebraTerra", "T_Brom_Terremoto", "T_Brom_Martelada"]
+const UE_BRILHO := ["T_Lyra_FlechaPerfurante", "T_Thalion_Estilhaco", "T_Nyxar_Orbes", "T_Lyra_Tiro"]
+var uso_ue := {}                 # textura do lote -> vezes que entrou (prova nos testes e prints)
 var _efeitos: Array = []
 var _tex := {}
 
@@ -41,10 +53,12 @@ func _quad(nome: String, tamanho: Vector2, cor: Color, vida: float, grade := Vec
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	_efeitos.append({"no": mi, "mat": mat, "t": 0.0, "vida": vida, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
+	if dir == DIR_UE:
+		uso_ue[nome] = int(uso_ue.get(nome, 0)) + 1
 	return mi
 
 
-func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: float, tamanho: float) -> void:
+func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: float, tamanho: float, gradiente := "", textura_ue := "", folhas := 1) -> void:
 	var p := GPUParticles3D.new()
 	p.amount = n
 	p.lifetime = vida
@@ -62,6 +76,12 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	pm.scale_min = tamanho * 0.6
 	pm.scale_max = tamanho
 	pm.color = cor
+	if gradiente != "" and _ue_existe(gradiente):
+		pm.color = Color(1, 1, 1, cor.a)
+		pm.color_ramp = _textura(gradiente, DIR_UE)
+		uso_ue[gradiente] = int(uso_ue.get(gradiente, 0)) + 1
+	if folhas > 1:
+		pm.anim_offset_max = 1.0   # cada partícula pega uma variação da tira (lascas de pedra)
 	p.process_material = pm
 	var q := QuadMesh.new()
 	q.size = Vector2(0.16, 0.16)
@@ -71,7 +91,17 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	mat.albedo_texture = _textura("brilho_mascara")
+	if textura_ue != "" and _ue_existe(textura_ue):
+		mat.albedo_texture = _textura(textura_ue, DIR_UE)
+		uso_ue[textura_ue] = int(uso_ue.get(textura_ue, 0)) + 1
+		if folhas > 1:
+			mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
+			mat.particles_anim_h_frames = folhas
+			mat.particles_anim_v_frames = 1
+			mat.particles_anim_loop = false
 	mat.albedo_color = cor
+	if gradiente != "":
+		mat.vertex_color_use_as_albedo = true
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	q.material = mat
 	p.draw_pass_1 = q
@@ -89,6 +119,90 @@ func atlas(nome: String, pos: Vector3, angulo: float, lado_m: float, vida: float
 	var mi := _quad(nome, Vector2(lado, lado), Color(1, 1, 1, 0.95), maxf(vida, 0.15), Vector2(8, 8), 64.0, false, DIR_ATLAS, true, false)
 	mi.position = pos + Vector3(0, 0.22, 0)
 	mi.rotation_degrees = Vector3(-90.0, 0.0, -rad_to_deg(angulo))
+	camada_ue(nome, pos, angulo, lado, vida)
+
+
+func _ue_existe(nome: String) -> bool:
+	return UE_FONTE_LIGADO and ResourceLoader.exists(DIR_UE + nome + ".png")
+
+
+# Quadro do lote ue_fonte com ruído de erosão opcional e deslocamento (p0 -> p1 na vida).
+func _ue(nome: String, pos: Vector3, tamanho: Vector2, cor: Color, vida: float, rot: Vector3, grade := Vector2.ONE, quadros := 1.0, ruido := "", erosao := 0.0, quadro_fixo := -1) -> MeshInstance3D:
+	if not _ue_existe(nome):
+		return null
+	var mi := _quad(nome, tamanho, cor, vida, grade, quadros, false, DIR_UE)
+	mi.position = pos
+	mi.rotation_degrees = rot
+	var mat: ShaderMaterial = _efeitos[-1]["mat"]
+	if ruido != "" and _ue_existe(ruido):
+		mat.set_shader_parameter("ruido", _textura(ruido, DIR_UE))
+		mat.set_shader_parameter("erosao", erosao)
+		uso_ue[ruido] = int(uso_ue.get(ruido, 0)) + 1
+	mat.set_shader_parameter("quadro_fixo", float(quadro_fixo))
+	return mi
+
+
+func _mover(mi: MeshInstance3D, ate: Vector3) -> void:
+	if mi == null:
+		return
+	_efeitos[-1]["p0"] = mi.position
+	_efeitos[-1]["p1"] = ate
+
+
+## Camada do lote ue_fonte por skill (nome do atlas Codex). Público para os prints de prova.
+func camada_ue(nome: String, pos: Vector3, angulo: float, lado: float, vida: float) -> void:
+	if not UE_FONTE_LIGADO:
+		return
+	var dir := Vector3(cos(angulo), 0, sin(angulo))
+	var giro := -rad_to_deg(angulo)
+	var chao := Vector3(-90, 0, giro)
+	var heroi := nome.trim_prefix("T_").get_slice("_", 0)
+	var grad := str(UE_GRADIENTE.get(heroi, ""))
+	var v := clampf(vida, 0.25, 1.6)
+	match nome:
+		"T_Nyxar_Eclipse":
+			_ue("FB_dk_r_Buraco_Negro", pos + Vector3(0, 0.3, 0), Vector2(lado, lado) * 0.8, Color(0.75, 0.4, 1.0, 0.9), v, Vector3(-90, 0, 0), Vector2(4, 2), 8.0, "T_VFX_Ruido_Perlin_Tile", 0.9)
+		"T_Valeron_GuardadeFerro":
+			_ue("FB_war_e_Escudo_Runico", pos + Vector3(0, 1.2, 0), Vector2(3.2, 3.2), Color(1.0, 0.7, 0.25, 0.85), v, Vector3(-50, 0, 0), Vector2(4, 2), 8.0)
+		"T_Valeron_QuebraTerra":
+			var espada := _ue("T_war_r_Espada_Fogo", pos + Vector3(0, 4.0, 0), Vector2(1.4, 2.8), Color(1.0, 0.5, 0.15, 0.95), 0.5, Vector3(-50, 0, 0))
+			_mover(espada, pos + Vector3(0, 1.2, 0))
+		"T_Lyra_ChuvadeFlechas":
+			for i in 8:
+				var a := TAU * i / 8.0 + 0.3
+				var alvo := pos + Vector3(cos(a), 0, sin(a)) * (lado * 0.28) * (0.4 + 0.6 * float(i % 3) / 2.0)
+				var f := _ue("T_arc_Flecha", alvo + Vector3(0, 6.0 + i * 0.4, 0), Vector2(1.6, 0.4), Color(0.85, 1.0, 0.6, 0.95), 0.45 + i * 0.05, Vector3(0, 0, -90))
+				_mover(f, alvo + Vector3(0, 0.4, 0))
+		"T_Nyxar_CorrentedeAlmas":
+			_ue("T_dk_q_Elo_Corrente", pos + Vector3(0, 0.6, 0), Vector2(lado * 0.8, 0.5), Color(0.8, 0.5, 1.0, 0.9), v, Vector3(-60, giro, 0))
+		"T_Thalion_ZeroAbsoluto", "T_Thalion_MuralhadeGelo":
+			var n := 8 if nome == "T_Thalion_ZeroAbsoluto" else 5
+			var raio := lado * (0.32 if n == 8 else 0.18)
+			for i in n:
+				var a := TAU * i / n
+				var lado_cr := Vector3(cos(a), 0, sin(a)) if n == 8 else dir.rotated(Vector3.UP, PI * 0.5) * (i - 2) / 2.0
+				_ue("T_mag_Cristal_Gelo", pos + lado_cr * raio + Vector3(0, 0.9, 0), Vector2(0.9, 1.8), Color(0.6, 0.9, 1.0, 0.9), v, Vector3(-40, 0, 180), Vector2(4, 1), 1.0, "T_VFX_Ruido_Voronoi_Tile", 0.8, i % 4)
+			if nome == "T_Thalion_MuralhadeGelo":
+				_ue("T_mag_Gelo_Superficie_Tile", pos + Vector3(0, 0.25, 0), Vector2(lado * 0.5, 1.6), Color(0.7, 0.92, 1.0, 0.6), v, chao, Vector2.ONE, 1.0, "T_VFX_Ruido_Voronoi_Tile", 0.7)
+		"T_Thalion_LancadeGelo":
+			var lanca := _ue("T_mag_q_Lanca_Gelo", pos - dir * lado * 0.3 + Vector3(0, 0.8, 0), Vector2(2.6, 0.65), Color(0.7, 0.95, 1.0, 0.95), 0.45, Vector3(-60, giro, 0), Vector2.ONE, 1.0, "T_VFX_Ruido_Voronoi_Tile", 0.5)
+			_mover(lanca, pos + dir * lado * 0.3 + Vector3(0, 0.8, 0))
+		"T_Lyra_Armadilha":
+			_ue("FB_arc_e_Armadilha_Espinhos", pos + Vector3(0, 0.15, 0), Vector2(2.4, 2.4), Color(0.75, 1.0, 0.45, 0.9), v, Vector3(-90, 0, 0), Vector2(4, 2), 8.0)
+		"T_Vesper_MarcadaMorte":
+			_ue("FB_ves_e_Marca_Morte", pos + Vector3(0, 2.6, 0), Vector2(1.3, 1.3), Color(0.55, 1.0, 1.0, 0.95), v, Vector3(-50, 0, 0), Vector2(4, 2), 8.0)
+		"T_Nyxar_PassoSombrio":
+			_ue("T_dk_e_Runa_Portal", pos + Vector3(0, 0.14, 0), Vector2(2.6, 2.6), Color(0.75, 0.4, 1.0, 0.85), v, Vector3(-90, 0, 0))
+	if nome in UE_BLINK:
+		_ue("FB_VFX_Blink_Vortice", pos + Vector3(0, 1.0, 0), Vector2(2.2, 2.2), Color(0.8, 0.85, 1.0, 0.9), 0.5, Vector3(-50, 0, 0), Vector2(4, 2), 8.0)
+	if nome in UE_DASH:
+		_ue("T_VFX_Linhas_Velocidade", pos - dir * 1.2 + Vector3(0, 0.8, 0), Vector2(3.6, 0.9), Color(1, 1, 1, 0.7), 0.3, Vector3(-62, giro, 0))
+	if nome in UE_PEDRA:
+		_particulas(pos + Vector3(0, 0.3, 0), Color(0.75, 0.7, 0.65), 14, 6.0, 0.7, 2.2, "", "T_VFX_Lasca_Rocha", 4)
+	if nome in UE_BRILHO:
+		_ue("T_VFX_Mascara_Brilho_Radial", pos + Vector3(0, 1.0, 0), Vector2(1.8, 1.8), Color(1, 1, 1, 0.8), 0.2, Vector3(-50, 0, 0))
+	if grad != "":
+		_particulas(pos + Vector3(0, 0.6, 0), Color(1, 1, 1, 0.95), 14, 3.6, 0.6, 1.0, grad)
 
 
 # Flipbook Niagara P0 do Chat: grade 4x4 em cinza, tingido pela cor da skill.
@@ -202,7 +316,8 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	_efeitos[-1]["escala1"] = Vector3(1.12, 1.12, 1.12)
 	_flip("flipbook_explosao", pos + Vector3(0, d * 0.3, 0), Vector2(d, d), Color(cor, 0.9), 0.7, Vector3(-50, 0, 0))
 	_ue_flip("FB_VFX_Impacto_Estouro", pos + Vector3(0, d * 0.3, 0), Vector2(d, d) * 0.8, Color(cor.lightened(0.3), 0.85), 0.4, Vector3(-50, 0, 0))
-	_ue_flip("FB_VFX_Fumaca_Puff", pos + Vector3(0, d * 0.22, 0), Vector2(d, d) * 0.9, Color(0.55, 0.5, 0.48, 0.45), 0.9, Vector3(-50, 0, 0))
+	_ue("FB_VFX_Fumaca_Puff", pos + Vector3(0, d * 0.22, 0), Vector2(d, d) * 0.9, Color(0.55, 0.5, 0.48, 0.45), 0.9, Vector3(-50, 0, 0), Vector2(4, 2), 8.0, "T_VFX_Ruido_Perlin_Tile", 0.7)
+	_ue("T_VFX_Mascara_Brilho_Radial", pos + Vector3(0, d * 0.3, 0), Vector2(d, d) * 0.6, Color(cor.lightened(0.5), 0.9), 0.18, Vector3(-50, 0, 0))
 	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
 
 
@@ -214,6 +329,8 @@ func _process(dt: float) -> void:
 			e["mat"].set_shader_parameter("idade", k)
 		var no: Node3D = e["no"]
 		no.scale = e["escala0"].lerp(e["escala1"], sqrt(k))
+		if e.has("p0"):
+			no.position = (e["p0"] as Vector3).lerp(e["p1"], k * k)
 	_efeitos = _efeitos.filter(func(e):
 		if e["t"] >= e["vida"]:
 			e["no"].queue_free()
