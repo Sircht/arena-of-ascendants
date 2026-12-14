@@ -7,6 +7,11 @@ const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
 const DIR := "res://assets/vfx/unreal_licenciado/"
 const DIR_ATLAS := "res://assets/vfx/atlas_codex/"
 const DIR_FLIP := "res://assets/vfx/niagara_p0/"
+# Lote de 28 texturas VFX (fonte do Unreal, 14/12). Entram POR CIMA das camadas de antes, só nos
+# efeitos genéricos (corte, onda, impacto, fumaça, anel, rastro); o atlas Codex das 30 skills não muda.
+# Desligar: UE_FONTE_LIGADO = false.
+const DIR_UE := "res://assets/vfx/ue_fonte/"
+const UE_FONTE_LIGADO := true
 var _efeitos: Array = []
 var _tex := {}
 
@@ -93,6 +98,15 @@ func _flip(nome: String, pos: Vector3, tamanho: Vector2, cor: Color, vida: float
 	mi.rotation_degrees = rot
 
 
+# Flipbook do lote ue_fonte: grade 4 x 2 (8 quadros), branco com alfa, tingido pela cor da skill.
+func _ue_flip(nome: String, pos: Vector3, tamanho: Vector2, cor: Color, vida: float, rot: Vector3, grade := Vector2(4, 2), quadros := 8.0) -> void:
+	if not UE_FONTE_LIGADO or not ResourceLoader.exists(DIR_UE + nome + ".png"):
+		return
+	var mi := _quad(nome, tamanho, cor, vida, grade, quadros, false, DIR_UE)
+	mi.position = pos
+	mi.rotation_degrees = rot
+
+
 # Valeron: slash nasce na frente da lâmina e varre o arco, trilha atrás.
 func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	var dir := Vector3(cos(angulo), 0, sin(angulo))
@@ -105,6 +119,7 @@ func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	trilha.position = pos + dir * 0.95 + Vector3(0, 1.02, 0)
 	trilha.rotation = mi.rotation + Vector3(0, 0, deg_to_rad(9.0))
 	_flip("flipbook_energia", pos + dir * 1.5 + Vector3(0, 1.1, 0), tam * 0.9, Color(1.0, 0.5, 0.12, 0.85), 0.4, Vector3(-75.0, -rad_to_deg(angulo), 0.0))
+	_ue_flip("FB_VFX_Corte_Arco", pos + dir * 1.25 + Vector3(0, 1.12, 0), tam * 0.85, Color(1.0, 0.6, 0.2, 0.8), 0.3, Vector3(-75.0, -rad_to_deg(angulo), 0.0))
 	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
 
 
@@ -117,6 +132,7 @@ func shockwave_brom(pos: Vector3, raio_m: float) -> void:
 	_efeitos[-1]["escala0"] = Vector3(0.35, 0.35, 0.35)
 	_efeitos[-1]["escala1"] = Vector3.ONE
 	_flip("flipbook_onda", pos + Vector3(0, 0.12, 0), Vector2(d, d), Color(1.0, 0.55, 0.15, 0.8), 0.55, Vector3(-90, 0, 0))
+	_ue_flip("FB_VFX_Onda_Choque_Chao", pos + Vector3(0, 0.14, 0), Vector2(d, d) * 1.1, Color(1.0, 0.66, 0.25, 0.7), 0.5, Vector3(-90, 0, 0))
 	var rachadura := _quad("brom_rachadura", Vector2(d * 0.92, d * 0.92), Color(0.85, 0.28, 0.04, 0.82), 1.15)
 	rachadura.position = pos + Vector3(0, 0.055, 0)
 	rachadura.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
@@ -150,6 +166,7 @@ func rugido_brom(pos: Vector3, raio_m: float) -> void:
 	var aura := _quad("valeron_trilha", Vector2(3.4, 4.6), Color(1.0, 0.34, 0.08, 0.58), 0.72, Vector2.ONE, 1.0, true)
 	aura.position = pos + Vector3(0, 1.55, 0)
 	aura.rotation_degrees = Vector3(-50, 0, -90)
+	_ue_flip("T_VFX_Mascara_Anel", pos + Vector3(0, 0.13, 0), Vector2(d, d), Color(1.0, 0.7, 0.3, 0.65), 0.6, Vector3(-90, 0, 0), Vector2.ONE, 1.0)
 	_particulas(pos + Vector3(0, 0.8, 0), Color(1, 0.72, 0.24), 34, 4.4, 0.72, 1.25)
 
 
@@ -170,6 +187,7 @@ func avalanche_brom(pos: Vector3, angulo: float) -> void:
 		var rastro := _quad("valeron_trilha", Vector2(3.8 - i * 0.55, 1.55), Color(1.0, 0.42, 0.08, 0.66 - i * 0.14), 0.42 + i * 0.08, Vector2.ONE, 1.0, true)
 		rastro.position = pos - dir * (0.55 + i * 0.72) + Vector3(0, 0.62, 0)
 		rastro.rotation_degrees = Vector3(-62.0, -rad_to_deg(angulo), 0.0)
+	_ue_flip("T_VFX_Faixa_Rastro", pos - dir * 1.2 + Vector3(0, 0.5, 0), Vector2(4.2, 1.0), Color(1.0, 0.5, 0.15, 0.6), 0.45, Vector3(-62.0, -rad_to_deg(angulo), 0.0), Vector2.ONE, 1.0)
 	_particulas(pos + Vector3(0, 0.55, 0), Color(1, 0.58, 0.16), 24, 4.8, 0.5, 1.15)
 
 
@@ -183,6 +201,8 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	_efeitos[-1]["escala0"] = Vector3(0.72, 0.72, 0.72)
 	_efeitos[-1]["escala1"] = Vector3(1.12, 1.12, 1.12)
 	_flip("flipbook_explosao", pos + Vector3(0, d * 0.3, 0), Vector2(d, d), Color(cor, 0.9), 0.7, Vector3(-50, 0, 0))
+	_ue_flip("FB_VFX_Impacto_Estouro", pos + Vector3(0, d * 0.3, 0), Vector2(d, d) * 0.8, Color(cor.lightened(0.3), 0.85), 0.4, Vector3(-50, 0, 0))
+	_ue_flip("FB_VFX_Fumaca_Puff", pos + Vector3(0, d * 0.22, 0), Vector2(d, d) * 0.9, Color(0.55, 0.5, 0.48, 0.45), 0.9, Vector3(-50, 0, 0))
 	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
 
 

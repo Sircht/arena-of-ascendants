@@ -1,0 +1,609 @@
+{
+ "alavanca": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.5,
+   -0.5,
+   0.0,
+   0.5,
+   0.5,
+   1.51
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "barril"
+  ],
+  "pegada_chao": [
+   -0.489,
+   -0.489,
+   0.489,
+   0.489
+  ],
+  "tris": 372,
+  "uv": true
+ },
+ "altar_selo": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.0,
+   -1.0,
+   0.0,
+   1.0,
+   1.0,
+   1.66
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "marmore_ilha",
+   "bronze",
+   "runa"
+  ],
+  "pegada_chao": [
+   -1.0,
+   -1.0,
+   1.0,
+   1.0
+  ],
+  "tris": 592,
+  "uv": true
+ },
+ "arco_portao": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -3.18,
+   -0.59,
+   0.0,
+   3.18,
+   0.59,
+   3.93
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "marmore_ilha",
+   "arenito_topo",
+   "arenito"
+  ],
+  "pegada_chao": [
+   -3.0,
+   -0.5,
+   3.0,
+   0.5
+  ],
+  "tris": 1428,
+  "uv": true
+ },
+ "arvore": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.774,
+   -1.391,
+   0.0,
+   1.869,
+   1.801,
+   4.814
+  ],
+  "materiais": [
+   "madeira",
+   "copa_ilha"
+  ],
+  "pegada_chao": [
+   -0.495,
+   -0.495,
+   0.495,
+   0.495
+  ],
+  "tris": 628,
+  "uv": true
+ },
+ "barris": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.97,
+   -0.47,
+   0.0,
+   0.97,
+   0.47,
+   1.025
+  ],
+  "materiais": [
+   "barril",
+   "bronze",
+   "madeira"
+  ],
+  "pegada_chao": [
+   -0.902,
+   -0.402,
+   0.902,
+   0.402
+  ],
+  "tris": 1232,
+  "uv": true
+ },
+ "caixote": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.51,
+   -0.51,
+   0.0,
+   0.51,
+   0.51,
+   1.0
+  ],
+  "materiais": [
+   "madeira",
+   "bronze"
+  ],
+  "pegada_chao": [
+   -0.51,
+   -0.51,
+   0.51,
+   0.51
+  ],
+  "tris": 460,
+  "uv": true
+ },
+ "casa_grande": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -3.35,
+   -2.3,
+   0.0,
+   3.35,
+   2.3,
+   4.637
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "pedra_mural",
+   "arenito_topo",
+   "madeira",
+   "bronze",
+   "telha_ilha"
+  ],
+  "pegada_chao": [
+   -3.0,
+   -2.0,
+   3.0,
+   2.0
+  ],
+  "tris": 996,
+  "uv": true
+ },
+ "casa_pequena": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.35,
+   -2.3,
+   0.0,
+   2.35,
+   2.3,
+   4.237
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "pedra_mural",
+   "arenito_topo",
+   "madeira",
+   "bronze",
+   "telha_ilha"
+  ],
+  "pegada_chao": [
+   -2.0,
+   -2.0,
+   2.0,
+   2.0
+  ],
+  "tris": 864,
+  "uv": true
+ },
+ "comporta": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -3.1,
+   -0.65,
+   0.0,
+   3.1,
+   0.65,
+   2.509
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "madeira",
+   "bronze",
+   "pedra_mural",
+   "marmore_ilha"
+  ],
+  "pegada_chao": [
+   -2.989,
+   -0.589,
+   2.989,
+   0.589
+  ],
+  "tris": 992,
+  "uv": true
+ },
+ "degraus": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.02,
+   -0.5,
+   0.0,
+   2.02,
+   0.3,
+   0.18
+  ],
+  "materiais": [
+   "marmore_ilha",
+   "bronze"
+  ],
+  "pegada_chao": [
+   -2.02,
+   -0.5,
+   2.02,
+   0.3
+  ],
+  "tris": 176,
+  "uv": true
+ },
+ "lanterna": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.3,
+   -0.3,
+   0.0,
+   0.3,
+   0.3,
+   1.76
+  ],
+  "materiais": [
+   "pedra_mural",
+   "pedra_mural_escura",
+   "bronze"
+  ],
+  "pegada_chao": [
+   -0.3,
+   -0.3,
+   0.3,
+   0.3
+  ],
+  "tris": 256,
+  "uv": true
+ },
+ "moita": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.625,
+   -1.332,
+   -0.111,
+   1.642,
+   1.302,
+   1.184
+  ],
+  "materiais": [
+   "moita",
+   "moita_clara"
+  ],
+  "pegada_chao": [
+   0.0,
+   -0.0,
+   0.0,
+   -0.0
+  ],
+  "tris": 720,
+  "uv": true
+ },
+ "muro_alto_2": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.045,
+   -0.56,
+   0.0,
+   1.045,
+   0.56,
+   2.6
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "marmore_ilha",
+   "bronze",
+   "pedra_mural"
+  ],
+  "pegada_chao": [
+   -1.0,
+   -0.5,
+   1.0,
+   0.5
+  ],
+  "tris": 1516,
+  "uv": true
+ },
+ "muro_alto_2_b": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.045,
+   -0.56,
+   0.0,
+   1.045,
+   0.56,
+   2.6
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "marmore_ilha",
+   "bronze",
+   "pedra_mural",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -1.0,
+   -0.5,
+   1.0,
+   0.5
+  ],
+  "tris": 1560,
+  "uv": true
+ },
+ "muro_alto_4": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.045,
+   -0.56,
+   0.0,
+   2.045,
+   0.56,
+   2.6
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "marmore_ilha",
+   "bronze",
+   "pedra_mural"
+  ],
+  "pegada_chao": [
+   -2.0,
+   -0.5,
+   2.0,
+   0.5
+  ],
+  "tris": 2488,
+  "uv": true
+ },
+ "muro_alto_4_b": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.045,
+   -0.56,
+   0.0,
+   2.045,
+   0.56,
+   2.6
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "arenito",
+   "marmore_ilha",
+   "bronze",
+   "pedra_mural",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -2.0,
+   -0.5,
+   2.0,
+   0.5
+  ],
+  "tris": 2532,
+  "uv": true
+ },
+ "muro_baixo_2": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.05,
+   -0.55,
+   0.0,
+   1.05,
+   0.55,
+   1.11
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -1.0,
+   -0.5,
+   1.0,
+   0.5
+  ],
+  "tris": 1060,
+  "uv": true
+ },
+ "muro_baixo_2_b": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.05,
+   -0.55,
+   0.0,
+   1.05,
+   0.55,
+   1.11
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -1.0,
+   -0.5,
+   1.0,
+   0.5
+  ],
+  "tris": 1060,
+  "uv": true
+ },
+ "muro_baixo_4": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.05,
+   -0.55,
+   0.0,
+   2.05,
+   0.55,
+   1.11
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -2.0,
+   -0.5,
+   2.0,
+   0.5
+  ],
+  "tris": 1708,
+  "uv": true
+ },
+ "muro_baixo_4_b": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -2.05,
+   -0.55,
+   0.0,
+   2.05,
+   0.55,
+   1.11
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "basalto"
+  ],
+  "pegada_chao": [
+   -2.0,
+   -0.5,
+   2.0,
+   0.5
+  ],
+  "tris": 1708,
+  "uv": true
+ },
+ "pedestal": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.56,
+   -0.56,
+   0.0,
+   0.56,
+   0.56,
+   1.13
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "marmore_ilha",
+   "bronze"
+  ],
+  "pegada_chao": [
+   -0.5,
+   -0.5,
+   0.5,
+   0.5
+  ],
+  "tris": 464,
+  "uv": true
+ },
+ "pilar": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -0.62,
+   -0.62,
+   0.0,
+   0.62,
+   0.62,
+   2.78
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "bronze",
+   "marmore_ilha"
+  ],
+  "pegada_chao": [
+   -0.5,
+   -0.5,
+   0.5,
+   0.5
+  ],
+  "tris": 564,
+  "uv": true
+ },
+ "placa_mirante": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -3.6,
+   -3.6,
+   0.0,
+   3.6,
+   3.6,
+   0.1
+  ],
+  "materiais": [
+   "bronze",
+   "marmore_ilha"
+  ],
+  "pegada_chao": [
+   -3.6,
+   -3.6,
+   3.6,
+   3.6
+  ],
+  "tris": 352,
+  "uv": true
+ },
+ "torre_mirante": {
+  "arestas_abertas": 0,
+  "caixa": [
+   -1.85,
+   -1.8,
+   0.0,
+   1.85,
+   1.8,
+   6.102
+  ],
+  "materiais": [
+   "pedra_mural_escura",
+   "pedra_mural",
+   "arenito",
+   "madeira",
+   "marmore_ilha",
+   "bronze",
+   "telha_ilha"
+  ],
+  "pegada_chao": [
+   -1.486,
+   -1.486,
+   1.486,
+   1.486
+  ],
+  "tris": 1224,
+  "uv": true
+ }
+}

@@ -1,0 +1,963 @@
+extends "res://arena3d/mapa_ilha.gd"
+
+# MAPA 3D MODULAR — monta o mapa só com peças de um kit reutilizável, lidas de dados.
+#
+#   data/mapas3d/kit_modular.json ...... catálogo de peças (tamanho, colisão, visão, fade, desenho)
+#   data/mapas3d/arena_definitiva.json . layout: terreno em células de 2 m + lista de peças [id, x, z, rot]
+#
+# Nada de geometria única aqui: o chão sai do terreno (células), as pontes, guardas, margens
+# e o penhasco saem do terreno, e todo o resto é instância de peça do kit. Para mudar o mapa,
+# edite o JSON do layout; para mudar uma peça em todas as instâncias, edite o kit.
+# A colisão da simulação é sempre retângulo alinhado: por isso a rotação é só de 90 em 90 graus
+# e a colisão de cada peça é exatamente o retângulo que ela desenha (sem diferença visual x colisão).
+# Herda os materiais, o céu e o vazio em volta da Ilha-Templo (mapa_ilha.gd).
+
+# Texturas opcionais do kit (lista e prompts em arena3d/TEXTURAS.md). Cada uma só entra se o
+# arquivo existir em assets/arena3d/; sem ele, o material fica como estava (cor lisa ou procedural).
+# material: [arquivo, escala triplanar, tinta, metálico, rugosidade]
+const TEX_OPCIONAIS := {
+	"madeira": ["madeira", 0.55, Color(1, 1, 1), 0.0, 0.88],
+	"bronze": ["bronze", 0.55, Color(1, 1, 1), 0.55, 0.42],
+	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
+	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
+	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
+	"copa_ilha": ["copa", 0.375, Color(1, 1, 1), 0.0, 0.92],   # 14/12: copa.png (Muse) nas copas; moitas seguem com a folhagem
+	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
+	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
+	# lote do Chat (14/12): telhados azuis em todo o mapa; fachada e templo no anel externo;
+	# vegetação gelada no quadrante de gelo (NE)
+	"telha_ilha": ["telhado_azul", 0.3, Color(1, 1, 1), 0.0, 0.7],
+	"fachada_kit": ["fachada", 0.2, Color(1, 1, 1), 0.0, 0.85],
+	"templo_kit": ["templo", 0.2, Color(1, 1, 1), 0.1, 0.7],
+	"moita_gelo": ["folhagem", 0.375, Color(0.72, 0.88, 1.0), 0.0, 0.6],
+	"copa_gelo": ["copa", 0.375, Color(0.74, 0.9, 1.0), 0.0, 0.6],
+	"tronco_kit": ["tronco", 0.5, Color(1, 1, 1), 0.0, 0.92],
+	"comporta": ["ferro", 0.45, Color(1, 1, 1), 0.6, 0.55],        # comportas de ferro rebitado
+	"altar_selo": ["cristal", 0.6, Color(1, 1, 1), 0.0, 0.25],     # cristal do Selo Solar
+	"tecido_kit": ["tecido", 0.5, Color(1, 1, 1), 0.0, 0.95],       # estandartes do anel externo
+	"abismo": ["ceu", 0.03, Color(0.6, 0.64, 0.8), 0.0, 1.0],   # céu lá embaixo: ilhas acima das nuvens
+}
+# Lote 2: texturas do terreno (células do layout e saia do penhasco). Sem o arquivo, o material
+# volta ao de antes (reserva) e a célula mantém a cor do kit; com ele, a célula usa a cor
+# "com textura" (quase branca), porque o desenho e a cor já vêm da imagem.
+# material: [arquivo, escala triplanar, material de reserva, cor da célula com textura]
+const TEX_TERRENO := {
+	"lajes_kit": ["praca", 0.125, "marmore_ilha", Color(0.8, 0.77, 0.73)],
+	"ronda_kit": ["caminho_pedra", 0.15, "marmore_ilha", Color(0.95, 0.93, 0.88)],   # caminhos e corredores
+	"grama_kit": ["grama", 0.25, "copa_ilha", Color(1, 1, 1)],
+	"penhasco_kit": ["rocha_penhasco", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
+	"agua_kit": ["agua", 0.25, "", Color(1, 1, 1)],
+	# quadrantes temáticos (mesma geometria espelhada; só muda o chão e a vegetação):
+	# jardim NO = grama, gelo NE, deserto/casario SO = areia, lava SE (chão de rocha com veios)
+	"gelo_kit": ["gelo", 0.25, "marmore_ilha", Color(1, 1, 1)],
+	"areia_kit": ["areia", 0.25, "marmore_ilha", Color(1, 1, 1)],
+	"lava_kit": ["lava", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
+	"terra_kit": ["terra", 0.25, "pedra_mural_escura", Color(1, 1, 1)],   # chão de terra (anel externo)
+}
+const MODO_VIVO := {"agua_kit": 0, "lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
+const TEX_CASCATA := "agua_chat"   # cachoeiras do anel externo (a agua.png fica nos canais)
+const TEX_SELO := "res://assets/arena3d/piso_selo.png"   # lote 2: mosaico do Selo (opcional)
+const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
+const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
+const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
+
+var kit: Dictionary = {}
+var layout: Dictionary = {}
+var terreno: PackedStringArray = PackedStringArray()
+var n_col := 0
+var n_lin := 0
+var spawns_times: Array = []    # [x, z] dos 2 times (1x1/3x3)
+var zona_centro_m := Vector2.ZERO
+var instancias: Array = []      # {id, x, z, rot, rects: Array[Rect2], alt}
+var custo_malhas := 0           # malhas desenhadas pelo mapa (relatório de desempenho)
+var _fade_kit: Array = []       # {nos: Array[GeometryInstance3D], rect: Rect2, alt: float, alfa: float}
+var _tan_camera := tan(deg_to_rad(50.0))
+var erro := ""                  # texto do problema ao ler os dados (vazio = ok)
+
+
+func _init(caminho_layout: String = LAYOUT_PADRAO, caminho_kit: String = KIT_PADRAO) -> void:
+	kit = _ler_json(caminho_kit)
+	layout = _ler_json(caminho_layout)
+	if kit.is_empty() or layout.is_empty():
+		erro = "faltam os dados do mapa modular (%s, %s)" % [caminho_kit, caminho_layout]
+		push_error("Mapa modular: " + erro)
+		return
+	for linha in layout.get("terreno", []):
+		terreno.append(str(linha))
+	n_lin = terreno.size()
+	n_col = terreno[0].length() if n_lin > 0 else 0
+	larg = n_col * CELULA
+	prof = n_lin * CELULA
+	pontos_spawn = layout.get("spawns_ffa", [])
+	pontos_loot = layout.get("loot", [])
+	spawns_times = layout.get("spawns_times", [])
+	var zc: Array = layout.get("zona_centro_m", [0, 0])
+	zona_centro_m = Vector2(float(zc[0]), float(zc[1]))
+	props = []
+	moitas = []
+	solidos = []
+	pontes_m = []
+	trechos_canal = []
+	_montar_dados()
+
+
+static func _ler_json(caminho: String) -> Dictionary:
+	if not FileAccess.file_exists(caminho):
+		return {}
+	var dados = JSON.parse_string(FileAccess.get_file_as_string(caminho))
+	return dados if dados is Dictionary else {}
+
+
+# ------------------------------------------------------------------ dados (sem desenho)
+# caractere do terreno na posição (metros); fora da grade = vazio
+func celula(x: float, z: float) -> String:
+	var i := floori((x + larg * 0.5) / CELULA)
+	var j := floori((z + prof * 0.5) / CELULA)
+	if i < 0 or j < 0 or i >= n_col or j >= n_lin:
+		return " "
+	return terreno[j][i]
+
+
+func anda(c: String) -> bool:
+	var t: Dictionary = kit["terreno"].get(c, {})
+	return bool(t.get("anda", false))
+
+
+func centro_celula(i: int, j: int) -> Vector2:
+	return Vector2(-larg * 0.5 + (i + 0.5) * CELULA, -prof * 0.5 + (j + 0.5) * CELULA)
+
+
+# retângulo local [cx, cz, l, p] girado de 90 em 90 graus (sentido horário visto de cima)
+static func girar_rect(r: Array, rot: int) -> Array:
+	var cx := float(r[0])
+	var cz := float(r[1])
+	var l := float(r[2])
+	var p := float(r[3])
+	match posmod(rot, 360):
+		90:
+			return [-cz, cx, p, l]
+		180:
+			return [-cx, -cz, l, p]
+		270:
+			return [cz, -cx, p, l]
+	return [cx, cz, l, p]
+
+
+# ponto local (x, z) girado igual a girar_rect
+static func girar_ponto(x: float, z: float, rot: int) -> Vector2:
+	match posmod(rot, 360):
+		90:
+			return Vector2(-z, x)
+		180:
+			return Vector2(-x, -z)
+		270:
+			return Vector2(z, -x)
+	return Vector2(x, z)
+
+
+func _montar_dados() -> void:
+	# 1) terreno que não se anda (vazio e água) vira sólido, juntando células em retângulos
+	for tipo in [" ", "~"]:
+		for r in _retangulos_do_terreno(tipo):
+			var rr: Rect2 = r
+			var c := rr.get_center()
+			if tipo == " ":
+				solidos.append([c.x, c.y, rr.size.x, rr.size.y, 0.4, "vazio"])
+			else:
+				solidos.append([c.x, c.y, rr.size.x, rr.size.y, 0.5, "canal"])
+				trechos_canal.append(rr)
+	# 2) peças do kit: colisão = retângulos do kit girados
+	for p in layout.get("pecas", []):
+		var id := str(p[0])
+		var peca: Dictionary = kit["pecas"].get(id, {})
+		if peca.is_empty():
+			erro = "peça desconhecida no layout: %s" % id
+			push_error("Mapa modular: " + erro)
+			continue
+		var x := float(p[1])
+		var z := float(p[2])
+		var rot := int(p[3])
+		var alt := float(peca.get("altura", 0.0))
+		var rects: Array = []
+		for c in peca.get("colisao", []):
+			var g := girar_rect(c, rot)
+			var rr := Rect2(x + float(g[0]) - float(g[2]) * 0.5, z + float(g[1]) - float(g[3]) * 0.5,
+				float(g[2]), float(g[3]))
+			rects.append(rr)
+			solidos.append([rr.get_center().x, rr.get_center().y, rr.size.x, rr.size.y, alt, "kit:" + id])
+			if alt >= ALTURA_VISAO:
+				altos.append(rr)
+		if peca.has("moita"):
+			var g := girar_rect(peca["moita"], rot)
+			moitas.append([x + float(g[0]), z + float(g[1]), float(g[2]), float(g[3])])
+		instancias.append({"id": id, "x": x, "z": z, "rot": rot, "rects": rects, "alt": alt})
+
+
+# junta as células de um tipo em retângulos (faixas por linha, depois funde linhas iguais)
+func _retangulos_do_terreno(tipo: String) -> Array:
+	var abertos := {}   # "i0,i1" -> Rect2 que ainda pode crescer para baixo
+	var saida: Array = []
+	for j in range(n_lin):
+		var faixas: Array = []
+		var i := 0
+		while i < n_col:
+			if terreno[j][i] == tipo:
+				var i0 := i
+				while i < n_col and terreno[j][i] == tipo:
+					i += 1
+				faixas.append(Vector2i(i0, i))
+			else:
+				i += 1
+		var novos := {}
+		for f in faixas:
+			var chave := "%d,%d" % [f.x, f.y]
+			if abertos.has(chave):
+				var r: Rect2 = abertos[chave]
+				r.size.y += CELULA
+				novos[chave] = r
+				abertos.erase(chave)
+			else:
+				novos[chave] = Rect2(-larg * 0.5 + f.x * CELULA, -prof * 0.5 + j * CELULA,
+					(f.y - f.x) * CELULA, CELULA)
+		for r in abertos.values():
+			saida.append(r)
+		abertos = novos
+	for r in abertos.values():
+		saida.append(r)
+	return saida
+
+
+func spawns_de_time() -> Array:
+	return spawns_times
+
+
+# MECÂNICA DO MIRANTE: quem está na área do Mirante enxerga inimigos até raio_m, mesmo atrás
+# de parede (vale para o fog e para seen_by, pelo gancho de jogo_base._time_enxerga).
+# Números em data/mapas3d/<mapa>.json, bloco mecanicas.mirante (ativo, area, raio_m).
+func revela_mirante(de: Vector2, alvo: Vector2) -> bool:
+	var mir: Dictionary = layout.get("mecanicas", {}).get("mirante", {})
+	if not bool(mir.get("ativo", false)):
+		return false
+	var a: Array = mir.get("area", [0, 0, 0, 0])
+	if not Rect2(float(a[0]), float(a[1]), float(a[2]), float(a[3])).has_point(de):
+		return false
+	return de.distance_to(alvo) <= float(mir.get("raio_m", 0.0))
+
+
+# ------------------------------------------------------------------ construção (desenho)
+# o jogo_base do main monta o mapa com construir_async quando ele existe: sem isto a
+# Arena dos Anéis herdaria o da Ilha e montaria a ilha por cima
+func construir_async() -> void:
+	construir()
+	await get_tree().process_frame
+
+
+func construir() -> void:
+	_ambiente()
+	_tan_camera = tan(deg_to_rad(_inclinacao_camera()))
+	_terreno_visual()
+	for inst in instancias:
+		_desenhar_peca(inst)
+	_troca = {}
+	_sombras_contato()
+	_cenario()
+
+
+static func _inclinacao_camera() -> float:
+	var cam := _ler_json("res://data/camera.json")
+	return float(cam.get("inclinacao_graus", 50.0))
+
+
+# chão, água, pontes, margens e penhasco, tudo a partir das células do terreno.
+# Um MultiMesh por tipo de chão: 900 células custam poucas chamadas de desenho.
+func _terreno_visual() -> void:
+	var por_tipo := {}
+	for j in range(n_lin):
+		for i in range(n_col):
+			var c := terreno[j][i]
+			if c == " ":
+				continue
+			var chave := c + "|" + _mat_celula(c, centro_celula(i, j))
+			if not por_tipo.has(chave):
+				por_tipo[chave] = []
+			por_tipo[chave].append(Vector2i(i, j))
+	var saia: Array = []
+	for chave in por_tipo.keys():
+		var c: String = str(chave).get_slice("|", 0)
+		var mat_c: String = str(chave).get_slice("|", 1)
+		var t: Dictionary = kit["terreno"][c]
+		for cel in por_tipo[chave]:
+			saia.append(cel)
+		if c == "~" or c == "=":
+			# água também passa por baixo das pontes
+			var ca: Array = kit["terreno"]["~"].get("cor", [0.07, 0.26, 0.38])
+			_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), -0.55,
+				str(kit["terreno"]["~"].get("mat", "agua_kit")), Color(float(ca[0]), float(ca[1]), float(ca[2])), 0.03)
+		if c == "~":
+			continue
+		var cor: Array = t.get("cor", [1, 1, 1])
+		var y := -0.06 if c != "=" else -0.04
+		_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), y, mat_c,
+			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
+	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
+	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "penhasco_kit", Color(0.34, 0.31, 0.33), 0.03)
+	# margens de mármore e guardas de ponte: lado de célula que encosta na água
+	var margens: Array = []   # [x, z, l, p]
+	var guardas: Array = []
+	for j in range(n_lin):
+		for i in range(n_col):
+			var c := terreno[j][i]
+			if c == " " or c == "~":
+				continue
+			var cc := centro_celula(i, j)
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var ni: int = i + d.x
+				var nj: int = j + d.y
+				if ni < 0 or nj < 0 or ni >= n_col or nj >= n_lin or terreno[nj][ni] != "~":
+					continue
+				# borda da célula na direção da água; a peça fica toda sobre a água
+				var borda := cc + Vector2(d) * CELULA * 0.5
+				var esp := 0.3
+				var centro := borda + Vector2(d) * esp * 0.5
+				var tam := Vector2(esp, CELULA) if d.x != 0 else Vector2(CELULA, esp)
+				if c == "=":
+					guardas.append([centro.x, centro.y, tam.x, tam.y])
+				else:
+					margens.append([centro.x, centro.y, tam.x, tam.y])
+	for m in margens:
+		_caixa_kit(Vector3(m[2], 0.28, m[3]), Vector3(m[0], -0.1, m[1]), "marmore_ilha")
+	for g in guardas:
+		_caixa_kit(Vector3(g[2], 0.6, g[3]), Vector3(g[0], 0.24, g[1]), "pedra_mural")
+		_caixa_kit(Vector3(g[2] + 0.06, 0.08, g[3] + 0.06), Vector3(g[0], 0.58, g[1]), "bronze")
+	_selo_solar()
+
+
+func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color, variacao: float) -> void:
+	if celulas.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	var bm := BoxMesh.new()
+	bm.size = tam
+	mm.mesh = bm
+	mm.instance_count = celulas.size()
+	if _tem_textura_terreno(mat):
+		cor = TEX_TERRENO[mat][3]
+	for k in range(celulas.size()):
+		var cel: Vector2i = celulas[k]
+		var c := centro_celula(cel.x, cel.y)
+		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(c.x, y - tam.y * 0.5 + 0.06, c.y)))
+		# variação de tom por célula (determinística) para o chão não ler como grade chapada
+		var v := (_hash2(cel.x, cel.y, 7) - 0.5) * variacao
+		mm.set_instance_color(k, Color(clampf(cor.r + v, 0, 1), clampf(cor.g + v, 0, 1), clampf(cor.b + v, 0, 1)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	var m := (_mat(mat) as StandardMaterial3D).duplicate() as StandardMaterial3D
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1, 1, 1)   # a cor vem da célula (kit), a textura dá o desenho
+	mi.material_override = m
+	add_child(mi)
+	custo_malhas += 1
+
+
+# selo solar procedural no centro (arte própria, desenhada aqui por código: raios e anéis)
+func _selo_solar() -> void:
+	if ResourceLoader.exists(TEX_SELO):
+		# lote 2: mosaico pintado no lugar do desenho procedural
+		var ms := StandardMaterial3D.new()
+		ms.albedo_texture = load(TEX_SELO)
+		ms.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		ms.roughness = 0.85
+		var ps := MeshInstance3D.new()
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(11.6, 11.6)
+		ps.mesh = pl
+		ps.material_override = ms
+		ps.position = Vector3(zona_centro_m.x, 0.065, zona_centro_m.y)
+		ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ps)
+		custo_malhas += 1
+		return
+	var n := 192
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	for y in range(n):
+		for x in range(n):
+			var v := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5) / (n * 0.5)
+			var d := v.length()
+			var a := 0.0
+			if absf(d - 0.95) < 0.025 or absf(d - 0.62) < 0.02:
+				a = 1.0
+			elif d < 0.9 and d > 0.36:
+				var ang := atan2(v.y, v.x)
+				var raio := absf(sin(ang * 6.0))   # 12 raios
+				if raio > 0.93 - (0.9 - d) * 0.35:
+					a = 0.85
+			img.set_pixel(x, y, Color(0.66, 0.56, 0.38, a))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.roughness = 0.8
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(11.0, 11.0)
+	mi.mesh = plano
+	mi.material_override = mat
+	mi.position = Vector3(zona_centro_m.x, 0.065, zona_centro_m.y)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	custo_malhas += 1
+
+
+func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = tam
+	mi.mesh = bm
+	mi.material_override = _mat(str(_troca.get(mat, mat)))
+	mi.position = pos
+	add_child(mi)
+	custo_malhas += 1
+	return mi
+
+
+# desenha uma instância: cada parte do kit girada em volta do pivô (centro da base)
+func _desenhar_peca(inst: Dictionary) -> void:
+	_troca = _troca_tema(float(inst["x"]), float(inst["z"]))
+	if inst["id"] == "arvore":
+		_troca["madeira"] = "tronco_kit"
+	var peca: Dictionary = kit["pecas"][inst["id"]]
+	var raiz := Node3D.new()
+	raiz.name = "%s_%d" % [inst["id"], get_child_count()]
+	raiz.position = Vector3(float(inst["x"]), 0.0, float(inst["z"]))
+	# rotação de 90 em 90 graus em volta de Y; girar_ponto usa o mesmo sentido
+	raiz.rotation_degrees.y = -float(inst["rot"])
+	add_child(raiz)
+	var com_fade: Array = []
+	if peca.has("modelo"):
+		# peça modelada (GLB do ferramentas/blender/kit_modular.py): uma malha só, materiais
+		# trocados pelos do mapa pelo nome; variante escolhida pela posição (sempre a mesma)
+		var caminho := str(peca["modelo"])
+		var vars: Array = peca.get("variantes", [])
+		if not vars.is_empty():
+			var k := int(absf(float(inst["x"]) * 7.0 + float(inst["z"]) * 13.0)) % (vars.size() + 1)
+			if k > 0:
+				caminho = str(vars[k - 1])
+		for mi in _instanciar_modelo(caminho, raiz):
+			if bool(peca.get("fade_modelo", false)):
+				com_fade.append(mi)
+	for parte in peca.get("partes", []):
+		for no in _parte(parte, raiz):
+			if bool(parte.get("fade", false)):
+				com_fade.append(no)
+	if not com_fade.is_empty():
+		var rect := Rect2()
+		for k in range(inst["rects"].size()):
+			rect = inst["rects"][k] if k == 0 else rect.merge(inst["rects"][k])
+		if inst["rects"].is_empty():
+			rect = Rect2(float(inst["x"]) - 0.5, float(inst["z"]) - 0.5, 1.0, 1.0)
+		var alt_vis := float((peca["tam"] as Array)[1])
+		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis, "alfa": 1.0})
+
+
+var _cenas := {}
+
+
+func _instanciar_modelo(caminho: String, raiz: Node3D) -> Array:
+	if not _cenas.has(caminho):
+		_cenas[caminho] = load(caminho) if ResourceLoader.exists(caminho) else null
+	var cena: PackedScene = _cenas[caminho]
+	if cena == null:
+		push_error("Mapa modular: modelo não encontrado: " + caminho)
+		return []
+	var no := cena.instantiate()
+	raiz.add_child(no)
+	var malhas: Array = []
+	var pilha: Array = [no]
+	while not pilha.is_empty():
+		var n: Node = pilha.pop_back()
+		pilha.append_array(n.get_children())
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for i in range(mi.mesh.get_surface_count()):
+			var orig := mi.mesh.surface_get_material(i)
+			var nome := orig.resource_name if orig != null else ""
+			if nome != "":
+				mi.set_surface_override_material(i, _mat(str(_troca.get(nome, nome))))
+		malhas.append(mi)
+	custo_malhas += malhas.size()
+	return malhas
+
+
+func _parte(parte: Dictionary, raiz: Node3D) -> Array:
+	var forma := str(parte.get("forma", "caixa"))
+	var pos_a: Array = parte.get("pos", [0, 0, 0])
+	var pos := Vector3(float(pos_a[0]), float(pos_a[1]), float(pos_a[2]))
+	var mat := str(parte.get("mat", "pedra_mural"))
+	var nos: Array = []
+	match forma:
+		"caixa":
+			var t: Array = parte["tam"]
+			var mi := MeshInstance3D.new()
+			var bm := BoxMesh.new()
+			bm.size = Vector3(float(t[0]), float(t[1]), float(t[2]))
+			mi.mesh = bm
+			mi.material_override = _mat(str(_troca.get(mat, mat)))
+			mi.position = pos
+			raiz.add_child(mi)
+			nos.append(mi)
+		"cilindro":
+			var r: Array = parte["raio"]
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.bottom_radius = float(r[0])
+			cm.top_radius = float(r[1])
+			cm.height = float(parte["alt"])
+			cm.radial_segments = int(parte.get("lados", 10))
+			mi.mesh = cm
+			mi.material_override = _mat(str(_troca.get(mat, mat)))
+			mi.position = pos
+			raiz.add_child(mi)
+			nos.append(mi)
+		"telhado":
+			var t: Array = parte["tam"]
+			var lx := float(t[0])
+			var lz := float(t[1])
+			var base_y := float(parte["base_y"])
+			var ang := deg_to_rad(30.0)
+			var meia := lz * 0.5
+			var subida := tan(ang) * meia
+			var laje := meia / cos(ang) + 0.4
+			for lado in [-1.0, 1.0]:
+				var mi := MeshInstance3D.new()
+				var bm := BoxMesh.new()
+				bm.size = Vector3(lx + 0.6, 0.18, laje)
+				mi.mesh = bm
+				mi.material_override = _mat(str(_troca.get(mat, mat)))
+				mi.position = Vector3(0, base_y + subida * 0.5, lado * meia * 0.5)
+				mi.rotation_degrees.x = lado * 30.0
+				raiz.add_child(mi)
+				nos.append(mi)
+			var cume := MeshInstance3D.new()
+			var cb := BoxMesh.new()
+			cb.size = Vector3(lx + 0.7, 0.2, 0.34)
+			cume.mesh = cb
+			cume.material_override = _mat("bronze")
+			cume.position = Vector3(0, base_y + subida + 0.05, 0)
+			raiz.add_child(cume)
+			nos.append(cume)
+		"copa":
+			var raio := float(parte.get("raio", 1.7))
+			for k in range(4):
+				var a := k * 1.7
+				var mi := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				var rr := raio * (0.72 if k == 0 else 0.52)
+				sm.radius = rr
+				sm.height = rr * 2.0
+				sm.radial_segments = 12
+				sm.rings = 7
+				mi.mesh = sm
+				mi.material_override = _mat(str(_troca.get(mat, mat)))
+				mi.position = pos + Vector3(cos(a) * raio * 0.42, 0.35 if k == 0 else 0.0, sin(a) * raio * 0.42)
+				mi.scale = Vector3(1.12, 0.74, 1.12)
+				raiz.add_child(mi)
+				nos.append(mi)
+		"moita":
+			var t: Array = parte["tam"]
+			var l := float(t[0])
+			var p := float(t[1])
+			for k in range(7):
+				var a := k * 0.95
+				var raio := minf(l, p) * (0.34 + 0.1 * sin(k * 2.7))
+				var mi := MeshInstance3D.new()
+				var sm := SphereMesh.new()
+				sm.radius = raio
+				sm.height = raio * 1.25
+				sm.radial_segments = 10
+				sm.rings = 5
+				mi.mesh = sm
+				mi.material_override = _mat("moita_clara" if k % 3 == 0 else "moita")
+				mi.position = Vector3(cos(a) * l * 0.26, 0.42 + 0.08 * sin(k * 1.9), sin(a) * p * 0.24)
+				mi.scale = Vector3(1.15, 0.78, 1.15)
+				raiz.add_child(mi)
+				nos.append(mi)
+		"chama":
+			var mi := MeshInstance3D.new()
+			var cm := CylinderMesh.new()
+			cm.top_radius = 0.02
+			cm.bottom_radius = 0.22
+			cm.height = 0.7
+			cm.radial_segments = 8
+			mi.mesh = cm
+			mi.material_override = _mat("lampada")
+			mi.position = pos
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raiz.add_child(mi)
+			nos.append(mi)
+		"estandarte":
+			var mi := MeshInstance3D.new()
+			var quad := QuadMesh.new()
+			quad.size = Vector2(0.72, 1.4)
+			mi.mesh = quad
+			mi.material_override = _mat("estandarte_ilha")
+			mi.position = pos - Vector3(0, 0.72, 0)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			raiz.add_child(mi)
+			nos.append(mi)
+		_:
+			push_warning("Mapa modular: forma desconhecida '%s'" % forma)
+	custo_malhas += nos.size()
+	return nos
+
+
+# materiais próprios do kit (o resto vem da Ilha)
+func _mat(kind: String) -> StandardMaterial3D:
+	if TEX_TERRENO.has(kind) and not _mats.has(kind):
+		var tt: Array = TEX_TERRENO[kind]
+		if _tem_textura_terreno(kind):
+			var mt := _mat_textura(tt[0], tt[1], Color(1, 1, 1))
+			mt.next_pass = _zona_superficie()
+			if MODO_VIVO.has(kind):
+				# ambiência: passe somado (água, lava, gelo) antes da cor da zona
+				var vivo := ShaderMaterial.new()
+				vivo.shader = load("res://shaders/terreno_vivo.gdshader")
+				vivo.set_shader_parameter("tex", load("res://assets/arena3d/%s.png" % tt[0]))
+				vivo.set_shader_parameter("escala", float(tt[1]))
+				vivo.set_shader_parameter("modo", int(MODO_VIVO[kind]))
+				vivo.next_pass = _zona_superficie()
+				mt.next_pass = vivo
+				materiais_vivos[kind] = vivo
+			_mats[kind] = mt
+		elif tt[2] != "":
+			return super._mat(tt[2])   # sem o arquivo: material de antes
+	if kind == "agua_kit" and not _mats.has(kind):
+		# água de canal legível de cima: azul-esverdeado médio, contraste claro com a pedra
+		# e com o abismo (que é quase preto); brilho baixo para não virar cor de interface
+		var m := StandardMaterial3D.new()
+		m.albedo_color = Color(0.06, 0.24, 0.36)
+		m.roughness = 0.85
+		m.metallic = 0.0
+		m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+		m.emission_enabled = true
+		m.emission = Color(0.05, 0.16, 0.22)
+		m.next_pass = _zona_superficie()
+		_mats[kind] = m
+	if TEX_OPCIONAIS.has(kind):
+		# cache próprio ("tex_<material>"): o material liso de reserva (ex.: copa_ilha da grama
+		# sem textura) não pode tapar a versão com textura
+		var ck := "tex_" + kind
+		var t: Array = TEX_OPCIONAIS[kind]
+		if not _mats.has(ck) and ResourceLoader.exists("res://assets/arena3d/%s.png" % t[0]):
+			var mm := _mat_textura(t[0], t[1], t[2])
+			mm.metallic = t[3]
+			mm.roughness = t[4]
+			mm.next_pass = _zona_superficie()
+			_mats[ck] = mm
+		if _mats.has(ck):
+			return _mats[ck]
+	return super._mat(kind)
+
+
+# vazio em volta: abismo escuro e véu de nuvem lá embaixo. Sem a saia quadrada da Ilha:
+# aqui o penhasco é célula a célula (_terreno_visual), seguindo a borda redonda.
+func _nuvens_e_poeira() -> void:
+	_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
+	var mi := MeshInstance3D.new()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(300.0, 220.0)
+	mi.mesh = plano
+	var nm := StandardMaterial3D.new()
+	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	nm.albedo_texture = _tex_nuvens()
+	nm.albedo_color = Color(0.55, 0.5, 0.75, 0.35)
+	nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mi.material_override = nm
+	mi.position = Vector3(0.0, -7.0, 0.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+# ------------------------------------------------------------------ fade por peça
+# A peça some quando tapa o herói visto da câmera (ao sul, inclinada): o herói em z_h fica
+# escondido se a face sul da peça (z1) estiver ao sul dele e a peça for alta o bastante:
+# z1 - z_h < altura / tan(inclinação).
+# Como fica transparente: enquanto some, cada malha da peça usa uma cópia transparente do
+# próprio material (alfa de verdade, que o renderer Compatibility desenha; o ALPHA_HASH e o
+# GeometryInstance3D.transparency não apareceram no llvmpipe). Voltando ao normal, a malha
+# volta ao material opaco compartilhado (sombra e custo de antes).
+func atualizar_fade(pos: Vector2, dt: float) -> void:
+	super.atualizar_fade(pos, dt)
+	for f in _fade_kit:
+		var antes := float(f["alfa"])
+		var alfa := lerpf(antes, 0.22 if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
+		if alfa > 0.985:
+			alfa = 1.0
+		f["alfa"] = alfa
+		if alfa == antes:
+			continue
+		for no in f["nos"]:
+			_aplicar_alfa(no as MeshInstance3D, alfa)
+
+
+func _aplicar_alfa(mi: MeshInstance3D, alfa: float) -> void:
+	# guarda os materiais opacos (override do nó ou de cada superfície) e troca por cópias
+	# transparentes enquanto a peça some; volta aos opacos compartilhados quando reaparece
+	var n_sup := mi.mesh.get_surface_count() if mi.mesh != null else 0
+	if alfa >= 1.0:
+		if mi.has_meta("mat_opaco"):
+			var op: Array = mi.get_meta("mat_opaco")
+			mi.material_override = op[0]
+			for i in range(n_sup):
+				mi.set_surface_override_material(i, op[i + 1])
+			mi.remove_meta("mat_opaco")
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		return
+	if not mi.has_meta("mat_opaco"):
+		var op: Array = [mi.material_override]
+		for i in range(n_sup):
+			op.append(mi.get_surface_override_material(i))
+		mi.set_meta("mat_opaco", op)
+		if not mi.has_meta("mat_fade"):
+			var tr: Array = []
+			for m in op:
+				tr.append(_copia_transparente(m))
+			mi.set_meta("mat_fade", tr)
+		var tr2: Array = mi.get_meta("mat_fade")
+		mi.material_override = tr2[0]
+		for i in range(n_sup):
+			mi.set_surface_override_material(i, tr2[i + 1])
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in mi.get_meta("mat_fade"):
+		var sm := m as StandardMaterial3D
+		if sm == null:
+			continue
+		sm.albedo_color.a = alfa
+		if sm.next_pass is ShaderMaterial:
+			(sm.next_pass as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
+
+
+func _copia_transparente(m: Material) -> Material:
+	var sm := m as StandardMaterial3D
+	if sm == null:
+		return m
+	var t := sm.duplicate() as StandardMaterial3D
+	t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	if t.next_pass != null:
+		t.next_pass = t.next_pass.duplicate()
+	return t
+
+
+func alfa_de(no: Node) -> float:
+	var mi := no as MeshInstance3D
+	if mi == null or not mi.has_meta("mat_fade") or not mi.has_meta("mat_opaco"):
+		return 1.0
+	for m in mi.get_meta("mat_fade"):
+		if m is StandardMaterial3D:
+			return (m as StandardMaterial3D).albedo_color.a
+	return 1.0
+
+
+func tapa(f: Dictionary, pos: Vector2) -> bool:
+	var r: Rect2 = f["rect"]
+	if pos.x < r.position.x - 0.9 or pos.x > r.end.x + 0.9:
+		return false
+	if r.grow(0.6).has_point(pos):
+		return true
+	var sombra: float = float(f["alt"]) / maxf(0.2, _tan_camera)
+	return pos.y < r.position.y and r.position.y - pos.y < sombra + 0.6
+
+
+func fade_kit() -> Array:
+	return _fade_kit
+
+
+# true se a textura do lote 2 desse material de terreno existe em assets/arena3d/
+func _tem_textura_terreno(kind: String) -> bool:
+	return TEX_TERRENO.has(kind) and ResourceLoader.exists("res://assets/arena3d/%s.png" % TEX_TERRENO[kind][0])
+
+
+# ------------------------------------------------------------------ quadrantes temáticos
+# A geometria continua espelhada em x (justiça entre os times); o tema muda só o desenho.
+func _mat_celula(c: String, p: Vector2) -> String:
+	var base := str(kit["terreno"][c].get("mat", "marmore_ilha"))
+	if c == ",":
+		return "gelo_kit" if p.x > 0.0 else base
+	if c == ";":
+		return "lava_kit" if p.x > 0.0 else "areia_kit"
+	return base
+
+
+var _troca: Dictionary = {}
+var materiais_vivos := {}        # agua_kit / lava_kit / gelo_kit -> ShaderMaterial (ambiente_arena.gd)
+var mat_contato: ShaderMaterial  # sombras de contato das peças (ambiente_arena.gd)
+
+
+func _troca_tema(x: float, z: float) -> Dictionary:
+	if x > 17.0 and z < -17.0:   # gelo
+		return {"moita": "moita_gelo", "moita_clara": "moita_gelo", "copa_ilha": "copa_gelo"}
+	if x > 17.0 and z > 17.0:    # lava: casas de basalto
+		return {"arenito": "basalto"}
+	return {}
+
+
+# ------------------------------------------------------------------ anel externo (só desenho)
+# Plataformas mais baixas em volta da ilha, construções do kit em escala maior, ilhas
+# flutuantes e cachoeiras. Nada disto entra em sólidos, instâncias, fade nem sombra:
+# não muda colisão, spawns nem rotas, e o sul é baixo para não tapar o combate.
+func _cenario() -> void:
+	var cen: Dictionary = layout.get("cenario", {})
+	if cen.is_empty():
+		return
+	for p in cen.get("plataformas", []):
+		var y := float(p[4])
+		var topo := _caixa_kit(Vector3(float(p[2]), 0.4, float(p[3])), Vector3(float(p[0]), y - 0.2, float(p[1])), str(p[5]))
+		var rocha := _caixa_kit(Vector3(float(p[2]) - 0.6, 7.0, float(p[3]) - 0.6), Vector3(float(p[0]), y - 3.9, float(p[1])), "penhasco_kit")
+		for mi in [topo, rocha]:
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for d in cen.get("pecas", []):
+		var id := str(d[0])
+		var peca: Dictionary = kit["pecas"].get(id, {})
+		if peca.is_empty():
+			continue
+		_troca = _troca_cenario(id)
+		if id == "arvore":
+			_troca["madeira"] = "tronco_kit"
+		var raiz := Node3D.new()
+		raiz.position = Vector3(float(d[1]), float(d[4]), float(d[2]))
+		raiz.rotation_degrees.y = -float(d[3])
+		raiz.scale = Vector3.ONE * float(d[5])
+		add_child(raiz)
+		var nos: Array = []
+		if peca.has("modelo"):
+			nos.append_array(_instanciar_modelo(str(peca["modelo"]), raiz))
+		for parte in peca.get("partes", []):
+			nos.append_array(_parte(parte, raiz))
+		for no in nos:
+			if no is GeometryInstance3D:
+				(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_troca = {}
+	for il in cen.get("ilhas", []):
+		_ilha_flutuante(float(il[0]), float(il[1]), float(il[2]), float(il[3]))
+	for c in cen.get("cachoeiras", []):
+		_cachoeira(float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5]))
+
+
+func _troca_cenario(id: String) -> Dictionary:
+	if id in ["casa_grande", "torre_mirante", "arco_portao", "pilar", "muro_alto_4"]:
+		return {"arenito": "templo_kit", "pedra_mural": "templo_kit", "pedra_mural_escura": "templo_kit", "torre_mirante": "templo_kit", "estandarte_ilha": "tecido_kit"}
+	if id == "casa_pequena":
+		return {"arenito": "fachada_kit"}
+	return {}
+
+
+func _ilha_flutuante(x: float, y: float, z: float, r: float) -> void:
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r * 0.15
+	cm.height = r * 1.4
+	cm.radial_segments = 9
+	cone.mesh = cm
+	cone.material_override = _mat("penhasco_kit")
+	cone.position = Vector3(x, y - r * 0.7, z)
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cone)
+	var topo := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = r * 0.98
+	tm.bottom_radius = r
+	tm.height = 0.35
+	tm.radial_segments = 9
+	topo.mesh = tm
+	topo.material_override = _mat("grama_kit")
+	topo.position = Vector3(x, y + 0.17, z)
+	topo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(topo)
+	custo_malhas += 2
+	# uma árvore ou um pilar em cima, para ler como ruína habitada
+	var id := "arvore" if int(absf(x * 3.0 + z)) % 3 != 0 else "pilar"
+	var raiz := Node3D.new()
+	raiz.position = Vector3(x + r * 0.2, y + 0.3, z - r * 0.15)
+	raiz.scale = Vector3.ONE * clampf(r / 4.0, 1.0, 2.0)
+	add_child(raiz)
+	_troca = {"madeira": "tronco_kit"}
+	for mi in _instanciar_modelo(str(kit["pecas"][id]["modelo"]), raiz):
+		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_troca = {}
+
+
+func _cachoeira(x: float, y_topo: float, z: float, largura: float, altura: float, rot_y: float) -> void:
+	if not _mats.has("cascata"):
+		var m := StandardMaterial3D.new()
+		var caminho := "res://assets/arena3d/%s.png" % TEX_CASCATA
+		if ResourceLoader.exists(caminho):
+			m.albedo_texture = load(caminho)
+			m.uv1_scale = Vector3(1.0, 3.0, 1.0)
+		m.albedo_color = Color(0.85, 1.0, 1.0, 0.85)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats["cascata"] = m
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(largura, altura)
+	mi.mesh = q
+	mi.material_override = _mats["cascata"]
+	mi.position = Vector3(x, y_topo - altura * 0.5, z)
+	mi.rotation_degrees.y = rot_y
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# espuma no pé (névoa clara) some no véu de nuvens
+	var esp := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = largura * 0.6
+	sm.height = largura * 0.5
+	esp.mesh = sm
+	var em := StandardMaterial3D.new()
+	em.albedo_color = Color(0.9, 0.97, 1.0, 0.5)
+	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	esp.material_override = em
+	esp.position = Vector3(x, y_topo - altura, z)
+	esp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(esp)
+	custo_malhas += 2
+
+
+# sombra de contato falsa: um quadrado macio sob cada peça que tem corpo (ambiência)
+func _sombras_contato() -> void:
+	var rects: Array = []
+	for inst in instancias:
+		if float(inst["alt"]) < 0.3:
+			continue
+		for r in inst["rects"]:
+			rects.append((r as Rect2).grow(0.45))
+	if rects.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1, 1)
+	mm.mesh = pm
+	mm.instance_count = rects.size()
+	for k in range(rects.size()):
+		var r: Rect2 = rects[k]
+		var c := r.get_center()
+		mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)), Vector3(c.x, 0.025, c.y)))
+		mm.set_instance_custom_data(k, Color(r.size.x, r.size.y, 0, 0))
+	mat_contato = ShaderMaterial.new()
+	mat_contato.shader = load("res://shaders/contato_kit.gdshader")
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "SombrasContato"
+	mi.multimesh = mm
+	mi.material_override = mat_contato
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	custo_malhas += 1

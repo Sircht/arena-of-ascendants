@@ -1,6 +1,12 @@
-# Mapa base 3D — Ilha-Templo v2 (padrão) e Cidade-templo de Pedraluz
+# Mapa base 3D — Ilha-Templo v2 (padrão), Arena dos Anéis e Cidade-templo de Pedraluz
 
-**Mapa padrão: Ilha-Templo v2** (`mapa_ilha.gd`, 66 × 54 m), feita para jogar
+**Mapa padrão: Arena dos Anéis** (desde 14/12/2026), montada só com o kit modular
+(`mapa_modular.gd`, layout em `data/mapas3d/arena_definitiva.json`, peças em
+`data/mapas3d/kit_modular.json`). A **Ilha-Templo v2** (`mapa_ilha.gd`, build-60) abre com `-- --ilha`. Tudo sobre ela, topologia, catálogo do
+kit, como editar e o QC, está em [MAPA_DEFINITIVO.md](MAPA_DEFINITIVO.md). Para a Pedraluz,
+`-- --pedraluz`.
+
+**Ilha-Templo v2** (`mapa_ilha.gd`, 66 × 54 m), feita para jogar
 como os mapas do BAPBAP do reel de referência: ilha com borda caindo no vazio,
 dois canais com 3 pontes cada (pontes desencontradas, sem corredor reto),
 Santuário no centro com a Fonte Rúnica e 4 biomas com papéis diferentes:

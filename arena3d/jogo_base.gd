@@ -10,6 +10,7 @@ const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
+const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera decidida por Christopher em 13/12/2026: 75 graus mesmo. Para o
@@ -26,13 +27,16 @@ const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está lo
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
+const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
+var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
+var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
 var sim
 var _partida_do_menu := false   # veio do hub (ASCENSÃO 3D): ao acabar, volta para o hub
 var _voltando := false
@@ -90,6 +94,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
+# Qual mapa abre: padrão = Arena dos Anéis (mapa_modular.gd, decisão do Christopher em 14/12);
+# "-- --ilha" = Ilha-Templo v2 da build-60; "-- --pedraluz" = cidade antiga. "-- --aneis" continua
+# aceito. Para voltar a Ilha como padrão, troque o return final por MAPA_ILHA.new().
+static func criar_mapa(args: PackedStringArray):
+	if "--pedraluz" in args:
+		return MAPA.new()
+	if "--ilha" in args:
+		return MAPA_ILHA.new()
+	return MAPA_MODULAR.new()
+
+
 func _ready() -> void:
 	_loading_inicio = Time.get_ticks_msec()
 	if Engine.has_meta("arena3d_partida"):
@@ -129,7 +144,8 @@ func _carregar_ascensao() -> void:
 	var t := Time.get_ticks_msec()
 	_etapa("Construindo o mapa", 0)
 	await _aguardar_frames(1)
-	mapa = (MAPA if "--pedraluz" in OS.get_cmdline_user_args() else MAPA_ILHA).new()
+	mapa = criar_mapa(OS.get_cmdline_user_args())
+	_tem_mirante = mapa.has_method("revela_mirante")
 	add_child(mapa)
 	if mapa.has_method("construir_async"):
 		await mapa.construir_async()
@@ -141,6 +157,10 @@ func _carregar_ascensao() -> void:
 	cam.size = _cam_num("largura_m", LARGURA_CAMERA)
 	cam.far = 220.0
 	add_child(cam)
+	# ambiência (grade, vinheta, fog, sol, água/lava/gelo, poeira); F10 abre os sliders
+	ambiente = AMBIENTE.new()
+	add_child(ambiente)
+	ambiente.montar(mapa, cam)
 	for i in range(12):
 		var b := _criar_corpo()
 		b.visible = false
@@ -161,6 +181,8 @@ func _carregar_ascensao() -> void:
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
+	if mapa.has_method("spawns_de_time"):
+		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
@@ -270,7 +292,7 @@ func _preaquecer_renderizacao() -> void:
 	var aquecedores: Array = []
 	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
 	# atrás da loading opaca, para compilar antes do primeiro uso.
-	for caminho in ["res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
+	for caminho in ["res://shaders/terreno_vivo.gdshader", "res://shaders/contato_kit.gdshader", "res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
 		if not ResourceLoader.exists(caminho):
 			continue
 		var mi := MeshInstance3D.new()
@@ -287,6 +309,16 @@ func _preaquecer_renderizacao() -> void:
 	await _aguardar_frames(4)
 	for mi in aquecedores:
 		mi.queue_free()
+	# Arena dos Anéis: passa a câmera pelos quadrantes (água, lava, gelo, anel externo e
+	# cachoeiras) atrás da loading, para o terreno vivo e a ambiência compilarem agora
+	if mapa != null and "materiais_vivos" in mapa and not mapa.materiais_vivos.is_empty():
+		var volta := cam.global_transform
+		var pr := deg_to_rad(_cam_num("inclinacao_graus", INCLINACAO))
+		for a in [Vector3(-26, 0, -26), Vector3(26, 0, -26), Vector3(-26, 0, 26), Vector3(26, 0, 26), Vector3(0, 0, 28), Vector3(0, 0, -40)]:
+			cam.position = a + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
+			cam.look_at(a, Vector3.UP)
+			await RenderingServer.frame_post_draw
+		cam.global_transform = volta
 
 
 func _validar_spawn_rede() -> String:
@@ -395,6 +427,8 @@ func _time_enxerga(time: int, o) -> bool:
 		var d := de.distance_to(alvo)
 		if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(de, alvo)):
 			return true
+		if _tem_mirante and mapa.revela_mirante(de, alvo):
+			return true   # mecânica do Mirante (mapa modular): vê por cima das paredes
 	return false
 
 
@@ -450,7 +484,8 @@ func _passo_fog() -> void:
 			var visivel := false
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
-				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)):
+				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
+						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
 					visivel = true
 					break
 			if visivel:
