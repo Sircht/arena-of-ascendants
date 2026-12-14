@@ -66,8 +66,16 @@ func pedir_imagem(url: String) -> Texture2D:
 
 ## Release mais nova do repositório (dicionário do GitHub com tag_name e assets).
 ## api: endereço da API (github.api no launcher.json; muda só para testar com servidor local).
+## Hoje ela só traz o instalador para o jogador; serve de reserva se o canal interno falhar.
 func release_mais_nova(repositorio: String, api := "https://api.github.com") -> Dictionary:
 	return await pedir_json("%s/repos/%s/releases/latest" % [api.trim_suffix("/"), repositorio])
+
+
+## Pré-release interna de tag fixa (github.tag_atualizacao no launcher.json): é dela que o
+## launcher baixa o jogo, o manifesto e a atualização dele mesmo. Pré-release não vira
+## "Latest", então a Release pública fica só com o ArenaOfAscendants-Setup.exe.
+func release_por_tag(repositorio: String, tag: String, api := "https://api.github.com") -> Dictionary:
+	return await pedir_json("%s/repos/%s/releases/tags/%s" % [api.trim_suffix("/"), repositorio, tag.uri_encode()])
 
 
 static func erro_http(resultado: int) -> String:

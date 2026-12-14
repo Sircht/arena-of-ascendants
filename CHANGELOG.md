@@ -4,6 +4,18 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (Release pública só com o instalador)
+
+- O jogador passa a ver um download só na Release pública mais nova:
+  `ArenaOfAscendants-Setup.exe`. Os arquivos que o launcher baixa sozinho (zip do jogo, zip
+  do launcher, versão do launcher e `manifesto.json`) moram na pré-release interna de tag
+  fixa `atualizacao`, com um `atualizacao.json` dizendo a build; o canal fica configurável
+  em `launcher/app/config/launcher.json` > `github`, e sem resposta dele o launcher tenta a
+  Release pública como antes.
+- Transição sem órfão: a primeira build do desenho novo ainda traz os arquivos internos na
+  Release pública, para o launcher antigo já instalado se atualizar uma vez e passar ao
+  canal interno. Quem perder a transição instala o Setup por cima, sem perder saves.
+
 ## 2026-12-14 (buffs 3D flutuantes)
 
 - Buffs do mapa em malha 3D na partida 3D, sem pedestal: chama vermelha para

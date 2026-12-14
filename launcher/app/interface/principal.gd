@@ -681,7 +681,7 @@ func _verificar() -> void:
 	_definir_estado(Estado.VERIFICANDO, T("procurando"))
 	versao_local = Instalacao.versao_instalada(pasta, cfg)
 	edicao = Instalacao.edicao_instalada(pasta, cfg) if prefs.ler("edicao") == "" else str(prefs.ler("edicao"))
-	var r: Dictionary = await rede.release_mais_nova(str(Config.valor(cfg, "github.repositorio", "")), str(Config.valor(cfg, "github.api", "https://api.github.com")))
+	var r: Dictionary = await _buscar_release()
 	online = r["ok"] and r["dados"] is Dictionary
 	release = r["dados"] if online else {}
 	_preencher_edicoes()
@@ -697,6 +697,28 @@ func _verificar() -> void:
 	if _args.has("reparar") and estado == Estado.PRONTO:
 		_args.erase("reparar")
 		_verificar_e_reparar()
+
+
+## Canal interno primeiro (pré-release de tag fixa, ver config/launcher.json > github):
+## dela vêm o zip do jogo, o manifesto e a auto-atualização do launcher, e a build de
+## verdade vem do atualizacao.json dela. Se ela não responder ou vier sem build, tenta a
+## Release pública mais nova, como o launcher antigo fazia (transição e reserva).
+func _buscar_release() -> Dictionary:
+	var repo := str(Config.valor(cfg, "github.repositorio", ""))
+	var api := str(Config.valor(cfg, "github.api", "https://api.github.com"))
+	var tag := str(Config.valor(cfg, "github.tag_atualizacao", ""))
+	if tag != "":
+		var r: Dictionary = await rede.release_por_tag(repo, tag, api)
+		if r["ok"] and r["dados"] is Dictionary:
+			var a := Versoes.asset(r["dados"], str(Config.valor(cfg, "github.asset_atualizacao", "atualizacao.json")))
+			if not a.is_empty():
+				var j: Dictionary = await rede.pedir_json(str(a["browser_download_url"]))
+				if j["ok"]:
+					var com_build := Versoes.aplicar_atualizacao(r["dados"], j["dados"])
+					if not com_build.is_empty():
+						r["dados"] = com_build
+						return r
+	return await rede.release_mais_nova(repo, api)
 
 
 func _decidir_estado(erro_rede := "") -> void:

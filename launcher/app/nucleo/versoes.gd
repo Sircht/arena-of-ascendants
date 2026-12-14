@@ -19,7 +19,21 @@ static func precisa_atualizar(instalada: String, nova: String) -> bool:
 	return instalada.strip_edges() != nova.strip_edges()
 
 
-## Procura um asset pelo nome na resposta do GitHub (releases/latest).
+## A pré-release interna tem tag fixa ("atualizacao"); a build de verdade vem do
+## atualizacao.json dela ({"build": "build-80"}). Devolve a release com tag_name trocado
+## pela build, para o resto do launcher continuar igual. Sem build no JSON, devolve {}.
+static func aplicar_atualizacao(release: Dictionary, dados: Variant) -> Dictionary:
+	if not dados is Dictionary:
+		return {}
+	var build := str(dados.get("build", "")).strip_edges()
+	if build == "":
+		return {}
+	var copia := release.duplicate()
+	copia["tag_name"] = build
+	return copia
+
+
+## Procura um asset pelo nome na resposta do GitHub (canal interno ou releases/latest).
 static func asset(release: Dictionary, nome: String) -> Dictionary:
 	for a in release.get("assets", []):
 		if a is Dictionary and a.get("name", "") == nome:

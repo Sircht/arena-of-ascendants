@@ -37,7 +37,7 @@ func checar(ok: bool, msg: String) -> void:
 func testar_config() -> void:
 	var cfg := Config.ler_json("res://config/launcher.json")
 	checar(not cfg.is_empty(), "config/launcher.json não abre como JSON")
-	for chave in ["jogo.executavel", "github.repositorio", "github.api", "edicoes", "menu_lateral", "visual.fundo", "visual.logo"]:
+	for chave in ["jogo.executavel", "github.repositorio", "github.api", "github.tag_atualizacao", "github.asset_atualizacao", "github.asset_manifesto", "edicoes", "menu_lateral", "visual.fundo", "visual.logo"]:
 		checar(Config.valor(cfg, chave) != null, "launcher.json sem a chave " + chave)
 	for e in Config.valor(cfg, "edicoes", []):
 		checar(e.has("id") and e.has("asset"), "edição sem id/asset: " + str(e))
@@ -62,6 +62,14 @@ func testar_versoes() -> void:
 	checar(Versoes.tempo(125) == "2 min 5 s", "tempo(): " + Versoes.tempo(125))
 	var rel := {"assets": [{"name": "a.zip", "size": 3}]}
 	checar(Versoes.asset(rel, "a.zip").get("size") == 3 and Versoes.asset(rel, "b.zip").is_empty(), "asset()")
+	# canal interno: tag fixa vira a build do atualizacao.json, assets ficam os mesmos
+	var interna := {"tag_name": "atualizacao", "assets": [{"name": "atualizacao.json"}, {"name": "ArenaOfAscendants-windows.zip"}]}
+	var com_build := Versoes.aplicar_atualizacao(interna, {"build": "build-80"})
+	checar(com_build.get("tag_name") == "build-80" and com_build.get("assets", []).size() == 2, "aplicar_atualizacao trocou a build")
+	checar(interna.get("tag_name") == "atualizacao", "aplicar_atualizacao não pode mexer no original")
+	checar(Versoes.aplicar_atualizacao(interna, {}).is_empty(), "sem build no atualizacao.json deveria devolver vazio")
+	checar(Versoes.aplicar_atualizacao(interna, null).is_empty(), "atualizacao.json inválido deveria devolver vazio")
+	checar(Versoes.precisa_atualizar("build-79", com_build.get("tag_name", "")), "build-79 deveria atualizar para a do canal interno")
 
 
 func testar_changelog() -> void:

@@ -17,7 +17,7 @@ descompacte numa pasta e abra o `Arena of Ascendants Launcher.exe`. Ele baixa o 
 
 - **Configurações** (engrenagem): idioma (português/inglês), o que fazer quando o jogo abrir,
   baixar atualizações sozinho, **Verificar e reparar arquivos** (confere tamanho e SHA-256 com o
-  `manifesto.json` da Release), abrir a pasta do jogo e, se instalado, **Desinstalar**.
+  `manifesto.json` do canal interno de atualização), abrir a pasta do jogo e, se instalado, **Desinstalar**.
   No modo portátil também dá para trocar a pasta.
 - Instalado, o launcher atualiza e repara **dentro da pasta instalada** (o instalador dá permissão
   de escrita só nessa pasta). Saves e preferências ficam fora dela, em `%APPDATA%`.
@@ -74,6 +74,14 @@ godot --path launcher/app -- --pasta=C:/Jogos/Arena              # outra pasta d
 - Gera o `manifesto.json` (tamanho e SHA-256 do .exe e do .pck do jogo), que vai dentro do zip
   do jogo e como asset da Release.
 - Etapa `instalador` (Windows): compila `instalador/ArenaOfAscendants.iss` com o Inno Setup.
-- Etapa `publicar` (só na `main`): assets `ArenaOfAscendants-Setup.exe`, `ArenaOfAscendants-windows.zip`,
-  `ArenaLauncher-portatil.zip` (nome antigo mantido pelo link fixo), `ArenaOfAscendants-Launcher-versao.txt`
-  e `manifesto.json`.
+- Etapa `publicar` (só na `main`): primeiro atualiza a pré-release interna de tag fixa
+  `atualizacao` com `ArenaOfAscendants-windows.zip`, `ArenaLauncher-portatil.zip`,
+  `ArenaOfAscendants-Launcher-versao.txt`, `manifesto.json` e `atualizacao.json` (a build que
+  ela carrega, sobe por último). É dela que o launcher baixa jogo, manifesto e a si mesmo
+  (config em `config/launcher.json` > `github`; sem resposta dela, ele tenta a Release
+  pública, como antes). Depois publica a Release pública `build-N` como Latest, só com
+  `ArenaOfAscendants-Setup.exe` para o jogador. A primeira build desse desenho ainda trouxe
+  os arquivos internos na Release pública, para o launcher antigo se atualizar uma vez.
+  Pré-release não vira Latest, mas continua visível na lista de Releases, com o título
+  avisando que não é para baixar na mão. O GitHub também mostra o código-fonte automático
+  (Source code zip/tar.gz) em toda Release pública e não deixa esconder isso.
