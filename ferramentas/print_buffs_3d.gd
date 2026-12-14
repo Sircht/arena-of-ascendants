@@ -89,6 +89,14 @@ func _corpos(dt: float) -> void:
 			cena._sincronizar_corpo(cena.corpos[i], sim.P[i], dt)
 
 
+# Gira os símbolos acesos para a câmera no quadro da foto. Sem isso a foto
+# pode pegar asas e cruz de perfil, finas, e não prova o desenho.
+func _de_frente(angulo: float) -> void:
+	for pt in cena.buffs3d.pontos:
+		for k in pt["simbolos"]:
+			(pt["simbolos"][k] as Node3D).rotation.y = angulo
+
+
 func _salvar(nome: String) -> void:
 	var img := root.get_texture().get_image()
 	img.save_png(out.path_join(nome))
@@ -115,9 +123,11 @@ func _process(dt: float) -> bool:
 		0:   # os 3 tipos lado a lado, câmera do jogo
 			if espera == 1:
 				_por_buffs([["dano", true, 0.0, PERTO[0]], ["vel", true, 0.0, PERTO[1]], ["regen", true, 0.0, PERTO[2]]])
-				_camera(Vector2(-4.6, 6.6), -1.0, -1.0, Vector2(5, 0))
+				_camera(Vector2(0.6, 10.8), 15.0, -1.0, Vector2(0, -5))
 			_corpos(dt)
 			b3.atualizar(sim, dt)
+			if espera == 39:
+				_de_frente(0.35)
 			sim.queue_redraw()
 			if espera == 40:
 				_salvar("buffs_tres.png")
@@ -132,6 +142,8 @@ func _process(dt: float) -> bool:
 				_camera(LOOT + Vector2(2.2, -0.4), 7.0, -1.0, Vector2(-4, 0.3))
 			_corpos(dt)
 			b3.atualizar(sim, dt)
+			if espera == 24:
+				_de_frente(0.3)
 			sim.queue_redraw()
 			if espera == 25:
 				_salvar("buffs_perto_%s.png" % tipo)
