@@ -13,6 +13,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
+  │     └── interface/tela_login.gd  login modular: peças em assets/interface/login/, números em data/login_layout.json, textos em data/textos_login.json
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
   └── data/*.json            todos os números e conteúdos
 ```

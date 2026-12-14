@@ -1,0 +1,74 @@
+{
+  "explicacao": "Posicao e tamanho de cada peca da tela de login, em pixels de uma tela 1920x1080 (a tela real e escalada sem distorcer). Mudar numero aqui move ou redimensiona a peca, sem codigo e sem IA. x e y = canto de cima a esquerda da peca. largura = largura na tela; altura so nas pecas esticadas pelo meio (campos e botoes), as outras seguem a proporcao do PNG. ancora = de qual canto da tela a peca se mede (centro, superior_direito, inferior_esquerdo, inferior_direito). Os PNGs ficam em assets/interface/login/.",
+
+  "pasta": "res://assets/interface/login/",
+  "fontes": {
+    "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
+    "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf"
+  },
+  "cores": {
+    "texto_campo": "#2b2216",
+    "dica_campo": "#7d6c54",
+    "texto_claro": "#f4e6c4",
+    "titulo": "#f6dfa6",
+    "texto_botao_principal": "#3a2408",
+    "texto_botao_secundario": "#f4e6c4",
+    "link": "#f6dfa6",
+    "frase": "#bcd6ff",
+    "versao": "#c9d3e8",
+    "erro": "#ff9b8a",
+    "sucesso": "#9dffb0",
+    "linha_divisoria": "#d9b45f"
+  },
+  "estados_botao": {
+    "explicacao": "Passar o mouse, apertar e desativado usam o mesmo PNG: so muda brilho e escala.",
+    "hover_brilho": 1.15,
+    "hover_escala": 1.03,
+    "apertado_brilho": 0.85,
+    "apertado_escala": 0.97,
+    "desativado_brilho": 0.6,
+    "desativado_opacidade": 0.7
+  },
+  "entrar_automatico_espera_s": 1.5,
+  "voltar_fechar_jogo_janela_s": 3.0,
+
+  "fundo": { "arquivo": "fundo.png", "x": 0, "y": 0, "largura": 1920, "visivel": true, "cobrir_tela": true },
+  "estandarte": { "arquivo": "estandarte.png", "x": 600, "y": -14, "largura": 660, "visivel": true },
+  "logo": { "arquivo": "logo.png", "x": 712, "y": 196, "largura": 436, "visivel": true },
+  "linha_logo": { "x": 768, "y": 382, "largura": 324, "visivel": true },
+  "gema": { "arquivo": "gema.png", "x": 922, "y": 370, "largura": 16, "visivel": true },
+  "titulo": { "x": 930, "y": 420, "tamanho": 34, "visivel": true },
+  "mensagem": { "x": 930, "y": 460, "largura": 420, "tamanho": 19, "visivel": true },
+
+  "campo_email": { "arquivo": "campo.png", "x": 735, "y": 490, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
+  "campo_senha": { "arquivo": "campo.png", "x": 735, "y": 566, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
+  "formulario": {
+    "explicacao": "Campos das telas Criar conta, Esqueci a senha e Vincular e-mail: um embaixo do outro.",
+    "arquivo": "campo.png", "x": 735, "y": 494, "largura": 390, "altura": 52, "espaco": 62, "tamanho_texto": 22
+  },
+  "icones_campos": {
+    "explicacao": "Icone no comeco de cada campo e o olhinho da senha. largura em pixels da tela 1920x1080.",
+    "email": { "arquivo": "icone-email.png", "largura": 30 },
+    "senha": { "arquivo": "icone-cadeado.png", "largura": 20 },
+    "nome": { "arquivo": "mascote.png", "largura": 30 },
+    "olho": { "arquivo": "icone-olho.png", "largura": 32 },
+    "margem_esquerda": 22,
+    "margem_texto": 64
+  },
+
+  "check_lembrar": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 740, "y": 646, "largura": 26, "tamanho_texto": 20, "visivel": true },
+  "check_automatico": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 740, "y": 688, "largura": 26, "tamanho_texto": 20, "visivel": true },
+  "botao_esqueci": { "arquivo": "botao-secundario.png", "x": 958, "y": 642, "largura": 168, "altura": 44, "tamanho_texto": 19, "visivel": true },
+  "botao_voltar": { "arquivo": "botao-voltar.png", "x": 744, "y": 748, "largura": 60, "visivel": true },
+  "botao_entrar": { "arquivo": "botao-principal.png", "x": 900, "y": 750, "largura": 226, "altura": 56, "tamanho_texto": 22, "visivel": true },
+  "link_criar_conta": { "x": 930, "y": 832, "tamanho": 19, "visivel": true },
+  "mascote": { "arquivo": "mascote.png", "x": 868, "y": 846, "largura": 124, "visivel": true },
+  "frase": { "x": 930, "y": 1056, "tamanho": 22, "visivel": true },
+
+  "painel_canto": { "x": 1726, "y": 14, "largura": 182, "altura": 46, "opacidade": 0.55, "ancora": "superior_direito", "visivel": true },
+  "bandeira_pt": { "arquivo": "bandeira-pt.png", "x": 1742, "y": 22, "largura": 42, "ancora": "superior_direito", "visivel": true },
+  "bandeira_en": { "arquivo": "bandeira-en.png", "x": 1796, "y": 22, "largura": 42, "ancora": "superior_direito", "visivel": true },
+  "icone_configuracoes": { "arquivo": "icone-configuracoes.png", "x": 1852, "y": 18, "largura": 38, "ancora": "superior_direito", "visivel": true },
+  "versao": { "x": 16, "y": 1062, "tamanho": 18, "ancora": "inferior_esquerdo", "visivel": true },
+  "logo_estudio": { "arquivo": "logo-estudio.png", "x": 1724, "y": 1012, "largura": 170, "opacidade": 0.75, "ancora": "inferior_direito", "visivel": true }
+}

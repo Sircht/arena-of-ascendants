@@ -19,10 +19,9 @@ func _initialize() -> void:
 	root.add_child(g)
 	Engine.time_scale = 6.0
 	passos = [
-		func(): IDIOMA.definir("en"); IDIOMA.anotar_faltando = true; g.state = "login"; g.auth_mode = "login",
-		func(): g.auth_mode = "register"; g.login_msg = "Esse nome já está em uso. Escolha outro.",
-		func(): g.auth_mode = "reset"; g.login_msg = "",
-		func(): g.auth_mode = "login"; g.UIPA.open(g); g.pause_page = "config",
+		# a tela de login tem os próprios textos em PT e EN (data/textos_login.json, conferidos em teste_tela_login.gd)
+		func(): IDIOMA.definir("en"); IDIOMA.anotar_faltando = true; g.state = "login",
+		func(): g.UIPA.open(g); g.pause_page = "config",
 		func(): g.pause_page = "teclas",
 		func(): g.UIPA.close(g); g.acc_name = "Teste"; g.go_hub(); g.hub_tab = "jogar",
 		func(): g.hub_tab = "perfil",
