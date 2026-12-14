@@ -72,6 +72,9 @@ try {
     # a tag da Release manda (zips antigos não traziam versao.txt)
     Set-Content -Path $ArqVersao -Value $nova
     Write-Host "Atualizado para $nova." -ForegroundColor Green
+    if (-not (Test-Path (Join-Path $Pasta "Arena Launcher.exe"))) {
+        Write-Host "Novo: launcher com noticias e verificar/reparar. Baixe em https://github.com/$Repo/releases/latest/download/ArenaLauncher-portatil.zip" -ForegroundColor Cyan
+    }
 } catch {
     Write-Host "Nao consegui atualizar: $($_.Exception.Message). Abrindo a versao instalada." -ForegroundColor Yellow
 } finally {

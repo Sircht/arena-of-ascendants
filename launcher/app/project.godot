@@ -1,0 +1,33 @@
+; Projeto Godot do LAUNCHER (separado do jogo). Abra esta pasta (launcher/app) no Godot 4.7.
+; O jogo ignora esta pasta por causa do arquivo launcher/.gdignore.
+
+config_version=5
+
+[application]
+
+config/name="Arena Launcher"
+config/description="Instala, atualiza, verifica e abre o Arena of Ascendants."
+config/version="1.0.0"
+run/main_scene="res://interface/principal.tscn"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="ArenaLauncher"
+config/features=PackedStringArray("4.7")
+config/icon="res://arte/icone.png"
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.027, 0.043, 0.094, 1)
+run/low_processor_mode=true
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/resizable=false
+window/size/borderless=true
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/canvas_textures/default_texture_filter=1

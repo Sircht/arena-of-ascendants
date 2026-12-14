@@ -1,0 +1,80 @@
+{
+	"_ajuda": "Configuração do launcher. Tudo aqui pode ser mudado sem mexer no código. Um launcher.json ao lado do 'Arena Launcher.exe' sobrescreve só as chaves que ele tiver (bom para testar). Guia: launcher/LEIA-ME.md",
+
+	"jogo": {
+		"nome": "Arena of Ascendants",
+		"executavel": "Arena of Ascendants.exe",
+		"argumentos": [],
+		"arquivo_versao": "versao.txt",
+		"arquivo_edicao": "edicao.txt",
+		"manifesto": "manifesto.json",
+		"pasta_instalacao": ""
+	},
+
+	"github": {
+		"repositorio": "Sircht/arena-of-ascendants",
+		"api": "https://api.github.com",
+		"asset_manifesto": "manifesto.json"
+	},
+
+	"edicoes": [
+		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip" },
+		{ "id": "completo", "nome": "Edição completa (packs licenciados)", "asset": "ArenaOfAscendants-windows-completo.zip" }
+	],
+
+	"auto_atualizacao_launcher": {
+		"ativa": true,
+		"asset": "ArenaLauncher-portatil.zip",
+		"asset_versao": "ArenaLauncher-versao.txt",
+		"executavel": "Arena Launcher.exe"
+	},
+
+	"noticias": {
+		"url": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/launcher/app/config/noticias.json",
+		"arquivo_local": "res://config/noticias.json",
+		"trocar_a_cada_segundos": 7
+	},
+
+	"notas_de_patch": {
+		"url": "https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/CHANGELOG.md",
+		"quantas_versoes": 6
+	},
+
+	"menu_lateral": [
+		{ "icone": "casa", "texto": "Início", "acao": "painel:inicio" },
+		{ "icone": "pergaminho", "texto": "Notas de patch", "acao": "painel:notas" },
+		{ "icone": "bau", "texto": "Downloads", "acao": "url:https://github.com/Sircht/arena-of-ascendants/releases" },
+		{ "icone": "inseto", "texto": "Reportar bug", "acao": "url:https://github.com/Sircht/arena-of-ascendants/issues/new" },
+		{ "icone": "pasta", "texto": "Pasta do jogo", "acao": "pasta_jogo" },
+		{ "icone": "engrenagem", "texto": "Configurações", "acao": "painel:config", "embaixo": true }
+	],
+
+	"visual": {
+		"fundo": "res://arte/fundo.jpg",
+		"logo": "res://arte/logo.png",
+		"zoom_lento_no_fundo": true,
+		"faiscas": true,
+		"cores": {
+			"abismo": "#070b18",
+			"painel": "#0e1428",
+			"ouro": "#f2b33d",
+			"ouro_escuro": "#8a5a12",
+			"celeste": "#7fd8ff",
+			"arcano": "#7b4fe0",
+			"texto": "#ede6d6",
+			"texto_fraco": "#9aa3b8",
+			"erro": "#ff6b5b",
+			"ok": "#6fdc8c"
+		}
+	},
+
+	"textos": {
+		"jogar": "JOGAR",
+		"instalar": "INSTALAR",
+		"atualizar": "ATUALIZAR",
+		"cancelar": "CANCELAR",
+		"em_jogo": "EM JOGO",
+		"aguarde": "AGUARDE",
+		"tentar_de_novo": "TENTAR DE NOVO"
+	}
+}

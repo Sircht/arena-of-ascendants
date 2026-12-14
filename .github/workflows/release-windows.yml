@@ -59,11 +59,26 @@ jobs:
           mkdir -p build/windows
           ~/godot/godot --headless --path . --export-release "Windows Desktop" "build/windows/Arena of Ascendants.exe"
 
+      # Launcher gráfico (projeto Godot separado em launcher/app, ver launcher/LEIA-ME.md).
+      # A versão do launcher é o hash da pasta launcher/app: só muda quando o launcher muda,
+      # então ele só se auto-atualiza quando há launcher novo de verdade.
+      - name: Testar e exportar o launcher
+        run: |
+          ~/godot/godot --headless --import --path launcher/app || true
+          ~/godot/godot --headless --path launcher/app -s res://testes/testar_launcher.gd | tee /tmp/teste_launcher.log
+          grep -q "LAUNCHER OK" /tmp/teste_launcher.log
+          V=$(git rev-parse HEAD:launcher/app)
+          echo "{\"launcher\": \"$V\"}" > launcher/app/config/build.json
+          mkdir -p build/launcher
+          ~/godot/godot --headless --path launcher/app --export-release "Windows Desktop" "$PWD/build/launcher/Arena Launcher.exe"
+          test -s "build/launcher/Arena Launcher.exe"
+          echo "$V" > build/ArenaLauncher-versao.txt
+
       # Assinatura digital do .exe (opcional). Só roda se existirem os segredos
       # WINDOWS_CERT_PFX (o certificado .pfx em base64) e WINDOWS_CERT_PASSWORD
       # em Settings > Secrets and variables > Actions. Sem eles o passo só avisa e
       # o .exe sai sem assinatura, como antes. Passo a passo: instalador/LEIA-ME.md.
-      - name: Assinar o .exe (se houver certificado)
+      - name: Assinar os .exe (se houver certificado)
         env:
           CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
           CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
@@ -74,37 +89,54 @@ jobs:
           fi
           sudo apt-get update -qq && sudo apt-get install -y -qq osslsigncode
           echo "$CERT_PFX" | base64 -d > /tmp/cert.pfx
-          EXE="build/windows/Arena of Ascendants.exe"
-          # Tenta dois servidores de carimbo de data (timestamp); sem ele a
-          # assinatura deixaria de valer quando o certificado vencer.
-          for TSA in http://timestamp.digicert.com http://timestamp.sectigo.com; do
-            if osslsigncode sign -pkcs12 /tmp/cert.pfx -pass "$CERT_PASSWORD" \
-                -n "Arena of Ascendants" -i "https://github.com/${{ github.repository }}" \
-                -h sha256 -ts "$TSA" -in "$EXE" -out /tmp/assinado.exe; then
-              break
+          for EXE in "build/windows/Arena of Ascendants.exe" "build/launcher/Arena Launcher.exe"; do
+            # Tenta dois servidores de carimbo de data (timestamp); sem ele a
+            # assinatura deixaria de valer quando o certificado vencer.
+            for TSA in http://timestamp.digicert.com http://timestamp.sectigo.com; do
+              if osslsigncode sign -pkcs12 /tmp/cert.pfx -pass "$CERT_PASSWORD" \
+                  -n "Arena of Ascendants" -i "https://github.com/${{ github.repository }}" \
+                  -h sha256 -ts "$TSA" -in "$EXE" -out /tmp/assinado.exe; then
+                break
+              fi
+              rm -f /tmp/assinado.exe
+            done
+            if [ ! -f /tmp/assinado.exe ]; then
+              rm -f /tmp/cert.pfx
+              echo "::error::Não consegui assinar $EXE (certificado, senha ou servidor de timestamp)."
+              exit 1
             fi
-            rm -f /tmp/assinado.exe
+            mv /tmp/assinado.exe "$EXE"
+            osslsigncode verify -in "$EXE" || true
           done
           rm -f /tmp/cert.pfx
-          if [ ! -f /tmp/assinado.exe ]; then
-            echo "::error::Não consegui assinar o .exe (certificado, senha ou servidor de timestamp)."
-            exit 1
-          fi
-          mv /tmp/assinado.exe "$EXE"
-          osslsigncode verify -in "$EXE" || true
 
       - name: Compactar
         run: |
           # launcher (launcher/LEIA-ME.md) e a versão que ele compara com a Release mais nova
           echo "build-${{ github.run_number }}" > build/windows/versao.txt
+          # manifesto.json: tamanho e SHA-256 de cada arquivo do jogo, para o
+          # "Verificar e reparar" do launcher. Vai dentro do zip e como asset da Release.
+          python3 - <<'PY'
+          import hashlib, json, os
+          pasta = "build/windows"
+          arquivos = {}
+          for nome in ["Arena of Ascendants.exe", "Arena of Ascendants.pck"]:
+              with open(os.path.join(pasta, nome), "rb") as f:
+                  dados = f.read()
+              arquivos[nome] = {"tamanho": len(dados), "sha256": hashlib.sha256(dados).hexdigest()}
+          m = {"build": "build-${{ github.run_number }}", "arquivos": arquivos}
+          with open(os.path.join(pasta, "manifesto.json"), "w") as f:
+              json.dump(m, f, indent=1)
+          PY
+          cp build/windows/manifesto.json build/manifesto.json
+          # launcher simples em PowerShell continua no zip para quem já usa o Iniciar Arena.bat
           cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena.bat" build/windows/
-          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt arena_launcher.ps1 "Iniciar Arena.bat")
-          # Launcher portátil (asset próprio da Release): pasta vazia + Iniciar Arena.bat = instala,
-          # atualiza e abre o jogo. Os mesmos dois ficheiros de launcher/, sem cópia nova.
+          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena.bat")
           pwsh -NoProfile -Command '$e=$null; [System.Management.Automation.Language.Parser]::ParseFile("launcher/arena_launcher.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e; exit 1 }'
-          mkdir -p build/launcher && cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena.bat" build/launcher/
+          # Launcher portátil (asset próprio da Release): "Arena Launcher.exe" numa pasta vazia
+          # instala, atualiza, verifica e abre o jogo. O próprio launcher se atualiza por este zip.
           cp launcher/LEIA-ME.md build/launcher/LEIA-ME.txt
-          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip arena_launcher.ps1 "Iniciar Arena.bat" LEIA-ME.txt)
+          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip "Arena Launcher.exe" LEIA-ME.txt)
 
       - name: Publicar a Release
         env:
@@ -112,6 +144,7 @@ jobs:
         run: |
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+            build/ArenaLauncher-versao.txt build/manifesto.json \
             --target "${{ github.sha }}" --latest \
             --title "Arena of Ascendants (Windows) #${{ github.run_number }}" \
-            --notes "Launcher portátil: baixe o ArenaLauncher-portatil.zip (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaLauncher-portatil.zip), descompacte numa pasta vazia e abra o Iniciar Arena.bat: ele instala, atualiza para a build mais nova e abre o jogo. Ou baixe o ArenaOfAscendants-windows.zip, descompacte e abra o Iniciar Arena.bat ou o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."
+            --notes "Launcher: baixe o ArenaLauncher-portatil.zip (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaLauncher-portatil.zip), descompacte numa pasta vazia e abra o Arena Launcher.exe: ele instala, atualiza para a build mais nova, verifica/repara os arquivos e abre o jogo. Ou baixe o ArenaOfAscendants-windows.zip, descompacte e abra o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."
