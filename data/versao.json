@@ -1,0 +1,5 @@
+{
+  "explicacao": "Fonte unica da versao mostrada no canto inferior esquerdo do login. Mudar o numero aqui muda a tela, sem codigo e sem imagem. A Release injeta a build sozinha na hora de exportar (campo build), nao precisa editar na mao. Se este arquivo falhar, o login mostra a versao do projeto (project.godot) e nao quebra.",
+  "versao": "1.0.0",
+  "build": ""
+}

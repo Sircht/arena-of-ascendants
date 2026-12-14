@@ -15,6 +15,24 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Transição sem órfão: a primeira build do desenho novo ainda traz os arquivos internos na
   Release pública, para o launcher antigo já instalado se atualizar uma vez e passar ao
   canal interno. Quem perder a transição instala o Setup por cima, sem perder saves.
+## 2026-12-14 (login estilizado e logo nova)
+
+- Estandarte do login trocado pela versão estilizada aprovada (a realista destoava):
+  tecido azul com borda dourada grossa, corrente com gema ciano no topo e medalhão
+  na ponta com o mascote dentro. Logo nova serifada épica, ARENA OF pequeno em cima
+  e ASCENDANTS grande embaixo, no login e no launcher. Só arquivos modulares:
+  `assets/interface/login/estandarte.png`, `assets/interface/login/logo.png`,
+  `launcher/app/arte/logo.png` e os números de estandarte, logo e mascote em
+  `data/login_layout.json`. Fundo, campos, botões, checks e lógica de e-mail e
+  senha não mudaram. Prints e GIF novos em `docs/qc-login/`.
+- Abertura do jogo sem a logo antiga de castelo e espada: boot splash com a logo
+  nova centralizada sobre azul royal escuro (`assets/logo/logo.png`, fundo e
+  escala em `project.godot`), e a marca do menu 2D com a mesma logo
+  (`assets/logo/marca.png`). Ícone da janela e do instalador já eram o mascote.
+- Versão do canto inferior esquerdo do login virou variável de verdade: fonte
+  única em `data/versao.json`, com a build injetada pela Release na hora de
+  exportar (ex.: v1.0.0 (build-84)). Sem número fixo na tela nem em imagem.
+  Se o arquivo falhar, mostra a versão do projeto e o login não quebra.
 
 ## 2026-12-14 (buffs 3D flutuantes)
 

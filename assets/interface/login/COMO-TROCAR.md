@@ -62,6 +62,15 @@ Cores dos textos ficam em `cores`, fontes em `fontes`.
 Passar o mouse, apertar e desativado são feitos no código com brilho e escala sobre o mesmo PNG
 (`estados_botao` no layout). Não precisa de imagem nova para cada estado.
 
+## Versão do canto inferior esquerdo
+
+Não é texto fixo nem vem de imagem: a tela lê `data/versao.json`, fonte única.
+Mude o campo `versao` lá e o canto muda junto. O campo `build` a Release injeta
+sozinha na hora de exportar (ex.: `v1.0.0 (build-84)`), não edite na mão.
+Se `data/versao.json` falhar, o login mostra a versão do projeto
+(`project.godot`) e continua funcionando. A posição e o tamanho do texto da
+versão ficam em `data/login_layout.json`, peça `versao`.
+
 ## Textos
 
 Todos em `data/textos_login.json`, com `pt` e `en`. Mensagens de erro ficam em `erros`.
@@ -70,5 +79,9 @@ Deixe `%s` e `%d` no texto: o jogo troca pelo nome, pela data ou pelos segundos.
 ## Peças originais
 
 O pacote original (com o halo branco nas bordas, que aparecia em cima do azul) foi guardado em
-`_arquivo/login-antigo/pacote-original-com-halo/`, fora do Git. As peças desta pasta são as mesmas, só com a
-borda limpa. As bandeiras PT e EN foram criadas para esta tela, porque não vinham no pacote.
+`_arquivo/login-antigo/pacote-original-com-halo/`, fora do Git. As bandeiras PT e EN foram criadas para
+esta tela, porque não vinham no pacote. Em 14/12/2026 o estandarte realista foi trocado pelo estilizado
+aprovado e a logo pela serifada épica (ARENA OF pequeno, ASCENDANTS grande), as duas com fundo branco
+removido e borda limpa. A mesma logo nova fica na abertura do jogo (`assets/logo/logo.png`, boot splash
+sobre azul royal escuro), no launcher (`launcher/app/arte/logo.png`) e na marca do menu 2D
+(`assets/logo/marca.png`).

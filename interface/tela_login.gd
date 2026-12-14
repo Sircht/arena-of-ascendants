@@ -17,6 +17,7 @@ extends Control
 
 const ARQ_LAYOUT := "res://data/login_layout.json"
 const ARQ_TEXTOS := "res://data/textos_login.json"
+const ARQ_VERSAO := "res://data/versao.json"  # fonte única da versão do canto do login
 const REF := Vector2(1920.0, 1080.0)   # tamanho de tela em que os números do layout foram medidos
 const ACC := preload("res://nucleo/accounts.gd")
 
@@ -45,6 +46,7 @@ var hover := ""
 var apertado := ""
 var _tex := {}
 var _fonte := {}
+var versao_texto := ""  # vinda de data/versao.json, nunca fixa no código
 
 
 # ---------------------------------------------------------------- montar
@@ -65,7 +67,26 @@ func _init(jogo = null, arquivo_contas = null) -> void:
 func carregar_dados() -> void:
 	L = _ler_json(ARQ_LAYOUT)
 	T = _ler_json(ARQ_TEXTOS)
+	versao_texto = _ler_versao()
 	_tex.clear()
+
+
+# Versão do canto inferior esquerdo: fonte única em data/versao.json.
+# A Release injeta "build" na hora de exportar. Se o arquivo falhar,
+# mostra a última versão conhecida (a do projeto) sem quebrar o login.
+static func _ler_versao() -> String:
+	var d := _ler_json(ARQ_VERSAO)
+	var v := str(d.get("versao", "")).strip_edges()
+	if v == "":
+		v = str(ProjectSettings.get_setting("application/config/version", "")).strip_edges()
+	if v == "":
+		return ""
+	if not v.begins_with("v"):
+		v = "v" + v
+	var build := str(d.get("build", "")).strip_edges()
+	if build != "":
+		v += " (" + build + ")"
+	return v
 
 
 static func _ler_json(p: String) -> Dictionary:
@@ -617,7 +638,7 @@ func _draw() -> void:
 		_texto(tx("frase"), peca("frase"), cor("frase"), "texto")
 	_canto()
 	if visivel("versao"):
-		_texto(tx("versao"), peca("versao"), cor("versao"), "texto", false)
+		_texto(versao_texto, peca("versao"), cor("versao"), "texto", false)
 	var le := peca("logo_estudio")
 	if visivel("logo_estudio"):
 		var t := textura(str(le.get("arquivo", "")))
