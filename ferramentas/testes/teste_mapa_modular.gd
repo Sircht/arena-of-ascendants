@@ -350,10 +350,15 @@ static func rodar(sim) -> Array:
 		falha.call("%d retângulos de colisão (máximo 220)" % m.solidos.size())
 	# P. bot: caminho A* do spawn de cada time até o centro com a grade real dos bots
 	_conferir_bot(sim, m, falha)
-	# Q. sem flag abre o mapa do main (Ilha-Templo); "-- --aneis" abre a Arena dos Anéis
-	var ilha = JOGO.criar_mapa(PackedStringArray([]))
+	# Q. sem flag abre a Arena dos Anéis (padrão desde 14/12); "-- --ilha" abre a Ilha-Templo da build-60
+	var padrao = JOGO.criar_mapa(PackedStringArray([]))
+	if padrao == null or padrao.get_script() != JOGO.MAPA_MODULAR:
+		falha.call("sem flag o jogo não abre a Arena dos Anéis (mapa_modular.gd)")
+	if padrao != null:
+		padrao.free()
+	var ilha = JOGO.criar_mapa(PackedStringArray(["--ilha"]))
 	if ilha == null or ilha.get_script() != JOGO.MAPA_ILHA:
-		falha.call("sem flag o jogo não abre mais o mapa do main (mapa_ilha.gd)")
+		falha.call("-- --ilha não abre a Ilha-Templo (mapa_ilha.gd)")
 	if ilha != null:
 		ilha.free()
 	var aneis = JOGO.criar_mapa(PackedStringArray(["--aneis"]))

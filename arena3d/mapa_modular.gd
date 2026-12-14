@@ -32,6 +32,9 @@ const TEX_OPCIONAIS := {
 	"moita_gelo": ["folhagem", 0.375, Color(0.72, 0.88, 1.0), 0.0, 0.6],
 	"copa_gelo": ["copa", 0.375, Color(0.74, 0.9, 1.0), 0.0, 0.6],
 	"tronco_kit": ["tronco", 0.5, Color(1, 1, 1), 0.0, 0.92],
+	"comporta": ["ferro", 0.45, Color(1, 1, 1), 0.6, 0.55],        # comportas de ferro rebitado
+	"altar_selo": ["cristal", 0.6, Color(1, 1, 1), 0.0, 0.25],     # cristal do Selo Solar
+	"tecido_kit": ["tecido", 0.5, Color(1, 1, 1), 0.0, 0.95],       # estandartes do anel externo
 	"abismo": ["ceu", 0.03, Color(0.6, 0.64, 0.8), 0.0, 1.0],   # céu lá embaixo: ilhas acima das nuvens
 }
 # Lote 2: texturas do terreno (células do layout e saia do penhasco). Sem o arquivo, o material
@@ -847,7 +850,7 @@ func _cenario() -> void:
 
 func _troca_cenario(id: String) -> Dictionary:
 	if id in ["casa_grande", "torre_mirante", "arco_portao", "pilar", "muro_alto_4"]:
-		return {"arenito": "templo_kit", "pedra_mural": "templo_kit", "pedra_mural_escura": "templo_kit", "torre_mirante": "templo_kit"}
+		return {"arenito": "templo_kit", "pedra_mural": "templo_kit", "pedra_mural_escura": "templo_kit", "torre_mirante": "templo_kit", "estandarte_ilha": "tecido_kit"}
 	if id == "casa_pequena":
 		return {"arenito": "fachada_kit"}
 	return {}

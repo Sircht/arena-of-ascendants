@@ -27,7 +27,7 @@ const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está lo
 const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance longo
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
-const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): "-- --aneis"
+const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
@@ -94,14 +94,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-# Qual mapa abre: padrão = o do main (mapa_ilha.gd); "-- --aneis" = Arena dos Anéis
-# (kit modular da branch mapa-definitivo); "-- --pedraluz" = cidade antiga.
+# Qual mapa abre: padrão = Arena dos Anéis (mapa_modular.gd, decisão do Christopher em 14/12);
+# "-- --ilha" = Ilha-Templo v2 da build-60; "-- --pedraluz" = cidade antiga. "-- --aneis" continua
+# aceito. Para voltar a Ilha como padrão, troque o return final por MAPA_ILHA.new().
 static func criar_mapa(args: PackedStringArray):
 	if "--pedraluz" in args:
 		return MAPA.new()
-	if "--aneis" in args:
-		return MAPA_MODULAR.new()
-	return MAPA_ILHA.new()
+	if "--ilha" in args:
+		return MAPA_ILHA.new()
+	return MAPA_MODULAR.new()
 
 
 func _ready() -> void:

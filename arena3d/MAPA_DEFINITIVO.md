@@ -1,12 +1,12 @@
 # Arena dos Anéis: o mapa definitivo, montado do kit modular
 
-Sobre o main, o mapa padrão do modo 3D continua o do main (Ilha-Templo v2, `mapa_ilha.gd`).
-`jogo_base.gd` chama `criar_mapa(args)`: com `-- --aneis` monta `mapa_modular.gd` (esta arena);
+Desde 14/12/2026 esta arena é o mapa padrão do modo 3D. `jogo_base.gd` chama `criar_mapa(args)`:
+sem flag monta `mapa_modular.gd` (esta arena), `--ilha` abre a Ilha-Templo v2 da build-60 e
 `--pedraluz` abre a cidade antiga.
 
 ```
-godot --path . arena3d/jogo_base.tscn -- --aneis  # Arena dos Anéis
-godot --path . arena3d/jogo_base.tscn             # mapa do main, para comparar
+godot --path . arena3d/jogo_base.tscn            # Arena dos Anéis
+godot --path . arena3d/jogo_base.tscn -- --ilha  # Ilha-Templo da build-60, para comparar
 ```
 
 Texturas que os materiais do kit usam (e prompts para gerar): [TEXTURAS.md](TEXTURAS.md).
@@ -71,7 +71,7 @@ livre passando a 10 m do centro 29,0 m.
 | R | Mirante revela dentro do raio e não fora |
 | O | custo: montagem < 1500 ms, < 800 malhas, < 220 retângulos |
 | P | os bots acham caminho com a grade A* real (`sim.BOT.grade`) |
-| Q | sem flag abre o mapa do main; `--aneis` abre a Arena dos Anéis |
+| Q | sem flag abre a Arena dos Anéis; `--ilha` abre a Ilha-Templo da build-60 |
 
 ## 3. Kit modular
 
@@ -153,5 +153,5 @@ rig em T, materiais lisos, clipes a 24 fps). Blocos `arc` e `mag` em `data/heroi
 - Ângulo de câmera 50° (prints a 60° só para comparar; nada foi mudado na câmera).
 - Mirante ligado com raio de 18 m.
 - Regras da alavanca e dos canais (precisam de sincronia de rede): só marcadores.
-- Arena dos Anéis fora do padrão: abre com `-- --aneis`; o mapa do main continua o padrão (decisão do Christopher, 13/12). Para torná-la padrão basta trocar o `return` final de `criar_mapa`.
+- Arena dos Anéis é o padrão desde 14/12 (decisão do Christopher); a Ilha-Templo da build-60 abre com `-- --ilha`. Para voltar, troque o `return` final de `criar_mapa`.
 - Pares de spawn do FFA em duplas.

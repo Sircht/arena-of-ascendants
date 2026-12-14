@@ -1,8 +1,8 @@
 # Mapa base 3D — Ilha-Templo v2 (padrão), Arena dos Anéis e Cidade-templo de Pedraluz
 
-**Mapa padrão: Ilha-Templo v2** (`mapa_ilha.gd`, o mapa do main). A **Arena dos Anéis**, montada só
-com o kit modular (`mapa_modular.gd`, layout em `data/mapas3d/arena_definitiva.json`, peças em
-`data/mapas3d/kit_modular.json`), abre com `-- --aneis`. Tudo sobre ela, topologia, catálogo do
+**Mapa padrão: Arena dos Anéis** (desde 14/12/2026), montada só com o kit modular
+(`mapa_modular.gd`, layout em `data/mapas3d/arena_definitiva.json`, peças em
+`data/mapas3d/kit_modular.json`). A **Ilha-Templo v2** (`mapa_ilha.gd`, build-60) abre com `-- --ilha`. Tudo sobre ela, topologia, catálogo do
 kit, como editar e o QC, está em [MAPA_DEFINITIVO.md](MAPA_DEFINITIVO.md). Para a Pedraluz,
 `-- --pedraluz`.
 

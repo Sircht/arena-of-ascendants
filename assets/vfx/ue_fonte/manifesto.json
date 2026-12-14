@@ -1,0 +1,226 @@
+[
+  {
+    "arquivo": "T_VFX_Mascara_Brilho_Radial.png",
+    "largura": 128,
+    "altura": 128,
+    "modo": "RGBA",
+    "bytes": 5148,
+    "sha256": "ca179ac20101812c01caa33f2cf5783828d3b1435a6cfb7e91d908552e9dd2c2"
+  },
+  {
+    "arquivo": "T_VFX_Mascara_Anel.png",
+    "largura": 256,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 17562,
+    "sha256": "d79959bb9d2bdb610767ad718f915bbc1860d95bb12b359a9cb7bdc64d865c9a"
+  },
+  {
+    "arquivo": "T_VFX_Ruido_Perlin_Tile.png",
+    "largura": 256,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 38447,
+    "sha256": "e255bc4ddda02fb5e3c020c0a9a1500cc912409fc6ef5c9ce23e3f74c0fba44f"
+  },
+  {
+    "arquivo": "T_VFX_Ruido_Voronoi_Tile.png",
+    "largura": 256,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 36461,
+    "sha256": "45d46e9c7c6193fa71fbe00e4c20194d47c54d339a6574e44281c7e37b9366ff"
+  },
+  {
+    "arquivo": "FB_VFX_Corte_Arco.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 25194,
+    "sha256": "f6628a167340fb6735d91c1a8f7f032e0290db3422233d59836e3612c9771e1c"
+  },
+  {
+    "arquivo": "FB_VFX_Onda_Choque_Chao.png",
+    "largura": 1024,
+    "altura": 512,
+    "modo": "RGBA",
+    "bytes": 98301,
+    "sha256": "7f240747119a670c748ec87836230c0da6e0857f643f37af970420dbcea4592e"
+  },
+  {
+    "arquivo": "FB_VFX_Fumaca_Puff.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 58366,
+    "sha256": "738d520a8a9ccadf62a4cb81dbf31434fad1ecfde2e0f4a2fa095ab760af990f"
+  },
+  {
+    "arquivo": "T_VFX_Faixa_Rastro.png",
+    "largura": 256,
+    "altura": 64,
+    "modo": "RGBA",
+    "bytes": 1985,
+    "sha256": "fbf29a07602364abe727364782e30f6da2871cb3e0a578b289fb4a1404b97dab"
+  },
+  {
+    "arquivo": "FB_VFX_Impacto_Estouro.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 67796,
+    "sha256": "77a305d96fc7d13dce55fa146dda61864389e7bbfb7b3c9668cc007474451788"
+  },
+  {
+    "arquivo": "FB_dk_r_Buraco_Negro.png",
+    "largura": 1024,
+    "altura": 512,
+    "modo": "RGBA",
+    "bytes": 177339,
+    "sha256": "87c9b7d47588cf97b64b34dc63335315e6d69bae6a0cbaad239739ac21a19aa4"
+  },
+  {
+    "arquivo": "FB_war_e_Escudo_Runico.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 35864,
+    "sha256": "78a6c4ebe821514eb9462d2f17fc2e508aca0dce6ba5f23d12ae223781ea4ec5"
+  },
+  {
+    "arquivo": "T_arc_Flecha.png",
+    "largura": 128,
+    "altura": 32,
+    "modo": "RGBA",
+    "bytes": 408,
+    "sha256": "6702d7da5c43c5baf47e6401a43aa18cd5879345696a1594a0acdd8cf401e420"
+  },
+  {
+    "arquivo": "T_dk_q_Elo_Corrente.png",
+    "largura": 128,
+    "altura": 32,
+    "modo": "RGBA",
+    "bytes": 386,
+    "sha256": "0abe4ab2fdc8da293dcf86ce80fb1bee73a6ce7c7ffbb039d32c1dd1ee9538ac"
+  },
+  {
+    "arquivo": "T_mag_Cristal_Gelo.png",
+    "largura": 256,
+    "altura": 128,
+    "modo": "RGBA",
+    "bytes": 1388,
+    "sha256": "252949aa650c6cae48e72e7ae58f0d483a9ed152f31350d43a2d68b2ccc2c780"
+  },
+  {
+    "arquivo": "FB_VFX_Blink_Vortice.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 44758,
+    "sha256": "200f1d937857aa099359abef46225c8643f4b79d6246b72e151724140175aed4"
+  },
+  {
+    "arquivo": "T_VFX_Linhas_Velocidade.png",
+    "largura": 256,
+    "altura": 64,
+    "modo": "RGBA",
+    "bytes": 2565,
+    "sha256": "a666df55ed4e7369abacee1f137f782c0c094edbee40c3d21ac94ac66f550901"
+  },
+  {
+    "arquivo": "T_VFX_Lasca_Rocha.png",
+    "largura": 256,
+    "altura": 64,
+    "modo": "RGBA",
+    "bytes": 978,
+    "sha256": "4d8974c0a01b4a0fe81a678e694a48bcf2a0f8e75cb273f92cd91fbe89e9b089"
+  },
+  {
+    "arquivo": "T_VFX_Gradiente_Fogo.png",
+    "largura": 256,
+    "altura": 4,
+    "modo": "RGBA",
+    "bytes": 207,
+    "sha256": "193f057e9b778a3bedb9f0b912a77636125a03ff223d92cda816b19a479e363a"
+  },
+  {
+    "arquivo": "T_VFX_Gradiente_Gelo.png",
+    "largura": 256,
+    "altura": 4,
+    "modo": "RGBA",
+    "bytes": 202,
+    "sha256": "f2f289767c4e479e8591d96881b7e174c2e3ec5a6c349d338145ec6eb3fce864"
+  },
+  {
+    "arquivo": "T_VFX_Gradiente_Sombra.png",
+    "largura": 256,
+    "altura": 4,
+    "modo": "RGBA",
+    "bytes": 207,
+    "sha256": "3d9ab103fa205b06814f9f108bf8dd69258d15cc3e806a9a6e8eb60276e27c86"
+  },
+  {
+    "arquivo": "T_VFX_Gradiente_Natureza.png",
+    "largura": 256,
+    "altura": 4,
+    "modo": "RGBA",
+    "bytes": 222,
+    "sha256": "c6d862f389eef31bc3347d2b6e611c494cf444c39319a38646e65fc3b79c212d"
+  },
+  {
+    "arquivo": "T_VFX_Gradiente_Ciano.png",
+    "largura": 256,
+    "altura": 4,
+    "modo": "RGBA",
+    "bytes": 214,
+    "sha256": "02c2b7294f7aad73d13b1ca61085d7046d992c95f90e7e2153b79f997da73a10"
+  },
+  {
+    "arquivo": "T_mag_Gelo_Superficie_Tile.png",
+    "largura": 256,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 40278,
+    "sha256": "5bf60082c359adf682d656e75f6d204faad1a301f60916b4ee91bfaf50d3c5b5"
+  },
+  {
+    "arquivo": "FB_arc_e_Armadilha_Espinhos.png",
+    "largura": 512,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 4092,
+    "sha256": "073370e56ef52885545e91a729340355bdc88975711bac2ab8afc01c151d9b3e"
+  },
+  {
+    "arquivo": "T_war_r_Espada_Fogo.png",
+    "largura": 64,
+    "altura": 128,
+    "modo": "RGBA",
+    "bytes": 1769,
+    "sha256": "0a08fef623c66a1725d36fb1932eda41a9531478e84be8ede5d33a19bea0e72d"
+  },
+  {
+    "arquivo": "T_dk_e_Runa_Portal.png",
+    "largura": 256,
+    "altura": 256,
+    "modo": "RGBA",
+    "bytes": 20739,
+    "sha256": "0c0ee5a582d69fbd684217fecb164801009d89863ed3e761abae15d57aa1f151"
+  },
+  {
+    "arquivo": "FB_ves_e_Marca_Morte.png",
+    "largura": 384,
+    "altura": 192,
+    "modo": "RGBA",
+    "bytes": 3937,
+    "sha256": "e9c3d323123cb773561888be9caf77dabd555878026bca426cd380db322f11aa"
+  },
+  {
+    "arquivo": "T_mag_q_Lanca_Gelo.png",
+    "largura": 256,
+    "altura": 64,
+    "modo": "RGBA",
+    "bytes": 802,
+    "sha256": "2fcd933d4aa74bc8d05f73a2ec177ff46dfb5910d556a749600685bc68259bc6"
+  }
+]
