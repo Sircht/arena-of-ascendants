@@ -40,12 +40,13 @@ KIT = {
     "grade": {"celula_terreno_m": 2.0, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
     "terreno": {
         " ": {"nome": "vazio", "anda": False, "visao": True, "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."},
-        ".": {"nome": "chao_pedra", "anda": True, "mat": "marmore_ilha", "cor": [0.44, 0.42, 0.39], "uso": "Lajes das praças e do templo."},
-        ":": {"nome": "chao_ronda", "anda": True, "mat": "marmore_ilha", "cor": [0.54, 0.51, 0.45], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
-        ",": {"nome": "chao_grama", "anda": True, "mat": "copa_ilha", "cor": [0.26, 0.38, 0.22], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
+        ".": {"nome": "chao_pedra", "anda": True, "mat": "lajes_kit", "cor": [0.44, 0.42, 0.39], "uso": "Lajes das praças e do templo."},
+        ":": {"nome": "chao_ronda", "anda": True, "mat": "ronda_kit", "cor": [0.54, 0.51, 0.45], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
+        ",": {"nome": "chao_grama", "anda": True, "mat": "grama_kit", "cor": [0.26, 0.38, 0.22], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
         "o": {"nome": "chao_selo", "anda": True, "mat": "marmore_ilha", "cor": [0.6, 0.57, 0.5], "uso": "Praça do Selo Solar (centro/objetivo)."},
+        ";": {"nome": "chao_casario", "anda": True, "mat": "ronda_kit", "cor": [0.5, 0.45, 0.38], "uso": "Ruelas e pátios do Casario (calçamento mais escuro que a ronda)."},
         "~": {"nome": "agua", "anda": False, "visao": True, "mat": "agua_kit", "cor": [0.07, 0.26, 0.38], "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."},
-        "=": {"nome": "ponte", "anda": True, "mat": "marmore_ilha", "cor": [0.58, 0.5, 0.4], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."},
+        "=": {"nome": "ponte", "anda": True, "mat": "lajes_kit", "cor": [0.58, 0.5, 0.4], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."},
     },
     "pecas": {
         "muro_alto_2": muro_alto(2.0),

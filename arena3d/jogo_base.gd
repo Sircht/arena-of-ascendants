@@ -10,6 +10,7 @@ const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
+const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera decidida por Christopher em 13/12/2026: 75 graus mesmo. Para o
@@ -33,6 +34,7 @@ const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
+var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
 var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
 var sim
@@ -154,6 +156,10 @@ func _carregar_ascensao() -> void:
 	cam.size = _cam_num("largura_m", LARGURA_CAMERA)
 	cam.far = 220.0
 	add_child(cam)
+	# ambiência (grade, vinheta, fog, sol, água/lava/gelo, poeira); F10 abre os sliders
+	ambiente = AMBIENTE.new()
+	add_child(ambiente)
+	ambiente.montar(mapa, cam)
 	for i in range(12):
 		var b := _criar_corpo()
 		b.visible = false
@@ -285,7 +291,7 @@ func _preaquecer_renderizacao() -> void:
 	var aquecedores: Array = []
 	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
 	# atrás da loading opaca, para compilar antes do primeiro uso.
-	for caminho in ["res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
+	for caminho in ["res://shaders/terreno_vivo.gdshader", "res://shaders/contato_kit.gdshader", "res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
 		if not ResourceLoader.exists(caminho):
 			continue
 		var mi := MeshInstance3D.new()
@@ -302,6 +308,16 @@ func _preaquecer_renderizacao() -> void:
 	await _aguardar_frames(4)
 	for mi in aquecedores:
 		mi.queue_free()
+	# Arena dos Anéis: passa a câmera pelos quadrantes (água, lava, gelo, anel externo e
+	# cachoeiras) atrás da loading, para o terreno vivo e a ambiência compilarem agora
+	if mapa != null and "materiais_vivos" in mapa and not mapa.materiais_vivos.is_empty():
+		var volta := cam.global_transform
+		var pr := deg_to_rad(_cam_num("inclinacao_graus", INCLINACAO))
+		for a in [Vector3(-26, 0, -26), Vector3(26, 0, -26), Vector3(-26, 0, 26), Vector3(26, 0, 26), Vector3(0, 0, 28), Vector3(0, 0, -40)]:
+			cam.position = a + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
+			cam.look_at(a, Vector3.UP)
+			await RenderingServer.frame_post_draw
+		cam.global_transform = volta
 
 
 func _validar_spawn_rede() -> String:

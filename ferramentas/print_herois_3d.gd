@@ -17,8 +17,8 @@ func _initialize() -> void:
 	# flags de mapa ("--aneis", "--pedraluz") passam direto para o jogo_base; aqui só os posicionais
 	var args := Array(OS.get_cmdline_user_args()).filter(func(a): return not str(a).begins_with("--"))
 	out = args[0] if args.size() > 0 else out
-	var heroi: String = args[1] if args.size() > 1 else "war"
-	if args.size() > 2:
+	var heroi: String = args[1] if args.size() > 1 and not str(args[1]).begins_with("--") else "war"
+	if args.size() > 2 and not str(args[2]).begins_with("--"):
 		var glb: String = args[2]
 		if glb == "teste":
 			load("res://ferramentas/testes/teste_visual_3d.gd")._gerar_glb()
@@ -29,6 +29,10 @@ func _initialize() -> void:
 	Engine.set_meta("arena3d_partida", {"acc_name": "Teste", "f_name": "Teste", "my_cls": heroi,
 		"diff": 1, "ffa_n": 8, "ffa_duplas": false})
 	cena = load("res://arena3d/jogo_base.tscn").instantiate()
+	# -- ... --graus 75: inclinação da câmera só para o print (padrão: data/camera.json)
+	var ig := args.find("--graus")
+	if ig >= 0 and ig + 1 < args.size():
+		cena.inclinacao_override = float(args[ig + 1])
 	root.add_child(cena)
 
 

@@ -21,21 +21,38 @@ const TEX_OPCIONAIS := {
 	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
 	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
 	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
-	"copa_ilha": ["copa_arvore", 0.375, Color(1, 1, 1), 0.0, 0.92],
+	"copa_ilha": ["copa", 0.375, Color(1, 1, 1), 0.0, 0.92],   # 14/12: copa.png (Muse) nas copas; moitas seguem com a folhagem
 	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
 	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
+	# lote do Chat (14/12): telhados azuis em todo o mapa; fachada e templo no anel externo;
+	# vegetação gelada no quadrante de gelo (NE)
+	"telha_ilha": ["telhado_azul", 0.3, Color(1, 1, 1), 0.0, 0.7],
+	"fachada_kit": ["fachada", 0.2, Color(1, 1, 1), 0.0, 0.85],
+	"templo_kit": ["templo", 0.2, Color(1, 1, 1), 0.1, 0.7],
+	"moita_gelo": ["folhagem", 0.375, Color(0.72, 0.88, 1.0), 0.0, 0.6],
+	"copa_gelo": ["copa", 0.375, Color(0.74, 0.9, 1.0), 0.0, 0.6],
+	"tronco_kit": ["tronco", 0.5, Color(1, 1, 1), 0.0, 0.92],
+	"abismo": ["ceu", 0.03, Color(0.6, 0.64, 0.8), 0.0, 1.0],   # céu lá embaixo: ilhas acima das nuvens
 }
 # Lote 2: texturas do terreno (células do layout e saia do penhasco). Sem o arquivo, o material
 # volta ao de antes (reserva) e a célula mantém a cor do kit; com ele, a célula usa a cor
 # "com textura" (quase branca), porque o desenho e a cor já vêm da imagem.
 # material: [arquivo, escala triplanar, material de reserva, cor da célula com textura]
 const TEX_TERRENO := {
-	"lajes_kit": ["lajes_praca", 0.25, "marmore_ilha", Color(0.92, 0.9, 0.86)],
-	"ronda_kit": ["caminho_ronda", 0.3, "marmore_ilha", Color(0.95, 0.93, 0.88)],
+	"lajes_kit": ["praca", 0.125, "marmore_ilha", Color(0.8, 0.77, 0.73)],
+	"ronda_kit": ["caminho_pedra", 0.15, "marmore_ilha", Color(0.95, 0.93, 0.88)],   # caminhos e corredores
 	"grama_kit": ["grama", 0.25, "copa_ilha", Color(1, 1, 1)],
 	"penhasco_kit": ["rocha_penhasco", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
 	"agua_kit": ["agua", 0.25, "", Color(1, 1, 1)],
+	# quadrantes temáticos (mesma geometria espelhada; só muda o chão e a vegetação):
+	# jardim NO = grama, gelo NE, deserto/casario SO = areia, lava SE (chão de rocha com veios)
+	"gelo_kit": ["gelo", 0.25, "marmore_ilha", Color(1, 1, 1)],
+	"areia_kit": ["areia", 0.25, "marmore_ilha", Color(1, 1, 1)],
+	"lava_kit": ["lava", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
+	"terra_kit": ["terra", 0.25, "pedra_mural_escura", Color(1, 1, 1)],   # chão de terra (anel externo)
 }
+const MODO_VIVO := {"agua_kit": 0, "lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
+const TEX_CASCATA := "agua_chat"   # cachoeiras do anel externo (a agua.png fica nos canais)
 const TEX_SELO := "res://assets/arena3d/piso_selo.png"   # lote 2: mosaico do Selo (opcional)
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
@@ -238,6 +255,9 @@ func construir() -> void:
 	_terreno_visual()
 	for inst in instancias:
 		_desenhar_peca(inst)
+	_troca = {}
+	_sombras_contato()
+	_cenario()
 
 
 static func _inclinacao_camera() -> float:
@@ -254,24 +274,27 @@ func _terreno_visual() -> void:
 			var c := terreno[j][i]
 			if c == " ":
 				continue
-			if not por_tipo.has(c):
-				por_tipo[c] = []
-			por_tipo[c].append(Vector2i(i, j))
+			var chave := c + "|" + _mat_celula(c, centro_celula(i, j))
+			if not por_tipo.has(chave):
+				por_tipo[chave] = []
+			por_tipo[chave].append(Vector2i(i, j))
 	var saia: Array = []
-	for c in por_tipo.keys():
+	for chave in por_tipo.keys():
+		var c: String = str(chave).get_slice("|", 0)
+		var mat_c: String = str(chave).get_slice("|", 1)
 		var t: Dictionary = kit["terreno"][c]
-		for cel in por_tipo[c]:
+		for cel in por_tipo[chave]:
 			saia.append(cel)
 		if c == "~" or c == "=":
 			# água também passa por baixo das pontes
 			var ca: Array = kit["terreno"]["~"].get("cor", [0.07, 0.26, 0.38])
-			_multimesh(por_tipo[c], Vector3(CELULA, 0.12, CELULA), -0.55,
+			_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), -0.55,
 				str(kit["terreno"]["~"].get("mat", "agua_kit")), Color(float(ca[0]), float(ca[1]), float(ca[2])), 0.03)
 		if c == "~":
 			continue
 		var cor: Array = t.get("cor", [1, 1, 1])
 		var y := -0.06 if c != "=" else -0.04
-		_multimesh(por_tipo[c], Vector3(CELULA, 0.12, CELULA), y, str(t.get("mat", "marmore_ilha")),
+		_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), y, mat_c,
 			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
 	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
 	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "penhasco_kit", Color(0.34, 0.31, 0.33), 0.03)
@@ -390,7 +413,7 @@ func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
 	var bm := BoxMesh.new()
 	bm.size = tam
 	mi.mesh = bm
-	mi.material_override = _mat(mat)
+	mi.material_override = _mat(str(_troca.get(mat, mat)))
 	mi.position = pos
 	add_child(mi)
 	custo_malhas += 1
@@ -399,6 +422,9 @@ func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
 
 # desenha uma instância: cada parte do kit girada em volta do pivô (centro da base)
 func _desenhar_peca(inst: Dictionary) -> void:
+	_troca = _troca_tema(float(inst["x"]), float(inst["z"]))
+	if inst["id"] == "arvore":
+		_troca["madeira"] = "tronco_kit"
 	var peca: Dictionary = kit["pecas"][inst["id"]]
 	var raiz := Node3D.new()
 	raiz.name = "%s_%d" % [inst["id"], get_child_count()]
@@ -457,7 +483,7 @@ func _instanciar_modelo(caminho: String, raiz: Node3D) -> Array:
 			var orig := mi.mesh.surface_get_material(i)
 			var nome := orig.resource_name if orig != null else ""
 			if nome != "":
-				mi.set_surface_override_material(i, _mat(nome))
+				mi.set_surface_override_material(i, _mat(str(_troca.get(nome, nome))))
 		malhas.append(mi)
 	custo_malhas += malhas.size()
 	return malhas
@@ -476,7 +502,7 @@ func _parte(parte: Dictionary, raiz: Node3D) -> Array:
 			var bm := BoxMesh.new()
 			bm.size = Vector3(float(t[0]), float(t[1]), float(t[2]))
 			mi.mesh = bm
-			mi.material_override = _mat(mat)
+			mi.material_override = _mat(str(_troca.get(mat, mat)))
 			mi.position = pos
 			raiz.add_child(mi)
 			nos.append(mi)
@@ -489,7 +515,7 @@ func _parte(parte: Dictionary, raiz: Node3D) -> Array:
 			cm.height = float(parte["alt"])
 			cm.radial_segments = int(parte.get("lados", 10))
 			mi.mesh = cm
-			mi.material_override = _mat(mat)
+			mi.material_override = _mat(str(_troca.get(mat, mat)))
 			mi.position = pos
 			raiz.add_child(mi)
 			nos.append(mi)
@@ -507,7 +533,7 @@ func _parte(parte: Dictionary, raiz: Node3D) -> Array:
 				var bm := BoxMesh.new()
 				bm.size = Vector3(lx + 0.6, 0.18, laje)
 				mi.mesh = bm
-				mi.material_override = _mat(mat)
+				mi.material_override = _mat(str(_troca.get(mat, mat)))
 				mi.position = Vector3(0, base_y + subida * 0.5, lado * meia * 0.5)
 				mi.rotation_degrees.x = lado * 30.0
 				raiz.add_child(mi)
@@ -532,7 +558,7 @@ func _parte(parte: Dictionary, raiz: Node3D) -> Array:
 				sm.radial_segments = 12
 				sm.rings = 7
 				mi.mesh = sm
-				mi.material_override = _mat(mat)
+				mi.material_override = _mat(str(_troca.get(mat, mat)))
 				mi.position = pos + Vector3(cos(a) * raio * 0.42, 0.35 if k == 0 else 0.0, sin(a) * raio * 0.42)
 				mi.scale = Vector3(1.12, 0.74, 1.12)
 				raiz.add_child(mi)
@@ -592,6 +618,16 @@ func _mat(kind: String) -> StandardMaterial3D:
 		if _tem_textura_terreno(kind):
 			var mt := _mat_textura(tt[0], tt[1], Color(1, 1, 1))
 			mt.next_pass = _zona_superficie()
+			if MODO_VIVO.has(kind):
+				# ambiência: passe somado (água, lava, gelo) antes da cor da zona
+				var vivo := ShaderMaterial.new()
+				vivo.shader = load("res://shaders/terreno_vivo.gdshader")
+				vivo.set_shader_parameter("tex", load("res://assets/arena3d/%s.png" % tt[0]))
+				vivo.set_shader_parameter("escala", float(tt[1]))
+				vivo.set_shader_parameter("modo", int(MODO_VIVO[kind]))
+				vivo.next_pass = _zona_superficie()
+				mt.next_pass = vivo
+				materiais_vivos[kind] = vivo
 			_mats[kind] = mt
 		elif tt[2] != "":
 			return super._mat(tt[2])   # sem o arquivo: material de antes
@@ -741,3 +777,184 @@ func fade_kit() -> Array:
 # true se a textura do lote 2 desse material de terreno existe em assets/arena3d/
 func _tem_textura_terreno(kind: String) -> bool:
 	return TEX_TERRENO.has(kind) and ResourceLoader.exists("res://assets/arena3d/%s.png" % TEX_TERRENO[kind][0])
+
+
+# ------------------------------------------------------------------ quadrantes temáticos
+# A geometria continua espelhada em x (justiça entre os times); o tema muda só o desenho.
+func _mat_celula(c: String, p: Vector2) -> String:
+	var base := str(kit["terreno"][c].get("mat", "marmore_ilha"))
+	if c == ",":
+		return "gelo_kit" if p.x > 0.0 else base
+	if c == ";":
+		return "lava_kit" if p.x > 0.0 else "areia_kit"
+	return base
+
+
+var _troca: Dictionary = {}
+var materiais_vivos := {}        # agua_kit / lava_kit / gelo_kit -> ShaderMaterial (ambiente_arena.gd)
+var mat_contato: ShaderMaterial  # sombras de contato das peças (ambiente_arena.gd)
+
+
+func _troca_tema(x: float, z: float) -> Dictionary:
+	if x > 17.0 and z < -17.0:   # gelo
+		return {"moita": "moita_gelo", "moita_clara": "moita_gelo", "copa_ilha": "copa_gelo"}
+	if x > 17.0 and z > 17.0:    # lava: casas de basalto
+		return {"arenito": "basalto"}
+	return {}
+
+
+# ------------------------------------------------------------------ anel externo (só desenho)
+# Plataformas mais baixas em volta da ilha, construções do kit em escala maior, ilhas
+# flutuantes e cachoeiras. Nada disto entra em sólidos, instâncias, fade nem sombra:
+# não muda colisão, spawns nem rotas, e o sul é baixo para não tapar o combate.
+func _cenario() -> void:
+	var cen: Dictionary = layout.get("cenario", {})
+	if cen.is_empty():
+		return
+	for p in cen.get("plataformas", []):
+		var y := float(p[4])
+		var topo := _caixa_kit(Vector3(float(p[2]), 0.4, float(p[3])), Vector3(float(p[0]), y - 0.2, float(p[1])), str(p[5]))
+		var rocha := _caixa_kit(Vector3(float(p[2]) - 0.6, 7.0, float(p[3]) - 0.6), Vector3(float(p[0]), y - 3.9, float(p[1])), "penhasco_kit")
+		for mi in [topo, rocha]:
+			(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for d in cen.get("pecas", []):
+		var id := str(d[0])
+		var peca: Dictionary = kit["pecas"].get(id, {})
+		if peca.is_empty():
+			continue
+		_troca = _troca_cenario(id)
+		if id == "arvore":
+			_troca["madeira"] = "tronco_kit"
+		var raiz := Node3D.new()
+		raiz.position = Vector3(float(d[1]), float(d[4]), float(d[2]))
+		raiz.rotation_degrees.y = -float(d[3])
+		raiz.scale = Vector3.ONE * float(d[5])
+		add_child(raiz)
+		var nos: Array = []
+		if peca.has("modelo"):
+			nos.append_array(_instanciar_modelo(str(peca["modelo"]), raiz))
+		for parte in peca.get("partes", []):
+			nos.append_array(_parte(parte, raiz))
+		for no in nos:
+			if no is GeometryInstance3D:
+				(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_troca = {}
+	for il in cen.get("ilhas", []):
+		_ilha_flutuante(float(il[0]), float(il[1]), float(il[2]), float(il[3]))
+	for c in cen.get("cachoeiras", []):
+		_cachoeira(float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5]))
+
+
+func _troca_cenario(id: String) -> Dictionary:
+	if id in ["casa_grande", "torre_mirante", "arco_portao", "pilar", "muro_alto_4"]:
+		return {"arenito": "templo_kit", "pedra_mural": "templo_kit", "pedra_mural_escura": "templo_kit", "torre_mirante": "templo_kit"}
+	if id == "casa_pequena":
+		return {"arenito": "fachada_kit"}
+	return {}
+
+
+func _ilha_flutuante(x: float, y: float, z: float, r: float) -> void:
+	var cone := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = r
+	cm.bottom_radius = r * 0.15
+	cm.height = r * 1.4
+	cm.radial_segments = 9
+	cone.mesh = cm
+	cone.material_override = _mat("penhasco_kit")
+	cone.position = Vector3(x, y - r * 0.7, z)
+	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(cone)
+	var topo := MeshInstance3D.new()
+	var tm := CylinderMesh.new()
+	tm.top_radius = r * 0.98
+	tm.bottom_radius = r
+	tm.height = 0.35
+	tm.radial_segments = 9
+	topo.mesh = tm
+	topo.material_override = _mat("grama_kit")
+	topo.position = Vector3(x, y + 0.17, z)
+	topo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(topo)
+	custo_malhas += 2
+	# uma árvore ou um pilar em cima, para ler como ruína habitada
+	var id := "arvore" if int(absf(x * 3.0 + z)) % 3 != 0 else "pilar"
+	var raiz := Node3D.new()
+	raiz.position = Vector3(x + r * 0.2, y + 0.3, z - r * 0.15)
+	raiz.scale = Vector3.ONE * clampf(r / 4.0, 1.0, 2.0)
+	add_child(raiz)
+	_troca = {"madeira": "tronco_kit"}
+	for mi in _instanciar_modelo(str(kit["pecas"][id]["modelo"]), raiz):
+		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_troca = {}
+
+
+func _cachoeira(x: float, y_topo: float, z: float, largura: float, altura: float, rot_y: float) -> void:
+	if not _mats.has("cascata"):
+		var m := StandardMaterial3D.new()
+		var caminho := "res://assets/arena3d/%s.png" % TEX_CASCATA
+		if ResourceLoader.exists(caminho):
+			m.albedo_texture = load(caminho)
+			m.uv1_scale = Vector3(1.0, 3.0, 1.0)
+		m.albedo_color = Color(0.85, 1.0, 1.0, 0.85)
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_mats["cascata"] = m
+	var mi := MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(largura, altura)
+	mi.mesh = q
+	mi.material_override = _mats["cascata"]
+	mi.position = Vector3(x, y_topo - altura * 0.5, z)
+	mi.rotation_degrees.y = rot_y
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# espuma no pé (névoa clara) some no véu de nuvens
+	var esp := MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = largura * 0.6
+	sm.height = largura * 0.5
+	esp.mesh = sm
+	var em := StandardMaterial3D.new()
+	em.albedo_color = Color(0.9, 0.97, 1.0, 0.5)
+	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	esp.material_override = em
+	esp.position = Vector3(x, y_topo - altura, z)
+	esp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(esp)
+	custo_malhas += 2
+
+
+# sombra de contato falsa: um quadrado macio sob cada peça que tem corpo (ambiência)
+func _sombras_contato() -> void:
+	var rects: Array = []
+	for inst in instancias:
+		if float(inst["alt"]) < 0.3:
+			continue
+		for r in inst["rects"]:
+			rects.append((r as Rect2).grow(0.45))
+	if rects.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1, 1)
+	mm.mesh = pm
+	mm.instance_count = rects.size()
+	for k in range(rects.size()):
+		var r: Rect2 = rects[k]
+		var c := r.get_center()
+		mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)), Vector3(c.x, 0.025, c.y)))
+		mm.set_instance_custom_data(k, Color(r.size.x, r.size.y, 0, 0))
+	mat_contato = ShaderMaterial.new()
+	mat_contato.shader = load("res://shaders/contato_kit.gdshader")
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "SombrasContato"
+	mi.multimesh = mm
+	mi.material_override = mat_contato
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	custo_malhas += 1

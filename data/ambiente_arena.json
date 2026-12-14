@@ -1,0 +1,16 @@
+{
+  "_LEIA": "Valores padrão da ambiência da Arena 3D (arena3d/ambiente_arena.gd). No jogo, F10 abre o painel com um slider por efeito; o que mudar lá fica salvo em user://ambiente_arena.cfg e vence estes valores. 0 desliga o efeito.",
+  "ligado": true,
+  "color_grade": 0.6,
+  "calor": 0.55,
+  "saturacao": 1.06,
+  "vinheta": 0.35,
+  "fog_profundidade": 0.6,
+  "sol": 1.1,
+  "sombras_sol": 2,
+  "sombras_contato": 0.45,
+  "agua_brilho": 0.7,
+  "lava_pulso": 0.8,
+  "gelo_cintila": 0.8,
+  "poeira": 160
+}
