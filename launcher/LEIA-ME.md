@@ -11,9 +11,9 @@ Ele instala o launcher e o jogo em `C:\Program Files\Sircht Interactive\Arena of
 cria os atalhos (área de trabalho e menu Iniciar, sempre abrindo o launcher) e o desinstalador.
 Detalhes em `instalador/LEIA-ME.md`.
 
-**Sem instalar (portátil):** baixe o `ArenaLauncher-portatil.zip` (link fixo:
-`https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaLauncher-portatil.zip`),
-descompacte numa pasta e abra o `Arena of Ascendants Launcher.exe`. Ele baixa o jogo nessa pasta.
+**Quem já usa o launcher portátil** de antes continua usando: ele se atualiza sozinho pelo
+canal interno e baixa o jogo na pasta dele. Para jogador novo o caminho é só o instalador
+acima, a Release pública não traz mais o zip portátil.
 
 - **Configurações** (engrenagem): idioma (português/inglês), o que fazer quando o jogo abrir,
   baixar atualizações sozinho, **Verificar e reparar arquivos** (confere tamanho e SHA-256 com o
