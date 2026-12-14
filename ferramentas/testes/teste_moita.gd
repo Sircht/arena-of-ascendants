@@ -25,7 +25,7 @@ static func rodar(sim) -> Array:
 	sim.team_kills = [0, 0]
 
 	# ---- balance: os números da regra moram em data/balance.json -> geral
-	for chave in ["moita_revela_distancia", "moita_revela_ao_apanhar", "moita_revela_ao_bater", "moita_transparencia_aliado", "moita_bot_desiste_margem"]:
+	for chave in ["moita_revela_distancia", "moita_revela_ao_apanhar", "moita_revela_ao_bater", "moita_transparencia_aliado", "moita_bot_desiste_margem", "moita_margem_px"]:
 		if not sim.BAL.get("geral", {}).has(chave):
 			falha.call("falta geral.%s em data/balance.json" % chave)
 	var perto: float = sim.gv("moita_revela_distancia", 40.0)
@@ -50,16 +50,16 @@ static func rodar(sim) -> Array:
 		m.invis_t = 0.0
 	sim.P = [esc, ini, ali]
 	esc.x = c.x
-	esc.y = c.y - 10.0   # pé (y + 10) no centro da moita
+	esc.y = c.y   # centro do lutador no centro da moita
 
 	# 1) dentro da moita, inimigo a 6 m: some
-	if sim.bush_at(esc.x, esc.y + 10.0) < 0:
+	if sim.bush_at(esc.x, esc.y) < 0:
 		falha.call("o centro da moita não conta como moita (bush_at)")
 	if sim.seen_by(ini.team, esc):
 		falha.call("inimigo a 6 m vê quem está no centro da moita")
 	# 2) passando colado na borda (2,5 m do centro, fora da moita): continua escondido
 	ini.x = c.x + 2.5 * PPM
-	ini.y = c.y - 10.0
+	ini.y = c.y
 	if sim.seen_by(ini.team, esc):
 		falha.call("inimigo só passando do lado da moita (2,5 m) já vê quem está dentro")
 	# 3) bem perto (menos que moita_revela_distancia): revela
@@ -68,7 +68,7 @@ static func rodar(sim) -> Array:
 		falha.call("inimigo bem perto (%.0f px) não vê quem está na moita" % (perto * 0.6))
 	# 4) inimigo na mesma moita (ponta oposta): revela
 	ini.x = c.x - tam.x * 0.45
-	ini.y = c.y - 10.0
+	ini.y = c.y
 	esc.x = c.x + tam.x * 0.45
 	if sim.hyp(ini.x - esc.x, ini.y - esc.y) <= perto:
 		falha.call("teste da mesma moita ficou perto demais para valer")
@@ -101,7 +101,7 @@ static func rodar(sim) -> Array:
 		falha.call("acabou o reveal_t e quem está na moita continuou visível")
 
 	# 8) bot: não atira, não mira na posição real e não persegue para dentro da moita
-	ini.ai_visto = Vector2(c.x - tam.x * 0.5 - 10.0, c.y - 10.0)   # viu por último na borda da moita
+	ini.ai_visto = Vector2(c.x - tam.x * 0.5 - 10.0, c.y)   # viu por último na borda da moita
 	ini.ai_passeio = Vector2.INF
 	ini.ai_nx = 0.0
 	ini.ai_ny = 0.0
@@ -126,6 +126,38 @@ static func rodar(sim) -> Array:
 	if sim.alvo_teleguiado(p) != esc:
 		falha.call("projétil teleguiado ignorou quem foi revelado na moita")
 	esc.reveal_t = 0.0
+
+	# 10) área que esconde casa com o visual: bordas e cantos do retângulo escondem,
+	# fora da margem não esconde (a elipse antiga cortava canto e borda sul)
+	ini.x = c.x + 6.0 * PPM
+	ini.y = c.y
+	for ponto in [Vector2(c.x, c.y + tam.y * 0.5), Vector2(c.x, c.y - tam.y * 0.5),
+			Vector2(c.x + tam.x * 0.5, c.y), Vector2(c.x - tam.x * 0.5, c.y),
+			Vector2(c.x + tam.x * 0.42, c.y + tam.y * 0.42),
+			Vector2(c.x - tam.x * 0.42, c.y - tam.y * 0.42)]:
+		esc.x = ponto.x
+		esc.y = ponto.y
+		esc.reveal_t = 0.0
+		if sim.bush_at(esc.x, esc.y) < 0 or sim.seen_by(ini.team, esc):
+			falha.call("ponto dentro do visual da moita %s não esconde" % ponto)
+	esc.x = c.x
+	esc.y = c.y + tam.y * 0.5 + sim.gv("moita_margem_px", 6.0) + 8.0
+	if sim.bush_at(esc.x, esc.y) >= 0:
+		falha.call("fora da moita e da margem continuou contando como escondido")
+	# 11) atacar ou usar skill de dentro revela mesmo errando; fora não revela
+	esc.x = c.x
+	esc.y = c.y
+	esc.reveal_t = 0.0
+	sim.revelar_na_moita(esc)
+	if esc.reveal_t <= 0.0 or not sim.seen_by(ini.team, esc):
+		falha.call("atacar de dentro da moita não revelou")
+	esc.y = c.y + tam.y
+	esc.reveal_t = 0.0
+	sim.revelar_na_moita(esc)
+	if esc.reveal_t > 0.0:
+		falha.call("revelar_na_moita marcou quem está fora da moita")
+	esc.x = c.x
+	esc.y = c.y
 
 	for k in GUARDAR:
 		sim.set(k, salvo[k])

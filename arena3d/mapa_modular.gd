@@ -773,7 +773,7 @@ func alfa_de(no: Node) -> float:
 func tapa(f: Dictionary, pos: Vector2) -> bool:
 	var r: Rect2 = f["rect"]
 	if bool(f.get("so_dentro", false)):
-		return r.has_point(pos + Vector2(0, 10.0 / 24.0))   # mesmo ponto do pé que main.gd bush_at usa
+		return r.grow(6.0 / 24.0).has_point(pos)   # mesmo retângulo e margem de main.gd bush_at (geral.moita_margem_px)
 	if pos.x < r.position.x - 0.9 or pos.x > r.end.x + 0.9:
 		return false
 	if r.grow(0.6).has_point(pos):

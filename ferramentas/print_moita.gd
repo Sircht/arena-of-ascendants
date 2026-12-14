@@ -55,7 +55,7 @@ func _process(_dt: float) -> bool:
 	var ini = P[1]
 	ini.peer = 99   # o bot não pensa: o roteiro abaixo anda com ele (sem rede ativa, ninguém manda tecla)
 	var moita: Rect2 = s.obs_draw[0]["r"]
-	var c := moita.get_center() + Vector2(0, -10.0)   # pé no centro da moita
+	var c := moita.get_center()   # centro do lutador no centro da moita
 	if t < 0:
 		t = 0
 		# começa longe da zona de dano, perto da moita 0
@@ -93,7 +93,7 @@ func _process(_dt: float) -> bool:
 	var visto_pelo_inimigo: bool = s.seen_by(1 - alvo.team if alvo.team <= 1 else 0, alvo)
 	if t % 15 == 0:
 		log_txt.append("t=%.1fs na_moita=%s escondido=%s reveal=%.2f visto_pelo_inimigo=%s corpo_inimigo_visivel=%s" % [
-			t / 30.0, s.bush_at(alvo.x, alvo.y + 10.0) >= 0, s.escondido_na_moita(alvo), alvo.reveal_t,
+			t / 30.0, s.bush_at(alvo.x, alvo.y) >= 0, s.escondido_na_moita(alvo), alvo.reveal_t,
 			visto_pelo_inimigo, cena.corpos[1].visible])
 	if t % 2 == 0 and t > 4:
 		root.get_texture().get_image().save_png(out.path_join("quadros_%s/q_%03d.png" % [cenario, t / 2]))
