@@ -3542,6 +3542,24 @@ func bush_at(x: float, y: float) -> int:
 	return -1
 
 
+# "o" está dentro de uma moita e escondido agora (não bateu nem apanhou há pouco)?
+# Serve para o sinal de "escondido" que você e seus aliados veem (main.gd e o corpo 3D).
+func escondido_na_moita(o: Fighter) -> bool:
+	return o.hp > 0.0 and o.reveal_t <= 0.0 and bush_at(o.x, o.y + 10.0) >= 0
+
+
+# o ponto (x, y) está dentro de uma moita ou a menos de "margem" px da borda dela?
+# Usado pelo bot: alvo que sumiu colado numa moita entrou nela, então ele não vai atrás.
+func perto_de_moita(x: float, y: float, margem: float) -> bool:
+	for ob in obs_draw:
+		if not PROP_INFO.get(ob["tipo"], {}).get("moita", false):
+			continue
+		var r: Rect2 = ob["r"]
+		if r.grow(margem).has_point(Vector2(x, y + 10.0)):
+			return true
+	return false
+
+
 func fog_on() -> bool:
 	return (gv("neblina", 0.0) > 0.5 or los_mapa.is_valid()) and mode != "treino" \
 		and state != "editor" and (not render3d or los_mapa.is_valid())
@@ -3553,7 +3571,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 		return true
 	if o.invis_t > 0.0:
 		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
-	var near_d := gv("moita_revela_distancia", 90.0)
+	var near_d := gv("moita_revela_distancia", 40.0)   # data/balance.json geral
 	var vis_r := gv("visao_raio", 460.0)
 	var ob := bush_at(o.x, o.y + 10.0)
 	var fog := fog_on()
@@ -5237,18 +5255,25 @@ func blocked_by_wind(q: Dictionary) -> bool:
 	return false
 
 
+# alvo do projétil teleguiado: inimigo mais perto (até 380 px) que o time do dono enxerga.
+# Quem está na moita ou invisível não puxa a curva (senão o tiro entrega onde ele está).
+func alvo_teleguiado(p: Dictionary):
+	var best = null
+	var bd := 380.0
+	for e in enemies(p["o"]):
+		var dd: float = hyp(e.x - p["x"], e.y - p["y"])
+		if dd < bd and not p["hit"].has(e) and seen_by(p["o"].team, e):
+			bd = dd
+			best = e
+	return best
+
+
 func step_proj() -> void:
 	for p in proj:
 		var sp := hyp(p["vx"], p["vy"])
 		# teleguiado: curva em direção ao inimigo mais próximo à frente
 		if p["homing"] > 0.0:
-			var best = null
-			var bd := 380.0
-			for e in enemies(p["o"]):
-				var dd: float = hyp(e.x - p["x"], e.y - p["y"])
-				if dd < bd and not p["hit"].has(e) and e.invis_t <= 0.0:
-					bd = dd
-					best = e
+			var best = alvo_teleguiado(p)
 			if best != null:
 				var cur_a := atan2(p["vy"], p["vx"])
 				var want := atan2(best.y - p["y"], best.x - p["x"])
@@ -5597,6 +5622,24 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	draw_fighter_marks(m, is_player, dead)
 
 
+# Sinal de "escondido na moita" (só você e aliados veem): folhinha verde ao lado da barra.
+# Revelado (bateu/apanhou dentro da moita): a folha fica laranja e pisca até sumir o reveal_t.
+func draw_icone_moita(c: Vector2, revelado: bool) -> void:
+	var col := Color(0.45, 0.95, 0.45, 0.95)
+	if revelado:
+		col = Color(1.0, 0.6, 0.2, 0.55 + 0.4 * absf(sin(gtime * 9.0)))
+	var k := 1.5   # tamanho da folha (1 = 10 px de altura)
+	var folha := PackedVector2Array()
+	for v in [Vector2(0, -5), Vector2(4, -1), Vector2(3, 3), Vector2(0, 5), Vector2(-3, 3), Vector2(-4, -1)]:
+		folha.append(c + v * k)
+	draw_colored_polygon(folha, Color(0.02, 0.05, 0.02, 0.85))   # contorno escuro (lê em qualquer chão)
+	var dentro := PackedVector2Array()
+	for p in folha:
+		dentro.append(c + (p - c) * 0.7)
+	draw_colored_polygon(dentro, col)
+	draw_line(c + Vector2(0, -3) * k, c + Vector2(0, 4) * k, Color(0.02, 0.05, 0.02, 0.7), 1.0)
+
+
 # Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
 # O anel do pé (arena3d/jogo_base.gd) tem raio externo de 0,67 m = 16 px. A seta é um chevron
 # que gira em volta do pivô: base a SETA_BASE, ponta a SETA_PONTA, meia largura SETA_MEIA.
@@ -5728,6 +5771,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.regen_t > 0.0:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
+	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y + 10.0) >= 0:
+		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if is_player and m.invis_t > 0.0:
 		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	UI.name_tag(self, m, is_player, a)

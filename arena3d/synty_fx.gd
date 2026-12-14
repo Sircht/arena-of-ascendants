@@ -103,7 +103,7 @@ func atualizar(sim) -> void:
 	_flechas(sim)
 	for m in sim.P:
 		var d0 := float(dash_ant.get(m, 0.0))
-		if m.dash > 0.0 and d0 <= 0.0 and m.hp > 0.0:
+		if m.dash > 0.0 and d0 <= 0.0 and m.hp > 0.0 and sim.seen_by(sim.P[0].team, m):   # poeira não entrega quem está escondido
 			if _fx("FX_Dust_01", jogo._mundo(m.x, m.y) + Vector3(0, 0.2, 0), 0.12) != null:
 				contagem["poeira_dash"] += 1
 				_apagar_depois(get_child(get_child_count() - 1), 1.2)

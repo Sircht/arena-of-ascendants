@@ -458,8 +458,15 @@ func _desenhar_peca(inst: Dictionary) -> void:
 			rect = inst["rects"][k] if k == 0 else rect.merge(inst["rects"][k])
 		if inst["rects"].is_empty():
 			rect = Rect2(float(inst["x"]) - 0.5, float(inst["z"]) - 0.5, 1.0, 1.0)
+		var so_dentro := peca.has("moita")
+		if so_dentro:
+			# moita: fica translúcida só para quem está DENTRO dela (você se vê escondido);
+			# o quanto vem de "fade_alfa" da peça em data/mapas3d/kit_modular.json
+			var g := girar_rect(peca["moita"], int(inst["rot"]))
+			rect = Rect2(float(inst["x"]) + float(g[0]) - float(g[2]) * 0.5, float(inst["z"]) + float(g[1]) - float(g[3]) * 0.5, float(g[2]), float(g[3]))
 		var alt_vis := float((peca["tam"] as Array)[1])
-		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis, "alfa": 1.0})
+		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis, "alfa": 1.0,
+			"alfa_min": float(peca.get("fade_alfa", 0.22)), "so_dentro": so_dentro})
 
 
 var _cenas := {}
@@ -694,7 +701,7 @@ func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
 	for f in _fade_kit:
 		var antes := float(f["alfa"])
-		var alfa := lerpf(antes, 0.22 if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
+		var alfa := lerpf(antes, float(f.get("alfa_min", 0.22)) if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
 		if alfa > 0.985:
 			alfa = 1.0
 		f["alfa"] = alfa
@@ -765,6 +772,8 @@ func alfa_de(no: Node) -> float:
 
 func tapa(f: Dictionary, pos: Vector2) -> bool:
 	var r: Rect2 = f["rect"]
+	if bool(f.get("so_dentro", false)):
+		return r.has_point(pos + Vector2(0, 10.0 / 24.0))   # mesmo ponto do pé que main.gd bush_at usa
 	if pos.x < r.position.x - 0.9 or pos.x > r.end.x + 0.9:
 		return false
 	if r.grow(0.6).has_point(pos):
