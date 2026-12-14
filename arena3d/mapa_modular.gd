@@ -12,7 +12,16 @@ extends "res://arena3d/mapa_ilha.gd"
 # e a colisão de cada peça é exatamente o retângulo que ela desenha (sem diferença visual x colisão).
 # Herda os materiais, o céu e o vazio em volta da Ilha-Templo (mapa_ilha.gd).
 
-const TEX_MADEIRA := "res://assets/arena3d/madeira.png"   # opcional (ver texturas-assets-modelados.md)
+# Texturas opcionais do kit (lista e prompts em arena3d/TEXTURAS.md). Cada uma só entra se o
+# arquivo existir em assets/arena3d/; sem ele, o material fica como estava (cor lisa ou procedural).
+# material: [arquivo, escala triplanar, tinta, metálico, rugosidade]
+const TEX_OPCIONAIS := {
+	"madeira": ["madeira", 0.55, Color(1, 1, 1), 0.0, 0.88],
+	"bronze": ["bronze", 0.55, Color(1, 1, 1), 0.55, 0.42],
+	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
+	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
+	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
+}
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
 const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
@@ -550,12 +559,14 @@ func _mat(kind: String) -> StandardMaterial3D:
 		m.emission = Color(0.05, 0.16, 0.22)
 		m.next_pass = _zona_superficie()
 		_mats[kind] = m
-	if kind == "madeira" and not _mats.has(kind) and ResourceLoader.exists(TEX_MADEIRA):
-		# madeira do kit (caixote, barris, comporta, casas, torre, tronco): usa a textura
-		# pintada quando existe; sem ela, cai na madeira procedural de 64 px da base
-		var mm := _mat_textura("madeira", 0.55, Color(1, 1, 1))
-		mm.next_pass = _zona_superficie()
-		_mats[kind] = mm
+	if TEX_OPCIONAIS.has(kind) and not _mats.has(kind):
+		var t: Array = TEX_OPCIONAIS[kind]
+		if ResourceLoader.exists("res://assets/arena3d/%s.png" % t[0]):
+			var mm := _mat_textura(t[0], t[1], t[2])
+			mm.metallic = t[3]
+			mm.roughness = t[4]
+			mm.next_pass = _zona_superficie()
+			_mats[kind] = mm
 	return super._mat(kind)
 
 
