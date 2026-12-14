@@ -14,6 +14,10 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
   │     └── interface/tela_login.gd  login modular: peças em assets/interface/login/, números em data/login_layout.json, textos em data/textos_login.json
+  │     └── interface/tela_modular.gd  base das telas modulares (layout e textos em data/, peças em assets/interface/<tela>/)
+  │           ├── tela_selecao.gd     seleção de herói da sala 1x1/3x3 (só mostra; regra em rede/selecao_herois.gd)
+  │           ├── tela_versus.gd      carregamento versus com progresso real (nucleo/carregamento_partida.gd + net.carga)
+  │           └── tela_fim_partida.gd VITÓRIA/DERROTA/EMPATE com MVP, lê o boletim; CONTINUAR -> ui_pos_partida.gd
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
   └── data/*.json            todos os números e conteúdos
 ```
@@ -55,6 +59,8 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 ### Rede (`rede/net.gd` + `rede/validacao.gd`)
 - Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`.
 - Anfitrião → convidados: `h_lobby`, `h_start`, `h_snap` (estado comprimido), `h_end`.
+- **Seleção de heróis (1x1 e 3x3 na sala):** COMEÇAR abre a seleção (estado `selecao`). Convidado → anfitrião: `c_sel_olhar(cls)`, `c_sel_confirmar(cls)`. Anfitrião → cada convidado: `h_selecao` (só o time dele), `h_sel_aviso(código)` (ex.: `repetido`, só para quem tentou), `h_sel_cancelar`. A regra (herói confirmado por aliado fica bloqueado; pedidos tratados em ordem de chegada; bots escolhem por último sem repetir) fica em `rede/selecao_herois.gd`. Quando acaba, o `start()` monta a partida com as escolhas.
+- **Carregamento versus:** cada PC manda `c_carga(fração)` (só sobe, 0..1) e o anfitrião repassa `h_carga` para todos. A partida começa quando todos chegaram a 100% (ou no tempo máximo de `data/versus_layout.json`).
 - Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
 - O convidado **nunca** decide dano, recarga, posição ou resultado.
 - **Previsão de movimento:** o convidado anda com o próprio herói na hora (`passo_previsto`, que usa `main.andar` + `main.colidir_cenario` + `clamp_arena`, as mesmas da simulação). O `h_snap` traz `ack` (último comando usado de cada lutador); o convidado parte da posição oficial, refaz os comandos depois dele e a diferença some aos poucos (`PREV_SUAVE`). Dash, atordoado, congelado e morto ficam só com o anfitrião. A posição na tela é só desenho: o anfitrião continua decidindo onde o herói está.

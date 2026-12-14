@@ -3,6 +3,8 @@
 #   sinais: progresso(baixados, total, bytes_por_s) e terminou(ok, erro)
 extends Node
 
+const Textos := preload("res://nucleo/textos.gd")
+
 signal progresso(baixados: int, total: int, bytes_por_s: float)
 signal terminou(ok: bool, erro: String)
 
@@ -36,10 +38,10 @@ func baixar(url: String, destino: String) -> void:
 	_http.download_file = destino
 	add_child(_http)
 	_http.request_completed.connect(_ao_terminar)
-	var err := _http.request(url, ["User-Agent: ArenaLauncher"])
+	var err := _http.request(url, ["User-Agent: ArenaOfAscendantsLauncher"])
 	if err != OK:
 		_limpar()
-		terminou.emit(false, "não deu para começar o download (%s)" % error_string(err))
+		terminou.emit(false, Textos.t("rede_nao_pediu", [error_string(err)]))
 
 
 func cancelar() -> void:
@@ -69,7 +71,7 @@ func _ao_terminar(resultado: int, codigo: int, _cab: PackedStringArray, _corpo: 
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		terminou.emit(false, preload("res://nucleo/rede.gd").erro_http(resultado))
 	elif codigo < 200 or codigo >= 300:
-		terminou.emit(false, "o GitHub respondeu %d" % codigo)
+		terminou.emit(false, Textos.t("rede_codigo", [codigo]))
 	else:
 		terminou.emit(true, "")
 

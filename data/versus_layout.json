@@ -1,0 +1,53 @@
+{
+  "explicacao": "Tela de CARREGAMENTO VERSUS (antes do round 1 do 1x1 e do 3x3, contra bots ou em rede). Faixas horizontais empilhadas: minha equipe à esquerda, equipe inimiga à direita (espelhada). Números em pixels de uma tela 1920x1080. As posições dentro da faixa (retrato, foto, nome, barra) são medidas a partir do canto da faixa da ESQUERDA; a faixa da direita usa as mesmas, espelhadas. PNGs em assets/interface/versus/. Textos em data/textos_versus.json. Guia: assets/interface/versus/COMO-TROCAR.md",
+  "pasta": "res://assets/interface/versus/",
+  "fontes": {
+    "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
+    "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf",
+    "titulo": "res://assets/fontes/Oswald.ttf"
+  },
+  "cores": {
+    "ouro": "#f6dfa6",
+    "ouro_forte": "#e8c06a",
+    "texto_claro": "#eef3ff",
+    "texto_suave": "#b9c8ea",
+    "aliado": "#8fd0ff",
+    "inimigo": "#ff8f9a",
+    "heroi_aliado": "#bfe2ff",
+    "heroi_inimigo": "#ffc2c8"
+  },
+  "regras": {
+    "explicacao": "tempo_minimo_s = a tela fica pelo menos isso (dá para ler a dica). tempo_maximo_s = em rede, se alguém travar, a partida começa mesmo assim depois disso (ele entra quando terminar). O progresso é real: etapas concluídas / total.",
+    "tempo_minimo_s": 3.5,
+    "tempo_maximo_s": 25.0
+  },
+  "fundo": { "explicacao": "fundo = vista do mapa da partida (assets/arena/fundo_<mapa>.png), escurecido pelo veu. reserva = se o mapa não tiver fundo.", "reserva": "res://assets/ui/fundo_menu_arena.png", "veu": "#040a1ccc", "visivel": true },
+
+  "nome_mapa": { "x": 960, "y": 92, "tamanho": 96, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
+  "enfeite_modo": { "arquivo": "enfeite-modo.png", "x": 610, "y": 204, "largura": 700, "visivel": true },
+  "texto_modo": { "x": 960, "y": 174, "tamanho": 40, "fonte": "titulo", "cor": "ouro_forte", "alinhar": "centro", "visivel": true },
+  "titulo_aliado": { "x": 340, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "aliado", "alinhar": "centro", "visivel": true },
+  "enfeite_aliado": { "arquivo": "enfeite-titulo-aliado.png", "x": 60, "y": 266, "largura": 560, "visivel": true },
+  "titulo_inimigo": { "x": 1580, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "inimigo", "alinhar": "centro", "visivel": true },
+  "enfeite_inimigo": { "arquivo": "enfeite-titulo-inimigo.png", "x": 1300, "y": 266, "largura": 560, "visivel": true },
+
+  "faixas": {
+    "explicacao": "x_aliada / x_inimiga = canto esquerdo da faixa de cada lado. centro_y = meio vertical do bloco de faixas (1 faixa no 1x1, 3 no 3x3). espaco = distância entre uma faixa e a próxima.",
+    "x_aliada": 40, "x_inimiga": 1060, "centro_y": 600, "espaco": 188, "largura": 820, "altura": 160,
+    "arquivo_aliada": "faixa-aliada.png", "arquivo_inimiga": "faixa-inimiga.png",
+    "entrada_s": 0.35
+  },
+  "retrato_heroi": { "x": 8, "y": 6, "lado": 148, "moldura_aliada": "moldura-retrato-aliado.png", "moldura_inimiga": "moldura-retrato-inimigo.png" },
+  "foto_jogador": { "x": 222, "y": 54, "raio": 36, "moldura": "res://assets/interface/selecao/moldura-retrato.png" },
+  "nome_jogador": { "x": 276, "y": 50, "tamanho": 44, "fonte": "negrito", "cor": "texto_claro", "largura": 440 },
+  "heroi_jogador": { "x": 276, "y": 98, "tamanho": 28, "fonte": "negrito" },
+  "barra_jogador": { "x": 222, "y": 126, "largura": 470, "altura": 16, "fundo": "barra-carga-fundo.png", "aliada": "barra-carga-aliada.png", "inimiga": "barra-carga-inimiga.png" },
+  "pct_jogador": { "x": 706, "y": 134, "tamanho": 24, "fonte": "negrito", "cor": "texto_claro" },
+
+  "emblema_vs": { "arquivo": "emblema-vs.png", "x": 760, "y": 440, "largura": 400, "visivel": true },
+  "caixa_dica": { "arquivo": "caixa-dica.png", "x": 460, "y": 880, "largura": 1000, "altura": 86, "visivel": true },
+  "texto_dica": { "x": 960, "y": 923, "tamanho": 24, "fonte": "texto", "cor": "texto_claro", "alinhar": "centro", "largura": 940, "visivel": true },
+  "texto_carga": { "x": 960, "y": 996, "tamanho": 26, "fonte": "negrito", "cor": "ouro", "alinhar": "centro", "visivel": true },
+  "barra_geral": { "x": 410, "y": 1020, "largura": 1100, "altura": 20, "fundo": "barra-geral-fundo.png", "cheia": "barra-geral.png", "visivel": true },
+  "pular": { "x": 1890, "y": 1060, "tamanho": 18, "fonte": "texto", "cor": "texto_suave", "alinhar": "direita", "visivel": true }
+}

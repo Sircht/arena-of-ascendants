@@ -1,0 +1,246 @@
+extends RefCounted
+# Testes da seleção de heróis da sala (regra de não repetir no SERVIDOR), do carregamento versus
+# (progresso real) e da tela de fim de partida (VITÓRIA / DERROTA / EMPATE e MVP).
+# Também confere que cada tela é modular: layout e textos PT/EN abrem e toda peça PNG existe.
+# Devolve a lista de problemas (vazia = tudo certo).
+
+const SEL := preload("res://rede/selecao_herois.gd")
+const CARGA := preload("res://nucleo/carregamento_partida.gd")
+const TELA_SEL := preload("res://interface/tela_selecao.gd")
+const TELA_VS := preload("res://interface/tela_versus.gd")
+const TELA_FIM := preload("res://interface/tela_fim_partida.gd")
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Seleção/Versus/Fim: " + s)
+	_regra(sim, falha)
+	_rede(sim, falha)
+	_carregamento(sim, falha)
+	_fim(sim, falha)
+	_modular(sim, falha)
+	print("   seleção, versus e fim de partida: ok = %s" % str(problemas.is_empty()))
+	return problemas
+
+
+# ---------------------------------------------------------------- regra pura (rede/selecao_herois.gd)
+static func _regra(sim, falha: Callable) -> void:
+	var s = SEL.new()
+	s.iniciar([{"id": 1, "n": "A", "team": 0, "cls": "war"}, {"id": 2, "n": "B", "team": 0, "cls": "war"},
+		{"id": 3, "n": "C", "team": 0, "cls": ""}, {"id": 4, "n": "D", "team": 1, "cls": "arc"},
+		{"id": -1, "n": "Bot", "team": 1, "cls": "", "bot": true}], sim.ORDER, 30.0)
+	# dois aliados olhando o mesmo herói: pode (olhar não bloqueia)
+	if s.olhar(1, "arc") != "" or s.olhar(2, "arc") != "":
+		falha.call("olhar o mesmo herói que um aliado olha foi recusado")
+	# os dois confirmam "juntos": o anfitrião trata um depois do outro; o 1º leva, o 2º recebe 'repetido'
+	var r1: String = s.confirmar(1, "arc")
+	var r2: String = s.confirmar(2, "arc")
+	if r1 != "" or r2 != "repetido":
+		falha.call("confirmação simultânea do mesmo herói não deu 1º ok e 2º 'repetido' (%s, %s)" % [r1, r2])
+	if s.jogadores[2]["estado"] != "escolhendo":
+		falha.call("quem foi barrado ficou confirmado")
+	# herói confirmado por aliado não pode nem ser olhado
+	if s.olhar(3, "arc") != "repetido":
+		falha.call("olhar herói já confirmado por aliado não foi barrado")
+	# outro time pode ter o mesmo herói
+	if s.confirmar(4, "arc") != "":
+		falha.call("time inimigo não conseguiu o mesmo herói")
+	if s.confirmar(1, "war") != "ja_confirmado":
+		falha.call("trocar depois de confirmar foi aceito")
+	if s.olhar(2, "aion") != "heroi_invalido" or s.olhar(2, 123) != "heroi_invalido":
+		falha.call("herói que não existe foi aceito")
+	# o inimigo não vê a escolha do outro time
+	var pub: Dictionary = s.publico(0)
+	for j in pub["jogadores"]:
+		if int(j["team"]) != 0:
+			falha.call("estado do time 0 vazou jogador do time 1")
+	if not "arc" in pub["bloqueados"]:
+		falha.call("bloqueados do time não trouxe o herói confirmado")
+	# fim do tempo: todo mundo recebe herói sem repetir no time (bots por último)
+	s.passo(999.0)
+	if not s.fechada:
+		falha.call("tempo zerou e a seleção não fechou")
+	for tm in [0, 1]:
+		var vistos := {}
+		for id in s.ordem:
+			var j: Dictionary = s.jogadores[id]
+			if int(j["team"]) != tm:
+				continue
+			if j["estado"] != "confirmado" or not str(j["cls"]) in sim.ORDER:
+				falha.call("jogador %s ficou sem herói válido no fim" % str(id))
+			if vistos.has(j["cls"]):
+				falha.call("time %d terminou com herói repetido (%s)" % [tm, j["cls"]])
+			vistos[j["cls"]] = true
+
+
+# ---------------------------------------------------------------- anfitrião (rede/net.gd)
+static func _rede(sim, falha: Callable) -> void:
+	var net = sim.net
+	var antes := {"role": net.role, "players": net.players, "order": net.order, "modo": net.lobby_mode, "state": sim.state}
+	net.role = "host"
+	net.lobby_mode = "3x3"
+	net.players = {1: {"n": "Anfitriao", "cls": "war", "team": 0, "title": "", "lv": 1, "icone": ""},
+		2: {"n": "Amigo", "cls": "war", "team": 0, "title": "", "lv": 1, "icone": ""},
+		3: {"n": "Rival", "cls": "arc", "team": 1, "title": "", "lv": 1, "icone": ""}}
+	net.order = [1, 2, 3]
+	net._iniciar_selecao()
+	if sim.state != "selecao" or net.selecao == null:
+		falha.call("COMEÇAR no 3x3 não abriu a seleção")
+	# 3x3: vagas viram bots na coluna (time 0: 1 bot; time 1: 2 bots)
+	var bots := 0
+	for j in net.sel_estado.get("jogadores", []):
+		if j["bot"]:
+			bots += 1
+	if bots != 1:
+		falha.call("coluna da equipe do anfitrião deveria ter 1 bot, tem %d" % bots)
+	net._sel_pedido(2, "confirmar", "brom")     # o amigo chega primeiro
+	net._sel_pedido(1, "confirmar", "brom")     # o anfitrião tenta o mesmo: o servidor barra
+	if net.sel_aviso != "repetido":
+		falha.call("anfitrião não recebeu o aviso 'repetido' ao tentar o herói do aliado")
+	if net.selecao.jogadores[1]["estado"] == "confirmado":
+		falha.call("o servidor deixou o anfitrião confirmar herói já confirmado pelo aliado")
+	if not "brom" in net.sel_estado.get("bloqueados", []):
+		falha.call("herói confirmado pelo aliado não veio bloqueado para o anfitrião")
+	net._sel_pedido(3, "confirmar", "brom")     # inimigo pode
+	if net.selecao.jogadores[3]["estado"] != "confirmado":
+		falha.call("inimigo não pôde confirmar o mesmo herói do outro time")
+	net.sel_aviso = ""
+	net._sel_pedido(1, "olhar", "nao_existe")
+	if net.sel_aviso != "heroi_invalido":
+		falha.call("pedido com herói inválido não foi recusado")
+	for j in net.sel_estado.get("jogadores", []):
+		if int(j["team"]) != 0:
+			falha.call("o anfitrião recebeu a escolha do time inimigo")
+	# bots do 3x3 nunca repetem herói do próprio time
+	net._bot_herois = {0: ["brom"], 1: []}
+	var b: String = net._heroi_bot(0, ["brom", "war"])
+	if b in ["brom", "war"] or not b in sim.ORDER:
+		falha.call("bot pegou herói que o time já tinha (%s)" % b)
+	# carregamento: anfitrião só começa quando os jogadores de verdade terminaram
+	net.in_match = true
+	net.roster = [{"peer": 1, "team": 0}, {"peer": 0, "team": 0}]
+	net.carga = {1: 0.5}
+	if net.todos_carregados():
+		falha.call("todos_carregados com o anfitrião em 50%")
+	net.carga = {1: 1.0}
+	if not net.todos_carregados():
+		falha.call("todos_carregados falso com tudo em 100%")
+	if absf(net.carga_de({"peer": 0}) - 1.0) > 0.001:
+		falha.call("barra do bot não segue o anfitrião")
+	# limpa
+	net._sel_limpar()
+	net.in_match = false
+	net.roster = []
+	net.carga = {}
+	net.role = antes["role"]
+	net.players = antes["players"]
+	net.order = antes["order"]
+	net.lobby_mode = antes["modo"]
+	sim.state = antes["state"]
+
+
+# ---------------------------------------------------------------- carregamento real
+static func _carregamento(sim, falha: Callable) -> void:
+	var c = CARGA.new()
+	c.montar(sim, ["arc", "war", "arc"])
+	if c.etapas.size() < 3:
+		falha.call("carregamento com poucas etapas (%d)" % c.etapas.size())
+	var f0: float = c.fracao()
+	if f0 <= 0.0 or f0 >= 1.0:
+		falha.call("fração inicial deveria ser só o mapa (%.2f)" % f0)
+	var ant := f0
+	var n := 0
+	while not c.passo(sim) and n < 200:
+		if c.fracao() < ant:
+			falha.call("progresso voltou para trás")
+		ant = c.fracao()
+		n += 1
+	if absf(c.fracao() - 1.0) > 0.0001 or not c.pronto():
+		falha.call("carregamento não terminou em 100%")
+	if c.fracao_heroi("arc") < 1.0 or c.fracao_heroi("war") < 1.0:
+		falha.call("fração por herói não chegou a 100%")
+	if sim.get_tex("arc", "idle") == null:
+		falha.call("o carregamento não deixou os quadros do herói na memória")
+
+
+# ---------------------------------------------------------------- fim de partida
+static func _fim(sim, falha: Callable) -> void:
+	var t = TELA_FIM.new(sim)
+	var lista := [
+		{"id": 0, "nome": "Eu", "cls": "arc", "heroi": "Lyra", "time": 0, "pontos": 3, "k": 5, "d": 2, "a": 1, "nota": 30000, "lugar": 1, "icone": ""},
+		{"id": 1, "nome": "Aliado", "cls": "war", "heroi": "Valeron", "time": 0, "pontos": 3, "k": 9, "d": 1, "a": 4, "nota": 52000, "lugar": 1, "icone": ""},
+		{"id": 2, "nome": "Inimigo", "cls": "dk", "heroi": "Nyxar", "time": 1, "pontos": 1, "k": 3, "d": 8, "a": 0, "nota": 61000, "lugar": 2, "icone": ""}]
+	t.abrir({"lista": lista, "mvp": 2, "caos": false}, 0)
+	if t.resultado() != "vitoria" or t.placar() != [3, 1]:
+		falha.call("vitória 3 x 1 não deu VITÓRIA (%s %s)" % [t.resultado(), str(t.placar())])
+	# MVP da partida é do inimigo: o melhor da minha equipe ganha "MVP DA EQUIPE"
+	if t.selo() != [1, "mvp_equipe"]:
+		falha.call("selo deveria ser MVP DA EQUIPE do aliado, foi %s" % str(t.selo()))
+	if t.pontuacao(lista[1]) != 520:
+		falha.call("pontuação não é a nota do boletim / 100")
+	t.abrir({"lista": lista, "mvp": 1, "caos": false}, 2)
+	if t.resultado() != "derrota" or t.placar() != [1, 3] or t.selo() != [2, "mvp_equipe"]:
+		falha.call("visão do inimigo: deveria ser DERROTA 1 x 3 com MVP da equipe")
+	t.abrir({"lista": lista, "mvp": 1, "caos": false}, 0)
+	if t.selo() != [1, "mvp"]:
+		falha.call("MVP da partida na minha equipe deveria ganhar o selo MVP")
+	lista[2]["pontos"] = 3
+	t.abrir({"lista": lista, "mvp": 1, "caos": false}, 0)
+	if t.resultado() != "empate":
+		falha.call("3 x 3 não deu EMPATE")
+	if t.tx("empate") == "empate" or t.tx("vitoria") != "VITÓRIA":
+		falha.call("textos de resultado faltando em data/textos_fim_partida.json")
+	t.free()
+	# fluxo: fim de partida -> CONTINUAR -> estatísticas (estado "pos")
+	if sim.tela_fim != null:
+		sim.boletim.final = {"lista": lista, "mvp": 1, "caos": false, "tempo": 60.0, "maximos": {}, "mapa": "Céu", "modo": "3x3", "rede": false}
+		var era = sim.headless
+		sim.headless = false
+		sim.mostrar_resultado(0)
+		if sim.state != "fim":
+			falha.call("mostrar_resultado não abriu a tela de fim de partida")
+		sim.fim_continuar()
+		if sim.state != "pos":
+			falha.call("CONTINUAR não levou às estatísticas")
+		sim.headless = era
+		sim.state = "menu"
+
+
+# ---------------------------------------------------------------- tudo modular
+static func _modular(sim, falha: Callable) -> void:
+	for tela in [TELA_SEL.new(sim), TELA_VS.new(sim), TELA_FIM.new(sim)]:
+		var L: Dictionary = tela.L
+		var T: Dictionary = tela.T
+		var nome: String = tela.arq_layout
+		if L.is_empty() or T.is_empty():
+			falha.call("layout ou textos não abriram (%s)" % nome)
+			tela.free()
+			continue
+		for lang in ["pt", "en"]:
+			if not T.has(lang):
+				falha.call("%s sem textos em %s" % [tela.arq_textos, lang])
+		for chave in T.get("pt", {}):
+			if not T.get("en", {}).has(chave):
+				falha.call("%s: texto '%s' sem tradução EN" % [tela.arq_textos, chave])
+		# toda peça citada no layout existe
+		var pasta := str(L.get("pasta", ""))
+		var pecas := []
+		_arquivos(L, pecas)
+		for a in pecas:
+			var p: String = a if a.begins_with("res://") else pasta.path_join(a)
+			if not ResourceLoader.exists(p) and not FileAccess.file_exists(p):
+				falha.call("%s cita a peça %s, que não existe" % [nome, p])
+		tela.free()
+
+
+static func _arquivos(d, out: Array) -> void:
+	if d is Dictionary:
+		for k in d:
+			var v = d[k]
+			if v is String and (v.ends_with(".png") or v.ends_with(".jpg")):
+				out.append(v)
+			else:
+				_arquivos(v, out)
+	elif d is Array:
+		for v in d:
+			_arquivos(v, out)

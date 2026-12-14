@@ -1,5 +1,5 @@
 {
-	"_ajuda": "Configuração do launcher. Tudo aqui pode ser mudado sem mexer no código. Um launcher.json ao lado do 'Arena Launcher.exe' sobrescreve só as chaves que ele tiver (bom para testar). Guia: launcher/LEIA-ME.md",
+	"_ajuda": "Configuração do launcher. Tudo aqui pode ser mudado sem mexer no código. Um launcher.json ao lado do 'Arena of Ascendants Launcher.exe' sobrescreve só as chaves que ele tiver (bom para testar). Textos (PT/EN) ficam em config/textos.json. Guia: launcher/COMO-TROCAR.md",
 
 	"jogo": {
 		"nome": "Arena of Ascendants",
@@ -19,14 +19,19 @@
 
 	"edicoes": [
 		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip" },
-		{ "id": "completo", "nome": "Edição completa (packs licenciados)", "asset": "ArenaOfAscendants-windows-completo.zip" }
+		{ "id": "completo", "nome": { "pt": "Edição completa (packs licenciados)", "en": "Complete edition (licensed packs)" }, "asset": "ArenaOfAscendants-windows-completo.zip" }
 	],
+
+	"instalacao": {
+		"_ajuda": "Pasta padrão, atalhos e desinstalador ficam no instalador: instalador/config_instalador.iss. Aqui só o que o launcher usa depois de instalado.",
+		"arquivos_antigos": ["arena_launcher.ps1", "Iniciar Arena.bat", "Iniciar Arena of Ascendants.bat", "Arena Launcher.exe", "Arena of Ascendants Launcher.exe", "LEIA-ME.txt"]
+	},
 
 	"auto_atualizacao_launcher": {
 		"ativa": true,
 		"asset": "ArenaLauncher-portatil.zip",
-		"asset_versao": "ArenaLauncher-versao.txt",
-		"executavel": "Arena Launcher.exe"
+		"asset_versao": "ArenaOfAscendants-Launcher-versao.txt",
+		"executavel": "Arena of Ascendants Launcher.exe"
 	},
 
 	"noticias": {
@@ -41,12 +46,12 @@
 	},
 
 	"menu_lateral": [
-		{ "icone": "casa", "texto": "Início", "acao": "painel:inicio" },
-		{ "icone": "pergaminho", "texto": "Notas de patch", "acao": "painel:notas" },
-		{ "icone": "bau", "texto": "Downloads", "acao": "url:https://github.com/Sircht/arena-of-ascendants/releases" },
-		{ "icone": "inseto", "texto": "Reportar bug", "acao": "url:https://github.com/Sircht/arena-of-ascendants/issues/new" },
-		{ "icone": "pasta", "texto": "Pasta do jogo", "acao": "pasta_jogo" },
-		{ "icone": "engrenagem", "texto": "Configurações", "acao": "painel:config", "embaixo": true }
+		{ "icone": "casa", "texto": "menu_inicio", "acao": "painel:inicio" },
+		{ "icone": "pergaminho", "texto": "menu_notas", "acao": "painel:notas" },
+		{ "icone": "bau", "texto": "menu_downloads", "acao": "url:https://github.com/Sircht/arena-of-ascendants/releases" },
+		{ "icone": "inseto", "texto": "menu_bug", "acao": "url:https://github.com/Sircht/arena-of-ascendants/issues/new" },
+		{ "icone": "pasta", "texto": "menu_pasta", "acao": "pasta_jogo" },
+		{ "icone": "engrenagem", "texto": "menu_config", "acao": "painel:config", "embaixo": true }
 	],
 
 	"visual": {
@@ -66,15 +71,5 @@
 			"erro": "#ff6b5b",
 			"ok": "#6fdc8c"
 		}
-	},
-
-	"textos": {
-		"jogar": "JOGAR",
-		"instalar": "INSTALAR",
-		"atualizar": "ATUALIZAR",
-		"cancelar": "CANCELAR",
-		"em_jogo": "EM JOGO",
-		"aguarde": "AGUARDE",
-		"tentar_de_novo": "TENTAR DE NOVO"
 	}
 }

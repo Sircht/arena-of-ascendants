@@ -1,6 +1,6 @@
 # Configuração do launcher.
 # Lê res://config/launcher.json (vai dentro do .exe) e, se existir, mistura com um
-# launcher.json ao lado do "Arena Launcher.exe" (só as chaves que ele tiver).
+# launcher.json ao lado do "Arena of Ascendants Launcher.exe" (só as chaves que ele tiver).
 # Onde mudar: config/launcher.json. Este arquivo só lê e entrega os valores.
 extends RefCounted
 
@@ -65,6 +65,3 @@ static func cor(cfg: Dictionary, nome: String, padrao := Color.WHITE) -> Color:
 		return Color.html(hex)
 	return padrao
 
-
-static func texto(cfg: Dictionary, chave: String, padrao := "") -> String:
-	return str(valor(cfg, "textos." + chave, padrao))
