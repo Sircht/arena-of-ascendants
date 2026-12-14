@@ -1,4 +1,6 @@
-# Gera o .exe do Windows e publica como Release a cada merge no main.
+# Gera o .exe do Windows, o launcher e o instalador (ArenaOfAscendants-Setup.exe) e publica
+# como Release a cada merge no main. Três etapas: build (Linux, Godot) -> instalador (Windows,
+# Inno Setup) -> publicar (só publica se as duas anteriores passarem).
 # Também dá para rodar na mão: aba Actions > "Release Windows" > Run workflow.
 # O download fica em Releases (a mais recente é marcada como "Latest").
 name: Release Windows
@@ -70,9 +72,9 @@ jobs:
           V=$(git rev-parse HEAD:launcher/app)
           echo "{\"launcher\": \"$V\"}" > launcher/app/config/build.json
           mkdir -p build/launcher
-          ~/godot/godot --headless --path launcher/app --export-release "Windows Desktop" "$PWD/build/launcher/Arena Launcher.exe"
-          test -s "build/launcher/Arena Launcher.exe"
-          echo "$V" > build/ArenaLauncher-versao.txt
+          ~/godot/godot --headless --path launcher/app --export-release "Windows Desktop" "$PWD/build/launcher/Arena of Ascendants Launcher.exe"
+          test -s "build/launcher/Arena of Ascendants Launcher.exe"
+          echo "$V" > build/ArenaOfAscendants-Launcher-versao.txt
 
       # Assinatura digital do .exe (opcional). Só roda se existirem os segredos
       # WINDOWS_CERT_PFX (o certificado .pfx em base64) e WINDOWS_CERT_PASSWORD
@@ -89,7 +91,7 @@ jobs:
           fi
           sudo apt-get update -qq && sudo apt-get install -y -qq osslsigncode
           echo "$CERT_PFX" | base64 -d > /tmp/cert.pfx
-          for EXE in "build/windows/Arena of Ascendants.exe" "build/launcher/Arena Launcher.exe"; do
+          for EXE in "build/windows/Arena of Ascendants.exe" "build/launcher/Arena of Ascendants Launcher.exe"; do
             # Tenta dois servidores de carimbo de data (timestamp); sem ele a
             # assinatura deixaria de valer quando o certificado vencer.
             for TSA in http://timestamp.digicert.com http://timestamp.sectigo.com; do
@@ -129,22 +131,91 @@ jobs:
               json.dump(m, f, indent=1)
           PY
           cp build/windows/manifesto.json build/manifesto.json
-          # launcher simples em PowerShell continua no zip para quem já usa o Iniciar Arena.bat
-          cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena.bat" build/windows/
-          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena.bat")
+          # launcher simples em PowerShell continua no zip para quem já usa o .bat
+          cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena of Ascendants.bat" build/windows/
+          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena of Ascendants.bat")
           pwsh -NoProfile -Command '$e=$null; [System.Management.Automation.Language.Parser]::ParseFile("launcher/arena_launcher.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e; exit 1 }'
-          # Launcher portátil (asset próprio da Release): "Arena Launcher.exe" numa pasta vazia
+          # Launcher portátil (alternativa ao instalador): o launcher numa pasta qualquer
           # instala, atualiza, verifica e abre o jogo. O próprio launcher se atualiza por este zip.
+          # O nome do zip ficou o antigo para não quebrar o link fixo já divulgado.
           cp launcher/LEIA-ME.md build/launcher/LEIA-ME.txt
-          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip "Arena Launcher.exe" LEIA-ME.txt)
+          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip "Arena of Ascendants Launcher.exe" LEIA-ME.txt)
+          grep -m1 'config/version=' project.godot | cut -d'"' -f2 > build/versao_projeto.txt
+
+      - name: Guardar o build para as próximas etapas
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: |
+            build/windows/Arena of Ascendants.exe
+            build/windows/Arena of Ascendants.pck
+            build/windows/versao.txt
+            build/windows/manifesto.json
+            build/launcher/Arena of Ascendants Launcher.exe
+            build/ArenaOfAscendants-windows.zip
+            build/ArenaLauncher-portatil.zip
+            build/ArenaOfAscendants-Launcher-versao.txt
+            build/manifesto.json
+            build/versao_projeto.txt
+          retention-days: 3
+
+  # Instalador de verdade (Inno Setup só roda no Windows). Script: instalador/ArenaOfAscendants.iss
+  # (configuração em instalador/config_instalador.iss, textos em instalador/textos_instalador.iss).
+  instalador:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+
+      - name: Gerar o ArenaOfAscendants-Setup.exe
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          if (-not (Test-Path $iscc)) { throw "Inno Setup não instalado" }
+          $versao = "$((Get-Content build\versao_projeto.txt).Trim()).${{ github.run_number }}"
+          & $iscc /Q "/DVersaoApp=$versao" "/DTagBuild=build-${{ github.run_number }}" instalador\ArenaOfAscendants.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou ($LASTEXITCODE)" }
+          Get-Item instalador\saida\ArenaOfAscendants-Setup.exe | Format-List Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: instalador
+          path: instalador/saida/ArenaOfAscendants-Setup.exe
+          retention-days: 3
+
+  # Só a main publica. Rodando à mão em outra branch (Actions > Run workflow) dá para testar
+  # o build e o instalador sem criar Release.
+  publicar:
+    needs: [build, instalador]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: instalador
+          path: build
 
       - name: Publicar a Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
-            build/ArenaLauncher-versao.txt build/manifesto.json \
+          gh release create "$TAG" -R "${{ github.repository }}" build/ArenaOfAscendants-Setup.exe \
+            build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+            build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json \
             --target "${{ github.sha }}" --latest \
             --title "Arena of Ascendants (Windows) #${{ github.run_number }}" \
-            --notes "Launcher: baixe o ArenaLauncher-portatil.zip (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaLauncher-portatil.zip), descompacte numa pasta vazia e abra o Arena Launcher.exe: ele instala, atualiza para a build mais nova, verifica/repara os arquivos e abre o jogo. Ou baixe o ArenaOfAscendants-windows.zip, descompacte e abra o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."
+            --notes "Instalar: baixe o ArenaOfAscendants-Setup.exe (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaOfAscendants-Setup.exe). Ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos e o desinstalador; depois o launcher atualiza sozinho. Sem certificado de assinatura, o Windows SmartScreen pode avisar 'editor desconhecido': clique em Mais informações > Executar assim mesmo. Alternativas: ArenaLauncher-portatil.zip (launcher portátil, sem instalar) ou ArenaOfAscendants-windows.zip (só o jogo). Feito do main em ${GITHUB_SHA::7}."

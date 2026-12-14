@@ -2,54 +2,49 @@
 
 ## O que é
 
-Um instalador de verdade (setup.exe) para distribuir o jogo no Windows, feito com
-[Inno Setup 6](https://jrsoftware.org/isdl.php) (gratuito). O jogador baixa um
-arquivo só, clica em Avançar algumas vezes e o jogo aparece instalado, com atalho
-no Menu Iniciar (e na Área de Trabalho, se ele marcar) e desinstalação no Painel
-de Controle. Sem precisar de privilégio de administrador.
+Um instalador de verdade (`ArenaOfAscendants-Setup.exe`), feito com
+[Inno Setup 6](https://jrsoftware.org/isdl.php) (gratuito). O workflow da Release gera e
+publica o instalador sozinho a cada merge na `main` (etapa `instalador`, num Windows do GitHub).
 
-## Pré-requisitos (só na máquina que gera o instalador)
+O que ele faz:
 
-1. **Godot 4.7** (mesma versão do projeto) instalado e no PATH como `godot`.
-2. **Modelos de exportação do Godot 4.7** instalados (no editor: Projeto >
-   Gerenciar Modelos de Exportação > Baixar).
-3. **Inno Setup 6** instalado (https://jrsoftware.org/isdl.php).
+- Instala o **launcher e o jogo** em `C:\Program Files\Sircht Interactive\Arena of Ascendants\`
+  (dá para trocar a pasta; mostra o espaço necessário e o progresso).
+- **Administrador só quando precisa**: a primeira tela pergunta "para todos os usuários"
+  (Arquivos de Programas, pede permissão do Windows uma vez) ou "só para mim"
+  (`%LOCALAPPDATA%\Programs`, sem permissão). Se a pessoa negar a permissão, o instalador
+  não abre elevado; é só rodar de novo e escolher "só para mim".
+- Dá permissão de escrita aos usuários na pasta do jogo (`[Dirs] ... users-modify`): o launcher
+  **atualiza, verifica e repara sozinho** dentro da pasta instalada, sem pedir administrador de
+  novo (é o que a Steam faz). Sem isso, Arquivos de Programas impediria a atualização silenciosa.
+- Atalhos na **área de trabalho** e no **menu Iniciar** com o ícone do mascote, todos abrindo o
+  **launcher** (nunca o jogo direto): jogar é sempre pelo launcher, que confere atualização.
+- Aparece em **Configurações > Aplicativos** do Windows. Desinstalar apaga a pasta inteira
+  (inclusive o que o launcher baixou depois) e os atalhos, e **pergunta** antes de apagar saves
+  e configurações (que ficam fora da pasta do jogo, em `%APPDATA%`). O padrão é manter.
+- **Instalação antiga solta** (zip portátil): o instalador acha a pasta (pelas preferências do
+  launcher ou se o setup for aberto de dentro dela) e oferece mover para a pasta nova, usar a
+  pasta antiga ou deixar como está. O jogo vem dentro do instalador: nada é baixado de novo.
+- Português do Brasil e inglês.
 
-## Como gerar o setup.exe
+## Arquivos (tudo modular)
 
-Duplo clique em `instalador\gerar_instalador.bat`. Ele faz tudo sozinho:
+| Arquivo | O que tem |
+|---|---|
+| `config_instalador.iss` | nome, empresa, pasta padrão, nome do atalho, nomes dos .exe, pastas de saves, arquivos antigos |
+| `textos_instalador.iss` | textos próprios em PT e EN (pasta antiga, saves...) |
+| `ArenaOfAscendants.iss` | o instalador em si (só mexa se for mudar o comportamento) |
+| `arte/assistente_lateral*.bmp` | imagem da lateral (164x314 e 2x) |
+| `arte/assistente_icone*.bmp` | mascote no canto (55x55 e 2x) |
+| `gerar_instalador.bat` | gera na mão: exporta jogo e launcher e compila |
 
-1. Exporta o jogo com o Godot para `build\windows\` (preset "Windows Desktop",
-   definido em `export_presets.cfg` na raiz do repo).
-2. Compila o instalador com o Inno Setup a partir de
-   `instalador\ArenaOfAscendants.iss`.
-3. O resultado sai em `instalador\saida\Arena-of-Ascendants-Setup-v0.50.exe`.
+Guia de troca de peças: `launcher/COMO-TROCAR.md`.
 
-Dá para fazer os passos à mão também: exporte pelo editor (Projeto > Exportar >
-Windows Desktop) e depois abra o `.iss` no Inno Setup e compile (F9).
+## Gerar na mão
 
-## O que vai dentro do instalador
-
-Tudo que estiver em `build\windows\` depois da exportação: o `.exe` do jogo e o
-`.pck` com os dados. Nada de pastas do projeto, nada de código-fonte.
-
-## Quando lançar uma versão nova
-
-1. Suba a versão em `project.godot` (`config/version`).
-2. Atualize `MyAppVersion` em `instalador\ArenaOfAscendants.iss` para o mesmo
-   número (o nome do setup.exe sai daí).
-3. Gere de novo. Quem já tem o jogo instalado recebe a atualização por cima,
-   na mesma pasta.
-
-## Detalhes
-
-- O instalador é em português (com inglês como segunda opção) e instala em
-  64 bits (`x64compatible`).
-- O ícone do setup e do `.exe` é `assets\logo\icone.ico` (gerado a partir do
-  `icone.png`, com tamanhos de 16 a 256 px). Se trocar o ícone do jogo, gere o
-  `.ico` de novo.
-- `build\` e `instalador\saida\` são gerados na hora — não vão para o Git.
-  Se quiser, adicione as duas pastas ao `.gitignore`.
+Precisa de Godot 4.7 no PATH (com os modelos de exportação) e Inno Setup 6.
+Duplo clique em `instalador\gerar_instalador.bat`: exporta o jogo para `build\windows\`,
+o launcher para `build\launcher\` e gera `instalador\saida\ArenaOfAscendants-Setup.exe`.
 
 ## Fornecedor, versão e o alerta do Windows
 
@@ -62,7 +57,7 @@ seção `[preset.0.options]`, nas linhas `application/...`:
 
 | Campo | Valor hoje | Onde mudar |
 |---|---|---|
-| Empresa (fornecedor) | `Sircht` | `application/company_name` e `MyAppPublisher` no `.iss` |
+| Empresa (fornecedor) | `Sircht Interactive` | `application/company_name` e `Empresa` em `config_instalador.iss` |
 | Nome do produto | `Arena of Ascendants` | `application/product_name` |
 | Descrição | `Arena of Ascendants - jogo PvP de arena` | `application/file_description` |
 | Copyright | `Copyright (C) 2026 Sircht...` | `application/copyright` |
@@ -92,9 +87,10 @@ a **assinatura digital** tira o "Editor desconhecido".
    - `WINDOWS_CERT_PFX`: o arquivo `.pfx` em base64
      (no PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`).
    - `WINDOWS_CERT_PASSWORD`: a senha do `.pfx`.
-3. Pronto: a próxima Release já sai com o `.exe` assinado (passo
-   "Assinar o .exe" do workflow `release-windows.yml`). Sem os segredos, o
-   passo só avisa e segue sem assinar.
+3. Pronto: a próxima Release já sai com o jogo e o launcher assinados (passo
+   "Assinar os .exe" do workflow `release-windows.yml`). Sem os segredos, o
+   passo só avisa e segue sem assinar. O `ArenaOfAscendants-Setup.exe` ainda não é
+   assinado pelo workflow: com o certificado em mãos, ligue o `SignTool` no `.iss`.
 
 Mesmo assinado, o SmartScreen pode avisar nas primeiras semanas até o
 certificado ganhar reputação.

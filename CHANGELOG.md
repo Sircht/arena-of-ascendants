@@ -28,6 +28,20 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Tudo configurável em `launcher/app/config/*.json` (menu, cores, textos, notícias, repositório).
   Guia em `launcher/LEIA-ME.md`.
 
+## 2026-12-14 (instalador do Arena of Ascendants)
+
+- Instalador de verdade: `ArenaOfAscendants-Setup.exe` (Inno Setup, gerado pelo workflow num
+  Windows do GitHub). Instala launcher e jogo em `C:\Program Files\Sircht Interactive\Arena of Ascendants\`
+  (pasta trocável, espaço e progresso), pede administrador só para "todos os usuários", dá
+  permissão de escrita na pasta para o launcher atualizar sozinho, cria atalhos na área de
+  trabalho e no menu Iniciar (sempre para o launcher) e registra o desinstalador no Windows.
+- Desinstalar apaga a pasta e os atalhos e pergunta antes de apagar saves e configurações.
+- Jogo solto de antes (zip portátil): o instalador oferece mover, usar a pasta antiga ou manter,
+  sem baixar de novo; o launcher instalado também oferece apagar os arquivos velhos.
+- Launcher em português e inglês (`launcher/app/config/textos.json`), com seletor de idioma, botão
+  Desinstalar e o nome completo "Arena of Ascendants" em tudo que aparece (`Arena of Ascendants
+  Launcher.exe`, `Iniciar Arena of Ascendants.bat`). Guia de troca: `launcher/COMO-TROCAR.md`.
+
 ## 2026-12-14 (build-68)
 
 - Conquistas na Ascensão 3D: a partida conta `ascensao_partidas` e `ascensao_vitorias`,

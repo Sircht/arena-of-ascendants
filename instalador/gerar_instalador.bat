@@ -4,7 +4,7 @@ setlocal
 title Arena of Ascendants - Gerar instalador
 cd /d "%~dp0\.."
 
-echo === 1/2 Exportando o jogo (Godot - Windows Desktop) ===
+echo === 1/3 Exportando o jogo (Godot - Windows Desktop) ===
 where godot >nul 2>nul
 if %errorlevel% neq 0 (
   echo [ERRO] Godot nao encontrado no PATH.
@@ -26,7 +26,15 @@ if not exist "build\windows\Arena of Ascendants.exe" (
   exit /b 1
 )
 
-echo === 2/2 Gerando o instalador (Inno Setup) ===
+echo === 2/3 Exportando o launcher (launcher\app) ===
+godot --headless --path launcher\app --export-release "Windows Desktop" "%CD%\build\launcher\Arena of Ascendants Launcher.exe"
+if not exist "build\launcher\Arena of Ascendants Launcher.exe" (
+  echo [ERRO] O launcher nao foi gerado em build\launcher\.
+  pause
+  exit /b 1
+)
+
+echo === 3/3 Gerando o instalador (Inno Setup) ===
 set "ISCC=%ProgramFiles(x86)%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" set "ISCC=%ProgramFiles%\Inno Setup 6\ISCC.exe"
 if not exist "%ISCC%" (
@@ -44,5 +52,5 @@ if %errorlevel% neq 0 (
 )
 
 echo.
-echo PRONTO! Instalador em: instalador\saida\Arena-of-Ascendants-Setup-v0.50.exe
+echo PRONTO! Instalador em: instalador\saida\ArenaOfAscendants-Setup.exe
 pause

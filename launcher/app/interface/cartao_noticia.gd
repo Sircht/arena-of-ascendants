@@ -6,6 +6,7 @@ signal clicado(noticia: Dictionary)
 
 const Tema := preload("res://interface/tema.gd")
 const Estilo := preload("res://interface/estilo_chanfrado.gd")
+const Textos := preload("res://nucleo/textos.gd")
 
 var noticia: Dictionary = {}
 var imagem: Texture2D
@@ -48,10 +49,10 @@ func mostrar(n: Dictionary, img: Texture2D) -> void:
 	imagem = img
 	if _titulo == null:
 		return
-	_etiqueta.text = str(n.get("etiqueta", ""))
+	_etiqueta.text = Textos.campo(n, "etiqueta")
 	_etiqueta.visible = _etiqueta.text != ""
-	_titulo.text = str(n.get("titulo", ""))
-	_texto.text = str(n.get("texto", ""))
+	_titulo.text = Textos.campo(n, "titulo")
+	_texto.text = Textos.campo(n, "texto")
 	tooltip_text = str(n.get("link", ""))
 	queue_redraw()
 

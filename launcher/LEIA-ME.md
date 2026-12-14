@@ -1,25 +1,32 @@
-# Arena Launcher (Windows)
+# Launcher do Arena of Ascendants (Windows)
 
-Launcher do Arena of Ascendants no estilo LoL/Albion: arte do jogo, notícias, notas de patch,
-botão JOGAR, download com barra de progresso, verificar e reparar arquivos e auto-atualização.
+Launcher no estilo LoL/Albion: arte do jogo, notícias, notas de patch, botão JOGAR, download
+com barra de progresso, verificar e reparar arquivos, auto-atualização, português e inglês.
 
 ## Para jogadores
 
-1. Baixe o `ArenaLauncher-portatil.zip` (link fixo:
-   `https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaLauncher-portatil.zip`).
-2. Descompacte numa pasta (vazia, ou a pasta onde o jogo já está) e abra o `Arena Launcher.exe`.
-3. Sem jogo na pasta, clique em INSTALAR. Com jogo, ele baixa sozinho a build nova e o botão vira JOGAR.
+**Jeito recomendado: instalador.** Baixe o `ArenaOfAscendants-Setup.exe` (link fixo:
+`https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe`).
+Ele instala o launcher e o jogo em `C:\Program Files\Sircht Interactive\Arena of Ascendants\`,
+cria os atalhos (área de trabalho e menu Iniciar, sempre abrindo o launcher) e o desinstalador.
+Detalhes em `instalador/LEIA-ME.md`.
 
-- **Configurações** (engrenagem): trocar a pasta do jogo, o que fazer quando o jogo abrir
-  (minimizar, deixar aberto ou fechar o launcher), baixar atualizações sozinho, **Verificar e reparar
-  arquivos** (confere tamanho e SHA-256 de cada arquivo com o `manifesto.json` da Release e baixa de
-  novo se algo estiver estragado) e abrir a pasta do jogo.
-- **Edição**: "Edição completa" aparece quando a Release tiver o `ArenaOfAscendants-windows-completo.zip`
-  (`docs/BUILD_COMPLETA.md`).
+**Sem instalar (portátil):** baixe o `ArenaLauncher-portatil.zip` (link fixo:
+`https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaLauncher-portatil.zip`),
+descompacte numa pasta e abra o `Arena of Ascendants Launcher.exe`. Ele baixa o jogo nessa pasta.
+
+- **Configurações** (engrenagem): idioma (português/inglês), o que fazer quando o jogo abrir,
+  baixar atualizações sozinho, **Verificar e reparar arquivos** (confere tamanho e SHA-256 com o
+  `manifesto.json` da Release), abrir a pasta do jogo e, se instalado, **Desinstalar**.
+  No modo portátil também dá para trocar a pasta.
+- Instalado, o launcher atualiza e repara **dentro da pasta instalada** (o instalador dá permissão
+  de escrita só nessa pasta). Saves e preferências ficam fora dela, em `%APPDATA%`.
+- Quem tinha o jogo solto (zip portátil) e instala: o instalador oferece mover, usar a pasta
+  antiga ou manter; o launcher instalado também avisa e oferece apagar os arquivos velhos.
 - Sem internet, o botão JOGAR abre a versão instalada.
-- O launcher se atualiza sozinho quando há launcher novo (troca o próprio .exe e reabre).
-- O `Iniciar Arena.bat` (launcher simples em PowerShell, `arena_launcher.ps1`) continua dentro do zip
-  do jogo para quem já usa.
+- O `Iniciar Arena of Ascendants.bat` (launcher simples em PowerShell) continua no zip do jogo.
+
+O que trocar e onde: **`launcher/COMO-TROCAR.md`**.
 
 ## Para o dev (configurar sem mexer no código)
 
@@ -33,22 +40,22 @@ O jogo ignora a pasta por causa do `launcher/.gdignore`.
 | Itens do menu lateral | `config/launcher.json` > `menu_lateral`. `acao`: `painel:inicio`, `painel:notas`, `painel:config`, `url:https://...`, `pasta_jogo`. `embaixo: true` joga o item para o pé da barra. |
 | Ícones do menu | `interface/icones.gd`: cada ícone é um desenho 16x16 em texto (`#` aceso, `+` meio-tom). |
 | Cores, fundo, logo, faíscas, zoom do fundo | `config/launcher.json` > `visual`. |
-| Textos dos botões (JOGAR, INSTALAR...) | `config/launcher.json` > `textos`. |
+| Todos os textos (PT e EN) | `config/textos.json`. |
 | Nome do .exe do jogo, argumentos, repositório, edições e zips | `config/launcher.json` > `jogo`, `github`, `edicoes`. |
 | Ligar/desligar auto-atualização do launcher | `config/launcher.json` > `auto_atualizacao_launcher.ativa`. |
 | Preferências novas do jogador | `nucleo/preferencias.gd` > `PADRAO`. |
 
-Um `launcher.json` **ao lado do `Arena Launcher.exe`** sobrescreve só as chaves que tiver
+Um `launcher.json` **ao lado do `Arena of Ascendants Launcher.exe`** sobrescreve só as chaves que tiver
 (bom para testar sem exportar de novo). Ex.: `{"github": {"api": "http://127.0.0.1:8765"}}`.
 
 ### Pastas
 
-- `nucleo/` lógica sem tela: `configuracao.gd` (lê o JSON), `rede.gd` (pedidos curtos),
+- `nucleo/` lógica sem tela: `textos.gd` (PT/EN), `configuracao.gd` (lê o JSON), `rede.gd` (pedidos curtos),
   `baixador.gd` (download com progresso), `instalacao.gd` (extrair, verificar, reparar),
   `auto_atualizacao.gd`, `preferencias.gd`, `versoes.gd` (funções puras).
 - `interface/` a tela: `principal.gd` (monta a tela e os estados), `botao_jogar.gd`, `barra_progresso.gd`,
   `cartao_noticia.gd`, `item_menu.gd`, `estilo_chanfrado.gd` (a forma de lâmina), `tema.gd`, `icones.gd`.
-- `config/` os JSON. `arte/` fundo, logo, imagens das notícias e fontes (OFL).
+- `config/` os JSON (`launcher.json`, `noticias.json`, `textos.json`). `arte/` fundo, logo, imagens das notícias e fontes (OFL).
 - `testes/testar_launcher.gd` teste sem tela: `godot --headless --path launcher/app -s res://testes/testar_launcher.gd` → **LAUNCHER OK**.
 
 ### Testar a tela sem internet
@@ -63,8 +70,10 @@ godot --path launcher/app -- --pasta=C:/Jogos/Arena              # outra pasta d
 ### Como a Release é montada (`.github/workflows/release-windows.yml`)
 
 - Testa o launcher, escreve `config/build.json` com o hash da pasta `launcher/app` (a versão do
-  launcher) e exporta o `Arena Launcher.exe` (com o .pck embutido e o ícone do jogo).
+  launcher) e exporta o `Arena of Ascendants Launcher.exe` (com o .pck embutido e o ícone do jogo).
 - Gera o `manifesto.json` (tamanho e SHA-256 do .exe e do .pck do jogo), que vai dentro do zip
   do jogo e como asset da Release.
-- Assets da Release: `ArenaOfAscendants-windows.zip`, `ArenaLauncher-portatil.zip`,
-  `ArenaLauncher-versao.txt` e `manifesto.json`.
+- Etapa `instalador` (Windows): compila `instalador/ArenaOfAscendants.iss` com o Inno Setup.
+- Etapa `publicar` (só na `main`): assets `ArenaOfAscendants-Setup.exe`, `ArenaOfAscendants-windows.zip`,
+  `ArenaLauncher-portatil.zip` (nome antigo mantido pelo link fixo), `ArenaOfAscendants-Launcher-versao.txt`
+  e `manifesto.json`.

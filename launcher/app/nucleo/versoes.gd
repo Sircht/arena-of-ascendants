@@ -2,6 +2,8 @@
 # Têm teste em testes/testar_launcher.gd.
 extends RefCounted
 
+const Textos := preload("res://nucleo/textos.gd")
+
 
 ## "build-69" -> 69. Sem número -> -1.
 static func numero_build(tag: String) -> int:
@@ -73,10 +75,10 @@ static func velocidade(bytes_por_s: float) -> String:
 ## 125 -> "2 min 5 s"
 static func tempo(segundos: float) -> String:
 	if segundos < 0 or is_inf(segundos) or is_nan(segundos):
-		return "calculando"
+		return Textos.t("calculando")
 	var s := int(ceil(segundos))
 	if s < 60:
-		return "%d s" % s
+		return Textos.t("seg", [s])
 	if s < 3600:
-		return "%d min %d s" % [s / 60, s % 60]
-	return "%d h %d min" % [s / 3600, (s % 3600) / 60]
+		return Textos.t("min_seg", [s / 60, s % 60])
+	return Textos.t("hora_min", [s / 3600, (s % 3600) / 60])
