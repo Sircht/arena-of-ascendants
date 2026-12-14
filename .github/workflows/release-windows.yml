@@ -58,6 +58,13 @@ jobs:
 
       - name: Exportar o .exe
         run: |
+          # versão do canto do login: injeta a build na fonte única (data/versao.json)
+          python3 - <<'PY'
+          import json
+          with open("data/versao.json") as f: d = json.load(f)
+          d["build"] = "build-${{ github.run_number }}"
+          with open("data/versao.json", "w") as f: json.dump(d, f, indent=2)
+          PY
           mkdir -p build/windows
           ~/godot/godot --headless --path . --export-release "Windows Desktop" "build/windows/Arena of Ascendants.exe"
 

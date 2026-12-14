@@ -16,7 +16,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Arena of Ascendants"
 config/icon="res://assets/logo/icone.png"
-boot_splash/bg_color=Color(0.03, 0.04, 0.09, 1)
+boot_splash/bg_color=Color(0.03, 0.09, 0.24, 1)
+boot_splash/stretch_mode=3
 boot_splash/image="res://assets/logo/logo.png"
 run/main_scene="res://main.tscn"
 config/version="0.50"

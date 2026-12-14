@@ -33,8 +33,8 @@
   "voltar_fechar_jogo_janela_s": 3.0,
 
   "fundo": { "arquivo": "fundo.png", "x": 0, "y": 0, "largura": 1920, "visivel": true, "cobrir_tela": true },
-  "estandarte": { "arquivo": "estandarte.png", "x": 600, "y": -14, "largura": 660, "visivel": true },
-  "logo": { "arquivo": "logo.png", "x": 712, "y": 196, "largura": 436, "visivel": true },
+  "estandarte": { "arquivo": "estandarte.png", "x": 615, "y": 0, "largura": 630, "visivel": true },
+  "logo": { "arquivo": "logo.png", "x": 685, "y": 205, "largura": 490, "visivel": true },
   "linha_logo": { "x": 768, "y": 382, "largura": 324, "visivel": true },
   "gema": { "arquivo": "gema.png", "x": 922, "y": 370, "largura": 16, "visivel": true },
   "titulo": { "x": 930, "y": 420, "tamanho": 34, "visivel": true },
@@ -62,7 +62,7 @@
   "botao_voltar": { "arquivo": "botao-voltar.png", "x": 744, "y": 748, "largura": 60, "visivel": true },
   "botao_entrar": { "arquivo": "botao-principal.png", "x": 900, "y": 750, "largura": 226, "altura": 56, "tamanho_texto": 22, "visivel": true },
   "link_criar_conta": { "x": 930, "y": 832, "tamanho": 19, "visivel": true },
-  "mascote": { "arquivo": "mascote.png", "x": 868, "y": 846, "largura": 124, "visivel": true },
+  "mascote": { "arquivo": "mascote.png", "x": 860, "y": 868, "largura": 140, "visivel": true },
   "frase": { "x": 930, "y": 1056, "tamanho": 22, "visivel": true },
 
   "painel_canto": { "x": 1726, "y": 14, "largura": 182, "altura": 46, "opacidade": 0.55, "ancora": "superior_direito", "visivel": true },

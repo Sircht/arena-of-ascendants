@@ -61,9 +61,15 @@ static func _dados(falha: Callable) -> void:
 	for k in T["pt"]["erros"]:
 		if not T["en"]["erros"].has(k):
 			falha.call("erro '%s' sem inglês" % k)
-	for k in ["titulo", "email", "senha", "lembrar", "entrar_automatico", "esqueci", "entrar", "criar_conta", "frase", "versao"]:
+	for k in ["titulo", "email", "senha", "lembrar", "entrar_automatico", "esqueci", "entrar", "criar_conta", "frase"]:
 		if not T["pt"].has(k):
 			falha.call("faltou o texto '%s'" % k)
+	# versão do canto vem de data/versao.json (fonte única), não de texto fixo
+	var vj := JSON.new()
+	if vj.parse(FileAccess.get_file_as_string("res://data/versao.json")) != OK or not (vj.data is Dictionary) or str(vj.data.get("versao", "")) == "":
+		falha.call("data/versao.json sem campo versao")
+	if T["pt"].has("versao"):
+		falha.call("versao voltou para textos_login.json (tem que ser variavel)")
 
 
 # ---------------------------------------------------------------- contas por e-mail e migração
