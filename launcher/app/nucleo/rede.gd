@@ -3,7 +3,9 @@
 # Downloads grandes (o jogo) passam pelo baixador.gd, que mostra progresso.
 extends Node
 
-const CABECALHOS := ["User-Agent: ArenaLauncher", "Accept: application/vnd.github+json"]
+const Textos := preload("res://nucleo/textos.gd")
+
+const CABECALHOS := ["User-Agent: ArenaOfAscendantsLauncher", "Accept: application/vnd.github+json"]
 const TEMPO_LIMITE := 15.0
 
 
@@ -15,7 +17,7 @@ func pedir_bytes(url: String) -> Dictionary:
 	var err := http.request(url, CABECALHOS)
 	if err != OK:
 		http.queue_free()
-		return {"ok": false, "codigo": 0, "corpo": PackedByteArray(), "erro": "não deu para pedir (%s)" % error_string(err)}
+		return {"ok": false, "codigo": 0, "corpo": PackedByteArray(), "erro": Textos.t("rede_nao_pediu", [error_string(err)])}
 	var r: Array = await http.request_completed
 	http.queue_free()
 	var resultado: int = r[0]
@@ -23,7 +25,7 @@ func pedir_bytes(url: String) -> Dictionary:
 	if resultado != HTTPRequest.RESULT_SUCCESS:
 		return {"ok": false, "codigo": codigo, "corpo": PackedByteArray(), "erro": erro_http(resultado)}
 	if codigo < 200 or codigo >= 300:
-		return {"ok": false, "codigo": codigo, "corpo": r[3], "erro": "o servidor respondeu %d" % codigo}
+		return {"ok": false, "codigo": codigo, "corpo": r[3], "erro": Textos.t("rede_codigo", [codigo])}
 	return {"ok": true, "codigo": codigo, "corpo": r[3], "erro": ""}
 
 
@@ -71,14 +73,14 @@ func release_mais_nova(repositorio: String, api := "https://api.github.com") -> 
 static func erro_http(resultado: int) -> String:
 	match resultado:
 		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CANT_RESOLVE:
-			return "sem conexão com a internet"
+			return Textos.t("rede_sem_internet")
 		HTTPRequest.RESULT_TIMEOUT:
-			return "a conexão demorou demais"
+			return Textos.t("rede_demorou")
 		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
-			return "falha na conexão segura (TLS)"
+			return Textos.t("rede_tls")
 		HTTPRequest.RESULT_DOWNLOAD_FILE_CANT_OPEN, HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR:
-			return "não deu para gravar o arquivo (disco cheio ou sem permissão?)"
+			return Textos.t("rede_disco")
 		HTTPRequest.RESULT_CONNECTION_ERROR:
-			return "a conexão caiu"
+			return Textos.t("rede_caiu")
 		_:
-			return "erro de rede (%d)" % resultado
+			return Textos.t("rede_erro", [resultado])

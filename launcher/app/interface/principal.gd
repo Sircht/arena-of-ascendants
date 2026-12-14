@@ -15,6 +15,7 @@ const Versoes := preload("res://nucleo/versoes.gd")
 const Instalacao := preload("res://nucleo/instalacao.gd")
 const AutoAtualizacao := preload("res://nucleo/auto_atualizacao.gd")
 const Preferencias := preload("res://nucleo/preferencias.gd")
+const Textos := preload("res://nucleo/textos.gd")
 const Rede := preload("res://nucleo/rede.gd")
 const Baixador := preload("res://nucleo/baixador.gd")
 const Tema := preload("res://interface/tema.gd")
@@ -45,8 +46,9 @@ var _baixando_destino := ""
 var _thread: Thread
 var _pid := -1
 var _reparando := false
-var _rotulo_download := "Baixando: "
+var _rotulo_download := "baixando"
 var _args := {}
+var _instalacao := {}   # instalacao.ini do instalador; vazio = modo portátil (zip)
 
 # notícias
 var _noticias: Array = []
@@ -81,8 +83,9 @@ func _ready() -> void:
 		if a.begins_with("--") and "=" in a:
 			_args[a.substr(2).get_slice("=", 0)] = a.get_slice("=", 1)
 	cfg = Config.carregar()
+	Textos.preparar(str(prefs.ler("idioma")))
 	theme = Tema.preparar(cfg)
-	DisplayServer.window_set_title("Arena Launcher")
+	DisplayServer.window_set_title(T("titulo_janela"))
 	AutoAtualizacao.limpar_sobra()
 
 	rede = Rede.new()
@@ -92,6 +95,7 @@ func _ready() -> void:
 	baixador.progresso.connect(_ao_progresso_download)
 	baixador.terminou.connect(_ao_terminar_download)
 
+	_instalacao = Instalacao.ler_instalacao(Config.pasta_do_executavel())
 	pasta = _decidir_pasta()
 	_montar_tela()
 	_entrada()
@@ -103,13 +107,21 @@ func _ready() -> void:
 		_demo(_args["demo"])
 	else:
 		_verificar()
+	_oferecer_apagar_pasta_antiga()
 	if _args.has("captura"):
 		get_tree().create_timer(float(_args.get("captura_em", "3"))).timeout.connect(_capturar)
+
+
+## Texto no idioma escolhido (config/textos.json).
+func T(chave: String, args: Array = []) -> String:
+	return Textos.t(chave, args)
 
 
 func _decidir_pasta() -> String:
 	if _args.has("pasta"):
 		return _args["pasta"]
+	if not _instalacao.is_empty():
+		return Config.pasta_do_executavel()   # instalado: o jogo fica junto do launcher
 	var p := str(prefs.ler("pasta_instalacao"))
 	if p == "":
 		p = str(Config.valor(cfg, "jogo.pasta_instalacao", ""))
@@ -259,7 +271,7 @@ func _montar_barra_titulo() -> void:
 	barra.size = Vector2(1280 - LARGURA_MENU, 34)
 	add_child(barra)
 	_arrastar_janela(barra)
-	var nome := Tema.rotulo(str(Config.valor(cfg, "jogo.nome", "")).to_upper() + "   LAUNCHER", 13, Tema.fonte_forte, Color(Tema.cor("texto"), 0.45))
+	var nome := Tema.rotulo(T("cabecalho"), 13, Tema.fonte_forte, Color(Tema.cor("texto"), 0.45))
 	nome.position = Vector2(18, 9)
 	nome.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	barra.add_child(nome)
@@ -277,7 +289,7 @@ func _montar_barra_titulo() -> void:
 			b.add_theme_stylebox_override(s, vazio)
 		b.add_theme_stylebox_override("hover", hover)
 		b.add_theme_stylebox_override("pressed", hover)
-		b.tooltip_text = "Minimizar" if i == 0 else "Fechar"
+		b.tooltip_text = T("minimizar") if i == 0 else T("fechar")
 		b.draw.connect(_desenhar_botao_janela.bind(b, i))
 		b.pressed.connect(_minimizar if i == 0 else _fechar)
 		barra.add_child(b)
@@ -330,11 +342,11 @@ func _montar_notas() -> void:
 	p.add_child(v)
 	var topo := HBoxContainer.new()
 	v.add_child(topo)
-	var t := Tema.rotulo("Notas de patch", 34, Tema.fonte_titulo, Tema.cor("ouro"))
+	var t := Tema.rotulo(T("notas_titulo"), 34, Tema.fonte_titulo, Tema.cor("ouro"))
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	topo.add_child(t)
 	var fechar := Button.new()
-	fechar.text = "Voltar ao início"
+	fechar.text = T("voltar_inicio")
 	fechar.pressed.connect(_abrir_painel.bind("inicio"))
 	topo.add_child(fechar)
 	_notas = RichTextLabel.new()
@@ -343,7 +355,7 @@ func _montar_notas() -> void:
 	_notas.scroll_active = true
 	_notas.selection_enabled = true
 	_notas.add_theme_constant_override("line_separation", 3)
-	_notas.text = "Carregando as notas de patch..."
+	_notas.text = T("notas_carregando")
 	v.add_child(_notas)
 
 
@@ -360,9 +372,9 @@ func _montar_config() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 12)
 	p.add_child(v)
-	v.add_child(Tema.rotulo("Configurações", 34, Tema.fonte_titulo, Tema.cor("ouro")))
+	v.add_child(Tema.rotulo(T("config_titulo"), 34, Tema.fonte_titulo, Tema.cor("ouro")))
 
-	v.add_child(Tema.rotulo("Pasta do jogo", 17, Tema.fonte_forte, Tema.cor("texto_fraco")))
+	v.add_child(Tema.rotulo(T("config_pasta"), 17, Tema.fonte_forte, Tema.cor("texto_fraco")))
 	var linha := HBoxContainer.new()
 	linha.add_theme_constant_override("separation", 10)
 	v.add_child(linha)
@@ -371,13 +383,34 @@ func _montar_config() -> void:
 	_cfg_pasta.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	linha.add_child(_cfg_pasta)
 	var trocar := Button.new()
-	trocar.text = "Trocar pasta"
+	trocar.text = T("config_trocar_pasta")
 	trocar.pressed.connect(_escolher_pasta)
+	trocar.visible = _instalacao.is_empty()
 	linha.add_child(trocar)
+	if not _instalacao.is_empty():
+		var aviso := Tema.rotulo(T("config_pasta_instalada"), 15, Tema.fonte_texto, Tema.cor("texto_fraco"))
+		aviso.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(aviso)
 
-	v.add_child(Tema.rotulo("Quando o jogo abrir", 17, Tema.fonte_forte, Tema.cor("texto_fraco")))
+	var linha_idioma := HBoxContainer.new()
+	linha_idioma.add_theme_constant_override("separation", 14)
+	v.add_child(linha_idioma)
+	var rot_idioma := Tema.rotulo(T("config_idioma"), 17, Tema.fonte_forte, Tema.cor("texto_fraco"))
+	rot_idioma.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	linha_idioma.add_child(rot_idioma)
+	var idioma := OptionButton.new()
+	for sigla in Textos.idiomas():
+		idioma.add_item(Textos.t_em(sigla, "nome_idioma"))
+		idioma.set_item_metadata(idioma.item_count - 1, sigla)
+		if sigla == Textos.idioma:
+			idioma.select(idioma.item_count - 1)
+	idioma.custom_minimum_size.x = 200
+	idioma.item_selected.connect(_trocar_idioma.bind(idioma))
+	linha_idioma.add_child(idioma)
+
+	v.add_child(Tema.rotulo(T("config_ao_jogar"), 17, Tema.fonte_forte, Tema.cor("texto_fraco")))
 	_cfg_ao_jogar = OptionButton.new()
-	for par in [["minimizar", "Minimizar o launcher"], ["manter", "Deixar o launcher aberto"], ["fechar", "Fechar o launcher"]]:
+	for par in [["minimizar", T("ao_jogar_minimizar")], ["manter", T("ao_jogar_manter")], ["fechar", T("ao_jogar_fechar")]]:
 		_cfg_ao_jogar.add_item(par[1])
 		_cfg_ao_jogar.set_item_metadata(_cfg_ao_jogar.item_count - 1, par[0])
 		if prefs.ler("ao_jogar") == par[0]:
@@ -388,7 +421,7 @@ func _montar_config() -> void:
 	v.add_child(_cfg_ao_jogar)
 
 	_cfg_auto = CheckButton.new()
-	_cfg_auto.text = "Baixar atualizações assim que o launcher abrir"
+	_cfg_auto.text = T("config_auto")
 	_cfg_auto.button_pressed = bool(prefs.ler("atualizar_sozinho"))
 	_cfg_auto.toggled.connect(func(on): prefs.gravar("atualizar_sozinho", on))
 	_cfg_auto.add_theme_font_size_override("font_size", 18)
@@ -400,15 +433,20 @@ func _montar_config() -> void:
 	acoes.add_theme_constant_override("separation", 10)
 	v.add_child(acoes)
 	var reparar := Button.new()
-	reparar.text = "Verificar e reparar arquivos"
+	reparar.text = T("config_reparar")
 	reparar.pressed.connect(_verificar_e_reparar)
 	acoes.add_child(reparar)
 	var abrir := Button.new()
-	abrir.text = "Abrir pasta do jogo"
+	abrir.text = T("config_abrir_pasta")
 	abrir.pressed.connect(_abrir_pasta_jogo)
 	acoes.add_child(abrir)
+	if not _instalacao.is_empty():
+		var desinstalar := Button.new()
+		desinstalar.text = T("config_desinstalar")
+		desinstalar.pressed.connect(_desinstalar)
+		acoes.add_child(desinstalar)
 	var voltar := Button.new()
-	voltar.text = "Voltar"
+	voltar.text = T("voltar")
 	voltar.pressed.connect(_abrir_painel.bind("inicio"))
 	acoes.add_child(voltar)
 
@@ -427,7 +465,7 @@ func _montar_rodape() -> void:
 	esq.size = Vector2(250, 100)
 	esq.add_theme_constant_override("separation", 6)
 	add_child(esq)
-	esq.add_child(Tema.rotulo("Edição", 14, Tema.fonte_forte, Tema.cor("texto_fraco")))
+	esq.add_child(Tema.rotulo(T("edicao"), 14, Tema.fonte_forte, Tema.cor("texto_fraco")))
 	_seletor_edicao = OptionButton.new()
 	_seletor_edicao.custom_minimum_size = Vector2(250, 38)
 	_seletor_edicao.clip_text = true
@@ -623,7 +661,7 @@ func _carregar_notas() -> void:
 		if r["ok"]:
 			md = r["texto"]
 	if md == "":
-		_notas.text = "Não deu para baixar as notas de patch agora. Elas aparecem aqui quando houver internet."
+		_notas.text = T("notas_sem_internet")
 		return
 	var cel := Tema.cor("celeste").to_html(false)
 	var ouro := Tema.cor("ouro").to_html(false)
@@ -640,7 +678,7 @@ func _carregar_notas() -> void:
 # ---------------------------------------------------------------- versões e estados
 
 func _verificar() -> void:
-	_definir_estado(Estado.VERIFICANDO, "Procurando atualizações...")
+	_definir_estado(Estado.VERIFICANDO, T("procurando"))
 	versao_local = Instalacao.versao_instalada(pasta, cfg)
 	edicao = Instalacao.edicao_instalada(pasta, cfg) if prefs.ler("edicao") == "" else str(prefs.ler("edicao"))
 	var r: Dictionary = await rede.release_mais_nova(str(Config.valor(cfg, "github.repositorio", "")), str(Config.valor(cfg, "github.api", "https://api.github.com")))
@@ -652,7 +690,7 @@ func _verificar() -> void:
 		if url != "":
 			_baixando_launcher = true
 			_baixando_destino = Config.pasta_do_executavel().path_join(Instalacao.PASTA_TEMP).path_join("launcher.zip")
-			_definir_estado(Estado.ATUALIZANDO_LAUNCHER, "Atualizando o launcher...")
+			_definir_estado(Estado.ATUALIZANDO_LAUNCHER, T("atualizando_launcher"))
 			baixador.baixar(url, _baixando_destino)
 			return
 	_decidir_estado(r.get("erro", ""))
@@ -665,33 +703,32 @@ func _decidir_estado(erro_rede := "") -> void:
 	var instalado := Instalacao.instalado(pasta, cfg)
 	if not online:
 		if instalado:
-			_definir_estado(Estado.PRONTO, "Sem conexão com o GitHub: abrindo a versão instalada.")
+			_definir_estado(Estado.PRONTO, T("offline_abrindo"))
 		else:
-			_definir_estado(Estado.ERRO, "Sem conexão com o servidor de atualizações.")
+			_definir_estado(Estado.ERRO, T("sem_conexao"))
 			_detalhe.text = erro_rede
 		return
 	var tag := str(release.get("tag_name", ""))
 	var nome_asset := _asset_da_edicao(edicao)
 	if Versoes.asset(release, nome_asset).is_empty():
 		if instalado:
-			_definir_estado(Estado.PRONTO, "A %s ainda não tem esta edição. Você joga a versão instalada." % tag)
+			_definir_estado(Estado.PRONTO, T("edicao_sem_build_instalado", [tag]))
 		else:
-			_definir_estado(Estado.ERRO, "A %s ainda não tem esta edição para baixar. Escolha outra edição." % tag)
+			_definir_estado(Estado.ERRO, T("edicao_sem_build", [tag]))
 		return
 	var trocou_edicao := instalado and edicao != Instalacao.edicao_instalada(pasta, cfg)
 	if not instalado:
-		_definir_estado(Estado.NAO_INSTALADO, "Pronto para instalar a %s." % tag)
+		_definir_estado(Estado.NAO_INSTALADO, T("pronto_para_instalar", [tag]))
 	elif Versoes.precisa_atualizar(versao_local, tag) or trocou_edicao:
-		_definir_estado(Estado.DESATUALIZADO, "Atualização disponível: %s." % tag)
+		_definir_estado(Estado.DESATUALIZADO, T("atualizacao_disponivel", [tag]))
 		if bool(prefs.ler("atualizar_sozinho")) and not _args.has("demo"):
 			_baixar_jogo()
 	else:
-		_definir_estado(Estado.PRONTO, "Tudo pronto. Você está na versão mais nova.")
+		_definir_estado(Estado.PRONTO, T("tudo_pronto"))
 
 
 func _definir_estado(e: Estado, mensagem: String) -> void:
 	estado = e
-	var t := func(k, p): return Config.texto(cfg, k, p)
 	_status.text = mensagem
 	_status.add_theme_color_override("font_color", Tema.cor("erro") if e == Estado.ERRO else Tema.cor("texto"))
 	_detalhe.text = ""
@@ -702,37 +739,37 @@ func _definir_estado(e: Estado, mensagem: String) -> void:
 	_barra.ativa = false
 	match e:
 		Estado.VERIFICANDO:
-			_botao.texto = t.call("aguarde", "AGUARDE")
+			_botao.texto = T("aguarde")
 			_botao.disabled = true
 			_barra.indeterminada = true
 		Estado.NAO_INSTALADO:
-			_botao.texto = t.call("instalar", "INSTALAR")
+			_botao.texto = T("instalar")
 			_botao.pulsar = true
 			_barra.valor = 0.0
 		Estado.DESATUALIZADO:
-			_botao.texto = t.call("atualizar", "ATUALIZAR")
+			_botao.texto = T("atualizar")
 			_botao.pulsar = true
 			_barra.valor = 0.0
 		Estado.PRONTO:
-			_botao.texto = t.call("jogar", "JOGAR")
+			_botao.texto = T("jogar")
 			_botao.pulsar = true
 			_barra.valor = 1.0
 		Estado.BAIXANDO, Estado.ATUALIZANDO_LAUNCHER:
-			_botao.texto = t.call("cancelar", "CANCELAR")
+			_botao.texto = T("cancelar")
 			_botao.variante = "escuro"
 			_botao.disabled = e == Estado.ATUALIZANDO_LAUNCHER
 			_barra.ativa = true
 			_barra.valor = 0.0
 		Estado.INSTALANDO, Estado.CONFERINDO:
-			_botao.texto = t.call("aguarde", "AGUARDE")
+			_botao.texto = T("aguarde")
 			_botao.disabled = true
 			_barra.ativa = true
 		Estado.JOGANDO:
-			_botao.texto = t.call("em_jogo", "EM JOGO")
+			_botao.texto = T("em_jogo")
 			_botao.disabled = true
 			_barra.valor = 1.0
 		Estado.ERRO:
-			_botao.texto = t.call("tentar_de_novo", "TENTAR DE NOVO")
+			_botao.texto = T("tentar_de_novo")
 			_botao.variante = "escuro"
 			_barra.valor = 0.0
 	_seletor_edicao.disabled = e in [Estado.BAIXANDO, Estado.INSTALANDO, Estado.CONFERINDO, Estado.VERIFICANDO, Estado.ATUALIZANDO_LAUNCHER]
@@ -744,9 +781,9 @@ func _atualizar_linhas() -> void:
 		c.queue_free()
 	var tag := str(release.get("tag_name", ""))
 	var linhas := [
-		[Tema.cor("ok") if online else Tema.cor("erro"), "Atualizações online" if online else "Atualizações offline"],
-		[Tema.cor("celeste") if versao_local != "" else Tema.cor("texto_fraco"), "Instalada: " + (versao_local if versao_local != "" else "nenhuma")],
-		[Tema.cor("ouro") if tag != "" and tag != versao_local else Tema.cor("texto_fraco"), "Mais nova: " + (tag if tag != "" else "?")],
+		[Tema.cor("ok") if online else Tema.cor("erro"), T("linha_online") if online else T("linha_offline")],
+		[Tema.cor("celeste") if versao_local != "" else Tema.cor("texto_fraco"), T("linha_instalada", [versao_local if versao_local != "" else T("nenhuma")])],
+		[Tema.cor("ouro") if tag != "" and tag != versao_local else Tema.cor("texto_fraco"), T("linha_mais_nova", [tag if tag != "" else "?"])],
 	]
 	for l in linhas:
 		var h := HBoxContainer.new()
@@ -758,22 +795,22 @@ func _atualizar_linhas() -> void:
 		h.add_child(ponto)
 		h.add_child(Tema.rotulo(l[1], 15, Tema.fonte_texto, Color(Tema.cor("texto"), 0.75)))
 		_linhas_status.add_child(h)
-	_rotulo_pasta.text = "Pasta: " + pasta
+	_rotulo_pasta.text = T("pasta_rotulo", [pasta])
 	_rotulo_pasta.tooltip_text = pasta
-	var v_jogo := versao_local if versao_local != "" else "não instalado"
-	_rodape.text = "Launcher %s   |   Jogo %s" % [ProjectSettings.get_setting("application/config/version", ""), v_jogo]
-	_rodape.tooltip_text = "Versão interna do launcher: " + Config.versao_launcher()
+	var v_jogo := versao_local if versao_local != "" else T("nao_instalado")
+	_rodape.text = T("rodape", [ProjectSettings.get_setting("application/config/version", ""), v_jogo])
+	_rodape.tooltip_text = T("rodape_dica", [Config.versao_launcher()])
 
 
 func _preencher_edicoes() -> void:
 	_seletor_edicao.clear()
 	var escolhida := 0
 	for e in Config.valor(cfg, "edicoes", []):
-		var nome := str(e.get("nome", e.get("id", "")))
+		var nome := Textos.rotulo(e.get("nome", e.get("id", "")))
 		var tem := release.is_empty() or not Versoes.asset(release, str(e.get("asset", ""))).is_empty()
 		if not tem and e.get("id") != edicao:
 			continue
-		_seletor_edicao.add_item(nome + ("" if tem else " (indisponível)"))
+		_seletor_edicao.add_item(nome if tem else T("edicao_indisponivel", [nome]))
 		_seletor_edicao.set_item_metadata(_seletor_edicao.item_count - 1, e.get("id"))
 		if e.get("id") == edicao:
 			escolhida = _seletor_edicao.item_count - 1
@@ -804,7 +841,7 @@ func _ao_clicar_botao() -> void:
 			baixador.cancelar()
 			_reparando = false
 			_decidir_estado()
-			_status.text = "Download cancelado."
+			_status.text = T("download_cancelado")
 		Estado.ERRO:
 			_verificar()
 
@@ -812,15 +849,15 @@ func _ao_clicar_botao() -> void:
 # ---------------------------------------------------------------- baixar e instalar
 
 func _baixar_jogo(reparo := false) -> void:
-	_rotulo_download = "Reparando: " if reparo else "Baixando: "
+	_rotulo_download = "reparando" if reparo else "baixando"
 	var a := Versoes.asset(release, _asset_da_edicao(edicao))
 	if a.is_empty():
-		_definir_estado(Estado.ERRO, "A Release não tem o arquivo desta edição.")
+		_definir_estado(Estado.ERRO, T("release_sem_arquivo"))
 		return
 	_baixando_launcher = false
 	_baixando_destino = Instalacao.pasta_temp(pasta).path_join(str(a["name"]))
 	DirAccess.make_dir_recursive_absolute(pasta)
-	_definir_estado(Estado.BAIXANDO, "Baixando %s..." % release.get("tag_name", ""))
+	_definir_estado(Estado.BAIXANDO, T("baixando_tag", [release.get("tag_name", "")]))
 	_detalhe.text = Versoes.tamanho(float(a.get("size", 0)))
 	baixador.baixar(str(a["browser_download_url"]), _baixando_destino)
 
@@ -833,8 +870,8 @@ func _ao_progresso_download(baixados: int, total: int, vel: float) -> void:
 	_barra.indeterminada = false
 	_barra.valor = float(baixados) / total
 	var faltam := total - baixados
-	_status.text = ("Atualizando o launcher: " if _baixando_launcher else _rotulo_download) + "faltam %s" % Versoes.tamanho(faltam)
-	_detalhe.text = "%s  |  %s restantes" % [Versoes.velocidade(vel), Versoes.tempo(faltam / max(vel, 1.0))]
+	_status.text = T("atualizando_launcher_faltam" if _baixando_launcher else _rotulo_download, [Versoes.tamanho(faltam)])
+	_detalhe.text = T("restantes", [Versoes.velocidade(vel), Versoes.tempo(faltam / max(vel, 1.0))])
 
 
 func _ao_terminar_download(ok: bool, erro: String) -> void:
@@ -842,7 +879,7 @@ func _ao_terminar_download(ok: bool, erro: String) -> void:
 		if _baixando_launcher:
 			_decidir_estado()   # o launcher velho continua servindo
 		else:
-			_definir_estado(Estado.ERRO, "O download falhou: %s." % erro)
+			_definir_estado(Estado.ERRO, T("download_falhou", [erro]))
 		return
 	if _baixando_launcher:
 		var e := AutoAtualizacao.trocar_e_reiniciar(_baixando_destino, cfg)
@@ -851,7 +888,7 @@ func _ao_terminar_download(ok: bool, erro: String) -> void:
 		else:
 			_decidir_estado()
 		return
-	_definir_estado(Estado.INSTALANDO, "Instalando %s..." % release.get("tag_name", ""))
+	_definir_estado(Estado.INSTALANDO, T("instalando_tag", [release.get("tag_name", "")]))
 	_barra.valor = 0.0
 	_thread = Thread.new()
 	_thread.start(_trabalho_instalar.bind(_baixando_destino, str(release.get("tag_name", "")), edicao))
@@ -872,10 +909,12 @@ func _fim_instalar(erro: String) -> void:
 	_thread = null
 	_reparando = false
 	if erro != "":
-		_definir_estado(Estado.ERRO, "Não deu para instalar: " + erro)
+		_definir_estado(Estado.ERRO, T("nao_instalou", [erro]))
 		return
 	versao_local = Instalacao.versao_instalada(pasta, cfg)
 	prefs.gravar("edicao", "")
+	if _instalacao.is_empty():
+		prefs.gravar("pasta_portatil", pasta)   # o instalador usa isto para achar o jogo solto
 	_conferir_arquivos(false)
 
 
@@ -894,7 +933,7 @@ func _verificar_e_reparar() -> void:
 ## reparar = true: se achar arquivo estragado, baixa e reinstala.
 func _conferir_arquivos(reparar: bool) -> void:
 	var manifesto := await _obter_manifesto()
-	_definir_estado(Estado.CONFERINDO, "Verificando os arquivos do jogo...")
+	_definir_estado(Estado.CONFERINDO, T("verificando_arquivos"))
 	_reparando = reparar
 	_thread = Thread.new()
 	_thread.start(func():
@@ -919,14 +958,14 @@ func _fim_conferir(ruins: Array) -> void:
 	if ruins.is_empty():
 		_decidir_estado()
 		if estado == Estado.PRONTO:
-			_status.text = "Arquivos verificados: tudo certo."
+			_status.text = T("arquivos_ok")
 		return
 	if _reparando and online:
 		_reparando = false
 		_baixar_jogo(true)
-		_status.text = "%d arquivo(s) com problema. Baixando de novo..." % ruins.size()
+		_status.text = T("arquivos_ruins_baixando", [ruins.size()])
 	else:
-		_definir_estado(Estado.ERRO, "%d arquivo(s) com problema: %s. Use Verificar e reparar." % [ruins.size(), ", ".join(ruins.map(func(x): return str(x).get_file()))])
+		_definir_estado(Estado.ERRO, T("arquivos_ruins", [ruins.size(), ", ".join(ruins.map(func(x): return str(x).get_file()))]))
 
 
 # ---------------------------------------------------------------- jogar
@@ -939,14 +978,83 @@ func _abrir_jogo() -> void:
 	var args: Array = Config.valor(cfg, "jogo.argumentos", [])
 	_pid = OS.create_process(exe, PackedStringArray(args))
 	if _pid <= 0:
-		_definir_estado(Estado.ERRO, "O Windows não deixou abrir o jogo. Tente Verificar e reparar.")
+		_definir_estado(Estado.ERRO, T("windows_nao_abriu"))
 		return
-	_definir_estado(Estado.JOGANDO, "Bom jogo!")
+	_definir_estado(Estado.JOGANDO, T("bom_jogo"))
 	match str(prefs.ler("ao_jogar")):
 		"minimizar":
 			_minimizar()
 		"fechar":
 			get_tree().quit()
+
+
+## Desinstalar pelo desinstalador do Windows (o caminho vem do instalacao.ini).
+func _desinstalar() -> void:
+	var exe := str(_instalacao.get("desinstalador", ""))
+	if exe == "" or not FileAccess.file_exists(exe):
+		_status.text = T("desinstalador_nao_achado")
+		return
+	OS.create_process(exe, [])
+	get_tree().quit()
+
+
+func _trocar_idioma(i: int, op: OptionButton) -> void:
+	prefs.gravar("idioma", str(op.get_item_metadata(i)))
+	get_tree().reload_current_scene()
+
+
+## Instalado de verdade, mas o jogo ainda está solto numa pasta antiga (zip portátil)?
+## Pergunta se apaga os arquivos do jogo de lá. Saves ficam em %APPDATA% e não são tocados.
+func _oferecer_apagar_pasta_antiga() -> void:
+	if _instalacao.is_empty():
+		return
+	for chave in ["pasta_portatil", "pasta_instalacao"]:
+		var antiga := str(prefs.ler(chave))
+		if not Instalacao.pasta_antiga_valida(antiga, pasta, cfg):
+			continue
+		_mostrar_aviso(T("antiga_titulo"), T("antiga_texto", [antiga]), T("antiga_apagar"), T("antiga_manter"),
+			func(apagar: bool):
+				if apagar:
+					Instalacao.apagar_arquivos_antigos(antiga, cfg)
+					_status.text = T("antiga_apagada")
+				prefs.gravar(chave, ""))
+		return
+
+
+## Caixa de aviso por cima da tela, com dois botões. resposta.call(true) no primeiro.
+func _mostrar_aviso(titulo: String, texto: String, sim: String, nao: String, resposta: Callable) -> void:
+	var fundo := ColorRect.new()
+	fundo.color = Color(Tema.cor("abismo"), 0.7)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(fundo)
+	var p := PanelContainer.new()
+	p.size = Vector2(620, 0)
+	var est := Estilo.criar(Color(Tema.cor("abismo"), 0.97), Tema.cor("ouro"), 20, 30)
+	est.content_margin_top = 24
+	est.content_margin_bottom = 24
+	p.add_theme_stylebox_override("panel", est)
+	fundo.add_child(p)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	p.add_child(v)
+	v.add_child(Tema.rotulo(titulo, 28, Tema.fonte_titulo, Tema.cor("ouro")))
+	var t := Tema.rotulo(texto, 18, Tema.fonte_texto, Tema.cor("texto"))
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.custom_minimum_size.x = 560
+	v.add_child(t)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.alignment = BoxContainer.ALIGNMENT_END
+	v.add_child(h)
+	for i in 2:
+		var b := Button.new()
+		b.text = sim if i == 0 else nao
+		b.pressed.connect(func():
+			fundo.queue_free()
+			resposta.call(i == 0))
+		h.add_child(b)
+	await get_tree().process_frame
+	p.position = (Vector2(1280, 720) - p.size) * 0.5
 
 
 func _abrir_pasta_jogo() -> void:
@@ -959,7 +1067,7 @@ func _escolher_pasta() -> void:
 	d.file_mode = FileDialog.FILE_MODE_OPEN_DIR
 	d.access = FileDialog.ACCESS_FILESYSTEM
 	d.use_native_dialog = true
-	d.title = "Onde instalar o jogo"
+	d.title = T("escolher_pasta")
 	d.current_dir = pasta
 	d.dir_selected.connect(func(dir):
 		pasta = dir
@@ -972,7 +1080,7 @@ func _escolher_pasta() -> void:
 
 func _atualizar_info_config() -> void:
 	_cfg_pasta.text = pasta
-	_cfg_info.text = "Launcher versão %s (%s). Configuração de desenvolvedor: config/launcher.json (ou um launcher.json ao lado do .exe). Preferências em %s." % [ProjectSettings.get_setting("application/config/version", ""), Config.versao_launcher().left(7), ProjectSettings.globalize_path("user://")]
+	_cfg_info.text = T("config_info", [ProjectSettings.get_setting("application/config/version", ""), Config.versao_launcher().left(7), ProjectSettings.globalize_path("user://")])
 
 
 # ---------------------------------------------------------------- utilidades
@@ -999,17 +1107,17 @@ func _demo(qual: String) -> void:
 	_preencher_edicoes()
 	match qual:
 		"baixando":
-			_definir_estado(Estado.BAIXANDO, "Baixando build-69...")
+			_definir_estado(Estado.BAIXANDO, T("baixando_tag", ["build-69"]))
 			_ao_progresso_download(122683392, 196867382, 8.6 * 1048576.0)
 		"pronto":
-			_definir_estado(Estado.PRONTO, "Tudo pronto. Você está na versão mais nova.")
+			_definir_estado(Estado.PRONTO, T("tudo_pronto"))
 		"instalar":
-			_definir_estado(Estado.NAO_INSTALADO, "Pronto para instalar a build-69.")
+			_definir_estado(Estado.NAO_INSTALADO, T("pronto_para_instalar", ["build-69"]))
 		"atualizar":
-			_definir_estado(Estado.DESATUALIZADO, "Atualização disponível: build-69.")
+			_definir_estado(Estado.DESATUALIZADO, T("atualizacao_disponivel", ["build-69"]))
 		_:
-			_definir_estado(Estado.ERRO, "Sem conexão com o servidor de atualizações.")
-			_detalhe.text = "confira a internet"
+			_definir_estado(Estado.ERRO, T("sem_conexao"))
+			_detalhe.text = T("confira_internet")
 
 
 func _capturar() -> void:

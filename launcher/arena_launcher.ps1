@@ -1,10 +1,11 @@
-﻿# Launcher do Arena of Ascendants (Windows).
+﻿# Launcher simples (PowerShell) do Arena of Ascendants. O principal agora é o instalador
+# (ArenaOfAscendants-Setup.exe) com o launcher gráfico; este fica para quem já usa o .bat.
 # 1) Lê a versão instalada em versao.txt (ex.: build-65).
 # 2) Pergunta ao GitHub qual é a Release mais recente (Sircht/arena-of-ascendants).
 # 3) Se houver uma mais nova, baixa o ArenaOfAscendants-windows.zip e troca os ficheiros da pasta.
 # 4) Abre "Arena of Ascendants.exe".
 # Sem internet, ou se o GitHub não responder, abre direto o jogo instalado.
-# Uso: "Iniciar Arena.bat"  (ou: -SoAbrir para não procurar atualização)
+# Uso: "Iniciar Arena of Ascendants.bat"  (ou: -SoAbrir para não procurar atualização)
 param([switch]$SoAbrir)
 
 $ErrorActionPreference = "Stop"
@@ -72,8 +73,8 @@ try {
     # a tag da Release manda (zips antigos não traziam versao.txt)
     Set-Content -Path $ArqVersao -Value $nova
     Write-Host "Atualizado para $nova." -ForegroundColor Green
-    if (-not (Test-Path (Join-Path $Pasta "Arena Launcher.exe"))) {
-        Write-Host "Novo: launcher com noticias e verificar/reparar. Baixe em https://github.com/$Repo/releases/latest/download/ArenaLauncher-portatil.zip" -ForegroundColor Cyan
+    if (-not (Test-Path (Join-Path $Pasta "Arena of Ascendants Launcher.exe"))) {
+        Write-Host "Novo: instalador do Arena of Ascendants com launcher, atalhos e desinstalador. Baixe em https://github.com/$Repo/releases/latest/download/ArenaOfAscendants-Setup.exe" -ForegroundColor Cyan
     }
 } catch {
     Write-Host "Nao consegui atualizar: $($_.Exception.Message). Abrindo a versao instalada." -ForegroundColor Yellow
