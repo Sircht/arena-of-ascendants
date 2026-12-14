@@ -14,7 +14,7 @@ const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-7"   # aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-8"   # aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -28,6 +28,10 @@ const DESCOBERTA := preload("res://rede/descoberta.gd")   # lista de salas na LA
 const NOME_MAX := 20
 const ASCENSAO_LUTADORES := 6   # Ascensão em rede: jogadores da sala + bots até 6
 const CENA_3D := "res://arena3d/jogo_base.tscn"
+# SELEÇÃO DE HERÓIS (modos em equipe 1x1 e 3x3 na sala): a regra fica em rede/selecao_herois.gd.
+const SELECAO := preload("res://rede/selecao_herois.gd")
+const SEL_LAYOUT := "res://data/selecao_layout.json"   # "regras": tempo da seleção, etc.
+const SEL_MODOS := ["1x1", "3x3"]
 # PREVISÃO DE MOVIMENTO (convidado): o seu herói anda na hora, sem esperar o anfitrião responder.
 # Quando chega o estado do anfitrião, o convidado parte da posição oficial e refaz os comandos que o
 # anfitrião ainda não tinha usado. Se a conta não bater (empurrão, puxão, parede), a diferença some aos poucos.
@@ -78,6 +82,20 @@ var _hist: Array = []         # convidado: comandos ainda não confirmados [n, m
 var _prevendo := false        # convidado: o meu herói está sendo previsto agora
 var _pred := Vector2.ZERO     # convidado: posição prevista do meu herói
 var _err := Vector2.ZERO      # convidado: diferença que ainda está sumindo (desenho = _pred + _err)
+# seleção de heróis da sala (o anfitrião decide; o convidado só mostra)
+var selecao = null            # anfitrião: rede/selecao_herois.gd (null = sem seleção agora)
+var sel_estado := {}          # o que ESTE PC mostra (só o próprio time): jogadores, tempo, bloqueados
+var sel_relogio := 0.0        # segundos desde o último estado (o relógio da tela anda sozinho)
+var sel_aviso := ""           # código do último aviso (ex.: "repetido"); a tela traduz
+var sel_aviso_t := 0.0
+var _sel_pronta := false      # anfitrião: a seleção acabou e o start() pode montar a partida
+var _sel_envio_t := 0.0
+var _sel_rate := {}           # anfitrião: peer -> tempos dos últimos pedidos da seleção
+var _bot_herois := {}         # anfitrião: time -> heróis escolhidos para os bots daquele time
+# carregamento versus: progresso REAL de cada jogador (etapas concluídas / total), por peer
+var carga := {}               # peer -> fração 0..1 (o anfitrião junta e manda para todos)
+var _carga_env := -1.0        # convidado: última fração enviada
+var _carga_rate := {}
 
 
 func _ready() -> void:
@@ -176,6 +194,8 @@ func leave() -> void:
 	_targets = {}
 	_seq_in = {}
 	_ack = {}
+	_sel_limpar()
+	carga = {}
 	_limpar_previsao()
 	if g != null:
 		g.fx.rec = null
@@ -269,6 +289,9 @@ func _on_server_gone() -> void:
 	var was := in_match
 	leave()
 	say_status("O anfitrião fechou a sala.")
+	if g.state == "selecao":
+		_sel_limpar()
+		g.state = "hub"
 	if was and g.state in ["vs", "play", "over"]:
 		g.res_text = "A conexão com o anfitrião caiu."
 		g.go_hub()
@@ -289,6 +312,9 @@ func _on_peer_disconnected(id: int) -> void:
 	_chat_rate.erase(id)
 	if chat_host != null:
 		chat_host.esquecer(id)
+	carga.erase(id)
+	if selecao != null and not selecao.fechada:
+		_sel_saiu(id, nome)
 	if in_match:
 		for m in g.P:
 			if m.peer == id:
@@ -533,6 +559,11 @@ func start() -> String:
 		return why
 	# ASCENSÃO: a partida é na cena 3D (arena3d/jogo_base.tscn). Todos trocam de cena com o
 	# estado da sala; lá, quando todos carregaram, o anfitrião chama start() de novo.
+	# 1x1 e 3x3: antes da partida, todos escolhem o herói na tela de seleção (sem repetir no time)
+	if lobby_mode in SEL_MODOS and not g.render3d and not _sel_pronta:
+		_iniciar_selecao()
+		return ""
+	_sel_pronta = false
 	if lobby_mode == "ascensao" and not g.render3d:
 		for id in order:
 			if id != 1:
@@ -572,8 +603,11 @@ func start() -> String:
 		var names: Array = BOT_NAMES.duplicate()
 		names.shuffle()
 		for tm in range(2):
+			# o time no roster pode estar invertido (anfitrião sempre no 0); os bots seguem o time da sala
+			var tm_sala := 1 - tm if flip else tm
 			while slots[tm] < 3:
-				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": tm, "slot": slots[tm], "pocao": ["cura", "escudo"][randi() % 2]})
+				var usados: Array = roster.filter(func(e): return e["team"] == tm).map(func(e): return e["cls"])
+				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": _heroi_bot(tm_sala, usados), "team": tm, "slot": slots[tm], "pocao": ["cura", "escudo"][randi() % 2]})
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
@@ -719,6 +753,10 @@ func apply_inputs() -> void:
 
 
 func host_update(delta: float) -> void:
+	sel_relogio += delta
+	sel_aviso_t = maxf(0.0, sel_aviso_t - delta)
+	if role == "host" and selecao != null:
+		selecao_passo(delta)
 	if role != "host" or not in_match:
 		return
 	if not g.state in ["vs", "play", "over"]:
@@ -883,9 +921,11 @@ func h_start(d: Dictionary) -> void:
 	g.adm_used = false
 	_make_fighters()
 	_limpar_previsao()
+	_sel_limpar()
+	carga = {}
+	_carga_env = -1.0
 	g.state = "vs"
-	g.vs_t = 0.0
-	g.vs_hit = false
+	g.iniciar_versus()
 	g.sfx.play("ultcast")
 
 
@@ -1404,3 +1444,289 @@ func h_rivais(lista) -> void:
 				r.append({"m": m, "c": c})
 				break
 	g.card_rivais = r
+
+
+# ---------------------------------------------------------------- seleção de heróis da sala (1x1 e 3x3)
+# SERVIDOR MANDA: o anfitrião guarda a seleção (rede/selecao_herois.gd) e decide cada pedido.
+# O convidado manda só "quero olhar" (c_sel_olhar) e "quero confirmar" (c_sel_confirmar).
+# Cada jogador recebe só o estado do PRÓPRIO time (h_selecao); quem tentou um herói já
+# confirmado por aliado recebe o aviso só para ele (h_sel_aviso "repetido").
+func _sel_regras() -> Dictionary:
+	var L := {}
+	var j := JSON.new()
+	if j.parse(FileAccess.get_file_as_string(SEL_LAYOUT)) == OK and j.data is Dictionary:
+		L = j.data
+	var r = L.get("regras", {})
+	return r if r is Dictionary else {}
+
+
+func _iniciar_selecao() -> void:
+	var lista: Array = []
+	var t := [0, 0]
+	for id in order:
+		var p: Dictionary = players[id]
+		t[int(p["team"])] += 1
+		lista.append({"id": id, "n": p["n"], "team": int(p["team"]), "icone": p.get("icone", ""), "lv": p.get("lv", 1), "cls": p["cls"], "bot": false})
+	if lobby_mode == "3x3":
+		# vagas vazias viram bots: aparecem na coluna do time e escolhem por último, sem repetir
+		var nomes: Array = BOT_NAMES.duplicate()
+		for tm in range(2):
+			for i in range(3 - t[tm]):
+				lista.append({"id": -(tm * 10 + i + 1), "n": nomes[(tm * 3 + i) % nomes.size()], "team": tm, "icone": "", "lv": 1, "cls": "", "bot": true})
+	selecao = SELECAO.new()
+	selecao.iniciar(lista, g.ORDER, float(_sel_regras().get("tempo_s", 30.0)))
+	_bot_herois = {}
+	_sel_rate = {}
+	g.lan_open = false
+	g.state = "selecao"
+	g.sfx.play("select")
+	_enviar_selecao()
+
+
+func _enviar_selecao() -> void:
+	if selecao == null:
+		return
+	_sel_envio_t = 0.0
+	for id in order:
+		var team := int(players[id]["team"])
+		var est: Dictionary = selecao.publico(team)
+		if id == 1:
+			_sel_receber(est)
+		elif multiplayer.has_multiplayer_peer() and id in multiplayer.get_peers():
+			h_selecao.rpc_id(id, est)
+
+
+func _sel_receber(est: Dictionary) -> void:
+	if not sel_estado.is_empty() and int(est.get("v", 0)) < int(sel_estado.get("v", 0)) and not est.get("fechada", false):
+		return   # estado velho chegou atrasado
+	sel_estado = est
+	sel_relogio = 0.0
+
+
+## Anfitrião: passo do relógio; quando acaba, guarda as escolhas e começa a partida.
+func selecao_passo(delta: float) -> void:
+	if selecao == null or g.state != "selecao":
+		return
+	_sel_envio_t += delta
+	var fim: bool = selecao.passo(delta)
+	if fim:
+		_fechar_selecao()
+	elif _sel_envio_t >= 1.0:
+		_enviar_selecao()   # uma vez por segundo, para o relógio de todos ficar junto
+
+
+func _fechar_selecao() -> void:
+	_enviar_selecao()
+	var esc: Dictionary = selecao.escolhas()
+	_bot_herois = {0: [], 1: []}
+	for e in selecao.jogadores:
+		var j: Dictionary = selecao.jogadores[e]
+		if j["bot"]:
+			_bot_herois[int(j["team"])].append(str(j["cls"]))
+		elif players.has(e):
+			players[e]["cls"] = str(esc[e])
+			if e == 1:
+				g.my_cls = str(esc[e])
+	selecao = null
+	_sel_pronta = true
+	var err := start()
+	if err != "":
+		_sel_pronta = false
+		_sel_cancelar(err)
+
+
+## Herói de um bot do time `tm_sala` (time da sala): o que a seleção escolheu para ele ou um que o time não tem.
+func _heroi_bot(tm_sala: int, usados: Array) -> String:
+	var lista: Array = _bot_herois.get(tm_sala, [])
+	while not lista.is_empty():
+		var c := str(lista.pop_front())
+		if c in g.ORDER and not c in usados:
+			return c
+	var livres: Array = g.ORDER.filter(func(h): return not h in usados)
+	if livres.is_empty():
+		return g.ORDER[randi() % g.ORDER.size()]
+	return livres[randi() % livres.size()]
+
+
+func _sel_saiu(id: int, nome: String) -> void:
+	if selecao.jogadores.has(id):
+		selecao.jogadores[id]["bot"] = lobby_mode == "3x3"
+		selecao.jogadores[id]["n"] = (nome if nome != "" else "Jogador") + " (saiu)"
+		if lobby_mode != "3x3":
+			selecao.jogadores.erase(id)
+			selecao.ordem.erase(id)
+		selecao.versao += 1
+	if can_start() != "":
+		_sel_cancelar(can_start())
+	else:
+		_enviar_selecao()
+
+
+func _sel_cancelar(motivo: String) -> void:
+	_sel_limpar()
+	for id in order:
+		if id != 1 and multiplayer.has_multiplayer_peer() and id in multiplayer.get_peers():
+			h_sel_cancelar.rpc_id(id, motivo)
+	g.state = "hub"
+	g.lan_open = true
+	say_status(motivo)
+	send_lobby()
+
+
+func _sel_limpar() -> void:
+	selecao = null
+	sel_estado = {}
+	sel_aviso = ""
+	_sel_pronta = false
+
+
+## Este PC pediu para olhar um herói (clique simples na grade).
+func sel_olhar(cls: String) -> void:
+	if role == "host":
+		_sel_pedido(1, "olhar", cls)
+	elif role == "client":
+		c_sel_olhar.rpc_id(1, cls)
+
+
+## Este PC pediu para confirmar (botão CONFIRMAR, ENTER ou clique duplo).
+func sel_confirmar(cls: String) -> void:
+	if role == "host":
+		_sel_pedido(1, "confirmar", cls)
+	elif role == "client":
+		c_sel_confirmar.rpc_id(1, cls)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_sel_olhar(cls) -> void:
+	if role == "host":
+		_sel_pedido(multiplayer.get_remote_sender_id(), "olhar", cls)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_sel_confirmar(cls) -> void:
+	if role == "host":
+		_sel_pedido(multiplayer.get_remote_sender_id(), "confirmar", cls)
+
+
+## O anfitrião decide o pedido. Os pedidos são tratados um de cada vez, na ordem de chegada:
+## se dois aliados confirmam o mesmo herói "juntos", o primeiro leva e o segundo recebe "repetido".
+func _sel_pedido(id: int, tipo: String, cls) -> void:
+	if selecao == null or not players.has(id):
+		return
+	if not VAL.escolha_valida("cls", cls, g.ORDER):
+		_sel_avisar(id, "heroi_invalido")
+		return
+	if id != 1 and not VAL.pode_apertar(_sel_rate, id, _agora(), 10):
+		return
+	var erro: String = selecao.olhar(id, cls) if tipo == "olhar" else selecao.confirmar(id, cls)
+	if erro != "":
+		_sel_avisar(id, erro)
+		return
+	if tipo == "confirmar":
+		g.sfx.play("lockin", -8.0)
+	_enviar_selecao()
+
+
+func _sel_avisar(id: int, codigo: String) -> void:
+	if id == 1:
+		_sel_aviso_local(codigo)
+	elif multiplayer.has_multiplayer_peer() and id in multiplayer.get_peers():
+		h_sel_aviso.rpc_id(id, codigo)
+
+
+func _sel_aviso_local(codigo: String) -> void:
+	sel_aviso = codigo
+	sel_aviso_t = 3.5
+	g.sfx.play("click", -2.0, 0.7)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_selecao(d: Dictionary) -> void:
+	if role != "client":
+		return
+	if g.state != "selecao":
+		g.lan_open = false
+		g.state = "selecao"
+		g.sfx.play("select")
+	_sel_receber(d)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_sel_aviso(codigo) -> void:
+	if role == "client" and typeof(codigo) == TYPE_STRING:
+		_sel_aviso_local(VAL.limpar_texto(codigo, 24))
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_sel_cancelar(motivo) -> void:
+	if role != "client":
+		return
+	_sel_limpar()
+	g.state = "hub"
+	g.lan_open = true
+	say_status(VAL.limpar_texto(motivo, 120))
+
+
+# ---------------------------------------------------------------- carregamento versus (progresso real)
+# Cada PC conta as etapas que ele mesmo terminou (nucleo/carregamento_partida.gd) e manda a fração
+# para o anfitrião (c_carga). O anfitrião junta todas e manda para todos (h_carga). Bots
+# carregam no PC do anfitrião, então seguem a barra do anfitrião. Nada aqui é inventado.
+func informar_carga(frac: float) -> void:
+	frac = clampf(frac, 0.0, 1.0)
+	if role == "host" and in_match:
+		if absf(float(carga.get(1, -1.0)) - frac) > 0.001:
+			carga[1] = frac
+			_enviar_carga()
+	elif role == "client" and in_match:
+		if absf(_carga_env - frac) >= 0.02 or (frac >= 1.0 and _carga_env < 1.0):
+			_carga_env = frac
+			c_carga.rpc_id(1, frac)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_carga(frac) -> void:
+	if role != "host" or not in_match:
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id) or not typeof(frac) in [TYPE_FLOAT, TYPE_INT]:
+		return
+	if not is_finite(float(frac)) or not VAL.pode_apertar(_carga_rate, id, _agora(), 30):
+		return
+	# só sobe: o convidado não consegue "descarregar" nem passar de 100%
+	carga[id] = maxf(float(carga.get(id, 0.0)), clampf(float(frac), 0.0, 1.0))
+	_enviar_carga()
+
+
+func _enviar_carga() -> void:
+	for e in roster:
+		if e["peer"] > 1 and multiplayer.has_multiplayer_peer() and int(e["peer"]) in multiplayer.get_peers():
+			h_carga.rpc_id(e["peer"], carga)
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_carga(d) -> void:
+	if role != "client" or not d is Dictionary:
+		return
+	var limpo := {}
+	for id in d:
+		if typeof(id) == TYPE_INT and typeof(d[id]) in [TYPE_FLOAT, TYPE_INT]:
+			limpo[id] = clampf(float(d[id]), 0.0, 1.0)
+	carga = limpo
+
+
+## Fração de carregamento do lutador da vaga `e` do roster (para o cartão dele no versus).
+func carga_de(e: Dictionary) -> float:
+	var peer := int(e.get("peer", 0))
+	if peer <= 1:
+		return float(carga.get(1, 0.0))   # anfitrião e bots (rodam no PC do anfitrião)
+	return float(carga.get(peer, 0.0))
+
+
+## Anfitrião: todos os jogadores de verdade terminaram de carregar?
+func todos_carregados() -> bool:
+	for e in roster:
+		if int(e["peer"]) >= 1 and carga_de(e) < 1.0:
+			if int(e["peer"]) > 1 and not (int(e["peer"]) in multiplayer.get_peers()):
+				continue   # caiu: não segura a partida
+			return false
+	return true

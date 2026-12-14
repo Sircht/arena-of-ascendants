@@ -1,0 +1,29 @@
+{
+  "explicacao": "Textos da tela de fim de partida, em português (pt) e inglês (en). %s e %d são trocados pelo jogo: deixe eles no texto.",
+  "pt": {
+    "vitoria": "VITÓRIA",
+    "derrota": "DERROTA",
+    "empate": "EMPATE",
+    "mvp": "MVP",
+    "mvp_equipe": "MVP DA EQUIPE",
+    "pontuacao": "PONTUAÇÃO  %d",
+    "kda": "KDA   %d / %d / %d",
+    "legenda_kda": "abates / mortes / assistências",
+    "continuar": "CONTINUAR",
+    "voce": "você",
+    "rodape": "FIM DE PARTIDA  ·  %s  ·  %s"
+  },
+  "en": {
+    "vitoria": "VICTORY",
+    "derrota": "DEFEAT",
+    "empate": "DRAW",
+    "mvp": "MVP",
+    "mvp_equipe": "TEAM MVP",
+    "pontuacao": "SCORE  %d",
+    "kda": "KDA   %d / %d / %d",
+    "legenda_kda": "kills / deaths / assists",
+    "continuar": "CONTINUE",
+    "voce": "you",
+    "rodape": "MATCH OVER  ·  %s  ·  %s"
+  }
+}

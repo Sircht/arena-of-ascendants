@@ -4,6 +4,18 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (seleção, carregamento versus e fim de partida)
+
+- Seleção de herói nova na sala 1x1 e 3x3: herói grande no centro com nome, função e habilidades,
+  coluna SUA EQUIPE mostrando em tempo real o que cada aliado olha e o que já confirmou, cronômetro,
+  modo e CONFIRMAR. Herói confirmado por aliado fica bloqueado; quem decide é o anfitrião.
+- Carregamento versus em faixas: minha equipe à esquerda, inimiga à direita, barrinha real de cada
+  jogador, nome do mapa, modo, VS, dica e barra geral.
+- Fim de partida antes das estatísticas: VITÓRIA, DERROTA ou EMPATE gigante, placar, heróis da
+  equipe com pontuação e K/D/A do boletim e selo MVP (ou MVP DA EQUIPE). CONTINUAR abre as estatísticas.
+- Tudo modular: peças em `assets/interface/selecao|versus|fim_partida/`, layout e textos PT/EN em
+  `data/`, guia COMO-TROCAR em cada pasta. Rede: `aoa-lan-8` (as duas cópias precisam da mesma versão).
+
 ## 2026-12-14 (Arena Launcher)
 
 - Launcher novo no estilo LoL/Albion (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da

@@ -96,6 +96,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_rework_personagens.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_modular.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_selecao_versus_fim.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -500,8 +501,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-7":
-		problems.append("Rede: VERSION deveria ser aoa-lan-7 (resultado final por partida, Coleção e ouro validado no anfitrião)")
+	if str(sim.net.VERSION) != "aoa-lan-8":
+		problems.append("Rede: VERSION deveria ser aoa-lan-8 (seleção de heróis sem repetir decidida no anfitrião e carregamento versus real)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
