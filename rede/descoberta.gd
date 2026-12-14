@@ -68,10 +68,10 @@ func anunciando() -> bool:
 
 func info_sala() -> Dictionary:
 	var modo: String = str(net.lobby_mode)
-	var maxj := 2 if modo in ["1x1", "caos1v1"] else 6
+	var maxj := 2 if modo in ["1x1", "caos1v1"] else 6   # 3x3 e Ascensão: até 6
 	var mapa := ""
 	if net.g != null and net.g.has_method("map_for_mode"):
-		mapa = str(net.g.map_for_mode("1x1" if modo == "caos1v1" else modo))
+		mapa = "arena 3D" if modo == "ascensao" else str(net.g.map_for_mode("1x1" if modo == "caos1v1" else modo))
 	var nome := "Anfitrião"
 	if net.players.has(1):
 		nome = str(net.players[1].get("n", nome))

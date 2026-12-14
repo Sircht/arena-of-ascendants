@@ -60,8 +60,19 @@ static func _aplicar_volume(g, chave: String) -> void:
 		AudioServer.set_bus_mute(bus, valor == 0.0)
 
 
+# a lista de configurações também aparece direto na aba CONFIG do hub (ui_hub.gd), noutro lugar:
+# desloc move o painel inteiro (0 = menu do ESC); embutido tira título e VOLTAR
+static var desloc := Vector2.ZERO
+static var embutido := false
+
+
+static func painel_config() -> Rect2:
+	return Rect2(CONFIG.position + desloc, CONFIG.size)
+
+
 static func linha(i: int) -> Rect2:
-	return Rect2(CONFIG.position.x + 210, CONFIG.position.y + 64 + i * 33 + (8 if i >= 4 else 0), 176, 26)
+	var c := painel_config()
+	return Rect2(c.position.x + 210, c.position.y + 64 + i * 33 + (8 if i >= 4 else 0), 176, 26)
 
 
 static func trilho(chave: String) -> Rect2:
@@ -109,13 +120,15 @@ static func back(g) -> void:
 
 
 # ---------------------------------------------------------------- botões
-static func buttons(g) -> Array:
-	var painel := CONFIG if g.pause_page == "config" else PAUSA
+static func buttons(g, pagina := "") -> Array:
+	if pagina == "":
+		pagina = g.pause_page
+	var painel := painel_config() if pagina == "config" else PAUSA
 	var out: Array = []
 	var x := painel.position.x + 40
 	var w := painel.size.x - 80
 	var y := painel.position.y + 80
-	match g.pause_page:
+	match pagina:
 		"main":
 			var leave := "VOLTAR AO EDITOR" if g.test_map != "" else "VOLTAR AO LOBBY"
 			for b in [["resume", "CONTINUAR"], ["config", "CONFIGURAÇÕES"], ["leave", leave], ["quit", "SAIR DO JOGO"]]:
@@ -127,7 +140,8 @@ static func buttons(g) -> Array:
 			out.append([Rect2(r.position + Vector2(94, 0), Vector2(82, 26)), "en", "English"])
 			for i in OPCOES.size():
 				out.append([linha(i + 4), OPCOES[i], "ALTERAR" if OPCOES[i] == "teclas" else ""])
-			out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
+			if not embutido:
+				out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
 			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "yes", "SIM, SAIR"])
 			out.append([Rect2(x + w * 0.5 + 6, y + 110, w * 0.5 - 6, 42), "back", "CANCELAR"])
@@ -224,6 +238,48 @@ static func key(g, code: int) -> void:
 
 
 # ---------------------------------------------------------------- desenho
+# ---------------------------------------------------------------- aba CONFIG do hub (sem menu intermediário)
+# desenha a mesma lista de configurações com o painel no ponto `origem` (canto de cima à esquerda)
+static func draw_embutido(g, origem: Vector2, mp: Vector2) -> void:
+	desloc = origem - CONFIG.position
+	embutido = true
+	_corpo_config(g, mp)
+	_botoes(g, mp, "config")
+	desloc = Vector2.ZERO
+	embutido = false
+
+
+static func click_embutido(g, origem: Vector2, mp: Vector2) -> bool:
+	desloc = origem - CONFIG.position
+	embutido = true
+	var usou := false
+	for chave in CANAIS:
+		if trilho(chave).grow_individual(7, 11, 7, 11).has_point(mp):
+			g.slider_ativo = chave
+			g.set_meta("slider_desloc", desloc)
+			arrastar(g, mp.x)
+			usou = true
+			break
+	if not usou:
+		for b in buttons(g, "config"):
+			if b[0].has_point(mp):
+				if b[1] == "teclas":
+					g.open_settings()
+				press(g, b[1])
+				usou = true
+				break
+	desloc = Vector2.ZERO
+	embutido = false
+	return usou
+
+
+# arrastar o slider da aba CONFIG (o painel está deslocado)
+static func arrastar_embutido(g, x: float) -> void:
+	desloc = g.get_meta("slider_desloc", Vector2.ZERO)
+	arrastar(g, x)
+	desloc = Vector2.ZERO
+
+
 static func draw(g) -> void:
 	var painel := CONFIG if g.pause_page == "config" else PAUSA
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
@@ -244,27 +300,38 @@ static func draw(g) -> void:
 		var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode)
 		UI.text(g, sub + "  ·  o jogo está parado", Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	elif g.pause_page == "config":
-		for i in ROTULOS.size():
-			var r := linha(i)
-			UI.text(g, ROTULOS[i], Vector2(x - 6, r.position.y + 18), 14, Color.WHITE)
-		g.draw_line(Vector2(x - 6, linha(4).position.y - 8), Vector2(linha(4).end.x, linha(4).position.y - 8), LINE)
-		for chave in CANAIS:
-			var r := trilho(chave)
-			var val := float(g.settings[chave])
-			var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)
-			var ativo: bool = g.slider_ativo == chave or r.grow(7).has_point(mp)
-			g.draw_rect(r, Color(0.24, 0.24, 0.29))
-			g.draw_rect(Rect2(r.position, Vector2(r.size.x * val, r.size.y)), GOLD)
-			UI.gem(g, ponta, 8 if ativo else 6, GOLD)
-			UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
-			UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+		_corpo_config(g, mp)
 		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(painel.position.x, painel.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	else:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "Se estiver numa partida, ela conta como derrota."
 		if g.pause_page == "confirm_quit" and g.mode == "treino":
 			msg = "O jogo vai fechar."
 		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, painel.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
-	for b in buttons(g):
+	_botoes(g, mp, g.pause_page)
+	if g.pause_page == "main":
+		UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), 9, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
+
+
+static func _corpo_config(g, mp: Vector2) -> void:
+	var x := painel_config().position.x + 40
+	for i in ROTULOS.size():
+		var r := linha(i)
+		UI.text(g, ROTULOS[i], Vector2(x - 6, r.position.y + 18), 14, Color.WHITE)
+	g.draw_line(Vector2(x - 6, linha(4).position.y - 8), Vector2(linha(4).end.x, linha(4).position.y - 8), LINE)
+	for chave in CANAIS:
+		var r := trilho(chave)
+		var val := float(g.settings[chave])
+		var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)
+		var ativo: bool = g.slider_ativo == chave or r.grow(7).has_point(mp)
+		g.draw_rect(r, Color(0.24, 0.24, 0.29))
+		g.draw_rect(Rect2(r.position, Vector2(r.size.x * val, r.size.y)), GOLD)
+		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
+		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
+		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+
+
+static func _botoes(g, mp: Vector2, pagina: String) -> void:
+	for b in buttons(g, pagina):
 		var r: Rect2 = b[0]
 		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)   # som de hover
@@ -295,5 +362,3 @@ static func draw(g) -> void:
 			g.draw_rect(r, Color(0.36, 0.2, 0.06, 0.9) if on else Color(0.07, 0.05, 0.05, 0.85))
 			g.draw_rect(r, Color(1.0, 0.86, 0.5) if hov else (GOLD if on else LINE), false, 1.0)
 			UI.text_serif(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), fs, Color(1.0, 0.95, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 1)
-	if g.pause_page == "main":
-		UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), 9, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)

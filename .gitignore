@@ -53,3 +53,7 @@ credentials*.json
 ferramentas/godot_path.txt
 /_arquivo/
 .mcp.json
+
+# Crisp Juice Particles: licença proíbe redistribuir os arquivos do pack (repositório público).
+# Fica só local (docs/assets-livres-manifesto.md).
+/addons/crisp_juice_fx/

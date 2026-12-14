@@ -49,3 +49,18 @@ fora de publicação, como manda o AGENTS.md.
 - Não entrou no repositório nesta build: as animações são de um esqueleto
   próprio (Mannequin) e os 6 heróis têm esqueletos e clipes próprios; usar
   exige um mapa de ossos por herói e QC de cada golpe. Fica pendente.
+
+## Crisp Juice Particles, Free Sampler — licença de uso, NÃO livre para redistribuir
+
+- Fonte: pacote enviado por Christopher em 14/12/2026 (`CrispJuiceParticles_Free_Sampler.zip`,
+  anipixels.itch.io/crisp-juice-particles).
+- Licença (`LICENSE.txt` do pacote): pode usar e modificar em jogos, sem crédito obrigatório;
+  **não pode** revender, redistribuir ou dar o pack ou os seus arquivos, sozinhos ou dentro de
+  outro pack/template/ferramenta.
+- Por isso o pack **não entra neste repositório público**: fica só local em
+  `addons/crisp_juice_fx/` (no `.gitignore`). O código procura o pack em tempo de execução; sem
+  ele, o jogo usa versões próprias do fogo, acerto, fumaça e brilhos. Para a Release levar o
+  pack falta decidir como entregá-lo ao build sem publicá-lo.
+- Usado só o que o sampler traz: fogo (tochas de lava da Arena), acerto (pancadas fortes e
+  quedas), fumaça (quedas e explosões) e brilhos (ao pegar buff). A moeda (coin_pickup) não entrou.
+- Escudo, buff e cura são próprios (`arena3d/efeitos_juice.gd`), sem copiar efeitos do pack.

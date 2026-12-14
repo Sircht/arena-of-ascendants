@@ -1573,6 +1573,13 @@
     "IP do anfitrião (ex.: 26.10.20.30)": "Host IP (e.g. 26.10.20.30)",
     "Sala aberta. Ela aparece na lista de quem clicar em ENTRAR; o IP também serve.": "Room open. It shows up in the list for anyone who clicks JOIN; the IP works too.",
     "Caos 1v1: precisa de exatamente 2 jogadores (você e o amigo).": "Chaos 1v1: needs exactly 2 players (you and your friend).",
+    "PERFIL COMPLETO": "FULL PROFILE",
+    "VER TODAS": "SEE ALL",
+    "MAIS PERTO DE COMPLETAR": "CLOSEST TO DONE",
+    "SOM, IDIOMA E TELA": "SOUND, LANGUAGE AND SCREEN",
+    "ASCENSÃO EM REDE": "ASCENSION ONLINE",
+    "Esperando os outros jogadores terminarem de carregar...": "Waiting for the other players to finish loading...",
+    "Você abre a sala e escolhe o modo (1x1, 3x3, CAOS 1v1 ou ASCENSÃO). Ela aparece na lista dos amigos.": "You open the room and pick the mode (1v1, 3v3, CHAOS 1v1 or ASCENSION). It shows up in your friends' list.",
     "Missão do dia %d": "Daily quest %d"
   }
 }

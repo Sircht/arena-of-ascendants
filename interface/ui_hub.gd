@@ -4,6 +4,7 @@ extends RefCounted
 # Os dados vêm de accounts.gd (get_profile / get_history), gravados ao fim de cada partida.
 
 const UI := preload("res://interface/ui.gd")
+const UIPA := preload("res://interface/ui_pause.gd")   # lista de configurações embutida na aba CONFIG
 const UIS := preload("res://interface/ui_select.gd")
 const SPL := preload("res://interface/splash.gd")
 const PRG := preload("res://nucleo/progress.gd")
@@ -122,15 +123,15 @@ static func click(g, mp: Vector2) -> void:
 			g.sfx.play("click")
 		return
 	if g.hub_tab == "config":
-		if Rect2(330, 190, 300, 52).has_point(mp):
-			g.open_settings()
-		elif Rect2(330, 262, 300, 52).has_point(mp):
+		if UIPA.click_embutido(g, cfg_origem(), mp):
+			return
+		if cfg_ver_perfil().has_point(mp):
 			set_tab(g, "perfil")
 			g.sfx.play("click")
-		elif Rect2(330, 334, 300, 52).has_point(mp):
+		elif cfg_ver_conquistas().has_point(mp):
 			set_tab(g, "conquistas")
 			g.sfx.play("click")
-		elif Rect2(330, 406, 300, 52).has_point(mp):
+		elif cfg_sair().has_point(mp):
 			g.logout()
 		return
 	if g.hub_tab != "jogar":
@@ -574,13 +575,107 @@ static func draw_loja(g, mp: Vector2) -> void:
 	UICITY.draw_shop(g, mp)
 
 
+# ---------------------------------------------------------------- aba CONFIG (tudo direto, sem menu intermediário)
+const CFG_L := Rect2(20, 92, 446, 500)        # som, idioma e tela (a lista do menu do ESC, embutida)
+const CFG_PERFIL := Rect2(480, 92, 460, 238)
+const CFG_CONQ := Rect2(480, 342, 460, 216)
+
+
+static func cfg_origem() -> Vector2:
+	return Vector2(CFG_L.position.x + 4.0, CFG_L.position.y - 22.0)
+
+
+static func cfg_ver_perfil() -> Rect2:
+	return Rect2(CFG_PERFIL.end.x - 150, CFG_PERFIL.end.y - 36, 136, 24)
+
+
+static func cfg_ver_conquistas() -> Rect2:
+	return Rect2(CFG_CONQ.end.x - 150, CFG_CONQ.end.y - 36, 136, 24)
+
+
+static func cfg_sair() -> Rect2:
+	return Rect2(CFG_CONQ.end.x - 110, 568, 110, 20)
+
+
 static func draw_config(g, mp: Vector2) -> void:
-	UI.text(g, "CONFIG", Vector2(0, 132), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	UI.text(g, "Uma coisa por vez", Vector2(0, 154), 12, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-	big_button(g, Rect2(330, 190, 300, 52), "SOM, IDIOMA E TELA", mp, true, 15)
-	big_button(g, Rect2(330, 262, 300, 52), "PERFIL", mp, true, 15)
-	big_button(g, Rect2(330, 334, 300, 52), "CONQUISTAS", mp, true, 15)
-	big_button(g, Rect2(330, 406, 300, 52), "SAIR DA CONTA", mp, true, 15)
+	# ---- esquerda: som, idioma e tela
+	UI.panel_bg(g, CFG_L)
+	UI.deco_frame(g, CFG_L)
+	UI.text(g, "SOM, IDIOMA E TELA", Vector2(36, 118), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UIPA.draw_embutido(g, cfg_origem(), mp)
+	UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(CFG_L.position.x, CFG_L.end.y - 12), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, CFG_L.size.x)
+	# ---- direita, em cima: perfil
+	var p: Dictionary = g.prof
+	UI.panel_bg(g, CFG_PERFIL)
+	UI.deco_frame(g, CFG_PERFIL)
+	var x0 := CFG_PERFIL.position.x + 16.0
+	var y0 := CFG_PERFIL.position.y
+	UI.text(g, "PERFIL", Vector2(x0, y0 + 26), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	portrait(g, fav_hero(g), Rect2(x0, y0 + 40, 60, 60))
+	var lv: Array = g.accounts.level_of(int(p.get("xp", 0))) if g.accounts != null else [1, 0, 1]
+	UI.text(g, g.acc_name, Vector2(x0 + 72, y0 + 60), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 250.0, true)
+	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título", Vector2(x0 + 72, y0 + 78), 11, Color(0.95, 0.85, 0.5))
+	UI.text(g, "NÍVEL %d" % lv[0], Vector2(x0 + 72, y0 + 96), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	var xb := Rect2(x0 + 140, y0 + 88, 280, 8)
+	g.draw_rect(xb, Color(0.13, 0.1, 0.09))
+	g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * float(lv[1]) / maxf(1.0, float(lv[2])), xb.size.y)), Color(0.95, 0.62, 0.22))
+	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(xb.position.x, xb.end.y + 12), 9, Color(0.75, 0.78, 0.9))
+	var games := float(p.get("games", 0))
+	var k := float(p.get("kills", 0))
+	var d := float(p.get("deaths", 0))
+	var a := float(p.get("assists", 0))
+	var stats := [
+		["PARTIDAS", str(int(games))],
+		["VITÓRIAS", "%d (%s)" % [int(p.get("wins", 0)), pct(p.get("wins", 0), games)]],
+		["KDA", "%.2f" % ((k + a) / maxf(1.0, d))],
+		["MELHOR SEQUÊNCIA", str(int(p.get("best_streak", 0)))]]
+	for i in range(stats.size()):
+		var sx := x0 + i * 107.0
+		var sy := y0 + 118.0
+		g.draw_rect(Rect2(sx, sy, 101, 40), Color(0.11, 0.09, 0.09))
+		g.draw_rect(Rect2(sx, sy, 2, 40), Color(GOLD, 0.7))
+		UI.text(g, stats[i][0], Vector2(sx + 7, sy + 13), 8, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 92.0)
+		UI.text(g, stats[i][1], Vector2(sx + 7, sy + 33), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 92.0, true)
+	pill(g, cfg_ver_perfil(), "PERFIL COMPLETO", false, mp, 10)
+	# ---- direita, embaixo: conquistas
+	UI.panel_bg(g, CFG_CONQ)
+	UI.deco_frame(g, CFG_CONQ)
+	var cx := CFG_CONQ.position.x + 16.0
+	var cy := CFG_CONQ.position.y
+	var ach: Array = PRG.achievements()
+	var feitas := 0
+	var perto: Array = []
+	for c in ach:
+		if is_done(g, c):
+			feitas += 1
+		else:
+			var meta := maxf(1.0, float(c.get("meta", 1)))
+			perto.append([PRG.stat(p, str(c.get("stat", ""))) / meta, c])
+	perto.sort_custom(func(u, v): return float(u[0]) > float(v[0]))
+	UI.text(g, "CONQUISTAS", Vector2(cx, cy + 26), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%d de %d" % [feitas, ach.size()], Vector2(cx, cy + 26), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, CFG_CONQ.size.x - 32.0, true)
+	var bar := Rect2(cx, cy + 36, CFG_CONQ.size.x - 32.0, 6)
+	g.draw_rect(bar, Color(0.13, 0.1, 0.09))
+	g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(feitas) / maxf(1.0, float(ach.size())), bar.size.y)), GOLD)
+	UI.text(g, "MAIS PERTO DE COMPLETAR", Vector2(cx, cy + 62), 9, Color(0.7, 0.72, 0.85))
+	for i in range(mini(3, perto.size())):
+		var c: Dictionary = perto[i][1]
+		var fr := clampf(float(perto[i][0]), 0.0, 1.0)
+		var ry := cy + 70.0 + i * 34.0
+		g.draw_rect(Rect2(cx, ry, CFG_CONQ.size.x - 32.0, 30), Color(0.08, 0.07, 0.08))
+		UI.text(g, "<%s>" % c.get("titulo", ""), Vector2(cx + 8, ry + 13), 11, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 260.0, true)
+		UI.text(g, str(c.get("desc", "")), Vector2(cx + 8, ry + 25), 8, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 270.0)
+		var pb := Rect2(cx + 290, ry + 12, 120, 5)
+		g.draw_rect(pb, Color(0.16, 0.13, 0.12))
+		g.draw_rect(Rect2(pb.position, Vector2(pb.size.x * fr, pb.size.y)), GOLD)
+		UI.text(g, "%d%%" % roundi(fr * 100.0), Vector2(pb.position.x, pb.end.y + 11), 8, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, pb.size.x)
+	pill(g, cfg_ver_conquistas(), "VER TODAS", false, mp, 10)
+	# ---- sair da conta: discreto, texto pequeno no canto
+	var sr := cfg_sair()
+	var hov := sr.has_point(mp)
+	UI.text(g, "Sair da conta", Vector2(sr.position.x, sr.position.y + 14), 11, Color(1.0, 0.6, 0.55) if hov else Color(0.6, 0.6, 0.68), HORIZONTAL_ALIGNMENT_RIGHT, sr.size.x)
+	if hov:
+		g.draw_line(Vector2(sr.end.x - 72, sr.end.y - 2), Vector2(sr.end.x, sr.end.y - 2), Color(1.0, 0.6, 0.55), 1.0)
 
 
 static func draw_profile(g, mp: Vector2) -> void:

@@ -18,7 +18,9 @@ Portas usadas (todas UDP, no PC de quem hospeda):
 1. JOGAR → CONTRA JOGADORES → HOSPEDAR → CRIAR SALA.
 2. Na 1ª vez o Windows pergunta sobre o firewall: marque **redes privadas e públicas**
    (o adaptador do Radmin costuma ficar como rede pública) e clique em Permitir.
-3. Escolha o modo: 1x1, 3x3 ou **CAOS 1v1**. O seu IP do Radmin (26.x.x.x) aparece no topo da sala.
+3. Escolha o modo: 1x1, 3x3, **CAOS 1v1** ou **ASCENSÃO** (Modo Caos no mapa 3D, todos contra todos;
+   vagas até 6 viram bots). Na Ascensão, ao clicar em COMEÇAR os dois PCs carregam a partida 3D;
+   o anfitrião começa sozinho quando todos terminaram de carregar. O seu IP do Radmin (26.x.x.x) aparece no topo da sala.
 4. Quando o amigo aparecer na sala, clique em COMEÇAR. No fim da partida os dois voltam para a sala
    e o botão vira **REVANCHE**.
 
@@ -43,5 +45,6 @@ XDG_DATA_HOME=/tmp/lanA godot --headless --path . -s res://ferramentas/teste_lan
 XDG_DATA_HOME=/tmp/lanB godot --headless --path . -s res://ferramentas/teste_lan_duas_instancias.gd -- --papel amigo
 ```
 
-O anfitrião cria a sala em CAOS 1v1; o amigo acha a sala na lista e clica nela; jogam uma partida
+Com `--modo ascensao` nos dois comandos (precisa de tela: no Linux use xvfb-run), o teste faz a
+Ascensão: troca para a cena 3D nos dois, partida, e volta para a sala. Sem isso, o anfitrião cria a sala em CAOS 1v1; o amigo acha a sala na lista e clica nela; jogam uma partida
 (a zona fecha até acabar o round), voltam à sala e jogam a revanche.

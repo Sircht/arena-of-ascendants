@@ -24,6 +24,8 @@ const VAL := preload("res://rede/validacao.gd")
 const CHAT := preload("res://rede/chat.gd")
 const DESCOBERTA := preload("res://rede/descoberta.gd")   # lista de salas na LAN/Radmin (UDP 7778/7779)   # chat com abas: roteamento, antispam e filtro no anfitrião
 const NOME_MAX := 20
+const ASCENSAO_LUTADORES := 6   # Ascensão em rede: jogadores da sala + bots até 6
+const CENA_3D := "res://arena3d/jogo_base.tscn"
 # PREVISÃO DE MOVIMENTO (convidado): o seu herói anda na hora, sem esperar o anfitrião responder.
 # Quando chega o estado do anfitrião, o convidado parte da posição oficial e refaz os comandos que o
 # anfitrião ainda não tinha usado. Se a conta não bater (empurrão, puxão, parede), a diferença some aos poucos.
@@ -273,6 +275,7 @@ func c_hello(info: Dictionary) -> void:
 		h_reject.rpc_id(id, "Sala cheia (6 jogadores).")
 		return
 	if players.has(id):
+		send_lobby()   # voltou da partida 3D (Ascensão): só reenvia a sala
 		return
 	var n := VAL.limpar_texto(info.get("n", "Jogador"), NOME_MAX)
 	if n == "":
@@ -462,6 +465,8 @@ func can_start() -> String:
 	elif lobby_mode == "caos1v1":
 		if order.size() != 2:
 			return "Caos 1v1: precisa de exatamente 2 jogadores (você e o amigo)."
+	elif lobby_mode == "ascensao":
+		pass   # Ascensão: todos contra todos no mapa 3D; vagas até 6 viram bots
 	else:
 		if t[0] > 3 or t[1] > 3:
 			return "3x3: no máximo 3 por time."
@@ -472,13 +477,22 @@ func start() -> String:
 	var why := can_start()
 	if why != "":
 		return why
+	# ASCENSÃO: a partida é na cena 3D (arena3d/jogo_base.tscn). Todos trocam de cena com o
+	# estado da sala; lá, quando todos carregaram, o anfitrião chama start() de novo.
+	if lobby_mode == "ascensao" and not g.render3d:
+		for id in order:
+			if id != 1:
+				h_ir3d.rpc_id(id)
+		_trocar_para_3d()
+		return ""
 	roster = []
 	var slots := [0, 0]
 	# o anfitrião joga sempre no time 0 (a simulação conta o placar a partir dele): se ele escolheu o outro lado, inverte todos
 	var flip := int(players[1]["team"]) == 1
 	var caos1v1 := lobby_mode == "caos1v1"
-	if caos1v1:
-		flip = false   # Caos 1v1: cada um é o seu lado (anfitrião 0, amigo 1), sem times para escolher
+	var ascensao := lobby_mode == "ascensao"
+	if caos1v1 or ascensao:
+		flip = false   # Caos 1v1 / Ascensão: cada um é o seu lado, sem times para escolher
 	# o anfitrião é sempre o primeiro (P[0] neste PC)
 	for id in order:
 		var p: Dictionary = players[id]
@@ -487,8 +501,19 @@ func start() -> String:
 			tm = 1 - tm
 		if caos1v1:
 			tm = 0 if id == 1 else 1
+		if ascensao:
+			# todos contra todos: cada lutador é o seu time (mesma regra do Modo Caos contra bots)
+			var i := roster.size()
+			roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": i, "slot": i, "pocao": p.get("pocao", "cura")})
+			continue
 		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura")})
 		slots[tm] += 1
+	if ascensao:
+		var nomes: Array = BOT_NAMES.duplicate()
+		nomes.shuffle()
+		while roster.size() < ASCENSAO_LUTADORES:
+			var i := roster.size()
+			roster.append({"peer": 0, "n": nomes.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": i, "slot": i, "pocao": ["cura", "escudo"][randi() % 2]})
 	if lobby_mode == "3x3":
 		var names: Array = BOT_NAMES.duplicate()
 		names.shuffle()
@@ -498,17 +523,18 @@ func start() -> String:
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
-	if caos1v1:
-		# Modo Caos (cartas, zona, rounds rápidos e placar de pontos) só com os dois jogadores
+	if caos1v1 or ascensao:
+		# Modo Caos (cartas, zona, rounds rápidos e placar de pontos): Caos 1v1 só com os dois
+		# jogadores; Ascensão no mapa 3D com vagas completadas por bots
 		g.mode = "ffa"
-		g.ffa_n = 2
+		g.ffa_n = roster.size()
 		g.ffa_duplas = false
 	g.match_vs = "jogadores"
 	g.my_cls = players[1]["cls"]
 	g.ally_cls = roster.filter(func(e): return e["team"] == host_team and e["peer"] != 1).map(func(e): return e["cls"])
 	g.foe_cls = roster.filter(func(e): return e["team"] != host_team).map(func(e): return e["cls"])
 	g.enemy_cls = g.foe_cls[0]
-	var map: String = g.map_for_mode("1x1" if caos1v1 else g.mode)   # 1v1: arena menor
+	var map: String = g.map_for_mode("1x1" if caos1v1 or ascensao else g.mode)   # 1v1: arena menor (Ascensão: o mapa é o 3D)
 	g.force_map = map
 	in_match = true
 	rid = 0
@@ -767,7 +793,8 @@ func h_start(d: Dictionary) -> void:
 		g.ffa_n = roster.size()
 		g.ffa_duplas = false
 	g.match_vs = "jogadores"
-	g.load_arena(d["map"])
+	if not g.render3d:
+		g.load_arena(d["map"])
 	var me: Dictionary = roster[my_idx]
 	g.my_cls = me["cls"]
 	var foes: Array = roster.filter(func(e): return e["team"] != me["team"])
@@ -1105,3 +1132,56 @@ func h_end(d: Dictionary) -> void:
 	g.UIS.reset(g)
 	g.go_hub()
 	g.lan_open = true
+
+
+# ---------------------------------------------------------------- Ascensão em rede (cena 3D)
+# anfitrião -> convidados: "vamos para a partida 3D"
+@rpc("authority", "call_remote", "reliable")
+func h_ir3d() -> void:
+	if role == "client":
+		_trocar_para_3d()
+
+
+# estado da sala que atravessa a troca de cena (a conexão ENet continua aberta)
+func estado_sala() -> Dictionary:
+	return {"role": role, "players": players, "order": order, "lobby_mode": lobby_mode,
+		"last_ip": last_ip, "partidas_na_sala": partidas_na_sala}
+
+
+func restaurar(d: Dictionary) -> void:
+	role = str(d.get("role", ""))
+	players = d.get("players", {})
+	order = d.get("order", [])
+	lobby_mode = str(d.get("lobby_mode", "1x1"))
+	last_ip = str(d.get("last_ip", ""))
+	partidas_na_sala = int(d.get("partidas_na_sala", 0))
+	chat_log = []
+	chat_msgs = []
+	chat_host = CHAT.new()
+	in_match = false
+	if role == "host" and descoberta != null:
+		descoberta.abrir_anuncio()
+
+
+func _trocar_para_3d() -> void:
+	Engine.set_meta("arena3d_rede", estado_sala())
+	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title,
+		"favs": g.favs, "is_adm": g.is_adm, "my_cls": g.my_cls, "diff": g.diff, "ffa_n": ASCENSAO_LUTADORES,
+		"ffa_duplas": false, "my_pocao": g.my_pocao, "rede": true})
+	in_match = false
+	g.get_tree().change_scene_to_file(CENA_3D)
+
+
+# convidado -> anfitrião: terminei de carregar a cena 3D
+var prontos_3d := {}
+@rpc("any_peer", "call_remote", "reliable")
+func c_pronto3d() -> void:
+	if role == "host":
+		prontos_3d[multiplayer.get_remote_sender_id()] = true
+
+
+func todos_prontos_3d() -> bool:
+	for id in order:
+		if id != 1 and not prontos_3d.has(id):
+			return false
+	return true

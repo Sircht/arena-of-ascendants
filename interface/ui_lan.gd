@@ -109,14 +109,17 @@ static func join_btn() -> Rect2:
 
 
 # modos da sala; CAOS 1v1 = Modo Caos (cartas, zona, rounds) só com os dois jogadores, sem bots
-const MODOS := ["1x1", "3x3", "caos1v1"]
-const ROTULO_MODO := {"caos1v1": "CAOS 1v1"}
+# ASCENSÃO = Modo Caos no mapa 3D (Arena dos Anéis), todos contra todos, vagas até 6 viram bots
+const MODOS := ["1x1", "3x3", "caos1v1", "ascensao"]
+const ROTULO_MODO := {"caos1v1": "CAOS 1v1", "ascensao": "ASCENSÃO"}
+const LARG_MODO := [52.0, 52.0, 92.0, 96.0]
 
 
 static func mode_rect(i: int) -> Rect2:
-	var larg := 104.0 if i == 2 else 58.0
-	var x := P.position.x + 430.0 + i * 64.0
-	return Rect2(x, P.position.y + 66.0, larg, 24.0)
+	var x := P.position.x + 374.0
+	for k in range(i):
+		x += LARG_MODO[k] + 6.0
+	return Rect2(x, P.position.y + 66.0, LARG_MODO[i], 24.0)
 
 
 static func row_rect(team: int, i: int) -> Rect2:
@@ -169,7 +172,7 @@ static func draw_start(g, mp: Vector2) -> void:
 	UI.text_serif(g, "JOGAR EM REDE", Vector2(P.position.x, P.position.y + 36.0), 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.text(g, "Mesma rede (LAN) ou pela internet com Radmin VPN, Hamachi ou ZeroTier", Vector2(P.position.x, P.position.y + 58.0), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.section(g, "HOSPEDAR", Vector2(P.position.x + 40.0, P.position.y + 104.0), 15)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), UI.IDIOMA.t("Você abre a sala e escolhe o modo (1x1, 3x3 ou CAOS 1v1). Ela aparece na lista dos amigos."), HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
+	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), UI.IDIOMA.t("Você abre a sala e escolhe o modo (1x1, 3x3, CAOS 1v1 ou ASCENSÃO). Ela aparece na lista dos amigos."), HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
 	g.UIH.big_button(g, host_btn(), "CRIAR SALA", mp, true, 16)
 	UI.section(g, "ENTRAR PELO IP", Vector2(P.position.x + 372.0, P.position.y + 104.0), 15)
 	g.UIH.big_button(g, join_btn(), "ENTRAR PELO IP" if g.net.role == "" else "CONECTANDO...", mp, g.net.role == "", 16)

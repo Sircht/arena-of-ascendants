@@ -11,6 +11,7 @@ extends SceneTree
 
 const SEG_PARTIDA := 8.0
 var papel := "anfitriao"
+var modo := "caos1v1"   # -- --modo ascensao: partida 3D (troca de cena nos dois PCs)
 var g
 var fase := "inicio"
 var t := 0.0
@@ -28,8 +29,12 @@ func _initialize() -> void:
 	var i := a.find("--papel")
 	if i >= 0 and i + 1 < a.size():
 		papel = a[i + 1]
+	var im := a.find("--modo")
+	if im >= 0 and im + 1 < a.size():
+		modo = a[im + 1]
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+	current_scene = g   # como no jogo: trocar de cena libera a cena principal
 
 
 func passo(s: String) -> void:
@@ -50,9 +55,11 @@ func muda(f: String) -> void:
 func _process(delta: float) -> bool:
 	t += delta
 	t_fase += delta
-	if t > 330.0:
+	if t > 400.0:
 		falha("tempo esgotado na fase " + fase)
 		return fim()
+	if modo == "ascensao":
+		return anfitriao_3d() if papel == "anfitriao" else amigo_3d()
 	if papel == "anfitriao":
 		return anfitriao()
 	return amigo()
@@ -187,9 +194,142 @@ func amigo() -> bool:
 	return false
 
 
+# ---------------------------------------------------------------- ASCENSÃO (cena 3D)
+func cena3d():
+	var c = current_scene
+	return c if c != null and c.name == "JogoBase" else null
+
+
+func principal():
+	var c = current_scene
+	return c if c != null and c.has_method("go_hub") and c.get("net") != null else null
+
+
+func anfitriao_3d() -> bool:
+	match fase:
+		"inicio":
+			if t_fase < 1.0:
+				return false
+			entrar_hub("Christopher")
+			g.UILAN.click(g, g.UILAN.host_btn().get_center())
+			g.UILAN.click(g, g.UILAN.mode_rect(3).get_center())
+			passo("sala criada; modo escolhido pelo botão: %s" % g.net.lobby_mode)
+			if g.net.lobby_mode != "ascensao":
+				falha("o botão ASCENSÃO não trocou o modo")
+				return fim()
+			muda("espera_amigo")
+		"espera_amigo":
+			if g.net.order.size() >= 2:
+				passo("amigo entrou na sala: %s" % str(g.net.players[g.net.order[1]]["n"]))
+				muda("comecar")
+		"comecar":
+			if t_fase < 1.5:
+				return false
+			g.UILAN.click(g, g.UILAN.start_btn().get_center())
+			passo("clicou em COMEÇAR: os dois trocam para a cena 3D")
+			muda("carrega")
+		"carrega":
+			var c = cena3d()
+			if c != null and c.sim != null and c.sim.net.in_match:
+				var bots: int = c.sim.net.roster.filter(func(e): return int(e["peer"]) == 0).size()
+				passo("partida 3D começou depois de %.1f s: modo %s, %d lutadores (%d bots), jogadores %s" % [t_fase, c.sim.mode, c.sim.P.size(), bots, str(c.sim.net.roster.filter(func(e): return int(e["peer"]) > 0).map(func(e): return e["n"]))])
+				c.sim.auto_play = true
+				muda("jogando")
+			elif t_fase > 120.0:
+				falha("a partida 3D não começou")
+				return fim()
+		"jogando":
+			var c = cena3d()
+			if c == null:
+				falha("a cena 3D sumiu no meio da partida")
+				return fim()
+			if t_fase >= 12.0:
+				passo("partida 3D: estado %s, zona %.2f, enviando estados ao amigo (último pacote %d bytes)" % [c.sim.state, float(c.sim.zone_k), c.sim.net.snap_size])
+				c.sim.finish_match(true)
+				c.sim.go_hub()
+				passo("anfitrião terminou a partida e volta para a sala")
+				muda("volta")
+		"volta":
+			var m = principal()
+			if m != null and m.net.role == "host" and m.lan_open and m.net.order.size() >= 2 and t_fase > 2.0:
+				passo("de volta à sala: %d jogadores %s, modo %s, partidas na sala %d (botão REVANCHE)" % [m.net.order.size(), str(m.net.order.map(func(id): return m.net.players[id]["n"])), m.net.lobby_mode, m.net.partidas_na_sala])
+				muda("fim")
+			elif t_fase > 60.0:
+				falha("não voltou para a sala com os 2 jogadores")
+				return fim()
+		"fim":
+			if t_fase > 4.0:
+				return fim()
+	return false
+
+
+func amigo_3d() -> bool:
+	match fase:
+		"inicio":
+			if t_fase < 1.0:
+				return false
+			entrar_hub("Amigo")
+			muda("procura")
+		"procura":
+			var lista: Array = g.net.descoberta.lista()
+			if lista.is_empty() or str(lista[0]["modo"]) != "ascensao":
+				if t_fase > 40.0:
+					falha("a sala de Ascensão não apareceu na lista")
+					return fim()
+				return false
+			var s: Dictionary = lista[0]
+			passo("sala na lista: %s | mapa %s | modo %s | %d/%d | ping %d ms" % [s["n"], s["mapa"], g.UILAN.nome_modo(s["modo"]), s["jog"], s["max"], s["ping"]])
+			g.UILAN.click(g, g.UILAN.sala_rect(0).get_center())
+			muda("espera_3d")
+		"espera_3d":
+			var c = cena3d()
+			if c != null and c.sim != null and c.sim.net.in_match:
+				passo("amigo na partida 3D: modo %s, %d lutadores, eu sou %s" % [c.sim.mode, c.sim.P.size(), c.sim.P[0].pname])
+				snaps_1 = c.sim.net.snaps_rx
+				c.sim.net.force_input = [1.0, 0.3, 300.0, 200.0, true, false]
+				muda("jogando")
+			elif t_fase > 150.0:
+				falha("o amigo não entrou na partida 3D")
+				return fim()
+		"jogando":
+			var c = cena3d()
+			if c != null and c.sim != null:
+				snaps_1 = maxi(snaps_1, 0)
+				if c.sim.net.snaps_rx > 0:
+					set_meta("snaps", c.sim.net.snaps_rx - snaps_1)
+				# print da tela do amigo no meio da partida (a pasta vem de --print)
+				var ip := OS.get_cmdline_user_args().find("--print")
+				if ip >= 0 and t_fase > 7.0 and not has_meta("printou"):
+					set_meta("printou", true)
+					root.get_texture().get_image().save_png(OS.get_cmdline_user_args()[ip + 1])
+					passo("print da tela do amigo salvo")
+			var m = principal()
+			if m != null:
+				passo("amigo voltou para a sala depois da partida: estados recebidos %d" % int(get_meta("snaps", 0)))
+				if int(get_meta("snaps", 0)) < 60:
+					falha("poucos estados chegaram na partida 3D")
+				muda("sala")
+			elif t_fase > 120.0:
+				falha("o amigo não voltou da partida 3D")
+				return fim()
+		"sala":
+			var m = principal()
+			if m != null and m.net.players.size() >= 2 and m.lan_open:
+				passo("amigo de volta na sala: jogadores %s, modo %s" % [str(m.net.order.map(func(id): return m.net.players[id]["n"])), m.net.lobby_mode])
+				muda("fim")
+			elif t_fase > 60.0:
+				falha("o amigo não recebeu a sala de volta")
+				return fim()
+		"fim":
+			if t_fase > 2.0:
+				return fim()
+	return false
+
+
 func fim() -> bool:
 	print("RESULTADO [%s] %s (%d passos, %d falhas)" % [papel, "ok" if falhas.is_empty() else "falhou", passos.size(), falhas.size()])
-	if g != null and g.net != null:
-		g.net.leave()
+	var m = principal()
+	if m != null:
+		m.net.leave()
 	quit(0 if falhas.is_empty() else 1)
 	return true

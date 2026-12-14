@@ -18,6 +18,8 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const JUICE := preload("res://arena3d/efeitos_juice.gd")
+const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
 const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
@@ -75,6 +77,9 @@ var tempos_loading := {}
 var _loading
 var _cfg_partida := {}
 var _loading_inicio := 0
+var juice   # arena3d/efeitos_juice.gd
+var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
+var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
 
 
@@ -150,10 +155,11 @@ func _carregar_ascensao() -> void:
 	else:
 		mapa.construir()
 	cam = Camera3D.new()
-	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.projection = Camera3D.PROJECTION_PERSPECTIVE if perspectiva() else Camera3D.PROJECTION_ORTHOGONAL
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	cam.size = _cam_num("largura_m", LARGURA_CAMERA)
-	cam.far = 220.0
+	cam.fov = _cam_num("fov_graus", FOV_GRAUS)
+	cam.far = 260.0
 	add_child(cam)
 	# ambiência (grade, vinheta, fog, sol, água/lava/gelo, poeira); F10 abre os sliders
 	ambiente = AMBIENTE.new()
@@ -167,6 +173,10 @@ func _carregar_ascensao() -> void:
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
 	add_child(_vfx_piloto)
+	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
+	juice = JUICE.new()
+	add_child(juice)
+	juice.acender_lava(mapa)
 	_marcar_etapa("mapa", t)
 
 	t = Time.get_ticks_msec()
@@ -174,6 +184,7 @@ func _carregar_ascensao() -> void:
 	await _aguardar_frames(1)
 	SFX.adiar_scan = true
 	sim = load("res://main.gd").new()
+	sim.name = "Sim"   # nome fixo: as chamadas de rede (Ascensão em LAN) acham o mesmo nó nos dois PCs
 	sim.render3d = true
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
@@ -184,6 +195,7 @@ func _carregar_ascensao() -> void:
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
+	sim.mira3d = Callable(self, "_mira_mouse")   # perspectiva: raio exato do mouse até o chão
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
 	add_child(sim)
@@ -214,8 +226,18 @@ func _carregar_ascensao() -> void:
 		sim.mode = "ffa"
 		sim.match_vs = "bots"
 		sim.refresh_profile()
-		sim.pick_teams()
-		sim.begin()
+		if Engine.has_meta("arena3d_rede"):
+			# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
+			# todos tiverem carregado (rede/net.gd c_pronto3d / start)
+			_rede = Engine.get_meta("arena3d_rede")
+			Engine.remove_meta("arena3d_rede")
+			sim.net.restaurar(_rede)
+			sim.match_vs = "jogadores"
+			sim.lan_open = false
+			sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
+		else:
+			sim.pick_teams()
+			sim.begin()
 		sim.sync_text_inputs()
 	_marcar_etapa("partida", t)
 
@@ -257,6 +279,22 @@ func _carregar_ascensao() -> void:
 	if _loading != null:
 		_loading.queue_free()
 		_loading = null
+	if not _rede.is_empty() and sim.net.role == "client":
+		sim.net.c_pronto3d.rpc_id(1)
+
+
+# Ascensão em rede, anfitrião: começa quando todos os convidados carregaram (ou após 40 s)
+func _rede_passo(dt: float) -> void:
+	if _rede.is_empty() or carregando or sim.net.role != "host" or sim.net.in_match or sim.state == "over":
+		return
+	if not _rede.get("comecou", false):
+		_rede_espera_t += dt
+		if sim.net.todos_prontos_3d() or _rede_espera_t > 40.0:
+			_rede["comecou"] = true
+			sim.net.prontos_3d = {}
+			var err: String = sim.net.start()
+			if err != "":
+				push_warning("Ascensão em rede: " + err)
 
 
 func _preaquecer_herois() -> void:
@@ -322,13 +360,15 @@ func _preaquecer_renderizacao() -> void:
 func _validar_spawn_rede() -> String:
 	if sim == null:
 		return "A simulação não carregou."
-	if _partida_do_menu and sim.P.is_empty():
+	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty():
 		return "Nenhum lutador entrou na partida."
 	for m in sim.P:
 		if not is_finite(m.x) or not is_finite(m.y):
 			return "Um spawn nasceu em posição inválida."
 	# Ascension contra bots não abre rede. Se houver sala, o host continua mandando.
-	if sim.net != null and sim.net.role == "client" and not sim.net.in_match:
+	if sim.net != null and sim.net.role == "client" and not sim.net.in_match and _rede.is_empty():
+		return "A conexão com a sala caiu durante o carregamento."
+	if not _rede.is_empty() and (sim.multiplayer.multiplayer_peer == null or sim.multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		return "A conexão com a sala caiu durante o carregamento."
 	return ""
 
@@ -705,6 +745,37 @@ static func altura_sprite(inclinacao_graus: float) -> float:
 	return ALTURA_SPRITE * pow(cos(deg_to_rad(inclinacao_graus)) / cos(deg_to_rad(50.0)), 0.65)
 
 
+static func perspectiva() -> bool:
+	if "--ortografica" in OS.get_cmdline_user_args():
+		return false
+	if _cam_cfg.is_empty():
+		_cam_num("largura_m", LARGURA_CAMERA)
+	return str(_cam_cfg.get("projecao", "perspectiva")) != "ortografica"
+
+
+## distância da câmera em perspectiva para enxergar `largura` metros no alvo (fov horizontal)
+static func distancia_perspectiva(largura: float, fov_graus: float) -> float:
+	return largura * 0.5 / tan(deg_to_rad(clampf(fov_graus, 5.0, 90.0)) * 0.5)
+
+
+## mira do mouse em pixels da simulação: raio da câmera até o chão (y = 0). Na perspectiva a
+## transformação 2D do chão é só aproximada, então a mira usa o raio exato.
+func _mira_mouse() -> Vector2:
+	var vp := get_viewport()
+	if cam == null or vp == null:
+		return Vector2(INF, INF)
+	var mp := vp.get_mouse_position()
+	var o := cam.project_ray_origin(mp)
+	var d := cam.project_ray_normal(mp)
+	if absf(d.y) < 0.0001:
+		return Vector2(INF, INF)
+	var t := -o.y / d.y
+	if t < 0.0:
+		return Vector2(INF, INF)
+	var p := o + d * t
+	return Vector2(p.x * PPM + CENTRO.x, p.z * PPM + CENTRO.y)
+
+
 static func escala_heroi() -> float:
 	return _cam_num("escala_heroi", ESCALA_HEROI)
 
@@ -730,9 +801,14 @@ func _atualizar_camera(dt: float) -> void:
 	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
 	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.size = largura_vista() / (zoom * zoom_vista)
+	var largura := largura_vista() / (zoom * zoom_vista)
+	cam.size = largura
 	var pr := deg_to_rad(inclinacao_atual())
-	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
+	var dist := 46.0
+	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
+		dist = distancia_perspectiva(largura, cam.fov)
+	cam.position = cam_alvo + Vector3(0, sin(pr) * dist, cos(pr) * dist)
 	cam.look_at(cam_alvo, Vector3.UP)
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
 	cam.h_offset = -tremor.x * 0.6
@@ -899,12 +975,14 @@ func _process(dt: float) -> void:
 		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
 			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
-			"ffa_duplas": sim.ffa_duplas})
+			"ffa_duplas": sim.ffa_duplas,
+			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
+	_rede_passo(dt)
 	_atualizar_camera(dt)
 	_atualizar_zona()
 	if not _lutando():
@@ -925,6 +1003,13 @@ func _process(dt: float) -> void:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
 	_drenar_vfx_piloto()
+	if juice != null:
+		var pes: Array = []
+		for i in range(sim.P.size()):
+			var f = sim.P[i]
+			var ve: bool = i < corpos.size() and corpos[i].visible
+			pes.append(_mundo(f.x, f.y) if ve else Vector3(INF, INF, INF))
+		juice.acompanhar(sim.P, pes, dt)
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
@@ -962,5 +1047,7 @@ func _drenar_vfx_piloto() -> void:
 				_vfx_piloto.avalanche_brom(pos, float(e["angulo"]))
 			"explosao":
 				_vfx_piloto.explosao(pos, e.get("cor", Color.WHITE), raio_m)
+				if juice != null:
+					juice.fumaca(pos, clampf(raio_m / 1.5, 0.6, 2.0))
 			"atlas":
 				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))

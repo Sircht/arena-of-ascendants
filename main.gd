@@ -257,6 +257,7 @@ var cloud_img: Image
 var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho do momento
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
+var mira3d: Callable             # () -> mouse no chão em px (câmera em perspectiva), fornecido pela cena 3D
 var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
 var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
 var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em px (24 px/m); o mapa base (arena3d/) ajusta para 90x64 m
@@ -441,6 +442,16 @@ func _ready() -> void:
 			PRG.load_all()
 			go_hub()
 			sync_text_inputs()
+			# Ascensão em rede: volta direto para a sala, com a mesma conexão
+			var rede: Dictionary = volta.get("rede", {})
+			if not rede.is_empty() and multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
+				hub_tab = "jogar"
+				net.restaurar(rede)
+				lan_open = true
+				if net.role == "host":
+					net.send_lobby()
+				else:
+					net.c_hello.rpc_id(1, net.my_info())
 
 
 # ---------------------------------------------------------------- hub e perfil
@@ -4077,6 +4088,10 @@ func local_controls() -> Dictionary:
 	var mx := Input.get_axis(CTRL.A("esq"), CTRL.A("dir"))
 	var my := Input.get_axis(CTRL.A("cima"), CTRL.A("baixo"))
 	var aim := get_local_mouse_position()
+	if render3d and mira3d.is_valid():
+		var a3: Vector2 = mira3d.call()
+		if a3.is_finite():
+			aim = a3
 	if CTRL.usando_controle and not P.is_empty():
 		aim = CTRL.mira_mundo(P[0])
 	# ALT + clique e a roda de pings não atacam
@@ -4245,6 +4260,17 @@ func _input(event: InputEvent) -> void:
 					UIPA.arrastar(self, pos_menu.x)
 				else:
 					UIPA.soltar(self)
+		return
+	# aba CONFIG do hub: sliders de volume embutidos (o clique que pega o slider vem de ui_hub.gd)
+	if slider_ativo != "" and state == "hub" and hub_tab == "config" and event is InputEventMouse:
+		var pos_cfg: Vector2 = get_canvas_transform().affine_inverse() * event.position
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UIPA.soltar(self)
+		elif event is InputEventMouseMotion:
+			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+				UIPA.arrastar_embutido(self, pos_cfg.x)
+			else:
+				UIPA.soltar(self)
 		return
 	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
 		var mp_resize := get_global_mouse_position()
@@ -5927,6 +5953,11 @@ func _draw() -> void:
 	var in_fight := state == "play" or state == "over" or state == "editor"
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
+	if state == "rede":
+		# Ascensão em rede: cena 3D carregada, esperando os outros jogadores
+		UI.text(self, "ASCENSÃO EM REDE", Vector2(0, 280), 28, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(self, "Esperando os outros jogadores terminarem de carregar...", Vector2(0, 312), 14, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		return
 	if state == "login":
 		UIM.login(self)
 		UI.gear(self, gear_rect(), gear_rect().has_point(get_global_mouse_position()))
