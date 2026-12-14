@@ -121,6 +121,7 @@ Lista, prompts e QC em `/mnt/project-files/texturas/lote-2-texturas-mapa.md` (pa
 | `copa_arvore.png` | copa da árvore | `TEX_OPCIONAIS["copa_ilha"]` |
 | `arenito.png` | muros altos, casas, torre, arco | `TEX_OPCIONAIS["arenito"]` |
 | `piso_selo.png` (1024 × 1024, não tileável) | praça do Selo Solar | `TEX_SELO`; sem o arquivo, o selo procedural |
+| `barril_pintado.png` | aduelas vermelhas dos barris e pomo da alavanca | `TEX_OPCIONAIS["barril"]` |
 
 Com textura, a célula do terreno usa a cor "com textura" de `TEX_TERRENO` (quase branca) no lugar
 da cor do kit, porque a cor já vem da imagem.
