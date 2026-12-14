@@ -129,7 +129,11 @@ static func draw(g) -> void:
 		var box := Rect2(lx, y, 34, 34)
 		g.draw_rect(box, Color(0, 0, 0, 0.45))
 		g.draw_rect(box, RED if it[0] == "r" else Color(PALE.r, PALE.g, PALE.b, 0.5), false, 1.5)
-		UI.icon(g, int(it[1]), box.get_center(), col)
+		var arte: Texture2D = UI.arte_skill(g, cls, int(it[1]))
+		if arte != null:
+			g.draw_texture_rect(arte, box.grow(-2.0), false)
+		else:
+			UI.icon(g, int(it[1]), box.get_center(), col)
 		UI.text(g, "%s  %s" % [it[2], str(S.get("nome", ""))], Vector2(lx + 44, y + 14), 12, PALE, HORIZONTAL_ALIGNMENT_LEFT, 300.0, true)
 		UI.text(g, str(S.get("desc", "")), Vector2(lx + 44, y + 29), 9, Color(0.7, 0.75, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 300.0)
 	# maestria do herói (se tiver perfil)

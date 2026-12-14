@@ -4,6 +4,21 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (build-64)
+
+- Rede: a escolha de cartas entre rounds agora aparece na tela de cada
+  jogador de outro PC. O anfitrião sorteia, o convidado escolhe e rerola na
+  própria tela, o jogo espera todos (ou escolhe sozinho depois do tempo) e a
+  carta de cada um entra na lista de rivais de todos (`rede/net.gd`).
+- Movimento: aceleração 0,08 para 0,07 s; o modelo 3D corre de frente para
+  onde anda e olha para a mira durante o combate e 0,45 s depois, com giro
+  limitado. Acabou o giro no próprio eixo entre golpes. Comparação com
+  "W anda para o mouse" em `docs/MOVIMENTO.md`.
+- HUD da partida com os ícones próprios de cada skill (os mesmos da escolha
+  de herói), com recarga, cargas e ult.
+- Alcance a distância cortado para caber na visão: tiros básicos de Lyra,
+  Thalion e Nyxar entre 290 e 300 px; skills de 320 a 420 px.
+
 ## 2026-12-11
 
 - Modo **ASCENSÃO** no hub: Modo Caos (todos contra todos, draft de cartas) no

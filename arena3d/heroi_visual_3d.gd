@@ -40,6 +40,9 @@ var velocidade := 1.0            # velocidade do clipe atual
 var _seq_ref: Array = []         # sequência de golpe que já começou (para não reiniciar)
 var _seq_left_ant := 0.0
 var _yaw := 0.0
+var _combate_t := 0.0          # segundos que ainda olha para a mira depois do último golpe
+const JANELA_COMBATE := 0.45
+const GIRO_GRAUS_S := 900.0      # giro máximo do modelo (graus por segundo)
 var _debug                       # EsqueletoDebug3D do laboratório de animação (F3)
 
 
@@ -479,15 +482,35 @@ func _golpe(m) -> void:
 
 
 func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
-	# virado para a mira ao atacar/mirar/bloquear; para onde anda quando só corre
+	# Para onde o modelo olha (estilo arena de cima, WASD nos eixos da tela):
+	# - em combate (atacando, segurando o clique, mirando skill, bloqueando, carregando)
+	#   olha para a mira e CONTINUA olhando por JANELA_COMBATE s depois do último golpe;
+	#   antes ele virava para a mira no golpe e voltava para o movimento entre golpes,
+	#   e isso fazia o herói girar no próprio eixo ao correr atirando.
+	# - só correndo: olha para onde anda (direção pedida sx/sy, sem o tremido dos empurrões).
+	# - o giro tem velocidade máxima (GIRO_GRAUS_S), então nunca "estala" 180 graus num quadro.
+	var em_combate: bool = golpe or bool(m.fire) or m.blk or m.ch > 0.0 or m.aim != "" or m.lock > 0.0
+	if em_combate:
+		_combate_t = JANELA_COMBATE
+	else:
+		_combate_t = maxf(0.0, _combate_t - dt)
 	var ang: float = m.f
+	# virar_para "mira" (data/herois_3d.json) = fica de frente para a mira mesmo só correndo
 	var segue_mov := str(cfg.get("virar_para", "movimento")) == "movimento"
-	if segue_mov and correndo and not golpe and not m.blk and m.ch <= 0.0 and m.aim == "" and m.lock <= 0.0:
-		ang = atan2(m.vy, m.vx)
+	if segue_mov and _combate_t <= 0.0 and correndo:
+		var d := Vector2(m.sx, m.sy)
+		if d.length() < 0.2:
+			d = Vector2(m.vx, m.vy)
+		if d.length() > 0.01:
+			ang = d.angle()
 	# x da simulação = x do mundo, y da simulação = z do mundo; o GLB olha para +Z
 	var alvo := atan2(cos(ang), sin(ang)) + deg_to_rad(float(cfg.get("giro_graus", 0.0)))
-	var k := 1.0 if golpe else minf(1.0, dt * 18.0)   # golpe vira na hora (leitura de mira)
-	_yaw = lerp_angle(_yaw, alvo, k)
+	var dif := angle_difference(_yaw, alvo)
+	var giro := deg_to_rad(GIRO_GRAUS_S * (1.6 if golpe else 1.0)) * dt
+	var passo := clampf(dif * minf(1.0, dt * 20.0), -giro, giro) if absf(dif) > 0.0 else 0.0
+	if absf(dif) < deg_to_rad(2.0):
+		passo = dif
+	_yaw = wrapf(_yaw + passo, -PI, PI)
 	rotation.y = _yaw
 
 

@@ -22,6 +22,10 @@ var partidas := 0
 var snaps_1 := 0
 var zona_min := 1.0
 var round_fim := false
+var cartas_feitas := false   # partida 1: no começo do round 2 cada um escolhe a carta na sua tela
+var amigo_escolheu := false
+var t_cartas := 0.0
+var t_dbg := 0
 
 
 func _initialize() -> void:
@@ -111,10 +115,20 @@ func anfitriao() -> bool:
 			muda("jogando")
 		"jogando":
 			zona_min = minf(zona_min, float(g.zone_k))
+			t_dbg += 1
+			if t_dbg % 600 == 0 and OS.has_environment("LAN_DBG"):
+				print("estado t=%.0f: state %s rodada_t %.0f zona %.2f round_end_t %.1f vidas %s cartas_abertas %s pendentes %s" % [t_fase, g.state, g.rodada_t, g.zone_k, g.round_end_t, str(g.P.map(func(m): return int(m.hp))), str(g.card_open), str(net.cartas_pendentes())])
 			if g.round_end_t >= 0.0 and not round_fim:
 				round_fim = true
 				var pts0: Array = g.P.map(func(m): return int(m.pts))
 				passo("partida %d: round acabou (relógio do round %.0f s); zona chegou a %.2f do raio; pontos %s; motivo %s" % [partidas + 1, float(g.rodada_t), zona_min, str(pts0), "tempo/zona" if partidas == 0 else "abate"])
+			if partidas == 0 and not cartas_feitas and (g.card_open or net.cartas_pendentes()):
+				cartas_feitas = true
+				passo("round %d: tela de cartas do anfitrião aberta %s; esperando a escolha do amigo: %s" % [g.rodada, str(g.card_open), str(net.cartas_pendentes())])
+				if not net.cartas_pendentes():
+					falha("o anfitrião não mandou as cartas para o amigo escolher")
+				muda("cartas")
+				return false
 			if t_fase >= 130.0 or (round_fim and g.round_end_t < 0.0):
 				var pts: Array = g.P.map(func(m): return [str(m.get("nm") if m.get("nm") != null else m.cls), int(m.pts)])
 				passo("partida %d: placar final (pontos) %s" % [partidas + 1, str(pts)])
@@ -131,6 +145,21 @@ func anfitriao() -> bool:
 					muda("fim")
 				else:
 					muda("espera_comecar")
+		"cartas":
+			if g.card_open and g.card_pick < 0 and t_fase > 1.0:
+				g.choose_card(0)
+				passo("anfitrião escolheu a carta %s" % str(g.card_opts[0].get("nome", "")))
+			if t_fase > 30.0:
+				falha("a escolha de cartas não terminou em 30 s")
+				return fim()
+			if not g.card_open and not net.cartas_pendentes() and t_fase > 4.0:
+				var amigo_m = g.P[1]
+				passo("cartas no anfitrião: eu %s | amigo %s | lista de rivais %s" % [str(g.P[0].cards), str(amigo_m.cards), str(g.card_rivais.map(func(e): return [e["m"].pname, e["c"]["id"]]))])
+				if amigo_m.cards.is_empty():
+					falha("a carta escolhida pelo amigo não chegou ao anfitrião")
+				if not g.card_rivais.any(func(e): return e["m"] == amigo_m):
+					falha("a carta do amigo não aparece na lista do anfitrião")
+				muda("jogando")
 		"fim":
 			if t_fase > 3.0:
 				return fim()
@@ -179,7 +208,29 @@ func amigo() -> bool:
 				falha("a partida não começou")
 				return fim()
 		"jogando":
+			if g.card_open and not amigo_escolheu:
+				if g.card_t > 1.5 and g.card_pick < 0:
+					amigo_escolheu = true
+					passo("tela de cartas abriu no amigo: opções %s, rerolagens %d" % [str(g.card_opts.map(func(c): return c["id"])), g.card_rolls])
+					_print_cartas("cartas_tela_do_amigo")
+					g.choose_card(1)
+					passo("amigo escolheu %s" % str(g.card_opts[1]["id"]))
+					t_cartas = 0.0
+			if amigo_escolheu and t_cartas >= 0.0:
+				t_cartas += 1.0 / 60.0
+				if t_cartas > 1.5:
+					t_cartas = -1.0
+					passo("cartas no amigo: eu %s | anfitrião %s | lista de rivais %s" % [str(g.P[0].cards), str(g.P[1].cards), str(g.card_rivais.map(func(e): return [e["m"].pname, e["c"]["id"]]))])
+					if g.P[0].cards.is_empty():
+						falha("a carta do amigo não voltou no estado do lutador")
+					if g.P[1].cards.is_empty():
+						falha("o amigo não vê as cartas do anfitrião")
+					if not g.card_rivais.any(func(e): return e["m"] == g.P[1]):
+						falha("a carta do anfitrião não aparece na lista de rivais do amigo")
+					_print_cartas("cartas_rivais_no_amigo")
 			if not net.in_match:
+				if partidas == 1 and not amigo_escolheu:
+					falha("a tela de cartas não abriu no amigo")
 				passo("partida %d acabou no amigo: estados recebidos %d; de volta à sala: %s" % [partidas, net.snaps_rx - snaps_1, str(g.lan_open)])
 				if net.snaps_rx - snaps_1 < 60:
 					falha("poucos estados chegaram na partida %d" % partidas)
@@ -324,6 +375,14 @@ func amigo_3d() -> bool:
 			if t_fase > 2.0:
 				return fim()
 	return false
+
+
+func _print_cartas(nome: String) -> void:
+	var ip := OS.get_cmdline_user_args().find("--print")
+	if ip < 0:
+		return
+	var pasta := str(OS.get_cmdline_user_args()[ip + 1]).get_base_dir()
+	root.get_texture().get_image().save_png(pasta.path_join(nome + ".png"))
 
 
 func fim() -> bool:

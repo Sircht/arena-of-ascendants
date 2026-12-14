@@ -12,7 +12,7 @@ extends Node
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
-const VERSION := "aoa-lan-5"   # aoa-lan-5: chat por canal (c_chat com canal e alvo, h_chat por destinatário)
+const VERSION := "aoa-lan-6"   # aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -1185,3 +1185,136 @@ func todos_prontos_3d() -> bool:
 		if id != 1 and not prontos_3d.has(id):
 			return false
 	return true
+
+
+# ---------------------------------------------------------------- cartas entre rounds (sala em rede)
+# O anfitrião sorteia as opções de cada jogador de outro PC e manda só para ele
+# (h_cartas). O convidado escolhe na tela dele (c_carta) e o anfitrião aplica.
+# Enquanto alguém ainda escolhe, o jogo fica parado. Cada escolha vai para a
+# lista de rivais de todos (h_rivais), e a carta vai no estado do lutador.
+const CARTAS_N := preload("res://nucleo/cartas.gd")
+var cartas_pend := {}          # anfitrião: peer -> {m, opts, t, rolls}
+
+
+func oferecer_cartas(m, opts: Array) -> void:
+	if role != "host" or m == null or opts.is_empty():
+		return
+	var rolls := int(g.ccfg("rolar_de_novo", 2))
+	cartas_pend[m.peer] = {"m": m, "opts": opts, "t": 0.0, "rolls": rolls}
+	h_cartas.rpc_id(m.peer, {"ids": opts.map(func(c): return str(c.get("id", ""))), "rolls": rolls, "rivais": _rivais_ids(), "rerolagem": false})
+
+
+func cartas_pendentes() -> bool:
+	return role == "host" and not cartas_pend.is_empty()
+
+
+# anfitrião: quem não escolheu a tempo (ou caiu) leva a escolha automática
+func cartas_passo(delta: float) -> void:
+	if role != "host":
+		return
+	var limite := float(g.ccfg("segundos_para_escolher", 15.0)) + 3.0
+	for peer in cartas_pend.keys():
+		var p: Dictionary = cartas_pend[peer]
+		p["t"] = float(p["t"]) + delta
+		if float(p["t"]) >= limite or not players.has(peer):
+			var opts: Array = p["opts"]
+			_aplicar_carta_remota(peer, opts.find(CARTAS_N.escolha_do_bot(g, p["m"], opts)))
+
+
+func _aplicar_carta_remota(peer: int, i: int) -> void:
+	if not cartas_pend.has(peer):
+		return
+	var p: Dictionary = cartas_pend[peer]
+	var opts: Array = p["opts"]
+	cartas_pend.erase(peer)
+	if i < 0 or i >= opts.size():
+		i = 0
+	g.apply_card(p["m"], opts[i])
+	CARTAS_N.bonus_de_round(g, p["m"])
+	g.card_rivais.append({"m": p["m"], "c": opts[i]})
+	enviar_rivais()
+
+
+func _rivais_ids() -> Array:
+	var r: Array = []
+	for e in g.card_rivais:
+		if e.get("m") != null:
+			r.append({"n": str(e["m"].pname), "c": str(e["c"].get("id", ""))})
+	# a carta que o anfitrião já escolheu também aparece para os outros
+	if g.card_pick >= 0 and g.card_pick < g.card_opts.size() and not g.P.is_empty():
+		r.append({"n": str(g.P[0].pname), "c": str(g.card_opts[g.card_pick].get("id", ""))})
+	return r
+
+
+func enviar_rivais() -> void:
+	if role != "host" or not in_match:
+		return
+	h_rivais.rpc(_rivais_ids())
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_carta(i) -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not cartas_pend.has(id) or typeof(i) != TYPE_INT:
+		return
+	_aplicar_carta_remota(id, int(i))
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_rerolar() -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not cartas_pend.has(id):
+		return
+	var p: Dictionary = cartas_pend[id]
+	if int(p["rolls"]) <= 0:
+		return
+	p["rolls"] = int(p["rolls"]) - 1
+	p["opts"] = g.roll_cards(p["m"], (p["opts"] as Array).size())
+	h_cartas.rpc_id(id, {"ids": (p["opts"] as Array).map(func(c): return str(c.get("id", ""))), "rolls": p["rolls"], "rivais": _rivais_ids(), "rerolagem": true})
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_cartas(d: Dictionary) -> void:
+	if role != "client":
+		return
+	var opts: Array = []
+	for id in d.get("ids", []):
+		var c = g.card_by_id(str(id))
+		if c != null and not (c as Dictionary).is_empty():
+			opts.append(c)
+	if opts.is_empty():
+		return
+	g.card_opts = opts
+	g.card_open = true
+	g.card_rolls = int(d.get("rolls", 0))
+	g.card_anim = 0.0
+	if not bool(d.get("rerolagem", false)):
+		g.card_t = 0.0
+		g.card_pick = -1
+		g.card_focus = -1
+		g.sfx.play("riser")
+	else:
+		g.sfx.play("carta_rerola")
+	h_rivais(d.get("rivais", []))
+
+
+@rpc("authority", "call_remote", "reliable")
+func h_rivais(lista) -> void:
+	if role != "client" or typeof(lista) != TYPE_ARRAY:
+		return
+	var r: Array = []
+	for e in lista:
+		if typeof(e) != TYPE_DICTIONARY:
+			continue
+		var c = g.card_by_id(str(e.get("c", "")))
+		if c == null or (c as Dictionary).is_empty():
+			continue
+		for m in g.P:
+			if str(m.pname) == str(e.get("n", "")) and m != g.P[0]:
+				r.append({"m": m, "c": c})
+				break
+	g.card_rivais = r

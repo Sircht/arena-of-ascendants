@@ -1014,15 +1014,22 @@ func start_card_round() -> void:
 	meteoros = []
 	meteoro_t = 0.0
 	card_rivais = []
+	var remotos: Array = []
 	for m in P:
 		if m == P[0] and not m.bot:
 			continue
 		var opts := roll_cards(m, CARTAS.quantas_ofertas(self, m))
+		# jogador de outro PC (sala em rede): ele escolhe na tela dele (rede/net.gd oferecer_cartas)
+		if m.peer > 1 and net.role == "host" and net.in_match and not opts.is_empty():
+			remotos.append([m, opts])
+			continue
 		if not opts.is_empty():
 			var pega := CARTAS.escolha_do_bot(self, m, opts)
 			apply_card(m, pega)
 			card_rivais.append({"m": m, "c": pega})
 		CARTAS.bonus_de_round(self, m)
+	for r in remotos:
+		net.oferecer_cartas(r[0], r[1])
 	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
 	sfx.play("round_final" if rodada >= int(ccfg("rodadas", 6)) else "round_%d" % clampi(rodada, 1, 6), -2.0)
 	snd_zona_fechando = false
@@ -1077,8 +1084,11 @@ func choose_card(i: int) -> void:
 		return
 	card_pick = i
 	card_anim = 0.0
-	apply_card(P[0], card_opts[i])
-	CARTAS.bonus_de_round(self, P[0])
+	if net.is_client_match():
+		net.c_carta.rpc_id(1, i)   # quem aplica a carta é o anfitrião; ela volta no estado do lutador
+	else:
+		apply_card(P[0], card_opts[i])
+		CARTAS.bonus_de_round(self, P[0])
 	sfx.play("lockin")
 	sfx.play("carta_escolhe", -4.0)
 	match str(card_opts[i].get("raridade", "comum")):
@@ -1099,6 +1109,9 @@ func reroll_cards() -> void:
 	if not card_open or card_pick >= 0 or card_rolls <= 0:
 		return
 	card_rolls -= 1
+	if net.is_client_match():
+		net.c_rerolar.rpc_id(1)   # o anfitrião sorteia de novo e manda as opções
+		return
 	card_opts = roll_cards(P[0], card_opts.size())   # o último colocado continua vendo 4
 	card_anim = 0.0
 	sfx.play("carta_rerola")
@@ -4094,10 +4107,25 @@ func local_controls() -> Dictionary:
 			aim = a3
 	if CTRL.usando_controle and not P.is_empty():
 		aim = CTRL.mira_mundo(P[0])
+	# opção "W anda para o mouse" (data/balance.json geral.mover_pela_mira, desligada):
+	# W/S vão para frente/trás da mira e A/D andam de lado em volta dela
+	if bool(BAL.get("geral", {}).get("mover_pela_mira", false)) and not P.is_empty() and not CTRL.usando_controle:
+		var v := mover_pela_mira(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y))
+		mx = v.x
+		my = v.y
 	# ALT + clique e a roda de pings não atacam
 	var pinging: bool = Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
+
+
+# W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
+static func mover_pela_mira(wasd: Vector2, para_mira: Vector2) -> Vector2:
+	if para_mira.length() < 8.0:
+		return wasd   # mouse em cima do herói: a direção ficaria girando, usa os eixos da tela
+	var f := para_mira.normalized()
+	var dir := Vector2(-f.y, f.x)
+	return f * -wasd.y + dir * wasd.x
 
 
 # pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
@@ -4756,31 +4784,15 @@ func tick(delta: float) -> void:
 			if bot_reply_t <= 0.0 and not bots.is_empty():
 				say(bots[randi() % bots.size()], BOT_REPLIES[randi() % BOT_REPLIES.size()])
 		if net.is_client_match():
+			if card_open:
+				card_tick(delta)   # convidado: a tela de cartas dele (as opções vêm do anfitrião)
 			net.client_update(delta)   # convidado: quem roda a luta é o anfitrião
 		elif pause_open and not net.playing():
 			pass
 		elif card_open:
-			# escolha de carta: o jogo fica parado até todos escolherem
-			card_t += delta
-			var anim0 := card_anim
-			card_anim += delta
-			# som de cada carta virando (no meio da virada, igual ao desenho de interface/ui_cards.gd)
-			if card_pick < 0:
-				for i in range(card_opts.size()):
-					var meio := i * 0.1 + 0.4 / 2.6
-					if anim0 < meio and card_anim >= meio:
-						sfx.play("card_flip", 0.0, randf_range(0.92, 1.08))
-						var rar := str(card_opts[i].get("raridade", ""))
-						if rar == "lendaria":
-							sfx.play("card_legend")
-						elif rar == "maldita":
-							sfx.play("card_curse")
-			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0) - 5.0 and card_t - delta < ccfg("segundos_para_escolher", 15.0) - 5.0:
-				sfx.play("carta_tempo", -4.0)
-			if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
-				choose_card(randi() % card_opts.size())
-			if card_pick >= 0 and card_anim >= 0.7:
-				card_open = false
+			card_tick(delta)
+		elif net.role == "host" and net.in_match and net.cartas_pendentes():
+			net.cartas_passo(delta)   # o anfitrião já escolheu: espera os outros (o jogo fica parado)
 		else:
 			step()
 			# puxões e teleportes depois do passo do lutador: garante que ninguém fique fora do chão pintado
@@ -4792,6 +4804,38 @@ func tick(delta: float) -> void:
 		# fora da partida o chat só fica aberto na praça da cidade (antes ele fechava a cada quadro e não dava para digitar)
 		if chat_open and not (state == "hub" and (hub_tab == "cidade" or lan_open)):
 			close_chat()
+	_depois_do_tick(delta)
+
+
+# escolha de carta: o jogo fica parado até todos escolherem (no anfitrião e no convidado)
+func card_tick(delta: float) -> void:
+	if net.role == "host" and net.in_match:
+		net.cartas_passo(delta)
+	card_t += delta
+	var anim0 := card_anim
+	card_anim += delta
+	# som de cada carta virando (no meio da virada, igual ao desenho de interface/ui_cards.gd)
+	if card_pick < 0:
+		for i in range(card_opts.size()):
+			var meio := i * 0.1 + 0.4 / 2.6
+			if anim0 < meio and card_anim >= meio:
+				sfx.play("card_flip", 0.0, randf_range(0.92, 1.08))
+				var rar := str(card_opts[i].get("raridade", ""))
+				if rar == "lendaria":
+					sfx.play("card_legend")
+				elif rar == "maldita":
+					sfx.play("card_curse")
+	if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0) - 5.0 and card_t - delta < ccfg("segundos_para_escolher", 15.0) - 5.0:
+		sfx.play("carta_tempo", -4.0)
+	if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
+		choose_card(randi() % card_opts.size())
+	if card_pick >= 0 and card_anim >= 0.7:
+		card_open = false
+		if net.role == "host" and net.in_match:
+			net.enviar_rivais()   # a carta do anfitrião aparece na lista dos outros
+
+
+func _depois_do_tick(delta: float) -> void:
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
 	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):

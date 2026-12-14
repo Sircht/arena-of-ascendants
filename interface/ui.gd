@@ -267,6 +267,18 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 			g.draw_rect(Rect2(c + Vector2(-6, -1), Vector2(3, 7)), Color(1, 1, 1, 0.55))
 
 
+# arte da skill idx (0 M1, 1 Q, 2 E, 3 R, 4 SHIFT) do herói; 5 (poção) e herói sem arte = null
+static func arte_skill(g, cls: String, idx: int) -> Texture2D:
+	if idx < 0 or idx > 4:
+		return null
+	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [cls, ["b", "q", "e", "r", "s"][idx]])
+	if t == null:
+		var sel = load("res://interface/ui_select.gd")
+		if sel.SK_ICONES.has(cls):
+			t = load("res://interface/ui_cards.gd").arte_carta(str(sel.SK_ICONES[cls][idx]))
+	return t
+
+
 static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) -> void:
 	var cd: Dictionary = g.CLS[m.cls]
 	var bs: Dictionary = g.sk(m, "b")
@@ -313,7 +325,13 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		icol = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
 		if not ready:
 			icol = icol.darkened(0.45)
-	if compact:
+	# ícone próprio da skill do herói (o mesmo da escolha de herói: assets/ui/skills/<herói>_<tecla>.png)
+	var arte: Texture2D = arte_skill(g, m.cls, idx)
+	if arte != null:
+		var lado := r * 1.42
+		var mod := Color.WHITE if ready else Color(0.5, 0.5, 0.55)
+		g.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false, mod)
+	elif compact:
 		# ícone menor: escala em volta do centro do botão (por cima da transformação da tela do HUD)
 		var base: Transform2D = g.transform.affine_inverse()
 		var sc := r / 24.0
