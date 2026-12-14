@@ -35,7 +35,7 @@ static func le(g, k: String) -> LineEdit:
 	e.visible = false
 	if k == "lan_ip":
 		e.max_length = 64
-		e.placeholder_text = "IP do anfitrião (ex.: 25.10.20.30)"
+		e.placeholder_text = "IP do anfitrião (ex.: 26.10.20.30)"
 		e.position = Vector2(P.position.x + 372.0, P.position.y + 132.0)
 		e.size = Vector2(300, 32)
 		e.text = str(g.settings.get("lan_ip", ""))
@@ -59,8 +59,29 @@ static func sync_inputs(g) -> void:
 	var connected: bool = g.net.role != "" and not g.net.players.is_empty()
 	if g.city.has("lan_ip") or (show and not connected):
 		le(g, "lan_ip").visible = show and g.net.role == ""
+	# lista de salas: procura só enquanto a tela de entrar está aberta
+	if g.net.descoberta != null:
+		if show and g.net.role == "":
+			g.net.descoberta.manter_busca(g.get_process_delta_time())
+		elif g.net.descoberta.procurando:
+			g.net.descoberta.parar_busca()
 	if g.city.has("lan_chat"):
 		le(g, "lan_chat").visible = false
+
+
+static func entrar_sala(g, s: Dictionary) -> void:
+	var motivo := pode_entrar(g, s)
+	if motivo != "":
+		g.net.say_status("Não dá para entrar nessa sala: %s." % motivo)
+		g.sfx.play("click", -4.0)
+		return
+	var err: String = g.net.join(str(s["ip"]))
+	if err != "":
+		g.net.say_status(err)
+	else:
+		le(g, "lan_ip").text = str(s["ip"])
+		le(g, "lan_ip").release_focus()
+	g.sfx.play("lockin")
 
 
 static func do_join(g) -> void:
@@ -87,8 +108,15 @@ static func join_btn() -> Rect2:
 	return Rect2(P.position.x + 372.0, P.position.y + 176.0, 300.0, 40.0)
 
 
+# modos da sala; CAOS 1v1 = Modo Caos (cartas, zona, rounds) só com os dois jogadores, sem bots
+const MODOS := ["1x1", "3x3", "caos1v1"]
+const ROTULO_MODO := {"caos1v1": "CAOS 1v1"}
+
+
 static func mode_rect(i: int) -> Rect2:
-	return Rect2(P.position.x + 470.0 + i * 74.0, P.position.y + 66.0, 68.0, 24.0)
+	var larg := 104.0 if i == 2 else 58.0
+	var x := P.position.x + 430.0 + i * 64.0
+	return Rect2(x, P.position.y + 66.0, larg, 24.0)
 
 
 static func row_rect(team: int, i: int) -> Rect2:
@@ -139,25 +167,84 @@ static func draw(g, mp: Vector2) -> void:
 
 static func draw_start(g, mp: Vector2) -> void:
 	UI.text_serif(g, "JOGAR EM REDE", Vector2(P.position.x, P.position.y + 36.0), 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
-	UI.text(g, "Mesma rede (LAN) ou pela internet com Hamachi, Radmin VPN ou ZeroTier", Vector2(P.position.x, P.position.y + 58.0), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
+	UI.text(g, "Mesma rede (LAN) ou pela internet com Radmin VPN, Hamachi ou ZeroTier", Vector2(P.position.x, P.position.y + 58.0), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.section(g, "HOSPEDAR", Vector2(P.position.x + 40.0, P.position.y + 104.0), 15)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), UI.IDIOMA.t("Você abre a sala, escolhe o modo (1x1 ou 3x3) e os amigos entram pelo seu IP."), HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
+	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(P.position.x + 40.0, P.position.y + 126.0), UI.IDIOMA.t("Você abre a sala e escolhe o modo (1x1, 3x3 ou CAOS 1v1). Ela aparece na lista dos amigos."), HORIZONTAL_ALIGNMENT_LEFT, 270.0, 12, 3, Color(0.85, 0.82, 0.78))
 	g.UIH.big_button(g, host_btn(), "CRIAR SALA", mp, true, 16)
-	UI.section(g, "ENTRAR", Vector2(P.position.x + 372.0, P.position.y + 104.0), 15)
-	g.UIH.big_button(g, join_btn(), "ENTRAR NA SALA" if g.net.role == "" else "CONECTANDO...", mp, g.net.role == "", 16)
+	UI.section(g, "ENTRAR PELO IP", Vector2(P.position.x + 372.0, P.position.y + 104.0), 15)
+	g.UIH.big_button(g, join_btn(), "ENTRAR PELO IP" if g.net.role == "" else "CONECTANDO...", mp, g.net.role == "", 16)
 	g.draw_line(Vector2(P.position.x + 336.0, P.position.y + 96.0), Vector2(P.position.x + 336.0, P.position.y + 226.0), Color(0.4, 0.34, 0.26), 1.0)
-	# guia
-	var y := P.position.y + 262.0
-	UI.section(g, "JOGAR PELA INTERNET (HAMACHI / RADMIN VPN)", Vector2(P.position.x + 40.0, y), 13, 400.0)
+	draw_salas(g, mp)
+	# guia curto
+	var y := P.position.y + 418.0
 	var steps := [
-		"1. Todos instalam o mesmo programa (Hamachi ou Radmin VPN, grátis) e entram na mesma rede dele.",
-		"2. Quem hospeda clica em CRIAR SALA e passa o IP que aparece: 25.x.x.x no Hamachi, 26.x.x.x no Radmin.",
-		"3. Os outros digitam esse IP aqui e clicam em ENTRAR NA SALA.",
-		"4. Se não conectar: no PC de quem hospeda, deixe o Windows liberar o jogo no firewall (redes privadas),",
-		"    ou libere a porta UDP 7777. Na mesma casa (mesmo Wi-Fi) basta o IP de rede local (192.168...).",
-		"Todos precisam da mesma versão do jogo. Vagas vazias no 3x3 viram bots."]
+		"Radmin: todos entram na mesma rede do Radmin VPN. Quem hospeda clica em CRIAR SALA; o amigo clica na sala acima.",
+		"Sala não aparece? Digite o IP 26.x.x.x do anfitrião (ele vê na sala) e clique em ENTRAR PELO IP.",
+		"Firewall: na 1ª vez o Windows pergunta; marque redes PRIVADAS e PÚBLICAS (o Radmin costuma ser pública).",
+		"Ou libere UDP 7777 a 7779 no PC do anfitrião. Todos precisam da mesma versão do jogo."]
 	for i in range(steps.size()):
-		UI.text(g, steps[i], Vector2(P.position.x + 48.0, y + 26.0 + i * 22.0), 12, Color(0.88, 0.86, 0.82) if i < 5 else DIM)
+		UI.text(g, steps[i], Vector2(P.position.x + 30.0, y + i * 17.0), 11, Color(0.88, 0.86, 0.82) if i < 3 else DIM)
+
+
+# ---------------------------------------------------------------- lista de salas (rede/descoberta.gd)
+const SALAS_MAX := 4
+
+
+static func refresh_btn() -> Rect2:
+	return Rect2(P.end.x - 160.0, P.position.y + 236.0, 120.0, 26.0)
+
+
+static func sala_rect(i: int) -> Rect2:
+	return Rect2(P.position.x + 30.0, P.position.y + 268.0 + i * 34.0, P.size.x - 60.0, 30.0)
+
+
+static func nome_modo(m: String) -> String:
+	return str(ROTULO_MODO.get(m, m.to_upper()))
+
+
+static func draw_salas(g, mp: Vector2) -> void:
+	var d = g.net.descoberta
+	UI.section(g, "SALAS NA REDE (LAN / RADMIN)", Vector2(P.position.x + 40.0, P.position.y + 254.0), 13, 360.0)
+	g.UIH.UICITY.button(g, refresh_btn(), "ATUALIZAR", mp, Color(0.55, 0.75, 0.95))
+	var salas: Array = d.lista() if d != null else []
+	if salas.is_empty():
+		var r0 := sala_rect(0)
+		g.draw_rect(Rect2(r0.position, Vector2(r0.size.x, r0.size.y * 2.0 + 4.0)), Color(0, 0, 0, 0.25))
+		var pontos := ".".repeat(1 + (Time.get_ticks_msec() / 400) % 3)
+		UI.text(g, UI.IDIOMA.t("Procurando salas") + pontos + " " + UI.IDIOMA.t("(nenhuma ainda)"), Vector2(r0.position.x, r0.position.y + 24.0), 13, DIM, HORIZONTAL_ALIGNMENT_CENTER, r0.size.x)
+		UI.text(g, "Se o amigo já criou a sala e ela não aparece, use o IP dele acima.", Vector2(r0.position.x, r0.position.y + 46.0), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, r0.size.x)
+		return
+	var cab := sala_rect(0)
+	for i in range(mini(salas.size(), SALAS_MAX)):
+		var s: Dictionary = salas[i]
+		var r := sala_rect(i)
+		var ok := pode_entrar(g, s) == ""
+		var hover := r.has_point(mp) and ok
+		g.draw_rect(r, Color(0.25, 0.2, 0.12, 0.9) if hover else Color(0, 0, 0, 0.35))
+		g.draw_rect(r, GOLD if hover else Color(0.4, 0.34, 0.26), false, 1.0)
+		var c := Color(0.95, 0.92, 0.85) if ok else DIM
+		var yy := r.position.y + 20.0
+		UI.text(g, str(s["n"]), Vector2(r.position.x + 10.0, yy), 14, c, HORIZONTAL_ALIGNMENT_LEFT, 170.0, true)
+		UI.text(g, str(s["mapa"]).capitalize(), Vector2(r.position.x + 186.0, yy), 12, c, HORIZONTAL_ALIGNMENT_LEFT, 100.0, true)
+		UI.text(g, nome_modo(str(s["modo"])), Vector2(r.position.x + 290.0, yy), 12, GOLD if ok else DIM, HORIZONTAL_ALIGNMENT_LEFT, 90.0, true)
+		UI.text(g, "%d/%d" % [int(s["jog"]), int(s["max"])], Vector2(r.position.x + 384.0, yy), 12, c, HORIZONTAL_ALIGNMENT_LEFT, 50.0)
+		var ping := int(s["ping"])
+		var pc := Color(0.5, 0.9, 0.5) if ping >= 0 and ping < 80 else (Color(1.0, 0.85, 0.4) if ping < 160 else Color(1.0, 0.5, 0.4))
+		UI.text(g, ("%d ms" % ping) if ping >= 0 else "-- ms", Vector2(r.position.x + 440.0, yy), 12, pc if ping >= 0 else DIM, HORIZONTAL_ALIGNMENT_LEFT, 60.0)
+		var motivo := pode_entrar(g, s)
+		UI.text(g, "ENTRAR" if motivo == "" else UI.IDIOMA.t(motivo), Vector2(r.end.x - 136.0, yy), 12, GOLD if ok else Color(1.0, 0.6, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 128.0, true)
+	if salas.size() > SALAS_MAX:
+		UI.text(g, "+%d sala(s)" % (salas.size() - SALAS_MAX), Vector2(cab.position.x, sala_rect(SALAS_MAX).position.y + 10.0), 11, DIM)
+
+
+static func pode_entrar(g, s: Dictionary) -> String:
+	if str(s["v"]) != str(g.net.VERSION):
+		return "versão diferente"
+	if bool(s["partida"]):
+		return "em partida"
+	if int(s["max"]) > 0 and int(s["jog"]) >= int(s["max"]):
+		return "cheia"
+	return ""
 
 
 static func draw_room(g, mp: Vector2) -> void:
@@ -172,9 +259,9 @@ static func draw_room(g, mp: Vector2) -> void:
 	else:
 		UI.text(g, "Conectado em %s. Quem começa a partida é o anfitrião." % net.last_ip, Vector2(P.position.x + 20.0, P.position.y + 56.0), 12, DIM)
 	UI.text(g, "MODO", Vector2(P.position.x + 426.0, P.position.y + 83.0), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	for i in range(2):
-		var mname: String = ["1x1", "3x3"][i]
-		g.UIH.pill(g, mode_rect(i), mname, net.lobby_mode == mname, mp if net.role == "host" else Vector2(-99, -99), 12)
+	for i in range(MODOS.size()):
+		var mname: String = MODOS[i]
+		g.UIH.pill(g, mode_rect(i), ROTULO_MODO.get(mname, mname), net.lobby_mode == mname, mp if net.role == "host" else Vector2(-99, -99), 12)
 	if (UICHAT.painel_lobby(g).has_point(mp) or g.chat_config_open) and UICHAT.clique(g, UICHAT.painel_lobby(g), mp):
 		return
 	var me := my_id(g)
@@ -206,7 +293,7 @@ static func draw_room(g, mp: Vector2) -> void:
 	UICHAT.desenhar(g, UICHAT.painel_lobby(g), mp, true)
 	if net.role == "host":
 		var why: String = net.can_start()
-		g.UIH.big_button(g, start_btn(), "COMEÇAR", mp, why == "", 18)
+		g.UIH.big_button(g, start_btn(), "REVANCHE" if g.net.partidas_na_sala > 0 else "COMEÇAR", mp, why == "", 18)
 		if why != "":
 			UI.text(g, why, Vector2(start_btn().position.x - 10.0, start_btn().position.y - 8.0), 10, Color(1, 0.7, 0.55), HORIZONTAL_ALIGNMENT_CENTER, start_btn().size.x + 20.0)
 	else:
@@ -228,11 +315,21 @@ static func click(g, mp: Vector2) -> void:
 			g.sfx.play("lockin")
 		elif join_btn().has_point(mp) and net.role == "":
 			do_join(g)
+		elif refresh_btn().has_point(mp) and net.role == "":
+			net.descoberta.salas.clear()
+			net.descoberta.atualizar(le(g, "lan_ip").text)
+			g.sfx.play("click")
+		elif net.role == "":
+			var salas: Array = net.descoberta.lista()
+			for i in range(mini(salas.size(), SALAS_MAX)):
+				if sala_rect(i).has_point(mp):
+					entrar_sala(g, salas[i])
+					return
 		return
 	if net.role == "host":
-		for i in range(2):
+		for i in range(MODOS.size()):
 			if mode_rect(i).has_point(mp):
-				net.host_set_mode(["1x1", "3x3"][i])
+				net.host_set_mode(MODOS[i])
 				g.sfx.play("click")
 				return
 	var me := my_id(g)

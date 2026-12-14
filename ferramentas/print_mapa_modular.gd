@@ -67,6 +67,14 @@ func _initialize() -> void:
 	vistas.append(["ponte_sul", 0.0, 28.0, largura, graus])
 	vistas.append(["borda_sul_cenario", 0.0, 34.0, largura, graus])
 	vistas.append(["spawn_time_oeste", -31.0, 0.0, largura, graus])
+	# público do anel de fora (KayKit, só visual)
+	vistas.append(["publico_oeste", -41.0, 4.0, 22.0, graus])
+	vistas.append(["publico_norte", 6.0, -42.0, 22.0, graus])
+	# -- <pasta> [graus] --apenas a,b: só essas vistas
+	var ia := args.find("--apenas")
+	if ia >= 0 and ia + 1 < args.size():
+		var so: PackedStringArray = args[ia + 1].split(",")
+		vistas = vistas.filter(func(v): return str(v[0]) in so)
 
 
 func _process(_dt: float) -> bool:

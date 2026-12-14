@@ -25,3 +25,27 @@ fora de publicação, como manda o AGENTS.md.
   rotação e posição são das instâncias em `data/mapa_ilha_kit.json`, junto
   das peças procedurais do kit modular. Geometria original não foi alterada.
 - Crédito de cortesia: assets base de Kenney (kenney.nl), CC0.
+
+## KayKit Adventurers 2.0 FREE (CC0)
+
+- Fonte: pacote enviado por Christopher em 14/12/2026 (KayKit, Kay Lousberg,
+  www.kaylousberg.com). Pacote `KayKit_Adventurers_2.0_FREE.zip`, SHA-256
+  `abe48f4763fba0896bab486ee9e6d08ca6b5b3884b9601f235c8847ae94dc479`
+- Licença dentro do pacote (cópia em
+  `assets/arena3d/publico_kaykit/LICENCA-KAYKIT.txt`): Creative Commons Zero
+  (CC0), uso pessoal, educacional e comercial, crédito não obrigatório.
+- O que foi usado (7 de 266 arquivos): os 6 personagens `Characters/gltf/*.glb`
+  e as animações `Animations/gltf/Rig_Medium/Rig_Medium_General.glb`, em
+  `assets/arena3d/publico_kaykit/`. Viram o público do anel de fora da Arena
+  dos Anéis (só visual, sem colisão), em `arena3d/mapa_modular.gd` → `_publico()`.
+  Armas, escudos e outros props do pack não entraram.
+- Crédito de cortesia: personagens do público por Kay Lousberg (KayKit), CC0.
+
+## Universal Animation Library 2 Standard (CC0) — recebido, não usado ainda
+
+- Fonte: pacote enviado por Christopher em 14/12/2026 (Quaternius).
+  `Universal Animation Library 2[Standard].zip`, SHA-256 `4008ea208a604773a2b2177d965f0f5d3195498b5bf838c3f5785d68e95f2a68`
+- Licença (`License.txt` do pacote): CC0 1.0 Universal.
+- Não entrou no repositório nesta build: as animações são de um esqueleto
+  próprio (Mannequin) e os 6 heróis têm esqueletos e clipes próprios; usar
+  exige um mapa de ossos por herói e QC de cada golpe. Fica pendente.

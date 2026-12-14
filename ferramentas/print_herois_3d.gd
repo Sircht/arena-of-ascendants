@@ -33,6 +33,10 @@ func _initialize() -> void:
 	var ig := args.find("--graus")
 	if ig >= 0 and ig + 1 < args.size():
 		cena.inclinacao_override = float(args[ig + 1])
+	# -- ... --largura 20: largura da vista só para o print (comparar zoom antes/depois)
+	var il := args.find("--largura")
+	if il >= 0 and il + 1 < args.size():
+		cena.largura_override = float(args[il + 1])
 	root.add_child(cena)
 
 

@@ -1,6 +1,6 @@
 extends RefCounted
 # Testes da câmera e do fog por linha de visão, sem render.
-# Christopher decidiu 75 graus em 13/12/2026, com 20 m e escala visual 1,35.
+# Christopher decidiu 60 graus em 14/12/2026, com 32 m e escala visual 1,0 (antes: 75, 20 m, 1,35).
 # Confere também o look-ahead dinâmico com clamp.
 
 const JOGO := preload("res://arena3d/jogo_base.gd")
@@ -10,12 +10,12 @@ static func rodar(_sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Câmera e fog: " + s)
 	_testar_ancora(_sim, falha)
-	if JOGO.INCLINACAO != 75.0:
-		falha.call("inclinação %.1f, esperado 75 graus" % JOGO.INCLINACAO)
-	if JOGO.LARGURA_CAMERA != 20.0:
-		falha.call("largura %.1f m, esperado 20 m" % JOGO.LARGURA_CAMERA)
-	if JOGO.ESCALA_HEROI != 1.35 or JOGO.escala_heroi() != 1.35:
-		falha.call("escala visual do herói diverge de 1,35")
+	if JOGO.INCLINACAO != 60.0:
+		falha.call("inclinação %.1f, esperado 60 graus" % JOGO.INCLINACAO)
+	if JOGO.LARGURA_CAMERA != 32.0:
+		falha.call("largura %.1f m, esperado 32 m" % JOGO.LARGURA_CAMERA)
+	if JOGO.ESCALA_HEROI != 1.0 or JOGO.escala_heroi() != 1.0:
+		falha.call("escala visual do herói diverge de 1,0")
 	# o JSON manda no jogo, a constante é só reserva: os dois têm de concordar
 	if JOGO._cam_num("inclinacao_graus", -1.0) != JOGO.INCLINACAO:
 		falha.call("data/camera.json diverge da inclinação do código")
@@ -28,11 +28,11 @@ static func rodar(_sim) -> Array:
 		falha.call("raio de visão reserva %.1f m, esperado 13,2 m" % JOGO.RAIO_VISAO)
 	if _sim != null and absf(_sim.gv("visao_raio", 0.0) - 316.0) > 0.01:
 		falha.call("geral.visao_raio %.0f px, esperado 316 (13,2 m)" % _sim.gv("visao_raio", 0.0))
-	# herói de referência projetado em 16:9, corpo visual de 2,2 m x 1,35 a 75 graus
+	# herói de referência projetado em 16:9, corpo visual de 2,2 m a 60 graus e 32 m: menor que antes (6,8%)
 	var altura_tela_m := JOGO.LARGURA_CAMERA * 9.0 / 16.0
 	var projetado := 2.2 * JOGO.ESCALA_HEROI * cos(deg_to_rad(JOGO.INCLINACAO)) / altura_tela_m
-	if projetado < 0.065 or projetado > 0.072:
-		falha.call("herói projetado em %.1f por cento da tela, fora de 6,5 a 7,2" % (projetado * 100.0))
+	if projetado < 0.055 or projetado > 0.065:
+		falha.call("herói projetado em %.1f por cento da tela, fora de 5,5 a 6,5" % (projetado * 100.0))
 	# sprite billboard casa com o achatamento do 3D em qualquer ângulo
 	for ang in [50.0, 60.0, 70.0, 75.0]:
 		var sprite := JOGO.altura_sprite(ang) * JOGO.ESCALA_HEROI / altura_tela_m
@@ -51,7 +51,7 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
-	print("   camera e fog: 75 graus, 20 m, escala 1,35, heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [projetado * 100.0, longe.length(), problemas.is_empty()])
+	print("   camera e fog: 60 graus, 32 m, escala 1,0, heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [projetado * 100.0, longe.length(), problemas.is_empty()])
 	return problemas
 
 

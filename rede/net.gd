@@ -7,7 +7,7 @@ extends Node
 #   cerca de 30 vezes por segundo (lutadores, projéteis, áreas, placar), junto com os efeitos e sons.
 # - Vagas sem jogador viram bots. Quem cair no meio da partida vira bot também.
 # Porta UDP 7777 (o Windows pode pedir para liberar no firewall na primeira vez: aceite em "redes privadas").
-# Modos em rede: 1x1 e 3x3. Ao terminar, cada PC grava a partida (XP, ouro, materiais) na própria conta.
+# Modos em rede: 1x1, 3x3 e CAOS 1v1 (Modo Caos com cartas, zona e rounds, só os dois jogadores, sem bots). Ao terminar, cada PC grava a partida (XP, ouro, materiais) na própria conta.
 
 const PORT := 7777
 const MAX_PEERS := 5
@@ -21,7 +21,8 @@ const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAI
 const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"]
 # tudo que chega de um convidado passa pela validação (o cliente nunca é autoridade)
 const VAL := preload("res://rede/validacao.gd")
-const CHAT := preload("res://rede/chat.gd")   # chat com abas: roteamento, antispam e filtro no anfitrião
+const CHAT := preload("res://rede/chat.gd")
+const DESCOBERTA := preload("res://rede/descoberta.gd")   # lista de salas na LAN/Radmin (UDP 7778/7779)   # chat com abas: roteamento, antispam e filtro no anfitrião
 const NOME_MAX := 20
 # PREVISÃO DE MOVIMENTO (convidado): o seu herói anda na hora, sem esperar o anfitrião responder.
 # Quando chega o estado do anfitrião, o convidado parte da posição oficial e refaz os comandos que o
@@ -48,6 +49,8 @@ var inputs := {}              # anfitrião: peer -> [mx, my, ax, ay, fire, eh]
 var snap_t := 0.0
 var rid := 0                  # número do round (convidado refaz a câmera/efeitos quando muda)
 var last_ip := ""
+var descoberta                # rede/descoberta.gd (anuncia a sala / procura salas)
+var partidas_na_sala := 0     # anfitrião: partidas já jogadas nesta sala (o botão vira REVANCHE)
 var _fields: Array = []
 var _num: Array = []          # campos numéricos do lutador (vão juntos num pacote de floats)
 var _num_t: Array = []        # tipo de cada um (TYPE_FLOAT / TYPE_INT / TYPE_BOOL)
@@ -74,6 +77,10 @@ var _err := Vector2.ZERO      # convidado: diferença que ainda está sumindo (d
 
 
 func _ready() -> void:
+	descoberta = DESCOBERTA.new()
+	descoberta.name = "Descoberta"
+	descoberta.net = self
+	add_child(descoberta)
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -114,12 +121,19 @@ func host() -> String:
 	chat_log = []
 	chat_msgs = []
 	chat_host = CHAT.new()
-	add_chat("", "Sala aberta. Passe um dos seus IPs para os amigos.")
+	partidas_na_sala = 0
+	descoberta.parar_busca()
+	var aviso: String = descoberta.abrir_anuncio()
+	add_chat("", "Sala aberta. Ela aparece na lista de quem clicar em ENTRAR; o IP também serve.")
+	if aviso != "":
+		add_chat("", aviso)
 	return ""
 
 
 func join(ip: String) -> String:
 	leave()
+	if descoberta != null:
+		descoberta.parar_busca()
 	ip = ip.strip_edges()
 	if ip == "":
 		return "Digite o IP do anfitrião."
@@ -146,6 +160,8 @@ func leave() -> void:
 	multiplayer.multiplayer_peer = null
 	role = ""
 	in_match = false
+	if descoberta != null:
+		descoberta.fechar_anuncio()
 	g.TEL.lan_group(g, "")
 	players = {}
 	order = []
@@ -443,6 +459,9 @@ func can_start() -> String:
 	if lobby_mode == "1x1":
 		if order.size() != 2 or t[0] != 1 or t[1] != 1:
 			return "1x1: precisa de exatamente 2 jogadores, um em cada time."
+	elif lobby_mode == "caos1v1":
+		if order.size() != 2:
+			return "Caos 1v1: precisa de exatamente 2 jogadores (você e o amigo)."
 	else:
 		if t[0] > 3 or t[1] > 3:
 			return "3x3: no máximo 3 por time."
@@ -457,12 +476,17 @@ func start() -> String:
 	var slots := [0, 0]
 	# o anfitrião joga sempre no time 0 (a simulação conta o placar a partir dele): se ele escolheu o outro lado, inverte todos
 	var flip := int(players[1]["team"]) == 1
+	var caos1v1 := lobby_mode == "caos1v1"
+	if caos1v1:
+		flip = false   # Caos 1v1: cada um é o seu lado (anfitrião 0, amigo 1), sem times para escolher
 	# o anfitrião é sempre o primeiro (P[0] neste PC)
 	for id in order:
 		var p: Dictionary = players[id]
 		var tm := int(p["team"])
 		if flip:
 			tm = 1 - tm
+		if caos1v1:
+			tm = 0 if id == 1 else 1
 		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura")})
 		slots[tm] += 1
 	if lobby_mode == "3x3":
@@ -474,12 +498,17 @@ func start() -> String:
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
+	if caos1v1:
+		# Modo Caos (cartas, zona, rounds rápidos e placar de pontos) só com os dois jogadores
+		g.mode = "ffa"
+		g.ffa_n = 2
+		g.ffa_duplas = false
 	g.match_vs = "jogadores"
 	g.my_cls = players[1]["cls"]
 	g.ally_cls = roster.filter(func(e): return e["team"] == host_team and e["peer"] != 1).map(func(e): return e["cls"])
 	g.foe_cls = roster.filter(func(e): return e["team"] != host_team).map(func(e): return e["cls"])
 	g.enemy_cls = g.foe_cls[0]
-	var map: String = g.map_for_mode(g.mode)
+	var map: String = g.map_for_mode("1x1" if caos1v1 else g.mode)   # 1v1: arena menor
 	g.force_map = map
 	in_match = true
 	rid = 0
@@ -535,8 +564,15 @@ func host_finish(left: bool) -> void:
 		if m.peer > 1:
 			var t: int = m.team
 			var won: bool = g.score[t] > g.score[1 - t] if not left else true
-			h_end.rpc_id(m.peer, {"won": won, "score": [g.score[t], g.score[1 - t]], "left": left})
+			var sc := [g.score[t], g.score[1 - t]]
+			if g.mode == "ffa":
+				# Caos 1v1: vence quem fez mais pontos (desempate: rounds e abates, a mesma regra do Caos)
+				won = g.ffa_rank(m) == 1 if not left else true
+				var outro = g.P[0]
+				sc = [int(m.pts), int(outro.pts)]
+			h_end.rpc_id(m.peer, {"won": won, "score": sc, "left": left})
 	g.lan_open = true
+	partidas_na_sala += 1
 	send_lobby()
 
 
@@ -727,6 +763,9 @@ func h_start(d: Dictionary) -> void:
 	g.lan_open = false
 	g.TEL.lan_group(g, str(d.get("gid", "")))
 	g.mode = d["mode"]
+	if g.mode == "ffa":
+		g.ffa_n = roster.size()
+		g.ffa_duplas = false
 	g.match_vs = "jogadores"
 	g.load_arena(d["map"])
 	var me: Dictionary = roster[my_idx]
@@ -1055,6 +1094,8 @@ func h_end(d: Dictionary) -> void:
 	var sc: Array = d["score"]
 	if d.get("left", false):
 		g.res_text = "O anfitrião saiu da partida. Vitória sua!"
+	elif g.mode == "ffa":
+		g.res_text = ("Você venceu o Caos 1v1! " if won else "Você perdeu o Caos 1v1. ") + "%d x %d pontos. Revanche: o anfitrião aperta REVANCHE na sala." % [sc[0], sc[1]]
 	elif g.mode == "3x3":
 		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d rounds   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
 	else:

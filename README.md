@@ -42,7 +42,9 @@ transformam a build a cada rodada.
   Flutuante) com editor de mapas próprio.
 - Interface em **português e inglês** (bandeiras na tela de login).
 - Multiplayer por rede local/virtual (LAN, Hamachi, Radmin, ZeroTier) via
-  ENet/UDP na porta **7777**, com anfitrião autoritativo.
+  ENet/UDP na porta **7777**, com anfitrião autoritativo, lista de salas
+  automática (UDP 7778/7779) e modo **CAOS 1v1** com revanche na sala.
+  Passo a passo: [docs/JOGAR_EM_REDE.md](docs/JOGAR_EM_REDE.md).
 
 ## Áudio
 

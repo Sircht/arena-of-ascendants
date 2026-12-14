@@ -8,7 +8,7 @@ extends Node
 # cantos, a fog só engrossa abaixo do chão jogável (abismo e anel externo) e os brilhos são somados
 # ao chão, nunca por cima de herói, parede ou VFX.
 #
-# F10 (na partida) abre/fecha o painel com um slider por efeito. O que mudar fica salvo em
+# F10 (na partida) abre/fecha o painel com um slider por efeito e o slider de zoom da câmera. O que mudar fica salvo em
 # user://ambiente_arena.cfg. Valores padrão: data/ambiente_arena.json.
 # Prints de antes/depois: -- --sem-ambiente desliga tudo (não salva nada).
 
@@ -30,6 +30,8 @@ const SLIDERS := [
 	["lava_pulso", "Lava pulsante", 0.0, 1.5, 0.05],
 	["gelo_cintila", "Gelo cintilante", 0.0, 1.5, 0.05],
 	["poeira", "Poeira no ar (partículas)", 0, 400, 20],
+	["zoom_largura_m", "Zoom: largura da vista em metros (maior = mais longe)", 18, 44, 1],
+	["inclinacao_graus", "Inclinação da câmera (graus; 90 = vista de topo)", 45, 80, 1],
 ]
 
 var ligado := true
@@ -60,6 +62,11 @@ func montar(o_mapa, a_camera: Camera3D) -> void:
 	ligado = bool(dados.get("ligado", true))
 	for s in SLIDERS:
 		valores[s[0]] = float(dados.get(s[0], s[2]))
+	# o zoom não é ambiência: o padrão vem da câmera (data/camera.json)
+	var cam_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/camera.json")) \
+		if FileAccess.file_exists("res://data/camera.json") else {}
+	valores["zoom_largura_m"] = float(cam_cfg.get("largura_m", 30.0)) if cam_cfg is Dictionary else 30.0
+	valores["inclinacao_graus"] = float(cam_cfg.get("inclinacao_graus", 60.0)) if cam_cfg is Dictionary else 60.0
 	_padroes = valores.duplicate()
 	_padroes["ligado"] = ligado
 	_carregar()
@@ -154,6 +161,16 @@ func _process(_dt: float) -> void:
 		_poeira.global_position = Vector3(alvo.x, 1.8, alvo.z)
 
 
+# largura da vista da câmera de partida (slider de zoom); vale mesmo com a ambiência desligada
+func largura_vista() -> float:
+	return float(valores.get("zoom_largura_m", 0.0))
+
+
+# inclinação da câmera de partida (slider); vale mesmo com a ambiência desligada
+func inclinacao_vista() -> float:
+	return float(valores.get("inclinacao_graus", 0.0))
+
+
 func v(nome: String) -> float:
 	return float(valores.get(nome, 0.0)) if ligado else 0.0
 
@@ -193,6 +210,9 @@ func aplicar() -> void:
 		_poeira.visible = n > 0
 		if n > 0 and _poeira.amount != n:
 			_poeira.amount = n
+	# o fade das peças altas depende da inclinação: acompanha o slider
+	if mapa != null and "_tan_camera" in mapa and valores.has("inclinacao_graus"):
+		mapa._tan_camera = tan(deg_to_rad(float(valores["inclinacao_graus"])))
 	_sincronizar_painel()
 
 
@@ -221,7 +241,7 @@ func _criar_painel() -> void:
 	col.add_theme_constant_override("separation", 3)
 	_painel.add_child(col)
 	var t := Label.new()
-	t.text = "Ambiência da Arena (F10 fecha)"
+	t.text = "Arena: ambiência, zoom e câmera (F10 fecha)"
 	t.add_theme_color_override("font_color", Color("e8c77a"))
 	col.add_child(t)
 	var c := CheckBox.new()

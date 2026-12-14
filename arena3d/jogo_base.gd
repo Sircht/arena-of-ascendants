@@ -13,14 +13,12 @@ const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
-# Câmera decidida por Christopher em 13/12/2026: 75 graus mesmo. Para o
-# herói não virar topo de cabeça, a vista aproxima para 20 m e o corpo visual
-# escala 1,35, sem mudar colisão, alcance ou simulação. Números mandam em
-# data/camera.json, constantes são só reserva. Voltar: 60 graus, 24 m e
-# escala_heroi 1 no JSON.
-const INCLINACAO := 75.0             # graus da câmera acima do horizonte (90 = topo)
-const LARGURA_CAMERA := 20.0         # largura visível em metros, em qualquer proporção de tela
-const ESCALA_HEROI := 1.35           # só leitura visual a 75 graus, simulação intocada
+# Câmera decidida por Christopher em 14/12/2026: 60 graus, vista afastada (32 m de largura)
+# para leitura tipo BAPBAP e herói em escala 1,0, nos dois mapas. Números mandam em
+# data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
+const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
+const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
 const ZOOM_PADRAO := 0.8             # zoom padrão do jogo (main.gd), referência da rodinha
 const ZOOM_FAIXA := 0.10             # a rodinha só ajusta mais ou menos 10 por cento
 const OLHAR_MIN := 1.5               # look-ahead mínimo quando a mira está longe
@@ -679,8 +677,25 @@ static func olhar_mira(quem) -> Vector3:
 	return mira / d * desloca
 
 
+# largura visível da câmera de partida (metros): print > slider de zoom do F10 > data/camera.json
+func largura_vista() -> float:
+	if largura_override > 0.0:
+		return largura_override
+	if ambiente != null and ambiente.has_method("largura_vista"):
+		var l: float = ambiente.largura_vista()
+		if l > 0.0:
+			return l
+	return _cam_num("largura_m", LARGURA_CAMERA)
+
+
 func inclinacao_atual() -> float:
-	return inclinacao_override if inclinacao_override > 0.0 else _cam_num("inclinacao_graus", INCLINACAO)
+	if inclinacao_override > 0.0:
+		return inclinacao_override
+	if ambiente != null and ambiente.has_method("inclinacao_vista"):
+		var g: float = ambiente.inclinacao_vista()
+		if g > 0.0:
+			return g
+	return _cam_num("inclinacao_graus", INCLINACAO)
 
 
 ## Sprite billboard não achata com a inclinação. A 75 graus, escalar pelo
@@ -715,7 +730,7 @@ func _atualizar_camera(dt: float) -> void:
 	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
 	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
-	cam.size = (largura_override if largura_override > 0.0 else _cam_num("largura_m", LARGURA_CAMERA)) / (zoom * zoom_vista)
+	cam.size = largura_vista() / (zoom * zoom_vista)
 	var pr := deg_to_rad(inclinacao_atual())
 	cam.position = cam_alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 	cam.look_at(cam_alvo, Vector3.UP)

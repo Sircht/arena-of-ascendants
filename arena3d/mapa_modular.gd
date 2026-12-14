@@ -846,6 +846,87 @@ func _cenario() -> void:
 		_ilha_flutuante(float(il[0]), float(il[1]), float(il[2]), float(il[3]))
 	for c in cen.get("cachoeiras", []):
 		_cachoeira(float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5]))
+	if not "--sem-publico" in OS.get_cmdline_user_args():
+		_publico(cen)
+
+
+# PÚBLICO no anel de fora (só visual): aventureiros do KayKit Adventurers 2.0 FREE (CC0,
+# Kay Lousberg; ver assets/arena3d/publico_kaykit/LEIA-ME.md) na beira das plataformas,
+# virados para a arena, com as animações de parado/interagir do próprio pack (Rig_Medium).
+const PUBLICO_DIR := "res://assets/arena3d/publico_kaykit/"
+const PUBLICO_MODELOS := ["knight", "barbarian", "mage", "ranger", "rogue", "rogue_hooded"]
+const PUBLICO_CLIPES := ["Idle_A", "Idle_B", "Interact", "Idle_A", "Use_Item", "Idle_B"]
+const PUBLICO_ALTURA_M := 1.9
+var publico: Array = []   # teste/print: os aventureiros criados
+
+
+func _publico(cen: Dictionary) -> void:
+	var anim_cena = load(PUBLICO_DIR + "anim_geral.glb") if ResourceLoader.exists(PUBLICO_DIR + "anim_geral.glb") else null
+	var lib: AnimationLibrary = null
+	if anim_cena != null:
+		var tmp: Node = anim_cena.instantiate()
+		var ap0 := tmp.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if ap0 != null:
+			lib = ap0.get_animation_library("")
+		tmp.free()
+	var cenas := {}
+	for m in PUBLICO_MODELOS:
+		if ResourceLoader.exists(PUBLICO_DIR + m + ".glb"):
+			cenas[m] = load(PUBLICO_DIR + m + ".glb")
+	if cenas.is_empty():
+		return
+	# lugares: a beira de dentro de cada plataforma, a cada ~6 m, longe das peças do cenário
+	var ocupado: Array = []
+	for d in cen.get("pecas", []):
+		ocupado.append(Vector2(float(d[1]), float(d[2])))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	var n := 0
+	for p in cen.get("plataformas", []):
+		var c := Vector2(float(p[0]), float(p[1]))
+		var tam := Vector2(float(p[2]), float(p[3]))
+		var y := float(p[4])
+		var horizontal := tam.x > tam.y
+		var comp := minf(tam.x if horizontal else tam.y, 70.0)
+		var passo := 6.0
+		var k := -comp * 0.5 + 3.0
+		while k <= comp * 0.5 - 3.0:
+			var pos := Vector2.ZERO
+			if horizontal:
+				pos = Vector2(c.x + k, c.y - signf(c.y) * (tam.y * 0.5 - 1.4))
+			else:
+				pos = Vector2(c.x - signf(c.x) * (tam.x * 0.5 - 1.4), c.y + k)
+			pos += Vector2(rng.randf_range(-0.8, 0.8), rng.randf_range(-0.4, 0.4))
+			k += passo
+			var livre := true
+			for o in ocupado:
+				if (o as Vector2).distance_to(pos) < 2.6:
+					livre = false
+					break
+			if not livre:
+				continue
+			var m: String = PUBLICO_MODELOS[n % PUBLICO_MODELOS.size()]
+			if not cenas.has(m):
+				continue
+			var boneco: Node3D = cenas[m].instantiate()
+			boneco.name = "publico_%d" % n
+			boneco.scale = Vector3.ONE * (PUBLICO_ALTURA_M / 2.55)
+			boneco.position = Vector3(pos.x, y, pos.y)
+			boneco.rotation.y = atan2(-pos.x, -pos.y)   # +Z do modelo olha para o centro da arena
+			add_child(boneco)
+			for mi in boneco.find_children("*", "GeometryInstance3D", true, false):
+				(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if lib != null:
+				var ap := AnimationPlayer.new()
+				boneco.add_child(ap)
+				ap.add_animation_library("", lib)
+				var clipe: String = PUBLICO_CLIPES[(n * 7 + 3) % PUBLICO_CLIPES.size()]
+				if ap.has_animation(clipe):
+					ap.get_animation(clipe).loop_mode = Animation.LOOP_LINEAR
+					ap.play(clipe, -1.0, rng.randf_range(0.85, 1.1))
+					ap.seek(rng.randf_range(0.0, ap.current_animation_length), true)
+			publico.append(boneco)
+			n += 1
 
 
 func _troca_cenario(id: String) -> Dictionary:
