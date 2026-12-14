@@ -174,6 +174,188 @@ func reset_password(n: String, pw: String, pw2: String) -> String:
 	return ""
 
 
+# ---------------------------------------------------------------- login por e-mail (tela nova, igual ao Albion)
+# A conta continua sendo do NOME DO HERÓI (perfil, histórico, amigos e cidade usam o nome).
+# O e-mail é só a forma de entrar: fica guardado na conta, em minúsculas, no campo "email".
+# Conta antiga (criada por nome, sem e-mail) continua entrando: digita o nome no campo E-mail,
+# acerta a senha e a tela pede para vincular um e-mail. Nenhuma conta perde nada.
+# Estas funções devolvem um CÓDIGO de erro ("" = deu certo). O texto de cada código, em PT e EN,
+# fica em data/textos_login.json -> "erros".
+
+static func email_key(e: String) -> String:
+	return e.strip_edges().to_lower()
+
+
+func valid_email(e: String) -> bool:
+	var re := RegEx.new()
+	re.compile("^[A-Za-z0-9._%+\\-]+@[A-Za-z0-9\\-]+(\\.[A-Za-z0-9\\-]+)*\\.[A-Za-z]{2,}$")
+	return e.length() <= 80 and re.search(e.strip_edges()) != null
+
+
+# e-mail vinculado à conta (vazio = conta antiga, ainda sem e-mail)
+func email_of(n: String) -> String:
+	cf.load(path)
+	return str(cf.get_value(sec_of(n), "email", ""))
+
+
+# nome da conta dona do e-mail ("" = nenhuma)
+func name_by_email(e: String) -> String:
+	var k := email_key(e)
+	if k == "":
+		return ""
+	cf.load(path)
+	for sec in cf.get_sections():
+		if sec.begins_with("u_") and str(cf.get_value(sec, "email", "")) == k:
+			return str(cf.get_value(sec, "name", sec.substr(2)))
+	return ""
+
+
+# o que foi digitado no campo E-mail: e-mail (tem @) ou, para conta antiga, o nome do herói
+func name_by_ident(ident: String) -> String:
+	ident = ident.strip_edges()
+	if ident == "":
+		return ""
+	if "@" in ident:
+		return name_by_email(ident)
+	return display_name(ident) if exists(ident) else ""
+
+
+func _code_name(n: String) -> String:
+	var re := RegEx.new()
+	re.compile("^[\\p{L}0-9_\\-]{3,16}$")
+	if re.search(n) == null:
+		return "nome_invalido"
+	if key_of(n) in RESERVED:
+		return "nome_reservado"
+	return ""
+
+
+func _code_pass(p: String, p2: String) -> String:
+	if p.length() < 6:
+		return "senha_curta"
+	if p.length() > 32:
+		return "senha_longa"
+	if p != p2:
+		return "senhas_diferentes"
+	return ""
+
+
+# Criar conta: e-mail + nome do herói + senha (duas vezes).
+func register_email(e: String, n: String, pw: String, pw2: String) -> String:
+	e = e.strip_edges()
+	n = n.strip_edges()
+	if e == "":
+		return "preencha_email"
+	if not valid_email(e):
+		return "email_invalido"
+	if name_by_email(e) != "":
+		return "email_em_uso"
+	var c := _code_name(n)
+	if c != "":
+		return c
+	if exists(n):
+		return "nome_em_uso"
+	c = _code_pass(pw, pw2)
+	if c != "":
+		return c
+	if register(n, pw, pw2) != "":
+		return "erro_salvar"
+	cf.set_value(sec_of(n), "email", email_key(e))
+	return "" if cf.save(path) == OK else "erro_salvar"
+
+
+# Entrar com e-mail (ou nome, conta antiga) e senha.
+# Devolve {"erro": código, "nome": nome da conta, "sem_email": conta antiga sem e-mail, "espera": segundos}
+func login_ident(ident: String, pw: String) -> Dictionary:
+	var out := {"erro": "", "nome": "", "sem_email": false, "espera": 0}
+	if ident.strip_edges() == "":
+		out["erro"] = "preencha_email"
+		return out
+	var n := name_by_ident(ident)
+	if n == "":
+		out["erro"] = "email_invalido" if ("@" in ident and not valid_email(ident)) else "conta_nao_existe"
+		return out
+	var k := key_of(n)
+	var now := Time.get_ticks_msec()
+	if locked.has(k) and now < int(locked[k]):
+		out["erro"] = "muitas_tentativas"
+		out["espera"] = int(ceil((int(locked[k]) - now) / 1000.0))
+		return out
+	if pw == "":
+		out["erro"] = "digite_senha"
+		return out
+	var s := sec_of(n)
+	var salt := str(cf.get_value(s, "salt", ""))
+	if hash_pw(pw, salt) != str(cf.get_value(s, "hash", "")):
+		tries[k] = int(tries.get(k, 0)) + 1
+		if int(tries[k]) >= MAX_TRIES:
+			tries[k] = 0
+			locked[k] = now + LOCK_MS
+			out["erro"] = "muitas_tentativas"
+			out["espera"] = LOCK_MS / 1000
+		else:
+			out["erro"] = "senha_incorreta"
+		return out
+	tries.erase(k)
+	cf.set_value(s, "last_seen", int(Time.get_unix_time_from_system()))
+	cf.set_value("meta", "last_user", n)
+	cf.save(path)
+	last_user = n
+	out["nome"] = n
+	out["sem_email"] = str(cf.get_value(s, "email", "")) == ""
+	return out
+
+
+# Vincula (ou troca) o e-mail de uma conta. A conta antiga passa a entrar por e-mail também.
+func link_email(n: String, e: String) -> String:
+	e = e.strip_edges()
+	if e == "":
+		return "preencha_email"
+	if not valid_email(e):
+		return "email_invalido"
+	var dono := name_by_email(e)
+	if dono != "" and key_of(dono) != key_of(n):
+		return "email_em_uso"
+	cf.load(path)
+	if not cf.has_section(sec_of(n)):
+		return "conta_nao_existe"
+	cf.set_value(sec_of(n), "email", email_key(e))
+	return "" if cf.save(path) == OK else "erro_salvar"
+
+
+# Esqueci a senha: pelo e-mail (ou nome, conta antiga). Contas locais: quem tem acesso ao
+# computador já poderia apagar o arquivo. Num jogo online o servidor mandaria um código por e-mail.
+func reset_by_ident(ident: String, pw: String, pw2: String) -> String:
+	if ident.strip_edges() == "":
+		return "preencha_email"
+	var n := name_by_ident(ident)
+	if n == "":
+		return "email_invalido" if ("@" in ident and not valid_email(ident)) else "conta_nao_existe"
+	var c := _code_pass(pw, pw2)
+	if c != "":
+		return c
+	return "" if reset_password(n, pw, pw2) == "" else "erro_salvar"
+
+
+# "Entrar automaticamente": só vale junto com o "Lembrar de mim" (o código de 30 dias).
+func set_auto_login(on: bool) -> void:
+	cf.load(path)
+	cf.set_value("meta", "auto_login", on)
+	cf.save(path)
+
+
+func auto_login_on() -> bool:
+	cf.load(path)
+	return bool(cf.get_value("meta", "auto_login", false))
+
+
+# conta que entra sozinha ao abrir o jogo ("" = nenhuma)
+func auto_login_user() -> String:
+	if not auto_login_on():
+		return ""
+	return remembered_user()
+
+
 # ---------------------------------------------------------------- lembrar senha (30 dias)
 # A senha NÃO é guardada. Ao entrar com "Lembrar senha" marcado, o jogo sorteia um código
 # (token) aleatório: o código fica no [meta] e, na conta, só o hash dele e a data em que vence.
@@ -229,6 +411,7 @@ func forget() -> void:
 		cf.set_value("u_" + k, "remember_until", 0)
 	cf.set_value("meta", "remember_user", "")
 	cf.set_value("meta", "remember_token", "")
+	cf.set_value("meta", "auto_login", false)   # sem código lembrado não há entrada automática
 	cf.save(path)
 
 

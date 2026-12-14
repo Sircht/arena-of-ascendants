@@ -35,6 +35,7 @@ const SFX := preload("res://mundo/sfx.gd")
 const FX := preload("res://mundo/fx.gd")
 const UI := preload("res://interface/ui.gd")
 const UIM := preload("res://interface/ui_menu.gd")
+const TELA_LOGIN := preload("res://interface/tela_login.gd")   # tela de login modular
 const SPL := preload("res://interface/splash.gd")
 const UIS := preload("res://interface/ui_select.gd")
 const UIH := preload("res://interface/ui_hub.gd")
@@ -177,14 +178,12 @@ var fx
 var acc_name := ""
 var acc_title := ""
 var accounts
-var auth_mode := "login"
-var f_name := ""
-var f_pass := ""
-var f_pass2 := ""
+var f_name := ""               # nome da conta que entrou (chave da conta em nucleo/accounts.gd)
 var focus := 0
 var heart_t := 0.0
-var login_msg := ""
-var remember_on := false       # caixinha "Lembrar senha (30 dias)" da tela de login
+# tela de login (interface/tela_login.gd): peças em assets/interface/login/, números em data/login_layout.json
+var tela_login
+var login_layer: CanvasLayer
 var bg_tex: Texture2D
 # "dopamina": combo do jogador, maior combo da partida
 var combo_n := 0
@@ -266,7 +265,6 @@ var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em
 const SPAWN3D := 384.0
 # caixas de texto nativas (login e chat) numa camada de interface fixa
 var ui_layer: CanvasLayer
-var le_fields: Array = []
 var le_chat: LineEdit
 var chat_open := false
 var chat_config_open := false
@@ -422,15 +420,14 @@ func _ready() -> void:
 	view_zoom = view_zoom_target
 	UIPA.load_settings(self)
 	TEL.start(self)
-	f_name = accounts.last_user
-	# conta lembrada (até 30 dias): já vem com o nome e a caixinha marcada
-	var rem: String = accounts.remembered_user()
-	if rem != "":
-		f_name = rem
-		remember_on = true
-	focus = 1 if f_name != "" else 0
+	f_name = ""
 	state = "login"
 	build_text_inputs()
+	montar_tela_login()
+	# "Entrar automaticamente" marcado e "Lembrar de mim" ainda valendo: entra direto (ESC cancela)
+	var auto_conta: String = accounts.auto_login_user()
+	if auto_conta != "" and not headless and not Engine.has_meta("arena3d_volta"):
+		tela_login.iniciar_auto(auto_conta)
 	if Engine.has_meta("arena3d_volta"):
 		var volta: Dictionary = Engine.get_meta("arena3d_volta")
 		Engine.remove_meta("arena3d_volta")
@@ -2107,22 +2104,6 @@ func style_le(le: LineEdit, size: int, bg: bool) -> void:
 func build_text_inputs() -> void:
 	ui_layer = CanvasLayer.new()
 	add_child(ui_layer)
-	for i in range(3):
-		var le := LineEdit.new()
-		style_le(le, 18, false)
-		le.max_length = 16 if i == 0 else 32
-		le.secret = i > 0
-		le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED  # placeholder já traduzido por IDIOMA.t
-		le.placeholder_text = UI.IDIOMA.t(["seu nome de herói", "sua senha", "a mesma senha de novo"][i])
-		var r := field_rect(i)
-		le.position = r.position + Vector2(44, 2)
-		le.size = r.size - Vector2(50, 4)
-		le.text_changed.connect(_on_field_changed.bind(i))
-		le.text_submitted.connect(func(_t): do_auth())
-		le.focus_entered.connect(func(): focus = i)
-		ui_layer.add_child(le)
-		le_fields.append(le)
-	le_fields[0].text = f_name
 	le_chat = LineEdit.new()
 	style_le(le_chat, 15, true)
 	le_chat.max_length = 100
@@ -2156,52 +2137,32 @@ func build_text_inputs() -> void:
 	sync_text_inputs()
 
 
-func _on_field_changed(t: String, i: int) -> void:
-	match i:
-		0:
-			var clean := t.strip_edges()
-			if clean != t:
-				le_fields[0].text = clean
-				le_fields[0].caret_column = clean.length()
-			f_name = clean
-			update_pass_hint()
-		1:
-			f_pass = t
-		2:
-			f_pass2 = t
-	login_msg = ""
+# monta a tela de login nova numa camada própria, por cima do jogo (interface/tela_login.gd)
+func montar_tela_login() -> void:
+	login_layer = CanvasLayer.new()
+	login_layer.layer = 2
+	add_child(login_layer)
+	tela_login = TELA_LOGIN.new(self)
+	login_layer.add_child(tela_login)
+	sync_text_inputs()
 
 
-# mostra/esconde os campos conforme a tela e coloca o cursor no campo ativo
+# mostra a tela de login só no estado "login" (e esconde enquanto as configurações estão abertas)
 func sync_text_inputs() -> void:
-	if le_fields.is_empty():
+	if login_layer == null:
 		return
 	var on_login := state == "login"
-	for i in range(3):
-		var le: LineEdit = le_fields[i]
-		le.visible = on_login and i < auth_field_count()
-		var r := field_rect(i)
-		le.position = r.position + Vector2(44, 2)
-	if on_login:
-		update_pass_hint()
-		le_fields[0].text = f_name
-		le_fields[1].text = f_pass
-		le_fields[2].text = f_pass2
-		le_fields[clampi(focus, 0, auth_field_count() - 1)].grab_focus()
-	if not on_login and le_fields[0].has_focus():
-		le_fields[0].release_focus()
+	var estava := login_layer.visible
+	login_layer.visible = on_login and not pause_open
+	if on_login and not estava and login_layer.visible:
+		tela_login.abrir()
 
 
-# campo da senha: avisa quando a conta digitada está lembrada (dá para entrar sem senha)
+# idioma trocou nas configurações: a tela de login refaz os textos dos campos
 func update_pass_hint() -> void:
-	if le_fields.size() < 2:
-		return
-	var lembrada: bool = auth_mode == "login" and is_remembered(f_name)
-	le_fields[1].placeholder_text = UI.IDIOMA.t("senha lembrada até " + accounts.remember_until_text(f_name)) if lembrada else UI.IDIOMA.t("sua senha")
+	if tela_login != null:
+		tela_login._atualizar_dicas()
 
-
-func is_remembered(n: String) -> bool:
-	return accounts != null and n.strip_edges() != "" and ACC.key_of(accounts.remembered_user()) == ACC.key_of(n)
 
 
 func chat_painel() -> Rect2:
@@ -2322,26 +2283,9 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-func tab_rect(i: int) -> Rect2:
-	return Rect2(492.0 + i * 210.0, 160.0, 210.0, 32.0)
-
-func field_rect(i: int) -> Rect2:
-	return Rect2(492.0, 230.0 + i * 64.0, 420.0, 40.0)
-
-func auth_btn_rect() -> Rect2:
-	return Rect2(572.0, 442.0 if auth_mode != "login" else 380.0, 260.0, 46.0)
-
-# link "Esqueci minha senha" (login) / "Voltar" (redefinir)
-func forgot_rect() -> Rect2:
-	return Rect2(602.0, auth_btn_rect().end.y + 30.0, 200.0, 18.0)
-
-# caixinha "Lembrar senha (30 dias)" (só na aba ENTRAR)
-func remember_rect() -> Rect2:
-	return Rect2(494.0, 342.0, 220.0, 18.0)
-
 # engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
 func gear_rect() -> Rect2:
-	return Rect2(918.0, 10.0, 32.0, 32.0) if state == "login" else Rect2(842.0, 62.0, 22.0, 20.0)
+	return Rect2(842.0, 62.0, 22.0, 20.0)
 
 
 func open_settings() -> void:
@@ -2353,79 +2297,14 @@ func open_settings() -> void:
 func logout_rect() -> Rect2:
 	return Rect2(800.0, 14.0, 140.0, 30.0)
 
-func auth_field_count() -> int:
-	return 3 if auth_mode != "login" else 2
-
-func set_auth_mode(mode: String) -> void:
-	auth_mode = mode
-	f_pass = ""
-	f_pass2 = ""
-	login_msg = ""
-	focus = 0 if f_name == "" else 1
-	sync_text_inputs()
-	sfx.play("click")
-
-func auth_type(ch: String) -> void:
-	match focus:
-		0:
-			if f_name.length() < 16 and ch.strip_edges() != "":
-				f_name += ch
-		1:
-			if f_pass.length() < 32:
-				f_pass += ch
-		2:
-			if f_pass2.length() < 32:
-				f_pass2 += ch
-	login_msg = ""
-
-func auth_backspace() -> void:
-	match focus:
-		0:
-			f_name = f_name.substr(0, f_name.length() - 1)
-		1:
-			f_pass = f_pass.substr(0, f_pass.length() - 1)
-		2:
-			f_pass2 = f_pass2.substr(0, f_pass2.length() - 1)
-
-func do_auth() -> void:
-	var err := ""
-	if auth_mode == "register":
-		err = accounts.register(f_name, f_pass, f_pass2)
-	elif auth_mode == "reset":
-		err = accounts.reset_password(f_name, f_pass, f_pass2)
-		if err == "":
-			auth_mode = "login"
-			f_pass = ""
-			f_pass2 = ""
-			login_msg = "Senha nova salva! Agora é só entrar."
-			focus = 1
-			sync_text_inputs()
-			sfx.play("click")
-			return
-	elif f_pass == "" and is_remembered(f_name):
-		err = accounts.login_remembered(f_name)
-	else:
-		err = accounts.login(f_name, f_pass)
-		# lembrar senha: marcada = novo código de 30 dias; desmarcada = esquece o que tinha
-		if err == "" and remember_on:
-			accounts.remember(f_name)
-	# caixinha desmarcada: esquece qualquer conta lembrada (mesmo que seja outra)
-	if err == "" and auth_mode == "login" and not remember_on:
-		accounts.forget()
-	f_pass = ""
-	f_pass2 = ""
-	if err != "":
-		login_msg = err
-		sfx.play("block")
-		focus = 1 if f_name != "" else 0
-		sync_text_inputs()
-		return
-	acc_name = accounts.display_name(f_name)
+# login deu certo (tela_login.gd chama com o nome da conta): carrega a conta e vai para o lobby
+func entrar_conta(n: String) -> void:
+	f_name = accounts.display_name(n)
+	acc_name = f_name
 	PRG.load_all()
 	is_adm = PRG.is_adm(acc_name)
 	acc_title = accounts.get_title(f_name)
 	favs = accounts.get_favs(f_name)
-	login_msg = ""
 	res_text = ""
 	# fase de testes ligada (data/testers.json): a conta ganha o título Alpha/Beta Tester para sempre
 	var ph := PRG.tester_phase()
@@ -2451,15 +2330,9 @@ func logout() -> void:
 	acc_name = ""
 	acc_title = ""
 	favs = []
-	# sair da conta = esquecer a senha lembrada neste computador
+	# sair da conta = esquecer a senha lembrada (e o entrar automático) neste computador
 	accounts.forget()
-	remember_on = false
-	f_name = accounts.last_user
-	f_pass = ""
-	f_pass2 = ""
-	auth_mode = "login"
-	focus = 1 if f_name != "" else 0
-	login_msg = ""
+	f_name = ""
 	state = "login"
 	sync_text_inputs()
 
@@ -4464,24 +4337,11 @@ func _input(event: InputEvent) -> void:
 				start_round()
 			return
 		var mp := get_global_mouse_position()
-		if state in ["login", "hub"] and gear_rect().has_point(mp) and not hadm_open:
+		if state == "hub" and gear_rect().has_point(mp) and not hadm_open:
 			open_settings()
 			return
 		if state == "login":
-			for i in range(2):
-				if tab_rect(i).has_point(mp):
-					set_auth_mode("login" if i == 0 else "register")
-			for i in range(auth_field_count()):
-				if field_rect(i).has_point(mp):
-					focus = i
-					le_fields[i].grab_focus()
-			if auth_mode == "login" and remember_rect().has_point(mp):
-				remember_on = not remember_on
-				sfx.play("click")
-			elif auth_btn_rect().has_point(mp):
-				do_auth()
-			elif forgot_rect().has_point(mp) and auth_mode != "register":
-				set_auth_mode("reset" if auth_mode == "login" else "login")
+			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
 		elif state == "menu":
 			UIS.click(self, mp)
 		elif state == "hub":
@@ -4515,13 +4375,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if state == "login":
-		# o texto é digitado nas caixas nativas; aqui só TAB troca de campo
-		if ke.keycode == KEY_TAB:
-			var n := auth_field_count()
-			focus = (focus + (n - 1 if ke.shift_pressed else 1)) % n
-			le_fields[focus].grab_focus()
-			get_viewport().set_input_as_handled()
-		return
+		return   # o texto e o TAB ficam com a tela de login (interface/tela_login.gd)
 	if ke.keycode == KEY_F5:
 		reload_balance()
 		return
@@ -4820,7 +4674,7 @@ func tick(delta: float) -> void:
 		for m in P:
 			if m.emote_t > 0.0:
 				m.emote_t = maxf(0.0, m.emote_t - delta)
-	if state != "login" and not le_fields.is_empty() and le_fields[0].visible:
+	if login_layer != null and login_layer.visible != (state == "login" and not pause_open):
 		sync_text_inputs()
 	fx.shake_mul = float(settings.get("tremor", 1.0))
 	fx.update(delta)
@@ -4864,11 +4718,6 @@ func tick(delta: float) -> void:
 		pick_open = false
 	if not state in ["play", "over", "hub", "login"]:
 		pause_open = false
-	if state == "login" and not le_fields.is_empty():
-		for i in range(3):
-			var vis: bool = i < auth_field_count() and not pause_open
-			if le_fields[i].visible != vis:
-				le_fields[i].visible = vis
 	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not adm_open and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want and not headless:
 		Input.mouse_mode = want
@@ -6172,9 +6021,10 @@ func _draw() -> void:
 		UI.text(self, "Esperando os outros jogadores terminarem de carregar...", Vector2(0, 312), 14, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 		return
 	if state == "login":
-		UIM.login(self)
-		UI.gear(self, gear_rect(), gear_rect().has_point(get_global_mouse_position()))
+		# a tela de login é desenhada pela própria camada (interface/tela_login.gd);
+		# aqui só o fundo e o painel de configurações, quando ele está aberto
 		if pause_open:
+			draw_bg(0.35)
 			UIPA.draw(self)
 		return
 	if state == "menu":
