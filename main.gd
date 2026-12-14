@@ -205,6 +205,7 @@ const TRANS_DUR := 0.38
 # modo 3D (HD-2D): quando a simulação roda dentro de hd2d/game3d.tscn
 var render3d := false
 var modo3d := false   # ASCENSÃO 3D escolhido no hub: Modo Caos no mapa base (arena3d/)
+var buffs_3d := false   # partida 3D: os buffs do mapa são malhas 3D (arena3d/buffs_3d.gd); o desenho 2D sai
 var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
 var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
 var spawns_times_mapa: Array = []  # mapa base 3D: nascimento dos 2 times no 1x1/3x3 (Vector2 em px); vazio = SPAWN3D antigo
@@ -1405,6 +1406,8 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 
 
 func draw_buffs() -> void:
+	if buffs_3d:
+		return   # arena3d/buffs_3d.gd desenha pedestal, símbolo e recarga em 3D
 	for b in buffs:
 		draw_buff(b)   # apagado também: mostra o pedestal e quanto falta para voltar
 
@@ -6108,7 +6111,7 @@ func _draw() -> void:
 			draw_fighter(it[1], it[1] == P[0])
 	_zone_arrow()
 	for m in order:
-		BUFF_VIS.draw_pegou(self, m, buffs_cfg())   # efeito de quem acabou de pegar um buff
+		BUFF_VIS.draw_pegou(self, m, buffs_cfg(), not buffs_3d)   # ícone do buff ativo (o voo da coleta é 3D na partida 3D)
 	for m in order:
 		draw_bubble(m, m == P[0])
 	for p in proj:

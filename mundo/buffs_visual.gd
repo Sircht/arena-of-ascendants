@@ -106,7 +106,8 @@ static func draw_ponto(ci, b: Dictionary, tempo: float, respawn: float) -> void:
 
 
 # A duração replicada determina a subida na coleta e a marca enquanto ativo.
-static func draw_pegou(ci, m, cfg: Dictionary) -> void:
+# com_voo = false: só o ícone pequeno acima do herói (na partida 3D o voo é a malha 3D).
+static func draw_pegou(ci, m, cfg: Dictionary, com_voo := true) -> void:
 	if m.hp <= 0:
 		return
 	var tempos := [m.buff_dano_t,m.buff_vel_t,m.regen_t]
@@ -125,7 +126,7 @@ static func draw_pegou(ci, m, cfg: Dictionary) -> void:
 		var dt := float(cfg[CHAVES[i]].duracao) - float(tempos[i])
 		var f := clampf(dt/0.85,0,1)
 		_simbolo(ci,tipo,p+Vector2(x,23),0.0,0.34,0.95)
-		if f < 1:
+		if f < 1 and com_voo:
 			var lado := -1.0 if i == 0 else 1.0
 			var q := p + Vector2(lado*(22.0+7.0*sin(f*PI))+x, 8.0-76.0*f)
 			_simbolo(ci,tipo,q,dt,0.58,1.0-f*f)

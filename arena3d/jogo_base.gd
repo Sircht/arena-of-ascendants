@@ -23,6 +23,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
+const BUFFS_3D := preload("res://arena3d/buffs_3d.gd")   # buffs do mapa em malha 3D (data/buffs_3d.json)
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -88,6 +89,7 @@ var juice   # arena3d/efeitos_juice.gd
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
+var buffs3d   # arena3d/buffs_3d.gd
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -215,7 +217,12 @@ func _carregar_ascensao() -> void:
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
+	sim.buffs_3d = true
 	add_child(sim)
+	buffs3d = BUFFS_3D.new()
+	buffs3d.name = "Buffs3D"
+	add_child(buffs3d)
+	buffs3d.preparar(_mundo, float(sim.buffs_cfg().get("raio_coleta", 40.0)))
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -1040,8 +1047,13 @@ func _process(dt: float) -> void:
 			corpo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
+		if buffs3d != null:
+			buffs3d.visible = false
 		return
 	_garantir_loot()
+	if buffs3d != null:
+		buffs3d.visible = true
+		buffs3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
