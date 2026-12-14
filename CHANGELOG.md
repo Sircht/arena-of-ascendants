@@ -4,6 +4,18 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (buffs 3D flutuantes)
+
+- Buffs do mapa em malha 3D na partida 3D, sem pedestal: chama vermelha para
+  dano, asas ciano para velocidade, cruz verde para regeneração. Flutuam,
+  giram devagar, têm halo, faíscas subindo, sombra e reflexo no chão e anel
+  de luz no raio real de coleta. Coletar explode em partículas e o símbolo
+  voa até o peito de quem pegou; na recarga, gema fantasma neutra enchendo
+  com arco de progresso. Geometria procedural em `arena3d/buffs_3d.gd`,
+  números em `data/buffs_3d.json`, guia em `arena3d/COMO-TROCAR-BUFFS.md`.
+  Regra, tempos e bônus não mudaram. No 3D o holograma 2D antigo desliga,
+  sobrando o ícone acima do herói; no 2D ele continua inteiro.
+
 ## 2026-12-14 (seleção, carregamento versus e fim de partida)
 
 - Seleção de herói nova na sala 1x1 e 3x3: herói grande no centro com nome, função e habilidades,
