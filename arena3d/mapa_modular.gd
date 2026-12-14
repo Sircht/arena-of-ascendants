@@ -23,6 +23,7 @@ const TEX_OPCIONAIS := {
 	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
 	"copa_ilha": ["copa_arvore", 0.375, Color(1, 1, 1), 0.0, 0.92],
 	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
+	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
 }
 # Lote 2: texturas do terreno (células do layout e saia do penhasco). Sem o arquivo, o material
 # volta ao de antes (reserva) e a célula mantém a cor do kit; com ele, a célula usa a cor
