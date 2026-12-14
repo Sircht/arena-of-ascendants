@@ -2,6 +2,12 @@
 
 ![Arena of Ascendants](docs/key-art.jpg)
 
+<p align="center">
+  <a href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe"><img src="docs/botao-baixar-windows.svg" alt="Baixar para Windows, instalador oficial" width="560"></a>
+</p>
+
+<p align="center"><sub>Instala em Arquivos de Programas, cria os atalhos e o launcher atualiza sozinho. Se o SmartScreen avisar editor desconhecido, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</sub></p>
+
 PVP arena **3D** de fantasia épica, feito em **Godot 4 (GDScript)** para
 **Windows**, com câmera em perspectiva e leitura de combate rápida.
 São **7 heróis** com kits completos
