@@ -1,0 +1,63 @@
+{
+  "explicacao": "Textos da tela de seleção de herói, em português (pt) e inglês (en). %s e %d são trocados pelo jogo: deixe eles no texto.",
+  "pt": {
+    "titulo_jogo": "ARENA OF ASCENDANTS",
+    "titulo_tela": "SELEÇÃO DE HERÓI",
+    "modo_1x1": "MODO 1 x 1",
+    "modo_3x3": "MODO 3 x 3",
+    "tempo_rotulo": "TEMPO RESTANTE",
+    "confirmar": "CONFIRMAR",
+    "confirmado": "CONFIRMADO",
+    "escolhendo": "ESCOLHENDO",
+    "bot": "BOT",
+    "bot_escolhe": "escolhe no fim",
+    "voce": "Você",
+    "sua_equipe": "SUA EQUIPE",
+    "sem_heroi": "—",
+    "herois_titulo": "HERÓIS",
+    "herois_sub": "Escolha seu campeão",
+    "bloqueado": "BLOQUEADO",
+    "em_breve": "EM BREVE",
+    "ultimate": "ULT",
+    "dica_teclas": "Clique para ver · clique de novo ou ENTER para confirmar · 1-7 e setas",
+    "esperando": "Aguardando os aliados confirmarem...",
+    "avisos": {
+      "repetido": "Um aliado já confirmou esse herói. Escolha outro.",
+      "ja_confirmado": "Você já confirmou seu herói.",
+      "heroi_invalido": "Esse herói não pode ser escolhido.",
+      "fechada": "A seleção já terminou.",
+      "jogador": "Você não está nesta seleção."
+    },
+    "funcoes": { "Lutador": "LUTADOR", "Atiradora": "ATIRADORA", "Controle": "CONTROLE", "Assassino": "ASSASSINO", "Tanque": "TANQUE" }
+  },
+  "en": {
+    "titulo_jogo": "ARENA OF ASCENDANTS",
+    "titulo_tela": "HERO SELECT",
+    "modo_1x1": "1 v 1 MODE",
+    "modo_3x3": "3 v 3 MODE",
+    "tempo_rotulo": "TIME LEFT",
+    "confirmar": "LOCK IN",
+    "confirmado": "LOCKED IN",
+    "escolhendo": "PICKING",
+    "bot": "BOT",
+    "bot_escolhe": "picks last",
+    "voce": "You",
+    "sua_equipe": "YOUR TEAM",
+    "sem_heroi": "—",
+    "herois_titulo": "HEROES",
+    "herois_sub": "Choose your champion",
+    "bloqueado": "TAKEN",
+    "em_breve": "COMING SOON",
+    "ultimate": "ULT",
+    "dica_teclas": "Click to preview · click again or ENTER to lock in · 1-7 and arrows",
+    "esperando": "Waiting for allies to lock in...",
+    "avisos": {
+      "repetido": "An ally already locked this hero. Pick another one.",
+      "ja_confirmado": "You already locked in your hero.",
+      "heroi_invalido": "This hero can't be picked.",
+      "fechada": "Hero select is over.",
+      "jogador": "You are not in this hero select."
+    },
+    "funcoes": { "Lutador": "FIGHTER", "Atiradora": "MARKSMAN", "Controle": "CONTROL", "Assassino": "ASSASSIN", "Tanque": "TANK" }
+  }
+}

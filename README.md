@@ -60,7 +60,16 @@ os temas principal e calmo originais foram preservados. Buses de volume
 Detalhes, contagens e pendências em [docs/AUDIO.md](docs/AUDIO.md);
 origem dos sons em `assets/sfx/CREDITOS.md` (síntese própria).
 
-## Como rodar
+## Instalar e jogar (Windows)
+
+Baixe o **[ArenaOfAscendants-Setup.exe](https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe)**
+e siga o instalador: ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos
+e o desinstalador. O atalho abre o launcher, que atualiza o jogo sozinho antes de jogar.
+Sem instalar: [ArenaLauncher-portatil.zip](https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaLauncher-portatil.zip)
+(launcher portátil). Detalhes em [launcher/LEIA-ME.md](launcher/LEIA-ME.md) e
+[instalador/LEIA-ME.md](instalador/LEIA-ME.md).
+
+## Como rodar o projeto
 
 Pré-requisito: **Godot 4.x** (versão usada no projeto; ver `project.godot`).
 

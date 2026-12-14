@@ -1,5 +1,5 @@
 # O launcher atualiza a si mesmo (só no .exe exportado do Windows).
-# 1) Compara config/build.json (escrito pelo workflow) com o asset ArenaLauncher-versao.txt da Release.
+# 1) Compara config/build.json (escrito pelo workflow) com o asset ArenaOfAscendants-Launcher-versao.txt da Release.
 # 2) Se mudou: baixa o ArenaLauncher-portatil.zip, troca o .exe (o Windows deixa renomear
 #    um .exe aberto), abre o novo e fecha este.
 # Liga/desliga em config/launcher.json > auto_atualizacao_launcher.ativa
@@ -39,7 +39,7 @@ static func verificar(rede: Node, cfg: Dictionary, release: Dictionary) -> Strin
 
 ## Troca o .exe pelo que veio no zip e abre o novo. Devolve "" se deu certo.
 static func trocar_e_reiniciar(zip: String, cfg: Dictionary) -> String:
-	var nome := str(Config.valor(cfg, "auto_atualizacao_launcher.executavel", "Arena Launcher.exe"))
+	var nome := str(Config.valor(cfg, "auto_atualizacao_launcher.executavel", "Arena of Ascendants Launcher.exe"))
 	var leitor := ZIPReader.new()
 	if leitor.open(zip) != OK:
 		return "zip do launcher corrompido"

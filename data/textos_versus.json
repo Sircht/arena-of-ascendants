@@ -1,0 +1,37 @@
+{
+  "explicacao": "Textos do carregamento versus, em português (pt) e inglês (en). %s e %d são trocados pelo jogo: deixe eles no texto.",
+  "pt": {
+    "minha_equipe": "MINHA EQUIPE",
+    "equipe_inimiga": "EQUIPE INIMIGA",
+    "modo_1x1": "MODO 1 x 1",
+    "modo_3x3": "MODO 3 x 3",
+    "heroi": "Herói: %s",
+    "voce": "você",
+    "bot": "Bot",
+    "pronto": "PRONTO",
+    "carregando": "CARREGANDO... %d%%  ·  %s",
+    "etapa_mapa": "PREPARANDO A ARENA",
+    "etapa_herois": "CARREGANDO OS HERÓIS",
+    "etapa_jogadores": "ESPERANDO OS JOGADORES",
+    "tudo_pronto": "TUDO PRONTO  ·  QUE COMECE A BATALHA",
+    "dica": "DICA: %s",
+    "pular": "ESPAÇO ou clique para começar"
+  },
+  "en": {
+    "minha_equipe": "MY TEAM",
+    "equipe_inimiga": "ENEMY TEAM",
+    "modo_1x1": "1 v 1 MODE",
+    "modo_3x3": "3 v 3 MODE",
+    "heroi": "Hero: %s",
+    "voce": "you",
+    "bot": "Bot",
+    "pronto": "READY",
+    "carregando": "LOADING... %d%%  ·  %s",
+    "etapa_mapa": "PREPARING THE ARENA",
+    "etapa_herois": "LOADING HEROES",
+    "etapa_jogadores": "WAITING FOR PLAYERS",
+    "tudo_pronto": "ALL READY  ·  LET THE BATTLE BEGIN",
+    "dica": "TIP: %s",
+    "pular": "SPACE or click to start"
+  }
+}

@@ -4,6 +4,18 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (seleção, carregamento versus e fim de partida)
+
+- Seleção de herói nova na sala 1x1 e 3x3: herói grande no centro com nome, função e habilidades,
+  coluna SUA EQUIPE mostrando em tempo real o que cada aliado olha e o que já confirmou, cronômetro,
+  modo e CONFIRMAR. Herói confirmado por aliado fica bloqueado; quem decide é o anfitrião.
+- Carregamento versus em faixas: minha equipe à esquerda, inimiga à direita, barrinha real de cada
+  jogador, nome do mapa, modo, VS, dica e barra geral.
+- Fim de partida antes das estatísticas: VITÓRIA, DERROTA ou EMPATE gigante, placar, heróis da
+  equipe com pontuação e K/D/A do boletim e selo MVP (ou MVP DA EQUIPE). CONTINUAR abre as estatísticas.
+- Tudo modular: peças em `assets/interface/selecao|versus|fim_partida/`, layout e textos PT/EN em
+  `data/`, guia COMO-TROCAR em cada pasta. Rede: `aoa-lan-8` (as duas cópias precisam da mesma versão).
+
 ## 2026-12-14 (Arena Launcher)
 
 - Launcher novo no estilo LoL/Albion (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
@@ -15,6 +27,20 @@ para o mais antigo. Builds de Windows são publicadas como releases
   .pck; arquivo estragado é baixado de novo. O launcher também se atualiza sozinho.
 - Tudo configurável em `launcher/app/config/*.json` (menu, cores, textos, notícias, repositório).
   Guia em `launcher/LEIA-ME.md`.
+
+## 2026-12-14 (instalador do Arena of Ascendants)
+
+- Instalador de verdade: `ArenaOfAscendants-Setup.exe` (Inno Setup, gerado pelo workflow num
+  Windows do GitHub). Instala launcher e jogo em `C:\Program Files\Sircht Interactive\Arena of Ascendants\`
+  (pasta trocável, espaço e progresso), pede administrador só para "todos os usuários", dá
+  permissão de escrita na pasta para o launcher atualizar sozinho, cria atalhos na área de
+  trabalho e no menu Iniciar (sempre para o launcher) e registra o desinstalador no Windows.
+- Desinstalar apaga a pasta e os atalhos e pergunta antes de apagar saves e configurações.
+- Jogo solto de antes (zip portátil): o instalador oferece mover, usar a pasta antiga ou manter,
+  sem baixar de novo; o launcher instalado também oferece apagar os arquivos velhos.
+- Launcher em português e inglês (`launcher/app/config/textos.json`), com seletor de idioma, botão
+  Desinstalar e o nome completo "Arena of Ascendants" em tudo que aparece (`Arena of Ascendants
+  Launcher.exe`, `Iniciar Arena of Ascendants.bat`). Guia de troca: `launcher/COMO-TROCAR.md`.
 
 ## 2026-12-14 (build-68)
 

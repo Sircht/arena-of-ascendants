@@ -36,6 +36,12 @@ const FX := preload("res://mundo/fx.gd")
 const UI := preload("res://interface/ui.gd")
 const UIM := preload("res://interface/ui_menu.gd")
 const TELA_LOGIN := preload("res://interface/tela_login.gd")   # tela de login modular
+# telas modulares (peças em assets/interface/<tela>/, layout e textos em data/): seleção de herói da
+# sala, carregamento versus e fim de partida. Elas só mostram; a regra fica na rede e no boletim.
+const TELA_SELECAO := preload("res://interface/tela_selecao.gd")
+const TELA_VERSUS := preload("res://interface/tela_versus.gd")
+const TELA_FIM := preload("res://interface/tela_fim_partida.gd")
+const CARREGAMENTO := preload("res://nucleo/carregamento_partida.gd")
 const SPL := preload("res://interface/splash.gd")
 const UIS := preload("res://interface/ui_select.gd")
 const UIH := preload("res://interface/ui_hub.gd")
@@ -184,6 +190,12 @@ var heart_t := 0.0
 # tela de login (interface/tela_login.gd): peças em assets/interface/login/, números em data/login_layout.json
 var tela_login
 var login_layer: CanvasLayer
+var telas_layer: CanvasLayer   # camada das telas modulares (seleção, versus, fim de partida)
+var tela_selecao
+var tela_versus
+var tela_fim
+var carga_partida             # nucleo/carregamento_partida.gd: etapas reais do carregamento versus
+var fim_eu := 0               # minha linha no boletim (fim de partida -> estatísticas)
 var bg_tex: Texture2D
 # "dopamina": combo do jogador, maior combo da partida
 var combo_n := 0
@@ -425,6 +437,7 @@ func _ready() -> void:
 	state = "login"
 	build_text_inputs()
 	montar_tela_login()
+	montar_telas()
 	# "Entrar automaticamente" marcado e "Lembrar de mim" ainda valendo: entra direto (ESC cancela)
 	var auto_conta: String = accounts.auto_login_user()
 	if auto_conta != "" and not headless and not Engine.has_meta("arena3d_volta"):
@@ -525,8 +538,26 @@ func mostrar_resultado(eu := 0) -> void:
 	if headless or boletim.final.is_empty():
 		UIS.reset(self)
 		go_hub()
+	elif tela_fim != null:
+		# fim de partida (VITÓRIA / DERROTA / EMPATE) primeiro; CONTINUAR abre as estatísticas
+		fim_eu = eu
+		state = "fim"
+		pause_open = false
+		card_open = false
+		close_chat_if_open()
+		tela_fim.abrir(boletim.final, eu)
+		sync_telas()
 	else:
 		pos_ui.abrir(self, eu)
+
+
+## Botão CONTINUAR da tela de fim de partida: vai para as estatísticas que já existiam.
+func fim_continuar() -> void:
+	if state != "fim":
+		return
+	sfx.play("click")
+	pos_ui.abrir(self, fim_eu)
+	sync_telas()
 
 
 # grava a partida no perfil (histórico, XP, K/D/A) e mostra o resultado na hub
@@ -2150,6 +2181,66 @@ func montar_tela_login() -> void:
 	sync_text_inputs()
 
 
+# monta as telas modulares numa camada própria, por cima do jogo (só aparecem no estado delas)
+func montar_telas() -> void:
+	telas_layer = CanvasLayer.new()
+	telas_layer.layer = 3
+	add_child(telas_layer)
+	tela_selecao = TELA_SELECAO.new(self)
+	tela_versus = TELA_VERSUS.new(self)
+	tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+	tela_fim = TELA_FIM.new(self)
+	for t in [tela_selecao, tela_versus, tela_fim]:
+		t.visible = false
+		telas_layer.add_child(t)
+	sync_telas()
+
+
+func sync_telas() -> void:
+	if telas_layer == null:
+		return
+	var sel := state == "selecao" and not pause_open
+	if sel and not tela_selecao.visible:
+		tela_selecao.olhando = ""
+	tela_selecao.visible = sel
+	var vs := state == "vs"
+	if vs and not tela_versus.visible:
+		tela_versus.abrir()
+	tela_versus.visible = vs
+	tela_fim.visible = state == "fim"
+
+
+# começa a tela de carregamento versus: monta as etapas reais deste PC (mapa já lido + heróis da partida)
+func iniciar_versus() -> void:
+	carga_partida = CARREGAMENTO.new()
+	var herois: Array = [my_cls] + ally_cls + foe_cls
+	carga_partida.montar(self, herois)
+	vs_t = 0.0
+	vs_hit = false
+	sync_telas()
+
+
+## Regras do carregamento (data/versus_layout.json -> regras): tempo mínimo e máximo na tela.
+func versus_regra(chave: String, padrao: float) -> float:
+	if tela_versus != null:
+		return float(tela_versus.L.get("regras", {}).get(chave, padrao))
+	return padrao
+
+
+func versus_pronto() -> bool:
+	if carga_partida != null and not carga_partida.pronto():
+		return false
+	if net.role == "host" and net.in_match:
+		return net.todos_carregados()
+	return true
+
+
+## ESPAÇO ou clique no versus: só começa quando tudo carregou de verdade.
+func versus_pular() -> void:
+	if state == "vs" and vs_t > 0.6 and not net.is_client_match() and versus_pronto():
+		start_round()
+
+
 # mostra a tela de login só no estado "login" (e esconde enquanto as configurações estão abertas)
 func sync_text_inputs() -> void:
 	if login_layer == null:
@@ -3675,10 +3766,9 @@ func begin() -> void:
 	res_text = ""
 	TEL.match_start(self)
 	roll_tip()
-	# tela VS com a splash art dos dois lutadores antes do round 1
+	# carregamento versus (interface/tela_versus.gd) antes do round 1, com progresso real
 	state = "vs"
-	vs_t = 0.0
-	vs_hit = false
+	iniciar_versus()
 	sfx.play("ultcast")
 
 # sorteia a dica e o trecho de lore que aparecem na tela de VS
@@ -4222,6 +4312,8 @@ func _input(event: InputEvent) -> void:
 	if state == "pos":
 		pos_ui.entrada(self, event)
 		return
+	if state in ["selecao", "fim"]:
+		return   # as telas modulares (interface/tela_selecao.gd, tela_fim_partida.gd) cuidam do mouse e do teclado
 	# tela de trocar teclas esperando a tecla nova: ela pega o evento antes de tudo
 	if pause_open and pause_page == "teclas" and UIT.capturando():
 		if UIT.capturar(self, event):
@@ -4336,8 +4428,8 @@ func _input(event: InputEvent) -> void:
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if state == "vs":
-			if vs_t > 0.6 and not net.playing():
-				start_round()
+			if not net.is_client_match():
+				versus_pular()
 			return
 		var mp := get_global_mouse_position()
 		if state == "hub" and gear_rect().has_point(mp) and not hadm_open:
@@ -4392,8 +4484,8 @@ func _input(event: InputEvent) -> void:
 		if ke.keycode == KEY_ESCAPE:
 			state = "menu"
 			UIS.reset(self)
-		elif vs_t > 0.6 and ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
-			start_round()
+		elif ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+			versus_pular()
 		return
 	if state == "menu":
 		UIS.key(self, ke.keycode)
@@ -4522,6 +4614,7 @@ func _process(delta: float) -> void:
 	if not headless:
 		fit_screen()
 	tick(delta)
+	sync_telas()
 	if not headless:
 		update_transition(delta)
 		queue_redraw()
@@ -4583,8 +4676,10 @@ func musica_contexto() -> String:
 	match state:
 		"login", "menu":
 			return "tema_principal"
-		"vs":
+		"vs", "selecao":
 			return "selecao"
+		"fim":
+			return "tema_calmo"
 		"hub":
 			if hub_tab == "cidade":
 				return "cidade"
@@ -4814,8 +4909,17 @@ func _depois_do_tick(delta: float) -> void:
 			sfx.play("apresenta_" + my_cls, -4.0)
 			sfx.play_voice(my_cls, "select", -4.0)
 			sfx.play("parry", -4.0, 0.8)
-		if vs_t >= SPL.DUR and not net.is_client_match():
-			start_round()
+		# uma etapa real de carregamento por passo; a fração vai para a sala (rede)
+		if carga_partida == null:
+			iniciar_versus()
+		carga_partida.passo(self)
+		net.informar_carga(carga_partida.fracao())
+		# começa quando todos carregaram e passou o tempo mínimo (ou, em rede, no tempo máximo)
+		if not net.is_client_match() and state == "vs":
+			var minimo := versus_regra("tempo_minimo_s", 3.5)
+			var maximo := versus_regra("tempo_maximo_s", 25.0)
+			if (versus_pronto() and vs_t >= minimo) or (vs_t >= maximo and carga_partida.pronto()):
+				start_round()
 	net.host_update(delta)
 
 func step() -> void:
@@ -6044,9 +6148,8 @@ func _draw() -> void:
 		if pause_open:
 			UIPA.draw(self)
 		return
-	if state == "vs":
-		SPL.draw_vs(self, vs_t)
-		return
+	if state in ["vs", "selecao", "fim"]:
+		return   # desenhadas pela camada das telas modulares (interface/tela_versus.gd, tela_selecao.gd, tela_fim_partida.gd)
 	if state == "editor":
 		UIE.draw(self)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
