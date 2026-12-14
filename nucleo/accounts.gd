@@ -352,6 +352,7 @@ func set_favs(n: String, favs: Array) -> void:
 const HISTORY_MAX := 40
 const PRG := preload("res://nucleo/progress.gd")
 const MERC := preload("res://nucleo/mercado.gd")
+const COL := preload("res://nucleo/colecao.gd")
 
 
 static func xp_for_level(lv: int) -> int:
@@ -442,10 +443,18 @@ func record_match(n: String, rec: Dictionary) -> int:
 	rec["xp"] = xp
 	# ouro (moeda do Mercado da cidade): por partida, vitória, abates e assistências
 	var gold := 0
-	if not rec.get("left", false):
-		gold = ouro_partida(win, int(rec.get("k", 0)), int(rec.get("a", 0)))
+	if not p.has("gold"):
+		p["gold"] = START_GOLD
+	if str(rec.get("mode", "")) == "ffa":
+		# Caos e Ascensão: tabela própria com tetos, anti-farm e pagamento único (nucleo/colecao.gd)
+		var det: Dictionary = COL.pagar_partida(p, rec)
+		gold = int(det["total"])
+		rec["ouro_det"] = det
+	else:
+		if not rec.get("left", false):
+			gold = ouro_partida(win, int(rec.get("k", 0)), int(rec.get("a", 0)))
+		p["gold"] = int(p["gold"]) + gold
 	rec["ouro"] = gold
-	p["gold"] = int(p.get("gold", START_GOLD)) + gold
 	# materiais que caem na partida (vendidos e usados no Mercado de Pedraluz)
 	rec["drops"] = MERC.roll_drops(p, rec)
 	rec["date"] = Time.get_datetime_string_from_system(false, true).substr(0, 16)

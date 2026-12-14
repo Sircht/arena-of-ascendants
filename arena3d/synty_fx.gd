@@ -18,7 +18,6 @@ const FLECHA := "res://Assets/Synty/PolygonPrideWeapons/Prefabs/SM_Wep_Arrow_01.
 const FX := "res://Assets/Particle_FX/Prefabs/FX/"
 const FLECHA_COMPRIMENTO_M := 1.3
 const FLECHA_GROSSURA := 2.2   # mais grossa que a escala real, para ler de cima
-const FLECHA_ALTURA_M := 1.0
 
 var jogo                 # arena3d/jogo_base.gd
 var cenas := {}          # nome -> PackedScene
@@ -138,7 +137,8 @@ func _flechas(sim) -> void:
 		var fl: Node3D = flechas[usadas]
 		usadas += 1
 		fl.visible = true
-		var pos: Vector3 = jogo._mundo(p["x"], p["y"]) + Vector3(0, FLECHA_ALTURA_M, 0)
+		# mesma altura dos tiros desenhados (jogo_base.ALTURA_TIRO_M): sai do peito, como os outros
+		var pos: Vector3 = jogo._mundo(p["x"], p["y"]) + Vector3(0, jogo.ALTURA_TIRO_M * jogo.escala_heroi(), 0)
 		var dir := Vector3(float(p["vx"]), 0.0, float(p["vy"])).normalized()
 		if dir.length() < 0.01:
 			dir = Vector3.RIGHT

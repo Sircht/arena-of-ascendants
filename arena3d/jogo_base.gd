@@ -7,6 +7,10 @@ extends Node3D
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
+## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
+## colisão continuam no chão, na posição da simulação.
+const ALTURA_TIRO_M := 1.0
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
@@ -39,6 +43,7 @@ var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
 var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
 var sim
+var _debug_alinhamento = null     # F4 (arena3d/debug_alinhamento.gd)
 var _partida_do_menu := false   # veio do hub (ASCENSÃO 3D): ao acabar, volta para o hub
 var _voltando := false
 var cam: Camera3D
@@ -87,6 +92,10 @@ var _vfx_piloto
 
 func _unhandled_input(event: InputEvent) -> void:
 	if carregando:
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F4:
+		ligar_debug_alinhamento(_debug_alinhamento == null)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
@@ -205,6 +214,7 @@ func _carregar_ascensao() -> void:
 	sim.mira3d = Callable(self, "_mira_mouse")   # perspectiva: raio exato do mouse até o chão
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
+	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
 	add_child(sim)
 	sim.set_process(false)
 	sim.set_process_input(false)
@@ -393,11 +403,15 @@ func _pontos_px(pontos: Array) -> Array:
 ## mira, áreas) e a mira do mouse (get_local_mouse_position) precisam descontar scr_off.
 ## Sem isso tudo que é desenhado no chão saía scr_off para a direita (53 px no 16:9 = 106 px
 ## em 1080p) e a mira do mouse errava ~1,3 m para a esquerda.
-static func transformacao_chao(projetar: Callable, scr_off: Vector2) -> Transform2D:
-	var o: Vector2 = projetar.call(0.0, 0.0)
-	var ax: Vector2 = projetar.call(100.0, 0.0) - o
-	var ay: Vector2 = projetar.call(0.0, 100.0) - o
-	return Transform2D(ax / 100.0, ay / 100.0, o - scr_off)
+## Chão da simulação -> tela. A câmera em perspectiva não é afim, então a aproximação
+## linear é tirada EM VOLTA de `foco` (o herói que a câmera segue): ali o desenho 2D (tiros,
+## áreas, telegrafias) cai exatamente em cima do modelo 3D. Antes era tirada no canto (0, 0)
+## do mapa e o erro crescia com a distância (skills "saindo de outro lugar").
+static func transformacao_chao(projetar: Callable, scr_off: Vector2, foco := Vector2.ZERO) -> Transform2D:
+	var o: Vector2 = projetar.call(foco.x, foco.y)
+	var ax: Vector2 = (projetar.call(foco.x + 50.0, foco.y) - projetar.call(foco.x - 50.0, foco.y)) / 100.0
+	var ay: Vector2 = (projetar.call(foco.x, foco.y + 50.0) - projetar.call(foco.x, foco.y - 50.0)) / 100.0
+	return Transform2D(ax, ay, o - ax * foco.x - ay * foco.y - scr_off)
 
 
 # pixel da simulação -> posição 3D no chão
@@ -973,6 +987,28 @@ func _sincronizar_gelo() -> void:
 			mi.position = _mundo(float(paredes[i]["x"]), float(paredes[i]["y"])) + Vector3(0, 0.85, 0)
 
 
+## O que o hub mostra depois da partida (títulos novos, nível, missões, ouro): a cena 3D
+## é trocada pela principal no fim, então isso viaja junto em arena3d_volta.
+static func resultado_partida(s) -> Dictionary:
+	return {"res_text": s.res_text, "unlocks": s.unlocks.duplicate(), "unlock_t": s.unlock_t,
+		"lvl_up": s.lvl_up, "lvl_up_t": s.lvl_up_t, "hub_msg": s.hub_msg, "hub_msg_t": s.hub_msg_t,
+		"last_rec": s.last_rec.duplicate(true) if s.last_rec is Dictionary else {}}
+
+
+## F4: desenho de diagnóstico de hitbox, origem das skills e eixo do modelo (arena3d/debug_alinhamento.gd).
+func ligar_debug_alinhamento(ligar: bool) -> void:
+	if ligar and _debug_alinhamento == null:
+		var camada := CanvasLayer.new()
+		camada.layer = 90
+		add_child(camada)
+		_debug_alinhamento = DebugAlinhamento.new()
+		_debug_alinhamento.jogo = self
+		camada.add_child(_debug_alinhamento)
+	elif not ligar and _debug_alinhamento != null:
+		_debug_alinhamento.get_parent().queue_free()
+		_debug_alinhamento = null
+
+
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
 		return
@@ -983,6 +1019,7 @@ func _process(dt: float) -> void:
 			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
 			"ffa_duplas": sim.ffa_duplas,
+			"hub_resultado": resultado_partida(sim),
 			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
 		if sim.state == "pos":
 			var volta: Dictionary = Engine.get_meta("arena3d_volta")
@@ -1005,8 +1042,9 @@ func _process(dt: float) -> void:
 			gelo.visible = false
 		return
 	_garantir_loot()
+	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
-		return cam.unproject_position(_mundo(x, y)), sim.scr_off)
+		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
 			and sim.seen_by(sim.P[0].team, sim.P[i])

@@ -2,6 +2,7 @@ extends RefCounted
 # Um registro por vaga estável, mesmo quando o duelo recria os lutadores.
 # Só a simulação local/anfitriã escreve. A tela lê uma cópia sem referências.
 const ACC := preload("res://nucleo/accounts.gd")
+const COL := preload("res://nucleo/colecao.gd")
 const METRICAS := {"dano":"Dano", "recebido":"Recebido", "cura":"Cura", "abs":"Absorvido", "ouro":"Ouro", "k":"Abates", "a":"Assist.", "cc":"Controle", "oferta":"Escudo"}
 const PESOS := {"dano":22, "acoes":22, "protecao":20, "cc":10, "baus":10, "vida":11, "ouro":5}
 const MOTIVOS := {"dano":"de dano", "acoes":"abates + assist.", "protecao":"cura + absorção", "cc":"controles", "baus":"baús", "vida":"do tempo vivo", "ouro":"de ouro"}
@@ -77,6 +78,15 @@ func queda(g, vitima, autor, ajudantes:Array) -> void:
 		r.serie += 1
 		r.recorde = maxi(r.recorde, r.serie)
 
+## Ouro base da linha (antes do limite do dia): Caos e Ascensão usam a mesma tabela que paga
+## a conta (nucleo/colecao.gd, docs/ECONOMIA.md); 1x1 e 3x3 a fórmula antiga.
+static func _ouro_base(caos: bool, lugar: int, r: Dictionary, tempo: float) -> int:
+	if caos:
+		return int(COL.ouro_partida({"win": lugar == 1, "rank": lugar, "k": int(r.k), "a": int(r.a),
+			"dmg": float(r.get("dano", 0)), "dur": tempo}, {})["total"])
+	return ACC.ouro_partida(lugar == 1, r.k, r.a)
+
+
 func fechar(g) -> void:
 	if not final.is_empty():
 		return
@@ -99,7 +109,7 @@ func fechar(g) -> void:
 		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls,
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,
-			"ouro":ACC.ouro_partida(lugar == 1, r.k, r.a) if humano and not g.adm_used else -1})
+			"ouro":_ouro_base(caos, lugar, r, tempo) if humano and not g.adm_used else -1})
 		for k in ["dano","recebido","cura","abs","oferta"]:
 			r[k] = roundi(r[k])
 		lista.append(r)

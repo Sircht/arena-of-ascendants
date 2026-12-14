@@ -1,6 +1,6 @@
 {
   "_LEIA": "Conquistas e maestria. Cada conquista libera um título que você escolhe na aba CONQUISTAS do hub. stat é o que é contado (veja a lista em _stats), meta é quanto precisa. Edite à vontade: o jogo lê este arquivo ao abrir.",
-  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, combos (combos secretos de cartas ligados), baus (baús de cartas abertos), 3x3_sem_morrer, missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk)",
+  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, combos (combos secretos de cartas ligados), baus (baús de cartas abertos), 3x3_sem_morrer, ascensao_partidas e ascensao_vitorias (modo Ascensão 3D), missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk, brom, ves)",
   "conquistas": [
     {
       "id": "primeira",
@@ -500,6 +500,34 @@
       "meta": 50
     },
     {
+      "id": "brom_k_100",
+      "titulo": "Punho de Pedra",
+      "desc": "100 abates com Brom",
+      "stat": "heroi:brom:k",
+      "meta": 100
+    },
+    {
+      "id": "brom_w_50",
+      "titulo": "Montanha que Anda",
+      "desc": "50 vitórias com Brom",
+      "stat": "heroi:brom:w",
+      "meta": 50
+    },
+    {
+      "id": "ves_k_100",
+      "titulo": "Lâmina Sem Nome",
+      "desc": "100 abates com Vesper",
+      "stat": "heroi:ves:k",
+      "meta": 100
+    },
+    {
+      "id": "ves_w_50",
+      "titulo": "Sombra Sorridente",
+      "desc": "50 vitórias com Vesper",
+      "stat": "heroi:ves:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rounds do todos contra todos",
@@ -533,6 +561,27 @@
       "desc": "Complete 100 missões do dia",
       "stat": "missoes",
       "meta": 100
+    },
+    {
+      "id": "asc_1",
+      "titulo": "Ascendido",
+      "desc": "Vença uma partida no modo Ascensão",
+      "stat": "ascensao_vitorias",
+      "meta": 1
+    },
+    {
+      "id": "asc_10",
+      "titulo": "Coroa de Pedraluz",
+      "desc": "Vença 10 partidas no modo Ascensão",
+      "stat": "ascensao_vitorias",
+      "meta": 10
+    },
+    {
+      "id": "asc_partidas_25",
+      "titulo": "Peregrino da Ascensão",
+      "desc": "Jogue 25 partidas no modo Ascensão",
+      "stat": "ascensao_partidas",
+      "meta": 25
     }
   ],
   "maestria": {
@@ -603,6 +652,14 @@
         "5": "Muralha Viva",
         "6": "Fúria Ancestral",
         "7": "O Colosso"
+      },
+      "ves": {
+        "2": "Aprendiz de Vesper",
+        "3": "Passo Silencioso",
+        "4": "Dança das Lâminas",
+        "5": "Marca da Morte",
+        "6": "Rosto Nenhum",
+        "7": "A Última Sombra"
       }
     }
   }

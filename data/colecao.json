@@ -1,0 +1,171 @@
+{
+  "_LEIA": "Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd). raridades: preço em ouro (moeda do jogo, a mesma do Mercado) e cor. loja: quantos itens entram na rotação diária (comum e raro) e na semanal (épico e lendário); a rotação é sorteada pela data, igual para todos e em todas as sessões. titulos_loja: títulos que só saem na Loja. Imagens de perfil: a arte das cartas (assets/ui/cartas/<id>.png), com a raridade da carta (maldita conta como épica); os retratos dos 6 heróis são grátis. ouro_partida: recompensa nos modos Caos e Ascensão (valores e tetos explicados em docs/ECONOMIA.md).",
+  "raridades": {
+    "comum": {
+      "nome": "Comum",
+      "preco": 150,
+      "cor": [
+        0.72,
+        0.75,
+        0.8
+      ]
+    },
+    "raro": {
+      "nome": "Raro",
+      "preco": 300,
+      "cor": [
+        0.35,
+        0.62,
+        1.0
+      ]
+    },
+    "epico": {
+      "nome": "Épico",
+      "preco": 600,
+      "cor": [
+        0.72,
+        0.4,
+        1.0
+      ]
+    },
+    "lendario": {
+      "nome": "Lendário",
+      "preco": 1000,
+      "cor": [
+        1.0,
+        0.72,
+        0.25
+      ]
+    }
+  },
+  "raridade_carta": {
+    "comum": "comum",
+    "rara": "raro",
+    "maldita": "epico",
+    "lendaria": "lendario"
+  },
+  "loja": {
+    "diaria": 4,
+    "semanal": 2,
+    "raridades_diaria": [
+      "comum",
+      "raro"
+    ],
+    "raridades_semanal": [
+      "epico",
+      "lendario"
+    ]
+  },
+  "titulos_loja": [
+    {
+      "id": "tit_errante",
+      "titulo": "Errante da Arena",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_po_estrada",
+      "titulo": "Pó da Estrada",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_aprendiz_forja",
+      "titulo": "Aprendiz da Forja",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_guarda_ponte",
+      "titulo": "Guarda da Ponte",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_sorriso_torto",
+      "titulo": "Sorriso Torto",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_mao_firme",
+      "titulo": "Mão Firme",
+      "raridade": "comum"
+    },
+    {
+      "id": "tit_lobo_solitario",
+      "titulo": "Lobo Solitário",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_brasa_viva",
+      "titulo": "Brasa Viva",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_vento_norte",
+      "titulo": "Vento do Norte",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_lamina_lua",
+      "titulo": "Lâmina da Lua",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_cronista",
+      "titulo": "Cronista de Pedraluz",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_ultimo_brinde",
+      "titulo": "Último Brinde",
+      "raridade": "raro"
+    },
+    {
+      "id": "tit_sombra_coroa",
+      "titulo": "Sombra da Coroa",
+      "raridade": "epico"
+    },
+    {
+      "id": "tit_juramento_rubro",
+      "titulo": "Juramento Rubro",
+      "raridade": "epico"
+    },
+    {
+      "id": "tit_olho_tempestade",
+      "titulo": "Olho da Tempestade",
+      "raridade": "epico"
+    },
+    {
+      "id": "tit_eterno",
+      "titulo": "O Eterno",
+      "raridade": "lendario"
+    },
+    {
+      "id": "tit_coroa_aneis",
+      "titulo": "Coroa dos Anéis",
+      "raridade": "lendario"
+    },
+    {
+      "id": "tit_ascendente_supremo",
+      "titulo": "Ascendente Supremo",
+      "raridade": "lendario"
+    }
+  ],
+  "ouro_partida": {
+    "_LEIA": "Só Caos e Ascensão. participacao cheia a partir de min_partida_s (abaixo, proporcional; abaixo de min_pago_s não paga nada). vitoria = 1º lugar; top3 = 2º ou 3º. abates e assistências com teto de quantidade. tempo = 1 por cada tempo_passo_s, com teto. teto_partida = máximo total. Rendimento decrescente por dia: depois de partidas_cheias_dia partidas pagas no dia, o total vale fator_cansado; depois de partidas_dia_max, fator_exausto. Desistência e AFK (sem dano, abate nem assistência) não pagam.",
+    "participacao": 20,
+    "min_partida_s": 150,
+    "min_pago_s": 45,
+    "vitoria": 40,
+    "top3": 15,
+    "por_abate": 4,
+    "abates_max": 12,
+    "por_assistencia": 2,
+    "assistencias_max": 10,
+    "tempo_passo_s": 30,
+    "tempo_max": 15,
+    "teto_partida": 140,
+    "partidas_cheias_dia": 15,
+    "fator_cansado": 0.5,
+    "partidas_dia_max": 30,
+    "fator_exausto": 0.2,
+    "memoria_partidas": 60
+  }
+}

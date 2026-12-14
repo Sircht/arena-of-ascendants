@@ -235,7 +235,7 @@ static func board(g) -> void:
 			g.draw_rect(row, Color(0.12, 0.1, 0.05, 0.9) if me else Color(0.08, 0.09, 0.13, 0.9))
 			if me:
 				g.draw_rect(row, GOLD, false, 1.5)
-			portrait(g, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), m.hp <= 0.0)
+			UI.avatar(g, m.icone, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), m.hp <= 0.0)
 			UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))

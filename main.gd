@@ -75,6 +75,7 @@ const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
+const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
 const Fighter := preload("res://nucleo/lutador.gd")
 
 var P: Array = []
@@ -258,6 +259,7 @@ var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho 
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
 var mira3d: Callable             # () -> mouse no chão em px (câmera em perspectiva), fornecido pela cena 3D
+var altura_tiro_m := 0.0         # 3D: altura (m) em que os tiros são desenhados (0 = chão, como no 2D)
 var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
 var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
 var HALF3D := Vector2(480.0, 336.0)     # arena 3D: meia-largura/profundidade em px (24 px/m); o mapa base (arena3d/) ajusta para 90x64 m
@@ -336,6 +338,9 @@ var net                        # partidas em rede (net.gd)
 var lan_open := false          # painel da sala em rede (ui_lan.gd) aberto no hub
 # conquistas, maestria, ADM e sala de treino
 var mstats := {}              # estatísticas da partida atual (parries, esquivas...)
+var id_partida := ""          # id única da partida: o ouro paga uma vez só (nucleo/colecao.gd)
+var _partida_fechada := ""    # última id já gravada: fim duplicado não grava de novo
+var ouro_val := {}            # rede: números do anfitrião para o ouro do convidado (k, a, dmg, rank, dur, win)
 var round_log: Array = []     # quem ganhou cada round do 1x1 (0 = você)
 var unlocks: Array = []       # títulos novos para mostrar no hub
 var unlock_t := 0.0
@@ -444,6 +449,18 @@ func _ready() -> void:
 			PRG.load_all()
 			go_hub()
 			sync_text_inputs()
+			# resultado da partida 3D: títulos novos, nível, missões e ouro aparecem no hub
+			var res: Dictionary = volta.get("hub_resultado", {})
+			if not res.is_empty():
+				res_text = str(res.get("res_text", res_text))
+				unlocks = res.get("unlocks", [])
+				unlock_t = float(res.get("unlock_t", 0.0))
+				lvl_up = int(res.get("lvl_up", 0))
+				lvl_up_t = float(res.get("lvl_up_t", 0.0))
+				hub_msg = str(res.get("hub_msg", ""))
+				hub_msg_t = float(res.get("hub_msg_t", 0.0))
+				last_rec = res.get("last_rec", {})
+				UIH.UICOL.painel_ouro = last_rec.has("ouro_det")
 			# Ascensão em rede: volta direto para a sala, com a mesma conexão
 			var rede: Dictionary = volta.get("rede", {})
 			if not rede.is_empty() and multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
@@ -518,6 +535,9 @@ func mostrar_resultado(eu := 0) -> void:
 func finish_match(win: bool, left: bool = false) -> void:
 	if P.is_empty():
 		return
+	if id_partida != "" and id_partida == _partida_fechada:
+		return   # fim duplicado (rede, reconexão): a partida já foi gravada e paga
+	_partida_fechada = id_partida
 	if not headless and mode != "treino":
 		sfx.play("fim_partida", -2.0)
 		sfx.play("voz_vitoria" if win else "voz_derrota", -2.0)
@@ -532,13 +552,20 @@ func finish_match(win: bool, left: bool = false) -> void:
 		"allies": P.filter(func(o): return o.team == me.team and o != me).map(func(o): return o.cls),
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
 		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else ("%d x %d" % [score[0], score[1]]),
-		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo}
+		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo,
+		"rank": ffa_rank(me) if mode == "ffa" else 0, "id_partida": id_partida}
 	if not left and not boletim.final.is_empty():
 		var fim: Dictionary = boletim.final
 		var r: Dictionary = fim.lista[net.my_idx if net.role == "client" else 0]
 		rec.merge({"k":r.k, "d":r.d, "a":r.a, "dmg":r.dano, "dur":int(fim.tempo)}, true)
 		if mode == "ffa":
 			rec.score = "%dº/%d" % [r.lugar, ffa_times()]
+			rec.rank = int(r.lugar)
+	if not ouro_val.is_empty():
+		# convidado em rede: ouro pelos números do anfitrião, não pelos do próprio PC
+		for key in ["k", "a", "dmg", "rank", "dur", "win"]:
+			if ouro_val.has(key):
+				rec[key] = ouro_val[key]
 	TEL.match_end(self, rec)
 	var st: Dictionary = mstats.duplicate()
 	if win and not left and me.hp > 0.0 and me.hp < me.maxhp * PRG.LOW_HP:
@@ -561,6 +588,11 @@ func finish_match(win: bool, left: bool = false) -> void:
 			st["ffa_20_abates"] = 1
 	if win and not left and mode == "3x3" and me.deaths == 0:
 		st["3x3_sem_morrer"] = 1
+	if render3d and modo3d and not left:
+		# ASCENSÃO 3D: conquistas próprias do modo (as de ffa/abates/cartas já contam acima)
+		st["ascensao_partidas"] = 1
+		if mode == "ffa" and ffa_rank(me) == 1:
+			st["ascensao_vitorias"] = 1
 	rec["st"] = st
 	last_rec = rec
 	if headless or acc_name == "" or mode == "treino":
@@ -571,6 +603,8 @@ func finish_match(win: bool, left: bool = false) -> void:
 		return
 	var before: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	rec["xp"] = accounts.record_match(acc_name, rec)
+	if rec.has("ouro_det"):
+		UIH.UICOL.painel_ouro = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
 	var after: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	if after > before:
 		lvl_up = after
@@ -604,6 +638,8 @@ func start_training() -> void:
 	P = [make_team_fighter(my_cls, 0, 0)]
 	P[0].pname = acc_name
 	P[0].title = acc_title
+	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
+	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
 	P[0].x = CENTER.x - 160.0
 	P[0].y = CENTER.y
 	add_dummy(Vector2(CENTER.x + 120.0, CENTER.y))
@@ -2942,6 +2978,16 @@ func screen_begin() -> void:
 	draw_set_transform_matrix(transform.affine_inverse())
 
 
+## Desenho no chão com a projeção da câmara 3D linearizada no ponto (x, y) da simulação:
+## exato nesse ponto (e muito perto dele), em vez da aproximação única feita junto ao herói.
+func chao_local(x: float, y: float) -> void:
+	var o := _hud_3d(x, y, 0.0)
+	var bx := (_hud_3d(x + 8.0, y, 0.0) - o) / 8.0
+	var by := (_hud_3d(x, y + 8.0, 0.0) - o) / 8.0
+	var local := Transform2D(bx, by, o - bx * x - by * y)
+	draw_set_transform_matrix(transform.affine_inverse() * local)
+
+
 func world_begin() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
@@ -3712,6 +3758,9 @@ func begin() -> void:
 	overtime = false
 	best_combo = 0
 	match_t0 = gtime
+	if not net.is_client_match():
+		id_partida = "%s-%d-%d" % [acc_name, int(Time.get_unix_time_from_system()), Time.get_ticks_usec() % 1000000]   # sem randi(): não mexe na sequência aleatória da partida
+	ouro_val = {}
 	feed.clear()
 	mstats = {}
 	round_log = []
@@ -3994,6 +4043,8 @@ func start_round() -> void:
 		P[i].cd["p"] = float(keep_pocao[i])
 	P[0].pname = acc_name
 	P[0].title = acc_title
+	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
+	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
 	P[0].bot = auto_play
 	snap_cam()
 	fx = FX.new()
@@ -4085,6 +4136,17 @@ func use_pocao(m: Fighter) -> void:
 	IMPACTO.cura(self, m, cura)
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
+
+
+## Emote da Coleção: só desenho, sem efeito no jogo. Meio segundo entre um e outro (sem spam).
+func tocar_emote(m: Fighter) -> void:
+	var txt_emote := COL.texto_emote(m.emote_eq)
+	if txt_emote == "" or m.emote_t > 2.0:
+		return
+	m.emote = txt_emote
+	m.emote_t = 2.5
+	if not P.is_empty() and m == P[0]:
+		sfx.play("click", -8.0, 1.3)
 
 
 func queue_press(m: Fighter, k: String) -> void:
@@ -4569,6 +4631,13 @@ func _input(event: InputEvent) -> void:
 			return
 		if mode == "treino" and state == "play" and training_key(ke.keycode):
 			return
+		if state == "play" and ke.keycode == KEY_T and not chat_open and not P.is_empty():
+			# emote equipado na Coleção: balão em cima do nome, todos veem (vai no snapshot)
+			if net.is_client_match():
+				net.send_press("t")
+			else:
+				tocar_emote(P[0])
+			return
 		# Q/E/R/SHIFT e pings: play_action() no começo do _input (teclas trocáveis)
 
 # telas mais largas (16:9) ou mais altas que 960x600: a área do jogo fica no meio e o
@@ -4747,6 +4816,10 @@ func tick(delta: float) -> void:
 	adm_msg_t = maxf(0.0, adm_msg_t - delta)
 	hadm_msg_t = maxf(0.0, hadm_msg_t - delta)
 	unlock_t = maxf(0.0, unlock_t - delta) if state == "hub" else unlock_t
+	if state == "play" and not net.is_client_match():
+		for m in P:
+			if m.emote_t > 0.0:
+				m.emote_t = maxf(0.0, m.emote_t - delta)
 	if state != "login" and not le_fields.is_empty() and le_fields[0].visible:
 		sync_text_inputs()
 	fx.shake_mul = float(settings.get("tremor", 1.0))
@@ -5089,6 +5162,9 @@ func check_end() -> void:
 					o.rwins += 1
 				if round_winner.team == P[0].team:
 					add_st("ffa_rounds")
+					# round vencido de vida cheia (Ascensão e Caos): mesma conquista do 1x1
+					if P[0].hp >= P[0].maxhp - 0.01 and not adm.get("god", false):
+						add_st("impecavel")
 			if not was_last and ffa_rank(P[0]) == ffa_times():
 				was_last = true
 			var last := rodada >= int(ccfg("rodadas", 6))
@@ -5703,6 +5779,38 @@ func seta_direcao_tela(m) -> PackedVector2Array:
 	return tela
 
 
+# Tiro na cena 3D: voa na altura do peito do herói (altura_tiro_m, posta por arena3d/jogo_base.gd),
+# projetado ponto a ponto pela câmera; a sombra fica no chão, onde a colisão acontece. Assim a
+# skill sai do boneco e acerta o corpo do alvo, em qualquer direção e em perspectiva.
+func _draw_proj_3d(p: Dictionary) -> void:
+	var x: float = p["x"]
+	var y: float = p["y"]
+	var pc: Color = p["col"]
+	var chao := _hud_3d(x, y, 0.0)
+	var pos := _hud_3d(x, y, altura_tiro_m)
+	var frente := _hud_3d(x + float(p["vx"]) * 0.05, y + float(p["vy"]) * 0.05, altura_tiro_m)
+	var ang := (frente - pos).angle() if frente.distance_to(pos) > 0.01 else 0.0
+	var k: float = transform.x.length()   # px de tela por px da simulação, perto do herói
+	screen_begin()
+	draw_set_transform(chao, 0.0, Vector2(1.0, 0.45))
+	draw_circle(Vector2.ZERO, p["r"] * 1.2 * k, Color(0, 0, 0, 0.28))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0) * k, ang, int(gtime * p.get("vfx_fps", 20.0))):
+		pass
+	elif p["tex"] != "":
+		var tt: Texture2D = fx.tex(p["tex"])
+		var giro: float = ang if p["spin"] == 0.0 else p["dist"] * 0.03 * p["spin"]
+		var sc: float = p["tsize"] * k / tt.get_size().x
+		draw_set_transform(pos, giro, Vector2(sc, sc))
+		draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	else:
+		draw_line(pos, pos - (frente - pos) * 0.6, pc, p["r"] * 1.2 * k)
+		draw_circle(pos, p["r"] * 1.8 * k, Color(pc.r, pc.g, pc.b, 0.25))
+		draw_circle(pos, p["r"] * 0.8 * k, Color(1, 1, 1, 0.95))
+	world_begin()
+
+
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
@@ -6101,7 +6209,12 @@ func _draw() -> void:
 		UIC.draw_bau(self)
 		UIC.draw_meteoros(self, true)   # aviso no chão
 	for a in areas:
+		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro
+		# (exata ali), não perto do herói; longe dele a aproximação única desviava ~60 px.
+		if render3d and proj3d.is_valid() and not a.has("cb"):
+			chao_local(float(a["x"]), float(a["y"]))
 		draw_area(a)
+	world_begin()
 	if mode in ["ffa", "3x3"] and not render3d:
 		draw_zone()
 	if P.size() > 0:
@@ -6151,6 +6264,9 @@ func _draw() -> void:
 	for p in proj:
 		if p.get("modelo3d", false):
 			continue   # a cena 3D desenha esta como modelo (flechas da Lyra com o pack Synty)
+		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
+			_draw_proj_3d(p)
+			continue
 		var pc: Color = p["col"]
 		var pos := Vector2(p["x"], p["y"] - 10.0)
 		draw_set_transform(Vector2(p["x"], p["y"] + 8.0), 0.0, Vector2(1.0, 0.35))

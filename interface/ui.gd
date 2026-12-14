@@ -220,6 +220,23 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0
 			gem(g, c, gr * 0.45, Color(col, a))
 
 
+## Imagem de perfil da Coleção (nucleo/colecao.gd): arte de carta, retrato de herói escolhido
+## ou, sem nada equipado, o retrato do herói `cls` (como era antes).
+static func avatar(g, icone: String, cls: String, r: Rect2, dim: bool = false) -> void:
+	var COL = load("res://nucleo/colecao.gd")
+	var heroi: String = COL.heroi_icone(icone)
+	var arte: String = COL.arte_icone(icone)
+	if arte == "" or not ResourceLoader.exists(arte):
+		portrait(g, heroi if heroi != "" else cls, r, dim)
+		return
+	var tex: Texture2D = g.ui_tex(arte) if g.has_method("ui_tex") else load(arte)
+	g.draw_rect(r, Color(0.06, 0.05, 0.07))
+	if tex != null:
+		g.draw_texture_rect(tex, r.grow(-2.0), false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
+	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7), false, 1.0)
+	g.draw_rect(r, GOLD.darkened(0.25) if dim else GOLD, false, 1.0)
+
+
 static func pie(g, c: Vector2, r: float, frac: float, col: Color) -> void:
 	if frac <= 0.0:
 		return
@@ -565,6 +582,14 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 		ny = by - 13.0
 	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	if f.emote_t > 0.0 and f.emote != "":
+		# emote da Coleção (tecla T): balão em cima do nome, some sozinho
+		var a := clampf(f.emote_t / 0.4, 0.0, 1.0)
+		var br := Rect2(anchor.x - 26.0, ny - 34.0, 52.0, 22.0)
+		g.draw_rect(br, Color(0.06, 0.05, 0.08, 0.85 * a))
+		g.draw_rect(br, Color(GOLD, a), false, 1.5)
+		g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 5, br.end.y), Vector2(anchor.x + 5, br.end.y), Vector2(anchor.x, br.end.y + 6)]), Color(GOLD, a))
+		text(g, f.emote, Vector2(br.position.x, br.position.y + 16.0), 13, Color(1, 0.95, 0.8, a), HORIZONTAL_ALIGNMENT_CENTER, br.size.x, true)
 
 
 # ---------------------------------------------------------------- estilo "Arena of Ascendants" (dourado, gemas, brasas)

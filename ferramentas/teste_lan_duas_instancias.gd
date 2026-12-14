@@ -73,6 +73,11 @@ func entrar_hub(nome: String) -> void:
 	g.acc_name = nome
 	g.f_name = nome
 	g.go_hub()
+	if papel == "anfitriao":
+		# Coleção: o anfitrião equipa imagem, emote e título; o amigo tem de os ver
+		# (depois de go_hub, que relê o perfil)
+		g.prof["equip"] = {"icone": "ico_heroi_mag", "emote": "emote_gg"}
+		g.acc_title = "Ascendido"
 	g.lan_open = true
 
 
@@ -336,6 +341,11 @@ func amigo_3d() -> bool:
 			var c = cena3d()
 			if c != null and c.sim != null and c.sim.net.in_match:
 				passo("amigo na partida 3D: modo %s, %d lutadores, eu sou %s" % [c.sim.mode, c.sim.P.size(), c.sim.P[0].pname])
+				for o in c.sim.P:
+					if str(o.pname) == "Christopher":
+						passo("Coleção do anfitrião vista pelo amigo na partida: ícone '%s', emote '%s', título '%s'" % [str(o.icone), str(o.emote_eq), str(o.get("title"))])
+						if str(o.icone) != "ico_heroi_mag" or str(o.emote_eq) != "emote_gg":
+							falha("o amigo não recebeu o ícone/emote equipados do anfitrião")
 				snaps_1 = c.sim.net.snaps_rx
 				c.sim.net.force_input = [1.0, 0.3, 300.0, 200.0, true, false]
 				muda("jogando")
@@ -367,6 +377,10 @@ func amigo_3d() -> bool:
 			var m = principal()
 			if m != null and m.net.players.size() >= 2 and m.lan_open:
 				passo("amigo de volta na sala: jogadores %s, modo %s" % [str(m.net.order.map(func(id): return m.net.players[id]["n"])), m.net.lobby_mode])
+				var h: Dictionary = m.net.players[m.net.order[0]]
+				passo("Coleção do anfitrião na sala do amigo: ícone '%s', emote '%s', título '%s'" % [str(h.get("icone", "")), str(h.get("emote", "")), str(h.get("title", ""))])
+				if str(h.get("icone", "")) != "ico_heroi_mag" or str(h.get("title", "")) != "Ascendido":
+					falha("a sala do amigo não mostra o ícone/título do anfitrião")
 				muda("fim")
 			elif t_fase > 60.0:
 				falha("o amigo não recebeu a sala de volta")

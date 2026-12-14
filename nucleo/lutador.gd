@@ -9,6 +9,10 @@ var cls := "war"               # classe do herói (chave em herois/herois.gd e d
 var bot := false               # controlado pela IA
 var pname := "Jogador"         # nome mostrado em cima do herói
 var title := ""                # título escolhido (aparece embaixo do nome)
+var icone := ""                # imagem de perfil equipada na Coleção (placar e sala)
+var emote_eq := ""             # emote equipado na Coleção (tecla T na partida)
+var emote := ""                # texto do emote tocando agora (balão em cima do nome)
+var emote_t := 0.0             # segundos que o balão do emote ainda fica
 var team := 0                  # time (0 ou 1; no todos contra todos cada um tem o seu)
 var slot := 0                  # posição na lista de jogadores do time
 

@@ -4,6 +4,28 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (build-68)
+
+- Conquistas na Ascensão 3D: a partida conta `ascensao_partidas` e `ascensao_vitorias`,
+  "Impecável" funciona no FFA, e os avisos de título/nível/missão voltam para o hub junto com a
+  partida (`jogo_base.resultado_partida`). Novas: Ascendido, Coroa de Pedraluz, Peregrino da Ascensão.
+- Títulos para quem não tinha: maestria do Vesper (níveis 2 a 7) e conquistas de 100 abates e
+  50 vitórias para Brom e Vesper.
+- Alinhamento das skills em perspetiva: o desenho 2D (tiros, áreas, telegrafias) é linearizado
+  em volta do herói seguido (antes era no canto do mapa); tiros voam à altura do peito com
+  sombra no chão; cada área é desenhada com a perspetiva do seu próprio centro. F4 liga o debug
+  de hitbox, origem do tiro e eixo do modelo. Medido nos 6 heróis em 8 direções e no dash.
+- Aba COLEÇÃO: títulos, imagens de perfil (6 retratos + 83 artes de cartas), emotes (tecla T),
+  itens do Mercado; skins e molduras com a estrutura pronta, sem itens ainda. Equipar grava no
+  perfil e aparece para os outros na sala, na partida e no placar (rede `aoa-lan-7`).
+- LOJA com rotação diária (4) e semanal (2) por data, títulos e imagens de perfil, raridade e
+  preço em ouro do jogo; o Mercado antigo continua na mesma aba.
+- Ouro por partida no Caos e na Ascensão (`docs/ECONOMIA.md`): participação, vitória/top 3,
+  abates, assistências e tempo, teto de 140, anti-farm e pagamento único por partida;
+  painel "OURO DA PARTIDA" no fim com atalhos para a Loja e a Coleção.
+- Integrada a tela pós-partida (estatísticas, MVP, prémios) que chegou na `main`: a coluna de
+  ouro dela usa a mesma tabela do Caos/Ascensão; o painel de ouro abre no hub ao sair dela.
+
 ## 2026-12-14 (build-65)
 
 - Setinha de direção centrada de volta (patch do Muse, `setinha-centralizada.patch`), com o

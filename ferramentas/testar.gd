@@ -75,6 +75,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_visual_3d.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_kaykit_herois.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_ue_fonte.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_colecao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_camera_fog.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_movimentacao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_zona_circular.gd").rodar(sim))
@@ -496,7 +497,7 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	if str(sim.net.VERSION) != "aoa-lan-7":
-		problems.append("Rede: VERSION deveria ser aoa-lan-7 (resultado final por partida)")
+		problems.append("Rede: VERSION deveria ser aoa-lan-7 (resultado final por partida, Coleção e ouro validado no anfitrião)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

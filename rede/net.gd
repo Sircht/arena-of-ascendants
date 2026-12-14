@@ -9,11 +9,12 @@ extends Node
 # Porta UDP 7777 (o Windows pode pedir para liberar no firewall na primeira vez: aceite em "redes privadas").
 # Modos em rede: 1x1, 3x3 e CAOS 1v1 (Modo Caos com cartas, zona e rounds, só os dois jogadores, sem bots). Ao terminar, cada PC grava a partida (XP, ouro, materiais) na própria conta.
 
+const COL := preload("res://nucleo/colecao.gd")
 const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-7"  # resultado final autoritativo por partida
+const VERSION := "aoa-lan-7"   # aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -185,7 +186,47 @@ func my_info() -> Dictionary:
 	var lv := 1
 	if g.accounts != null and g.acc_name != "":
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
-	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else ""}
+	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else "",
+		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", ""))}
+
+
+# Coleção: só passa id que existe (imagem de perfil ou emote); o resto vira "" (nada inventado pela rede)
+static func visual_valido(info: Dictionary) -> Dictionary:
+	var ic := str(info.get("icone", "")).substr(0, 48)
+	if ic != "" and COL.item(ic).is_empty():
+		ic = ""
+	var em := str(info.get("emote", "")).substr(0, 24)
+	if em != "" and COL.texto_emote(em) == "":
+		em = ""
+	return {"icone": ic, "emote": em}
+
+
+# Coleção: o convidado trocou imagem, emote ou título com a sala aberta
+@rpc("any_peer", "call_remote", "reliable")
+func c_visual(info: Dictionary) -> void:
+	if role != "host":
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if not players.has(id):
+		return
+	var v := visual_valido(info)
+	players[id]["icone"] = v["icone"]
+	players[id]["emote"] = v["emote"]
+	players[id]["title"] = VAL.limpar_texto(info.get("title", ""), 40)
+	send_lobby()
+
+
+## Chamado pela aba Coleção depois de equipar: atualiza a sala (anfitrião ou convidado).
+func avisar_visual() -> void:
+	if role == "host" and players.has(1):
+		var v := visual_valido(my_info())
+		players[1]["icone"] = v["icone"]
+		players[1]["emote"] = v["emote"]
+		players[1]["title"] = g.acc_title
+		send_lobby()
+	elif role == "client":
+		c_visual.rpc_id(1, my_info())
 
 
 # IPs desta máquina que os amigos podem usar
@@ -303,7 +344,9 @@ func c_hello(info: Dictionary) -> void:
 	var lv_in = info.get("lv", 1)
 	var lv := clampi(int(lv_in), 1, 999) if typeof(lv_in) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(lv_in)) else 1
 	var t0 := order.filter(func(p): return int(players[p]["team"]) == 0).size()
-	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc, "guild": VAL.limpar_texto(info.get("guild", ""), 24)}
+	var vis := visual_valido(info)
+	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc, "guild": VAL.limpar_texto(info.get("guild", ""), 24),
+		"icone": vis["icone"], "emote": vis["emote"]}
 	order.append(id)
 	add_chat("", "%s entrou na sala." % n)
 	g.sfx.play("lockin", -6.0)
@@ -515,9 +558,9 @@ func start() -> String:
 		if ascensao:
 			# todos contra todos: cada lutador é o seu time (mesma regra do Modo Caos contra bots)
 			var i := roster.size()
-			roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": i, "slot": i, "pocao": p.get("pocao", "cura")})
+			roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": i, "slot": i, "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", "")})
 			continue
-		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura")})
+		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", "")})
 		slots[tm] += 1
 	if ascensao:
 		var nomes: Array = BOT_NAMES.duplicate()
@@ -579,6 +622,8 @@ func build_fighters() -> Array:
 		m.pname = e["n"]
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
+		m.icone = str(e.get("icone", ""))
+		m.emote_eq = str(e.get("emote", ""))
 		m.peer = 0 if e["peer"] <= 1 else int(e["peer"])
 		m.bot = e["peer"] == 0
 		out.append(m)
@@ -612,8 +657,12 @@ func host_finish(left: bool) -> void:
 			else:
 				sc = [g.score[t], g.score[1 - t]]
 				won = left or sc[0] > sc[1]
-			h_end.rpc_id(m.peer, {"won":won, "score":sc, "left":left,
-				"gid":partida_id, "resultado":{} if left else g.boletim.final})
+			# ouro do convidado: o anfitrião manda os números e a id da partida (pagamento único)
+			var val := {"k": int(m.kills), "a": int(m.assists), "dmg": int(m.dmg_done), "win": won,
+				"rank": g.ffa_rank(m) if g.mode == "ffa" else 0, "dur": int(g.gtime - g.match_t0)}
+			h_end.rpc_id(m.peer, {"won": won, "score": sc, "left": left,
+				"gid": partida_id, "resultado": {} if left else g.boletim.final,
+				"id_partida": "%s:%d" % [g.id_partida, m.peer], "val": val})
 	g.lan_open = true
 	partidas_na_sala += 1
 	send_lobby()
@@ -636,13 +685,15 @@ func c_input(a: Array, n) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_press(k: String) -> void:
-	if role != "host" or not in_match or not k in ["q", "e", "r", "s", "p"]:
+	if role != "host" or not in_match or not k in ["q", "e", "r", "s", "p", "t"]:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not VAL.pode_apertar(_press_rate, id, Time.get_ticks_msec() / 1000.0):
 		return
 	for m in g.P:
-		if m.peer == id and m.hp > 0.0:
+		if m.peer == id and k == "t":
+			g.tocar_emote(m)   # emote: só visual, vale até caído
+		elif m.peer == id and m.hp > 0.0:
 			g.queue_press(m, k)
 
 
@@ -845,6 +896,8 @@ func _make_fighters() -> void:
 		m.pname = e["n"]
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
+		m.icone = str(e.get("icone", ""))
+		m.emote_eq = str(e.get("emote", ""))
 		_host_order.append(m)
 	var P: Array = [_host_order[my_idx]]
 	for i in range(_host_order.size()):
@@ -1151,6 +1204,8 @@ func h_end(d: Dictionary) -> void:
 	in_match = false
 	var won: bool = d["won"]
 	var sc: Array = d["score"]
+	g.id_partida = str(d.get("id_partida", g.id_partida))
+	g.ouro_val = d.get("val", {})
 	if d.get("left", false):
 		g.res_text = "O anfitrião saiu da partida. Vitória sua!"
 	elif g.mode == "ffa":

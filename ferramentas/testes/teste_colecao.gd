@@ -1,0 +1,187 @@
+extends RefCounted
+# Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd), sem tela:
+# rotação diária e semanal (determinística, sem repetir), raridade e preço, compra com e sem
+# saldo, compra repetida, persistência numa conta de teste, equipar pela Coleção, título comprado
+# na lista de títulos, cálculo do ouro (vitória, derrota, abates, assistências, tempo, tetos,
+# anti-farm) e pagamento único da mesma partida. Devolve a lista de problemas.
+
+const COL := preload("res://nucleo/colecao.gd")
+const PRG := preload("res://nucleo/progress.gd")
+const ACC := preload("res://nucleo/accounts.gd")
+const ARQ := "user://teste_colecao_contas.cfg"
+
+
+static func rodar(_sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Coleção/Loja: " + s)
+	COL.recarregar()
+
+	# 1) rotação: mesma data = mesma vitrine; sem itens repetidos; raridades certas; muda com o dia
+	var a := COL.loja("2026-12-14")
+	var b := COL.loja("2026-12-14")
+	if a["diaria"] != b["diaria"] or a["semanal"] != b["semanal"]:
+		falha.call("a mesma data deu vitrines diferentes")
+	var todos: Array = a["diaria"] + a["semanal"]
+	for id in todos:
+		if todos.count(id) > 1:
+			falha.call("item repetido na mesma vitrine: " + str(id))
+	if a["diaria"].size() != 4 or a["semanal"].size() != 2:
+		falha.call("vitrine com tamanho errado: %d diária, %d semanal" % [a["diaria"].size(), a["semanal"].size()])
+	for id in a["diaria"]:
+		if not str(COL.item(id)["raridade"]) in ["comum", "raro"]:
+			falha.call("diária com raridade fora de comum/raro: " + str(id))
+	for id in a["semanal"]:
+		if not str(COL.item(id)["raridade"]) in ["epico", "lendario"]:
+			falha.call("semanal com raridade fora de épico/lendário: " + str(id))
+	var dias_diferentes := 0
+	for d in ["2026-12-15", "2026-12-16", "2026-12-17"]:
+		if COL.loja(d)["diaria"] != a["diaria"]:
+			dias_diferentes += 1
+	if dias_diferentes < 2:
+		falha.call("a vitrine do dia quase não muda entre dias")
+	# semana: segunda 14/12 a domingo 20/12 iguais; segunda 21/12 nova
+	if COL.loja("2026-12-20")["semanal"] != a["semanal"]:
+		falha.call("a vitrine semanal mudou dentro da mesma semana")
+	if COL.semana_de("2026-12-21") != COL.semana_de("2026-12-14") + 1 or COL.semana_de("2026-12-20") != COL.semana_de("2026-12-14"):
+		falha.call("semana não começa na segunda-feira")
+	print("   loja 14/12: diária %s, semanal %s" % [str(a["diaria"]), str(a["semanal"])])
+
+	# 2) preço por raridade e vitrine só com título e imagem
+	for it in COL.catalogo():
+		if int(it["preco"]) != int(COL.raridade(str(it["raridade"]))["preco"]):
+			falha.call("preço de %s não bate com a raridade" % it["id"])
+		if not it["tipo"] in ["titulo", "icone"]:
+			falha.call("item de tipo inesperado na loja: " + str(it["id"]))
+
+	# 3) compra: sem saldo bloqueia, com saldo debita, repetida não cobra, fora da vitrine não vende
+	var p := {"gold": 0, "equip": {}}
+	var alvo := str(a["diaria"][0])
+	var preco := int(COL.item(alvo)["preco"])
+	var r := COL.comprar(p, alvo, "2026-12-14")
+	if r["ok"] or int(p["gold"]) != 0 or not "insuficiente" in str(r["msg"]):
+		falha.call("comprou sem saldo ou sem mensagem clara (%s)" % str(r))
+	p["gold"] = preco + 50
+	r = COL.comprar(p, alvo, "2026-12-14")
+	if not r["ok"] or int(p["gold"]) != 50 or not COL.possui(p, alvo):
+		falha.call("compra com saldo não debitou/desbloqueou (%s, saldo %d)" % [str(r), int(p["gold"])])
+	p["gold"] = 10000
+	r = COL.comprar(p, alvo, "2026-12-14")
+	if r["ok"] or int(p["gold"]) != 10000:
+		falha.call("compra repetida cobrou de novo")
+	var fora := ""
+	for it in COL.catalogo():
+		if not it["id"] in todos:
+			fora = it["id"]
+			break
+	if COL.comprar(p, fora, "2026-12-14")["ok"]:
+		falha.call("vendeu item que não está na vitrine")
+
+	# 4) persistência numa conta de teste + equipar pela Coleção
+	if FileAccess.file_exists(ARQ):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQ))
+	var acc = ACC.new(ARQ)
+	acc.register("ColecaoT", "senha12345", "senha12345")
+	var pr: Dictionary = acc.get_profile("ColecaoT")
+	pr["gold"] = 5000
+	var titulo_loja := ""
+	var icone_loja := ""
+	for id in todos:
+		if COL.comprar(pr, id, "2026-12-14")["ok"]:
+			if COL.item(id)["tipo"] == "titulo" and titulo_loja == "":
+				titulo_loja = str(COL.item(id)["nome"])
+			if COL.item(id)["tipo"] == "icone" and icone_loja == "":
+				icone_loja = id
+	var icones := COL.itens(pr, "icones", "ColecaoT", {}, "")
+	var it_ic: Dictionary = icones.filter(func(x): return x["id"] == icone_loja)[0] if icone_loja != "" else {}
+	if not it_ic.is_empty():
+		COL.equipar(pr, "icones", it_ic, "")
+	var em: Dictionary = COL.itens(pr, "emotes", "ColecaoT", {}, "")[0]
+	COL.equipar(pr, "emotes", em, "")
+	acc.save_profile("ColecaoT", pr)
+	var acc2 = ACC.new(ARQ)
+	var pr2: Dictionary = acc2.get_profile("ColecaoT")
+	if int(pr2.get("gold", 0)) != int(pr["gold"]):
+		falha.call("saldo não ficou guardado (%d != %d)" % [int(pr2.get("gold", 0)), int(pr["gold"])])
+	for id in todos:
+		if COL.possui(pr, id) and not COL.possui(pr2, id):
+			falha.call("compra %s sumiu ao recarregar a conta" % id)
+	if icone_loja != "" and COL.visual(pr2)["icone"] != icone_loja:
+		falha.call("imagem de perfil equipada não ficou guardada")
+	if COL.visual(pr2)["emote"] != str(em["id"]):
+		falha.call("emote equipado não ficou guardado")
+	if titulo_loja != "":
+		if not titulo_loja in PRG.titles(pr2, "ColecaoT", {}):
+			falha.call("título comprado não entrou na lista de títulos")
+		var tits := COL.itens(pr2, "titulos", "ColecaoT", {}, "")
+		var t_it: Array = tits.filter(func(x): return x["nome"] == titulo_loja)
+		if t_it.size() != 1:
+			falha.call("título comprado aparece %d vezes na Coleção" % t_it.size())
+		else:
+			var eqt := COL.equipar(pr2, "titulos", t_it[0], "")
+			if str(eqt.get("titulo", "")) != titulo_loja:
+				falha.call("equipar título comprado não devolveu o título")
+	var bloqueado: Array = COL.itens(pr2, "icones", "ColecaoT", {}, "").filter(func(x): return not x["tem"])
+	if not bloqueado.is_empty() and COL.equipar(pr2, "icones", bloqueado[0], "")["ok"]:
+		falha.call("equipou imagem bloqueada")
+	for cat in ["skins", "molduras"]:
+		if not COL.itens(pr2, cat, "ColecaoT", {}, "").is_empty():
+			falha.call("%s tem itens, mas não há conteúdo real para eles" % cat)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQ))
+
+	# 5) ouro por partida: vitória, derrota, abates, assistências, tempo e tetos
+	var base := {"win": false, "left": false, "k": 0, "a": 0, "dur": 300, "dmg": 500, "rank": 4}
+	var perda: int = COL.ouro_partida(base, {}, "2026-12-14")["total"]
+	var vit: Dictionary = base.duplicate()
+	vit["win"] = true
+	vit["rank"] = 1
+	var ganho: int = COL.ouro_partida(vit, {}, "2026-12-14")["total"]
+	if ganho - perda != 40:
+		falha.call("vitória deveria valer +40 (deu %d)" % (ganho - perda))
+	var k3: Dictionary = base.duplicate()
+	k3["k"] = 3
+	k3["a"] = 2
+	if int(COL.ouro_partida(k3, {}, "2026-12-14")["total"]) - perda != 3 * 4 + 2 * 2:
+		falha.call("abates/assistências com valor errado")
+	var curta: Dictionary = base.duplicate()
+	curta["dur"] = 75
+	var c_det := COL.ouro_partida(curta, {}, "2026-12-14")
+	if int(c_det["total"]) >= perda:
+		falha.call("partida curta pagou igual a uma inteira")
+	var monstro := {"win": true, "left": false, "k": 99, "a": 99, "dur": 3600, "dmg": 99999, "rank": 1}
+	if int(COL.ouro_partida(monstro, {}, "2026-12-14")["total"]) != int(COL.cfg()["ouro_partida"]["teto_partida"]):
+		falha.call("teto por partida não segurou")
+	var afk := {"win": false, "left": false, "k": 0, "a": 0, "dur": 300, "dmg": 0, "rank": 4}
+	if int(COL.ouro_partida(afk, {}, "2026-12-14")["total"]) != 0:
+		falha.call("AFK recebeu ouro")
+	var desist: Dictionary = vit.duplicate()
+	desist["left"] = true
+	if int(COL.ouro_partida(desist, {}, "2026-12-14")["total"]) != 0:
+		falha.call("desistência recebeu ouro")
+	if int(COL.ouro_partida({"win": true, "k": 5, "a": 2, "dur": 20, "dmg": 100, "rank": 1}, {}, "2026-12-14")["total"]) != 0:
+		falha.call("partida de 20 s pagou ouro")
+	# rendimento decrescente no dia
+	var cansado := {"ouro_dia": {"data": "2026-12-14", "n": 15}}
+	var exausto := {"ouro_dia": {"data": "2026-12-14", "n": 40}}
+	var g_normal: int = COL.ouro_partida(vit, {}, "2026-12-14")["total"]
+	var g_cansado: int = COL.ouro_partida(vit, cansado, "2026-12-14")["total"]
+	var g_exausto: int = COL.ouro_partida(vit, exausto, "2026-12-14")["total"]
+	if not (g_cansado < g_normal and g_exausto < g_cansado):
+		falha.call("rendimento decrescente não caiu (%d, %d, %d)" % [g_normal, g_cansado, g_exausto])
+	if int(COL.ouro_partida(vit, {"ouro_dia": {"data": "2026-12-13", "n": 99}}, "2026-12-14")["total"]) != g_normal:
+		falha.call("o limite do dia não zerou no dia seguinte")
+
+	# 6) pagamento único: mesma id_partida não paga de novo
+	var conta := {"gold": 100}
+	var rec: Dictionary = vit.duplicate()
+	rec["id_partida"] = "teste-123"
+	var p1 := COL.pagar_partida(conta, rec, "2026-12-14")
+	var depois1 := int(conta["gold"])
+	var p2 := COL.pagar_partida(conta, rec, "2026-12-14")
+	if int(p1["total"]) <= 0 or depois1 != 100 + int(p1["total"]):
+		falha.call("primeiro pagamento errado")
+	if int(p2["total"]) != 0 or int(conta["gold"]) != depois1:
+		falha.call("a mesma partida pagou duas vezes")
+	if int(conta.get("ouro_dia", {}).get("n", 0)) != 1:
+		falha.call("o contador do dia contou a partida repetida")
+	print("   ouro: derrota %d, vitória %d, cansado %d, exausto %d, teto %d" % [perda, ganho, g_cansado, g_exausto, int(COL.cfg()["ouro_partida"]["teto_partida"])])
+	return problemas

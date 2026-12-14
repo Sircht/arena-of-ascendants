@@ -286,8 +286,11 @@ static func draw_room(g, mp: Vector2) -> void:
 			g.draw_rect(r, Color(0.1, 0.09, 0.12, 0.95) if not r.has_point(mp) else Color(0.14, 0.12, 0.16, 0.95))
 			g.draw_rect(r, TEAM_COL[team] if mine else Color(0.32, 0.28, 0.26), false, 1.5)
 			UI.portrait(g, p["cls"], Rect2(r.position.x + 4.0, r.position.y + 4.0, 40.0, 40.0))
+			if str(p.get("icone", "")) != "":
+				# imagem de perfil da Coleção no canto do retrato do herói
+				UI.avatar(g, str(p["icone"]), p["cls"], Rect2(r.position.x + 28.0, r.position.y + 28.0, 20.0, 20.0))
 			UI.text(g, str(p["n"]) + ("  (você)" if mine else "") + ("  ★" if id == 1 else ""), Vector2(r.position.x + 52.0, r.position.y + 20.0), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 170.0, true)
-			UI.text(g, "%s  ·  nv %d" % [str(g.BAL.get(p["cls"], {}).get("heroi", p["cls"])), int(p.get("lv", 1))], Vector2(r.position.x + 52.0, r.position.y + 38.0), 11, DIM)
+			UI.text(g, "%s  ·  nv %d" % [str(g.BAL.get(p["cls"], {}).get("heroi", p["cls"])), int(p.get("lv", 1))] + (("  ·  <%s>" % str(p["title"])) if str(p.get("title", "")) != "" else ""), Vector2(r.position.x + 52.0, r.position.y + 38.0), 11, DIM)
 			if mine:
 				g.UIH.UICITY.button(g, arrow_rect(r, -1), "<", mp)
 				g.UIH.UICITY.button(g, arrow_rect(r, 1), ">", mp)

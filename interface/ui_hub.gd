@@ -11,8 +11,9 @@ const PRG := preload("res://nucleo/progress.gd")
 const UIHE := preload("res://interface/ui_heroes.gd")
 const UICITY := preload("res://interface/ui_city.gd")
 # a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
-const TABS := ["jogar", "herois", "missoes", "loja", "config", "perfil", "conquistas", "cidade"]
-const TAB_NAMES := ["JOGAR", "HERÓIS", "MISSÕES", "LOJA", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
+const TABS := ["jogar", "herois", "missoes", "loja", "colecao", "config", "perfil", "conquistas", "cidade"]
+const TAB_NAMES := ["JOGAR", "HERÓIS", "MISSÕES", "LOJA", "COLEÇÃO", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
+const UICOL := preload("res://interface/ui_colecao.gd")   # COLEÇÃO, LOJA rotativa e painel de ouro
 # CIDADE DESLIGADA por enquanto (pedido do Christopher): a aba some e a tecla 5 não abre.
 # O código da cidade continua todo aqui; para voltar, troque para true.
 const CIDADE_LIGADA := false
@@ -25,10 +26,10 @@ const LOSS := Color(0.95, 0.38, 0.35)
 # ---------------------------------------------------------------- áreas clicáveis
 # abas que aparecem no hub (sem a cidade quando ela está desligada)
 static func tabs() -> Array:
-	return ["jogar", "herois", "missoes", "loja", "config"]
+	return ["jogar", "herois", "missoes", "loja", "colecao", "config"]
 
 static func tab_rect(i: int) -> Rect2:
-	return Rect2(190.0 + i * 100.0, 18.0, 94.0, 34.0)
+	return Rect2(184.0 + i * 84.0, 18.0, 80.0, 34.0)
 
 static func logout_rect() -> Rect2:
 	return Rect2(870.0, 62.0, 76.0, 20.0)
@@ -94,6 +95,8 @@ static func toast(g, s: String) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	if UICOL.click_painel_ouro(g, mp):
+		return
 	for i in range(tabs().size()):
 		if tab_rect(i).has_point(mp):
 			set_tab(g, tabs()[i])
@@ -115,7 +118,11 @@ static func click(g, mp: Vector2) -> void:
 		UIHE.click(g, mp)
 		return
 	if g.hub_tab == "loja":
-		UICITY.shop_click(g, mp)
+		if not UICOL.click_loja(g, mp):
+			UICITY.shop_click(g, mp)
+		return
+	if g.hub_tab == "colecao":
+		UICOL.click_colecao(g, mp)
 		return
 	if g.hub_tab == "missoes":
 		if Rect2(620, 500, 220, 44).has_point(mp):
@@ -380,13 +387,16 @@ static func draw(g) -> void:
 	elif g.hub_tab == "missoes":
 		draw_missions_tab(g, mp)
 	elif g.hub_tab == "loja":
-		draw_loja(g, mp)
+		UICOL.draw_loja(g, mp)
+	elif g.hub_tab == "colecao":
+		UICOL.draw_colecao(g, mp)
 	elif g.hub_tab == "config":
 		draw_config(g, mp)
 	elif g.hub_tab == "perfil":
 		draw_profile(g, mp)
 	else:
 		draw_achievements(g, mp)
+	UICOL.draw_painel_ouro(g, mp)
 	if g.hub_msg_t > 0.0:
 		var a := minf(1.0, g.hub_msg_t * 2.0)
 		g.draw_rect(Rect2(280, 560, 400, 30), Color(0, 0, 0, 0.8 * a))
@@ -395,7 +405,7 @@ static func draw(g) -> void:
 		var k := SPL.back_out((3.0 - g.lvl_up_t) / 0.4)
 		var a := minf(1.0, g.lvl_up_t)
 		g.draw_rect(Rect2(0, 230, 960, 110), Color(0, 0, 0, 0.6 * a))
-		UI.text(g, "NÍVEL %d!" % g.lvl_up, Vector2(0, 300), int(64 * k), Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(g, "NÍVEL %d!" % g.lvl_up, Vector2(0, 300), maxi(1, int(64 * k)), Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 		UI.text(g, "Você subiu de nível", Vector2(0, 328), 14, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	elif g.unlock_t > 0.0 and not g.unlocks.is_empty():
 		var a := minf(1.0, g.unlock_t * 2.0)
@@ -410,7 +420,7 @@ static func draw(g) -> void:
 
 static func account_chip(g, fav: String, mp: Vector2) -> void:
 	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
-	portrait(g, fav, Rect2(706, 14, 44, 44))
+	UI.avatar(g, str(g.prof.get("equip", {}).get("icone", "")), fav, Rect2(706, 14, 44, 44))
 	g.draw_rect(Rect2(690, 44, 26, 16), GOLD)
 	UI.text(g, str(lv[0]), Vector2(690, 57), 12, INK, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
 	UI.text(g, g.acc_name, Vector2(758, 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 120.0, true)
@@ -611,7 +621,7 @@ static func draw_config(g, mp: Vector2) -> void:
 	var x0 := CFG_PERFIL.position.x + 16.0
 	var y0 := CFG_PERFIL.position.y
 	UI.text(g, "PERFIL", Vector2(x0, y0 + 26), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	portrait(g, fav_hero(g), Rect2(x0, y0 + 40, 60, 60))
+	UI.avatar(g, str(p.get("equip", {}).get("icone", "")), fav_hero(g), Rect2(x0, y0 + 40, 60, 60))
 	var lv: Array = g.accounts.level_of(int(p.get("xp", 0))) if g.accounts != null else [1, 0, 1]
 	UI.text(g, g.acc_name, Vector2(x0 + 72, y0 + 60), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 250.0, true)
 	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título", Vector2(x0 + 72, y0 + 78), 11, Color(0.95, 0.85, 0.5))
@@ -686,7 +696,7 @@ static func draw_profile(g, mp: Vector2) -> void:
 	UI.panel_bg(g, L)
 	UI.deco_frame(g, L)
 	var fav := fav_hero(g)
-	portrait(g, fav, Rect2(36, 108, 64, 64))
+	UI.avatar(g, str(g.prof.get("equip", {}).get("icone", "")), fav, Rect2(36, 108, 64, 64))
 	var lv: Array = g.accounts.level_of(int(p.get("xp", 0)))
 	UI.text(g, g.acc_name, Vector2(112, 132), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título", Vector2(112, 150), 11, Color(0.95, 0.85, 0.5))
