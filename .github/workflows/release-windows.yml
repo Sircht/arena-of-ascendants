@@ -97,12 +97,16 @@ jobs:
         run: |
           cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck"
 
+      - name: Gerar manifesto e SHA-256 para o launcher
+        run: python3 launcher/manifest.py build/ArenaOfAscendants-windows.zip "$GITHUB_RUN_NUMBER"
+
       - name: Publicar a Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" build/ArenaOfAscendants-windows.zip \
+            build/ArenaOfAscendants-windows.zip.sha256 build/ArenaOfAscendants-windows.manifest.json \
             --target "${{ github.sha }}" --latest \
             --title "Arena of Ascendants (Windows) #${{ github.run_number }}" \
             --notes "Baixe o ArenaOfAscendants-windows.zip, descompacte numa pasta e abra o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."

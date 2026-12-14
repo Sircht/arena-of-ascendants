@@ -420,6 +420,14 @@ func _ready() -> void:
 	if rem != "":
 		f_name = rem
 		remember_on = true
+	# O launcher só sugere o nome. A autenticação continua nas contas do jogo.
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--launcher-name="):
+			var sugestao := arg.trim_prefix("--launcher-name=")
+			if accounts.check_name(sugestao) == "":
+				f_name = sugestao
+				remember_on = rem != "" and rem.nocasecmp_to(sugestao) == 0
+			break
 	focus = 1 if f_name != "" else 0
 	state = "login"
 	build_text_inputs()

@@ -1,0 +1,45 @@
+name: Launcher Windows (artefatos de teste)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar NSIS 3.11
+        run: choco install nsis --version=3.11 --yes --allow-downgrade --no-progress
+      - name: Compilar e executar a suíte
+        shell: pwsh
+        run: ./launcher/build.ps1
+      - name: Testar instalação por usuário e abertura da janela
+        shell: pwsh
+        run: |
+          $setup = Start-Process .\launcher\bin\Arena-Setup-x64.exe -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode) { throw 'Falha ao instalar' }
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\AscendantsLauncher'
+          $app = Start-Process "$dir\AscendantsLauncher.exe" -PassThru
+          try {
+            if (!$app.WaitForInputIdle(25000)) { throw 'Janela sem resposta' }
+            Start-Sleep -Seconds 3
+            $app.Refresh()
+            if ($app.HasExited -or !$app.MainWindowHandle -or $app.MainWindowTitle -notlike 'Arena of Ascendants*') { throw 'Janela ausente' }
+          } finally {
+            if (!$app.HasExited) {
+              $null = $app.CloseMainWindow()
+              if (!$app.WaitForExit(45000)) { throw 'Falha ao fechar' }
+            }
+          }
+          $un = Start-Process "$dir\Desinstalar-Arena.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($un.ExitCode -or (Test-Path "$dir\AscendantsLauncher.exe")) { throw 'Falha ao desinstalar' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AscendantsLauncher-x64
+          if-no-files-found: error
+          path: |
+            launcher/bin/Arena-Setup-x64.exe
+            launcher/bin/Arena-Portable-x64.zip
+            launcher/bin/AscendantsLauncher.exe
+            launcher/bin/SHA256SUMS.txt

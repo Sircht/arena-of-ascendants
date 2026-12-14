@@ -1,0 +1,10 @@
+/nologo
+/target:exe
+/platform:x64
+/optimize+
+/deterministic+
+/langversion:7.3
+/codepage:65001
+/out:bin/Tests.exe
+/reference:bin/AscendantsLauncher.exe
+tests/Tests.cs tests/Shots.cs

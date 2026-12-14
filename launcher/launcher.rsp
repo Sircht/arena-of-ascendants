@@ -1,0 +1,14 @@
+/nologo
+/target:winexe
+/platform:x64
+/optimize+
+/deterministic+
+/langversion:7.3
+/codepage:65001
+/out:bin/AscendantsLauncher.exe
+/win32icon:../assets/logo/icone.ico
+/resource:../assets/logo/marca_grande.png,marca
+/resource:../assets/logo/icone.png,avatar
+/resource:../assets/mag/splash_rework.jpg,arte
+/resource:../assets/ui/fundo_menu_arena.png,arena
+Program.cs Profile.cs Release.cs Library.cs Window.cs
