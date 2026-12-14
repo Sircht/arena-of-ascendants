@@ -14,6 +14,10 @@ $Asset = "ArenaOfAscendants-windows.zip"
 $Pasta = $PSScriptRoot
 $Exe = Join-Path $Pasta "Arena of Ascendants.exe"
 $ArqVersao = Join-Path $Pasta "versao.txt"
+# Build completa (com os packs licenciados, docs/BUILD_COMPLETA.md) traz edicao.txt = completo:
+# atualiza pelo zip completo da Release quando ele existir, para não perder os packs.
+$ArqEdicao = Join-Path $Pasta "edicao.txt"
+$AssetCompleto = "ArenaOfAscendants-windows-completo.zip"
 
 function Abrir-Jogo {
     if (-not (Test-Path $Exe)) {
@@ -38,6 +42,14 @@ try {
 }
 
 $nova = [string]$rel.tag_name
+if ((Test-Path $ArqEdicao) -and ((Get-Content $ArqEdicao -Raw).Trim() -eq "completo")) {
+    if ($rel.assets | Where-Object { $_.name -eq $AssetCompleto }) {
+        $Asset = $AssetCompleto
+    } else {
+        Write-Host "A $nova ainda nao tem a versao completa. Abrindo a versao instalada."
+        Abrir-Jogo
+    }
+}
 $url = ($rel.assets | Where-Object { $_.name -eq $Asset } | Select-Object -First 1).browser_download_url
 if (-not $nova -or -not $url) { Write-Host "Release sem o $Asset. Abrindo a versao instalada."; Abrir-Jogo }
 if ($nova -eq $local -and (Test-Path $Exe)) { Write-Host "Ja esta na versao mais nova ($nova)."; Abrir-Jogo }
