@@ -124,6 +124,9 @@ func check_scripts(dir: String) -> void:
 	for sub in d.get_directories():
 		if sub.begins_with(".") or sub in ["addons", "test"]:
 			continue
+		# pasta com .gdignore não faz parte do jogo (ex.: launcher/, que é outro projeto Godot)
+		if FileAccess.file_exists(dir.path_join(sub).path_join(".gdignore")):
+			continue
 		check_scripts(dir.path_join(sub))
 
 

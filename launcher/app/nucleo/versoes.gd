@@ -1,0 +1,82 @@
+# Funções puras (sem rede, sem tela): comparar versões, ler o CHANGELOG, formatar números.
+# Têm teste em testes/testar_launcher.gd.
+extends RefCounted
+
+
+## "build-69" -> 69. Sem número -> -1.
+static func numero_build(tag: String) -> int:
+	var rx := RegEx.create_from_string("(\\d+)")
+	var m := rx.search(tag)
+	return int(m.get_string(1)) if m else -1
+
+
+## Precisa baixar? Qualquer diferença de tag conta (a Release mais nova sempre manda).
+static func precisa_atualizar(instalada: String, nova: String) -> bool:
+	if nova.strip_edges() == "":
+		return false
+	return instalada.strip_edges() != nova.strip_edges()
+
+
+## Procura um asset pelo nome na resposta do GitHub (releases/latest).
+static func asset(release: Dictionary, nome: String) -> Dictionary:
+	for a in release.get("assets", []):
+		if a is Dictionary and a.get("name", "") == nome:
+			return a
+	return {}
+
+
+## Lê o CHANGELOG.md: devolve [{titulo, itens: [texto...]}] do mais novo ao mais velho.
+static func ler_changelog(md: String, limite := 6) -> Array:
+	var secoes: Array = []
+	var atual: Dictionary = {}
+	for linha in md.split("\n"):
+		var l := linha.strip_edges(false, true)
+		if l.begins_with("## "):
+			if secoes.size() >= limite:
+				break
+			atual = {"titulo": l.substr(3).strip_edges(), "itens": []}
+			secoes.append(atual)
+		elif atual.is_empty():
+			continue
+		elif l.strip_edges().begins_with("- ") and not l.begins_with("  "):
+			atual["itens"].append(l.strip_edges().substr(2))
+		elif l.strip_edges() != "" and atual["itens"].size() > 0:
+			# continuação do item anterior (linha com recuo)
+			var i: int = atual["itens"].size() - 1
+			atual["itens"][i] += " " + l.strip_edges()
+	return secoes
+
+
+## Markdown simples do CHANGELOG -> BBCode do RichTextLabel (negrito e `código`).
+static func md_para_bbcode(texto: String, cor_codigo: String) -> String:
+	var t := texto.replace("[", "[lb]")
+	t = RegEx.create_from_string("\\*\\*(.+?)\\*\\*").sub(t, "[b]$1[/b]", true)
+	t = RegEx.create_from_string("`(.+?)`").sub(t, "[color=%s]$1[/color]" % cor_codigo, true)
+	return t
+
+
+## 1536000 -> "1,5 MB"
+static func tamanho(bytes: float) -> String:
+	var u := ["B", "KB", "MB", "GB"]
+	var i := 0
+	while bytes >= 1024.0 and i < u.size() - 1:
+		bytes /= 1024.0
+		i += 1
+	var casas := 0 if i == 0 or bytes >= 100.0 else 1
+	return (String.num(bytes, casas) + " " + u[i]).replace(".", ",")
+
+
+static func velocidade(bytes_por_s: float) -> String:
+	return tamanho(bytes_por_s) + "/s"
+
+
+## 125 -> "2 min 5 s"
+static func tempo(segundos: float) -> String:
+	if segundos < 0 or is_inf(segundos) or is_nan(segundos):
+		return "calculando"
+	var s := int(ceil(segundos))
+	if s < 60:
+		return "%d s" % s
+	if s < 3600:
+		return "%d min %d s" % [s / 60, s % 60]
+	return "%d h %d min" % [s / 3600, (s % 3600) / 60]

@@ -58,3 +58,4 @@ ferramentas/godot_path.txt
 # Fica só local (docs/assets-livres-manifesto.md).
 /addons/crisp_juice_fx/
 /Assets/
+launcher/app/config/build.json

@@ -4,6 +4,18 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (Arena Launcher)
+
+- Launcher novo no estilo LoL/Albion (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
+  Release): arte do jogo, notícias com imagem, notas de patch tiradas deste CHANGELOG e um botão
+  JOGAR que vira INSTALAR, ATUALIZAR ou CANCELAR conforme o caso.
+- Download da build nova com barra, MB que faltam, velocidade e tempo restante; atualiza sozinho ao
+  abrir (dá para desligar), escolhe a edição e funciona sem internet com a versão instalada.
+- Verificar e reparar arquivos: cada Release traz um `manifesto.json` com o SHA-256 do .exe e do
+  .pck; arquivo estragado é baixado de novo. O launcher também se atualiza sozinho.
+- Tudo configurável em `launcher/app/config/*.json` (menu, cores, textos, notícias, repositório).
+  Guia em `launcher/LEIA-ME.md`.
+
 ## 2026-12-14 (build-68)
 
 - Conquistas na Ascensão 3D: a partida conta `ascensao_partidas` e `ascensao_vitorias`,
