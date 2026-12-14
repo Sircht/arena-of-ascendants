@@ -105,3 +105,22 @@ Vertical hanging banner texture for a stylized fantasy game, 256x512 (1:2 portra
    Escala e tinta de cada uma estão nessa tabela do código (madeira e bronze repetem a cada ~1,8 m, basalto a
    cada ~5,6 m, folhagem a cada ~2,7 m). Só valem na Arena dos Anéis; o mapa do main não muda. As outras
    substituem o arquivo atual sem mudar código.
+
+## Lote 2 (terreno, copa, arenito e Selo)
+
+Lista, prompts e QC em `/mnt/project-files/texturas/lote-2-texturas-mapa.md` (parte C de
+`lista-completa-texturas.md`). Já ligadas no código, todas opcionais:
+
+| Arquivo | Onde entra | Ligação no código |
+|---|---|---|
+| `grama.png` | chão dos jardins (`,`) | `TEX_TERRENO["grama_kit"]`; sem o arquivo, volta à grama de pixel |
+| `lajes_praca.png` | praças, templo (`.`) e pontes (`=`) | `TEX_TERRENO["lajes_kit"]`; sem o arquivo, volta ao `marmore_ilha` |
+| `caminho_ronda.png` | anel de ronda e caminhos (`:`) | `TEX_TERRENO["ronda_kit"]`; sem o arquivo, volta ao `marmore_ilha` |
+| `rocha_penhasco.png` | saia de rocha da borda da ilha | `TEX_TERRENO["penhasco_kit"]`; sem o arquivo, volta à `pedra_mural_escura` |
+| `agua.png` | canais (`~`) | `TEX_TERRENO["agua_kit"]`; sem o arquivo, cor lisa |
+| `copa_arvore.png` | copa da árvore | `TEX_OPCIONAIS["copa_ilha"]` |
+| `arenito.png` | muros altos, casas, torre, arco | `TEX_OPCIONAIS["arenito"]` |
+| `piso_selo.png` (1024 × 1024, não tileável) | praça do Selo Solar | `TEX_SELO`; sem o arquivo, o selo procedural |
+
+Com textura, a célula do terreno usa a cor "com textura" de `TEX_TERRENO` (quase branca) no lugar
+da cor do kit, porque a cor já vem da imagem.

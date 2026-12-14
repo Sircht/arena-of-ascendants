@@ -21,7 +21,21 @@ const TEX_OPCIONAIS := {
 	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
 	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
 	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
+	"copa_ilha": ["copa_arvore", 0.375, Color(1, 1, 1), 0.0, 0.92],
+	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
 }
+# Lote 2: texturas do terreno (células do layout e saia do penhasco). Sem o arquivo, o material
+# volta ao de antes (reserva) e a célula mantém a cor do kit; com ele, a célula usa a cor
+# "com textura" (quase branca), porque o desenho e a cor já vêm da imagem.
+# material: [arquivo, escala triplanar, material de reserva, cor da célula com textura]
+const TEX_TERRENO := {
+	"lajes_kit": ["lajes_praca", 0.25, "marmore_ilha", Color(0.92, 0.9, 0.86)],
+	"ronda_kit": ["caminho_ronda", 0.3, "marmore_ilha", Color(0.95, 0.93, 0.88)],
+	"grama_kit": ["grama", 0.25, "copa_ilha", Color(1, 1, 1)],
+	"penhasco_kit": ["rocha_penhasco", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
+	"agua_kit": ["agua", 0.25, "", Color(1, 1, 1)],
+}
+const TEX_SELO := "res://assets/arena3d/piso_selo.png"   # lote 2: mosaico do Selo (opcional)
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
 const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
@@ -259,7 +273,7 @@ func _terreno_visual() -> void:
 		_multimesh(por_tipo[c], Vector3(CELULA, 0.12, CELULA), y, str(t.get("mat", "marmore_ilha")),
 			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
 	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
-	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "pedra_mural_escura", Color(0.34, 0.31, 0.33), 0.03)
+	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "penhasco_kit", Color(0.34, 0.31, 0.33), 0.03)
 	# margens de mármore e guardas de ponte: lado de célula que encosta na água
 	var margens: Array = []   # [x, z, l, p]
 	var guardas: Array = []
@@ -301,6 +315,8 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 	bm.size = tam
 	mm.mesh = bm
 	mm.instance_count = celulas.size()
+	if _tem_textura_terreno(mat):
+		cor = TEX_TERRENO[mat][3]
 	for k in range(celulas.size()):
 		var cel: Vector2i = celulas[k]
 		var c := centro_celula(cel.x, cel.y)
@@ -320,6 +336,22 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 
 # selo solar procedural no centro (arte própria, desenhada aqui por código: raios e anéis)
 func _selo_solar() -> void:
+	if ResourceLoader.exists(TEX_SELO):
+		# lote 2: mosaico pintado no lugar do desenho procedural
+		var ms := StandardMaterial3D.new()
+		ms.albedo_texture = load(TEX_SELO)
+		ms.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		ms.roughness = 0.85
+		var ps := MeshInstance3D.new()
+		var pl := PlaneMesh.new()
+		pl.size = Vector2(11.6, 11.6)
+		ps.mesh = pl
+		ps.material_override = ms
+		ps.position = Vector3(zona_centro_m.x, 0.065, zona_centro_m.y)
+		ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(ps)
+		custo_malhas += 1
+		return
 	var n := 192
 	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
 	for y in range(n):
@@ -554,6 +586,14 @@ func _parte(parte: Dictionary, raiz: Node3D) -> Array:
 
 # materiais próprios do kit (o resto vem da Ilha)
 func _mat(kind: String) -> StandardMaterial3D:
+	if TEX_TERRENO.has(kind) and not _mats.has(kind):
+		var tt: Array = TEX_TERRENO[kind]
+		if _tem_textura_terreno(kind):
+			var mt := _mat_textura(tt[0], tt[1], Color(1, 1, 1))
+			mt.next_pass = _zona_superficie()
+			_mats[kind] = mt
+		elif tt[2] != "":
+			return super._mat(tt[2])   # sem o arquivo: material de antes
 	if kind == "agua_kit" and not _mats.has(kind):
 		# água de canal legível de cima: azul-esverdeado médio, contraste claro com a pedra
 		# e com o abismo (que é quase preto); brilho baixo para não virar cor de interface
@@ -566,14 +606,19 @@ func _mat(kind: String) -> StandardMaterial3D:
 		m.emission = Color(0.05, 0.16, 0.22)
 		m.next_pass = _zona_superficie()
 		_mats[kind] = m
-	if TEX_OPCIONAIS.has(kind) and not _mats.has(kind):
+	if TEX_OPCIONAIS.has(kind):
+		# cache próprio ("tex_<material>"): o material liso de reserva (ex.: copa_ilha da grama
+		# sem textura) não pode tapar a versão com textura
+		var ck := "tex_" + kind
 		var t: Array = TEX_OPCIONAIS[kind]
-		if ResourceLoader.exists("res://assets/arena3d/%s.png" % t[0]):
+		if not _mats.has(ck) and ResourceLoader.exists("res://assets/arena3d/%s.png" % t[0]):
 			var mm := _mat_textura(t[0], t[1], t[2])
 			mm.metallic = t[3]
 			mm.roughness = t[4]
 			mm.next_pass = _zona_superficie()
-			_mats[kind] = mm
+			_mats[ck] = mm
+		if _mats.has(ck):
+			return _mats[ck]
 	return super._mat(kind)
 
 
@@ -690,3 +735,8 @@ func tapa(f: Dictionary, pos: Vector2) -> bool:
 
 func fade_kit() -> Array:
 	return _fade_kit
+
+
+# true se a textura do lote 2 desse material de terreno existe em assets/arena3d/
+func _tem_textura_terreno(kind: String) -> bool:
+	return TEX_TERRENO.has(kind) and ResourceLoader.exists("res://assets/arena3d/%s.png" % TEX_TERRENO[kind][0])
