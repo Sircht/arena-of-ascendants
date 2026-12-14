@@ -1,7 +1,9 @@
 ﻿# Launcher simples (PowerShell) do Arena of Ascendants. O principal agora é o instalador
 # (ArenaOfAscendants-Setup.exe) com o launcher gráfico; este fica para quem já usa o .bat.
 # 1) Lê a versão instalada em versao.txt (ex.: build-65).
-# 2) Pergunta ao GitHub qual é a Release mais recente (Sircht/arena-of-ascendants).
+# 2) Pergunta ao GitHub qual é a build mais recente no canal interno do launcher
+#    (pré-release de tag fixa "atualizacao" em Sircht/arena-of-ascendants; a Release
+#    pública mais nova só traz o instalador para o jogador e serve de reserva).
 # 3) Se houver uma mais nova, baixa o ArenaOfAscendants-windows.zip e troca os ficheiros da pasta.
 # 4) Abre "Arena of Ascendants.exe".
 # Sem internet, ou se o GitHub não responder, abre direto o jogo instalado.
@@ -34,15 +36,33 @@ if (Test-Path $ArqVersao) { $local = (Get-Content $ArqVersao -Raw).Trim() }
 Write-Host "Arena of Ascendants - versao instalada: $(if ($local) { $local } else { 'desconhecida' })"
 if ($SoAbrir) { Abrir-Jogo }
 
+$Cabecalhos = @{ "User-Agent" = "ArenaLauncher"; "Accept" = "application/vnd.github+json" }
+$rel = $null
+$nova = ""
 try {
-    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" `
-        -Headers @{ "User-Agent" = "ArenaLauncher"; "Accept" = "application/vnd.github+json" } -TimeoutSec 15
+    # Canal interno: tag fixa, a build de verdade vem do atualizacao.json dela.
+    $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/tags/atualizacao" `
+        -Headers $Cabecalhos -TimeoutSec 15
+    $urlAtualizacao = ($rel.assets | Where-Object { $_.name -eq "atualizacao.json" } | Select-Object -First 1).browser_download_url
+    if ($urlAtualizacao) {
+        $dados = Invoke-RestMethod -Uri $urlAtualizacao -Headers $Cabecalhos -TimeoutSec 15
+        $nova = [string]$dados.build
+    }
+    if (-not $nova) { $rel = $null }
 } catch {
-    Write-Host "Sem resposta do GitHub ($($_.Exception.Message)). Abrindo a versao instalada."
-    Abrir-Jogo
+    $rel = $null
 }
-
-$nova = [string]$rel.tag_name
+if (-not $rel) {
+    try {
+        # Reserva (transição): a Release pública mais nova, como antes.
+        $rel = Invoke-RestMethod -Uri "https://api.github.com/repos/$Repo/releases/latest" `
+            -Headers $Cabecalhos -TimeoutSec 15
+        $nova = [string]$rel.tag_name
+    } catch {
+        Write-Host "Sem resposta do GitHub ($($_.Exception.Message)). Abrindo a versao instalada."
+        Abrir-Jogo
+    }
+}
 if ((Test-Path $ArqEdicao) -and ((Get-Content $ArqEdicao -Raw).Trim() -eq "completo")) {
     if ($rel.assets | Where-Object { $_.name -eq $AssetCompleto }) {
         $Asset = $AssetCompleto

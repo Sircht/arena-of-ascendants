@@ -12,8 +12,11 @@
 	},
 
 	"github": {
+		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. O launcher busca jogo, manifesto e a si mesmo na pré-release interna de tag fixa abaixo (atualizacao.json diz qual build ela carrega). Se ela não responder, ele tenta a Release pública mais nova, como antes.",
 		"repositorio": "Sircht/arena-of-ascendants",
 		"api": "https://api.github.com",
+		"tag_atualizacao": "atualizacao",
+		"asset_atualizacao": "atualizacao.json",
 		"asset_manifesto": "manifesto.json"
 	},
 
