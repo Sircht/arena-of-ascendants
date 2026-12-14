@@ -98,14 +98,20 @@ jobs:
           # launcher (launcher/LEIA-ME.md) e a versão que ele compara com a Release mais nova
           echo "build-${{ github.run_number }}" > build/windows/versao.txt
           cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena.bat" build/windows/
-          cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt arena_launcher.ps1 "Iniciar Arena.bat"
+          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt arena_launcher.ps1 "Iniciar Arena.bat")
+          # Launcher portátil (asset próprio da Release): pasta vazia + Iniciar Arena.bat = instala,
+          # atualiza e abre o jogo. Os mesmos dois ficheiros de launcher/, sem cópia nova.
+          pwsh -NoProfile -Command '$e=$null; [System.Management.Automation.Language.Parser]::ParseFile("launcher/arena_launcher.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e; exit 1 }'
+          mkdir -p build/launcher && cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena.bat" build/launcher/
+          cp launcher/LEIA-ME.md build/launcher/LEIA-ME.txt
+          (cd build/launcher && zip -9 ../ArenaLauncher-portatil.zip arena_launcher.ps1 "Iniciar Arena.bat" LEIA-ME.txt)
 
       - name: Publicar a Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" build/ArenaOfAscendants-windows.zip \
+          gh release create "$TAG" build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
             --target "${{ github.sha }}" --latest \
             --title "Arena of Ascendants (Windows) #${{ github.run_number }}" \
-            --notes "Baixe o ArenaOfAscendants-windows.zip, descompacte numa pasta e abra o Iniciar Arena.bat (atualiza sozinho para a build mais nova) ou o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."
+            --notes "Launcher portátil: baixe o ArenaLauncher-portatil.zip (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaLauncher-portatil.zip), descompacte numa pasta vazia e abra o Iniciar Arena.bat: ele instala, atualiza para a build mais nova e abre o jogo. Ou baixe o ArenaOfAscendants-windows.zip, descompacte e abra o Iniciar Arena.bat ou o Arena of Ascendants.exe (o .pck fica na mesma pasta). Feito do main em ${GITHUB_SHA::7}."
