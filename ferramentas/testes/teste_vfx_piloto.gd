@@ -75,5 +75,10 @@ static func rodar(sim) -> Array:
 		problemas.append("HUD Flow: falta engrenagem_flow.png")
 	if not ResourceLoader.exists("res://shaders/vfx_mascara_idade.gdshader"):
 		problemas.append("VFX piloto: falta shader de máscara e idade")
+	# quadradão branco de 14/12: flipbook niagara_p0 é fundo preto opaco, alfa 1 em
+	# tudo. A máscara do shader tem que ser alfa vezes brilho, nunca o maior dos dois.
+	var fonte_shader := FileAccess.get_file_as_string("res://shaders/vfx_mascara_idade.gdshader")
+	if fonte_shader.contains("max(tex.a, lum)"):
+		problemas.append("VFX piloto: shader voltou ao max(alfa, brilho), quadradão branco")
 	sim.fx.vfx3d_fila = fila_antes
 	return problemas

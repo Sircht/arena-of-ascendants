@@ -30,7 +30,10 @@ void fragment() {
 	}
 	vec4 tex = texture(mascara, uv);
 	float lum = max(max(tex.r, tex.g), tex.b);
-	float m = max(tex.a, lum);
+	// Multiplica, nunca max: flipbook em fundo preto opaco (niagara_p0) tem alfa 1
+	// em tudo e a forma mora no brilho. Com max, o quad inteiro virava quadradão
+	// branco aditivo. Com produto, máscara branca com alfa e fundo preto funcionam.
+	float m = tex.a * lum;
 	// Forma grande e limpa: corta a lama realista e mantém borda legível.
 	m = smoothstep(0.08, 0.62, m);
 	float frente = mix(0.25, 1.2, idade);

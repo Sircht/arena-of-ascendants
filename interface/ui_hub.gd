@@ -26,7 +26,9 @@ const LOSS := Color(0.95, 0.38, 0.35)
 # ---------------------------------------------------------------- áreas clicáveis
 # abas que aparecem no hub (sem a cidade quando ela está desligada)
 static func tabs() -> Array:
-	return ["jogar", "herois", "missoes", "loja", "colecao", "config"]
+	# sem CONFIG no topo (pedido do Christopher): a engrenagem do canto abre as
+	# configurações. A tela config continua existindo, só sai da fileira de abas.
+	return ["jogar", "herois", "missoes", "loja", "colecao"]
 
 static func tab_rect(i: int) -> Rect2:
 	return Rect2(184.0 + i * 84.0, 18.0, 80.0, 34.0)
@@ -49,10 +51,10 @@ static func size_rect(i: int) -> Rect2:
 
 # MODO CAOS: SOLO (todos contra todos) ou DUPLAS (times de 2), embaixo dos botões de modo
 static func formato_rect(i: int) -> Rect2:
-	return Rect2(570.0 + i * 64.0, 224.0, 60.0, 14.0)
+	return Rect2(570.0 + i * 64.0, 222.0, 60.0, 14.0)
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(570.0 + i * 78.0, 244.0, 70.0, 28.0)
+	return Rect2(570.0 + i * 78.0, 252.0, 70.0, 28.0)
 
 static func play_rect() -> Rect2:
 	return Rect2(626, 288, 220, 54)
@@ -240,7 +242,7 @@ static func key(g, code: int) -> void:
 		KEY_4:
 			set_tab(g, "loja")
 		KEY_5:
-			set_tab(g, "config")
+			set_tab(g, "colecao")
 		KEY_T:
 			if g.hub_tab == "jogar":
 				g.go_training()
@@ -542,7 +544,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 			pill(g, size_rect(i), str(sizes[i] / 2 if g.ffa_duplas else sizes[i]), g.ffa_n == sizes[i], mp, 12)
 		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 9)
 		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 9)
-	UI.text(g, "DIFICULDADE", Vector2(570, 240), 9, Color(0.7, 0.72, 0.85))
+	UI.text(g, "DIFICULDADE", Vector2(570, 248), 9, Color(0.7, 0.72, 0.85))
 	for i in range(3):
 		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 12)
 	big_button(g, play_rect(), "JOGAR", mp, true, 26)
