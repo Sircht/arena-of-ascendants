@@ -1,12 +1,12 @@
 # Roadmap — Arena of Ascendants
 
-Estado em **11/12/2026**. O jogo é jogável de ponta a ponta (login → cidade
+Estado em **14/12/2026**. O jogo é jogável de ponta a ponta (login → cidade
 → fila → partida → recompensas); o foco agora é ritmo de partida, áudio,
 polimento de UX e preparação para testes com mais gente.
 
 ## Feito recentemente
 
-- [x] 6 heróis jogáveis (Valeron, Lyra, Thalion, Nyxar, Brom, Vesper) com
+- [x] 7 heróis (Lyra, Nyxar, Valeron, Brom, Thalion, Vesper e Aion) com
       kit completo e balanceamento em escala x10
 - [x] Modos 1x1, 3x3 (com bots), treino e Modo Caos com draft de cartas
       (69 cartas, níveis ao repetir, painel de escolhas dos rivais)
@@ -17,6 +17,10 @@ polimento de UX e preparação para testes com mais gente.
 - [x] Zona com borda animada e dano crescente por minuto de partida
 - [x] Bots com pathfinding (A*) e buffs de mapa com pedestal visível
 - [x] Instalador de Windows e releases automáticas por merge na `main`
+
+- [x] Build-68: conquistas na Ascensão, títulos, Coleção, loja rotativa,
+      ouro por partida com anti-farm, tela pós-partida e launcher portátil
+- [x] Mascote AOA como ícone do jogo, do export e do instalador
 
 ## Em andamento
 

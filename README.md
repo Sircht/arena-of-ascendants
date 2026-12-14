@@ -1,9 +1,10 @@
 # Arena of Ascendants
 
-![Os seis heróis do Arena of Ascendants](docs/key-art.jpg)
+![Arena of Ascendants](docs/key-art.jpg)
 
-PVP de arena **top-down 2.5D (HD-2D)** em pixel art de fantasia épica,
-feito em **Godot 4 (GDScript)** para **Windows**. Heróis com kits completos
+PVP arena **3D** de fantasia épica, feito em **Godot 4 (GDScript)** para
+**Windows**, com câmera em perspectiva e leitura de combate rápida.
+São **7 heróis** com kits completos
 (ataque básico, Q, E, suprema no R e dash no Shift) lutam em arenas com
 zona que fecha, buffs no mapa e — no Modo Caos — draft de cartas que
 transformam a build a cada rodada.
@@ -21,7 +22,8 @@ transformam a build a cada rodada.
 | **Thalion** | o Coração do Inverno | Mago de gelo; acumula Frio até congelar, muralha e Zero Absoluto |
 | **Nyxar** | o Arauto do Eclipse | Mago sombrio de orbes teleguiados, corrente de almas e buraco negro |
 | **Brom** | o Inabalável | Tanque de martelo e fúria; vira o Colosso na suprema |
-| **Vesper** | a Sem-Rosto | Assassina de adagas gêmeas; invisibilidade, marca da morte e execução |
+| **Vesper** | a Sem-Rosto | Assassina mascarada de adagas ciano; invisibilidade, marca da morte e execução |
+| **Aion** | o Primordial do Tempo | Barba, mecha branca e olho relógio; areia, ponteiros e controle do tempo |
 
 ## Modos de jogo
 
@@ -34,10 +36,11 @@ transformam a build a cada rodada.
 
 ## Sistemas
 
-- Contas locais com XP, nível, conquistas, missões, perfil e histórico/KDA
+- Contas locais com XP, nível, conquistas na Ascensão, títulos, missões, perfil e histórico/KDA
   por herói; ouro por partida e materiais (Fragmento Rúnico, essência do
   herói, Cristal Ascendente).
-- Oficina de cosméticos e mercado entre jogadores (ordens de compra/venda).
+- Oficina de cosméticos, aba Coleção, loja rotativa de títulos e imagens de
+  perfil, ouro por partida com anti-farm e mercado entre jogadores.
 - Mapas variados (Ruínas Celestes, Floresta, Deserto, Gelo, Vulcão, Jardim
   Flutuante) com editor de mapas próprio.
 - Interface em **português e inglês** (bandeiras na tela de login).
