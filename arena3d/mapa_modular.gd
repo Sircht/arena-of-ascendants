@@ -28,7 +28,7 @@ const TEX_OPCIONAIS := {
 	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
 	# lote do Chat (14/12): telhados azuis em todo o mapa; fachada e templo no anel externo;
 	# vegetação gelada no quadrante de gelo (NE)
-	"telha_ilha": ["ardosia", 0.24, Color(1, 1, 1), 0.0, 0.7],
+	"telha_ilha": ["ardosia", 0.24, Color(0.79, 0.81, 0.83), 0.0, 0.92],
 	"fachada_kit": ["fachada", 0.2, Color(1, 1, 1), 0.0, 0.85],
 	"templo_kit": ["templo", 0.2, Color(1, 1, 1), 0.1, 0.7],
 	"moita_gelo": ["folhas_geada", 0.31, Color(0.75, 0.94, 1.0), 0.0, 0.6],
@@ -365,6 +365,8 @@ func _agua_canal() -> ShaderMaterial:
 	if not materiais_vivos.has("agua_kit"):
 		var agua := ShaderMaterial.new()
 		agua.shader = load("res://shaders/agua_pintada.gdshader")
+		agua.set_shader_parameter("leito", load("res://assets/arena3d/laje_pintada.png"))
+		agua.set_shader_parameter("ruido", load("res://assets/arena3d/campo_nebulosa.png"))
 		agua.next_pass = _zona_superficie()
 		materiais_vivos["agua_kit"] = agua
 	return materiais_vivos["agua_kit"]
@@ -747,18 +749,15 @@ func _mat(kind: String) -> StandardMaterial3D:
 	return super._mat(kind)
 
 
-# Ceu misterioso abaixo e ao redor da arena: abismo azul profundo e violeta
-# com nevoa densa subindo pelas bordas (assets/arena3d/campo_nebulosa.png,
-# troque o arquivo mantendo o nome; numeros em data/ceu_arena.json). Plano
-# grande abaixo do chao jogavel, deriva e parallax no shader, veus de fog
-# em camadas, sem colisao e sem tocar em fog de visao, zona ou moita.
+# Cidade distante e três planos animados sob a ilha, sem alterar a visão do jogo.
 func _nuvens_e_poeira() -> void:
 	var cfg := {}
 	if FileAccess.file_exists("res://data/ceu_arena.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/ceu_arena.json"))
 		if d is Dictionary:
 			cfg = d
-	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/campo_nebulosa.png"))
+	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/vale_distante.jpg"))
+	var campo := load(str(cfg.get("campo", "res://assets/arena3d/campo_nebulosa.png")))
 	if not ResourceLoader.exists(caminho):
 		# reserva antiga: abismo e veu de nuvem, se a arte sumir
 		_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
@@ -771,6 +770,7 @@ func _nuvens_e_poeira() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ceu_abaixo.gdshader")
 	mat.set_shader_parameter("arte", load(caminho))
+	mat.set_shader_parameter("campo", campo)
 	mat.set_shader_parameter("deriva", float(cfg.get("deriva", 0.0016)))
 	mat.set_shader_parameter("brilho", float(cfg.get("brilho", 1.0)))
 	mat.set_shader_parameter("desvanecer_borda", float(cfg.get("desvanecer_borda", 0.85)))
@@ -782,8 +782,7 @@ func _nuvens_e_poeira() -> void:
 	mi.position = Vector3(0.0, float(cfg.get("altura_m", -13.0)), -30.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# horizonte e abismo escuro: cor solida violeta profunda, sem panorama
-	# esticado. A nevoa de verdade fica no plano e nos veus abaixo da ilha.
+	# Luz ambiente fria para separar a ilha do vale.
 	for filho in get_children():
 		if filho is WorldEnvironment and filho.environment != null:
 			filho.environment.background_mode = Environment.BG_COLOR
@@ -810,7 +809,8 @@ func _nuvens_e_poeira() -> void:
 		veu.mesh = plano_veu
 		var nm := ShaderMaterial.new()
 		nm.shader = preload("res://shaders/nevoa_celeste.gdshader")
-		nm.set_shader_parameter("campo", load(caminho))
+		nm.set_shader_parameter("campo", campo)
+		nm.set_shader_parameter("deriva", float(cfg.get("deriva", 0.0022)))
 		nm.set_shader_parameter("camada", float(indice))
 		nm.set_shader_parameter("densidade", float(v.get("alfa", 0.3)))
 		veu.material_override = nm
@@ -1324,18 +1324,19 @@ func _detalhes_biomas() -> void:
 			elif leste and not norte:
 				base = Color("37283b")
 				topo = Color("635565")
-			for i in range(rng.randi_range(4, 8)):
+			var cristais := norte and leste
+			for i in range(rng.randi_range(7, 11) if cristais else rng.randi_range(4, 8)):
 				var dir := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
 				var pos := origem + dir * rng.randf_range(0.1, 0.68)
 				var raio := rng.randf_range(0.13, 0.34) if i > 0 else 0.39
 				var altura := raio * rng.randf_range(0.65, 1.42)
 				var ponta := 0.72
 				if norte and leste: # cristais de gelo
-					altura *= 2.4
-					ponta = 0.05
+					altura *= 3.6
+					ponta = 0.015
 				elif leste: # colunas de basalto com brasas entre elas
 					altura *= 1.65
-					if i == 2:
+					if i in [2, 4]:
 						topo = Color("ff823d")
 						altura *= 0.48
 				elif norte and i > 2: # folhas entre rochas cobertas de musgo
@@ -1345,6 +1346,14 @@ func _detalhes_biomas() -> void:
 				_fragmento(st, pos, dir, raio, altura, ponta, base, topo)
 			grupos += 1
 			break
+	# Agulhas maiores só do lado de fora da rota. Usam a mesma malha de detalhes.
+	for costa in layout.get("cristais_borda", []):
+		var origem := Vector3(costa[0], 0.0, costa[1])
+		for i in range(6):
+			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0)
+			var altura := rng.randf_range(1.45, 2.9) if i > 0 else 3.5
+			_fragmento(st, origem + dir * 0.64, dir, 0.66, altura, 0.025, Color("2d80a7"), Color("b3f8ff"))
+		grupos += 1
 	if grupos == 0:
 		return
 	st.generate_normals()
@@ -1401,7 +1410,7 @@ func _falesias() -> void:
 	var rochas := MeshInstance3D.new()
 	st.generate_normals()
 	rochas.mesh = st.commit()
-	var mat := _mat_textura("laje_pintada", 0.085, Color.WHITE)
+	var mat := _mat_textura("laje_pintada", 0.085, Color(0.83, 0.84, 0.91))
 	mat.vertex_color_use_as_albedo = true
 	mat.next_pass = _zona_superficie()
 	rochas.material_override = mat

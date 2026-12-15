@@ -26,7 +26,9 @@ def terreno():
             x, z = cel_centro(i), cel_centro(j)
             ax, az = abs(x), abs(z)
             ch = max(ax, az)
-            if raio4(x, z) > R_ILHA:
+            # Alarga só os quatro flancos, mantendo o anel vazio de segurança.
+            bonus = 2.8 * min(1.0, max(0.0, (min(ax, az) - 16) / 9))
+            if ch >= H - 1 or raio4(x, z) > R_ILHA + bonus:
                 c = " "
             elif ch < 8:
                 c = "o"
@@ -67,7 +69,6 @@ def add(pid, x, z, rot=0, espelha=True):
 
 # --- Selo Solar (centro, 16 x 16 m)
 add("altar_selo", 0, 0)
-add("pedestal", -4, -4); add("pedestal", -4, 4)
 # anel interno (Chebyshev 8,5): N/S baixos, L/O altos (cortam a linha entre os spawns), portões nas diagonais
 for zz in (-8.5, 8.5):
     add("muro_baixo_2", 0, zz, espelha=False)
@@ -90,19 +91,12 @@ add("degraus", 0, -15, 0, espelha=False); add("degraus", 0, 15, 180, espelha=Fal
 add("degraus", -15, 0, 270)
 # ronda (anel de 6,5 m): cobertura baixa no meio do anel
 add("barris", -5, -12.5); add("barris", -5, 12.5)
-add("caixote", -12.5, -5); add("caixote", -12.5, 5)
-add("caixote", 0, -10.5, espelha=False); add("caixote", 0, 10.5, espelha=False)
-add("lanterna", -13.5, -12.5); add("lanterna", -13.5, 12.5)
-add("caixote", -10, -12); add("caixote", -10, 12)
 
 # --- estrada oeste (do portão à ponte) e Praça Oeste (spawn do time oeste)
-add("lanterna", -19, -6); add("lanterna", -19, 6)
 add("pilar", -25.5, -3.5); add("pilar", -25.5, 3.5)
 add("pilar", -28.5, -6.5); add("pilar", -28.5, 6.5)
 add("muro_baixo_4", -32.5, -6.5, 90); add("muro_baixo_4", -32.5, 6.5, 90)
-add("lanterna", -34, -2.5); add("lanterna", -34, 2.5)
 add("arvore", -29.5, -10); add("arvore", -29.5, 10)
-add("caixote", -26, -9.5); add("caixote", -26, 9.5)
 add("muro_baixo_2", -25.5, -14.5, 90); add("muro_baixo_2", -25.5, 14.5, 90)
 add("barris", -19.5, -14); add("barris", -19.5, 14)
 
@@ -112,46 +106,51 @@ add("placa_mirante", 0, -30.5, 0, espelha=False)
 add("muro_alto_4", -6.5, -30, 90)
 add("pilar", -6.5, -26.5)
 add("muro_baixo_2", -4.5, -23.5)
-add("lanterna", -2.5, -19.5)
-add("pedestal", -8.5, -17.5)
 add("moita", -9, -21.5)
 add("arvore", -11.5, -26)
-add("caixote", -12.5, -31)
 
 # --- Jardins-labirinto (NO e, por espelho, NE): sebes baixas, paredes altas N-S, lago, árvores e moitas
 add("muro_alto_4", -17, -21, 90)          # divisa com o Mirante, com passagens
 add("muro_alto_4", -17, -29.5, 90)
 add("muro_baixo_4", -21, -17.5)           # frente do jardim (lado da praça)
-add("muro_baixo_4", -31, -17.5)
+add("muro_baixo_2", -30, -17.5)
 add("muro_baixo_2", -26, -20.5, 90)       # sebes em volta do lago, com aberturas
-add("muro_baixo_2", -32.5, -24, 90)
 add("muro_alto_2", -22.5, -25, 90)
 add("muro_baixo_4", -27, -28.5)
 add("arvore", -21, -30.5)
-add("arvore", -31.5, -21.5)
+add("arvore", -30, -20)
 add("moita", -20.5, -22)
 add("moita", -24, -30)
-add("caixote", -24, -21)
-add("lanterna", -21, -27)
 
 # --- Casarios (SO e, por espelho, SE): casas fechadas, ruelas e um pátio com duas saídas
 add("casa_grande", -28, 19.5)
 add("casa_pequena", -19.5, 20.5)
 add("casa_pequena", -30, 28)
 add("casa_grande", -21, 30.5, 90)
-add("caixote", -24.5, 24.5)
 add("barris", -25.5, 31)
-add("lanterna", -16.5, 25)
-add("caixote", -33, 23.5)
-add("lanterna", -33.5, 14)
 add("muro_baixo_4", -17.5, 32.5, 90)
+
+# Coberturas largas no lugar dos pequenos bloqueios soltos.
+add("muro_baixo_2", -14, -14, 90)
+add("muro_baixo_2", -14, 14, 90)
+add("muro_baixo_2", -12, -5, 90)
+add("muro_baixo_2", -12, 5, 90)
+add("muro_baixo_2", -10, -12)
+add("muro_baixo_2", -10, 12)
+add("muro_baixo_4", -5, 22.5)
+add("muro_baixo_4", -12, -31)
+add("muro_baixo_2", -32, 13.5)
+# Passagens externas dos jardins e pátios do casario.
+add("muro_alto_4", -30, -28, 90)
+add("muro_baixo_4", -28, -33)
+add("muro_baixo_4", -32.5, 24)
+add("muro_baixo_4", -29, 33)
+add("moita", -30, -31.5)
+add("moita", -25, 29)
 
 # --- Portão das Comportas (sul)
 add("comporta", 0, 33, 0, espelha=False)
-add("alavanca", 0, 23.5, 0, espelha=False)
-add("pedestal", -6, 22.5)
 add("barris", -8, 32.5)
-add("lanterna", -4, 32.5)
 add("moita", -9, 19)
 add("arvore", -12.5, 24)
 
@@ -247,6 +246,7 @@ LAYOUT = {
     "terreno": terreno(),
     "pecas": P,
     "cenario": cenario(),
+    "cristais_borda": [[20, -36], [28, -36], [33, -32], [36, -26], [36, -19]],
     "spawns_times": [[-31, 0], [31, 0]],
     "spawns_ffa": spawns(),
     "loot": [[0, 3.0], [0, -24.5], [0, 20.5], [-24, -24], [24, -24], [-26.5, 26], [26.5, 26], [-31, -6], [31, -6]],
@@ -286,11 +286,11 @@ LAYOUT = {
         ["comportas", "casario_se", "ruela leste e beira do canal sul"],
     ],
     "mecanicas": {
-        "_LEIA": "Mecânicas do mapa. Só o Mirante está ligado (valores de hipótese, decisão do Christopher). Alavanca e canais: marcadores, regra pendente (precisa de sincronia de rede).",
+        "_LEIA": "Mecânicas do mapa. Só o Mirante está ligado (valores de hipótese, decisão do Christopher). Alavanca e canais: posições reservadas, regra pendente (precisa de sincronia de rede).",
         "mirante": {"ativo": True, "area": [-3.5, -35, 7, 7], "raio_m": 18, "regra": "LIGADA (hipótese reversível): quem pisa na moldura do Mirante enxerga inimigos até 18 m, mesmo atrás de parede. Desligar: ativo = false"},
         "alavanca": {"pos": [0, 23.5], "regra": "pendente: abre/fecha as comportas; canais sobem e descem"},
         "canais": {"celulas": "~", "regra": "pendente: quando secos, as células de água viram vau andável"},
-        "lava": {"regra": "não usada neste mapa (o concept não tem lava); tipo de terreno reservado"},
+        "lava": {"regra": "visual, sem dano no casario sudeste"},
     },
 }
 

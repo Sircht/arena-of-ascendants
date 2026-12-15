@@ -24,7 +24,7 @@ void fragment() {
 	float junta = 1.0 - smoothstep(0.19, 0.41, luz);
 	float pincel = texture(dunas, p / 7.0).g - 0.7;
 	float caminho = texture(trilha, (p + onda * 0.48) / tamanho + 0.5).r;
-	vec3 cor = rocha * vec3(0.84,0.83,0.84);
+	vec3 cor = mix(rocha, vec3(0.49,0.49,0.5),0.22) * vec3(0.82,0.82,0.84);
 	vec3 folhas = texture(capim, (p + onda * 0.2) / 6.0).rgb;
 
 	// O centro da ronda é gasto pelo trânsito. Nas margens a relva cobre as juntas.
@@ -40,12 +40,11 @@ void fragment() {
 	cor = mix(cor, mix(seixo, trilho, 0.24 + 0.76 * desgaste), caminho);
 
 	// Os quatro cantos começam a invadir as lajes pelas juntas.
-	vec2 margem = abs(p) - vec2(18.0) + 1.45 * onda;
+	vec2 margem = abs(p) - vec2(16.8) + 1.45 * onda;
 	float frente = min(margem.x, margem.y) + 4.0 * pincel;
 	float peso = smoothstep(-5.0, 4.0, frente);
 	float cobertura = smoothstep(-2.4, 2.9, frente + 2.2 * junta);
 	if (p.x < 0.0) {
-
 		vec3 areia = texture(dunas, uv * 1.23).rgb;
 		bool jardim = p.y < 0.0;
 		cor *= mix(vec3(1.0), jardim ? vec3(0.64,0.88,0.45) : vec3(1.18,0.91,0.61), peso);
@@ -58,11 +57,24 @@ void fragment() {
 	} else {
 		vec3 basalto = rocha * vec3(0.39,0.28,0.42);
 		cor = mix(cor, basalto, peso);
-		float calor = cobertura * smoothstep(-0.85,0.58, sin(p.x * 0.83 + onda.y) + cos(p.y * 0.67));
-		float veio = 1.0 - smoothstep(0.21,0.36,luz);
+		float calor = cobertura * smoothstep(-1.35,0.35, sin(p.x * 0.83 + onda.y) + cos(p.y * 0.67));
+		float veio = 1.0 - smoothstep(0.25,0.43,luz);
 		cor += vec3(0.63,0.145,0.035) * calor * junta;
 		EMISSION = (1.0 + pulso * 0.32 * sin(TIME * 1.7 + p.x)) * calor * (vec3(1.65,0.52,0.09) * veio + vec3(0.33,0.065,0.02) * junta);
 	}
-	ALBEDO = cor;
+	// Ramais entre o lago e a sebe ao norte, entre as casas ao sul.
+	float longitudinal = abs(q.x - 24.3 + 0.48 * sin(p.y * 0.71));
+	float transversal = abs(q.y - (p.y < 0.0 ? 26.95 : 23.7));
+	float ramal = min(longitudinal, transversal) + 0.76 * pincel;
+	float passagem = (1.0 - smoothstep(0.62,2.16,ramal)) * peso;
+	if (p.x < 0.0) {
+		vec3 batido = mix(solo, seixo, 0.41);
+		cor = mix(cor, batido, passagem * (p.y < 0.0 ? 0.77 : 0.46));
+	} else {
+		cor = mix(cor, vec3(0.53,0.67,0.78) * (0.48 + luz), passagem * 0.27);
+	}
+	// Escurece a periferia e mantém as rotas mais claras.
+	float periferia = smoothstep(23.0,41.0,length(p));
+	ALBEDO = cor * (0.95 - 0.22 * periferia);
 	ROUGHNESS = 0.95;
 }

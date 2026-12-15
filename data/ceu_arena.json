@@ -1,32 +1,33 @@
 {
-  "_LEIA": "Campo RGB de ruído contínuo para o céu e os véus de névoa. A deriva controla a nebulosa. Alturas em metros abaixo da arena.",
-  "altura_m": -18.0,
-  "arquivo": "res://assets/arena3d/campo_nebulosa.png",
+  "_LEIA": "Vale visto do alto. O campo de ruído move três camadas de nuvens e suas sombras. Alturas em metros.",
+  "altura_m": -46.0,
+  "arquivo": "res://assets/arena3d/vale_distante.jpg",
   "brilho": 1.05,
   "cor_horizonte": [
-    0.07,
-    0.06,
-    0.18
+    0.46,
+    0.62,
+    0.74
   ],
   "deriva": 0.0022,
-  "desvanecer_borda": 0.9,
+  "desvanecer_borda": 1.0,
   "profundidade_m": 460.0,
   "tamanho_m": 620.0,
   "veus": [
     {
-      "altura_m": -1.6,
-      "alfa": 0.38,
+      "altura_m": -3.2,
+      "alfa": 0.65,
       "tamanho_m": 300.0
     },
     {
-      "altura_m": -4.8,
-      "alfa": 0.48,
+      "altura_m": -13.0,
+      "alfa": 0.78,
       "tamanho_m": 380.0
     },
     {
-      "altura_m": -9.2,
-      "alfa": 0.55,
+      "altura_m": -26.0,
+      "alfa": 0.76,
       "tamanho_m": 470.0
     }
-  ]
+  ],
+  "campo": "res://assets/arena3d/campo_nebulosa.png"
 }

@@ -185,7 +185,7 @@ KIT = {
 MODELADAS = ["muro_alto_4", "muro_alto_2", "muro_baixo_4", "muro_baixo_2", "pilar", "arco_portao", "pedestal", "altar_selo", "caixote", "barris", "casa_pequena", "casa_grande", "torre_mirante", "comporta", "alavanca", "arvore", "moita", "lanterna", "degraus", "placa_mirante"]
 VARIANTES_GLB = {"muro_alto_2": 1, "muro_alto_4": 1, "muro_baixo_2": 1, "muro_baixo_4": 1}
 SEM_FADE = {"muro_baixo_2", "muro_baixo_4", "pedestal", "altar_selo", "caixote", "barris",
-            "moita", "lanterna", "degraus", "placa_mirante", "alavanca"}
+            "lanterna", "degraus", "placa_mirante", "alavanca"}
 
 
 def aplicar_modelos():
@@ -195,6 +195,8 @@ def aplicar_modelos():
         if pid in VARIANTES_GLB:
             pc["variantes"] = [f"res://assets/arena3d/kit/{pid}_b.glb"]
         pc["fade_modelo"] = pid not in SEM_FADE
+        if pid == "moita":
+            pc["fade_alfa"] = 0.45
         pc["partes"] = [p for p in pc["partes"] if p.get("forma") in ("chama", "estandarte")]
 
 
