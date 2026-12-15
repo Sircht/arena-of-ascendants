@@ -2,7 +2,7 @@ extends RefCounted
 # Sala personalizada: vagas, bots, pronto de todos (sem forçar), redimensionar e validação.
 
 
-func rodar(g) -> Array:
+static func rodar(g) -> Array:
 	var SALA = load("res://rede/sala_personalizada.gd")
 	var VAL = load("res://rede/validacao.gd")
 	var problemas: Array = []
