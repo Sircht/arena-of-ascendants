@@ -74,7 +74,7 @@ static func alvo(g, m):
 				sc *= 0.7
 				if o == g.crown:
 					sc *= 0.6
-		if g.mode == "ffa":
+		if g.mode == "ffa" or g.mode == "caos":
 			if o == g.crown:
 				sc *= g.ccfg("bots_cacam_coroa", 0.7)
 			if o == m.nemesis and g.modv(m, "vinganca") > 0.0:
