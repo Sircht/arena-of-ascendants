@@ -209,8 +209,8 @@ static func draw_colecao(g, mp: Vector2) -> void:
 	UI.avatar_moldura(g, str(eq["icone"]), g.my_cls, Rect2(pr.position.x + 8, pr.position.y + 24, 52, 52), str(eq["moldura"]))
 	var adorno := str(eq["adorno"])
 	if adorno != "":
-		UI.adorno_atras(g, adorno, Rect2(pr.position.x + 60, pr.position.y + 24, 110, 34))
-		UI.text(g, g.acc_name, Vector2(pr.position.x + 98, pr.position.y + 50), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
+		UI.adorno_atras(g, adorno, Rect2(pr.position.x + 62, pr.position.y + 30, 104, 24))
+		UI.text(g, g.acc_name, Vector2(pr.position.x + 74, pr.position.y + 46), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 80.0, true)
 	else:
 		UI.text(g, g.acc_name, Vector2(pr.position.x + 68, pr.position.y + 40), 12, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 96.0, true)
 	var tit_beta := COL.item_beta("tit_pioneiro_ascensao")
@@ -264,7 +264,7 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 		x += 50
 	elif str(it.get("arte", "")) != "":
 		# miniatura da arte do item (moldura, título beta, adorno de nome)
-		var larg := 44.0 if categoria == "molduras" else 62.0
+		var larg := 44.0 if categoria == "molduras" else (86.0 if categoria == "adornos" else 62.0)
 		UI.arte_item(g, str(it["id"]), Rect2(x, r.position.y + 6, larg, 46), not it["tem"])
 		x += larg + 6
 	var nome := str(it["nome"])

@@ -25,10 +25,11 @@ jogo escala sozinho.
   texto PIONEIRO DA ASCENSÃO desenhado na arte. Se trocar o nome do
   título, troque também o campo `nome` do item em `data/colecao.json` e
   a tradução em `data/idioma_en.json`.
-- `adorno-nome-beta.png` (1024x300): placa de tecido azul vazia, com medalhão
-  de gema e selo BETA na ponta esquerda. O nome do jogador é desenhado
-  por cima, no centro direito da placa. Mantenha a placa vazia, sem nome
-  desenhado. O jogo desenha a placa sem esticar, mantendo a proporção.
+- `adorno-nome-beta.png` (1024x194): placa fina azul royal profundo vazia,
+  gema ciano pequena na ponta esquerda e selo BETA legível na ponta
+  direita. O nome do jogador é desenhado por cima, centralizado no miolo
+  vazio. Mantenha a placa vazia, sem nome desenhado, e o centro escuro
+  para o nome branco ler bem. O jogo desenha sem esticar.
 
 Depois de trocar um PNG, abra o jogo uma vez no Godot para ele reimportar
 a imagem (o arquivo `.import` ao lado continua valendo).

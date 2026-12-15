@@ -226,8 +226,7 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	var jd := peca("jogador_cartao")
 	# adorno de nome (pacote beta) atrás do nome do jogador, no cartão
 	var nome_pos: Vector2 = at.call("jogador_cartao")
-	if adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 8)) * k, Vector2(220, 44) * k), Color(1, 1, 1, a)):
-		nome_pos += Vector2(18.0 * k, 16.0 * k)
+	adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 4)) * k, Vector2(220, 38) * k), Color(1, 1, 1, a))
 	texto(nome, nome_pos, float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, float(jd.get("largura", 300)))
 	var ld := peca("linha_cartao")
 	var pl: Vector2 = at.call("linha_cartao")
