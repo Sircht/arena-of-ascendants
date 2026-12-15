@@ -1021,7 +1021,8 @@ func _criar_corpo() -> Node3D:
 	var rm := StandardMaterial3D.new()
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	anel.material_override = rm
-	anel.position = Vector3(0, 0.07, 0)
+	# Acima do relevo do selo e das pontes, sem deslocar o corpo.
+	anel.position = Vector3(0, 0.13, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(anel)
 	# sombra de contato padronizada: disco macio sob todo lutador, sprite ou
@@ -1029,8 +1030,8 @@ func _criar_corpo() -> Node3D:
 	var contato := MeshInstance3D.new()
 	contato.name = "Contato"
 	var disco := CylinderMesh.new()
-	disco.top_radius = 0.52
-	disco.bottom_radius = 0.58
+	disco.top_radius = 0.70
+	disco.bottom_radius = 0.71
 	disco.height = 0.02
 	disco.radial_segments = 24
 	contato.mesh = disco
@@ -1040,7 +1041,7 @@ func _criar_corpo() -> Node3D:
 	cm.albedo_color = Color(0.05, 0.04, 0.08, 0.34)
 	cm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	contato.material_override = cm
-	contato.position = Vector3(0, 0.035, 0)
+	contato.position = Vector3(0, 0.109, 0)
 	contato.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(contato)
 	# boneco 3D (fica invisível até a classe ter GLB em data/herois_3d.json)

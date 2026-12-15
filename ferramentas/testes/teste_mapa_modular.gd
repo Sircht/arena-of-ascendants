@@ -41,6 +41,17 @@ static func rodar(sim) -> Array:
 		return problemas
 	var kit: Dictionary = m.kit
 	var lay: Dictionary = m.layout
+	# Parâmetros de pintura sem valor padrão precisam vir do arquivo de biomas.
+	var piso: ShaderMaterial = m.piso_pintado
+	for linha in piso.shader.code.split("\n"):
+		if not linha.begins_with("uniform ") or "=" in linha or "sampler" in linha:
+			continue
+		var nome := str(linha.get_slice(" ", 2)).trim_suffix(";")
+		var valor = piso.get_shader_parameter(nome)
+		if valor == null:
+			falha.call("parâmetro do piso sem dado: " + nome)
+		elif (nome.begins_with("limites_") or nome.begins_with("transicao_") or nome in ["largura_ronda", "largura_desvio", "largura_ramal"]) and valor.x >= valor.y:
+			falha.call("intervalo de pintura invertido ou vazio: " + nome)
 	# A. dados
 	if float(kit["grade"]["celula_terreno_m"]) != m.CELULA:
 		falha.call("célula do kit (%s) diferente da do código (%s)" % [kit["grade"]["celula_terreno_m"], m.CELULA])

@@ -6077,7 +6077,12 @@ func _draw_proj_3d(p: Dictionary) -> void:
 		draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
-		draw_line(pos, pos - (frente - pos) * 0.6, pc, p["r"] * 1.2 * k)
+		# Fundo escuro só no tiro simples, para preservar o núcleo sobre gelo e areia.
+		var cauda := pos - (frente - pos) * 0.6
+		var tinta := Color(0.06, 0.08, 0.16, 0.8)
+		draw_line(pos, cauda, tinta, p["r"] * 1.2 * k + 2.0)
+		draw_circle(pos, p["r"] * 0.8 * k + 1.5, tinta)
+		draw_line(pos, cauda, pc, p["r"] * 1.2 * k)
 		draw_circle(pos, p["r"] * 1.8 * k, Color(pc.r, pc.g, pc.b, 0.25))
 		draw_circle(pos, p["r"] * 0.8 * k, Color(1, 1, 1, 0.95))
 	world_begin()

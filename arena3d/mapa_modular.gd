@@ -288,6 +288,20 @@ var piso_pintado: ShaderMaterial
 var cenario_vivo  # arena3d/cenario_vivo.gd, itens 1, 2, 3, 6 e 7 (teste/print)
 
 
+# Os nomes no JSON correspondem aos parâmetros do piso. Nenhum deles rege a navegação.
+func _aplicar_biomas() -> void:
+	var dados := _ler_json("res://data/mapas3d/biomas_piso.json")
+	for grupo in ["paleta", "frentes", "caminhos"]:
+		for nome in dados[grupo]:
+			var valor = dados[grupo][nome]
+			if valor is Array:
+				if valor.size() == 3:
+					valor = Vector3(valor[0], valor[1], valor[2])
+				else:
+					valor = Vector2(valor[0], valor[1])
+			piso_pintado.set_shader_parameter(nome, valor)
+
+
 func _terreno_visual() -> void:
 	var trilha := Image.create(n_col, n_lin, false, Image.FORMAT_R8)
 	for j in range(n_lin):
@@ -304,6 +318,7 @@ func _terreno_visual() -> void:
 	piso_pintado.set_shader_parameter("tamanho", Vector2(larg, prof))
 	piso_pintado.set_shader_parameter("sombra_copas", _mapa_copas())
 	piso_pintado.set_shader_parameter("campo", load("res://assets/arena3d/campo_nebulosa.png"))
+	_aplicar_biomas()
 	piso_pintado.next_pass = _zona_superficie()
 	var por_tipo := {}
 	for j in range(n_lin):
@@ -335,7 +350,7 @@ func _terreno_visual() -> void:
 			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
 	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
 	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "penhasco_kit", Color(0.34, 0.31, 0.33), 0.03)
-	# margens de mármore e guardas de ponte: lado de célula que encosta na água
+	# margens de pedra e guardas de ponte: lado de célula que encosta na água
 	var margens: Array = []   # [x, z, l, p]
 	var guardas: Array = []
 	for j in range(n_lin):
@@ -358,8 +373,7 @@ func _terreno_visual() -> void:
 					guardas.append([centro.x, centro.y, tam.x, tam.y])
 				else:
 					margens.append([centro.x, centro.y, tam.x, tam.y])
-	for m in margens:
-		_caixa_kit(Vector3(m[2], 0.28, m[3]), Vector3(m[0], -0.1, m[1]), "marmore_ilha")
+	_margens_de_pedra(margens)
 	for g in guardas:
 		_caixa_kit(Vector3(g[2], 0.6, g[3]), Vector3(g[0], 0.24, g[1]), "pedra_mural")
 		_caixa_kit(Vector3(g[2] + 0.06, 0.08, g[3] + 0.06), Vector3(g[0], 0.58, g[1]), "bronze")
@@ -451,6 +465,36 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 
 
 # Uma malha para todos os blocos. O fundo escuro fica visível nas juntas.
+# A fileira fica sobre o leito. Nenhuma pedra cria obstáculo na margem.
+func _margens_de_pedra(margens: Array) -> void:
+	if margens.is_empty():
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 612
+	for m in margens:
+		var eixo := Vector3.RIGHT if m[2] > m[3] else Vector3.BACK
+		var centro := Vector3(m[0], -0.56, m[1])
+		var blocos := rng.randi_range(3, 5)
+		var passo := CELULA / blocos
+		for i in range(blocos):
+			var pos := centro + eixo * ((i + 0.5) * passo - CELULA * 0.5)
+			var dir := eixo.rotated(Vector3.UP, rng.randf_range(-0.5, 0.5))
+			var topo := Color("728380").lerp(Color("ada889"), rng.randf())
+			_fragmento(st, pos, dir, passo * rng.randf_range(0.69, 0.95), rng.randf_range(0.56, 0.74), 0.5, Color("34464a"), topo)
+	st.generate_normals()
+	var margem := MeshInstance3D.new()
+	margem.mesh = st.commit()
+	var mat := _mat_textura("laje_pintada", 0.26, Color.WHITE)
+	mat.vertex_color_use_as_albedo = true
+	mat.next_pass = _zona_superficie()
+	margem.material_override = mat
+	add_child(margem)
+	custo_malhas += 1
+
+
 func _selo_solar() -> void:
 	var malha := SurfaceTool.new()
 	malha.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -465,9 +509,10 @@ func _selo_solar() -> void:
 	malha.generate_normals()
 	var selo := MeshInstance3D.new()
 	selo.mesh = malha.commit()
-	var material := _mat_textura("duna_pintada", 0.23, Color.WHITE)
-	material.vertex_color_use_as_albedo = true
-	material.roughness = 0.91
+	var material := ShaderMaterial.new()
+	material.shader = load("res://shaders/selo_pintado.gdshader")
+	material.set_shader_parameter("laje", piso_pintado.get_shader_parameter("pedra"))
+	material.set_shader_parameter("desgaste", piso_pintado.get_shader_parameter("campo"))
 	material.next_pass = _zona_superficie()
 	selo.material_override = material
 	selo.position = Vector3(zona_centro_m.x, 0, zona_centro_m.y)
