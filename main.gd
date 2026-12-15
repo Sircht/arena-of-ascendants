@@ -669,6 +669,8 @@ func start_training() -> void:
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
+	P[0].moldura_eq = str(COL.visual(prof).get("moldura", "")) if prof is Dictionary else ""
+	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].x = CENTER.x - 160.0
 	P[0].y = CENTER.y
 	add_dummy(Vector2(CENTER.x + 120.0, CENTER.y))
@@ -4048,6 +4050,8 @@ func start_round() -> void:
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
+	P[0].moldura_eq = str(COL.visual(prof).get("moldura", "")) if prof is Dictionary else ""
+	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].bot = auto_play
 	snap_cam()
 	fx = FX.new()
@@ -4936,6 +4940,7 @@ func card_tick(delta: float) -> void:
 func _depois_do_tick(delta: float) -> void:
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
+	UIH.UICOL.sync_resgate(self)
 	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
 		city["adm_le"].visible = false
 	if state == "vs":

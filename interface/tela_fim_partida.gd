@@ -208,16 +208,27 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	var fp := peca("foto_cartao")
 	var raio := float(fp.get("raio", 42)) * k
 	var cf: Vector2 = at.call("foto_cartao")
-	foto_perfil(str(r.get("icone", "")), str(r.get("cls", "")), cf, raio, _retratos, Color(1, 1, 1, a))
-	var tm := textura(str(fp.get("moldura", "")))
-	if tm != null:
-		draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.2, Vector2.ONE * raio * 2.4), false, Color(1, 1, 1, a))
+	# moldura equipada (pacote beta) substitui a decorativa e cabe no slot da foto
+	var moldura := str(r.get("moldura", ""))
+	var rects_m := rects_moldura(moldura, cf, raio)
+	if rects_m.is_empty():
+		foto_perfil(str(r.get("icone", "")), str(r.get("cls", "")), cf, raio, _retratos, Color(1, 1, 1, a))
+	else:
+		foto_quadrada(str(r.get("icone", "")), str(r.get("cls", "")), (rects_m[1] as Rect2).grow(2.0), _retratos, Color(1, 1, 1, a))
+	if not moldura_circulo(moldura, cf, raio, Color(1, 1, 1, a)):
+		var tm := textura(str(fp.get("moldura", "")))
+		if tm != null:
+			draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.2, Vector2.ONE * raio * 2.4), false, Color(1, 1, 1, a))
 	var c_nome := cor("ouro") if tem_selo else cor("texto_claro")
 	var hdp := peca("heroi_cartao")
 	texto(str(r.get("heroi", nome_heroi(str(r.get("cls", ""))))).to_upper(), at.call("heroi_cartao"), float(hdp.get("tamanho", 48)), Color(c_nome, a), "titulo", "centro", true, float(hdp.get("largura", 300)))
 	var nome := str(r.get("nome", "")) + ("  (" + tx("voce") + ")" if int(r.get("id", -1)) == eu else "")
 	var jd := peca("jogador_cartao")
-	texto(nome, at.call("jogador_cartao"), float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, float(jd.get("largura", 300)))
+	# adorno de nome (pacote beta) atrás do nome do jogador, no cartão
+	var nome_pos: Vector2 = at.call("jogador_cartao")
+	if adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 8)) * k, Vector2(220, 44) * k), Color(1, 1, 1, a)):
+		nome_pos += Vector2(18.0 * k, 16.0 * k)
+	texto(nome, nome_pos, float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, float(jd.get("largura", 300)))
 	var ld := peca("linha_cartao")
 	var pl: Vector2 = at.call("linha_cartao")
 	draw_line(pl, pl + Vector2(float(ld.get("largura", 368)) * k, 0), Color(0.9, 0.75, 0.45, 0.35 * a), maxf(1.0, 1.5 * k))

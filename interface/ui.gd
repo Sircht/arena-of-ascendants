@@ -237,6 +237,93 @@ static func avatar(g, icone: String, cls: String, r: Rect2, dim: bool = false) -
 	g.draw_rect(r, GOLD.darkened(0.25) if dim else GOLD, false, 1.0)
 
 
+# ---------------------------------------------------------------- pacote beta tester
+# Desenho dos itens exclusivos (nucleo/colecao.gd -> pacote_beta): arte do item, moldura sobre a
+# foto e adorno atrás do nome. Sem item equipado, nada muda no desenho de antes.
+
+## Textura da arte de um item da Coleção (null se o id não tem arte).
+static func tex_item(g, id: String) -> Texture2D:
+	var COL = load("res://nucleo/colecao.gd")
+	var arte: String = COL.arte_do_item(id)
+	if arte == "" or not ResourceLoader.exists(arte):
+		return null
+	return g.ui_tex(arte) if g.has_method("ui_tex") else load(arte)
+
+
+## Arte do item cabendo no retângulo, sem distorcer (miniatura da Coleção).
+static func arte_item(g, id: String, r: Rect2, dim: bool = false) -> void:
+	var tex := tex_item(g, id)
+	if tex == null:
+		return
+	var esc := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+	var tam := Vector2(tex.get_width(), tex.get_height()) * esc
+	g.draw_texture_rect(tex, Rect2(r.get_center() - tam * 0.5, tam), false,
+		Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
+
+
+## Retângulos da moldura cabendo no slot da foto, sem vazar: [moldura, abertura].
+## A arte é quadrada (1024x1048) e a faixa BETA TESTER fica dentro do slot.
+static func rects_moldura(id: String, slot: Rect2, tex: Texture2D) -> Array:
+	var COL = load("res://nucleo/colecao.gd")
+	var ab: Array = COL.item_beta(id).get("abertura", [0, 0, 1, 1])
+	var tam_tex := Vector2(tex.get_width(), tex.get_height())
+	var esc := minf(slot.size.x / tam_tex.x, slot.size.y / tam_tex.y)
+	var tam := tam_tex * esc
+	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
+	var abertura := Rect2(frame.position + Vector2(float(ab[0]), float(ab[1])) * tam,
+		Vector2(float(ab[2]), float(ab[3])) * tam)
+	return [frame, abertura]
+
+
+## Brilho animado suave na gema do topo da moldura (pulso de alfa, sem custo).
+static func brilho_gema(g, frame: Rect2, mod: Color = Color.WHITE) -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	var pulso := 0.5 + 0.5 * sin(t * 2.4)
+	var centro := frame.position + Vector2(frame.size.x * 0.5, frame.size.y * 0.075)
+	var raio := frame.size.x * (0.10 + 0.02 * pulso)
+	g.draw_circle(centro, raio, Color(0.35, 0.85, 1.0, (0.10 + 0.10 * pulso) * mod.a))
+	g.draw_circle(centro, raio * 0.45, Color(0.8, 0.98, 1.0, (0.12 + 0.14 * pulso) * mod.a))
+
+
+## Moldura equipada por cima da foto, cabendo no slot (o centro da arte é transparente).
+static func moldura_sobre(g, id: String, slot: Rect2, mod: Color = Color.WHITE) -> void:
+	if id == "":
+		return
+	var tex := tex_item(g, id)
+	if tex != null:
+		var frame: Rect2 = rects_moldura(id, slot, tex)[0]
+		g.draw_texture_rect(tex, frame, false, mod)
+		brilho_gema(g, frame, mod)
+
+
+## Foto de perfil com a moldura equipada: a foto quadrada encolhe para a abertura da moldura,
+## dentro do slot, sem vazar para nome, nível ou XP. Sem moldura, é o avatar de antes.
+static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: String, dim: bool = false) -> void:
+	var tex := tex_item(g, moldura) if moldura != "" else null
+	if tex == null:
+		avatar(g, icone, cls, r, dim)
+		return
+	var rects := rects_moldura(moldura, r, tex)
+	var abertura: Rect2 = rects[1]
+	# foto um pouco maior que a abertura, para não sobrar fresta nas bordas
+	avatar(g, icone, cls, abertura.grow(2.0), dim)
+	g.draw_texture_rect(tex, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+	brilho_gema(g, rects[0], Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+
+
+## Adorno de nome atrás do nome: a placa azul com selo BETA. O nome vai desenhado depois, por
+## cima da placa (deslocado para a direita da gema, que fica na ponta esquerda da arte).
+static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:
+	if id == "":
+		return
+	var tex := tex_item(g, id)
+	if tex != null:
+		# sem esticar: a placa cabe no retângulo mantendo a proporção da arte (1024x300)
+		var esc := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
+		var tam := Vector2(tex.get_width(), tex.get_height()) * esc
+		g.draw_texture_rect(tex, Rect2(r.get_center() - tam * 0.5, tam), false, mod)
+
+
 static func pie(g, c: Vector2, r: float, frac: float, col: Color) -> void:
 	if frac <= 0.0:
 		return

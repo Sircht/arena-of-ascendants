@@ -322,6 +322,91 @@ func foto_perfil(icone: String, cls: String, centro: Vector2, raio: float, retra
 		retrato_circulo(heroi if heroi != "" else cls, centro, raio, mod, retratos)
 
 
+# ---------------------------------------------------------------- pacote beta tester
+## Textura de item da Coleção lendo o PNG direto do disco (como main.ui_tex): trocar a arte
+## não depende de reimportar no Godot, e textura importada velha não vira quadradão branco.
+func tex_item(id: String) -> Texture2D:
+	if id == "":
+		return null
+	var COL = load("res://nucleo/colecao.gd")
+	var arte: String = COL.arte_do_item(id)
+	if arte == "":
+		return null
+	if _tex.has(arte):
+		return _tex[arte]
+	var t: Texture2D = null
+	var full := ProjectSettings.globalize_path(arte)
+	if FileAccess.file_exists(full):
+		var img := Image.load_from_file(full)
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			t = ImageTexture.create_from_image(img)
+	if t == null and ResourceLoader.exists(arte):
+		t = load(arte)
+	_tex[arte] = t
+	return t
+
+
+## Retângulos da moldura cabendo no slot quadrado da foto: [moldura, abertura].
+func rects_moldura(id: String, centro: Vector2, raio: float) -> Array:
+	var t := tex_item(id)
+	if t == null:
+		return []
+	var COL = load("res://nucleo/colecao.gd")
+	var ab: Array = COL.item_beta(id).get("abertura", [0, 0, 1, 1])
+	var slot := Rect2(centro - Vector2.ONE * raio, Vector2.ONE * raio * 2.0)
+	var tam_tex := Vector2(t.get_width(), t.get_height())
+	var esc := minf(slot.size.x / tam_tex.x, slot.size.y / tam_tex.y)
+	var tam := tam_tex * esc
+	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
+	var abertura := Rect2(frame.position + Vector2(float(ab[0]), float(ab[1])) * tam,
+		Vector2(float(ab[2]), float(ab[3])) * tam)
+	return [frame, abertura]
+
+
+## Foto quadrada na abertura da moldura (imagem de perfil ou retrato do herói).
+func foto_quadrada(icone: String, cls: String, r: Rect2, retratos := {}, mod := Color.WHITE) -> void:
+	var COL = load("res://nucleo/colecao.gd")
+	var heroi: String = COL.heroi_icone(icone) if icone != "" else ""
+	var arte: String = COL.arte_icone(icone) if icone != "" else ""
+	if arte != "" and FileAccess.file_exists(ProjectSettings.globalize_path(arte)):
+		var img := Image.load_from_file(ProjectSettings.globalize_path(arte))
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			draw_rect(r, Color(0.03, 0.06, 0.16, mod.a))
+			draw_texture_rect(ImageTexture.create_from_image(img), r, false, mod)
+			return
+	retrato_ret(heroi if heroi != "" else cls, r, mod, retratos)
+
+
+## Moldura equipada (Coleção) sobre a foto, cabendo no slot: substitui a moldura decorativa
+## do layout só para quem equipou. Devolve true se desenhou (aí a decorativa não entra).
+func moldura_circulo(id: String, centro: Vector2, raio: float, mod := Color.WHITE) -> bool:
+	var rects := rects_moldura(id, centro, raio)
+	if rects.is_empty():
+		return false
+	var frame: Rect2 = rects[0]
+	draw_texture_rect(tex_item(id), frame, false, mod)
+	# brilho animado suave na gema do topo (pulso de alfa pelo tempo da tela)
+	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
+	var gc := frame.position + Vector2(frame.size.x * 0.5, frame.size.y * 0.075)
+	var gr := frame.size.x * (0.10 + 0.02 * pulso)
+	draw_circle(gc, gr, Color(0.35, 0.85, 1.0, (0.10 + 0.10 * pulso) * mod.a))
+	draw_circle(gc, gr * 0.45, Color(0.8, 0.98, 1.0, (0.12 + 0.14 * pulso) * mod.a))
+	return true
+
+
+## Adorno de nome equipado (Coleção) atrás do nome, no retângulo dado, sem esticar.
+func adorno_atras(id: String, r: Rect2, mod := Color.WHITE) -> bool:
+	var t := tex_item(id)
+	if t == null:
+		return false
+	var esc := minf(r.size.x / t.get_width(), r.size.y / t.get_height())
+	var tam := Vector2(t.get_width(), t.get_height()) * esc
+	draw_texture_rect(t, Rect2(r.get_center() - tam * 0.5, tam), false, mod)
+	return true
+
+
 # ---------------------------------------------------------------- mouse
 func alvo_em(p: Vector2) -> String:
 	for id in alvos:

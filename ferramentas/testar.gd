@@ -503,8 +503,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-8":
-		problems.append("Rede: VERSION deveria ser aoa-lan-8 (seleção de heróis sem repetir decidida no anfitrião e carregamento versus real)")
+	if str(sim.net.VERSION) != "aoa-lan-9":
+		problems.append("Rede: VERSION deveria ser aoa-lan-9 (pacote beta tester, moldura e adorno validados na rede)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

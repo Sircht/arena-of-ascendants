@@ -235,8 +235,13 @@ static func board(g) -> void:
 			g.draw_rect(row, Color(0.12, 0.1, 0.05, 0.9) if me else Color(0.08, 0.09, 0.13, 0.9))
 			if me:
 				g.draw_rect(row, GOLD, false, 1.5)
-			UI.avatar(g, m.icone, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), m.hp <= 0.0)
-			UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+			UI.avatar_moldura(g, m.icone, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), str(m.get("moldura_eq")), m.hp <= 0.0)
+			# adorno de nome (pacote beta) atrás do nome, sem tapar as colunas de números
+			var nome_x := row.position.x + 48
+			if str(m.get("adorno_eq")) != "":
+				UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y, 120, 30), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
+				nome_x += 54
+			UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(nome_x, y + 18), 14, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))
 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done))}

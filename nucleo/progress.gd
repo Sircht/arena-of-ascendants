@@ -159,8 +159,12 @@ static func titles(p: Dictionary, name: String, hero_names: Dictionary) -> Array
 		if has_ach(p, a):
 			out.append(str(a.get("titulo", "")))
 	out.append_array(mastery_titles(p, hero_names))
-	# títulos comprados na Loja rotativa (nucleo/colecao.gd)
+	# títulos comprados na Loja rotativa e título do pacote beta tester (nucleo/colecao.gd)
 	var col = load("res://nucleo/colecao.gd")
+	if col.tem_pacote_beta(p, name):
+		for it in col.itens_beta():
+			if str(it.get("tipo", "")) == "titulo":
+				out.append(str(it.get("nome", "")))
 	for it in col.catalogo():
 		if it["tipo"] == "titulo" and it["id"] in p.get("colecao", []):
 			out.append(str(it["nome"]))

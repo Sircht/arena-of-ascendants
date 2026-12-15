@@ -13,6 +13,8 @@ static var vista_loja := "rotacao"      # "rotacao" ou "mercado"
 static var categoria := "titulos"
 static var pagina := 0
 static var painel_ouro := false         # painel do fim de partida aberto no hub
+static var resgate_msg := ""            # retorno do último resgate (Configurações e Coleção)
+static var resgate_ok := false
 const POR_PAGINA := 16
 
 
@@ -162,6 +164,9 @@ static func click_loja(g, mp: Vector2) -> bool:
 static func comprar(g, id: String) -> Dictionary:
 	var r := COL.comprar(g.prof, id)
 	if r["ok"]:
+		var num := COL.garantir_numero_pioneiro(g.prof, g.acc_name)
+		if num > 0:
+			resgate_msg += " Pioneiro nº %d." % num
 		_salvar(g)
 		g.TEL.ev(g, "loja_compra", {"item": id, "gold": int(g.prof.get("gold", 0))})
 	_toast(g, str(r["msg"]), bool(r["ok"]))
@@ -172,7 +177,8 @@ static func comprar(g, id: String) -> Dictionary:
 const COLE := Rect2(40, 92, 880, 470)
 
 static func cat_rect(i: int) -> Rect2:
-	return Rect2(COLE.position.x + 14, COLE.position.y + 52 + i * 40, 170, 34)
+	# 7 categorias em 34 px cada: a última termina antes da prévia EQUIPADO, sem sobrepor
+	return Rect2(COLE.position.x + 14, COLE.position.y + 48 + i * 34, 170, 30)
 
 static func cel_rect(k: int) -> Rect2:
 	return Rect2(COLE.position.x + 200 + (k % 4) * 168, COLE.position.y + 52 + int(k / 4) * 92, 160, 86)
@@ -189,21 +195,40 @@ static func draw_colecao(g, mp: Vector2) -> void:
 	UI.deco_frame(g, COLE)
 	UI.text(g, "COLEÇÃO", Vector2(COLE.position.x + 18, COLE.position.y + 32), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	saldo(g, Vector2(COLE.end.x - 170, COLE.position.y + 14))
+	draw_resgate(g, mp, "colecao")
 	for i in range(COL.CATEGORIAS.size()):
 		var c: String = COL.CATEGORIAS[i]
 		_botao(g, cat_rect(i), COL.NOME_CATEGORIA[c], mp, categoria == c, 12)
 	# o que está equipado agora (é isto que os outros veem)
 	var eq := COL.visual(g.prof)
-	var pr := Rect2(COLE.position.x + 14, COLE.position.y + 300, 170, 120)
+	var pr := Rect2(COLE.position.x + 14, COLE.position.y + 292, 170, 128)
 	g.draw_rect(pr, Color(0.05, 0.05, 0.07, 0.9))
 	g.draw_rect(pr, Color(0.4, 0.33, 0.25), false, 1.0)
 	UI.text(g, "EQUIPADO", Vector2(pr.position.x + 8, pr.position.y + 16), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.avatar(g, str(eq["icone"]), g.my_cls, Rect2(pr.position.x + 8, pr.position.y + 24, 52, 52))
-	UI.text(g, g.acc_name, Vector2(pr.position.x + 68, pr.position.y + 40), 12, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 96.0, true)
-	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "sem título", Vector2(pr.position.x + 68, pr.position.y + 56), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 98.0)
+	# foto com a moldura equipada por cima, nome sobre o adorno e título (arte se for o beta)
+	UI.avatar_moldura(g, str(eq["icone"]), g.my_cls, Rect2(pr.position.x + 8, pr.position.y + 24, 52, 52), str(eq["moldura"]))
+	var adorno := str(eq["adorno"])
+	if adorno != "":
+		UI.adorno_atras(g, adorno, Rect2(pr.position.x + 60, pr.position.y + 24, 110, 34))
+		UI.text(g, g.acc_name, Vector2(pr.position.x + 98, pr.position.y + 50), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
+	else:
+		UI.text(g, g.acc_name, Vector2(pr.position.x + 68, pr.position.y + 40), 12, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 96.0, true)
+	var tit_beta := COL.item_beta("tit_pioneiro_ascensao")
+	if g.acc_title != "" and g.acc_title == str(tit_beta.get("nome", "")):
+		UI.arte_item(g, "tit_pioneiro_ascensao", Rect2(pr.position.x + 66, pr.position.y + 68, 96, 26))
+	else:
+		UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "sem título", Vector2(pr.position.x + 68, pr.position.y + 62), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 98.0)
 	var em := COL.texto_emote(str(eq["emote"]))
 	UI.text(g, "Emote (T): " + (em if em != "" else "nenhum"), Vector2(pr.position.x + 8, pr.position.y + 96), 10, DIM, HORIZONTAL_ALIGNMENT_LEFT, 156.0)
-	UI.text(g, "Skin e moldura: sem itens ainda", Vector2(pr.position.x + 8, pr.position.y + 112), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, 156.0)
+	var num_pioneiro := numero_pioneiro(g)
+	var extras: Array = []
+	if num_pioneiro > 0:
+		extras.append("Pioneiro nº %d" % num_pioneiro)
+	if str(eq["moldura"]) != "":
+		extras.append("Moldura")
+	if adorno != "":
+		extras.append("Adorno BETA")
+	UI.text(g, " + ".join(extras) if not extras.is_empty() else "Sem moldura nem adorno", Vector2(pr.position.x + 8, pr.position.y + 112), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, 156.0)
 	_botao(g, ir_loja_rect(), "IR PARA A LOJA", mp, false, 11)
 	var lista := COL.itens(g.prof, categoria, g.acc_name, _herois(g), g.acc_title)
 	var tem := lista.filter(func(x): return x["tem"]).size()
@@ -219,6 +244,9 @@ static func draw_colecao(g, mp: Vector2) -> void:
 		if i >= lista.size():
 			break
 		_celula(g, cel_rect(k), lista[i], mp)
+	if resgate_msg != "":
+		UI.text(g, resgate_msg, Vector2(COLE.position.x + 200, COLE.end.y - 40), 11,
+			Color(0.6, 0.95, 0.65) if resgate_ok else Color(0.95, 0.55, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 660.0, true)
 	_botao(g, pag_rect(-1), "<", mp, false, 14, pagina > 0)
 	_botao(g, pag_rect(1), ">", mp, false, 14, pagina < paginas - 1)
 	UI.text(g, "página %d de %d" % [pagina + 1, paginas], Vector2(COLE.position.x + 260, COLE.end.y - 16), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, 560.0)
@@ -234,6 +262,11 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 	if categoria == "icones":
 		UI.avatar(g, str(it["id"]), str(it.get("heroi", "war")), Rect2(x, r.position.y + 8, 44, 44), not it["tem"])
 		x += 50
+	elif str(it.get("arte", "")) != "":
+		# miniatura da arte do item (moldura, título beta, adorno de nome)
+		var larg := 44.0 if categoria == "molduras" else 62.0
+		UI.arte_item(g, str(it["id"]), Rect2(x, r.position.y + 6, larg, 46), not it["tem"])
+		x += larg + 6
 	var nome := str(it["nome"])
 	UI.text(g, ("<%s>" % nome) if categoria == "titulos" else nome, Vector2(x, r.position.y + 22), 12, Color(0.98, 0.88, 0.55) if it["tem"] else Color(0.55, 0.53, 0.52), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6, true)
 	var estado := "EQUIPADO" if it.get("equipado", false) else ("clique para equipar" if it["tem"] else "BLOQUEADO")
@@ -242,6 +275,9 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 
 
 static func click_colecao(g, mp: Vector2) -> void:
+	if resgate_botao("colecao").has_point(mp):
+		resgatar(g)
+		return
 	for i in range(COL.CATEGORIAS.size()):
 		if cat_rect(i).has_point(mp):
 			categoria = COL.CATEGORIAS[i]
@@ -279,6 +315,112 @@ static func equipar(g, cat: String, it: Dictionary) -> Dictionary:
 		if g.net != null and g.net.role != "":
 			g.net.avisar_visual()
 	_toast(g, str(r["msg"]), bool(r["ok"]))
+	return r
+
+
+# ---------------------------------------------------------------- resgatar código
+# Um campo só, mostrado na Coleção e nas Configurações (interface/ui_hub.gd -> draw_config).
+# A regra (hash, validade, uso único por conta) fica em nucleo/colecao.gd -> resgatar_codigo.
+
+static func resgate_campo(onde: String) -> Rect2:
+	return Rect2(352, 98, 226, 26) if onde == "colecao" else Rect2(564, 258, 238, 28)
+
+
+static func resgate_botao(onde: String) -> Rect2:
+	return Rect2(586, 98, 104, 26) if onde == "colecao" else Rect2(810, 258, 114, 28)
+
+
+static func campo_resgate(g) -> LineEdit:
+	if g.city.has("resgate_le") and is_instance_valid(g.city["resgate_le"]):
+		return g.city["resgate_le"]
+	var le := LineEdit.new()
+	g.style_le(le, 13, true)
+	le.max_length = 40
+	le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	le.placeholder_text = "Código de resgate"
+	le.visible = false
+	le.text_submitted.connect(func(_t): resgatar(g))
+	g.ui_layer.add_child(le)
+	g.city["resgate_le"] = le
+	return le
+
+
+## Chamado a cada quadro pelo main: o campo aparece só na Coleção e nas Configurações.
+static func sync_resgate(g) -> void:
+	var onde := ""
+	if g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not painel_ouro:
+		if g.hub_tab == "colecao":
+			onde = "colecao"
+		elif g.hub_tab == "config":
+			onde = "config"
+	if onde == "" and not g.city.has("resgate_le"):
+		return
+	var le := campo_resgate(g)
+	le.visible = onde != ""
+	if onde != "":
+		var r := resgate_campo(onde)
+		le.position = r.position
+		le.size = r.size
+		le.placeholder_text = UI.IDIOMA.t("Código de resgate")
+	else:
+		le.release_focus()
+
+
+static func draw_resgate(g, mp: Vector2, onde: String) -> void:
+	var campo := resgate_campo(onde)
+	if onde == "config":
+		# nas Configurações o rótulo quebra em duas linhas para caber no painel do perfil
+		UI.text(g, "RESGATAR", Vector2(496, campo.position.y + 12), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
+		UI.text(g, "CÓDIGO", Vector2(496, campo.position.y + 24), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
+	else:
+		UI.text(g, "RESGATAR CÓDIGO", Vector2(campo.position.x - 116, campo.position.y + campo.size.y * 0.5 + 4), 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 108.0, true)
+	_botao(g, resgate_botao(onde), "RESGATAR", mp, false, 12)
+	if onde == "config" and resgate_msg != "":
+		_texto_quebrado(g, resgate_msg, Vector2(496, 304), 10,
+			Color(0.6, 0.95, 0.65) if resgate_ok else Color(0.95, 0.55, 0.5), 282.0)
+
+
+## Texto quebrado em até 2 linhas (retorno do resgate nas Configurações).
+static func _texto_quebrado(g, s: String, pos: Vector2, size: int, col: Color, largura: float) -> void:
+	var f := ThemeDB.fallback_font
+	var traduzido: String = UI.IDIOMA.t(s)
+	var linhas: Array = [""]
+	for palavra in traduzido.split(" "):
+		var tentativa: String = (linhas[-1] + " " + palavra).strip_edges()
+		if f.get_string_size(tentativa, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > largura and linhas.size() < 2 and linhas[-1] != "":
+			linhas.append(palavra)
+		else:
+			linhas[-1] = tentativa
+	for i in range(linhas.size()):
+		# já traduzido: desenha direto para a tradução não rodar de novo no texto quebrado
+		g.draw_string(f, pos + Vector2(0, i * (size + 3)), linhas[i], HORIZONTAL_ALIGNMENT_LEFT, largura, size, col)
+
+
+## Número de pioneiro desta conta (0 = sem pacote). Concede e grava na primeira vez que
+## aparece, seja por resgate, fase beta ou painel ADM.
+static func numero_pioneiro(g) -> int:
+	var antes := int(g.prof.get("pioneiro_numero", 0))
+	var num := COL.garantir_numero_pioneiro(g.prof, g.acc_name)
+	if num > 0 and num != antes:
+		_salvar(g)
+	return num
+
+
+## Resgata o código digitado: grava no perfil, avisa a sala e mostra o retorno.
+## codigo e lista servem para a prova visual com código de teste.
+static func resgatar(g, codigo: String = "", lista: Array = []) -> Dictionary:
+	var le := campo_resgate(g)
+	var texto := codigo if codigo != "" else le.text
+	var r := COL.resgatar_codigo(g.prof, texto, "", lista)
+	resgate_msg = str(r["msg"])
+	resgate_ok = bool(r["ok"])
+	if r["ok"]:
+		_salvar(g)
+		le.text = ""
+		if g.net != null and g.net.role != "":
+			g.net.avisar_visual()
+	# toast curto: o retorno completo, com o que liberou, fica escrito na tela
+	_toast(g, "Código resgatado." if resgate_ok else resgate_msg, resgate_ok)
 	return r
 
 

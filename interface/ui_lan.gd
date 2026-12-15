@@ -286,10 +286,15 @@ static func draw_room(g, mp: Vector2) -> void:
 			g.draw_rect(r, Color(0.1, 0.09, 0.12, 0.95) if not r.has_point(mp) else Color(0.14, 0.12, 0.16, 0.95))
 			g.draw_rect(r, TEAM_COL[team] if mine else Color(0.32, 0.28, 0.26), false, 1.5)
 			UI.portrait(g, p["cls"], Rect2(r.position.x + 4.0, r.position.y + 4.0, 40.0, 40.0))
-			if str(p.get("icone", "")) != "":
-				# imagem de perfil da Coleção no canto do retrato do herói
-				UI.avatar(g, str(p["icone"]), p["cls"], Rect2(r.position.x + 28.0, r.position.y + 28.0, 20.0, 20.0))
-			UI.text(g, str(p["n"]) + ("  (você)" if mine else "") + ("  ★" if id == 1 else ""), Vector2(r.position.x + 52.0, r.position.y + 20.0), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 170.0, true)
+			if str(p.get("icone", "")) != "" or str(p.get("moldura", "")) != "":
+				# imagem de perfil da Coleção no canto do retrato do herói, com a moldura equipada
+				UI.avatar_moldura(g, str(p.get("icone", "")), p["cls"], Rect2(r.position.x + 26.0, r.position.y + 26.0, 20.0, 20.0), str(p.get("moldura", "")))
+			# adorno de nome (pacote beta) atrás do nome, sem mexer na linha do herói e título
+			var nome_x := r.position.x + 52.0
+			if str(p.get("adorno", "")) != "":
+				UI.adorno_atras(g, str(p["adorno"]), Rect2(r.position.x + 50.0, r.position.y, 130.0, 34.0))
+				nome_x += 46.0
+			UI.text(g, str(p["n"]) + ("  (você)" if mine else "") + ("  ★" if id == 1 else ""), Vector2(nome_x, r.position.y + 20.0), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 170.0, true)
 			UI.text(g, "%s  ·  nv %d" % [str(g.BAL.get(p["cls"], {}).get("heroi", p["cls"])), int(p.get("lv", 1))] + (("  ·  <%s>" % str(p["title"])) if str(p.get("title", "")) != "" else ""), Vector2(r.position.x + 52.0, r.position.y + 38.0), 11, DIM)
 			if mine:
 				g.UIH.UICITY.button(g, arrow_rect(r, -1), "<", mp)

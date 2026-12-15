@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 
 
 # ---------------------------------------------------------------- quem aparece em cada lado
-## [{n, icone, cls, lado (0 = minha equipe, 1 = inimiga), frac, voce, bot}]
+## [{n, icone, moldura, adorno, cls, lado (0 = minha equipe, 1 = inimiga), frac, voce, bot}]
 func jogadores() -> Array:
 	var out: Array = []
 	if g == null:
@@ -58,23 +58,23 @@ func jogadores() -> Array:
 			var frac: float = g.net.carga_de(e)
 			if i == eu_i and carga != null:
 				frac = carga.fracao()   # a minha barra: direto do meu PC, sem esperar a rede
-			out.append({"n": str(e["n"]), "icone": str(e.get("icone", "")), "cls": str(e["cls"]),
+			out.append({"n": str(e["n"]), "icone": str(e.get("icone", "")), "moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")), "cls": str(e["cls"]),
 				"lado": 0 if int(e["team"]) == meu_time else 1, "frac": frac, "voce": i == eu_i, "bot": bot})
 		return out
 	# contra bots (neste PC)
 	var COL = load("res://nucleo/colecao.gd")
 	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
-	out.append({"n": g.acc_name if g.acc_name != "" else "Jogador", "icone": str(vis.get("icone", "")), "cls": g.my_cls,
+	out.append({"n": g.acc_name if g.acc_name != "" else "Jogador", "icone": str(vis.get("icone", "")), "moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", "")), "cls": g.my_cls,
 		"lado": 0, "frac": carga.fracao() if carga != null else 1.0, "voce": true, "bot": false})
 	for i in g.ally_cls.size():
 		var cls: String = g.ally_cls[i]
 		var amigo: Dictionary = g.party[i] if i < g.party.size() and g.party[i] is Dictionary else {}
-		out.append({"n": str(amigo.get("n", amigo.get("nome", tx("bot") + " " + str(i + 1)))), "icone": "", "cls": cls, "lado": 0,
+		out.append({"n": str(amigo.get("n", amigo.get("nome", tx("bot") + " " + str(i + 1)))), "icone": "", "moldura": "", "adorno": "", "cls": cls, "lado": 0,
 			"frac": carga.fracao_heroi(cls) if carga != null else 1.0, "voce": false, "bot": amigo.is_empty()})
 	for i in g.foe_cls.size():
 		var cls: String = g.foe_cls[i]
 		out.append({"n": "%s %s" % [tx("bot"), str(g.DIFF_NAMES[g.diff])] if g.foe_cls.size() == 1 else "%s %d" % [tx("bot"), i + 1],
-			"icone": "", "cls": cls, "lado": 1, "frac": carga.fracao_heroi(cls) if carga != null else 1.0, "voce": false, "bot": true})
+			"icone": "", "moldura": "", "adorno": "", "cls": cls, "lado": 1, "frac": carga.fracao_heroi(cls) if carga != null else 1.0, "voce": false, "bot": true})
 	return out
 
 
@@ -190,10 +190,17 @@ func _faixa(j: Dictionary, lado: int, i: int, n: int) -> void:
 	var fp := peca("foto_jogador")
 	var raio := float(fp.get("raio", 36))
 	var cf: Vector2 = loc.call(float(fp.get("x", 222)) - raio, float(fp.get("y", 54)) - raio, raio * 2.0) + Vector2.ONE * raio * k
-	foto_perfil(str(j["icone"]), str(j["cls"]), cf, raio * k, _retratos, Color(1, 1, 1, a))
-	var tmf := textura(str(fp.get("moldura", "")))
-	if tmf != null:
-		draw_texture_rect(tmf, Rect2(cf - Vector2.ONE * raio * 1.2 * k, Vector2.ONE * raio * 2.4 * k), false, Color(1, 1, 1, a))
+	# moldura equipada (pacote beta) substitui a decorativa e cabe no slot da foto
+	var moldura := str(j.get("moldura", ""))
+	var rects_m := rects_moldura(moldura, cf, raio * k)
+	if rects_m.is_empty():
+		foto_perfil(str(j["icone"]), str(j["cls"]), cf, raio * k, _retratos, Color(1, 1, 1, a))
+	else:
+		foto_quadrada(str(j["icone"]), str(j["cls"]), (rects_m[1] as Rect2).grow(2.0), _retratos, Color(1, 1, 1, a))
+	if not moldura_circulo(moldura, cf, raio * k, Color(1, 1, 1, a)):
+		var tmf := textura(str(fp.get("moldura", "")))
+		if tmf != null:
+			draw_texture_rect(tmf, Rect2(cf - Vector2.ONE * raio * 1.2 * k, Vector2.ONE * raio * 2.4 * k), false, Color(1, 1, 1, a))
 	# nome e herói (alinhados para dentro: esquerda na minha equipe, direita na inimiga)
 	var al := "esquerda" if lado == 0 else "direita"
 	var nd := peca("nome_jogador")

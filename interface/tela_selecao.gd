@@ -208,12 +208,26 @@ func _equipe() -> void:
 		var fp := peca("foto_aliado")
 		var cf := base + (o + Vector2(float(fp.get("x", 84)), float(fp.get("y", 78)))) * k
 		var raio := float(fp.get("raio", 56)) * k
-		foto_perfil(str(j.get("icone", "")), cls, cf, raio, retratos, Color(1, 1, 1) if cls != "" or not bot else Color(0.5, 0.5, 0.6))
-		var tm := textura(str(fp.get("moldura", "")))
-		if tm != null:
-			draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.18, Vector2.ONE * raio * 2.36), false)
+		# moldura equipada (pacote beta) substitui a decorativa do layout e cabe no slot da
+		# foto, com a foto quadrada na abertura dela. Sem moldura, o desenho é o de antes.
+		var moldura := str(j.get("moldura", ""))
+		var rects_m := rects_moldura(moldura, cf, raio)
+		var mod_foto := Color(1, 1, 1) if cls != "" or not bot else Color(0.5, 0.5, 0.6)
+		if rects_m.is_empty():
+			foto_perfil(str(j.get("icone", "")), cls, cf, raio, retratos, mod_foto)
+		else:
+			foto_quadrada(str(j.get("icone", "")), cls, (rects_m[1] as Rect2).grow(2.0), retratos, mod_foto)
+		if not moldura_circulo(moldura, cf, raio):
+			var tm := textura(str(fp.get("moldura", "")))
+			if tm != null:
+				draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.18, Vector2.ONE * raio * 2.36), false)
 		var nome := str(j["n"]) + ("  (" + tx("voce") + ")" if mine else "")
-		texto_peca("nome_aliado", nome, Color.WHITE, o)
+		# adorno de nome (pacote beta) atrás do nome, deslocado para a direita da gema da arte
+		var nd := peca("nome_aliado")
+		var nome_o := o
+		if adorno_atras(str(j.get("adorno", "")), Rect2(base + (o + Vector2(float(nd.get("x", 160)) - 6, 10)) * k, Vector2(260, 58) * k)):
+			nome_o = o + Vector2(78, 2)
+		texto_peca("nome_aliado", nome, Color.WHITE, nome_o)
 		var heroi := nome_heroi(cls).to_upper() if cls != "" else (tx("bot_escolhe") if bot else tx("sem_heroi"))
 		texto_peca("heroi_aliado", heroi, Color.WHITE, o)
 		# selo: ESCOLHENDO (dourado), CONFIRMADO (verde) ou BOT
