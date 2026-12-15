@@ -1,6 +1,8 @@
 # Arena dos Anéis · pintura dos biomas
 
-[Ver a revisão atual com caminhos, folhagem e rochas](revisao/)
+[Ver água em movimento, falésias e céu](ceu/)
+
+[Ver a revisão de caminhos, folhagem e rochas](revisao/)
 
 ## Primeira versão
 A mesma laje atravessa a praça e os quatro cantos. A luz pintada nas bordas indica onde a pedra termina. Musgo e areia entram primeiro nas frestas, o gelo esfria os planos e a lava ilumina as juntas do basalto. Madeira em tons de mel e telhas de ardósia azul identificam as casas.
