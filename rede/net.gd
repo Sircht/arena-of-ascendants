@@ -765,19 +765,22 @@ func faltam_pronto() -> Array:
 	return SALA.faltam_pronto(players, order)
 
 
-# Draft desligado: ninguém escolheu na sala, então o anfitrião sorteia herói único por time.
+# Draft desligado: sorteia heróis com variedade global e prioridade para unicidade no time.
 func _sortear_herois_sala() -> void:
 	_herois_sala = {}
 	var tamanho := int(sala_cfg.get("tamanho", 1))
+	var usados: Array = []
 	for team in range(2):
-		var livres: Array = g.ORDER.duplicate()
-		livres.shuffle()
+		var time_usados: Array = []
 		for vaga in range(sala_vagas.size()):
 			if SALA.time_da_vaga(vaga, tamanho) != team:
 				continue
 			if str(sala_vagas[vaga].get("tipo", "")) == "vazia":
 				continue
-			_herois_sala[vaga] = livres.pop_back()
+			var cls: String = g._pick_bot_hero(usados, time_usados)
+			_herois_sala[vaga] = cls
+			time_usados.append(cls)
+			usados.append(cls)
 
 
 func start() -> String:
