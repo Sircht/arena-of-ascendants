@@ -93,7 +93,8 @@ func anfitriao() -> bool:
 				falha("CRIAR SALA não abriu a sala: " + net.status)
 				return fim()
 			passo("sala criada na porta UDP %d; anunciando na porta %d: %s" % [net.PORT, net.descoberta.PORTA, str(net.descoberta.anunciando())])
-			g.UILAN.click(g, g.UILAN.mode_rect(2).get_center())
+			g.UILAN.click(g, g.UILAN.mode_rect(1).get_center())
+			g.UILAN.click(g, g.UILAN.draft_rect().get_center())   # sem draft: sorteio depois do iniciar
 			passo("modo escolhido pelo botão: %s" % net.lobby_mode)
 			if net.lobby_mode != "caos1v1":
 				falha("o botão CAOS 1v1 não trocou o modo")
@@ -105,6 +106,11 @@ func anfitriao() -> bool:
 		"espera_comecar":
 			if t_fase < 1.5:
 				return false
+			if not bool(net.players[1].get("pronto", false)):
+				g.UILAN.click(g, g.UILAN.ready_btn().get_center())
+				return false
+			if net.can_start() != "":
+				return false   # espera o amigo dar pronto (sem forçar)
 			g.UILAN.click(g, g.UILAN.start_btn().get_center())
 			if not net.in_match:
 				falha("COMEÇAR não iniciou: " + net.status)
@@ -202,6 +208,9 @@ func amigo() -> bool:
 				falha("não conectou: " + net.status)
 				return fim()
 		"espera_partida":
+			if not net.in_match and net.players.has(g.multiplayer.get_unique_id()) and not bool(net.players[g.multiplayer.get_unique_id()].get("pronto", false)):
+				g.UILAN.click(g, g.UILAN.ready_btn().get_center())
+				passo("amigo deu pronto")
 			if net.in_match:
 				partidas += 1
 				passo("partida %d começou no amigo: modo %s, %d lutadores" % [partidas, g.mode, g.P.size()])
@@ -268,7 +277,7 @@ func anfitriao_3d() -> bool:
 				return false
 			entrar_hub("Christopher")
 			g.UILAN.click(g, g.UILAN.host_btn().get_center())
-			g.UILAN.click(g, g.UILAN.mode_rect(3).get_center())
+			g.UILAN.click(g, g.UILAN.draft_rect().get_center())   # Ascensão já é o padrão; sem draft neste teste
 			passo("sala criada; modo escolhido pelo botão: %s" % g.net.lobby_mode)
 			if g.net.lobby_mode != "ascensao":
 				falha("o botão ASCENSÃO não trocou o modo")
@@ -281,8 +290,13 @@ func anfitriao_3d() -> bool:
 		"comecar":
 			if t_fase < 1.5:
 				return false
+			if not bool(g.net.players[1].get("pronto", false)):
+				g.UILAN.click(g, g.UILAN.ready_btn().get_center())
+				return false
+			if g.net.can_start() != "":
+				return false
 			g.UILAN.click(g, g.UILAN.start_btn().get_center())
-			passo("clicou em COMEÇAR: os dois trocam para a cena 3D")
+			passo("clicou em INICIAR: os dois trocam para a cena 3D")
 			muda("carrega")
 		"carrega":
 			var c = cena3d()
@@ -338,6 +352,9 @@ func amigo_3d() -> bool:
 			g.UILAN.click(g, g.UILAN.sala_rect(0).get_center())
 			muda("espera_3d")
 		"espera_3d":
+			if g.net.role == "client" and g.net.players.has(g.multiplayer.get_unique_id()) and not bool(g.net.players[g.multiplayer.get_unique_id()].get("pronto", false)):
+				g.UILAN.click(g, g.UILAN.ready_btn().get_center())
+				passo("amigo deu pronto")
 			var c = cena3d()
 			if c != null and c.sim != null and c.sim.net.in_match:
 				passo("amigo na partida 3D: modo %s, %d lutadores, eu sou %s" % [c.sim.mode, c.sim.P.size(), c.sim.P[0].pname])

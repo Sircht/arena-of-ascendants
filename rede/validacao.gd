@@ -113,3 +113,24 @@ static func pode_pingar(estado: Dictionary, peer: int, agora: float) -> bool:
 	tempos.append(agora)
 	estado[peer] = tempos
 	return true
+
+
+# ---------------------------------------------------------------- sala personalizada
+# Pedido de convidado na sala: só pronto e trocar de vaga. O resto é só do dono.
+# Devolve {} se for inválido; o anfitrião ainda confere se a vaga está livre.
+static func limpar_acao_sala(acao, dados) -> Dictionary:
+	if typeof(acao) != TYPE_STRING:
+		return {}
+	match str(acao):
+		"pronto":
+			if typeof(dados) == TYPE_BOOL:
+				return {"acao": "pronto", "pronto": bool(dados)}
+		"vaga":
+			if typeof(dados) == TYPE_INT and int(dados) >= 0 and int(dados) < 6:
+				return {"acao": "vaga", "vaga": int(dados)}
+	return {}
+
+
+# Senha da sala vinda de convidado: texto curto, sem controle. Comparação é no anfitrião.
+static func limpar_senha(s, max_len: int = 24) -> String:
+	return limpar_texto(s, max_len)
