@@ -1,0 +1,25 @@
+{
+  "_LEIA": "Modos da sala em rede. jogadores_max = vagas humanas na sala. bots_ate = total de lutadores depois de completar com bots (0 = sem bots). Mude aqui para ajustar.",
+  "modos": {
+    "1x1": {
+      "jogadores_max": 2,
+      "bots_ate": 0
+    },
+    "3x3": {
+      "jogadores_max": 6,
+      "bots_ate": 6
+    },
+    "caos1v1": {
+      "jogadores_max": 2,
+      "bots_ate": 0
+    },
+    "ascensao": {
+      "jogadores_max": 6,
+      "bots_ate": 6
+    },
+    "ascensao1v1": {
+      "jogadores_max": 2,
+      "bots_ate": 0
+    }
+  }
+}

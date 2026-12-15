@@ -67,21 +67,15 @@ func anunciando() -> bool:
 
 
 func info_sala() -> Dictionary:
-	var cfg: Dictionary = net.sala_cfg
-	var tamanho := int(cfg.get("tamanho", 1))
-	var vagas: Array = net.sala_vagas
-	var livres := 0
-	for v in vagas:
-		if str(v.get("tipo", "")) == "vazia":
-			livres += 1
-	var mapa := "Arena dos Anéis" if str(cfg.get("modo", "")) == "ascensao" else str(cfg.get("mapa", ""))
-	if mapa == "" and net.g != null and net.g.has_method("map_for_mode"):
-		mapa = str(net.g.map_for_mode("ffa"))
-	return {"id": _id_sala(), "n": str(cfg.get("nome", "Sala personalizada")), "mapa": mapa,
-		"modo": str(net.lobby_mode), "jog": net.players.size(), "max": net.players.size() + livres,
-		"v": net.VERSION, "partida": bool(net.in_match), "codigo": str(cfg.get("codigo", "")),
-		"tem_senha": bool(cfg.get("tem_senha", false)), "tamanho": tamanho,
-		"draft": bool(cfg.get("draft", true))}
+	var modo: String = str(net.lobby_mode)
+	var maxj := int(net.cfg_modo(modo).get("jogadores_max", 6))   # data/modos_rede.json
+	var mapa := ""
+	if net.g != null and net.g.has_method("map_for_mode"):
+		mapa = "arena 3D" if modo in net.MODOS_ASCENSAO else str(net.g.map_for_mode("1x1" if modo == "caos1v1" else modo))
+	var nome := "Anfitrião"
+	if net.players.has(1):
+		nome = str(net.players[1].get("n", nome))
+	return {"id": _id_sala(), "n": nome, "mapa": mapa, "modo": modo, "jog": net.players.size(), "max": maxj, "v": net.VERSION, "partida": bool(net.in_match)}
 
 
 var _id := ""
@@ -198,11 +192,9 @@ func _ler_respostas() -> void:
 		elif not velha.is_empty() and int(velha["ping"]) > 0 and int(velha["ping"]) <= ping:
 			ip_ok = str(velha["ip"])
 			ping = int(velha["ping"])
-		salas[id] = {"id": id, "ip": ip_ok, "n": str(d.get("n", "?")).left(32), "mapa": str(d.get("mapa", "")).left(24),
+		salas[id] = {"id": id, "ip": ip_ok, "n": str(d.get("n", "?")).left(20), "mapa": str(d.get("mapa", "")).left(20),
 			"modo": str(d.get("modo", "")).left(12), "jog": int(d.get("jog", 0)), "max": int(d.get("max", 0)),
-			"v": str(d.get("v", "")), "partida": bool(d.get("partida", false)), "ping": ping, "visto": agora,
-			"codigo": str(d.get("codigo", "")).left(10), "tem_senha": bool(d.get("tem_senha", false)),
-			"tamanho": clampi(int(d.get("tamanho", 1)), 1, 3), "draft": bool(d.get("draft", true))}
+			"v": str(d.get("v", "")), "partida": bool(d.get("partida", false)), "ping": ping, "visto": agora}
 
 
 func lista() -> Array:

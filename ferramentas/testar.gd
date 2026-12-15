@@ -74,6 +74,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_bots.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_moita.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_espectador.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_ascensao_1v1.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_idioma.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_visual_3d.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_kaykit_herois.gd").rodar(sim))
@@ -100,7 +101,6 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_buffs_3d.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_versus_fim.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_sala_personalizada.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
