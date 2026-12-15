@@ -790,7 +790,7 @@ func start() -> String:
 		_iniciar_selecao()
 		return ""
 	var ascensao := str(sala_cfg.get("modo", "")) == "ascensao"
-	if ascensao and not g.render3d:
+	if not g.render3d:  # só modo 3D: qualquer sala entra na cena 3D
 		if not bool(sala_cfg.get("draft", true)):
 			_sortear_herois_sala()
 		_sel_pronta = true
@@ -835,7 +835,7 @@ func start() -> String:
 				"pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": ""})
 	# Ascensão e Caos usam a simulação de cartas/zona com dois lados (ffa_duplas = times).
 	g.mode = "ffa"
-	g.modo3d = ascensao
+	g.modo3d = true
 	g.ffa_n = roster.size()
 	g.ffa_duplas = true
 	g.match_vs = "jogadores"
@@ -1126,7 +1126,7 @@ func h_start(d: Dictionary) -> void:
 	g.boletim.final = {}
 	g.TEL.lan_group(g, partida_id)
 	g.mode = d["mode"]
-	g.modo3d = g.render3d
+	g.modo3d = true
 	if g.mode == "ffa":
 		g.ffa_n = roster.size()
 		g.ffa_duplas = bool(d.get("ffa_duplas", false))

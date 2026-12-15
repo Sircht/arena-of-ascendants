@@ -219,7 +219,7 @@ var last_screen := ""
 const TRANS_DUR := 0.38
 # modo 3D (HD-2D): quando a simulação roda dentro de hd2d/game3d.tscn
 var render3d := false
-var modo3d := false   # ASCENSÃO 3D escolhido no hub: Modo Caos no mapa base (arena3d/)
+var modo3d := true   # só existe modo 3D: toda partida roda na cena arena3d/ (2D é legado morto)
 var buffs_3d := false   # partida 3D: os buffs do mapa são malhas 3D (arena3d/buffs_3d.gd); o desenho 2D sai
 var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
 var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
@@ -458,7 +458,7 @@ func _ready() -> void:
 			diff = int(volta.get("diff", diff))
 			ffa_n = int(volta.get("ffa_n", ffa_n))
 			ffa_duplas = bool(volta.get("ffa_duplas", false))
-			mode = "ffa"
+			mode = str(volta.get("mode", "ffa"))
 			modo3d = true
 			PRG.load_all()
 			go_hub()
@@ -693,7 +693,7 @@ func start_training() -> void:
 
 
 func go_training() -> void:
-	modo3d = false
+	modo3d = true
 	mode = "treino"
 	match_vs = "treino"
 	begin()
@@ -3827,12 +3827,15 @@ func pick_teams() -> void:
 
 func begin() -> void:
 	boletim.iniciar()
-	if modo3d and not render3d:
-		# ASCENSÃO 3D: a partida roda na cena do mapa base, com a mesma conta e herói;
+	if not render3d and not headless:
+		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
+		modo3d = true
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
-			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao})
+			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
+			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
+			"enemy_cls": enemy_cls})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
