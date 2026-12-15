@@ -1,0 +1,15 @@
+{
+  "_LEIA": "Ceu abaixo e ao redor da arena 3D (mapa modular). Para trocar a arte, substitua assets/arena3d/ceu_abaixo_arena.png mantendo o nome. deriva: velocidade do deslize lento das nuvens (0 para). tamanho_m: largura do plano em metros. altura_m: altura do plano (negativo, abaixo da arena). brilho: forca da cor da arte. desvanecer_borda: quanto a borda do plano some no horizonte dourado (0 a 1).",
+  "altura_m": -3.5,
+  "arquivo": "res://assets/arena3d/ceu_abaixo_arena.png",
+  "brilho": 1.0,
+  "cor_horizonte": [
+    0.98,
+    0.76,
+    0.45
+  ],
+  "deriva": 0.0016,
+  "desvanecer_borda": 0.85,
+  "profundidade_m": 460.0,
+  "tamanho_m": 620.0
+}
