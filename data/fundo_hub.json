@@ -1,0 +1,1 @@
+{"arquivo":"res://assets/interface/hub/fundo-hub.png","explicacao":"Fundo das telas principais (hub e abas, selecao, menu). Trocar a arte e substituir o PNG em assets/interface/hub/fundo-hub.png ou apontar arquivo para outro PNG 16:9. veu_escala multiplica o escurecimento que cada tela pede: menor mostra mais arte, maior escurece para leitura.","veu_escala":0.45}
