@@ -6364,7 +6364,8 @@ func _draw() -> void:
 	draw_buffs()
 	if mode == "ffa":
 		UIC.draw_bau(self)
-		UIC.draw_meteoros(self, true)   # aviso no chão
+		if not render3d:
+			UIC.draw_meteoros(self, true)   # aviso no chão (no 3D quem desenha é arena3d/meteoro_3d.gd)
 	for a in areas:
 		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro
 		# (exata ali), não perto do herói; longe dele a aproximação única desviava ~60 px.
@@ -6443,8 +6444,8 @@ func _draw() -> void:
 			draw_circle(pos, p["r"] * 1.8, Color(pc.r, pc.g, pc.b, 0.25))
 			draw_circle(pos, p["r"] * 0.8, Color(1, 1, 1, 0.95))
 	fx.draw_over(self)
-	if mode == "ffa":
-		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo
+	if mode == "ffa" and not render3d:
+		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo (3D: meteoro_3d.gd)
 	for tx in txt:
 		var life: float = tx.get("life", 0.8)
 		var age: float = life - tx["t"]
