@@ -122,6 +122,9 @@ static func atualizar(g, dt: float) -> void:
 
 # desenha na tela (chamar depois de draw_set_transform_matrix(transform.affine_inverse()))
 static func desenhar(g) -> void:
+	# assistindo um inimigo morto, ping do seu time some: ele não vê esse ping
+	if not g.P.is_empty() and g.visao_time() != g.P[0].team:
+		return
 	var tela: Rect2 = g.screen_rect().grow(-24.0)
 	for p in g.pings:
 		var inf: Array = TIPOS[p["tipo"]]

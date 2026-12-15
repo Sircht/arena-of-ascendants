@@ -66,6 +66,8 @@ var _fog_alvo: Array = []    # alfa desejado
 var _fog_visto: Array = []   # já foi visto alguma vez
 var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
+var _fog_visto_por_time := {}  # time -> _fog_visto dele (espectador não herda o explorado do outro)
+var _fog_time_atual := -999999
 # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
 # no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
 # Orçamento: 4 draw calls, sem partícula e sem textura.
@@ -533,11 +535,23 @@ func _centro_celula(c: int, l: int) -> Vector2:
 		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
 
 
-# recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
+# recalcula o que o time do ponto de vista vê (10x por segundo; o alfa suaviza por frame).
+# Morto assistindo outro lutador, o time é o dele: fog igualzinha à que ele vê, com o
+# explorado guardado por time para não vazar o que o seu time já tinha visto.
 func _passo_fog() -> void:
 	if sim.P.is_empty():
 		return
-	var time: int = sim.P[0].team
+	var time: int = sim.visao_time()
+	var trocou_time := time != _fog_time_atual
+	if trocou_time:
+		if _fog_time_atual != -999999:
+			_fog_visto_por_time[_fog_time_atual] = _fog_visto
+		_fog_visto = _fog_visto_por_time.get(time, [])
+		if _fog_visto.size() != _fog_cols * _fog_lins:
+			_fog_visto = []
+			_fog_visto.resize(_fog_cols * _fog_lins)
+			_fog_visto.fill(false)
+		_fog_time_atual = time
 	var olhos: Array = []
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
@@ -559,6 +573,9 @@ func _passo_fog() -> void:
 				_fog_alvo[i] = 0.0
 			else:
 				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
+			if trocou_time:
+				_fog_alfa[i] = _fog_alvo[i]
+				_fog_mostrado[i] = -1.0   # força redesenhar a textura já neste quadro
 			i += 1
 
 
@@ -725,10 +742,7 @@ func _lutando() -> bool:
 
 
 func _quem_segue():
-	var p0 = sim.P[0]
-	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3"]:
-		return sim.spect_target()
-	return p0
+	return sim.visao_quem()
 
 
 ## Look-ahead dinâmico: mira perto desloca pouco, mira longe desloca de 1,5 a 2 m.
@@ -950,7 +964,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		mod = Color(3.0, 3.0, 3.0, mod.a)
 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
-	if m.team == sim.P[0].team and sim.escondido_na_moita(m):
+	if m.team == sim.visao_time() and sim.escondido_na_moita(m):
 		mod.a *= 1.0 - sim.gv("moita_transparencia_aliado", 0.5)   # escondido na moita (só aliados chegam aqui)
 	sp.modulate = mod
 	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
@@ -1061,7 +1075,7 @@ func _process(dt: float) -> void:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
-			and sim.seen_by(sim.P[0].team, sim.P[i])
+			and sim.seen_by(sim.visao_time(), sim.P[i])
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
