@@ -12,5 +12,6 @@
   "agua_brilho": 0.7,
   "lava_pulso": 0.8,
   "gelo_cintila": 0.8,
-  "poeira": 160
+  "poeira": 160,
+  "bloom_zona": 1.0
 }

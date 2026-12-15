@@ -13,7 +13,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
-const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima"]
+const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
 const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo"]
 
 var problems: Array = []
@@ -100,7 +100,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_buffs_3d.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_versus_fim.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_ceu_arena.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_sala_personalizada.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")

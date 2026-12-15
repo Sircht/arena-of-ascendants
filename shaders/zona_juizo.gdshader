@@ -79,5 +79,5 @@ void fragment() {
 
 	ALBEDO = cor;
 	ALPHA = clamp(alfa, 0.0, opacidade_maxima);
-	EMISSION = cor * (0.55 + fechando * 0.55);
+	EMISSION = cor * (0.55 + fechando * 0.55 + pe * 2.2);
 }

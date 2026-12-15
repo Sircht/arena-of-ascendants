@@ -30,6 +30,7 @@ const SLIDERS := [
 	["lava_pulso", "Lava pulsante", 0.0, 1.5, 0.05],
 	["gelo_cintila", "Gelo cintilante", 0.0, 1.5, 0.05],
 	["poeira", "Poeira no ar (partículas)", 0, 400, 20],
+	["bloom_zona", "Bloom e glow da borda da zona", 0.0, 2.0, 0.05],
 	["zoom_largura_m", "Zoom: largura da vista em metros (maior = mais longe)", 18, 44, 1],
 	["inclinacao_graus", "Inclinação da câmera (graus; 90 = vista de topo)", 45, 80, 1],
 ]
@@ -183,6 +184,16 @@ func aplicar() -> void:
 		_pos_mat.set_shader_parameter("saturacao", float(valores["saturacao"]) if ligado else 1.0)
 		_pos_mat.set_shader_parameter("vinheta", v("vinheta"))
 	if _env != null:
+		# Bloom da borda da zona: limiar alto, só emissão HDR (anel, faixa do
+		# relevo, faíscas e skills brilhantes) espalha. Slider no F10.
+		var bloom := v("bloom_zona")
+		_env.glow_enabled = ligado and bloom > 0.01
+		_env.glow_intensity = 0.55 * bloom
+		_env.glow_strength = 1.15 * bloom
+		_env.glow_bloom = 0.12 * bloom
+		_env.glow_hdr_threshold = 0.85
+		_env.glow_hdr_scale = 1.6
+		_env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 		var f := v("fog_profundidade")
 		_env.fog_enabled = true
 		_env.fog_light_color = Color(0.3, 0.27, 0.36) if ligado else Color(0.84, 0.78, 0.7)

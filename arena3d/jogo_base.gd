@@ -80,6 +80,7 @@ var _zona_terreno_mat: ShaderMaterial
 var _zona_mat: ShaderMaterial
 var _zona_anel_mat: ShaderMaterial
 var _zona_destino_mat: ShaderMaterial
+var _zona_faiscas: GPUParticles3D
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
 var carregando := true
 var tempos_loading := {}
@@ -647,6 +648,50 @@ func _criar_zona() -> void:
 	_zona_destino_mat.set_shader_parameter("tracejado", 1.0)
 	_zona_destino_mat.render_priority = 3
 	_zona_destino = _criar_anel_zona(_zona_destino_mat, 0.26)
+	_criar_faiscas_zona()
+
+# Faíscas subindo da borda da zona: um emissor em anel que acompanha o raio.
+# Quantidade em data/balance.json, bloco zona, faiscas_quantidade.
+func _criar_faiscas_zona() -> void:
+	_zona_faiscas = GPUParticles3D.new()
+	_zona_faiscas.amount = 140
+	_zona_faiscas.lifetime = 1.1
+	_zona_faiscas.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_axis = Vector3.UP
+	pm.emission_ring_height = 0.25
+	pm.emission_ring_radius = 1.0
+	pm.emission_ring_inner_radius = 0.98
+	pm.direction = Vector3.UP
+	pm.spread = 18.0
+	pm.initial_velocity_min = 0.7
+	pm.initial_velocity_max = 1.6
+	pm.gravity = Vector3(0, 0.35, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.1
+	var grad := Gradient.new()
+	grad.set_color(0, Color(1.0, 0.9, 0.65, 0.95))
+	grad.set_color(1, Color(1.0, 0.45, 0.6, 0.0))
+	var gt := GradientTexture1D.new()
+	gt.gradient = grad
+	pm.color_ramp = gt
+	_zona_faiscas.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.09, 0.09)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(2.2, 1.8, 1.2, 1.0)  # HDR: entra no bloom
+	q.material = m
+	_zona_faiscas.draw_pass_1 = q
+	_zona_faiscas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_zona_faiscas.visible = false
+	add_child(_zona_faiscas)
+
 
 func _criar_anel_zona(mat: Material, y: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -676,6 +721,9 @@ func _atualizar_zona() -> void:
 	_zona_parede.visible = mostrar and raio > 0.0
 	_zona_anel.visible = mostrar and raio > 0.0
 	_zona_destino.visible = false  # sem segunda fronteira ambígua
+	if _zona_faiscas != null:
+		_zona_faiscas.visible = mostrar and raio > 0.0
+		_zona_faiscas.amount = maxi(1, int(cfg.get("faiscas_quantidade", 140)))
 	if not mostrar:
 		# O parâmetro global persiste entre rodadas e modos.
 		RenderingServer.global_shader_parameter_set("zona_cor_forca", 0.0)
@@ -684,7 +732,10 @@ func _atualizar_zona() -> void:
 	if raio > 0.0:
 		_zona_parede.scale = Vector3(raio, altura / ZONA_ALTURA, raio)
 	_zona_anel.position = Vector3(centro_m.x, 0.24, centro_m.y)
-	_zona_anel.scale = Vector3(raio + 0.3, 1.0, raio + 0.3)
+	if _zona_faiscas != null and raio > 0.0:
+		_zona_faiscas.position = Vector3(centro_m.x, 0.3, centro_m.y)
+		_zona_faiscas.scale = Vector3(raio, 1.0, raio)
+	_zona_anel.scale = Vector3(raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3, 1.0, raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3)
 	_zona_destino.position = Vector3(centro_m.x, 0.26, centro_m.y)
 	_zona_destino.scale = Vector3(raio_destino + 0.3, 1.0, raio_destino + 0.3)
 	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
@@ -706,7 +757,7 @@ func _atualizar_zona() -> void:
 	_zona_mat.set_shader_parameter("opacidade_maxima", float(cfg.get("parede_opacidade_maxima", 0.65)))
 	_zona_anel_mat.set_shader_parameter("nucleo_m", float(cfg.get("anel_nucleo_m", 0.12)))
 	_zona_anel_mat.set_shader_parameter("faixa_m", float(cfg.get("anel_faixa_m", 0.30)))
-	_zona_anel_mat.set_shader_parameter("escala_m", raio + 0.3)
+	_zona_anel_mat.set_shader_parameter("escala_m", raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3)
 	_zona_destino_mat.set_shader_parameter("escala_m", raio_destino + 0.3)
 	_zona_anel_mat.set_shader_parameter("raio_m", raio)
 	_zona_destino_mat.set_shader_parameter("raio_m", raio_destino)
@@ -714,7 +765,13 @@ func _atualizar_zona() -> void:
 	_zona_mat.set_shader_parameter("fechando", 1.0 if aviso or fechando else 0.0)
 	var pulso_fase := 0.9 if bool(estado["pulsando_para_fase"]) else 0.0
 	_zona_anel_mat.set_shader_parameter("glow", float(cfg.get("anel_glow", 0.6)) * pulso)
-	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso)
+	_zona_anel_mat.set_shader_parameter("halo_m", float(cfg.get("anel_halo_m", 1.6)))
+	# Faixa luminosa no relevo: mesmo material das superfícies do mapa.
+	if mapa != null and mapa.get("_mat_zona_superficie") != null:
+		var sup: ShaderMaterial = mapa.get("_mat_zona_superficie")
+		sup.set_shader_parameter("borda_m", float(cfg.get("borda_relevo_m", 0.55)))
+		sup.set_shader_parameter("borda_forca", float(cfg.get("borda_relevo_forca", 1.0)) * float(cfg.get("bloom_intensidade", 1.0)))
+	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso * float(cfg.get("bloom_intensidade", 1.0)))
 	var alfa_destino := (0.42 + 0.38 * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0))) if aviso else 0.5
 	_zona_destino_mat.set_shader_parameter("cor", Color(1.0, 0.9, 0.55, alfa_destino))
 
