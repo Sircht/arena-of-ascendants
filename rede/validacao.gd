@@ -113,3 +113,26 @@ static func pode_pingar(estado: Dictionary, peer: int, agora: float) -> bool:
 	tempos.append(agora)
 	estado[peer] = tempos
 	return true
+
+
+# ---------------------------------------------------------------- emotes (roda do T)
+# ids aceitos, na mesma ordem da roda (nucleo/emotes.gd e data/emotes.json)
+const EMOTE_IDS := ["feliz", "rindo", "chorando", "bravo", "chocado", "provocacao"]
+
+
+# emote vindo de convidado: só id conhecido, o resto vira "" (anfitrião descarta)
+static func limpar_emote(id) -> String:
+	if typeof(id) != TYPE_STRING and typeof(id) != TYPE_STRING_NAME:
+		return ""
+	var s := String(id)
+	return s if s in EMOTE_IDS else ""
+
+
+# antispam de emote: no máximo 1 a cada `intervalo` segundos por peer
+# (intervalo vem de data/emotes.json -> antispam; estado guarda peer -> último tempo)
+static func pode_emotar(estado: Dictionary, peer: int, agora: float, intervalo: float) -> bool:
+	var ultimo := float(estado.get(peer, -9999.0))
+	if agora - ultimo < intervalo:
+		return false
+	estado[peer] = agora
+	return true

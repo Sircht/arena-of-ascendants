@@ -1,7 +1,7 @@
 extends Node2D
 # Arena Skill-Based - protótipo Godot 4.x
 # Seleção: clique no herói (ou 1-4), escolha 1x1 ou 3x3 e a dificuldade, ENTER/PRONTO começa. ESC volta.
-# Jogo: WASD mover, mouse mirar, botão esquerdo básico, Q/E/R skills, SHIFT dash, TAB placar, ENTER chat.
+# Jogo: WASD mover, mouse mirar, botão esquerdo básico, Q/E/R skills, SHIFT dash, TAB placar, ENTER chat, segurar T roda de emotes.
 # F5 recarrega data/balance.json sem reiniciar (todos os números de dano, velocidade, recarga etc.).
 
 const ARENA := Rect2(60, 60, 840, 480)
@@ -93,6 +93,7 @@ const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminh
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
+const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
 const CARDS_PATH := "res://data/cartas.json"
 const FFA_SIZES := [4, 6, 8, 10]
@@ -3232,6 +3233,11 @@ func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
 # abate: K/D/A, feed de abates, sequência de abates do jogador e renascimento no 3x3
 func on_death(t: Fighter, s) -> void:
 	COMBATE.morte(self, t, s)
+	if not net.is_client_match():
+		if s != null and s is Fighter and s.bot and s.hp > 0.0 and randf() < EMOTES.num("bot_chance_abate", 0.18):
+			tocar_emote(s, ["feliz", "rindo", "provocacao"][randi() % 3])
+		elif t.bot and randf() < EMOTES.num("bot_chance_morte", 0.12):
+			tocar_emote(t, ["chorando", "bravo", "chocado"][randi() % 3])
 
 
 # conta as situações que dão títulos (só para o jogador)
@@ -4208,8 +4214,18 @@ func use_pocao(m: Fighter) -> void:
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 
 
-## Emote da Coleção: só desenho, sem efeito no jogo. Meio segundo entre um e outro (sem spam).
-func tocar_emote(m: Fighter) -> void:
+## Emote: só desenho, sem efeito no jogo. Com `emocao` é a roda do T (nucleo/emotes.gd,
+## números em data/emotes.json); sem ela, o emote de texto equipado na Coleção.
+## Quem decide é sempre o anfitrião (ou o jogo local): o balão vai no snapshot para todos.
+func tocar_emote(m: Fighter, emocao: String = "") -> void:
+	if emocao != "":
+		if not emocao in EMOTES.IDS or m.emote_cd > 0.0:
+			return
+		m.emote = emocao
+		m.emote_t = EMOTES.num("duracao_balao", 2.0)
+		m.emote_cd = EMOTES.num("antispam", 1.5)
+		sfx.play("click", -8.0, 1.3)
+		return
 	var txt_emote := COL.texto_emote(m.emote_eq)
 	if txt_emote == "" or m.emote_t > 2.0:
 		return
@@ -4217,6 +4233,16 @@ func tocar_emote(m: Fighter) -> void:
 	m.emote_t = 2.5
 	if not P.is_empty() and m == P[0]:
 		sfx.play("click", -8.0, 1.3)
+
+
+## Jogador deste PC escolheu na roda: convidado manda a intenção, anfitrião valida e distribui.
+func pedir_emote(emocao: String) -> void:
+	if emocao == "" or P.is_empty():
+		return
+	if net.is_client_match():
+		net.send_emote(emocao)
+	else:
+		tocar_emote(P[0], emocao)
 
 
 func queue_press(m: Fighter, k: String) -> void:
@@ -4450,6 +4476,19 @@ func _input(event: InputEvent) -> void:
 	if state == "editor":
 		UIE.input(self, event)
 		return
+	# roda de emotes: segurar T abre, soltar T confirma na direção do mouse, Esc cancela.
+	# Não consome movimento nem skills: WASD, mouse e Q/E/R/SHIFT seguem normais com ela aberta.
+	var ke_emote := event as InputEventKey
+	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open:
+		if ke_emote.keycode == KEY_T and not ke_emote.echo:
+			if ke_emote.pressed:
+				EMOTES.abrir(self)
+			else:
+				pedir_emote(EMOTES.soltar(self))
+			return
+		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
+			EMOTES.cancelar()
+			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
@@ -4704,13 +4743,6 @@ func _input(event: InputEvent) -> void:
 			trocar_espectador(dir_spect)
 			get_viewport().set_input_as_handled()
 			return
-		if state == "play" and ke.keycode == KEY_T and not chat_open and not P.is_empty():
-			# emote equipado na Coleção: balão em cima do nome, todos veem (vai no snapshot)
-			if net.is_client_match():
-				net.send_press("t")
-			else:
-				tocar_emote(P[0])
-			return
 		# Q/E/R/SHIFT e pings: play_action() no começo do _input (teclas trocáveis)
 
 # telas mais largas (16:9) ou mais altas que 960x600: a área do jogo fica no meio e o
@@ -4896,6 +4928,10 @@ func tick(delta: float) -> void:
 		for m in P:
 			if m.emote_t > 0.0:
 				m.emote_t = maxf(0.0, m.emote_t - delta)
+			if m.emote_cd > 0.0:
+				m.emote_cd = maxf(0.0, m.emote_cd - delta)
+	if state != "play":
+		EMOTES.cancelar()
 	if login_layer != null and login_layer.visible != (state == "login" and not pause_open):
 		sync_text_inputs()
 	fx.shake_mul = float(settings.get("tremor", 1.0))
@@ -6434,6 +6470,7 @@ func _draw() -> void:
 	fx.draw_screen(self)
 	draw_offscreen()
 	PINGS.desenhar(self)
+	EMOTES.desenhar_roda(self)
 	if mode == "ffa":
 		BOARD.top_ffa(self)
 	elif mode == "3x3":
