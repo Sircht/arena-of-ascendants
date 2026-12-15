@@ -390,8 +390,6 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 	if bool(cfg.get("sem_bots", false)) and contar(vagas, "bot") > 0:
 		return "Sem bots: tire o bot da vaga."
 	var ocupadas := contar(vagas, "humano") + contar(vagas, "bot")
-	if ocupadas < 2:
-		return "Precisa de pelo menos 2 jogadores ou bots na sala."
 	if equipes(vagas).size() < 2:
 		var cores_ocupadas := equipes(vagas)
 		var cores_time: Array = cfg.get("cores_time", ["azul", "vermelho"])
@@ -399,6 +397,8 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 			if not cores_ocupadas.has(i):
 				return "Todo mundo está na mesma cor; o time %s está vazio. Clique na cor do seu cartão para trocar de equipe." % str(cores_time[i])
 		return "Todo mundo está na mesma cor. Clique na cor do seu cartão para trocar de equipe."
+	if ocupadas < 2:
+		return "Precisa de pelo menos 2 jogadores ou bots na sala."
 	var faltam := faltam_pronto(players, order)
 	if not faltam.is_empty():
 		return "Falta dar pronto: " + ", ".join(faltam) + "."

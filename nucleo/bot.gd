@@ -54,7 +54,7 @@ static func cfg(g, m, k: String) -> float:
 # caçam quem usa a coroa e evitam se amontoar todos no mesmo alvo.
 static func alvo(g, m):
 	m.ai_tg_t -= g.DT
-	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and m.ai_tg.team != m.team and g.seen_by(m.team, m.ai_tg):
+	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and m.ai_tg.team != m.team and g.seen_by(m.team, m.ai_tg) and (g.crown == null or m.ai_tg == g.crown):
 		return m.ai_tg
 	m.ai_tg_t = 0.6 + randf() * 0.6
 	var best = null
