@@ -56,8 +56,7 @@ const TEX_TERRENO := {
 	"lava_kit": ["lava", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
 	"terra_kit": ["terra", 0.25, "pedra_mural_escura", Color(1, 1, 1)],   # chão de terra (anel externo)
 }
-const MODO_VIVO := {"agua_kit": 0, "lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
-const TEX_CASCATA := "agua_chat"   # cachoeiras do anel externo (a agua.png fica nos canais)
+const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
 const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
@@ -262,6 +261,7 @@ func construir() -> void:
 	_troca = {}
 	_sombras_contato()
 	_detalhes_biomas()
+	_falesias()
 	_cenario()
 
 
@@ -351,12 +351,32 @@ func _terreno_visual() -> void:
 	_selo_solar()
 
 
+# Mede até a margem real, inclusive quando o canal passa sob a ponte.
+func _distancia_margem(cel: Vector2i, passo: Vector2i) -> float:
+	var d := CELULA * 0.5
+	var vizinha := cel + passo
+	while Rect2i(0, 0, n_col, n_lin).has_point(vizinha) and terreno[vizinha.y][vizinha.x] in ["~", "="]:
+		d += CELULA
+		vizinha += passo
+	return d
+
+
+func _agua_canal() -> ShaderMaterial:
+	if not materiais_vivos.has("agua_kit"):
+		var agua := ShaderMaterial.new()
+		agua.shader = load("res://shaders/agua_pintada.gdshader")
+		agua.next_pass = _zona_superficie()
+		materiais_vivos["agua_kit"] = agua
+	return materiais_vivos["agua_kit"]
+
+
 func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color, variacao: float) -> void:
 	if celulas.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = mat == "agua_kit"
 	var bm := BoxMesh.new()
 	bm.size = tam
 	mm.mesh = bm
@@ -367,11 +387,20 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 		var cel: Vector2i = celulas[k]
 		var c := centro_celula(cel.x, cel.y)
 		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(c.x, y - tam.y * 0.5 + 0.06, c.y)))
+		if mat == "agua_kit":
+			mm.set_instance_custom_data(k, Color(
+				_distancia_margem(cel, Vector2i.LEFT), _distancia_margem(cel, Vector2i.UP),
+				_distancia_margem(cel, Vector2i.RIGHT), _distancia_margem(cel, Vector2i.DOWN)))
 		# variação de tom por célula (determinística) para o chão não ler como grade chapada
 		var v := (_hash2(cel.x, cel.y, 7) - 0.5) * variacao
 		mm.set_instance_color(k, Color(clampf(cor.r + v, 0, 1), clampf(cor.g + v, 0, 1), clampf(cor.b + v, 0, 1)))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
+	if mat == "agua_kit":
+		mi.material_override = _agua_canal()
+		add_child(mi)
+		custo_malhas += 1
+		return
 	if mat in ["lajes_kit", "ronda_kit", "marmore_ilha", "grama_kit", "lava_kit", "gelo_kit", "areia_kit"]:
 		mi.material_override = piso_pintado
 		add_child(mi)
@@ -719,7 +748,7 @@ func _mat(kind: String) -> StandardMaterial3D:
 
 
 # Ceu misterioso abaixo e ao redor da arena: abismo azul profundo e violeta
-# com nevoa densa subindo pelas bordas (assets/arena3d/ceu_abaixo_arena.png,
+# com nevoa densa subindo pelas bordas (assets/arena3d/campo_nebulosa.png,
 # troque o arquivo mantendo o nome; numeros em data/ceu_arena.json). Plano
 # grande abaixo do chao jogavel, deriva e parallax no shader, veus de fog
 # em camadas, sem colisao e sem tocar em fog de visao, zona ou moita.
@@ -729,7 +758,7 @@ func _nuvens_e_poeira() -> void:
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/ceu_arena.json"))
 		if d is Dictionary:
 			cfg = d
-	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/ceu_abaixo_arena.png"))
+	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/campo_nebulosa.png"))
 	if not ResourceLoader.exists(caminho):
 		# reserva antiga: abismo e veu de nuvem, se a arte sumir
 		_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
@@ -776,14 +805,14 @@ func _nuvens_e_poeira() -> void:
 		var plano_veu := PlaneMesh.new()
 		var tam := float(v.get("tamanho_m", 340.0))
 		plano_veu.size = Vector2(tam, tam * 0.78)
+		plano_veu.subdivide_width = 80
+		plano_veu.subdivide_depth = 64
 		veu.mesh = plano_veu
-		var nm := StandardMaterial3D.new()
-		nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		nm.albedo_texture = _tex_nuvens()
-		nm.albedo_color = Color(0.62, 0.55, 0.95, float(v.get("alfa", 0.3)))
-		nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		nm.disable_fog = true
+		var nm := ShaderMaterial.new()
+		nm.shader = preload("res://shaders/nevoa_celeste.gdshader")
+		nm.set_shader_parameter("campo", load(caminho))
+		nm.set_shader_parameter("camada", float(indice))
+		nm.set_shader_parameter("densidade", float(v.get("alfa", 0.3)))
 		veu.material_override = nm
 		veu.position = Vector3(0.0, float(v.get("altura_m", -2.0)), 0.0)
 		veu.rotation_degrees = Vector3(0.0, float(indice) * 37.0, 0.0)
@@ -1211,40 +1240,29 @@ func _ilha_flutuante(x: float, y: float, z: float, r: float) -> void:
 
 func _cachoeira(x: float, y_topo: float, z: float, largura: float, altura: float, rot_y: float) -> void:
 	if not _mats.has("cascata"):
-		var m := StandardMaterial3D.new()
-		var caminho := "res://assets/arena3d/%s.png" % TEX_CASCATA
-		if ResourceLoader.exists(caminho):
-			m.albedo_texture = load(caminho)
-			m.uv1_scale = Vector3(1.0, 3.0, 1.0)
-		m.albedo_color = Color(0.85, 1.0, 1.0, 0.85)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/cascata_pintada.gdshader")
 		_mats["cascata"] = m
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(largura, altura)
 	mi.mesh = q
 	mi.material_override = _mats["cascata"]
+	# Projeta a queda até a face da plataforma voltada para a arena.
+	for plataforma in layout.get("cenario", {}).get("plataformas", []):
+		var centro := Vector2(plataforma[0], plataforma[1])
+		var metade := Vector2(plataforma[2], plataforma[3]) * 0.5
+		if Rect2(centro - metade, metade * 2.0).has_point(Vector2(x, z)):
+			if is_zero_approx(rot_y):
+				z = centro.y - signf(centro.y) * (metade.y + 0.08)
+			else:
+				x = centro.x - signf(centro.x) * (metade.x + 0.08)
+			break
 	mi.position = Vector3(x, y_topo - altura * 0.5, z)
 	mi.rotation_degrees.y = rot_y
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# espuma no pé (névoa clara) some no véu de nuvens
-	var esp := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = largura * 0.6
-	sm.height = largura * 0.5
-	esp.mesh = sm
-	var em := StandardMaterial3D.new()
-	em.albedo_color = Color(0.9, 0.97, 1.0, 0.5)
-	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	esp.material_override = em
-	esp.position = Vector3(x, y_topo - altura, z)
-	esp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(esp)
-	custo_malhas += 2
+	custo_malhas += 1
 
 
 # sombra de contato falsa: um quadrado macio sob cada peça que tem corpo (ambiência)
@@ -1357,3 +1375,73 @@ func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, alt
 			for v in [pico, atual[2], anterior[2]]:
 				st.add_vertex(v)
 		anterior = atual
+
+
+# Faixa rochosa além da última célula. Os blocos baixos encobrem os degraus
+# da grade e os maiores ficam no lado do abismo, sem alterar a colisão.
+func _falesias() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6127
+	var limites := Rect2i(0, 0, n_col, n_lin)
+	for j in range(n_lin):
+		for i in range(n_col):
+			if terreno[j][i] == " ":
+				continue
+			for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var vizinho := Vector2i(i, j) + lado
+				if limites.has_point(vizinho) and terreno[vizinho.y][vizinho.x] != " ":
+					continue
+				var centro := centro_celula(i, j)
+				var normal := Vector3(lado.x, 0, lado.y)
+				var costa := Vector3(centro.x, 0, centro.y) + normal * CELULA * 0.5
+				_rochas_costa(st, rng, costa, normal)
+	var rochas := MeshInstance3D.new()
+	st.generate_normals()
+	rochas.mesh = st.commit()
+	var mat := _mat_textura("laje_pintada", 0.085, Color.WHITE)
+	mat.vertex_color_use_as_albedo = true
+	mat.next_pass = _zona_superficie()
+	rochas.material_override = mat
+	add_child(rochas)
+	custo_malhas += 1
+
+
+func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, normal: Vector3) -> void:
+	var tangente := normal.cross(Vector3.UP)
+	var extremo := smoothstep(10.0, 23.0, minf(absf(costa.x), absf(costa.z)))
+	var norte := costa.z < 0
+	var leste := costa.x > 0
+	var tom := Color("96a887") if norte else Color("d7ab78")
+	if leste:
+		tom = Color("b2e5fc") if norte else Color("776279")
+	var cor := Color("9294a5").lerp(tom, extremo)
+	var sombra := Color("393349").lerp(cor, 0.22)
+	var onda := sin(costa.x * 0.49 + costa.z * 0.67)
+	for k in range(4):
+		var longe := k == 0
+		var raio := rng.randf_range(1.38, 2.15) if longe else rng.randf_range(0.56, 0.97)
+		var recuo := raio + 0.26 * onda if longe else raio * 0.62
+		var pos := costa + normal * recuo + tangente * rng.randf_range(-0.86, 0.86)
+		var altura := rng.randf_range(0.36, 1.54) + onda * 0.46 if longe else rng.randf_range(0.12, 0.53)
+		if costa.z > 20.0:
+			altura *= 0.62
+		var topo := cor.darkened(rng.randf_range(0.0, 0.26))
+		_fragmento(st, pos + Vector3.DOWN * 3.2, normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
+			raio, 3.2 + altura, rng.randf_range(0.55, 0.86), sombra, topo)
+		if longe and norte and extremo > 0.6 and rng.randf() < 0.5:
+			for h in range(4):
+				var dir := normal.rotated(Vector3.UP, rng.randf_range(-1.8, 1.8))
+				var ponta := Color("c3effa") if leste else Color("86a354")
+				_fragmento(st, pos + dir * 0.47, dir, rng.randf_range(0.29, 0.58),
+					altura + rng.randf_range(0.32, 1.18), 0.13 if leste else 0.64, sombra, ponta)
+	# Lascas baixas quebram a linha reta entre o piso e os blocos altos.
+	for k in range(5):
+		var avanco := 0.06 + 0.18 * sin(costa.x * 2.6 + costa.z * 1.7 + k)
+		var pe := costa + tangente * (0.42 * k - 0.84) + normal * avanco
+		var tamanho := rng.randf_range(0.18, 0.49)
+		var direcao := normal.rotated(Vector3.UP, rng.randf_range(-1.9, 1.9))
+		_fragmento(st, pe - Vector3.UP * 0.34, direcao, tamanho, 0.38 + tamanho * 0.54,
+			0.65, sombra, cor.lightened(rng.randf_range(0.0, 0.15)))

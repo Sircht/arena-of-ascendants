@@ -1,33 +1,42 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_opaque, cull_disabled, fog_disabled;
+render_mode unshaded, cull_disabled, fog_disabled;
 
-// Ceu misterioso abaixo da arena: abismo azul profundo e violeta, nevoa
-// densa em camadas subindo ao redor da ilha. Arte em
-// assets/arena3d/ceu_abaixo_arena.png (troque o arquivo mantendo o nome).
-// Duas amostras da mesma arte deslizando em sentidos opostos dao o fog
-// vivo sem custo. Numeros em data/ceu_arena.json.
-
-uniform sampler2D arte : source_color, filter_linear_mipmap, repeat_disable;
+// O campo contém três escalas independentes de ruído contínuo para a nebulosa.
+uniform sampler2D arte : filter_linear_mipmap, repeat_enable;
 uniform float deriva = 0.0022;
 uniform float brilho = 1.05;
 uniform float desvanecer_borda = 0.9;
 uniform vec3 cor_horizonte : source_color = vec3(0.07, 0.06, 0.18);
+varying vec2 mundo;
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
+
+float estrelas(vec2 p, float tamanho) {
+	vec2 id = floor(p);
+	vec3 s = fract(vec3(id.xyx) * vec3(0.1031,0.1030,0.0973));
+	s += dot(s,s.yzx + 33.33);
+	vec3 sorte = fract((s.xxy + s.yzz) * s.zyx);
+	vec2 delta = abs(fract(p) - 0.15 - 0.7 * sorte.xy);
+	float raio = tamanho * (0.4 + sorte.z * 0.6);
+	float d = length(delta);
+	float nucleo = 1.0 - smoothstep(0.0, max(fwidth(p.x), raio), d);
+	float halo = exp(-d * 0.55 / raio);
+	float cruz = exp(-min(delta.x,delta.y)*2.2/raio - d*0.28/raio);
+	return pow(sorte.z, 5.0) * (nucleo + 0.35*halo + 0.6*cruz) * (0.8+0.2*sin(TIME*1.4 + id.x));
+}
 
 void fragment() {
-	vec2 uv = UV;
-	// camada funda: deslize lento ida e volta, sem sair da arte
-	uv.x += sin(TIME * deriva * 6.2831) * 0.014;
-	uv.y += cos(TIME * deriva * 4.1) * 0.008;
-	vec3 funda = texture(arte, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
-	// camada de nevoa por cima, maior e no sentido contrario: parallax
-	vec2 uv2 = (UV - 0.5) * 0.72 + 0.5;
-	uv2.x -= sin(TIME * deriva * 4.7 + 1.7) * 0.02;
-	uv2.y -= cos(TIME * deriva * 3.3) * 0.012;
-	vec3 nevoa = texture(arte, clamp(uv2, vec2(0.001), vec2(0.999))).rgb;
-	vec3 cor = mix(funda, nevoa, 0.42) * brilho;
-	// borda do plano some no abismo escuro, sem corte visivel
-	float dist_centro = length(UV - vec2(0.5, 0.46)) * 2.0;
-	float mistura = smoothstep(0.66, 1.02, dist_centro) * desvanecer_borda;
-	cor = mix(cor, cor_horizonte, mistura);
-	ALBEDO = cor;
+	vec2 p = mundo;
+	vec2 uv = vec2(p.x + p.y*0.48, p.y - p.x*0.48) / vec2(99.0, 48.0);
+	vec3 n = texture(arte, uv + vec2(deriva*TIME,0.0)).rgb;
+	vec3 nuvem = texture(arte, uv * 1.7 + 0.29 * n.gb).rgb;
+	float faixa = smoothstep(0.24,0.77,0.68*n.r + 0.32*nuvem.b);
+	vec3 cor = mix(vec3(0.024,0.034,0.115), vec3(0.18,0.115,0.38), faixa);
+	cor += vec3(0.05,0.32,0.49) * smoothstep(0.39,0.88,n.g) * nuvem.g;
+	cor += vec3(0.57,0.22,0.47) * pow(faixa,3.0) * nuvem.r;
+	cor += vec3(0.75,0.92,1.0) * (estrelas(p*1.16,0.036)*0.63 + estrelas(p*0.33,0.029));
+	float borda = smoothstep(0.65,1.0,2.0*length(UV-0.5)) * desvanecer_borda;
+	ALBEDO = mix(cor * brilho, cor_horizonte, borda);
 }
