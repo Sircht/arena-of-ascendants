@@ -6435,17 +6435,20 @@ func draw_crosshair() -> void:
 			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
 			alfa = 0.55
 	screen_begin()
-	var r := tam * 0.5
-	# sombra fina para ler em qualquer fundo, sem poluir
-	for desloc in [Vector2(1, 1), Vector2.ZERO]:
-		var cc := Color(0, 0, 0, 0.45) if desloc != Vector2.ZERO else Color(cor.r, cor.g, cor.b, alfa)
-		for seg in range(4):
-			var a0 := seg * TAU / 4.0 + 0.35
-			draw_arc(p + desloc, r, a0, a0 + TAU / 4.0 - 0.7, 16, cc, 2.5)
-		for dir_c in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(p + desloc + dir_c * (r + 2.0), p + desloc + dir_c * (r + 7.0), cc, 2.5)
-	draw_circle(p, 2.0, Color(ciano.r, ciano.g, ciano.b, alfa))
-	draw_arc(p, 4.5, 0.0, TAU, 20, Color(ciano.r, ciano.g, ciano.b, alfa * 0.8), 1.5)
+	# cursor MOBA: seta ornamentada dourada e ciano, ponta é o ponto de mira.
+	# Estados: normal, inimigo embaixo, clique. Arte modular em assets/ui/cursores/.
+	var nome_cursor := "mira_moba"
+	if cor == Color.html(str(cfg.get("cor_inimigo", "ff5a46"))):
+		nome_cursor = "mira_moba_inimigo"
+	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		nome_cursor = "mira_moba_clique"
+	var arte_cursor := ui_tex(CURSOR_DIR + nome_cursor + ".png")
+	if arte_cursor != null:
+		var lado_c := tam * 1.35
+		# hotspot na ponta da seta, cerca de 14% x 6% da arte
+		draw_texture_rect(arte_cursor, Rect2(p - Vector2(lado_c * 0.14, lado_c * 0.06), Vector2(lado_c, lado_c)), false, Color(1, 1, 1, alfa))
+	else:
+		draw_circle(p, 2.0, Color(ciano.r, ciano.g, ciano.b, alfa))
 	world_begin()
 
 
