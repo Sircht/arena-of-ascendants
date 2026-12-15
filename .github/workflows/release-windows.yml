@@ -220,9 +220,37 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
+          # Nome bonito da release a partir de data/versao.json (versao, codinome, destaques)
+          python3 - <<'PYEOF'
+          import json, os
+          d = json.load(open("data/versao.json"))
+          titulo = "Arena of Ascendants v%s, %s (build-${{ github.run_number }})" % (d.get("versao", "1.0.0"), d.get("codinome", "Ascensão"))
+          destaques = "\n".join("- " + str(x) for x in d.get("destaques", []))
+          notas = "## O que mudou\n\n" + destaques + "\n\n## Como instalar\n\n"
+          open("/tmp/release_titulo.txt", "w").write(titulo)
+          open("/tmp/release_notas.txt", "w").write(notas)
+          PYEOF
+          RELEASE_TITULO=$(cat /tmp/release_titulo.txt)
+          RELEASE_NOTAS=$(cat /tmp/release_notas.txt)
+          # Canal interno do launcher: pre-release de tag fixa atualizacao com os
+          # arquivos internos. Jogador nao baixa daqui, o launcher baixa sozinho.
+          echo "{\"build\": \"$TAG\"}" > build/atualizacao.json
+          if gh release view atualizacao -R "${{ github.repository }}" > /dev/null 2>&1; then
+            gh release upload atualizacao -R "${{ github.repository }}" --clobber \
+              build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+              build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json
+            gh release upload atualizacao -R "${{ github.repository }}" --clobber build/atualizacao.json
+          else
+            gh release create atualizacao -R "${{ github.repository }}" \
+              build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+              build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json build/atualizacao.json \
+              --target "${{ github.sha }}" --prerelease \
+              --title "Canal interno de atualizacao, nao baixe na mao" \
+              --notes "Arquivos internos que o launcher baixa sozinho. Para jogar, baixe o ArenaOfAscendants-Setup.exe na release mais recente."
+          fi
+          # Release publica: so o instalador para o jogador.
           gh release create "$TAG" -R "${{ github.repository }}" build/ArenaOfAscendants-Setup.exe \
-            build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
-            build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json \
             --target "${{ github.sha }}" --latest \
-            --title "Arena of Ascendants (Windows) #${{ github.run_number }}" \
-            --notes "Instalar: baixe o ArenaOfAscendants-Setup.exe (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaOfAscendants-Setup.exe). Ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos e o desinstalador; depois o launcher atualiza sozinho. Sem certificado de assinatura, o Windows SmartScreen pode avisar 'editor desconhecido': clique em Mais informações > Executar assim mesmo. Alternativas: ArenaLauncher-portatil.zip (launcher portátil, sem instalar) ou ArenaOfAscendants-windows.zip (só o jogo). Feito do main em ${GITHUB_SHA::7}."
+            --title "$RELEASE_TITULO" \
+            --notes "$RELEASE_NOTAS
+          Instalar: baixe o ArenaOfAscendants-Setup.exe (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaOfAscendants-Setup.exe). Ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos e o desinstalador; depois o launcher atualiza sozinho. Sem certificado de assinatura, o Windows SmartScreen pode avisar 'editor desconhecido': clique em Mais informações > Executar assim mesmo. Feito do main em ${GITHUB_SHA::7}."
