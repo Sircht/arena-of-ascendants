@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: release-windows
-  cancel-in-progress: true
+  cancel-in-progress: false  # fila: merge novo nao mata a release em andamento
 
 env:
   GODOT_VERSION: "4.7"
