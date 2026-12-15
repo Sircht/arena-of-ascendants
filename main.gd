@@ -3838,7 +3838,7 @@ func begin() -> void:
 	last_ult_kill_t = -99.0
 	was_last = false
 	adm_used = false
-	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1):
+	if not net.in_match and (foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1)):
 		pick_teams()
 	if not render3d:
 		var aerr := load_arena(test_map if mode == "treino" and test_map != "" else map_for_mode(mode))
@@ -3862,7 +3862,15 @@ func begin() -> void:
 		team_kills.resize(ffa_n)
 		team_kills.fill(0)
 		res_text = ""
-		start_round()
+		if net.in_match:
+			# Sala personalizada: seleção, versus com carregamento real, partida.
+			TEL.match_start(self)
+			roll_tip()
+			state = "vs"
+			iniciar_versus()
+			sfx.play("ultcast")
+		else:
+			start_round()
 		return
 	res_text = ""
 	TEL.match_start(self)

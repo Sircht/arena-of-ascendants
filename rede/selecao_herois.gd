@@ -42,7 +42,7 @@ func iniciar(lista: Array, herois_validos: Array, segundos: float) -> void:
 			cls = ""
 		jogadores[id] = {"n": str(e.get("n", "Jogador")), "team": int(e.get("team", 0)), "icone": str(e.get("icone", "")),
 			"moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")),
-			"lv": int(e.get("lv", 1)), "cls": cls, "estado": ESCOLHENDO, "bot": bool(e.get("bot", false))}
+			"lv": int(e.get("lv", 1)), "cls": cls, "estado": ESCOLHENDO, "bot": bool(e.get("bot", false)), "vaga": int(e.get("vaga", -1))}
 		ordem.append(id)
 	_mudou()
 

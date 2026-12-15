@@ -15,7 +15,11 @@
     "etapa_jogadores": "ESPERANDO OS JOGADORES",
     "tudo_pronto": "TUDO PRONTO  ·  QUE COMECE A BATALHA",
     "dica": "DICA: %s",
-    "pular": "ESPAÇO ou clique para começar"
+    "pular": "ESPAÇO ou clique para começar",
+    "modo_ascensao": "ASCENSÃO",
+    "modo_caos1v1": "CAOS 1v1",
+    "modo_caos2v2": "CAOS 2v2",
+    "modo_caos3v3": "CAOS 3v3"
   },
   "en": {
     "minha_equipe": "MY TEAM",
@@ -32,6 +36,10 @@
     "etapa_jogadores": "WAITING FOR PLAYERS",
     "tudo_pronto": "ALL READY  ·  LET THE BATTLE BEGIN",
     "dica": "TIP: %s",
-    "pular": "SPACE or click to start"
+    "pular": "SPACE or click to start",
+    "modo_ascensao": "ASCENSION",
+    "modo_caos1v1": "CHAOS 1v1",
+    "modo_caos2v2": "CHAOS 2v2",
+    "modo_caos3v3": "CHAOS 3v3"
   }
 }

@@ -28,7 +28,17 @@
       "fechada": "A seleção já terminou.",
       "jogador": "Você não está nesta seleção."
     },
-    "funcoes": { "Lutador": "LUTADOR", "Atiradora": "ATIRADORA", "Controle": "CONTROLE", "Assassino": "ASSASSINO", "Tanque": "TANQUE" }
+    "funcoes": {
+      "Lutador": "LUTADOR",
+      "Atiradora": "ATIRADORA",
+      "Controle": "CONTROLE",
+      "Assassino": "ASSASSINO",
+      "Tanque": "TANQUE"
+    },
+    "modo_ascensao": "ASCENSÃO",
+    "modo_caos1v1": "CAOS 1v1",
+    "modo_caos2v2": "CAOS 2v2",
+    "modo_caos3v3": "CAOS 3v3"
   },
   "en": {
     "titulo_jogo": "ARENA OF ASCENDANTS",
@@ -58,6 +68,16 @@
       "fechada": "Hero select is over.",
       "jogador": "You are not in this hero select."
     },
-    "funcoes": { "Lutador": "FIGHTER", "Atiradora": "MARKSMAN", "Controle": "CONTROL", "Assassino": "ASSASSIN", "Tanque": "TANK" }
+    "funcoes": {
+      "Lutador": "FIGHTER",
+      "Atiradora": "MARKSMAN",
+      "Controle": "CONTROL",
+      "Assassino": "ASSASSIN",
+      "Tanque": "TANK"
+    },
+    "modo_ascensao": "ASCENSION",
+    "modo_caos1v1": "CHAOS 1v1",
+    "modo_caos2v2": "CHAOS 2v2",
+    "modo_caos3v3": "CHAOS 3v3"
   }
 }
