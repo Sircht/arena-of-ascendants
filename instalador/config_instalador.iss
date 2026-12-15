@@ -21,6 +21,8 @@
 #define NomeAtalho "Arena of Ascendants"
 ; 1 = atalho na área de trabalho já vem marcado; 0 = desmarcado
 #define AtalhoAreaMarcado 1
+; Ícone do mascote usado nos atalhos, copiado para a pasta instalada.
+#define IconeAtalho "icone.ico"
 
 ; Arquivos (nomes dentro de build\ depois do export do Godot)
 #define ExeLauncher "Arena of Ascendants Launcher.exe"
