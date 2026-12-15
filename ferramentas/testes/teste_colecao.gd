@@ -324,4 +324,27 @@ static func rodar(_sim) -> Array:
 		falha.call("conta sem pacote ganhou número de pioneiro")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arq_pioneiros))
 	print("   pacote beta: 3 itens fora da loja, fase beta e código liberam, rede valida ids")
+
+	# pesquisa e filtros da Coleção: texto sem acento, estado, raridade e ordem
+	var amostra: Array = [
+		{"nome": "Pioneiro da Ascensão", "como": "Fase beta", "tem": true, "equipado": true, "raridade": "lendario"},
+		{"nome": "Caçador de Sombras", "como": "Loja", "tem": false, "equipado": false, "raridade": "epico"},
+		{"nome": "Aprendiz", "como": "Conquista", "tem": true, "equipado": false, "raridade": "comum"}]
+	if COL.filtrar(amostra, "ascensao", "todos", "", "padrao").size() != 1:
+		falha.call("pesquisa sem acento não achou o título")
+	if COL.filtrar(amostra, "", "desbloqueados", "", "padrao").size() != 2:
+		falha.call("filtro desbloqueados errado")
+	if COL.filtrar(amostra, "", "bloqueados", "", "padrao").size() != 1:
+		falha.call("filtro bloqueados errado")
+	if COL.filtrar(amostra, "", "equipado", "", "padrao").size() != 1:
+		falha.call("filtro equipado errado")
+	if COL.filtrar(amostra, "", "todos", "epico", "padrao").size() != 1:
+		falha.call("filtro de raridade errado")
+	var por_nome := COL.filtrar(amostra, "", "todos", "", "nome")
+	if str(por_nome[0]["nome"]) != "Aprendiz":
+		falha.call("ordem por nome errada")
+	var por_rar := COL.filtrar(amostra, "", "todos", "", "raridade")
+	if str(por_rar[0]["raridade"]) != "lendario":
+		falha.call("ordem por raridade errada")
+	print("   coleção: pesquisa, filtros e ordem conferidos")
 	return problemas
