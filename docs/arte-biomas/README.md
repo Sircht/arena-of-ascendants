@@ -1,5 +1,9 @@
 # Arena dos Anéis · pintura dos biomas
 
+**[Versão atual · ilha sobre a cidade, água animada e novas rotas](ilha/)**
+
+## Histórico
+
 [Ver água em movimento, falésias e céu](ceu/)
 
 [Ver a revisão de caminhos, folhagem e rochas](revisao/)
