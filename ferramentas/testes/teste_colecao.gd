@@ -244,6 +244,31 @@ static func rodar(_sim) -> Array:
 	r_cod = COL.resgatar_codigo(p_cod, "TESTE-EXPIRADO", "2026-12-14", lista_cod)
 	if r_cod["ok"] or str(r_cod.get("motivo", "")) != "expirado" or int(p_cod["gold"]) != 0:
 		falha.call("código expirado resgatou (%s)" % str(r_cod))
+	# código que libera tudo: heróis, cartas, coleção, mercado e títulos de conquista
+	var lista_tudo := [{"id": "libera_tudo", "nome": "Libera tudo",
+		"codigo_sha256": "TESTE-TUDO-0001".sha256_text(), "validade": "",
+		"recompensa": {"colecao": [], "ouro": 0, "beta_tester": true, "tudo": true}}]
+	var p_tudo := {"gold": 0, "colecao": [], "equip": {}}
+	var r_tudo := COL.resgatar_codigo(p_tudo, "teste-tudo-0001", "2026-12-14", lista_tudo)
+	if not r_tudo["ok"] or not bool(p_tudo.get("tudo_liberado", false)):
+		falha.call("código libera tudo não resgatou (%s)" % str(r_tudo))
+	if p_tudo.get("herois_liberados", []).size() != COL.HEROIS.size():
+		falha.call("libera tudo sem todos os heróis no perfil")
+	if p_tudo.get("cartas_liberadas", []).size() < 80:
+		falha.call("libera tudo sem todas as cartas no perfil (%d)" % p_tudo.get("cartas_liberadas", []).size())
+	for it in COL.catalogo():
+		if not COL.possui(p_tudo, it["id"]):
+			falha.call("libera tudo sem item da coleção %s" % it["id"])
+			break
+	if not COL.tem_pacote_beta(p_tudo):
+		falha.call("libera tudo sem pacote beta")
+	for cat in COL.CATEGORIAS:
+		for x in COL.itens(p_tudo, cat, "Alguem", {}, ""):
+			if not x["tem"]:
+				falha.call("libera tudo com item bloqueado em %s: %s" % [cat, x["nome"]])
+				break
+	if COL.resgatar_codigo(p_tudo, "TESTE-TUDO-0001", "2026-12-14", lista_tudo)["ok"]:
+		falha.call("libera tudo resgatou duas vezes na mesma conta")
 	# o arquivo de códigos de verdade: só hash, recompensa é o pacote
 	var codigos_reais: Array = COL.codigos()
 	if codigos_reais.is_empty():
