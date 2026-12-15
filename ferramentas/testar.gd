@@ -12,7 +12,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
-	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "bonus_recarga_aliado", "raio_ampliado",
+	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
 	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
 	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",

@@ -3438,10 +3438,12 @@ func get_tex(cls: String, nm: String) -> Texture2D:
 	if not texs.has(k):
 		var path := "res://assets/%s/%s.png" % [cls, nm]
 		# herói sem idle.png (ex.: Vesper, quadros por lado): retratos usam o 1º quadro do "idle"
-		if nm == "idle" and not ResourceLoader.exists(path) and FR.has(cls):
+		if not ResourceLoader.exists(path) and FR.has(cls) and FR[cls].has("idle"):
 			var idl = FR[cls]["idle"]
 			path = "res://assets/%s/%s.png" % [cls, idl[0] if idl is Array else idl]
-		texs[k] = load(path)
+		if not ResourceLoader.exists(path):
+			path = "res://assets/%s/selecao.png" % cls
+		texs[k] = load(path) if ResourceLoader.exists(path) else null
 	return texs[k]
 
 func set_sp(m: Fighter, frames: Array, t: float) -> void:
@@ -3654,6 +3656,8 @@ func spawn_ghost(m: Fighter) -> void:
 		return
 	var nm := sprite_name(m)
 	var t := get_tex(m.cls, nm)
+	if t == null:
+		return
 	var ref := sprite_ref(m.cls, nm)
 	fx.ghost(t, m.x, m.y + 16.0 - m.z, t.get_size() * (SPR_H / ref), cos(m.f) < 0.0, UI.CLS_COL[m.cls], 0.25)
 

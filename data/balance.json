@@ -780,7 +780,7 @@
         "duracao": 3.0,
         "tick": 0.2,
         "lentidao": 0.35,
-        "pausa_recarga": 1.0,
+        "pausa_recarga": 1.0, "dano_tick_ponteiro": 12,
         "bonus_recarga_aliado": 0.6,
         "raio_ampliado": 150.0,
         "duracao_ampliada": 4.0

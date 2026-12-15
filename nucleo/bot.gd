@@ -60,7 +60,7 @@ static func alvo(g, m):
 	var best = null
 	var bs := INF
 	for o in g.enemies(m):
-		if not g.seen_by(m.team, o):
+		if not g.seen_by(m.team, o) and not (o == g.crown and g.mode in ["ffa", "caos"]):
 			continue
 		var sc: float = g.hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
 		# bot entende a meta e o matchpoint: em matchpoint foca quem cai fácil
@@ -347,7 +347,7 @@ static func pensar(g, m, f, dt: float) -> void:
 	var b: Dictionary = g.SK["aion"].numeros(g, m, "b") if c == "aion" else g.sk(m, "b")
 	var longe: bool = b.has("alcance") and not (c == "aion" and int(m.aion_forma) == 1)
 	var alc := float(b.get("alcance", 0.0))
-	var alcance_corpo := float(b.get("raio", 50.0)) + 32.0
+	var alcance_corpo := maxf(float(b.get("raio", 50.0)) + 32.0, alc if not longe else 0.0)
 	m.ai_nt -= dt
 	if m.ai_nt <= 0.0:
 		m.ai_nt = 0.3

@@ -393,7 +393,7 @@ static func e_bolha(g, m) -> void:
 	var raio := float(S.get("raio_ampliado", 150.0)) if ampliada else float(S.get("raio", 120.0))
 	var dur := float(S.get("duracao_ampliada", 4.0)) if ampliada else float(S.get("duracao", 3.0))
 	g.add_area({"o": m, "src": "e", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": 0.0,
-		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": 0.0,
+		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": float(S.get("dano_tick_ponteiro", 12.0)),
 		"slow": float(S.get("lentidao", 0.35)), "col": COL, "aion_bolha": true})
 	g.fx.ring(t.x, t.y, raio, COL, 0.45, 5.0)
 	g.fx.burst(t.x, t.y - 6.0, COL, 20, 160.0, 0.5, 3.0, -40.0)

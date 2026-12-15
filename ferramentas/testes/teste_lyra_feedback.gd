@@ -220,7 +220,7 @@ static func rodar(sim) -> Array:
 		falha.call("tiro completo guardado nao saiu antes do Q")
 	else:
 		var tiro = sim.proj[0]
-		if absf(float(tiro["dmg"]) - 217.5) > 0.1 or absf(float(tiro["rng"]) - 525.0) > 0.1 or absf(float(tiro["vx"]) - 1560.0) > 0.1 or absf(float(tiro["r"]) - 6.6) > 0.1:
+		if absf(float(tiro["dmg"]) - 217.5) > 0.1 or absf(float(tiro["rng"]) - 525.0) > 0.1 or absf(Vector2(float(tiro["vx"]), float(tiro["vy"])).length() - 1560.0) > 0.1 or absf(float(tiro["r"]) - 6.6) > 0.1:
 			falha.call("bonus completo da Skilled Sniper errado: dano %.1f alcance %.1f velocidade %.1f raio %.1f" % [float(tiro["dmg"]), float(tiro["rng"]), float(tiro["vx"]), float(tiro["r"])])
 
 	# buffer vencido durante lock longo ainda nao engole o tiro completo

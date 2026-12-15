@@ -167,7 +167,8 @@ static func rodar(sim) -> Array:
 	if float(aion.cd["q"]) < 4.0:
 		falha.call("Q dash sem a recarga do Ponteiro (%.2f)" % float(aion.cd["q"]))
 
-	# ---- E bolha ofensiva: lentifica, pausa recarga e bate por tick
+	# ---- E bolha ofensiva (forma Tecelao): lentifica, pausa recarga e bate por tick
+	aion.aion_forma = 0
 	aion.x = c.x
 	aion.y = c.y
 	foe.hp = foe.maxhp
@@ -190,6 +191,7 @@ static func rodar(sim) -> Array:
 		falha.call("bolha ofensiva não pausou a recarga do inimigo (%.2f)" % float(foe.cd["q"]))
 	sim.areas.clear()
 
+	aion.aion_forma = 1
 	# ---- R ponteiros como lanças
 	aion.x = c.x
 	aion.y = c.y

@@ -121,7 +121,7 @@
 		}
 	},
 	"dk": {
-		"vel_ref": 66,
+		"vel_ref": 57,
 		"modelo": "res://assets/dk/3d/nyxar.glb",
 		"altura_m": 2.055,
 		"altura_corpo_geo_m": 2.051,
