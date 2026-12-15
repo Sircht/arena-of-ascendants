@@ -464,7 +464,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	var transp := 0.45 if (m.inv > 0.0 or m.invis_t > 0.0) else 0.0
 	# escondido na moita: você e seus aliados se veem meio transparentes (o inimigo nem vê o corpo).
 	# Quanto: data/balance.json geral.moita_transparencia_aliado
-	if sim != null and not sim.P.is_empty() and m.team == sim.P[0].team and sim.escondido_na_moita(m):
+	if sim != null and not sim.P.is_empty() and m.team == sim.visao_time() and sim.escondido_na_moita(m):
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
 	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
 		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)

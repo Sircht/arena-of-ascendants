@@ -1488,6 +1488,8 @@
     "Você abre a sala, escolhe o modo (1x1 ou 3x3) e os amigos entram pelo seu IP.": "You open the room, pick the mode (1v1 or 3v3) and friends join using your IP.",
     "VOCÊ CAIU": "YOU FELL",
     "VOCÊ CAIU  ·  assistindo %s  ·  volta no próximo round": "YOU FELL  ·  watching %s  ·  back next round",
+    "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d": "YOU FELL  ·  watching %s  ·  %d/%d",
+    "Clique, Tab ou setas para trocar  ·  você vê a fog de %s": "Click, Tab or arrows to switch  ·  you see %s fog",
     "VOCÊ COM %s": "YOU AS %s",
     "Você está em %dº": "You're in place %d",
     "VOCÊ ESTÁ EM ÚLTIMO  ·  ESCOLHA ENTRE %d CARTAS": "YOU'RE IN LAST  ·  PICK FROM %d CARDS",

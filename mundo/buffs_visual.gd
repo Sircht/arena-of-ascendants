@@ -94,7 +94,7 @@ static func draw_ponto(ci, b: Dictionary, tempo: float, respawn: float) -> void:
 	if ci.render3d:
 		for m in ci.P:
 			if absf(m.x-b.x) < 36 and m.y-b.y > -25 and m.y-b.y < 64:
-				if ci.body_visible(m) and ci.seen_by(ci.P[0].team,m):
+				if ci.body_visible(m) and ci.seen_by(ci.visao_time(),m):
 					a = 0.25
 					break
 	var q := p + Vector2.UP * (27.0 + 2.6*sin(fase*2.2))

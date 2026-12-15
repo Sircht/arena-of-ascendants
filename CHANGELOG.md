@@ -4,6 +4,17 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-14 (espectador pós-morte com fog do assistido)
+
+- Caiu no 3x3 ou no Caos, a câmera assiste um lutador vivo e dá para trocar quem
+  assiste com clique, Tab, setas, botões na faixa de baixo ou D-pad e ombros do
+  controle. Começa no aliado vivo ou em quem derrubou, pula quem caiu e volta para
+  você no round novo.
+- A fog é exatamente a de quem você assiste: moita, parede, alcance de visão, zona,
+  seta fora da tela e cores de time pelo time dele, com o explorado guardado por
+  time para não vazar o que o seu time já tinha visto. Ping do seu time some
+  assistindo um inimigo. É só ponto de vista local, sem tráfego novo na rede.
+
 ## 2026-12-14 (Release pública só com o instalador)
 
 - O jogador passa a ver um download só na Release pública mais nova:

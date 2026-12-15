@@ -107,6 +107,8 @@ var ed: Dictionary = {}        # estado do editor de mapa (ui_editor.gd)
 var last_hit: Dictionary = {}
 var first_blood := false
 var last_killer = null
+var spect_idx := -1            # espectador pós-morte: índice em P de quem você assiste (-1 = automático)
+var spect_botoes := {}         # botões anterior/próximo do espectador (Rect2 na tela, refeitos no desenho)
 var last_parry_t := -99.0
 var last_ult_kill_t := -99.0
 var was_last := false
@@ -2079,7 +2081,8 @@ func enemies(m) -> Array:
 	return P.filter(func(o): return o.team != m.team and o.hp > 0.0)
 
 func is_ally(m) -> bool:
-	return P.size() > 0 and m.team == P[0].team
+	# relativo a quem a tela assiste: morto assistindo um inimigo, o time dele é o "seu"
+	return P.size() > 0 and m.team == visao_time()
 
 # o evento envolve o jogador? (efeitos fortes como câmera lenta e tremor só nesses casos no 3x3)
 func near_player(a, b = null) -> bool:
@@ -2433,25 +2436,86 @@ func logout() -> void:
 	sync_text_inputs()
 
 # câmera da arena 2D: segue o jogador, puxando um pouco para o inimigo mais próximo
-# espectador (todos contra todos): segue quem te derrubou, ou quem estiver vivo
+# ---------------------------------------------------------------- espectador pós-morte
+# Caiu no 3x3 ou no Caos: a câmera assiste um lutador vivo e a FOG é a dele, igualzinha
+# (moita, parede, alcance de visão e zona pelo time de quem você assiste, visao_time()).
+# Troca com clique, Tab, setas ou os botões na faixa de baixo. Começa no aliado vivo
+# (3x3 e duplas) ou em quem te derrubou. É só ponto de vista local: não manda nada para
+# a rede, o snapshot continua o mesmo e o anfitrião não precisa validar nada.
+func assistindo() -> bool:
+	return state == "play" and mode in ["ffa", "3x3"] and P.size() > 1 and P[0].hp <= 0.0
+
+
+# quem dá para assistir agora: lutadores vivos, menos você, na ordem da partida
+func spect_vivos() -> Array:
+	var vivos: Array = []
+	for i in range(1, P.size()):
+		if P[i].hp > 0.0:
+			vivos.append(i)
+	return vivos
+
+
 func spect_target() -> Fighter:
+	if P.is_empty():
+		return null
+	if not assistindo():
+		spect_idx = -1
+		return P[0]
+	if spect_idx > 0 and spect_idx < P.size() and P[spect_idx].hp > 0.0:
+		return P[spect_idx]
+	# alvo morreu ou ainda não escolheu: aliado vivo primeiro, depois quem te derrubou
+	spect_idx = -1
 	if mode == "3x3" or (mode == "ffa" and ffa_duplas):
-		for o in P:
-			if o.hp > 0.0 and o.team == P[0].team:
-				return o
-	if alive(last_killer) and last_killer in P:
-		return last_killer
-	for o in P:
-		if o.hp > 0.0:
-			return o
-	return P[0]
+		for i in range(1, P.size()):
+			if P[i].hp > 0.0 and P[i].team == P[0].team:
+				spect_idx = i
+				break
+	if spect_idx < 0 and alive(last_killer) and last_killer in P and last_killer != P[0]:
+		spect_idx = P.find(last_killer)
+	if spect_idx < 0:
+		var vivos := spect_vivos()
+		spect_idx = int(vivos[0]) if not vivos.is_empty() else 0
+	return P[spect_idx]
+
+
+# troca quem você assiste: dir 1 próximo, -1 anterior, dando a volta na lista de vivos
+func trocar_espectador(dir: int) -> Fighter:
+	if not assistindo():
+		return spect_target()
+	var vivos := spect_vivos()
+	if vivos.is_empty():
+		return P[0]
+	var atual := vivos.find(spect_idx)
+	if atual < 0:
+		spect_target()
+		atual = vivos.find(spect_idx)
+	spect_idx = int(vivos[posmod(atual + dir, vivos.size())])
+	sfx.play("click", -8.0, 1.2)
+	return P[spect_idx]
+
+
+# de quem são os olhos da tela agora: você vivo, ou quem você assiste morto.
+# Câmera, fog, moita, parede, seta fora da tela e cores de time leem daqui,
+# para a tela ser exatamente a do assistido, sem vazar o que ele não vê.
+func visao_quem() -> Fighter:
+	if P.is_empty():
+		return null
+	if not assistindo():
+		spect_idx = -1   # renasceu ou round novo: esquece quem estava assistindo
+		return P[0]
+	return spect_target()
+
+
+func visao_time() -> int:
+	var quem := visao_quem()
+	return quem.team if quem != null else -1
 
 
 func cam_target() -> Vector2:
 	if P.is_empty():
 		return CENTER
 	var p0: Fighter = P[0]
-	if mode in ["ffa", "3x3"] and p0.hp <= 0.0 and p0.respawn <= 1.5:
+	if assistindo() and p0.respawn <= 1.5:
 		var sp := spect_target()
 		return Vector2(sp.x, sp.y - 30.0)
 	var t := Vector2(p0.x, p0.y - 30.0)
@@ -2702,7 +2766,7 @@ func draw_shadows(ci: CanvasItem) -> void:
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
 	for m in P:
-		if not body_visible(m) or not seen_by(P[0].team, m):
+		if not body_visible(m) or not seen_by(visao_time(), m):
 			continue
 		var foot: float = m.y + 16.0
 		if m.dummy:
@@ -2774,8 +2838,8 @@ func draw_vignette() -> void:
 func draw_zona_vinheta() -> void:
 	if not render3d or state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
 		return
-	var m = P[0]
-	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0 or vignette_tex == null:
+	var m = visao_quem()
+	if m == null or m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0 or vignette_tex == null:
 		return
 	var pulso := 0.72 + 0.28 * sin(gtime * TAU * 1.1)
 	draw_texture_rect(vignette_tex, screen_rect(), false, Color(1.5, 0.35, 2.4, 0.82 * pulso))
@@ -3611,11 +3675,8 @@ func draw_fog() -> void:
 	var k := clampf(gv("neblina_forca", 0.4), 0.0, 1.0)
 	if k <= 0.0:
 		return
-	var p0: Fighter = P[0]
-	var c := Vector2(p0.x, p0.y - 10.0)
-	if p0.hp <= 0.0 and mode in ["ffa", "3x3"]:
-		var sp := spect_target()
-		c = Vector2(sp.x, sp.y - 10.0)
+	var quem := visao_quem()
+	var c := Vector2(quem.x, quem.y - 10.0)
 	var tex := fog_texture(gv("visao_raio", 460.0), k)
 	var sz := tex.get_size() * FOG_PX
 	var r := Rect2(c - sz * 0.5, sz)
@@ -3772,6 +3833,7 @@ func begin() -> void:
 	round_log = []
 	first_blood = false
 	last_killer = null
+	spect_idx = -1
 	last_parry_t = -99.0
 	last_ult_kill_t = -99.0
 	was_last = false
@@ -3996,6 +4058,7 @@ func spawn_fix(m: Fighter) -> void:
 
 func start_round() -> void:
 	in_buf.clear()
+	spect_idx = -1   # round novo: câmera volta para você
 	if mode == "treino":
 		start_training()
 		return
@@ -4375,6 +4438,10 @@ func _input(event: InputEvent) -> void:
 			CTRL.usando_controle = true
 		var jb := event as InputEventJoypadButton
 		var fixed: bool = jb != null and jb.button_index == JOY_BUTTON_START
+		if assistindo() and jb != null and jb.pressed and not pause_open and not chat_open \
+				and jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+			trocar_espectador(-1 if jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER] else 1)
+			return
 		if play_controls_ok() and not fixed:
 			play_action(event)
 		elif state != "editor":
@@ -4457,6 +4524,16 @@ func _input(event: InputEvent) -> void:
 		var f := 1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1
 		view_zoom_target = clampf(view_zoom_target * f, ZOOM_MIN, ZOOM_MAX)
 		save_zoom()
+		return
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
+			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
+		var mp_spect := get_global_mouse_position()
+		if (spect_botoes.get("anterior", Rect2()) as Rect2).has_point(mp_spect):
+			trocar_espectador(-1)
+		elif (spect_botoes.get("proximo", Rect2()) as Rect2).has_point(mp_spect):
+			trocar_espectador(1)
+		else:
+			trocar_espectador(1)   # clique em qualquer lugar da arena: próximo lutador
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and card_open and state == "play":
 		UIC.click(self, get_global_mouse_position())
@@ -4620,6 +4697,12 @@ func _input(event: InputEvent) -> void:
 			UIPA.open(self)
 			return
 		if mode == "treino" and state == "play" and training_key(ke.keycode):
+			return
+		if assistindo() and not chat_open and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
+			# morto, Tab troca de assistido (segurar continua mostrando o placar)
+			var dir_spect := -1 if ke.keycode in [KEY_LEFT, KEY_A] or (ke.keycode == KEY_TAB and ke.shift_pressed) else 1
+			trocar_espectador(dir_spect)
+			get_viewport().set_input_as_handled()
 			return
 		if state == "play" and ke.keycode == KEY_T and not chat_open and not P.is_empty():
 			# emote equipado na Coleção: balão em cima do nome, todos veem (vai no snapshot)
@@ -5569,7 +5652,7 @@ func sprite_name(m: Fighter) -> String:
 	return idl
 
 func team_col(m) -> Color:
-	if m == P[0]:
+	if m == visao_quem():
 		return Color(0.3, 0.65, 1.0)
 	return Color(0.45, 0.9, 0.85) if is_ally(m) else Color(1.0, 0.33, 0.33)
 
@@ -5647,7 +5730,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	# invisibilidade: só aliados e você chegam aqui (inimigo é filtrado por seen_by no _draw)
 	var invis_a := 1.0
 	if m.invis_t > 0.0 and not dead:
-		invis_a = 0.5 if (not P.is_empty() and m == P[0]) else 0.4
+		invis_a = 0.5 if (not P.is_empty() and m == visao_quem()) else 0.4
 	if render3d:
 		draw_fighter_marks(m, is_player, dead)
 		return
@@ -5732,7 +5815,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	if m.flash <= 0.0:
 		var lc := light_at(m.x, m.y)
 		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
-	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y) >= 0:
+	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		mod.a *= 0.6  # escondido na moita (você e seus aliados se veem meio transparentes)
 	if m.invis_t > 0.0 and not dead:
 		mod.a *= invis_a  # invisível: aliado vê a silhueta (40%), você se vê a 50%
@@ -5902,7 +5985,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.regen_t > 0.0:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
-	if not P.is_empty() and m.team == P[0].team and bush_at(m.x, m.y) >= 0:
+	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if is_player and m.invis_t > 0.0:
 		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
@@ -5919,7 +6002,7 @@ func draw_area(a: Dictionary) -> void:
 	var active: bool = a["t"] >= a["delay"]
 	var col: Color = a["col"]
 	var c := Vector2(a["x"], a["y"])
-	var enemy: bool = a["o"].team != P[0].team
+	var enemy: bool = a["o"].team != visao_time()
 	var tcol := Color(1.0, 0.25, 0.2) if enemy else Color(0.35, 0.7, 1.0)
 	var t_ms := Time.get_ticks_msec() / 1000.0
 	if not active:
@@ -6258,7 +6341,7 @@ func _draw() -> void:
 		if mk.mark_t > 0.0:
 			draw_mark(mk)
 	fx.draw_under(self)
-	var order: Array = P.filter(func(o): return body_visible(o) and (P.is_empty() or seen_by(P[0].team, o)))
+	var order: Array = P.filter(func(o): return body_visible(o) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
 	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
 	var layers: Array = []
@@ -6280,12 +6363,12 @@ func _draw() -> void:
 		if it[1] is Dictionary:
 			draw_obstacle(it[1])
 		else:
-			draw_fighter(it[1], it[1] == P[0])
+			draw_fighter(it[1], it[1] == visao_quem())
 	_zone_arrow()
 	for m in order:
 		BUFF_VIS.draw_pegou(self, m, buffs_cfg(), not buffs_3d)   # ícone do buff ativo (o voo da coleta é 3D na partida 3D)
 	for m in order:
-		draw_bubble(m, m == P[0])
+		draw_bubble(m, m == visao_quem())
 	for p in proj:
 		if p.get("modelo3d", false):
 			continue   # a cena 3D desenha esta como modelo (flechas da Lyra com o pack Synty)
@@ -6363,9 +6446,25 @@ func _draw() -> void:
 	UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 	BOARD.feed(self)
 	draw_combo()
-	if P[0].hp <= 0.0 and mode in ["ffa", "3x3"] and state == "play" and round_end_t < 0.0:
-		draw_rect(Rect2(0, 420, 960, 44), Color(0, 0, 0, 0.5))
-		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  volta no próximo round" % spect_target().pname, Vector2(0, 448), 16, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	if assistindo() and round_end_t < 0.0:
+		var alvo_spect := spect_target()
+		var vivos_spect := spect_vivos()
+		var pos_spect := vivos_spect.find(spect_idx) + 1
+		draw_rect(Rect2(0, 414, 960, 56), Color(0, 0, 0, 0.55))
+		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d" % [alvo_spect.pname, pos_spect, vivos_spect.size()], Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		UI.text(self, "Clique, Tab ou setas para trocar  ·  você vê a fog de %s" % alvo_spect.pname, Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		# botões anterior e próximo nas pontas da faixa (clique tratado no _input)
+		spect_botoes = {"anterior": Rect2(18, 420, 44, 44), "proximo": Rect2(898, 420, 44, 44)}
+		for lado in ["anterior", "proximo"]:
+			var r_spect: Rect2 = spect_botoes[lado]
+			var dentro_spect: bool = r_spect.has_point(get_global_mouse_position())
+			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.28 if dentro_spect else 0.14))
+			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.8), false, 1.5)
+			var c_spect := r_spect.get_center()
+			var sinal_spect := -1.0 if lado == "anterior" else 1.0
+			draw_colored_polygon(PackedVector2Array([c_spect + Vector2(8.0 * sinal_spect, 0), c_spect + Vector2(-6.0 * sinal_spect, -9), c_spect + Vector2(-6.0 * sinal_spect, 9)]), Color(1, 0.9, 0.6))
+	else:
+		spect_botoes = {}
 
 	if state == "over" and mode == "ffa":
 		BOARD.podio_ffa(self)   # pódio com os 3 primeiros e as builds
@@ -6454,7 +6553,7 @@ func draw_offscreen() -> void:
 		return
 	var scr := Rect2(18, 70, 924, 440)
 	for o in P:
-		if o.team == P[0].team or o.hp <= 0.0 or not seen_by(P[0].team, o):
+		if o.team == visao_time() or o.hp <= 0.0 or not seen_by(visao_time(), o):
 			continue
 		var sp: Vector2 = ancora_vida(o) if render3d else transform * Vector2(o.x, o.y - 30.0)
 		if Rect2(0, 0, 960, 600).has_point(sp):
@@ -6469,7 +6568,7 @@ func draw_offscreen() -> void:
 		draw_colored_polygon(pts, col)
 		pts.append(pts[0])
 		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
-		UI.text(self, "%dm" % int(Vector2(o.x - P[0].x, o.y - P[0].y).length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
+		UI.text(self, "%dm" % int(Vector2(o.x - visao_quem().x, o.y - visao_quem().y).length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
 		if o == crown and mode == "ffa":
 			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela
 
