@@ -6,6 +6,8 @@ uniform sampler2D capim : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D dunas : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D terra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D trilha : filter_linear, repeat_disable;
+uniform sampler2D sombra_copas : filter_linear, repeat_disable;
+uniform sampler2D campo : filter_linear_mipmap, repeat_enable;
 uniform vec2 tamanho;
 uniform float pulso = 0.6;
 uniform float cintila = 0.6;
@@ -28,10 +30,17 @@ void fragment() {
 	vec3 folhas = texture(capim, (p + onda * 0.2) / 6.0).rgb;
 
 	// O centro da ronda é gasto pelo trânsito. Nas margens a relva cobre as juntas.
-	vec2 q = abs(p + 0.34 * onda);
-	float anel = abs(max(q.x, q.y) - 12.0);
+	vec2 q = abs(p + 0.51 * onda);
+	// Arredonda os cantos da ronda e liga as pontes laterais às saídas sul.
+	vec2 canto = q - vec2(8.0);
+	float anel = abs(length(max(canto,vec2(0.0))) + min(max(canto.x,canto.y),0.0) - 4.0);
+	float desvio = abs(p.y - 8.0 - 1.9*sin((q.x-22.0)*0.49) + 0.38*onda.y);
+	float flanco = max(desvio,abs(q.x-20.5)-8.3);
+	float borda = 1.0 - smoothstep(2.15,3.9,anel + 1.2*pincel);
+	caminho = max(caminho * 0.72, borda);
+	caminho = max(caminho,1.0-smoothstep(1.1,2.46,flanco));
 	float acesso = min(q.x, q.y) + max(12.0 - max(q.x, q.y), 0.0);
-	float faixa = min(anel, acesso) + 1.6 * pincel;
+	float faixa = min(min(anel, acesso),flanco) + 1.6 * pincel;
 	float relva = smoothstep(0.65, 1.92, faixa + 0.63 * junta);
 	vec3 solo = texture(terra, p / 5.7).rgb * vec3(1.14,1.23,1.17);
 	vec3 trilho = mix(solo, folhas, relva);
@@ -63,9 +72,10 @@ void fragment() {
 		EMISSION = (1.0 + pulso * 0.32 * sin(TIME * 1.7 + p.x)) * calor * (vec3(1.65,0.52,0.09) * veio + vec3(0.33,0.065,0.02) * junta);
 	}
 	// Ramais entre o lago e a sebe ao norte, entre as casas ao sul.
-	float longitudinal = abs(q.x - 24.3 + 0.48 * sin(p.y * 0.71));
+	float longitudinal = abs(q.x - 24.3 + 1.12 * sin(p.y * 0.53));
 	float transversal = abs(q.y - (p.y < 0.0 ? 26.95 : 23.7));
-	float ramal = min(longitudinal, transversal) + 0.76 * pincel;
+	float curva = abs(length(q - vec2(25.0,24.0)) - 8.1);
+	float ramal = min(min(longitudinal, transversal), curva + 0.28) + 0.76 * pincel;
 	float passagem = (1.0 - smoothstep(0.62,2.16,ramal)) * peso;
 	if (p.x < 0.0) {
 		vec3 batido = mix(solo, seixo, 0.41);
@@ -75,6 +85,11 @@ void fragment() {
 	}
 	// Escurece a periferia e mantém as rotas mais claras.
 	float periferia = smoothstep(23.0,41.0,length(p));
+	// A luz filtrada oscila devagar, só dentro das sombras das copas.
+	float copa = texture(sombra_copas, p/tamanho + 0.5).r;
+	float fresta = texture(campo,p*0.22 + 0.013*sin(TIME*0.82 + p.yx)).g;
+	float sol = smoothstep(0.55,0.71,fresta);
+	cor *= mix(vec3(1.0),mix(vec3(0.56,0.65,0.77),vec3(1.18,1.13,0.98),sol),copa);
 	ALBEDO = cor * (0.95 - 0.22 * periferia);
 	ROUGHNESS = 0.95;
 }
