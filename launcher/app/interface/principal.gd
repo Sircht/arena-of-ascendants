@@ -49,6 +49,7 @@ var _reparando := false
 var _rotulo_download := "baixando"
 var _args := {}
 var _instalacao := {}   # instalacao.ini do instalador; vazio = modo portátil (zip)
+var _ultima_verificacao := 0.0   # Time.get_ticks_msec() da última procura de atualização
 
 # notícias
 var _noticias: Array = []
@@ -107,6 +108,15 @@ func _ready() -> void:
 		_demo(_args["demo"])
 	else:
 		_verificar()
+		# Build nova pode sair com o launcher já aberto (ex.: abriu durante a
+		# publicação). Sem isto ele ficava na build velha até fechar e reabrir.
+		var intervalo := float(Config.valor(cfg, "github.reverificar_segundos", 300))
+		if intervalo > 0.0:
+			var relogio := Timer.new()
+			relogio.wait_time = intervalo
+			relogio.timeout.connect(_reverificar_se_parado)
+			add_child(relogio)
+			relogio.start()
 	_oferecer_apagar_pasta_antiga()
 	if _args.has("captura"):
 		get_tree().create_timer(float(_args.get("captura_em", "3"))).timeout.connect(_capturar)
@@ -677,7 +687,23 @@ func _carregar_notas() -> void:
 
 # ---------------------------------------------------------------- versões e estados
 
+## Reconferência com o launcher aberto: só nos estados parados, nunca no meio
+## de download, instalação, conferência ou partida.
+func _reverificar_se_parado() -> void:
+	if estado in [Estado.PRONTO, Estado.ERRO] and not _args.has("demo"):
+		_verificar()
+
+
+## Voltou para a janela do launcher depois de um tempo: confere na hora, sem
+## esperar o relógio (mínimo de 60 s entre procuras para não gastar a API).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN and estado in [Estado.PRONTO, Estado.ERRO] \
+			and not _args.has("demo") and Time.get_ticks_msec() - _ultima_verificacao > 60000.0:
+		_verificar()
+
+
 func _verificar() -> void:
+	_ultima_verificacao = Time.get_ticks_msec()
 	_definir_estado(Estado.VERIFICANDO, T("procurando"))
 	versao_local = Instalacao.versao_instalada(pasta, cfg)
 	edicao = Instalacao.edicao_instalada(pasta, cfg) if prefs.ler("edicao") == "" else str(prefs.ler("edicao"))

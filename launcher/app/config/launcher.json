@@ -12,10 +12,11 @@
 	},
 
 	"github": {
-		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. O launcher busca jogo, manifesto e a si mesmo na pré-release interna de tag fixa abaixo (atualizacao.json diz qual build ela carrega). Se ela não responder, ele tenta a Release pública mais nova, como antes.",
+		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. O launcher busca jogo, manifesto e a si mesmo na Release pública mais nova. A pré-release interna de tag fixa (tag_atualizacao) fica vazia enquanto o workflow não a publicar: preenchida sem existir, ela só gastava uma chamada de API com 404 a cada abertura. reverificar_segundos: de quanto em quanto tempo ele procura build nova com a janela aberta.",
 		"repositorio": "Sircht/arena-of-ascendants",
 		"api": "https://api.github.com",
-		"tag_atualizacao": "atualizacao",
+		"tag_atualizacao": "",
+		"reverificar_segundos": 300,
 		"asset_atualizacao": "atualizacao.json",
 		"asset_manifesto": "manifesto.json"
 	},
