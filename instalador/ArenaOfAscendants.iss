@@ -48,6 +48,9 @@ DisableProgramGroupPage=yes
 DisableDirPage=no
 DisableWelcomePage=no
 UsePreviousAppDir=yes
+; Atualização por cima: a tarefa do atalho volta ao padrão marcado, não herda
+; um desmarque antigo. Assim o atalho que faltou é criado de novo.
+UsePreviousTasks=no
 OutputDir=saida
 OutputBaseFilename={#NomeSetup}
 Compression=lzma2/max
@@ -106,6 +109,7 @@ Source: "{#PastaBuild}\launcher\{#ExeLauncher}"; DestDir: "{app}"; Flags: ignore
 Source: "{#PastaBuild}\windows\{#ExeJogo}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\{#PckJogo}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\versao.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
+Source: "..\assets\logo\icone.ico"; DestDir: "{app}"; DestName: "{#IconeAtalho}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\manifesto.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 
 [INI]
@@ -115,9 +119,9 @@ Filename: "{app}\instalacao.ini"; Section: "instalacao"; Key: "desinstalador"; S
 Filename: "{app}\instalacao.ini"; Section: "instalacao"; Key: "instalador"; String: "{#TagBuild}"
 
 [Icons]
-Name: "{group}\{#NomeAtalho}"; Filename: "{app}\{#ExeLauncher}"; WorkingDir: "{app}"; Comment: "{#NomeJogo}"
+Name: "{group}\{#NomeAtalho}"; Filename: "{app}\{#ExeLauncher}"; WorkingDir: "{app}"; IconFilename: "{app}\{#IconeAtalho}"; Comment: "{#NomeJogo}"
 Name: "{group}\{cm:UninstallProgram,{#NomeJogo}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#NomeAtalho}"; Filename: "{app}\{#ExeLauncher}"; WorkingDir: "{app}"; Comment: "{#NomeJogo}"; Tasks: atalho_area
+Name: "{autodesktop}\{#NomeAtalho}"; Filename: "{app}\{#ExeLauncher}"; WorkingDir: "{app}"; IconFilename: "{app}\{#IconeAtalho}"; Comment: "{#NomeJogo}"; Tasks: atalho_area
 
 [Run]
 ; abre o launcher como a pessoa (não como administrador)
@@ -216,9 +220,30 @@ begin
   DelTree(AddBackslash(P) + '.launcher_tmp', True, True, True);
 end;
 
+// Atualização por cima de instalação existente: se o atalho da área de
+// trabalho ou do menu Iniciar sumiu, recria apontando para o launcher,
+// com o ícone do mascote. Instalação nova já cria pela seção [Icons].
+procedure GarantirAtalhos();
+var
+  AtalhoArea, AtalhoMenu: String;
+begin
+  AtalhoArea := ExpandConstant('{autodesktop}\{#NomeAtalho}.lnk');
+  if not FileExists(AtalhoArea) then
+    CreateShellLink(AtalhoArea, '{#NomeJogo}',
+      ExpandConstant('{app}\{#ExeLauncher}'), '', ExpandConstant('{app}'),
+      ExpandConstant('{app}\{#IconeAtalho}'), 0, SW_SHOWNORMAL);
+  AtalhoMenu := ExpandConstant('{group}\{#NomeAtalho}.lnk');
+  if not FileExists(AtalhoMenu) then
+    CreateShellLink(AtalhoMenu, '{#NomeJogo}',
+      ExpandConstant('{app}\{#ExeLauncher}'), '', ExpandConstant('{app}'),
+      ExpandConstant('{app}\{#IconeAtalho}'), 0, SW_SHOWNORMAL);
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
-  if (CurStep <> ssPostInstall) or (PastaAntiga = '') then exit;
+  if CurStep <> ssPostInstall then exit;
+  GarantirAtalhos();
+  if PastaAntiga = '' then exit;
   if (PaginaAntiga.SelectedValueIndex = 0)
     and (CompareText(RemoveBackslash(PastaAntiga), RemoveBackslash(ExpandConstant('{app}'))) <> 0) then
     ApagarArquivosAntigos(PastaAntiga);
