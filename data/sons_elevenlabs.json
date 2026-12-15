@@ -1,0 +1,23 @@
+{
+	"_leia": "Sons gerados no ElevenLabs em 15/12/2026, estilo metal dourado e cristal ciano. Para trocar um som, substitua o .ogg de mesmo nome em assets/sfx/. UI cortada curta, vitoria e derrota longas. Volume por som fica em mundo/sfx.gd, bloco VOL.",
+	"sons": {
+		"click": "clique UI, 0.35s",
+		"hover": "passar mouse, 0.3s",
+		"confirm_4": "confirmar, variacao nova",
+		"lockin": "selecao de heroi travada, 1.4s",
+		"emote_pop": "balao de emote, 0.6s",
+		"vitoria_jingle": "vitoria, 4s",
+		"derrota_jingle": "derrota, 3.5s",
+		"hit_6": "impacto, variacao nova",
+		"ultcast": "skill e ult, 1.5s",
+		"buff_surge": "coletar buff, 1.2s",
+		"pocao_cura": "pocao de vida, 1.2s",
+		"pocao_escudo": "pocao de shield, 1.2s",
+		"zona_aviso": "aviso da zona, 2s",
+		"contagem": "contagem, 0.4s",
+		"morte": "morte, 2s",
+		"respawn": "renascer, 2s",
+		"fight": "inicio da partida, 2.5s",
+		"killconfirm": "abate confirmado, 1.5s"
+	}
+}

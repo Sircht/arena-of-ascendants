@@ -4237,7 +4237,7 @@ func tocar_emote(m: Fighter, emocao: String = "") -> void:
 		m.emote = emocao
 		m.emote_t = EMOTES.num("duracao_balao", 2.0)
 		m.emote_cd = EMOTES.num("antispam", 1.5)
-		sfx.play("click", -8.0, 1.3)
+		sfx.play("emote_pop", -6.0)
 		return
 	var txt_emote := COL.texto_emote(m.emote_eq)
 	if txt_emote == "" or m.emote_t > 2.0:
@@ -4245,7 +4245,7 @@ func tocar_emote(m: Fighter, emocao: String = "") -> void:
 	m.emote = txt_emote
 	m.emote_t = 2.5
 	if not P.is_empty() and m == P[0]:
-		sfx.play("click", -8.0, 1.3)
+		sfx.play("emote_pop", -6.0)
 
 
 ## Jogador deste PC escolheu na roda: convidado manda a intenção, anfitrião valida e distribui.

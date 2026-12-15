@@ -7,3 +7,9 @@ Nenhuma licença externa se aplica; uso livre no jogo.
 
 Vozes de herói são vocalizações sem palavras sintetizadas e os anúncios de
 narrador são stingers instrumentais — fala de verdade exige dublagem futura.
+
+Atualizacao 15/12/2026: click, hover, confirm_4, lockin, emote_pop,
+vitoria_jingle, derrota_jingle, hit_6, ultcast, buff_surge, pocao_cura,
+pocao_escudo, zona_aviso, contagem, morte, respawn, fight e killconfirm
+foram gerados no ElevenLabs a pedido do dono e cortados para o jogo.
+Mapa completo em data/sons_elevenlabs.json.
