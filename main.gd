@@ -6363,8 +6363,8 @@ func _draw() -> void:
 			draw_line(Vector2(t["x"], t["y"]), Vector2(t["x"] + cos(an) * 12.0, t["y"] + sin(an) * 12.0), Color(0.6, 0.85, 0.4), 2.0)
 	draw_buffs()
 	if mode == "ffa":
-		UIC.draw_bau(self)
 		if not render3d:
+			UIC.draw_bau(self)   # na partida 3D o baú é malha (arena3d/bau_3d.gd)
 			UIC.draw_meteoros(self, true)   # aviso no chão (no 3D quem desenha é arena3d/meteoro_3d.gd)
 	for a in areas:
 		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro

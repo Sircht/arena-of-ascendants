@@ -25,6 +25,7 @@ const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, 
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const BUFFS_3D := preload("res://arena3d/buffs_3d.gd")   # buffs do mapa em malha 3D (data/buffs_3d.json)
 const METEORO_3D := preload("res://arena3d/meteoro_3d.gd")   # meteoro do evento em 3D (data/meteoro_3d.json)
+const BAU_3D := preload("res://arena3d/bau_3d.gd")       # baú de cartas em malha 3D (data/bau_3d.json)
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -95,6 +96,7 @@ var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregare
 var _vfx_piloto
 var buffs3d   # arena3d/buffs_3d.gd
 var meteoro3d   # arena3d/meteoro_3d.gd
+var bau3d     # arena3d/bau_3d.gd
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -232,6 +234,10 @@ func _carregar_ascensao() -> void:
 	meteoro3d.name = "Meteoro3D"
 	add_child(meteoro3d)
 	meteoro3d.preparar(_mundo)
+	bau3d = BAU_3D.new()
+	bau3d.name = "Bau3D"
+	add_child(bau3d)
+	bau3d.preparar(_mundo, sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -1133,6 +1139,8 @@ func _process(dt: float) -> void:
 			buffs3d.visible = false
 		if meteoro3d != null:
 			meteoro3d.visible = false
+		if bau3d != null:
+			bau3d.visible = false
 		return
 	_garantir_loot()
 	if buffs3d != null:
@@ -1141,6 +1149,8 @@ func _process(dt: float) -> void:
 	if meteoro3d != null:
 		meteoro3d.visible = true
 		meteoro3d.atualizar(sim, dt)
+	if bau3d != null:
+		bau3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
