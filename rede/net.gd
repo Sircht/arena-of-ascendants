@@ -14,7 +14,7 @@ const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-8"   # aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-9"   # aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
@@ -208,10 +208,12 @@ func my_info() -> Dictionary:
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
 	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
 	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else "",
-		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", ""))}
+		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", "")),
+		"moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", ""))}
 
 
-# Coleção: só passa id que existe (imagem de perfil ou emote); o resto vira "" (nada inventado pela rede)
+# Coleção: só passa id que existe (imagem de perfil, emote, moldura ou adorno do pacote beta);
+# o resto vira "" (nada inventado pela rede)
 static func visual_valido(info: Dictionary) -> Dictionary:
 	var ic := str(info.get("icone", "")).substr(0, 48)
 	if ic != "" and COL.item(ic).is_empty():
@@ -219,7 +221,13 @@ static func visual_valido(info: Dictionary) -> Dictionary:
 	var em := str(info.get("emote", "")).substr(0, 24)
 	if em != "" and COL.texto_emote(em) == "":
 		em = ""
-	return {"icone": ic, "emote": em}
+	var mo := str(info.get("moldura", "")).substr(0, 48)
+	if mo != "" and not COL.id_valido("moldura", mo):
+		mo = ""
+	var ad := str(info.get("adorno", "")).substr(0, 48)
+	if ad != "" and not COL.id_valido("adorno", ad):
+		ad = ""
+	return {"icone": ic, "emote": em, "moldura": mo, "adorno": ad}
 
 
 # Coleção: o convidado trocou imagem, emote ou título com a sala aberta
@@ -233,6 +241,8 @@ func c_visual(info: Dictionary) -> void:
 	var v := visual_valido(info)
 	players[id]["icone"] = v["icone"]
 	players[id]["emote"] = v["emote"]
+	players[id]["moldura"] = v["moldura"]
+	players[id]["adorno"] = v["adorno"]
 	players[id]["title"] = VAL.limpar_texto(info.get("title", ""), 40)
 	send_lobby()
 
@@ -243,6 +253,8 @@ func avisar_visual() -> void:
 		var v := visual_valido(my_info())
 		players[1]["icone"] = v["icone"]
 		players[1]["emote"] = v["emote"]
+		players[1]["moldura"] = v["moldura"]
+		players[1]["adorno"] = v["adorno"]
 		players[1]["title"] = g.acc_title
 		send_lobby()
 	elif role == "client":
@@ -372,7 +384,7 @@ func c_hello(info: Dictionary) -> void:
 	var t0 := order.filter(func(p): return int(players[p]["team"]) == 0).size()
 	var vis := visual_valido(info)
 	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv, "team": 1 if t0 > order.size() - t0 else 0, "pocao": pc, "guild": VAL.limpar_texto(info.get("guild", ""), 24),
-		"icone": vis["icone"], "emote": vis["emote"]}
+		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"]}
 	order.append(id)
 	add_chat("", "%s entrou na sala." % n)
 	g.sfx.play("lockin", -6.0)
@@ -589,16 +601,16 @@ func start() -> String:
 		if ascensao:
 			# todos contra todos: cada lutador é o seu time (mesma regra do Modo Caos contra bots)
 			var i := roster.size()
-			roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": i, "slot": i, "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", "")})
+			roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": i, "slot": i, "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", ""), "moldura": p.get("moldura", ""), "adorno": p.get("adorno", "")})
 			continue
-		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", "")})
+		roster.append({"peer": id, "n": p["n"], "title": p["title"], "cls": p["cls"], "team": tm, "slot": slots[tm], "pocao": p.get("pocao", "cura"), "icone": p.get("icone", ""), "emote": p.get("emote", ""), "moldura": p.get("moldura", ""), "adorno": p.get("adorno", "")})
 		slots[tm] += 1
 	if ascensao:
 		var nomes: Array = BOT_NAMES.duplicate()
 		nomes.shuffle()
 		while roster.size() < ASCENSAO_LUTADORES:
 			var i := roster.size()
-			roster.append({"peer": 0, "n": nomes.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": i, "slot": i, "pocao": ["cura", "escudo"][randi() % 2]})
+			roster.append({"peer": 0, "n": nomes.pop_back(), "title": "BOT", "cls": g.ORDER[randi() % g.ORDER.size()], "team": i, "slot": i, "pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": ""})
 	if lobby_mode == "3x3":
 		var names: Array = BOT_NAMES.duplicate()
 		names.shuffle()
@@ -607,7 +619,7 @@ func start() -> String:
 			var tm_sala := 1 - tm if flip else tm
 			while slots[tm] < 3:
 				var usados: Array = roster.filter(func(e): return e["team"] == tm).map(func(e): return e["cls"])
-				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": _heroi_bot(tm_sala, usados), "team": tm, "slot": slots[tm], "pocao": ["cura", "escudo"][randi() % 2]})
+				roster.append({"peer": 0, "n": names.pop_back(), "title": "BOT", "cls": _heroi_bot(tm_sala, usados), "team": tm, "slot": slots[tm], "pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": ""})
 				slots[tm] += 1
 	var host_team := 0
 	g.mode = lobby_mode
@@ -658,6 +670,8 @@ func build_fighters() -> Array:
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
 		m.emote_eq = str(e.get("emote", ""))
+		m.moldura_eq = str(e.get("moldura", ""))
+		m.adorno_eq = str(e.get("adorno", ""))
 		m.peer = 0 if e["peer"] <= 1 else int(e["peer"])
 		m.bot = e["peer"] == 0
 		out.append(m)
@@ -938,6 +952,8 @@ func _make_fighters() -> void:
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
 		m.emote_eq = str(e.get("emote", ""))
+		m.moldura_eq = str(e.get("moldura", ""))
+		m.adorno_eq = str(e.get("adorno", ""))
 		_host_order.append(m)
 	var P: Array = [_host_order[my_idx]]
 	for i in range(_host_order.size()):
@@ -1466,13 +1482,13 @@ func _iniciar_selecao() -> void:
 	for id in order:
 		var p: Dictionary = players[id]
 		t[int(p["team"])] += 1
-		lista.append({"id": id, "n": p["n"], "team": int(p["team"]), "icone": p.get("icone", ""), "lv": p.get("lv", 1), "cls": p["cls"], "bot": false})
+		lista.append({"id": id, "n": p["n"], "team": int(p["team"]), "icone": p.get("icone", ""), "moldura": p.get("moldura", ""), "adorno": p.get("adorno", ""), "lv": p.get("lv", 1), "cls": p["cls"], "bot": false})
 	if lobby_mode == "3x3":
 		# vagas vazias viram bots: aparecem na coluna do time e escolhem por último, sem repetir
 		var nomes: Array = BOT_NAMES.duplicate()
 		for tm in range(2):
 			for i in range(3 - t[tm]):
-				lista.append({"id": -(tm * 10 + i + 1), "n": nomes[(tm * 3 + i) % nomes.size()], "team": tm, "icone": "", "lv": 1, "cls": "", "bot": true})
+				lista.append({"id": -(tm * 10 + i + 1), "n": nomes[(tm * 3 + i) % nomes.size()], "team": tm, "icone": "", "moldura": "", "adorno": "", "lv": 1, "cls": "", "bot": true})
 	selecao = SELECAO.new()
 	selecao.iniciar(lista, g.ORDER, float(_sel_regras().get("tempo_s", 30.0)))
 	_bot_herois = {}

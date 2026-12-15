@@ -8,16 +8,23 @@ extends RefCounted
 #   - imagens de perfil: retratos dos 6 heróis (grátis) + arte das cartas (assets/ui/cartas, à venda);
 #   - emotes: os 5 da cidade (interface/ui_city.gd -> EMOTES);
 #   - Mercado: auras, cor do nome e balão (data/loja.json), equipados em prof["equip"] como antes.
-# Skins e molduras ainda não têm conteúdo: a categoria existe e fica vazia, sem itens inventados.
+# Skins ainda não têm conteúdo: a categoria existe e fica vazia, sem itens inventados.
+# Pacote beta tester (data/colecao.json -> pacote_beta): moldura, título Pioneiro da Ascensão e
+# adorno de nome BETA, exclusivos e nunca vendidos. Tem o pacote quem tem a fase beta
+# (data/testers.json, via nucleo/progress.gd), resgatou o código (data/codigos_resgate.json, só
+# hash SHA256 no repo) ou já tem os ids no perfil. Arte e troca: assets/colecao/beta/COMO-TROCAR.md.
 #
 # Escolhas guardadas no perfil da conta (accounts.save_profile): prof["equip"]["icone"|"emote"|
-# "skin"|"moldura"], compras em prof["colecao"] (lista de ids). Tudo dados: data/colecao.json.
+# "skin"|"moldura"|"adorno"], compras e concessões em prof["colecao"] (lista de ids), códigos
+# resgatados em prof["resgates"] (ids, uso único por conta). Tudo dados: data/colecao.json.
 
 const PATH := "res://data/colecao.json"
+const CODIGOS_PATH := "res://data/codigos_resgate.json"
 const PRG := preload("res://nucleo/progress.gd")
-const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "emotes", "mercado"]
+const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emotes", "mercado"]
 const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "skins": "SKINS",
-	"molduras": "MOLDURAS", "emotes": "EMOTES", "mercado": "MERCADO"}
+	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
+const COMO_BETA := "Fase beta ou código de resgate"
 const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
@@ -25,6 +32,7 @@ const DIR_CARTAS := "res://assets/ui/cartas/"
 
 static var _cfg := {}
 static var _catalogo: Array = []
+static var _codigos: Array = []
 
 
 static func cfg() -> Dictionary:
@@ -38,6 +46,7 @@ static func cfg() -> Dictionary:
 static func recarregar() -> void:
 	_cfg = {}
 	_catalogo = []
+	_codigos = []
 
 
 static func raridade(r: String) -> Dictionary:
@@ -78,6 +87,138 @@ static func item(id: String) -> Dictionary:
 	if id.begins_with("ico_heroi_"):
 		return {"id": id, "tipo": "icone", "nome": id.trim_prefix("ico_heroi_"), "raridade": "comum", "preco": 0, "heroi": id.trim_prefix("ico_heroi_")}
 	return {}
+
+
+# ---------------------------------------------------------------- pacote beta tester
+## Itens do pacote beta (data/colecao.json -> pacote_beta). Fora do catálogo da Loja de propósito:
+## nunca vendidos, nem na rotação diária ou semanal.
+static func itens_beta() -> Array:
+	return cfg().get("pacote_beta", {}).get("itens", [])
+
+
+static func item_beta(id: String) -> Dictionary:
+	for it in itens_beta():
+		if str(it.get("id", "")) == id:
+			return it
+	return {}
+
+
+static func ids_beta() -> Array:
+	return itens_beta().map(func(it): return str(it.get("id", "")))
+
+
+## Tem o pacote quem testou na fase beta, resgatou o código ou já tem os 3 ids no perfil.
+static func tem_pacote_beta(p: Dictionary, nome_conta: String = "") -> bool:
+	if bool(p.get("beta_tester", false)) or "pacote_beta" in p.get("resgates", []):
+		return true
+	var ids := ids_beta()
+	if not ids.is_empty() and ids.all(func(id): return id in p.get("colecao", [])):
+		return true
+	return "beta" in PRG.tester_phases(p, nome_conta)
+
+
+## Concede os 3 itens do pacote (sem duplicar) e marca a conta como beta tester.
+static func conceder_pacote_beta(p: Dictionary) -> void:
+	for id in ids_beta():
+		if not id in compras(p):
+			compras(p).append(id)
+	p["beta_tester"] = true
+
+
+## Arte do item para a interface (pacote beta ou imagem de perfil da Loja). "" = sem arte.
+static func arte_do_item(id: String) -> String:
+	var it := item_beta(id)
+	if not it.is_empty():
+		return str(it.get("arte", ""))
+	return arte_icone(id)
+
+
+## Id conhecido do tipo ("moldura" ou "adorno"), para validar o que chega pela rede.
+static func id_valido(tipo: String, id: String) -> bool:
+	var it := item_beta(id)
+	return not it.is_empty() and str(it.get("tipo", "")) == tipo
+
+
+## Número de pioneiro da conta: sequencial neste PC, por ordem de resgate ou de primeira
+## concessão vista (contas são locais, não há servidor). O registro fica em
+## user://pioneiros.cfg (contador e conta -> número) e o número também no perfil.
+## Devolve 0 para quem não tem o pacote. caminho serve para o teste.
+static func garantir_numero_pioneiro(p: Dictionary, nome_conta: String, caminho: String = "user://pioneiros.cfg") -> int:
+	var atual := int(p.get("pioneiro_numero", 0))
+	if atual > 0:
+		return atual
+	if nome_conta == "" or not tem_pacote_beta(p, nome_conta):
+		return 0
+	var cf := ConfigFile.new()
+	cf.load(caminho)
+	var chave := nome_conta.strip_edges().to_lower()
+	var gravado := int(cf.get_value("pioneiros", chave, 0))
+	if gravado <= 0:
+		gravado = int(cf.get_value("pioneiros", "_contador", 0)) + 1
+		cf.set_value("pioneiros", "_contador", gravado)
+		cf.set_value("pioneiros", chave, gravado)
+		cf.save(caminho)
+	p["pioneiro_numero"] = gravado
+	return gravado
+
+
+# ---------------------------------------------------------------- códigos de resgate
+## Lista de data/codigos_resgate.json: cada código guarda só o hash SHA256, a recompensa e a
+## validade opcional. O código em texto puro nunca fica no repo.
+static func codigos() -> Array:
+	if _codigos.is_empty():
+		var js := JSON.new()
+		if FileAccess.file_exists(CODIGOS_PATH) and js.parse(FileAccess.get_file_as_string(CODIGOS_PATH)) == OK and js.data is Dictionary:
+			_codigos = js.data.get("codigos", [])
+	return _codigos
+
+
+static func _nome_recompensa(id: String) -> String:
+	var b := item_beta(id)
+	if not b.is_empty():
+		return str(b.get("nome", id))
+	var it := item(id)
+	return str(it.get("nome", id)) if not it.is_empty() else id
+
+
+## Resgata um código na conta (uso único por conta, registro em prof["resgates"]).
+## Não diferencia maiúsculas e ignora espaços nas pontas. Devolve {"ok", "msg"} e, no erro,
+## "motivo": "invalido", "ja_usado" ou "expirado". data_hoje e lista servem para o teste e para a
+## prova visual com código de teste, sem expor código válido.
+static func resgatar_codigo(p: Dictionary, codigo: String, data_hoje: String = "", lista: Array = []) -> Dictionary:
+	var limpo := codigo.strip_edges().to_upper()
+	if limpo == "":
+		return {"ok": false, "motivo": "invalido", "msg": "Digite um código para resgatar."}
+	var hash_cod := limpo.sha256_text()
+	var achado := {}
+	for c in (lista if not lista.is_empty() else codigos()):
+		if str(c.get("codigo_sha256", "")).to_lower() == hash_cod:
+			achado = c
+			break
+	if achado.is_empty():
+		return {"ok": false, "motivo": "invalido", "msg": "Código inválido. Confira e tente de novo."}
+	var id_cod := str(achado.get("id", ""))
+	if not (p.get("resgates") is Array):
+		p["resgates"] = []
+	if id_cod in p["resgates"]:
+		return {"ok": false, "motivo": "ja_usado", "msg": "Este código já foi usado nesta conta."}
+	var validade := str(achado.get("validade", ""))
+	if validade != "" and (data_hoje if data_hoje != "" else hoje()) > validade:
+		return {"ok": false, "motivo": "expirado", "msg": "Este código expirou."}
+	var rec: Dictionary = achado.get("recompensa", {})
+	var nomes: Array = []
+	for id in rec.get("colecao", []):
+		if not str(id) in compras(p):
+			compras(p).append(str(id))
+		nomes.append(_nome_recompensa(str(id)))
+	var ouro := int(rec.get("ouro", 0))
+	if ouro > 0:
+		p["gold"] = int(p.get("gold", 0)) + ouro
+		nomes.append("%d de ouro" % ouro)
+	if bool(rec.get("beta_tester", false)):
+		p["beta_tester"] = true
+	p["resgates"].append(id_cod)
+	return {"ok": true, "id": id_cod, "msg": "Código resgatado. Você liberou: %s." % ", ".join(nomes)}
 
 
 # ---------------------------------------------------------------- rotação
@@ -146,7 +287,9 @@ static func compras(p: Dictionary) -> Array:
 
 
 static func possui(p: Dictionary, id: String) -> bool:
-	return id.begins_with("ico_heroi_") or id in compras(p)
+	if id.begins_with("ico_heroi_") or id in compras(p):
+		return true
+	return not item_beta(id).is_empty() and tem_pacote_beta(p)
 
 
 ## Compra um item da vitrine atual. Devolve {"ok": bool, "msg": texto para o jogador}.
@@ -178,6 +321,9 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 	match categoria:
 		"titulos":
 			var tem: Array = PRG.titles(p, nome_conta, herois)
+			var tit_beta := _item_beta_categoria(p, nome_conta, "titulo", titulo_atual)
+			if not tit_beta.is_empty():
+				out.append(tit_beta)
 			for a in PRG.achievements():
 				var t := str(a.get("titulo", ""))
 				out.append({"id": "conq:" + str(a.get("id", "")), "nome": t, "tem": t in tem,
@@ -216,9 +362,28 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 					out.append({"id": id, "nome": str(it.get("nome", id)), "tem": int(inv.get(id, 0)) > 0 or id in p.get("owned", []),
 						"como": "Mercado (%d de ouro)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
+		"molduras", "adornos":
+			var it_beta := _item_beta_categoria(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", "")
+			if not it_beta.is_empty():
+				out.append(it_beta)
 		_:
-			pass   # skins e molduras: sem conteúdo ainda
+			pass   # skins: sem conteúdo ainda
 	return out
+
+
+## Item do pacote beta na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
+static func _item_beta_categoria(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Dictionary:
+	for it in itens_beta():
+		if str(it.get("tipo", "")) != tipo:
+			continue
+		var tem := tem_pacote_beta(p, nome_conta)
+		var eq: Dictionary = p.get("equip", {})
+		var equipado := str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == str(it.get("id", ""))
+		return {"id": str(it.get("id", "")), "nome": str(it.get("nome_curto", it.get("nome", ""))),
+			"nome_completo": str(it.get("nome", "")), "tem": tem,
+			"como": str(it.get("descricao", "")) if tem else COMO_BETA,
+			"raridade": str(it.get("raridade", "lendario")), "equipado": equipado, "arte": str(it.get("arte", ""))}
+	return {}
 
 
 ## Equipa (ou tira, se já estava) um item da categoria. Títulos: devolve o texto para
@@ -227,9 +392,9 @@ static func equipar(p: Dictionary, categoria: String, it: Dictionary, titulo_atu
 	if not it.get("tem", false):
 		return {"ok": false, "msg": "Bloqueado: " + str(it.get("como", ""))}
 	if categoria == "titulos":
-		var novo := "" if it.get("equipado", false) else str(it["nome"])
+		var novo := "" if it.get("equipado", false) else str(it.get("nome_completo", it["nome"]))
 		return {"ok": true, "titulo": novo, "msg": ("Título: " + novo) if novo != "" else "Sem título"}
-	var chave: String = {"icones": "icone", "emotes": "emote", "skins": "skin", "molduras": "moldura"}.get(categoria, "")
+	var chave: String = {"icones": "icone", "emotes": "emote", "skins": "skin", "molduras": "moldura", "adornos": "adorno"}.get(categoria, "")
 	if categoria == "mercado":
 		chave = str(it.get("tipo_mercado", ""))
 	if chave == "":
@@ -247,7 +412,8 @@ static func equipar(p: Dictionary, categoria: String, it: Dictionary, titulo_atu
 static func visual(p: Dictionary) -> Dictionary:
 	var eq: Dictionary = p.get("equip", {})
 	return {"icone": str(eq.get("icone", "")), "emote": str(eq.get("emote", "")),
-		"skin": str(eq.get("skin", "")), "moldura": str(eq.get("moldura", ""))}
+		"skin": str(eq.get("skin", "")), "moldura": str(eq.get("moldura", "")),
+		"adorno": str(eq.get("adorno", ""))}
 
 
 static func texto_emote(id: String) -> String:

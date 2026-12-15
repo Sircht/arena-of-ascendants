@@ -18,7 +18,7 @@ const ESCOLHENDO := "escolhendo"
 const CONFIRMADO := "confirmado"
 
 var herois: Array = []        # heróis que existem e podem ser escolhidos (g.ORDER)
-var jogadores := {}           # id -> {n, team, icone, lv, cls, estado, bot}
+var jogadores := {}           # id -> {n, team, icone, moldura, adorno, lv, cls, estado, bot}
 var ordem: Array = []         # ids na ordem da sala
 var tempo := 30.0             # segundos que faltam
 var tempo_total := 30.0
@@ -26,7 +26,7 @@ var fechada := false
 var versao := 0               # sobe a cada mudança (o convidado ignora estado velho)
 
 
-## Começa a seleção. lista = [{id, n, team, icone, lv, cls, bot}] (cls = herói que ele já olhava na sala).
+## Começa a seleção. lista = [{id, n, team, icone, moldura, adorno, lv, cls, bot}] (cls = herói que ele já olhava na sala).
 func iniciar(lista: Array, herois_validos: Array, segundos: float) -> void:
 	herois = herois_validos.duplicate()
 	jogadores = {}
@@ -41,6 +41,7 @@ func iniciar(lista: Array, herois_validos: Array, segundos: float) -> void:
 		if not cls in herois:
 			cls = ""
 		jogadores[id] = {"n": str(e.get("n", "Jogador")), "team": int(e.get("team", 0)), "icone": str(e.get("icone", "")),
+			"moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")),
 			"lv": int(e.get("lv", 1)), "cls": cls, "estado": ESCOLHENDO, "bot": bool(e.get("bot", false))}
 		ordem.append(id)
 	_mudou()
@@ -163,7 +164,7 @@ func publico(team: int) -> Dictionary:
 		if team >= 0 and int(j["team"]) != team:
 			inimigos += 1
 			continue
-		lista.append({"id": id, "n": j["n"], "team": j["team"], "icone": j["icone"], "lv": j["lv"],
+		lista.append({"id": id, "n": j["n"], "team": j["team"], "icone": j["icone"], "moldura": j.get("moldura", ""), "adorno": j.get("adorno", ""), "lv": j["lv"],
 			"cls": j["cls"], "estado": j["estado"], "bot": j["bot"]})
 	return {"v": versao, "tempo": tempo, "total": tempo_total, "fechada": fechada, "jogadores": lista,
 		"inimigos": inimigos, "bloqueados": bloqueados(team) if team >= 0 else []}

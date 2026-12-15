@@ -1,0 +1,20 @@
+{
+  "_LEIA": "Códigos de resgate (Configurações ou Coleção, campo RESGATAR CÓDIGO). Cada código guarda só o hash SHA256 do texto normalizado (maiúsculas, sem espaços nas pontas), nunca o código em texto puro. recompensa.colecao: ids de itens da Coleção liberados (veja data/colecao.json). recompensa.ouro: ouro creditado. recompensa.beta_tester: true marca a conta como beta tester. validade: data AAAA-MM-DD do último dia, ou vazio para sem validade. Uso único por conta: o id do código fica gravado no perfil (resgates). Para criar ou trocar um código, gere o hash do novo texto e troque codigo_sha256 (passo a passo em assets/colecao/beta/COMO-TROCAR.md).",
+  "codigos": [
+    {
+      "id": "pacote_beta",
+      "nome": "Pacote beta tester",
+      "codigo_sha256": "1decdd96ce847795ef2adf895b9523d6852c39667dae63c0a1cda80ab68ae273",
+      "validade": "",
+      "recompensa": {
+        "colecao": [
+          "tit_pioneiro_ascensao",
+          "moldura_beta_tester",
+          "adorno_nome_beta"
+        ],
+        "ouro": 0,
+        "beta_tester": true
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd). raridades: preço em ouro (moeda do jogo, a mesma do Mercado) e cor. loja: quantos itens entram na rotação diária (comum e raro) e na semanal (épico e lendário); a rotação é sorteada pela data, igual para todos e em todas as sessões. titulos_loja: títulos que só saem na Loja. Imagens de perfil: a arte das cartas (assets/ui/cartas/<id>.png), com a raridade da carta (maldita conta como épica); os retratos dos 6 heróis são grátis. ouro_partida: recompensa nos modos Caos e Ascensão (valores e tetos explicados em docs/ECONOMIA.md).",
+  "_LEIA": "Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd). raridades: preço em ouro (moeda do jogo, a mesma do Mercado) e cor. loja: quantos itens entram na rotação diária (comum e raro) e na semanal (épico e lendário); a rotação é sorteada pela data, igual para todos e em todas as sessões. titulos_loja: títulos que só saem na Loja. Imagens de perfil: a arte das cartas (assets/ui/cartas/<id>.png), com a raridade da carta (maldita conta como épica); os retratos dos 6 heróis são grátis. ouro_partida: recompensa nos modos Caos e Ascensão (valores e tetos explicados em docs/ECONOMIA.md). pacote_beta: pacote exclusivo de beta tester (moldura, título e adorno de nome), nunca vendido na Loja. Quem tem a fase beta (data/testers.json), resgatou o código (data/codigos_resgate.json) ou já tem os ids no perfil usa os 3 itens. Arte em assets/colecao/beta/ (veja COMO-TROCAR.md lá).",
   "raridades": {
     "comum": {
       "nome": "Comum",
@@ -148,6 +148,44 @@
       "raridade": "lendario"
     }
   ],
+  "pacote_beta": {
+    "_LEIA": "Itens exclusivos do pacote beta tester. tipo: titulo, moldura ou adorno. arte: PNG com transparência (trocar mantendo nome e proporção, veja assets/colecao/beta/COMO-TROCAR.md). abertura da moldura: [x, y, largura, altura] em fração da imagem, onde a foto aparece. Estes itens nunca entram no catálogo nem na rotação da Loja.",
+    "itens": [
+      {
+        "id": "tit_pioneiro_ascensao",
+        "tipo": "titulo",
+        "nome": "Pioneiro da Ascensão",
+        "raridade": "lendario",
+        "arte": "res://assets/colecao/beta/titulo-pioneiro-da-ascensao.png",
+        "descricao": "Título exclusivo de quem testou o jogo na fase beta.",
+        "nome_curto": "Pioneiro"
+      },
+      {
+        "id": "moldura_beta_tester",
+        "tipo": "moldura",
+        "nome": "Moldura Beta Tester",
+        "raridade": "lendario",
+        "arte": "res://assets/colecao/beta/moldura-beta-tester.png",
+        "descricao": "Moldura quadrada dourada exclusiva de beta tester, com faixa BETA TESTER.",
+        "abertura": [
+          0.215,
+          0.261,
+          0.57,
+          0.542
+        ],
+        "nome_curto": "Moldura Beta"
+      },
+      {
+        "id": "adorno_nome_beta",
+        "tipo": "adorno",
+        "nome": "Adorno de nome BETA",
+        "raridade": "lendario",
+        "arte": "res://assets/colecao/beta/adorno-nome-beta.png",
+        "descricao": "Placa de tecido azul com medalhão BETA atrás do seu nome.",
+        "nome_curto": "Adorno BETA"
+      }
+    ]
+  },
   "ouro_partida": {
     "_LEIA": "Só Caos e Ascensão. participacao cheia a partir de min_partida_s (abaixo, proporcional; abaixo de min_pago_s não paga nada). vitoria = 1º lugar; top3 = 2º ou 3º. abates e assistências com teto de quantidade. tempo = 1 por cada tempo_passo_s, com teto. teto_partida = máximo total. Rendimento decrescente por dia: depois de partidas_cheias_dia partidas pagas no dia, o total vale fator_cansado; depois de partidas_dia_max, fator_exausto. Desistência e AFK (sem dano, abate nem assistência) não pagam.",
     "participacao": 20,
