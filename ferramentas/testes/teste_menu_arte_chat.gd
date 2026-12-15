@@ -12,7 +12,7 @@ static func rodar(_sim = null) -> Array:
 				problemas.append("Menu arte: ícone não carregou: " + path)
 			elif img.get_width() != 256 or img.get_height() != 256:
 				problemas.append("Menu arte: ícone fora de 256x256: %s %s" % [path, img.get_size()])
-	for path in ["res://assets/ui/moldura_quests.png", "res://assets/ui/barra_xp.png", "res://assets/ui/fundo_menu_arena.png"]:
+	for path in ["res://assets/ui/moldura_quests.png", "res://assets/ui/barra_xp.png", "res://assets/interface/hub/fundo-hub.png"]:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(path))
 		if img == null or img.is_empty():
 			problemas.append("Menu arte: não carregou: " + path)

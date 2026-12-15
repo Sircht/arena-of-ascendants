@@ -469,7 +469,7 @@ func desenhar(g) -> void:
 	cursor = g.get_viewport().get_mouse_position() - g.scr_off
 	var tela := Rect2(-g.scr_off,g.scr_size+Vector2(2,2))
 	if fundo == null:
-		fundo = load("res://assets/ui/fundo_menu_arena.png")
+		fundo = load("res://assets/interface/hub/fundo-hub.png")
 	g.draw_texture_rect(fundo,tela,false)
 	grad(g,tela,Color("07122bd8"),Color("040b19f5"),true)
 	for i in 172:

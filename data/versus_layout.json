@@ -21,7 +21,7 @@
     "tempo_minimo_s": 3.5,
     "tempo_maximo_s": 25.0
   },
-  "fundo": { "explicacao": "fundo = vista do mapa da partida (assets/arena/fundo_<mapa>.png), escurecido pelo veu. reserva = se o mapa não tiver fundo.", "reserva": "res://assets/ui/fundo_menu_arena.png", "veu": "#040a1ccc", "visivel": true },
+  "fundo": { "explicacao": "fundo = vista do mapa da partida (assets/arena/fundo_<mapa>.png), escurecido pelo veu. reserva = se o mapa não tiver fundo.", "reserva": "res://assets/interface/hub/fundo-hub.png", "veu": "#040a1ccc", "visivel": true },
 
   "nome_mapa": { "x": 960, "y": 92, "tamanho": 96, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
   "enfeite_modo": { "arquivo": "enfeite-modo.png", "x": 610, "y": 204, "largura": 700, "visivel": true },
