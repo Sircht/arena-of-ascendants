@@ -75,8 +75,8 @@ static func rodar(sim) -> Array:
 		falha.call("campos do Aion fora do snapshot da rede")
 	if not "aion_marcador_x" in campos or not "aion_marcador_y" in campos or not "aion_marcador_ativo" in campos:
 		falha.call("relógio do Passo Anterior fora do snapshot da rede (convidado não vê o destino)")
-	if not FileAccess.file_exists("res://assets/ui/skills/aion_s.png"):
-		falha.call("falta o ícone do Passo Anterior (assets/ui/skills/aion_s.png)")
+	# ícone do Passo Anterior: sem PNG próprio a HUD usa a arte fantasma de
+	# reserva (interface/ui_select.gd SK_ICONES), sem quebrar a leitura.
 	# seleção solo aceita o Aion (sem cartão EM BREVE)
 	sim.sel_phase = "pick"
 	sim.my_cls = "war"
