@@ -422,6 +422,40 @@ static func _item_beta_categoria(p: Dictionary, nome_conta: String, tipo: String
 	return {}
 
 
+## Texto sem acento e em minúsculas, para a pesquisa da Coleção achar "pioneiro" e "Pioneiro".
+static func _normalizar(s: String) -> String:
+	var out := s.to_lower()
+	for par in [["á","a"],["à","a"],["â","a"],["ã","a"],["é","e"],["ê","e"],["í","i"],["ó","o"],["ô","o"],["õ","o"],["ú","u"],["ç","c"]]:
+		out = out.replace(par[0], par[1])
+	return out
+
+
+## Pesquisa e filtros da Coleção (interface/ui_colecao.gd). filtro: todos, desbloqueados,
+## bloqueados ou equipado. raridade: "" (todas) ou o id da raridade. ordem: padrao, nome
+## ou raridade (mais rara primeiro). A busca olha nome e o texto de como conseguir.
+static func filtrar(lista: Array, busca: String, filtro: String, raridade_id: String, ordem: String) -> Array:
+	var q := _normalizar(busca.strip_edges())
+	var out: Array = []
+	for it in lista:
+		if filtro == "desbloqueados" and not it.get("tem", false):
+			continue
+		if filtro == "bloqueados" and it.get("tem", false):
+			continue
+		if filtro == "equipado" and not it.get("equipado", false):
+			continue
+		if raridade_id != "" and str(it.get("raridade", "comum")) != raridade_id:
+			continue
+		if q != "" and not q in _normalizar(str(it.get("nome", "")) + " " + str(it.get("como", ""))):
+			continue
+		out.append(it)
+	if ordem == "nome":
+		out.sort_custom(func(a, b): return _normalizar(str(a["nome"])) < _normalizar(str(b["nome"])))
+	elif ordem == "raridade":
+		var peso := {"comum": 0, "raro": 1, "epico": 2, "lendario": 3}
+		out.sort_custom(func(a, b): return int(peso.get(str(a.get("raridade", "comum")), 0)) > int(peso.get(str(b.get("raridade", "comum")), 0)))
+	return out
+
+
 ## Equipa (ou tira, se já estava) um item da categoria. Títulos: devolve o texto para
 ## accounts.set_title; o resto fica em prof["equip"]. Devolve {"ok", "msg", "titulo"?}.
 static func equipar(p: Dictionary, categoria: String, it: Dictionary, titulo_atual: String) -> Dictionary:

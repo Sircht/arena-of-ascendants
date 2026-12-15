@@ -13,7 +13,10 @@ static var vista_loja := "rotacao"      # "rotacao" ou "mercado"
 static var categoria := "titulos"
 static var pagina := 0
 static var painel_ouro := false         # painel do fim de partida aberto no hub
-static var resgate_msg := ""            # retorno do último resgate (Configurações e Coleção)
+static var resgate_msg := ""            # retorno do último resgate (só nas Configurações)
+static var filtro := "todos"            # todos, desbloqueados, bloqueados ou equipado
+static var raridade_filtro := ""        # "" = todas as raridades
+static var ordem := "padrao"            # padrao, nome ou raridade
 static var resgate_ok := false
 const POR_PAGINA := 16
 
@@ -181,7 +184,7 @@ static func cat_rect(i: int) -> Rect2:
 	return Rect2(COLE.position.x + 14, COLE.position.y + 48 + i * 34, 170, 30)
 
 static func cel_rect(k: int) -> Rect2:
-	return Rect2(COLE.position.x + 200 + (k % 4) * 168, COLE.position.y + 52 + int(k / 4) * 92, 160, 86)
+	return Rect2(COLE.position.x + 200 + (k % 4) * 168, COLE.position.y + 80 + int(k / 4) * 84, 160, 80)
 
 static func pag_rect(d: int) -> Rect2:
 	return Rect2(COLE.position.x + 200 + (0 if d < 0 else 620), COLE.end.y - 34, 46, 24)
@@ -190,12 +193,41 @@ static func ir_loja_rect() -> Rect2:
 	return Rect2(COLE.position.x + 14, COLE.end.y - 40, 170, 28)
 
 
+const FILTROS := ["todos", "desbloqueados", "bloqueados", "equipado"]
+const FILTRO_NOME := {"todos": "TODOS", "desbloqueados": "DESBLOQUEADOS", "bloqueados": "BLOQUEADOS", "equipado": "EQUIPADO"}
+const RARIDADES_FILTRO := ["", "comum", "raro", "epico", "lendario"]
+const ORDENS := ["padrao", "nome", "raridade"]
+const ORDEM_NOME := {"padrao": "Padrão", "nome": "Nome", "raridade": "Raridade"}
+
+
+## Barra de filtros: 4 estados, raridade (clique gira), ordem (clique gira) e limpar.
+static func filtro_rect(i: int) -> Rect2:
+	var larguras := [62.0, 108.0, 94.0, 80.0, 128.0, 104.0, 68.0]
+	var x := COLE.position.x + 200.0
+	for j in range(i):
+		x += larguras[j] + 4.0
+	return Rect2(x, COLE.position.y + 48, larguras[i], 24)
+
+
+static func busca_campo() -> Rect2:
+	return Rect2(COLE.position.x + 200, COLE.position.y + 14, 300, 26)
+
+
+static func _desenhar_filtros(g, mp: Vector2) -> void:
+	for i in range(FILTROS.size()):
+		_botao(g, filtro_rect(i), FILTRO_NOME[FILTROS[i]], mp, filtro == FILTROS[i], 10)
+	var nome_rar: String = "Todas" if raridade_filtro == "" else str(COL.raridade(raridade_filtro).get("nome", raridade_filtro))
+	_botao(g, filtro_rect(4), "Raridade: " + nome_rar, mp, raridade_filtro != "", 10)
+	_botao(g, filtro_rect(5), "Ordem: " + ORDEM_NOME[ordem], mp, ordem != "padrao", 10)
+	_botao(g, filtro_rect(6), "LIMPAR", mp, false, 10)
+
+
 static func draw_colecao(g, mp: Vector2) -> void:
 	UI.panel_bg(g, COLE)
 	UI.deco_frame(g, COLE)
 	UI.text(g, "COLEÇÃO", Vector2(COLE.position.x + 18, COLE.position.y + 32), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	saldo(g, Vector2(COLE.end.x - 170, COLE.position.y + 14))
-	draw_resgate(g, mp, "colecao")
+	_desenhar_filtros(g, mp)
 	for i in range(COL.CATEGORIAS.size()):
 		var c: String = COL.CATEGORIAS[i]
 		_botao(g, cat_rect(i), COL.NOME_CATEGORIA[c], mp, categoria == c, 12)
@@ -232,24 +264,28 @@ static func draw_colecao(g, mp: Vector2) -> void:
 	_botao(g, ir_loja_rect(), "IR PARA A LOJA", mp, false, 11)
 	var lista := COL.itens(g.prof, categoria, g.acc_name, _herois(g), g.acc_title)
 	var tem := lista.filter(func(x): return x["tem"]).size()
-	UI.text(g, "%s  ·  %d de %d desbloqueados" % [COL.NOME_CATEGORIA[categoria], tem, lista.size()], Vector2(COLE.position.x + 200, COLE.position.y + 38), 12, DIM)
+	var busca := ""
+	if g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
+		busca = g.city["busca_colecao_le"].text
+	var filtrada := COL.filtrar(lista, busca, filtro, raridade_filtro, ordem)
+	UI.text(g, "%d de %d desbloqueados" % [tem, lista.size()], Vector2(COLE.position.x + 552, COLE.position.y + 32), 11, DIM)
 	if lista.is_empty():
 		UI.text(g, "Ainda não há %s no jogo." % COL.NOME_CATEGORIA[categoria].to_lower(), Vector2(COLE.position.x + 200, COLE.position.y + 200), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 660.0, true)
 		UI.text(g, "A categoria já está pronta: quando houver conteúdo, aparece aqui para equipar.", Vector2(COLE.position.x + 200, COLE.position.y + 224), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, 660.0)
 		return
-	var paginas := maxi(1, ceili(lista.size() / float(POR_PAGINA)))
+	if filtrada.is_empty():
+		UI.text(g, "Nada encontrado com essa pesquisa e esses filtros.", Vector2(COLE.position.x + 200, COLE.position.y + 200), 15, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 660.0, true)
+		UI.text(g, "Aperte LIMPAR para ver a categoria inteira de novo.", Vector2(COLE.position.x + 200, COLE.position.y + 224), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, 660.0)
+	var paginas := maxi(1, ceili(filtrada.size() / float(POR_PAGINA)))
 	pagina = clampi(pagina, 0, paginas - 1)
 	for k in range(POR_PAGINA):
 		var i := pagina * POR_PAGINA + k
-		if i >= lista.size():
+		if i >= filtrada.size():
 			break
-		_celula(g, cel_rect(k), lista[i], mp)
-	if resgate_msg != "":
-		UI.text(g, resgate_msg, Vector2(COLE.position.x + 200, COLE.end.y - 40), 11,
-			Color(0.6, 0.95, 0.65) if resgate_ok else Color(0.95, 0.55, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 660.0, true)
+		_celula(g, cel_rect(k), filtrada[i], mp)
 	_botao(g, pag_rect(-1), "<", mp, false, 14, pagina > 0)
 	_botao(g, pag_rect(1), ">", mp, false, 14, pagina < paginas - 1)
-	UI.text(g, "página %d de %d" % [pagina + 1, paginas], Vector2(COLE.position.x + 260, COLE.end.y - 16), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, 560.0)
+	UI.text(g, "página %d de %d  ·  %d resultados" % [pagina + 1, paginas, filtrada.size()], Vector2(COLE.position.x + 260, COLE.end.y - 16), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, 560.0)
 
 
 static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
@@ -271,12 +307,34 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 	UI.text(g, ("<%s>" % nome) if categoria == "titulos" else nome, Vector2(x, r.position.y + 22), 12, Color(0.98, 0.88, 0.55) if it["tem"] else Color(0.55, 0.53, 0.52), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6, true)
 	var estado := "EQUIPADO" if it.get("equipado", false) else ("clique para equipar" if it["tem"] else "BLOQUEADO")
 	UI.text(g, estado, Vector2(x, r.position.y + 40), 10, GOLD if it.get("equipado", false) else (Color(0.6, 0.9, 0.65) if it["tem"] else Color(0.9, 0.45, 0.4)), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6, true)
-	UI.text(g, str(it.get("como", "")), Vector2(r.position.x + 8, r.position.y + 72), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14)
+	UI.text(g, str(it.get("como", "")), Vector2(r.position.x + 8, r.position.y + 68), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14)
 
 
 static func click_colecao(g, mp: Vector2) -> void:
-	if resgate_botao("colecao").has_point(mp):
-		resgatar(g)
+	for i in range(FILTROS.size()):
+		if filtro_rect(i).has_point(mp):
+			filtro = FILTROS[i]
+			pagina = 0
+			g.sfx.play("click")
+			return
+	if filtro_rect(4).has_point(mp):
+		raridade_filtro = RARIDADES_FILTRO[(RARIDADES_FILTRO.find(raridade_filtro) + 1) % RARIDADES_FILTRO.size()]
+		pagina = 0
+		g.sfx.play("click")
+		return
+	if filtro_rect(5).has_point(mp):
+		ordem = ORDENS[(ORDENS.find(ordem) + 1) % ORDENS.size()]
+		pagina = 0
+		g.sfx.play("click")
+		return
+	if filtro_rect(6).has_point(mp):
+		filtro = "todos"
+		raridade_filtro = ""
+		ordem = "padrao"
+		pagina = 0
+		if g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
+			g.city["busca_colecao_le"].text = ""
+		g.sfx.play("click")
 		return
 	for i in range(COL.CATEGORIAS.size()):
 		if cat_rect(i).has_point(mp):
@@ -296,10 +354,14 @@ static func click_colecao(g, mp: Vector2) -> void:
 		pagina += 1
 		return
 	var lista := COL.itens(g.prof, categoria, g.acc_name, _herois(g), g.acc_title)
+	var busca := ""
+	if g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
+		busca = g.city["busca_colecao_le"].text
+	var filtrada := COL.filtrar(lista, busca, filtro, raridade_filtro, ordem)
 	for k in range(POR_PAGINA):
 		var i := pagina * POR_PAGINA + k
-		if i < lista.size() and cel_rect(k).has_point(mp):
-			equipar(g, categoria, lista[i])
+		if i < filtrada.size() and cel_rect(k).has_point(mp):
+			equipar(g, categoria, filtrada[i])
 			return
 
 
@@ -319,15 +381,15 @@ static func equipar(g, cat: String, it: Dictionary) -> Dictionary:
 
 
 # ---------------------------------------------------------------- resgatar código
-# Um campo só, mostrado na Coleção e nas Configurações (interface/ui_hub.gd -> draw_config).
+# Um campo só, mostrado nas Configurações (interface/ui_hub.gd -> draw_config).
 # A regra (hash, validade, uso único por conta) fica em nucleo/colecao.gd -> resgatar_codigo.
 
-static func resgate_campo(onde: String) -> Rect2:
-	return Rect2(352, 98, 226, 26) if onde == "colecao" else Rect2(564, 258, 238, 28)
+static func resgate_campo(_onde: String) -> Rect2:
+	return Rect2(564, 258, 238, 28)
 
 
-static func resgate_botao(onde: String) -> Rect2:
-	return Rect2(586, 98, 104, 26) if onde == "colecao" else Rect2(810, 258, 114, 28)
+static func resgate_botao(_onde: String) -> Rect2:
+	return Rect2(810, 258, 114, 28)
 
 
 static func campo_resgate(g) -> LineEdit:
@@ -345,14 +407,37 @@ static func campo_resgate(g) -> LineEdit:
 	return le
 
 
-## Chamado a cada quadro pelo main: o campo aparece só na Coleção e nas Configurações.
+static func campo_busca(g) -> LineEdit:
+	if g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
+		return g.city["busca_colecao_le"]
+	var le := LineEdit.new()
+	g.style_le(le, 13, true)
+	le.max_length = 40
+	le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	le.placeholder_text = "Pesquisar na coleção..."
+	le.clear_button_enabled = true
+	le.visible = false
+	le.text_changed.connect(func(_t): pagina = 0)
+	le.text_submitted.connect(func(_t): le.release_focus())
+	g.ui_layer.add_child(le)
+	g.city["busca_colecao_le"] = le
+	return le
+
+
+## Chamado a cada quadro pelo main: pesquisa aparece na Coleção, resgate nas Configurações.
 static func sync_resgate(g) -> void:
-	var onde := ""
-	if g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not painel_ouro:
-		if g.hub_tab == "colecao":
-			onde = "colecao"
-		elif g.hub_tab == "config":
-			onde = "config"
+	var no_hub: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not painel_ouro
+	if no_hub and g.hub_tab == "colecao":
+		var busca_le := campo_busca(g)
+		busca_le.visible = true
+		var br := busca_campo()
+		busca_le.position = br.position
+		busca_le.size = br.size
+		busca_le.placeholder_text = UI.IDIOMA.t("Pesquisar na coleção...")
+	elif g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
+		g.city["busca_colecao_le"].visible = false
+		g.city["busca_colecao_le"].release_focus()
+	var onde := "config" if no_hub and g.hub_tab == "config" else ""
 	if onde == "" and not g.city.has("resgate_le"):
 		return
 	var le := campo_resgate(g)
@@ -368,14 +453,11 @@ static func sync_resgate(g) -> void:
 
 static func draw_resgate(g, mp: Vector2, onde: String) -> void:
 	var campo := resgate_campo(onde)
-	if onde == "config":
-		# nas Configurações o rótulo quebra em duas linhas para caber no painel do perfil
-		UI.text(g, "RESGATAR", Vector2(496, campo.position.y + 12), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
-		UI.text(g, "CÓDIGO", Vector2(496, campo.position.y + 24), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
-	else:
-		UI.text(g, "RESGATAR CÓDIGO", Vector2(campo.position.x - 116, campo.position.y + campo.size.y * 0.5 + 4), 11, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 108.0, true)
+	# nas Configurações o rótulo quebra em duas linhas para caber no painel do perfil
+	UI.text(g, "RESGATAR", Vector2(496, campo.position.y + 12), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
+	UI.text(g, "CÓDIGO", Vector2(496, campo.position.y + 24), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 64.0, true)
 	_botao(g, resgate_botao(onde), "RESGATAR", mp, false, 12)
-	if onde == "config" and resgate_msg != "":
+	if resgate_msg != "":
 		_texto_quebrado(g, resgate_msg, Vector2(496, 304), 10,
 			Color(0.6, 0.95, 0.65) if resgate_ok else Color(0.95, 0.55, 0.5), 282.0)
 
