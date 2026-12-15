@@ -3805,35 +3805,58 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 
 
 # ---------------------------------------------------------------- fluxo de jogo
-# monta os times (sem repetir herói dentro do mesmo time, quando dá)
+# Sorteia entre os heróis menos usados, preservando a variedade da partida.
+func _pick_bot_hero(usados: Array, evitar: Array) -> String:
+	var candidatos: Array = ORDER.filter(func(k): return not k in evitar)
+	if candidatos.is_empty():
+		candidatos = ORDER.duplicate()
+	var melhores: Array = []
+	var menor := usados.size() + 1
+	for k in candidatos:
+		var total := usados.count(k)
+		if total < menor:
+			menor = total
+			melhores = [k]
+		elif total == menor:
+			melhores.append(k)
+	return str(melhores.pick_random())
+
+
+# Monta os times: escolhas humanas primeiro, bots equilibram a frequência global.
 func pick_teams() -> void:
-	var others: Array = ORDER.filter(func(k): return k != my_cls)
-	others.shuffle()
+	ally_cls = []
+	foe_cls = []
+	var usados: Array = [my_cls]
 	if mode == "ffa":
-		ally_cls = []
-		foe_cls = []
-		for i in range(ffa_n - 1):
-			foe_cls.append(ORDER[randi() % ORDER.size()])
-		# duplas: o primeiro da lista é o seu parceiro (amigo do grupo da taverna, se tiver)
-		if ffa_duplas and not party.is_empty():
-			foe_cls[0] = party[0]["cls"]
-		enemy_cls = foe_cls[0]
-		return
-	if mode == "3x3":
-		ally_cls = []
-		for i in range(2):
-			# amigos do grupo (taverna) entram primeiro, com o herói deles
-			ally_cls.append(party[i]["cls"] if i < party.size() else others[i % others.size()])
-		var pool: Array = ORDER.duplicate()
-		pool.shuffle()
-		foe_cls = []
+		if ffa_duplas and not party.is_empty() and ffa_n > 1:
+			foe_cls.append(party[0]["cls"])
+			usados.append(foe_cls[0])
+		while foe_cls.size() < ffa_n - 1:
+			var evitar: Array = []
+			if ffa_duplas:
+				if foe_cls.is_empty():
+					evitar = [my_cls]
+				elif foe_cls.size() % 2 == 0:
+					evitar = [foe_cls.back()]
+			var cls := _pick_bot_hero(usados, evitar)
+			foe_cls.append(cls)
+			usados.append(cls)
+	elif mode == "3x3":
+		for i in range(mini(2, party.size())):
+			ally_cls.append(party[i]["cls"])
+			usados.append(ally_cls.back())
+		while ally_cls.size() < 2:
+			var cls := _pick_bot_hero(usados, [my_cls] + ally_cls)
+			ally_cls.append(cls)
+			usados.append(cls)
 		for i in range(3):
-			foe_cls.append(pool[i % pool.size()])
-		enemy_cls = foe_cls[0]
+			var cls := _pick_bot_hero(usados, foe_cls)
+			foe_cls.append(cls)
+			usados.append(cls)
 	else:
-		ally_cls = []
-		enemy_cls = others[0]
-		foe_cls = [enemy_cls]
+		foe_cls = [_pick_bot_hero(usados, [my_cls])]
+	if not foe_cls.is_empty():
+		enemy_cls = foe_cls[0]
 
 
 func begin() -> void:

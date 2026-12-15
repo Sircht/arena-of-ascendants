@@ -150,8 +150,23 @@ func _sorteio_livre(id: int) -> String:
 	var bl := bloqueados(int(jogadores[id]["team"]), id)
 	var livres: Array = herois.filter(func(h): return not h in bl)
 	if livres.is_empty():
-		return str(herois[randi() % herois.size()])
-	return str(livres[randi() % livres.size()])
+		livres = herois.duplicate()
+	if livres.is_empty():
+		return ""
+	var usados: Array = []
+	for outro in ordem:
+		if outro != id and jogadores[outro]["estado"] == CONFIRMADO:
+			usados.append(jogadores[outro]["cls"])
+	var melhores: Array = []
+	var menor := usados.size() + 1
+	for h in livres:
+		var total := usados.count(h)
+		if total < menor:
+			menor = total
+			melhores = [h]
+		elif total == menor:
+			melhores.append(h)
+	return str(melhores.pick_random())
 
 
 ## Estado que vai para um jogador do time `team`: só o próprio time aparece com detalhes
