@@ -3505,7 +3505,7 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if invis_antes > 0.0 and m.invis_t <= 0.0 and not P.is_empty() and m == P[0]:
 		sfx.play("ves_invisivel", -4.0, 1.5)  # voltou a aparecer
@@ -4209,7 +4209,7 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
 		m.set(key, 0.0)
 	m.escudo = 0.0
 	m.regen = 0.0
@@ -6088,6 +6088,21 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		var giro := gtime * 4.0
 		draw_line(cc, cc + Vector2(cos(giro), sin(giro)) * 6.0, Color(0.94, 0.75, 0.32), 2.0)
 		draw_line(cc, cc + Vector2(cos(giro * 0.2), sin(giro * 0.2)) * 4.0, Color(0.98, 0.9, 0.6), 1.5)
+	if m.ves_marcado_t > 0.0:
+		# Marca da Morte da Vesper: símbolo SOBRE A CABEÇA seguindo a pessoa
+		# (antes ficava no chão). Arte modular em assets/ui/marca_morte.png,
+		# trocar o arquivo troca o símbolo. Arco ciano mostra o tempo que resta.
+		var flutua := sin(gtime * 6.0) * 2.5
+		var cc2 := Vector2(a.x, by - 36.0 + flutua)
+		var total_marca := maxf(0.1, float(BAL.get("ves", {}).get("skills", {}).get("e", {}).get("duracao", 4.0)))
+		var tex_marca: Texture2D = ui_tex("res://assets/ui/marca_morte.png")
+		if tex_marca != null:
+			var tam_marca := 40.0
+			draw_texture_rect(tex_marca, Rect2(cc2 - Vector2(tam_marca, tam_marca) * 0.5, Vector2(tam_marca, tam_marca)), false)
+		else:
+			draw_circle(cc2, 13.0, Color(0.05, 0.03, 0.10, 0.88))
+			draw_arc(cc2, 13.0, 0.0, TAU, 32, Color(1.0, 0.18, 0.32, 0.9), 2.5)
+		draw_arc(cc2, 23.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(m.ves_marcado_t / total_marca, 0.0, 1.0), 32, Color(0.32, 0.94, 1.0, 0.95), 2.5)
 	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if m.invis_t > 0.0 and not P.is_empty() and m.team == visao_time():
