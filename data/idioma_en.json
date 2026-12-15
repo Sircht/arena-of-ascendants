@@ -1742,6 +1742,10 @@
     "Bot · pronto": "Bot · ready",
     "REMOVER": "REMOVE",
     "DRAFT: LIGADO": "DRAFT: ON",
-    "DRAFT: DESLIGADO": "DRAFT: OFF"
+    "DRAFT: DESLIGADO": "DRAFT: OFF",
+    "1v1 SEM BOTS": "1v1 NO BOTS",
+    "Ascensão 1v1 sem bots: esperando oponente humano.": "Ascension 1v1 with no bots: waiting for a human opponent.",
+    "Sem bots: tire o bot da vaga.": "No bots: remove the bot from the slot.",
+    "Sem bots nesta sala. Desligue o 1v1 sem bots para pôr bot.": "No bots in this room. Turn off 1v1 no bots to add a bot."
   }
 }

@@ -173,11 +173,16 @@ static func size_rect(i: int) -> Rect2:
 
 
 static func mapa_rect() -> Rect2:
-	return Rect2(P.position.x + 452, P.position.y + 78, 220, 28)
+	return Rect2(P.position.x + 452, P.position.y + 78, 140, 28)
 
 
 static func draft_rect() -> Rect2:
-	return Rect2(P.position.x + 684, P.position.y + 78, 184, 28)
+	return Rect2(P.position.x + 600, P.position.y + 78, 116, 28)
+
+
+# preset do Christopher: Ascensão 1v1 só com humano, sem preencher com bot
+static func sem_bots_rect() -> Rect2:
+	return Rect2(P.position.x + 724, P.position.y + 78, 144, 28)
 
 
 static func copiar_rect() -> Rect2:
@@ -323,7 +328,8 @@ static func draw_room(g, mp: Vector2) -> void:
 	for i in range(3):
 		g.UIH.pill(g, size_rect(i), "%dv%d" % [i + 1, i + 1], int(cfg.get("tamanho", 1)) == i + 1, mp_op, 13)
 	g.UIH.pill(g, mapa_rect(), mapa_rotulo(g), false, mp_op if str(cfg.get("modo", "")) == "caos" else Vector2(-99, -99), 12)
-	g.UIH.pill(g, draft_rect(), "DRAFT: " + ("LIGADO" if bool(cfg.get("draft", true)) else "DESLIGADO"), bool(cfg.get("draft", true)), mp_op, 12)
+	g.UIH.pill(g, draft_rect(), "DRAFT: " + ("LIGADO" if bool(cfg.get("draft", true)) else "DESLIGADO"), bool(cfg.get("draft", true)), mp_op, 11)
+	g.UIH.pill(g, sem_bots_rect(), "1v1 SEM BOTS", bool(cfg.get("sem_bots", false)), mp_op, 12)
 	var tamanho := int(cfg.get("tamanho", 1))
 	for team in range(2):
 		var x := P.position.x + 20 + team * 436
@@ -357,7 +363,7 @@ static func draw_vaga(g, mp: Vector2, vaga: int, tamanho: int) -> void:
 	var tipo := str(v.get("tipo", "vazia"))
 	if tipo == "vazia":
 		UI.text(g, "Vaga livre", Vector2(r.position.x + 14, r.get_center().y + 5), 13, DIM)
-		if dono:
+		if dono and not bool(net.sala_cfg.get("sem_bots", false)):
 			g.UIH.UICITY.button(g, Rect2(r.end.x - 196, r.position.y + 11, 88, 28), "+ BOT", mp, GOLD)
 			g.UIH.UICITY.button(g, Rect2(r.end.x - 100, r.position.y + 11, 88, 28), "MOVER EU" if mover_peer == 0 else "MOVER AQUI", mp, TEAM_COL[team])
 		elif SALA.vaga_do_peer(net.sala_vagas, me) != vaga:
@@ -454,6 +460,12 @@ static func click(g, mp: Vector2) -> void:
 			return
 		if draft_rect().has_point(mp):
 			_cfg_erro(g, net.host_set_cfg({"draft": not bool(cfg.get("draft", true))}))
+			return
+		if sem_bots_rect().has_point(mp):
+			if bool(cfg.get("sem_bots", false)):
+				_cfg_erro(g, net.host_set_cfg({"sem_bots": false}))
+			else:
+				_cfg_erro(g, net.host_set_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true}))
 			return
 	var tamanho := int(cfg.get("tamanho", 1))
 	for vaga in range(net.sala_vagas.size()):

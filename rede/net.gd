@@ -363,8 +363,12 @@ func _on_peer_disconnected(id: int) -> void:
 		for m in g.P:
 			if m.peer == id:
 				m.peer = 0
-				m.bot = true
-				m.title = "saiu · BOT"
+				if bool(sala_cfg.get("sem_bots", false)):
+					m.bot = false   # sem bots: quem saiu fica parado, não vira bot
+					m.title = "saiu"
+				else:
+					m.bot = true
+					m.title = "saiu · BOT"
 		for e in roster:
 			if e["peer"] == id:
 				e["peer"] = 0
@@ -574,6 +578,10 @@ func host_set_cfg(bruta: Dictionary) -> String:
 					players[peer]["vaga"] = i
 					players[peer]["team"] = SALA.time_da_vaga(i, int(nova["tamanho"]))
 	sala_cfg = nova
+	if bool(sala_cfg.get("sem_bots", false)):
+		for i in range(sala_vagas.size()):
+			if str(sala_vagas[i].get("tipo", "")) == "bot":
+				sala_vagas[i] = SALA.vaga_vazia()
 	_sala_mudou()
 	return ""
 
@@ -587,6 +595,8 @@ func host_set_mode(m: String) -> void:
 			host_set_cfg({"modo": "caos", "tamanho": 3})
 		"ascensao":
 			host_set_cfg({"modo": "ascensao"})
+		"ascensao1v1":
+			host_set_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true})
 
 
 func host_set_team(id: int, team: int) -> void:
@@ -619,6 +629,8 @@ func host_mover(peer: int, vaga: int) -> String:
 
 
 func host_bot_na_vaga(vaga: int) -> String:
+	if bool(sala_cfg.get("sem_bots", false)):
+		return "Sem bots nesta sala. Desligue o 1v1 sem bots para pôr bot."
 	if role != "host" or in_match or vaga < 0 or vaga >= sala_vagas.size():
 		return "Não dá para pôr bot agora."
 	if str(sala_vagas[vaga].get("tipo", "")) != "vazia":
