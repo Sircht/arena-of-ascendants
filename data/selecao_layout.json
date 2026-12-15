@@ -1,5 +1,5 @@
 {
-  "explicacao": "Tela de SELEÇÃO DE HERÓI da sala (1x1 e 3x3 em rede). Posição e tamanho de cada peça em pixels de uma tela 1920x1080 (a tela real é escalada sem distorcer). x e y = canto de cima à esquerda; largura = largura na tela; altura só nas peças esticadas pelo meio. Os PNGs ficam em assets/interface/selecao/ (ou caminho completo res://...). Textos em data/textos_selecao.json. Guia: assets/interface/selecao/COMO-TROCAR.md",
+  "explicacao": "Tela ESCOLHA SEU HERÓI (sala, 1v1, 3v3 e Caos em rede), nível LoL e Deadlock sem copiar arte: aliados à esquerda, grade de retratos com busca e filtro no centro, herói em destaque à direita com função, tags e habilidades, inimigos na ponta direita e CONFIRMAR grande embaixo. Posição e tamanho em pixels de tela 1920x1080. PNGs em assets/interface/selecao/. Textos em data/textos_selecao.json. Guia: assets/interface/selecao/COMO-TROCAR.md",
   "pasta": "res://assets/interface/selecao/",
   "fontes": {
     "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
@@ -17,64 +17,411 @@
     "texto_botao": "#3a2408",
     "texto_selo": "#2b1a06",
     "texto_selo_confirmado": "#06240f",
-    "texto_aviso": "#fff1e0"
+    "texto_aviso": "#fff1e0",
+    "ciano": "#4de3ff",
+    "azul_royal": "#123a8f",
+    "painel": "#071233d9",
+    "painel_borda": "#e8c06a"
   },
-  "estados_botao": { "hover_brilho": 1.15, "desativado_brilho": 0.55, "desativado_opacidade": 0.7 },
+  "estados_botao": {
+    "hover_brilho": 1.15,
+    "desativado_brilho": 0.55,
+    "desativado_opacidade": 0.7
+  },
   "regras": {
     "explicacao": "tempo_s = segundos da seleção (o anfitrião manda). Quando acaba, quem não confirmou leva o herói que olhava, se ninguém do time já confirmou, ou o primeiro livre.",
     "tempo_s": 30
   },
   "herois_grade": {
     "explicacao": "Ordem dos retratos na fileira de baixo. Herói que ainda não existe no jogo (sem bloco no data/balance.json) aparece como EM BREVE e não pode ser escolhido.",
-    "ordem": ["arc", "dk", "war", "brom", "mag", "ves", "aion"],
-    "nomes_em_breve": { "aion": "Aion" }
+    "ordem": [
+      "arc",
+      "dk",
+      "war",
+      "brom",
+      "mag",
+      "ves",
+      "aion"
+    ],
+    "nomes_em_breve": {
+      "aion": "Aion"
+    }
   },
   "retratos": {
     "explicacao": "Recorte do rosto de cada herói dentro de assets/<classe>/selecao.png: [x do meio, y do meio, lado], em pixels da imagem. Usado nos retratos redondos (grade, equipe, versus, fim de partida).",
-    "war": [555, 205, 260],
-    "arc": [500, 215, 250],
-    "mag": [500, 215, 250],
-    "dk": [455, 190, 260],
-    "brom": [460, 225, 280],
-    "ves": [470, 195, 240]
+    "war": [
+      555,
+      205,
+      260
+    ],
+    "arc": [
+      500,
+      215,
+      250
+    ],
+    "mag": [
+      500,
+      215,
+      250
+    ],
+    "dk": [
+      455,
+      190,
+      260
+    ],
+    "brom": [
+      460,
+      225,
+      280
+    ],
+    "ves": [
+      470,
+      195,
+      240
+    ]
   },
-
-  "fundo": { "arquivo": "res://assets/interface/login/fundo.png", "veu": "#050b1cb0", "visivel": true },
-  "splash_heroi": { "x": 820, "y": 124, "largura": 900, "altura": 726, "opacidade": 0.45, "visivel": true },
-  "arte_heroi": { "x": 1290, "y": 880, "altura_arte": 760, "visivel": true },
-
-  "barra_topo": { "arquivo": "barra-topo.png", "x": 0, "y": 0, "largura": 1920, "altura": 124, "esticar_meio": false, "visivel": true },
-  "titulo_jogo": { "x": 48, "y": 40, "tamanho": 26, "fonte": "negrito", "cor": "ouro_forte", "visivel": true },
-  "titulo_tela": { "x": 48, "y": 82, "tamanho": 40, "fonte": "titulo", "cor": "texto_claro", "visivel": true },
-  "caixa_modo": { "arquivo": "caixa-modo.png", "x": 700, "y": 12, "largura": 470, "visivel": true },
-  "texto_modo": { "x": 935, "y": 62, "tamanho": 46, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
-  "caixa_tempo": { "arquivo": "caixa-tempo.png", "x": 1186, "y": 12, "largura": 320, "visivel": true },
-  "texto_tempo": { "x": 1346, "y": 52, "tamanho": 52, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
-  "texto_tempo_rotulo": { "x": 1346, "y": 94, "tamanho": 18, "fonte": "negrito", "cor": "texto_suave", "alinhar": "centro", "visivel": true },
+  "fundo": {
+    "arquivo": "res://assets/interface/hub/fundo-hub.png",
+    "veu": "#040a24a6",
+    "visivel": true
+  },
+  "splash_heroi": {
+    "x": 1060,
+    "y": 150,
+    "largura": 620,
+    "altura": 700,
+    "opacidade": 0.5,
+    "visivel": true
+  },
+  "arte_heroi": {
+    "x": 1370,
+    "y": 790,
+    "altura_arte": 640,
+    "visivel": true
+  },
+  "barra_topo": {
+    "arquivo": "barra-topo.png",
+    "x": 0,
+    "y": 0,
+    "largura": 1920,
+    "altura": 132,
+    "esticar_meio": false,
+    "visivel": true
+  },
+  "titulo_jogo": {
+    "x": 40,
+    "y": 42,
+    "tamanho": 24,
+    "fonte": "negrito",
+    "cor": "ouro_forte",
+    "visivel": true
+  },
+  "titulo_tela": {
+    "x": 960,
+    "y": 52,
+    "tamanho": 56,
+    "fonte": "titulo",
+    "cor": "texto_claro",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "caixa_modo": {
+    "arquivo": "caixa-modo.png",
+    "x": 0,
+    "y": 0,
+    "largura": 10,
+    "visivel": false
+  },
+  "texto_modo": {
+    "x": 40,
+    "y": 84,
+    "tamanho": 30,
+    "fonte": "titulo",
+    "cor": "texto_claro",
+    "visivel": true
+  },
+  "caixa_tempo": {
+    "arquivo": "caixa-tempo.png",
+    "x": 0,
+    "y": 0,
+    "largura": 10,
+    "visivel": false
+  },
+  "texto_tempo": {
+    "x": 960,
+    "y": 112,
+    "tamanho": 44,
+    "fonte": "titulo",
+    "cor": "ouro",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "texto_tempo_rotulo": {
+    "x": 960,
+    "y": 112,
+    "tamanho": 18,
+    "fonte": "negrito",
+    "cor": "texto_suave",
+    "alinhar": "centro",
+    "visivel": false
+  },
   "tempo_alerta_s": 10,
-  "botao_confirmar": { "arquivo": "botao-confirmar.png", "x": 1524, "y": 16, "largura": 370, "altura": 92, "tamanho_texto": 40, "visivel": true },
-
-  "painel_equipe": { "arquivo": "painel-equipe.png", "x": 36, "y": 150, "largura": 500, "altura": 640, "esticar_meio": false, "visivel": true },
-  "titulo_equipe": { "x": 70, "y": 200, "tamanho": 36, "fonte": "titulo", "cor": "ouro", "visivel": true },
-  "cartao_aliado": { "arquivo": "cartao-aliado.png", "arquivo_voce": "cartao-aliado-voce.png", "x": 58, "y": 236, "largura": 456, "altura": 156, "espaco": 174, "esticar_meio": false, "visivel": true },
-  "foto_aliado": { "x": 84, "y": 78, "raio": 56, "moldura": "moldura-retrato.png", "visivel": true },
-  "nome_aliado": { "x": 160, "y": 40, "tamanho": 30, "fonte": "negrito", "cor": "texto_claro", "largura": 270, "visivel": true },
-  "heroi_aliado": { "x": 160, "y": 78, "tamanho": 28, "fonte": "titulo", "cor": "ouro", "largura": 270, "visivel": true },
-  "selo_aliado": { "x": 230, "y": 108, "largura": 210, "altura": 40, "tamanho_texto": 20, "arquivo_escolhendo": "selo-escolhendo.png", "arquivo_confirmado": "selo-confirmado.png", "arquivo_bot": "selo-bot.png", "visivel": true },
-
-  "nome_heroi": { "x": 600, "y": 260, "tamanho": 190, "fonte": "titulo", "cor": "ouro", "visivel": true },
-  "faixa_funcao": { "arquivo": "faixa-funcao.png", "x": 606, "y": 392, "largura": 500, "altura": 64, "visivel": true },
-  "texto_funcao": { "x": 856, "y": 424, "tamanho": 30, "fonte": "negrito", "cor": "texto_botao", "alinhar": "centro", "visivel": true },
-  "titulo_heroi": { "x": 610, "y": 492, "tamanho": 30, "fonte": "texto", "cor": "texto_suave", "visivel": true },
-  "painel_habilidades": { "arquivo": "painel-habilidades.png", "x": 590, "y": 548, "largura": 700, "altura": 270, "esticar_meio": false, "visivel": true },
-  "habilidades": { "x": 650, "y": 610, "raio": 44, "espaco": 132, "moldura": "moldura-habilidade.png", "moldura_ultimate": "moldura-habilidade-ultimate.png", "tamanho_nome": 18, "tamanho_tecla": 16, "visivel": true },
-  "frase_heroi": { "x": 620, "y": 760, "tamanho": 23, "fonte": "texto", "cor": "texto_claro", "largura": 640, "visivel": true },
-
-  "faixa_herois": { "arquivo": "faixa-herois.png", "x": 0, "y": 850, "largura": 1920, "altura": 230, "esticar_meio": false, "visivel": true },
-  "titulo_grade": { "x": 52, "y": 935, "tamanho": 36, "fonte": "titulo", "cor": "ouro", "visivel": true },
-  "subtitulo_grade": { "x": 52, "y": 982, "tamanho": 26, "fonte": "negrito", "cor": "texto_suave", "visivel": true },
-  "grade": { "x": 560, "y": 935, "raio": 76, "espaco": 196, "moldura": "moldura-retrato.png", "moldura_selecionado": "moldura-retrato-selecionado.png", "moldura_bloqueado": "moldura-retrato-bloqueado.png", "tamanho_nome": 26, "nome_y": 98, "cadeado": "res://assets/interface/login/icone-cadeado.png", "visivel": true },
-
-  "aviso": { "arquivo": "aviso.png", "x": 470, "y": 132, "largura": 980, "altura": 74, "tamanho_texto": 28, "visivel": true },
-  "dica_teclas": { "x": 52, "y": 1036, "tamanho": 18, "fonte": "texto", "cor": "texto_suave", "alinhar": "esquerda", "largura": 440, "visivel": true }
+  "botao_confirmar": {
+    "arquivo": "botao-confirmar.png",
+    "x": 560,
+    "y": 952,
+    "largura": 400,
+    "altura": 96,
+    "tamanho_texto": 44,
+    "visivel": true
+  },
+  "painel_equipe": {
+    "arquivo": "painel-equipe.png",
+    "x": 24,
+    "y": 168,
+    "largura": 304,
+    "altura": 760,
+    "esticar_meio": false,
+    "visivel": true
+  },
+  "titulo_equipe": {
+    "x": 48,
+    "y": 206,
+    "tamanho": 32,
+    "fonte": "titulo",
+    "cor": "ouro",
+    "visivel": true
+  },
+  "cartao_aliado": {
+    "arquivo": "cartao-aliado.png",
+    "arquivo_voce": "cartao-aliado-voce.png",
+    "x": 40,
+    "y": 232,
+    "largura": 272,
+    "altura": 118,
+    "espaco": 132,
+    "esticar_meio": false,
+    "visivel": true
+  },
+  "foto_aliado": {
+    "x": 52,
+    "y": 59,
+    "raio": 40,
+    "moldura": "moldura-retrato.png",
+    "visivel": true
+  },
+  "nome_aliado": {
+    "x": 106,
+    "y": 34,
+    "tamanho": 27,
+    "fonte": "negrito",
+    "cor": "texto_claro",
+    "largura": 152,
+    "visivel": true
+  },
+  "heroi_aliado": {
+    "x": 106,
+    "y": 66,
+    "tamanho": 25,
+    "fonte": "titulo",
+    "cor": "ouro",
+    "largura": 152,
+    "visivel": true
+  },
+  "selo_aliado": {
+    "x": 106,
+    "y": 84,
+    "largura": 150,
+    "altura": 30,
+    "tamanho_texto": 17,
+    "arquivo_escolhendo": "selo-escolhendo.png",
+    "arquivo_confirmado": "selo-confirmado.png",
+    "arquivo_bot": "selo-bot.png",
+    "visivel": true
+  },
+  "nome_heroi": {
+    "x": 1370,
+    "y": 806,
+    "tamanho": 80,
+    "fonte": "titulo",
+    "cor": "ouro",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "faixa_funcao": {
+    "arquivo": "faixa-funcao.png",
+    "x": 1120,
+    "y": 838,
+    "largura": 500,
+    "altura": 52,
+    "visivel": true
+  },
+  "texto_funcao": {
+    "x": 1370,
+    "y": 864,
+    "tamanho": 28,
+    "fonte": "negrito",
+    "cor": "texto_botao",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "titulo_heroi": {
+    "x": 1370,
+    "y": 916,
+    "tamanho": 26,
+    "fonte": "texto",
+    "cor": "texto_suave",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "painel_habilidades": {
+    "arquivo": "painel-habilidades.png",
+    "x": 1084,
+    "y": 946,
+    "largura": 572,
+    "altura": 118,
+    "esticar_meio": false,
+    "visivel": true
+  },
+  "habilidades": {
+    "x": 1116,
+    "y": 964,
+    "raio": 33,
+    "espaco": 106,
+    "moldura": "moldura-habilidade.png",
+    "moldura_ultimate": "moldura-habilidade-ultimate.png",
+    "tamanho_nome": 16,
+    "tamanho_tecla": 15,
+    "visivel": true
+  },
+  "frase_heroi": {
+    "x": 388,
+    "y": 776,
+    "tamanho": 25,
+    "fonte": "texto",
+    "cor": "texto_claro",
+    "largura": 628,
+    "visivel": true
+  },
+  "faixa_herois": {
+    "arquivo": "faixa-herois.png",
+    "x": 0,
+    "y": 0,
+    "largura": 10,
+    "altura": 10,
+    "esticar_meio": false,
+    "visivel": false
+  },
+  "titulo_grade": {
+    "x": 356,
+    "y": 168,
+    "tamanho": 30,
+    "fonte": "titulo",
+    "cor": "ouro",
+    "visivel": false
+  },
+  "subtitulo_grade": {
+    "x": 356,
+    "y": 200,
+    "tamanho": 22,
+    "fonte": "negrito",
+    "cor": "texto_suave",
+    "visivel": false
+  },
+  "grade": {
+    "x": 356,
+    "y": 296,
+    "colunas": 4,
+    "largura_carta": 164,
+    "altura_carta": 196,
+    "espaco_x": 12,
+    "espaco_y": 14,
+    "tamanho_nome": 26,
+    "cadeado": "res://assets/interface/login/icone-cadeado.png",
+    "visivel": true
+  },
+  "aviso": {
+    "arquivo": "aviso.png",
+    "x": 470,
+    "y": 150,
+    "largura": 980,
+    "altura": 70,
+    "tamanho_texto": 28,
+    "visivel": true
+  },
+  "dica_teclas": {
+    "x": 40,
+    "y": 1044,
+    "tamanho": 19,
+    "fonte": "texto",
+    "cor": "texto_suave",
+    "alinhar": "esquerda",
+    "largura": 500,
+    "visivel": true
+  },
+  "barra_tempo": {
+    "x": 700,
+    "y": 138,
+    "largura": 520,
+    "altura": 8,
+    "visivel": true
+  },
+  "busca": {
+    "x": 356,
+    "y": 168,
+    "largura": 692,
+    "altura": 54,
+    "tamanho": 26,
+    "visivel": true
+  },
+  "filtros": {
+    "x": 356,
+    "y": 236,
+    "altura": 42,
+    "espaco": 10,
+    "tamanho": 22,
+    "visivel": true
+  },
+  "descricao_habilidade": {
+    "x": 388,
+    "y": 866,
+    "tamanho": 22,
+    "fonte": "texto",
+    "cor": "texto_suave",
+    "largura": 628,
+    "visivel": true
+  },
+  "painel_inimigos": {
+    "arquivo": "painel-equipe.png",
+    "x": 1688,
+    "y": 168,
+    "largura": 208,
+    "altura": 760,
+    "esticar_meio": false,
+    "visivel": true
+  },
+  "titulo_inimigos": {
+    "x": 1792,
+    "y": 206,
+    "tamanho": 30,
+    "fonte": "titulo",
+    "cor": "bloqueado",
+    "alinhar": "centro",
+    "visivel": true
+  },
+  "cartao_inimigo": {
+    "x": 1704,
+    "y": 232,
+    "largura": 176,
+    "altura": 118,
+    "espaco": 132,
+    "visivel": true
+  },
+  "info_centro": {
+    "x": 356,
+    "y": 724,
+    "largura": 692,
+    "altura": 204,
+    "visivel": true
+  }
 }
