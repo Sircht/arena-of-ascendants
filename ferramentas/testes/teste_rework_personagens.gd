@@ -10,8 +10,8 @@ static func rodar(_sim = null) -> Array:
 		if img == null or img.is_empty():
 			problemas.append("Rework: arte nao carregou: " + path)
 			continue
-		if img.get_width() != 1024 or img.get_height() != 960:
-			problemas.append("Rework: arte fora de 1024x960: %s %s" % [path, img.get_size()])
+		if img.get_width() != 825 or img.get_height() != 1050:
+			problemas.append("Rework: arte fora de 825x1050: %s %s" % [path, img.get_size()])
 		if not img.detect_alpha():
 			problemas.append("Rework: arte sem alfa: " + path)
 		var usado := img.get_used_rect()
