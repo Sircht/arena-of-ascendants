@@ -24,8 +24,8 @@ void fragment() {
 	// Mantém a cor própria do mapa reconhecível. A dessaturação é aproximada
 	// pela mistura com azul violeta acinzentado em alfa baixo.
 	vec3 tinta = mix(cor_overlay * 0.72, cor_overlay, tingir_violeta + dessaturar * 0.5);
-	float alfa = fora * clamp(escurecer * 0.85 + tingir_violeta * 0.55 + dessaturar * 0.25, 0.0, 0.30);
+	float alfa = fora * clamp(escurecer * 0.85 + tingir_violeta * 0.85 + dessaturar * 0.25, 0.0, 0.42);
 	alfa *= 0.99 + 0.01 * sin(TIME * 6.2831853 * 1.05) + fechando * 0.02;
 	ALBEDO = tinta;
-	ALPHA = clamp(alfa, 0.0, 0.32);
+	ALPHA = clamp(alfa, 0.0, 0.44);
 }
