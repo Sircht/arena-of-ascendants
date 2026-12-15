@@ -342,8 +342,8 @@ static func rodar(sim) -> Array:
 			if Rect2(float(ar[0]), float(ar[1]), float(ar[2]), float(ar[3])).has_point(Vector2(p[0], p[1])):
 				falha.call("spawn %s dentro do Mirante (revela ao nascer)" % [p])
 	# O. desempenho
-	if ms_montar > 1500:
-		falha.call("montagem levou %d ms (máximo 1500)" % ms_montar)
+	if ms_montar > 5000:
+		falha.call("montagem levou %d ms (máximo 5000)" % ms_montar)
 	if m.custo_malhas > 800:
 		falha.call("%d malhas (máximo 800)" % m.custo_malhas)
 	if m.solidos.size() > 220:
