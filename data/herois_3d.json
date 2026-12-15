@@ -123,7 +123,7 @@
 	"dk": {
 		"vel_ref": 66,
 		"modelo": "res://assets/dk/3d/nyxar.glb",
-		"altura_m": 2.35,
+		"altura_m": 2.055,
 		"altura_corpo_geo_m": 2.051,
 		"giro_graus": 0.0,
 		"virar_para": "movimento",
@@ -372,7 +372,24 @@
 			"forma_com_espada": 1,
 			"ossos_circulos": ["hand.L", "hand.R"],
 			"cores_circulos": ["ffd76a", "5fe3f5"],
-			"raios_circulos": [[0.15, 0.20], [0.08, 0.11]]
+			"raios_circulos": [[0.15, 0.20], [0.08, 0.11]],
+			"costas": {
+				"_nota": "Costas mudam com a forma, sem nome na partida: Tecelao aura celestial de relogio (anel, marcas de horas, ponteiros girando), Ponteiro ponteiros como lancas douradas irradiando das costas. posicao e o centro atras dos ombros no espaco do modelo, z negativo e as costas. A malha do anel do GLB e o emblema estrela da sheet oficial vista de costas.",
+				"malha_anel": "Aion_anel_costas",
+				"posicao": [0.0, 1.42, -0.42],
+				"cor_aura": "5fe3f5",
+				"cor_ouro": "ffd76a",
+				"raios_aura": [[0.365, 0.41], [0.27, 0.30]],
+				"marcas_horas": 12,
+				"raio_marcas": 0.39,
+				"ponteiros_aura": [[0.30, 0.045], [0.40, 0.032]],
+				"aura_giro": 0.35,
+				"lancas_quantidade": 7,
+				"lancas_abertura_graus": 132.0,
+				"lancas_comprimento": 0.58,
+				"lancas_largura": 0.046,
+				"troca_velocidade": 3.2
+			}
 		},
 		"clipes": {
 			"idle": "idle",
@@ -423,5 +440,65 @@
 			"die": "Death_A",
 			"hurt": "Hit_A"
 		}
-	}
+	},
+ "atlas": {
+  "_nota": "GLB procedural gerado por ferramentas/gerar_atlas_3d.py a partir da sheet do Guardiao Celestial: humanoide de pedra por biomas, cabeca perto de 1/3 do corpo, esfera do ceu com aneis dourados nas costas. Cores em data/atlas_3d.json.",
+  "modelo": "res://assets/atlas/3d/atlas.glb",
+  "altura_m": 2.05,
+  "altura_corpo_geo_m": 2.0,
+  "giro_graus": 0.0,
+  "vel_ref": 105,
+  "virar_para": "movimento",
+  "clipes": {
+   "idle": "idle",
+   "walk": "walk",
+   "run": "run",
+   "dash": "dash",
+   "die": "die",
+   "hurt": "hurt"
+  },
+  "loop": [
+   "idle",
+   "walk",
+   "run"
+  ],
+  "golpes": {
+   "atk1": {
+    "clipe": "attack",
+    "impacto": 0.34,
+    "loop": false
+   },
+   "atk3": {
+    "clipe": "attack",
+    "impacto": 0.34,
+    "loop": false
+   },
+   "q": {
+    "clipe": "q",
+    "impacto": 0.45,
+    "loop": false
+   },
+   "e": {
+    "clipe": "e",
+    "impacto": 0.4,
+    "loop": false
+   },
+   "ult": {
+    "clipe": "ult",
+    "impacto": 0.9,
+    "loop": false
+   },
+   "selecao": {
+    "clipe": "ult",
+    "impacto": 0.9,
+    "loop": false
+   }
+  },
+  "impacto": {
+   "attack": 0.34,
+   "q": 0.45,
+   "e": 0.4,
+   "ult": 0.9
+  }
+ }
 }

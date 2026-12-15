@@ -113,5 +113,17 @@
       }
     }
   },
-  "pop_escala": 0.24
+  "pop_escala": 0.24,
+    "atlas": {
+     "cor_predominante": "#9AA0A8",
+     "cor_simbolo": "#FFF6E6",
+     "nome": "Atlas",
+     "simbolos": {
+      "b": "soco_firmamento",
+      "q": "orbita_celeste",
+      "e": "pilares",
+      "r": "queda_firmamento",
+      "s": "marcha_colosso"
+     }
+    }
 }

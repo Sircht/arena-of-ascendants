@@ -373,10 +373,10 @@ func _centro() -> void:
 		painel(r, cor("ciano") if busca_ativa else Color(cor("ouro_forte"), 0.5))
 		var rot := busca if busca != "" else tx("busca")
 		var cursor := "|" if busca_ativa and fmod(t, 1.0) < 0.55 else ""
-		texto("⌕  " + rot + cursor, r.position + Vector2(20, r.size.y * 0.5 / k) * k, float(d.get("tamanho", 26)),
+		texto(rot + cursor, r.position + Vector2(20, r.size.y * 0.5 / k) * k, float(d.get("tamanho", 26)),
 			cor("texto_claro") if busca != "" else cor("texto_suave"), "texto")
 		if busca != "":
-			texto("✕", r.end - Vector2(30, r.size.y * 0.5 / k) * k, 24.0, cor("texto_suave"), "negrito", "centro")
+			texto("X", r.end - Vector2(30, r.size.y * 0.5 / k) * k, 24.0, cor("texto_suave"), "negrito", "centro")
 	# chips de função
 	if visivel("filtros"):
 		var d := peca("filtros")
@@ -571,7 +571,7 @@ func _destaque() -> void:
 	var funcoes: Dictionary = T.get(idioma(), {}).get("funcoes", {})
 	var classe := str(bd.get("nome", ""))
 	var dif := int(bd.get("dificuldade", 1))
-	var estrelas := "★".repeat(dif) + "☆".repeat(maxi(0, 3 - dif))
+	var estrelas := ("difficulty %d/3" if en else "dificuldade %d/3") % dif
 	var papel_txt := str(funcoes.get(papel, papel.to_upper()))
 	var classe_txt := (IDIOMA.t(classe) if en else classe).to_upper()
 	texto_peca("texto_funcao", papel_txt + "  ·  " + estrelas if papel_txt == classe_txt

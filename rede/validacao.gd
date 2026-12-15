@@ -43,6 +43,12 @@ static func limpar_seq(n) -> int:
 	return n
 
 
+# pacote velho não sobrescreve comando novo: sem isso um fire=true atrasado pode
+# apagar o soltar do tiro carregado que ja chegou ao anfitriao.
+static func seq_nova(seq: int, ultima: int) -> bool:
+	return seq >= 0 and seq > ultima
+
+
 # limite de envios por peer: janela deslizante de 1 segundo guardada em `estado` (peer -> [tempos])
 static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_seg: int = 12) -> bool:
 	var tempos: Array = estado.get(peer, [])

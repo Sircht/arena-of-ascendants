@@ -512,7 +512,8 @@ static func draw(g) -> void:
 	# coleção: quantos combos secretos você já descobriu (fica no perfil)
 	var cd: Array = CARTAS.combos_descobertos(g)
 	if int(cd[1]) > 0:
-		UI.text(g, "✦ COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
+		UI.simbolo(g, "magico", Vector2(732, 108), 14.0, a)
+		UI.text(g, "COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo (2 por round)   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
 
@@ -701,14 +702,17 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		var pl := 0.65 + 0.35 * sin(ms * 6.0)
 		g.draw_rect(band, Color(fcol.r * 0.5, fcol.g * 0.5, fcol.b * 0.5, 0.95 * al))
 		g.draw_rect(band, Color(1, 0.9, 0.6, pl * al), false, 1.0)
-		UI.text(g, "★ ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
+		UI.simbolo(g, "estrela", Vector2(band.position.x + 12, band.position.y + 9), 14.0, al)
+		UI.text(g, "ATIVA CONJUNTO %s (%d)" % [fam_name(g, fam).to_upper(), cj["depois"]], Vector2(band.position.x, band.position.y + 13), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, band.size.x, true)
 	# faixa "combo secreto" no topo da janela (não conta qual: só que esta carta fecha um)
 	if not CARTAS.completa_combo(g, me, c).is_empty():
 		var cb_r := Rect2(art.position.x, art.position.y, art.size.x, 18)
 		var cp := 0.6 + 0.4 * sin(ms * 7.0)
 		g.draw_rect(cb_r, Color(0.32, 0.12, 0.42, 0.95 * al))
 		g.draw_rect(cb_r, Color(0.95, 0.6, 1.0, cp * al), false, 1.0)
-		UI.text(g, "✦ COMPLETA UM COMBO SECRETO ✦", Vector2(cb_r.position.x, cb_r.position.y + 13), 11, ca(Color(1.0, 0.85, 1.0), al), HORIZONTAL_ALIGNMENT_CENTER, cb_r.size.x, true)
+		UI.simbolo(g, "magico", Vector2(cb_r.position.x + 12, cb_r.position.y + 9), 14.0, al)
+		UI.simbolo(g, "magico", Vector2(cb_r.end.x - 12, cb_r.position.y + 9), 14.0, al)
+		UI.text(g, "COMPLETA UM COMBO SECRETO", Vector2(cb_r.position.x, cb_r.position.y + 13), 11, ca(Color(1.0, 0.85, 1.0), al), HORIZONTAL_ALIGNMENT_CENTER, cb_r.size.x, true)
 		for k in range(4):
 			var an := ms * 2.0 + TAU * k / 4.0
 			g.draw_rect(Rect2(ac + Vector2(cos(an) * 44.0, sin(an) * 30.0) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.95, 0.6, 1.0, 0.8 * al))
@@ -728,7 +732,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	for ln in lines:
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":
-			UI.text(g, "✕" if not ln["bom"] else "◆", Vector2(inner.position.x + 10, y), 12, ca(GOLD if ln["bom"] else BAD, al))
+			UI.simbolo(g, "verdadeiro" if ln["bom"] else "check", Vector2(inner.position.x + 14, y - 4), 14.0, al)
 			UI.text(g, ln["r"], Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 30.0)
 		else:
 			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
@@ -873,7 +877,7 @@ static func _sets(g, me, box: Rect2, hov_fam: String) -> void:
 					txt = "ATIVA! " + txt
 				break
 			if d[0] <= n:
-				txt = "✓ %d: " % d[0] + ", ".join(CARTAS.linhas(g, d[1]).map(func(l): return (l["v"] + " " + l["r"]).strip_edges()))
+				txt = "%d: " % d[0] + ", ".join(CARTAS.linhas(g, d[1]).map(func(l): return (l["v"] + " " + l["r"]).strip_edges()))
 				tc = GOOD
 		UI.text(g, txt, Vector2(row.position.x + 100 + top * 11 + 6, row.position.y + 14), 11, tc, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 110.0 - top * 11.0)
 		y += 20.0

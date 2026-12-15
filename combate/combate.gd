@@ -146,6 +146,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			n *= 1.0 + float(g.sk(s, "r").get("dano_extra", 0.35))
 		if t.rage_t > 0.0:
 			n *= 1.0 - float(g.sk(t, "r").get("reducao_dano", 0.3))
+	# Atlas: cada placa da passiva reduz o dano (parado ele vira muralha)
+	if t.cls == "atlas" and t.atlas_placas > 0 and o.get("src", "") != "zona":
+		n *= maxf(0.2, 1.0 - float(t.atlas_placas) * float(g.sk(t, "b").get("placas_reducao", 0.06)))
 	# buff de Fúria (loot do mapa): +dano por tempo limitado
 	if s != null and s != t and s.buff_dano_t > 0.0:
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))

@@ -21,8 +21,8 @@ static func rodar(_sim) -> Array:
 	var fora := Color.html(str(cfg.get("cor_fora_alcance", "")))
 	if inimigo.r <= inimigo.g or inimigo.r <= inimigo.b:
 		problemas.append("Cursor mira: inimigo precisa ler carmesim")
-	if aliado.g <= aliado.r or aliado.g <= aliado.b:
-		problemas.append("Cursor mira: aliado precisa ler verde")
+	if aliado.b <= aliado.r or aliado.b <= aliado.g:
+		problemas.append("Cursor mira: aliado precisa ler azul")
 	if absf(fora.r - fora.g) > 0.12 or absf(fora.g - fora.b) > 0.12:
 		problemas.append("Cursor mira: fora de alcance precisa ler cinza")
 	return problemas

@@ -99,6 +99,25 @@ static func rodar(sim) -> Array:
 				falha.call("casa marco tapa jogador longe demais")
 	if not achou_fade:
 		falha.call("casa marco sem fade registrado")
+	# recorte: janela aberta no herói, construção fora dela continua sólida
+	var cfg_fade: Dictionary = kit.get("fade_parede", {})
+	if float(cfg_fade.get("opacidade_dentro", 1.0)) > 0.2:
+		falha.call("recorte devia abrir quase limpo dentro da janela")
+	if float(cfg_fade.get("altura_corte_m", 0.0)) < 0.8 or float(cfg_fade.get("altura_corte_m", 0.0)) > 1.6:
+		falha.call("altura do corte devia preservar a parede baixa")
+	for i in range(90):
+		m.atualizar_fade(Vector2(28, 15.5), 1.0 / 30.0)
+	var forca_casa := 0.0
+	for f in m.fade_kit():
+		if (f["rect"] as Rect2).get_center().distance_to(Vector2(28, 19.5)) < 1.0:
+			forca_casa = float(f.get("forca", 0.0))
+	if forca_casa < 0.95:
+		falha.call("recorte da casa devia abrir atrás dela, forca %s" % forca_casa)
+	for i in range(90):
+		m.atualizar_fade(Vector2(28, 30), 1.0 / 30.0)
+	for f in m.fade_kit():
+		if (f["rect"] as Rect2).get_center().distance_to(Vector2(28, 19.5)) < 1.0 and float(f.get("forca", 0.0)) > 0.05:
+			falha.call("recorte devia fechar com o herói na frente da casa")
 	sim.remove_child(m)
 	m.free()
 	return problemas

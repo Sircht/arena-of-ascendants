@@ -1,0 +1,165 @@
+extends RefCounted
+# Testes do Atlas jogável: registro, arte, ícones, modelo 3D com clipes,
+# passiva de placas parado, Q puxando, E com pilares destrutíveis,
+# Shift empurrando e ult atraindo e colapsando. Devolve problemas.
+
+const STEP := 1.0 / 30.0
+
+
+static func _passo(sim, segundos: float) -> void:
+	for i in range(int(segundos / STEP)):
+		sim.gtime += STEP
+		for m in sim.P:
+			if m.hp > 0.0:
+				sim.upd(m, STEP)
+			m.pq = false
+			m.pe = false
+			m.pr = false
+			m.ps = false
+			m.pf = false
+			m.fire = false
+		sim.step_areas()
+		sim.step_proj()
+
+
+static func _lutador(sim, cls: String, team: int, x: float, y: float):
+	var m = sim.make_team_fighter(cls, team, 0)
+	m.x = x
+	m.y = y
+	m.ax = x + 200.0
+	m.ay = y
+	m.f = 0.0
+	m.mx = 0.0
+	m.my = 0.0
+	m.peer = 99
+	return m
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Atlas: " + s)
+	var estado_antes: String = sim.state
+	var mode_antes: String = sim.mode
+	sim.mode = "1x1"
+	sim.state = "play"
+	sim.DT = STEP
+
+	if not "atlas" in sim.ORDER or not sim.SK.has("atlas"):
+		falha.call("atlas não está em ORDER/SK")
+	if not FileAccess.file_exists("res://assets/atlas/selecao.png"):
+		falha.call("falta assets/atlas/selecao.png")
+	for tecla in ["b", "q", "e", "s", "r", "p"]:
+		if not FileAccess.file_exists("res://assets/ui/skills/atlas_%s.png" % tecla):
+			falha.call("falta ícone atlas_%s.png" % tecla)
+		if not FileAccess.file_exists("res://assets/ui/skills/atlas_%s_pb.png" % tecla):
+			falha.call("falta ícone atlas_%s_pb.png" % tecla)
+	for emocao in ["feliz", "rindo", "chorando", "bravo", "chocado", "provocacao"]:
+		if not FileAccess.file_exists("res://assets/emotes/atlas/%s.png" % emocao):
+			falha.call("falta emote %s" % emocao)
+	var h3 = JSON.parse_string(FileAccess.get_file_as_string("res://data/herois_3d.json"))
+	if not h3 is Dictionary or not h3.has("atlas"):
+		falha.call("data/herois_3d.json sem bloco atlas")
+	elif not FileAccess.file_exists(str(h3["atlas"].get("modelo", ""))):
+		falha.call("modelo do Atlas não existe")
+	else:
+		var cena = load(str(h3["atlas"]["modelo"]))
+		if cena == null:
+			falha.call("GLB do Atlas não carrega")
+		else:
+			var inst = cena.instantiate()
+			var ap = inst.find_child("AnimationPlayer", true, false)
+			if ap == null:
+				# GLB sem AnimationPlayer nomeado: procura qualquer um
+				for n in inst.find_children("*", "AnimationPlayer", true, false):
+					ap = n
+			if ap == null:
+				falha.call("GLB do Atlas sem AnimationPlayer")
+			else:
+				for clipe in ["idle", "walk", "run", "attack", "q", "e", "ult", "dash", "hurt", "die"]:
+					if not ap.has_animation(clipe):
+						falha.call("GLB do Atlas sem clipe " + clipe)
+			inst.free()
+	var lore = JSON.parse_string(FileAccess.get_file_as_string("res://data/personagens_lore.json"))
+	if not lore is Dictionary or not lore.get("herois", {}).has("atlas"):
+		falha.call("lore do Atlas faltando no hub")
+
+	sim.areas.clear()
+	sim.proj.clear()
+	sim.walls.clear()
+	var atlas = _lutador(sim, "atlas", 0, 1000.0, 1000.0)
+	var foe = _lutador(sim, "war", 1, 1150.0, 1000.0)
+	sim.P = [atlas, foe]
+
+	# passiva: parado ganha placas, andar derruba
+	atlas.mx = 0.0
+	atlas.my = 0.0
+	_passo(sim, 2.0)
+	if atlas.atlas_placas < 2:
+		falha.call("passiva não acumulou placas parado (%d)" % atlas.atlas_placas)
+	atlas.mx = 1.0
+	_passo(sim, 0.2)
+	if atlas.atlas_placas != 0:
+		falha.call("andar não derrubou as placas")
+	atlas.mx = 0.0
+
+	# Q puxa o inimigo para perto
+	atlas.x = 1000.0
+	atlas.y = 1000.0
+	atlas.lock = 0.0
+	atlas.armor = 0.0
+	foe.armor = 0.0
+	foe.root = 5.0   # alvo parado: mede só o puxão, sem ele andar para fora
+	foe.x = 1170.0
+	foe.y = 1000.0
+	atlas.cd["q"] = 0.0
+	atlas.pq = true
+	sim.upd(atlas, STEP)
+	atlas.pq = false
+	_passo(sim, 1.2)
+	if foe.x > 1150.0:
+		falha.call("Q Órbita não puxou o inimigo (x=%.0f)" % foe.x)
+
+	# E levanta 3 pilares destrutíveis
+	sim.walls.clear()
+	atlas.cd["e"] = 0.0
+	atlas.ax = atlas.x + 150.0
+	atlas.ay = atlas.y
+	atlas.pe = true
+	sim.upd(atlas, STEP)
+	atlas.pe = false
+	if sim.walls.size() != 3:
+		falha.call("E deveria levantar 3 pilares, levantou %d" % sim.walls.size())
+	elif float(sim.walls[0].get("hp", 0.0)) <= 0.0:
+		falha.call("pilar sem vida própria (não é destrutível)")
+
+	# Shift marcha empurrando: área de dano com empurrão forte
+	sim.areas.clear()
+	sim.SK["atlas"].shift(sim, atlas, 0.0)
+	var achou_empurrao := false
+	for a in sim.areas:
+		if float(a.get("kb", 0.0)) >= 400.0:
+			achou_empurrao = true
+	if not achou_empurrao:
+		falha.call("Shift Marcha sem empurrão forte")
+
+	# ult atrai e colapsa com dano final e atordoamento
+	sim.areas.clear()
+	atlas.lock = 0.0
+	atlas.dash = 0.0
+	atlas.ult = 100.0
+	atlas.cd["r"] = 0.0
+	atlas.ax = atlas.x + 200.0
+	atlas.ay = atlas.y
+	atlas.pr = true
+	sim.upd(atlas, STEP)
+	atlas.pr = false
+	var achou_ult := false
+	for a in sim.areas:
+		if float(a.get("pull", 0.0)) > 0.0 and float(a.get("end_dmg", 0.0)) > 0.0 and float(a.get("end_stun", 0.0)) > 0.0:
+			achou_ult = true
+	if not achou_ult:
+		falha.call("ult sem atração, dano final e atordoamento")
+
+	sim.state = estado_antes
+	sim.mode = mode_antes
+	return problemas

@@ -103,12 +103,12 @@ static func rodar(sim) -> Array:
 	if not rows_r.any(func(r): return r[0] == "DANO" and "lanças" in str(r[1])):
 		falha.call("tooltip do R Ponteiro sem as lanças (%s)" % str(rows_r))
 
-	# ---- combo: avanço a cada golpe e dano crescente em acertos seguidos
+	# ---- combo: golpe no lugar, sem avanço, dano crescente em acertos seguidos
 	var danos: Array = []
 	for golpe in range(3):
 		foe.hp = foe.maxhp
 		foe.slow = 0.0
-		foe.x = aion.x + 70.0
+		foe.x = aion.x + 40.0
 		foe.y = aion.y
 		foe.kx = 0.0
 		foe.ky = 0.0
@@ -121,11 +121,11 @@ static func rodar(sim) -> Array:
 		aion.fire = true
 		_passo(sim, 0.25)
 		aion.fire = false
-		if aion.x <= x_antes + 8.0:
-			falha.call("golpe %d do combo não avançou (%.0f para %.0f)" % [golpe + 1, x_antes, aion.x])
+		if absf(aion.x - x_antes) > 2.0:
+			falha.call("golpe %d do combo avançou (%.0f para %.0f), básico é no lugar" % [golpe + 1, x_antes, aion.x])
 		danos.append(foe.maxhp - foe.hp)
 	if danos[0] <= 0.0:
-		falha.call("primeiro golpe do combo não acertou com o avanço")
+		falha.call("primeiro golpe do combo não acertou no lugar")
 	elif not (danos[1] > danos[0] and danos[2] > danos[1]):
 		falha.call("dano do combo não cresce em acertos seguidos (%s)" % str(danos))
 	# errar zera o bônus do combo

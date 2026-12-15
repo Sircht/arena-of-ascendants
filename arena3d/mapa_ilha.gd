@@ -418,7 +418,8 @@ func _solido(s: Array) -> void:
 			fc.radial_segments = 18
 			fuste.mesh = fc
 			var fm := _mat("marmore_ilha").duplicate() as StandardMaterial3D
-			fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH   # dither opaco, sem quebrar ordenacao nem sombra
+			fm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA   # fade parcial 35%, sem caixa preta
+			fm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 			fuste.material_override = fm
 			_fade.append({"mat": fm, "rect": rect, "alfa": 1.0})
 			fuste.position = Vector3(x, alt * 0.5, z)

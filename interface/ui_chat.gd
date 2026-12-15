@@ -422,7 +422,9 @@ static func desenhar_config(g, painel: Rect2, mp: Vector2) -> void:
 		g.draw_rect(cr, Color(cor(g, canal), 0.8 if ativa else 0.3), false, 1.0)
 		g.draw_circle(Vector2(cr.position.x + 13, cr.get_center().y), 6.0, cor(g, canal))
 		UI.text(g, ROTULOS[canal], Vector2(cr.position.x + 24, cr.position.y + 16), 11, Color.WHITE if ativa else Color(0.55, 0.56, 0.6), HORIZONTAL_ALIGNMENT_LEFT, cr.size.x - 48, true)
-		UI.text(g, "◉" if ativa else "○", Vector2(cr.end.x - 24, cr.position.y + 16), 12, OURO if ativa else Color(0.6, 0.6, 0.62), HORIZONTAL_ALIGNMENT_CENTER, 20.0, true)
+		g.draw_arc(Vector2(cr.end.x - 14, cr.get_center().y), 6.0, 0.0, TAU, 24, OURO if ativa else Color(0.6, 0.6, 0.62), 2.0)
+		if ativa:
+			g.draw_circle(Vector2(cr.end.x - 14, cr.get_center().y), 3.0, OURO)
 
 
 static func clique_config(g, painel: Rect2, mp: Vector2) -> bool:

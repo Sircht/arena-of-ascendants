@@ -456,9 +456,9 @@ static func pensar(g, m, f, dt: float) -> void:
 			# tiro que carrega segurando e sai ao soltar (Lyra): segura um pouco e solta
 			m.ai_fire = randf_range(0.1, float(b["carga_max"]) * 1.05)
 		m.ai_pausa = maxf(dt * 2.0, m.ai_fire * (1.0 - cad) / cad)
+	# básico corpo a corpo não avança (Aion Ponteiro e Valeron): bot só
+	# bate dentro do raio real e fecha o resto andando, dash ou Q
 	var alcance_fogo := alcance_corpo
-	if c == "aion" and int(m.aion_forma) == 1:
-		alcance_fogo += 60.0   # o avanço de cada golpe fecha esse resto perseguindo
 	var no_alcance: bool = d < alc * 0.95 if longe else d < alcance_fogo
 	m.fire = visivel and tiro_ok and no_alcance and m.ai_fire > 0.0
 	# ---- ultimate pronta: conta quanto tempo está esperando
@@ -603,13 +603,13 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.pf = true
 			m.set_meta("aion_bot_troca_ate", g.gtime + float(F.get("recarga", 5.0)) + float(F.get("bot_espera_troca", 2.5)))
 		if int(m.aion_forma) == 1:
-			# Ponteiro agressivo: Q dash para fechar distância cortando, Bolha
-			# ofensiva com o alvo dentro dela e R de lanças com o alvo na área.
+			# Ponteiro agressivo: Q dash para fechar distância cortando, E
+			# arremesso para teleportar no alvo e R de lanças na área.
 			if d > 60.0 and d < float(q.get("alcance", 144.0)) * 1.05 and r < 0.55 and pronto.call("q"):
 				m.pq = true
 				m.ax = f.x
 				m.ay = f.y
-			if d < float(e.get("raio", 96.0)) + 30.0 and r < 0.45 and pronto.call("e"):
+			if d > 70.0 and d < float(e.get("alcance", 240.0)) * 0.95 and r < 0.5 and pronto.call("e"):
 				m.pe = true
 				m.ax = f.x
 				m.ay = f.y

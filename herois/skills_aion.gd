@@ -5,9 +5,9 @@ extends RefCounted
 #   Tecelão das Eras (aion_forma 0, mago do tempo, azul, menor): básico projétil
 #   de 240 px (10 m), Q de 288 px, Bolha longe e maior, R mirado de longe.
 #   Ponteiro do Ocaso (aion_forma 1, espada ponteiro dourada, maior): combo
-#   corpo a corpo de 48 px (2 m) com avanço curto a cada golpe e dano crescente
-#   por acerto seguido, Q dash de 144 px cortando quem atravessar, Bolha
-#   ofensiva colada na briga com dano por tick, R com ponteiros como lanças e
+#   corpo a corpo de 48 px (2 m) no lugar, sem avanço, e dano crescente
+#   por acerto seguido, Q dash de 144 px cortando quem atravessar, E arremesso
+#   de ponteiro que teleporta para trás do alvo se acertar, R com lanças e
 #   andar 18% mais rápido (main.gd andar). Vida baixa nas duas formas: o
 #   Tecelão é seguro de longe, o Ponteiro é forte mas exposto.
 #   Leitura: banner e nome sobre a barra (main.gd), escala e cor no modelo 3D
@@ -29,8 +29,9 @@ extends RefCounted
 #   lentidão em volta do alvo), nas duas formas.
 # Q  Corte do Segundo: projétil de areia que atravessa o primeiro alvo (o segundo
 #   leva "dano_segundo" do dano). Com Areia cheia, volta para a mão batendo na volta.
-# E  Bolha de Duração: círculo no chão. Inimigo dentro fica lento e as recargas
-#   dele pausam ("pausa_recarga" 1 = pausa total). Aliado dentro recarrega mais rápido.
+# E  Tecelão: Bolha de Duração, círculo no chão, inimigo lento e sem recarregar.
+#   Ponteiro: arremessa o ponteiro em linha; acertou, teleporta para trás do
+#   alvo com dano, marca e lentidão. Parede bloqueia. Errou, recarga menor.
 # R  Fim das Eras: canaliza "canalizacao" (interrompe com atordoar, congelar ou
 #   SHIFT) e para o tempo na área por "duracao": inimigos e projéteis inimigos
 #   congelam, aliados ficam lentos, Aion anda e ataca normal. No fim, quem ficou
@@ -71,11 +72,13 @@ static func nome_forma(m) -> String:
 static func numeros(g, m, k: String) -> Dictionary:
 	var S: Dictionary = g.sk(m, k).duplicate()
 	if int(m.aion_forma) == 1:
-		for campo in ["recarga", "dano", "alcance", "raio", "janela", "duracao", "lentidao", "tick", "canalizacao"]:
+		for campo in ["recarga", "dano", "alcance", "raio", "janela", "duracao", "lentidao", "tick", "canalizacao", "velocidade"]:
 			if S.has(campo + "_ponteiro"):
 				S[campo] = S[campo + "_ponteiro"]
 		if k == "b":
 			S["indicador"] = "cone"   # espada curta: cone de 2 m, não linha
+		if k == "e":
+			S["indicador"] = "linha"   # arremesso de ponteiro: linha de mira
 	return S
 
 
@@ -189,8 +192,6 @@ static func registrar_acerto(g, m, t, src: String) -> void:
 		m.cd[k] = maxf(0.0, float(m.cd.get(k, 0.0)) - corte)
 	m.aion_areia = mini(int(B.get("areia_max", 5.0)), m.aion_areia + 1)
 	g.fx.burst(t.x, t.y - 34.0, COL, 6, 90.0, 0.35, 2.5, -60.0)
-	if m.aion_areia >= int(B.get("areia_max", 5.0)) and m == g.P[0]:
-		g.fx.banner("AREIA CHEIA", COL, 22, 0.8, 160.0)
 
 
 # Areia cheia amplia a próxima skill e consome tudo. Devolve se ampliou.
@@ -229,8 +230,8 @@ static func basico(g, m) -> void:
 		g.sfx.play("swing", -4.0, 1.35)
 		g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 14.0, AZUL, 5, 120.0, 0.25, 2.5)
 		return
-	# Ponteiro do Ocaso: combo rápido de espada. Cada golpe avança um pouco na
-	# direção da mira (persegue quem foge) e acerto seguido sobe o dano.
+	# Ponteiro do Ocaso: combo rápido de espada no lugar, sem avanço nem
+	# perseguição automática. Acerto seguido sobe o dano.
 	# Errar o golpe ou deixar a janela passar zera o bônus: forte, mas exposto.
 	if g.gtime > float(meta(m, "aion_combo_ate", 0.0)):
 		m.set_meta("aion_combo_ponteiro", 0)
@@ -240,9 +241,6 @@ static func basico(g, m) -> void:
 	m.lmv = 0.45
 	g.set_sp(m, _seq(m, "b"), 0.18)
 	g.sfx.play("swing", -2.0, 1.05 + 0.08 * float(mini(acertos, 4)))
-	var avanco := float(S.get("avanco_ponteiro", 320.0))
-	m.kx += cos(m.f) * avanco
-	m.ky += sin(m.f) * avanco
 	_agendar(g, m, 0.07, func(gg, _a):
 		var forma := {"k": "f", "x": m.x, "y": m.y, "a": m.f, "r": float(S.get("raio", 48.0)), "arc": deg_to_rad(float(S.get("arco", 130.0)))}
 		gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 10.0, m.f, float(S.get("raio", 48.0)) * (0.9 + 0.06 * float(mini(acertos, 4))), deg_to_rad(float(S.get("arco", 130.0))), COL, 0.16)
@@ -380,8 +378,11 @@ static func _q_dash_passo(g, m) -> void:
 	m.set_meta("aion_q_dash_acertou", acertou)
 
 
-# ---- E: Bolha de Duração (inimigo lento e sem recarregar; aliado recarrega rápido)
+# ---- E: Tecelão põe a Bolha; Ponteiro arremessa o ponteiro (skill target)
 static func e_bolha(g, m) -> void:
+	if int(m.aion_forma) == 1:
+		_e_arremesso(g, m)
+		return
 	var S: Dictionary = numeros(g, m, "e")
 	m.cd["e"] = S.get("recarga", 10.0)
 	m.lock = 0.3
@@ -391,15 +392,71 @@ static func e_bolha(g, m) -> void:
 	var t: Vector2 = g.cur(m, float(S.get("alcance", 264.0)))
 	var raio := float(S.get("raio_ampliado", 150.0)) if ampliada else float(S.get("raio", 120.0))
 	var dur := float(S.get("duracao_ampliada", 4.0)) if ampliada else float(S.get("duracao", 3.0))
-	# Ponteiro: bolha ofensiva, dano por tick em quem ficar dentro (dano_tick_ponteiro).
-	# Tecelão: sem dano, só controle de longe.
-	var dano_tick := float(S.get("dano_tick_ponteiro", 0.0)) if int(m.aion_forma) == 1 else 0.0
 	g.add_area({"o": m, "src": "e", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": 0.0,
-		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": dano_tick,
+		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": 0.0,
 		"slow": float(S.get("lentidao", 0.35)), "col": COL, "aion_bolha": true})
 	g.fx.ring(t.x, t.y, raio, COL, 0.45, 5.0)
 	g.fx.burst(t.x, t.y - 6.0, COL, 20, 160.0, 0.5, 3.0, -40.0)
 	g.sfx.play("portal", -2.0, 0.8)
+
+
+# Ponteiro: joga a espada-ponteiro em linha. Parede e obstáculo bloqueiam
+# (step_proj apaga o projétil). Acertou: main.gd chama acertou_e_ponteiro.
+# Errou (alcance, parede, vento): main.gd chama errou_e_ponteiro e a recarga
+# cai para recarga_erro_ponteiro. Números em balance.json aion.skills.e.
+static func _e_arremesso(g, m) -> void:
+	var S: Dictionary = numeros(g, m, "e")
+	m.cd["e"] = S.get("recarga", 10.0)
+	m.lock = 0.28
+	m.lmv = 0.35
+	g.set_sp(m, _seq(m, "e"), 0.28)
+	var ampliada := _consumir_areia(g, m)
+	var dano := float(S.get("dano", 90.0)) * (float(S.get("multiplicador_ampliado", 1.4)) if ampliada else 1.0)
+	g.spawn_proj(m, m.f, float(S.get("velocidade", 720.0)), float(S.get("alcance", 240.0)),
+		float(S.get("raio", 12.0)), dano,
+		{"col": COL, "src": "e", "aion_e_ponteiro": true, "slow": float(S.get("lentidao", 1.2))})
+	g.sfx.play("swing", -1.0, 0.7)
+	g.fx.ring(m.x, m.y + 12.0, 36.0, COL, 0.3, 3.0)
+
+
+# acerto do arremesso: teleporta para trás do alvo (lado de onde o ponteiro
+# veio), marca para a passiva e deixa lento. Dano já foi aplicado pelo projétil.
+static func acertou_e_ponteiro(g, m, t, ang: float) -> void:
+	if m.hp <= 0.0 or t.hp <= 0.0:
+		return
+	var S: Dictionary = g.sk(m, "e")
+	var dist := float(S.get("distancia_teleporte_ponteiro", 38.0))
+	var dir := Vector2(cos(ang), sin(ang))
+	var destino: Vector2 = g.clamp_point(Vector2(t.x, t.y) - dir * dist)
+	if g.obstacle_at(destino.x, destino.y) != null:
+		var lado := Vector2(-dir.y, dir.x)
+		for sinal in [1.0, -1.0]:
+			var alt: Vector2 = g.clamp_point(Vector2(t.x, t.y) + lado * sinal * dist)
+			if g.obstacle_at(alt.x, alt.y) == null:
+				destino = alt
+				break
+	g.spawn_ghost(m)
+	g.fx.burst(m.x, m.y - 14.0, COL, 16, 220.0, 0.4, 3.0)
+	m.x = destino.x
+	m.y = destino.y
+	m.kx = 0.0
+	m.ky = 0.0
+	m.f = atan2(t.y - m.y, t.x - m.x)
+	m.set_meta("aion_historico", [[g.gtime, m.x, m.y, m.f, int(m.aion_forma), 0]])
+	var marca := float(S.get("marca_duracao_ponteiro", 3.0))
+	m.set_meta("aion_alvo", t)
+	m.set_meta("aion_marca_ate", g.gtime + marca)
+	t.aion_marcado_t = marca
+	g.lentidao(t, float(S.get("lentidao_ponteiro", 1.2)), m)
+	g.fx.ring(m.x, m.y + 12.0, 40.0, COL, 0.4, 4.0)
+	g.fx.ring(t.x, t.y + 12.0, 30.0, COL, 0.5, 4.0)
+	g.sfx.play("blink", -2.0, 1.1)
+
+
+# erro do arremesso: recarga menor, sem teleporte
+static func errou_e_ponteiro(g, m) -> void:
+	var S: Dictionary = g.sk(m, "e")
+	m.cd["e"] = minf(float(m.cd.get("e", 0.0)), float(S.get("recarga_erro_ponteiro", 4.0)))
 
 
 # ---- R: Fim das Eras (canaliza, depois para o tempo na área)

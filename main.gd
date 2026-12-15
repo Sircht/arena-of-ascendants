@@ -48,7 +48,8 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
-const STATUS := preload("res://interface/status_personagem.gd")   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
+const STATUS := preload("res://interface/status_personagem.gd")
+const CORES := preload("res://interface/cores_leitura.gd")   # verde voce, azul aliado, vermelho inimigo   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
@@ -100,10 +101,9 @@ const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o tim
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
 const CARDS_PATH := "res://data/cartas.json"
-const FFA_SIZES := [4, 6, 8, 10]
-var ffa_n := 8                 # jogadores na partida (você + bots)
-# MODO CAOS em duplas: times de 2 (você + um bot parceiro). 4, 6 ou 8 jogadores = 2, 3 ou 4 duplas.
-const FFA_DUPLAS_SIZES := [4, 6, 8]
+var ffa_n := 6                 # jogadores na partida (você + bots); Ascensão normal fixa em data/ascensao_bots.json
+# Ascensão em duplas: times de 2 (você + um bot parceiro), quantidade fixa no hub.
+# Sala criada ou personalizada define ffa_n pelo formato livre da sala.
 var ffa_duplas := false        # placar, meta e vitória por equipe (cor), mesmo com equipe de um só
 var equipes_partida: Array = []   # cores em jogo na sala, em ordem, para spawn e placar por cor
 var spawn_ring := false        # começo da partida: todos numa roda
@@ -172,6 +172,8 @@ var round_winner = null
 var round_timeout_team := -999999  # time vencedor no limite de 90 s, -999999 = ainda não
 var round_timeout_criterio := ""   # texto visível do encerramento aos 90 s
 var proj: Array = []
+var _proj_seq := 0
+var _proj_cfg := {}
 var areas: Array = []
 var walls: Array = []
 var traps: Array = []
@@ -1095,7 +1097,7 @@ func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
 	pontos_time = r["pontos"]
 	if motivo != "" and not P.is_empty() and fx != null:
 		var meu: bool = time == P[0].team
-		fx.banner("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3) if meu else Color(1, 0.55, 0.45), 20, 1.2, 300.0)
+		fx.pontos("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3) if meu else Color(1, 0.55, 0.45))   # acima das skills, nao no meio da tela
 	if fx == null or P.is_empty():
 		return
 	# bateu a meta agora: entra em MATCHPOINT, mas a partida não acaba. Só
@@ -2247,8 +2249,41 @@ func evento_ligado(chave: String) -> bool:
 	return true
 
 
+func projeteis_cfg() -> Dictionary:
+	if _proj_cfg.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/projeteis.json")) if FileAccess.file_exists("res://data/projeteis.json") else null
+		_proj_cfg = d if d is Dictionary else {}
+	return _proj_cfg
+
+
+# Origem visual e física do tiro: mão/arma à frente e ao lado do tronco, nunca
+# o centro do corpo. Números em data/projeteis.json.
+func origem_tiro(m: Fighter, a: float) -> Vector2:
+	var cfg := projeteis_cfg()
+	var lados: Dictionary = cfg.get("origem_lado_por_classe", {})
+	var lado := float(lados.get(m.cls, cfg.get("origem_lado_px", 9.0)))
+	# Nyxar alterna as mãos a cada orbe; os demais usam a mão da arma.
+	if m.cls == "dk":
+		var vez := int(m.get_meta("orbe_mao", 0))
+		m.set_meta("orbe_mao", vez + 1)
+		if vez % 2 == 1:
+			lado = -lado
+	var frente := Vector2(cos(a), sin(a))
+	return Vector2(m.x, m.y) + frente * float(cfg.get("origem_frente_px", 24.0)) + Vector2(-frente.y, frente.x) * lado
+
+
 # dispara um "skill shot" a partir dos números do balance.json (veja o _LEIA lá dentro)
 func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: String = "") -> void:
+	# Mira de verdade no instante do disparo: m.f pode estar preso pela trava da
+	# animação anterior. Se a skill pediu uma direção perto da mira (tiro normal),
+	# usa o ponto do mouse/alvo do bot; direção intencional longe da mira fica.
+	var cfg := projeteis_cfg()
+	var alvo := Vector2(m.ax, m.ay)
+	var mira_a := a
+	if alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)):
+		var candidato := atan2(alvo.y - m.y, alvo.x - m.x)
+		if absf(adiff(candidato, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0))):
+			mira_a = candidato
 	var n: int = maxi(1, int(S.get("quantidade", 1)) + int(modv(m, "projeteis")))
 	var spread: float = deg_to_rad(float(S.get("espalhamento", 0.0)))
 	if spread <= 0.0 and n > 1:
@@ -2264,7 +2299,17 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 		if not m.mods.is_empty():
 			extra["bounce"] += int(modv(m, "quica"))
 			extra["pierce"] += int(modv(m, "perfura"))
-		spawn_proj(m, a + off, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
+		# Direção da mão até o ponto mirado (corrige a paralaxe da origem lateral):
+		# o centro da esfera passa pelo cursor, não por uma reta paralela deslocada.
+		var origem := origem_tiro(m, mira_a + off)
+		var direcao := mira_a + off
+		if off == 0.0 and alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0))):
+			direcao = atan2(alvo.y - origem.y, alvo.x - origem.x)
+		extra["origem_x"] = origem.x
+		extra["origem_y"] = origem.y
+		extra["alvo_x"] = alvo.x
+		extra["alvo_y"] = alvo.y
+		spawn_proj(m, direcao, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
 			float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
 			float(S.get("dano", 5.0)), extra)
 
@@ -3524,7 +3569,9 @@ func track_kill(t: Fighter, killer) -> void:
 
 # ---------------------------------------------------------------- spawns
 func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float, extra: Dictionary = {}) -> void:
-	var p := {"o": o, "x": o.x + cos(a) * 18.0, "y": o.y + sin(a) * 18.0, "vx": cos(a) * sp, "vy": sin(a) * sp,
+	_proj_seq += 1
+	var origem := Vector2(float(extra["origem_x"]), float(extra["origem_y"])) if extra.has("origem_x") and extra.has("origem_y") else origem_tiro(o, a)
+	var p := {"id": _proj_seq, "o": o, "x": origem.x, "y": origem.y, "ox": origem.x, "oy": origem.y, "vx": cos(a) * sp, "vy": sin(a) * sp,
 		"dist": 0.0, "rng": rng, "r": r, "dmg": dm, "bonus": 0.0, "cold": 0.0, "pierce": false, "kb": 0.0,
 		"pull": false, "stun": 0.0, "tex": "", "spin": 0.0, "tsize": 0.0, "hitsnd": "hit",
 		"bounce": 0, "chain": 0, "homing": 0.0, "accel": 0.0, "slow": 0.0, "src": "",
@@ -3581,6 +3628,9 @@ func do_shift(m: Fighter) -> void:
 	m.armor = 0.0
 	m.blk = false
 	m.ch = 0.0
+	m.tiro_carregado_buf = 0.0
+	m.tiro_carregado_carga = 0.0
+	m.fire_antes = m.fire
 	m.aim = ""
 	m.seq = []
 	m.pushed = false
@@ -3719,6 +3769,8 @@ func upd(m: Fighter, dt: float) -> void:
 	# Aion tem passo próprio todo quadro (passiva, histórico, canalização, áreas temporais)
 	if m.cls == "aion":
 		SK["aion"].passo(self, m, dt)
+	if m.cls == "atlas":
+		SK["atlas"].passo(self, m, dt)   # passiva Placas do Firmamento
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
@@ -3769,6 +3821,13 @@ func upd(m: Fighter, dt: float) -> void:
 	if busy:
 		m.blk = false
 		m.ch = 0.0
+		m.tiro_carregado_buf = 0.0
+		m.tiro_carregado_carga = 0.0
+		m.fire_antes = m.fire
+	elif m.cls == "arc" and m.hp > 0.0:
+		# Carga da Lyra anda fora do lock de animação: soltar completo entra no
+		# buffer e sai assim que der; soltar incompleto não guarda progresso.
+		SK["arc"].passo_carga(self, m, dt)
 	# mira aparece antes do corpo virar: mira_f responde na hora, corpo_f gira
 	# atras com teto de velocidade, so desenho. Tiro da Lyra sai pela mira_f.
 	if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
@@ -4487,7 +4546,7 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
 		m.set(key, 0.0)
 	m.escudo = 0.0
 	m.regen = 0.0
@@ -5160,9 +5219,8 @@ func update_transition(delta: float) -> void:
 		trans_dark.color = Color(0, 0, 0, 0)
 
 
-# faixa por contexto. tema_principal e tema_calmo são as músicas atuais do
-# Christopher e ficam exatamente onde já tocavam (login/menu e hub/treino/editor);
-# as faixas novas entram nos contextos que não tinham música própria.
+# faixa por contexto. tema_principal é o tema épico do login/menu e
+# tema_calmo é a mix contida do mesmo tema no hub/treino/editor.
 func musica_contexto() -> String:
 	match state:
 		"login", "menu":
@@ -5883,6 +5941,16 @@ func alvo_teleguiado(p: Dictionary):
 	return best
 
 
+# Distância de um ponto ao segmento percorrido neste passo: projétil rápido
+# não atravessa corpo/parede entre dois quadros (colisão varrida, visual = hitbox).
+static func distancia_segmento(px: float, py: float, ax: float, ay: float, bx: float, by: float) -> float:
+	var dx := bx - ax
+	var dy := by - ay
+	var len2 := dx * dx + dy * dy
+	var t := 0.0 if len2 <= 0.0001 else clampf(((px - ax) * dx + (py - ay) * dy) / len2, 0.0, 1.0)
+	return Vector2(px, py).distance_to(Vector2(ax + dx * t, ay + dy * t))
+
+
 func step_proj() -> void:
 	for p in proj:
 		# Fim das Eras (Aion): projétil inimigo parado na área volta a voar ao sair dela
@@ -5917,11 +5985,13 @@ func step_proj() -> void:
 				FEEDBACK.num("tracer_comprimento_px", 72.0), FEEDBACK.num("tracer_snap_px", 5.0)),
 				FEEDBACK.cor("tracer_cor", "d8ff8a"), FEEDBACK.num("tracer_s", 0.1),
 				FEEDBACK.num("tracer_largura_px", 3.0))
-		fx.burst(p["x"], p["y"] - 10.0, p["col"], 1, 25.0, 0.25, p["r"] * 0.5)
-		# rastro em pixel: núcleo claro + brilhinho de vez em quando
-		fx.burst(p["x"] - p["vx"] * 0.01, p["y"] - 10.0 - p["vy"] * 0.01, Color(1, 1, 1, 0.8), 1, 10.0, 0.12, maxf(2.0, p["r"] * 0.35))
-		if randf() < 0.25:
-			fx.sparks(p["x"], p["y"] - 10.0, atan2(-p["vy"], -p["vx"]), p["col"], 1, 120.0, 0.8)
+		# rastro de energia redondo ao longo do segmento real do voo, sem quadradinho
+		var esfera_cfg: Dictionary = projeteis_cfg().get("esfera", {})
+		p["rastro_acc"] = float(p.get("rastro_acc", 0.0)) + DT * float(esfera_cfg.get("particulas_por_segundo", 90.0))
+		while float(p["rastro_acc"]) >= 1.0:
+			p["rastro_acc"] = float(p["rastro_acc"]) - 1.0
+			var atras := randf()
+			fx.burst_redondo(lerpf(ox, p["x"], atras), lerpf(oy, p["y"], atras) - 10.0, p["col"], 1, 18.0, 0.28, float(esfera_cfg.get("particula_raio_px", 3.2)) * randf_range(0.7, 1.25))
 		var edge := ellipse_u(p["x"], p["y"]) > (0.97 if render3d else 1.0)
 		if p["dist"] > p["rng"]:
 			p["dead"] = true
@@ -5933,7 +6003,16 @@ func step_proj() -> void:
 			if ellipse_u(p["x"], p["y"]) > 1.12 or render3d:
 				p["dead"] = true
 				continue
-		var ob = obstacle_at(p["x"], p["y"])
+		var ob = null
+		var passos := maxi(1, int(ceil(Vector2(p["x"] - ox, p["y"] - oy).length() / maxf(2.0, float(projeteis_cfg().get("colisao_passo_maximo_px", 7.0))))))
+		for passo in range(1, passos + 1):
+			var sx := lerpf(ox, p["x"], float(passo) / float(passos))
+			var sy := lerpf(oy, p["y"], float(passo) / float(passos))
+			ob = obstacle_at(sx, sy)
+			if ob != null:
+				p["x"] = sx
+				p["y"] = sy
+				break
 		if ob != null:
 			if p["bounce"] > 0:
 				bounce_proj(p, ox, oy, ob)
@@ -5942,7 +6021,7 @@ func step_proj() -> void:
 			if p.has("vfx_hit"):
 				play_vfx(p["vfx_hit"], p["x"], p["y"])
 			fx.burst(p["x"], p["y"] - 10.0, Color(0.85, 0.8, 0.7), 8, 160.0, 0.3, 2.5)
-			fx.pixel_burst(p["x"], p["y"] - 10.0, p["col"], 8, 160.0)
+			fx.burst_redondo(p["x"], p["y"] - 10.0, p["col"], 10, 170.0, 0.34, 3.4)
 			sfx.play("block", -8.0 + dist_db(p["x"], p["y"]), 1.6)
 			continue
 		for w in walls:
@@ -5960,12 +6039,12 @@ func step_proj() -> void:
 		if blocked_by_wind(p):
 			continue
 		for pt in enemies(p["o"]):
-			if p["hit"].has(pt) or hyp(p["x"] - pt.x, p["y"] - pt.y) >= p["r"] + 14.0:
+			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + 14.0:
 				continue
 			p["hit"].append(pt)
 			if p.has("vfx_hit"):
 				play_vfx(p["vfx_hit"], p["x"], p["y"])
-			fx.pixel_burst(p["x"], p["y"] - 10.0, p["col"], 12, 220.0)
+			fx.burst_redondo(p["x"], p["y"] - 10.0, p["col"], 14, 230.0, 0.36, 3.6)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
@@ -5981,6 +6060,8 @@ func step_proj() -> void:
 				SK["aion"].registrar_acerto(self, p["o"], pt, "q")   # passiva Última Hora
 			if p.get("aion_basico", false):
 				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
+			if p.get("aion_e_ponteiro", false):
+				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -6010,6 +6091,12 @@ func step_proj() -> void:
 	for q in proj:
 		if not q["dead"]:
 			blocked_by_wind(q)
+	# E do Ponteiro que morreu sem acertar ninguém (alcance, parede, vento):
+	# erro com recarga menor, sem teleporte
+	for q in proj:
+		if q["dead"] and q.get("aion_e_ponteiro", false) and q["hit"].is_empty() and not q.get("aion_e_erro", false):
+			q["aion_e_erro"] = true
+			SK["aion"].errou_e_ponteiro(self, q["o"])
 	proj = proj.filter(func(p): return not p["dead"])
 
 
@@ -6076,15 +6163,24 @@ func sprite_name(m: Fighter) -> String:
 		return idl[int(m.anim * 4.0) % idl.size()]
 	return idl
 
-func team_col(m) -> Color:
+# Cor do time do proprio jogador: so o circulo e a seta abaixo dele usam.
+func cor_time_proprio() -> Color:
+	var eu = visao_quem()
+	if eu == null:
+		return CORES.cor_relacao("proprio")
 	if mode == "ffa":
-		return SALA.cor_equipe(m.team)   # a cor da equipe diferencia todo mundo
-	# sala com cor de time escolhida: vale a cor do time na partida inteira
+		return SALA.cor_equipe(eu.team)
 	if net != null and net.in_match and ffa_duplas and net.sala_cfg.has("cores_sim"):
-		return SALA.cor_time({"cores_time": net.sala_cfg["cores_sim"]}, clampi(m.team, 0, 1))
+		return SALA.cor_time({"cores_time": net.sala_cfg["cores_sim"]}, clampi(eu.team, 0, 1))
+	return CORES.cor_relacao("proprio")
+
+
+# Anel nos pes e seta de borda: proprio na cor do time, aliado azul, inimigo
+# vermelho (data/cores_leitura.json). Nome e barra seguem a mesma relacao.
+func team_col(m) -> Color:
 	if m == visao_quem():
-		return Color(0.3, 0.65, 1.0)
-	return Color(0.45, 0.9, 0.85) if is_ally(m) else Color(1.0, 0.33, 0.33)
+		return cor_time_proprio()
+	return CORES.cor(self, m)
 
 
 # zona do todos contra todos: a borda e as chamas de fora são o shader (mundo/zona_visual.gd);
@@ -6294,6 +6390,31 @@ func seta_direcao_tela(m) -> PackedVector2Array:
 	return tela
 
 
+# Esfera de energia do projétil: centro exatamente na hitbox (pos), glow,
+# corpo, núcleo branco, brilho deslocado e rastro afunilando atrás da direção.
+# Números em data/projeteis.json -> esfera. Sem textura quadrada nem quadradinho.
+func _desenhar_esfera_energia(pos: Vector2, direcao_tela: Vector2, raio: float, k: float, col: Color, dist: float) -> void:
+	var cfg: Dictionary = projeteis_cfg().get("esfera", {})
+	var dir := direcao_tela.normalized() if direcao_tela.length() > 0.01 else Vector2.RIGHT
+	var pulso := 1.0 + sin(dist * 0.09) * float(cfg.get("pulso", 0.08))
+	var r := maxf(3.0, raio * k) * pulso
+	var passos := maxi(2, int(cfg.get("rastro_passos", 7)))
+	var comp := float(cfg.get("rastro_comprimento_px", 54.0)) * k
+	for i in range(passos, 0, -1):
+		var t := float(i) / float(passos)
+		var atras := pos - dir * comp * t
+		draw_circle(atras, r * (1.05 - 0.72 * t), Color(col.r, col.g, col.b, 0.20 * (1.0 - t) + 0.03))
+		# faísca orbital determinística, colada no rastro
+		var orb := Vector2(-dir.y, dir.x) * sin(dist * 0.16 + float(i) * 1.7) * r * 0.85 * t
+		draw_circle(atras + orb, maxf(1.0, r * 0.14 * (1.0 - t * 0.5)), Color(1, 1, 1, 0.55 * (1.0 - t)))
+	draw_circle(pos, r * float(cfg.get("glow_raio", 2.15)), Color(col.r, col.g, col.b, float(cfg.get("glow_alpha", 0.16))))
+	draw_circle(pos, r * float(cfg.get("halo_raio", 1.55)), Color(col.r, col.g, col.b, float(cfg.get("halo_alpha", 0.3))))
+	draw_circle(pos, r * float(cfg.get("corpo_raio", 1.0)), Color(col.r, col.g, col.b, 0.96))
+	draw_arc(pos, r * 0.92, dist * 0.05, dist * 0.05 + PI * 1.25, 24, Color(1, 1, 1, 0.55), maxf(1.0, r * 0.14), true)
+	draw_circle(pos - dir * r * 0.12 + Vector2(0, -r * 0.1), r * float(cfg.get("nucleo_raio", 0.46)), Color(1, 1, 1, 0.98))
+	draw_circle(pos + Vector2(-r * 0.34, -r * 0.42), r * float(cfg.get("brilho_raio", 0.2)), Color(1, 1, 1, 0.95))
+
+
 # Tiro na cena 3D: voa na altura do peito do herói (altura_tiro_m, posta por arena3d/jogo_base.gd),
 # projetado ponto a ponto pela câmera; a sombra fica no chão, onde a colisão acontece. Assim a
 # skill sai do boneco e acerta o corpo do alvo, em qualquer direção e em perspectiva.
@@ -6310,7 +6431,7 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	draw_set_transform(chao, 0.0, Vector2(1.0, 0.45))
 	draw_circle(Vector2.ZERO, p["r"] * 1.2 * k, Color(0, 0, 0, 0.28))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if p.get("aion_basico", false) or p.get("aion_q", false):
+	if p.get("aion_basico", false) or p.get("aion_q", false) or p.get("aion_e_ponteiro", false):
 		# ponteiro de relógio dourado girando, núcleo ciano e rastro suave
 		var giro_p: float = float(p["dist"]) * 0.045
 		for tr in range(4):
@@ -6331,9 +6452,7 @@ func _draw_proj_3d(p: Dictionary) -> void:
 		draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
-		draw_line(pos, pos - (frente - pos) * 0.6, pc, p["r"] * 1.2 * k)
-		draw_circle(pos, p["r"] * 1.8 * k, Color(pc.r, pc.g, pc.b, 0.25))
-		draw_circle(pos, p["r"] * 0.8 * k, Color(1, 1, 1, 0.95))
+		_desenhar_esfera_energia(pos, frente - pos, float(p["r"]), k, pc, float(p["dist"]))
 	world_begin()
 
 
@@ -6348,15 +6467,18 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			# ponto a ponto pela câmera (perspectiva não aceita a transformação afim).
 			var pts := seta_direcao_tela(m)
 			screen_begin()
-			draw_colored_polygon(pts, Color(1, 1, 1, 0.85))
-			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0, 0, 0, 0.35), 1.0)
+			var cor_seta := cor_time_proprio()
+			draw_colored_polygon(pts, cor_seta)
+			draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color(0.02, 0.03, 0.05, 0.95), 2.5)
+			draw_line(pts[2], pts[0], Color(1, 1, 1, 0.9), 1.5)   # fio claro: le sem depender da cor
 			world_begin()
 		else:
 			var c := Vector2(centro.x, centro.y - 6.0)
 			var d := Vector2(cos(m.f), sin(m.f))
 			var pp := Vector2(-d.y, d.x)
-			draw_line(c + d * 34.0, c + d * 54.0, Color(1, 1, 1, 0.3), 2.0)
-			draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), Color(1, 1, 1, 0.35))
+			var cor_seta2 := cor_time_proprio()
+			draw_line(c + d * 34.0, c + d * 54.0, Color(cor_seta2, 0.55), 3.0)
+			draw_colored_polygon(PackedVector2Array([c + d * 66.0, c + d * 54.0 + pp * 5.0, c + d * 54.0 - pp * 5.0]), cor_seta2)
 	if m.blk:
 		var bc := Color(1, 1, 1) if m.blk_t > 0.0 else Color(1, 0.82, 0.3)
 		draw_arc(Vector2(centro.x, centro.y - 10.0), 30.0, m.f - 1.4, m.f + 1.4, 16, bc, 5.0)
@@ -6377,7 +6499,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
 	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
 	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
-	var hpc: Color = SALA.cor_equipe(m.team) if mode == "ffa" else (Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355"))))
+	var rel := CORES.relacao(self, m, is_player)
+	var hpc := CORES.cor_relacao(rel)   # verde voce, azul aliado, vermelho inimigo, sempre
 	for seg in range(segmentos):
 		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
 		var sw2 := bw / float(segmentos) - 1.5
@@ -6464,6 +6587,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	CORES.desenhar_forma(self, rel, Vector2(a.x - bw * 0.5 - 11.0, by + bh * 0.5))   # forma daltonismo ao lado da barra
 	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
 	if m == crown and mode == "ffa":
@@ -6971,9 +7095,7 @@ func _draw() -> void:
 			draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
-			draw_line(pos, pos - Vector2(p["vx"], p["vy"]) * 0.03, pc, p["r"] * 1.2)
-			draw_circle(pos, p["r"] * 1.8, Color(pc.r, pc.g, pc.b, 0.25))
-			draw_circle(pos, p["r"] * 0.8, Color(1, 1, 1, 0.95))
+			_desenhar_esfera_energia(pos, Vector2(p["vx"], p["vy"]), float(p["r"]), 1.0, pc, float(p["dist"]))
 	fx.draw_over(self)
 	if mode == "ffa" and not render3d:
 		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo (3D: meteoro_3d.gd)
@@ -7149,7 +7271,8 @@ func draw_offscreen() -> void:
 		var pts := PackedVector2Array([at + Vector2(14, 0).rotated(ang), at + Vector2(-8, -9).rotated(ang), at + Vector2(-8, 9).rotated(ang)])
 		draw_colored_polygon(pts, col)
 		pts.append(pts[0])
-		draw_polyline(pts, Color(0, 0, 0, 0.8), 2.0)
+		draw_polyline(pts, Color(0.02, 0.03, 0.05, 0.95), 3.0)
+		draw_circle(at, 3.0, Color.WHITE)   # miolo claro da seta de inimigo
 		UI.text(self, "%dm" % int(Vector2(o.x - visao_quem().x, o.y - visao_quem().y).length() / 24.0), at + Vector2(-30, 26).rotated(0.0) - Vector2(0, 0), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
 		if o == crown and mode == "ffa":
 			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela

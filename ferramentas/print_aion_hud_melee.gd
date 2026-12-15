@@ -93,7 +93,7 @@ class Tela:
 		var kit := _lutador(1, 0.0)
 		for j in range(4):
 			UI.slot(self, kit, j, Vector2(90.0 + float(j) * 150.0, 462.0), 24.0, true)
-		var rotulos := ["combo 75, +14 por acerto,\navanço a cada golpe", "Q dash 6 m cortando\natravessando, 120", "E bolha ofensiva\nlenta, 12 a cada 0,5 s", "R 7 ponteiros\ncomo lanças, 70"]
+		var rotulos := ["combo 75, +14 por acerto,\ngolpe no lugar", "Q dash 6 m cortando\natravessando, 120", "E bolha ofensiva\nlenta, 12 a cada 0,5 s", "R 7 ponteiros\ncomo lanças, 70"]
 		for j in range(4):
 			draw_multiline_string(ThemeDB.fallback_font, Vector2(48.0 + float(j) * 150.0, 512.0), rotulos[j], HORIZONTAL_ALIGNMENT_LEFT, 145.0, 13, -1, Color(0.88, 0.9, 0.97))
 		draw_multiline_string(ThemeDB.fallback_font, Vector2(650, 448), "Vida 950 nas duas formas:\nTecelão seguro de longe,\nPonteiro forte mas exposto.\nRecarga da troca: 6 s.", HORIZONTAL_ALIGNMENT_LEFT, 280.0, 14, -1, Color(0.82, 0.86, 0.96))

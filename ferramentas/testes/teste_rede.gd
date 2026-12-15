@@ -45,6 +45,8 @@ static func rodar() -> Array:
 		falha.call("número de comando inválido passou")
 	if V.limpar_seq(0) != 0 or V.limpar_seq(12345) != 12345:
 		falha.call("número de comando válido foi recusado")
+	if not V.seq_nova(8, 7) or V.seq_nova(7, 7) or V.seq_nova(6, 7):
+		falha.call("pacote velho pode sobrescrever o soltar do tiro carregado")
 
 	# spam: 30 apertos em 1 s, só 12 passam; depois de 1 s volta a passar
 	testes += 1

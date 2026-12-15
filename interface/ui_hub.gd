@@ -10,9 +10,11 @@ const SPL := preload("res://interface/splash.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIHE := preload("res://interface/ui_heroes.gd")
 const UICITY := preload("res://interface/ui_city.gd")
+const AMIGOS := preload("res://nucleo/amigos.gd")
+const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal: quantidade fixa, sem escolha no hub
 # a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
-const TABS := ["jogar", "herois", "rankings", "colecao", "loja", "missoes", "config", "perfil", "conquistas", "cidade"]
-const TAB_NAMES := ["JOGAR", "PERSONAGENS", "RANKINGS", "VESTIÁRIO", "LOJA", "MISSÕES", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
+const TABS := ["jogar", "herois", "missoes", "colecao", "loja", "config", "perfil", "conquistas", "cidade"]
+const TAB_NAMES := ["JOGAR", "PERSONAGENS", "MISSÕES", "COLEÇÃO", "LOJA", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
 # Layout e textos do lobby em data/hub_lobby.json (trocar cor, texto e novidade sem código)
 const ARQ_LOBBY := "res://data/hub_lobby.json"
 static var _lobby := {}
@@ -40,62 +42,60 @@ const LOSS := Color(0.95, 0.38, 0.35)
 static func tabs() -> Array:
 	# sem CONFIG no topo (pedido do Christopher): a engrenagem do canto abre as
 	# configurações. A tela config continua existindo, só sai da fileira de abas.
-	# topo igual leitura de lobby: Jogar, Personagens, Rankings, Vestiário, Loja.
-	# Missões vivem no painel de recompensa da esquerda, coleção vira Vestiário.
-	return ["jogar", "herois", "rankings", "colecao", "loja"]
+	# topo: Jogar, Personagens, Missões, Vestiário, Loja.
+	# Sem rankings nem vencedores: não há servidor para isso fazer sentido.
+	return ["jogar", "herois", "missoes", "colecao", "loja"]
 
 static func tab_rect(i: int) -> Rect2:
 	return Rect2(172.0 + i * 104.0, 16.0, 100.0, 36.0)
 
 static func recompensa_rect() -> Rect2:
-	return Rect2(24, 108, 222, 104)
+	return Rect2(24, 116, 210, 92)
 
-static func novidades_rect() -> Rect2:
-	return Rect2(24, 226, 222, 132)
+static func passe_rect() -> Rect2:
+	return Rect2(24, 224, 210, 76)
 
-static func vencedores_rect() -> Rect2:
-	return Rect2(684, 108, 252, 150)
+static func amigos_rect() -> Rect2:
+	return Rect2(684, 482, 252, 54)
 
 static func jogador_rect() -> Rect2:
-	return Rect2(330, 522, 300, 62)
+	return Rect2(350, 530, 260, 50)
 
 static func logout_rect() -> Rect2:
 	return Rect2(870.0, 62.0, 76.0, 20.0)
 
 static func card_rect(i: int) -> Rect2:
-	return [Rect2(684, 272, 252, 212), Rect2(684, 496, 252, 88), Rect2(684, 496, 252, 88), Rect2(684, 496, 252, 88)][i]
+	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
 
 static func arena_rect() -> Rect2:
-	return Rect2(846, 288, 76, 34)
+	return Rect2(846, 166, 76, 34)
 
 static func mode_rect(i: int) -> Rect2:
 	# 1x1, 3x3 e ASCENSÃO (todos contra todos no mapa base 3D)
-	return Rect2(700.0 + i * 62.0, 338.0, 58.0, 28.0)
+	return Rect2(700.0 + i * 62.0, 216.0, 58.0, 28.0)
 
-static func size_rect(i: int) -> Rect2:
-	return Rect2(700.0 + i * 36.0, 374.0, 32.0, 24.0)
-
-# MODO CAOS: SOLO (todos contra todos) ou DUPLAS (times de 2), embaixo dos botões de modo
+# Ascensão normal: só SOLO ou DUPLAS. Quantidade fixa em data/ascensao_bots.json,
+# sem botões de número de inimigos. Sala criada mantém quantidade e formato livres.
 static func formato_rect(i: int) -> Rect2:
-	return Rect2(828.0 + i * 54.0, 374.0, 50.0, 24.0)
+	return Rect2(700.0 + i * 112.0, 252.0, 108.0, 24.0)
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(700.0 + i * 74.0, 406.0, 70.0, 26.0)
+	return Rect2(700.0 + i * 74.0, 284.0, 70.0, 26.0)
 
 static func play_rect() -> Rect2:
-	return Rect2(700, 438, 220, 40)
+	return Rect2(700, 316, 220, 40)
 
 static func pvp_rect(i: int) -> Rect2:
-	return Rect2(700.0 + i * 112.0, 526.0, 108.0, 30.0)
+	return Rect2(700.0 + i * 112.0, 416.0, 108.0, 30.0)
 
 static func rematch_rect() -> Rect2:
 	return Rect2(700, 562, 220, 0)
 
 static func train_rect() -> Rect2:
-	return Rect2(836, 436, 84, 34)
+	return Rect2(836, 314, 84, 34)
 
 static func editor_rect() -> Rect2:
-	return Rect2(744, 436, 84, 34)
+	return Rect2(744, 314, 84, 34)
 
 # lista de títulos na aba CONQUISTAS (clique para usar)
 static func title_rect(i: int) -> Rect2:
@@ -109,6 +109,7 @@ static func go_select(g, mode: String = "") -> void:
 	if mode != "":
 		g.mode = mode
 	g.match_vs = "bots"
+	ASC_BOTS.aplicar(g)
 	UIS.reset(g)
 	g.sel_anim = 0.0
 	g.res_text = ""
@@ -145,11 +146,6 @@ static func click(g, mp: Vector2) -> void:
 	if g.hub_tab == "herois":
 		UIHE.click(g, mp)
 		return
-	if g.hub_tab == "rankings":
-		if Rect2(620, 500, 220, 44).has_point(mp):
-			set_tab(g, "conquistas")
-			g.sfx.play("click")
-		return
 	if g.hub_tab == "loja":
 		if not UICOL.click_loja(g, mp):
 			UICITY.shop_click(g, mp)
@@ -179,7 +175,7 @@ static func click(g, mp: Vector2) -> void:
 		return
 	if g.hub_tab != "jogar":
 		return
-	if recompensa_rect().has_point(mp) or novidades_rect().has_point(mp):
+	if recompensa_rect().has_point(mp) or passe_rect().has_point(mp):
 		set_tab(g, "missoes")
 		g.sfx.play("click")
 		return
@@ -187,25 +183,23 @@ static func click(g, mp: Vector2) -> void:
 		set_tab(g, "perfil")
 		g.sfx.play("click")
 		return
+	if amigos_rect().has_point(mp):
+		set_tab(g, "missoes")
+		g.sfx.play("click")
+		return
 	for i in range(3):
 		if mode_rect(i).has_point(mp):
 			g.modo3d = true
 			g.mode = ["1x1", "3x3", "ffa"][i]
+			g.match_vs = "bots"
+			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 	if g.mode == "ffa":
 		for i in range(2):
 			if formato_rect(i).has_point(mp):
 				g.ffa_duplas = i == 1
-				# duplas: 4, 6 ou 8 jogadores (2, 3 ou 4 duplas)
-				if g.ffa_duplas and not g.ffa_n in g.FFA_DUPLAS_SIZES:
-					g.ffa_n = g.FFA_DUPLAS_SIZES[-1]
-				g.foe_cls = []
-				g.sfx.play("click")
-		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
-		for i in range(sizes.size()):
-			if size_rect(i).has_point(mp):
-				g.ffa_n = sizes[i]
-				g.foe_cls = []
+				g.match_vs = "bots"
+				ASC_BOTS.aplicar(g)
 				g.sfx.play("click")
 	for i in range(3):
 		if diff_rect(i).has_point(mp):
@@ -238,6 +232,7 @@ static func rematch(g) -> void:
 	g.modo3d = true
 	g.mode = md
 	g.match_vs = "bots"
+	ASC_BOTS.aplicar(g)
 	g.res_text = ""
 	g.foe_cls = []
 	g.pick_teams()
@@ -266,7 +261,7 @@ static func key(g, code: int) -> void:
 		KEY_2:
 			set_tab(g, "herois")
 		KEY_3:
-			set_tab(g, "rankings")
+			set_tab(g, "missoes")
 		KEY_4:
 			set_tab(g, "colecao")
 		KEY_5:
@@ -276,6 +271,7 @@ static func key(g, code: int) -> void:
 		KEY_M:
 			g.modo3d = true
 			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
+			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 		KEY_R:
 			if g.hub_tab == "jogar" and not g.hist.is_empty():
@@ -386,8 +382,8 @@ static func draw(g) -> void:
 	else:
 		UIS.bg(g, UI.CLS_COL.get(fav, GOLD))
 		# fundo de cor forte próprio: azul royal em diagonal, lasca carmesim e fio dourado
-		var royal := cor_lobby("azul_royal", Color(0.02, 0.10, 0.42, 0.55))
-		var carm := cor_lobby("carmesim", Color(0.62, 0.05, 0.12, 0.50))
+		var royal := cor_lobby("azul_royal", Color(0.02, 0.10, 0.42, 0.34))
+		var carm := cor_lobby("carmesim", Color(0.62, 0.05, 0.12, 0.30))
 		g.draw_colored_polygon(PackedVector2Array([Vector2(0, 84), Vector2(560, 84), Vector2(300, 600), Vector2(0, 600)]), royal)
 		g.draw_colored_polygon(PackedVector2Array([Vector2(960, 84), Vector2(960, 600), Vector2(760, 600), Vector2(880, 84)]), carm)
 		g.draw_line(Vector2(560, 84), Vector2(300, 600), Color(GOLD, 0.35), 2.0)
@@ -412,8 +408,6 @@ static func draw(g) -> void:
 		draw_play(g, fav, mp)
 	elif g.hub_tab == "herois":
 		UIHE.draw(g, mp)
-	elif g.hub_tab == "rankings":
-		draw_rankings(g, fav, mp)
 	elif g.hub_tab == "missoes":
 		draw_missions_tab(g, mp)
 	elif g.hub_tab == "loja":
@@ -454,28 +448,23 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 	UI.avatar_moldura(g, str(eq.get("icone", "")), fav, Rect2(706, 14, 44, 44), str(eq.get("moldura", "")))
 	g.draw_rect(Rect2(690, 44, 26, 16), GOLD)
 	UI.text(g, str(lv[0]), Vector2(690, 57), 12, INK, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
-	# adorno de nome no chip: placa fina e larga atrás do nome centralizado, sem tapar a
-	# barra de XP (y 40), o nível nem a engrenagem. Título vai embaixo, ao lado do XP.
+	# nome e título na mesma linha, alinhados à esquerda. XP limpo embaixo.
 	if str(eq.get("adorno", "")) != "":
 		UI.adorno_atras(g, str(eq["adorno"]), Rect2(752, 8, 194, 26))
-		UI.text(g, g.acc_name, Vector2(776, 26), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 146.0, true)
-	else:
-		UI.text(g, g.acc_name, Vector2(758, 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 188.0, true)
-	if g.is_adm:
-		g.draw_rect(Rect2(706, 62, 44, 14), Color(0.85, 0.25, 0.3))
-		UI.text(g, "ADM · F1", Vector2(706, 73), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
+	var nome_x := 758.0
+	UI.text(g, g.acc_name, Vector2(nome_x, 30), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 188.0, true)
 	if g.acc_title != "":
-		UI.text(g, "<%s>" % g.acc_title, Vector2(758, 58), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 188.0)
-	var xb := Rect2(758, 40, 188, 12)
-	var barra: Texture2D = g.ui_tex("res://assets/ui/barra_xp.png")
-	if barra != null:
-		var frac := clampf(float(lv[1]) / float(maxi(1, int(lv[2]))), 0.0, 1.0)
-		g.draw_texture_rect(barra, xb, false, Color(0.35, 0.38, 0.5))
-		if frac > 0.01:
-			g.draw_texture_rect_region(barra, Rect2(xb.position, Vector2(xb.size.x * frac, xb.size.y)), Rect2(0, 0, barra.get_width() * frac, barra.get_height()))
-	else:
-		g.draw_rect(xb, Color(0.13, 0.1, 0.09))
+		var nome_w := ThemeDB.fallback_font.get_string_size(g.acc_name, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
+		UI.text(g, "<%s>" % g.acc_title, Vector2(nome_x + nome_w + 8.0, 30), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, maxf(10.0, 188.0 - nome_w - 8.0))
+	var xb := Rect2(758, 40, 150, 7)
+	var frac := clampf(float(lv[1]) / float(maxi(1, int(lv[2]))), 0.0, 1.0)
+	g.draw_rect(xb, Color(0.13, 0.14, 0.22, 0.9))
+	if frac > 0.01:
+		g.draw_rect(Rect2(xb.position, Vector2(xb.size.x * frac, xb.size.y)), GOLD)
+	g.draw_rect(xb, Color(GOLD, 0.35), false, 1.0)
 	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(758, 58), 9, Color(0.75, 0.78, 0.9))
+	if g.is_adm:
+		UI.text(g, "ADM · F1", Vector2(706, 73), 8, Color(0.85, 0.55, 0.55, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 44.0)
 	UI.gear(g, g.gear_rect(), g.gear_rect().has_point(mp))
 	var lr := logout_rect()
 	g.draw_rect(lr, Color(0.2, 0.12, 0.1) if lr.has_point(mp) else Color(0.08, 0.07, 0.08))
@@ -532,7 +521,9 @@ static func draw_missions(g, r: Rect2) -> void:
 		g.draw_rect(bar, Color(0.12, 0.1, 0.09))
 		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(prog) / float(maxi(1, meta)), bar.size.y)), Color(0.95, 0.62, 0.22) if not done else GOLD)
 		UI.text(g, "%d/%d" % [prog, meta], Vector2(bar.position.x, bar.position.y + 19), 9, Color(0.75, 0.78, 0.9))
-		UI.text(g, "✓ FEITA" if done else "+%d XP" % int(m.get("xp", 0)), Vector2(row.end.x - 60, row.position.y + 50), 10, GOLD if done else Color(0.95, 0.85, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, 54.0, true)
+		if done:
+			UI.simbolo(g, "check", Vector2(row.end.x - 52, row.position.y + 46), 13.0)
+		UI.text(g, "FEITA" if done else "+%d XP" % int(m.get("xp", 0)), Vector2(row.end.x - 60, row.position.y + 50), 10, GOLD if done else Color(0.95, 0.85, 0.55), HORIZONTAL_ALIGNMENT_RIGHT, 54.0, true)
 		y += 70.0
 	var bonus := int(g.PRG.missions_data().get("bonus_todas", 100))
 	UI.text(g, ("Bônus do dia recebido!" if d.get("bonus", false) else "Complete as 3: +%d XP" % bonus), Vector2(r.position.x, r.end.y - 10), 10,
@@ -540,7 +531,7 @@ static func draw_missions(g, r: Rect2) -> void:
 
 
 static func painel_lobby(g, r: Rect2, titulo: String) -> void:
-	g.draw_rect(r, Color(0.01, 0.03, 0.12, 0.82))
+	g.draw_rect(r, Color(0.01, 0.03, 0.12, 0.62))
 	g.draw_rect(r, Color(GOLD, 0.45), false, 1.5)
 	g.draw_rect(Rect2(r.position, Vector2(r.size.x, 3)), cor_lobby("carmesim", Color(0.72, 0.08, 0.16)))
 	UI.text(g, titulo, Vector2(r.position.x + 12, r.position.y + 24), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, true)
@@ -548,7 +539,7 @@ static func painel_lobby(g, r: Rect2, titulo: String) -> void:
 
 static func draw_play(g, fav: String, mp: Vector2) -> void:
 	# Lobby: recompensa e novidades na esquerda, herói grande no centro,
-	# vencedores recentes e jogar na direita, jogador embaixo no centro.
+	# amigos e jogar na direita, jogador embaixo no centro.
 	var t: float = g.hub_anim
 	var col: Color = UI.CLS_COL.get(fav, GOLD)
 	# ---- esquerda: recompensa do dia (missões) e novidades
@@ -560,8 +551,8 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	for m in list:
 		if m.get("done", false):
 			feitas += 1
-	var total := maxi(1, list.size())
-	UI.text(g, "%d / %d" % [feitas, list.size()], Vector2(rr.position.x + 12, rr.position.y + 46), 15, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 24, true)
+	var total := list.size() if list.size() > 0 else 3
+	UI.text(g, "%d / %d" % [feitas, total], Vector2(rr.position.x + 12, rr.position.y + 46), 15, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 24, true)
 	for k in range(total):
 		var seg := Rect2(rr.position.x + 12 + k * ((rr.size.x - 24) / total), rr.position.y + 56, (rr.size.x - 24) / total - 4, 12)
 		g.draw_rect(seg, GOLD if k < feitas else Color(0.10, 0.12, 0.24))
@@ -569,13 +560,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	var now := Time.get_datetime_dict_from_system()
 	var left := (23 - int(now["hour"])) * 60 + (59 - int(now["minute"]))
 	UI.text(g, "novas missões em %dh%02d" % [left / 60, left % 60], Vector2(rr.position.x + 12, rr.position.y + 90), 10, Color(0.78, 0.80, 0.92))
-	var nr := novidades_rect()
-	painel_lobby(g, nr, str(lobby().get("novidades_titulo", "NOVIDADES")))
-	var nov: Dictionary = lobby().get("novidade", {})
-	UI.text(g, str(nov.get("chamada", "Ascensão do Ponteiro")), Vector2(nr.position.x + 12, nr.position.y + 52), 16, GOLD, HORIZONTAL_ALIGNMENT_LEFT, nr.size.x - 24, true)
-	g.draw_multiline_string(ThemeDB.fallback_font, Vector2(nr.position.x + 12, nr.position.y + 74),
-		str(nov.get("texto", "Aion em duas formas, sala nova e meta de pontos.")), HORIZONTAL_ALIGNMENT_LEFT, nr.size.x - 24, 11, 4, Color(0.90, 0.90, 0.96))
-	UI.text(g, "ver missões  ›", Vector2(nr.position.x + 12, nr.end.y - 12), 10, Color(0.78, 0.80, 0.92))
+	draw_passe_resumo(g, passe_rect())
 	# ---- centro: herói selecionado grande sobre o fundo forte
 	var pop := SPL.back_out(t / 0.4)
 	var bob := sin(Time.get_ticks_msec() / 450.0) * 3.0
@@ -589,29 +574,11 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 		if not SPL.draw_rework(g, fav, hx, 500.0 + bob, 392.0 * pop):
 			g.draw_spr(fav, "idle", hx, 500.0 + bob, 372.0 * pop, false, Color.WHITE)
 		var dados: Dictionary = g.BAL.get(fav, {})
-		g.draw_rect(Rect2(hx - 150, 84, 300, 50), Color(0.01, 0.03, 0.12, 0.78))
 		UI.text(g, str(dados.get("heroi", fav)).to_upper(), Vector2(hx - 140, 108), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 280.0, true)
 		UI.text(g, str(dados.get("titulo", "")), Vector2(hx - 140, 128), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 280.0)
-	# ---- direita: vencedores recentes (histórico real da conta, sem inventar gente)
-	var vr := vencedores_rect()
-	painel_lobby(g, vr, str(lobby().get("vencedores_titulo", "VENCEDORES RECENTES")))
-	var y := vr.position.y + 38.0
-	var mostrados := 0
-	for h in g.hist:
-		if mostrados >= 3:
-			break
-		if not h.get("win", false):
-			continue
-		var row := Rect2(vr.position.x + 10, y, vr.size.x - 20, 32)
-		g.draw_rect(row, Color(0.35, 0.05, 0.10, 0.75))
-		portrait(g, str(h.get("hero", fav)), Rect2(row.position.x + 4, row.position.y + 3, 26, 26))
-		UI.text(g, "%s venceu" % g.acc_name, Vector2(row.position.x + 38, row.position.y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 46, true)
-		UI.text(g, "%s  ·  %s" % [str(h.get("mode", "")), str(h.get("score", ""))], Vector2(row.position.x + 38, row.position.y + 28), 9, Color(0.85, 0.82, 0.72))
-		y += 36.0
-		mostrados += 1
-	if mostrados == 0:
-		UI.text(g, "Sua primeira vitória", Vector2(vr.position.x + 12, y + 16), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, vr.size.x - 24, true)
-		UI.text(g, "aparece aqui.", Vector2(vr.position.x + 12, y + 34), 11, Color(0.82, 0.84, 0.94))
+	# ---- direita: amigos da conta, sem inventar gente online
+	var ar := amigos_rect()
+	draw_amigos_resumo(g, ar)
 	# ---- direita embaixo: jogar contra bots, modo, dificuldade e fila
 	var c0 := card_rect(0)
 	para(g, c0, Color(0.016, 0.06, 0.20, 0.96), Color(0.91, 0.75, 0.42))
@@ -621,87 +588,102 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 12)
 	pill(g, mode_rect(2), "ASCENSÃO", g.mode == "ffa", mp, 9)
 	if g.mode == "ffa":
-		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
-		for i in range(sizes.size()):
-			pill(g, size_rect(i), str(sizes[i] / 2 if g.ffa_duplas else sizes[i]), g.ffa_n == sizes[i], mp, 11)
-		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 9)
-		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 9)
+		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 10)
+		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 10)
 	for i in range(3):
 		pill(g, diff_rect(i), g.DIFF_NAMES[i], g.diff == i, mp, 11)
 	big_button(g, play_rect(), "JOGAR CONTRA BOTS", mp, true, 17)
 	var c1 := card_rect(1)
 	para(g, c1, Color(0.016, 0.045, 0.14, 0.94), Color(0.91, 0.75, 0.42, 0.55))
-	UI.text(g, "CONTRA JOGADORES", Vector2(700, 518), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "CONTRA JOGADORES", Vector2(700, 408), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 11)
 	big_button(g, pvp_rect(1), "ENTRAR", mp, g.pvp_available, 11)
 	# ---- embaixo no centro: cartão do jogador (clique abre o perfil)
 	var jr := jogador_rect()
-	g.draw_rect(jr, Color(0.02, 0.08, 0.34, 0.95))
+	g.draw_rect(jr, Color(0.02, 0.08, 0.34, 0.72))
 	g.draw_rect(jr, GOLD if jr.has_point(mp) else Color(GOLD, 0.55), false, 2.0)
 	var eq: Dictionary = g.prof.get("equip", {})
-	UI.avatar_moldura(g, str(eq.get("icone", "")), fav, Rect2(jr.position.x + 10, jr.position.y + 9, 44, 44), str(eq.get("moldura", "")))
+	UI.avatar_moldura(g, str(eq.get("icone", "")), fav, Rect2(jr.position.x + 8, jr.position.y + 7, 36, 36), str(eq.get("moldura", "")))
 	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
-	UI.text(g, "NÍVEL %d" % lv[0], Vector2(jr.position.x + 64, jr.position.y + 24), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, g.acc_name, Vector2(jr.position.x + 64, jr.position.y + 46), 17, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 220.0, true)
+	UI.text(g, "NÍVEL %d" % lv[0], Vector2(jr.position.x + 54, jr.position.y + 20), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, g.acc_name, Vector2(jr.position.x + 54, jr.position.y + 40), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 220.0, true)
 	if g.acc_title != "":
 		UI.text(g, "<%s>" % g.acc_title, Vector2(jr.end.x - 130, jr.position.y + 24), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 118.0)
 	# ---- canto: lobby e chat da sala quando houver
 	if not g.lan_open:
-		UI.text(g, "Você entrou no lobby", Vector2(24, 560), 11, GOLD)
-		UI.text(g, "O chat abre ao hospedar ou entrar numa sala", Vector2(24, 578), 10, Color(0.78, 0.80, 0.92))
+		UI.text(g, "Chat da sala ao hospedar ou entrar", Vector2(24, 578), 10, Color(0.85, 0.86, 0.94, 0.85))
 
 
-static func draw_rankings(g, fav: String, mp: Vector2) -> void:
-	# Rankings locais honestos: seus heróis e seu histórico. Ranking online
-	# entra quando houver servidor de contas, sem nome inventado na tela.
-	UI.text(g, "RANKINGS", Vector2(40, 112), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Seus melhores heróis e suas vitórias recentes", Vector2(42, 134), 12, Color(0.82, 0.84, 0.94))
-	var L := Rect2(40, 156, 520, 330)
-	painel_lobby(g, L, "HERÓIS MAIS VITORIOSOS")
-	var heroes: Dictionary = g.prof.get("heroes", {})
-	var ordem: Array = g.ORDER.duplicate()
-	ordem.sort_custom(func(a, b):
-		var wa := int(heroes.get(a, {}).get("w", 0))
-		var wb := int(heroes.get(b, {}).get("w", 0))
-		if wa != wb:
-			return wa > wb
-		return int(heroes.get(a, {}).get("g", 0)) > int(heroes.get(b, {}).get("g", 0)))
-	var y := L.position.y + 44.0
-	for i in range(ordem.size()):
-		var c: String = ordem[i]
-		var hd: Dictionary = heroes.get(c, {})
-		var row := Rect2(L.position.x + 12, y, L.size.x - 24, 34)
-		g.draw_rect(row, Color(0.30, 0.05, 0.10, 0.65) if i == 0 else Color(0.04, 0.05, 0.14, 0.75))
-		UI.text(g, str(i + 1), Vector2(row.position.x + 8, row.position.y + 23), 15, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 26.0, true)
-		portrait(g, c, Rect2(row.position.x + 40, row.position.y + 4, 26, 26), int(hd.get("g", 0)) == 0)
-		UI.text(g, str(g.BAL.get(c, {}).get("heroi", c)), Vector2(row.position.x + 74, row.position.y + 22), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 180.0, true)
-		UI.text(g, "%d vitórias" % int(hd.get("w", 0)), Vector2(row.end.x - 190, row.position.y + 22), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 100.0)
-		UI.text(g, pct(hd.get("w", 0), hd.get("g", 0)), Vector2(row.end.x - 80, row.position.y + 22), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, 66.0)
-		y += 38.0
-	var R := Rect2(584, 156, 336, 330)
-	painel_lobby(g, R, "VITÓRIAS RECENTES")
-	var ry := R.position.y + 44.0
-	var n := 0
-	for h in g.hist:
-		if n >= 6:
+static func draw_passe_resumo(g, r: Rect2) -> void:
+	painel_lobby(g, r, str(lobby().get("passe_titulo", "PASSE DA ASCENSÃO")))
+	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
+	UI.text(g, "Nível %d" % int(lv[0]), Vector2(r.position.x + 12, r.position.y + 48), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%d / %d XP" % [int(lv[1]), int(lv[2])], Vector2(r.end.x - 92, r.position.y + 48), 10, Color(0.88, 0.89, 0.96), HORIZONTAL_ALIGNMENT_RIGHT, 80.0)
+	var bar := Rect2(r.position.x + 12, r.position.y + 58, r.size.x - 24, 7)
+	g.draw_rect(bar, Color(0.10, 0.12, 0.24, 0.85))
+	g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(lv[1]) / float(maxi(1, int(lv[2]))), 0.0, 1.0), bar.size.y)), GOLD)
+
+
+static func draw_amigos_resumo(g, r: Rect2) -> void:
+	painel_lobby(g, r, str(lobby().get("amigos_titulo", "AMIGOS")))
+	var total := AMIGOS.friends(g).size()
+	var texto := "Nenhum amigo ainda" if total == 0 else ("%d amigo" % total if total == 1 else "%d amigos" % total)
+	UI.text(g, texto, Vector2(r.position.x + 12, r.position.y + 44), 11, Color(0.88, 0.89, 0.96))
+	UI.text(g, "ver  ›", Vector2(r.end.x - 52, r.position.y + 44), 10, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 40.0)
+
+
+static func draw_amigos_panel(g, r: Rect2, maximo: int) -> void:
+	painel_lobby(g, r, str(lobby().get("amigos_titulo", "AMIGOS")))
+	var amigos: Dictionary = AMIGOS.friends(g)
+	var nomes: Array = amigos.keys()
+	nomes.sort()
+	var y := r.position.y + 42.0
+	if nomes.is_empty():
+		UI.text(g, "Nenhum amigo nesta conta ainda.", Vector2(r.position.x + 12, y + 8), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 24, true)
+		UI.text(g, "Sem servidor online por enquanto.", Vector2(r.position.x + 12, y + 28), 10, Color(0.82, 0.84, 0.94))
+		UI.text(g, "Hospede uma sala para jogar junto.", Vector2(r.position.x + 12, y + 46), 10, Color(0.82, 0.84, 0.94))
+		return
+	var mostrados := 0
+	for nome in nomes:
+		if mostrados >= maximo:
 			break
-		if not h.get("win", false):
-			continue
-		portrait(g, str(h.get("hero", fav)), Rect2(R.position.x + 14, ry, 30, 30))
-		UI.text(g, "%s  ·  %s" % [str(h.get("mode", "")), str(h.get("score", ""))], Vector2(R.position.x + 54, ry + 20), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 200.0, true)
-		ry += 40.0
-		n += 1
-	if n == 0:
-		UI.text(g, "Nenhuma vitória ainda.", Vector2(R.position.x + 14, ry + 18), 12, Color(0.85, 0.86, 0.94))
-		UI.text(g, "Jogue uma partida para estrear aqui.", Vector2(R.position.x + 14, ry + 38), 11, Color(0.78, 0.80, 0.92))
-	big_button(g, Rect2(620, 500, 220, 44), "CONQUISTAS", mp, true, 15)
+		var info: Dictionary = amigos.get(nome, {})
+		var eh_bot: bool = bool(info.get("bot", false))
+		var st: Array = AMIGOS.status(g, str(nome))
+		var online_real: bool = bool(st[0]) and not eh_bot
+		var status_texto := "Visitante bot" if eh_bot else str(st[1])
+		var row := Rect2(r.position.x + 10, y, r.size.x - 20, 30)
+		g.draw_rect(row, Color(0.04, 0.08, 0.20, 0.78))
+		g.draw_circle(Vector2(row.position.x + 14, row.get_center().y), 5.0, Color(0.35, 0.90, 0.50) if online_real else Color(0.45, 0.48, 0.58))
+		UI.text(g, str(nome), Vector2(row.position.x + 28, row.position.y + 14), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 36, true)
+		UI.text(g, status_texto, Vector2(row.position.x + 28, row.position.y + 26), 9, Color(0.82, 0.84, 0.94))
+		y += 34.0
+		mostrados += 1
+	if nomes.size() > mostrados:
+		UI.text(g, "e mais %d na sua lista" % (nomes.size() - mostrados), Vector2(r.position.x + 12, r.end.y - 10), 9, Color(0.82, 0.84, 0.94))
 
+
+static func draw_passe_panel(g, r: Rect2) -> void:
+	painel_lobby(g, r, str(lobby().get("passe_titulo", "PASSE DA ASCENSÃO")))
+	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
+	var nivel := int(lv[0])
+	var xp := int(lv[1])
+	var meta := maxi(1, int(lv[2]))
+	UI.text(g, "Nível %d" % nivel, Vector2(r.position.x + 12, r.position.y + 58), 22, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%d / %d XP para o nível %d" % [xp, meta, nivel + 1], Vector2(r.position.x + 12, r.position.y + 80), 11, Color(0.88, 0.89, 0.96))
+	var bar := Rect2(r.position.x + 12, r.position.y + 92, r.size.x - 24, 12)
+	g.draw_rect(bar, Color(0.10, 0.12, 0.24))
+	g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(xp) / float(meta), 0.0, 1.0), bar.size.y)), GOLD)
+	g.draw_rect(bar, Color(GOLD, 0.55), false, 1.0)
+	UI.text(g, "Missões do dia alimentam o passe.", Vector2(r.position.x + 12, r.position.y + 128), 10, Color(0.82, 0.84, 0.94))
 
 
 static func draw_missions_tab(g, mp: Vector2) -> void:
 	UI.text(g, "MISSÕES", Vector2(40, 112), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Complete jogando e ganhe XP e ouro", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))
-	draw_missions(g, Rect2(240, 150, 480, 330))
+	UI.text(g, "Missões, passe e amigos da sua conta", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))
+	draw_missions(g, Rect2(40, 150, 460, 330))
+	draw_passe_panel(g, Rect2(524, 150, 396, 155))
+	draw_amigos_panel(g, Rect2(524, 321, 396, 159), 3)
 	big_button(g, Rect2(620, 500, 220, 44), "CONQUISTAS", mp, true, 15)
 
 
@@ -932,7 +914,7 @@ static func hero_names(g) -> Dictionary:
 	return out
 
 
-const FILTERS := [["todas", "TODAS"], ["obtidas", "OBTIDAS"], ["faltam", "NÃO OBTIDAS"], ["favoritas", "★ FAVORITAS"]]
+const FILTERS := [["todas", "TODAS"], ["obtidas", "OBTIDAS"], ["faltam", "NÃO OBTIDAS"], ["favoritas", "FAVORITAS"]]
 const ACH_ROWS := 7
 
 static func hero_rect(i: int) -> Rect2:
@@ -1095,7 +1077,7 @@ static func draw_achievements(g, mp: Vector2) -> void:
 	UI.panel_bg(g, L)
 	UI.deco_frame(g, L)
 	UI.text(g, "SEUS TÍTULOS", Vector2(36, 118), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "clique para usar  ·  aparece em cima do seu personagem  ·  ★ favoritos primeiro", Vector2(36, 136), 9, Color(0.7, 0.72, 0.85))
+	UI.text(g, "clique para usar  ·  aparece em cima do seu personagem  ·  favoritos primeiro", Vector2(36, 136), 9, Color(0.7, 0.72, 0.85))
 	var list: Array = title_list(g)
 	g.title_scroll = clampi(g.title_scroll, 0, maxi(0, int((list.size() + 1) / 2) - TITLE_ROWS))
 	for i in range(g.title_scroll * 2, mini(list.size(), g.title_scroll * 2 + TITLE_ROWS * 2)):
@@ -1143,12 +1125,12 @@ static func draw_achievements(g, mp: Vector2) -> void:
 	var shown := ach_list(g)
 	g.ach_scroll = clampi(g.ach_scroll, 0, maxi(0, int((shown.size() + 1) / 2) - ACH_ROWS))
 	if shown.is_empty():
-		var empty_msg: String = {"favoritas": "Nenhuma favorita ainda. Clique na ☆ de uma conquista para favoritar.", "obtidas": "Nenhuma conquista obtida ainda.", "faltam": "Você já tem todas!"}.get(g.ach_filter, "")
+		var empty_msg: String = {"favoritas": "Nenhuma favorita ainda. Clique na estrela de uma conquista para favoritar.", "obtidas": "Nenhuma conquista obtida ainda.", "faltam": "Você já tem todas!"}.get(g.ach_filter, "")
 		if (g.le_search != null and g.le_search.text.strip_edges() != "") or g.ach_hero != "":
 			empty_msg = "Nenhuma conquista encontrada."
 		UI.text(g, empty_msg, Vector2(480, 236), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 446.0)
 	if shown.size() > ACH_ROWS * 2:
-		UI.text(g, "role o mouse aqui para ver todas (%d/%d)  ·  ☆ favorita" % [mini(shown.size(), (g.ach_scroll + ACH_ROWS) * 2), shown.size()], Vector2(482, 572), 9, Color(0.6, 0.62, 0.75))
+		UI.text(g, "role o mouse aqui para ver todas (%d/%d)  ·  estrela favorita" % [mini(shown.size(), (g.ach_scroll + ACH_ROWS) * 2), shown.size()], Vector2(482, 572), 9, Color(0.6, 0.62, 0.75))
 	for k in range(ACH_ROWS * 2):
 		var i: int = g.ach_scroll * 2 + k
 		if i >= shown.size():

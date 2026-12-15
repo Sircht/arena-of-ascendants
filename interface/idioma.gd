@@ -118,7 +118,7 @@ static var _rn2: RegEx = null
 
 static func _re_num() -> RegEx:
 	if _rn1 == null:
-		_rn1 = RegEx.create_from_string("^((?:[✓★✦◆]\\s*)?[^\\s]*\\d[^\\s]*:?\\s+)(.+)$")
+		_rn1 = RegEx.create_from_string("^([^\\s]*\\d[^\\s]*:?\\s+)(.+)$")
 	return _rn1
 
 
@@ -240,7 +240,7 @@ static func _traduzir(s: String, fundo: int) -> String:
 					mudou = true
 			if mudou:
 				return sep.join(partes)
-	# número na frente ou no fim ("+10% Dano", "✓ 2: ...", "Vida 120"): traduz o resto
+	# número na frente ou no fim ("+10% Dano", "2: ...", "Vida 120"): traduz o resto
 	var rn := _re_num().search(s)
 	if rn != null:
 		var resto := _traduzir(rn.get_string(2), fundo + 1)

@@ -30,6 +30,9 @@ const ANIMS := {
 	# Aion provisório: arte da seleção em todas as animações até o modelo 3D entrar
 	"aion": {"b": [["selecao"], 0.5], "q": [["selecao"], 0.5], "e": [["selecao"], 0.5],
 		"r": [["selecao"], 0.9], "s": [["selecao"], 0.4]},
+	# Atlas: modelo 3D procedural na partida, galeria usa a arte da selecao
+	"atlas": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7],
+		"r": [["selecao"], 1.4], "s": [["selecao"], 0.5]},
 }
 const HURT := {}   # sequência de dano própria (sem entrada, usa o "hurt" do herois.gd)
 const FALL := {}   # sequência de queda própria (sem entrada, usa o "down" do herois.gd)
@@ -490,7 +493,8 @@ static func draw_geral(g, cls: String, col: Color, data: Dictionary, f) -> void:
 	var raw := ["%d" % int(data.get("vida", g.CLS[cls]["hp"])), "%d" % int(data.get("forca", 0)), "%d" % int(data.get("poder_magico", 0)), "%d/%d" % [int(data.get("defesa_fisica", 0)), int(data.get("resistencia_magica", 0))]]
 	for i in range(sv.size()):
 		var yy := 306.0 + i * 22.0
-		UI.text(g, sv[i][0], Vector2(592, yy + 10), 9, Color(0.8, 0.82, 0.92))
+		UI.simbolo(g, str(sv[i][2]), Vector2(598, yy + 6), 14.0)
+		UI.text(g, sv[i][0], Vector2(610, yy + 10), 9, Color(0.8, 0.82, 0.92))
 		var bar := Rect2(668, yy + 2, 200, 9)
 		g.draw_rect(bar, Color(0.12, 0.13, 0.2))
 		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(sv[i][1]), bar.size.y)), col.lightened(0.15))

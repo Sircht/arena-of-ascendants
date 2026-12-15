@@ -104,8 +104,6 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 		m.set_meta("ves_alvo", null)
 		t.ves_marcado_t = 0.0
 		g.sfx.play("ves_marca_mata")
-		if m == g.P[0]:
-			g.fx.banner("DASH PRONTO", COL, 22, 0.8, 160.0)
 
 
 # acerta todo inimigo dentro do cone (arc > 0) ou do círculo (arc = 0) em volta de (x, y)

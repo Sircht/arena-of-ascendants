@@ -370,7 +370,9 @@ static func draw_salas(g, mp: Vector2) -> void:
 		g.draw_rect(r, GOLD if hover else Color(0.4, 0.34, 0.26), false, 1.0)
 		var c := Color(0.95, 0.92, 0.85) if ok else DIM
 		var yy := r.position.y + 20
-		UI.text(g, ("🔒 " if bool(s.get("tem_senha", false)) else "") + str(s["n"]), Vector2(r.position.x + 10, yy), 14, c, HORIZONTAL_ALIGNMENT_LEFT, 250, true)
+		if bool(s.get("tem_senha", false)):
+			UI.simbolo(g, "cadeado", Vector2(r.position.x + 16, yy - 5), 15.0)
+		UI.text(g, str(s["n"]), Vector2(r.position.x + (28 if bool(s.get("tem_senha", false)) else 10), yy), 14, c, HORIZONTAL_ALIGNMENT_LEFT, 250, true)
 		UI.text(g, str(s.get("codigo", "")), Vector2(r.position.x + 268, yy), 12, GOLD if ok else DIM, HORIZONTAL_ALIGNMENT_LEFT, 80, true)
 		UI.text(g, nome_modo(str(s["modo"])), Vector2(r.position.x + 356, yy), 12, c, HORIZONTAL_ALIGNMENT_LEFT, 130, true)
 		UI.text(g, str(s["mapa"]).capitalize(), Vector2(r.position.x + 494, yy), 12, c, HORIZONTAL_ALIGNMENT_LEFT, 130, true)
@@ -423,7 +425,7 @@ static func draw_room(g, mp: Vector2) -> void:
 	# pronto e começar, começar só com todos prontos
 	var me := my_id(g)
 	var meu_pronto: bool = bool(net.players.get(me, {}).get("pronto", false))
-	g.UIH.big_button(g, ready_btn(), "PRONTO ✓" if meu_pronto else "DAR PRONTO", mp, true, 16)
+	g.UIH.big_button(g, ready_btn(), "PRONTO" if meu_pronto else "DAR PRONTO", mp, true, 16)
 	var motivo: String = net.can_start()
 	if dono:
 		g.UIH.big_button(g, start_btn(), "REVANCHE" if net.partidas_na_sala > 0 else "COMEÇAR", mp, motivo == "", 16)
@@ -459,7 +461,7 @@ static func draw_eventos_cores(g, mp: Vector2) -> void:
 			g.draw_rect(r, Color(cor, 0.35) if outra else cor)
 			g.draw_rect(r, Color.WHITE if escolhida else (GOLD if r.has_point(mp_op) and not outra else Color(0, 0, 0, 0.6)), false, 2.0 if escolhida else 1.0)
 			if escolhida:
-				UI.text(g, "✓", Vector2(r.position.x, r.position.y + 14), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+				UI.simbolo(g, "check", r.get_center(), 14.0)
 		UI.text(g, "TIME " + SALA.nome_cor_time(cfg, team).to_upper(), Vector2(P.position.x + 16, P.position.y + 416 + team * 38), 9, SALA.cor_time(cfg, team))
 
 
@@ -545,7 +547,7 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	g.draw_rect(pr, Color(0.08, 0.1, 0.18, 0.95))
 	g.draw_rect(pr, GOLD if pr.has_point(mp_op) else Color(0.35, 0.32, 0.4), false, 1.0)
 	UI.text(g, "PRESET: " + SALA.rotulo_preset(str(cfg.get("preset", "padrao"))), Vector2(pr.position.x + 10, pr.get_center().y + 4), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 36, true)
-	UI.text(g, "▾", Vector2(pr.end.x - 24, pr.get_center().y + 4), 12, GOLD)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(pr.end.x - 22, pr.get_center().y - 4), Vector2(pr.end.x - 10, pr.get_center().y - 4), Vector2(pr.end.x - 16, pr.get_center().y + 5)]), GOLD)
 	# meta de pontos com slider (só o dono muda)
 	var meta_atual := int(cfg.get("meta_pontos", 1300))
 	UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
@@ -639,7 +641,8 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 		var ordem: Array = g.ORDER if g.get("ORDER") is Array else []
 		var cls_bot := str(ordem[vaga % ordem.size()]) if not ordem.is_empty() else ""
 		draw_arte_cartao(g, arte, cls_bot, exibir)
-		UI.text(g, "🤖 " + str(v.get("nome_bot", "Bot")), Vector2(rodape.position.x + 8, rodape.position.y + 17), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
+		UI.simbolo(g, "robo", Vector2(rodape.position.x + 14, rodape.position.y + 12), 16.0)
+		UI.text(g, str(v.get("nome_bot", "Bot")), Vector2(rodape.position.x + 26, rodape.position.y + 17), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 34, true)
 		UI.text(g, "Bot · pronto", Vector2(rodape.position.x + 8, rodape.position.y + 29), 10, VERDE)
 		if dono:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
@@ -660,7 +663,7 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 	var nome := ("[" + guild + "] " if guild != "" else "") + str(jog.get("n", "?")) + (" (você)" if peer == me else "")
 	UI.text(g, nome, Vector2(rodape.position.x + 8, rodape.position.y + 17), 13, cor_time.lerp(Color.WHITE, 0.35), HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	var pronto: bool = bool(jog.get("pronto", false))
-	UI.text(g, ("✓ PRONTO" if pronto else "aguardando pronto") + "  ·  nv %d" % int(jog.get("lv", 1)) + (("  ·  <%s>" % str(jog["title"])) if str(jog.get("title", "")) != "" else ""),
+	UI.text(g, ("PRONTO" if pronto else "aguardando pronto") + "  ·  nv %d" % int(jog.get("lv", 1)) + (("  ·  <%s>" % str(jog["title"])) if str(jog.get("title", "")) != "" else ""),
 		Vector2(rodape.position.x + 8, rodape.position.y + 29), 10, VERDE if pronto else Color(1, 0.75, 0.45), HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	if dono and peer != 1:
 		var bw3 := (r.size.x - 18) * 0.5

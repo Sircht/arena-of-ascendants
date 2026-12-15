@@ -7,7 +7,7 @@ const STEP := 1.0 / 30.0
 const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
 	"raio_carregado", "arco", "arco_final", "empurrao", "empurrao_final", "avanco", "atraso", "atordoa", "armadura",
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
-	"duracao", "carga_max", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
+	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
@@ -17,10 +17,11 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
 	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
 	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca",
-	"avanco_ponteiro", "combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
-	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "tick_ponteiro", "dano_tick_ponteiro",
+	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
+	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
-	"tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
+	"placas_max", "placas_tempo", "placas_reducao", "raio_bloco", "espacamento",
+	"velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -76,10 +77,12 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_reroll_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_projeteis.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_skills_formulas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_movimento.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_velocidades.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_previsao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_login.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_tela_login.gd").rodar(sim))
@@ -119,16 +122,19 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_versus_fim.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_sala_personalizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_atlas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_avisos.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_marca_vesper.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_hud.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_cursor_mira.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_status_personagem.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_cores_leitura.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_lyra_feedback.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_padronizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_hub_lobby.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion_hud_melee.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selo_arcano.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_musica_epica.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -536,8 +542,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-16":
-		problems.append("Rede: VERSION deveria ser aoa-lan-16 (sala por cor e status no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-17":
+		problems.append("Rede: VERSION deveria ser aoa-lan-17 (Atlas jogavel, placas no snapshot)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

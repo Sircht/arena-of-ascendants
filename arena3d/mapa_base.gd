@@ -349,8 +349,8 @@ func atualizar_fade(pos: Vector2, dt: float) -> void:
 		var dentro: bool = r.grow(1.2).has_point(pos)
 		var na_frente: bool = r.end.y > pos.y + 0.8 and pos.y > r.position.y - 7.0 \
 			and pos.x > r.position.x - 2.0 and pos.x < r.end.x + 2.0
-		var alvo := 0.16 if (dentro or na_frente) else 1.0
-		var alfa: float = lerpf(float(f["alfa"]), alvo, minf(1.0, dt * 7.0))
+		var alvo := 0.35 if (dentro or na_frente) else 1.0  # parcial, igual fade_parede do kit
+		var alfa: float = lerpf(float(f["alfa"]), alvo, minf(1.0, dt * 5.0))
 		f["alfa"] = alfa
 		(f["mat"] as StandardMaterial3D).albedo_color.a = alfa
 		if f.has("zona_mat"):
@@ -936,9 +936,9 @@ func _caixa(tam: Vector3, pos: Vector3, kind: String, rect: Variant = null) -> M
 	mi.mesh = bm
 	if rect != null:
 		var m := _mat(kind).duplicate() as StandardMaterial3D
-		# fade com dither opaco: alfa translucido quebra ordenacao e sombra.
-		# Fade e so visual, quem decide visao e o host por linha de visao.
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_HASH
+		# fade parcial translúcido (35%): estrutura continua legível, sem caixa preta
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 		mi.material_override = m
 		var entrada := {"mat": m, "rect": rect, "alfa": 1.0}
 		if m.next_pass != null:

@@ -52,18 +52,16 @@ static func pontos_tracer(pos: Vector2, vel: Vector2, comprimento: float, snap_p
 	return [cauda, meio, pos]
 
 
-# Estado legivel da ult para o HUD: barra de carga, recarga e texto curto.
+# Estado da ult para o HUD, sem texto e sem barra: o icone mostra carga em
+# porcentagem e segundos, e pronta vira brilho, anel dourado e som curto.
 static func estado_ult(carga: float, recarga: float, recarga_total: float) -> Dictionary:
 	var carga_k := clampf(carga / 100.0, 0.0, 1.0)
 	if recarga > 0.0:
 		return {"pronta": false, "carga": carga_k,
-			"recarga_k": clampf(1.0 - recarga / maxf(0.1, recarga_total), 0.0, 1.0),
-			"texto": "ULT %.0fs" % ceilf(recarga)}
+			"recarga_k": clampf(1.0 - recarga / maxf(0.1, recarga_total), 0.0, 1.0)}
 	if carga >= 100.0:
-		return {"pronta": true, "carga": 1.0, "recarga_k": 1.0,
-			"texto": str(cfg().get("ult_pronta_texto", "ULT PRONTA"))}
-	return {"pronta": false, "carga": carga_k, "recarga_k": 1.0,
-		"texto": "ULT %d%%" % int(floorf(carga_k * 100.0))}
+		return {"pronta": true, "carga": 1.0, "recarga_k": 1.0}
+	return {"pronta": false, "carga": carga_k, "recarga_k": 1.0}
 
 
 static func texto_impacto(tipo: String) -> String:

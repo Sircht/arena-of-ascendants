@@ -96,6 +96,23 @@ static func rodar(g) -> Array:
 	var tela_mp := FileAccess.get_file_as_string("res://main.gd")
 	if not tela_mp.contains("MATCHPOINT") or not tela_mp.contains("fechar_matchpoint"):
 		problemas.append("banner e fechamento de MATCHPOINT fora do main")
+	# texto de pontos vai para a fila compacta acima das skills, nunca banner central
+	var main_txt := FileAccess.get_file_as_string("res://main.gd")
+	if not main_txt.contains('fx.pontos("+%d %s"') or main_txt.contains('fx.banner("+%d %s"'):
+		problemas.append("pontos deveriam usar fx.pontos acima das skills, nao banner central")
+	var fx = load("res://mundo/fx.gd").new()
+	fx.pontos("+100 ELIMINAÇÃO", Color(1, 0.85, 0.3))
+	fx.pontos("+150 OBJETIVO", Color(1, 0.85, 0.3))
+	fx.pontos("+250 ROUND", Color(1, 0.85, 0.3))
+	fx.pontos("+100 ELIMINAÇÃO", Color(1, 0.85, 0.3))
+	if fx.pontos_hud.size() != 3 or not fx.banners.is_empty():
+		problemas.append("fila de pontos deveria ter 3 itens sem banner: %d" % fx.pontos_hud.size())
+	var cfg_hud: Dictionary = fx._cfg_pontos_hud()
+	if float(cfg_hud.get("y_base", 999)) > 510.0:
+		problemas.append("pontos deveriam ficar acima da barra da ult e das skills")
+	fx.update(2.0)
+	if not fx.pontos_hud.is_empty():
+		problemas.append("fila de pontos deveria sumir com fade apos a duracao")
 	var tela := FileAccess.get_file_as_string("res://interface/ui_lan.gd")
 	if not tela.contains("meta_slider_rect") or not tela.contains("META DE PONTOS"):
 		problemas.append("slider da meta fora da tela da sala")

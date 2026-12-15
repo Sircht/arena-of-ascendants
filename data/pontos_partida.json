@@ -11,4 +11,9 @@
   "matchpoint_pct": 90,
   "duracao_alvo_min": 6,
   "rounds_extra_matchpoint": 6
+  ,"hud_pontos": {
+    "_leia": "Texto de pontos (+100 ELIMINACAO) acima das skills do HUD, fila compacta com fade, nunca no meio da tela. y_base e a linha do item mais novo (skills ficam em y 558, barra da ult em 516).",
+    "x_centro": 480, "y_base": 498, "espacamento": 18, "tamanho": 15,
+    "duracao_s": 1.6, "fade_s": 0.5, "subida_px": 10, "maximo_visivel": 3
+  }
 }

@@ -20,7 +20,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: par de orbes sombrios em leque
 static func basic_orbs(g, m) -> void:
-	g.fx.atlas_frente("dk_b", m.x, m.y, m.f, m)  # atlas do projetil, cauda no Nyxar e corpo a frente
+	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "b")
 	m.cd["b"] = S.get("recarga", 0.55)
 	m.lock = 0.2
@@ -30,7 +30,7 @@ static func basic_orbs(g, m) -> void:
 	spec["quantidade"] = int(S.get("quantidade", 1)) + int(g.modv(m, "orbes_extra"))
 	if spec["quantidade"] > 1 and float(spec.get("espalhamento", 0.0)) <= 0.0:
 		spec["espalhamento"] = 14.0
-	g.shoot(m, spec, m.f, {"col": COL, "tex": "orb", "tsize": 30.0, "spin": 1.0, "vfx": "orbe_roxo", "vfx_w": 58.0,
+	g.shoot(m, spec, m.f, {"col": COL,
 		"vfx_hit": {"nm": "explosao_roxa", "w": 96.0, "oy": -10.0, "fps": 22.0}}, "b")
 	g.sfx.play("dk_orbe")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 6, 150.0, 0.25, 2.5, 0.0, m.f, 0.9)

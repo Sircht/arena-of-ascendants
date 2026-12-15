@@ -51,8 +51,12 @@ static func rodar(sim) -> Array:
 					dano_txt = str(r[1])
 			if not dano_txt.contains("= %s" % UI.num(f["bruto"])):
 				problemas.append("Skills: tooltip %s.%s '%s' não mostra o total da fórmula %s" % [cls, tecla, dano_txt, UI.num(f["bruto"])])
-			if not dano_txt.contains(str(S["tipo_dano"])):
-				problemas.append("Skills: tooltip %s.%s sem o tipo %s" % [cls, tecla, S["tipo_dano"]])
+			var tipo_txt: String = {"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(str(S["tipo_dano"]), "")
+			if not dano_txt.contains(tipo_txt) or not dano_txt.contains("[icone:%s]" % str(S["tipo_dano"])):
+				problemas.append("Skills: tooltip %s.%s sem símbolo PNG e tipo %s" % [cls, tecla, tipo_txt])
+			for emoji in ["⚔", "✦", "◆", "♥"]:
+				if dano_txt.contains(emoji):
+					problemas.append("Skills: tooltip %s.%s ainda tem emoji no texto" % [cls, tecla])
 			# dano real igual ao mitigado esperado
 			var hp0: float = b.hp
 			var res: Dictionary = sim.dmg(b, base, a, {"src": tecla, "snd": ""})

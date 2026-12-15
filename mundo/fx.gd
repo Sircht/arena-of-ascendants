@@ -23,6 +23,8 @@ var zoom_t := 0.0
 var focus := Vector2(480, 300)
 var kick_v := Vector2.ZERO
 var banners: Array = []   # avisos centrais pendentes e o da tela, em ordem de chegada
+var pontos_hud: Array = []   # fila compacta de pontos acima das skills (nunca no meio da tela)
+var _pontos_cfg := {}
 var _aviso_atual = null   # o único aviso desenhado agora (fila em data/avisos.json)
 var _aviso_seq := 0
 var _avisos_cfg := {}
@@ -69,11 +71,21 @@ func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float =
 			"col": col if randf() < 0.6 else Color(1, 1, 0.9), "size": 2.0, "grav": 0.0, "streak": true})
 
 
-# explosão em pixel: quadradinhos em 3 tons (branco no centro, cor, cor escura) + clarão
+# partículas redondas de energia (glow + núcleo), sem quadradinho pixel
+func burst_redondo(x: float, y: float, col: Color, n: int = 12, spd: float = 220.0, life: float = 0.34, size: float = 3.4) -> void:
+	_r("burst_redondo", [x, y, col, n, spd, life, size])
+	for i in range(n):
+		var a := randf() * TAU
+		var v := spd * randf_range(0.25, 1.0)
+		parts.append({"x": x, "y": y, "vx": cos(a) * v, "vy": sin(a) * v, "t": 0.0,
+			"life": life * randf_range(0.6, 1.0), "col": col, "size": size * randf_range(0.65, 1.3), "grav": 0.0, "redondo": true})
+
+
+# nome antigo mantido para quem já chama; o desenho agora é esfera de energia
 func pixel_burst(x: float, y: float, col: Color, n: int = 14, spd: float = 240.0) -> void:
-	burst(x, y, Color(1, 1, 0.95), maxi(2, n / 4), spd * 0.5, 0.16, 3.0)
-	burst(x, y, col.lightened(0.25), n, spd, 0.32, 3.5)
-	burst(x, y, col.darkened(0.35), maxi(2, n / 2), spd * 0.7, 0.45, 2.5, 160.0)
+	burst_redondo(x, y, Color(1, 1, 0.95), maxi(2, n / 4), spd * 0.5, 0.18, 3.0)
+	burst_redondo(x, y, col.lightened(0.25), n, spd, 0.34, 3.6)
+	burst_redondo(x, y, col.darkened(0.2), maxi(2, n / 2), spd * 0.7, 0.42, 2.8)
 	light(x, y + 10.0, 46.0, col, 0.22)
 
 
@@ -392,6 +404,37 @@ func kick(dir: float, amount: float) -> void:
 	kick_v += Vector2(cos(dir), sin(dir)) * amount
 
 
+# Pontos da partida (+100 ELIMINACAO, +250 ROUND, +150 OBJETIVO): fila compacta
+# acima das skills do HUD, subindo e sumindo com fade. Nunca banner no meio da tela.
+# Posicao, tamanho, tempo e teto da fila em data/pontos_partida.json, bloco hud_pontos.
+func _cfg_pontos_hud() -> Dictionary:
+	if not _pontos_cfg.is_empty():
+		return _pontos_cfg
+	var f := FileAccess.open("res://data/pontos_partida.json", FileAccess.READ)
+	if f != null:
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary and d.get("hud_pontos") is Dictionary:
+			_pontos_cfg = d["hud_pontos"]
+	if _pontos_cfg.is_empty():
+		_pontos_cfg = {"x_centro": 480, "y_base": 498, "espacamento": 18, "tamanho": 15,
+			"duracao_s": 1.6, "fade_s": 0.5, "subida_px": 10, "maximo_visivel": 3}
+	return _pontos_cfg
+
+
+func pontos(texto: String, col: Color) -> void:
+	_r("pontos", [texto, col])
+	var cfg := _cfg_pontos_hud()
+	# mesmo texto ainda vivo: renova o tempo em vez de empilhar repetido
+	for item in pontos_hud:
+		if item["s"] == texto:
+			item["t"] = 0.0
+			return
+	pontos_hud.append({"s": texto, "col": col, "t": 0.0,
+		"life": float(cfg.get("duracao_s", 1.6))})
+	while pontos_hud.size() > int(cfg.get("maximo_visivel", 3)):
+		pontos_hud.pop_front()
+
+
 # Texto grande no centro da tela que entra com "pop".
 # Fila única: um aviso por vez, o próximo espera o atual sair (nada sobrepõe).
 # Prioridade, duração e espera máxima de cada categoria ficam em data/avisos.json.
@@ -552,6 +595,9 @@ func update(dt: float) -> void:
 			_aviso_atual = null
 	if _aviso_atual == null:
 		_promover_aviso()
+	for item in pontos_hud:
+		item["t"] = float(item["t"]) + dt
+	pontos_hud = pontos_hud.filter(func(item): return float(item["t"]) < float(item["life"]))
 	for p in parts:
 		p["t"] += dt
 		p["x"] += p["vx"] * dt
@@ -664,9 +710,11 @@ func draw_over(ci: CanvasItem) -> void:
 			var v := Vector2(p["vx"], p["vy"]) * 0.03
 			ci.draw_line(Vector2(p["x"], p["y"]) - v, Vector2(p["x"], p["y"]), c, 2.0)
 		else:
-			# partícula em pixel: quadradinho alinhado à grade de 2 px
-			var sz: float = maxf(2.0, roundf(p["size"] * k * 0.5) * 2.0)
-			ci.draw_rect(Rect2((Vector2(p["x"], p["y"]) / 2.0).floor() * 2.0 - Vector2(sz, sz) * 0.5, Vector2(sz, sz)), c)
+			# esfera de energia: glow translúcido, corpo colorido e núcleo claro
+			var rr: float = maxf(1.2, float(p["size"]) * (0.45 + 0.55 * k))
+			ci.draw_circle(Vector2(p["x"], p["y"]), rr * 2.0, Color(c.r, c.g, c.b, c.a * 0.16))
+			ci.draw_circle(Vector2(p["x"], p["y"]), rr, c)
+			ci.draw_circle(Vector2(p["x"], p["y"]) - Vector2(rr * 0.25, rr * 0.3), rr * 0.42, Color(1, 1, 1, c.a * 0.9))
 
 
 func draw_banners(ci: CanvasItem) -> void:
@@ -683,3 +731,23 @@ func draw_banners(ci: CanvasItem) -> void:
 		var texto := IDIOMA.t(b["s"])
 		ci.draw_string_outline(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, maxi(3, sz / 6), Color(0, 0, 0, 0.9 * a))
 		ci.draw_string(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)
+	# fila compacta de pontos acima das skills: o mais novo embaixo, os antigos sobem
+	var pcfg := _cfg_pontos_hud()
+	var fade := maxf(0.01, float(pcfg.get("fade_s", 0.5)))
+	for i in range(pontos_hud.size()):
+		var item: Dictionary = pontos_hud[i]
+		var idade: float = float(item["t"])
+		var restante: float = float(item["life"]) - idade
+		var alpha := clampf(minf(idade / 0.12, restante / fade), 0.0, 1.0)
+		var linha := pontos_hud.size() - 1 - i
+		var y := float(pcfg.get("y_base", 498)) - float(linha) * float(pcfg.get("espacamento", 18)) \
+			- float(pcfg.get("subida_px", 10)) * clampf(idade / float(item["life"]), 0.0, 1.0)
+		var cor: Color = item["col"]
+		cor.a = alpha
+		var texto_p := IDIOMA.t(str(item["s"]))
+		var larg := 360.0
+		var pos_p := Vector2(float(pcfg.get("x_centro", 480)) - larg * 0.5, y)
+		ci.draw_string_outline(f, pos_p, texto_p, HORIZONTAL_ALIGNMENT_CENTER, larg,
+			int(pcfg.get("tamanho", 15)), 4, Color(0, 0, 0, 0.85 * alpha))
+		ci.draw_string(f, pos_p, texto_p, HORIZONTAL_ALIGNMENT_CENTER, larg,
+			int(pcfg.get("tamanho", 15)), cor)

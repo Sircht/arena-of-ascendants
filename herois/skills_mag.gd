@@ -18,7 +18,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: estilhaço rápido (1 acúmulo de Frio)
 static func basic_shard(g, m) -> void:
-	g.fx.atlas_frente("mag_b", m.x, m.y, m.f, m)  # atlas do projetil, cauda no cajado e corpo a frente
+	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "b")
 	m.cd["b"] = S.get("recarga", 0.38)
 	m.lock = 0.12
@@ -34,7 +34,7 @@ static func basic_shard(g, m) -> void:
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)
 static func q_lance(g, m) -> void:
-	g.fx.atlas_frente("mag_q", m.x, m.y, m.f, m)  # atlas do projetil, cauda no cajado e corpo a frente
+	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.0)
 	m.lock = 0.4

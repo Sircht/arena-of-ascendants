@@ -1,5 +1,5 @@
 extends SceneTree
-# Prints do lobby do hub: Jogar, Personagens, Rankings, Vestuario e Loja, com quadros para o GIF das abas.
+# Prints do lobby do hub: Jogar, Personagens, Missoes, Colecao e Loja, com quadros para o GIF das abas.
 # Uso: XDG_DATA_HOME=/tmp/fh xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_fundo_hub.gd -- <pasta>
 var g
 var out := "/tmp/fundo_hub"
@@ -28,15 +28,17 @@ func _rodar() -> void:
 		await process_frame
 	g.settings["idioma"] = "pt"
 	g.UI.IDIOMA.definir("pt")
-	g.acc_name = "BetaTeste"
+	g.acc_name = "Saint"
+	g.acc_title = "Pioneiro da Ascensão"
+	g.is_adm = true
 	g.f_name = "BetaTeste"
-	g.my_cls = "war"
+	g.my_cls = "aion"
 	g.refresh_profile()
 	g.go_hub()
 	g.pause_open = false
 	g.hub_msg = ""
 	g.hub_msg_t = 0.0
-	for aba in ["jogar", "herois", "rankings", "colecao", "loja"]:
+	for aba in ["jogar", "herois", "missoes", "colecao", "loja"]:
 		g.hub_tab = aba
 		g.hub_anim = 1.0
 		await _print("hub_" + aba)

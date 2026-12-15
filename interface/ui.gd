@@ -8,15 +8,16 @@ const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao", "forma"]   # açõe
 const CTRL := preload("res://nucleo/controles.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de equipe no nome
 const IDIOMA := preload("res://interface/idioma.gd")
-const STATUS := preload("res://interface/status_personagem.gd")   # tradução (português / inglês)
+const STATUS := preload("res://interface/status_personagem.gd")
+const CORES := preload("res://interface/cores_leitura.gd")   # verde voce, azul aliado, vermelho inimigo   # tradução (português / inglês)
 
 
 # nome da tecla escolhida pelo jogador (ou do botão do controle, se estiver jogando com ele)
 static func key_name(g, idx: int) -> String:
 	var n := CTRL.curto(g.settings, KEY_ACTS[idx])
 	return KEYS[idx] if n == "—" else n
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -25,6 +26,28 @@ static func text(g, s: String, pos: Vector2, size: int, col: Color, align: Horiz
 	if outline:
 		g.draw_string_outline(f, pos, s, align, w, size, maxi(2, size / 4), Color(0, 0, 0, 0.9))
 	g.draw_string(f, pos, s, align, w, size, col)
+
+# Símbolos próprios em PNG transparente, sem emoji no texto. Trocar arquivo/cor em data/simbolos_atributos.json.
+static var _simbolos_cfg: Dictionary = {}
+static var _simbolos_tex: Dictionary = {}
+
+static func simbolos_cfg() -> Dictionary:
+	if _simbolos_cfg.is_empty() and FileAccess.file_exists("res://data/simbolos_atributos.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/simbolos_atributos.json"))
+		if d is Dictionary:
+			_simbolos_cfg = d
+	return _simbolos_cfg
+
+static func simbolo(g, nome: String, centro: Vector2, tamanho: float = 15.0, alpha: float = 1.0) -> void:
+	if not _simbolos_tex.has(nome):
+		var cfg: Dictionary = simbolos_cfg().get("icones", {}).get(nome, {})
+		_simbolos_tex[nome] = load(str(cfg.get("arquivo", ""))) if cfg.has("arquivo") else null
+	var tex: Texture2D = _simbolos_tex.get(nome)
+	if tex != null:
+		g.draw_texture_rect(tex, Rect2(centro - Vector2(tamanho, tamanho) * 0.5, Vector2(tamanho, tamanho)), false, Color(1, 1, 1, alpha))
+
+static func simbolo_token(nome: String) -> String:
+	return "[icone:%s]" % nome
 
 
 # ---------------------------------------------------------------- fontes do jogo
@@ -698,6 +721,10 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	var estado: Dictionary = _slot_estado.get(estado_chave, {})
 	if estado.has("pronto") and not bool(estado["pronto"]) and ready:
 		estado["flash"] = t
+		if idx == 3:
+			var fb = load("res://combate/feedback.gd")
+			g.sfx.play(str(fb.cfg().get("ult_som", "confirm_4")),
+				fb.num("ult_som_volume_db", -8.0), fb.num("ult_som_pitch", 1.25))
 	estado["pronto"] = ready
 	_slot_estado[estado_chave] = estado
 	var flash_dur := maxf(0.05, float(cfg.get("flash_duracao", 0.38)))
@@ -752,7 +779,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_circle(c, rr, Color(1, 1, 1, 0.28 * flash))
 		g.draw_arc(c, rr + 3.0 + (1.0 - flash) * 7.0, 0.0, TAU, 48, Color(1, 1, 1, 0.85 * flash), 3.0, true)
 	if idx == 3 and ready:
-		g.draw_arc(c, rr + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3.0)
+		var fb = load("res://combate/feedback.gd")
+		var pulso := 0.5 + 0.5 * sin(t * 7.0)
+		g.draw_circle(c, rr + 4.0, Color(GOLD.r, GOLD.g, GOLD.b,
+			fb.num("ult_brilho_alpha", 0.16) * (0.6 + 0.4 * pulso)))
+		g.draw_arc(c, rr + fb.num("ult_anel_raio_extra_px", 5.0) + pulso * fb.num("ult_anel_pulso_px", 2.0),
+			0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 + 0.45 * pulso), 3.0, true)
 	g.draw_arc(c, rr + 0.5, 0.0, TAU, 48, cor_moldura, float(cfg.get("espessura_moldura", 3.6)) if ready else 2.4, true)
 	var fs := 13 if compact else 16
 	if secs > 0.0 and idx != 0:
@@ -808,6 +840,8 @@ static func hud_extras(g, m, base: Vector2) -> void:
 	var frac_passiva := 1.0
 	if m.cls == "aion":
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
+	elif m.cls == "atlas":
+		frac_passiva = clampf(float(m.atlas_placas) / maxf(1.0, float(g.sk(m, "b").get("placas_max", 4.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
 	for id in m.cards:
 		var cd: Dictionary = g.card_by_id(id)
@@ -884,26 +918,7 @@ static func hud(g) -> void:
 		slot(g, m, idx, c, raios[j], true)
 		if mp.distance_to(c) < raios[j] + 3.0:
 			tip = idx
-	# recarga da ult legivel: barra larga acima do slot R com carga, recarga e texto
-	var fb = load("res://combate/feedback.gd")
-	var est: Dictionary = fb.estado_ult(m.ult, float(m.cd.get("r", 0.0)),
-		float(g.sk(m, "r").get("recarga", fb.num("ult_recarga_padrao_s", 40.0))))
-	var larg_ult: float = fb.num("ult_barra_largura_px", 92.0)
-	var alt_ult: float = fb.num("ult_barra_altura_px", 7.0)
-	var ult_c: Vector2 = centros[3]
-	var barra := Rect2(ult_c.x - larg_ult * 0.5, ult_c.y - 42.0, larg_ult, alt_ult)
-	var cor_ult: Color = fb.cor("ult_cor", "f5c34b")
-	g.draw_rect(barra.grow(2.0), Color(0.02, 0.03, 0.06, 0.88))
-	g.draw_rect(barra, Color(0.12, 0.13, 0.18, 0.95))
-	g.draw_rect(Rect2(barra.position, Vector2(barra.size.x * float(est["carga"]), barra.size.y)),
-		cor_ult if bool(est["pronta"]) else cor_ult.darkened(0.25))
-	if float(m.cd.get("r", 0.0)) > 0.0:
-		g.draw_rect(Rect2(barra.position, Vector2(barra.size.x * float(est["recarga_k"]), 2.0)),
-			Color(1, 1, 1, 0.9))
-	g.draw_rect(barra, cor_ult if bool(est["pronta"]) else Color(0.45, 0.47, 0.55), false, 1.5)
-	text(g, str(est["texto"]), Vector2(barra.position.x - 20.0, barra.position.y - 5.0), 11,
-		cor_ult if bool(est["pronta"]) else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER,
-		larg_ult + 40.0, true)
+	# ult sem texto e sem barra: pronta e so brilho, anel dourado pulsante e som curto no icone (slot)
 	var extras_x := 654.0
 	if m.cls == "aion":
 		# C troca de forma: icone metade ranged metade melee, recarga do f
@@ -1015,11 +1030,7 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	if anchor.x == INF:
 		anchor = Vector2(f.x, f.y - 78.0)
 	var by: float = anchor.y
-	var col := Color(0.6, 0.85, 1.0) if is_player else (Color(0.6, 1.0, 0.9) if g.is_ally(f) else Color(1.0, 0.6, 0.55))
-	if is_player and g.P.size() > 0 and f == g.P[0]:
-		var ne: Dictionary = g.UIH.UICITY.equipped(g, "nome")
-		if not ne.is_empty():
-			col = g.UIH.UICITY.item_col(ne)
+	var rel := CORES.relacao(g, f, is_player)   # nome sempre pela relacao, sem cor equipada nem cor de time
 	var cfg := nome_cfg()
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
@@ -1030,12 +1041,7 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		ny = by - 15.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
-	var cor := Color.html(str(cfg.get("cor_nome", "ffffff")))
-	if g.mode == "ffa":
-		cor = SALA.cor_equipe(f.team).lerp(Color.WHITE, 0.25)   # nome na cor da equipe
-	# cor equipada do proprio jogador continua valendo fora do formato por cor
-	elif is_player and g.P.size() > 0 and f == g.P[0] and col != Color(0.6, 0.85, 1.0):
-		cor = col.lerp(Color.WHITE, 0.35)
+	var cor := CORES.cor_relacao(rel).lerp(Color.WHITE, 0.12)
 	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
 	g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
@@ -1141,17 +1147,18 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 		S = AION_SK.numeros(g, m, SK_KEYS[idx])
 	var rows: Array = []
 	# dano com a fórmula de verdade: base + escala x atributo = total, com símbolo do tipo
-	# ⚔ físico bate na defesa física, ✦ mágico na resistência mágica, ◆ verdadeiro ignora as duas
+	# físico, mágico e verdadeiro usam símbolo PNG próprio, nunca emoji no texto
 	var H: Dictionary = g.BAL.get(cls, {})
 	var tipo := str(S.get("tipo_dano", ""))
-	var simbolo: String = {"fisico": "⚔", "magico": "✦", "verdadeiro": "◆"}.get(tipo, "")
+	var simbolo: String = simbolo_token(tipo) if tipo in ["fisico", "magico", "verdadeiro"] else ""
+	var tipo_txt: String = {"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(tipo, tipo)
 	var escala_txt := ""
 	var escala_val := 0.0
 	if float(S.get("escala_forca", 0.0)) > 0.0:
-		escala_txt += " + %s%% ⚔" % num(float(S["escala_forca"]) * 100.0)
+		escala_txt += " + %s%% %s" % [num(float(S["escala_forca"]) * 100.0), simbolo_token("fisico")]
 		escala_val += float(S["escala_forca"]) * float(H.get("forca", 0.0))
 	if float(S.get("escala_magia", 0.0)) > 0.0:
-		escala_txt += " + %s%% ✦" % num(float(S["escala_magia"]) * 100.0)
+		escala_txt += " + %s%% %s" % [num(float(S["escala_magia"]) * 100.0), simbolo_token("magico")]
 		escala_val += float(S["escala_magia"]) * float(H.get("poder_magico", 0.0))
 	var base_dano := float(S.get("dano", 0.0))
 	if cls == "aion" and forma == 1 and idx == 2:
@@ -1164,7 +1171,7 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 		base_dano = float(S.get("dano_por_segundo", 0.0))
 	var d := ""
 	if base_dano > 0.0:
-		d = "%s%s = %s %s %s" % [num(base_dano), escala_txt, num(base_dano + escala_val), simbolo, tipo]
+		d = "%s%s = %s %s %s" % [num(base_dano), escala_txt, num(base_dano + escala_val), simbolo, tipo_txt]
 		if cls == "aion" and forma == 1 and idx == 0:
 			d += " · +%s por acerto seguido, até +%s" % [num(S.get("combo_bonus_ponteiro", 14.0)), num(float(S.get("combo_bonus_ponteiro", 14.0)) * float(S.get("combo_max_ponteiro", 4.0)))]
 		if cls == "aion" and forma == 1 and idx == 3:
@@ -1178,7 +1185,7 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 		if float(S.get("bonus_distancia", 0.0)) > 0.0:
 			d += " · +%s de longe" % num(S["bonus_distancia"])
 		if float(S.get("parte_verdadeira", 0.0)) > 0.0:
-			d += " · %s%% ◆ ignora defesa" % num(float(S["parte_verdadeira"]) * 100.0)
+			d += " · %s%% %s ignora defesa" % [num(float(S["parte_verdadeira"]) * 100.0), simbolo_token("verdadeiro")]
 	if d != "":
 		rows.append(["DANO", d])
 	# penetração: quanto da defesa do alvo esta skill atravessa
@@ -1201,7 +1208,7 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 	# cura com fórmula: fração da vida máxima + escala x força
 	if float(S.get("cura", 0.0)) > 0.0:
 		var cura_total: float = float(H.get("vida", 0.0)) * float(S["cura"]) + float(S.get("escala_cura", 0.0)) * float(H.get("forca", 0.0))
-		rows.append(["CURA", "♥ %s%% da vida + %s%% ⚔ = %s" % [num(float(S["cura"]) * 100.0), num(float(S.get("escala_cura", 0.0)) * 100.0), num(cura_total)]])
+		rows.append(["CURA", "%s %s%% da vida + %s%% %s = %s" % [simbolo_token("vida"), num(float(S["cura"]) * 100.0), num(float(S.get("escala_cura", 0.0)) * 100.0), simbolo_token("fisico"), num(cura_total)]])
 	# recarga
 	var rc := ""
 	if idx == 3:
@@ -1248,24 +1255,71 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 	return rows
 
 
-static func rows_height(rows: Array, w: float) -> float:
+static func _linha_tokens(txt: String) -> Array:
+	var out: Array = []
+	var resto := IDIOMA.t(txt)
+	while resto != "":
+		var ini := resto.find("[icone:")
+		if ini < 0:
+			for palavra in resto.split(" ", false):
+				out.append(palavra)
+			break
+		if ini > 0:
+			for palavra in resto.substr(0, ini).split(" ", false):
+				out.append(palavra)
+		var fim := resto.find("]", ini)
+		if fim < 0:
+			out.append(resto.substr(ini))
+			break
+		out.append({"icone": resto.substr(ini + 7, fim - ini - 7)})
+		resto = resto.substr(fim + 1)
+	return out
+
+
+static func _linha_layout(txt: String, largura: float, tamanho: int) -> Array:
 	var f := ThemeDB.fallback_font
+	var linhas: Array = [[]]
+	var x := 0.0
+	var icone_tam := float(simbolos_cfg().get("tamanho_tooltip", 15))
+	for token in _linha_tokens(txt):
+		var tw := icone_tam if token is Dictionary else f.get_string_size(str(token), HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho).x
+		var espaco := 4.0 if x > 0.0 else 0.0
+		if x + espaco + tw > largura and x > 0.0:
+			linhas.append([])
+			x = 0.0
+			espaco = 0.0
+		linhas[-1].append([token, x + espaco, tw])
+		x += espaco + tw
+	return linhas
+
+
+static func rows_height(rows: Array, w: float) -> float:
 	var h := 0.0
 	for r in rows:
-		h += maxf(20.0, minf(f.get_multiline_string_size(IDIOMA.t(r[1]), HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12)).y, 36.0) + 4.0)
+		var linhas := _linha_layout(str(r[1]), w - 70.0, tooltip_tamanho("linha_tamanho", 12))
+		h += maxf(20.0, float(mini(linhas.size(), 2)) * 16.0 + 4.0)
 	return h
 
 
 static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, a: float = 1.0) -> float:
 	var y := pos.y
 	var f := ThemeDB.fallback_font
+	var tamanho := tooltip_tamanho("linha_tamanho", 12)
+	var icone_tam := float(simbolos_cfg().get("tamanho_tooltip", 15))
 	for r in rows:
 		g.draw_rect(Rect2(pos.x, y - 10.0, 62.0, 14.0), Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.9 * a))
 		text(g, r[0], Vector2(pos.x, y + 1.5), tooltip_tamanho("rotulo_tamanho", 10), Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
-		var r1 := IDIOMA.t(r[1])
-		var lines := minf(f.get_multiline_string_size(r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12)).y, 36.0)
-		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12), 2, Color(0.95, 0.95, 1.0, a))
-		y += maxf(20.0, lines + 4.0)
+		var linhas := _linha_layout(str(r[1]), w - 70.0, tamanho)
+		for li in range(mini(linhas.size(), 2)):
+			for item in linhas[li]:
+				var token = item[0]
+				var tx: float = pos.x + 70.0 + float(item[1])
+				var ty: float = y + 1.0 + float(li) * 16.0
+				if token is Dictionary:
+					simbolo(g, str(token["icone"]), Vector2(tx + icone_tam * 0.5, ty - 4.0), icone_tam, a)
+				else:
+					g.draw_string(f, Vector2(tx, ty), str(token), HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Color(0.95, 0.95, 1.0, a))
+		y += maxf(20.0, float(mini(linhas.size(), 2)) * 16.0 + 4.0)
 	return y
 
 

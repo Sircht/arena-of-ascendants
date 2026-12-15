@@ -1,0 +1,60 @@
+{
+  "icones": {
+    "cadeado": {
+      "arquivo": "res://assets/ui/simbolos/cadeado.png",
+      "cor": "#ffd166",
+      "destaque": "#ffffff"
+    },
+    "check": {
+      "arquivo": "res://assets/ui/simbolos/check.png",
+      "cor": "#7ee787",
+      "destaque": "#ffffff"
+    },
+    "defesa": {
+      "arquivo": "res://assets/ui/simbolos/defesa.png",
+      "cor": "#ffd166",
+      "destaque": "#fff3c4"
+    },
+    "estrela": {
+      "arquivo": "res://assets/ui/simbolos/estrela.png",
+      "cor": "#ffd166",
+      "destaque": "#ffffff"
+    },
+    "estrela_vazia": {
+      "arquivo": "res://assets/ui/simbolos/estrela_vazia.png",
+      "cor": "#8b93a7",
+      "destaque": "#d7dce8"
+    },
+    "fisico": {
+      "arquivo": "res://assets/ui/simbolos/fisico.png",
+      "cor": "#f2f4f8",
+      "destaque": "#f5b942"
+    },
+    "magico": {
+      "arquivo": "res://assets/ui/simbolos/magico.png",
+      "cor": "#7dd7ff",
+      "destaque": "#ffffff"
+    },
+    "robo": {
+      "arquivo": "res://assets/ui/simbolos/robo.png",
+      "cor": "#a8c7fa",
+      "destaque": "#ffffff"
+    },
+    "velocidade": {
+      "arquivo": "res://assets/ui/simbolos/velocidade.png",
+      "cor": "#7ee787",
+      "destaque": "#eaffea"
+    },
+    "verdadeiro": {
+      "arquivo": "res://assets/ui/simbolos/verdadeiro.png",
+      "cor": "#f4f1ff",
+      "destaque": "#b388ff"
+    },
+    "vida": {
+      "arquivo": "res://assets/ui/simbolos/vida.png",
+      "cor": "#ff5a6e",
+      "destaque": "#ffd0d6"
+    }
+  },
+  "tamanho_tooltip": 18
+}

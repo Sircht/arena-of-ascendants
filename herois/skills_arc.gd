@@ -8,7 +8,11 @@ const FB := preload("res://combate/feedback.gd")
 
 
 static func act(g, m) -> void:
-	if m.pq and m.cd["q"] <= 0.0:
+	# Soltou com carga completa: o tiro guardado no buffer sai antes de Q/E/R.
+	# Assim animacao, comando guardado e chegada da rede nao engolem o disparo.
+	if m.tiro_carregado_carga > 0.0 and m.cd["b"] <= 0.0:
+		basic_shot(g, m)
+	elif m.pq and m.cd["q"] <= 0.0:
 		q_pierce(g, m)
 	elif m.pe and m.cd["e"] <= 0.0:
 		e_trap(g, m)
@@ -18,41 +22,83 @@ static func act(g, m) -> void:
 		basic_shot(g, m)
 
 
-# ---- Botão esquerdo: tiro rápido; segure para carregar um tiro mais forte
-static func basic_shot(g, m) -> void:
+# Passo da carga todo quadro da simulação, mesmo durante lock de animação.
+# Segurar carrega; soltar completo guarda so o disparo no buffer; soltar antes
+# durante outra acao zera na hora, sem guardar progresso para o proximo clique.
+static func passo_carga(g, m, dt: float) -> void:
 	var S: Dictionary = g.sk(m, "b")
-	var cmax: float = S.get("carga_max", 0.8)
-	if m.fire and m.cd["b"] <= 0.0:
-		if m.ch <= 0.0:
-			g.sfx.play("charge", -8.0, 1.2)
-		m.ch = minf(cmax, m.ch + g.DT)
-		if m.ch >= cmax and randf() < 0.3:
-			g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 12.0, COL, 1, 60.0, 0.3, 2.5)
-	elif m.ch > 0.0 and not m.fire:
-		var p: float = m.ch / cmax
-		if g.modv(m, "so_carregado") > 0.0 and p < 0.999:
-			return   # Skilled Sniper: soltou antes da carga cheia, a flecha fica no arco
-		var spec := S.duplicate()
-		spec["dano"] = lerpf(S.get("dano", 70.0), S.get("dano_carregado", 150.0), p)
-		spec["velocidade"] = lerpf(S.get("velocidade", 650.0), S.get("velocidade_carregado", 930.0), p)
-		spec["raio"] = lerpf(S.get("raio", 4.0), S.get("raio_carregado", 7.0), p)
-		g.shoot(m, spec, m.mira_f, {"col": COL, "tracer_lyra": true}, "b")
-		m.recuo_t = FB.num("recuo_s", 0.14)
-		m.recuo_f = m.mira_f
-		g.fx.atlas_frente("arc_b", m.x, m.y, m.mira_f, m)  # atlas do projetil, cauda no arco e corpo a frente
-		if p > 0.7:
-			g.set_sp(m, ["pierce3", "shot4", "shot5"], 0.34)
-		else:
-			g.set_sp(m, ["shot3", "shot4", "shot5"], 0.24)
-		m.cd["b"] = S.get("recarga", 0.28)
+	var cmax: float = maxf(0.01, float(S.get("carga_max", 0.8)))
+	if m.tiro_carregado_buf > 0.0:
+		m.tiro_carregado_buf = maxf(0.0, m.tiro_carregado_buf - dt)
+	if m.fire:
+		if m.tiro_carregado_carga <= 0.0 and m.cd["b"] <= 0.0 and m.dash <= 0.0:
+			if m.ch <= 0.0:
+				g.sfx.play("charge", -8.0, 1.2)
+			m.ch = minf(cmax, m.ch + dt)
+			if m.ch >= cmax and randf() < 0.3:
+				g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 12.0, COL, 1, 60.0, 0.3, 2.5)
+	elif m.ch > 0.0:
+		var p: float = clampf(m.ch / cmax, 0.0, 1.0)
+		var completa: float = clampf(float(S.get("carga_completa_frac", 0.98)), 0.5, 1.0)
+		if p >= completa:
+			m.tiro_carregado_carga = maxf(m.tiro_carregado_carga, p)
+			m.tiro_carregado_buf = maxf(0.05, float(S.get("carga_buffer_s", 0.35)))
+			m.ch = 0.0
+		elif m.fire_antes and (m.lock > 0.0 or m.dash > 0.0 or m.pq or m.pe or m.pr):
+			# Soltou incompleto no meio de animação/outra skill: cancela e zera.
+			# Nao vira progresso guardado nem tiro atrasado.
+			m.ch = 0.0
+	m.fire_antes = m.fire
+
+
+# ---- Botao esquerdo: toque para tiro rápido; segure para carregar um tiro forte
+static func basic_shot(g, m) -> void:
+	if m.cd["b"] > 0.0:
+		return
+	if m.tiro_carregado_carga > 0.0:
+		var p_guardado: float = m.tiro_carregado_carga
+		m.tiro_carregado_carga = 0.0
+		m.tiro_carregado_buf = 0.0
+		_disparar(g, m, p_guardado)
+	elif not m.fire and m.ch > 0.0:
+		var S: Dictionary = g.sk(m, "b")
+		var cmax: float = maxf(0.01, float(S.get("carga_max", 0.8)))
+		var p: float = clampf(m.ch / cmax, 0.0, 1.0)
 		m.ch = 0.0
-		g.sfx.play("shot_big" if p > 0.7 else "shot", 0.0, 0.9 + 0.3 * (1.0 - p))
-		g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 4 + int(6.0 * p), 140.0, 0.2, 2.0, 0.0, m.f, 0.8)
+		_disparar(g, m, p)
+
+
+static func _disparar(g, m, p: float) -> void:
+	var S: Dictionary = g.sk(m, "b")
+	var spec := S.duplicate()
+	spec["dano"] = lerpf(float(S.get("dano", 70.0)), float(S.get("dano_carregado", 150.0)), p)
+	spec["velocidade"] = lerpf(float(S.get("velocidade", 650.0)), float(S.get("velocidade_carregado", 930.0)), p)
+	spec["alcance"] = lerpf(float(S.get("alcance", 300.0)), float(S.get("alcance_carregado", 420.0)), p)
+	spec["raio"] = lerpf(float(S.get("raio", 4.0)), float(S.get("raio_carregado", 7.0)), p)
+	# Skilled Sniper não forca mais carga cheia: o tiro rápido continua, e o
+	# bonus da carta cresce com a carga (total na carga completa).
+	spec["dano"] = float(spec["dano"]) * (1.0 + g.modv(m, "dano_tiro_carregado") * p)
+	spec["alcance"] = float(spec["alcance"]) * (1.0 + g.modv(m, "alcance_tiro_carregado") * p)
+	var precisao: float = g.modv(m, "precisao_tiro_carregado") * p
+	spec["velocidade"] = float(spec["velocidade"]) * (1.0 + precisao)
+	spec["raio"] = float(spec["raio"]) * (1.0 + precisao * 0.5)
+	g.shoot(m, spec, m.mira_f, {"col": COL, "tracer_lyra": true}, "b")
+	m.recuo_t = FB.num("recuo_s", 0.14)
+	m.recuo_f = m.mira_f
+	# sem atlas parado duplicando o projétil: a flecha real é o visual, colada na hitbox
+	if p > 0.7:
+		g.set_sp(m, ["pierce3", "shot4", "shot5"], 0.34)
+	else:
+		g.set_sp(m, ["shot3", "shot4", "shot5"], 0.24)
+	m.cd["b"] = S.get("recarga", 0.28)
+	m.ch = 0.0
+	g.sfx.play("shot_big" if p > 0.7 else "shot", 0.0, 0.9 + 0.3 * (1.0 - p))
+	g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 4 + int(6.0 * p), 140.0, 0.2, 2.0, 0.0, m.f, 0.8)
 
 
 # ---- Q: Flecha Perfurante (atravessa e causa mais dano à distância)
 static func q_pierce(g, m) -> void:
-	g.fx.atlas_frente("arc_q", m.x, m.y, m.mira_f, m)  # atlas do projetil, cauda no arco e corpo a frente
+	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.5)
 	m.lock = 0.3

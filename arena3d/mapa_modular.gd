@@ -660,7 +660,7 @@ func _desenhar_peca(inst: Dictionary) -> void:
 		if inst.id in ["casa_grande", "casa_pequena"] and inst.x > 0:
 			alt_vis += 0.44
 		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis * raiz.scale.y, "alfa": 1.0,
-			"alfa_min": float(peca.get("fade_alfa", 0.22)), "so_dentro": so_dentro})
+			"alfa_min": float(peca.get("fade_alfa", float((kit.get("fade_parede", {}) as Dictionary).get("opacidade", 0.35)))), "so_dentro": so_dentro})
 
 
 var _cenas := {}
@@ -966,29 +966,45 @@ func _nuvens_e_poeira() -> void:
 # A peça some quando tapa o herói visto da câmera (ao sul, inclinada): o herói em z_h fica
 # escondido se a face sul da peça (z1) estiver ao sul dele e a peça for alta o bastante:
 # z1 - z_h < altura / tan(inclinação).
-# Como fica transparente: enquanto some, cada malha da peça usa uma cópia transparente do
-# próprio material (alfa de verdade, que o renderer Compatibility desenha; o ALPHA_HASH e o
-# GeometryInstance3D.transparency não apareceram no llvmpipe). Voltando ao normal, a malha
-# volta ao material opaco compartilhado (sombra e custo de antes).
+# Como resolve (leitura BAPBAP): a construção não vira vidro inteiro. O shader
+# recorte_parede abre só uma janela elíptica suave onde ela tapa o herói, acima
+# da parede baixa, com fio escuro na borda. Telhado e parede fora da janela
+# continuam sólidos. Números em data/mapas3d/kit_modular.json, fade_parede.
 func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
+	var cfg: Dictionary = kit.get("fade_parede", {})
 	for f in _fade_kit:
-		var antes := float(f["alfa"])
-		var alfa := lerpf(antes, float(f.get("alfa_min", 0.22)) if tapa(f, pos) else 1.0, minf(1.0, dt * 8.0))
-		if alfa > 0.985:
-			alfa = 1.0
-		f["alfa"] = alfa
-		if alfa == antes:
+		var recorte := not bool(f.get("so_dentro", false))
+		# construção alta: forca 0 sólido, 1 janela de recorte aberta no herói.
+		# moita (so_dentro): alfa da peça inteira, como antes.
+		var alvo := 1.0 if tapa(f, pos) else 0.0
+		if not recorte:
+			alvo = float(f.get("alfa_min", 0.35)) if tapa(f, pos) else 1.0
+		var atual := float(f.get("forca", 0.0)) if recorte else float(f["alfa"])
+		var novo := lerpf(atual, alvo, minf(1.0, dt * float(cfg.get("velocidade", 5.0))))
+		if recorte and novo < 0.004:
+			novo = 0.0
+		if not recorte and novo > 0.985:
+			novo = 1.0
+		if recorte:
+			f["forca"] = novo
+		else:
+			f["alfa"] = novo
+		# aplica sempre que ativo: a janela acompanha o herói andando atrás
+		if novo == atual and (not recorte or novo == 0.0):
 			continue
 		for no in f["nos"]:
-			_aplicar_alfa(no as MeshInstance3D, alfa)
+			_aplicar_fade(no as MeshInstance3D, f, pos)
 
 
-func _aplicar_alfa(mi: MeshInstance3D, alfa: float) -> void:
-	# guarda os materiais opacos (override do nó ou de cada superfície) e troca por cópias
-	# transparentes enquanto a peça some; volta aos opacos compartilhados quando reaparece
+func _aplicar_fade(mi: MeshInstance3D, f: Dictionary, pos: Vector2) -> void:
+	# guarda os materiais opacos e troca pela versão de recorte/translúcida
+	# enquanto a peça tapa o herói; volta aos opacos quando ele sai de trás
+	var recorte := not bool(f.get("so_dentro", false))
+	var forca := float(f.get("forca", 0.0))
+	var alfa := float(f["alfa"])
 	var n_sup := mi.mesh.get_surface_count() if mi.mesh != null else 0
-	if alfa >= 1.0:
+	if (recorte and forca <= 0.0) or (not recorte and alfa >= 1.0):
 		if mi.has_meta("mat_opaco"):
 			var op: Array = mi.get_meta("mat_opaco")
 			mi.material_override = op[0]
@@ -998,27 +1014,87 @@ func _aplicar_alfa(mi: MeshInstance3D, alfa: float) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		return
 	if not mi.has_meta("mat_opaco"):
+		# material efetivo: override do nó, da superfície ou da própria malha
+		# (sem isso o telhado do GLB ficava opaco e tapava o herói)
 		var op: Array = [mi.material_override]
 		for i in range(n_sup):
-			op.append(mi.get_surface_override_material(i))
+			var efetivo: Material = mi.get_surface_override_material(i)
+			if efetivo == null and mi.mesh != null:
+				efetivo = mi.mesh.surface_get_material(i)
+			op.append(efetivo)
 		mi.set_meta("mat_opaco", op)
 		if not mi.has_meta("mat_fade"):
 			var tr: Array = []
 			for m in op:
-				tr.append(_copia_transparente(m))
+				tr.append(_material_recorte(m) if recorte else _copia_transparente(m))
 			mi.set_meta("mat_fade", tr)
 		var tr2: Array = mi.get_meta("mat_fade")
 		mi.material_override = tr2[0]
 		for i in range(n_sup):
 			mi.set_surface_override_material(i, tr2[i + 1])
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var cfg: Dictionary = kit.get("fade_parede", {})
 	for m in mi.get_meta("mat_fade"):
-		var sm := m as StandardMaterial3D
-		if sm == null:
-			continue
-		sm.albedo_color.a = alfa
-		if sm.next_pass is ShaderMaterial:
-			(sm.next_pass as ShaderMaterial).set_shader_parameter("alfa_fade", alfa)
+		if m is ShaderMaterial:
+			var sh := m as ShaderMaterial
+			sh.set_shader_parameter("centro_heroi", pos)
+			sh.set_shader_parameter("forca_recorte", forca)
+			sh.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.3)))
+			sh.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 3.4)))
+			sh.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.6)))
+			sh.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.15)))
+			sh.set_shader_parameter("opacidade_dentro", float(cfg.get("opacidade_dentro", 0.08)))
+			sh.set_shader_parameter("suavidade", float(cfg.get("suavidade", 0.38)))
+			sh.set_shader_parameter("altura_teto", float(cfg.get("altura_teto_m", 2.2)))
+			sh.set_shader_parameter("alfa_fade", 1.0 - forca * 0.85)
+		elif m is StandardMaterial3D:
+			(m as StandardMaterial3D).albedo_color.a = alfa
+		var passe: Material = (m as Material).next_pass if m != null else null
+		while passe != null:
+			if passe is ShaderMaterial:
+				var ps := passe as ShaderMaterial
+				ps.set_shader_parameter("centro_heroi", pos)
+				ps.set_shader_parameter("forca_recorte", forca)
+				ps.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.3)))
+				ps.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 3.4)))
+				ps.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.6)))
+				ps.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.15)))
+				ps.set_shader_parameter("suavidade", float(cfg.get("suavidade", 0.38)))
+				ps.set_shader_parameter("altura_teto", float(cfg.get("altura_teto_m", 2.2)))
+				ps.set_shader_parameter("alfa_contorno", 1.0)
+				ps.set_shader_parameter("alfa_fade", 1.0 - forca * 0.85)
+			passe = passe.next_pass
+
+
+# Converte o material da peça para o shader de recorte, mantendo cor, textura
+# (triplanar do mundo ou UV), cor de vértice e a cadeia de passes (contorno, zona).
+func _material_recorte(m: Material) -> Material:
+	if m == null:
+		return null
+	if m is ShaderMaterial:
+		var copia := (m as ShaderMaterial).duplicate() as ShaderMaterial
+		if copia.next_pass != null:
+			copia.next_pass = _duplicar_passes(copia.next_pass)
+		return copia
+	var sm := m as StandardMaterial3D
+	if sm == null:
+		return m
+	var sh := ShaderMaterial.new()
+	sh.shader = preload("res://shaders/recorte_parede.gdshader")
+	sh.set_shader_parameter("cor_base", sm.albedo_color)
+	if sm.albedo_texture != null:
+		sh.set_shader_parameter("tex_albedo", sm.albedo_texture)
+		sh.set_shader_parameter("usa_textura", 1.0)
+		sh.set_shader_parameter("usa_triplanar", 1.0 if sm.uv1_world_triplanar else 0.0)
+		sh.set_shader_parameter("escala_textura", sm.uv1_scale.x)
+	sh.set_shader_parameter("usa_cor_vertice", 1.0 if sm.vertex_color_use_as_albedo else 0.0)
+	sh.set_shader_parameter("rugosidade", sm.roughness)
+	sh.set_shader_parameter("metalico", sm.metallic)
+	if sm.emission_enabled:
+		sh.set_shader_parameter("emissao", sm.emission * sm.emission_energy_multiplier)
+	if sm.next_pass != null:
+		sh.next_pass = _duplicar_passes(sm.next_pass)
+	return sh
 
 
 func _copia_transparente(m: Material) -> Material:
@@ -1026,14 +1102,18 @@ func _copia_transparente(m: Material) -> Material:
 	if sm == null:
 		return m
 	var t := sm.duplicate() as StandardMaterial3D
-	# Durante o fade o contorno opaco também precisa sair.
-	if t.next_pass is ShaderMaterial and t.next_pass.shader == preload("res://shaders/contorno_construcao.gdshader"):
-		t.next_pass = t.next_pass.next_pass
 	t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+	t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	if t.next_pass != null:
-		t.next_pass = t.next_pass.duplicate()
+		t.next_pass = _duplicar_passes(t.next_pass)
 	return t
+
+
+func _duplicar_passes(m: Material) -> Material:
+	var copia := m.duplicate() as Material
+	if copia.next_pass != null:
+		copia.next_pass = _duplicar_passes(copia.next_pass)
+	return copia
 
 
 func alfa_de(no: Node) -> float:
@@ -1043,6 +1123,9 @@ func alfa_de(no: Node) -> float:
 	for m in mi.get_meta("mat_fade"):
 		if m is StandardMaterial3D:
 			return (m as StandardMaterial3D).albedo_color.a
+		if m is ShaderMaterial:
+			var forca := float((m as ShaderMaterial).get_shader_parameter("forca_recorte"))
+			return lerpf(1.0, float((kit.get("fade_parede", {}) as Dictionary).get("opacidade_dentro", 0.08)), forca)
 	return 1.0
 
 

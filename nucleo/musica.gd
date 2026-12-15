@@ -1,7 +1,7 @@
 extends Node
 # Música do jogo (assets/musica/):
-#   tema_principal.ogg -> tela de entrar/menu (música atual do Christopher, NÃO trocar)
-#   tema_calmo.ogg     -> lobby, sala de treino e editor de mapa (idem, NÃO trocar)
+#   tema_principal.ogg -> login/menu: tema épico original de ascensão (loop de 80 s)
+#   tema_calmo.ogg     -> hub/lobby/treino/editor: mesmo tema, mix contida sem guerra
 #   selecao.ogg        -> tela VS / escolha de herói
 #   combate.ogg        -> partida; combate_final.ogg -> match point
 #   cidade.ogg         -> aba Cidade do hub; mercado.ogg -> mercado (quando houver tela própria)
@@ -20,9 +20,16 @@ var track := ""
 var streams := {}
 var duck_t := 0.0            # segundos restantes de ducking (ult/golpe final)
 var jingle: AudioStreamPlayer = null
+var volume_por_faixa := {}
 
 
 func _ready() -> void:
+	# Volume fino por faixa em data/musica_epica.json; o slider Música manda no bus.
+	var f := FileAccess.open("res://data/musica_epica.json", FileAccess.READ)
+	if f != null:
+		var cfg = JSON.parse_string(f.get_as_text())
+		if cfg is Dictionary and cfg.get("volume_db_por_faixa") is Dictionary:
+			volume_por_faixa = cfg["volume_db_por_faixa"]
 	SFX.ensure_buses()
 	for i in range(2):
 		var p := AudioStreamPlayer.new()
@@ -93,7 +100,7 @@ func duck(segundos: float = 1.2) -> void:
 
 
 func target_db() -> float:
-	return -6.0 - (4.0 if duck_t > 0.0 else 0.0)
+	return float(volume_por_faixa.get(track, -6.0)) - (4.0 if duck_t > 0.0 else 0.0)
 
 
 func _process(delta: float) -> void:

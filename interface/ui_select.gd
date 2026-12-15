@@ -7,6 +7,7 @@ extends RefCounted
 const UI := preload("res://interface/ui.gd")
 const SPL := preload("res://interface/splash.gd")
 const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
+const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal contra bots: quantidade fixa
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.03, 0.035, 0.06)
 const SK_KEYS := ["b", "q", "e", "r", "s"]
@@ -147,6 +148,7 @@ static func click(g, mp: Vector2) -> void:
 		if mode_rect(i).has_point(mp) and g.sel_phase == "pick":
 			g.modo3d = true
 			g.mode = MODES[i]
+			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 	for i in range(3):
 		if diff_rect(i).has_point(mp):
@@ -205,6 +207,7 @@ static func key(g, code: int) -> void:
 		KEY_M:
 			g.modo3d = true
 			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
+			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 		KEY_F:
 			g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
@@ -220,10 +223,10 @@ static func key(g, code: int) -> void:
 static func stat_values(g, cls: String) -> Array:
 	var d: Dictionary = g.BAL.get(cls, {})
 	return [
-		["♥ VIDA", clampf(float(d.get("vida", 1000)) / 1800.0, 0.05, 1.0)],
-		["⚔ FORÇA", clampf(float(d.get("forca", 0)) / 120.0, 0.05, 1.0)],
-		["✦ MAGIA", clampf(float(d.get("poder_magico", 0)) / 120.0, 0.05, 1.0)],
-		["⛨ DEFESA", clampf((float(d.get("defesa_fisica", 0)) + float(d.get("resistencia_magica", 0))) * 0.5 / 80.0, 0.05, 1.0)],
+		["VIDA", clampf(float(d.get("vida", 1000)) / 1800.0, 0.05, 1.0), "vida"],
+		["FORÇA", clampf(float(d.get("forca", 0)) / 120.0, 0.05, 1.0), "fisico"],
+		["MAGIA", clampf(float(d.get("poder_magico", 0)) / 120.0, 0.05, 1.0), "magico"],
+		["DEFESA", clampf((float(d.get("defesa_fisica", 0)) + float(d.get("resistencia_magica", 0))) * 0.5 / 80.0, 0.05, 1.0), "defesa"],
 	]
 
 
@@ -585,7 +588,7 @@ static func draw_identity(g, cls: String, col: Color, data: Dictionary) -> void:
 	var hero: String = str(data.get("heroi", cls)).to_upper()
 	UI.title(g, hero, Vector2(624, 436), 44, Color(GOLD, slide), HORIZONTAL_ALIGNMENT_CENTER, 328.0, true)
 	var dif := int(data.get("dificuldade", 1))
-	var estrelas := "★".repeat(dif) + "☆".repeat(maxi(0, 3 - dif))
+	var estrelas := "dificuldade %d/3" % dif
 	var papel_txt := str(data.get("papel", "")).to_upper()
 	var classe_txt := str(data.get("nome", "")).to_upper()
 	var sub := papel_txt + "  ·  " + estrelas if papel_txt == classe_txt else "%s  ·  %s  ·  %s" % [papel_txt, classe_txt, estrelas]

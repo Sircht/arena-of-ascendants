@@ -41,9 +41,7 @@ static func basic_combo(g, m) -> void:
 		"dmg": (S.get("dano_final", 110.0) * (1.0 + g.modv(m, "dano_final_combo"))) if last else S.get("dano", 70.0),
 		"kb": S.get("empurrao_final", 300.0) if last else S.get("empurrao", 80.0), "col": COL,
 		"fx": "slash", "snd": "heavy" if last else "hit"})
-	var adv: float = S.get("avanco", 420.0)
-	m.kx += cos(m.f) * adv
-	m.ky += sin(m.f) * adv
+	# sem avanço no básico: golpe no lugar, mobilidade fica no Shift e na ult
 	g.sfx.play("war_corte_forte" if last else "war_corte", 0.0, 0.9 if last else 1.0 + c * 0.06)
 	# efeito animado (arte de terceiros, placeholder); se não existir, usa o corte desenhado
 	var fl: bool = cos(m.f) < 0.0

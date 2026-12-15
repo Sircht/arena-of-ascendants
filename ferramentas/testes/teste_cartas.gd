@@ -38,9 +38,13 @@ static func rodar(sim) -> Array:
 				viu_sniper = true
 	if not viu_sniper:
 		falha.call("Skilled Sniper nunca apareceu para a Lyra em 60 sorteios")
-	sim.apply_card(a23, sim.card_by_id("skilled_sniper"))
-	if sim.modv(a23, "so_carregado") <= 0.0 or CARTAS.pode_repetir(sim, a23, sim.card_by_id("skilled_sniper")):
-		falha.call("Skilled Sniper: efeito so_carregado ou unicidade quebrados")
+	var sniper: Dictionary = sim.card_by_id("skilled_sniper")
+	sim.apply_card(a23, sniper)
+	if sim.modv(a23, "so_carregado") != 0.0 or sim.modv(a23, "dano_tiro_carregado") <= 0.0 or sim.modv(a23, "alcance_tiro_carregado") <= 0.0 or sim.modv(a23, "precisao_tiro_carregado") <= 0.0 or CARTAS.pode_repetir(sim, a23, sniper):
+		falha.call("Skilled Sniper: bonus de tiro carregado ou unicidade quebrados")
+	var linhas_sniper := str(CARTAS.linhas(sim, sniper.get("efeitos", {})))
+	if not linhas_sniper.contains("Dano do tiro carregado") or not linhas_sniper.contains("Alcance do tiro carregado") or not linhas_sniper.contains("Precisão do tiro carregado") or not str(sniper.get("lore", "")).contains("tiro rápido continua"):
+		falha.call("Skilled Sniper: tooltip nao explica bonus sem forcar carga cheia")
 
 
 	# 1. duas cartas da mesma família ligam o conjunto de 2

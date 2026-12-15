@@ -81,8 +81,8 @@ static func rodar(sim) -> Array:
 		falha.call("modelo do Aion não existe no caminho do herois_3d.json")
 	if not VAL.escolha_valida("cls", "aion", sim.ORDER):
 		falha.call("validação de rede recusou cls aion")
-	if str(sim.net.VERSION) != "aoa-lan-16":
-		falha.call("VERSION da rede não subiu para aoa-lan-16")
+	if str(sim.net.VERSION) != "aoa-lan-17":
+		falha.call("VERSION da rede não subiu para aoa-lan-17")
 	var campos: Array = sim.net.fields()
 	if not "aion_areia" in campos or not "aion_marcado_t" in campos or not "aion_forma" in campos:
 		falha.call("campos do Aion fora do snapshot da rede")
@@ -335,8 +335,39 @@ static func rodar(sim) -> Array:
 	if float(SKA.numeros(sim, aion, "e").get("alcance", 0.0)) <= 200.0:
 		falha.call("Bolha do Tecelão não é de longe")
 	aion.aion_forma = 1
-	if float(SKA.numeros(sim, aion, "e").get("alcance", 0.0)) >= 200.0:
-		falha.call("Bolha do Ponteiro não é de perto")
+	if float(SKA.numeros(sim, aion, "e").get("alcance", 0.0)) < 200.0:
+		falha.call("Arremesso do Ponteiro ficou curto")
+	# E do Ponteiro acerta: teleporta para trás, marca, lento e dano
+	foe.hp = foe.maxhp
+	foe.slow = 0.0
+	foe.x = aion.x + 160.0
+	foe.y = aion.y
+	aion.ax = foe.x
+	aion.ay = foe.y
+	aion.f = 0.0
+	aion.lock = 0.0
+	aion.cd["e"] = 0.0
+	aion.pe = true
+	_passo(sim, 0.6)
+	if foe.hp >= foe.maxhp:
+		falha.call("Arremesso do Ponteiro não deu dano")
+	if absf(aion.x - (foe.x - 38.0)) > 30.0 or absf(aion.y - foe.y) > 30.0:
+		falha.call("Arremesso não teleportou para trás do alvo (%s,%s x %s,%s)" % [str(aion.x), str(aion.y), str(foe.x), str(foe.y)])
+	if foe.aion_marcado_t <= 0.0 or foe.slow <= 0.0:
+		falha.call("Arremesso não marcou nem deixou lento")
+	# E do Ponteiro erra: recarga menor e sem teleporte
+	var antes_x: float = aion.x
+	foe.x = aion.x
+	foe.y = aion.y - 300.0
+	aion.f = 0.0
+	aion.lock = 0.0
+	aion.cd["e"] = 0.0
+	aion.pe = true
+	_passo(sim, 0.8)
+	if float(aion.cd["e"]) > 4.1:
+		falha.call("Erro do arremesso não baixou a recarga (%.2f)" % float(aion.cd["e"]))
+	if absf(aion.x - antes_x) > 5.0:
+		falha.call("Erro do arremesso teleportou mesmo assim")
 	# velocidade de andar: Ponteiro anda mais rápido que o Tecelão
 	aion.x = c.x
 	aion.y = c.y
@@ -496,6 +527,24 @@ static func rodar(sim) -> Array:
 		for ancora in visual._aion_circulos:
 			if not ancora.visible or not (ancora.get_parent() is BoneAttachment3D):
 				falha.call("círculo do Tecelão não está visível e preso ao osso da mão")
+		# costas: Tecelão aura relógio visível, Ponteiro lanças, sem nome de forma
+		if visual._aion_aura_costas == null or not visual._aion_aura_costas.visible:
+			falha.call("Tecelão sem aura celestial de relógio nas costas")
+		if visual._aion_anel_costas == null:
+			falha.call("malha do anel das costas do GLB não encontrada")
+		for i in range(40):
+			visual._aion_arma(1, 0.05)
+		if visual._aion_lancas_costas == null or not visual._aion_lancas_costas.visible:
+			falha.call("Ponteiro sem ponteiros lanças nas costas")
+		if visual._aion_aura_costas != null and visual._aion_aura_costas.visible:
+			falha.call("aura do Tecelão continuou visível no Ponteiro")
+		var lancas := 0
+		if visual._aion_lancas_costas != null:
+			for filho in visual._aion_lancas_costas.get_children():
+				if filho is MeshInstance3D and (filho as MeshInstance3D).mesh is CylinderMesh:
+					lancas += 1
+		if lancas < 5:
+			falha.call("leque de lanças das costas com %d lâminas, esperado 5 ou mais" % lancas)
 	visual.free()
 
 	sim.areas.clear()

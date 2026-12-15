@@ -3,6 +3,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de cada equipe
+const CORES := preload("res://interface/cores_leitura.gd")   # nome verde, azul ou vermelho
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
 const RED := Color(1.0, 0.38, 0.35)
@@ -117,7 +118,7 @@ static func board_ffa(g) -> void:
 		UI.text(g, "%dº" % (g.ffa_rank(m) if g.ffa_duplas else i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
-		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, team_color(g, m.team).lerp(Color.WHITE, 0.3), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
+		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, CORES.cor(g, m).lerp(Color.WHITE, 0.12), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
 		var vals := {"PTS": str(g.pontos_do_time(m.team)), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
 		for k in hdr:
 			UI.text(g, vals[k], Vector2(panel.position.x + hdr[k] - 30, mid + 6), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
@@ -373,6 +374,7 @@ static func podio_ffa(g) -> void:
 			var novo: bool = int(g.prof.get("stats", {}).get("combo:" + id, 0)) == 0
 			partes.append(str(cb.get("nome", "")).to_upper() + ("  (NOVO!)" if novo else ""))
 		if not partes.is_empty():
-			UI.text(g, "✦ COMBOS: " + "  ·  ".join(partes), Vector2(0, 552), 12, Color(0.95, 0.65, 1.0, ka), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+			UI.simbolo(g, "magico", Vector2(480 - UI.body_font().get_string_size("COMBOS: " + "  ·  ".join(partes), HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x * 0.5 - 12, 548), 15.0, ka)
+		UI.text(g, "COMBOS: " + "  ·  ".join(partes), Vector2(0, 552), 12, Color(0.95, 0.65, 1.0, ka), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	if g.msg_t > 0.35:
 		UI.text(g, "ESPAÇO continua", Vector2(0, 574), 11, Color(1, 1, 1, (0.55 + 0.25 * sin(g.gtime * 4.0)) * a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)

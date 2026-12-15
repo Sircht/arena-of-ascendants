@@ -10,7 +10,7 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas"]
 
 # arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
 const SKILLS := {
@@ -20,11 +20,12 @@ const SKILLS := {
 	"dk": preload("res://herois/skills_dk.gd"),
 	"brom": preload("res://herois/skills_brom.gd"),
 	"ves": preload("res://herois/skills_ves.gd"),
-	"aion": preload("res://herois/skills_aion.gd")
+	"aion": preload("res://herois/skills_aion.gd"),
+	"atlas": preload("res://herois/skills_atlas.gd")
 }
 
 # frase grande que aparece na tela quando o herói solta a ultimate
-const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!", "ves": "DANÇA DAS LÂMINAS!", "aion": "FIM DAS ERAS!"}
+const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!", "ves": "DANÇA DAS LÂMINAS!", "aion": "FIM DAS ERAS!", "atlas": "QUEDA DO FIRMAMENTO!"}
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
 # carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.
@@ -42,7 +43,9 @@ const DADOS := {
 	"ves": {"name": "Vesper", "classe": "Assassina", "titulo": "a Sem-Rosto", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
 		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]},
 	"aion": {"name": "Aion", "classe": "Cronomante", "titulo": "o Último Éon", "hp": 1000.0, "spd": 140.0, "q": 4.5, "e": 10.0, "s": 10.0,
-		"keys": ["Ponteiro", "Corte do Segundo", "Bolha de Duração", "Fim das Eras", "Passo Anterior"]}
+		"keys": ["Ponteiro", "Corte do Segundo", "Bolha de Duração", "Fim das Eras", "Passo Anterior"]},
+	"atlas": {"name": "Atlas", "classe": "Guardião Celestial", "titulo": "o Guardião Celestial", "hp": 1850.0, "spd": 126.0, "q": 9.0, "e": 12.0, "s": 7.0,
+		"keys": ["Socos", "Órbita", "Pilares", "Firmamento", "Marcha"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -81,9 +84,12 @@ const QUADROS := {
 	# Aion: sem folha de sprites nem GLB ainda, usa a arte da seleção como corpo inteiro
 	# provisório (assets/aion/selecao.png). Com o modelo 3D, o sprite sai de cena sozinho.
 	"aion": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
+		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
+	# Atlas: modelo 3D procedural (assets/atlas/3d/atlas.glb), sprite e a arte da selecao.
+	"atlas": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 9.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0}
