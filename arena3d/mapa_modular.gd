@@ -669,11 +669,11 @@ func _mat(kind: String) -> StandardMaterial3D:
 	return super._mat(kind)
 
 
-# Ceu abaixo e ao redor da arena: mar de nuvens da arte aprovada pelo
-# Christopher (assets/arena3d/ceu_abaixo_arena.png, troque o arquivo mantendo
-# o nome; numeros em data/ceu_arena.json). Plano grande bem abaixo do chao
-# jogavel, deriva lenta no shader, sem colisao e sem tocar em fog, zona ou
-# moita: so fundo. Sem a saia quadrada da Ilha: o penhasco e celula a celula.
+# Ceu misterioso abaixo e ao redor da arena: abismo azul profundo e violeta
+# com nevoa densa subindo pelas bordas (assets/arena3d/ceu_abaixo_arena.png,
+# troque o arquivo mantendo o nome; numeros em data/ceu_arena.json). Plano
+# grande abaixo do chao jogavel, deriva e parallax no shader, veus de fog
+# em camadas, sem colisao e sem tocar em fog de visao, zona ou moita.
 func _nuvens_e_poeira() -> void:
 	var cfg := {}
 	if FileAccess.file_exists("res://data/ceu_arena.json"):
@@ -700,39 +700,46 @@ func _nuvens_e_poeira() -> void:
 	if cor.size() >= 3:
 		mat.set_shader_parameter("cor_horizonte", Color(float(cor[0]), float(cor[1]), float(cor[2])))
 	mi.material_override = mat
-	# horizonte dourado da arte fica ao norte (longe da camera); nuvens
-	# grandes e azuis ao sul, perto e embaixo, como na arte aprovada
 	mi.rotation_degrees = Vector3.ZERO
 	mi.position = Vector3(0.0, float(cfg.get("altura_m", -13.0)), -30.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# a mesma arte vira o horizonte ao redor: faixa do alto da tela tambem e
-	# mar de nuvens dourado, nao ceu procedural liso
+	# horizonte e abismo escuro: cor solida violeta profunda, sem panorama
+	# esticado. A nevoa de verdade fica no plano e nos veus abaixo da ilha.
 	for filho in get_children():
 		if filho is WorldEnvironment and filho.environment != null:
-			var pano := PanoramaSkyMaterial.new()
-			pano.panorama = load(caminho)
-			pano.energy_multiplier = 0.85
-			var ceu := Sky.new()
-			ceu.sky_material = pano
-			filho.environment.sky = ceu
-			filho.environment.background_energy_multiplier = 0.9
-	# veu fino de nuvem por cima, parallax discreto ao mexer a camera
-	var veu := MeshInstance3D.new()
-	veu.name = "VeuNuvemCeu"
-	var plano_veu := PlaneMesh.new()
-	plano_veu.size = Vector2(340.0, 250.0)
-	veu.mesh = plano_veu
-	var nm := StandardMaterial3D.new()
-	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	nm.albedo_texture = _tex_nuvens()
-	nm.albedo_color = Color(1.0, 0.85, 0.65, 0.18)
-	nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	veu.material_override = nm
-	veu.position = Vector3(0.0, -2.0, 0.0)
-	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(veu)
+			filho.environment.background_mode = Environment.BG_COLOR
+			filho.environment.background_color = Color(0.07, 0.06, 0.18)
+			filho.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			filho.environment.ambient_light_color = Color(0.55, 0.5, 0.85)
+			filho.environment.ambient_light_energy = 0.32
+			filho.environment.fog_light_color = Color(0.32, 0.26, 0.55)
+	# veus de fog em camadas subindo pelas bordas da ilha, parallax ao mexer
+	# a camera. Ficam abaixo do chao jogavel, entao nao tampam o combate.
+	var veus: Array = cfg.get("veus", [])
+	var indice := 0
+	for v in veus:
+		if not (v is Dictionary):
+			continue
+		indice += 1
+		var veu := MeshInstance3D.new()
+		veu.name = "VeuNevoaCeu%d" % indice
+		var plano_veu := PlaneMesh.new()
+		var tam := float(v.get("tamanho_m", 340.0))
+		plano_veu.size = Vector2(tam, tam * 0.78)
+		veu.mesh = plano_veu
+		var nm := StandardMaterial3D.new()
+		nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		nm.albedo_texture = _tex_nuvens()
+		nm.albedo_color = Color(0.62, 0.55, 0.95, float(v.get("alfa", 0.3)))
+		nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		nm.disable_fog = true
+		veu.material_override = nm
+		veu.position = Vector3(0.0, float(v.get("altura_m", -2.0)), 0.0)
+		veu.rotation_degrees = Vector3(0.0, float(indice) * 37.0, 0.0)
+		veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(veu)
 
 
 # ------------------------------------------------------------------ fade por peça

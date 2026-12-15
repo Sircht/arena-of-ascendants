@@ -39,8 +39,8 @@ func _process(_dt: float) -> bool:
 	# deslize lateral lento sobre a borda sul: o ceu aparece abaixo e ao redor
 	var t := clampf(float(frames) / 18.0, 0.0, 1.0)
 	var x := lerpf(-16.0, 16.0, t)
-	cam.position = Vector3(x + 14.0, 19.0, 50.0)
-	cam.look_at(Vector3(x * 0.4, -3.0, -2.0), Vector3.UP)
+	cam.position = Vector3(x + 10.0, 17.0, 62.0)
+	cam.look_at(Vector3(x * 0.4, -6.0, 6.0), Vector3.UP)
 	if frames == 3:
 		_salvar("ceu_partida_1.png")
 	elif frames in [6, 9, 12, 15]:
