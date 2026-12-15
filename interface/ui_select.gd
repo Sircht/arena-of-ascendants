@@ -554,7 +554,7 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 		g.draw_rect(mr, Color(pcol.r, pcol.g, pcol.b, 0.55 if sel else (0.38 if hov else 0.22)))
 		var ptex = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % tipo)
 		if ptex != null:
-			g.draw_texture_rect(ptex, Rect2(mr.get_center() - Vector2(13, 13), Vector2(26, 26)), false,
+			g.draw_texture_rect(ptex, Rect2(mr.get_center() - Vector2(22, 22), Vector2(44, 44)), false,
 				Color(1, 1, 1, 1.0 if sel else 0.55))
 		else:
 			UI.icon(g, 5, mr.get_center(), Color(pcol, 1.0 if sel else 0.55))

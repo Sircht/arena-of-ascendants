@@ -431,6 +431,8 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			icol = icol.darkened(0.45)
 	# ícone próprio da skill do herói (o mesmo da escolha de herói: assets/ui/skills/<herói>_<tecla>.png)
 	var arte: Texture2D = arte_skill(g, m.cls, idx)
+	if idx == 5:
+		arte = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % m.pocao_tipo)
 	if arte != null:
 		var lado := r * 1.42
 		var mod := Color.WHITE if ready else Color(0.5, 0.5, 0.55)
