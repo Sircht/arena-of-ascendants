@@ -1,33 +1,25 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_opaque, cull_disabled, fog_disabled;
-
-// Ceu misterioso abaixo da arena: abismo azul profundo e violeta, nevoa
-// densa em camadas subindo ao redor da ilha. Arte em
-// assets/arena3d/ceu_abaixo_arena.png (troque o arquivo mantendo o nome).
-// Duas amostras da mesma arte deslizando em sentidos opostos dao o fog
-// vivo sem custo. Numeros em data/ceu_arena.json.
+render_mode unshaded, cull_disabled, fog_disabled;
 
 uniform sampler2D arte : source_color, filter_linear_mipmap, repeat_disable;
+uniform sampler2D campo : filter_linear_mipmap, repeat_enable;
 uniform float deriva = 0.0022;
 uniform float brilho = 1.05;
 uniform float desvanecer_borda = 0.9;
-uniform vec3 cor_horizonte : source_color = vec3(0.07, 0.06, 0.18);
+uniform vec3 cor_horizonte : source_color = vec3(0.45,0.62,0.71);
+varying vec2 mundo;
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
+}
 
 void fragment() {
-	vec2 uv = UV;
-	// camada funda: deslize lento ida e volta, sem sair da arte
-	uv.x += sin(TIME * deriva * 6.2831) * 0.014;
-	uv.y += cos(TIME * deriva * 4.1) * 0.008;
-	vec3 funda = texture(arte, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
-	// camada de nevoa por cima, maior e no sentido contrario: parallax
-	vec2 uv2 = (UV - 0.5) * 0.72 + 0.5;
-	uv2.x -= sin(TIME * deriva * 4.7 + 1.7) * 0.02;
-	uv2.y -= cos(TIME * deriva * 3.3) * 0.012;
-	vec3 nevoa = texture(arte, clamp(uv2, vec2(0.001), vec2(0.999))).rgb;
-	vec3 cor = mix(funda, nevoa, 0.42) * brilho;
-	// borda do plano some no abismo escuro, sem corte visivel
-	float dist_centro = length(UV - vec2(0.5, 0.46)) * 2.0;
-	float mistura = smoothstep(0.66, 1.02, dist_centro) * desvanecer_borda;
-	cor = mix(cor, cor_horizonte, mistura);
-	ALBEDO = cor;
+	// A cidade fica parada. Só a sombra das nuvens atravessa o vale.
+	vec2 uv = (mundo + vec2(0.0, 28.0)) / 121.0 + 0.5;
+	vec3 cidade = texture(arte, uv).rgb;
+	float sombra = smoothstep(0.34,0.72,texture(campo, mundo / 64.0 - TIME * deriva * vec2(6.0,2.1)).r);
+	vec3 cor = mix(cidade * vec3(0.86,0.91,1.0),vec3(0.32,0.51,0.65),0.42);
+	cor *= brilho * (1.0 - sombra * 0.24);
+	float dist = max(abs(uv.x-0.5), abs(uv.y-0.5));
+	ALBEDO = mix(cor, cor_horizonte, smoothstep(0.435,0.498,dist) * desvanecer_borda);
 }

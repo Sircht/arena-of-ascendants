@@ -16,22 +16,24 @@ extends "res://arena3d/mapa_ilha.gd"
 # arquivo existir em assets/arena3d/; sem ele, o material fica como estava (cor lisa ou procedural).
 # material: [arquivo, escala triplanar, tinta, metálico, rugosidade]
 const TEX_OPCIONAIS := {
-	"madeira": ["madeira", 0.55, Color(1, 1, 1), 0.0, 0.88],
+	"embasamento_quente": ["laje_pintada", 0.14, Color("85575a"), 0.0, 0.97],
+	"embasamento_areia": ["laje_pintada", 0.14, Color("c39d73"), 0.0, 0.97],
+	"madeira": ["carvalho", 0.36, Color(1, 1, 1), 0.0, 0.88],
 	"bronze": ["bronze", 0.55, Color(1, 1, 1), 0.55, 0.42],
 	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
-	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
-	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
-	"copa_ilha": ["copa", 0.375, Color(1, 1, 1), 0.0, 0.92],   # 14/12: copa.png (Muse) nas copas; moitas seguem com a folhagem
+	"moita": ["moita_pintada", 0.285, Color(0.82, 0.86, 0.82), 0.0, 0.95],
+	"moita_clara": ["moita_pintada", 0.285, Color(1, 1, 1), 0.0, 0.95],
+	"copa_ilha": ["copa_pintada", 0.225, Color(1, 1, 1), 0.0, 0.92],
 	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
 	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
 	# lote do Chat (14/12): telhados azuis em todo o mapa; fachada e templo no anel externo;
 	# vegetação gelada no quadrante de gelo (NE)
-	"telha_ilha": ["telhado_azul", 0.3, Color(1, 1, 1), 0.0, 0.7],
+	"telha_ilha": ["ardosia", 0.24, Color(0.79, 0.81, 0.83), 0.0, 0.92],
 	"fachada_kit": ["fachada", 0.2, Color(1, 1, 1), 0.0, 0.85],
 	"templo_kit": ["templo", 0.2, Color(1, 1, 1), 0.1, 0.7],
-	"moita_gelo": ["folhagem", 0.375, Color(0.72, 0.88, 1.0), 0.0, 0.6],
-	"copa_gelo": ["copa", 0.375, Color(0.74, 0.9, 1.0), 0.0, 0.6],
-	"tronco_kit": ["tronco", 0.5, Color(1, 1, 1), 0.0, 0.92],
+	"moita_gelo": ["folhas_geada", 0.31, Color(0.75, 0.94, 1.0), 0.0, 0.6],
+	"copa_gelo": ["folhas_geada", 0.21, Color(0.93, 0.99, 1.0), 0.0, 0.6],
+	"tronco_kit": ["carvalho", 0.44, Color(0.79, 0.74, 0.71), 0.0, 0.92],
 	"comporta": ["ferro", 0.45, Color(1, 1, 1), 0.6, 0.55],        # comportas de ferro rebitado
 	"altar_selo": ["cristal", 0.6, Color(1, 1, 1), 0.0, 0.25],     # cristal do Selo Solar
 	"tecido_kit": ["tecido", 0.5, Color(1, 1, 1), 0.0, 0.95],       # estandartes do anel externo
@@ -54,9 +56,7 @@ const TEX_TERRENO := {
 	"lava_kit": ["lava", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
 	"terra_kit": ["terra", 0.25, "pedra_mural_escura", Color(1, 1, 1)],   # chão de terra (anel externo)
 }
-const MODO_VIVO := {"agua_kit": 0, "lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
-const TEX_CASCATA := "agua_chat"   # cachoeiras do anel externo (a agua.png fica nos canais)
-const TEX_SELO := "res://assets/arena3d/piso_selo.png"   # lote 2: mosaico do Selo (opcional)
+const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
 const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
@@ -260,6 +260,8 @@ func construir() -> void:
 		_desenhar_peca(inst)
 	_troca = {}
 	_sombras_contato()
+	_detalhes_biomas()
+	_falesias()
 	_cenario()
 
 
@@ -270,7 +272,24 @@ static func _inclinacao_camera() -> float:
 
 # chão, água, pontes, margens e penhasco, tudo a partir das células do terreno.
 # Um MultiMesh por tipo de chão: 900 células custam poucas chamadas de desenho.
+var piso_pintado: ShaderMaterial
+
+
 func _terreno_visual() -> void:
+	var trilha := Image.create(n_col, n_lin, false, Image.FORMAT_R8)
+	for j in range(n_lin):
+		for i in range(n_col):
+			if terreno[j][i] == ":":
+				trilha.set_pixel(i, j, Color.WHITE)
+	piso_pintado = ShaderMaterial.new()
+	piso_pintado.shader = load("res://shaders/piso_pintado.gdshader")
+	piso_pintado.set_shader_parameter("pedra", load("res://assets/arena3d/laje_pintada.png"))
+	piso_pintado.set_shader_parameter("capim", load("res://assets/arena3d/relva_pintada.png"))
+	piso_pintado.set_shader_parameter("dunas", load("res://assets/arena3d/duna_pintada.png"))
+	piso_pintado.set_shader_parameter("terra", load("res://assets/arena3d/terra.png"))
+	piso_pintado.set_shader_parameter("trilha", ImageTexture.create_from_image(trilha))
+	piso_pintado.set_shader_parameter("tamanho", Vector2(larg, prof))
+	piso_pintado.next_pass = _zona_superficie()
 	var por_tipo := {}
 	for j in range(n_lin):
 		for i in range(n_col):
@@ -332,12 +351,34 @@ func _terreno_visual() -> void:
 	_selo_solar()
 
 
+# Mede até a margem real, inclusive quando o canal passa sob a ponte.
+func _distancia_margem(cel: Vector2i, passo: Vector2i) -> float:
+	var d := CELULA * 0.5
+	var vizinha := cel + passo
+	while Rect2i(0, 0, n_col, n_lin).has_point(vizinha) and terreno[vizinha.y][vizinha.x] in ["~", "="]:
+		d += CELULA
+		vizinha += passo
+	return d
+
+
+func _agua_canal() -> ShaderMaterial:
+	if not materiais_vivos.has("agua_kit"):
+		var agua := ShaderMaterial.new()
+		agua.shader = load("res://shaders/agua_pintada.gdshader")
+		agua.set_shader_parameter("leito", load("res://assets/arena3d/laje_pintada.png"))
+		agua.set_shader_parameter("ruido", load("res://assets/arena3d/campo_nebulosa.png"))
+		agua.next_pass = _zona_superficie()
+		materiais_vivos["agua_kit"] = agua
+	return materiais_vivos["agua_kit"]
+
+
 func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color, variacao: float) -> void:
 	if celulas.is_empty():
 		return
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.use_colors = true
+	mm.use_custom_data = mat == "agua_kit"
 	var bm := BoxMesh.new()
 	bm.size = tam
 	mm.mesh = bm
@@ -348,11 +389,25 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 		var cel: Vector2i = celulas[k]
 		var c := centro_celula(cel.x, cel.y)
 		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(c.x, y - tam.y * 0.5 + 0.06, c.y)))
+		if mat == "agua_kit":
+			mm.set_instance_custom_data(k, Color(
+				_distancia_margem(cel, Vector2i.LEFT), _distancia_margem(cel, Vector2i.UP),
+				_distancia_margem(cel, Vector2i.RIGHT), _distancia_margem(cel, Vector2i.DOWN)))
 		# variação de tom por célula (determinística) para o chão não ler como grade chapada
 		var v := (_hash2(cel.x, cel.y, 7) - 0.5) * variacao
 		mm.set_instance_color(k, Color(clampf(cor.r + v, 0, 1), clampf(cor.g + v, 0, 1), clampf(cor.b + v, 0, 1)))
 	var mi := MultiMeshInstance3D.new()
 	mi.multimesh = mm
+	if mat == "agua_kit":
+		mi.material_override = _agua_canal()
+		add_child(mi)
+		custo_malhas += 1
+		return
+	if mat in ["lajes_kit", "ronda_kit", "marmore_ilha", "grama_kit", "lava_kit", "gelo_kit", "areia_kit"]:
+		mi.material_override = piso_pintado
+		add_child(mi)
+		custo_malhas += 1
+		return
 	var m := (_mat(mat) as StandardMaterial3D).duplicate() as StandardMaterial3D
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = Color(1, 1, 1)   # a cor vem da célula (kit), a textura dá o desenho
@@ -361,54 +416,54 @@ func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color,
 	custo_malhas += 1
 
 
-# selo solar procedural no centro (arte própria, desenhada aqui por código: raios e anéis)
+# Uma malha para todos os blocos. O fundo escuro fica visível nas juntas.
 func _selo_solar() -> void:
-	if ResourceLoader.exists(TEX_SELO):
-		# lote 2: mosaico pintado no lugar do desenho procedural
-		var ms := StandardMaterial3D.new()
-		ms.albedo_texture = load(TEX_SELO)
-		ms.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-		ms.roughness = 0.85
-		var ps := MeshInstance3D.new()
-		var pl := PlaneMesh.new()
-		pl.size = Vector2(11.6, 11.6)
-		ps.mesh = pl
-		ps.material_override = ms
-		ps.position = Vector3(zona_centro_m.x, 0.065, zona_centro_m.y)
-		ps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(ps)
-		custo_malhas += 1
-		return
-	var n := 192
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	for y in range(n):
-		for x in range(n):
-			var v := Vector2(x + 0.5 - n * 0.5, y + 0.5 - n * 0.5) / (n * 0.5)
-			var d := v.length()
-			var a := 0.0
-			if absf(d - 0.95) < 0.025 or absf(d - 0.62) < 0.02:
-				a = 1.0
-			elif d < 0.9 and d > 0.36:
-				var ang := atan2(v.y, v.x)
-				var raio := absf(sin(ang * 6.0))   # 12 raios
-				if raio > 0.93 - (0.9 - d) * 0.35:
-					a = 0.85
-			img.set_pixel(x, y, Color(0.66, 0.56, 0.38, a))
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = ImageTexture.create_from_image(img)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	mat.alpha_scissor_threshold = 0.5
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	mat.roughness = 0.8
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(11.0, 11.0)
-	mi.mesh = plano
-	mi.material_override = mat
-	mi.position = Vector3(zona_centro_m.x, 0.065, zona_centro_m.y)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	var malha := SurfaceTool.new()
+	malha.begin(Mesh.PRIMITIVE_TRIANGLES)
+	malha.set_smooth_group(-1)
+	_anel(malha, 0.02, 5.87, 1, 0.012, Color("394050"))
+	_anel(malha, 0.05, 2.12, 12, 0.05, Color("788294"))
+	_anel(malha, 2.16, 2.35, 12, 0.082, Color("dcb577"))
+	_anel(malha, 2.39, 3.95, 16, 0.095, Color("8392ad"), true)
+	_anel(malha, 4.00, 4.19, 24, 0.088, Color("eac68a"))
+	_anel(malha, 4.24, 5.54, 24, 0.075, Color("919cae"))
+	_anel(malha, 5.58, 5.84, 32, 0.048, Color("687784"))
+	malha.generate_normals()
+	var selo := MeshInstance3D.new()
+	selo.mesh = malha.commit()
+	var material := _mat_textura("duna_pintada", 0.23, Color.WHITE)
+	material.vertex_color_use_as_albedo = true
+	material.roughness = 0.91
+	material.next_pass = _zona_superficie()
+	selo.material_override = material
+	selo.position = Vector3(zona_centro_m.x, 0, zona_centro_m.y)
+	add_child(selo)
 	custo_malhas += 1
+
+
+func _anel(st: SurfaceTool, interno: float, externo: float, blocos: int, altura: float, cor: Color, raios := false) -> void:
+	var passos := maxi(6, 144 / blocos)
+	var arco := TAU / blocos
+	var folga := 0.0 if blocos == 1 else 0.016 / externo
+	for bloco in range(blocos):
+		var tom := cor.darkened(0.09 * _hash2(bloco, blocos, 51))
+		var anterior: Array[Vector3] = []
+		for i in range(passos + 1):
+			var t := float(i) / passos
+			var ang := bloco * arco + lerpf(folga, arco - folga, t)
+			var dir := Vector3(cos(ang), 0, sin(ang))
+			var ponta := 1.0 - absf(2.0 * t - 1.0)
+			var raio := externo - (0.63 * (1.0 - ponta) if raios else 0.0)
+			var topo := Vector3.UP * altura
+			var linha: Array[Vector3] = [
+				dir * interno, dir * (interno + 0.055) + topo,
+				dir * (raio - 0.055) + topo, dir * raio]
+			if i > 0:
+				for j in range(3):
+					st.set_color(tom if j == 1 else tom.darkened(0.24))
+					for v in [anterior[j], anterior[j+1], linha[j], linha[j], anterior[j+1], linha[j+1]]:
+						st.add_vertex(v)
+			anterior = linha
 
 
 func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
@@ -424,8 +479,25 @@ func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
 
 
 # desenha uma instância: cada parte do kit girada em volta do pivô (centro da base)
+# Giro de meia volta conserva o retângulo da simulação. Só a altura varia na arena.
+func _variar_construcao(raiz: Node3D, id: String, externa := false) -> void:
+	if id not in ["casa_grande", "casa_pequena", "torre_mirante"]:
+		return
+	var x := roundi(raiz.position.x * 2)
+	var z := roundi(raiz.position.z * 2)
+	var altura := lerpf(0.86, 1.12, _hash2(x, z, 31))
+	var base := lerpf(0.86, 1.13, _hash2(x, z, 43)) if externa else 1.0
+	raiz.scale *= Vector3(base, altura, base)
+	if externa:
+		raiz.rotation_degrees.y += lerpf(-13.0, 13.0, _hash2(x, z, 21))
+	elif _hash2(x, z, 22) > 0.5 and id != "torre_mirante":
+		raiz.rotation_degrees.y += 180.0
+
+
 func _desenhar_peca(inst: Dictionary) -> void:
 	_troca = _troca_tema(float(inst["x"]), float(inst["z"]))
+	if inst["id"] in ["casa_pequena", "casa_grande"]:
+		_troca["pedra_mural_escura"] = "embasamento_quente" if inst["x"] > 0 else "embasamento_areia"
 	if inst["id"] == "arvore":
 		_troca["madeira"] = "tronco_kit"
 	var peca: Dictionary = kit["pecas"][inst["id"]]
@@ -434,6 +506,7 @@ func _desenhar_peca(inst: Dictionary) -> void:
 	raiz.position = Vector3(float(inst["x"]), 0.0, float(inst["z"]))
 	# rotação de 90 em 90 graus em volta de Y; girar_ponto usa o mesmo sentido
 	raiz.rotation_degrees.y = -float(inst["rot"])
+	_variar_construcao(raiz, inst["id"])
 	add_child(raiz)
 	var com_fade: Array = []
 	if peca.has("modelo"):
@@ -465,7 +538,7 @@ func _desenhar_peca(inst: Dictionary) -> void:
 			var g := girar_rect(peca["moita"], int(inst["rot"]))
 			rect = Rect2(float(inst["x"]) + float(g[0]) - float(g[2]) * 0.5, float(inst["z"]) + float(g[1]) - float(g[3]) * 0.5, float(g[2]), float(g[3]))
 		var alt_vis := float((peca["tam"] as Array)[1])
-		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis, "alfa": 1.0,
+		_fade_kit.append({"nos": com_fade, "rect": rect, "alt": alt_vis * raiz.scale.y, "alfa": 1.0,
 			"alfa_min": float(peca.get("fade_alfa", 0.22)), "so_dentro": so_dentro})
 
 
@@ -660,27 +733,31 @@ func _mat(kind: String) -> StandardMaterial3D:
 		var t: Array = TEX_OPCIONAIS[kind]
 		if not _mats.has(ck) and ResourceLoader.exists("res://assets/arena3d/%s.png" % t[0]):
 			var mm := _mat_textura(t[0], t[1], t[2])
+			if kind in ["telha_ilha", "madeira"]:
+				mm.uv1_world_triplanar = false
 			mm.metallic = t[3]
 			mm.roughness = t[4]
 			mm.next_pass = _zona_superficie()
+			if kind in ["telha_ilha", "madeira"]:
+				var borda := ShaderMaterial.new()
+				borda.shader = load("res://shaders/contorno_construcao.gdshader")
+				borda.next_pass = mm.next_pass
+				mm.next_pass = borda
 			_mats[ck] = mm
 		if _mats.has(ck):
 			return _mats[ck]
 	return super._mat(kind)
 
 
-# Ceu misterioso abaixo e ao redor da arena: abismo azul profundo e violeta
-# com nevoa densa subindo pelas bordas (assets/arena3d/ceu_abaixo_arena.png,
-# troque o arquivo mantendo o nome; numeros em data/ceu_arena.json). Plano
-# grande abaixo do chao jogavel, deriva e parallax no shader, veus de fog
-# em camadas, sem colisao e sem tocar em fog de visao, zona ou moita.
+# Cidade distante e três planos animados sob a ilha, sem alterar a visão do jogo.
 func _nuvens_e_poeira() -> void:
 	var cfg := {}
 	if FileAccess.file_exists("res://data/ceu_arena.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/ceu_arena.json"))
 		if d is Dictionary:
 			cfg = d
-	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/ceu_abaixo_arena.png"))
+	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/vale_distante.jpg"))
+	var campo := load(str(cfg.get("campo", "res://assets/arena3d/campo_nebulosa.png")))
 	if not ResourceLoader.exists(caminho):
 		# reserva antiga: abismo e veu de nuvem, se a arte sumir
 		_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
@@ -693,6 +770,7 @@ func _nuvens_e_poeira() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/ceu_abaixo.gdshader")
 	mat.set_shader_parameter("arte", load(caminho))
+	mat.set_shader_parameter("campo", campo)
 	mat.set_shader_parameter("deriva", float(cfg.get("deriva", 0.0016)))
 	mat.set_shader_parameter("brilho", float(cfg.get("brilho", 1.0)))
 	mat.set_shader_parameter("desvanecer_borda", float(cfg.get("desvanecer_borda", 0.85)))
@@ -704,8 +782,7 @@ func _nuvens_e_poeira() -> void:
 	mi.position = Vector3(0.0, float(cfg.get("altura_m", -13.0)), -30.0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# horizonte e abismo escuro: cor solida violeta profunda, sem panorama
-	# esticado. A nevoa de verdade fica no plano e nos veus abaixo da ilha.
+	# Luz ambiente fria para separar a ilha do vale.
 	for filho in get_children():
 		if filho is WorldEnvironment and filho.environment != null:
 			filho.environment.background_mode = Environment.BG_COLOR
@@ -727,14 +804,15 @@ func _nuvens_e_poeira() -> void:
 		var plano_veu := PlaneMesh.new()
 		var tam := float(v.get("tamanho_m", 340.0))
 		plano_veu.size = Vector2(tam, tam * 0.78)
+		plano_veu.subdivide_width = 80
+		plano_veu.subdivide_depth = 64
 		veu.mesh = plano_veu
-		var nm := StandardMaterial3D.new()
-		nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		nm.albedo_texture = _tex_nuvens()
-		nm.albedo_color = Color(0.62, 0.55, 0.95, float(v.get("alfa", 0.3)))
-		nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		nm.disable_fog = true
+		var nm := ShaderMaterial.new()
+		nm.shader = preload("res://shaders/nevoa_celeste.gdshader")
+		nm.set_shader_parameter("campo", campo)
+		nm.set_shader_parameter("deriva", float(cfg.get("deriva", 0.0022)))
+		nm.set_shader_parameter("camada", float(indice))
+		nm.set_shader_parameter("densidade", float(v.get("alfa", 0.3)))
 		veu.material_override = nm
 		veu.position = Vector3(0.0, float(v.get("altura_m", -2.0)), 0.0)
 		veu.rotation_degrees = Vector3(0.0, float(indice) * 37.0, 0.0)
@@ -806,6 +884,9 @@ func _copia_transparente(m: Material) -> Material:
 	if sm == null:
 		return m
 	var t := sm.duplicate() as StandardMaterial3D
+	# Durante o fade o contorno opaco também precisa sair.
+	if t.next_pass is ShaderMaterial and t.next_pass.shader == preload("res://shaders/contorno_construcao.gdshader"):
+		t.next_pass = t.next_pass.next_pass
 	t.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	t.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
 	if t.next_pass != null:
@@ -894,6 +975,7 @@ func _cenario() -> void:
 		raiz.position = Vector3(float(d[1]), float(d[4]), float(d[2]))
 		raiz.rotation_degrees.y = -float(d[3])
 		raiz.scale = Vector3.ONE * float(d[5])
+		_variar_construcao(raiz, id, true)
 		add_child(raiz)
 		var nos: Array = []
 		if peca.has("modelo"):
@@ -1032,7 +1114,13 @@ func _quat(caminho: String, pos: Vector3, giro: float, var_escala := 1.0) -> Nod
 		for mi in no.find_children("*", "MeshInstance3D", true, false):
 			var m := mi as MeshInstance3D
 			if m.mesh != null:
-				var ab: AABB = (no.global_transform.affine_inverse() * m.global_transform) * m.mesh.get_aabb()
+				# A montagem também ocorre antes de entrar na árvore.
+				var local := m.transform
+				var pai := m.get_parent_node_3d()
+				while pai != null and pai != no:
+					local = pai.transform * local
+					pai = pai.get_parent_node_3d()
+				var ab: AABB = local * m.mesh.get_aabb()
 				alto = maxf(alto, ab.end.y)
 		_quat_escala[full] = float(QUAT_ALTURA.get(caminho, 1.0)) / maxf(0.01, alto)
 	no.scale = Vector3.ONE * float(_quat_escala[full]) * var_escala
@@ -1066,7 +1154,7 @@ func _natureza_quaternius(cen: Dictionary) -> void:
 				if (o as Vector2).distance_to(pos) < 1.8:
 					livre = false
 					break
-			if livre:
+			if livre and pos.x < 0.0:
 				_quat(QUAT_TUFOS[rng.randi() % QUAT_TUFOS.size()], Vector3(pos.x, 0.0, pos.y), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
 	# 2) ilhas flutuantes: uma árvore, rochas e arbustos em cima de cada
 	for il in cen.get("ilhas", []):
@@ -1152,40 +1240,29 @@ func _ilha_flutuante(x: float, y: float, z: float, r: float) -> void:
 
 func _cachoeira(x: float, y_topo: float, z: float, largura: float, altura: float, rot_y: float) -> void:
 	if not _mats.has("cascata"):
-		var m := StandardMaterial3D.new()
-		var caminho := "res://assets/arena3d/%s.png" % TEX_CASCATA
-		if ResourceLoader.exists(caminho):
-			m.albedo_texture = load(caminho)
-			m.uv1_scale = Vector3(1.0, 3.0, 1.0)
-		m.albedo_color = Color(0.85, 1.0, 1.0, 0.85)
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var m := ShaderMaterial.new()
+		m.shader = load("res://shaders/cascata_pintada.gdshader")
 		_mats["cascata"] = m
 	var mi := MeshInstance3D.new()
 	var q := QuadMesh.new()
 	q.size = Vector2(largura, altura)
 	mi.mesh = q
 	mi.material_override = _mats["cascata"]
+	# Projeta a queda até a face da plataforma voltada para a arena.
+	for plataforma in layout.get("cenario", {}).get("plataformas", []):
+		var centro := Vector2(plataforma[0], plataforma[1])
+		var metade := Vector2(plataforma[2], plataforma[3]) * 0.5
+		if Rect2(centro - metade, metade * 2.0).has_point(Vector2(x, z)):
+			if is_zero_approx(rot_y):
+				z = centro.y - signf(centro.y) * (metade.y + 0.08)
+			else:
+				x = centro.x - signf(centro.x) * (metade.x + 0.08)
+			break
 	mi.position = Vector3(x, y_topo - altura * 0.5, z)
 	mi.rotation_degrees.y = rot_y
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	# espuma no pé (névoa clara) some no véu de nuvens
-	var esp := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = largura * 0.6
-	sm.height = largura * 0.5
-	esp.mesh = sm
-	var em := StandardMaterial3D.new()
-	em.albedo_color = Color(0.9, 0.97, 1.0, 0.5)
-	em.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	em.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	esp.material_override = em
-	esp.position = Vector3(x, y_topo - altura, z)
-	esp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(esp)
-	custo_malhas += 2
+	custo_malhas += 1
 
 
 # sombra de contato falsa: um quadrado macio sob cada peça que tem corpo (ambiência)
@@ -1219,3 +1296,161 @@ func _sombras_contato() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	custo_malhas += 1
+
+
+# Pequenos afloramentos junto às bases existentes. Uma só malha, sem colisão.
+func _detalhes_biomas() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8304
+	var grupos := 0
+	for inst in instancias:
+		if absf(inst.x) < 16 or absf(inst.z) < 16:
+			continue
+		if inst.id not in ["muro_baixo_4", "muro_alto_4", "muro_alto_2", "arvore", "casa_grande", "casa_pequena", "lanterna"]:
+			continue
+		for rect: Rect2 in inst.rects:
+			var canto := rect.end if inst.x < 0 else Vector2(rect.position.x, rect.end.y)
+			var origem := Vector3(canto.x, 0, canto.y)
+			var norte: bool = inst.z < 0
+			var leste: bool = inst.x > 0
+			var base := Color("426381") if norte else Color("9f6844")
+			var topo := Color("b5edf4") if norte else Color("e4bb78")
+			if norte and not leste:
+				base = Color("405440")
+				topo = Color("93aa57")
+			elif leste and not norte:
+				base = Color("37283b")
+				topo = Color("635565")
+			var cristais := norte and leste
+			for i in range(rng.randi_range(7, 11) if cristais else rng.randi_range(4, 8)):
+				var dir := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
+				var pos := origem + dir * rng.randf_range(0.1, 0.68)
+				var raio := rng.randf_range(0.13, 0.34) if i > 0 else 0.39
+				var altura := raio * rng.randf_range(0.65, 1.42)
+				var ponta := 0.72
+				if norte and leste: # cristais de gelo
+					altura *= 3.6
+					ponta = 0.015
+				elif leste: # colunas de basalto com brasas entre elas
+					altura *= 1.65
+					if i in [2, 4]:
+						topo = Color("ff823d")
+						altura *= 0.48
+				elif norte and i > 2: # folhas entre rochas cobertas de musgo
+					ponta = 0.04
+					altura *= 1.9
+					raio *= 0.42
+				_fragmento(st, pos, dir, raio, altura, ponta, base, topo)
+			grupos += 1
+			break
+	# Agulhas maiores só do lado de fora da rota. Usam a mesma malha de detalhes.
+	for costa in layout.get("cristais_borda", []):
+		var origem := Vector3(costa[0], 0.0, costa[1])
+		for i in range(6):
+			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0)
+			var altura := rng.randf_range(1.45, 2.9) if i > 0 else 3.5
+			_fragmento(st, origem + dir * 0.64, dir, 0.66, altura, 0.025, Color("2d80a7"), Color("b3f8ff"))
+		grupos += 1
+	if grupos == 0:
+		return
+	st.generate_normals()
+	var detalhes := MeshInstance3D.new()
+	detalhes.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.next_pass = _zona_superficie()
+	detalhes.material_override = mat
+	add_child(detalhes)
+	custo_malhas += 1
+
+
+func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, altura: float, ponta: float, base: Color, topo: Color) -> void:
+	var pico := origem + Vector3.UP * altura + dir * raio * 0.48
+	var anterior: Array[Vector3] = []
+	for i in range(7):
+		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
+		var atual: Array[Vector3] = [
+			origem + lado, origem.lerp(pico, 0.68) + lado * 0.91, pico + lado * ponta]
+		if i > 0:
+			for j in range(2):
+				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
+				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
+					st.add_vertex(v)
+			st.set_color(topo)
+			for v in [pico, atual[2], anterior[2]]:
+				st.add_vertex(v)
+		anterior = atual
+
+
+# Faixa rochosa além da última célula. Os blocos baixos encobrem os degraus
+# da grade e os maiores ficam no lado do abismo, sem alterar a colisão.
+func _falesias() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6127
+	var limites := Rect2i(0, 0, n_col, n_lin)
+	for j in range(n_lin):
+		for i in range(n_col):
+			if terreno[j][i] == " ":
+				continue
+			for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var vizinho := Vector2i(i, j) + lado
+				if limites.has_point(vizinho) and terreno[vizinho.y][vizinho.x] != " ":
+					continue
+				var centro := centro_celula(i, j)
+				var normal := Vector3(lado.x, 0, lado.y)
+				var costa := Vector3(centro.x, 0, centro.y) + normal * CELULA * 0.5
+				_rochas_costa(st, rng, costa, normal)
+	var rochas := MeshInstance3D.new()
+	st.generate_normals()
+	rochas.mesh = st.commit()
+	var mat := _mat_textura("laje_pintada", 0.085, Color(0.83, 0.84, 0.91))
+	mat.vertex_color_use_as_albedo = true
+	mat.next_pass = _zona_superficie()
+	rochas.material_override = mat
+	add_child(rochas)
+	custo_malhas += 1
+
+
+func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, normal: Vector3) -> void:
+	var tangente := normal.cross(Vector3.UP)
+	var extremo := smoothstep(10.0, 23.0, minf(absf(costa.x), absf(costa.z)))
+	var norte := costa.z < 0
+	var leste := costa.x > 0
+	var tom := Color("96a887") if norte else Color("d7ab78")
+	if leste:
+		tom = Color("b2e5fc") if norte else Color("776279")
+	var cor := Color("9294a5").lerp(tom, extremo)
+	var sombra := Color("393349").lerp(cor, 0.22)
+	var onda := sin(costa.x * 0.49 + costa.z * 0.67)
+	for k in range(4):
+		var longe := k == 0
+		var raio := rng.randf_range(1.38, 2.15) if longe else rng.randf_range(0.56, 0.97)
+		var recuo := raio + 0.26 * onda if longe else raio * 0.62
+		var pos := costa + normal * recuo + tangente * rng.randf_range(-0.86, 0.86)
+		var altura := rng.randf_range(0.36, 1.54) + onda * 0.46 if longe else rng.randf_range(0.12, 0.53)
+		if costa.z > 20.0:
+			altura *= 0.62
+		var topo := cor.darkened(rng.randf_range(0.0, 0.26))
+		_fragmento(st, pos + Vector3.DOWN * 3.2, normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
+			raio, 3.2 + altura, rng.randf_range(0.55, 0.86), sombra, topo)
+		if longe and norte and extremo > 0.6 and rng.randf() < 0.5:
+			for h in range(4):
+				var dir := normal.rotated(Vector3.UP, rng.randf_range(-1.8, 1.8))
+				var ponta := Color("c3effa") if leste else Color("86a354")
+				_fragmento(st, pos + dir * 0.47, dir, rng.randf_range(0.29, 0.58),
+					altura + rng.randf_range(0.32, 1.18), 0.13 if leste else 0.64, sombra, ponta)
+	# Lascas baixas quebram a linha reta entre o piso e os blocos altos.
+	for k in range(5):
+		var avanco := 0.06 + 0.18 * sin(costa.x * 2.6 + costa.z * 1.7 + k)
+		var pe := costa + tangente * (0.42 * k - 0.84) + normal * avanco
+		var tamanho := rng.randf_range(0.18, 0.49)
+		var direcao := normal.rotated(Vector3.UP, rng.randf_range(-1.9, 1.9))
+		_fragmento(st, pe - Vector3.UP * 0.34, direcao, tamanho, 0.38 + tamanho * 0.54,
+			0.65, sombra, cor.lightened(rng.randf_range(0.0, 0.15)))

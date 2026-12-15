@@ -67,6 +67,14 @@ static func rodar(sim) -> Array:
 				var c: String = m.celula(inst["x"] + sx * (float(g[2]) * 0.5 - 0.01), inst["z"] + sz * (float(g[3]) * 0.5 - 0.01))
 				if not m.anda(c) or c == "=":
 					falha.call("%s em (%s, %s) com canto fora do chão ('%s')" % [inst["id"], inst["x"], inst["z"], c])
+	# Peças pequenas ficam fora das rotas da arena, inclusive nas novas alas.
+	for inst in m.instancias:
+		if inst["id"] in ["lanterna", "alavanca", "pedestal", "caixote"] and not inst["rects"].is_empty():
+			falha.call("obstáculo pequeno na rota: %s" % inst["id"])
+	for x in [-31.0, 31.0]:
+		for z in [-31.0, 31.0]:
+			if not m.anda(m.celula(x, z)):
+				falha.call("canto ampliado sem chão em (%s, %s)" % [x, z])
 	# C. sobreposição
 	var todos: Array = []
 	for inst in m.instancias:

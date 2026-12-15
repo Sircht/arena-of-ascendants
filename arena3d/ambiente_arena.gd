@@ -213,6 +213,9 @@ func aplicar() -> void:
 		for k in vivos:
 			var nome: String = {"agua_kit": "agua_brilho", "lava_kit": "lava_pulso", "gelo_kit": "gelo_cintila"}[k]
 			(vivos[k] as ShaderMaterial).set_shader_parameter("intensidade", v(nome))
+		if "piso_pintado" in mapa and mapa.piso_pintado != null:
+			mapa.piso_pintado.set_shader_parameter("pulso", v("lava_pulso"))
+			mapa.piso_pintado.set_shader_parameter("cintila", v("gelo_cintila"))
 		if mapa.mat_contato != null:
 			mapa.mat_contato.set_shader_parameter("forca", v("sombras_contato"))
 	if _poeira != null:
