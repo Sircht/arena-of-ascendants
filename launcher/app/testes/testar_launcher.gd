@@ -70,6 +70,9 @@ func testar_versoes() -> void:
 	checar(Versoes.aplicar_atualizacao(interna, {}).is_empty(), "sem build no atualizacao.json deveria devolver vazio")
 	checar(Versoes.aplicar_atualizacao(interna, null).is_empty(), "atualizacao.json inválido deveria devolver vazio")
 	checar(Versoes.precisa_atualizar("build-79", com_build.get("tag_name", "")), "build-79 deveria atualizar para a do canal interno")
+	checar(Versoes.precisa_atualizar("build-86", "build-88"), "build-86 deveria atualizar para a build-88")
+	var cfg2 := Config.ler_json("res://config/launcher.json")
+	checar(float(Config.valor(cfg2, "github.reverificar_segundos", 0)) > 0.0, "launcher precisa reverificar atualização com a janela aberta")
 
 
 func testar_changelog() -> void:
