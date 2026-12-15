@@ -148,24 +148,10 @@ static func click(g, mp: Vector2) -> void:
 		return
 	if g.hub_tab != "jogar":
 		return
-	if train_rect().has_point(mp):
-		g.go_training()
-		return
-	if editor_rect().has_point(mp):
-		g.modo3d = false
-		g.sfx.play("select")
-		g.UIE.open(g, "arena")
-		return
-	var ar := arena_rect()
-	if ar.has_point(mp) and not g.modo3d:
-		# metade esquerda volta, metade direita avança
-		g.cycle_arena(-1 if mp.x < ar.get_center().x - 20.0 else 1)
-		g.sfx.play("click")
-		return
-	for i in range(4):
+	for i in range(3):
 		if mode_rect(i).has_point(mp):
-			g.modo3d = i == 3
-			g.mode = ["1x1", "3x3", "ffa", "ffa"][i]
+			g.modo3d = true
+			g.mode = ["1x1", "3x3", "ffa"][i]
 			g.sfx.play("click")
 	if g.mode == "ffa":
 		for i in range(2):
@@ -190,7 +176,7 @@ static func click(g, mp: Vector2) -> void:
 		go_select(g)
 	for i in range(2):
 		if pvp_rect(i).has_point(mp):
-			g.modo3d = false
+			g.modo3d = true
 			if g.pvp_available:
 				g.UILAN.open(g, i == 0)
 			else:
@@ -210,7 +196,7 @@ static func rematch(g) -> void:
 		return
 	g.diff = int(h.get("diff", g.diff))
 	g.my_cls = h.get("hero", g.my_cls)
-	g.modo3d = bool(h.get("3d", false))
+	g.modo3d = true
 	g.mode = md
 	g.match_vs = "bots"
 	g.res_text = ""
@@ -246,19 +232,9 @@ static func key(g, code: int) -> void:
 			set_tab(g, "loja")
 		KEY_5:
 			set_tab(g, "colecao")
-		KEY_T:
-			if g.hub_tab == "jogar":
-				g.go_training()
 		KEY_M:
-			if g.modo3d:
-				g.modo3d = false
-				g.mode = "1x1"
-			elif g.mode == "1x1":
-				g.mode = "3x3"
-			elif g.mode == "3x3":
-				g.mode = "ffa"
-			else:
-				g.modo3d = true
+			g.modo3d = true
+			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
 			g.sfx.play("click")
 		KEY_R:
 			if g.hub_tab == "jogar" and not g.hist.is_empty():
@@ -337,7 +313,7 @@ static func draw_arena_pick(g, mp: Vector2) -> void:
 	g.draw_rect(Rect2(r.position.x, r.end.y - 20, r.size.x, 20), Color(0, 0, 0, 0.65))
 	g.draw_rect(r, GOLD if hov else Color(0.6, 0.45, 0.25), false, 1.5)
 	UI.text(g, "ARENA", Vector2(r.position.x, r.position.y - 3), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	UI.text(g, "PEDRALUZ 3D" if g.modo3d else str(it.get("nome", "")), Vector2(r.position.x + 14, r.end.y - 6), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
+	UI.text(g, "PEDRALUZ 3D", Vector2(r.position.x + 14, r.end.y - 6), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
 	var ac := GOLD if hov else Color(0.85, 0.8, 0.7)
 	for side in [-1.0, 1.0]:
 		var c := Vector2(r.get_center().x + side * (r.size.x * 0.5 - 8.0), r.end.y - 10.0)
@@ -543,10 +519,9 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	UI.text(g, "Treine, teste heróis e suba de nível", Vector2(c0.position.x + 32, c0.position.y + 62), 11, Color(0.78, 0.8, 0.92))
 	draw_arena_pick(g, mp)
 	UI.text(g, "MODO", Vector2(570, 186), 9, Color(0.7, 0.72, 0.85))
-	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1" and not g.modo3d, mp, 13)
-	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3" and not g.modo3d, mp, 13)
-	pill(g, mode_rect(2), "CAOS", g.mode == "ffa" and not g.modo3d, mp, 13)
-	pill(g, mode_rect(3), "ASCENSÃO", g.modo3d, mp, 10)
+	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1", mp, 13)
+	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 13)
+	pill(g, mode_rect(2), "ASCENSÃO", g.mode == "ffa", mp, 10)
 	if g.mode == "ffa":
 		var sizes: Array = g.FFA_DUPLAS_SIZES if g.ffa_duplas else g.FFA_SIZES
 		UI.text(g, "DUPLAS" if g.ffa_duplas else "JOGADORES", Vector2(832, 186), 9, Color(0.7, 0.72, 0.85))
@@ -566,11 +541,6 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 11)
 	big_button(g, pvp_rect(1), "ENTRAR", mp, g.pvp_available, 11)
 	g.draw_line(Vector2(566, 430), Vector2(906, 430), Color(GOLD, 0.18), 1.0)
-	UI.text(g, "SALA DE TREINO", Vector2(570, 452), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Bonecos, dano e DPS", Vector2(570, 468), 10, Color(0.72, 0.8, 0.74))
-	big_button(g, editor_rect(), "EDITOR", mp, true, 11)
-	big_button(g, train_rect(), "TREINAR", mp, true, 11)
-	g.draw_line(Vector2(566, 478), Vector2(906, 478), Color(GOLD, 0.18), 1.0)
 	if g.hist.is_empty():
 		UI.text(g, "PRIMEIRA PARTIDA", Vector2(570, 500), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		UI.text(g, "Sua última partida aparece aqui", Vector2(570, 516), 10, Color(0.72, 0.74, 0.86))

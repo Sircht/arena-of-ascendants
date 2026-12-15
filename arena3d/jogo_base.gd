@@ -250,8 +250,11 @@ func _carregar_ascensao() -> void:
 		sim.ffa_duplas = bool(cfg.get("ffa_duplas", false))
 		sim.my_pocao = str(cfg.get("my_pocao", sim.my_pocao))
 		sim.modo3d = true
-		sim.mode = "ffa"
-		sim.match_vs = "bots"
+		sim.mode = str(cfg.get("mode", "ffa"))
+		sim.match_vs = str(cfg.get("match_vs", "bots"))
+		sim.foe_cls = cfg.get("foe_cls", [])
+		sim.ally_cls = cfg.get("ally_cls", [])
+		sim.enemy_cls = str(cfg.get("enemy_cls", sim.enemy_cls))
 		sim.refresh_profile()
 		if Engine.has_meta("arena3d_rede"):
 			# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
@@ -387,7 +390,7 @@ func _preaquecer_renderizacao() -> void:
 func _validar_spawn_rede() -> String:
 	if sim == null:
 		return "A simulação não carregou."
-	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty():
+	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty() and sim.state != "vs":
 		return "Nenhum lutador entrou na partida."
 	for m in sim.P:
 		if not is_finite(m.x) or not is_finite(m.y):
@@ -1098,7 +1101,7 @@ func _process(dt: float) -> void:
 		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
 			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
-			"ffa_duplas": sim.ffa_duplas,
+			"ffa_duplas": sim.ffa_duplas, "mode": sim.mode,
 			"hub_resultado": resultado_partida(sim),
 			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
 		if sim.state == "pos":

@@ -4,6 +4,13 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-15 (só modo 3D)
+
+- O modo 2D saiu da experiência: hub e seleção oferecem 1x1, 3x3 e Ascensão,
+  todos na cena 3D, e sala LAN de qualquer modo também entra na cena 3D.
+  Caos virou a Ascensão. Sala de treino e editor de mapa 2D saíram do hub.
+  O código 2D legado continua fora do caminho do jogador.
+
 ## 2026-12-14 (espectador pós-morte com fog do assistido)
 
 - Caiu no 3x3 ou no Caos, a câmera assiste um lutador vivo e dá para trocar quem
