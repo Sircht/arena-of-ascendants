@@ -270,6 +270,10 @@ func construir() -> void:
 	_sombras_contato()
 	_detalhes_biomas()
 	_falesias()
+	# itens 1, 2, 3, 6 e 7: luz, falésias blending, biomas, astrolábio (só desenho)
+	cenario_vivo = load("res://arena3d/cenario_vivo.gd").new()
+	add_child(cenario_vivo)
+	cenario_vivo.montar(self)
 	_cenario()
 
 
@@ -281,6 +285,7 @@ static func _inclinacao_camera() -> float:
 # chão, água, pontes, margens e penhasco, tudo a partir das células do terreno.
 # Um MultiMesh por tipo de chão: 900 células custam poucas chamadas de desenho.
 var piso_pintado: ShaderMaterial
+var cenario_vivo  # arena3d/cenario_vivo.gd, itens 1, 2, 3, 6 e 7 (teste/print)
 
 
 func _terreno_visual() -> void:
