@@ -1,0 +1,28 @@
+{
+    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude os n\u00fameros aqui: tamanhos aceitos, limites de nome e senha, c\u00f3digo de convite e padr\u00f5es ao criar a sala.",
+    "acoes_por_segundo": 8,
+    "codigo_alfabeto": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
+    "codigo_tamanho": 6,
+    "dificuldades_bot": [
+        0,
+        1,
+        2
+    ],
+    "modos": [
+        "ascensao",
+        "caos"
+    ],
+    "nome_max": 32,
+    "padrao": {
+        "draft": true,
+        "mapa": "",
+        "modo": "ascensao",
+        "tamanho": 1
+    },
+    "senha_max": 24,
+    "tamanhos": [
+        1,
+        2,
+        3
+    ]
+}

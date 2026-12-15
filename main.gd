@@ -2805,18 +2805,28 @@ func draw_cast_shadow(tex: Texture2D, foot: Vector2, sz: Vector2, flip: bool, al
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-# fundo das telas de menu (login): céu e a ilha inteira na tela
+# fundo das telas principais (hub e abas, selecao, menu): arte modular em
+# assets/interface/hub/fundo-hub.png, caminho e veu em data/fundo_hub.json
+var fundo_hub_cfg := {}
+
 func draw_bg(dim: float) -> void:
-	draw_sky(self)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# variação recomendada do menu: arena celestial do Chat; partida segue com ilha própria
-	var fundo_menu: Texture2D = ui_tex("res://assets/ui/fundo_menu_arena.png")
+	if fundo_hub_cfg.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/fundo_hub.json")) if FileAccess.file_exists("res://data/fundo_hub.json") else null
+		fundo_hub_cfg = d if d is Dictionary else {}
+	draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.03, 0.09))
+	var fundo_menu: Texture2D = ui_tex(str(fundo_hub_cfg.get("arquivo", "res://assets/interface/hub/fundo-hub.png")))
 	if fundo_menu != null:
-		draw_texture_rect(fundo_menu, Rect2(-40, -20, 1040, 640), false)
+		# cobre a tela base 960x600 sem distorcer, cortando a sobra dos lados
+		var ts := fundo_menu.get_size()
+		var esc := maxf(960.0 / ts.x, 600.0 / ts.y)
+		var tam := ts * esc
+		draw_texture_rect(fundo_menu, Rect2((Vector2(960, 600) - tam) * 0.5, tam), false)
 	elif bg_tex != null:
 		draw_texture_rect(bg_tex, Rect2(-40, 20, 1040, 585), false)
-	if dim > 0.0:
-		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.02, 0.06, dim))
+	var veu := dim * float(fundo_hub_cfg.get("veu_escala", 0.45))
+	if veu > 0.0:
+		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.03, 0.09, veu))
 
 
 func draw_island(cv: CanvasItem) -> void:

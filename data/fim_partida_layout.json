@@ -20,7 +20,7 @@
   },
   "estados_botao": { "hover_brilho": 1.2, "desativado_brilho": 0.55, "desativado_opacidade": 0.7 },
   "pontuacao_divisor": 100,
-  "fundo": { "arquivo": "res://assets/ui/fundo_menu_arena.png", "veu_vitoria": "#061030c8", "veu_derrota": "#1a0610d0", "veu_empate": "#0a1424cc", "visivel": true },
+  "fundo": { "arquivo": "res://assets/interface/hub/fundo-hub.png", "veu_vitoria": "#061030c8", "veu_derrota": "#1a0610d0", "veu_empate": "#0a1424cc", "visivel": true },
   "palavra": { "x": 960, "y": 360, "tamanho": 380, "fonte": "titulo", "opacidade": 0.88, "alinhar": "centro", "visivel": true },
   "placar_meu": { "x": 90, "y": 130, "tamanho": 150, "fonte": "titulo", "alinhar": "esquerda", "visivel": true },
   "placar_inimigo": { "x": 1830, "y": 130, "tamanho": 150, "fonte": "titulo", "alinhar": "direita", "visivel": true },
