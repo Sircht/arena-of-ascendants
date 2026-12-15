@@ -96,7 +96,6 @@ const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjun
 const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminho, mira, skills)
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
-const SALA := preload("res://rede/sala_personalizada.gd")   # cores de equipe e spawn por cor da sala
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas

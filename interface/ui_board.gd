@@ -6,7 +6,6 @@ const SALA := preload("res://rede/sala_personalizada.gd")   # cor de cada equipe
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
 const RED := Color(1.0, 0.38, 0.35)
-const SALA := preload("res://rede/sala_personalizada.gd")
 
 
 static func team_color(g, team: int) -> Color:
