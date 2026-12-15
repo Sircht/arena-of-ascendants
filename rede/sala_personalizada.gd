@@ -30,6 +30,10 @@ static func padrao(nome_dono := "") -> Dictionary:
 		"mapa": str(p.get("mapa", "")),
 		"draft": bool(p.get("draft", true)),
 		"sem_bots": bool(p.get("sem_bots", false)),
+		"publica": bool(p.get("publica", true)),
+		"troca_livre": bool(p.get("troca_livre", true)),
+		"exibir_personagens": bool(p.get("exibir_personagens", true)),
+		"preset": str(p.get("preset", "padrao")),
 		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", PONTOS.valor("meta_padrao", 1000))),
 		"codigo": gerar_codigo(),
 	}
@@ -69,9 +73,45 @@ static func limpar_cfg(bruta, mapas: Array, atual: Dictionary) -> Dictionary:
 		out["draft"] = bool(bruta["draft"])
 	if bruta.has("sem_bots") and typeof(bruta["sem_bots"]) == TYPE_BOOL:
 		out["sem_bots"] = bool(bruta["sem_bots"])
+	for chave in ["publica", "troca_livre", "exibir_personagens"]:
+		if bruta.has(chave) and typeof(bruta[chave]) == TYPE_BOOL:
+			out[chave] = bool(bruta[chave])
 	if bruta.has("meta_pontos"):
 		out["meta_pontos"] = PONTOS.meta_limpa(bruta["meta_pontos"])
+	if bruta.has("preset") and str(bruta["preset"]) in d.get("presets", {}):
+		out["preset"] = str(bruta["preset"])
 	return out
+
+
+# Preset de configurações (data/sala_personalizada.json): devolve as mudanças do preset
+# para o dono aplicar de uma vez. Preset desconhecido não muda nada.
+static func mudancas_preset(nome: String) -> Dictionary:
+	var presets: Dictionary = dados().get("presets", {})
+	if not presets.has(nome):
+		return {}
+	var out: Dictionary = (presets[nome] as Dictionary).duplicate(true)
+	out.erase("rotulo")
+	out["preset"] = nome
+	return out
+
+
+static func rotulo_preset(nome: String) -> String:
+	var presets: Dictionary = dados().get("presets", {})
+	return str(presets.get(nome, {}).get("rotulo", nome.to_upper()))
+
+
+# Resumo das configurações para o painel direito da sala, uma linha por item.
+static func resumo(cfg: Dictionary) -> Array:
+	var t := int(cfg.get("tamanho", 1))
+	return [
+		"Sala pública: " + ("sim" if bool(cfg.get("publica", true)) else "não, só por código ou IP"),
+		"Modo: " + rotulo_modo(cfg),
+		"Jogadores: até %d (%dv%d)" % [t * 2, t, t],
+		"Mudança de time livre: " + ("sim" if bool(cfg.get("troca_livre", true)) else "não, só o dono move"),
+		"Exibir personagens: " + ("sim" if bool(cfg.get("exibir_personagens", true)) else "não"),
+		"Personagens aleatórios: " + ("sim" if not bool(cfg.get("draft", true)) else "não, escolha na seleção"),
+		"Bots: " + ("não" if bool(cfg.get("sem_bots", false)) else "permitidos nas vagas"),
+	]
 
 
 static func vaga_vazia() -> Dictionary:
@@ -186,4 +226,4 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 static func rotulo_modo(cfg: Dictionary) -> String:
 	var modo := "ASCENSÃO" if str(cfg.get("modo", "")) == "ascensao" else "CAOS"
 	var t := int(cfg.get("tamanho", 1))
-	return "%s %dv%d%s · META %d" % [modo, t, t, " SEM BOTS" if bool(cfg.get("sem_bots", false)) else "", PONTOS.meta_limpa(cfg.get("meta_pontos", 1000))]
+	return "%s %dv%d%s" % [modo, t, t, " SEM BOTS" if bool(cfg.get("sem_bots", false)) else ""]

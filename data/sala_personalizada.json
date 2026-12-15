@@ -1,5 +1,5 @@
 {
-    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude os números aqui: tamanhos aceitos, limites de nome e senha, código de convite e padrões ao criar a sala. meta_pontos e o alvo da partida, ajustavel com slider na sala (limites em data/pontos_partida.json).",
+    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude aqui: padrões ao criar, presets de configuração, limites e cores da sala. Textos em português no código, tradução em data/idioma_en.json. meta_pontos ajustavel com slider na sala, limites em data/pontos_partida.json.",
     "acoes_por_segundo": 8,
     "codigo_alfabeto": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     "codigo_tamanho": 6,
@@ -19,6 +19,10 @@
         "modo": "ascensao",
         "tamanho": 1,
         "sem_bots": false,
+        "publica": true,
+        "troca_livre": true,
+        "exibir_personagens": true,
+        "preset": "padrao",
         "meta_pontos": 1000
     },
     "senha_max": 24,
@@ -26,5 +30,70 @@
         1,
         2,
         3
-    ]
+    ],
+    "presets": {
+        "padrao": {
+            "rotulo": "PADRÃO",
+            "modo": "ascensao",
+            "tamanho": 3,
+            "draft": true,
+            "sem_bots": false,
+            "troca_livre": true,
+            "exibir_personagens": true
+        },
+        "competitivo": {
+            "rotulo": "COMPETITIVO",
+            "modo": "ascensao",
+            "tamanho": 3,
+            "draft": true,
+            "sem_bots": true,
+            "troca_livre": false,
+            "exibir_personagens": true
+        },
+        "casual": {
+            "rotulo": "CASUAL",
+            "modo": "caos",
+            "tamanho": 3,
+            "draft": false,
+            "sem_bots": false,
+            "troca_livre": true,
+            "exibir_personagens": true
+        },
+        "duelo": {
+            "rotulo": "DUELO 1v1",
+            "modo": "ascensao",
+            "tamanho": 1,
+            "draft": true,
+            "sem_bots": true,
+            "troca_livre": true,
+            "exibir_personagens": true
+        }
+    },
+    "visual": {
+        "azul_royal": [
+            0.08,
+            0.22,
+            0.62
+        ],
+        "azul_time": [
+            0.16,
+            0.42,
+            1.0
+        ],
+        "carmesim": [
+            0.78,
+            0.1,
+            0.18
+        ],
+        "dourado": [
+            0.94,
+            0.7,
+            0.29
+        ],
+        "fundo_cartao": [
+            0.05,
+            0.06,
+            0.11
+        ]
+    }
 }

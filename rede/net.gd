@@ -712,6 +712,9 @@ func c_sala_acao(acao, dados) -> void:
 		players[id]["pronto"] = bool(pedido["pronto"])
 		send_lobby()
 	elif pedido["acao"] == "vaga":
+		if not bool(sala_cfg.get("troca_livre", true)):
+			add_chat("", "Mudança de time livre desligada. Peça para o dono mover você.", "sistema", [id])
+			return
 		var err := host_mover(id, int(pedido["vaga"]))
 		if err != "":
 			add_chat("", err, "sistema", [id])

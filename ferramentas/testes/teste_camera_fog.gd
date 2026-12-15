@@ -51,6 +51,24 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
+	# linha de visão nítida (15/12/2026): célula fina, escuro forte, parede corta
+	if JOGO.CELULA_FOG != 0.75 or JOGO._vis_num("celula_m", -1.0) != 0.75:
+		falha.call("célula do fog diverge de 0,75 m em data/visao.json")
+	if JOGO.ALFA_NUNCA < 0.85 or JOGO.ALFA_EXPLORADO < 0.55:
+		falha.call("fog claro demais: nunca %.2f explorado %.2f" % [JOGO.ALFA_NUNCA, JOGO.ALFA_EXPLORADO])
+	if JOGO._vis_num("ondula", -1.0) != 0.0 or JOGO._vis_num("suave_celulas", 9.0) > 0.5:
+		falha.call("borda do fog borrada em data/visao.json, corte tem que ser nítido")
+	var mapa = preload("res://arena3d/mapa_base.gd").new()
+	mapa.altos = [Rect2(2.0, -3.0, 1.0, 6.0)]   # parede vertical em x de 2 a 3
+	if mapa.linha_visao_livre(Vector2(0, 0), Vector2(6, 0)):
+		falha.call("linha de visão atravessou a parede")
+	if mapa.linha_visao_livre(Vector2(0, 0), Vector2(6, 3.4)):
+		falha.call("linha de visão vazou pelo canto da parede")
+	if not mapa.linha_visao_livre(Vector2(0, 0), Vector2(6, 10)):
+		falha.call("linha de visão livre ao lado da parede foi bloqueada")
+	if not mapa.linha_visao_livre(Vector2(0, 0), Vector2(1.5, 0)):
+		falha.call("linha de visão antes da parede foi bloqueada")
+	mapa.free()
 	print("   camera e fog: 60 graus, 32 m, escala 1,0, heroi projetado %.1f%%, look-ahead longe %.2f m, ok = %s" % [projetado * 100.0, longe.length(), problemas.is_empty()])
 	return problemas
 

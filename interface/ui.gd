@@ -35,6 +35,29 @@ const PESO_TITULO := 600   # Oswald vai de 200 (fino) a 700 (grosso)
 
 static var _body: Font = null
 static var _title: Font = null
+static var _nome_cfg: Dictionary = {}
+static var _nome_font: Font = null
+
+# Nome sobre o personagem: fonte, tamanho, inclinacao e barra em data/nome_jogador.json.
+static func nome_cfg() -> Dictionary:
+	if _nome_cfg.is_empty() and FileAccess.file_exists("res://data/nome_jogador.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/nome_jogador.json"))
+		if d is Dictionary:
+			_nome_cfg = d
+	return _nome_cfg
+
+static func nome_font() -> Font:
+	if _nome_font == null:
+		var cfg := nome_cfg()
+		var base = load(str(cfg.get("fonte", "res://assets/fontes/BarlowCondensed-Bold.ttf")))
+		if not base is Font:
+			return ThemeDB.fallback_font
+		var fv := FontVariation.new()
+		fv.base_font = base
+		# inclinacao falsa de italico, grossa e legivel de longe, sem fonte proprietaria
+		fv.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(-float(cfg.get("inclinacao", 0.22)), 1.0), Vector2.ZERO)
+		_nome_font = fv
+	return _nome_font
 
 static func body_font() -> Font:
 	if _body == null:
@@ -670,11 +693,21 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		var ne: Dictionary = g.UIH.UICITY.equipped(g, "nome")
 		if not ne.is_empty():
 			col = g.UIH.UICITY.item_col(ne)
-	var ny := by - 3.0
+	var cfg := nome_cfg()
+	var tam := int(cfg.get("tamanho", 18))
+	var larg := float(cfg.get("largura_maxima", 180.0))
+	var ny := by - 4.0
 	if f.title != "":
-		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-		ny = by - 13.0
-	text(g, ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 2.0), int(cfg.get("tamanho_titulo", 10)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
+		ny = by - 14.0
+	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
+	var fonte := nome_font()
+	var cor := Color.html(str(cfg.get("cor_nome", "ffffff")))
+	# cor equipada do proprio jogador continua valendo, aliado e inimigo leem branco
+	if is_player and g.P.size() > 0 and f == g.P[0] and col != Color(0.6, 0.85, 1.0):
+		cor = col.lerp(Color.WHITE, 0.35)
+	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 6)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
+	g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
 		# roda de emotes (segurar T): balão com mascote e pop elástico, some sozinho
 		g.EMOTES.desenhar_balao(g, f, anchor, ny)

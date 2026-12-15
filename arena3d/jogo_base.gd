@@ -36,11 +36,12 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
-const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
-const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
-const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
-const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
+# Linha de visão nítida (15/12/2026): parede corta a visão seguindo o contorno,
+# fora de visão escuro e limpo. Números em data/visao.json, constantes são reserva.
+const CELULA_FOG := 0.75             # tamanho da célula do fog (m): menor, corte mais preciso
+const ALFA_NUNCA := 0.88             # fog: lugar nunca visto (força 1,0 no shader)
+const ALFA_EXPLORADO := 0.62         # fog: já visto, fora da visão agora
 
 var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
@@ -52,6 +53,8 @@ var _voltando := false
 var cam: Camera3D
 var cam_alvo := Vector3.ZERO
 static var _cam_cfg := {}
+static var _vis_cfg := {}   # data/visao.json (fog e linha de visão)
+var _celula_fog := CELULA_FOG
 var _raio_visao := -1.0
 var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
@@ -70,6 +73,7 @@ var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
 var _fog_visto_por_time := {}  # time -> _fog_visto dele (espectador não herda o explorado do outro)
 var _fog_time_atual := -999999
+var _fog_objetos: Array = []  # [MeshInstance3D, ShaderMaterial] do mapa, escurecidos pelo fog
 # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
 # no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
 # Orçamento: 4 draw calls, sem partícula e sem textura.
@@ -453,6 +457,14 @@ static func _cam_num(chave: String, reserva: float) -> float:
 	return float(_cam_cfg.get(chave, reserva))
 
 
+# números do fog em data/visao.json (regra do projeto: ajuste fora do código)
+static func _vis_num(chave: String, reserva: float) -> float:
+	if _vis_cfg.is_empty() and FileAccess.file_exists("res://data/visao.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/visao.json"))
+		_vis_cfg = d if d is Dictionary else {}
+	return float(_vis_cfg.get(chave, reserva))
+
+
 # raio do fog com fonte unica: data/balance.json geral.visao_raio em px da
 # simulacao, o mesmo numero que main.gd seen_by usa no host. Tela e host
 # nao podem divergir, senao a tela esconde o que o host mandou ou o contrario.
@@ -500,7 +512,7 @@ func _metros(m) -> Vector2:
 # Ligado em sim.los_mapa: main.gd (seen_by) só mostra o inimigo se isto der true.
 # Vale para o jogador (corpo, barra de vida, seta fora da tela) e para os bots
 # (não miram através de parede). Apanhar/bater revela por reveal_t (combate.gd),
-# e bem de perto (2,6 m) sempre se percebe o inimigo.
+# Parede alta corta sempre, mesmo de perto: atrás dela o inimigo some inteiro.
 func _time_enxerga(time: int, o) -> bool:
 	var alvo := _metros(o)
 	var raio := raio_visao_m()
@@ -509,7 +521,7 @@ func _time_enxerga(time: int, o) -> bool:
 			continue
 		var de := _metros(a)
 		var d := de.distance_to(alvo)
-		if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(de, alvo)):
+		if d <= raio and mapa.linha_visao_livre(de, alvo):
 			return true
 		if _tem_mirante and mapa.revela_mirante(de, alvo):
 			return true   # mecânica do Mirante (mapa modular): vê por cima das paredes
@@ -521,20 +533,26 @@ var _fog_tex: ImageTexture
 
 
 func _criar_fog() -> void:
-	_fog_cols = int(mapa.larg / CELULA_FOG)
-	_fog_lins = int(mapa.prof / CELULA_FOG)
+	_celula_fog = maxf(0.25, _vis_num("celula_m", CELULA_FOG))
+	_fog_cols = int(ceil(mapa.larg / _celula_fog))
+	_fog_lins = int(ceil(mapa.prof / _celula_fog))
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
-			_fog_alfa.append(ALFA_NUNCA)
-			_fog_alvo.append(ALFA_NUNCA)
+			_fog_alfa.append(_vis_num("alfa_nunca", ALFA_NUNCA))
+			_fog_alvo.append(_vis_num("alfa_nunca", ALFA_NUNCA))
 			_fog_visto.append(false)
-			_fog_mostrado.append(ALFA_NUNCA)
+			_fog_mostrado.append(_vis_num("alfa_nunca", ALFA_NUNCA))
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
-	_fog_img.fill(Color(0.05, 0.06, 0.16, ALFA_NUNCA))
+	_fog_img.fill(Color(0.03, 0.04, 0.10, _vis_num("alfa_nunca", ALFA_NUNCA)))
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
+	mat.set_shader_parameter("alfa_max", _vis_num("alfa_nunca", ALFA_NUNCA))
+	mat.set_shader_parameter("escurecer", _vis_num("escurecer", 0.74))
+	mat.set_shader_parameter("tirar_cor", _vis_num("tirar_cor", 0.8))
+	mat.set_shader_parameter("suave", _vis_num("suave_celulas", 0.35))
+	mat.set_shader_parameter("ondula", _vis_num("ondula", 0.0))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
@@ -544,11 +562,44 @@ func _criar_fog() -> void:
 	mi.position = Vector3(0, 0.18, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_registrar_objetos_fog()
+
+
+# O plano de fog é rente ao chão e não cobre a parte alta de casa, pedra e
+# árvore. Cada objeto 3D do mapa ganha um overlay que escurece o modelo inteiro
+# conforme a célula de fog da base dele, igual ao chão embaixo.
+func _registrar_objetos_fog() -> void:
+	_fog_objetos.clear()
+	if mapa == null:
+		return
+	for no in mapa.find_children("*", "MeshInstance3D", true, false):
+		var mi := no as MeshInstance3D
+		if mi.material_overlay != null:
+			continue
+		var mat := ShaderMaterial.new()
+		mat.shader = load("res://shaders/fog_objeto.gdshader")
+		mat.render_priority = 2
+		mi.material_overlay = mat
+		_fog_objetos.append([mi, mat])
+
+
+func _atualizar_objetos_fog() -> void:
+	var alfa_nunca := maxf(0.01, _vis_num("alfa_nunca", ALFA_NUNCA))
+	var teto := _vis_num("escurecer", 0.42)
+	for par in _fog_objetos:
+		var mi := par[0] as MeshInstance3D
+		if not is_instance_valid(mi):
+			continue
+		var pos := mi.global_position
+		var c := clampi(int(floor((pos.x + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var l := clampi(int(floor((pos.z + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		var k := clampf(float(_fog_alvo[l * _fog_cols + c]) / alfa_nunca, 0.0, 1.0)
+		(par[1] as ShaderMaterial).set_shader_parameter("forca", k * teto)
 
 
 func _centro_celula(c: int, l: int) -> Vector2:
-	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * CELULA_FOG,
-		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
+	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * _celula_fog,
+		-mapa.prof * 0.5 + (l + 0.5) * _celula_fog)
 
 
 # recalcula o que o time do ponto de vista vê (10x por segundo; o alfa suaviza por frame).
@@ -573,27 +624,33 @@ func _passo_fog() -> void:
 		if a.team == time and a.hp > 0.0:
 			olhos.append(_metros(a))
 	var raio := raio_visao_m()
-	var i := 0
-	for l in range(_fog_lins):
-		for c in range(_fog_cols):
-			var centro := _centro_celula(c, l)
-			var visivel := false
-			for olho in olhos:
-				var d: float = (olho as Vector2).distance_to(centro)
-				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
-						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
-					visivel = true
-					break
-			if visivel:
-				_fog_visto[i] = true
-				_fog_alvo[i] = 0.0
-			else:
-				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
-			if trocou_time:
-				_fog_alfa[i] = _fog_alvo[i]
-				_fog_mostrado[i] = -1.0   # força redesenhar a textura já neste quadro
-			i += 1
-
+	var alfa_nunca := _vis_num("alfa_nunca", ALFA_NUNCA)
+	var alfa_explorado := _vis_num("alfa_explorado", ALFA_EXPLORADO)
+	# tudo começa fora de visão; só a caixa em volta de cada olho testa linha de
+	# visão (célula menor sem custo de varrer o mapa inteiro 10x por segundo)
+	for i in range(_fog_cols * _fog_lins):
+		_fog_alvo[i] = alfa_explorado if _fog_visto[i] else alfa_nunca
+	for olho_v in olhos:
+		var olho: Vector2 = olho_v
+		var c0 := clampi(int(floor((olho.x - raio + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var c1 := clampi(int(floor((olho.x + raio + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var l0 := clampi(int(floor((olho.y - raio + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		var l1 := clampi(int(floor((olho.y + raio + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		for l in range(l0, l1 + 1):
+			for c in range(c0, c1 + 1):
+				var i := l * _fog_cols + c
+				if float(_fog_alvo[i]) == 0.0:
+					continue
+				var centro := _centro_celula(c, l)
+				if olho.distance_to(centro) <= raio and (mapa.linha_visao_livre(olho, centro) \
+						or (_tem_mirante and mapa.revela_mirante(olho, centro))):
+					_fog_visto[i] = true
+					_fog_alvo[i] = 0.0
+	if trocou_time:
+		for i in range(_fog_cols * _fog_lins):
+			_fog_alfa[i] = _fog_alvo[i]
+			_fog_mostrado[i] = -1.0   # força redesenhar a textura já neste quadro
+	_atualizar_objetos_fog()
 
 func _suavizar_fog(dt: float) -> void:
 	var k := minf(1.0, dt * 9.0)
@@ -604,7 +661,7 @@ func _suavizar_fog(dt: float) -> void:
 			_fog_alfa[i] = lerpf(float(_fog_alfa[i]), float(_fog_alvo[i]), k)
 			if absf(float(_fog_alfa[i]) - float(_fog_mostrado[i])) > 0.004:
 				_fog_mostrado[i] = _fog_alfa[i]
-				_fog_img.set_pixel(c, l, Color(0.05, 0.06, 0.16, float(_fog_alfa[i])))
+				_fog_img.set_pixel(c, l, Color(0.03, 0.04, 0.10, float(_fog_alfa[i])))
 				mudou = true
 	if mudou:
 		_fog_tex.update(_fog_img)
@@ -1173,7 +1230,7 @@ func _process(dt: float) -> void:
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
-		_fog_t = 0.1
+		_fog_t = 1.0 / maxf(1.0, _vis_num("atualizacoes_por_segundo", 10.0))
 		_passo_fog()
 		_suavizar_fog(0.1)
 

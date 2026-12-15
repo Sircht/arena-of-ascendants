@@ -227,6 +227,10 @@ static func rodar(sim) -> Array:
 		falha.call("antecipação ou margem do bot não adaptou no fim")
 
 	# Integração com fim de round: check_end fecha em empate aos 90 s.
+	# Isola a meta de pontos: teste anterior pode ter fechado a partida reusando o sim.
+	sim.pontos_time = [0, 0]
+	sim.pontos_vencedor = -1
+	sim.pontos_encerrada = false
 	escondido_b.hp = escondido_b.maxhp * 0.60
 	sim.P = [escondido_a, escondido_b]
 	sim.mode = "ffa"

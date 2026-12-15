@@ -89,6 +89,26 @@ static func rodar(g) -> Array:
 	vagas_sb[1] = {"tipo": "humano", "peer": 42}
 	if SALA.motivo_nao_iniciar(cfg_sb, vagas_sb, jogs, [1, 42]) != "":
 		problemas.append("1v1 sem bots com dois humanos prontos deveria poder iniciar")
-	if not tela.contains("1v1 SEM BOTS"):
-		problemas.append("botão 1v1 SEM BOTS fora da tela da sala")
+	if not tela.contains("SEM BOTS"):
+		problemas.append("toggle SEM BOTS fora da tela da sala")
+	# sala nova: pública, troca livre, exibir personagens e preset passam pela limpeza
+	var cfg_nova: Dictionary = SALA.limpar_cfg({"publica": false, "troca_livre": false,
+		"exibir_personagens": false, "preset": "competitivo"}, [], cfg)
+	if bool(cfg_nova.get("publica", true)) or bool(cfg_nova.get("troca_livre", true)) or bool(cfg_nova.get("exibir_personagens", true)):
+		problemas.append("toggles novos da sala deveriam passar pela limpeza: %s" % str(cfg_nova))
+	if str(cfg_nova.get("preset", "")) != "competitivo":
+		problemas.append("preset válido deveria passar pela limpeza")
+	if str(SALA.limpar_cfg({"preset": "xpto"}, [], cfg).get("preset", "padrao")) != "padrao":
+		problemas.append("preset inválido deveria cair no padrão")
+	var mud: Dictionary = SALA.mudancas_preset("duelo")
+	if int(mud.get("tamanho", 0)) != 1 or not bool(mud.get("sem_bots", false)):
+		problemas.append("preset duelo deveria ser 1v1 sem bots: %s" % str(mud))
+	if not SALA.mudancas_preset("xpto").is_empty():
+		problemas.append("preset desconhecido não deveria mudar nada")
+	if SALA.resumo(cfg_nova).size() < 6:
+		problemas.append("resumo das configurações deveria ter as linhas do painel")
+	for trecho in ["CÓDIGO DA SALA", "CONVIDAR AMIGO", "TAMANHO MÁXIMO DO LOBBY",
+			"MUDANÇA DE TIME LIVRE", "EXIBIR PERSONAGENS", "PERSONAGENS ALEATÓRIOS", "PRESET: "]:
+		if not tela.contains(trecho):
+			problemas.append("sala nova sem o trecho: " + trecho)
 	return problemas

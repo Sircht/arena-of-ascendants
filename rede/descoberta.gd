@@ -81,7 +81,7 @@ func info_sala() -> Dictionary:
 		"modo": str(net.lobby_mode), "jog": net.players.size(), "max": net.players.size() + livres,
 		"v": net.VERSION, "partida": bool(net.in_match), "codigo": str(cfg.get("codigo", "")),
 		"tem_senha": bool(cfg.get("tem_senha", false)), "tamanho": tamanho,
-		"draft": bool(cfg.get("draft", true))}
+		"draft": bool(cfg.get("draft", true)), "publica": bool(cfg.get("publica", true))}
 
 
 var _id := ""
@@ -92,6 +92,11 @@ func _id_sala() -> String:
 
 
 func _responder() -> void:
+	if not bool(net.sala_cfg.get("publica", true)):
+		# sala privada: não aparece na lista, entrada só por IP direto
+		while _escuta.get_available_packet_count() > 0:
+			_escuta.get_packet()
+		return
 	while _escuta.get_available_packet_count() > 0:
 		var pk := _escuta.get_packet()
 		var ip := _escuta.get_packet_ip()
@@ -110,6 +115,8 @@ func _responder() -> void:
 # anúncio espontâneo: vai para a porta de quem procura (7779) em broadcast
 const PORTA_LISTA := 7779
 func _anunciar() -> void:
+	if not bool(net.sala_cfg.get("publica", true)):
+		return
 	var pacote := (RESPOSTA + JSON.stringify(info_sala())).to_utf8_buffer()
 	var alvos := destinos()
 	alvos.append("127.0.0.1")

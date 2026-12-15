@@ -1,0 +1,11 @@
+{
+  "_LEIA": "Linha de visao e fog da partida 3D. Christopher pediu em 15/12/2026 fog mais clara: fora de visao escurece mas ainda le mapa e formas, explorado mais claro, parede corta a visao com borda nitida seguindo o contorno. celula_m menor deixa o corte mais preciso. alfa_nunca e alfa_explorado sao a forca do escuro. escurecer e tirar_cor vao para o shader. suave_celulas baixo mantem a borda dura, ondula 0 tira a borda viva que borrava o corte. O raio de visao continua em data/balance.json geral.visao_raio, fonte unica com a simulacao. Trocar numero aqui muda o jogo sem mexer em codigo.",
+  "alfa_explorado": 0.34,
+  "alfa_nunca": 0.55,
+  "atualizacoes_por_segundo": 10.0,
+  "celula_m": 0.75,
+  "escurecer": 0.42,
+  "ondula": 0.0,
+  "suave_celulas": 0.35,
+  "tirar_cor": 0.45
+}

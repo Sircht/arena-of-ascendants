@@ -810,6 +810,16 @@ func _mat(kind: String) -> StandardMaterial3D:
 				mm.uv1_world_triplanar = false
 			mm.metallic = t[3]
 			mm.roughness = t[4]
+			if kind in ["moita", "moita_clara", "copa_ilha", "moita_gelo", "copa_gelo"]:
+				# mesma paleta pintada da vegetacao nova, blocos maiores (data)
+				var pal := _paleta_vegetacao()
+				var tinta := {"moita": "moita_tinta", "moita_clara": "moita_clara_tinta",
+					"copa_ilha": "copa_tinta", "moita_gelo": "gelo_base", "copa_gelo": "gelo_luz"}
+				mm.albedo_color = Color(str(pal.get(tinta[kind], "ffffff")))
+				var escala := float(pal.get("escala_copa" if kind.begins_with("copa") else "escala_moita", 0.16))
+				mm.uv1_scale = Vector3(escala, escala, escala)
+				mm.roughness = 0.95
+				mm.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			mm.next_pass = _zona_superficie()
 			if kind in ["telha_ilha", "madeira", "barro", "telha_forja"]:
 				var borda := ShaderMaterial.new()
@@ -819,7 +829,18 @@ func _mat(kind: String) -> StandardMaterial3D:
 			_mats[ck] = mm
 		if _mats.has(ck):
 			return _mats[ck]
-	return super._mat(kind)
+	var mat := super._mat(kind)
+	if kind in ["moita", "moita_clara", "copa_ilha", "moita_gelo", "copa_gelo"] and mat is StandardMaterial3D:
+		# vegetacao do kit na mesma paleta pintada da vegetacao nova (data)
+		var pal := _paleta_vegetacao()
+		var tinta := {"moita": "moita_tinta", "moita_clara": "moita_clara_tinta",
+			"copa_ilha": "copa_tinta", "moita_gelo": "gelo_base", "copa_gelo": "gelo_luz"}
+		mat.albedo_color = Color(str(pal.get(tinta[kind], "ffffff")))
+		var escala := float(pal.get("escala_copa" if kind.begins_with("copa") else "escala_moita", 0.16))
+		mat.uv1_scale = Vector3(escala, escala, escala)
+		mat.roughness = 0.95
+		mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return mat
 
 
 # Cidade distante e três planos animados sob a ilha, sem alterar a visão do jogo.
@@ -1178,6 +1199,56 @@ const QUAT_ARBUSTOS := ["natureza/pecas/bush.tscn", "natureza/pecas/bush_flowers
 var quaternius: Array = []   # teste/print: as peças criadas [caminho, Node3D]
 var _quat_cenas := {}
 var _quat_escala := {}
+var _paleta_veg: Dictionary = {}
+var _mats_veg := {}
+
+
+# Paleta da vegetacao pintada: data/mapa_visual.json, bloco vegetacao_pintada.
+func _paleta_vegetacao() -> Dictionary:
+	if _paleta_veg.is_empty():
+		var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapa_visual.json"))
+		if dados is Dictionary:
+			_paleta_veg = dados.get("vegetacao_pintada", {})
+	return _paleta_veg
+
+
+# Material pintado da vegetacao nova: recorte original, cor em blocos grandes.
+# Classe pelo nome do material do pack: folha, grama, flor ou tronco.
+func _mat_vegetacao(orig: Material) -> Material:
+	if orig == null:
+		return orig
+	var caminho := orig.resource_path
+	if not caminho.contains("quaternius/natureza/materiais/"):
+		return orig
+	if _mats_veg.has(caminho):
+		return _mats_veg[caminho]
+	var nome := caminho.get_file().get_basename()
+	var pal := _paleta_vegetacao()
+	var classe := "folha"
+	if nome.contains("Bark"):
+		classe = "tronco"
+	elif nome in ["Grass"]:
+		classe = "grama"
+	elif nome in ["Flowers"]:
+		classe = "flor"
+	elif nome in ["Rocks"]:
+		return orig
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://shaders/vegetacao_pintada.gdshader")
+	var sm := orig as StandardMaterial3D
+	if sm != null and sm.albedo_texture != null:
+		m.set_shader_parameter("tex_recorte", sm.albedo_texture)
+	m.set_shader_parameter("tex_pintada", load("res://assets/arena3d/moita_pintada.png"))
+	var prefixo := classe if classe != "flor" else "folha"
+	m.set_shader_parameter("cor_sombra", Color(str(pal.get(prefixo + "_sombra", "123b24"))))
+	m.set_shader_parameter("cor_base", Color(str(pal.get(prefixo + "_base", "2e7a35"))))
+	m.set_shader_parameter("cor_luz", Color(str(pal.get(prefixo + "_luz", "8fc74d"))))
+	m.set_shader_parameter("escala_bloco", float(pal.get("escala_bloco", 0.32)))
+	m.set_shader_parameter("usa_recorte", 0.0 if classe in ["tronco", "grama"] else 1.0)
+	m.set_shader_parameter("mantem_cor", 1.0 if classe == "flor" else 0.0)
+	m.next_pass = _zona_superficie()
+	_mats_veg[caminho] = m
+	return m
 
 
 func _quat(caminho: String, pos: Vector3, giro: float, var_escala := 1.0) -> Node3D:
@@ -1206,8 +1277,19 @@ func _quat(caminho: String, pos: Vector3, giro: float, var_escala := 1.0) -> Nod
 	no.scale = Vector3.ONE * float(_quat_escala[full]) * var_escala
 	no.position = pos
 	no.rotation.y = giro
+	var variacao := sin(pos.x * 12.9898 + pos.z * 78.233) * 0.06
 	for gi in no.find_children("*", "GeometryInstance3D", true, false):
 		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi := gi as MeshInstance3D
+		if mi != null and mi.mesh != null:
+			for i in range(mi.mesh.get_surface_count()):
+				var orig := mi.get_surface_override_material(i)
+				if orig == null:
+					orig = mi.mesh.surface_get_material(i)
+				var pintado := _mat_vegetacao(orig)
+				if pintado != orig:
+					mi.set_surface_override_material(i, pintado)
+			mi.set_instance_shader_parameter("variacao", variacao)
 	quaternius.append([caminho, no])
 	return no
 

@@ -26,6 +26,22 @@ func _n(chave: String, padrao: float) -> float:
 	return float(_cfg.get(chave, padrao))
 
 
+# Vegetacao pintada: mesma textura e paleta da copa/moita do kit (data).
+func _mat_vegetacao(textura: String, tinta: String, escala: float) -> StandardMaterial3D:
+	var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapa_visual.json"))
+	var pal: Dictionary = dados.get("vegetacao_pintada", {}) if dados is Dictionary else {}
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/arena3d/%s.png" % textura)
+	m.albedo_color = Color(str(pal.get(tinta, "ffffff")))
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_scale = Vector3(escala, escala, escala)
+	m.roughness = 0.95
+	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	return m
+
+
 func _mat(cor: Color, emissao := 0.0, metal := 0.0) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = cor
@@ -51,7 +67,7 @@ func _caixa(tam: Vector3, pos: Vector3, cor: Color, giro := 0.0, emissao := 0.0)
 	return mi
 
 
-func _cone(raio: float, altura: float, pos: Vector3, cor: Color, emissao := 0.0) -> MeshInstance3D:
+func _cone(raio: float, altura: float, pos: Vector3, cor: Color, emissao := 0.0, vegetacao := false) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = 0.02
@@ -59,7 +75,7 @@ func _cone(raio: float, altura: float, pos: Vector3, cor: Color, emissao := 0.0)
 	cm.height = altura
 	cm.radial_segments = 7
 	mi.mesh = cm
-	mi.material_override = _mat(cor, emissao)
+	mi.material_override = _mat_vegetacao("folhas_geada", "gelo_base", 0.18) if vegetacao else _mat(cor, emissao)
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -178,7 +194,7 @@ func _personalidade_biomas(mapa) -> void:
 		sm.radial_segments = 9
 		sm.rings = 6
 		copa.mesh = sm
-		copa.material_override = _mat(Color("5d8f3e"))
+		copa.material_override = _mat_vegetacao("copa_pintada", "copa_tinta", 0.14)
 		copa.position = Vector3(-c + 2 + d[0], d[1], -c + 2 + d[2])
 		copa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(copa)
@@ -194,8 +210,8 @@ func _personalidade_biomas(mapa) -> void:
 
 func _pinheiro_nevado(pos: Vector3) -> void:
 	_caixa(Vector3(0.45, 1.6, 0.45), pos + Vector3(0, 0.8, 0), Color("5d4230"))
-	_cone(1.9, 2.6, pos + Vector3(0, 2.6, 0), Color("3d6b5a"))
-	_cone(1.45, 2.2, pos + Vector3(0, 4.1, 0), Color("4a7d68"))
+	_cone(1.9, 2.6, pos + Vector3(0, 2.6, 0), Color("3d6b5a"), 0.0, true)
+	_cone(1.45, 2.2, pos + Vector3(0, 4.1, 0), Color("4a7d68"), 0.0, true)
 	_cone(0.95, 1.7, pos + Vector3(0, 5.5, 0), Color("e8f4f8"))
 
 

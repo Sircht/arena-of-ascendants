@@ -83,5 +83,26 @@
    "base": "393349",
    "topo": "9294a5"
   }
+ },
+ "vegetacao_pintada": {
+  "_LEIA": "Vegetacao nova repintada no estilo do mapa (15/12/2026): Quaternius usa shaders/vegetacao_pintada.gdshader com recorte original e cor da textura pintada em blocos. Copa e moita do kit usam as mesmas cores como tinta. So desenho, moita de gameplay nao muda de tamanho nem de regra.",
+  "folha_sombra": "123b24",
+  "folha_base": "2e7a35",
+  "folha_luz": "8fc74d",
+  "moita_tinta": "9fc48f",
+  "moita_clara_tinta": "c4e3a8",
+  "copa_tinta": "a8cc8a",
+  "tronco_sombra": "3d2a1e",
+  "tronco_base": "6e4a2f",
+  "tronco_luz": "a67c52",
+  "grama_sombra": "1d5c2e",
+  "grama_base": "3d9440",
+  "grama_luz": "a4d95e",
+  "gelo_sombra": "2e6b8a",
+  "gelo_base": "6fc3d9",
+  "gelo_luz": "dff7ff",
+  "escala_bloco": 0.32,
+  "escala_copa": 0.14,
+  "escala_moita": 0.16
  }
 }

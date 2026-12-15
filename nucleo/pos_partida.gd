@@ -106,9 +106,26 @@ func fechar(g) -> void:
 				lv = g.accounts.level_of(g.prof.xp)[0]
 		var venc:int = g.vencedor_pontos_final()
 		var lugar:int = (1 if venc == m.team else 2) if venc != -2 else 1
-		if caos and venc != m.team and venc != -2:
-			lugar = g.ffa_rank(m)
 		var pontos:int = g.pontos_do_time(m.team)
+		if caos:
+			# Caos: placar do boletim é a soma dos pontos do lado (dupla soma os dois)
+			pontos = 0
+			for o in g.P:
+				if o.team == m.team:
+					pontos += int(o.pts)
+			# lugar da dupla pelo placar somado do lado, empate divide o lugar
+			lugar = 1
+			var vistos := {}
+			for o in g.P:
+				if o.team == m.team or vistos.has(o.team):
+					continue
+				vistos[o.team] = true
+				var soma_o := 0
+				for x in g.P:
+					if x.team == o.team:
+						soma_o += int(x.pts)
+				if soma_o > pontos:
+					lugar += 1
 		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone), "moldura":str(m.get("moldura_eq")), "adorno":str(m.get("adorno_eq")),
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,

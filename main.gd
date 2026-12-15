@@ -3824,13 +3824,15 @@ func fog_on() -> bool:
 
 # "team" enxerga "o"?
 func seen_by(team: int, o: Fighter) -> bool:
-	if o.team == team or o.reveal_t > 0.0 or o.hp <= 0.0:
+	if o.team == team or o.hp <= 0.0:
 		return true
 	if o.invis_t > 0.0:
 		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
 	var near_d := gv("moita_revela_distancia", 40.0)   # data/balance.json geral
 	var vis_r := gv("visao_raio", 460.0)
-	var ob := bush_at(o.x, o.y)
+	# bater ou apanhar revela na moita, mas não através de parede nem de longe:
+	# reveal_t só cancela o esconderijo da moita, o resto segue fog e linha de visão
+	var ob := bush_at(o.x, o.y) if o.reveal_t <= 0.0 else -1
 	var fog := fog_on()
 	var seen := not fog
 	for a in P:
@@ -6109,32 +6111,35 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	# Leitura BAPBAP com desenho próprio: barra curta, segmentada e colada no nome.
-	var bw := 58.0   # leitura a 75 graus, herói visual maior
+	# Barra segmentada colada no nome, numeros e cores em data/nome_jogador.json.
+	var ncfg: Dictionary = UI.nome_cfg()
+	var bw := float(ncfg.get("barra_largura", 76.0))
+	var bh := float(ncfg.get("barra_altura", 9.0))
+	var segmentos := maxi(1, int(ncfg.get("barra_segmentos", 6)))
 	var by := a.y
 	var pct := clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
 	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
 	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
-	draw_rect(Rect2(a.x - bw * 0.5 - 1.0, by - 1.0, bw + 2.0, 9.0), Color(0.02, 0.02, 0.04, 0.82))
-	var hpc := Color(0.25, 0.95, 0.48) if is_player or is_ally(m) else Color(1.0, 0.25, 0.42)
-	for seg in range(5):
-		var sx := a.x - bw * 0.5 + seg * bw / 5.0
-		var sw2 := bw / 5.0 - 1.0
-		draw_rect(Rect2(sx, by, sw2, 7.0), Color(0.08, 0.09, 0.12, 0.92))
-		var seg_ini := seg / 5.0
-		var seg_fim := (seg + 1) / 5.0
-		var perda := clampf((fantasma - seg_ini) * 5.0, 0.0, 1.0)
+	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
+	var hpc := Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355")))
+	for seg in range(segmentos):
+		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
+		var sw2 := bw / float(segmentos) - 1.5
+		draw_rect(Rect2(sx, by, sw2, bh), Color.html(str(ncfg.get("barra_vazio", "141821"))))
+		var seg_ini := seg / float(segmentos)
+		var seg_fim := (seg + 1) / float(segmentos)
+		var perda := clampf((fantasma - seg_ini) * float(segmentos), 0.0, 1.0)
 		if perda > 0.0:
-			draw_rect(Rect2(sx, by, sw2 * perda, 7.0), Color(1, 0.96, 0.88, 0.72))
-		var cheio := clampf((pct - seg_ini) * 5.0, 0.0, 1.0)
+			draw_rect(Rect2(sx, by, sw2 * perda, bh), Color(1, 0.96, 0.88, 0.72))
+		var cheio := clampf((pct - seg_ini) * float(segmentos), 0.0, 1.0)
 		if cheio > 0.0:
-			draw_rect(Rect2(sx, by, sw2 * cheio, 7.0), hpc)
+			draw_rect(Rect2(sx, by, sw2 * cheio, bh), hpc)
 		var esc_ini := pct
 		var esc_fim := pct + escudo_pct
-		var esc := clampf((minf(seg_fim, esc_fim) - maxf(seg_ini, esc_ini)) * 5.0, 0.0, 1.0)
+		var esc := clampf((minf(seg_fim, esc_fim) - maxf(seg_ini, esc_ini)) * float(segmentos), 0.0, 1.0)
 		if esc > 0.0:
-			var ex := sx + sw2 * clampf((esc_ini - seg_ini) * 5.0, 0.0, 1.0)
-			draw_rect(Rect2(ex, by, sw2 * esc, 7.0), Color(0.45, 0.78, 1.0))
+			var ex := sx + sw2 * clampf((esc_ini - seg_ini) * float(segmentos), 0.0, 1.0)
+			draw_rect(Rect2(ex, by, sw2 * esc, bh), Color.html(str(ncfg.get("cor_escudo", "73c7ff"))))
 	if m.cold > 0.0:
 		for k in range(3):
 			var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)

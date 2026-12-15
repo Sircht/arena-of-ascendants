@@ -87,8 +87,8 @@ static func sync_inputs(g) -> void:
 	if g.city.has("lan_chat") or (show and na_sala):
 		var chat := le(g, "lan_chat")
 		chat.visible = show and na_sala
-		chat.position = Vector2(P.position.x + 20, P.end.y - 42)
-		chat.size = Vector2(520, 30)
+		chat.position = Vector2(P.position.x + 196, P.position.y + 452)
+		chat.size = Vector2(424, 26)
 	if g.net.descoberta != null:
 		if criar:
 			g.net.descoberta.manter_busca(g.get_process_delta_time())
@@ -164,53 +164,91 @@ static func sala_rect(i: int) -> Rect2:
 	return Rect2(P.position.x + 28, P.position.y + 296 + i * 34, P.size.x - 56, 30)
 
 
-# opções da sala: modo (0 Ascensão, 1 Caos), tamanho, mapa e draft
-static func mode_rect(i: int) -> Rect2:
-	return Rect2(P.position.x + 20 + i * 118, P.position.y + 78, 112, 28)
+# Sala nova (disposição aprovada em 15/12/2026): código à esquerda, cartões grandes
+# no centro, configurações à direita, chat embaixo dos cartões. Cores próprias azul
+# royal, dourado e carmesim, vindas de data/sala_personalizada.json (visual).
+static var _artes := {}
+static var arrastando_slider := false
 
 
-static func size_rect(i: int) -> Rect2:
-	return Rect2(P.position.x + 268 + i * 58, P.position.y + 78, 52, 28)
+static func cor_visual(chave: String, reserva: Color) -> Color:
+	var v: Array = SALA.dados().get("visual", {}).get(chave, [])
+	if v.size() >= 3:
+		return Color(float(v[0]), float(v[1]), float(v[2]))
+	return reserva
 
 
-static func mapa_rect() -> Rect2:
-	return Rect2(P.position.x + 452, P.position.y + 78, 140, 28)
-
-
-static func draft_rect() -> Rect2:
-	return Rect2(P.position.x + 600, P.position.y + 78, 116, 28)
-
-
-# preset do Christopher: Ascensão 1v1 só com humano, sem preencher com bot
-static func sem_bots_rect() -> Rect2:
-	return Rect2(P.position.x + 724, P.position.y + 78, 144, 28)
-
-
-# slider da meta de pontos: clicar na trilha ajusta (passo em data/pontos_partida.json)
-static func meta_slider_rect() -> Rect2:
-	return Rect2(P.position.x + 150, P.position.y + 116, 430, 22)
+static func arte_heroi(cls: String) -> Texture2D:
+	if cls == "":
+		return null
+	if not _artes.has(cls):
+		var caminho := "res://assets/%s/selecao.png" % cls
+		_artes[cls] = load(caminho) if ResourceLoader.exists(caminho) else null
+	return _artes[cls]
 
 
 static func copiar_rect() -> Rect2:
-	return Rect2(P.end.x - 148, P.position.y + 38, 120, 26)
+	return Rect2(P.position.x + 16, P.position.y + 108, 160, 30)
+
+
+static func publica_rect() -> Rect2:
+	return Rect2(P.position.x + 16, P.position.y + 152, 160, 30)
+
+
+static func leave_btn() -> Rect2:
+	return Rect2(P.position.x + 16, P.position.y + 476, 160, 40)
 
 
 static func slot_rect(vaga: int, tamanho: int) -> Rect2:
 	var team := SALA.time_da_vaga(vaga, tamanho)
 	var pos := SALA.posicao_da_vaga(vaga, tamanho)
-	return Rect2(P.position.x + 20 + team * 436, P.position.y + 150 + pos * 56, 424, 50)
+	var largura := minf(220.0, (440.0 - float(tamanho - 1) * 10.0) / float(tamanho))
+	var total := largura * tamanho + float(tamanho - 1) * 10.0
+	var x0 := P.position.x + 188 + (440.0 - total) * 0.5
+	return Rect2(x0 + pos * (largura + 10.0), P.position.y + 48 + team * 168, largura, 160)
+
+
+static func painel_dir() -> Rect2:
+	return Rect2(P.position.x + 640, P.position.y + 48, 232, 468)
+
+
+static func mapa_rect() -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10, r.position.y + 10, r.size.x - 20, 44)
+
+
+static func slider_rect() -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10, r.position.y + 84, r.size.x - 52, 18)
+
+
+static func mode_rect(i: int) -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10 + i * 108, r.position.y + 122, 104, 28)
+
+
+# toggles do painel direito: 0 troca livre, 1 exibir, 2 aleatórios, 3 sem bots
+static func toggle_rect(i: int) -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10, r.position.y + 162 + i * 34, r.size.x - 20, 30)
+
+
+static func preset_rect() -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10, r.position.y + 306, r.size.x - 20, 30)
+
+
+static func meta_slider_rect() -> Rect2:
+	var r := painel_dir()
+	return Rect2(r.position.x + 10, r.position.y + 360, r.size.x - 72, 18)
 
 
 static func ready_btn() -> Rect2:
-	return Rect2(P.position.x + 564, P.end.y - 132, 304, 40)
+	return Rect2(P.position.x + 188, P.position.y + 476, 214, 40)
 
 
 static func start_btn() -> Rect2:
-	return Rect2(P.position.x + 564, P.end.y - 86, 304, 42)
-
-
-static func leave_btn() -> Rect2:
-	return Rect2(P.position.x + 564, P.end.y - 38, 304, 30)
+	return Rect2(P.position.x + 414, P.position.y + 476, 214, 40)
 
 
 static func my_id(g) -> int:
@@ -318,53 +356,139 @@ static func draw_room(g, mp: Vector2) -> void:
 	var net = g.net
 	var cfg: Dictionary = net.sala_cfg
 	var dono: bool = net.role == "host"
-	UI.text_serif(g, str(cfg.get("nome", "Sala personalizada")).to_upper(), Vector2(P.position.x + 20, P.position.y + 34), 21, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 560, true)
-	var convite := "Código: %s" % str(cfg.get("codigo", ""))
+	var tamanho := int(cfg.get("tamanho", 1))
+	UI.text_serif(g, str(cfg.get("nome", "Sala personalizada")).to_upper(), Vector2(P.position.x + 16, P.position.y + 32), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 560, true)
+	# coluna esquerda: código grande, copiar, pública ou privada, sair
+	UI.text(g, "CÓDIGO DA SALA", Vector2(P.position.x + 16, P.position.y + 64), 11, DIM)
+	UI.text_serif(g, str(cfg.get("codigo", "")), Vector2(P.position.x + 16, P.position.y + 100), 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 170)
+	g.UIH.UICITY.button(g, copiar_rect(), "COPIAR CONVITE", mp, Color(0.55, 0.75, 0.95))
+	var publica := bool(cfg.get("publica", true))
+	draw_toggle(g, publica_rect(), "SALA PÚBLICA" if publica else "SALA PRIVADA", publica, mp if dono else Vector2(-99, -99))
+	var info := ""
 	if dono:
 		var ips: Array = net.my_ips()
-		convite += "   ·   IP: " + (str(ips[0][0]) if not ips.is_empty() else "nenhum")
+		info = "IP: " + (str(ips[0][0]) if not ips.is_empty() else "nenhum")
+		if not publica:
+			info += "\nPrivada não aparece na lista. Amigo entra pelo IP."
 	else:
-		convite += "   ·   Dono: " + str(net.players.get(1, {}).get("n", "?"))
-	UI.text(g, convite, Vector2(P.position.x + 20, P.position.y + 58), 12, Color(1, 0.9, 0.6), HORIZONTAL_ALIGNMENT_LEFT, 640, true)
-	g.UIH.UICITY.button(g, copiar_rect(), "COPIAR CONVITE", mp, Color(0.55, 0.75, 0.95))
-	# opções (só o dono muda; convidado vê)
-	var mp_op: Vector2 = mp if dono else Vector2(-99, -99)
-	g.UIH.pill(g, mode_rect(0), "ASCENSÃO", str(cfg.get("modo", "")) == "ascensao", mp_op, 13)
-	g.UIH.pill(g, mode_rect(1), "CAOS", str(cfg.get("modo", "")) == "caos", mp_op, 13)
-	for i in range(3):
-		g.UIH.pill(g, size_rect(i), "%dv%d" % [i + 1, i + 1], int(cfg.get("tamanho", 1)) == i + 1, mp_op, 13)
-	g.UIH.pill(g, mapa_rect(), mapa_rotulo(g), false, mp_op if str(cfg.get("modo", "")) == "caos" else Vector2(-99, -99), 12)
-	g.UIH.pill(g, draft_rect(), "DRAFT: " + ("LIGADO" if bool(cfg.get("draft", true)) else "DESLIGADO"), bool(cfg.get("draft", true)), mp_op, 11)
-	g.UIH.pill(g, sem_bots_rect(), "1v1 SEM BOTS", bool(cfg.get("sem_bots", false)), mp_op, 12)
-	# meta de pontos com slider (só o dono muda; convidado vê o valor)
-	var meta_atual := int(cfg.get("meta_pontos", 1000))
-	UI.text(g, "META DE PONTOS", Vector2(P.position.x + 20, P.position.y + 131), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var sr := meta_slider_rect()
-	var frac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 300)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300))), 0.0, 1.0)
-	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x, 6), Color(0.16, 0.14, 0.2))
-	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x * frac, 6), GOLD)
-	g.draw_circle(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, Color(1, 0.9, 0.6))
-	g.draw_arc(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, 0, TAU, 24, GOLD, 2.0)
-	UI.text(g, "%d pontos para vencer" % meta_atual, Vector2(sr.end.x + 14, P.position.y + 131), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240, true)
-	var tamanho := int(cfg.get("tamanho", 1))
-	for team in range(2):
-		var x := P.position.x + 20 + team * 436
-		UI.text(g, ["TIME AZUL", "TIME VERMELHO"][team], Vector2(x, P.position.y + 136), 13, TEAM_COL[team], HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		info = "Dono: " + str(net.players.get(1, {}).get("n", "?"))
+	UI.text(g, info, Vector2(P.position.x + 16, P.position.y + 206), 11, Color(1, 0.9, 0.6), HORIZONTAL_ALIGNMENT_LEFT, 164)
+	g.UIH.big_button(g, leave_btn(), "FECHAR A SALA" if dono else "SAIR", mp, true, 15)
+	# cartões grandes, azul em cima e vermelho embaixo
 	for vaga in range(net.sala_vagas.size()):
 		draw_vaga(g, mp, vaga, tamanho)
 	draw_chat(g)
-	# pronto e iniciar
+	draw_painel_dir(g, mp)
+	# pronto e começar, começar só com todos prontos
 	var me := my_id(g)
 	var meu_pronto: bool = bool(net.players.get(me, {}).get("pronto", false))
-	g.UIH.big_button(g, ready_btn(), "PRONTO ✓" if meu_pronto else "DAR PRONTO", mp, true, 17)
+	g.UIH.big_button(g, ready_btn(), "PRONTO ✓" if meu_pronto else "DAR PRONTO", mp, true, 16)
 	var motivo: String = net.can_start()
 	if dono:
-		g.UIH.big_button(g, start_btn(), "REVANCHE" if net.partidas_na_sala > 0 else "INICIAR PARTIDA", mp, motivo == "", 17)
-		if motivo != "":
-			UI.text(g, motivo, Vector2(start_btn().position.x - 16, ready_btn().position.y - 10), 11, Color(1, 0.7, 0.55), HORIZONTAL_ALIGNMENT_CENTER, start_btn().size.x + 32, true)
+		g.UIH.big_button(g, start_btn(), "REVANCHE" if net.partidas_na_sala > 0 else "COMEÇAR", mp, motivo == "", 16)
 	else:
-		UI.text(g, motivo if motivo != "" else "Todos prontos. Esperando o dono iniciar...", Vector2(start_btn().position.x - 16, start_btn().get_center().y + 5), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, start_btn().size.x + 32, true)
-	g.UIH.UICITY.button(g, leave_btn(), "FECHAR A SALA" if dono else "SAIR DA SALA", mp, Color(0.9, 0.45, 0.4))
+		g.UIH.big_button(g, start_btn(), "COMEÇAR", mp, false, 16)
+	if motivo != "":
+		UI.text(g, motivo, Vector2(P.position.x + 188, P.position.y + 528), 11, Color(1, 0.7, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 440, true)
+	elif not dono:
+		UI.text(g, "Todos prontos. Esperando o dono começar...", Vector2(P.position.x + 188, P.position.y + 528), 11, VERDE, HORIZONTAL_ALIGNMENT_CENTER, 440, true)
+
+
+static func draw_toggle(g, r: Rect2, rotulo: String, ligado: bool, mp: Vector2) -> void:
+	var hover := r.has_point(mp)
+	g.draw_rect(r, Color(0.1, 0.12, 0.2, 0.95) if not hover else Color(0.14, 0.17, 0.28, 0.95))
+	g.draw_rect(r, GOLD if hover else Color(0.35, 0.32, 0.4), false, 1.0)
+	var trilho := Rect2(r.position.x + 8, r.get_center().y - 8, 34, 16)
+	g.draw_rect(trilho, cor_visual("dourado", GOLD) if ligado else Color(0.3, 0.3, 0.36))
+	var cx := trilho.end.x - 8 if ligado else trilho.position.x + 8
+	g.draw_circle(Vector2(cx, trilho.get_center().y), 6.5, Color.WHITE)
+	UI.text(g, rotulo, Vector2(r.position.x + 50, r.get_center().y + 4), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 54, true)
+
+
+static func draw_painel_dir(g, mp: Vector2) -> void:
+	var net = g.net
+	var cfg: Dictionary = net.sala_cfg
+	var dono: bool = net.role == "host"
+	var mp_op: Vector2 = mp if dono else Vector2(-99, -99)
+	var r := painel_dir()
+	g.draw_rect(r, Color(0.04, 0.05, 0.1, 0.92))
+	g.draw_rect(r, cor_visual("azul_royal", Color(0.08, 0.22, 0.62)), false, 1.5)
+	# mapa
+	var mr := mapa_rect()
+	g.draw_rect(mr, Color(0.08, 0.1, 0.18, 0.95))
+	g.draw_rect(mr, GOLD if mr.has_point(mp_op) else Color(0.35, 0.32, 0.4), false, 1.0)
+	UI.text(g, mapa_rotulo(g), Vector2(mr.position.x + 10, mr.position.y + 20), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, mr.size.x - 20, true)
+	UI.text(g, "clique para trocar" if dono and str(cfg.get("modo", "")) == "caos" else "mapa da partida", Vector2(mr.position.x + 10, mr.position.y + 37), 10, DIM)
+	# tamanho máximo do lobby com slider (2, 4 ou 6 jogadores)
+	var tamanho := int(cfg.get("tamanho", 1))
+	UI.text(g, "TAMANHO MÁXIMO DO LOBBY", Vector2(r.position.x + 10, r.position.y + 74), 10, DIM)
+	var sr := slider_rect()
+	if dono and arrastando_slider:
+		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			slider_para_tamanho(g, mp.x)
+		else:
+			arrastando_slider = false
+	var frac := float(tamanho - 1) / 2.0
+	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x, 6), Color(0.25, 0.25, 0.32))
+	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x * frac, 6), cor_visual("dourado", GOLD))
+	for i in range(3):
+		g.draw_circle(Vector2(sr.position.x + sr.size.x * float(i) / 2.0, sr.get_center().y), 4.0, Color(0.7, 0.7, 0.75))
+	g.draw_circle(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, Color.WHITE)
+	g.draw_arc(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, 0, TAU, 24, GOLD, 2.0)
+	UI.text(g, str(tamanho * 2), Vector2(sr.end.x + 14, sr.get_center().y + 6), 16, Color.WHITE)
+	# modo
+	g.UIH.pill(g, mode_rect(0), "ASCENSÃO", str(cfg.get("modo", "")) == "ascensao", mp_op, 12)
+	g.UIH.pill(g, mode_rect(1), "CAOS %dv%d" % [tamanho, tamanho], str(cfg.get("modo", "")) == "caos", mp_op, 12)
+	# toggles
+	draw_toggle(g, toggle_rect(0), "MUDANÇA DE TIME LIVRE", bool(cfg.get("troca_livre", true)), mp_op)
+	draw_toggle(g, toggle_rect(1), "EXIBIR PERSONAGENS", bool(cfg.get("exibir_personagens", true)), mp_op)
+	draw_toggle(g, toggle_rect(2), "PERSONAGENS ALEATÓRIOS", not bool(cfg.get("draft", true)), mp_op)
+	draw_toggle(g, toggle_rect(3), "SEM BOTS", bool(cfg.get("sem_bots", false)), mp_op)
+	# preset
+	var pr := preset_rect()
+	g.draw_rect(pr, Color(0.08, 0.1, 0.18, 0.95))
+	g.draw_rect(pr, GOLD if pr.has_point(mp_op) else Color(0.35, 0.32, 0.4), false, 1.0)
+	UI.text(g, "PRESET: " + SALA.rotulo_preset(str(cfg.get("preset", "padrao"))), Vector2(pr.position.x + 10, pr.get_center().y + 4), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 36, true)
+	UI.text(g, "▾", Vector2(pr.end.x - 24, pr.get_center().y + 4), 12, GOLD)
+	# meta de pontos com slider (só o dono muda)
+	var meta_atual := int(cfg.get("meta_pontos", 1000))
+	UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
+	var msr := meta_slider_rect()
+	var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 300)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300))), 0.0, 1.0)
+	g.draw_rect(Rect2(msr.position.x, msr.get_center().y - 3, msr.size.x, 6), Color(0.25, 0.25, 0.32))
+	g.draw_rect(Rect2(msr.position.x, msr.get_center().y - 3, msr.size.x * mfrac, 6), GOLD)
+	g.draw_circle(Vector2(msr.position.x + msr.size.x * mfrac, msr.get_center().y), 8.0, Color.WHITE)
+	UI.text(g, str(meta_atual), Vector2(msr.end.x + 8, msr.get_center().y + 5), 13, Color.WHITE)
+	# resumo das configurações
+	var linhas: Array = SALA.resumo(cfg)
+	for i in range(mini(linhas.size(), 5)):
+		UI.text(g, str(linhas[i]), Vector2(r.position.x + 10, r.position.y + 394 + i * 13), 10, Color(0.82, 0.8, 0.78), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, true)
+
+
+static func slider_para_tamanho(g, x: float) -> void:
+	var sr := slider_rect()
+	var frac := clampf((x - sr.position.x) / sr.size.x, 0.0, 1.0)
+	var tamanho := 1 + int(round(frac * 2.0))
+	if tamanho != int(g.net.sala_cfg.get("tamanho", 1)):
+		_cfg_erro(g, g.net.host_set_cfg({"tamanho": tamanho}))
+
+
+static func draw_arte_cartao(g, r: Rect2, cls: String, exibir: bool) -> void:
+	g.draw_rect(r, cor_visual("fundo_cartao", Color(0.05, 0.06, 0.11)))
+	var art := arte_heroi(cls) if exibir else null
+	if art == null:
+		UI.text(g, "?", Vector2(r.position.x, r.get_center().y + 22), 44, DIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		return
+	# recorte que cobre o cartão, preso no topo para não cortar o rosto
+	var alvo := r.size.x / r.size.y
+	var w := float(art.get_width())
+	var h := float(art.get_height())
+	var src := Rect2(0, 0, w, h)
+	if w / h > alvo:
+		src = Rect2((w - h * alvo) * 0.5, 0, h * alvo, h)
+	else:
+		src = Rect2(0, 0, w, w / alvo)
+	g.draw_texture_rect_region(art, r, src)
 
 
 static func draw_vaga(g, mp: Vector2, vaga: int, tamanho: int) -> void:
@@ -374,58 +498,70 @@ static func draw_vaga(g, mp: Vector2, vaga: int, tamanho: int) -> void:
 	var r := slot_rect(vaga, tamanho)
 	var dono: bool = net.role == "host"
 	var me := my_id(g)
-	g.draw_rect(r, Color(0.1, 0.09, 0.12, 0.95) if not r.has_point(mp) else Color(0.14, 0.12, 0.16, 0.95))
-	g.draw_rect(r, TEAM_COL[team], false, 1.2)
+	var cor_time: Color = cor_visual("azul_time", TEAM_COL[0]) if team == 0 else cor_visual("carmesim", TEAM_COL[1])
 	var tipo := str(v.get("tipo", "vazia"))
+	# cabeçalho do time
+	var cab := Rect2(r.position, Vector2(r.size.x, 20))
+	g.draw_rect(cab, cor_time)
+	UI.text(g, ["TIME AZUL", "TIME VERMELHO"][team], Vector2(cab.position.x, cab.position.y + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, cab.size.x, true)
+	var arte := Rect2(r.position.x, r.position.y + 20, r.size.x, 84)
+	var rodape := Rect2(r.position.x, r.end.y - 56, r.size.x, 56)
+	g.draw_rect(rodape, Color(0.07, 0.07, 0.12, 0.97))
+	g.draw_rect(r, cor_time, false, 2.0)
 	if tipo == "vazia":
-		UI.text(g, "Vaga livre", Vector2(r.position.x + 14, r.get_center().y + 5), 13, DIM)
+		g.draw_rect(arte, Color(0.04, 0.05, 0.09, 0.9))
+		UI.text(g, "+", Vector2(arte.position.x, arte.get_center().y + 16), 40, Color(0.75, 0.75, 0.8), HORIZONTAL_ALIGNMENT_CENTER, arte.size.x, true)
+		UI.text(g, "CONVIDAR AMIGO", Vector2(rodape.position.x, rodape.position.y + 18), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, rodape.size.x, true)
+		var bw := (r.size.x - 18) * 0.5
 		if dono and not bool(net.sala_cfg.get("sem_bots", false)):
-			g.UIH.UICITY.button(g, Rect2(r.end.x - 196, r.position.y + 11, 88, 28), "+ BOT", mp, GOLD)
-			g.UIH.UICITY.button(g, Rect2(r.end.x - 100, r.position.y + 11, 88, 28), "MOVER EU" if mover_peer == 0 else "MOVER AQUI", mp, TEAM_COL[team])
+			g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 32, bw, 20), "+ BOT", mp, GOLD)
+			g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw, rodape.position.y + 32, bw, 20), "MOVER EU" if mover_peer == 0 else "MOVER AQUI", mp, cor_time)
 		elif SALA.vaga_do_peer(net.sala_vagas, me) != vaga:
-			g.UIH.UICITY.button(g, Rect2(r.end.x - 132, r.position.y + 11, 120, 28), "MUDAR PARA CÁ", mp, TEAM_COL[team])
+			g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 32, r.size.x - 12, 20), "MUDAR PARA CÁ", mp, cor_time)
 		return
+	var exibir := bool(net.sala_cfg.get("exibir_personagens", true))
 	if tipo == "bot":
-		UI.text(g, "🤖 " + str(v.get("nome_bot", "Bot")), Vector2(r.position.x + 14, r.position.y + 22), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 190, true)
-		UI.text(g, "Bot · pronto", Vector2(r.position.x + 14, r.position.y + 40), 11, VERDE)
+		var ordem: Array = g.ORDER if g.get("ORDER") is Array else []
+		var cls_bot := str(ordem[vaga % ordem.size()]) if not ordem.is_empty() else ""
+		draw_arte_cartao(g, arte, cls_bot, exibir)
+		UI.text(g, "🤖 " + str(v.get("nome_bot", "Bot")), Vector2(rodape.position.x + 8, rodape.position.y + 17), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
+		UI.text(g, "Bot · pronto", Vector2(rodape.position.x + 8, rodape.position.y + 29), 10, VERDE)
 		if dono:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
-			g.UIH.pill(g, Rect2(r.end.x - 196, r.position.y + 11, 116, 28), g.DIFF_NAMES[dif], dif == 2, mp, 12)
-			g.UIH.UICITY.button(g, Rect2(r.end.x - 72, r.position.y + 11, 60, 28), "REMOVER", mp, Color(0.9, 0.45, 0.4))
+			var bw2 := (r.size.x - 18) * 0.5
+			g.UIH.pill(g, Rect2(r.position.x + 6, rodape.position.y + 22, bw2, 22), g.DIFF_NAMES[dif], dif == 2, mp, 11)
+			g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw2, rodape.position.y + 22, bw2, 22), "REMOVER", mp, Color(0.9, 0.45, 0.4))
 		return
 	var peer := int(v.get("peer", 0))
 	var jog: Dictionary = net.players.get(peer, {})
-	var foto := Rect2(r.position.x + 6, r.position.y + 6, 38, 38)
-	if str(jog.get("icone", "")) != "" or str(jog.get("moldura", "")) != "":
-		UI.avatar_moldura(g, str(jog.get("icone", "")), str(jog.get("cls", "")), foto, str(jog.get("moldura", "")))
-	else:
-		g.draw_rect(foto, Color(0.16, 0.14, 0.2))
-		g.draw_rect(foto, TEAM_COL[team], false, 1.2)
-		UI.text(g, str(jog.get("n", "?")).substr(0, 1).to_upper(), Vector2(foto.position.x, foto.get_center().y + 8), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, foto.size.x, true)
-	var nome_x := r.position.x + 54
-	if str(jog.get("adorno", "")) != "":
-		UI.adorno_atras(g, str(jog["adorno"]), Rect2(r.position.x + 52, r.position.y + 2, 150, 26))
-		nome_x += 44
-	var rotulo := str(jog.get("n", "?")) + (" (você)" if peer == me else "") + (" ★ dono" if peer == 1 else "")
-	UI.text(g, rotulo, Vector2(nome_x, r.position.y + 21), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 230, true)
+	draw_arte_cartao(g, arte, str(jog.get("cls", "")), exibir)
+	# selo líder ou pronto sobre a arte
+	var selo := "LÍDER" if peer == 1 else ("PRONTO" if bool(jog.get("pronto", false)) else "")
+	if selo != "":
+		var sr2 := Rect2(r.get_center().x - 34, arte.end.y - 11, 68, 18)
+		g.draw_rect(sr2, cor_time)
+		UI.text(g, selo, Vector2(sr2.position.x, sr2.position.y + 14), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sr2.size.x, true)
+	var guild := str(jog.get("guild", ""))
+	var nome := ("[" + guild + "] " if guild != "" else "") + str(jog.get("n", "?")) + (" (você)" if peer == me else "")
+	UI.text(g, nome, Vector2(rodape.position.x + 8, rodape.position.y + 17), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	var pronto: bool = bool(jog.get("pronto", false))
 	UI.text(g, ("✓ PRONTO" if pronto else "aguardando pronto") + "  ·  nv %d" % int(jog.get("lv", 1)) + (("  ·  <%s>" % str(jog["title"])) if str(jog.get("title", "")) != "" else ""),
-		Vector2(r.position.x + 54, r.position.y + 40), 11, VERDE if pronto else Color(1, 0.75, 0.45), HORIZONTAL_ALIGNMENT_LEFT, 250, true)
+		Vector2(rodape.position.x + 8, rodape.position.y + 29), 10, VERDE if pronto else Color(1, 0.75, 0.45), HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	if dono and peer != 1:
-		g.UIH.UICITY.button(g, Rect2(r.end.x - 196, r.position.y + 11, 88, 28), "MOVER" if mover_peer != peer else "MOVER...", mp, TEAM_COL[1 - team])
-		g.UIH.UICITY.button(g, Rect2(r.end.x - 100, r.position.y + 11, 88, 28), "EXPULSAR", mp, Color(0.9, 0.45, 0.4))
+		var bw3 := (r.size.x - 18) * 0.5
+		g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 34, bw3, 20), "MOVER" if mover_peer != peer else "MOVER...", mp, cor_time)
+		g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw3, rodape.position.y + 34, bw3, 20), "EXPULSAR", mp, Color(0.9, 0.45, 0.4))
 
 
 static func draw_chat(g) -> void:
-	var r := Rect2(P.position.x + 20, P.end.y - 176, 520, 126)
+	var r := Rect2(P.position.x + 188, P.position.y + 384, 440, 84)
 	g.draw_rect(r, Color(0, 0, 0, 0.35))
 	g.draw_rect(r, Color(0.4, 0.34, 0.26), false, 1.0)
-	UI.text(g, "CHAT DA SALA", Vector2(r.position.x + 10, r.position.y + 18), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var linhas: Array = g.net.chat_log.slice(-5)
+	var linhas: Array = g.net.chat_log.slice(-3)
 	for i in range(linhas.size()):
 		var quem := str(linhas[i][0])
 		var txt := (quem + ": " if quem != "" else "") + str(linhas[i][1])
-		UI.text(g, txt, Vector2(r.position.x + 10, r.position.y + 40 + i * 17), 11, Color(0.9, 0.88, 0.84), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, true)
+		UI.text(g, txt, Vector2(r.position.x + 10, r.position.y + 18 + i * 16), 11, Color(0.9, 0.88, 0.84), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 20, true)
 
 
 # ---------------------------------------------------------------- cliques
@@ -461,32 +597,43 @@ static func click(g, mp: Vector2) -> void:
 		net.say_status("Convite copiado. Cole para o amigo.")
 		g.sfx.play("click")
 		return
+	if dono and publica_rect().has_point(mp):
+		_cfg_erro(g, net.host_set_cfg({"publica": not bool(cfg.get("publica", true))}))
+		return
 	if dono:
+		if slider_rect().grow(6).has_point(mp):
+			arrastando_slider = true
+			slider_para_tamanho(g, mp.x)
+			return
 		if mode_rect(0).has_point(mp) or mode_rect(1).has_point(mp):
 			_cfg_erro(g, net.host_set_cfg({"modo": "ascensao" if mode_rect(0).has_point(mp) else "caos"}))
 			return
-		for i in range(3):
-			if size_rect(i).has_point(mp):
-				_cfg_erro(g, net.host_set_cfg({"tamanho": i + 1}))
-				return
 		if mapa_rect().has_point(mp) and str(cfg.get("modo", "")) == "caos":
 			var opcoes: Array = [""] + g.list_maps()
 			var atual := opcoes.find(str(cfg.get("mapa", "")))
 			_cfg_erro(g, net.host_set_cfg({"mapa": opcoes[posmod(atual + 1, opcoes.size())]}))
 			return
-		if draft_rect().has_point(mp):
-			_cfg_erro(g, net.host_set_cfg({"draft": not bool(cfg.get("draft", true))}))
+		if toggle_rect(0).has_point(mp):
+			_cfg_erro(g, net.host_set_cfg({"troca_livre": not bool(cfg.get("troca_livre", true))}))
+			return
+		if toggle_rect(1).has_point(mp):
+			_cfg_erro(g, net.host_set_cfg({"exibir_personagens": not bool(cfg.get("exibir_personagens", true))}))
+			return
+		if toggle_rect(2).has_point(mp):
+			_cfg_erro(g, net.host_set_cfg({"draft": bool(cfg.get("draft", true))}))
+			return
+		if toggle_rect(3).has_point(mp):
+			_cfg_erro(g, net.host_set_cfg({"sem_bots": not bool(cfg.get("sem_bots", false))}))
 			return
 		if meta_slider_rect().grow(6).has_point(mp):
-			var sr := meta_slider_rect()
-			var frac := clampf((mp.x - sr.position.x) / sr.size.x, 0.0, 1.0)
-			_cfg_erro(g, net.host_set_cfg({"meta_pontos": PONTOS.meta_limpa(PONTOS.valor("meta_minima", 300) + frac * float(PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300)))}))
+			var msr := meta_slider_rect()
+			var mfrac := clampf((mp.x - msr.position.x) / msr.size.x, 0.0, 1.0)
+			_cfg_erro(g, net.host_set_cfg({"meta_pontos": PONTOS.meta_limpa(PONTOS.valor("meta_minima", 300) + mfrac * float(PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300)))}))
 			return
-		if sem_bots_rect().has_point(mp):
-			if bool(cfg.get("sem_bots", false)):
-				_cfg_erro(g, net.host_set_cfg({"sem_bots": false}))
-			else:
-				_cfg_erro(g, net.host_set_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true}))
+		if preset_rect().has_point(mp):
+			var nomes: Array = SALA.dados().get("presets", {}).keys()
+			var atual := nomes.find(str(cfg.get("preset", "padrao")))
+			_cfg_erro(g, net.host_set_cfg(SALA.mudancas_preset(str(nomes[posmod(atual + 1, nomes.size())]))))
 			return
 	var tamanho := int(cfg.get("tamanho", 1))
 	for vaga in range(net.sala_vagas.size()):
@@ -495,10 +642,12 @@ static func click(g, mp: Vector2) -> void:
 			continue
 		var v: Dictionary = net.sala_vagas[vaga]
 		var tipo := str(v.get("tipo", "vazia"))
+		var rodape_y := r.end.y - 56
+		var bw := (r.size.x - 18) * 0.5
 		if tipo == "vazia":
-			if dono and Rect2(r.end.x - 196, r.position.y + 11, 88, 28).has_point(mp):
+			if dono and Rect2(r.position.x + 6, rodape_y + 32, bw, 20).has_point(mp) and not bool(cfg.get("sem_bots", false)):
 				_cfg_erro(g, net.host_bot_na_vaga(vaga))
-			elif dono and Rect2(r.end.x - 100, r.position.y + 11, 88, 28).has_point(mp):
+			elif dono and Rect2(r.position.x + 12 + bw, rodape_y + 32, bw, 20).has_point(mp):
 				_cfg_erro(g, net.host_mover(mover_peer if mover_peer != 0 else 1, vaga))
 				mover_peer = 0
 			elif not dono:
@@ -506,19 +655,19 @@ static func click(g, mp: Vector2) -> void:
 			g.sfx.play("click")
 			return
 		if tipo == "bot" and dono:
-			if Rect2(r.end.x - 196, r.position.y + 11, 116, 28).has_point(mp):
+			if Rect2(r.position.x + 6, rodape_y + 32, bw, 20).has_point(mp):
 				net.host_bot_dificuldade(vaga, posmod(clampi(int(v.get("dif", 1)), 0, 2) + 1, 3))
-			elif Rect2(r.end.x - 72, r.position.y + 11, 60, 28).has_point(mp):
+			elif Rect2(r.position.x + 12 + bw, rodape_y + 32, bw, 20).has_point(mp):
 				net.host_tirar_bot(vaga)
 			g.sfx.play("click")
 			return
 		if tipo == "humano" and dono:
 			var peer := int(v.get("peer", 0))
-			if peer != 1 and Rect2(r.end.x - 196, r.position.y + 11, 88, 28).has_point(mp):
+			if peer != 1 and Rect2(r.position.x + 6, rodape_y + 34, bw, 20).has_point(mp):
 				mover_peer = 0 if mover_peer == peer else peer
 				if mover_peer != 0:
 					net.say_status("Clique numa vaga livre para mover %s." % str(net.players[peer].get("n", "")))
-			elif peer != 1 and Rect2(r.end.x - 100, r.position.y + 11, 88, 28).has_point(mp):
+			elif peer != 1 and Rect2(r.position.x + 12 + bw, rodape_y + 34, bw, 20).has_point(mp):
 				net.host_expulsar(peer)
 			g.sfx.play("click")
 			return

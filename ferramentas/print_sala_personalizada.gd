@@ -1,5 +1,6 @@
 extends SceneTree
-# Print e GIF da sala personalizada: lista, sala vazia, sala configurada com bots,
+# Print e GIF da sala personalizada nova: código à esquerda, cartões grandes, painel
+# de configurações à direita, troca de time, pronto de todos e início até a seleção.
 # troca de vaga, pronto de todos e início até a seleção de herói.
 # Uso: xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_sala_personalizada.gd -- <pasta>
 # O amigo da prova é de exemplo (preenchido aqui); rede de verdade é o teste de duas instâncias.
@@ -34,6 +35,7 @@ func _process(_dt: float) -> bool:
 	var net = g.net
 	match frames:
 		6:
+			load("res://interface/idioma.gd").definir("pt")
 			g.acc_name = "Christopher"
 			g.go_hub()
 			g.lan_open = true
@@ -49,15 +51,16 @@ func _process(_dt: float) -> bool:
 			salvar("02_sala_vazia.png")
 			quadro_gif()
 		30:
-			net.host_set_cfg({"modo": "caos", "tamanho": 2, "draft": true})
-			net.players[42] = {"n": "Amigo", "cls": "", "title": "Ascendido", "lv": 7, "team": 1, "vaga": 2,
-				"pronto": false, "pocao": "cura", "icone": "", "emote": "", "moldura": "", "adorno": "", "v": net.VERSION}
+			net.host_set_cfg({"modo": "ascensao", "tamanho": 3, "draft": true, "publica": true})
+			net.players[1]["cls"] = "ves"
+			net.players[42] = {"n": "Amigo", "cls": "dk", "title": "Ascendido", "lv": 7, "team": 1, "vaga": 3,
+				"pronto": false, "pocao": "cura", "icone": "", "emote": "", "moldura": "", "adorno": "", "guild": "AOA", "v": net.VERSION}
 			net.order.append(42)
-			net.sala_vagas[2] = {"tipo": "humano", "peer": 42, "dif": 1, "nome_bot": ""}
+			net.sala_vagas[3] = {"tipo": "humano", "peer": 42, "dif": 1, "nome_bot": ""}
 			net.host_bot_na_vaga(1)
 			net.host_bot_dificuldade(1, 2)
-			net.host_bot_na_vaga(3)
-			net.host_bot_dificuldade(3, 0)
+			net.host_bot_na_vaga(4)
+			net.host_bot_dificuldade(4, 0)
 			net.chat_log.append(["Amigo", "bora, eu vou de vermelho"])
 			net.chat_log.append(["Christopher", "troca para o meu time que eu ponho bot lá"])
 		42:
@@ -66,8 +69,8 @@ func _process(_dt: float) -> bool:
 		48:
 			net.host_tirar_bot(1)
 			net.host_mover(42, 1)
-			net.host_bot_na_vaga(2)
-			net.host_bot_dificuldade(2, 1)
+			net.host_bot_na_vaga(3)
+			net.host_bot_dificuldade(3, 1)
 		58:
 			quadro_gif()
 		64:
