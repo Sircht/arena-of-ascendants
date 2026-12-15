@@ -669,6 +669,10 @@ func finish_match(win: bool, left: bool = false) -> void:
 func start_training() -> void:
 	P = [make_team_fighter(my_cls, 0, 0)]
 	P[0].pname = acc_name
+	if FileAccess.file_exists("res://data/clan.json"):
+		var clan_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/clan.json"))
+		if clan_cfg is Dictionary:
+			P[0].clan_tag = str(clan_cfg.get("tag", "")).strip_edges().left(5).to_upper()
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
@@ -5972,7 +5976,18 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	draw_set_transform(chao, 0.0, Vector2(1.0, 0.45))
 	draw_circle(Vector2.ZERO, p["r"] * 1.2 * k, Color(0, 0, 0, 0.28))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0) * k, ang, int(gtime * p.get("vfx_fps", 20.0))):
+	if p.get("aion_basico", false) or p.get("aion_q", false):
+		# ponteiro de relógio dourado girando, núcleo ciano e rastro suave
+		var giro_p: float = float(p["dist"]) * 0.045
+		for tr in range(4):
+			var atras := pos - (frente - pos) * (0.35 + tr * 0.3)
+			draw_circle(atras, (7.0 - tr * 1.4) * k, Color(0.3, 0.85, 0.95, 0.20 - tr * 0.04))
+		draw_arc(pos, 13.0 * k, giro_p, giro_p + TAU * 0.75, 24, Color(0.98, 0.78, 0.32, 0.9), 3.0 * k)
+		var ponta := pos + Vector2(cos(giro_p), sin(giro_p)) * 16.0 * k
+		var lado_p := Vector2(-sin(giro_p), cos(giro_p)) * 5.0 * k
+		draw_colored_polygon(PackedVector2Array([ponta, pos + lado_p, pos - Vector2(cos(giro_p), sin(giro_p)) * 10.0 * k, pos - lado_p]), Color(0.98, 0.80, 0.34, 0.95))
+		draw_circle(pos, 4.5 * k, Color(0.45, 0.95, 1.0, 0.95))
+	elif p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0) * k, ang, int(gtime * p.get("vfx_fps", 20.0))):
 		pass
 	elif p["tex"] != "":
 		var tt: Texture2D = fx.tex(p["tex"])
@@ -6281,21 +6296,35 @@ func draw_aion_marcador(f: Fighter) -> void:
 	var t := Time.get_ticks_msec() / 1000.0
 	var pulso := 0.75 + 0.25 * sin(t * 5.0)
 	var ouro := Color(0.94, 0.75, 0.32, pulso)
-	# fantasma translúcido de pé no ponto: é para cá que ele volta
-	draw_circle(c + Vector2(0, -26), 11.0, Color(0.94, 0.75, 0.32, 0.16 * pulso))
-	draw_arc(c + Vector2(0, -26), 11.0, 0.0, TAU, 24, Color(0.94, 0.75, 0.32, 0.45 * pulso), 2.0)
-	draw_line(c + Vector2(0, -15), c + Vector2(0, -2), Color(0.94, 0.75, 0.32, 0.30 * pulso), 7.0)
-	# relógio no chão: aro, marcas de hora e ponteiros girando para trás
-	draw_circle(c, 24.0, Color(0.05, 0.06, 0.12, 0.45))
-	draw_arc(c, 24.0, 0.0, TAU, 40, ouro, 3.0)
-	for k in range(12):
-		var an := k * TAU / 12.0
-		var r1 := 17.0 if k % 3 == 0 else 20.0
-		draw_line(c + Vector2(cos(an), sin(an) * 0.62) * r1, c + Vector2(cos(an), sin(an) * 0.62) * 24.0, ouro, 2.5 if k % 3 == 0 else 1.5)
-	var giro := -t * 2.1   # para trás: é o passado dele
-	draw_line(c, c + Vector2(cos(giro), sin(giro) * 0.62) * 15.0, ouro, 3.0)
-	draw_line(c, c + Vector2(cos(giro * 0.25), sin(giro * 0.25) * 0.62) * 10.0, Color(0.98, 0.9, 0.6, pulso), 2.0)
-	draw_circle(c, 2.5, ouro)
+	# holograma temporal: o próprio Aion de segundos atrás, translúcido
+	# dourado e ciano, repetindo movimento, ataque e forma daquele momento.
+	# Inimigo só vê se enxergar o Aion de verdade (regra acima), sem revelar
+	# destino de graça através de parede ou moita.
+	var dir_h := Vector2(cos(f.aion_marcador_f), sin(f.aion_marcador_f) * 0.62).normalized()
+	var lado_h := Vector2(-dir_h.y, dir_h.x)
+	var ouro_h := Color(0.98, 0.78, 0.32, 0.55 * pulso)
+	var ciano_h := Color(0.40, 0.90, 1.0, 0.50 * pulso)
+	draw_arc(c, 20.0, 0.0, TAU, 36, ciano_h, 2.0)
+	# manto e corpo
+	draw_colored_polygon(PackedVector2Array([c + lado_h * 13.0, c - lado_h * 13.0, c + Vector2(0, -34) - lado_h * 6.0, c + Vector2(0, -34) + lado_h * 6.0]), Color(0.20, 0.45, 0.90, 0.28 * pulso))
+	draw_line(c + Vector2(0, -34), c + Vector2(0, -8), ouro_h, 9.0)
+	# cabeça com mecha e olho relógio
+	draw_circle(c + Vector2(0, -42), 9.0, Color(0.98, 0.85, 0.60, 0.45 * pulso))
+	draw_arc(c + Vector2(0, -42), 9.0, PI, TAU, 16, Color(0.95, 0.95, 0.95, 0.6 * pulso), 4.0)
+	draw_circle(c + dir_h * 5.0 + Vector2(0, -42), 2.4, ciano_h)
+	# braço repetindo o ataque daquele instante
+	var mao := c + Vector2(0, -28) + dir_h * (20.0 if f.aion_marcador_atacando > 0 else 12.0)
+	draw_line(c + Vector2(0, -30), mao, ouro_h, 5.0)
+	if f.aion_marcador_forma == 1:
+		# espada ponteiro na mão do holograma
+		draw_line(mao, mao + dir_h * 26.0, Color(0.98, 0.80, 0.34, 0.75 * pulso), 5.0)
+		draw_circle(mao, 4.0, ciano_h)
+	else:
+		# círculos de conjuração nas mãos do holograma
+		draw_arc(mao, 9.0, t * 4.0, t * 4.0 + TAU * 0.8, 20, ciano_h, 2.5)
+		var mao2 := c + Vector2(0, -24) - dir_h * 12.0
+		draw_line(c + Vector2(0, -30), mao2, ouro_h, 5.0)
+		draw_arc(mao2, 7.0, -t * 4.0, -t * 4.0 + TAU * 0.8, 18, ouro_h, 2.5)
 	world_begin()
 
 
@@ -6369,23 +6398,56 @@ func draw_crosshair() -> void:
 	var p := get_global_mouse_position()
 	if CTRL.usando_controle and not P.is_empty():
 		p = head(P[0].ax, P[0].ay, 0.0)
+	# cursor próprio AOA, modular em data/cursor.json: retícula dourada e
+	# ciano com centro preciso, estado discreto por alvo e alcance.
+	var cfg: Dictionary = {}
+	if FileAccess.file_exists("res://data/cursor.json"):
+		cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
+	var tam := float(cfg.get("tamanho_px", 34.0))
+	var ouro := Color.html(str(cfg.get("cor_ouro", "f5c34b")))
+	var ciano := Color.html(str(cfg.get("cor_ciano", "46dceb")))
+	var cor := ouro
+	var alfa := 0.95
+	if not P.is_empty():
+		var me: Fighter = P[0]
+		var alvo := Vector2(me.ax, me.ay)
+		var sobre_inimigo := false
+		var sobre_aliado := false
+		for o in P:
+			if o == me or o.hp <= 0.0:
+				continue
+			if Vector2(o.x - alvo.x, o.y - 30.0 - alvo.y).length() < 46.0:
+				if o.team != me.team:
+					sobre_inimigo = true
+				else:
+					sobre_aliado = true
+		var alcance := 240.0
+		var sb: Dictionary = sk(me, "b")
+		if sb.has("alcance"):
+			alcance = float(sb["alcance"])
+		if me.cls == "aion" and int(me.aion_forma) == 1:
+			alcance = 96.0
+		if sobre_inimigo:
+			cor = Color.html(str(cfg.get("cor_inimigo", "ff5a46")))
+		elif sobre_aliado:
+			cor = Color.html(str(cfg.get("cor_aliado", "4ade80")))
+		elif Vector2(alvo.x - me.x, alvo.y - me.y).length() > alcance:
+			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
+			alfa = 0.55
 	screen_begin()
-	# arte: retícula rúnica (centro na mira) ou espada sobre inimigo (ponta na mira)
-	var art := ui_tex(CURSOR_DIR + ("espada.png" if enemy_under_aim() else "mira.png"))
-	if art != null:
-		var sz := art.get_size() * (CURSOR_TAM / maxf(art.get_size().x, art.get_size().y))
-		var org := p if enemy_under_aim() else p - sz * 0.5
-		draw_texture_rect(art, Rect2(org, sz), false)
-		world_begin()
-		return
-	var c := Color(1.0, 0.95, 0.7, 0.95)
-	draw_arc(p, 9.0, 0.0, TAU, 20, c, 2.0)
-	draw_line(p + Vector2(-16, 0), p + Vector2(-6, 0), c, 2.0)
-	draw_line(p + Vector2(6, 0), p + Vector2(16, 0), c, 2.0)
-	draw_line(p + Vector2(0, -16), p + Vector2(0, -6), c, 2.0)
-	draw_line(p + Vector2(0, 6), p + Vector2(0, 16), c, 2.0)
-	draw_circle(p, 1.6, c)
+	var r := tam * 0.5
+	# sombra fina para ler em qualquer fundo, sem poluir
+	for desloc in [Vector2(1, 1), Vector2.ZERO]:
+		var cc := Color(0, 0, 0, 0.45) if desloc != Vector2.ZERO else Color(cor.r, cor.g, cor.b, alfa)
+		for seg in range(4):
+			var a0 := seg * TAU / 4.0 + 0.35
+			draw_arc(p + desloc, r, a0, a0 + TAU / 4.0 - 0.7, 16, cc, 2.5)
+		for dir_c in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+			draw_line(p + desloc + dir_c * (r + 2.0), p + desloc + dir_c * (r + 7.0), cc, 2.5)
+	draw_circle(p, 2.0, Color(ciano.r, ciano.g, ciano.b, alfa))
+	draw_arc(p, 4.5, 0.0, TAU, 20, Color(ciano.r, ciano.g, ciano.b, alfa * 0.8), 1.5)
 	world_begin()
+
 
 func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void:
 	var pts := PackedVector2Array([c])

@@ -214,13 +214,13 @@ static func selecionar(g, canal: String) -> void:
 static func placeholder(g) -> String:
 	match canal_envio(g):
 		"equipe":
-			return "[Equipe] Mensagem... /p equipe, /g guild, /w nome"
+			return "[Equipe] Mensagem... /a todos, /p equipe, /w nome"
 		"guild":
 			return "[Guild] Mensagem... /p equipe, /w nome"
 		"sussurro":
 			return "[Sussurro] /w Nome mensagem"
 		_:
-			return "[Geral] Mensagem... /p equipe, /g guild, /w nome"
+			return "[Geral] Mensagem... /a todos, /p equipe, /w nome"
 
 
 static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Dictionary:
@@ -252,7 +252,7 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 			if alvo_atual.strip_edges() == "" or corpo == "":
 				return {"ok": false, "erro": "Use /w Nome mensagem."}
 			return {"ok": true, "canal": "sussurro", "alvo": alvo_atual, "texto": corpo}
-	return {"ok": false, "erro": "Comando de chat desconhecido. Use /p equipe, /g guild ou /w Nome mensagem."}
+	return {"ok": false, "erro": "Comando de chat desconhecido. Use /a todos, /p equipe ou /w Nome mensagem."}
 
 
 static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
@@ -656,7 +656,7 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 		var r := entrada_rect(painel)
 		g.draw_rect(r, Color(0, 0, 0, 0.42 * fator))
 		g.draw_rect(r, Color(0.42, 0.36, 0.26, 0.8 * fator), false, 1.0)
-		UI.text(g, "ENTER conversa  ·  /p equipe  ·  /g guild  ·  /w nome sussurro", Vector2(r.position.x + 8, r.position.y + 18),
+		UI.text(g, "ENTER conversa  ·  /a todos  ·  /p equipe  ·  /w nome sussurro", Vector2(r.position.x + 8, r.position.y + 18),
 			fonte(g), Color(0.78, 0.76, 0.72, fator), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, true)
 	if g.chat_config_open:
 		desenhar_config(g, painel, mp)

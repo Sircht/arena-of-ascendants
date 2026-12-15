@@ -18,7 +18,7 @@ func montar(mapa) -> void:
 	if not bool(_cfg.get("ativo", true)):
 		return
 	_luz_preenchimento()
-	_falesias_blending(mapa)
+	# segunda camada removida em 15/12/2026: lâminas mal formadas penduradas na falésia
 	_personalidade_biomas(mapa)
 
 
