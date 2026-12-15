@@ -6,6 +6,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")
+const PONTOS := preload("res://nucleo/pontos_partida.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DIM := Color(0.66, 0.64, 0.7)
 const TEAM_COL := [Color(0.45, 0.7, 1.0), Color(1.0, 0.45, 0.4)]
@@ -185,6 +186,11 @@ static func sem_bots_rect() -> Rect2:
 	return Rect2(P.position.x + 724, P.position.y + 78, 144, 28)
 
 
+# slider da meta de pontos: clicar na trilha ajusta (passo em data/pontos_partida.json)
+static func meta_slider_rect() -> Rect2:
+	return Rect2(P.position.x + 150, P.position.y + 116, 430, 22)
+
+
 static func copiar_rect() -> Rect2:
 	return Rect2(P.end.x - 148, P.position.y + 38, 120, 26)
 
@@ -330,6 +336,16 @@ static func draw_room(g, mp: Vector2) -> void:
 	g.UIH.pill(g, mapa_rect(), mapa_rotulo(g), false, mp_op if str(cfg.get("modo", "")) == "caos" else Vector2(-99, -99), 12)
 	g.UIH.pill(g, draft_rect(), "DRAFT: " + ("LIGADO" if bool(cfg.get("draft", true)) else "DESLIGADO"), bool(cfg.get("draft", true)), mp_op, 11)
 	g.UIH.pill(g, sem_bots_rect(), "1v1 SEM BOTS", bool(cfg.get("sem_bots", false)), mp_op, 12)
+	# meta de pontos com slider (só o dono muda; convidado vê o valor)
+	var meta_atual := int(cfg.get("meta_pontos", 1000))
+	UI.text(g, "META DE PONTOS", Vector2(P.position.x + 20, P.position.y + 131), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	var sr := meta_slider_rect()
+	var frac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 300)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300))), 0.0, 1.0)
+	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x, 6), Color(0.16, 0.14, 0.2))
+	g.draw_rect(Rect2(sr.position.x, sr.get_center().y - 3, sr.size.x * frac, 6), GOLD)
+	g.draw_circle(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, Color(1, 0.9, 0.6))
+	g.draw_arc(Vector2(sr.position.x + sr.size.x * frac, sr.get_center().y), 9.0, 0, TAU, 24, GOLD, 2.0)
+	UI.text(g, "%d pontos para vencer" % meta_atual, Vector2(sr.end.x + 14, P.position.y + 131), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240, true)
 	var tamanho := int(cfg.get("tamanho", 1))
 	for team in range(2):
 		var x := P.position.x + 20 + team * 436
@@ -460,6 +476,11 @@ static func click(g, mp: Vector2) -> void:
 			return
 		if draft_rect().has_point(mp):
 			_cfg_erro(g, net.host_set_cfg({"draft": not bool(cfg.get("draft", true))}))
+			return
+		if meta_slider_rect().grow(6).has_point(mp):
+			var sr := meta_slider_rect()
+			var frac := clampf((mp.x - sr.position.x) / sr.size.x, 0.0, 1.0)
+			_cfg_erro(g, net.host_set_cfg({"meta_pontos": PONTOS.meta_limpa(PONTOS.valor("meta_minima", 300) + frac * float(PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300)))}))
 			return
 		if sem_bots_rect().has_point(mp):
 			if bool(cfg.get("sem_bots", false)):

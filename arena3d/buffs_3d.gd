@@ -263,7 +263,8 @@ func _criar_ponto(i: int) -> Dictionary:
 	raiz.add_child(faiscas)
 	return {"raiz": raiz, "anel": anel, "sombra": sombra, "luz": luz, "flut": flut, "halo": halo,
 		"fantasma": fantasma, "simbolos": simbolos, "faiscas": faiscas,
-		"tipo": "", "ativo": false, "nascer": 1.0, "fase": randf() * TAU}
+		# fase fixa por ponto: variedade visual sem consumir o RNG da partida/teste
+		"tipo": "", "ativo": false, "nascer": 1.0, "fase": float(i) * 2.399}
 
 
 ## O símbolo 3D de um tipo (também usado no voo da coleta e nos prints).

@@ -1,5 +1,5 @@
 {
-    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude os números aqui: tamanhos aceitos, limites de nome e senha, código de convite e padrões ao criar a sala.",
+    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude os números aqui: tamanhos aceitos, limites de nome e senha, código de convite e padrões ao criar a sala. meta_pontos e o alvo da partida, ajustavel com slider na sala (limites em data/pontos_partida.json).",
     "acoes_por_segundo": 8,
     "codigo_alfabeto": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     "codigo_tamanho": 6,
@@ -18,7 +18,8 @@
         "mapa": "",
         "modo": "ascensao",
         "tamanho": 1,
-        "sem_bots": false
+        "sem_bots": false,
+        "meta_pontos": 1000
     },
     "senha_max": 24,
     "tamanhos": [

@@ -915,13 +915,13 @@ func host_finish(left: bool) -> void:
 			var won := true
 			var sc: Array
 			if g.mode == "ffa":
-				# Caos 1v1: vence quem fez mais pontos (desempate: rounds e abates, a mesma regra do Caos)
-				won = g.ffa_rank(m) == 1 if not left else true
-				var outro = g.P[0]
-				sc = [int(m.pts), int(outro.pts)]
+				# meta de pontos: o anfitrião decide, empate não é vitória de ninguém
+				var venc: int = g.vencedor_pontos_final()
+				won = (venc == t) if not left else true
+				sc = [g.pontos_do_time(t), g.pontos_do_time(1 - t)]
 			else:
-				sc = [g.score[t], g.score[1 - t]]
-				won = left or sc[0] > sc[1]
+				sc = [g.pontos_do_time(t), g.pontos_do_time(1 - t)]
+				won = left or g.vencedor_pontos_final() == t
 			# ouro do convidado: o anfitrião manda os números e a id da partida (pagamento único)
 			var val := {"k": int(m.kills), "a": int(m.assists), "dmg": int(m.dmg_done), "win": won,
 				"rank": g.ffa_rank(m) if g.mode == "ffa" else 0, "dur": int(g.gtime - g.match_t0)}
@@ -1064,7 +1064,7 @@ func snapshot() -> Dictionary:
 			fxe.append([e[0], enc(e[1], idx)])
 	return {"st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
-		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime],
+		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
 
 
@@ -1147,6 +1147,10 @@ func h_start(d: Dictionary) -> void:
 	g.vs_lore = d.get("lore", "")
 	g.vs_lore_by = d.get("lore_by", "")
 	g.score = [0, 0]
+	g.pontos_time = [0, 0]
+	g.pontos_vencedor = -1
+	g.pontos_encerrada = false
+	g.definir_meta_pontos(sala_cfg.get("meta_pontos", 1000))
 	g.best_combo = 0
 	g.match_t0 = g.gtime
 	g.mstats = {}
@@ -1259,6 +1263,11 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	g.res_text = gv[10]
 	g.team_kills = gv[12]
 	g.overtime = gv[13]
+	if gv.size() > 17:
+		g.pontos_time = gv[14]
+		g.meta_pontos_partida = int(gv[15])
+		g.pontos_vencedor = int(gv[16])
+		g.pontos_encerrada = bool(gv[17])
 	var st: String = d["st"]
 	if st != g.state and st in ["vs", "play", "over"]:
 		if st == "play" and g.state == "vs":
@@ -1508,10 +1517,10 @@ func h_end(d: Dictionary) -> void:
 	elif g.mode == "ffa":
 		g.res_text = ("Você venceu o Caos 1v1! " if won else "Você perdeu o Caos 1v1. ") + "%d x %d pontos. Revanche: o anfitrião aperta REVANCHE na sala." % [sc[0], sc[1]]
 	elif g.mode == "3x3":
-		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d rounds   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
+		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d pontos   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
 	else:
 		g.res_text = ("Você venceu a partida! " if won else "Você perdeu a partida. ") + "%d x %d" % [sc[0], sc[1]]
-	g.score = sc
+	g.pontos_time = [int(sc[0]), int(sc[1])] if g.P[0].team == 0 else [int(sc[1]), int(sc[0])]
 	g.finish_match(won)
 	g.mostrar_resultado(my_idx)
 	g.lan_open = true

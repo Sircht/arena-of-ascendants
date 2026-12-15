@@ -1,6 +1,12 @@
 {
   "_LEIA": "Tradução para inglês. Chave = texto em português como está no jogo; valor = inglês. %d = número, %s = texto (entram na mesma ordem). Veja interface/idioma.gd.",
   "textos": {
+    "META DE PONTOS": "POINTS GOAL",
+    "%d pontos para vencer": "%d points to win",
+    "Meta: %d pontos": "Goal: %d points",
+    "META ATINGIDA!": "GOAL REACHED!",
+    "VITÓRIA! META ATINGIDA": "VICTORY! GOAL REACHED",
+    "META: %d PONTOS · QUEM CAI SÓ VOLTA NO PRÓXIMO ROUND": "GOAL: %d POINTS · DOWNED PLAYERS RETURN NEXT ROUND",
     "Idioma": "Language",
     "Jogador não encontrado.": "Player not found.",
     "Calma: muitas mensagens seguidas.": "Slow down: too many messages in a row.",

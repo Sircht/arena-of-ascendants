@@ -440,6 +440,7 @@ static func ao_cair(g, t, killer) -> Dictionary:
 		g.crown = null
 		if killer != null:
 			killer.pts += int(g.ccfg("pontos_por_derrubar_coroa", 2))
+			g.somar_pontos_time(killer.team, g.pcfg("pontos_objetivo", 150), "OBJETIVO")
 			res["coroa"] = true
 	return res
 
@@ -508,6 +509,7 @@ static func bau_passo(g, dt: float) -> void:
 
 static func _abrir_bau(g, m) -> void:
 	g.boletim.somar(g, m, "baus")
+	g.somar_pontos_time(m.team, g.pcfg("pontos_objetivo", 150), "OBJETIVO")
 	var b: Dictionary = g.bau
 	var antes := combos_ativos(g, m.cards)
 	var ganhou := puxar_surpresa(g, m, 1)

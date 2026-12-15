@@ -104,8 +104,11 @@ func fechar(g) -> void:
 				lv = g.net.players.get(1 if i == 0 else m.peer, {}).get("lv", 0)
 			elif g.accounts != null and g.prof.has("xp"):
 				lv = g.accounts.level_of(g.prof.xp)[0]
-		var lugar:int = g.ffa_rank(m) if caos else (1 if g.score[m.team] > g.score[1-m.team] else 2)
-		var pontos:int = g.ffa_team_score(m.team)[0] if caos else g.score[m.team]
+		var venc:int = g.vencedor_pontos_final()
+		var lugar:int = (1 if venc == m.team else 2) if venc != -2 else 1
+		if caos and venc != m.team and venc != -2:
+			lugar = g.ffa_rank(m)
+		var pontos:int = g.pontos_do_time(m.team)
 		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone), "moldura":str(m.get("moldura_eq")), "adorno":str(m.get("adorno_eq")),
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,

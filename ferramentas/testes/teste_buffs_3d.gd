@@ -86,12 +86,18 @@ static func rodar(sim) -> Array:
 	# giro e flutuação andam
 	var simbolo_cruz: Node3D = buffs3d.pontos[2]["simbolos"]["regen"]
 	var giro_antes := simbolo_cruz.rotation.y
-	var altura_antes: float = (buffs3d.pontos[2]["flut"] as Node3D).position.y
-	for i in 30:
+	# amplitude no intervalo, não só pontas: perto do topo do seno as pontas
+	# de meia janela quase coincidem mesmo flutuando (causa do falso negativo)
+	var altura_min: float = (buffs3d.pontos[2]["flut"] as Node3D).position.y
+	var altura_max := altura_min
+	for i in 120:
 		buffs3d.atualizar(sim, DT)
+		var y: float = (buffs3d.pontos[2]["flut"] as Node3D).position.y
+		altura_min = minf(altura_min, y)
+		altura_max = maxf(altura_max, y)
 	if absf(simbolo_cruz.rotation.y - giro_antes) < 0.1:
 		falha.call("símbolo não girou")
-	if absf((buffs3d.pontos[2]["flut"] as Node3D).position.y - altura_antes) < 0.01:
+	if altura_max - altura_min < 0.05:
 		falha.call("símbolo não flutuou")
 	# coleta: o ponto de dano apaga e o símbolo voa até o herói
 	sim.buffs[0]["ativo"] = false

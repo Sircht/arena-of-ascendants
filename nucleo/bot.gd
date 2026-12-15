@@ -63,6 +63,17 @@ static func alvo(g, m):
 		if not g.seen_by(m.team, o):
 			continue
 		var sc: float = g.hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
+		# bot entende a meta: perto de fechar, foca quem cai fácil; se o rival
+		# está perto, caça a coroa e o alvo mais fraco para virar o placar
+		if g.has_method("pontos_do_time"):
+			var falta_meu: int = g.meta_pontos_partida - g.pontos_do_time(m.team)
+			var falta_rival: int = g.meta_pontos_partida - g.pontos_do_time(o.team)
+			if falta_meu <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 250):
+				sc *= 0.55 + 0.45 * o.hp / o.maxhp
+			if falta_rival <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 250):
+				sc *= 0.7
+				if o == g.crown:
+					sc *= 0.6
 		if g.mode == "ffa":
 			if o == g.crown:
 				sc *= g.ccfg("bots_cacam_coroa", 0.7)

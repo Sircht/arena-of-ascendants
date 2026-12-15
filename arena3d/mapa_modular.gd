@@ -1521,8 +1521,16 @@ func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, alt
 
 # Faixa rochosa além da última célula. Os blocos baixos encobrem os degraus
 # da grade e os maiores ficam no lado do abismo, sem alterar a colisão.
+var _cores_pedras: Dictionary = {}
+
 func _falesias() -> void:
+	var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapa_visual.json"))
+	if dados is Dictionary:
+		_cores_pedras = dados.get("pedras_contorno_bioma", {})
 	var st := SurfaceTool.new()
+	var veios := SurfaceTool.new()
+	veios.begin(Mesh.PRIMITIVE_TRIANGLES)
+	veios.set_smooth_group(-1)
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
 	var rng := RandomNumberGenerator.new()
@@ -1539,7 +1547,7 @@ func _falesias() -> void:
 				var centro := centro_celula(i, j)
 				var normal := Vector3(lado.x, 0, lado.y)
 				var costa := Vector3(centro.x, 0, centro.y) + normal * CELULA * 0.5
-				_rochas_costa(st, rng, costa, normal)
+				_rochas_costa(st, veios, rng, costa, normal)
 	var rochas := MeshInstance3D.new()
 	st.generate_normals()
 	rochas.mesh = st.commit()
@@ -1549,9 +1557,77 @@ func _falesias() -> void:
 	rochas.material_override = mat
 	add_child(rochas)
 	custo_malhas += 1
+	# veios de lava incandescentes: malha propria emissiva, so no quadrante SE
+	veios.generate_normals()
+	var malha_veios := MeshInstance3D.new()
+	malha_veios.name = "VeiosLavaContorno"
+	malha_veios.mesh = veios.commit()
+	var mat_veio := StandardMaterial3D.new()
+	mat_veio.vertex_color_use_as_albedo = true
+	mat_veio.emission_enabled = true
+	mat_veio.emission = Color("ff6a1a")
+	mat_veio.emission_energy_multiplier = 2.2
+	mat_veio.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	malha_veios.material_override = mat_veio
+	malha_veios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(malha_veios)
+	custo_malhas += 1
 
 
-func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, normal: Vector3) -> void:
+func _cor_pedra(bioma: String, parte: String, reserva: String) -> Color:
+	var bloco: Dictionary = _cores_pedras.get(bioma, {})
+	return Color(str(bloco.get(parte, reserva)))
+
+
+# Pedra do contorno modelada por bioma, referencia de Christopher 15/12/2026:
+# lava basalto escuro com veio incandescente, deserto camadas vermelha e
+# arenito amarelo, jardim cinza com musgo no topo, gelo cristal azul facetado.
+func _pedra_bioma(st: SurfaceTool, veios: SurfaceTool, rng: RandomNumberGenerator,
+		pos: Vector3, dir: Vector3, raio: float, altura: float, bioma: String,
+		extremo: float, normal: Vector3) -> void:
+	var neutro_base := _cor_pedra("neutro", "base", "393349")
+	var neutro_topo := _cor_pedra("neutro", "topo", "9294a5")
+	var base := neutro_base.lerp(_cor_pedra(bioma, "base", "393349"), extremo)
+	var topo := neutro_topo.lerp(_cor_pedra(bioma, "topo", "9294a5"), extremo)
+	match bioma:
+		"lava":
+			_fragmento(st, pos, dir, raio, altura, 0.38, base, topo)
+			# veios finos na face de dentro, subindo em zigzag, nunca pendurados
+			if extremo > 0.35:
+				var tangente := normal.cross(Vector3.UP)
+				for v in range(3):
+					var pe := pos + Vector3.UP * 1.62 - normal * raio * 0.48 + tangente * rng.randf_range(-0.5, 0.5) * raio
+					var atual := pe
+					for seg in range(3):
+						var prox := atual + Vector3.UP * altura * 0.22 + tangente * rng.randf_range(-0.22, 0.22) + normal * raio * 0.13
+						var larg := 0.10
+						veios.set_color(_cor_pedra("lava", "veio", "ff6a1a"))
+						for vert in [atual - tangente * larg, atual + tangente * larg, prox,
+								atual + tangente * larg, prox + tangente * larg, prox]:
+							veios.add_vertex(vert)
+						atual = prox
+		"deserto":
+			# camadas achatadas alternando vermelho e arenito amarelo
+			var camada := neutro_topo.lerp(_cor_pedra("deserto", "camada", "e8a83e"), extremo)
+			var cores := [base, camada, topo]
+			for camada_i in range(3):
+				var fracao := 1.0 - camada_i * 0.24
+				_fragmento(st, pos + Vector3.UP * altura * camada_i * 0.30,
+					dir.rotated(Vector3.UP, camada_i * 0.5), raio * fracao,
+					altura * 0.42, 0.92, cores[camada_i].darkened(0.18), cores[camada_i])
+		"jardim":
+			_fragmento(st, pos, dir, raio, altura, 0.72, base, topo)
+			var musgo := neutro_topo.lerp(_cor_pedra("jardim", "musgo", "5da244"), extremo)
+			_fragmento(st, pos + Vector3.UP * altura * 0.86, dir, raio * 0.62,
+				altura * 0.20, 0.95, musgo.darkened(0.25), musgo)
+		"gelo":
+			_fragmento(st, pos, dir, raio * 0.82, altura * 1.35, 0.04, base, topo)
+			_fragmento(st, pos + dir * raio * 0.55, dir, raio * 0.45, altura * 0.8, 0.04, base, topo.lightened(0.15))
+		_:
+			_fragmento(st, pos, dir, raio, altura, 0.7, base, topo)
+
+
+func _rochas_costa(st: SurfaceTool, veios: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, normal: Vector3) -> void:
 	var tangente := normal.cross(Vector3.UP)
 	var extremo := smoothstep(10.0, 23.0, minf(absf(costa.x), absf(costa.z)))
 	var norte := costa.z < 0
@@ -1561,6 +1637,7 @@ func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, 
 		tom = Color("b2e5fc") if norte else Color("776279")
 	var cor := Color("9294a5").lerp(tom, extremo)
 	var sombra := Color("393349").lerp(cor, 0.22)
+	var bioma := "jardim" if norte and not leste else "gelo" if norte else "deserto" if not leste else "lava"
 	var onda := sin(costa.x * 0.49 + costa.z * 0.67)
 	for k in range(4):
 		var longe := k == 0
@@ -1570,23 +1647,22 @@ func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, 
 		var altura := rng.randf_range(0.36, 1.54) + onda * 0.46 if longe else rng.randf_range(0.12, 0.53)
 		if costa.z > 20.0:
 			altura *= 0.62
-		var topo := cor.darkened(rng.randf_range(0.0, 0.26))
-		_fragmento(st, pos + Vector3.DOWN * 1.6, normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
-			raio, 1.6 + altura, rng.randf_range(0.55, 0.86), sombra, topo)
+		_pedra_bioma(st, veios, rng, pos + Vector3.DOWN * 1.6,
+			normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
+			raio, 1.6 + altura, bioma, extremo, normal)
 		if longe and norte and extremo > 0.6 and rng.randf() < 0.5:
 			for h in range(4):
 				var dir := normal.rotated(Vector3.UP, rng.randf_range(-1.8, 1.8))
-				var ponta := Color("c3effa") if leste else Color("86a354")
-				_fragmento(st, pos + dir * 0.47, dir, rng.randf_range(0.29, 0.58),
-					altura + rng.randf_range(0.32, 1.18), 0.13 if leste else 0.64, sombra, ponta)
+				_pedra_bioma(st, veios, rng, pos + dir * 0.47, dir, rng.randf_range(0.29, 0.58),
+					altura + rng.randf_range(0.32, 1.18), bioma, extremo, normal)
 	# Lascas baixas quebram a linha reta entre o piso e os blocos altos.
 	for k in range(5):
 		var avanco := 0.06 + 0.18 * sin(costa.x * 2.6 + costa.z * 1.7 + k)
 		var pe := costa + tangente * (0.42 * k - 0.84) + normal * avanco
 		var tamanho := rng.randf_range(0.18, 0.49)
 		var direcao := normal.rotated(Vector3.UP, rng.randf_range(-1.9, 1.9))
-		_fragmento(st, pe - Vector3.UP * 0.34, direcao, tamanho, 0.38 + tamanho * 0.54,
-			0.65, sombra, cor.lightened(rng.randf_range(0.0, 0.15)))
+		_pedra_bioma(st, veios, rng, pe - Vector3.UP * 0.34, direcao, tamanho,
+			0.38 + tamanho * 0.54, bioma, extremo, normal)
 
 
 # Cristal do centro facetado e pintado, com brilho interno e base esculpida.

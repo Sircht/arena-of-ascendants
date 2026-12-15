@@ -57,5 +57,31 @@
   "brilho_centro": 0.55,
   "falesia_passo_m": 4.4,
   "marco_canto_m": 31.5
+ },
+ "pedras_contorno_bioma": {
+  "_LEIA": "Pedras e falesias do contorno por bioma, referencia de Christopher 15/12/2026. Cor por material, forma modelada em arena3d/mapa_modular.gd _pedra_bioma. So desenho fora da area de luta, colisao nao muda.",
+  "lava": {
+   "base": "2b2f38",
+   "topo": "454b57",
+   "veio": "ff6a1a"
+  },
+  "deserto": {
+   "base": "b84a42",
+   "camada": "e8a83e",
+   "topo": "d96a52"
+  },
+  "jardim": {
+   "base": "6f7a72",
+   "topo": "8b968c",
+   "musgo": "5da244"
+  },
+  "gelo": {
+   "base": "1e7fc4",
+   "topo": "7fe0ff"
+  },
+  "neutro": {
+   "base": "393349",
+   "topo": "9294a5"
+  }
  }
 }

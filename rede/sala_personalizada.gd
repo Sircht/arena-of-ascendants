@@ -5,6 +5,7 @@ extends RefCounted
 
 const ARQ := "res://data/sala_personalizada.json"
 const VAL := preload("res://rede/validacao.gd")
+const PONTOS := preload("res://nucleo/pontos_partida.gd")
 
 static var _cfg_cache := {}
 
@@ -29,6 +30,7 @@ static func padrao(nome_dono := "") -> Dictionary:
 		"mapa": str(p.get("mapa", "")),
 		"draft": bool(p.get("draft", true)),
 		"sem_bots": bool(p.get("sem_bots", false)),
+		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", PONTOS.valor("meta_padrao", 1000))),
 		"codigo": gerar_codigo(),
 	}
 
@@ -67,6 +69,8 @@ static func limpar_cfg(bruta, mapas: Array, atual: Dictionary) -> Dictionary:
 		out["draft"] = bool(bruta["draft"])
 	if bruta.has("sem_bots") and typeof(bruta["sem_bots"]) == TYPE_BOOL:
 		out["sem_bots"] = bool(bruta["sem_bots"])
+	if bruta.has("meta_pontos"):
+		out["meta_pontos"] = PONTOS.meta_limpa(bruta["meta_pontos"])
 	return out
 
 
@@ -182,4 +186,4 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 static func rotulo_modo(cfg: Dictionary) -> String:
 	var modo := "ASCENSÃO" if str(cfg.get("modo", "")) == "ascensao" else "CAOS"
 	var t := int(cfg.get("tamanho", 1))
-	return "%s %dv%d%s" % [modo, t, t, " SEM BOTS" if bool(cfg.get("sem_bots", false)) else ""]
+	return "%s %dv%d%s · META %d" % [modo, t, t, " SEM BOTS" if bool(cfg.get("sem_bots", false)) else "", PONTOS.meta_limpa(cfg.get("meta_pontos", 1000))]

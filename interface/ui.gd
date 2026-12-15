@@ -656,8 +656,8 @@ static func top_bars(g) -> void:
 			g.draw_rect(srect, Color(0.45, 0.75, 1.0))
 		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
 		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
-	text(g, "%d  x  %d" % [g.score[0], g.score[1]], Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	text(g, "Melhor de 3", Vector2(0, 58.0), 10, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	text(g, g.placar_pontos_texto(), Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+	text(g, "Meta: %d pontos" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
 # Nome acima do personagem; título <Título> logo abaixo do nome

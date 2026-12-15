@@ -53,7 +53,7 @@ static func top_3x3(g) -> void:
 		for i in range(mini(3, team.size())):
 			var x := 10.0 + i * 112.0 if side == 0 else 950.0 - 104.0 - i * 112.0
 			_chip_topo(g, team[i], x, side == 1, BLUE if side == 0 else RED)
-	_centro_topo(g, "%d : %d" % [g.score[0], g.score[1]], "%d:%02d" % [resta / 60, resta % 60], resta)
+	_centro_topo(g, g.placar_pontos_texto(), "meta %d · %d:%02d" % [g.meta_pontos_partida, resta / 60, resta % 60], resta)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 
@@ -71,7 +71,7 @@ static func top_ffa(g) -> void:
 		_chip_topo(g, m, x, espelhado, cor, "#%d  %d" % [i + 1, g.ffa_pts(m)])
 		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 90.0 if espelhado else x + 14.0, 5.0))
-	_centro_topo(g, "%d:%02d" % [resta / 60, resta % 60], "R%d · %d vivos" % [maxi(1, g.rodada), g.ffa_alive().size()], resta)
+	_centro_topo(g, g.placar_pontos_texto() if g.ffa_duplas else "%d:%02d" % [resta / 60, resta % 60], "meta %d · R%d · %d vivos" % [g.meta_pontos_partida, maxi(1, g.rodada), g.ffa_alive().size()], resta)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	if not g.evento.is_empty():
@@ -87,7 +87,7 @@ static func board_ffa(g) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
 	g.draw_rect(panel, Color(0.04, 0.045, 0.08, 0.95))
 	g.draw_rect(panel, GOLD, false, 2.0)
-	UI.text(g, "PLACAR  -  DUPLAS" if g.ffa_duplas else "PLACAR  -  TODOS CONTRA TODOS", Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
+	UI.text(g, ("PLACAR  -  %s PONTOS · META %d" % [g.placar_pontos_texto(), g.meta_pontos_partida]) if g.ffa_duplas else "PLACAR  -  TODOS CONTRA TODOS", Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	var order: Array = g.P.duplicate()
 	order.sort_custom(func(a, b): return g.ffa_better(a, b))
 	var rh := minf(42.0, 430.0 / maxf(1.0, order.size()))
@@ -111,7 +111,7 @@ static func board_ffa(g) -> void:
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
 		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
-		var vals := {"PTS": str(m.pts), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
+		var vals := {"PTS": str(g.pontos_do_time(m.team)), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
 		for k in hdr:
 			UI.text(g, vals[k], Vector2(panel.position.x + hdr[k] - 30, mid + 6), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
 		for j in range(m.cards.size()):
@@ -214,7 +214,7 @@ static func board(g) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
 	g.draw_rect(panel, Color(0.04, 0.045, 0.08, 0.95))
 	g.draw_rect(panel, GOLD, false, 2.0)
-	var title := ("PLACAR  -  3 x 3  (%d rounds vencem)" % int(g.gv("rounds_para_vencer_3x3", 3))) if g.mode == "3x3" else "PLACAR  -  1 x 1  (melhor de 3)"
+	var title := "PLACAR  -  %s  ·  %s PONTOS · META %d" % ["3 x 3" if g.mode == "3x3" else "1 x 1", g.placar_pontos_texto(), g.meta_pontos_partida]
 	UI.text(g, title, Vector2(panel.position.x, panel.position.y + 32), 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	var cols := {"K": 470.0, "D": 520.0, "A": 570.0, "KDA": 625.0, "DANO": 690.0}
 	var y := panel.position.y + 62.0
@@ -223,7 +223,7 @@ static func board(g) -> void:
 		members.sort_custom(func(a, b): return a.kills * 3 + a.assists > b.kills * 3 + b.assists)
 		var col := team_color(g, team)
 		var tk: int = g.score[team]
-		var label := ("SEU TIME" if team == g.P[0].team else "INIMIGOS") + ("   %d rounds" % tk)
+		var label := ("SEU TIME" if team == g.P[0].team else "INIMIGOS") + ("   %d pontos · %d rounds" % [g.pontos_do_time(team), tk])
 		g.draw_rect(Rect2(panel.position.x + 16, y, panel.size.x - 32, 24), Color(col.r * 0.25, col.g * 0.25, col.b * 0.25, 0.9))
 		UI.text(g, label, Vector2(panel.position.x + 26, y + 17), 13, col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		for k in cols:

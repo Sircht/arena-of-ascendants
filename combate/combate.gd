@@ -238,7 +238,9 @@ static func morte(g, alvo, atacante) -> void:
 			helpers.append(f)
 	if killer != null:
 		killer.kills += 1
-		g.team_kills[killer.team] += 1
+		if killer.team >= 0 and killer.team < g.team_kills.size():
+			g.team_kills[killer.team] += 1
+		g.somar_pontos_time(killer.team, g.pcfg("pontos_eliminacao", 100), "ELIMINAÇÃO")
 	g.boletim.queda(g, t, killer, helpers)
 	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao", "meteoro"] else "",
 		"kc": killer.cls if killer != null else "", "vc": t.cls})
