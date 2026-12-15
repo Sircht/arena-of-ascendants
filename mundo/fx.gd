@@ -20,7 +20,11 @@ var zoom_target := 1.0
 var zoom_t := 0.0
 var focus := Vector2(480, 300)
 var kick_v := Vector2.ZERO
-var banners: Array = []
+var banners: Array = []   # avisos centrais pendentes e o da tela, em ordem de chegada
+var _aviso_atual = null   # o único aviso desenhado agora (fila em data/avisos.json)
+var _aviso_seq := 0
+var _avisos_cfg := {}
+var _avisos_regex := {}
 var vfx3d_fila: Array = []  # pedidos para arena3d/vfx_piloto_3d.gd, drenados pelo jogo 3D
 var _atlas_ativos: Array = []  # atlas ja disparado por dono+skill, para nao empilhar a mesma animacao
 var lights: Array = []   # clarão de luz no chão no momento do impacto
@@ -370,10 +374,127 @@ func kick(dir: float, amount: float) -> void:
 	kick_v += Vector2(cos(dir), sin(dir)) * amount
 
 
-# Texto grande no centro da tela que entra com "pop"
+# Texto grande no centro da tela que entra com "pop".
+# Fila única: um aviso por vez, o próximo espera o atual sair (nada sobrepõe).
+# Prioridade, duração e espera máxima de cada categoria ficam em data/avisos.json.
+# Fim de round e de partida interrompem um aviso menor na tela (ex.: "VOCÊ CAIU"
+# espera "VOCÊ VENCEU O ROUND!" sair); o interrompido volta para a fila e aparece
+# depois com o tempo que faltava. Aviso velho demais na fila é descartado.
 func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
 	_r("banner", [s, col, size, life, y])
-	banners.append({"s": s, "col": col, "size": size, "t": 0.0, "life": life, "y": y})
+	var cfg := _cfg_avisos()
+	if bool(cfg.get("ignorar_repetido", true)):
+		for b in banners:
+			if b["s"] == s:
+				return
+	var cat := _categoria_aviso(s)
+	var duracao := float(cat.get("duracao_s", 0.0))
+	_aviso_seq += 1
+	var novo := {"s": s, "col": col, "size": size, "t": 0.0, "y": y,
+		"life": duracao if duracao > 0.0 else life,
+		"prio": int(cat.get("prioridade", 10)),
+		"espera": 0.0, "espera_max": float(cat.get("espera_maxima_s", 0.0)),
+		"seq": _aviso_seq}
+	banners.append(novo)
+	_podar_fila_avisos()
+	if _aviso_atual == null or not banners.has(_aviso_atual):
+		_promover_aviso()
+	elif novo["prio"] >= int(cfg.get("limiar_preempcao", 90)) and novo["prio"] > int(_aviso_atual["prio"]):
+		_aviso_atual["espera"] = 0.0   # interrompido volta para a fila, sem perder o tempo que faltava
+		_aviso_atual = novo
+
+
+# Texto do aviso que está na tela agora ("" se nenhum). Para teste e depuração.
+func aviso_atual_texto() -> String:
+	if _aviso_atual == null or not banners.has(_aviso_atual):
+		return ""
+	return str(_aviso_atual["s"])
+
+
+# Textos na ordem em que vão aparecer: o da tela primeiro, depois a fila por prioridade.
+func avisos_na_ordem() -> Array:
+	var ordem: Array = []
+	if _aviso_atual != null and banners.has(_aviso_atual):
+		ordem.append(str(_aviso_atual["s"]))
+	for b in _fila_avisos():
+		ordem.append(str(b["s"]))
+	return ordem
+
+
+func _cfg_avisos() -> Dictionary:
+	if not _avisos_cfg.is_empty():
+		return _avisos_cfg
+	var f := FileAccess.open("res://data/avisos.json", FileAccess.READ)
+	if f != null:
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary:
+			_avisos_cfg = d
+	if _avisos_cfg.is_empty():
+		# sem o arquivo a fila continua de um por vez, só sem prioridade especial
+		_avisos_cfg = {"categorias": {"comum": {"prioridade": 10, "duracao_s": 0.0, "espera_maxima_s": 0.0}}}
+	return _avisos_cfg
+
+
+# Categoria do aviso pelo texto: texto exato ganha; senão, a de maior prioridade
+# cujo trecho esteja no texto ou cujo regex case o texto inteiro.
+func _categoria_aviso(s: String) -> Dictionary:
+	var cats: Dictionary = _cfg_avisos().get("categorias", {})
+	var alto := s.to_upper()
+	var melhor: Dictionary = cats.get("comum", {"prioridade": 10})
+	for nome in cats:
+		var cat: Dictionary = cats[nome]
+		for texto in cat.get("textos", []):
+			if alto == str(texto).to_upper():
+				return cat
+		var casou := false
+		for trecho in cat.get("trechos", []):
+			if str(trecho) != "" and alto.contains(str(trecho).to_upper()):
+				casou = true
+				break
+		if not casou and cat.has("regex"):
+			if not _avisos_regex.has(nome):
+				var re := RegEx.new()
+				re.compile(str(cat["regex"]))
+				_avisos_regex[nome] = re
+			casou = _avisos_regex[nome].search(alto) != null
+		if casou and int(cat.get("prioridade", 0)) > int(melhor.get("prioridade", 0)):
+			melhor = cat
+	return melhor
+
+
+# Avisos esperando, na ordem de exibição: prioridade maior primeiro, chegada desempata.
+func _fila_avisos() -> Array:
+	var fila: Array = []
+	for b in banners:
+		if b != _aviso_atual:
+			fila.append(b)
+	fila.sort_custom(func(a, b): return a["prio"] > b["prio"] or (a["prio"] == b["prio"] and a["seq"] < b["seq"]))
+	return fila
+
+
+func _promover_aviso() -> void:
+	var fila := _fila_avisos()
+	_aviso_atual = fila[0] if not fila.is_empty() else null
+	if _aviso_atual != null:
+		_aviso_atual["espera"] = 0.0
+
+
+# Teto da fila: passando do máximo, cai o esperando de menor prioridade (o mais
+# velho entre os iguais). Fim de round e de partida nunca caem por teto.
+func _podar_fila_avisos() -> void:
+	var cfg := _cfg_avisos()
+	var maximo := int(cfg.get("maximo_na_fila", 8))
+	var limiar := int(cfg.get("limiar_preempcao", 90))
+	while banners.size() - (1 if _aviso_atual != null and banners.has(_aviso_atual) else 0) > maximo:
+		var pior = null
+		for b in banners:
+			if b == _aviso_atual or int(b["prio"]) >= limiar:
+				continue
+			if pior == null or b["prio"] < pior["prio"] or (b["prio"] == pior["prio"] and b["seq"] < pior["seq"]):
+				pior = b
+		if pior == null:
+			return
+		banners.erase(pior)
 
 
 func update(dt: float) -> void:
@@ -393,9 +514,26 @@ func update(dt: float) -> void:
 	for ativo in _atlas_ativos:
 		ativo["t"] += dt
 	_atlas_ativos = _atlas_ativos.filter(func(ativo): return float(ativo["t"]) < float(ativo["vida"]))
+	# fila de avisos centrais: só o atual anda no tempo; quem espera envelhece na
+	# fila e some se passar da espera máxima da categoria (data/avisos.json)
+	if _aviso_atual != null and not banners.has(_aviso_atual):
+		_aviso_atual = null   # alguém limpou banners por fora (ferramentas de print)
+	var vivos: Array = []
 	for b in banners:
-		b["t"] += dt
-	banners = banners.filter(func(b): return b["t"] < b["life"])
+		if b == _aviso_atual:
+			vivos.append(b)
+			continue
+		b["espera"] = float(b.get("espera", 0.0)) + dt
+		if float(b.get("espera_max", 0.0)) <= 0.0 or b["espera"] <= float(b["espera_max"]):
+			vivos.append(b)
+	banners = vivos
+	if _aviso_atual != null:
+		_aviso_atual["t"] += dt
+		if _aviso_atual["t"] >= _aviso_atual["life"]:
+			banners.erase(_aviso_atual)
+			_aviso_atual = null
+	if _aviso_atual == null:
+		_promover_aviso()
 	for p in parts:
 		p["t"] += dt
 		p["x"] += p["vx"] * dt
@@ -488,7 +626,8 @@ func draw_over(ci: CanvasItem) -> void:
 
 func draw_banners(ci: CanvasItem) -> void:
 	var f := ThemeDB.fallback_font
-	for b in banners:
+	# um aviso por vez: só o atual da fila é desenhado, o resto espera
+	for b in ([_aviso_atual] if _aviso_atual != null and banners.has(_aviso_atual) else []):
 		var p: float = b["t"] / b["life"]
 		var pop := 1.0 + 1.2 * maxf(0.0, 1.0 - p * 7.0)
 		var sz := int(b["size"] * pop)

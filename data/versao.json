@@ -1,5 +1,18 @@
 {
-  "explicacao": "Fonte unica da versao mostrada no canto inferior esquerdo do login. Mudar o numero aqui muda a tela, sem codigo e sem imagem. A Release injeta a build sozinha na hora de exportar (campo build), nao precisa editar na mao. Se este arquivo falhar, o login mostra a versao do projeto (project.godot) e nao quebra.",
-  "versao": "1.0.0",
-  "build": ""
+  "explicacao": "Fonte unica da versao e do nome da release. versao e codinome editaveis aqui: o workflow monta o titulo Arena of Ascendants vX.Y.Z, Codinome (build-N) e as notas a partir de destaques, sem jargao de PR. A build e injetada na exportacao. Login mostra a versao daqui.",
+  "versao": "1.1.0",
+  "build": "",
+  "codinome": "Ascensão do Ponteiro",
+  "destaques": [
+    "Aion de verdade em duas formas: uma atira de longe com círculos de conjuração nas mãos, a outra bate de perto com a espada ponteiro dourada. Tecla C troca, sem nome na tela.",
+    "Passo Anterior simples: um relógio dourado no chão mostra onde você estava há 3 segundos, Shift volta para ele.",
+    "Tela de escolha de herói redesenhada, limpa e legível.",
+    "Avisos da partida em fila: nada mais sobrepõe venceu o round.",
+    "Vesper invisível agora se lê: silhueta ciano, anel, barra de tempo e som de entrada e saída.",
+    "Limpeza visual da arena: saíram pilares do centro, anéis e pedras voando e trecos rosa. Fundo sem borda e hub azul royal e dourado.",
+    "Plateia com arquibancada de pedra e madeira, caminho, bandeiras e chão de grama nos cantos de fora. A cidade de fundo continua.",
+    "Cristal do centro facetado com brilho interno e base esculpida. Poeira dourada e fagulha ciano suaves, sem cubinhos brancos.",
+    "Seta de direção da zona removida. O aviso de zona fechando e a borda continuam.",
+    "Login: gema do topo do estandarte inteira e símbolo da Sircht Interactive com margem igual dos dois lados."
+  ]
 }

@@ -514,7 +514,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 		UI.text(g, str(dados.get("titulo", "")), Vector2(hx - 130, 534), 11, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 260.0)
 	# ação principal: contra bots
 	var c0 := card_rect(0)
-	para(g, c0, Color(0.16, 0.07, 0.05, 0.96), Color(0.85, 0.4, 0.22))
+	para(g, c0, Color(0.016, 0.06, 0.20, 0.96), Color(0.91, 0.75, 0.42))
 	UI.text(g, "JOGAR CONTRA BOTS", Vector2(c0.position.x + 30, c0.position.y + 42), 25, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	UI.text(g, "Treine, teste heróis e suba de nível", Vector2(c0.position.x + 32, c0.position.y + 62), 11, Color(0.78, 0.8, 0.92))
 	draw_arena_pick(g, mp)
@@ -535,7 +535,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	big_button(g, play_rect(), "JOGAR", mp, true, 26)
 	# secundários: uma divisão só, três linhas curtas
 	var c1 := card_rect(1)
-	para(g, c1, Color(0.06, 0.055, 0.075, 0.94), Color(0.45, 0.38, 0.3))
+	para(g, c1, Color(0.016, 0.045, 0.14, 0.94), Color(0.91, 0.75, 0.42, 0.55))
 	UI.text(g, "CONTRA JOGADORES", Vector2(570, 404), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	UI.text(g, "LAN, Hamachi ou Radmin", Vector2(570, 420), 10, Color(0.72, 0.74, 0.86))
 	big_button(g, pvp_rect(0), "HOSPEDAR", mp, g.pvp_available, 11)

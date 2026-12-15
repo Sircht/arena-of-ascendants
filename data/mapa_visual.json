@@ -51,13 +51,11 @@
   "giro_jogavel_graus": 2.5
  },
  "itens_12367": {
-  "_LEIA": "Itens 1,2,3,6,7: luz, falesias blending, biomas, geografia assimetrica, astrolabio. So desenho, arena3d/cenario_vivo.gd.",
+  "_LEIA": "Itens 1,2,3,6: luz, falesias blending, biomas, geografia assimetrica. Astrolabio e pilares removidos em 15/12/2026 a pedido de Christopher. So desenho, arena3d/cenario_vivo.gd.",
   "ativo": true,
   "preenchimento_frio": 0.32,
   "brilho_centro": 0.55,
   "falesia_passo_m": 4.4,
-  "marco_canto_m": 31.5,
-  "astrolabio_raio_m": 49.0,
-  "astrolabio_altura_m": 17.0
+  "marco_canto_m": 31.5
  }
 }

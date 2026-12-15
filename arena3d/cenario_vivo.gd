@@ -1,16 +1,13 @@
 extends Node3D
-# ITENS 1, 2, 3, 6 e 7 (15/12/2026): iluminação de preenchimento, falésias com
+# ITENS 1, 2, 3 e 6 (15/12/2026): iluminação de preenchimento, falésias com
 # blending de bioma, personalidade de cada quadrante, geografia visual menos
-# simétrica e o astrolábio celestial fragmentado ao redor da arena.
+# simétrica. Astrolábio, pilares do centro e trecos rosa removidos a pedido
+# de Christopher em 15/12/2026: poluíam a leitura do combate.
 # Só desenho: nada aqui entra em sólidos, instâncias, fog ou rede. Números em
 # data/mapa_visual.json, bloco "itens_12367". Quem cria: mapa_modular.gd.
 
-var astrolabio_aneis := 0
-var pedras_suspensas := 0
 var props_biomas := 0
 var falesias_extras := 0
-var _aneis: Array = []
-var _tempo := 0.0
 var _cfg: Dictionary = {}
 
 
@@ -23,7 +20,6 @@ func montar(mapa) -> void:
 	_luz_preenchimento()
 	_falesias_blending(mapa)
 	_personalidade_biomas(mapa)
-	_astrolabio(mapa)
 
 
 func _n(chave: String, padrao: float) -> float:
@@ -172,7 +168,7 @@ func _personalidade_biomas(mapa) -> void:
 	_caixa(Vector3(0.8, 3.6, 0.8), Vector3(c - 0.6, 2.6, c - 2.8), Color("5d4545"), -14)
 	_caixa(Vector3(1.5, 1.1, 0.3), Vector3(c - 3.2, 0.75, c - 0.9), Color("ff7a2e"), -14, 1.8)
 	_particulas(Vector3(c - 0.6, 4.6, c - 2.8), Color(1.0, 0.55, 0.25, 0.85), 70, 0.7)
-	# NW jardim: árvore antiga, cogumelos e flores
+	# NW jardim: árvore antiga, flores
 	_caixa(Vector3(0.9, 3.6, 0.9), Vector3(-c + 2, 1.8, -c + 2), Color("6b4a33"), 12)
 	for d in [[0, 5.2, 0, 3.4], [-1.8, 4.3, 0.6, 2.4], [1.9, 4.5, -0.5, 2.6]]:
 		var copa := MeshInstance3D.new()
@@ -186,21 +182,12 @@ func _personalidade_biomas(mapa) -> void:
 		copa.position = Vector3(-c + 2 + d[0], d[1], -c + 2 + d[2])
 		copa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(copa)
-	for p in [[-c + 5.5, -c + 4.5], [-c + 4.2, -c + 6.2], [-c + 6.8, -c + 2.6]]:
-		_caixa(Vector3(0.28, 0.7, 0.28), Vector3(p[0], 0.35, p[1]), Color("e8dcc4"))
-		_cone(0.75, 0.55, Vector3(p[0], 0.95, p[1]), Color("c94f4f"))
 	_particulas(Vector3(-c + 4, 2.4, -c + 4), Color(1.0, 0.9, 0.55, 0.75), 45, 0.3)
 	# SW deserto: ruína de arenito e tecido ao vento
 	_caixa(Vector3(3.2, 2.8, 0.8), Vector3(-c + 3, 1.4, c - 3), Color("cfa96e"), 24)
 	_caixa(Vector3(0.8, 4.0, 0.8), Vector3(-c + 5.2, 2.0, c - 4.4), Color("bf985c"), 24)
-	_caixa(Vector3(2.4, 0.12, 1.5), Vector3(-c + 4.4, 3.4, c - 3.6), Color("b84a5a"), 38)
 	_particulas(Vector3(-c + 4, 1.6, c - 4), Color(0.95, 0.82, 0.58, 0.55), 55, 0.9)
-	# centro: templo ancestral, 4 pilares baixos e energia celestial
-	for a in range(4):
-		var ang := TAU * a / 4.0 + 0.4
-		var p := Vector3(cos(ang), 0, sin(ang)) * 7.4
-		_caixa(Vector3(0.65, 2.6, 0.65), p + Vector3(0, 1.3, 0), Color("a99a7d"), rad_to_deg(ang))
-		_caixa(Vector3(0.9, 0.3, 0.9), p + Vector3(0, 2.75, 0), Color("c9a25a"), rad_to_deg(ang), 0.35)
+	# centro limpo: sem pilares, só energia celestial discreta
 	_particulas(Vector3(0, 1.2, 0), Color(0.65, 0.9, 1.0, 0.8), 80, 1.1)
 	props_biomas = 17
 
@@ -227,107 +214,39 @@ func _particulas(pos: Vector3, cor: Color, qtd: int, subida: float) -> void:
 	p.scale_amount_min = 0.7
 	p.scale_amount_max = 1.5
 	var quad := QuadMesh.new()
-	quad.size = Vector2(0.13, 0.13)
+	quad.size = Vector2(0.22, 0.22)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = cor
+	m.albedo_texture = _textura_poeira()
 	quad.material = m
+	var rampa := Gradient.new()
+	rampa.set_color(0, Color(1, 1, 1, 0))
+	rampa.add_point(0.25, Color(1, 1, 1, 1))
+	rampa.add_point(0.7, Color(1, 1, 1, 0.7))
+	rampa.set_color(3, Color(1, 1, 1, 0))
+	p.color_ramp = rampa
 	p.mesh = quad
 	p.position = pos
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(p)
 
 
-# Item 7: astrolábio fragmentado. Arcos dourados com falhas, pedras suspensas
-# e runas ciano, girando devagar. Falha maior no sul para não tapar a câmera.
-func _astrolabio(mapa) -> void:
-	var raio_base := _n("astrolabio_raio_m", 49.0)
-	var altura := _n("astrolabio_altura_m", 17.0)
-	var ouro := Color("c9a25a")
-	for anel in range(3):
-		var raiz := Node3D.new()
-		raiz.name = "AstrolabioAnel%d" % anel
-		raiz.position = Vector3(0, altura + anel * 2.6, 0)
-		raiz.rotation_degrees = Vector3(14 - anel * 9, anel * 37, 6 - anel * 5)
-		add_child(raiz)
-		_aneis.append([raiz, 0.012 + anel * 0.007])
-		var raio := raio_base - anel * 4.5
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		st.set_smooth_group(-1)
-		var rng := RandomNumberGenerator.new()
-		rng.seed = 700 + anel
-		var ang := 0.0
-		while ang < TAU:
-			var arco := rng.randf_range(0.5, 1.15)
-			# falha no sul (ângulo perto de PI/2 no eixo z positivo)
-			var meio := ang + arco * 0.5
-			if absf(wrapf(meio - PI * 0.5, -PI, PI)) > 0.62:
-				_arco(st, raio, ang, ang + arco, 0.17 - anel * 0.03, ouro.darkened(anel * 0.12))
-				astrolabio_aneis += 1
-			ang += arco + rng.randf_range(0.14, 0.4)
-		st.generate_normals()
-		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
-		var m := _mat(ouro, 0.22, 0.65)
-		m.vertex_color_use_as_albedo = true
-		mi.material_override = m
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		raiz.add_child(mi)
-		# pedras suspensas e runas presas ao anel
-		for k in range(7):
-			var a := TAU * k / 7.0 + anel * 0.5
-			if absf(wrapf(a - PI * 0.5, -PI, PI)) < 0.55:
-				continue
-			var pedra := MeshInstance3D.new()
-			var sm := SphereMesh.new()
-			sm.radius = rng.randf_range(0.55, 1.05)
-			sm.height = sm.radius * rng.randf_range(1.5, 2.3)
-			sm.radial_segments = 7
-			sm.rings = 5
-			pedra.mesh = sm
-			pedra.material_override = _mat(Color("6e6252"))
-			pedra.position = Vector3(cos(a) * raio, rng.randf_range(-1.6, 1.2), sin(a) * raio)
-			pedra.rotation_degrees = Vector3(rng.randf_range(-24, 24), rng.randf_range(0, 180), 0)
-			pedra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			raiz.add_child(pedra)
-			pedras_suspensas += 1
-			var runa := MeshInstance3D.new()
-			var q := QuadMesh.new()
-			q.size = Vector2(0.55, 0.85)
-			runa.mesh = q
-			var rm := _mat(Color(0.45, 0.9, 1.0, 0.85), 1.5)
-			rm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			rm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-			rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			runa.material_override = rm
-			runa.position = Vector3(cos(a + 0.22) * raio, 1.5, sin(a + 0.22) * raio)
-			runa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			raiz.add_child(runa)
+var _poeira: Texture2D
 
-
-func _arco(st: SurfaceTool, raio: float, a0: float, a1: float, esp: float, cor: Color) -> void:
-	var passos := maxi(4, int((a1 - a0) * 22.0))
-	var anterior: Array = []
-	for i in range(passos + 1):
-		var a := lerpf(a0, a1, float(i) / passos)
-		var dir := Vector3(cos(a), 0, sin(a))
-		var atual: Array = [dir * (raio - esp) - Vector3.UP * esp, dir * (raio - esp) + Vector3.UP * esp,
-			dir * (raio + esp) + Vector3.UP * esp, dir * (raio + esp) - Vector3.UP * esp]
-		if i > 0:
-			for j in range(4):
-				var j2 := (j + 1) % 4
-				st.set_color(cor if j == 1 else cor.darkened(0.28))
-				for v in [anterior[j], anterior[j2], atual[j], atual[j], anterior[j2], atual[j2]]:
-					st.add_vertex(v)
-		anterior = atual
-
-
-func _process(dt: float) -> void:
-	_tempo += dt
-	for par in _aneis:
-		(par[0] as Node3D).rotation.y += dt * float(par[1])
-		(par[0] as Node3D).position.y += sin(_tempo * 0.35 + float(par[1]) * 90.0) * dt * 0.12
+# Poeira dourada e fagulha ciano redondas, com miolo claro e borda que some.
+# Sem isto a partícula é um quadradinho branco chapado.
+func _textura_poeira() -> Texture2D:
+	if _poeira != null:
+		return _poeira
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in range(64):
+		for x in range(64):
+			var d := Vector2(x - 31.5, y - 31.5).length() / 31.5
+			var a := clampf(1.0 - d, 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, a * a * (0.55 + 0.45 * a)))
+	_poeira = ImageTexture.create_from_image(img)
+	return _poeira

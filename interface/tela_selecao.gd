@@ -279,10 +279,13 @@ func _topo() -> void:
 
 
 func _equipe() -> void:
-	peca_png("painel_equipe")
-	texto_peca("titulo_equipe", tx("sua_equipe"))
 	var d := peca("cartao_aliado")
 	var lista: Array = estado().get("jogadores", [])
+	# painel enxuto: altura pelo número de jogadores, sem caixa vazia gigante
+	var pe := peca("painel_equipe")
+	var alt := 76.0 + maxf(1.0, float(lista.size())) * float(d.get("espaco", 132))
+	painel(Rect2(ponto(pe), Vector2(float(pe.get("largura", 304)), alt) * k))
+	texto_peca("titulo_equipe", tx("sua_equipe"))
 	var retratos: Dictionary = L.get("retratos", {})
 	for i in lista.size():
 		var j: Dictionary = lista[i]
@@ -331,11 +334,14 @@ func _equipe() -> void:
 func _inimigos() -> void:
 	if not visivel("painel_inimigos"):
 		return
-	peca_png("painel_inimigos")
-	texto_peca("titulo_inimigos", tx("inimigos"))
 	var d := peca("cartao_inimigo")
 	var resumo: Array = estado().get("inimigos_resumo", [])
 	var total := int(estado().get("inimigos", resumo.size()))
+	# painel enxuto: altura pelo número de inimigos
+	var pi := peca("painel_inimigos")
+	var alt_i := 76.0 + maxf(1.0, float(total)) * float(d.get("espaco", 132))
+	painel(Rect2(ponto(pi), Vector2(float(pi.get("largura", 208)), alt_i) * k), Color(1.0, 0.45, 0.45, 0.45))
+	texto_peca("titulo_inimigos", tx("inimigos"))
 	for i in total:
 		var j: Dictionary = resumo[i] if i < resumo.size() else {}
 		var r := Rect2(ponto(d, Vector2(0, float(d.get("espaco", 132)) * i)), Vector2(float(d.get("largura", 176)), float(d.get("altura", 118))) * k)
@@ -514,7 +520,8 @@ func _destaque() -> void:
 	if visivel("arte_heroi"):
 		var d := peca("arte_heroi")
 		var art := arte_heroi(cls)
-		var pe := ponto(d) + Vector2((1.0 - ease) * 80.0 * k, sin(t * 1.6) * 4.0 * k)
+		# herói ancorado no chão, sem flutuar e sem cortar o pé
+		var pe := ponto(d) + Vector2((1.0 - ease) * 80.0 * k, 0.0)
 		var h := float(d.get("altura_arte", 640)) * k
 		for i in 5:
 			draw_circle(pe - Vector2(0, h * 0.5), h * (0.42 - i * 0.06), Color(col.r, col.g, col.b, 0.035 + i * 0.012))

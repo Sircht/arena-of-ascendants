@@ -70,5 +70,5 @@
   "bandeira_en": { "arquivo": "bandeira-en.png", "x": 1796, "y": 22, "largura": 42, "ancora": "superior_direito", "visivel": true },
   "icone_configuracoes": { "arquivo": "icone-configuracoes.png", "x": 1852, "y": 18, "largura": 38, "ancora": "superior_direito", "visivel": true },
   "versao": { "x": 16, "y": 1062, "tamanho": 18, "ancora": "inferior_esquerdo", "visivel": true },
-  "logo_estudio": { "arquivo": "logo-estudio.png", "x": 1724, "y": 1012, "largura": 170, "opacidade": 0.75, "ancora": "inferior_direito", "visivel": true }
+  "logo_estudio": { "arquivo": "logo-estudio.png", "x": 1724, "y": 990, "largura": 170, "opacidade": 0.75, "ancora": "inferior_direito", "visivel": true }
 }

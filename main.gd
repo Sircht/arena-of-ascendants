@@ -2817,11 +2817,14 @@ func draw_bg(dim: float) -> void:
 	draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.02, 0.03, 0.09))
 	var fundo_menu: Texture2D = ui_tex(str(fundo_hub_cfg.get("arquivo", "res://assets/interface/hub/fundo-hub.png")))
 	if fundo_menu != null:
-		# cobre a tela base 960x600 sem distorcer, cortando a sobra dos lados
+		# cobre a viewport inteira (aspect expand) sem distorcer e sem borda
 		var ts := fundo_menu.get_size()
-		var esc := maxf(960.0 / ts.x, 600.0 / ts.y)
+		var tela := get_viewport_rect().size
+		var vp := Vector2(600.0 * tela.x / maxf(1.0, tela.y), 600.0)
+		var origem := Vector2((960.0 - vp.x) * 0.5, 0.0)
+		var esc := maxf(vp.x / ts.x, vp.y / ts.y) * 1.02
 		var tam := ts * esc
-		draw_texture_rect(fundo_menu, Rect2((Vector2(960, 600) - tam) * 0.5, tam), false)
+		draw_texture_rect(fundo_menu, Rect2(origem + (vp - tam) * 0.5, tam), false)
 	elif bg_tex != null:
 		draw_texture_rect(bg_tex, Rect2(-40, 20, 1040, 585), false)
 	var veu := dim * float(fundo_hub_cfg.get("veu_escala", 0.45))
@@ -3497,8 +3500,11 @@ func upd(m: Fighter, dt: float) -> void:
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
+	var invis_antes: float = m.invis_t
 	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
+	if invis_antes > 0.0 and m.invis_t <= 0.0 and not P.is_empty() and m == P[0]:
+		sfx.play("ves_invisivel", -4.0, 1.5)  # voltou a aparecer
 	if m.escudo_t <= 0.0:
 		m.escudo = 0.0
 	m.anim += dt
@@ -3616,8 +3622,8 @@ func upd(m: Fighter, dt: float) -> void:
 # mudou o jeito de andar aqui, a previsão online acompanha sozinha.
 func andar(m: Fighter, dt: float) -> void:
 	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
-	if m.cls == "aion" and m.aion_forma == 1:
-		sp *= float(sk(m, "f").get("velocidade_ponteiro", 1.12))
+	if m.cls == "aion":
+		sp *= SK["aion"].velocidade_forma(self, m)
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -5627,6 +5633,8 @@ func step_proj() -> void:
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
 			if p.get("aion_q", false):
 				SK["aion"].registrar_acerto(self, p["o"], pt, "q")   # passiva Última Hora
+			if p.get("aion_basico", false):
+				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -5752,37 +5760,6 @@ func draw_zone() -> void:
 func _zone_pre_close() -> bool:
 	var t0 := ccfg("zona_comeca_em", 10.0) if mode == "ffa" else gv("zona_3x3_comeca_em", 40.0)
 	return zone_manager.avisando() or zone_manager.pulsando_para_fase()
-
-
-# seta acima do jogador apontando para o centro quando ele está fora da zona.
-# É chamada no _draw DEPOIS dos lutadores: desenhada dentro do draw_zone ela
-# ficaria escondida atrás do sprite do jogador.
-func _zone_arrow() -> void:
-	if state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
-		return
-	var m = P[0]
-	if m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0:
-		return
-	var t := sky_time()
-	var a := 0.6 + 0.4 * sin(t * 6.0)
-	var centro := centro_visual(m)
-	var ang := (CENTER - Vector2(m.x, m.y)).angle()
-	if render3d:
-		# Mesma âncora da barra, só um pouco acima do nome.
-		screen_begin()
-		var pos3 := ancora_vida(m) + Vector2(0, -34.0 + sin(t * 3.0) * 2.0)
-		var dir3 := Vector2(cos(ang), sin(ang) * 0.64).normalized()
-		var perp3 := Vector2(-dir3.y, dir3.x)
-		var col3 := Color(0.35, 1.0, 0.85, a)
-		draw_colored_polygon(PackedVector2Array([pos3 + dir3 * 15.0, pos3 - dir3 * 10.0 + perp3 * 9.0, pos3 - dir3 * 10.0 - perp3 * 9.0]), col3)
-		world_begin()
-		return
-	var pos := Vector2(centro.x, centro.y - 54.0 + sin(t * 3.0) * 3.0)
-	var dir := Vector2(cos(ang), sin(ang))
-	var perp := Vector2(-dir.y, dir.x)
-	var col := Color(0.35, 1.0, 0.85, a)
-	draw_colored_polygon(PackedVector2Array([pos + dir * 18.0, pos - dir * 12.0 + perp * 11.0, pos - dir * 12.0 - perp * 11.0]), col)
-	draw_text("ZONA", Vector2(pos.x - 30.0, pos.y + 34.0), 12, Color(0.6, 1.0, 0.9, a), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 
 
 func respawn_time() -> float:
@@ -6063,11 +6040,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			var cheia: bool = k < m.aion_areia
 			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
 				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
-	if m.cls == "aion":
-		var forma_txt := "PONTEIRO DO OCASO" if m.aion_forma == 1 else "TECELÃO DAS ERAS"
-		var forma_col := Color(1.0, 0.78, 0.25) if m.aion_forma == 1 else Color(0.45, 0.65, 1.0)
-		draw_arc(a + Vector2(0, 16), 24.0, 0, TAU, 32, forma_col, 3.0)
-		UI.text(self, forma_txt, Vector2(a.x - 70.0, by + 24.0), 10, forma_col, HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	# forma do Aion sem texto nem círculo grudado no personagem: só o banner
+	# da troca e o ícone da HUD dizem a forma. Nome e barra ficam limpos.
 	if m.aion_marcado_t > 0.0:
 		# Última Hora: relógio dourado girando ao lado da barra do marcado
 		var cc := Vector2(a.x + bw * 0.5 + 13.0, by + 4.0)
@@ -6078,8 +6052,16 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_line(cc, cc + Vector2(cos(giro * 0.2), sin(giro * 0.2)) * 4.0, Color(0.98, 0.9, 0.6), 1.5)
 	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
-	if is_player and m.invis_t > 0.0:
-		UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 30.0), 11, Color(0.65, 0.4, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	if m.invis_t > 0.0 and not P.is_empty() and m.team == visao_time():
+		# invisível intencional (Shift e R da Vesper): você e aliados veem anel ciano
+		# pulsante no pé, barra do tempo restante e rótulo. Inimigo não vê nada (seen_by).
+		var pulso := 0.65 + 0.35 * sin(gtime * 10.0)
+		draw_arc(a + Vector2(0, 16), 26.0, 0, TAU, 40, Color(0.32, 0.94, 1.0, pulso), 3.0)
+		var total_inv := maxf(0.1, float(sk(m, "s").get("invis_duracao", 1.5)))
+		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0, 5.0), Color(0.05, 0.06, 0.12, 0.9))
+		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
+		if is_player:
+			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	UI.name_tag(self, m, is_player, a)
 	if m == crown and mode == "ffa":
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
@@ -6198,7 +6180,7 @@ func draw_aim(m: Fighter) -> void:
 		k = "b"
 	if k == "":
 		return
-	var S := sk(m, k)
+	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
@@ -6260,6 +6242,38 @@ func draw_aim(m: Fighter) -> void:
 		screen_begin()
 		UI.text(self, lbl, Vector2(sp.x - 60.0, sp.y - 14.0), 14, Color(1, 0.6, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 120.0, true)
 		world_begin()
+
+
+# Relógio dourado do Passo Anterior do Aion: fica no chão o tempo todo mostrando
+# onde ele estava há 3 s. O Shift volta exatamente para cá (herois/skills_aion.gd).
+# Inimigo só vê se estiver vendo o Aion (moita e névoa escondem o relógio junto).
+func draw_aion_marcador(f: Fighter) -> void:
+	if f.cls != "aion" or f.aion_marcador_ativo <= 0 or f.hp <= 0.0:
+		return
+	if f.team != visao_time() and not seen_by(visao_time(), f):
+		return
+	if render3d and proj3d.is_valid():
+		chao_local(f.aion_marcador_x, f.aion_marcador_y)
+	var c := Vector2(f.aion_marcador_x, f.aion_marcador_y)
+	var t := Time.get_ticks_msec() / 1000.0
+	var pulso := 0.75 + 0.25 * sin(t * 5.0)
+	var ouro := Color(0.94, 0.75, 0.32, pulso)
+	# fantasma translúcido de pé no ponto: é para cá que ele volta
+	draw_circle(c + Vector2(0, -26), 11.0, Color(0.94, 0.75, 0.32, 0.16 * pulso))
+	draw_arc(c + Vector2(0, -26), 11.0, 0.0, TAU, 24, Color(0.94, 0.75, 0.32, 0.45 * pulso), 2.0)
+	draw_line(c + Vector2(0, -15), c + Vector2(0, -2), Color(0.94, 0.75, 0.32, 0.30 * pulso), 7.0)
+	# relógio no chão: aro, marcas de hora e ponteiros girando para trás
+	draw_circle(c, 24.0, Color(0.05, 0.06, 0.12, 0.45))
+	draw_arc(c, 24.0, 0.0, TAU, 40, ouro, 3.0)
+	for k in range(12):
+		var an := k * TAU / 12.0
+		var r1 := 17.0 if k % 3 == 0 else 20.0
+		draw_line(c + Vector2(cos(an), sin(an) * 0.62) * r1, c + Vector2(cos(an), sin(an) * 0.62) * 24.0, ouro, 2.5 if k % 3 == 0 else 1.5)
+	var giro := -t * 2.1   # para trás: é o passado dele
+	draw_line(c, c + Vector2(cos(giro), sin(giro) * 0.62) * 15.0, ouro, 3.0)
+	draw_line(c, c + Vector2(cos(giro * 0.25), sin(giro * 0.25) * 0.62) * 10.0, Color(0.98, 0.9, 0.6, pulso), 2.0)
+	draw_circle(c, 2.5, ouro)
+	world_begin()
 
 
 func draw_mark(f: Fighter) -> void:
@@ -6439,6 +6453,7 @@ func _draw() -> void:
 	for mk in P:
 		if mk.mark_t > 0.0:
 			draw_mark(mk)
+		draw_aion_marcador(mk)
 	fx.draw_under(self)
 	var order: Array = P.filter(func(o): return body_visible(o) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
@@ -6463,7 +6478,6 @@ func _draw() -> void:
 			draw_obstacle(it[1])
 		else:
 			draw_fighter(it[1], it[1] == visao_quem())
-	_zone_arrow()
 	for m in order:
 		BUFF_VIS.draw_pegou(self, m, buffs_cfg(), not buffs_3d)   # ícone do buff ativo (o voo da coleta é 3D na partida 3D)
 	for m in order:

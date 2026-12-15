@@ -325,8 +325,8 @@ static func pensar(g, m, f, dt: float) -> void:
 	var d := maxf(1.0, pos.distance_to(fp))
 	var u := (fp - pos) / d
 	# ---- mira: adianta para onde o alvo anda e erra um pouco (os dois dependem da dificuldade)
-	var b: Dictionary = g.sk(m, "b")
-	var longe: bool = b.has("alcance")
+	var b: Dictionary = g.SK["aion"].numeros(g, m, "b") if c == "aion" else g.sk(m, "b")
+	var longe: bool = b.has("alcance") and not (c == "aion" and int(m.aion_forma) == 1)
 	var alc := float(b.get("alcance", 0.0))
 	var alcance_corpo := float(b.get("raio", 50.0)) + 32.0
 	m.ai_nt -= dt
@@ -522,9 +522,9 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 	var c: String = m.cls
 	var r := randf() / maxf(0.05, cfg(g, m, "uso_skill"))
 	var ult: bool = g.ult_ready(m) and m.ai_ult_t >= cfg(g, m, "ult_espera")
-	var q: Dictionary = g.sk(m, "q")
-	var e: Dictionary = g.sk(m, "e")
-	var rr: Dictionary = g.sk(m, "r")
+	var q: Dictionary = g.SK["aion"].numeros(g, m, "q") if c == "aion" else g.sk(m, "q")
+	var e: Dictionary = g.SK["aion"].numeros(g, m, "e") if c == "aion" else g.sk(m, "e")
+	var rr: Dictionary = g.SK["aion"].numeros(g, m, "r") if c == "aion" else g.sk(m, "r")
 	var s: Dictionary = g.sk(m, "s")
 	var pronto := func(k: String) -> bool: return float(m.cd.get(k, 0.0)) <= 0.0
 	if c == "brom":
@@ -567,22 +567,31 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if d < 140.0 and r < 0.5 and pronto.call("s"):
 			m.ps = true
 	elif c == "aion":
-		# Aion troca de forma: perto vira Ponteiro do Ocaso, longe Tecelão das Eras
-		if pronto.call("f") and ((d <= 170.0 and m.aion_forma == 0) or (d > 260.0 and m.aion_forma == 1)) :
+		# Forma pela distância, com histerese e espera para não oscilar:
+		# Tecelão só vira Ponteiro com o alvo a bot_distancia_ponteiro ou menos,
+		# Ponteiro só volta a Tecelão com o alvo além de bot_distancia_tecelao,
+		# e depois de trocar o bot espera bot_espera_troca além da recarga do C.
+		var F: Dictionary = g.sk(m, "f")
+		var espera_ate := float(m.get_meta("aion_bot_troca_ate")) if m.has_meta("aion_bot_troca_ate") else 0.0
+		if pronto.call("f") and g.gtime >= espera_ate and ((d <= float(F.get("bot_distancia_ponteiro", 132.0)) and m.aion_forma == 0) or (d > float(F.get("bot_distancia_tecelao", 216.0)) and m.aion_forma == 1)):
 			m.pf = true
-		# Aion: Q em linha de longe, Bolha defensiva no inimigo que chega,
-		# Passo Anterior para fugir fraco, R quando o alvo está na área (grupo vale mais)
-		if d < float(q.get("alcance", 320.0)) * 0.95 and r < 0.3 and pronto.call("q"):
+			m.set_meta("aion_bot_troca_ate", g.gtime + float(F.get("recarga", 5.0)) + float(F.get("bot_espera_troca", 2.5)))
+		# Q em linha no alcance da forma, Bolha no inimigo, R com o alvo na área
+		if d < float(q.get("alcance", 288.0)) * 0.95 and r < 0.3 and pronto.call("q"):
 			m.pq = true
-		if d < float(e.get("alcance", 240.0)) + float(e.get("raio", 105.0)) * 0.5 and r < 0.2 and pronto.call("e"):
+		if d < float(e.get("alcance", 264.0)) + float(e.get("raio", 120.0)) * 0.5 and r < 0.2 and pronto.call("e"):
 			m.pe = true
 			m.ax = f.x
 			m.ay = f.y
-		if ult and d < float(rr.get("alcance", 300.0)) + float(rr.get("raio", 150.0)) * 0.6:
+		if ult and d < float(rr.get("alcance", 288.0)) + float(rr.get("raio", 150.0)) * 0.6:
 			m.pr = true
 			m.ax = f.x
 			m.ay = f.y
-		if pronto.call("s") and (m.hp < m.maxhp * 0.45 or d < 100.0) and r < 0.45:
+		# Passo Anterior só para fugir de verdade: fraco e com o relógio no chão
+		# bem mais longe do inimigo do que ele está agora. Sem isso, não volta
+		# para cima do alvo nem gasta o Shift à toa.
+		var d_relogio: float = g.hyp(m.aion_marcador_x - f.x, m.aion_marcador_y - f.y)
+		if pronto.call("s") and m.aion_marcador_ativo > 0 and m.hp < m.maxhp * 0.45 and d_relogio > d + 60.0 and r < 0.45:
 			m.ps = true
 	elif c == "dk":
 		# Nyxar: corrente e eclipse têm alcance curto; passo sombrio pula em cima de quem está fraco

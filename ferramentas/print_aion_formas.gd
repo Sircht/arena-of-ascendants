@@ -1,7 +1,8 @@
 extends SceneTree
-# Prova visual do Aion jogável: partida 3D com o Aion, marca da passiva,
-# Q ampliado voltando, Bolha de Duração e Fim das Eras congelando o inimigo.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_aion.gd -- <pasta>
+# Prova visual das duas formas do Aion e do Passo Anterior: Tecelão atirando
+# de longe, tecla C, Ponteiro corpo a corpo, relógio dourado no chão mostrando
+# onde ele estava há 3 s e o Shift voltando exatamente para o relógio.
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_aion_formas.gd -- <pasta>
 
 var cena
 var out := "user://prints-aion"
@@ -55,30 +56,64 @@ func _rodar() -> void:
 	foe.bot = false
 	m.hp = m.maxhp
 	foe.hp = foe.maxhp
-	m.x = cena.CENTRO.x - 70.0
+	# Tecelão das Eras: básico projétil de longe (inimigo a 200 px = 8,3 m)
+	m.x = cena.CENTRO.x - 100.0
 	m.y = cena.CENTRO.y
-	foe.x = cena.CENTRO.x + 60.0
+	foe.x = cena.CENTRO.x + 100.0
 	foe.y = cena.CENTRO.y
 	m.ax = foe.x
 	m.ay = foe.y
 	m.f = 0.0
 	sim.fx.banners.clear()
-	# Duas formas: Tecelão das Eras, tecla C, Ponteiro do Ocaso, volta
 	m.aion_forma = 0
 	m.cd["f"] = 0.0
 	m.lock = 0.0
 	await _esperar(15)
-	await _salvar("06_aion_tecelao_das_eras")
+	m.fire = true
+	await _esperar(10)
+	m.fire = false
+	await _salvar("01_aion_tecelao_atirando_longe")
+	# tecla C: vira Ponteiro do Ocaso (banner, maior e dourado)
 	m.pf = true
 	for quadro in range(36):
 		await process_frame
 		if quadro % 3 == 0:
 			await _salvar("gif_forma_%02d" % (quadro / 3))
-	await _salvar("07_aion_ponteiro_do_ocaso")
-	m.cd["f"] = 0.0
+	await _salvar("02_aion_ponteiro_do_ocaso")
+	# Ponteiro corpo a corpo: espada curta no inimigo colado
+	m.x = foe.x - 40.0
+	m.y = foe.y
+	m.ax = foe.x
+	m.ay = foe.y
+	m.f = 0.0
+	m.cd["b"] = 0.0
 	m.lock = 0.0
-	m.pf = true
-	await _esperar(20)
-	await _salvar("08_aion_voltou_tecelao")
+	m.fire = true
+	await _esperar(6)
+	m.fire = false
+	await _salvar("03_aion_ponteiro_espada_perto")
+	# Passo Anterior: anda para a frente e o relógio fica para trás no chão
+	m.aion_forma = 0
+	m.set_meta("aion_historico", [])
+	m.x = cena.CENTRO.x - 120.0
+	m.y = cena.CENTRO.y
+	foe.x = cena.CENTRO.x + 160.0
+	foe.y = cena.CENTRO.y
+	await _esperar(10)
+	m.mx = 1.0
+	m.my = 0.0
+	m.ax = m.x + 300.0
+	m.ay = m.y
+	await _esperar(210)   # cerca de 3,5 s andando: o relógio mostra 3 s atrás
+	m.mx = 0.0
+	await _esperar(5)
+	await _salvar("04_aion_relogio_no_chao")
+	print("antes do shift: ", m.x, " relogio: ", m.aion_marcador_x)
+	m.cd["s"] = 0.0
+	m.lock = 0.0
+	m.ps = true
+	await _esperar(8)
+	await _salvar("05_aion_voltou_para_o_relogio")
+	print("depois do shift: ", m.x)
 	print("forma final: ", m.aion_forma)
 	quit(0)

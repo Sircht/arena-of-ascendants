@@ -46,6 +46,9 @@ var _combate_t := 0.0          # segundos que ainda olha para a mira depois do �
 const JANELA_COMBATE := 0.45
 const GIRO_GRAUS_S := 900.0      # giro máximo do modelo (graus por segundo)
 var _debug                       # EsqueletoDebug3D do laboratório de animação (F3)
+var _aion_espada: Node3D         # espada ponteiro dourada, só na forma corpo a corpo
+var _aion_circulos: Array = []   # círculos de conjuração nas mãos, só na forma distância
+var _aion_t := 0.0
 
 
 # ------------------------------------------------------------------ montagem
@@ -463,18 +466,27 @@ func sincronizar(m, sim, dt: float) -> void:
 		_brilho.albedo_color = Color(0.45, 0.75, 1.0, 0.45)
 	else:
 		_brilho.albedo_color = Color(1, 1, 1, _brilho.albedo_color.a)
-	var transp := 0.45 if (m.inv > 0.0 or m.invis_t > 0.0) else 0.0
+	var transp := 0.45 if m.inv > 0.0 else 0.0
+	if m.invis_t > 0.0:
+		# invisível: inimigo nem desenha o corpo (seen_by). Você e aliados veem
+		# silhueta translúcida tingida de ciano, leitura imediata do estado.
+		transp = 0.62
+		_brilho.albedo_color = Color(0.32, 0.94, 1.0, 0.30)
 	# escondido na moita: você e seus aliados se veem meio transparentes (o inimigo nem vê o corpo).
 	# Quanto: data/balance.json geral.moita_transparencia_aliado
 	if sim != null and not sim.P.is_empty() and m.team == sim.visao_time() and sim.escondido_na_moita(m):
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
 	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
 		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
-	# Aion duas formas: Ponteiro do Ocaso maior e dourado, Tecelão menor e azul
+	# Aion duas formas, leitura imediata: Ponteiro do Ocaso maior e dourado
+	# (corpo a corpo, anda mais rápido e a corrida acelera junto pela velocidade
+	# real), Tecelão das Eras menor e azul (distância). Clipe do básico também
+	# troca: conjurar no Tecelão, espada no Ponteiro (herois/skills_aion.gd _seq).
 	if cls == "aion" and modelo != null:
-		var alvo_escala := 1.07 if int(m.aion_forma) == 1 else 0.98
+		var alvo_escala := 1.10 if int(m.aion_forma) == 1 else 0.96
 		modelo.scale = modelo.scale.lerp(Vector3.ONE * alvo_escala * _escala_base, clampf(dt * 8.0, 0.0, 1.0))
-		_brilho.albedo_color = Color(1.0, 0.78, 0.25, 0.28) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, 0.22)
+		_brilho.albedo_color = Color(1.0, 0.78, 0.25, 0.30) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, 0.24)
+		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = transp
 
@@ -582,3 +594,86 @@ func _rework_materiais() -> void:
 				m.emission_energy_multiplier = 0.16
 			m.next_pass = contorno
 			inst.set_surface_override_material(i, m)
+
+
+# Leitura visual das formas do Aion, sem palavra nenhuma na partida:
+# corpo a corpo segura a espada ponteiro dourada, distância conjura com
+# círculos dourados e ciano girando nas duas mãos, projétil sai deles.
+func _aion_arma(forma: int, dt: float) -> void:
+	_aion_t += dt
+	if _aion_espada == null:
+		_aion_espada = Node3D.new()
+		var lamina := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.012
+		cm.bottom_radius = 0.055
+		cm.height = 1.45
+		cm.radial_segments = 4
+		lamina.mesh = cm
+		var ouro := StandardMaterial3D.new()
+		ouro.albedo_color = Color("f2c14e")
+		ouro.metallic = 0.85
+		ouro.roughness = 0.25
+		ouro.emission_enabled = true
+		ouro.emission = Color("d99a26")
+		ouro.emission_energy_multiplier = 0.55
+		lamina.material_override = ouro
+		lamina.position = Vector3(0, 0.62, 0)
+		_aion_espada.add_child(lamina)
+		var guarda := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(0.30, 0.05, 0.09)
+		guarda.mesh = bm
+		guarda.material_override = ouro
+		_aion_espada.add_child(guarda)
+		var cabo := MeshInstance3D.new()
+		var cm2 := CylinderMesh.new()
+		cm2.top_radius = 0.035
+		cm2.bottom_radius = 0.04
+		cm2.height = 0.24
+		cm2.radial_segments = 8
+		cabo.mesh = cm2
+		var couro := StandardMaterial3D.new()
+		couro.albedo_color = Color("4a2f1d")
+		cabo.material_override = couro
+		cabo.position = Vector3(0, -0.14, 0)
+		_aion_espada.add_child(cabo)
+		_aion_espada.position = Vector3(0.52, 1.05, 0.18)
+		_aion_espada.rotation_degrees = Vector3(58, 0, -24)
+		add_child(_aion_espada)
+		for lado in [-1.0, 1.0]:
+			var anel := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.30
+			tm.outer_radius = 0.38
+			tm.rings = 24
+			tm.ring_segments = 8
+			anel.mesh = tm
+			var mat := StandardMaterial3D.new()
+			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			mat.albedo_color = Color("ffd76a") if lado < 0.0 else Color("5fe3f5")
+			mat.emission_enabled = true
+			mat.emission = mat.albedo_color
+			mat.emission_energy_multiplier = 1.6
+			anel.material_override = mat
+			anel.position = Vector3(0.52 * lado, 1.08, 0.22)
+			add_child(anel)
+			_aion_circulos.append(anel)
+			var interno := MeshInstance3D.new()
+			var tm2 := TorusMesh.new()
+			tm2.inner_radius = 0.16
+			tm2.outer_radius = 0.21
+			tm2.rings = 18
+			tm2.ring_segments = 6
+			interno.mesh = tm2
+			interno.material_override = mat
+			interno.position = anel.position
+			add_child(interno)
+			_aion_circulos.append(interno)
+	_aion_espada.visible = forma == 1
+	for i in range(_aion_circulos.size()):
+		var anel: MeshInstance3D = _aion_circulos[i]
+		anel.visible = forma == 0
+		anel.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.35
+		anel.rotation.z = _aion_t * (2.6 if i % 2 == 0 else -3.4)
+		anel.position.y = 1.08 + sin(_aion_t * 3.0 + float(i) * 1.7) * 0.05

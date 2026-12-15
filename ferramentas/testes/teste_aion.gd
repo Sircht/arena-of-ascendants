@@ -1,9 +1,11 @@
 extends RefCounted
 # Testes do Aion jogável (herois/skills_aion.gd): passiva Última Hora e Areia,
-# básico Ponteiro com onda no 3º acerto, Q que atravessa e volta com Areia cheia,
-# E Bolha de Duração pausando recarga, R Fim das Eras com canalização interrompível,
-# congelamento e dano no fim, SHIFT Passo Anterior com histórico do anfitrião,
-# seleção solo e da sala, bot usando as skills e campos novos na rede.
+# duas formas de verdade (Tecelão projétil de 10 m, Ponteiro espada de 2 m com
+# mais dano e mais velocidade, tecla C trocando), Q que atravessa e volta com
+# Areia cheia, E Bolha de Duração pausando recarga, R Fim das Eras com
+# canalização interrompível, congelamento e dano no fim, SHIFT Passo Anterior
+# voltando exatamente para o relógio no chão (sem cura), seleção solo, bot
+# trocando de forma por distância sem oscilar e campos novos na rede.
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const STEP := 1.0 / 30.0
@@ -66,11 +68,15 @@ static func rodar(sim) -> Array:
 		falha.call("modelo do Aion não existe no caminho do herois_3d.json")
 	if not VAL.escolha_valida("cls", "aion", sim.ORDER):
 		falha.call("validação de rede recusou cls aion")
-	if str(sim.net.VERSION) != "aoa-lan-12":
-		falha.call("VERSION da rede não subiu para aoa-lan-12")
+	if str(sim.net.VERSION) != "aoa-lan-13":
+		falha.call("VERSION da rede não subiu para aoa-lan-13")
 	var campos: Array = sim.net.fields()
 	if not "aion_areia" in campos or not "aion_marcado_t" in campos or not "aion_forma" in campos:
 		falha.call("campos do Aion fora do snapshot da rede")
+	if not "aion_marcador_x" in campos or not "aion_marcador_y" in campos or not "aion_marcador_ativo" in campos:
+		falha.call("relógio do Passo Anterior fora do snapshot da rede (convidado não vê o destino)")
+	if not FileAccess.file_exists("res://assets/ui/skills/aion_s.png"):
+		falha.call("falta o ícone do Passo Anterior (assets/ui/skills/aion_s.png)")
 	# seleção solo aceita o Aion (sem cartão EM BREVE)
 	sim.sel_phase = "pick"
 	sim.my_cls = "war"
@@ -227,31 +233,52 @@ static func rodar(sim) -> Array:
 	sim.areas.clear()
 	sim.proj.clear()
 
-	# ---- SHIFT: Passo Anterior volta posição e vida de 2 s atrás
+	# ---- SHIFT: Passo Anterior volta exatamente para o relógio no chão, sem cura
+	aion.aion_forma = 0
 	aion.x = c.x
 	aion.y = c.y
 	aion.hp = aion.maxhp
 	aion.set_meta("aion_historico", [])
+	aion.aion_marcador_ativo = 0
 	aion.lock = 0.0
 	aion.lmv = 1.0
 	foe.x = aion.x - 300.0
 	foe2.x = aion.x - 300.0
 	ally.x = aion.x - 300.0
+	# começo do round: o relógio nasce no ponto de nascimento e fica visível
+	_passo(sim, STEP * 2.0)
+	if aion.aion_marcador_ativo <= 0:
+		falha.call("relógio do Passo Anterior não ficou visível no começo do round")
+	if absf(aion.aion_marcador_x - c.x) > 1.0 or absf(aion.aion_marcador_y - c.y) > 1.0:
+		falha.call("relógio inicial fora do nascimento (%.0f, %.0f)" % [aion.aion_marcador_x, aion.aion_marcador_y])
+	# anda 3,4 s para a frente: o relógio passa a mostrar onde ele estava há 3 s
 	aion.mx = 1.0
 	aion.my = 0.0
 	aion.ax = aion.x + 300.0
-	_passo(sim, 2.3)
+	_passo(sim, 3.4)
 	aion.mx = 0.0
 	var x_frente: float = aion.x
+	var relogio := Vector2(aion.aion_marcador_x, aion.aion_marcador_y)
+	if relogio.x > x_frente - 150.0:
+		falha.call("relógio não ficou para trás depois de andar (frente %.0f, relógio %.0f)" % [x_frente, relogio.x])
 	aion.hp = aion.maxhp - 300.0
+	aion.aion_areia = 5   # Areia cheia não muda o Shift: mesmo destino, sem cura
 	aion.cd["s"] = 0.0
 	aion.lock = 0.0
 	aion.ps = true
 	_passo(sim, STEP * 2.0)
-	if aion.x > x_frente - 100.0:
-		falha.call("Passo Anterior não voltou a posição (%.0f para %.0f)" % [x_frente, aion.x])
-	if aion.hp < aion.maxhp - 300.0 + 150.0:
-		falha.call("Passo Anterior não recuperou parte do dano (hp %s)" % str(aion.hp))
+	if absf(aion.x - relogio.x) > 0.01 or absf(aion.y - relogio.y) > 0.01:
+		falha.call("Passo Anterior não voltou exatamente para o relógio (foi %.1f, %.1f; relógio %.1f, %.1f)" % [aion.x, aion.y, relogio.x, relogio.y])
+	if aion.hp != aion.maxhp - 300.0:
+		falha.call("Passo Anterior recuperou vida (hp %s, era para ficar %s)" % [str(aion.hp), str(aion.maxhp - 300.0)])
+	if aion.aion_areia != 5:
+		falha.call("Passo Anterior consumiu a Areia cheia (areia %d)" % aion.aion_areia)
+	if aion.inv > 0.0:
+		falha.call("Passo Anterior deu invulnerável escondido (inv %.2f)" % aion.inv)
+	# depois do Shift o relógio recomeça no destino
+	if absf(aion.aion_marcador_x - aion.x) > 1.0:
+		falha.call("relógio não recomeçou no destino do Passo Anterior")
+	aion.aion_areia = 0
 
 	# ---- duas formas: C troca Tecelão <-> Ponteiro, com recarga e kit diferente
 	sim.P = [aion, foe, foe2, ally]
@@ -275,14 +302,115 @@ static func rodar(sim) -> Array:
 	if aion.aion_forma != 0:
 		falha.call("tecla C não voltou para Tecelão das Eras")
 
+	# ---- alcances por forma (24 px = 1 m): Tecelão 10 m, Ponteiro 2 m
+	var SKA = sim.SK["aion"]
+	aion.aion_forma = 0
+	var b_tec: Dictionary = SKA.numeros(sim, aion, "b")
+	aion.aion_forma = 1
+	var b_pon: Dictionary = SKA.numeros(sim, aion, "b")
+	if float(b_tec.get("alcance", 0.0)) < 216.0 or float(b_tec.get("alcance", 0.0)) > 264.0:
+		falha.call("básico do Tecelão fora de 9 a 11 m (alcance %s px)" % str(b_tec.get("alcance")))
+	if absf(float(b_pon.get("raio", 0.0)) - 48.0) > 12.0:
+		falha.call("espada do Ponteiro longe de 2 m (raio %s px)" % str(b_pon.get("raio")))
+	if float(b_pon.get("dano", 0.0)) <= float(b_tec.get("dano", 0.0)):
+		falha.call("Ponteiro não bate mais forte que o Tecelão no básico")
+	if float(SKA.numeros(sim, aion, "q").get("alcance", 0.0)) >= 150.0:
+		falha.call("Q do Ponteiro continua longo")
+	aion.aion_forma = 0
+	if float(SKA.numeros(sim, aion, "q").get("alcance", 0.0)) < 240.0:
+		falha.call("Q do Tecelão ficou curto")
+	if float(SKA.numeros(sim, aion, "e").get("alcance", 0.0)) <= 200.0:
+		falha.call("Bolha do Tecelão não é de longe")
+	aion.aion_forma = 1
+	if float(SKA.numeros(sim, aion, "e").get("alcance", 0.0)) >= 200.0:
+		falha.call("Bolha do Ponteiro não é de perto")
+	# velocidade de andar: Ponteiro anda mais rápido que o Tecelão
+	aion.x = c.x
+	aion.y = c.y
+	aion.sx = 1.0
+	aion.sy = 0.0
+	aion.mx = 1.0
+	aion.my = 0.0
+	aion.lock = 0.0
+	aion.slow = 0.0
+	aion.root = 0.0
+	aion.blk = false
+	aion.ch = 0.0
+	aion.buff_vel_t = 0.0
+	aion.rage_t = 0.0
+	aion.aion_forma = 0
+	sim.andar(aion, 1.0)
+	var dist_tec: float = aion.x - c.x
+	aion.x = c.x
+	aion.aion_forma = 1
+	sim.andar(aion, 1.0)
+	var dist_pon: float = aion.x - c.x
+	if dist_pon <= dist_tec * 1.05:
+		falha.call("Ponteiro não anda mais rápido (Tecelão %.0f px/s, Ponteiro %.0f px/s)" % [dist_tec, dist_pon])
+	aion.mx = 0.0
+	aion.sx = 0.0
+
+	# ---- básico na prática: Tecelão acerta a 200 px, Ponteiro não; a 40 px acerta forte
+	foe2.x = c.x - 300.0
+	ally.x = c.x - 300.0
+	aion.x = c.x
+	aion.y = c.y
+	aion.f = 0.0
+	aion.ax = c.x + 300.0
+	aion.ay = c.y
+	aion.set_meta("aion_alvo", null)
+	aion.aion_forma = 0
+	foe.hp = foe.maxhp
+	foe.x = c.x + 200.0
+	foe.y = c.y
+	aion.cd["b"] = 0.0
+	aion.lock = 0.0
+	aion.fire = true
+	_passo(sim, 0.5)
+	aion.fire = false
+	var dano_longe: float = foe.maxhp - foe.hp
+	if dano_longe <= 0.0:
+		falha.call("básico do Tecelão não acertou a 200 px (8,3 m)")
+	sim.proj.clear()
+	aion.aion_forma = 1
+	foe.hp = foe.maxhp
+	foe.x = c.x + 200.0
+	foe.y = c.y
+	aion.cd["b"] = 0.0
+	aion.lock = 0.0
+	aion.fire = true
+	_passo(sim, 0.4)
+	aion.fire = false
+	if foe.hp < foe.maxhp:
+		falha.call("espada do Ponteiro acertou a 200 px, longe demais para corpo a corpo")
+	foe.hp = foe.maxhp
+	foe.x = c.x + 40.0
+	foe.y = c.y
+	foe.kx = 0.0
+	foe.ky = 0.0
+	aion.cd["b"] = 0.0
+	aion.lock = 0.0
+	aion.fire = true
+	_passo(sim, 0.3)
+	aion.fire = false
+	var dano_perto: float = foe.maxhp - foe.hp
+	if dano_perto <= dano_longe:
+		falha.call("espada do Ponteiro a 40 px não bateu mais forte que o projétil (%.0f contra %.0f)" % [dano_perto, dano_longe])
+	sim.proj.clear()
+	sim.areas.clear()
+
 	# ---- bot usa as skills do Aion
 	seed(42)
 	var bot = _lutador(sim, "aion", 1, c.x, c.y)
-	var alvo = _lutador(sim, "war", 0, c.x + 150.0, c.y)
+	var alvo = _lutador(sim, "war", 0, c.x + 100.0, c.y)
 	sim.P = [alvo, bot]
 	bot.ult = 100.0
 	bot.ai_ult_t = 99.0
 	bot.hp = bot.maxhp * 0.3
+	bot.aion_forma = 0
+	bot.aion_marcador_x = c.x - 300.0   # relógio longe do alvo: Shift é fuga de verdade
+	bot.aion_marcador_y = c.y
+	bot.aion_marcador_ativo = 1
 	var usou := {"pq": false, "pe": false, "pr": false, "ps": false, "pf": false}
 	for i in range(60):
 		bot.pq = false
@@ -290,13 +418,39 @@ static func rodar(sim) -> Array:
 		bot.pr = false
 		bot.ps = false
 		bot.pf = false
-		sim.BOT.skills(sim, bot, alvo, 150.0, Vector2.RIGHT)
+		sim.BOT.skills(sim, bot, alvo, 100.0, Vector2.RIGHT)
 		for k in usou:
 			if bot.get(k):
 				usou[k] = true
 	for k in usou:
 		if not usou[k]:
 			falha.call("bot do Aion nunca usa %s" % k)
+	# histerese: Ponteiro com alvo a 180 px (entre 132 e 216) não volta a Tecelão,
+	# e Tecelão com alvo a 180 px não vira Ponteiro. Sem oscilação no meio.
+	bot.cd["f"] = 0.0
+	if bot.has_meta("aion_bot_troca_ate"):
+		bot.remove_meta("aion_bot_troca_ate")
+	bot.aion_forma = 1
+	bot.pf = false
+	sim.BOT.skills(sim, bot, alvo, 180.0, Vector2.RIGHT)
+	if bot.pf:
+		falha.call("bot Ponteiro trocou de forma com alvo a 180 px (oscilação)")
+	bot.aion_forma = 0
+	bot.pf = false
+	sim.BOT.skills(sim, bot, alvo, 180.0, Vector2.RIGHT)
+	if bot.pf:
+		falha.call("bot Tecelão trocou de forma com alvo a 180 px (oscilação)")
+	# espera anti oscilação: logo depois de trocar, nem distância extrema troca de novo
+	bot.pf = false
+	sim.BOT.skills(sim, bot, alvo, 100.0, Vector2.RIGHT)
+	if not bot.pf:
+		falha.call("bot Tecelão não virou Ponteiro com alvo a 100 px")
+	bot.aion_forma = 1
+	bot.cd["f"] = 0.0
+	bot.pf = false
+	sim.BOT.skills(sim, bot, alvo, 300.0, Vector2.RIGHT)
+	if bot.pf:
+		falha.call("bot trocou de forma de novo sem esperar (oscilação)")
 
 	sim.areas.clear()
 	sim.proj.clear()
