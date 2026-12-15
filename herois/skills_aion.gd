@@ -68,7 +68,7 @@ static func nome_forma(m) -> String:
 static func numeros(g, m, k: String) -> Dictionary:
 	var S: Dictionary = g.sk(m, k).duplicate()
 	if int(m.aion_forma) == 1:
-		for campo in ["recarga", "dano", "alcance", "raio"]:
+		for campo in ["recarga", "dano", "alcance", "raio", "janela", "duracao"]:
 			if S.has(campo + "_ponteiro"):
 				S[campo] = S[campo + "_ponteiro"]
 		if k == "b":
@@ -428,7 +428,7 @@ static func _registrar_historico(g, m) -> void:
 		# teleporte de renascimento ou round novo: histórico velho não vale
 		if g.hyp(m.x - float(ultimo[1]), m.y - float(ultimo[2])) > 400.0:
 			hist = []
-	hist.append([g.gtime, m.x, m.y])
+	hist.append([g.gtime, m.x, m.y, m.f, int(m.aion_forma), 1 if not m.seq.is_empty() else 0])
 	while hist.size() > 2 and g.gtime - float(hist[0][0]) > janela:
 		hist.pop_front()
 	m.set_meta("aion_historico", hist)
@@ -447,6 +447,9 @@ static func _publicar_marcador(g, m, hist: Array, janela: float) -> void:
 			break
 	m.aion_marcador_x = float(alvo[1])
 	m.aion_marcador_y = float(alvo[2])
+	m.aion_marcador_f = float(alvo[3]) if alvo.size() > 3 else m.f
+	m.aion_marcador_forma = int(alvo[4]) if alvo.size() > 4 else int(m.aion_forma)
+	m.aion_marcador_atacando = int(alvo[5]) if alvo.size() > 5 else 0
 	m.aion_marcador_ativo = 1
 
 
@@ -465,7 +468,7 @@ static func shift(g, m, _a: float) -> void:
 	m.kx = 0.0
 	m.ky = 0.0
 	# o relógio recomeça no destino e volta a andar atrás dele
-	m.set_meta("aion_historico", [[g.gtime, m.x, m.y]])
+	m.set_meta("aion_historico", [[g.gtime, m.x, m.y, m.f, int(m.aion_forma), 0]])
 	m.aion_marcador_x = m.x
 	m.aion_marcador_y = m.y
 	m.aion_marcador_ativo = 1

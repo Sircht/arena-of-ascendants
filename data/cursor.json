@@ -1,0 +1,9 @@
+{
+  "_LEIA": "Cursor de mira em partida. tamanho_px é o diâmetro da retícula. Cores em hex. Troque os números e reinicie a partida.",
+  "tamanho_px": 34.0,
+  "cor_ouro": "f5c34b",
+  "cor_ciano": "46dceb",
+  "cor_inimigo": "ff5a46",
+  "cor_aliado": "4ade80",
+  "cor_fora_alcance": "8a93a6"
+}

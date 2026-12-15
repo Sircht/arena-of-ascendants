@@ -1502,12 +1502,12 @@ func _detalhes_biomas() -> void:
 
 
 func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, altura: float, ponta: float, base: Color, topo: Color) -> void:
-	var pico := origem + Vector3.UP * altura + dir * raio * 0.48
+	var pico := origem + Vector3.UP * altura
 	var anterior: Array[Vector3] = []
 	for i in range(7):
 		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
 		var atual: Array[Vector3] = [
-			origem + lado, origem.lerp(pico, 0.68) + lado * 0.91, pico + lado * ponta]
+			origem + lado, origem.lerp(pico, 0.68) + lado * 0.80, pico + lado * minf(ponta, 0.5)]
 		if i > 0:
 			for j in range(2):
 				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
@@ -1571,8 +1571,8 @@ func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, 
 		if costa.z > 20.0:
 			altura *= 0.62
 		var topo := cor.darkened(rng.randf_range(0.0, 0.26))
-		_fragmento(st, pos + Vector3.DOWN * 3.2, normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
-			raio, 3.2 + altura, rng.randf_range(0.55, 0.86), sombra, topo)
+		_fragmento(st, pos + Vector3.DOWN * 1.6, normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
+			raio, 1.6 + altura, rng.randf_range(0.55, 0.86), sombra, topo)
 		if longe and norte and extremo > 0.6 and rng.randf() < 0.5:
 			for h in range(4):
 				var dir := normal.rotated(Vector3.UP, rng.randf_range(-1.8, 1.8))

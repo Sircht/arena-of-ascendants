@@ -372,10 +372,11 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 
 
 # arte da skill idx (0 M1, 1 Q, 2 E, 3 R, 4 SHIFT) do herói; 5 (poção) e herói sem arte = null
-static func arte_skill(g, cls: String, idx: int) -> Texture2D:
+static func arte_skill(g, cls: String, idx: int, forma: int = 0) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
-	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [cls, ["b", "q", "e", "r", "s"][idx]])
+	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
+	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [prefixo, ["b", "q", "e", "r", "s"][idx]])
 	if t == null:
 		var sel = load("res://interface/ui_select.gd")
 		if sel.SK_ICONES.has(cls):
@@ -430,7 +431,7 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		if not ready:
 			icol = icol.darkened(0.45)
 	# ícone próprio da skill do herói (o mesmo da escolha de herói: assets/ui/skills/<herói>_<tecla>.png)
-	var arte: Texture2D = arte_skill(g, m.cls, idx)
+	var arte: Texture2D = arte_skill(g, m.cls, idx, int(m.aion_forma) if m.cls == "aion" else 0)
 	if idx == 5:
 		arte = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % m.pocao_tipo)
 	if arte != null:
@@ -570,7 +571,7 @@ static func hud(g) -> void:
 		if tip == 5:
 			pocao_tip(g, m, Vector2(c.x, c.y - 30.0))
 		else:
-			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0))
+			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0), m)
 
 
 # moldura da barra de skills: placa escura com cantos chanfrados, filete duplo dourado,
@@ -673,7 +674,7 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	if f.title != "":
 		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 		ny = by - 13.0
-	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	text(g, ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
 		# roda de emotes (segurar T): balão com mascote e pop elástico, some sozinho
 		g.EMOTES.desenhar_balao(g, f, anchor, ny)
@@ -854,13 +855,16 @@ static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, 
 
 
 # painel flutuante: nome, tecla, descrição e as linhas de números
-static func skill_tip(g, cls: String, idx: int, anchor: Vector2) -> void:
+static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> void:
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
 	var col: Color = CLS_COL.get(cls, GOLD)
 	var rows := skill_rows(g, cls, idx)
 	var w := 290.0
 	var f := ThemeDB.fallback_font
-	var desc := IDIOMA.t(str(S.get("desc", "")))
+	var chave_desc := "desc"
+	if cls == "aion" and m != null:
+		chave_desc = "desc_perto" if int(m.aion_forma) == 1 else "desc_longe"
+	var desc := IDIOMA.t(str(S.get(chave_desc, S.get("desc", ""))))
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()

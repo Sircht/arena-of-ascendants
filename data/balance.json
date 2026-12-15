@@ -560,6 +560,16 @@
         "nome": "Ponteiro",
         "indicador": "linha",
         "desc": "Tecelão das Eras: projétil de areia de 10 m, 65 de dano. Ponteiro do Ocaso: corte de espada de 2 m, 105 de dano. Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão. Passiva Última Hora: a cada 12 s marca o inimigo visível mais perto por 3 s; acertar o marcado reduz recargas e gera Areia (5 = próxima skill ampliada).",
+        "desc_longe": "Um holograma seu repete o que você fez há 3 segundos. Shift volta exatamente para o holograma. Não recupera vida.",
+        "desc_perto": "Um holograma seu repete o que você fez há 2 segundos. Shift volta exatamente para o holograma, recarga menor. Não recupera vida.",
+        "desc_longe": "Canaliza 1 s e para o tempo numa área grande mirado de longe por 2 s. Dano no fim pelo tempo parado.",
+        "desc_perto": "Canaliza 1 s e para o tempo numa área menor mirado perto por 2,4 s, dano maior no fim. Você ataca normal dentro.",
+        "desc_longe": "Bolha grande posta de longe por 3 s: inimigo lento e sem recarregar, aliado recarrega rápido.",
+        "desc_perto": "Bolha menor posta perto por 3 s: inimigo lento e sem recarregar, aliado recarrega rápido.",
+        "desc_longe": "Projétil de 12 m que atravessa o primeiro alvo, dano reduzido no segundo. Com Areia cheia, volta batendo.",
+        "desc_perto": "Corte curto de 4 m, 150 de dano. Com Areia cheia, o ponteiro volta batendo na volta.",
+        "desc_longe": "Projétil ponteiro de relógio de 10 m, 65 de dano, girando com rastro ciano. Terceiro acerto seguido solta onda de areia.",
+        "desc_perto": "Corte de espada ponteiro de 2 m, 105 de dano. Terceiro acerto seguido solta onda de areia e lentidão.",
         "recarga": 0.5,
         "dano": 65.0,
         "alcance": 240.0,
@@ -624,15 +634,19 @@
         "canalizacao": 1.0,
         "dano_por_segundo": 90.0,
         "lentidao_aliado": 0.25,
+        "raio_ponteiro": 120.0,
+        "duracao_ponteiro": 2.4,
         "raio_ampliado": 185.0,
         "multiplicador_ampliado": 1.35
       },
       "s": {
         "nome": "Passo Anterior",
         "indicador": "dash",
-        "desc": "Um relógio dourado no chão mostra onde você estava há 3 segundos. Aperte Shift para voltar exatamente para o relógio. Não recupera vida.",
+        "desc": "Um holograma seu repete o que você fez há 3 segundos. Shift volta exatamente para o holograma. Não recupera vida.",
         "recarga": 10.0,
-        "janela": 3.0
+        "janela": 3.0,
+        "janela_ponteiro": 2.0,
+        "recarga_ponteiro": 8.0
       },
       "f": {
         "nome": "Trocar de Forma",
