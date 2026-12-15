@@ -57,7 +57,8 @@ const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
-const PONTOS := preload("res://nucleo/pontos_partida.gd")   # meta de pontos da partida (data/pontos_partida.json)
+const PONTOS := preload("res://nucleo/pontos_partida.gd")
+const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
@@ -6376,7 +6377,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
 	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
 	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
-	var hpc := SALA.cor_equipe(m.team) if mode == "ffa" else (Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355"))))
+	var hpc: Color = SALA.cor_equipe(m.team) if mode == "ffa" else (Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355"))))
 	for seg in range(segmentos):
 		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
 		var sw2 := bw / float(segmentos) - 1.5
