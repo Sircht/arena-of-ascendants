@@ -1,11 +1,18 @@
 {
+  "explicacao": "Fonte unica da versao e do nome da release. versao e codinome editaveis aqui: o workflow monta o titulo Arena of Ascendants vX.Y.Z, Codinome (build-N) e as notas a partir de destaques, sem jargao de PR. A build e injetada na exportacao. Login mostra a versao daqui.",
   "versao": "0.1.0-alpha",
+  "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Sala nova e nome inclinado",
-    "Vegetação e fog nos cenários 3D",
-    "Marca da Vesper aprovada",
-    "Meta de pontos, pedras por bioma e ícones v2",
-    "Correções de testes e balanceamento"
+    "Aion de verdade em duas formas: uma atira de longe com círculos de conjuração nas mãos, a outra bate de perto com a espada ponteiro dourada. Tecla C troca, sem nome na tela.",
+    "Passo Anterior simples: um relógio dourado no chão mostra onde você estava há 3 segundos, Shift volta para ele.",
+    "Tela de escolha de herói redesenhada, limpa e legível.",
+    "Avisos da partida em fila: nada mais sobrepõe venceu o round.",
+    "Vesper invisível agora se lê: silhueta ciano, anel, barra de tempo e som de entrada e saída.",
+    "Limpeza visual da arena: saíram pilares do centro, anéis e pedras voando e trecos rosa. Fundo sem borda e hub azul royal e dourado.",
+    "Plateia com arquibancada de pedra e madeira, caminho, bandeiras e chão de grama nos cantos de fora. A cidade de fundo continua.",
+    "Cristal do centro facetado com brilho interno e base esculpida. Poeira dourada e fagulha ciano suaves, sem cubinhos brancos.",
+    "Seta de direção da zona removida. O aviso de zona fechando e a borda continuam.",
+    "Login: gema do topo do estandarte inteira e símbolo da Sircht Interactive com margem igual dos dois lados."
   ]
 }
