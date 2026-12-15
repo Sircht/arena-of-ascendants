@@ -669,24 +669,70 @@ func _mat(kind: String) -> StandardMaterial3D:
 	return super._mat(kind)
 
 
-# vazio em volta: abismo escuro e véu de nuvem lá embaixo. Sem a saia quadrada da Ilha:
-# aqui o penhasco é célula a célula (_terreno_visual), seguindo a borda redonda.
+# Ceu abaixo e ao redor da arena: mar de nuvens da arte aprovada pelo
+# Christopher (assets/arena3d/ceu_abaixo_arena.png, troque o arquivo mantendo
+# o nome; numeros em data/ceu_arena.json). Plano grande bem abaixo do chao
+# jogavel, deriva lenta no shader, sem colisao e sem tocar em fog, zona ou
+# moita: so fundo. Sem a saia quadrada da Ilha: o penhasco e celula a celula.
 func _nuvens_e_poeira() -> void:
-	_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
+	var cfg := {}
+	if FileAccess.file_exists("res://data/ceu_arena.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/ceu_arena.json"))
+		if d is Dictionary:
+			cfg = d
+	var caminho := str(cfg.get("arquivo", "res://assets/arena3d/ceu_abaixo_arena.png"))
+	if not ResourceLoader.exists(caminho):
+		# reserva antiga: abismo e veu de nuvem, se a arte sumir
+		_caixa(Vector3(400.0, 0.2, 400.0), Vector3(0.0, -12.0, 0.0), "abismo")
+		return
 	var mi := MeshInstance3D.new()
+	mi.name = "CeuAbaixoArena"
 	var plano := PlaneMesh.new()
-	plano.size = Vector2(300.0, 220.0)
+	plano.size = Vector2(float(cfg.get("tamanho_m", 620.0)), float(cfg.get("profundidade_m", 460.0)))
 	mi.mesh = plano
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://shaders/ceu_abaixo.gdshader")
+	mat.set_shader_parameter("arte", load(caminho))
+	mat.set_shader_parameter("deriva", float(cfg.get("deriva", 0.0016)))
+	mat.set_shader_parameter("brilho", float(cfg.get("brilho", 1.0)))
+	mat.set_shader_parameter("desvanecer_borda", float(cfg.get("desvanecer_borda", 0.85)))
+	var cor: Array = cfg.get("cor_horizonte", [0.98, 0.76, 0.45])
+	if cor.size() >= 3:
+		mat.set_shader_parameter("cor_horizonte", Color(float(cor[0]), float(cor[1]), float(cor[2])))
+	mi.material_override = mat
+	# horizonte dourado da arte fica ao norte (longe da camera); nuvens
+	# grandes e azuis ao sul, perto e embaixo, como na arte aprovada
+	mi.rotation_degrees = Vector3.ZERO
+	mi.position = Vector3(0.0, float(cfg.get("altura_m", -13.0)), -30.0)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	# a mesma arte vira o horizonte ao redor: faixa do alto da tela tambem e
+	# mar de nuvens dourado, nao ceu procedural liso
+	for filho in get_children():
+		if filho is WorldEnvironment and filho.environment != null:
+			var pano := PanoramaSkyMaterial.new()
+			pano.panorama = load(caminho)
+			pano.energy_multiplier = 0.85
+			var ceu := Sky.new()
+			ceu.sky_material = pano
+			filho.environment.sky = ceu
+			filho.environment.background_energy_multiplier = 0.9
+	# veu fino de nuvem por cima, parallax discreto ao mexer a camera
+	var veu := MeshInstance3D.new()
+	veu.name = "VeuNuvemCeu"
+	var plano_veu := PlaneMesh.new()
+	plano_veu.size = Vector2(340.0, 250.0)
+	veu.mesh = plano_veu
 	var nm := StandardMaterial3D.new()
 	nm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	nm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	nm.albedo_texture = _tex_nuvens()
-	nm.albedo_color = Color(0.55, 0.5, 0.75, 0.35)
+	nm.albedo_color = Color(1.0, 0.85, 0.65, 0.18)
 	nm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mi.material_override = nm
-	mi.position = Vector3(0.0, -7.0, 0.0)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	veu.material_override = nm
+	veu.position = Vector3(0.0, -2.0, 0.0)
+	veu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(veu)
 
 
 # ------------------------------------------------------------------ fade por peça
