@@ -44,9 +44,9 @@ def terreno():
                     c = ":"          # estrada oeste-leste
                 if ax < 3 and az < 28:
                     c = ":"          # estrada norte-sul
-            # canais oeste/leste (ponte no eixo) e canal sul (ponte no eixo)
+            # Pontes laterais de flanco ao sul das pontes centrais.
             if 20 < ax < 24 and az < 12:
-                c = "=" if az < 2 else "~"
+                c = "=" if az < 2 or 6 < z < 10 else "~"
             if 26 < z < 30 and ax < 12:
                 c = "=" if ax < 2 else "~"
             # lagos dos jardins
@@ -99,6 +99,10 @@ add("muro_baixo_4", -32.5, -6.5, 90); add("muro_baixo_4", -32.5, 6.5, 90)
 add("arvore", -29.5, -10); add("arvore", -29.5, 10)
 add("muro_baixo_2", -25.5, -14.5, 90); add("muro_baixo_2", -25.5, 14.5, 90)
 add("barris", -19.5, -14); add("barris", -19.5, 14)
+
+# Moita na saída interna da travessia e refúgio no desvio norte.
+add("moita", -18.5, 9.5)
+add("moita", -27, -12)
 
 # --- Templo do Mirante (norte)
 add("torre_mirante", 0, -30.5, 0, espelha=False)

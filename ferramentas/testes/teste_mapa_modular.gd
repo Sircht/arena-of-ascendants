@@ -203,6 +203,15 @@ static func rodar(sim) -> Array:
 		for p in lay[nome]:
 			if custo.call(p) < 0.0:
 				falha.call("%s %s não está em chão livre" % [nome, p])
+	# Nos dois flancos, testa a faixa central de travessia e as duas saídas.
+	for lado in [-1, 1]:
+		for x in range(18, 27):
+			if custo.call([lado * x, 8]) < 0.0:
+				falha.call("travessia de flanco bloqueada em x=%d" % (lado * x))
+		for x in [21, 23]:
+			for z in [7, 9]:
+				if m.celula(lado * x, z) != "=":
+					falha.call("ponte de flanco incompleta em (%d, %d)" % [lado * x, z])
 	# G. justiça
 	var st: Array = lay["spawns_times"]
 	var c0: float = custo.call(st[0])
