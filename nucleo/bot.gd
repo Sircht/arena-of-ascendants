@@ -566,6 +566,24 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.pr = true
 		if d < 140.0 and r < 0.5 and pronto.call("s"):
 			m.ps = true
+	elif c == "aion":
+		# Aion troca de forma: perto vira Ponteiro do Ocaso, longe Tecelão das Eras
+		if pronto.call("f") and ((d <= 170.0 and m.aion_forma == 0) or (d > 260.0 and m.aion_forma == 1)) :
+			m.pf = true
+		# Aion: Q em linha de longe, Bolha defensiva no inimigo que chega,
+		# Passo Anterior para fugir fraco, R quando o alvo está na área (grupo vale mais)
+		if d < float(q.get("alcance", 320.0)) * 0.95 and r < 0.3 and pronto.call("q"):
+			m.pq = true
+		if d < float(e.get("alcance", 240.0)) + float(e.get("raio", 105.0)) * 0.5 and r < 0.2 and pronto.call("e"):
+			m.pe = true
+			m.ax = f.x
+			m.ay = f.y
+		if ult and d < float(rr.get("alcance", 300.0)) + float(rr.get("raio", 150.0)) * 0.6:
+			m.pr = true
+			m.ax = f.x
+			m.ay = f.y
+		if pronto.call("s") and (m.hp < m.maxhp * 0.45 or d < 100.0) and r < 0.45:
+			m.ps = true
 	elif c == "dk":
 		# Nyxar: corrente e eclipse têm alcance curto; passo sombrio pula em cima de quem está fraco
 		if d < float(q.get("alcance", 270.0)) * 0.95 and r < 0.3 and pronto.call("q"):

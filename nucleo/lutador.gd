@@ -60,7 +60,7 @@ var dead_t := 0.0              # tempo desde que caiu (quadros da queda)
 var respawn := 0.0             # tempo até voltar (modos com renascer)
 
 # ---- recargas, ultimate e skills
-var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0, "p": 0.0}   # recarga de cada tecla (b = básico, s = shift, p = poção)
+var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0, "p": 0.0, "f": 0.0}   # recarga de cada tecla (b = básico, s = shift, p = poção)
 var cd_prev := {}              # recarga do quadro anterior (para saber quando acabou)
 var chg := {}                  # cargas das skills ("cargas" no balance.json): estoque
 var chg_t := {}                # tempo de recarga da próxima carga
@@ -100,6 +100,9 @@ var slow := 0.0                # lento
 var cold := 0.0                # acúmulo de frio (vira congelado)
 var cold_t := 0.0              # tempo até o frio sumir
 var reveal_t := 0.0            # bateu ou apanhou: aparece mesmo dentro da moita
+var aion_forma := 0            # Aion: 0 Tecelão das Eras (mago), 1 Ponteiro do Ocaso (espada dourada)
+var aion_areia := 0            # Aion: Areia acumulada da passiva Última Hora (0 até areia_max)
+var aion_marcado_t := 0.0      # marcado pela Última Hora do Aion: tempo que a marca ainda dura
 
 # ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)
 var mx := 0.0                  # para onde quer andar (WASD)
@@ -111,6 +114,7 @@ var eh := false                # E segurado
 var pq := false                # apertou Q neste quadro
 var pe := false                # apertou E neste quadro
 var pr := false                # apertou R (ultimate) neste quadro
+var pf := false                # apertou C neste quadro (trocar de forma, Aion)
 var ps := false                # apertou SHIFT (dash) neste quadro
 var buf := {}                  # comandos guardados um instante (como o in_buf do jogador local)
 var say := ""                  # balão de fala

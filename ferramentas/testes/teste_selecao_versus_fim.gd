@@ -48,7 +48,9 @@ static func _regra(sim, falha: Callable) -> void:
 		falha.call("time inimigo não conseguiu o mesmo herói")
 	if s.confirmar(1, "war") != "ja_confirmado":
 		falha.call("trocar depois de confirmar foi aceito")
-	if s.olhar(2, "aion") != "heroi_invalido" or s.olhar(2, 123) != "heroi_invalido":
+	if s.olhar(2, "aion") != "":
+		falha.call("Aion jogável foi recusado na seleção")
+	if s.olhar(2, "nao_existe") != "heroi_invalido" or s.olhar(2, 123) != "heroi_invalido":
 		falha.call("herói que não existe foi aceito")
 	# o inimigo não vê a escolha do outro time
 	var pub: Dictionary = s.publico(0)

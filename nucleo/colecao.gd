@@ -5,7 +5,7 @@ extends RefCounted
 #   - moeda: prof["gold"] (o ouro do Mercado de Pedraluz, accounts.gd -> record_match);
 #   - títulos: conquistas, maestria, testers e ADM (nucleo/progress.gd -> titles) + títulos da Loja;
 #     o título equipado continua a ser accounts.set_title / g.acc_title (vai na rede em my_info e no lutador);
-#   - imagens de perfil: retratos dos 6 heróis (grátis) + arte das cartas (assets/ui/cartas, à venda);
+#   - imagens de perfil: retratos dos 7 heróis (grátis) + arte das cartas (assets/ui/cartas, à venda);
 #   - emotes: os 5 da cidade (interface/ui_city.gd -> EMOTES);
 #   - Mercado: auras, cor do nome e balão (data/loja.json), equipados em prof["equip"] como antes.
 # Skins ainda não têm conteúdo: a categoria existe e fica vazia, sem itens inventados.
@@ -25,7 +25,7 @@ const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emote
 const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "skins": "SKINS",
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
-const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves"]
+const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
 const DIR_CARTAS := "res://assets/ui/cartas/"

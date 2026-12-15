@@ -3486,6 +3486,9 @@ func upd(m: Fighter, dt: float) -> void:
 	for k in m.cd:
 		m.cd[k] = maxf(0.0, m.cd[k] - dt * (haste + modv(m, "recarga_dash" if k == "s" else "recarga_" + k)))
 	step_charges(m, dt)
+	# Aion tem passo próprio todo quadro (passiva, histórico, canalização, áreas temporais)
+	if m.cls == "aion":
+		SK["aion"].passo(self, m, dt)
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
@@ -3494,7 +3497,7 @@ func upd(m: Fighter, dt: float) -> void:
 	CARTAS.passo(self, m, dt)
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if m.escudo_t <= 0.0:
 		m.escudo = 0.0
@@ -3613,6 +3616,8 @@ func upd(m: Fighter, dt: float) -> void:
 # mudou o jeito de andar aqui, a previsão online acompanha sozinha.
 func andar(m: Fighter, dt: float) -> void:
 	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
+	if m.cls == "aion" and m.aion_forma == 1:
+		sp *= float(sk(m, "f").get("velocidade_ponteiro", 1.12))
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -4171,7 +4176,7 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t"]:
 		m.set(key, 0.0)
 	m.escudo = 0.0
 	m.regen = 0.0
@@ -4341,7 +4346,7 @@ func play_controls_ok() -> bool:
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
-const PLAY_ACTIONS := ["ping", "ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda", "cancelar", "q", "e", "r", "dash", "pocao"]
+const PLAY_ACTIONS := ["ping", "ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda", "cancelar", "q", "e", "r", "dash", "pocao", "forma"]
 var pad_axis_prev := {}   # gatilhos/analógicos: o evento repete enquanto segura, aqui só conta a borda
 
 func play_action(event: InputEvent) -> bool:
@@ -4408,6 +4413,9 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 		"pocao":
 			if down and alive:
 				queue_press(m, "p")
+		"forma":
+			if down and alive:
+				queue_press(m, "f")
 	return true
 
 
@@ -5161,6 +5169,7 @@ func step() -> void:
 					m.pe = false
 					m.pr = false
 					m.ps = false
+					m.pf = false
 					m.eh = false
 				else:
 					# alvo escondido (moita/névoa), zona fechando e paredes: tudo tratado em nucleo/bot.gd
@@ -5189,6 +5198,7 @@ func step() -> void:
 				m.pe = false
 				m.pr = false
 				m.ps = false
+				m.pf = false
 				if m == P[0]:
 					in_buf.clear()
 				m.buf.clear()
@@ -5219,6 +5229,7 @@ func step() -> void:
 			m.pe = false
 			m.pr = false
 			m.ps = false
+			m.pf = false
 			if ult_ready(m) and not m.ult_ready:
 				m.ult_ready = true
 				if m == P[0]:
@@ -5533,6 +5544,13 @@ func alvo_teleguiado(p: Dictionary):
 
 func step_proj() -> void:
 	for p in proj:
+		# Fim das Eras (Aion): projétil inimigo parado na área volta a voar ao sair dela
+		if p.has("aion_congelado_ate") and gtime >= float(p["aion_congelado_ate"]):
+			p["vx"] = p.get("aion_vx", p["vx"])
+			p["vy"] = p.get("aion_vy", p["vy"])
+			p.erase("aion_vx")
+			p.erase("aion_vy")
+			p.erase("aion_congelado_ate")
 		var sp := hyp(p["vx"], p["vy"])
 		# teleguiado: curva em direção ao inimigo mais próximo à frente
 		if p["homing"] > 0.0:
@@ -5603,8 +5621,12 @@ func step_proj() -> void:
 				play_vfx(p["vfx_hit"], p["x"], p["y"])
 			fx.pixel_burst(p["x"], p["y"] - 10.0, p["col"], 12, 220.0)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
+			if p["hit"].size() > 1:
+				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
 			dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+			if p.get("aion_q", false):
+				SK["aion"].registrar_acerto(self, p["o"], pt, "q")   # passiva Última Hora
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -6034,6 +6056,26 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.regen_t > 0.0:
 		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
 		bi += 1
+	if m.cls == "aion":
+		# Areia da passiva: 5 grãos dourados embaixo da barra (cheios = próxima skill ampliada)
+		var areia_max := int(sk(m, "b").get("areia_max", 5.0))
+		for k in range(areia_max):
+			var cheia: bool = k < m.aion_areia
+			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
+				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
+	if m.cls == "aion":
+		var forma_txt := "PONTEIRO DO OCASO" if m.aion_forma == 1 else "TECELÃO DAS ERAS"
+		var forma_col := Color(1.0, 0.78, 0.25) if m.aion_forma == 1 else Color(0.45, 0.65, 1.0)
+		draw_arc(a + Vector2(0, 16), 24.0, 0, TAU, 32, forma_col, 3.0)
+		UI.text(self, forma_txt, Vector2(a.x - 70.0, by + 24.0), 10, forma_col, HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	if m.aion_marcado_t > 0.0:
+		# Última Hora: relógio dourado girando ao lado da barra do marcado
+		var cc := Vector2(a.x + bw * 0.5 + 13.0, by + 4.0)
+		draw_circle(cc, 8.5, Color(0.05, 0.06, 0.12, 0.85))
+		draw_arc(cc, 8.5, 0.0, TAU, 24, Color(0.94, 0.75, 0.32), 2.0)
+		var giro := gtime * 4.0
+		draw_line(cc, cc + Vector2(cos(giro), sin(giro)) * 6.0, Color(0.94, 0.75, 0.32), 2.0)
+		draw_line(cc, cc + Vector2(cos(giro * 0.2), sin(giro * 0.2)) * 4.0, Color(0.98, 0.9, 0.6), 1.5)
 	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if is_player and m.invis_t > 0.0:
@@ -6091,6 +6133,13 @@ func draw_area(a: Dictionary) -> void:
 				# quanto tempo a zona ainda dura
 				var left: float = 1.0 - (a["t"] - a["delay"]) / a["dur"]
 				draw_arc(c, a["r"] + 4.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(tcol.r, tcol.g, tcol.b, 0.7), 2.0)
+	if a.get("aion_bolha", false) or a.get("aion_ult", false) or a.get("aion_aviso", false):
+		# marcas de relógio girando na borda (Bolha de Duração e Fim das Eras)
+		for k in range(12):
+			var an := t_ms * 0.6 + k * TAU / 12.0
+			var r1: float = a["r"] - (10.0 if k % 3 == 0 else 6.0)
+			draw_line(c + Vector2(cos(an), sin(an)) * r1, c + Vector2(cos(an), sin(an)) * a["r"],
+				Color(0.94, 0.75, 0.32, 0.9), 2.5 if k % 3 == 0 else 1.5)
 	if a["decal"] != "":
 		var dt: Texture2D = fx.tex(a["decal"])
 		var dsc: float = a["r"] * 2.0 / dt.get_size().x

@@ -27,6 +27,9 @@ const ANIMS := {
 		"e": [["roar1", "roar2", "roar3", "roar4"], 0.7], "r": [["ult1", "ult2", "ult3", "ult4", "ult5"], 0.9], "s": [["dash1", "dash2", "dash3", "dash4"], 0.45]},
 	"ves": {"b": [["atk_s0", "atk_s1", "atk_s2", "atk_s3", "atk_s1", "atk_s2", "atk_s1"], 0.8], "q": [["atk_s1", "atk_s2", "atk_s2", "atk_s3"], 0.4],
 		"e": [["atk_s0", "atk_s0"], 0.3], "r": [["atk_f0", "atk_f2", "atk_s1", "atk_s2", "atk_b1", "atk_b2"], 0.9], "s": [["run_s1", "run_s1"], 0.3]},
+	# Aion provisório: arte da seleção em todas as animações até o modelo 3D entrar
+	"aion": {"b": [["selecao"], 0.5], "q": [["selecao"], 0.5], "e": [["selecao"], 0.5],
+		"r": [["selecao"], 0.9], "s": [["selecao"], 0.4]},
 }
 const HURT := {}   # sequência de dano própria (sem entrada, usa o "hurt" do herois.gd)
 const FALL := {}   # sequência de queda própria (sem entrada, usa o "down" do herois.gd)
