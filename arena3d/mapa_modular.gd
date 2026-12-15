@@ -473,6 +473,7 @@ func _selo_solar() -> void:
 	selo.position = Vector3(zona_centro_m.x, 0, zona_centro_m.y)
 	add_child(selo)
 	custo_malhas += 1
+	_cristal_centro()
 
 
 func _anel(st: SurfaceTool, interno: float, externo: float, blocos: int, altura: float, cor: Color, raios := false) -> void:
@@ -575,7 +576,9 @@ func _desenhar_peca(inst: Dictionary) -> void:
 	_variar_construcao(raiz, inst["id"])
 	add_child(raiz)
 	var com_fade: Array = []
-	if peca.has("modelo"):
+	if inst["id"] == "altar_selo":
+		pass  # cristal facetado desenhado em _cristal_centro, sem pirâmide em caixa
+	elif peca.has("modelo"):
 		# peça modelada (GLB do ferramentas/blender/kit_modular.py): uma malha só, materiais
 		# trocados pelos do mapa pelo nome; variante escolhida pela posição (sempre a mesma)
 		var caminho := str(peca["modelo"])
@@ -1104,6 +1107,7 @@ func _publico(cen: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 4242
 	var n := 0
+	_arquibancada(cen)
 	for p in cen.get("plataformas", []):
 		var c := Vector2(float(p[0]), float(p[1]))
 		var tam := Vector2(float(p[2]), float(p[3]))
@@ -1133,7 +1137,7 @@ func _publico(cen: Dictionary) -> void:
 			var boneco: Node3D = cenas[m].instantiate()
 			boneco.name = "publico_%d" % n
 			boneco.scale = Vector3.ONE * (PUBLICO_ALTURA_M / 2.55)
-			boneco.position = Vector3(pos.x, y, pos.y)
+			boneco.position = Vector3(pos.x, y + 0.38, pos.y)
 			boneco.rotation.y = atan2(-pos.x, -pos.y)   # +Z do modelo olha para o centro da arena
 			add_child(boneco)
 			for mi in boneco.find_children("*", "GeometryInstance3D", true, false):
@@ -1583,3 +1587,118 @@ func _rochas_costa(st: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, 
 		var direcao := normal.rotated(Vector3.UP, rng.randf_range(-1.9, 1.9))
 		_fragmento(st, pe - Vector3.UP * 0.34, direcao, tamanho, 0.38 + tamanho * 0.54,
 			0.65, sombra, cor.lightened(rng.randf_range(0.0, 0.15)))
+
+
+# Cristal do centro facetado e pintado, com brilho interno e base esculpida.
+# Só desenho, a colisão do altar continua a do kit (2x2 m).
+func _cristal_centro() -> void:
+	var centro := Vector3(zona_centro_m.x, 0, zona_centro_m.y)
+	# base esculpida: patamar octogonal de pedra, anel dourado e pétalas
+	for dados in [[1.15, 0.30, 0.15, "marmore_ilha"], [0.92, 0.34, 0.42, "pedra_mural"], [0.98, 0.10, 0.62, "bronze"]]:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = float(dados[0]) * 0.92
+		cm.bottom_radius = float(dados[0])
+		cm.height = float(dados[1])
+		cm.radial_segments = 8
+		mi.mesh = cm
+		mi.material_override = _mat(str(dados[3]))
+		mi.position = centro + Vector3(0, float(dados[2]), 0)
+		mi.rotation.y = PI / 8.0
+		add_child(mi)
+		custo_malhas += 1
+	for i in range(8):
+		var a := TAU * i / 8.0
+		var petala := _caixa_kit(Vector3(0.34, 0.16, 0.62), centro + Vector3(cos(a) * 0.78, 0.66, sin(a) * 0.78), "bronze")
+		petala.rotation.y = -a + PI * 0.5
+		petala.rotation.x = 0.35
+	# lascas facetadas: prisma hexagonal afunilado com ponta, tons por face
+	var lascas := [[0.0, 0.0, 0.34, 1.85, 0.0], [0.34, 0.18, 0.20, 1.05, 0.38], [-0.36, 0.14, 0.17, 0.88, -0.42],
+		[0.16, -0.34, 0.15, 0.72, 0.30], [-0.20, -0.30, 0.13, 0.60, -0.34]]
+	for l in lascas:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(-1)
+		var r := float(l[2])
+		var h := float(l[3])
+		var tons := [Color("bdf3ff"), Color("5fd8f2"), Color("2aa8d8"), Color("7fe6fa"), Color("1f8fc4"), Color("a5ecff")]
+		for f in range(6):
+			var a0 := TAU * f / 6.0
+			var a1 := TAU * (f + 1) / 6.0
+			var b0 := Vector3(cos(a0) * r, 0, sin(a0) * r)
+			var b1 := Vector3(cos(a1) * r, 0, sin(a1) * r)
+			var m0 := Vector3(cos(a0) * r * 0.72, h * 0.72, sin(a0) * r * 0.72)
+			var m1 := Vector3(cos(a1) * r * 0.72, h * 0.72, sin(a1) * r * 0.72)
+			var ponta := Vector3(0, h, 0)
+			st.set_color(tons[f].darkened(0.18))
+			for v in [b0, b1, m0, b1, m1, m0]:
+				st.add_vertex(v)
+			st.set_color(tons[f].lightened(0.12))
+			for v in [m0, m1, ponta]:
+				st.add_vertex(v)
+		st.generate_normals()
+		var mi := MeshInstance3D.new()
+		mi.mesh = st.commit()
+		var mat := StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo = true
+		mat.roughness = 0.18
+		mat.metallic = 0.1
+		mat.emission_enabled = true
+		mat.emission = Color("35c8ee")
+		mat.emission_energy_multiplier = 0.85
+		mi.material_override = mat
+		mi.position = centro + Vector3(float(l[0]), 0.62, float(l[1]))
+		mi.rotation.z = float(l[4]) * 0.35
+		mi.rotation.y = float(l[0]) * 3.0
+		add_child(mi)
+		custo_malhas += 1
+	# brilho interno suave no miolo
+	var luz := OmniLight3D.new()
+	luz.light_color = Color("6fe0f5")
+	luz.light_energy = 0.7
+	luz.omni_range = 5.0
+	luz.position = centro + Vector3(0, 1.6, 0)
+	add_child(luz)
+
+
+# Arquibancada da plateia: três degraus de pedra com banco de madeira na beira
+# de dentro de cada plataforma, caminho pintado atrás e bandeiras nos cantos.
+# Só desenho, fora da área de luta, sem colisão nova.
+func _arquibancada(cen: Dictionary) -> void:
+	for p in cen.get("plataformas", []):
+		var c := Vector2(float(p[0]), float(p[1]))
+		var tam := Vector2(float(p[2]), float(p[3]))
+		var y := float(p[4])
+		var horizontal := tam.x > tam.y
+		var comp := minf(tam.x if horizontal else tam.y, 70.0)
+		var dentro := Vector2(0, -signf(c.y)) if horizontal else Vector2(-signf(c.x), 0)
+		var beira := c + dentro * ((tam.y if horizontal else tam.x) * 0.5 - 1.4)
+		for degrau in range(3):
+			var afast := float(degrau) * 1.15
+			var alt := 0.38 + float(degrau) * 0.34
+			var centro := beira - dentro * afast
+			var tam3 := Vector3(comp, alt, 1.15) if horizontal else Vector3(1.15, alt, comp)
+			var pedra := _caixa_kit(tam3, Vector3(centro.x, y + alt * 0.5, centro.y), "marmore_ilha")
+			pedra.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var banco_tam := Vector3(comp, 0.09, 0.55) if horizontal else Vector3(0.55, 0.09, comp)
+			var banco_pos := centro - dentro * 0.22
+			var banco := _caixa_kit(banco_tam, Vector3(banco_pos.x, y + alt + 0.045, banco_pos.y), "tronco_kit")
+			banco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# caminho pintado atrás da arquibancada, ligando os cantos
+		var cam_centro := beira - dentro * 4.6
+		var cam_tam := Vector3(comp + 6.0, 0.06, 2.2) if horizontal else Vector3(2.2, 0.06, comp + 6.0)
+		var caminho := _caixa_kit(cam_tam, Vector3(cam_centro.x, y + 0.03, cam_centro.y), "ronda_kit")
+		caminho.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# bandeiras azul royal e carmesim a cada 14 m atrás da plateia
+		var k := -comp * 0.5 + 4.0
+		var i := 0
+		while k <= comp * 0.5 - 4.0:
+			var pos := Vector2(c.x + k, cam_centro.y) if horizontal else Vector2(cam_centro.x, c.y + k)
+			var mastro := _caixa_kit(Vector3(0.09, 3.4, 0.09), Vector3(pos.x, y + 1.7, pos.y), "tronco_kit")
+			mastro.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var pano_pos := pos + (Vector2(0.55, 0) if horizontal else Vector2(0, 0.55))
+			var pano_tam := Vector3(1.1, 0.72, 0.05) if horizontal else Vector3(0.05, 0.72, 1.1)
+			var pano := _caixa_kit(pano_tam, Vector3(pano_pos.x, y + 2.95, pano_pos.y), "tecido_kit")
+			pano.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			k += 14.0
+			i += 1

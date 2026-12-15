@@ -13,8 +13,9 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "bonus_recarga_aliado", "raio_ampliado",
-	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado", "fracao_recupera",
-	"fracao_ampliada", "janela_ampliada", "distancia_reserva", "invulneravel", "dano_basico_ponteiro", "dano_q_ponteiro", "alcance_q_ponteiro", "velocidade_ponteiro", "raio_bolha_tecelao"]
+	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
+	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
+	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -108,6 +109,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_versus_fim.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_sala_personalizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_avisos.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -512,8 +514,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-12":
-		problems.append("Rede: VERSION deveria ser aoa-lan-12 (Aion duas formas: aion_forma no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-13":
+		problems.append("Rede: VERSION deveria ser aoa-lan-13 (Aion: aion_marcador_x/y/ativo no snapshot)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

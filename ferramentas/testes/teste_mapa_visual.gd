@@ -29,7 +29,7 @@ static func rodar(sim) -> Array:
 		falha.call("visual mexeu na colisão (%d -> %d sólidos)" % [solidos_antes, m.solidos.size()])
 	if m.instancias.size() != instancias_antes:
 		falha.call("visual mexeu nas instâncias do layout")
-	# itens 1, 2, 3, 6 e 7: cenário vivo entrou sem mexer no jogo
+	# itens 1, 2, 3 e 6: cenário vivo entrou sem mexer no jogo, sem treco voando
 	var cv = m.cenario_vivo
 	if cv == null:
 		falha.call("cenário vivo não montou")

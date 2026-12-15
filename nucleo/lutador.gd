@@ -100,8 +100,11 @@ var slow := 0.0                # lento
 var cold := 0.0                # acúmulo de frio (vira congelado)
 var cold_t := 0.0              # tempo até o frio sumir
 var reveal_t := 0.0            # bateu ou apanhou: aparece mesmo dentro da moita
-var aion_forma := 0            # Aion: 0 Tecelão das Eras (mago), 1 Ponteiro do Ocaso (espada dourada)
+var aion_forma := 0            # Aion: 0 Tecelão das Eras (distância), 1 Ponteiro do Ocaso (corpo a corpo)
 var aion_areia := 0            # Aion: Areia acumulada da passiva Última Hora (0 até areia_max)
+var aion_marcador_x := 0.0     # Aion: relógio do Passo Anterior no chão, onde ele estava há 3 s
+var aion_marcador_y := 0.0     # Aion: o Shift volta exatamente para este ponto
+var aion_marcador_ativo := 0   # Aion: 1 = relógio visível no chão (0 = morto ou fora de partida)
 var aion_marcado_t := 0.0      # marcado pela Última Hora do Aion: tempo que a marca ainda dura
 
 # ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)

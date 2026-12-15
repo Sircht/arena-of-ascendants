@@ -1,5 +1,5 @@
 {
-  "explicacao": "Tela ESCOLHA SEU HERÓI (sala, 1v1, 3v3 e Caos em rede), nível LoL e Deadlock sem copiar arte: aliados à esquerda, grade de retratos com busca e filtro no centro, herói em destaque à direita com função, tags e habilidades, inimigos na ponta direita e CONFIRMAR grande embaixo. Posição e tamanho em pixels de tela 1920x1080. PNGs em assets/interface/selecao/. Textos em data/textos_selecao.json. Guia: assets/interface/selecao/COMO-TROCAR.md",
+  "explicacao": "Tela ESCOLHA SEU HERÓI redesenhada em 15/12/2026: painéis de equipe enxutos com altura pelo número de jogadores, grade maior no centro, herói grande ancorado no chão sem corte e sem flutuar, véu escuro forte para o fundo não brigar. Posição e tamanho em pixels de tela 1920x1080. PNGs em assets/interface/selecao/. Textos em data/textos_selecao.json.",
   "pasta": "res://assets/interface/selecao/",
   "fontes": {
     "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
@@ -87,21 +87,21 @@
   },
   "fundo": {
     "arquivo": "res://assets/interface/hub/fundo-hub.png",
-    "veu": "#040a24a6",
+    "veu": "#03081ae0",
     "visivel": true
   },
   "splash_heroi": {
-    "x": 1060,
-    "y": 150,
-    "largura": 620,
-    "altura": 700,
-    "opacidade": 0.5,
+    "x": 1080,
+    "y": 140,
+    "largura": 560,
+    "altura": 640,
+    "opacidade": 0.32,
     "visivel": true
   },
   "arte_heroi": {
-    "x": 1370,
-    "y": 790,
-    "altura_arte": 600,
+    "x": 1360,
+    "y": 782,
+    "altura_arte": 622,
     "visivel": true
   },
   "barra_topo": {
@@ -173,7 +173,7 @@
   "tempo_alerta_s": 10,
   "botao_confirmar": {
     "arquivo": "botao-confirmar.png",
-    "x": 560,
+    "x": 502,
     "y": 952,
     "largura": 400,
     "altura": 96,
@@ -245,9 +245,9 @@
     "visivel": true
   },
   "nome_heroi": {
-    "x": 1370,
-    "y": 806,
-    "tamanho": 80,
+    "x": 1360,
+    "y": 812,
+    "tamanho": 64,
     "fonte": "titulo",
     "cor": "ouro",
     "alinhar": "centro",
@@ -255,25 +255,25 @@
   },
   "faixa_funcao": {
     "arquivo": "faixa-funcao.png",
-    "x": 1120,
-    "y": 838,
+    "x": 1110,
+    "y": 844,
     "largura": 500,
     "altura": 52,
     "visivel": true
   },
   "texto_funcao": {
-    "x": 1370,
-    "y": 864,
-    "tamanho": 28,
+    "x": 1360,
+    "y": 870,
+    "tamanho": 29,
     "fonte": "negrito",
     "cor": "texto_botao",
     "alinhar": "centro",
     "visivel": true
   },
   "titulo_heroi": {
-    "x": 1370,
-    "y": 916,
-    "tamanho": 26,
+    "x": 1360,
+    "y": 924,
+    "tamanho": 27,
     "fonte": "texto",
     "cor": "texto_suave",
     "alinhar": "centro",
@@ -291,21 +291,21 @@
   "habilidades": {
     "x": 1116,
     "y": 964,
-    "raio": 33,
-    "espaco": 106,
+    "raio": 36,
+    "espaco": 108,
     "moldura": "moldura-habilidade.png",
     "moldura_ultimate": "moldura-habilidade-ultimate.png",
-    "tamanho_nome": 16,
-    "tamanho_tecla": 15,
+    "tamanho_nome": 18,
+    "tamanho_tecla": 17,
     "visivel": true
   },
   "frase_heroi": {
-    "x": 388,
-    "y": 776,
-    "tamanho": 25,
+    "x": 372,
+    "y": 798,
+    "tamanho": 26,
     "fonte": "texto",
     "cor": "texto_claro",
-    "largura": 628,
+    "largura": 660,
     "visivel": true
   },
   "faixa_herois": {
@@ -334,14 +334,14 @@
     "visivel": false
   },
   "grade": {
-    "x": 356,
-    "y": 296,
+    "x": 340,
+    "y": 300,
     "colunas": 4,
-    "largura_carta": 164,
-    "altura_carta": 196,
+    "largura_carta": 172,
+    "altura_carta": 208,
     "espaco_x": 12,
     "espaco_y": 14,
-    "tamanho_nome": 26,
+    "tamanho_nome": 28,
     "cadeado": "res://assets/interface/login/icone-cadeado.png",
     "visivel": true
   },
@@ -357,7 +357,7 @@
   "dica_teclas": {
     "x": 40,
     "y": 1044,
-    "tamanho": 19,
+    "tamanho": 20,
     "fonte": "texto",
     "cor": "texto_suave",
     "alinhar": "esquerda",
@@ -372,41 +372,41 @@
     "visivel": true
   },
   "busca": {
-    "x": 356,
+    "x": 340,
     "y": 168,
-    "largura": 692,
-    "altura": 54,
-    "tamanho": 26,
+    "largura": 724,
+    "altura": 56,
+    "tamanho": 27,
     "visivel": true
   },
   "filtros": {
-    "x": 356,
-    "y": 236,
-    "altura": 42,
+    "x": 340,
+    "y": 234,
+    "altura": 44,
     "espaco": 10,
-    "tamanho": 22,
+    "tamanho": 23,
     "visivel": true
   },
   "descricao_habilidade": {
-    "x": 388,
-    "y": 866,
-    "tamanho": 22,
+    "x": 372,
+    "y": 898,
+    "tamanho": 23,
     "fonte": "texto",
     "cor": "texto_suave",
-    "largura": 628,
+    "largura": 660,
     "visivel": true
   },
   "painel_inimigos": {
     "arquivo": "painel-equipe.png",
-    "x": 1688,
+    "x": 1696,
     "y": 168,
-    "largura": 208,
+    "largura": 200,
     "altura": 760,
     "esticar_meio": false,
     "visivel": true
   },
   "titulo_inimigos": {
-    "x": 1792,
+    "x": 1796,
     "y": 206,
     "tamanho": 30,
     "fonte": "titulo",
@@ -415,7 +415,7 @@
     "visivel": true
   },
   "cartao_inimigo": {
-    "x": 1704,
+    "x": 1708,
     "y": 232,
     "largura": 176,
     "altura": 118,
@@ -423,10 +423,10 @@
     "visivel": true
   },
   "info_centro": {
-    "x": 356,
-    "y": 724,
-    "largura": 692,
-    "altura": 204,
+    "x": 340,
+    "y": 744,
+    "largura": 724,
+    "altura": 184,
     "visivel": true
   }
 }

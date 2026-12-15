@@ -1,0 +1,106 @@
+{
+	"_leia": "Fila única dos avisos centrais (faixas grandes no meio da tela, mundo/fx.gd, função banner). Um aviso por vez: o próximo espera o atual sair, nada sobrepõe. Cada categoria tem prioridade (maior aparece antes na fila), duracao_s (tempo na tela; 0 usa a duração pedida por quem chamou) e espera_maxima_s (tempo máximo esperando na fila antes de ser descartado por velho; 0 nunca descarta). Aviso com prioridade maior ou igual a limiar_preempcao (fim de round e fim de partida) interrompe na hora um aviso menor que esteja na tela, e o interrompido volta para a fila e aparece depois, com o tempo que faltava. Quem classifica o aviso é o texto: textos = texto exato, trechos = pedaço contido no texto, regex = padrão do texto inteiro. Vale a categoria de maior prioridade que casar, texto exato ganha de trecho. ignorar_repetido = o mesmo texto não entra duas vezes enquanto estiver na tela ou na fila. maximo_na_fila = teto de avisos esperando; passando disso, cai o de menor prioridade (fim de round e de partida nunca caem). Para mudar a ordem ou o tempo de um aviso, mexa aqui, sem tocar no código.",
+	"categorias": {
+		"combate": {
+			"duracao_s": 0.9,
+			"espera_maxima_s": 1.5,
+			"prioridade": 50,
+			"trechos": [
+				"PRIMEIRO SANGUE",
+				"VINGANÇA",
+				"RICOCHETE",
+				"PARRY",
+				"ABATE",
+				"MASSACRE",
+				"ASSISTÊNCIA",
+				"COROA DERRUBADA",
+				"PERDEU A COROA",
+				"IMPECÁVEL",
+				"NO LIMITE",
+				"COMBO FINAL",
+				"BOA!",
+				"INSANO!",
+				"IMPARÁVEL",
+				"DIVINO",
+				"LENDÁRIO"
+			]
+		},
+		"comum": {
+			"duracao_s": 0,
+			"espera_maxima_s": 1.2,
+			"prioridade": 10,
+			"trechos": []
+		},
+		"evento": {
+			"duracao_s": 1.4,
+			"espera_maxima_s": 2.5,
+			"prioridade": 40,
+			"trechos": [
+				"EVENTO:",
+				"A ZONA VAI FECHAR",
+				"BAÚ",
+				"CORINGA:",
+				"COMBO SECRETO",
+				"USA A COROA"
+			]
+		},
+		"fim_partida": {
+			"duracao_s": 2.0,
+			"espera_maxima_s": 0,
+			"prioridade": 100,
+			"trechos": [
+				"FIM DE PARTIDA"
+			]
+		},
+		"fim_round": {
+			"duracao_s": 1.5,
+			"espera_maxima_s": 0,
+			"prioridade": 90,
+			"trechos": [
+				"VENCEU O ROUND",
+				"ROUND DO SEU TIME",
+				"ROUND PERDIDO",
+				"EMPATE",
+				"NINGUÉM SOBROU",
+				"K.O.!"
+			]
+		},
+		"inicio_round": {
+			"duracao_s": 0.9,
+			"espera_maxima_s": 3.0,
+			"prioridade": 70,
+			"textos": [
+				"3 X 3"
+			],
+			"trechos": [
+				"ROUND ",
+				"LUTE!",
+				"MODO CAOS",
+				"ROUNDS",
+				"SALA DE TREINO",
+				"DE VOLTA!"
+			]
+		},
+		"placar": {
+			"duracao_s": 1.0,
+			"espera_maxima_s": 4.0,
+			"prioridade": 80,
+			"regex": "^\\d+ [xX] \\d+$",
+			"trechos": [
+				"VOCÊ ESTÁ EM"
+			]
+		},
+		"queda": {
+			"duracao_s": 1.1,
+			"espera_maxima_s": 5.0,
+			"prioridade": 60,
+			"trechos": [
+				"VOCÊ CAIU",
+				"VOLTOU DA MORTE"
+			]
+		}
+	},
+	"ignorar_repetido": true,
+	"limiar_preempcao": 90,
+	"maximo_na_fila": 8
+}

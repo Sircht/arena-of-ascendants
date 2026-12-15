@@ -41,7 +41,7 @@ const DADOS := {
 		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]},
 	"ves": {"name": "Vesper", "classe": "Assassina", "titulo": "a Sem-Rosto", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
 		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]},
-	"aion": {"name": "Aion", "classe": "Cronomante", "titulo": "o Último Éon", "hp": 1000.0, "spd": 140.0, "q": 4.5, "e": 10.0, "s": 12.0,
+	"aion": {"name": "Aion", "classe": "Cronomante", "titulo": "o Último Éon", "hp": 1000.0, "spd": 140.0, "q": 4.5, "e": 10.0, "s": 10.0,
 		"keys": ["Ponteiro", "Corte do Segundo", "Bolha de Duração", "Fim das Eras", "Passo Anterior"]}
 }
 

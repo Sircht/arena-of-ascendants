@@ -212,6 +212,7 @@ static func r_danca(g, m) -> void:
 	var raio: float = S.get("raio", 90.0)
 	m.inv = sumir + 0.75
 	m.invis_t = sumir
+	g.sfx.play("ves_invisivel", -2.0, 0.7)
 	m.lock = sumir + 0.75
 	m.lmv = 0.0
 	g.spawn_ghost(m)
@@ -282,4 +283,5 @@ static func shift(g, m, a: float) -> void:
 	m.kx = 0.0
 	m.ky = 0.0
 	m.invis_t = S.get("invis_duracao", 1.5)
+	g.sfx.play("ves_invisivel", -2.0, 0.85)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
