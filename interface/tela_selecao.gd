@@ -225,8 +225,7 @@ func _equipe() -> void:
 		# adorno de nome (pacote beta) atrás do nome, deslocado para a direita da gema da arte
 		var nd := peca("nome_aliado")
 		var nome_o := o
-		if adorno_atras(str(j.get("adorno", "")), Rect2(base + (o + Vector2(float(nd.get("x", 160)) - 6, 10)) * k, Vector2(260, 58) * k)):
-			nome_o = o + Vector2(78, 2)
+		adorno_atras(str(j.get("adorno", "")), Rect2(base + (o + Vector2(float(nd.get("x", 160)) - 6, 14)) * k, Vector2(260, 46) * k))
 		texto_peca("nome_aliado", nome, Color.WHITE, nome_o)
 		var heroi := nome_heroi(cls).to_upper() if cls != "" else (tx("bot_escolhe") if bot else tx("sem_heroi"))
 		texto_peca("heroi_aliado", heroi, Color.WHITE, o)

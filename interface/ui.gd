@@ -311,8 +311,8 @@ static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: Str
 	brilho_gema(g, rects[0], Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
 
 
-## Adorno de nome atrás do nome: a placa azul com selo BETA. O nome vai desenhado depois, por
-## cima da placa (deslocado para a direita da gema, que fica na ponta esquerda da arte).
+## Adorno de nome atrás do nome: placa fina azul royal profundo, gema pequena na esquerda e
+## selo BETA na direita. O nome vai desenhado depois, centralizado no miolo vazio da placa.
 static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:
 	if id == "":
 		return

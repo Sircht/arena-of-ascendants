@@ -429,18 +429,18 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 	UI.avatar_moldura(g, str(eq.get("icone", "")), fav, Rect2(706, 14, 44, 44), str(eq.get("moldura", "")))
 	g.draw_rect(Rect2(690, 44, 26, 16), GOLD)
 	UI.text(g, str(lv[0]), Vector2(690, 57), 12, INK, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
-	# adorno de nome em versão discreta no chip: placa baixa atrás do nome, sem tapar a barra de
-	# XP (y 40), o nível nem a engrenagem. O nome anda para a direita da gema da arte.
-	var nome_x := 758.0
+	# adorno de nome no chip: placa fina e larga atrás do nome centralizado, sem tapar a
+	# barra de XP (y 40), o nível nem a engrenagem. Título vai embaixo, ao lado do XP.
 	if str(eq.get("adorno", "")) != "":
-		UI.adorno_atras(g, str(eq["adorno"]), Rect2(750, 6, 120, 30))
-		nome_x = 796.0
-	UI.text(g, g.acc_name, Vector2(nome_x, 29 if nome_x > 758.0 else 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 120.0, true)
+		UI.adorno_atras(g, str(eq["adorno"]), Rect2(752, 8, 194, 26))
+		UI.text(g, g.acc_name, Vector2(776, 26), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 146.0, true)
+	else:
+		UI.text(g, g.acc_name, Vector2(758, 32), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 188.0, true)
 	if g.is_adm:
 		g.draw_rect(Rect2(706, 62, 44, 14), Color(0.85, 0.25, 0.3))
 		UI.text(g, "ADM · F1", Vector2(706, 73), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 44.0)
 	if g.acc_title != "":
-		UI.text(g, "<%s>" % g.acc_title, Vector2(860, 32), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 90.0)
+		UI.text(g, "<%s>" % g.acc_title, Vector2(758, 58), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 188.0)
 	var xb := Rect2(758, 40, 188, 12)
 	var barra: Texture2D = g.ui_tex("res://assets/ui/barra_xp.png")
 	if barra != null:
@@ -636,11 +636,11 @@ static func draw_config(g, mp: Vector2) -> void:
 	var eq_cfg: Dictionary = p.get("equip", {})
 	UI.avatar_moldura(g, str(eq_cfg.get("icone", "")), fav_hero(g), Rect2(x0, y0 + 40, 60, 60), str(eq_cfg.get("moldura", "")))
 	var lv: Array = g.accounts.level_of(int(p.get("xp", 0))) if g.accounts != null else [1, 0, 1]
-	var nome_cfg_x := x0 + 72
 	if str(eq_cfg.get("adorno", "")) != "":
-		UI.adorno_atras(g, str(eq_cfg["adorno"]), Rect2(x0 + 68, y0 + 34, 180, 42))
-		nome_cfg_x = x0 + 116
-	UI.text(g, g.acc_name, Vector2(nome_cfg_x, y0 + 62 if nome_cfg_x > x0 + 72 else y0 + 60), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 250.0, true)
+		UI.adorno_atras(g, str(eq_cfg["adorno"]), Rect2(x0 + 68, y0 + 38, 196, 34))
+		UI.text(g, g.acc_name, Vector2(x0 + 92, y0 + 61), 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 148.0, true)
+	else:
+		UI.text(g, g.acc_name, Vector2(x0 + 72, y0 + 60), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 250.0, true)
 	UI.text(g, ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título", Vector2(x0 + 72, y0 + 78), 11, Color(0.95, 0.85, 0.5))
 	UI.text(g, "NÍVEL %d" % lv[0], Vector2(x0 + 72, y0 + 96), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var xb := Rect2(x0 + 140, y0 + 88, 280, 8)
@@ -718,11 +718,11 @@ static func draw_profile(g, mp: Vector2) -> void:
 	var eq_perfil: Dictionary = g.prof.get("equip", {})
 	UI.avatar_moldura(g, str(eq_perfil.get("icone", "")), fav, Rect2(36, 108, 64, 64), str(eq_perfil.get("moldura", "")))
 	var lv: Array = g.accounts.level_of(int(p.get("xp", 0)))
-	var nome_perfil_x := 112.0
 	if str(eq_perfil.get("adorno", "")) != "":
-		UI.adorno_atras(g, str(eq_perfil["adorno"]), Rect2(108, 106, 190, 48))
-		nome_perfil_x = 158.0
-	UI.text(g, g.acc_name, Vector2(nome_perfil_x, 134 if nome_perfil_x > 112.0 else 132), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+		UI.adorno_atras(g, str(eq_perfil["adorno"]), Rect2(108, 110, 210, 36))
+		UI.text(g, g.acc_name, Vector2(134, 134), 20, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 158.0, true)
+	else:
+		UI.text(g, g.acc_name, Vector2(112, 132), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 	var num_pioneiro := UICOL.numero_pioneiro(g)
 	var linha_titulo := ("<%s>" % g.acc_title) if g.acc_title != "" else "Sem título"
 	if num_pioneiro > 0:
