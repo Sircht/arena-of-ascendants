@@ -1,6 +1,6 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. versao e codinome editaveis aqui: o workflow monta o titulo Arena of Ascendants vX.Y.Z, Codinome (build-N) e as notas a partir de destaques, sem jargao de PR. A build e injetada na exportacao. Login mostra a versao daqui.",
-  "versao": "1.1.0",
+  "versao": "0.1.0-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
