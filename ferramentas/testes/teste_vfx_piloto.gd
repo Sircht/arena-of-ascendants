@@ -60,7 +60,7 @@ static func rodar(sim) -> Array:
 		"res://herois/skills_arc.gd": ["atlas_skill(\"arc_e\", t.x, t.y", "atlas_skill(\"arc_r\", t.x, t.y"],
 		"res://herois/skills_mag.gd": ["atlas_skill(\"mag_e\", t.x, t.y", "atlas_skill(\"mag_r\", t.x, t.y"],
 		"res://herois/skills_dk.gd": ["atlas_skill(\"dk_e\", t.x, t.y", "atlas_skill(\"dk_e\", m.mark_x, m.mark_y", "atlas_skill(\"dk_r\", t.x, t.y"],
-		"res://herois/skills_ves.gd": ["atlas_skill(\"ves_e\", melhor.x, melhor.y", "atlas_skill(\"ves_r\", alvo.x, alvo.y"],
+		"res://herois/skills_ves.gd": ["ves_marcado_t", "atlas_skill(\"ves_r\", alvo.x, alvo.y"],  # ves_e virou símbolo sobre a cabeça, sem atlas no chão
 		"res://herois/skills_brom.gd": ["atlas_skill(\"brom_q\", m.x + cos(m.f) * S.get(\"deslocamento\""],
 	}
 	for caminho_fonte in fontes_destino:

@@ -102,6 +102,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 		# matou o marcado: SHIFT pronto
 		m.cd["s"] = 0.0
 		m.set_meta("ves_alvo", null)
+		t.ves_marcado_t = 0.0
 		g.sfx.play("ves_marca_mata")
 		if m == g.P[0]:
 			g.fx.banner("SHIFT PRONTO", COL, 22, 0.8, 160.0)
@@ -187,16 +188,18 @@ static func e_marca(g, m) -> void:
 			melhor = t
 	if melhor == null:
 		return  # sem alvo nao nasce atlas (antes poluia na Vesper a cada aperto)
-	g.fx.atlas_skill("ves_e", melhor.x, melhor.y, m.f, m)  # atlas no alvo marcado, nao na Vesper
+	var anterior = meta(m, "ves_alvo")
+	if anterior != null and is_instance_valid(anterior) and anterior != melhor:
+		anterior.ves_marcado_t = 0.0   # trocou de alvo: símbolo sai da cabeça do antigo
 	m.cd["e"] = S.get("recarga", 10.0)
 	m.set_meta("ves_alvo", melhor)
 	m.set_meta("ves_marca_ate", g.gtime + float(S.get("duracao", 4.0)))
+	melhor.ves_marcado_t = float(S.get("duracao", 4.0))   # símbolo sobre a cabeça, segue a pessoa (snapshot)
 	m.lock = 0.12
 	m.lmv = 0.6
 	g.set_sp(m, quadros(m, 0), 0.12)
-	g.fx.anim("espiral_roxa", melhor.x, melhor.y - 30.0, 70.0, {"follow": melhor, "dy": -30.0, "fps": 16.0})
-	g.fx.ring(melhor.x, melhor.y + 12.0, 30.0, ROXO, 0.5, 4.0)
-	g.fx.burst(melhor.x, melhor.y - 50.0, ROXO, 10, 120.0, 0.4, 3.0)
+	# sem anel nem atlas no chão: a leitura é o símbolo sobre a cabeça (main.gd)
+	g.fx.burst(melhor.x, melhor.y - 70.0, ROXO, 10, 120.0, 0.4, 3.0)
 	g.sfx.play("ves_marca", -4.0, 1.0)
 
 

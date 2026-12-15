@@ -110,6 +110,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_sala_personalizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_avisos.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_marca_vesper.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -514,8 +515,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-13":
-		problems.append("Rede: VERSION deveria ser aoa-lan-13 (Aion: aion_marcador_x/y/ativo no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-14":
+		problems.append("Rede: VERSION deveria ser aoa-lan-14 (Vesper: ves_marcado_t no snapshot)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
