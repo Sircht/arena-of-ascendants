@@ -2,12 +2,19 @@ extends RefCounted
 # Placar (segure TAB), barra superior do 3x3 e feed de abates.
 
 const UI := preload("res://interface/ui.gd")
+const SALA := preload("res://rede/sala_personalizada.gd")   # cor de cada equipe
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
 const RED := Color(1.0, 0.38, 0.35)
+const SALA := preload("res://rede/sala_personalizada.gd")
 
 
 static func team_color(g, team: int) -> Color:
+	if g.mode == "ffa":
+		return SALA.cor_equipe(team)   # placar e feed na cor da equipe
+	# cor escolhida na sala vale no placar também (cores_sim vem do anfitrião)
+	if g.net != null and g.net.in_match and g.ffa_duplas and g.net.sala_cfg.has("cores_sim"):
+		return SALA.cor_time({"cores_time": g.net.sala_cfg["cores_sim"]}, clampi(team, 0, 1))
 	return BLUE if team == g.P[0].team else RED
 
 
@@ -42,8 +49,10 @@ static func _chip_topo(g, m, x: float, espelhado: bool, cor: Color, rotulo := ""
 
 
 static func _centro_topo(g, titulo: String, detalhe: String, resta: int) -> void:
-	UI.text(g, titulo, Vector2(430, 25), 19, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 100.0, true)
-	UI.text(g, detalhe, Vector2(430, 40), 10, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 100.0, true)
+	# largura folgada para placar de várias cores, ex.: 420 x 380 x 510
+	var fonte := 19 if titulo.length() <= 11 else 15
+	UI.text(g, titulo, Vector2(350, 25), fonte, Color(1.0, 0.55, 0.72) if resta <= 15 else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 260.0, true)
+	UI.text(g, detalhe, Vector2(350, 40), 10, Color(1, 1, 1, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 260.0, true)
 
 
 static func top_3x3(g) -> void:
@@ -67,7 +76,7 @@ static func top_ffa(g) -> void:
 		var espelhado := i >= 3
 		var j := i - 3 if espelhado else i
 		var x := 10.0 + j * 112.0 if not espelhado else 622.0 + j * 112.0
-		var cor: Color = UI.CLS_COL.get(m.cls, GOLD)
+		var cor: Color = SALA.cor_equipe(m.team)
 		_chip_topo(g, m, x, espelhado, cor, "#%d  %d" % [i + 1, g.ffa_pts(m)])
 		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 90.0 if espelhado else x + 14.0, 5.0))
@@ -87,7 +96,7 @@ static func board_ffa(g) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
 	g.draw_rect(panel, Color(0.04, 0.045, 0.08, 0.95))
 	g.draw_rect(panel, GOLD, false, 2.0)
-	UI.text(g, ("PLACAR  -  %s PONTOS · META %d" % [g.placar_pontos_texto(), g.meta_pontos_partida]) if g.ffa_duplas else "PLACAR  -  TODOS CONTRA TODOS", Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
+	UI.text(g, "PLACAR  -  %s  ·  %s PONTOS · META %d" % [g.ffa_rotulo_formato(), g.placar_pontos_texto(), g.meta_pontos_partida], Vector2(panel.position.x, panel.position.y + 30), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	var order: Array = g.P.duplicate()
 	order.sort_custom(func(a, b): return g.ffa_better(a, b))
 	var rh := minf(42.0, 430.0 / maxf(1.0, order.size()))
@@ -105,12 +114,11 @@ static func board_ffa(g) -> void:
 		if me:
 			g.draw_rect(row, GOLD, false, 1.5)
 		var mid := y + rh * 0.5
-		if g.ffa_duplas:
-			g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), team_color(g, m.team))   # azul = sua dupla
+		g.draw_rect(Rect2(row.position, Vector2(5, row.size.y)), team_color(g, m.team))   # faixa na cor da equipe
 		UI.text(g, "%dº" % (g.ffa_rank(m) if g.ffa_duplas else i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
-		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
+		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, team_color(g, m.team).lerp(Color.WHITE, 0.3), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
 		var vals := {"PTS": str(g.pontos_do_time(m.team)), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
 		for k in hdr:
 			UI.text(g, vals[k], Vector2(panel.position.x + hdr[k] - 30, mid + 6), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
@@ -274,7 +282,9 @@ static func podio_ffa(g) -> void:
 	var me = g.P[0]
 	var rk: int = g.ffa_rank(me)
 	UI.title(g, "FIM DE PARTIDA", Vector2(0, 58), 36, Color(CREAM, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-	var sub := ("SUA DUPLA VENCEU!" if g.ffa_duplas else "VOCÊ VENCEU!") if rk == 1 else ("SUA DUPLA FICOU EM %dº DE %d" if g.ffa_duplas else "VOCÊ FICOU EM %dº DE %d") % [rk, g.ffa_times()]
+	var rotulo: String = g.ffa_rotulo_formato()
+	var quem := "VOCÊ" if rotulo == "TODOS CONTRA TODOS" else ("SUA DUPLA" if rotulo == "DUPLAS" else "SUA EQUIPE")
+	var sub := ("%s VENCEU!" % quem) if rk == 1 else ("%s FICOU EM %dº DE %d" % [quem, rk, g.ffa_times()])
 	UI.text(g, sub, Vector2(0, 82), 16, Color(GOLD if rk <= 3 else TEAL, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	# pódio: 2º à esquerda, 1º no meio, 3º à direita
 	var lugares := [[1, 220.0, 84.0], [0, 400.0, 120.0], [2, 580.0, 60.0]]   # [posição no ranking, x, altura do degrau]

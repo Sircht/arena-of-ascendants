@@ -26,6 +26,7 @@ const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const BUFFS_3D := preload("res://arena3d/buffs_3d.gd")   # buffs do mapa em malha 3D (data/buffs_3d.json)
 const METEORO_3D := preload("res://arena3d/meteoro_3d.gd")   # meteoro do evento em 3D (data/meteoro_3d.json)
 const BAU_3D := preload("res://arena3d/bau_3d.gd")       # baú de cartas em malha 3D (data/bau_3d.json)
+const SELO_ARCANO := preload("res://arena3d/selo_arcano.gd")   # selo procedural do Aion (data/selo_arcano.json)
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -59,6 +60,8 @@ var _raio_visao := -1.0
 var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
+var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
+var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var gelo_pool: Array = []
 var _tex := {}
 # heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
@@ -101,6 +104,7 @@ var _vfx_piloto
 var buffs3d   # arena3d/buffs_3d.gd
 var meteoro3d   # arena3d/meteoro_3d.gd
 var bau3d     # arena3d/bau_3d.gd
+var selo_arcano   # arena3d/selo_arcano.gd
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -218,6 +222,7 @@ func _carregar_ascensao() -> void:
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
+	sim.obstacles_tiro = mapa.retangulos_tiro(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
 	if mapa.has_method("spawns_de_time"):
 		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
@@ -242,6 +247,9 @@ func _carregar_ascensao() -> void:
 	bau3d.name = "Bau3D"
 	add_child(bau3d)
 	bau3d.preparar(_mundo, sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
+	selo_arcano = SELO_ARCANO.new()
+	selo_arcano.name = "SeloArcano"
+	add_child(selo_arcano)
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -514,6 +522,13 @@ func _metros(m) -> Vector2:
 # (não miram através de parede). Apanhar/bater revela por reveal_t (combate.gd),
 # Parede alta corta sempre, mesmo de perto: atrás dela o inimigo some inteiro.
 func _time_enxerga(time: int, o) -> bool:
+	if o.lyra_marca_t > 0.0 and o.lyra_marca_time == time and o.invis_t <= 0.0:
+		return true
+	for tr in sim.traps:
+		if tr["o"].team == time and float(tr["t"]) > float(tr.get("arm", 0.6)) \
+				and Vector2(o.x, o.y).distance_to(Vector2(float(tr["x"]), float(tr["y"]))) \
+				< float(tr.get("visao_raio", 0.0)):
+			return true
 	var alvo := _metros(o)
 	var raio := raio_visao_m()
 	for a in sim.P:
@@ -530,6 +545,16 @@ func _time_enxerga(time: int, o) -> bool:
 
 var _fog_img: Image
 var _fog_tex: ImageTexture
+
+
+# Fade da borda da visão, leitura tipo BAPBAP: 0 bem dentro do raio, 1 bem
+# fora, degradê suave de fade_m metros centrado no raio, sem círculo duro
+# desenhado. É só visual: quem enxerga quem continua no raio seco do
+# balance.json. Parede não entra aqui, atrás dela a força é 1 direto, corte
+# nítido seguindo o contorno. Número em data/visao.json fade_borda_m.
+static func forca_fog(distancia: float, raio: float, fade_m: float) -> float:
+	var metade := maxf(0.1, fade_m) * 0.5
+	return smoothstep(raio - metade, raio + metade, distancia)
 
 
 func _criar_fog() -> void:
@@ -623,27 +648,58 @@ func _passo_fog() -> void:
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
 			olhos.append(_metros(a))
+	# armadilha da Lyra e sensor local: olho extra no ponto dela, raio menor
+	var olhos_sensor: Array = []
+	for tr in sim.traps:
+		if tr["o"].team == time and float(tr["t"]) > float(tr.get("arm", 0.6)):
+			olhos_sensor.append([Vector2((float(tr["x"]) - CENTRO.x) / PPM,
+				(float(tr["y"]) - CENTRO.y) / PPM),
+				float(tr.get("visao_raio", 170.0)) / PPM])
 	var raio := raio_visao_m()
 	var alfa_nunca := _vis_num("alfa_nunca", ALFA_NUNCA)
 	var alfa_explorado := _vis_num("alfa_explorado", ALFA_EXPLORADO)
+	var fade_m := _vis_num("fade_borda_m", 5.0)
+	var alcance := raio + fade_m * 0.5   # o degradê passa um pouco do raio, só visual
 	# tudo começa fora de visão; só a caixa em volta de cada olho testa linha de
 	# visão (célula menor sem custo de varrer o mapa inteiro 10x por segundo)
 	for i in range(_fog_cols * _fog_lins):
 		_fog_alvo[i] = alfa_explorado if _fog_visto[i] else alfa_nunca
 	for olho_v in olhos:
 		var olho: Vector2 = olho_v
-		var c0 := clampi(int(floor((olho.x - raio + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var c1 := clampi(int(floor((olho.x + raio + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var l0 := clampi(int(floor((olho.y - raio + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		var l1 := clampi(int(floor((olho.y + raio + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		var c0 := clampi(int(floor((olho.x - alcance + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var c1 := clampi(int(floor((olho.x + alcance + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var l0 := clampi(int(floor((olho.y - alcance + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		var l1 := clampi(int(floor((olho.y + alcance + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
 		for l in range(l0, l1 + 1):
 			for c in range(c0, c1 + 1):
 				var i := l * _fog_cols + c
 				if float(_fog_alvo[i]) == 0.0:
 					continue
 				var centro := _centro_celula(c, l)
-				if olho.distance_to(centro) <= raio and (mapa.linha_visao_livre(olho, centro) \
-						or (_tem_mirante and mapa.revela_mirante(olho, centro))):
+				var d := olho.distance_to(centro)
+				if d > alcance:
+					continue
+				# parede corta seco: sem linha livre, força cheia mesmo colado nela.
+				# Com linha livre, a força é o degradê da distância, sem círculo duro.
+				if mapa.linha_visao_livre(olho, centro) \
+						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
+					if d <= raio:
+						_fog_visto[i] = true
+					var base := alfa_explorado if _fog_visto[i] else alfa_nunca
+					_fog_alvo[i] = minf(float(_fog_alvo[i]), base * forca_fog(d, raio, fade_m))
+	for sensor in olhos_sensor:
+		var olho_s: Vector2 = sensor[0]
+		var raio_s: float = sensor[1]
+		var sc0 := clampi(int(floor((olho_s.x - raio_s + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var sc1 := clampi(int(floor((olho_s.x + raio_s + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
+		var sl0 := clampi(int(floor((olho_s.y - raio_s + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		var sl1 := clampi(int(floor((olho_s.y + raio_s + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
+		for l in range(sl0, sl1 + 1):
+			for c in range(sc0, sc1 + 1):
+				var i := l * _fog_cols + c
+				if float(_fog_alvo[i]) == 0.0:
+					continue
+				if olho_s.distance_to(_centro_celula(c, l)) <= raio_s:
 					_fog_visto[i] = true
 					_fog_alvo[i] = 0.0
 	if trocou_time:
@@ -1069,7 +1125,8 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	var contorno: Sprite3D = corpo.get_node("Contorno")
 	contorno.visible = not usa_3d
 	if usa_3d:
-		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+		var recuo_m := Vector3(-cos(m.recuo_f), 0, -sin(m.recuo_f)) * (0.30 * clampf(m.recuo_t / 0.14, 0.0, 1.0))
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0) + recuo_m
 		modelo.sincronizar(m, sim, dt)
 		var anel3: MeshInstance3D = corpo.get_child(2)
 		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
@@ -1081,12 +1138,13 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		sp.texture = tex
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
 		sp.pixel_size = altura_sprite(inclinacao_atual()) / sim.sprite_ref(m.cls, nome)   # casa com o achatamento do 3D
-		sp.flip_h = cos(m.f) < 0.0
+		sp.flip_h = cos(m.corpo_f if m.cls == "arc" else m.f) < 0.0
 		contorno.texture = tex
 		contorno.offset = sp.offset
 		contorno.pixel_size = sp.pixel_size * 1.045
 		contorno.flip_h = sp.flip_h
-	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+	var recuo_m := Vector3(-cos(m.recuo_f), 0, -sin(m.recuo_f)) * (0.30 * clampf(m.recuo_t / 0.14, 0.0, 1.0))
+	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0) + recuo_m
 	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
 	if m.frz > 0.0:
 		mod = Color(0.7, 0.9, 1.0, 1.0)
@@ -1191,6 +1249,8 @@ func _process(dt: float) -> void:
 		sim.transform = Transform2D.IDENTITY
 		for corpo in corpos:
 			corpo.visible = false
+		for holo in hologramas_aion:
+			holo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
 		if buffs3d != null:
@@ -1199,6 +1259,8 @@ func _process(dt: float) -> void:
 			meteoro3d.visible = false
 		if bau3d != null:
 			bau3d.visible = false
+		if selo_arcano != null:
+			selo_arcano.esconder()
 		return
 	_garantir_loot()
 	if buffs3d != null:
@@ -1209,6 +1271,8 @@ func _process(dt: float) -> void:
 		meteoro3d.atualizar(sim, dt)
 	if bau3d != null:
 		bau3d.atualizar(sim, dt)
+	if selo_arcano != null:
+		selo_arcano.atualizar(sim, _mundo)
 	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
@@ -1218,6 +1282,7 @@ func _process(dt: float) -> void:
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+	_sincronizar_hologramas_aion(dt)
 	_sincronizar_gelo()
 	_drenar_vfx_piloto()
 	if juice != null:
@@ -1269,3 +1334,74 @@ func _drenar_vfx_piloto() -> void:
 					juice.fumaca(pos, clampf(raio_m / 1.5, 0.6, 2.0))
 			"atlas":
 				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))
+
+
+# Clone do Passo Anterior do Aion: o MODELO do personagem (mesmo GLB animado do
+# corpo real) transformado em holograma translúcido ciano com scanlines, repetindo
+# movimento, ataque e forma de segundos atrás. Substitui o cone/polígono 2D que o
+# Christopher reprovou no print de 15/12/2026. Números em data/holograma_aion.json,
+# shader em shaders/holograma_aion.gdshader, material em heroi_visual_3d.gd.
+# Regra de visibilidade igual à antiga: aliado sempre vê, inimigo só se enxergar
+# o Aion de verdade (moita e névoa escondem o clone junto, sem revelar destino).
+func _sincronizar_hologramas_aion(dt: float) -> void:
+	while hologramas_aion.size() < sim.P.size():
+		hologramas_aion.append(_criar_holograma_aion())
+	for i in range(hologramas_aion.size()):
+		var holo: Node3D = hologramas_aion[i]
+		if i >= sim.P.size():
+			holo.visible = false
+			continue
+		var m = sim.P[i]
+		var mostrar: bool = herois_3d and m.cls == "aion" and m.aion_marcador_ativo > 0 \
+			and m.hp > 0.0 and (m.team == sim.visao_time() or sim.seen_by(sim.visao_time(), m))
+		holo.visible = mostrar
+		if not mostrar:
+			continue
+		var modelo = holo.get_node("Modelo3D")
+		if not modelo.configurar("aion"):
+			holo.visible = false
+			continue
+		if not modelo.holograma:
+			if _holo_cfg.is_empty() and FileAccess.file_exists("res://data/holograma_aion.json"):
+				var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/holograma_aion.json"))
+				_holo_cfg = d if d is Dictionary else {}
+			modelo.virar_holograma(_holo_cfg)
+		var destino := _mundo(m.aion_marcador_x, m.aion_marcador_y)
+		var velocidade_px := 0.0
+		if holo.has_meta("pos_ant") and dt > 0.0:
+			velocidade_px = (destino - (holo.get_meta("pos_ant") as Vector3)).length() * PPM / dt
+			if velocidade_px > 900.0:
+				velocidade_px = 0.0   # teleporte do Shift ou round novo: não é corrida
+		holo.set_meta("pos_ant", destino)
+		holo.position = destino
+		holo.scale = Vector3.ONE * escala_heroi()
+		modelo.sincronizar_holograma(int(m.aion_marcador_forma), int(m.aion_marcador_atacando),
+			float(m.aion_marcador_f), velocidade_px, dt)
+
+
+func _criar_holograma_aion() -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "HologramaAion"
+	raiz.visible = false
+	var modelo := HeroiVisual3D.new()
+	modelo.name = "Modelo3D"
+	raiz.add_child(modelo)
+	# anel fino no chão marcando o destino do Shift, sem cone e sem relógio desenhado
+	var anel := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.56
+	tor.outer_radius = 0.62
+	anel.mesh = tor
+	anel.scale = Vector3(1, 0.06, 1)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(0.35, 0.9, 1.0, 0.55)
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	anel.material_override = mat
+	anel.position = Vector3(0, 0.06, 0)
+	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(anel)
+	add_child(raiz)
+	return raiz

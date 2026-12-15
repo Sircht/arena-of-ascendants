@@ -16,6 +16,8 @@ extends "res://interface/tela_modular.gd"
 const ARQ_LAYOUT := "res://data/selecao_layout.json"
 const ARQ_TEXTOS := "res://data/textos_selecao.json"
 const UI := preload("res://interface/ui.gd")
+const UIS := preload("res://interface/ui_select.gd")   # cortar_texto/linhas_texto do painel COMO JOGAR
+const SPL := preload("res://interface/splash.gd")      # padronização da arte (artes_destaque)
 const SK_ORDEM := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]]
 
 var olhando := ""          # herói que ESTE jogador está vendo no destaque (segue o anfitrião)
@@ -472,6 +474,8 @@ func _grade() -> void:
 
 
 ## Embaixo da grade: como jogar o herói do destaque e a descrição da habilidade vista.
+## O texto empilha medido e corta com reticências (números em info_centro do layout):
+## frase ou descrição longa, como as do Aion, nunca sobrepõe a linha de baixo.
 func _info_centro() -> void:
 	var cls := olhando
 	if not visivel("info_centro") or not jogavel(cls):
@@ -481,26 +485,38 @@ func _info_centro() -> void:
 	painel(r, Color(cor("ouro_forte"), 0.4))
 	var bd: Dictionary = g.BAL.get(cls, {})
 	var en := idioma() == "en"
-	texto(tx("como_jogar"), r.position + Vector2(32, 30) * k, 24.0, cor("ouro"), "titulo")
-	var frase := str(bd.get("frase", ""))
+	var margem := float(d.get("margem_x", 32)) * k
+	var largura := r.size.x - margem * 2.0
+	var x := r.position.x + margem
+	var titulo_tam := float(d.get("titulo_tamanho", 24))
+	var y := r.position.y + (12.0 + titulo_tam * 0.8) * k
+	texto(tx("como_jogar"), Vector2(x, y), titulo_tam, cor("ouro"), "titulo")
+	var fd := peca("frase_heroi")
+	var f := fonte(str(fd.get("fonte", "texto")))
+	var fs := maxi(6, int(float(fd.get("tamanho", 25)) * k))
+	var frase := UIS.cortar_texto(f, IDIOMA.t(str(bd.get("frase", ""))) if en else str(bd.get("frase", "")),
+		largura, fs, int(d.get("frase_max_linhas", 2)))
+	y += f.get_height(fs) * 0.95
 	if frase != "":
-		var fd := peca("frase_heroi")
-		var f := fonte(str(fd.get("fonte", "texto")))
-		var fs := maxi(6, int(float(fd.get("tamanho", 25)) * k))
-		draw_multiline_string(f, ponto(fd) + Vector2(0, fs * 0.4), IDIOMA.t(frase) if en else frase,
-			HORIZONTAL_ALIGNMENT_LEFT, float(fd.get("largura", 628)) * k, fs, 2, cor(str(fd.get("cor", "texto_claro"))))
+		draw_multiline_string(f, Vector2(x, y), frase, HORIZONTAL_ALIGNMENT_LEFT, largura, fs, -1,
+			cor(str(fd.get("cor", "texto_claro"))))
+		y += f.get_height(fs) * float(UIS.linhas_texto(f, frase, largura, fs) - 1)
 	var it: Array = SK_ORDEM[clampi(skill_vista, 0, SK_ORDEM.size() - 1)]
 	var sk: Dictionary = bd.get("skills", {}).get(it[0], {})
 	var nome_sk := str(sk.get("nome", ""))
+	var skill_tam := float(d.get("skill_tamanho", 24))
+	y += float(d.get("espaco_antes_skill", 16)) * k + f.get_height(maxi(6, int(skill_tam * k))) * 0.85
 	texto("%s · %s" % [str(it[2]), (IDIOMA.t(nome_sk) if en else nome_sk).to_upper()],
-		r.position + Vector2(32, 126) * k, 24.0, cor("ciano"), "negrito")
-	var desc := str(sk.get("desc", ""))
+		Vector2(x, y), skill_tam, cor("ciano"), "negrito")
+	var dd := peca("descricao_habilidade")
+	var f2 := fonte(str(dd.get("fonte", "texto")))
+	var fs2 := maxi(6, int(float(dd.get("tamanho", 22)) * k))
+	var desc := UIS.cortar_texto(f2, IDIOMA.t(str(sk.get("desc", ""))) if en else str(sk.get("desc", "")),
+		largura, fs2, int(d.get("desc_max_linhas", 2)))
+	y += f2.get_height(fs2) * 0.95
 	if desc != "":
-		var dd := peca("descricao_habilidade")
-		var f2 := fonte(str(dd.get("fonte", "texto")))
-		var fs2 := maxi(6, int(float(dd.get("tamanho", 22)) * k))
-		draw_multiline_string(f2, ponto(dd) + Vector2(0, fs2 * 0.4), IDIOMA.t(desc) if en else desc,
-			HORIZONTAL_ALIGNMENT_LEFT, float(dd.get("largura", 628)) * k, fs2, 3, cor(str(dd.get("cor", "texto_suave"))))
+		draw_multiline_string(f2, Vector2(x, y), desc, HORIZONTAL_ALIGNMENT_LEFT, largura, fs2, -1,
+			cor(str(dd.get("cor", "texto_suave"))))
 
 
 ## Destaque à direita: splash atrás, arte grande, nome enorme, função e tags, habilidades.
@@ -520,9 +536,16 @@ func _destaque() -> void:
 	if visivel("arte_heroi"):
 		var d := peca("arte_heroi")
 		var art := arte_heroi(cls)
+		# padronização por herói (artes_destaque): escala, descida de quem flutua, brilho, contorno
+		var pad := SPL.arte_padrao(cls)
+		var h := float(d.get("altura_arte", 640)) * k * float(pad.get("escala", 1.0))
 		# herói ancorado no chão, sem flutuar e sem cortar o pé
-		var pe := ponto(d) + Vector2((1.0 - ease) * 80.0 * k, 0.0)
-		var h := float(d.get("altura_arte", 640)) * k
+		var pe := ponto(d) + Vector2((1.0 - ease) * 80.0 * k, h * float(pad.get("desloca_y_fracao", 0.0)))
+		# quem não tem splash (Aion) ganha painel atrás, para o corpo fino não sumir no fundo
+		if not ResourceLoader.exists("res://assets/%s/splash_rework.jpg" % cls):
+			var fundo := Rect2(pe.x - h * 0.38, pe.y - h * 1.02, h * 0.76, h * 1.02)
+			draw_rect(fundo, Color(0.016, 0.045, 0.14, float(pad.get("fundo_sem_splash", 0.72)) * ease))
+			draw_rect(fundo, Color(cor("ouro_forte"), 0.55 * ease), false, maxf(1.0, 2.0 * k))
 		for i in 5:
 			draw_circle(pe - Vector2(0, h * 0.5), h * (0.42 - i * 0.06), Color(col.r, col.g, col.b, 0.035 + i * 0.012))
 		draw_set_transform(pe + Vector2(0, -h * 0.02), 0.0, Vector2(1.0, 0.18))
@@ -531,7 +554,15 @@ func _destaque() -> void:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		if art != null:
 			var w := h * art.get_width() / float(art.get_height())
-			draw_texture_rect(art, Rect2(pe.x - w * 0.5, pe.y - h, w, h), false, Color(1, 1, 1, ease))
+			var rect := Rect2(pe.x - w * 0.5, pe.y - h, w, h)
+			var contorno := float(pad.get("contorno", 0.0)) * ease
+			if contorno > 0.01:
+				var passo := maxf(1.5, h * 0.008)
+				for desloc in [Vector2(-passo, 0), Vector2(passo, 0), Vector2(0, -passo), Vector2(0, passo)]:
+					draw_texture_rect(art, Rect2(rect.position + desloc, rect.size), false,
+						Color(0.01, 0.02, 0.06, contorno))
+			var brilho := float(pad.get("brilho", 1.0))
+			draw_texture_rect(art, rect, false, Color(brilho, brilho, brilho, ease))
 	var bd: Dictionary = g.BAL.get(cls, {})
 	var en := idioma() == "en"
 	texto_peca("nome_heroi", nome_heroi(cls).to_upper(), Color(1, 1, 1, ease), Vector2((1.0 - ease) * 40.0, 0))

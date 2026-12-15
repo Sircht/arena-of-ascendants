@@ -477,7 +477,7 @@ func _montar_rodape() -> void:
 	add_child(esq)
 	esq.add_child(Tema.rotulo(T("edicao"), 14, Tema.fonte_forte, Tema.cor("texto_fraco")))
 	_seletor_edicao = OptionButton.new()
-	_seletor_edicao.custom_minimum_size = Vector2(250, 38)
+	_seletor_edicao.custom_minimum_size = Vector2(340, 38)
 	_seletor_edicao.clip_text = true
 	_seletor_edicao.item_selected.connect(_ao_trocar_edicao)
 	esq.add_child(_seletor_edicao)
@@ -732,7 +732,9 @@ func _verificar() -> void:
 func _buscar_release() -> Dictionary:
 	var repo := str(Config.valor(cfg, "github.repositorio", ""))
 	var api := str(Config.valor(cfg, "github.api", "https://api.github.com"))
-	var tag := str(Config.valor(cfg, "github.tag_atualizacao", ""))
+	var tag := str(Config.valor(cfg, "github.tag_atualizacao", "atualizacao"))
+	if tag == "":
+		tag = "atualizacao"  # config antiga vazia não pode desligar o canal interno
 	if tag != "":
 		var r: Dictionary = await rede.release_por_tag(repo, tag, api)
 		if r["ok"] and r["dados"] is Dictionary:
@@ -747,7 +749,21 @@ func _buscar_release() -> Dictionary:
 	return await rede.release_mais_nova(repo, api)
 
 
+## Edição fantasma (salva de config antiga ou asset que a build não publica) cai
+## para a padrão se o zip dela estiver na release, em vez de travar na instalada.
+func _fallback_edicao() -> void:
+	if release.is_empty():
+		return
+	if not Versoes.asset(release, _asset_da_edicao(edicao)).is_empty():
+		return
+	if not Versoes.asset(release, _asset_da_edicao("padrao")).is_empty():
+		edicao = "padrao"
+		prefs.gravar("edicao", "")
+		_preencher_edicoes()
+
+
 func _decidir_estado(erro_rede := "") -> void:
+	_fallback_edicao()
 	var instalado := Instalacao.instalado(pasta, cfg)
 	if not online:
 		if instalado:

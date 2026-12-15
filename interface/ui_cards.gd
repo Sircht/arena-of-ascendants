@@ -1,6 +1,6 @@
 extends RefCounted
 # Escolha de carta do MODO CAOS: no começo de cada round aparecem 3 cartas (4 para o último colocado).
-# Clique numa carta (ou 1, 2, 3, 4). R sorteia de novo (poucas vezes por partida). O jogo fica parado enquanto isso.
+# Clique numa carta (ou 1, 2, 3, 4). R sorteia de novo, 2 vezes por round (data/cartas.json). O jogo fica parado enquanto isso.
 # Visual no estilo da tela de heróis (Santuário: creme, turquesa, dourado; Oswald nos títulos, Barlow no texto).
 # Só desenha: as regras ficam em nucleo/cartas.gd e os números/textos em data/cartas.json.
 
@@ -66,7 +66,7 @@ static func card_rect(g, i: int) -> Rect2:
 
 
 static func reroll_rect() -> Rect2:
-	return Rect2(380, 454, 200, 32)
+	return Rect2(340, 454, 280, 32)
 
 
 static func click(g, mp: Vector2) -> void:
@@ -513,7 +513,7 @@ static func draw(g) -> void:
 	var cd: Array = CARTAS.combos_descobertos(g)
 	if int(cd[1]) > 0:
 		UI.text(g, "✦ COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
-	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo (2 por round)   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
 
 
@@ -783,7 +783,15 @@ static func _reroll(g, mp: Vector2) -> void:
 	outline(g, shape, GOLD if ok else Color(0.3, 0.38, 0.4), 1.5)
 	var tc := INK if hv else (CREAM if ok else Color(0.45, 0.52, 0.55))
 	UI.title(g, "SORTEAR DE NOVO", Vector2(rr.position.x + 16, rr.position.y + 22), 14, tc, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-	UI.text(g, "R  ·  x%d" % g.card_rolls, Vector2(rr.position.x, rr.position.y + 21), 12, tc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 18.0)
+	# contador de rerolls do round: bolinhas cheias são os que ainda restam
+	var maximo: int = maxi(g.card_rolls_max, g.card_rolls)
+	for i in range(mini(maximo, 5)):
+		var centro := Vector2(rr.position.x + 168.0 + i * 16.0, rr.position.y + 16.0)
+		if i < g.card_rolls:
+			g.draw_circle(centro, 5.0, tc)
+		else:
+			g.draw_arc(centro, 5.0, 0.0, TAU, 20, tc, 1.5)
+	UI.text(g, "R  ·  %d/%d" % [g.card_rolls, maximo], Vector2(rr.position.x, rr.position.y + 21), 12, tc, HORIZONTAL_ALIGNMENT_RIGHT, rr.size.x - 18.0)
 
 
 # painel "SUA BUILD": as cartas que você já tem

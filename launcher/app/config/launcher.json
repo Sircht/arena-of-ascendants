@@ -12,18 +12,17 @@
 	},
 
 	"github": {
-		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. O launcher busca jogo, manifesto e a si mesmo na Release pública mais nova. A pré-release interna de tag fixa (tag_atualizacao) fica vazia enquanto o workflow não a publicar: preenchida sem existir, ela só gastava uma chamada de API com 404 a cada abertura. reverificar_segundos: de quanto em quanto tempo ele procura build nova com a janela aberta.",
+		"_ajuda": "O jogador baixa só o ArenaOfAscendants-Setup.exe da Release pública mais nova. A pré-release interna de tag fixa atualizacao é o canal do launcher: dela vêm zip do jogo, manifesto e auto-atualização. A Release pública só tem o instalador, então sem este canal o launcher não acha o zip e mostra edição indisponível. reverificar_segundos: de quanto em quanto tempo ele procura build nova com a janela aberta.",
 		"repositorio": "Sircht/arena-of-ascendants",
 		"api": "https://api.github.com",
-		"tag_atualizacao": "",
+		"tag_atualizacao": "atualizacao",
 		"reverificar_segundos": 300,
 		"asset_atualizacao": "atualizacao.json",
 		"asset_manifesto": "manifesto.json"
 	},
 
 	"edicoes": [
-		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip" },
-		{ "id": "completo", "nome": { "pt": "Edição completa (packs licenciados)", "en": "Complete edition (licensed packs)" }, "asset": "ArenaOfAscendants-windows-completo.zip" }
+		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip" }
 	],
 
 	"instalacao": {

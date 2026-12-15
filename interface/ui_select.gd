@@ -38,15 +38,28 @@ static func diff_rect(i: int) -> Rect2:
 static func logout_rect() -> Rect2:
 	return Rect2(14.0, 552.0, 140.0, 34.0)
 
+# números desta tela em data/selecao_layout.json -> selecao_solo (grade, painel, destaque)
+static var _solo := {}
+static func solo() -> Dictionary:
+	if _solo.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/selecao_layout.json"))
+		_solo = d.get("selecao_solo", {}) if d is Dictionary else {}
+	return _solo
+
+
 # grade de cartas no centro: 4 por 2 (7 heróis + aleatório)
 static func card_rect(g, i: int) -> Rect2:
-	return Rect2(176.0 + (i % 4) * 110.0, 116.0 + (i / 4) * 140.0, 102.0, 132.0)
+	var gr: Dictionary = solo().get("grade", {})
+	var cw := float(gr.get("largura_carta", 102))
+	var ch := float(gr.get("altura_carta", 126))
+	return Rect2(float(gr.get("x", 176)) + (i % 4) * (cw + float(gr.get("espaco_x", 8))),
+		float(gr.get("y", 112)) + (i / 4) * (ch + float(gr.get("espaco_y", 8))), cw, ch)
 
 static func chip_rect(g, i: int) -> Rect2:
 	var x := 176.0
 	for n in i:
 		x += chip_largura(g, n) + 6.0
-	return Rect2(x, 80.0, chip_largura(g, i), 28.0)
+	return Rect2(x, float(solo().get("chips_y", 78)), chip_largura(g, i), 28.0)
 
 static func chip_largura(g, i: int) -> float:
 	var rot: String = "TODOS" if i == 0 else str(funcoes(g)[i - 1]).to_upper()
@@ -206,16 +219,11 @@ static func key(g, code: int) -> void:
 # ---------------------------------------------------------------- números automáticos
 static func stat_values(g, cls: String) -> Array:
 	var d: Dictionary = g.BAL.get(cls, {})
-	var sks: Dictionary = d.get("skills", {})
-	var b: Dictionary = sks.get("b", {})
-	var q: Dictionary = sks.get("q", {})
-	var dps := float(b.get("dano", 5)) / maxf(0.1, float(b.get("recarga", 0.4))) + float(q.get("dano", 10)) / maxf(1.0, float(q.get("recarga", 5)))
-	var rng := maxf(float(b.get("alcance", 0)), float(b.get("raio", 60)) * 1.3)
 	return [
-		["VIDA", clampf(float(d.get("vida", 100)) / 160.0, 0.05, 1.0)],
-		["VELOCIDADE", clampf(float(d.get("velocidade", 170)) / 210.0, 0.05, 1.0)],
-		["DANO", clampf(dps / 34.0, 0.05, 1.0)],
-		["ALCANCE", clampf(rng / 560.0, 0.05, 1.0)],
+		["♥ VIDA", clampf(float(d.get("vida", 1000)) / 1800.0, 0.05, 1.0)],
+		["⚔ FORÇA", clampf(float(d.get("forca", 0)) / 120.0, 0.05, 1.0)],
+		["✦ MAGIA", clampf(float(d.get("poder_magico", 0)) / 120.0, 0.05, 1.0)],
+		["⛨ DEFESA", clampf((float(d.get("defesa_fisica", 0)) + float(d.get("resistencia_magica", 0))) * 0.5 / 80.0, 0.05, 1.0)],
 	]
 
 
@@ -448,19 +456,80 @@ static func retrato_carta(g, cls: String, r: Rect2, alfa: float) -> void:
 	g.draw_texture_rect_region(tex, r, src, Color(1, 1, 1, alfa))
 
 
-# embaixo da grade: como jogar e a habilidade escolhida com os números do balance.json
+## Quantas linhas o texto ocupa quebrado na largura (fonte e tamanho dados).
+static func linhas_texto(f: Font, texto: String, largura: float, tamanho: int) -> int:
+	if texto.strip_edges() == "":
+		return 0
+	var alt := f.get_multiline_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, largura, tamanho).y
+	return maxi(1, int(round(alt / maxf(1.0, f.get_height(tamanho)))))
+
+
+## Corta com reticências para caber no máximo de linhas, sem estourar o painel.
+## Frase e descrição do Aion são bem mais longas que as dos outros heróis.
+static func cortar_texto(f: Font, texto: String, largura: float, tamanho: int, max_linhas: int) -> String:
+	if linhas_texto(f, texto, largura, tamanho) <= max_linhas:
+		return texto
+	var palavras := texto.split(" ")
+	var lo := 1
+	var hi := palavras.size()
+	while lo < hi:
+		var meio := (lo + hi + 1) / 2
+		var tentativa := " ".join(palavras.slice(0, meio)) + "…"
+		if linhas_texto(f, tentativa, largura, tamanho) <= max_linhas:
+			lo = meio
+		else:
+			hi = meio - 1
+	return " ".join(palavras.slice(0, lo)) + "…"
+
+
+# embaixo da grade: como jogar e a habilidade escolhida com os números do balance.json.
+# O texto empilha medido (título, frase, habilidade, descrição) e corta com reticências:
+# frase longa nunca sobrepõe o nome da habilidade nem vaza do painel.
 static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2) -> void:
-	var r := Rect2(176, 404, 434, 96)
+	var info: Dictionary = solo().get("info", {})
+	var r := Rect2(float(info.get("x", 176)), float(info.get("y", 378)),
+		float(info.get("largura", 434)), float(info.get("altura", 122)))
 	painel(g, r, Color(GOLD, 0.4))
 	var f := UI.body_font()
-	UI.title(g, "COMO JOGAR", r.position + Vector2(14, 22), 15, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-	g.draw_multiline_string(f, r.position + Vector2(14, 40), UI.IDIOMA.t(str(data.get("frase", ""))),
-		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 14, 2, Color(0.88, 0.92, 0.98))
+	var margem := float(info.get("margem", 14))
+	var largura := r.size.x - margem * 2.0 - (104.0 if cls == "aion" else 56.0)
+	var x := r.position.x + margem
+	var y := r.position.y + margem + float(info.get("titulo_tamanho", 15)) * 0.8
+	UI.title(g, "COMO JOGAR", Vector2(x, y), int(info.get("titulo_tamanho", 15)), GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	# passiva (6o icone da folha) e, no Aion, o C de trocar de forma
+	var arte_p: Texture2D = UI.arte_passiva(g, cls)
+	if arte_p != null:
+		var rp := Rect2(r.end.x - 52.0, r.position.y + 8.0, 40.0, 40.0)
+		g.draw_texture_rect(arte_p, rp, false)
+		g.draw_rect(rp, UI.cor_predominante(cls), false, 1.5)
+		UI.text(g, "PASSIVA", Vector2(rp.position.x - 14.0, rp.end.y + 12.0), 9, Color(0.72, 0.82, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 68.0)
+	if cls == "aion":
+		var arte_f: Texture2D = UI.arte_forma(g, 0)
+		if arte_f != null:
+			var rf := Rect2(r.end.x - 100.0, r.position.y + 8.0, 40.0, 40.0)
+			g.draw_texture_rect(arte_f, rf, false)
+			g.draw_rect(rf, UI.cor_predominante(cls), false, 1.5)
+			UI.text(g, "C · 2 KITS", Vector2(rf.position.x - 14.0, rf.end.y + 12.0), 9, Color(0.72, 0.82, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 68.0)
+	var frase_tam := int(info.get("frase_tamanho", 13))
+	var frase := cortar_texto(f, UI.IDIOMA.t(str(data.get("frase", ""))), largura, frase_tam,
+		int(info.get("frase_max_linhas", 2)))
+	y += f.get_height(frase_tam) * 0.9
+	if frase != "":
+		g.draw_multiline_string(f, Vector2(x, y), frase, HORIZONTAL_ALIGNMENT_LEFT, largura, frase_tam, -1,
+			Color(0.88, 0.92, 0.98))
+		y += f.get_height(frase_tam) * float(linhas_texto(f, frase, largura, frase_tam) - 1)
 	var show := shown_skill(g, mp)
 	var sk: Dictionary = data.get("skills", {}).get(SK_KEYS[show], {})
-	UI.text(g, "%s · %s" % [UI.KEYS[show], str(sk.get("nome", "?")).to_upper()], r.position + Vector2(14, 66), 14, CIANO)
-	g.draw_multiline_string(f, r.position + Vector2(14, 84), UI.IDIOMA.t(str(sk.get("desc", ""))),
-		HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28.0, 13, 2, Color(0.78, 0.86, 0.95))
+	var skill_tam := int(info.get("skill_tamanho", 14))
+	y += float(info.get("espaco_antes_skill", 8)) + f.get_height(skill_tam) * 0.9
+	UI.text(g, "%s · %s" % [UI.key_name(g, show), str(sk.get("nome", "?")).to_upper()], Vector2(x, y), skill_tam, CIANO)
+	var desc_tam := int(info.get("desc_tamanho", 13))
+	var desc := cortar_texto(f, UI.IDIOMA.t(str(sk.get("desc", ""))), largura, desc_tam,
+		int(info.get("desc_max_linhas", 2)))
+	y += f.get_height(desc_tam) * 0.95
+	if desc != "":
+		g.draw_multiline_string(f, Vector2(x, y), desc, HORIZONTAL_ALIGNMENT_LEFT, largura, desc_tam, -1,
+			Color(0.78, 0.86, 0.95))
 
 
 # o herói grande do destaque, à direita; a cada 4 s faz a pose de ataque
@@ -473,17 +542,20 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	var posing: bool = g.sel_anim > 0.5 and cyc > 3.0
 	if posing:
 		frame = SPL.POSE[cls]
-	var h: float = (SPL.POSE_H[cls] * 0.95 if posing else 300.0) * pop
-	var cx := 788.0
-	var foot := 392.0 + sin(t * 2.2) * 3.0
-	g.draw_set_transform(Vector2(cx, 392), 0.0, Vector2(1.0, 0.2))
+	var dest: Dictionary = solo().get("destaque", {})
+	var altura_arte := float(dest.get("altura_arte", 290))
+	var h: float = (SPL.POSE_H[cls] * 0.95 if posing else altura_arte + 10.0) * pop
+	var cx := float(dest.get("centro_x", 788))
+	var pe := float(dest.get("pe_y", 392))
+	var foot := pe + sin(t * 2.2) * 3.0
+	g.draw_set_transform(Vector2(cx, pe), 0.0, Vector2(1.0, 0.2))
 	g.draw_circle(Vector2.ZERO, 118.0, Color(0, 0, 0, 0.45))
 	g.draw_arc(Vector2.ZERO, 132.0, 0.0, TAU, 64, Color(GOLD, 0.65), 2.5)
 	g.draw_arc(Vector2.ZERO, 120.0, 0.0, TAU, 64, Color(col, 0.5), 1.5)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01:
 		var fl := maxf(0.0, 1.0 - g.sel_anim / 0.2)
-		if posing or not SPL.draw_rework(g, cls, cx, foot, 290.0 * pop, false, 1.0, fl):
+		if posing or not SPL.draw_rework(g, cls, cx, foot, altura_arte * pop, false, 1.0, fl):
 			var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
 			for d in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4)]:
 				g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
@@ -539,11 +611,11 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 			g.draw_texture_rect(arte, r.grow(-3.0), false, Color.WHITE if on else Color(0.82, 0.82, 0.86))
 		else:
 			UI.icon(g, i, r.get_center(), col.lightened(0.45) if on else col.lightened(0.1))
-		g.draw_rect(r, CIANO if on else Color(GOLD, 0.5), false, 2.0 if on else 1.0)
-		var kw := 16.0 if i < 4 else 30.0
+		g.draw_rect(r, UI.cor_predominante(cls) if on else Color(UI.cor_predominante(cls), 0.55), false, 2.5 if on else 1.5)
+		var kw := 16.0 if i < 4 else maxf(30.0, UI.body_font().get_string_size(UI.key_name(g, i), HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 8.0)
 		var kb := Rect2(r.end.x - kw, r.end.y - 13, kw, 13)
 		g.draw_rect(kb, Color(0, 0, 0, 0.75))
-		UI.text(g, UI.KEYS[i], Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
+		UI.text(g, UI.key_name(g, i), Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
 	for tipo in ["cura", "escudo"]:
 		var mr := pocao_rect(tipo)
 		var pcol := Color(0.95, 0.25, 0.30) if tipo == "cura" else Color(0.4, 0.7, 1.0)

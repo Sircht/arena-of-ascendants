@@ -70,10 +70,10 @@ static func rodar() -> Array:
 	if not V.escolha_valida("cls", "war", classes):
 		falha.call("classe válida recusada")
 	testes += 1
-	if V.escolha_valida("team", 5, classes) or V.escolha_valida("team", -1, classes):
-		falha.call("time 5 / -1 aceito")
-	if not V.escolha_valida("team", 0, classes) or not V.escolha_valida("team", 1, classes):
-		falha.call("time 0/1 recusado")
+	if V.escolha_valida("team", 10, classes) or V.escolha_valida("team", -1, classes):
+		falha.call("cor de equipe 10 / -1 aceita")
+	if not V.escolha_valida("team", 0, classes) or not V.escolha_valida("team", 9, classes):
+		falha.call("cor de equipe 0/9 recusada")
 
 	# texto do chat
 	testes += 1

@@ -39,21 +39,41 @@ static func splash_rework(g, cls: String) -> Texture2D:
 	return _splash_rework[cls]
 
 
+## Padronização da arte de corpo inteiro por herói (data/selecao_layout.json -> artes_destaque):
+## escala ancorada no pé, descida de quem flutua no canvas, brilho de herói escuro e contorno.
+static var _artes_destaque := {}
+static func arte_padrao(cls: String) -> Dictionary:
+	if _artes_destaque.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/selecao_layout.json"))
+		_artes_destaque = d.get("artes_destaque", {}) if d is Dictionary else {}
+	var out: Dictionary = (_artes_destaque.get("padrao", {}) as Dictionary).duplicate()
+	for k in (_artes_destaque.get(cls, {}) as Dictionary):
+		out[k] = _artes_destaque[cls][k]
+	return out
+
+
 static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0) -> bool:
 	var art := arte_rework(g, cls)
 	if art == null or h <= 1.0:
 		return false
+	var pad := arte_padrao(cls)
+	h *= float(pad.get("escala", 1.0))
+	foot += h * float(pad.get("desloca_y_fracao", 0.0))
+	var brilho := float(pad.get("brilho", 1.0))
 	var w := h * float(art.get_width()) / float(art.get_height())
 	var col: Color = UI.CLS_COL.get(cls, GOLD)
-	# splash cheia atras, esmaecida e com moldura dourada fina
+	# splash cheia atras, esmaecida e com moldura dourada fina; quem não tem splash (Aion)
+	# ganha painel escuro do mesmo tamanho, para o corpo fino não sumir no fundo
 	var splash := splash_rework(g, cls)
+	var sh := h * 1.02
+	var sw := sh * 0.75
+	var srect := Rect2(cx - sw * 0.5, foot - sh, sw, sh)
 	if splash != null:
-		var sh := h * 1.02
-		var sw := sh * 0.75
-		var srect := Rect2(cx - sw * 0.5, foot - sh, sw, sh)
 		g.draw_texture_rect(splash, srect, false, Color(1, 1, 1, 0.42 * alpha))
 		g.draw_rect(srect, Color(0.03, 0.04, 0.10, 0.28 * alpha))
-		g.draw_rect(srect, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * alpha), false, 2.0)
+	else:
+		g.draw_rect(srect, Color(0.016, 0.045, 0.14, float(pad.get("fundo_sem_splash", 0.72)) * alpha))
+	g.draw_rect(srect, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * alpha), false, 2.0)
 	# aura curta atras do corpo: separa do fundo sem virar borrao colorido
 	for k in range(4):
 		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.34 - k * 0.045), Color(col.r, col.g, col.b, (0.035 + k * 0.018) * alpha))
@@ -62,7 +82,13 @@ static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip :
 		g.draw_set_transform(Vector2(cx, foot), 0.0, Vector2(-1.0, 1.0))
 		rect.position.x = -w * 0.5
 		rect.position.y = -h
-	g.draw_texture_rect(art, rect, false, Color(1, 1, 1, alpha))
+	# contorno escuro atrás do corpo: leitura igual para herói fino ou escuro
+	var contorno := float(pad.get("contorno", 0.0)) * alpha
+	if contorno > 0.01:
+		var passo := maxf(1.5, h * 0.008)
+		for d in [Vector2(-passo, 0), Vector2(passo, 0), Vector2(0, -passo), Vector2(0, passo)]:
+			g.draw_texture_rect(art, Rect2(rect.position + d, rect.size), false, Color(0.01, 0.02, 0.06, contorno))
+	g.draw_texture_rect(art, rect, false, Color(brilho, brilho, brilho, alpha))
 	if flash > 0.0:
 		g.draw_texture_rect(art, rect, false, Color(3, 3, 3, flash * alpha))
 	if flip:

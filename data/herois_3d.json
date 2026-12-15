@@ -366,6 +366,14 @@
 		"altura_corpo_geo_m": 1.8,
 		"giro_graus": 0.0,
 		"virar_para": "movimento",
+		"arma_forma": {
+			"_nota": "A espada ja vem na mao dentro do GLB. Ponteiro mostra so essa malha, Tecelao esconde e mostra circulos presos aos ossos das maos. Nao criar segunda espada solta.",
+			"malha_espada": "Aion_espada_ponteiro",
+			"forma_com_espada": 1,
+			"ossos_circulos": ["hand.L", "hand.R"],
+			"cores_circulos": ["ffd76a", "5fe3f5"],
+			"raios_circulos": [[0.15, 0.20], [0.08, 0.11]]
+		},
 		"clipes": {
 			"idle": "idle",
 			"run": "run",

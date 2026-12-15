@@ -1,7 +1,7 @@
 extends Node2D
 # Arena Skill-Based - protótipo Godot 4.x
 # Seleção: clique no herói (ou 1-4), escolha 1x1 ou 3x3 e a dificuldade, ENTER/PRONTO começa. ESC volta.
-# Jogo: WASD mover, mouse mirar, botão esquerdo básico, Q/E/R skills, SHIFT dash, TAB placar, ENTER chat, segurar T roda de emotes.
+# Jogo: WASD mover, mouse mirar, botão esquerdo básico, Q/E/R skills, ESPAÇO dash (SHIFT também), tecla 1 poção, TAB placar, ENTER chat, segurar T roda de emotes.
 # F5 recarrega data/balance.json sem reiniciar (todos os números de dano, velocidade, recarga etc.).
 
 const ARENA := Rect2(60, 60, 840, 480)
@@ -47,6 +47,8 @@ const UIS := preload("res://interface/ui_select.gd")
 const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
+const FEEDBACK := preload("res://combate/feedback.gd")
+const STATUS := preload("res://interface/status_personagem.gd")   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
@@ -81,6 +83,7 @@ const REFS := HEROIS.ALTURA_REF
 const FILTRO_PX := preload("res://mundo/filtro_pixel.gd")
 const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
+const SALA := preload("res://rede/sala_personalizada.gd")   # cores e eventos da sala personalizada
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
@@ -93,6 +96,7 @@ const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjun
 const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminho, mira, skills)
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
+const SALA := preload("res://rede/sala_personalizada.gd")   # cores de equipe e spawn por cor da sala
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
@@ -101,7 +105,8 @@ const FFA_SIZES := [4, 6, 8, 10]
 var ffa_n := 8                 # jogadores na partida (você + bots)
 # MODO CAOS em duplas: times de 2 (você + um bot parceiro). 4, 6 ou 8 jogadores = 2, 3 ou 4 duplas.
 const FFA_DUPLAS_SIZES := [4, 6, 8]
-var ffa_duplas := false
+var ffa_duplas := false        # placar, meta e vitória por equipe (cor), mesmo com equipe de um só
+var equipes_partida: Array = []   # cores em jogo na sala, em ordem, para spawn e placar por cor
 var spawn_ring := false        # começo da partida: todos numa roda
 var test_map := ""             # editor de mapa: TESTAR abre a sala de treino neste mapa
 var ed: Dictionary = {}        # estado do editor de mapa (ui_editor.gd)
@@ -151,7 +156,8 @@ var rodada_t := 0.0            # tempo dentro da rodada
 var card_open := false         # escolhendo carta (o jogo fica parado)
 var card_opts: Array = []      # cartas oferecidas ao jogador (3; o último colocado vê 4)
 var card_t := 0.0
-var card_rolls := 0            # "rolar de novo" restantes
+var card_rolls := 0            # rerolls restantes NESTE round (renova a cada round)
+var card_rolls_max := 0        # rerolls por round (para o contador da tela de cartas)
 var card_pick := -1            # carta escolhida (animação)
 var card_anim := 0.0
 var card_focus := -1           # carta destacada pelo teclado/controle (-1 = segue o mouse)
@@ -170,6 +176,9 @@ var proj: Array = []
 var areas: Array = []
 var walls: Array = []
 var traps: Array = []
+var pegadas: Array = []        # pegadas na areia do deserto, so desenho
+var acerto_x_t := 0.0          # X de acerto na mira, tempo que ainda aparece
+var acerto_x_abate := false    # X vermelho quando o acerto foi abate
 var buffs: Array = []   # buffs lootáveis no mapa: {tipo, x, y, t, ativo}
 var txt: Array = []
 var state := "menu"
@@ -226,7 +235,8 @@ const TRANS_DUR := 0.38
 var render3d := false
 var modo3d := true   # só existe modo 3D: toda partida roda na cena arena3d/ (2D é legado morto)
 var buffs_3d := false   # partida 3D: os buffs do mapa são malhas 3D (arena3d/buffs_3d.gd); o desenho 2D sai
-var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas)
+var obstacles: Array = []        # Rect2 em pixels da simulação (pilares, muros, caixas): para o corpo
+var obstacles_tiro: Array = []   # só classe média/marco: cobertura baixa o tiro passa por cima (vazio = usa obstacles)
 var spawns_mapa: Array = []      # mapa base 3D: pontos de nascimento do FFA (Vector2 em px); vazio = roda antiga
 var spawns_times_mapa: Array = []  # mapa base 3D: nascimento dos 2 times no 1x1/3x3 (Vector2 em px); vazio = SPAWN3D antigo
 var los_mapa: Callable           # mapa base 3D: (time, lutador) -> bool, teste extra de linha de visão do fog
@@ -694,6 +704,7 @@ func start_training() -> void:
 	areas.clear()
 	walls.clear()
 	traps.clear()
+	pegadas.clear()
 	txt.clear()
 	combo_n = 0
 	combo_left = 0.0
@@ -793,8 +804,9 @@ func swap_hero(c: String) -> void:
 
 func training_key(code: int) -> bool:
 	match code:
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6:
-			var i := code - KEY_1
+		KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
+			# 2 a 8 troca de herói no treino, a tecla 1 é da poção
+			var i := code - KEY_2
 			if i < ORDER.size():
 				swap_hero(ORDER[i])
 		KEY_H:
@@ -875,7 +887,7 @@ func draw_training_hud() -> void:
 	UI.text(self, "SALA DE TREINO", Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var heroes := ""
 	for i in range(ORDER.size()):
-		heroes += "%d %s   " % [i + 1, BAL.get(ORDER[i], {}).get("heroi", ORDER[i])]
+		heroes += "%d %s   " % [i + 2, BAL.get(ORDER[i], {}).get("heroi", ORDER[i])]
 	UI.text(self, heroes, Vector2(24, 48), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 	var lines := [
 		"H escolher herói   T boneco no mouse   Y tirar   X zerar",
@@ -1046,6 +1058,18 @@ func ccfg(k: String, def: float) -> float:
 	return float(CARD_CFG.get(k, def))
 
 
+# rerolls do draft: cada jogador pode sortear as cartas de novo este tanto de
+# vezes POR ROUND (data/cartas.json, config.rerolls_por_round; a chave antiga
+# rolar_de_novo ainda vale se a nova não existir). Renova no começo do round.
+func rerolls_por_round() -> int:
+	return maxi(0, int(ccfg("rerolls_por_round", ccfg("rolar_de_novo", 2.0))))
+
+
+func reiniciar_rerolls_do_round() -> void:
+	card_rolls_max = rerolls_por_round()
+	card_rolls = card_rolls_max
+
+
 # ---------------------------------------------------------------- meta de pontos
 # Eliminação, round vencido e objetivo somam para o time. Quem atingir a meta
 # vence a partida na hora; no limite de rounds, mais pontos vence e igual empata.
@@ -1077,12 +1101,38 @@ func pontos_do_time(time: int) -> int:
 
 
 func placar_pontos_texto() -> String:
+	# formato livre por cor: só as cores em jogo, na ordem das cores
+	var cores: Array = equipes_partida.duplicate()
+	if cores.is_empty() and mode == "ffa":
+		for m in P:
+			if not m.team in cores:
+				cores.append(m.team)
+		cores.sort()
+	if not cores.is_empty():
+		return " x ".join(cores.map(func(c): return str(pontos_do_time(int(c)))))
 	if pontos_time.size() == 2:
 		return "%d x %d" % [int(pontos_time[0]), int(pontos_time[1])]
 	var partes: Array = []
 	for p in pontos_time:
 		partes.append(str(int(p)))
 	return " x ".join(partes)
+
+
+# Nome do formato pelo tamanho das equipes: todos contra todos, duplas ou equipes.
+func ffa_rotulo_formato() -> String:
+	var tamanhos := {}
+	for m in P:
+		tamanhos[m.team] = int(tamanhos.get(m.team, 0)) + 1
+	if tamanhos.is_empty():
+		return "TODOS CONTRA TODOS"
+	var maior := 0
+	for cor in tamanhos:
+		maior = maxi(maior, int(tamanhos[cor]))
+	if maior == 1:
+		return "TODOS CONTRA TODOS"
+	if maior == 2 and tamanhos.size() > 2:
+		return "DUPLAS"
+	return "EQUIPES POR COR"
 
 
 # vencedor final pelos pontos: meta atingida, senão quem tem mais (-2 empate)
@@ -1132,6 +1182,7 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 # começo de cada round: todo mundo volta vivo, a zona abre de novo e cada um escolhe uma carta (bots na hora)
 func start_card_round() -> void:
 	rodada += 1
+	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste round
 	rodada_t = 0.0
 	round_end_t = -1.0
 	round_winner = null
@@ -1140,6 +1191,7 @@ func start_card_round() -> void:
 	areas.clear()
 	walls.clear()
 	traps.clear()
+	pegadas.clear()
 	init_buffs()
 	if rodada > 1:
 		spawn_ring = true
@@ -1209,6 +1261,7 @@ func next_team_round() -> void:
 	areas.clear()
 	walls.clear()
 	traps.clear()
+	pegadas.clear()
 	for m in P:
 		respawn(m)
 		m.inv = 0.0
@@ -1447,6 +1500,8 @@ func init_buffs() -> void:
 	var BC: Dictionary = buffs_cfg()
 	var pts: Array = BC.get("pontos", [[0, 0], [-450, 0], [450, 0]])
 	buffs.clear()
+	if not evento_ligado("buffs"):
+		return   # dono desligou os buffs do mapa nesta sala
 	for p in pts:
 		var q := Vector2(float(p[0]), float(p[1]))
 		buffs.append({"tipo": "", "x": CENTER.x + q.x, "y": CENTER.y + q.y, "t": float(BC.get("primeiro_spawn", 10.0)), "ativo": false})
@@ -1486,7 +1541,8 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			ft(m, "+DANO", Color(1, 0.55, 0.25), 16, 0.9)
 		"vel":
 			m.buff_vel_t = maxf(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))
-			ft(m, "+VEL", Color(0.4, 0.85, 1.0), 16, 0.9)
+			STATUS.registrar(m, "aceleracao", m.buff_vel_t)
+			ft(m, "ACELERAÇÃO!", STATUS.cor_familia("buff"), 19, 0.95)
 		"regen":
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
 			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
@@ -2104,6 +2160,14 @@ func pocao_cfg() -> Dictionary:
 
 func buffs_cfg() -> Dictionary:
 	return BAL.get("buffs", {})
+
+
+# Evento ligável na sala (meteoro, baú, buffs): o dono decide, o anfitrião valida
+# e manda sala_cfg para todos. Fora de sala (solo) tudo ligado, como sempre foi.
+func evento_ligado(chave: String) -> bool:
+	if net != null and (net.in_match or net.role == "host") and not net.sala_cfg.is_empty():
+		return SALA.evento_ligado(net.sala_cfg, chave)
+	return true
 
 
 # dispara um "skill shot" a partir dos números do balance.json (veja o _LEIA lá dentro)
@@ -2904,13 +2968,17 @@ func draw_vignette() -> void:
 # Fora da zona no 3D: vinheta violeta pulsante nas bordas, sem cobrir o combate.
 # O flash de dano a cada meio segundo continua no step_ffa.
 func draw_zona_vinheta() -> void:
-	if not render3d or state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
+	# so leitura visual: regra, tamanho e dano da zona nao mudam aqui
+	if state != "play" or mode not in ["ffa", "3x3"] or P.is_empty():
 		return
 	var m = visao_quem()
 	if m == null or m.hp <= 0.0 or zone_u(m.x, m.y) <= 1.0 or vignette_tex == null:
 		return
-	var pulso := 0.72 + 0.28 * sin(gtime * TAU * 1.1)
-	draw_texture_rect(vignette_tex, screen_rect(), false, Color(1.5, 0.35, 2.4, 0.82 * pulso))
+	var pulso := 0.72 + 0.28 * sin(gtime * TAU * FEEDBACK.num("zona_vinheta_pulso_hz", 1.1))
+	draw_texture_rect(vignette_tex, screen_rect(), false,
+		Color(1.5, 0.35, 2.4, FEEDBACK.num("zona_vinheta_alfa", 0.82) * pulso))
+	UI.text(self, str(FEEDBACK.cfg().get("zona_fora_texto", "FORA DA ZONA")),
+		Vector2(330, 92), 18, Color(1, 0.55, 0.75, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 
 
 # ---------------------------------------------------------------- céu (fica atrás da ilha e se mexe sozinho)
@@ -3148,6 +3216,17 @@ func hyp(a: float, b: float) -> float:
 func adiff(a: float, b: float) -> float:
 	return wrapf(a - b, -PI, PI)
 
+
+# numeros do feedback de combate, data/feedback_combate.json
+func feedback_cfg() -> Dictionary:
+	return FEEDBACK.cfg()
+
+
+# X de acerto na mira do jogador, chamado por combate/impacto.gd
+func registrar_acerto(abate: bool) -> void:
+	acerto_x_t = FEEDBACK.num("acerto_x_s", 0.22)
+	acerto_x_abate = abate
+
 # primeiro inimigo vivo (ou qualquer inimigo); no 1x1 é o oponente
 func foe(m: Fighter) -> Fighter:
 	for o in P:
@@ -3226,7 +3305,8 @@ func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8, meta: 
 			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false):
 				desloc = Vector2(0, -96)
 				break
-	txt.append({"x": centro.x + (0.0 if numero else randf_range(-6.0, 6.0)), "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
+	txt.append({"pop": float(meta.get("pop", 0.20)),
+		"x": centro.x + (0.0 if numero else randf_range(-6.0, 6.0)), "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
 		"sz": sz, "vx": 0.0 if numero else randf_range(-10.0, 10.0), "vy": -46.0 if numero else -56.0,
 		"dono": t.get_instance_id(), "numero": numero, "slot": vaga, "ox": desloc.x, "oy": desloc.y,
 		"fonte": fonte, "critico": critico, "sinal": sinal, "nasc": gtime, "ultimo": gtime})
@@ -3282,9 +3362,13 @@ func escudar(m: Fighter, valor: float) -> void:
 	m.escudo = valor
 
 func lentidao(t: Fighter, duracao: float, origem) -> void:
-	if t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0:
+	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
+	if novo:
 		boletim.somar(self, origem, "cc")
 	t.slow = maxf(t.slow, duracao)
+	STATUS.registrar(t, "slow", duracao)
+	if novo:
+		ft(t, "LENTIDÃO!", STATUS.cor_familia("lentidao"), 19, 0.95)
 
 func add_cold(t: Fighter, n: float, origem = null) -> void:
 	COMBATE.frio(self, t, n, origem)
@@ -3295,6 +3379,11 @@ func cc(t: Fighter, k: String, d: float, origem = null) -> void:
 # regras em combate/combate.gd, efeitos em combate/impacto.gd
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
 	return COMBATE.dano(self, t, n, s, o)
+
+
+# cura da skill pela fórmula do balance (fração da vida + escala x força)
+func formula_cura(m: Fighter, src: String) -> float:
+	return COMBATE.formula_cura(self, m, src)
 
 
 # abate: K/D/A, feed de abates, sequência de abates do jogador e renascimento no 3x3
@@ -3410,12 +3499,16 @@ func do_shift(m: Fighter) -> void:
 	if m.mx != 0.0 or m.my != 0.0:
 		a = atan2(m.my, m.mx)
 	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
+	# dash cancela a acao em curso: mira aberta, carga, sequencia e trava saem
 	m.lock = 0.0
 	m.armor = 0.0
 	m.blk = false
 	m.ch = 0.0
+	m.aim = ""
+	m.seq = []
 	m.pushed = false
 	m.seq_left = 0.0
+	m.seq_hit = -1.0
 	m.ghost_t = 0.0
 	m.push_list = []
 	m.last_cast = "s"
@@ -3427,6 +3520,9 @@ func do_shift(m: Fighter) -> void:
 # Os ataques de cada classe ficam em herois/skills_<classe>.gd (lista em herois/herois.gd).
 
 func spawn_ghost(m: Fighter) -> void:
+	# rastro do dash no chao, vale no 2D e no 3D, cor do heroi
+	fx.rastro(m.x, m.y, atan2(m.dvy, m.dvx), UI.CLS_COL[m.cls],
+		FEEDBACK.num("dash_rastro_s", 0.34), FEEDBACK.num("dash_rastro_largura_px", 34.0))
 	if render3d:
 		return
 	var nm := sprite_name(m)
@@ -3555,8 +3651,10 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
+	for id in m.status_flash.keys():
+		m.status_flash[id] = maxf(0.0, float(m.status_flash[id]) - dt)
 	if invis_antes > 0.0 and m.invis_t <= 0.0 and not P.is_empty() and m == P[0]:
 		sfx.play("ves_invisivel", -4.0, 1.5)  # voltou a aparecer
 	if m.escudo_t <= 0.0:
@@ -3594,8 +3692,17 @@ func upd(m: Fighter, dt: float) -> void:
 	if busy:
 		m.blk = false
 		m.ch = 0.0
+	# mira aparece antes do corpo virar: mira_f responde na hora, corpo_f gira
+	# atras com teto de velocidade, so desenho. Tiro da Lyra sai pela mira_f.
+	if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
+		m.mira_f = atan2(m.ay - m.y, m.ax - m.x)
+	if m.cls == "arc":
+		m.corpo_f = FEEDBACK.girar_corpo(m.corpo_f, m.mira_f, dt,
+			FEEDBACK.num("giro_corpo_graus_s", 620.0))
+	else:
+		m.corpo_f = m.mira_f
 	if m.lock <= 0.0 or m.blk:
-		m.f = atan2(m.ay - m.y, m.ax - m.x)
+		m.f = m.mira_f
 	if m.dash > 0.0:
 		m.dash -= dt
 		var dl := hyp(m.dvx, m.dvy)
@@ -3615,7 +3722,7 @@ func upd(m: Fighter, dt: float) -> void:
 			m.steer = false
 		m.ghost_t -= dt
 		if m.ghost_t <= 0.0:
-			m.ghost_t = 0.03
+			m.ghost_t = FEEDBACK.num("dash_rastro_intervalo_s", 0.028)
 			spawn_ghost(m)
 		m.x += m.dvx * dt
 		m.y += m.dvy * dt
@@ -3666,8 +3773,24 @@ func upd(m: Fighter, dt: float) -> void:
 	m.vx = (m.x - ox) / dt
 	m.vy = (m.y - oy) / dt
 	m.lean = lerpf(m.lean, clampf(m.vx / 300.0, -0.18, 0.18), minf(1.0, dt * 12.0))
-	if m.dash <= 0.0 and hyp(m.vx, m.vy) > 120.0 and randf() < 0.12:
-		fx.burst(m.x, m.y + 14.0, Color(0.75, 0.68, 0.58, 0.8), 1, 30.0, 0.3, 2.5)
+	# poeirinha ao andar e pegada alternada na areia do deserto, so desenho
+	var andou := hyp(m.x - ox, m.y - oy)
+	if m.dash <= 0.0 and m.hp > 0.0 and andou > 0.01:
+		m.passo_dist += andou
+		if m.passo_dist >= FEEDBACK.num("passo_distancia_px", 34.0):
+			m.passo_dist = 0.0
+			m.passo_lado = -m.passo_lado
+			var ang_passo := atan2(m.vy, m.vx)
+			var lado_passo := Vector2(-sin(ang_passo), cos(ang_passo)) * 7.0 * m.passo_lado
+			if FEEDBACK.no_deserto(Vector2(m.x, m.y), CENTER):
+				if pegadas.size() > 220:
+					pegadas.pop_front()
+				pegadas.append({"x": m.x + lado_passo.x, "y": m.y + 14.0 + lado_passo.y,
+					"a": ang_passo, "t": 0.0, "life": FEEDBACK.num("pegada_s", 2.8)})
+				fx.burst(m.x, m.y + 14.0, FEEDBACK.cor("poeira_areia_cor", "e8c48a"),
+					3, 42.0, 0.38, 2.6, -24.0)
+			else:
+				fx.burst(m.x, m.y + 14.0, Color(0.75, 0.68, 0.58, 0.8), 1, 30.0, 0.3, 2.5)
 	sfx.bias = 0.0
 
 
@@ -3691,7 +3814,8 @@ func andar(m: Fighter, dt: float) -> void:
 	if m.root > 0.0:
 		sp = 0.0
 	if m.ch > 0.0:
-		sp *= 0.6
+		# tiro andando da Lyra: carregar nao lentifica, fator no JSON
+		sp *= FEEDBACK.num("tiro_andando_carga_fator", 1.0) if m.cls == "arc" else 0.6
 	# aceleração curta: chega na velocidade máxima em aceleracao_s e para em parada_s
 	# (data/balance.json -> geral). Tira o "tranco" do passo sem deixar o controle mole.
 	var l := hyp(m.mx, m.my)
@@ -3828,6 +3952,14 @@ func seen_by(team: int, o: Fighter) -> bool:
 		return true
 	if o.invis_t > 0.0:
 		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
+	# Q marcadora da Lyra: o time que marcou enxerga o marcado, mesmo longe
+	if o.lyra_marca_t > 0.0 and o.lyra_marca_time == team:
+		return true
+	# armadilha sensor: o time dono enxerga quem estiver perto dela armada
+	for tr in traps:
+		if tr["o"].team == team and tr["t"] > float(tr.get("arm", 0.6)) \
+				and hyp(o.x - tr["x"], o.y - tr["y"]) < float(tr.get("visao_raio", 0.0)):
+			return true
 	var near_d := gv("moita_revela_distancia", 40.0)   # data/balance.json geral
 	var vis_r := gv("visao_raio", 460.0)
 	# bater ou apanhar revela na moita, mas não através de parede nem de longe:
@@ -3929,7 +4061,9 @@ func begin() -> void:
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
-	pontos_time = [0, 0]
+	pontos_time = []
+	pontos_time.resize(SALA.total_cores() if mode == "ffa" else 2)
+	pontos_time.fill(0)
 	pontos_vencedor = -1
 	pontos_encerrada = false
 	definir_meta_pontos(net.sala_cfg.get("meta_pontos", pcfg("meta_padrao", 1000)) if net.in_match or net.role == "host" else pcfg("meta_padrao", 1000))
@@ -3964,7 +4098,7 @@ func begin() -> void:
 	bau_sorteado = false
 	meteoros = []
 	reiniciar_zona()
-	card_rolls = int(ccfg("rolar_de_novo", 2))
+	reiniciar_rerolls_do_round()
 	round_end_t = -1.0
 	evento = {}
 	ev_mods = {}
@@ -3972,7 +4106,7 @@ func begin() -> void:
 	crown = null
 	if mode == "ffa":
 		team_kills = []
-		team_kills.resize(ffa_n)
+		team_kills.resize(SALA.total_cores())
 		team_kills.fill(0)
 		res_text = ""
 		start_round()
@@ -4120,7 +4254,13 @@ func make_team_fighter(c: String, team: int, slot: int) -> Fighter:
 func place_at_spawn(m: Fighter) -> void:
 	if mode == "ffa":
 		var q: Vector2
-		if render3d and not spawns_mapa.is_empty():
+		if render3d and not spawns_mapa.is_empty() and not equipes_partida.is_empty():
+			# sala de formato livre: spawn por cor, equipes espalhadas em volta
+			# do centro e membros da mesma cor lado a lado (rede/sala_personalizada.gd)
+			var membros := P.filter(func(o): return o.team == m.team).size()
+			q = SALA.ponto_spawn_equipe(spawns_mapa, CENTER, equipes_partida.find(m.team),
+				equipes_partida.size(), m.slot, maxi(1, membros))
+		elif render3d and not spawns_mapa.is_empty():
 			q = spawns_mapa[m.slot % spawns_mapa.size()]   # nascimento nos distritos do mapa base
 		elif spawn_ring:
 			# começo: todos numa roda em volta do centro
@@ -4236,6 +4376,7 @@ func start_round() -> void:
 	areas.clear()
 	walls.clear()
 	traps.clear()
+	pegadas.clear()
 	txt.clear()
 	init_buffs()
 	combo_n = 0
@@ -4243,7 +4384,7 @@ func start_round() -> void:
 	streak_n = 0
 	state = "play"
 	if mode == "ffa":
-		fx.banner("MODO CAOS" + (" · DUPLAS" if ffa_duplas else ""), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+		fx.banner("MODO CAOS · " + ffa_rotulo_formato(), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("META: %d PONTOS · QUEM CAI SÓ VOLTA NO PRÓXIMO ROUND" % meta_pontos_partida, Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
 	elif mode == "3x3":
@@ -4269,6 +4410,8 @@ func respawn(m: Fighter) -> void:
 		m.set(key, 0.0)
 	m.escudo = 0.0
 	m.regen = 0.0
+	m.status_total.clear()
+	m.status_flash.clear()
 	m.blk = false
 	m.inv = gv("invencivel_ao_renascer", 1.5)
 	m.zone_t = 0.0
@@ -4289,7 +4432,7 @@ func respawn(m: Fighter) -> void:
 const BUF_T := 0.2
 var in_buf := {}
 
-# ---------------------------------------------------------------- poção (tecla F)
+# ---------------------------------------------------------------- poção (tecla 1)
 # 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
 # escudo 25% da vida máx por 4 s. Recarga 40 s, começa pronta. O uso vai pelo
 # caminho padrão de skill (queue_press "p" / c_press "p"), então a detecção de
@@ -4737,6 +4880,9 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if state == "login":
+		if ke.keycode == KEY_ESCAPE and not ke.echo:
+			UIPA.open(self)   # ESC no login abre o menu (continuar, configurações, fechar jogo)
+			get_viewport().set_input_as_handled()
 		return   # o texto e o TAB ficam com a tela de login (interface/tela_login.gd)
 	if ke.keycode == KEY_F5:
 		reload_balance()
@@ -4794,8 +4940,8 @@ func _input(event: InputEvent) -> void:
 			UIH.UICITY.close_panel(self)
 			return
 		if ke.keycode == KEY_ESCAPE:
-			# no lobby o ESC abre direto as configurações (volume, música, tela cheia...)
-			open_settings()
+			# no lobby o ESC abre o menu: continuar, configurações e fechar jogo
+			UIPA.open(self)
 			return
 		UIH.key(self, ke.keycode)
 		return
@@ -4841,9 +4987,7 @@ func _input(event: InputEvent) -> void:
 			if adm_open:
 				adm_open = false
 				return
-			if state == "over":
-				return
-			UIPA.open(self)
+			UIPA.open(self)   # também no fim do round: sair da partida ou fechar o jogo
 			return
 		if mode == "treino" and state == "play" and training_key(ke.keycode):
 			return
@@ -5357,6 +5501,10 @@ func step() -> void:
 				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 5, 60.0, 0.5, 2.0, 100.0)
 		walls = walls.filter(func(w): return w["t"] > 0.0 and w["hp"] > 0.0)
 		check_end()
+	acerto_x_t = maxf(0.0, acerto_x_t - DT)
+	for pg in pegadas:
+		pg["t"] += DT
+	pegadas = pegadas.filter(func(pg): return pg["t"] < pg["life"])
 	for tx in txt:
 		tx["t"] -= DT
 		tx["x"] += tx.get("vx", 0.0) * DT
@@ -5523,6 +5671,7 @@ func step_traps() -> void:
 		for tf in enemies(tr["o"]):
 			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
 				cc(tf, "root", tr.get("root", 1.0), tr.o)
+				tf.reveal_t = maxf(tf.reveal_t, float(tr.get("revela", 2.5)))
 				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
 				sfx.play("arc_armadilha_prende", dist_db(tr["x"], tr["y"]))
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
@@ -5563,7 +5712,7 @@ func step_areas() -> void:
 							add_cold(tg, a["cold"], a.o)
 						# dano por tick (zonas de gelo também machucam se a skill tiver "dano")
 						if a["dmg"] > 0.0:
-							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true})
+							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true, "tipo_dano": a.get("tipo_dano", ""), "sem_escala": a.get("sem_escala", false)})
 			if a["t"] >= a["delay"] + a["dur"]:
 				a["dead"] = true
 				area_end(a)
@@ -5622,7 +5771,8 @@ func bounce_proj(p: Dictionary, ox: float, oy: float, r = null) -> void:
 
 
 func obstacle_at(x: float, y: float):
-	for r in obstacles:
+	# tiro: cobertura baixa não para o projétil, média e marco param
+	for r in (obstacles_tiro if not obstacles_tiro.is_empty() else obstacles):
 		if r.has_point(Vector2(x, y)):
 			return r
 	return null
@@ -5684,6 +5834,11 @@ func step_proj() -> void:
 		p["x"] += p["vx"] * DT
 		p["y"] += p["vy"] * DT
 		p["dist"] += sp * DT
+		if p.get("tracer_lyra", false):
+			fx.tracer(FEEDBACK.pontos_tracer(Vector2(p["x"], p["y"]), Vector2(p["vx"], p["vy"]),
+				FEEDBACK.num("tracer_comprimento_px", 72.0), FEEDBACK.num("tracer_snap_px", 5.0)),
+				FEEDBACK.cor("tracer_cor", "d8ff8a"), FEEDBACK.num("tracer_s", 0.1),
+				FEEDBACK.num("tracer_largura_px", 3.0))
 		fx.burst(p["x"], p["y"] - 10.0, p["col"], 1, 25.0, 0.25, p["r"] * 0.5)
 		# rastro em pixel: núcleo claro + brilhinho de vez em quando
 		fx.burst(p["x"] - p["vx"] * 0.01, p["y"] - 10.0 - p["vy"] * 0.01, Color(1, 1, 1, 0.8), 1, 10.0, 0.12, maxf(2.0, p["r"] * 0.35))
@@ -5738,6 +5893,12 @@ func step_proj() -> void:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
 			dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+			if p.get("marca_lyra", false) and pt.hp > 0.0:
+				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)
+				pt.lyra_marca_time = p["o"].team
+				ft(pt, str(FEEDBACK.cfg().get("q_marca_texto", "MARCADO")),
+					FEEDBACK.cor("q_marca_cor", "b6ff5e"), 17, 0.9)
+				fx.ring(pt.x, pt.y + 10.0, 34.0, FEEDBACK.cor("q_marca_cor", "b6ff5e"), 0.35, 3.0)
 			if p.get("aion_q", false):
 				SK["aion"].registrar_acerto(self, p["o"], pt, "q")   # passiva Última Hora
 			if p.get("aion_basico", false):
@@ -5838,6 +5999,11 @@ func sprite_name(m: Fighter) -> String:
 	return idl
 
 func team_col(m) -> Color:
+	if mode == "ffa":
+		return SALA.cor_equipe(m.team)   # a cor da equipe diferencia todo mundo
+	# sala com cor de time escolhida: vale a cor do time na partida inteira
+	if net != null and net.in_match and ffa_duplas and net.sala_cfg.has("cores_sim"):
+		return SALA.cor_time({"cores_time": net.sala_cfg["cores_sim"]}, clampi(m.team, 0, 1))
 	if m == visao_quem():
 		return Color(0.3, 0.65, 1.0)
 	return Color(0.45, 0.9, 0.85) if is_ally(m) else Color(1.0, 0.33, 0.33)
@@ -5851,6 +6017,11 @@ func draw_zone() -> void:
 	var t := sky_time()
 	var ry := RAD.y / RAD.x
 	draw_set_transform(CENTER, 0.0, Vector2(1.0, ry))
+	# linha brilhante exatamente na borda atual da regra
+	draw_arc(Vector2.ZERO, RAD.x * zone_k, 0.0, TAU, 96,
+		Color(1.0, 0.82, 0.38, 0.95), 3.5 / ry)
+	draw_arc(Vector2.ZERO, RAD.x * zone_k, 0.0, TAU, 96,
+		Color(1, 1, 1, 0.85), 1.4 / ry)
 	# onde a zona vai parar
 	if zone_anim < 1.0:
 		var r2 := RAD.x * zone_to
@@ -5987,7 +6158,11 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			if m.flash <= 0.0:
 				mod = Color(mod.r * 1.35, mod.g * (0.75 + 0.1 * pulse), mod.b * 0.65, mod.a)
-	draw_spr(m.cls, sprite_name(m), m.x + dx, foot + dy - m.z, hgt, cos(m.f) < 0.0, mod, sx, sy, rot)
+	var recuo_k := clampf(m.recuo_t / maxf(0.01, FEEDBACK.num("recuo_s", 0.14)), 0.0, 1.0)
+	var recuo_px := FEEDBACK.num("recuo_px", 7.0) * recuo_k
+	draw_spr(m.cls, sprite_name(m), m.x + dx - cos(m.recuo_f) * recuo_px,
+		foot + dy - m.z - sin(m.recuo_f) * recuo_px * 0.4, hgt,
+		cos(m.corpo_f if m.cls == "arc" else m.f) < 0.0, mod, sx, sy, rot)
 	draw_fighter_marks(m, is_player, dead)
 
 
@@ -6022,7 +6197,8 @@ func seta_direcao(m) -> PackedVector2Array:
 	# Eixo visual do personagem (pose animada no 3D), não só o pivô da simulação:
 	# no dash o tronco inclina e a seta precisa continuar centrada nele.
 	var c := centro_visual(m)
-	var d := Vector2(cos(m.f), sin(m.f))
+	var ang_seta: float = m.mira_f if m.cls == "arc" else m.f
+	var d := Vector2(cos(ang_seta), sin(ang_seta))
 	var pp := Vector2(-d.y, d.x)
 	return PackedVector2Array([c + d * SETA_PONTA, c + d * SETA_BASE + pp * SETA_MEIA,
 		c + d * (SETA_BASE + SETA_ENTALHE), c + d * SETA_BASE - pp * SETA_MEIA])
@@ -6091,6 +6267,8 @@ func _draw_proj_3d(p: Dictionary) -> void:
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
+	if not dead:
+		STATUS.desenhar_anel(self, m, centro)   # anel nos pes na cor do status
 	if is_player and state == "play" and not dead:
 		if render3d:
 			# 3D: seta curta colada no anel do pé, centrada no personagem e projetada
@@ -6126,7 +6304,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
 	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
 	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
-	var hpc := Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355")))
+	var hpc := SALA.cor_equipe(m.team) if mode == "ffa" else (Color.html(str(ncfg.get("cor_aliado", "2ee66b"))) if is_player or is_ally(m) else Color.html(str(ncfg.get("cor_inimigo", "ff3355"))))
 	for seg in range(segmentos):
 		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
 		var sw2 := bw / float(segmentos) - 1.5
@@ -6191,6 +6369,16 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			draw_circle(cc2, 13.0, Color(0.05, 0.03, 0.10, 0.88))
 			draw_arc(cc2, 13.0, 0.0, TAU, 32, Color(1.0, 0.18, 0.32, 0.9), 2.5)
 		draw_arc(cc2, 23.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(m.ves_marcado_t / total_marca, 0.0, 1.0), 32, Color(0.32, 0.94, 1.0, 0.95), 2.5)
+	if m.lyra_marca_t > 0.0:
+		# marca da Q da Lyra: losango verde com arco do tempo que resta
+		var cm := FEEDBACK.cor("q_marca_cor", "b6ff5e")
+		var cc3 := Vector2(a.x, by - 34.0 + sin(gtime * 6.0) * 2.0)
+		draw_colored_polygon(PackedVector2Array([cc3 + Vector2(0, -11), cc3 + Vector2(8, 0),
+			cc3 + Vector2(0, 11), cc3 + Vector2(-8, 0)]), Color(cm.r, cm.g, cm.b, 0.92))
+		draw_circle(cc3, 3.0, Color(0.05, 0.08, 0.03, 0.95))
+		draw_arc(cc3, 16.0, -PI * 0.5,
+			-PI * 0.5 + TAU * clampf(m.lyra_marca_t / maxf(0.1, FEEDBACK.num("q_marca_s", 4.0)), 0.0, 1.0),
+			32, Color(cm.r, cm.g, cm.b, 0.95), 2.5)
 	if not P.is_empty() and m.team == visao_time() and bush_at(m.x, m.y) >= 0:
 		draw_icone_moita(Vector2(a.x - bw * 0.5 - 10.0, by + 3.5), m.reveal_t > 0.0)
 	if m.invis_t > 0.0 and not P.is_empty() and m.team == visao_time():
@@ -6203,6 +6391,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
+	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
 	if m == crown and mode == "ffa":
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
@@ -6211,6 +6400,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
+	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
+		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
 		return   # golpe agendado de herói: não tem desenho próprio
 	var active: bool = a["t"] >= a["delay"]
@@ -6385,49 +6576,38 @@ func draw_aim(m: Fighter) -> void:
 		world_begin()
 
 
-# Relógio dourado do Passo Anterior do Aion: fica no chão o tempo todo mostrando
-# onde ele estava há 3 s. O Shift volta exatamente para cá (herois/skills_aion.gd).
-# Inimigo só vê se estiver vendo o Aion (moita e névoa escondem o relógio junto).
+# Clone do Passo Anterior do Aion: na partida 3D quem desenha é o MODELO do
+# personagem transformado em holograma translúcido ciano com scanlines
+# (arena3d/jogo_base.gd _sincronizar_hologramas_aion, números em
+# data/holograma_aion.json). Aqui fica só o fallback 2D legado, com a arte do
+# personagem tingida de ciano. Nada de cone nem polígono (reprovado em 15/12/2026).
+# Inimigo só vê se estiver vendo o Aion (moita e névoa escondem o clone junto).
 func draw_aion_marcador(f: Fighter) -> void:
 	if f.cls != "aion" or f.aion_marcador_ativo <= 0 or f.hp <= 0.0:
 		return
 	if f.team != visao_time() and not seen_by(visao_time(), f):
 		return
-	if render3d and proj3d.is_valid():
-		chao_local(f.aion_marcador_x, f.aion_marcador_y)
+	if render3d:
+		return   # clone 3D em arena3d/jogo_base.gd, modelo holograma de verdade
 	var c := Vector2(f.aion_marcador_x, f.aion_marcador_y)
 	var t := Time.get_ticks_msec() / 1000.0
 	var pulso := 0.75 + 0.25 * sin(t * 5.0)
-	var ouro := Color(0.94, 0.75, 0.32, pulso)
-	# holograma temporal: o próprio Aion de segundos atrás, translúcido
-	# dourado e ciano, repetindo movimento, ataque e forma daquele momento.
-	# Inimigo só vê se enxergar o Aion de verdade (regra acima), sem revelar
-	# destino de graça através de parede ou moita.
-	var dir_h := Vector2(cos(f.aion_marcador_f), sin(f.aion_marcador_f) * 0.62).normalized()
-	var lado_h := Vector2(-dir_h.y, dir_h.x)
-	var ouro_h := Color(0.98, 0.78, 0.32, 0.55 * pulso)
-	var ciano_h := Color(0.40, 0.90, 1.0, 0.50 * pulso)
-	draw_arc(c, 20.0, 0.0, TAU, 36, ciano_h, 2.0)
-	# manto e corpo
-	draw_colored_polygon(PackedVector2Array([c + lado_h * 13.0, c - lado_h * 13.0, c + Vector2(0, -34) - lado_h * 6.0, c + Vector2(0, -34) + lado_h * 6.0]), Color(0.20, 0.45, 0.90, 0.28 * pulso))
-	draw_line(c + Vector2(0, -34), c + Vector2(0, -8), ouro_h, 9.0)
-	# cabeça com mecha e olho relógio
-	draw_circle(c + Vector2(0, -42), 9.0, Color(0.98, 0.85, 0.60, 0.45 * pulso))
-	draw_arc(c + Vector2(0, -42), 9.0, PI, TAU, 16, Color(0.95, 0.95, 0.95, 0.6 * pulso), 4.0)
-	draw_circle(c + dir_h * 5.0 + Vector2(0, -42), 2.4, ciano_h)
-	# braço repetindo o ataque daquele instante
-	var mao := c + Vector2(0, -28) + dir_h * (20.0 if f.aion_marcador_atacando > 0 else 12.0)
-	draw_line(c + Vector2(0, -30), mao, ouro_h, 5.0)
-	if f.aion_marcador_forma == 1:
-		# espada ponteiro na mão do holograma
-		draw_line(mao, mao + dir_h * 26.0, Color(0.98, 0.80, 0.34, 0.75 * pulso), 5.0)
-		draw_circle(mao, 4.0, ciano_h)
-	else:
-		# círculos de conjuração nas mãos do holograma
-		draw_arc(mao, 9.0, t * 4.0, t * 4.0 + TAU * 0.8, 20, ciano_h, 2.5)
-		var mao2 := c + Vector2(0, -24) - dir_h * 12.0
-		draw_line(c + Vector2(0, -30), mao2, ouro_h, 5.0)
-		draw_arc(mao2, 7.0, -t * 4.0, -t * 4.0 + TAU * 0.8, 18, ouro_h, 2.5)
+	draw_arc(c, 20.0, 0.0, TAU, 36, Color(0.40, 0.90, 1.0, 0.50 * pulso), 2.0)
+	var tex := ui_tex("res://assets/aion/selecao.png")
+	if tex == null:
+		return
+	var alt := 78.0
+	var larg := alt * float(tex.get_width()) / float(maxi(1, tex.get_height()))
+	var rect := Rect2(c + Vector2(-larg * 0.5, -alt), Vector2(larg, alt))
+	if cos(f.aion_marcador_f) < 0.0:
+		rect.position.x += larg
+		rect.size.x = -larg
+	draw_texture_rect(tex, rect, false, Color(0.45, 0.95, 1.0, 0.55 * pulso))
+	# scanlines subindo pelo corpo da projeção
+	for i in range(9):
+		var yy := c.y - alt + fmod(t * 26.0 + float(i) * 9.0, alt)
+		draw_line(Vector2(c.x - larg * 0.32, yy), Vector2(c.x + larg * 0.32, yy),
+			Color(0.75, 0.98, 1.0, 0.35 * pulso), 1.5)
 	world_begin()
 
 
@@ -6501,15 +6681,13 @@ func draw_crosshair() -> void:
 	var p := get_global_mouse_position()
 	if CTRL.usando_controle and not P.is_empty():
 		p = head(P[0].ax, P[0].ay, 0.0)
-	# cursor próprio AOA, modular em data/cursor.json: retícula dourada e
-	# ciano com centro preciso, estado discreto por alvo e alcance.
+	# Mira simples própria, modular em data/cursor.json: ponto central e
+	# 4 arcos curtos nos cantos. A cor muda por alvo e alcance.
 	var cfg: Dictionary = {}
 	if FileAccess.file_exists("res://data/cursor.json"):
 		cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
-	var tam := float(cfg.get("tamanho_px", 34.0))
-	var ouro := Color.html(str(cfg.get("cor_ouro", "f5c34b")))
-	var ciano := Color.html(str(cfg.get("cor_ciano", "46dceb")))
-	var cor := ouro
+	var tam := float(cfg.get("tamanho_px", 28.0))
+	var cor := Color.html(str(cfg.get("cor_neutra", "ffffff")))
 	var alfa := 0.95
 	if not P.is_empty():
 		var me: Fighter = P[0]
@@ -6538,18 +6716,32 @@ func draw_crosshair() -> void:
 			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
 			alfa = 0.55
 	screen_begin()
-	# cursor de combate MOBA simples, 24 a 32 px: mira simétrica, ponto
-	# ciano central, contorno escuro, carmesim sobre inimigo. Sem símbolo
-	# ornamentado nem retículo de FPS. Tamanho e cores em data/cursor.json.
-	var r_c := clampf(tam, 24.0, 32.0) * 0.5
-	for desloc in [Vector2(1, 1), Vector2.ZERO]:
-		var cc := Color(0.02, 0.03, 0.06, 0.85) if desloc != Vector2.ZERO else Color(cor.r, cor.g, cor.b, alfa)
-		for seg in range(4):
-			var a0 := seg * TAU / 4.0 + 0.4
-			draw_arc(p + desloc, r_c, a0, a0 + TAU / 4.0 - 0.8, 14, cc, 3.0 if desloc != Vector2.ZERO else 2.2)
-		for dir_c in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(p + desloc + dir_c * (r_c - 5.0), p + desloc + dir_c * (r_c + 3.0), cc, 3.0 if desloc != Vector2.ZERO else 2.2)
-	draw_circle(p, 2.2, Color(ciano.r, ciano.g, ciano.b, alfa))
+	# Só ponto e 4 arcos nos cantos, sem traços cardinais nem círculo fechado.
+	# Contorno escuro por baixo mantém a leitura em piso claro ou escuro.
+	var raio := clampf(tam, 20.0, 40.0) * 0.5
+	var espessura := clampf(float(cfg.get("espessura_px", 3.0)), 1.5, 6.0)
+	var ponto_raio := clampf(float(cfg.get("ponto_raio_px", 2.2)), 1.0, 5.0)
+	var arco := deg_to_rad(clampf(float(cfg.get("arco_graus", 54.0)), 20.0, 80.0))
+	var contorno := Color.html(str(cfg.get("cor_contorno", "101018")))
+	contorno.a = 0.9 * alfa
+	cor.a = alfa
+	for canto in range(4):
+		var centro_arco := PI * 0.25 + canto * PI * 0.5
+		draw_arc(p, raio, centro_arco - arco * 0.5, centro_arco + arco * 0.5, 16, contorno, espessura + 1.6, true)
+	for canto in range(4):
+		var centro_arco := PI * 0.25 + canto * PI * 0.5
+		draw_arc(p, raio, centro_arco - arco * 0.5, centro_arco + arco * 0.5, 16, cor, espessura, true)
+	draw_circle(p, ponto_raio + 0.9, contorno)
+	draw_circle(p, ponto_raio, cor)
+	if acerto_x_t > 0.0:
+		# hit confirm: X curto na mira, vermelho no abate
+		var kx := clampf(acerto_x_t / maxf(0.01, FEEDBACK.num("acerto_x_s", 0.22)), 0.0, 1.0)
+		var tam_x := FEEDBACK.num("acerto_x_tamanho_px", 13.0) * (1.25 - 0.25 * kx)
+		var cx := FEEDBACK.cor("acerto_x_abate_cor" if acerto_x_abate else "acerto_x_cor",
+			"ff3b30" if acerto_x_abate else "ffffff")
+		for sg in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+			draw_line(p + sg * tam_x * 0.45, p + sg * tam_x,
+				Color(cx.r, cx.g, cx.b, kx), 3.0, true)
 	world_begin()
 
 
@@ -6607,8 +6799,22 @@ func _draw() -> void:
 		UIE.draw(self)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
+	for pg in pegadas:
+		var kp: float = 1.0 - pg["t"] / pg["life"]
+		var cp := FEEDBACK.cor("pegada_cor", "8a5a33")
+		draw_set_transform(Vector2(pg["x"], pg["y"]), pg["a"], Vector2(1.0, 0.45))
+		draw_circle(Vector2.ZERO, 6.0, Color(cp.r, cp.g, cp.b, 0.42 * kp))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	for t in traps:
-		var armed: bool = t["t"] > 0.6
+		var armed: bool = t["t"] > float(t.get("arm", 0.6))
+		var minha: bool = t["o"].team == visao_time()
+		if minha and armed:
+			# sensor local: circulo fino mostra onde a armadilha enxerga
+			var cv := FEEDBACK.cor("armadilha_visao_cor", "b6ff5e")
+			draw_arc(Vector2(t["x"], t["y"]), float(t.get("visao_raio", 170.0)), 0.0, TAU, 64,
+				Color(cv.r, cv.g, cv.b, 0.20), 1.5)
+			draw_circle(Vector2(t["x"], t["y"]), float(t.get("visao_raio", 170.0)),
+				Color(cv.r, cv.g, cv.b, 0.045))
 		draw_arc(Vector2(t["x"], t["y"]), 14.0, 0.0, TAU, 20, Color(0.6, 0.85, 0.4) if armed else Color(0.4, 0.45, 0.33), 2.0)
 		for k in range(6):
 			var an := k * 1.05
@@ -6705,7 +6911,7 @@ func _draw() -> void:
 		var age_pop: float = gtime - float(tx.get("ultimo", gtime - age))
 		var pop := 1.0
 		if tx.get("numero", false):
-			pop += (0.34 if tx.get("critico", false) else 0.20) * maxf(0.0, 1.0 - age_pop * 7.0)
+			pop += float(tx.get("pop", 0.20)) * maxf(0.0, 1.0 - age_pop * 7.0)
 		else:
 			pop += 0.45 * maxf(0.0, 1.0 - age * 9.0)
 		var tsz := int(tx.get("sz", 15) * pop)

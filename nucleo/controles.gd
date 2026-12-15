@@ -30,8 +30,8 @@ const ACOES := [
 	["q", "Habilidade Q", ["k", KEY_Q], ["b", JOY_BUTTON_LEFT_SHOULDER]],
 	["e", "Habilidade E", ["k", KEY_E], ["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	["r", "Ultimate (R)", ["k", KEY_R], ["a", JOY_AXIS_TRIGGER_LEFT, 1]],
-	["dash", "Dash", ["k", KEY_SHIFT], ["b", JOY_BUTTON_A]],
-	["pocao", "Poção", ["k", KEY_F], ["b", JOY_BUTTON_X]],
+	["dash", "Dash (SHIFT também funciona)", ["k", KEY_SPACE], ["b", JOY_BUTTON_A]],
+	["pocao", "Poção", ["k", KEY_1], ["b", JOY_BUTTON_X]],   # padrão tecla 1 desde 15/12/2026, era F
 	["forma", "Trocar de forma (Aion)", ["k", KEY_C], ["b", JOY_BUTTON_LEFT_STICK]],
 	["cancelar", "Cancelar mira", ["m", MOUSE_BUTTON_RIGHT], ["b", JOY_BUTTON_B]],
 	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_DPAD_UP]],
@@ -83,6 +83,15 @@ static func aplicar(settings: Dictionary) -> void:
 			var ev := evento(atual(settings, a[0], coluna))
 			if ev != null:
 				InputMap.action_add_event(nome, ev)
+		# dash no ESPAÇO (padrão) mantém o SHIFT como alternativa, se nenhuma outra
+		# ação usa o SHIFT. Quem já tinha salvo o dash no SHIFT continua no SHIFT.
+		if a[0] == "dash" and atual(settings, "dash", "teclas") == ["k", KEY_SPACE]:
+			var shift_livre := true
+			for outra in ACOES:
+				if outra[0] != "dash" and atual(settings, outra[0], "teclas") == ["k", KEY_SHIFT]:
+					shift_livre = false
+			if shift_livre:
+				InputMap.action_add_event(nome, evento(["k", KEY_SHIFT]))
 
 
 static func evento(b: Array) -> InputEvent:
@@ -160,6 +169,32 @@ static func trocar(settings: Dictionary, id: String, coluna: String, b: Array) -
 	return aviso
 
 
+# Migração do padrão de 15/12/2026: poção F vira tecla 1.
+# Só mexe em quem tinha exatamente o padrão antigo salvo. Tecla escolhida pelo
+# jogador fica. Se a tecla 1 já era de outra ação, as duas trocam de tecla,
+# ninguém fica sem tecla. O marcador próprio impede migrar de novo depois,
+# então quem voltar para F de propósito mantém a escolha, e não bloqueia a
+# migração do dash de outra frente.
+# Devolve true se mudou algo e precisa salvar.
+static func migrar(settings: Dictionary) -> bool:
+	if int(settings.get("teclas_versao_pocao", 0)) >= 1:
+		return false
+	var mudou := false
+	for troca in [["pocao", KEY_F, KEY_1]]:
+		var id: String = troca[0]
+		if atual(settings, id, "teclas") != ["k", int(troca[1])]:
+			continue
+		var tab: Dictionary = settings.get("teclas", {}) if typeof(settings.get("teclas", {})) == TYPE_DICTIONARY else {}
+		for a in ACOES:
+			if a[0] != id and atual(settings, a[0], "teclas") == ["k", int(troca[2])]:
+				tab[a[0]] = ["k", int(troca[1])]
+		tab[id] = ["k", int(troca[2])]
+		settings["teclas"] = tab
+		mudou = true
+	settings["teclas_versao_pocao"] = 1
+	return mudou
+
+
 static func restaurar(settings: Dictionary) -> void:
 	settings.erase("teclas")
 	settings.erase("controle")
@@ -182,6 +217,8 @@ static func nome(b: Array) -> String:
 		return "—"
 	match str(b[0]):
 		"k":
+			if int(b[1]) == KEY_SPACE:
+				return "ESPAÇO"
 			return OS.get_keycode_string(int(b[1])).to_upper()
 		"m":
 			return MOUSE_NOMES.get(int(b[1]), "MOUSE %d" % int(b[1]))

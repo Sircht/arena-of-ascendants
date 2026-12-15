@@ -33,6 +33,21 @@ const ANIMS := {
 }
 const HURT := {}   # sequência de dano própria (sem entrada, usa o "hurt" do herois.gd)
 const FALL := {}   # sequência de queda própria (sem entrada, usa o "down" do herois.gd)
+# abas internas da aba Personagens: Visao geral, Skills e Lore, sem poluir a tela
+const SUBABAS := [["geral", "VISÃO GERAL"], ["skills", "SKILLS"], ["lore", "LORE"]]
+static var aba_interna := "geral"
+static var forma_aion := 0   # 0 Tecelao de longe, 1 Ponteiro de perto
+static var _lore_canon := {}
+static func lore_canon(cls: String) -> Dictionary:
+	if _lore_canon.is_empty() and FileAccess.file_exists("res://data/personagens_lore.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/personagens_lore.json"))
+		if d is Dictionary:
+			_lore_canon = d.get("herois", {})
+	return _lore_canon.get(cls, {})
+static func subaba_rect(i: int) -> Rect2:
+	return Rect2(590.0 + i * 112.0, 104.0, 106.0, 28.0)
+static func forma_rect(i: int) -> Rect2:
+	return Rect2(590.0 + i * 168.0, 142.0, 162.0, 26.0)
 const TOP_PILLS := [["auto", "AUTO"], ["idle", "PARADO"], ["run", "CORRER"], ["hurt", "DANO"], ["down", "QUEDA"]]
 const AUTO_ORDER := ["idle", "run", "b", "q", "e", "r", "s"]
 
@@ -192,6 +207,17 @@ static func current_frame(g) -> String:
 
 # ---------------------------------------------------------------- entrada
 static func click(g, mp: Vector2) -> void:
+	for i in range(SUBABAS.size()):
+		if subaba_rect(i).has_point(mp):
+			aba_interna = SUBABAS[i][0]
+			g.sfx.play("click")
+			return
+	if g.gal_cls == "aion" and aba_interna == "skills":
+		for i in range(2):
+			if forma_rect(i).has_point(mp):
+				forma_aion = i
+				g.sfx.play("select")
+				return
 	for i in range(g.ORDER.size()):
 		if hero_visible(g, i) and hero_rect(g, i).has_point(mp):
 			pick_hero(g, g.ORDER[i])
@@ -214,7 +240,9 @@ static func click(g, mp: Vector2) -> void:
 			g.sfx.play("click")
 			return
 	for i in range(5):
-		if pill_rect(1, i).has_point(mp) or skill_rect(i).has_point(mp):
+		var topo_skill := 210.0 if g.gal_cls == "aion" else 170.0
+		var icone := Rect2(skill_rect(i).position.x, topo_skill, 46, 46)
+		if pill_rect(1, i).has_point(mp) or (aba_interna == "skills" and icone.has_point(mp)):
 			g.gal_skill = i
 			pick_anim(g, UI.SK_KEYS[i])
 			g.sfx.play("click")
@@ -363,7 +391,7 @@ static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2
 			label = p[1]
 	var si := UI.SK_KEYS.find(a)
 	if si >= 0:
-		label = "%s  ·  %s" % [UI.KEYS[si], data.get("skills", {}).get(a, {}).get("nome", "")]
+		label = "%s  ·  %s" % [UI.key_name(g, si), data.get("skills", {}).get(a, {}).get("nome", "")]
 	UI.text(g, label, Vector2(184, 382), 11, Color(0.85, 0.86, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 376.0)
 	# setas para trocar de herói
 	for i in range(2):
@@ -376,7 +404,7 @@ static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2
 	for i in range(TOP_PILLS.size()):
 		pill(g, pill_rect(0, i), TOP_PILLS[i][1], g.gal_anim == TOP_PILLS[i][0], mp, col)
 	for i in range(5):
-		pill(g, pill_rect(1, i), UI.KEYS[i], g.gal_anim == UI.SK_KEYS[i], mp, col)
+		pill(g, pill_rect(1, i), UI.key_name(g, i), g.gal_anim == UI.SK_KEYS[i], mp, col)
 	# suas estatísticas com o herói
 	UI.section(g, "VOCÊ COM %s" % hero, Vector2(200, 476), 12, 340.0)
 	var hd: Dictionary = g.prof.get("heroes", {}).get(cls, {})
@@ -434,55 +462,101 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 	UI.panel_bg(g, R)
 	UI.deco_frame(g, R)
 	var f := ThemeDB.fallback_font
-	# ---- história
-	UI.section(g, "HISTÓRIA", Vector2(590, 118), 13, 320.0)
-	var y := 136.0
-	for ln in lore_lines(g, cls):
-		var s := "“%s”" % UI.IDIOMA.t(ln)
-		g.draw_multiline_string(UI.body_font(), Vector2(592, y), s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 3, Color(0.82, 0.78, 0.94))
-		y += UI.body_font().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11).y + 4.0
-	if y < 200.0:
-		g.draw_multiline_string(f, Vector2(592, y + 2), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, 330.0, 11, 1, Color(0.7, 0.72, 0.85))
-	# ---- atributos
-	UI.section(g, "ATRIBUTOS", Vector2(590, 222), 13, 320.0)
+	# abas internas: texto com sublinhado na cor do heroi, igual ao topo do hub
+	for i in range(SUBABAS.size()):
+		var r := subaba_rect(i)
+		var on: bool = aba_interna == SUBABAS[i][0]
+		UI.text(g, SUBABAS[i][1], Vector2(r.position.x, r.position.y + 19), 12,
+			col.lightened(0.35) if on else Color(0.85, 0.86, 0.92, 0.75),
+			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+		if on:
+			g.draw_rect(Rect2(r.position.x + 10, r.end.y - 3, r.size.x - 20, 3), col.lightened(0.2))
+	if aba_interna == "lore":
+		draw_lore(g, cls, col, data)
+	elif aba_interna == "skills":
+		draw_skills(g, cls, col, data, mp)
+	else:
+		draw_geral(g, cls, col, data, f)
+
+
+static func draw_geral(g, cls: String, col: Color, data: Dictionary, f) -> void:
+	var canon := lore_canon(cls)
+	UI.section(g, "VISÃO GERAL", Vector2(590, 156), 13, 320.0)
+	if str(canon.get("terra", "")) != "":
+		UI.text(g, str(canon["terra"]), Vector2(590, 178), 12, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 330.0, true)
+	g.draw_multiline_string(f, Vector2(590, 198), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12, 4, Color(0.90, 0.91, 0.97))
+	UI.section(g, "ATRIBUTOS", Vector2(590, 292), 13, 320.0)
 	var sv := UIS.stat_values(g, cls)
-	var raw := ["%d" % int(data.get("vida", g.CLS[cls]["hp"])), "%d" % int(data.get("velocidade", g.CLS[cls]["spd"])), "", ""]
+	var raw := ["%d" % int(data.get("vida", g.CLS[cls]["hp"])), "%d" % int(data.get("forca", 0)), "%d" % int(data.get("poder_magico", 0)), "%d/%d" % [int(data.get("defesa_fisica", 0)), int(data.get("resistencia_magica", 0))]]
 	for i in range(sv.size()):
-		var yy := 236.0 + i * 18.0
-		UI.text(g, sv[i][0], Vector2(592, yy + 9), 9, Color(0.8, 0.82, 0.92))
-		var bar := Rect2(668, yy + 1, 200, 8)
+		var yy := 306.0 + i * 22.0
+		UI.text(g, sv[i][0], Vector2(592, yy + 10), 9, Color(0.8, 0.82, 0.92))
+		var bar := Rect2(668, yy + 2, 200, 9)
 		g.draw_rect(bar, Color(0.12, 0.13, 0.2))
 		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(sv[i][1]), bar.size.y)), col.lightened(0.15))
-		UI.text(g, raw[i], Vector2(874, yy + 9), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 50.0)
+		UI.text(g, raw[i], Vector2(874, yy + 10), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 50.0)
 	var dif := int(data.get("dificuldade", 1))
-	UI.text(g, "DIFICULDADE", Vector2(592, 318), 9, Color(0.8, 0.82, 0.92))
+	UI.text(g, "DIFICULDADE", Vector2(592, 412), 9, Color(0.8, 0.82, 0.92))
 	for k in range(3):
-		var c := Vector2(676 + k * 16, 314)
+		var c := Vector2(676 + k * 16, 408)
 		var star := PackedVector2Array()
 		for j in range(10):
 			var rr := 6.0 if j % 2 == 0 else 2.6
 			var an := -PI * 0.5 + TAU * j / 10.0
 			star.append(c + Vector2(cos(an), sin(an)) * rr)
 		g.draw_colored_polygon(star, GOLD if k < dif else Color(0.25, 0.27, 0.35))
-	# ---- habilidades
-	UI.section(g, "HABILIDADES", Vector2(590, 342), 13, 320.0)
+	if cls == "aion":
+		UI.text(g, "Tecla C troca a forma e o kit. Veja os dois em Skills.", Vector2(590, 452), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 334.0)
+	UI.text(g, "Skills com fórmulas na aba Skills. História na aba Lore.", Vector2(590, 540), 10, Color(0.72, 0.74, 0.86), HORIZONTAL_ALIGNMENT_LEFT, 334.0)
+
+
+static func draw_lore(g, cls: String, col: Color, data: Dictionary) -> void:
+	var canon := lore_canon(cls)
+	UI.section(g, "LORE", Vector2(590, 156), 13, 320.0)
+	if str(canon.get("terra", "")) != "":
+		UI.text(g, str(canon["terra"]), Vector2(590, 180), 13, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 330.0, true)
+	var y := 206.0
+	if str(canon.get("resumo", "")) != "":
+		g.draw_multiline_string(UI.body_font(), Vector2(590, y), str(canon["resumo"]), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 13, 8, Color(0.92, 0.90, 0.96))
+		y += UI.body_font().get_multiline_string_size(str(canon["resumo"]), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 13).y + 18.0
+	for ln in lore_lines(g, cls):
+		var s := "“%s”" % UI.IDIOMA.t(ln)
+		g.draw_multiline_string(UI.body_font(), Vector2(590, y), s, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12, 4, Color(0.82, 0.78, 0.94))
+		y += UI.body_font().get_multiline_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12).y + 8.0
+	UI.text(g, "Resumo do Cânone. Texto em data/personagens_lore.json", Vector2(590, 560), 9, Color(0.62, 0.64, 0.76), HORIZONTAL_ALIGNMENT_LEFT, 334.0)
+
+
+static func draw_skills(g, cls: String, col: Color, data: Dictionary, mp: Vector2) -> void:
+	var f := ThemeDB.fallback_font
+	var topo := 156.0
+	if cls == "aion":
+		# dois kits: alternador de forma, descricao e numeros mudam junto
+		for i in range(2):
+			pill(g, forma_rect(i), "TECELÃO · LONGE" if i == 0 else "PONTEIRO · PERTO", forma_aion == i, mp, col)
+		topo = 196.0
+	UI.section(g, "HABILIDADES", Vector2(590, topo), 13, 320.0)
 	var show: int = g.gal_skill
 	for i in range(5):
 		if skill_rect(i).has_point(mp):
 			show = i
 	for i in range(5):
-		var r := skill_rect(i)
+		var r := Rect2(skill_rect(i).position.x, topo + 14.0, 46, 46)
 		var c := r.get_center()
 		var on := i == show
 		g.draw_circle(c, 23.0 if on else 20.0, Color(0, 0, 0, 0.8))
 		g.draw_circle(c, 20.0 if on else 18.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35) if on else Color(0.1, 0.1, 0.14))
 		UI.icon(g, i, c, col.lightened(0.2) if on else col)
 		g.draw_arc(c, 23.0 if on else 20.0, 0.0, TAU, 40, Color.WHITE if on else Color(0.35, 0.33, 0.4), 2.5 if on else 1.5)
-		UI.text(g, UI.KEYS[i], Vector2(r.position.x - 6, r.end.y + 12), 9, Color.WHITE if on else Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 12)
+		UI.text(g, UI.key_name(g, i), Vector2(r.position.x - 14, r.end.y + 12), 9, Color.WHITE if on else Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x + 28)
 	var sk: Dictionary = data.get("skills", {}).get(UI.SK_KEYS[show], {})
-	UI.text(g, str(sk.get("nome", "?")), Vector2(590, 432), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240.0, true)
-	UI.text(g, UI.SK_LABEL[show].to_upper(), Vector2(590, 432), 9, col.lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, 330.0)
-	var desc := UI.IDIOMA.t(str(sk.get("desc", "")))
-	g.draw_multiline_string(f, Vector2(590, 450), desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11, 3, Color(0.9, 0.91, 0.97))
-	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 11).y, 48.0)
-	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show), Vector2(590, 450 + dh + 10.0), 334.0, col)
+	var nome_y := topo + 92.0
+	UI.text(g, str(sk.get("nome", "?")), Vector2(590, nome_y), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 240.0, true)
+	UI.text(g, UI.SK_LABEL[show].to_upper(), Vector2(590, nome_y), 9, col.lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, 330.0)
+	var desc := str(sk.get("desc", ""))
+	if cls == "aion":
+		desc = str(sk.get("desc_longe" if forma_aion == 0 else "desc_perto", desc))
+	desc = UI.IDIOMA.t(desc)
+	g.draw_multiline_string(f, Vector2(590, nome_y + 20.0), desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12, 4, Color(0.9, 0.91, 0.97))
+	var dh := minf(f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12).y, 64.0)
+	# formulas de verdade do balance: dano, tipo, escala, recarga e alcance
+	UI.draw_skill_rows(g, UI.skill_rows(g, cls, show), Vector2(590, nome_y + 24.0 + dh + 8.0), 334.0, col)

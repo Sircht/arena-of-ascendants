@@ -619,6 +619,9 @@ func _desenhar_peca(inst: Dictionary) -> void:
 	# rotação de 90 em 90 graus em volta de Y; girar_ponto usa o mesmo sentido
 	raiz.rotation_degrees.y = -float(inst["rot"])
 	_variar_construcao(raiz, inst["id"])
+	# classe de altura: estica só o desenho na vertical (marco 4 a 8x o herói);
+	# a colisão continua sendo a base do kit, sem mudar rota nem spawn
+	raiz.scale.y *= float(peca.get("escala_altura_visual", 1.0))
 	add_child(raiz)
 	var com_fade: Array = []
 	if inst["id"] == "altar_selo":
@@ -1120,6 +1123,8 @@ func _cenario() -> void:
 		raiz.position = Vector3(float(d[1]), float(d[4]), float(d[2]))
 		raiz.rotation_degrees.y = -float(d[3])
 		raiz.scale = Vector3.ONE * float(d[5])
+		# borda alta: cenário fora da ilha sobe mais e fecha o horizonte (só desenho)
+		raiz.scale.y *= float(peca.get("escala_altura_borda", 1.0))
 		_variar_construcao(raiz, id, true)
 		add_child(raiz)
 		var nos: Array = []

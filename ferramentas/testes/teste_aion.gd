@@ -10,6 +10,7 @@ extends RefCounted
 
 const STEP := 1.0 / 30.0
 const VAL := preload("res://rede/validacao.gd")
+const HV := preload("res://arena3d/heroi_visual_3d.gd")
 
 
 # um passo da simulação sem entrada do jogador nem bot: upd de todos + áreas + projéteis
@@ -49,6 +50,18 @@ static func rodar(sim) -> Array:
 	sim.mode = "1x1"
 	sim.state = "play"
 	sim.DT = STEP
+	# clone holograma: modelo do personagem, sem cone 2D na partida 3D
+	if not FileAccess.file_exists("res://data/holograma_aion.json"):
+		falha.call("falta data/holograma_aion.json (números do clone holograma)")
+	if not FileAccess.file_exists("res://shaders/holograma_aion.gdshader"):
+		falha.call("falta shaders/holograma_aion.gdshader (scanlines do clone)")
+	var fonte_main := FileAccess.get_file_as_string("res://main.gd")
+	if "draw_colored_polygon(PackedVector2Array([c + lado_h" in fonte_main:
+		falha.call("cone/polígono do clone voltou ao main.gd")
+	var fonte_jogo := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
+	if "_sincronizar_hologramas_aion" not in fonte_jogo or "virar_holograma" not in fonte_jogo:
+		falha.call("clone holograma 3D sumiu do arena3d/jogo_base.gd")
+
 	sim.areas.clear()
 	sim.proj.clear()
 	sim.walls.clear()
@@ -68,8 +81,8 @@ static func rodar(sim) -> Array:
 		falha.call("modelo do Aion não existe no caminho do herois_3d.json")
 	if not VAL.escolha_valida("cls", "aion", sim.ORDER):
 		falha.call("validação de rede recusou cls aion")
-	if str(sim.net.VERSION) != "aoa-lan-14":
-		falha.call("VERSION da rede não subiu para aoa-lan-14")
+	if str(sim.net.VERSION) != "aoa-lan-15":
+		falha.call("VERSION da rede não subiu para aoa-lan-15")
 	var campos: Array = sim.net.fields()
 	if not "aion_areia" in campos or not "aion_marcado_t" in campos or not "aion_forma" in campos:
 		falha.call("campos do Aion fora do snapshot da rede")
@@ -388,6 +401,10 @@ static func rodar(sim) -> Array:
 	foe.y = c.y
 	foe.kx = 0.0
 	foe.ky = 0.0
+	aion.x = c.x   # o avanço do combo andou com ele nos golpes no vazio
+	aion.y = c.y
+	aion.kx = 0.0
+	aion.ky = 0.0
 	aion.cd["b"] = 0.0
 	aion.lock = 0.0
 	aion.fire = true
@@ -451,6 +468,35 @@ static func rodar(sim) -> Array:
 	sim.BOT.skills(sim, bot, alvo, 300.0, Vector2.RIGHT)
 	if bot.pf:
 		falha.call("bot trocou de forma de novo sem esperar (oscilação)")
+
+	# ---- arma visual: uma espada só, a que já vem na mão do GLB
+	var visual = HV.new()
+	sim.add_child(visual)
+	if not visual.configurar("aion"):
+		falha.call("visual 3D do Aion não carregou para conferir a espada")
+	else:
+		visual._aion_arma(1, 0.016)
+		if visual._aion_espada == null or not visual._aion_espada.visible:
+			falha.call("Ponteiro não mostra a espada da mão do modelo")
+		var espadas := 0
+		var pilha: Array = [visual]
+		while not pilha.is_empty():
+			var no = pilha.pop_back()
+			if no is MeshInstance3D and str(no.name).contains("espada"):
+				espadas += 1
+			for filho in no.get_children():
+				pilha.append(filho)
+		if espadas != 1:
+			falha.call("Aion tem %d malhas de espada, esperado exatamente 1" % espadas)
+		visual._aion_arma(0, 0.016)
+		if visual._aion_espada != null and visual._aion_espada.visible:
+			falha.call("Tecelão continua mostrando a espada")
+		if visual._aion_circulos.size() != 2:
+			falha.call("Tecelão sem dois círculos, um em cada mão")
+		for ancora in visual._aion_circulos:
+			if not ancora.visible or not (ancora.get_parent() is BoneAttachment3D):
+				falha.call("círculo do Tecelão não está visível e preso ao osso da mão")
+	visual.free()
 
 	sim.areas.clear()
 	sim.proj.clear()

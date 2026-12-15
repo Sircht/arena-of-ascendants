@@ -7,6 +7,8 @@ var parts: Array = []
 var rings: Array = []
 var slashes: Array = []
 var ghosts: Array = []
+var tracers: Array = []   # risco reto da flecha com snap, pontos ja calculados
+var rastros: Array = []   # rastro de dash no chao, tambem na partida 3D
 var shake := 0.0
 var hitstop := 0.0
 var sprs: Array = []
@@ -166,6 +168,22 @@ func atlas_frente(chave: String, x: float, y: float, angulo: float, dono = null)
 # origem e destino, nao colado no heroi antes de ele sair do lugar.
 func atlas_entre(chave: String, x0: float, y0: float, x1: float, y1: float, angulo: float, dono = null) -> bool:
 	return atlas_skill(chave, (x0 + x1) * 0.5, (y0 + y1) * 0.5, angulo, dono)
+
+
+# Tracer da flecha: segmento reto curto que some rapido, sem curva mole.
+func tracer(pts: Array, col: Color, life: float = 0.1, larg: float = 3.0) -> void:
+	_r("tracer", [pts, col, life, larg])
+	if tracers.size() > 80:
+		tracers.pop_front()
+	tracers.append({"pts": pts, "col": col, "t": 0.0, "life": life, "larg": larg})
+
+
+# Rastro de dash: disco achatado no chao na cor do heroi, desenhado sob os corpos.
+func rastro(x: float, y: float, ang: float, col: Color, life: float = 0.34, larg: float = 34.0) -> void:
+	_r("rastro", [x, y, ang, col, life, larg])
+	if rastros.size() > 120:
+		rastros.pop_front()
+	rastros.append({"x": x, "y": y, "a": ang, "col": col, "t": 0.0, "life": life, "larg": larg})
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
@@ -566,6 +584,12 @@ func update(dt: float) -> void:
 	for g in ghosts:
 		g["t"] += dt
 	ghosts = ghosts.filter(func(g): return g["t"] < g["life"])
+	for tr in tracers:
+		tr["t"] += dt
+	tracers = tracers.filter(func(tr): return tr["t"] < tr["life"])
+	for ra in rastros:
+		ra["t"] += dt
+	rastros = rastros.filter(func(ra): return ra["t"] < ra["life"])
 
 
 func draw_under(ci: CanvasItem) -> void:
@@ -594,9 +618,30 @@ func draw_under(ci: CanvasItem) -> void:
 		ci.draw_set_transform(Vector2(g["x"], 0.0), 0.0, Vector2(-1.0 if g["flip"] else 1.0, 1.0))
 		ci.draw_texture_rect(g["tex"], Rect2(-sz.x * 0.5, g["foot"] - sz.y, sz.x, sz.y), false, Color(col.r, col.g, col.b, al))
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	for ra in rastros:
+		var k: float = 1.0 - ra["t"] / ra["life"]
+		var c: Color = ra["col"]
+		var d := Vector2(cos(ra["a"]), sin(ra["a"]))
+		var pp := Vector2(-d.y, d.x)
+		var centro := Vector2(ra["x"], ra["y"] + 12.0)
+		var larg: float = ra["larg"] * (0.55 + 0.45 * k)
+		ci.draw_colored_polygon(PackedVector2Array([
+			centro + d * larg, centro + pp * larg * 0.34,
+			centro - d * larg * 1.5, centro - pp * larg * 0.34]),
+			Color(c.r, c.g, c.b, 0.34 * k))
+		ci.draw_line(centro - d * larg * 1.5, centro + d * larg,
+			Color(1, 1, 1, 0.30 * k), 2.0, true)
 
 
 func draw_over(ci: CanvasItem) -> void:
+	for tr in tracers:
+		var k: float = 1.0 - tr["t"] / tr["life"]
+		var c: Color = tr["col"]
+		var pts := PackedVector2Array()
+		for pt in tr["pts"]:
+			pts.append(Vector2(pt.x, pt.y - 10.0))
+		ci.draw_polyline(pts, Color(c.r, c.g, c.b, 0.75 * k), tr["larg"], true)
+		ci.draw_polyline(pts, Color(1, 1, 1, 0.85 * k), maxf(1.0, tr["larg"] * 0.45), true)
 	_draw_sprs(ci, false)
 	_draw_anims(ci, false)
 	for s in slashes:

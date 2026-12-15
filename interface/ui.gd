@@ -3,10 +3,12 @@ extends RefCounted
 
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
-const KEYS := ["M1", "Q", "E", "R", "SHIFT", "F"]
-const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao"]   # ações de nucleo/controles.gd na ordem de KEYS
+const KEYS := ["M1", "Q", "E", "R", "ESPAÇO", "1", "C"]   # reserva, o nome de verdade vem de nucleo/controles.gd
+const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao", "forma"]   # ações de nucleo/controles.gd na ordem de KEYS
 const CTRL := preload("res://nucleo/controles.gd")
-const IDIOMA := preload("res://interface/idioma.gd")   # tradução (português / inglês)
+const SALA := preload("res://rede/sala_personalizada.gd")   # cor de equipe no nome
+const IDIOMA := preload("res://interface/idioma.gd")
+const STATUS := preload("res://interface/status_personagem.gd")   # tradução (português / inglês)
 
 
 # nome da tecla escolhida pelo jogador (ou do botão do controle, se estiver jogando com ele)
@@ -26,19 +28,35 @@ static func text(g, s: String, pos: Vector2, size: int, col: Color, align: Horiz
 
 
 # ---------------------------------------------------------------- fontes do jogo
-# Fontes livres (licença OFL) em assets/fontes/. Para trocar, ponha outro .ttf lá e mude o caminho aqui.
-# - corpo: Barlow Condensed (texto, números, HUD). Vira a fonte padrão do jogo todo em main.gd (_ready).
-# - títulos: Oswald (nomes de herói, botões, cabeçalhos).
-const FONTE_CORPO := "res://assets/fontes/BarlowCondensed-Medium.ttf"
+# Fontes livres (licença OFL) em assets/fontes/, caminhos e tamanhos do tooltip em data/fontes.json.
+# Escolha de 15/12/2026: Noto Sans SemiBold reta e larga no corpo, HUD, tooltip e seleção,
+# ExtraBold no nome sobre o personagem (data/nome_jogador.json), Oswald só nos títulos.
+# Barlow Condensed anterior era estreita demais pequena; inclinada foi reprovada, não usar.
+const FONTE_CORPO := "res://assets/fontes/NotoSans-SemiBold.ttf"
 const FONTE_TITULO := "res://assets/fontes/Oswald.ttf"
 const PESO_TITULO := 600   # Oswald vai de 200 (fino) a 700 (grosso)
+
+static var _fontes_cfg: Dictionary = {}
+
+static func fontes_cfg() -> Dictionary:
+	if _fontes_cfg.is_empty() and FileAccess.file_exists("res://data/fontes.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/fontes.json"))
+		if d is Dictionary:
+			_fontes_cfg = d
+	return _fontes_cfg
+
+static func tooltip_tamanho(chave: String, padrao: int) -> int:
+	var t: Dictionary = fontes_cfg().get("tooltip", {})
+	return int(t.get(chave, padrao))
 
 static var _body: Font = null
 static var _title: Font = null
 static var _nome_cfg: Dictionary = {}
 static var _nome_font: Font = null
+static var _icones_cfg: Dictionary = {}
+static var _slot_estado: Dictionary = {}
 
-# Nome sobre o personagem: fonte, tamanho, inclinacao e barra em data/nome_jogador.json.
+# Nome sobre o personagem: fonte reta, tamanho e barra em data/nome_jogador.json.
 static func nome_cfg() -> Dictionary:
 	if _nome_cfg.is_empty() and FileAccess.file_exists("res://data/nome_jogador.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/nome_jogador.json"))
@@ -49,26 +67,26 @@ static func nome_cfg() -> Dictionary:
 static func nome_font() -> Font:
 	if _nome_font == null:
 		var cfg := nome_cfg()
-		var base = load(str(cfg.get("fonte", "res://assets/fontes/BarlowCondensed-Bold.ttf")))
+		var base = load(str(cfg.get("fonte", "res://assets/fontes/NotoSans-ExtraBold.ttf")))
 		if not base is Font:
 			return ThemeDB.fallback_font
 		var fv := FontVariation.new()
 		fv.base_font = base
-		# inclinacao falsa de italico, grossa e legivel de longe, sem fonte proprietaria
-		fv.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(-float(cfg.get("inclinacao", 0.22)), 1.0), Vector2.ZERO)
+		# sem inclinacao: Christopher reprovou a fonte inclinada em 15/12/2026, vale a reta anterior
+		fv.variation_transform = Transform2D(Vector2(1.0, 0.0), Vector2(-float(cfg.get("inclinacao", 0.0)), 1.0), Vector2.ZERO)
 		_nome_font = fv
 	return _nome_font
 
 static func body_font() -> Font:
 	if _body == null:
-		var f = load(FONTE_CORPO)
+		var f = load(str(fontes_cfg().get("corpo", FONTE_CORPO)))
 		_body = f if f is Font else ThemeDB.fallback_font
 	return _body
 
 
 static func title_font() -> Font:
 	if _title == null:
-		var base = load(FONTE_TITULO)
+		var base = load(str(fontes_cfg().get("titulo", FONTE_TITULO)))
 		if not base is Font:
 			return ThemeDB.fallback_font
 		var fv := FontVariation.new()
@@ -395,11 +413,11 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 
 
 # arte da skill idx (0 M1, 1 Q, 2 E, 3 R, 4 SHIFT) do herói; 5 (poção) e herói sem arte = null
-static func arte_skill(g, cls: String, idx: int, forma: int = 0) -> Texture2D:
+static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: bool = false) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
 	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
-	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s.png" % [prefixo, ["b", "q", "e", "r", "s"][idx]])
+	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s%s.png" % [prefixo, ["b", "q", "e", "r", "s"][idx], "_pb" if preto_branco else ""])
 	if t == null:
 		var sel = load("res://interface/ui_select.gd")
 		if sel.SK_ICONES.has(cls):
@@ -407,12 +425,235 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0) -> Texture2D:
 	return t
 
 
+# passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
+# ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
+static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
+	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
+	return g.ui_tex("res://assets/ui/skills/%s_p.png" % prefixo)
+
+
+static func arte_forma(g, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+	return g.ui_tex("res://assets/ui/skills/%s_f%s.png" % ["aionm" if forma == 1 else "aion", "_pb" if preto_branco else ""])
+
+
+
+# Icones simples de vetor do HUD: cor predominante, simbolo por tecla, flash e pop
+# ficam em data/icones_hud.json. Trocar o JSON troca moldura e simbolo sem codigo.
+static func icones_cfg() -> Dictionary:
+	if _icones_cfg.is_empty() and FileAccess.file_exists("res://data/icones_hud.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/icones_hud.json"))
+		if d is Dictionary:
+			_icones_cfg = d
+	return _icones_cfg
+
+
+static func _cor_cfg(valor, padrao: Color) -> Color:
+	var texto := str(valor)
+	return Color.html(texto) if texto.begins_with("#") and texto.length() >= 7 else padrao
+
+
+static func heroi_icones(cls: String) -> Dictionary:
+	return icones_cfg().get("herois", {}).get(cls, {})
+
+
+static func cor_predominante(cls: String) -> Color:
+	return _cor_cfg(heroi_icones(cls).get("cor_predominante", ""), CLS_COL.get(cls, GOLD))
+
+
+static func simbolo_skill(cls: String, idx: int, forma: int = 0) -> String:
+	var heroi := heroi_icones(cls)
+	if idx == 6:
+		# tecla C do Aion: símbolo da forma atual em herois.aion.forma do JSON
+		var f: Dictionary = heroi.get("forma", {})
+		return str(f.get("ponteiro" if forma == 1 else "tecelao", {}).get("simbolo", "espada_ponteiro" if forma == 1 else "circulos_tecelao"))
+	var chave := "simbolos_melee" if forma == 1 and heroi.has("simbolos_melee") else "simbolos"
+	return str(heroi.get(chave, {}).get(["b", "q", "e", "r", "s"][idx], "")) if idx >= 0 and idx <= 4 else ""
+
+
+# arte da forma do Aion (tecla C): caminho modular em data/icones_hud.json
+# herois.aion.forma.tecelao.arte / ponteiro.arte. Vazio ou arquivo faltando =
+# símbolo vetor de reserva. Trocar a arte depois é só pôr o PNG e o caminho.
+static func arte_forma_aion(g, forma: int) -> Texture2D:
+	var f: Dictionary = heroi_icones("aion").get("forma", {})
+	var caminho := str(f.get("ponteiro" if forma == 1 else "tecelao", {}).get("arte", ""))
+	if caminho == "" or not ResourceLoader.exists(caminho):
+		return null
+	return g.ui_tex(caminho) if g.has_method("ui_tex") else load(caminho)
+
+
+static func _p(c: Vector2, r: float, x: float, y: float) -> Vector2:
+	return c + Vector2(x, y) * r
+
+
+static func _linha(g, c: Vector2, r: float, pts: Array, col: Color, esp: float = 0.17) -> void:
+	var v := PackedVector2Array()
+	for q in pts:
+		v.append(_p(c, r, q.x, q.y))
+	g.draw_polyline(v, col, maxf(2.2, r * esp), true)
+
+
+static func _poligono(g, c: Vector2, r: float, pts: Array, col: Color) -> void:
+	var v := PackedVector2Array()
+	for q in pts:
+		v.append(_p(c, r, q.x, q.y))
+	g.draw_colored_polygon(v, col)
+
+
+static func _flecha(g, c: Vector2, r: float, de: Vector2, ate: Vector2, col: Color) -> void:
+	_linha(g, c, r, [de, ate], col, 0.16)
+	var dir := (ate - de).normalized()
+	var lado := Vector2(-dir.y, dir.x)
+	_poligono(g, c, r, [ate + dir * 0.18, ate - dir * 0.16 + lado * 0.18, ate - dir * 0.16 - lado * 0.18], col)
+
+
+# Simbolo chapado, traco grosso e uma ideia so, para ler no tamanho pequeno do HUD.
+static func simbolo_vetor(g, nome: String, c: Vector2, r: float, col: Color, destaque: Color, fundo: Color) -> void:
+	match nome:
+		"combo_espada", "espada_ponteiro":
+			_poligono(g, c, r, [Vector2(0.58, -0.62), Vector2(0.34, -0.18), Vector2(-0.08, 0.24), Vector2(-0.28, 0.04)], col)
+			_linha(g, c, r, [Vector2(-0.42, 0.08), Vector2(0.02, 0.52)], destaque, 0.18)
+			_linha(g, c, r, [Vector2(-0.18, 0.28), Vector2(-0.52, 0.62)], col, 0.2)
+			_linha(g, c, r, [Vector2(-0.62, -0.28), Vector2(-0.28, -0.58)], destaque, 0.14)
+		"golpe_sismico":
+			_poligono(g, c, r, [Vector2(0.08, -0.68), Vector2(0.3, -0.2), Vector2(0.08, 0.18), Vector2(-0.14, -0.2)], col)
+			_linha(g, c, r, [Vector2(-0.68, 0.42), Vector2(-0.3, 0.3), Vector2(-0.08, 0.58), Vector2(0.2, 0.32), Vector2(0.68, 0.46)], destaque, 0.18)
+		"escudo":
+			_poligono(g, c, r, [Vector2(0, -0.66), Vector2(0.52, -0.42), Vector2(0.44, 0.28), Vector2(0, 0.68), Vector2(-0.44, 0.28), Vector2(-0.52, -0.42)], col)
+			_poligono(g, c, r, [Vector2(0, -0.38), Vector2(0.28, -0.24), Vector2(0.23, 0.18), Vector2(0, 0.42), Vector2(-0.23, 0.18), Vector2(-0.28, -0.24)], destaque)
+		"quebra_terra", "terremoto":
+			_linha(g, c, r, [Vector2(-0.7, 0.48), Vector2(-0.34, 0.34), Vector2(-0.12, 0.62), Vector2(0.14, 0.3), Vector2(0.42, 0.56), Vector2(0.7, 0.4)], col, 0.18)
+			_linha(g, c, r, [Vector2(0, -0.66), Vector2(-0.12, -0.28), Vector2(0.16, -0.06), Vector2(-0.02, 0.34)], destaque, 0.2)
+			_linha(g, c, r, [Vector2(-0.5, -0.42), Vector2(-0.28, -0.12)], col, 0.14)
+			_linha(g, c, r, [Vector2(0.52, -0.44), Vector2(0.3, -0.14)], col, 0.14)
+		"investida":
+			_linha(g, c, r, [Vector2(-0.58, -0.5), Vector2(-0.05, 0), Vector2(-0.58, 0.5)], col, 0.22)
+			_linha(g, c, r, [Vector2(-0.08, -0.5), Vector2(0.45, 0), Vector2(-0.08, 0.5)], destaque, 0.22)
+		"arco_flecha":
+			g.draw_arc(c + Vector2(-0.18, 0) * r, r * 0.58, -1.25, 1.25, 24, col, maxf(2.4, r * 0.17), true)
+			_flecha(g, c, r, Vector2(-0.42, 0.42), Vector2(0.48, -0.42), destaque)
+		"flecha_perfurante":
+			_linha(g, c, r, [Vector2(0, -0.48), Vector2(0.42, 0), Vector2(0, 0.48), Vector2(-0.42, 0), Vector2(0, -0.48)], col, 0.14)
+			_flecha(g, c, r, Vector2(-0.66, 0.48), Vector2(0.52, -0.48), destaque)
+		"armadilha_espinhos":
+			_linha(g, c, r, [Vector2(-0.68, 0.52), Vector2(0.68, 0.52)], col, 0.18)
+			for x in [-0.45, -0.15, 0.15, 0.45]:
+				_poligono(g, c, r, [Vector2(x - 0.13, 0.48), Vector2(x, -0.42), Vector2(x + 0.13, 0.48)], destaque if x == -0.15 or x == 0.15 else col)
+		"chuva_flechas":
+			for x in [-0.42, 0.0, 0.42]:
+				_flecha(g, c, r, Vector2(x - 0.22, -0.58), Vector2(x + 0.18, 0.42), col if x == 0.0 else destaque)
+		"rolamento", "passo_anterior":
+			g.draw_arc(c, r * 0.52, 0.45, TAU - 0.75, 36, col, maxf(2.6, r * 0.2), true)
+			_poligono(g, c, r, [Vector2(0.62, -0.2), Vector2(0.18, -0.3), Vector2(0.42, 0.14)], destaque)
+			if nome == "passo_anterior":
+				_linha(g, c, r, [Vector2(0, 0), Vector2(0, -0.34)], destaque, 0.16)
+				_linha(g, c, r, [Vector2(0, 0), Vector2(-0.28, 0.12)], destaque, 0.16)
+		"estilhaco_gelo":
+			_poligono(g, c, r, [Vector2(0.12, -0.7), Vector2(0.42, -0.08), Vector2(0.08, 0.68), Vector2(-0.34, 0.12), Vector2(-0.22, -0.42)], col)
+			_linha(g, c, r, [Vector2(0.1, -0.5), Vector2(0.02, 0.42)], destaque, 0.13)
+		"lanca_gelo":
+			_poligono(g, c, r, [Vector2(0.58, -0.62), Vector2(0.3, 0.02), Vector2(-0.3, 0.5), Vector2(-0.5, 0.3), Vector2(0.02, -0.3)], col)
+			_linha(g, c, r, [Vector2(-0.34, 0.34), Vector2(-0.62, 0.62)], destaque, 0.18)
+		"muralha_gelo":
+			for x in [-0.42, 0.0, 0.42]:
+				_poligono(g, c, r, [Vector2(x - 0.2, 0.58), Vector2(x, -0.58 if x == 0.0 else -0.34), Vector2(x + 0.2, 0.58)], col if x == 0.0 else destaque)
+		"zero_absoluto":
+			for i in range(6):
+				var dir := Vector2(cos(TAU * i / 6.0 - PI * 0.5), sin(TAU * i / 6.0 - PI * 0.5))
+				_linha(g, c, r, [Vector2.ZERO, dir * 0.62], col, 0.16)
+				_linha(g, c, r, [dir * 0.42, dir * 0.62 + Vector2(-dir.y, dir.x) * 0.18], destaque, 0.12)
+			g.draw_circle(c, r * 0.16, destaque)
+		"blink":
+			_poligono(g, c, r, [Vector2(0, -0.68), Vector2(0.2, -0.2), Vector2(0.68, 0), Vector2(0.2, 0.2), Vector2(0, 0.68), Vector2(-0.2, 0.2), Vector2(-0.68, 0), Vector2(-0.2, -0.2)], col)
+			g.draw_circle(c, r * 0.15, destaque)
+		"orbes":
+			g.draw_circle(_p(c, r, -0.3, 0.16), r * 0.34, col)
+			g.draw_circle(_p(c, r, 0.3, -0.2), r * 0.4, destaque)
+			g.draw_circle(_p(c, r, 0.18, -0.34), r * 0.12, fundo)
+		"corrente_almas":
+			g.draw_arc(_p(c, r, -0.3, -0.26), r * 0.3, 0, TAU, 28, col, maxf(2.4, r * 0.17), true)
+			g.draw_arc(_p(c, r, 0.24, 0.24), r * 0.3, 0, TAU, 28, destaque, maxf(2.4, r * 0.17), true)
+			_linha(g, c, r, [Vector2(-0.12, -0.08), Vector2(0.08, 0.08)], col, 0.16)
+		"portal_sombrio":
+			_poligono(g, c, r, [Vector2(0, -0.68), Vector2(0.48, 0), Vector2(0, 0.68), Vector2(-0.48, 0)], col)
+			_poligono(g, c, r, [Vector2(0, -0.4), Vector2(0.24, 0), Vector2(0, 0.4), Vector2(-0.24, 0)], fundo)
+			g.draw_circle(c, r * 0.13, destaque)
+		"eclipse":
+			g.draw_circle(c, r * 0.56, col)
+			g.draw_circle(_p(c, r, 0.24, -0.16), r * 0.46, fundo)
+			g.draw_arc(c, r * 0.62, 0, TAU, 40, destaque, maxf(2.2, r * 0.13), true)
+		"nevoa":
+			for linha in range(3):
+				var pts: Array = []
+				for i in range(13):
+					var x := -0.66 + 1.32 * float(i) / 12.0
+					pts.append(Vector2(x, -0.34 + linha * 0.34 + sin(float(i) * 1.15 + linha) * 0.1))
+				_linha(g, c, r, pts, col if linha == 1 else destaque, 0.17)
+		"martelo":
+			_linha(g, c, r, [Vector2(-0.5, 0.62), Vector2(0.18, -0.12)], col, 0.22)
+			_poligono(g, c, r, [Vector2(-0.08, -0.62), Vector2(0.62, -0.38), Vector2(0.44, 0.08), Vector2(-0.26, -0.16)], destaque)
+		"rugido":
+			_poligono(g, c, r, [Vector2(-0.62, -0.28), Vector2(-0.18, 0), Vector2(-0.62, 0.28)], col)
+			for raio in [0.34, 0.56]:
+				g.draw_arc(c + Vector2(-0.12, 0) * r, r * raio, -0.85, 0.85, 24, destaque, maxf(2.4, r * 0.17), true)
+		"colosso":
+			g.draw_circle(_p(c, r, 0, -0.42), r * 0.24, col)
+			_poligono(g, c, r, [Vector2(-0.52, 0.62), Vector2(-0.36, -0.12), Vector2(0.36, -0.12), Vector2(0.52, 0.62), Vector2(0.18, 0.62), Vector2(0.1, 0.18), Vector2(-0.1, 0.18), Vector2(-0.18, 0.62)], destaque)
+		"avalanche":
+			_poligono(g, c, r, [Vector2(-0.7, 0.58), Vector2(-0.08, -0.58), Vector2(0.58, 0.58)], col)
+			_poligono(g, c, r, [Vector2(-0.08, -0.58), Vector2(0.16, -0.14), Vector2(-0.08, 0.02), Vector2(-0.3, -0.18)], destaque)
+			g.draw_circle(_p(c, r, 0.48, -0.38), r * 0.17, destaque)
+			g.draw_circle(_p(c, r, 0.62, -0.02), r * 0.13, col)
+		"corte_duplo":
+			g.draw_arc(c, r * 0.54, -2.25, 0.55, 28, col, maxf(2.8, r * 0.22), true)
+			g.draw_arc(c, r * 0.54, 0.9, 3.7, 28, destaque, maxf(2.8, r * 0.22), true)
+		"corte_x", "corte_curto":
+			_linha(g, c, r, [Vector2(-0.56, -0.56), Vector2(0.56, 0.56)], col, 0.24)
+			_linha(g, c, r, [Vector2(0.56, -0.56), Vector2(-0.56, 0.56)], destaque, 0.24)
+		"marca_morte":
+			_poligono(g, c, r, [Vector2(0, -0.7), Vector2(0.42, -0.18), Vector2(0.34, 0.42), Vector2(0, 0.7), Vector2(-0.34, 0.42), Vector2(-0.42, -0.18)], col)
+			_poligono(g, c, r, [Vector2(0, -0.42), Vector2(0.13, 0), Vector2(0, 0.42), Vector2(-0.13, 0)], fundo)
+			g.draw_circle(c, r * 0.13, destaque)
+		"danca_laminas":
+			for ang in [-0.75, 0.0, 0.75]:
+				var dir := Vector2(sin(ang), -cos(ang))
+				_poligono(g, c, r, [dir * 0.72, Vector2(-dir.y, dir.x) * 0.34, dir * -0.34], col if ang == 0.0 else destaque)
+		"adaga_passo":
+			_poligono(g, c, r, [Vector2(0.58, -0.6), Vector2(0.28, 0.02), Vector2(-0.12, 0.34), Vector2(-0.3, 0.14)], col)
+			_linha(g, c, r, [Vector2(-0.62, -0.34), Vector2(-0.3, -0.34)], destaque, 0.15)
+			_linha(g, c, r, [Vector2(-0.68, 0.02), Vector2(-0.34, 0.02)], destaque, 0.15)
+			_linha(g, c, r, [Vector2(-0.58, 0.38), Vector2(-0.28, 0.38)], destaque, 0.15)
+		"ponteiro_relogio", "corte_segundo":
+			g.draw_arc(c, r * 0.58, 0, TAU, 40, col, maxf(2.5, r * 0.17), true)
+			_linha(g, c, r, [Vector2(0, 0), Vector2(0, -0.42)], destaque, 0.18)
+			_linha(g, c, r, [Vector2(0, 0), Vector2(0.34, 0.18)], destaque, 0.18)
+			if nome == "corte_segundo":
+				_linha(g, c, r, [Vector2(-0.62, 0.58), Vector2(0.62, -0.58)], col, 0.14)
+		"circulos_tecelao":
+			# Tecelão: dois círculos de conjuração, um em cada mão
+			g.draw_arc(_p(c, r, -0.34, 0.05), r * 0.34, 0, TAU, 32, col, maxf(2.4, r * 0.15), true)
+			g.draw_arc(_p(c, r, 0.34, 0.05), r * 0.34, 0, TAU, 32, col, maxf(2.4, r * 0.15), true)
+			g.draw_circle(_p(c, r, -0.34, 0.05), r * 0.11, destaque)
+			g.draw_circle(_p(c, r, 0.34, 0.05), r * 0.11, destaque)
+			_linha(g, c, r, [Vector2(0, -0.62), Vector2(0, -0.28)], destaque, 0.15)
+			g.draw_circle(_p(c, r, 0, -0.68), r * 0.09, destaque)
+		"bolha_tempo":
+			g.draw_arc(c, r * 0.6, 0, TAU, 40, col, maxf(2.5, r * 0.16), true)
+			_poligono(g, c, r, [Vector2(-0.26, -0.38), Vector2(0.26, -0.38), Vector2(0.05, 0), Vector2(0.26, 0.38), Vector2(-0.26, 0.38), Vector2(-0.05, 0)], destaque)
+		"fim_eras":
+			g.draw_arc(c, r * 0.58, -0.5, TAU - 1.0, 40, col, maxf(2.8, r * 0.2), true)
+			_poligono(g, c, r, [Vector2(0.42, -0.62), Vector2(0.54, -0.28), Vector2(0.88, -0.24), Vector2(0.6, -0.02), Vector2(0.7, 0.3), Vector2(0.42, 0.1), Vector2(0.16, 0.3), Vector2(0.24, -0.02), Vector2(-0.02, -0.24), Vector2(0.32, -0.28)], destaque)
+			_linha(g, c, r, [Vector2(-0.3, 0.34), Vector2(0.08, -0.12)], col, 0.16)
+		_:
+			g.draw_circle(c, r * 0.42, col)
+			g.draw_circle(c, r * 0.18, destaque)
+
+
 static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) -> void:
 	var cd: Dictionary = g.CLS[m.cls]
 	var bs: Dictionary = g.sk(m, "b")
 	var bcd := maxf(float(bs.get("recarga", BCD.get(m.cls, 0.4))), float(bs.get("recarga_final", 0.0)))
 	var t := Time.get_ticks_msec() / 1000.0
-	var col: Color = CLS_COL[m.cls]
+	var col: Color = cor_predominante(m.cls)
 	var frac := 0.0
 	var secs := 0.0
 	var ready := true
@@ -436,6 +677,11 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			else:
 				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
 				label = "" if ready else "%d%%" % int(m.ult)
+		6:
+			# tecla C do Aion: recarga da troca de forma (balance aion.skills.f)
+			secs = float(m.cd.get("f", 0.0))
+			frac = clampf(secs / maxf(0.1, float(g.sk(m, "f").get("recarga", 6.0))), 0.0, 1.0)
+			ready = secs <= 0.0
 		5:
 			secs = m.cd.get("p", 0.0)
 			frac = clampf(m.cd.get("p", 0.0) / maxf(0.1, float(g.BAL.get("pocao", {}).get("recarga", 40.0))), 0.0, 1.0)
@@ -444,54 +690,84 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		ready = true
 		frac = 0.0
 		label = "ATIVO"
-	# HUD circular estilo BAPBAP: disco azul marinho, ícone colorido e anel vivo quando pronto.
-	g.draw_circle(c + Vector2(0, 2.0), r + 2.0, Color(0, 0, 0, 0.55))
-	g.draw_circle(c, r, Color(0.035, 0.09, 0.16, 0.94))
-	g.draw_circle(c, r - 3.0, Color(col.r * 0.16, col.g * 0.16, col.b * 0.22, 0.95))
-	var icol := col if ready else col.darkened(0.45)
+	# Simbolo simples de vetor, moldura na cor predominante do heroi em data/icones_hud.json.
+	# Indisponivel fica preto e branco com varredura. Ao voltar, cor, flash branco e pop.
+	var cfg := icones_cfg()
+	var forma := int(m.aion_forma) if m.cls == "aion" else 0
+	var estado_chave := "%s_%d_%d" % [m.cls, idx, forma]
+	var estado: Dictionary = _slot_estado.get(estado_chave, {})
+	if estado.has("pronto") and not bool(estado["pronto"]) and ready:
+		estado["flash"] = t
+	estado["pronto"] = ready
+	_slot_estado[estado_chave] = estado
+	var flash_dur := maxf(0.05, float(cfg.get("flash_duracao", 0.38)))
+	var flash_t := clampf((t - float(estado.get("flash", -99.0))) / flash_dur, 0.0, 1.0)
+	var flash := (1.0 - flash_t) if ready and estado.has("flash") else 0.0
+	var pop := 1.0 + float(cfg.get("pop_escala", 0.24)) * sin(flash * PI) if flash > 0.0 else 1.0
+	var rr := r * pop
+	var cor_moldura := col
+	if idx == 6:
+		cor_moldura = _cor_cfg(heroi_icones("aion").get("forma", {}).get("moldura", ""), GOLD)
 	if idx == 5:
-		icol = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
-		if not ready:
-			icol = icol.darkened(0.45)
-	# ícone próprio da skill do herói (o mesmo da escolha de herói: assets/ui/skills/<herói>_<tecla>.png)
-	var arte: Texture2D = arte_skill(g, m.cls, idx, int(m.aion_forma) if m.cls == "aion" else 0)
+		cor_moldura = Color(0.95, 0.25, 0.30) if m.pocao_tipo == "cura" else Color(0.4, 0.7, 1.0)
+	var fundo := Color(0.015, 0.02, 0.035, 0.96).lerp(Color(cor_moldura.r, cor_moldura.g, cor_moldura.b, 0.96), float(cfg.get("fundo_pronto_mistura", 0.22)))
+	var simbolo := _cor_cfg(heroi_icones(m.cls).get("cor_simbolo", ""), Color.WHITE)
+	var destaque := cor_moldura.lightened(0.28)
+	if not ready:
+		fundo = _cor_cfg(cfg.get("cooldown_fundo", ""), Color(0.02, 0.02, 0.02, 0.96))
+		fundo.a = 0.96
+		cor_moldura = _cor_cfg(cfg.get("cooldown_moldura", ""), Color(0.44, 0.46, 0.49))
+		simbolo = _cor_cfg(cfg.get("cooldown_simbolo", ""), Color(0.95, 0.95, 0.95))
+		destaque = Color(0.62, 0.62, 0.62)
+	g.draw_circle(c + Vector2(0, 2.0), rr + 2.0, Color(0, 0, 0, 0.55))
+	g.draw_circle(c, rr, fundo)
 	if idx == 5:
-		arte = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % m.pocao_tipo)
-	if arte != null:
-		var lado := r * 1.42
-		var mod := Color.WHITE if ready else Color(0.5, 0.5, 0.55)
-		g.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false, mod)
-	elif compact:
-		# ícone menor: escala em volta do centro do botão (por cima da transformação da tela do HUD)
-		var base: Transform2D = g.transform.affine_inverse()
-		var sc := r / 24.0
+		var base: Transform2D = g.get_transform().affine_inverse()
+		var sc := rr / 24.0
 		g.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(sc, sc), 0.0, c * (1.0 - sc)))
-		icon(g, idx, c, icol)
+		icon(g, idx, c, simbolo if not ready else cor_moldura)
 		g.draw_set_transform_matrix(base)
+	elif idx == 6 and arte_forma_aion(g, forma) != null:
+		# arte da forma vinda do JSON modular; em recarga entra cinza (preto e branco)
+		var arte := arte_forma_aion(g, forma)
+		var lado := rr * 1.7
+		g.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false,
+			Color(0.55, 0.55, 0.55) if not ready else Color.WHITE)
 	else:
-		icon(g, idx, c, icol)
-	pie(g, c, r - 1.0, frac, Color(0.01, 0.02, 0.05, 0.72))
-	if frac > 0.0 and frac < 1.0:
-		# recarga radial: arco claro mostra quanto já voltou, sem esconder o ícone.
-		g.draw_arc(c, r + 1.5, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - frac), 40, Color(col.lightened(0.25), 0.95), 3.0)
+		# icone minimalista da folha do heroi; cooldown usa a versao _pb
+		# preto e branco, pronta volta a cor com flash e pop (abaixo)
+		var arte: Texture2D = arte_forma(g, forma, not ready) if idx == 6 else arte_skill(g, m.cls, idx, forma, not ready)
+		if arte != null:
+			var lado := rr * 1.72
+			g.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false)
+		else:
+			simbolo_vetor(g, simbolo_skill(m.cls, idx, forma), c, rr * 0.78, simbolo, destaque, fundo)
+	if not ready and frac > 0.0:
+		# Varredura preta sobre o simbolo branco, borda branca marca o tempo que falta.
+		pie(g, c, rr - 1.0, frac, Color(0, 0, 0, float(cfg.get("cooldown_varredura_alpha", 0.78))))
+		var ang := -PI * 0.5 + TAU * frac
+		g.draw_line(c, c + Vector2(cos(ang), sin(ang)) * (rr - 1.0), Color.WHITE, 2.0, true)
+		g.draw_arc(c, rr + 2.0, -PI * 0.5, -PI * 0.5 + TAU * (1.0 - frac), 40, Color.WHITE, 2.5, true)
+	if flash > 0.0:
+		g.draw_circle(c, rr, Color(1, 1, 1, 0.28 * flash))
+		g.draw_arc(c, rr + 3.0 + (1.0 - flash) * 7.0, 0.0, TAU, 48, Color(1, 1, 1, 0.85 * flash), 3.0, true)
 	if idx == 3 and ready:
-		g.draw_arc(c, r + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3.0)
-	var ring := GOLD if idx == 3 and ready else (col.lightened(0.18) if ready else Color(0.32, 0.38, 0.48))
-	g.draw_arc(c, r + 0.5, 0.0, TAU, 48, ring, 3.0 if ready else 2.0)
+		g.draw_arc(c, rr + 5.0 + sin(t * 7.0) * 2.0, 0.0, TAU, 48, Color(GOLD.r, GOLD.g, GOLD.b, 0.8), 3.0)
+	g.draw_arc(c, rr + 0.5, 0.0, TAU, 48, cor_moldura, float(cfg.get("espessura_moldura", 3.6)) if ready else 2.4, true)
 	var fs := 13 if compact else 16
 	if secs > 0.0 and idx != 0:
 		text(g, "%.1f" % secs if secs < 10.0 else str(int(ceilf(secs))), c + Vector2(-r, fs * 0.38), fs, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
 	elif label != "":
 		text(g, label, c + Vector2(-r, 4.0), 10 if compact else 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r * 2.0, true)
 	# cargas: número no canto e um arco mostrando a próxima carga voltando
-	var ck: String = ["", "q", "e", "r", "s", ""][idx]
+	var ck: String = ["", "q", "e", "r", "s", "", ""][idx]
 	if ck != "" and g.max_charges(m, ck) > 1:
 		var n: int = g.charges(m, ck)
 		var mx: int = g.max_charges(m, ck)
 		if n < mx:
 			var full := float(g.sk(m, ck).get("recarga", 5.0))
 			var pr := clampf(float(m.chg_t.get(ck, 0.0)) / maxf(0.1, full), 0.0, 1.0)
-			g.draw_arc(c, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * pr, 32, Color(0.6, 0.85, 1.0, 0.9), 2.0)
+			g.draw_arc(c, r + 3.0, -PI * 0.5, -PI * 0.5 + TAU * pr, 32, cor_moldura if ready else Color.WHITE, 2.0)
 		var bc := c + Vector2(r * 0.72, -r * 0.72)
 		g.draw_circle(bc, 8.0, Color(0.05, 0.05, 0.09, 0.95))
 		g.draw_arc(bc, 8.0, 0.0, TAU, 16, GOLD if n > 0 else Color(0.4, 0.42, 0.5), 1.5)
@@ -503,11 +779,13 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_line(c + Vector2(r * 0.45, -r * 0.45), c + Vector2(-r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 	if compact:
 		# tecla solta embaixo do círculo, igual à referência, sem caixa competindo com a arena.
-		text(g, key_name(g, idx), Vector2(c.x - 24.0, c.y + r + 13.0), 8 if idx == 4 else 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 48.0, true)
+		text(g, key_name(g, idx), Vector2(c.x - 28.0, c.y + r + 13.0), 9 if idx == 4 else 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 56.0, true)
 		return
-	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), Color(0.05, 0.05, 0.09, 0.95))
-	g.draw_rect(Rect2(c.x - 15.0, c.y + r - 6.0, 30.0, 13.0), GOLD if ready else Color(0.4, 0.42, 0.5), false, 1.0)
-	text(g, key_name(g, idx), Vector2(c.x - 15.0, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 30.0)
+	var rotulo := key_name(g, idx)
+	var largura := maxf(30.0, ThemeDB.fallback_font.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 if idx == 4 else 11).x + 8.0)
+	g.draw_rect(Rect2(c.x - largura * 0.5, c.y + r - 6.0, largura, 13.0), Color(0.05, 0.05, 0.09, 0.95))
+	g.draw_rect(Rect2(c.x - largura * 0.5, c.y + r - 6.0, largura, 13.0), cor_moldura, false, 1.0)
+	text(g, rotulo, Vector2(c.x - largura * 0.5, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, largura)
 	if idx < 5:
 		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
@@ -523,6 +801,10 @@ static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> 
 static func hud_extras(g, m, base: Vector2) -> void:
 	# Direita menor: passiva do herói, cartas escolhidas e buffs ativos com tempo restante.
 	var itens: Array = []
+	var cc := STATUS.cc_principal(m)
+	if not cc.is_empty():
+		itens.append({"tipo": "cc", "icone": str(cc["icone"]), "col": cc["cor"],
+			"frac": float(cc["fracao"]), "numero": int(ceilf(float(cc["restante"])))})
 	var frac_passiva := 1.0
 	if m.cls == "aion":
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
@@ -547,18 +829,25 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		var it: Dictionary = itens[i]
 		var c := base + Vector2(float(i % 7) * 29.0, -float(i / 7) * 29.0)
 		var col: Color = it["col"]
-		if it["tipo"] == "carta":
+		if it["tipo"] == "cc":
+			STATUS.desenhar_icone(g, str(it["icone"]), c + Vector2(0, -3), 5.5, col.lightened(0.2))
+			text(g, "%ds" % int(it["numero"]), c + Vector2(-12, 11), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
+		elif it["tipo"] == "carta":
 			col = uic.rar_col(str(it["cd"].get("raridade", "comum")))
 		mini_hud(g, c, 12.5, col, float(it.get("frac", 1.0)))
 		if it["tipo"] == "carta":
 			uic.icon_carta(g, it["cd"], c, 5.2, uic.fam_col(g, str(it["cd"].get("familia", ""))).lightened(0.35))
 		elif it["tipo"] == "passiva":
-			var base_t: Transform2D = g.transform.affine_inverse()
-			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
-			icon(g, 3, c, col.lightened(0.25))
-			g.draw_set_transform_matrix(base_t)
+			var arte_p: Texture2D = arte_passiva(g, m.cls, int(m.aion_forma) if m.cls == "aion" else 0)
+			if arte_p != null:
+				g.draw_texture_rect(arte_p, Rect2(c - Vector2(11, 11), Vector2(22, 22)), false)
+			else:
+				var base_t: Transform2D = g.get_transform().affine_inverse()
+				g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
+				icon(g, 3, c, col.lightened(0.25))
+				g.draw_set_transform_matrix(base_t)
 		else:
-			var base_t: Transform2D = g.transform.affine_inverse()
+			var base_t: Transform2D = g.get_transform().affine_inverse()
 			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
 			icon(g, int(it["icone"]), c, col.lightened(0.2))
 			g.draw_set_transform_matrix(base_t)
@@ -578,6 +867,13 @@ static func hud(g) -> void:
 	slot(g, m, 5, item_c, 17.0, true)
 	if mp.distance_to(item_c) < 20.0:
 		tip = 5
+	# tecla C do Aion: forma atual visível, entre a poção e o básico
+	if m.cls == "aion":
+		var forma_c := Vector2(322.0, y)
+		centros[6] = forma_c
+		slot(g, m, 6, forma_c, 19.0, true)
+		if mp.distance_to(forma_c) < 22.0:
+			tip = 6
 	# básico, Q, E, ultimate e dash no centro inferior; ult um pouco maior
 	var ordem := [0, 1, 2, 3, 4]
 	var raios := [17.0, 19.0, 19.0, 22.0, 18.0]
@@ -588,11 +884,42 @@ static func hud(g) -> void:
 		slot(g, m, idx, c, raios[j], true)
 		if mp.distance_to(c) < raios[j] + 3.0:
 			tip = idx
-	hud_extras(g, m, Vector2(654.0, y))
+	# recarga da ult legivel: barra larga acima do slot R com carga, recarga e texto
+	var fb = load("res://combate/feedback.gd")
+	var est: Dictionary = fb.estado_ult(m.ult, float(m.cd.get("r", 0.0)),
+		float(g.sk(m, "r").get("recarga", fb.num("ult_recarga_padrao_s", 40.0))))
+	var larg_ult: float = fb.num("ult_barra_largura_px", 92.0)
+	var alt_ult: float = fb.num("ult_barra_altura_px", 7.0)
+	var ult_c: Vector2 = centros[3]
+	var barra := Rect2(ult_c.x - larg_ult * 0.5, ult_c.y - 42.0, larg_ult, alt_ult)
+	var cor_ult: Color = fb.cor("ult_cor", "f5c34b")
+	g.draw_rect(barra.grow(2.0), Color(0.02, 0.03, 0.06, 0.88))
+	g.draw_rect(barra, Color(0.12, 0.13, 0.18, 0.95))
+	g.draw_rect(Rect2(barra.position, Vector2(barra.size.x * float(est["carga"]), barra.size.y)),
+		cor_ult if bool(est["pronta"]) else cor_ult.darkened(0.25))
+	if float(m.cd.get("r", 0.0)) > 0.0:
+		g.draw_rect(Rect2(barra.position, Vector2(barra.size.x * float(est["recarga_k"]), 2.0)),
+			Color(1, 1, 1, 0.9))
+	g.draw_rect(barra, cor_ult if bool(est["pronta"]) else Color(0.45, 0.47, 0.55), false, 1.5)
+	text(g, str(est["texto"]), Vector2(barra.position.x - 20.0, barra.position.y - 5.0), 11,
+		cor_ult if bool(est["pronta"]) else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER,
+		larg_ult + 40.0, true)
+	var extras_x := 654.0
+	if m.cls == "aion":
+		# C troca de forma: icone metade ranged metade melee, recarga do f
+		var forma_c := Vector2(616.0, y)
+		centros[6] = forma_c
+		slot(g, m, 6, forma_c, 17.0, true)
+		if mp.distance_to(forma_c) < 20.0:
+			tip = 6
+		extras_x = 676.0
+	hud_extras(g, m, Vector2(extras_x, y))
 	if tip >= 0:
 		var c: Vector2 = centros[tip]
 		if tip == 5:
 			pocao_tip(g, m, Vector2(c.x, c.y - 30.0))
+		elif tip == 6:
+			forma_tip(g, m, Vector2(c.x, c.y - 34.0))
 		else:
 			skill_tip(g, m.cls, tip, Vector2(c.x, c.y - 34.0), m)
 
@@ -694,19 +1021,22 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		if not ne.is_empty():
 			col = g.UIH.UICITY.item_col(ne)
 	var cfg := nome_cfg()
-	var tam := int(cfg.get("tamanho", 18))
-	var larg := float(cfg.get("largura_maxima", 180.0))
-	var ny := by - 4.0
+	var tam := int(cfg.get("tamanho", 11))
+	var larg := float(cfg.get("largura_maxima", 140.0))
+	var ny := by - 3.0
 	if f.title != "":
-		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 2.0), int(cfg.get("tamanho_titulo", 10)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
-		ny = by - 14.0
+		# titulo pequeno e com respiro do nome e da barra, sem embolar
+		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 3.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
+		ny = by - 15.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
 	var cor := Color.html(str(cfg.get("cor_nome", "ffffff")))
-	# cor equipada do proprio jogador continua valendo, aliado e inimigo leem branco
-	if is_player and g.P.size() > 0 and f == g.P[0] and col != Color(0.6, 0.85, 1.0):
+	if g.mode == "ffa":
+		cor = SALA.cor_equipe(f.team).lerp(Color.WHITE, 0.25)   # nome na cor da equipe
+	# cor equipada do proprio jogador continua valendo fora do formato por cor
+	elif is_player and g.P.size() > 0 and f == g.P[0] and col != Color(0.6, 0.85, 1.0):
 		cor = col.lerp(Color.WHITE, 0.35)
-	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 6)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
+	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
 	g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
 		# roda de emotes (segurar T): balão com mascote e pop elástico, some sozinho
@@ -783,8 +1113,9 @@ static func gear(g, r: Rect2, hov_on: bool) -> void:
 
 
 # ---------------------------------------------------------------- tooltip das skills
-const SK_KEYS := ["b", "q", "e", "r", "s"]
-const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
+const SK_KEYS := ["b", "q", "e", "r", "s", "f"]
+const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade", "Forma"]
+const AION_SK := preload("res://herois/skills_aion.gd")   # números por forma do Aion, mesmos do combate
 
 
 static func num(v) -> String:
@@ -799,25 +1130,78 @@ static func meters(px: float) -> String:
 
 
 # linhas [rótulo, valor] com os números de verdade do balance.json (dano, recarga, alcance, efeitos)
-static func skill_rows(g, cls: String, idx: int) -> Array:
+static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
+	if idx == 6:
+		idx = 5   # tecla C do Aion = skill "f" no balance.json
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
+	# Aion: números da forma atual, os mesmos que o combate aplica (numeros())
+	var forma := 0
+	if cls == "aion" and m != null and idx <= 4:
+		forma = int(m.aion_forma)
+		S = AION_SK.numeros(g, m, SK_KEYS[idx])
 	var rows: Array = []
-	# dano
+	# dano com a fórmula de verdade: base + escala x atributo = total, com símbolo do tipo
+	# ⚔ físico bate na defesa física, ✦ mágico na resistência mágica, ◆ verdadeiro ignora as duas
+	var H: Dictionary = g.BAL.get(cls, {})
+	var tipo := str(S.get("tipo_dano", ""))
+	var simbolo: String = {"fisico": "⚔", "magico": "✦", "verdadeiro": "◆"}.get(tipo, "")
+	var escala_txt := ""
+	var escala_val := 0.0
+	if float(S.get("escala_forca", 0.0)) > 0.0:
+		escala_txt += " + %s%% ⚔" % num(float(S["escala_forca"]) * 100.0)
+		escala_val += float(S["escala_forca"]) * float(H.get("forca", 0.0))
+	if float(S.get("escala_magia", 0.0)) > 0.0:
+		escala_txt += " + %s%% ✦" % num(float(S["escala_magia"]) * 100.0)
+		escala_val += float(S["escala_magia"]) * float(H.get("poder_magico", 0.0))
+	var base_dano := float(S.get("dano", 0.0))
+	if cls == "aion" and forma == 1 and idx == 2:
+		base_dano = float(S.get("dano_tick_ponteiro", 0.0))
+	if cls == "aion" and forma == 1 and idx == 3:
+		base_dano = float(S.get("dano_lanca_ponteiro", 0.0))
+	if base_dano <= 0.0 and S.has("tiro"):
+		base_dano = float(S["tiro"].get("dano", 0.0))
+	if base_dano <= 0.0:
+		base_dano = float(S.get("dano_por_segundo", 0.0))
 	var d := ""
-	if S.has("tick") and float(S.get("dano", 0)) > 0.0:
-		d = "%s a cada %s s" % [num(S["dano"]), num(S["tick"])]
-		if float(S.get("dano_final", 0)) > 0.0:
-			d += " · %s na explosão" % num(S["dano_final"])
-	elif float(S.get("dano", 0)) > 0.0:
-		d = num(S["dano"])
-		if int(S.get("quantidade", 1)) > 1:
-			d += " x%d" % int(S["quantidade"])
-		if float(S.get("dano_final", 0)) > 0.0:
-			d += " · último golpe %s" % num(S["dano_final"])
-		if float(S.get("dano_carregado", 0)) > 0.0:
-			d += " · carregado %s" % num(S["dano_carregado"])
+	if base_dano > 0.0:
+		d = "%s%s = %s %s %s" % [num(base_dano), escala_txt, num(base_dano + escala_val), simbolo, tipo]
+		if cls == "aion" and forma == 1 and idx == 0:
+			d += " · +%s por acerto seguido, até +%s" % [num(S.get("combo_bonus_ponteiro", 14.0)), num(float(S.get("combo_bonus_ponteiro", 14.0)) * float(S.get("combo_max_ponteiro", 4.0)))]
+		if cls == "aion" and forma == 1 and idx == 3:
+			d += " · %s lanças" % num(S.get("quantidade_lancas_ponteiro", 7.0))
+		if S.has("tick") and not (cls == "aion" and forma == 0 and idx == 2):
+			d += " a cada %s s" % num(S["tick"])
+		if float(S.get("dano_final", 0.0)) > 0.0:
+			d += " · %s na explosão" % num(float(S["dano_final"]) + escala_val)
+		if float(S.get("dano_carregado", 0.0)) > 0.0:
+			d += " · carregado %s" % num(float(S["dano_carregado"]) + escala_val)
+		if float(S.get("bonus_distancia", 0.0)) > 0.0:
+			d += " · +%s de longe" % num(S["bonus_distancia"])
+		if float(S.get("parte_verdadeira", 0.0)) > 0.0:
+			d += " · %s%% ◆ ignora defesa" % num(float(S["parte_verdadeira"]) * 100.0)
 	if d != "":
 		rows.append(["DANO", d])
+	# penetração: quanto da defesa do alvo esta skill atravessa
+	var pen_pct := float(S.get("penetracao_pct", 0.0))
+	var pen_flat := 0.0
+	if tipo == "fisico":
+		pen_flat = float(H.get("penetracao_fisica", 0.0))
+		pen_pct += float(H.get("penetracao_fisica_pct", 0.0))
+	elif tipo == "magico":
+		pen_flat = float(H.get("penetracao_magica", 0.0))
+		pen_pct += float(H.get("penetracao_magica_pct", 0.0))
+	if pen_pct > 0.0 or pen_flat > 0.0:
+		var alvo_def := "armadura" if tipo == "fisico" else "resistência mágica"
+		var pen_txt := ""
+		if pen_pct > 0.0:
+			pen_txt += "ignora %s%% da %s" % [num(pen_pct * 100.0), alvo_def]
+		if pen_flat > 0.0:
+			pen_txt += "%s%s de penetração" % [" · " if pen_txt != "" else "", num(pen_flat)]
+		rows.append(["PENETRA", pen_txt])
+	# cura com fórmula: fração da vida máxima + escala x força
+	if float(S.get("cura", 0.0)) > 0.0:
+		var cura_total: float = float(H.get("vida", 0.0)) * float(S["cura"]) + float(S.get("escala_cura", 0.0)) * float(H.get("forca", 0.0))
+		rows.append(["CURA", "♥ %s%% da vida + %s%% ⚔ = %s" % [num(float(S["cura"]) * 100.0), num(float(S.get("escala_cura", 0.0)) * 100.0), num(cura_total)]])
 	# recarga
 	var rc := ""
 	if idx == 3:
@@ -849,7 +1233,7 @@ static func skill_rows(g, cls: String, idx: int) -> Array:
 	# efeitos
 	var ef: Array = []
 	for k in [["atordoa", "atordoa %s s"], ["atordoa_parry", "parry atordoa %s s"], ["prende", "prende %s s"], ["frio", "+%s Frio"],
-			["lentidao", "lentidão"], ["cura", "cura %s"], ["perfura", "atravessa"], ["quica", "ricocheteia"], ["armadura", "imparável"],
+			["lentidao", "lentidão"], ["perfura", "atravessa"], ["quica", "ricocheteia"], ["armadura", "imparável"],
 			["teleguiado", "teleguiado"], ["puxao", "puxa"], ["forca_puxao", "puxa"], ["duracao", "dura %s s"]]:
 		var v := float(S.get(k[0], 0))
 		if v <= 0.0 or (k[0] == "duracao" and idx == 4):
@@ -857,8 +1241,6 @@ static func skill_rows(g, cls: String, idx: int) -> Array:
 		if k[0] in ["perfura", "quica"] and v < 1.0:
 			continue
 		var s: String = k[1] % num(v) if "%s" in k[1] else k[1]
-		if k[0] == "cura" and v < 1.0:
-			s = "cura %d%% da vida" % int(roundf(v * 100.0))
 		if not s in ef:
 			ef.append(s)
 	if not ef.is_empty():
@@ -870,7 +1252,7 @@ static func rows_height(rows: Array, w: float) -> float:
 	var f := ThemeDB.fallback_font
 	var h := 0.0
 	for r in rows:
-		h += maxf(18.0, minf(f.get_multiline_string_size(IDIOMA.t(r[1]), HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0) + 4.0)
+		h += maxf(20.0, minf(f.get_multiline_string_size(IDIOMA.t(r[1]), HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12)).y, 36.0) + 4.0)
 	return h
 
 
@@ -879,26 +1261,29 @@ static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, 
 	var f := ThemeDB.fallback_font
 	for r in rows:
 		g.draw_rect(Rect2(pos.x, y - 10.0, 62.0, 14.0), Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.9 * a))
-		text(g, r[0], Vector2(pos.x, y + 1.5), 9, Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
+		text(g, r[0], Vector2(pos.x, y + 1.5), tooltip_tamanho("rotulo_tamanho", 10), Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
 		var r1 := IDIOMA.t(r[1])
-		var lines := minf(f.get_multiline_string_size(r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11).y, 32.0)
-		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, 11, 2, Color(0.95, 0.95, 1.0, a))
-		y += maxf(18.0, lines + 4.0)
+		var lines := minf(f.get_multiline_string_size(r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12)).y, 36.0)
+		g.draw_multiline_string(f, Vector2(pos.x + 70.0, y + 1.0), r1, HORIZONTAL_ALIGNMENT_LEFT, w - 70.0, tooltip_tamanho("linha_tamanho", 12), 2, Color(0.95, 0.95, 1.0, a))
+		y += maxf(20.0, lines + 4.0)
 	return y
 
 
 # painel flutuante: nome, tecla, descrição e as linhas de números
 static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> void:
+	var tecla_idx := idx
+	if idx == 6:
+		idx = 5   # tecla C do Aion: tooltip da skill "f", explicando os dois kits
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
 	var col: Color = CLS_COL.get(cls, GOLD)
-	var rows := skill_rows(g, cls, idx)
+	var rows := skill_rows(g, cls, idx, m)
 	var w := 290.0
 	var f := ThemeDB.fallback_font
 	var chave_desc := "desc"
-	if cls == "aion" and m != null:
+	if cls == "aion" and m != null and idx <= 4:
 		chave_desc = "desc_perto" if int(m.aion_forma) == 1 else "desc_longe"
 	var desc := IDIOMA.t(str(S.get(chave_desc, S.get("desc", ""))))
-	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
+	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()
 	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
@@ -910,12 +1295,44 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	var kb := Rect2(r.position.x + 12.0, r.position.y + 10.0, 42.0, 18.0)
 	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
 	g.draw_rect(kb, col, false, 1.0)
-	text(g, key_name(g, idx), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
-	text(g, str(S.get("nome", "?")), Vector2(r.position.x + 62.0, r.position.y + 25.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
-	text(g, SK_LABEL[idx].to_upper(), Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
-	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
+	text(g, key_name(g, tecla_idx), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
+	text(g, str(S.get("nome", "?")), Vector2(r.position.x + 62.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
+	var arte_tip: Texture2D = arte_skill(g, cls, idx, int(m.aion_forma) if cls == "aion" and m != null else 0)
+	if arte_tip != null:
+		g.draw_texture_rect(arte_tip, Rect2(r.end.x - 46.0, r.position.y + 6.0, 38.0, 38.0), false)
+		g.draw_rect(Rect2(r.end.x - 46.0, r.position.y + 6.0, 38.0, 38.0), cor_predominante(cls), false, 1.5)
+	else:
+		text(g, SK_LABEL[idx].to_upper(), Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
 	# setinha apontando para o ícone
+	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+
+
+# tooltip do C do Aion: trocar de forma, dois kits de skills
+static func forma_tip(g, m, anchor: Vector2) -> void:
+	var S: Dictionary = g.BAL.get("aion", {}).get("skills", {}).get("f", {})
+	var col: Color = cor_predominante("aion")
+	var w := 290.0
+	var desc := IDIOMA.t(str(S.get("desc", "Alterna entre o kit de distância e o kit de espada. Os ícones do HUD trocam junto.")))
+	var f := ThemeDB.fallback_font
+	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
+	var h := 52.0 + dh + 22.0
+	var sr: Rect2 = g.screen_rect()
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var r := Rect2(p, Vector2(w, h))
+	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
+	panel_bg(g, r)
+	g.draw_rect(r, GOLD, false, 1.5)
+	g.draw_rect(Rect2(r.position, Vector2(4.0, r.size.y)), col)
+	var arte_f: Texture2D = arte_forma(g, int(m.aion_forma))
+	if arte_f != null:
+		g.draw_texture_rect(arte_f, Rect2(r.position.x + 12.0, r.position.y + 8.0, 38.0, 38.0), false)
+		g.draw_rect(Rect2(r.position.x + 12.0, r.position.y + 8.0, 38.0, 38.0), col, false, 1.5)
+	text(g, str(S.get("nome", "Trocar de Forma")), Vector2(r.position.x + 60.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 130.0, true)
+	text(g, key_name(g, 6), Vector2(r.position.x + 60.0, r.position.y + 42.0), 11, Color(col.r, col.g, col.b).lightened(0.35))
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 64.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
+	text(g, "RECARGA  %s s" % num(float(S.get("recarga", 5.0))), Vector2(r.position.x + 12.0, r.end.y - 8.0), 11, Color(0.85, 0.9, 1.0))
 	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
 
 
@@ -935,7 +1352,7 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	var w := 290.0
 	var f := ThemeDB.fallback_font
 	var desc := IDIOMA.t("Escolhida no loadout, antes da partida. Começa pronta.")
-	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11).y
+	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()
 	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
@@ -948,9 +1365,9 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	g.draw_rect(kb, Color(col.r * 0.45, col.g * 0.45, col.b * 0.45))
 	g.draw_rect(kb, col, false, 1.0)
 	text(g, key_name(g, 5), Vector2(kb.position.x, kb.position.y + 13.0), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, kb.size.x)
-	text(g, "Poção de " + ("Cura" if cura else "Escudo"), Vector2(r.position.x + 62.0, r.position.y + 25.0), 15, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
+	text(g, "Poção de " + ("Cura" if cura else "Escudo"), Vector2(r.position.x + 62.0, r.position.y + 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 150.0, true)
 	text(g, "CONSUMÍVEL", Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
-	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, 11, -1, Color(0.85, 0.86, 0.94))
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
 

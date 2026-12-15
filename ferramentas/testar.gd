@@ -16,7 +16,11 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
 	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
-	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca"]
+	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca",
+	"avanco_ponteiro", "combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
+	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "tick_ponteiro", "dano_tick_ponteiro",
+	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
+	"tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -70,7 +74,9 @@ func _process(_dt: float) -> bool:
 	check_pocao_buffs()
 	check_market()
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_reroll_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_skills_formulas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_movimento.gd").rodar(sim))
@@ -94,6 +100,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_vfx_piloto.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_ancoragem_dash.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_kit.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_passada.gd").rodar(sim))
@@ -103,6 +110,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_menu_arte_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rework_personagens.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_modular.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_altura_mapa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pontos_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_buffs_3d.gd").rodar(sim))
@@ -113,6 +121,14 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_aion.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_avisos.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_marca_vesper.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_icones_hud.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_cursor_mira.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_status_personagem.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_lyra_feedback.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_selecao_padronizada.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_hub_lobby.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_aion_hud_melee.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_selo_arcano.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -267,7 +283,7 @@ func check_cards() -> void:
 		return
 	# números do modo de cartas ficam no "config" do cartas.json (como o KNOWN do balance.json):
 	# campo com nome errado ou esquecido no código aparece aqui. Campo novo: acrescente nesta lista.
-	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rolar_de_novo", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
+	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rerolls_por_round", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
 	for k in js.data.get("config", {}):
 		if not k in cfg_ok:
 			problems.append("cartas.json: campo '%s' desconhecido no config (nome errado? se for novo, ponha em check_cards de testar.gd)" % k)
@@ -325,6 +341,9 @@ func check_skill_keys(where: String, d: Dictionary) -> void:
 			problems.append("balance.json: campo desconhecido '%s' em %s (erro de digitação?)" % [k, where])
 		elif k == "tiro" and d[k] is Dictionary:
 			check_skill_keys(where + ".tiro", d[k])
+		elif k == "tipo_dano":
+			if not d[k] in ["fisico", "magico", "verdadeiro"]:
+				problems.append("balance.json: tipo_dano inválido '%s' em %s" % [d[k], where])
 		elif k == "indicador":
 			if not d[k] in ["linha", "area", "em_volta", "cone", "muro", "dash", "nenhum"]:
 				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, em_volta, cone, muro, dash ou nenhum)" % [d[k], where])
@@ -517,8 +536,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-14":
-		problems.append("Rede: VERSION deveria ser aoa-lan-14 (Vesper: ves_marcado_t no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-16":
+		problems.append("Rede: VERSION deveria ser aoa-lan-16 (sala por cor e status no snapshot)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
@@ -549,7 +568,7 @@ func check_pocao_buffs() -> void:
 	if m.escudo < m.maxhp * 0.24:
 		problems.append("Poção de escudo não deu 25% da vida máx")
 	var hp1: float = m.hp
-	sim.dmg(m, 100.0, foe, {"src": "b"})
+	sim.dmg(m, 100.0, foe, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if m.hp != hp1:
 		problems.append("Escudo não absorveu o dano antes da vida")
 	if absf(m.escudo - (m.maxhp * 0.25 - 100.0)) > 1.0:

@@ -299,10 +299,18 @@ static func sortear_evento(g) -> void:
 		return
 	if randf() >= g.ccfg("chance_evento", 0.65):
 		return
-	# não repete o evento do round anterior
-	var pool: Array = g.CARD_EVENTS.filter(func(e): return str(e["id"]) != g.evento_ant)
+	# não repete o evento do round anterior e respeita o que o dono desligou na sala
+	var pool: Array = []
+	for e in g.CARD_EVENTS:
+		if str(e["id"]) == g.evento_ant:
+			continue
+		if bool(e.get("meteoros", false)) and not g.evento_ligado("meteoro"):
+			continue
+		if bool(e.get("bau", false)) and not g.evento_ligado("bau"):
+			continue
+		pool.append(e)
 	if pool.is_empty():
-		pool = g.CARD_EVENTS
+		return
 	g.evento = pool[randi() % pool.size()]
 	g.evento_ant = str(g.evento["id"])
 	g.ev_mods = g.evento.get("efeitos", {})
@@ -436,6 +444,8 @@ static func ao_cair(g, t, killer) -> Dictionary:
 		var vel: float = g.modv(killer, "velocidade_ao_abater")
 		if vel > 0.0:
 			killer.buff_vel_t = maxf(killer.buff_vel_t, vel)
+			killer.status_total["aceleracao"] = maxf(float(killer.status_total.get("aceleracao", 0.0)), vel)
+			killer.status_flash["aceleracao"] = 0.55
 	if t == g.crown:
 		g.crown = null
 		if killer != null:
@@ -465,8 +475,8 @@ static func passo(g, m, dt: float) -> void:
 # Quem ficar em cima dele (dentro de 'bau_raio', pode se mexer e desviar) sozinho por 'bau_segundos_para_abrir' ganha 1 carta surpresa.
 # Se outro lutador vivo também estiver em cima, ninguém abre (é disputa!). g.bau guarda o estado.
 static func bau_passo(g, dt: float) -> void:
-	if g.mode != "ffa":
-		return
+	if g.mode != "ffa" or not g.evento_ligado("bau"):
+		return   # dono desligou o baú nesta sala
 	if g.bau.is_empty():
 		# evento Febre do Ouro ("bau": true): o baú cai com certeza e na metade do tempo
 		var febre := bool(g.evento.get("bau", false))
@@ -560,8 +570,8 @@ static func bau_rumo(g, m) -> Vector2:
 # vivo: aparece o aviso no chão e, depois de 'meteoro_aviso' segundos, cai tirando 'meteoro_dano'
 # da vida máxima de quem estiver dentro de 'meteoro_raio'. g.meteoros guarda os que estão caindo.
 static func meteoros_passo(g, dt: float) -> void:
-	if g.mode != "ffa":
-		return
+	if g.mode != "ffa" or not g.evento_ligado("meteoro"):
+		return   # dono desligou os meteoros nesta sala
 	for mt in g.meteoros:
 		mt["t"] = float(mt["t"]) + dt
 	var aviso: float = g.ccfg("meteoro_aviso", 1.3)

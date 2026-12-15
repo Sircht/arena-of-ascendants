@@ -1,0 +1,117 @@
+{
+  "_LEIA": "Icones minimalistas das folhas do ChatGPT em assets/ui/skills/<heroi>_<tecla>.png (b q e s r p, aionm = Aion melee, aion_f = C trocar de forma). Cooldown usa a versao _pb preto e branco. cor_predominante e a moldura do heroi no HUD, selecao e tooltip. Simbolos de vetor ficam como reserva se faltar PNG. A tecla C do Aion fica em herois.aion.forma, com campo arte modular para trocar o PNG sem codigo.",
+  "cooldown_fundo": "#050505",
+  "cooldown_moldura": "#737373",
+  "cooldown_simbolo": "#F2F2F2",
+  "cooldown_varredura_alpha": 0.78,
+  "espessura_moldura": 3.6,
+  "flash_duracao": 0.38,
+  "fundo_pronto_mistura": 0.13,
+  "herois": {
+    "aion": {
+      "cor_predominante": "#F2B632",
+      "cor_simbolo": "#FFF8E6",
+      "nome": "Aion",
+      "simbolos": {
+        "b": "ponteiro_relogio",
+        "e": "bolha_tempo",
+        "q": "corte_segundo",
+        "r": "fim_eras",
+        "s": "passo_anterior",
+        "f": "circulos_tecelao"
+      },
+      "simbolos_melee": {
+        "b": "espada_ponteiro",
+        "e": "bolha_tempo",
+        "q": "corte_curto",
+        "r": "fim_eras",
+        "s": "passo_anterior",
+        "f": "espada_ponteiro"
+      },
+      "forma": {
+        "moldura": "#F2B632",
+        "tecelao": {
+          "simbolo": "circulos_tecelao",
+          "arte": ""
+        },
+        "ponteiro": {
+          "simbolo": "espada_ponteiro",
+          "arte": ""
+        }
+      }
+    },
+    "arc": {
+      "cor_predominante": "#65C94C",
+      "cor_simbolo": "#F4FFE9",
+      "nome": "Lyra",
+      "simbolos": {
+        "b": "arco_flecha",
+        "e": "armadilha_espinhos",
+        "q": "flecha_perfurante",
+        "r": "chuva_flechas",
+        "s": "rolamento"
+      }
+    },
+    "brom": {
+      "cor_predominante": "#FF7A1A",
+      "cor_simbolo": "#FFF2E2",
+      "nome": "Brom",
+      "simbolos": {
+        "b": "martelo",
+        "e": "rugido",
+        "q": "terremoto",
+        "r": "colosso",
+        "s": "avalanche"
+      }
+    },
+    "dk": {
+      "cor_predominante": "#9B4DFF",
+      "cor_simbolo": "#F7EEFF",
+      "nome": "Nyxar",
+      "simbolos": {
+        "b": "orbes",
+        "e": "portal_sombrio",
+        "q": "corrente_almas",
+        "r": "eclipse",
+        "s": "nevoa"
+      }
+    },
+    "mag": {
+      "cor_predominante": "#45C8F5",
+      "cor_simbolo": "#EFFBFF",
+      "nome": "Thalion",
+      "simbolos": {
+        "b": "estilhaco_gelo",
+        "e": "muralha_gelo",
+        "q": "lanca_gelo",
+        "r": "zero_absoluto",
+        "s": "blink"
+      }
+    },
+    "ves": {
+      "cor_predominante": "#2FD8E8",
+      "cor_simbolo": "#F2FEFF",
+      "nome": "Vesper",
+      "simbolos": {
+        "b": "corte_duplo",
+        "e": "marca_morte",
+        "q": "corte_x",
+        "r": "danca_laminas",
+        "s": "adaga_passo"
+      }
+    },
+    "war": {
+      "cor_predominante": "#E23B32",
+      "cor_simbolo": "#FFF4E4",
+      "nome": "Valeron",
+      "simbolos": {
+        "b": "combo_espada",
+        "e": "escudo",
+        "q": "golpe_sismico",
+        "r": "quebra_terra",
+        "s": "investida"
+      }
+    }
+  },
+  "pop_escala": 0.24
+}

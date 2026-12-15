@@ -1,5 +1,6 @@
 extends RefCounted
-# Menu do ESC dentro da partida: continuar, configurações, voltar ao lobby e sair do jogo.
+# Menu do ESC (partida, lobby e login): continuar, configurações, sair da partida e fechar o jogo.
+# Fechar o jogo sempre pede confirmação clara; cancelar ou ESC na confirmação volta para este menu.
 # O jogo fica parado enquanto o menu está aberto. As configurações ficam salvas neste PC (accounts.cfg, seção meta).
 
 const UI := preload("res://interface/ui.gd")
@@ -27,7 +28,10 @@ static func load_settings(g) -> void:
 	# idioma: na primeira vez segue o idioma do Windows (português ou inglês)
 	if not s.has("idioma"):
 		s["idioma"] = "pt" if g.headless or OS.get_locale_language() == "pt" else "en"
+	var migrou: bool = CTRL.migrar(s)   # poção F vira tecla 1, só padrão antigo salvo
 	g.settings = s
+	if migrou:
+		save_settings(g)
 	CTRL.aplicar(s)   # teclas e controle escolhidos (nucleo/controles.gd)
 	apply(g)
 
@@ -112,26 +116,43 @@ static func back(g) -> void:
 	soltar(g)
 	if g.pause_page == "teclas":
 		g.pause_page = "config"
-	elif g.pause_page == "main" or g.state in ["hub", "login"]:
+	elif g.pause_page == "main":
 		close(g)
 	else:
+		# configurações e confirmações: ESC volta ao menu, nunca fecha direto
 		g.pause_page = "main"
 	g.sfx.play("click", -6.0)
 
 
 # ---------------------------------------------------------------- botões
+# itens do menu conforme a tela: fora da partida não há "sair da partida"
+static func itens_main(g) -> Array:
+	var itens := [["resume", "CONTINUAR"], ["config", "CONFIGURAÇÕES"]]
+	if g.state in ["play", "over"]:
+		itens.append(["leave", "VOLTAR AO EDITOR" if g.test_map != "" else "SAIR DA PARTIDA"])
+	itens.append(["quit", "FECHAR JOGO"])
+	return itens
+
+
+# painel do tamanho do conteúdo, sem sobra vazia (configurações mantém o painel próprio)
+static func painel(g, pagina: String) -> Rect2:
+	if pagina == "config":
+		return painel_config()
+	var altura := 84.0 + itens_main(g).size() * 56.0 + 26.0 if pagina == "main" else 262.0
+	return Rect2(PAUSA.position.x, 300.0 - altura * 0.5, PAUSA.size.x, altura)
+
+
 static func buttons(g, pagina := "") -> Array:
 	if pagina == "":
 		pagina = g.pause_page
-	var painel := painel_config() if pagina == "config" else PAUSA
+	var painel := painel(g, pagina)
 	var out: Array = []
 	var x := painel.position.x + 40
 	var w := painel.size.x - 80
 	var y := painel.position.y + 80
 	match pagina:
 		"main":
-			var leave := "VOLTAR AO EDITOR" if g.test_map != "" else "VOLTAR AO LOBBY"
-			for b in [["resume", "CONTINUAR"], ["config", "CONFIGURAÇÕES"], ["leave", leave], ["quit", "SAIR DO JOGO"]]:
+			for b in itens_main(g):
 				out.append([Rect2(x, y, w, 44), b[0], b[1]])
 				y += 56
 		"config":
@@ -143,8 +164,10 @@ static func buttons(g, pagina := "") -> Array:
 			if not embutido:
 				out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
-			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "yes", "SIM, SAIR"])
-			out.append([Rect2(x + w * 0.5 + 6, y + 110, w * 0.5 - 6, 42), "back", "CANCELAR"])
+			# cancelar primeiro e em destaque: fechar nunca é o clique fácil
+			var sim := "FECHAR JOGO" if pagina == "confirm_quit" else "SAIR DA PARTIDA"
+			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "back", "CANCELAR"])
+			out.append([Rect2(x + w * 0.5 + 6, y + 110, w * 0.5 - 6, 42), "yes", sim])
 	return out
 
 
@@ -192,10 +215,8 @@ static func press(g, id: String) -> void:
 				close(g)
 				g.leave_match()
 		"back":
-			if g.state in ["hub", "login"]:
-				close(g)
-			else:
-				g.pause_page = "main"
+			# cancelar confirmação e voltar das configurações caem no menu do ESC
+			g.pause_page = "main"
 		"pt", "en":
 			g.settings["idioma"] = id
 			UI.IDIOMA.definir(id)
@@ -281,7 +302,7 @@ static func arrastar_embutido(g, x: float) -> void:
 
 
 static func draw(g) -> void:
-	var painel := CONFIG if g.pause_page == "config" else PAUSA
+	var painel := painel(g, g.pause_page)
 	g.draw_set_transform_matrix(g.transform.affine_inverse())
 	if g.pause_page == "teclas":
 		UIT.draw(g)
@@ -293,19 +314,19 @@ static func draw(g) -> void:
 	var top := Vector2(painel.get_center().x, painel.position.y)
 	UI.gem(g, top, 8.0, GOLD)
 	UI.gem(g, top, 4.0, Color(0.8, 0.15, 0.1))
-	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "VOLTAR AO LOBBY?", "confirm_quit": "SAIR DO JOGO?"}.get(g.pause_page, "")
+	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?"}.get(g.pause_page, "")
 	UI.text(g, title, Vector2(painel.position.x, painel.position.y + 46), 26, GOLD, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x, true)
 	var x := painel.position.x + 40
 	if g.pause_page == "main":
-		var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode)
-		UI.text(g, sub + "  ·  o jogo está parado", Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
+		var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
+		UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	elif g.pause_page == "config":
 		_corpo_config(g, mp)
 		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(painel.position.x, painel.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	else:
-		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "Se estiver numa partida, ela conta como derrota."
-		if g.pause_page == "confirm_quit" and g.mode == "treino":
-			msg = "O jogo vai fechar."
+		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "O jogo vai fechar de verdade."
+		if g.pause_page == "confirm_quit" and g.state in ["play", "over"] and g.mode != "treino":
+			msg += "\nSe estiver numa partida, ela conta como derrota."
 		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, painel.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
 	_botoes(g, mp, g.pause_page)
 	if g.pause_page == "main":
@@ -353,7 +374,7 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 			"zoom":
 				label = "%.2fx" % g.view_zoom_target
 				on = true
-		var main_btn: bool = b[1] in ["resume", "yes"]
+		var main_btn: bool = b[1] in ["resume"] or (b[1] == "back" and pagina in ["confirm_leave", "confirm_quit"])
 		var fs := 15 if r.size.y >= 38 else 11
 		if r.size.y >= 30:
 			UI.ornate_button(g, r, label, fs, hov, true, main_btn)

@@ -15,7 +15,7 @@ uniform vec3 tinta = vec3(0.03, 0.04, 0.10);       // leve tom azul-noite
 uniform float pontos_passo = 10.0;                 // distância entre os pontos da trama (px de tela)
 uniform float pontos_raio = 1.35;                  // raio de cada ponto (px)
 uniform float pontos_forca = 0.0;                // quanto cada ponto escurece (0 = sem trama; era 0,2: "pontilhado")
-uniform float suave = 0.35;                        // raio do desfoque da máscara, em células (1 célula = 0,75 m)
+uniform float suave = 0.5;                        // raio do desfoque da máscara, em células (1 célula = 0,75 m)
 uniform float ondula = 0.0;                       // borda viva: quanto a borda ondula (células)
 uniform float ondula_vel = 0.35;                  // velocidade da ondulação
 
@@ -46,5 +46,5 @@ void fragment() {
 	float ponto = 1.0 - smoothstep(pontos_raio - 0.6, pontos_raio + 0.6, d);
 	cor *= 1.0 - pontos_forca * ponto * smoothstep(0.15, 0.6, k);
 	ALBEDO = cor;
-	ALPHA = smoothstep(0.0, 0.2, k);
+	ALPHA = clamp(k * 1.15, 0.0, 1.0);   // acompanha o degradê da máscara, sem degrau na borda
 }

@@ -2,8 +2,8 @@
   "explicacao": "Tela ESCOLHA SEU HERÓI redesenhada em 15/12/2026: painéis de equipe enxutos com altura pelo número de jogadores, grade maior no centro, herói grande ancorado no chão sem corte e sem flutuar, véu escuro forte para o fundo não brigar. Posição e tamanho em pixels de tela 1920x1080. PNGs em assets/interface/selecao/. Textos em data/textos_selecao.json.",
   "pasta": "res://assets/interface/selecao/",
   "fontes": {
-    "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
-    "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf",
+    "texto": "res://assets/fontes/NotoSans-SemiBold.ttf",
+    "negrito": "res://assets/fontes/NotoSans-ExtraBold.ttf",
     "titulo": "res://assets/fontes/Oswald.ttf"
   },
   "cores": {
@@ -51,7 +51,7 @@
     "explicacao": "Recorte do rosto de cada herói dentro de assets/<classe>/selecao.png: [x do meio, y do meio, lado], em pixels da imagem. Usado nos retratos redondos (grade, equipe, versus, fim de partida).",
     "war": [
       421,
-      61,
+      86,
       172
     ],
     "arc": [
@@ -61,7 +61,7 @@
     ],
     "mag": [
       400,
-      68,
+      79,
       158
     ],
     "dk": [
@@ -71,12 +71,12 @@
     ],
     "brom": [
       430,
-      95,
+      135,
       270
     ],
     "ves": [
-      450,
-      85,
+      475,
+      178,
       190
     ],
     "aion": [
@@ -302,7 +302,7 @@
   "frase_heroi": {
     "x": 372,
     "y": 798,
-    "tamanho": 26,
+    "tamanho": 24,
     "fonte": "texto",
     "cor": "texto_claro",
     "largura": 660,
@@ -390,7 +390,7 @@
   "descricao_habilidade": {
     "x": 372,
     "y": 898,
-    "tamanho": 23,
+    "tamanho": 21,
     "fonte": "texto",
     "cor": "texto_suave",
     "largura": 660,
@@ -423,10 +423,73 @@
     "visivel": true
   },
   "info_centro": {
+    "explicacao": "Painel COMO JOGAR embaixo da grade. O texto empilha medido (frase, depois habilidade, depois descrição) e corta com reticências no máximo de linhas, então frase ou descrição longa nunca sobrepõe a linha de baixo nem vaza do painel. Tamanho da frase em frase_heroi, da descrição em descricao_habilidade.",
     "x": 340,
     "y": 744,
     "largura": 724,
     "altura": 184,
+    "margem_x": 32,
+    "titulo_tamanho": 24,
+    "skill_tamanho": 24,
+    "frase_max_linhas": 2,
+    "desc_max_linhas": 2,
+    "espaco_antes_skill": 10,
     "visivel": true
+  },
+  "artes_destaque": {
+    "explicacao": "Padronização das artes de corpo inteiro (assets/<classe>/selecao.png, canvas 825x1050 para os 7) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. escala multiplica a altura ancorada no pé, desloca_y_fracao desce a arte em fração da altura (Vesper flutuava, o pé dela fica mais alto no canvas), brilho clareia herói escuro, contorno é a sombra atrás do corpo que separa do fundo, fundo_sem_splash é a opacidade do painel atrás de quem não tem splash_rework.jpg (Aion), para ele não sumir no fundo do hub. Mexeu aqui, muda em todas as telas.",
+    "padrao": {
+      "escala": 1.0,
+      "brilho": 1.0,
+      "desloca_y_fracao": 0.0,
+      "contorno": 0.35,
+      "fundo_sem_splash": 0.72
+    },
+    "arc": {
+      "escala": 1.06
+    },
+    "dk": {
+      "brilho": 1.1
+    },
+    "ves": {
+      "escala": 1.07,
+      "brilho": 1.14,
+      "desloca_y_fracao": 0.037
+    },
+    "aion": {
+      "escala": 1.09,
+      "brilho": 1.16
+    }
+  },
+  "selecao_solo": {
+    "explicacao": "Números da seleção solo contra bots (interface/ui_select.gd), em pixels do quadro lógico 960x600, que escala igual para 720p e 1080p. Grade de cartas, painel COMO JOGAR e herói em destaque. O painel empilha o texto medido e corta com reticências no máximo de linhas, sem sobreposição.",
+    "chips_y": 78,
+    "grade": {
+      "x": 176,
+      "y": 112,
+      "largura_carta": 102,
+      "altura_carta": 126,
+      "espaco_x": 8,
+      "espaco_y": 8
+    },
+    "info": {
+      "x": 176,
+      "y": 378,
+      "largura": 434,
+      "altura": 122,
+      "margem": 14,
+      "titulo_tamanho": 15,
+      "frase_tamanho": 13,
+      "frase_max_linhas": 2,
+      "skill_tamanho": 14,
+      "desc_tamanho": 13,
+      "desc_max_linhas": 2,
+      "espaco_antes_skill": 8
+    },
+    "destaque": {
+      "centro_x": 788,
+      "pe_y": 392,
+      "altura_arte": 290
+    }
   }
 }

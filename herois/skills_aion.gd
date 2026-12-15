@@ -4,9 +4,12 @@ extends RefCounted
 # os campos *_ponteiro são os do Ponteiro. numeros() devolve o bloco já trocado.
 #   Tecelão das Eras (aion_forma 0, mago do tempo, azul, menor): básico projétil
 #   de 240 px (10 m), Q de 288 px, Bolha longe e maior, R mirado de longe.
-#   Ponteiro do Ocaso (aion_forma 1, espada ponteiro dourada, maior): básico
-#   corpo a corpo de 48 px (2 m) com mais dano, Q curto de 96 px mais forte,
-#   Bolha perto e menor, R mirado perto e andar 18% mais rápido (main.gd andar).
+#   Ponteiro do Ocaso (aion_forma 1, espada ponteiro dourada, maior): combo
+#   corpo a corpo de 48 px (2 m) com avanço curto a cada golpe e dano crescente
+#   por acerto seguido, Q dash de 144 px cortando quem atravessar, Bolha
+#   ofensiva colada na briga com dano por tick, R com ponteiros como lanças e
+#   andar 18% mais rápido (main.gd andar). Vida baixa nas duas formas: o
+#   Tecelão é seguro de longe, o Ponteiro é forte mas exposto.
 #   Leitura: banner e nome sobre a barra (main.gd), escala e cor no modelo 3D
 #   (heroi_visual_3d.gd), clipe de conjurar no Tecelão e de espada no Ponteiro.
 # Os números vêm de data/balance.json -> "aion". Arte em assets/aion/selecao.png
@@ -68,7 +71,7 @@ static func nome_forma(m) -> String:
 static func numeros(g, m, k: String) -> Dictionary:
 	var S: Dictionary = g.sk(m, k).duplicate()
 	if int(m.aion_forma) == 1:
-		for campo in ["recarga", "dano", "alcance", "raio", "janela", "duracao"]:
+		for campo in ["recarga", "dano", "alcance", "raio", "janela", "duracao", "lentidao", "tick", "canalizacao"]:
 			if S.has(campo + "_ponteiro"):
 				S[campo] = S[campo + "_ponteiro"]
 		if k == "b":
@@ -100,6 +103,7 @@ static func trocar_forma(g, m) -> void:
 		return
 	m.cd["f"] = float(S.get("recarga", 6.0))
 	m.aion_forma = 1 - int(m.aion_forma)
+	m.set_meta("aion_combo_ponteiro", 0)   # combo não atravessa a troca de forma
 	m.lock = maxf(m.lock, 0.25)
 	var cor := COL if m.aion_forma == 1 else AZUL
 	g.fx.ring(m.x, m.y + 12.0, 52.0, cor, 0.5, 6.0)
@@ -134,6 +138,7 @@ static func passo(g, m, dt: float) -> void:
 	if not (m.ps and float(m.cd.get("s", 0.0)) <= 0.0):
 		_registrar_historico(g, m)
 	_passiva(g, m)
+	_q_dash_passo(g, m)
 	_canal(g, m)
 	_areas_temporais(g, m, dt)
 
@@ -203,6 +208,13 @@ static func _agendar(g, m, delay: float, cb: Callable) -> void:
 	g.add_area({"o": m, "src": "", "k": "c", "x": m.x, "y": m.y, "r": 0.0, "delay": delay, "dmg": 0.0, "col": COL, "cb": cb})
 
 
+# dano do combo do Ponteiro: base + bônus por acerto seguido, com teto.
+# A interface usa a mesma conta no tooltip (interface/ui.gd skill_rows).
+static func dano_combo(S: Dictionary, acertos_seguidos: int) -> float:
+	var bonus := float(S.get("combo_bonus_ponteiro", 14.0)) * float(mini(acertos_seguidos, int(S.get("combo_max_ponteiro", 4.0))))
+	return float(S.get("dano", 75.0)) + bonus
+
+
 # ---- Botão esquerdo: Tecelão atira de longe, Ponteiro corta de perto.
 # Terceiro acerto seguido no mesmo alvo solta onda de areia (nas duas formas).
 static func basico(g, m) -> void:
@@ -217,19 +229,35 @@ static func basico(g, m) -> void:
 		g.sfx.play("swing", -4.0, 1.35)
 		g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 14.0, AZUL, 5, 120.0, 0.25, 2.5)
 		return
-	# Ponteiro do Ocaso: corte em arco, raio 48 px = 2 m, dano maior
+	# Ponteiro do Ocaso: combo rápido de espada. Cada golpe avança um pouco na
+	# direção da mira (persegue quem foge) e acerto seguido sobe o dano.
+	# Errar o golpe ou deixar a janela passar zera o bônus: forte, mas exposto.
+	if g.gtime > float(meta(m, "aion_combo_ate", 0.0)):
+		m.set_meta("aion_combo_ponteiro", 0)
+	var acertos: int = int(meta(m, "aion_combo_ponteiro", 0))
+	var dano_golpe := dano_combo(S, acertos)
 	m.lock = 0.18
 	m.lmv = 0.45
 	g.set_sp(m, _seq(m, "b"), 0.18)
-	g.sfx.play("swing", -2.0, 1.15)
+	g.sfx.play("swing", -2.0, 1.05 + 0.08 * float(mini(acertos, 4)))
+	var avanco := float(S.get("avanco_ponteiro", 320.0))
+	m.kx += cos(m.f) * avanco
+	m.ky += sin(m.f) * avanco
 	_agendar(g, m, 0.07, func(gg, _a):
 		var forma := {"k": "f", "x": m.x, "y": m.y, "a": m.f, "r": float(S.get("raio", 48.0)), "arc": deg_to_rad(float(S.get("arco", 130.0)))}
-		gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 10.0, m.f, float(S.get("raio", 48.0)) * 0.9, deg_to_rad(float(S.get("arco", 130.0))), COL, 0.16)
+		gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 10.0, m.f, float(S.get("raio", 48.0)) * (0.9 + 0.06 * float(mini(acertos, 4))), deg_to_rad(float(S.get("arco", 130.0))), COL, 0.16)
+		var acertou := false
 		for t in gg.enemies(m):
 			if not gg.in_shape(forma, t.x, t.y):
 				continue
-			gg.dmg(t, float(S.get("dano", 105.0)), m, {"src": "b", "kb": float(S.get("empurrao", 50.0)), "ka": m.f, "snd": "hit"})
-			registrar_basico(gg, m, t))
+			acertou = true
+			gg.dmg(t, dano_golpe, m, {"src": "b", "kb": float(S.get("empurrao", 50.0)), "ka": m.f, "snd": "hit"})
+			registrar_basico(gg, m, t)
+		if acertou:
+			m.set_meta("aion_combo_ponteiro", acertos + 1)
+			m.set_meta("aion_combo_ate", gg.gtime + float(S.get("combo_janela_ponteiro", 1.2)))
+		else:
+			m.set_meta("aion_combo_ponteiro", 0))
 
 
 # acerto do básico nas duas formas: passiva e sequência do terceiro golpe
@@ -255,11 +283,14 @@ static func _sequencia(g, m, t, S: Dictionary) -> void:
 	for o in g.enemies(m):
 		if g.hyp(o.x - t.x, o.y - t.y) <= raio + 14.0:
 			g.lentidao(o, float(S.get("lentidao_onda", 0.8)), m)
-			g.dmg(o, float(S.get("dano_onda", 45.0)), m, {"src": "b", "snd": ""})
+			g.dmg(o, float(S.get("dano_onda", 45.0)), m, {"src": "b", "snd": "", "escala_mult": 0.5})
 
 
 # ---- Q: Corte do Segundo (atravessa o primeiro; com Areia cheia, volta batendo)
 static func q_corte(g, m) -> void:
+	if int(m.aion_forma) == 1:
+		_q_dash(g, m)
+		return
 	var S: Dictionary = numeros(g, m, "q")
 	m.cd["q"] = S.get("recarga", 4.5)
 	m.lock = 0.3
@@ -292,6 +323,63 @@ static func q_corte(g, m) -> void:
 		gg.sfx.play("swing", -4.0, 1.3))
 
 
+# ---- Q do Ponteiro: dash com corte atravessando. Sem invulnerável e sem
+# armadura: entra cortando, mas apanha no caminho. O anfitrião valida quem
+# cruzou o caminho em _q_dash_passo, um acerto por inimigo por travessia.
+static func _q_dash(g, m) -> void:
+	var S: Dictionary = numeros(g, m, "q")
+	m.cd["q"] = S.get("recarga", 5.0)
+	var ampliada := _consumir_areia(g, m)
+	var dur := float(S.get("duracao", 0.18))
+	var alcance := float(S.get("alcance", 144.0))
+	var origem := Vector2(m.x, m.y)
+	_iniciar_dash_corte(g, m, S, m.f, alcance, dur, float(S.get("dano", 120.0)))
+	g.sfx.play("swing", 0.0, 0.8)
+	if ampliada:
+		# Areia cheia: volta cortando para onde saiu, com dano menor.
+		_agendar(g, m, dur + 0.06, func(gg, _a):
+			if int(m.aion_forma) != 1 or m.hp <= 0.0:
+				return
+			var volta := atan2(origem.y - m.y, origem.x - m.x)
+			var dist: float = maxf(48.0, gg.hyp(origem.x - m.x, origem.y - m.y))
+			_iniciar_dash_corte(gg, m, S, volta, dist, dur, float(S.get("dano_volta_ponteiro", 90.0)))
+			gg.sfx.play("swing", -4.0, 1.1))
+
+
+static func _iniciar_dash_corte(g, m, S: Dictionary, ang: float, alcance: float, dur: float, dano: float) -> void:
+	m.lock = dur + 0.08
+	m.lmv = 0.0
+	g.set_sp(m, _seq(m, "q"), dur + 0.08)
+	m.dash = dur
+	m.steer = false
+	m.dvx = cos(ang) * alcance / maxf(0.05, dur)
+	m.dvy = sin(ang) * alcance / maxf(0.05, dur)
+	m.push_list = []
+	m.set_meta("aion_q_dash_ate", g.gtime + dur + 0.05)
+	m.set_meta("aion_q_dash_dano", dano)
+	m.set_meta("aion_q_dash_acertou", [])
+	g.fx.slash(m.x + cos(ang) * 24.0, m.y - 10.0, ang, float(S.get("raio", 38.0)) * 1.4, deg_to_rad(70.0), COL, 0.18)
+	g.fx.ring(m.x, m.y + 12.0, 38.0, COL, 0.3, 3.0)
+
+
+# chamado todo passo (passo): quem estiver no caminho do dash leva o corte.
+static func _q_dash_passo(g, m) -> void:
+	if g.gtime > float(meta(m, "aion_q_dash_ate", 0.0)):
+		return
+	var S: Dictionary = numeros(g, m, "q")
+	var acertou: Array = meta(m, "aion_q_dash_acertou", [])
+	for t in g.enemies(m):
+		if t in acertou:
+			continue
+		if g.hyp(t.x - m.x, t.y - m.y) > float(S.get("raio", 38.0)) + 14.0:
+			continue
+		acertou.append(t)
+		g.dmg(t, float(meta(m, "aion_q_dash_dano", 120.0)), m, {"src": "q", "kb": float(S.get("empurrao_ponteiro", 140.0)), "ka": atan2(m.dvy, m.dvx), "snd": "hit"})
+		registrar_acerto(g, m, t, "q")
+		g.fx.slash(t.x, t.y - 12.0, atan2(m.dvy, m.dvx), 44.0, deg_to_rad(110.0), COL, 0.16)
+	m.set_meta("aion_q_dash_acertou", acertou)
+
+
 # ---- E: Bolha de Duração (inimigo lento e sem recarregar; aliado recarrega rápido)
 static func e_bolha(g, m) -> void:
 	var S: Dictionary = numeros(g, m, "e")
@@ -303,8 +391,11 @@ static func e_bolha(g, m) -> void:
 	var t: Vector2 = g.cur(m, float(S.get("alcance", 264.0)))
 	var raio := float(S.get("raio_ampliado", 150.0)) if ampliada else float(S.get("raio", 120.0))
 	var dur := float(S.get("duracao_ampliada", 4.0)) if ampliada else float(S.get("duracao", 3.0))
+	# Ponteiro: bolha ofensiva, dano por tick em quem ficar dentro (dano_tick_ponteiro).
+	# Tecelão: sem dano, só controle de longe.
+	var dano_tick := float(S.get("dano_tick_ponteiro", 0.0)) if int(m.aion_forma) == 1 else 0.0
 	g.add_area({"o": m, "src": "e", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": 0.0,
-		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": 0.0,
+		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": dano_tick,
 		"slow": float(S.get("lentidao", 0.35)), "col": COL, "aion_bolha": true})
 	g.fx.ring(t.x, t.y, raio, COL, 0.45, 5.0)
 	g.fx.burst(t.x, t.y - 6.0, COL, 20, 160.0, 0.5, 3.0, -40.0)
@@ -325,6 +416,7 @@ static func r_fim_das_eras(g, m) -> void:
 	m.set_meta("aion_canal_x", t.x)
 	m.set_meta("aion_canal_y", t.y)
 	m.set_meta("aion_canal_ampliada", ampliada)
+	m.set_meta("aion_canal_forma", int(m.aion_forma))
 	# aviso da área durante a canalização (vermelho para o inimigo, como toda área)
 	var raio := float(S.get("raio_ampliado", 185.0)) if ampliada else float(S.get("raio", 150.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": canal,
@@ -352,6 +444,9 @@ static func _canal(g, m) -> void:
 	var ampliada := bool(meta(m, "aion_canal_ampliada", false))
 	var x := float(meta(m, "aion_canal_x", m.x))
 	var y := float(meta(m, "aion_canal_y", m.y))
+	if int(meta(m, "aion_canal_forma", 0)) == 1:
+		_lancas_ponteiro(g, m, S, x, y, ampliada)
+		return
 	var raio := float(S.get("raio_ampliado", 185.0)) if ampliada else float(S.get("raio", 150.0))
 	var dur := float(S.get("duracao", 2.0))
 	var mult := float(S.get("multiplicador_ampliado", 1.35)) if ampliada else 1.0
@@ -369,8 +464,40 @@ static func _canal(g, m) -> void:
 		gg.sfx.play("portal", 0.0, 0.6)
 		for t in tempos:
 			if is_instance_valid(t) and t.hp > 0.0 and float(tempos[t]) > 0.05:
-				gg.dmg(t, float(S.get("dano_por_segundo", 90.0)) * mult * float(tempos[t]), m, {"src": "r", "snd": "hit"})
+				gg.dmg(t, float(S.get("dano_por_segundo", 90.0)) * mult * float(tempos[t]), m, {"src": "r", "snd": "hit", "escala_mult": mult * float(tempos[t])})
 		m.set_meta("aion_ult_tempos", {}))
+
+
+# ---- R do Ponteiro: ponteiros como lanças caindo na área. Uma no centro e as
+# outras em anel, uma após a outra durante a duração. Dano e lentidão por queda.
+static func _lancas_ponteiro(g, m, S: Dictionary, x: float, y: float, ampliada: bool) -> void:
+	var raio := float(S.get("raio_ampliado", 185.0)) if ampliada else float(S.get("raio_ponteiro", 120.0))
+	var dur := float(S.get("duracao_ponteiro", 2.4))
+	var mult := float(S.get("multiplicador_ampliado", 1.35)) if ampliada else 1.0
+	var qtd := int(S.get("quantidade_lancas_ponteiro", 7.0))
+	var dano := float(S.get("dano_lanca_ponteiro", 70.0)) * mult
+	var raio_lanca := float(S.get("raio_lanca_ponteiro", 42.0))
+	g.fx.ring(x, y, raio, COL, 0.6, 7.0)
+	g.fx.screen(Color(0.12, 0.08, 0.02), 0.3)
+	g.sfx.play("zero", 0.0, 0.9)
+	for i in range(qtd):
+		var ang := TAU * float(i - 1) / maxf(1.0, float(qtd - 1))
+		var dist := 0.0 if i == 0 else raio * 0.62
+		var lx: float = x + cos(ang) * dist
+		var ly: float = y + sin(ang) * dist
+		var espera := dur * float(i) / maxf(1.0, float(qtd))
+		# aviso da queda: anel no chão antes da lança cair
+		g.add_area({"o": m, "src": "r", "k": "c", "x": lx, "y": ly, "r": raio_lanca, "delay": espera + 0.35,
+			"dur": 0.0, "dmg": dano, "slow": float(S.get("lentidao_lanca_ponteiro", 0.7)),
+			"col": COL, "aion_lanca": true})
+		_agendar(g, m, espera + 0.35, func(gg, _a):
+			for t in gg.enemies(m):
+				if gg.hyp(t.x - lx, t.y - ly) <= raio_lanca + 14.0:
+					gg.lentidao(t, float(S.get("lentidao_lanca_ponteiro", 0.7)), m)
+			gg.fx.slash(lx, ly - 46.0, PI * 0.5, 62.0, deg_to_rad(36.0), COL, 0.2)
+			gg.fx.ring(lx, ly, raio_lanca, COL, 0.35, 5.0)
+			gg.fx.burst(lx, ly - 8.0, COL, 14, 240.0, 0.4, 3.0, 160.0)
+			gg.sfx.play("swing", -3.0, 0.7))
 
 
 # efeitos contínuos da Bolha e do Fim das Eras, todo passo, só no anfitrião

@@ -1,0 +1,183 @@
+extends RefCounted
+# Lyra e feedback de combate: mira antes do corpo, tiro andando, dash cancela,
+# hit confirm, Q marcadora, armadilha sensor, ult legivel, tracer, pegada e
+# zona so visual. Numeros em data/feedback_combate.json.
+
+const STEP := 1.0 / 30.0
+const FB := preload("res://combate/feedback.gd")
+
+
+static func _lutador(sim, cls: String, team: int, x: float, y: float):
+	var m = sim.make_team_fighter(cls, team, 0)
+	m.x = x
+	m.y = y
+	m.ax = x + 200.0
+	m.ay = y
+	m.f = 0.0
+	m.mira_f = 0.0
+	m.corpo_f = 0.0
+	m.mx = 0.0
+	m.my = 0.0
+	m.peer = 99
+	m.mods = {}
+	return m
+
+
+static func rodar(sim) -> Array:
+	var problemas: Array = []
+	var falha := func(s: String): problemas.append("Lyra feedback: " + s)
+	var estado_antes: String = sim.state
+	var mode_antes: String = sim.mode
+	sim.mode = "3x3"
+	sim.state = "play"
+	sim.DT = STEP
+	sim.areas.clear()
+	sim.proj.clear()
+	sim.traps.clear()
+	sim.pegadas.clear()
+	sim.txt.clear()
+	var c: Vector2 = sim.CENTER
+	var lyra = _lutador(sim, "arc", 0, c.x, c.y)
+	var foe = _lutador(sim, "war", 1, c.x + 120.0, c.y)
+	sim.P = [lyra, foe]
+
+	# campos novos vao no snapshot da rede
+	for campo in ["mira_f", "corpo_f", "lyra_marca_t", "lyra_marca_time"]:
+		if not campo in sim.net.fields():
+			falha.call(campo + " fora do snapshot da rede")
+
+	# mira responde na hora, corpo gira atras com teto
+	lyra.ax = lyra.x
+	lyra.ay = lyra.y + 200.0
+	sim.upd(lyra, STEP)
+	if absf(sim.adiff(lyra.mira_f, PI * 0.5)) > 0.01:
+		falha.call("mira_f nao respondeu na hora")
+	if absf(sim.adiff(lyra.corpo_f, PI * 0.5)) < 0.05:
+		falha.call("corpo virou junto com a mira, sem atraso")
+	if lyra.corpo_f <= 0.0:
+		falha.call("corpo nao comecou a girar atras da mira")
+
+	# tiro andando: carregar nao lentifica a Lyra
+	lyra.ax = lyra.x + 200.0
+	lyra.ay = lyra.y
+	lyra.mx = 1.0
+	lyra.my = 0.0
+	lyra.ch = 0.5
+	var x0: float = lyra.x
+	sim.andar(lyra, 0.5)
+	var esperado: float = float(sim.CLS["arc"]["spd"]) * 0.5
+	if lyra.x - x0 < esperado * 0.92:
+		falha.call("carregar lentificou a Lyra andando")
+	lyra.ch = 0.0
+	lyra.mx = 0.0
+
+	# dash cancela mira aberta, carga e sequencia
+	lyra.aim = "q"
+	lyra.ch = 0.7
+	lyra.lock = 0.3
+	sim.set_sp(lyra, ["pierce2"], 0.4)
+	lyra.cd["s"] = 0.0
+	sim.do_shift(lyra)
+	if lyra.aim != "" or lyra.ch != 0.0 or lyra.lock != 0.0 or "pierce2" in lyra.seq:
+		falha.call("dash nao cancelou a acao em curso")
+	if lyra.dash <= 0.0:
+		falha.call("dash nao comecou depois de cancelar")
+	lyra.dash = 0.0
+
+	# hit confirm: X na mira, flash no alvo e numero com pop
+	sim.acerto_x_t = 0.0
+	sim.txt.clear()
+	sim.dmg(foe, 80.0, lyra, {"src": "b"})
+	if sim.acerto_x_t <= 0.0:
+		falha.call("acerto do jogador nao ligou o X na mira")
+	if foe.flash <= 0.0:
+		falha.call("alvo nao piscou ao apanhar")
+	var tem_pop := false
+	for tx in sim.txt:
+		if tx.get("numero", false) and float(tx.get("pop", 0.0)) > 0.2:
+			tem_pop = true
+	if not tem_pop:
+		falha.call("numero de dano sem pop")
+
+	# Q marcadora: projétil marca, time da Lyra enxerga longe, outro time nao ganha
+	lyra.x = c.x
+	lyra.y = c.y
+	foe.x = c.x + 120.0
+	foe.y = c.y
+	foe.hp = foe.maxhp
+	lyra.ax = foe.x
+	lyra.ay = foe.y
+	lyra.mira_f = 0.0
+	lyra.cd["q"] = 0.0
+	sim.proj.clear()
+	sim.SK["arc"].q_pierce(sim, lyra)
+	if sim.proj.is_empty() or not sim.proj[0].get("marca_lyra", false):
+		falha.call("Q nao saiu como marcadora")
+	if sim.proj.is_empty() or not sim.proj[0].get("tracer_lyra", false):
+		falha.call("Q nao saiu com tracer")
+	for i in range(12):
+		sim.step_proj()
+		if foe.lyra_marca_t > 0.0:
+			break
+	if foe.lyra_marca_t <= 0.0 or foe.lyra_marca_time != 0:
+		falha.call("Q acertou e nao marcou o alvo para o time da Lyra")
+	foe.x = c.x + 900.0
+	if not sim.seen_by(0, foe):
+		falha.call("time da Lyra nao enxerga o marcado longe")
+	foe.lyra_marca_t = 0.0
+
+	# armadilha sensor: enxerga perto dela e revela quem pisar
+	foe.x = c.x + 500.0
+	foe.y = c.y
+	foe.hp = foe.maxhp
+	sim.traps = [{"o": lyra, "x": foe.x, "y": foe.y, "t": 2.0, "dead": false,
+		"arm": 0.6, "rad": 50.0, "dmg": 10.0, "root": 1.0,
+		"visao_raio": FB.num("armadilha_visao_raio_px", 170.0), "revela": 2.5}]
+	if not sim.seen_by(0, foe):
+		falha.call("armadilha sensor nao concedeu visao do local")
+	sim.step_traps()
+	if foe.reveal_t < 2.0:
+		falha.call("quem pisou na armadilha nao ficou revelado")
+	sim.traps.clear()
+
+	# ult legivel: carga, pronta e recarga com texto curto
+	var e1: Dictionary = FB.estado_ult(73.0, 0.0, 40.0)
+	var e2: Dictionary = FB.estado_ult(100.0, 0.0, 40.0)
+	var e3: Dictionary = FB.estado_ult(0.0, 12.2, 40.0)
+	if str(e1["texto"]) != "ULT 73%" or not bool(e2["pronta"]) or str(e3["texto"]) != "ULT 13s":
+		falha.call("estado da ult ilegivel: %s %s %s" % [e1["texto"], e2["texto"], e3["texto"]])
+
+	# tracer com snap e deserto no quadrante certo
+	var pts: Array = FB.pontos_tracer(Vector2(100, 100), Vector2(600, 0), 72.0, 5.0)
+	if pts.size() != 3 or pts[2] != Vector2(100, 100) or pts[0].x >= pts[2].x:
+		falha.call("pontos do tracer errados")
+	if not FB.no_deserto(c + Vector2(-100, 100), c) or FB.no_deserto(c + Vector2(100, 100), c):
+		falha.call("quadrante do deserto errado")
+
+	# pegada andando na areia
+	lyra.x = c.x - 200.0
+	lyra.y = c.y + 200.0
+	lyra.ax = lyra.x + 200.0
+	lyra.ay = lyra.y
+	lyra.mx = 1.0
+	lyra.my = 0.0
+	lyra.dash = 0.0
+	lyra.lock = 0.0
+	sim.pegadas.clear()
+	for i in range(30):
+		sim.upd(lyra, STEP)
+	if sim.pegadas.is_empty():
+		falha.call("andar no deserto nao deixou pegada")
+	lyra.mx = 0.0
+
+	# zona: regra intacta, so leitura visual mudou
+	var zona: Dictionary = sim.BAL.get("zona", {})
+	if float(zona.get("duracao_total", 0.0)) != 90.0:
+		falha.call("duracao da zona mudou")
+	var fonte_main := FileAccess.get_file_as_string("res://main.gd")
+	if not fonte_main.contains("draw_zona_vinheta") or not fonte_main.contains("acerto_x_t"):
+		falha.call("main.gd sem vinheta da zona ou X de acerto")
+
+	sim.state = estado_antes
+	sim.mode = mode_antes
+	return problemas

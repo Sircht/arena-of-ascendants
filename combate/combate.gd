@@ -16,7 +16,9 @@ extends RefCounted
 # Quem chama: main.gd mantém atalhos g.dmg / g.cc / g.add_cold / g.on_death.
 
 const IMPACTO := preload("res://combate/impacto.gd")
-const CARTAS := preload("res://nucleo/cartas.gd")   # efeitos especiais das cartas (todos contra todos)
+const CARTAS := preload("res://nucleo/cartas.gd")
+const FB := preload("res://combate/feedback.gd")
+const STATUS := preload("res://interface/status_personagem.gd")   # efeitos especiais das cartas (todos contra todos)
 
 
 # acumula frio; com 3 cargas o alvo congela
@@ -35,8 +37,73 @@ static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
 		return
 	g.boletim.somar(g, origem, "cc")
 	t.set(tipo, maxf(t.get(tipo), duracao))
+	STATUS.registrar(t, tipo, duracao)
 	t.imm = duracao + 1.3
 	IMPACTO.controle(g, t, tipo)
+
+
+
+# ---------------------------------------------------------------- tipos e fórmulas de dano
+# fisico bate na defesa_fisica, magico na resistencia_magica, verdadeiro ignora as duas.
+# Fórmula da skill: base + escala_forca x forca + escala_magia x poder_magico.
+# Defesa reduz defesa_efetiva/(defesa_efetiva+constante_defesa), tudo em data/balance.json.
+static func atributo(g, m, campo: String) -> float:
+	if m == null:
+		return 0.0
+	return float(g.BAL.get(m.cls, {}).get(campo, 0.0))
+
+
+static func cfg_skill(g, s, src: String) -> Dictionary:
+	if s == null or src not in ["b", "q", "e", "r", "s"]:
+		return {}
+	return g.BAL.get(s.cls, {}).get("skills", {}).get(src, {})
+
+
+# dano bruto da fórmula (antes de cartas, buffs, defesa, bloqueio e escudo)
+static func formula_dano(g, s, src: String, valor: float, opcoes: Dictionary = {}) -> Dictionary:
+	var S := cfg_skill(g, s, src)
+	var tipo := str(opcoes.get("tipo_dano", ""))
+	if tipo == "":
+		tipo = str(S.get("tipo_dano", ""))
+	if tipo == "":
+		tipo = {"zona": "verdadeiro", "adm": "verdadeiro", "meteoro": "magico", "queimar": "magico",
+			"explosao": "magico", "espinhos": "fisico"}.get(src, "")
+	var escala := 0.0
+	if not S.is_empty() and not opcoes.get("sem_escala", false):
+		escala = (float(S.get("escala_forca", 0.0)) * atributo(g, s, "forca")
+			+ float(S.get("escala_magia", 0.0)) * atributo(g, s, "poder_magico")) * float(opcoes.get("escala_mult", 1.0))
+	var pen_flat := 0.0
+	var pen_pct := float(S.get("penetracao_pct", 0.0))
+	if tipo == "fisico":
+		pen_flat = atributo(g, s, "penetracao_fisica")
+		pen_pct += atributo(g, s, "penetracao_fisica_pct")
+	elif tipo == "magico":
+		pen_flat = atributo(g, s, "penetracao_magica")
+		pen_pct += atributo(g, s, "penetracao_magica_pct")
+	return {"bruto": valor + escala, "escala": escala, "tipo": tipo,
+		"penetracao": pen_flat + float(opcoes.get("penetracao", 0.0)),
+		"penetracao_pct": clampf(pen_pct + float(opcoes.get("penetracao_pct", 0.0)), 0.0, g.gv("penetracao_pct_maxima", 0.9)),
+		"parte_verdadeira": clampf(float(opcoes.get("parte_verdadeira", S.get("parte_verdadeira", 0.0))), 0.0, 1.0)}
+
+
+# quanto do dano bruto passa pela defesa do alvo (verdadeiro e parte_verdadeira ignoram)
+static func mitigar(g, t, bruto: float, f: Dictionary) -> Dictionary:
+	var tipo := str(f.get("tipo", ""))
+	if tipo == "" or tipo == "verdadeiro" or bruto <= 0.0:
+		return {"final": bruto, "defesa_efetiva": 0.0, "reducao": 0.0}
+	var defesa := atributo(g, t, "defesa_fisica" if tipo == "fisico" else "resistencia_magica")
+	var efetiva := maxf(0.0, defesa * (1.0 - float(f.get("penetracao_pct", 0.0))) - float(f.get("penetracao", 0.0)))
+	var constante := maxf(1.0, g.gv("constante_defesa", 100.0))
+	var reducao := efetiva / (efetiva + constante)
+	var pv := clampf(float(f.get("parte_verdadeira", 0.0)), 0.0, 1.0)
+	return {"final": bruto * pv + bruto * (1.0 - pv) * (1.0 - reducao),
+		"defesa_efetiva": efetiva, "reducao": reducao}
+
+
+# cura da skill: fracao da vida maxima + escala_cura x forca (Brom)
+static func formula_cura(g, m, src: String) -> float:
+	var S := cfg_skill(g, m, src)
+	return m.maxhp * float(S.get("cura", 0.0)) + float(S.get("escala_cura", 0.0)) * atributo(g, m, "forca")
 
 
 # aplica `valor` de dano em `alvo` vindo de `atacante` (pode ser null).
@@ -51,6 +118,10 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if t.hp <= 0.0:
 		return res
 	var hsrc := str(o.get("src", ""))
+	var formula := formula_dano(g, s, hsrc, n, o)
+	n = float(formula["bruto"])
+	res["tipo_dano"] = str(formula["tipo"])
+	res["bruto"] = n
 	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao", "meteoro"]:
 		t.hit_src = hsrc
 	elif s != null and s != t:
@@ -78,6 +149,10 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	# buff de Fúria (loot do mapa): +dano por tempo limitado
 	if s != null and s != t and s.buff_dano_t > 0.0:
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
+	var mitigado := mitigar(g, t, n, formula)
+	n = float(mitigado["final"])
+	res["defesa_efetiva"] = float(mitigado["defesa_efetiva"])
+	res["reducao_defesa"] = float(mitigado["reducao"])
 	var near: bool = g.near_player(t, s)
 	# carta Pé de Coelho: chance de o golpe simplesmente errar
 	if s != null and s != t and CARTAS.sorte_esquiva(g, t, o):
@@ -185,7 +260,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if o.get("kb", 0.0) > 0.0 and t.armor <= 0.0:
 		t.kx += cos(o["ka"]) * o["kb"]
 		t.ky += sin(o["ka"]) * o["kb"]
-	t.flash = 0.12
+	t.flash = FB.num("flash_alvo_s", 0.16)   # flash no alvo, data/feedback_combate.json
 	# moita: apanhar ou bater revela por um tempo
 	t.reveal_t = maxf(t.reveal_t, g.gv("moita_revela_ao_apanhar", 0.6))
 	if s != null and s != t:
@@ -248,12 +323,22 @@ static func morte(g, alvo, atacante) -> void:
 		g.feed.resize(5)
 	t.dmg_by.clear()
 	g.track_kill(t, killer)
+	if killer != null and killer != t and killer.hp > 0.0:
+		# cura ao eliminar: fração da vida máxima de quem levou o abate, em
+		# qualquer modo. Número em data/balance.json, geral.cura_ao_eliminar_pct.
+		# Carta cura_ao_abater (sede de sangue e afins) soma por cima no caos.
+		# Só o autor do abate cura: assistência não cura, morto não cura e o
+		# teto é a vida máxima. O anfitrião decide aqui e o snapshot leva a vida.
+		var pct: float = clampf(g.gv("cura_ao_eliminar_pct", 0.12), 0.0, 1.0)
+		if g.mode == "ffa":
+			pct += g.modv(killer, "cura_ao_abater")
+		if pct > 0.0:
+			var antes: float = killer.hp
+			g.curar(killer, killer.maxhp * pct)
+			var curado: float = killer.hp - antes
+			if curado > 0.5:
+				IMPACTO.cura(g, killer, curado)   # número verde subindo, só o que curou de verdade
 	if killer != null and g.mode == "ffa":
-		# carta "sede de sangue" e afins: cura ao abater
-		var heal: float = g.modv(killer, "cura_ao_abater")
-		if heal > 0.0:
-			g.curar(killer, killer.maxhp * heal)
-			IMPACTO.cura(g, killer, killer.maxhp * heal)
 		if g.modv(killer, "recarga_ao_abater") > 0.0:
 			for k in killer.cd:
 				killer.cd[k] = 0.0

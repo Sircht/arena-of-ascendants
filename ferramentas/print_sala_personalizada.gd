@@ -51,7 +51,7 @@ func _process(_dt: float) -> bool:
 			salvar("02_sala_vazia.png")
 			quadro_gif()
 		30:
-			net.host_set_cfg({"modo": "ascensao", "tamanho": 3, "draft": true, "publica": true})
+			net.host_set_cfg({"modo": "ascensao", "tamanho": 3, "draft": false, "publica": true, "meta_pontos": 600, "cores_time": ["roxo", "dourado"], "eventos": {"meteoro": false, "bau": true, "buffs": true}})
 			net.players[1]["cls"] = "ves"
 			net.players[42] = {"n": "Amigo", "cls": "dk", "title": "Ascendido", "lv": 7, "team": 1, "vaga": 3,
 				"pronto": false, "pocao": "cura", "icone": "", "emote": "", "moldura": "", "adorno": "", "guild": "AOA", "v": net.VERSION}
@@ -65,6 +65,10 @@ func _process(_dt: float) -> bool:
 			net.chat_log.append(["Christopher", "troca para o meu time que eu ponho bot lá"])
 		42:
 			salvar("03_sala_configurada.png")
+			quadro_gif()
+		45:
+			# dono troca cor dos times e eventos: tela e cartões acompanham
+			net.host_set_cfg({"cores_time": ["verde", "rosa"], "eventos": {"meteoro": true, "bau": false, "buffs": true}, "meta_pontos": 1500})
 			quadro_gif()
 		48:
 			net.host_tirar_bot(1)
@@ -80,6 +84,10 @@ func _process(_dt: float) -> bool:
 		74:
 			salvar("04_todos_prontos.png")
 			quadro_gif()
+		78:
+			net.host_set_cfg({"draft": true})
+			net.sala_pronto(true)
+			net.players[42]["pronto"] = true
 		80:
 			var err: String = net.start()
 			print("iniciar: ", err if err != "" else "ok, seleção aberta")

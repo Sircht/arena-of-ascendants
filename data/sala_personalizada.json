@@ -1,5 +1,5 @@
 {
-    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Mude aqui: padrões ao criar, presets de configuração, limites e cores da sala. Textos em português no código, tradução em data/idioma_en.json. meta_pontos ajustavel com slider na sala, limites em data/pontos_partida.json.",
+    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Formato livre por cor: cada vaga tem uma cor de cores_equipe, mesma cor e mesma equipe, qualquer combinacao vale (3x3, 2x2x2, 3x3x3, 2x1x3, cada um com cor unica e o todos contra todos). capacidade e o total de vagas da sala, de capacidade_minima a capacidade_maxima. Placar, meta de pontos, spawn e vitoria sao por cor. meta_pontos ajustavel com slider na sala, limites em data/pontos_partida.json. Eventos ligaveis (meteoro, bau, buffs) nos presets e no padrao.",
     "acoes_por_segundo": 8,
     "codigo_alfabeto": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     "codigo_tamanho": 6,
@@ -23,7 +23,17 @@
         "troca_livre": true,
         "exibir_personagens": true,
         "preset": "padrao",
-        "meta_pontos": 1000
+        "meta_pontos": 1000,
+        "cores_time": [
+            "azul",
+            "vermelho"
+        ],
+        "eventos": {
+            "meteoro": true,
+            "bau": true,
+            "buffs": true
+        },
+        "capacidade": 2
     },
     "senha_max": 24,
     "tamanhos": [
@@ -39,7 +49,14 @@
             "draft": true,
             "sem_bots": false,
             "troca_livre": true,
-            "exibir_personagens": true
+            "exibir_personagens": true,
+            "eventos": {
+                "meteoro": true,
+                "bau": true,
+                "buffs": true
+            },
+            "capacidade": 6,
+            "cores": "times"
         },
         "competitivo": {
             "rotulo": "COMPETITIVO",
@@ -48,7 +65,14 @@
             "draft": true,
             "sem_bots": true,
             "troca_livre": false,
-            "exibir_personagens": true
+            "exibir_personagens": true,
+            "eventos": {
+                "meteoro": false,
+                "bau": false,
+                "buffs": false
+            },
+            "capacidade": 6,
+            "cores": "times"
         },
         "casual": {
             "rotulo": "CASUAL",
@@ -57,7 +81,14 @@
             "draft": false,
             "sem_bots": false,
             "troca_livre": true,
-            "exibir_personagens": true
+            "exibir_personagens": true,
+            "eventos": {
+                "meteoro": true,
+                "bau": true,
+                "buffs": true
+            },
+            "capacidade": 6,
+            "cores": "times"
         },
         "duelo": {
             "rotulo": "DUELO 1v1",
@@ -65,6 +96,23 @@
             "tamanho": 1,
             "draft": true,
             "sem_bots": true,
+            "troca_livre": true,
+            "exibir_personagens": true,
+            "eventos": {
+                "meteoro": false,
+                "bau": false,
+                "buffs": false
+            },
+            "capacidade": 2,
+            "cores": "times"
+        },
+        "todos_contra_todos": {
+            "rotulo": "TODOS CONTRA TODOS",
+            "modo": "caos",
+            "capacidade": 6,
+            "cores": "unicas",
+            "draft": true,
+            "sem_bots": false,
             "troca_livre": true,
             "exibir_personagens": true
         }
@@ -95,5 +143,110 @@
             0.06,
             0.11
         ]
-    }
+    },
+    "cores_time": [
+        {
+            "id": "azul",
+            "nome": "Azul",
+            "cor": [
+                0.16,
+                0.42,
+                1.0
+            ]
+        },
+        {
+            "id": "vermelho",
+            "nome": "Vermelho",
+            "cor": [
+                0.85,
+                0.12,
+                0.2
+            ]
+        },
+        {
+            "id": "verde",
+            "nome": "Verde",
+            "cor": [
+                0.15,
+                0.75,
+                0.35
+            ]
+        },
+        {
+            "id": "roxo",
+            "nome": "Roxo",
+            "cor": [
+                0.55,
+                0.25,
+                0.95
+            ]
+        },
+        {
+            "id": "dourado",
+            "nome": "Dourado",
+            "cor": [
+                0.95,
+                0.68,
+                0.15
+            ]
+        },
+        {
+            "id": "ciano",
+            "nome": "Ciano",
+            "cor": [
+                0.1,
+                0.8,
+                0.85
+            ]
+        },
+        {
+            "id": "rosa",
+            "nome": "Rosa",
+            "cor": [
+                0.95,
+                0.35,
+                0.65
+            ]
+        },
+        {
+            "id": "laranja",
+            "nome": "Laranja",
+            "cor": [
+                0.98,
+                0.5,
+                0.12
+            ]
+        }
+    ],
+    "eventos": [
+        "meteoro",
+        "bau",
+        "buffs"
+    ],
+    "capacidade_minima": 2,
+    "capacidade_maxima": 10,
+    "cores_equipe": [
+        "60e4ff",
+        "ff8995",
+        "bc9aff",
+        "72ecab",
+        "ffda86",
+        "ff91df",
+        "9eaaff",
+        "ffae76",
+        "bbdf72",
+        "73baef"
+    ],
+    "nomes_cores": [
+        "Azul",
+        "Vermelho",
+        "Roxo",
+        "Verde",
+        "Dourado",
+        "Rosa",
+        "Lilas",
+        "Laranja",
+        "Lima",
+        "Ciano"
+    ]
 }

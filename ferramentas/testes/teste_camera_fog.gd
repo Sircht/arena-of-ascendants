@@ -58,6 +58,26 @@ static func rodar(_sim) -> Array:
 		falha.call("fog claro demais: nunca %.2f explorado %.2f" % [JOGO.ALFA_NUNCA, JOGO.ALFA_EXPLORADO])
 	if JOGO._vis_num("ondula", -1.0) != 0.0 or JOGO._vis_num("suave_celulas", 9.0) > 0.5:
 		falha.call("borda do fog borrada em data/visao.json, corte tem que ser nítido")
+	# fade da borda tipo BAPBAP (15/12/2026): degradê de distância, sem círculo duro.
+	# Dentro claro, fora força cheia, meio do caminho meio escuro, sempre crescendo.
+	var fade_m: float = JOGO._vis_num("fade_borda_m", -1.0)
+	if fade_m < 3.0 or fade_m > 7.0:
+		falha.call("fade_borda_m %.1f m fora da faixa legível de 3 a 7" % fade_m)
+	var raio: float = JOGO.RAIO_VISAO
+	if JOGO.forca_fog(raio - fade_m, raio, fade_m) != 0.0:
+		falha.call("fog já escurece bem dentro do raio de visão")
+	if JOGO.forca_fog(raio + fade_m, raio, fade_m) != 1.0:
+		falha.call("fog não fecha a força bem fora do raio de visão")
+	var meio: float = JOGO.forca_fog(raio, raio, fade_m)
+	if meio < 0.4 or meio > 0.6:
+		falha.call("meio do fade em %.2f, esperado perto de 0,5" % meio)
+	var anterior := -1.0
+	for passo in range(21):
+		var f: float = JOGO.forca_fog(raio - fade_m + fade_m * float(passo) / 10.0, raio, fade_m)
+		if f < anterior:
+			falha.call("fade do fog não é crescente com a distância")
+			break
+		anterior = f
 	var mapa = preload("res://arena3d/mapa_base.gd").new()
 	mapa.altos = [Rect2(2.0, -3.0, 1.0, 6.0)]   # parede vertical em x de 2 a 3
 	if mapa.linha_visao_livre(Vector2(0, 0), Vector2(6, 0)):

@@ -1,8 +1,11 @@
 {
-  "_LEIA": "Cursor de mira em partida. tamanho_px é o diâmetro da retícula. Cores em hex. Troque os números e reinicie a partida.",
+  "_LEIA": "Cursor de mira em partida: ponto central e 4 arcos curtos nos cantos. tamanho_px é o diâmetro total. Cores em hex. Menu continua com a seta dourada de assets/ui/cursores/seta.png.",
   "tamanho_px": 28.0,
-  "cor_ouro": "f5c34b",
-  "cor_ciano": "46dceb",
+  "espessura_px": 3.0,
+  "ponto_raio_px": 2.2,
+  "arco_graus": 54.0,
+  "cor_neutra": "ffffff",
+  "cor_contorno": "101018",
   "cor_inimigo": "dc2645",
   "cor_aliado": "4ade80",
   "cor_fora_alcance": "8a93a6"

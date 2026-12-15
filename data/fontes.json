@@ -1,0 +1,13 @@
+{
+  "explicacao": "Fontes do jogo escolhidas em 15/12/2026 a pedido de Christopher: reta e larga, legivel pequena. Nome Noto Sans ExtraBold, HUD, tooltip e texto da selecao Noto Sans SemiBold, titulo da selecao Oswald. Licencas OFL em assets/fontes/OFL_NotoSans.txt e OFL_Oswald.txt. Troque o caminho aqui, sem mexer no codigo. Inclinada reprovada, nao usar.",
+  "corpo": "res://assets/fontes/NotoSans-SemiBold.ttf",
+  "nome": "res://assets/fontes/NotoSans-ExtraBold.ttf",
+  "titulo": "res://assets/fontes/Oswald.ttf",
+  "peso_titulo": 600,
+  "tooltip": {
+    "titulo_tamanho": 16,
+    "descricao_tamanho": 13,
+    "linha_tamanho": 12,
+    "rotulo_tamanho": 10
+  }
+}

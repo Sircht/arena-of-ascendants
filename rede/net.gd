@@ -11,10 +11,10 @@ extends Node
 
 const COL := preload("res://nucleo/colecao.gd")
 const PORT := 7777
-const MAX_PEERS := 5
+const MAX_PEERS := 9   # capacidade máxima da sala (10) menos o anfitrião
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-14"   # aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-16"   # aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
@@ -46,8 +46,8 @@ var role := ""                # "" (fora da rede), "host" ou "client"
 var players := {}             # peer -> {n, cls, title, lv, team}
 var order: Array = []         # peers na ordem em que entraram (anfitrião = 1 primeiro)
 var lobby_mode := "ascensao"   # legado derivado da sala (descoberta e telas antigas)
-var sala_cfg := {}             # nome, tem_senha, modo, tamanho, mapa, draft, codigo (sem a senha)
-var sala_vagas: Array = []     # vaga -> {tipo: vazia/humano/bot, peer, dif, nome_bot}
+var sala_cfg := {}             # nome, tem_senha, modo, capacidade, mapa, draft, codigo (sem a senha)
+var sala_vagas: Array = []     # vaga -> {tipo: vazia/humano/bot, peer, dif, nome_bot, cor} mesma cor, mesma equipe
 var _sala_senha := ""          # só no anfitrião; nunca vai para os convidados
 var _senha_entrar := ""        # convidado: senha digitada para entrar
 var _sala_rate := {}           # anfitrião: limite de pedidos na sala por peer
@@ -150,8 +150,9 @@ func host(nome_sala := "", senha := "") -> String:
 		sala_cfg["nome"] = VAL.limpar_texto(nome_sala, 32)
 	_sala_senha = VAL.limpar_senha(senha)
 	sala_cfg["tem_senha"] = _sala_senha != ""
-	sala_vagas = SALA.vagas_novas(int(sala_cfg["tamanho"]))
-	sala_vagas[0] = {"tipo": "humano", "peer": 1, "dif": 1, "nome_bot": ""}
+	sala_vagas = SALA.vagas_novas(int(sala_cfg["capacidade"]))
+	sala_vagas[0]["tipo"] = "humano"
+	sala_vagas[0]["peer"] = 1
 	_sincronizar_lobby_mode()
 	players = {1: my_info()}
 	players[1]["team"] = 0
@@ -344,7 +345,7 @@ func _on_peer_disconnected(id: int) -> void:
 	if players.has(id):
 		var vaga := SALA.vaga_do_peer(sala_vagas, id)
 		if vaga >= 0:
-			sala_vagas[vaga] = SALA.vaga_vazia()
+			sala_vagas[vaga] = SALA.vaga_vazia(SALA.cor_da_vaga(sala_vagas, vaga))
 		players.erase(id)
 		order.erase(id)
 		_reset_prontos()
@@ -422,10 +423,10 @@ func c_hello(info: Dictionary) -> void:
 	var lv_in = info.get("lv", 1)
 	var lv := clampi(int(lv_in), 1, 999) if typeof(lv_in) in [TYPE_INT, TYPE_FLOAT] and is_finite(float(lv_in)) else 1
 	var vis := visual_valido(info)
-	var tamanho := int(sala_cfg.get("tamanho", 1))
-	sala_vagas[vaga_livre] = {"tipo": "humano", "peer": id, "dif": 1, "nome_bot": ""}
+	sala_vagas[vaga_livre]["tipo"] = "humano"
+	sala_vagas[vaga_livre]["peer"] = id
 	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv,
-		"team": SALA.time_da_vaga(vaga_livre, tamanho), "vaga": vaga_livre, "pronto": false, "pocao": pc,
+		"team": SALA.cor_da_vaga(sala_vagas, vaga_livre), "vaga": vaga_livre, "pronto": false, "pocao": pc,
 		"guild": VAL.limpar_texto(info.get("guild", ""), 24),
 		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"]}
 	order.append(id)
@@ -545,8 +546,19 @@ func c_set(k: String, v) -> void:
 
 
 func _sincronizar_lobby_mode() -> void:
-	var t := int(sala_cfg.get("tamanho", 1))
-	lobby_mode = "ascensao" if str(sala_cfg.get("modo", "")) == "ascensao" else "caos%dv%d" % [t, t]
+	# descoberta e telas antigas: o formato pelas cores ocupadas, ex.: 3x3x3
+	var formato := SALA.formato_texto(sala_vagas)
+	lobby_mode = formato if formato != "sem jogadores" else str(sala_cfg.get("modo", "ascensao"))
+
+
+# O time de cada humano é a cor da vaga dele. Chamar depois de mexer em vagas ou cores.
+func _sincronizar_times() -> void:
+	for i in range(sala_vagas.size()):
+		if str(sala_vagas[i].get("tipo", "")) == "humano":
+			var peer := int(sala_vagas[i]["peer"])
+			if players.has(peer):
+				players[peer]["vaga"] = i
+				players[peer]["team"] = SALA.cor_da_vaga(sala_vagas, i)
 
 
 func _reset_prontos() -> void:
@@ -560,28 +572,25 @@ func _sala_mudou() -> void:
 	send_lobby()
 
 
-# Dono muda nome, modo, tamanho, mapa e draft. Tamanho menor só se couber todo mundo.
+# Dono muda nome, modo, capacidade, mapa e draft. Capacidade menor só se couber todo mundo.
 func host_set_cfg(bruta: Dictionary) -> String:
 	if role != "host" or in_match:
 		return "Só o dono muda a sala."
 	var mapas: Array = g.list_maps() if g != null and g.has_method("list_maps") else []
 	var nova := SALA.limpar_cfg(bruta, mapas, sala_cfg)
-	if int(nova["tamanho"]) != int(sala_cfg.get("tamanho", 1)):
-		var vagas := SALA.redimensionar(sala_vagas, int(sala_cfg["tamanho"]), int(nova["tamanho"]))
+	if int(nova["capacidade"]) != int(sala_cfg.get("capacidade", 2)):
+		var vagas := SALA.redimensionar_capacidade(sala_vagas, int(nova["capacidade"]))
 		if vagas.is_empty():
-			return "Não cabe todo mundo em %dv%d. Tire alguém ou um bot antes." % [int(nova["tamanho"]), int(nova["tamanho"])]
+			return "Não cabe todo mundo em %d vagas. Tire alguém ou um bot antes." % int(nova["capacidade"])
 		sala_vagas = vagas
-		for i in range(sala_vagas.size()):
-			if str(sala_vagas[i].get("tipo", "")) == "humano":
-				var peer := int(sala_vagas[i]["peer"])
-				if players.has(peer):
-					players[peer]["vaga"] = i
-					players[peer]["team"] = SALA.time_da_vaga(i, int(nova["tamanho"]))
 	sala_cfg = nova
+	if bruta.has("cores") and str(bruta["cores"]) in ["times", "unicas"]:
+		sala_vagas = SALA.aplicar_cores(sala_vagas, str(bruta["cores"]))
+	_sincronizar_times()
 	if bool(sala_cfg.get("sem_bots", false)):
 		for i in range(sala_vagas.size()):
 			if str(sala_vagas[i].get("tipo", "")) == "bot":
-				sala_vagas[i] = SALA.vaga_vazia()
+				sala_vagas[i] = SALA.vaga_vazia(SALA.cor_da_vaga(sala_vagas, i))
 	_sala_mudou()
 	return ""
 
@@ -590,24 +599,48 @@ func host_set_cfg(bruta: Dictionary) -> String:
 func host_set_mode(m: String) -> void:
 	match m:
 		"1x1", "caos1v1":
-			host_set_cfg({"modo": "caos", "tamanho": 1})
+			host_set_cfg({"modo": "caos", "capacidade": 2, "cores": "times"})
 		"3x3":
-			host_set_cfg({"modo": "caos", "tamanho": 3})
+			host_set_cfg({"modo": "caos", "capacidade": 6, "cores": "times"})
 		"ascensao":
 			host_set_cfg({"modo": "ascensao"})
 		"ascensao1v1":
-			host_set_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true})
+			host_set_cfg({"modo": "ascensao", "capacidade": 2, "cores": "times", "sem_bots": true})
 
 
 func host_set_team(id: int, team: int) -> void:
+	# formato livre: trocar de equipe é pintar a própria vaga com a cor da equipe
 	if role != "host" or not players.has(id):
 		return
-	var tamanho := int(sala_cfg.get("tamanho", 1))
-	for i in range(sala_vagas.size()):
-		if SALA.time_da_vaga(i, tamanho) == team and str(sala_vagas[i].get("tipo", "")) == "vazia":
-			host_mover(id, i)
-			return
-	say_status("Não há vaga livre nesse time.")
+	var vaga := SALA.vaga_do_peer(sala_vagas, id)
+	if vaga >= 0:
+		host_pintar_vaga(vaga, team)
+
+
+# Pinta uma vaga com uma cor de equipe. O dono pinta qualquer vaga (a dele, a de
+# bot e a vazia, para o próximo bot ou jogador já entrar naquela equipe).
+func host_pintar_vaga(vaga: int, cor: int) -> String:
+	if role != "host" or in_match or vaga < 0 or vaga >= sala_vagas.size():
+		return "Não dá para trocar a cor agora."
+	var limpa := SALA.cor_limpa(cor)
+	if limpa < 0:
+		return "Cor de equipe inválida."
+	sala_vagas[vaga]["cor"] = limpa
+	_sincronizar_times()
+	_sala_mudou()
+	return ""
+
+
+# Convidado pede a cor da própria vaga, o dono valida e aplica.
+func sala_pintar_minha_vaga(cor: int) -> void:
+	if role == "host":
+		var vaga := SALA.vaga_do_peer(sala_vagas, 1)
+		if vaga >= 0:
+			var err := host_pintar_vaga(vaga, cor)
+			if err != "":
+				say_status(err)
+	elif role == "client":
+		c_sala_acao.rpc_id(1, "cor", [SALA.vaga_do_peer(sala_vagas, multiplayer.get_unique_id()), cor])
 
 
 # Move um humano para uma vaga livre. Vale para o dono mover qualquer um e para o
@@ -620,10 +653,11 @@ func host_mover(peer: int, vaga: int) -> String:
 	var antiga := SALA.vaga_do_peer(sala_vagas, peer)
 	if antiga < 0 or antiga == vaga:
 		return ""
-	sala_vagas[antiga] = SALA.vaga_vazia()
-	sala_vagas[vaga] = {"tipo": "humano", "peer": peer, "dif": 1, "nome_bot": ""}
-	players[peer]["vaga"] = vaga
-	players[peer]["team"] = SALA.time_da_vaga(vaga, int(sala_cfg.get("tamanho", 1)))
+	var cor_antiga := SALA.cor_da_vaga(sala_vagas, antiga)
+	sala_vagas[antiga] = SALA.vaga_vazia(cor_antiga)
+	sala_vagas[vaga]["tipo"] = "humano"
+	sala_vagas[vaga]["peer"] = peer
+	_sincronizar_times()
 	_sala_mudou()
 	return ""
 
@@ -641,7 +675,10 @@ func host_bot_na_vaga(vaga: int) -> String:
 		if not n in usados:
 			nome = n
 			break
-	sala_vagas[vaga] = {"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": nome}
+	sala_vagas[vaga]["tipo"] = "bot"   # bot entra na cor que o dono pintou na vaga
+	sala_vagas[vaga]["peer"] = 0
+	sala_vagas[vaga]["dif"] = 1
+	sala_vagas[vaga]["nome_bot"] = nome
 	_sala_mudou()
 	return ""
 
@@ -658,7 +695,7 @@ func host_tirar_bot(vaga: int) -> void:
 	if role != "host" or vaga < 0 or vaga >= sala_vagas.size():
 		return
 	if str(sala_vagas[vaga].get("tipo", "")) == "bot":
-		sala_vagas[vaga] = SALA.vaga_vazia()
+		sala_vagas[vaga] = SALA.vaga_vazia(SALA.cor_da_vaga(sala_vagas, vaga))
 		_sala_mudou()
 
 
@@ -711,6 +748,14 @@ func c_sala_acao(acao, dados) -> void:
 	if pedido["acao"] == "pronto":
 		players[id]["pronto"] = bool(pedido["pronto"])
 		send_lobby()
+	elif pedido["acao"] == "cor":
+		# convidado só pinta a própria vaga, e só com troca livre ligada
+		if not bool(sala_cfg.get("troca_livre", true)):
+			add_chat("", "Mudança de equipe livre desligada. Peça para o dono trocar sua cor.", "sistema", [id])
+			return
+		if int(pedido["vaga"]) != SALA.vaga_do_peer(sala_vagas, id):
+			return
+		host_pintar_vaga(int(pedido["vaga"]), int(pedido["cor"]))
 	elif pedido["acao"] == "vaga":
 		if not bool(sala_cfg.get("troca_livre", true)):
 			add_chat("", "Mudança de time livre desligada. Peça para o dono mover você.", "sistema", [id])
@@ -768,22 +813,22 @@ func faltam_pronto() -> Array:
 	return SALA.faltam_pronto(players, order)
 
 
-# Draft desligado: sorteia heróis com variedade global e prioridade para unicidade no time.
+# Draft desligado: sorteia heróis únicos dentro de cada cor, repetido entre
+# cores é liberado (no todos contra todos, cada um tem a própria cor).
 func _sortear_herois_sala() -> void:
 	_herois_sala = {}
-	var tamanho := int(sala_cfg.get("tamanho", 1))
 	var usados: Array = []
-	for team in range(2):
-		var time_usados: Array = []
-		for vaga in range(sala_vagas.size()):
-			if SALA.time_da_vaga(vaga, tamanho) != team:
-				continue
-			if str(sala_vagas[vaga].get("tipo", "")) == "vazia":
-				continue
-			var cls: String = g._pick_bot_hero(usados, time_usados)
-			_herois_sala[vaga] = cls
-			time_usados.append(cls)
-			usados.append(cls)
+	var por_cor := {}
+	for vaga in range(sala_vagas.size()):
+		if str(sala_vagas[vaga].get("tipo", "")) == "vazia":
+			continue
+		var cor := SALA.cor_da_vaga(sala_vagas, vaga)
+		var cor_usados: Array = por_cor.get(cor, [])
+		var cls: String = g._pick_bot_hero(usados, cor_usados)
+		_herois_sala[vaga] = cls
+		cor_usados.append(cls)
+		por_cor[cor] = cor_usados
+		usados.append(cls)
 
 
 func start() -> String:
@@ -805,11 +850,14 @@ func start() -> String:
 				h_ir3d.rpc_id(id)
 		_trocar_para_3d()
 		return ""
-	if not bool(sala_cfg.get("draft", true)) and _herois_sala.is_empty():
-		_sortear_herois_sala()
+	if not bool(sala_cfg.get("draft", true)):
+		_sortear_herois_sala()   # aleatório de verdade: sorteia de novo a cada início e revanche
 	_sel_pronta = false
 	var tamanho := int(sala_cfg.get("tamanho", 1))
 	var flip := int(players[1]["team"]) == 1   # anfitrião joga no time 0 da simulação
+	# cor de cada time na ordem da simulação (convidado recebe em sala_cfg no h_start)
+	var cores_sala := SALA.limpar_cores(sala_cfg.get("cores_time", ["azul", "vermelho"]))
+	sala_cfg["cores_sim"] = [cores_sala[1], cores_sala[0]] if flip else cores_sala
 	roster = []
 	# anfitrião primeiro (P[0] neste PC), depois as vagas na ordem da sala
 	var ordem_vagas: Array = []
@@ -819,10 +867,12 @@ func start() -> String:
 	for vaga in range(sala_vagas.size()):
 		if vaga != vaga_dono and str(sala_vagas[vaga].get("tipo", "")) != "vazia":
 			ordem_vagas.append(vaga)
+	var membros_por_cor := {}
 	for vaga in ordem_vagas:
 		var v: Dictionary = sala_vagas[vaga]
-		var tm_sala := SALA.time_da_vaga(vaga, tamanho)
-		var tm := 1 - tm_sala if flip else tm_sala
+		var tm := SALA.cor_da_vaga(sala_vagas, vaga)   # o time do lutador é a cor da vaga
+		var slot := int(membros_por_cor.get(tm, 0))   # posição dentro da equipe, para o spawn por cor
+		membros_por_cor[tm] = slot + 1
 		var cls := str(_herois_sala.get(vaga, ""))
 		if not cls in g.ORDER:
 			cls = g.ORDER[0]
@@ -831,23 +881,27 @@ func start() -> String:
 			var jog: Dictionary = players[peer]
 			jog["cls"] = cls
 			roster.append({"peer": peer, "n": jog["n"], "title": jog["title"], "cls": cls, "team": tm,
-				"slot": SALA.posicao_da_vaga(vaga, tamanho), "vaga": vaga, "dif": 1,
+				"slot": slot, "vaga": vaga, "dif": 1,
 				"pocao": jog.get("pocao", "cura"), "icone": jog.get("icone", ""), "emote": jog.get("emote", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", "")})
 		else:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
 			roster.append({"peer": 0, "n": str(v.get("nome_bot", "Bot")), "title": "BOT " + g.DIFF_NAMES[dif].to_upper(),
-				"cls": cls, "team": tm, "slot": SALA.posicao_da_vaga(vaga, tamanho), "vaga": vaga, "dif": dif,
+				"cls": cls, "team": tm, "slot": slot, "vaga": vaga, "dif": dif,
 				"pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": ""})
-	# Ascensão e Caos usam a simulação de cartas/zona com dois lados (ffa_duplas = times).
+	# Formato livre por cor na simulação de cartas/zona: ffa_duplas aqui quer
+	# dizer placar, meta e vitória por equipe (cor), mesmo com equipe de um só.
 	g.mode = "ffa"
 	g.modo3d = true
 	g.ffa_n = roster.size()
 	g.ffa_duplas = true
+	g.equipes_partida = SALA.equipes(sala_vagas).keys()
+	g.equipes_partida.sort()
 	g.match_vs = "jogadores"
 	g.my_cls = str(roster[0]["cls"])
-	g.ally_cls = roster.filter(func(e): return e["team"] == 0 and e["peer"] != 1).map(func(e): return e["cls"])
-	g.foe_cls = roster.filter(func(e): return e["team"] != 0).map(func(e): return e["cls"])
+	var minha_cor := int(roster[0]["team"])
+	g.ally_cls = roster.filter(func(e): return e["team"] == minha_cor and e["peer"] != 1).map(func(e): return e["cls"])
+	g.foe_cls = roster.filter(func(e): return e["team"] != minha_cor).map(func(e): return e["cls"])
 	g.enemy_cls = g.foe_cls[0]
 	var mapa_escolhido := str(sala_cfg.get("mapa", ""))
 	var map: String = mapa_escolhido if mapa_escolhido != "" and mapa_escolhido in g.list_maps() else g.map_for_mode("ffa")
@@ -918,10 +972,14 @@ func host_finish(left: bool) -> void:
 			var won := true
 			var sc: Array
 			if g.mode == "ffa":
-				# meta de pontos: o anfitrião decide, empate não é vitória de ninguém
+				# meta de pontos por cor: o anfitrião decide, empate não é vitória de ninguém
 				var venc: int = g.vencedor_pontos_final()
 				won = (venc == t) if not left else true
-				sc = [g.pontos_do_time(t), g.pontos_do_time(1 - t)]
+				var rival := 0
+				for cor in range(g.pontos_time.size()):
+					if cor != t:
+						rival = maxi(rival, g.pontos_do_time(cor))
+				sc = [g.pontos_do_time(t), rival]
 			else:
 				sc = [g.pontos_do_time(t), g.pontos_do_time(1 - t)]
 				won = left or g.vencedor_pontos_final() == t
@@ -1136,6 +1194,11 @@ func h_start(d: Dictionary) -> void:
 	if g.mode == "ffa":
 		g.ffa_n = roster.size()
 		g.ffa_duplas = bool(d.get("ffa_duplas", false))
+		g.equipes_partida = []
+		for e in roster:
+			if not int(e["team"]) in g.equipes_partida:
+				g.equipes_partida.append(int(e["team"]))
+		g.equipes_partida.sort()
 	sala_cfg = d.get("sala_cfg", sala_cfg)
 	g.match_vs = "jogadores"
 	if not g.render3d:
@@ -1150,7 +1213,9 @@ func h_start(d: Dictionary) -> void:
 	g.vs_lore = d.get("lore", "")
 	g.vs_lore_by = d.get("lore_by", "")
 	g.score = [0, 0]
-	g.pontos_time = [0, 0]
+	g.pontos_time = []
+	g.pontos_time.resize(SALA.total_cores())
+	g.pontos_time.fill(0)
 	g.pontos_vencedor = -1
 	g.pontos_encerrada = false
 	g.definir_meta_pontos(sala_cfg.get("meta_pontos", 1000))
@@ -1518,12 +1583,15 @@ func h_end(d: Dictionary) -> void:
 	if d.get("left", false):
 		g.res_text = "O anfitrião saiu da partida. Vitória sua!"
 	elif g.mode == "ffa":
-		g.res_text = ("Você venceu o Caos 1v1! " if won else "Você perdeu o Caos 1v1. ") + "%d x %d pontos. Revanche: o anfitrião aperta REVANCHE na sala." % [sc[0], sc[1]]
+		var lugar := int(d.get("val", {}).get("rank", 0))
+		g.res_text = ("Sua equipe venceu! " if won else "Sua equipe ficou em %dº. " % lugar) + "%d pontos da sua cor, %d da melhor rival. Revanche: o anfitrião aperta REVANCHE na sala." % [sc[0], sc[1]]
 	elif g.mode == "3x3":
 		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d pontos   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
 	else:
 		g.res_text = ("Você venceu a partida! " if won else "Você perdeu a partida. ") + "%d x %d" % [sc[0], sc[1]]
-	g.pontos_time = [int(sc[0]), int(sc[1])] if g.P[0].team == 0 else [int(sc[1]), int(sc[0])]
+	if g.mode != "ffa":
+		g.pontos_time = [int(sc[0]), int(sc[1])] if g.P[0].team == 0 else [int(sc[1]), int(sc[0])]
+	# no formato por cor o placar por cor já veio no snapshot, não reconstruir
 	g.finish_match(won)
 	g.mostrar_resultado(my_idx)
 	g.lan_open = true
@@ -1604,9 +1672,10 @@ var cartas_pend := {}          # anfitrião: peer -> {m, opts, t, rolls}
 func oferecer_cartas(m, opts: Array) -> void:
 	if role != "host" or m == null or opts.is_empty():
 		return
-	var rolls := int(g.ccfg("rolar_de_novo", 2))
-	cartas_pend[m.peer] = {"m": m, "opts": opts, "t": 0.0, "rolls": rolls}
-	h_cartas.rpc_id(m.peer, {"ids": opts.map(func(c): return str(c.get("id", ""))), "rolls": rolls, "rivais": _rivais_ids(), "rerolagem": false})
+	var rolls: int = g.rerolls_por_round()   # renova todo round, para cada jogador
+	cartas_pend[m.peer] = {"m": m, "opts": opts, "t": 0.0, "rolls": rolls, "rolls_max": rolls}
+	if players.has(m.peer):
+		h_cartas.rpc_id(m.peer, {"ids": opts.map(func(c): return str(c.get("id", ""))), "rolls": rolls, "rolls_max": rolls, "rivais": _rivais_ids(), "rerolagem": false})
 
 
 func cartas_pendentes() -> bool:
@@ -1671,15 +1740,25 @@ func c_carta(i) -> void:
 func c_rerolar() -> void:
 	if role != "host":
 		return
-	var id := multiplayer.get_remote_sender_id()
-	if not cartas_pend.has(id):
-		return
+	rerolar_remoto(multiplayer.get_remote_sender_id())
+
+
+# SERVIDOR MANDA: o anfitrião guarda quantos rerolls cada jogador ainda tem
+# neste round e só sorteia de novo se sobrar. Pedido além do limite não muda
+# as cartas e devolve o contador certo para a tela do convidado se corrigir.
+func rerolar_remoto(id: int) -> bool:
+	if role != "host" or not cartas_pend.has(id):
+		return false
 	var p: Dictionary = cartas_pend[id]
 	if int(p["rolls"]) <= 0:
-		return
+		if players.has(id):
+			h_cartas.rpc_id(id, {"ids": (p["opts"] as Array).map(func(c): return str(c.get("id", ""))), "rolls": 0, "rolls_max": int(p.get("rolls_max", g.rerolls_por_round())), "rivais": _rivais_ids(), "rerolagem": true, "correcao": true})
+		return false
 	p["rolls"] = int(p["rolls"]) - 1
 	p["opts"] = g.roll_cards(p["m"], (p["opts"] as Array).size())
-	h_cartas.rpc_id(id, {"ids": (p["opts"] as Array).map(func(c): return str(c.get("id", ""))), "rolls": p["rolls"], "rivais": _rivais_ids(), "rerolagem": true})
+	if players.has(id):
+		h_cartas.rpc_id(id, {"ids": (p["opts"] as Array).map(func(c): return str(c.get("id", ""))), "rolls": p["rolls"], "rolls_max": int(p.get("rolls_max", g.rerolls_por_round())), "rivais": _rivais_ids(), "rerolagem": true})
+	return true
 
 
 @rpc("authority", "call_remote", "reliable")
@@ -1696,6 +1775,9 @@ func h_cartas(d: Dictionary) -> void:
 	g.card_opts = opts
 	g.card_open = true
 	g.card_rolls = int(d.get("rolls", 0))
+	g.card_rolls_max = int(d.get("rolls_max", g.card_rolls))
+	if bool(d.get("correcao", false)):
+		return   # o anfitrião só corrigiu o contador; as cartas não mudaram
 	g.card_anim = 0.0
 	if not bool(d.get("rerolagem", false)):
 		g.card_t = 0.0
@@ -1742,10 +1824,9 @@ func _sel_regras() -> Dictionary:
 func _iniciar_selecao() -> void:
 	# Seleção só depois do iniciar: ninguém traz herói escolhido da sala (cls começa vazio).
 	var lista: Array = []
-	var tamanho := int(sala_cfg.get("tamanho", 1))
 	for vaga in range(sala_vagas.size()):
 		var v: Dictionary = sala_vagas[vaga]
-		var team := SALA.time_da_vaga(vaga, tamanho)
+		var team := SALA.cor_da_vaga(sala_vagas, vaga)   # herói único por cor, repetido entre cores vale
 		if str(v.get("tipo", "")) == "humano":
 			var peer := int(v["peer"])
 			var jog: Dictionary = players[peer]
@@ -1801,11 +1882,13 @@ func selecao_passo(delta: float) -> void:
 func _fechar_selecao() -> void:
 	_enviar_selecao()
 	var esc: Dictionary = selecao.escolhas()
-	_bot_herois = {0: [], 1: []}
+	_bot_herois = {}
 	for e in selecao.jogadores:
 		var j: Dictionary = selecao.jogadores[e]
 		_herois_sala[int(j.get("vaga", -1))] = str(j["cls"])
 		if j["bot"]:
+			if not _bot_herois.has(int(j["team"])):
+				_bot_herois[int(j["team"])] = []
 			_bot_herois[int(j["team"])].append(str(j["cls"]))
 		elif players.has(e):
 			players[e]["cls"] = str(esc[e])

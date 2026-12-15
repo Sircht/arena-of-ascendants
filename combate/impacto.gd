@@ -6,6 +6,9 @@ extends RefCounted
 # Quem decide QUANDO chamar é combate/combate.gd (a regra). Aqui só se decide COMO fica.
 # Para trocar cor, tamanho de número, som ou intensidade de tremor: mexa aqui.
 # Nada aqui deve alterar hp, cd, ult ou status de lutador.
+# Numeros e cores do feedback: data/feedback_combate.json.
+
+const FB := preload("res://combate/feedback.gd")
 
 
 # som posicional: o volume dos próximos sons depende da distância do alvo à câmera
@@ -96,6 +99,8 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 		g.best_combo = maxi(g.best_combo, g.combo_n)
 		# o "tick" de acerto sobe de tom a cada golpe do combo
 		som_meu(g, "confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
+		if not o.get("dot", false):
+			g.registrar_acerto(false)   # X de acerto na mira, data/feedback_combate.json
 		if g.combo_n in [5, 10, 15, 20, 30]:
 			var names := {5: "BOA!", 10: "INSANO!", 15: "IMPARÁVEL!", 20: "DIVINO!", 30: "LENDÁRIO!"}
 			g.fx.banner(names[g.combo_n], Color.from_hsv(fmod(0.12 + g.combo_n * 0.04, 1.0), 0.8, 1.0), 40, 0.9, 150.0)
@@ -132,17 +137,17 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 			src = str(t.hit_src)
 		var fonte := "%d:%s" % [s.get_instance_id() if s != null else 0, src]
 		var nsz := clampi(14 + int(sqrt(maxf(n, 0.0)) * 0.55) + (4 if critico else 0), 15, 28 if critico else 24)
-		g.ft(t, str(int(round(n))) + ("!" if big or critico else ""), ncol, nsz, 0.9 if big or critico else 0.72, {"fonte": fonte, "critico": critico})
+		g.ft(t, str(int(round(n))) + ("!" if big or critico else ""), ncol, nsz, 0.9 if big or critico else 0.72,
+			{"fonte": fonte, "critico": critico,
+			"pop": FB.num("numero_pop_critico", 0.55) if critico else FB.num("numero_pop", 0.38)})
+	if s == g.P[0] and not critico and n >= FB.num("texto_dano_limiar", 180.0) and not o.get("dot", false):
+		g.ft(t, FB.texto_impacto("dano_grande"), Color(1, 0.82, 0.3), 20, 0.85)
 
 
 # atordoado / congelado / preso
 static func controle(g, t, k: String) -> void:
-	var label := "ATORDOADO"
-	if k == "frz":
-		label = "CONGELADO"
-	elif k == "root":
-		label = "PRESO"
-	g.ft(t, label, Color(1, 1, 0.5))
+	var label := "ENRAIZADO!" if k == "root" else FB.texto_impacto(k)
+	g.ft(t, label, Color.html("ffb020"), 19, 0.95)   # flash em maiusculas, familia duro
 	g.sfx.play("freeze" if k == "frz" else "stun")
 	g.fx.burst(t.x, t.y - 14.0, Color(0.7, 0.95, 1.0) if k == "frz" else Color(1, 0.95, 0.4), 10, 160.0, 0.4, 2.5)
 
@@ -194,6 +199,10 @@ static func sorte(g, t) -> void:
 
 # queda no 3x3 / ffa: explosão, som de abate e banners (a sequência g.streak_n já foi contada pela regra)
 static func morte(g, t, killer, helpers: Array) -> void:
+	g.ft(t, FB.texto_impacto("abate" if killer == g.P[0] else "caiu"),
+		Color(1, 0.35, 0.3) if killer == g.P[0] else Color(1, 0.85, 0.5), 22, 1.1)
+	if killer == g.P[0]:
+		g.registrar_acerto(true)   # X vermelho de abate na mira
 	g.fx.burst(t.x, t.y - 14.0, g.UI.CLS_COL[t.cls], 24, 300.0, 0.6, 3.0)
 	g.fx.ring(t.x, t.y + 10.0, 80.0, Color(1, 0.9, 0.5), 0.5, 5.0)
 	g.sfx.bias = g.dist_db(t.x, t.y)

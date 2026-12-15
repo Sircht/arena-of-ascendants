@@ -4,6 +4,7 @@ extends RefCounted
 # Os números (dano, raio, recarga...) vêm de data/balance.json -> "war".
 
 const COL := Color(1.0, 0.78, 0.4)
+const STATUS := preload("res://interface/status_personagem.gd")
 
 
 static func act(g, m) -> void:
@@ -75,6 +76,8 @@ static func e_guard(g, m) -> void:
 	g.fx.atlas_skill("war_e", m.x, m.y, m.f, m)  # atlas no heroi (guarda)
 	m.blk = true
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
+	STATUS.registrar(m, "contra", m.blk_t)
+	g.ft(m, "CONTRA-ATAQUE!", STATUS.cor_familia("buff"), 17, 0.8)
 	m.blk_d = 0.0
 	g.fx.anim("escudo_runico", m.x, m.y + 14.0, 96.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
 	g.sfx.play("war_guarda", -6.0, 1.0)

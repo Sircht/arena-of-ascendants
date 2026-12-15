@@ -46,9 +46,12 @@ var _combate_t := 0.0          # segundos que ainda olha para a mira depois do �
 const JANELA_COMBATE := 0.45
 const GIRO_GRAUS_S := 900.0      # giro máximo do modelo (graus por segundo)
 var _debug                       # EsqueletoDebug3D do laboratório de animação (F3)
-var _aion_espada: Node3D         # espada ponteiro dourada, só na forma corpo a corpo
-var _aion_circulos: Array = []   # círculos de conjuração nas mãos, só na forma distância
+var _aion_espada: MeshInstance3D # malha da espada que já vem no GLB, na mão, só no corpo a corpo
+var _aion_circulos: Array = []   # círculos presos aos ossos das mãos, só na forma distância
 var _aion_t := 0.0
+var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
+var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
+var _holo_atacando_ant := 0
 
 
 # ------------------------------------------------------------------ montagem
@@ -155,6 +158,8 @@ func _limpar() -> void:
 	ap = null
 	esqueleto = null
 	malhas.clear()
+	_aion_espada = null
+	_aion_circulos.clear()
 	_seq_ref = []
 	clipe = ""
 	estado = ""
@@ -488,7 +493,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_brilho.albedo_color = Color(1.0, 0.78, 0.25, 0.30) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, 0.24)
 		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
-		(mi as MeshInstance3D).transparency = transp
+		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 
 
 func _golpe(m) -> void:
@@ -522,7 +527,8 @@ func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
 		_combate_t = JANELA_COMBATE
 	else:
 		_combate_t = maxf(0.0, _combate_t - dt)
-	var ang: float = m.f
+	# Lyra: mira responde na hora, corpo visual gira atras, data/feedback_combate.json
+	var ang: float = m.corpo_f if m.cls == "arc" else m.f
 	# virar_para "mira" (data/herois_3d.json) = fica de frente para a mira mesmo só correndo
 	var segue_mov := str(cfg.get("virar_para", "movimento")) == "movimento"
 	if segue_mov and _combate_t <= 0.0 and correndo:
@@ -597,83 +603,124 @@ func _rework_materiais() -> void:
 
 
 # Leitura visual das formas do Aion, sem palavra nenhuma na partida:
-# corpo a corpo segura a espada ponteiro dourada, distância conjura com
-# círculos dourados e ciano girando nas duas mãos, projétil sai deles.
+# Ponteiro usa SOMENTE a espada que já vem modelada na mão dentro do GLB
+# (malha nomeada em data/herois_3d.json, bloco aion.arma_forma). Nunca criar
+# uma segunda espada solta no corpo: era isso que duplicava a arma no print.
+# Tecelão esconde essa malha e mostra círculos presos aos ossos das mãos.
 func _aion_arma(forma: int, dt: float) -> void:
 	_aion_t += dt
+	var arma: Dictionary = cfg.get("arma_forma", {})
 	if _aion_espada == null:
-		_aion_espada = Node3D.new()
-		var lamina := MeshInstance3D.new()
-		var cm := CylinderMesh.new()
-		cm.top_radius = 0.012
-		cm.bottom_radius = 0.055
-		cm.height = 1.45
-		cm.radial_segments = 4
-		lamina.mesh = cm
-		var ouro := StandardMaterial3D.new()
-		ouro.albedo_color = Color("f2c14e")
-		ouro.metallic = 0.85
-		ouro.roughness = 0.25
-		ouro.emission_enabled = true
-		ouro.emission = Color("d99a26")
-		ouro.emission_energy_multiplier = 0.55
-		lamina.material_override = ouro
-		lamina.position = Vector3(0, 0.62, 0)
-		_aion_espada.add_child(lamina)
-		var guarda := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(0.30, 0.05, 0.09)
-		guarda.mesh = bm
-		guarda.material_override = ouro
-		_aion_espada.add_child(guarda)
-		var cabo := MeshInstance3D.new()
-		var cm2 := CylinderMesh.new()
-		cm2.top_radius = 0.035
-		cm2.bottom_radius = 0.04
-		cm2.height = 0.24
-		cm2.radial_segments = 8
-		cabo.mesh = cm2
-		var couro := StandardMaterial3D.new()
-		couro.albedo_color = Color("4a2f1d")
-		cabo.material_override = couro
-		cabo.position = Vector3(0, -0.14, 0)
-		_aion_espada.add_child(cabo)
-		_aion_espada.position = Vector3(0.52, 1.05, 0.18)
-		_aion_espada.rotation_degrees = Vector3(58, 0, -24)
-		add_child(_aion_espada)
-		for lado in [-1.0, 1.0]:
-			var anel := MeshInstance3D.new()
-			var tm := TorusMesh.new()
-			tm.inner_radius = 0.30
-			tm.outer_radius = 0.38
-			tm.rings = 24
-			tm.ring_segments = 8
-			anel.mesh = tm
+		var nome_malha := str(arma.get("malha_espada", "Aion_espada_ponteiro"))
+		for mi in malhas:
+			if str((mi as Node).name) == nome_malha:
+				_aion_espada = mi as MeshInstance3D
+				break
+	if _aion_circulos.is_empty():
+		var ossos: Array = arma.get("ossos_circulos", ["hand.L", "hand.R"])
+		var cores: Array = arma.get("cores_circulos", ["ffd76a", "5fe3f5"])
+		for i in range(ossos.size()):
+			var ancora := Node3D.new()
+			ancora.name = "CirculoConjuracao" + str(ossos[i]).replace(".", "")
+			var preso := false
+			if esqueleto != null and esqueleto.find_bone(str(ossos[i])) >= 0:
+				var anexo := BoneAttachment3D.new()
+				anexo.name = ancora.name + "Anexo"
+				anexo.bone_name = str(ossos[i])
+				esqueleto.add_child(anexo)
+				anexo.add_child(ancora)
+				preso = true
+			if not preso:
+				ancora.position = Vector3(-0.52 if i == 0 else 0.52, 1.08, 0.22)
+				add_child(ancora)
 			var mat := StandardMaterial3D.new()
 			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.albedo_color = Color("ffd76a") if lado < 0.0 else Color("5fe3f5")
+			mat.albedo_color = Color(str(cores[i % cores.size()]))
 			mat.emission_enabled = true
 			mat.emission = mat.albedo_color
 			mat.emission_energy_multiplier = 1.6
-			anel.material_override = mat
-			anel.position = Vector3(0.52 * lado, 1.08, 0.22)
-			add_child(anel)
-			_aion_circulos.append(anel)
-			var interno := MeshInstance3D.new()
-			var tm2 := TorusMesh.new()
-			tm2.inner_radius = 0.16
-			tm2.outer_radius = 0.21
-			tm2.rings = 18
-			tm2.ring_segments = 6
-			interno.mesh = tm2
-			interno.material_override = mat
-			interno.position = anel.position
-			add_child(interno)
-			_aion_circulos.append(interno)
-	_aion_espada.visible = forma == 1
+			for raios in arma.get("raios_circulos", [[0.15, 0.20], [0.08, 0.11]]):
+				var anel := MeshInstance3D.new()
+				var tm := TorusMesh.new()
+				tm.inner_radius = float(raios[0])
+				tm.outer_radius = float(raios[1])
+				tm.rings = 24
+				tm.ring_segments = 8
+				anel.mesh = tm
+				anel.material_override = mat
+				ancora.add_child(anel)
+			_aion_circulos.append(ancora)
+	if holograma and _holo_mat != null:
+		for no in [_aion_espada] + _aion_circulos:
+			if no != null:
+				_aplicar_holo(no)
+	var forma_espada := int(arma.get("forma_com_espada", 1))
+	if _aion_espada != null:
+		_aion_espada.visible = forma == forma_espada
 	for i in range(_aion_circulos.size()):
-		var anel: MeshInstance3D = _aion_circulos[i]
-		anel.visible = forma == 0
-		anel.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.35
-		anel.rotation.z = _aion_t * (2.6 if i % 2 == 0 else -3.4)
-		anel.position.y = 1.08 + sin(_aion_t * 3.0 + float(i) * 1.7) * 0.05
+		var ancora: Node3D = _aion_circulos[i]
+		ancora.visible = forma != forma_espada
+		ancora.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.35
+		ancora.rotation.z = _aion_t * (2.6 if i % 2 == 0 else -3.4)
+
+
+# ------------------------------------------------------------------ holograma do Aion
+# Clone do Passo Anterior: ESTE MESMO modelo animado, transformado em projeção
+# translúcida ciano com scanlines (shaders/holograma_aion.gdshader). Nada de cone
+# nem polígono desenhado por cima. Números em data/holograma_aion.json.
+func virar_holograma(cfg_holo: Dictionary) -> void:
+	holograma = true
+	_holo_mat = ShaderMaterial.new()
+	_holo_mat.shader = load("res://shaders/holograma_aion.gdshader")
+	var cor: Array = cfg_holo.get("cor", [0.35, 0.9, 1.0])
+	var borda: Array = cfg_holo.get("cor_borda", [0.75, 0.98, 1.0])
+	_holo_mat.set_shader_parameter("cor", Vector3(float(cor[0]), float(cor[1]), float(cor[2])))
+	_holo_mat.set_shader_parameter("cor_borda", Vector3(float(borda[0]), float(borda[1]), float(borda[2])))
+	for chave in ["opacidade", "opacidade_borda", "scanlines_por_metro", "scanlines_forca",
+			"scanlines_velocidade", "pulso_forca", "pulso_velocidade"]:
+		if cfg_holo.has(chave):
+			_holo_mat.set_shader_parameter(chave, float(cfg_holo[chave]))
+	_aplicar_holo(self)
+
+
+func _aplicar_holo(no: Node) -> void:
+	if no is MeshInstance3D:
+		var mi := no as MeshInstance3D
+		mi.material_overlay = null
+		mi.material_override = _holo_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.transparency = 0.0
+	for filho in no.get_children():
+		_aplicar_holo(filho)
+
+
+## O clone repete o que o Aion fazia segundos atrás: anda (velocidade do marcador),
+## ataca (clipe do básico da forma) e troca de forma (espada ou círculos nas mãos).
+## forma/atacando/angulo vêm dos campos aion_marcador_* do lutador (herois/skills_aion.gd).
+func sincronizar_holograma(forma: int, atacando: int, angulo: float, velocidade_px: float, dt: float) -> void:
+	if ap == null or modelo == null:
+		return
+	if atacando > 0 and (_holo_atacando_ant <= 0 or estado == ""):
+		var n := str(golpe_info(["selecao"]).get("clipe", "attack"))
+		if ap.has_animation(n):
+			_tocar("golpe:holograma", n, true, 1.0, MISTURA_GOLPE)
+	elif atacando <= 0 and estado != "golpe:holograma":
+		if velocidade_px > 25.0:
+			var ref := maxf(1.0, float(cfg.get("vel_ref", 113.0)))
+			_tocar("run", _nome_clipe("run"), false, clampf(velocidade_px / ref, 0.6, 1.6), MISTURA)
+		else:
+			_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
+	elif estado == "golpe:holograma" and not ap.is_playing():
+		estado = ""
+	_holo_atacando_ant = atacando
+	# mesma escala e arma da forma daquele momento, sem nome nenhum na tela
+	var alvo_escala := 1.10 if forma == 1 else 0.96
+	modelo.scale = modelo.scale.lerp(Vector3.ONE * alvo_escala * _escala_base, clampf(dt * 8.0, 0.0, 1.0))
+	_aion_arma(forma, dt)
+	# olha para onde olhava, com o mesmo giro suave do corpo real
+	var alvo := atan2(cos(angulo), sin(angulo)) + deg_to_rad(float(cfg.get("giro_graus", 0.0)))
+	var dif := angle_difference(_yaw, alvo)
+	var giro := deg_to_rad(GIRO_GRAUS_S) * dt
+	_yaw = wrapf(_yaw + clampf(dif, -giro, giro), -PI, PI)
+	rotation.y = _yaw
+	ap.advance(dt)

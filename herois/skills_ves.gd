@@ -105,7 +105,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 		t.ves_marcado_t = 0.0
 		g.sfx.play("ves_marca_mata")
 		if m == g.P[0]:
-			g.fx.banner("SHIFT PRONTO", COL, 22, 0.8, 160.0)
+			g.fx.banner("DASH PRONTO", COL, 22, 0.8, 160.0)
 
 
 # acerta todo inimigo dentro do cone (arc > 0) ou do círculo (arc = 0) em volta de (x, y)
@@ -251,7 +251,7 @@ static func r_danca(g, m) -> void:
 				if ultimo and t.hp - dano < t.maxhp * float(S.get("executa", 0.25)):
 					# execução: tira o que sobrou
 					gg.fx.anim("corte_impacto", t.x, t.y + 10.0, 120.0, {"anchor": "b", "fps": 16.0})
-					gg.dmg(t, maxf(t.hp, dano), m, {"src": "r", "snd": "ves_executa"})
+					gg.dmg(t, maxf(t.hp, dano), m, {"src": "r", "snd": "ves_executa", "tipo_dano": "verdadeiro", "sem_escala": true})
 				else:
 					bater(gg, m, t, dano, "r")
 				if t.hp <= 0.0:

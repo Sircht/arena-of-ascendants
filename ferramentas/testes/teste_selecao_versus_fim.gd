@@ -111,14 +111,14 @@ static func _rede(sim, falha: Callable) -> void:
 		3: {"n": "Rival", "cls": "arc", "team": 1, "title": "", "lv": 1, "icone": ""}}
 	net.order = [1, 2, 3]
 	# A seleção nasce das vagas da sala personalizada (sala, prontos, iniciar, seleção).
-	net.sala_cfg = {"tamanho": 3, "modo": "caos", "draft": true}
+	net.sala_cfg = {"capacidade": 6, "modo": "caos", "draft": true}
 	net.sala_vagas = [
-		{"tipo": "humano", "peer": 1, "dif": 1, "nome_bot": ""},
-		{"tipo": "humano", "peer": 2, "dif": 1, "nome_bot": ""},
-		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot A"},
-		{"tipo": "humano", "peer": 3, "dif": 1, "nome_bot": ""},
-		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot B"},
-		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot C"}]
+		{"tipo": "humano", "peer": 1, "dif": 1, "nome_bot": "", "cor": 0},
+		{"tipo": "humano", "peer": 2, "dif": 1, "nome_bot": "", "cor": 0},
+		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot A", "cor": 0},
+		{"tipo": "humano", "peer": 3, "dif": 1, "nome_bot": "", "cor": 1},
+		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot B", "cor": 1},
+		{"tipo": "bot", "peer": 0, "dif": 1, "nome_bot": "Bot C", "cor": 1}]
 	net._iniciar_selecao()
 	if sim.state != "selecao" or net.selecao == null:
 		falha.call("COMEÇAR no 3x3 não abriu a seleção")

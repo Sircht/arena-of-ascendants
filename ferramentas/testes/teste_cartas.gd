@@ -171,7 +171,7 @@ static func rodar(sim) -> Array:
 	if a.pe or a.eh or not a.pq:
 		falha.call("trava do E: pe %s eh %s pq %s" % [a.pe, a.eh, a.pq])
 	hp0 = b.hp
-	sim.dmg(b, 10.0, a, {"src": "q"})
+	sim.dmg(b, 10.0, a, {"src": "q", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if not is_equal_approx(hp0 - b.hp, 12.0):
 		falha.call("dano do Q +20%%: tirou %.1f (esperado 12)" % (hp0 - b.hp))
 
@@ -360,7 +360,8 @@ static func rodar(sim) -> Array:
 	sim.meteoros = [{"x": a.x, "y": a.y, "t": 0.0}]
 	CARTAS.meteoros_passo(sim, sim.ccfg("meteoro_aviso", 1.3) + 0.05)
 	var tirou: float = vida_magma - a.hp
-	var cheio: float = a.maxhp * sim.ccfg("meteoro_dano", 0.18) * (1.0 - sim.modv(a, "resistencia"))
+	var rm: float = float(sim.BAL[a.cls].get("resistencia_magica", 0.0))
+	var cheio: float = a.maxhp * sim.ccfg("meteoro_dano", 0.18) * (1.0 - sim.modv(a, "resistencia")) * (100.0 / (100.0 + rm))
 	if absf(tirou - cheio * 0.5) > 1.0:
 		falha.call("Pele de Magma: meteoro tirou %.1f (esperado %.1f)" % [tirou, cheio * 0.5])
 	a.mods = {}

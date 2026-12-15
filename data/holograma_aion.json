@@ -1,0 +1,22 @@
+{
+ "_nota": "Clone holograma do Passo Anterior do Aion: o modelo 3D do personagem transformado em holograma translúcido ciano com scanlines, repetindo movimento, ataque e forma de segundos atrás. Trocar número aqui muda o visual sem código. Shader: shaders/holograma_aion.gdshader. Montagem: arena3d/jogo_base.gd _sincronizar_holograma_aion, material em arena3d/heroi_visual_3d.gd virar_holograma.",
+ "anel_opacidade": 0.55,
+ "anel_raio_m": 0.62,
+ "cor": [
+  0.35,
+  0.9,
+  1.0
+ ],
+ "cor_borda": [
+  0.75,
+  0.98,
+  1.0
+ ],
+ "opacidade": 0.52,
+ "opacidade_borda": 0.85,
+ "pulso_forca": 0.12,
+ "pulso_velocidade": 3.2,
+ "scanlines_forca": 0.45,
+ "scanlines_por_metro": 26.0,
+ "scanlines_velocidade": 1.6
+}

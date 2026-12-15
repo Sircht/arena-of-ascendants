@@ -1,1 +1,17 @@
-{"barra_altura":9,"barra_largura":76,"barra_segmentos":6,"barra_vazio":"141821","contorno_px":6,"cor_aliado":"2ee66b","cor_contorno":"05070d","cor_escudo":"73c7ff","cor_inimigo":"ff3355","cor_nome":"ffffff","explicacao":"Nome sobre o personagem na partida. Fonte livre OFL ja no projeto, licenca em assets/fontes/OFL_BarlowCondensed.txt. Troque fonte, tamanho, inclinacao, contorno e barra aqui, sem mexer no codigo.","fonte":"res://assets/fontes/BarlowCondensed-Bold.ttf","inclinacao":0.22,"largura_maxima":180,"tamanho":18,"tamanho_titulo":10}
+{
+  "barra_altura": 9,
+  "barra_largura": 76,
+  "barra_segmentos": 6,
+  "barra_vazio": "141821",
+  "contorno_px": 2,
+  "cor_aliado": "2ee66b",
+  "cor_contorno": "05070d",
+  "cor_escudo": "73c7ff",
+  "cor_inimigo": "ff3355",
+  "explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui.",
+  "fonte": "res://assets/fontes/NotoSans-ExtraBold.ttf",
+  "inclinacao": 0.0,
+  "largura_maxima": 170,
+  "tamanho": 12,
+  "tamanho_titulo": 9
+}

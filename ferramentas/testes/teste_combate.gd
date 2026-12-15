@@ -190,7 +190,7 @@ static func rodar(sim) -> Array:
 	a = d[0]
 	b = d[1]
 	a.last_cast = "q"
-	sim.dmg(b, b.hp + 50.0, a, {"src": "q"})
+	sim.dmg(b, b.hp + 50.0, a, {"src": "q", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if sim.feed.is_empty() or sim.feed[0]["v"] != b or sim.feed[0]["k"] != a:
 		falha.call("abate não entrou no feed com quem matou e quem caiu")
 	elif str(sim.feed[0]["src"]) != "q":
@@ -270,7 +270,7 @@ static func rodar(sim) -> Array:
 	var areas_salvas: Array = sim.areas
 	sim.areas = []
 	sim.add_area({"o": a, "src": "r", "k": "c", "x": b.x, "y": b.y, "r": 100.0, "delay": 0.0, "dur": 1.0, "tick": 0.5,
-		"zone": true, "cold": 0.5, "dmg": 20.0, "slow": 1.0, "col": Color.WHITE})
+		"zone": true, "cold": 0.5, "dmg": 20.0, "tipo_dano": "verdadeiro", "sem_escala": true, "slow": 1.0, "col": Color.WHITE})
 	sim.step_areas()
 	if not is_equal_approx(hp0 - b.hp, 20.0):
 		falha.call("zona de gelo: tirou %.1f no tick (esperado 20)" % (hp0 - b.hp))
@@ -290,17 +290,17 @@ static func rodar(sim) -> Array:
 	sim.settings["numeros_dano"] = true
 	sim.txt = []
 	sim.gtime = 500.0
-	sim.dmg(b, 60.0, a, {"src": "b"})
+	sim.dmg(b, 60.0, a, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	sim.gtime += 0.2
-	sim.dmg(b, 70.0, a, {"src": "b"})
+	sim.dmg(b, 70.0, a, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if sim.txt.size() != 1 or str(sim.txt[0]["s"]) != "130":
 		falha.call("números: mesma fonte não somou (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
-	sim.dmg(b, 180.0, a, {"src": "q"})
+	sim.dmg(b, 180.0, a, {"src": "q", "tipo_dano": "verdadeiro", "sem_escala": true})
 	var outro = sim.make_fighter("war", sim.CENTER.x - 60.0, false)
 	outro.team = 0
 	outro.mods = {}
 	sim.P.append(outro)
-	sim.dmg(b, 80.0, outro, {"src": "b"})
+	sim.dmg(b, 80.0, outro, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if sim.txt.size() != 3:
 		falha.call("números: fontes diferentes não empilharam (ficou %d)" % sim.txt.size())
 	else:
@@ -321,13 +321,13 @@ static func rodar(sim) -> Array:
 		tx["t"] = float(tx["t"]) - 1.0
 	sim.txt = sim.txt.filter(func(tx): return float(tx["t"]) > 0.0)
 	sim.gtime += 0.6
-	sim.dmg(b, 60.0, a, {"src": "b"})
+	sim.dmg(b, 60.0, a, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if sim.txt.size() != 1 or str(sim.txt[0]["s"]) != "60":
 		falha.call("números: fora da janela não abriu número novo (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
 	# crítico: um número só, marcado, sem texto solto, maior que o comum e com teto
 	sim.txt = []
 	a.mods = {"critico": 1.0}
-	var res_crit: Dictionary = sim.dmg(b, 100.0, a, {"src": "b"})
+	var res_crit: Dictionary = sim.dmg(b, 100.0, a, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	a.mods = {}
 	if not bool(res_crit.get("critico", false)) or sim.txt.size() != 1 or not bool(sim.txt[0].get("critico", false)):
 		falha.call("números: crítico não veio marcado no número (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
@@ -346,6 +346,79 @@ static func rodar(sim) -> Array:
 	if sim.txt.size() != 6 or vagas2.size() != 6:
 		falha.call("números: grade passou de 6 ou repetiu vaga (%d números, %d vagas)" % [sim.txt.size(), vagas2.size()])
 	sim.settings["numeros_dano"] = numeros_dano
+	sim.txt = []
+
+	# cura ao eliminar: 12% da vida máxima de quem levou o abate (geral.cura_ao_eliminar_pct)
+	testes += 1
+	if not is_equal_approx(sim.gv("cura_ao_eliminar_pct", -1.0), 0.12):
+		falha.call("cura ao eliminar: balance.json deveria trazer 0.12, veio %.3f" % sim.gv("cura_ao_eliminar_pct", -1.0))
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.hp = 500.0
+	sim.P[0].hp = 500.0   # aliado que só assiste não cura
+	sim.txt = []
+	b.hp = 100.0
+	sim.dmg(b, 10.0, sim.P[0], {"src": "b"})
+	b.hp = 10.0
+	sim.dmg(b, 50.0, a, {"src": "b"})
+	var esperado: float = 500.0 + a.maxhp * 0.12
+	if not is_equal_approx(a.hp, esperado):
+		falha.call("cura ao eliminar: autor do abate %.1f, esperado %.1f" % [a.hp, esperado])
+	if not is_equal_approx(sim.P[0].hp, 500.0):
+		falha.call("cura ao eliminar: assistência curou junto (%.1f)" % sim.P[0].hp)
+	var achou_verde := false
+	for tx in sim.txt:
+		if str(tx["s"]) == "+%d" % int(a.maxhp * 0.12) and Color(tx["c"]).g > 0.9:
+			achou_verde = true
+	if not achou_verde:
+		falha.call("cura ao eliminar: faltou número verde subindo em %s" % str(sim.txt.map(func(tx): return tx["s"])))
+	# teto: cura só até a vida máxima e o número mostra o que curou de verdade
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.hp = a.maxhp - 10.0
+	sim.txt = []
+	b.hp = 10.0
+	sim.dmg(b, 50.0, a, {"src": "b"})
+	if not is_equal_approx(a.hp, a.maxhp):
+		falha.call("cura ao eliminar passou do teto: %.1f de %.1f" % [a.hp, a.maxhp])
+	if not sim.txt.any(func(tx): return str(tx["s"]) == "+10"):
+		falha.call("cura ao eliminar no teto: número deveria ser +10, veio %s" % str(sim.txt.map(func(tx): return tx["s"])))
+	# morte sem atacante (zona, sem ninguém ter batido): ninguém cura
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.hp = 500.0
+	b.hp = 10.0
+	sim.dmg(b, 50.0, null, {"src": "zona"})
+	if not is_equal_approx(a.hp, 500.0) or a.kills != 0:
+		falha.call("morte sem atacante curou ou deu abate (vida %.1f, abates %d)" % [a.hp, a.kills])
+	# autor do abate já caído não cura de volta
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.hp = 0.0
+	b.hp = 10.0
+	sim.dmg(b, 50.0, a, {"src": "b"})
+	if a.hp != 0.0:
+		falha.call("cura ao eliminar ressuscitou o autor caído (vida %.1f)" % a.hp)
+	# valor vem do JSON: mudar geral.cura_ao_eliminar_pct muda a cura
+	testes += 1
+	var pct_antigo: float = sim.BAL["geral"]["cura_ao_eliminar_pct"]
+	sim.BAL["geral"]["cura_ao_eliminar_pct"] = 0.5
+	d = _dupla(sim)
+	a = d[0]
+	b = d[1]
+	a.hp = 100.0
+	b.hp = 10.0
+	sim.dmg(b, 50.0, a, {"src": "b"})
+	if not is_equal_approx(a.hp, 100.0 + a.maxhp * 0.5):
+		falha.call("cura ao eliminar ignorou o JSON: vida %.1f, esperado %.1f" % [a.hp, 100.0 + a.maxhp * 0.5])
+	sim.BAL["geral"]["cura_ao_eliminar_pct"] = pct_antigo
 	sim.txt = []
 
 	# restaura o estado global

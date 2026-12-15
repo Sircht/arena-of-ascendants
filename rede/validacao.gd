@@ -55,13 +55,13 @@ static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_se
 	return true
 
 
-# escolhas do lobby (c_set): só herói que existe e time 0/1
+# escolhas do lobby (c_set): só herói que existe e cor de equipe da paleta
 static func escolha_valida(chave: String, valor, classes: Array) -> bool:
 	match chave:
 		"cls":
 			return typeof(valor) == TYPE_STRING and valor in classes
 		"team":
-			return typeof(valor) == TYPE_INT and (valor == 0 or valor == 1)
+			return typeof(valor) == TYPE_INT and valor >= 0 and valor < 10
 		"pocao":
 			return typeof(valor) == TYPE_STRING and valor in ["cura", "escudo"]
 	return false
@@ -137,8 +137,9 @@ static func pode_emotar(estado: Dictionary, peer: int, agora: float, intervalo: 
 	estado[peer] = agora
 	return true
 # ---------------------------------------------------------------- sala personalizada
-# Pedido de convidado na sala: só pronto e trocar de vaga. O resto é só do dono.
-# Devolve {} se for inválido; o anfitrião ainda confere se a vaga está livre.
+# Pedido de convidado na sala: pronto, trocar de vaga e trocar a cor da própria
+# vaga (mesma cor, mesma equipe). O resto é só do dono.
+# Devolve {} se for inválido; o anfitrião ainda confere vaga, cor e troca livre.
 static func limpar_acao_sala(acao, dados) -> Dictionary:
 	if typeof(acao) != TYPE_STRING:
 		return {}
@@ -147,8 +148,14 @@ static func limpar_acao_sala(acao, dados) -> Dictionary:
 			if typeof(dados) == TYPE_BOOL:
 				return {"acao": "pronto", "pronto": bool(dados)}
 		"vaga":
-			if typeof(dados) == TYPE_INT and int(dados) >= 0 and int(dados) < 6:
+			if typeof(dados) == TYPE_INT and int(dados) >= 0 and int(dados) < 10:
 				return {"acao": "vaga", "vaga": int(dados)}
+		"cor":
+			if typeof(dados) == TYPE_ARRAY and dados.size() == 2 \
+					and typeof(dados[0]) == TYPE_INT and typeof(dados[1]) == TYPE_INT \
+					and int(dados[0]) >= 0 and int(dados[0]) < 10 \
+					and int(dados[1]) >= 0 and int(dados[1]) < 10:
+				return {"acao": "cor", "vaga": int(dados[0]), "cor": int(dados[1])}
 	return {}
 
 

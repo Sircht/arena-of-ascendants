@@ -1,0 +1,33 @@
+{
+ "explicacao": "Lore resumida do Cânone para a aba Personagens, Visão geral, Skills e Lore. Editar o texto aqui muda a tela sem código. Fonte completa: Arena of Ascendants, O Cânone do Mundo, Livro das Eras.",
+ "herois": {
+  "war": {
+   "terra": "Fortalezas orientais de Asterion",
+   "resumo": "Valeron foi o último capitão da Guarda de Ferro. A muralha caiu, mas ele não. Luta de perto com combo de espada, guarda que devolve golpe e terra que racha sob o inimigo, para provar que a Guarda ainda existe enquanto ele estiver de pé."
+  },
+  "arc": {
+   "terra": "Serynth",
+   "resumo": "Lyra aprendeu a atirar nas copas de Serynth, onde errar um tiro era virar caça. Ninguém sabe de onde vem a flecha dela, só sabem que ela já está a caminho. Veio à arena atrás de um rival que nunca errou um tiro."
+  },
+  "mag": {
+   "terra": "Nivareth",
+   "resumo": "Thalion congelou o próprio coração para sobreviver ao inverno de Nivareth. Desde então não sente medo. Os magos dizem que ele não lança o frio, apenas o deixa sair, em estilhaços, lança e muralha de gelo."
+  },
+  "dk": {
+   "terra": "Nocthar",
+   "resumo": "Nyxar, Arauto do Eclipse, fez pacto com a sombra de Nocthar. Comanda orbes sombrios, correntes que puxam a alma e um eclipse que suga tudo para o centro antes de explodir. O preço do pacto ainda não foi cobrado."
+  },
+  "brom": {
+   "terra": "Coroa Ígnea",
+   "resumo": "Brom desceu da Coroa Ígnea com barba, bigode e dois martelos. Quanto mais apanha, mais a fúria cresce, até o Colosso despertar. Quem ouve o rugido dele de perto já perdeu metade da luta."
+  },
+  "ves": {
+   "terra": "Terraços Inferiores de Asterion",
+   "resumo": "Vesper usa máscara branca lisa com uma única fenda vertical, capuz preto e adagas ciano. Caça em silêncio nos Terraços Inferiores, marca a presa com o olho da morte e aparece nas costas dela antes do primeiro grito."
+  },
+  "aion": {
+   "terra": "Anterior às eras",
+   "resumo": "Aion é o sétimo, primordial do tempo, anterior às eras. De longe é o Tecelão das Eras, círculos de conjuração nas mãos e aura de relógio celestial nas costas. De perto vira o Ponteiro do Ocaso, espada ponteiro dourada e ponteiros como lanças nas costas. A tecla C troca a forma e o kit inteiro."
+  }
+ }
+}

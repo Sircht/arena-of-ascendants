@@ -41,6 +41,9 @@ func testar_config() -> void:
 		checar(Config.valor(cfg, chave) != null, "launcher.json sem a chave " + chave)
 	for e in Config.valor(cfg, "edicoes", []):
 		checar(e.has("id") and e.has("asset"), "edição sem id/asset: " + str(e))
+	checar(str(Config.valor(cfg, "github.tag_atualizacao", "")) == "atualizacao", "launcher precisa buscar o canal interno atualizacao, a Release pública só tem instalador")
+	var eds: Array = Config.valor(cfg, "edicoes", [])
+	checar(eds.size() == 1 and eds[0].get("id") == "padrao" and eds[0].get("asset") == "ArenaOfAscendants-windows.zip", "sem edição fantasma: só a padrão com o asset que o workflow publica")
 	for img in [Config.valor(cfg, "visual.fundo", ""), Config.valor(cfg, "visual.logo", "")]:
 		checar(ResourceLoader.exists(img), "imagem do visual não existe: " + str(img))
 	var noticias := Config.ler_json("res://config/noticias.json")

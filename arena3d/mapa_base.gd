@@ -22,6 +22,7 @@ extends Node3D
 const LARG := 90.0          # metros (eixo X)
 const PROF := 64.0          # metros (eixo Z)
 const ALTURA_VISAO := 2.2   # a partir daqui o sólido bloqueia a linha de visão
+const ALTURA_TIRO := 1.3    # a partir daqui (classe média) o sólido bloqueia o tiro; cobertura baixa o tiro passa por cima
 
 const SOLIDOS := [
 	[0, -32, 92, 1.6, 5, "muralha"],
@@ -272,6 +273,30 @@ func moitas_obs(ppm: float, centro: Vector2) -> Array:
 func retangulos_obstaculo(ppm: float, centro: Vector2) -> Array:
 	var out: Array = []
 	for s in solidos:
+		var c := centro + Vector2(float(s[0]), float(s[1])) * ppm
+		out.append(Rect2(c - Vector2(float(s[2]), float(s[3])) * ppm * 0.5,
+			Vector2(float(s[2]), float(s[3])) * ppm))
+	return out
+
+
+# classe de altura de um sólido (data/mapas3d/kit_modular.json, bloco alturas):
+# baixa = movimento sim, tiro e visão não; média = movimento e tiro; marco = tudo + orientação
+func classe_altura(alt: float) -> String:
+	if alt >= 7.2:
+		return "marco"
+	if alt >= ALTURA_TIRO:
+		return "media"
+	return "baixa"
+
+
+# obstáculos que param o TIRO (Rect2 em pixels): só média e marco. Cobertura baixa
+# continua em retangulos_obstaculo (para o corpo), mas o tiro passa por cima dela.
+func retangulos_tiro(ppm: float, centro: Vector2) -> Array:
+	var out: Array = []
+	for s in solidos:
+		# canal e vazio param o tiro como antes; cobertura baixa de peça, não
+		if float(s[4]) < ALTURA_TIRO and not str(s[5]) in ["canal", "vazio"]:
+			continue
 		var c := centro + Vector2(float(s[0]), float(s[1])) * ppm
 		out.append(Rect2(c - Vector2(float(s[2]), float(s[3])) * ppm * 0.5,
 			Vector2(float(s[2]), float(s[3])) * ppm))

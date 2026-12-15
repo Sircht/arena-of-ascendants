@@ -52,4 +52,4 @@ static func menu(g) -> void:
 	for i in range(3):
 		button(g, g.diff_rect(i), "Bot: " + g.DIFF_NAMES[i], 14, i == g.diff)
 	button(g, g.play_rect(), "JOGAR", 22, true)
-	UI.text(g, "Clique para escolher  |  WASD mover  |  mouse mira  |  M1 básico  |  Q/E/R skills  |  SHIFT dash  |  ENTER chat  |  ESC menu", Vector2(0, 590), 11, Color(0.75, 0.77, 0.87), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	UI.text(g, "Clique para escolher  |  WASD mover  |  mouse mira  |  M1 básico  |  Q/E/R skills  |  ESPAÇO dash (SHIFT também)  |  ENTER chat  |  ESC menu", Vector2(0, 590), 11, Color(0.75, 0.77, 0.87), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
