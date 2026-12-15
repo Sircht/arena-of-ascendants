@@ -50,34 +50,39 @@
   "retratos": {
     "explicacao": "Recorte do rosto de cada herói dentro de assets/<classe>/selecao.png: [x do meio, y do meio, lado], em pixels da imagem. Usado nos retratos redondos (grade, equipe, versus, fim de partida).",
     "war": [
-      555,
-      205,
-      260
+      421,
+      61,
+      172
     ],
     "arc": [
-      500,
-      215,
-      250
+      312,
+      171,
+      142
     ],
     "mag": [
-      500,
-      215,
-      250
+      400,
+      68,
+      158
     ],
     "dk": [
-      455,
-      190,
-      260
+      370,
+      122,
+      170
     ],
     "brom": [
-      460,
-      225,
-      280
+      430,
+      95,
+      270
     ],
     "ves": [
-      512,
-      255,
-      270
+      450,
+      85,
+      190
+    ],
+    "aion": [
+      444,
+      156,
+      188
     ]
   },
   "fundo": {
@@ -96,7 +101,7 @@
   "arte_heroi": {
     "x": 1370,
     "y": 790,
-    "altura_arte": 640,
+    "altura_arte": 600,
     "visivel": true
   },
   "barra_topo": {
