@@ -804,13 +804,13 @@ func _ambiente() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.32
+	env.ambient_light_energy = 0.26  # item 1: sombra mais funda, sol manda
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 0.88
+	env.tonemap_exposure = 0.94
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.28
-	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.18
+	env.adjustment_contrast = 1.12  # item 1: contraste cinematográfico
 	env.adjustment_brightness = 0.96
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
@@ -822,12 +822,12 @@ func _ambiente() -> void:
 	we.environment = env
 	add_child(we)
 	var sol := DirectionalLight3D.new()
-	sol.light_color = Color(1.0, 0.8, 0.55)
+	sol.light_color = Color(1.0, 0.76, 0.48)  # item 1: sol quente de fim de tarde
 	sol.light_energy = 1.12
 	sol.shadow_enabled = true
 	sol.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sol.directional_shadow_max_distance = 160.0
-	sol.rotation_degrees = Vector3(-46, -38, 0)
+	sol.rotation_degrees = Vector3(-42, -38, 0)  # item 1: sombra mais longa
 	add_child(sol)
 	_nuvens_e_poeira()
 

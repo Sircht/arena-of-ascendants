@@ -1,0 +1,63 @@
+{
+ "_LEIA": "Visual do mapa (texturas pintadas, transição de biomas, variação das construções e contorno). Só desenho: colisão, fog e rede não leem daqui. Texturas em assets/arena3d/, geradas por ferramentas/gerar_texturas_pintadas.py.",
+ "contorno": {
+  "altura_norte_m": [
+   1.2,
+   2.4
+  ],
+  "altura_sul_m": [
+   0.5,
+   1.0
+  ],
+  "ativo": true,
+  "cada_m": 4.0,
+  "recuo_m": 0.9
+ },
+ "selo_central": {
+  "altura_anel_m": 0.07,
+  "aneis_ouro_m": [
+   5.55,
+   4.55,
+   3.55,
+   2.55
+  ],
+  "diametro_m": 11.6
+ },
+ "transicao_biomas": {
+  "altura_m": 0.075,
+  "ativo": true,
+  "forca": 0.55,
+  "pedras_ponte_cada_m": 7.0,
+  "tamanho_mancha_m": [
+   2.6,
+   4.4
+  ]
+ },
+ "variacao_construcoes": {
+  "altura_jogavel": [
+   0.92,
+   1.16
+  ],
+  "ativo": true,
+  "encolher_jogavel": [
+   0.93,
+   1.0
+  ],
+  "escala_cenario": [
+   0.85,
+   1.28
+  ],
+  "giro_cenario_graus": 16.0,
+  "giro_jogavel_graus": 2.5
+ },
+ "itens_12367": {
+  "_LEIA": "Itens 1,2,3,6,7: luz, falesias blending, biomas, geografia assimetrica, astrolabio. So desenho, arena3d/cenario_vivo.gd.",
+  "ativo": true,
+  "preenchimento_frio": 0.32,
+  "brilho_centro": 0.55,
+  "falesia_passo_m": 4.4,
+  "marco_canto_m": 31.5,
+  "astrolabio_raio_m": 49.0,
+  "astrolabio_altura_m": 17.0
+ }
+}
