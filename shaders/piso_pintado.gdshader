@@ -4,6 +4,7 @@ render_mode specular_disabled;
 uniform sampler2D pedra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D capim : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D dunas : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D terra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D trilha : filter_linear, repeat_disable;
 uniform vec2 tamanho;
 uniform float pulso = 0.6;
@@ -17,13 +18,26 @@ void vertex() {
 void fragment() {
 	vec2 p = mundo;
 	vec2 onda = sin(p.yx * 0.48 + sin(p * 0.73)) + 0.4 * sin(p.yx * 1.73);
-	vec2 uv = (p + 0.23 * onda) / 11.0;
+	vec2 uv = (p + 0.23 * onda) / 7.2;
 	vec3 rocha = texture(pedra, uv).rgb;
 	float luz = dot(rocha, vec3(0.25,0.6,0.15));
 	float junta = 1.0 - smoothstep(0.19, 0.41, luz);
 	float pincel = texture(dunas, p / 7.0).g - 0.7;
 	float caminho = texture(trilha, (p + onda * 0.48) / tamanho + 0.5).r;
-	vec3 cor = rocha * mix(vec3(0.84,0.83,0.84), vec3(1.11,1.04,0.92), caminho);
+	vec3 cor = rocha * vec3(0.84,0.83,0.84);
+	vec3 folhas = texture(capim, (p + onda * 0.2) / 6.0).rgb;
+
+	// O centro da ronda é gasto pelo trânsito. Nas margens a relva cobre as juntas.
+	vec2 q = abs(p + 0.34 * onda);
+	float anel = abs(max(q.x, q.y) - 12.0);
+	float acesso = min(q.x, q.y) + max(12.0 - max(q.x, q.y), 0.0);
+	float faixa = min(anel, acesso) + 1.6 * pincel;
+	float relva = smoothstep(0.65, 1.92, faixa + 0.63 * junta);
+	vec3 solo = texture(terra, p / 5.7).rgb * vec3(1.14,1.23,1.17);
+	vec3 trilho = mix(solo, folhas, relva);
+	float desgaste = smoothstep(0.13, 0.76, 0.78 - luz + 0.22 * relva + pincel);
+	vec3 seixo = rocha * vec3(0.91,0.82,0.66);
+	cor = mix(cor, mix(seixo, trilho, 0.24 + 0.76 * desgaste), caminho);
 
 	// Os quatro cantos começam a invadir as lajes pelas juntas.
 	vec2 margem = abs(p) - vec2(18.0) + 1.45 * onda;
@@ -31,7 +45,7 @@ void fragment() {
 	float peso = smoothstep(-5.0, 4.0, frente);
 	float cobertura = smoothstep(-2.4, 2.9, frente + 2.2 * junta);
 	if (p.x < 0.0) {
-		vec3 folhas = texture(capim, (p + onda * 0.2) / 6.0).rgb;
+
 		vec3 areia = texture(dunas, uv * 1.23).rgb;
 		bool jardim = p.y < 0.0;
 		cor *= mix(vec3(1.0), jardim ? vec3(0.64,0.88,0.45) : vec3(1.18,0.91,0.61), peso);

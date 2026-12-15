@@ -21,9 +21,9 @@ const TEX_OPCIONAIS := {
 	"madeira": ["carvalho", 0.36, Color(1, 1, 1), 0.0, 0.88],
 	"bronze": ["bronze", 0.55, Color(1, 1, 1), 0.55, 0.42],
 	"basalto": ["basalto", 0.18, Color(1, 1, 1), 0.0, 0.88],
-	"moita": ["folhagem", 0.375, Color(0.82, 0.86, 0.82), 0.0, 0.95],
-	"moita_clara": ["folhagem", 0.375, Color(1, 1, 1), 0.0, 0.95],
-	"copa_ilha": ["copa", 0.375, Color(1, 1, 1), 0.0, 0.92],   # 14/12: copa.png (Muse) nas copas; moitas seguem com a folhagem
+	"moita": ["moita_pintada", 0.285, Color(0.82, 0.86, 0.82), 0.0, 0.95],
+	"moita_clara": ["moita_pintada", 0.285, Color(1, 1, 1), 0.0, 0.95],
+	"copa_ilha": ["copa_pintada", 0.225, Color(1, 1, 1), 0.0, 0.92],
 	"arenito": ["arenito", 0.18, Color(1, 1, 1), 0.0, 0.88],
 	"barril": ["barril_pintado", 0.55, Color(1, 1, 1), 0.0, 0.9],
 	# lote do Chat (14/12): telhados azuis em todo o mapa; fachada e templo no anel externo;
@@ -31,9 +31,9 @@ const TEX_OPCIONAIS := {
 	"telha_ilha": ["ardosia", 0.24, Color(1, 1, 1), 0.0, 0.7],
 	"fachada_kit": ["fachada", 0.2, Color(1, 1, 1), 0.0, 0.85],
 	"templo_kit": ["templo", 0.2, Color(1, 1, 1), 0.1, 0.7],
-	"moita_gelo": ["folhagem", 0.375, Color(0.72, 0.88, 1.0), 0.0, 0.6],
-	"copa_gelo": ["copa", 0.375, Color(0.74, 0.9, 1.0), 0.0, 0.6],
-	"tronco_kit": ["tronco", 0.5, Color(1, 1, 1), 0.0, 0.92],
+	"moita_gelo": ["folhas_geada", 0.31, Color(0.75, 0.94, 1.0), 0.0, 0.6],
+	"copa_gelo": ["folhas_geada", 0.21, Color(0.93, 0.99, 1.0), 0.0, 0.6],
+	"tronco_kit": ["carvalho", 0.44, Color(0.79, 0.74, 0.71), 0.0, 0.92],
 	"comporta": ["ferro", 0.45, Color(1, 1, 1), 0.6, 0.55],        # comportas de ferro rebitado
 	"altar_selo": ["cristal", 0.6, Color(1, 1, 1), 0.0, 0.25],     # cristal do Selo Solar
 	"tecido_kit": ["tecido", 0.5, Color(1, 1, 1), 0.0, 0.95],       # estandartes do anel externo
@@ -261,6 +261,7 @@ func construir() -> void:
 		_desenhar_peca(inst)
 	_troca = {}
 	_sombras_contato()
+	_detalhes_biomas()
 	_cenario()
 
 
@@ -285,6 +286,7 @@ func _terreno_visual() -> void:
 	piso_pintado.set_shader_parameter("pedra", load("res://assets/arena3d/laje_pintada.png"))
 	piso_pintado.set_shader_parameter("capim", load("res://assets/arena3d/relva_pintada.png"))
 	piso_pintado.set_shader_parameter("dunas", load("res://assets/arena3d/duna_pintada.png"))
+	piso_pintado.set_shader_parameter("terra", load("res://assets/arena3d/terra.png"))
 	piso_pintado.set_shader_parameter("trilha", ImageTexture.create_from_image(trilha))
 	piso_pintado.set_shader_parameter("tamanho", Vector2(larg, prof))
 	piso_pintado.next_pass = _zona_superficie()
@@ -1123,7 +1125,7 @@ func _natureza_quaternius(cen: Dictionary) -> void:
 				if (o as Vector2).distance_to(pos) < 1.8:
 					livre = false
 					break
-			if livre:
+			if livre and pos.x < 0.0:
 				_quat(QUAT_TUFOS[rng.randi() % QUAT_TUFOS.size()], Vector3(pos.x, 0.0, pos.y), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
 	# 2) ilhas flutuantes: uma árvore, rochas e arbustos em cima de cada
 	for il in cen.get("ilhas", []):
@@ -1276,3 +1278,82 @@ func _sombras_contato() -> void:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	custo_malhas += 1
+
+
+# Pequenos afloramentos junto às bases existentes. Uma só malha, sem colisão.
+func _detalhes_biomas() -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 8304
+	var grupos := 0
+	for inst in instancias:
+		if absf(inst.x) < 16 or absf(inst.z) < 16:
+			continue
+		if inst.id not in ["muro_baixo_4", "muro_alto_4", "muro_alto_2", "arvore", "casa_grande", "casa_pequena", "lanterna"]:
+			continue
+		for rect: Rect2 in inst.rects:
+			var canto := rect.end if inst.x < 0 else Vector2(rect.position.x, rect.end.y)
+			var origem := Vector3(canto.x, 0, canto.y)
+			var norte: bool = inst.z < 0
+			var leste: bool = inst.x > 0
+			var base := Color("426381") if norte else Color("9f6844")
+			var topo := Color("b5edf4") if norte else Color("e4bb78")
+			if norte and not leste:
+				base = Color("405440")
+				topo = Color("93aa57")
+			elif leste and not norte:
+				base = Color("37283b")
+				topo = Color("635565")
+			for i in range(rng.randi_range(4, 8)):
+				var dir := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
+				var pos := origem + dir * rng.randf_range(0.1, 0.68)
+				var raio := rng.randf_range(0.13, 0.34) if i > 0 else 0.39
+				var altura := raio * rng.randf_range(0.65, 1.42)
+				var ponta := 0.72
+				if norte and leste: # cristais de gelo
+					altura *= 2.4
+					ponta = 0.05
+				elif leste: # colunas de basalto com brasas entre elas
+					altura *= 1.65
+					if i == 2:
+						topo = Color("ff823d")
+						altura *= 0.48
+				elif norte and i > 2: # folhas entre rochas cobertas de musgo
+					ponta = 0.04
+					altura *= 1.9
+					raio *= 0.42
+				_fragmento(st, pos, dir, raio, altura, ponta, base, topo)
+			grupos += 1
+			break
+	if grupos == 0:
+		return
+	st.generate_normals()
+	var detalhes := MeshInstance3D.new()
+	detalhes.mesh = st.commit()
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 1.0
+	mat.next_pass = _zona_superficie()
+	detalhes.material_override = mat
+	add_child(detalhes)
+	custo_malhas += 1
+
+
+func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, altura: float, ponta: float, base: Color, topo: Color) -> void:
+	var pico := origem + Vector3.UP * altura + dir * raio * 0.48
+	var anterior: Array[Vector3] = []
+	for i in range(7):
+		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
+		var atual: Array[Vector3] = [
+			origem + lado, origem.lerp(pico, 0.68) + lado * 0.91, pico + lado * ponta]
+		if i > 0:
+			for j in range(2):
+				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
+				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
+					st.add_vertex(v)
+			st.set_color(topo)
+			for v in [pico, atual[2], anterior[2]]:
+				st.add_vertex(v)
+		anterior = atual
