@@ -1,0 +1,52 @@
+# Posta as atualizações do jogo no Discord automaticamente.
+# Dispara quando uma release é publicada (cada merge na main gera uma build)
+# e também na mão, em Actions > "Discord: avisar atualização" > Run workflow.
+# O webhook do canal mora no secret DISCORD_WEBHOOK_URL (Settings > Secrets
+# and variables > Actions). Sem o secret, o workflow só avisa e não falha.
+# Passo a passo: docs/discord-atualizacoes.md
+name: "Discord: avisar atualização"
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag da build para anunciar (vazio usa a release mais nova)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  avisar:
+    # Pré-release interna do canal de atualização não vai para o Discord.
+    if: github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolver a tag no disparo manual
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_PEDIDA: ${{ inputs.tag }}
+        run: |
+          TAG="$TAG_PEDIDA"
+          if [ -z "$TAG" ]; then
+            TAG=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_NAME=Arena of Ascendants (Windows) $TAG" >> "$GITHUB_ENV"
+          echo "RELEASE_URL=https://github.com/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_ENV"
+
+      - name: Postar embed no Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || env.RELEASE_TAG }}
+          RELEASE_NAME: ${{ github.event.release.name || env.RELEASE_NAME }}
+          RELEASE_URL: ${{ github.event.release.html_url || env.RELEASE_URL }}
+        run: python3 ferramentas/discord_avisar_release.py
