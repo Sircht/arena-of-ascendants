@@ -1,6 +1,8 @@
 # Arena dos Anéis · pintura dos biomas
 
-**[Versão atual · ilha sobre a cidade, água animada e novas rotas](ilha/)**
+**[Versão atual · pontes de flanco, vegetação e arquitetura](flancos/)**
+
+**[Ilha sobre a cidade, água animada e novas rotas](ilha/)**
 
 ## Histórico
 
