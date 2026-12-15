@@ -10,6 +10,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── nucleo/lutador.gd      dados de um lutador (vida, recargas, estados, placar)
   ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots")
   ├── nucleo/zone_manager.gd zona segura circular: centro fixo, fases, raio, dano percentual e ponto seguro dos bots
+  ├── nucleo/emotes.gd      roda de emotes (segurar T): 6 emoções, balão acima da cabeça, números em data/emotes.json
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
@@ -57,11 +58,12 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - Só dados. Em `main.gd` ele se chama `Fighter` (`const Fighter := preload(...)`). A rede copia os campos pela lista de propriedades, então **campo novo entra automaticamente no snapshot**.
 
 ### Rede (`rede/net.gd` + `rede/validacao.gd`)
-- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`.
+- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`, `c_emote(id)` (roda do T, antispam no anfitrião, balão vai no snapshot).
 - Anfitrião → convidados: `h_lobby`, `h_start`, `h_snap` (estado comprimido), `h_end`.
 - **Seleção de heróis (1x1 e 3x3 na sala):** COMEÇAR abre a seleção (estado `selecao`). Convidado → anfitrião: `c_sel_olhar(cls)`, `c_sel_confirmar(cls)`. Anfitrião → cada convidado: `h_selecao` (só o time dele), `h_sel_aviso(código)` (ex.: `repetido`, só para quem tentou), `h_sel_cancelar`. A regra (herói confirmado por aliado fica bloqueado; pedidos tratados em ordem de chegada; bots escolhem por último sem repetir) fica em `rede/selecao_herois.gd`. Quando acaba, o `start()` monta a partida com as escolhas.
 - **Carregamento versus:** cada PC manda `c_carga(fração)` (só sobe, 0..1) e o anfitrião repassa `h_carga` para todos. A partida começa quando todos chegaram a 100% (ou no tempo máximo de `data/versus_layout.json`).
 - Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
+- Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`, `limpar_emote` + `pode_emotar`.
 - O convidado **nunca** decide dano, recarga, posição ou resultado.
 - **Previsão de movimento:** o convidado anda com o próprio herói na hora (`passo_previsto`, que usa `main.andar` + `main.colidir_cenario` + `clamp_arena`, as mesmas da simulação). O `h_snap` traz `ack` (último comando usado de cada lutador); o convidado parte da posição oficial, refaz os comandos depois dele e a diferença some aos poucos (`PREV_SUAVE`). Dash, atordoado, congelado e morto ficam só com o anfitrião. A posição na tela é só desenho: o anfitrião continua decidindo onde o herói está.
 

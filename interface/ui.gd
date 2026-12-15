@@ -669,8 +669,11 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		text(g, "<%s>" % f.title, Vector2(anchor.x - 70.0, by - 2.0), 9, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 		ny = by - 13.0
 	text(g, f.pname, Vector2(anchor.x - 70.0, ny), 11, col.lerp(Color.WHITE, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-	if f.emote_t > 0.0 and f.emote != "":
-		# emote da Coleção (tecla T): balão em cima do nome, some sozinho
+	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
+		# roda de emotes (segurar T): balão com mascote e pop elástico, some sozinho
+		g.EMOTES.desenhar_balao(g, f, anchor, ny)
+	elif f.emote_t > 0.0 and f.emote != "":
+		# emote de texto da Coleção: balão em cima do nome, some sozinho
 		var a := clampf(f.emote_t / 0.4, 0.0, 1.0)
 		var br := Rect2(anchor.x - 26.0, ny - 34.0, 52.0, 22.0)
 		g.draw_rect(br, Color(0.06, 0.05, 0.08, 0.85 * a))

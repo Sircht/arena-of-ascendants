@@ -14,9 +14,9 @@ const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-10"   # aoa-lan-10: sala personalizada (nome, senha, código, opções, vagas com bots, pronto de todos, expulsar); aoa-lan-9:   # aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-10"   # aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
-const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev"]
+const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
@@ -81,6 +81,7 @@ var force_input: Array = []   # teste automático: comandos fixos no lugar do te
 var _press_rate := {}         # anfitrião: peer -> tempos das últimas teclas (limite por segundo)
 var _chat_rate := {}          # anfitrião: peer -> tempos das últimas mensagens de chat
 var _ping_rate := {}          # anfitrião: peer -> tempos dos últimos pings
+var _emote_rate := {}         # anfitrião: peer -> tempo do último emote (antispam da roda do T)
 var previsao := true          # convidado: liga a previsão de movimento do próprio herói
 var _seq_in := {}             # anfitrião: peer -> número do último comando que chegou
 var _ack := {}                # anfitrião: peer -> número do comando usado no último passo da simulação
@@ -212,6 +213,7 @@ func leave() -> void:
 	_herois_sala = {}
 	inputs = {}
 	_press_rate = {}
+	_emote_rate = {}
 	_chat_rate = {}
 	_host_order = []
 	_targets = {}
@@ -350,6 +352,7 @@ func _on_peer_disconnected(id: int) -> void:
 		_seq_in.erase(id)
 		_ack.erase(id)
 	_press_rate.erase(id)
+	_emote_rate.erase(id)
 	_chat_rate.erase(id)
 	if chat_host != null:
 		chat_host.esquecer(id)
@@ -1376,6 +1379,27 @@ func _reconciliar(m, ack: int, na_tela: Vector2, pular: bool) -> void:
 func send_press(k: String) -> void:
 	if is_client_match():
 		c_press.rpc_id(1, k)
+
+
+# ---------------------------------------------------------------- emotes (roda do T, só visual)
+func send_emote(id: String) -> void:
+	if is_client_match():
+		c_emote.rpc_id(1, id)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func c_emote(id) -> void:
+	if role != "host" or not in_match:
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	if not players.has(peer):
+		return
+	var limpo := VAL.limpar_emote(id)
+	if limpo == "" or not VAL.pode_emotar(_emote_rate, peer, Time.get_ticks_msec() / 1000.0, g.EMOTES.num("antispam", 1.5)):
+		return
+	for m in g.P:
+		if m.peer == peer:
+			g.tocar_emote(m, limpo)   # grava no lutador; o snapshot leva o balão para todos
 
 
 # ---------------------------------------------------------------- pings (só aviso visual, não mexe na partida)

@@ -66,6 +66,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
+	problems.append_array(load("res://ferramentas/testes/teste_emotes.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_movimento.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_previsao.gd").rodar(sim))
@@ -505,8 +506,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-9":
-		problems.append("Rede: VERSION deveria ser aoa-lan-9 (pacote beta tester, moldura e adorno validados na rede)")
+	if str(sim.net.VERSION) != "aoa-lan-10":
+		problems.append("Rede: VERSION deveria ser aoa-lan-10 (roda de emotes com arte por herói e pacote beta)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

@@ -15,6 +15,7 @@ var moldura_eq := ""           # moldura equipada na Coleção (pacote beta, pla
 var adorno_eq := ""            # adorno de nome equipado na Coleção (pacote beta, placar e sala)
 var emote := ""                # texto do emote tocando agora (balão em cima do nome)
 var emote_t := 0.0             # segundos que o balão do emote ainda fica
+var emote_cd := 0.0            # antispam da roda de emotes (só o anfitrião usa, fora do snapshot)
 var team := 0                  # time (0 ou 1; no todos contra todos cada um tem o seu)
 var slot := 0                  # posição na lista de jogadores do time
 
