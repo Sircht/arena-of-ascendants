@@ -155,19 +155,21 @@ func _sorteio_livre(id: int) -> String:
 
 
 ## Estado que vai para um jogador do time `team`: só o próprio time aparece com detalhes
-## (o inimigo não vê o que você escolhe). -1 = tudo (anfitrião local / teste).
+## (o inimigo não vê o que você escolhe). Do outro time vai só o resumo da coluna de
+## inimigos: nome, nível, bot e se já confirmou, nunca o herói. -1 = tudo (anfitrião local / teste).
 func publico(team: int) -> Dictionary:
 	var lista: Array = []
-	var inimigos := 0
+	var resumo_inimigos: Array = []
 	for id in ordem:
 		var j: Dictionary = jogadores[id]
 		if team >= 0 and int(j["team"]) != team:
-			inimigos += 1
+			resumo_inimigos.append({"n": j["n"], "lv": j["lv"], "estado": j["estado"], "bot": j["bot"]})
 			continue
 		lista.append({"id": id, "n": j["n"], "team": j["team"], "icone": j["icone"], "moldura": j.get("moldura", ""), "adorno": j.get("adorno", ""), "lv": j["lv"],
 			"cls": j["cls"], "estado": j["estado"], "bot": j["bot"]})
 	return {"v": versao, "tempo": tempo, "total": tempo_total, "fechada": fechada, "jogadores": lista,
-		"inimigos": inimigos, "bloqueados": bloqueados(team) if team >= 0 else []}
+		"inimigos": resumo_inimigos.size(), "inimigos_resumo": resumo_inimigos,
+		"bloqueados": bloqueados(team) if team >= 0 else []}
 
 
 ## Resultado final: id -> herói (para montar o roster da partida).

@@ -2,7 +2,7 @@
   "explicacao": "Textos da tela de seleção de herói, em português (pt) e inglês (en). %s e %d são trocados pelo jogo: deixe eles no texto.",
   "pt": {
     "titulo_jogo": "ARENA OF ASCENDANTS",
-    "titulo_tela": "SELEÇÃO DE HERÓI",
+    "titulo_tela": "ESCOLHA SEU HERÓI",
     "modo_1x1": "MODO 1 x 1",
     "modo_3x3": "MODO 3 x 3",
     "tempo_rotulo": "TEMPO RESTANTE",
@@ -19,7 +19,7 @@
     "bloqueado": "BLOQUEADO",
     "em_breve": "EM BREVE",
     "ultimate": "ULT",
-    "dica_teclas": "Clique para ver · clique de novo ou ENTER para confirmar · 1-7 e setas",
+    "dica_teclas": "Clique para ver · clique de novo ou ENTER para confirmar · 1-7, setas e busca",
     "esperando": "Aguardando os aliados confirmarem...",
     "avisos": {
       "repetido": "Um aliado já confirmou esse herói. Escolha outro.",
@@ -38,11 +38,18 @@
     "modo_ascensao": "ASCENSÃO",
     "modo_caos1v1": "CAOS 1v1",
     "modo_caos2v2": "CAOS 2v2",
-    "modo_caos3v3": "CAOS 3v3"
+    "modo_caos3v3": "CAOS 3v3",
+    "busca": "Buscar herói",
+    "todos": "TODOS",
+    "inimigos": "INIMIGOS",
+    "inimigo": "Inimigo",
+    "aleatorio": "ALEATÓRIO",
+    "sem_resultado": "Nenhum herói com esse nome ou função.",
+    "como_jogar": "COMO JOGAR"
   },
   "en": {
     "titulo_jogo": "ARENA OF ASCENDANTS",
-    "titulo_tela": "HERO SELECT",
+    "titulo_tela": "PICK YOUR HERO",
     "modo_1x1": "1 v 1 MODE",
     "modo_3x3": "3 v 3 MODE",
     "tempo_rotulo": "TIME LEFT",
@@ -59,7 +66,7 @@
     "bloqueado": "TAKEN",
     "em_breve": "COMING SOON",
     "ultimate": "ULT",
-    "dica_teclas": "Click to preview · click again or ENTER to lock in · 1-7 and arrows",
+    "dica_teclas": "Click to preview · click again or ENTER to lock in · 1-7, arrows and search",
     "esperando": "Waiting for allies to lock in...",
     "avisos": {
       "repetido": "An ally already locked this hero. Pick another one.",
@@ -78,6 +85,13 @@
     "modo_ascensao": "ASCENSION",
     "modo_caos1v1": "CHAOS 1v1",
     "modo_caos2v2": "CHAOS 2v2",
-    "modo_caos3v3": "CHAOS 3v3"
+    "modo_caos3v3": "CHAOS 3v3",
+    "busca": "Search hero",
+    "todos": "ALL",
+    "inimigos": "ENEMIES",
+    "inimigo": "Enemy",
+    "aleatorio": "RANDOM",
+    "sem_resultado": "No hero with that name or role.",
+    "como_jogar": "HOW TO PLAY"
   }
 }

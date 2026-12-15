@@ -15,6 +15,7 @@ static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Seleção/Versus/Fim: " + s)
 	_regra(sim, falha)
+	_busca_filtro(sim, falha)
 	_rede(sim, falha)
 	_carregamento(sim, falha)
 	_fim(sim, falha)
@@ -56,6 +57,13 @@ static func _regra(sim, falha: Callable) -> void:
 			falha.call("estado do time 0 vazou jogador do time 1")
 	if not "arc" in pub["bloqueados"]:
 		falha.call("bloqueados do time não trouxe o herói confirmado")
+	# coluna de inimigos: nome e confirmado chegam, o herói deles nunca
+	var resumo: Array = pub.get("inimigos_resumo", [])
+	if resumo.size() != 2:
+		falha.call("resumo de inimigos devia ter 2 jogadores")
+	for j in resumo:
+		if j.has("cls"):
+			falha.call("resumo de inimigos vazou o herói do outro time")
 	# fim do tempo: todo mundo recebe herói sem repetir no time (bots por último)
 	s.passo(999.0)
 	if not s.fechada:
@@ -71,6 +79,22 @@ static func _regra(sim, falha: Callable) -> void:
 			if vistos.has(j["cls"]):
 				falha.call("time %d terminou com herói repetido (%s)" % [tm, j["cls"]])
 			vistos[j["cls"]] = true
+
+
+# ---------------------------------------------------------------- busca e filtro da grade
+static func _busca_filtro(sim, falha: Callable) -> void:
+	var tela = TELA_SEL.new(sim)
+	tela.busca = "ves"
+	if not tela.carta_visivel("ves") or tela.carta_visivel("war"):
+		falha.call("busca por nome não filtrou a grade")
+	tela.busca = ""
+	tela.filtro = "Assassino"
+	if not tela.carta_visivel("ves") or not tela.carta_visivel("dk") or tela.carta_visivel("brom"):
+		falha.call("filtro por função não filtrou a grade")
+	tela.filtro = ""
+	if not tela.carta_visivel("brom"):
+		falha.call("limpar o filtro não trouxe as cartas de volta")
+	tela.free()
 
 
 # ---------------------------------------------------------------- anfitrião (rede/net.gd)

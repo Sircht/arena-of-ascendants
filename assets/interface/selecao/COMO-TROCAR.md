@@ -1,4 +1,10 @@
-# Seleção de herói (sala 1x1 e 3x3): como trocar qualquer peça
+# ESCOLHA SEU HERÓI (sala 1v1, 3v3 e Caos): como trocar qualquer peça
+
+Desenho nível LoL e Deadlock, sem copiar arte: título e timer no topo, aliados à esquerda, grade de
+cartas com busca e filtro por função no centro, herói em destaque à direita com função, tags e
+habilidades, inimigos na ponta direita (só nome e selo, o herói deles nunca aparece) e CONFIRMAR
+grande embaixo da grade. Fundo novo do hub. A seleção solo contra bots (`interface/ui_select.gd`)
+segue o mesmo desenho.
 
 Regra do Christopher: tudo modular. Nenhuma imagem desta tela tem texto grudado. Para mudar sem IA:
 
@@ -30,21 +36,24 @@ O código da tela é `interface/tela_selecao.gd` (só desenha). A regra de não 
 | `faixa-funcao.png` | faixa dourada da função (LUTADOR · GUERREIRO) | `faixa_funcao` |
 | `aviso.png` | faixa vermelha do aviso "um aliado já confirmou esse herói" | `aviso` |
 
-Peças de outras pastas, pelo caminho completo no layout: fundo (`assets/interface/login/fundo.png`) e
+Peças de outras pastas, pelo caminho completo no layout: fundo novo do hub (`assets/interface/hub/fundo-hub.png`) e
 cadeado (`assets/interface/login/icone-cadeado.png`).
 
 ## Arte dos heróis (nada novo)
 
-- herói grande no centro: `assets/<classe>/selecao.png`;
+- herói grande do destaque: `assets/<classe>/selecao.png`;
 - arte de fundo atrás dele: `assets/<classe>/splash_rework.jpg`;
 - ícones das habilidades: `assets/ui/skills/<classe>_<tecla>.png`;
-- retratos redondos: recorte do rosto dentro do `selecao.png`. O recorte de cada herói fica em
+- retratos das cartas e dos aliados: recorte do rosto dentro do `selecao.png`. O recorte de cada herói fica em
   `data/selecao_layout.json` -> `retratos` (`[x do meio, y do meio, lado]`, em pixels da imagem).
   Se um rosto ficar torto, ajuste esses três números.
 
 Herói que ainda não existe no jogo (hoje o **Aion**, que não tem bloco no `data/balance.json`) aparece
 como EM BREVE, escuro e sem clique. Quando ele entrar no jogo, ele fica escolhível sozinho. A ordem da
-fileira fica em `herois_grade` -> `ordem`.
+grade fica em `herois_grade` -> `ordem`. A última carta da grade é o ALEATÓRIO (só olha um herói
+livre, confirmar continua sendo decisão do jogador). Busca (`busca`), chips de função (`filtros`),
+grade (`grade`), informações (`info_centro`) e coluna de inimigos (`painel_inimigos`,
+`cartao_inimigo`) têm posição e tamanho no layout, desenhados pelo código com as cores do layout.
 
 ## Como trocar uma peça
 
