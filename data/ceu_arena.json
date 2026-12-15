@@ -1,15 +1,32 @@
 {
-  "_LEIA": "Ceu abaixo e ao redor da arena 3D (mapa modular). Para trocar a arte, substitua assets/arena3d/ceu_abaixo_arena.png mantendo o nome. deriva: velocidade do deslize lento das nuvens (0 para). tamanho_m: largura do plano em metros. altura_m: altura do plano (negativo, abaixo da arena). brilho: forca da cor da arte. desvanecer_borda: quanto a borda do plano some no horizonte dourado (0 a 1).",
+  "_LEIA": "Ceu misterioso abaixo e ao redor da arena 3D: abismo azul profundo e violeta com nevoa densa subindo. Para trocar a arte, substitua assets/arena3d/ceu_abaixo_arena.png mantendo o nome. deriva: deslize lento da nevoa. altura_m: altura do plano abaixo da arena. cor_horizonte: cor escura onde a borda some. veus: camadas de fog nas bordas, alfa e altura de cada uma.",
   "altura_m": -3.5,
   "arquivo": "res://assets/arena3d/ceu_abaixo_arena.png",
-  "brilho": 1.0,
+  "brilho": 1.05,
   "cor_horizonte": [
-    0.98,
-    0.76,
-    0.45
+    0.07,
+    0.06,
+    0.18
   ],
-  "deriva": 0.0016,
-  "desvanecer_borda": 0.85,
+  "deriva": 0.0022,
+  "desvanecer_borda": 0.9,
   "profundidade_m": 460.0,
-  "tamanho_m": 620.0
+  "tamanho_m": 620.0,
+  "veus": [
+    {
+      "altura_m": -1.2,
+      "alfa": 0.3,
+      "tamanho_m": 300.0
+    },
+    {
+      "altura_m": -2.6,
+      "alfa": 0.38,
+      "tamanho_m": 380.0
+    },
+    {
+      "altura_m": -4.4,
+      "alfa": 0.45,
+      "tamanho_m": 470.0
+    }
+  ]
 }
