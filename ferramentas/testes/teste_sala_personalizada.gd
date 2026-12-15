@@ -73,4 +73,22 @@ func rodar(g) -> Array:
 	var rede := FileAccess.get_file_as_string("res://rede/net.gd")
 	if not rede.contains("motivo_nao_iniciar") or rede.contains("while roster.size() < ASCENSAO_LUTADORES"):
 		problemas.append("iniciar deveria exigir pronto de todos e não completar com bot escondido")
+	# preset 1v1 SEM BOTS: espera humano, bot na vaga trava, dois humanos prontos libera
+	var cfg_sb: Dictionary = SALA.limpar_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true}, [], cfg)
+	if not bool(cfg_sb.get("sem_bots", false)):
+		problemas.append("sem_bots deveria passar pela limpeza da configuração")
+	var vagas_sb: Array = SALA.vagas_novas(1)
+	vagas_sb[0] = {"tipo": "humano", "peer": 1}
+	motivo = SALA.motivo_nao_iniciar(cfg_sb, vagas_sb, jogs, [1])
+	if not motivo.contains("esperando oponente humano"):
+		problemas.append("1v1 sem bots sozinho deveria esperar oponente humano: " + motivo)
+	vagas_sb[1] = {"tipo": "bot", "dif": 1, "nome_bot": "Bot Teste"}
+	motivo = SALA.motivo_nao_iniciar(cfg_sb, vagas_sb, jogs, [1])
+	if not motivo.contains("Sem bots"):
+		problemas.append("1v1 sem bots com bot na vaga deveria travar: " + motivo)
+	vagas_sb[1] = {"tipo": "humano", "peer": 42}
+	if SALA.motivo_nao_iniciar(cfg_sb, vagas_sb, jogs, [1, 42]) != "":
+		problemas.append("1v1 sem bots com dois humanos prontos deveria poder iniciar")
+	if not tela.contains("1v1 SEM BOTS"):
+		problemas.append("botão 1v1 SEM BOTS fora da tela da sala")
 	return problemas

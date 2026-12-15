@@ -1,11 +1,11 @@
 extends SceneTree
-# Print da tela JOGAR EM REDE: lista de salas (LAN/Radmin) e a sala CAOS 1v1 com REVANCHE.
-# Uso: xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_lan_salas.gd -- <pasta>
-# As salas da lista são de exemplo (preenchidas aqui); o teste de verdade, com duas cópias do
-# jogo, é ferramentas/teste_lan_duas_instancias.gd.
+# Print da Ascensão 1v1 sem bots: sala com o preset ligado esperando oponente
+# humano e depois com o amigo dentro, os dois prontos.
+# Uso: xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_ascensao_1v1.gd -- <pasta>
+# O amigo da prova é de exemplo (preenchido aqui).
 
 var g
-var out := "user://prints-lan"
+var out := "user://prints-1v1"
 var frames := 0
 
 
@@ -18,31 +18,33 @@ func _initialize() -> void:
 	root.add_child(g)
 
 
+func salvar(nome: String) -> void:
+	root.get_texture().get_image().save_png(out.path_join(nome))
+	print("print: ", nome)
+
+
 func _process(_dt: float) -> bool:
 	frames += 1
-	if frames == 6:
-		g.acc_name = "Amigo"
-		g.go_hub()
-		g.lan_open = true
-	if frames > 6 and frames < 60:
-		var d = g.net.descoberta
-		var agora := Time.get_ticks_msec()
-		d.salas = {
-			"a": {"id": "a", "ip": "26.41.112.9", "n": "Christopher", "mapa": "ceu", "modo": "ascensao1v1", "jog": 1, "max": 2, "v": g.net.VERSION, "partida": false, "ping": 38, "visto": agora},
-			"b": {"id": "b", "ip": "26.77.3.140", "n": "Bruno", "mapa": "ceu", "modo": "3x3", "jog": 3, "max": 6, "v": g.net.VERSION, "partida": false, "ping": 112, "visto": agora},
-			"c": {"id": "c", "ip": "192.168.0.23", "n": "Sala da Ana", "mapa": "ceu", "modo": "1x1", "jog": 2, "max": 2, "v": g.net.VERSION, "partida": true, "ping": 6, "visto": agora},
-			"d": {"id": "d", "ip": "26.5.9.200", "n": "Rafa", "mapa": "ceu", "modo": "1x1", "jog": 1, "max": 2, "v": "aoa-lan-4", "partida": false, "ping": 190, "visto": agora}}
-	if frames == 50:
-		root.get_texture().get_image().save_png(out.path_join("ascensao_1v1_lista_salas.png"))
-		print("print: ascensao_1v1_lista_salas.png")
-		print("host: ", g.net.host(), " role=", g.net.role, " players=", g.net.players.keys())
-		g.net.host_set_mode("ascensao1v1")
-		g.net.partidas_na_sala = 0
-		g.net.players[2] = {"n": "Amigo", "cls": "arc", "title": "", "lv": 3, "team": 1, "v": g.net.VERSION}
-		g.net.order.append(2)
-	if frames == 90:
-		root.get_texture().get_image().save_png(out.path_join("ascensao_1v1_sala.png"))
-		print("print: ascensao_1v1_sala.png")
-		g.net.leave()
-		return true
+	var net = g.net
+	match frames:
+		6:
+			g.acc_name = "Christopher"
+			g.go_hub()
+			g.lan_open = true
+		14:
+			print("host: ", net.host("Sala do Christopher", ""))
+			net.host_set_cfg({"modo": "ascensao", "tamanho": 1, "sem_bots": true})
+			net.sala_pronto(true)
+		30:
+			salvar("01_ascensao_1v1_esperando_oponente.png")
+			net.players[42] = {"n": "Amigo", "cls": "", "title": "", "lv": 7, "team": 1, "vaga": 1,
+				"pronto": true, "pocao": "cura", "icone": "", "emote": "", "moldura": "", "adorno": "", "v": net.VERSION}
+			net.order.append(42)
+			net.sala_vagas[1] = {"tipo": "humano", "peer": 42, "dif": 1, "nome_bot": ""}
+			net.send_lobby()
+		50:
+			salvar("02_ascensao_1v1_dois_humanos.png")
+			print("can_start: ", net.can_start())
+			net.leave()
+			return true
 	return false

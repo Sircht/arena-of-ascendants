@@ -28,6 +28,7 @@ static func padrao(nome_dono := "") -> Dictionary:
 		"tamanho": int(p.get("tamanho", 1)),
 		"mapa": str(p.get("mapa", "")),
 		"draft": bool(p.get("draft", true)),
+		"sem_bots": bool(p.get("sem_bots", false)),
 		"codigo": gerar_codigo(),
 	}
 
@@ -64,6 +65,8 @@ static func limpar_cfg(bruta, mapas: Array, atual: Dictionary) -> Dictionary:
 			out["mapa"] = mapa
 	if bruta.has("draft") and typeof(bruta["draft"]) == TYPE_BOOL:
 		out["draft"] = bool(bruta["draft"])
+	if bruta.has("sem_bots") and typeof(bruta["sem_bots"]) == TYPE_BOOL:
+		out["sem_bots"] = bool(bruta["sem_bots"])
 	return out
 
 
@@ -161,6 +164,11 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 		return "A sala está se ajustando. Espere um instante."
 	if order.is_empty():
 		return "Espere alguém entrar na sala."
+	if bool(cfg.get("sem_bots", false)):
+		if contar(vagas, "bot") > 0:
+			return "Sem bots: tire o bot da vaga."
+		if str(cfg.get("modo", "")) == "ascensao" and tamanho == 1 and contar(vagas, "humano") < 2:
+			return "Ascensão 1v1 sem bots: esperando oponente humano."
 	for team in range(2):
 		var ocupadas := contar_time(vagas, tamanho, team, "humano") + contar_time(vagas, tamanho, team, "bot")
 		if ocupadas == 0:
@@ -174,4 +182,4 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 static func rotulo_modo(cfg: Dictionary) -> String:
 	var modo := "ASCENSÃO" if str(cfg.get("modo", "")) == "ascensao" else "CAOS"
 	var t := int(cfg.get("tamanho", 1))
-	return "%s %dv%d" % [modo, t, t]
+	return "%s %dv%d%s" % [modo, t, t, " SEM BOTS" if bool(cfg.get("sem_bots", false)) else ""]
