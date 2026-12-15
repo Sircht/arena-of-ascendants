@@ -14,10 +14,10 @@ const PORT := 7777
 const MAX_PEERS := 5
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-10"   # aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-12"   # aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
-const CD_KEYS := ["b", "q", "e", "s", "r", "p"]   # recargas vão junto com os números
+const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
 const BOT_NAMES := ["Bram", "Kael", "Mira", "Orin", "Vex", "Tess", "Dorn", "Lio"]
@@ -947,7 +947,7 @@ func c_input(a: Array, n) -> void:
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_press(k: String) -> void:
-	if role != "host" or not in_match or not k in ["q", "e", "r", "s", "p", "t"]:
+	if role != "host" or not in_match or not k in ["q", "e", "r", "s", "p", "t", "f"]:
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if not VAL.pode_apertar(_press_rate, id, Time.get_ticks_msec() / 1000.0):

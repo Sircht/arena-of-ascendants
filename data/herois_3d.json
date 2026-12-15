@@ -357,6 +357,63 @@
 		"kaykit": {
 			"die": "Death_A",
 			"hurt": "Hit_A"
+		}	},
+	"aion": {
+		"_nota": "GLB gerado em 15/12/2026 sobre o corpo do Thalion (casaco azul royal, relogio no peito, pendulo estrela, espada ponteiro, anel relogio nas costas). Altura do corpo 1,80 m, ponta da espada 2,19 m. Clipes herdados do Thalion: idle, walk, run, attack, dash, q, ult e wall. vel_ref igual ao do Thalion, mesma animacao de corrida.",
+		"vel_ref": 113,
+		"modelo": "res://assets/aion/3d/aion.glb",
+		"altura_m": 2.05,
+		"altura_corpo_geo_m": 1.8,
+		"giro_graus": 0.0,
+		"virar_para": "movimento",
+		"clipes": {
+			"idle": "idle",
+			"run": "run",
+			"walk": "walk",
+			"dash": "dash",
+			"die": "kaykit/die",
+			"hurt": "kaykit/hurt"
+		},
+		"golpes": {
+			"selecao": {
+				"clipe": "attack",
+				"velocidade": 1.0,
+				"impacto": 0.208,
+				"loop": false
+			},
+			"q": {
+				"clipe": "q",
+				"velocidade": 1.0,
+				"impacto": 0.417,
+				"loop": false
+			},
+			"e": {
+				"clipe": "wall",
+				"velocidade": 1.0,
+				"impacto": 0.292,
+				"loop": false
+			},
+			"ult": {
+				"clipe": "ult",
+				"velocidade": 1.0,
+				"impacto": 0.5,
+				"loop": false
+			}
+		},
+		"impacto": {
+			"attack": 0.208,
+			"q": 0.417,
+			"wall": 0.292,
+			"ult": 0.5
+		},
+		"loop": [
+			"idle",
+			"run",
+			"walk"
+		],
+		"kaykit": {
+			"die": "Death_A",
+			"hurt": "Hit_A"
 		}
 	}
 }

@@ -21,6 +21,7 @@ const SK_ICONES := {
 	"dk": ["enxame_do_eclipse", "olho_do_abismo", "fantasma", "porta_do_eclipse", "bolhas"],
 	"brom": ["martelo_atordoante", "pele_de_pedra", "dente_de_lobo", "berserker", "sete_leguas"],
 	"ves": ["duelista", "terceiro_ato", "marca_sem_nome", "redemoinho", "caca_sem_rosto"],
+	"aion": ["olho_do_abismo", "atravessador", "bolhas", "eco_infinito", "fantasma"],
 }
 
 
@@ -37,7 +38,7 @@ static func diff_rect(i: int) -> Rect2:
 static func logout_rect() -> Rect2:
 	return Rect2(14.0, 552.0, 140.0, 34.0)
 
-# grade de cartas no centro: 4 por 2 (6 heróis + aleatório + Aion em breve)
+# grade de cartas no centro: 4 por 2 (7 heróis + aleatório)
 static func card_rect(g, i: int) -> Rect2:
 	return Rect2(176.0 + (i % 4) * 110.0, 116.0 + (i / 4) * 140.0, 102.0, 132.0)
 
@@ -138,7 +139,7 @@ static func click(g, mp: Vector2) -> void:
 		if diff_rect(i).has_point(mp):
 			g.diff = i
 			g.sfx.play("click")
-	for i in range(g.ORDER.size() + 2):
+	for i in range(g.ORDER.size() + 1):
 		if card_rect(g, i).has_point(mp):
 			if i < g.ORDER.size() and carta_visivel(g, g.ORDER[i]):
 				choose(g, g.ORDER[i])
@@ -170,7 +171,7 @@ static func click(g, mp: Vector2) -> void:
 
 static func key(g, code: int) -> void:
 	match code:
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			var i := code - KEY_1
 			if i < g.ORDER.size():
 				choose(g, g.ORDER[i])
@@ -314,7 +315,7 @@ static func draw(g) -> void:
 	draw_ready(g, mp, t)
 	if g.bal_err != "":
 		UI.text(g, g.bal_err, Vector2(0, 74), 11, Color(1, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	UI.text(g, "1-7 ou A/D: herói   ·   G: filtro   ·   W/S: habilidade   ·   F: poção   ·   ENTER: confirmar   ·   ESC: voltar",
+	UI.text(g, "1-8 ou A/D: herói   ·   G: filtro   ·   W/S: habilidade   ·   F: poção   ·   ENTER: confirmar   ·   ESC: voltar",
 		Vector2(176, 594), 11, Color(0.65, 0.78, 0.9))
 
 
@@ -387,13 +388,12 @@ static func draw_chips(g, mp: Vector2) -> void:
 
 # grade de cartas no centro: retrato grande, nome e função embaixo, número no canto
 static func draw_roster(g, cls: String, mp: Vector2) -> void:
-	for i in range(g.ORDER.size() + 2):
+	for i in range(g.ORDER.size() + 1):
 		var aleatorio: bool = i == g.ORDER.size()
-		var breve: bool = i == g.ORDER.size() + 1
-		var c3: String = "" if aleatorio or breve else g.ORDER[i]
+		var c3: String = "" if aleatorio else g.ORDER[i]
 		var r := card_rect(g, i)
-		var sel: bool = not aleatorio and not breve and c3 == cls
-		var vis: bool = aleatorio or breve or carta_visivel(g, c3)
+		var sel: bool = not aleatorio and c3 == cls
+		var vis: bool = aleatorio or carta_visivel(g, c3)
 		var hov := r.has_point(mp) and vis
 		UI.hov(g, r, hov)
 		var alfa := 1.0 if vis else 0.16
@@ -402,25 +402,24 @@ static func draw_roster(g, cls: String, mp: Vector2) -> void:
 				g.draw_rect(r.grow(6.0 - n * 1.5), Color(0.98, 0.8, 0.4, 0.05 + n * 0.03))
 		painel(g, r, Color(GOLD, alfa) if sel else (Color(CIANO, alfa) if hov else Color(GOLD, 0.45 * alfa)))
 		var arte := Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - 40))
-		if aleatorio or breve:
+		if aleatorio:
 			g.draw_rect(arte, Color(0.05, 0.1, 0.3, alfa))
 			UI.title(g, "?", Vector2(arte.position.x, arte.get_center().y + 22), 54, Color(CIANO, alfa),
 				HORIZONTAL_ALIGNMENT_CENTER, arte.size.x, false)
 		else:
 			retrato_carta(g, c3, arte, alfa)
-		var nome: String = "ALEATÓRIO" if aleatorio else ("AION" if breve else str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper())
+		var nome: String = "ALEATÓRIO" if aleatorio else str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper()
 		UI.text(g, nome, Vector2(r.position.x, r.end.y - 22), 15, Color(GOLD if sel else CREAM, alfa),
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		var sub := "EM BREVE" if breve else ("" if aleatorio else str(g.BAL.get(c3, {}).get("papel", "")).to_upper())
+		var sub := "" if aleatorio else str(g.BAL.get(c3, {}).get("papel", "")).to_upper()
 		if sub != "":
 			UI.text(g, sub, Vector2(r.position.x, r.end.y - 7), 11, Color(0.7, 0.82, 0.95, alfa),
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-		if not breve:
-			var nb := Rect2(r.position + Vector2(4, 4), Vector2(17, 17))
-			g.draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85 * alfa))
-			g.draw_rect(nb, Color(GOLD, 0.6 * alfa), false, 1.0)
-			UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 3), 12, Color(CREAM, alfa),
-				HORIZONTAL_ALIGNMENT_CENTER, nb.size.x)
+		var nb := Rect2(r.position + Vector2(4, 4), Vector2(17, 17))
+		g.draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85 * alfa))
+		g.draw_rect(nb, Color(GOLD, 0.6 * alfa), false, 1.0)
+		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 3), 12, Color(CREAM, alfa),
+			HORIZONTAL_ALIGNMENT_CENTER, nb.size.x)
 
 
 ## Retrato da carta: recorte do rosto da arte da seleção (assets/<classe>/selecao.png),

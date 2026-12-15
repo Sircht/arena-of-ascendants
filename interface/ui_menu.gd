@@ -10,7 +10,8 @@ const DESC := {
 	"mag": ["Controle de espaço e ritmo", "Frio: 3 acúmulos congelam", "Muralha e Zero Absoluto"],
 	"dk": ["Controle e mobilidade sombria", "Corrente puxa o alvo", "Passo Sombrio e Eclipse"],
 	"brom": ["Tanque de martelo, muita vida", "Bater e apanhar enche a Fúria", "Fúria no ápice: vira o Colosso"],
-	"ves": ["Assassina de adagas, pouca vida", "Pelas costas bate 50% mais", "Marca, some e executa"]
+	"ves": ["Assassina de adagas, pouca vida", "Pelas costas bate 50% mais", "Marca, some e executa"],
+	"aion": ["Controle e duelo, dificuldade alta", "Areia amplia a próxima skill", "Para o tempo e volta no tempo"]
 }
 
 

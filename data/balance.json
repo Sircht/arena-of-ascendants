@@ -545,5 +545,101 @@
         "invis_duracao": 1.5
       }
     }
+  },
+  "aion": {
+    "nome": "Cronomante",
+    "heroi": "Aion",
+    "titulo": "o Último Éon",
+    "papel": "Controle",
+    "dificuldade": 3.0,
+    "frase": "Duas formas, tecla C: Ponteiro do Ocaso (espada ponteiro dourada, corpo a corpo) e Tecelão das Eras (mago do tempo, distância). Passiva Última Hora marca, gera Areia e amplia a próxima skill.",
+    "vida": 1000.0,
+    "velocidade": 140,
+    "skills": {
+      "b": {
+        "nome": "Ponteiro",
+        "indicador": "cone",
+        "desc": "Corte curto em arco. Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão. Passiva Última Hora: a cada 12 s marca o inimigo visível mais perto por 3 s; acertar o marcado reduz recargas e gera Areia (5 = próxima skill ampliada).",
+        "recarga": 0.42,
+        "dano": 75.0,
+        "raio": 78.0,
+        "arco": 130.0,
+        "empurrao": 50.0,
+        "marca_intervalo": 12.0,
+        "marca_duracao": 3.0,
+        "marca_alcance": 340.0,
+        "areia_max": 5.0,
+        "areia_recarga": 0.5,
+        "sequencia_janela": 1.6,
+        "dano_onda": 45.0,
+        "lentidao_onda": 0.8,
+        "raio_onda": 62.0
+      },
+      "q": {
+        "nome": "Corte do Segundo",
+        "indicador": "linha",
+        "desc": "Projétil de areia que atravessa o primeiro alvo, com dano reduzido no segundo. Com Areia cheia, volta para a mão batendo na volta.",
+        "recarga": 4.5,
+        "dano": 120.0,
+        "velocidade": 560.0,
+        "alcance": 320.0,
+        "raio": 14.0,
+        "perfura": 1.0,
+        "dano_segundo": 0.6,
+        "dano_volta": 100.0
+      },
+      "e": {
+        "nome": "Bolha de Duração",
+        "indicador": "area",
+        "desc": "Círculo no chão por 3 s: inimigo dentro fica lento e as recargas dele pausam. Aliado dentro recarrega mais rápido. Com Areia cheia, maior e mais longa.",
+        "recarga": 10.0,
+        "alcance": 240.0,
+        "raio": 105.0,
+        "duracao": 3.0,
+        "tick": 0.2,
+        "lentidao": 0.35,
+        "pausa_recarga": 1.0,
+        "bonus_recarga_aliado": 0.6,
+        "raio_ampliado": 135.0,
+        "duracao_ampliada": 4.0
+      },
+      "r": {
+        "nome": "Fim das Eras",
+        "indicador": "area",
+        "desc": "Canaliza 1 s (interrompível) e para o tempo numa área por 2 s: inimigos e projéteis congelam, aliados ficam lentos e Aion ataca normal. No fim, dano por tempo parado.",
+        "recarga": 55.0,
+        "alcance": 300.0,
+        "raio": 150.0,
+        "duracao": 2.0,
+        "canalizacao": 1.0,
+        "dano_por_segundo": 90.0,
+        "lentidao_aliado": 0.25,
+        "raio_ampliado": 185.0,
+        "multiplicador_ampliado": 1.35
+      },
+      "s": {
+        "nome": "Passo Anterior",
+        "indicador": "dash",
+        "desc": "Volta à posição de 2 s atrás, recuperando parte do dano sofrido no intervalo. Com Areia cheia, volta 3 s e recupera tudo. Sem histórico, passo curto.",
+        "recarga": 12.0,
+        "janela": 2.0,
+        "fracao_recupera": 0.6,
+        "janela_ampliada": 3.0,
+        "fracao_ampliada": 1.0,
+        "distancia_reserva": 120.0,
+        "invulneravel": 0.25
+      },
+      "f": {
+        "nome": "Trocar de Forma",
+        "indicador": "nenhum",
+        "desc": "C alterna Ponteiro do Ocaso e Tecelão das Eras. Ponteiro: básico e Q curtos mais fortes, mais velocidade. Tecelão: Q projétil longo e Bolha maior.",
+        "recarga": 6.0,
+        "dano_basico_ponteiro": 1.35,
+        "dano_q_ponteiro": 1.25,
+        "alcance_q_ponteiro": 0.45,
+        "velocidade_ponteiro": 1.12,
+        "raio_bolha_tecelao": 1.2
+      }
+    }
   }
 }

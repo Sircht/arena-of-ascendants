@@ -30,7 +30,8 @@ static var modo_debug := 0       # F3: 0 modelo, 1 esqueleto, 2 clay, 3 só osso
 
 var cls := ""
 var cfg := {}                    # bloco do herói no JSON
-var modelo: Node3D               # a cena do GLB instanciada
+var modelo: Node3D
+var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplicam)               # a cena do GLB instanciada
 var ap: AnimationPlayer
 var esqueleto: Skeleton3D
 var malhas: Array = []           # MeshInstance3D do modelo (piscar, transparência)
@@ -296,6 +297,7 @@ func _normalizar_escala() -> void:
 	# altura_m é o corpo, não a caixa com arma levantada: sem altura_corpo_geo_m, caixa inteira
 	var geo := float(cfg.get("altura_corpo_geo_m", caixa.size.y))
 	var k := alt / maxf(0.001, geo)
+	_escala_base = k
 	modelo.scale = Vector3.ONE * k
 	modelo.position.y = -caixa.position.y * k
 
@@ -468,6 +470,11 @@ func sincronizar(m, sim, dt: float) -> void:
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
 	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
 		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	# Aion duas formas: Ponteiro do Ocaso maior e dourado, Tecelão menor e azul
+	if cls == "aion" and modelo != null:
+		var alvo_escala := 1.07 if int(m.aion_forma) == 1 else 0.98
+		modelo.scale = modelo.scale.lerp(Vector3.ONE * alvo_escala * _escala_base, clampf(dt * 8.0, 0.0, 1.0))
+		_brilho.albedo_color = Color(1.0, 0.78, 0.25, 0.28) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, 0.22)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = transp
 
@@ -532,6 +539,7 @@ const COR_HEROI := {
 	"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42),
 	"mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0),
 	"brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0),
+	"aion": Color(0.94, 0.75, 0.32),
 }
 
 func _rework_materiais() -> void:
