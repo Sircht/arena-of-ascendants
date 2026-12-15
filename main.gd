@@ -6435,17 +6435,18 @@ func draw_crosshair() -> void:
 			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
 			alfa = 0.55
 	screen_begin()
-	var r := tam * 0.5
-	# sombra fina para ler em qualquer fundo, sem poluir
+	# cursor de combate MOBA simples, 24 a 32 px: mira simétrica, ponto
+	# ciano central, contorno escuro, carmesim sobre inimigo. Sem símbolo
+	# ornamentado nem retículo de FPS. Tamanho e cores em data/cursor.json.
+	var r_c := clampf(tam, 24.0, 32.0) * 0.5
 	for desloc in [Vector2(1, 1), Vector2.ZERO]:
-		var cc := Color(0, 0, 0, 0.45) if desloc != Vector2.ZERO else Color(cor.r, cor.g, cor.b, alfa)
+		var cc := Color(0.02, 0.03, 0.06, 0.85) if desloc != Vector2.ZERO else Color(cor.r, cor.g, cor.b, alfa)
 		for seg in range(4):
-			var a0 := seg * TAU / 4.0 + 0.35
-			draw_arc(p + desloc, r, a0, a0 + TAU / 4.0 - 0.7, 16, cc, 2.5)
+			var a0 := seg * TAU / 4.0 + 0.4
+			draw_arc(p + desloc, r_c, a0, a0 + TAU / 4.0 - 0.8, 14, cc, 3.0 if desloc != Vector2.ZERO else 2.2)
 		for dir_c in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
-			draw_line(p + desloc + dir_c * (r + 2.0), p + desloc + dir_c * (r + 7.0), cc, 2.5)
-	draw_circle(p, 2.0, Color(ciano.r, ciano.g, ciano.b, alfa))
-	draw_arc(p, 4.5, 0.0, TAU, 20, Color(ciano.r, ciano.g, ciano.b, alfa * 0.8), 1.5)
+			draw_line(p + desloc + dir_c * (r_c - 5.0), p + desloc + dir_c * (r_c + 3.0), cc, 3.0 if desloc != Vector2.ZERO else 2.2)
+	draw_circle(p, 2.2, Color(ciano.r, ciano.g, ciano.b, alfa))
 	world_begin()
 
 
