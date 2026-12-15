@@ -547,7 +547,7 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	UI.text(g, "PRESET: " + SALA.rotulo_preset(str(cfg.get("preset", "padrao"))), Vector2(pr.position.x + 10, pr.get_center().y + 4), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 36, true)
 	UI.text(g, "▾", Vector2(pr.end.x - 24, pr.get_center().y + 4), 12, GOLD)
 	# meta de pontos com slider (só o dono muda)
-	var meta_atual := int(cfg.get("meta_pontos", 1000))
+	var meta_atual := int(cfg.get("meta_pontos", 1300))
 	UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
 	var msr := meta_slider_rect()
 	if dono and arrastando_meta:
@@ -555,7 +555,7 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 			slider_para_meta(g, mp.x)
 		else:
 			arrastando_meta = false
-	var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 300)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300))), 0.0, 1.0)
+	var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 500)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500))), 0.0, 1.0)
 	draw_slider(g, msr, mfrac, mp_op, [0.0, 0.25, 0.5, 0.75, 1.0], dono and arrastando_meta)
 	UI.text(g, str(meta_atual), Vector2(msr.end.x + 10, msr.get_center().y + 5), 13, Color.WHITE)
 	# resumo das configurações
@@ -575,8 +575,8 @@ static func slider_para_capacidade(g, x: float) -> void:
 static func slider_para_meta(g, x: float) -> void:
 	var msr := meta_slider_rect()
 	var mfrac := clampf((x - msr.position.x) / msr.size.x, 0.0, 1.0)
-	var meta := PONTOS.meta_limpa(PONTOS.valor("meta_minima", 300) + mfrac * float(PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 300)))
-	if meta != int(g.net.sala_cfg.get("meta_pontos", 1000)):
+	var meta := PONTOS.meta_limpa(PONTOS.valor("meta_minima", 500) + mfrac * float(PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500)))
+	if meta != int(g.net.sala_cfg.get("meta_pontos", 1300)):
 		_cfg_erro(g, g.net.host_set_cfg({"meta_pontos": meta}))
 
 

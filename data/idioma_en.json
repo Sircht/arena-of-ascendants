@@ -4,9 +4,6 @@
     "META DE PONTOS": "POINTS GOAL",
     "%d pontos para vencer": "%d points to win",
     "Meta: %d pontos": "Goal: %d points",
-    "META ATINGIDA!": "GOAL REACHED!",
-    "VITÓRIA! META ATINGIDA": "VICTORY! GOAL REACHED",
-    "META: %d PONTOS · QUEM CAI SÓ VOLTA NO PRÓXIMO ROUND": "GOAL: %d POINTS · DOWNED PLAYERS RETURN NEXT ROUND",
     "Idioma": "Language",
     "Jogador não encontrado.": "Player not found.",
     "Calma: muitas mensagens seguidas.": "Slow down: too many messages in a row.",
@@ -1814,6 +1811,14 @@
     "FECHAR O JOGO?": "CLOSE THE GAME?",
     "SAIR DA PARTIDA": "LEAVE MATCH",
     "SAIR DA PARTIDA?": "LEAVE THE MATCH?",
-    "O jogo vai fechar de verdade.": "The game will really close."
+    "O jogo vai fechar de verdade.": "The game will really close.",
+    "VITÓRIA! MATCHPOINT FECHADO": "VICTORY! MATCHPOINT CLOSED",
+    "MATCHPOINT! VENÇA O PRÓXIMO ROUND": "MATCHPOINT! WIN THE NEXT ROUND",
+    "MATCHPOINT DUPLO NO PRÓXIMO ROUND!": "DOUBLE MATCHPOINT NEXT ROUND!",
+    "MATCHPOINT DUPLO · O ROUND DECIDE!": "DOUBLE MATCHPOINT · THIS ROUND DECIDES!",
+    "MATCHPOINT · VENÇA O ROUND E FECHE!": "MATCHPOINT · WIN THE ROUND TO CLOSE IT!",
+    "MATCHPOINT RIVAL · NÃO DEIXE FECHAR!": "RIVAL MATCHPOINT · DO NOT LET THEM CLOSE!",
+    "QUASE LÁ · FALTAM %d PONTOS PARA O MATCHPOINT": "ALMOST THERE · %d POINTS TO MATCHPOINT",
+    "META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND": "GOAL: %d POINTS · REACHED IT, MATCHPOINT: WIN ONE MORE ROUND"
   }
 }

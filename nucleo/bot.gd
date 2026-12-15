@@ -63,17 +63,25 @@ static func alvo(g, m):
 		if not g.seen_by(m.team, o):
 			continue
 		var sc: float = g.hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
-		# bot entende a meta: perto de fechar, foca quem cai fácil; se o rival
-		# está perto, caça a coroa e o alvo mais fraco para virar o placar
+		# bot entende a meta e o matchpoint: em matchpoint foca quem cai fácil
+		# para fechar o round; rival em matchpoint, caça o mais fraco e a coroa
+		# para salvar o round e manter o matchpoint aberto
 		if g.has_method("pontos_do_time"):
 			var falta_meu: int = g.meta_pontos_partida - g.pontos_do_time(m.team)
 			var falta_rival: int = g.meta_pontos_partida - g.pontos_do_time(o.team)
-			if falta_meu <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 250):
+			if falta_meu <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 200):
 				sc *= 0.55 + 0.45 * o.hp / o.maxhp
-			if falta_rival <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 250):
+			if falta_rival <= g.pcfg("pontos_eliminacao", 100) + g.pcfg("pontos_round", 200):
 				sc *= 0.7
 				if o == g.crown:
 					sc *= 0.6
+			if g.has_method("em_matchpoint"):
+				if g.em_matchpoint(m.team):
+					sc *= 0.5 + 0.5 * o.hp / o.maxhp
+				if g.em_matchpoint(o.team):
+					sc *= 0.55
+					if o == g.crown:
+						sc *= 0.6
 		if g.mode == "ffa" or g.mode == "caos":
 			if o == g.crown:
 				sc *= g.ccfg("bots_cacam_coroa", 0.7)

@@ -1,52 +1,71 @@
 {
- "_nota": "Selo arcano procedural no chão do Aion: quad do tamanho exato do raio da skill, desenho por shader em UV polar, sem textura. Ult Fim das Eras completa (12 marcas, anel interno contra rotação, agulha, revelação e colapso) e Bolha de Duração simples (1 anel, 8 ticks). Shader: shaders/selo_arcano.gdshader. Montagem: arena3d/selo_arcano.gd. Trocar número aqui muda o visual sem código.",
+ "_nota": "Selo arcano procedural no chão do Aion, estilo Arena of Ascendants: estandarte azul royal, dourado pintado em blocos com chanfro escuro, gema ciano em losango, agulha espada ponteiro e véu azul violeta. Quad do tamanho exato do raio da skill, desenho por shader em UV polar, sem textura. Ult Fim das Eras rica (anéis duplos grossos, 12 marcas em lâmina com gema, arcos internos contra rotação, medalhão central, revelação e colapso) e Bolha de Duração simples (1 anel grosso, 8 gemas). Inimigo lê vinho e carmesim com marcas para dentro. Shader: shaders/selo_arcano.gdshader. Montagem: arena3d/selo_arcano.gd. Trocar número aqui muda o visual sem código.",
  "altura_chao_m": 0.06,
  "bolha": {
   "agulha_velocidade": 1.0,
-  "anel_espessura": 0.045,
-  "anel_interno_raio": 0.78,
-  "brilho": 1.05,
-  "giro_externo": 0.08,
-  "giro_interno": -0.2,
+  "anel_espessura": 0.055,
+  "anel_interno_raio": 0.74,
+  "brilho": 0.95,
+  "giro_externo": 0.06,
+  "giro_interno": -0.15,
+  "halo": 0.25,
   "marcas": 8,
   "modo": 1,
-  "preenchimento": 0.07,
-  "pulso_forca": 0.3
+  "ornamento": 0.9,
+  "preenchimento": 0.55,
+  "pulso_forca": 0.25
  },
  "colapso_segundos": 0.3,
  "cores": {
   "aliado": [
-   0.94,
-   0.75,
-   0.32
+   0.91,
+   0.66,
+   0.18
   ],
   "aliado_2": [
-   0.35,
-   0.9,
-   1.0
+   0.13,
+   0.83,
+   0.93
   ],
   "inimigo": [
-   1.0,
-   0.25,
-   0.2
+   0.85,
+   0.16,
+   0.22
   ],
   "inimigo_2": [
    1.0,
    0.55,
-   0.15
+   0.18
+  ],
+  "sombra": [
+   0.05,
+   0.04,
+   0.1
+  ],
+  "veu": [
+   0.04,
+   0.13,
+   0.45
+  ],
+  "veu_inimigo": [
+   0.32,
+   0.03,
+   0.14
   ]
  },
  "revelacao_segundos": 0.35,
  "ult": {
   "agulha_velocidade": 1.0,
-  "anel_espessura": 0.035,
-  "anel_interno_raio": 0.78,
-  "brilho": 1.15,
-  "giro_externo": 0.12,
-  "giro_interno": -0.35,
+  "anel_espessura": 0.045,
+  "anel_interno_raio": 0.74,
+  "brilho": 1.0,
+  "giro_externo": 0.1,
+  "giro_interno": -0.22,
+  "halo": 0.35,
   "marcas": 12,
   "modo": 0,
-  "preenchimento": 0.1,
-  "pulso_forca": 0.55
+  "ornamento": 1.0,
+  "preenchimento": 0.72,
+  "pulso_forca": 0.35
  }
 }

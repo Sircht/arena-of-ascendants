@@ -61,7 +61,7 @@ static func top_3x3(g) -> void:
 		for i in range(mini(3, team.size())):
 			var x := 10.0 + i * 112.0 if side == 0 else 950.0 - 104.0 - i * 112.0
 			_chip_topo(g, team[i], x, side == 1, BLUE if side == 0 else RED)
-	_centro_topo(g, g.placar_pontos_texto(), "meta %d · %d:%02d" % [g.meta_pontos_partida, resta / 60, resta % 60], resta)
+	_centro_topo(g, g.placar_pontos_texto(), (g.matchpoint_texto() + " · " if g.matchpoint_texto() != "" else "meta %d · " % g.meta_pontos_partida) + "%d:%02d" % [resta / 60, resta % 60], resta)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 
@@ -79,7 +79,7 @@ static func top_ffa(g) -> void:
 		_chip_topo(g, m, x, espelhado, cor, "#%d  %d" % [i + 1, g.ffa_pts(m)])
 		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 90.0 if espelhado else x + 14.0, 5.0))
-	_centro_topo(g, g.placar_pontos_texto() if g.ffa_duplas else "%d:%02d" % [resta / 60, resta % 60], "meta %d · R%d · %d vivos" % [g.meta_pontos_partida, maxi(1, g.rodada), g.ffa_alive().size()], resta)
+	_centro_topo(g, g.placar_pontos_texto() if g.ffa_duplas else "%d:%02d" % [resta / 60, resta % 60], (g.matchpoint_texto() + " · " if g.matchpoint_texto() != "" else "meta %d · " % g.meta_pontos_partida) + "R%d · %d vivos" % [maxi(1, g.rodada), g.ffa_alive().size()], resta)
 	if g.zone_anim > 0.0 and g.zone_anim < 1.0 and int(g.gtime * 2.0) % 2 == 0:
 		UI.text(g, "ZONA FECHANDO", Vector2(380, 56), 11, Color(1, 0.5, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	if not g.evento.is_empty():

@@ -23,47 +23,45 @@ static func valor(chave: String, padrao: int) -> int:
 
 # Meta vinda da sala ou da rede: sempre dentro dos limites e no passo do slider.
 static func meta_limpa(bruta) -> int:
-	var minima := valor("meta_minima", 300)
+	var minima := valor("meta_minima", 500)
 	var maxima := valor("meta_maxima", 3000)
 	var passo := maxi(1, valor("meta_passo", 100))
 	if typeof(bruta) not in [TYPE_INT, TYPE_FLOAT]:
-		return clampi(valor("meta_padrao", 1000), minima, maxima)
+		return clampi(valor("meta_padrao", 1300), minima, maxima)
 	var meta := clampi(int(round(float(bruta) / float(passo))) * passo, minima, maxima)
 	return meta
 
 
-# Soma pontos para um time. Devolve o placar novo e quem atingiu a meta
-# (vencedor -1 = ninguém ainda). Time fora da lista cresce a lista, para o
-# Caos com mais de dois lados usar a mesma regra.
+# Soma pontos para um time. Atingir a meta NÃO encerra a partida: o time
+# entra em MATCHPOINT e precisa vencer um round que comece depois disso.
+# Devolve o placar novo e os times em matchpoint pelo placar. Time fora da
+# lista cresce a lista, para o Caos com mais de dois lados usar a mesma regra.
 static func somar(pontos: Array, time: int, quantos: int, meta: int) -> Dictionary:
 	var novo := pontos.duplicate()
 	if time < 0 or quantos <= 0:
-		return {"pontos": novo, "vencedor": vencedor(novo, meta)}
+		return {"pontos": novo, "matchpoint": times_em_matchpoint(novo, meta)}
 	while novo.size() <= time:
 		novo.append(0)
 	novo[time] = int(novo[time]) + quantos
-	return {"pontos": novo, "vencedor": vencedor(novo, meta)}
+	return {"pontos": novo, "matchpoint": times_em_matchpoint(novo, meta)}
 
 
-# Primeiro time na meta vence. Se dois cruzarem no mesmo evento, vence quem
-# tiver mais pontos; empatados na meta é empate (-2).
-static func vencedor(pontos: Array, meta: int) -> int:
-	var melhor := -1
-	var melhor_pts := meta - 1
-	var empate := false
+# Times que já bateram a meta e estão em matchpoint (um, ou vários no duplo).
+static func times_em_matchpoint(pontos: Array, meta: int) -> Array:
+	var times: Array = []
 	for i in range(pontos.size()):
-		var p := int(pontos[i])
-		if p < meta:
-			continue
-		if p > melhor_pts:
-			melhor = i
-			melhor_pts = p
-			empate = false
-		elif p == melhor_pts:
-			empate = true
-	if empate:
-		return -2
-	return melhor
+		if int(pontos[i]) >= meta:
+			times.append(i)
+	return times
+
+
+# Fecha a partida: só vence quem começou o round em matchpoint (armados é a
+# foto do começo do round) e venceu esse round. Se o time em matchpoint
+# perder, continua em matchpoint no round seguinte, porque os pontos não
+# descem. Se o rival também bater a meta, vira matchpoint duplo e o próximo
+# round decide. Empate de round (-1) não fecha nada.
+static func vencedor_matchpoint(armados: Array, vencedor_do_round: int) -> int:
+	return vencedor_do_round if vencedor_do_round in armados else -1
 
 
 # Fim pelo limite de rounds ou de tempo: mais pontos vence, igual é empate (-2).

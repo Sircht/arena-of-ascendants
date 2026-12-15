@@ -1007,7 +1007,7 @@ static func top_bars(g) -> void:
 		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
 		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
 	text(g, g.placar_pontos_texto(), Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	text(g, "Meta: %d pontos" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	text(g, g.matchpoint_texto() + " · vença o round" if g.matchpoint_texto() != "" else "Meta: %d pontos · matchpoint" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(1.0, 0.85, 0.3) if g.matchpoint_texto() != "" else Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
 # Nome acima do personagem; título <Título> logo abaixo do nome

@@ -83,7 +83,6 @@ const REFS := HEROIS.ALTURA_REF
 const FILTRO_PX := preload("res://mundo/filtro_pixel.gd")
 const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
-const SALA := preload("res://rede/sala_personalizada.gd")   # cores e eventos da sala personalizada
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
 const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
@@ -183,9 +182,12 @@ var txt: Array = []
 var state := "menu"
 var score := [0, 0]   # rounds vencidos por time
 var pontos_time := [0, 0]   # pontos da partida por time (meta em data/pontos_partida.json)
-var meta_pontos_partida := 1000   # alvo para vencer; a sala ajusta com slider
-var pontos_vencedor := -1   # time que atingiu a meta; -1 ninguém, -2 empate
-var pontos_encerrada := false   # meta atingida já virou fim de partida
+var meta_pontos_partida := 1300   # alvo do matchpoint; a sala ajusta com slider
+var pontos_vencedor := -1   # quem fechou o matchpoint vencendo o round; -1 ninguém
+var pontos_encerrada := false   # partida já virou fim (matchpoint fechado ou limite)
+var pontos_matchpoint := []   # times que começaram ESTE round em matchpoint (foto do começo)
+var matchpoint_avisados := []   # times que já ganharam o banner de meta atingida
+var quase_avisado := false   # banner de quase lá (matchpoint_pct) já saiu
 var msg := ""
 var msg_t := 0.0
 var my_cls := "war"
@@ -1071,7 +1073,8 @@ func reiniciar_rerolls_do_round() -> void:
 
 # ---------------------------------------------------------------- meta de pontos
 # Eliminação, round vencido e objetivo somam para o time. Quem atingir a meta
-# vence a partida na hora; no limite de rounds, mais pontos vence e igual empata.
+# entra em MATCHPOINT e só vence ganhando um round que comece depois disso;
+# no limite de rounds, mais pontos vence e igual empata.
 # Só a simulação local/anfitriã soma: o convidado recebe o placar no snapshot.
 func pcfg(k: String, def: int) -> int:
 	return PONTOS.valor(k, def)
@@ -1086,14 +1089,81 @@ func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
 		return
 	if net.is_client_match():
 		return
+	var antes := pontos_do_time(time)
 	var r: Dictionary = PONTOS.somar(pontos_time, time, quantos, meta_pontos_partida)
 	pontos_time = r["pontos"]
-	if int(r["vencedor"]) != -1:
-		pontos_vencedor = int(r["vencedor"])
 	if motivo != "" and not P.is_empty() and fx != null:
 		var meu: bool = time == P[0].team
 		fx.banner("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3) if meu else Color(1, 0.55, 0.45), 20, 1.2, 300.0)
+	if fx == null or P.is_empty():
+		return
+	# bateu a meta agora: entra em MATCHPOINT, mas a partida não acaba. Só
+	# fecha vencendo um round que comece depois (armar_matchpoint_do_round).
+	if antes < meta_pontos_partida and pontos_do_time(time) >= meta_pontos_partida and not time in matchpoint_avisados:
+		matchpoint_avisados.append(time)
+		if times_em_matchpoint().size() > 1:
+			fx.banner("MATCHPOINT DUPLO NO PRÓXIMO ROUND!", Color(1.0, 0.45, 0.35), 40, 2.2, 220.0)
+		else:
+			fx.banner("MATCHPOINT! VENÇA O PRÓXIMO ROUND", Color(1.0, 0.85, 0.3), 40, 2.2, 220.0)
+		sfx.play("round_final")
+		return
+	# aviso de quase lá: primeiro time a cruzar matchpoint_pct da meta
+	if not quase_avisado and times_em_matchpoint().is_empty():
+		var limiar := int(ceil(float(meta_pontos_partida) * float(pcfg("matchpoint_pct", 90)) / 100.0))
+		if pontos_do_time(time) >= limiar:
+			quase_avisado = true
+			fx.banner("QUASE LÁ · FALTAM %d PONTOS PARA O MATCHPOINT" % (meta_pontos_partida - pontos_do_time(time)), Color(1.0, 0.85, 0.3), 30, 1.8, 220.0)
 
+
+# times que já bateram a meta pelo placar (matchpoint pendente ou armado)
+func times_em_matchpoint() -> Array:
+	return PONTOS.times_em_matchpoint(pontos_time, meta_pontos_partida)
+
+
+func em_matchpoint(time: int) -> bool:
+	return time in times_em_matchpoint()
+
+
+# foto do começo do round: quem já estava na meta joga este round pelo título.
+# Quem bater a meta no meio do round só entra no round seguinte.
+func armar_matchpoint_do_round() -> void:
+	pontos_matchpoint = times_em_matchpoint()
+	if pontos_matchpoint.is_empty() or net.is_client_match() or fx == null:
+		return
+	if pontos_matchpoint.size() > 1:
+		fx.banner("MATCHPOINT DUPLO · O ROUND DECIDE!", Color(1.0, 0.45, 0.35), 44, 2.0, 220.0)
+	elif not P.is_empty() and int(pontos_matchpoint[0]) == P[0].team:
+		fx.banner("MATCHPOINT · VENÇA O ROUND E FECHE!", Color(1.0, 0.85, 0.3), 44, 2.0, 220.0)
+	else:
+		fx.banner("MATCHPOINT RIVAL · NÃO DEIXE FECHAR!", Color(1.0, 0.5, 0.4), 44, 2.0, 220.0)
+	sfx.play("round_final")
+
+
+# fim de round: fecha a partida só se o vencedor do round começou em
+# matchpoint. Perdeu o round, continua em matchpoint no próximo.
+func fechar_matchpoint(vencedor_do_round: int) -> bool:
+	var v := PONTOS.vencedor_matchpoint(pontos_matchpoint, vencedor_do_round)
+	if v == -1:
+		return false
+	pontos_vencedor = v
+	return true
+
+
+# teto de rounds: com matchpoint armado o teto espera (rounds_extra_matchpoint
+# em data/pontos_partida.json), senão o limite cortaria o round decisivo
+func limite_de_rounds(rounds_jogados: int, teto: int) -> bool:
+	if rounds_jogados < teto:
+		return false
+	if pontos_matchpoint.is_empty():
+		return true
+	return rounds_jogados >= teto + pcfg("rounds_extra_matchpoint", 6)
+
+
+func matchpoint_texto() -> String:
+	var n := times_em_matchpoint().size()
+	if n == 0:
+		return ""
+	return "MATCHPOINT DUPLO" if n > 1 else "MATCHPOINT"
 
 func pontos_do_time(time: int) -> int:
 	return int(pontos_time[time]) if time >= 0 and time < pontos_time.size() else 0
@@ -1108,13 +1178,18 @@ func placar_pontos_texto() -> String:
 				cores.append(m.team)
 		cores.sort()
 	if not cores.is_empty():
-		return " x ".join(cores.map(func(c): return str(pontos_do_time(int(c)))))
+		return " x ".join(cores.map(func(c): return _pontos_marcados(int(c))))
 	if pontos_time.size() == 2:
-		return "%d x %d" % [int(pontos_time[0]), int(pontos_time[1])]
+		return "%s x %s" % [_pontos_marcados(0), _pontos_marcados(1)]
 	var partes: Array = []
-	for p in pontos_time:
-		partes.append(str(int(p)))
+	for i in range(pontos_time.size()):
+		partes.append(_pontos_marcados(i))
 	return " x ".join(partes)
+
+
+# placar marca quem está em matchpoint com estrela: 1350★ x 900
+func _pontos_marcados(time: int) -> String:
+	return str(pontos_do_time(time)) + ("★" if em_matchpoint(time) else "")
 
 
 # Nome do formato pelo tamanho das equipes: todos contra todos, duplas ou equipes.
@@ -1134,7 +1209,7 @@ func ffa_rotulo_formato() -> String:
 	return "EQUIPES POR COR"
 
 
-# vencedor final pelos pontos: meta atingida, senão quem tem mais (-2 empate)
+# vencedor final: quem fechou o matchpoint, senão mais pontos no limite (-2 empate)
 func vencedor_pontos_final() -> int:
 	if pontos_vencedor != -1:
 		return pontos_vencedor
@@ -1181,6 +1256,7 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 # começo de cada round: todo mundo volta vivo, a zona abre de novo e cada um escolhe uma carta (bots na hora)
 func start_card_round() -> void:
 	rodada += 1
+	armar_matchpoint_do_round()
 	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste round
 	rodada_t = 0.0
 	round_end_t = -1.0
@@ -1227,8 +1303,8 @@ func start_card_round() -> void:
 		CARTAS.bonus_de_round(self, m)
 	for r in remotos:
 		net.oferecer_cartas(r[0], r[1])
-	fx.banner("ROUND %d/%d" % [rodada, int(ccfg("rodadas", 6))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
-	sfx.play("round_final" if rodada >= int(ccfg("rodadas", 6)) else "round_%d" % clampi(rodada, 1, 6), -2.0)
+	fx.banner("ROUND %d" % rodada if rodada > int(ccfg("rodadas", 8)) else "ROUND %d/%d" % [rodada, int(ccfg("rodadas", 8))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
+	sfx.play("round_final" if rodada >= int(ccfg("rodadas", 8)) else "round_%d" % clampi(rodada, 1, 6), -2.0)
 	snd_zona_fechando = false
 	if not evento.is_empty():
 		fx.banner("EVENTO: " + str(evento.get("nome", "")).to_upper(), UIC.arr_col(evento.get("cor", []), Color(0.94, 0.7, 0.29)), 26, 1.6, 140.0)
@@ -1253,6 +1329,7 @@ func start_card_round() -> void:
 # 3x3: novo round com todo mundo de volta no seu lado
 func next_team_round() -> void:
 	rodada += 1
+	armar_matchpoint_do_round()
 	rodada_t = 0.0
 	round_end_t = -1.0
 	reiniciar_zona()
@@ -4065,7 +4142,10 @@ func begin() -> void:
 	pontos_time.fill(0)
 	pontos_vencedor = -1
 	pontos_encerrada = false
-	definir_meta_pontos(net.sala_cfg.get("meta_pontos", pcfg("meta_padrao", 1000)) if net.in_match or net.role == "host" else pcfg("meta_padrao", 1000))
+	pontos_matchpoint = []
+	matchpoint_avisados = []
+	quase_avisado = false
+	definir_meta_pontos(net.sala_cfg.get("meta_pontos", pcfg("meta_padrao", 1300)) if net.in_match or net.role == "host" else pcfg("meta_padrao", 1300))
 	team_kills = [0, 0]
 	match_t = 0.0
 	overtime = false
@@ -4309,6 +4389,7 @@ func spawn_fix(m: Fighter) -> void:
 
 
 func start_round() -> void:
+	armar_matchpoint_do_round()
 	in_buf.clear()
 	spect_idx = -1   # round novo: câmera volta para você
 	if mode == "treino":
@@ -4384,7 +4465,7 @@ func start_round() -> void:
 	state = "play"
 	if mode == "ffa":
 		fx.banner("MODO CAOS · " + ffa_rotulo_formato(), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
-		fx.banner("META: %d PONTOS · QUEM CAI SÓ VOLTA NO PRÓXIMO ROUND" % meta_pontos_partida, Color.WHITE, 24, 1.6, 260.0)
+		fx.banner("META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND" % meta_pontos_partida, Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
 	elif mode == "3x3":
 		fx.banner("3 x 3", Color(0.94, 0.7, 0.29), 40, 1.0, 200.0)
@@ -4392,7 +4473,7 @@ func start_round() -> void:
 		rodada_t = 0.0
 		round_end_t = -1.0
 		reiniciar_zona()
-		fx.banner("META: %d PONTOS · QUEM CAI SÓ VOLTA NO PRÓXIMO ROUND" % meta_pontos_partida, Color.WHITE, 22, 1.4, 260.0)
+		fx.banner("META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND" % meta_pontos_partida, Color.WHITE, 22, 1.4, 260.0)
 	else:
 		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
 		fx.banner("LUTE!", Color.WHITE, 54, 1.1, 270.0)
@@ -5105,12 +5186,12 @@ func musica_contexto() -> String:
 
 
 func match_point() -> bool:
-	# perto da meta: um round vencido já pode fechar a partida
-	var falta := meta_pontos_partida - pcfg("pontos_round", 250) - pcfg("pontos_eliminacao", 100)
+	# perto da meta: matchpoint_pct da meta (data/pontos_partida.json)
+	var limiar := int(ceil(float(meta_pontos_partida) * float(pcfg("matchpoint_pct", 90)) / 100.0))
 	for p in pontos_time:
-		if int(p) >= falta:
+		if int(p) >= limiar:
 			return true
-	return mode == "ffa" and rodada >= int(ccfg("rodadas", 6))
+	return mode == "ffa" and rodada >= int(ccfg("rodadas", 8))
 
 
 func amb_do_mapa() -> String:
@@ -5376,7 +5457,7 @@ func step() -> void:
 				res_text += "   |   Você: %d/%d/%d" % [P[0].kills, P[0].deaths, P[0].assists]
 				finish_match(won)
 				mostrar_resultado()
-			elif pontos_encerrada or score[0] + score[1] >= pcfg("maximo_rounds", 9):
+			elif pontos_encerrada or limite_de_rounds(score[0] + score[1], pcfg("maximo_rounds", 12)):
 				var venc1 := vencedor_pontos_final()
 				res_text = ("Empate! " if venc1 == -2 else ("Você venceu a partida! " if venc1 == P[0].team else "Você perdeu a partida. ")) + "%s pontos (meta %d)" % [placar_pontos_texto(), meta_pontos_partida]
 				if best_combo >= 3:
@@ -5526,11 +5607,7 @@ func check_end() -> void:
 	if mode == "ffa":
 		match_t += DT
 		step_ffa(DT)
-		if pontos_vencedor != -1 and round_end_t < 0.0:
-			# meta atingida no meio do round: fecha a partida sem esperar o round
-			round_end_t = 0.01
-			round_winner = null
-			fx.banner("META ATINGIDA!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
+		# bater a meta no meio do round não fecha nada: matchpoint é o próximo
 		var alive := ffa_alive()
 		var vivos_t := ffa_times_vivos()
 		if round_end_t < 0.0 and (vivos_t.size() <= 1 or round_timeout_team != -999999):
@@ -5547,7 +5624,8 @@ func check_end() -> void:
 						o.pts += P.filter(func(x): return x.team != o.team).size()
 					o.pts += int(ccfg("pontos_por_vencer_round", 3))
 					o.rwins += 1
-				somar_pontos_time(round_winner.team, pcfg("pontos_round", 250), "ROUND")
+				somar_pontos_time(round_winner.team, pcfg("pontos_round", 200), "ROUND")
+				fechar_matchpoint(round_winner.team)
 				if round_winner.team == P[0].team:
 					add_st("ffa_rounds")
 					# round vencido de vida cheia (Ascensão e Caos): mesma conquista do 1x1
@@ -5555,7 +5633,7 @@ func check_end() -> void:
 						add_st("impecavel")
 			if not was_last and ffa_rank(P[0]) == ffa_times():
 				was_last = true
-			var last := rodada >= int(ccfg("rodadas", 6)) or pontos_vencedor != -1
+			var last := limite_de_rounds(rodada, int(ccfg("rodadas", 8))) or pontos_vencedor != -1
 			var ganhei: bool = round_winner != null and round_winner.team == P[0].team
 			if round_timeout_team == -1:
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
@@ -5571,11 +5649,11 @@ func check_end() -> void:
 		if round_end_t >= 0.0:
 			round_end_t -= DT
 			if round_end_t <= 0.0:
-				if rodada >= int(ccfg("rodadas", 6)) or pontos_vencedor != -1:
+				if limite_de_rounds(rodada, int(ccfg("rodadas", 8))) or pontos_vencedor != -1:
 					pontos_encerrada = true
 					var vencf := vencedor_pontos_final()
 					var wonf: bool = vencf == P[0].team
-					msg = "EMPATE" if vencf == -2 else ("VITÓRIA! META ATINGIDA" if wonf and pontos_vencedor != -1 else ("VITÓRIA! 1º LUGAR" if wonf else "%dº LUGAR" % ffa_rank(P[0])))
+					msg = "EMPATE" if vencf == -2 else ("VITÓRIA! MATCHPOINT FECHADO" if wonf and pontos_vencedor != -1 else ("VITÓRIA! 1º LUGAR" if wonf else "%dº LUGAR" % ffa_rank(P[0])))
 					state = "over"
 					msg_t = ccfg("segundos_no_podio", 8.0)   # tempo do pódio (ESPAÇO pula)
 					fx.banner("FIM DE PARTIDA", Color(0.94, 0.7, 0.29), 50, 2.0, 200.0)
@@ -5587,49 +5665,47 @@ func check_end() -> void:
 		# quem cai só volta no próximo round; eliminação e round somam pontos para a meta
 		match_t += DT
 		step_ffa(DT)
-		var need := pcfg("maximo_rounds", 9)
+		var need := pcfg("maximo_rounds", 12)
 		var vivos := [0, 0]
 		for m in P:
 			if m.hp > 0.0:
 				vivos[m.team] += 1
-		if pontos_vencedor != -1 and round_end_t < 0.0:
-			round_end_t = 0.01
-			fx.banner("META ATINGIDA!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
 		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0 or round_timeout_team != -999999):
 			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
 			if round_timeout_team == -1 or (vivos[0] == 0 and vivos[1] == 0):
 				# Aos 90 s com os dois times vivos: empate explícito, sem ponto.
 				round_log.append(-1)
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
-				fx.banner("%s pontos · meta %d" % [placar_pontos_texto(), meta_pontos_partida], Color.WHITE, 30, 2.0, 260.0)
+				fx.banner("%s pontos · meta %d%s" % [placar_pontos_texto(), meta_pontos_partida, " · " + matchpoint_texto() if matchpoint_texto() != "" else ""], Color.WHITE, 30, 2.0, 260.0)
 				sfx.play("zona_aviso")
 			else:
 				var w := 0 if vivos[0] > 0 else 1
 				score[w] += 1
 				round_log.append(w)
-				somar_pontos_time(w, pcfg("pontos_round", 250), "ROUND")
+				somar_pontos_time(w, pcfg("pontos_round", 200), "ROUND")
+				fechar_matchpoint(w)
 				var won_r: bool = w == P[0].team
 				var caido = ultimo_abatido()
 				if caido == null:
 					for m in P:
 						if m.team != w:
 							caido = m
-				if pontos_vencedor != -1 or score[0] + score[1] >= need:
+				if pontos_vencedor != -1 or limite_de_rounds(score[0] + score[1], need):
 					knockout(caido)
 				else:
 					IMPACTO.golpe_final(self, caido)
 					fx.banner("ROUND DO SEU TIME!" if won_r else "ROUND PERDIDO", Color(1, 0.85, 0.3) if won_r else Color(1, 0.4, 0.35), 44, 2.0, 200.0)
-					fx.banner("%s pontos · meta %d" % [placar_pontos_texto(), meta_pontos_partida], Color.WHITE, 30, 2.0, 260.0)
+					fx.banner("%s pontos · meta %d%s" % [placar_pontos_texto(), meta_pontos_partida, " · " + matchpoint_texto() if matchpoint_texto() != "" else ""], Color.WHITE, 30, 2.0, 260.0)
 				fx.slow(0.8, 0.3)
 				sfx.play("round_win" if won_r else "round_lose")
 		if round_end_t >= 0.0:
 			round_end_t -= DT
 			if round_end_t <= 0.0:
-				if pontos_vencedor != -1 or score[0] + score[1] >= need:
+				if pontos_vencedor != -1 or limite_de_rounds(score[0] + score[1], need):
 					pontos_encerrada = true
 					var venc3 := vencedor_pontos_final()
 					var won: bool = venc3 == P[0].team
-					msg = "EMPATE" if venc3 == -2 else ("VITÓRIA! META ATINGIDA" if won and pontos_vencedor != -1 else ("VITÓRIA!" if won else "DERROTA"))
+					msg = "EMPATE" if venc3 == -2 else ("VITÓRIA! MATCHPOINT FECHADO" if won and pontos_vencedor != -1 else ("VITÓRIA!" if won else "DERROTA"))
 					state = "over"
 					msg_t = 3.5
 				else:
@@ -5641,21 +5717,23 @@ func check_end() -> void:
 		if a0.hp > 0.0:
 			score[0] += 1
 			round_log.append(0)
-			somar_pontos_time(a0.team, pcfg("pontos_round", 250), "ROUND")
+			somar_pontos_time(a0.team, pcfg("pontos_round", 200), "ROUND")
+			fechar_matchpoint(a0.team)
 			msg = "Round ganho!"
 			if a0.hp >= a0.maxhp - 0.01 and not adm.get("god", false):
 				mstats["impecavel"] = int(mstats.get("impecavel", 0)) + 1
 		elif a1.hp > 0.0:
 			score[1] += 1
 			round_log.append(1)
-			somar_pontos_time(a1.team, pcfg("pontos_round", 250), "ROUND")
+			somar_pontos_time(a1.team, pcfg("pontos_round", 200), "ROUND")
+			fechar_matchpoint(a1.team)
 			msg = "Round perdido"
 		else:
 			msg = "Empate"
-		if pontos_vencedor != -1 or score[0] + score[1] >= pcfg("maximo_rounds", 9):
+		if pontos_vencedor != -1 or limite_de_rounds(score[0] + score[1], pcfg("maximo_rounds", 12)):
 			pontos_encerrada = true
 			var venc1 := vencedor_pontos_final()
-			msg = "EMPATE" if venc1 == -2 else ("VITÓRIA! META ATINGIDA" if venc1 == P[0].team and pontos_vencedor != -1 else msg)
+			msg = "EMPATE" if venc1 == -2 else ("VITÓRIA! MATCHPOINT FECHADO" if venc1 == P[0].team and pontos_vencedor != -1 else msg)
 		state = "over"
 		msg_t = 2.6
 		knockout(a1 if a1.hp <= 0.0 else a0)
@@ -6252,12 +6330,7 @@ func _draw_proj_3d(p: Dictionary) -> void:
 		draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	else:
-		# Fundo escuro só no tiro simples, para preservar o núcleo sobre gelo e areia.
-		var cauda := pos - (frente - pos) * 0.6
-		var tinta := Color(0.06, 0.08, 0.16, 0.8)
-		draw_line(pos, cauda, tinta, p["r"] * 1.2 * k + 2.0)
-		draw_circle(pos, p["r"] * 0.8 * k + 1.5, tinta)
-		draw_line(pos, cauda, pc, p["r"] * 1.2 * k)
+		draw_line(pos, pos - (frente - pos) * 0.6, pc, p["r"] * 1.2 * k)
 		draw_circle(pos, p["r"] * 1.8 * k, Color(pc.r, pc.g, pc.b, 0.25))
 		draw_circle(pos, p["r"] * 0.8 * k, Color(1, 1, 1, 0.95))
 	world_begin()

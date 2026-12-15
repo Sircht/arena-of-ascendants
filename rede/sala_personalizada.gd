@@ -52,7 +52,7 @@ static func padrao(nome_dono := "") -> Dictionary:
 		"troca_livre": bool(p.get("troca_livre", true)),
 		"exibir_personagens": bool(p.get("exibir_personagens", true)),
 		"preset": str(p.get("preset", "padrao")),
-		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", PONTOS.valor("meta_padrao", 1000))),
+		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", PONTOS.valor("meta_padrao", 1300))),
 		"cores_time": limpar_cores(p.get("cores_time", ["azul", "vermelho"])),
 		"eventos": limpar_eventos(p.get("eventos", {})),
 		"codigo": gerar_codigo(),

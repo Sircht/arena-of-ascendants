@@ -1,7 +1,11 @@
 extends SceneTree
-# Prova do selo arcano procedural: ult aliada, ult inimiga e Bolha de Duração
-# em quad no chão, câmera a 60 graus, quadros da revelação ao colapso p/ GIF.
+# Prova do selo arcano do Aion sobre o mapa real (Arena dos Anéis modular),
+# câmera ortográfica a 60 graus na largura de partida: ult aliada, ult
+# inimiga e Bolha de Duração, quadros da revelação ao colapso para GIF.
 # Uso: XDG_DATA_HOME=/tmp/fh xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_selo_arcano.gd -- <pasta>
+const MAPA := preload("res://arena3d/mapa_modular.gd")
+const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
+
 var out := "/tmp/selo_arcano"
 var mats: Array = []
 
@@ -14,25 +18,26 @@ func _initialize() -> void:
 	_rodar()
 
 
-func _chao() -> void:
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(60, 40)
-	mi.mesh = plano
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.16, 0.20, 0.16)
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mi.material_override = mat
-	root.add_child(mi)
-	var luz := DirectionalLight3D.new()
-	luz.rotation_degrees = Vector3(-55, -30, 0)
-	root.add_child(luz)
+func _cena() -> void:
+	var mapa = MAPA.new()
+	root.add_child(mapa)
+	mapa._tan_camera = tan(deg_to_rad(60.0))
+	mapa.construir()
+	mapa._tan_camera = tan(deg_to_rad(60.0))
 	var cam := Camera3D.new()
-	cam.position = Vector3(0, 24.0, 13.9)   # 60 graus acima do horizonte
-	cam.fov = 44.0
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.keep_aspect = Camera3D.KEEP_WIDTH
+	cam.size = 37.0
+	cam.far = 220.0
 	root.add_child(cam)
-	cam.look_at_from_position(cam.position, Vector3(0, 0, -0.5))
+	var alvo := Vector3(0, 0, 0.5)
+	var pr := deg_to_rad(60.0)
+	cam.position = alvo + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
+	cam.look_at_from_position(cam.position, alvo, Vector3.UP)
 	cam.current = true
+	var ambiente = AMBIENTE.new()
+	root.add_child(ambiente)
+	ambiente.montar(mapa, cam)
 
 
 func _selo(pos: Vector3, raio: float, ult: bool, inimigo: bool, rotulo: String) -> void:
@@ -41,18 +46,18 @@ func _selo(pos: Vector3, raio: float, ult: bool, inimigo: bool, rotulo: String) 
 	await process_frame
 	var q: Dictionary = no._criar(ult)
 	var mi := q["mi"] as MeshInstance3D
-	mi.position = pos + Vector3(0, 0.06, 0)
+	mi.position = pos + Vector3(0, 0.08, 0)
 	mi.scale = Vector3(raio * 2.0, 1, raio * 2.0)
 	(q["mat"] as ShaderMaterial).set_shader_parameter("inimigo", 1.0 if inimigo else 0.0)
 	mats.append(q["mat"])
 	var lab := Label3D.new()
 	lab.text = rotulo
-	lab.font_size = 96
-	lab.pixel_size = 0.008
+	lab.font_size = 80
+	lab.pixel_size = 0.0075
 	lab.modulate = Color.WHITE
-	lab.outline_size = 16
+	lab.outline_size = 14
 	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lab.position = pos + Vector3(0, 0.4, raio + 1.1)
+	lab.position = pos + Vector3(0, 0.4, raio + 1.0)
 	root.add_child(lab)
 
 
@@ -65,10 +70,10 @@ func _quadro(nome: String) -> void:
 
 
 func _rodar() -> void:
-	_chao()
-	await _selo(Vector3(-7.0, 0, 1.5), 6.25, true, false, "ULT ALIADA")
-	await _selo(Vector3(7.0, 0, 1.5), 6.25, true, true, "ULT INIMIGA")
-	await _selo(Vector3(0, 0, -7.6), 3.4, false, false, "BOLHA DE DURACAO")
+	_cena()
+	await _selo(Vector3(-9.5, 0, 6.0), 6.25, true, false, "ULT ALIADA")
+	await _selo(Vector3(9.5, 0, 6.0), 6.25, true, true, "ULT INIMIGA")
+	await _selo(Vector3(0, 0, -8.0), 3.4, false, false, "BOLHA DE DURACAO")
 	# revelação angular, vida com agulha varrendo e colapso no fim
 	for i in range(24):
 		var f := float(i) / 23.0

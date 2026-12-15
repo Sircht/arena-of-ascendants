@@ -1,1 +1,14 @@
-{"_LEIA":"Meta de pontos da partida (nucleo/pontos_partida.gd). meta_padrao e o alvo para vencer; na sala o dono ajusta com slider entre meta_minima e meta_maxima, de meta_passo em meta_passo. Eliminacao, round vencido e objetivo (coroa derrubada ou bau aberto) somam para o time. Rodada continua no maximo 90 s com a arena insegura no fim (data/zona.json).","maximo_rounds":9,"meta_maxima":3000,"meta_minima":300,"meta_padrao":1000,"meta_passo":100,"pontos_eliminacao":100,"pontos_objetivo":150,"pontos_round":250}
+{
+  "_LEIA": "Meta de pontos com MATCHPOINT: bater a meta nao encerra, o time entra em matchpoint e so vence ganhando um round que comece depois disso. Perdeu o round, continua em matchpoint. Rival tambem bateu a meta, matchpoint duplo e o proximo round decide. Empate de round nao fecha. Calibrado para partida de 5 a 7 minutos com o round extra: meta_padrao 1300, eliminacao 100, round 200, objetivo 100. Simulacao 4000 partidas 3x3, round medio 62 s ate o teto de 90 s, 3,5 s entre rounds e 30 s de selecao: media 6,4 min. Na sala o dono ajusta com slider entre meta_minima e meta_maxima. matchpoint_pct e o aviso de quase la. rounds_extra_matchpoint e quantos rounds alem do teto o matchpoint pode esperar antes de decidir por pontos.",
+  "maximo_rounds": 12,
+  "meta_maxima": 3000,
+  "meta_minima": 500,
+  "meta_padrao": 1300,
+  "meta_passo": 100,
+  "pontos_eliminacao": 100,
+  "pontos_objetivo": 100,
+  "pontos_round": 200,
+  "matchpoint_pct": 90,
+  "duracao_alvo_min": 6,
+  "rounds_extra_matchpoint": 6
+}

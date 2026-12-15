@@ -1125,7 +1125,7 @@ func snapshot() -> Dictionary:
 			fxe.append([e[0], enc(e[1], idx)])
 	return {"st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
-		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada],
+		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada, g.pontos_matchpoint],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
 
 
@@ -1218,7 +1218,9 @@ func h_start(d: Dictionary) -> void:
 	g.pontos_time.fill(0)
 	g.pontos_vencedor = -1
 	g.pontos_encerrada = false
-	g.definir_meta_pontos(sala_cfg.get("meta_pontos", 1000))
+	g.pontos_matchpoint = []
+	g.matchpoint_avisados = []
+	g.definir_meta_pontos(sala_cfg.get("meta_pontos", 1300))
 	g.best_combo = 0
 	g.match_t0 = g.gtime
 	g.mstats = {}
@@ -1336,6 +1338,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		g.meta_pontos_partida = int(gv[15])
 		g.pontos_vencedor = int(gv[16])
 		g.pontos_encerrada = bool(gv[17])
+		if gv.size() > 18:
+			g.pontos_matchpoint = gv[18]
 	var st: String = d["st"]
 	if st != g.state and st in ["vs", "play", "over"]:
 		if st == "play" and g.state == "vs":

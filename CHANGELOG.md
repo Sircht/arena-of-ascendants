@@ -4,6 +4,10 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-15 (Selo v2, Matchpoint e Atlas v7)
+
+- Selo Arcano v2, Matchpoint (ponto de partida decide a série, com bots e placar cientes) e modelo 3D v7 do Atlas entraram sobre a build-139, preservando as correções de sala das builds 137-139.
+
 ## 2026-12-15 (só modo 3D)
 
 - O modo 2D saiu da experiência: hub e seleção oferecem 1x1, 3x3 e Ascensão,

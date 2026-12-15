@@ -67,13 +67,16 @@ func _criar(ult: bool) -> Dictionary:
 	var bloco := _bloco(ult)
 	for campo in ["modo", "marcas", "anel_espessura", "anel_interno_raio",
 			"giro_interno", "giro_externo", "agulha_velocidade", "pulso_forca",
-			"preenchimento", "brilho"]:
+			"preenchimento", "brilho", "ornamento", "halo"]:
 		if bloco.has(campo):
 			mat.set_shader_parameter(campo, float(bloco[campo]))
-	mat.set_shader_parameter("cor_aliado", _cor("aliado", Color(0.94, 0.75, 0.32)))
-	mat.set_shader_parameter("cor_aliado_2", _cor("aliado_2", Color(0.35, 0.9, 1.0)))
-	mat.set_shader_parameter("cor_inimigo", _cor("inimigo", Color(1.0, 0.25, 0.2)))
-	mat.set_shader_parameter("cor_inimigo_2", _cor("inimigo_2", Color(1.0, 0.55, 0.15)))
+	mat.set_shader_parameter("cor_aliado", _cor("aliado", Color(0.91, 0.66, 0.18)))
+	mat.set_shader_parameter("cor_aliado_2", _cor("aliado_2", Color(0.13, 0.83, 0.93)))
+	mat.set_shader_parameter("cor_inimigo", _cor("inimigo", Color(0.85, 0.16, 0.22)))
+	mat.set_shader_parameter("cor_inimigo_2", _cor("inimigo_2", Color(1.0, 0.55, 0.18)))
+	mat.set_shader_parameter("cor_veu", _cor("veu", Color(0.04, 0.13, 0.45)))
+	mat.set_shader_parameter("cor_veu_inimigo", _cor("veu_inimigo", Color(0.32, 0.03, 0.14)))
+	mat.set_shader_parameter("cor_sombra", _cor("sombra", Color(0.05, 0.04, 0.10)))
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE   # escala no nó: lado = 2 x raio exato
 	var mi := MeshInstance3D.new()

@@ -1,0 +1,70 @@
+{
+ "_LEIA": "Atlas pedregulho: corpo todo de pedra cinza rica facetada como a sheet cinza, torso em V, punho no joelho, selo bussola dourado, esfera azul do ceu com aneis dourados. Sem musgo nem mistura de bioma. Trocar cor aqui e rodar ferramentas/gerar_atlas_3d.py remonta o modelo.",
+ "cores": {
+  "arenito": "83879A",
+  "arenito_claro": "A9ACBA",
+  "arenito_escuro": "5F6378",
+  "basalto": "3E4257",
+  "basalto_claro": "6E7288",
+  "ceu": "1450C8",
+  "ceu_claro": "3E8CFF",
+  "ciano": "35E9F5",
+  "dourado": "D99416",
+  "dourado_claro": "FFC24A",
+  "gelo": "B9BCC8",
+  "musgo": "5F6378",
+  "musgo_claro": "83879A",
+  "musgo_escuro": "4A4E63",
+  "pedra": "8F93A6",
+  "pedra_clara": "B4B7C4",
+  "toga": "1D439E",
+  "toga_clara": "2E63D8",
+  "toga_escura": "12275E"
+ },
+ "forma_falesia": {
+  "_LEIA": "corte_canto corta os cantos da placa, quebra_borda desloca as arestas. Valores maiores deixam a pedra mais quebrada.",
+  "corte_canto": 0.36,
+  "quebra_borda": 0.06
+ },
+ "organico": {
+  "_LEIA": "Anti-robo: assimetria leve entre lados, junta de pedra irregular sem anel mecanico, rachadura e veio ramificados. assimetria maior separa mais os lados, junta_irregular maior quebra mais o sulco, rachadura e a espessura da linha escura.",
+  "assimetria": 1.0,
+  "junta_irregular": 1.0,
+  "rachadura": 0.02,
+  "veio": 0.02
+ },
+ "quinas": {
+  "_LEIA": "Pintura de pedra renderizada igual as pedras do mapa: chanfro de topo claro e quente, quina da frente iluminada, lateral media, base em sombra fria e quina de tras como contorno escuro. corte_quina menor deixa a face principal mais larga e o chanfro mais estreito. sulco_junta e a profundidade do sulco escuro que separa ombro, cotovelo, punho, quadril, joelho, tornozelo, pescoco e barba.",
+  "chanfro_junta": 1.12,
+  "chanfro_topo": 1.14,
+  "contorno_tras": 0.5,
+  "corte_quina": 0.6,
+  "costas": 0.64,
+  "face_frente": 1.03,
+  "lateral_luz": 0.86,
+  "lateral_sombra": 0.7,
+  "luz_topo": 1.34,
+  "quina_frente": 1.2,
+  "sombra_base": 0.4,
+  "sulco_junta": 0.44
+ },
+ "selo_peito": {
+  "_LEIA": "Selo embutido na malha do torso, relevo baixo integrado e aro dourado pintado com gema ciano no centro. raio e o tamanho, centro_y a altura no peito (baixo para a barba nao cobrir), relevo a altura em metros acima da face do peito, z_face a face plana do peito onde o selo nasce colado. inclinacao acompanha a barriga do peito para o selo ficar colado.",
+  "ativo": true,
+  "raio": 0.165,
+  "centro_y": 0.3,
+  "relevo": 0.006,
+  "z_face": 0.314,
+  "inclinacao": 0.1
+ },
+ "veios_cavados": {
+  "_LEIA": "Veio arcano como buraco na forma: sulco cavado na pedra com borda chanfrada pintada clara, parede em sombra, fundo escuro e luz ciano acesa no fundo. Sem tubo nem pintura plana. largura engrossa o sulco, profundidade afunda o fundo em metros, ativo false apaga.",
+  "ativo": true,
+  "largura": 1.25,
+  "profundidade": 0.011
+ },
+ "toga": {
+  "_LEIA": "Toga azul royal de tecido pintado em blocos com barra dourada: manto no ombro esquerdo com broche, painel nas costas ate abaixo da cintura, faixa diagonal na cintura abaixo do selo e ponta caindo na coxa. Nao cobre o selo do peito. ativo false tira a toga.",
+  "ativo": true
+ }
+}
