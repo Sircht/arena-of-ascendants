@@ -479,12 +479,18 @@ func sincronizar(m, sim, dt: float) -> void:
 			_tocar("dash", nd, estado != "dash", clampf(ap.get_animation(nd).length / dur, VEL_MIN, VEL_MAX), MISTURA_GOLPE)
 	elif m.blk:
 		_tocar("block", _nome_clipe("block"), false, 1.0, MISTURA)
+	elif m.ch > 0.0 and correndo and _nome_clipe("andar_mirando") != "":
+		# Lyra andando segurando para atirar: pernas do walk, mira do charge
+		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
 	elif m.ch > 0.0 and _nome_clipe("charge") != "":
 		_tocar("charge", _nome_clipe("charge"), false, 1.0, MISTURA)
 	elif golpe:
 		_golpe(m)
 	elif estado == "hurt" and ap.is_playing() and not correndo:
 		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
+	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
+		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
+		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
 	elif correndo:
 		var ref := float(cfg.get("vel_ref", 0.0))
 		if ref <= 0.0 and sim != null:

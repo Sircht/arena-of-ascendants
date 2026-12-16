@@ -111,6 +111,42 @@ static func rodar(sim) -> Array:
 	if v.estado != "run":
 		falha.call("correndo tocou '%s' (esperado run)" % v.estado)
 
+	# 3b) Lyra andando segurando para atirar: andar_mirando, parada segue charge
+	var vl = HV.new()
+	sim.add_child(vl)
+	if not vl.configurar("arc"):
+		falha.call("Lyra não carregou o GLB real para o andar_mirando")
+	else:
+		limpa.call()
+		m.vx = 120.0
+		m.ch = 0.5
+		vl.sincronizar(m, sim, DT)
+		if vl.estado != "andar_mirando":
+			falha.call("Lyra andando e carregando tocou '%s' (esperado andar_mirando)" % vl.estado)
+		m.ch = 0.0
+		m.fire = true
+		vl.sincronizar(m, sim, DT)
+		if vl.estado != "andar_mirando":
+			falha.call("Lyra andando segurando o clique tocou '%s' (esperado andar_mirando)" % vl.estado)
+		m.fire = false
+		m.vx = 0.0
+		m.ch = 0.5
+		vl.sincronizar(m, sim, DT)
+		if vl.estado != "charge":
+			falha.call("Lyra parada carregando tocou '%s' (esperado charge)" % vl.estado)
+	vl.free()
+
+	# 3c) identidade da Lyra: cabelo verde, flor, pintura editavel e sem capuz
+	if not FileAccess.file_exists("res://assets/arc/3d/pintura_lyra.png"):
+		falha.call("Lyra sem pintura_lyra.png editavel")
+	var glb_lyra := FileAccess.get_file_as_bytes("res://assets/arc/3d/lyra.glb").get_string_from_ascii()
+	for trecho in ["Lyra cabelo", "Lyra flor", "Lyra branco", "Lyra gema"]:
+		if not glb_lyra.contains(trecho):
+			falha.call("Lyra sem material de identidade: " + trecho)
+	if glb_lyra.contains("capuz"):
+		falha.call("Lyra voltou com capuz, identidade errada")
+	limpa.call()
+
 	# 4) golpe de verdade (skill do Valeron): o main.gd marca quando acerta e o clipe alinha o impacto
 	limpa.call()
 	SKW.basic_combo(sim, m)

@@ -279,6 +279,7 @@
    "idle": "idle",
    "run": "run",
    "walk": "walk",
+   "andar_mirando": "andar_mirando",
    "dash": "dash",
    "charge": "charge",
    "die": "kaykit/die",
@@ -325,7 +326,8 @@
    "idle",
    "run",
    "walk",
-   "charge"
+   "charge",
+   "andar_mirando"
   ],
   "kaykit": {
    "die": "Death_A",
