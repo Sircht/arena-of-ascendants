@@ -1,7 +1,8 @@
 extends RefCounted
 # SALA PERSONALIZADA (aba JOGAR -> CONTRA JOGADORES): criar com nome e senha, entrar pela
 # lista, código ou IP, formato livre por cor (clicar nas bolinhas do cartão escolhe a
-# equipe, mesma cor mesma equipe), bots por vaga, pronto de todos e chat.
+# equipe, mesma cor mesma equipe, setinhas nas pontas do cartão giram a cor),
+# bots por vaga, pronto de todos e chat.
 # Regra e rede em rede/net.gd + rede/sala_personalizada.gd. Herói só se escolhe depois
 # que o dono inicia (seleção), nunca dentro da sala.
 
@@ -233,19 +234,56 @@ static func slot_rect(vaga: int, capacidade: int) -> Rect2:
 		P.position.y + 48 + lin * (altura + 8.0), largura, altura)
 
 
-# Bolinha de cor no topo do cartão: clicar escolhe a equipe daquela vaga.
+# Setinhas nas pontas do cabeçalho do cartão: clicar gira a cor da vaga
+# para a anterior ou a próxima, dando a volta no fim da paleta. Tamanho
+# editável em data/sala_personalizada.json (seta_cor).
+static func seta_cor_largura() -> float:
+	return float(SALA.dados().get("seta_cor", {}).get("largura", 16.0))
+
+
+static func seta_cor_rect(vaga: int, capacidade: int, lado: int) -> Rect2:
+	var r := slot_rect(vaga, capacidade)
+	var largura := seta_cor_largura()
+	var x := r.position.x if lado < 0 else r.end.x - largura
+	return Rect2(x, r.position.y, largura, 22.0)
+
+
+# Devolve -1 (seta da esquerda), 1 (seta da direita) ou 0 (fora das setas).
+static func seta_cor_no_ponto(vaga: int, capacidade: int, mp: Vector2) -> int:
+	if seta_cor_rect(vaga, capacidade, -1).has_point(mp):
+		return -1
+	if seta_cor_rect(vaga, capacidade, 1).has_point(mp):
+		return 1
+	return 0
+
+
+# Bolinha de cor no topo do cartão, entre as setinhas: clicar escolhe a
+# equipe daquela vaga direto, sem girar.
 static func cor_centro(vaga: int, capacidade: int, cor: int) -> Vector2:
 	var r := slot_rect(vaga, capacidade)
 	var total := SALA.total_cores()
-	var passo := (r.size.x - 16.0) / float(total)
-	return Vector2(r.position.x + 8.0 + passo * (float(cor) + 0.5), r.position.y + 11.0)
+	var margem := seta_cor_largura() + 4.0
+	var passo := (r.size.x - margem * 2.0) / float(total)
+	return Vector2(r.position.x + margem + passo * (float(cor) + 0.5), r.position.y + 11.0)
+
+
+static func cor_passo(vaga: int, capacidade: int) -> float:
+	var r := slot_rect(vaga, capacidade)
+	return (r.size.x - (seta_cor_largura() + 4.0) * 2.0) / float(SALA.total_cores())
 
 
 static func cor_no_ponto(vaga: int, capacidade: int, mp: Vector2) -> int:
+	if seta_cor_no_ponto(vaga, capacidade, mp) != 0:
+		return -1
+	# a bolinha mais perto do clique, para cartão estreito não pegar a vizinha
+	var melhor := -1
+	var melhor_dist := 9.0
 	for cor in range(SALA.total_cores()):
-		if mp.distance_to(cor_centro(vaga, capacidade, cor)) <= 9.0:
-			return cor
-	return -1
+		var dist := mp.distance_to(cor_centro(vaga, capacidade, cor))
+		if dist <= melhor_dist:
+			melhor = cor
+			melhor_dist = dist
+	return melhor
 
 
 static func painel_dir() -> Rect2:
@@ -614,9 +652,23 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 	var cab := Rect2(r.position, Vector2(r.size.x, 22))
 	g.draw_rect(cab, Color(cor_time.r * 0.35, cor_time.g * 0.35, cor_time.b * 0.35, 0.98))
 	var pode_pintar: bool = dono or (tipo == "humano" and int(v.get("peer", 0)) == me)
+	# setinhas de girar a cor, douradas no hover de quem pode pintar
+	var tamanho_seta := float(SALA.dados().get("seta_cor", {}).get("tamanho", 7.0))
+	for lado in [-1, 1]:
+		var sr := seta_cor_rect(vaga, capacidade, lado)
+		var centro_seta := sr.get_center()
+		var cor_seta := Color(1, 1, 1, 0.35)
+		if pode_pintar:
+			cor_seta = GOLD if sr.has_point(mp) else Color(1, 1, 1, 0.9)
+		var ponta := centro_seta + Vector2(tamanho_seta * 0.55 * float(lado), 0)
+		var base_a := centro_seta + Vector2(-tamanho_seta * 0.45 * float(lado), -tamanho_seta * 0.75)
+		var base_b := centro_seta + Vector2(-tamanho_seta * 0.45 * float(lado), tamanho_seta * 0.75)
+		g.draw_polyline(PackedVector2Array([base_a, ponta, base_b]), Color(0, 0, 0, 0.65), 4.5, true)
+		g.draw_polyline(PackedVector2Array([base_a, ponta, base_b]), cor_seta, 2.6, true)
+	var passo_cor := cor_passo(vaga, capacidade)
 	for c in range(SALA.total_cores()):
 		var centro := cor_centro(vaga, capacidade, c)
-		var raio := 6.0 if c == cor else 4.5
+		var raio := minf(6.0, passo_cor * 0.42) if c == cor else minf(4.5, passo_cor * 0.34)
 		g.draw_circle(centro, raio + 1.5, Color(0, 0, 0, 0.65))
 		g.draw_circle(centro, raio, Color(SALA.cor_equipe(c), 1.0 if pode_pintar or c == cor else 0.45))
 		if c == cor:
@@ -775,6 +827,18 @@ static func click(g, mp: Vector2) -> void:
 			continue
 		var v: Dictionary = net.sala_vagas[vaga]
 		var tipo := str(v.get("tipo", "vazia"))
+		# setinha de cor: gira para a anterior ou a próxima, mesma permissão
+		# da bolinha (dono qualquer vaga, convidado só a própria)
+		var giro := seta_cor_no_ponto(vaga, capacidade, mp)
+		if giro != 0:
+			var cor_atual := SALA.cor_da_vaga(net.sala_vagas, vaga)
+			var cor_nova := posmod(cor_atual + giro, SALA.total_cores())
+			if dono:
+				_cfg_erro(g, net.host_pintar_vaga(vaga, cor_nova))
+			elif tipo == "humano" and int(v.get("peer", 0)) == my_id(g):
+				net.sala_pintar_minha_vaga(cor_nova)
+				g.sfx.play("click")
+			return
 		# bolinha de cor: dono pinta qualquer vaga, convidado só a própria
 		var cor_clicada := cor_no_ponto(vaga, capacidade, mp)
 		if cor_clicada >= 0:

@@ -574,10 +574,12 @@ func _destaque() -> void:
 	var estrelas := ("difficulty %d/3" if en else "dificuldade %d/3") % dif
 	var papel_txt := str(funcoes.get(papel, papel.to_upper()))
 	var classe_txt := (IDIOMA.t(classe) if en else classe).to_upper()
-	texto_peca("texto_funcao", papel_txt + "  ·  " + estrelas if papel_txt == classe_txt
-		else "%s  ·  %s  ·  %s" % [papel_txt, classe_txt, estrelas])
+	# faixa só com função e classe: com a dificuldade junto o texto vazava da faixa
+	# (print do Aion em 15/12/2026). Dificuldade desce para a linha do título.
+	texto_peca("texto_funcao", papel_txt if papel_txt == classe_txt
+		else "%s  ·  %s" % [papel_txt, classe_txt])
 	var titulo := str(bd.get("titulo", ""))
-	texto_peca("titulo_heroi", "%s, %s" % [nome_heroi(cls), IDIOMA.t(titulo) if en else titulo])
+	texto_peca("titulo_heroi", "%s, %s  ·  %s" % [nome_heroi(cls), IDIOMA.t(titulo) if en else titulo, estrelas])
 	peca_png("painel_habilidades")
 	var hd := peca("habilidades")
 	if visivel("habilidades"):
@@ -600,9 +602,14 @@ func _destaque() -> void:
 			var nome_sk := str(sks.get(it[0], {}).get("nome", ""))
 			var tecla_txt: String = tx("ultimate") if it[0] == "r" else str(it[2])
 			texto(tecla_txt, c + Vector2(0, -raio - 10.0 * k), float(hd.get("tamanho_tecla", 15)), cor("ouro_forte"), "negrito", "centro")
-			texto((IDIOMA.t(nome_sk) if en else nome_sk).to_upper(), c + Vector2(0, raio + 20.0 * k),
-				float(hd.get("tamanho_nome", 16)), cor("ciano") if vista else cor("texto_claro"), "negrito", "centro", true,
-				float(hd.get("espaco", 106)) - 6.0)
+			# nome da habilidade em até duas linhas centradas: numa linha só os nomes
+			# vizinhos encostavam e liam sobrepostos (print do Aion em 15/12/2026)
+			var linhas := linhas_nome_skill((IDIOMA.t(nome_sk) if en else nome_sk).to_upper())
+			var nome_y := c.y + (float(hd.get("desloca_nome_y", 48)) + float(2 - linhas.size()) * float(hd.get("altura_linha_nome", 17)) * 0.5) * k
+			for li in linhas.size():
+				texto(linhas[li], Vector2(c.x, nome_y + float(hd.get("altura_linha_nome", 17)) * li * k),
+					float(hd.get("tamanho_nome", 16)), cor("ciano") if vista else cor("texto_claro"), "negrito", "centro", true,
+					float(hd.get("largura_nome", 100)))
 
 
 ## Splash cortada para caber no retângulo (sem distorcer), sumindo nas bordas (sem "caixa" visível).
@@ -636,3 +643,20 @@ func _aviso() -> void:
 	var avisos: Dictionary = T.get(idioma(), {}).get("avisos", {})
 	var msg := str(avisos.get(g.net.sel_aviso, g.net.sel_aviso))
 	texto(msg, r.get_center(), float(peca("aviso").get("tamanho_texto", 28)), Color(cor("texto_aviso"), a), "negrito", "centro")
+
+
+## Quebra o nome da habilidade em até duas linhas equilibradas (sem cortar palavra).
+## Nome de uma palavra só fica numa linha e o texto() encolhe para caber na largura.
+static func linhas_nome_skill(nome: String) -> Array:
+	var palavras := nome.split(" ", false)
+	if palavras.size() <= 1:
+		return [nome]
+	var melhor := 1
+	var menor := 9999
+	for i in range(1, palavras.size()):
+		var a := " ".join(palavras.slice(0, i)).length()
+		var b := " ".join(palavras.slice(i)).length()
+		if absi(a - b) < menor:
+			menor = absi(a - b)
+			melhor = i
+	return [" ".join(palavras.slice(0, melhor)), " ".join(palavras.slice(melhor))]

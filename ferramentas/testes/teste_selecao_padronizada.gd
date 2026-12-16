@@ -9,6 +9,7 @@ const UIS := preload("res://interface/ui_select.gd")
 const SPL := preload("res://interface/splash.gd")
 const UI := preload("res://interface/ui.gd")
 const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion"]
+const TELA_SEL := preload("res://interface/tela_selecao.gd")
 
 
 static func rodar(sim) -> Array:
@@ -23,6 +24,7 @@ static func rodar(sim) -> Array:
 	_texto_solo(sim, d, falha)
 	_texto_sala(sim, d, falha)
 	_grade_sem_sobreposicao(sim, falha)
+	_texto_destaque(sim, d, falha)
 	print("   seleção padronizada: ok = %s" % str(problemas.is_empty()))
 	return problemas
 
@@ -140,3 +142,36 @@ static func _grade_sem_sobreposicao(sim, falha: Callable) -> void:
 	if painel.intersects(UIS.ready_rect()) or painel.intersects(UIS.pocao_rect("cura")) \
 			or painel.intersects(UIS.pocao_rect("escudo")):
 		falha.call("painel COMO JOGAR sobrepõe poção ou CONFIRMAR")
+
+
+# destaque da sala: faixa de função, título e nomes das habilidades cabem sem vazar
+# nem encostar no vizinho, para todos os heróis (print do Aion cortado em 15/12/2026)
+static func _texto_destaque(sim, d: Dictionary, falha: Callable) -> void:
+	var fontes: Dictionary = d.get("fontes", {})
+	var f_negrito: Font = load(str(fontes.get("negrito", "")))
+	var f_texto: Font = load(str(fontes.get("texto", "")))
+	if f_negrito == null or f_texto == null:
+		falha.call("fontes da seleção não abriram")
+		return
+	var faixa: Dictionary = d.get("texto_funcao", {})
+	var titulo: Dictionary = d.get("titulo_heroi", {})
+	var hab: Dictionary = d.get("habilidades", {})
+	for cls in HEROIS + ["atlas"]:
+		var bd: Dictionary = sim.BAL.get(cls, {})
+		var papel := str(bd.get("papel", "")).to_upper()
+		var classe := str(bd.get("nome", "")).to_upper()
+		var txt_faixa := papel if papel == classe else "%s  ·  %s" % [papel, classe]
+		var w := f_negrito.get_string_size(txt_faixa, HORIZONTAL_ALIGNMENT_LEFT, -1, int(faixa.get("tamanho", 29))).x
+		if w > float(faixa.get("largura", 0)):
+			falha.call("faixa de função de %s vaza (%.0f > %.0f): %s" % [cls, w, float(faixa.get("largura", 0)), txt_faixa])
+		var txt_titulo := "%s, %s  ·  dificuldade %d/3" % [str(bd.get("heroi", cls)), str(bd.get("titulo", "")), int(bd.get("dificuldade", 1))]
+		# título pode encolher até 80% pelo texto(); abaixo disso lê pequeno demais
+		w = f_texto.get_string_size(txt_titulo, HORIZONTAL_ALIGNMENT_LEFT, -1, int(titulo.get("tamanho", 27))).x
+		if w > float(titulo.get("largura", 0)) / 0.8:
+			falha.call("título de %s vaza mesmo encolhendo: %s" % [cls, txt_titulo])
+		for chave in ["b", "q", "e", "s", "r"]:
+			var nome_sk := str(bd.get("skills", {}).get(chave, {}).get("nome", "")).to_upper()
+			for linha in TELA_SEL.linhas_nome_skill(nome_sk):
+				w = f_negrito.get_string_size(linha, HORIZONTAL_ALIGNMENT_LEFT, -1, int(hab.get("tamanho_nome", 16))).x
+				if w > float(hab.get("largura_nome", 100)) / 0.8:
+					falha.call("nome de skill de %s vaza da coluna: %s" % [cls, linha])

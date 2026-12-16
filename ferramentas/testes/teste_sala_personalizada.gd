@@ -116,7 +116,8 @@ static func rodar(g) -> Array:
 		problemas.append("resumo das configurações deveria ter as linhas do painel")
 	for trecho in ["CÓDIGO DA SALA", "CONVIDAR AMIGO", "CAPACIDADE DA SALA",
 			"MUDANÇA DE EQUIPE LIVRE", "EXIBIR PERSONAGENS", "PERSONAGENS ALEATÓRIOS", "PRESET: ",
-			"cor_no_ponto", "host_pintar_vaga", "sala_pintar_minha_vaga"]:
+			"cor_no_ponto", "host_pintar_vaga", "sala_pintar_minha_vaga",
+			"seta_cor_no_ponto", "seta_cor_rect"]:
 		if not tela.contains(trecho):
 			problemas.append("sala nova sem o trecho: " + trecho)
 

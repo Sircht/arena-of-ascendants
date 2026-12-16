@@ -251,13 +251,14 @@
     "fonte": "titulo",
     "cor": "ouro",
     "alinhar": "centro",
-    "visivel": true
+    "visivel": true,
+    "largura": 560
   },
   "faixa_funcao": {
     "arquivo": "faixa-funcao.png",
-    "x": 1110,
+    "x": 1080,
     "y": 844,
-    "largura": 500,
+    "largura": 560,
     "altura": 52,
     "visivel": true
   },
@@ -268,36 +269,41 @@
     "fonte": "negrito",
     "cor": "texto_botao",
     "alinhar": "centro",
-    "visivel": true
+    "visivel": true,
+    "largura": 500
   },
   "titulo_heroi": {
     "x": 1360,
-    "y": 924,
+    "y": 918,
     "tamanho": 27,
     "fonte": "texto",
     "cor": "texto_suave",
     "alinhar": "centro",
-    "visivel": true
+    "visivel": true,
+    "largura": 540
   },
   "painel_habilidades": {
     "arquivo": "painel-habilidades.png",
     "x": 1084,
-    "y": 946,
+    "y": 930,
     "largura": 572,
-    "altura": 118,
+    "altura": 134,
     "esticar_meio": false,
     "visivel": true
   },
   "habilidades": {
     "x": 1116,
-    "y": 964,
+    "y": 952,
     "raio": 36,
     "espaco": 108,
     "moldura": "moldura-habilidade.png",
     "moldura_ultimate": "moldura-habilidade-ultimate.png",
-    "tamanho_nome": 18,
+    "tamanho_nome": 16,
     "tamanho_tecla": 17,
-    "visivel": true
+    "visivel": true,
+    "largura_nome": 100,
+    "altura_linha_nome": 17,
+    "desloca_nome_y": 48
   },
   "frase_heroi": {
     "x": 372,
