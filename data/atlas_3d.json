@@ -73,5 +73,20 @@
   "_LEIA": "Toga azul royal de tecido pintado em blocos com barra dourada: manto no ombro esquerdo com broche, painel nas costas ate abaixo da cintura, faixa diagonal na cintura abaixo do selo e ponta caindo na coxa. Nao cobre o selo do peito. afastamento_m empurra o tecido para fora do corpo (frente, costas, cintura e ponta) para nao ficar dentro do Atlas. ativo false tira a toga.",
   "ativo": true,
   "afastamento_m": 0.085
+ },
+ "pilares": {
+  "_LEIA": "Pilares do E do Atlas: agrupamento igual as rochas da borda do mapa (mapa_modular _rochas_costa e _pedra_bioma): bloco principal largo em camadas empilhadas giradas, blocos menores encostados, lascas baixas, textura laje_pintada e veio ciano em zigzag, tudo na pedra cinza do Atlas esticado para cima. altura_m e raio_m mandam no tamanho (raio 0,92 casa com a colisao de 26 px), camadas manda nos estratos; subida_s e descida_s na animacao de nascer e sumir.",
+  "altura_m": 2.7,
+  "raio_m": 0.92,
+  "camadas": 3,
+  "subida_s": 0.35,
+  "descida_s": 0.4
+ },
+ "firmamento": {
+  "_LEIA": "Queda do Firmamento: meteoro com textura de ceu (azul profundo, estrelas, sol dourado e nebulosa) caindo no centro da area, anel dourado de orbita e poeira estelar no rastro. raio_m e altura_queda_m mandam no tamanho e na queda.",
+  "raio_m": 1.15,
+  "altura_queda_m": 8.5,
+  "poeira_quantidade": 110,
+  "anel_raio_m": 1.55
  }
 }

@@ -102,7 +102,8 @@ static func e_pilares(g, m) -> void:
 		var wx: float = t.x + cos(pa) * k * espaco
 		var wy: float = t.y + sin(pa) * k * espaco
 		g.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
-			"hp": S.get("vida_bloco", 320.0), "t": S.get("duracao", 6.0),
+			"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
+			"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
 			"atlas_pilar": true, "dono_time": m.team})
 		g.fx.ring(wx, wy + 12.0, 34.0, COL, 0.45, 5.0)
 		g.fx.burst(wx, wy, COL, 10, 160.0, 0.45, 3.5, -220.0)
@@ -124,7 +125,7 @@ static func r_firmamento(g, m) -> void:
 		"delay": S.get("canalizacao", 0.9), "dur": S.get("duracao", 1.8), "tick": S.get("tick", 0.45),
 		"dmg": S.get("dano", 35.0), "pull": S.get("puxao", 420.0), "slow": S.get("lentidao", 1.0),
 		"end_dmg": S.get("dano_final", 260.0), "end_stun": S.get("atordoa_final", 1.1),
-		"col": CEU, "fx": "zone", "snd": "blackhole"})
+		"col": CEU, "fx": "zone", "snd": "blackhole", "firmamento": true})
 	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 210.0), CIANO, 0.9, 6.0)
 	g.fx.banner("QUEDA DO FIRMAMENTO!", CIANO, 30, 1.6, 300.0)
 	g.sfx.play("ultcast")

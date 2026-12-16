@@ -153,16 +153,46 @@ static func rodar(sim) -> Array:
 		falha.call("E deveria levantar 3 pilares, levantou %d" % sim.walls.size())
 	elif float(sim.walls[0].get("hp", 0.0)) <= 0.0:
 		falha.call("pilar sem vida própria (não é destrutível)")
+	elif not sim.walls[0].get("atlas_pilar", false) or float(sim.walls[0].get("t_total", 0.0)) <= 0.0:
+		falha.call("pilar sem marca de rocha do Atlas ou sem tempo total para a subida")
 
-	# Shift marcha empurrando: área de dano com empurrão forte
-	sim.areas.clear()
+	# Shift corrida gradual: acelera, vira mal e bate com knockup e stun
+	sim.walls.clear()
+	atlas.x = 1000.0
+	atlas.y = 1000.0
+	atlas.lock = 0.0
+	atlas.dash = 0.0
+	atlas.mx = 1.0
+	atlas.my = 0.0
+	foe.x = 1500.0
+	foe.y = 1000.0
+	foe.hp = foe.maxhp
+	foe.stun = 0.0
+	foe.jump = 0.0
 	sim.SK["atlas"].shift(sim, atlas, 0.0)
-	var achou_empurrao := false
-	for a in sim.areas:
-		if float(a.get("kb", 0.0)) >= 400.0:
-			achou_empurrao = true
-	if not achou_empurrao:
-		falha.call("Shift Marcha sem empurrão forte")
+	var v_saida: float = Vector2(atlas.dvx, atlas.dvy).length()
+	_passo(sim, 0.8)
+	var v_meio: float = Vector2(atlas.dvx, atlas.dvy).length()
+	if v_meio <= v_saida + 150.0:
+		falha.call("Shift corrida nao acelerou (%.0f -> %.0f)" % [v_saida, v_meio])
+	# virar para tras embalado: em 0,3 s nao pode dar meia-volta
+	atlas.mx = -1.0
+	_passo(sim, 0.3)
+	if atlas.dvx < 0.0:
+		falha.call("Shift corrida virou facil demais embalado")
+	atlas.mx = 1.0
+	# poe o inimigo na frente: bate, joga para cima e atordoa
+	foe.x = atlas.x + 90.0
+	foe.y = atlas.y
+	var hp_antes: float = foe.hp
+	_passo(sim, 0.4)
+	if atlas.atlas_corrida_t >= 0.0:
+		falha.call("Shift corrida nao encerrou no impacto")
+	if foe.hp >= hp_antes:
+		falha.call("impacto da corrida sem dano")
+	if foe.stun <= 0.0 and foe.jump <= 0.0:
+		falha.call("impacto da corrida sem knockup/stun")
+	atlas.mx = 0.0
 
 	# ult atrai e colapsa com dano final e atordoamento
 	sim.areas.clear()
@@ -177,10 +207,10 @@ static func rodar(sim) -> Array:
 	atlas.pr = false
 	var achou_ult := false
 	for a in sim.areas:
-		if float(a.get("pull", 0.0)) > 0.0 and float(a.get("end_dmg", 0.0)) > 0.0 and float(a.get("end_stun", 0.0)) > 0.0:
+		if float(a.get("pull", 0.0)) > 0.0 and float(a.get("end_dmg", 0.0)) > 0.0 and float(a.get("end_stun", 0.0)) > 0.0 and a.get("firmamento", false):
 			achou_ult = true
 	if not achou_ult:
-		falha.call("ult sem atração, dano final e atordoamento")
+		falha.call("ult sem atração, dano final, atordoamento ou marca do meteoro de céu")
 
 	sim.state = estado_antes
 	sim.mode = mode_antes

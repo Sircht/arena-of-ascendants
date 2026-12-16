@@ -63,6 +63,9 @@ var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var gelo_pool: Array = []
+var pilar_pool: Array = []   # pilares de rocha do Atlas (E), forma das rochas da borda
+var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
+var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var _tex := {}
 # heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
 var herois_3d := not ("--sprites" in OS.get_cmdline_user_args())
@@ -1174,10 +1177,237 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	anel.visible = m.hp > 0.0
 
 
-# muralhas de gelo do Thalion viram blocos 3D
+# muralhas de gelo do Thalion viram blocos 3D; pilares do Atlas viram a rocha
+# facetada da borda do mapa (mesma forma de mapa_modular._fragmento), esticada
+# para cima e pintada na pedra cinza dele, com veio ciano. Numeros e cores em
+# data/atlas_3d.json (pilares e cores).
+func _cfg_pilar() -> Dictionary:
+	if _pilar_cfg.is_empty():
+		var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas_3d.json"))
+		if dados is Dictionary:
+			_pilar_cfg = dados
+	return _pilar_cfg
+
+
+# Fragmento hexagonal afunilado igual ao das rochas do contorno do mapa.
+func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float,
+		altura: float, ponta: float, base: Color, topo: Color) -> void:
+	var pico := origem + Vector3.UP * altura
+	var anterior: Array[Vector3] = []
+	for i in range(7):
+		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
+		var atual: Array[Vector3] = [
+			origem + lado, origem.lerp(pico, 0.68) + lado * 0.80, pico + lado * minf(ponta, 0.5)]
+		if i > 0:
+			for j in range(2):
+				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
+				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
+					st.add_vertex(v)
+			st.set_color(topo)
+			for v in [pico, atual[2], anterior[2]]:
+				st.add_vertex(v)
+		anterior = atual
+
+
+func _criar_pilar_atlas() -> Node3D:
+	var cfg: Dictionary = _cfg_pilar()
+	var pil: Dictionary = cfg.get("pilares", {})
+	var cores: Dictionary = cfg.get("cores", {})
+	var altura := float(pil.get("altura_m", 2.7))
+	var raio := float(pil.get("raio_m", 0.92))
+	var camadas := int(pil.get("camadas", 3))
+	var basalto := Color(str(cores.get("basalto", "3E4257")))
+	var pedra := Color(str(cores.get("pedra", "8F93A6")))
+	var clara := Color(str(cores.get("pedra_clara", "B4B7C4")))
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_smooth_group(-1)
+	# bloco principal em camadas empilhadas giradas, igual a pedra do deserto
+	# da borda (mapa_modular._pedra_bioma), na pedra cinza do Atlas
+	var tons := [basalto, pedra, clara.darkened(0.12)]
+	for camada in range(camadas):
+		var fracao := 1.0 - camada * 0.24
+		var tom: Color = tons[min(camada, tons.size() - 1)]
+		_fragmento_pilar(st, Vector3(0, altura * camada * 0.30, 0),
+			Vector3.RIGHT.rotated(Vector3.UP, camada * 0.5),
+			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom)
+	# blocos menores encostados, igual ao agrupamento de _rochas_costa
+	for dados in [[0.7, 0.78, 0.52, 0.58], [2.5, 0.72, 0.44, 0.46], [4.4, 0.80, 0.48, 0.38]]:
+		var ang := float(dados[0])
+		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * float(dados[1]),
+			Vector3.RIGHT.rotated(Vector3.UP, ang),
+			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra)
+	# lascas baixas quebrando a linha do piso, igual a borda
+	for i in range(5):
+		var ang := i * 1.256 + 0.4
+		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * 0.95,
+			Vector3.RIGHT.rotated(Vector3.UP, ang),
+			0.24, altura * 0.16, 0.7, basalto.darkened(0.15), pedra)
+	st.generate_normals()
+	var no := Node3D.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = st.commit()
+	# mesmo material das falésias da borda: laje_pintada triplanar + cor de vertice
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
+	mat.albedo_color = Color(0.83, 0.84, 0.91)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3(0.085, 0.085, 0.085)
+	mat.vertex_color_use_as_albedo = true
+	mat.roughness = 0.88
+	mi.material_override = mat
+	no.add_child(mi)
+	# veio ciano em zigzag na face, igual ao veio de lava da borda
+	var vst := SurfaceTool.new()
+	vst.begin(Mesh.PRIMITIVE_TRIANGLES)
+	vst.set_smooth_group(-1)
+	var ciano := Color(str(cores.get("ciano", "35E9F5")))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 6127
+	for v in range(3):
+		var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
+		for seg in range(3):
+			var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
+			var larg := 0.035
+			vst.set_color(ciano)
+			for vert in [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]:
+				vst.add_vertex(vert)
+			atual = prox
+	vst.generate_normals()
+	var veio := MeshInstance3D.new()
+	veio.mesh = vst.commit()
+	var vmat := StandardMaterial3D.new()
+	vmat.vertex_color_use_as_albedo = true
+	vmat.emission_enabled = true
+	vmat.emission = ciano
+	vmat.emission_energy_multiplier = 0.7
+	veio.material_override = vmat
+	no.add_child(veio)
+	add_child(no)
+	return no
+
+
+# Meteoro da Queda do Firmamento: esfera de pedra com textura de ceu no shader
+# (shaders/firmamento_ceu.gdshader: estrelas, sol dourado, nebulosa), anel
+# dourado de orbita e poeira estelar em particulas. Numeros em
+# data/atlas_3d.json (firmamento e cores). So desenho, a regra mora na area.
+func _criar_firmamento() -> Node3D:
+	var cfg: Dictionary = _cfg_pilar()
+	var fir: Dictionary = cfg.get("firmamento", {})
+	var cores: Dictionary = cfg.get("cores", {})
+	var raio := float(fir.get("raio_m", 1.15))
+	var no := Node3D.new()
+	var pedra := MeshInstance3D.new()
+	var esfera := SphereMesh.new()
+	esfera.radius = raio
+	esfera.height = raio * 2.0
+	esfera.radial_segments = 28
+	esfera.rings = 16
+	pedra.mesh = esfera
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/firmamento_ceu.gdshader")
+	mat.set_shader_parameter("ceu_claro", Color(str(cores.get("ceu_claro", "3E8CFF"))))
+	mat.set_shader_parameter("ciano", Color(str(cores.get("ciano", "35E9F5"))))
+	mat.set_shader_parameter("sol", Color(str(cores.get("dourado_claro", "FFC24A"))))
+	pedra.material_override = mat
+	pedra.name = "MeteoroCeu"
+	no.add_child(pedra)
+	var anel := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = float(fir.get("anel_raio_m", 1.55)) - 0.07
+	torus.outer_radius = float(fir.get("anel_raio_m", 1.55)) + 0.07
+	torus.rings = 40
+	torus.ring_segments = 8
+	anel.mesh = torus
+	var amat := StandardMaterial3D.new()
+	amat.albedo_color = Color(str(cores.get("dourado", "D99416")))
+	amat.emission_enabled = true
+	amat.emission = Color(str(cores.get("dourado_claro", "FFC24A")))
+	amat.emission_energy_multiplier = 0.8
+	anel.material_override = amat
+	anel.rotation.x = deg_to_rad(72.0)
+	anel.name = "AnelOrbita"
+	no.add_child(anel)
+	# poeira estelar: particulas douradas e ciano ficando no rastro da queda
+	var poeira := GPUParticles3D.new()
+	poeira.amount = int(fir.get("poeira_quantidade", 110))
+	poeira.lifetime = 1.1
+	poeira.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = raio * 0.9
+	pm.direction = Vector3(0, 1, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.4
+	pm.initial_velocity_max = 1.6
+	pm.gravity = Vector3(0, 0.7, 0)
+	pm.scale_min = 0.5
+	pm.scale_max = 1.4
+	pm.color = Color(1.0, 0.85, 0.45, 0.9)
+	poeira.process_material = pm
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.09, 0.09)
+	var qmat := StandardMaterial3D.new()
+	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.albedo_color = Color(1.0, 0.88, 0.55)
+	qmat.emission_enabled = true
+	qmat.emission = Color(1.0, 0.8, 0.4)
+	qmat.emission_energy_multiplier = 1.6
+	quad.material = qmat
+	poeira.draw_pass_1 = quad
+	poeira.name = "PoeiraEstelar"
+	no.add_child(poeira)
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(0.55, 0.75, 1.0)
+	luz.light_energy = 1.6
+	luz.omni_range = 9.0
+	no.add_child(luz)
+	add_child(no)
+	return no
+
+
+func _sincronizar_firmamento() -> void:
+	var ults: Array = []
+	for area in sim.areas:
+		if area.get("firmamento", false) and not area.get("dead", false):
+			ults.append(area)
+	while firmamento_pool.size() < ults.size():
+		firmamento_pool.append(_criar_firmamento())
+	var fir: Dictionary = _cfg_pilar().get("firmamento", {})
+	var altura_queda := float(fir.get("altura_queda_m", 8.5))
+	for i in range(firmamento_pool.size()):
+		var no: Node3D = firmamento_pool[i]
+		no.visible = i < ults.size()
+		if not no.visible:
+			continue
+		var area: Dictionary = ults[i]
+		var total := maxf(0.1, float(area.get("delay", 0.9)) + float(area.get("dur", 1.8)))
+		var k := clampf(float(area.get("t", 0.0)) / total, 0.0, 1.0)
+		var queda := k * k   # acelera caindo, impacto no fim da area
+		var centro := _mundo(float(area["x"]), float(area["y"]))
+		no.position = centro + Vector3(2.6 * (1.0 - queda), lerpf(altura_queda, 1.0, queda), -2.0 * (1.0 - queda))
+		no.rotation.y = k * 5.0
+		var escala := lerpf(0.72, 1.18, queda)
+		no.scale = Vector3.ONE * escala
+		var pedra: MeshInstance3D = no.get_node("MeteoroCeu")
+		(pedra.material_override as ShaderMaterial).set_shader_parameter("tempo", float(area.get("t", 0.0)))
+		var anel: MeshInstance3D = no.get_node("AnelOrbita")
+		anel.rotation.z = k * 7.0
+
+
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
-	while gelo_pool.size() < paredes.size():
+	var gelos: Array = []
+	var pilares: Array = []
+	for parede in paredes:
+		if parede.get("atlas_pilar", false):
+			pilares.append(parede)
+		else:
+			gelos.append(parede)
+	while gelo_pool.size() < gelos.size():
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(1.1, 1.7, 1.1)
@@ -1193,9 +1423,31 @@ func _sincronizar_gelo() -> void:
 		gelo_pool.append(mi)
 	for i in range(gelo_pool.size()):
 		var mi: MeshInstance3D = gelo_pool[i]
-		mi.visible = i < paredes.size()
+		mi.visible = i < gelos.size()
 		if mi.visible:
-			mi.position = _mundo(float(paredes[i]["x"]), float(paredes[i]["y"])) + Vector3(0, 0.85, 0)
+			mi.position = _mundo(float(gelos[i]["x"]), float(gelos[i]["y"])) + Vector3(0, 0.85, 0)
+	while pilar_pool.size() < pilares.size():
+		pilar_pool.append(_criar_pilar_atlas())
+	var pil: Dictionary = _cfg_pilar().get("pilares", {})
+	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
+	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
+	for i in range(pilar_pool.size()):
+		var no: Node3D = pilar_pool[i]
+		no.visible = i < pilares.size()
+		if not no.visible:
+			continue
+		var parede: Dictionary = pilares[i]
+		var t := float(parede.get("t", 0.0))
+		var total := maxf(0.1, float(parede.get("t_total", t)))
+		var nasceu := clampf((total - t) / subida, 0.0, 1.0)
+		var some := clampf(t / descida, 0.0, 1.0)
+		var k := minf(nasceu, some)
+		k = 1.0 - pow(1.0 - k, 3.0)   # sobe rapido e assenta
+		no.position = _mundo(float(parede["x"]), float(parede["y"]))
+		no.rotation.y = fmod(absf(float(parede["x"]) * 0.37 + float(parede["y"]) * 0.61), TAU)
+		var vida := clampf(float(parede.get("hp", 1.0)) / maxf(1.0, float(parede.get("hp_max", parede.get("hp", 1.0)))), 0.35, 1.0)
+		no.scale = Vector3(1.0, maxf(0.02, k * (0.55 + 0.45 * vida)), 1.0)
+	_sincronizar_firmamento()
 
 
 ## O que o hub mostra depois da partida (títulos novos, nível, missões, ouro): a cena 3D
@@ -1253,6 +1505,10 @@ func _process(dt: float) -> void:
 			holo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
+		for pilar in pilar_pool:
+			pilar.visible = false
+		for meteoro in firmamento_pool:
+			meteoro.visible = false
 		if buffs3d != null:
 			buffs3d.visible = false
 		if meteoro3d != null:
