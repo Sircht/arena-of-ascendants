@@ -260,7 +260,7 @@
         "desc": "Cone com atraso que atordoa. Super armor durante o golpe.",
         "recarga": 5.5,
         "dano": 180.0,
-        "raio": 198.0,
+        "raio": 199,
         "arco": 130.0,
         "atraso": 0.4,
         "atordoa": 1.0,
@@ -717,12 +717,12 @@
     "papel": "Assassino",
     "dificuldade": 3.0,
     "frase": "Entra pelas costas, mata em 3 segundos e some.",
-    "vida": 1000.0,
+    "vida": 950,
     "velocidade": 158,
     "forca": 105.0,
     "poder_magico": 40.0,
-    "defesa_fisica": 36.0,
-    "resistencia_magica": 36.0,
+    "defesa_fisica": 43,
+    "resistencia_magica": 43,
     "penetracao_fisica": 12.0,
     "penetracao_magica": 0.0,
     "penetracao_fisica_pct": 0.1,
@@ -738,8 +738,8 @@
         "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
         "recarga": 0.2,
         "recarga_final": 0.34,
-        "dano": 80.0,
-        "dano_final": 120.0,
+        "dano": 52,
+        "dano_final": 78,
         "raio": 54.0,
         "raio_final": 52.0,
         "arco": 120.0,
@@ -748,7 +748,7 @@
         "dano_costas": 1.5,
         "sombra_max": 3.0,
         "sombra_dur": 4.0,
-        "dano_sombra": 150.0
+        "dano_sombra": 98
       },
       "q": {
         "nome": "Corte em X",
@@ -759,7 +759,7 @@
         "indicador": "cone",
         "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento.",
         "recarga": 6.0,
-        "dano": 140.0,
+        "dano": 91,
         "raio": 56.0,
         "arco": 120.0,
         "lentidao": 1.0
@@ -784,7 +784,7 @@
         "alcance": 144.0,
         "raio": 72.0,
         "atraso": 1.0,
-        "dano": 220.0,
+        "dano": 143,
         "executa": 0.25
       },
       "s": {
@@ -792,9 +792,9 @@
         "indicador": "dash",
         "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
         "recarga": 8.0,
-        "distancia": 120.0,
+        "distancia": 60,
         "alcance": 192.0,
-        "invis_duracao": 1.5
+        "invis_duracao": 2.4
       }
     }
   },
@@ -1039,7 +1039,7 @@
         "recarga": 55.0,
         "alcance": 150.0,
         "raio": 140.0,
-        "canalizacao": 0.9,
+        "canalizacao": 0,
         "duracao": 0.5,
         "tick": 0.5,
         "dano": 0.0,
@@ -1057,7 +1057,7 @@
         "controle_mouse": true,
         "velocidade_inicial": 250.0,
         "velocidade_maxima": 500.0,
-        "duracao": 3.2,
+        "duracao": 2,
         "tempo_aceleracao": 2.0,
         "giro_inicial_graus": 150.0,
         "giro_final_graus": 45.0,
@@ -1067,7 +1067,7 @@
         "raio_impacto": 118.0,
         "atordoa": 0.45,
         "atordoa_maximo": 1.25,
-        "empurrao": 520.0,
+        "empurrao": 700,
         "reboque_distancia_frente": 52.0,
         "reboque_distancia_maxima": 650.0,
         "reboque_dano_parede_extra": 90.0,
