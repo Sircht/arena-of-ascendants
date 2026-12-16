@@ -138,6 +138,9 @@ static func rodar(sim) -> Array:
 	lyra.mira_f = 0.0
 	lyra.cd["q"] = 0.0
 	sim.proj.clear()
+	# avanca o tempo: a Q da trava acima saiu neste mesmo instante e a trava
+	# de projetil unico barraria um segundo disparo no mesmo gtime
+	sim.gtime += STEP
 	sim.SK["arc"].q_pierce(sim, lyra)
 	if sim.proj.is_empty() or not sim.proj[0].get("marca_lyra", false):
 		falha.call("Q nao saiu como marcadora")

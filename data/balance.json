@@ -1070,7 +1070,11 @@
         "raio_impacto": 118.0,
         "atordoa": 0.45,
         "atordoa_maximo": 1.25,
-        "empurrao": 520.0
+        "empurrao": 520.0,
+        "reboque_distancia_frente": 52,
+        "reboque_distancia_maxima": 650,
+        "reboque_dano_parede_extra": 90,
+        "reboque_atordoa_parede_extra": 0.5
       }
     }
   }
