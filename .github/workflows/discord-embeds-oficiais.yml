@@ -1,0 +1,52 @@
+name: Discord — embeds oficiais
+
+# Envia os embeds oficiais (regras, boas-vindas, anúncios, patch-notes,
+# escolher-caminho e faq) por webhook. Rode manualmente em Actions >
+# "Discord — embeds oficiais" > Run workflow, escolhendo o canal ou "todos".
+#
+# Secrets necessários (Settings > Secrets and variables > Actions):
+#   DISCORD_WEBHOOK_REGRAS            URL do webhook de #📜-regras
+#   DISCORD_WEBHOOK_BOAS_VINDAS       URL do webhook de #👋-boas-vindas
+#   DISCORD_WEBHOOK_ANUNCIOS          URL do webhook de #📢-anuncios
+#   DISCORD_WEBHOOK_URL               URL do webhook de #🔄-patch-notes (já existe)
+#   DISCORD_WEBHOOK_ESCOLHER_CAMINHO  URL do webhook de #🧭-escolher-caminho
+#   DISCORD_WEBHOOK_FAQ               URL do webhook de #❓-faq
+#
+# Para pegar cada URL: no Discord, abra o canal > Editar canal > Integrações >
+# webhook "Arena of Ascendants" > Copiar URL do webhook, e cole no secret.
+# Nunca cole URL de webhook em chat, issue ou código.
+
+on:
+  workflow_dispatch:
+    inputs:
+      canal:
+        description: "Canal que recebe o embed oficial"
+        required: true
+        default: todos
+        type: choice
+        options:
+          - todos
+          - regras
+          - boas-vindas
+          - anuncios
+          - patch-notes
+          - escolher-caminho
+          - faq
+
+permissions:
+  contents: read
+
+jobs:
+  enviar-embeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Enviar embeds oficiais por webhook
+        env:
+          DISCORD_WEBHOOK_REGRAS: ${{ secrets.DISCORD_WEBHOOK_REGRAS }}
+          DISCORD_WEBHOOK_BOAS_VINDAS: ${{ secrets.DISCORD_WEBHOOK_BOAS_VINDAS }}
+          DISCORD_WEBHOOK_ANUNCIOS: ${{ secrets.DISCORD_WEBHOOK_ANUNCIOS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          DISCORD_WEBHOOK_ESCOLHER_CAMINHO: ${{ secrets.DISCORD_WEBHOOK_ESCOLHER_CAMINHO }}
+          DISCORD_WEBHOOK_FAQ: ${{ secrets.DISCORD_WEBHOOK_FAQ }}
+        run: python3 ferramentas/discord_embeds_oficiais.py "${{ inputs.canal }}"
