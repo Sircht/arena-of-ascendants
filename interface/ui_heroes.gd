@@ -41,6 +41,36 @@ const SUBABAS := [["geral", "VISÃO GERAL"], ["skills", "SKILLS"], ["lore", "LOR
 static var aba_interna := "geral"
 static var forma_aion := 0   # 0 Tecelao de longe, 1 Ponteiro de perto
 static var _lore_canon := {}
+static var _faccoes := {}
+static var _emblema_tex := {}
+# facção do herói vem de data/faccoes.json: nome, cidade, lema e emblema trocáveis sem código
+static func faccoes_data() -> Dictionary:
+	if _faccoes.is_empty() and FileAccess.file_exists("res://data/faccoes.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/faccoes.json"))
+		if d is Dictionary:
+			_faccoes = d
+	return _faccoes
+static func faccao_de(cls: String) -> Dictionary:
+	var d := faccoes_data()
+	var fid := str(d.get("herois", {}).get(cls, ""))
+	if fid == "":
+		return {}
+	return d.get("faccoes", {}).get(fid, {})
+static func desenha_emblema(g, cls: String, centro: Vector2, tamanho: float) -> bool:
+	var fac := faccao_de(cls)
+	var caminho := str(fac.get("emblema", ""))
+	if caminho == "" or not ResourceLoader.exists(caminho):
+		return false
+	if not _emblema_tex.has(caminho):
+		_emblema_tex[caminho] = load(caminho)
+	var tex: Texture2D = _emblema_tex[caminho]
+	if tex == null:
+		return false
+	var sz := tex.get_size()
+	var esc := tamanho / maxf(sz.x, sz.y)
+	var dim := sz * esc
+	g.draw_texture_rect(tex, Rect2(centro - dim * 0.5, dim), false)
+	return true
 static func lore_canon(cls: String) -> Dictionary:
 	if _lore_canon.is_empty() and FileAccess.file_exists("res://data/personagens_lore.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/personagens_lore.json"))
@@ -485,14 +515,26 @@ static func draw_info(g, cls: String, col: Color, data: Dictionary, mp: Vector2)
 static func draw_geral(g, cls: String, col: Color, data: Dictionary, f) -> void:
 	var canon := lore_canon(cls)
 	UI.section(g, "VISÃO GERAL", Vector2(590, 156), 13, 320.0)
+	# emblema da facção ao lado da terra, cidade e lema, tudo de data/faccoes.json
+	var fac := faccao_de(cls)
+	var tam := float(faccoes_data().get("layout", {}).get("emblema_tamanho_px", 72))
+	var tem_emblema := desenha_emblema(g, cls, Vector2(590 + tam * 0.5, 166 + tam * 0.5), tam)
+	var tx := 590.0 + (tam + 10.0 if tem_emblema else 0.0)
+	var tw := 334.0 - (tx - 590.0)
 	if str(canon.get("terra", "")) != "":
-		UI.text(g, str(canon["terra"]), Vector2(590, 178), 12, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 330.0, true)
-	g.draw_multiline_string(f, Vector2(590, 198), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12, 4, Color(0.90, 0.91, 0.97))
-	UI.section(g, "ATRIBUTOS", Vector2(590, 292), 13, 320.0)
+		UI.text(g, str(canon["terra"]), Vector2(tx, 184), 13, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, tw, true)
+	if not fac.is_empty():
+		UI.text(g, str(fac.get("nome", "")), Vector2(tx, 204), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, tw, true)
+		UI.text(g, str(fac.get("cidade", "")), Vector2(tx, 220), 10, Color(0.78, 0.80, 0.92), HORIZONTAL_ALIGNMENT_LEFT, tw)
+		g.draw_multiline_string(f, Vector2(tx, 236), "“%s”" % str(fac.get("lema", "")), HORIZONTAL_ALIGNMENT_LEFT, tw, 10, 2, Color(0.72, 0.74, 0.88))
+	else:
+		UI.text(g, "Sem facção", Vector2(tx, 204), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, tw, true)
+	g.draw_multiline_string(f, Vector2(590, 262), UI.IDIOMA.t(str(data.get("frase", ""))), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 12, 3, Color(0.90, 0.91, 0.97))
+	UI.section(g, "ATRIBUTOS", Vector2(590, 318), 13, 320.0)
 	var sv := UIS.stat_values(g, cls)
 	var raw := ["%d" % int(data.get("vida", g.CLS[cls]["hp"])), "%d" % int(data.get("forca", 0)), "%d" % int(data.get("poder_magico", 0)), "%d/%d" % [int(data.get("defesa_fisica", 0)), int(data.get("resistencia_magica", 0))]]
 	for i in range(sv.size()):
-		var yy := 306.0 + i * 22.0
+		var yy := 332.0 + i * 22.0
 		UI.simbolo(g, str(sv[i][2]), Vector2(598, yy + 6), 14.0)
 		UI.text(g, sv[i][0], Vector2(610, yy + 10), 9, Color(0.8, 0.82, 0.92))
 		var bar := Rect2(668, yy + 2, 200, 9)
@@ -500,9 +542,9 @@ static func draw_geral(g, cls: String, col: Color, data: Dictionary, f) -> void:
 		g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(sv[i][1]), bar.size.y)), col.lightened(0.15))
 		UI.text(g, raw[i], Vector2(874, yy + 10), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 50.0)
 	var dif := int(data.get("dificuldade", 1))
-	UI.text(g, "DIFICULDADE", Vector2(592, 412), 9, Color(0.8, 0.82, 0.92))
+	UI.text(g, "DIFICULDADE", Vector2(592, 438), 9, Color(0.8, 0.82, 0.92))
 	for k in range(3):
-		var c := Vector2(676 + k * 16, 408)
+		var c := Vector2(676 + k * 16, 434)
 		var star := PackedVector2Array()
 		for j in range(10):
 			var rr := 6.0 if j % 2 == 0 else 2.6
@@ -510,16 +552,21 @@ static func draw_geral(g, cls: String, col: Color, data: Dictionary, f) -> void:
 			star.append(c + Vector2(cos(an), sin(an)) * rr)
 		g.draw_colored_polygon(star, GOLD if k < dif else Color(0.25, 0.27, 0.35))
 	if cls == "aion":
-		UI.text(g, "Tecla C troca a forma e o kit. Veja os dois em Skills.", Vector2(590, 452), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 334.0)
+		UI.text(g, "Tecla C troca a forma e o kit. Veja os dois em Skills.", Vector2(590, 470), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 334.0)
 	UI.text(g, "Skills com fórmulas na aba Skills. História na aba Lore.", Vector2(590, 540), 10, Color(0.72, 0.74, 0.86), HORIZONTAL_ALIGNMENT_LEFT, 334.0)
 
 
 static func draw_lore(g, cls: String, col: Color, data: Dictionary) -> void:
 	var canon := lore_canon(cls)
 	UI.section(g, "LORE", Vector2(590, 156), 13, 320.0)
+	var fac := faccao_de(cls)
+	var tam_lore := float(faccoes_data().get("layout", {}).get("emblema_lore_px", 52))
+	desenha_emblema(g, cls, Vector2(924 - tam_lore * 0.5, 150 + tam_lore * 0.5), tam_lore)
 	if str(canon.get("terra", "")) != "":
-		UI.text(g, str(canon["terra"]), Vector2(590, 180), 13, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 330.0, true)
-	var y := 206.0
+		UI.text(g, str(canon["terra"]), Vector2(590, 180), 13, col.lightened(0.35), HORIZONTAL_ALIGNMENT_LEFT, 262.0, true)
+	if not fac.is_empty():
+		UI.text(g, str(fac.get("nome", "")), Vector2(590, 198), 11, GOLD, HORIZONTAL_ALIGNMENT_LEFT, 262.0, true)
+	var y := 222.0
 	if str(canon.get("resumo", "")) != "":
 		g.draw_multiline_string(UI.body_font(), Vector2(590, y), str(canon["resumo"]), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 13, 8, Color(0.92, 0.90, 0.96))
 		y += UI.body_font().get_multiline_string_size(str(canon["resumo"]), HORIZONTAL_ALIGNMENT_LEFT, 334.0, 13).y + 18.0

@@ -1,0 +1,55 @@
+{
+ "explicacao": "Facções do Cânone na página de heróis. Trocar nome, cidade, lema, emblema ou a facção de um herói aqui muda a tela sem código. Emblema é PNG transparente separado, sem texto grudado. Aion e Atlas não têm facção no Cânone, por isso a facção deles fica vazia e a tela mostra a terra sem emblema.",
+ "layout": {
+  "emblema_tamanho_px": 72,
+  "emblema_lore_px": 52
+ },
+ "faccoes": {
+  "legiao_sol_imperial": {
+   "nome": "Legião do Sol Imperial",
+   "cidade": "Asterion, fortalezas orientais",
+   "lema": "O poder existe para sustentar a ordem.",
+   "emblema": "res://assets/ui/faccoes/legiao_sol_imperial.png"
+  },
+  "irmandade_horizonte_vivo": {
+   "nome": "Irmandade do Horizonte Vivo",
+   "cidade": "Arquipélago de Serynth e Vaelora",
+   "lema": "Nenhum céu pertence a um único povo.",
+   "emblema": "res://assets/ui/faccoes/irmandade_horizonte_vivo.png"
+  },
+  "conclave_veu_cristal": {
+   "nome": "Conclave do Véu de Cristal",
+   "cidade": "Nivareth, o Reino Imóvel",
+   "lema": "Aquilo que se esquece está condenado a repetir-se.",
+   "emblema": "res://assets/ui/faccoes/conclave_veu_cristal.png"
+  },
+  "pacto_forja_ancestral": {
+   "nome": "Pacto da Forja Ancestral",
+   "cidade": "Coroa Ígnea",
+   "lema": "Só permanece aquilo que suporta o peso.",
+   "emblema": "res://assets/ui/faccoes/pacto_forja_ancestral.png"
+  },
+  "laminas_intersticio": {
+   "nome": "Lâminas do Interstício",
+   "cidade": "Terraços Inferiores de Asterion",
+   "lema": "Sem território, sem senhor.",
+   "emblema": "res://assets/ui/faccoes/laminas_intersticio.png"
+  },
+  "ordem_eclipse_velado": {
+   "nome": "Ordem do Eclipse Velado",
+   "cidade": "Nocthar, as Margens do Eclipse",
+   "lema": "Toda verdade proibida revela um senhor que a teme.",
+   "emblema": "res://assets/ui/faccoes/ordem_eclipse_velado.png"
+  }
+ },
+ "herois": {
+  "war": "legiao_sol_imperial",
+  "arc": "irmandade_horizonte_vivo",
+  "mag": "conclave_veu_cristal",
+  "brom": "pacto_forja_ancestral",
+  "ves": "laminas_intersticio",
+  "dk": "ordem_eclipse_velado",
+  "aion": "",
+  "atlas": ""
+ }
+}
