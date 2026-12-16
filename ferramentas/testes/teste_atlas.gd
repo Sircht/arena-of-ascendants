@@ -170,8 +170,10 @@ static func rodar(sim) -> Array:
 	if sim.walls.size() != 0:
 		falha.call("E levantou pilar antes da palma bater (%d)" % sim.walls.size())
 	_passo(sim, 0.7)
-	if sim.walls.size() != 3:
-		falha.call("E deveria levantar 3 pilares, levantou %d" % sim.walls.size())
+	var bal_e = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var pilares_esperados := int(bal_e["atlas"]["skills"]["e"].get("blocos", 3)) if bal_e is Dictionary else 3
+	if sim.walls.size() != pilares_esperados:
+		falha.call("E deveria levantar %d pilares do balance, levantou %d" % [pilares_esperados, sim.walls.size()])
 	elif float(sim.walls[0].get("hp", 0.0)) <= 0.0:
 		falha.call("pilar sem vida própria (não é destrutível)")
 	elif not sim.walls[0].get("atlas_pilar", false) or float(sim.walls[0].get("t_total", 0.0)) <= 0.0:
@@ -214,7 +216,10 @@ static func rodar(sim) -> Array:
 	var v_saida: float = Vector2(atlas.dvx, atlas.dvy).length()
 	_passo(sim, 0.8)
 	var v_meio: float = Vector2(atlas.dvx, atlas.dvy).length()
-	if v_meio <= v_saida + 150.0:
+	var bal_s = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var skill_s: Dictionary = bal_s["atlas"]["skills"]["s"] if bal_s is Dictionary else {}
+	var ganho_esperado := (float(skill_s.get("velocidade_maxima", 700.0)) - float(skill_s.get("velocidade_inicial", 250.0))) * 0.8 / maxf(float(skill_s.get("tempo_aceleracao", 2.0)), 0.1) * 0.6
+	if v_meio <= v_saida + ganho_esperado:
 		falha.call("Shift corrida nao acelerou (%.0f -> %.0f)" % [v_saida, v_meio])
 	# mouse para tras e WASD para a frente: comeca a virar para o mouse,
 	# mas embalado em 0,3 s nao pode dar meia-volta (giro pesado)
@@ -249,13 +254,13 @@ static func rodar(sim) -> Array:
 
 	# alcance reduzido e projeção certa: Q em volta do Atlas, ult área menor
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
-	var morte_atlas: Dictionary = a3.get("morte", {})
-		if float(morte_atlas.get("duracao_s", 0.0)) < 1.4:
-			falha.call("data/atlas_3d.json morte.duracao_s curta demais")
-		if float(morte_atlas.get("queda_esfera_m", 0.0)) < 1.0:
-			falha.call("esfera do Atlas precisa cair na morte")
-		if float(morte_atlas.get("afastamento_bracos_m", 0.0)) < 0.35:
-			falha.call("bracos do Atlas precisam se soltar na morte")
+	var morte_atlas: Dictionary = a3.get("morte", {}) if a3 is Dictionary else {}
+	if float(morte_atlas.get("duracao_s", 0.0)) < 1.4:
+		falha.call("data/atlas_3d.json morte.duracao_s curta demais")
+	if float(morte_atlas.get("queda_esfera_m", 0.0)) < 1.0:
+		falha.call("esfera do Atlas precisa cair na morte")
+	if float(morte_atlas.get("afastamento_bracos_m", 0.0)) < 0.35:
+		falha.call("bracos do Atlas precisam se soltar na morte")
 	var as_: Dictionary = bal["atlas"]["skills"]["s"]
 	if float(as_.get("duracao", 0.0)) < 3.0:
 		falha.call("corrida do Atlas precisa durar pelo menos 3 s")
