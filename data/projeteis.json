@@ -1,1 +1,29 @@
-{"_LEIA":"Projéteis: origem na mão/arma, direção para o ponto da mira e esfera de energia. Trocar número aqui muda sem código.","colisao_passo_maximo_px":7.0,"esfera":{"brilho_raio":0.2,"corpo_raio":1.0,"glow_alpha":0.16,"glow_raio":2.15,"halo_alpha":0.3,"halo_raio":1.55,"nucleo_raio":0.46,"particula_raio_px":3.2,"particulas_por_segundo":90.0,"pulso":0.08,"rastro_comprimento_px":54.0,"rastro_passos":7},"mira_diferenca_maxima_graus":35.0,"mira_distancia_minima_px":24.0,"origem_frente_px":24.0,"origem_lado_por_classe":{"aion":8.0,"arc":-7.0,"dk":9.0,"mag":10.0,"ves":7.0},"origem_lado_px":9.0,"rede_previsao_maxima_s":0.12}
+{
+  "_LEIA": "Projétil único com arte por herói, contorno por equipe e erosão; números visuais em px da simulação (24 px = 1 m).",
+  "colisao_passo_maximo_px": 7.0,
+  "mira_diferenca_maxima_graus": 35.0,
+  "mira_distancia_minima_px": 24.0,
+  "origem_frente_px": 24.0,
+  "origem_lado_por_classe": {
+    "aion": 8.0,
+    "arc": -7.0,
+    "dk": 9.0,
+    "mag": 10.0,
+    "ves": 7.0
+  },
+  "origem_lado_px": 9.0,
+  "rede_previsao_maxima_s": 0.12,
+  "visual": {
+    "larguras_px": {
+      "arc": 50,
+      "mag": 49,
+      "dk": 51,
+      "dk_q": 55,
+      "war": 48,
+      "ves": 46,
+      "aion": 52,
+      "atlas": 49
+    },
+    "dissipacao_s": 0.18
+  }
+}

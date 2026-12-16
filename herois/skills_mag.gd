@@ -26,7 +26,7 @@ static func basic_shard(g, m) -> void:
 	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
 	var spec := S.duplicate()
 	spec["frio"] = float(S.get("frio", 1.0)) + g.modv(m, "frio_extra")
-	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
+	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0)}, "b")
 	g.sfx.play("mag_estilhaco")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
 	# limpeza VFX: sem rajada parada duplicando o estilhaco, o projetil e o visual
@@ -42,11 +42,8 @@ static func q_lance(g, m) -> void:
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.4)
 	var spec := S.duplicate()
 	spec["frio"] = float(S.get("frio", 2.0)) + g.modv(m, "frio_extra")
-	g.shoot(m, spec, m.f, {"col": COL, "vfx": "flecha_gelo", "vfx_w": 70.0, "vfx_fps": 14.0,
-		"vfx_hit": {"nm": "explosao_gelo", "w": 130.0, "anchor": "b", "oy": 12.0, "fps": 14.0}}, "q")
+	g.shoot(m, spec, m.f, {"col": COL}, "q")
 	g.sfx.play("mag_lanca")
-	g.fx.ring(m.x, m.y + 14.0, 40.0, COL, 0.3, 3.0)
-	g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 8, 160.0, 0.3, 2.5, 0.0, m.f, 1.2)
 
 
 # ---- E: Muralha de Gelo (bloqueia projéteis e movimento, dá para quebrar)

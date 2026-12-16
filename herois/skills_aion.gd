@@ -195,13 +195,14 @@ static func registrar_acerto(g, m, t, src: String) -> void:
 
 
 # Areia cheia amplia a próxima skill e consome tudo. Devolve se ampliou.
-static func _consumir_areia(g, m) -> bool:
+static func _consumir_areia(g, m, mostrar_fx: bool = true) -> bool:
 	var maximo := int(g.sk(m, "b").get("areia_max", 5.0))
 	if m.aion_areia < maximo:
 		return false
 	m.aion_areia = 0
-	g.fx.ring(m.x, m.y + 12.0, 44.0, COL, 0.4, 4.0)
-	g.fx.burst(m.x, m.y - 20.0, COL, 16, 200.0, 0.4, 3.0)
+	if mostrar_fx:
+		g.fx.ring(m.x, m.y + 12.0, 44.0, COL, 0.4, 4.0)
+		g.fx.burst(m.x, m.y - 20.0, COL, 16, 200.0, 0.4, 3.0)
 	return true
 
 
@@ -228,7 +229,6 @@ static func basico(g, m) -> void:
 		g.set_sp(m, _seq(m, "b"), 0.22)
 		g.shoot(m, S, m.f, {"col": AZUL, "aion_basico": true}, "b")
 		g.sfx.play("swing", -4.0, 1.35)
-		g.fx.burst(m.x + cos(m.f) * 20.0, m.y - 14.0, AZUL, 5, 120.0, 0.25, 2.5)
 		return
 	# Ponteiro do Ocaso: combo rápido de espada no lugar, sem avanço nem
 	# perseguição automática. Acerto seguido sobe o dano.
@@ -294,31 +294,11 @@ static func q_corte(g, m) -> void:
 	m.lock = 0.3
 	m.lmv = 0.35
 	g.set_sp(m, _seq(m, "q"), 0.3)
-	var ampliada := _consumir_areia(g, m)
-	var ang: float = m.f
-	var ox: float = m.x
-	var oy: float = m.y
-	var cor := COL if int(m.aion_forma) == 1 else AZUL
-	g.shoot(m, S, ang, {"col": cor, "aion_q": true, "dano_apos_primeiro": float(S.get("dano_segundo", 0.6))}, "q")
-	g.sfx.play("swing", 0.0, 0.8 if int(m.aion_forma) == 1 else 1.1)
-	g.fx.ring(m.x, m.y + 12.0, 38.0, cor, 0.3, 3.0)
-	if not ampliada:
-		return
-	# volta para a mão: nasce no fim do caminho e mira onde o Aion estiver
-	var alcance := float(S.get("alcance", 288.0))
-	var espera := alcance / maxf(60.0, float(S.get("velocidade", 560.0)))
-	_agendar(g, m, espera, func(gg, _a):
-		var fim: Vector2 = gg.clamp_point(Vector2(ox + cos(ang) * alcance, oy + sin(ang) * alcance))
-		var volta := atan2(m.y - fim.y, m.x - fim.x)
-		var dist: float = maxf(60.0, gg.hyp(m.x - fim.x, m.y - fim.y))
-		gg.spawn_proj(m, volta, float(S.get("velocidade", 560.0)), dist + 40.0, float(S.get("raio", 14.0)),
-			float(S.get("dano_volta", 100.0)), {"col": COL, "src": "q", "aion_q": true, "pierce": 1,
-			"dano_apos_primeiro": float(S.get("dano_segundo", 0.6))})
-		var p: Dictionary = gg.proj[gg.proj.size() - 1]
-		p["x"] = fim.x
-		p["y"] = fim.y
-		gg.fx.ring(fim.x, fim.y, 30.0, COL, 0.3, 3.0)
-		gg.sfx.play("swing", -4.0, 1.3))
+	var ampliada := _consumir_areia(g, m, false)
+	var cor := AZUL
+	g.shoot(m, S, m.f, {"col": cor, "aion_q": true, "dano_apos_primeiro": float(S.get("dano_segundo", 0.6)),
+		"aion_volta": ampliada, "aion_dano_volta": float(S.get("dano_volta", 100.0))}, "q")
+	g.sfx.play("swing", 0.0, 1.1)
 
 
 # ---- Q do Ponteiro: dash com corte atravessando. Sem invulnerável e sem
@@ -410,13 +390,12 @@ static func _e_arremesso(g, m) -> void:
 	m.lock = 0.28
 	m.lmv = 0.35
 	g.set_sp(m, _seq(m, "e"), 0.28)
-	var ampliada := _consumir_areia(g, m)
+	var ampliada := _consumir_areia(g, m, false)
 	var dano := float(S.get("dano", 90.0)) * (float(S.get("multiplicador_ampliado", 1.4)) if ampliada else 1.0)
 	g.spawn_proj(m, m.f, float(S.get("velocidade", 720.0)), float(S.get("alcance", 240.0)),
 		float(S.get("raio", 12.0)), dano,
 		{"col": COL, "src": "e", "aion_e_ponteiro": true, "slow": float(S.get("lentidao", 1.2))})
 	g.sfx.play("swing", -1.0, 0.7)
-	g.fx.ring(m.x, m.y + 12.0, 36.0, COL, 0.3, 3.0)
 
 
 # acerto do arremesso: teleporta para trás do alvo (lado de onde o ponteiro

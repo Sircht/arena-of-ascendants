@@ -18,7 +18,7 @@ static func act(g, m) -> void:
 		basic_orbs(g, m)
 
 
-# ---- Botão esquerdo: par de orbes sombrios em leque
+# ---- Botão esquerdo: um orbe sombrio, alternando mãos
 static func basic_orbs(g, m) -> void:
 	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "b")
@@ -26,14 +26,8 @@ static func basic_orbs(g, m) -> void:
 	m.lock = 0.2
 	m.lmv = 0.5
 	g.set_sp(m, ["atk1", "atk2", "atk3", "atk4", "atk5"], 0.28)
-	var spec := S.duplicate()
-	spec["quantidade"] = int(S.get("quantidade", 1)) + int(g.modv(m, "orbes_extra"))
-	if spec["quantidade"] > 1 and float(spec.get("espalhamento", 0.0)) <= 0.0:
-		spec["espalhamento"] = 14.0
-	g.shoot(m, spec, m.f, {"col": COL,
-		"vfx_hit": {"nm": "explosao_roxa", "w": 96.0, "oy": -10.0, "fps": 22.0}}, "b")
+	g.shoot(m, S, m.f, {"col": COL}, "b")
 	g.sfx.play("dk_orbe")
-	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 6, 150.0, 0.25, 2.5, 0.0, m.f, 0.9)
 
 
 # ---- Q: Corrente de Almas (projétil rápido: puxa o alvo até você e o atordoa)
@@ -45,7 +39,7 @@ static func q_chain(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.35)
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
-		"tex": "beam", "tsize": 74.0, "hitsnd": "dk_corrente_puxa"}, "q")
+		"hitsnd": "dk_corrente_puxa"}, "q")
 	g.sfx.play("dk_corrente")
 	g.fx.add_shake(2.5)
 

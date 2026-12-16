@@ -1311,7 +1311,9 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	_reconciliar(_host_order[my_idx], ack, Vector2(my_ox, my_oy), new_round or not _got_snap)
 	# Previsão do projétil: snapshot chega atrasado; avança pela metade do RTT
 	# (teto em data/projeteis.json) e nunca volta atrás do que já estava na tela.
-	var proj_novos: Array = dec(d["proj"])
+	if new_round:
+		g.proj_visual.limpar()
+	var proj_novos: Array = g.proj_visual.unicos(dec(d["proj"]))
 	var avanco := clampf(float(maxi(0, latencia_ms())) * 0.0005, 0.0, float(g.projeteis_cfg().get("rede_previsao_maxima_s", 0.12)))
 	var antigos := {}
 	for p_ant in g.proj:
@@ -1326,7 +1328,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		var p_ant = antigos.get(int(p_novo.get("id", -1)))
 		if p_ant != null:
 			var vel := Vector2(float(p_novo.get("vx", 0.0)), float(p_novo.get("vy", 0.0)))
-			if vel.length() > 1.0:
+			if vel.length() > 1.0 and Vector2(float(p_ant["vx"]), float(p_ant["vy"])).dot(vel) > 0.0:
 				var atraso := (Vector2(float(p_ant["x"]), float(p_ant["y"])) - Vector2(float(p_novo["x"]), float(p_novo["y"]))).dot(vel.normalized())
 				if atraso > 0.0 and atraso < 90.0:
 					p_novo["x"] = float(p_novo["x"]) + vel.normalized().x * atraso
