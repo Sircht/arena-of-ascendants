@@ -136,15 +136,41 @@ static func rodar(sim) -> Array:
 			falha.call("Lyra parada carregando tocou '%s' (esperado charge)" % vl.estado)
 	vl.free()
 
-	# 3c) identidade da Lyra: cabelo verde, flor, pintura editavel e sem capuz
+	# 3c) identidade da Lyra: cabelo verde, flor, pintura editavel e sem capuz.
+	# GLB e binario: get_string_from_ascii() para no primeiro byte nulo do
+	# cabecalho e devolve so "glTF" mais um caractere, entao lemos o chunk
+	# JSON do GLB e conferimos os nomes exatos dos materiais em uso.
 	if not FileAccess.file_exists("res://assets/arc/3d/pintura_lyra.png"):
 		falha.call("Lyra sem pintura_lyra.png editavel")
-	var glb_lyra := FileAccess.get_file_as_bytes("res://assets/arc/3d/lyra.glb").get_string_from_ascii()
-	for trecho in ["Lyra cabelo", "Lyra flor", "Lyra branco", "Lyra gema"]:
-		if not glb_lyra.contains(trecho):
-			falha.call("Lyra sem material de identidade: " + trecho)
-	if glb_lyra.contains("capuz"):
-		falha.call("Lyra voltou com capuz, identidade errada")
+	var bytes_lyra := FileAccess.get_file_as_bytes("res://assets/arc/3d/lyra.glb")
+	var materiais_lyra: Array = []
+	var nomes_lyra: Array = []
+	if bytes_lyra.size() < 20 or bytes_lyra.slice(0, 4).get_string_from_ascii() != "glTF":
+		falha.call("Lyra sem GLB valido para conferir identidade")
+	else:
+		var tamanho_json := bytes_lyra.decode_u32(12)
+		var json_lyra = JSON.parse_string(bytes_lyra.slice(20, 20 + tamanho_json).get_string_from_utf8())
+		if not (json_lyra is Dictionary):
+			falha.call("Lyra com JSON do GLB ilegivel para conferir identidade")
+		else:
+			var usados := {}
+			for malha in json_lyra.get("meshes", []):
+				for primitiva in malha.get("primitives", []):
+					if primitiva.has("material"):
+						usados[int(primitiva["material"])] = true
+			var lista_materiais: Array = json_lyra.get("materials", [])
+			for indice in usados:
+				if indice >= 0 and indice < lista_materiais.size():
+					materiais_lyra.append(str(lista_materiais[indice].get("name", "")))
+			for no in json_lyra.get("nodes", []):
+				nomes_lyra.append(str(no.get("name", "")))
+	for material in ["Lyra cabelo", "Lyra flor", "Lyra branco", "Lyra gema"]:
+		if not materiais_lyra.has(material):
+			falha.call("Lyra sem material de identidade: " + material)
+	for nome in materiais_lyra + nomes_lyra:
+		if str(nome).to_lower().contains("capuz"):
+			falha.call("Lyra voltou com capuz, identidade errada")
+			break
 	limpa.call()
 
 	# 4) golpe de verdade (skill do Valeron): o main.gd marca quando acerta e o clipe alinha o impacto

@@ -87,9 +87,32 @@ for o in list(bpy.context.scene.objects):
 
 img = pintar_textura(TEX)
 MATS={}
+NOMES_MATERIAIS = {
+    'cabelo': 'Lyra cabelo',
+    'cabelo2': 'Lyra cabelo sombra',
+    'pele': 'Lyra pele',
+    'branco': 'Lyra branco',
+    'verde': 'Lyra verde',
+    'verde2': 'Lyra verde claro',
+    'ouro': 'Lyra ouro',
+    'couro': 'Lyra couro',
+    'flor': 'Lyra flor',
+    'gema': 'Lyra gema',
+    'olho': 'Lyra olho',
+}
 def mat(nome):
     if nome in MATS: return MATS[nome]
-    m=bpy.data.materials.new('Lyra '+nome); m.use_nodes=True
+    nome_material = NOMES_MATERIAIS[nome]
+    # O GLB base importado ja traz materiais com estes nomes. Sem afastar o
+    # antigo, o Blender cria "Lyra cabelo.001" e a trava de identidade nao
+    # acha o nome exato. Material importado sem uso sai, com uso e renomeado.
+    antigo = bpy.data.materials.get(nome_material)
+    if antigo is not None:
+        if antigo.users == 0:
+            bpy.data.materials.remove(antigo)
+        else:
+            antigo.name = nome_material + ' importado'
+    m=bpy.data.materials.new(nome_material); m.use_nodes=True
     bsdf=m.node_tree.nodes['Principled BSDF']
     tex=m.node_tree.nodes.new('ShaderNodeTexImage'); tex.image=img
     m.node_tree.links.new(tex.outputs['Color'], bsdf.inputs['Base Color'])
@@ -308,6 +331,9 @@ for (osso,material),objs in grupos.items():
     bpy.ops.object.join()
     objs[0].name='Lyra_'+osso.replace('.','_')+'_'+material.replace('Lyra ','')
 bpy.ops.object.select_all(action='SELECT')
+for nome_material in ('Lyra cabelo', 'Lyra flor', 'Lyra branco', 'Lyra gema'):
+    assert nome_material in bpy.data.materials, 'material de identidade ausente: ' + nome_material
+    assert bpy.data.materials[nome_material].users > 0, 'material de identidade sem uso: ' + nome_material
 os.makedirs(os.path.dirname(os.path.abspath(OUT)),exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.abspath(OUT),export_format='GLB',
                           export_animations=True,export_skins=True,export_yup=True)
