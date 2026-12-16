@@ -20,7 +20,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
-	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo",
+	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao",
 	"velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
@@ -353,6 +353,16 @@ func check_skill_keys(where: String, d: Dictionary) -> void:
 		elif k == "tipo_dano":
 			if not d[k] in ["fisico", "magico", "verdadeiro"]:
 				problems.append("balance.json: tipo_dano inválido '%s' em %s" % [d[k], where])
+		elif k == "controle_mouse":
+			if not d[k] is bool:
+				problems.append("balance.json: 'controle_mouse' em %s precisa ser true ou false" % where)
+		elif k == "tempo_aceleracao":
+			# tempo ate a velocidade maxima da corrida (Marcha do Colosso: 2,0 s
+			# acelerando dentro dos 3,2 s de duracao, depois segura o embalo)
+			if not (d[k] is float or d[k] is int):
+				problems.append("balance.json: 'tempo_aceleracao' em %s precisa ser número de segundos" % where)
+			elif float(d[k]) < 0.1 or float(d[k]) > float(d.get("duracao", 10.0)):
+				problems.append("balance.json: 'tempo_aceleracao' em %s fora da faixa de 0,1 s até a duração da skill (%.2f s)" % [where, float(d.get("duracao", 10.0))])
 		elif k == "indicador":
 			if not d[k] in ["linha", "area", "em_volta", "cone", "muro", "dash", "nenhum"]:
 				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, em_volta, cone, muro, dash ou nenhum)" % [d[k], where])
