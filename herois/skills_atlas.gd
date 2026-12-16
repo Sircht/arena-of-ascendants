@@ -41,33 +41,52 @@ static func passo(g, m, dt: float) -> void:
 		m.atlas_placas = 0
 
 
-# ---- Botão esquerdo: socos alternados de pedra, o terceiro é dos dois punhos
-# e empurra forte. Avanço curto a cada soco, tanque que anda batendo.
+# ---- Botão esquerdo: socos alternados com o tronco girando junto, um
+# braço de cada vez (atk1 direito, atk2 esquerdo, clipes em herois_3d.json).
+# O terceiro é marretada dos dois punhos para baixo: dano em volta dele,
+# círculo inteiro, sem arco frontal. Números em balance.json -> atlas.b.
 static func basico(g, m) -> void:
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
-	var terceiro: bool = m.combo == 2
+	var golpe: int = m.combo
+	var terceiro: bool = golpe == 2
 	m.combo = (m.combo + 1) % 3
 	m.combo_t = 1.2
-	m.lock = S.get("recarga_final", 0.62) if terceiro else S.get("recarga", 0.46)
+	m.lock = S.get("recarga_final", 0.72) if terceiro else S.get("recarga", 0.46)
 	m.lmv = 0.25
 	m.cd["b"] = m.lock
-	g.set_sp(m, ["atk3", "atk4"] if terceiro else ["atk1", "atk2"], m.lock)
-	var r: float = S.get("raio_final", 92.0) if terceiro else S.get("raio", 78.0)
-	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r,
-		"arc": deg_to_rad(S.get("arco", 130.0)), "delay": 0.16 if terceiro else 0.12,
-		"dmg": S.get("dano_final", 150.0) if terceiro else S.get("dano", 95.0),
-		"kb": S.get("empurrao_final", 380.0) if terceiro else S.get("empurrao", 110.0),
-		"col": CIANO if terceiro else COL, "fx": "quake" if terceiro else "slash",
-		"snd": "brom_martelo_forte" if terceiro else "brom_martelo"})
-	var adv: float = S.get("avanco", 200.0)
+	g.set_sp(m, [["atk1"], ["atk2"], ["atk3"]][golpe], m.lock)
+	var r: float = S.get("raio_final", 110.0) if terceiro else S.get("raio", 78.0)
+	if terceiro:
+		# marretada: círculo em volta do Atlas, empurrão radial para fora
+		g.add_area({"o": m, "src": "b", "k": "c", "x": m.x, "y": m.y, "r": r,
+			"delay": S.get("atraso_final", 0.34),
+			"dmg": S.get("dano_final", 150.0),
+			"kb": S.get("empurrao_final", 380.0),
+			"col": CIANO, "fx": "quake", "snd": "brom_martelo_forte"})
+	else:
+		g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r,
+			"arc": deg_to_rad(S.get("arco", 130.0)), "delay": S.get("atraso", 0.18),
+			"dmg": S.get("dano", 95.0), "kb": S.get("empurrao", 110.0),
+			"col": COL, "fx": "slash", "snd": "brom_martelo"})
+	var adv: float = S.get("avanco_final", 60.0) if terceiro else S.get("avanco", 200.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
 	g.sfx.play("brom_martelo_forte" if terceiro else "brom_martelo", 0.0, 0.75)
-	g.fx.slash(m.x + cos(m.f) * 26.0, m.y - 10.0, m.f, r * 0.8, deg_to_rad(S.get("arco", 130.0)),
-		CIANO if terceiro else COL, 0.22 if terceiro else 0.16)
-	g.fx.ring(m.x + cos(m.f) * r * 0.7, m.y + sin(m.f) * r * 0.7 + 12.0, 30.0, COL, 0.3, 4.0)
+	if terceiro:
+		# projeção da marretada: anel inteiro em volta, rachadura no chão
+		g.fx.ring(m.x, m.y + 14.0, r, CIANO, 0.45, 7.0)
+		g.fx.ring(m.x, m.y + 14.0, r * 0.55, COL, 0.4, 6.0)
+		g.fx.burst(m.x, m.y + 10.0, COL, 18, 300.0, 0.5, 4.5, -420.0)
+		g.fx.add_shake(5.0)
+	else:
+		# arco do soco sai do lado do braço que bateu
+		var lado: float = 1.0 if golpe == 0 else -1.0
+		var px: float = m.x + cos(m.f) * 26.0 - sin(m.f) * 22.0 * lado
+		var py: float = m.y + sin(m.f) * 26.0 + cos(m.f) * 22.0 * lado
+		g.fx.slash(px, py - 10.0, m.f, r * 0.8, deg_to_rad(S.get("arco", 130.0)), COL, 0.16)
+		g.fx.ring(m.x + cos(m.f) * r * 0.7, m.y + sin(m.f) * r * 0.7 + 12.0, 30.0, COL, 0.3, 4.0)
 
 
 # ---- Q: Órbita Celeste. A esfera gira e puxa quem está em volta para perto do
@@ -87,30 +106,56 @@ static func q_orbita(g, m) -> void:
 	g.sfx.play("blackhole", -2.0, 0.8)
 
 
-# ---- E: Pilares do Firmamento. Três pilares de pedra cinza sobem em arco na frente
-# do mouse, barram passagem e tiro e têm vida própria: dá para derrubar.
+# ---- E: Pilares do Firmamento. Ele abre os bracos, bate as palmas na
+# frente do peito e a parede de rocha emerge do chao no impacto: o pilar
+# do meio sobe primeiro e os lados logo depois. Barram passagem e tiro e
+# tem vida propria: da para derrubar.
 static func e_pilares(g, m) -> void:
 	var S: Dictionary = g.sk(m, "e")
 	m.cd["e"] = S.get("recarga", 12.0)
-	m.lock = 0.5
+	var palma: float = S.get("palma_atraso", 0.32)
+	m.lock = palma + 0.25
 	m.lmv = 0.2
-	g.set_sp(m, ["e1", "e2", "e3"], 0.5)
+	g.set_sp(m, ["e1", "e2", "e3"], palma + 0.25)
 	var t: Vector2 = g.cur(m, S.get("alcance", 240.0))
 	var pa: float = m.f + PI * 0.5
 	var n: int = int(S.get("blocos", 3))
 	var espaco: float = S.get("espacamento", 52.0)
+	var intervalo: float = S.get("emergir_intervalo", 0.07)
+	# ordem de emergencia: centro primeiro, depois os lados
+	var ordem: Array = []
 	for i in range(n):
+		ordem.append(i)
+	ordem.sort_custom(func(a, b): return absf(float(a) - (n - 1) * 0.5) < absf(float(b) - (n - 1) * 0.5))
+	for pos in range(n):
+		var i: int = ordem[pos]
 		var k := float(i) - (n - 1) * 0.5
 		var wx: float = t.x + cos(pa) * k * espaco
 		var wy: float = t.y + sin(pa) * k * espaco
-		g.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
-			"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
-			"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
-			"atlas_pilar": true, "dono_time": m.team})
-		g.fx.ring(wx, wy + 12.0, 34.0, COL, 0.45, 5.0)
-		g.fx.burst(wx, wy, COL, 10, 160.0, 0.45, 3.5, -220.0)
-	g.sfx.play("wall", -2.0, 0.7)
-	g.sfx.play("brom_terremoto", -6.0, 0.8)
+		var atraso: float = palma + intervalo * float(pos)
+		g.add_area({"o": m, "src": "", "k": "c", "x": wx, "y": wy, "r": 0.0,
+			"delay": atraso, "dmg": 0.0, "col": COL,
+			"cb": func(gg, _a):
+				gg.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
+					"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
+					"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
+					"atlas_pilar": true, "dono_time": m.team})
+				gg.fx.ring(wx, wy + 12.0, 38.0, COL, 0.45, 6.0)
+				gg.fx.burst(wx, wy, COL, 14, 190.0, 0.5, 3.5, -260.0)
+				gg.sfx.play("wall", -4.0, 0.7)})
+	# impacto da palma: onda nas maos, rachadura correndo ate a parede
+	var hx: float = m.x + cos(m.f) * 34.0
+	var hy: float = m.y + sin(m.f) * 34.0
+	g.add_area({"o": m, "src": "", "k": "c", "x": hx, "y": hy, "r": 0.0,
+		"delay": palma, "dmg": 0.0, "col": CIANO,
+		"cb": func(gg, _a):
+			gg.fx.ring(hx, hy, 46.0, CIANO, 0.35, 6.0)
+			gg.fx.ring(hx, hy, 26.0, Color(1, 1, 1), 0.25, 4.0)
+			gg.fx.burst(hx, hy, CIANO, 18, 260.0, 0.4, 3.0)
+			for j in range(1, 7):
+				var f := float(j) / 7.0
+				gg.fx.burst(lerpf(hx, t.x, f), lerpf(hy, t.y, f) + 10.0, COL, 4, 90.0, 0.45, 3.0, -200.0)
+			gg.sfx.play("brom_terremoto", -5.0, 0.85)})
 
 
 # ---- R: Queda do Firmamento. Canaliza erguendo a esfera e derruba o

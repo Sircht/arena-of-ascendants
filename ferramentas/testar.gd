@@ -8,7 +8,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"raio_carregado", "arco", "arco_final", "empurrao", "empurrao_final", "avanco", "atraso", "atordoa", "armadura",
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
-	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco",
+	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco", "palma_atraso", "emergir_intervalo",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
@@ -20,7 +20,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
-	"placas_max", "placas_tempo", "placas_reducao", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo",
+	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo",
 	"velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)

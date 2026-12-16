@@ -75,7 +75,7 @@ static func rodar(sim) -> Array:
 			if ap == null:
 				falha.call("GLB do Atlas sem AnimationPlayer")
 			else:
-				for clipe in ["idle", "walk", "run", "attack", "q", "e", "ult", "dash", "hurt", "die"]:
+				for clipe in ["idle", "walk", "run", "attack", "attack_dir", "attack_esq", "attack_marretada", "q", "e", "ult", "dash", "hurt", "die"]:
 					if not ap.has_animation(clipe):
 						falha.call("GLB do Atlas sem clipe " + clipe)
 			inst.free()
@@ -149,6 +149,9 @@ static func rodar(sim) -> Array:
 	atlas.pe = true
 	sim.upd(atlas, STEP)
 	atlas.pe = false
+	if sim.walls.size() != 0:
+		falha.call("E levantou pilar antes da palma bater (%d)" % sim.walls.size())
+	_passo(sim, 0.7)
 	if sim.walls.size() != 3:
 		falha.call("E deveria levantar 3 pilares, levantou %d" % sim.walls.size())
 	elif float(sim.walls[0].get("hp", 0.0)) <= 0.0:
@@ -239,6 +242,32 @@ static func rodar(sim) -> Array:
 	if not achou_ult:
 		falha.call("ult deveria ser só nuke em área, sem puxar, com marca do meteoro de céu")
 
+
+	# socos alternados e marretada: clipe por golpe e dano em volta no terceiro
+	if h3 is Dictionary and h3.has("atlas"):
+		var golpes: Dictionary = h3["atlas"].get("golpes", {})
+		if str(golpes.get("atk1", {}).get("clipe", "")) != "attack_dir":
+			falha.call("atk1 deveria ser o soco direito")
+		if str(golpes.get("atk2", {}).get("clipe", "")) != "attack_esq":
+			falha.call("atk2 deveria ser o soco esquerdo")
+		if str(golpes.get("atk3", {}).get("clipe", "")) != "attack_marretada":
+			falha.call("atk3 deveria ser a marretada dos dois punhos")
+	sim.areas.clear()
+	atlas.x = 1000.0
+	atlas.y = 1000.0
+	atlas.lock = 0.0
+	atlas.combo = 2
+	atlas.combo_t = 1.0
+	atlas.cd["b"] = 0.0
+	atlas.fire = true
+	sim.upd(atlas, STEP)
+	atlas.fire = false
+	var achou_marretada := false
+	for a in sim.areas:
+		if str(a.get("src", "")) == "b" and str(a.get("k", "")) == "c" and float(a.get("r", 0.0)) >= 100.0:
+			achou_marretada = true
+	if not achou_marretada:
+		falha.call("terceiro golpe deveria ser marretada em circulo em volta do Atlas")
 	sim.state = estado_antes
 	sim.mode = mode_antes
 	return problemas

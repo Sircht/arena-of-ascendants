@@ -512,13 +512,13 @@
   ],
   "golpes": {
    "atk1": {
-    "clipe": "attack",
-    "impacto": 0.34,
+    "clipe": "attack_dir",
+    "impacto": 0.3,
     "loop": false
    },
    "atk3": {
-    "clipe": "attack",
-    "impacto": 0.34,
+    "clipe": "attack_marretada",
+    "impacto": 0.42,
     "loop": false
    },
    "q": {
@@ -533,12 +533,17 @@
    },
    "ult": {
     "clipe": "ult",
-    "impacto": 0.9,
+    "impacto": 0.95,
     "loop": false
    },
    "selecao": {
     "clipe": "ult",
-    "impacto": 0.9,
+    "impacto": 0.95,
+    "loop": false
+   },
+   "atk2": {
+    "clipe": "attack_esq",
+    "impacto": 0.3,
     "loop": false
    }
   },
@@ -546,7 +551,10 @@
    "attack": 0.34,
    "q": 0.45,
    "e": 0.4,
-   "ult": 0.9
+   "ult": 0.95,
+   "attack_dir": 0.3,
+   "attack_esq": 0.3,
+   "attack_marretada": 0.42
   },
   "luz": {
    "_nota": "Atlas e tanque de pedra clara: maior que os outros herois e exposicao propria mais baixa, senao sol, ambiente e rim lavam a pedra cinza ate quase branco em partida. Ajuste aqui, sem codigo.",
