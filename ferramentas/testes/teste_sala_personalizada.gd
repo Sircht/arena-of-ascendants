@@ -141,9 +141,16 @@ static func rodar(g) -> Array:
 		problemas.append("time vazio deveria ser nomeado pela cor escolhida")
 	if bool(SALA.mudancas_preset("competitivo").get("eventos", {}).get("meteoro", true)):
 		problemas.append("preset competitivo deveria desligar os eventos")
-	for trecho in ["EVENTOS DA PARTIDA", "METEOROS", "BAÚ DE CARTAS", "BUFFS DO MAPA", "COR DOS TIMES"]:
+	# hub e sala limpos: configuracoes em abinha fechada, cor por setinha com
+	# nome do time sem bolinhas, card da pessoa sem arte de heroi
+	for trecho in ["EVENTOS DA PARTIDA", "METEOROS", "BAÚ DE CARTAS", "BUFFS DO MAPA",
+			"COR DE CADA EQUIPE", "config_aberta := false", "CONFIGURAÇÕES",
+			"cor_time_seta_rect", "TIME %d", "rotulo_time", "card do jogador",
+			"avatar_moldura"]:
 		if not tela.contains(trecho):
 			problemas.append("sala sem o trecho: " + trecho)
+	if tela.contains("COR DOS TIMES"):
+		problemas.append("titulo antigo COR DOS TIMES voltou, vale COR DE CADA EQUIPE")
 	# botão aleatório tem que inverter o draft (bug de 15/12: clicava e nada mudava)
 	if not tela.contains('{"draft": not bool(cfg.get("draft", true))}'):
 		problemas.append("toggle PERSONAGENS ALEATÓRIOS deveria inverter o draft ao clicar")
