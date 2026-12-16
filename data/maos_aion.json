@@ -1,0 +1,116 @@
+{
+ "_leia": "Aion espada, tecido e UV organico 2048 em 16/12/2026. Ponteiro esgrimista com clipes ponteiro_ e punho fechado, Tecelao conjurador mao aberta. Capa capeL/C/R _1 _2 _3 e tunica tunicaL/R _1 _2 _3 com mola amortecida no runtime, sinal para tras, fatia de angulo por elo. Pintura nas ilhas organicas de ferramentas/uv_aion.py.",
+ "forma_tecelao": {
+  "clipes_corpo": {
+   "parado": "idle",
+   "andando": "walk",
+   "correndo": "run",
+   "basico": "attack",
+   "q": "q",
+   "e": "wall",
+   "dash": "dash",
+   "ult": "ult"
+  },
+  "poses_mao": {
+   "parado": "mao_tecelao",
+   "andando": "mao_tecelao",
+   "correndo": "mao_tecelao",
+   "basico": "mao_tecelao_basico",
+   "q": "mao_tecelao_q",
+   "e": "mao_tecelao_e",
+   "dash": "mao_tecelao_dash",
+   "ult": "mao_tecelao_ult"
+  },
+  "espada_visivel": false,
+  "circulos_maos": {
+   "ossos": [
+    "punho.L",
+    "punho.R"
+   ],
+   "raios": [
+    [
+     0.118,
+     0.145
+    ],
+    [
+     0.06,
+     0.08
+    ]
+   ],
+   "runas": [
+    12,
+    8
+   ],
+   "cores": [
+    "ffd76a",
+    "5fe3f5"
+   ]
+  },
+  "costas": "aura relogio"
+ },
+ "forma_ponteiro": {
+  "clipes_corpo": {
+   "parado": "ponteiro_idle",
+   "andando": "ponteiro_walk",
+   "correndo": "ponteiro_run",
+   "basico": "ponteiro_attack",
+   "q": "ponteiro_q",
+   "e": "ponteiro_e",
+   "dash": "ponteiro_dash",
+   "ult": "ponteiro_ult"
+  },
+  "poses_mao": {
+   "parado": "mao_ponteiro",
+   "andando": "mao_ponteiro",
+   "correndo": "mao_ponteiro",
+   "basico": "mao_ponteiro_basico",
+   "q": "mao_ponteiro_q",
+   "e": "mao_ponteiro_e",
+   "dash": "mao_ponteiro_dash",
+   "ult": "mao_ponteiro_ult"
+  },
+  "espada_visivel": true,
+  "malha_espada": "Aion_espada_ponteiro",
+  "costas": "ponteiros lanca"
+ },
+ "ossos_mao": [
+  "punho.L",
+  "punho.R",
+  "dedo_indicador_1.L",
+  "dedo_medio_1.L",
+  "dedo_anelar_1.L",
+  "dedo_minimo_1.L",
+  "polegar_1.L",
+  "dedo_indicador_1.R",
+  "dedo_medio_1.R",
+  "dedo_anelar_1.R",
+  "dedo_minimo_1.R",
+  "polegar_1.R"
+ ],
+ "pintura_uv": "assets/aion/3d/pintura_aion.png 2048, ilhas organicas por peca, ver ferramentas/uv_aion.py",
+ "tecido": {
+  "ossos_capa": [
+   "capeL_1",
+   "capeL_2",
+   "capeL_3",
+   "capeC_1",
+   "capeC_2",
+   "capeC_3",
+   "capeR_1",
+   "capeR_2",
+   "capeR_3"
+  ],
+  "ossos_tunica": [
+   "tunicaL_1",
+   "tunicaL_2",
+   "tunicaL_3",
+   "tunicaR_1",
+   "tunicaR_2",
+   "tunicaR_3"
+  ],
+  "fluidez_porcentagem": 130,
+  "angulo_max_graus": 26,
+  "forca_velocidade": 0.02,
+  "nota": "Numeros vivos em data/herois_3d.json aion.tecido_*, slider em porcentagem."
+ }
+}

@@ -56,6 +56,9 @@ var _aion_t := 0.0
 var _atlas_esfera: Node3D       # globo do Atlas: giro Y continuo do runtime
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
+var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
+var _ap_mao: AnimationPlayer    # pose de punho e dedos por cima do clipe do corpo
+var _pose_mao := ""
 var _tecido_t := 0.0
 var _vel_ant := Vector2.ZERO
 var _yaw_ant := 0.0
@@ -107,6 +110,15 @@ func configurar(c: String, caminho := "") -> bool:
 	add_child(modelo)
 	ap = _achar_player(modelo)
 	esqueleto = _achar_esqueleto(modelo)
+	# segundo tocador so para punho e dedos do Aion: os clipes do corpo nao
+	# tem canal nesses ossos, entao nao briga com o AnimationPlayer principal
+	if c == "aion" and ap != null:
+		_ap_mao = AnimationPlayer.new()
+		_ap_mao.root_node = ap.root_node
+		_ap_mao.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+		for nome_lib in ap.get_animation_library_list():
+			_ap_mao.add_animation_library(nome_lib, ap.get_animation_library(nome_lib))
+		ap.get_parent().add_child(_ap_mao)
 	if ap == null:
 		push_warning("HeroiVisual3D: %s sem AnimationPlayer (%s)" % [c, p])
 		_limpar()
@@ -166,6 +178,8 @@ func _limpar() -> void:
 	modelo = null
 	_debug = null
 	ap = null
+	_ap_mao = null
+	_pose_mao = ""
 	esqueleto = null
 	malhas.clear()
 	_aion_espada = null
@@ -267,7 +281,8 @@ func _ajustar_loops() -> void:
 	for nome in ap.get_animation_list():
 		var an := ap.get_animation(nome)
 		var logico := _logico_de(nome)
-		an.loop_mode = Animation.LOOP_LINEAR if (logico in loops or nome in loops) else Animation.LOOP_NONE
+		var continuo := logico in loops or nome in loops or nome in ["ponteiro_idle", "ponteiro_walk", "ponteiro_run"]
+		an.loop_mode = Animation.LOOP_LINEAR if continuo else Animation.LOOP_NONE
 
 
 # Clipe com deslocamento de raiz (o quadril anda pelo chão dentro do clipe, como o dash dos GLBs
@@ -340,6 +355,15 @@ func _transform_ate(n: Node3D, topo: Node3D) -> Transform3D:
 
 # ------------------------------------------------------------------ escolha da animação
 func _nome_clipe(logico: String) -> String:
+	# Aion Ponteiro tem clipes proprios de esgrimista no GLB. Sem isto o
+	# jogo tocava os clipes de conjurador nas duas formas e a espada lia
+	# errada na mao, cobranca de Christopher em 16/12/2026.
+	if cls == "aion" and _aion_forma == 1:
+		var cp: Dictionary = cfg.get("clipes_ponteiro", {})
+		if cp.has(logico):
+			var np := str(cp[logico])
+			if ap != null and ap.has_animation(np):
+				return np
 	var cl: Dictionary = cfg.get("clipes", {})
 	var n := str(cl.get(logico, logico))
 	if ap != null and not ap.has_animation(n) and ap.has_animation(logico):
@@ -355,6 +379,8 @@ func golpe_info(seq: Array, slot := "") -> Dictionary:
 		return {}
 	var q := str(seq[0])
 	var gl: Dictionary = cfg.get("golpes", {})
+	if cls == "aion" and _aion_forma == 1 and cfg.has("golpes_ponteiro"):
+		gl = cfg.get("golpes_ponteiro", {})
 	var sem_num := q.rstrip("0123456789")
 	var chaves: Array = []
 	match slot:
@@ -443,6 +469,8 @@ func _tocar(logico: String, n: String, reiniciar: bool, vel: float, mistura: flo
 func sincronizar(m, sim, dt: float) -> void:
 	if ap == null:
 		return
+	if cls == "aion":
+		_aion_forma = int(m.aion_forma)
 	var golpe: bool = m.seq_left > 0.0 and not m.seq.is_empty()
 	var correndo: bool = Vector2(m.vx, m.vy).length() > 25.0
 	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
@@ -483,6 +511,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
 	# 4) piscar, invisível, morte
 	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
@@ -520,6 +549,33 @@ func sincronizar(m, sim, dt: float) -> void:
 		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
+
+
+## Pose de punho e dedos do Aion por forma e skill, por cima do clipe do
+## corpo. Tecelao mao aberta de conjurador, Ponteiro punho fechado no cabo
+## da espada. Mapa em data/herois_3d.json, aion.poses_mao.
+func _pose_mao_aion(dt: float, golpe: bool, slot: String) -> void:
+	if cls != "aion" or _ap_mao == null:
+		return
+	var mapa: Dictionary = cfg.get("poses_mao", {})
+	var chave := "ponteiro" if _aion_forma == 1 else "tecelao"
+	if golpe:
+		match slot:
+			"q": chave += "_q"
+			"e": chave += "_e"
+			"r": chave += "_ult"
+			"s": chave += "_dash"
+			_: chave += "_basico"
+	elif estado == "dash":
+		chave += "_dash"
+	var nome := str(mapa.get(chave, mapa.get("ponteiro" if _aion_forma == 1 else "tecelao", "")))
+	if nome == "" or not _ap_mao.has_animation(nome):
+		return
+	if nome != _pose_mao:
+		_pose_mao = nome
+		_ap_mao.play(nome, 0.08)
+		_ap_mao.seek(0.35, true)   # pose assentada, sem voltar no loop
+	_ap_mao.advance(0.0)
 
 
 func _golpe(m) -> void:
@@ -783,8 +839,14 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 		return
 	var rigidez := float(fisica.get("rigidez", 58.0))
 	var amortecimento := float(fisica.get("amortecimento", 10.5))
-	var angulo_max := deg_to_rad(float(fisica.get("angulo_max_graus", 16.0)))
-	var balanco := deg_to_rad(float(fisica.get("balanco_graus", 2.2)))
+	# fluidez em porcentagem (slider no editor): 100 e o padrao aprovado
+	# da toga do Atlas, Aion e Valeron rodam acima para a capa e a tunica
+	# atrasarem atras do corpo como tecido, nao como tabua.
+	var fluidez := float(cfg.get("tecido_fluidez_porcentagem",
+			fisica.get("fluidez_porcentagem", 100.0))) / 100.0
+	var angulo_max := deg_to_rad(float(cfg.get("tecido_angulo_max_graus",
+			fisica.get("angulo_max_graus", 16.0))) * fluidez)
+	var balanco := deg_to_rad(float(fisica.get("balanco_graus", 2.2))) * fluidez
 	var aceleracao := (velocidade_px - _vel_ant) / maxf(dt, 0.001)
 	var giro_corpo := angle_difference(_yaw_ant, _yaw) / maxf(dt, 0.001)
 	_vel_ant = velocidade_px
@@ -795,8 +857,9 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	var acel_frente := aceleracao.dot(frente) / PPM
 	var acel_lado := aceleracao.dot(lado) / PPM
 	var vel_frente := velocidade_px.dot(frente) / PPM
-	var alvo_x := clampf(-acel_frente * 0.018 - vel_frente * 0.012, -angulo_max, angulo_max)
-	var alvo_z := clampf(acel_lado * 0.018 - giro_corpo * 0.035, -angulo_max, angulo_max)
+	var forca_vel := float(cfg.get("tecido_forca_velocidade", 0.012)) * fluidez
+	var alvo_x := clampf(-acel_frente * 0.018 * fluidez - vel_frente * forca_vel, -angulo_max, angulo_max)
+	var alvo_z := clampf((acel_lado * 0.018 - giro_corpo * 0.035) * fluidez, -angulo_max, angulo_max)
 	# Regra do tecido fluido: amplitude por heroi (data/herois_3d.json) e
 	# empurrao extra no golpe e no dash, para capa e casaco atrasarem atras
 	# do gesto em vez de ficarem duros colados no corpo.
@@ -805,7 +868,7 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	alvo_z = clampf(alvo_z * amplitude, -angulo_max, angulo_max)
 	balanco *= amplitude
 	if estado.begins_with("golpe") or estado == "dash":
-		alvo_x = clampf(alvo_x - 0.07 * amplitude, -angulo_max, angulo_max)
+		alvo_x = clampf(alvo_x - 0.07 * amplitude * fluidez, -angulo_max, angulo_max)
 		balanco *= 1.6
 	var alvos: Array = []
 	if esqueleto != null:
@@ -814,32 +877,60 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 			# todo tecido entra: capa, casaco, saia, cabelo, barba, capuz,
 			# tabardo, manto, tranca e faixa, nos nomes que os GLBs usam
 			var tecido := false
-			for prefixo in ["cape", "coat", "skirt", "hair", "beard", "hood",
+			for prefixo in ["cape", "capa", "tunica", "coat", "skirt", "hair", "beard", "hood",
 					"tabard", "mantle", "braid", "sash", "capuz", "manto", "faixa"]:
 				if nome_osso.begins_with(prefixo):
 					tecido = true
 					break
 			if tecido:
-				alvos.append(["osso:" + str(i), i, null, 1.0 if nome_osso.ends_with("_2") else 0.58])
+				# cadeia de tecido: elo mais fundo balanca mais e atrasa
+				# mais (mola mais mole abaixo), onda descendo ate a barra
+				var nivel := 1.0
+				if nome_osso.ends_with("_2"):
+					nivel = 2.0
+				elif nome_osso.ends_with("_3"):
+					nivel = 3.0
+				# peso e a FATIA do angulo total de cada elo, nao o angulo
+				# absoluto: somando os elos da o total, sem a barra voar
+				# com 50 graus de soma. Tunica da frente gira menos para
+				# nao atravessar a perna.
+				var peso_elo := [0.0, 0.38, 0.34, 0.28][int(nivel)]
+				if nome_osso.begins_with("tunica"):
+					peso_elo *= 0.45
+				var fase_elo := nivel * 1.3 + (0.7 if "l" in nome_osso else 1.4 if "r" in nome_osso else 0.0)
+				alvos.append(["osso:" + str(i), i, null, peso_elo, nivel, fase_elo,
+						1.0 if nome_osso.begins_with("cape") or nome_osso.begins_with("capa")
+						or nome_osso.begins_with("tunica") or nome_osso.begins_with("coat")
+						or nome_osso.begins_with("skirt") else 0.0])
 	for nome_no in ["toga_torso", "toga_quadril"]:
 		var no_tecido := modelo.find_child(nome_no, true, false) as Node3D
 		if no_tecido != null:
-			alvos.append(["no:" + nome_no, -1, no_tecido, 1.0 if nome_no == "toga_torso" else 0.72])
+			alvos.append(["no:" + nome_no, -1, no_tecido, 1.0 if nome_no == "toga_torso" else 0.72, 1.0, 0.0, 0.0])
 	for alvo in alvos:
 		var chave := str(alvo[0])
 		if not _tecido_estado.has(chave):
-			_tecido_estado[chave] = [0.0, 0.0, 0.0, 0.0, float(_tecido_estado.size()) * 0.9, float(alvo[3])]
+			_tecido_estado[chave] = [0.0, 0.0, 0.0, 0.0,
+					float(alvo[5]) if alvo.size() > 5 else 0.0, float(alvo[3])]
 		var st: Array = _tecido_estado[chave]
 		var peso := float(st[5])
-		var tx := (alvo_x + sin(_tecido_t * 2.1 + float(st[4])) * balanco) * peso
+		# sinal: capa e tunica atrasam PARA TRAS do movimento. Com o sinal
+		# antigo a barra girava para a frente e atravessava perna e corpo,
+		# o tecido bugando que Christopher apontou. Toga do Atlas mantem o
+		# sinal aprovado, so osso de capa, tunica, casaco e saia inverte.
+		var sinal := -1.0 if alvo.size() > 6 and float(alvo[6]) > 0.5 else 1.0
+		var tx := (alvo_x * sinal + sin(_tecido_t * 2.1 + float(st[4])) * balanco) * peso
 		var tz := (alvo_z + cos(_tecido_t * 1.7 + float(st[4])) * balanco * 0.7) * peso
+		var nivel_elo := float(alvo[4]) if alvo.size() > 4 else 1.0
+		var rig_elo := rigidez / (1.0 + (nivel_elo - 1.0) * 0.85)
+		var amo_elo := amortecimento / (1.0 + (nivel_elo - 1.0) * 0.45)
 		var passos := maxi(1, int(ceil(dt / 0.016)))
 		var h := dt / float(passos)
 		for _passo in range(passos):
-			st[2] = float(st[2]) + ((tx - float(st[0])) * rigidez - float(st[2]) * amortecimento) * h
-			st[3] = float(st[3]) + ((tz - float(st[1])) * rigidez - float(st[3]) * amortecimento) * h
-			st[0] = clampf(float(st[0]) + float(st[2]) * h, -angulo_max, angulo_max)
-			st[1] = clampf(float(st[1]) + float(st[3]) * h, -angulo_max, angulo_max)
+			st[2] = float(st[2]) + ((tx - float(st[0])) * rig_elo - float(st[2]) * amo_elo) * h
+			st[3] = float(st[3]) + ((tz - float(st[1])) * rig_elo - float(st[3]) * amo_elo) * h
+			var teto := angulo_max * maxf(peso, 0.30) * 1.7
+			st[0] = clampf(float(st[0]) + float(st[2]) * h, -teto, teto)
+			st[1] = clampf(float(st[1]) + float(st[3]) * h, -teto, teto)
 		_tecido_estado[chave] = st
 		if int(alvo[1]) >= 0 and esqueleto != null:
 			var base := esqueleto.get_bone_pose_rotation(int(alvo[1]))

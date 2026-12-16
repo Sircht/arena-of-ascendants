@@ -64,7 +64,10 @@
    "die": "Death_A",
    "hurt": "Hit_A"
   },
-  "tecido_amplitude": 1.0
+  "tecido_amplitude": 1.0,
+  "tecido_angulo_max_graus": 22,
+  "tecido_fluidez_porcentagem": 130,
+  "tecido_forca_velocidade": 0.018
  },
  "brom": {
   "vel_ref": 48,
@@ -389,7 +392,7 @@
   "tecido_amplitude": 1.0
  },
  "aion": {
-  "_nota": "GLB gerado em 15/12/2026 sobre o corpo do Thalion (casaco azul royal, relogio no peito, pendulo estrela, espada ponteiro, anel relogio nas costas). Altura do corpo 1,80 m, ponta da espada 2,19 m. Clipes herdados do Thalion: idle, walk, run, attack, dash, q, ult e wall. vel_ref igual ao do Thalion, mesma animacao de corrida.",
+  "_nota": "GLB polido 16/12/2026, pintura UV 2048, olhos e sobrancelhas separadas, cabelo em mechas, ossos de punho e dedos, espada estreita de esgrimista com fio claro, capa e tunica em cadeia de 3 elos com mola amortecida. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao.",
   "vel_ref": 113,
   "modelo": "res://assets/aion/3d/aion.glb",
   "altura_m": 2.05,
@@ -401,8 +404,8 @@
    "malha_espada": "Aion_espada_ponteiro",
    "forma_com_espada": 1,
    "ossos_circulos": [
-    "hand.L",
-    "hand.R"
+    "punho.L",
+    "punho.R"
    ],
    "cores_circulos": [
     "ffd76a",
@@ -410,12 +413,12 @@
    ],
    "raios_circulos": [
     [
-     0.2,
-     0.27
+     0.118,
+     0.145
     ],
     [
-     0.11,
-     0.15
+     0.06,
+     0.08
     ]
    ],
    "costas": {
@@ -527,7 +530,59 @@
    "emissao_teto": 0.45,
    "emissao_escuro": 0.07
   },
-  "tecido_amplitude": 1.1
+  "tecido_amplitude": 1.25,
+  "clipes_ponteiro": {
+   "idle": "ponteiro_idle",
+   "walk": "ponteiro_walk",
+   "run": "ponteiro_run",
+   "dash": "ponteiro_dash",
+   "die": "kaykit/die",
+   "hurt": "kaykit/hurt"
+  },
+  "golpes_ponteiro": {
+   "atk1": {
+    "clipe": "ponteiro_attack",
+    "impacto": 0.3,
+    "loop": false
+   },
+   "selecao": {
+    "clipe": "ponteiro_attack",
+    "impacto": 0.3,
+    "loop": false
+   },
+   "q": {
+    "clipe": "ponteiro_q",
+    "impacto": 0.42,
+    "loop": false
+   },
+   "e": {
+    "clipe": "ponteiro_e",
+    "impacto": 0.29,
+    "loop": false
+   },
+   "ult": {
+    "clipe": "ponteiro_ult",
+    "impacto": 0.5,
+    "loop": false
+   }
+  },
+  "poses_mao": {
+   "tecelao": "mao_tecelao",
+   "tecelao_basico": "mao_tecelao_basico",
+   "tecelao_q": "mao_tecelao_q",
+   "tecelao_e": "mao_tecelao_e",
+   "tecelao_dash": "mao_tecelao_dash",
+   "tecelao_ult": "mao_tecelao_ult",
+   "ponteiro": "mao_ponteiro",
+   "ponteiro_basico": "mao_ponteiro_basico",
+   "ponteiro_q": "mao_ponteiro_q",
+   "ponteiro_e": "mao_ponteiro_e",
+   "ponteiro_dash": "mao_ponteiro_dash",
+   "ponteiro_ult": "mao_ponteiro_ult"
+  },
+  "tecido_fluidez_porcentagem": 145,
+  "tecido_angulo_max_graus": 24,
+  "tecido_forca_velocidade": 0.02
  },
  "atlas": {
   "_nota": "GLB procedural gerado por ferramentas/gerar_atlas_3d.py a partir da sheet do Guardiao Celestial: humanoide de pedra por biomas, cabeca perto de 1/3 do corpo, esfera do ceu com aneis dourados nas costas. Cores em data/atlas_3d.json.",
@@ -613,14 +668,17 @@
    "velocidade_base_rad_s": 1.1,
    "volta_completa_s": 15.0
   },
-  "tecido_amplitude": 0.9
+  "tecido_amplitude": 0.9,
+  "tecido_angulo_max_graus": 16,
+  "tecido_fluidez_porcentagem": 100
  },
  "tecido_fisica": {
-  "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras.",
+  "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
   "ativo": true,
   "rigidez": 58.0,
   "amortecimento": 10.5,
   "angulo_max_graus": 16.0,
-  "balanco_graus": 2.2
+  "balanco_graus": 2.2,
+  "fluidez_porcentagem": 100
  }
 }
