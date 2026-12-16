@@ -4695,12 +4695,17 @@ func local_controls() -> Dictionary:
 			aim = a3
 	if CTRL.usando_controle and not P.is_empty():
 		aim = CTRL.mira_mundo(P[0])
-	# opção "W anda para o mouse" (data/balance.json geral.mover_pela_mira, desligada):
-	# W/S vão para frente/trás da mira e A/D andam de lado em volta dela
-	if bool(BAL.get("geral", {}).get("mover_pela_mira", false)) and not P.is_empty() and not CTRL.usando_controle:
-		var v := mover_pela_mira(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y))
-		mx = v.x
-		my = v.y
+	# WASD continua nos eixos da tela, mas o mouse influencia o ângulo (slider
+	# "Mouse no WASD" nas Configurações, padrão em data/balance.json geral.mouse_no_wasd):
+	# 0% = WASD puro da tela, 100% = WASD em volta da mira (W para o mouse, A/D de lado)
+	if not P.is_empty() and not CTRL.usando_controle and (mx != 0.0 or my != 0.0):
+		var geral: Dictionary = BAL.get("geral", {})
+		var influencia := clampf(float(settings.get("mouse_no_wasd", geral.get("mouse_no_wasd", 0.5))), 0.0, 1.0)
+		if influencia > 0.0:
+			var v := mover_com_influencia_mouse(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y), influencia,
+				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))
+			mx = v.x
+			my = v.y
 	# ALT + clique e a roda de pings não atacam
 	var pinging: bool = Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
@@ -4717,6 +4722,21 @@ static func mover_pela_mira(wasd: Vector2, para_mira: Vector2) -> Vector2:
 
 
 # pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
+static func mover_com_influencia_mouse(wasd: Vector2, para_mira: Vector2, influencia: float, perto_px := 48.0, longe_px := 168.0) -> Vector2:
+	if wasd.length() < 0.001 or influencia <= 0.0:
+		return wasd
+	var dist := para_mira.length()
+	if dist < 8.0:
+		return wasd
+	var alvo := mover_pela_mira(wasd, para_mira)
+	var dif := wrapf(alvo.angle() - wasd.angle(), -PI, PI)
+	# perto do herói a influência entra aos poucos; mirando para trás ela some
+	var forca := clampf(influencia, 0.0, 1.0) * smoothstep(perto_px, maxf(longe_px, perto_px + 1.0), dist)
+	forca *= clampf((PI - absf(dif)) / (PI * 0.5), 0.0, 1.0)
+	return Vector2.from_angle(wasd.angle() + dif * forca) * wasd.length()
+
+
+# W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
 func play_controls_ok() -> bool:
 	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
 

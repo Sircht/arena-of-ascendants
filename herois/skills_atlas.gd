@@ -24,6 +24,8 @@ static func act(g, m) -> void:
 # Passiva: parado de verdade (sem andar e sem dash) acumula placas.
 # Cada placa reduz o dano recebido (combate/combate.gd lê atlas_placas).
 static func passo(g, m, dt: float) -> void:
+	if m.atlas_corrida_t >= 0.0:
+		_corrida(g, m, dt)
 	var S: Dictionary = g.sk(m, "b")
 	var max_placas := int(S.get("placas_max", 4))
 	var parado: bool = absf(m.mx) < 0.05 and absf(m.my) < 0.05 and m.dash <= 0.0 and m.hp > 0.0
@@ -76,12 +78,12 @@ static func q_orbita(g, m) -> void:
 	m.lock = 0.55
 	m.lmv = 0.35
 	g.set_sp(m, ["q1", "q2", "q3"], 0.55)
-	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 190.0),
+	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 120.0),
 		"delay": S.get("atraso", 0.3), "dur": S.get("duracao", 1.6), "tick": S.get("tick", 0.4),
 		"dmg": S.get("dano", 30.0), "pull": S.get("puxao", 300.0), "slow": S.get("lentidao", 0.8),
 		"col": CEU, "fx": "zone", "snd": "blackhole"})
-	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 190.0), CIANO, 0.6, 5.0)
-	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 190.0) * 0.6, CEU, 0.8, 4.0)
+	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 120.0), CIANO, 0.6, 5.0)
+	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 120.0) * 0.6, CEU, 0.8, 4.0)
 	g.sfx.play("blackhole", -2.0, 0.8)
 
 
@@ -111,8 +113,9 @@ static func e_pilares(g, m) -> void:
 	g.sfx.play("brom_terremoto", -6.0, 0.8)
 
 
-# ---- R: Queda do Firmamento. Canaliza erguendo a esfera, atrai todo mundo
-# para o centro da área e colapsa: dano pesado e atordoamento no fim.
+# ---- R: Queda do Firmamento. Canaliza erguendo a esfera e derruba o
+# firmamento na área marcada: só nuke de dano em área, sem puxar ninguém.
+# A marca firmamento desenha o meteoro de céu em arena3d/jogo_base.gd.
 static func r_firmamento(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
@@ -120,31 +123,121 @@ static func r_firmamento(g, m) -> void:
 	m.lmv = 0.0
 	m.armor = maxf(m.armor, S.get("canalizacao", 0.9))
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4"], S.get("canalizacao", 0.9))
-	var t: Vector2 = g.cur(m, S.get("alcance", 300.0))
-	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 210.0),
-		"delay": S.get("canalizacao", 0.9), "dur": S.get("duracao", 1.8), "tick": S.get("tick", 0.45),
-		"dmg": S.get("dano", 35.0), "pull": S.get("puxao", 420.0), "slow": S.get("lentidao", 1.0),
-		"end_dmg": S.get("dano_final", 260.0), "end_stun": S.get("atordoa_final", 1.1),
+	var t: Vector2 = g.cur(m, S.get("alcance", 220.0))
+	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 140.0),
+		"delay": S.get("canalizacao", 0.9), "dur": S.get("duracao", 0.5), "tick": S.get("tick", 0.5),
+		"dmg": S.get("dano", 0.0),
+		"end_dmg": S.get("dano_final", 340.0), "end_stun": S.get("atordoa_final", 0.0),
 		"col": CEU, "fx": "zone", "snd": "blackhole", "firmamento": true})
-	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 210.0), CIANO, 0.9, 6.0)
+	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 140.0), CIANO, 0.9, 6.0)
 	g.fx.banner("QUEDA DO FIRMAMENTO!", CIANO, 30, 1.6, 300.0)
 	g.sfx.play("ultcast")
 	g.sfx.play("blackhole", 0.0, 0.65)
 
 
-# ---- Shift: Marcha do Colosso. Avança de ombro e punhos empurrando quem
-# estiver no caminho, sem invulnerável: ele atravessa a briga, não some dela.
+# ---- Shift: Marcha do Colosso. Corrida gradual estilo ult do Sion: sai
+# pesado, acelera sem parar, vira mal (o giro cai conforme embala) e bate:
+# no inimigo, na parede ou no fim, o impacto joga para cima (knockup) e
+# atordoa, mais forte quanto mais velocidade juntou. Apertar Shift de novo
+# no meio encerra batendo no chao. Numeros em balance.json -> atlas.skills.s.
 static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
-	var sp: float = S.get("velocidade", 520.0)
-	m.dash = S.get("duracao", 0.32)
-	m.steer = true
+	m.dash = S.get("duracao", 1.7)
+	m.steer = false   # o giro e nosso, lento de proposito (passo/_corrida)
+	m.atlas_corrida_t = 0.0
+	var sp: float = S.get("velocidade_inicial", 250.0)
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
 	m.push_list = []
-	g.add_area({"o": m, "src": "s", "k": "f", "x": m.x, "y": m.y, "a": a,
-		"r": S.get("raio", 96.0), "arc": deg_to_rad(S.get("arco", 120.0)), "delay": 0.05,
-		"dmg": S.get("dano", 70.0), "kb": S.get("empurrao", 460.0),
-		"col": COL, "fx": "quake", "snd": "brom_avalanche"})
 	g.fx.ring(m.x, m.y + 14.0, 52.0, COL, 0.4, 5.0)
-	g.sfx.play("brom_avalanche", 0.0, 0.75)
+	g.sfx.play("brom_avalanche", 0.0, 0.7)
+
+
+# fracao do embalo: 0 saindo, 1 na velocidade maxima
+static func _embalo(S: Dictionary, m) -> float:
+	var v0: float = S.get("velocidade_inicial", 250.0)
+	var vmax: float = S.get("velocidade_maxima", 780.0)
+	return clampf((Vector2(m.dvx, m.dvy).length() - v0) / maxf(1.0, vmax - v0), 0.0, 1.0)
+
+
+static func _corrida(g, m, dt: float) -> void:
+	var S: Dictionary = g.sk(m, "s")
+	if m.hp <= 0.0 or m.stun > 0.0 or m.frz > 0.0:
+		m.atlas_corrida_t = -1.0
+		m.dash = 0.0
+		return
+	m.atlas_corrida_t += dt
+	# apertou Shift de novo: bate no chao onde esta, com o embalo que juntou
+	if m.ps and m.atlas_corrida_t > 0.15:
+		m.ps = false
+		_impacto(g, m, S)
+		return
+	# acelera em curva suave ate o teto, sem tranco
+	var dur: float = maxf(0.1, S.get("duracao", 1.7))
+	var f: float = clampf(m.atlas_corrida_t / dur, 0.0, 1.0)
+	var sp: float = lerpf(S.get("velocidade_inicial", 250.0),
+		S.get("velocidade_maxima", 780.0), f * f * (3.0 - 2.0 * f))
+	# direcao pesada: mira com WASD ou mouse, mas o corpo vira devagar,
+	# e cada vez mais devagar conforme embala (nao da para fazer curva fechada)
+	var alvo := atan2(m.dvy, m.dvx)
+	if absf(m.mx) + absf(m.my) > 0.1:
+		alvo = atan2(m.my, m.mx)
+	elif not m.bot:
+		alvo = m.mira_f
+	var giro: float = deg_to_rad(lerpf(S.get("giro_inicial_graus", 170.0),
+		S.get("giro_final_graus", 55.0), _embalo(S, m))) * dt
+	var na: float = atan2(m.dvy, m.dvx) + clampf(g.adiff(alvo, atan2(m.dvy, m.dvx)), -giro, giro)
+	m.dvx = cos(na) * sp
+	m.dvy = sin(na) * sp
+	m.f = na
+	# poeira e tremor crescendo com o embalo
+	if randf() < 0.35 + 0.6 * _embalo(S, m):
+		g.fx.burst(m.x - cos(na) * 22.0, m.y + 14.0, Color(0.62, 0.58, 0.5, 0.8),
+			2, 70.0 + 130.0 * _embalo(S, m), 0.4, 3.5, -160.0)
+	# bateu em alguem?
+	if m.atlas_corrida_t > 0.12:
+		for foe in g.enemies(m):
+			if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0):
+				_impacto(g, m, S)
+				return
+		# bateu em parede, pilar ou construcao?
+		for w in g.walls:
+			if Vector2(m.x - w["x"], m.y - w["y"]).length() < float(w["r"]) + 18.0:
+				_impacto(g, m, S)
+				return
+		for r in g.obstacles:
+			var cx := clampf(m.x, r.position.x, r.end.x)
+			var cy := clampf(m.y, r.position.y, r.end.y)
+			if Vector2(m.x - cx, m.y - cy).length() < 18.0:
+				_impacto(g, m, S)
+				return
+	# acabou o folego: bate no chao no fim da corrida
+	if m.dash <= dt:
+		_impacto(g, m, S)
+
+
+# impacto da corrida: dano, knockup e atordoamento escalam com o embalo
+static func _impacto(g, m, S: Dictionary) -> void:
+	var emb := _embalo(S, m)
+	var dano: float = lerpf(S.get("dano", 60.0), S.get("dano_maximo", 190.0), emb)
+	var atordoa: float = lerpf(S.get("atordoa", 0.45), S.get("atordoa_maximo", 1.15), emb)
+	var raio: float = S.get("raio_impacto", 118.0)
+	var dir := atan2(m.dvy, m.dvx)
+	m.atlas_corrida_t = -1.0
+	m.dash = 0.0
+	m.lock = maxf(m.lock, 0.35)
+	m.lmv = 0.0
+	for foe in g.enemies(m):
+		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio:
+			continue
+		# knockup: sobe no z do jogo e cai atordoado
+		foe.jump = atordoa
+		foe.jump_len = atordoa
+		g.dmg(foe, dano, m, {"stun": atordoa, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),
+			"ka": dir, "src": "s", "snd": "brom_terremoto"})
+	g.fx.ring(m.x, m.y + 14.0, raio, CIANO if emb > 0.66 else COL, 0.5, 7.0)
+	g.fx.ring(m.x, m.y + 14.0, raio * 0.55, COL, 0.4, 6.0)
+	g.fx.burst(m.x, m.y + 10.0, COL, int(14 + 22 * emb), 260.0 + 260.0 * emb, 0.55, 4.5, -420.0)
+	g.fx.add_shake(4.0 + 9.0 * emb)
+	g.sfx.play("brom_terremoto", 0.0, 0.65)
+	g.sfx.play("brom_martelo_forte", -2.0, 0.7)

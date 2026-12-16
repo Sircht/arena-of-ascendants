@@ -1,7 +1,7 @@
 extends RefCounted
 # Testes do Atlas jogável: registro, arte, ícones, modelo 3D com clipes,
 # passiva de placas parado, Q puxando, E com pilares destrutíveis,
-# Shift empurrando e ult atraindo e colapsando. Devolve problemas.
+# Shift corrida gradual e ult só nuke em área, sem puxar. Devolve problemas.
 
 const STEP := 1.0 / 30.0
 
@@ -131,14 +131,14 @@ static func rodar(sim) -> Array:
 	atlas.armor = 0.0
 	foe.armor = 0.0
 	foe.root = 5.0   # alvo parado: mede só o puxão, sem ele andar para fora
-	foe.x = 1170.0
+	foe.x = 1110.0
 	foe.y = 1000.0
 	atlas.cd["q"] = 0.0
 	atlas.pq = true
 	sim.upd(atlas, STEP)
 	atlas.pq = false
 	_passo(sim, 1.2)
-	if foe.x > 1150.0:
+	if foe.x > 1095.0:
 		falha.call("Q Órbita não puxou o inimigo (x=%.0f)" % foe.x)
 
 	# E levanta 3 pilares destrutíveis
@@ -194,7 +194,20 @@ static func rodar(sim) -> Array:
 		falha.call("impacto da corrida sem knockup/stun")
 	atlas.mx = 0.0
 
-	# ult atrai e colapsa com dano final e atordoamento
+	# alcance reduzido e projeção certa: Q em volta do Atlas, ult área menor
+	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var aq: Dictionary = bal["atlas"]["skills"]["q"]
+	var ar: Dictionary = bal["atlas"]["skills"]["r"]
+	if str(aq.get("indicador", "")) != "em_volta":
+		falha.call("Q deveria projetar em volta do Atlas, não no cursor")
+	if float(aq.get("raio", 999.0)) > 120.0:
+		falha.call("Q com raio alto demais (%s)" % str(aq.get("raio")))
+	if float(ar.get("raio", 999.0)) > 140.0 or float(ar.get("alcance", 999.0)) > 220.0:
+		falha.call("ult com alcance alto demais")
+	if ar.has("puxao") or ar.has("lentidao"):
+		falha.call("ult não deve puxar nem dar lentidão")
+
+	# ult é só nuke, com meteoro de céu com dano final e atordoamento
 	sim.areas.clear()
 	atlas.lock = 0.0
 	atlas.dash = 0.0
@@ -207,10 +220,10 @@ static func rodar(sim) -> Array:
 	atlas.pr = false
 	var achou_ult := false
 	for a in sim.areas:
-		if float(a.get("pull", 0.0)) > 0.0 and float(a.get("end_dmg", 0.0)) > 0.0 and float(a.get("end_stun", 0.0)) > 0.0 and a.get("firmamento", false):
+		if float(a.get("pull", 0.0)) == 0.0 and float(a.get("slow", 0.0)) == 0.0 and float(a.get("end_dmg", 0.0)) > 0.0 and a.get("firmamento", false):
 			achou_ult = true
 	if not achou_ult:
-		falha.call("ult sem atração, dano final, atordoamento ou marca do meteoro de céu")
+		falha.call("ult deveria ser só nuke em área, sem puxar, com marca do meteoro de céu")
 
 	sim.state = estado_antes
 	sim.mode = mode_antes

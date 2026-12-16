@@ -12,10 +12,11 @@ const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"]}
-const ROTULOS := ["Idioma", "Volume geral", "Música", "Efeitos", "Som ao passar o mouse", "Tela cheia", "Números de dano", "Tremor da tela", "Zoom da câmera", "Mostrar FPS", "Enviar desempenho", "Teclas e controle"]
+const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd"]   # na ordem das linhas 1 a 4
+const ROTULOS := ["Idioma", "Volume geral", "Música", "Efeitos", "Mouse no WASD", "Som ao passar o mouse", "Tela cheia", "Números de dano", "Tremor da tela", "Zoom da câmera", "Mostrar FPS", "Enviar desempenho", "Teclas e controle"]
 const OPCOES := ["som_hover", "tela_cheia", "numeros_dano", "tremor", "zoom", "mostrar_fps", "compartilhar", "teclas"]
 
-const DEFAULTS := {"volume": 0.8, "musica": 0.6, "efeitos": 1.0, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+const DEFAULTS := {"volume": 0.8, "musica": 0.6, "efeitos": 1.0, "mouse_no_wasd": 0.5, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -76,18 +77,19 @@ static func painel_config() -> Rect2:
 
 static func linha(i: int) -> Rect2:
 	var c := painel_config()
-	return Rect2(c.position.x + 210, c.position.y + 64 + i * 33 + (8 if i >= 4 else 0), 176, 26)
+	return Rect2(c.position.x + 210, c.position.y + 58 + i * 31 + (8 if i >= 5 else 0), 176, 26)
 
 
 static func trilho(chave: String) -> Rect2:
-	var r := linha(1 + CANAIS.keys().find(chave))
+	var r := linha(1 + SLIDERS.find(chave))
 	return Rect2(r.position.x + 5, r.get_center().y - 2, r.size.x - 54, 4)
 
 
 static func arrastar(g, x: float) -> void:
 	var r := trilho(g.slider_ativo)
 	g.settings[g.slider_ativo] = roundf(clampf((x - r.position.x) / r.size.x, 0, 1) * 100) / 100
-	_aplicar_volume(g, g.slider_ativo)
+	if CANAIS.has(g.slider_ativo):
+		_aplicar_volume(g, g.slider_ativo)
 	g.queue_redraw()
 
 
@@ -160,7 +162,7 @@ static func buttons(g, pagina := "") -> Array:
 			out.append([Rect2(r.position, Vector2(90, 26)), "pt", "Português"])
 			out.append([Rect2(r.position + Vector2(94, 0), Vector2(82, 26)), "en", "English"])
 			for i in OPCOES.size():
-				out.append([linha(i + 4), OPCOES[i], "ALTERAR" if OPCOES[i] == "teclas" else ""])
+				out.append([linha(i + 5), OPCOES[i], "ALTERAR" if OPCOES[i] == "teclas" else ""])
 			if not embutido:
 				out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
@@ -176,7 +178,7 @@ static func click(g, mp: Vector2) -> void:
 		UIT.click(g, mp)
 		return
 	if g.pause_page == "config":
-		for chave in CANAIS:
+		for chave in SLIDERS:
 			if trilho(chave).grow_individual(7, 11, 7, 11).has_point(mp):
 				g.slider_ativo = chave
 				arrastar(g, mp.x)
@@ -274,7 +276,7 @@ static func click_embutido(g, origem: Vector2, mp: Vector2) -> bool:
 	desloc = origem - CONFIG.position
 	embutido = true
 	var usou := false
-	for chave in CANAIS:
+	for chave in SLIDERS:
 		if trilho(chave).grow_individual(7, 11, 7, 11).has_point(mp):
 			g.slider_ativo = chave
 			g.set_meta("slider_desloc", desloc)
@@ -338,8 +340,8 @@ static func _corpo_config(g, mp: Vector2) -> void:
 	for i in ROTULOS.size():
 		var r := linha(i)
 		UI.text(g, ROTULOS[i], Vector2(x - 6, r.position.y + 18), 14, Color.WHITE)
-	g.draw_line(Vector2(x - 6, linha(4).position.y - 8), Vector2(linha(4).end.x, linha(4).position.y - 8), LINE)
-	for chave in CANAIS:
+	g.draw_line(Vector2(x - 6, linha(5).position.y - 8), Vector2(linha(5).end.x, linha(5).position.y - 8), LINE)
+	for chave in SLIDERS:
 		var r := trilho(chave)
 		var val := float(g.settings[chave])
 		var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)

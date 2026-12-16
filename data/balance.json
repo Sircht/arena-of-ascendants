@@ -3,8 +3,10 @@
   "geral": {
     "aceleracao_s": 0.07,
     "parada_s": 0.05,
-    "_movimento": "Movimento estilo arena de cima (WASD nos eixos da tela, mira no mouse): aceleracao_s = segundos de parado ate a velocidade maxima (0,08 para 0,07 em 14/12/2026, resposta mais rapida); parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). mover_pela_mira = true faz o W andar para o lado do mouse (opcao testada e deixada desligada: ver docs/MOVIMENTO.md). Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
-    "mover_pela_mira": false,
+    "_movimento": "Movimento estilo arena de cima (WASD nos eixos da tela, mira no mouse): aceleracao_s = segundos de parado ate a velocidade maxima (0,08 para 0,07 em 14/12/2026, resposta mais rapida); parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). mouse_no_wasd = influencia padrao do mouse no angulo do WASD (0 = eixos da tela puros, 1 = WASD em volta da mira; o jogador muda no slider Mouse no WASD das Configuracoes, salvo neste PC). mouse_no_wasd_perto_px/longe_px = distancia do mouse ao heroi em que a influencia entra aos poucos (colado nao gira). Mirar para tras do movimento nao puxa, para nao quebrar a fuga atirando. Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
+    "mouse_no_wasd": 0.5,
+    "mouse_no_wasd_perto_px": 48.0,
+    "mouse_no_wasd_longe_px": 168.0,
     "_alcance": "Alcances a distancia cortados em 14/12/2026 para caber no campo de visao (visao_raio 316 px, cerca de 13 m; 1 m = 24 px): arc b 450 para 300, arc q 800 para 420, arc e 250 para 220, arc r 500 para 360, mag b 450 para 290, mag q 520 para 340, mag r 380 para 320, dk b 520 para 300. Corpo a corpo segue entre 48 e 84 px.",
     "visao_raio": 316.0,
     "_visao_raio": "Raio de visao do fog em px da simulacao (24 px por metro, 316 px igual a 13,2 m; era 372 px = 15,5 m ate 13/12/2026, cortado 15 por cento a pedido do Christopher). Fonte unica: main.gd seen_by e a tela 3D leem daqui. Antes a simulacao usava o padrao 460 px (19,2 m) e a tela 15,5 m, divergencia que vazava informacao.",
@@ -36,22 +38,73 @@
     "_golpe_final": "Último golpe do round: câmera lenta por golpe_final_segundos (tempo real) a golpe_final_velocidade da velocidade normal (0.18 = ~5x mais lento).",
     "zona_raio_inicial_fracao_diagonal": 0.85,
     "_zona_raio_inicial_fracao_diagonal": "Legado da primeira zona circular. O bloco zona abaixo manda.",
-    "velocidades": {"_leia": "Balanceamento 15/12/2026 para mapa 76 m e round 90 s. Velocidade de heroi em px/s, 24 px = 1 m. Atlas tanque mais lento, Vesper assassina mais rapida. Travessia cheia alvo 11,5 a 17 s, spawn ao centro metade disso. Dash comum 3,5 a 5,2 m, teleporte de identidade ate 8 m com recarga longa. Projetil basico atravessa o alcance em 0,35 a 0,7 s para dar leitura e desvio.", "px_por_metro": 24, "mapa_lado_m": 76, "round_s": 90, "travessia_min_s": 11.0, "travessia_max_s": 17.5, "dash_comum_min_m": 3.5, "dash_comum_max_m": 5.2, "projetil_basico_tempo_min_s": 0.35, "projetil_basico_tempo_max_s": 0.7}
+    "velocidades": {
+      "_leia": "Balanceamento 15/12/2026 para mapa 76 m e round 90 s. Velocidade de heroi em px/s, 24 px = 1 m. Atlas tanque mais lento, Vesper assassina mais rapida. Travessia cheia alvo 11,5 a 17 s, spawn ao centro metade disso. Dash comum 3,5 a 5,2 m, teleporte de identidade ate 8 m com recarga longa. Projetil basico atravessa o alcance em 0,35 a 0,7 s para dar leitura e desvio.",
+      "px_por_metro": 24,
+      "mapa_lado_m": 76,
+      "round_s": 90,
+      "travessia_min_s": 11.0,
+      "travessia_max_s": 17.5,
+      "dash_comum_min_m": 3.5,
+      "dash_comum_max_m": 5.2,
+      "projetil_basico_tempo_min_s": 0.35,
+      "projetil_basico_tempo_max_s": 0.7
+    },
+    "mover_pela_mira": false
   },
   "zona": {
     "_LEIA": "ZoneManager (nucleo/zone_manager.gd), checkpoint P0 de 12/12/2026. Centro fixo na rodada, round máximo de 90 segundos, fechamento contínuo por fases. raio nas fases é fração do raio inicial. dano_pct_maxhp_s é fração da vida máxima por segundo. Dano dobrado em 13/12/2026 a pedido de Christopher: 0, 2, 4, 6, 10 e 20 por cento da vida máxima por segundo.",
-    "centro_m": [0, 0],
+    "centro_m": [
+      0,
+      0
+    ],
     "raio_inicial_m": 0,
     "raio_inicial_fracao_diagonal": 0.85,
     "duracao_total": 90,
     "tempo_maximo_round": 90,
     "fases": [
-      {"inicio": 0, "fim": 10, "raio_inicio": 1.0, "raio_fim": 1.0, "dano_pct_maxhp_s": 0.0},
-      {"inicio": 10, "fim": 35, "raio_inicio": 1.0, "raio_fim": 0.70, "dano_pct_maxhp_s": 0.02},
-      {"inicio": 35, "fim": 55, "raio_inicio": 0.70, "raio_fim": 0.45, "dano_pct_maxhp_s": 0.04},
-      {"inicio": 55, "fim": 70, "raio_inicio": 0.45, "raio_fim": 0.25, "dano_pct_maxhp_s": 0.06},
-      {"inicio": 70, "fim": 82, "raio_inicio": 0.25, "raio_fim": 0.10, "dano_pct_maxhp_s": 0.10},
-      {"inicio": 82, "fim": 90, "raio_inicio": 0.10, "raio_fim": 0.0, "dano_pct_maxhp_s": 0.20}
+      {
+        "inicio": 0,
+        "fim": 10,
+        "raio_inicio": 1.0,
+        "raio_fim": 1.0,
+        "dano_pct_maxhp_s": 0.0
+      },
+      {
+        "inicio": 10,
+        "fim": 35,
+        "raio_inicio": 1.0,
+        "raio_fim": 0.7,
+        "dano_pct_maxhp_s": 0.02
+      },
+      {
+        "inicio": 35,
+        "fim": 55,
+        "raio_inicio": 0.7,
+        "raio_fim": 0.45,
+        "dano_pct_maxhp_s": 0.04
+      },
+      {
+        "inicio": 55,
+        "fim": 70,
+        "raio_inicio": 0.45,
+        "raio_fim": 0.25,
+        "dano_pct_maxhp_s": 0.06
+      },
+      {
+        "inicio": 70,
+        "fim": 82,
+        "raio_inicio": 0.25,
+        "raio_fim": 0.1,
+        "dano_pct_maxhp_s": 0.1
+      },
+      {
+        "inicio": 82,
+        "fim": 90,
+        "raio_inicio": 0.1,
+        "raio_fim": 0.0,
+        "dano_pct_maxhp_s": 0.2
+      }
     ],
     "aviso_antes": 5,
     "pulso_fase_antes": 3,
@@ -62,12 +115,16 @@
     "bot_decisao_segundos": 0.35,
     "terreno_escurecer": 0.02,
     "terreno_dessaturar": 0.06,
-    "terreno_tingir_violeta": 0.30,
+    "terreno_tingir_violeta": 0.3,
     "superficie_forca": 0.16,
     "anel_glow": 1.0,
-    "overlay_cor": [0.85, 0.16, 0.38],
+    "overlay_cor": [
+      0.85,
+      0.16,
+      0.38
+    ],
     "anel_nucleo_m": 0.16,
-    "anel_faixa_m": 0.30,
+    "anel_faixa_m": 0.3,
     "parede_altura_m": 5.4,
     "parede_opacidade_media": 0.34,
     "parede_opacidade_maxima": 0.65,
@@ -80,24 +137,82 @@
   },
   "bots": {
     "_LEIA": "Dificuldade dos bots (nucleo/bot.gd). reacao: segundos entre decisões. erro_mira: px que a mira erra no máximo. previsao: 0..1, quanto adianta a mira para onde o alvo anda. desvio: chance de usar o SHIFT para fugir de um tiro/área (uma tentativa por ameaça). uso_skill: multiplica a vontade de usar Q/E/SHIFT. ult_espera: segundos com a ultimate pronta antes de usar. cadencia: 0..1, quanto do tempo ataca quando está no alcance. pocao_vida: usa a poção abaixo desta fração da vida. carta_aleatoria: chance de pegar carta qualquer no modo caos. dividir_alvos: no modo caos, quanto evita o alvo que outros bots já caçam. recuo: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado).",
-    "facil": {"reacao": 0.5, "erro_mira": 40.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.55, "ult_espera": 3.0, "cadencia": 0.6, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3},
-    "normal": {"reacao": 0.32, "erro_mira": 24.0, "previsao": 0.7, "desvio": 0.35, "uso_skill": 0.8, "ult_espera": 1.2, "cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55},
-    "dificil": {"reacao": 0.2, "erro_mira": 14.0, "previsao": 0.9, "desvio": 0.6, "uso_skill": 1.0, "ult_espera": 0.4, "cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8}
+    "facil": {
+      "reacao": 0.5,
+      "erro_mira": 40.0,
+      "previsao": 0.35,
+      "desvio": 0.12,
+      "uso_skill": 0.55,
+      "ult_espera": 3.0,
+      "cadencia": 0.6,
+      "pocao_vida": 0.25,
+      "carta_aleatoria": 0.6,
+      "dividir_alvos": 0.4,
+      "recuo": 0.3
+    },
+    "normal": {
+      "reacao": 0.32,
+      "erro_mira": 24.0,
+      "previsao": 0.7,
+      "desvio": 0.35,
+      "uso_skill": 0.8,
+      "ult_espera": 1.2,
+      "cadencia": 0.78,
+      "pocao_vida": 0.35,
+      "carta_aleatoria": 0.3,
+      "dividir_alvos": 0.4,
+      "recuo": 0.55
+    },
+    "dificil": {
+      "reacao": 0.2,
+      "erro_mira": 14.0,
+      "previsao": 0.9,
+      "desvio": 0.6,
+      "uso_skill": 1.0,
+      "ult_espera": 0.4,
+      "cadencia": 0.9,
+      "pocao_vida": 0.4,
+      "carta_aleatoria": 0.1,
+      "dividir_alvos": 0.4,
+      "recuo": 0.8
+    }
   },
   "pocao": {
     "recarga": 40.0,
-    "cura_pct": 0.30,
+    "cura_pct": 0.3,
     "escudo_pct": 0.25,
     "escudo_duracao": 4.0
   },
   "buffs": {
-    "pontos": [[0, 0], [-450, 0], [450, 0]],
+    "pontos": [
+      [
+        0,
+        0
+      ],
+      [
+        -450,
+        0
+      ],
+      [
+        450,
+        0
+      ]
+    ],
     "primeiro_spawn": 10.0,
     "respawn": 25.0,
     "raio_coleta": 40.0,
-    "dano": {"bonus": 0.25, "duracao": 12.0},
-    "velocidade": {"bonus": 0.20, "duracao": 12.0},
-    "regeneracao": {"pct_por_seg": 0.02, "duracao": 10.0}
+    "dano": {
+      "bonus": 0.25,
+      "duracao": 12.0
+    },
+    "velocidade": {
+      "bonus": 0.2,
+      "duracao": 12.0
+    },
+    "regeneracao": {
+      "pct_por_seg": 0.02,
+      "duracao": 10.0
+    }
   },
   "war": {
     "nome": "Guerreiro",
@@ -780,10 +895,11 @@
         "duracao": 3.0,
         "tick": 0.2,
         "lentidao": 0.35,
-        "pausa_recarga": 1.0, "dano_tick_ponteiro": 12,
+        "pausa_recarga": 1.0,
         "bonus_recarga_aliado": 0.6,
         "raio_ampliado": 150.0,
-        "duracao_ampliada": 4.0
+        "duracao_ampliada": 4.0,
+        "dano_tick_ponteiro": 12
       },
       "r": {
         "nome": "Fim das Eras",
@@ -881,14 +997,14 @@
         "tipo_dano": "magico",
         "escala_forca": 0,
         "escala_magia": 0.35,
-        "indicador": "area",
+        "indicador": "em_volta",
         "desc": "A esfera gira e puxa quem está em volta para perto do Atlas por 1,6 s, com dano por tick e lentidão.",
         "recarga": 9.0,
         "atraso": 0.3,
         "duracao": 1.6,
         "tick": 0.4,
         "dano": 30.0,
-        "raio": 190.0,
+        "raio": 120.0,
         "puxao": 300.0,
         "lentidao": 0.8
       },
@@ -911,18 +1027,16 @@
         "escala_magia": 0.5,
         "parte_verdadeira": 0.15,
         "indicador": "area",
-        "desc": "Canaliza 0,9 s erguendo a esfera, atrai todo mundo para o centro da área por 1,8 s e colapsa: dano pesado e atordoamento no fim.",
+        "desc": "Canaliza 0,9 s erguendo a esfera e derruba o firmamento na área marcada: só dano pesado em área, sem puxar ninguém.",
         "recarga": 55.0,
-        "alcance": 300.0,
-        "raio": 210.0,
+        "alcance": 220.0,
+        "raio": 140.0,
         "canalizacao": 0.9,
-        "duracao": 1.8,
-        "tick": 0.45,
-        "dano": 35.0,
-        "dano_final": 260.0,
-        "atordoa_final": 1.1,
-        "puxao": 420.0,
-        "lentidao": 1.0
+        "duracao": 0.5,
+        "tick": 0.5,
+        "dano": 0.0,
+        "dano_final": 340.0,
+        "atordoa_final": 0.0
       },
       "s": {
         "nome": "Marcha do Colosso",
@@ -930,14 +1044,20 @@
         "escala_forca": 0.35,
         "escala_magia": 0,
         "indicador": "dash",
-        "desc": "Avança de ombro e punhos empurrando quem estiver no caminho. Sem invulnerável: ele atravessa a briga.",
-        "recarga": 7.0,
-        "velocidade": 520.0,
-        "duracao": 0.22,
-        "dano": 70.0,
-        "raio": 96.0,
-        "arco": 120.0,
-        "empurrao": 460.0
+        "desc": "Corrida gradual: sai pesado e acelera sem parar, virando cada vez pior conforme embala. Ao bater em inimigo, parede ou no fim da corrida, o impacto joga quem estiver perto para cima e atordoa, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
+        "recarga": 11.0,
+        "velocidade_inicial": 250.0,
+        "velocidade_maxima": 780.0,
+        "duracao": 1.7,
+        "giro_inicial_graus": 170.0,
+        "giro_final_graus": 55.0,
+        "dano": 60.0,
+        "dano_maximo": 190.0,
+        "raio": 46.0,
+        "raio_impacto": 118.0,
+        "atordoa": 0.45,
+        "atordoa_maximo": 1.15,
+        "empurrao": 520.0
       }
     }
   }

@@ -1,8 +1,10 @@
 extends RefCounted
 # Movimento do herói (main.gd andar e mover_pela_mira) e alcance a distância (data/balance.json).
 # Compara os dois jeitos de andar testados em 14/12/2026:
-#   A) estilo arena de cima (WASD nos eixos da tela, mira no mouse): o padrão.
-#   B) "W anda para o mouse" (geral.mover_pela_mira): W/S frente e trás da mira, A/D de lado.
+#   A) estilo arena de cima (WASD nos eixos da tela, mira no mouse).
+#   B) WASD com influência do mouse (slider "Mouse no WASD", padrão 50%): o ângulo
+#      do WASD gira em direção à mira; 0% = tela pura, 100% = WASD em volta da mira.
+#      Mirar para trás não puxa (fuga atirando) e mouse colado no herói não gira.
 # Cada número sai numa linha "MOVIMENTO ..." para o relatório. Devolve a lista de problemas.
 
 const DT := 1.0 / 60.0
@@ -70,8 +72,33 @@ static func rodar(sim) -> Array:
 	var v2: Vector2 = sim.mover_pela_mira(Vector2(1, 0), Vector2(0, -100))
 	if v2.distance_to(Vector2(1, 0)) > 0.01:
 		falha.call("mirando para cima, D deveria andar para a direita: %s" % str(v2))
-	if bool(sim.BAL.get("geral", {}).get("mover_pela_mira", false)):
-		falha.call("mover_pela_mira deveria vir desligado (padrão escolhido: estilo arena de cima)")
+	# 3b) influência do mouse no WASD: 0% tela pura, 50% metade do giro, 100% mira pura
+	var longe := Vector2(300, 0)   # mouse longe, à direita do herói
+	var w0: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, -1), longe, 0.0)
+	if w0 != Vector2(0, -1):
+		falha.call("influência 0%% deveria ser WASD puro da tela: %s" % str(w0))
+	var w50: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, -1), longe, 0.5)
+	if absf(w50.angle() - Vector2(1, -1).angle()) > 0.02 or absf(w50.length() - 1.0) > 0.001:
+		falha.call("W com mouse à direita a 50%% deveria andar na diagonal: %s" % str(w50))
+	var w100: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, -1), longe, 1.0)
+	if w100.distance_to(Vector2(1, 0)) > 0.01:
+		falha.call("W com mouse à direita a 100%% deveria andar para o mouse: %s" % str(w100))
+	# fugindo com W e mirando para trás: nem a 100% pode virar de lado ou frear
+	var fuga: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, -1), Vector2(0, 300), 1.0)
+	if fuga.distance_to(Vector2(0, -1)) > 0.01:
+		falha.call("mirar para trás puxou a fuga com W: %s" % str(fuga))
+	# S de costas para a mira continua recuando reto; mouse colado não gira nada
+	var recuo: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, 1), Vector2(0, -300), 1.0)
+	if recuo.distance_to(Vector2(0, 1)) > 0.01:
+		falha.call("S mirando para cima deveria recuar reto: %s" % str(recuo))
+	var colado: Vector2 = sim.mover_com_influencia_mouse(Vector2(0, -1), Vector2(30, 0), 1.0)
+	if colado.distance_to(Vector2(0, -1)) > 0.01:
+		falha.call("mouse colado no herói girou o WASD: %s" % str(colado))
+	# padrão do slider bate com o balance (uma fonte só para o número)
+	var padrao := float(sim.BAL.get("geral", {}).get("mouse_no_wasd", -1.0))
+	if padrao < 0.0 or padrao > 1.0 or absf(padrao - float(sim.UIPA.DEFAULTS.get("mouse_no_wasd", -2.0))) > 0.001:
+		falha.call("padrão mouse_no_wasd do balance (%s) difere do slider (%s)" % [padrao, sim.UIPA.DEFAULTS.get("mouse_no_wasd")])
+	print("MOVIMENTO mouse no WASD: padrão %.0f%%, W+mouse à direita vira %.0f graus a 50%%" % [padrao * 100.0, rad_to_deg(absf(w50.angle() - Vector2(0, -1).angle()))])
 
 	# 4) alcance a distância: cabe na visão e fica acima do corpo a corpo
 	var visao := float(sim.BAL.get("geral", {}).get("visao_raio", 316.0))

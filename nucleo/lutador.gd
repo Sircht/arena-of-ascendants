@@ -117,6 +117,7 @@ var clan_tag := ""           # clan: tag curta antes do nome, data/clan.json
 var aion_forma := 0            # Aion: 0 Tecelão das Eras (distância), 1 Ponteiro do Ocaso (corpo a corpo)
 var atlas_placas := 0            # Atlas: placas da passiva Placas do Firmamento (0 ate placas_max)
 var atlas_parado_t := 0.0        # Atlas: tempo parado acumulando placa
+var atlas_corrida_t := -1.0      # Atlas: tempo da corrida do Shift (-1 = nao esta correndo)
 var aion_areia := 0            # Aion: Areia acumulada da passiva Última Hora (0 até areia_max)
 var aion_marcador_x := 0.0     # Aion: relógio do Passo Anterior no chão, onde ele estava há 3 s
 var aion_marcador_y := 0.0     # Aion: o Shift volta exatamente para este ponto
