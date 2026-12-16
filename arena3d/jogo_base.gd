@@ -23,10 +23,6 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
-const BUFFS_3D := preload("res://arena3d/buffs_3d.gd")   # buffs do mapa em malha 3D (data/buffs_3d.json)
-const METEORO_3D := preload("res://arena3d/meteoro_3d.gd")   # meteoro do evento em 3D (data/meteoro_3d.json)
-const BAU_3D := preload("res://arena3d/bau_3d.gd")       # baú de cartas em malha 3D (data/bau_3d.json)
-const SELO_ARCANO := preload("res://arena3d/selo_arcano.gd")   # selo procedural do Aion (data/selo_arcano.json)
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -37,12 +33,12 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
+const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
+const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
-# Linha de visão nítida (15/12/2026): parede corta a visão seguindo o contorno,
-# fora de visão escuro e limpo. Números em data/visao.json, constantes são reserva.
-const CELULA_FOG := 0.75             # tamanho da célula do fog (m): menor, corte mais preciso
-const ALFA_NUNCA := 0.88             # fog: lugar nunca visto (força 1,0 no shader)
-const ALFA_EXPLORADO := 0.62         # fog: já visto, fora da visão agora
+const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
+const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
+const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
 var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
@@ -54,18 +50,11 @@ var _voltando := false
 var cam: Camera3D
 var cam_alvo := Vector3.ZERO
 static var _cam_cfg := {}
-static var _vis_cfg := {}   # data/visao.json (fog e linha de visão)
-var _celula_fog := CELULA_FOG
 var _raio_visao := -1.0
 var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
-var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
-var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var gelo_pool: Array = []
-var pilar_pool: Array = []   # pilares de rocha do Atlas (E), forma das rochas da borda
-var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
-var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var _tex := {}
 # heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
 var herois_3d := not ("--sprites" in OS.get_cmdline_user_args())
@@ -77,9 +66,6 @@ var _fog_alvo: Array = []    # alfa desejado
 var _fog_visto: Array = []   # já foi visto alguma vez
 var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
-var _fog_visto_por_time := {}  # time -> _fog_visto dele (espectador não herda o explorado do outro)
-var _fog_time_atual := -999999
-var _fog_objetos: Array = []  # [MeshInstance3D, ShaderMaterial] do mapa, escurecidos pelo fog
 # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
 # no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
 # Orçamento: 4 draw calls, sem partícula e sem textura.
@@ -92,7 +78,6 @@ var _zona_terreno_mat: ShaderMaterial
 var _zona_mat: ShaderMaterial
 var _zona_anel_mat: ShaderMaterial
 var _zona_destino_mat: ShaderMaterial
-var _zona_faiscas: GPUParticles3D
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
 var carregando := true
 var tempos_loading := {}
@@ -104,10 +89,6 @@ var juice   # arena3d/efeitos_juice.gd
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
-var buffs3d   # arena3d/buffs_3d.gd
-var meteoro3d   # arena3d/meteoro_3d.gd
-var bau3d     # arena3d/bau_3d.gd
-var selo_arcano   # arena3d/selo_arcano.gd
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -178,7 +159,11 @@ func _carregar_ascensao() -> void:
 	var t := Time.get_ticks_msec()
 	_etapa("Construindo o mapa", 0)
 	await _aguardar_frames(1)
-	mapa = criar_mapa(OS.get_cmdline_user_args())
+	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
+	if str(_cfg_partida.get("mode", "")) == "treino":
+		mapa = MAPA_DOJO.new()
+	else:
+		mapa = criar_mapa(OS.get_cmdline_user_args())
 	_tem_mirante = mapa.has_method("revela_mirante")
 	add_child(mapa)
 	if mapa.has_method("construir_async"):
@@ -225,7 +210,6 @@ func _carregar_ascensao() -> void:
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
-	sim.obstacles_tiro = mapa.retangulos_tiro(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
 	if mapa.has_method("spawns_de_time"):
 		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
@@ -236,23 +220,7 @@ func _carregar_ascensao() -> void:
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
-	sim.buffs_3d = true
 	add_child(sim)
-	buffs3d = BUFFS_3D.new()
-	buffs3d.name = "Buffs3D"
-	add_child(buffs3d)
-	buffs3d.preparar(_mundo, float(sim.buffs_cfg().get("raio_coleta", 40.0)))
-	meteoro3d = METEORO_3D.new()
-	meteoro3d.name = "Meteoro3D"
-	add_child(meteoro3d)
-	meteoro3d.preparar(_mundo)
-	bau3d = BAU_3D.new()
-	bau3d.name = "Bau3D"
-	add_child(bau3d)
-	bau3d.preparar(_mundo, sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
-	selo_arcano = SELO_ARCANO.new()
-	selo_arcano.name = "SeloArcano"
-	add_child(selo_arcano)
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -277,6 +245,7 @@ func _carregar_ascensao() -> void:
 		sim.ffa_duplas = bool(cfg.get("ffa_duplas", false))
 		sim.my_pocao = str(cfg.get("my_pocao", sim.my_pocao))
 		sim.modo3d = true
+		# Dojo vem do hub com mode treino: respeitar, nao forcar partida ffa
 		sim.mode = str(cfg.get("mode", "ffa"))
 		sim.match_vs = str(cfg.get("match_vs", "bots"))
 		sim.foe_cls = cfg.get("foe_cls", [])
@@ -292,6 +261,8 @@ func _carregar_ascensao() -> void:
 			sim.match_vs = "jogadores"
 			sim.lan_open = false
 			sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
+		elif sim.mode == "treino":
+			sim.begin()   # begin abre start_training, sem versus nem carta
 		else:
 			sim.pick_teams()
 			sim.begin()
@@ -417,7 +388,7 @@ func _preaquecer_renderizacao() -> void:
 func _validar_spawn_rede() -> String:
 	if sim == null:
 		return "A simulação não carregou."
-	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty() and sim.state != "vs":
+	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty():
 		return "Nenhum lutador entrou na partida."
 	for m in sim.P:
 		if not is_finite(m.x) or not is_finite(m.y):
@@ -468,14 +439,6 @@ static func _cam_num(chave: String, reserva: float) -> float:
 	return float(_cam_cfg.get(chave, reserva))
 
 
-# números do fog em data/visao.json (regra do projeto: ajuste fora do código)
-static func _vis_num(chave: String, reserva: float) -> float:
-	if _vis_cfg.is_empty() and FileAccess.file_exists("res://data/visao.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/visao.json"))
-		_vis_cfg = d if d is Dictionary else {}
-	return float(_vis_cfg.get(chave, reserva))
-
-
 # raio do fog com fonte unica: data/balance.json geral.visao_raio em px da
 # simulacao, o mesmo numero que main.gd seen_by usa no host. Tela e host
 # nao podem divergir, senao a tela esconde o que o host mandou ou o contrario.
@@ -523,15 +486,8 @@ func _metros(m) -> Vector2:
 # Ligado em sim.los_mapa: main.gd (seen_by) só mostra o inimigo se isto der true.
 # Vale para o jogador (corpo, barra de vida, seta fora da tela) e para os bots
 # (não miram através de parede). Apanhar/bater revela por reveal_t (combate.gd),
-# Parede alta corta sempre, mesmo de perto: atrás dela o inimigo some inteiro.
+# e bem de perto (2,6 m) sempre se percebe o inimigo.
 func _time_enxerga(time: int, o) -> bool:
-	if o.lyra_marca_t > 0.0 and o.lyra_marca_time == time and o.invis_t <= 0.0:
-		return true
-	for tr in sim.traps:
-		if tr["o"].team == time and float(tr["t"]) > float(tr.get("arm", 0.6)) \
-				and Vector2(o.x, o.y).distance_to(Vector2(float(tr["x"]), float(tr["y"]))) \
-				< float(tr.get("visao_raio", 0.0)):
-			return true
 	var alvo := _metros(o)
 	var raio := raio_visao_m()
 	for a in sim.P:
@@ -539,7 +495,7 @@ func _time_enxerga(time: int, o) -> bool:
 			continue
 		var de := _metros(a)
 		var d := de.distance_to(alvo)
-		if d <= raio and mapa.linha_visao_livre(de, alvo):
+		if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(de, alvo)):
 			return true
 		if _tem_mirante and mapa.revela_mirante(de, alvo):
 			return true   # mecânica do Mirante (mapa modular): vê por cima das paredes
@@ -550,37 +506,21 @@ var _fog_img: Image
 var _fog_tex: ImageTexture
 
 
-# Fade da borda da visão, leitura tipo BAPBAP: 0 bem dentro do raio, 1 bem
-# fora, degradê suave de fade_m metros centrado no raio, sem círculo duro
-# desenhado. É só visual: quem enxerga quem continua no raio seco do
-# balance.json. Parede não entra aqui, atrás dela a força é 1 direto, corte
-# nítido seguindo o contorno. Número em data/visao.json fade_borda_m.
-static func forca_fog(distancia: float, raio: float, fade_m: float) -> float:
-	var metade := maxf(0.1, fade_m) * 0.5
-	return smoothstep(raio - metade, raio + metade, distancia)
-
-
 func _criar_fog() -> void:
-	_celula_fog = maxf(0.25, _vis_num("celula_m", CELULA_FOG))
-	_fog_cols = int(ceil(mapa.larg / _celula_fog))
-	_fog_lins = int(ceil(mapa.prof / _celula_fog))
+	_fog_cols = int(mapa.larg / CELULA_FOG)
+	_fog_lins = int(mapa.prof / CELULA_FOG)
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
-			_fog_alfa.append(_vis_num("alfa_nunca", ALFA_NUNCA))
-			_fog_alvo.append(_vis_num("alfa_nunca", ALFA_NUNCA))
+			_fog_alfa.append(ALFA_NUNCA)
+			_fog_alvo.append(ALFA_NUNCA)
 			_fog_visto.append(false)
-			_fog_mostrado.append(_vis_num("alfa_nunca", ALFA_NUNCA))
+			_fog_mostrado.append(ALFA_NUNCA)
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
-	_fog_img.fill(Color(0.03, 0.04, 0.10, _vis_num("alfa_nunca", ALFA_NUNCA)))
+	_fog_img.fill(Color(0.05, 0.06, 0.16, ALFA_NUNCA))
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
-	mat.set_shader_parameter("alfa_max", _vis_num("alfa_nunca", ALFA_NUNCA))
-	mat.set_shader_parameter("escurecer", _vis_num("escurecer", 0.74))
-	mat.set_shader_parameter("tirar_cor", _vis_num("tirar_cor", 0.8))
-	mat.set_shader_parameter("suave", _vis_num("suave_celulas", 0.35))
-	mat.set_shader_parameter("ondula", _vis_num("ondula", 0.0))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
@@ -590,126 +530,41 @@ func _criar_fog() -> void:
 	mi.position = Vector3(0, 0.18, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
-	_registrar_objetos_fog()
-
-
-# O plano de fog é rente ao chão e não cobre a parte alta de casa, pedra e
-# árvore. Cada objeto 3D do mapa ganha um overlay que escurece o modelo inteiro
-# conforme a célula de fog da base dele, igual ao chão embaixo.
-func _registrar_objetos_fog() -> void:
-	_fog_objetos.clear()
-	if mapa == null:
-		return
-	for no in mapa.find_children("*", "MeshInstance3D", true, false):
-		var mi := no as MeshInstance3D
-		if mi.material_overlay != null:
-			continue
-		var mat := ShaderMaterial.new()
-		mat.shader = load("res://shaders/fog_objeto.gdshader")
-		mat.render_priority = 2
-		mi.material_overlay = mat
-		_fog_objetos.append([mi, mat])
-
-
-func _atualizar_objetos_fog() -> void:
-	var alfa_nunca := maxf(0.01, _vis_num("alfa_nunca", ALFA_NUNCA))
-	var teto := _vis_num("escurecer", 0.42)
-	for par in _fog_objetos:
-		var mi := par[0] as MeshInstance3D
-		if not is_instance_valid(mi):
-			continue
-		var pos := mi.global_position
-		var c := clampi(int(floor((pos.x + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var l := clampi(int(floor((pos.z + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		var k := clampf(float(_fog_alvo[l * _fog_cols + c]) / alfa_nunca, 0.0, 1.0)
-		(par[1] as ShaderMaterial).set_shader_parameter("forca", k * teto)
 
 
 func _centro_celula(c: int, l: int) -> Vector2:
-	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * _celula_fog,
-		-mapa.prof * 0.5 + (l + 0.5) * _celula_fog)
+	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * CELULA_FOG,
+		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
 
 
-# recalcula o que o time do ponto de vista vê (10x por segundo; o alfa suaviza por frame).
-# Morto assistindo outro lutador, o time é o dele: fog igualzinha à que ele vê, com o
-# explorado guardado por time para não vazar o que o seu time já tinha visto.
+# recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
 func _passo_fog() -> void:
 	if sim.P.is_empty():
 		return
-	var time: int = sim.visao_time()
-	var trocou_time := time != _fog_time_atual
-	if trocou_time:
-		if _fog_time_atual != -999999:
-			_fog_visto_por_time[_fog_time_atual] = _fog_visto
-		_fog_visto = _fog_visto_por_time.get(time, [])
-		if _fog_visto.size() != _fog_cols * _fog_lins:
-			_fog_visto = []
-			_fog_visto.resize(_fog_cols * _fog_lins)
-			_fog_visto.fill(false)
-		_fog_time_atual = time
+	var time: int = sim.P[0].team
 	var olhos: Array = []
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
 			olhos.append(_metros(a))
-	# armadilha da Lyra e sensor local: olho extra no ponto dela, raio menor
-	var olhos_sensor: Array = []
-	for tr in sim.traps:
-		if tr["o"].team == time and float(tr["t"]) > float(tr.get("arm", 0.6)):
-			olhos_sensor.append([Vector2((float(tr["x"]) - CENTRO.x) / PPM,
-				(float(tr["y"]) - CENTRO.y) / PPM),
-				float(tr.get("visao_raio", 170.0)) / PPM])
 	var raio := raio_visao_m()
-	var alfa_nunca := _vis_num("alfa_nunca", ALFA_NUNCA)
-	var alfa_explorado := _vis_num("alfa_explorado", ALFA_EXPLORADO)
-	var fade_m := _vis_num("fade_borda_m", 5.0)
-	var alcance := raio + fade_m * 0.5   # o degradê passa um pouco do raio, só visual
-	# tudo começa fora de visão; só a caixa em volta de cada olho testa linha de
-	# visão (célula menor sem custo de varrer o mapa inteiro 10x por segundo)
-	for i in range(_fog_cols * _fog_lins):
-		_fog_alvo[i] = alfa_explorado if _fog_visto[i] else alfa_nunca
-	for olho_v in olhos:
-		var olho: Vector2 = olho_v
-		var c0 := clampi(int(floor((olho.x - alcance + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var c1 := clampi(int(floor((olho.x + alcance + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var l0 := clampi(int(floor((olho.y - alcance + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		var l1 := clampi(int(floor((olho.y + alcance + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		for l in range(l0, l1 + 1):
-			for c in range(c0, c1 + 1):
-				var i := l * _fog_cols + c
-				if float(_fog_alvo[i]) == 0.0:
-					continue
-				var centro := _centro_celula(c, l)
-				var d := olho.distance_to(centro)
-				if d > alcance:
-					continue
-				# parede corta seco: sem linha livre, força cheia mesmo colado nela.
-				# Com linha livre, a força é o degradê da distância, sem círculo duro.
-				if mapa.linha_visao_livre(olho, centro) \
+	var i := 0
+	for l in range(_fog_lins):
+		for c in range(_fog_cols):
+			var centro := _centro_celula(c, l)
+			var visivel := false
+			for olho in olhos:
+				var d: float = (olho as Vector2).distance_to(centro)
+				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
 						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
-					if d <= raio:
-						_fog_visto[i] = true
-					var base := alfa_explorado if _fog_visto[i] else alfa_nunca
-					_fog_alvo[i] = minf(float(_fog_alvo[i]), base * forca_fog(d, raio, fade_m))
-	for sensor in olhos_sensor:
-		var olho_s: Vector2 = sensor[0]
-		var raio_s: float = sensor[1]
-		var sc0 := clampi(int(floor((olho_s.x - raio_s + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var sc1 := clampi(int(floor((olho_s.x + raio_s + mapa.larg * 0.5) / _celula_fog)), 0, _fog_cols - 1)
-		var sl0 := clampi(int(floor((olho_s.y - raio_s + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		var sl1 := clampi(int(floor((olho_s.y + raio_s + mapa.prof * 0.5) / _celula_fog)), 0, _fog_lins - 1)
-		for l in range(sl0, sl1 + 1):
-			for c in range(sc0, sc1 + 1):
-				var i := l * _fog_cols + c
-				if float(_fog_alvo[i]) == 0.0:
-					continue
-				if olho_s.distance_to(_centro_celula(c, l)) <= raio_s:
-					_fog_visto[i] = true
-					_fog_alvo[i] = 0.0
-	if trocou_time:
-		for i in range(_fog_cols * _fog_lins):
-			_fog_alfa[i] = _fog_alvo[i]
-			_fog_mostrado[i] = -1.0   # força redesenhar a textura já neste quadro
-	_atualizar_objetos_fog()
+					visivel = true
+					break
+			if visivel:
+				_fog_visto[i] = true
+				_fog_alvo[i] = 0.0
+			else:
+				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
+			i += 1
+
 
 func _suavizar_fog(dt: float) -> void:
 	var k := minf(1.0, dt * 9.0)
@@ -720,7 +575,7 @@ func _suavizar_fog(dt: float) -> void:
 			_fog_alfa[i] = lerpf(float(_fog_alfa[i]), float(_fog_alvo[i]), k)
 			if absf(float(_fog_alfa[i]) - float(_fog_mostrado[i])) > 0.004:
 				_fog_mostrado[i] = _fog_alfa[i]
-				_fog_img.set_pixel(c, l, Color(0.03, 0.04, 0.10, float(_fog_alfa[i])))
+				_fog_img.set_pixel(c, l, Color(0.05, 0.06, 0.16, float(_fog_alfa[i])))
 				mudou = true
 	if mudou:
 		_fog_tex.update(_fog_img)
@@ -779,50 +634,6 @@ func _criar_zona() -> void:
 	_zona_destino_mat.set_shader_parameter("tracejado", 1.0)
 	_zona_destino_mat.render_priority = 3
 	_zona_destino = _criar_anel_zona(_zona_destino_mat, 0.26)
-	_criar_faiscas_zona()
-
-# Faíscas subindo da borda da zona: um emissor em anel que acompanha o raio.
-# Quantidade em data/balance.json, bloco zona, faiscas_quantidade.
-func _criar_faiscas_zona() -> void:
-	_zona_faiscas = GPUParticles3D.new()
-	_zona_faiscas.amount = 140
-	_zona_faiscas.lifetime = 1.1
-	_zona_faiscas.local_coords = false
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	pm.emission_ring_axis = Vector3.UP
-	pm.emission_ring_height = 0.25
-	pm.emission_ring_radius = 1.0
-	pm.emission_ring_inner_radius = 0.98
-	pm.direction = Vector3.UP
-	pm.spread = 18.0
-	pm.initial_velocity_min = 0.7
-	pm.initial_velocity_max = 1.6
-	pm.gravity = Vector3(0, 0.35, 0)
-	pm.scale_min = 0.5
-	pm.scale_max = 1.1
-	var grad := Gradient.new()
-	grad.set_color(0, Color(1.0, 0.9, 0.65, 0.95))
-	grad.set_color(1, Color(1.0, 0.45, 0.6, 0.0))
-	var gt := GradientTexture1D.new()
-	gt.gradient = grad
-	pm.color_ramp = gt
-	_zona_faiscas.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.09, 0.09)
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(2.2, 1.8, 1.2, 1.0)  # HDR: entra no bloom
-	q.material = m
-	_zona_faiscas.draw_pass_1 = q
-	_zona_faiscas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_zona_faiscas.visible = false
-	add_child(_zona_faiscas)
-
 
 func _criar_anel_zona(mat: Material, y: float) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -852,9 +663,6 @@ func _atualizar_zona() -> void:
 	_zona_parede.visible = mostrar and raio > 0.0
 	_zona_anel.visible = mostrar and raio > 0.0
 	_zona_destino.visible = false  # sem segunda fronteira ambígua
-	if _zona_faiscas != null:
-		_zona_faiscas.visible = mostrar and raio > 0.0
-		_zona_faiscas.amount = maxi(1, int(cfg.get("faiscas_quantidade", 140)))
 	if not mostrar:
 		# O parâmetro global persiste entre rodadas e modos.
 		RenderingServer.global_shader_parameter_set("zona_cor_forca", 0.0)
@@ -863,10 +671,7 @@ func _atualizar_zona() -> void:
 	if raio > 0.0:
 		_zona_parede.scale = Vector3(raio, altura / ZONA_ALTURA, raio)
 	_zona_anel.position = Vector3(centro_m.x, 0.24, centro_m.y)
-	if _zona_faiscas != null and raio > 0.0:
-		_zona_faiscas.position = Vector3(centro_m.x, 0.3, centro_m.y)
-		_zona_faiscas.scale = Vector3(raio, 1.0, raio)
-	_zona_anel.scale = Vector3(raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3, 1.0, raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3)
+	_zona_anel.scale = Vector3(raio + 0.3, 1.0, raio + 0.3)
 	_zona_destino.position = Vector3(centro_m.x, 0.26, centro_m.y)
 	_zona_destino.scale = Vector3(raio_destino + 0.3, 1.0, raio_destino + 0.3)
 	RenderingServer.global_shader_parameter_set("zona_centro_m", centro_m)
@@ -888,7 +693,7 @@ func _atualizar_zona() -> void:
 	_zona_mat.set_shader_parameter("opacidade_maxima", float(cfg.get("parede_opacidade_maxima", 0.65)))
 	_zona_anel_mat.set_shader_parameter("nucleo_m", float(cfg.get("anel_nucleo_m", 0.12)))
 	_zona_anel_mat.set_shader_parameter("faixa_m", float(cfg.get("anel_faixa_m", 0.30)))
-	_zona_anel_mat.set_shader_parameter("escala_m", raio + float(cfg.get("anel_halo_m", 1.6)) + 0.3)
+	_zona_anel_mat.set_shader_parameter("escala_m", raio + 0.3)
 	_zona_destino_mat.set_shader_parameter("escala_m", raio_destino + 0.3)
 	_zona_anel_mat.set_shader_parameter("raio_m", raio)
 	_zona_destino_mat.set_shader_parameter("raio_m", raio_destino)
@@ -896,13 +701,7 @@ func _atualizar_zona() -> void:
 	_zona_mat.set_shader_parameter("fechando", 1.0 if aviso or fechando else 0.0)
 	var pulso_fase := 0.9 if bool(estado["pulsando_para_fase"]) else 0.0
 	_zona_anel_mat.set_shader_parameter("glow", float(cfg.get("anel_glow", 0.6)) * pulso)
-	_zona_anel_mat.set_shader_parameter("halo_m", float(cfg.get("anel_halo_m", 1.6)))
-	# Faixa luminosa no relevo: mesmo material das superfícies do mapa.
-	if mapa != null and mapa.get("_mat_zona_superficie") != null:
-		var sup: ShaderMaterial = mapa.get("_mat_zona_superficie")
-		sup.set_shader_parameter("borda_m", float(cfg.get("borda_relevo_m", 0.55)))
-		sup.set_shader_parameter("borda_forca", float(cfg.get("borda_relevo_forca", 1.0)) * float(cfg.get("bloom_intensidade", 1.0)))
-	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso * float(cfg.get("bloom_intensidade", 1.0)))
+	_zona_anel_mat.set_shader_parameter("intensidade", (1.25 + urgencia * 0.9 + (0.65 if aviso or fechando else 0.0) + pulso_fase) * pulso)
 	var alfa_destino := (0.42 + 0.38 * (0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * TAU * 2.0))) if aviso else 0.5
 	_zona_destino_mat.set_shader_parameter("cor", Color(1.0, 0.9, 0.55, alfa_destino))
 
@@ -930,7 +729,10 @@ func _lutando() -> bool:
 
 
 func _quem_segue():
-	return sim.visao_quem()
+	var p0 = sim.P[0]
+	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3"]:
+		return sim.spect_target()
+	return p0
 
 
 ## Look-ahead dinâmico: mira perto desloca pouco, mira longe desloca de 1,5 a 2 m.
@@ -1080,8 +882,7 @@ func _criar_corpo() -> Node3D:
 	var rm := StandardMaterial3D.new()
 	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	anel.material_override = rm
-	# Acima do relevo do selo e das pontes, sem deslocar o corpo.
-	anel.position = Vector3(0, 0.13, 0)
+	anel.position = Vector3(0, 0.07, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(anel)
 	# sombra de contato padronizada: disco macio sob todo lutador, sprite ou
@@ -1089,8 +890,8 @@ func _criar_corpo() -> Node3D:
 	var contato := MeshInstance3D.new()
 	contato.name = "Contato"
 	var disco := CylinderMesh.new()
-	disco.top_radius = 0.70
-	disco.bottom_radius = 0.71
+	disco.top_radius = 0.52
+	disco.bottom_radius = 0.58
 	disco.height = 0.02
 	disco.radial_segments = 24
 	contato.mesh = disco
@@ -1100,7 +901,7 @@ func _criar_corpo() -> Node3D:
 	cm.albedo_color = Color(0.05, 0.04, 0.08, 0.34)
 	cm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	contato.material_override = cm
-	contato.position = Vector3(0, 0.109, 0)
+	contato.position = Vector3(0, 0.035, 0)
 	contato.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	corpo.add_child(contato)
 	# boneco 3D (fica invisível até a classe ter GLB em data/herois_3d.json)
@@ -1128,8 +929,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	var contorno: Sprite3D = corpo.get_node("Contorno")
 	contorno.visible = not usa_3d
 	if usa_3d:
-		var recuo_m := Vector3(-cos(m.recuo_f), 0, -sin(m.recuo_f)) * (0.30 * clampf(m.recuo_t / 0.14, 0.0, 1.0))
-		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0) + recuo_m
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 		modelo.sincronizar(m, sim, dt)
 		var anel3: MeshInstance3D = corpo.get_child(2)
 		(anel3.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
@@ -1141,13 +941,12 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		sp.texture = tex
 		sp.offset = Vector2(0, tex.get_height() * 0.5)
 		sp.pixel_size = altura_sprite(inclinacao_atual()) / sim.sprite_ref(m.cls, nome)   # casa com o achatamento do 3D
-		sp.flip_h = cos(m.corpo_f if m.cls == "arc" else m.f) < 0.0
+		sp.flip_h = cos(m.f) < 0.0
 		contorno.texture = tex
 		contorno.offset = sp.offset
 		contorno.pixel_size = sp.pixel_size * 1.045
 		contorno.flip_h = sp.flip_h
-	var recuo_m := Vector3(-cos(m.recuo_f), 0, -sin(m.recuo_f)) * (0.30 * clampf(m.recuo_t / 0.14, 0.0, 1.0))
-	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0) + recuo_m
+	corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
 	var mod := Color(1, 1, 1, 0.55 if m.inv > 0.0 else 1.0)
 	if m.frz > 0.0:
 		mod = Color(0.7, 0.9, 1.0, 1.0)
@@ -1155,8 +954,6 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		mod = Color(3.0, 3.0, 3.0, mod.a)
 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
-	if m.team == sim.visao_time() and sim.escondido_na_moita(m):
-		mod.a *= 1.0 - sim.gv("moita_transparencia_aliado", 0.5)   # escondido na moita (só aliados chegam aqui)
 	sp.modulate = mod
 	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
 	var sx := 1.0
@@ -1177,237 +974,10 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	anel.visible = m.hp > 0.0
 
 
-# muralhas de gelo do Thalion viram blocos 3D; pilares do Atlas viram a rocha
-# facetada da borda do mapa (mesma forma de mapa_modular._fragmento), esticada
-# para cima e pintada na pedra cinza dele, com veio ciano. Numeros e cores em
-# data/atlas_3d.json (pilares e cores).
-func _cfg_pilar() -> Dictionary:
-	if _pilar_cfg.is_empty():
-		var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas_3d.json"))
-		if dados is Dictionary:
-			_pilar_cfg = dados
-	return _pilar_cfg
-
-
-# Fragmento hexagonal afunilado igual ao das rochas do contorno do mapa.
-func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float,
-		altura: float, ponta: float, base: Color, topo: Color) -> void:
-	var pico := origem + Vector3.UP * altura
-	var anterior: Array[Vector3] = []
-	for i in range(7):
-		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
-		var atual: Array[Vector3] = [
-			origem + lado, origem.lerp(pico, 0.68) + lado * 0.80, pico + lado * minf(ponta, 0.5)]
-		if i > 0:
-			for j in range(2):
-				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
-				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
-					st.add_vertex(v)
-			st.set_color(topo)
-			for v in [pico, atual[2], anterior[2]]:
-				st.add_vertex(v)
-		anterior = atual
-
-
-func _criar_pilar_atlas() -> Node3D:
-	var cfg: Dictionary = _cfg_pilar()
-	var pil: Dictionary = cfg.get("pilares", {})
-	var cores: Dictionary = cfg.get("cores", {})
-	var altura := float(pil.get("altura_m", 2.7))
-	var raio := float(pil.get("raio_m", 0.92))
-	var camadas := int(pil.get("camadas", 3))
-	var basalto := Color(str(cores.get("basalto", "3E4257")))
-	var pedra := Color(str(cores.get("pedra", "8F93A6")))
-	var clara := Color(str(cores.get("pedra_clara", "B4B7C4")))
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	# bloco principal em camadas empilhadas giradas, igual a pedra do deserto
-	# da borda (mapa_modular._pedra_bioma), na pedra cinza do Atlas
-	var tons := [basalto, pedra, clara.darkened(0.12)]
-	for camada in range(camadas):
-		var fracao := 1.0 - camada * 0.24
-		var tom: Color = tons[min(camada, tons.size() - 1)]
-		_fragmento_pilar(st, Vector3(0, altura * camada * 0.30, 0),
-			Vector3.RIGHT.rotated(Vector3.UP, camada * 0.5),
-			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom)
-	# blocos menores encostados, igual ao agrupamento de _rochas_costa
-	for dados in [[0.7, 0.78, 0.52, 0.58], [2.5, 0.72, 0.44, 0.46], [4.4, 0.80, 0.48, 0.38]]:
-		var ang := float(dados[0])
-		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * float(dados[1]),
-			Vector3.RIGHT.rotated(Vector3.UP, ang),
-			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra)
-	# lascas baixas quebrando a linha do piso, igual a borda
-	for i in range(5):
-		var ang := i * 1.256 + 0.4
-		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * 0.95,
-			Vector3.RIGHT.rotated(Vector3.UP, ang),
-			0.24, altura * 0.16, 0.7, basalto.darkened(0.15), pedra)
-	st.generate_normals()
-	var no := Node3D.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	# mesmo material das falésias da borda: laje_pintada triplanar + cor de vertice
-	var mat := StandardMaterial3D.new()
-	mat.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
-	mat.albedo_color = Color(0.83, 0.84, 0.91)
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	mat.uv1_triplanar = true
-	mat.uv1_world_triplanar = true
-	mat.uv1_scale = Vector3(0.085, 0.085, 0.085)
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.88
-	mi.material_override = mat
-	no.add_child(mi)
-	# veio ciano em zigzag na face, igual ao veio de lava da borda
-	var vst := SurfaceTool.new()
-	vst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	vst.set_smooth_group(-1)
-	var ciano := Color(str(cores.get("ciano", "35E9F5")))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6127
-	for v in range(3):
-		var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
-		for seg in range(3):
-			var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
-			var larg := 0.035
-			vst.set_color(ciano)
-			for vert in [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]:
-				vst.add_vertex(vert)
-			atual = prox
-	vst.generate_normals()
-	var veio := MeshInstance3D.new()
-	veio.mesh = vst.commit()
-	var vmat := StandardMaterial3D.new()
-	vmat.vertex_color_use_as_albedo = true
-	vmat.emission_enabled = true
-	vmat.emission = ciano
-	vmat.emission_energy_multiplier = 0.7
-	veio.material_override = vmat
-	no.add_child(veio)
-	add_child(no)
-	return no
-
-
-# Meteoro da Queda do Firmamento: esfera de pedra com textura de ceu no shader
-# (shaders/firmamento_ceu.gdshader: estrelas, sol dourado, nebulosa), anel
-# dourado de orbita e poeira estelar em particulas. Numeros em
-# data/atlas_3d.json (firmamento e cores). So desenho, a regra mora na area.
-func _criar_firmamento() -> Node3D:
-	var cfg: Dictionary = _cfg_pilar()
-	var fir: Dictionary = cfg.get("firmamento", {})
-	var cores: Dictionary = cfg.get("cores", {})
-	var raio := float(fir.get("raio_m", 1.15))
-	var no := Node3D.new()
-	var pedra := MeshInstance3D.new()
-	var esfera := SphereMesh.new()
-	esfera.radius = raio
-	esfera.height = raio * 2.0
-	esfera.radial_segments = 28
-	esfera.rings = 16
-	pedra.mesh = esfera
-	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/firmamento_ceu.gdshader")
-	mat.set_shader_parameter("ceu_claro", Color(str(cores.get("ceu_claro", "3E8CFF"))))
-	mat.set_shader_parameter("ciano", Color(str(cores.get("ciano", "35E9F5"))))
-	mat.set_shader_parameter("sol", Color(str(cores.get("dourado_claro", "FFC24A"))))
-	pedra.material_override = mat
-	pedra.name = "MeteoroCeu"
-	no.add_child(pedra)
-	var anel := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = float(fir.get("anel_raio_m", 1.55)) - 0.07
-	torus.outer_radius = float(fir.get("anel_raio_m", 1.55)) + 0.07
-	torus.rings = 40
-	torus.ring_segments = 8
-	anel.mesh = torus
-	var amat := StandardMaterial3D.new()
-	amat.albedo_color = Color(str(cores.get("dourado", "D99416")))
-	amat.emission_enabled = true
-	amat.emission = Color(str(cores.get("dourado_claro", "FFC24A")))
-	amat.emission_energy_multiplier = 0.8
-	anel.material_override = amat
-	anel.rotation.x = deg_to_rad(72.0)
-	anel.name = "AnelOrbita"
-	no.add_child(anel)
-	# poeira estelar: particulas douradas e ciano ficando no rastro da queda
-	var poeira := GPUParticles3D.new()
-	poeira.amount = int(fir.get("poeira_quantidade", 110))
-	poeira.lifetime = 1.1
-	poeira.local_coords = false
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = raio * 0.9
-	pm.direction = Vector3(0, 1, 0)
-	pm.spread = 180.0
-	pm.initial_velocity_min = 0.4
-	pm.initial_velocity_max = 1.6
-	pm.gravity = Vector3(0, 0.7, 0)
-	pm.scale_min = 0.5
-	pm.scale_max = 1.4
-	pm.color = Color(1.0, 0.85, 0.45, 0.9)
-	poeira.process_material = pm
-	var quad := QuadMesh.new()
-	quad.size = Vector2(0.09, 0.09)
-	var qmat := StandardMaterial3D.new()
-	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	qmat.albedo_color = Color(1.0, 0.88, 0.55)
-	qmat.emission_enabled = true
-	qmat.emission = Color(1.0, 0.8, 0.4)
-	qmat.emission_energy_multiplier = 1.6
-	quad.material = qmat
-	poeira.draw_pass_1 = quad
-	poeira.name = "PoeiraEstelar"
-	no.add_child(poeira)
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(0.55, 0.75, 1.0)
-	luz.light_energy = 1.6
-	luz.omni_range = 9.0
-	no.add_child(luz)
-	add_child(no)
-	return no
-
-
-func _sincronizar_firmamento() -> void:
-	var ults: Array = []
-	for area in sim.areas:
-		if area.get("firmamento", false) and not area.get("dead", false):
-			ults.append(area)
-	while firmamento_pool.size() < ults.size():
-		firmamento_pool.append(_criar_firmamento())
-	var fir: Dictionary = _cfg_pilar().get("firmamento", {})
-	var altura_queda := float(fir.get("altura_queda_m", 8.5))
-	for i in range(firmamento_pool.size()):
-		var no: Node3D = firmamento_pool[i]
-		no.visible = i < ults.size()
-		if not no.visible:
-			continue
-		var area: Dictionary = ults[i]
-		var total := maxf(0.1, float(area.get("delay", 0.9)) + float(area.get("dur", 1.8)))
-		var k := clampf(float(area.get("t", 0.0)) / total, 0.0, 1.0)
-		var queda := k * k   # acelera caindo, impacto no fim da area
-		var centro := _mundo(float(area["x"]), float(area["y"]))
-		no.position = centro + Vector3(2.6 * (1.0 - queda), lerpf(altura_queda, 1.0, queda), -2.0 * (1.0 - queda))
-		no.rotation.y = k * 5.0
-		var escala := lerpf(0.72, 1.18, queda)
-		no.scale = Vector3.ONE * escala
-		var pedra: MeshInstance3D = no.get_node("MeteoroCeu")
-		(pedra.material_override as ShaderMaterial).set_shader_parameter("tempo", float(area.get("t", 0.0)))
-		var anel: MeshInstance3D = no.get_node("AnelOrbita")
-		anel.rotation.z = k * 7.0
-
-
+# muralhas de gelo do Thalion viram blocos 3D
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
-	var gelos: Array = []
-	var pilares: Array = []
-	for parede in paredes:
-		if parede.get("atlas_pilar", false):
-			pilares.append(parede)
-		else:
-			gelos.append(parede)
-	while gelo_pool.size() < gelos.size():
+	while gelo_pool.size() < paredes.size():
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(1.1, 1.7, 1.1)
@@ -1423,31 +993,9 @@ func _sincronizar_gelo() -> void:
 		gelo_pool.append(mi)
 	for i in range(gelo_pool.size()):
 		var mi: MeshInstance3D = gelo_pool[i]
-		mi.visible = i < gelos.size()
+		mi.visible = i < paredes.size()
 		if mi.visible:
-			mi.position = _mundo(float(gelos[i]["x"]), float(gelos[i]["y"])) + Vector3(0, 0.85, 0)
-	while pilar_pool.size() < pilares.size():
-		pilar_pool.append(_criar_pilar_atlas())
-	var pil: Dictionary = _cfg_pilar().get("pilares", {})
-	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
-	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
-	for i in range(pilar_pool.size()):
-		var no: Node3D = pilar_pool[i]
-		no.visible = i < pilares.size()
-		if not no.visible:
-			continue
-		var parede: Dictionary = pilares[i]
-		var t := float(parede.get("t", 0.0))
-		var total := maxf(0.1, float(parede.get("t_total", t)))
-		var nasceu := clampf((total - t) / subida, 0.0, 1.0)
-		var some := clampf(t / descida, 0.0, 1.0)
-		var k := minf(nasceu, some)
-		k = 1.0 - pow(1.0 - k, 3.0)   # sobe rapido e assenta
-		no.position = _mundo(float(parede["x"]), float(parede["y"]))
-		no.rotation.y = fmod(absf(float(parede["x"]) * 0.37 + float(parede["y"]) * 0.61), TAU)
-		var vida := clampf(float(parede.get("hp", 1.0)) / maxf(1.0, float(parede.get("hp_max", parede.get("hp", 1.0)))), 0.35, 1.0)
-		no.scale = Vector3(1.0, maxf(0.02, k * (0.55 + 0.45 * vida)), 1.0)
-	_sincronizar_firmamento()
+			mi.position = _mundo(float(paredes[i]["x"]), float(paredes[i]["y"])) + Vector3(0, 0.85, 0)
 
 
 ## O que o hub mostra depois da partida (títulos novos, nível, missões, ouro): a cena 3D
@@ -1481,7 +1029,7 @@ func _process(dt: float) -> void:
 		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
 			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
-			"ffa_duplas": sim.ffa_duplas, "mode": sim.mode,
+			"ffa_duplas": sim.ffa_duplas,
 			"hub_resultado": resultado_partida(sim),
 			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
 		if sim.state == "pos":
@@ -1501,44 +1049,19 @@ func _process(dt: float) -> void:
 		sim.transform = Transform2D.IDENTITY
 		for corpo in corpos:
 			corpo.visible = false
-		for holo in hologramas_aion:
-			holo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
-		for pilar in pilar_pool:
-			pilar.visible = false
-		for meteoro in firmamento_pool:
-			meteoro.visible = false
-		if buffs3d != null:
-			buffs3d.visible = false
-		if meteoro3d != null:
-			meteoro3d.visible = false
-		if bau3d != null:
-			bau3d.visible = false
-		if selo_arcano != null:
-			selo_arcano.esconder()
 		return
 	_garantir_loot()
-	if buffs3d != null:
-		buffs3d.visible = true
-		buffs3d.atualizar(sim, dt)
-	if meteoro3d != null:
-		meteoro3d.visible = true
-		meteoro3d.atualizar(sim, dt)
-	if bau3d != null:
-		bau3d.atualizar(sim, dt)
-	if selo_arcano != null:
-		selo_arcano.atualizar(sim, _mundo)
 	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
-			and sim.seen_by(sim.visao_time(), sim.P[i])
+			and sim.seen_by(sim.P[0].team, sim.P[i])
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
-	_sincronizar_hologramas_aion(dt)
 	_sincronizar_gelo()
 	_drenar_vfx_piloto()
 	if juice != null:
@@ -1552,7 +1075,7 @@ func _process(dt: float) -> void:
 	mapa.atualizar_fade(_metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
-		_fog_t = 1.0 / maxf(1.0, _vis_num("atualizacoes_por_segundo", 10.0))
+		_fog_t = 0.1
 		_passo_fog()
 		_suavizar_fog(0.1)
 
@@ -1572,9 +1095,6 @@ func _drenar_vfx_piloto() -> void:
 		var pos := _mundo(float(e["x"]), float(e["y"]))
 		var raio_m := float(e.get("raio_px", 72.0)) / PPM
 		match str(e["tipo"]):
-			"slash_espada":
-				var partes := str(e.get("nome", "valeron:0")).split(":")
-				_vfx_piloto.slash_espada(pos, float(e["angulo"]), partes[0], bool(e.get("grande", false)), int(partes[1]) if partes.size() > 1 else 0)
 			"slash_valeron":
 				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
 			"martelada_brom":
@@ -1593,74 +1113,3 @@ func _drenar_vfx_piloto() -> void:
 					juice.fumaca(pos, clampf(raio_m / 1.5, 0.6, 2.0))
 			"atlas":
 				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))
-
-
-# Clone do Passo Anterior do Aion: o MODELO do personagem (mesmo GLB animado do
-# corpo real) transformado em holograma translúcido ciano com scanlines, repetindo
-# movimento, ataque e forma de segundos atrás. Substitui o cone/polígono 2D que o
-# Christopher reprovou no print de 15/12/2026. Números em data/holograma_aion.json,
-# shader em shaders/holograma_aion.gdshader, material em heroi_visual_3d.gd.
-# Regra de visibilidade igual à antiga: aliado sempre vê, inimigo só se enxergar
-# o Aion de verdade (moita e névoa escondem o clone junto, sem revelar destino).
-func _sincronizar_hologramas_aion(dt: float) -> void:
-	while hologramas_aion.size() < sim.P.size():
-		hologramas_aion.append(_criar_holograma_aion())
-	for i in range(hologramas_aion.size()):
-		var holo: Node3D = hologramas_aion[i]
-		if i >= sim.P.size():
-			holo.visible = false
-			continue
-		var m = sim.P[i]
-		var mostrar: bool = herois_3d and m.cls == "aion" and m.aion_marcador_ativo > 0 \
-			and m.hp > 0.0 and (m.team == sim.visao_time() or sim.seen_by(sim.visao_time(), m))
-		holo.visible = mostrar
-		if not mostrar:
-			continue
-		var modelo = holo.get_node("Modelo3D")
-		if not modelo.configurar("aion"):
-			holo.visible = false
-			continue
-		if not modelo.holograma:
-			if _holo_cfg.is_empty() and FileAccess.file_exists("res://data/holograma_aion.json"):
-				var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/holograma_aion.json"))
-				_holo_cfg = d if d is Dictionary else {}
-			modelo.virar_holograma(_holo_cfg)
-		var destino := _mundo(m.aion_marcador_x, m.aion_marcador_y)
-		var velocidade_px := 0.0
-		if holo.has_meta("pos_ant") and dt > 0.0:
-			velocidade_px = (destino - (holo.get_meta("pos_ant") as Vector3)).length() * PPM / dt
-			if velocidade_px > 900.0:
-				velocidade_px = 0.0   # teleporte do Shift ou round novo: não é corrida
-		holo.set_meta("pos_ant", destino)
-		holo.position = destino
-		holo.scale = Vector3.ONE * escala_heroi()
-		modelo.sincronizar_holograma(int(m.aion_marcador_forma), int(m.aion_marcador_atacando),
-			float(m.aion_marcador_f), velocidade_px, dt)
-
-
-func _criar_holograma_aion() -> Node3D:
-	var raiz := Node3D.new()
-	raiz.name = "HologramaAion"
-	raiz.visible = false
-	var modelo := HeroiVisual3D.new()
-	modelo.name = "Modelo3D"
-	raiz.add_child(modelo)
-	# anel fino no chão marcando o destino do Shift, sem cone e sem relógio desenhado
-	var anel := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.56
-	tor.outer_radius = 0.62
-	anel.mesh = tor
-	anel.scale = Vector3(1, 0.06, 1)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_color = Color(0.35, 0.9, 1.0, 0.55)
-	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	anel.material_override = mat
-	anel.position = Vector3(0, 0.06, 0)
-	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	raiz.add_child(anel)
-	add_child(raiz)
-	return raiz

@@ -746,6 +746,24 @@ func dojo_cfg() -> Dictionary:
 	return _dojo_cfg
 
 
+# bordas baixas do tatame em pixels da simulação (24 px = 1 m), dos números do
+# bloco mapa em data/dojo.json: a colisão é o mesmo retângulo que o mapa desenha
+func _dojo_bordas() -> Array:
+	var m: Dictionary = dojo_cfg().get("mapa", {})
+	var tl := float(m.get("tatame_largura_m", 32.0)) * 24.0
+	var tp := float(m.get("tatame_profundidade_m", 20.0)) * 24.0
+	var esp := float(m.get("borda_espessura_m", 0.45)) * 24.0
+	var x := tl * 0.5 + esp * 0.5
+	var z := tp * 0.5 + esp * 0.5
+	var out: Array = []
+	for b in [[0.0, -z, tl + esp * 2.0, esp], [0.0, z, tl + esp * 2.0, esp],
+			[-x, 0.0, esp, tp], [x, 0.0, esp, tp]]:
+		out.append(Rect2(CENTER + Vector2(float(b[0]), float(b[1]))
+			- Vector2(float(b[2]), float(b[3])) * 0.5,
+			Vector2(float(b[2]), float(b[3]))))
+	return out
+
+
 func dojo_reset_rect() -> Rect2:
 	return Rect2(784, 72, 164, 34)
 
@@ -765,7 +783,7 @@ func dojo_reset_skills() -> void:
 	m.chg.clear()
 	m.chg_t.clear()
 	m.ult = 100.0
-	m.ult_ready = false
+	m.ult_ready = true
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
 	m.dash = 0.0
@@ -791,8 +809,9 @@ func start_training() -> void:
 	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].x = CENTER.x - 160.0
 	P[0].y = CENTER.y
-	# arena limpa: nada de partida vazando para o treino
-	obstacles.clear()
+	# mapa do Dojo (arena3d/mapa_dojo.gd): só as bordas baixas colidem, lidas de
+	# data/dojo.json; nada de partida vaza para o treino
+	obstacles = _dojo_bordas()
 	obstacles_tiro.clear()
 	obs_draw.clear()
 	buffs.clear()
@@ -888,8 +907,9 @@ func training_step() -> void:
 		if gtime - m.dlast_t > 3.0 and m.hp < m.maxhp:
 			m.hp = m.maxhp
 			m.ghost_hp = m.hp
-	if P[0].hp <= 0.0:
+	if tr_god or P[0].hp <= 0.0:
 		P[0].hp = P[0].maxhp
+		P[0].ghost_hp = P[0].hp
 
 
 func swap_hero(c: String) -> void:
@@ -925,7 +945,9 @@ func training_key(code: int) -> bool:
 			return true
 		KEY_U:
 			var mp := get_local_mouse_position()
-			add_dummy(clamp_point(mp))
+			var mm: Dictionary = dojo_cfg().get("mapa", {})
+			var lim := Vector2(float(mm.get("tatame_largura_m", 32.0)), float(mm.get("tatame_profundidade_m", 20.0))) * 12.0 - Vector2(30, 30)
+			add_dummy(CENTER + (mp - CENTER).clamp(-lim, lim))
 			sfx.play("click")
 		KEY_0:
 			dojo_reset_skills()
@@ -1006,7 +1028,7 @@ func draw_training_hud() -> void:
 		"H herói   U boneco no mouse   Y tirar   X zerar dano",
 		"B bonecos andando: %s" % ("SIM" if tr_walk else "não"),
 		"N vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
-		"0 resetar skills      ESC sair direto para o hub",
+		"0 resetar skills      ESC pausa      sair só pelo botão SAIR",
 	]
 	for i in range(lines.size()):
 		UI.text(self, lines[i], Vector2(24, 68 + i * 16), 10, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 290.0)
@@ -1022,7 +1044,7 @@ func draw_training_hud() -> void:
 	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
 	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
 	var mp_hud := get_global_mouse_position()
-	for botao in [[dojo_reset_rect(), str(dojo_cfg().get("botao_reset", "RESET SKILLS (0)"))], [dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR (ESC)"))]]:
+	for botao in [[dojo_reset_rect(), str(dojo_cfg().get("botao_reset", "RESETAR SKILLS (0)"))], [dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR"))]]:
 		var br: Rect2 = botao[0]
 		draw_rect(br, Color(0.10, 0.22, 0.34, 0.92) if br.has_point(mp_hud) else Color(0.03, 0.035, 0.06, 0.88))
 		draw_rect(br, Color(0.94, 0.7, 0.29), false, 1.5)
@@ -4979,6 +5001,8 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 			if down and alive:
 				queue_press(m, "p")
 		"forma":
+			if mode == "treino" and m.cls != "aion":
+				return false   # no Dojo, C sem recarga para quem nao troca de forma
 			if down and alive:
 				queue_press(m, "f")
 	return true
@@ -5089,7 +5113,7 @@ func _input(event: InputEvent) -> void:
 				return
 		var ke_dojo := event as InputEventKey
 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
-			leave_match()   # sair fácil: ESC direto para o hub, sem menu e sem derrota
+			UIPA.open(self)   # ESC no Dojo so abre pausa/configuracoes, sair so pelo botao SAIR
 			get_viewport().set_input_as_handled()
 			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
@@ -5290,7 +5314,16 @@ func _input(event: InputEvent) -> void:
 			UIH.UICITY.close_panel(self)
 			return
 		if ke.keycode == KEY_ESCAPE:
-			# no lobby o ESC abre o menu: continuar, configurações e fechar jogo
+			# nas abas do hub o ESC volta para a tela principal do hub (Jogar),
+			# sem sair do jogo e sem voltar para o login. Diferente do Dojo,
+			# onde ESC so abre pausa/configuracoes e nao sai do treino.
+			if hub_tab != "jogar":
+				UIH.set_tab(self, "jogar")
+				sfx.play("click")
+				get_viewport().set_input_as_handled()
+				return
+			# ja na tela principal do hub, o ESC abre o menu: continuar,
+			# configurações e fechar jogo
 			UIPA.open(self)
 			return
 		UIH.key(self, ke.keycode)

@@ -4,6 +4,7 @@
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
+    "Mapa novo do Dojo de treino: cenario refeito com funcionamento arrumado e navegacao por ESC entre cidade, hub e Dojo.",
     "Helmy narrando a partida: 60 falas novas em 20 eventos (abertura, round, matchpoint, vitoria e mais), com legenda na tela e slider Voz do Helmy nas opcoes de som.",
     "Aion de verdade em duas formas: uma atira de longe com círculos de conjuração nas mãos, a outra bate de perto com a espada ponteiro dourada. Tecla C troca, sem nome na tela.",
     "Passo Anterior simples: um relógio dourado no chão mostra onde você estava há 3 segundos, Shift volta para ele.",
