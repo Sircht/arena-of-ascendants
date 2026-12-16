@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back;
+render_mode blend_mix, depth_draw_never, cull_back;
 
 // Recorte de parede alta (leitura BAPBAP): a construção NÃO vira vidro inteiro.
 // Só abre uma janela elíptica suave onde ela tapa o herói, acima da parede
@@ -20,12 +20,12 @@ uniform vec3 emissao : source_color = vec3(0.0);
 // janela do recorte, em metros do mundo
 uniform vec2 centro_heroi = vec2(0.0);   // xz do herói seguido pela câmera
 uniform float forca_recorte = 0.0;       // 0 sólido, 1 recorte aberto
-uniform float raio_x = 2.3;
-uniform float raio_z = 3.4;
-uniform float desloca_sul = 1.6;         // centro da elipse puxado para a câmera
+uniform float raio_x = 2.2;   // raio interno: fade cheio
+uniform float raio_z = 4.6;   // raio externo: sólido de novo
+uniform float desloca_sul = 1.8;         // centro da elipse puxado para a câmera
 uniform float altura_corte = 1.15;       // abaixo disso é parede baixa, fica sólida
-uniform float opacidade_dentro = 0.08;   // fantasma leve dentro do recorte
-uniform float suavidade = 0.38;          // largura da borda suave, em fração do raio
+uniform float opacidade_dentro = 0.14;   // fantasma leve dentro do recorte
+uniform float suavidade = 0.7;           // largura da transição de altura, em metros
 uniform float altura_teto = 2.2;         // acima disso o teto some quase inteiro
 
 varying vec3 mundo;
@@ -56,23 +56,28 @@ void fragment() {
 	if (usa_cor_vertice > 0.5) {
 		cor *= cor_vert.rgb;
 	}
-	// distância elíptica ao herói: 0 no centro, 1 na borda da janela
-	vec2 d = (mundo.xz - centro_heroi - vec2(0.0, desloca_sul)) / vec2(raio_x, raio_z);
-	float dist = length(d);
-	float janela = 1.0 - smoothstep(1.0 - suavidade, 1.0, dist);
-	// parede baixa nunca recorta: transição curta acima da altura do corte
-	float acima = smoothstep(altura_corte, altura_corte + 0.35, mundo.y);
-	// teto some quase inteiro (senão sobra a laje branca do interior),
-	// parede alta só abre na janela, parede baixa fica sólida
-	float teto = smoothstep(altura_teto, altura_teto + 0.8, mundo.y);
-	float corte = max(janela * acima, teto * 0.94) * forca_recorte;
+	// Opacidade por DISTÂNCIA ao herói (método do vídeo de parede que o
+// Christopher mandou, 2I0FyEbu7hE): gradiente largo e suave, sem janela
+// dura, sem anel escuro e sem teto sumindo inteiro. Perto do herói a
+// construção fica translúcida e a textura continua legível; longe, sólida.
+// depth_draw_never: com depth escrito, o fantasma virava laje que tapava
+// o interior e o herói. Números em kit_modular.json, fade_parede.
+	float dist_m = length(mundo.xz - centro_heroi - vec2(0.0, desloca_sul));
+	float janela = 1.0 - smoothstep(raio_x, raio_z, dist_m);
+	// parede baixa nunca some: transição de altura larga e suave
+	float acima = smoothstep(altura_corte, altura_corte + suavidade, mundo.y);
+	float corte = janela * acima * forca_recorte;
 	float alfa = mix(1.0, opacidade_dentro, corte);
-	// fio escuro na borda do recorte, como contorno da silhueta cortada
-	float fio = smoothstep(0.72, 0.92, dist) * (1.0 - smoothstep(0.92, 1.05, dist));
-	fio *= acima * forca_recorte;
-	cor = mix(cor, cor * 0.55, fio * 0.55);
-	cor *= mix(1.0, 0.5, corte);  // fantasma escuro, sem laje branca estourada
-	alfa = max(alfa, fio * 0.55);
+	// teto e laje virados para cima somem mais forte perto do herói: é a
+	// superfície que tapa o corpo na câmera de 60 graus. Parede vertical
+	// mantém o fantasma legível, teto não vira laje branca.
+	float teto = smoothstep(altura_teto, altura_teto + 0.8, mundo.y)
+		* smoothstep(0.45, 0.8, normal_mundo.y) * max(janela, 0.9) * forca_recorte;
+	alfa = mix(alfa, 0.04, teto);
+	corte = max(corte, teto);
+	// escurece no fantasma: o teto por dentro é branco e clareando virava
+	// laje branca tapando o herói; escuro translúcido lê como sombra da casa
+	cor *= mix(1.0, 0.55, corte);
 	ALBEDO = cor;
 	ALPHA = alfa;
 	ROUGHNESS = rugosidade;

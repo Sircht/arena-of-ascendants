@@ -967,9 +967,9 @@ func _nuvens_e_poeira() -> void:
 # escondido se a face sul da peça (z1) estiver ao sul dele e a peça for alta o bastante:
 # z1 - z_h < altura / tan(inclinação).
 # Como resolve (leitura BAPBAP): a construção não vira vidro inteiro. O shader
-# recorte_parede abre só uma janela elíptica suave onde ela tapa o herói, acima
-# da parede baixa, com fio escuro na borda. Telhado e parede fora da janela
-# continuam sólidos. Números em data/mapas3d/kit_modular.json, fade_parede.
+# recorte_parede usa opacidade por distância ao herói (vídeo de parede
+# 2I0FyEbu7hE): gradiente largo, perto translúcido com textura legível,
+# longe sólido, parede baixa sempre sólida. Números em kit_modular.json.
 func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
 	var cfg: Dictionary = kit.get("fade_parede", {})
@@ -1039,12 +1039,12 @@ func _aplicar_fade(mi: MeshInstance3D, f: Dictionary, pos: Vector2) -> void:
 			var sh := m as ShaderMaterial
 			sh.set_shader_parameter("centro_heroi", pos)
 			sh.set_shader_parameter("forca_recorte", forca)
-			sh.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.3)))
-			sh.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 3.4)))
-			sh.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.6)))
-			sh.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.15)))
-			sh.set_shader_parameter("opacidade_dentro", float(cfg.get("opacidade_dentro", 0.08)))
-			sh.set_shader_parameter("suavidade", float(cfg.get("suavidade", 0.38)))
+			sh.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.2)))
+			sh.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 4.6)))
+			sh.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.8)))
+			sh.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.0)))
+			sh.set_shader_parameter("opacidade_dentro", float(cfg.get("opacidade_dentro", 0.14)))
+			sh.set_shader_parameter("suavidade", float(cfg.get("suavidade_m", cfg.get("suavidade", 0.7))))
 			sh.set_shader_parameter("altura_teto", float(cfg.get("altura_teto_m", 2.2)))
 			sh.set_shader_parameter("alfa_fade", 1.0 - forca * 0.85)
 		elif m is StandardMaterial3D:
@@ -1055,11 +1055,11 @@ func _aplicar_fade(mi: MeshInstance3D, f: Dictionary, pos: Vector2) -> void:
 				var ps := passe as ShaderMaterial
 				ps.set_shader_parameter("centro_heroi", pos)
 				ps.set_shader_parameter("forca_recorte", forca)
-				ps.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.3)))
-				ps.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 3.4)))
-				ps.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.6)))
-				ps.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.15)))
-				ps.set_shader_parameter("suavidade", float(cfg.get("suavidade", 0.38)))
+				ps.set_shader_parameter("raio_x", float(cfg.get("raio_x_m", 2.2)))
+				ps.set_shader_parameter("raio_z", float(cfg.get("raio_z_m", 4.6)))
+				ps.set_shader_parameter("desloca_sul", float(cfg.get("desloca_sul_m", 1.8)))
+				ps.set_shader_parameter("altura_corte", float(cfg.get("altura_corte_m", 1.0)))
+				ps.set_shader_parameter("suavidade", float(cfg.get("suavidade_m", cfg.get("suavidade", 0.7))))
 				ps.set_shader_parameter("altura_teto", float(cfg.get("altura_teto_m", 2.2)))
 				ps.set_shader_parameter("alfa_contorno", 1.0)
 				ps.set_shader_parameter("alfa_fade", 1.0 - forca * 0.85)

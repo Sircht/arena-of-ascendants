@@ -101,8 +101,10 @@ static func rodar(sim) -> Array:
 		falha.call("casa marco sem fade registrado")
 	# recorte: janela aberta no herói, construção fora dela continua sólida
 	var cfg_fade: Dictionary = kit.get("fade_parede", {})
-	if float(cfg_fade.get("opacidade_dentro", 1.0)) > 0.2:
-		falha.call("recorte devia abrir quase limpo dentro da janela")
+	if float(cfg_fade.get("opacidade_dentro", 1.0)) > 0.3:
+		falha.call("perto do herói a parede devia ficar translúcida")
+	if float(cfg_fade.get("raio_z_m", 0.0)) - float(cfg_fade.get("raio_x_m", 0.0)) < 1.5:
+		falha.call("gradiente de distância devia ser largo e suave, sem janela dura")
 	if float(cfg_fade.get("altura_corte_m", 0.0)) < 0.8 or float(cfg_fade.get("altura_corte_m", 0.0)) > 1.6:
 		falha.call("altura do corte devia preservar a parede baixa")
 	for i in range(90):
