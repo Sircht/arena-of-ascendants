@@ -1,0 +1,13 @@
+{
+  "_LEIA": "Dojo: arena limpa de treinar, sem partida. Alvos sao relativos ao centro da arena. Troque nome e posicao sem mexer no codigo.",
+  "titulo": "DOJO",
+  "botao_reset": "RESET SKILLS (0)",
+  "botao_sair": "SAIR (ESC)",
+  "texto_reset": "SKILLS RESETADAS",
+  "alvos": [
+    {"nome": "Alvo perto", "x": 120, "y": 0},
+    {"nome": "Alvo longe", "x": 300, "y": -110},
+    {"nome": "Alvo longe", "x": 300, "y": 110},
+    {"nome": "Alvo lateral", "x": -40, "y": -220}
+  ]
+}

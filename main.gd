@@ -393,6 +393,8 @@ var adm_msg_t := 0.0
 var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := false
+var _dojo_cfg := {}
+var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
 var title_scroll := 0
 var le_adm: LineEdit
 var le_search: LineEdit         # aba CONQUISTAS: pesquisar por nome
@@ -691,6 +693,46 @@ func finish_match(win: bool, left: bool = false) -> void:
 		unlock_t = 3.5 if lvl_up_t <= 0.0 else 6.5
 
 
+# ---------------------------------------------------------------- Dojo
+# Arena limpa de treinar: sem partida, sem zona, sem buff de mapa e sem bots.
+# Textos, alvos e teclas em data/dojo.json para Christopher trocar sem código.
+func dojo_cfg() -> Dictionary:
+	if _dojo_cfg.is_empty() and FileAccess.file_exists("res://data/dojo.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+		if d is Dictionary:
+			_dojo_cfg = d
+	return _dojo_cfg
+
+
+func dojo_reset_rect() -> Rect2:
+	return Rect2(784, 72, 164, 34)
+
+
+func dojo_sair_rect() -> Rect2:
+	return Rect2(784, 114, 164, 34)
+
+
+# Reset de skills sem partida: recargas, cargas, ult, poção e vida voltam na hora.
+func dojo_reset_skills() -> void:
+	if P.is_empty():
+		return
+	var m: Fighter = P[0]
+	for k in ["b", "q", "e", "s", "r", "p", "f"]:
+		m.cd[k] = 0.0
+		m.cd_prev[k] = 0.0
+	m.chg.clear()
+	m.chg_t.clear()
+	m.ult = 100.0
+	m.ult_ready = false
+	m.hp = m.maxhp
+	m.ghost_hp = m.hp
+	m.dash = 0.0
+	dojo_reset_t = 1.2
+	fx.burst(m.x, m.y - 24.0, Color(0.45, 0.95, 1.0), 18, 180.0, 0.45, 3.0)
+	ft(m, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Color(0.55, 0.95, 1.0), 16, 1.0)
+	sfx.play("click", -4.0)
+
+
 # ---------------------------------------------------------------- sala de treino
 # Você contra bonecos que não revidam. 1-4 troca de herói ali mesmo; o boneco mostra dano, DPS e maior golpe.
 func start_training() -> void:
@@ -707,9 +749,23 @@ func start_training() -> void:
 	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
 	P[0].x = CENTER.x - 160.0
 	P[0].y = CENTER.y
-	add_dummy(Vector2(CENTER.x + 120.0, CENTER.y))
-	add_dummy(Vector2(CENTER.x + 300.0, CENTER.y - 110.0))
-	add_dummy(Vector2(CENTER.x + 300.0, CENTER.y + 110.0))
+	# arena limpa: nada de partida vazando para o treino
+	obstacles.clear()
+	obstacles_tiro.clear()
+	obs_draw.clear()
+	buffs.clear()
+	bau = {}
+	meteoros = []
+	evento = {}
+	ev_mods = {}
+	crown = null
+	card_open = false
+	var alvos: Array = dojo_cfg().get("alvos", [])
+	if alvos.is_empty():
+		alvos = [{"nome": "Alvo perto", "x": 120, "y": 0}, {"nome": "Alvo longe", "x": 300, "y": -110}, {"nome": "Alvo longe", "x": 300, "y": 110}]
+	for a in alvos:
+		if a is Dictionary:
+			add_dummy(CENTER + Vector2(float(a.get("x", 160)), float(a.get("y", 0))), str(a.get("nome", "Boneco")))
 	snap_cam()
 	fx = FX.new()
 	proj.clear()
@@ -722,20 +778,18 @@ func start_training() -> void:
 	combo_n = 0
 	combo_left = 0.0
 	state = "play"
-	fx.banner("SALA DE TREINO", Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 
 
 func go_training() -> void:
 	modo3d = true
 	mode = "treino"
 	match_vs = "treino"
-	begin()
-	state = "play"
-	start_training()
+	begin()   # em 3D troca para jogo_base e o begin de lá abre o Dojo; sem partida
 	sfx.play("fight")
 
 
-func add_dummy(at: Vector2) -> void:
+func add_dummy(at: Vector2, nome: String = "Boneco") -> void:
 	var d := make_fighter("war", at.x, false)
 	d.dummy = true
 	d.team = 1
@@ -743,7 +797,7 @@ func add_dummy(at: Vector2) -> void:
 	d.maxhp = 1000.0
 	d.hp = d.maxhp
 	d.ghost_hp = d.hp
-	d.pname = "Boneco"
+	d.pname = nome
 	d.title = ""
 	d.f = PI
 	d.dhome = at
@@ -782,6 +836,7 @@ func dummy_dps(m: Fighter) -> float:
 
 
 func training_step() -> void:
+	dojo_reset_t = maxf(0.0, dojo_reset_t - DT)
 	for m in P:
 		if not m.dummy:
 			continue
@@ -825,10 +880,12 @@ func training_key(code: int) -> bool:
 		KEY_H:
 			UIP.open(self)
 			return true
-		KEY_T:
+		KEY_U:
 			var mp := get_local_mouse_position()
 			add_dummy(clamp_point(mp))
 			sfx.play("click")
+		KEY_0:
+			dojo_reset_skills()
 		KEY_Y:
 			remove_dummies()
 			sfx.play("click")
@@ -897,16 +954,16 @@ func draw_training_hud() -> void:
 	var r := Rect2(12, 10, 300, 128)
 	draw_rect(r, Color(0.03, 0.035, 0.06, 0.82))
 	draw_rect(r, Color(0.94, 0.7, 0.29), false, 1.5)
-	UI.text(self, "SALA DE TREINO", Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(self, str(dojo_cfg().get("titulo", "DOJO")), Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var heroes := ""
 	for i in range(ORDER.size()):
 		heroes += "%d %s   " % [i + 2, BAL.get(ORDER[i], {}).get("heroi", ORDER[i])]
 	UI.text(self, heroes, Vector2(24, 48), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 	var lines := [
-		"H escolher herói   T boneco no mouse   Y tirar   X zerar",
+		"H herói   U boneco no mouse   Y tirar   X zerar dano",
 		"B bonecos andando: %s" % ("SIM" if tr_walk else "não"),
 		"N vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
-		"ESC volta para o editor" if test_map != "" else "ESC volta para o hub",
+		"0 resetar skills      ESC sair direto para o hub",
 	]
 	for i in range(lines.size()):
 		UI.text(self, lines[i], Vector2(24, 68 + i * 16), 10, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 290.0)
@@ -921,6 +978,14 @@ func draw_training_hud() -> void:
 	draw_rect(rr, Color(0.03, 0.035, 0.06, 0.82))
 	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
 	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
+	var mp_hud := get_global_mouse_position()
+	for botao in [[dojo_reset_rect(), str(dojo_cfg().get("botao_reset", "RESET SKILLS (0)"))], [dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR (ESC)"))]]:
+		var br: Rect2 = botao[0]
+		draw_rect(br, Color(0.10, 0.22, 0.34, 0.92) if br.has_point(mp_hud) else Color(0.03, 0.035, 0.06, 0.88))
+		draw_rect(br, Color(0.94, 0.7, 0.29), false, 1.5)
+		UI.text(self, str(botao[1]), Vector2(br.position.x, br.position.y + 22), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, true)
+	if dojo_reset_t > 0.0:
+		UI.text(self, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Vector2(330, 42), 16, Color(0.55, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 
 
 # ---------------------------------------------------------------- painel ADM
@@ -4267,6 +4332,11 @@ func begin() -> void:
 	ev_mods = {}
 	evento_ant = ""
 	crown = null
+	if mode == "treino":
+		# Dojo não é partida: sem versus, carta, zona, buff, baú, meteoro ou placar.
+		buffs.clear()
+		start_training()
+		return
 	if mode == "ffa":
 		team_kills = []
 		team_kills.resize(SALA.total_cores())
@@ -4926,6 +4996,23 @@ func _input(event: InputEvent) -> void:
 			return
 		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
 			EMOTES.cancelar()
+			return
+	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open:
+		var mb_dojo := event as InputEventMouseButton
+		if mb_dojo != null and mb_dojo.pressed and mb_dojo.button_index == MOUSE_BUTTON_LEFT:
+			var mp_dojo := get_global_mouse_position()
+			if dojo_reset_rect().has_point(mp_dojo):
+				dojo_reset_skills()
+				get_viewport().set_input_as_handled()
+				return
+			if dojo_sair_rect().has_point(mp_dojo):
+				leave_match()
+				get_viewport().set_input_as_handled()
+				return
+		var ke_dojo := event as InputEventKey
+		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
+			leave_match()   # sair fácil: ESC direto para o hub, sem menu e sem derrota
+			get_viewport().set_input_as_handled()
 			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return

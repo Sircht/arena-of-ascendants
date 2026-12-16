@@ -94,6 +94,11 @@ static func rematch_rect() -> Rect2:
 static func train_rect() -> Rect2:
 	return Rect2(836, 314, 84, 34)
 
+
+# Dojo voltou: botão visível no JOGAR, arena limpa de treinar sem partida.
+static func dojo_rect() -> Rect2:
+	return Rect2(24, 316, 210, 58)
+
 static func editor_rect() -> Rect2:
 	return Rect2(744, 314, 84, 34)
 
@@ -216,6 +221,9 @@ static func click(g, mp: Vector2) -> void:
 				toast(g, "Partidas contra jogadores chegam em breve")
 	if rematch_rect().has_point(mp) and not g.hist.is_empty():
 		rematch(g)
+	if dojo_rect().has_point(mp):
+		g.go_training()
+		return
 
 
 # revanche: mesmo herói, modo e dificuldade, direto para a luta (sem passar pela seleção)
@@ -276,6 +284,9 @@ static func key(g, code: int) -> void:
 		KEY_R:
 			if g.hub_tab == "jogar" and not g.hist.is_empty():
 				rematch(g)
+		KEY_D:
+			if g.hub_tab == "jogar":
+				g.go_training()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			if g.hub_tab == "jogar":
 				go_select(g)
@@ -561,6 +572,10 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	var left := (23 - int(now["hour"])) * 60 + (59 - int(now["minute"]))
 	UI.text(g, "novas missões em %dh%02d" % [left / 60, left % 60], Vector2(rr.position.x + 12, rr.position.y + 90), 10, Color(0.78, 0.80, 0.92))
 	draw_passe_resumo(g, passe_rect())
+	var dr := dojo_rect()
+	painel_lobby(g, dr, "DOJO")
+	UI.text(g, "Arena limpa de treinar", Vector2(dr.position.x + 12, dr.position.y + 42), 11, Color(0.88, 0.89, 0.96))
+	big_button(g, Rect2(dr.end.x - 76, dr.position.y + 14, 64, 30), "TREINAR", mp, true, 10)
 	# ---- centro: herói selecionado grande sobre o fundo forte
 	var pop := SPL.back_out(t / 0.4)
 	var bob := sin(Time.get_ticks_msec() / 450.0) * 3.0
