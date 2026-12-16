@@ -894,7 +894,7 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 				# absoluto: somando os elos da o total, sem a barra voar
 				# com 50 graus de soma. Tunica da frente gira menos para
 				# nao atravessar a perna.
-				var peso_elo := [0.0, 0.38, 0.34, 0.28][int(nivel)]
+				var peso_elo: float = [0.0, 0.38, 0.34, 0.28][int(nivel)]
 				if nome_osso.begins_with("tunica"):
 					peso_elo *= 0.45
 				var fase_elo := nivel * 1.3 + (0.7 if "l" in nome_osso else 1.4 if "r" in nome_osso else 0.0)
