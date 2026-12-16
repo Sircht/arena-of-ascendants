@@ -150,12 +150,14 @@ static func e_pilares(g, m) -> void:
 					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0):
 						continue
 					atingidos.append(foe)
-					var sobe: float = S.get("atordoa", 0.7)
+					var afastamento := Vector2(foe.x - wx, foe.y - wy)
+					var direcao_empurrao: float = afastamento.angle() if afastamento.length() > 0.01 else atan2(wy - m.y, wx - m.x)
+					var sobe: float = S.get("knockup_duracao", 0.55)
 					foe.jump = sobe
 					foe.jump_len = sobe
-					gg.dmg(foe, S.get("dano", 70.0), m, {"stun": sobe,
+					gg.dmg(foe, S.get("dano", 70.0), m, {"stun": S.get("atordoa", 0.7),
 						"kb": S.get("empurrao", 260.0),
-						"ka": atan2(foe.y - wy, foe.x - wx), "src": "e", "snd": "brom_terremoto"})
+						"ka": direcao_empurrao, "src": "e", "snd": "brom_terremoto"})
 					gg.fx.ring(foe.x, foe.y + 12.0, 44.0, CIANO, 0.45, 6.0)
 					gg.fx.burst(foe.x, foe.y, COL, 16, 240.0, 0.5, 4.0, -380.0)
 				gg.fx.ring(wx, wy + 12.0, 38.0, COL, 0.45, 6.0)

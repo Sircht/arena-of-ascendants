@@ -20,7 +20,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
-	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao", "reboque_distancia_frente", "reboque_distancia_maxima", "reboque_dano_parede", "reboque_dano_parede_extra", "reboque_atordoa_parede", "reboque_atordoa_parede_extra", "knockup_raio_extra",
+	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao", "reboque_distancia_frente", "reboque_distancia_maxima", "reboque_dano_parede", "reboque_dano_parede_extra", "reboque_atordoa_parede", "reboque_atordoa_parede_extra", "knockup_raio_extra", "knockup_duracao",
 	"velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
