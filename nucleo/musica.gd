@@ -1,7 +1,10 @@
 extends Node
 # Música do jogo (assets/musica/):
-#   tema_principal.ogg -> login/menu: tema épico original de ascensão (loop de 80 s)
-#   tema_calmo.ogg     -> hub/lobby/treino/editor: mesmo tema, mix contida sem guerra
+#   tema_login.ogg     -> login/menu E hub/lobby/treino/editor: tema épico do
+#                         Suno aprovado pelo Christopher (2min30, loop). As faixas
+#                         tema_principal e tema_calmo apontam para ele em
+#                         data/musica_login.json, só muda o volume por contexto,
+#                         e a troca login -> hub não reinicia a música.
 #   selecao.ogg        -> tela VS / escolha de herói
 #   combate.ogg        -> partida; combate_final.ogg -> match point
 #   cidade.ogg         -> aba Cidade do hub; mercado.ogg -> mercado (quando houver tela própria)
@@ -21,15 +24,25 @@ var streams := {}
 var duck_t := 0.0            # segundos restantes de ducking (ult/golpe final)
 var jingle: AudioStreamPlayer = null
 var volume_por_faixa := {}
+var arquivo_por_faixa := {}   # faixa -> arquivo em assets/musica (sem extensão)
 
 
 func _ready() -> void:
-	# Volume fino por faixa em data/musica_epica.json; o slider Música manda no bus.
-	var f := FileAccess.open("res://data/musica_epica.json", FileAccess.READ)
-	if f != null:
+	# Arquivo e volume fino por faixa em data/musica_login.json (trocar a música
+	# do login/hub é trocar o .ogg e os números, sem código); o slider Música
+	# das configurações continua mandando no bus. Sem esse arquivo, cai para
+	# data/musica_epica.json, do tema sintetizado anterior.
+	for cfg_path in ["res://data/musica_login.json", "res://data/musica_epica.json"]:
+		var f := FileAccess.open(cfg_path, FileAccess.READ)
+		if f == null:
+			continue
 		var cfg = JSON.parse_string(f.get_as_text())
-		if cfg is Dictionary and cfg.get("volume_db_por_faixa") is Dictionary:
-			volume_por_faixa = cfg["volume_db_por_faixa"]
+		if cfg is Dictionary:
+			if cfg.get("volume_db_por_faixa") is Dictionary:
+				volume_por_faixa = cfg["volume_db_por_faixa"]
+			if cfg.get("arquivo_por_faixa") is Dictionary:
+				arquivo_por_faixa = cfg["arquivo_por_faixa"]
+		break
 	SFX.ensure_buses()
 	for i in range(2):
 		var p := AudioStreamPlayer.new()
@@ -42,12 +55,17 @@ func _ready() -> void:
 	add_child(jingle)
 
 
+func arquivo_da_faixa(name: String) -> String:
+	return str(arquivo_por_faixa.get(name, name))
+
+
 func load_track(name: String) -> AudioStream:
 	if streams.has(name):
 		return streams[name]
+	var arquivo := arquivo_da_faixa(name)
 	var s: AudioStream = null
 	for ext in ["ogg", "mp3"]:
-		var path := "%s/%s.%s" % [DIR, name, ext]
+		var path := "%s/%s.%s" % [DIR, arquivo, ext]
 		var abs_path := ProjectSettings.globalize_path(path)
 		if FileAccess.file_exists(abs_path):
 			s = AudioStreamOggVorbis.load_from_file(abs_path) if ext == "ogg" else AudioStreamMP3.load_from_file(abs_path)
@@ -64,6 +82,12 @@ func load_track(name: String) -> AudioStream:
 
 func play(name: String) -> void:
 	if not enabled or name == track:
+		return
+	# Mesmo arquivo em outro contexto (login -> hub): não reinicia, só o
+	# volume alvo muda e o _process desliza até ele.
+	if cur >= 0 and track != "" and arquivo_da_faixa(name) == arquivo_da_faixa(track) \
+			and players[cur].playing:
+		track = name
 		return
 	track = name
 	var s := load_track(name)

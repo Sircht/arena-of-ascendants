@@ -2653,7 +2653,6 @@ func entrar_conta(n: String) -> void:
 		unlock_t = 3.5
 	go_hub()
 	sync_text_inputs()
-	sfx.play("fight")
 
 func logout() -> void:
 	# a cidade e o grupo são da conta: zera para a próxima
