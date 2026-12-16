@@ -1095,9 +1095,11 @@ func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
 	var antes := pontos_do_time(time)
 	var r: Dictionary = PONTOS.somar(pontos_time, time, quantos, meta_pontos_partida)
 	pontos_time = r["pontos"]
-	if motivo != "" and not P.is_empty() and fx != null:
-		var meu: bool = time == P[0].team
-		fx.pontos("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3) if meu else Color(1, 0.55, 0.45))   # acima das skills, nao no meio da tela
+	# Popup acima das skills e SO do seu time: ponto de kill alheia (outro
+	# time no FFA, rival no 3x3) lia como se fosse seu. Rival le no placar
+	# e no banner de matchpoint, que continuam para todo mundo.
+	if motivo != "" and not P.is_empty() and fx != null and time == P[0].team:
+		fx.pontos("+%d %s" % [quantos, motivo], Color(1, 0.85, 0.3))   # acima das skills, nao no meio da tela
 	if fx == null or P.is_empty():
 		return
 	# bateu a meta agora: entra em MATCHPOINT, mas a partida não acaba. Só
@@ -3394,6 +3396,9 @@ func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8, meta: 
 			tx["sz"] = clampi(maxi(int(tx["sz"]), 14 + int(sqrt(float(total)) * 0.55) + (4 if critico else 0)), 14, 28 if critico else 24)
 			tx["t"] = maxf(float(tx["t"]), minf(life, 0.5))
 			tx["ultimo"] = gtime
+			tx["x"] = centro.x   # somou: ancora no dono de novo, nao no ponto velho
+			tx["y"] = centro.y - 50.0
+			tx["gy"] = centro.y
 			return
 	while txt.size() >= 24:
 		txt.pop_front()
@@ -3426,8 +3431,9 @@ func ft(t: Fighter, s: String, c: Color, sz: int = 15, life: float = 0.8, meta: 
 			if tx.get("dono", 0) == t.get_instance_id() and tx.get("numero", false):
 				desloc = Vector2(0, -96)
 				break
-	txt.append({"pop": float(meta.get("pop", 0.20)),
-		"x": centro.x + (0.0 if numero else randf_range(-6.0, 6.0)), "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
+	var desloc_x := 0.0 if numero else randf_range(-6.0, 6.0)
+	txt.append({"pop": float(meta.get("pop", 0.20)), "dono_ref": t, "desloc_x": desloc_x,
+		"x": centro.x + desloc_x, "y": centro.y - 50.0, "gy": centro.y, "s": s, "c": c, "t": life, "life": life,
 		"sz": sz, "vx": 0.0 if numero else randf_range(-10.0, 10.0), "vy": -46.0 if numero else -56.0,
 		"dono": t.get_instance_id(), "numero": numero, "slot": vaga, "ox": desloc.x, "oy": desloc.y,
 		"fonte": fonte, "critico": critico, "sinal": sinal, "nasc": gtime, "ultimo": gtime})
@@ -7137,7 +7143,33 @@ func _draw() -> void:
 		var tc: Color = tx["c"]
 		tc.a = minf(1.0, tx["t"] * 4.0)
 		var rise: float = tx.get("gy", tx["y"] + 50.0) - 50.0 - tx["y"]
-		var sp: Vector2 = head(tx["x"], tx.get("gy", tx["y"] + 50.0), 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(tx["x"], tx["y"])
+		# Texto tem dono: segue o lutador vivo (knockback/dash nao deixam
+		# "ATORDOADO!" boiando onde nao tem ninguem) e nao aparece se o dono
+		# esta escondido de voce (fog, moita, invisivel, atras de parede).
+		var base_x: float = tx["x"]
+		var base_gy: float = tx.get("gy", tx["y"] + 50.0)
+		var dono = tx.get("dono_ref", null)
+		if dono != null:
+			if not is_instance_valid(dono) or not (dono in P):
+				continue   # dono de round/partida anterior: texto velho, fora
+			if dono.hp > 0.0:
+				if dono.team != visao_time() and not seen_by(visao_time(), dono):
+					continue
+				var centro_dono := centro_visual(dono)
+				if centro_dono.is_finite():
+					base_x = centro_dono.x + float(tx.get("desloc_x", 0.0))
+					base_gy = centro_dono.y
+			elif dono.team != visao_time():
+				# caiu: fica no ponto da queda, mas so se o seu time ve o ponto
+				var ve_ponto := not fog_on()
+				if not ve_ponto:
+					for a in P:
+						if a.team == visao_time() and a.hp > 0.0 and hyp(a.x - base_x, a.y - base_gy) < gv("visao_raio", 460.0):
+							ve_ponto = true
+							break
+				if not ve_ponto:
+					continue
+		var sp: Vector2 = head(base_x, base_gy, 60.0) + Vector2(0.0, -rise * 0.8) if render3d else transform * Vector2(base_x, base_gy - 50.0 - rise)
 		sp += Vector2(float(tx.get("ox", 0.0)), float(tx.get("oy", 0.0)))   # vaga da grade, em px de tela
 		screen_begin()
 		if tx.get("numero", false):

@@ -100,6 +100,12 @@ static func rodar(g) -> Array:
 	var main_txt := FileAccess.get_file_as_string("res://main.gd")
 	if not main_txt.contains('fx.pontos("+%d %s"') or main_txt.contains('fx.banner("+%d %s"'):
 		problemas.append("pontos deveriam usar fx.pontos acima das skills, nao banner central")
+	# popup de pontos e so do seu time: +100 de kill alheia nao pode parecer seu
+	if not main_txt.contains("time == P[0].team:\n\t\tfx.pontos"):
+		problemas.append("popup de pontos deveria ser so do time do jogador")
+	# texto flutuante tem dono: segue o lutador e some se ele esta escondido
+	if not main_txt.contains('"dono_ref": t') or not main_txt.contains("seen_by(visao_time(), dono)"):
+		problemas.append("texto flutuante deveria seguir o dono e respeitar fog/moita")
 	var fx = load("res://mundo/fx.gd").new()
 	fx.pontos("+100 ELIMINAÇÃO", Color(1, 0.85, 0.3))
 	fx.pontos("+150 OBJETIVO", Color(1, 0.85, 0.3))
