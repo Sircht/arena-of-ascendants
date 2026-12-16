@@ -57,7 +57,7 @@ var _atlas_esfera: Node3D       # globo do Atlas: giro Y continuo do runtime
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
-var _ap_mao: AnimationPlayer    # pose de punho e dedos por cima do clipe do corpo
+# pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
 var _pose_mao := ""
 var _tecido_t := 0.0
 var _vel_ant := Vector2.ZERO
@@ -110,15 +110,6 @@ func configurar(c: String, caminho := "") -> bool:
 	add_child(modelo)
 	ap = _achar_player(modelo)
 	esqueleto = _achar_esqueleto(modelo)
-	# segundo tocador so para punho e dedos do Aion: os clipes do corpo nao
-	# tem canal nesses ossos, entao nao briga com o AnimationPlayer principal
-	if c == "aion" and ap != null:
-		_ap_mao = AnimationPlayer.new()
-		_ap_mao.root_node = ap.root_node
-		_ap_mao.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-		for nome_lib in ap.get_animation_library_list():
-			_ap_mao.add_animation_library(nome_lib, ap.get_animation_library(nome_lib))
-		ap.get_parent().add_child(_ap_mao)
 	if ap == null:
 		push_warning("HeroiVisual3D: %s sem AnimationPlayer (%s)" % [c, p])
 		_limpar()
@@ -178,7 +169,6 @@ func _limpar() -> void:
 	modelo = null
 	_debug = null
 	ap = null
-	_ap_mao = null
 	_pose_mao = ""
 	esqueleto = null
 	malhas.clear()
@@ -555,7 +545,7 @@ func sincronizar(m, sim, dt: float) -> void:
 ## corpo. Tecelao mao aberta de conjurador, Ponteiro punho fechado no cabo
 ## da espada. Mapa em data/herois_3d.json, aion.poses_mao.
 func _pose_mao_aion(dt: float, golpe: bool, slot: String) -> void:
-	if cls != "aion" or _ap_mao == null:
+	if cls != "aion" or ap == null or esqueleto == null:
 		return
 	var mapa: Dictionary = cfg.get("poses_mao", {})
 	var chave := "ponteiro" if _aion_forma == 1 else "tecelao"
@@ -569,13 +559,28 @@ func _pose_mao_aion(dt: float, golpe: bool, slot: String) -> void:
 	elif estado == "dash":
 		chave += "_dash"
 	var nome := str(mapa.get(chave, mapa.get("ponteiro" if _aion_forma == 1 else "tecelao", "")))
-	if nome == "" or not _ap_mao.has_animation(nome):
+	if nome == "" or not ap.has_animation(nome):
 		return
-	if nome != _pose_mao:
-		_pose_mao = nome
-		_ap_mao.play(nome, 0.08)
-		_ap_mao.seek(0.35, true)   # pose assentada, sem voltar no loop
-	_ap_mao.advance(0.0)
+	_pose_mao = nome
+	# NUNCA um segundo AnimationPlayer aqui: ele tocava o clipe parcial da mao
+	# depois do clipe do corpo e o mixer devolvia todos os ossos sem canal
+	# para a pose de descanso, Aion inteiro em T-pose em partida na build-167,
+	# mesmo com idle, run e golpes tocando. A pose assentada do clipe da mao
+	# entra direto nos ossos de punho e dedos, por cima do corpo ja avancado.
+	var an := ap.get_animation(nome)
+	var t := minf(0.35, an.length)
+	for tr in an.get_track_count():
+		if an.track_get_type(tr) != Animation.TYPE_ROTATION_3D:
+			continue
+		# o importador do Godot injeta trilha de repouso do corpo inteiro no
+		# clipe parcial da mao (53 trilhas, so 32 sao punho e dedos): aplicar
+		# tudo devolve o corpo para a T-pose. So punho, dedos e polegar entram.
+		var nome_osso := an.track_get_path(tr).get_concatenated_subnames()
+		if not (nome_osso.begins_with("punho") or nome_osso.begins_with("dedo") or nome_osso.begins_with("polegar")):
+			continue
+		var osso := esqueleto.find_bone(nome_osso)
+		if osso >= 0:
+			esqueleto.set_bone_pose_rotation(osso, an.rotation_track_interpolate(tr, t))
 
 
 func _golpe(m) -> void:
@@ -1130,4 +1135,6 @@ func sincronizar_holograma(forma: int, atacando: int, angulo: float, velocidade_
 	_yaw = wrapf(_yaw + clampf(dif, -giro, giro), -PI, PI)
 	rotation.y = _yaw
 	ap.advance(dt)
+	_aion_forma = forma
+	_pose_mao_aion(dt, atacando > 0, "")
 	_movimento_secundario(dt, Vector2(cos(angulo), sin(angulo)) * velocidade_px)

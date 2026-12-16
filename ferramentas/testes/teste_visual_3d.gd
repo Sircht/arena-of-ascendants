@@ -71,6 +71,7 @@ static func rodar(sim) -> Array:
 		m.lock = 0.0
 		m.blk = false
 		m.ch = 0.0
+		m.fire = false
 		m.flash = 0.0
 		m.vx = 0.0
 		m.vy = 0.0
@@ -195,6 +196,33 @@ static func rodar(sim) -> Array:
 	if absf((0.2 - float(plano_var[1])) / float(plano_var[0]) - 0.1) > 0.001:
 		falha.call("variante lenta desalinhou o impacto: plano %s" % str(plano_var))
 
+	# 11) Aion de verdade nas duas formas: nunca T-pose em partida.
+	# Regressao da build-167: o segundo AnimationPlayer da mao tocava o clipe
+	# parcial depois do corpo e o mixer devolvia o esqueleto inteiro para a
+	# pose de descanso, mao em (0,645, 1,27, 0). Idle, correndo e basico tem
+	# que sair longe dessa pose nas duas formas.
+	var va = HV.new()
+	sim.add_child(va)
+	if not va.configurar("aion"):
+		falha.call("Aion nao carregou o GLB real para a trava anti T-pose")
+	else:
+		for forma in [0, 1]:
+			m.aion_forma = forma
+			for cenario in ["idle", "run", "basico"]:
+				limpa.call()
+				if cenario == "run":
+					m.vx = 150.0
+				elif cenario == "basico":
+					sim.set_sp(m, ["selecao"] if forma == 1 else ["q"], 0.45)
+					m.seq_hit = 0.2
+					m.last_cast = ""
+				for i in 20:
+					va.sincronizar(m, sim, DT)
+				va.esqueleto.force_update_all_bone_transforms()
+				var mao: Vector3 = va.esqueleto.get_bone_global_pose(va.esqueleto.find_bone("hand.R")).origin
+				if mao.distance_to(Vector3(0.645, 1.27, 0.0)) < 0.15:
+					falha.call("Aion forma %d em T-pose no %s, mao em %s" % [forma, cenario, str(mao)])
+	va.free()
 	limpa.call()
 	v.free()
 	HV.limpar_cache()
