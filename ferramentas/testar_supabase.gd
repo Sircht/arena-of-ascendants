@@ -128,6 +128,25 @@ func _rodar() -> void:
 	_checar(bool(r["ok"]) and r["nome"] == "Saint" and int(r["perfil"]["progresso"].get("xp", 0)) == 500,
 		"login tinha que baixar perfil e progresso")
 
+	# conta criada antes do Supabase, só local: com rede ligada o online recusa,
+	# mas a senha certa local entra pelo fallback, e a errada continua recusada
+	contas.register_email("local@teste.com", "LocalHeroi", "senha123", "senha123")
+	r = await cliente.entrar("local@teste.com", "errada1")
+	_checar(not bool(r["ok"]) and r["erro"] == "senha_incorreta", "conta só local com senha errada tinha que ser recusada")
+	r = await cliente.entrar("local@teste.com", "senha123")
+	_checar(bool(r["ok"]) and r["modo"] == "offline" and r["nome"] == "LocalHeroi" and not bool(r.get("sem_email", true)),
+		"conta só local tinha que entrar pelo fallback com rede ligada")
+	# conta antiga pelo nome, sem e-mail: entra local e marca para vincular e-mail
+	contas.register("AntigoTeste", "senha123", "senha123")
+	r = await cliente.entrar("AntigoTeste", "senha123")
+	_checar(bool(r["ok"]) and r["nome"] == "AntigoTeste" and bool(r.get("sem_email", false)),
+		"conta antiga tinha que entrar e pedir para vincular e-mail")
+	# cadastro não cria segunda identidade para e-mail ou nome que já existem neste PC
+	r = await cliente.cadastrar("local@teste.com", "OutroNome", "senha123", "senha123")
+	_checar(not bool(r["ok"]) and r["erro"] == "email_em_uso", "cadastro com e-mail local tinha que ser recusado")
+	r = await cliente.cadastrar("novo@teste.com", "LocalHeroi", "senha123", "senha123")
+	_checar(not bool(r["ok"]) and r["erro"] == "nome_em_uso", "cadastro com nome local tinha que ser recusado")
+
 	sem_rede = true
 	r = await cliente.salvar_progresso({"xp": 900, "gold": 260}, "Pioneiro da Ascensão")
 	_checar(bool(r["ok"]) and r["modo"] == "offline", "sem rede, progresso tinha que ficar na fila")

@@ -151,6 +151,14 @@ static func _tela(sim, falha: Callable) -> void:
 	a.register("Antigo", "senha123", "senha123")
 	var entrou := []
 	var t = TELA.new(sim, a)
+	# Este teste é do fluxo local da tela (contas do arquivo de teste): sem rede,
+	# senão o Supabase de produção sequestra o login e o teste vira assíncrono.
+	# O fluxo online é provado com transporte falso em ferramentas/testar_supabase.gd.
+	if "supabase" in sim and sim.supabase != null and sim.supabase.configurado() and t._online() == null:
+		falha.call("online ligado no JSON tinha que estar fiado na tela")
+	t.online_permitido = false
+	if t._online() != null:
+		falha.call("online_permitido desligado tinha que voltar ao fluxo local")
 	t.ao_entrar = func(n): entrou.append(n)
 	t.size = Vector2(1066, 600)
 	sim.add_child(t)

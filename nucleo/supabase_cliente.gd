@@ -130,8 +130,8 @@ func validar_senha(p: String, p2: String = "") -> String:
 	return ""
 
 
-static func _resultado(ok: bool, erro: String, modo_: String, nome: String = "", perfil_: Dictionary = {}, aviso: String = "") -> Dictionary:
-	return {"ok": ok, "erro": erro, "modo": modo_, "nome": nome, "perfil": perfil_, "aviso": aviso}
+static func _resultado(ok: bool, erro: String, modo_: String, nome: String = "", perfil_: Dictionary = {}, aviso: String = "", sem_email: bool = false) -> Dictionary:
+	return {"ok": ok, "erro": erro, "modo": modo_, "nome": nome, "perfil": perfil_, "aviso": aviso, "sem_email": sem_email}
 
 
 # ---------------------------------------------------------------- transporte HTTP
@@ -236,6 +236,11 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 	for e in [validar_email(email), validar_nome(nome), validar_senha(senha, senha2)]:
 		if e != "":
 			return _resultado(false, e, modo, nome)
+	# Conta que já existe neste PC não vira uma segunda identidade online.
+	if contas_locais != null and contas_locais.name_by_email(email) != "":
+		return _resultado(false, "email_em_uso", modo, nome)
+	if contas_locais != null and contas_locais.exists(nome):
+		return _resultado(false, "nome_em_uso", modo, nome)
 	if not configurado():
 		return _cadastrar_local(email, nome, senha, senha2, "nome_pendente")
 	var disp := await nome_disponivel(nome)
@@ -282,7 +287,13 @@ func entrar(email: String, senha: String) -> Dictionary:
 	if int(r["codigo"]) == 0:
 		return _entrar_local(email, senha, "sem_conexao") if _fallback() else _resultado(false, "sem_conexao", "online")
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
-		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online")
+		var erro_online := codigo_de_erro(int(r["codigo"]), r["dados"])
+		# Conta criada antes do Supabase só existe neste PC: o online recusa como
+		# senha incorreta, mas a senha certa local tem que entrar (fallback).
+		# Senha errada nos dois continua recusada, com o erro local e o bloqueio.
+		if erro_online == "senha_incorreta" and _fallback() and contas_locais.name_by_ident(email) != "":
+			return _entrar_local(email, senha)
+		return _resultado(false, erro_online, "online")
 	_guardar_sessao(r["dados"] if r["dados"] is Dictionary else {})
 	var p := await carregar_perfil()
 	if not p["ok"] and p["erro"] == "perfil_sem_nome":
@@ -489,7 +500,7 @@ func _entrar_local(ident: String, senha: String, aviso: String = "") -> Dictiona
 		return _resultado(false, str(r["erro"]), "offline")
 	_mudar_modo("offline")
 	var nome := str(r.get("nome", ""))
-	return _resultado(true, "", "offline", nome, contas_locais.get_profile(nome), aviso)
+	return _resultado(true, "", "offline", nome, contas_locais.get_profile(nome), aviso, bool(r.get("sem_email", false)))
 
 
 # Espelho local da conta online: permite entrar offline depois (hash local,

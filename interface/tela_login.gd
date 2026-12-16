@@ -35,6 +35,7 @@ var msg := ""               # mensagem já traduzida
 var msg_cor := "erro"       # erro | sucesso | info
 var pendente := ""          # conta antiga que acabou de entrar e vai vincular o e-mail
 var aguardando := false     # esperando o Supabase responder (botão travado)
+var online_permitido := true  # teste da tela local desliga: sem rede, fluxo local determinístico
 var auto_t := 0.0           # contagem do "Entrar automaticamente" (0 = parado)
 var auto_nome := ""
 var voltar_t := 0.0         # janela para o segundo clique em voltar (fecha o jogo)
@@ -291,7 +292,7 @@ func pode_enviar() -> bool:
 # Conta online ligada (data/supabase.json)? A tela chama o cliente e espera.
 # Desligado, tudo segue nas contas locais, igual sempre foi.
 func _online():
-	if g != null and "supabase" in g and g.supabase != null and g.supabase.configurado():
+	if online_permitido and g != null and "supabase" in g and g.supabase != null and g.supabase.configurado():
 		return g.supabase
 	return null
 
@@ -301,7 +302,12 @@ func enviar() -> void:
 	if aguardando:
 		return
 	var online = _online()
-	if online != null and modo in ["login", "criar", "esqueci"] and not (modo == "login" and campo("senha") == "" and _lembrada()):
+	# Conta antiga entra pelo nome (sem e-mail) e conta local troca a senha aqui:
+	# esses dois caminhos são locais e não podem ser sequestrados pelo online.
+	# Login por e-mail de conta só local cai no fallback do cliente se o online recusar.
+	var caminho_local: bool = (modo == "login" and (campo("senha") == "" and _lembrada() or not ("@" in campo("email")))) \
+		or (modo == "esqueci" and contas != null and contas.name_by_email(campo("email")) != "")
+	if online != null and modo in ["login", "criar", "esqueci"] and not caminho_local:
 		_enviar_online(online)
 		return
 	match modo:
@@ -377,7 +383,7 @@ func _enviar_online(online) -> void:
 	var n := str(r.get("nome", ""))
 	if modo == "criar":
 		_msg(tx("conta_criada") % n, "sucesso")
-	_depois_do_login(n, false)
+	_depois_do_login(n, bool(r.get("sem_email", false)))
 
 
 func _falhou(texto: String) -> void:
