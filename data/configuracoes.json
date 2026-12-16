@@ -1,0 +1,32 @@
+{
+  "abas": [
+    "controles",
+    "som",
+    "video",
+    "jogo",
+    "acessibilidade",
+    "conta"
+  ],
+  "padroes": {
+    "mouse_no_wasd": 0.0,
+    "qualidade": "media",
+    "volume": 0.85,
+    "musica": 0.7,
+    "efeitos": 0.9,
+    "tremor": 1.0
+  },
+  "qualidade": {
+    "baixa": {
+      "escala_3d": 0.7,
+      "msaa": 0
+    },
+    "media": {
+      "escala_3d": 0.85,
+      "msaa": 2
+    },
+    "alta": {
+      "escala_3d": 1.0,
+      "msaa": 4
+    }
+  }
+}

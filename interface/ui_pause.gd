@@ -12,12 +12,21 @@ const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"]}
-const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd"]   # na ordem das linhas 1 a 4
-const ROTULOS := ["Idioma", "Volume geral", "Música", "Efeitos", "Mouse no WASD", "Som ao passar o mouse", "Tela cheia", "Números de dano", "Tremor da tela", "Zoom da câmera", "Mostrar FPS", "Enviar desempenho", "Teclas e controle"]
-const OPCOES := ["som_hover", "tela_cheia", "numeros_dano", "tremor", "zoom", "mostrar_fps", "compartilhar", "teclas"]
+const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd", "tremor"]
+# abas das configurações: cada controle aparece uma vez só, na aba dele
+const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
+const LINHAS := {
+	"controles": [["mouse_no_wasd", "Mouse no WASD", "slider"], ["teclas", "Teclas e controle", "botao"]],
+	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
+	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
+	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar desempenho", "liga"]],
+	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
+	"conta": [["conta_nome", "Nome", "texto"], ["conta_email", "E-mail vinculado", "texto"], ["sair_conta", "Sair da conta", "botao"]],
+}
+static var aba := "controles"
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
-const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "mouse_no_wasd": 0.5, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -52,6 +61,9 @@ static func apply(g) -> void:
 	for chave in CANAIS:
 		_aplicar_volume(g, chave)
 	if not g.headless:
+		var q: Dictionary = {"baixa": [0.7, Viewport.MSAA_DISABLED], "media": [0.85, Viewport.MSAA_2X], "alta": [1.0, Viewport.MSAA_4X]}.get(str(g.settings.get("qualidade", "media")), [0.85, Viewport.MSAA_2X])
+		g.get_viewport().scaling_3d_scale = float(q[0])
+		g.get_viewport().msaa_3d = int(q[1])
 		var fs: bool = g.settings.get("tela_cheia", false)
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want and not (not fs and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED):
@@ -78,11 +90,21 @@ static func painel_config() -> Rect2:
 
 static func linha(i: int) -> Rect2:
 	var c := painel_config()
-	return Rect2(c.position.x + 210, c.position.y + 58 + i * 31 + (8 if i >= 5 else 0), 176, 26)
+	return Rect2(c.position.x + 210, c.position.y + 150 + i * 46, 176, 26)
+
+
+static func aba_rect(i: int) -> Rect2:
+	var c := painel_config()
+	return Rect2(c.position.x + 14 + (i % 3) * 132, c.position.y + 58 + (i / 3) * 32, 126, 26)
 
 
 static func trilho(chave: String) -> Rect2:
-	var r := linha(1 + SLIDERS.find(chave))
+	var i := 0
+	for l in LINHAS[aba]:
+		if l[0] == chave:
+			break
+		i += 1
+	var r := linha(i)
 	return Rect2(r.position.x + 5, r.get_center().y - 2, r.size.x - 54, 4)
 
 
@@ -159,11 +181,17 @@ static func buttons(g, pagina := "") -> Array:
 				out.append([Rect2(x, y, w, 44), b[0], b[1]])
 				y += 56
 		"config":
-			var r := linha(0)
-			out.append([Rect2(r.position, Vector2(90, 26)), "pt", "Português"])
-			out.append([Rect2(r.position + Vector2(94, 0), Vector2(82, 26)), "en", "English"])
-			for i in OPCOES.size():
-				out.append([linha(i + 5), OPCOES[i], "ALTERAR" if OPCOES[i] == "teclas" else ""])
+			for i in ABAS.size():
+				out.append([aba_rect(i), "aba_" + ABAS[i][0], ABAS[i][1]])
+			var linhas: Array = LINHAS[aba]
+			for i in linhas.size():
+				var l: Array = linhas[i]
+				if l[2] == "idioma":
+					var r := linha(i)
+					out.append([Rect2(r.position, Vector2(90, 26)), "pt", "Português"])
+					out.append([Rect2(r.position + Vector2(94, 0), Vector2(82, 26)), "en", "English"])
+				elif l[2] in ["liga", "botao"]:
+					out.append([linha(i), l[0], "ALTERAR" if l[0] == "teclas" else ""])
 			if not embutido:
 				out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
 		"confirm_leave", "confirm_quit":
@@ -192,7 +220,20 @@ static func click(g, mp: Vector2) -> void:
 
 static func press(g, id: String) -> void:
 	g.sfx.play("click", -4.0)
+	if id.begins_with("aba_"):
+		aba = id.trim_prefix("aba_")
+		g.queue_redraw()
+		return
 	match id:
+		"qualidade":
+			var ordem := ["baixa", "media", "alta"]
+			g.settings["qualidade"] = ordem[(ordem.find(str(g.settings.get("qualidade", "media"))) + 1) % 3]
+			apply(g)
+			save_settings(g)
+		"sair_conta":
+			if str(g.acc_name) != "":
+				close(g)
+				g.logout()
 		"resume":
 			close(g)
 		"config":
@@ -236,9 +277,6 @@ static func press(g, id: String) -> void:
 			g.settings[id] = not g.settings.get(id, true)
 			g.TEL.set_enabled(g, g.settings[id])
 			save_settings(g)
-		"tremor":
-			var t: float = g.settings.get("tremor", 1.0)
-			g.settings["tremor"] = 0.5 if t >= 1.0 else (0.0 if t >= 0.5 else 1.0)
 		"zoom":
 			var steps := [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3]
 			var i := 0
@@ -337,21 +375,34 @@ static func draw(g) -> void:
 
 
 static func _corpo_config(g, mp: Vector2) -> void:
-	var x := painel_config().position.x + 40
-	for i in ROTULOS.size():
+	var x := painel_config().position.x + 34
+	var linhas: Array = LINHAS[aba]
+	for i in linhas.size():
+		var l: Array = linhas[i]
 		var r := linha(i)
-		UI.text(g, ROTULOS[i], Vector2(x - 6, r.position.y + 18), 14, Color.WHITE)
-	g.draw_line(Vector2(x - 6, linha(5).position.y - 8), Vector2(linha(5).end.x, linha(5).position.y - 8), LINE)
-	for chave in SLIDERS:
-		var r := trilho(chave)
-		var val := float(g.settings[chave])
+		UI.text(g, l[1], Vector2(x, r.position.y + 18), 13, Color.WHITE)
+		if l[2] == "texto":
+			var valor := str(g.acc_name) if l[0] == "conta_nome" else ""
+			if l[0] == "conta_email" and g.accounts != null and str(g.acc_name) != "":
+				valor = str(g.accounts.email_of(g.acc_name))
+			if valor == "":
+				valor = "Sem conta" if l[0] == "conta_nome" else "Nenhum"
+			UI.text(g, valor, Vector2(r.position.x, r.position.y + 18), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
+	for l in linhas:
+		if l[2] != "slider":
+			continue
+		var r := trilho(l[0])
+		var val := clampf(float(g.settings.get(l[0], DEFAULTS[l[0]])), 0.0, 1.0)
 		var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)
-		var ativo: bool = g.slider_ativo == chave or r.grow(7).has_point(mp)
+		var ativo: bool = g.slider_ativo == l[0] or r.grow(7).has_point(mp)
 		g.draw_rect(r, Color(0.24, 0.24, 0.29))
 		g.draw_rect(Rect2(r.position, Vector2(r.size.x * val, r.size.y)), GOLD)
 		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
 		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
 		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+	var nota := {"controles": "Clique em ALTERAR e aperte a nova tecla ou botão", "video": "Rodinha do mouse também muda o zoom na partida", "conta": "Resgatar código fica nas Configurações do hub"}.get(aba, "")
+	if nota != "":
+		UI.text(g, nota, Vector2(painel_config().position.x, painel_config().end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel_config().size.x)
 
 
 static func _botoes(g, mp: Vector2, pagina: String) -> void:
@@ -361,6 +412,8 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 		UI.hov(g, r, hov)   # som de hover
 		var label: String = b[2]
 		var on := false
+		if str(b[1]).begins_with("aba_"):
+			on = aba == str(b[1]).trim_prefix("aba_")
 		match b[1]:
 			"pt", "en":
 				on = UI.IDIOMA.atual == b[1]
@@ -370,10 +423,11 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 			"compartilhar", "som_hover":
 				on = g.settings.get(b[1], true)
 				label = "LIGADO" if on else "DESLIGADO"
-			"tremor":
-				var t: float = g.settings.get("tremor", 1.0)
-				label = "NORMAL" if t >= 1.0 else ("FRACO" if t >= 0.5 else "DESLIGADO")
-				on = t > 0.0
+			"qualidade":
+				label = {"baixa": "BAIXA", "media": "MÉDIA", "alta": "ALTA"}.get(str(g.settings.get("qualidade", "media")), "MÉDIA")
+				on = true
+			"sair_conta":
+				label = "SAIR"
 			"zoom":
 				label = "%.2fx" % g.view_zoom_target
 				on = true
