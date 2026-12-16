@@ -440,7 +440,7 @@ static func retrato_carta(g, cls: String, r: Rect2, alfa: float) -> void:
 	var col: Color = UI.CLS_COL.get(cls, GOLD)
 	g.draw_rect(r, Color(0.03, 0.06, 0.16, alfa))
 	g.draw_circle(r.get_center(), r.size.x * 0.42, Color(col, 0.2 * alfa))
-	var p := "res://assets/%s/selecao.png" % cls
+	var p := SPL.caminho_arte_padronizada(cls, "retrato") if SPL.tem_arte_padronizada(cls) else "res://assets/%s/selecao.png" % cls
 	var tex: Texture2D = g.ui_tex(p) if g.has_method("ui_tex") else (load(p) if ResourceLoader.exists(p) else null)
 	if tex == null:
 		UI.portrait(g, cls, r, false, alfa)
@@ -450,7 +450,11 @@ static func retrato_carta(g, cls: String, r: Rect2, alfa: float) -> void:
 		_retratos = d.get("retratos", {}) if d is Dictionary else {}
 	var rec: Array = _retratos.get(cls, [])
 	var src := Rect2(tex.get_width() * 0.35, 0.0, tex.get_width() * 0.3, tex.get_width() * 0.3)
-	if rec.size() >= 3:
+	if SPL.tem_arte_padronizada(cls):
+		var rec_pad: Array = SPL.artes_padronizadas().get("recorte_retrato", [384, 360, 700])
+		var lado_pad := float(rec_pad[2]) * float(tex.get_width()) / 768.0
+		src = Rect2(float(rec_pad[0]) * float(tex.get_width()) / 768.0 - lado_pad * 0.5, float(rec_pad[1]) * float(tex.get_height()) / 768.0 - lado_pad * 0.5, lado_pad, lado_pad)
+	elif rec.size() >= 3:
 		var lado := float(rec[2])
 		src = Rect2(float(rec[0]) - lado * 0.5, float(rec[1]) - lado * 0.5, lado, lado)
 	var asp := r.size.x / r.size.y

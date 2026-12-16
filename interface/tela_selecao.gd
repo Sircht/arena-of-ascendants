@@ -527,25 +527,15 @@ func _destaque() -> void:
 	var e := clampf(anim / 0.3, 0.0, 1.0)
 	var ease := 1.0 - pow(1.0 - e, 3.0)
 	var col: Color = UI.CLS_COL.get(cls, Color(0.9, 0.75, 0.4))
-	if visivel("splash_heroi"):
-		var sp: Texture2D = load("res://assets/%s/splash_rework.jpg" % cls) if ResourceLoader.exists("res://assets/%s/splash_rework.jpg" % cls) else null
-		var d := peca("splash_heroi")
-		var r := rect_de(d, sp, Vector2((1.0 - ease) * 60.0, 0))
-		if sp != null:
-			splash_suave(sp, r, float(d.get("opacidade", 0.5)) * ease)
+	# sem quadrado grande atras do boneco em destaque: solto, so luz e nome
 	if visivel("arte_heroi"):
 		var d := peca("arte_heroi")
-		var art := arte_heroi(cls)
+		var art := SPL.arte_rework(g, cls)
 		# padronização por herói (artes_destaque): escala, descida de quem flutua, brilho, contorno
 		var pad := SPL.arte_padrao(cls)
 		var h := float(d.get("altura_arte", 640)) * k * float(pad.get("escala", 1.0))
 		# herói ancorado no chão, sem flutuar e sem cortar o pé
 		var pe := ponto(d) + Vector2((1.0 - ease) * 80.0 * k, h * float(pad.get("desloca_y_fracao", 0.0)))
-		# quem não tem splash (Aion) ganha painel atrás, para o corpo fino não sumir no fundo
-		if not ResourceLoader.exists("res://assets/%s/splash_rework.jpg" % cls):
-			var fundo := Rect2(pe.x - h * 0.38, pe.y - h * 1.02, h * 0.76, h * 1.02)
-			draw_rect(fundo, Color(0.016, 0.045, 0.14, float(pad.get("fundo_sem_splash", 0.72)) * ease))
-			draw_rect(fundo, Color(cor("ouro_forte"), 0.55 * ease), false, maxf(1.0, 2.0 * k))
 		for i in 5:
 			draw_circle(pe - Vector2(0, h * 0.5), h * (0.42 - i * 0.06), Color(col.r, col.g, col.b, 0.035 + i * 0.012))
 		draw_set_transform(pe + Vector2(0, -h * 0.02), 0.0, Vector2(1.0, 0.18))
@@ -610,29 +600,6 @@ func _destaque() -> void:
 				texto(linhas[li], Vector2(c.x, nome_y + float(hd.get("altura_linha_nome", 17)) * li * k),
 					float(hd.get("tamanho_nome", 16)), cor("ciano") if vista else cor("texto_claro"), "negrito", "centro", true,
 					float(hd.get("largura_nome", 100)))
-
-
-## Splash cortada para caber no retângulo (sem distorcer), sumindo nas bordas (sem "caixa" visível).
-func splash_suave(tex: Texture2D, r: Rect2, alfa: float) -> void:
-	var ts := Vector2(tex.get_width(), tex.get_height())
-	var esc := maxf(r.size.x / ts.x, r.size.y / ts.y)
-	var src_tam := r.size / esc
-	var src := Rect2((ts - src_tam) * Vector2(0.5, 0.25), src_tam)
-	var xs := [0.0, 0.28, 0.72, 1.0]
-	var ax := [0.0, 1.0, 1.0, 0.0]
-	var ys := [0.0, 0.12, 0.7, 1.0]
-	var ay := [0.0, 1.0, 1.0, 0.0]
-	for i in 3:
-		for j in 3:
-			var pts := PackedVector2Array()
-			var uvs := PackedVector2Array()
-			var cs := PackedColorArray()
-			for c in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
-				var f := Vector2(xs[c[0]], ys[c[1]])
-				pts.append(r.position + r.size * f)
-				uvs.append((src.position + src.size * f) / ts)
-				cs.append(Color(1, 1, 1, alfa * ax[c[0]] * ay[c[1]]))
-			draw_polygon(pts, cs, uvs, tex)
 
 
 func _aviso() -> void:

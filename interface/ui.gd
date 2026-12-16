@@ -335,6 +335,19 @@ static func face_rect(g, cls: String, tex: Texture2D) -> Rect2:
 	return out
 
 
+
+static var _artes_padronizadas := {}
+static var _retrato_padronizado := {}
+static func retrato_padronizado(g, cls: String) -> Texture2D:
+	if _artes_padronizadas.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/artes_padronizadas.json"))
+		_artes_padronizadas = d if d is Dictionary else {}
+	if not _retrato_padronizado.has(cls):
+		var heroi: Dictionary = _artes_padronizadas.get("herois", {}).get(cls, {})
+		var path := "" if bool(heroi.get("pendente_padronizar", false)) else str(heroi.get("retrato", ""))
+		_retrato_padronizado[cls] = g.load_png(path) if path != "" and (FileAccess.file_exists(path) or ResourceLoader.exists(path)) else null
+	return _retrato_padronizado[cls]
+
 static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0) -> void:
 	var col: Color = CLS_COL.get(cls, GOLD)
 	# fundo: degradê com um brilho da cor do herói atrás da cabeça
@@ -343,11 +356,20 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0
 	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
 	if not dim:
 		g.draw_circle(r.get_center() + Vector2(0, r.size.y * 0.08), r.size.x * 0.42, Color(col, 0.22 * a))
-	var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
-	if tex != null:
-		var src := face_rect(g, cls, tex)
-		var inner := r.grow(-2.0)
-		g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
+	# retrato padronizado (data/artes_padronizadas.json) manda no cartao; Atlas,
+	# ainda pendente de padronizar, segue com o recorte do sprite atual.
+	var tex_pad: Texture2D = retrato_padronizado(g, cls)
+	if tex_pad != null:
+		var rec: Array = _artes_padronizadas.get("recorte_retrato", [384, 360, 700])
+		var lado := float(rec[2]) * float(tex_pad.get_width()) / 768.0
+		var src_pad := Rect2(float(rec[0]) * float(tex_pad.get_width()) / 768.0 - lado * 0.5, float(rec[1]) * float(tex_pad.get_height()) / 768.0 - lado * 0.5, lado, lado)
+		g.draw_texture_rect_region(tex_pad, r.grow(-2.0), src_pad, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
+	else:
+		var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
+		if tex != null:
+			var src := face_rect(g, cls, tex)
+			var inner := r.grow(-2.0)
+			g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
 	# moldura: fio escuro, fio dourado, fio da cor do herói por dentro e cantos com gema
 	var gd := GOLD.darkened(0.25) if dim else GOLD
 	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7 * a), false, 1.0)

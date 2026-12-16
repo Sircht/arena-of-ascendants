@@ -1,5 +1,5 @@
 {
- "explicacao": "Facções do Cânone na página de heróis. Trocar nome, cidade, lema, emblema ou a facção de um herói aqui muda a tela sem código. Emblema é PNG transparente separado, sem texto grudado. Aion e Atlas não têm facção no Cânone, por isso a facção deles fica vazia e a tela mostra a terra sem emblema.",
+ "explicacao": "Facções do Cânone na página de heróis. Trocar nome, cidade, lema, emblema ou a facção de um herói aqui muda a tela sem código. Emblema é PNG transparente separado, sem texto grudado. Aion e Atlas não têm facção no Cânone, por isso a facção deles fica vazia e a tela mostra a terra sem emblema. Emblemas padronizados aprovados em 16/12/2026, PNG transparente 512x512 sem texto grudado. Quatro nomes novos divergem do Cânone atual e ficam registrados em emblema_nome_novo e emblema_divergencia, sem renomear facção, cidade ou lema no jogo.",
  "layout": {
   "emblema_tamanho_px": 72,
   "emblema_lore_px": 52
@@ -9,37 +9,49 @@
    "nome": "Legião do Sol Imperial",
    "cidade": "Asterion, fortalezas orientais",
    "lema": "O poder existe para sustentar a ordem.",
-   "emblema": "res://assets/ui/faccoes/legiao_sol_imperial.png"
+   "emblema": "res://assets/ui/faccoes/legiao_sol_imperial_padronizado.png",
+   "emblema_nome_novo": "Legião do Sol Imperial",
+   "emblema_divergencia": "mesmo nome da facção atual"
   },
   "irmandade_horizonte_vivo": {
    "nome": "Irmandade do Horizonte Vivo",
    "cidade": "Arquipélago de Serynth e Vaelora",
    "lema": "Nenhum céu pertence a um único povo.",
-   "emblema": "res://assets/ui/faccoes/irmandade_horizonte_vivo.png"
+   "emblema": "res://assets/ui/faccoes/irmandade_horizonte_vivo_padronizado.png",
+   "emblema_nome_novo": "Irmandade do Horizonte Vivo",
+   "emblema_divergencia": "mesmo nome da facção atual"
   },
   "conclave_veu_cristal": {
    "nome": "Conclave do Véu de Cristal",
    "cidade": "Nivareth, o Reino Imóvel",
    "lema": "Aquilo que se esquece está condenado a repetir-se.",
-   "emblema": "res://assets/ui/faccoes/conclave_veu_cristal.png"
+   "emblema": "res://assets/ui/faccoes/conclave_veu_cristal_padronizado.png",
+   "emblema_nome_novo": "Círculo dos Arcanos",
+   "emblema_divergencia": "nome novo diverge do Cânone atual, Conclave do Véu de Cristal. Emblema aplicado ao Thalion sem renomear a facção no jogo."
   },
   "pacto_forja_ancestral": {
    "nome": "Pacto da Forja Ancestral",
    "cidade": "Coroa Ígnea",
    "lema": "Só permanece aquilo que suporta o peso.",
-   "emblema": "res://assets/ui/faccoes/pacto_forja_ancestral.png"
+   "emblema": "res://assets/ui/faccoes/pacto_forja_ancestral_padronizado.png",
+   "emblema_nome_novo": "Guilda das Engrenagens",
+   "emblema_divergencia": "nome novo diverge do Cânone atual, Pacto da Forja Ancestral. Emblema aplicado ao Brom sem renomear a facção no jogo."
   },
   "laminas_intersticio": {
    "nome": "Lâminas do Interstício",
    "cidade": "Terraços Inferiores de Asterion",
    "lema": "Sem território, sem senhor.",
-   "emblema": "res://assets/ui/faccoes/laminas_intersticio.png"
+   "emblema": "res://assets/ui/faccoes/laminas_intersticio_padronizado.png",
+   "emblema_nome_novo": "Ordem da Maré Eterna",
+   "emblema_divergencia": "nome novo diverge do Cânone atual, Lâminas do Interstício. Emblema aplicado à Vesper sem renomear a facção no jogo."
   },
   "ordem_eclipse_velado": {
    "nome": "Ordem do Eclipse Velado",
    "cidade": "Nocthar, as Margens do Eclipse",
    "lema": "Toda verdade proibida revela um senhor que a teme.",
-   "emblema": "res://assets/ui/faccoes/ordem_eclipse_velado.png"
+   "emblema": "res://assets/ui/faccoes/ordem_eclipse_velado_padronizado.png",
+   "emblema_nome_novo": "Confraria da Chama Negra",
+   "emblema_divergencia": "nome novo diverge do Cânone atual, Ordem do Eclipse Velado. Emblema aplicado ao Nyxar sem renomear a facção no jogo."
   }
  },
  "herois": {

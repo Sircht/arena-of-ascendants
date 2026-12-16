@@ -449,28 +449,12 @@
     "visivel": true
   },
   "artes_destaque": {
-    "explicacao": "Padronização das artes de corpo inteiro (assets/<classe>/selecao.png, canvas 825x1050 para os 7) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. escala multiplica a altura ancorada no pé, desloca_y_fracao desce a arte em fração da altura (Vesper flutuava, o pé dela fica mais alto no canvas), brilho clareia herói escuro, contorno é a sombra atrás do corpo que separa do fundo, fundo_sem_splash é a opacidade do painel atrás de quem não tem splash_rework.jpg (Aion), para ele não sumir no fundo do hub. Mexeu aqui, muda em todas as telas.",
+    "explicacao": "Artes padronizadas de corpo inteiro (data/artes_padronizadas.json, splash 768x1152 igual para Lyra, Nyxar, Valeron, Brom, Thalion, Vesper e Aion nas duas formas) onde o herói aparece grande: seleção solo, seleção da sala, hub, escolha rápida e versus. Escala, brilho e descida iguais para todos os padronizados, sem ajuste por herói. Atlas segue com a arte atual, pendente de padronizar. contorno é a sombra atrás do corpo que separa do fundo. Mexeu aqui, muda em todas as telas. Boneco solto no fundo, sem quadrado, caixa ou moldura delimitando o PNG inteiro; destaque so por luz, escala e nome (ordem de Christopher, 16/12/2026).",
     "padrao": {
-      "escala": 1.0,
+      "escala": 0.92,
       "brilho": 1.0,
       "desloca_y_fracao": 0.0,
       "contorno": 0.35,
-      "fundo_sem_splash": 0.72
-    },
-    "arc": {
-      "escala": 1.06
-    },
-    "dk": {
-      "brilho": 1.1
-    },
-    "ves": {
-      "escala": 1.07,
-      "brilho": 1.14,
-      "desloca_y_fracao": 0.037
-    },
-    "aion": {
-      "escala": 1.09,
-      "brilho": 1.16
     }
   },
   "selecao_solo": {

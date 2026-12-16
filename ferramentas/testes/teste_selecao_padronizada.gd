@@ -62,14 +62,13 @@ static func _artes(d: Dictionary, falha: Callable) -> void:
 		var brilho := float(pad.get("brilho", 1.0))
 		if escala < 0.9 or escala > 1.3 or brilho < 0.95 or brilho > 1.3:
 			falha.call("arte de %s fora da faixa padronizada (escala %.2f, brilho %.2f)" % [cls, escala, brilho])
-	var aion := SPL.arte_padrao("aion")
-	if float(aion.get("escala", 1.0)) < 1.05 or float(aion.get("brilho", 1.0)) < 1.05:
-		falha.call("Aion sem reforço de escala e brilho, volta a sumir no fundo")
-	if float(aion.get("fundo_sem_splash", 0.0)) < 0.4:
-		falha.call("painel atrás de quem não tem splash fraco demais")
-	var ves := SPL.arte_padrao("ves")
-	if float(ves.get("escala", 1.0)) <= 1.0 or float(ves.get("desloca_y_fracao", 0.0)) <= 0.0:
-		falha.call("Vesper sem escala e descida, volta a flutuar menor que os outros")
+	# artes padronizadas: mesma escala, brilho e descida para todos, sem ajuste por heroi
+	var base := SPL.arte_padrao(HEROIS[0])
+	for cls in HEROIS:
+		var pad := SPL.arte_padrao(cls)
+		for campo in ["escala", "brilho", "desloca_y_fracao"]:
+			if float(pad.get(campo, 0.0)) != float(base.get(campo, 0.0)):
+				falha.call("arte padronizada de %s com %s diferente dos outros" % [cls, campo])
 
 
 # painel COMO JOGAR solo: frase e descrição de todos os heróis cabem empilhadas no painel

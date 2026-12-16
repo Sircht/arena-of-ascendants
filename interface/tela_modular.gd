@@ -273,17 +273,32 @@ func retrato_ret(cls: String, r: Rect2, mod := Color.WHITE, retratos := {}, espe
 
 
 static var _arte := {}
+static var _artes_padronizadas := {}
 
+## Retrato padronizado (data/artes_padronizadas.json) para grade e foto de perfil.
+## Atlas, pendente de padronizar, segue com selecao.png e o recorte antigo.
 func arte_heroi(cls: String) -> Texture2D:
 	if cls == "":
 		return null
 	if not _arte.has(cls):
-		var p := "res://assets/%s/selecao.png" % cls
+		if _artes_padronizadas.is_empty():
+			var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/artes_padronizadas.json"))
+			_artes_padronizadas = d if d is Dictionary else {}
+		var heroi: Dictionary = _artes_padronizadas.get("herois", {}).get(cls, {})
+		var p := "" if bool(heroi.get("pendente_padronizar", false)) else str(heroi.get("retrato", ""))
+		if p == "" or not ResourceLoader.exists(p):
+			p = "res://assets/%s/selecao.png" % cls
 		_arte[cls] = load(p) if ResourceLoader.exists(p) else null
 	return _arte[cls]
 
 
 func recorte_rosto(cls: String, t: Texture2D, retratos: Dictionary) -> Rect2:
+	# retrato padronizado quadrado: recorte unico do JSON novo, igual para todos
+	var heroi: Dictionary = _artes_padronizadas.get("herois", {}).get(cls, {})
+	if not heroi.is_empty() and not bool(heroi.get("pendente_padronizar", false)):
+		var rec: Array = _artes_padronizadas.get("recorte_retrato", [384, 360, 700])
+		var lado := float(rec[2]) * float(t.get_width()) / 768.0
+		return Rect2(float(rec[0]) * float(t.get_width()) / 768.0 - lado * 0.5, float(rec[1]) * float(t.get_height()) / 768.0 - lado * 0.5, lado, lado)
 	var r: Array = retratos.get(cls, [])
 	if r.size() >= 3:
 		var lado := float(r[2])

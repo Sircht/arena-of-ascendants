@@ -22,22 +22,61 @@ const QUOTE := {
 
 static var _arte_rework := {}
 static var _splash_rework := {}
+static var _artes_padronizadas := {}
 
-## Rework dos personagens: selecao.png e o recorte com alfa do heroi e
-## splash_rework.jpg e a arte cheia do Chat, usada como fundo da
-## apresentacao em lobby, draft, herois e VS.
-static func arte_rework(g, cls: String) -> Texture2D:
-	if not _arte_rework.has(cls):
-		var path := "res://assets/%s/selecao.png" % cls
-		_arte_rework[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
-	return _arte_rework[cls]
+## Artes padronizadas aprovadas (data/artes_padronizadas.json): splash e retrato
+## transparentes no mesmo canvas para todos, trocáveis só pelo PNG. Atlas segue
+## com a arte atual, nomeado pendente no JSON, até ganhar a dele padronizada.
+static func artes_padronizadas() -> Dictionary:
+	if _artes_padronizadas.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/artes_padronizadas.json"))
+		_artes_padronizadas = d if d is Dictionary else {}
+	return _artes_padronizadas
 
 
-static func splash_rework(g, cls: String) -> Texture2D:
-	if not _splash_rework.has(cls):
+static func caminho_arte_padronizada(cls: String, tipo: String, forma := "") -> String:
+	var heroi: Dictionary = artes_padronizadas().get("herois", {}).get(cls, {})
+	if forma != "":
+		var formas: Dictionary = heroi.get("formas", {})
+		if formas.has(forma):
+			return str(formas[forma].get(tipo, ""))
+	return str(heroi.get(tipo, ""))
+
+
+static func tem_arte_padronizada(cls: String) -> bool:
+	var heroi: Dictionary = artes_padronizadas().get("herois", {}).get(cls, {})
+	return not heroi.is_empty() and not bool(heroi.get("pendente_padronizar", false))
+
+
+static func retrato_padronizado(g, cls: String, forma := "") -> Texture2D:
+	var chave := cls + ":retrato:" + forma
+	if not _splash_rework.has(chave):
+		var path := caminho_arte_padronizada(cls, "retrato", forma)
+		_splash_rework[chave] = g.load_png(path) if path != "" and (FileAccess.file_exists(path) or ResourceLoader.exists(path)) else null
+	return _splash_rework[chave]
+
+
+## Corpo inteiro do destaque: splash padronizada quando existe, senão selecao.png.
+static func arte_rework(g, cls: String, forma := "") -> Texture2D:
+	var chave := cls + ":splash:" + forma
+	if not _arte_rework.has(chave):
+		var path := caminho_arte_padronizada(cls, "splash", forma)
+		if path == "" or not (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
+			path = "res://assets/%s/selecao.png" % cls
+		_arte_rework[chave] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
+	return _arte_rework[chave]
+
+
+## Fundo do destaque: retrato padronizado esmaecido atrás do corpo. Quem ainda
+## não tem arte padronizada (Atlas) mantém a splash_rework.jpg atual.
+static func splash_rework(g, cls: String, forma := "") -> Texture2D:
+	if tem_arte_padronizada(cls):
+		return retrato_padronizado(g, cls, forma)
+	var chave := cls + ":fundo"
+	if not _splash_rework.has(chave):
 		var path := "res://assets/%s/splash_rework.jpg" % cls
-		_splash_rework[cls] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
-	return _splash_rework[cls]
+		_splash_rework[chave] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
+	return _splash_rework[chave]
 
 
 ## Padronização da arte de corpo inteiro por herói (data/selecao_layout.json -> artes_destaque):
@@ -53,8 +92,8 @@ static func arte_padrao(cls: String) -> Dictionary:
 	return out
 
 
-static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0) -> bool:
-	var art := arte_rework(g, cls)
+static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0, forma := "") -> bool:
+	var art := arte_rework(g, cls, forma)
 	if art == null or h <= 1.0:
 		return false
 	var pad := arte_padrao(cls)
@@ -63,21 +102,10 @@ static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip :
 	var brilho := float(pad.get("brilho", 1.0))
 	var w := h * float(art.get_width()) / float(art.get_height())
 	var col: Color = UI.CLS_COL.get(cls, GOLD)
-	# splash cheia atras, esmaecida e com moldura dourada fina; quem não tem splash (Aion)
-	# ganha painel escuro do mesmo tamanho, para o corpo fino não sumir no fundo
-	var splash := splash_rework(g, cls)
-	var sh := h * 1.02
-	var sw := sh * 0.75
-	var srect := Rect2(cx - sw * 0.5, foot - sh, sw, sh)
-	if splash != null:
-		g.draw_texture_rect(splash, srect, false, Color(1, 1, 1, 0.42 * alpha))
-		g.draw_rect(srect, Color(0.03, 0.04, 0.10, 0.28 * alpha))
-	else:
-		g.draw_rect(srect, Color(0.016, 0.045, 0.14, float(pad.get("fundo_sem_splash", 0.72)) * alpha))
-	g.draw_rect(srect, Color(GOLD.r, GOLD.g, GOLD.b, 0.55 * alpha), false, 2.0)
-	# aura curta atras do corpo: separa do fundo sem virar borrao colorido
-	for k in range(4):
-		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.34 - k * 0.045), Color(col.r, col.g, col.b, (0.035 + k * 0.018) * alpha))
+	# Boneco solto no fundo (ordem de Christopher, 16/12/2026): nada de quadrado,
+	# caixa ou moldura delimitando o PNG inteiro. Destaque so por luz atras do corpo.
+	for k in range(6):
+		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.42 - k * 0.055), Color(col.r, col.g, col.b, (0.028 + k * 0.02) * alpha))
 	var rect := Rect2(cx - w * 0.5, foot - h, w, h)
 	if flip:
 		g.draw_set_transform(Vector2(cx, foot), 0.0, Vector2(-1.0, 1.0))

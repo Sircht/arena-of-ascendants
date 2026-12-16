@@ -409,7 +409,10 @@ static func draw_stage(g, cls: String, col: Color, data: Dictionary, mp: Vector2
 		g.draw_circle(Vector2(372, foot - h * 0.45), 70.0 + 40.0 * glow, Color(col.r, col.g, col.b, 0.10 * glow))
 		if a == "s":
 			dx = sin(p * PI) * 26.0
-	if pop > 0.01:
+	if pop > 0.01 and cls == "aion":
+		# Aion: splash padronizada da forma escolhida nas abas de Skills
+		SPL.draw_rework(g, cls, 372.0, foot + bob, 192.0 * pop, false, 1.0, 0.0, "ponteiro" if forma_aion == 1 else "tecelao")
+	elif pop > 0.01:
 		var gl := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.45)
 		for d in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4)]:
 			g.draw_spr(cls, frame, 372.0 + dx + d.x, foot + bob + d.y, h, false, gl)

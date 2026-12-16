@@ -1,0 +1,24 @@
+{
+ "explicacao": "Artes padronizadas aprovadas por Christopher em 16/12/2026. Splash transparente 768x1152 e retrato transparente 768x768, mesmo canvas e escala para todos. Trocar o PNG no caminho abaixo muda seleção, hub e página de heróis sem código. Sem texto, botão ou logo grudado na arte. Atlas ainda não tem arte padronizada neste conjunto, segue com a arte atual e fica nomeado como pendente, sem quebrar a seleção.",
+ "canvas_splash": [768, 1152],
+ "canvas_retrato": [768, 768],
+ "recorte_retrato": [384, 360, 700],
+ "herois": {
+  "arc": {"nome": "Lyra", "splash": "res://assets/arc/splash_padronizada.png", "retrato": "res://assets/arc/retrato_padronizado.png"},
+  "dk": {"nome": "Nyxar", "splash": "res://assets/dk/splash_padronizada.png", "retrato": "res://assets/dk/retrato_padronizado.png"},
+  "war": {"nome": "Valeron", "splash": "res://assets/war/splash_padronizada.png", "retrato": "res://assets/war/retrato_padronizado.png"},
+  "brom": {"nome": "Brom", "splash": "res://assets/brom/splash_padronizada.png", "retrato": "res://assets/brom/retrato_padronizado.png"},
+  "mag": {"nome": "Thalion", "splash": "res://assets/mag/splash_padronizada.png", "retrato": "res://assets/mag/retrato_padronizado.png"},
+  "ves": {"nome": "Vesper", "splash": "res://assets/ves/splash_padronizada.png", "retrato": "res://assets/ves/retrato_padronizado.png", "limite": "A fenda da máscara lê como olho nesta arte. Registrado sem bloquear a ordem de Christopher, corrigir numa próxima arte mantendo máscara branca lisa com fenda vertical sem virar olho."},
+  "aion": {
+   "nome": "Aion",
+   "splash": "res://assets/aion/splash_tecelao_padronizada.png",
+   "retrato": "res://assets/aion/retrato_tecelao_padronizado.png",
+   "formas": {
+    "tecelao": {"nome": "Tecelão das Eras", "splash": "res://assets/aion/splash_tecelao_padronizada.png", "retrato": "res://assets/aion/retrato_tecelao_padronizado.png"},
+    "ponteiro": {"nome": "Ponteiro do Ocaso", "splash": "res://assets/aion/splash_ponteiro_padronizada.png", "retrato": "res://assets/aion/retrato_ponteiro_padronizado.png"}
+   }
+  },
+  "atlas": {"nome": "Atlas", "pendente_padronizar": true, "splash": "res://assets/atlas/selecao.png", "retrato": "res://assets/atlas/selecao.png"}
+ }
+}
