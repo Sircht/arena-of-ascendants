@@ -66,6 +66,7 @@ const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
 const MUS := preload("res://nucleo/musica.gd")
+const NARRACAO := preload("res://nucleo/narracao_helmy.gd")  # Helmy narrador: 60 falas, fila com prioridade
 const ATM := preload("res://mundo/atmos.gd")
 var atmos = ATM.new()
 var music
@@ -135,6 +136,12 @@ var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (u
 var snd_cd_prev := {}   # recargas do jogador no frame anterior (skill_pronta/pocao_pronta)
 var snd_zona_fechando := false
 var snd_match_point := false
+var narracao = null            # nucleo/narracao_helmy.gd
+var legenda_helmy := ""
+var legenda_helmy_ate := 0       # msec
+var helmy_primeira_round := false
+var helmy_ultimos10 := false
+var helmy_lider := 0             # 1 seu time na frente, -1 atrás, 0 empate/sem anúncio
 var pings: Array = []          # pings na tela (nucleo/pings.gd)
 var CARDS: Array = []          # data/cartas.json
 var CARD_CFG: Dictionary = {}
@@ -462,6 +469,10 @@ func _ready() -> void:
 	arena_pick = str(accounts.cf.get_value("meta", "arena", ""))
 	view_zoom = view_zoom_target
 	UIPA.load_settings(self)
+	narracao = NARRACAO.new()
+	add_child(narracao)
+	narracao.definir_volume(float(settings.get("narracao", 0.9)))
+	narracao.legenda.connect(_legenda_helmy)
 	TEL.start(self)
 	f_name = ""
 	state = "login"
@@ -564,6 +575,36 @@ func close_chat_if_open() -> void:
 		close_chat()
 
 
+# ---------------------------------------------------------------- narração do Helmy
+func narracao_anunciar(evento: String) -> void:
+	if narracao != null and not headless:
+		narracao.anunciar(evento)
+
+
+func _legenda_helmy(texto: String, segundos: float) -> void:
+	legenda_helmy = texto
+	legenda_helmy_ate = Time.get_ticks_msec() + int(segundos * 1000.0)
+
+
+func _helmy_reset_round() -> void:
+	helmy_primeira_round = false
+	helmy_ultimos10 = false
+
+
+# liderança só anuncia quando muda, nada de repetir a cada round
+func _helmy_lideranca() -> void:
+	if P.is_empty():
+		return
+	var lider := 0
+	if mode == "ffa":
+		lider = 1 if ffa_rank(P[0]) == 1 else -1
+	elif score[0] != score[1]:
+		lider = 1 if score[0] > score[1] else -1
+	if lider != 0 and lider != helmy_lider:
+		narracao_anunciar("time_frente" if lider > 0 else "time_atras")
+	helmy_lider = lider
+
+
 func mostrar_resultado(eu := 0) -> void:
 	if headless or boletim.final.is_empty():
 		UIS.reset(self)
@@ -599,7 +640,8 @@ func finish_match(win: bool, left: bool = false) -> void:
 	_partida_fechada = id_partida
 	if not headless and mode != "treino":
 		sfx.play("fim_partida", -2.0)
-		sfx.play("voz_vitoria" if win else "voz_derrota", -2.0)
+		if not left:
+			narracao_anunciar("vitoria" if win else "derrota")
 		if music != null:
 			music.play_jingle("vitoria" if win else "derrota")
 	if not left and mode != "treino" and net.role != "client" and boletim.ativo:
@@ -779,6 +821,7 @@ func start_training() -> void:
 	combo_left = 0.0
 	state = "play"
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+	narracao_anunciar("dojo")
 
 
 func go_training() -> void:
@@ -1337,6 +1380,12 @@ func start_card_round() -> void:
 	rodada += 1
 	armar_matchpoint_do_round()
 	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste round
+	_helmy_reset_round()
+	if rodada == 1:
+		narracao_anunciar("abertura")
+	else:
+		narracao_anunciar("comeco_round")
+		_helmy_lideranca()
 	rodada_t = 0.0
 	round_end_t = -1.0
 	round_winner = null
@@ -1410,6 +1459,9 @@ func start_card_round() -> void:
 func next_team_round() -> void:
 	rodada += 1
 	armar_matchpoint_do_round()
+	_helmy_reset_round()
+	narracao_anunciar("comeco_round")
+	_helmy_lideranca()
 	rodada_t = 0.0
 	round_end_t = -1.0
 	reiniciar_zona()
@@ -1583,6 +1635,9 @@ func step_ffa(dt: float) -> void:
 	CARTAS.meteoros_passo(self, dt_round)   # evento Chuva de Meteoros
 	if absf(zone_manager.tempo - antes) > maxf(0.1, dt_round * 1.5):
 		zone_manager.tempo = maxf(0.0, antes)
+	if limite - rodada_t <= 10.0 and rodada_t > 0.0 and not helmy_ultimos10:
+		helmy_ultimos10 = true
+		narracao_anunciar("ultimos_10")
 	var eventos: Dictionary = zone_manager.avancar(dt_round)
 	_sincronizar_zona_legado()
 	if bool(eventos.get("aviso", false)):
@@ -1595,6 +1650,7 @@ func step_ffa(dt: float) -> void:
 	if bool(eventos.get("comecou", false)) and not snd_zona_fechando:
 		snd_zona_fechando = true
 		sfx.play("zona_fecha", -4.0)
+		narracao_anunciar("zona")
 	sfx.set_loop("zona_borda", state == "play" and zone_manager.tempo >= zone_manager.comeca_em, -16.0)
 	sfx.set_loop("zona_final", state == "play" and zone_manager.progresso() >= 1.0, -14.0)
 	if not P.is_empty():
@@ -3601,6 +3657,13 @@ func track_kill(t: Fighter, killer) -> void:
 	var src := str(last_hit.get("src", ""))
 	if t.dummy:
 		return
+	if mode != "treino" and not helmy_primeira_round:
+		helmy_primeira_round = true
+		narracao_anunciar("primeira_eliminacao")
+	if t == P[0]:
+		narracao_anunciar("jogador_eliminado")
+	elif killer == P[0]:
+		narracao_anunciar("eliminacao_jogador")
 	if not net.is_client_match():
 		var evento := "%s abateu %s." % [killer.pname, t.pname] if killer != null else "%s caiu." % t.pname
 		if src == "zona":
@@ -4307,6 +4370,8 @@ func begin() -> void:
 	mstats = {}
 	round_log = []
 	first_blood = false
+	helmy_lider = 0
+	_helmy_reset_round()
 	last_killer = null
 	spect_idx = -1
 	last_parry_t = -99.0
@@ -4457,6 +4522,8 @@ func ult_ready(m: Fighter) -> bool:
 
 # chamada pelas skills ao soltar a ultimate: zera a barra e começa a recarga
 func spend_ult(m: Fighter) -> void:
+	if not P.is_empty() and m == P[0]:
+		narracao_anunciar("ult")
 	m.ult = 0.0
 	m.cd["r"] = float(sk(m, "r").get("recarga", 40.0))
 
@@ -4630,6 +4697,12 @@ func start_round() -> void:
 		reiniciar_zona()
 		fx.banner("META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND" % meta_pontos_partida, Color.WHITE, 22, 1.4, 260.0)
 	else:
+		_helmy_reset_round()
+		if score[0] + score[1] == 0:
+			narracao_anunciar("abertura")
+		else:
+			narracao_anunciar("comeco_round")
+			_helmy_lideranca()
 		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
 		fx.banner("LUTE!", Color.WHITE, 54, 1.1, 270.0)
 		sfx.play("round_%d" % clampi(score[0] + score[1] + 1, 1, 6), -2.0)
@@ -4675,6 +4748,7 @@ var in_buf := {}
 func use_pocao(m: Fighter) -> void:
 	if m == null or m.hp <= 0.0:
 		return
+	var helmy_pocao: bool = not P.is_empty() and m == P[0] and m.hp < m.maxhp * 0.4
 	if float(m.cd.get("p", 0.0)) > 0.0:
 		return
 	var PC: Dictionary = pocao_cfg()
@@ -4686,6 +4760,8 @@ func use_pocao(m: Fighter) -> void:
 		ft(m, "ESCUDO!", Color(0.45, 0.75, 1.0), 15, 0.8)
 		fx.ring(m.x, m.y + 12.0, 44.0, Color(0.45, 0.75, 1.0), 0.7, 3.0)
 		sfx.play("pocao_escudo", -6.0 + dist_db(m.x, m.y), 1.0)
+		if helmy_pocao:
+			narracao_anunciar("pocao")
 		return
 	if m.hp >= m.maxhp - 0.01:
 		if not P.is_empty() and m == P[0]:
@@ -4697,6 +4773,8 @@ func use_pocao(m: Fighter) -> void:
 	IMPACTO.cura(self, m, cura)
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
+	if helmy_pocao:
+		narracao_anunciar("pocao")
 
 
 ## Emote: só desenho, sem efeito no jogo. Com `emocao` é a roda do T (nucleo/emotes.gd,
@@ -5422,6 +5500,13 @@ func snd_step() -> void:
 	if match_point() and not snd_match_point:
 		snd_match_point = true
 		sfx.play("match_point", -2.0)
+		var meu_mp := false
+		if mode == "ffa":
+			meu_mp = ffa_rank(me) == 1
+		else:
+			var need_mp := int(gv("rounds_para_vencer_3x3", 3)) if mode == "3x3" else int(gv("rounds_para_vencer_1x1", 2))
+			meu_mp = score[0] >= need_mp - 1 and score[0] >= score[1]
+		narracao_anunciar("matchpoint_jogador" if meu_mp else "matchpoint_rival")
 	if not match_point():
 		snd_match_point = false
 	for k in ["q", "e", "s", "p"]:
@@ -5832,6 +5917,7 @@ func check_end() -> void:
 			var ganhei: bool = round_winner != null and round_winner.team == P[0].team
 			if round_timeout_team == -1:
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
+				narracao_anunciar("empate")
 				sfx.play("zona_aviso")
 			elif ganhei:
 				fx.banner("SUA DUPLA VENCEU O ROUND!" if ffa_duplas else "VOCÊ VENCEU O ROUND!", Color(1, 0.85, 0.3), 44, 2.0, 200.0)
@@ -5871,6 +5957,7 @@ func check_end() -> void:
 				# Aos 90 s com os dois times vivos: empate explícito, sem ponto.
 				round_log.append(-1)
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
+				narracao_anunciar("empate")
 				fx.banner("%s pontos · meta %d%s" % [placar_pontos_texto(), meta_pontos_partida, " · " + matchpoint_texto() if matchpoint_texto() != "" else ""], Color.WHITE, 30, 2.0, 260.0)
 				sfx.play("zona_aviso")
 			else:
@@ -7272,6 +7359,9 @@ func _draw() -> void:
 			UI.text(self, "ESPAÇO continua", Vector2(0, 396), 11, Color(1, 1, 1, 0.55 + 0.25 * sin(gtime * 4.0)), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	var final_over: bool = state == "over" and (mode in ["3x3", "ffa"] or pontos_encerrada)
 	fx.draw_banners(self)
+	if legenda_helmy != "" and Time.get_ticks_msec() < legenda_helmy_ate:
+		draw_rect(Rect2(180, 512, 600, 34), Color(0, 0, 0, 0.55))
+		UI.text(self, "HELMY: " + legenda_helmy, Vector2(190, 535), 15, Color(1, 0.92, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 580.0, true)
 	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and mode != "ffa")):
 		BOARD.board(self)
 	if card_open:

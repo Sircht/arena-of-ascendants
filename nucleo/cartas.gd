@@ -489,6 +489,8 @@ static func bau_passo(g, dt: float) -> void:
 		var pos := _lugar_do_bau(g)
 		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
 		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
+		if g.has_method("narracao_anunciar"):
+			g.narracao_anunciar("bau")
 		g.sfx.play_loop("bau_loop", -12.0)
 		return
 	var b: Dictionary = g.bau
@@ -591,6 +593,8 @@ static func meteoros_passo(g, dt: float) -> void:
 	var alvo = vivos[randi() % vivos.size()]
 	var off := Vector2.from_angle(randf() * TAU) * randf() * 110.0
 	g.meteoros.append({"x": alvo.x + off.x, "y": alvo.y + off.y, "t": 0.0})
+	if g.has_method("narracao_anunciar"):
+		g.narracao_anunciar("meteoro")
 	# assobio só para os meteoros perto de você (senão vira barulho)
 	if Vector2(alvo.x + off.x - g.P[0].x, alvo.y + off.y - g.P[0].y).length() < 520.0:
 		g.sfx.play("meteoro")

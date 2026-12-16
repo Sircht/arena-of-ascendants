@@ -1,0 +1,395 @@
+{
+ "_leia": "Narração do Helmy. 20 eventos, 3 variações cada, áudio em assets/sfx/voz_helmy_<evento>_<numero>.mp3 no bus Vozes. Edite texto, prioridade e recarga aqui, sem mexer no código. Sorteio sem repetir a última variação, fila com prioridade sem sobrepor fala.",
+ "config": {
+  "volume_padrao": 0.9,
+  "intervalo_minimo_s": 0.35,
+  "fila_maxima": 3,
+  "validade_fila_s": 6.0,
+  "prioridades": {
+   "vitoria": 100,
+   "derrota": 100,
+   "empate": 95,
+   "matchpoint_jogador": 90,
+   "matchpoint_rival": 90,
+   "abertura": 85,
+   "dojo": 85,
+   "ultimos_10": 80,
+   "jogador_eliminado": 75,
+   "sequencia": 70,
+   "primeira_eliminacao": 65,
+   "zona": 60,
+   "eliminacao_jogador": 55,
+   "ult": 50,
+   "comeco_round": 45,
+   "time_frente": 40,
+   "time_atras": 40,
+   "bau": 35,
+   "meteoro": 35,
+   "pocao": 30
+  },
+  "recarga_evento_s": {
+   "abertura": 999,
+   "dojo": 60,
+   "comeco_round": 20,
+   "primeira_eliminacao": 20,
+   "eliminacao_jogador": 12,
+   "jogador_eliminado": 15,
+   "sequencia": 12,
+   "zona": 25,
+   "ultimos_10": 60,
+   "bau": 30,
+   "meteoro": 25,
+   "pocao": 25,
+   "ult": 20,
+   "time_frente": 30,
+   "time_atras": 30,
+   "matchpoint_jogador": 60,
+   "matchpoint_rival": 60,
+   "vitoria": 999,
+   "derrota": 999,
+   "empate": 30
+  }
+ },
+ "eventos": {
+  "abertura": [
+   {
+    "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeiro round, tá?",
+    "arquivo": "voz_helmy_abertura_1.mp3",
+    "duracao_s": 4.754
+   },
+   {
+    "texto": "As ilhas flutuantes já estão de olho em vocês. Boa sorte, ascendentes.",
+    "arquivo": "voz_helmy_abertura_2.mp3",
+    "duracao_s": 4.754
+   },
+   {
+    "texto": "Eu sou Helmy, mestre desta arena. Façam valer o espetáculo.",
+    "arquivo": "voz_helmy_abertura_3.mp3",
+    "duracao_s": 4.754
+   }
+  ],
+  "comeco_round": [
+   {
+    "texto": "Novo round. Respirem fundo e lutem bonito.",
+    "arquivo": "voz_helmy_comeco_round_1.mp3",
+    "duracao_s": 3.631
+   },
+   {
+    "texto": "Portões abertos. Quem manda na arena agora?",
+    "arquivo": "voz_helmy_comeco_round_2.mp3",
+    "duracao_s": 3.239
+   },
+   {
+    "texto": "Round valendo. Sem piscar, arquibancada.",
+    "arquivo": "voz_helmy_comeco_round_3.mp3",
+    "duracao_s": 3.082
+   }
+  ],
+  "primeira_eliminacao": [
+   {
+    "texto": "Primeira queda do round. A arena acordou.",
+    "arquivo": "voz_helmy_primeira_eliminacao_1.mp3",
+    "duracao_s": 3.396
+   },
+   {
+    "texto": "Caiu o primeiro. Agora ficou sério.",
+    "arquivo": "voz_helmy_primeira_eliminacao_2.mp3",
+    "duracao_s": 3.004
+   },
+   {
+    "texto": "Primeira eliminação registrada no pergaminho.",
+    "arquivo": "voz_helmy_primeira_eliminacao_3.mp3",
+    "duracao_s": 2.847
+   }
+  ],
+  "eliminacao_jogador": [
+   {
+    "texto": "Você derrubou um ascendente. A torcida viu isso.",
+    "arquivo": "voz_helmy_eliminacao_jogador_1.mp3",
+    "duracao_s": 3.788
+   },
+   {
+    "texto": "Eliminação limpa. Continue assim.",
+    "arquivo": "voz_helmy_eliminacao_jogador_2.mp3",
+    "duracao_s": 2.691
+   },
+   {
+    "texto": "Mais um para o seu pergaminho.",
+    "arquivo": "voz_helmy_eliminacao_jogador_3.mp3",
+    "duracao_s": 2.038
+   }
+  ],
+  "jogador_eliminado": [
+   {
+    "texto": "Você caiu, mas a partida ainda não acabou.",
+    "arquivo": "voz_helmy_jogador_eliminado_1.mp3",
+    "duracao_s": 3.004
+   },
+   {
+    "texto": "Levanta a cabeça, ascendente. O próximo round é seu.",
+    "arquivo": "voz_helmy_jogador_eliminado_2.mp3",
+    "duracao_s": 3.553
+   },
+   {
+    "texto": "A arena é cruel, mas ela dá outra chance.",
+    "arquivo": "voz_helmy_jogador_eliminado_3.mp3",
+    "duracao_s": 3.553
+   }
+  ],
+  "sequencia": [
+   {
+    "texto": "Dois seguidos. Alguém está pegando fogo.",
+    "arquivo": "voz_helmy_sequencia_1.mp3",
+    "duracao_s": 3.239
+   },
+   {
+    "texto": "Sequência absurda. A arquibancada está de pé.",
+    "arquivo": "voz_helmy_sequencia_2.mp3",
+    "duracao_s": 4.127
+   },
+   {
+    "texto": "Nem deu tempo de anotar direito.",
+    "arquivo": "voz_helmy_sequencia_3.mp3",
+    "duracao_s": 2.116
+   }
+  ],
+  "zona": [
+   {
+    "texto": "A zona está fechando. Saiam das bordas, ascendentes.",
+    "arquivo": "voz_helmy_zona_1.mp3",
+    "duracao_s": 3.553
+   },
+   {
+    "texto": "O círculo aperta. Posição vale ouro agora.",
+    "arquivo": "voz_helmy_zona_2.mp3",
+    "duracao_s": 3.474
+   },
+   {
+    "texto": "Quem ficar fora vai sentir a arena cobrar.",
+    "arquivo": "voz_helmy_zona_3.mp3",
+    "duracao_s": 3.161
+   }
+  ],
+  "ultimos_10": [
+   {
+    "texto": "Dez segundos. É agora ou nunca.",
+    "arquivo": "voz_helmy_ultimos_10_1.mp3",
+    "duracao_s": 2.691
+   },
+   {
+    "texto": "O relógio está gritando. Decidam o round.",
+    "arquivo": "voz_helmy_ultimos_10_2.mp3",
+    "duracao_s": 3.082
+   },
+   {
+    "texto": "Últimos instantes. Todo mundo para o centro.",
+    "arquivo": "voz_helmy_ultimos_10_3.mp3",
+    "duracao_s": 2.926
+   }
+  ],
+  "bau": [
+   {
+    "texto": "Baú na arena. Quem chegar primeiro leva a vantagem.",
+    "arquivo": "voz_helmy_bau_1.mp3",
+    "duracao_s": 3.553
+   },
+   {
+    "texto": "Tesouro à vista. Não deixem para o rival.",
+    "arquivo": "voz_helmy_bau_2.mp3",
+    "duracao_s": 3.161
+   },
+   {
+    "texto": "O baú caiu. Comecem a corrida.",
+    "arquivo": "voz_helmy_bau_3.mp3",
+    "duracao_s": 2.691
+   }
+  ],
+  "meteoro": [
+   {
+    "texto": "Meteoro vindo. Olhem para cima e corram.",
+    "arquivo": "voz_helmy_meteoro_1.mp3",
+    "duracao_s": 3.161
+   },
+   {
+    "texto": "O céu resolveu participar da luta.",
+    "arquivo": "voz_helmy_meteoro_2.mp3",
+    "duracao_s": 2.769
+   },
+   {
+    "texto": "Saiam da marca, ascendentes. Isso vai doer.",
+    "arquivo": "voz_helmy_meteoro_3.mp3",
+    "duracao_s": 3.474
+   }
+  ],
+  "pocao": [
+   {
+    "texto": "Poção na hora certa. Ainda tem luta.",
+    "arquivo": "voz_helmy_pocao_1.mp3",
+    "duracao_s": 2.926
+   },
+   {
+    "texto": "Quase caiu, mas voltou para o round.",
+    "arquivo": "voz_helmy_pocao_2.mp3",
+    "duracao_s": 2.847
+   },
+   {
+    "texto": "Salvou no último suspiro.",
+    "arquivo": "voz_helmy_pocao_3.mp3",
+    "duracao_s": 2.273
+   }
+  ],
+  "ult": [
+   {
+    "texto": "Ult liberada. A arena inteira sentiu.",
+    "arquivo": "voz_helmy_ult_1.mp3",
+    "duracao_s": 3.474
+   },
+   {
+    "texto": "É o golpe de assinatura. Segurem essa arquibancada.",
+    "arquivo": "voz_helmy_ult_2.mp3",
+    "duracao_s": 4.049
+   },
+   {
+    "texto": "Poder máximo em campo.",
+    "arquivo": "voz_helmy_ult_3.mp3",
+    "duracao_s": 1.959
+   }
+  ],
+  "time_frente": [
+   {
+    "texto": "Seu time assumiu a liderança. Mantenham o ritmo.",
+    "arquivo": "voz_helmy_time_frente_1.mp3",
+    "duracao_s": 3.317
+   },
+   {
+    "texto": "Vocês estão na frente. Não entreguem o espetáculo.",
+    "arquivo": "voz_helmy_time_frente_2.mp3",
+    "duracao_s": 3.553
+   },
+   {
+    "texto": "Liderança conquistada. Agora é proteger.",
+    "arquivo": "voz_helmy_time_frente_3.mp3",
+    "duracao_s": 3.396
+   }
+  ],
+  "time_atras": [
+   {
+    "texto": "Vocês estão atrás, mas nada está decidido.",
+    "arquivo": "voz_helmy_time_atras_1.mp3",
+    "duracao_s": 3.396
+   },
+   {
+    "texto": "A virada começa no próximo round.",
+    "arquivo": "voz_helmy_time_atras_2.mp3",
+    "duracao_s": 2.508
+   },
+   {
+    "texto": "Respirem. Um round bom muda tudo.",
+    "arquivo": "voz_helmy_time_atras_3.mp3",
+    "duracao_s": 3.239
+   }
+  ],
+  "matchpoint_jogador": [
+   {
+    "texto": "Matchpoint. Um round separa vocês da vitória.",
+    "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
+    "duracao_s": 3.631
+   },
+   {
+    "texto": "É o ponto da partida. Façam história, ascendentes.",
+    "arquivo": "voz_helmy_matchpoint_jogador_2.mp3",
+    "duracao_s": 3.788
+   },
+   {
+    "texto": "A taça está olhando para vocês. Não pisquem.",
+    "arquivo": "voz_helmy_matchpoint_jogador_3.mp3",
+    "duracao_s": 3.474
+   }
+  ],
+  "matchpoint_rival": [
+   {
+    "texto": "Matchpoint rival. Defender agora é obrigatório.",
+    "arquivo": "voz_helmy_matchpoint_rival_1.mp3",
+    "duracao_s": 3.788
+   },
+   {
+    "texto": "Eles estão a um round da vitória. Parem essa festa.",
+    "arquivo": "voz_helmy_matchpoint_rival_2.mp3",
+    "duracao_s": 3.553
+   },
+   {
+    "texto": "Tudo ou nada. A arena prende a respiração.",
+    "arquivo": "voz_helmy_matchpoint_rival_3.mp3",
+    "duracao_s": 3.709
+   }
+  ],
+  "vitoria": [
+   {
+    "texto": "Vitória. A arquibancada inteira reconhece os novos ascendentes.",
+    "arquivo": "voz_helmy_vitoria_1.mp3",
+    "duracao_s": 4.676
+   },
+   {
+    "texto": "Acabou. Vocês conquistaram a arena.",
+    "arquivo": "voz_helmy_vitoria_2.mp3",
+    "duracao_s": 3.161
+   },
+   {
+    "texto": "O pergaminho está assinado. Campeões da Ascensão.",
+    "arquivo": "voz_helmy_vitoria_3.mp3",
+    "duracao_s": 3.866
+   }
+  ],
+  "derrota": [
+   {
+    "texto": "Derrota desta vez. A arena guarda o nome de quem volta mais forte.",
+    "arquivo": "voz_helmy_derrota_1.mp3",
+    "duracao_s": 4.911
+   },
+   {
+    "texto": "Não foi hoje, ascendentes. Levantem e tentem de novo.",
+    "arquivo": "voz_helmy_derrota_2.mp3",
+    "duracao_s": 3.709
+   },
+   {
+    "texto": "O rival levou essa. A próxima história pode ser sua.",
+    "arquivo": "voz_helmy_derrota_3.mp3",
+    "duracao_s": 3.709
+   }
+  ],
+  "empate": [
+   {
+    "texto": "Empate. Nem a arena conseguiu escolher um vencedor.",
+    "arquivo": "voz_helmy_empate_1.mp3",
+    "duracao_s": 3.631
+   },
+   {
+    "texto": "Ninguém levou. Que final absurdo.",
+    "arquivo": "voz_helmy_empate_2.mp3",
+    "duracao_s": 3.004
+   },
+   {
+    "texto": "Igualdade total. O pergaminho fica em branco.",
+    "arquivo": "voz_helmy_empate_3.mp3",
+    "duracao_s": 3.709
+   }
+  ],
+  "dojo": [
+   {
+    "texto": "Bem-vindo ao Dojo. Aqui o erro vira treino.",
+    "arquivo": "voz_helmy_dojo_1.mp3",
+    "duracao_s": 3.788
+   },
+   {
+    "texto": "Bonecos prontos. Mostre o que você aprendeu.",
+    "arquivo": "voz_helmy_dojo_2.mp3",
+    "duracao_s": 2.926
+   },
+   {
+    "texto": "Sem zona, sem pressa. Só você e a técnica.",
+    "arquivo": "voz_helmy_dojo_3.mp3",
+    "duracao_s": 4.049
+   }
+  ]
+ }
+}

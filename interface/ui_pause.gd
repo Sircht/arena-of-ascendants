@@ -11,13 +11,13 @@ const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
-const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"]}
-const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd", "tremor"]
+const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
+const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd", "tremor", "narracao"]
 # abas das configurações: cada controle aparece uma vez só, na aba dele
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
 	"controles": [["mouse_no_wasd", "Mouse no WASD", "slider"], ["teclas", "Teclas e controle", "botao"]],
-	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
+	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
 	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar desempenho", "liga"]],
 	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
@@ -26,7 +26,7 @@ const LINHAS := {
 static var aba := "controles"
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
-const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -75,6 +75,8 @@ static func apply(g) -> void:
 
 static func _aplicar_volume(g, chave: String) -> void:
 	var valor := clampf(float(g.settings.get(chave, DEFAULTS[chave])), 0.0, 1.0)
+	if chave == "narracao" and g.get("narracao") != null:
+		g.narracao.definir_volume(valor)
 	for nome in CANAIS[chave]:
 		var bus := AudioServer.get_bus_index(nome)
 		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(valor, 0.0001)))

@@ -1,0 +1,651 @@
+{
+  "creditos": {
+    "antes": 6658,
+    "depois": 4044,
+    "custo": 2614,
+    "compra": false
+  },
+  "limite": "Velocidade 1,25 nao foi ajustavel no modelo, ritmo ja estava na voz.",
+  "eventos": {
+    "abertura": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_abertura_1.mp3",
+        "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeiro round, tá?",
+        "duracao_s": 4.754,
+        "bytes": 93005,
+        "download_original": 1,
+        "gerado_utc": "20:34:31",
+        "sha256_12": "46214d121236"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_abertura_2.mp3",
+        "texto": "As ilhas flutuantes já estão de olho em vocês. Boa sorte, ascendentes.",
+        "duracao_s": 4.754,
+        "bytes": 93005,
+        "download_original": 2,
+        "gerado_utc": "20:35:06",
+        "sha256_12": "9092f99a400e"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_abertura_3.mp3",
+        "texto": "Eu sou Helmy, mestre desta arena. Façam valer o espetáculo.",
+        "duracao_s": 4.754,
+        "bytes": 93005,
+        "download_original": 3,
+        "gerado_utc": "20:35:37",
+        "sha256_12": "5fc9da045867"
+      }
+    ],
+    "comeco_round": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_comeco_round_1.mp3",
+        "texto": "Novo round. Respirem fundo e lutem bonito.",
+        "duracao_s": 3.631,
+        "bytes": 75033,
+        "download_original": 4,
+        "gerado_utc": "20:36:03",
+        "sha256_12": "b155ef8e8846"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_comeco_round_2.mp3",
+        "texto": "Portões abertos. Quem manda na arena agora?",
+        "duracao_s": 3.239,
+        "bytes": 68763,
+        "download_original": 5,
+        "gerado_utc": "20:36:41",
+        "sha256_12": "957780ea2a2e"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_comeco_round_3.mp3",
+        "texto": "Round valendo. Sem piscar, arquibancada.",
+        "duracao_s": 3.082,
+        "bytes": 66256,
+        "download_original": 6,
+        "gerado_utc": "20:37:59",
+        "sha256_12": "a9f78e139905"
+      }
+    ],
+    "primeira_eliminacao": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_primeira_eliminacao_1.mp3",
+        "texto": "Primeira queda do round. A arena acordou.",
+        "duracao_s": 3.396,
+        "bytes": 71271,
+        "download_original": 7,
+        "gerado_utc": "20:38:31",
+        "sha256_12": "7595dc389b4a"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_primeira_eliminacao_2.mp3",
+        "texto": "Caiu o primeiro. Agora ficou sério.",
+        "duracao_s": 3.004,
+        "bytes": 65002,
+        "download_original": 8,
+        "gerado_utc": "20:38:41",
+        "sha256_12": "e3a8c4e7b60b"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_primeira_eliminacao_3.mp3",
+        "texto": "Primeira eliminação registrada no pergaminho.",
+        "duracao_s": 2.847,
+        "bytes": 62494,
+        "download_original": 9,
+        "gerado_utc": "20:38:51",
+        "sha256_12": "c38612b460f4"
+      }
+    ],
+    "eliminacao_jogador": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_eliminacao_jogador_1.mp3",
+        "texto": "Você derrubou um ascendente. A torcida viu isso.",
+        "duracao_s": 3.788,
+        "bytes": 77541,
+        "download_original": 10,
+        "gerado_utc": "20:39:01",
+        "sha256_12": "92cbece3348b"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_eliminacao_jogador_2.mp3",
+        "texto": "Eliminação limpa. Continue assim.",
+        "duracao_s": 2.691,
+        "bytes": 59986,
+        "download_original": 11,
+        "gerado_utc": "20:39:11",
+        "sha256_12": "19e683ba9147"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_eliminacao_jogador_3.mp3",
+        "texto": "Mais um para o seu pergaminho.",
+        "duracao_s": 2.038,
+        "bytes": 49537,
+        "download_original": 12,
+        "gerado_utc": "20:42:48",
+        "sha256_12": "a6661d453e3b"
+      }
+    ],
+    "jogador_eliminado": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_jogador_eliminado_1.mp3",
+        "texto": "Você caiu, mas a partida ainda não acabou.",
+        "duracao_s": 3.004,
+        "bytes": 65002,
+        "download_original": 13,
+        "gerado_utc": "20:43:17",
+        "sha256_12": "4d27a4a5959e"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_jogador_eliminado_2.mp3",
+        "texto": "Levanta a cabeça, ascendente. O próximo round é seu.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 14,
+        "gerado_utc": "20:43:53",
+        "sha256_12": "059cc9ad56d2"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_jogador_eliminado_3.mp3",
+        "texto": "A arena é cruel, mas ela dá outra chance.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 15,
+        "gerado_utc": "20:44:22",
+        "sha256_12": "2dc7717434bd"
+      }
+    ],
+    "sequencia": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_sequencia_1.mp3",
+        "texto": "Dois seguidos. Alguém está pegando fogo.",
+        "duracao_s": 3.239,
+        "bytes": 68763,
+        "download_original": 16,
+        "gerado_utc": "20:44:53",
+        "sha256_12": "3a46dde48bbe"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_sequencia_2.mp3",
+        "texto": "Sequência absurda. A arquibancada está de pé.",
+        "duracao_s": 4.127,
+        "bytes": 82974,
+        "download_original": 17,
+        "gerado_utc": "20:45:19",
+        "sha256_12": "6ce802c83965"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_sequencia_3.mp3",
+        "texto": "Nem deu tempo de anotar direito.",
+        "duracao_s": 2.116,
+        "bytes": 50791,
+        "download_original": 18,
+        "gerado_utc": "20:45:48",
+        "sha256_12": "a32810183c56"
+      }
+    ],
+    "zona": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_zona_1.mp3",
+        "texto": "A zona está fechando. Saiam das bordas, ascendentes.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 19,
+        "gerado_utc": "20:46:16",
+        "sha256_12": "a31d4de2b702"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_zona_2.mp3",
+        "texto": "O círculo aperta. Posição vale ouro agora.",
+        "duracao_s": 3.474,
+        "bytes": 72525,
+        "download_original": 20,
+        "gerado_utc": "20:46:45",
+        "sha256_12": "c25b24cbfac9"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_zona_3.mp3",
+        "texto": "Quem ficar fora vai sentir a arena cobrar.",
+        "duracao_s": 3.161,
+        "bytes": 67510,
+        "download_original": 21,
+        "gerado_utc": "20:47:16",
+        "sha256_12": "3dc336697305"
+      }
+    ],
+    "ultimos_10": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_ultimos_10_1.mp3",
+        "texto": "Dez segundos. É agora ou nunca.",
+        "duracao_s": 2.691,
+        "bytes": 59986,
+        "download_original": 22,
+        "gerado_utc": "20:47:44",
+        "sha256_12": "5aaa9ed0bc30"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_ultimos_10_2.mp3",
+        "texto": "O relógio está gritando. Decidam o round.",
+        "duracao_s": 3.082,
+        "bytes": 66256,
+        "download_original": 23,
+        "gerado_utc": "20:48:12",
+        "sha256_12": "f0d3608413f3"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_ultimos_10_3.mp3",
+        "texto": "Últimos instantes. Todo mundo para o centro.",
+        "duracao_s": 2.926,
+        "bytes": 63748,
+        "download_original": 24,
+        "gerado_utc": "20:48:40",
+        "sha256_12": "141d9c70ef49"
+      }
+    ],
+    "bau": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_bau_1.mp3",
+        "texto": "Baú na arena. Quem chegar primeiro leva a vantagem.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 25,
+        "gerado_utc": "20:49:07",
+        "sha256_12": "a77cdfaa2c68"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_bau_2.mp3",
+        "texto": "Tesouro à vista. Não deixem para o rival.",
+        "duracao_s": 3.161,
+        "bytes": 67510,
+        "download_original": 26,
+        "gerado_utc": "20:49:35",
+        "sha256_12": "b8327ddcf4dd"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_bau_3.mp3",
+        "texto": "O baú caiu. Comecem a corrida.",
+        "duracao_s": 2.691,
+        "bytes": 59986,
+        "download_original": 27,
+        "gerado_utc": "20:50:05",
+        "sha256_12": "b0dd9f3c2d64"
+      }
+    ],
+    "meteoro": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_meteoro_1.mp3",
+        "texto": "Meteoro vindo. Olhem para cima e corram.",
+        "duracao_s": 3.161,
+        "bytes": 67510,
+        "download_original": 37,
+        "gerado_utc": "20:50:41",
+        "sha256_12": "3ad653c9a793"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_meteoro_2.mp3",
+        "texto": "O céu resolveu participar da luta.",
+        "duracao_s": 2.769,
+        "bytes": 61240,
+        "download_original": 36,
+        "gerado_utc": "20:50:50",
+        "sha256_12": "42949f792332"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_meteoro_3.mp3",
+        "texto": "Saiam da marca, ascendentes. Isso vai doer.",
+        "duracao_s": 3.474,
+        "bytes": 72525,
+        "download_original": 35,
+        "gerado_utc": "20:51:02",
+        "sha256_12": "6d949ffc31bb"
+      }
+    ],
+    "pocao": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_pocao_1.mp3",
+        "texto": "Poção na hora certa. Ainda tem luta.",
+        "duracao_s": 2.926,
+        "bytes": 63748,
+        "download_original": 34,
+        "gerado_utc": "20:51:13",
+        "sha256_12": "84beabe925b6"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_pocao_2.mp3",
+        "texto": "Quase caiu, mas voltou para o round.",
+        "duracao_s": 2.847,
+        "bytes": 62494,
+        "download_original": 33,
+        "gerado_utc": "20:51:22",
+        "sha256_12": "ac7c123ced24"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_pocao_3.mp3",
+        "texto": "Salvou no último suspiro.",
+        "duracao_s": 2.273,
+        "bytes": 53299,
+        "download_original": 32,
+        "gerado_utc": "20:51:30",
+        "sha256_12": "fe4bec10f5bb"
+      }
+    ],
+    "ult": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_ult_1.mp3",
+        "texto": "Ult liberada. A arena inteira sentiu.",
+        "duracao_s": 3.474,
+        "bytes": 72525,
+        "download_original": 31,
+        "gerado_utc": "20:51:38",
+        "sha256_12": "5303406930c4"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_ult_2.mp3",
+        "texto": "É o golpe de assinatura. Segurem essa arquibancada.",
+        "duracao_s": 4.049,
+        "bytes": 81720,
+        "download_original": 30,
+        "gerado_utc": "20:51:49",
+        "sha256_12": "934bc696c9c7"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_ult_3.mp3",
+        "texto": "Poder máximo em campo.",
+        "duracao_s": 1.959,
+        "bytes": 48283,
+        "download_original": 29,
+        "gerado_utc": "20:51:56",
+        "sha256_12": "b8f191493ae0"
+      }
+    ],
+    "time_frente": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_time_frente_1.mp3",
+        "texto": "Seu time assumiu a liderança. Mantenham o ritmo.",
+        "duracao_s": 3.317,
+        "bytes": 70017,
+        "download_original": 28,
+        "gerado_utc": "20:52:05",
+        "sha256_12": "e9607f068038"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_time_frente_2.mp3",
+        "texto": "Vocês estão na frente. Não entreguem o espetáculo.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 47,
+        "gerado_utc": "20:56:59",
+        "sha256_12": "9b177e5ba604"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_time_frente_3.mp3",
+        "texto": "Liderança conquistada. Agora é proteger.",
+        "duracao_s": 3.396,
+        "bytes": 71271,
+        "download_original": 46,
+        "gerado_utc": "20:57:09",
+        "sha256_12": "c0657a53382c"
+      }
+    ],
+    "time_atras": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_time_atras_1.mp3",
+        "texto": "Vocês estão atrás, mas nada está decidido.",
+        "duracao_s": 3.396,
+        "bytes": 71271,
+        "download_original": 45,
+        "gerado_utc": "20:57:19",
+        "sha256_12": "c801f186a042"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_time_atras_2.mp3",
+        "texto": "A virada começa no próximo round.",
+        "duracao_s": 2.508,
+        "bytes": 57061,
+        "download_original": 44,
+        "gerado_utc": "20:57:29",
+        "sha256_12": "6f0ca7ffec82"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_time_atras_3.mp3",
+        "texto": "Respirem. Um round bom muda tudo.",
+        "duracao_s": 3.239,
+        "bytes": 68763,
+        "download_original": 43,
+        "gerado_utc": "20:57:38",
+        "sha256_12": "f4a2d9cfda66"
+      }
+    ],
+    "matchpoint_jogador": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
+        "texto": "Matchpoint. Um round separa vocês da vitória.",
+        "duracao_s": 3.631,
+        "bytes": 75033,
+        "download_original": 42,
+        "gerado_utc": "20:57:48",
+        "sha256_12": "b7c4f18eb3aa"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_matchpoint_jogador_2.mp3",
+        "texto": "É o ponto da partida. Façam história, ascendentes.",
+        "duracao_s": 3.788,
+        "bytes": 77541,
+        "download_original": 41,
+        "gerado_utc": "20:58:00",
+        "sha256_12": "7ead3a4ab71f"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_matchpoint_jogador_3.mp3",
+        "texto": "A taça está olhando para vocês. Não pisquem.",
+        "duracao_s": 3.474,
+        "bytes": 72525,
+        "download_original": 40,
+        "gerado_utc": "20:58:12",
+        "sha256_12": "11a029e881d2"
+      }
+    ],
+    "matchpoint_rival": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_matchpoint_rival_1.mp3",
+        "texto": "Matchpoint rival. Defender agora é obrigatório.",
+        "duracao_s": 3.788,
+        "bytes": 77541,
+        "download_original": 39,
+        "gerado_utc": "20:58:23",
+        "sha256_12": "dd100b7ba479"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_matchpoint_rival_2.mp3",
+        "texto": "Eles estão a um round da vitória. Parem essa festa.",
+        "duracao_s": 3.553,
+        "bytes": 73779,
+        "download_original": 38,
+        "gerado_utc": "20:58:35",
+        "sha256_12": "a4408b09132e"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_matchpoint_rival_3.mp3",
+        "texto": "Tudo ou nada. A arena prende a respiração.",
+        "duracao_s": 3.709,
+        "bytes": 76287,
+        "download_original": 60,
+        "gerado_utc": "21:04:01",
+        "sha256_12": "5a35d2b64716"
+      }
+    ],
+    "vitoria": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_vitoria_1.mp3",
+        "texto": "Vitória. A arquibancada inteira reconhece os novos ascendentes.",
+        "duracao_s": 4.676,
+        "bytes": 91751,
+        "download_original": 59,
+        "gerado_utc": "21:04:15",
+        "sha256_12": "b83552e2a3dc"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_vitoria_2.mp3",
+        "texto": "Acabou. Vocês conquistaram a arena.",
+        "duracao_s": 3.161,
+        "bytes": 67510,
+        "download_original": 58,
+        "gerado_utc": "21:04:23",
+        "sha256_12": "9fa83a941556"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_vitoria_3.mp3",
+        "texto": "O pergaminho está assinado. Campeões da Ascensão.",
+        "duracao_s": 3.866,
+        "bytes": 78794,
+        "download_original": 57,
+        "gerado_utc": "21:04:35",
+        "sha256_12": "42281f371b07"
+      }
+    ],
+    "derrota": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_derrota_1.mp3",
+        "texto": "Derrota desta vez. A arena guarda o nome de quem volta mais forte.",
+        "duracao_s": 4.911,
+        "bytes": 95513,
+        "download_original": 56,
+        "gerado_utc": "21:04:48",
+        "sha256_12": "527f7ebf632d"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_derrota_2.mp3",
+        "texto": "Não foi hoje, ascendentes. Levantem e tentem de novo.",
+        "duracao_s": 3.709,
+        "bytes": 76287,
+        "download_original": 55,
+        "gerado_utc": "21:04:59",
+        "sha256_12": "e2e032b2086b"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_derrota_3.mp3",
+        "texto": "O rival levou essa. A próxima história pode ser sua.",
+        "duracao_s": 3.709,
+        "bytes": 76287,
+        "download_original": 54,
+        "gerado_utc": "21:05:10",
+        "sha256_12": "d89c429f28d8"
+      }
+    ],
+    "empate": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_empate_1.mp3",
+        "texto": "Empate. Nem a arena conseguiu escolher um vencedor.",
+        "duracao_s": 3.631,
+        "bytes": 75033,
+        "download_original": 53,
+        "gerado_utc": "21:05:22",
+        "sha256_12": "cb26631fa0a6"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_empate_2.mp3",
+        "texto": "Ninguém levou. Que final absurdo.",
+        "duracao_s": 3.004,
+        "bytes": 65002,
+        "download_original": 52,
+        "gerado_utc": "21:05:32",
+        "sha256_12": "f7d65b61fc9f"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_empate_3.mp3",
+        "texto": "Igualdade total. O pergaminho fica em branco.",
+        "duracao_s": 3.709,
+        "bytes": 76287,
+        "download_original": 51,
+        "gerado_utc": "21:05:42",
+        "sha256_12": "7878fb135a96"
+      }
+    ],
+    "dojo": [
+      {
+        "numero": 1,
+        "arquivo": "voz_helmy_dojo_1.mp3",
+        "texto": "Bem-vindo ao Dojo. Aqui o erro vira treino.",
+        "duracao_s": 3.788,
+        "bytes": 77541,
+        "download_original": 50,
+        "gerado_utc": "21:05:52",
+        "sha256_12": "11ba4098bc26"
+      },
+      {
+        "numero": 2,
+        "arquivo": "voz_helmy_dojo_2.mp3",
+        "texto": "Bonecos prontos. Mostre o que você aprendeu.",
+        "duracao_s": 2.926,
+        "bytes": 63748,
+        "download_original": 49,
+        "gerado_utc": "21:06:03",
+        "sha256_12": "721e26dd3aef"
+      },
+      {
+        "numero": 3,
+        "arquivo": "voz_helmy_dojo_3.mp3",
+        "texto": "Sem zona, sem pressa. Só você e a técnica.",
+        "duracao_s": 4.049,
+        "bytes": 81720,
+        "download_original": 48,
+        "gerado_utc": "21:06:14",
+        "sha256_12": "c848694ba15c"
+      }
+    ]
+  }
+}
