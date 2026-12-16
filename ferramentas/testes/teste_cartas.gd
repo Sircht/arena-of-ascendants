@@ -8,6 +8,7 @@ const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_
 
 
 static func rodar(sim) -> Array:
+	seed(147)   # sorteio deterministico: teste nao pode falhar por azar no CI
 	var problemas: Array = []
 	var salvo := {}
 	for k in GUARDAR:

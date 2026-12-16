@@ -32,12 +32,19 @@ static func rodar(sim) -> Array:
 	if aion_melee >= float(vel["ves"]):
 		falha.call("Aion melee passa a Vesper")
 	# Dash comum por velocidade x duracao.
-	for h in ["war", "arc", "dk", "brom", "atlas"]:
+	for h in ["war", "arc", "dk", "brom"]:
 		var s: Dictionary = sim.BAL[h]["skills"]["s"]
 		var dist := float(s.get("velocidade", 0.0)) * float(s.get("duracao", 0.0)) / px
 		print("VELOCIDADE dash %s %.2f m recarga %.1f s" % [h, dist, float(s.get("recarga", 0.0))])
 		if dist < float(cfg.get("dash_comum_min_m", 3.5)) or dist > float(cfg.get("dash_comum_max_m", 5.2)):
 			falha.call("dash de %s com %.2f m fora da faixa comum" % [h, dist])
+	# Atlas nao tem dash comum: Shift e corrida gradual (Sion), valida a rampa.
+	var sa: Dictionary = sim.BAL["atlas"]["skills"]["s"]
+	print("VELOCIDADE corrida atlas %.0f -> %.0f px/s em %.1f s recarga %.1f s" % [float(sa.get("velocidade_inicial", 0.0)), float(sa.get("velocidade_maxima", 0.0)), float(sa.get("duracao", 0.0)), float(sa.get("recarga", 0.0))])
+	if float(sa.get("velocidade_maxima", 0.0)) <= float(sa.get("velocidade_inicial", 0.0)) + 300.0:
+		falha.call("corrida do Atlas sem rampa de velocidade")
+	if float(sa.get("duracao", 0.0)) < 1.2 or float(sa.get("recarga", 0.0)) < 8.0:
+		falha.call("corrida do Atlas curta demais ou recarga baixa demais")
 	# Projetil basico: tempo ate o fim do alcance.
 	for h in ["arc", "mag", "dk", "aion"]:
 		var s: Dictionary = sim.BAL[h]["skills"]["b"]

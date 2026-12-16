@@ -157,15 +157,26 @@ static func rodar(sim) -> Array:
 		falha.call("pilar sem marca de rocha do Atlas ou sem tempo total para a subida")
 
 	# Shift corrida gradual: acelera, vira mal e bate com knockup e stun
+	# Isola a corrida: sem obstaculo do mapa no caminho e inimigo passivo,
+	# senao ela encerra batendo na construcao antes de medir a rampa.
+	var obstaculos_antes: Array = sim.obstacles.duplicate()
+	sim.obstacles.clear()
 	sim.walls.clear()
-	atlas.x = 1000.0
-	atlas.y = 1000.0
+	foe.root = 99.0
+	foe.lock = 99.0
+	atlas.stun = 0.0
+	atlas.frz = 0.0
+	# dentro da arena de verdade: fora dela o clamp puxa para o centro
+	atlas.x = sim.CENTER.x - 350.0
+	atlas.y = sim.CENTER.y
+	atlas.okx = atlas.x
+	atlas.oky = atlas.y
 	atlas.lock = 0.0
 	atlas.dash = 0.0
 	atlas.mx = 1.0
 	atlas.my = 0.0
-	foe.x = 1500.0
-	foe.y = 1000.0
+	foe.x = sim.CENTER.x + 350.0
+	foe.y = sim.CENTER.y
 	foe.hp = foe.maxhp
 	foe.stun = 0.0
 	foe.jump = 0.0
@@ -193,6 +204,9 @@ static func rodar(sim) -> Array:
 	if foe.stun <= 0.0 and foe.jump <= 0.0:
 		falha.call("impacto da corrida sem knockup/stun")
 	atlas.mx = 0.0
+	foe.root = 0.0
+	foe.lock = 0.0
+	sim.obstacles = obstaculos_antes
 
 	# alcance reduzido e projeção certa: Q em volta do Atlas, ult área menor
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
