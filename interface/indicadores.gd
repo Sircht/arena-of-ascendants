@@ -136,11 +136,11 @@ static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: f
 	g.draw_arc(o, raio, a0, a0 + abertura, n, borda, BORDA_PX + 0.5, true)
 
 
-## Muro: blocos arredondados na linha perpendicular à mira.
-static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, cor: Color) -> void:
+## Muro: 1 círculo por pilar, espaçamento e raio reais da parede (balance).
+static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, cor: Color,
+		espacamento := 45.0, raio := 26.0) -> void:
 	var d := Vector2(cos(ang_perp), sin(ang_perp))
 	for i in blocos:
 		var kk := float(i) - (blocos - 1) * 0.5
-		var c := t + d * kk * 26.0
-		g.draw_circle(c, 13.0, _cor(cor, ALFA_PONTA))
-		g.draw_arc(c, 13.0, 0.0, TAU, 20, _cor(cor, ALFA_BORDA), BORDA_PX, true)
+		var c := t + d * kk * espacamento
+		area(g, c, raio, cor)

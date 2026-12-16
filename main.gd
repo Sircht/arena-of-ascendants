@@ -6594,6 +6594,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
+	if str(a.get("src", "")) == "b":
+		return   # básico efetivado sem decal no chão; range só segurando, em draw_aim()
 	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
@@ -6702,13 +6704,13 @@ func draw_aim(m: Fighter) -> void:
 		return
 	var k := m.aim
 	var charging: bool = m.ch > 0.0 and k == ""
-	if charging:
-		k = "b"
+	if charging or (m.fire and k == ""):
+		k = "b"   # segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0])
 	if k == "":
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
-	var ready: bool = k == "b" or (ult_ready(m) if k == "r" else m.cd[k] <= 0.0)
+	var ready: bool = ult_ready(m) if k == "r" else m.cd[k] <= 0.0
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var edge := Color(col.r, col.g, col.b, 0.9)
@@ -6753,8 +6755,11 @@ func draw_aim(m: Fighter) -> void:
 			IND.cone(self, o, rad, a, arc, col)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
+			IND.alcance(self, o, float(S.get("alcance", 230.0)), col)
 			IND.guia(self, o, t, col)
-			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 5)), col)
+			# 1 círculo por pilar, nos mesmos números que levantam a parede
+			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 4)), col,
+				float(S.get("espacamento", 45.0)), float(S.get("raio_bloco", 26.0)))
 	if not ready:
 		var left: float = m.cd[k]
 		var lbl := "%.1f" % left if k != "r" or m.ult >= 100.0 else ("FÚRIA %d%%" if m.cls == "brom" else "ULT %d%%") % int(m.ult)

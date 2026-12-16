@@ -284,6 +284,9 @@ static func rodar(sim) -> Array:
 		falha.call("corrida do Atlas precisa ser controlada pelo mouse")
 	if float(bal["geral"].get("mouse_no_wasd", 1.0)) != 0.0:
 		falha.call("Mouse no WASD padrao precisa seguir 0, corrida e excecao")
+	var ae: Dictionary = bal["atlas"]["skills"]["e"]
+	if str(ae.get("indicador", "")) != "muro" or int(ae.get("blocos", 0)) != 4 or float(ae.get("espacamento", 0.0)) != 45.0 or float(ae.get("raio_bloco", 0.0)) != 26.0:
+		falha.call("E precisa projetar muro com 4 circulos, espacamento 45 e raio 26")
 	var aq: Dictionary = bal["atlas"]["skills"]["q"]
 	var ar: Dictionary = bal["atlas"]["skills"]["r"]
 	if str(aq.get("indicador", "")) != "em_volta":
