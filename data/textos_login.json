@@ -43,8 +43,18 @@
       "senha_curta": "A senha precisa ter pelo menos 6 caracteres.",
       "senha_longa": "A senha pode ter no máximo 32 caracteres.",
       "senhas_diferentes": "As senhas não são iguais.",
-      "erro_salvar": "Não foi possível salvar a conta neste computador."
-    }
+      "erro_salvar": "Não foi possível salvar a conta neste computador.",
+      "sem_conexao": "Sem conexão. Entrando na conta deste computador.",
+      "confirme_email": "Confirme seu e-mail para ativar a conta, depois entre.",
+      "email_recuperacao": "Mandamos um e-mail para redefinir a senha.",
+      "erro_servidor": "O servidor recusou. Tente de novo.",
+      "servidor_indisponivel": "Servidor indisponível agora. Tente em instantes.",
+      "perfil_sem_nome": "Escolha um nome de herói para terminar a conta.",
+      "progresso_conflito": "Progresso salvo em outra sessão. Recarregamos o mais novo.",
+      "nome_pendente": "Conta salva neste computador. O nome só fica garantido ao sincronizar online.",
+      "progresso_pendente": "Progresso salvo aqui e sincroniza quando voltar a conexão."
+    },
+    "conectando": "Conectando..."
   },
   "en": {
     "titulo": "Login",
@@ -89,7 +99,17 @@
       "senha_curta": "The password needs at least 6 characters.",
       "senha_longa": "The password can have at most 32 characters.",
       "senhas_diferentes": "The passwords don't match.",
-      "erro_salvar": "Could not save the account on this computer."
-    }
+      "erro_salvar": "Could not save the account on this computer.",
+      "sem_conexao": "No connection. Using the account on this computer.",
+      "confirme_email": "Confirm your email to activate the account, then log in.",
+      "email_recuperacao": "We sent an email to reset your password.",
+      "erro_servidor": "The server refused. Try again.",
+      "servidor_indisponivel": "Server unavailable right now. Try again soon.",
+      "perfil_sem_nome": "Choose a hero name to finish the account.",
+      "progresso_conflito": "Progress was saved in another session. We loaded the newest.",
+      "nome_pendente": "Account saved on this computer. The name is only guaranteed once synced online.",
+      "progresso_pendente": "Progress saved here and will sync when connection returns."
+    },
+    "conectando": "Connecting..."
   }
 }

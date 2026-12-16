@@ -34,6 +34,7 @@ var mostrar_senha := false  # olhinho
 var msg := ""               # mensagem já traduzida
 var msg_cor := "erro"       # erro | sucesso | info
 var pendente := ""          # conta antiga que acabou de entrar e vai vincular o e-mail
+var aguardando := false     # esperando o Supabase responder (botão travado)
 var auto_t := 0.0           # contagem do "Entrar automaticamente" (0 = parado)
 var auto_nome := ""
 var voltar_t := 0.0         # janela para o segundo clique em voltar (fecha o jogo)
@@ -273,6 +274,8 @@ func _lembrada() -> bool:
 
 # ---------------------------------------------------------------- ações
 func pode_enviar() -> bool:
+	if aguardando:
+		return false
 	match modo:
 		"login":
 			return campo("email") != "" and (campo("senha") != "" or _lembrada())
@@ -285,8 +288,22 @@ func pode_enviar() -> bool:
 	return false
 
 
+# Conta online ligada (data/supabase.json)? A tela chama o cliente e espera.
+# Desligado, tudo segue nas contas locais, igual sempre foi.
+func _online():
+	if g != null and "supabase" in g and g.supabase != null and g.supabase.configurado():
+		return g.supabase
+	return null
+
+
 func enviar() -> void:
 	auto_t = 0.0
+	if aguardando:
+		return
+	var online = _online()
+	if online != null and modo in ["login", "criar", "esqueci"] and not (modo == "login" and campo("senha") == "" and _lembrada()):
+		_enviar_online(online)
+		return
 	match modo:
 		"login":
 			if campo("senha") == "" and _lembrada():
@@ -328,6 +345,39 @@ func enviar() -> void:
 			pendente = ""
 			_msg(tx("email_vinculado"), "sucesso")
 			_entrar(n)
+
+
+func _enviar_online(online) -> void:
+	aguardando = true
+	_msg(tx("conectando"), "info")
+	queue_redraw()
+	var r: Dictionary
+	match modo:
+		"login":
+			r = await online.entrar(campo("email"), campo("senha"))
+		"criar":
+			r = await online.cadastrar(campo("email"), campo("nome"), campo("senha"), campo("senha2"))
+		_:
+			r = await online.recuperar_senha(campo("email"))
+	aguardando = false
+	if not bool(r.get("ok", false)):
+		_falhou(erro_tx(str(r.get("erro", "erro_servidor"))))
+		return
+	if modo == "esqueci":
+		mudar_modo("login")
+		_msg(erro_tx("email_recuperacao"), "sucesso")
+		_som("click")
+		_focar_primeiro_vazio()
+		return
+	if str(r.get("aviso", "")) == "confirme_email":
+		mudar_modo("login")
+		_msg(erro_tx("confirme_email"), "info")
+		_som("click")
+		return
+	var n := str(r.get("nome", ""))
+	if modo == "criar":
+		_msg(tx("conta_criada") % n, "sucesso")
+	_depois_do_login(n, false)
 
 
 func _falhou(texto: String) -> void:

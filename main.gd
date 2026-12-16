@@ -31,6 +31,7 @@ var arena_pick := ""   # escolha do hub: "" = padrão do modo, "aleatoria" ou o 
 var map_lights: Array = []        # LIGHTS na escala do mapa + luzes dos props
 var prop_tex: Dictionary = {}     # nome -> Texture2D de assets/props/*.png
 const ACC := preload("res://nucleo/accounts.gd")
+const SUPA := preload("res://nucleo/supabase_cliente.gd")   # conta online (data/supabase.json)
 const SFX := preload("res://mundo/sfx.gd")
 const FX := preload("res://mundo/fx.gd")
 const UI := preload("res://interface/ui.gd")
@@ -205,6 +206,7 @@ var fx
 var acc_name := ""
 var acc_title := ""
 var accounts
+var supabase   # nucleo/supabase_cliente.gd: login online, nome único e progresso (offline cai no local)
 var f_name := ""               # nome da conta que entrou (chave da conta em nucleo/accounts.gd)
 var focus := 0
 var heart_t := 0.0
@@ -450,6 +452,8 @@ func _ready() -> void:
 	if not headless:
 		setup_transition()
 	accounts = ACC.new()
+	supabase = SUPA.new(accounts)
+	add_child(supabase)
 	view_zoom_target = clampf(float(accounts.cf.get_value("meta", "zoom", 0.8)), ZOOM_MIN, ZOOM_MAX)
 	arena_pick = str(accounts.cf.get_value("meta", "arena", ""))
 	view_zoom = view_zoom_target
@@ -657,6 +661,8 @@ func finish_match(win: bool, left: bool = false) -> void:
 	if rec.has("ouro_det"):
 		UIH.UICOL.painel_ouro = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
 	var after: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
+	if supabase != null and supabase.configurado():
+		supabase.salvar_progresso(accounts.get_profile(acc_name), accounts.get_title(acc_name))
 	if after > before:
 		lvl_up = after
 		lvl_up_t = 3.0
@@ -2673,6 +2679,8 @@ func logout() -> void:
 	favs = []
 	# sair da conta = esquecer a senha lembrada (e o entrar automático) neste computador
 	accounts.forget()
+	if supabase != null:
+		supabase.sair()
 	f_name = ""
 	state = "login"
 	sync_text_inputs()
