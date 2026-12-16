@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balanceador — Arena of Ascendants</title>
+<meta name="description" content="Balanceador web dos 8 heróis de Arena of Ascendants: eHP, modo igualar, sliders em porcentagem, antes e depois e geração de PR pelo GitHub.">
+<style>
+:root{--bg:#070d1f;--panel:#0e1730;--panel2:#131f3d;--line:#26355e;--txt:#eef2ff;--mut:#9fb0d8;--gold:#e8b64c;--cyan:#57c8ff;--green:#4ade80;--red:#f87171}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1000px 500px at 50% -100px,#1b2c5c,var(--bg));color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--cyan)}header,main{max-width:1180px;margin:0 auto;padding:20px}
+h1{margin:8px 0 4px;font-size:clamp(28px,5vw,44px)}h1 span{color:var(--gold)}h2{margin:0 0 12px;font-size:20px}h3{margin:0 0 6px}
+.sub{color:var(--mut);max-width:820px;line-height:1.5}.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:18px;margin:18px 0}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.row>*{flex:1 1 180px}.row .auto{flex:0 1 auto}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px}select,input[type=range]{width:100%}select{background:#0a1226;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px}
+button{background:var(--gold);color:#201503;border:0;border-radius:10px;padding:11px 16px;font-weight:700;cursor:pointer}button.sec{background:#1c2b52;color:var(--txt);border:1px solid var(--line)}button:disabled{opacity:.45;cursor:not-allowed}button:hover:not(:disabled){filter:brightness(1.08)}
+#status{color:var(--mut);font-size:14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.card{background:#0a1226;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;color:var(--txt);width:100%}.card.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}.card .classe{color:var(--gold);font-size:13px;text-transform:uppercase;letter-spacing:.06em}
+.card .nums{color:var(--mut);font-size:14px;line-height:1.55}.card b{color:var(--txt)}.delta-pos{color:var(--green)}.delta-neg{color:var(--red)}
+.slider{display:grid;grid-template-columns:170px 1fr 190px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #1b294d}.slider:last-child{border-bottom:0}.slider label{margin:0;color:var(--txt);font-size:15px}.slider .val{color:var(--mut);font-size:14px;text-align:right}.slider .val b{color:var(--txt)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 8px;border-bottom:1px solid #1b294d;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:600}.wrap{overflow-x:auto}
+.bar{display:grid;grid-template-columns:150px 1fr 120px;gap:10px;align-items:center;margin:8px 0;font-size:14px}.track{background:#0a1226;border:1px solid var(--line);border-radius:99px;height:16px;position:relative;overflow:hidden}.fill-antes{position:absolute;inset:0 auto 0 0;background:#3b4f86}.fill-depois{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--cyan),var(--gold));opacity:.85}
+ul{line-height:1.6}ol{line-height:1.65}.mut{color:var(--mut)}code{background:#0a1226;padding:2px 6px;border-radius:6px}
+@media(max-width:700px){.slider{grid-template-columns:1fr}.slider .val{text-align:left}.bar{grid-template-columns:100px 1fr 90px}}
+</style>
+</head>
+<body>
+<header>
+<p class="mut"><a href="../">← Arena of Ascendants</a></p>
+<h1>Balanceador <span>web</span></h1>
+<p class="sub">Ajuste os <b>8 heróis</b> com sliders em porcentagem, compare <b>antes e depois</b> (incluindo o <b>eHP</b> físico, mágico e médio), use o <b>modo igualar</b> e gere um <b>PR pelo GitHub</b> com o seu login — sem token e sem segredo no código.</p>
+<p id="status">Carregando <code>data/balance.json</code> da branch <code>main</code>…</p>
+<div class="row">
+<button class="sec auto" id="recarregar" type="button">Recarregar da main</button>
+<button class="sec auto" id="zerar" type="button">Zerar ajustes</button>
+</div>
+</header>
+<main>
+<section class="panel" aria-labelledby="t-herois">
+<h2 id="t-herois">Heróis (clique para editar)</h2>
+<div class="grid" id="cards"></div>
+<p class="mut">eHP = vida × (defesa + constante) ÷ constante, com a constante lida de <code>geral.constante_defesa</code>. É a vida efetiva antes da redução de dano: quanto maior, mais dano bruto o herói aguenta.</p>
+</section>
+
+<section class="panel" aria-labelledby="t-editar">
+<h2 id="t-editar">Editar herói</h2>
+<div id="editor"><p class="mut">Carregando…</p></div>
+</section>
+
+<section class="panel" aria-labelledby="t-igualar">
+<h2 id="t-igualar">Modo igualar</h2>
+<p class="mut">Aproxima todos os heróis de um alvo. Para métricas de eHP, o ajuste é feito na <b>vida</b> (preserva a identidade das defesas de cada um). A intensidade controla quanto do caminho até igualar é aplicado — 100% iguala de verdade, valores menores só suavizam as diferenças.</p>
+<div class="row">
+<div><label for="metrica">Métrica</label><select id="metrica">
+<option value="ehpMed">eHP médio</option><option value="ehpFis">eHP físico</option><option value="ehpMag">eHP mágico</option>
+<option value="vida">Vida</option><option value="forca">Força</option><option value="poder_magico">Poder mágico</option>
+</select></div>
+<div><label for="alvo">Alvo</label><select id="alvo">
+<option value="mediana">Mediana dos 8</option><option value="media">Média dos 8</option><option value="selecionado">Herói selecionado</option>
+</select></div>
+<div><label for="intensidade">Intensidade: <b id="intensidade-val">50%</b></label>
+<input type="range" id="intensidade" min="0" max="100" step="5" value="50"></div>
+<button class="auto" id="igualar" type="button">Igualar</button>
+</div>
+</section>
+
+<section class="panel" aria-labelledby="t-comparar">
+<h2 id="t-comparar">Antes e depois</h2>
+<div class="wrap"><table id="tabela"></table></div>
+<h3 style="margin-top:18px">eHP médio — antes (azul escuro) × depois (degradê)</h3>
+<div id="barras"></div>
+<h3 style="margin-top:18px">Mudanças</h3>
+<div id="mudancas"><p class="mut">Nenhum ajuste ainda.</p></div>
+</section>
+
+<section class="panel" aria-labelledby="t-pr">
+<h2 id="t-pr">Gerar PR pelo GitHub</h2>
+<p class="mut">Sem token e sem segredo: o botão copia o <code>balance.json</code> já ajustado (só os campos alterados mudam; o resto do arquivo fica idêntico) e abre o editor do GitHub com o seu login.</p>
+<ol>
+<li>Clique em <b>Copiar JSON e abrir o GitHub</b>.</li>
+<li>No editor, selecione tudo (<code>Ctrl+A</code>) e cole (<code>Ctrl+V</code>).</li>
+<li>Clique em <b>Commit changes…</b>, escolha <b>“Create a new branch and start a pull request”</b> (nunca commit direto na <code>main</code>) e confirme.</li>
+<li>Na tela seguinte, clique em <b>Create pull request</b>. Se quiser, cole o resumo das mudanças na descrição.</li>
+</ol>
+<div class="row">
+<button class="auto" id="pr" type="button" disabled>Copiar JSON e abrir o GitHub</button>
+<button class="sec auto" id="copiar-json" type="button" disabled>Copiar JSON</button>
+<button class="sec auto" id="copiar-resumo" type="button" disabled>Copiar resumo (Markdown)</button>
+<button class="sec auto" id="baixar" type="button" disabled>Baixar balance.json</button>
+</div>
+<p id="pr-status" class="mut" role="status"></p>
+</section>
+</main>
+<script>
+'use strict';
+// Fonte única de verdade: o balance.json da main, lido ao vivo.
+var URL_BALANCE = 'https://raw.githubusercontent.com/Sircht/arena-of-ascendants/main/data/balance.json';
+var URL_EDITOR = 'https://github.com/Sircht/arena-of-ascendants/edit/main/data/balance.json';
+var STATS = [
+  {k:'vida', label:'Vida', min:-70, max:120},
+  {k:'defesa_fisica', label:'Defesa física', min:-60, max:100},
+  {k:'resistencia_magica', label:'Resistência mágica', min:-60, max:100},
+  {k:'forca', label:'Força', min:-60, max:100},
+  {k:'poder_magico', label:'Poder mágico', min:-60, max:100},
+  {k:'velocidade', label:'Velocidade', min:-50, max:50}
+];
+var dados = null, textoOriginal = '', herois = [], constante = 100, ajustes = {}, selecionado = null;
+var fmt = new Intl.NumberFormat('pt-BR', {maximumFractionDigits:1});
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function arred(v){ return Math.round(v*10)/10; }
+function pctTxt(p){ return (p>0?'+':'') + fmt.format(arred(p)) + '%'; }
+function deltaHtml(antes, depois){
+  if (!antes) return '';
+  var p = (depois/antes - 1) * 100;
+  if (Math.abs(p) < 0.05) return ' <span class="mut">(0%)</span>';
+  return ' <span class="' + (p>0?'delta-pos':'delta-neg') + '">(' + pctTxt(p) + ')</span>';
+}
+// Acha os heróis em qualquer nível do JSON: objetos com heroi + vida + defesas.
+function coletar(obj, caminho, saida){
+  if (!obj || typeof obj !== 'object') return;
+  if (typeof obj.heroi === 'string' && typeof obj.vida === 'number' &&
+      typeof obj.defesa_fisica === 'number' && typeof obj.resistencia_magica === 'number') {
+    var base = {};
+    STATS.forEach(function(s){ base[s.k] = typeof obj[s.k] === 'number' ? obj[s.k] : 0; });
+    saida.push({id:caminho.join('.'), caminho:caminho.slice(), heroi:obj.heroi, nome:obj.nome || obj.heroi, base:base});
+    return;
+  }
+  Object.keys(obj).forEach(function(k){ coletar(obj[k], caminho.concat(k), saida); });
+}
+function ajuste(h, k){ return (ajustes[h.id] && ajustes[h.id][k]) || 0; }
+function valor(h, k, depois){ return depois ? h.base[k] * (1 + ajuste(h,k)/100) : h.base[k]; }
+function ehp(h, depois){
+  var vida = valor(h,'vida',depois);
+  var fis = vida * (valor(h,'defesa_fisica',depois) + constante) / constante;
+  var mag = vida * (valor(h,'resistencia_magica',depois) + constante) / constante;
+  return {fis:fis, mag:mag, med:(fis+mag)/2};
+}
+function temMudanca(){
+  return herois.some(function(h){ return STATS.some(function(s){ return ajuste(h,s.k) !== 0; }); });
+}
+function renderCards(){
+  $('cards').innerHTML = herois.map(function(h){
+    var a = ehp(h,false), d = ehp(h,true);
+    return '<button type="button" class="card' + (h.id===selecionado?' sel':'') + '" data-heroi="' + esc(h.id) + '">' +
+      '<div class="classe">' + esc(h.nome) + '</div><h3>' + esc(h.heroi) + '</h3>' +
+      '<div class="nums">Vida <b>' + fmt.format(valor(h,'vida',false)) + ' → ' + fmt.format(arred(valor(h,'vida',true))) + '</b><br>' +
+      'eHP físico <b>' + fmt.format(Math.round(a.fis)) + ' → ' + fmt.format(Math.round(d.fis)) + '</b>' + deltaHtml(a.fis,d.fis) + '<br>' +
+      'eHP mágico <b>' + fmt.format(Math.round(a.mag)) + ' → ' + fmt.format(Math.round(d.mag)) + '</b>' + deltaHtml(a.mag,d.mag) + '<br>' +
+      'eHP médio <b>' + fmt.format(Math.round(a.med)) + ' → ' + fmt.format(Math.round(d.med)) + '</b>' + deltaHtml(a.med,d.med) + '</div></button>';
+  }).join('');
+}
+function renderEditor(){
+  var h = herois.filter(function(x){ return x.id===selecionado; })[0];
+  if (!h) { $('editor').innerHTML = '<p class="mut">Selecione um herói.</p>'; return; }
+  $('editor').innerHTML = '<h3>' + esc(h.heroi) + ' <span class="mut">(' + esc(h.nome) + ')</span></h3>' + STATS.map(function(s){
+    var p = ajuste(h,s.k);
+    return '<div class="slider"><label for="sl-' + s.k + '">' + s.label + '</label>' +
+      '<input type="range" id="sl-' + s.k + '" data-stat="' + s.k + '" min="' + s.min + '" max="' + s.max + '" step="0.5" value="' + p + '">' +
+      '<div class="val" id="val-' + s.k + '"></div></div>';
+  }).join('');
+  STATS.forEach(function(s){ atualizarLabel(h,s); });
+  Array.prototype.forEach.call($('editor').querySelectorAll('input[type=range]'), function(input){
+    input.addEventListener('input', function(){
+      var stat = STATS.filter(function(s){ return s.k===input.dataset.stat; })[0];
+      if (!ajustes[h.id]) ajustes[h.id] = {};
+      ajustes[h.id][stat.k] = parseFloat(input.value);
+      atualizarLabel(h, stat);
+      renderResultados();
+    });
+  });
+}
+function atualizarLabel(h, s){
+  var el = $('val-' + s.k); if (!el) return;
+  el.innerHTML = '<b>' + pctTxt(ajuste(h,s.k)) + '</b> · ' + fmt.format(h.base[s.k]) + ' → <b>' + fmt.format(arred(valor(h,s.k,true))) + '</b>';
+}
+function renderTabela(){
+  var cab = '<tr><th>Herói</th><th>Vida antes → depois</th><th>eHP físico</th><th>eHP mágico</th><th>eHP médio</th><th>Δ eHP médio</th></tr>';
+  var linhas = herois.map(function(h){
+    var a = ehp(h,false), d = ehp(h,true);
+    return '<tr><td><b>' + esc(h.heroi) + '</b> <span class="mut">' + esc(h.nome) + '</span></td>' +
+      '<td>' + fmt.format(h.base.vida) + ' → ' + fmt.format(arred(valor(h,'vida',true))) + '</td>' +
+      '<td>' + fmt.format(Math.round(a.fis)) + ' → ' + fmt.format(Math.round(d.fis)) + '</td>' +
+      '<td>' + fmt.format(Math.round(a.mag)) + ' → ' + fmt.format(Math.round(d.mag)) + '</td>' +
+      '<td>' + fmt.format(Math.round(a.med)) + ' → ' + fmt.format(Math.round(d.med)) + '</td>' +
+      '<td>' + deltaHtml(a.med,d.med) + '</td></tr>';
+  }).join('');
+  $('tabela').innerHTML = cab + linhas;
+  var max = Math.max.apply(null, herois.map(function(h){ return Math.max(ehp(h,false).med, ehp(h,true).med); }));
+  $('barras').innerHTML = herois.map(function(h){
+    var a = ehp(h,false).med, d = ehp(h,true).med;
+    return '<div class="bar"><span>' + esc(h.heroi) + '</span><div class="track">' +
+      '<div class="fill-antes" style="width:' + (a/max*100) + '%"></div>' +
+      '<div class="fill-depois" style="width:' + (d/max*100) + '%"></div></div>' +
+      '<span>' + fmt.format(Math.round(a)) + ' → <b>' + fmt.format(Math.round(d)) + '</b></span></div>';
+  }).join('');
+}
+function listaMudancas(){
+  var itens = [];
+  herois.forEach(function(h){
+    STATS.forEach(function(s){
+      var p = ajuste(h,s.k);
+      if (p !== 0) itens.push({h:h, s:s, p:p, antes:h.base[s.k], depois:arred(valor(h,s.k,true))});
+    });
+  });
+  return itens;
+}
+function renderMudancas(){
+  var itens = listaMudancas();
+  $('mudancas').innerHTML = itens.length ? '<ul>' + itens.map(function(i){
+    return '<li><b>' + esc(i.h.heroi) + '</b> — ' + i.s.label + ': ' + fmt.format(i.antes) + ' → <b>' + fmt.format(i.depois) + '</b> (' + pctTxt(i.p) + ')</li>';
+  }).join('') + '</ul>' : '<p class="mut">Nenhum ajuste ainda.</p>';
+  var ativo = itens.length > 0;
+  ['pr','copiar-json','copiar-resumo','baixar'].forEach(function(id){ $(id).disabled = !ativo; });
+}
+function renderResultados(){ renderCards(); renderTabela(); renderMudancas(); }
+function renderTudo(){ renderEditor(); renderResultados(); }
+// Modo igualar: aproxima a métrica de todos do alvo, mexendo na vida (eHP) ou no próprio atributo.
+function metricaValor(h, metrica){
+  if (metrica==='ehpFis') return ehp(h,true).fis;
+  if (metrica==='ehpMag') return ehp(h,true).mag;
+  if (metrica==='ehpMed') return ehp(h,true).med;
+  return valor(h, metrica, true);
+}
+function igualar(){
+  if (!herois.length) return;
+  var metrica = $('metrica').value, intensidade = parseFloat($('intensidade').value)/100;
+  var valores = herois.map(function(h){ return metricaValor(h, metrica); });
+  var alvo;
+  if ($('alvo').value === 'media') alvo = valores.reduce(function(a,b){return a+b;},0) / valores.length;
+  else if ($('alvo').value === 'selecionado') {
+    var sel = herois.filter(function(h){ return h.id===selecionado; })[0] || herois[0];
+    alvo = metricaValor(sel, metrica);
+  } else {
+    var ord = valores.slice().sort(function(a,b){return a-b;});
+    alvo = ord.length % 2 ? ord[(ord.length-1)/2] : (ord[ord.length/2-1] + ord[ord.length/2]) / 2;
+  }
+  var statK = metrica.indexOf('ehp') === 0 ? 'vida' : metrica;
+  var stat = STATS.filter(function(s){ return s.k===statK; })[0];
+  herois.forEach(function(h){
+    var atual = metricaValor(h, metrica); if (!atual) return;
+    var desejado = atual + (alvo - atual) * intensidade;
+    var novoValor = statK === 'vida' && metrica !== 'vida'
+      ? valor(h,'vida',true) * (desejado / atual)
+      : desejado;
+    var p = (novoValor / h.base[statK] - 1) * 100;
+    p = Math.max(stat.min, Math.min(stat.max, arred(p)));
+    if (!ajustes[h.id]) ajustes[h.id] = {};
+    ajustes[h.id][statK] = p;
+  });
+  renderTudo();
+  $('pr-status').textContent = 'Modo igualar aplicado (' + Math.round(intensidade*100) + '% do caminho). Confira o antes/depois e ajuste os sliders se quiser.';
+}
+// Exporta preservando o texto original: só troca os números alterados, no bloco de cada herói.
+function formatarNumero(v){ var r = arred(v); return Number.isInteger(r) ? r.toFixed(1) : String(r); }
+function exportarJSON(){
+  var itens = listaMudancas();
+  var marcas = [];
+  var re = /"heroi"\s*:\s*"([^"]+)"/g, m;
+  while ((m = re.exec(textoOriginal)) !== null) marcas.push({heroi:m[1], inicio:m.index});
+  if (marcas.length) {
+    var saida = textoOriginal.slice(0, marcas[0].inicio);
+    var ok = true;
+    marcas.forEach(function(marca, i){
+      var fim = i+1 < marcas.length ? marcas[i+1].inicio : textoOriginal.length;
+      var trecho = textoOriginal.slice(marca.inicio, fim);
+      itens.filter(function(it){ return it.h.heroi === marca.heroi; }).forEach(function(it){
+        var reStat = new RegExp('("' + it.s.k + '"\\s*:\\s*)-?\\d+(?:\\.\\d+)?');
+        if (!reStat.test(trecho)) { ok = false; return; }
+        trecho = trecho.replace(reStat, '$1' + formatarNumero(it.depois));
+      });
+      saida += trecho;
+    });
+    if (ok) {
+      try {
+        var conferidos = []; coletar(JSON.parse(saida), [], conferidos);
+        var bate = itens.every(function(it){
+          var h = conferidos.filter(function(x){ return x.heroi===it.h.heroi; })[0];
+          return h && Math.abs(h.base[it.s.k] - it.depois) < 0.051;
+        });
+        if (bate) return saida;
+      } catch(e) { /* cai para a serialização abaixo */ }
+    }
+  }
+  var copia = JSON.parse(JSON.stringify(dados));
+  itens.forEach(function(it){
+    var alvo = copia;
+    it.h.caminho.forEach(function(k){ alvo = alvo[k]; });
+    alvo[it.s.k] = it.depois;
+  });
+  return JSON.stringify(copia, null, 2) + '\n';
+}
+function resumoMarkdown(){
+  var itens = listaMudancas();
+  var linhas = ['## Balanceamento (balanceador web)', '', '| Herói | Atributo | Antes | Depois | Ajuste |', '|---|---|---:|---:|---:|'];
+  itens.forEach(function(i){
+    linhas.push('| ' + i.h.heroi + ' (' + i.h.nome + ') | ' + i.s.label + ' | ' + i.antes + ' | ' + i.depois + ' | ' + pctTxt(i.p) + ' |');
+  });
+  linhas.push('', 'eHP médio antes → depois:', '');
+  herois.forEach(function(h){
+    linhas.push('- ' + h.heroi + ': ' + Math.round(ehp(h,false).med) + ' → ' + Math.round(ehp(h,true).med));
+  });
+  return linhas.join('\n');
+}
+function copiar(texto, mensagem){
+  function feito(){ $('pr-status').textContent = mensagem; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(texto).then(feito, function(){ copiarManual(texto); feito(); });
+  } else { copiarManual(texto); feito(); }
+}
+function copiarManual(texto){
+  var ta = document.createElement('textarea');
+  ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+function carregar(){
+  $('status').textContent = 'Carregando data/balance.json da branch main…';
+  fetch(URL_BALANCE + '?v=' + Date.now(), {cache:'no-store'})
+    .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+    .then(function(texto){
+      textoOriginal = texto;
+      dados = JSON.parse(texto);
+      constante = (dados.geral && typeof dados.geral.constante_defesa === 'number') ? dados.geral.constante_defesa : 100;
+      herois = []; coletar(dados, [], herois);
+      if (!herois.length) throw new Error('nenhum herói encontrado no JSON');
+      if (!selecionado || !herois.some(function(h){ return h.id===selecionado; })) selecionado = herois[0].id;
+      $('status').innerHTML = herois.length + ' heróis lidos de <a href="https://github.com/Sircht/arena-of-ascendants/blob/main/data/balance.json">data/balance.json</a> (main) · constante de defesa = ' + constante + ' · ' + new Date().toLocaleString('pt-BR');
+      renderTudo();
+    })
+    .catch(function(e){
+      $('status').textContent = 'Não consegui ler o balance.json da main (' + e.message + '). Confira a conexão e clique em Recarregar.';
+    });
+}
+$('cards').addEventListener('click', function(ev){
+  var card = ev.target.closest('[data-heroi]');
+  if (!card) return;
+  selecionado = card.dataset.heroi;
+  renderTudo();
+});
+$('recarregar').addEventListener('click', carregar);
+$('zerar').addEventListener('click', function(){ ajustes = {}; renderTudo(); $('pr-status').textContent = 'Ajustes zerados.'; });
+$('igualar').addEventListener('click', igualar);
+$('intensidade').addEventListener('input', function(){ $('intensidade-val').textContent = this.value + '%'; });
+$('copiar-json').addEventListener('click', function(){ copiar(exportarJSON(), 'JSON ajustado copiado. Cole no editor do GitHub (Ctrl+A, Ctrl+V).'); });
+$('copiar-resumo').addEventListener('click', function(){ copiar(resumoMarkdown(), 'Resumo em Markdown copiado — cole na descrição do PR.'); });
+$('baixar').addEventListener('click', function(){
+  var blob = new Blob([exportarJSON()], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = 'balance.json'; a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+});
+$('pr').addEventListener('click', function(){
+  if (!temMudanca()) { $('pr-status').textContent = 'Faça algum ajuste antes de gerar o PR.'; return; }
+  copiar(exportarJSON(), 'JSON copiado! No GitHub: Ctrl+A, Ctrl+V, Commit changes… e escolha “Create a new branch and start a pull request”.');
+  window.open(URL_EDITOR, '_blank', 'noopener');
+});
+carregar();
+</script>
+</body>
+</html>
