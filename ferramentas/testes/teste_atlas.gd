@@ -48,6 +48,16 @@ static func rodar(sim) -> Array:
 		falha.call("atlas não está em ORDER/SK")
 	if not FileAccess.file_exists("res://assets/atlas/selecao.png"):
 		falha.call("falta assets/atlas/selecao.png")
+	# Arte padronizada: a splash de fundo (selecao, hub, versus, pos-partida)
+	# sai da arte aprovada via ferramentas/gerar_splash_atlas.py, e o Atlas
+	# precisa estar na grade da selecao com recorte de rosto proprio.
+	if not FileAccess.file_exists("res://assets/atlas/splash_rework.jpg"):
+		falha.call("falta assets/atlas/splash_rework.jpg")
+	var layout = JSON.parse_string(FileAccess.get_file_as_string("res://data/selecao_layout.json"))
+	if not layout is Dictionary or not "atlas" in layout.get("herois_grade", {}).get("ordem", []):
+		falha.call("atlas fora da grade da selecao (data/selecao_layout.json)")
+	if not layout is Dictionary or not layout.get("retratos", {}).has("atlas"):
+		falha.call("atlas sem recorte de rosto em data/selecao_layout.json")
 	for tecla in ["b", "q", "e", "s", "r", "p"]:
 		if not FileAccess.file_exists("res://assets/ui/skills/atlas_%s.png" % tecla):
 			falha.call("falta ícone atlas_%s.png" % tecla)

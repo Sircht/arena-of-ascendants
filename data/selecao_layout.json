@@ -41,7 +41,8 @@
       "brom",
       "mag",
       "ves",
-      "aion"
+      "aion",
+      "atlas"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -83,6 +84,11 @@
       444,
       156,
       188
+    ],
+    "atlas": [
+      450,
+      360,
+      340
     ]
   },
   "fundo": {
