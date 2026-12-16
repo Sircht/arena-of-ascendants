@@ -244,9 +244,25 @@ static func rodar(sim) -> Array:
 	sim.P.append(c2)
 	sim.crown = c2
 	a.ai_tg_t = 0.0
+	# Cenário isolado do placar que o smoke deixou em sim: em nucleo/bot.gd o bot
+	# também caça rival perto da meta ou em matchpoint (desconto de 0,7 e de 0,55
+	# no alvo), e esse desconto no time do rival sem coroa empata ou passa o da
+	# coroa na mesma distância. Sem zerar, o teste dependia do placar aleatório
+	# da partida anterior, não da preferência pela coroa.
+	var pontos_salvos: Array = sim.pontos_time.duplicate()
+	var meta_salva: int = sim.meta_pontos_partida
+	sim.pontos_time = [0, 0, 0, 0]
+	sim.meta_pontos_partida = 1300
+	b.hp = b.maxhp
+	c2.hp = c2.maxhp
+	a.nemesis = null
+	for x in sim.P:
+		x.ai_tg = null
 	if sim.ai_target(a) != c2:
 		falha.call("bot não preferiu quem usa a coroa")
 	sim.crown = null
+	sim.pontos_time = pontos_salvos
+	sim.meta_pontos_partida = meta_salva
 
 	# 17. baú de cartas: sozinho em cima abre e ganha 1 carta; com dois em cima ninguém abre
 	testes += 1
