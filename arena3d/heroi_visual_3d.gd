@@ -797,11 +797,29 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	var vel_frente := velocidade_px.dot(frente) / PPM
 	var alvo_x := clampf(-acel_frente * 0.018 - vel_frente * 0.012, -angulo_max, angulo_max)
 	var alvo_z := clampf(acel_lado * 0.018 - giro_corpo * 0.035, -angulo_max, angulo_max)
+	# Regra do tecido fluido: amplitude por heroi (data/herois_3d.json) e
+	# empurrao extra no golpe e no dash, para capa e casaco atrasarem atras
+	# do gesto em vez de ficarem duros colados no corpo.
+	var amplitude := float(cfg.get("tecido_amplitude", 1.0))
+	alvo_x = clampf(alvo_x * amplitude, -angulo_max, angulo_max)
+	alvo_z = clampf(alvo_z * amplitude, -angulo_max, angulo_max)
+	balanco *= amplitude
+	if estado.begins_with("golpe") or estado == "dash":
+		alvo_x = clampf(alvo_x - 0.07 * amplitude, -angulo_max, angulo_max)
+		balanco *= 1.6
 	var alvos: Array = []
 	if esqueleto != null:
 		for i in range(esqueleto.get_bone_count()):
 			var nome_osso := esqueleto.get_bone_name(i).to_lower()
-			if nome_osso.begins_with("cape") or nome_osso.begins_with("coat") or nome_osso.begins_with("skirt") or nome_osso.begins_with("hair") or nome_osso.begins_with("beard"):
+			# todo tecido entra: capa, casaco, saia, cabelo, barba, capuz,
+			# tabardo, manto, tranca e faixa, nos nomes que os GLBs usam
+			var tecido := false
+			for prefixo in ["cape", "coat", "skirt", "hair", "beard", "hood",
+					"tabard", "mantle", "braid", "sash", "capuz", "manto", "faixa"]:
+				if nome_osso.begins_with(prefixo):
+					tecido = true
+					break
+			if tecido:
 				alvos.append(["osso:" + str(i), i, null, 1.0 if nome_osso.ends_with("_2") else 0.58])
 	for nome_no in ["toga_torso", "toga_quadril"]:
 		var no_tecido := modelo.find_child(nome_no, true, false) as Node3D
