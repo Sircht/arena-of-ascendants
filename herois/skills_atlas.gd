@@ -180,14 +180,19 @@ static func r_firmamento(g, m) -> void:
 	g.sfx.play("blackhole", 0.0, 0.65)
 
 
-# ---- Shift: Marcha do Colosso. Corrida gradual estilo ult do Sion: sai
-# pesado, acelera sem parar, vira mal (o giro cai conforme embala) e bate:
+# ---- Shift: Marcha do Colosso. Corrida gradual estilo ult do Sion, por
+# 3,2 s e controlada pelo mouse: sai pesado, acelera sem parar, vira mal
+# (o giro cai conforme embala) e bate. O WASD nao comanda a corrida, e
+# isso e excecao propria dela, independente do slider Mouse no WASD:
 # no inimigo, na parede ou no fim, o impacto joga para cima (knockup) e
 # atordoa, mais forte quanto mais velocidade juntou. Apertar Shift de novo
 # no meio encerra batendo no chao. Numeros em balance.json -> atlas.skills.s.
 static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
-	m.dash = S.get("duracao", 1.7)
+	# nasce para o mouse, nao para o WASD que o despacho generico mandou
+	if bool(S.get("controle_mouse", true)):
+		a = m.mira_f
+	m.dash = S.get("duracao", 3.2)
 	m.steer = false   # o giro e nosso, lento de proposito (passo/_corrida)
 	m.atlas_corrida_t = 0.0
 	var sp: float = S.get("velocidade_inicial", 250.0)
@@ -201,7 +206,7 @@ static func shift(g, m, a: float) -> void:
 # fracao do embalo: 0 saindo, 1 na velocidade maxima
 static func _embalo(S: Dictionary, m) -> float:
 	var v0: float = S.get("velocidade_inicial", 250.0)
-	var vmax: float = S.get("velocidade_maxima", 780.0)
+	var vmax: float = S.get("velocidade_maxima", 700.0)
 	return clampf((Vector2(m.dvx, m.dvy).length() - v0) / maxf(1.0, vmax - v0), 0.0, 1.0)
 
 
@@ -218,19 +223,24 @@ static func _corrida(g, m, dt: float) -> void:
 		_impacto(g, m, S)
 		return
 	# acelera em curva suave ate o teto, sem tranco
-	var dur: float = maxf(0.1, S.get("duracao", 1.7))
-	var f: float = clampf(m.atlas_corrida_t / dur, 0.0, 1.0)
+	# acelera em tempo_aceleracao e segura o embalo ate o fim dos 3,2 s
+	var tempo_aceleracao: float = maxf(0.1,
+		S.get("tempo_aceleracao", S.get("duracao", 3.2)))
+	var f: float = clampf(m.atlas_corrida_t / tempo_aceleracao, 0.0, 1.0)
 	var sp: float = lerpf(S.get("velocidade_inicial", 250.0),
-		S.get("velocidade_maxima", 780.0), f * f * (3.0 - 2.0 * f))
-	# direcao pesada: mira com WASD ou mouse, mas o corpo vira devagar,
-	# e cada vez mais devagar conforme embala (nao da para fazer curva fechada)
+		S.get("velocidade_maxima", 700.0), f * f * (3.0 - 2.0 * f))
+	# direcao pesada controlada pelo mouse: o alvo e sempre a mira, o
+	# WASD e ignorado na corrida, e o corpo vira devagar, cada vez mais
+	# devagar conforme embala (nao da para fazer curva fechada)
 	var alvo := atan2(m.dvy, m.dvx)
-	if absf(m.mx) + absf(m.my) > 0.1:
+	if bool(S.get("controle_mouse", true)):
+		alvo = m.mira_f
+	elif absf(m.mx) + absf(m.my) > 0.1:
 		alvo = atan2(m.my, m.mx)
 	elif not m.bot:
 		alvo = m.mira_f
-	var giro: float = deg_to_rad(lerpf(S.get("giro_inicial_graus", 170.0),
-		S.get("giro_final_graus", 55.0), _embalo(S, m))) * dt
+	var giro: float = deg_to_rad(lerpf(S.get("giro_inicial_graus", 150.0),
+		S.get("giro_final_graus", 45.0), _embalo(S, m))) * dt
 	var na: float = atan2(m.dvy, m.dvx) + clampf(g.adiff(alvo, atan2(m.dvy, m.dvx)), -giro, giro)
 	m.dvx = cos(na) * sp
 	m.dvy = sin(na) * sp

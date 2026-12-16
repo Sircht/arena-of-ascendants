@@ -186,25 +186,43 @@ static func rodar(sim) -> Array:
 	atlas.oky = atlas.y
 	atlas.lock = 0.0
 	atlas.dash = 0.0
-	atlas.mx = 1.0
+	# mouse para a direita e WASD para a esquerda: quem manda e o mouse
+	atlas.mx = -1.0
 	atlas.my = 0.0
+	atlas.ax = atlas.x + 300.0
+	atlas.ay = atlas.y
+	atlas.mira_f = 0.0
 	foe.x = sim.CENTER.x + 350.0
 	foe.y = sim.CENTER.y
 	foe.hp = foe.maxhp
 	foe.stun = 0.0
 	foe.jump = 0.0
-	sim.SK["atlas"].shift(sim, atlas, 0.0)
+	# despacho generico mandaria o angulo do WASD (PI), a corrida ignora
+	sim.SK["atlas"].shift(sim, atlas, PI)
+	if atlas.dash < 3.0:
+		falha.call("Shift corrida dura menos de 3 s (%.2f)" % atlas.dash)
+	if atlas.dvx <= 0.0:
+		falha.call("Shift corrida nao nasceu para o mouse")
 	var v_saida: float = Vector2(atlas.dvx, atlas.dvy).length()
 	_passo(sim, 0.8)
 	var v_meio: float = Vector2(atlas.dvx, atlas.dvy).length()
 	if v_meio <= v_saida + 150.0:
 		falha.call("Shift corrida nao acelerou (%.0f -> %.0f)" % [v_saida, v_meio])
-	# virar para tras embalado: em 0,3 s nao pode dar meia-volta
-	atlas.mx = -1.0
+	# mouse para tras e WASD para a frente: comeca a virar para o mouse,
+	# mas embalado em 0,3 s nao pode dar meia-volta (giro pesado)
+	atlas.mx = 1.0
+	atlas.ax = atlas.x - 300.0
+	atlas.ay = atlas.y
+	atlas.mira_f = PI
 	_passo(sim, 0.3)
 	if atlas.dvx < 0.0:
 		falha.call("Shift corrida virou facil demais embalado")
-	atlas.mx = 1.0
+	if absf(atlas.dvy) < 1.0:
+		falha.call("Shift corrida nao comecou a virar para o mouse")
+	# mouse de volta para a frente para o impacto
+	atlas.ax = atlas.x + 300.0
+	atlas.ay = atlas.y
+	atlas.mira_f = 0.0
 	# poe o inimigo na frente: bate, joga para cima e atordoa
 	foe.x = atlas.x + 90.0
 	foe.y = atlas.y
@@ -223,6 +241,13 @@ static func rodar(sim) -> Array:
 
 	# alcance reduzido e projeção certa: Q em volta do Atlas, ult área menor
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var as_: Dictionary = bal["atlas"]["skills"]["s"]
+	if float(as_.get("duracao", 0.0)) < 3.0:
+		falha.call("corrida do Atlas precisa durar pelo menos 3 s")
+	if not bool(as_.get("controle_mouse", false)):
+		falha.call("corrida do Atlas precisa ser controlada pelo mouse")
+	if float(bal["geral"].get("mouse_no_wasd", 1.0)) != 0.0:
+		falha.call("Mouse no WASD padrao precisa seguir 0, corrida e excecao")
 	var aq: Dictionary = bal["atlas"]["skills"]["q"]
 	var ar: Dictionary = bal["atlas"]["skills"]["r"]
 	if str(aq.get("indicador", "")) != "em_volta":
