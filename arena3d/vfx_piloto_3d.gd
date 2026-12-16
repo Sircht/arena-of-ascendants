@@ -10,9 +10,11 @@ var _cfg_slash := {}
 const DIR := "res://assets/vfx/unreal_licenciado/"
 const DIR_ATLAS := "res://assets/vfx/atlas_codex/"
 const DIR_FLIP := "res://assets/vfx/niagara_p0/"
-# Lote de 28 texturas VFX (fonte do Unreal, 14/12). Limpeza 16/12: camada extra so onde
-# nao duplica a arte principal, slash/projetil/onda/explosao ficam com uma forma so. So nos
-# efeitos genéricos (corte, onda, impacto, fumaça, anel, rastro); o atlas Codex das 30 skills não muda.
+# Lote de 28 texturas VFX (fonte do Unreal, 14/12), 22 ativas. Limpeza 16/12: camada
+# extra so onde nao duplica a arte principal, slash/projetil/onda/explosao ficam com uma
+# forma so. Aposentadas por duplicar forma: FB_VFX_Corte_Arco, FB_VFX_Fumaca_Puff,
+# FB_VFX_Impacto_Estouro, FB_VFX_Onda_Choque_Chao, T_VFX_Faixa_Rastro e
+# T_VFX_Mascara_Anel, travadas fora no teste_ue_fonte. O atlas Codex das 30 skills não muda.
 # Desligar: UE_FONTE_LIGADO = false.
 const DIR_UE := "res://assets/vfx/ue_fonte/"
 const UE_FONTE_LIGADO := true

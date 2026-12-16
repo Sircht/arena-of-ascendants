@@ -1,5 +1,5 @@
 extends SceneTree
-# Prova das 28 texturas do lote ue_fonte no jogo: as 30 skills do atlas lado a lado (6 heróis x 5)
+# Prova das 22 texturas ativas do lote ue_fonte no jogo: as 30 skills do atlas lado a lado (6 heróis x 5)
 # mais os efeitos genéricos, e a contagem de quantas texturas do lote entraram.
 # xvfb-run godot --path . -s res://ferramentas/print_ue_fonte.gd -- <pasta>
 const VFX := preload("res://arena3d/vfx_piloto_3d.gd")
@@ -68,7 +68,9 @@ func _process(_dt: float) -> bool:
 		for arq in DirAccess.get_files_at("res://assets/vfx/ue_fonte/"):
 			if arq.ends_with(".png"):
 				todas.append(arq.get_basename())
-		var faltam: Array = todas.filter(func(t): return not t in usadas)
+		var aposentadas := ["FB_VFX_Corte_Arco", "FB_VFX_Fumaca_Puff", "FB_VFX_Impacto_Estouro",
+			"FB_VFX_Onda_Choque_Chao", "T_VFX_Faixa_Rastro", "T_VFX_Mascara_Anel"]
+		var faltam: Array = todas.filter(func(t): return not t in usadas and not t in aposentadas)
 		print("UE_FONTE usadas %d de %d: %s" % [usadas.size(), todas.size(), str(usadas)])
 		print("UE_FONTE faltam: ", faltam)
 		return true
