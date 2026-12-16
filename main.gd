@@ -4713,7 +4713,7 @@ func local_controls() -> Dictionary:
 	# 0% = WASD puro da tela, 100% = WASD em volta da mira (W para o mouse, A/D de lado)
 	if not P.is_empty() and not CTRL.usando_controle and (mx != 0.0 or my != 0.0):
 		var geral: Dictionary = BAL.get("geral", {})
-		var influencia := clampf(float(settings.get("mouse_no_wasd", geral.get("mouse_no_wasd", 0.5))), 0.0, 1.0)
+		var influencia := clampf(float(settings.get("mouse_no_wasd", geral.get("mouse_no_wasd", 0.0))), 0.0, 1.0)
 		if influencia > 0.0:
 			var v := mover_com_influencia_mouse(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y), influencia,
 				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))

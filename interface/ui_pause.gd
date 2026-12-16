@@ -39,10 +39,13 @@ static func load_settings(g) -> void:
 	# idioma: na primeira vez segue o idioma do Windows (português ou inglês)
 	if not s.has("idioma"):
 		s["idioma"] = "pt" if g.headless or OS.get_locale_language() == "pt" else "en"
+	if not s.has("mouse_no_wasd_padrao_zero_aplicado"):
+		if is_equal_approx(float(s.get("mouse_no_wasd", 0.0)), 0.5):
+			s["mouse_no_wasd"] = 0.0
+		s["mouse_no_wasd_padrao_zero_aplicado"] = true
 	var migrou: bool = CTRL.migrar(s)   # poção F vira tecla 1, só padrão antigo salvo
 	g.settings = s
-	if migrou:
-		save_settings(g)
+	save_settings(g)
 	CTRL.aplicar(s)   # teclas e controle escolhidos (nucleo/controles.gd)
 	apply(g)
 
@@ -61,7 +64,7 @@ static func apply(g) -> void:
 	for chave in CANAIS:
 		_aplicar_volume(g, chave)
 	if not g.headless:
-		var q: Dictionary = {"baixa": [0.7, Viewport.MSAA_DISABLED], "media": [0.85, Viewport.MSAA_2X], "alta": [1.0, Viewport.MSAA_4X]}.get(str(g.settings.get("qualidade", "media")), [0.85, Viewport.MSAA_2X])
+		var q: Array = {"baixa": [0.7, Viewport.MSAA_DISABLED], "media": [0.85, Viewport.MSAA_2X], "alta": [1.0, Viewport.MSAA_4X]}.get(str(g.settings.get("qualidade", "media")), [0.85, Viewport.MSAA_2X])
 		g.get_viewport().scaling_3d_scale = float(q[0])
 		g.get_viewport().msaa_3d = int(q[1])
 		var fs: bool = g.settings.get("tela_cheia", false)
@@ -104,6 +107,8 @@ static func trilho(chave: String) -> Rect2:
 		if l[0] == chave:
 			break
 		i += 1
+	if i >= LINHAS[aba].size():
+		return Rect2()
 	var r := linha(i)
 	return Rect2(r.position.x + 5, r.get_center().y - 2, r.size.x - 54, 4)
 
@@ -400,7 +405,7 @@ static func _corpo_config(g, mp: Vector2) -> void:
 		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
 		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
 		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
-	var nota := {"controles": "Clique em ALTERAR e aperte a nova tecla ou botão", "video": "Rodinha do mouse também muda o zoom na partida", "conta": "Resgatar código fica nas Configurações do hub"}.get(aba, "")
+	var nota: String = str({"controles": "Clique em ALTERAR e aperte a nova tecla ou botão", "video": "Rodinha do mouse também muda o zoom na partida", "conta": "Resgatar código fica nas Configurações do hub"}.get(aba, ""))
 	if nota != "":
 		UI.text(g, nota, Vector2(painel_config().position.x, painel_config().end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel_config().size.x)
 
@@ -424,7 +429,7 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 				on = g.settings.get(b[1], true)
 				label = "LIGADO" if on else "DESLIGADO"
 			"qualidade":
-				label = {"baixa": "BAIXA", "media": "MÉDIA", "alta": "ALTA"}.get(str(g.settings.get("qualidade", "media")), "MÉDIA")
+				label = str({"baixa": "BAIXA", "media": "MÉDIA", "alta": "ALTA"}.get(str(g.settings.get("qualidade", "media")), "MÉDIA"))
 				on = true
 			"sair_conta":
 				label = "SAIR"

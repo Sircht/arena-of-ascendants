@@ -4,7 +4,7 @@
     "aceleracao_s": 0.07,
     "parada_s": 0.05,
     "_movimento": "Movimento estilo arena de cima (WASD nos eixos da tela, mira no mouse): aceleracao_s = segundos de parado ate a velocidade maxima (0,08 para 0,07 em 14/12/2026, resposta mais rapida); parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). mouse_no_wasd = influencia padrao do mouse no angulo do WASD (0 = eixos da tela puros, 1 = WASD em volta da mira; o jogador muda no slider Mouse no WASD das Configuracoes, salvo neste PC). mouse_no_wasd_perto_px/longe_px = distancia do mouse ao heroi em que a influencia entra aos poucos (colado nao gira). Mirar para tras do movimento nao puxa, para nao quebrar a fuga atirando. Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
-    "mouse_no_wasd": 0.5,
+    "mouse_no_wasd": 0.0,
     "mouse_no_wasd_perto_px": 48.0,
     "mouse_no_wasd_longe_px": 168.0,
     "_alcance": "Alcances a distancia cortados em 14/12/2026 para caber no campo de visao (visao_raio 316 px, cerca de 13 m; 1 m = 24 px): arc b 450 para 300, arc q 800 para 420, arc e 250 para 220, arc r 500 para 360, mag b 450 para 290, mag q 520 para 340, mag r 380 para 320, dk b 520 para 300. Corpo a corpo segue entre 48 e 84 px.",
