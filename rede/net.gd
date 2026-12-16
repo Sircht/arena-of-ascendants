@@ -16,7 +16,7 @@ const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
 const VERSION := "aoa-lan-17"   # aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
-const SKIP := ["ai_tg", "dmg_by", "push_list", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
+const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
@@ -1311,9 +1311,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	_reconciliar(_host_order[my_idx], ack, Vector2(my_ox, my_oy), new_round or not _got_snap)
 	# Previsão do projétil: snapshot chega atrasado; avança pela metade do RTT
 	# (teto em data/projeteis.json) e nunca volta atrás do que já estava na tela.
-	if new_round:
-		g.proj_visual.limpar()
-	var proj_novos: Array = g.proj_visual.unicos(dec(d["proj"]))
+	var proj_novos: Array = dec(d["proj"])
 	var avanco := clampf(float(maxi(0, latencia_ms())) * 0.0005, 0.0, float(g.projeteis_cfg().get("rede_previsao_maxima_s", 0.12)))
 	var antigos := {}
 	for p_ant in g.proj:
@@ -1328,7 +1326,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		var p_ant = antigos.get(int(p_novo.get("id", -1)))
 		if p_ant != null:
 			var vel := Vector2(float(p_novo.get("vx", 0.0)), float(p_novo.get("vy", 0.0)))
-			if vel.length() > 1.0 and Vector2(float(p_ant["vx"]), float(p_ant["vy"])).dot(vel) > 0.0:
+			if vel.length() > 1.0:
 				var atraso := (Vector2(float(p_ant["x"]), float(p_ant["y"])) - Vector2(float(p_novo["x"]), float(p_novo["y"]))).dot(vel.normalized())
 				if atraso > 0.0 and atraso < 90.0:
 					p_novo["x"] = float(p_novo["x"]) + vel.normalized().x * atraso

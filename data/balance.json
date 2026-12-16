@@ -1052,7 +1052,7 @@
         "escala_forca": 0.35,
         "escala_magia": 0,
         "indicador": "dash",
-        "desc": "Corrida gradual controlada pelo mouse por 3,2 s: sai pesado, acelera sem parar e vira cada vez pior conforme embala, estilo ult do Sion. O WASD não comanda a corrida. Ao bater em inimigo, parede ou no fim, o impacto joga quem estiver perto para cima e atordoa, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
+        "desc": "Corrida gradual controlada pelo mouse por 3,2 s: sai pesado, acelera sem parar e vira cada vez pior conforme embala, estilo ult do Sion. O WASD não comanda a corrida. Ao encostar em inimigo, reboca ele na frente empurrando enquanto corre, soltando no fim, na distância máxima ou na parede. Bater na parede com o inimigo rebocado dá dano extra e atordoa mais. O impacto joga quem estiver perto para cima, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
         "recarga": 13.0,
         "controle_mouse": true,
         "velocidade_inicial": 250.0,
@@ -1067,7 +1067,11 @@
         "raio_impacto": 118.0,
         "atordoa": 0.45,
         "atordoa_maximo": 1.25,
-        "empurrao": 520.0
+        "empurrao": 520.0,
+        "reboque_distancia_frente": 52.0,
+        "reboque_distancia_maxima": 650.0,
+        "reboque_dano_parede_extra": 90.0,
+        "reboque_atordoa_parede_extra": 0.5
       }
     }
   }

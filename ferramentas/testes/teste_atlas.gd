@@ -236,17 +236,33 @@ static func rodar(sim) -> Array:
 	atlas.ax = atlas.x + 300.0
 	atlas.ay = atlas.y
 	atlas.mira_f = 0.0
-	# poe o inimigo na frente: bate, joga para cima e atordoa
+	# poe o inimigo na frente: encosta e reboca empurrando, sem encerrar
 	foe.x = atlas.x + 90.0
 	foe.y = atlas.y
 	var hp_antes: float = foe.hp
+	var foe_x_antes: float = foe.x
 	_passo(sim, 0.4)
+	if atlas.atlas_corrida_t < 0.0:
+		falha.call("Shift corrida encerrou ao encostar, devia rebocar")
+	if atlas.atlas_rebocado != foe:
+		falha.call("Shift corrida nao rebocou o inimigo")
+	if foe.x <= foe_x_antes + 40.0:
+		falha.call("inimigo rebocado nao seguiu empurrado na frente")
+	# parede na frente com rebocado: impacto com dano extra e atordoamento
+	var bal_reb = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var s_reb: Dictionary = bal_reb["atlas"]["skills"]["s"] if bal_reb is Dictionary else {}
+	if float(s_reb.get("reboque_dano_parede_extra", 0.0)) <= 0.0:
+		falha.call("balance sem reboque_dano_parede_extra")
+	if float(s_reb.get("reboque_distancia_maxima", 0.0)) <= 0.0:
+		falha.call("balance sem reboque_distancia_maxima")
+	sim.obstacles = [Rect2(foe.x + 60.0, foe.y - 80.0, 24.0, 160.0)]
+	_passo(sim, 0.6)
 	if atlas.atlas_corrida_t >= 0.0:
-		falha.call("Shift corrida nao encerrou no impacto")
-	if foe.hp >= hp_antes:
-		falha.call("impacto da corrida sem dano")
+		falha.call("Shift corrida nao encerrou batendo na parede com rebocado")
+	if foe.hp >= hp_antes - float(s_reb.get("dano", 100.0)):
+		falha.call("parede com rebocado sem dano extra (hp %.0f -> %.0f)" % [hp_antes, foe.hp])
 	if foe.stun <= 0.0 and foe.jump <= 0.0:
-		falha.call("impacto da corrida sem knockup/stun")
+		falha.call("impacto na parede sem knockup/stun")
 	atlas.mx = 0.0
 	foe.root = 0.0
 	foe.lock = 0.0

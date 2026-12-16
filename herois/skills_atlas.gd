@@ -195,6 +195,8 @@ static func shift(g, m, a: float) -> void:
 	m.dash = S.get("duracao", 3.2)
 	m.steer = false   # o giro e nosso, lento de proposito (passo/_corrida)
 	m.atlas_corrida_t = 0.0
+	m.atlas_rebocado = null
+	m.atlas_reboque_dist = 0.0
 	var sp: float = S.get("velocidade_inicial", 250.0)
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
@@ -214,6 +216,7 @@ static func _corrida(g, m, dt: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	if m.hp <= 0.0 or m.stun > 0.0 or m.frz > 0.0:
 		m.atlas_corrida_t = -1.0
+		m.atlas_rebocado = null
 		m.dash = 0.0
 		return
 	m.atlas_corrida_t += dt
@@ -249,35 +252,74 @@ static func _corrida(g, m, dt: float) -> void:
 	if randf() < 0.35 + 0.6 * _embalo(S, m):
 		g.fx.burst(m.x - cos(na) * 22.0, m.y + 14.0, Color(0.62, 0.58, 0.5, 0.8),
 			2, 70.0 + 130.0 * _embalo(S, m), 0.4, 3.5, -160.0)
-	# bateu em alguem?
+	# reboque: encostou em inimigo, ele vai na frente empurrado enquanto
+	# a corrida dura. Solta no fim, na distancia maxima ou na parede
+	# (parede com rebocado da dano extra, ver _impacto).
 	if m.atlas_corrida_t > 0.12:
-		for foe in g.enemies(m):
-			if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0):
-				_impacto(g, m, S)
-				return
-		# bateu em parede, pilar ou construcao?
-		for w in g.walls:
-			if Vector2(m.x - w["x"], m.y - w["y"]).length() < float(w["r"]) + 18.0:
-				_impacto(g, m, S)
-				return
-		for r in g.obstacles:
-			var cx := clampf(m.x, r.position.x, r.end.x)
-			var cy := clampf(m.y, r.position.y, r.end.y)
-			if Vector2(m.x - cx, m.y - cy).length() < 18.0:
-				_impacto(g, m, S)
-				return
+		if m.atlas_rebocado == null:
+			for foe in g.enemies(m):
+				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + 14.0:
+					m.atlas_rebocado = foe
+					m.atlas_reboque_dist = 0.0
+					g.fx.ring(foe.x, foe.y + 14.0, 40.0, CIANO, 0.35, 5.0)
+					g.sfx.play("brom_martelo_forte", -2.0, 0.8)
+					break
+		if m.atlas_rebocado != null:
+			var foe = m.atlas_rebocado
+			if foe.hp <= 0.0:
+				m.atlas_rebocado = null
+			else:
+				m.atlas_reboque_dist += sp * dt
+				var frente: float = S.get("reboque_distancia_frente", 52.0)
+				var ponto_frente := Vector2(m.x + cos(na) * frente, m.y + sin(na) * frente)
+				# inimigo nao atravessa parede: se o ponto da frente bate
+				# em parede, pilar ou construcao, e impacto na parede
+				if _bateu_cenario(g, ponto_frente.x, ponto_frente.y, 14.0):
+					_impacto(g, m, S, true)
+					return
+				foe.x = ponto_frente.x
+				foe.y = ponto_frente.y
+				foe.f = na + PI
+				foe.dash = 0.0
+				foe.root = maxf(foe.root, 0.15)
+				foe.lock = maxf(foe.lock, 0.15)
+				if randf() < 0.5:
+					g.fx.burst(foe.x - cos(na) * 16.0, foe.y + 12.0, Color(0.62, 0.58, 0.5, 0.85), 2, 90.0, 0.35, 3.0, -140.0)
+				if m.atlas_reboque_dist >= S.get("reboque_distancia_maxima", 650.0):
+					_impacto(g, m, S)
+					return
+		# bateu em parede, pilar ou construcao (sem rebocado, impacto normal)
+		if _bateu_cenario(g, m.x, m.y, 18.0):
+			_impacto(g, m, S, m.atlas_rebocado != null)
+			return
 	# acabou o folego: bate no chao no fim da corrida
 	if m.dash <= dt:
 		_impacto(g, m, S)
 
 
+# ponto bate em parede, pilar ou construcao do cenario?
+static func _bateu_cenario(g, x: float, y: float, folga: float) -> bool:
+	for w in g.walls:
+		if Vector2(x - w["x"], y - w["y"]).length() < float(w["r"]) + folga:
+			return true
+	for r in g.obstacles:
+		var cx := clampf(x, r.position.x, r.end.x)
+		var cy := clampf(y, r.position.y, r.end.y)
+		if Vector2(x - cx, y - cy).length() < folga:
+			return true
+	return false
+
+
 # impacto da corrida: dano, knockup e atordoamento escalam com o embalo
-static func _impacto(g, m, S: Dictionary) -> void:
+# parede=true: bateu na parede rebocando, dano e atordoamento extras no rebocado
+static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 	var emb := _embalo(S, m)
 	var dano: float = lerpf(S.get("dano", 60.0), S.get("dano_maximo", 190.0), emb)
 	var atordoa: float = lerpf(S.get("atordoa", 0.45), S.get("atordoa_maximo", 1.15), emb)
 	var raio: float = S.get("raio_impacto", 118.0)
 	var dir := atan2(m.dvy, m.dvx)
+	var rebocado = m.atlas_rebocado
+	m.atlas_rebocado = null
 	m.atlas_corrida_t = -1.0
 	m.dash = 0.0
 	m.lock = maxf(m.lock, 0.35)
@@ -285,14 +327,23 @@ static func _impacto(g, m, S: Dictionary) -> void:
 	for foe in g.enemies(m):
 		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio:
 			continue
+		var dano_foe := dano
+		var atordoa_foe := atordoa
+		if parede and foe == rebocado:
+			dano_foe += S.get("reboque_dano_parede_extra", 90.0) * (0.5 + 0.5 * emb)
+			atordoa_foe += S.get("reboque_atordoa_parede_extra", 0.5)
 		# knockup: sobe no z do jogo e cai atordoado
-		foe.jump = atordoa
-		foe.jump_len = atordoa
-		g.dmg(foe, dano, m, {"stun": atordoa, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),
+		foe.jump = atordoa_foe
+		foe.jump_len = atordoa_foe
+		g.dmg(foe, dano_foe, m, {"stun": atordoa_foe, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),
 			"ka": dir, "src": "s", "snd": "brom_terremoto"})
 	g.fx.ring(m.x, m.y + 14.0, raio, CIANO if emb > 0.66 else COL, 0.5, 7.0)
 	g.fx.ring(m.x, m.y + 14.0, raio * 0.55, COL, 0.4, 6.0)
 	g.fx.burst(m.x, m.y + 10.0, COL, int(14 + 22 * emb), 260.0 + 260.0 * emb, 0.55, 4.5, -420.0)
-	g.fx.add_shake(4.0 + 9.0 * emb)
+	if parede and rebocado != null:
+		# leitura do esmagamento na parede: anel ciano no rebocado e tremor maior
+		g.fx.ring(rebocado.x, rebocado.y + 14.0, 64.0, CIANO, 0.55, 8.0)
+		g.fx.burst(rebocado.x, rebocado.y + 10.0, CIANO, 22, 340.0, 0.5, 4.0, -380.0)
+	g.fx.add_shake(4.0 + 9.0 * emb + (5.0 if parede and rebocado != null else 0.0))
 	g.sfx.play("brom_terremoto", 0.0, 0.65)
 	g.sfx.play("brom_martelo_forte", -2.0, 0.7)
