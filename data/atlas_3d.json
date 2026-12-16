@@ -63,8 +63,15 @@
   "largura": 1.25,
   "profundidade": 0.011
  },
+ "globo": {
+  "_LEIA": "Globo do ceu e aneis de orbita afastados atras da cabeca, com o centro acima dos ombros, para a orbita nao passar dentro da cabeca nem do cabelo. centro_y_torso_m e centro_z_torso_m sao a posicao do centro do globo em metros a partir da origem do torso (z negativo e para tras). Aumentar o afastamento para tras e subir o centro afasta mais. Rodar ferramentas/gerar_atlas_3d.py remonta o modelo.",
+  "centro_y_torso_m": 1.34,
+  "centro_z_torso_m": -0.83,
+  "raio_m": 0.44
+ },
  "toga": {
-  "_LEIA": "Toga azul royal de tecido pintado em blocos com barra dourada: manto no ombro esquerdo com broche, painel nas costas ate abaixo da cintura, faixa diagonal na cintura abaixo do selo e ponta caindo na coxa. Nao cobre o selo do peito. ativo false tira a toga.",
-  "ativo": true
+  "_LEIA": "Toga azul royal de tecido pintado em blocos com barra dourada: manto no ombro esquerdo com broche, painel nas costas ate abaixo da cintura, faixa diagonal na cintura abaixo do selo e ponta caindo na coxa. Nao cobre o selo do peito. afastamento_m empurra o tecido para fora do corpo (frente, costas, cintura e ponta) para nao ficar dentro do Atlas. ativo false tira a toga.",
+  "ativo": true,
+  "afastamento_m": 0.085
  }
 }

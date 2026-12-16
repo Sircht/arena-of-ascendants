@@ -79,6 +79,18 @@ static func rodar(sim) -> Array:
 					if not ap.has_animation(clipe):
 						falha.call("GLB do Atlas sem clipe " + clipe)
 			inst.free()
+	# globo afastado atras da cabeca, centro acima dos ombros, e toga fora
+	# do corpo: numeros modulares em data/atlas_3d.json
+	var a3 = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas_3d.json"))
+	if not a3 is Dictionary or not a3.has("globo") or not a3.has("toga"):
+		falha.call("data/atlas_3d.json sem bloco globo/toga")
+	else:
+		if float(a3["globo"].get("centro_z_torso_m", 0.0)) > -0.80:
+			falha.call("globo perto demais da cabeca (orbita dentro dela)")
+		if float(a3["globo"].get("centro_y_torso_m", 0.0)) < 1.34:
+			falha.call("centro do globo abaixo da linha dos ombros")
+		if float(a3["toga"].get("afastamento_m", 0.0)) < 0.07:
+			falha.call("toga sem afastamento do corpo")
 	var lore = JSON.parse_string(FileAccess.get_file_as_string("res://data/personagens_lore.json"))
 	if not lore is Dictionary or not lore.get("herois", {}).has("atlas"):
 		falha.call("lore do Atlas faltando no hub")

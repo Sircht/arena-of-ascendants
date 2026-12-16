@@ -16,6 +16,9 @@ ORG = CFG.get("organico", {})
 VEIO_CFG = CFG.get("veios_cavados", CFG.get("veios_pintados", {}))
 SELO_CFG = CFG.get("selo_peito", {})
 TOGA_CFG = CFG.get("toga", {})
+GLOBO_CFG = CFG.get("globo", {})
+# Tecido afastado do corpo: a toga nasce fora da pedra, nunca dentro dela.
+TOGA_AFAST = float(TOGA_CFG.get("afastamento_m", 0.085))
 ASSIM = float(ORG.get("assimetria", 1.0))
 
 def shade(c, f):
@@ -436,30 +439,35 @@ def toga_ombro_costas(torso):
         linha = []
         for c in range(6):
             g = c/5
-            x = -0.21 - 0.43*g
+            x = -0.22 - 0.42*g
             y_topo = 0.74 - 0.16*g*g
             y_barra = 0.30 - 0.34*g
             y = y_topo + (y_barra-y_topo)*f
-            # envolve o ombro: frente no peito, virando para o lado fora
-            z = 0.33 - 0.36*g*g + 0.022*math.sin(g*9.0 + f*2.0)*(0.3+f)
+            # tecido afastado: fica na frente do peito e do braco, sem
+            # mergulhar no ombro. So recua um pouco na ponta de fora.
+            z = 0.32 + TOGA_AFAST - 0.055*g*g \
+                + 0.016*math.sin(g*9.0 + f*2.0)*(0.3+f)
             linha.append((x, y, z))
         grade.append(linha)
     pano(torso, grade)
     # broche dourado prendendo o manto no ombro, junto ao pescoco
-    cilindro(torso, (-0.23, 0.68, 0.31), 0.055, 0.035, COR["dourado"],
-             lados=12, rx=math.pi/2)
-    esfera(torso, (-0.23, 0.68, 0.335), 0.026, COR["ciano"], seg=8, aneis=6,
-           brilho=True)
-    # painel das costas: dos ombros ate abaixo da cintura, dobras verticais
+    cilindro(torso, (-0.24, 0.68, 0.31 + TOGA_AFAST), 0.055, 0.035,
+             COR["dourado"], lados=12, rx=math.pi/2)
+    esfera(torso, (-0.24, 0.68, 0.335 + TOGA_AFAST), 0.026, COR["ciano"],
+           seg=8, aneis=6, brilho=True)
+    # painel das costas afastado da pedra e mais estreito que os ombros:
+    # dos ombros ate abaixo da cintura, dobras verticais, sem entrar no
+    # torso nem nos bracos e sem encostar nos pilares do globo.
     grade = []
     for r in range(7):
         f = r/6
         linha = []
         for c in range(9):
             g = c/8
-            x = -0.50 + 1.00*g
+            x = -0.46 + 0.92*g
             y = 0.70 - 1.28*f + 0.05*math.sin(g*math.pi) - 0.10*f*abs(g-0.5)
-            z = -0.33 - 0.10*f + 0.026*math.sin(g*12.0 + f*1.5)*(0.25+f)
+            z = -0.305 - TOGA_AFAST - 0.075*f \
+                + 0.018*math.sin(g*12.0 + f*1.5)*(0.25+f)
             linha.append((x, y, z))
         grade.append(linha)
     pano(torso, grade)
@@ -477,7 +485,10 @@ def toga_cintura(quadril):
             g = c/8
             x = -0.42 + 0.84*g
             y = 0.20 + 0.14*g - 0.17*f
-            z = 0.30*math.cos((g-0.5)*1.9) + 0.02*math.sin(g*10.0)
+            curva = math.cos((g-0.5)*1.9)
+            # faixa afastada da cintura e da fivela, mais no meio da frente
+            z = 0.30*curva + TOGA_AFAST*max(0.25, curva) \
+                + 0.014*math.sin(g*10.0)
             linha.append((x, y, z))
         grade.append(linha)
     pano(quadril, grade)
@@ -490,7 +501,8 @@ def toga_cintura(quadril):
             g = c/4
             x = -0.36 + 0.30*g + 0.03*f
             y = 0.10 - 0.46*f - 0.10*f*(1-abs(g-0.5)*2)
-            z = 0.29 + 0.04*f + 0.018*math.sin(g*9.0 + f*2.5)
+            # ponta caindo na frente da coxa, afastada da perna
+            z = 0.29 + TOGA_AFAST + 0.04*f + 0.014*math.sin(g*9.0 + f*2.5)
             linha.append((x, y, z))
         grade.append(linha)
     pano(quadril, grade)
@@ -775,19 +787,25 @@ def montar():
         for i, dx in enumerate((-0.075,0.065)):
             caixa(pe,(dx*pe_esc,-0.06,0.36*pe_esc),(0.03,0.10,0.06),COR["basalto"],rz=(i-0.5)*0.1)
 
-    suporte=no("suporte","torso",(0.02,0.54,-0.30))
+    # Globo e orbita afastados atras da cabeca e com o centro acima dos
+    # ombros (data/atlas_3d.json: globo). Os pilares sobem por tras do
+    # painel da toga, sem atravessar o tecido nem a cabeca.
+    globo_y = float(GLOBO_CFG.get("centro_y_torso_m", 1.34))
+    globo_z = float(GLOBO_CFG.get("centro_z_torso_m", -0.83))
+    globo_raio = float(GLOBO_CFG.get("raio_m", 0.44))
+    suporte=no("suporte","torso",(0.02,0.54,-0.57))
     # pilares de pedra desiguais segurando a esfera, nao hastes de maquina
-    membro(suporte,[(0.0,0.085,0.085,-0.34,0),(0.38,0.075,0.075,-0.315,0.01),
-                    (0.72,0.06,0.06,-0.29,0)],COR["pedra"],semente=83)
-    membro(suporte,[(-0.02,0.08,0.08,0.31,0),(0.34,0.07,0.07,0.33,-0.01),
-                    (0.66,0.055,0.055,0.35,0)],COR["pedra"],semente=89)
-    cilindro(suporte,(-0.34,0.68,0),0.09,0.08,COR["dourado"],lados=12,rz=math.pi/2)
-    cilindro(suporte,(0.38,0.62,0),0.08,0.08,COR["dourado"],lados=12,rz=math.pi/2)
-    rocha(suporte,(0,0.02,0),(0.24,0.18,0.14),COR["pedra"],semente=81)
-    cilindro(suporte,(0,0.02,-0.13),0.10,0.06,COR["dourado"],lados=14,rx=math.pi/2)
+    membro(suporte,[(0.0,0.085,0.085,-0.34,0),(0.44,0.075,0.075,-0.315,0.01),
+                    (0.86,0.06,0.06,-0.29,0)],COR["pedra"],semente=83)
+    membro(suporte,[(-0.02,0.08,0.08,0.31,0),(0.40,0.07,0.07,0.33,-0.01),
+                    (0.80,0.055,0.055,0.35,0)],COR["pedra"],semente=89)
+    cilindro(suporte,(-0.34,0.82,0),0.09,0.08,COR["dourado"],lados=12,rz=math.pi/2)
+    cilindro(suporte,(0.38,0.76,0),0.08,0.08,COR["dourado"],lados=12,rz=math.pi/2)
+    rocha(suporte,(0,-0.06,-0.08),(0.34,0.14,0.16),COR["pedra"],semente=81)
+    cilindro(suporte,(0,-0.06,-0.22),0.10,0.06,COR["dourado"],lados=14,rx=math.pi/2)
 
-    esfera_no=no("esfera","suporte",(0.025,0.68,-0.10))
-    esfera(esfera_no,(0,0,0),0.44,COR["ceu"],seg=16,aneis=12)
+    esfera_no=no("esfera","suporte",(0.025,globo_y-0.54,globo_z+0.57))
+    esfera(esfera_no,(0,0,0),globo_raio,COR["ceu"],seg=16,aneis=12)
     constelacoes=[[(-0.28,0.20,0.33),(-0.08,0.34,0.30),(0.14,0.26,0.37),(0.28,0.38,0.25)],
                   [(-0.36,-0.12,0.27),(-0.16,-0.28,0.34),(0.08,-0.18,0.40)],
                   [(-0.26,0.08,-0.38),(0.0,0.25,-0.38),(0.26,0.10,-0.37)],
@@ -798,10 +816,11 @@ def montar():
         veio(esfera_no,linha,COR["ciano"],esp=0.014,centro=(0,0,0))
     caixa(esfera_no,(-0.16,0.30,0.40),(0.035,0.22,0.02),COR["ciano"],brilho=True)
     caixa(esfera_no,(-0.16,0.30,0.40),(0.22,0.035,0.02),COR["ciano"],brilho=True)
-    toro(esfera_no,(0,0,0),0.50,0.042,COR["dourado"],seg=28,lados=7,rx=math.pi/2-0.30,rz=0.16)
-    toro(esfera_no,(0,0,0),0.53,0.034,COR["dourado_claro"],seg=28,lados=7,rx=0.55,ry=0.60)
+    # aneis de orbita ao redor do globo afastado, sem fatiar a cabeca
+    toro(esfera_no,(0,0,0),globo_raio+0.06,0.042,COR["dourado"],seg=28,lados=7,rx=math.pi/2-0.30,rz=0.16)
+    toro(esfera_no,(0,0,0),globo_raio+0.09,0.034,COR["dourado_claro"],seg=28,lados=7,rx=0.55,ry=0.60)
     for lado in (-1,1):
-        cilindro(esfera_no,(lado*0.50,-0.10,0.10),0.09,0.08,COR["dourado"],lados=12,rz=math.pi/2)
+        cilindro(esfera_no,(lado*(globo_raio+0.06),-0.10,0.10),0.09,0.08,COR["dourado"],lados=12,rz=math.pi/2)
     return nos
 
 # ------------------------------------------------------------- animacoes
