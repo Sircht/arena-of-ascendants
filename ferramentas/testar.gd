@@ -16,7 +16,7 @@ const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra
 	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
 	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
-	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca",
+	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca", "bot_alvo_fraco", "bot_vida_volta_tecelao", "bot_distancia_volta_vida_baixa",
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",

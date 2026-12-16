@@ -949,7 +949,10 @@
         "velocidade_ponteiro": 1.12,
         "bot_distancia_ponteiro": 132.0,
         "bot_distancia_tecelao": 216.0,
-        "bot_espera_troca": 2.5
+        "bot_espera_troca": 2.5,
+        "bot_alvo_fraco": 0.35,
+        "bot_vida_volta_tecelao": 0.35,
+        "bot_distancia_volta_vida_baixa": 150.0
       }
     }
   },

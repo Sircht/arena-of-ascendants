@@ -475,6 +475,7 @@ static func rodar(sim) -> Array:
 			falha.call("bot do Aion nunca usa %s" % k)
 	# histerese: Ponteiro com alvo a 180 px (entre 132 e 216) não volta a Tecelão,
 	# e Tecelão com alvo a 180 px não vira Ponteiro. Sem oscilação no meio.
+	bot.hp = bot.maxhp
 	bot.cd["f"] = 0.0
 	if bot.has_meta("aion_bot_troca_ate"):
 		bot.remove_meta("aion_bot_troca_ate")
@@ -499,6 +500,57 @@ static func rodar(sim) -> Array:
 	sim.BOT.skills(sim, bot, alvo, 300.0, Vector2.RIGHT)
 	if bot.pf:
 		falha.call("bot trocou de forma de novo sem esperar (oscilação)")
+
+	# E do Ponteiro: mira adiantada em alvo andando e não gasta com parede
+	# na frente (parede bloqueia, não teleporta). Ult não sai em alvo único
+	# saudável na borda, mas sai com agrupamento.
+	seed(7)
+	bot.aion_forma = 1
+	bot.hp = bot.maxhp
+	bot.ult = 0.0
+	alvo.hp = alvo.maxhp
+	alvo.vx = 0.0
+	alvo.vy = 200.0
+	var mirou_adiantado := false
+	for i in range(40):
+		bot.pe = false
+		bot.cd["e"] = 0.0
+		sim.BOT.skills(sim, bot, alvo, 180.0, Vector2.RIGHT)
+		if bot.pe and bot.ay > alvo.y + 20.0:
+			mirou_adiantado = true
+	if not mirou_adiantado:
+		falha.call("bot Ponteiro não adiantou a mira do E em alvo andando")
+	sim.obstacles.append(Rect2(c.x + 60.0, c.y - 40.0, 20.0, 80.0))
+	for i in range(40):
+		bot.pe = false
+		bot.cd["e"] = 0.0
+		sim.BOT.skills(sim, bot, alvo, 180.0, Vector2.RIGHT)
+		if bot.pe:
+			falha.call("bot Ponteiro gastou o E com parede na frente")
+			break
+	sim.obstacles.pop_back()
+	alvo.vy = 0.0
+	bot.aion_forma = 0
+	bot.ult = 100.0
+	bot.ai_ult_t = 10.0
+	bot.aion_areia = 0
+	for i in range(20):
+		bot.pr = false
+		sim.BOT.skills(sim, bot, alvo, 260.0, Vector2.RIGHT)
+		if bot.pr:
+			falha.call("bot Tecelão ultou em alvo único saudável na borda do alcance")
+			break
+	var segundo = _lutador(sim, "war", 0, alvo.x + 40.0, alvo.y)
+	sim.P = [alvo, segundo, bot]
+	var ultou_agrupado := false
+	for i in range(20):
+		bot.pr = false
+		sim.BOT.skills(sim, bot, alvo, 200.0, Vector2.RIGHT)
+		if bot.pr:
+			ultou_agrupado = true
+	if not ultou_agrupado:
+		falha.call("bot Tecelão não ultou com dois inimigos agrupados")
+	sim.P = [alvo, bot]
 
 	# ---- arma visual: uma espada só, a que já vem na mão do GLB
 	var visual = HV.new()

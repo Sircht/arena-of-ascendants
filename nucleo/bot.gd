@@ -593,43 +593,86 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if d < 140.0 and r < 0.5 and pronto.call("s"):
 			m.ps = true
 	elif c == "aion":
-		# Forma pela distância, com histerese e espera para não oscilar:
-		# Tecelão só vira Ponteiro com o alvo a bot_distancia_ponteiro ou menos,
-		# Ponteiro só volta a Tecelão com o alvo além de bot_distancia_tecelao,
-		# e depois de trocar o bot espera bot_espera_troca além da recarga do C.
+		# Bot do Aion joga as duas formas de verdade, não só troca por distância:
+		# Tecelão controla de longe (Q em linha, Bolha no agrupamento ou em si
+		# quando é diveado, ult mirado de longe), Ponteiro entra para combo
+		# (Q dash cortando, E arremesso com previsão e linha livre para
+		# teleportar, ult de lanças no meio da briga). Areia cheia amplia a
+		# próxima skill, então o bot gasta Q/E/R com muito mais vontade nela.
 		var F: Dictionary = g.sk(m, "f")
+		var areia_cheia: bool = int(m.aion_areia) >= int(g.sk(m, "b").get("areia_max", 5.0))
+		var ra: float = r * (0.35 if areia_cheia else 1.0)
+		var vida: float = m.hp / maxf(1.0, m.maxhp)
+		var alvo_fraco: bool = f.hp < f.maxhp * float(F.get("bot_alvo_fraco", 0.35))
+		# quantos inimigos a ult/Bolha pegariam mirando no alvo (agrupamento)
+		var agrupados := 0
+		for o in g.enemies(m):
+			if o.hp > 0.0 and g.hyp(o.x - f.x, o.y - f.y) <= float(rr.get("raio", 150.0)):
+				agrupados += 1
+		# Forma com histerese e espera para não oscilar, mais leitura de luta:
+		# entra Ponteiro perto, ou de mais longe para finalizar alvo fraco com
+		# o E pronto (teleporte). Sai do Ponteiro longe, ou bem antes se a
+		# vida estiver baixa, porque Ponteiro exposto com pouca vida morre.
 		var espera_ate := float(m.get_meta("aion_bot_troca_ate")) if m.has_meta("aion_bot_troca_ate") else 0.0
-		if pronto.call("f") and g.gtime >= espera_ate and ((d <= float(F.get("bot_distancia_ponteiro", 132.0)) and m.aion_forma == 0) or (d > float(F.get("bot_distancia_tecelao", 216.0)) and m.aion_forma == 1)):
+		var dist_entra := float(F.get("bot_distancia_ponteiro", 132.0))
+		if alvo_fraco and pronto.call("e"):
+			dist_entra = float(e.get("alcance", 240.0)) * 0.9
+		var dist_sai := float(F.get("bot_distancia_tecelao", 216.0))
+		if vida < float(F.get("bot_vida_volta_tecelao", 0.35)):
+			dist_sai = float(F.get("bot_distancia_volta_vida_baixa", 150.0))
+		if pronto.call("f") and g.gtime >= espera_ate and ((d <= dist_entra and m.aion_forma == 0) or (d > dist_sai and m.aion_forma == 1)):
 			m.pf = true
 			m.set_meta("aion_bot_troca_ate", g.gtime + float(F.get("recarga", 5.0)) + float(F.get("bot_espera_troca", 2.5)))
 		if int(m.aion_forma) == 1:
-			# Ponteiro agressivo: Q dash para fechar distância cortando, E
-			# arremesso para teleportar no alvo e R de lanças na área.
-			if d > 60.0 and d < float(q.get("alcance", 144.0)) * 1.05 and r < 0.55 and pronto.call("q"):
+			# Ponteiro: Q dash só se atravessar o alvo (não gasta colado nem
+			# curto demais), mirando onde ele vai estar.
+			if d > 70.0 and d < float(q.get("alcance", 144.0)) * 1.05 and ra < 0.55 and pronto.call("q"):
 				m.pq = true
-				m.ax = f.x
-				m.ay = f.y
-			if d > 70.0 and d < float(e.get("alcance", 240.0)) * 0.95 and r < 0.5 and pronto.call("e"):
+				m.ax = f.x + f.vx * 0.12
+				m.ay = f.y + f.vy * 0.12
+			# E target: arremesso rápido (720) com previsão pela velocidade do
+			# projétil e só com linha livre, parede bloqueia e não teleporta.
+			# Não gasta colado, onde o combo já resolve, salvo finalizar fraco.
+			var vel_e := maxf(200.0, float(e.get("velocidade", 720.0)))
+			if (d > 80.0 or alvo_fraco) and d < float(e.get("alcance", 240.0)) * 0.95 and ra < 0.6 and pronto.call("e") and linha_tiro(g, Vector2(m.x, m.y), Vector2(f.x, f.y)):
 				m.pe = true
-				m.ax = f.x
-				m.ay = f.y
+				m.ax = f.x + f.vx * clampf(d / vel_e, 0.0, 0.4)
+				m.ay = f.y + f.vy * clampf(d / vel_e, 0.0, 0.4)
 		else:
-			# Tecelão: Q em linha no alcance, Bolha no inimigo de longe
-			if d < float(q.get("alcance", 288.0)) * 0.95 and r < 0.3 and pronto.call("q"):
+			# Tecelão: Q em linha com previsão, só com linha livre.
+			if d < float(q.get("alcance", 288.0)) * 0.95 and ra < 0.35 and pronto.call("q") and linha_tiro(g, Vector2(m.x, m.y), Vector2(f.x, f.y)):
 				m.pq = true
-			if d < float(e.get("alcance", 264.0)) + float(e.get("raio", 120.0)) * 0.5 and r < 0.2 and pronto.call("e"):
-				m.pe = true
-				m.ax = f.x
-				m.ay = f.y
-		if ult and d < float(rr.get("alcance", 288.0)) + float(rr.get("raio", 150.0)) * 0.6:
-			m.pr = true
-			m.ax = f.x
-			m.ay = f.y
-		# Passo Anterior só para fugir de verdade: fraco e com o relógio no chão
-		# bem mais longe do inimigo do que ele está agora. Sem isso, não volta
-		# para cima do alvo nem gasta o Shift à toa.
+				m.ax = f.x + f.vx * clampf(d / maxf(200.0, float(q.get("velocidade", 560.0))), 0.0, 0.5)
+				m.ay = f.y + f.vy * clampf(d / maxf(200.0, float(q.get("velocidade", 560.0))), 0.0, 0.5)
+			# Bolha: diveado, põe em si para frear quem entrou. Senão põe no
+			# agrupamento ou no alvo, adiantando para onde ele anda.
+			if pronto.call("e") and ra < 0.3:
+				if d < 110.0:
+					m.pe = true
+					m.ax = m.x
+					m.ay = m.y
+				elif d < float(e.get("alcance", 264.0)) + float(e.get("raio", 120.0)) * 0.5 and (agrupados >= 2 or ra < 0.15):
+					m.pe = true
+					m.ax = f.x + f.vx * 0.35
+					m.ay = f.y + f.vy * 0.35
+		# Ult: vale por agrupamento, alvo fraco ou Areia cheia. Tecelão
+		# canaliza 1 s interrompível, então não ulta colado nem na borda do
+		# alcance. Ponteiro ulta no meio da briga, lanças em volta dele.
+		var ult_vale: bool = agrupados >= 2 or alvo_fraco or areia_cheia or m.ai_ult_t > 20.0
+		if ult and ult_vale:
+			if int(m.aion_forma) == 1:
+				if d < float(rr.get("raio", 120.0)) + 60.0:
+					m.pr = true
+					m.ax = f.x
+					m.ay = f.y
+			elif d > 90.0 and d < float(rr.get("alcance", 288.0)) * 0.92:
+				m.pr = true
+				m.ax = f.x + f.vx * 0.5
+				m.ay = f.y + f.vy * 0.5
+		# Passo Anterior só para fugir de verdade: vida baixa, ou diveado
+		# colado, e com o relógio bem mais longe do inimigo que ele agora.
 		var d_relogio: float = g.hyp(m.aion_marcador_x - f.x, m.aion_marcador_y - f.y)
-		if pronto.call("s") and m.aion_marcador_ativo > 0 and m.hp < m.maxhp * 0.45 and d_relogio > d + 60.0 and r < 0.45:
+		if pronto.call("s") and m.aion_marcador_ativo > 0 and (vida < 0.45 or d < 85.0) and d_relogio > d + 60.0 and r < 0.5:
 			m.ps = true
 	elif c == "dk":
 		# Nyxar: corrente e eclipse têm alcance curto; passo sombrio pula em cima de quem está fraco
