@@ -6,6 +6,7 @@ extends Node
 # 2) Sem arquivo, o som é sintetizado aqui: síntese modal (metal, gelo, sinos), corda dedilhada
 #    (Karplus-Strong, para arco e correntes), ruído filtrado (vento, golpes, terra), sub-grave e reverb.
 
+const MIX := preload("res://nucleo/mixagem.gd")  # ganhos por categoria/som: data/audio.json
 const RATE := 32000
 const SFX_DIR := "res://assets/sfx"
 # sons que tocam em loop (play_loop/stop_loop); o arquivo .ogg ganha loop=true ao carregar
@@ -85,8 +86,8 @@ func _ready() -> void:
 	# limitador no Master: muitos sons juntos não estouram
 	if AudioServer.get_bus_effect_count(0) == 0:
 		var lim := AudioEffectLimiter.new()
-		lim.ceiling_db = -0.5
-		lim.threshold_db = -4.0
+		lim.ceiling_db = MIX.num(["limitador", "teto_db"], -1.0)
+		lim.threshold_db = MIX.num(["limitador", "limiar_db"], -6.0)
 		AudioServer.add_bus_effect(0, lim)
 
 
@@ -199,16 +200,24 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if now - int(last_t.get(kind, -1000)) < 30:
 		return
 	last_t[kind] = now
+	var tocando := 0
+	for q in pool:
+		if q.playing:
+			tocando += 1
+	var bus_kind := bus_for(kind)
+	if tocando >= int(MIX.num(["vozes", "max_simultaneas"], 20.0)) and bus_kind in ["Interface", "Ambiente"]:
+		return   # luta cheia: clique e fundo esperam, impacto e voz têm prioridade
 	var st := stream_for(kind)
 	var p: AudioStreamPlayer = pool[idx]
 	idx = (idx + 1) % pool.size()
 	p.stream = st
 	p.bus = bus_for(kind)
-	p.volume_db = vol + bias + float(VOL.get(kind, 0.0)) - 3.0
+	# mixagem: chamada + distância + VOL embutido + categoria + ajuste fino (JSON), teto -1 dB por voz
+	p.volume_db = minf(vol + bias + float(VOL.get(kind, 0.0)) - 3.0 + MIX.ganho_categoria(p.bus) + MIX.ganho_som(kind), -1.0)
 	p.pitch_scale = pitch * randf_range(0.96, 1.04)
 	p.play()
 	if kind in ["ultcast", "golpe_final"]:
-		duck_until = now + 1200   # música abaixa ~1,2 s (main.gd aplica)
+		duck_until = now + int(MIX.num(["ducking", "segura_s"], 1.2) * 1000.0)   # música abaixa (main.gd aplica)
 
 
 func _resolver_stream(kind: String, valor) -> AudioStream:
@@ -262,7 +271,7 @@ func play_loop(kind: String, vol: float = -10.0) -> void:
 	if not enabled or kind == "" or not has_file(kind):
 		return
 	if loops.has(kind) and loops[kind].playing:
-		loops[kind].volume_db = vol + float(VOL.get(kind, 0.0))
+		loops[kind].volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(bus_for(kind))
 		return
 	var p: AudioStreamPlayer = loops.get(kind, null)
 	if p == null:
@@ -271,7 +280,7 @@ func play_loop(kind: String, vol: float = -10.0) -> void:
 		loops[kind] = p
 	p.stream = stream_for(kind)
 	p.bus = bus_for(kind)
-	p.volume_db = vol + float(VOL.get(kind, 0.0))
+	p.volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(p.bus)
 	p.pitch_scale = 1.0
 	p.play()
 

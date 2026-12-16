@@ -16,7 +16,8 @@ const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd"]   # na ordem d
 const ROTULOS := ["Idioma", "Volume geral", "Música", "Efeitos", "Mouse no WASD", "Som ao passar o mouse", "Tela cheia", "Números de dano", "Tremor da tela", "Zoom da câmera", "Mostrar FPS", "Enviar desempenho", "Teclas e controle"]
 const OPCOES := ["som_hover", "tela_cheia", "numeros_dano", "tremor", "zoom", "mostrar_fps", "compartilhar", "teclas"]
 
-const DEFAULTS := {"volume": 0.8, "musica": 0.6, "efeitos": 1.0, "mouse_no_wasd": 0.5, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+# sliders padrão de volume/música/efeitos da mixagem: data/audio.json
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "mouse_no_wasd": 0.5, "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações

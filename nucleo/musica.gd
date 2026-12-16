@@ -16,12 +16,14 @@ const DIR := "res://assets/musica"
 const FADE := 1.6            # segundos da transição
 const NO_LOOP := ["vitoria", "derrota"]   # jingles: tocam uma vez
 const SFX := preload("res://mundo/sfx.gd")
+const MIX := preload("res://nucleo/mixagem.gd")  # ganhos por faixa e ducking: data/audio.json
 var enabled := true
 var players: Array = []
 var cur := -1                # qual player está tocando
 var track := ""
 var streams := {}
 var duck_t := 0.0            # segundos restantes de ducking (ult/golpe final)
+var duck_db := 0.0           # queda atual do ducking, suavizada (ataque/volta no JSON)
 var jingle: AudioStreamPlayer = null
 var volume_por_faixa := {}
 var arquivo_por_faixa := {}   # faixa -> arquivo em assets/musica (sem extensão)
@@ -108,7 +110,7 @@ func play_jingle(name: String) -> void:
 	if s == null:
 		return
 	jingle.stream = s
-	jingle.volume_db = target_db() + 2.0
+	jingle.volume_db = MIX.ganho_faixa(name)
 	jingle.play()
 	duck(2.0)
 
@@ -124,13 +126,20 @@ func duck(segundos: float = 1.2) -> void:
 
 
 func target_db() -> float:
-	return float(volume_por_faixa.get(track, -6.0)) - (4.0 if duck_t > 0.0 else 0.0)
+	# Login/hub (Suno): volume fino de data/musica_login.json manda (-7/-10 dB).
+	# Demais faixas: ganho da mixagem em data/audio.json. Ducking suave por cima.
+	var base_db := float(volume_por_faixa[track]) if volume_por_faixa.has(track) else MIX.ganho_faixa(track)
+	return base_db + duck_db
 
 
 func _process(delta: float) -> void:
 	if not enabled:
 		return
 	duck_t = maxf(0.0, duck_t - delta)
+	# ducking suave: desce rápido no ult/golpe final, volta devagar, sem tranco
+	var queda: float = MIX.num(["ducking", "queda_db"], -5.0) if duck_t > 0.0 else 0.0
+	var tempo: float = MIX.num(["ducking", "ataque_s"], 0.08) if duck_t > 0.0 else MIX.num(["ducking", "volta_s"], 0.6)
+	duck_db = move_toward(duck_db, queda, absf(MIX.num(["ducking", "queda_db"], -5.0)) * delta / maxf(tempo, 0.01))
 	var step := 60.0 * delta / FADE
 	for i in range(players.size()):
 		var p: AudioStreamPlayer = players[i]

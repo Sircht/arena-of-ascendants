@@ -1,7 +1,75 @@
 {
 	"_leia": "Som por distância (main.gd dist_db, mundo/sfx.gd). pontos_m = [distância em metros do som até o seu herói, volume em dB]; entre os pontos o volume cai em linha reta. Depois de corte_m o som nem toca (não gasta voz). Vale em todos os modos, inclusive 1x1. Golpes (combate), habilidades (Q/E/R/shift), áreas, projéteis, poções e buffs passam por aqui; sons de interface e anúncios de rodada não.",
 	"distancia": {
-		"pontos_m": [[3.0, 0.0], [8.0, -6.0], [13.0, -14.0], [20.0, -24.0]],
+		"pontos_m": [
+			[
+				3.0,
+				0.0
+			],
+			[
+				8.0,
+				-6.0
+			],
+			[
+				13.0,
+				-14.0
+			],
+			[
+				20.0,
+				-24.0
+			]
+		],
 		"corte_m": 26.0
+	},
+	"mixagem": {
+		"_leia": "Mixagem completa (15/12/2026). musica_db: ganho por faixa/contexto. categorias_db: ganho por bus de efeito. sons_db: ajuste fino por som, por cima do VOL de mundo/sfx.gd. ducking: música abaixa em ult/golpe final/jingle, ataque e volta suaves. limitador: teto no Master, muitos sons juntos não estouram. Sliders do ESC (geral/música/efeitos) multiplicam por cima de tudo isto. tema_principal e tema_calmo aqui sao referencia antiga: quem manda no login/hub e data/musica_login.json (-7/-10 dB, Suno).",
+		"musica_db": {
+			"padrao": -6.0,
+			"tema_principal": -2.0,
+			"tema_calmo": -3.5,
+			"selecao": -3.0,
+			"combate": -5.0,
+			"combate_final": -3.5,
+			"cidade": -5.0,
+			"mercado": -5.0,
+			"vitoria": -3.0,
+			"derrota": -3.0
+		},
+		"categorias_db": {
+			"Efeitos": 0.0,
+			"Interface": -3.0,
+			"Ambiente": 6.0,
+			"Vozes": 1.0
+		},
+		"sons_db": {
+			"hover": 0.0,
+			"click": -2.0,
+			"chat": -2.0,
+			"heart": 0.0,
+			"ultcast": 1.0,
+			"golpe_final": 1.0,
+			"kill": 1.0,
+			"fight": 0.0,
+			"meteoro": -2.0
+		},
+		"ducking": {
+			"queda_db": -5.0,
+			"ataque_s": 0.08,
+			"volta_s": 0.6,
+			"segura_s": 1.2
+		},
+		"limitador": {
+			"teto_db": -1.0,
+			"limiar_db": -6.0
+		},
+		"vozes": {
+			"max_simultaneas": 20,
+			"reserva_prioridade": 6
+		},
+		"sliders_padrao": {
+			"volume": 0.85,
+			"musica": 0.7,
+			"efeitos": 0.9
+		}
 	}
 }

@@ -50,5 +50,15 @@ static func rodar(sim) -> Array:
 	sfx.bias = 0.0
 	sim.remove_child(sfx)
 	sfx.free()
+	# mixagem (data/audio.json): login manda, partida abaixa, UI não compete, teto existe
+	var MIX := load("res://nucleo/mixagem.gd")
+	if not (MIX.ganho_faixa("tema_principal") > MIX.ganho_faixa("combate")):
+		falha.call("música de partida não abaixa frente ao login")
+	if not (MIX.ganho_categoria("Interface") < MIX.ganho_categoria("Efeitos")):
+		falha.call("UI compete com impacto na mixagem")
+	if MIX.num(["ducking", "queda_db"], 0.0) > -3.0:
+		falha.call("ducking fraco demais para ult/golpe final")
+	if MIX.num(["limitador", "teto_db"], 0.0) > -0.5:
+		falha.call("limitador sem teto: som junto estoura")
 	print("   audio: curva 0/-6/-14/-24 dB em 3/8/13/20 m, mudo a partir de 26 m, ok = %s" % problemas.is_empty())
 	return problemas
