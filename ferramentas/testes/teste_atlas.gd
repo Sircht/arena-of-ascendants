@@ -287,6 +287,8 @@ static func rodar(sim) -> Array:
 	var ae: Dictionary = bal["atlas"]["skills"]["e"]
 	if str(ae.get("indicador", "")) != "muro" or int(ae.get("blocos", 0)) != 4 or float(ae.get("espacamento", 0.0)) != 45.0 or float(ae.get("raio_bloco", 0.0)) != 26.0:
 		falha.call("E precisa projetar muro com 4 circulos, espacamento 45 e raio 26")
+	if float(ae.get("dano", 0.0)) <= 0.0 or float(ae.get("atordoa", 0.0)) <= 0.0:
+		falha.call("E precisa de dano e atordoa do knockup da parede no balance")
 	var aq: Dictionary = bal["atlas"]["skills"]["q"]
 	var ar: Dictionary = bal["atlas"]["skills"]["r"]
 	if str(aq.get("indicador", "")) != "em_volta":

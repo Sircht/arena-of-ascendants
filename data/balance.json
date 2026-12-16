@@ -1019,7 +1019,10 @@
       "e": {
         "nome": "Pilares do Firmamento",
         "indicador": "muro",
-        "desc": "Ele bate as palmas e a parede de pedra cinza emerge do chão: quatro pilares em arco barram passagem e tiro por 6 s e têm vida própria, dá para derrubar.",
+        "tipo_dano": "fisico",
+        "escala_forca": 0.25,
+        "escala_magia": 0,
+        "desc": "Ele bate as palmas e a parede de pedra cinza emerge do chão: quatro pilares em arco barram passagem e tiro por 6 s e têm vida própria, dá para derrubar. Pilar que surge onde um inimigo está joga ele para cima, com dano e atordoamento.",
         "recarga": 12.0,
         "alcance": 240.0,
         "blocos": 4.0,
@@ -1028,7 +1031,11 @@
         "raio_bloco": 26.0,
         "espacamento": 45.0,
         "palma_atraso": 0.32,
-        "emergir_intervalo": 0.07
+        "emergir_intervalo": 0.07,
+        "dano": 70.0,
+        "atordoa": 0.7,
+        "empurrao": 260.0,
+        "knockup_raio_extra": 14.0
       },
       "r": {
         "nome": "Queda do Firmamento",

@@ -122,6 +122,8 @@ static func e_pilares(g, m) -> void:
 	var n: int = int(S.get("blocos", 3))
 	var espaco: float = S.get("espacamento", 52.0)
 	var intervalo: float = S.get("emergir_intervalo", 0.07)
+	# knockup uma vez por inimigo por conjuracao, mesmo com pilares vizinhos
+	var atingidos: Array = []
 	# ordem de emergencia: centro primeiro, depois os lados
 	var ordem: Array = []
 	for i in range(n):
@@ -140,6 +142,22 @@ static func e_pilares(g, m) -> void:
 					"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
 					"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
 					"atlas_pilar": true, "dono_time": m.team})
+				# pilar surgindo onde alguem esta: joga para cima (jump),
+				# dano e atordoamento dos numeros do balance (atlas.e)
+				for foe in gg.enemies(m):
+					if foe.hp <= 0.0 or foe in atingidos:
+						continue
+					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0):
+						continue
+					atingidos.append(foe)
+					var sobe: float = S.get("atordoa", 0.7)
+					foe.jump = sobe
+					foe.jump_len = sobe
+					gg.dmg(foe, S.get("dano", 70.0), m, {"stun": sobe,
+						"kb": S.get("empurrao", 260.0),
+						"ka": atan2(foe.y - wy, foe.x - wx), "src": "e", "snd": "brom_terremoto"})
+					gg.fx.ring(foe.x, foe.y + 12.0, 44.0, CIANO, 0.45, 6.0)
+					gg.fx.burst(foe.x, foe.y, COL, 16, 240.0, 0.5, 4.0, -380.0)
 				gg.fx.ring(wx, wy + 12.0, 38.0, COL, 0.45, 6.0)
 				gg.fx.burst(wx, wy, COL, 14, 190.0, 0.5, 3.5, -260.0)
 				gg.sfx.play("wall", -4.0, 0.7)})
