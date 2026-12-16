@@ -21,7 +21,7 @@ static func act(g, m) -> void:
 # ---- Botão esquerdo: duas marteladas (a segunda é pesada e atordoa rapidinho).
 # Transformado: as marteladas viram ondas de choque maiores.
 static func basic(g, m) -> void:
-	g.fx.atlas_skill("brom_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
+	# limpeza VFX: sem atlas no chao duplicando a martelada, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -44,14 +44,11 @@ static func basic(g, m) -> void:
 		"dmg": S.get("dano_final", 130.0) if last else S.get("dano", 80.0),
 		"stun": S.get("atordoa_final", 0.3) if last else 0.0,
 		"kb": S.get("empurrao_final", 320.0) if last else S.get("empurrao", 90.0), "col": RAGE if rage else COL,
-		"fx": "quake" if (last or rage) else "slash", "snd": "brom_martelo_forte" if last else "brom_martelo",
-		"vfx": {"nm": "impacto_fogo", "w": r * (2.2 if rage else 1.8), "anchor": "b", "oy": 16.0, "fps": 14.0}
-			if (last or rage) else {"nm": "slash_branco", "w": r * 1.5, "fps": 20.0, "oy": -10.0}})
+		"fx": "quake" if (last or rage) else "slash", "snd": "brom_martelo_forte" if last else "brom_martelo"})
 	var adv: float = S.get("avanco", 260.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
 	g.sfx.play("brom_martelo_forte" if last else "brom_martelo", 0.0, 0.8 if last else 0.9)
-	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, RAGE if rage else COL, 0.24 if last else 0.18)
 	g.fx.vfx3d("martelada_brom", m.x, m.y, m.f, r, RAGE if rage else COL, 0.14 if last else 0.1, last or rage)
 
 

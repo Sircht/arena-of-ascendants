@@ -1,0 +1,116 @@
+{
+  "_leia": "Slash de espada estilo trail de 2 pontos (videos RXmW8aVcR-U e dCH6c30oBcQ): fita entre base e ponta da lamina, cabeca brilhante varre o arco, cauda apaga atras. Edite cor, arco, raios, alturas e vida por heroi sem tocar em codigo.",
+  "segmentos": 28,
+  "herois": {
+    "aion": {
+      "cor": [
+        1.0,
+        0.76,
+        0.22
+      ],
+      "nucleo": [
+        0.75,
+        0.97,
+        1.0
+      ],
+      "arco_graus": 155,
+      "raio_interno_m": 0.5,
+      "raio_externo_m": 2.15,
+      "altura_inicio_m": 1.6,
+      "altura_fim_m": 0.7,
+      "vida_s": 0.22,
+      "varredura": 0.36,
+      "cauda": 3.4,
+      "intensidade": 1.35
+    },
+    "valeron": {
+      "cor": [
+        1.0,
+        0.34,
+        0.08
+      ],
+      "nucleo": [
+        1.0,
+        0.92,
+        0.75
+      ],
+      "arco_graus": 142,
+      "raio_interno_m": 0.6,
+      "raio_externo_m": 2.65,
+      "altura_inicio_m": 1.7,
+      "altura_fim_m": 0.75,
+      "vida_s": 0.28,
+      "varredura": 0.4,
+      "cauda": 2.8,
+      "intensidade": 1.3
+    },
+    "vesper": {
+      "cor": [
+        0.25,
+        0.9,
+        1.0
+      ],
+      "nucleo": [
+        0.92,
+        1.0,
+        1.0
+      ],
+      "arco_graus": 168,
+      "raio_interno_m": 0.42,
+      "raio_externo_m": 2.0,
+      "altura_inicio_m": 1.45,
+      "altura_fim_m": 0.8,
+      "vida_s": 0.18,
+      "varredura": 0.34,
+      "cauda": 3.8,
+      "intensidade": 1.4
+    },
+    "vesper_giro": {
+      "cor": [
+        0.25,
+        0.9,
+        1.0
+      ],
+      "nucleo": [
+        0.92,
+        1.0,
+        1.0
+      ],
+      "arco_graus": 330,
+      "raio_interno_m": 0.5,
+      "raio_externo_m": 2.2,
+      "altura_inicio_m": 1.05,
+      "altura_fim_m": 1.05,
+      "vida_s": 0.26,
+      "varredura": 0.55,
+      "cauda": 2.2,
+      "intensidade": 1.35
+    },
+    "brom": {
+      "cor": [
+        1.0,
+        0.46,
+        0.1
+      ],
+      "nucleo": [
+        1.0,
+        0.85,
+        0.55
+      ],
+      "arco_graus": 128,
+      "raio_interno_m": 0.7,
+      "raio_externo_m": 2.95,
+      "altura_inicio_m": 2.0,
+      "altura_fim_m": 0.45,
+      "vida_s": 0.36,
+      "varredura": 0.46,
+      "cauda": 2.4,
+      "intensidade": 1.25
+    }
+  },
+  "grande": {
+    "raio_extra": 1.18,
+    "vida_extra": 1.25,
+    "intensidade_extra": 1.15
+  }
+}

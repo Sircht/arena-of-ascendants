@@ -1572,6 +1572,9 @@ func _drenar_vfx_piloto() -> void:
 		var pos := _mundo(float(e["x"]), float(e["y"]))
 		var raio_m := float(e.get("raio_px", 72.0)) / PPM
 		match str(e["tipo"]):
+			"slash_espada":
+				var partes := str(e.get("nome", "valeron:0")).split(":")
+				_vfx_piloto.slash_espada(pos, float(e["angulo"]), partes[0], bool(e.get("grande", false)), int(partes[1]) if partes.size() > 1 else 0)
 			"slash_valeron":
 				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
 			"martelada_brom":

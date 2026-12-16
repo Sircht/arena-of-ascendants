@@ -29,7 +29,7 @@ static func basic_shard(g, m) -> void:
 	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0), "vfx_hit": {"nm": "explosao_gelo", "w": 70.0, "anchor": "b", "oy": 10.0, "fps": 18.0}}, "b")
 	g.sfx.play("mag_estilhaco")
 	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
-	g.fx.anim("rajada_gelo", m.x + cos(m.f) * 46.0, m.y - 14.0 + sin(m.f) * 30.0, 90.0, {"rot": m.f, "fps": 24.0})
+	# limpeza VFX: sem rajada parada duplicando o estilhaco, o projetil e o visual
 
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)

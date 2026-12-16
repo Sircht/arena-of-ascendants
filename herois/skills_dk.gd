@@ -39,8 +39,7 @@ static func basic_orbs(g, m) -> void:
 # ---- Q: Corrente de Almas (projétil rápido: puxa o alvo até você e o atordoa)
 static func q_chain(g, m) -> void:
 	var S: Dictionary = g.sk(m, "q")
-	var alcance_q: float = S.get("alcance", 270.0)
-	g.fx.atlas_entre("dk_q", m.x, m.y, m.x + cos(m.f) * alcance_q, m.y + sin(m.f) * alcance_q, m.f, m)  # atlas no meio da corrente
+	# limpeza VFX: corrente e so o projetil, sem atlas/anim/sprite parados duplicando
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.35
 	m.lmv = 0.3
@@ -48,8 +47,6 @@ static func q_chain(g, m) -> void:
 	g.shoot(m, S, m.f, {"pull": true, "kb": S.get("forca_puxao", 1100.0), "col": COL,
 		"tex": "beam", "tsize": 74.0, "hitsnd": "dk_corrente_puxa"}, "q")
 	g.sfx.play("dk_corrente")
-	g.fx.anim("correntes", m.x + cos(m.f) * 70.0, m.y - 14.0 + sin(m.f) * 46.0, 120.0, {"rot": m.f - PI * 0.25, "fps": 16.0})
-	g.fx.sprite("chain", m.x + cos(m.f) * 62.0, m.y - 8.0 + sin(m.f) * 62.0, 130.0, 0.28, m.f - 0.35)
 	g.fx.add_shake(2.5)
 
 

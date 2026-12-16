@@ -22,7 +22,7 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: combo de 3 golpes (o último é o mais forte)
 static func basic_combo(g, m) -> void:
-	g.fx.atlas_skill("war_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
+	# limpeza VFX: sem atlas no chao duplicando o slash, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -43,13 +43,8 @@ static func basic_combo(g, m) -> void:
 		"fx": "slash", "snd": "heavy" if last else "hit"})
 	# sem avanço no básico: golpe no lugar, mobilidade fica no Shift e na ult
 	g.sfx.play("war_corte_forte" if last else "war_corte", 0.0, 0.9 if last else 1.0 + c * 0.06)
-	# efeito animado (arte de terceiros, placeholder); se não existir, usa o corte desenhado
-	var fl: bool = cos(m.f) < 0.0
-	var ok: bool = g.fx.anim("corte_impacto" if last else "slash_branco", m.x + cos(m.f) * r * 0.55, m.y + sin(m.f) * r * 0.35 + (14.0 if last else -10.0),
-		r * (2.0 if last else 1.5), {"flip": fl, "anchor": "b" if last else "c", "fps": 20.0, "delay": 0.04,
-		"rot": 0.0 if last else (atan2(sin(m.f), absf(cos(m.f))) * 0.5 * (-1.0 if fl else 1.0))})
+	# um slash so: fita 3D entre base e ponta da lamina (data/slash_espada.json)
 	g.fx.vfx3d("slash_valeron", m.x, m.y, m.f, r, COL, 0.04, last)
-	g.fx.slash(m.x + cos(m.f) * 22.0, m.y - 8.0, m.f, r * 0.8, arc, COL, (0.22 if last else 0.16) * (0.6 if ok else 1.0))
 
 
 # ---- Q: Golpe Sísmico (cone com delay, atordoa, super armor)

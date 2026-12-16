@@ -243,7 +243,7 @@ static func basico(g, m) -> void:
 	g.sfx.play("swing", -2.0, 1.05 + 0.08 * float(mini(acertos, 4)))
 	_agendar(g, m, 0.07, func(gg, _a):
 		var forma := {"k": "f", "x": m.x, "y": m.y, "a": m.f, "r": float(S.get("raio", 48.0)), "arc": deg_to_rad(float(S.get("arco", 130.0)))}
-		gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 10.0, m.f, float(S.get("raio", 48.0)) * (0.9 + 0.06 * float(mini(acertos, 4))), deg_to_rad(float(S.get("arco", 130.0))), COL, 0.16)
+		gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, float(S.get("raio", 48.0)), COL, 0.0, acertos >= 3, "aion:%d" % (acertos % 2))
 		var acertou := false
 		for t in gg.enemies(m):
 			if not gg.in_shape(forma, t.x, t.y):

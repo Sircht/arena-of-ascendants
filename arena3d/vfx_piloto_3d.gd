@@ -4,10 +4,14 @@ extends Node3D
 # Leitura BAPBAP: forma grande, cor saturada, núcleo quase branco, vida curta.
 
 const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
+const SHADER_SLASH := preload("res://shaders/slash_espada.gdshader")
+const CFG_SLASH := "res://data/slash_espada.json"  # slash de espada: numeros por heroi, sem codigo
+var _cfg_slash := {}
 const DIR := "res://assets/vfx/unreal_licenciado/"
 const DIR_ATLAS := "res://assets/vfx/atlas_codex/"
 const DIR_FLIP := "res://assets/vfx/niagara_p0/"
-# Lote de 28 texturas VFX (fonte do Unreal, 14/12). Entram POR CIMA das camadas de antes, só nos
+# Lote de 28 texturas VFX (fonte do Unreal, 14/12). Limpeza 16/12: camada extra so onde
+# nao duplica a arte principal, slash/projetil/onda/explosao ficam com uma forma so. So nos
 # efeitos genéricos (corte, onda, impacto, fumaça, anel, rastro); o atlas Codex das 30 skills não muda.
 # Desligar: UE_FONTE_LIGADO = false.
 const DIR_UE := "res://assets/vfx/ue_fonte/"
@@ -221,19 +225,82 @@ func _ue_flip(nome: String, pos: Vector3, tamanho: Vector2, cor: Color, vida: fl
 	mi.rotation_degrees = rot
 
 
-# Valeron: slash nasce na frente da lâmina e varre o arco, trilha atrás.
+
+# Slash de espada (trail de 2 pontos dos videos RXmW8aVcR-U e dCH6c30oBcQ):
+# fita de verdade entre a base e a ponta da lamina varrendo o arco do golpe,
+# nao quad parado com textura. Cabeca brilhante cruza o arco na fracao
+# "varredura" da vida e a cauda apaga atras, igual ao tutorial. Lado 0 varre
+# de um lado, lado 1 espelha (combo alterna). Numeros em data/slash_espada.json.
+func slash_espada(pos: Vector3, angulo: float, heroi: String, grande: bool, lado: int) -> void:
+	if _cfg_slash.is_empty():
+		var f := FileAccess.open(CFG_SLASH, FileAccess.READ)
+		if f != null:
+			_cfg_slash = JSON.parse_string(f.get_as_text())
+	var cfg: Dictionary = (_cfg_slash.get("herois", {}) as Dictionary).get(heroi, {})
+	if cfg.is_empty():
+		return
+	var g: Dictionary = _cfg_slash.get("grande", {})
+	var arco := deg_to_rad(float(cfg.get("arco_graus", 140.0)))
+	var r_in := float(cfg.get("raio_interno_m", 0.55))
+	var r_out := float(cfg.get("raio_externo_m", 2.4)) * (float(g.get("raio_extra", 1.18)) if grande else 1.0)
+	var h0 := float(cfg.get("altura_inicio_m", 1.6))
+	var h1 := float(cfg.get("altura_fim_m", 0.7))
+	if lado % 2 == 1:
+		var tmp := h0
+		h0 = h1
+		h1 = tmp
+	var sinal := 1.0 if lado % 2 == 0 else -1.0
+	var seg := int(_cfg_slash.get("segmentos", 28))
+	var verts := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var idx := PackedInt32Array()
+	for i in range(seg + 1):
+		var t := float(i) / float(seg)
+		var a := sinal * arco * (t - 0.5)
+		# ponta acelera no meio do golpe: raio externo abre um pouco no centro do arco
+		var abre := 1.0 + 0.07 * sin(t * PI)
+		var dir := Vector3(cos(a), 0, sin(a))
+		var h := lerpf(h0, h1, t * t * (3.0 - 2.0 * t))
+		verts.append(dir * r_in + Vector3(0, h - 0.18, 0))
+		verts.append(dir * r_out * abre + Vector3(0, h, 0))
+		uvs.append(Vector2(t, 0.0))
+		uvs.append(Vector2(t, 1.0))
+		if i < seg:
+			var b := i * 2
+			idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var malha := ArrayMesh.new()
+	malha.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var mi := MeshInstance3D.new()
+	mi.mesh = malha
+	var mat := ShaderMaterial.new()
+	mat.shader = SHADER_SLASH
+	var c: Array = cfg.get("cor", [1.0, 0.55, 0.15])
+	var n: Array = cfg.get("nucleo", [1.0, 0.95, 0.85])
+	mat.set_shader_parameter("cor", Color(float(c[0]), float(c[1]), float(c[2]), 0.96))
+	mat.set_shader_parameter("nucleo", Color(float(n[0]), float(n[1]), float(n[2]), 1.0))
+	mat.set_shader_parameter("varredura", float(cfg.get("varredura", 0.4)))
+	mat.set_shader_parameter("cauda", float(cfg.get("cauda", 3.0)))
+	mat.set_shader_parameter("intensidade", float(cfg.get("intensidade", 1.3)) * (float(g.get("intensidade_extra", 1.15)) if grande else 1.0))
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.rotation.y = -angulo
+	add_child(mi)
+	var vida := float(cfg.get("vida_s", 0.25)) * (float(g.get("vida_extra", 1.25)) if grande else 1.0)
+	_efeitos.append({"no": mi, "mat": mat, "t": 0.0, "vida": vida, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
+	# faiscas na ponta no fim da varredura, onde a lamina termina o arco
+	var fim := pos + Vector3(cos(angulo + sinal * arco * 0.5), 0, sin(angulo + sinal * arco * 0.5)) * r_out * 0.92 + Vector3(0, h1, 0)
+	_particulas(fim, Color(float(c[0]), float(c[1]), float(c[2])), 10 if grande else 7, 3.4, 0.3, 0.85)
+
+# Valeron: slash de espada em fita (trail de 2 pontos), sem quad parado.
 func slash_valeron(pos: Vector3, angulo: float, grande: bool) -> void:
 	var dir := Vector3(cos(angulo), 0, sin(angulo))
-	var cor := Color(1.0, 0.32, 0.08, 0.96)
-	var tam := Vector2(5.4, 3.0) if grande else Vector2(4.4, 2.4)
-	var mi := _quad("valeron_slash", tam, cor, 0.34 if grande else 0.27, Vector2.ONE, 1.0, true)
-	mi.position = pos + dir * 1.15 + Vector3(0, 1.15, 0)
-	mi.rotation_degrees = Vector3(-75.0, -rad_to_deg(angulo), -18.0)   # plano do slash de frente para a câmera de 75 graus
-	var trilha := _quad("valeron_trilha", tam * Vector2(1.05, 0.62), Color(1.0, 0.62, 0.12, 0.72), 0.42, Vector2.ONE, 1.0, true)
-	trilha.position = pos + dir * 0.95 + Vector3(0, 1.02, 0)
-	trilha.rotation = mi.rotation + Vector3(0, 0, deg_to_rad(9.0))
-	_flip("flipbook_energia", pos + dir * 1.5 + Vector3(0, 1.1, 0), tam * 0.9, Color(1.0, 0.5, 0.12, 0.85), 0.4, Vector3(-75.0, -rad_to_deg(angulo), 0.0))
-	_ue_flip("FB_VFX_Corte_Arco", pos + dir * 1.25 + Vector3(0, 1.12, 0), tam * 0.85, Color(1.0, 0.6, 0.2, 0.8), 0.3, Vector3(-75.0, -rad_to_deg(angulo), 0.0))
+	slash_espada(pos, angulo, "valeron", grande, 1 if grande else 0)
 	_particulas(pos + dir * 1.7 + Vector3(0, 0.9, 0), Color(1, 0.55, 0.15), 18 if grande else 12, 4.2, 0.38, 1.0)
 
 
@@ -245,8 +312,6 @@ func shockwave_brom(pos: Vector3, raio_m: float) -> void:
 	onda.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
 	_efeitos[-1]["escala0"] = Vector3(0.35, 0.35, 0.35)
 	_efeitos[-1]["escala1"] = Vector3.ONE
-	_flip("flipbook_onda", pos + Vector3(0, 0.12, 0), Vector2(d, d), Color(1.0, 0.55, 0.15, 0.8), 0.55, Vector3(-90, 0, 0))
-	_ue_flip("FB_VFX_Onda_Choque_Chao", pos + Vector3(0, 0.14, 0), Vector2(d, d) * 1.1, Color(1.0, 0.66, 0.25, 0.7), 0.5, Vector3(-90, 0, 0))
 	var rachadura := _quad("brom_rachadura", Vector2(d * 0.92, d * 0.92), Color(0.85, 0.28, 0.04, 0.82), 1.15)
 	rachadura.position = pos + Vector3(0, 0.055, 0)
 	rachadura.rotation_degrees = Vector3(-90, 0, randf() * 360.0)
@@ -256,14 +321,7 @@ func shockwave_brom(pos: Vector3, raio_m: float) -> void:
 # Brom básico: arco pesado do martelo. Segundo golpe e Colosso racham o chão.
 func martelada_brom(pos: Vector3, angulo: float, grande: bool) -> void:
 	var dir := Vector3(cos(angulo), 0, sin(angulo))
-	var cor := Color(1.0, 0.22, 0.06, 0.96) if grande else Color(1.0, 0.48, 0.1, 0.92)
-	var tam := Vector2(5.8, 3.4) if grande else Vector2(4.7, 2.7)
-	var arco := _quad("valeron_slash", tam, cor, 0.36 if grande else 0.28, Vector2.ONE, 1.0, true)
-	arco.position = pos + dir * 1.35 + Vector3(0, 1.05, 0)
-	arco.rotation_degrees = Vector3(-73.0, -rad_to_deg(angulo), 24.0)
-	var trilha := _quad("valeron_trilha", tam * Vector2(1.02, 0.58), Color(1.0, 0.66, 0.14, 0.7), 0.44, Vector2.ONE, 1.0, true)
-	trilha.position = pos + dir * 1.15 + Vector3(0, 0.92, 0)
-	trilha.rotation = arco.rotation + Vector3(0, 0, deg_to_rad(-10.0))
+	slash_espada(pos, angulo, "brom", grande, 0)
 	if grande:
 		shockwave_brom(pos + dir * 1.55, 3.4)
 	_particulas(pos + dir * 1.9 + Vector3(0, 0.65, 0), Color(1, 0.52, 0.14), 26 if grande else 15, 5.0, 0.48, 1.2)
@@ -280,7 +338,6 @@ func rugido_brom(pos: Vector3, raio_m: float) -> void:
 	var aura := _quad("valeron_trilha", Vector2(3.4, 4.6), Color(1.0, 0.34, 0.08, 0.58), 0.72, Vector2.ONE, 1.0, true)
 	aura.position = pos + Vector3(0, 1.55, 0)
 	aura.rotation_degrees = Vector3(-50, 0, -90)
-	_ue_flip("T_VFX_Mascara_Anel", pos + Vector3(0, 0.13, 0), Vector2(d, d), Color(1.0, 0.7, 0.3, 0.65), 0.6, Vector3(-90, 0, 0), Vector2.ONE, 1.0)
 	_particulas(pos + Vector3(0, 0.8, 0), Color(1, 0.72, 0.24), 34, 4.4, 0.72, 1.25)
 
 
@@ -301,7 +358,6 @@ func avalanche_brom(pos: Vector3, angulo: float) -> void:
 		var rastro := _quad("valeron_trilha", Vector2(3.8 - i * 0.55, 1.55), Color(1.0, 0.42, 0.08, 0.66 - i * 0.14), 0.42 + i * 0.08, Vector2.ONE, 1.0, true)
 		rastro.position = pos - dir * (0.55 + i * 0.72) + Vector3(0, 0.62, 0)
 		rastro.rotation_degrees = Vector3(-62.0, -rad_to_deg(angulo), 0.0)
-	_ue_flip("T_VFX_Faixa_Rastro", pos - dir * 1.2 + Vector3(0, 0.5, 0), Vector2(4.2, 1.0), Color(1.0, 0.5, 0.15, 0.6), 0.45, Vector3(-62.0, -rad_to_deg(angulo), 0.0), Vector2.ONE, 1.0)
 	_particulas(pos + Vector3(0, 0.55, 0), Color(1, 0.58, 0.16), 24, 4.8, 0.5, 1.15)
 
 
@@ -314,10 +370,6 @@ func explosao(pos: Vector3, cor: Color, raio_m: float) -> void:
 	mi.rotation_degrees = Vector3(-50, 0, 0)
 	_efeitos[-1]["escala0"] = Vector3(0.72, 0.72, 0.72)
 	_efeitos[-1]["escala1"] = Vector3(1.12, 1.12, 1.12)
-	_flip("flipbook_explosao", pos + Vector3(0, d * 0.3, 0), Vector2(d, d), Color(cor, 0.9), 0.7, Vector3(-50, 0, 0))
-	_ue_flip("FB_VFX_Impacto_Estouro", pos + Vector3(0, d * 0.3, 0), Vector2(d, d) * 0.8, Color(cor.lightened(0.3), 0.85), 0.4, Vector3(-50, 0, 0))
-	_ue("FB_VFX_Fumaca_Puff", pos + Vector3(0, d * 0.22, 0), Vector2(d, d) * 0.9, Color(0.55, 0.5, 0.48, 0.45), 0.9, Vector3(-50, 0, 0), Vector2(4, 2), 8.0, "T_VFX_Ruido_Perlin_Tile", 0.7)
-	_ue("T_VFX_Mascara_Brilho_Radial", pos + Vector3(0, d * 0.3, 0), Vector2(d, d) * 0.6, Color(cor.lightened(0.5), 0.9), 0.18, Vector3(-50, 0, 0))
 	_particulas(pos + Vector3(0, 0.7, 0), cor.lightened(0.25), 36, 6.0, 0.65, 1.35)
 
 

@@ -124,7 +124,7 @@ static func agendar(g, m, delay: float, cb: Callable) -> void:
 
 # ---- Botão esquerdo: Corte Duplo Rápido (2 cortes e um giro)
 static func basico(g, m) -> void:
-	g.fx.atlas_skill("ves_b", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
+	# limpeza VFX: sem atlas no chao duplicando o corte, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -141,17 +141,15 @@ static func basico(g, m) -> void:
 		agendar(g, m, 0.1, func(gg, _a):
 			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 120.0), "b", S.get("empurrao_final", 220.0))
 			gg.fx.ring(m.x, m.y + 8.0, S.get("raio_final", 62.0) * 0.9, COL, 0.25, 4.0)
-			gg.fx.slash(m.x, m.y - 8.0, m.f, S.get("raio_final", 62.0) * 0.8, TAU * 0.9, COL, 0.2))
+			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, S.get("raio_final", 62.0), COL, 0.0, true, "vesper_giro:0"))
 	else:
 		agendar(g, m, 0.06, func(gg, _a):
 			golpe_area(gg, m, m.x, m.y, S.get("raio", 58.0), S.get("arco", 120.0), S.get("dano", 80.0), "b", S.get("empurrao", 60.0))
-			gg.fx.slash(m.x + cos(m.f) * 20.0, m.y - 8.0, m.f, S.get("raio", 58.0) * 0.8, deg_to_rad(S.get("arco", 120.0)), COL, 0.16)
-			gg.fx.anim("slash_branco", m.x + cos(m.f) * 30.0, m.y + sin(m.f) * 20.0 - 10.0, 70.0, {"flip": cos(m.f) < 0.0, "fps": 22.0}))
+			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, S.get("raio", 58.0), COL, 0.0, false, "vesper:%d" % c))
 
 
 # ---- Q: Corte em X (2 cortes; no marcado o 2º dobra e deixa lento)
 static func q_corte_x(g, m) -> void:
-	g.fx.atlas_skill("ves_q", m.x, m.y, m.f, m)  # atlas na arma (arte deslocada para a frente)
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 6.0)
 	m.lock = 0.36
@@ -160,10 +158,8 @@ static func q_corte_x(g, m) -> void:
 	for i in range(2):
 		var segundo := i == 1
 		agendar(g, m, 0.06 if not segundo else 0.2, func(gg, _a):
-			var cx: float = m.x + cos(m.f) * 26.0
-			var cy: float = m.y + sin(m.f) * 18.0
 			gg.sfx.play("ves_corte_x", 0.0, 0.85 if segundo else 1.0)
-			gg.fx.slash(cx, cy - 10.0, m.f + (0.6 if segundo else -0.6), S.get("raio", 72.0) * 0.7, 1.6, ROXO if segundo else COL, 0.2)
+			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f + (0.6 if segundo else -0.6), S.get("raio", 72.0), ROXO if segundo else COL, 0.0, segundo, "vesper:%d" % i)
 			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0,
 				func(t, v):
 					if segundo and t == marcado(gg, m):

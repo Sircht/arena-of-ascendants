@@ -80,5 +80,29 @@ static func rodar(sim) -> Array:
 	var fonte_shader := FileAccess.get_file_as_string("res://shaders/vfx_mascara_idade.gdshader")
 	if fonte_shader.contains("max(tex.a, lum)"):
 		problemas.append("VFX piloto: shader voltou ao max(alfa, brilho), quadradão branco")
+	# slash de espada (trail de 2 pontos): pedido por heroi, shader e numeros modulares
+	sim.fx.vfx3d_fila.clear()
+	for nome_heroi in ["aion:0", "aion:1", "valeron:0", "vesper:1", "vesper_giro:0", "brom:0"]:
+		sim.fx.vfx3d("slash_espada", 100.0, 120.0, 0.5, 72.0, Color.WHITE, 0.0, false, nome_heroi)
+	if sim.fx.vfx3d_fila.size() != 6:
+		problemas.append("Slash espada: fila devia ter 6 pedidos")
+	if not ResourceLoader.exists("res://shaders/slash_espada.gdshader"):
+		problemas.append("Slash espada: falta shader")
+	var cfg_slash = JSON.parse_string(FileAccess.get_file_as_string("res://data/slash_espada.json"))
+	if cfg_slash == null or not (cfg_slash.get("herois", {}) as Dictionary).has("aion"):
+		problemas.append("Slash espada: data/slash_espada.json sem herois")
+	# limpeza VFX: basico melee sem atlas/anim/arco duplicando a fita, projetil sem arte parada
+	var proibidos := {
+		"res://herois/skills_war.gd": ["atlas_skill(\"war_b\"", "slash_branco"],
+		"res://herois/skills_brom.gd": ["atlas_skill(\"brom_b\"", "slash_branco"],
+		"res://herois/skills_ves.gd": ["atlas_skill(\"ves_b\"", "atlas_skill(\"ves_q\"", "slash_branco"],
+		"res://herois/skills_mag.gd": ["rajada_gelo"],
+		"res://herois/skills_dk.gd": ["atlas_entre(\"dk_q\"", "anim(\"correntes\"", "sprite(\"chain\""],
+	}
+	for caminho in proibidos:
+		var fonte := FileAccess.get_file_as_string(caminho)
+		for trecho in proibidos[caminho]:
+			if fonte.contains(trecho):
+				problemas.append("Limpeza VFX: duplicado voltou em " + caminho + ": " + trecho)
 	sim.fx.vfx3d_fila = fila_antes
 	return problemas
