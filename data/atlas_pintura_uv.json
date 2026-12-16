@@ -1,0 +1,550 @@
+{
+ "textura": "assets/atlas/3d/pintura_atlas.png",
+ "glow": "assets/atlas/3d/glow_atlas.png",
+ "metal_ouro": "assets/atlas/3d/metal_ouro_atlas.png",
+ "tamanho": 2048,
+ "ilhas": {
+  "quadril": {
+   "nome": "quadril",
+   "celula": [
+    0,
+    940,
+    512,
+    420
+   ],
+   "frente": [
+    7,
+    1129,
+    156,
+    69
+   ],
+   "lado": [
+    177,
+    1107,
+    156,
+    114
+   ],
+   "costas": [
+    348,
+    1129,
+    156,
+    69
+   ]
+  },
+  "toga_quadril": {
+   "nome": "toga da cintura",
+   "celula": [
+    512,
+    940,
+    512,
+    420
+   ],
+   "frente": [
+    519,
+    1090,
+    156,
+    149
+   ],
+   "lado": [
+    718,
+    976,
+    98,
+    376
+   ],
+   "costas": [
+    860,
+    1090,
+    156,
+    149
+   ]
+  },
+  "torso": {
+   "nome": "torso (selo dourado)",
+   "celula": [
+    682,
+    0,
+    682,
+    520
+   ],
+   "frente": [
+    689,
+    188,
+    213,
+    172
+   ],
+   "lado": [
+    916,
+    138,
+    213,
+    272
+   ],
+   "costas": [
+    1143,
+    188,
+    213,
+    172
+   ]
+  },
+  "toga_torso": {
+   "nome": "toga do torso",
+   "celula": [
+    0,
+    520,
+    512,
+    420
+   ],
+   "frente": [
+    7,
+    646,
+    156,
+    196
+   ],
+   "lado": [
+    177,
+    629,
+    156,
+    231
+   ],
+   "costas": [
+    348,
+    646,
+    156,
+    196
+   ]
+  },
+  "cabeca": {
+   "nome": "cabeca (rosto e barba)",
+   "celula": [
+    0,
+    0,
+    682,
+    520
+   ],
+   "frente": [
+    7,
+    158,
+    213,
+    232
+   ],
+   "lado": [
+    234,
+    116,
+    213,
+    316
+   ],
+   "costas": [
+    461,
+    158,
+    213,
+    232
+   ]
+  },
+  "ombro_esq": {
+   "nome": "ombro esquerdo",
+   "celula": [
+    512,
+    520,
+    512,
+    420
+   ],
+   "frente": [
+    519,
+    643,
+    156,
+    201
+   ],
+   "lado": [
+    689,
+    637,
+    156,
+    215
+   ],
+   "costas": [
+    860,
+    643,
+    156,
+    201
+   ]
+  },
+  "cotovelo_esq": {
+   "nome": "cotovelo esquerdo",
+   "celula": [
+    0,
+    1360,
+    512,
+    344
+   ],
+   "frente": [
+    7,
+    1464,
+    156,
+    165
+   ],
+   "lado": [
+    177,
+    1460,
+    156,
+    172
+   ],
+   "costas": [
+    348,
+    1464,
+    156,
+    165
+   ]
+  },
+  "punho_esq": {
+   "nome": "punho esquerdo",
+   "celula": [
+    1024,
+    940,
+    512,
+    420
+   ],
+   "frente": [
+    1031,
+    1098,
+    156,
+    132
+   ],
+   "lado": [
+    1201,
+    1092,
+    156,
+    144
+   ],
+   "costas": [
+    1372,
+    1098,
+    156,
+    132
+   ]
+  },
+  "ombro_dir": {
+   "nome": "ombro direito",
+   "celula": [
+    1024,
+    520,
+    512,
+    420
+   ],
+   "frente": [
+    1031,
+    636,
+    156,
+    216
+   ],
+   "lado": [
+    1201,
+    627,
+    156,
+    234
+   ],
+   "costas": [
+    1372,
+    636,
+    156,
+    216
+   ]
+  },
+  "cotovelo_dir": {
+   "nome": "cotovelo direito",
+   "celula": [
+    512,
+    1360,
+    512,
+    344
+   ],
+   "frente": [
+    519,
+    1449,
+    156,
+    194
+   ],
+   "lado": [
+    689,
+    1447,
+    156,
+    199
+   ],
+   "costas": [
+    860,
+    1449,
+    156,
+    194
+   ]
+  },
+  "punho_dir": {
+   "nome": "punho direito",
+   "celula": [
+    1536,
+    940,
+    512,
+    420
+   ],
+   "frente": [
+    1543,
+    1100,
+    156,
+    128
+   ],
+   "lado": [
+    1713,
+    1094,
+    156,
+    141
+   ],
+   "costas": [
+    1884,
+    1100,
+    156,
+    128
+   ]
+  },
+  "coxa_esq": {
+   "nome": "coxa esquerda",
+   "celula": [
+    1024,
+    1360,
+    512,
+    344
+   ],
+   "frente": [
+    1031,
+    1468,
+    156,
+    156
+   ],
+   "lado": [
+    1201,
+    1468,
+    156,
+    156
+   ],
+   "costas": [
+    1372,
+    1468,
+    156,
+    156
+   ]
+  },
+  "joelho_esq": {
+   "nome": "joelho esquerdo",
+   "celula": [
+    0,
+    1704,
+    512,
+    344
+   ],
+   "frente": [
+    7,
+    1797,
+    156,
+    187
+   ],
+   "lado": [
+    177,
+    1804,
+    156,
+    172
+   ],
+   "costas": [
+    348,
+    1797,
+    156,
+    187
+   ]
+  },
+  "pe_esq": {
+   "nome": "pe esquerdo",
+   "celula": [
+    1024,
+    1704,
+    512,
+    344
+   ],
+   "frente": [
+    1031,
+    1854,
+    156,
+    71
+   ],
+   "lado": [
+    1201,
+    1867,
+    156,
+    47
+   ],
+   "costas": [
+    1372,
+    1854,
+    156,
+    71
+   ]
+  },
+  "coxa_dir": {
+   "nome": "coxa direita",
+   "celula": [
+    1536,
+    1360,
+    512,
+    344
+   ],
+   "frente": [
+    1543,
+    1458,
+    156,
+    175
+   ],
+   "lado": [
+    1713,
+    1462,
+    156,
+    169
+   ],
+   "costas": [
+    1884,
+    1458,
+    156,
+    175
+   ]
+  },
+  "joelho_dir": {
+   "nome": "joelho direito",
+   "celula": [
+    512,
+    1704,
+    512,
+    344
+   ],
+   "frente": [
+    519,
+    1790,
+    156,
+    199
+   ],
+   "lado": [
+    689,
+    1794,
+    156,
+    191
+   ],
+   "costas": [
+    860,
+    1790,
+    156,
+    199
+   ]
+  },
+  "pe_dir": {
+   "nome": "pe direito",
+   "celula": [
+    1536,
+    1704,
+    512,
+    344
+   ],
+   "frente": [
+    1543,
+    1849,
+    156,
+    82
+   ],
+   "lado": [
+    1713,
+    1862,
+    156,
+    55
+   ],
+   "costas": [
+    1884,
+    1849,
+    156,
+    82
+   ]
+  },
+  "suporte": {
+   "nome": "suporte da esfera",
+   "celula": [
+    1536,
+    520,
+    512,
+    420
+   ],
+   "frente": [
+    1543,
+    643,
+    156,
+    203
+   ],
+   "lado": [
+    1733,
+    556,
+    115,
+    376
+   ],
+   "costas": [
+    1884,
+    643,
+    156,
+    203
+   ]
+  },
+  "esfera": {
+   "nome": "esfera azul do ceu",
+   "celula": [
+    1364,
+    0,
+    682,
+    520
+   ],
+   "frente": [
+    1371,
+    172,
+    213,
+    204
+   ],
+   "lado": [
+    1598,
+    166,
+    213,
+    217
+   ],
+   "costas": [
+    1825,
+    172,
+    213,
+    204
+   ]
+  }
+ },
+ "ilhas_peito": {
+  "selo_peito": {
+   "nome": "peito: selo dourado concentrico",
+   "retangulo": [
+    706,
+    2,
+    184,
+    184
+   ]
+  },
+  "barra_selo": {
+   "nome": "peito: barra horizontal do selo",
+   "retangulo": [
+    930,
+    36,
+    410,
+    44
+   ]
+  },
+  "broche_toga": {
+   "nome": "broche da toga com gema ciano",
+   "retangulo": [
+    18,
+    524,
+    124,
+    120
+   ]
+  }
+ }
+}
