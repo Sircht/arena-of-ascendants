@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: write
+  actions: write  # disparar o workflow do Discord apos publicar
 
 concurrency:
   group: release-windows
@@ -258,3 +259,12 @@ jobs:
             --title "$RELEASE_TITULO" \
             --notes "$RELEASE_NOTAS
           Instalar: baixe o ArenaOfAscendants-Setup.exe (link fixo: https://github.com/${{ github.repository }}/releases/latest/download/ArenaOfAscendants-Setup.exe). Ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos e o desinstalador; depois o launcher atualiza sozinho. Sem certificado de assinatura, o Windows SmartScreen pode avisar 'editor desconhecido': clique em Mais informações > Executar assim mesmo. Feito do main em ${GITHUB_SHA::7}."
+      - name: Avisar o Discord (patch notes)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A release acima e criada com o GITHUB_TOKEN, e eventos desse token
+          # nao disparam outros workflows (regra anti-loop do GitHub), entao o
+          # gatilho release:published do discord-atualizacoes.yml nunca roda.
+          # workflow_dispatch e a excecao a essa regra: disparamos o aviso aqui.
+          gh workflow run discord-atualizacoes.yml -R "${{ github.repository }}" --ref main -f tag="build-${{ github.run_number }}"

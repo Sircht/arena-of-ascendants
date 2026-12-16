@@ -138,7 +138,8 @@ def main():
         method="POST",
     )
     with urllib.request.urlopen(pedido, timeout=30) as resposta:
-        print(f"Discord respondeu {resposta.status}, aviso da {tag} publicado.")
+        corpo = json.loads(resposta.read() or b"{}")
+        print(f"Discord respondeu {resposta.status}, aviso da {tag} publicado no canal {corpo.get("channel_id")} (mensagem {corpo.get("id")}).")
     return 0
 
 
