@@ -268,6 +268,20 @@ static func rodar(sim) -> Array:
 			achou_marretada = true
 	if not achou_marretada:
 		falha.call("terceiro golpe deveria ser marretada em circulo em volta do Atlas")
+	# esfera gira 360 continuo no runtime e tecido tem fisica secundaria modular
+	if h3 is Dictionary:
+		if not h3.has("tecido_fisica") or not bool(h3["tecido_fisica"].get("ativo", false)):
+			falha.call("data/herois_3d.json sem tecido_fisica ativo")
+		var giro_esfera: Dictionary = h3.get("atlas", {}).get("esfera_giro", {})
+		var velocidade_esfera := float(giro_esfera.get("velocidade_base_rad_s", 1.1)) * float(giro_esfera.get("velocidade_porcentagem", 0.0)) / 100.0
+		var volta_esfera := TAU / maxf(velocidade_esfera, 0.001)
+		if not bool(giro_esfera.get("ativo", false)) or velocidade_esfera <= 0.0:
+			falha.call("atlas.esfera_giro precisa estar ativo com velocidade")
+		elif volta_esfera < 12.0 or volta_esfera > 18.0:
+			falha.call("esfera do Atlas precisa girar calma, volta completa entre 12 e 18 s")
+		var runas_aion: Dictionary = h3.get("aion", {}).get("arma_forma", {}).get("runas", {})
+		if int(runas_aion.get("marcas", 0)) < 12 or int(runas_aion.get("quantidade", 0)) < 6:
+			falha.call("runas do Aion mago precisam de marcas e losangos")
 	sim.state = estado_antes
 	sim.mode = mode_antes
 	return problemas

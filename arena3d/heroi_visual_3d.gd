@@ -53,6 +53,12 @@ var _aion_aura_costas: Node3D    # Tecelão: aura celestial de relógio nas cost
 var _aion_lancas_costas: Node3D  # Ponteiro: ponteiros como lanças douradas nas costas
 var _aion_costas_t := 0.0        # 0 aura do Tecelão, 1 lanças do Ponteiro (transição)
 var _aion_t := 0.0
+var _atlas_esfera: Node3D       # globo do Atlas: giro Y continuo do runtime
+var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
+var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
+var _tecido_t := 0.0
+var _vel_ant := Vector2.ZERO
+var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
@@ -168,6 +174,10 @@ func _limpar() -> void:
 	_aion_aura_costas = null
 	_aion_lancas_costas = null
 	_aion_costas_t = 0.0
+	_atlas_esfera = null
+	_tecido_estado.clear()
+	_vel_ant = Vector2.ZERO
+	_yaw_ant = 0.0
 	_seq_ref = []
 	clipe = ""
 	estado = ""
@@ -473,6 +483,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
 	# 4) piscar, invisível, morte
 	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
 	if m.frz > 0.0:
@@ -662,22 +673,65 @@ func _aion_arma(forma: int, dt: float) -> void:
 			if not preso:
 				ancora.position = Vector3(-0.52 if i == 0 else 0.52, 1.08, 0.22)
 				add_child(ancora)
-			var mat := StandardMaterial3D.new()
-			mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-			mat.albedo_color = Color(str(cores[i % cores.size()]))
-			mat.emission_enabled = true
-			mat.emission = mat.albedo_color
-			mat.emission_energy_multiplier = 1.6
-			for raios in arma.get("raios_circulos", [[0.15, 0.20], [0.08, 0.11]]):
+			# Runas do mago legiveis na camera do jogo: anel maior, marcas de
+			# hora, losangos arcanos e brilho sem teste de profundidade, para
+			# a mao nao esconder o circulo. Numeros em arma_forma.runas.
+			var runas: Dictionary = arma.get("runas", {})
+			if preso:
+				ancora.position = Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
+			else:
+				ancora.position += Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
+			var mats: Array = []
+			for cor_txt in cores:
+				var mat := StandardMaterial3D.new()
+				mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				mat.albedo_color = Color(str(cor_txt), 0.96)
+				mat.emission_enabled = true
+				mat.emission = Color(str(cor_txt))
+				mat.emission_energy_multiplier = float(runas.get("brilho", 2.4))
+				mat.no_depth_test = bool(runas.get("sem_profundidade", true))
+				mat.render_priority = 20
+				mats.append(mat)
+			var raios_lista: Array = arma.get("raios_circulos", [[0.20, 0.27], [0.11, 0.15]])
+			for ri in range(raios_lista.size()):
+				var raios: Array = raios_lista[ri]
 				var anel := MeshInstance3D.new()
 				var tm := TorusMesh.new()
 				tm.inner_radius = float(raios[0])
 				tm.outer_radius = float(raios[1])
-				tm.rings = 24
+				tm.rings = 36
 				tm.ring_segments = 8
 				anel.mesh = tm
-				anel.material_override = mat
+				anel.rotation.x = PI * 0.5  # anel no mesmo plano XY das marcas e runas
+				anel.material_override = mats[(i + ri) % mats.size()]
+				anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				ancora.add_child(anel)
+			var marcas := int(runas.get("marcas", 12))
+			var raio_marca := float(runas.get("raio_marcas_m", 0.235))
+			for mi2 in range(marcas):
+				var ang := TAU * float(mi2) / float(maxi(marcas, 1))
+				var marca := MeshInstance3D.new()
+				var caixa := BoxMesh.new()
+				caixa.size = Vector3(0.018, 0.07 if mi2 % 3 == 0 else 0.042, 0.012)
+				marca.mesh = caixa
+				marca.position = Vector3(cos(ang) * raio_marca, sin(ang) * raio_marca, 0.012)
+				marca.rotation.z = ang + PI * 0.5
+				marca.material_override = mats[(mi2 + i) % mats.size()]
+				marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ancora.add_child(marca)
+			var qtd_runas := int(runas.get("quantidade", 6))
+			for ri2 in range(qtd_runas):
+				var ang2 := TAU * float(ri2) / float(maxi(qtd_runas, 1)) + 0.26
+				var runa := MeshInstance3D.new()
+				var prisma := PrismMesh.new()
+				prisma.size = Vector3(0.035, 0.075, 0.018)
+				runa.mesh = prisma
+				runa.position = Vector3(cos(ang2) * 0.145, sin(ang2) * 0.145, 0.025)
+				runa.rotation.z = ang2
+				runa.material_override = mats[(ri2 + 1) % mats.size()]
+				runa.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				ancora.add_child(runa)
 			_aion_circulos.append(ancora)
 	_aion_costas(forma, dt, arma)
 	if holograma and _holo_mat != null:
@@ -690,8 +744,91 @@ func _aion_arma(forma: int, dt: float) -> void:
 	for i in range(_aion_circulos.size()):
 		var ancora: Node3D = _aion_circulos[i]
 		ancora.visible = forma != forma_espada
-		ancora.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.35
+		ancora.rotation.x = PI * 0.5 + sin(_aion_t * 2.2 + float(i)) * 0.22
 		ancora.rotation.z = _aion_t * (2.6 if i % 2 == 0 else -3.4)
+		var pulso := 1.0 + sin(_aion_t * 3.2 + float(i) * 1.7) * 0.07
+		ancora.scale = Vector3.ONE * pulso
+
+
+# Movimento secundario que acompanha o corpo, sem teleporte:
+# - Esfera do Atlas: os clipes so balancam a altura. O giro Y e um angulo
+#   absoluto acumulado aqui e aplicado depois do AnimationPlayer, entao
+#   atravessa idle, corrida e troca de clipe girando 360 graus continuo.
+# - Tecido: mola amortecida nos ossos cape/coat/skirt/hair/beard e nos nos
+#   rigidos toga_torso/toga_quadril do Atlas. Aceleracao e giro do corpo
+#   puxam o tecido para tras, a mola devolve com atraso. Numeros em
+#   data/herois_3d.json, bloco tecido_fisica.
+func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
+	if dt <= 0.0 or modelo == null:
+		return
+	_tecido_t += dt
+	if cls == "atlas":
+		if _atlas_esfera == null:
+			_atlas_esfera = modelo.find_child("esfera", true, false) as Node3D
+		if _atlas_esfera != null:
+			var giro: Dictionary = cfg.get("esfera_giro", {})
+			if bool(giro.get("ativo", true)):
+				# Slider em porcentagem: 100 = 1,1 rad/s antigo, volta em 5,7 s.
+				# Atual 38 = 0,418 rad/s, volta calma em cerca de 15,0 s.
+				# dt acumulado pelo tempo, sem depender de FPS nem do clipe.
+				var velocidade_esfera := float(giro.get("velocidade_rad_s", 0.418))
+				if giro.has("velocidade_porcentagem"):
+					velocidade_esfera = float(giro.get("velocidade_base_rad_s", 1.1)) * float(giro.get("velocidade_porcentagem", 38.0)) / 100.0
+				_atlas_esfera_angulo = wrapf(_atlas_esfera_angulo + dt * velocidade_esfera, 0.0, TAU)
+				_atlas_esfera.rotation.y = _atlas_esfera_angulo
+	var fisica: Dictionary = config().get("tecido_fisica", {})
+	if not bool(fisica.get("ativo", true)):
+		_vel_ant = velocidade_px
+		_yaw_ant = _yaw
+		return
+	var rigidez := float(fisica.get("rigidez", 58.0))
+	var amortecimento := float(fisica.get("amortecimento", 10.5))
+	var angulo_max := deg_to_rad(float(fisica.get("angulo_max_graus", 16.0)))
+	var balanco := deg_to_rad(float(fisica.get("balanco_graus", 2.2)))
+	var aceleracao := (velocidade_px - _vel_ant) / maxf(dt, 0.001)
+	var giro_corpo := angle_difference(_yaw_ant, _yaw) / maxf(dt, 0.001)
+	_vel_ant = velocidade_px
+	_yaw_ant = _yaw
+	# velocidade/aceleracao da simulacao (x direita, y baixo) no espaco do corpo
+	var frente := Vector2(sin(_yaw), cos(_yaw))
+	var lado := Vector2(frente.y, -frente.x)
+	var acel_frente := aceleracao.dot(frente) / PPM
+	var acel_lado := aceleracao.dot(lado) / PPM
+	var vel_frente := velocidade_px.dot(frente) / PPM
+	var alvo_x := clampf(-acel_frente * 0.018 - vel_frente * 0.012, -angulo_max, angulo_max)
+	var alvo_z := clampf(acel_lado * 0.018 - giro_corpo * 0.035, -angulo_max, angulo_max)
+	var alvos: Array = []
+	if esqueleto != null:
+		for i in range(esqueleto.get_bone_count()):
+			var nome_osso := esqueleto.get_bone_name(i).to_lower()
+			if nome_osso.begins_with("cape") or nome_osso.begins_with("coat") or nome_osso.begins_with("skirt") or nome_osso.begins_with("hair") or nome_osso.begins_with("beard"):
+				alvos.append(["osso:" + str(i), i, null, 1.0 if nome_osso.ends_with("_2") else 0.58])
+	for nome_no in ["toga_torso", "toga_quadril"]:
+		var no_tecido := modelo.find_child(nome_no, true, false) as Node3D
+		if no_tecido != null:
+			alvos.append(["no:" + nome_no, -1, no_tecido, 1.0 if nome_no == "toga_torso" else 0.72])
+	for alvo in alvos:
+		var chave := str(alvo[0])
+		if not _tecido_estado.has(chave):
+			_tecido_estado[chave] = [0.0, 0.0, 0.0, 0.0, float(_tecido_estado.size()) * 0.9, float(alvo[3])]
+		var st: Array = _tecido_estado[chave]
+		var peso := float(st[5])
+		var tx := (alvo_x + sin(_tecido_t * 2.1 + float(st[4])) * balanco) * peso
+		var tz := (alvo_z + cos(_tecido_t * 1.7 + float(st[4])) * balanco * 0.7) * peso
+		var passos := maxi(1, int(ceil(dt / 0.016)))
+		var h := dt / float(passos)
+		for _passo in range(passos):
+			st[2] = float(st[2]) + ((tx - float(st[0])) * rigidez - float(st[2]) * amortecimento) * h
+			st[3] = float(st[3]) + ((tz - float(st[1])) * rigidez - float(st[3]) * amortecimento) * h
+			st[0] = clampf(float(st[0]) + float(st[2]) * h, -angulo_max, angulo_max)
+			st[1] = clampf(float(st[1]) + float(st[3]) * h, -angulo_max, angulo_max)
+		_tecido_estado[chave] = st
+		if int(alvo[1]) >= 0 and esqueleto != null:
+			var base := esqueleto.get_bone_pose_rotation(int(alvo[1]))
+			var extra := Quaternion(Vector3.RIGHT, float(st[0])) * Quaternion(Vector3.BACK, float(st[1]))
+			esqueleto.set_bone_pose_rotation(int(alvo[1]), base * extra)
+		elif alvo[2] != null:
+			(alvo[2] as Node3D).rotation = Vector3(float(st[0]), 0.0, float(st[1]))
 
 
 # ------------------------------------------------------------------ holograma do Aion
@@ -884,3 +1021,4 @@ func sincronizar_holograma(forma: int, atacando: int, angulo: float, velocidade_
 	_yaw = wrapf(_yaw + clampf(dif, -giro, giro), -PI, PI)
 	rotation.y = _yaw
 	ap.advance(dt)
+	_movimento_secundario(dt, Vector2(cos(angulo), sin(angulo)) * velocidade_px)

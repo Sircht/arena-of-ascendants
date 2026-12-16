@@ -381,12 +381,12 @@
    ],
    "raios_circulos": [
     [
-     0.15,
-     0.2
+     0.2,
+     0.27
     ],
     [
-     0.08,
-     0.11
+     0.11,
+     0.15
     ]
    ],
    "costas": {
@@ -427,6 +427,16 @@
     "lancas_comprimento": 0.58,
     "lancas_largura": 0.046,
     "troca_velocidade": 3.2
+   },
+   "runas": {
+    "_nota": "Runas das maos do Aion mago (Tecelao): anel maior com marcas e losangos, brilho alto e sem teste de profundidade para ler na camera do jogo. afastamento_mao_m empurra o circulo para fora da mao.",
+    "marcas": 12,
+    "quantidade": 6,
+    "raio_marcas_m": 0.235,
+    "brilho": 2.4,
+    "sem_profundidade": true,
+    "altura_mao_m": 0.04,
+    "afastamento_mao_m": 0.1
    }
   },
   "clipes": {
@@ -564,6 +574,22 @@
    "rim_tinta": 0.35,
    "emissao_teto": 0.25,
    "emissao_escuro": 0.03
+  },
+  "esfera_giro": {
+   "_nota": "Globo do Atlas gira 360 graus continuo e calmo no runtime, angulo absoluto acumulado pelo tempo depois do AnimationPlayer, atravessando troca de clipe sem teleportar e sem depender de FPS. velocidade_porcentagem e o slider: 100 = velocidade antiga de 1,1 rad/s, volta em 5,7 s. Valor atual 38 = 0,418 rad/s, volta completa em cerca de 15,0 s.",
+   "ativo": true,
+   "velocidade_rad_s": 0.418,
+   "velocidade_porcentagem": 38,
+   "velocidade_base_rad_s": 1.1,
+   "volta_completa_s": 15.0
   }
+ },
+ "tecido_fisica": {
+  "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard e nos nos toga_torso/toga_quadril do Atlas. rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado.",
+  "ativo": true,
+  "rigidez": 58.0,
+  "amortecimento": 10.5,
+  "angulo_max_graus": 16.0,
+  "balanco_graus": 2.2
  }
 }

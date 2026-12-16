@@ -67,12 +67,23 @@
   "_LEIA": "Globo do ceu e aneis de orbita afastados atras da cabeca, com o centro acima dos ombros, para a orbita nao passar dentro da cabeca nem do cabelo. centro_y_torso_m e centro_z_torso_m sao a posicao do centro do globo em metros a partir da origem do torso (z negativo e para tras). Aumentar o afastamento para tras e subir o centro afasta mais. Rodar ferramentas/gerar_atlas_3d.py remonta o modelo.",
   "centro_y_torso_m": 1.34,
   "centro_z_torso_m": -0.83,
-  "raio_m": 0.44
+  "raio_m": 0.44,
+  "giro_continuo": {
+   "_nota": "Globo do Atlas gira 360 graus continuo e calmo no runtime, angulo absoluto acumulado pelo tempo depois do AnimationPlayer, atravessando troca de clipe sem teleportar e sem depender de FPS. velocidade_porcentagem e o slider: 100 = velocidade antiga de 1,1 rad/s, volta em 5,7 s. Valor atual 38 = 0,418 rad/s, volta completa em cerca de 15,0 s.",
+   "velocidade_rad_s": 0.418,
+   "velocidade_porcentagem": 38,
+   "velocidade_base_rad_s": 1.1,
+   "volta_completa_s": 15.0,
+   "ativo": true
+  }
  },
  "toga": {
   "_LEIA": "Toga azul royal de tecido pintado em blocos com barra dourada: manto no ombro esquerdo com broche, painel nas costas ate abaixo da cintura, faixa diagonal na cintura abaixo do selo e ponta caindo na coxa. Nao cobre o selo do peito. afastamento_m empurra o tecido para fora do corpo (frente, costas, cintura e ponta) para nao ficar dentro do Atlas. ativo false tira a toga.",
   "ativo": true,
-  "afastamento_m": 0.085
+  "afastamento_m": 0.085,
+  "fisica": {
+   "_nota": "Toga em nos proprios toga_torso e toga_quadril, pivo no alto. Fisica secundaria em data/herois_3d.json tecido_fisica acompanha aceleracao e giro do corpo."
+  }
  },
  "pilares": {
   "_LEIA": "Pilares do E do Atlas: agrupamento igual as rochas da borda do mapa (mapa_modular _rochas_costa e _pedra_bioma): bloco principal largo em camadas empilhadas giradas, blocos menores encostados, lascas baixas, textura laje_pintada e veio ciano em zigzag, tudo na pedra cinza do Atlas esticado para cima. altura_m e raio_m mandam no tamanho (raio 0,92 casa com a colisao de 26 px), camadas manda nos estratos; subida_s e descida_s na animacao de nascer e sumir.",
