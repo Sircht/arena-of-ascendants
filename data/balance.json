@@ -1035,7 +1035,8 @@
         "dano": 70.0,
         "atordoa": 0.7,
         "empurrao": 260.0,
-        "knockup_raio_extra": 14.0
+        "knockup_raio_extra": 14.0,
+        "knockup_duracao": 0.55
       },
       "r": {
         "nome": "Queda do Firmamento",
