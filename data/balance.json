@@ -330,11 +330,13 @@
         "escala_forca": 0.35,
         "escala_magia": 0,
         "indicador": "linha",
-        "desc": "Toque para tiro rápido. Segure para carregar: dano, alcance e precisão sobem com a carga. Soltar antes não guarda progresso.",
+        "desc": "Toque para tiro rápido. Segure para carregar: dano, alcance e precisão sobem com a carga. Andar mirando só mira, ao disparar ela planta os pés. Soltar antes não guarda progresso.",
         "recarga": 0.36,
         "carga_max": 1.0,
         "carga_completa_frac": 0.98,
         "carga_buffer_s": 0.35,
+        "trava_movimento_s": 0.24,
+        "trava_movimento_carregado_s": 0.34,
         "dano": 70.0,
         "velocidade": 680.0,
         "alcance": 300.0,
@@ -354,8 +356,9 @@
         "escala_magia": 0,
         "penetracao_pct": 0.35,
         "indicador": "linha",
-        "desc": "Atravessa todos e causa mais dano de longe.",
+        "desc": "Atravessa todos e causa mais dano de longe. Ao disparar ela planta os pés.",
         "recarga": 5.5,
+        "trava_movimento_s": 0.42,
         "dano": 180,
         "bonus_distancia": 60,
         "velocidade": 1600.0,
@@ -1052,7 +1055,7 @@
         "escala_forca": 0.35,
         "escala_magia": 0,
         "indicador": "dash",
-        "desc": "Corrida gradual controlada pelo mouse por 3,2 s: sai pesado, acelera sem parar e vira cada vez pior conforme embala, estilo ult do Sion. O WASD não comanda a corrida. Ao encostar em inimigo, reboca ele na frente empurrando enquanto corre, soltando no fim, na distância máxima ou na parede. Bater na parede com o inimigo rebocado dá dano extra e atordoa mais. O impacto joga quem estiver perto para cima, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
+        "desc": "Corrida gradual controlada pelo mouse por 3,2 s: sai pesado, acelera sem parar e vira cada vez pior conforme embala, estilo ult do Sion. O WASD não comanda a corrida. Ao bater em inimigo, parede ou no fim, o impacto joga quem estiver perto para cima e atordoa, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
         "recarga": 13.0,
         "controle_mouse": true,
         "velocidade_inicial": 250.0,
@@ -1067,11 +1070,7 @@
         "raio_impacto": 118.0,
         "atordoa": 0.45,
         "atordoa_maximo": 1.25,
-        "empurrao": 520.0,
-        "reboque_distancia_frente": 52.0,
-        "reboque_distancia_maxima": 650.0,
-        "reboque_dano_parede_extra": 90.0,
-        "reboque_atordoa_parede_extra": 0.5
+        "empurrao": 520.0
       }
     }
   }

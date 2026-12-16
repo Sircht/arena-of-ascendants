@@ -72,6 +72,33 @@ static func rodar(sim) -> Array:
 	lyra.ch = 0.0
 	lyra.mx = 0.0
 
+	# disparar planta os pes: basico e Q travam movimento, mira andando nao
+	lyra.cd["b"] = 0.0
+	lyra.lock = 0.0
+	lyra.sx = 1.0
+	lyra.ch = 0.2
+	lyra.fire = false
+	sim.SK["arc"].basic_shot(sim, lyra)
+	if lyra.lock <= 0.0 or lyra.lmv != 0.0 or lyra.sx != 0.0:
+		falha.call("basico nao plantou os pes da Lyra")
+	lyra.mx = 1.0
+	x0 = lyra.x
+	sim.andar(lyra, 0.2)
+	if absf(lyra.x - x0) > 0.01:
+		falha.call("Lyra andou durante a trava do basico")
+	lyra.lock = 0.0
+	lyra.cd["q"] = 0.0
+	lyra.sx = 1.0
+	sim.SK["arc"].q_pierce(sim, lyra)
+	if lyra.lock <= 0.0 or lyra.lmv != 0.0 or lyra.sx != 0.0:
+		falha.call("Q nao plantou os pes da Lyra")
+	x0 = lyra.x
+	sim.andar(lyra, 0.2)
+	if absf(lyra.x - x0) > 0.01:
+		falha.call("Lyra andou durante a trava do Q")
+	lyra.lock = 0.0
+	lyra.mx = 0.0
+
 	# dash cancela mira aberta, carga e sequencia
 	lyra.aim = "q"
 	lyra.ch = 0.7

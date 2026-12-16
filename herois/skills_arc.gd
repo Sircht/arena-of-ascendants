@@ -83,6 +83,11 @@ static func _disparar(g, m, p: float) -> void:
 	spec["velocidade"] = float(spec["velocidade"]) * (1.0 + precisao)
 	spec["raio"] = float(spec["raio"]) * (1.0 + precisao * 0.5)
 	g.shoot(m, spec, m.mira_f, {"col": COL}, "b")
+	# Tiro planta os pes: andar mirando so mira, disparar para a Lyra.
+	m.lock = lerpf(float(S.get("trava_movimento_s", 0.24)), float(S.get("trava_movimento_carregado_s", 0.34)), p)
+	m.lmv = 0.0
+	m.sx = 0.0
+	m.sy = 0.0
 	m.recuo_t = FB.num("recuo_s", 0.14)
 	m.recuo_f = m.mira_f
 	# sem atlas parado duplicando o projétil: a flecha real é o visual, colada na hitbox
@@ -100,8 +105,11 @@ static func q_pierce(g, m) -> void:
 	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 4.5)
-	m.lock = 0.3
-	m.lmv = FB.num("q_andando_fator", 0.85)
+	# Q tambem planta os pes durante o disparo.
+	m.lock = float(S.get("trava_movimento_s", 0.42))
+	m.lmv = 0.0
+	m.sx = 0.0
+	m.sy = 0.0
 	g.set_sp(m, ["pierce2", "pierce3", "pierce4", "pierce5", "pierce6"], 0.42)
 	g.shoot(m, S, m.mira_f, {"col": Color(0.85, 1.0, 0.55), "marca_lyra": true}, "q")
 	m.recuo_t = FB.num("recuo_s", 0.14)
