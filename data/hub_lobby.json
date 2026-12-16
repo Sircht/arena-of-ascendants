@@ -1,1 +1,17 @@
-{"cores":{"azul_royal":"052a6b8c","carmesim":"9e0d1f80","sublinhado":"f0b34a"},"explicacao":"Lobby do hub: cores do fundo forte, sublinhado da aba ativa e textos. As abas do topo sao Jogar, Personagens, Missoes, Colecao e Loja. Sem rankings nem vencedores recentes.","novidade":{"chamada":"Ascensão do Ponteiro","texto":"Aion em duas formas, sala nova com cores de equipe, meta de pontos e fog com fade. Entre e teste."},"novidades_titulo":"NOVIDADES","recompensa_titulo":"RECOMPENSA DO DIA","amigos_titulo":"AMIGOS","passe_titulo":"PASSE DA ASCENSÃO"}
+{
+    "cores": {
+        "azul_royal": "052a6b8c",
+        "carmesim": "9e0d1f80",
+        "sublinhado": "f0b34a"
+    },
+    "explicacao": "Lobby do hub: cores do fundo forte, sublinhado da aba ativa e textos. As abas do topo sao Jogar, Personagens, Missoes, Colecao e Loja. Sem rankings nem vencedores recentes.",
+    "novidade": {
+        "chamada": "Ascensão do Ponteiro",
+        "texto": "Aion em duas formas, sala nova com cores de equipe, meta de pontos e fog com fade. Entre e teste."
+    },
+    "novidades_titulo": "NOVIDADES",
+    "recompensa_titulo": "RECOMPENSA DO DIA",
+    "amigos_titulo": "AMIGOS",
+    "passe_titulo": "PASSE DA ASCENSÃO",
+    "heroi_fundo": "luz_suave_sem_caixa"
+}

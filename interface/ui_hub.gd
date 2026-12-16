@@ -565,17 +565,20 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	var pop := SPL.back_out(t / 0.4)
 	var bob := sin(Time.get_ticks_msec() / 450.0) * 3.0
 	var hx := 465.0
-	g.draw_set_transform(Vector2(hx, 500), 0.0, Vector2(1.0, 0.20))
-	g.draw_circle(Vector2.ZERO, 150.0, Color(0, 0, 0, 0.45))
-	g.draw_arc(Vector2.ZERO, 164.0, 0.0, TAU, 64, Color(GOLD, 0.75), 3.0)
-	g.draw_arc(Vector2.ZERO, 146.0, 0.0, TAU, 64, Color(col.r, col.g, col.b, 0.55), 2.0)
+	# sem caixa nem circulos atras: so luz suave do cenario e sombra de chao
+	for k in range(5):
+		var rr2 := 190.0 - k * 30.0
+		g.draw_circle(Vector2(hx, 300), rr2, Color(col.r, col.g, col.b, 0.018))
+	g.draw_set_transform(Vector2(hx, 496), 0.0, Vector2(1.0, 0.16))
+	g.draw_circle(Vector2.ZERO, 118.0, Color(0, 0, 0, 0.34))
+	g.draw_arc(Vector2.ZERO, 132.0, 0.0, TAU, 64, Color(GOLD, 0.55), 2.0)
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01 and g.ORDER.has(fav):
-		if not SPL.draw_rework(g, fav, hx, 500.0 + bob, 392.0 * pop):
-			g.draw_spr(fav, "idle", hx, 500.0 + bob, 372.0 * pop, false, Color.WHITE)
+		if not SPL.draw_rework(g, fav, hx, 492.0 + bob, 348.0 * pop):
+			g.draw_spr(fav, "idle", hx, 492.0 + bob, 332.0 * pop, false, Color.WHITE)
 		var dados: Dictionary = g.BAL.get(fav, {})
-		UI.text(g, str(dados.get("heroi", fav)).to_upper(), Vector2(hx - 140, 108), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 280.0, true)
-		UI.text(g, str(dados.get("titulo", "")), Vector2(hx - 140, 128), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 280.0)
+		UI.text(g, str(dados.get("heroi", fav)).to_upper(), Vector2(hx - 140, 94), 24, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 280.0, true)
+		UI.text(g, str(dados.get("titulo", "")), Vector2(hx - 140, 114), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 280.0)
 	# ---- direita: amigos da conta, sem inventar gente online
 	var ar := amigos_rect()
 	draw_amigos_resumo(g, ar)

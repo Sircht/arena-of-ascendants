@@ -1,5 +1,5 @@
 {
-    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Formato livre por cor: cada vaga tem uma cor de cores_equipe, mesma cor e mesma equipe, qualquer combinacao vale (3x3, 2x2x2, 3x3x3, 2x1x3, cada um com cor unica e o todos contra todos). capacidade e o total de vagas da sala, de capacidade_minima a capacidade_maxima. Placar, meta de pontos, spawn e vitoria sao por cor. meta_pontos ajustavel com slider na sala, limites em data/pontos_partida.json. Eventos ligaveis (meteoro, bau, buffs) nos presets e no padrao. Setinhas nas pontas do cabecalho do cartao giram a cor da vaga, tamanho em seta_cor.",
+    "_LEIA": "Sala personalizada (interface/ui_lan.gd e rede/sala_personalizada.gd). Formato livre por cor: cada vaga tem uma cor de cores_equipe, mesma cor e mesma equipe, qualquer combinacao vale (3x3, 2x2x2, 3x3x3, 2x1x3, cada um com cor unica e o todos contra todos). capacidade e o total de vagas da sala, de capacidade_minima a capacidade_maxima. Placar, meta de pontos, spawn e vitoria sao por cor. meta_pontos ajustavel com slider na sala, limites em data/pontos_partida.json. Eventos ligaveis (meteoro, bau, buffs) nos presets e no padrao. Setinhas nas pontas do cabecalho do cartao giram a cor da vaga e o nome escrito no meio, de nomes_cores, diz o time, sem bolinhas de cor. Nas configuracoes, setinhas giram a cor de cada equipe com nome escrito do time. Tamanho da setinha em seta_cor.",
     "acoes_por_segundo": 8,
     "codigo_alfabeto": "ABCDEFGHJKLMNPQRSTUVWXYZ23456789",
     "codigo_tamanho": 6,
@@ -252,5 +252,11 @@
     "seta_cor": {
         "largura": 16,
         "tamanho": 7
+    },
+    "textos": {
+        "configuracoes": "CONFIGURAÇÕES",
+        "fechar_configuracoes": "FECHAR CONFIGURAÇÕES",
+        "cor_equipe": "COR DE CADA EQUIPE",
+        "time": "TIME"
     }
 }
