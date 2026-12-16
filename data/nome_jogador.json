@@ -9,7 +9,7 @@
   "cor_escudo": "73c7ff",
   "cor_inimigo": "ff2f45",
   "cor_proprio": "2ee66b",
-  "explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui. Cores de leitura em data/cores_leitura.json: proprio verde, aliado azul, inimigo vermelho sempre.",
+  "explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui. Nome sempre branco na partida. Cores de leitura em data/cores_leitura.json valem so para barra, anel e seta: verde voce, azul aliado, vermelho inimigo.",
   "fonte": "res://assets/fontes/NotoSans-ExtraBold.ttf",
   "inclinacao": 0.0,
   "largura_maxima": 170,

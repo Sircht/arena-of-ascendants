@@ -1,8 +1,8 @@
 extends RefCounted
 # Status no personagem (data/status_personagem.json): icone e palavra com
 # sombra acima do nome, sem caixa e sem fundo. Duracao e um fio fino
-# translucido na cor da familia acima da vida. O nome continua verde para
-# voce, azul para aliado e vermelho para inimigo (interface/cores_leitura.gd).
+# translucido na cor da familia acima da vida. Nome sempre branco, relacao
+# so na barra, anel e seta (interface/cores_leitura.gd).
 # Controle duro ambar, lentidao ciano, buff verde.
 
 const CAMINHO := "res://data/status_personagem.json"

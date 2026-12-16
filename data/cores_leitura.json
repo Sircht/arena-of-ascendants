@@ -1,1 +1,13 @@
-{"aliado":{"cor":"2f7bff","forma":"quadrado"},"contorno":"05070d","contorno_px":2.0,"explicacao":"Leitura de quem e quem, ordem de Christopher em 15/12/2026: o seu nome sempre verde, aliado sempre azul, inimigo sempre vermelho, em qualquer modo e qualquer cor de time. So o circulo e a seta abaixo de voce usam a cor do seu time. Daltonismo: forma junto da cor, circulo voce, quadrado aliado, triangulo inimigo, sempre com contorno escuro e miolo claro. Troque cor, forma e tamanho aqui.","forma_raio_px":5.0,"inimigo":{"cor":"ff2f45","forma":"triangulo"},"miolo":"ffffff","proprio":{"cor":"2ee66b","forma":"circulo"}}
+{
+  "aliado": {
+    "cor": "2f7bff"
+  },
+  "explicacao": "Ordem de Christopher em 15/12/2026, supersede a anterior: nome de jogador dentro da partida sempre branco, o seu, do aliado e do inimigo, em qualquer modo e cor de time. A relacao le so na barra de vida, no anel nos pes e na seta: verde voce, azul aliado, vermelho inimigo. Circulo e seta abaixo de voce usam a cor do seu time. Sem forma ao lado da barra de vida. Troque as cores aqui.",
+  "inimigo": {
+    "cor": "ff2f45"
+  },
+  "nome": "ffffff",
+  "proprio": {
+    "cor": "2ee66b"
+  }
+}

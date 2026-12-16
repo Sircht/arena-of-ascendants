@@ -49,7 +49,7 @@ const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
 const STATUS := preload("res://interface/status_personagem.gd")
-const CORES := preload("res://interface/cores_leitura.gd")   # verde voce, azul aliado, vermelho inimigo   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
+const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
@@ -6199,7 +6199,7 @@ func cor_time_proprio() -> Color:
 
 
 # Anel nos pes e seta de borda: proprio na cor do time, aliado azul, inimigo
-# vermelho (data/cores_leitura.json). Nome e barra seguem a mesma relacao.
+# vermelho (data/cores_leitura.json). Barra segue a relacao, nome e branco.
 func team_col(m) -> Color:
 	if m == visao_quem():
 		return cor_time_proprio()
@@ -6523,7 +6523,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
 	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
 	var rel := CORES.relacao(self, m, is_player)
-	var hpc := CORES.cor_relacao(rel)   # verde voce, azul aliado, vermelho inimigo, sempre
+	var hpc := CORES.cor_relacao(rel)   # barra: verde voce, azul aliado, vermelho inimigo
 	for seg in range(segmentos):
 		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
 		var sw2 := bw / float(segmentos) - 1.5
@@ -6610,7 +6610,6 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-	CORES.desenhar_forma(self, rel, Vector2(a.x - bw * 0.5 - 11.0, by + bh * 0.5))   # forma daltonismo ao lado da barra
 	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
 	if m == crown and mode == "ffa":

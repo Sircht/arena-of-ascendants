@@ -3,7 +3,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de cada equipe
-const CORES := preload("res://interface/cores_leitura.gd")   # nome verde, azul ou vermelho
+const CORES := preload("res://interface/cores_leitura.gd")   # nome sempre branco na partida
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
 const RED := Color(1.0, 0.38, 0.35)
@@ -118,7 +118,7 @@ static func board_ffa(g) -> void:
 		UI.text(g, "%dº" % (g.ffa_rank(m) if g.ffa_duplas else i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
-		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, CORES.cor(g, m).lerp(Color.WHITE, 0.12), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
+		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
 		var vals := {"PTS": str(g.pontos_do_time(m.team)), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
 		for k in hdr:
 			UI.text(g, vals[k], Vector2(panel.position.x + hdr[k] - 30, mid + 6), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
@@ -155,8 +155,8 @@ static func feed(g) -> void:
 			g.draw_rect(row, Color(GOLD.r, GOLD.g, GOLD.b, a), false, 2.0)
 			UI.text(g, "ÚLTIMO GOLPE", Vector2(x - 110, y + 19), 10, Color(GOLD.r, GOLD.g, GOLD.b, a), HORIZONTAL_ALIGNMENT_RIGHT, 104.0, true)
 		var kn: String = k.pname if k != null else "Arena"
-		var kc: Color = team_color(g, k.team) if k != null else Color.GRAY
-		var vc: Color = team_color(g, v.team)
+		var kc: Color = CORES.cor_nome()   # nome branco, relacao so na faixa lateral
+		var vc: Color = CORES.cor_nome()
 		kc.a = a
 		vc.a = a
 		# quem abateu: retrato + nome (+ assistências)
@@ -247,11 +247,11 @@ static func board(g) -> void:
 			# adorno de nome (pacote beta) atrás do nome, sem tapar as colunas de números
 			if str(m.get("adorno_eq")) != "":
 				UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y + 2, 150, 24), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
-				UI.text(g, m.pname, Vector2(row.position.x + 62, y + 18), 13, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 114.0, true)
+				UI.text(g, m.pname, Vector2(row.position.x + 62, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_CENTER, 114.0, true)
 				if m.title != "":
 					UI.text(g, "<%s>" % m.title, Vector2(row.position.x + 200, y + 18), 11, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 160.0)
 			else:
-				UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, GOLD if me else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+				UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))
 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done))}

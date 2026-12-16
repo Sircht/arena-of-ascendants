@@ -1,6 +1,8 @@
 extends RefCounted
-# Cores de leitura: proprio verde, aliado azul, inimigo vermelho sempre,
-# forma por relacao para daltonismo, tudo em data/cores_leitura.json.
+# Cores de leitura: nome sempre branco na partida, relacao so na barra, anel
+# e seta (verde voce, azul aliado, vermelho inimigo), sem forma ao lado
+# da barra de vida,
+# tudo em data/cores_leitura.json.
 
 const CORES := preload("res://interface/cores_leitura.gd")
 
@@ -16,12 +18,20 @@ static func rodar(_sim) -> Array:
 		problemas.append("Cores leitura: aliado precisa ler azul")
 	if vermelho.r <= vermelho.g or vermelho.r <= vermelho.b:
 		problemas.append("Cores leitura: inimigo precisa ler vermelho")
-	var formas := [CORES.forma("proprio"), CORES.forma("aliado"), CORES.forma("inimigo")]
-	if formas[0] == formas[1] or formas[1] == formas[2] or formas[0] == formas[2]:
-		problemas.append("Cores leitura: forma de cada relacao precisa ser diferente")
+	var nome := CORES.cor_nome()
+	if nome.r < 0.99 or nome.g < 0.99 or nome.b < 0.99:
+		problemas.append("Cores leitura: nome precisa ser branco")
+	if FileAccess.get_file_as_string("res://main.gd").contains("desenhar_forma"):
+		problemas.append("Cores leitura: forma voltou ao lado da barra de vida")
+	if CORES.cfg().has("forma_raio_px"):
+		problemas.append("Cores leitura: config da forma ao lado da barra voltou")
 	for caminho in ["res://main.gd", "res://interface/ui.gd", "res://interface/status_personagem.gd"]:
 		if not FileAccess.get_file_as_string(caminho).contains("cores_leitura"):
 			problemas.append("Cores leitura: %s nao usa o modulo" % caminho)
 	if FileAccess.get_file_as_string("res://interface/ui.gd").contains("nome na cor da equipe"):
 		problemas.append("Cores leitura: nome voltou para cor da equipe")
+	if not FileAccess.get_file_as_string("res://interface/ui.gd").contains("CORES.cor_nome()"):
+		problemas.append("Cores leitura: name_tag nao usa nome branco")
+	if FileAccess.get_file_as_string("res://interface/ui_board.gd").contains("CORES.cor(g, m)"):
+		problemas.append("Cores leitura: placar voltou a pintar nome pela relacao")
 	return problemas

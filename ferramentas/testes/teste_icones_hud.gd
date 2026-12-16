@@ -47,4 +47,10 @@ static func rodar(_sim) -> Array:
 			problemas.append("Icones HUD: falta arquivo " + caminho)
 	if ui.KEYS.size() < 7 or ui.KEYS[6] != "C" or ui.KEY_ACTS[6] != "forma":
 		problemas.append("Icones HUD: C de trocar de forma fora do HUD")
+	var binds: Dictionary = ui.binds_cfg()
+	if binds.is_empty() or float(binds.get("largura_espaco", 0.0)) <= float(binds.get("largura_tecla", 0.0)):
+		problemas.append("Binds HUD: barra de espaco precisa ser mais larga que keycap")
+	var fonte_ui := FileAccess.get_file_as_string("res://interface/ui.gd")
+	if not fonte_ui.contains("desenhar_bind(g, idx") or fonte_ui.contains("tecla solta embaixo"):
+		problemas.append("Binds HUD: simbolo precisa ficar abaixo da skill, sem texto solto")
 	return problemas

@@ -9,13 +9,89 @@ const CTRL := preload("res://nucleo/controles.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de equipe no nome
 const IDIOMA := preload("res://interface/idioma.gd")
 const STATUS := preload("res://interface/status_personagem.gd")
-const CORES := preload("res://interface/cores_leitura.gd")   # verde voce, azul aliado, vermelho inimigo   # tradução (português / inglês)
+const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # tradução (português / inglês)
 
 
 # nome da tecla escolhida pelo jogador (ou do botão do controle, se estiver jogando com ele)
 static func key_name(g, idx: int) -> String:
 	var n := CTRL.curto(g.settings, KEY_ACTS[idx])
 	return KEYS[idx] if n == "—" else n
+
+# ------------------------------------------------ bind desenhada abaixo da skill
+# Estilo BAPBAP: simbolo fisico, nao caixa de texto. Mouse com botao apertado,
+# tecla como keycap e ESPACO como barra larga. Tamanhos e cores em data/binds_hud.json.
+static var _binds_cfg: Dictionary = {}
+
+static func binds_cfg() -> Dictionary:
+	if _binds_cfg.is_empty() and FileAccess.file_exists("res://data/binds_hud.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/binds_hud.json"))
+		if d is Dictionary:
+			_binds_cfg = d
+	return _binds_cfg
+
+static func _bind_num(chave: String, padrao: float) -> float:
+	return float(binds_cfg().get(chave, padrao))
+
+static func _bind_cor(chave: String, padrao: String) -> Color:
+	return Color.html(str(binds_cfg().get(chave, padrao)))
+
+static func _retangulo_redondo(g, r: Rect2, raio: float, fundo: Color, borda: Color) -> void:
+	var pts := PackedVector2Array()
+	var centros := [r.position + Vector2(raio, raio), Vector2(r.end.x - raio, r.position.y + raio), r.end - Vector2(raio, raio), Vector2(r.position.x + raio, r.end.y - raio)]
+	for i in range(4):
+		for j in range(5):
+			var a := PI + float(i) * PI * 0.5 + float(j) * PI / 8.0
+			pts.append(centros[i] + Vector2(cos(a), sin(a)) * raio)
+	g.draw_colored_polygon(pts, fundo)
+	g.draw_polyline(pts + PackedVector2Array([pts[0]]), borda, 1.4, true)
+
+static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> void:
+	var cfg := binds_cfg()
+	var b: Array = CTRL.atual(g.settings, KEY_ACTS[idx], "controle" if CTRL.usando_controle else "teclas")
+	var rotulo := key_name(g, idx)
+	var fundo := _bind_cor("cor_fundo", "#101722")
+	var borda := _bind_cor("cor_borda", "#E8EEF7")
+	var apertado := _bind_cor("cor_apertado", "#F2B632")
+	if not pronta:
+		borda = borda.darkened(0.35)
+	var sombra := Color(0, 0, 0, float(cfg.get("sombra_alpha", 0.55)))
+	var h := _bind_num("altura", 15.0)
+	# Mouse: corpo oval, divisao dos botoes, rodinha e metade apertada acesa.
+	if b.size() >= 2 and str(b[0]) == "m":
+		var w := _bind_num("largura_mouse", 15.0)
+		var hm := _bind_num("altura_mouse", 20.0)
+		var r := Rect2(centro - Vector2(w, hm) * 0.5, Vector2(w, hm))
+		_retangulo_redondo(g, Rect2(r.position + Vector2(0, 1.5), r.size), w * 0.46, sombra, sombra)
+		_retangulo_redondo(g, r, w * 0.46, fundo, borda)
+		var botao := int(b[1])
+		var lado := -1.0 if botao == MOUSE_BUTTON_LEFT else (1.0 if botao == MOUSE_BUTTON_RIGHT else 0.0)
+		if lado != 0.0:
+			var metade := Rect2(Vector2(centro.x if lado > 0.0 else r.position.x + 1.0, r.position.y + 1.0), Vector2(w * 0.5 - 1.0, hm * 0.48))
+			g.draw_rect(metade, apertado)
+		g.draw_line(Vector2(centro.x, r.position.y + 1.0), Vector2(centro.x, centro.y), borda, 1.2, true)
+		g.draw_line(Vector2(r.position.x + 1.5, centro.y), Vector2(r.end.x - 1.5, centro.y), borda, 1.0, true)
+		g.draw_rect(Rect2(centro + Vector2(-1.0, -hm * 0.36), Vector2(2.0, 4.0)), apertado if botao == MOUSE_BUTTON_MIDDLE else borda)
+		if botao >= MOUSE_BUTTON_XBUTTON1:
+			text(g, str(botao - MOUSE_BUTTON_XBUTTON1 + 4), Vector2(centro.x - 8.0, centro.y + 5.0), 8, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, 16.0, true)
+		return
+	# Espaco: so o formato da barra larga, sem escrever ESPACO dentro de caixa.
+	if b.size() >= 2 and str(b[0]) == "k" and int(b[1]) == KEY_SPACE:
+		var w := _bind_num("largura_espaco", 38.0)
+		var hs := _bind_num("altura_espaco", 10.0)
+		var r := Rect2(centro - Vector2(w, hs) * 0.5, Vector2(w, hs))
+		_retangulo_redondo(g, Rect2(r.position + Vector2(0, 2.0), r.size), 3.0, sombra, sombra)
+		_retangulo_redondo(g, r, 3.0, fundo, borda)
+		g.draw_line(Vector2(r.position.x + 5.0, r.end.y - 2.5), Vector2(r.end.x - 5.0, r.end.y - 2.5), apertado, 1.6, true)
+		return
+	# Tecla e controle: keycap fisico com base grossa; a letra fica no topo da tecla.
+	var fonte := 9 if rotulo.length() > 2 else 10
+	var texto_w := ThemeDB.fallback_font.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, fonte).x
+	var w := clampf(texto_w + 8.0, _bind_num("largura_tecla", 17.0), _bind_num("largura_tecla_longa_max", 42.0))
+	var r := Rect2(centro - Vector2(w, h) * 0.5, Vector2(w, h))
+	_retangulo_redondo(g, Rect2(r.position + Vector2(0, 2.5), r.size), _bind_num("raio_canto", 4.0), sombra, sombra)
+	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
+	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
+	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
 const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5}
 const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70)}
 
@@ -809,17 +885,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		g.draw_circle(c, r, Color(0.05, 0.02, 0.03, 0.85))
 		g.draw_line(c + Vector2(-r * 0.45, -r * 0.45), c + Vector2(r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
 		g.draw_line(c + Vector2(r * 0.45, -r * 0.45), c + Vector2(-r * 0.45, r * 0.45), Color(1.0, 0.35, 0.35, 0.9), 3.0)
+	# Simbolo da bind centralizado abaixo da skill, sem cobrir a arte.
+	desenhar_bind(g, idx, Vector2(c.x, c.y + r + _bind_num("deslocamento_y", 3.0) + _bind_num("altura", 15.0) * 0.5), ready)
 	if compact:
-		# tecla solta embaixo do círculo, igual à referência, sem caixa competindo com a arena.
-		text(g, key_name(g, idx), Vector2(c.x - 28.0, c.y + r + 13.0), 9 if idx == 4 else 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 56.0, true)
 		return
-	var rotulo := key_name(g, idx)
-	var largura := maxf(30.0, ThemeDB.fallback_font.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, 9 if idx == 4 else 11).x + 8.0)
-	g.draw_rect(Rect2(c.x - largura * 0.5, c.y + r - 6.0, largura, 13.0), Color(0.05, 0.05, 0.09, 0.95))
-	g.draw_rect(Rect2(c.x - largura * 0.5, c.y + r - 6.0, largura, 13.0), cor_moldura, false, 1.0)
-	text(g, rotulo, Vector2(c.x - largura * 0.5, c.y + r + 4.0), 9 if idx == 4 else 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, largura)
 	if idx < 5:
-		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 20.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
+		text(g, cd["keys"][idx], Vector2(c.x - 40.0, c.y + r + 28.0), 9, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 80.0)
 
 
 static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> void:
@@ -1030,7 +1101,6 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	if anchor.x == INF:
 		anchor = Vector2(f.x, f.y - 78.0)
 	var by: float = anchor.y
-	var rel := CORES.relacao(g, f, is_player)   # nome sempre pela relacao, sem cor equipada nem cor de time
 	var cfg := nome_cfg()
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
@@ -1041,7 +1111,7 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 		ny = by - 15.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
-	var cor := CORES.cor_relacao(rel).lerp(Color.WHITE, 0.12)
+	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026
 	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
 	g.draw_string(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, cor)
 	if f.emote_t > 0.0 and f.emote in g.EMOTES.IDS:
