@@ -53,4 +53,8 @@ static func rodar(_sim) -> Array:
 	var fonte_ui := FileAccess.get_file_as_string("res://interface/ui.gd")
 	if not fonte_ui.contains("desenhar_bind(g, idx") or fonte_ui.contains("tecla solta embaixo"):
 		problemas.append("Binds HUD: simbolo precisa ficar abaixo da skill, sem texto solto")
+	if not fonte_ui.contains("KEY_SHIFT") or not fonte_ui.contains("seta :=") or float(binds.get("largura_shift", 0.0)) <= float(binds.get("largura_espaco", 0.0)):
+		problemas.append("Binds HUD: Shift precisa contorno largo com setinha e SHIFT dentro")
+	if not fonte_ui.contains("CTRL.atual(g.settings") or not fonte_ui.contains("CTRL.curto(g.settings"):
+		problemas.append("Binds HUD: rotulo precisa vir da bind atual, trocar bind troca desenho")
 	return problemas

@@ -83,7 +83,23 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 		_retangulo_redondo(g, r, 3.0, fundo, borda)
 		g.draw_line(Vector2(r.position.x + 5.0, r.end.y - 2.5), Vector2(r.end.x - 5.0, r.end.y - 2.5), apertado, 1.6, true)
 		return
-	# Tecla e controle: keycap fisico com base grossa; a letra fica no topo da tecla.
+	# Shift: contorno largo igual ao do Espaco, setinha desenhada e SHIFT dentro.
+	if b.size() >= 2 and str(b[0]) == "k" and int(b[1]) in [KEY_SHIFT, KEY_CTRL, KEY_ALT]:
+		var nome_mod := "SHIFT" if int(b[1]) == KEY_SHIFT else ("CTRL" if int(b[1]) == KEY_CTRL else "ALT")
+		var w := _bind_num("largura_shift", 46.0)
+		var r := Rect2(centro - Vector2(w, h) * 0.5, Vector2(w, h))
+		_retangulo_redondo(g, Rect2(r.position + Vector2(0, 2.5), r.size), _bind_num("raio_canto", 4.0), sombra, sombra)
+		_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
+		g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
+		if nome_mod == "SHIFT":
+			var ax := r.position.x + 9.0
+			var seta := PackedVector2Array([Vector2(ax, centro.y - 4.5), Vector2(ax + 4.5, centro.y - 0.5), Vector2(ax + 2.0, centro.y - 0.5), Vector2(ax + 2.0, centro.y + 4.0), Vector2(ax - 2.0, centro.y + 4.0), Vector2(ax - 2.0, centro.y - 0.5), Vector2(ax - 4.5, centro.y - 0.5)])
+			g.draw_colored_polygon(seta, apertado)
+			g.draw_polyline(seta + PackedVector2Array([seta[0]]), _bind_cor("cor_texto", "#FFFFFF"), 1.0, true)
+		text(g, nome_mod, Vector2(r.position.x + (12.0 if nome_mod == "SHIFT" else 0.0), centro.y + 3.5), 9, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w - (12.0 if nome_mod == "SHIFT" else 0.0), true)
+		return
+	# Tecla e controle: contorno de keycap com a letra ou nome dentro.
+	# O rotulo vem da bind atual em g.settings, entao trocar a bind troca o desenho.
 	var fonte := 9 if rotulo.length() > 2 else 10
 	var texto_w := ThemeDB.fallback_font.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, fonte).x
 	var w := clampf(texto_w + 8.0, _bind_num("largura_tecla", 17.0), _bind_num("largura_tecla_longa_max", 42.0))
@@ -335,19 +351,6 @@ static func face_rect(g, cls: String, tex: Texture2D) -> Rect2:
 	return out
 
 
-
-static var _artes_padronizadas := {}
-static var _retrato_padronizado := {}
-static func retrato_padronizado(g, cls: String) -> Texture2D:
-	if _artes_padronizadas.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/artes_padronizadas.json"))
-		_artes_padronizadas = d if d is Dictionary else {}
-	if not _retrato_padronizado.has(cls):
-		var heroi: Dictionary = _artes_padronizadas.get("herois", {}).get(cls, {})
-		var path := "" if bool(heroi.get("pendente_padronizar", false)) else str(heroi.get("retrato", ""))
-		_retrato_padronizado[cls] = g.load_png(path) if path != "" and (FileAccess.file_exists(path) or ResourceLoader.exists(path)) else null
-	return _retrato_padronizado[cls]
-
 static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0) -> void:
 	var col: Color = CLS_COL.get(cls, GOLD)
 	# fundo: degradê com um brilho da cor do herói atrás da cabeça
@@ -356,20 +359,11 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0
 	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
 	if not dim:
 		g.draw_circle(r.get_center() + Vector2(0, r.size.y * 0.08), r.size.x * 0.42, Color(col, 0.22 * a))
-	# retrato padronizado (data/artes_padronizadas.json) manda no cartao; Atlas,
-	# ainda pendente de padronizar, segue com o recorte do sprite atual.
-	var tex_pad: Texture2D = retrato_padronizado(g, cls)
-	if tex_pad != null:
-		var rec: Array = _artes_padronizadas.get("recorte_retrato", [384, 360, 700])
-		var lado := float(rec[2]) * float(tex_pad.get_width()) / 768.0
-		var src_pad := Rect2(float(rec[0]) * float(tex_pad.get_width()) / 768.0 - lado * 0.5, float(rec[1]) * float(tex_pad.get_height()) / 768.0 - lado * 0.5, lado, lado)
-		g.draw_texture_rect_region(tex_pad, r.grow(-2.0), src_pad, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
-	else:
-		var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
-		if tex != null:
-			var src := face_rect(g, cls, tex)
-			var inner := r.grow(-2.0)
-			g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
+	var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
+	if tex != null:
+		var src := face_rect(g, cls, tex)
+		var inner := r.grow(-2.0)
+		g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
 	# moldura: fio escuro, fio dourado, fio da cor do herói por dentro e cantos com gema
 	var gd := GOLD.darkened(0.25) if dim else GOLD
 	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7 * a), false, 1.0)
