@@ -491,14 +491,21 @@ func sincronizar(m, sim, dt: float) -> void:
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
 	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
 		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
-	# Aion duas formas, leitura imediata: Ponteiro do Ocaso maior e dourado
-	# (corpo a corpo, anda mais rápido e a corrida acelera junto pela velocidade
-	# real), Tecelão das Eras menor e azul (distância). Clipe do básico também
-	# troca: conjurar no Tecelão, espada no Ponteiro (herois/skills_aion.gd _seq).
+	# Aion duas formas, leitura imediata: Ponteiro do Ocaso maior (corpo a
+	# corpo) e Tecelão das Eras menor (distância), espada contra círculos nas
+	# mãos e costas diferentes. Sem tinta aditiva permanente por cima do
+	# corpo: era ela, alfa 0,30 dourado e 0,24 azul somando luz sem parar,
+	# que lavava o Aion até quase branco no print do Christopher e ainda
+	# apagava o piscar de dano. Tinta de forma só se o número modular
+	# data/herois_3d.json aion.luz.tinta_forma_alfa sair do zero, e nunca
+	# por cima de dano, congelado ou invisível.
 	if cls == "aion" and modelo != null:
 		var alvo_escala := 1.10 if int(m.aion_forma) == 1 else 0.96
 		modelo.scale = modelo.scale.lerp(Vector3.ONE * alvo_escala * _escala_base, clampf(dt * 8.0, 0.0, 1.0))
-		_brilho.albedo_color = Color(1.0, 0.78, 0.25, 0.30) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, 0.24)
+		var luz_aion: Dictionary = cfg.get("luz", {})
+		var tinta_alfa := clampf(float(luz_aion.get("tinta_forma_alfa", 0.0)), 0.0, 0.12)
+		if tinta_alfa > 0.0 and m.flash <= 0.0 and m.frz <= 0.0 and m.invis_t <= 0.0:
+			_brilho.albedo_color = Color(1.0, 0.78, 0.25, tinta_alfa) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, tinta_alfa)
 		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
@@ -570,6 +577,16 @@ const COR_HEROI := {
 
 func _rework_materiais() -> void:
 	var cor: Color = COR_HEROI.get(cls, Color(0.94, 0.7, 0.29))
+	# Exposição do herói, números em data/herois_3d.json bloco luz de cada
+	# classe. Padrão contido: sol e ambiente do mapa ficam como estão, quem
+	# baixa é o herói, para a cor do modelo aparecer sem estourar no branco.
+	var luz: Dictionary = cfg.get("luz", {})
+	var exposicao := clampf(float(luz.get("exposicao", 0.92)), 0.5, 1.1)
+	var levantar_escuro := clampf(float(luz.get("levantar_escuro", 0.08)), 0.0, 0.3)
+	var rim_forca := clampf(float(luz.get("rim", 0.16)), 0.0, 0.6)
+	var rim_tinta := clampf(float(luz.get("rim_tinta", 0.45)), 0.0, 1.0)
+	var emissao_teto := clampf(float(luz.get("emissao_teto", 0.45)), 0.0, 1.5)
+	var emissao_escuro := clampf(float(luz.get("emissao_escuro", 0.07)), 0.0, 0.4)
 	var contorno := StandardMaterial3D.new()
 	contorno.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	contorno.albedo_color = Color(0.03, 0.04, 0.10)
@@ -591,21 +608,25 @@ func _rework_materiais() -> void:
 			m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 			m.metallic = 0.0
 			m.roughness = 0.85
-			# cor um pouco mais viva e escuro levantado: leitura no chao claro
+			# escuro levantado de leve: leitura no chão claro sem lavar a cor
 			var c := m.albedo_color
 			var lum := c.r * 0.3 + c.g * 0.59 + c.b * 0.11
 			if lum < 0.30:
-				c = c.lightened(0.20)
-			m.albedo_color = c
-			m.rim_enabled = true
-			m.rim = 0.38
-			m.rim_tint = 0.72
-			# emissao fraca na cor do heroi so nos materiais escuros, para
-			# capa e capuz nao virarem massa unica (caso da Vesper)
+				c = c.lightened(levantar_escuro)
+			m.albedo_color = Color(c.r * exposicao, c.g * exposicao, c.b * exposicao, c.a)
+			m.rim_enabled = rim_forca > 0.0
+			m.rim = rim_forca
+			m.rim_tint = rim_tinta
+			# emissão que já vem no GLB ganha teto, senão ouro e runa somam
+			# com sol, ambiente e rim e estouram. Nos materiais escuros,
+			# emissão fraca na cor do herói para capa e capuz não virarem
+			# massa única (caso da Vesper).
+			if m.emission_enabled:
+				m.emission_energy_multiplier = minf(m.emission_energy_multiplier, emissao_teto)
 			if lum < 0.30:
 				m.emission_enabled = true
 				m.emission = cor.darkened(0.35)
-				m.emission_energy_multiplier = 0.16
+				m.emission_energy_multiplier = emissao_escuro
 			m.next_pass = contorno
 			inst.set_surface_override_material(i, m)
 

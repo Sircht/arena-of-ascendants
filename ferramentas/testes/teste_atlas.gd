@@ -91,6 +91,16 @@ static func rodar(sim) -> Array:
 			falha.call("centro do globo abaixo da linha dos ombros")
 		if float(a3["toga"].get("afastamento_m", 0.0)) < 0.07:
 			falha.call("toga sem afastamento do corpo")
+	# escala e exposicao em partida: tanque maior que o elenco e pedra
+	# cinza sem estourar no branco (print real de 15/12/2026)
+	if h3 is Dictionary and h3.has("atlas"):
+		if float(h3["atlas"].get("altura_m", 0.0)) < 2.30:
+			falha.call("Atlas pequeno demais em partida")
+		var luz_atlas: Dictionary = h3["atlas"].get("luz", {})
+		if float(luz_atlas.get("exposicao", 1.0)) > 0.80:
+			falha.call("exposicao do Atlas alta, pedra lava no branco")
+		if float(luz_atlas.get("rim", 1.0)) > 0.16:
+			falha.call("rim do Atlas alto, pedra lava no branco")
 	var lore = JSON.parse_string(FileAccess.get_file_as_string("res://data/personagens_lore.json"))
 	if not lore is Dictionary or not lore.get("herois", {}).has("atlas"):
 		falha.call("lore do Atlas faltando no hub")
