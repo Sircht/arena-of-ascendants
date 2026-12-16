@@ -3,8 +3,9 @@
 # muito se faz na pintura. Geometria so silhueta, volume grande e o que le
 # de lado e de costas. Olho, sobrancelha separada, fio de cabelo e barba,
 # dobra e costura do casaco, brilho do relogio e detalhe da luva vem da
-# textura pintada assets/aion/3d/pintura_aion.png (metodo Hades, atlas 4x4
-# gerado por ferramentas/pintar_aion.py e editavel a mao). Cabelo e barba
+# textura pintada a mao assets/aion/3d/pintura_aion.png, UV organico por
+# peca, editavel trocando o arquivo. Pintura procedural proibida por
+# Christopher em 16/12/2026: nenhum gerador de pintura neste pacote. Cabelo e barba
 # sao mechas com volume e ponta afiada, metodo reutilizavel nos outros
 # bonecos. Mantem esqueleto, clipes e nomes de malha do GLB atual
 # (Aion_espada_ponteiro, Aion_anel_costas, ossos hand.L/hand.R), entao aura,
@@ -44,24 +45,10 @@ AMBER  = hx("b06a1e")
 EYE_W  = hx("fff6e8")
 PUPIL  = hx("14100e")
 
-# ---------- pintura de quina (igual Atlas/pedras) ----------
+# Cor base chapada por face: luz e sombra vem da pintura handpainted
+# no UV organico, nunca de variacao procedural por face.
 def pintar(cor, n, centro):
-    nx, ny, nz = n
-    var = 0.97 + 0.06*(((int(centro[0]*37)+int(centro[1]*53)+int(centro[2]*71)) % 5)/4)
-    quente = frio = 1.0
-    if ny >= 0.55:   f, quente = 1.38, 1.07
-    elif ny >= 0.18: f, quente = 1.18, 1.04
-    elif ny <= -0.45: f, frio = 0.42, 1.10
-    elif ny <= -0.15: f, frio = 0.62, 1.06
-    elif abs(nx) > 0.35 and abs(nz) > 0.35:  # quina chanfrada
-        f = 1.30 if nz > 0 else 0.50
-        quente = 1.05 if nz > 0 else 1.0
-    elif nz >= 0.65:  f = 1.04
-    elif nz <= -0.65: f = 0.62
-    elif nx > 0:      f = 0.88
-    else:             f = 0.70
-    f *= var
-    return tuple(round(min(1.0, c*f*t)*24)/24 for c, t in zip(cor, (quente, 1.0, frio)))
+    return cor
 
 class Parte:
     """Triangulos com cor pintada por face, um osso so (peso 1)."""
@@ -316,7 +303,7 @@ def painel_curvo(pc, linhas, cor, bloco=(0,1), espessura=0.022, pesos_linhas=Non
         pc.quad(linhas[r][0],verso[r][0],verso[r+1][0],linhas[r+1][0],cor)
         pc.quad(verso[r][-1],linhas[r][-1],linhas[r+1][-1],verso[r+1][-1],cor)
 
-# ---------- UV da pintura (atlas 4x4, ver pintar_aion.py) ----------
+# ---------- UV da pintura, ilhas organicas por peca ----------
 def uv_bloco(tx,ty,u,v):
     u=0.012+0.976*(u%1.0); v=0.012+0.976*max(0.0,min(1.0,v))
     return ((tx+u)/4.0,(ty+v)/4.0)
@@ -362,7 +349,10 @@ def dados_mao(s,lado):
     ossos=[(f"punho.{lado}",f"hand.{lado}",(s*0.625,1.27,0.0))]
     dedos=[]
     for i,(nome,comp) in enumerate(DEDOS):
-        y=1.27-s*(0.048-0.032*i) if i<2 else 1.27+s*(0.016+0.030*(i-2))
+        # Anatomia nas duas maos, palma para a frente na pose de ligacao:
+        # indicador em cima, minimo embaixo. Antes a direita era espelhada,
+        # indicador e polegar embaixo, leitura de mao de costas no grip.
+        y=1.27+(0.048-0.032*i) if i<2 else 1.27-(0.016+0.030*(i-2))
         base=(s*0.712,y,0.0)
         pontos=[base]
         for frac in (0.42,0.75,1.0):
@@ -372,10 +362,11 @@ def dados_mao(s,lado):
         for k in range(3):
             ossos.append((f"dedo_{nome}_{k+1}.{lado}",pai,pontos[k]))
             pai=f"dedo_{nome}_{k+1}.{lado}"
-    polegar=[(s*0.652,1.27-s*0.060,0.018),
-             (s*0.700,1.27-s*0.088,0.034),
-             (s*0.742,1.27-s*0.104,0.042),
-             (s*0.776,1.27-s*0.112,0.044)]
+    # Polegar em cima e na frente da palma nas duas maos.
+    polegar=[(s*0.652,1.27+0.060,0.018),
+             (s*0.700,1.27+0.088,0.034),
+             (s*0.742,1.27+0.104,0.042),
+             (s*0.776,1.27+0.112,0.044)]
     pai=f"punho.{lado}"
     for k in range(3):
         ossos.append((f"polegar_{k+1}.{lado}",pai,polegar[k]))
@@ -404,14 +395,18 @@ OSSOS_TECIDO = [
 # dedos estendidos com curva suave, runas na frente da palma. Ponteiro:
 # punho alinhado com a espada, dedos fecham ao redor do cabo, polegar
 # cruza a frente. Esquerda: punho vira a palma para dentro do corpo,
-# polegar para a frente, dedos relaxados, nunca costas para a frente.
+# polegar em cima, dedos fechando para a palma, nunca costas para a frente.
 def _pose_mao(curva_r, curva_l, punho_r, polegar_r):
-    pose={f"punho.R":punho_r, "punho.L":(180,0,7)}
+    # Fechamento: dedos direitos apontam +X e fecham girando +Y para a
+    # palma. Dedos esquerdos apontam -X, o mesmo +Y abria para as costas,
+    # entao a esquerda fecha com -Y. Punho esquerdo sem giro de 180 graus,
+    # que virava palma para tras e polegar para baixo, mao de costas.
+    pose={f"punho.R":punho_r, "punho.L":(0,0,-7)}
     for nome,_ in DEDOS:
         for k,ang in enumerate(curva_r): pose[f"dedo_{nome}_{k+1}.R"]=(0,ang,0)
-        for k,ang in enumerate(curva_l): pose[f"dedo_{nome}_{k+1}.L"]=(0,ang,0)
+        for k,ang in enumerate(curva_l): pose[f"dedo_{nome}_{k+1}.L"]=(0,-ang,0)
     for k,ang in enumerate(polegar_r): pose[f"polegar_{k+1}.R"]=ang
-    for k in range(3): pose[f"polegar_{k+1}.L"]=(0,16,0)
+    for k in range(3): pose[f"polegar_{k+1}.L"]=(0,-16,0)
     return pose
 POSES_MAO = {
   "mao_tecelao": _pose_mao((13,19,13),(16,22,16),(0,-14,-82),
@@ -427,7 +422,7 @@ def _variante(base,punho_r,curva_r,polegar_r,curva_l=None,punho_l=None):
     for nome,_ in DEDOS:
         for k,ang in enumerate(curva_r): pose[f"dedo_{nome}_{k+1}.R"]=(0,ang,0)
         if curva_l:
-            for k,ang in enumerate(curva_l): pose[f"dedo_{nome}_{k+1}.L"]=(0,ang,0)
+            for k,ang in enumerate(curva_l): pose[f"dedo_{nome}_{k+1}.L"]=(0,-ang,0)
     for k,ang in enumerate(polegar_r): pose[f"polegar_{k+1}.R"]=ang
     return pose
 POSES_MAO.update({
@@ -437,24 +432,24 @@ POSES_MAO.update({
                              [(0,-14,-8),(0,-10,0),(0,-6,0)]),
   "mao_tecelao_e": _variante("mao_tecelao",(12,-4,-90),(5,8,5),
                              [(0,-28,-24),(0,-18,0),(0,-10,0)],
-                             curva_l=(6,9,6),punho_l=(168,0,0)),
+                             curva_l=(6,9,6),punho_l=(0,0,-18)),
   "mao_tecelao_dash": _variante("mao_tecelao",(0,28,-52),(29,35,25),
                                 [(0,-8,-4),(0,-6,0),(0,-4,0)]),
   "mao_tecelao_ult": _variante("mao_tecelao",(-38,-12,-68),(4,7,4),
                                [(0,-30,-26),(0,-20,0),(0,-12,0)],
-                               curva_l=(5,8,5),punho_l=(150,0,12)),
+                               curva_l=(5,8,5),punho_l=(0,0,-30)),
   "mao_ponteiro_basico": _variante("mao_ponteiro",(0,0,-12),(54,66,52),
                                    [(0,-36,-42),(0,-27,-12),(0,-16,0)]),
   "mao_ponteiro_q": _variante("mao_ponteiro",(0,30,-20),(52,64,50),
                               [(0,-34,-40),(0,-26,-12),(0,-16,0)]),
   "mao_ponteiro_e": _variante("mao_ponteiro",(20,0,10),(50,62,48),
                               [(0,-32,-38),(0,-24,-10),(0,-14,0)],
-                              curva_l=(34,42,34),punho_l=(172,0,-8)),
+                              curva_l=(34,42,34),punho_l=(0,0,8)),
   "mao_ponteiro_dash": _variante("mao_ponteiro",(0,-20,-24),(58,70,56),
                                  [(0,-38,-44),(0,-29,-14),(0,-18,0)]),
   "mao_ponteiro_ult": _variante("mao_ponteiro",(-24,0,-30),(56,68,54),
                                 [(0,-36,-42),(0,-27,-12),(0,-16,0)],
-                                curva_l=(40,48,38),punho_l=(160,0,10)),
+                                curva_l=(40,48,38),punho_l=(0,0,-20)),
 })
 
 partes = []
@@ -598,6 +593,15 @@ for s in (-1,1):
     elipsoide(omb,(s*0.255,1.335,0),(0.105,0.098,0.118),ROYAL)
     tubo(omb,[(s*0.175,1.405,0.105),(s*0.260,1.430,0.112),(s*0.340,1.385,0.095)],
          0.014,GOLD)
+    # Carving na ombreira: sulcos escuros embutidos na forma, com labio
+    # claro extrudado ao lado. Fissura e relevo na geometria, pintura so
+    # reforca, ordem de Christopher em 16/12/2026.
+    tubo(omb,[(s*0.185,1.365,0.112),(s*0.265,1.388,0.118),(s*0.335,1.350,0.100)],
+         0.007,hx("141a3d"))
+    tubo(omb,[(s*0.185,1.352,0.114),(s*0.265,1.375,0.120),(s*0.335,1.337,0.102)],
+         0.005,GOLD)
+    tubo(omb,[(s*0.205,1.300,0.118),(s*0.275,1.315,0.122),(s*0.340,1.292,0.102)],
+         0.006,hx("141a3d"))
 
 # ---- torso: casaco em V, peito largo cintura fina ----
 tor = P("Aion_chest", "chest")
@@ -626,6 +630,11 @@ caixa(rel, (0.018,1.205,0.162), (0.040,0.011,0.006), DARK, plano=True)
 tubo(rel,[(-0.036,1.168,0.164),(-0.008,1.208,0.168),(0.030,1.244,0.164)],
      0.007,WHITE,bloco=(1,3),plano=True)  # brilho do vidro
 disco(rel, (0,1.205,0.162), 0.011, 0.010, GOLD, seg=8, plano=True)
+# Sulco circular esculpido entre face e anel, e fissura fina extrudada
+# no aro, relevo de verdade e nao linha pintada.
+anel(rel, (0,1.205,0.156), 0.052, 0.058, 0.008, GOLD_D, seg=28)
+tubo(rel,[(0.058,1.255,0.158),(0.070,1.232,0.156),(0.066,1.208,0.158)],
+     0.004,hx("6b4a10"))
 for i in range(8):  # dentes de engrenagem
     a = 2*math.pi*i/8 + 0.2
     caixa(rel, (0.085*math.cos(a),1.205+0.085*math.sin(a),0.140),
@@ -741,7 +750,7 @@ for s, lado in ((-1,"L"),(1,"R")):
          0.010,NAVY,bloco=(0,3))
     ha = P(f"Aion_hand.{lado}", f"hand.{lado}")
     # punho da luva e palma aberta. Palma para a frente na pose de
-    # ligacao, polegar do lado certo: direito embaixo, esquerdo em cima.
+    # ligacao, polegar em cima nas duas maos, indicador em cima.
     loft(ha, [((s*0.578,1.27,0),0.066,0.066,'x'), ((s*0.620,1.27,0),0.074,0.074,'x')], GOLD)
     loft(ha, [((s*0.612,1.27,0),0.068,0.068,'x'), ((s*0.645,1.27,0),0.064,0.062,'x')], NAVY)
     peso_punho=[(f"punho.{lado}",1.0)]
@@ -750,6 +759,10 @@ for s, lado in ((-1,"L"),(1,"R")):
     elipsoide(ha,(s*0.672,1.27,-0.026),(0.052,0.062,0.014),hx("241f33"),pesos=peso_punho)  # costas
     tubo(ha,[(s*0.712,1.205,-0.034),(s*0.720,1.27,-0.038),(s*0.712,1.335,-0.034)],
          0.011,GOLD,pesos=peso_punho)  # placa dos nos dos dedos
+    # Sulcos entre os nos esculpidos nas costas da luva.
+    for gy in (1.238,1.270,1.302):
+        tubo(ha,[(s*0.690,gy,-0.040),(s*0.718,gy,-0.042)],
+             0.004,hx("100e1a"),pesos=peso_punho)
     _,dedos,polegar=dados_mao(s,lado)
     for nome,pontos in dedos:
         for k in range(3):
@@ -829,8 +842,6 @@ esw.tris=[(_gira_espada(a),_gira_espada(b),_gira_espada(c),cor,
 # areia na barra das costas: graos presos ao ultimo elo da capa,
 # acompanhando o tecido, nada de debris solto voando no pe
 are = P("Aion_areia_barra", "hips")
-import random
-random.seed(7)
 for i in range(16):
     x = -0.20 + 0.40 * i / 15
     y = 0.30 + 0.05 * math.sin(i * 1.7)
@@ -945,7 +956,10 @@ def _quat_euler(graus):
     return q
 
 nomes_nos={n.get('name'):i for i,n in enumerate(j['nodes'])}
-if not all(nome in nomes_nos for nome,_,_ in OSSOS_MAO+OSSOS_TECIDO):
+# Sempre recalcula posicao de ligacao dos ossos de mao e tecido: se o GLB
+# base ja traz os ossos de uma geracao anterior, reaproveitar a posicao
+# velha deixava a malha nova pesada em osso espelhado, mao de costas.
+if True:
     pai_de={}
     for i,n in enumerate(j['nodes']):
         for c in n.get('children',[]): pai_de[c]=i
@@ -966,20 +980,32 @@ if not all(nome in nomes_nos for nome,_,_ in OSSOS_MAO+OSSOS_TECIDO):
     ibms=list(struct.unpack('<%df'%(acc_ibm['count']*16),
               bin_antigo[ini:ini+acc_ibm['count']*64]))
     mundo_novo={}
-    for nome,pai,pos in [o for o in OSSOS_MAO+OSSOS_TECIDO if o[0] not in nomes_nos]:
+    for nome,pai,pos in OSSOS_MAO+OSSOS_TECIDO:
         desejado=_mat_trs(pos,[0,0,0,1],[1,1,1])
         mundo_novo[nome]=desejado
         mundo_pai=mundo_novo.get(pai) or mundo[nomes_nos[pai]]
         local=_mat_mul(_mat_inv(mundo_pai),desejado)
-        indice=len(j['nodes'])
-        j['nodes'].append({"name":nome,
-                           "translation":[local[0][3],local[1][3],local[2][3]],
-                           "rotation":_quat_de_mat(local)})
-        nomes_nos[nome]=indice
-        no_pai=j['nodes'][nomes_nos[pai]]
-        no_pai.setdefault('children',[]).append(indice)
-        j['skins'][0]['joints'].append(indice)
-        ibms.extend([1,0,0,0, 0,1,0,0, 0,0,1,0, -pos[0],-pos[1],-pos[2],1])
+        ibm=[1,0,0,0, 0,1,0,0, 0,0,1,0, -pos[0],-pos[1],-pos[2],1]
+        if nome in nomes_nos:
+            indice=nomes_nos[nome]
+            j['nodes'][indice]["translation"]=[local[0][3],local[1][3],local[2][3]]
+            j['nodes'][indice]["rotation"]=_quat_de_mat(local)
+            if indice in j['skins'][0]['joints']:
+                k=j['skins'][0]['joints'].index(indice)
+                ibms[k*16:(k+1)*16]=ibm
+            else:
+                j['skins'][0]['joints'].append(indice)
+                ibms.extend(ibm)
+        else:
+            indice=len(j['nodes'])
+            j['nodes'].append({"name":nome,
+                               "translation":[local[0][3],local[1][3],local[2][3]],
+                               "rotation":_quat_de_mat(local)})
+            nomes_nos[nome]=indice
+            no_pai=j['nodes'][nomes_nos[pai]]
+            no_pai.setdefault('children',[]).append(indice)
+            j['skins'][0]['joints'].append(indice)
+            ibms.extend(ibm)
     bv=add_buffer(struct.pack('<%df'%len(ibms),*ibms))
     j['accessors'].append({"bufferView":bv,"componentType":5126,
                            "count":len(ibms)//16,"type":"MAT4"})

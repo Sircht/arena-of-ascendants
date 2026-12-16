@@ -1,5 +1,5 @@
 {
- "_leia": "Aion espada, tecido e UV organico 2048 em 16/12/2026. Ponteiro esgrimista com clipes ponteiro_ e punho fechado, Tecelao conjurador mao aberta. Capa capeL/C/R _1 _2 _3 e tunica tunicaL/R _1 _2 _3 com mola amortecida no runtime, sinal para tras, fatia de angulo por elo. Pintura nas ilhas organicas de ferramentas/uv_aion.py.",
+ "_leia": "Aion nosso mao corrigida e pintura handpainted em 16/12/2026. Mao direita nao e mais espelhada: polegar e indicador em cima nas duas maos, dedos esquerdos fecham para a palma com sinal certo, punho esquerdo sem giro de 180 graus. Tecelao mao aberta, Ponteiro punho fechado no cabo da espada de esgrimista. Pintura handpainted por UV organico nomeado por peca, sem pintura procedural, editavel em assets/aion/3d/pintura_aion.png com mapa em assets/aion/3d/mapa_uv_aion_nomeado.png.",
  "forma_tecelao": {
   "clipes_corpo": {
    "parado": "idle",
@@ -87,7 +87,7 @@
   "dedo_minimo_1.R",
   "polegar_1.R"
  ],
- "pintura_uv": "assets/aion/3d/pintura_aion.png 2048, ilhas organicas por peca, ver ferramentas/uv_aion.py",
+ "pintura_uv": "assets/aion/3d/pintura_aion.png 2048 handpainted, ilhas organicas nomeadas: rosto, cabelo, mecha branca, relogio, barba, casaco frente, capa e costas, tunica, mangas, calcas, botas, mao esquerda, mao direita, gola e ombreiras, espada. Mapa nomeado em assets/aion/3d/mapa_uv_aion_nomeado.png, projecao em ferramentas/uv_aion.py. Sem gerador de pintura procedural no pacote.",
  "tecido": {
   "ossos_capa": [
    "capeL_1",
@@ -112,5 +112,6 @@
   "angulo_max_graus": 26,
   "forca_velocidade": 0.02,
   "nota": "Numeros vivos em data/herois_3d.json aion.tecido_*, slider em porcentagem."
- }
+ },
+ "anatomia_maos": "polegar e indicador em cima, minimo embaixo, palma para a frente na ligacao, dedos fechando para a palma nas duas maos"
 }
