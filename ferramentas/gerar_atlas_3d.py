@@ -1017,16 +1017,54 @@ def clipes():
     dash["ombro_dir"] = [(0, (-1.5, 0, -0.35), (0, 0, 0)), (0.5, (-1.5, 0, -0.35), (0, 0, 0))]
     hurt = {"torso": [(0, (0, 0, 0), (0, 0, 0)), (0.1, (-0.22, 0.2, 0), (0, 0, -0.05)), (0.35, (0.03, 0, 0), (0, 0, 0))],
             "cabeca": [(0, (0, 0, 0), (0, 0, 0)), (0.1, (-0.3, 0, 0), (0, 0, 0)), (0.35, (0, 0, 0), (0, 0, 0))]}
-    die = {"quadril": [(0, (0, 0, 0), (0, 0, 0)), (0.7, (-1.35, 0, 0), (0, -0.55, -0.25)), (1.2, (-1.5, 0, 0), (0, -0.62, -0.3))],
-           "ombro_esq": [(0, (0, 0, 0.10), (0, 0, 0)), (1.2, (-0.6, 0, 0.9), (0, 0, 0))],
-           "ombro_dir": [(0, (0, 0, -0.10), (0, 0, 0)), (1.2, (-0.6, 0, -0.9), (0, 0, 0))],
-           "esfera": [(0, (0, 0, 0), (0, 0, 0)), (1.2, (0, 0, 0), (0, -0.15, 0))]}
+    # Morte: as pedras se soltam e caem em blocos com peso (pedido de
+    # Christopher). Cada peca do corpo e um no proprio, entao o clipe
+    # desmonta braco, ombro, peito, cabeca e perna em tempos diferentes,
+    # esfera azul cai atras, toga cai junto. Numeros em data/atlas_3d.json
+    # bloco morte. Sem loop: respawn volta ao idle e remonta limpo.
+    M = CFG.get("morte", {})
+    dur_m = float(M.get("duracao_s", 1.6))
+    q_quad = float(M.get("queda_quadril_m", 0.55))
+    af_braco = float(M.get("afastamento_bracos_m", 0.45))
+    q_cab = float(M.get("queda_cabeca_m", 0.55))
+    q_esf = float(M.get("queda_esfera_m", 1.15))
+    q_toga = float(M.get("queda_toga_m", 0.5))
+    def solta(rot_fim, pos_fim, t_solta=0.35, tremor=(0.03, 0, 0.02)):
+        # segura, treme rachando, solta caindo, bate no chao e assenta
+        return [(0, (0, 0, 0), (0, 0, 0)),
+                (t_solta, tremor, (0, -0.02, 0)),
+                (dur_m * 0.68, tuple(r * 0.82 for r in rot_fim),
+                 tuple(p * 0.86 for p in pos_fim)),
+                (dur_m * 0.86, tuple(r * 1.04 for r in rot_fim),
+                 (pos_fim[0], pos_fim[1] + 0.035, pos_fim[2])),
+                (dur_m, rot_fim, pos_fim)]
+    die = {
+        "quadril": solta((0.16, 0, 0.14), (0, -q_quad, -0.06), 0.30),
+        "torso": solta((0.38, 0.10, -0.12), (0.05, -0.14, -0.12), 0.38),
+        "cabeca": solta((0.45, 0.3, 1.15), (0.52, -q_cab, 0.22), 0.45),
+        "ombro_esq": solta((0.2, 0, 0.95), (-af_braco, -0.28, 0.12), 0.34),
+        "cotovelo_esq": solta((-0.4, 0, 0.75), (-0.28, -0.22, 0.14), 0.42),
+        "punho_esq": solta((0.5, 0.4, 0.6), (-0.18, -0.18, 0.18), 0.50),
+        "ombro_dir": solta((-0.15, 0, -0.9), (af_braco, -0.26, -0.04), 0.40),
+        "cotovelo_dir": solta((0.45, 0, -0.7), (0.26, -0.20, 0.10), 0.48),
+        "punho_dir": solta((-0.5, -0.4, -0.55), (0.16, -0.16, 0.16), 0.55),
+        "coxa_esq": solta((0.12, 0, 0.42), (-0.24, 0.16, 0.06), 0.36),
+        "joelho_esq": solta((-0.85, 0, 0.25), (-0.14, 0.04, 0.10), 0.44),
+        "pe_esq": solta((0.3, 0.5, 0.4), (-0.20, -0.02, 0.14), 0.52),
+        "coxa_dir": solta((-0.08, 0, -0.40), (0.22, 0.18, -0.04), 0.42),
+        "joelho_dir": solta((-0.75, 0, -0.2), (0.13, 0.05, 0.08), 0.50),
+        "pe_dir": solta((-0.25, -0.45, -0.35), (0.18, -0.02, 0.12), 0.57),
+        "toga_torso": solta((0.45, 0.1, 0.25), (0.10, -q_toga, 0.18), 0.46),
+        "toga_quadril": solta((0.35, -0.15, -0.3), (-0.08, -0.38, 0.14), 0.50),
+        "suporte": solta((1.25, 0, 0.3), (0.0, -0.45, -0.10), 0.44),
+        "esfera": solta((0.3, 0, 0.4), (0.68, -q_esf, 0.55), 0.40),
+    }
     return {"idle": (2.2, idle), "walk": (1.0, marcha(1.0, 0.45, 0.02, 0.10)),
             "run": (0.72, marcha(0.72, 0.70, 0.05, 0.22)),
             "attack": (0.62, soco(1)), "attack_dir": (0.62, soco(1)),
             "attack_esq": (0.62, soco(-1)), "attack_marretada": (0.78, marretada),
             "q": (0.8, q), "e": (0.85, e), "ult": (1.5, ult), "dash": (0.5, dash),
-            "hurt": (0.35, hurt), "die": (1.2, die)}
+            "hurt": (0.35, hurt), "die": (dur_m, die)}
 
 def quat(rx, ry, rz):
     cx, sx = math.cos(rx/2), math.sin(rx/2)

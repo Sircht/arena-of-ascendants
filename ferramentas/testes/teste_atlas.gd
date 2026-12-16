@@ -88,6 +88,14 @@ static func rodar(sim) -> Array:
 				for clipe in ["idle", "walk", "run", "attack", "attack_dir", "attack_esq", "attack_marretada", "q", "e", "ult", "dash", "hurt", "die"]:
 					if not ap.has_animation(clipe):
 						falha.call("GLB do Atlas sem clipe " + clipe)
+				# morte desmontando em pedras: clipe longo o bastante para
+				# as pecas soltarem e sem loop, respawn remonta no idle
+				if ap.has_animation("die"):
+					var anim_morte = ap.get_animation("die")
+					if anim_morte.length < 1.4:
+						falha.call("morte do Atlas curta demais para as pedras soltarem")
+					if anim_morte.loop_mode != Animation.LOOP_NONE:
+						falha.call("morte do Atlas nao pode ser loop, respawn remonta limpo")
 			inst.free()
 	# globo afastado atras da cabeca, centro acima dos ombros, e toga fora
 	# do corpo: numeros modulares em data/atlas_3d.json
@@ -241,6 +249,13 @@ static func rodar(sim) -> Array:
 
 	# alcance reduzido e projeção certa: Q em volta do Atlas, ult área menor
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+	var morte_atlas: Dictionary = a3.get("morte", {})
+		if float(morte_atlas.get("duracao_s", 0.0)) < 1.4:
+			falha.call("data/atlas_3d.json morte.duracao_s curta demais")
+		if float(morte_atlas.get("queda_esfera_m", 0.0)) < 1.0:
+			falha.call("esfera do Atlas precisa cair na morte")
+		if float(morte_atlas.get("afastamento_bracos_m", 0.0)) < 0.35:
+			falha.call("bracos do Atlas precisam se soltar na morte")
 	var as_: Dictionary = bal["atlas"]["skills"]["s"]
 	if float(as_.get("duracao", 0.0)) < 3.0:
 		falha.call("corrida do Atlas precisa durar pelo menos 3 s")

@@ -99,5 +99,14 @@
   "altura_queda_m": 8.5,
   "poeira_quantidade": 110,
   "anel_raio_m": 1.55
+ },
+ "morte": {
+  "_LEIA": "Morte do Atlas: as pedras do corpo se soltam e caem em blocos com peso, esfera azul cai atras e apaga no fade de morte, toga cai junto. Numeros aqui, rodar ferramentas/gerar_atlas_3d.py remonta o clipe die. Respawn remonta limpo porque o clipe die nao e loop e o idle volta a pose inteira.",
+  "duracao_s": 1.6,
+  "queda_quadril_m": 0.22,
+  "afastamento_bracos_m": 0.55,
+  "queda_cabeca_m": 0.35,
+  "queda_esfera_m": 1.45,
+  "queda_toga_m": 0.35
  }
 }
