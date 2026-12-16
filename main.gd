@@ -174,6 +174,8 @@ var round_timeout_team := -999999  # time vencedor no limite de 90 s, -999999 = 
 var round_timeout_criterio := ""   # texto visível do encerramento aos 90 s
 var proj: Array = []
 var _proj_seq := 0
+const PROJETEIS := preload("res://nucleo/projeteis.gd")
+var proj_visual := PROJETEIS.new()
 var _proj_cfg := {}
 var areas: Array = []
 var walls: Array = []
@@ -711,6 +713,7 @@ func start_training() -> void:
 	snap_cam()
 	fx = FX.new()
 	proj.clear()
+	proj_visual.limpar()
 	areas.clear()
 	walls.clear()
 	traps.clear()
@@ -1274,6 +1277,7 @@ func start_card_round() -> void:
 	round_winner = null
 	reiniciar_zona()
 	proj.clear()
+	proj_visual.limpar()
 	areas.clear()
 	walls.clear()
 	traps.clear()
@@ -1345,6 +1349,7 @@ func next_team_round() -> void:
 	round_end_t = -1.0
 	reiniciar_zona()
 	proj.clear()
+	proj_visual.limpar()
 	areas.clear()
 	walls.clear()
 	traps.clear()
@@ -2292,34 +2297,23 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 		var candidato := atan2(alvo.y - m.y, alvo.x - m.x)
 		if absf(adiff(candidato, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0))):
 			mira_a = candidato
-	var n: int = maxi(1, int(S.get("quantidade", 1)) + int(modv(m, "projeteis")))
-	var spread: float = deg_to_rad(float(S.get("espalhamento", 0.0)))
-	if spread <= 0.0 and n > 1:
-		spread = deg_to_rad(10.0 * (n - 1))
-	for i in range(n):
-		var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
-		var extra := {"bonus": float(S.get("bonus_distancia", 0.0)), "pierce": int(S.get("perfura", 0)),
-			"bounce": int(S.get("quica", 0)), "chain": int(S.get("salta", 0)), "homing": deg_to_rad(float(S.get("teleguiado", 0.0))),
-			"accel": float(S.get("aceleracao", 0.0)), "kb": float(S.get("empurrao", 0.0)), "stun": float(S.get("atordoa", 0.0)),
-			"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src,
-			"bloqueia_proj": bool(S.get("bloqueia_projeteis", false))}
-		extra.merge(look, true)
-		if not m.mods.is_empty():
-			extra["bounce"] += int(modv(m, "quica"))
-			extra["pierce"] += int(modv(m, "perfura"))
-		# Direção da mão até o ponto mirado (corrige a paralaxe da origem lateral):
-		# o centro da esfera passa pelo cursor, não por uma reta paralela deslocada.
-		var origem := origem_tiro(m, mira_a + off)
-		var direcao := mira_a + off
-		if off == 0.0 and alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0))):
-			direcao = atan2(alvo.y - origem.y, alvo.x - origem.x)
-		extra["origem_x"] = origem.x
-		extra["origem_y"] = origem.y
-		extra["alvo_x"] = alvo.x
-		extra["alvo_y"] = alvo.y
-		spawn_proj(m, direcao, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
-			float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
-			float(S.get("dano", 5.0)), extra)
+	# Um disparo = um projétil. Bônus de cartas são expressos em perfuração,
+	# tamanho, velocidade e dano, nunca em instâncias adicionais.
+	var extra := {"bonus": float(S.get("bonus_distancia", 0.0)), "pierce": int(S.get("perfura", 0)),
+		"bounce": int(S.get("quica", 0)), "chain": int(S.get("salta", 0)), "homing": deg_to_rad(float(S.get("teleguiado", 0.0))),
+		"accel": float(S.get("aceleracao", 0.0)), "kb": float(S.get("empurrao", 0.0)), "stun": float(S.get("atordoa", 0.0)),
+		"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src,
+		"bloqueia_proj": bool(S.get("bloqueia_projeteis", false))}
+	extra.merge(look, true)
+	if not m.mods.is_empty():
+		extra["bounce"] += int(modv(m, "quica"))
+		extra["pierce"] += int(modv(m, "perfura"))
+	extra["alvo_x"] = alvo.x
+	extra["alvo_y"] = alvo.y
+	extra["corrigir_mira"] = alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0)))
+	spawn_proj(m, mira_a, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
+		float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
+		float(S.get("dano", 5.0)), extra)
 
 
 # ---------------------------------------------------------------- times
@@ -3584,8 +3578,16 @@ func track_kill(t: Fighter, killer) -> void:
 
 # ---------------------------------------------------------------- spawns
 func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float, extra: Dictionary = {}) -> void:
+	# Convidado recebe o estado pelo snapshot; nem input, nem animação podem criar tiro local.
+	if net != null and net.is_client_match():
+		return
+	# Um callback não pode pedir novo spawn de um disparo que já possui id.
+	if extra.has("id_ativacao") or o == null or not proj_visual.reservar(o, str(extra.get("src", "")), gtime):
+		return
 	_proj_seq += 1
 	var origem := Vector2(float(extra["origem_x"]), float(extra["origem_y"])) if extra.has("origem_x") and extra.has("origem_y") else origem_tiro(o, a)
+	if extra.get("corrigir_mira", false):
+		a = atan2(float(extra["alvo_y"]) - origem.y, float(extra["alvo_x"]) - origem.x)
 	var p := {"id": _proj_seq, "o": o, "x": origem.x, "y": origem.y, "ox": origem.x, "oy": origem.y, "vx": cos(a) * sp, "vy": sin(a) * sp,
 		"dist": 0.0, "rng": rng, "r": r, "dmg": dm, "bonus": 0.0, "cold": 0.0, "pierce": false, "kb": 0.0,
 		"pull": false, "stun": 0.0, "tex": "", "spin": 0.0, "tsize": 0.0, "hitsnd": "hit",
@@ -3595,6 +3597,11 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 		# voando (use para uma "parede de vento" que bloqueia tiros). Padrão false: projéteis se atravessam.
 		"bloqueia_proj": false}
 	p.merge(extra, true)
+	# O id e a aparência só podem vir do anfitrião, nunca de extra/VFX.
+	p["id"] = _proj_seq
+	p["id_ativacao"] = _proj_seq
+	p["pele"] = PROJETEIS.pele(o.cls, str(p["src"]))
+	p["time"] = o.team
 	if p["pierce"] is bool:
 		p["pierce"] = 99 if p["pierce"] else 0
 	proj.append(p)
@@ -4530,6 +4537,7 @@ func start_round() -> void:
 	fx = FX.new()
 	sfx.play("fight")
 	proj.clear()
+	proj_visual.limpar()
 	areas.clear()
 	walls.clear()
 	traps.clear()
@@ -5489,6 +5497,10 @@ func card_tick(delta: float) -> void:
 
 
 func _depois_do_tick(delta: float) -> void:
+	if state in ["play", "over"]:
+		proj_visual.atualizar(proj, delta, float(projeteis_cfg().get("visual", {}).get("dissipacao_s", 0.18)))
+	else:
+		proj_visual.limpar()
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
 	UIH.UICOL.sync_resgate(self)
@@ -5959,7 +5971,6 @@ func blocked_by_wind(q: Dictionary) -> bool:
 		if p["bloqueia_proj"] and not p["dead"] and p["o"].team != q["o"].team \
 				and hyp(p["x"] - q["x"], p["y"] - q["y"]) < p["r"] + q["r"]:
 			q["dead"] = true
-			fx.burst(q["x"], q["y"] - 10.0, Color.WHITE, 10, 200.0, 0.25, 2.5)
 			sfx.play("block", -4.0 + dist_db(q["x"], q["y"]), 1.5)
 			return true
 	return false
@@ -6007,7 +6018,7 @@ func step_proj() -> void:
 				var na := cur_a + clampf(adiff(want, cur_a), -p["homing"] * DT, p["homing"] * DT)
 				p["vx"] = cos(na) * sp
 				p["vy"] = sin(na) * sp
-		if p["accel"] != 0.0:
+		if p["accel"] != 0.0 and sp > 0.001:
 			var ns := maxf(60.0, sp + p["accel"] * DT)
 			p["vx"] *= ns / sp
 			p["vy"] *= ns / sp
@@ -6017,20 +6028,11 @@ func step_proj() -> void:
 		p["x"] += p["vx"] * DT
 		p["y"] += p["vy"] * DT
 		p["dist"] += sp * DT
-		if p.get("tracer_lyra", false):
-			fx.tracer(FEEDBACK.pontos_tracer(Vector2(p["x"], p["y"]), Vector2(p["vx"], p["vy"]),
-				FEEDBACK.num("tracer_comprimento_px", 72.0), FEEDBACK.num("tracer_snap_px", 5.0)),
-				FEEDBACK.cor("tracer_cor", "d8ff8a"), FEEDBACK.num("tracer_s", 0.1),
-				FEEDBACK.num("tracer_largura_px", 3.0))
-		# rastro de energia redondo ao longo do segmento real do voo, sem quadradinho
-		var esfera_cfg: Dictionary = projeteis_cfg().get("esfera", {})
-		p["rastro_acc"] = float(p.get("rastro_acc", 0.0)) + DT * float(esfera_cfg.get("particulas_por_segundo", 90.0))
-		while float(p["rastro_acc"]) >= 1.0:
-			p["rastro_acc"] = float(p["rastro_acc"]) - 1.0
-			var atras := randf()
-			fx.burst_redondo(lerpf(ox, p["x"], atras), lerpf(oy, p["y"], atras) - 10.0, p["col"], 1, 18.0, 0.28, float(esfera_cfg.get("particula_raio_px", 3.2)) * randf_range(0.7, 1.25))
 		var edge := ellipse_u(p["x"], p["y"]) > (0.97 if render3d else 1.0)
-		if p["dist"] > p["rng"]:
+		if p["dist"] >= p["rng"]:
+			# Volta ampliada do Aion reutiliza o mesmo id e estado. Sem callback atrasado.
+			if _retornar_aion(p):
+				continue
 			p["dead"] = true
 			continue
 		if edge:
@@ -6055,16 +6057,11 @@ func step_proj() -> void:
 				bounce_proj(p, ox, oy, ob)
 				continue
 			p["dead"] = true
-			if p.has("vfx_hit"):
-				play_vfx(p["vfx_hit"], p["x"], p["y"])
-			fx.burst(p["x"], p["y"] - 10.0, Color(0.85, 0.8, 0.7), 8, 160.0, 0.3, 2.5)
-			fx.burst_redondo(p["x"], p["y"] - 10.0, p["col"], 10, 170.0, 0.34, 3.4)
 			sfx.play("block", -8.0 + dist_db(p["x"], p["y"]), 1.6)
 			continue
 		for w in walls:
 			if not p["dead"] and hyp(p["x"] - w["x"], p["y"] - w["y"]) < w["r"] + p["r"]:
 				w["hp"] -= p["dmg"]
-				fx.burst(p["x"], p["y"], Color(0.8, 0.95, 1.0), 6, 150.0, 0.25, 2.0)
 				sfx.play("block", -6.0 + dist_db(p["x"], p["y"]), 1.4)
 				if p["bounce"] > 0:
 					bounce_proj(p, ox, oy, Rect2(w["x"] - w["r"], w["y"] - w["r"], w["r"] * 2.0, w["r"] * 2.0))
@@ -6079,9 +6076,6 @@ func step_proj() -> void:
 			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + 14.0:
 				continue
 			p["hit"].append(pt)
-			if p.has("vfx_hit"):
-				play_vfx(p["vfx_hit"], p["x"], p["y"])
-			fx.burst_redondo(p["x"], p["y"] - 10.0, p["col"], 14, 230.0, 0.36, 3.6)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
@@ -6114,13 +6108,13 @@ func step_proj() -> void:
 					p["vx"] = cos(na) * sp
 					p["vy"] = sin(na) * sp
 					p["dist"] = maxf(0.0, p["dist"] - 200.0)
-					fx.ring(p["x"], p["y"], 18.0, p["col"], 0.2, 2.0)
 					sfx.play("chainhop", -6.0 + dist_db(p["x"], p["y"]), 1.0 + (3 - p["chain"]) * 0.1)
 					break
 			if p["pierce"] > 0:
 				p["pierce"] -= 1
 			else:
-				p["dead"] = true
+				if not _retornar_aion(p):
+					p["dead"] = true
 				break
 	# projéteis NÃO colidem entre si. A exceção é quem tem "bloqueia_proj" (ex.: parede de vento):
 	# ele apaga os projéteis do time inimigo que tocar e segue inteiro. Repetido aqui no fim para pegar
@@ -6134,7 +6128,28 @@ func step_proj() -> void:
 		if q["dead"] and q.get("aion_e_ponteiro", false) and q["hit"].is_empty() and not q.get("aion_e_erro", false):
 			q["aion_e_erro"] = true
 			SK["aion"].errou_e_ponteiro(self, q["o"])
+	for p in proj:
+		if p["dead"]:
+			proj_visual.encerrar(p)
 	proj = proj.filter(func(p): return not p["dead"])
+
+
+# O Q ampliado volta como a mesma entidade (inclusive para a rede).
+func _retornar_aion(p: Dictionary) -> bool:
+	if not p.get("aion_volta", false):
+		return false
+	p["aion_volta"] = false
+	var delta := Vector2(p["o"].x - p["x"], p["o"].y - p["y"])
+	var velocidade := Vector2(p["vx"], p["vy"]).length()
+	var vel := delta.normalized() * velocidade
+	p["vx"] = vel.x
+	p["vy"] = vel.y
+	p["dist"] = 0.0
+	p["rng"] = delta.length() + 40.0
+	p["dmg"] = float(p["aion_dano_volta"])
+	p["pierce"] = 1
+	p["hit"] = []
+	return true
 
 
 # ---------------------------------------------------------------- desenho
@@ -6427,69 +6442,15 @@ func seta_direcao_tela(m) -> PackedVector2Array:
 	return tela
 
 
-# Esfera de energia do projétil: centro exatamente na hitbox (pos), glow,
-# corpo, núcleo branco, brilho deslocado e rastro afunilando atrás da direção.
-# Números em data/projeteis.json -> esfera. Sem textura quadrada nem quadradinho.
-func _desenhar_esfera_energia(pos: Vector2, direcao_tela: Vector2, raio: float, k: float, col: Color, dist: float) -> void:
-	var cfg: Dictionary = projeteis_cfg().get("esfera", {})
-	var dir := direcao_tela.normalized() if direcao_tela.length() > 0.01 else Vector2.RIGHT
-	var pulso := 1.0 + sin(dist * 0.09) * float(cfg.get("pulso", 0.08))
-	var r := maxf(3.0, raio * k) * pulso
-	var passos := maxi(2, int(cfg.get("rastro_passos", 7)))
-	var comp := float(cfg.get("rastro_comprimento_px", 54.0)) * k
-	for i in range(passos, 0, -1):
-		var t := float(i) / float(passos)
-		var atras := pos - dir * comp * t
-		draw_circle(atras, r * (1.05 - 0.72 * t), Color(col.r, col.g, col.b, 0.20 * (1.0 - t) + 0.03))
-		# faísca orbital determinística, colada no rastro
-		var orb := Vector2(-dir.y, dir.x) * sin(dist * 0.16 + float(i) * 1.7) * r * 0.85 * t
-		draw_circle(atras + orb, maxf(1.0, r * 0.14 * (1.0 - t * 0.5)), Color(1, 1, 1, 0.55 * (1.0 - t)))
-	draw_circle(pos, r * float(cfg.get("glow_raio", 2.15)), Color(col.r, col.g, col.b, float(cfg.get("glow_alpha", 0.16))))
-	draw_circle(pos, r * float(cfg.get("halo_raio", 1.55)), Color(col.r, col.g, col.b, float(cfg.get("halo_alpha", 0.3))))
-	draw_circle(pos, r * float(cfg.get("corpo_raio", 1.0)), Color(col.r, col.g, col.b, 0.96))
-	draw_arc(pos, r * 0.92, dist * 0.05, dist * 0.05 + PI * 1.25, 24, Color(1, 1, 1, 0.55), maxf(1.0, r * 0.14), true)
-	draw_circle(pos - dir * r * 0.12 + Vector2(0, -r * 0.1), r * float(cfg.get("nucleo_raio", 0.46)), Color(1, 1, 1, 0.98))
-	draw_circle(pos + Vector2(-r * 0.34, -r * 0.42), r * float(cfg.get("brilho_raio", 0.2)), Color(1, 1, 1, 0.95))
-
-
-# Tiro na cena 3D: voa na altura do peito do herói (altura_tiro_m, posta por arena3d/jogo_base.gd),
-# projetado ponto a ponto pela câmera; a sombra fica no chão, onde a colisão acontece. Assim a
-# skill sai do boneco e acerta o corpo do alvo, em qualquer direção e em perspectiva.
+# A única apresentação do projétil: arte orientada pelo vetor projetado na câmera.
 func _draw_proj_3d(p: Dictionary) -> void:
 	var x: float = p["x"]
 	var y: float = p["y"]
-	var pc: Color = p["col"]
-	var chao := _hud_3d(x, y, 0.0)
 	var pos := _hud_3d(x, y, altura_tiro_m)
 	var frente := _hud_3d(x + float(p["vx"]) * 0.05, y + float(p["vy"]) * 0.05, altura_tiro_m)
-	var ang := (frente - pos).angle() if frente.distance_to(pos) > 0.01 else 0.0
-	var k: float = transform.x.length()   # px de tela por px da simulação, perto do herói
+	var k := pos.distance_to(_hud_3d(x + 24.0, y, altura_tiro_m)) / 24.0
 	screen_begin()
-	draw_set_transform(chao, 0.0, Vector2(1.0, 0.45))
-	draw_circle(Vector2.ZERO, p["r"] * 1.2 * k, Color(0, 0, 0, 0.28))
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	if p.get("aion_basico", false) or p.get("aion_q", false) or p.get("aion_e_ponteiro", false):
-		# ponteiro de relógio dourado girando, núcleo ciano e rastro suave
-		var giro_p: float = float(p["dist"]) * 0.045
-		for tr in range(4):
-			var atras := pos - (frente - pos) * (0.35 + tr * 0.3)
-			draw_circle(atras, (7.0 - tr * 1.4) * k, Color(0.3, 0.85, 0.95, 0.20 - tr * 0.04))
-		draw_arc(pos, 13.0 * k, giro_p, giro_p + TAU * 0.75, 24, Color(0.98, 0.78, 0.32, 0.9), 3.0 * k)
-		var ponta := pos + Vector2(cos(giro_p), sin(giro_p)) * 16.0 * k
-		var lado_p := Vector2(-sin(giro_p), cos(giro_p)) * 5.0 * k
-		draw_colored_polygon(PackedVector2Array([ponta, pos + lado_p, pos - Vector2(cos(giro_p), sin(giro_p)) * 10.0 * k, pos - lado_p]), Color(0.98, 0.80, 0.34, 0.95))
-		draw_circle(pos, 4.5 * k, Color(0.45, 0.95, 1.0, 0.95))
-	elif p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0) * k, ang, int(gtime * p.get("vfx_fps", 20.0))):
-		pass
-	elif p["tex"] != "":
-		var tt: Texture2D = fx.tex(p["tex"])
-		var giro: float = ang if p["spin"] == 0.0 else p["dist"] * 0.03 * p["spin"]
-		var sc: float = p["tsize"] * k / tt.get_size().x
-		draw_set_transform(pos, giro, Vector2(sc, sc))
-		draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	else:
-		_desenhar_esfera_energia(pos, frente - pos, float(p["r"]), k, pc, float(p["dist"]))
+	proj_visual.desenhar(self, p, pos, frente - pos, k, int(p["time"]) == visao_time(), projeteis_cfg(), transform.affine_inverse())
 	world_begin()
 
 
@@ -6766,17 +6727,11 @@ func draw_aim(m: Fighter) -> void:
 				var p := m.ch / float(S.get("carga_max", 0.8))
 				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			rad *= 1.0 + modv(m, "tamanho_projetil")
-			var n: int = maxi(1, int(S.get("quantidade", 1)) + int(modv(m, "projeteis")))
-			var spread := deg_to_rad(float(S.get("espalhamento", 0.0)))
-			if spread <= 0.0 and n > 1:
-				spread = deg_to_rad(10.0 * (n - 1))
-			for i in range(n):
-				var off := 0.0 if n == 1 else -spread * 0.5 + spread * float(i) / float(n - 1)
-				if int(S.get("quica", 0)) == 0:
-					IND.linha(self, o, a + off, rng + 18.0, rad, col)
-				else:
-					var start := o + Vector2(cos(a + off), sin(a + off)) * 18.0
-					IND.caminho(self, preview_path(start, a + off, rng, int(S.get("quica", 0))), rad, col)
+			if int(S.get("quica", 0)) == 0:
+				IND.linha(self, o, a, rng + 18.0, rad, col)
+			else:
+				var start := o + Vector2(cos(a), sin(a)) * 18.0
+				IND.caminho(self, preview_path(start, a, rng, int(S.get("quica", 0))), rad, col)
 			if int(S.get("perfura", 0)) > 0:
 				draw_arc(o, 26.0, a - 0.3, a + 0.3, 8, edge, 3.0)
 		"area":
@@ -7110,28 +7065,12 @@ func _draw() -> void:
 		BUFF_VIS.draw_pegou(self, m, buffs_cfg(), not buffs_3d)   # ícone do buff ativo (o voo da coleta é 3D na partida 3D)
 	for m in order:
 		draw_bubble(m, m == visao_quem())
-	for p in proj:
-		if p.get("modelo3d", false):
-			continue   # a cena 3D desenha esta como modelo (flechas da Lyra com o pack Synty)
+	for p in proj_visual.visuais():
 		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
 			_draw_proj_3d(p)
-			continue
-		var pc: Color = p["col"]
-		var pos := Vector2(p["x"], p["y"] - 10.0)
-		draw_set_transform(Vector2(p["x"], p["y"] + 8.0), 0.0, Vector2(1.0, 0.35))
-		draw_circle(Vector2.ZERO, p["r"] * 1.2, Color(0, 0, 0, 0.25))
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-		if p.has("vfx") and fx.draw_frame(self, p["vfx"], pos, p.get("vfx_w", 40.0), atan2(p["vy"], p["vx"]), int(gtime * p.get("vfx_fps", 20.0))):
-			pass
-		elif p["tex"] != "":
-			var tt: Texture2D = fx.tex(p["tex"])
-			var ang: float = atan2(p["vy"], p["vx"]) if p["spin"] == 0.0 else p["dist"] * 0.03 * p["spin"]
-			var sc: float = p["tsize"] / tt.get_size().x
-			draw_set_transform(pos, ang, Vector2(sc, sc))
-			draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
-			_desenhar_esfera_energia(pos, Vector2(p["vx"], p["vy"]), float(p["r"]), 1.0, pc, float(p["dist"]))
+			proj_visual.desenhar(self, p, Vector2(p["x"], p["y"] - 10.0), Vector2(p["vx"], p["vy"]), 1.0,
+				int(p["time"]) == visao_time(), projeteis_cfg())
 	fx.draw_over(self)
 	if mode == "ffa" and not render3d:
 		UIC.draw_meteoros(self, false)   # a pedra caindo, por cima de tudo (3D: meteoro_3d.gd)

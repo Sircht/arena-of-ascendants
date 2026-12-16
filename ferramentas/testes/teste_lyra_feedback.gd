@@ -49,6 +49,7 @@ static func rodar(sim) -> Array:
 	# mira responde na hora, corpo gira atras com teto
 	lyra.ax = lyra.x
 	lyra.ay = lyra.y + 200.0
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if absf(sim.adiff(lyra.mira_f, PI * 0.5)) > 0.01:
 		falha.call("mira_f nao respondeu na hora")
@@ -113,8 +114,8 @@ static func rodar(sim) -> Array:
 	sim.SK["arc"].q_pierce(sim, lyra)
 	if sim.proj.is_empty() or not sim.proj[0].get("marca_lyra", false):
 		falha.call("Q nao saiu como marcadora")
-	if sim.proj.is_empty() or not sim.proj[0].get("tracer_lyra", false):
-		falha.call("Q nao saiu com tracer")
+	if sim.proj.is_empty() or sim.proj[0].get("pele") != "arc" or sim.proj[0].get("tracer_lyra", false):
+		falha.call("Q nao saiu com a flecha/rastro unificados")
 	for i in range(12):
 		sim.step_proj()
 		if foe.lyra_marca_t > 0.0:
@@ -170,6 +171,7 @@ static func rodar(sim) -> Array:
 	lyra.lock = 0.0
 	sim.pegadas.clear()
 	for i in range(30):
+		sim.gtime += STEP
 		sim.upd(lyra, STEP)
 	if sim.pegadas.is_empty():
 		falha.call("andar no deserto nao deixou pegada")
@@ -192,8 +194,10 @@ static func rodar(sim) -> Array:
 	lyra.mods = {"dano_tiro_carregado": 0.45, "alcance_tiro_carregado": 0.25, "precisao_tiro_carregado": 0.2}
 	sim.proj.clear()
 	lyra.fire = true
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	lyra.fire = false
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if sim.proj.size() != 1 or lyra.ch != 0.0:
 		falha.call("Skilled Sniper quebrou o tiro rapido sem carga cheia")
@@ -209,11 +213,13 @@ static func rodar(sim) -> Array:
 	lyra.fire_antes = true
 	lyra.lock = 0.2
 	lyra.fire = false
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if not sim.proj.is_empty() or lyra.tiro_carregado_carga < 0.98 or lyra.ch != 0.0:
 		falha.call("soltar completo durante animacao nao entrou no buffer")
 	lyra.lock = 0.0
 	lyra.pq = true
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	lyra.pq = false
 	if sim.proj.size() != 1 or str(sim.proj[0].get("src", "")) != "b":
@@ -231,8 +237,10 @@ static func rodar(sim) -> Array:
 	lyra.fire = false
 	lyra.lock = 1.0
 	for i in range(20):
+		sim.gtime += STEP
 		sim.upd(lyra, STEP)
 	lyra.lock = 0.0
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if sim.proj.size() != 1:
 		falha.call("buffer vencido engoliu o tiro completo")
@@ -244,14 +252,17 @@ static func rodar(sim) -> Array:
 	lyra.fire_antes = true
 	lyra.fire = false
 	lyra.lock = 0.2
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if lyra.ch != 0.0 or lyra.tiro_carregado_carga != 0.0 or not sim.proj.is_empty():
 		falha.call("soltar incompleto guardou progresso da carga")
 	lyra.lock = 0.0
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if not sim.proj.is_empty():
 		falha.call("carga incompleta cancelada virou tiro atrasado")
 	lyra.fire = true
+	sim.gtime += STEP
 	sim.upd(lyra, STEP)
 	if lyra.ch > STEP + 0.001:
 		falha.call("proximo clique herdou progresso da carga incompleta")

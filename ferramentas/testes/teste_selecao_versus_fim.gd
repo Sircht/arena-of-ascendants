@@ -226,8 +226,14 @@ static func _fim(sim, falha: Callable) -> void:
 	t.abrir({"lista": lista, "mvp": 1, "caos": false}, 0)
 	if t.resultado() != "empate":
 		falha.call("3 x 3 não deu EMPATE")
+	var idioma_anterior = sim.settings.get("idioma", "pt")
+	sim.settings["idioma"] = "pt"
 	if t.tx("empate") == "empate" or t.tx("vitoria") != "VITÓRIA":
 		falha.call("textos de resultado faltando em data/textos_fim_partida.json")
+	sim.settings["idioma"] = "en"
+	if t.tx("empate") == "empate" or t.tx("vitoria") == "VITÓRIA":
+		falha.call("tradução EN de resultado faltando")
+	sim.settings["idioma"] = idioma_anterior
 	t.free()
 	# fluxo: fim de partida -> CONTINUAR -> estatísticas (estado "pos")
 	if sim.tela_fim != null:

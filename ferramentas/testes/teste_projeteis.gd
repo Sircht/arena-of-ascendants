@@ -46,6 +46,7 @@ static func rodar(sim) -> Array:
 
 	# 2. colisão varrida: passo rápido atravessando o corpo ainda acerta
 	sim.proj = []
+	sim.gtime += sim.DT
 	b.x = a.x + 60.0
 	b.y = a.y
 	var hp0: float = b.hp
@@ -56,6 +57,7 @@ static func rodar(sim) -> Array:
 
 	# 3. parede fina no caminho também para o tiro rápido
 	sim.proj = []
+	sim.gtime += sim.DT
 	sim.obstacles = [Rect2(a.x + 34.0, a.y - 30.0, 4.0, 60.0)]
 	sim.obstacles_tiro = sim.obstacles.duplicate()
 	sim.spawn_proj(a, 0.0, 6000.0, 500.0, 6.0, 10.0, {"origem_x": a.x, "origem_y": a.y, "src": "b"})
@@ -65,11 +67,11 @@ static func rodar(sim) -> Array:
 	sim.obstacles = []
 	sim.obstacles_tiro = []
 
-	# 4. visual: esfera redonda no código, sem quadradinho e sem atlas duplicado
+	# 4. visual: único atlas pintado, sem render procedural ou atlas paralelo
 	var main_txt := FileAccess.get_file_as_string("res://main.gd")
 	var fx_txt := FileAccess.get_file_as_string("res://mundo/fx.gd")
-	if not main_txt.contains("_desenhar_esfera_energia"):
-		falha.call("esfera de energia não desenhada")
+	if main_txt.contains("_desenhar_esfera_energia") or not main_txt.contains("proj_visual.desenhar"):
+		falha.call("render legado ainda presente ou arte modular ausente")
 	if fx_txt.contains("partícula em pixel: quadradinho"):
 		falha.call("partícula quadradinha ainda no fx")
 	for fn in ["res://herois/skills_dk.gd", "res://herois/skills_arc.gd", "res://herois/skills_mag.gd"]:
@@ -83,5 +85,5 @@ static func rodar(sim) -> Array:
 	sim.obstacles = salvo_obs
 	sim.obstacles_tiro = salvo_obs_tiro
 	if problemas.is_empty():
-		print("   projeteis: mao, mira, colisao varrida e esfera redonda ok")
+		print("   projeteis: mao, mira, colisao varrida e visual unico ok")
 	return problemas

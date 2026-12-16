@@ -219,6 +219,7 @@ static func rodar(sim) -> Array:
 	sim.obstacles = []  # sem pilares/paredes no caminho
 	sim.walls = []
 	sim.proj = []
+	sim.gtime += sim.DT # cenário independente: nova ativação
 	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0)
 	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 1.0)
 	sim.proj[1]["x"] = sim.proj[0]["x"]
@@ -232,6 +233,7 @@ static func rodar(sim) -> Array:
 	# projétil com bloqueia_proj apaga o inimigo e continua
 	testes += 1
 	sim.proj = []
+	sim.gtime += sim.DT # cenário independente: nova ativação
 	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0, {"bloqueia_proj": true})
 	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 1.0)
 	sim.proj[1]["x"] = sim.proj[0]["x"]
@@ -244,6 +246,7 @@ static func rodar(sim) -> Array:
 	# tiro inimigo em cima do lutador E da parede de vento no mesmo quadro: a parede ganha, sem dano
 	testes += 1
 	sim.proj = []
+	sim.gtime += sim.DT # cenário independente: nova ativação
 	sim.spawn_proj(a, 0.0, 0.0, 9999.0, 10.0, 1.0, {"bloqueia_proj": true})
 	sim.spawn_proj(b, PI, 0.0, 9999.0, 10.0, 25.0)
 	sim.proj[0]["x"] = a.x

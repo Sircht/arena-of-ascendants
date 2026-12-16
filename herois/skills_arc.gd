@@ -82,7 +82,7 @@ static func _disparar(g, m, p: float) -> void:
 	var precisao: float = g.modv(m, "precisao_tiro_carregado") * p
 	spec["velocidade"] = float(spec["velocidade"]) * (1.0 + precisao)
 	spec["raio"] = float(spec["raio"]) * (1.0 + precisao * 0.5)
-	g.shoot(m, spec, m.mira_f, {"col": COL, "tracer_lyra": true}, "b")
+	g.shoot(m, spec, m.mira_f, {"col": COL}, "b")
 	m.recuo_t = FB.num("recuo_s", 0.14)
 	m.recuo_f = m.mira_f
 	# sem atlas parado duplicando o projétil: a flecha real é o visual, colada na hitbox
@@ -93,7 +93,6 @@ static func _disparar(g, m, p: float) -> void:
 	m.cd["b"] = S.get("recarga", 0.28)
 	m.ch = 0.0
 	g.sfx.play("shot_big" if p > 0.7 else "shot", 0.0, 0.9 + 0.3 * (1.0 - p))
-	g.fx.burst(m.x + cos(m.f) * 24.0, m.y - 12.0, COL, 4 + int(6.0 * p), 140.0, 0.2, 2.0, 0.0, m.f, 0.8)
 
 
 # ---- Q: Flecha Perfurante (atravessa e causa mais dano à distância)
@@ -104,11 +103,10 @@ static func q_pierce(g, m) -> void:
 	m.lock = 0.3
 	m.lmv = FB.num("q_andando_fator", 0.85)
 	g.set_sp(m, ["pierce2", "pierce3", "pierce4", "pierce5", "pierce6"], 0.42)
-	g.shoot(m, S, m.mira_f, {"col": Color(0.85, 1.0, 0.55), "tracer_lyra": true, "marca_lyra": true}, "q")
+	g.shoot(m, S, m.mira_f, {"col": Color(0.85, 1.0, 0.55), "marca_lyra": true}, "q")
 	m.recuo_t = FB.num("recuo_s", 0.14)
 	m.recuo_f = m.mira_f
 	g.sfx.play("pierce")
-	g.fx.slash(m.x + cos(m.f) * 26.0, m.y - 12.0, m.f, 34.0, 1.4, COL, 0.18)
 	g.fx.add_shake(2.0)
 
 
@@ -155,7 +153,6 @@ static func r_rain(g, m) -> void:
 static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	var back: float = m.f + PI
-	g.fx.atlas_skill("arc_s", m.x, m.y, back, m)  # atlas na origem, virado para onde ela rola
 	var sp: float = S.get("velocidade", 520.0)
 	m.dash = S.get("duracao", 0.22)
 	m.steer = true
@@ -164,6 +161,6 @@ static func shift(g, m, a: float) -> void:
 	m.dvy = sin(back) * sp
 	# quadros do rolamento seguem o dash; depois aterrissa atirando
 	g.set_sp(m, ["land", "land", "land2"], m.dash + 0.2)
-	g.shoot(m, S.get("tiro", {}), m.mira_f, {"col": COL, "tracer_lyra": true}, "s")
+	g.shoot(m, S.get("tiro", {}), m.mira_f, {"col": COL}, "s")
 	g.sfx.play("arc_rolamento")
 	g.sfx.play("shot", -6.0, 1.3)
