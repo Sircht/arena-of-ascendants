@@ -26,7 +26,7 @@ jobs:
           assert idx
           linhas[idx[0]+1:idx[0]+1]=cmds
           art=['      - name: Guardar captura do launcher','        if: always()','        uses: actions/upload-artifact@v4','        with:','          name: launcher-render','          path: /tmp/launcher-render.png','          if-no-files-found: ignore']
-          j=[i for i,l in enumerate(linhas) if 'Exportar o jogo' in l]
+          j=[i for i,l in enumerate(linhas) if 'Guardar o build' in l]
           assert j
           linhas[j[0]:j[0]]=art
           p.write_text('\n'.join(linhas)+'\n')
