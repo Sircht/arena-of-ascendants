@@ -36,7 +36,7 @@ jobs:
           bp=pathlib.Path('data/balance.json'); dados=json.loads(bp.read_text())
           def acha(o):
               if isinstance(o,dict):
-                  if o.get('id')=='atlas' or o.get('nome')=='Atlas': return o
+                  if o.get('id')=='atlas' or o.get('heroi')=='Atlas': return o
                   for v in o.values():
                       r=acha(v)
                       if r: return r
