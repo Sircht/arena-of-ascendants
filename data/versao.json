@@ -4,6 +4,7 @@
  "build": "",
  "codinome": "Ascensão do Ponteiro",
  "destaques": [
+  "Helmy falando menos: intervalo minimo de 10s entre falas, fila de 1 e recarga dos eventos triplicada.",
   "Correcao do merge do Dojo: espectador pos-morte com visao clara (fog sem tampar), efeitos antigos de volta (Aion, buff 3D, meteoro, bau e faiscas da zona), sem reverter o mapa novo.",
   "Atlas: pilares de pedra do E de volta (parede perfeita), separados da muralha de gelo do Thalion.",
   "Traducao EN ampliada: 361 textos novos (amigos, Dojo, narracao do Helmy e patch notes), com teste de idioma cobrindo os arquivos novos.",
