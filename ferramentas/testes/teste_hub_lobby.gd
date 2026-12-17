@@ -82,6 +82,7 @@ static func rodar(sim) -> Array:
 	sim.hadm_open = false
 	sim.lan_open = false
 	sim.chat_open = false
+	sim.UIPA.aba = "controles"
 	var clique := InputEventMouseButton.new()
 	clique.button_index = MOUSE_BUTTON_LEFT
 	clique.pressed = true
@@ -89,6 +90,11 @@ static func rodar(sim) -> Array:
 	sim._input(clique)
 	if not sim.pause_open or sim.pause_page != "config" or sim.hub_tab != "herois" or sim.state != "hub" or sim.logout_confirm or sim.acc_name != conta_antes:
 		problemas.append("Hub lobby: clique na engrenagem não abriu só configurações")
+	var ids_config: Array = []
+	for b in sim.UIPA.buttons(sim):
+		ids_config.append(b[1])
+	if "teclas" not in ids_config or "back" not in ids_config:
+		problemas.append("Hub lobby: configurações abriram sem a aba Controles válida")
 	# Enter com configurações abertas é inerte, não confirma nem fecha
 	var enter := InputEventKey.new()
 	enter.keycode = KEY_ENTER

@@ -5187,6 +5187,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
+		if state == "hub":
+			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
@@ -5288,10 +5290,11 @@ func _input(event: InputEvent) -> void:
 			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
 			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
 			# nada; fora isso, só abre configurações sem trocar a aba.
-			if not hadm_open:
+			if not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
 				navegacao_hub.sincronizar(hub_tab, logout_confirm)
 				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
 					open_settings()
+			get_viewport().set_input_as_handled()
 			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
