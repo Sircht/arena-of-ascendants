@@ -2,6 +2,7 @@ name: temp-render
 on: workflow_dispatch
 permissions:
   contents: write
+  workflows: write
 jobs:
   branch:
     runs-on: ubuntu-latest
