@@ -2,7 +2,7 @@ extends RefCounted
 # TELEMETRIA (Glitchless, addons/glitchless): desempenho (travadas, FPS), erros e os momentos do jogo
 # (partidas, resultado, mercado, cidade). Modo anônimo: nada que identifique o jogador.
 # Configuração em data/glitchless.json (token público do jogo). Sem token, não envia nada.
-# O jogador desliga em ESC -> Configurações -> "Compartilhar desempenho".
+# Opt-in desligado por padrão. O jogador liga em ESC -> Configurações -> "Enviar dados anônimos".
 # Builds de debug (rodando pelo editor) só enviam com --glitchless (project.godot: editor/run/main_run_args).
 
 const SERVICE := "arena-of-ascendants"
@@ -30,7 +30,7 @@ static func start(g) -> void:
 		"bug_reports": bool(c.get("bug_reports", false)),
 		"properties": {"build": "pc"}})
 	# a escolha do jogador nas configurações (o Glitchless também guarda a dele no aparelho)
-	G.set_enabled(bool(g.settings.get("compartilhar", true)))
+	G.set_enabled(bool(g.settings.get("compartilhar", false)))
 
 
 static func set_enabled(g, on: bool) -> void:
@@ -62,6 +62,7 @@ static func match_start(g) -> void:
 	var a := {"mode": g.mode, "vs": g.match_vs, "hero": g.my_cls}
 	if g.match_vs == "bots":
 		a["diff"] = ["facil", "normal", "dificil"][clampi(g.diff, 0, 2)]
+	G.track("heroi_escolhido", {"hero": g.my_cls, "mode": g.mode, "map": str(g.map_name)})
 	G.level_start(str(g.map_name), a)
 
 

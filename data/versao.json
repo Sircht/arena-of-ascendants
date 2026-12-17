@@ -1,11 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.4-alpha",
+  "versao": "0.1.5-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Launcher: voltar do jogo fica pronto sem procurar atualização na hora, reverifica pelo relógio, foco ou reparar.",
-    "Sessão modular: entrar automático uma vez por abertura e ESC no login só cancela.",
-    "Tooltip de skill: texto inteiro cabe na caixa, sem truncar linha."
+    "Telemetria geral opt-in desligada por padrão, com herói escolhido, resultado, mapa, modo, duração, FPS e erros anônimos.",
+    "Painel agregado de heróis e schema Supabase privado para leitura do dono."
   ]
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — 0.1.5-alpha
+
+- Telemetria geral opt-in desligada por padrão nas configurações.
+- Herói escolhido, resultado, mapa, modo, duração, FPS e erros anônimos, sem dado pessoal.
+- Schema Supabase e painel agregado de heróis, resumo privado do dono.
+
 ## 2026-12-17 — 0.1.4-alpha
 
 - Launcher volta do jogo em pronto, sem verificar atualização na hora.
