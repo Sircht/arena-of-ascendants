@@ -20,6 +20,7 @@ const ARQ_TEXTOS := "res://data/textos_login.json"
 const ARQ_VERSAO := "res://data/versao.json"  # fonte única da versão do canto do login
 const REF := Vector2(1920.0, 1080.0)   # tamanho de tela em que os números do layout foram medidos
 const ACC := preload("res://nucleo/accounts.gd")
+const SESSAO := preload("res://nucleo/sessao_login.gd")
 
 var g                       # o jogo (main.gd): settings, sfx, configurações
 var contas                  # nucleo/accounts.gd (o teste usa um arquivo de contas só dele)
@@ -122,9 +123,19 @@ func abrir() -> void:
 
 # começa a contagem do "Entrar automaticamente" (ESC ou voltar cancela)
 func iniciar_auto(n: String) -> void:
+	if not SESSAO.registrar_disparo_auto():
+		return
 	auto_nome = n
 	auto_t = float(L.get("entrar_automatico_espera_s", 1.5))
 	_msg(tx("entrando_auto"), "info")
+
+
+func cancelar_auto() -> void:
+	auto_t = 0.0
+	auto_nome = ""
+	msg = ""
+	SESSAO.cancelar_auto()
+	queue_redraw()
 
 
 # ---------------------------------------------------------------- textos (data/textos_login.json)
@@ -412,6 +423,7 @@ func _depois_do_login(n: String, sem_email: bool) -> void:
 
 
 func _entrar(n: String) -> void:
+	SESSAO.iniciar(n)
 	for c in campos:
 		if c["tipo"] == "senha":
 			c["le"].text = ""
@@ -442,6 +454,7 @@ func clicar(id: String) -> void:
 			automatico = not automatico
 			if automatico:
 				lembrar = true
+				SESSAO.liberar_auto_login()
 		"olho":
 			mostrar_senha = not mostrar_senha
 			_atualizar_dicas()
@@ -460,8 +473,7 @@ func clicar(id: String) -> void:
 			_focar_primeiro_vazio()
 		"voltar":
 			if auto_t > 0.0:
-				auto_t = 0.0
-				msg = ""
+				cancelar_auto()
 			elif modo != "login":
 				pendente = ""
 				mudar_modo("login")
@@ -537,9 +549,9 @@ func _gui_input(ev: InputEvent) -> void:
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	var ke := ev as InputEventKey
-	if ke != null and ke.pressed and ke.keycode == KEY_ESCAPE and is_visible_in_tree() and auto_t > 0.0:
-		auto_t = 0.0
-		msg = ""
+	if ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE and is_visible_in_tree():
+		# ESC no login só cancela o automático. Nunca abre menu, fecha jogo ou volta ao launcher.
+		cancelar_auto()
 		get_viewport().set_input_as_handled()
 
 
