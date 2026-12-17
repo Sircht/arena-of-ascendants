@@ -40,6 +40,23 @@ const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
 const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
 const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
 
+static var _vis_cfg := {}   # data/visao.json (fog e linha de visão)
+static func _vis_num(chave: String, reserva: float) -> float:
+	if _vis_cfg.is_empty() and FileAccess.file_exists("res://data/visao.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/visao.json"))
+		_vis_cfg = d if d is Dictionary else {}
+	return float(_vis_cfg.get(chave, reserva))
+
+
+# raio do fog com fonte unica: data/balance.json geral.visao_raio em px da
+# simulacao, o mesmo numero que main.gd seen_by usa no host. Tela e host
+# nao podem divergir, senao a tela esconde o que o host mandou ou o contrario.
+static func forca_fog(distancia: float, raio: float, fade_m: float) -> float:
+	var metade := maxf(0.1, fade_m) * 0.5
+	return smoothstep(raio - metade, raio + metade, distancia)
+
+
+
 var ambiente   # ambiente_arena.gd
 var mapa   # mapa_base.gd (sem tipo p/ chamar os métodos dele)
 var _tem_mirante := false   # o mapa tem a mecânica do Mirante (mapa_modular.gd)
