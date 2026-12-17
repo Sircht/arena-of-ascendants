@@ -82,7 +82,7 @@ static func rodar(sim) -> Array:
 		falha.call("tempo de aceleracao da corrida fora da duracao")
 	if not bool(sa.get("controle_mouse", false)):
 		falha.call("corrida do Atlas sem controle pelo mouse")
-	if float(sa.get("giro_final_graus", 0.0)) >= float(sa.get("giro_inicial_graus", 0.0)):
+	if float(sa.get("giro_final_graus", "giro_final_porcentagem", 0.0)) >= float(sa.get("giro_inicial_graus", 0.0)):
 		falha.call("corrida do Atlas nao pesa o giro conforme embala")
 	# Projetil basico: tempo ate o fim do alcance.
 	for h in ["arc", "mag", "dk", "aion"]:
