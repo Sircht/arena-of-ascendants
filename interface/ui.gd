@@ -1383,7 +1383,7 @@ static func rows_height(rows: Array, w: float) -> float:
 	var h := 0.0
 	for r in rows:
 		var linhas := _linha_layout(str(r[1]), w - 70.0, tooltip_tamanho("linha_tamanho", 12))
-		h += maxf(20.0, float(mini(linhas.size(), 2)) * 16.0 + 4.0)
+		h += maxf(20.0, float(linhas.size()) * 16.0 + 4.0)
 	return h
 
 
@@ -1396,7 +1396,7 @@ static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, 
 		g.draw_rect(Rect2(pos.x, y - 10.0, 62.0, 14.0), Color(col.r * 0.3, col.g * 0.3, col.b * 0.3, 0.9 * a))
 		text(g, r[0], Vector2(pos.x, y + 1.5), tooltip_tamanho("rotulo_tamanho", 10), Color(col.r, col.g, col.b, a).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 62.0)
 		var linhas := _linha_layout(str(r[1]), w - 70.0, tamanho)
-		for li in range(mini(linhas.size(), 2)):
+		for li in range(linhas.size()):
 			for item in linhas[li]:
 				var token = item[0]
 				var tx: float = pos.x + 70.0 + float(item[1])
@@ -1405,7 +1405,7 @@ static func draw_skill_rows(g, rows: Array, pos: Vector2, w: float, col: Color, 
 					simbolo(g, str(token["icone"]), Vector2(tx + icone_tam * 0.5, ty - 4.0), icone_tam, a)
 				else:
 					g.draw_string(f, Vector2(tx, ty), str(token), HORIZONTAL_ALIGNMENT_LEFT, -1, tamanho, Color(0.95, 0.95, 1.0, a))
-		y += maxf(20.0, float(mini(linhas.size(), 2)) * 16.0 + 4.0)
+		y += maxf(20.0, float(linhas.size()) * 16.0 + 4.0)
 	return y
 
 
@@ -1417,7 +1417,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
 	var col: Color = CLS_COL.get(cls, GOLD)
 	var rows := skill_rows(g, cls, idx, m)
-	var w := 290.0
+	var w := 320.0
 	var f := ThemeDB.fallback_font
 	var chave_desc := "desc"
 	if cls == "aion" and m != null and idx <= 4:
@@ -1426,7 +1426,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
 	var r := Rect2(p, Vector2(w, h))
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
@@ -1453,13 +1453,13 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 static func forma_tip(g, m, anchor: Vector2) -> void:
 	var S: Dictionary = g.BAL.get("aion", {}).get("skills", {}).get("f", {})
 	var col: Color = cor_predominante("aion")
-	var w := 290.0
+	var w := 320.0
 	var desc := IDIOMA.t(str(S.get("desc", "Alterna entre o kit de distância e o kit de espada. Os ícones do HUD trocam junto.")))
 	var f := ThemeDB.fallback_font
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 52.0 + dh + 22.0
 	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
 	var r := Rect2(p, Vector2(w, h))
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
@@ -1489,13 +1489,13 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 		rows.append(["EFEITO", "Escudo %d%% da vida máx por %d s" % [int(float(PC.get("escudo_pct", 0.25)) * 100.0), int(float(PC.get("escudo_duracao", 4.0)))]])
 	rows.append(["RECARGA", "%d s" % int(float(PC.get("recarga", 40.0)))])
 	rows.append(["TECLA", key_name(g, 5)])
-	var w := 290.0
+	var w := 320.0
 	var f := ThemeDB.fallback_font
 	var desc := IDIOMA.t("Escolhida no loadout, antes da partida. Começa pronta.")
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
 	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), anchor.y - h - 14.0)
+	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
 	var r := Rect2(p, Vector2(w, h))
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
