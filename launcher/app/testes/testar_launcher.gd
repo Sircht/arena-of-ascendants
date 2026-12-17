@@ -8,11 +8,16 @@ const Versoes := preload("res://nucleo/versoes.gd")
 const Instalacao := preload("res://nucleo/instalacao.gd")
 const Icones := preload("res://interface/icones.gd")
 const Textos := preload("res://nucleo/textos.gd")
+const Principal := preload("res://interface/principal.gd")
 
 var problemas: Array = []
 
 
-func _init() -> void:
+func _initialize() -> void:
+	call_deferred("rodar")
+
+
+func rodar() -> void:
 	testar_config()
 	testar_cena_principal()
 	testar_versoes()
@@ -21,6 +26,7 @@ func _init() -> void:
 	testar_instalacao()
 	testar_textos()
 	testar_modo_instalado()
+	await testar_fluxo_launcher_login()
 	if problemas.is_empty():
 		print("LAUNCHER OK")
 		quit(0)
@@ -205,3 +211,121 @@ func testar_modo_instalado() -> void:
 	checar(not FileAccess.file_exists(antiga.path_join("Iniciar Arena.bat")), "apagar_arquivos_antigos deixou o .bat antigo")
 	checar(FileAccess.file_exists(antiga.path_join("save_que_nao_e_do_jogo.cfg")), "apagar_arquivos_antigos apagou arquivo que não é do jogo")
 	Instalacao._apagar_pasta(base)
+
+
+# Transporte falso para simular o canal de tag fixa adiantado e a release pública.
+class RedeTeste extends Node:
+	var interna := "build-258"
+	var publica := "build-258"
+	var publica_ok := true
+	var consultas := 0
+	func release_por_tag(_repo, _tag, _api) -> Dictionary:
+		consultas += 1
+		return {"ok": true, "dados": {"tag_name": "atualizacao", "assets": [
+			{"name": "atualizacao.json", "browser_download_url": "teste://json"},
+			{"name": "ArenaOfAscendants-windows.zip", "browser_download_url": "teste://zip"}]}}
+	func pedir_json(_url) -> Dictionary:
+		return {"ok": true, "dados": {"build": interna}}
+	func release_mais_nova(_repo, _api) -> Dictionary:
+		return {"ok": publica_ok, "dados": {"tag_name": publica, "assets": [{"name": "ArenaOfAscendants-Setup.exe"}]}}
+
+
+class BaixadorTeste extends Node:
+	var downloads := 0
+	func baixar(_url, _dest) -> void:
+		downloads += 1
+
+
+class TelaTeste extends Principal:
+	func _ready() -> void:
+		pass # montagem real, sem notícias nem rede real
+
+
+func testar_fluxo_launcher_login() -> void:
+	var pasta := OS.get_user_data_dir().path_join("teste_fluxo_launcher_" + str(OS.get_process_id()))
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var tela := TelaTeste.new()
+	tela.cfg = Config.ler_json("res://config/launcher.json")
+	tela.pasta = pasta
+	tela.prefs._cfg.set_value("launcher", "atualizar_sozinho", true)
+	tela.prefs._cfg.set_value("launcher", "ao_jogar", "manter")
+	tela.prefs._cfg.set_value("launcher", "edicao", "padrao")
+	Textos.preparar("pt")
+	tela.theme = tela.Tema.preparar(tela.cfg)
+	root.add_child(tela)
+	tela.set_process(false)
+	tela._montar_tela()
+	var rede := RedeTeste.new()
+	var baixador := BaixadorTeste.new()
+	tela.add_child(rede)
+	tela.add_child(baixador)
+	tela.rede = rede
+	tela.baixador = baixador
+	var f := FileAccess.open(pasta.path_join("versao.txt"), FileAccess.WRITE)
+	f.store_string("build-258")
+	f.close()
+	f = FileAccess.open(Instalacao.executavel(pasta, tela.cfg), FileAccess.WRITE)
+	f.store_string("executável de teste")
+	f.close()
+	await tela._verificar()
+	checar(tela.estado == tela.Estado.PRONTO, "build-258 instalada e publicada deveria estar pronta")
+	rede.interna = "build-259"
+	await tela._verificar()
+	print("[fluxo] local=build-258, interna=build-259, pública=build-258 -> selecionada=", tela.release.get("tag_name"), ", downloads=", baixador.downloads)
+	checar(tela.estado == tela.Estado.PRONTO and tela.release.get("tag_name") == "build-258" and baixador.downloads == 0, "canal interno adiantado gerou atualização inexistente")
+	rede.publica_ok = false
+	await tela._verificar()
+	checar(tela.estado == tela.Estado.PRONTO and not tela.online and baixador.downloads == 0, "sem confirmação pública deveria permitir jogar a versão instalada")
+	rede.publica_ok = true
+	rede.publica = "build-259"
+	await tela._verificar()
+	checar(tela.estado == tela.Estado.BAIXANDO and baixador.downloads == 1, "build-259 confirmada não iniciou atualização")
+	# No CI Linux, teste também o botão JOGAR e o processo real do jogo.
+	# O perfil do filho fica numa pasta temporária para não mexer nas contas.
+	var projeto := ProjectSettings.globalize_path("res://").path_join("../..").simplify_path()
+	if OS.has_feature("linux") and FileAccess.file_exists(projeto.path_join("ferramentas/testar_fluxo_launcher_login.gd")):
+		rede.interna = "build-258"
+		rede.publica = "build-258"
+		baixador.downloads = 0
+		await tela._verificar()
+		var dir := DirAccess.open(pasta)
+		var link := pasta.path_join("godot-jogo")
+		var erro := dir.create_link(OS.get_executable_path(), link)
+		checar(erro == OK, "não criou executável de teste")
+		if erro == OK:
+			var marcador := pasta.path_join("hub-ok")
+			tela.cfg["jogo"]["executavel"] = "godot-jogo"
+			tela.cfg["jogo"]["argumentos"] = ["--headless", "--path", projeto, "-s", "res://ferramentas/testar_fluxo_launcher_login.gd", "--", marcador]
+			var tinha_xdg := OS.has_environment("XDG_DATA_HOME")
+			var xdg := OS.get_environment("XDG_DATA_HOME")
+			OS.set_environment("XDG_DATA_HOME", pasta.path_join("perfil"))
+			tela._ao_clicar_botao()
+			if tinha_xdg:
+				OS.set_environment("XDG_DATA_HOME", xdg)
+			else:
+				OS.unset_environment("XDG_DATA_HOME")
+			var pid: int = tela._pid
+			var consultas := rede.consultas
+			var limite := Time.get_ticks_msec() + 90000
+			while pid > 0 and OS.is_process_running(pid) and not FileAccess.file_exists(marcador) and Time.get_ticks_msec() < limite:
+				tela._process(0.0)
+				await create_timer(0.05).timeout
+			checar(FileAccess.file_exists(marcador) and FileAccess.get_file_as_string(marcador) == "HUB OK", "processo do jogo não chegou ao hub sem erros")
+			tela._process(0.0)
+			checar(pid > 0 and OS.is_process_running(pid) and tela.estado == tela.Estado.JOGANDO and rede.consultas == consultas, "ESC no hub devolveu prematuramente ao launcher")
+			print("[fluxo] após ESC, processo vivo: ", pid > 0 and OS.is_process_running(pid), ", launcher JOGANDO: ", tela.estado == tela.Estado.JOGANDO)
+			# Só agora autorizamos o encerramento e simulamos o anúncio adiantado.
+			rede.interna = "build-259"
+			f = FileAccess.open(marcador + ".sair", FileAccess.WRITE)
+			f.close()
+			limite = Time.get_ticks_msec() + 15000
+			while pid > 0 and OS.is_process_running(pid) and Time.get_ticks_msec() < limite:
+				await create_timer(0.05).timeout
+			if pid > 0 and OS.is_process_running(pid):
+				OS.kill(pid)
+				checar(false, "processo do jogo não encerrou no prazo")
+			tela._process(0.0)
+			checar(tela.estado == tela.Estado.PRONTO and tela.release.get("tag_name") == "build-258" and baixador.downloads == 0, "retorno legítimo ao launcher anunciou build-259 inexistente")
+			print("[fluxo] encerramento autorizado -> launcher PRONTO: ", tela.estado == tela.Estado.PRONTO, ", downloads: ", baixador.downloads)
+	tela.free()
+	Instalacao._apagar_pasta(pasta)
