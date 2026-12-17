@@ -13,6 +13,7 @@ const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
 # abas das configurações: cada controle aparece uma vez só, na aba dele
+const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor"]
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
 	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
