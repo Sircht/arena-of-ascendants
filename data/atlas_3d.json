@@ -108,5 +108,6 @@
   "queda_cabeca_m": 0.35,
   "queda_esfera_m": 1.45,
   "queda_toga_m": 0.35
- }
+ },
+ "q_alcance_posicionamento": 13.5
 }

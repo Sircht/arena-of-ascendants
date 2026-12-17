@@ -8,6 +8,7 @@ extends Node3D
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
+const ChaoRachadoAtlas = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
 ## colisão continuam no chão, na posição da simulação.
 const ALTURA_TIRO_M := 1.0
@@ -74,6 +75,7 @@ var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var gelo_pool: Array = []
+var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
 var pilar_pool: Array = []   # pilares de rocha do Atlas (E), forma das rochas da borda
@@ -208,6 +210,8 @@ func _carregar_ascensao() -> void:
 		b.visible = false
 		corpos.append(b)
 	_criar_fog()
+	_chao_rachado = ChaoRachadoAtlas.new()
+	add_child(_chao_rachado)
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
 	add_child(_vfx_piloto)
@@ -561,6 +565,13 @@ func _centro_celula(c: int, l: int) -> Vector2:
 
 # recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
 func _passo_fog() -> void:
+	# sem_fog_espectador_dojo: Dojo sem fog; espectador pos-morte com visao clara; partida normal intacta
+	var _modo = str(sim.get("mode")) + str(sim.get("modo")) + str(sim.get("mapa_id")) + str(mapa.get("id", "")) + str(mapa.get("nome", ""))
+	var _espectador = sim.P.size() > 0 and float(sim.P[0].get("hp", 1.0)) <= 0.0
+	if "dojo" in _modo.to_lower() or "treino" in _modo.to_lower() or _espectador:
+		for f in range(_fog_alvo.size()):
+			_fog_alvo[f] = 0.0
+			_fog_visto[f] = true
 	if sim.P.is_empty():
 		return
 	var time: int = sim.P[0].team
@@ -1120,6 +1131,8 @@ func _process(dt: float) -> void:
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
+	if _chao_rachado != null:
+		_chao_rachado.call("sincronizar", sim, dt)
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
 	if juice != null:

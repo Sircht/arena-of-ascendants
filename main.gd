@@ -6088,7 +6088,7 @@ func step_areas() -> void:
 					var pdy: float = a["y"] - tg.y
 					var pd := hyp(pdx, pdy)
 					if pd < a["r"] * 2.0 and pd > 8.0:
-						var ps: float = a["pull"] * (1.0 - pd / (a["r"] * 2.0) * 0.5)
+						var ps: float = a["pull"] * (1.0 - pd / a["r"] * 0.5)
 						tg.x += pdx / pd * ps * DT
 						tg.y += pdy / pd * ps * DT
 			a["tk"] -= DT
