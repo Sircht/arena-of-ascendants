@@ -2801,9 +2801,10 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
+# Engrenagem discreta do hub: 24x24, separada do perfil (acima) e de
+# "Sair da conta" (à direita, com folga). Clique nela só abre configurações.
 func gear_rect() -> Rect2:
-	return Rect2(812, 56, 42, 32)
+	return Rect2(826, 60, 24, 24)
 
 
 func open_settings() -> void:
@@ -5281,11 +5282,16 @@ func _input(event: InputEvent) -> void:
 			if not net.is_client_match():
 				versus_pular()
 			return
-		var mp := get_global_mouse_position()
-		if state == "hub" and gear_rect().has_point(mp) and not hadm_open:
-			navegacao_hub.sincronizar(hub_tab, logout_confirm)
-			if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
-				open_settings()
+		# posição do próprio clique, não a do mouse num frame qualquer
+		var mp: Vector2 = get_canvas_transform().affine_inverse() * mb.position
+		if state == "hub" and gear_rect().has_point(mp):
+			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
+			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
+			# nada; fora isso, só abre configurações sem trocar a aba.
+			if not hadm_open:
+				navegacao_hub.sincronizar(hub_tab, logout_confirm)
+				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
+					open_settings()
 			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques

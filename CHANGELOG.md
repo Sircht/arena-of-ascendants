@@ -3,7 +3,7 @@
 ## 2026-12-17 — 0.1.6-alpha
 
 - Hub com navegação modular, Enter inerte e confirmação de sair da conta modal.
-- Engrenagem abre configurações sem trocar a aba.
+- Engrenagem menor e separada do perfil e de sair da conta, abre só configurações sem trocar a aba. Sair da conta sempre confirma, inclusive pelas configurações.
 
 ## 2026-12-17 — 0.1.5-alpha
 

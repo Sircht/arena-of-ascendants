@@ -65,6 +65,10 @@ static func jogador_rect() -> Rect2:
 static func logout_rect() -> Rect2:
 	return Rect2(866, 60, 80, 24)
 
+# cartão do perfil: termina antes da linha da engrenagem e de sair da conta
+static func perfil_rect() -> Rect2:
+	return Rect2(700, 10, 246, 48)
+
 static func card_rect(i: int) -> Rect2:
 	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
 
@@ -148,7 +152,7 @@ static func click(g, mp: Vector2) -> void:
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
 			g.logout_confirm = true
 		return
-	if Rect2(700, 10, 246, 52).has_point(mp):
+	if perfil_rect().has_point(mp):
 		set_tab(g, "perfil")
 		g.sfx.play("click")
 		return

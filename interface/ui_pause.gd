@@ -6,6 +6,7 @@ extends RefCounted
 const UI := preload("res://interface/ui.gd")
 const UIT := preload("res://interface/ui_teclas.gd")   # página "teclas e controle"
 const CTRL := preload("res://nucleo/controles.gd")
+const NAVHUB := preload("res://nucleo/navegacao_hub.gd")   # sair da conta sempre confirma
 const GOLD := Color(0.94, 0.7, 0.29)
 const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
@@ -143,7 +144,9 @@ static func close(g) -> void:
 
 static func back(g) -> void:
 	soltar(g)
-	if g.pause_page == "teclas":
+	if g.pause_page == "confirm_logout":
+		g.pause_page = "config"   # cancelar sair volta para as configurações
+	elif g.pause_page == "teclas":
 		g.pause_page = "config"
 	elif g.pause_page == "main":
 		close(g)
@@ -198,9 +201,9 @@ static func buttons(g, pagina := "") -> Array:
 					out.append([linha(i), l[0], "ALTERAR" if l[0] == "teclas" else ""])
 			if not embutido:
 				out.append([Rect2(x, painel.end.y - 56, w, 38), "back", "VOLTAR"])
-		"confirm_leave", "confirm_quit":
-			# cancelar primeiro e em destaque: fechar nunca é o clique fácil
-			var sim := "FECHAR JOGO" if pagina == "confirm_quit" else "SAIR DA PARTIDA"
+		"confirm_leave", "confirm_quit", "confirm_logout":
+			# cancelar primeiro e em destaque: sair nunca é o clique fácil
+			var sim := "FECHAR JOGO" if pagina == "confirm_quit" else ("SAIR DA CONTA" if pagina == "confirm_logout" else "SAIR DA PARTIDA")
 			out.append([Rect2(x, y + 110, w * 0.5 - 6, 42), "back", "CANCELAR"])
 			out.append([Rect2(x + w * 0.5 + 6, y + 110, w * 0.5 - 6, 42), "yes", sim])
 	return out
@@ -235,9 +238,16 @@ static func press(g, id: String) -> void:
 			apply(g)
 			save_settings(g)
 		"sair_conta":
+			# Nunca sai direto: nas configurações embutidas do hub abre o modal
+			# do hub; no overlay de configurações abre a confirmação da pausa.
 			if str(g.acc_name) != "":
-				close(g)
-				g.logout()
+				if g.state == "hub" and not g.pause_open:
+					g.navegacao_hub.sincronizar(g.hub_tab, g.logout_confirm)
+					if g.navegacao_hub.pedir_sair_da_conta() == NAVHUB.ACAO_CONFIRMAR_SAIDA:
+						g.logout_confirm = true
+				else:
+					g.pause_open = true
+					g.pause_page = "confirm_logout"
 		"resume":
 			close(g)
 		"config":
@@ -254,7 +264,10 @@ static func press(g, id: String) -> void:
 		"quit":
 			g.pause_page = "confirm_quit"
 		"yes":
-			if g.pause_page == "confirm_quit":
+			if g.pause_page == "confirm_logout":
+				close(g)
+				g.logout()
+			elif g.pause_page == "confirm_quit":
 				save_settings(g)
 				if g.mode != "treino" and g.state == "play":
 					g.finish_match(false, true)
@@ -263,8 +276,9 @@ static func press(g, id: String) -> void:
 				close(g)
 				g.leave_match()
 		"back":
-			# cancelar confirmação e voltar das configurações caem no menu do ESC
-			g.pause_page = "main"
+			# cancelar sair da conta volta para as configurações; o resto cai
+			# no menu do ESC, como antes
+			g.pause_page = "config" if g.pause_page == "confirm_logout" else "main"
 		"pt", "en":
 			g.settings["idioma"] = id
 			UI.IDIOMA.definir(id)
@@ -356,7 +370,7 @@ static func draw(g) -> void:
 	var top := Vector2(painel.get_center().x, painel.position.y)
 	UI.gem(g, top, 8.0, GOLD)
 	UI.gem(g, top, 4.0, Color(0.8, 0.15, 0.1))
-	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?"}.get(g.pause_page, "")
+	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?", "confirm_logout": "SAIR DA CONTA?"}.get(g.pause_page, "")
 	UI.text(g, title, Vector2(painel.position.x, painel.position.y + 46), 26, GOLD, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x, true)
 	var x := painel.position.x + 40
 	if g.pause_page == "main":
@@ -365,7 +379,7 @@ static func draw(g) -> void:
 	elif g.pause_page == "config":
 		_corpo_config(g, mp)
 	else:
-		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "O jogo vai fechar de verdade."
+		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else ("Você volta para a tela de login." if g.pause_page == "confirm_logout" else "O jogo vai fechar de verdade.")
 		if g.pause_page == "confirm_quit" and g.state in ["play", "over"] and g.mode != "treino":
 			msg += "\nSe estiver numa partida, ela conta como derrota."
 		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, painel.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
@@ -433,7 +447,7 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 			"zoom":
 				label = "%.2fx" % g.view_zoom_target
 				on = true
-		var main_btn: bool = b[1] in ["resume"] or (b[1] == "back" and pagina in ["confirm_leave", "confirm_quit"])
+		var main_btn: bool = b[1] in ["resume"] or (b[1] == "back" and pagina in ["confirm_leave", "confirm_quit", "confirm_logout"])
 		var fs := 15 if r.size.y >= 38 else 11
 		if r.size.y >= 30:
 			UI.ornate_button(g, r, label, fs, hov, true, main_btn)

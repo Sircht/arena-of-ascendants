@@ -4,7 +4,7 @@
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Hub modular: Enter não aciona nada, engrenagem separada e sair da conta só confirmando.",
+    "Hub modular: Enter não aciona nada, engrenagem menor separada abre só configurações e sair da conta só confirmando.",
     "Telemetria geral opt-in desligada por padrão, com herói escolhido, resultado, mapa, modo, duração, FPS e erros anônimos.",
     "Painel agregado de heróis e schema Supabase privado para leitura do dono."
   ]
