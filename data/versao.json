@@ -1,13 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.1-alpha",
+  "versao": "0.1.2-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Novidades: noticias com arte do Helmy, simbolos SVG e Ponteiro do Aion, splash e retrato do Daiken.",
-    "Arte e interface: icones da roda de pings e dica de zoom com rolagem para cima e para baixo.",
-    "Correcoes: Dojo sem fog nao esconde inimigos; Q do Atlas cai no ponto marcado, alcance menor e puxao so dentro da area.",
-    "Launcher: tela cinza corrigida e prova de render no CI para nao voltar.",
-    "Achou um bug? Reporte no Discord com print ou video (noticia de bugs sempre fixa)."
+    "Correções: engrenagem do hub maior e separada do sair da conta, que agora pede confirmação.",
+    "Enter não aciona mais nada no hub.",
+    "Dojo: menu CONTROLE compacto só no clique (H troca o herói); Y, 0, F1 e números não mexem mais no treino."
   ]
 }

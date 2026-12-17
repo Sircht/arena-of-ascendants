@@ -62,7 +62,7 @@ static func jogador_rect() -> Rect2:
 	return Rect2(350, 530, 260, 50)
 
 static func logout_rect() -> Rect2:
-	return Rect2(870.0, 62.0, 76.0, 20.0)
+	return Rect2(866, 60, 80, 24)
 
 static func card_rect(i: int) -> Rect2:
 	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
@@ -129,6 +129,13 @@ static func toast(g, s: String) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	if g.get("logout_confirm"):
+		if Rect2(350, 310, 120, 36).has_point(mp):
+			g.logout_confirm = false
+			g.logout()
+		elif Rect2(490, 310, 120, 36).has_point(mp):
+			g.logout_confirm = false
+		return
 	if UICOL.click_painel_ouro(g, mp):
 		return
 	for i in range(tabs().size()):
@@ -136,7 +143,7 @@ static func click(g, mp: Vector2) -> void:
 			set_tab(g, tabs()[i])
 			g.sfx.play("click")
 	if logout_rect().has_point(mp):
-		g.logout()
+		g.logout_confirm = true
 		return
 	if Rect2(700, 10, 246, 52).has_point(mp):
 		set_tab(g, "perfil")
@@ -176,7 +183,7 @@ static func click(g, mp: Vector2) -> void:
 			set_tab(g, "conquistas")
 			g.sfx.play("click")
 		elif cfg_sair().has_point(mp):
-			g.logout()
+			g.logout_confirm = true
 		return
 	if g.hub_tab != "jogar":
 		return
@@ -287,9 +294,6 @@ static func key(g, code: int) -> void:
 		KEY_D:
 			if g.hub_tab == "jogar":
 				g.go_training()
-		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
-			if g.hub_tab == "jogar":
-				go_select(g)
 
 
 # ---------------------------------------------------------------- dados

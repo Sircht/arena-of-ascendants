@@ -131,6 +131,7 @@ var hadm_msg := ""
 var hadm_msg_t := 0.0
 var slider_ativo := ""
 var pause_open := false        # menu do ESC
+var logout_confirm := false
 var pause_page := "main"
 var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
 var snd_cd_prev := {}   # recargas do jogador no frame anterior (skill_pronta/pocao_pronta)
@@ -935,7 +936,12 @@ func swap_hero(c: String) -> void:
 	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
 
 
-func training_key(code: int) -> bool:
+func training_key(code) -> bool:
+	if code == KEY_H:
+		return dojo_acao_tecla(code)
+	return false
+
+func dojo_acao_tecla(code: int) -> bool:
 	match code:
 		KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
 			# 2 a 8 troca de herói no treino, a tecla 1 é da poção
@@ -1022,19 +1028,19 @@ func dojo_botoes() -> Array:
 	var bs := []
 	var y := 52.0
 	for par in [["heroi", "Trocar heroi (H)"], ["boneco", "Boneco no mouse"], ["tirar", "Tirar boneco"], ["zerar", "Zerar dano"], ["andar", "Boneco andando: " + ("SIM" if tr_walk else "nao")], ["vida", "Vida infinita: " + ("SIM" if tr_god else "nao")], ["cd", "Sem CD: " + ("SIM" if tr_nocd else "nao")], ["reset", "Resetar skills"]]:
-		bs.append([par[0], par[1], Rect2(18, y, 284, 26)])
-		y += 30.0
+		bs.append([par[0], par[1], Rect2(18, y, 236, 23)])
+		y += 26.0
 	return bs
 func dojo_acao(id: String) -> void:
 	match id:
 		"heroi": UIP.open(self)
-		"boneco": training_key(KEY_U)
-		"tirar": training_key(KEY_Y)
-		"zerar": training_key(KEY_X)
-		"andar": training_key(KEY_B)
-		"vida": training_key(KEY_N)
-		"cd": training_key(KEY_C)
-		"reset": training_key(KEY_0)
+		"boneco": dojo_acao_tecla(KEY_U)
+		"tirar": dojo_acao_tecla(KEY_Y)
+		"zerar": dojo_acao_tecla(KEY_X)
+		"andar": dojo_acao_tecla(KEY_B)
+		"vida": dojo_acao_tecla(KEY_N)
+		"cd": dojo_acao_tecla(KEY_C)
+		"reset": dojo_acao_tecla(KEY_0)
 	queue_redraw()
 func draw_training_hud() -> void:
 	var r := Rect2(12, 10, 300, 128)
@@ -1047,8 +1053,8 @@ func draw_training_hud() -> void:
 	draw_rect(aba, Color(0.94, 0.70, 0.29, 0.95), false, 1.5)
 	draw_string(ThemeDB.fallback_font, aba.position + Vector2(12, 21), "CONTROLE " + ("v" if dojo_aba_aberta else ">"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.86, 0.62))
 	if dojo_aba_aberta:
-		draw_rect(Rect2(10, 44, 300, 248), Color(0.05, 0.07, 0.11, 0.92))
-		draw_rect(Rect2(10, 44, 300, 248), Color(0.94, 0.70, 0.29, 0.7), false, 1.5)
+		draw_rect(Rect2(10, 44, 252, 224), Color(0.05, 0.07, 0.11, 0.92))
+		draw_rect(Rect2(10, 44, 252, 224), Color(0.94, 0.70, 0.29, 0.7), false, 1.5)
 		for b in dojo_botoes():
 			var br: Rect2 = b[2]
 			var hov := br.has_point(get_global_mouse_position())
@@ -2793,7 +2799,7 @@ func load_png(path: String) -> Texture2D:
 
 # engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
 func gear_rect() -> Rect2:
-	return Rect2(842.0, 62.0, 22.0, 20.0)
+	return Rect2(812, 56, 42, 32)
 
 
 func open_settings() -> void:
@@ -5341,8 +5347,6 @@ func _input(event: InputEvent) -> void:
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
 			return
-		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and hub_tab == "cidade" and not chat_open and not pause_open:
-			open_chat()
 			get_viewport().set_input_as_handled()
 			return
 		if le_search != null and le_search.has_focus():
@@ -7235,6 +7239,14 @@ func _draw() -> void:
 		return
 	if state == "hub":
 		UIH.draw(self)
+	if logout_confirm:
+		draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
+		draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
+		draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
+		draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
+		draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
+		draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
