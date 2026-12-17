@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — 0.1.2-alpha
+
+- Engrenagem do hub maior e separada do sair da conta, com confirmação para sair.
+- Enter não aciona nada no hub.
+- Dojo: CONTROLE compacto só no clique, H troca o herói; atalhos escondidos removidos.
+
 Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.

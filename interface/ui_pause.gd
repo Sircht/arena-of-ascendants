@@ -298,9 +298,6 @@ static func key(g, code: int) -> void:
 	match code:
 		KEY_ESCAPE:
 			back(g)
-		KEY_ENTER, KEY_KP_ENTER:
-			if g.pause_page == "main":
-				close(g)
 
 
 # ---------------------------------------------------------------- desenho

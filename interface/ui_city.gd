@@ -574,8 +574,6 @@ static func key(g, code: int) -> bool:
 		KEY_F:
 			open_panel(g, "amigos")
 			return true
-		KEY_ENTER, KEY_KP_ENTER:
-			g.open_chat()
 			return true
 		KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_SPACE, KEY_R, KEY_T, KEY_M:
 			return true
