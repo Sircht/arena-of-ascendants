@@ -2801,9 +2801,10 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
+# Geometria da engrenagem do hub mora em interface/ui_hub.gd (28x28,
+# separada do perfil e de sair da conta). Clique nela só abre configurações.
 func gear_rect() -> Rect2:
-	return Rect2(812, 56, 42, 32)
+	return UIH.gear_rect()
 
 
 func open_settings() -> void:
@@ -5186,6 +5187,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
+		if state == "hub":
+			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
@@ -5282,10 +5285,23 @@ func _input(event: InputEvent) -> void:
 				versus_pular()
 			return
 		var mp := get_global_mouse_position()
-		if state == "hub" and gear_rect().has_point(mp) and not hadm_open:
-			navegacao_hub.sincronizar(hub_tab, logout_confirm)
-			if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
-				open_settings()
+		if state == "hub":
+			# posição do próprio evento, no espaço do desenho, não a do cursor
+			mp = get_global_transform_with_canvas().affine_inverse() * mb.position
+			if logout_confirm:
+				# modal de saída manda: engrenagem atrás dele não atravessa
+				UIH.click(self, mp)
+				get_viewport().set_input_as_handled()
+				return
+		if state == "hub" and gear_rect().has_point(mp):
+			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
+			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
+			# nada; fora isso, só abre configurações sem trocar a aba.
+			if not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
+				navegacao_hub.sincronizar(hub_tab, logout_confirm)
+				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
+					open_settings()
+			get_viewport().set_input_as_handled()
 			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
@@ -5300,6 +5316,8 @@ func _input(event: InputEvent) -> void:
 				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
+				if logout_confirm or pause_open:
+					get_viewport().set_input_as_handled()
 		return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
