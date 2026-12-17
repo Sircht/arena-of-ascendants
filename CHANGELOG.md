@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — 0.1.5-alpha
+
+- Hub com navegação modular, Enter inerte e confirmação de sair da conta modal.
+- Engrenagem abre configurações sem trocar a aba.
+
 ## 2026-12-17 — 0.1.4-alpha
 
 - Launcher volta do jogo em pronto, sem verificar atualização na hora.
