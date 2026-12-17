@@ -5,6 +5,7 @@
  "codinome": "Ascensão do Ponteiro",
  "destaques": [
   "Achou um bug? Reporte no Discord com print ou video (noticia de bugs sempre fixa).",
+  "Atlas: giro do dash de 150 graus no inicio para 80 no final (antes 45), balance modular com porcentagem.",
   "Dojo: caixa de atalhos virou aba CONTROLE clicavel (scroll do mouse libera o cursor), troca de heroi so no H ou pelo botao, sem atalho por numero.",
   "Noticias do hub atualizadas e Dojo finalizado: sem CD e vida infinita por padrao, ESC pausa.",
   "Ruidos de fundo baixos: ambiente e interface reduzidos, mantendo SFX das skills e narracao do Helmy.",

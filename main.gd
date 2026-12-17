@@ -5072,6 +5072,23 @@ func press_skill(m: Fighter, k: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			dojo_cursor_livre = not dojo_cursor_livre
+			if dojo_cursor_livre:
+				dojo_aba_aberta = true
+			queue_redraw()
+			return
+		if dojo_cursor_livre and event.button_index == MOUSE_BUTTON_LEFT:
+			if Rect2(10, 10, 190, 32).has_point(event.position):
+				dojo_aba_aberta = not dojo_aba_aberta
+				queue_redraw()
+				return
+			if dojo_aba_aberta:
+				for b in dojo_botoes():
+					if (b[2] as Rect2).has_point(event.position):
+						dojo_acao(str(b[0]))
+						return
 	if state == "pos":
 		pos_ui.entrada(self, event)
 		return
