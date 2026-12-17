@@ -1,3 +1,21 @@
+## 0.1.12-alpha
+
+### Novidades
+
+- Daiken: animacoes no corpo certo, escala corrigida.
+
+## 0.1.11-alpha
+
+### Novidades
+
+- Atlas: esfera gira no proprio eixo, centrada no suporte.
+
+## 0.1.10-alpha
+
+### Novidades
+
+- Dojo: skills liberadas de verdade no treino, com a ult sempre cheia; ESC abre o menu com a aba Dojo para trocar de heroi e sair.
+
 ## 0.1.9-alpha
 
 ### Novidades

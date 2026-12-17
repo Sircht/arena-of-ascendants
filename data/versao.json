@@ -1,10 +1,10 @@
 {
- "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.9-alpha",
- "build": "",
- "codinome": "Ascensão do Ponteiro",
- "destaques": [
-  "Daiken jogável, nono Ascendente: três badaladas no Q, dash com escudo de onda, giro que para o ar e Grande Badalada.",
-  "Sem sino físico: poder lido por ondas sonoras em anéis e explosão de aura."
- ]
+  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+  "versao": "0.1.12-alpha",
+  "build": "",
+  "codinome": "Ascensão do Ponteiro",
+  "destaques": [
+    "Daiken: animações no corpo certo, com escala corrigida.",
+    "O eco agora se move como o Daiken — sem boneco torto na arena."
+  ]
 }

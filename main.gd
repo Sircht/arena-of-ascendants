@@ -793,6 +793,17 @@ func dojo_reset_skills() -> void:
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
 	m.dash = 0.0
+	m.lock = 0.0
+	m.stun = 0.0
+	m.root = 0.0
+	m.frz = 0.0
+	m.aim = ""
+	m.pq = false
+	m.pe = false
+	m.pr = false
+	m.ps = false
+	m.pf = false
+	in_buf.clear()
 	dojo_reset_t = 1.2
 	fx.burst(m.x, m.y - 24.0, Color(0.45, 0.95, 1.0), 18, 180.0, 0.45, 3.0)
 	ft(m, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Color(0.55, 0.95, 1.0), 16, 1.0)
@@ -844,7 +855,11 @@ func start_training() -> void:
 	txt.clear()
 	combo_n = 0
 	combo_left = 0.0
+	dojo_aba_aberta = false
+	dojo_cursor_livre = false
+	tr_nocd = true
 	state = "play"
+	dojo_reset_skills()
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 	narracao_anunciar("dojo")
 
@@ -1076,7 +1091,7 @@ func draw_training_hud() -> void:
 	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
 	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
 	var mp_hud := get_global_mouse_position()
-	for botao in [[dojo_reset_rect(), str(dojo_cfg().get("botao_reset", "RESETAR SKILLS (0)"))], [dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR"))]]:
+	for botao in [[dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR"))]]:
 		var br: Rect2 = botao[0]
 		draw_rect(br, Color(0.10, 0.22, 0.34, 0.92) if br.has_point(mp_hud) else Color(0.03, 0.035, 0.06, 0.88))
 		draw_rect(br, Color(0.94, 0.7, 0.29), false, 1.5)
@@ -4910,6 +4925,8 @@ func read_input() -> void:
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
+	if mode == "treino" and dojo_cursor_livre:
+		m.fire = false   # clique é do menu do Dojo, teclado segue lutando
 	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
 		m.fire = false
 	m.eh = ctl["eh"] and not chat_open
@@ -4971,7 +4988,9 @@ static func mover_com_influencia_mouse(wasd: Vector2, para_mira: Vector2, influe
 
 # W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
 func play_controls_ok() -> bool:
-	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not dojo_cursor_livre and not card_open and adm_edit == ""
+	# Cursor livre do Dojo só libera clique no menu. Ele nunca pode travar
+	# Q/E/R/Shift, senão sobra só o ataque básico de skill shot.
+	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
@@ -5102,20 +5121,28 @@ func _input(event: InputEvent) -> void:
 	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
 			dojo_cursor_livre = not dojo_cursor_livre
-			if dojo_cursor_livre:
-				dojo_aba_aberta = true
+			dojo_aba_aberta = dojo_cursor_livre
 			queue_redraw()
 			return
-		if dojo_cursor_livre and event.button_index == MOUSE_BUTTON_LEFT:
-			if Rect2(10, 10, 190, 32).has_point(event.position):
+		if event.button_index == MOUSE_BUTTON_LEFT:
+			var mp_tela: Vector2 = get_canvas_transform().affine_inverse() * event.position
+			if Rect2(10, 10, 190, 32).has_point(mp_tela):
 				dojo_aba_aberta = not dojo_aba_aberta
+				dojo_cursor_livre = dojo_aba_aberta
 				queue_redraw()
+				get_viewport().set_input_as_handled()
 				return
 			if dojo_aba_aberta:
 				for b in dojo_botoes():
-					if (b[2] as Rect2).has_point(event.position):
+					if (b[2] as Rect2).has_point(mp_tela):
+						dojo_cursor_livre = true
 						dojo_acao(str(b[0]))
+						get_viewport().set_input_as_handled()
 						return
+			if dojo_sair_rect().has_point(mp_tela):
+				leave_match()
+				get_viewport().set_input_as_handled()
+				return
 	if state == "pos":
 		pos_ui.entrada(self, event)
 		return
@@ -5170,10 +5197,6 @@ func _input(event: InputEvent) -> void:
 		var mb_dojo := event as InputEventMouseButton
 		if mb_dojo != null and mb_dojo.pressed and mb_dojo.button_index == MOUSE_BUTTON_LEFT:
 			var mp_dojo := get_global_mouse_position()
-			if dojo_reset_rect().has_point(mp_dojo):
-				dojo_reset_skills()
-				get_viewport().set_input_as_handled()
-				return
 			if dojo_sair_rect().has_point(mp_dojo):
 				leave_match()
 				get_viewport().set_input_as_handled()
