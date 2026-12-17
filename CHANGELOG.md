@@ -1,3 +1,9 @@
+## 0.1.12-alpha
+
+### Novidades
+
+- Daiken: animacoes no corpo certo, escala corrigida.
+
 ## 0.1.11-alpha
 
 ### Novidades
