@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 — 0.1.7-alpha
+
+- Engrenagem menor e separada do perfil e de sair da conta, abre só configurações sem trocar a aba. Sair da conta sempre confirma, inclusive pelas configurações.
+
+## 2026-12-17 — 0.1.6-alpha
+
+- Hub com navegação modular, Enter inerte e confirmação de sair da conta modal.
+
 ## 2026-12-17 — 0.1.5-alpha
 
 - Telemetria geral opt-in desligada por padrão nas configurações.

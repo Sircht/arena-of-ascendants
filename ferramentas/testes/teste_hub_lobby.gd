@@ -93,7 +93,7 @@ static func clique(sim, p: Vector2) -> bool:
 static func testar_conta(sim) -> Array:
 	var falhas: Array = []
 	var antes := {}
-	for chave in ["state", "hub_tab", "acc_name", "pause_open", "pause_page", "logout_confirm", "slider_ativo", "hadm_open", "lan_open", "is_adm", "transform"]:
+	for chave in ["state", "hub_tab", "acc_name", "pause_open", "pause_page", "logout_confirm", "slider_ativo", "hadm_open", "lan_open", "chat_open", "is_adm", "transform"]:
 		antes[chave] = sim.get(chave)
 	var aba_antes := UIPA.aba
 	var ouro_antes := UIHUB.UICOL.painel_ouro
@@ -106,16 +106,17 @@ static func testar_conta(sim) -> Array:
 	sim.slider_ativo = ""
 	sim.hadm_open = false
 	sim.lan_open = false
+	sim.chat_open = false
 	sim.is_adm = false
 	sim.transform = Transform2D.IDENTITY
 	UIHUB.UICOL.painel_ouro = false
 	UIPA.aba = "controles"
 	var gr := UIHUB.gear_rect()
 	var lr := UIHUB.logout_rect()
-	if sim.gear_rect() != gr or sim.logout_rect() != lr:
-		falhas.append("Hub conta: retângulo duplicado divergente")
-	if not gr.has_area() or gr.size.x > 28.0 or gr.size.y > 28.0 or gr.intersects(lr) or lr.position.x - gr.end.x < 16.0:
-		falhas.append("Hub conta: engrenagem maior que 28x28 ou separação menor que 16 px")
+	if sim.gear_rect() != gr:
+		falhas.append("Hub conta: retângulo da engrenagem divergente")
+	if gr.size != Vector2(28, 28) or gr.intersects(lr) or lr.position.x - gr.end.x < 16.0 or gr.intersects(UIHUB.perfil_rect()):
+		falhas.append("Hub conta: engrenagem não é 28x28 separada do perfil e de sair")
 	# Centro, bordas e cantos internos (Rect2 exclui a borda final).
 	for x in [gr.position.x + 0.5, gr.get_center().x, gr.end.x - 0.5]:
 		for y in [gr.position.y + 0.5, gr.get_center().y, gr.end.y - 0.5]:
@@ -132,30 +133,48 @@ static func testar_conta(sim) -> Array:
 			falhas.append("Hub conta: aba inicial de configurações incompleta")
 		if not clique(sim, lr.get_center()) or sim.pause_page != "config" or sim.acc_name != "TesteHub" or sim.logout_confirm:
 			falhas.append("Hub conta: clique atravessou overlay de configurações")
+	# Enter com configurações abertas e no hub é inerte
+	var enter := InputEventKey.new()
+	enter.keycode = KEY_ENTER
+	enter.pressed = true
+	sim._input(enter)
+	if not sim.pause_open or sim.pause_page != "config" or sim.acc_name != "TesteHub":
+		falhas.append("Hub conta: Enter mexeu nas configurações abertas")
 	sim.pause_open = false
 	sim.pause_page = "main"
+	sim._input(enter)
+	if sim.pause_open or sim.hub_tab != "jogar" or sim.logout_confirm:
+		falhas.append("Hub conta: Enter acionou o hub")
 	if not clique(sim, lr.get_center()) or not sim.logout_confirm or sim.acc_name != "TesteHub":
 		falhas.append("Hub conta: Sair não pediu confirmação")
 	else:
 		clique(sim, gr.get_center())
 		if not sim.logout_confirm or sim.pause_open or sim.acc_name != "TesteHub":
 			falhas.append("Hub conta: engrenagem atravessou confirmação de saída")
+		sim._input(enter)
+		clique(sim, Vector2(480, 100))
+		if not sim.logout_confirm or sim.acc_name != "TesteHub":
+			falhas.append("Hub conta: Enter ou clique fora mexeu no modal de saída")
 		clique(sim, Rect2(490, 310, 120, 36).get_center())  # Cancelar do modal existente
 		if sim.logout_confirm or sim.pause_open or sim.state != "hub" or sim.acc_name != "TesteHub":
 			falhas.append("Hub conta: Cancelar não manteve o hub")
-	# Sair na aba Conta deve usar o mesmo modal, não deslogar diretamente.
+	# Sair na aba Conta pede confirmação, não desloga direto; cancelar
+	# volta para as configurações mantendo hub e conta.
 	clique(sim, gr.get_center())
 	UIPA.aba = "conta"
 	for b in UIPA.buttons(sim, "config"):
 		if b[1] == "sair_conta":
 			clique(sim, (b[0] as Rect2).get_center())
 			break
-	if not sim.logout_confirm or sim.acc_name != "TesteHub":
+	if sim.pause_page != "confirm_logout" or not sim.pause_open or sim.acc_name != "TesteHub":
 		falhas.append("Hub conta: Sair das configurações não pediu confirmação")
 	else:
-		clique(sim, Rect2(490, 310, 120, 36).get_center())
-		if sim.logout_confirm or sim.state != "hub" or sim.acc_name != "TesteHub":
-			falhas.append("Hub conta: cancelar saída das configurações não manteve o hub")
+		for b in UIPA.buttons(sim):
+			if b[1] == "back":
+				clique(sim, (b[0] as Rect2).get_center())
+				break
+		if sim.pause_page != "config" or not sim.pause_open or sim.state != "hub" or sim.acc_name != "TesteHub":
+			falhas.append("Hub conta: cancelar saída das configurações não voltou às configurações")
 	for chave in antes:
 		sim.set(chave, antes[chave])
 	UIHUB.UICOL.painel_ouro = ouro_antes

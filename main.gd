@@ -102,6 +102,7 @@ const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circ
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
+const NAVHUB := preload("res://nucleo/navegacao_hub.gd")   # regra de abas, engrenagem, Enter e sair da conta
 const UIT := preload("res://interface/ui_teclas.gd")  # tela de trocar teclas
 const CARDS_PATH := "res://data/cartas.json"
 var ffa_n := 6                 # jogadores na partida (você + bots); Ascensão normal fixa em data/ascensao_bots.json
@@ -132,7 +133,8 @@ var hadm_msg := ""
 var hadm_msg_t := 0.0
 var slider_ativo := ""
 var pause_open := false        # menu do ESC
-var logout_confirm := false
+var logout_confirm := false   # espelho para o desenho, regra em navegacao_hub
+var navegacao_hub := NAVHUB.new()
 var pause_page := "main"
 var settings: Dictionary = {}  # volume, tela cheia, números de dano, tremor (ui_pause.gd)
 var snd_cd_prev := {}   # recargas do jogador no frame anterior (skill_pronta/pocao_pronta)
@@ -2799,19 +2801,22 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# Geometria única do cabeçalho do hub, em interface/ui_hub.gd.
+# Geometria da engrenagem do hub mora em interface/ui_hub.gd (28x28,
+# separada do perfil e de sair da conta). Clique nela só abre configurações.
 func gear_rect() -> Rect2:
 	return UIH.gear_rect()
 
 
 func open_settings() -> void:
+	# A engrenagem do hub passa pela regra antes de chegar aqui. Login e
+	# pausa chamam direto e seguem abrindo configurações do mesmo jeito.
 	pause_open = true
 	pause_page = "config"
 	sfx.play("click")
 
 
 func logout_rect() -> Rect2:
-	return UIH.logout_rect()
+	return Rect2(800.0, 14.0, 140.0, 30.0)
 
 # login deu certo (tela_login.gd chama com o nome da conta): carrega a conta e vai para o lobby
 func entrar_conta(n: String) -> void:
@@ -2841,6 +2846,8 @@ func logout() -> void:
 	city = {}
 	party = []
 	hub_tab = "jogar"
+	logout_confirm = false
+	navegacao_hub.sincronizar(hub_tab, logout_confirm)
 	hadm_open = false
 	hadm_acc = ""
 	acc_name = ""
@@ -5181,7 +5188,7 @@ func _input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
 		if state == "hub":
-			get_viewport().set_input_as_handled()   # overlay modal: não repassar o mesmo clique
+			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
@@ -5269,7 +5276,7 @@ func _input(event: InputEvent) -> void:
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
 		UIP.click(self, get_global_mouse_position())
 		return
-	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open:
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
 		if UIH.adm_toggle_ach(self, get_global_mouse_position()):
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -5279,16 +5286,23 @@ func _input(event: InputEvent) -> void:
 			return
 		var mp := get_global_mouse_position()
 		if state == "hub":
-			# Usa a posição deste evento (mesmo espaço do desenho), não a do cursor anterior.
+			# posição do próprio evento, no espaço do desenho, não a do cursor
 			mp = get_global_transform_with_canvas().affine_inverse() * mb.position
 			if logout_confirm:
+				# modal de saída manda: engrenagem atrás dele não atravessa
 				UIH.click(self, mp)
 				get_viewport().set_input_as_handled()
 				return
-			if gear_rect().has_point(mp) and not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
-				open_settings()
-				get_viewport().set_input_as_handled()
-				return
+		if state == "hub" and gear_rect().has_point(mp):
+			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
+			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
+			# nada; fora isso, só abre configurações sem trocar a aba.
+			if not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
+				navegacao_hub.sincronizar(hub_tab, logout_confirm)
+				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
+					open_settings()
+			get_viewport().set_input_as_handled()
+			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
 		elif state == "menu":
@@ -5305,7 +5319,7 @@ func _input(event: InputEvent) -> void:
 				if logout_confirm or pause_open:
 					get_viewport().set_input_as_handled()
 		return
-	if mb != null and mb.pressed and state == "hub" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 		if hub_tab == "conquistas" and get_global_mouse_position().x > 466.0:
 			ach_scroll = maxi(0, ach_scroll + wd)
@@ -5351,6 +5365,17 @@ func _input(event: InputEvent) -> void:
 		UIS.key(self, ke.keycode)
 		return
 	if state == "hub":
+		navegacao_hub.sincronizar(hub_tab, logout_confirm)
+		var nome_tecla := "enter" if ke.keycode == KEY_ENTER else ("kp_enter" if ke.keycode == KEY_KP_ENTER else ("esc" if ke.keycode == KEY_ESCAPE else "outra"))
+		if logout_confirm:
+			# Modal de sair da conta: ESC cancela, Enter e o resto não atravessam.
+			if navegacao_hub.ao_teclar(nome_tecla) == NAVHUB.ACAO_CANCELAR_SAIDA:
+				logout_confirm = false
+			get_viewport().set_input_as_handled()
+			return
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not (le_search != null and le_search.has_focus()):
+			get_viewport().set_input_as_handled()
+			return
 		if ke.keycode == KEY_F1 and is_adm:
 			if hadm_open:
 				UIHA.close(self)

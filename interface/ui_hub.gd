@@ -12,8 +12,9 @@ const UIHE := preload("res://interface/ui_heroes.gd")
 const UICITY := preload("res://interface/ui_city.gd")
 const AMIGOS := preload("res://nucleo/amigos.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal: quantidade fixa, sem escolha no hub
+const NAV := preload("res://nucleo/navegacao_hub.gd")   # abas, engrenagem, Enter e sair da conta
 # a cidade é opcional: o hub abre em JOGAR e a aba CIDADE (tecla 5) leva ao lobby de Pedraluz
-const TABS := ["jogar", "herois", "missoes", "colecao", "loja", "config", "perfil", "conquistas", "cidade"]
+const TABS := NAV.DESTINOS
 const TAB_NAMES := ["JOGAR", "PERSONAGENS", "MISSÕES", "COLEÇÃO", "LOJA", "CONFIG", "PERFIL", "CONQUISTAS", "CIDADE"]
 # Layout e textos do lobby em data/hub_lobby.json (trocar cor, texto e novidade sem código)
 const ARQ_LOBBY := "res://data/hub_lobby.json"
@@ -44,7 +45,7 @@ static func tabs() -> Array:
 	# configurações. A tela config continua existindo, só sai da fileira de abas.
 	# topo: Jogar, Personagens, Missões, Vestiário, Loja.
 	# Sem rankings nem vencedores: não há servidor para isso fazer sentido.
-	return ["jogar", "herois", "missoes", "colecao", "loja"]
+	return NAV.ABAS_VISIVEIS.duplicate()
 
 static func tab_rect(i: int) -> Rect2:
 	return Rect2(172.0 + i * 104.0, 16.0, 100.0, 36.0)
@@ -61,12 +62,17 @@ static func amigos_rect() -> Rect2:
 static func jogador_rect() -> Rect2:
 	return Rect2(350, 530, 260, 50)
 
+# engrenagem discreta do hub: fonte única da geometria, separada do
+# perfil (acima) e de sair da conta (à direita, folga de 18 px)
 static func gear_rect() -> Rect2:
 	return Rect2(820, 58, 28, 28)
 
-
 static func logout_rect() -> Rect2:
 	return Rect2(866, 60, 80, 24)
+
+# cartão do perfil: termina antes da linha da engrenagem e de sair da conta
+static func perfil_rect() -> Rect2:
+	return Rect2(700, 10, 246, 48)
 
 static func card_rect(i: int) -> Rect2:
 	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
@@ -133,12 +139,13 @@ static func toast(g, s: String) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	g.navegacao_hub.sincronizar(g.hub_tab, g.logout_confirm)
 	if g.get("logout_confirm"):
-		if Rect2(350, 310, 120, 36).has_point(mp):
-			g.logout_confirm = false
+		var alvo := "confirmar" if Rect2(350, 310, 120, 36).has_point(mp) else ("cancelar" if Rect2(490, 310, 120, 36).has_point(mp) else "fora")
+		var acao: String = g.navegacao_hub.ao_clicar_confirmacao(alvo)
+		g.logout_confirm = g.navegacao_hub.confirmacao_saida_aberta()
+		if acao == NAV.ACAO_SAIR_DA_CONTA:
 			g.logout()
-		elif Rect2(490, 310, 120, 36).has_point(mp):
-			g.logout_confirm = false
 		return
 	if UICOL.click_painel_ouro(g, mp):
 		return
@@ -147,9 +154,10 @@ static func click(g, mp: Vector2) -> void:
 			set_tab(g, tabs()[i])
 			g.sfx.play("click")
 	if logout_rect().has_point(mp):
-		g.logout_confirm = true
+		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
+			g.logout_confirm = true
 		return
-	if Rect2(700, 10, 246, 52).has_point(mp):
+	if perfil_rect().has_point(mp):
 		set_tab(g, "perfil")
 		g.sfx.play("click")
 		return
@@ -187,7 +195,8 @@ static func click(g, mp: Vector2) -> void:
 			set_tab(g, "conquistas")
 			g.sfx.play("click")
 		elif cfg_sair().has_point(mp):
-			g.logout_confirm = true
+			if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
+				g.logout_confirm = true
 		return
 	if g.hub_tab != "jogar":
 		return
@@ -260,7 +269,8 @@ static func rematch(g) -> void:
 
 
 static func set_tab(g, tab: String) -> void:
-	if not tab in TABS:
+	g.navegacao_hub.sincronizar(g.hub_tab, g.logout_confirm)
+	if not g.navegacao_hub.selecionar_destino(tab):
 		return
 	if tab == "herois" and g.hub_tab != "herois":
 		UIHE.open(g)
@@ -269,6 +279,10 @@ static func set_tab(g, tab: String) -> void:
 
 
 static func key(g, code: int) -> void:
+	# Enter nunca navega no hub. main.gd também barra antes daqui para a
+	# confirmação modal não deixar tecla atravessar.
+	if code in [KEY_ENTER, KEY_KP_ENTER]:
+		return
 	if g.hub_tab == "cidade" and UICITY.key(g, code):
 		return
 	if g.hub_tab == "herois" and code in [KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_A, KEY_D, KEY_W, KEY_S]:
