@@ -66,7 +66,7 @@ static func basico(g, m) -> void:
 			"kb": S.get("empurrao_final", 380.0),
 			"col": CIANO, "fx": "quake", "snd": "brom_martelo_forte"})
 	else:
-		g.add_area({"o": m, "src": "b", "k": "f", "x": t.x, "y": t.y, "a": m.f, "r": r,
+		g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r,
 			"arc": deg_to_rad(S.get("arco", 130.0)), "delay": S.get("atraso", 0.18),
 			"dmg": S.get("dano", 95.0), "kb": S.get("empurrao", 110.0),
 			"col": COL, "fx": "slash", "snd": "brom_martelo"})
