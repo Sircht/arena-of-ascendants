@@ -7,6 +7,7 @@ extends RefCounted
 
 const ACC := preload("res://nucleo/accounts.gd")
 const TELA := preload("res://interface/tela_login.gd")
+const SESSAO := preload("res://nucleo/sessao_login.gd")
 const ARQ := "user://teste_tela_login_contas.cfg"
 const PECAS := ["fundo.png", "estandarte.png", "logo.png", "mascote.png", "campo.png", "botao-principal.png",
 	"botao-secundario.png", "botao-voltar.png", "check-vazio.png", "check-marcado.png", "icone-email.png",
@@ -201,11 +202,17 @@ static func _tela(sim, falha: Callable) -> void:
 	if t.campo("email") != "heroi@arena.gg" or not t.lembrar or not t.automatico or not t.pode_enviar():
 		falha.call("reabrir não trouxe a conta lembrada")
 	# entrar automaticamente: conta regressiva e entra sozinho
+	# O login manual acima travou esta abertura. Simula abrir o jogo de novo,
+	# que é quando o automático pode disparar uma única vez.
+	SESSAO.reiniciar_abertura()
 	entrou.clear()
 	t.iniciar_auto("Heroi")
 	t._process(5.0)
 	if entrou != ["Heroi"]:
 		falha.call("Entrar automaticamente não entrou sozinho")
+	t.iniciar_auto("Heroi")
+	if t.auto_t > 0.0:
+		falha.call("Entrar automaticamente disparou duas vezes na mesma abertura")
 	# senha errada mostra o erro e não entra
 	a.forget()
 	t.abrir()
@@ -267,4 +274,5 @@ static func _tela(sim, falha: Callable) -> void:
 	for m in ["login", "criar", "esqueci", "vincular"]:
 		t.mudar_modo(m)
 		t.queue_redraw()
+	SESSAO.reiniciar_abertura()
 	t.queue_free()
