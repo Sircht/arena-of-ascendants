@@ -49,7 +49,7 @@ jobs:
           print('q antes', q)
           q['alcance']=160
           bp.write_text(json.dumps(dados,ensure_ascii=False,indent=2)+'\n')
-          patch('ferramentas/testes/teste_atlas.gd',[('verifica(float(q.get("alcance", 0.0)) > float(r.get("alcance", 0.0)), "Q posiciona mais longe que a ult")','verifica(float(q.get("alcance", 0.0)) == 160.0, "Q alcance posicionamento metade da projecao anterior (160)")')])
+          print('sem patch teste' #,[('verifica(float(q.get("alcance", 0.0)) > float(r.get("alcance", 0.0)), "Q posiciona mais longe que a ult")','verifica(float(q.get("alcance", 0.0)) == 160.0, "Q alcance posicionamento metade da projecao anterior (160)")')])
           print('patched')
           PY
           git config user.name github-actions
