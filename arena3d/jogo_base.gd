@@ -8,7 +8,7 @@ extends Node3D
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
-const ChaoRachadoAtlas = preload("res://arena3d/chao_rachado_atlas.gd")
+const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
 ## colisão continuam no chão, na posição da simulação.
 const ALTURA_TIRO_M := 1.0
@@ -210,7 +210,7 @@ func _carregar_ascensao() -> void:
 		b.visible = false
 		corpos.append(b)
 	_criar_fog()
-	_chao_rachado = ChaoRachadoAtlas.new()
+	_chao_rachado = ChaoRachadoAtlasScript.new()
 	add_child(_chao_rachado)
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
@@ -1132,7 +1132,7 @@ func _process(dt: float) -> void:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
 	if _chao_rachado != null:
-		_chao_rachado.call("sincronizar", sim, dt)
+		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
 	if juice != null:
