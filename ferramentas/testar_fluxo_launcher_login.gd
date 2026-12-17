@@ -69,8 +69,11 @@ func rodar() -> void:
 	checar(jogo.state == "login" and jogo.acc_name == "", "auto-login continuou após cancelar")
 	print("[fluxo] ESC durante contagem -> login, sem pausa: ", not jogo.pause_open)
 	# Nova inicialização da cena real, mesmo token persistido, sem ESC.
+	# Em produção isto é um processo novo. O teste roda no mesmo processo,
+	# então reinicia só o estado de abertura da sessão modular.
 	jogo.queue_free()
 	await process_frame
+	load("res://nucleo/sessao_login.gd").reiniciar_abertura()
 	jogo = load("res://main.gd").new()
 	root.add_child(jogo)
 	jogo.set_process(false)
