@@ -357,6 +357,14 @@ static func rodar(sim) -> Array:
 			falha.call("atlas.esfera_giro precisa estar ativo com velocidade")
 		elif volta_esfera < 12.0 or volta_esfera > 18.0:
 			falha.call("esfera do Atlas precisa girar calma, volta completa entre 12 e 18 s")
+		# Pivot: o GLB tem osso e malha com o mesmo nome "esfera". Girar o no
+		# da malha, cuja origem fica no corpo, faz o globo orbitar o Atlas.
+		# O giro tem que compor a pose do osso, filho do suporte nas costas.
+		var visual_atlas = FileAccess.get_file_as_string("res://arena3d/heroi_visual_3d.gd")
+		if visual_atlas.contains("find_child(\"esfera\"") or visual_atlas.contains("_atlas_esfera.rotation"):
+			falha.call("esfera do Atlas girando pelo no da malha orbita o corpo")
+		if not visual_atlas.contains("find_bone(\"esfera_2\")") or not visual_atlas.contains("set_bone_pose_rotation(_atlas_esfera_osso"):
+			falha.call("esfera do Atlas precisa girar pelo osso no suporte")
 		var runas_aion: Dictionary = h3.get("aion", {}).get("arma_forma", {}).get("runas", {})
 		if int(runas_aion.get("marcas", 0)) < 12 or int(runas_aion.get("quantidade", 0)) < 6:
 			falha.call("runas do Aion mago precisam de marcas e losangos")

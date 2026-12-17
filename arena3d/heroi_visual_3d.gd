@@ -55,7 +55,7 @@ var _aion_aura_costas: Node3D    # Tecelão: aura celestial de relógio nas cost
 var _aion_lancas_costas: Node3D  # Ponteiro: ponteiros como lanças douradas nas costas
 var _aion_costas_t := 0.0        # 0 aura do Tecelão, 1 lanças do Ponteiro (transição)
 var _aion_t := 0.0
-var _atlas_esfera: Node3D       # globo do Atlas: giro Y continuo do runtime
+var _atlas_esfera_osso := -2    # osso "esfera": pivot no centro do globo, preso ao suporte
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
 var _atlas_escudos: Node3D      # escudos orbitais da passiva (1 a 3 placas), filho deste visual: fog esconde junto do corpo
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
@@ -186,7 +186,7 @@ func _limpar() -> void:
 	_aion_aura_costas = null
 	_aion_lancas_costas = null
 	_aion_costas_t = 0.0
-	_atlas_esfera = null
+	_atlas_esfera_osso = -2
 	if _atlas_escudos != null:
 		_atlas_escudos.queue_free()
 	_atlas_escudos = null
@@ -835,9 +835,11 @@ func _aion_arma(forma: int, dt: float) -> void:
 
 
 # Movimento secundario que acompanha o corpo, sem teleporte:
-# - Esfera do Atlas: os clipes so balancam a altura. O giro Y e um angulo
-#   absoluto acumulado aqui e aplicado depois do AnimationPlayer, entao
-#   atravessa idle, corrida e troca de clipe girando 360 graus continuo.
+# - Esfera do Atlas: os clipes so balancam a altura. O giro e um angulo
+#   absoluto acumulado aqui e aplicado depois do AnimationPlayer no osso
+#   "esfera", cujo pivot fica no centro do globo e e filho do suporte nas
+#   costas. Nunca girar o no da malha tambem chamado "esfera": a origem dele
+#   fica no corpo e o globo inteiro orbita ao redor do Atlas.
 # - Tecido: mola amortecida nos ossos cape/coat/skirt/hair/beard e nos nos
 #   rigidos toga_torso/toga_quadril do Atlas. Aceleracao e giro do corpo
 #   puxam o tecido para tras, a mola devolve com atraso. Numeros em
@@ -846,10 +848,14 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	if dt <= 0.0 or modelo == null:
 		return
 	_tecido_t += dt
-	if cls == "atlas":
-		if _atlas_esfera == null:
-			_atlas_esfera = modelo.find_child("esfera", true, false) as Node3D
-		if _atlas_esfera != null:
+	if cls == "atlas" and esqueleto != null:
+		if _atlas_esfera_osso == -2:
+			# O importador renomeia o osso para "esfera_2" porque a malha do
+			# globo ja usa o nome "esfera" no GLB.
+			_atlas_esfera_osso = esqueleto.find_bone("esfera")
+			if _atlas_esfera_osso < 0:
+				_atlas_esfera_osso = esqueleto.find_bone("esfera_2")
+		if _atlas_esfera_osso >= 0:
 			var giro: Dictionary = cfg.get("esfera_giro", {})
 			if bool(giro.get("ativo", true)):
 				# Slider em porcentagem: 100 = 1,1 rad/s antigo, volta em 5,7 s.
@@ -859,7 +865,12 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 				if giro.has("velocidade_porcentagem"):
 					velocidade_esfera = float(giro.get("velocidade_base_rad_s", 1.1)) * float(giro.get("velocidade_porcentagem", 38.0)) / 100.0
 				_atlas_esfera_angulo = wrapf(_atlas_esfera_angulo + dt * velocidade_esfera, 0.0, TAU)
-				_atlas_esfera.rotation.y = _atlas_esfera_angulo
+				# Compoe com a rotacao que o clipe acabou de aplicar: o eixo Y
+				# local do osso atravessa o centro do globo e o suporte, entao
+				# a superficie gira no proprio eixo sem deslocar o centro.
+				var base := esqueleto.get_bone_pose_rotation(_atlas_esfera_osso)
+				var giro_proprio := Quaternion(Vector3.UP, _atlas_esfera_angulo)
+				esqueleto.set_bone_pose_rotation(_atlas_esfera_osso, base * giro_proprio)
 	var fisica: Dictionary = config().get("tecido_fisica", {})
 	if not bool(fisica.get("ativo", true)):
 		_vel_ant = velocidade_px

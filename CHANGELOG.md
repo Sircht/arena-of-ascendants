@@ -1,3 +1,9 @@
+## 0.1.11-alpha
+
+### Novidades
+
+- Atlas: esfera gira no proprio eixo, centrada no suporte.
+
 ## 0.1.10-alpha
 
 ### Novidades
