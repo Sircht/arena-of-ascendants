@@ -90,7 +90,7 @@ static func limpar_texto(s, max_len: int = 200) -> String:
 
 
 # ---------------------------------------------------------------- pings (avisos no mapa)
-const PING_TIPOS := ["alvo", "atacar", "perigo", "caminho", "sumiu", "ajuda"]
+const PING_TIPOS := ["alvo", "atacar", "perigo", "caminho", "sumiu", "ajuda", "alerta", "recuar", "objetivo"]
 const PING_MAX := 4          # no máximo 4 pings...
 const PING_JANELA := 3.0     # ...a cada 3 segundos por jogador (mesmo limite do jogo local)
 const PING_LIM := 20000.0
