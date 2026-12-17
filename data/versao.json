@@ -4,6 +4,7 @@
  "build": "",
  "codinome": "Ascensão do Ponteiro",
  "destaques": [
+  "Correcao do merge do Dojo: espectador pos-morte com visao clara (fog sem tampar), efeitos antigos de volta (Aion, buff 3D, meteoro, bau e faiscas da zona), sem reverter o mapa novo.",
   "Atlas: pilares de pedra do E de volta (parede perfeita), separados da muralha de gelo do Thalion.",
   "Traducao EN ampliada: 361 textos novos (amigos, Dojo, narracao do Helmy e patch notes), com teste de idioma cobrindo os arquivos novos.",
   "Mapa novo do Dojo de treino: cenario refeito com funcionamento arrumado e navegacao por ESC entre cidade, hub e Dojo.",
