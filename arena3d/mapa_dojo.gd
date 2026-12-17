@@ -70,6 +70,7 @@ func construir() -> void:
 	_estandartes()
 	_postes_treino()
 	_petalas()
+	_fundo_epico()
 
 
 # ------------------------------------------------------------------ peças
@@ -293,3 +294,46 @@ func _plano_dojo(tam: Vector2, pos: Vector3, nome: String, transparente: bool) -
 	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+
+func _fundo_epico() -> void:
+	# ilhas flutuantes e nevoa violeta ao redor do Dojo (so cenario, sem colisao)
+	var mat_rocha := StandardMaterial3D.new()
+	mat_rocha.albedo_color = Color(0.23, 0.16, 0.34)
+	var mat_topo := StandardMaterial3D.new()
+	mat_topo.albedo_color = Color(0.35, 0.24, 0.52)
+	var mat_nevoa := StandardMaterial3D.new()
+	mat_nevoa.albedo_color = Color(0.55, 0.35, 0.85, 0.28)
+	mat_nevoa.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_nevoa.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for i in range(14):
+		var ang := TAU * float(i) / 14.0 + 0.23 * float(i % 3)
+		var dist := 46.0 + 9.0 * float(i % 4)
+		var pos := Vector3(cos(ang) * dist, -4.0 + 3.0 * float(i % 5), sin(ang) * dist)
+		var ilha := MeshInstance3D.new()
+		var cone := CylinderMesh.new()
+		cone.top_radius = 3.2 + float(i % 3)
+		cone.bottom_radius = 0.25
+		cone.height = 5.0 + float(i % 4)
+		ilha.mesh = cone
+		ilha.material_override = mat_rocha
+		ilha.position = pos
+		add_child(ilha)
+		var topo := MeshInstance3D.new()
+		var disco := CylinderMesh.new()
+		disco.top_radius = cone.top_radius
+		disco.bottom_radius = cone.top_radius
+		disco.height = 0.5
+		topo.mesh = disco
+		topo.material_override = mat_topo
+		topo.position = pos + Vector3(0, cone.height * 0.5, 0)
+		add_child(topo)
+	for i in range(8):
+		var ang2 := TAU * float(i) / 8.0
+		var nevoa := MeshInstance3D.new()
+		var esfera := SphereMesh.new()
+		esfera.radius = 10.0 + 3.0 * float(i % 3)
+		esfera.height = esfera.radius * 0.55
+		nevoa.mesh = esfera
+		nevoa.material_override = mat_nevoa
+		nevoa.position = Vector3(cos(ang2) * 52.0, -7.0, sin(ang2) * 52.0)
+		add_child(nevoa)

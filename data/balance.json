@@ -1070,7 +1070,7 @@
     "duracao": 3.2,
     "tempo_aceleracao": 2.0,
     "giro_inicial_graus": 150.0,
-    "giro_final_graus": 45.0,
+    "giro_final_graus": 80.0,"giro_final_porcentagem": 53.3,
     "dano": 100.0,
     "dano_maximo": 190.0,
     "raio": 46.0,
