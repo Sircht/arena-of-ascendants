@@ -1,12 +1,17 @@
 extends SceneTree
 
+const UIH := preload("res://interface/ui_hub.gd")
+
 func _init() -> void:
 	var falhas: Array[String] = []
 	var main := FileAccess.get_file_as_string("res://main.gd")
 	var hub := FileAccess.get_file_as_string("res://interface/ui_hub.gd")
 	var pausa := FileAccess.get_file_as_string("res://interface/ui_pause.gd")
 	var cidade := FileAccess.get_file_as_string("res://interface/ui_city.gd")
-	if not main.contains("Rect2(812, 56, 42, 32)"): falhas.append("engrenagem pequena/colada")
+	var gr := UIH.gear_rect()
+	var lr := UIH.logout_rect()
+	if not gr.has_area() or gr.size.x > 28.0 or gr.size.y > 28.0: falhas.append("engrenagem maior que 28x28")
+	if gr.intersects(lr) or lr.position.x - gr.end.x < 16.0: falhas.append("engrenagem colada ao sair")
 	if not hub.contains("logout_confirm = true"): falhas.append("sair da conta sem confirmacao")
 	if hub.contains("KEY_ENTER"): falhas.append("Enter ainda aciona o hub")
 	if pausa.contains("KEY_ENTER"): falhas.append("Enter ainda aciona o menu")

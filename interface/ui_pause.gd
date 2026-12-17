@@ -16,6 +16,7 @@ const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeito
 const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor"]
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
+	"controles": [["teclas", "Teclas e controle", "botao"]],
 	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
 	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar dados anônimos", "liga"]],
@@ -237,7 +238,11 @@ static func press(g, id: String) -> void:
 		"sair_conta":
 			if str(g.acc_name) != "":
 				close(g)
-				g.logout()
+				# No hub reaproveita a confirmação existente, sem criar outro modal.
+				if g.state == "hub":
+					g.logout_confirm = true
+				else:
+					g.logout()
 		"resume":
 			close(g)
 		"config":

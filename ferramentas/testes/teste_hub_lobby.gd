@@ -3,6 +3,7 @@ extends RefCounted
 # paineis da esquerda, direita e jogador sem sobrepor o heroi do centro.
 
 const UIHUB := preload("res://interface/ui_hub.gd")
+const UIPA := preload("res://interface/ui_pause.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 
 
@@ -28,6 +29,7 @@ static func rodar(sim) -> Array:
 		if sim.hub_tab != a or sim.state != "hub":
 			problemas.append("Hub lobby: trocar para %s saiu do hub" % a)
 	UIHUB.set_tab(sim, "jogar")
+	problemas.append_array(testar_conta(sim))
 	# paineis nao cobrem o centro do heroi (x 330 a 630, y 140 a 500)
 	var centro := Rect2(340, 150, 280, 340)
 	for r in [UIHUB.recompensa_rect(), UIHUB.passe_rect(), UIHUB.amigos_rect(), UIHUB.card_rect(0)]:
@@ -72,3 +74,91 @@ static func rodar(sim) -> Array:
 	sim.state = estado
 	sim.hub_tab = aba
 	return problemas
+
+# Clique pelo viewport: a coordenada do evento independe do cursor anterior.
+static func clique(sim, p: Vector2) -> bool:
+	var tratado := false
+	for apertado in [true, false]:
+		var e := InputEventMouseButton.new()
+		e.button_index = MOUSE_BUTTON_LEFT
+		e.position = sim.get_global_transform_with_canvas() * p
+		e.global_position = e.position
+		e.pressed = apertado
+		sim.get_viewport().push_input(e, true)
+		if apertado:
+			tratado = sim.get_viewport().is_input_handled()
+	return tratado
+
+
+static func testar_conta(sim) -> Array:
+	var falhas: Array = []
+	var antes := {}
+	for chave in ["state", "hub_tab", "acc_name", "pause_open", "pause_page", "logout_confirm", "slider_ativo", "hadm_open", "lan_open", "is_adm", "transform"]:
+		antes[chave] = sim.get(chave)
+	var aba_antes := UIPA.aba
+	var ouro_antes := UIHUB.UICOL.painel_ouro
+	sim.state = "hub"
+	sim.hub_tab = "jogar"
+	sim.acc_name = "TesteHub"
+	sim.pause_open = false
+	sim.pause_page = "main"
+	sim.logout_confirm = false
+	sim.slider_ativo = ""
+	sim.hadm_open = false
+	sim.lan_open = false
+	sim.is_adm = false
+	sim.transform = Transform2D.IDENTITY
+	UIHUB.UICOL.painel_ouro = false
+	UIPA.aba = "controles"
+	var gr := UIHUB.gear_rect()
+	var lr := UIHUB.logout_rect()
+	if sim.gear_rect() != gr or sim.logout_rect() != lr:
+		falhas.append("Hub conta: retângulo duplicado divergente")
+	if not gr.has_area() or gr.size.x > 28.0 or gr.size.y > 28.0 or gr.intersects(lr) or lr.position.x - gr.end.x < 16.0:
+		falhas.append("Hub conta: engrenagem maior que 28x28 ou separação menor que 16 px")
+	# Centro, bordas e cantos internos (Rect2 exclui a borda final).
+	for x in [gr.position.x + 0.5, gr.get_center().x, gr.end.x - 0.5]:
+		for y in [gr.position.y + 0.5, gr.get_center().y, gr.end.y - 0.5]:
+			sim.pause_open = false
+			sim.pause_page = "main"
+			if not clique(sim, Vector2(x, y)) or not sim.pause_open or sim.pause_page != "config" or sim.state != "hub" or sim.hub_tab != "jogar" or sim.acc_name != "TesteHub" or sim.logout_confirm:
+				falhas.append("Hub conta: engrenagem não abriu só configurações em %s" % Vector2(x, y))
+	# O overlay deve ter conteúdo válido na aba Controles e bloquear o Sair que está atrás.
+	if sim.pause_open and sim.pause_page == "config":
+		var ids: Array = []
+		for b in UIPA.buttons(sim):
+			ids.append(b[1])
+		if "teclas" not in ids or "back" not in ids:
+			falhas.append("Hub conta: aba inicial de configurações incompleta")
+		if not clique(sim, lr.get_center()) or sim.pause_page != "config" or sim.acc_name != "TesteHub" or sim.logout_confirm:
+			falhas.append("Hub conta: clique atravessou overlay de configurações")
+	sim.pause_open = false
+	sim.pause_page = "main"
+	if not clique(sim, lr.get_center()) or not sim.logout_confirm or sim.acc_name != "TesteHub":
+		falhas.append("Hub conta: Sair não pediu confirmação")
+	else:
+		clique(sim, gr.get_center())
+		if not sim.logout_confirm or sim.pause_open or sim.acc_name != "TesteHub":
+			falhas.append("Hub conta: engrenagem atravessou confirmação de saída")
+		clique(sim, Rect2(490, 310, 120, 36).get_center())  # Cancelar do modal existente
+		if sim.logout_confirm or sim.pause_open or sim.state != "hub" or sim.acc_name != "TesteHub":
+			falhas.append("Hub conta: Cancelar não manteve o hub")
+	# Sair na aba Conta deve usar o mesmo modal, não deslogar diretamente.
+	clique(sim, gr.get_center())
+	UIPA.aba = "conta"
+	for b in UIPA.buttons(sim, "config"):
+		if b[1] == "sair_conta":
+			clique(sim, (b[0] as Rect2).get_center())
+			break
+	if not sim.logout_confirm or sim.acc_name != "TesteHub":
+		falhas.append("Hub conta: Sair das configurações não pediu confirmação")
+	else:
+		clique(sim, Rect2(490, 310, 120, 36).get_center())
+		if sim.logout_confirm or sim.state != "hub" or sim.acc_name != "TesteHub":
+			falhas.append("Hub conta: cancelar saída das configurações não manteve o hub")
+	for chave in antes:
+		sim.set(chave, antes[chave])
+	UIHUB.UICOL.painel_ouro = ouro_antes
+	UIPA.aba = aba_antes
+	print("   hub engrenagem/saída: ok = ", falhas.is_empty())
+	return falhas

@@ -2799,9 +2799,9 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# engrenagem das configurações (login: canto de cima; lobby: ao lado de "Sair da conta")
+# Geometria única do cabeçalho do hub, em interface/ui_hub.gd.
 func gear_rect() -> Rect2:
-	return Rect2(812, 56, 42, 32)
+	return UIH.gear_rect()
 
 
 func open_settings() -> void:
@@ -2811,7 +2811,7 @@ func open_settings() -> void:
 
 
 func logout_rect() -> Rect2:
-	return Rect2(800.0, 14.0, 140.0, 30.0)
+	return UIH.logout_rect()
 
 # login deu certo (tela_login.gd chama com o nome da conta): carrega a conta e vai para o lobby
 func entrar_conta(n: String) -> void:
@@ -5180,6 +5180,8 @@ func _input(event: InputEvent) -> void:
 		return
 	var mb := event as InputEventMouseButton
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
+		if state == "hub":
+			get_viewport().set_input_as_handled()   # overlay modal: não repassar o mesmo clique
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
@@ -5276,9 +5278,17 @@ func _input(event: InputEvent) -> void:
 				versus_pular()
 			return
 		var mp := get_global_mouse_position()
-		if state == "hub" and gear_rect().has_point(mp) and not hadm_open:
-			open_settings()
-			return
+		if state == "hub":
+			# Usa a posição deste evento (mesmo espaço do desenho), não a do cursor anterior.
+			mp = get_global_transform_with_canvas().affine_inverse() * mb.position
+			if logout_confirm:
+				UIH.click(self, mp)
+				get_viewport().set_input_as_handled()
+				return
+			if gear_rect().has_point(mp) and not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
+				open_settings()
+				get_viewport().set_input_as_handled()
+				return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
 		elif state == "menu":
@@ -5292,6 +5302,8 @@ func _input(event: InputEvent) -> void:
 				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
+				if logout_confirm or pause_open:
+					get_viewport().set_input_as_handled()
 		return
 	if mb != null and mb.pressed and state == "hub" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1

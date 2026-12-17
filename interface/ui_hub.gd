@@ -61,6 +61,10 @@ static func amigos_rect() -> Rect2:
 static func jogador_rect() -> Rect2:
 	return Rect2(350, 530, 260, 50)
 
+static func gear_rect() -> Rect2:
+	return Rect2(820, 58, 28, 28)
+
+
 static func logout_rect() -> Rect2:
 	return Rect2(866, 60, 80, 24)
 
@@ -480,7 +484,8 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 	UI.text(g, "%d / %d XP" % [lv[1], lv[2]], Vector2(758, 58), 9, Color(0.75, 0.78, 0.9))
 	if g.is_adm:
 		UI.text(g, "ADM · F1", Vector2(706, 73), 8, Color(0.85, 0.55, 0.55, 0.85), HORIZONTAL_ALIGNMENT_CENTER, 44.0)
-	UI.gear(g, g.gear_rect(), g.gear_rect().has_point(mp))
+	var gr := gear_rect()
+	UI.gear(g, gr, gr.has_point(mp))
 	var lr := logout_rect()
 	g.draw_rect(lr, Color(0.2, 0.12, 0.1) if lr.has_point(mp) else Color(0.08, 0.07, 0.08))
 	g.draw_rect(lr, Color(0.4, 0.33, 0.25), false, 1.0)
