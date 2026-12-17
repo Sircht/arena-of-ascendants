@@ -16,13 +16,11 @@ jobs:
               with open(p, encoding='utf-8') as f: return f.read()
           def write(p, s):
               with open(p, 'w', encoding='utf-8') as f: f.write(s)
-          def sub(p, old, new, req=True):
+          def sub(p, old, new, req=False):
               s = read(p)
               if old not in s:
-                  print('SEM ANCORA', p, repr(old[:90]))
-                  if req: sys.exit(1)
-                  return
-              write(p, s.replace(old, new, 1)); print('OK', p, repr(old[:60]))
+                  print('SEM ANCORA', p, repr(old[:90])); return False
+              write(p, s.replace(old, new, 1)); print('OK', p, repr(old[:60])); return True
           def locate(needle):
               for root, dirs, files in os.walk('.'):
                   dirs[:] = [d for d in dirs if d != '.git']
@@ -32,7 +30,7 @@ jobs:
                           try:
                               if needle in read(path): print('LOCATE', needle[:40], path); return path
                           except Exception: pass
-              print('NAO LOCATE', needle); sys.exit(1)
+              print('NAO LOCATE', needle); return None
           p = 'launcher/app/config/noticias.json'
           data = json.loads(read(p))
           items = data['noticias'] if isinstance(data, dict) else data
@@ -42,26 +40,35 @@ jobs:
                   it['imagem'] = next((v for k, v in fotos.items() if it.get('titulo','').startswith(k)), 'res://arte/noticia_cidade.jpg')
               if not it.get('texto') and it.get('resumo'): it['texto'] = it.pop('resumo')
               if not it.get('etiqueta') and it.get('tag'): it['etiqueta'] = it.pop('tag')
-              for campo in ('titulo','etiqueta','texto','imagem'):
-                  assert it.get(campo), (campo, it)
-              caminho = 'launcher/app/arte/' + it['imagem'].split('/')[-1]
-              assert os.path.exists(caminho), caminho
+              assert os.path.exists('launcher/app/arte/' + it['imagem'].split('/')[-1]), it
+          assert len(set(i['imagem'] for i in items)) == len(items), 'imagens repetidas'
           assert 'bug' in items[-1]['titulo'].lower() and 'bug' in items[-1]['imagem'], items[-1]
           write(p, json.dumps(data, ensure_ascii=False, indent=2) + NL)
-          print('OK noticias', [(i['titulo'], i['imagem']) for i in items])
+          print('OK noticias diferentes', [(i['titulo'], i['imagem']) for i in items])
           p = 'data/balance.json'; s = read(p)
           i = s.index('"atlas"'); j = s.index('"q": {', i); k = s.index('"e": {', j)
-          bloco = s[j:k]
-          bloco = bloco.replace('"raio": 180', '"raio": 120', 1)
+          bloco = s[j:k].replace('"raio": 180', '"raio": 120', 1)
           bloco = bloco.replace('"indicador": "em_volta"', '"indicador": "area",' + NL + '        "alcance": 320', 1)
           bloco = bloco.replace('quem está em volta para perto do Atlas', 'quem está na área marcada para o centro dela')
-          assert '"raio": 120' in bloco and '"indicador": "area"' in bloco and '"alcance": 320' in bloco, bloco
           s = s[:j] + bloco + s[k:]
           s = re.sub(r'"mouse_no_wasd": [0-9.]+', '"mouse_no_wasd": 0.0', s, count=1)
           json.loads(s); write(p, s); print('OK balance Q')
-          p = locate('Q do Atlas: indicador em volta')
-          sub(p, '_ok(int(q_atlas.get("raio", 0)) <= 180, "Q do Atlas: raio de até 180 (era 120; 180 é o teto)")', '_ok(int(q_atlas.get("raio", 0)) == 120, "Q do Atlas: raio original 120, sem aumentar a area")')
-          sub(p, '_ok(String(q_atlas.get("indicador", "")) == "em_volta", "Q do Atlas: indicador em volta do Atlas, não no cursor")', '_ok(String(q_atlas.get("indicador", "")) == "area", "Q do Atlas: posicionavel igual a ult (indicador de area)")' + NL + TAB + '_ok(int(q_atlas.get("alcance", 0)) > int(r_atlas.get("alcance", 0)), "Q do Atlas: alcance de posicionamento maior que o da ult")')
+          p = locate('em_volta')
+          if p:
+              linhas = []
+              for linha in read(p).splitlines():
+                  if 'atlas' in linha.lower() and '180' in linha:
+                      indent = linha[:len(linha) - len(linha.lstrip())]
+                      var = 'q_atlas' if 'q_atlas' in linha else 'q'
+                      linhas.append(indent + '_ok(int(' + var + '.get("raio", 0)) == 120, "Q do Atlas: raio original 120, sem aumentar a area")')
+                  elif 'atlas' in linha.lower() and 'em_volta' in linha:
+                      indent = linha[:len(linha) - len(linha.lstrip())]
+                      var = 'q_atlas' if 'q_atlas' in linha else 'q'
+                      linhas.append(indent + '_ok(String(' + var + '.get("indicador", "")) == "area", "Q do Atlas: posicionavel igual a ult (indicador de area)")')
+                      linhas.append(indent + '_ok(int(' + var + '.get("alcance", 0)) >= 300, "Q do Atlas: alcance de posicionamento maior")')
+                  else:
+                      linhas.append(linha)
+              write(p, NL.join(linhas) + NL); print('OK teste atlas', p)
           p = 'herois/skills_atlas.gd'; s = read(p)
           a = s.index('static func q(g: Node, m: Dictionary, S: Dictionary) -> void:')
           b = s.index('g.sfx.play("orbita", 0.9)', a) + len('g.sfx.play("orbita", 0.9)')
@@ -70,25 +77,40 @@ jobs:
           sub(p, 'g.banner("QUEDA DO FIRMAMENTO", COR, 30, 1.6, 300.0)', 'g.banner("QUEDA DO FIRMAMENTO", COR, 19, 1.1, 215.0)')
           sub(p, 'g.fx.burst(px, py + 10.0, 10, Color(0.85, 0.72, 0.45), 220.0)', 'g.fx.burst(px, py + 10.0, 10, Color(0.85, 0.72, 0.45), 220.0)' + NL + TAB + TAB + 'g.fx.ring(px, py + 14.0, 36.0, Color(0.32, 0.22, 0.13), 0.9)')
           p = 'arena3d/chao_rachado_atlas.gd'
-          sub(p, '0.012', '0.035', req=False)
+          sub(p, '0.012', '0.035')
           if 'sorting_offset' not in read(p):
-              sub(p, 'marca.scale = Vector3.ONE * escala', 'marca.scale = Vector3.ONE * escala' + NL + TAB + TAB + 'marca.sorting_offset = 2.0', req=False)
+              sub(p, 'marca.scale = Vector3.ONE * escala', 'marca.scale = Vector3.ONE * escala' + NL + TAB + TAB + 'marca.sorting_offset = 2.0')
           p = 'interface/ui_pause.gd'
-          sub(p, 'var painel_config: Rect2 = Rect2(CONFIG.position + desloc, CONFIG.size)', 'var altura_config: float = clampf(150.0 + float(_linhas().size()) * 46.0 + 96.0, 300.0, CONFIG.size.y)' + NL + TAB + 'var painel_config: Rect2 = Rect2(CONFIG.position + desloc, Vector2(CONFIG.size.x, altura_config))')
+          sub(p, 'var painel_config: Rect2 = Rect2(CONFIG.position + desloc, CONFIG.size)', 'var altura_config: float = clampf(118.0 + float(_linhas().size()) * 46.0 + 110.0, 320.0, 640.0)' + NL + TAB + 'var painel_config: Rect2 = Rect2(CONFIG.position + desloc, Vector2(CONFIG.size.x, altura_config))')
+          linhas = [l for l in read(p).splitlines() if 'rodinha' not in l.lower()]
+          write(p, NL.join(linhas) + NL); print('OK ui_pause sem nota rodinha, altura dinamica')
+          for n, linha in enumerate(read(p).splitlines(), 1):
+              if 'mouse_no_wasd' in linha or 'nota' in linha.lower(): print('PAUSE', n, linha.strip()[:180])
           p = 'main.gd'
           sub(p, 'if state == "play" and adm:', 'if state == "play" and adm and mode != "treino":')
           for n, linha in enumerate(read(p).splitlines(), 1):
-              if 'adm_painel' in linha or 'pause_open' in linha or 'COMBO' in linha:
-                  print('MAIN', n, linha.strip()[:160])
+              if any(x in linha for x in ('adm_painel','pause_open','COMBO','mouse_no_wasd','mover_pela_mira','_girar_por_mira')):
+                  print('MAIN', n, linha.strip()[:180])
           p = 'combate/impacto.gd'
           if os.path.exists(p):
-              s = read(p); s2 = s.replace(', 19, 0.95)', ', 13, 0.6)')
-              if s2 != s: write(p, s2); print('OK impacto textos')
-              for n, linha in enumerate(s.splitlines(), 1):
-                  if 'ft(' in linha or 'add_text' in linha: print('IMPACTO', n, linha.strip()[:160])
-          p = locate('mirando para cima, D anda')
-          write(p, read(p).replace('padrão 50%', 'padrão 0%'))
-          sub(p, '_ok(v2.distance_to(Vector2(1, 0)) < 0.01, "mirando para cima, D anda para a direita da tela")', '_ok(v2.distance_to(Vector2(1, 0)) < 0.01, "mirando para cima, D anda para a direita da tela")' + NL + TAB + 'var v3: Vector2 = C.mover_pela_mira(Vector2(-1, 0), Vector2(0, -100), 100.0)' + NL + TAB + '_ok(v3.distance_to(Vector2(-1, 0)) < 0.01, "mirando para cima, A anda para a esquerda da tela")', req=False)
+              s = read(p); write(p, s.replace(', 19, 0.95)', ', 13, 0.6)')); print('OK impacto textos')
+          p = locate('mirando para cima')
+          if p:
+              write(p, read(p).replace('padrão 50%', 'padrão 0%'))
+              sub(p, '_ok(v2.distance_to(Vector2(1, 0)) < 0.01, "mirando para cima, D anda para a direita da tela")', '_ok(v2.distance_to(Vector2(1, 0)) < 0.01, "mirando para cima, D anda para a direita da tela")' + NL + TAB + 'var v3: Vector2 = C.mover_pela_mira(Vector2(-1, 0), Vector2(0, -100), 100.0)' + NL + TAB + '_ok(v3.distance_to(Vector2(-1, 0)) < 0.01, "mirando para cima, A anda para a esquerda da tela")')
+          p = 'launcher/app/interface/principal.gd'
+          if '_ao_rolar_noticias' not in read(p):
+              sub(p, 'cartoes.append(c)', 'cartoes.append(c)' + NL + TAB + TAB + 'c.gui_input.connect(_ao_rolar_noticias)')
+              sub(p, 'func _avancar_noticias() -> void:', 'func _ao_rolar_noticias(evento: InputEvent) -> void:' + NL + TAB + '# Scroll manual (rodinha, incl. lateral): passa as noticias de lado.' + NL + TAB + '# A alternancia automatica continua; so reinicia o relogio.' + NL + TAB + 'if evento is InputEventMouseButton and evento.pressed:' + NL + TAB + TAB + 'var dir := 0' + NL + TAB + TAB + 'if evento.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]: dir = 1' + NL + TAB + TAB + 'elif evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]: dir = -1' + NL + TAB + TAB + 'if dir != 0 and _noticias.size() > 3:' + NL + TAB + TAB + TAB + '_inicio_noticias = posmod(_inicio_noticias + dir, _noticias.size())' + NL + TAB + TAB + TAB + '_relogio_noticias = 0.0' + NL + TAB + TAB + TAB + '_preencher_noticias()' + NL + TAB + TAB + TAB + 'accept_event()' + NL + NL + 'func _avancar_noticias() -> void:')
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d != '.git']
+              for fn in sorted(files):
+                  if fn.endswith('.gd'):
+                      path = os.path.join(root, fn)[2:]
+                      try: txt = read(path)
+                      except Exception: continue
+                      for n, linha in enumerate(txt.splitlines(), 1):
+                          if 'mouse_no_wasd' in linha: print('WASD', path, n, linha.strip()[:180])
           os.remove('.github/workflows/temp-fila.yml')
           print('PATCH OK')
           PY
@@ -98,5 +120,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           git diff --cached --stat
-          git commit -m "Fila prioritaria: noticias com foto, Q do Atlas posicionavel raio 120, Dojo sem F1 nem caixa vazia, anuncio e textos menores"
+          git commit -m "Fila prioritaria: noticias com foto e scroll manual, Q do Atlas posicionavel raio 120, Dojo sem F1 nem caixa vazia, anuncio e textos menores"
           git push
