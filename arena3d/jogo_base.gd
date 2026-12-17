@@ -572,6 +572,7 @@ func _passo_fog() -> void:
 		for f in range(_fog_alvo.size()):
 			_fog_alvo[f] = 0.0
 			_fog_visto[f] = true
+		return  # sem fog no Dojo e espectador claro
 	if sim.P.is_empty():
 		return
 	var time: int = sim.P[0].team
@@ -585,13 +586,13 @@ func _passo_fog() -> void:
 		for c in range(_fog_cols):
 			var centro := _centro_celula(c, l)
 			var visivel := false
-		var dist_vis := 999.0
+			var dist_vis := 999.0
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
 				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
 						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
 					visivel = true
-					break
+					dist_vis = minf(dist_vis, d)
 			if visivel:
 				_fog_visto[i] = true
 				_fog_alvo[i] = ALFA_EXPLORADO * forca_fog(dist_vis, raio, _vis_num("fade_m", 3.2))
