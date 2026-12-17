@@ -4,6 +4,8 @@
  "build": "",
  "codinome": "Ascensão do Ponteiro",
  "destaques": [
+  "Achou um bug? Reporte no Discord com print ou video (noticia de bugs sempre fixa).",
+  "Noticias do hub atualizadas e Dojo finalizado: sem CD e vida infinita por padrao, ESC pausa.",
   "Ruidos de fundo baixos: ambiente e interface reduzidos, mantendo SFX das skills e narracao do Helmy.",
   "Sem fog no Dojo e espectador pos-morte com visao clara; fog da partida normal intacto.",
   "Puxoes corrigidos: so dentro do range, parando na borda sem atravessar nem empilhar no centro (Atlas e Nyxar).",
