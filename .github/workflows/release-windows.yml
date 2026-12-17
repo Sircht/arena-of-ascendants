@@ -76,7 +76,7 @@ jobs:
         run: |
           ~/godot/godot --headless --import --path launcher/app || true
           ~/godot/godot --headless --path launcher/app -s res://testes/testar_launcher.gd | tee /tmp/teste_launcher.log
-          grep -q "LAUNCHER OK" /tmp/teste_launcher.log
+          grep -q "LAUNCHER OK" /tmp/teste_launcher.log; sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /tmp/apt.log 2>&1; xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true; cat /tmp/launcher-render.log; python3 -c "from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'"
           V=$(git rev-parse HEAD:launcher/app)
           echo "{\"launcher\": \"$V\"}" > launcher/app/config/build.json
           mkdir -p build/launcher
