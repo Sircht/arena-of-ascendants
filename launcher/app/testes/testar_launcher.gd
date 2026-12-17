@@ -8,6 +8,7 @@ const Versoes := preload("res://nucleo/versoes.gd")
 const Instalacao := preload("res://nucleo/instalacao.gd")
 const Icones := preload("res://interface/icones.gd")
 const Textos := preload("res://nucleo/textos.gd")
+const Reverificacao := preload("res://nucleo/reverificacao_launcher.gd")
 const Principal := preload("res://interface/principal.gd")
 
 var problemas: Array = []
@@ -26,6 +27,7 @@ func rodar() -> void:
 	testar_instalacao()
 	testar_textos()
 	testar_modo_instalado()
+	testar_reverificacao()
 	await testar_fluxo_launcher_login()
 	if problemas.is_empty():
 		print("LAUNCHER OK")
@@ -329,3 +331,37 @@ func testar_fluxo_launcher_login() -> void:
 			print("[fluxo] encerramento autorizado -> launcher PRONTO: ", tela.estado == tela.Estado.PRONTO, ", downloads: ", baixador.downloads)
 	tela.free()
 	Instalacao._apagar_pasta(pasta)
+
+## Retorno do jogo sem verificar na hora, relógio de 300 segundos,
+## foco depois de 60 segundos e reparar manual sem prazo.
+func testar_reverificacao() -> void:
+	var r = Reverificacao.new()
+	r.configurar(300.0)
+	r.registrar_verificacao_iniciada(1000.0)
+	checar(not r.pode_reverificar_pelo_relogio(1299.9, true, true), "relógio verificou antes de 300 s")
+	checar(r.pode_reverificar_pelo_relogio(1300.0, true, true), "relógio não verificou aos 300 s")
+	checar(not r.pode_reverificar_pelo_relogio(1300.0, false, true), "relógio verificou fora de PRONTO ou ERRO")
+	checar(not r.pode_reverificar_pelo_relogio(1300.0, true, false), "relógio verificou no demo")
+	checar(not r.pode_reverificar_por_foco(1060.0, true, true), "foco verificou aos 60 s exatos")
+	checar(r.pode_reverificar_por_foco(1060.1, true, true), "foco não verificou depois de 60 s")
+	# Fechar o jogo reinicia as duas contagens, mesmo com procura antiga.
+	r.registrar_jogo_fechado(2000.0)
+	checar(not r.pode_reverificar_pelo_relogio(2000.0, true, true), "fechar o jogo verificou na hora pelo relógio")
+	checar(not r.pode_reverificar_por_foco(2000.0, true, true), "foco do fechamento verificou na hora")
+	checar(not r.pode_reverificar_por_foco(2060.0, true, true), "foco verificou 60 s depois de fechar")
+	checar(r.pode_reverificar_por_foco(2060.1, true, true), "foco não verificou depois de 60 s do fechamento")
+	checar(not r.pode_reverificar_pelo_relogio(2299.9, true, true), "relógio ignorou o fechamento do jogo")
+	checar(r.pode_reverificar_pelo_relogio(2300.0, true, true), "relógio não contou 300 s do fechamento")
+	# Reparar ignora prazo, mas não roda por cima de outra operação.
+	checar(r.pode_reparar(false), "reparar manual bloqueado sem operação em andamento")
+	checar(not r.pode_reparar(true), "reparar manual liberado durante outra operação")
+	# Zero no config desliga só o relógio, foco segue valendo.
+	var sem_relogio = Reverificacao.new()
+	sem_relogio.configurar(0.0)
+	sem_relogio.registrar_verificacao_iniciada(0.0)
+	checar(not sem_relogio.pode_reverificar_pelo_relogio(99999.0, true, true), "reverificar_segundos zero não desligou o relógio")
+	checar(sem_relogio.pode_reverificar_por_foco(61.0, true, true), "reverificar_segundos zero desligou o foco junto")
+	# A tela não pode voltar a chamar _verificar no fechamento do jogo.
+	var principal := FileAccess.get_file_as_string("res://interface/principal.gd")
+	var trecho := principal.get_slice("registrar_jogo_fechado", 1).get_slice("func _ao_clicar_noticia", 0)
+	checar(trecho.contains("Estado.PRONTO") and not trecho.contains("_verificar()"), "principal.gd verifica ao voltar do jogo")

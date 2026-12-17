@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — 0.1.4-alpha
+
+- Launcher volta do jogo em pronto, sem verificar atualização na hora.
+- Reverificação pelo relógio de 300 segundos, foco depois de 60 segundos ou reparar manual.
+
 ## 2026-12-17 — 0.1.3-alpha
 
 - ESC no login só cancela o entrar automático, sem fechar o jogo nem voltar ao launcher.
