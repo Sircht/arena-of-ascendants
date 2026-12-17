@@ -648,6 +648,7 @@ func _process(delta: float) -> void:
 			tw.tween_property(_paineis["inicio"], "modulate:a", 1.0, 0.25)
 	# jogo aberto: volta ao normal quando ele fechar
 	if estado == Estado.JOGANDO and _pid > 0 and not OS.is_process_running(_pid):
+		print("[launcher] processo do jogo encerrou (PID %d, código %d); conferindo atualização" % [_pid, OS.get_process_exit_code(_pid)])
 		_pid = -1
 		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
@@ -726,16 +727,16 @@ func _verificar() -> void:
 		_verificar_e_reparar()
 
 
-## Canal interno primeiro (pré-release de tag fixa, ver config/launcher.json > github):
-## dela vêm o zip do jogo, o manifesto e a auto-atualização do launcher, e a build de
-## verdade vem do atualizacao.json dela. Se ela não responder ou vier sem build, tenta a
-## Release pública mais nova, como o launcher antigo fazia (transição e reserva).
+## O canal interno fornece os arquivos, mas só a release pública confirma a build.
+## O workflow publica atualizacao.json antes da release pública: não consumir
+## uma build ainda em publicação (ou cuja publicação falhou).
 func _buscar_release() -> Dictionary:
 	var repo := str(Config.valor(cfg, "github.repositorio", ""))
 	var api := str(Config.valor(cfg, "github.api", "https://api.github.com"))
 	var tag := str(Config.valor(cfg, "github.tag_atualizacao", "atualizacao"))
 	if tag == "":
 		tag = "atualizacao"  # config antiga vazia não pode desligar o canal interno
+	var interna: Dictionary = {}
 	if tag != "":
 		var r: Dictionary = await rede.release_por_tag(repo, tag, api)
 		if r["ok"] and r["dados"] is Dictionary:
@@ -746,8 +747,15 @@ func _buscar_release() -> Dictionary:
 					var com_build := Versoes.aplicar_atualizacao(r["dados"], j["dados"])
 					if not com_build.is_empty():
 						r["dados"] = com_build
-						return r
-	return await rede.release_mais_nova(repo, api)
+					interna = r
+	var publica: Dictionary = await rede.release_mais_nova(repo, api)
+	if not interna.is_empty() and publica["ok"] and publica["dados"] is Dictionary:
+		var build_interna := str(interna["dados"].get("tag_name", ""))
+		var build_publica := str(publica["dados"].get("tag_name", ""))
+		if build_interna == build_publica:
+			return interna
+		print("[launcher] build interna %s ainda não coincide com o canal público %s; ignorando canal interno" % [build_interna, build_publica])
+	return publica
 
 
 ## Edição fantasma (salva de config antiga ou asset que a build não publica) cai
@@ -1045,6 +1053,7 @@ func _abrir_jogo() -> void:
 	if _pid <= 0:
 		_definir_estado(Estado.ERRO, T("windows_nao_abriu"))
 		return
+	print("[launcher] jogo iniciado (PID %d)" % _pid)
 	_definir_estado(Estado.JOGANDO, T("bom_jogo"))
 	match str(prefs.ler("ao_jogar")):
 		"minimizar":

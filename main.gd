@@ -2598,6 +2598,7 @@ func montar_tela_login() -> void:
 	add_child(login_layer)
 	tela_login = TELA_LOGIN.new(self)
 	login_layer.add_child(tela_login)
+	login_layer.hide()  # força abrir() também na primeira exibição, antes do auto-login
 	sync_text_inputs()
 
 
@@ -5312,7 +5313,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if state == "login":
 		if ke.keycode == KEY_ESCAPE and not ke.echo:
-			UIPA.open(self)   # ESC no login abre o menu (continuar, configurações, fechar jogo)
+			if not tela_login.cancelar_auto():
+				UIPA.open(self)   # fora da contagem, ESC abre o menu
 			get_viewport().set_input_as_handled()
 		return   # o texto e o TAB ficam com a tela de login (interface/tela_login.gd)
 	if ke.keycode == KEY_F5:
@@ -7239,14 +7241,14 @@ func _draw() -> void:
 		return
 	if state == "hub":
 		UIH.draw(self)
-	if logout_confirm:
-		draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
-		draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
-		draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
-		draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
-		draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
-		draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
-		draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+		if logout_confirm:
+			draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
+			draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
+			draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
+			draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
+			draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
+			draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+			draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":

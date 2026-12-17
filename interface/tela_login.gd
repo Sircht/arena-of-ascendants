@@ -419,6 +419,17 @@ func _entrar(n: String) -> void:
 		ao_entrar.call(n)
 
 
+# O main.gd recebe ESC antes desta tela: ambos usam o mesmo cancelamento.
+func cancelar_auto() -> bool:
+	if auto_t <= 0.0:
+		return false
+	auto_t = 0.0
+	auto_nome = ""
+	msg = ""
+	queue_redraw()
+	return true
+
+
 func _entrar_automatico() -> void:
 	auto_t = 0.0
 	if contas.login_remembered(auto_nome) == "":
@@ -459,10 +470,10 @@ func clicar(id: String) -> void:
 			mudar_modo("criar")
 			_focar_primeiro_vazio()
 		"voltar":
-			if auto_t > 0.0:
-				auto_t = 0.0
-				msg = ""
-			elif modo != "login":
+			if cancelar_auto():
+				_som("click")
+				return
+			if modo != "login":
 				pendente = ""
 				mudar_modo("login")
 				msg = ""
@@ -537,9 +548,7 @@ func _gui_input(ev: InputEvent) -> void:
 
 func _unhandled_key_input(ev: InputEvent) -> void:
 	var ke := ev as InputEventKey
-	if ke != null and ke.pressed and ke.keycode == KEY_ESCAPE and is_visible_in_tree() and auto_t > 0.0:
-		auto_t = 0.0
-		msg = ""
+	if ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_ESCAPE and is_visible_in_tree() and cancelar_auto():
 		get_viewport().set_input_as_handled()
 
 
