@@ -57,6 +57,9 @@ func parar() -> void:
 
 
 func anunciar(evento: String) -> void:
+	var principais: Array = config.get("eventos_principais", [])
+	if not principais.is_empty() and evento not in principais:
+		return
 	if volume <= 0.0 or not eventos.has(evento):
 		return
 	var agora := Time.get_ticks_msec() / 1000.0

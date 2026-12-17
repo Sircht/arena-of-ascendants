@@ -48,7 +48,21 @@
    "vitoria": 999,
    "derrota": 999,
    "empate": 90
-  }
+  },
+  "eventos_principais": [
+   "abertura",
+   "comeco_round",
+   "jogador_eliminado",
+   "sequencia",
+   "ultimos_10s",
+   "meteoro",
+   "zona",
+   "matchpoint_jogador",
+   "matchpoint_rival",
+   "vitoria",
+   "derrota",
+   "empate"
+  ]
  },
  "eventos": {
   "abertura": [
