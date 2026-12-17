@@ -437,7 +437,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_time_atras_2.mp3",
-        "texto": "A virada começa no próxima rodada.",
+        "texto": "A virada começa na próxima rodada.",
         "duracao_s": 2.508,
         "bytes": 57061,
         "download_original": 44,
@@ -459,7 +459,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
-        "texto": "Matchpoint. Um rodada separa vocês da vitória.",
+        "texto": "Matchpoint. Uma rodada separa vocês da vitória.",
         "duracao_s": 3.631,
         "bytes": 75033,
         "download_original": 42,
