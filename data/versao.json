@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.3-alpha",
+  "versao": "0.1.4-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Correções: ESC no login só cancela o entrar automático, sem fechar o jogo nem voltar ao launcher.",
-    "Sessão modular: entrar automático uma vez por abertura e sair da conta sem rearmar.",
+    "Launcher: voltar do jogo fica pronto sem procurar atualização na hora, reverifica pelo relógio, foco ou reparar.",
+    "Sessão modular: entrar automático uma vez por abertura e ESC no login só cancela.",
     "Tooltip de skill: texto inteiro cabe na caixa, sem truncar linha."
   ]
 }

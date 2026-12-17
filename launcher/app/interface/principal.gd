@@ -18,6 +18,7 @@ const Preferencias := preload("res://nucleo/preferencias.gd")
 const Textos := preload("res://nucleo/textos.gd")
 const Rede := preload("res://nucleo/rede.gd")
 const Baixador := preload("res://nucleo/baixador.gd")
+const Reverificacao := preload("res://nucleo/reverificacao_launcher.gd")
 const Tema := preload("res://interface/tema.gd")
 const Estilo := preload("res://interface/estilo_chanfrado.gd")
 const BotaoJogar := preload("res://interface/botao_jogar.gd")
@@ -49,7 +50,7 @@ var _reparando := false
 var _rotulo_download := "baixando"
 var _args := {}
 var _instalacao := {}   # instalacao.ini do instalador; vazio = modo portátil (zip)
-var _ultima_verificacao := 0.0   # Time.get_ticks_msec() da última procura de atualização
+var _reverificacao := Reverificacao.new()   # prazos de 300 s, foco de 60 s e retorno do jogo
 
 # notícias
 var _noticias: Array = []
@@ -107,16 +108,16 @@ func _ready() -> void:
 	if _args.has("demo"):
 		_demo(_args["demo"])
 	else:
+		# Build nova pode sair com o launcher já aberto. O tique de 1 segundo
+		# só pergunta ao módulo de prazos, que conta 300 segundos da última
+		# procura ou do fechamento do jogo.
+		_reverificacao.configurar(float(Config.valor(cfg, "github.reverificar_segundos", 300)))
 		_verificar()
-		# Build nova pode sair com o launcher já aberto (ex.: abriu durante a
-		# publicação). Sem isto ele ficava na build velha até fechar e reabrir.
-		var intervalo := float(Config.valor(cfg, "github.reverificar_segundos", 300))
-		if intervalo > 0.0:
-			var relogio := Timer.new()
-			relogio.wait_time = intervalo
-			relogio.timeout.connect(_reverificar_se_parado)
-			add_child(relogio)
-			relogio.start()
+		var relogio := Timer.new()
+		relogio.wait_time = 1.0
+		relogio.timeout.connect(_reverificar_se_parado)
+		add_child(relogio)
+		relogio.start()
 	_oferecer_apagar_pasta_antiga()
 	if _args.has("captura"):
 		get_tree().create_timer(float(_args.get("captura_em", "3"))).timeout.connect(_capturar)
@@ -652,7 +653,11 @@ func _process(delta: float) -> void:
 		_pid = -1
 		if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MINIMIZED:
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-		_verificar()
+		# Voltar do jogo não procura atualização na hora. Fica PRONTO e só
+		# reverifica pelo relógio, pelo foco depois de 60 segundos ou pelo
+		# reparar manual.
+		_reverificacao.registrar_jogo_fechado(_agora())
+		_definir_estado(Estado.PRONTO, T("tudo_pronto"))
 
 
 func _ao_clicar_noticia(n: Dictionary) -> void:
@@ -691,21 +696,29 @@ func _carregar_notas() -> void:
 
 ## Reconferência com o launcher aberto: só nos estados parados, nunca no meio
 ## de download, instalação, conferência ou partida.
+func _agora() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+func _estado_parado() -> bool:
+	return estado in [Estado.PRONTO, Estado.ERRO]
+
+
 func _reverificar_se_parado() -> void:
-	if estado in [Estado.PRONTO, Estado.ERRO] and not _args.has("demo"):
+	if _reverificacao.pode_reverificar_pelo_relogio(_agora(), _estado_parado(), not _args.has("demo")):
 		_verificar()
 
 
 ## Voltou para a janela do launcher depois de um tempo: confere na hora, sem
 ## esperar o relógio (mínimo de 60 s entre procuras para não gastar a API).
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_IN and estado in [Estado.PRONTO, Estado.ERRO] \
-			and not _args.has("demo") and Time.get_ticks_msec() - _ultima_verificacao > 60000.0:
+	if what == NOTIFICATION_APPLICATION_FOCUS_IN \
+			and _reverificacao.pode_reverificar_por_foco(_agora(), _estado_parado(), not _args.has("demo")):
 		_verificar()
 
 
 func _verificar() -> void:
-	_ultima_verificacao = Time.get_ticks_msec()
+	_reverificacao.registrar_verificacao_iniciada(_agora())
 	_definir_estado(Estado.VERIFICANDO, T("procurando"))
 	versao_local = Instalacao.versao_instalada(pasta, cfg)
 	edicao = Instalacao.edicao_instalada(pasta, cfg) if prefs.ler("edicao") == "" else str(prefs.ler("edicao"))
@@ -994,7 +1007,8 @@ func _fim_instalar(erro: String) -> void:
 # ---------------------------------------------------------------- verificar e reparar
 
 func _verificar_e_reparar() -> void:
-	if estado in [Estado.BAIXANDO, Estado.INSTALANDO, Estado.CONFERINDO, Estado.JOGANDO]:
+	# Manual e sem prazo, mas nunca por cima de outra operação nos arquivos.
+	if not _reverificacao.pode_reparar(estado in [Estado.VERIFICANDO, Estado.BAIXANDO, Estado.INSTALANDO, Estado.CONFERINDO, Estado.JOGANDO, Estado.ATUALIZANDO_LAUNCHER]):
 		return
 	_abrir_painel("inicio")
 	if not Instalacao.instalado(pasta, cfg):
