@@ -93,6 +93,7 @@ static func basico(g, m) -> void:
 # Atlas, com dano e lentidão. Quem tenta fugir luta contra a gravidade dele.
 static func q_orbita(g, m) -> void:
 	var S: Dictionary = g.sk(m, "q")
+	var t: Vector2 = g.cur(m, float(S.get("alcance", 160.0)))  # centro no ponto posicionado, alcance honesto
 	m.cd["q"] = S.get("recarga", 9.0)
 	m.lock = 0.55
 	m.lmv = 0.35

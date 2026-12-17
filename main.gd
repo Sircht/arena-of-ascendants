@@ -4310,7 +4310,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 		elif fog and d < vis_r:
 			seen = true
 	var visivel := seen and ob < 0
-	if visivel and los_mapa.is_valid():   # mapa base: parede alta esconde de verdade
+	if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos   # mapa base: parede alta esconde de verdade
 		visivel = bool(los_mapa.call(team, o))
 	return visivel
 
@@ -6128,7 +6128,7 @@ func step_areas() -> void:
 					var pdx: float = a["x"] - tg.x
 					var pdy: float = a["y"] - tg.y
 					var pd := hyp(pdx, pdy)
-					if pd < a["r"] * 2.0 and pd > 8.0:
+					if pd <= a["r"] and pd > 8.0:
 						var ps: float = a["pull"] * (1.0 - pd / a["r"] * 0.5)
 						tg.x += pdx / pd * ps * DT
 						tg.y += pdy / pd * ps * DT
