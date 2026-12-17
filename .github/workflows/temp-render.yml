@@ -22,8 +22,8 @@ jobs:
           '          cat /tmp/launcher-render.log',
           "          python3 -c \"from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'\"",
           ]
-          idx=[i for i,l in enumerate(linhas) if 'LAUNCHER OK' in l and 'grep' in l]
-          assert idx, [l for l in linhas if 'LAUNCHER' in l]
+          idx=[i for i,l in enumerate(linhas) if 'testar_launcher' in l]
+          assert idx
           linhas[idx[0]+1:idx[0]+1]=cmds
           art=['      - name: Guardar captura do launcher','        if: always()','        uses: actions/upload-artifact@v4','        with:','          name: launcher-render','          path: /tmp/launcher-render.png','          if-no-files-found: ignore']
           j=[i for i,l in enumerate(linhas) if 'Exportar o jogo' in l]
