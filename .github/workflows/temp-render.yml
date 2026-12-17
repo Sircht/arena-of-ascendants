@@ -1,0 +1,41 @@
+name: temp-render
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  branch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Criar branch com prova de render
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('.github/workflows/release-windows.yml')
+          s=p.read_text()
+          anchor="grep -q 'LAUNCHER OK' /tmp/launcher-test.log"
+          assert anchor in s and 'launcher-render.png' not in s
+          add=anchor+"""\n          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /tmp/apt.log 2>&1
+            xvfb-run -a -s \"-screen 0 1280x800x24\" ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true
+            cat /tmp/launcher-render.log
+            python3 -c \"from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'\""""
+          s=s.replace(anchor,add,1)
+          art='''      - name: Guardar captura do launcher\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: launcher-render\n          path: /tmp/launcher-render.png\n          if-no-files-found: ignore\n'''
+          marker='      - name: Exportar o jogo'
+          assert marker in s
+          s=s.replace(marker,art+marker,1)
+          p.write_text(s)
+          print('patched')
+          PY
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git checkout -b fix/launcher-render-prova
+          git add .github/workflows/release-windows.yml
+          git commit -m 'CI: prova de render do launcher contra tela cinza'
+          git push -u origin fix/launcher-render-prova
+          git checkout main
+          git rm .github/workflows/temp-render.yml
+          git commit -m 'Remover workflow temporario'
+          git push origin main
