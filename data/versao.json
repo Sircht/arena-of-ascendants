@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.8-alpha",
+  "versao": "0.1.10-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes.",
-    "Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem aparecer através de parede e escondidos pelo fog junto do Atlas."
+    "Dojo: skills liberadas de verdade no treino, com ult sempre cheia.",
+    "ESC no Dojo abre o menu com a aba Dojo para trocar de herói e sair."
   ]
 }

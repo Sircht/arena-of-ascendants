@@ -108,8 +108,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
