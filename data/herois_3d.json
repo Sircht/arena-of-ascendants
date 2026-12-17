@@ -675,15 +675,15 @@
   "tecido_fluidez_porcentagem": 100
  },
  "daiken": {
-  "_nota": "Daiken leve sem sino: ondas e aura sao FX de codigo (aneis), modelo GLB leve. Trocar pelo Daiken_ondas.glb do Codex mantendo este caminho e remapeando clipes se nomes mudarem.",
+  "_nota": "Daiken leve sem sino. GLB reexportado com pose_position=POSE (antes REST congelava todos os clipes). altura_corpo_geo_m = topo real do balde na geometria (3,05), nao 1,8, senao ele renderiza gigante perto do Atlas.",
   "modelo": "res://assets/daiken/3d/daiken.glb",
-  "altura_m": 2.1,
-  "altura_corpo_geo_m": 1.8,
+  "altura_m": 2.05,
+  "altura_corpo_geo_m": 3.054,
   "giro_graus": 0.0,
   "vel_ref": 120,
   "virar_para": "movimento",
   "clipes": {
-   "idle": "Passada",
+   "idle": "Guarda",
    "walk": "Passada",
    "run": "Corrida_Ninja",
    "dash": "Shift_Passo",
@@ -691,6 +691,7 @@
    "hurt": "kaykit/hurt"
   },
   "loop": [
+   "Guarda",
    "Passada",
    "Corrida_Ninja"
   ],
