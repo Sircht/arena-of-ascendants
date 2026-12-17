@@ -2,7 +2,7 @@ extends RefCounted
 # Movimento do herói (main.gd andar e mover_pela_mira) e alcance a distância (data/balance.json).
 # Compara os dois jeitos de andar testados em 14/12/2026:
 #   A) estilo arena de cima (WASD nos eixos da tela, mira no mouse).
-#   B) WASD com influência do mouse (slider "Mouse no WASD", padrão 50%): o ângulo
+#   B) WASD com influência do mouse (slider "Mouse no WASD", padrão 0%): o ângulo
 #      do WASD gira em direção à mira; 0% = tela pura, 100% = WASD em volta da mira.
 #      Mirar para trás não puxa (fuga atirando) e mouse colado no herói não gira.
 # Cada número sai numa linha "MOVIMENTO ..." para o relatório. Devolve a lista de problemas.

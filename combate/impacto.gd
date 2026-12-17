@@ -147,7 +147,7 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 # atordoado / congelado / preso
 static func controle(g, t, k: String) -> void:
 	var label := "ENRAIZADO!" if k == "root" else FB.texto_impacto(k)
-	g.ft(t, label, Color.html("ffb020"), 19, 0.95)   # flash em maiusculas, familia duro
+	g.ft(t, label, Color.html("ffb020"), 13, 0.6)   # flash em maiusculas, familia duro
 	g.sfx.play("freeze" if k == "frz" else "stun")
 	g.fx.burst(t.x, t.y - 14.0, Color(0.7, 0.95, 1.0) if k == "frz" else Color(1, 0.95, 0.4), 10, 160.0, 0.4, 2.5)
 

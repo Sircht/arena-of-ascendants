@@ -1,6 +1,6 @@
 {
   "_LEIA": "Conquistas e maestria. Cada conquista libera um título que você escolhe na aba CONQUISTAS do hub. stat é o que é contado (veja a lista em _stats), meta é quanto precisa. Edite à vontade: o jogo lê este arquivo ao abrir.",
-  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer um round sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º round), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rounds em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, combos (combos secretos de cartas ligados), baus (baús de cartas abertos), 3x3_sem_morrer, ascensao_partidas e ascensao_vitorias (modo Ascensão 3D), missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk, brom, ves)",
+  "_stats": "partidas, vitorias, abates, assistencias, parries, esquivas, por_um_fio (vencer a partida com menos de 15% de vida), impecavel (vencer uma rodada sem tomar dano), viradas (vencer melhor de 3 depois de perder o 1º rodada), abates_ult, abates_triplos, maior_combo, melhor_sequencia, dano_total, primeiro_sangue, vingancas (abater quem te derrubou), abates_sangue_frio (abater com menos de 10% de vida), contra_ataques (abate até 2,5s depois de um parry), abates_ricochete, abates_espinhos, abates_zona, mortes_zona, ult_multipla, abates_duplos, massacres (4 seguidos), ffa_vitorias, ffa_top3, ffa_rounds (rodadas em que você foi o último de pé), ffa_imortal, ffa_fenix (vencer depois de estar em último), ffa_20_abates, cartas, cartas_lendarias, build_divina, combos (combos secretos de cartas ligados), baus (baús de cartas abertos), 3x3_sem_morrer, ascensao_partidas e ascensao_vitorias (modo Ascensão 3D), missoes (missões do dia completas), e heroi:<herói>:<g|w|k|a|mxp> (por herói: war, arc, mag, dk, brom, ves)",
   "conquistas": [
     {
       "id": "primeira",
@@ -47,14 +47,14 @@
     {
       "id": "impecavel",
       "titulo": "Impecável",
-      "desc": "Vença um round sem tomar dano",
+      "desc": "Vença uma rodada sem tomar dano",
       "stat": "impecavel",
       "meta": 1
     },
     {
       "id": "virada",
       "titulo": "Virada Épica",
-      "desc": "Vença uma melhor de 3 depois de perder o 1º round",
+      "desc": "Vença uma melhor de 3 depois de perder o 1º rodada",
       "stat": "viradas",
       "meta": 1
     },
@@ -194,14 +194,14 @@
     {
       "id": "virada_10",
       "titulo": "Rei da Virada",
-      "desc": "Vença 10 melhores de 3 depois de perder o 1º round",
+      "desc": "Vença 10 melhores de 3 depois de perder o 1º rodada",
       "stat": "viradas",
       "meta": 10
     },
     {
       "id": "impecavel_10",
       "titulo": "Sem Arranhões",
-      "desc": "Vença 10 rounds sem tomar dano",
+      "desc": "Vença 10 rodadas sem tomar dano",
       "stat": "impecavel",
       "meta": 10
     },
@@ -530,14 +530,14 @@
     {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
-      "desc": "Seja o último de pé em 10 rounds do todos contra todos",
+      "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
       "stat": "ffa_rounds",
       "meta": 10
     },
     {
       "id": "ffa_rounds_50",
       "titulo": "Lenda do Caos",
-      "desc": "Seja o último de pé em 50 rounds do todos contra todos",
+      "desc": "Seja o último de pé em 50 rodadas do todos contra todos",
       "stat": "ffa_rounds",
       "meta": 50
     },

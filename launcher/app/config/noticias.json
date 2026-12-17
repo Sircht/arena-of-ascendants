@@ -2,18 +2,20 @@
   "_ajuda": "Notícias do launcher. O launcher baixa este arquivo direto da main no GitHub, então editar aqui e fazer merge já muda o que os jogadores veem (sem build nova). imagem: res://arte/... (vem no launcher) ou um link https para .png/.jpg. link: abre no navegador ao clicar (pode ficar vazio). acao: 'painel:notas' abre as notas de patch. Inglês: titulo_en, texto_en e etiqueta_en (sem eles, mostra o português).",
   "noticias": [
     {
-      "tag": "NOVO",
       "titulo": "Atlas, Dojo e Helmy",
-      "resumo": "Parede do Atlas com chao rachado, puxoes parando na borda, Dojo sem fog e sem CD, espectador com visao clara e Helmy so nos eventos principais.",
       "data": "17/12/2026",
-      "cor": "#f0b34a"
+      "cor": "#f0b34a",
+      "imagem": "res://arte/noticia_ceu.jpg",
+      "texto": "Parede do Atlas com chao rachado, puxoes parando na borda, Dojo sem fog e sem CD, espectador com visao clara e Helmy so nos eventos principais.",
+      "etiqueta": "NOVO"
     },
     {
-      "tag": "ATUALIZACAO",
       "titulo": "Efeitos e sons de volta",
-      "resumo": "Efeitos antigos restaurados (Aion, buff 3D, meteoro e bau), ruidos de fundo baixos e traducao EN ampliada.",
       "data": "17/12/2026",
-      "cor": "#62b6e8"
+      "cor": "#62b6e8",
+      "imagem": "res://arte/noticia_vulcao.jpg",
+      "texto": "Efeitos antigos restaurados (Aion, buff 3D, meteoro e bau), ruidos de fundo baixos e traducao EN ampliada.",
+      "etiqueta": "ATUALIZACAO"
     },
     {
       "titulo": "Ouro, Loja e Coleção chegaram",

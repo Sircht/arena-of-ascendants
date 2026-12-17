@@ -11,7 +11,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_abertura_1.mp3",
-        "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeiro round, tá?",
+        "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeira rodada, tá?",
         "duracao_s": 4.754,
         "bytes": 93005,
         "download_original": 1,
@@ -43,7 +43,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_comeco_round_1.mp3",
-        "texto": "Novo round. Respirem fundo e lutem bonito.",
+        "texto": "Nova rodada. Respirem fundo e lutem bonito.",
         "duracao_s": 3.631,
         "bytes": 75033,
         "download_original": 4,
@@ -63,7 +63,7 @@
       {
         "numero": 3,
         "arquivo": "voz_helmy_comeco_round_3.mp3",
-        "texto": "Round valendo. Sem piscar, arquibancada.",
+        "texto": "Rodada valendo. Sem piscar, arquibancada.",
         "duracao_s": 3.082,
         "bytes": 66256,
         "download_original": 6,
@@ -75,7 +75,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_primeira_eliminacao_1.mp3",
-        "texto": "Primeira queda do round. A arena acordou.",
+        "texto": "Primeira queda da rodada. A arena acordou.",
         "duracao_s": 3.396,
         "bytes": 71271,
         "download_original": 7,
@@ -149,7 +149,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_jogador_eliminado_2.mp3",
-        "texto": "Levanta a cabeça, ascendente. O próximo round é seu.",
+        "texto": "Levanta a cabeça, ascendente. O próxima rodada é seu.",
         "duracao_s": 3.553,
         "bytes": 73779,
         "download_original": 14,
@@ -245,7 +245,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_ultimos_10_2.mp3",
-        "texto": "O relógio está gritando. Decidam o round.",
+        "texto": "O relógio está gritando. Decidam a rodada.",
         "duracao_s": 3.082,
         "bytes": 66256,
         "download_original": 23,
@@ -341,7 +341,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_pocao_2.mp3",
-        "texto": "Quase caiu, mas voltou para o round.",
+        "texto": "Quase caiu, mas voltou para a rodada.",
         "duracao_s": 2.847,
         "bytes": 62494,
         "download_original": 33,
@@ -437,7 +437,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_time_atras_2.mp3",
-        "texto": "A virada começa no próximo round.",
+        "texto": "A virada começa no próxima rodada.",
         "duracao_s": 2.508,
         "bytes": 57061,
         "download_original": 44,
@@ -447,7 +447,7 @@
       {
         "numero": 3,
         "arquivo": "voz_helmy_time_atras_3.mp3",
-        "texto": "Respirem. Um round bom muda tudo.",
+        "texto": "Respirem. Um rodada bom muda tudo.",
         "duracao_s": 3.239,
         "bytes": 68763,
         "download_original": 43,
@@ -459,7 +459,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
-        "texto": "Matchpoint. Um round separa vocês da vitória.",
+        "texto": "Matchpoint. Um rodada separa vocês da vitória.",
         "duracao_s": 3.631,
         "bytes": 75033,
         "download_original": 42,
@@ -501,7 +501,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_matchpoint_rival_2.mp3",
-        "texto": "Eles estão a um round da vitória. Parem essa festa.",
+        "texto": "Eles estão a uma rodada da vitória. Parem essa festa.",
         "duracao_s": 3.553,
         "bytes": 73779,
         "download_original": 38,

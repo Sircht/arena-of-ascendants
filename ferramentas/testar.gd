@@ -429,8 +429,8 @@ func smoke() -> void:
 		if errors > before:
 			problems.append("Erros durante o todos contra todos")
 		var ks: Array = sim.P.map(func(o): return o.kills)
-		print("   FFA %d: rounds %d, estado %s, pontos %s, cartas do 1º: %s" % [k + 1, sim.rodada, sim.state, str(sim.P.map(func(o): return o.pts)), str(sim.P[0].cards)])
-	# MODO CAOS em duplas: 2 e 4 duplas; cada dupla tem 2, o round só acaba quando sobra uma dupla,
+		print("   FFA %d: rodadas %d, estado %s, pontos %s, cartas do 1º: %s" % [k + 1, sim.rodada, sim.state, str(sim.P.map(func(o): return o.pts)), str(sim.P[0].cards)])
+	# MODO CAOS em duplas: 2 e 4 duplas; cada dupla tem 2, a rodada só acaba quando sobra uma dupla,
 	# e os dois da dupla dividem a colocação
 	for n in [4, 8]:
 		var before := errors
@@ -457,16 +457,16 @@ func smoke() -> void:
 			if antes < 0.0 and sim.round_end_t >= 0.0:
 				fins += 1
 				if sim.ffa_times_vivos().size() > 1:
-					problems.append("Duplas %d: round acabou com %d duplas vivas" % [n, sim.ffa_times_vivos().size()])
+					problems.append("Duplas %d: rodada acabou com %d duplas vivas" % [n, sim.ffa_times_vivos().size()])
 			if sim.state != "play":
 				break
 		if fins == 0:
-			problems.append("Duplas %d: nenhum round terminou" % n)
+			problems.append("Duplas %d: nenhuma rodada terminou" % n)
 		if sim.ffa_rank(sim.P[0]) != sim.ffa_rank(sim.P[1]):
 			problems.append("Duplas %d: você e seu parceiro ficaram em lugares diferentes" % n)
 		if errors > before:
 			problems.append("Erros durante o Caos em duplas")
-		print("   Caos em duplas (%d): rounds %d, estado %s, pontos por dupla %s" % [n, sim.rodada, sim.state, str(range(n / 2).map(func(t): return sim.ffa_team_score(t)[0]))])
+		print("   Caos em duplas (%d): rodadas %d, estado %s, pontos por dupla %s" % [n, sim.rodada, sim.state, str(range(n / 2).map(func(t): return sim.ffa_team_score(t)[0]))])
 		sim.ffa_duplas = false
 	# mapas com chão pintado na forma livre: todo mundo tem que ficar em cima do chão
 	var dm := DirAccess.open("res://data/mapas/")
@@ -508,7 +508,7 @@ func smoke() -> void:
 				problems.append("Erros jogando no mapa %s" % f)
 			if fora > 0:
 				problems.append("Mapa %s: lutador fora do chão %d vezes" % [f, fora])
-			print("   %s %s: %d rounds, ninguém fora do chão: %s" % ["cenário" if txt.contains("\"fundo\"") else "chão livre", f, sim.rodada, str(fora == 0)])
+			print("   %s %s: %d rodadas, ninguém fora do chão: %s" % ["cenário" if txt.contains("\"fundo\"") else "chão livre", f, sim.rodada, str(fora == 0)])
 	sim.auto_play = false
 	sim.mode = "1x1"
 	sim.load_arena("arena")
@@ -538,7 +538,7 @@ func smoke() -> void:
 	sim.state = "menu"
 	sim.UIS.update(sim, 0.1)
 	sim.go_hub()
-	print("   %d confrontos 1x1 e 4 partidas 3x3 rodadas (último placar 3x3: %d x %d, rounds %d)" % [order.size() * (order.size() - 1), last3[0], last3[1], last3[2]])
+	print("   %d confrontos 1x1 e 4 partidas 3x3 rodadas (último placar 3x3: %d x %d, rodadas %d)" % [order.size() * (order.size() - 1), last3[0], last3[1], last3[2]])
 
 
 
@@ -633,12 +633,12 @@ func check_pocao_buffs() -> void:
 	sim.dmg(m, 99999.0, foe, {"src": "b"})
 	if m.buff_dano_t > 0.0 or m.buff_vel_t > 0.0 or m.regen_t > 0.0 or m.escudo > 0.0:
 		problems.append("Morrer não limpou os buffs/escudo")
-	# cooldown da poção persiste entre rounds
+	# cooldown da poção persiste entre rodadas
 	run("1x1", "war", "arc", [], [], 2.0)
 	sim.P[0].cd["p"] = 20.0
 	sim.start_round()
 	if float(sim.P[0].cd.get("p", 0.0)) < 19.0:
-		problems.append("Cooldown da poção não persistiu entre rounds")
+		problems.append("Cooldown da poção não persistiu entre rodadas")
 	print("   poção/buffs: ok")
 
 

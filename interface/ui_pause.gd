@@ -370,7 +370,6 @@ static func draw(g) -> void:
 		UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	elif g.pause_page == "config":
 		_corpo_config(g, mp)
-		UI.text(g, "Rodinha do mouse também muda o zoom na partida", Vector2(painel.position.x, painel.end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	else:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else "O jogo vai fechar de verdade."
 		if g.pause_page == "confirm_quit" and g.state in ["play", "over"] and g.mode != "treino":
@@ -407,7 +406,6 @@ static func _corpo_config(g, mp: Vector2) -> void:
 		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
 		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
 		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
-	var nota: String = str({"controles": "Clique em ALTERAR e aperte a nova tecla ou botão", "video": "Rodinha do mouse também muda o zoom na partida", "conta": "Resgatar código fica nas Configurações do hub"}.get(aba, ""))
 	if nota != "":
 		UI.text(g, nota, Vector2(painel_config().position.x, painel_config().end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel_config().size.x)
 

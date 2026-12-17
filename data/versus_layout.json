@@ -1,5 +1,5 @@
 {
-  "explicacao": "Tela de CARREGAMENTO VERSUS (antes do round 1 do 1x1 e do 3x3, contra bots ou em rede). Faixas horizontais empilhadas: minha equipe à esquerda, equipe inimiga à direita (espelhada). Números em pixels de uma tela 1920x1080. As posições dentro da faixa (retrato, foto, nome, barra) são medidas a partir do canto da faixa da ESQUERDA; a faixa da direita usa as mesmas, espelhadas. PNGs em assets/interface/versus/. Textos em data/textos_versus.json. Guia: assets/interface/versus/COMO-TROCAR.md",
+  "explicacao": "Tela de CARREGAMENTO VERSUS (antes da rodada 1 do 1x1 e do 3x3, contra bots ou em rede). Faixas horizontais empilhadas: minha equipe à esquerda, equipe inimiga à direita (espelhada). Números em pixels de uma tela 1920x1080. As posições dentro da faixa (retrato, foto, nome, barra) são medidas a partir do canto da faixa da ESQUERDA; a faixa da direita usa as mesmas, espelhadas. PNGs em assets/interface/versus/. Textos em data/textos_versus.json. Guia: assets/interface/versus/COMO-TROCAR.md",
   "pasta": "res://assets/interface/versus/",
   "fontes": {
     "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",

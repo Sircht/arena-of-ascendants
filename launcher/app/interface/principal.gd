@@ -329,6 +329,7 @@ func _montar_inicio() -> void:
 		c.clicado.connect(_ao_clicar_noticia)
 		p.add_child(c)
 		_cartoes.append(c)
+		c.gui_input.connect(_ao_rolar_noticias)
 	_pontos = HBoxContainer.new()
 	_pontos.position = Vector2(0, 246)
 	_pontos.size = Vector2(p.size.x, 10)

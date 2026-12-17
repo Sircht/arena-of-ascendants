@@ -148,23 +148,23 @@ var CARD_CFG: Dictionary = {}
 var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
 var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
 var CARD_COMBOS: Array = []     # cartas.json "combos": pares de cartas com bônus escondido (nucleo/cartas.gd)
-var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de round para todos
-var evento: Dictionary = {}     # evento do round atual ({} = nenhum)
+var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de rodada para todos
+var evento: Dictionary = {}     # evento da rodada atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
-var evento_ant := ""            # evento do round anterior (não repete)
-var card_rivais: Array = []    # o que os bots escolheram neste round ({m, c}): aparece na tela de cartas
-var bau: Dictionary = {}        # baú de cartas do round (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
+var evento_ant := ""            # evento da rodada anterior (não repete)
+var card_rivais: Array = []    # o que os bots escolheram neste rodada ({m, c}): aparece na tela de cartas
+var bau: Dictionary = {}        # baú de cartas da rodada (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
 var bau_sorteado := false
 var meteoros: Array = []        # evento Chuva de Meteoros: avisos no chão {x, y, t} (nucleo/cartas.gd)
-var meteoro_t := 0.0           # tempo até o próximo meteoro       # este round já tentou soltar o baú
-var crown = null                # quem usa a coroa (líder no começo do round); derrubar dá pontos
+var meteoro_t := 0.0           # tempo até o próximo meteoro       # este rodada já tentou soltar o baú
+var crown = null                # quem usa a coroa (líder no começo da rodada); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
 var card_open := false         # escolhendo carta (o jogo fica parado)
 var card_opts: Array = []      # cartas oferecidas ao jogador (3; o último colocado vê 4)
 var card_t := 0.0
-var card_rolls := 0            # rerolls restantes NESTE round (renova a cada round)
-var card_rolls_max := 0        # rerolls por round (para o contador da tela de cartas)
+var card_rolls := 0            # rerolls restantes NESTE rodada (renova a cada rodada)
+var card_rolls_max := 0        # rerolls por rodada (para o contador da tela de cartas)
 var card_pick := -1            # carta escolhida (animação)
 var card_anim := 0.0
 var card_focus := -1           # carta destacada pelo teclado/controle (-1 = segue o mouse)
@@ -175,7 +175,7 @@ var zone_to := 1.0
 var zone_anim := 0.0           # espelho para rede e HUD: progresso do fechamento
 var zone_manager = ZoneManager.new()  # regra da zona; dano continua em step_ffa via dmg()
 var _zona_cfg_chave := ""
-var round_end_t := -1.0        # fim de round: contagem até o próximo (-1 = round rolando)
+var round_end_t := -1.0        # fim de rodada: contagem até o próximo (-1 = rodada rolando)
 var round_winner = null
 var round_timeout_team := -999999  # time vencedor no limite de 90 s, -999999 = ainda não
 var round_timeout_criterio := ""   # texto visível do encerramento aos 90 s
@@ -193,12 +193,12 @@ var acerto_x_abate := false    # X vermelho quando o acerto foi abate
 var buffs: Array = []   # buffs lootáveis no mapa: {tipo, x, y, t, ativo}
 var txt: Array = []
 var state := "menu"
-var score := [0, 0]   # rounds vencidos por time
+var score := [0, 0]   # rodadas vencidos por time
 var pontos_time := [0, 0]   # pontos da partida por time (meta em data/pontos_partida.json)
 var meta_pontos_partida := 1300   # alvo do matchpoint; a sala ajusta com slider
-var pontos_vencedor := -1   # quem fechou o matchpoint vencendo o round; -1 ninguém
+var pontos_vencedor := -1   # quem fechou o matchpoint vencendo a rodada; -1 ninguém
 var pontos_encerrada := false   # partida já virou fim (matchpoint fechado ou limite)
-var pontos_matchpoint := []   # times que começaram ESTE round em matchpoint (foto do começo)
+var pontos_matchpoint := []   # times que começaram ESTE rodada em matchpoint (foto do começo)
 var matchpoint_avisados := []   # times que já ganharam o banner de meta atingida
 var quase_avisado := false   # banner de quase lá (matchpoint_pct) já saiu
 var msg := ""
@@ -385,7 +385,7 @@ var mstats := {}              # estatísticas da partida atual (parries, esquiva
 var id_partida := ""          # id única da partida: o ouro paga uma vez só (nucleo/colecao.gd)
 var _partida_fechada := ""    # última id já gravada: fim duplicado não grava de novo
 var ouro_val := {}            # rede: números do anfitrião para o ouro do convidado (k, a, dmg, rank, dur, win)
-var round_log: Array = []     # quem ganhou cada round do 1x1 (0 = você)
+var round_log: Array = []     # quem ganhou cada rodada do 1x1 (0 = você)
 var unlocks: Array = []       # títulos novos para mostrar no hub
 var unlock_t := 0.0
 var is_adm := false
@@ -593,7 +593,7 @@ func _helmy_reset_round() -> void:
 	helmy_ultimos10 = false
 
 
-# liderança só anuncia quando muda, nada de repetir a cada round
+# liderança só anuncia quando muda, nada de repetir a cada rodada
 func _helmy_lideranca() -> void:
 	if P.is_empty():
 		return
@@ -1188,7 +1188,7 @@ func load_balance() -> String:
 
 # monta a tabela dos heróis a partir de BAL (também usado pelo painel ADM ao mexer nos números)
 func apply_balance() -> void:
-	# o 3x3 virou "por rounds": as chaves antigas não fazem mais nada, então saem do painel ADM
+	# o 3x3 virou "por rodadas": as chaves antigas não fazem mais nada, então saem do painel ADM
 	# e as que valem aparecem lá (são gravadas no balance.json ao salvar)
 	if BAL.has("geral") and BAL["geral"] is Dictionary:
 		var G: Dictionary = BAL["geral"]
@@ -1226,7 +1226,7 @@ func ccfg(k: String, def: float) -> float:
 
 # rerolls do draft: cada jogador pode sortear as cartas de novo este tanto de
 # vezes POR ROUND (data/cartas.json, config.rerolls_por_round; a chave antiga
-# rolar_de_novo ainda vale se a nova não existir). Renova no começo do round.
+# rolar_de_novo ainda vale se a nova não existir). Renova no começo da rodada.
 func rerolls_por_round() -> int:
 	return maxi(0, int(ccfg("rerolls_por_round", ccfg("rolar_de_novo", 2.0))))
 
@@ -1237,9 +1237,9 @@ func reiniciar_rerolls_do_round() -> void:
 
 
 # ---------------------------------------------------------------- meta de pontos
-# Eliminação, round vencido e objetivo somam para o time. Quem atingir a meta
-# entra em MATCHPOINT e só vence ganhando um round que comece depois disso;
-# no limite de rounds, mais pontos vence e igual empata.
+# Eliminação, rodada vencido e objetivo somam para o time. Quem atingir a meta
+# entra em MATCHPOINT e só vence ganhando uma rodada que comece depois disso;
+# no limite de rodadas, mais pontos vence e igual empata.
 # Só a simulação local/anfitriã soma: o convidado recebe o placar no snapshot.
 func pcfg(k: String, def: int) -> int:
 	return PONTOS.valor(k, def)
@@ -1265,7 +1265,7 @@ func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
 	if fx == null or P.is_empty():
 		return
 	# bateu a meta agora: entra em MATCHPOINT, mas a partida não acaba. Só
-	# fecha vencendo um round que comece depois (armar_matchpoint_do_round).
+	# fecha vencendo uma rodada que comece depois (armar_matchpoint_do_round).
 	if antes < meta_pontos_partida and pontos_do_time(time) >= meta_pontos_partida and not time in matchpoint_avisados:
 		matchpoint_avisados.append(time)
 		if times_em_matchpoint().size() > 1:
@@ -1291,8 +1291,8 @@ func em_matchpoint(time: int) -> bool:
 	return time in times_em_matchpoint()
 
 
-# foto do começo do round: quem já estava na meta joga este round pelo título.
-# Quem bater a meta no meio do round só entra no round seguinte.
+# foto do começo da rodada: quem já estava na meta joga este rodada pelo título.
+# Quem bater a meta no meio da rodada só entra na rodada seguinte.
 func armar_matchpoint_do_round() -> void:
 	pontos_matchpoint = times_em_matchpoint()
 	if pontos_matchpoint.is_empty() or net.is_client_match() or fx == null:
@@ -1306,8 +1306,8 @@ func armar_matchpoint_do_round() -> void:
 	sfx.play("round_final")
 
 
-# fim de round: fecha a partida só se o vencedor do round começou em
-# matchpoint. Perdeu o round, continua em matchpoint no próximo.
+# fim de rodada: fecha a partida só se o vencedor da rodada começou em
+# matchpoint. Perdeu a rodada, continua em matchpoint no próximo.
 func fechar_matchpoint(vencedor_do_round: int) -> bool:
 	var v := PONTOS.vencedor_matchpoint(pontos_matchpoint, vencedor_do_round)
 	if v == -1:
@@ -1316,8 +1316,8 @@ func fechar_matchpoint(vencedor_do_round: int) -> bool:
 	return true
 
 
-# teto de rounds: com matchpoint armado o teto espera (rounds_extra_matchpoint
-# em data/pontos_partida.json), senão o limite cortaria o round decisivo
+# teto de rodadas: com matchpoint armado o teto espera (rounds_extra_matchpoint
+# em data/pontos_partida.json), senão o limite cortaria a rodada decisivo
 func limite_de_rounds(rounds_jogados: int, teto: int) -> bool:
 	if rounds_jogados < teto:
 		return false
@@ -1383,7 +1383,7 @@ func vencedor_pontos_final() -> int:
 	return PONTOS.vencedor_por_pontos(pontos_time)
 
 
-# bônus de carta do lutador (cartas + conjuntos) somado ao evento do round, que vale para todos
+# bônus de carta do lutador (cartas + conjuntos) somado ao evento da rodada, que vale para todos
 func modv(m, k: String) -> float:
 	if m == null:
 		return 0.0
@@ -1420,11 +1420,11 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 
 
 # começo de cada rodada: todos escolhem uma carta (bots na hora) e a zona fecha um pouco
-# começo de cada round: todo mundo volta vivo, a zona abre de novo e cada um escolhe uma carta (bots na hora)
+# começo de cada rodada: todo mundo volta vivo, a zona abre de novo e cada um escolhe uma carta (bots na hora)
 func start_card_round() -> void:
 	rodada += 1
 	armar_matchpoint_do_round()
-	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste round
+	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste rodada
 	_helmy_reset_round()
 	if rodada == 1:
 		narracao_anunciar("abertura")
@@ -1453,7 +1453,7 @@ func start_card_round() -> void:
 					m.cd[k] = 0.0
 			m.chg.clear()
 		spawn_ring = false
-	# evento do round (vale para todos) e coroa do líder
+	# evento da rodada (vale para todos) e coroa do líder
 	CARTAS.sortear_evento(self)
 	CARTAS.escolher_coroa(self)
 	bau = {}
@@ -1500,7 +1500,7 @@ func start_card_round() -> void:
 	sfx.play("riser")
 
 
-# 3x3: novo round com todo mundo de volta no seu lado
+# 3x3: nova rodada com todo mundo de volta no seu lado
 func next_team_round() -> void:
 	rodada += 1
 	armar_matchpoint_do_round()
@@ -1724,7 +1724,7 @@ func step_ffa(dt: float) -> void:
 		_resolver_limite_round()
 
 
-# Limite duro do round: aos 90 s toda a arena fica insegura, inclusive o
+# Limite duro da rodada: aos 90 s toda a arena fica insegura, inclusive o
 # centro exato. O host encerra a simulação competitiva sem prorrogação e sem
 # desempate por vida. Um time vivo vence; mais de um time vivo é empate
 # explícito, sem eliminar ninguém artificialmente.
@@ -1850,7 +1850,7 @@ func ffa_spawn(m: Fighter) -> Vector2:
 	return best
 
 
-# ordem do placar: pontos, rounds vencidos, abates. Em duplas vale a soma da dupla
+# ordem do placar: pontos, rodadas vencidos, abates. Em duplas vale a soma da dupla
 # (a dupla na frente vem primeiro; dentro da dupla, quem fez mais).
 func ffa_better(a, b) -> bool:
 	if ffa_duplas and a.team != b.team:
@@ -1902,7 +1902,7 @@ func ffa_times() -> int:
 	return seen.size()
 
 
-# soma do lado: [pontos da meta, rounds vencidos, abates]
+# soma do lado: [pontos da meta, rodadas vencidos, abates]
 func ffa_team_score(team: int) -> Array:
 	var s := [pontos_do_time(team), 0, 0]
 	for o in P:
@@ -1939,7 +1939,7 @@ func ffa_pts(m) -> int:
 	return pontos_do_time(m.team)
 
 
-# quem ainda tem alguém vivo (o round acaba quando sobra só um time)
+# quem ainda tem alguém vivo (a rodada acaba quando sobra só um time)
 func ffa_times_vivos() -> Array:
 	var out: Array = []
 	for o in ffa_alive():
@@ -2911,7 +2911,7 @@ func visao_quem() -> Fighter:
 	if P.is_empty():
 		return null
 	if not assistindo():
-		spect_idx = -1   # renasceu ou round novo: esquece quem estava assistindo
+		spect_idx = -1   # renasceu ou rodada novo: esquece quem estava assistindo
 		return P[0]
 	return spect_target()
 
@@ -4457,7 +4457,7 @@ func begin() -> void:
 	res_text = ""
 	TEL.match_start(self)
 	roll_tip()
-	# carregamento versus (interface/tela_versus.gd) antes do round 1, com progresso real
+	# carregamento versus (interface/tela_versus.gd) antes da rodada 1, com progresso real
 	state = "vs"
 	iniciar_versus()
 	sfx.play("ultcast")
@@ -4483,8 +4483,8 @@ func roll_tip() -> void:
 	vs_lore = str(lst[randi() % lst.size()]) if not lst.is_empty() else ""
 
 
-# Golpe final da partida: câmera lenta, zoom no derrotado, clarão, explosão e selo do round
-# (a câmera lenta, o zoom e o som ficam em IMPACTO.golpe_final, o mesmo do último golpe de cada round)
+# Golpe final da partida: câmera lenta, zoom no derrotado, clarão, explosão e selo da rodada
+# (a câmera lenta, o zoom e o som ficam em IMPACTO.golpe_final, o mesmo do último golpe de cada rodada)
 func knockout(loser: Fighter) -> void:
 	var w := foe(loser)
 	var a := atan2(loser.y - w.y, loser.x - w.x)
@@ -4658,11 +4658,11 @@ func spawn_fix(m: Fighter) -> void:
 func start_round() -> void:
 	armar_matchpoint_do_round()
 	in_buf.clear()
-	spect_idx = -1   # round novo: câmera volta para você
+	spect_idx = -1   # rodada novo: câmera volta para você
 	if mode == "treino":
 		start_training()
 		return
-	# o cooldown da poção persiste entre rounds (o resto é refeito com os lutadores)
+	# o cooldown da poção persiste entre rodadas (o resto é refeito com os lutadores)
 	var keep_pocao: Array = []
 	for m in P:
 		keep_pocao.append(float(m.cd.get("p", 0.0)))
@@ -4703,7 +4703,7 @@ func start_round() -> void:
 		P = [make_team_fighter(my_cls, 0, 0), make_team_fighter(enemy_cls, 1, 0)]
 		P[1].pname = "Bot " + DIFF_NAMES[diff]
 		P[1].title = ""
-		# K/D/A continua de um round para o outro
+		# K/D/A continua de uma rodada para o outro
 		for i in range(keep.size()):
 			for k in ["kills", "deaths", "assists", "dmg_done", "dmg_src"]:
 				P[i].set(k, keep[i].get(k))
@@ -5394,7 +5394,7 @@ func _input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			return
 		if state == "over" and ke.keycode == KEY_SPACE and msg_t > 0.35 and not chat_open and not net.is_client_match():
-			msg_t = 0.35  # pula a espera do fim do round
+			msg_t = 0.35  # pula a espera do fim da rodada
 			sfx.play("click", -6.0)
 			return
 		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and P.size() >= 2:
@@ -5411,7 +5411,7 @@ func _input(event: InputEvent) -> void:
 			if adm_open:
 				adm_open = false
 				return
-			UIPA.open(self)   # também no fim do round: sair da partida ou fechar o jogo
+			UIPA.open(self)   # também no fim da rodada: sair da partida ou fechar o jogo
 			return
 		if mode == "treino" and state == "play" and training_key(ke.keycode):
 			return
@@ -5799,7 +5799,7 @@ func step() -> void:
 				var rk := ffa_rank(P[0])
 				var venc_f := vencedor_pontos_final()
 				var empate_f: bool = venc_f == -2
-				res_text = ("Empate! " if empate_f else ("Você venceu! 1º lugar " if venc_f == P[0].team else "%dº lugar de %d. " % [rk, ffa_times()])) + ("  |   dupla com %s" % ffa_nome(P[0]) if ffa_duplas else "") + "  |   %s pontos (meta %d), %d rounds vencidos, %d abates" % [placar_pontos_texto(), meta_pontos_partida, P[0].rwins, P[0].kills]
+				res_text = ("Empate! " if empate_f else ("Você venceu! 1º lugar " if venc_f == P[0].team else "%dº lugar de %d. " % [rk, ffa_times()])) + ("  |   dupla com %s" % ffa_nome(P[0]) if ffa_duplas else "") + "  |   %s pontos (meta %d), %d rodadas vencidos, %d abates" % [placar_pontos_texto(), meta_pontos_partida, P[0].rwins, P[0].kills]
 				if P[0].cards.size() > 0:
 					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
 				finish_match(venc_f == P[0].team)
@@ -5807,7 +5807,7 @@ func step() -> void:
 			elif mode == "3x3":
 				var venc3 := vencedor_pontos_final()
 				var won: bool = venc3 == P[0].team
-				res_text = ("Empate! " if venc3 == -2 else ("Vitória do seu time! " if won else "Derrota. ")) + "%s pontos (meta %d), %d x %d rounds" % [placar_pontos_texto(), meta_pontos_partida, score[0], score[1]]
+				res_text = ("Empate! " if venc3 == -2 else ("Vitória do seu time! " if won else "Derrota. ")) + "%s pontos (meta %d), %d x %d rodadas" % [placar_pontos_texto(), meta_pontos_partida, score[0], score[1]]
 				res_text += "   |   Você: %d/%d/%d" % [P[0].kills, P[0].deaths, P[0].assists]
 				finish_match(won)
 				mostrar_resultado()
@@ -5833,7 +5833,7 @@ func step() -> void:
 					m.my = 0.0
 					m.fire = false
 				elif enemies(m).is_empty() or round_end_t >= 0.0:
-					# round decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
+					# rodada decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
 					m.mx = 0.0
 					m.my = 0.0
 					m.fire = false
@@ -5961,11 +5961,11 @@ func check_end() -> void:
 	if mode == "ffa":
 		match_t += DT
 		step_ffa(DT)
-		# bater a meta no meio do round não fecha nada: matchpoint é o próximo
+		# bater a meta no meio da rodada não fecha nada: matchpoint é o próximo
 		var alive := ffa_alive()
 		var vivos_t := ffa_times_vivos()
 		if round_end_t < 0.0 and (vivos_t.size() <= 1 or round_timeout_team != -999999):
-			# fim do round: último de pé, última dupla ou empate no limite
+			# fim da rodada: último de pé, última dupla ou empate no limite
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
 			round_winner = alive[0] if vivos_t.size() == 1 else null
 			IMPACTO.golpe_final(self, ultimo_abatido())
@@ -5973,7 +5973,7 @@ func check_end() -> void:
 				for o in P:
 					if o.team != round_winner.team:
 						continue
-					# quem ficou de pé ganha 1 por inimigo que durou mais; a dupla inteira ganha o bônus e o round
+					# quem ficou de pé ganha 1 por inimigo que durou mais; a dupla inteira ganha o bônus e a rodada
 					if o.hp > 0.0:
 						o.pts += P.filter(func(x): return x.team != o.team).size()
 					o.pts += int(ccfg("pontos_por_vencer_round", 3))
@@ -5982,7 +5982,7 @@ func check_end() -> void:
 				fechar_matchpoint(round_winner.team)
 				if round_winner.team == P[0].team:
 					add_st("ffa_rounds")
-					# round vencido de vida cheia (Ascensão e Caos): mesma conquista do 1x1
+					# rodada vencido de vida cheia (Ascensão e Caos): mesma conquista do 1x1
 					if P[0].hp >= P[0].maxhp - 0.01 and not adm.get("god", false):
 						add_st("impecavel")
 			if not was_last and ffa_rank(P[0]) == ffa_times():
@@ -6017,7 +6017,7 @@ func check_end() -> void:
 					start_card_round()
 		return
 	if mode == "3x3":
-		# quem cai só volta no próximo round; eliminação e round somam pontos para a meta
+		# quem cai só volta no próxima rodada; eliminação e rodada somam pontos para a meta
 		match_t += DT
 		step_ffa(DT)
 		var need := pcfg("maximo_rounds", 12)
@@ -6075,7 +6075,7 @@ func check_end() -> void:
 			round_log.append(0)
 			somar_pontos_time(a0.team, pcfg("pontos_round", 200), "ROUND")
 			fechar_matchpoint(a0.team)
-			msg = "Round ganho!"
+			msg = "Rodada ganho!"
 			if a0.hp >= a0.maxhp - 0.01 and not adm.get("god", false):
 				mstats["impecavel"] = int(mstats.get("impecavel", 0)) + 1
 		elif a1.hp > 0.0:
@@ -6083,7 +6083,7 @@ func check_end() -> void:
 			round_log.append(1)
 			somar_pontos_time(a1.team, pcfg("pontos_round", 200), "ROUND")
 			fechar_matchpoint(a1.team)
-			msg = "Round perdido"
+			msg = "Rodada perdido"
 		else:
 			msg = "Empate"
 		if pontos_vencedor != -1 or limite_de_rounds(score[0] + score[1], pcfg("maximo_rounds", 12)):
@@ -7351,7 +7351,7 @@ func _draw() -> void:
 		var dono = tx.get("dono_ref", null)
 		if dono != null:
 			if not is_instance_valid(dono) or not (dono in P):
-				continue   # dono de round/partida anterior: texto velho, fora
+				continue   # dono de rodada/partida anterior: texto velho, fora
 			if dono.hp > 0.0:
 				if dono.team != visao_time() and not seen_by(visao_time(), dono):
 					continue

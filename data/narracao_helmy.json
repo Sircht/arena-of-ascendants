@@ -67,7 +67,7 @@
  "eventos": {
   "abertura": [
    {
-    "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeiro round, tá?",
+    "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeira rodada, tá?",
     "arquivo": "voz_helmy_abertura_1.mp3",
     "duracao_s": 4.754
    },
@@ -84,7 +84,7 @@
   ],
   "comeco_round": [
    {
-    "texto": "Novo round. Respirem fundo e lutem bonito.",
+    "texto": "Nova rodada. Respirem fundo e lutem bonito.",
     "arquivo": "voz_helmy_comeco_round_1.mp3",
     "duracao_s": 3.631
    },
@@ -94,14 +94,14 @@
     "duracao_s": 3.239
    },
    {
-    "texto": "Round valendo. Sem piscar, arquibancada.",
+    "texto": "Rodada valendo. Sem piscar, arquibancada.",
     "arquivo": "voz_helmy_comeco_round_3.mp3",
     "duracao_s": 3.082
    }
   ],
   "primeira_eliminacao": [
    {
-    "texto": "Primeira queda do round. A arena acordou.",
+    "texto": "Primeira queda da rodada. A arena acordou.",
     "arquivo": "voz_helmy_primeira_eliminacao_1.mp3",
     "duracao_s": 3.396
    },
@@ -140,7 +140,7 @@
     "duracao_s": 3.004
    },
    {
-    "texto": "Levanta a cabeça, ascendente. O próximo round é seu.",
+    "texto": "Levanta a cabeça, ascendente. O próxima rodada é seu.",
     "arquivo": "voz_helmy_jogador_eliminado_2.mp3",
     "duracao_s": 3.553
    },
@@ -191,7 +191,7 @@
     "duracao_s": 2.691
    },
    {
-    "texto": "O relógio está gritando. Decidam o round.",
+    "texto": "O relógio está gritando. Decidam a rodada.",
     "arquivo": "voz_helmy_ultimos_10_2.mp3",
     "duracao_s": 3.082
    },
@@ -242,7 +242,7 @@
     "duracao_s": 2.926
    },
    {
-    "texto": "Quase caiu, mas voltou para o round.",
+    "texto": "Quase caiu, mas voltou para a rodada.",
     "arquivo": "voz_helmy_pocao_2.mp3",
     "duracao_s": 2.847
    },
@@ -293,19 +293,19 @@
     "duracao_s": 3.396
    },
    {
-    "texto": "A virada começa no próximo round.",
+    "texto": "A virada começa no próxima rodada.",
     "arquivo": "voz_helmy_time_atras_2.mp3",
     "duracao_s": 2.508
    },
    {
-    "texto": "Respirem. Um round bom muda tudo.",
+    "texto": "Respirem. Um rodada bom muda tudo.",
     "arquivo": "voz_helmy_time_atras_3.mp3",
     "duracao_s": 3.239
    }
   ],
   "matchpoint_jogador": [
    {
-    "texto": "Matchpoint. Um round separa vocês da vitória.",
+    "texto": "Matchpoint. Um rodada separa vocês da vitória.",
     "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
     "duracao_s": 3.631
    },
@@ -327,7 +327,7 @@
     "duracao_s": 3.788
    },
    {
-    "texto": "Eles estão a um round da vitória. Parem essa festa.",
+    "texto": "Eles estão a uma rodada da vitória. Parem essa festa.",
     "arquivo": "voz_helmy_matchpoint_rival_2.mp3",
     "duracao_s": 3.553
    },
