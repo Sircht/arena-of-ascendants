@@ -291,10 +291,12 @@ static func rodar(sim) -> Array:
 		falha.call("E precisa de dano e atordoa do knockup da parede no balance")
 	var aq: Dictionary = bal["atlas"]["skills"]["q"]
 	var ar: Dictionary = bal["atlas"]["skills"]["r"]
-	if str(aq.get("indicador", "")) != "em_volta":
-		falha.call("Q deveria projetar em volta do Atlas, não no cursor")
-	if float(aq.get("raio", 999.0)) > 180.0:
-		falha.call("Q com raio alto demais (%s)" % str(aq.get("raio")))
+	if str(aq.get("indicador", "")) != "area":
+		falha.call("Q deveria ser posicionável igual à ult (indicador de área)")
+	if float(aq.get("alcance", 0.0)) <= float(ar.get("alcance", 999.0)):
+		falha.call("Q com alcance de posicionamento menor ou igual ao da ult")
+	if float(aq.get("raio", 999.0)) != 120.0:
+		falha.call("Q fora do raio original de 120 (%s)" % str(aq.get("raio")))
 	if float(ar.get("raio", 999.0)) > 140.0 or float(ar.get("alcance", 999.0)) > 220.0:
 		falha.call("ult com alcance alto demais")
 	if ar.has("puxao") or ar.has("lentidao"):
