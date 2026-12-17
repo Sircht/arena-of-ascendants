@@ -1199,5 +1199,5 @@ func _ao_rolar_noticias(evento: InputEvent) -> void:
 		if dir != 0 and _noticias.size() > 3:
 			_inicio_noticias = posmod(_inicio_noticias + dir, _noticias.size())
 			_relogio_noticias = 0.0
-			_preencher_noticias()
+			_preencher_cartoes()
 			accept_event()
