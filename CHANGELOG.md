@@ -4,6 +4,13 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
+## 2026-12-17 (fog, Atlas, notícias e Dojo)
+
+- Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
+- Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.
+- Notícias do launcher com foto em todas, imagens diferentes, alternância automática, scroll manual de lado e notícia de bug fixa.
+- Dojo sem painel ADM no F1; configurações sem caixa vazia nem textos sobrepostos; WASD puro com o mouse só na mira; falas do Helmy com rodada no lugar de round.
+
 ## 2026-12-15 (Selo v2, Matchpoint e Atlas v7)
 
 - Selo Arcano v2, Matchpoint (ponto de partida decide a série, com bots e placar cientes) e modelo 3D v7 do Atlas entraram sobre a build-139, preservando as correções de sala das builds 137-139.
