@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.11-alpha",
+  "versao": "0.1.12-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Atlas: a esfera gira no próprio eixo, bem no centro do suporte.",
-    "Fim da órbita torta da esfera sobre o suporte do Atlas."
+    "Daiken: animações no corpo certo, com escala corrigida.",
+    "O eco agora se move como o Daiken — sem boneco torto na arena."
   ]
 }
