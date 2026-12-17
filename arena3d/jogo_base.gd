@@ -566,9 +566,9 @@ func _centro_celula(c: int, l: int) -> Vector2:
 # recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
 func _passo_fog() -> void:
 	# sem_fog_espectador_dojo: Dojo sem fog; espectador pos-morte com visao clara; partida normal intacta
-	var _modo = str(sim.get("mode")) + str(sim.get("modo")) + str(sim.get("mapa_id")) + str(mapa.get("id", "")) + str(mapa.get("nome", ""))
+	var _modo = str(sim.mode)
 	var _espectador = sim.P.size() > 0 and float(sim.P[0].get("hp", 1.0)) <= 0.0
-	if "dojo" in _modo.to_lower() or "treino" in _modo.to_lower() or _espectador:
+	if _modo == "treino" or _espectador:
 		for f in range(_fog_alvo.size()):
 			_fog_alvo[f] = 0.0
 			_fog_visto[f] = true
