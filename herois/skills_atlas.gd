@@ -93,16 +93,17 @@ static func basico(g, m) -> void:
 # Atlas, com dano e lentidão. Quem tenta fugir luta contra a gravidade dele.
 static func q_orbita(g, m) -> void:
 	var S: Dictionary = g.sk(m, "q")
+	var t: Vector2 = g.cur(m, float(S.get("alcance", 160.0)))  # centro no ponto posicionado, alcance honesto
 	m.cd["q"] = S.get("recarga", 9.0)
 	m.lock = 0.55
 	m.lmv = 0.35
 	g.set_sp(m, ["q1", "q2", "q3"], 0.55)
-	g.add_area({"o": m, "src": "q", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 120.0),
+	g.add_area({"o": m, "src": "q", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0),
 		"delay": S.get("atraso", 0.3), "dur": S.get("duracao", 1.6), "tick": S.get("tick", 0.4),
 		"dmg": S.get("dano", 30.0), "pull": S.get("puxao", 300.0), "slow": S.get("lentidao", 0.8),
 		"col": CEU, "fx": "zone", "snd": "blackhole"})
-	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 120.0), CIANO, 0.6, 5.0)
-	g.fx.ring(m.x, m.y + 14.0, S.get("raio", 120.0) * 0.6, CEU, 0.8, 4.0)
+	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 120.0), CIANO, 0.6, 5.0)
+	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 120.0) * 0.6, CEU, 0.8, 4.0)
 	g.sfx.play("blackhole", -2.0, 0.8)
 
 
