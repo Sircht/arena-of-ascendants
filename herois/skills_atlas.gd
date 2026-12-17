@@ -34,7 +34,7 @@ static func passo(g, m, dt: float) -> void:
 		var novas: int = mini(max_placas, int(m.atlas_parado_t / maxf(0.1, float(S.get("placas_tempo", 0.8)))))
 		if novas > m.atlas_placas:
 			m.atlas_placas = novas
-			g.fx.ring(t.x, t.y + 14.0, 34.0 + 8.0 * novas, COL, 0.35, 4.0)
+			g.fx.ring(m.x, m.y + 14.0, 34.0 + 8.0 * novas, COL, 0.35, 4.0)
 			g.fx.burst(m.x, m.y - 30.0, CIANO, 6, 90.0, 0.35, 2.5, -60.0)
 	else:
 		m.atlas_parado_t = 0.0
@@ -60,7 +60,7 @@ static func basico(g, m) -> void:
 	var r: float = S.get("raio_final", 110.0) if terceiro else S.get("raio", 78.0)
 	if terceiro:
 		# marretada: círculo em volta do Atlas, empurrão radial para fora
-		g.add_area({"o": m, "src": "b", "k": "c", "x": t.x, "y": t.y, "r": r,
+		g.add_area({"o": m, "src": "b", "k": "c", "x": m.x, "y": m.y, "r": r,
 			"delay": S.get("atraso_final", 0.34),
 			"dmg": S.get("dano_final", 150.0),
 			"kb": S.get("empurrao_final", 380.0),
@@ -76,8 +76,8 @@ static func basico(g, m) -> void:
 	g.sfx.play("brom_martelo_forte" if terceiro else "brom_martelo", 0.0, 0.75)
 	if terceiro:
 		# projeção da marretada: anel inteiro em volta, rachadura no chão
-		g.fx.ring(t.x, t.y + 14.0, r, CIANO, 0.45, 7.0)
-		g.fx.ring(t.x, t.y + 14.0, r * 0.55, COL, 0.4, 6.0)
+		g.fx.ring(m.x, m.y + 14.0, r, CIANO, 0.45, 7.0)
+		g.fx.ring(m.x, m.y + 14.0, r * 0.55, COL, 0.4, 6.0)
 		g.fx.burst(m.x, m.y + 10.0, COL, 18, 300.0, 0.5, 4.5, -420.0)
 		g.fx.add_shake(5.0)
 	else:
@@ -222,7 +222,7 @@ static func shift(g, m, a: float) -> void:
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
 	m.push_list = []
-	g.fx.ring(t.x, t.y + 14.0, 52.0, COL, 0.4, 5.0)
+	g.fx.ring(m.x, m.y + 14.0, 52.0, COL, 0.4, 5.0)
 	g.sfx.play("brom_avalanche", 0.0, 0.7)
 
 
@@ -358,8 +358,8 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 		foe.jump_len = atordoa_foe
 		g.dmg(foe, dano_foe, m, {"stun": atordoa_foe, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),
 			"ka": dir, "src": "s", "snd": "brom_terremoto"})
-	g.fx.ring(t.x, t.y + 14.0, raio, CIANO if emb > 0.66 else COL, 0.5, 7.0)
-	g.fx.ring(t.x, t.y + 14.0, raio * 0.55, COL, 0.4, 6.0)
+	g.fx.ring(m.x, m.y + 14.0, raio, CIANO if emb > 0.66 else COL, 0.5, 7.0)
+	g.fx.ring(m.x, m.y + 14.0, raio * 0.55, COL, 0.4, 6.0)
 	g.fx.burst(m.x, m.y + 10.0, COL, int(14 + 22 * emb), 260.0 + 260.0 * emb, 0.55, 4.5, -420.0)
 	if parede and rebocado != null:
 		# leitura do esmagamento na parede: anel ciano no rebocado e tremor maior
