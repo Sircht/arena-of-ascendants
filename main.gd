@@ -400,6 +400,8 @@ var adm_msg_t := 0.0
 var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := true
+var dojo_aba_aberta := false
+var dojo_cursor_livre := false
 var _dojo_cfg := {}
 var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
 var title_scroll := 0
@@ -1015,23 +1017,44 @@ func draw_dummy(m: Fighter) -> void:
 	world_begin()
 
 
+
+func dojo_botoes() -> Array:
+	var bs := []
+	var y := 52.0
+	for par in [["heroi", "Trocar heroi (H)"], ["boneco", "Boneco no mouse"], ["tirar", "Tirar boneco"], ["zerar", "Zerar dano"], ["andar", "Boneco andando: " + ("SIM" if tr_walk else "nao")], ["vida", "Vida infinita: " + ("SIM" if tr_god else "nao")], ["cd", "Sem CD: " + ("SIM" if tr_nocd else "nao")], ["reset", "Resetar skills"]]:
+		bs.append([par[0], par[1], Rect2(18, y, 284, 26)])
+		y += 30.0
+	return bs
+func dojo_acao(id: String) -> void:
+	match id:
+		"heroi": UIP.open(self)
+		"boneco": training_key(KEY_U)
+		"tirar": training_key(KEY_Y)
+		"zerar": training_key(KEY_X)
+		"andar": training_key(KEY_B)
+		"vida": training_key(KEY_N)
+		"cd": training_key(KEY_C)
+		"reset": training_key(KEY_0)
+	queue_redraw()
 func draw_training_hud() -> void:
 	var r := Rect2(12, 10, 300, 128)
 	draw_rect(r, Color(0.03, 0.035, 0.06, 0.82))
 	draw_rect(r, Color(0.94, 0.7, 0.29), false, 1.5)
 	UI.text(self, str(dojo_cfg().get("titulo", "DOJO")), Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var heroes := ""
-	for i in range(ORDER.size()):
-		heroes += "%d %s   " % [i + 2, BAL.get(ORDER[i], {}).get("heroi", ORDER[i])]
-	UI.text(self, heroes, Vector2(24, 48), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 280.0)
-	var lines := [
-		"H herói   U boneco no mouse   Y tirar   X zerar dano",
-		"B bonecos andando: %s" % ("SIM" if tr_walk else "não"),
-		"N vida infinita: %s      C sem recarga: %s" % ["SIM" if tr_god else "não", "SIM" if tr_nocd else "não"],
-		"0 resetar skills      ESC pausa      sair só pelo botão SAIR",
-	]
-	for i in range(lines.size()):
-		UI.text(self, lines[i], Vector2(24, 68 + i * 16), 10, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_LEFT, 290.0)
+	# aba controle clicavel do Dojo (scroll do mouse libera o cursor)
+	var aba := Rect2(10, 10, 190, 32)
+	draw_rect(aba, Color(0.05, 0.07, 0.11, 0.92))
+	draw_rect(aba, Color(0.94, 0.70, 0.29, 0.95), false, 1.5)
+	draw_string(font, aba.position + Vector2(12, 21), "CONTROLE " + ("v" if dojo_aba_aberta else ">"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.86, 0.62))
+	if dojo_aba_aberta:
+		draw_rect(Rect2(10, 44, 300, 248), Color(0.05, 0.07, 0.11, 0.92))
+		draw_rect(Rect2(10, 44, 300, 248), Color(0.94, 0.70, 0.29, 0.7), false, 1.5)
+		for b in dojo_botoes():
+			var br: Rect2 = b[2]
+			var hov := br.has_point(get_global_mouse_position())
+			draw_rect(br, Color(0.16, 0.20, 0.30, 0.95) if hov else Color(0.09, 0.12, 0.18, 0.95))
+			draw_rect(br, Color(0.94, 0.70, 0.29, 0.55), false, 1.0)
+			draw_string(font, br.position + Vector2(10, 18), str(b[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.93, 0.94, 0.98))
 	# resumo de todos os bonecos
 	var tot := 0.0
 	var dps := 0.0
@@ -4929,7 +4952,7 @@ static func mover_com_influencia_mouse(wasd: Vector2, para_mira: Vector2, influe
 
 # W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
 func play_controls_ok() -> bool:
-	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
+	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not dojo_cursor_livre and not card_open and adm_edit == ""
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
