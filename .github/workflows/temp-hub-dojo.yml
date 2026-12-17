@@ -101,8 +101,8 @@ jobs:
                   r=r[:m.end()]+linha+r[m.end():]
           if 'temp-*.yml' not in r:
               r=re.sub(r'(branches:\s*\[main\]\n)', r"\1    paths-ignore: ['.github/workflows/temp-*.yml']\n", r, count=1)
-          wr('.github/workflows/release-windows.yml', r)
-          os.remove('.github/workflows/temp-hub-dojo.yml')
+          pass
+          pass
           print('PATCH OK')
           PY
       - name: Commit do patch
