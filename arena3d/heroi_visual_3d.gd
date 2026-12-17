@@ -17,6 +17,8 @@ extends Node3D
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
+const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
+const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const MISTURA_GOLPE := 0.05      # golpe entra rápido: leitura de combate em primeiro lugar
 const PPM := 24.0                # pixels da simulação por metro (mesmo de jogo_base.gd)
@@ -55,6 +57,7 @@ var _aion_costas_t := 0.0        # 0 aura do Tecelão, 1 lanças do Ponteiro (tr
 var _aion_t := 0.0
 var _atlas_esfera: Node3D       # globo do Atlas: giro Y continuo do runtime
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
+var _atlas_escudos: Node3D      # escudos orbitais da passiva (1 a 3 placas), filho deste visual: fog esconde junto do corpo
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
@@ -139,6 +142,11 @@ func configurar(c: String, caminho := "") -> bool:
 	clipe = ""
 	estado = ""
 	_tocar("idle", _nome_clipe("idle"), true, 1.0, 0.0)
+	if cls == "atlas":
+		_atlas_escudos = AtlasOrbitais.new()
+		_atlas_escudos.name = "EscudosOrbitais"
+		_atlas_escudos.shield_scene = ESCUDO_ORBITAL
+		add_child(_atlas_escudos)
 	return true
 
 
@@ -179,6 +187,9 @@ func _limpar() -> void:
 	_aion_lancas_costas = null
 	_aion_costas_t = 0.0
 	_atlas_esfera = null
+	if _atlas_escudos != null:
+		_atlas_escudos.queue_free()
+	_atlas_escudos = null
 	_tecido_estado.clear()
 	_vel_ant = Vector2.ZERO
 	_yaw_ant = 0.0
@@ -545,6 +556,12 @@ func sincronizar(m, sim, dt: float) -> void:
 		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
+	# Escudos orbitais leem as placas da passiva: 1, 2 ou 3 escudos.
+	# Fog: este visual so sincroniza quando o corpo esta visivel
+	# (jogo_base seen_by), entao escudo some junto do Atlas, sem xray.
+	if cls == "atlas" and _atlas_escudos != null:
+		_atlas_escudos.definir_visivel_no_fog(true)
+		_atlas_escudos.set_charges(0 if m.hp <= 0.0 else mini(3, int(m.atlas_placas)))
 
 
 ## Pose de punho e dedos do Aion por forma e skill, por cima do clipe do
