@@ -4922,7 +4922,9 @@ func local_controls() -> Dictionary:
 			mx = v.x
 			my = v.y
 	# ALT + clique e a roda de pings não atacam
-	var pinging: bool = Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		PINGS.bloquear_clique = false
+	var pinging: bool = PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
 
@@ -4963,7 +4965,11 @@ var pad_axis_prev := {}   # gatilhos/analógicos: o evento repete enquanto segur
 func play_action(event: InputEvent) -> bool:
 	# ALT + clique: ping (segurar e arrastar abre a roda)
 	var mb := event as InputEventMouseButton
-	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and (mb.alt_pressed or PINGS.segurando.get("fonte", "") == "alt"):
+	if mb != null and mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed and not PINGS.segurando.is_empty():
+		PINGS.bloquear_clique = Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		PINGS.segurando.clear()
+		return true
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and (mb.alt_pressed or mb.ctrl_pressed or PINGS.segurando.get("fonte", "") == "alt"):
 		if mb.pressed:
 			PINGS.comecar_roda(self, "alt")
 		else:
@@ -5003,7 +5009,11 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 				PINGS.soltar_roda(self, "tecla")
 		"ping_perigo", "ping_caminho", "ping_sumiu", "ping_ajuda":
 			if down:
-				PINGS.pingar(self, id.trim_prefix("ping_"), m.ax, m.ay)
+				if not pad and id == "ping_perigo":
+					var ponto: Vector2 = PINGS.ponto_mouse(self)
+					PINGS.pingar(self, "alerta", ponto.x, ponto.y)
+				else:
+					PINGS.pingar(self, id.trim_prefix("ping_"), m.ax, m.ay)
 		"cancelar":
 			if not down or m.aim == "":
 				return false   # sem mira aberta o botão segue o caminho normal

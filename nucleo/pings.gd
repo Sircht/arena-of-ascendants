@@ -2,10 +2,10 @@ extends RefCounted
 # PINGS (avisos no mapa para o time, no estilo do LoL)
 #
 # Como usar na partida (teclas padrão, dá para trocar em Configurações > Teclas e controle):
-# - G ou ALT + clique: ping no lugar do mouse (em cima de um inimigo vira "ATACAR").
+# - G simples. ALT ou CTRL + clique: ping no lugar do mouse (em cima de um inimigo vira "ATACAR").
 # - Segure G (ou ALT + clique) e arraste: abre a roda -> cima A CAMINHO, direita AJUDA,
 #   baixo SUMIU, esquerda PERIGO. Soltar perto do centro cancela a roda e faz o ping normal.
-# - V: ping de PERIGO / RECUAR direto.
+# - V: alerta direto. Botão direito cancela a roda.
 # - Controle: D-pad ↑ ping, ← perigo, → a caminho, ↓ sumiu, Y ajuda (no ponto da mira).
 #
 # Rede: o convidado manda net.send_ping(); o anfitrião confere (rede/validacao.gd) e repassa
@@ -20,17 +20,32 @@ const RODA_RAIO := 64.0      # tamanho da roda (pixels da tela)
 const RODA_MIN := 20.0       # arrastar menos que isso = ping normal
 
 # tipo -> [texto, cor, ícone]
+const ICONES := {
+	"perigo": preload("res://icones/ping_perigo.svg"),
+	"caminho": preload("res://icones/ping_caminho.svg"),
+	"atacar": preload("res://icones/ping_atacar.svg"),
+	"recuar": preload("res://icones/ping_recuar.svg"),
+	"objetivo": preload("res://icones/ping_objetivo.svg"),
+	"ajuda": preload("res://icones/ping_ajuda.svg"),
+	"alvo": preload("res://icones/ping_sinal_simples.svg"),
+	"alerta": preload("res://icones/ping_alerta.svg"),
+}
 const TIPOS := {
+	"alerta": ["ALERTA", Color("#ffca55"), "!"],
+	"objetivo": ["OBJETIVO", Color("#80eaff"), "O"],
+	"recuar": ["RECUAR", Color("#ffa689"), "<"],
 	"alvo": ["OLHA AQUI", Color(1.0, 0.86, 0.35), "!"],
-	"atacar": ["ATACAR", Color(1.0, 0.36, 0.3), "X"],
-	"perigo": ["PERIGO! RECUAR", Color(1.0, 0.25, 0.22), "!"],
+	"atacar": ["ATACAR", Color("#ff907f"), "X"],
+	"perigo": ["PERIGO", Color("#ff8275"), "!"],
 	"caminho": ["A CAMINHO", Color(0.4, 0.72, 1.0), ">>"],
 	"sumiu": ["INIMIGO SUMIU", Color(1.0, 0.8, 0.2), "?"],
 	"ajuda": ["PRECISO DE AJUDA", Color(0.45, 1.0, 0.55), "+"],
 }
 # roda: direção -> tipo (ângulo da tela: 0 = direita, PI/2 = baixo)
-const RODA := [["ajuda", 0.0], ["sumiu", PI * 0.5], ["perigo", PI], ["caminho", -PI * 0.5]]
+const RODA := [["ajuda", 0.0], ["sumiu", PI * 0.5], ["perigo", PI], ["caminho", -PI * 0.5],
+	["atacar", -PI/4], ["objetivo", PI/4], ["recuar", 3*PI/4], ["alerta", -3*PI/4]]
 
+static var bloquear_clique := false
 static var segurando := {}    # roda aberta: {fonte, tela, mundo}
 static var _limite := {}      # limite local de spam (mesma regra do anfitrião)
 
@@ -61,7 +76,7 @@ static func criar(g, tipo: String, x: float, y: float, quem: String, meu: bool =
 	# o anfitrião grava os sons para mandar a todos: o do ping fica fora (o time inimigo não pode ouvir)
 	var rec = g.sfx.rec
 	g.sfx.rec = null
-	g.sfx.play({"perigo": "ping_perigo", "atacar": "ping_atacar", "ajuda": "ping_ajuda",
+	g.sfx.play({"alerta": "ping_perigo", "perigo": "ping_perigo", "atacar": "ping_atacar", "ajuda": "ping_ajuda",
 		"caminho": "ping_caminho", "sumiu": "ping_sumiu"}.get(tipo, "ping"))
 	g.sfx.rec = rec
 
@@ -77,11 +92,22 @@ static func tipo_no_ponto(g, x: float, y: float) -> String:
 
 
 # ---------------------------------------------------------------- roda (segurar G / ALT + clique)
+static func ponto_mouse(g) -> Vector2:
+	if g.render3d and g.mira3d.is_valid():
+		var ponto: Vector2 = g.mira3d.call()
+		if ponto.is_finite():
+			return ponto
+	return g.get_local_mouse_position()
+
+
 static func comecar_roda(g, fonte: String) -> void:
 	if g.P.is_empty():
 		return
-	segurando = {"fonte": fonte, "tela": g.get_global_mouse_position(), "mundo": Vector2(g.P[0].ax, g.P[0].ay)}
+	segurando = {"fonte": fonte, "tela": g.get_global_mouse_position(), "mundo": ponto_mouse(g)}
+	var gravacao = g.sfx.rec
+	g.sfx.rec = null
 	g.sfx.play("ping_roda", -8.0)
+	g.sfx.rec = gravacao
 
 
 static func roda_escolha(g) -> String:
@@ -106,7 +132,7 @@ static func soltar_roda(g, fonte: String) -> void:
 	var w: Vector2 = segurando["mundo"]
 	var t := roda_escolha(g)
 	if t == "":
-		t = tipo_no_ponto(g, w.x, w.y)
+		t = "alvo" if fonte == "tecla" else tipo_no_ponto(g, w.x, w.y)
 	segurando = {}
 	pingar(g, t, w.x, w.y)
 
@@ -144,7 +170,11 @@ static func desenhar(g) -> void:
 			g.draw_line(chao, c + Vector2(0, 10), Color(cor.r, cor.g, cor.b, 0.7 * a), 2.0)
 			g.draw_circle(c, 12.0, Color(0.04, 0.04, 0.07, 0.9 * a))
 			g.draw_arc(c, 12.0, 0.0, TAU, 24, Color(cor.r, cor.g, cor.b, a), 2.5)
-			UI.text(g, inf[2], Vector2(c.x - 12.0, c.y + 5.5), 15, Color(cor.r, cor.g, cor.b, a), HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
+			if ICONES.has(p["tipo"]):
+				var lado := Vector2.ONE * (16)
+				g.draw_texture_rect(ICONES[p["tipo"]], Rect2((c) - lado * 0.5, lado), false, Color(cor, a))
+			else:
+				UI.text(g, inf[2], Vector2(c.x - 12.0, c.y + 5.5), 15, Color(cor.r, cor.g, cor.b, a), HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
 			UI.text(g, inf[0], Vector2(c.x - 80.0, c.y - 17.0), 10, Color(1, 1, 1, a), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
 			if not p["meu"]:
 				UI.text(g, str(p["quem"]), Vector2(c.x - 80.0, c.y - 29.0), 8, Color(cor.r, cor.g, cor.b, a * 0.9), HORIZONTAL_ALIGNMENT_CENTER, 160.0, true)
@@ -157,8 +187,12 @@ static func desenhar(g) -> void:
 			var ang := d.angle()
 			var pts := PackedVector2Array([at + Vector2(16, 0).rotated(ang), at + Vector2(-6, -10).rotated(ang), at + Vector2(-6, 10).rotated(ang)])
 			g.draw_colored_polygon(pts, Color(cor.r, cor.g, cor.b, a))
-			g.draw_circle(at - Vector2(14, 0).rotated(ang), 9.0, Color(0.04, 0.04, 0.07, 0.9 * a))
-			UI.text(g, inf[2], at - Vector2(14, 0).rotated(ang) + Vector2(-10, 4.5), 11, Color(cor.r, cor.g, cor.b, a), HORIZONTAL_ALIGNMENT_CENTER, 20.0, true)
+			g.draw_circle(at - Vector2(14, 0).rotated(ang), 11.0, Color(0.04, 0.04, 0.07, 0.9 * a))
+			if ICONES.has(p["tipo"]):
+				var lado := Vector2.ONE * (16)
+				g.draw_texture_rect(ICONES[p["tipo"]], Rect2((at - Vector2(14, 0).rotated(ang)) - lado * 0.5, lado), false, Color(cor, a))
+			else:
+				UI.text(g, inf[2], at - Vector2(14, 0).rotated(ang) + Vector2(-10, 4.5), 11, Color(cor.r, cor.g, cor.b, a), HORIZONTAL_ALIGNMENT_CENTER, 20.0, true)
 	if not segurando.is_empty():
 		desenhar_roda(g)
 
@@ -179,7 +213,11 @@ static func desenhar_roda(g) -> void:
 		var pos: Vector2 = c + Vector2.from_angle(r[1]) * RODA_RAIO * 0.78
 		g.draw_circle(pos, 15.0 if on else 12.0, Color(cor.r * 0.3, cor.g * 0.3, cor.b * 0.3, 0.95) if on else Color(0.05, 0.05, 0.08, 0.9))
 		g.draw_arc(pos, 15.0 if on else 12.0, 0.0, TAU, 24, cor if on else Color(cor.r, cor.g, cor.b, 0.6), 2.0)
-		UI.text(g, inf[2], Vector2(pos.x - 12.0, pos.y + 5.5), 14 if on else 12, cor, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
+		if ICONES.has(r[0]):
+			var lado := Vector2.ONE * (20 if on else 16)
+			g.draw_texture_rect(ICONES[r[0]], Rect2((pos) - lado * 0.5, lado), false, cor)
+		else:
+			UI.text(g, inf[2], Vector2(pos.x - 12.0, pos.y + 5.5), 14 if on else 12, cor, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
 		if on:
 			UI.text(g, inf[0], Vector2(c.x - 90.0, c.y + RODA_RAIO + 28.0), 12, cor, HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
 	g.draw_line(c, c + d.limit_length(RODA_RAIO), Color(1, 1, 1, 0.6), 1.5)

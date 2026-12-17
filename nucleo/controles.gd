@@ -35,7 +35,7 @@ const ACOES := [
 	["forma", "Trocar de forma (Aion)", ["k", KEY_C], ["b", JOY_BUTTON_LEFT_STICK]],
 	["cancelar", "Cancelar mira", ["m", MOUSE_BUTTON_RIGHT], ["b", JOY_BUTTON_B]],
 	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_DPAD_UP]],
-	["ping_perigo", "Ping: perigo / recuar", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],
+	["ping_perigo", "Ping: alerta (teclado) / perigo (controle)", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],
 	["ping_caminho", "Ping: a caminho", [], ["b", JOY_BUTTON_DPAD_RIGHT]],
 	["ping_sumiu", "Ping: inimigo sumiu", [], ["b", JOY_BUTTON_DPAD_DOWN]],
 	["ping_ajuda", "Ping: preciso de ajuda", [], ["b", JOY_BUTTON_Y]],
