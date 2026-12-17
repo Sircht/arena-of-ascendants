@@ -19,7 +19,7 @@ jobs:
                   assert a in s, (path,a)
                   s=s.replace(a,b,1)
               p.write_text(s)
-          patch('main.gd',[('if visivel and los_mapa.is_valid():','if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos'),('pd < r*2.0','pd <= r')])
+          patch('main.gd',[('if visivel and los_mapa.is_valid():','if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos'),('pd < a["r"] * 2.0','pd <= a["r"]')])
           p=pathlib.Path('herois/skills_atlas.gd'); s=p.read_text()
           assert 'func q_orbita' in s
           s=s.replace('g.add_area(m, m.x, m.y,','g.add_area(m, t.x, t.y,',1)
