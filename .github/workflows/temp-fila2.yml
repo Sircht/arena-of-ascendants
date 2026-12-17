@@ -1,0 +1,99 @@
+name: Temp fila correcoes 2
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Corrigir regressoes e fila
+        run: |
+          python3 <<'PY'
+          import os, re
+          NL = chr(10); TAB = chr(9)
+          def read(p):
+              with open(p, encoding='utf-8') as f: return f.read()
+          def write(p, s):
+              with open(p, 'w', encoding='utf-8') as f: f.write(s)
+          def sub(p, old, new):
+              s = read(p)
+              if old not in s:
+                  print('SEM ANCORA', p, repr(old[:100])); return False
+              write(p, s.replace(old, new, 1)); print('OK', p, repr(old[:70])); return True
+          # FOG: retorno no Dojo/espectador + fade suave BAPBAP (sem circulo duro)
+          p = 'arena3d/jogo_base.gd'
+          sub(p, TAB + 'for f in range(_fog_alvo.size()):' + NL + TAB + TAB + '_fog_alvo[f] = 0.0' + NL + TAB + TAB + '_fog_visto[f] = true', TAB + 'for f in range(_fog_alvo.size()):' + NL + TAB + TAB + '_fog_alvo[f] = 0.0' + NL + TAB + TAB + '_fog_visto[f] = true' + NL + TAB + 'return  # sem fog no Dojo e espectador claro: nao recalcular por cima')
+          s = read(p)
+          s = s.replace('var visivel := false', 'var visivel := false' + NL + TAB + TAB + 'var dist_vis := 999.0', 1)
+          s = s.replace('visivel = true' + NL + TAB + TAB + TAB + 'break', 'visivel = true' + NL + TAB + TAB + TAB + 'dist_vis = minf(dist_vis, d)', 1)
+          s = s.replace('_fog_alvo[i] = 0.0', '_fog_alvo[i] = ALFA_EXPLORADO * forca_fog(dist_vis, raio, _vis_num("fade_m", 3.2))', 1)
+          write(p, s); print('OK fog fade')
+          # Chao rachado sem quadrado branco: sem depth prepass, descarta alfa baixo
+          p = 'assets/atlas/chao_rachado_atlas.gdshader'
+          if os.path.exists(p):
+              s = read(p)
+              s = s.replace('depth_draw_alpha_prepass', 'depth_draw_never')
+              if 'discard' not in s:
+                  s = s.replace('ALPHA = tex.a', 'if (tex.a < 0.03) { discard; }' + NL + TAB + 'ALPHA = tex.a', 1)
+              write(p, s); print('OK shader chao rachado')
+          # Q Atlas posicionavel igual ult, raio original no balance
+          p = 'herois/skills_atlas.gd'; s = read(p)
+          if 'g.cur(m, S.get("alcance"' not in s:
+              s = s.replace('g.set_sp(m, S)', 'g.set_sp(m, S)' + NL + TAB + 'var t: Vector2 = g.cur(m, S.get("alcance", 320.0))  # posicionavel igual a ult', 1)
+              i = s.index('func q_orbita'); j = s.index('func e_pilares', i)
+              bloco = s[i:j].replace('"x": m.x, "y": m.y', '"x": t.x, "y": t.y').replace('g.fx.ring(m.x, m.y', 'g.fx.ring(t.x, t.y').replace('em volta dele', 'na area marcada')
+              s = s[:i] + bloco + s[j:]
+              write(p, s); print('OK Q posicionavel')
+          s = read(p)
+          s2 = re.sub(r'(banner\("QUEDA DO FIRMAMENTO"[^,]*, [^,]*, )30(, )1\.6(, )300', r'\g<1>19\g<2>1.1\g<3>215', s)
+          if s2 != s: write(p, s2); print('OK anuncio ult menor')
+          # Configuracoes: nota vazia valida, painel pela aba, sem slider mouse WASD
+          p = 'interface/ui_pause.gd'; s = read(p)
+          if 'var nota' not in s and 'if nota' in s:
+              s = s.replace('if nota != "":', 'var nota: String = ""' + NL + TAB + 'if nota != "":', 1)
+          s = s.replace('static func painel_config() -> Rect2:' + NL + TAB + 'return CONFIG', 'static func painel_config() -> Rect2:' + NL + TAB + 'var n: int = (LINHAS.get(aba, []) as Array).size()' + NL + TAB + 'var altura: float = clampf(150.0 + float(n) * 46.0 + 110.0, 320.0, CONFIG.size.y)' + NL + TAB + 'return Rect2(CONFIG.position, Vector2(CONFIG.size.x, altura))')
+          linhas = [l for l in s.splitlines() if '"mouse_no_wasd"' not in l or 'DEFAULTS' in l or 'mouse_no_wasd": 0.0' in l]
+          write(p, NL.join(linhas) + NL); print('OK ui_pause')
+          # WASD puro: influencia do mouse sempre 0
+          p = 'main.gd'; s = read(p)
+          s2 = re.sub(r'var influencia[^\n]*mouse_no_wasd[^\n]*', 'var influencia: float = 0.0  # WASD puro, mouse so mira (Christopher)', s)
+          if s2 != s: write(p, s2); print('OK WASD puro')
+          else:
+              for n, l in enumerate(s.splitlines(), 1):
+                  if 'influencia' in l: print('INFLUENCIA', n, l.strip()[:180])
+          # Launcher: funcao de scroll manual das noticias (auto continua)
+          p = 'launcher/app/interface/principal.gd'; s = read(p)
+          if 'func _ao_rolar_noticias' not in s:
+              func = NL + 'func _ao_rolar_noticias(evento: InputEvent) -> void:' + NL + TAB + '# Scroll manual de lado; a alternancia automatica continua.' + NL + TAB + 'if evento is InputEventMouseButton and evento.pressed:' + NL + TAB + TAB + 'var dir := 0' + NL + TAB + TAB + 'if evento.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]: dir = 1' + NL + TAB + TAB + 'elif evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]: dir = -1' + NL + TAB + TAB + 'if dir != 0 and _noticias.size() > 3:' + NL + TAB + TAB + TAB + '_inicio_noticias = posmod(_inicio_noticias + dir, _noticias.size())' + NL + TAB + TAB + TAB + '_relogio_noticias = 0.0' + NL + TAB + TAB + TAB + '_preencher_noticias()' + NL + TAB + TAB + TAB + 'accept_event()' + NL
+              write(p, s.rstrip() + NL + func); print('OK scroll noticias')
+          # Ingles mantem round; concordancia de rodada nas falas
+          trocas = [('no primeira rodada','na primeira rodada'),('O próxima rodada é seu','A próxima rodada é sua'),('Um rodada bom','Uma rodada boa'),('1º rodada','1ª rodada'),('este rodada','esta rodada'),('esse rodada','essa rodada'),('deste rodada','desta rodada'),('neste rodada','nesta rodada'),('primeiro rodada','primeira rodada'),('segundo rodada','segunda rodada'),('terceiro rodada','terceira rodada'),('último rodada','última rodada'),('o rodada','a rodada'),('do rodada','da rodada'),('no rodada','na rodada'),('um rodada','uma rodada')]
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d != '.git']
+              for fn in sorted(files):
+                  if fn.endswith(('.gd', '.json')):
+                      path = os.path.join(root, fn)[2:]
+                      try: txt = read(path)
+                      except Exception: continue
+                      if fn == 'idioma_en.json':
+                          novo = txt.replace('Rodadas','Rounds').replace('Rodada','Round').replace('rodadas','rounds').replace('rodada','round')
+                          if novo != txt: write(path, novo); print('EN round restaurado', path)
+                          continue
+                      novo = txt
+                      for a, b in trocas: novo = novo.replace(a, b)
+                      if novo != txt: write(path, novo); print('CONCORDANCIA', path)
+                      if 'teste' in path and ('em_volta' in txt or ('atlas' in txt.lower() and '180' in txt)):
+                          for n, l in enumerate(txt.splitlines(), 1):
+                              if 'em_volta' in l or ('atlas' in l.lower() and '180' in l): print('TESTE_ATLAS', path, n, l.strip()[:200])
+          os.remove('.github/workflows/temp-fila2.yml')
+          print('PATCH2 OK')
+          PY
+      - name: Commit e push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Fog fade BAPBAP sem circulo, Dojo e espectador sem fog, chao rachado sem quadrado, Q posicionavel, WASD puro, scroll noticias, configuracoes sem sobreposicao"
+          git push
