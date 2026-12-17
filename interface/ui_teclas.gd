@@ -7,6 +7,8 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const CTRL := preload("res://nucleo/controles.gd")
+const SCROLL_CIMA := preload("res://assets/interface/binds/bind_scroll_cima.svg")
+const SCROLL_BAIXO := preload("res://assets/interface/binds/bind_scroll_baixo.svg")
 const GOLD := Color(0.94, 0.7, 0.29)
 const LINE := Color(0.42, 0.34, 0.25)
 const PANEL := Rect2(170, 30, 620, 540)
@@ -132,7 +134,15 @@ static func draw(g) -> void:
 		msg = "Aperte a nova tecla/botão para \"%s\"  ·  ESC cancela" % _nome(espera)
 	if msg != "":
 		UI.text(g, msg, Vector2(PANEL.position.x, fy), 12, Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
-	UI.text(g, "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + clique ping  ·  rodinha zoom", Vector2(PANEL.position.x, fy + 18), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+	# Acompanhar o fim da dica de zoom mesmo quando o idioma muda.
+	var fixas := "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + clique ping  ·  rodinha zoom"
+	UI.text(g, fixas, Vector2(PANEL.position.x, fy + 18), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
+	var largura := ThemeDB.fallback_font.get_string_size(UI.IDIOMA.t(fixas), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
+	var x_roda := PANEL.get_center().x + largura * 0.5 + 6.0
+	var icone := Rect2(x_roda, fy + 7.0, 12.0, 16.0)
+	g.draw_texture_rect(SCROLL_CIMA, icone, false)
+	icone.position.x += 14.0
+	g.draw_texture_rect(SCROLL_BAIXO, icone, false)
 	UI.text(g, "Controle: analógico esquerdo anda, direito mira  ·  nos menus o analógico mexe a setinha e A clica", Vector2(PANEL.position.x, fy + 31), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	for b in botoes():
 		UI.ornate_button(g, b[0], b[2], 14, b[0].has_point(mp), true, false)
