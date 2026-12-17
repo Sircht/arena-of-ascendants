@@ -4582,7 +4582,8 @@ func ult_cinematic(m: Fighter) -> void:
 	fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
 	fx.screen(Color(0.02, 0.02, 0.06), 0.45)
 	var c: Color = UI.CLS_COL[m.cls]
-	fx.banner(ULT_NAMES[m.cls], c.lightened(0.3), 44, 1.0, 140.0 if m == P[0] else 120.0)
+	if m.cls != "aion": # sem anuncio ult aion
+		fx.banner(ULT_NAMES[m.cls], c.lightened(0.3), 44, 1.0, 140.0 if m == P[0] else 120.0)
 
 
 func make_team_fighter(c: String, team: int, slot: int) -> Fighter:

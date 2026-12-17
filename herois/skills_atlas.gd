@@ -263,7 +263,7 @@ static func _corrida(g, m, dt: float) -> void:
 	elif not m.bot:
 		alvo = m.mira_f
 	var giro: float = deg_to_rad(lerpf(S.get("giro_inicial_graus", 150.0),
-		S.get("giro_final_graus", 45.0), _embalo(S, m))) * dt
+		(float(S.get("giro_inicial_graus", 150.0)) * float(S["giro_final_porcentagem"]) / 100.0 if S.has("giro_final_porcentagem") else float(S.get("giro_final_graus", 80.0))), _embalo(S, m))) * dt
 	var na: float = atan2(m.dvy, m.dvx) + clampf(g.adiff(alvo, atan2(m.dvy, m.dvx)), -giro, giro)
 	m.dvx = cos(na) * sp
 	m.dvy = sin(na) * sp
