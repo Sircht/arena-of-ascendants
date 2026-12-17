@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>Telemetria Arena of Ascendants</title>
+<style>body{font-family:system-ui;background:#101827;color:#f5f4ef;margin:32px}section{background:#1b2740;border:1px solid #d4af37;border-radius:14px;padding:18px;margin:14px 0}h1{color:#d4af37}textarea{width:100%;min-height:120px}li{margin:6px 0}</style>
+<h1>Telemetria Arena of Ascendants</h1>
+<p>Leitura agregada da view telemetria_resumo. Cole o JSON exportado pelo dono do projeto. Sem dado pessoal e sem segredo.</p>
+<textarea id="entrada" placeholder='[{"evento":"heroi_escolhido","heroi":"lyra","total":10}]'></textarea>
+<button onclick="ler()">Ordenar heróis</button>
+<section><h2>Heróis mais escolhidos</h2><ol id="herois"></ol></section>
+<section><h2>Vitória, derrota, performance e erro</h2><pre id="resumo"></pre></section>
+<script>
+function ler(){let dados=[];try{dados=JSON.parse(document.getElementById('entrada').value||'[]')}catch(e){alert('JSON inválido');return}
+const porHeroi={};for(const d of dados){if(d.evento==='heroi_escolhido'&&d.heroi)porHeroi[d.heroi]=(porHeroi[d.heroi]||0)+Number(d.total||0)}
+document.getElementById('herois').innerHTML=Object.entries(porHeroi).sort((a,b)=>b[1]-a[1]).map(([h,t])=>'<li>'+h+': '+t+'</li>').join('')||'<li>Sem dado ainda</li>';
+document.getElementById('resumo').textContent=JSON.stringify(dados.filter(d=>d.evento!=='heroi_escolhido'),null,2)}
+</script>

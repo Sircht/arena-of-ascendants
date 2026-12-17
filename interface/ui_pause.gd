@@ -18,14 +18,14 @@ const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], 
 const LINHAS := {
 	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
 	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
-	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar desempenho", "liga"]],
+	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar dados anônimos", "liga"]],
 	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
 	"conta": [["conta_nome", "Nome", "texto"], ["conta_email", "E-mail vinculado", "texto"], ["sair_conta", "Sair da conta", "botao"]],
 }
 static var aba := "controles"
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
-const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": true, "som_hover": true}
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true}
 
 
 # ---------------------------------------------------------------- configurações
@@ -278,7 +278,7 @@ static func press(g, id: String) -> void:
 			g.settings[id] = not g.settings.get(id, true)
 			save_settings(g)
 		"compartilhar":
-			g.settings[id] = not g.settings.get(id, true)
+			g.settings[id] = not g.settings.get(id, false)
 			g.TEL.set_enabled(g, g.settings[id])
 			save_settings(g)
 		"zoom":
@@ -420,7 +420,9 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 			"tela_cheia", "numeros_dano", "mostrar_fps":
 				on = g.settings.get(b[1], false)
 				label = "LIGADO" if on else "DESLIGADO"
-			"compartilhar", "som_hover":
+			"compartilhar":
+				on = g.settings.get(b[1], false)
+			"som_hover":
 				on = g.settings.get(b[1], true)
 				label = "LIGADO" if on else "DESLIGADO"
 			"qualidade":

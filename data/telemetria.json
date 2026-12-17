@@ -1,0 +1,8 @@
+{
+  "opt_in_padrao": false,
+  "texto_configuracao": "Enviar dados anônimos de uso para melhorar o jogo",
+  "explicacao": "Herói escolhido, resultado, mapa, modo, duração, FPS e erros. Sem nome, e-mail, conta ou conversa.",
+  "limite_fila_offline": 200,
+  "lote_envio": 50,
+  "intervalo_envio_segundos": 120
+}

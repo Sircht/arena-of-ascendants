@@ -196,3 +196,24 @@ grant select on public.ranking_publico to anon, authenticated;
 -- Honesto: ranking e progresso escritos direto pelo cliente autenticado
 -- ainda não são anti-cheat. Validação competitiva pede backend ou
 -- Edge Function calculando o resultado no servidor.
+
+-- Telemetria geral opt-in: só agregados anônimos, sem conta, nome, e-mail ou conversa.
+-- Cliente só insere; leitura do resumo fica com o dono do projeto, fora do cliente.
+create table if not exists public.telemetria_eventos (
+  id bigint generated always as identity primary key,
+  criado_em timestamptz not null default now(),
+  evento text not null check (evento in ('heroi_escolhido','partida_fim','rodada_fim','tela_erro','crash','sessao_inicio')),
+  versao text not null,
+  heroi text, resultado text, mapa text, modo text, tela text, erro_codigo text,
+  rodadas int, duracao_segundos int, fps_medio numeric, fps_minimo numeric
+);
+alter table public.telemetria_eventos enable row level security;
+drop policy if exists "telemetria inserir anonimo" on public.telemetria_eventos;
+create policy "telemetria inserir anonimo" on public.telemetria_eventos
+  for insert to anon, authenticated with check (true);
+create or replace view public.telemetria_resumo as
+  select date_trunc('day', criado_em) dia, versao, evento, heroi, resultado, mapa, modo,
+    count(*) total, avg(duracao_segundos) duracao_media,
+    avg(fps_medio) fps_medio, min(fps_minimo) fps_minimo
+  from public.telemetria_eventos group by 1,2,3,4,5,6,7;
+revoke all on public.telemetria_resumo from public, anon, authenticated;
