@@ -64,8 +64,8 @@ jobs:
                 "\t\tdraw_string(font, Vector2(550, 334), \"CANCELAR\", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)\n")
           wr(M, s[:m.end()]+draw+s[m.end():])
           # Enter nao aciona nada no hub/menu/cidade
-          sub(H, r'[^\n]*KEY_ENTER[^\n]*\n[^\n]*go_select[^\n]*\n', '', 'enter hub jogar')
-          sub0('interface/ui_pause.gd', r'[^\n]*KEY_ENTER[^\n]*\n[^\n]*(?:close|pause_open)[^\n]*\n', '', 'enter pausa')
+          sub(H, r'[^\n]*KEY_ENTER[^\n]*\n[^\n].*?go_select[^\n]*\n', '', 'enter hub jogar', re.S)
+          sub0('interface/ui_pause.gd', r'[^\n]*KEY_ENTER[^\n]*\n[^\n].*?close[^\n]*\n', '', 'enter pausa', re.S)
           sub0('interface/ui_city.gd', r'[^\n]*KEY_ENTER[^\n]*\n[^\n]*open_chat[^\n]*\n', '', 'enter cidade')
           sub0(M, r'[^\n]*KEY_ENTER[^\n]*hub_tab[^\n]*\n[^\n]*open_chat[^\n]*\n', '', 'enter hub cidade main')
           # Dojo: teclado so H; botoes do menu chamam a acao interna
