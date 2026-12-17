@@ -1012,7 +1012,7 @@
     "duracao": 1.6,
     "tick": 0.4,
     "dano": 30.0,
-    "raio": 120.0,
+    "raio": 180,
     "puxao": 300.0,
     "lentidao": 0.8
    },
