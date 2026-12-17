@@ -14,6 +14,7 @@ var problemas: Array = []
 
 func _init() -> void:
 	testar_config()
+	testar_cena_principal()
 	testar_versoes()
 	testar_changelog()
 	testar_icones()
@@ -53,6 +54,18 @@ func testar_config() -> void:
 		checar(img == "" or img.begins_with("http") or ResourceLoader.exists(img), "notícia com imagem que não existe: " + img)
 	var m := Config.misturar({"a": {"b": 1, "c": 2}, "x": [1]}, {"a": {"b": 5}, "x": [9]})
 	checar(m["a"]["b"] == 5 and m["a"]["c"] == 2 and m["x"] == [9], "misturar() do launcher.json extra está errado")
+
+
+# A cena principal precisa carregar com seu script válido: um erro de parse
+# deixa a janela vazia antes mesmo de montar a tela ou acessar a rede.
+func testar_cena_principal() -> void:
+	var cena := load("res://interface/principal.tscn") as PackedScene
+	checar(cena != null, "cena principal do launcher não carrega")
+	if cena == null:
+		return
+	var tela := cena.instantiate()
+	checar(tela.has_method("_ready") and tela.has_method("_preencher_cartoes") and tela.has_method("_ao_rolar_noticias"), "script da cena principal do launcher inválido")
+	tela.free()
 
 
 func testar_versoes() -> void:
