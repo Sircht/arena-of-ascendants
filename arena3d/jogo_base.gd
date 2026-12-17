@@ -994,7 +994,6 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 
 
 # muralhas de gelo do Thalion viram blocos 3D
-_sincronizar_hologramas_aion(dt)
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
 	while gelo_pool.size() < paredes.size():
@@ -1069,7 +1068,7 @@ func _process(dt: float) -> void:
 		sim.transform = Transform2D.IDENTITY
 		for corpo in corpos:
 			corpo.visible = false
-		for holo in hologramas_aion.values():
+		for holo in hologramas_aion:
 			holo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
@@ -1085,6 +1084,7 @@ func _process(dt: float) -> void:
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
 	_sincronizar_gelo()
+	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
 	if juice != null:
 		var pes: Array = []
