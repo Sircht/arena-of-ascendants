@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.10-alpha",
+  "versao": "0.1.11-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Dojo: skills liberadas de verdade no treino, com ult sempre cheia.",
-    "ESC no Dojo abre o menu com a aba Dojo para trocar de herói e sair."
+    "Atlas: a esfera gira no próprio eixo, bem no centro do suporte.",
+    "Fim da órbita torta da esfera sobre o suporte do Atlas."
   ]
 }
