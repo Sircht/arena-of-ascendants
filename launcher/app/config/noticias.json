@@ -1,45 +1,59 @@
 {
-	"_ajuda": "Notícias do launcher. O launcher baixa este arquivo direto da main no GitHub, então editar aqui e fazer merge já muda o que os jogadores veem (sem build nova). imagem: res://arte/... (vem no launcher) ou um link https para .png/.jpg. link: abre no navegador ao clicar (pode ficar vazio). acao: 'painel:notas' abre as notas de patch. Inglês: titulo_en, texto_en e etiqueta_en (sem eles, mostra o português).",
-	"noticias": [
-		{
-			"titulo": "Ouro, Loja e Coleção chegaram",
-			"texto": "Ganhe ouro em cada partida do Caos e da Ascensão e gaste na Loja com rotação diária e semanal. Equipe títulos e retratos na Coleção.",
-			"imagem": "res://arte/noticia_ouro_loja_colecao.jpg",
-			"etiqueta": "Novidade",
-			"acao": "painel:notas",
-			"titulo_en": "Gold, Shop and Collection are here",
-			"texto_en": "Earn gold in every Chaos and Ascension match and spend it in the Shop with daily and weekly rotations. Equip titles and portraits in the Collection.",
-			"etiqueta_en": "New"
-		},
-		{
-			"titulo": "Ascensão 3D com conquistas",
-			"texto": "Partidas e vitórias da Ascensão agora contam para títulos novos: Ascendido, Coroa de Pedraluz e Peregrino da Ascensão.",
-			"imagem": "res://arte/noticia_ascensao_conquistas.jpg",
-			"etiqueta": "Modo de jogo",
-			"acao": "painel:notas",
-			"titulo_en": "3D Ascension with achievements",
-			"texto_en": "Ascension matches and wins now count toward new titles: Ascended, Crown of Pedraluz and Ascension Pilgrim.",
-			"etiqueta_en": "Game mode"
-		},
-		{
-			"titulo": "Jogue em rede com os amigos",
-			"texto": "Na LAN ou pelo Radmin VPN: um jogador hospeda a sala e os amigos entram pela lista de salas. Todos precisam da mesma build, e o launcher cuida disso.",
-			"imagem": "res://arte/noticia_rede_amigos.jpg",
-			"etiqueta": "Guia",
-			"link": "https://github.com/Sircht/arena-of-ascendants/blob/main/docs/JOGAR_EM_REDE.md",
-			"titulo_en": "Play online with friends",
-			"texto_en": "On LAN or through Radmin VPN: one player hosts the room and friends join from the room list. Everyone needs the same build, and the launcher takes care of that.",
-			"etiqueta_en": "Guide"
-		},
-		{
-			"titulo": "Achou um bug?",
-			"texto": "Conte o que aconteceu e como repetir. Print ou vídeo ajudam muito.",
-			"imagem": "res://arte/noticia_bug_mascote.jpg",
-			"etiqueta": "Comunidade",
-			"link": "https://github.com/Sircht/arena-of-ascendants/issues/new",
-			"titulo_en": "Found a bug?",
-			"texto_en": "Tell us what happened and how to repeat it. A screenshot or video helps a lot.",
-			"etiqueta_en": "Community"
-		}
-	]
+  "_ajuda": "Notícias do launcher. O launcher baixa este arquivo direto da main no GitHub, então editar aqui e fazer merge já muda o que os jogadores veem (sem build nova). imagem: res://arte/... (vem no launcher) ou um link https para .png/.jpg. link: abre no navegador ao clicar (pode ficar vazio). acao: 'painel:notas' abre as notas de patch. Inglês: titulo_en, texto_en e etiqueta_en (sem eles, mostra o português).",
+  "noticias": [
+    {
+      "tag": "NOVO",
+      "titulo": "Atlas, Dojo e Helmy",
+      "resumo": "Parede do Atlas com chao rachado, puxoes parando na borda, Dojo sem fog e sem CD, espectador com visao clara e Helmy so nos eventos principais.",
+      "data": "17/12/2026",
+      "cor": "#f0b34a"
+    },
+    {
+      "tag": "ATUALIZACAO",
+      "titulo": "Efeitos e sons de volta",
+      "resumo": "Efeitos antigos restaurados (Aion, buff 3D, meteoro e bau), ruidos de fundo baixos e traducao EN ampliada.",
+      "data": "17/12/2026",
+      "cor": "#62b6e8"
+    },
+    {
+      "titulo": "Ouro, Loja e Coleção chegaram",
+      "texto": "Ganhe ouro em cada partida do Caos e da Ascensão e gaste na Loja com rotação diária e semanal. Equipe títulos e retratos na Coleção.",
+      "imagem": "res://arte/noticia_ouro_loja_colecao.jpg",
+      "etiqueta": "Novidade",
+      "acao": "painel:notas",
+      "titulo_en": "Gold, Shop and Collection are here",
+      "texto_en": "Earn gold in every Chaos and Ascension match and spend it in the Shop with daily and weekly rotations. Equip titles and portraits in the Collection.",
+      "etiqueta_en": "New"
+    },
+    {
+      "titulo": "Ascensão 3D com conquistas",
+      "texto": "Partidas e vitórias da Ascensão agora contam para títulos novos: Ascendido, Coroa de Pedraluz e Peregrino da Ascensão.",
+      "imagem": "res://arte/noticia_ascensao_conquistas.jpg",
+      "etiqueta": "Modo de jogo",
+      "acao": "painel:notas",
+      "titulo_en": "3D Ascension with achievements",
+      "texto_en": "Ascension matches and wins now count toward new titles: Ascended, Crown of Pedraluz and Ascension Pilgrim.",
+      "etiqueta_en": "Game mode"
+    },
+    {
+      "titulo": "Jogue em rede com os amigos",
+      "texto": "Na LAN ou pelo Radmin VPN: um jogador hospeda a sala e os amigos entram pela lista de salas. Todos precisam da mesma build, e o launcher cuida disso.",
+      "imagem": "res://arte/noticia_rede_amigos.jpg",
+      "etiqueta": "Guia",
+      "link": "https://github.com/Sircht/arena-of-ascendants/blob/main/docs/JOGAR_EM_REDE.md",
+      "titulo_en": "Play online with friends",
+      "texto_en": "On LAN or through Radmin VPN: one player hosts the room and friends join from the room list. Everyone needs the same build, and the launcher takes care of that.",
+      "etiqueta_en": "Guide"
+    },
+    {
+      "titulo": "Achou um bug?",
+      "texto": "Conte o que aconteceu e como repetir. Print ou vídeo ajudam muito.",
+      "imagem": "res://arte/noticia_bug_mascote.jpg",
+      "etiqueta": "Comunidade",
+      "link": "https://github.com/Sircht/arena-of-ascendants/issues/new",
+      "titulo_en": "Found a bug?",
+      "texto_en": "Tell us what happened and how to repeat it. A screenshot or video helps a lot.",
+      "etiqueta_en": "Community"
+    }
+  ]
 }
