@@ -4,7 +4,7 @@ Registro das mudanças relevantes do Arena of Ascendants, do mais recente
 para o mais antigo. Builds de Windows são publicadas como releases
 (`build-N`) a cada merge na `main`.
 
-## 2026-12-17 (fog, Atlas, notícias e Dojo)
+## 2026-12-17 — 0.1.1-alpha (pacote arte e correções) - Novidades: notícias com arte do Helmy, símbolos SVG e Ponteiro do Aion, splash e retrato do Daiken. Arte e interface: ícones da roda de pings e dica de zoom com rolagem para cima e para baixo. Correções: Dojo sem fog não esconde inimigos; Q do Atlas cai no ponto marcado, alcance menor e puxão só dentro da área; launcher sem tela cinza, com prova de render no CI. ## 2026-12-17 (fog, Atlas, notícias e Dojo)
 
 - Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
 - Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.
