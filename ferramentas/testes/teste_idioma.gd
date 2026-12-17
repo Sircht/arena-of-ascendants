@@ -39,6 +39,13 @@ static func rodar(sim) -> Array:
 		"15 m · área de 5 m": "15 m · area of 5 m",
 		"FÚRIA 50%": "FURY 50%",
 		"Kaz": "Kaz",   # nome de jogador fica igual
+		"AMIGOS": "FRIENDS",
+		"Adicionar pelo nome": "Add by name",
+		"RESETAR SKILLS (0)": "RESET SKILLS (0)",
+		"SKILLS RESETADAS": "SKILLS RESET",
+		"Selo da Estase Áurea": "Golden Stasis Seal",
+		"Narração": "Narration",
+		"Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeiro round, tá?": "Welcome to Arena of Ascendants! Try not to fall in the very first round, okay?",
 	}
 	for pt in casos:
 		var en := IDIOMA.t(pt)
@@ -101,6 +108,15 @@ static func _sem_traducao(sim) -> Array:
 	for p in _json("res://data/lore.json").get("paginas", []):
 		textos.append(p.get("titulo", ""))
 		textos.append_array(p.get("linhas", []))
+	# amigos, Dojo, cartas novas e narração do Helmy (arquivos podem ainda não estar na main)
+	for arq in ["res://data/textos_amigos.json", "res://data/dojo.json", "res://data/textos_patch_notes.json"]:
+		var dd := _json(arq)
+		_coletar_textos(dd.get("pt", dd), textos)
+	var novas := _json("res://data/cartas_novas.json")
+	for c in novas.get("cartas", []):
+		textos.append_array([c.get("nome", ""), c.get("descricao", ""), c.get("lore", ""), c.get("condicao", "")])
+	for arq in ["res://data/falas_helmy_60.json", "res://data/narracao_helmy.json"]:
+		_coletar_textos(_json(arq), textos, "texto")
 	if sim != null:
 		for h in sim.ORDER:
 			var d: Dictionary = sim.BAL.get(h, {})
@@ -113,6 +129,24 @@ static func _sem_traducao(sim) -> Array:
 		if s != "" and not IDIOMA.tem_traducao(s) and not s in faltam:
 			faltam.append(s)
 	return faltam
+
+
+static func _coletar_textos(x, textos: Array, so_chave := "") -> void:
+	if x is Dictionary:
+		for k in x:
+			if str(k).begins_with("_"):
+				continue
+			if so_chave != "" and x[k] is String:
+				if str(k) == so_chave:
+					textos.append(x[k])
+			else:
+				_coletar_textos(x[k], textos, so_chave)
+	elif x is Array:
+		for v in x:
+			_coletar_textos(v, textos, so_chave)
+	elif x is String and so_chave == "":
+		if not x.begins_with("res://") and " " in x:
+			textos.append(x)
 
 
 static func _json(path: String) -> Dictionary:
@@ -134,13 +168,8 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.pause_page = "config"
 	sim.UIPA.load_settings(sim)
 	for lang in ["pt", "en", "pt"]:
-		sim.UIPA.press(sim, "aba_jogo")
-		var botao = null
-		for b in sim.UIPA.buttons(sim):
-			if b[1] == lang:
-				botao = b
+		var botao = sim.UIPA.buttons(sim)[0 if lang == "pt" else 1]
 		sim.UIPA.click(sim, botao[0].get_center())
-		sim.UIPA.press(sim, "aba_som")
 		if IDIOMA.atual != lang or TranslationServer.get_locale() != lang:
 			falha.call("seletor não aplicou " + lang)
 		for pct in [0, 50, 100]:
@@ -172,7 +201,6 @@ static func _testar_config(sim, falha: Callable) -> void:
 				if sim.settings[chave] != pct / 100.0:
 					falha.call("volume não persistiu em " + chave)
 	# A música silenciada não altera o ganho geral nem os avisos de interface.
-	sim.UIPA.press(sim, "aba_som")
 	sim.UIPA.click(sim, sim.UIPA.trilho("musica").position)
 	sim.UIPA.soltar(sim)
 	sim.accounts = sim.ACC.new(caminho)
@@ -185,7 +213,6 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.accounts = conta
 	sim.settings = config
 	sim.pause_page = pagina
-	sim.UIPA.aba = "controles"
 	sim.CTRL.aplicar(config)
 	sim.UIPA.apply(sim)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))

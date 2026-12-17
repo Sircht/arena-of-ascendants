@@ -1,0 +1,15 @@
+{
+  "_LEIA": "Textos do patch notes do Discord em portugues e ingles. %s e trocado pelo jogo (build).",
+  "pt": {
+    "titulo": "Nova atualização: %s",
+    "instalador": "Instalador oficial",
+    "ver_release": "Ver release %s",
+    "rodape": "Arena of Ascendants • Arena of Ascendants (Windows) %s"
+  },
+  "en": {
+    "titulo": "New update: %s",
+    "instalador": "Official installer",
+    "ver_release": "View release %s",
+    "rodape": "Arena of Ascendants • Arena of Ascendants (Windows) %s"
+  }
+}
