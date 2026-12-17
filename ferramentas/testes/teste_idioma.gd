@@ -46,7 +46,26 @@ static func rodar(sim) -> Array:
 		"Selo da Estase Áurea": "Golden Stasis Seal",
 		"Narração": "Narration",
 		"Bem-vindos à Arena of Ascendants! Tentem não cair logo na primeira rodada, tá?": "Welcome to Arena of Ascendants! Try not to fall in the very first round, okay?",
+		"Nova rodada. Respirem fundo e lutem bonito.": "New round. Breathe deep and fight beautifully.",
+		"Rodada valendo. Sem piscar, arquibancada.": "Round is live. No blinking, crowd.",
+		"Primeira queda da rodada. A arena acordou.": "First fall of the round. The arena woke up.",
+		"Levanta a cabeça, ascendente. A próxima rodada é sua.": "Raise your head, ascendant. The next round is yours.",
+		"O relógio está gritando. Decidam a rodada.": "The clock is screaming. Decide the round.",
+		"Quase caiu, mas voltou para a rodada.": "Almost fell, but came back for the round.",
+		"A virada começa na próxima rodada.": "The comeback starts next round.",
+		"Matchpoint. Uma rodada separa vocês da vitória.": "Matchpoint. One round separates you from victory.",
+		"Eles estão a uma rodada da vitória. Parem essa festa.": "They are one round from victory. Stop that party.",
+		"Respirem. Uma rodada boa muda tudo.": "Breathe. One good round changes everything.",
 	}
+	# Falas reais do Helmy: a migração de "round" para "rodada" precisa manter
+	# a chave em português idêntica à narração e a tradução exata em inglês.
+	var eventos: Dictionary = _json("res://data/narracao_helmy.json").get("eventos", {})
+	for evento in eventos:
+		for fala in eventos[evento]:
+			var texto: String = str(fala.get("texto", ""))
+			if "rodada" in texto.to_lower() or "round" in texto.to_lower():
+				if not casos.has(texto):
+					falha.call("fala de rodada sem caso de tradução: " + texto)
 	for pt in casos:
 		var en := IDIOMA.t(pt)
 		if en != casos[pt]:

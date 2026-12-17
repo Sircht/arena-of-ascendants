@@ -293,7 +293,7 @@
     "duracao_s": 3.396
    },
    {
-    "texto": "A virada começa no próxima rodada.",
+    "texto": "A virada começa na próxima rodada.",
     "arquivo": "voz_helmy_time_atras_2.mp3",
     "duracao_s": 2.508
    },
@@ -305,7 +305,7 @@
   ],
   "matchpoint_jogador": [
    {
-    "texto": "Matchpoint. Um rodada separa vocês da vitória.",
+    "texto": "Matchpoint. Uma rodada separa vocês da vitória.",
     "arquivo": "voz_helmy_matchpoint_jogador_1.mp3",
     "duracao_s": 3.631
    },
