@@ -36,9 +36,9 @@ const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos An�
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
-const CELULA_FOG := 1.5              # tamanho da célula do fog (m)
-const ALFA_NUNCA := 0.72             # fog: lugar nunca visto (força 1,0 no shader)
-const ALFA_EXPLORADO := 0.4         # fog: já visto, fora da visão agora
+const CELULA_FOG := 0.75             # tamanho da célula do fog (m): menor, corte mais preciso
+const ALFA_NUNCA := 0.88             # fog: lugar nunca visto (força 1,0 no shader)
+const ALFA_EXPLORADO := 0.62         # fog: já visto, fora da visão agora
 
 static var _vis_cfg := {}   # data/visao.json (fog e linha de visão)
 static func _vis_num(chave: String, reserva: float) -> float:
@@ -71,6 +71,8 @@ var _raio_visao := -1.0
 var inclinacao_override := -1.0      # só para print comparativo de ângulos
 var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
+var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
+var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var gelo_pool: Array = []
 var _tex := {}
 # heróis 3D (GLB animado no lugar do sprite). Desliga com "-- --sprites" na linha de comando.
@@ -992,6 +994,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 
 
 # muralhas de gelo do Thalion viram blocos 3D
+_sincronizar_hologramas_aion(dt)
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
 	while gelo_pool.size() < paredes.size():
@@ -1066,6 +1069,8 @@ func _process(dt: float) -> void:
 		sim.transform = Transform2D.IDENTITY
 		for corpo in corpos:
 			corpo.visible = false
+		for holo in hologramas_aion.values():
+			holo.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
 		return
@@ -1130,3 +1135,68 @@ func _drenar_vfx_piloto() -> void:
 					juice.fumaca(pos, clampf(raio_m / 1.5, 0.6, 2.0))
 			"atlas":
 				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))
+
+# o Aion de verdade (moita e névoa escondem o clone junto, sem revelar destino).
+func _sincronizar_hologramas_aion(dt: float) -> void:
+	while hologramas_aion.size() < sim.P.size():
+		hologramas_aion.append(_criar_holograma_aion())
+	for i in range(hologramas_aion.size()):
+		var holo: Node3D = hologramas_aion[i]
+		if i >= sim.P.size():
+			holo.visible = false
+			continue
+		var m = sim.P[i]
+		var mostrar: bool = herois_3d and m.cls == "aion" and m.aion_marcador_ativo > 0 \
+			and m.hp > 0.0 and (m.team == sim.visao_time() or sim.seen_by(sim.visao_time(), m))
+		holo.visible = mostrar
+		if not mostrar:
+			continue
+		var modelo = holo.get_node("Modelo3D")
+		if not modelo.configurar("aion"):
+			holo.visible = false
+			continue
+		if not modelo.holograma:
+			if _holo_cfg.is_empty() and FileAccess.file_exists("res://data/holograma_aion.json"):
+				var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/holograma_aion.json"))
+				_holo_cfg = d if d is Dictionary else {}
+			modelo.virar_holograma(_holo_cfg)
+		var destino := _mundo(m.aion_marcador_x, m.aion_marcador_y)
+		var velocidade_px := 0.0
+		if holo.has_meta("pos_ant") and dt > 0.0:
+			velocidade_px = (destino - (holo.get_meta("pos_ant") as Vector3)).length() * PPM / dt
+			if velocidade_px > 900.0:
+				velocidade_px = 0.0   # teleporte do Shift ou round novo: não é corrida
+		holo.set_meta("pos_ant", destino)
+		holo.position = destino
+		holo.scale = Vector3.ONE * escala_heroi()
+		modelo.sincronizar_holograma(int(m.aion_marcador_forma), int(m.aion_marcador_atacando),
+			float(m.aion_marcador_f), velocidade_px, dt)
+
+
+
+func _criar_holograma_aion() -> Node3D:
+	var raiz := Node3D.new()
+	raiz.name = "HologramaAion"
+	raiz.visible = false
+	var modelo := HeroiVisual3D.new()
+	modelo.name = "Modelo3D"
+	raiz.add_child(modelo)
+	# anel fino no chão marcando o destino do Shift, sem cone e sem relógio desenhado
+	var anel := MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.56
+	tor.outer_radius = 0.62
+	anel.mesh = tor
+	anel.scale = Vector3(1, 0.06, 1)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.albedo_color = Color(0.35, 0.9, 1.0, 0.55)
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	anel.material_override = mat
+	anel.position = Vector3(0, 0.06, 0)
+	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	raiz.add_child(anel)
+	add_child(raiz)
+	return raiz
