@@ -1,37 +1,13 @@
 {
- "explicacao": "Fonte unica da versao e do nome da release. versao e codinome editaveis aqui: o workflow monta o titulo Arena of Ascendants vX.Y.Z, Codinome (build-N) e as notas a partir de destaques, sem jargao de PR. A build e injetada na exportacao. Login mostra a versao daqui.",
- "versao": "0.1.0-alpha",
- "build": "",
- "codinome": "Ascensão do Ponteiro",
- "destaques": [
-  "Achou um bug? Reporte no Discord com print ou video (noticia de bugs sempre fixa).",
-  "Atlas: ult sem explosao roxa pixelada do Nyxar, final de pedra e selo.",
-  "Aion: sem anuncio na tela ao ultar; Helmy continua sem anunciar ult.",
-  "Dojo com fundo epico: ilhas flutuantes, nevoa violeta e textura do chao menor e repetida.",
-  "Atlas: perna correndo no dash com ritmo acompanhando a velocidade, sem deslizar.",
-  "Atlas: giro do dash de 150 graus no inicio para 80 no final (antes 45), balance modular com porcentagem.",
-  "Dojo: caixa de atalhos virou aba CONTROLE clicavel (scroll do mouse libera o cursor), troca de heroi so no H ou pelo botao, sem atalho por numero.",
-  "Noticias do hub atualizadas e Dojo finalizado: sem CD e vida infinita por padrao, ESC pausa.",
-  "Ruidos de fundo baixos: ambiente e interface reduzidos, mantendo SFX das skills e narracao do Helmy.",
-  "Sem fog no Dojo e espectador pos-morte com visao clara; fog da partida normal intacto.",
-  "Puxoes corrigidos: so dentro do range, parando na borda sem atravessar nem empilhar no centro (Atlas e Nyxar).",
-  "Atlas: parede com chao rachado, Q com alcance de posicionamento maior e projecao igual ao alcance real.",
-  "Helmy so nos eventos principais: comeco, concorrente eliminado, kill streak, final de partida, meteoros, zona, matchpoint, vitoria e derrota (sem ult, skill ou eliminacao comum).",
-  "Helmy falando menos: intervalo minimo de 10s entre falas, fila de 1 e recarga dos eventos triplicada.",
-  "Correcao do merge do Dojo: espectador pos-morte com visao clara (fog sem tampar), efeitos antigos de volta (Aion, buff 3D, meteoro, bau e faiscas da zona), sem reverter o mapa novo.",
-  "Atlas: pilares de pedra do E de volta (parede perfeita), separados da muralha de gelo do Thalion.",
-  "Traducao EN ampliada: 361 textos novos (amigos, Dojo, narracao do Helmy e patch notes), com teste de idioma cobrindo os arquivos novos.",
-  "Mapa novo do Dojo de treino: cenario refeito com funcionamento arrumado e navegacao por ESC entre cidade, hub e Dojo.",
-  "Helmy narrando a partida: 60 falas novas em 20 eventos (abertura, rodada, matchpoint, vitoria e mais), com legenda na tela e slider Voz do Helmy nas opcoes de som.",
-  "Aion de verdade em duas formas: uma atira de longe com círculos de conjuração nas mãos, a outra bate de perto com a espada ponteiro dourada. Tecla C troca, sem nome na tela.",
-  "Passo Anterior simples: um relógio dourado no chão mostra onde você estava há 3 segundos, Shift volta para ele.",
-  "Tela de escolha de herói redesenhada, limpa e legível.",
-  "Avisos da partida em fila: nada mais sobrepõe venceu a rodada.",
-  "Vesper invisível agora se lê: silhueta ciano, anel, barra de tempo e som de entrada e saída.",
-  "Limpeza visual da arena: saíram pilares do centro, anéis e pedras voando e trecos rosa. Fundo sem borda e hub azul royal e dourado.",
-  "Plateia com arquibancada de pedra e madeira, caminho, bandeiras e chão de grama nos cantos de fora. A cidade de fundo continua.",
-  "Cristal do centro facetado com brilho interno e base esculpida. Poeira dourada e fagulha ciano suaves, sem cubinhos brancos.",
-  "Seta de direção da zona removida. O aviso de zona fechando e a borda continuam.",
-  "Login: gema do topo do estandarte inteira e símbolo da Sircht Interactive com margem igual dos dois lados."
- ]
+  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+  "versao": "0.1.1-alpha",
+  "build": "",
+  "codinome": "Ascensão do Ponteiro",
+  "destaques": [
+    "Novidades: noticias com arte do Helmy, simbolos SVG e Ponteiro do Aion, splash e retrato do Daiken.",
+    "Arte e interface: icones da roda de pings e dica de zoom com rolagem para cima e para baixo.",
+    "Correcoes: Dojo sem fog nao esconde inimigos; Q do Atlas cai no ponto marcado, alcance menor e puxao so dentro da area.",
+    "Launcher: tela cinza corrigida e prova de render no CI para nao voltar.",
+    "Achou um bug? Reporte no Discord com print ou video (noticia de bugs sempre fixa)."
+  ]
 }
