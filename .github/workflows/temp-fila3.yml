@@ -1,0 +1,77 @@
+name: Temp fila correcoes 3
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Changelog, auditoria e diagnostico
+        run: |
+          python3 <<'PY'
+          import os, re
+          NL = chr(10); TAB = chr(9)
+          def read(p):
+              with open(p, encoding='utf-8') as f: return f.read()
+          def write(p, s):
+              with open(p, 'w', encoding='utf-8') as f: f.write(s)
+          p = 'CHANGELOG.md'; s = read(p)
+          if '2026-12-17' not in s:
+              entrada = '## 2026-12-17 (fog, Atlas, notícias e Dojo)' + NL + NL + '- Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.' + NL + '- Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.' + NL + '- Notícias do launcher com foto em todas, imagens diferentes, alternância automática, scroll manual de lado e notícia de bug fixa.' + NL + '- Dojo sem painel ADM no F1; configurações sem caixa vazia nem textos sobrepostos; WASD puro com o mouse só na mira; falas do Helmy com rodada no lugar de round.' + NL + NL
+              i = s.index('## 2026-')
+              write(p, s[:i] + entrada + s[i:]); print('OK changelog 2026-12-17')
+          audit = '''# Auditoria de regressão — 2026-12-17
+
+Classificação contra o main atual (evidência no código/commits de hoje).
+Merge causador nomeado só quando provado; sem prova, fica "não provado".
+
+| Item | Estado | Evidência / próximo passo |
+|---|---|---|
+| Fog fade sem círculo (BAPBAP) | presente (corrigido hoje) | arena3d/jogo_base.gd _passo_fog: faltava return no Dojo/espectador e o alvo era binário; agora fade por distância |
+| Dojo sem fog, espectador claro | presente (corrigido hoje) | idem; nota: changelog 14/12 dizia fog do assistido — prevalece a ordem atual de visão clara |
+| Parede Atlas + chão rachado sem quadrado branco | presente (corrigido hoje) | shader depth_draw_never + discard alfa baixo; prova visual pendente no jogo |
+| Notícias imagens diferentes + scroll + automática + bug fixa | presente | launcher/app/config/noticias.json + principal.gd _ao_rolar_noticias |
+| Patch notes no launcher | sumiu (changelog parado em 15/12) | restaurado com entrada 2026-12-17; fluxo lê CHANGELOG.md |
+| Q posicionável sem AOE maior | presente (corrigido hoje) | balance raio 120, indicador area, alcance 320; skills_atlas q_orbita no ponto marcado |
+| Configurações sobreposição/caixa vazia | presente (corrigido hoje) | ui_pause painel pela aba, nota rodinha removida |
+| WASD puro | presente (corrigido hoje) | influencia 0, slider removido |
+| Dojo sem F1 ADM | presente | main.gd mode != treino |
+| Rodada no lugar de round (Helmy) | presente | data/*, concordância ajustada; inglês mantém round |
+| Ranged paradinha ao atacar | nunca subiu / não provado | diagnosticar ataque básico e implementar pausa curta |
+| Puxões range borda | não provado | auditar contra testes |
+| Efeitos Aion buff 3D | não provado | auditar |
+| Helmy frequência/legenda sobre skills | presente parcial | legenda existe; subir layout e rever frequência |
+| Símbolos SVG / ponteiro próprio | nunca subiu | aguarda pacote ChatGPT/Codex |
+| Amigos canto hub | nunca subiu (pacote local) | aguarda zip concedido |
+| Atlas novo Drive Atlas_V5 | nunca subiu | aguarda importação seletiva do Drive |
+| Daiken bots | não provado | auditar IA |
+| VFX projéteis | não provado | auditar |
+| Roda de pings | presente (não duplicar) | auditar lacunas Alt/Ctrl/G/V, arrastar/soltar, direito cancela; ícones aguardam pacote |
+| Heróis lore | presente | data/personagens_lore.json ligado na UI |
+| Escudos orbitando Atlas (passiva) | fila, sem prioridade | conceito próprio, sem copiar referência |
+'''
+          write('docs/AUDITORIA_REGRESSAO_2026-12-17.md', audit); print('OK auditoria')
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = [d for d in dirs if d != '.git']
+              for fn in sorted(files):
+                  if fn.endswith('.gd'):
+                      path = os.path.join(root, fn)[2:]
+                      try: txt = read(path)
+                      except Exception: continue
+                      for n, l in enumerate(txt.splitlines(), 1):
+                          low = l.lower()
+                          if 'ping' in low and ('key_' in low or 'alt' in low or 'ctrl' in low): print('PING', path, n, l.strip()[:180])
+                          if 'legenda' in low and 'helmy' in low: print('LEGENDA', path, n, l.strip()[:180])
+                          if 'teste' in path and ('em_volta' in l or ('atlas' in low and '180' in l)): print('TESTE_ATLAS', path, n, l.strip()[:200])
+          os.remove('.github/workflows/temp-fila3.yml')
+          print('PATCH3 OK')
+          PY
+      - name: Commit e push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Patch notes 2026-12-17 no changelog e auditoria de regressao"
+          git push
