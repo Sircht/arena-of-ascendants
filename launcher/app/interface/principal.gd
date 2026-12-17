@@ -1189,3 +1189,15 @@ func _capturar() -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(_args["captura"])
 	get_tree().quit()
+
+func _ao_rolar_noticias(evento: InputEvent) -> void:
+	# Scroll manual de lado; a alternancia automatica continua.
+	if evento is InputEventMouseButton and evento.pressed:
+		var dir := 0
+		if evento.button_index in [MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_RIGHT]: dir = 1
+		elif evento.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_LEFT]: dir = -1
+		if dir != 0 and _noticias.size() > 3:
+			_inicio_noticias = posmod(_inicio_noticias + dir, _noticias.size())
+			_relogio_noticias = 0.0
+			_preencher_noticias()
+			accept_event()

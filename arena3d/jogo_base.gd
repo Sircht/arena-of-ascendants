@@ -585,6 +585,7 @@ func _passo_fog() -> void:
 		for c in range(_fog_cols):
 			var centro := _centro_celula(c, l)
 			var visivel := false
+		var dist_vis := 999.0
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
 				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
@@ -593,7 +594,7 @@ func _passo_fog() -> void:
 					break
 			if visivel:
 				_fog_visto[i] = true
-				_fog_alvo[i] = 0.0
+				_fog_alvo[i] = ALFA_EXPLORADO * forca_fog(dist_vis, raio, _vis_num("fade_m", 3.2))
 			else:
 				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
 			i += 1

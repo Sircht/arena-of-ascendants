@@ -12,11 +12,9 @@ const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
-const SLIDERS := ["volume", "musica", "efeitos", "mouse_no_wasd", "tremor", "narracao"]
 # abas das configurações: cada controle aparece uma vez só, na aba dele
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
-	"controles": [["mouse_no_wasd", "Mouse no WASD", "slider"], ["teclas", "Teclas e controle", "botao"]],
 	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
 	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar desempenho", "liga"]],
@@ -40,8 +38,6 @@ static func load_settings(g) -> void:
 	if not s.has("idioma"):
 		s["idioma"] = "pt" if g.headless or OS.get_locale_language() == "pt" else "en"
 	if not s.has("mouse_no_wasd_padrao_zero_aplicado"):
-		if is_equal_approx(float(s.get("mouse_no_wasd", 0.0)), 0.5):
-			s["mouse_no_wasd"] = 0.0
 		s["mouse_no_wasd_padrao_zero_aplicado"] = true
 	var migrou: bool = CTRL.migrar(s)   # poção F vira tecla 1, só padrão antigo salvo
 	g.settings = s
@@ -406,6 +402,7 @@ static func _corpo_config(g, mp: Vector2) -> void:
 		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
 		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
 		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
+	var nota: String = ""
 	if nota != "":
 		UI.text(g, nota, Vector2(painel_config().position.x, painel_config().end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel_config().size.x)
 

@@ -1,5 +1,5 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_alpha_prepass, cull_disabled, diffuse_lambert, specular_disabled;
+render_mode blend_mix, depth_draw_never, cull_disabled, diffuse_lambert, specular_disabled;
 
 // Marca de chao rachado da parede do Atlas.
 // A textura e editavel: alfa desenha a rachadura, azul guarda o veio ciano.

@@ -152,11 +152,11 @@ var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de rodada
 var evento: Dictionary = {}     # evento da rodada atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento da rodada anterior (não repete)
-var card_rivais: Array = []    # o que os bots escolheram neste rodada ({m, c}): aparece na tela de cartas
+var card_rivais: Array = []    # o que os bots escolheram nesta rodada ({m, c}): aparece na tela de cartas
 var bau: Dictionary = {}        # baú de cartas da rodada (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
 var bau_sorteado := false
 var meteoros: Array = []        # evento Chuva de Meteoros: avisos no chão {x, y, t} (nucleo/cartas.gd)
-var meteoro_t := 0.0           # tempo até o próximo meteoro       # este rodada já tentou soltar o baú
+var meteoro_t := 0.0           # tempo até o próximo meteoro       # esta rodada já tentou soltar o baú
 var crown = null                # quem usa a coroa (líder no começo da rodada); derrubar dá pontos
 var rodada := 0                # rodada atual (começa em 1 na primeira escolha de cartas)
 var rodada_t := 0.0            # tempo dentro da rodada
@@ -1291,7 +1291,7 @@ func em_matchpoint(time: int) -> bool:
 	return time in times_em_matchpoint()
 
 
-# foto do começo da rodada: quem já estava na meta joga este rodada pelo título.
+# foto do começo da rodada: quem já estava na meta joga esta rodada pelo título.
 # Quem bater a meta no meio da rodada só entra na rodada seguinte.
 func armar_matchpoint_do_round() -> void:
 	pontos_matchpoint = times_em_matchpoint()
@@ -1424,7 +1424,7 @@ func apply_card(m: Fighter, c: Dictionary) -> void:
 func start_card_round() -> void:
 	rodada += 1
 	armar_matchpoint_do_round()
-	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador neste rodada
+	reiniciar_rerolls_do_round()   # 2 rerolls novos para cada jogador nesta rodada
 	_helmy_reset_round()
 	if rodada == 1:
 		narracao_anunciar("abertura")
@@ -4915,7 +4915,7 @@ func local_controls() -> Dictionary:
 	# 0% = WASD puro da tela, 100% = WASD em volta da mira (W para o mouse, A/D de lado)
 	if not P.is_empty() and not CTRL.usando_controle and (mx != 0.0 or my != 0.0):
 		var geral: Dictionary = BAL.get("geral", {})
-		var influencia := clampf(float(settings.get("mouse_no_wasd", geral.get("mouse_no_wasd", 0.0))), 0.0, 1.0)
+		var influencia: float = 0.0  # WASD puro, mouse so mira (Christopher)
 		if influencia > 0.0:
 			var v := mover_com_influencia_mouse(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y), influencia,
 				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))

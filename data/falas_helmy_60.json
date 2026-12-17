@@ -11,7 +11,7 @@
       {
         "numero": 1,
         "arquivo": "voz_helmy_abertura_1.mp3",
-        "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeira rodada, tá?",
+        "texto": "Bem-vindos à Arena of Ascendants! Tentem não cair logo na primeira rodada, tá?",
         "duracao_s": 4.754,
         "bytes": 93005,
         "download_original": 1,
@@ -149,7 +149,7 @@
       {
         "numero": 2,
         "arquivo": "voz_helmy_jogador_eliminado_2.mp3",
-        "texto": "Levanta a cabeça, ascendente. O próxima rodada é seu.",
+        "texto": "Levanta a cabeça, ascendente. A próxima rodada é sua.",
         "duracao_s": 3.553,
         "bytes": 73779,
         "download_original": 14,
@@ -447,7 +447,7 @@
       {
         "numero": 3,
         "arquivo": "voz_helmy_time_atras_3.mp3",
-        "texto": "Respirem. Um rodada bom muda tudo.",
+        "texto": "Respirem. Uma rodada boa muda tudo.",
         "duracao_s": 3.239,
         "bytes": 68763,
         "download_original": 43,
