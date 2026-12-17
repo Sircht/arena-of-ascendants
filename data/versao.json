@@ -1,11 +1,10 @@
 {
-  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.7-alpha",
-  "build": "",
-  "codinome": "Ascensão do Ponteiro",
-  "destaques": [
-    "Hub modular: Enter não aciona nada, engrenagem menor separada abre só configurações e sair da conta só confirmando.",
-    "Telemetria geral opt-in desligada por padrão, com herói escolhido, resultado, mapa, modo, duração, FPS e erros anônimos.",
-    "Painel agregado de heróis e schema Supabase privado para leitura do dono."
-  ]
+ "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+ "versao": "0.1.9-alpha",
+ "build": "",
+ "codinome": "Ascensão do Ponteiro",
+ "destaques": [
+  "Daiken jogável, nono Ascendente: três badaladas no Q, dash com escudo de onda, giro que para o ar e Grande Badalada.",
+  "Sem sino físico: poder lido por ondas sonoras em anéis e explosão de aura."
+ ]
 }

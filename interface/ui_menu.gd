@@ -12,7 +12,8 @@ const DESC := {
 	"brom": ["Tanque de martelo, muita vida", "Bater e apanhar enche a Fúria", "Fúria no ápice: vira o Colosso"],
 	"ves": ["Assassina de adagas, pouca vida", "Pelas costas bate 50% mais", "Marca, some e executa"],
 	"aion": ["Controle e duelo, dificuldade alta", "Areia amplia a próxima skill", "Para o tempo e volta no tempo"],
-	"atlas": ["Tanque controlador de zona", "Puxa para a órbita e levanta pilares", "Parado vira muralha de placas"]
+	"atlas": ["Tanque controlador de zona", "Puxa para a órbita e levanta pilares", "Parado vira muralha de placas"],
+	"daiken": ["Lutador de mobilidade e ritmo", "Três badaladas e dash com escudo de onda", "Explosão de aura na Grande Badalada"]
 }
 
 

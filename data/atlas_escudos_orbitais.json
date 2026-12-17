@@ -1,0 +1,16 @@
+{
+ "altura_m": 1.0,
+ "brilho": 1.35,
+ "comprimento_rastro_m": 0.85,
+ "opacidade": 0.92,
+ "pulso": 0.14,
+ "raio_orbita_m": 1.05,
+ "render_priority": 0,
+ "respeitar_fog": true,
+ "tamanho_escudo": 0.78,
+ "tempo_entrada_s": 0.28,
+ "tempo_saida_s": 0.22,
+ "velocidade_rad_s": 0.85,
+ "xray": false,
+ "_LEIA": "Escudos orbitais da passiva do Atlas: 1, 2 ou 3 conforme as placas, raio perto do corpo, sem xray e escondidos pelo fog junto do corpo. Numeros editaveis aqui, sem codigo."
+}

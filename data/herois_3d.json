@@ -674,6 +674,85 @@
   "tecido_angulo_max_graus": 16,
   "tecido_fluidez_porcentagem": 100
  },
+ "daiken": {
+  "_nota": "Daiken leve sem sino: ondas e aura sao FX de codigo (aneis), modelo GLB leve. Trocar pelo Daiken_ondas.glb do Codex mantendo este caminho e remapeando clipes se nomes mudarem.",
+  "modelo": "res://assets/daiken/3d/daiken.glb",
+  "altura_m": 2.1,
+  "altura_corpo_geo_m": 1.8,
+  "giro_graus": 0.0,
+  "vel_ref": 120,
+  "virar_para": "movimento",
+  "clipes": {
+   "idle": "Passada",
+   "walk": "Passada",
+   "run": "Corrida_Ninja",
+   "dash": "Shift_Passo",
+   "die": "kaykit/die",
+   "hurt": "kaykit/hurt"
+  },
+  "loop": [
+   "Passada",
+   "Corrida_Ninja"
+  ],
+  "golpes": {
+   "atk1": {
+    "clipe": "A1_Reto",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "atk2": {
+    "clipe": "A2_Reverso",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "atk3": {
+    "clipe": "A3_Palma",
+    "impacto": 0.24,
+    "loop": false
+   },
+   "q1": {
+    "clipe": "A1_Reto",
+    "impacto": 0.16,
+    "loop": false
+   },
+   "q2": {
+    "clipe": "A2_Reverso",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "q3": {
+    "clipe": "Q_Montanha",
+    "impacto": 0.3,
+    "loop": false
+   },
+   "e": {
+    "clipe": "E_Onda",
+    "impacto": 0.3,
+    "loop": false
+   },
+   "ult": {
+    "clipe": "R_Infinito",
+    "impacto": 0.45,
+    "loop": false
+   },
+   "selecao": {
+    "clipe": "R_Ativar",
+    "impacto": 0.4,
+    "loop": false
+   }
+  },
+  "impacto": {
+   "A1_Reto": 0.18,
+   "A2_Reverso": 0.18,
+   "A3_Palma": 0.24,
+   "Q_Montanha": 0.3,
+   "E_Onda": 0.3,
+   "R_Infinito": 0.45
+  },
+  "tecido_amplitude": 1.2,
+  "tecido_angulo_max_graus": 24,
+  "tecido_fluidez_porcentagem": 140
+ },
  "tecido_fisica": {
   "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
   "ativo": true,

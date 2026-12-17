@@ -1,4 +1,14 @@
+## 0.1.9-alpha
+
+### Novidades
+- Daiken jogável: lutador de mobilidade e ritmo, três badaladas no Q, dash com escudo de onda no Shift, giro que para o ar no E e Grande Badalada no R. Sem sino físico, só ondas sonoras e explosão de aura.
+
 # Changelog
+
+## 2026-12-17 — 0.1.8-alpha
+
+- Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
+- Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem xray e escondidos pelo fog junto do Atlas.
 
 ## 2026-12-17 — 0.1.7-alpha
 
