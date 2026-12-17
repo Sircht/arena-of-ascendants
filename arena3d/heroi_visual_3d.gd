@@ -476,7 +476,7 @@ func sincronizar(m, sim, dt: float) -> void:
 			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))
 		var nd := _nome_clipe("dash")
 		if nd != "":
-			_tocar("dash", nd, estado != "dash", clampf(ap.get_animation(nd) # perna correndo no dash.length / dur, VEL_MIN, VEL_MAX), MISTURA_GOLPE)
+			_tocar("dash", nd, estado != "dash", clampf(ap.get_animation(nd).length / dur, VEL_MIN, VEL_MAX), MISTURA_GOLPE)
 	elif m.blk:
 		_tocar("block", _nome_clipe("block"), false, 1.0, MISTURA)
 	elif m.ch > 0.0 and correndo and _nome_clipe("andar_mirando") != "":

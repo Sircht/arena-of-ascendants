@@ -1045,7 +1045,7 @@ func draw_training_hud() -> void:
 	var aba := Rect2(10, 10, 190, 32)
 	draw_rect(aba, Color(0.05, 0.07, 0.11, 0.92))
 	draw_rect(aba, Color(0.94, 0.70, 0.29, 0.95), false, 1.5)
-	draw_string(font, aba.position + Vector2(12, 21), "CONTROLE " + ("v" if dojo_aba_aberta else ">"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.86, 0.62))
+	draw_string(ThemeDB.fallback_font, aba.position + Vector2(12, 21), "CONTROLE " + ("v" if dojo_aba_aberta else ">"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.86, 0.62))
 	if dojo_aba_aberta:
 		draw_rect(Rect2(10, 44, 300, 248), Color(0.05, 0.07, 0.11, 0.92))
 		draw_rect(Rect2(10, 44, 300, 248), Color(0.94, 0.70, 0.29, 0.7), false, 1.5)
@@ -1054,7 +1054,7 @@ func draw_training_hud() -> void:
 			var hov := br.has_point(get_global_mouse_position())
 			draw_rect(br, Color(0.16, 0.20, 0.30, 0.95) if hov else Color(0.09, 0.12, 0.18, 0.95))
 			draw_rect(br, Color(0.94, 0.70, 0.29, 0.55), false, 1.0)
-			draw_string(font, br.position + Vector2(10, 18), str(b[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.93, 0.94, 0.98))
+			draw_string(ThemeDB.fallback_font, br.position + Vector2(10, 18), str(b[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.93, 0.94, 0.98))
 	# resumo de todos os bonecos
 	var tot := 0.0
 	var dps := 0.0
