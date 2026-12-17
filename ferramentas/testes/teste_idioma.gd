@@ -45,7 +45,7 @@ static func rodar(sim) -> Array:
 		"SKILLS RESETADAS": "SKILLS RESET",
 		"Selo da Estase Áurea": "Golden Stasis Seal",
 		"Narração": "Narration",
-		"Bem-vindos à Arena of Ascendants! Tentem não cair logo no primeira rodada, tá?": "Welcome to Arena of Ascendants! Try not to fall in the very first round, okay?",
+		"Bem-vindos à Arena of Ascendants! Tentem não cair logo na primeira rodada, tá?": "Welcome to Arena of Ascendants! Try not to fall in the very first round, okay?",
 	}
 	for pt in casos:
 		var en := IDIOMA.t(pt)
