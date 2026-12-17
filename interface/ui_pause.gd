@@ -23,8 +23,16 @@ const LINHAS := {
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar dados anônimos", "liga"]],
 	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
 	"conta": [["conta_nome", "Nome", "texto"], ["conta_email", "E-mail vinculado", "texto"], ["sair_conta", "Sair da conta", "botao"]],
+	"dojo": [["dojo_heroi", "Trocar herói (H)", "botao"], ["dojo_boneco", "Boneco no mouse", "botao"], ["dojo_tirar", "Tirar boneco", "botao"], ["dojo_zerar", "Zerar dano", "botao"], ["dojo_andar", "Boneco andando", "liga"], ["dojo_vida", "Vida infinita", "liga"], ["dojo_cd", "Sem recarga", "liga"], ["dojo_reset", "Resetar skills", "botao"]],
 }
 static var aba := "controles"
+
+
+static func abas(g) -> Array:
+	var out := ABAS.duplicate()
+	if g.mode == "treino" and g.state == "play":
+		out.append(["dojo", "Dojo"])   # aba só existe dentro do Dojo
+	return out
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
 const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true}
@@ -94,11 +102,14 @@ static func painel_config() -> Rect2:
 
 static func linha(i: int) -> Rect2:
 	var c := painel_config()
-	return Rect2(c.position.x + 210, c.position.y + 150 + i * 46, 176, 26)
+	var passo := 42.0 if aba == "dojo" else 46.0
+	return Rect2(c.position.x + 210, c.position.y + 150 + i * passo, 176, 26)
 
 
-static func aba_rect(i: int) -> Rect2:
+static func aba_rect(i: int, total := 6) -> Rect2:
 	var c := painel_config()
+	if total > 6:
+		return Rect2(c.position.x + 14 + (i % 4) * 99, c.position.y + 58 + (i / 4) * 32, 93, 26)
 	return Rect2(c.position.x + 14 + (i % 3) * 132, c.position.y + 58 + (i / 3) * 32, 126, 26)
 
 
@@ -132,6 +143,8 @@ static func soltar(g) -> void:
 static func open(g) -> void:
 	g.pause_open = true
 	g.pause_page = "main"
+	if aba == "dojo" and not (g.mode == "treino" and g.state == "play"):
+		aba = "controles"
 	if g.P.size() > 0:
 		g.P[0].aim = ""
 	g.sfx.play("click")
@@ -189,8 +202,9 @@ static func buttons(g, pagina := "") -> Array:
 				out.append([Rect2(x, y, w, 44), b[0], b[1]])
 				y += 56
 		"config":
-			for i in ABAS.size():
-				out.append([aba_rect(i), "aba_" + ABAS[i][0], ABAS[i][1]])
+			var lista_abas := abas(g)
+			for i in lista_abas.size():
+				out.append([aba_rect(i, lista_abas.size()), "aba_" + lista_abas[i][0], lista_abas[i][1]])
 			var linhas: Array = LINHAS[aba]
 			for i in linhas.size():
 				var l: Array = linhas[i]
@@ -296,6 +310,10 @@ static func press(g, id: String) -> void:
 			g.settings[id] = not g.settings.get(id, false)
 			g.TEL.set_enabled(g, g.settings[id])
 			save_settings(g)
+		"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_andar", "dojo_vida", "dojo_cd", "dojo_reset":
+			g.dojo_acao(id.trim_prefix("dojo_"))
+			if id in ["dojo_heroi", "dojo_reset"]:
+				close(g)
 		"zoom":
 			var steps := [0.6, 0.7, 0.8, 0.9, 1.0, 1.15, 1.3]
 			var i := 0
@@ -445,6 +463,11 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 				on = true
 			"sair_conta":
 				label = "SAIR"
+			"dojo_andar", "dojo_vida", "dojo_cd":
+				on = g.tr_walk if b[1] == "dojo_andar" else (g.tr_god if b[1] == "dojo_vida" else g.tr_nocd)
+				label = "SIM" if on else "NÃO"
+			"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_reset":
+				label = "ABRIR" if b[1] == "dojo_heroi" else "FAZER"
 			"zoom":
 				label = "%.2fx" % g.view_zoom_target
 				on = true

@@ -1,3 +1,9 @@
+## 0.1.10-alpha
+
+### Novidades
+
+- Dojo: skills liberadas de verdade no treino, com a ult sempre cheia; ESC abre o menu com a aba Dojo para trocar de heroi e sair.
+
 ## 0.1.9-alpha
 
 ### Novidades
