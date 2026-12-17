@@ -1,3 +1,8 @@
+## 0.1.9-alpha
+
+### Novidades
+- Daiken jogável: lutador de mobilidade e ritmo, três badaladas no Q, dash com escudo de onda no Shift, giro que para o ar no E e Grande Badalada no R. Sem sino físico, só ondas sonoras e explosão de aura.
+
 # Changelog
 
 ## 2026-12-17 — 0.1.8-alpha
