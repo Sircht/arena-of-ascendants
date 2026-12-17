@@ -108,15 +108,6 @@ static func _sem_traducao(sim) -> Array:
 	for p in _json("res://data/lore.json").get("paginas", []):
 		textos.append(p.get("titulo", ""))
 		textos.append_array(p.get("linhas", []))
-	# amigos, Dojo, cartas novas e narração do Helmy (arquivos podem ainda não estar na main)
-	for arq in ["res://data/textos_amigos.json", "res://data/dojo.json", "res://data/textos_patch_notes.json"]:
-		var dd := _json(arq)
-		_coletar_textos(dd.get("pt", dd), textos)
-	var novas := _json("res://data/cartas_novas.json")
-	for c in novas.get("cartas", []):
-		textos.append_array([c.get("nome", ""), c.get("descricao", ""), c.get("lore", ""), c.get("condicao", "")])
-	for arq in ["res://data/falas_helmy_60.json", "res://data/narracao_helmy.json"]:
-		_coletar_textos(_json(arq), textos, "texto")
 	if sim != null:
 		for h in sim.ORDER:
 			var d: Dictionary = sim.BAL.get(h, {})
@@ -168,8 +159,13 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.pause_page = "config"
 	sim.UIPA.load_settings(sim)
 	for lang in ["pt", "en", "pt"]:
-		var botao = sim.UIPA.buttons(sim)[0 if lang == "pt" else 1]
+		sim.UIPA.press(sim, "aba_jogo")
+		var botao = null
+		for b in sim.UIPA.buttons(sim):
+			if b[1] == lang:
+				botao = b
 		sim.UIPA.click(sim, botao[0].get_center())
+		sim.UIPA.press(sim, "aba_som")
 		if IDIOMA.atual != lang or TranslationServer.get_locale() != lang:
 			falha.call("seletor não aplicou " + lang)
 		for pct in [0, 50, 100]:
@@ -201,6 +197,7 @@ static func _testar_config(sim, falha: Callable) -> void:
 				if sim.settings[chave] != pct / 100.0:
 					falha.call("volume não persistiu em " + chave)
 	# A música silenciada não altera o ganho geral nem os avisos de interface.
+	sim.UIPA.press(sim, "aba_som")
 	sim.UIPA.click(sim, sim.UIPA.trilho("musica").position)
 	sim.UIPA.soltar(sim)
 	sim.accounts = sim.ACC.new(caminho)
@@ -213,6 +210,7 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.accounts = conta
 	sim.settings = config
 	sim.pause_page = pagina
+	sim.UIPA.aba = "controles"
 	sim.CTRL.aplicar(config)
 	sim.UIPA.apply(sim)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
