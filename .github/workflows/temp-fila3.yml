@@ -21,37 +21,8 @@ jobs:
               entrada = '## 2026-12-17 (fog, Atlas, notícias e Dojo)' + NL + NL + '- Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.' + NL + '- Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.' + NL + '- Notícias do launcher com foto em todas, imagens diferentes, alternância automática, scroll manual de lado e notícia de bug fixa.' + NL + '- Dojo sem painel ADM no F1; configurações sem caixa vazia nem textos sobrepostos; WASD puro com o mouse só na mira; falas do Helmy com rodada no lugar de round.' + NL + NL
               i = s.index('## 2026-')
               write(p, s[:i] + entrada + s[i:]); print('OK changelog 2026-12-17')
-          audit = '''# Auditoria de regressão — 2026-12-17
-
-Classificação contra o main atual (evidência no código/commits de hoje).
-Merge causador nomeado só quando provado; sem prova, fica "não provado".
-
-| Item | Estado | Evidência / próximo passo |
-|---|---|---|
-| Fog fade sem círculo (BAPBAP) | presente (corrigido hoje) | arena3d/jogo_base.gd _passo_fog: faltava return no Dojo/espectador e o alvo era binário; agora fade por distância |
-| Dojo sem fog, espectador claro | presente (corrigido hoje) | idem; nota: changelog 14/12 dizia fog do assistido — prevalece a ordem atual de visão clara |
-| Parede Atlas + chão rachado sem quadrado branco | presente (corrigido hoje) | shader depth_draw_never + discard alfa baixo; prova visual pendente no jogo |
-| Notícias imagens diferentes + scroll + automática + bug fixa | presente | launcher/app/config/noticias.json + principal.gd _ao_rolar_noticias |
-| Patch notes no launcher | sumiu (changelog parado em 15/12) | restaurado com entrada 2026-12-17; fluxo lê CHANGELOG.md |
-| Q posicionável sem AOE maior | presente (corrigido hoje) | balance raio 120, indicador area, alcance 320; skills_atlas q_orbita no ponto marcado |
-| Configurações sobreposição/caixa vazia | presente (corrigido hoje) | ui_pause painel pela aba, nota rodinha removida |
-| WASD puro | presente (corrigido hoje) | influencia 0, slider removido |
-| Dojo sem F1 ADM | presente | main.gd mode != treino |
-| Rodada no lugar de round (Helmy) | presente | data/*, concordância ajustada; inglês mantém round |
-| Ranged paradinha ao atacar | nunca subiu / não provado | diagnosticar ataque básico e implementar pausa curta |
-| Puxões range borda | não provado | auditar contra testes |
-| Efeitos Aion buff 3D | não provado | auditar |
-| Helmy frequência/legenda sobre skills | presente parcial | legenda existe; subir layout e rever frequência |
-| Símbolos SVG / ponteiro próprio | nunca subiu | aguarda pacote ChatGPT/Codex |
-| Amigos canto hub | nunca subiu (pacote local) | aguarda zip concedido |
-| Atlas novo Drive Atlas_V5 | nunca subiu | aguarda importação seletiva do Drive |
-| Daiken bots | não provado | auditar IA |
-| VFX projéteis | não provado | auditar |
-| Roda de pings | presente (não duplicar) | auditar lacunas Alt/Ctrl/G/V, arrastar/soltar, direito cancela; ícones aguardam pacote |
-| Heróis lore | presente | data/personagens_lore.json ligado na UI |
-| Escudos orbitando Atlas (passiva) | fila, sem prioridade | conceito próprio, sem copiar referência |
-'''
-          write('docs/AUDITORIA_REGRESSAO_2026-12-17.md', audit); print('OK auditoria')
+          linhas = ['# Auditoria de regressão — 2026-12-17', '', 'Classificação contra o main atual. Merge causador só quando provado.', '', '- Fog fade sem círculo: presente (corrigido hoje; faltava return no Dojo/espectador e o alvo era binário).', '- Dojo sem fog, espectador claro: presente (corrigido hoje; prevalece a ordem atual sobre o changelog de 14/12).', '- Parede Atlas e chão rachado sem quadrado branco: presente (shader depth_draw_never + discard); prova visual pendente.', '- Notícias imagens diferentes, scroll manual, automática, bug fixa: presente.', '- Patch notes launcher: sumiu (changelog parado em 15/12); restaurado em 2026-12-17.', '- Q posicionável sem AOE maior: presente (raio 120, area, alcance 320).', '- Configurações sobreposição/caixa vazia: presente (corrigido hoje).', '- WASD puro: presente (corrigido hoje).', '- Dojo sem F1 ADM: presente.', '- Rodada no lugar de round: presente; inglês mantém round.', '- Ranged paradinha: nunca subiu/não provado.', '- Puxões range borda, Aion buff 3D, Daiken bots, VFX projéteis: não provado, auditar.', '- Helmy legenda/frequência: presente parcial; subir layout.', '- Símbolos SVG/ponteiro: nunca subiu; aguarda pacote ChatGPT/Codex.', '- Amigos canto hub: nunca subiu; aguarda zip local.', '- Atlas novo Drive Atlas_V5: nunca subiu; importação seletiva pendente.', '- Roda de pings: presente, não duplicar; auditar lacunas e ícones aguardam pacote.', '- Heróis lore: presente.', '- Escudos orbitando Atlas: fila sem prioridade, conceito próprio.', '']
+          write('docs/AUDITORIA_REGRESSAO_2026-12-17.md', NL.join(linhas)); print('OK auditoria')
           for root, dirs, files in os.walk('.'):
               dirs[:] = [d for d in dirs if d != '.git']
               for fn in sorted(files):
