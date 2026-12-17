@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 — 0.1.3-alpha
+
+- ESC no login só cancela o entrar automático, sem fechar o jogo nem voltar ao launcher.
+- Sessão modular em nucleo/sessao_login.gd, automático uma vez por abertura.
+- Tooltip de skill sem truncar linha, caixa mais larga e presa na tela.
+
 ## 2026-12-17 — 0.1.2-alpha
 
 - Engrenagem do hub maior e separada do sair da conta, com confirmação para sair.

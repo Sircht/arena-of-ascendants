@@ -37,6 +37,7 @@ const FX := preload("res://mundo/fx.gd")
 const UI := preload("res://interface/ui.gd")
 const UIM := preload("res://interface/ui_menu.gd")
 const TELA_LOGIN := preload("res://interface/tela_login.gd")   # tela de login modular
+const SESSAO := preload("res://nucleo/sessao_login.gd")   # travas de entrada desta abertura
 # telas modulares (peças em assets/interface/<tela>/, layout e textos em data/): seleção de herói da
 # sala, carregamento versus e fim de partida. Elas só mostram; a regra fica na rede e no boletim.
 const TELA_SELECAO := preload("res://interface/tela_selecao.gd")
@@ -2830,6 +2831,7 @@ func entrar_conta(n: String) -> void:
 	sync_text_inputs()
 
 func logout() -> void:
+	SESSAO.encerrar()
 	# a cidade e o grupo são da conta: zera para a próxima
 	net.leave()
 	lan_open = false
@@ -5313,8 +5315,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if state == "login":
 		if ke.keycode == KEY_ESCAPE and not ke.echo:
-			if not tela_login.cancelar_auto():
-				UIPA.open(self)   # fora da contagem, ESC abre o menu
+			# ESC no login só cancela o automático. Nunca abre menu nem fecha o jogo.
+			tela_login.cancelar_auto()
 			get_viewport().set_input_as_handled()
 		return   # o texto e o TAB ficam com a tela de login (interface/tela_login.gd)
 	if ke.keycode == KEY_F5:
