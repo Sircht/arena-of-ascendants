@@ -936,9 +936,10 @@ func swap_hero(c: String) -> void:
 	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
 
 
-func training_key(code) -> void:
+func training_key(code) -> bool:
 	if code == KEY_H:
-		dojo_acao_tecla(code)
+		return dojo_acao_tecla(code)
+	return false
 
 func dojo_acao_tecla(code: int) -> bool:
 	match code:
@@ -1027,8 +1028,8 @@ func dojo_botoes() -> Array:
 	var bs := []
 	var y := 52.0
 	for par in [["heroi", "Trocar heroi (H)"], ["boneco", "Boneco no mouse"], ["tirar", "Tirar boneco"], ["zerar", "Zerar dano"], ["andar", "Boneco andando: " + ("SIM" if tr_walk else "nao")], ["vida", "Vida infinita: " + ("SIM" if tr_god else "nao")], ["cd", "Sem CD: " + ("SIM" if tr_nocd else "nao")], ["reset", "Resetar skills"]]:
-		bs.append([par[0], par[1], Rect2(18, y, 284, 26)])
-		y += 30.0
+		bs.append([par[0], par[1], Rect2(18, y, 236, 23)])
+		y += 26.0
 	return bs
 func dojo_acao(id: String) -> void:
 	match id:
@@ -7241,11 +7242,11 @@ func _draw() -> void:
 	if logout_confirm:
 		draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
 		draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
-		draw_string(font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
 		draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
 		draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
-		draw_string(font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
-		draw_string(font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
+		draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
