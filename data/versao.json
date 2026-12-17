@@ -1,11 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.7-alpha",
+  "versao": "0.1.8-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Hub modular: Enter não aciona nada, engrenagem menor separada abre só configurações e sair da conta só confirmando.",
-    "Telemetria geral opt-in desligada por padrão, com herói escolhido, resultado, mapa, modo, duração, FPS e erros anônimos.",
-    "Painel agregado de heróis e schema Supabase privado para leitura do dono."
+    "Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes.",
+    "Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem aparecer através de parede e escondidos pelo fog junto do Atlas."
   ]
 }

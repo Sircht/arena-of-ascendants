@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-17 — 0.1.8-alpha
+
+- Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
+- Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem xray e escondidos pelo fog junto do Atlas.
+
 ## 2026-12-17 — 0.1.7-alpha
 
 - Engrenagem menor e separada do perfil e de sair da conta, abre só configurações sem trocar a aba. Sair da conta sempre confirma, inclusive pelas configurações.
