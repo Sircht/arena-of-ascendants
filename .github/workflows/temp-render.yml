@@ -14,19 +14,22 @@ jobs:
           python3 - <<'PY'
           import pathlib
           p=pathlib.Path('.github/workflows/release-windows.yml')
-          s=p.read_text()
-          anchor="grep -q 'LAUNCHER OK' /tmp/launcher-test.log"
-          assert anchor in s and 'launcher-render.png' not in s
-          add=anchor+"""\n          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /tmp/apt.log 2>&1
-            xvfb-run -a -s \"-screen 0 1280x800x24\" ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true
-            cat /tmp/launcher-render.log
-            python3 -c \"from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'\""""
-          s=s.replace(anchor,add,1)
-          art='''      - name: Guardar captura do launcher\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: launcher-render\n          path: /tmp/launcher-render.png\n          if-no-files-found: ignore\n'''
-          marker='      - name: Exportar o jogo'
-          assert marker in s
-          s=s.replace(marker,art+marker,1)
-          p.write_text(s)
+          linhas=p.read_text().splitlines()
+          assert not any('launcher-render.png' in l for l in linhas)
+          cmds=[
+          '          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /tmp/apt.log 2>&1',
+          '          xvfb-run -a ~/godot/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-render.png > /tmp/launcher-render.log 2>&1 || true',
+          '          cat /tmp/launcher-render.log',
+          "          python3 -c \"from PIL import Image; im=Image.open('/tmp/launcher-render.png').convert('RGB'); c=im.getcolors(maxcolors=10000000); print('RENDER LAUNCHER', im.size, 'cores', len(c)); assert len(c)>200, 'launcher monocromatico: tela cinza'\"",
+          ]
+          idx=[i for i,l in enumerate(linhas) if 'LAUNCHER OK' in l and 'grep' in l]
+          assert idx, [l for l in linhas if 'LAUNCHER' in l]
+          linhas[idx[0]+1:idx[0]+1]=cmds
+          art=['      - name: Guardar captura do launcher','        if: always()','        uses: actions/upload-artifact@v4','        with:','          name: launcher-render','          path: /tmp/launcher-render.png','          if-no-files-found: ignore']
+          j=[i for i,l in enumerate(linhas) if 'Exportar o jogo' in l]
+          assert j
+          linhas[j[0]:j[0]]=art
+          p.write_text('\n'.join(linhas)+'\n')
           print('patched')
           PY
           git config user.name github-actions
