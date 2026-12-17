@@ -135,7 +135,7 @@ static func click(g, mp: Vector2) -> void:
 			g.logout()
 		elif Rect2(490, 310, 120, 36).has_point(mp):
 			g.logout_confirm = false
-		return true
+		return
 	if UICOL.click_painel_ouro(g, mp):
 		return
 	for i in range(tabs().size()):
