@@ -1,3 +1,9 @@
+## 0.1.24-alpha
+
+### Novidades
+
+- Skills e básicos sem decal de confirmação, só checagem de range. Skill própria ou do time sem duração não desenha preenchimento nem textura confirmando onde caiu. Aviso de perigo inimigo e zona persistente continuam. Liga e desliga modular em data/indicadores_range.json, com trava de teste na suíte.
+
 ## 0.1.23-alpha
 
 ### Novidades

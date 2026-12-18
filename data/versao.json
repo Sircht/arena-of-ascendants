@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.23-alpha",
+  "versao": "0.1.24-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Fog com fade largo e véu claro, fora de visão o terreno continua legível sem ficar preto.",
-    "Slider Fog de visão no F10 para afinar a força do véu jogando.",
-    "Espectador continua vendo a fog exata do assistido, agora com a leitura nova."
+    "Skills e ataques básicos sem decal de confirmação, só a checagem de range limpa.",
+    "Aviso de perigo inimigo e zona persistente continuam, porque são leitura de defesa e de terreno.",
+    "Liga e desliga em data/indicadores_range.json, nascendo com o decal de confirmação desligado."
   ]
 }
