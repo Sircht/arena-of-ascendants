@@ -1,3 +1,9 @@
+## 0.1.19-alpha
+
+### Balanceamento
+
+- Balanceamento reconciliado dos PRs 155 e 122, mantendo os números recentes da Vesper, do Daiken e do Valeron.
+
 ## 0.1.18-alpha
 
 ### Novidades
