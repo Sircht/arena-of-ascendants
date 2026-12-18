@@ -712,17 +712,17 @@
     "loop": false
    },
    "q1": {
-    "clipe": "A1_Reto",
+    "clipe": "Q1_Badalada",
     "impacto": 0.16,
     "loop": false
    },
    "q2": {
-    "clipe": "A2_Reverso",
+    "clipe": "Q2_Badalada",
     "impacto": 0.18,
     "loop": false
    },
    "q3": {
-    "clipe": "Q_Montanha",
+    "clipe": "Q3_Badalada",
     "impacto": 0.3,
     "loop": false
    },
@@ -732,13 +732,48 @@
     "loop": false
    },
    "ult": {
-    "clipe": "R_Infinito",
-    "impacto": 0.45,
+    "clipe": "R_Ativar",
+    "impacto": 0.35,
     "loop": false
    },
    "selecao": {
     "clipe": "R_Ativar",
     "impacto": 0.4,
+    "loop": false
+   },
+   "atk1u": {
+    "clipe": "R_A1_Reto",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "atk2u": {
+    "clipe": "R_A2_Reverso",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "atk3u": {
+    "clipe": "R_A3_Palma",
+    "impacto": 0.24,
+    "loop": false
+   },
+   "q1u": {
+    "clipe": "Q1_Badalada",
+    "impacto": 0.16,
+    "loop": false
+   },
+   "q2u": {
+    "clipe": "Q2_Badalada",
+    "impacto": 0.18,
+    "loop": false
+   },
+   "q3u": {
+    "clipe": "R_Q_Montanha",
+    "impacto": 0.3,
+    "loop": false
+   },
+   "ult_recast": {
+    "clipe": "R_Onda_Cone",
+    "impacto": 0.28,
     "loop": false
    }
   },
@@ -748,7 +783,12 @@
    "A3_Palma": 0.24,
    "Q_Montanha": 0.3,
    "E_Onda": 0.3,
-   "R_Infinito": 0.45
+   "R_Infinito": 0.45,
+   "R_Ativar": 0.35,
+   "Q1_Badalada": 0.16,
+   "Q2_Badalada": 0.18,
+   "Q3_Badalada": 0.3,
+   "R_Onda_Cone": 0.28
   },
   "tecido_amplitude": 1.2,
   "tecido_angulo_max_graus": 24,
