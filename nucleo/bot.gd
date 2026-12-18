@@ -49,6 +49,13 @@ static func cfg(g, m, k: String) -> float:
 	return float(d.get(k, PADRAO[nome].get(k, 0.0)))
 
 
+# Combina antecipação e erro de mira. O peso da previsão não escala o erro:
+# o erro vem do tier e continua independente da precisão da antecipação.
+static func ponto_previsto(posicao: Vector2, velocidade: Vector2, tempo: float, peso: float, erro: Vector2 = Vector2.ZERO) -> Vector2:
+	var precisao := clampf(peso, 0.0, 1.0)
+	return posicao + velocidade * tempo * precisao + erro
+
+
 # ---------------------------------------------------------------- alvo
 # inimigo visto mais perto, com preferência por quem está com pouca vida. No modo caos os bots
 # caçam quem usa a coroa e evitam se amontoar todos no mesmo alvo.
@@ -356,10 +363,10 @@ static func pensar(g, m, f, dt: float) -> void:
 		m.ai_ny = (randf() - 0.5) * 2.0 * e
 	var vel_tiro := float(b.get("velocidade", 650.0)) if longe else 0.0
 	var adianta := clampf(d / vel_tiro, 0.0, 0.6) if vel_tiro > 0.0 else 0.15
-	adianta *= cfg(g, m, "previsao")
 	if visivel:
-		m.ax = f.x + f.vx * adianta + m.ai_nx
-		m.ay = f.y + f.vy * adianta + m.ai_ny
+		var mira := ponto_previsto(fp, Vector2(f.vx, f.vy), adianta, cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+		m.ax = mira.x
+		m.ay = mira.y
 	else:
 		# não vê (moita, névoa, parede): não mira na posição real, senão o boneco vira para
 		# quem está escondido e entrega onde ele está. Olha para onde viu por último ou para onde anda.
@@ -399,7 +406,7 @@ static func pensar(g, m, f, dt: float) -> void:
 			quer = caminho(g, m, m.ai_visto)
 	elif not tiro_ok or (longe and d > pref + 40.0) or (not longe and d > alcance_corpo * 0.8):
 		# corpo a corpo corta caminho: vai para onde o alvo vai estar daqui a pouco
-		var mira_p := fp if longe else fp + Vector2(f.vx, f.vy) * clampf(d / 400.0, 0.0, 0.4)
+		var mira_p := fp if longe else ponto_previsto(fp, Vector2(f.vx, f.vy), clampf(d / 400.0, 0.0, 0.4), cfg(g, m, "previsao"))
 		quer = caminho(g, m, mira_p)
 		if tiro_ok and d < pref + 160.0:
 			quer += lado * 0.5   # já quase no alcance: chega andando de lado
@@ -471,7 +478,7 @@ static func pensar(g, m, f, dt: float) -> void:
 	m.ai_t -= dt
 	if m.ai_t > 0.0:
 		return
-	m.ai_t = cfg(g, m, "reacao") * (0.6 + randf() * 0.8)
+	m.ai_t = cfg(g, m, "reacao")
 	if c == "war" and m.blk:
 		m.eh = m.blk_d < 0.7
 	elif not m.blk:
@@ -547,6 +554,8 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 static func skills(g, m, f, d: float, u: Vector2) -> void:
 	var c: String = m.cls
 	var r := randf() / maxf(0.05, cfg(g, m, "uso_skill"))
+	var peso_previsao := cfg(g, m, "previsao")
+	var erro_mira := Vector2(m.ai_nx, m.ai_ny)
 	var ult: bool = g.ult_ready(m) and m.ai_ult_t >= cfg(g, m, "ult_espera")
 	var q: Dictionary = g.SK["aion"].numeros(g, m, "q") if c == "aion" else g.sk(m, "q")
 	var e: Dictionary = g.SK["aion"].numeros(g, m, "e") if c == "aion" else g.sk(m, "e")
@@ -586,8 +595,9 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.pq = true
 		if d < float(e.get("alcance", 250.0)) + 10.0 and r < 0.15 and pronto.call("e"):
 			m.pe = true
-			m.ax = f.x
-			m.ay = f.y
+			var mira_armadilha := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), float(e.get("armar", 0.0)), peso_previsao, erro_mira)
+			m.ax = mira_armadilha.x
+			m.ay = mira_armadilha.y
 		if ult and d < float(rr.get("alcance", 500.0)):
 			m.pr = true
 		if d < 140.0 and r < 0.5 and pronto.call("s"):
@@ -628,22 +638,25 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			# curto demais), mirando onde ele vai estar.
 			if d > 70.0 and d < float(q.get("alcance", 144.0)) * 1.05 and ra < 0.55 and pronto.call("q"):
 				m.pq = true
-				m.ax = f.x + f.vx * 0.12
-				m.ay = f.y + f.vy * 0.12
+				var mira_q_ponteiro := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.12, peso_previsao, erro_mira)
+				m.ax = mira_q_ponteiro.x
+				m.ay = mira_q_ponteiro.y
 			# E target: arremesso rápido (720) com previsão pela velocidade do
 			# projétil e só com linha livre, parede bloqueia e não teleporta.
 			# Não gasta colado, onde o combo já resolve, salvo finalizar fraco.
 			var vel_e := maxf(200.0, float(e.get("velocidade", 720.0)))
 			if (d > 80.0 or alvo_fraco) and d < float(e.get("alcance", 240.0)) * 0.95 and ra < 0.6 and pronto.call("e") and linha_tiro(g, Vector2(m.x, m.y), Vector2(f.x, f.y)):
 				m.pe = true
-				m.ax = f.x + f.vx * clampf(d / vel_e, 0.0, 0.4)
-				m.ay = f.y + f.vy * clampf(d / vel_e, 0.0, 0.4)
+				var mira_e_ponteiro := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), clampf(d / vel_e, 0.0, 0.4), peso_previsao, erro_mira)
+				m.ax = mira_e_ponteiro.x
+				m.ay = mira_e_ponteiro.y
 		else:
 			# Tecelão: Q em linha com previsão, só com linha livre.
 			if d < float(q.get("alcance", 288.0)) * 0.95 and ra < 0.35 and pronto.call("q") and linha_tiro(g, Vector2(m.x, m.y), Vector2(f.x, f.y)):
 				m.pq = true
-				m.ax = f.x + f.vx * clampf(d / maxf(200.0, float(q.get("velocidade", 560.0))), 0.0, 0.5)
-				m.ay = f.y + f.vy * clampf(d / maxf(200.0, float(q.get("velocidade", 560.0))), 0.0, 0.5)
+				var mira_q_tecelao := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), clampf(d / maxf(200.0, float(q.get("velocidade", 560.0))), 0.0, 0.5), peso_previsao, erro_mira)
+				m.ax = mira_q_tecelao.x
+				m.ay = mira_q_tecelao.y
 			# Bolha: diveado, põe em si para frear quem entrou. Senão põe no
 			# agrupamento ou no alvo, adiantando para onde ele anda.
 			if pronto.call("e") and ra < 0.3:
@@ -653,8 +666,9 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 					m.ay = m.y
 				elif d < float(e.get("alcance", 264.0)) + float(e.get("raio", 120.0)) * 0.5 and (agrupados >= 2 or ra < 0.15):
 					m.pe = true
-					m.ax = f.x + f.vx * 0.35
-					m.ay = f.y + f.vy * 0.35
+					var mira_bolha := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.35, peso_previsao, erro_mira)
+					m.ax = mira_bolha.x
+					m.ay = mira_bolha.y
 		# Ult: vale por agrupamento, alvo fraco ou Areia cheia. Tecelão
 		# canaliza 1 s interrompível, então não ulta colado nem na borda do
 		# alcance. Ponteiro ulta no meio da briga, lanças em volta dele.
@@ -663,12 +677,15 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			if int(m.aion_forma) == 1:
 				if d < float(rr.get("raio", 120.0)) + 60.0:
 					m.pr = true
-					m.ax = f.x
-					m.ay = f.y
+					# Mantém a mira do Ponteiro sem inventar tempo de voo.
+					var mira_r_ponteiro := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.0, peso_previsao, erro_mira)
+					m.ax = mira_r_ponteiro.x
+					m.ay = mira_r_ponteiro.y
 			elif d > 90.0 and d < float(rr.get("alcance", 288.0)) * 0.92:
 				m.pr = true
-				m.ax = f.x + f.vx * 0.5
-				m.ay = f.y + f.vy * 0.5
+				var mira_r_tecelao := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.5, peso_previsao, erro_mira)
+				m.ax = mira_r_tecelao.x
+				m.ay = mira_r_tecelao.y
 		# Passo Anterior só para fugir de verdade: vida baixa, ou diveado
 		# colado, e com o relógio bem mais longe do inimigo que ele agora.
 		var d_relogio: float = g.hyp(m.aion_marcador_x - f.x, m.aion_marcador_y - f.y)
@@ -680,8 +697,9 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.pq = true
 		if d < float(e.get("alcance", 280.0)) * 0.9 and f.hp < f.maxhp * 0.45 and r < 0.2 and pronto.call("e"):
 			m.pe = true
-			m.ax = f.x
-			m.ay = f.y
+			var mira_e_nyxar := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.0, peso_previsao, erro_mira)
+			m.ax = mira_e_nyxar.x
+			m.ay = mira_e_nyxar.y
 		if ult and d < float(rr.get("alcance", 260.0)) * 0.95:
 			m.pr = true
 		if d < 110.0 and r < 0.5 and pronto.call("s"):

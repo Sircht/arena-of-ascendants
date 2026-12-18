@@ -8,7 +8,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   │                                                          └── g.dmg / g.cc ──> combate/combate.gd (REGRA)
   │                                                                                  └── combate/impacto.gd (EFEITO)
   ├── nucleo/lutador.gd      dados de um lutador (vida, recargas, estados, placar)
-  ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots")
+  ├── nucleo/bot.gd          IA dos bots: alvo, caminho (A*), mira, desvio, skills (dificuldade em balance.json -> "bots"); previsão usa velocidade atual, sem ler input futuro
   ├── nucleo/zone_manager.gd zona segura circular: centro fixo, fases, raio, dano percentual e ponto seguro dos bots
   ├── nucleo/emotes.gd      roda de emotes (segurar T): 6 emoções, balão acima da cabeça, números em data/emotes.json
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd

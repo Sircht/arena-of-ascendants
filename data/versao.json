@@ -1,11 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.25-alpha",
+  "versao": "0.1.26-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Seleção de heróis sem as setinhas ao lado da arte grande do destaque, tela mais limpa.",
-    "Rodinha do mouse rolando a grade da seleção sobre os cards e sobre a barra, com clique e arrasto da barra funcionando.",
-    "Trocar de herói segue pela grade, por A e D, por 1 a 9 e pela rodinha fora da grade."
+    "IA dos bots com previsão de movimento limitada e erro de mira independente da dificuldade.",
+    "Bots distinguem melhor os tiers por reação, previsão, desvio e uso de habilidades."
   ]
 }
