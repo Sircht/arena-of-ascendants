@@ -1,0 +1,36 @@
+name: Balance aion basico temporario
+on:
+  push:
+    branches: [balance/reconciliacao-155-122]
+    paths: [.github/workflows/aplicar-patch-balance5.yml]
+permissions:
+  contents: write
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Basico do Tecelao volta a 65, Ponteiro segue 75
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cat > /tmp/basico.py <<'PY'
+          import json, re
+          p = 'data/balance.json'
+          texto = open(p, encoding='utf-8').read()
+          inicio = texto.index('"aion": {')
+          inicio = texto.index('"b": {', inicio)
+          padrao = re.compile('("dano": )(-?[0-9]+(?:\.[0-9]+)?)')
+          m = padrao.search(texto, inicio)
+          assert m
+          print('aion b dano', m.group(2), '-> 65.0')
+          texto = texto[:m.start(2)] + '65.0' + texto[m.end(2):]
+          json.loads(texto)
+          open(p, 'w', encoding='utf-8').write(texto)
+          PY
+          python3 /tmp/basico.py
+          git rm .github/workflows/aplicar-patch-balance5.yml
+          git add data/balance.json
+          git commit -m "Balance: basico do Tecelao volta a 65, Ponteiro bate mais forte"
+          git push origin HEAD:balance/reconciliacao-155-122
