@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.18-alpha",
+  "versao": "0.1.19-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Dojo sem caixa de controle: treino direto, sem painel na frente.",
-    "ESC no Dojo abre o menu na aba Dojo, com o básico e as skills à mão."
+    "Balanceamento reconciliado: os 106 números do PR 155 e os únicos do PR 122, sem reverter Vesper, Daiken e Valeron.",
+    "Aion, Atlas, Boreas, Brom, Daiken, Lyra, Nocthar, Valeron e Vesper com os números novos na arena."
   ]
 }
