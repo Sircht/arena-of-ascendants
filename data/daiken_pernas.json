@@ -1,0 +1,107 @@
+{
+ "basico_andando": {
+  "clipes": [
+   "Pernas_Basico_Andando_Frente",
+   "Pernas_Basico_Andando_FrenteDireita",
+   "Pernas_Basico_Andando_Direita",
+   "Pernas_Basico_Andando_TrasDireita",
+   "Pernas_Basico_Andando_Tras",
+   "Pernas_Basico_Andando_TrasEsquerda",
+   "Pernas_Basico_Andando_Esquerda",
+   "Pernas_Basico_Andando_FrenteEsquerda"
+  ],
+  "inicio_segunda_palma_s": 0.375,
+  "velocidade_clipe": 1.125,
+  "velocidade_minima_m_s": 0.8
+ },
+ "direcoes": [
+  {
+   "clipe": "Corrida_Ninja_Pernas_Frente",
+   "nome": "Frente",
+   "peso_assado": 1.0,
+   "velocidade_mundo_m_s": 3.12
+  },
+  {
+   "clipe": "Pernas_Andar_FrenteDireita",
+   "nome": "FrenteDireita",
+   "peso_assado": 0.326,
+   "velocidade_mundo_m_s": 2.45
+  },
+  {
+   "clipe": "Pernas_Andar_Direita",
+   "nome": "Direita",
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 2.33
+  },
+  {
+   "clipe": "Pernas_Andar_TrasDireita",
+   "nome": "TrasDireita",
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 2.45
+  },
+  {
+   "clipe": "Pernas_Andar_Tras",
+   "nome": "Tras",
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 2.45
+  },
+  {
+   "clipe": "Pernas_Andar_TrasEsquerda",
+   "nome": "TrasEsquerda",
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 2.45
+  },
+  {
+   "clipe": "Pernas_Andar_Esquerda",
+   "nome": "Esquerda",
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 2.33
+  },
+  {
+   "clipe": "Pernas_Andar_FrenteEsquerda",
+   "nome": "FrenteEsquerda",
+   "peso_assado": 0.326,
+   "velocidade_mundo_m_s": 2.45
+  }
+ ],
+ "explicacao": "Locomocao do Daiken nas oito direcoes. Do pacote RPG gratuito da Explosive vieram so quadril e pernas, compostos nos clipes do daiken.glb. Tronco, bracos, maos, cabeca, balde e golpes sao nossos. Braco para tras e assinatura ninja so correndo para a frente na direcao da mira, rapido e sem atacar. De ladinho e recuando ele fica em guarda na frente do corpo. Numeros aqui sao editaveis sem codigo: limiares da pose ninja em graus e m/s, tempos de transicao em segundos e velocidade de mundo de cada clipe em m/s para a passada sincronizar com a velocidade real sem deslizar. Licenca em assets/daiken/3d/LICENCA-PERNAS-RPG.md.",
+ "frente_devagar": {
+  "clipe": "Passada",
+  "peso_assado": 0.0,
+  "velocidade_mundo_m_s": 2.5
+ },
+ "pose_ninja": {
+  "angulo_total_graus": 25.0,
+  "angulo_zero_graus": 70.0,
+  "clipe_guarda_lado": "Passada",
+  "clipe_guarda_recuo": "Guarda",
+  "clipe_ninja": "Corrida_Ninja_Pernas_Frente",
+  "ossos_tronco_bracos": [
+   "Coluna",
+   "Peito",
+   "Pescoco",
+   "Cabeca",
+   "Clavicula.L",
+   "Braco.L",
+   "Antebraco.L",
+   "Pulso.L",
+   "Clavicula.R",
+   "Braco.R",
+   "Antebraco.R",
+   "Pulso.R"
+  ],
+  "peso_maximo_percentual": 100.0,
+  "tempo_transicao_ataque_s": 0.08,
+  "tempo_transicao_s": 0.28,
+  "velocidade_minima_m_s": 1.8,
+  "velocidade_total_m_s": 3.0
+ },
+ "q_andando": {
+  "clipes": {
+   "q1": "Pernas_Q1_Badalada_Andando",
+   "q2": "Pernas_Q2_Badalada_Andando",
+   "q3": "Pernas_Q3_Badalada_Andando"
+  },
+  "velocidade_minima_m_s": 0.8
+ }
+}

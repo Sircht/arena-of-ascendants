@@ -1,3 +1,9 @@
+## 0.1.22-alpha
+
+### Novidades
+
+- Daiken: pernas nas oito direções com tronco para a mira, básico e Q andando, corrida ninja só para a frente, ladinho e recuo em guarda, mortal no Shift, giro abaixado no E e idle neutro em pé.
+
 ## 0.1.21-alpha
 
 ### Novidades
