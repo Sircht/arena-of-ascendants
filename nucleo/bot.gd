@@ -428,9 +428,9 @@ static func pensar(g, m, f, dt: float) -> void:
 	# ---- preso? (queria andar e quase não saiu do lugar): anda um tempo para um lado livre
 	m.ai_chk_t -= dt
 	if m.ai_chk_t <= 0.0:
-		m.ai_chk_t = 0.4
+		m.ai_chk_t = 0.25
 		var travado: bool = m.stun > 0.0 or m.root > 0.0 or m.frz > 0.0 or m.lock > 0.0
-		if Vector2(m.mx, m.my).length() > 0.5 and not travado and m.ai_ult_pos.distance_to(pos) < 10.0:
+		if Vector2(m.mx, m.my).length() > 0.5 and not travado and m.ai_ult_pos.distance_to(pos) < 14.0:
 			m.ai_preso += 1
 		else:
 			m.ai_preso = 0
@@ -440,7 +440,7 @@ static func pensar(g, m, f, dt: float) -> void:
 			m.ai_lado = -m.ai_lado
 			m.ai_path = PackedVector2Array()
 			m.ai_fuga = _direcao_livre(g, pos, quer)
-			m.ai_fuga_t = 0.6
+			m.ai_fuga_t = 0.9
 	if m.ai_fuga_t > 0.0:
 		m.ai_fuga_t -= dt
 		quer = m.ai_fuga
@@ -522,7 +522,7 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 	for i in range(16):
 		var d := base.rotated(i * TAU / 16.0)
 		var ok := true
-		for k in [24.0, 48.0, 72.0]:
+		for k in [24.0, 48.0, 72.0, 96.0]:
 			if not livre(g, pos.x + d.x * k, pos.y + d.y * k, folga):
 				ok = false
 				break
@@ -534,7 +534,7 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 	var best: Vector2 = opc[0]
 	var bs := -INF
 	for o in opc:
-		var sc: float = o.dot(base) + randf() * 0.8
+		var sc: float = o.dot(base) + randf() * 0.25
 		if sc > bs:
 			bs = sc
 			best = o

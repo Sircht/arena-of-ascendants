@@ -1,3 +1,9 @@
+## 0.1.14-alpha
+
+### Novidades
+
+- Vesper: Passo Sombrio invisivel 2,5s, dash 72, blink 120, recarga 8s.
+
 ## 0.1.13-alpha
 
 ### Novidades
