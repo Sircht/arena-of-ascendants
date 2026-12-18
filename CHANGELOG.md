@@ -1,3 +1,113 @@
+## 0.1.14-alpha
+
+### Balanceamento
+
+- Aion, base das duas formas, forca: 75 para 85 (`aion.forca`).
+- Aion, base das duas formas, poder magico: 85 para 95 (`aion.poder_magico`).
+- Aion, compartilhado nas duas formas, Básico Ponteiro, escala forca: 0.2 para 0.23 (`aion.skills.b.escala_forca`).
+- Aion, compartilhado nas duas formas, Básico Ponteiro, escala magia: 0.3 para 0.32 (`aion.skills.b.escala_magia`).
+- Aion, compartilhado nas duas formas, Básico Ponteiro, areia recarga: 0.5 para 0.7 (`aion.skills.b.areia_recarga`).
+- Aion, compartilhado nas duas formas, F, troca de forma Trocar de Forma, bot espera troca: 2.5 para 0.4 (`aion.skills.f.bot_espera_troca`).
+- Aion, compartilhado nas duas formas, Ult R Fim das Eras, recarga: 55 para 40 (`aion.skills.r.recarga`).
+- Aion, Ponteiro do Ocaso, Básico Ponteiro, empurrao: 50 para 0 (`aion.skills.b.empurrao`).
+- Aion, Ponteiro do Ocaso, E Bolha de Duração, dano ponteiro: 90 para 120 (`aion.skills.e.dano_ponteiro`).
+- Aion, Ponteiro do Ocaso, E Bolha de Duração, velocidade ponteiro: 720 para 600 (`aion.skills.e.velocidade_ponteiro`).
+- Aion, Ponteiro do Ocaso, E Bolha de Duração, recarga ponteiro: 10 para 8 (`aion.skills.e.recarga_ponteiro`).
+- Aion, Ponteiro do Ocaso, E Bolha de Duração, recarga erro ponteiro: 4 para 10 (`aion.skills.e.recarga_erro_ponteiro`).
+- Aion, Ponteiro do Ocaso, F, troca de forma Trocar de Forma, velocidade ponteiro: 1.12 para 1.4 (`aion.skills.f.velocidade_ponteiro`).
+- Aion, Ponteiro do Ocaso, Q Corte do Segundo, alcance ponteiro: 144 para 150 (`aion.skills.q.alcance_ponteiro`).
+- Aion, Ponteiro do Ocaso, Q Corte do Segundo, dano ponteiro: 120 para 160 (`aion.skills.q.dano_ponteiro`).
+- Aion, Ponteiro do Ocaso, Shift Passo Anterior, janela ponteiro: 2 para 1 (`aion.skills.s.janela_ponteiro`).
+- Aion, Ponteiro do Ocaso, Shift Passo Anterior, recarga ponteiro: 8 para 10 (`aion.skills.s.recarga_ponteiro`).
+- Aion, Ponteiro do Ocaso, Ult R Fim das Eras, canalizacao ponteiro: 0.6 para 0.5 (`aion.skills.r.canalizacao_ponteiro`).
+- Aion, Ponteiro do Ocaso, Ult R Fim das Eras, duracao ponteiro: 2.4 para 1.5 (`aion.skills.r.duracao_ponteiro`).
+- Aion, Tecelão das Eras, Básico Ponteiro, dano: 65 para 75 (`aion.skills.b.dano`).
+- Aion, Tecelão das Eras, E Bolha de Duração, bonus recarga aliado: 0.6 para 0.65 (`aion.skills.e.bonus_recarga_aliado`).
+- Aion, Tecelão das Eras, E Bolha de Duração, lentidao: 0.35 para 0.45 (`aion.skills.e.lentidao`).
+- Aion, Tecelão das Eras, E Bolha de Duração, pausa recarga: 1 para 1.3 (`aion.skills.e.pausa_recarga`).
+- Aion, Tecelão das Eras, F, troca de forma Trocar de Forma, velocidade tecelao: 1 para 1.2 (`aion.skills.f.velocidade_tecelao`).
+- Aion, Tecelão das Eras, Q Corte do Segundo, perfura: 1 para 2 (`aion.skills.q.perfura`).
+- Aion, Tecelão das Eras, Q Corte do Segundo, dano: 120 para 130 (`aion.skills.q.dano`).
+- Aion, Tecelão das Eras, Shift Passo Anterior, janela: 3 para 2 (`aion.skills.s.janela`).
+- Aion, Tecelão das Eras, Shift Passo Anterior, recarga: 10 para 8 (`aion.skills.s.recarga`).
+- Aion, Tecelão das Eras, Ult R Fim das Eras, canalizacao: 1 para 0.6 (`aion.skills.r.canalizacao`).
+- Aion, Tecelão das Eras, Ult R Fim das Eras, lentidao aliado: 0.25 para 0 (`aion.skills.r.lentidao_aliado`).
+- Atlas, Básico Socos do Firmamento, avanco: 200 para 0 (`atlas.skills.b.avanco`).
+- Atlas, Básico Socos do Firmamento, avanco final: 60 para 0 (`atlas.skills.b.avanco_final`).
+- Atlas, Básico Socos do Firmamento, empurrao: 110 para 0 (`atlas.skills.b.empurrao`).
+- Atlas, Básico Socos do Firmamento, empurrao final: 380 para 0 (`atlas.skills.b.empurrao_final`).
+- Atlas, Básico Socos do Firmamento, recarga final: 0.72 para 0.6 (`atlas.skills.b.recarga_final`).
+- Atlas, Básico Socos do Firmamento, recarga: 0.46 para 0.4 (`atlas.skills.b.recarga`).
+- Atlas, E Pilares do Firmamento, knockup duracao: 0.55 para 0.7 (`atlas.skills.e.knockup_duracao`).
+- Atlas, E Pilares do Firmamento, vida bloco: 400 para 600 (`atlas.skills.e.vida_bloco`).
+- Atlas, Shift Marcha do Colosso, duracao: 3.2 para 3 (`atlas.skills.s.duracao`).
+- Atlas, Shift Marcha do Colosso, giro final graus: 80 para 100 (`atlas.skills.s.giro_final_graus`).
+- Atlas, Shift Marcha do Colosso, giro final porcentagem: 53.3 para 70 (`atlas.skills.s.giro_final_porcentagem`).
+- Atlas, Shift Marcha do Colosso, reboque atordoa parede extra: 0.5 para 0.7 (`atlas.skills.s.reboque_atordoa_parede_extra`).
+- Atlas, Shift Marcha do Colosso, reboque distancia maxima: 650 para 1000 (`atlas.skills.s.reboque_distancia_maxima`).
+- Atlas, Shift Marcha do Colosso, tempo aceleracao: 2 para 1.5 (`atlas.skills.s.tempo_aceleracao`).
+- Atlas, Shift Marcha do Colosso, velocidade maxima: 500 para 400 (`atlas.skills.s.velocidade_maxima`).
+- Atlas, Ult R Queda do Firmamento, atordoa final: 0 para 0.3 (`atlas.skills.r.atordoa_final`).
+- Atlas, Ult R Queda do Firmamento, canalizacao: 0.9 para 0.7 (`atlas.skills.r.canalizacao`).
+- Atlas, Ult R Queda do Firmamento, recarga: 55 para 40 (`atlas.skills.r.recarga`).
+- Boreas, E Muralha de Gelo, espacamento: 26 para 20 (`mag.skills.e.espacamento`).
+- Boreas, Q Lança de Gelo, empurrao: 65 para 0 (`mag.skills.q.empurrao`).
+- Boreas, Q Lança de Gelo, salta: 2 para 0 (`mag.skills.q.salta`).
+- Boreas, Shift Blink, recarga: 4 para 7 (`mag.skills.s.recarga`).
+- Boreas, Ult R Zero Absoluto, alcance: 320 para 240 (`mag.skills.r.alcance`).
+- Brom, Básico Martelada, atordoa final: 0.3 para 0.35 (`brom.skills.b.atordoa_final`).
+- Brom, Básico Martelada, avanco: 260 para 0 (`brom.skills.b.avanco`).
+- Brom, Básico Martelada, empurrao final: 320 para 0 (`brom.skills.b.empurrao_final`).
+- Brom, E Rugido, duracao: 2 para 3.2 (`brom.skills.e.duracao`).
+- Brom, E Rugido, escala cura: 0.25 para 0.35 (`brom.skills.e.escala_cura`).
+- Brom, E Rugido, lentidao: 1.2 para 1.6 (`brom.skills.e.lentidao`).
+- Brom, Q Terremoto, empurrao: 160 para 0 (`brom.skills.q.empurrao`).
+- Brom, Q Terremoto, lentidao: 1.6 para 1.8 (`brom.skills.q.lentidao`).
+- Brom, Shift Avalanche, duracao: 0.18 para 0.2 (`brom.skills.s.duracao`).
+- Brom, Ult R Colosso de Fúria, reducao dano: 0.25 para 0.27 (`brom.skills.r.reducao_dano`).
+- Brom, Ult R Colosso de Fúria, velocidade extra: 0.15 para 0.18 (`brom.skills.r.velocidade_extra`).
+- Brom, vida: 1700 para 1600 (`brom.vida`).
+- Daiken, defesa fisica: 34 para 40 (`daiken.defesa_fisica`).
+- Daiken, E Toque que Para o Ar, atordoa: 0.55 para 0.8 (`daiken.skills.e.atordoa`).
+- Daiken, E Toque que Para o Ar, velocidade bonus: 0.22 para 0.3 (`daiken.skills.e.velocidade_bonus`).
+- Daiken, E Toque que Para o Ar, duracao bonus: 1.6 para 1.7 (`daiken.skills.e.duracao_bonus`).
+- Daiken, E Toque que Para o Ar, empurrao: 180 para 250 (`daiken.skills.e.empurrao`).
+- Daiken, penetracao fisica pct: 0.04 para 0.06 (`daiken.penetracao_fisica_pct`).
+- Daiken, penetracao fisica: 6 para 8 (`daiken.penetracao_fisica`).
+- Daiken, Q Três Badaladas, avanco: 230 para 300 (`daiken.skills.q.avanco`).
+- Daiken, Q Três Badaladas, recarga entre: 1.1 para 0.5 (`daiken.skills.q.recarga_entre`).
+- Daiken, resistencia magica: 36 para 40 (`daiken.resistencia_magica`).
+- Daiken, Shift Passo do Sino, escudo duracao: 1.8 para 1.3 (`daiken.skills.s.escudo_duracao`).
+- Daiken, velocidade: 172 para 140 (`daiken.velocidade`).
+- Lyra, Básico Tiro, quica: 1.1 para 0 (`arc.skills.b.quica`).
+- Lyra, Shift Rolamento, recarga: 3 para 7 (`arc.skills.s.recarga`).
+- Nocthar, Básico Orbes, dano: 90 para 95 (`dk.skills.b.dano`).
+- Nocthar, Básico Orbes, quica: 1 para 0 (`dk.skills.b.quica`).
+- Nocthar, Básico Orbes, salta: 1 para 0 (`dk.skills.b.salta`).
+- Nocthar, Básico Orbes, teleguiado: 2 para 3 (`dk.skills.b.teleguiado`).
+- Nocthar, E Passo Sombrio, cargas: 2 para 1 (`dk.skills.e.cargas`).
+- Nocthar, Q Corrente de Almas, atordoa: 0.5 para 1.2 (`dk.skills.q.atordoa`).
+- Nocthar, Q Corrente de Almas, forca puxao: 1140 para 800 (`dk.skills.q.forca_puxao`).
+- Nocthar, Shift Névoa, recarga: 4 para 7 (`dk.skills.s.recarga`).
+- Nocthar, velocidade: 140 para 130 (`dk.velocidade`).
+- Valeron, Básico Combo, empurrao: 70 para 0 (`war.skills.b.empurrao`).
+- Valeron, Básico Combo, empurrao final: 220 para 0 (`war.skills.b.empurrao_final`).
+- Valeron, E Guarda de Ferro, atordoa parry: 0.65 para 1 (`war.skills.e.atordoa_parry`).
+- Valeron, E Guarda de Ferro, janela parry: 0.25 para 0.3 (`war.skills.e.janela_parry`).
+- Valeron, Shift Investida, empurrao: 360 para 0 (`war.skills.s.empurrao`).
+- Valeron, Shift Investida, recarga: 3.5 para 7.8 (`war.skills.s.recarga`).
+- Valeron, Ult R Quebra-Terra, empurrao: 420 para 0 (`war.skills.r.empurrao`).
+- Vesper, Básico Corte Duplo, arco: 120 para 130 (`ves.skills.b.arco`).
+- Vesper, Básico Corte Duplo, empurrao: 60 para 0 (`ves.skills.b.empurrao`).
+- Vesper, Básico Corte Duplo, raio final: 52 para 60 (`ves.skills.b.raio_final`).
+- Vesper, Básico Corte Duplo, raio: 54 para 60 (`ves.skills.b.raio`).
+- Vesper, E Marca da Morte, dano extra: 0.2 para 0.15 (`ves.skills.e.dano_extra`).
+- Vesper, Q Corte em X, lentidao: 1 para 1.2 (`ves.skills.q.lentidao`).
+- Vesper, Q Corte em X, raio: 56 para 65 (`ves.skills.q.raio`).
+- Vesper, Shift Passo Sombrio, distancia: 120 para 100 (`ves.skills.s.distancia`).
+- Vesper, Shift Passo Sombrio, invis duracao: 1.5 para 3.2 (`ves.skills.s.invis_duracao`).
+- Vesper, Ult R Dança das Lâminas, atraso: 1 para 0.6 (`ves.skills.r.atraso`).
+- Vesper, velocidade: 158 para 130 (`ves.velocidade`).
 ## 0.1.13-alpha
 
 ### Novidades

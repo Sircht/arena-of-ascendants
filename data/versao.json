@@ -1,10 +1,20 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.13-alpha",
+  "versao": "0.1.14-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Atlas: escudos orbitais 15% mais longe do corpo.",
-    "A órbita abre espaço — leitura mais limpa ao redor do Atlas."
+    "Balanceamento: Aion, base das duas formas, forca de 75 para 85.",
+    "Balanceamento: Aion, base das duas formas, poder magico de 85 para 95.",
+    "Balanceamento: Aion, compartilhado nas duas formas, Básico Ponteiro, escala forca de 0.2 para 0.23.",
+    "Balanceamento: Aion, compartilhado nas duas formas, Básico Ponteiro, escala magia de 0.3 para 0.32.",
+    "Balanceamento: Aion, compartilhado nas duas formas, Básico Ponteiro, areia recarga de 0.5 para 0.7.",
+    "Balanceamento: Aion, compartilhado nas duas formas, F, troca de forma Trocar de Forma, bot espera troca de 2.5 para 0.4.",
+    "Balanceamento: Aion, compartilhado nas duas formas, Ult R Fim das Eras, recarga de 55 para 40.",
+    "Balanceamento: Aion, Ponteiro do Ocaso, Básico Ponteiro, empurrao de 50 para 0.",
+    "Balanceamento: Aion, Ponteiro do Ocaso, E Bolha de Duração, dano ponteiro de 90 para 120.",
+    "Balanceamento: Aion, Ponteiro do Ocaso, E Bolha de Duração, velocidade ponteiro de 720 para 600.",
+    "Balanceamento: Aion, Ponteiro do Ocaso, E Bolha de Duração, recarga ponteiro de 10 para 8.",
+    "Balanceamento: e mais 95 numeros ajustados."
   ]
 }
