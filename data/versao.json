@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.16-alpha",
+  "versao": "0.1.17-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Valeron: básico sem empurrão, o terceiro golpe é o mais forte.",
-    "Combo no lugar: dano e ritmo intactos, sem espalhar o alvo."
+    "Seleção de heróis em grade com scroll: roda do mouse e barra de rolagem.",
+    "Boreas e Nocthar: os nomes novos entram na arena."
   ]
 }
