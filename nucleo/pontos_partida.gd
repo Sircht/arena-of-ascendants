@@ -25,7 +25,8 @@ static func meta_padrao() -> int:
 	var cfg := dados()
 	assert(cfg.has("meta_padrao"), "data/pontos_partida.json precisa definir meta_padrao")
 	var bruta = cfg["meta_padrao"]
-	assert(typeof(bruta) == TYPE_INT, "meta_padrao precisa ser um inteiro")
+	assert(typeof(bruta) in [TYPE_INT, TYPE_FLOAT], "meta_padrao precisa ser um número")
+	assert(float(bruta) == floor(float(bruta)), "meta_padrao precisa ser inteiro")
 	var meta := int(bruta)
 	var minima := valor("meta_minima", 500)
 	var maxima := valor("meta_maxima", 3000)
