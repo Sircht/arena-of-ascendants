@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.21-alpha",
+  "versao": "0.1.24-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Dojo flutuando no céu, com ilhas, templo, cachoeira e névoa violeta em volta da plataforma.",
-    "Painel ADM com zoom destravado e modo fantasma, só observador sem personagem, para voar pelo mapa.",
-    "Dojo continua sem caixa de controle no canto, sem fog e com inimigo sempre visível."
+    "Skills e ataques básicos sem decal de confirmação, só a checagem de range limpa.",
+    "Aviso de perigo inimigo e zona persistente continuam, porque são leitura de defesa e de terreno.",
+    "Liga e desliga em data/indicadores_range.json, nascendo com o decal de confirmação desligado."
   ]
 }

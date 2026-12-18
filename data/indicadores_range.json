@@ -1,0 +1,10 @@
+{
+  "decal_confirmacao_ligado": false,
+  "decal_confirmacao_basico_ligado": false,
+  "decal_confirmacao_skill_ligado": false,
+  "aviso_perigo_inimigo_ligado": true,
+  "zona_persistente_ligada": true,
+  "checagem_range_ligada": true,
+  "checagem_range_alfa": 0.9,
+  "checagem_range_espessura_px": 2.0
+}

@@ -38,10 +38,18 @@ const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
 const CELULA_FOG := 0.75             # tamanho da célula do fog (m): menor, corte mais preciso
-const ALFA_NUNCA := 0.88             # fog: lugar nunca visto (força 1,0 no shader)
-const ALFA_EXPLORADO := 0.62         # fog: já visto, fora da visão agora
+const ALFA_NUNCA := 0.55             # reserva do fog: lugar nunca visto (manda data/visao.json)
+const ALFA_EXPLORADO := 0.32         # reserva do fog: já visto, fora da visão agora
 
 static var _vis_cfg := {}   # data/visao.json (fog e linha de visão)
+static func alfa_nunca() -> float:
+	return _vis_num("alfa_nunca", ALFA_NUNCA)
+
+
+static func alfa_explorado() -> float:
+	return _vis_num("alfa_explorado", ALFA_EXPLORADO)
+
+
 static func _vis_num(chave: String, reserva: float) -> float:
 	if _vis_cfg.is_empty() and FileAccess.file_exists("res://data/visao.json"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/visao.json"))
@@ -535,20 +543,32 @@ var _fog_tex: ImageTexture
 
 
 func _criar_fog() -> void:
+	var nunca := alfa_nunca()
 	_fog_cols = int(mapa.larg / CELULA_FOG)
 	_fog_lins = int(mapa.prof / CELULA_FOG)
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
-			_fog_alfa.append(ALFA_NUNCA)
-			_fog_alvo.append(ALFA_NUNCA)
+			_fog_alfa.append(nunca)
+			_fog_alvo.append(nunca)
 			_fog_visto.append(false)
-			_fog_mostrado.append(ALFA_NUNCA)
+			_fog_mostrado.append(nunca)
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
-	_fog_img.fill(Color(0.05, 0.06, 0.16, ALFA_NUNCA))
+	_fog_img.fill(Color(0.05, 0.06, 0.16, nunca))
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
+	# números da apresentação em data/visao.json: véu claro e dessaturado,
+	# fade largo e borda da parede suavizada, leitura tipo BAPBAP
+	mat.set_shader_parameter("alfa_max", nunca)
+	mat.set_shader_parameter("escurecer", _vis_num("escurecer", 0.38))
+	mat.set_shader_parameter("tirar_cor", _vis_num("tirar_cor", 0.42))
+	mat.set_shader_parameter("suave", _vis_num("suave_celulas", 1.4))
+	mat.set_shader_parameter("ondula", _vis_num("ondula", 0.0))
+	mat.set_shader_parameter("tinta_forca", _vis_num("tinta_forca", 0.18))
+	var tinta: Array = _vis_cfg.get("tinta_cor", [0.10, 0.12, 0.22])
+	if tinta.size() >= 3:
+		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
 	var plano := PlaneMesh.new()
@@ -558,6 +578,10 @@ func _criar_fog() -> void:
 	mi.position = Vector3(0, 0.18, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	# slider Fog de visão do F10 escala a força do véu ao vivo
+	if ambiente != null and ambiente.has_method("ligar_fog"):
+		ambiente.ligar_fog(mat, _vis_num("escurecer", 0.38),
+			_vis_num("tirar_cor", 0.42), _vis_num("tinta_forca", 0.18))
 
 
 func _centro_celula(c: int, l: int) -> Vector2:
@@ -588,8 +612,8 @@ func _fog_carregar(time: int) -> bool:
 		_fog_visto = []
 		_fog_mostrado = []
 		for i in range(n):
-			_fog_alfa.append(ALFA_NUNCA)
-			_fog_alvo.append(ALFA_NUNCA)
+			_fog_alfa.append(alfa_nunca())
+			_fog_alvo.append(alfa_nunca())
 			_fog_visto.append(false)
 			_fog_mostrado.append(-1.0)
 	else:
@@ -622,23 +646,40 @@ func _passo_fog() -> void:
 		if a.team == time and a.hp > 0.0:
 			olhos.append(_metros(a))
 	var raio := raio_visao_m()
+	var fade_m := _vis_num("fade_borda_m", 5.5)
+	var nunca := alfa_nunca()
+	var explorado := alfa_explorado()
 	var i := 0
 	for l in range(_fog_lins):
 		for c in range(_fog_cols):
 			var centro := _centro_celula(c, l)
 			var visivel := false
+			var mirante := false
 			var dist_vis := 999.0
+			var dist_olho := 999.0
 			for olho in olhos:
 				var d: float = (olho as Vector2).distance_to(centro)
-				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)) \
-						or (_tem_mirante and mapa.revela_mirante(olho, centro)):
+				dist_olho = minf(dist_olho, d)
+				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)):
 					visivel = true
 					dist_vis = minf(dist_vis, d)
+				elif _tem_mirante and mapa.revela_mirante(olho, centro):
+					mirante = true
 			if visivel:
 				_fog_visto[i] = true
-				_fog_alvo[i] = ALFA_EXPLORADO * forca_fog(dist_vis, raio, _vis_num("fade_m", 3.2))
+				# degradê largo na borda do raio: dentro claro, na borda meio véu
+				_fog_alvo[i] = explorado * forca_fog(dist_vis, raio, fade_m)
+			elif mirante:
+				_fog_visto[i] = true
+				_fog_alvo[i] = 0.0
 			else:
-				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
+				var base: float = explorado if _fog_visto[i] else nunca
+				# fora do raio o véu fecha aos poucos na mesma largura do fade,
+				# sem degrau de anel entre a última célula vista e o nunca visto.
+				# Atrás de parede dentro do raio, quem suaviza o corte é o
+				# desfoque da máscara no shader (suave_celulas).
+				var fecha := smoothstep(raio, raio + fade_m * 0.5, dist_olho)
+				_fog_alvo[i] = lerpf(explorado, base, fecha) if dist_olho > raio else base
 			i += 1
 	if trocou_time:
 		# troca de espectado troca a fog no mesmo passo, sem frame da anterior

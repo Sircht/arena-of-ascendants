@@ -68,6 +68,13 @@ var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
+var _pernas := {}                # data/daiken_pernas.json (locomocao nas oito direcoes, so quem tem pernas_arquivo)
+var _peso_ninja := 0.0           # peso continuo da pose ninja aplicado agora (0 guarda, 1 bracos para tras)
+var _peso_alvo := 0.0
+var _peso_assado := 0.0          # peso ja assado no clipe de locomocao tocando
+var _guarda_clipe := "Passada"
+var _setor_pernas := -1
+var _trilhas_rotacao := {}       # "clipe|osso" -> trilha de rotacao (amostra de guarda e ninja)
 
 
 # ------------------------------------------------------------------ montagem
@@ -103,6 +110,15 @@ func configurar(c: String, caminho := "") -> bool:
 	_limpar()
 	cls = c
 	cfg = config().get(c, {})
+	_pernas = {}
+	_peso_ninja = 0.0
+	_peso_alvo = 0.0
+	_setor_pernas = -1
+	_trilhas_rotacao.clear()
+	var arq_pernas := str(cfg.get("pernas_arquivo", ""))
+	if arq_pernas != "" and FileAccess.file_exists(arq_pernas):
+		var dp = JSON.parse_string(FileAccess.get_file_as_string(arq_pernas))
+		_pernas = dp if dp is Dictionary else {}
 	var p := caminho if caminho != "" else str(forcar.get(c, cfg.get("modelo", "")))
 	if p == "":
 		return false
@@ -465,6 +481,120 @@ func _tocar(logico: String, n: String, reiniciar: bool, vel: float, mistura: flo
 		ap.seek(inicio, true)
 
 
+
+# ------------------------------------------------------------------ pernas nas oito direcoes
+# Daiken: tronco para a mira, pernas na direcao real do movimento. Do pacote RPG
+# vieram so quadril e pernas (data/daiken_pernas.json); tronco, bracos e golpes
+# sao nossos. Braco para tras so correndo para a frente na mira, rapido e sem
+# atacar: o peso continuo abaixo mistura guarda e pose ninja por angulo entre
+# movimento e mira e por velocidade, por cima do peso ja assado em cada clipe.
+static func peso_pose_ninja(angulo_graus: float, vel_ms: float, atacando: bool, pn: Dictionary) -> float:
+	if atacando:
+		return 0.0
+	var a_total := float(pn.get("angulo_total_graus", 25.0))
+	var a_zero := float(pn.get("angulo_zero_graus", 70.0))
+	var v_min := float(pn.get("velocidade_minima_m_s", 1.8))
+	var v_total := float(pn.get("velocidade_total_m_s", 3.0))
+	var fa := 1.0 - clampf((absf(angulo_graus) - a_total) / maxf(0.001, a_zero - a_total), 0.0, 1.0)
+	var fv := clampf((vel_ms - v_min) / maxf(0.001, v_total - v_min), 0.0, 1.0)
+	fa = fa * fa * (3.0 - 2.0 * fa)
+	fv = fv * fv * (3.0 - 2.0 * fv)
+	return fa * fv * float(pn.get("peso_maximo_percentual", 100.0)) / 100.0
+
+
+# setor 0 frente, 1 frente-direita ... 7 frente-esquerda, pelo angulo entre
+# velocidade e mira. Histerese de 5 graus para nao trocar de clipe tremendo na borda.
+func _setor_pernas_de(m) -> int:
+	var rel := rad_to_deg(angle_difference(float(m.f), Vector2(m.vx, m.vy).angle()))
+	var setor := int(round(rel / 45.0)) % 8
+	if setor < 0:
+		setor += 8
+	if _setor_pernas >= 0 and setor != _setor_pernas:
+		var centro := float(_setor_pernas if _setor_pernas <= 4 else _setor_pernas - 8) * 45.0
+		if absf(angle_difference(deg_to_rad(centro), deg_to_rad(rel))) <= deg_to_rad(27.5):
+			setor = _setor_pernas
+	_setor_pernas = setor
+	return setor
+
+
+func _angulo_relativo_graus(m) -> float:
+	return rad_to_deg(angle_difference(float(m.f), Vector2(m.vx, m.vy).angle()))
+
+
+func _locomocao_pernas(m) -> void:
+	var pn: Dictionary = _pernas.get("pose_ninja", {})
+	var vel_ms := Vector2(m.vx, m.vy).length() / PPM
+	var setor := _setor_pernas_de(m)
+	var direcoes: Array = _pernas.get("direcoes", [])
+	if setor >= direcoes.size():
+		return
+	var d: Dictionary = direcoes[setor]
+	var clipe_nome := str(d.get("clipe", ""))
+	var vel_clipe := float(d.get("velocidade_mundo_m_s", 2.5))
+	_peso_assado = float(d.get("peso_assado", 0.0))
+	if setor == 0 and vel_ms < float(pn.get("velocidade_total_m_s", 3.0)):
+		var fd: Dictionary = _pernas.get("frente_devagar", {})
+		clipe_nome = str(fd.get("clipe", clipe_nome))
+		vel_clipe = float(fd.get("velocidade_mundo_m_s", vel_clipe))
+		_peso_assado = float(fd.get("peso_assado", 0.0))
+	if clipe_nome == "" or not ap.has_animation(clipe_nome):
+		return
+	# passada sincronizada com a velocidade real: quem desloca e a simulacao
+	var playback := clampf(vel_ms / maxf(0.1, vel_clipe), 0.45, 2.6)
+	_tocar("pernas:" + str(d.get("nome", setor)), clipe_nome, false, playback, float(pn.get("tempo_transicao_s", 0.28)))
+	_peso_alvo = peso_pose_ninja(_angulo_relativo_graus(m), vel_ms, false, pn)
+	_guarda_clipe = str(pn.get("clipe_guarda_recuo", "Guarda")) if absf(_angulo_relativo_graus(m)) > 112.5 else str(pn.get("clipe_guarda_lado", "Passada"))
+
+
+# Mistura continua guarda <-> ninja nos ossos de tronco e bracos, depois do
+# avanco do AnimationPlayer. O clipe ja traz um peso assado; aqui so corrige a
+# diferenca para o peso continuo do angulo e da velocidade de agora.
+func _aplicar_peso_ninja(dt: float, golpe: bool) -> void:
+	if _pernas.is_empty() or esqueleto == null:
+		return
+	var pn: Dictionary = _pernas.get("pose_ninja", {})
+	var alvo := 0.0 if golpe or not estado.begins_with("pernas:") else _peso_alvo
+	var tempo := float(pn.get("tempo_transicao_ataque_s", 0.08)) if golpe else float(pn.get("tempo_transicao_s", 0.28))
+	_peso_ninja = move_toward(_peso_ninja, alvo, dt / maxf(0.01, tempo))
+	if not estado.begins_with("pernas:") or golpe:
+		return
+	if absf(_peso_ninja - _peso_assado) < 0.01:
+		return
+	var fonte := _guarda_clipe
+	var fator := 0.0
+	if _peso_ninja < _peso_assado:
+		fator = clampf((_peso_assado - _peso_ninja) / maxf(0.001, _peso_assado), 0.0, 1.0)
+	else:
+		fonte = str(pn.get("clipe_ninja", "Corrida_Ninja_Pernas_Frente"))
+		fator = clampf((_peso_ninja - _peso_assado) / maxf(0.001, 1.0 - _peso_assado), 0.0, 1.0)
+	if not ap.has_animation(fonte):
+		return
+	var an := ap.get_animation(fonte)
+	var t := fmod(ap.current_animation_position, maxf(0.001, an.length))
+	for nome_osso in pn.get("ossos_tronco_bracos", []):
+		var osso := esqueleto.find_bone(str(nome_osso))
+		if osso < 0:
+			continue
+		var trilha := _trilha_rotacao(fonte, an, str(nome_osso))
+		if trilha < 0:
+			continue
+		var amostra: Quaternion = an.rotation_track_interpolate(trilha, t)
+		esqueleto.set_bone_pose_rotation(osso, esqueleto.get_bone_pose_rotation(osso).slerp(amostra, fator))
+
+
+func _trilha_rotacao(clipe_nome: String, an: Animation, nome_osso: String) -> int:
+	var chave := clipe_nome + "|" + nome_osso
+	if _trilhas_rotacao.has(chave):
+		return int(_trilhas_rotacao[chave])
+	var achada := -1
+	for t in an.get_track_count():
+		if an.track_get_type(t) == Animation.TYPE_ROTATION_3D and an.track_get_path(t).get_concatenated_subnames() == nome_osso:
+			achada = t
+			break
+	_trilhas_rotacao[chave] = achada
+	return achada
+
+
 # ------------------------------------------------------------------ a cada quadro
 ## sim = main.gd (só leitura), m = Fighter, dt = tempo do quadro.
 func sincronizar(m, sim, dt: float) -> void:
@@ -481,7 +611,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
 	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
-	elif m.dash > 0.0:
+	elif m.dash > 0.0 and not (golpe and not _pernas.is_empty()):
 		var dur := 0.22
 		if sim != null:
 			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))
@@ -502,6 +632,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
+	elif correndo and not _pernas.is_empty():
+		_locomocao_pernas(m)
 	elif correndo:
 		var ref := float(cfg.get("vel_ref", 0.0))
 		if ref <= 0.0 and sim != null:
@@ -518,6 +650,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
 	# 4) piscar, invisível, morte
@@ -619,6 +752,26 @@ func _golpe(m) -> void:
 	if info.has("loop"):
 		ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR if bool(info["loop"]) else Animation.LOOP_NONE
 	var plano := plano_golpe(n, float(m.seq_t), float(m.seq_hit), info)
+	# Daiken andando enquanto bate: pernas do pacote na direcao real, palma e
+	# badalada nossas por cima. Parado, continua o golpe de sempre.
+	if not _pernas.is_empty():
+		var vel_ms := Vector2(m.vx, m.vy).length() / PPM
+		var chave := str(m.seq[0])
+		var ba: Dictionary = _pernas.get("basico_andando", {})
+		var qa: Dictionary = _pernas.get("q_andando", {})
+		if chave in ["atk1", "atk2"] and vel_ms >= float(ba.get("velocidade_minima_m_s", 0.8)):
+			var clipes_ba: Array = ba.get("clipes", [])
+			var setor := _setor_pernas_de(m)
+			if setor < clipes_ba.size() and ap.has_animation(str(clipes_ba[setor])):
+				n = str(clipes_ba[setor])
+				# o clipe traz as duas palmas em 0,75 s: cada clique toca a sua metade
+				plano = [float(ba.get("velocidade_clipe", 1.125)), float(ba.get("inicio_segunda_palma_s", 0.375)) if chave == "atk2" else 0.0]
+		elif chave in ["q1", "q2", "q3", "q1u", "q2u"] and vel_ms >= float(qa.get("velocidade_minima_m_s", 0.8)):
+			var clipes_qa: Dictionary = qa.get("clipes", {})
+			var nq := str(clipes_qa.get(chave.trim_suffix("u"), ""))
+			if nq != "" and ap.has_animation(nq):
+				n = nq
+				plano = plano_golpe(n, float(m.seq_t), float(m.seq_hit), info)
 	# o convidado pode receber a sequência já andando (snapshot chega ~33 ms depois): compensa
 	var ja := maxf(0.0, float(m.seq_t) - float(m.seq_left))
 	_tocar("golpe:" + str(m.seq[0]), n, true, plano[0], MISTURA_GOLPE, float(plano[1]) + ja * float(plano[0]))

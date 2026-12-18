@@ -13,5 +13,6 @@
   "lava_pulso": 0.8,
   "gelo_cintila": 0.8,
   "poeira": 220,
-  "bloom_zona": 1.0
+  "bloom_zona": 1.0,
+  "fog_visao": 1.0
 }

@@ -1,3 +1,21 @@
+## 0.1.24-alpha
+
+### Novidades
+
+- Skills e básicos sem decal de confirmação, só checagem de range. Skill própria ou do time sem duração não desenha preenchimento nem textura confirmando onde caiu. Aviso de perigo inimigo e zona persistente continuam. Liga e desliga modular em data/indicadores_range.json, com trava de teste na suíte.
+
+## 0.1.23-alpha
+
+### Novidades
+
+- Fog: fade largo igual BAPBAP e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
+
+## 0.1.22-alpha
+
+### Novidades
+
+- Daiken: pernas nas oito direções com tronco para a mira, básico e Q andando, corrida ninja só para a frente, ladinho e recuo em guarda, mortal no Shift, giro abaixado no E e idle neutro em pé.
+
 ## 0.1.21-alpha
 
 ### Novidades
