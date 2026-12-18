@@ -1,8 +1,14 @@
-## 0.1.19-alpha
+## 0.1.20-alpha
 
 ### Novidades
 
 - Espectador: fog exata do assistido, troca de alvo troca a fog junto e, em partida de time, só assiste aliado.
+
+## 0.1.19-alpha
+
+### Balanceamento
+
+- Balanceamento reconciliado dos PRs 155 e 122, mantendo os números recentes da Vesper, do Daiken e do Valeron.
 
 ## 0.1.18-alpha
 

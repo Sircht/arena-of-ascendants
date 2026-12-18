@@ -260,7 +260,7 @@
     "desc": "Cone com atraso que atordoa. Super armor durante o golpe.",
     "recarga": 5.5,
     "dano": 180.0,
-    "raio": 198.0,
+    "raio": 199.0,
     "arco": 130.0,
     "atraso": 0.4,
     "atordoa": 1.0,
@@ -273,9 +273,9 @@
     "desc": "Segure para bloquear. Nos primeiros 0,25 s vira parry e atordoa.",
     "recarga": 4.5,
     "duracao_max": 2.2,
-    "janela_parry": 0.25,
+    "janela_parry": 0.3,
     "dano_bloqueado": 0.2,
-    "atordoa_parry": 0.65
+    "atordoa_parry": 1.0
    },
    "r": {
     "nome": "Quebra-Terra",
@@ -289,7 +289,7 @@
     "raio": 120.0,
     "alcance": 360.0,
     "atordoa": 1.0,
-    "empurrao": 420.0
+    "empurrao": 0.0
    },
    "s": {
     "nome": "Investida",
@@ -298,11 +298,11 @@
     "escala_magia": 0,
     "indicador": "dash",
     "desc": "Avanço de ombro que empurra quem estiver na frente.",
-    "recarga": 3.5,
+    "recarga": 7.8,
     "velocidade": 620.0,
     "duracao": 0.18,
     "dano": 60.0,
-    "empurrao": 360.0
+    "empurrao": 0.0
    }
   }
  },
@@ -344,7 +344,7 @@
     "alcance_carregado": 420.0,
     "raio_carregado": 6.0,
     "perfura": 1.7,
-    "quica": 1.1,
+    "quica": 0.0,
     "salta": 0.0
    },
    "q": {
@@ -401,7 +401,7 @@
     "escala_magia": 0,
     "indicador": "dash",
     "desc": "Rola para trás e dispara uma flecha.",
-    "recarga": 3.0,
+    "recarga": 7.0,
     "velocidade": 500.0,
     "duracao": 0.2,
     "tiro": {
@@ -463,10 +463,10 @@
     "alcance": 340.0,
     "raio": 16.0,
     "frio": 2.0,
-    "empurrao": 65.0,
+    "empurrao": 0.0,
     "perfura": 0.0,
     "quica": 0.0,
-    "salta": 2.0
+    "salta": 0.0
    },
    "e": {
     "nome": "Muralha de Gelo",
@@ -474,7 +474,7 @@
     "desc": "Blocos que barram tiros e passagem. Dá para quebrar.",
     "recarga": 9.0,
     "blocos": 4.0,
-    "espacamento": 26.0,
+    "espacamento": 20.0,
     "raio_bloco": 15.0,
     "vida_bloco": 280.0,
     "duracao": 3.0,
@@ -489,7 +489,7 @@
     "desc": "Zona gigante que causa dano, lentifica e acumula Frio.",
     "dano": 30.0,
     "raio": 130.0,
-    "alcance": 320.0,
+    "alcance": 240.0,
     "duracao": 4.0,
     "tick": 0.2,
     "atraso": 0.7,
@@ -500,7 +500,7 @@
     "nome": "Blink",
     "indicador": "dash",
     "desc": "Teleporte curto na direção do movimento.",
-    "recarga": 4.0,
+    "recarga": 7.0,
     "distancia": 132.0
    }
   }
@@ -513,7 +513,7 @@
   "dificuldade": 3.0,
   "frase": "Puxa, some e reaparece onde ninguém espera.",
   "vida": 900.0,
-  "velocidade": 140,
+  "velocidade": 130,
   "forca": 45.0,
   "poder_magico": 100.0,
   "defesa_fisica": 34.0,
@@ -531,16 +531,16 @@
     "indicador": "linha",
     "desc": "Orbe sombrio teleguiado que atravessa um inimigo.",
     "recarga": 0.64,
-    "dano": 90,
+    "dano": 95,
     "velocidade": 650.0,
     "alcance": 300.0,
     "raio": 12,
     "quantidade": 1.0,
     "espalhamento": 0.0,
     "perfura": 0.0,
-    "quica": 1,
-    "salta": 1.0,
-    "teleguiado": 2.0
+    "quica": 0,
+    "salta": 0.0,
+    "teleguiado": 3.0
    },
    "q": {
     "nome": "Corrente de Almas",
@@ -554,8 +554,8 @@
     "velocidade": 500.0,
     "alcance": 270.0,
     "raio": 10.0,
-    "atordoa": 0.5,
-    "forca_puxao": 1140.0,
+    "atordoa": 1.2,
+    "forca_puxao": 800.0,
     "perfura": 0.0,
     "quica": 0.0,
     "salta": 0.0
@@ -573,7 +573,7 @@
     "dano": 120.0,
     "raio": 65.0,
     "empurrao": 0.0,
-    "cargas": 2.0
+    "cargas": 1.0
    },
    "r": {
     "nome": "Eclipse",
@@ -599,7 +599,7 @@
     "escala_magia": 0.1,
     "indicador": "dash",
     "desc": "Dash com invencibilidade que deixa rastro que lentifica.",
-    "recarga": 4.0,
+    "recarga": 7.0,
     "velocidade": 2400.0,
     "duracao": 0.05,
     "dano": 20.0,
@@ -614,7 +614,7 @@
   "papel": "Tanque",
   "dificuldade": 1.0,
   "frase": "Apanha, se enfurece e vira um colosso.",
-  "vida": 1700.0,
+  "vida": 1600.0,
   "velocidade": 114,
   "forca": 100.0,
   "poder_magico": 25.0,
@@ -643,9 +643,9 @@
     "arco": 120.0,
     "arco_final": 150.0,
     "empurrao": 90.0,
-    "empurrao_final": 320.0,
-    "atordoa_final": 0.3,
-    "avanco": 260.0
+    "empurrao_final": 0.0,
+    "atordoa_final": 0.35,
+    "avanco": 0.0
    },
    "q": {
     "nome": "Terremoto",
@@ -659,8 +659,8 @@
     "raio": 135.0,
     "deslocamento": 24.0,
     "atraso": 0.35,
-    "lentidao": 1.6,
-    "empurrao": 160.0,
+    "lentidao": 1.8,
+    "empurrao": 0.0,
     "cargas": 1.0
    },
    "e": {
@@ -668,12 +668,12 @@
     "indicador": "nenhum",
     "desc": "Fica imparável, cura um pouco, ganha Fúria e deixa lento quem está perto.",
     "recarga": 9.0,
-    "duracao": 2.0,
+    "duracao": 3.2,
     "cura": 0.08,
-    "escala_cura": 0.25,
+    "escala_cura": 0.35,
     "furia": 15.0,
     "raio": 160.0,
-    "lentidao": 1.2,
+    "lentidao": 1.6,
     "cargas": 1.0
    },
    "r": {
@@ -690,8 +690,8 @@
     "raio": 150.0,
     "empurrao": 420.0,
     "dano_extra": 0.25,
-    "reducao_dano": 0.25,
-    "velocidade_extra": 0.15,
+    "reducao_dano": 0.27,
+    "velocidade_extra": 0.18,
     "alcance_transformado": 1.35,
     "ataque_mais_rapido": 0.85,
     "cargas": 1.0
@@ -705,7 +705,7 @@
     "desc": "Corrida de ombro curta que empurra quem estiver na frente.",
     "recarga": 4.0,
     "velocidade": 560.0,
-    "duracao": 0.18,
+    "duracao": 0.2,
     "dano": 60.0,
     "empurrao": 900.0,
     "cargas": 1.0
@@ -719,12 +719,12 @@
   "papel": "Assassino",
   "dificuldade": 3.0,
   "frase": "Entra pelas costas, mata em 3 segundos e some.",
-  "vida": 1000.0,
+  "vida": 950,
   "velocidade": 158,
   "forca": 105.0,
   "poder_magico": 40.0,
-  "defesa_fisica": 36.0,
-  "resistencia_magica": 36.0,
+  "defesa_fisica": 43,
+  "resistencia_magica": 43,
   "penetracao_fisica": 12.0,
   "penetracao_magica": 0.0,
   "penetracao_fisica_pct": 0.1,
@@ -740,17 +740,17 @@
     "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
     "recarga": 0.2,
     "recarga_final": 0.34,
-    "dano": 80.0,
-    "dano_final": 120.0,
-    "raio": 54.0,
-    "raio_final": 52.0,
-    "arco": 120.0,
-    "empurrao": 60.0,
+    "dano": 52.0,
+    "dano_final": 78.0,
+    "raio": 60.0,
+    "raio_final": 60.0,
+    "arco": 130.0,
+    "empurrao": 0.0,
     "empurrao_final": 220.0,
     "dano_costas": 1.5,
     "sombra_max": 3.0,
     "sombra_dur": 4.0,
-    "dano_sombra": 150.0
+    "dano_sombra": 98.0
    },
    "q": {
     "nome": "Corte em X",
@@ -761,10 +761,10 @@
     "indicador": "cone",
     "desc": "2 cortes em X. No alvo marcado o 2º corte dobra e deixa lento.",
     "recarga": 6.0,
-    "dano": 140.0,
-    "raio": 56.0,
+    "dano": 91.0,
+    "raio": 65.0,
     "arco": 120.0,
-    "lentidao": 1.0
+    "lentidao": 1.2
    },
    "e": {
     "nome": "Marca da Morte",
@@ -773,7 +773,7 @@
     "recarga": 10.0,
     "alcance": 168.0,
     "duracao": 4.0,
-    "dano_extra": 0.2
+    "dano_extra": 0.15
    },
    "r": {
     "nome": "Dança das Lâminas",
@@ -785,8 +785,8 @@
     "desc": "Some 1 s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
     "alcance": 144.0,
     "raio": 72.0,
-    "atraso": 1.0,
-    "dano": 220.0,
+    "atraso": 0.6,
+    "dano": 143.0,
     "executa": 0.25
    },
    "s": {
@@ -839,12 +839,12 @@
     "combo_max_ponteiro": 4.0,
     "combo_janela_ponteiro": 1.2,
     "arco": 130.0,
-    "empurrao": 50.0,
+    "empurrao": 0.0,
     "marca_intervalo": 12.0,
     "marca_duracao": 3.0,
     "marca_alcance": 316.0,
     "areia_max": 5.0,
-    "areia_recarga": 0.5,
+    "areia_recarga": 0.7,
     "sequencia_janela": 1.6,
     "dano_onda": 45.0,
     "lentidao_onda": 0.8,
@@ -860,14 +860,14 @@
     "desc_longe": "Projétil de 12 m que atravessa o primeiro alvo, dano reduzido no segundo. Com Areia cheia, volta batendo.",
     "desc_perto": "Dash de 6 m com corte atravessando: 120 de dano em quem cruzar o caminho, sem invulnerável. Com Areia cheia, volta cortando (90 de dano).",
     "recarga": 4.5,
-    "dano": 120.0,
+    "dano": 130.0,
     "velocidade": 560.0,
     "alcance": 288.0,
     "raio": 14.0,
-    "perfura": 1.0,
+    "perfura": 2.0,
     "dano_segundo": 0.6,
     "dano_volta": 100.0,
-    "dano_ponteiro": 120.0,
+    "dano_ponteiro": 160.0,
     "alcance_ponteiro": 144.0,
     "recarga_ponteiro": 5.0,
     "raio_ponteiro": 38.0,
@@ -886,9 +886,9 @@
     "raio": 120.0,
     "alcance_ponteiro": 240.0,
     "raio_ponteiro": 12.0,
-    "recarga_ponteiro": 10.0,
-    "dano_ponteiro": 90.0,
-    "velocidade_ponteiro": 720.0,
+    "recarga_ponteiro": 8.0,
+    "dano_ponteiro": 120.0,
+    "velocidade_ponteiro": 600.0,
     "lentidao_ponteiro": 1.2,
     "recarga_erro_ponteiro": 4.0,
     "marca_duracao_ponteiro": 3.0,
@@ -896,9 +896,9 @@
     "multiplicador_ampliado": 1.4,
     "duracao": 3.0,
     "tick": 0.2,
-    "lentidao": 0.35,
-    "pausa_recarga": 1.0,
-    "bonus_recarga_aliado": 0.6,
+    "lentidao": 0.45,
+    "pausa_recarga": 1.3,
+    "bonus_recarga_aliado": 0.65,
     "raio_ampliado": 150.0,
     "duracao_ampliada": 4.0,
     "dano_tick_ponteiro": 12
@@ -913,19 +913,19 @@
     "desc": "Tecelão das Eras: canaliza 1 s (interrompível) e para o tempo numa área mirado de longe por 2 s, dano no fim pelo tempo parado. Ponteiro do Ocaso: canaliza 0,6 s e chama 7 ponteiros como lanças na área perto, 70 de dano cada uma.",
     "desc_longe": "Canaliza 1 s e para o tempo numa área grande mirado de longe por 2 s. Dano no fim pelo tempo parado.",
     "desc_perto": "Canaliza 0,6 s e chama 7 ponteiros como lanças caindo na área por 2,4 s, 70 de dano e lentidão em cada queda. Você continua lutando no meio.",
-    "recarga": 55.0,
+    "recarga": 40.0,
     "alcance": 288.0,
     "alcance_ponteiro": 168.0,
     "raio": 150.0,
     "duracao": 2.0,
-    "canalizacao": 1.0,
+    "canalizacao": 0.6,
     "dano_por_segundo": 90.0,
-    "lentidao_aliado": 0.25,
+    "lentidao_aliado": 0.0,
     "raio_ponteiro": 120.0,
-    "duracao_ponteiro": 2.4,
+    "duracao_ponteiro": 1.5,
     "raio_ampliado": 185.0,
     "multiplicador_ampliado": 1.35,
-    "canalizacao_ponteiro": 0.6,
+    "canalizacao_ponteiro": 0.5,
     "quantidade_lancas_ponteiro": 7.0,
     "dano_lanca_ponteiro": 70.0,
     "raio_lanca_ponteiro": 42.0,
@@ -937,10 +937,10 @@
     "desc": "Um holograma seu repete o que você fez há 3 segundos. O dash volta exatamente para o holograma. Não recupera vida.",
     "desc_longe": "Um holograma seu repete o que você fez há 3 segundos. O dash volta exatamente para o holograma. Não recupera vida.",
     "desc_perto": "Um holograma seu repete o que você fez há 2 segundos. O dash volta exatamente para o holograma, recarga menor. Não recupera vida.",
-    "recarga": 10.0,
-    "janela": 3.0,
-    "janela_ponteiro": 2.0,
-    "recarga_ponteiro": 8.0
+    "recarga": 8.0,
+    "janela": 2.0,
+    "janela_ponteiro": 1.0,
+    "recarga_ponteiro": 10.0
    },
    "f": {
     "nome": "Trocar de Forma",
@@ -951,7 +951,7 @@
     "velocidade_ponteiro": 1.12,
     "bot_distancia_ponteiro": 132.0,
     "bot_distancia_tecelao": 216.0,
-    "bot_espera_troca": 2.5,
+    "bot_espera_troca": 0.4,
     "bot_alvo_fraco": 0.35,
     "bot_vida_volta_tecelao": 0.35,
     "bot_distancia_volta_vida_baixa": 150.0
@@ -983,22 +983,22 @@
     "escala_magia": 0,
     "indicador": "cone",
     "desc": "Socos alternados de pedra com o tronco girando junto, um braço de cada vez e avanço curto. O terceiro é marretada dos dois punhos para baixo: dano em volta dele, empurrão forte para fora. Passiva Placas do Firmamento: parado, ganha 1 placa a cada 0,8 s (até 4), cada placa reduz o dano recebido em 6%. Andar derruba as placas.",
-    "recarga": 0.46,
-    "recarga_final": 0.72,
+    "recarga": 0.4,
+    "recarga_final": 0.6,
     "dano": 95.0,
     "dano_final": 150.0,
     "raio": 78.0,
     "raio_final": 110.0,
     "arco": 130.0,
-    "empurrao": 110.0,
-    "empurrao_final": 380.0,
-    "avanco": 200.0,
+    "empurrao": 0.0,
+    "empurrao_final": 0.0,
+    "avanco": 0.0,
     "placas_max": 4.0,
     "placas_tempo": 0.8,
     "placas_reducao": 0.06,
     "atraso": 0.18,
     "atraso_final": 0.34,
-    "avanco_final": 60.0
+    "avanco_final": 0.0
    },
    "q": {
     "nome": "Órbita Celeste",
@@ -1027,7 +1027,7 @@
     "recarga": 12.0,
     "alcance": 240.0,
     "blocos": 4.0,
-    "vida_bloco": 400.0,
+    "vida_bloco": 600.0,
     "duracao": 6.0,
     "raio_bloco": 26.0,
     "espacamento": 45.0,
@@ -1037,7 +1037,7 @@
     "atordoa": 0.7,
     "empurrao": 260.0,
     "knockup_raio_extra": 14.0,
-    "knockup_duracao": 0.55
+    "knockup_duracao": 0.7
    },
    "r": {
     "nome": "Queda do Firmamento",
@@ -1047,15 +1047,15 @@
     "parte_verdadeira": 0.15,
     "indicador": "area",
     "desc": "Ergue o braço alcançando o céu e puxa a gravidade para baixo na frente: o firmamento cai na área marcada, só dano pesado em área, sem puxar ninguém.",
-    "recarga": 55.0,
+    "recarga": 40.0,
     "alcance": 150.0,
     "raio": 140.0,
-    "canalizacao": 0.9,
+    "canalizacao": 0.7,
     "duracao": 0.5,
     "tick": 0.5,
     "dano": 0.0,
     "dano_final": 340.0,
-    "atordoa_final": 0.0
+    "atordoa_final": 0.3
    },
    "s": {
     "nome": "Marcha do Colosso",
@@ -1068,22 +1068,22 @@
     "controle_mouse": true,
     "velocidade_inicial": 250.0,
     "velocidade_maxima": 500.0,
-    "duracao": 3.2,
-    "tempo_aceleracao": 2.0,
+    "duracao": 3.0,
+    "tempo_aceleracao": 1.5,
     "giro_inicial_graus": 150.0,
-    "giro_final_graus": 80.0,
-    "giro_final_porcentagem": 53.3,
+    "giro_final_graus": 100.0,
+    "giro_final_porcentagem": 70.0,
     "dano": 100.0,
     "dano_maximo": 190.0,
     "raio": 46.0,
     "raio_impacto": 118.0,
     "atordoa": 0.45,
     "atordoa_maximo": 1.25,
-    "empurrao": 520.0,
+    "empurrao": 700.0,
     "reboque_distancia_frente": 52.0,
-    "reboque_distancia_maxima": 650.0,
+    "reboque_distancia_maxima": 1000.0,
     "reboque_dano_parede_extra": 90.0,
-    "reboque_atordoa_parede_extra": 0.5
+    "reboque_atordoa_parede_extra": 0.7
    }
   }
  },
@@ -1095,14 +1095,14 @@
   "dificuldade": 3.0,
   "frase": "Lutador de mobilidade e ritmo: tres badaladas em sequencia, dash com escudo de onda, giro que para o ar e aura que amplia o combo antes da onda final em cone. Sem sino fisico, so ondas sonoras e aura. Passiva Ressonancia: cada skill carrega a proxima palma.",
   "vida": 1150.0,
-  "velocidade": 172.0,
+  "velocidade": 140.0,
   "forca": 82.0,
   "poder_magico": 48.0,
-  "defesa_fisica": 34.0,
-  "resistencia_magica": 36.0,
-  "penetracao_fisica": 6.0,
+  "defesa_fisica": 40.0,
+  "resistencia_magica": 40.0,
+  "penetracao_fisica": 8.0,
   "penetracao_magica": 0.0,
-  "penetracao_fisica_pct": 0.04,
+  "penetracao_fisica_pct": 0.06,
   "penetracao_magica_pct": 0,
   "skills": {
    "b": {
@@ -1186,7 +1186,7 @@
     "velocidade": 720.0,
     "duracao": 0.24,
     "escudo": 140.0,
-    "escudo_duracao": 1.8
+    "escudo_duracao": 1.3
    }
   }
  }
