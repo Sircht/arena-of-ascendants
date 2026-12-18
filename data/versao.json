@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.31-alpha",
+ "versao": "0.1.32-alpha",
  "build": "",
- "codinome": "Dash Preciso",
+ "codinome": "Dash Preciso Corrigido",
  "destaques": [
-  "Dash preciso: para exatamente no mouse dentro do alcance e no limite quando alem.",
-  "Buffs 3D e projeteis novos mantidos, sem regredir aura fina na silhueta.",
-  "Mortal do Daiken segue 0,40 s, alcance modular por velocidade e duracao."
+  "Boreas teleporta exatamente para o mouse dentro do alcance e para no limite quando alem.",
+  "Zona de slow do Nocthar acompanha a distancia real do dash curto e termina no destino.",
+  "Vesper sem marcado pousa exatamente no mouse, com a excecao das costas do marcado preservada."
  ]
 }

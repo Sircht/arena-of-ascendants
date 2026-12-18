@@ -91,7 +91,8 @@ static func r_zero(g, m) -> void:
 # ---- Shift: blink curto
 static func shift(g, m, a: float) -> void:
 	var d: float = g.sk(m, "s").get("distancia", 144.0)
-	g.fx.atlas_entre("mag_s", m.x, m.y, m.x + cos(a) * d, m.y + sin(a) * d, a, m)  # atlas no meio do blink
+	var destino := Vector2(m.dash_destino_x, m.dash_destino_y) if m.dash_preciso else Vector2(m.x + cos(a) * d, m.y + sin(a) * d)
+	g.fx.atlas_entre("mag_s", m.x, m.y, destino.x, destino.y, a, m)  # atlas no meio do blink real
 	g.fx.burst(m.x, m.y - 10.0, COL, 14, 200.0, 0.35, 3.0)
 	g.fx.anim("vortice_gelo", m.x, m.y - 24.0, 90.0, {"fps": 20.0})
 	m.dash = 0.08
