@@ -1,122 +1,87 @@
-# Arena of Ascendants
+<h1 align="center">Arena of <strong>ASCENDANTS</strong></h1>
 
-![Arena of Ascendants](docs/key-art.jpg)
+<p align="center">PvP de arena 3D para Windows, feito em Godot 4. Projeto em alpha.</p>
 
 <p align="center">
-  <a href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe"><img src="docs/botao-baixar-windows.svg" alt="Baixar para Windows, instalador oficial" width="520"></a>
+  <a href="https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe"><strong>Baixar o instalador mais recente para Windows</strong></a>
+  |
+  <a href="https://github.com/Sircht/arena-of-ascendants/releases">Ver releases</a>
+  |
+  <a href="https://sircht.github.io/arena-of-ascendants">Site oficial</a>
 </p>
 
-<p align="center"><sub>Instala em Arquivos de Programas, cria os atalhos e o launcher atualiza sozinho. Se o SmartScreen avisar editor desconhecido, clique em <strong>Mais informações</strong> e depois em <strong>Executar assim mesmo</strong>.</sub></p>
+## Sobre o jogo
 
-PVP arena **3D** de fantasia épica, feito em **Godot 4 (GDScript)** para
-**Windows**, com câmera em perspectiva e leitura de combate rápida.
-São **7 heróis** com kits completos
-(ataque básico, Q, E, suprema no R e dash no Shift) lutam em arenas com
-zona que fecha, buffs no mapa e — no Modo Caos — draft de cartas que
-transformam a build a cada rodada.
-
-> Projeto privado em desenvolvimento ativo. Veja o estado e os próximos
-> passos em [ROADMAP.md](ROADMAP.md) e o histórico em
-> [CHANGELOG.md](CHANGELOG.md).
+**Arena of Ascendants** é um jogo PvP de arena 3D desenvolvido em Godot 4
+para Windows. O projeto está em alpha e continua em desenvolvimento. O jogo
+não está pronto para lançamento final, e conteúdo e regras podem mudar.
 
 ## Heróis
 
-| Herói | Título | Papel |
-|---|---|---|
-| **Valeron** | a Lâmina de Brasa | Guerreiro de espada e fogo; combos, controle e o Quebra-Terra |
-| **Lyra** | a Flecha do Vento | Arqueira de tiro carregado, flecha perfurante e armadilhas |
-| **Thalion** | o Coração do Inverno | Mago de gelo; acumula Frio até congelar, muralha e Zero Absoluto |
-| **Nyxar** | o Arauto do Eclipse | Mago sombrio de orbes teleguiados, corrente de almas e buraco negro |
-| **Brom** | o Inabalável | Tanque de martelo e fúria; vira o Colosso na suprema |
-| **Vesper** | a Sem-Rosto | Assassina mascarada de adagas ciano; invisibilidade, marca da morte e execução |
-| **Aion** | o Primordial do Tempo | Barba, mecha branca e olho relógio; areia, ponteiros e controle do tempo |
+Os heróis apresentados são Lyra, Nocthar, Valeron, Brom, Boreas, Vesper,
+Aion, Atlas e Daiken.
 
-## Modos de jogo
+## Como jogar
 
-- **1x1** e **3x3** — vagas vazias são preenchidas por bots.
-- **Modo Caos** — todos contra todos com draft de cartas entre rodadas
-  (cartas comuns, raras, lendárias e malditas, com níveis ao repetir).
-- **Treino** — sala para testar heróis, skills e números.
-- **Cidade de Pedraluz** — lobby jogável com Portal da Fila, Salão dos
-  Heróis, Taverna, Mercado, Quadro de Missões e Fonte dos Desejos.
+Use o Dojo para treinar e testar heróis e habilidades. Nas partidas, cada
+rodada contribui para o placar. Eliminações, objetivos e vitórias de rodada
+concedem pontos. A meta de pontos é configurada na sala; ao alcançá-la, o
+lado entra em matchpoint e precisa vencer uma rodada iniciada depois disso
+para fechar a partida. A quantidade de rodadas depende do andamento e das
+regras da partida.
 
-## Sistemas
+### Controles padrão
 
-- Contas locais com XP, nível, conquistas na Ascensão, títulos, missões, perfil e histórico/KDA
-  por herói; ouro por partida e materiais (Fragmento Rúnico, essência do
-  herói, Cristal Ascendente).
-- Oficina de cosméticos, aba Coleção, loja rotativa de títulos e imagens de
-  perfil, ouro por partida com anti-farm e mercado entre jogadores.
-- Mapas variados (Ruínas Celestes, Floresta, Deserto, Gelo, Vulcão, Jardim
-  Flutuante) com editor de mapas próprio.
-- Interface em **português e inglês** (bandeiras na tela de login).
-- Multiplayer por rede local/virtual (LAN, Hamachi, Radmin, ZeroTier) via
-  ENet/UDP na porta **7777**, com anfitrião autoritativo, lista de salas
-  automática (UDP 7778/7779) e modo **CAOS 1v1** com revanche na sala.
-  Passo a passo: [docs/JOGAR_EM_REDE.md](docs/JOGAR_EM_REDE.md).
-
-## Áudio
-
-Pacote completo ligado no código (dez/2026): **501 efeitos** em
-`assets/sfx/` (variações automáticas, sons por herói, ambientes por bioma,
-vozes sem palavras e stingers de narrador) e músicas de seleção, combate,
-combate final, cidade e jingles de vitória/derrota em `assets/musica/` —
-os temas principal e calmo originais foram preservados. Buses de volume
-(Música/Efeitos/Interface/Ambiente/Vozes) e ducking em ult/golpe final.
-Detalhes, contagens e pendências em [docs/AUDIO.md](docs/AUDIO.md);
-origem dos sons em `assets/sfx/CREDITOS.md` (síntese própria).
-
-## Instalar e jogar (Windows)
-
-Baixe o **[ArenaOfAscendants-Setup.exe](https://github.com/Sircht/arena-of-ascendants/releases/latest/download/ArenaOfAscendants-Setup.exe)**
-e siga o instalador: ele instala o Arena of Ascendants em Arquivos de Programas, cria os atalhos
-e o desinstalador. O atalho abre o launcher, que atualiza o jogo sozinho antes de jogar.
-É o único download: as atualizações seguintes o launcher baixa sozinho pelo canal
-interno dele. Detalhes em [launcher/LEIA-ME.md](launcher/LEIA-ME.md) e
-[instalador/LEIA-ME.md](instalador/LEIA-ME.md).
-
-## Como rodar o projeto
-
-Pré-requisito: **Godot 4.x** (versão usada no projeto; ver `project.godot`).
-
-1. Clone o repositório e abra a pasta no Godot (`project.godot`).
-2. Rode o projeto (F5). Para jogar em rede, um jogador hospeda e os demais
-   entram pelo IP do anfitrião na porta 7777.
-
-Builds de Windows são geradas pelo workflow
-`.github/workflows/release-windows.yml` e pelo instalador em `instalador/`.
-
-## Testes e ferramentas
-
-Na pasta `ferramentas/` (Windows, `.bat`):
-
-- `testar.bat` — testes automatizados headless do jogo.
-- `balancear.bat` / `balancear_cartas.bat` — simulações de balanceamento
-  de heróis e cartas.
-- `fatiar_sprites.bat`, `print_cartas.gd`, `print_telas.gd` — utilidades
-  de arte e conferência visual.
-
-## Estrutura do projeto
-
-| Pasta | Conteúdo |
+| Ação | Controle |
 |---|---|
-| `herois/` | Kits e lógica dos heróis |
-| `combate/` | Dano, efeitos de status e resolução de combate |
-| `mundo/` | Arena, zona, mapas, efeitos visuais e sons |
-| `interface/` | Telas, HUD, lobby/cidade e idioma |
-| `rede/` | Multiplayer (ENet, snapshot do anfitrião) |
-| `nucleo/` | Sistemas centrais (contas, música, dados) |
-| `data/` | Balanceamento e cartas em JSON, tradução EN |
-| `assets/` | Arte, ícones, VFX e áudio |
-| `ferramentas/` | Testes, balanceamento e utilidades |
-| `docs/` | Artes pendentes e prompts de arte |
-| `instalador/` | Instalador do Windows (Inno Setup) |
+| Mover | WASD, sem influência do mouse no movimento |
+| Mirar | Mouse |
+| Usar poção | `1` |
+| Usar dash | `Espaço` |
 
-Guias: [ARCHITECTURE.md](ARCHITECTURE.md) ·
-[COMO_MODIFICAR.md](COMO_MODIFICAR.md) · [AGENTS.md](AGENTS.md) ·
-[CONTRIBUTING.md](CONTRIBUTING.md)
+## Baixar e acompanhar atualizações
 
-## Licença
+Baixe o arquivo **ArenaOfAscendants-Setup.exe** na [release mais recente](https://github.com/Sircht/arena-of-ascendants/releases/latest).
+O link do instalador no início desta página acompanha a release mais recente.
 
-Todos os direitos reservados — ver [LICENSE](LICENSE). Repositório privado;
-nada aqui pode ser reutilizado sem autorização do autor.
+- [Todas as releases](https://github.com/Sircht/arena-of-ascendants/releases)
+- [Notas de patch](CHANGELOG.md)
+
+## Links
+
+- [Página oficial de Arena of Ascendants](https://sircht.github.io/arena-of-ascendants)
+- [Arquitetura do projeto](ARCHITECTURE.md)
+- [Como modificar o jogo](COMO_MODIFICAR.md)
+- [Contribuir com o projeto](CONTRIBUTING.md)
+
+## Como modificar o jogo de forma modular
+
+Cada parte do jogo tem uma pasta ou arquivo de dados próprio. Para uma
+mudança pequena, comece pelo guia [Como modificar o jogo](COMO_MODIFICAR.md).
+
+| O que mudar | Onde procurar |
+|---|---|
+| Números de habilidades e balanceamento | `data/balance.json` e `herois/skills_<classe>.gd` |
+| Lista, dados e habilidades dos heróis | `herois/herois.gd` e `herois/` |
+| Regras de dano, bloqueio e efeitos de combate | `combate/` |
+| Movimento, estado da partida e bots | `main.gd` e `nucleo/` |
+| Multiplayer e validação das mensagens recebidas | `rede/`, incluindo `rede/validacao.gd` |
+| Telas e elementos de interface | `interface/` |
+| Mapas e outros conteúdos configuráveis | `data/` |
+| Apresentação 3D dos heróis | `arena3d/` e `data/herois_3d.json` |
+| Testes e ferramentas de desenvolvimento | `ferramentas/` e `ferramentas/testes/` |
+
+Depois de modificar o projeto, rode os testes automatizados:
+
+```sh
+godot --headless --path . -s res://ferramentas/testar.gd
+```
+
+## Licença e créditos
+
+A licença principal do repositório é proprietária. Consulte [LICENSE](LICENSE)
+antes de reutilizar qualquer material. Alguns componentes têm licenças
+próprias; as origens e licenças registradas estão no
+[manifesto de assets](docs/assets-livres-manifesto.md) e nos arquivos de
+licença junto aos componentes. Os [créditos de áudio](assets/sfx/CREDITOS.md)
+documentam a origem dos sons e músicas.
