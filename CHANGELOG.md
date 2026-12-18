@@ -1,3 +1,10 @@
+## 0.1.21-alpha
+
+### Novidades
+
+- Dojo: céu e ilhas flutuantes em volta da plataforma, com grama, árvores, templo, cachoeira fina, névoa violeta baixa e nuvens passando, sem fog de gameplay e sem esconder o treino.
+- Painel ADM: zoom destravado de 15% a 750% e modo fantasma só observador, sem personagem nenhum, voando com WASD, Espaço e Ctrl. Só conta ADM, nunca em partida em rede.
+
 ## 0.1.20-alpha
 
 ### Novidades
