@@ -238,7 +238,7 @@
     "escala_forca": 0.35,
     "escala_magia": 0,
     "indicador": "cone",
-    "desc": "3 golpes em arco. O terceiro empurra longe.",
+    "desc": "3 golpes em arco. O terceiro é o mais forte.",
     "recarga": 0.3,
     "recarga_final": 0.42,
     "dano": 70.0,
@@ -247,8 +247,8 @@
     "raio_final": 74.0,
     "arco": 109.0,
     "arco_final": 126.0,
-    "empurrao": 70.0,
-    "empurrao_final": 220.0
+    "empurrao": 0.0,
+    "empurrao_final": 0.0
    },
    "q": {
     "nome": "Golpe Sísmico",
@@ -1141,8 +1141,8 @@
     "empurrao": 90.0,
     "empurrao_final": 300.0,
     "atordoa_final": 0.45,
-    "avanco": 260.0,
-    "avanco_final": 320.0
+    "avanco": 260.0,        
+            "avanco_final": 320.0
    },
    "e": {
     "nome": "Toque que Para o Ar",
@@ -1173,12 +1173,7 @@
     "arco": 95.0,
     "empurrao": 520.0,
     "atordoa": 0.35,
-    "atraso": 0.28,
-    "duracao": 8.0,
-    "dano_extra": 0.35,
-    "multiplicador_ampliado": 1.4,
-    "dano_onda": 300.0,
-    "raio_onda": 250.0
+    "atraso": 0.28, "duracao": 8.0, "dano_extra": 0.35, "multiplicador_ampliado": 1.4, "dano_onda": 300.0, "raio_onda": 250.0
    },
    "s": {
     "nome": "Passo do Sino",

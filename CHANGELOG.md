@@ -1,3 +1,9 @@
+## 0.1.16-alpha
+
+### Novidades
+
+- Valeron: basico sem empurrao, o terceiro golpe e o mais forte.
+
 ## 0.1.15-alpha
 
 ### Novidades
