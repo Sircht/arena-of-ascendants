@@ -16,6 +16,7 @@ polimento de UX e preparação para testes com mais gente.
 - [x] Interface PT-BR/EN com troca pelas bandeiras no login
 - [x] Zona com borda animada e dano crescente por minuto de partida
 - [x] Bots com pathfinding (A*) e buffs de mapa com pedestal visível
+- [ ] IA dos bots: previsão limitada à velocidade atual, erro de mira independente e tiers de reação/desvio/skills ordenados pela dificuldade (validação automatizada pendente)
 - [x] Instalador de Windows e releases automáticas por merge na `main`
 
 - [x] Build-68: conquistas na Ascensão, títulos, Coleção, loja rotativa,
