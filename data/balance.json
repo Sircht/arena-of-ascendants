@@ -792,11 +792,11 @@
    "s": {
     "nome": "Passo Sombrio",
     "indicador": "dash",
-    "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 2,5 s.",
+    "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
     "recarga": 8.0,
-    "distancia": 72.0,
-    "alcance": 120.0,
-    "invis_duracao": 2.5
+    "distancia": 120.0,
+    "alcance": 192.0,
+    "invis_duracao": 1.5
    }
   }
  },
@@ -1093,7 +1093,7 @@
   "titulo": "o Monge das Ondas",
   "papel": "Lutador",
   "dificuldade": 3.0,
-  "frase": "Lutador de mobilidade e ritmo: três badaladas em sequência, dash com escudo de onda, giro que para o ar e explosão de aura. Sem sino físico, só ondas sonoras e aura. Passiva Ressonância: cada skill carrega a próxima palma.",
+  "frase": "Lutador de mobilidade e ritmo: tres badaladas em sequencia, dash com escudo de onda, giro que para o ar e aura que amplia o combo antes da onda final em cone. Sem sino fisico, so ondas sonoras e aura. Passiva Ressonancia: cada skill carrega a proxima palma.",
   "vida": 1150.0,
   "velocidade": 172.0,
   "forca": 82.0,
@@ -1131,17 +1131,18 @@
     "indicador": "cone",
     "desc": "Sequência de três palmas com passinho para frente e onda sonora em anel. A terceira bate no chão, onda maior e levanta quem estiver na frente. Janela curta entre badaladas.",
     "recarga": 7.0,
-    "recarga_entre": 1.1,
-    "janela": 2.6,
+    "recarga_entre": 0.32,
+    "janela": 3.2,
     "dano": 88.0,
     "dano_final": 138.0,
-    "raio": 82.0,
-    "raio_final": 104.0,
+    "raio": 88.0,
+    "raio_final": 112.0,
     "arco": 124.0,
     "empurrao": 90.0,
     "empurrao_final": 300.0,
     "atordoa_final": 0.45,
-    "avanco": 230.0
+    "avanco": 260.0,
+    "avanco_final": 320.0
    },
    "e": {
     "nome": "Toque que Para o Ar",
@@ -1152,7 +1153,7 @@
     "desc": "Giro de corpo inteiro que solta onda em volta, atordoa bem curto quem estiver perto e dá velocidade de saída.",
     "recarga": 9.0,
     "dano": 96.0,
-    "raio": 96.0,
+    "raio": 110.0,
     "atordoa": 0.55,
     "empurrao": 180.0,
     "velocidade_bonus": 0.22,
@@ -1165,14 +1166,19 @@
     "escala_magia": 0.5,
     "parte_verdadeira": 0.1,
     "indicador": "cone",
-    "desc": "Explosão de aura: ondas crescem em volta do corpo e a onda final sai em cone na frente, dano pesado e empurrão. Sem sino, só onda e aura.",
+    "desc": "Ativa a aura por 8s: combo maior, com mais alcance e dano. Apertar R de novo solta a onda espiritual em cone na frente e encerra a aura. Sem sino, so onda e aura.",
     "recarga": 52.0,
-    "dano": 320.0,
-    "raio": 150.0,
-    "arco": 110.0,
+    "dano": 300.0,
+    "raio": 250.0,
+    "arco": 95.0,
     "empurrao": 520.0,
-    "atordoa": 0.5,
-    "atraso": 0.35
+    "atordoa": 0.35,
+    "atraso": 0.28,
+    "duracao": 8.0,
+    "dano_extra": 0.35,
+    "multiplicador_ampliado": 1.4,
+    "dano_onda": 300.0,
+    "raio_onda": 250.0
    },
    "s": {
     "nome": "Passo do Sino",
