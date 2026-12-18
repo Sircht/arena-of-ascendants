@@ -1,3 +1,9 @@
+## 0.1.15-alpha
+
+### Novidades
+
+- Daiken: Q e ult novas, no ritmo da Riven.
+
 ## 0.1.14-alpha
 
 ### Novidades
