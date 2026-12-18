@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.12-alpha",
+  "versao": "0.1.13-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Daiken: animações no corpo certo, com escala corrigida.",
-    "O eco agora se move como o Daiken — sem boneco torto na arena."
+    "Atlas: escudos orbitais 15% mais longe do corpo.",
+    "A órbita abre espaço — leitura mais limpa ao redor do Atlas."
   ]
 }

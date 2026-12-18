@@ -1,3 +1,9 @@
+## 0.1.13-alpha
+
+### Novidades
+
+- Atlas: escudos orbitais 15% mais longe do corpo.
+
 ## 0.1.12-alpha
 
 ### Novidades

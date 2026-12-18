@@ -3,7 +3,7 @@ extends Node3D
 ## Coloque este nó como filho dedicado do Atlas, atribua escudo.glb em
 ## shield_scene e chame set_charges(0..3) quando a passiva mudar.
 @export var shield_scene: PackedScene
-@export var raio_orbita_m := 1.05
+@export var raio_orbita_m := 1.2075
 @export var altura_m := 1.0
 @export var velocidade_rad_s := 0.85
 @export var tamanho_escudo := 0.78

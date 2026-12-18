@@ -109,6 +109,11 @@ static func rodar(sim) -> Array:
 			falha.call("centro do globo abaixo da linha dos ombros")
 		if float(a3["toga"].get("afastamento_m", 0.0)) < 0.07:
 			falha.call("toga sem afastamento do corpo")
+	# escudos orbitais 15% mais longe do corpo: 1,05 m x 1,15 = 1,2075 m,
+	# numero editavel em data/atlas_escudos_orbitais.json
+	var cfg_orb = JSON.parse_string(FileAccess.get_file_as_string("res://data/atlas_escudos_orbitais.json"))
+	if not cfg_orb is Dictionary or absf(float(cfg_orb.get("raio_orbita_m", 9.0)) - 1.2075) > 0.0001:
+		falha.call("escudos orbitais fora do raio aprovado de 1,2075 m")
 	# escala e exposicao em partida: tanque maior que o elenco e pedra
 	# cinza sem estourar no branco (print real de 15/12/2026)
 	if h3 is Dictionary and h3.has("atlas"):
