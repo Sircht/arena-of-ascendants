@@ -1,3 +1,9 @@
+# 0.1.26-alpha
+
+### Novidades
+
+- Bots: previsão de movimento limitada à velocidade observada do alvo, com erro de mira independente da previsão. Intervalos de reação sem jitter artificial.
+
 ## 0.1.25-alpha
 
 ### Novidades
