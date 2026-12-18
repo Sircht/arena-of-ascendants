@@ -1,7 +1,9 @@
 name: Aplicar patch selecao (temporario)
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [feat/selecao-grade-scroll]
+    paths: [.github/workflows/aplicar-patch-selecao.yml]
 
 permissions:
   contents: write
