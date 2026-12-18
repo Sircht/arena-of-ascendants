@@ -31,7 +31,9 @@ static func basic_combo(g, m) -> void:
 	m.combo = (c + 1) % 3
 	m.combo_t = 0.9
 	m.lock = S.get("recarga_final", 0.42) if last else S.get("recarga", 0.26)
-	m.lmv = 0.2
+	m.lmv = 0.0
+	m.vx = 0.0
+	m.vy = 0.0
 	m.cd["b"] = m.lock
 	var seqs := [["atk1", "atk2"], ["atk3", "atk4"], ["atk5", "atk6"]]
 	g.set_sp(m, seqs[c], m.lock)
@@ -39,9 +41,9 @@ static func basic_combo(g, m) -> void:
 	var arc: float = deg_to_rad(S.get("arco_final", 126.0) if last else S.get("arco", 109.0))
 	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.1,
 		"dmg": (S.get("dano_final", 110.0) * (1.0 + g.modv(m, "dano_final_combo"))) if last else S.get("dano", 70.0),
-		"kb": S.get("empurrao_final", 300.0) if last else S.get("empurrao", 80.0), "col": COL,
+		"kb": 0.0, "col": COL,
 		"fx": "slash", "snd": "heavy" if last else "hit"})
-	# sem avanço no básico: golpe no lugar, mobilidade fica no Shift e na ult
+	# sem empurrao e sem mini dash no basico: golpe plantado no lugar, mobilidade fica no Shift e na ult
 	g.sfx.play("war_corte_forte" if last else "war_corte", 0.0, 0.9 if last else 1.0 + c * 0.06)
 	# um slash so: fita 3D entre base e ponta da lamina (data/slash_espada.json)
 	g.fx.vfx3d("slash_valeron", m.x, m.y, m.f, r, COL, 0.04, last)
