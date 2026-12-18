@@ -5565,6 +5565,19 @@ func _input(event: InputEvent) -> void:
 				if logout_confirm or pause_open:
 					get_viewport().set_input_as_handled()
 		return
+	# selecao solo (estado menu): rodinha sobre a grade rola a grade, fora
+	# troca de heroi. Faltava este roteamento e so o clique na barra rolava.
+	if mb != null and mb.pressed and state == "menu" and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		UIS.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1,
+			get_canvas_transform().affine_inverse() * mb.position)
+		return
+	if state == "menu" and UIS.arrastando_barra:
+		if event is InputEventMouseMotion:
+			UIS.arrastar_barra(self, get_canvas_transform().affine_inverse() * event.position)
+			return
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			UIS.soltar_barra()
+			return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 		if hub_tab == "conquistas" and get_global_mouse_position().x > 466.0:

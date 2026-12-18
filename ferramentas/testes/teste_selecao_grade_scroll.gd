@@ -1,14 +1,60 @@
 extends SceneTree
-# Regressao: com 9 herois + aleatorio a grade da selecao solo tem 3 fileiras
-# e a terceira invadia o painel COMO JOGAR (print 17/12/2026). A grade fica
-# limitada a 2 fileiras visiveis com rolagem, Daiken (9o) aparece rolando e
-# os nomes visiveis sao Nocthar e Boreas (IDs mag/dk intactos).
+# Regressao da selecao solo: grade limitada a 2 fileiras com rolagem,
+# rodinha do mouse rolando a grade e as duas setas do destaque fora.
+# Historico: a terceira fileira invadia o COMO JOGAR (17/12/2026) e a
+# rodinha nao rolava porque o main.gd nao roteava o evento no estado menu,
+# so o clique na barra funcionava (18/12/2026). A seta maior que zero ao
+# lado direito da arte grande saiu a pedido do Christopher no mesmo dia,
+# e a da esquerda logo depois, apontada por ele no GIF da prova.
+# Roda sozinho ou dentro da suite por rodar(sim).
+
+const UIS := preload("res://interface/ui_select.gd")
+
+
+class SomFalso:
+	func play(_a = "", _b = 0.0, _c = 1.0) -> void:
+		pass
+
+
+class JogoFalso:
+	var ORDER: Array = ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]
+	var BAL: Dictionary = {}
+	var my_cls := "aion"
+	var my_pocao := "cura"
+	var sel_anim := 0.0
+	var sel_phase := "pick"
+	var sel_skill := 0
+	var mode := "ffa"
+	var modo3d := true
+	var diff := 1
+	var sfx := SomFalso.new()
+
+	func _init() -> void:
+		for cls in ORDER:
+			BAL[cls] = {"papel": "", "heroi": cls}
+
+	func go_hub() -> void:
+		pass
+
+
 func _init() -> void:
+	var falhas := rodar(JogoFalso.new())
+	if falhas.is_empty():
+		print("TESTE SELECAO GRADE SCROLL OK")
+	else:
+		for f in falhas:
+			push_error(f)
+		print("TESTE SELECAO GRADE SCROLL FALHOU: ", falhas.size())
+	quit(0 if falhas.is_empty() else 1)
+
+
+static func rodar(g) -> Array:
 	var falhas: Array = []
 	var layout = JSON.parse_string(FileAccess.get_file_as_string("res://data/selecao_layout.json"))
 	var solo: Dictionary = layout.get("selecao_solo", {})
 	var gr: Dictionary = solo.get("grade", {})
 	var info: Dictionary = solo.get("info", {})
+	var dest: Dictionary = solo.get("destaque", {})
 	var cols := int(gr.get("colunas", 0))
 	var vis := int(gr.get("linhas_visiveis", 0))
 	if cols != 4 or vis != 2:
@@ -24,14 +70,114 @@ func _init() -> void:
 		falhas.append("nome visivel do dk nao e Nocthar")
 	if not bal.has("daiken"):
 		falhas.append("Daiken sumiu do balance")
-	var src := FileAccess.get_file_as_string("res://interface/ui_select.gd")
-	for trecho in ["grade_scroll", "card_na_area", "static func wheel", "mostrar_escolhido", "KEY_9"]:
-		if not trecho in src:
-			falhas.append("ui_select sem " + trecho)
-	if falhas.is_empty():
-		print("TESTE SELECAO GRADE SCROLL OK")
-	else:
-		for f in falhas:
-			push_error(f)
-		print("TESTE SELECAO GRADE SCROLL FALHOU: ", falhas.size())
-	quit(0 if falhas.is_empty() else 1)
+	# a causa do bug era falta de roteamento, entao o teste cobra a chamada
+	var main_src := FileAccess.get_file_as_string("res://main.gd")
+	if not "UIS.wheel(self" in main_src or not 'state == "menu"' in main_src:
+		falhas.append("main.gd sem roteamento da rodinha para a selecao solo")
+	if bool(dest.get("seta_direita", true)):
+		falhas.append("seta_direita do destaque nao esta desligada no layout")
+	if bool(dest.get("seta_esquerda", true)):
+		falhas.append("seta_esquerda do destaque nao esta desligada no layout")
+	if UIS.seta_visivel(1):
+		falhas.append("seta da direita ainda visivel")
+	if UIS.seta_visivel(0):
+		falhas.append("seta da esquerda ainda visivel")
+
+	# estado conhecido, restaurado no fim para nao sujar a suite
+	var cls0: String = g.my_cls
+	var scroll0: int = UIS.grade_scroll
+	var filtro0: String = UIS.filtro
+	UIS.filtro = ""
+	UIS.grade_scroll = 0
+	UIS.soltar_barra()
+	g.my_cls = "aion"
+	g.sel_phase = "pick"
+	var centro_grade: Vector2 = UIS.card_rect(g, 6).get_center()
+	var centro_barra: Vector2 = UIS.grade_scrollbar_rect(g).get_center()
+
+	# rodinha sobre card desce, para no limite e volta
+	UIS.wheel(g, 1, centro_grade)
+	if UIS.grade_scroll != 1:
+		falhas.append("rodinha sobre card nao rolou a grade para baixo")
+	UIS.wheel(g, 1, centro_grade)
+	if UIS.grade_scroll != UIS.grade_max_scroll(g):
+		falhas.append("rodinha passou do limite de baixo da grade")
+	UIS.wheel(g, -1, centro_grade)
+	if UIS.grade_scroll != 0:
+		falhas.append("rodinha sobre card nao rolou a grade para cima")
+	UIS.wheel(g, -1, centro_grade)
+	if UIS.grade_scroll != 0:
+		falhas.append("rodinha passou do limite de cima da grade")
+	# rodinha sobre a barra tambem rola
+	UIS.wheel(g, 1, centro_barra)
+	if UIS.grade_scroll != 1:
+		falhas.append("rodinha sobre a barra nao rolou a grade")
+	UIS.wheel(g, -1, centro_barra)
+	# rodinha fora da grade nao rola a grade, troca de heroi como antes
+	UIS.wheel(g, 1, Vector2(788, 245))
+	if UIS.grade_scroll != 0:
+		falhas.append("rodinha fora da grade rolou a grade")
+	if g.my_cls != "atlas":
+		falhas.append("rodinha fora da grade nao trocou de heroi")
+	g.my_cls = "aion"
+
+	# clique e arrasto da barra
+	var polegar: Vector2 = UIS.grade_scrollbar_thumb(g).get_center()
+	UIS.click(g, polegar)
+	if not UIS.arrastando_barra:
+		falhas.append("clique no polegar nao comecou o arrasto")
+	UIS.arrastar_barra(g, Vector2(polegar.x, UIS.grade_scrollbar_rect(g).end.y))
+	if UIS.grade_scroll != 1:
+		falhas.append("arrastar o polegar para baixo nao rolou a grade")
+	UIS.arrastar_barra(g, Vector2(polegar.x, UIS.grade_scrollbar_rect(g).position.y))
+	if UIS.grade_scroll != 0:
+		falhas.append("arrastar o polegar para cima nao voltou a grade")
+	UIS.soltar_barra()
+	if UIS.arrastando_barra:
+		falhas.append("soltar o polegar nao largou o arrasto")
+	# clique abaixo do polegar pagina para baixo sem trocar de heroi
+	var abaixo := Vector2(centro_barra.x, UIS.grade_scrollbar_rect(g).end.y - 4.0)
+	UIS.click(g, abaixo)
+	if UIS.grade_scroll != 1:
+		falhas.append("clique abaixo do polegar nao rolou a grade")
+	if g.my_cls != "aion":
+		falhas.append("clique na barra trocou de heroi junto")
+
+	# clique em card depois de rolar escolhe o heroi da fileira nova
+	UIS.click(g, UIS.card_rect(g, 8).get_center())
+	if g.my_cls != "daiken":
+		falhas.append("clique no Daiken depois de rolar nao escolheu")
+
+	# as duas setas sem desenho e sem clique, e o clique onde elas ficavam
+	# nao troca heroi nem cai em card nem na barra vizinha
+	g.my_cls = "aion"
+	UIS.grade_scroll = 0
+	UIS.click(g, UIS.arrow_rect(1).get_center())
+	if g.my_cls != "aion":
+		falhas.append("clique onde ficava a seta da direita ainda troca de heroi")
+	UIS.click(g, UIS.arrow_rect(0).get_center())
+	if g.my_cls != "aion":
+		falhas.append("clique onde ficava a seta da esquerda ainda troca de heroi")
+	if UIS.grade_scroll != 0 or UIS.arrastando_barra:
+		falhas.append("clique onde ficava a seta da esquerda mexeu na barra")
+	# barra vizinha continua clicavel depois das setas fora
+	UIS.click(g, UIS.grade_scrollbar_thumb(g).get_center())
+	if not UIS.arrastando_barra:
+		falhas.append("barra parou de responder ao clique sem as setas")
+	UIS.soltar_barra()
+	# teclado segue trocando heroi sem as setas
+	UIS.key(g, KEY_A)
+	if g.my_cls != "ves":
+		falhas.append("tecla A parou de trocar de heroi sem as setas")
+	UIS.key(g, KEY_D)
+	if g.my_cls != "aion":
+		falhas.append("tecla D parou de trocar de heroi sem as setas")
+	UIS.key(g, KEY_9)
+	if g.my_cls != "daiken":
+		falhas.append("tecla 9 parou de escolher o Daiken sem as setas")
+
+	g.my_cls = cls0
+	UIS.grade_scroll = scroll0
+	UIS.filtro = filtro0
+	UIS.soltar_barra()
+	return falhas
