@@ -196,7 +196,10 @@ func _montar_aura() -> void:
 ## degrade, mesmo esqueleto e clipes, martelo como Christopher deixou.
 func _trocar_colosso(ativo: bool) -> void:
 	_colosso_ativo = ativo
-	var caminho := "res://assets/brom/3d/brom_colosso.glb.b64.txt" if ativo else ""
+	var caminho := "res://assets/brom/3d/brom_colosso.glb.b64.txt" if ativo else str(cfg.get("modelo", "res://assets/brom/3d/brom.glb"))
+	# Forca recarregar: configurar() com caminho vazio devolvia o
+	# modelo atual e o Colosso nunca voltava ao Brom normal.
+	cls = ""
 	if not configurar("brom", caminho):
 		_colosso_ativo = false
 		configurar("brom")

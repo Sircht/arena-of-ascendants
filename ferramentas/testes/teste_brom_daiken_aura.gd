@@ -36,4 +36,10 @@ static func rodar(_sim) -> Array:
 	var aura_gd := FileAccess.get_file_as_string("res://arena3d/aura_corpo_ult.gd")
 	if aura_gd.contains("ChamasSubindo") or aura_gd.contains("chamas_altura"):
 		falhas.append("aura ainda monta cilindro subindo pelo corpo")
+	var brom_r: Dictionary = bal.get("brom", {}).get("skills", {}).get("r", {})
+	if absf(float(brom_r.get("duracao", 0.0)) - 8.0) > 0.0001:
+		falhas.append("Colosso fora da duracao de 8,0 s")
+	var visual := FileAccess.get_file_as_string("res://arena3d/heroi_visual_3d.gd")
+	if not visual.contains('cls = ""') or not visual.contains('cfg.get("modelo"'):
+		falhas.append("Colosso nao forca retorno ao Brom normal")
 	return falhas
