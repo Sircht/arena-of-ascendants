@@ -1,12 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.22-alpha",
+  "versao": "0.1.23-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Daiken andando e batendo nas oito direções, com o tronco sempre para a mira.",
-    "Corrida ninja com braço para trás só correndo para a frente. De ladinho e recuando, guarda na frente.",
-    "Shift do Daiken agora é mortal e o E é giro abaixado de braços abertos.",
-    "Daiken parado em pé no neutro, sem inclinar para a frente desde o começo."
+    "Fog com fade largo e véu claro, fora de visão o terreno continua legível sem ficar preto.",
+    "Slider Fog de visão no F10 para afinar a força do véu jogando.",
+    "Espectador continua vendo a fog exata do assistido, agora com a leitura nova."
   ]
 }

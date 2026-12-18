@@ -1,3 +1,9 @@
+## 0.1.23-alpha
+
+### Novidades
+
+- Fog: fade largo igual BAPBAP e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
+
 ## 0.1.22-alpha
 
 ### Novidades

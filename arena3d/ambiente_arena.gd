@@ -23,6 +23,7 @@ const SLIDERS := [
 	["saturacao", "Saturação", 0.7, 1.4, 0.02],
 	["vinheta", "Vinheta", 0.0, 1.0, 0.05],
 	["fog_profundidade", "Fog de profundidade", 0.0, 1.0, 0.05],
+	["fog_visao", "Fog de visão: força do véu (1 = padrão do visao.json)", 0.4, 1.6, 0.05],
 	["sol", "Luz do sol", 0.4, 1.8, 0.05],
 	["sombras_sol", "Sombras do sol (0 desliga, 1 baixa, 2 alta)", 0, 2, 1],
 	["sombras_contato", "Sombras de contato", 0.0, 1.0, 0.05],
@@ -48,6 +49,8 @@ var _sol_cor0 := Color(1, 1, 1)
 var _sol_energia0 := 1.0
 var _fog0 := 0.0
 var _poeira: CPUParticles3D
+var _fog_mat: ShaderMaterial
+var _fog_base := Vector3(0.38, 0.42, 0.18)   # escurecer, tirar_cor, tinta_forca de data/visao.json
 var _painel: PanelContainer
 var _ui := {}
 
@@ -172,6 +175,14 @@ func inclinacao_vista() -> float:
 	return float(valores.get("inclinacao_graus", 0.0))
 
 
+# arena3d/jogo_base.gd entrega o material da fog de visão e os números base
+# de data/visao.json; o slider do F10 só escala a força do véu ao vivo.
+func ligar_fog(mat: ShaderMaterial, escurecer: float, tirar_cor: float, tinta_forca: float) -> void:
+	_fog_mat = mat
+	_fog_base = Vector3(escurecer, tirar_cor, tinta_forca)
+	aplicar()
+
+
 func v(nome: String) -> float:
 	return float(valores.get(nome, 0.0)) if ligado else 0.0
 
@@ -224,6 +235,11 @@ func aplicar() -> void:
 		_poeira.visible = n > 0
 		if n > 0 and _poeira.amount != n:
 			_poeira.amount = n
+	if _fog_mat != null:
+		var forca_fog := float(valores.get("fog_visao", 1.0))
+		_fog_mat.set_shader_parameter("escurecer", clampf(_fog_base.x * forca_fog, 0.0, 0.9))
+		_fog_mat.set_shader_parameter("tirar_cor", clampf(_fog_base.y * forca_fog, 0.0, 1.0))
+		_fog_mat.set_shader_parameter("tinta_forca", clampf(_fog_base.z * forca_fog, 0.0, 0.8))
 	# o fade das peças altas depende da inclinação: acompanha o slider
 	if mapa != null and "_tan_camera" in mapa and valores.has("inclinacao_graus"):
 		mapa._tan_camera = tan(deg_to_rad(float(valores["inclinacao_graus"])))

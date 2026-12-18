@@ -1,27 +1,29 @@
-// Fog de linha de visão no estilo do reel do BAPBAP: fora da visão o chão NÃO fica preto.
-// Ele escurece, perde cor e ganha uma trama de pontos fixa na tela; as formas continuam legíveis.
-// Usado por arena3d/jogo_base.gd num plano logo acima do chão. O alfa de fog_tex diz a força:
-// 0 = visível, ALFA_EXPLORADO (0,62) = já visto, ALFA_NUNCA (0,88) = nunca visto.
-// Onde mudar: os uniform abaixo (o jogo não mexe neles).
+// Fog de linha de visão com fade tipo BAPBAP: fora da visão o mapa NÃO fica preto.
+// Ele ganha um véu claro, dessaturado e levemente azulado, e as formas continuam legíveis.
+// Usado por arena3d/jogo_base.gd num plano logo acima do chão, sem teste de profundidade
+// para o véu cobrir também a parte alta de casa, pedra, árvore e personagem.
+// O alfa de fog_tex diz a força: 0 = visível, alfa_explorado = já visto, alfa_nunca = nunca visto.
+// Onde mudar: data/visao.json, o jogo passa os números para os uniform abaixo.
 shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled;
+render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
 uniform sampler2D fog_tex : filter_linear;
 uniform sampler2D tela : hint_screen_texture, filter_linear_mipmap;
-uniform float alfa_max = 0.88;                    // alfa de "nunca visto" (força total)
-uniform float escurecer = 0.74;                   // força total: tira 62% do brilho (já visto: ~35%)
-uniform float tirar_cor = 0.8;                   // força total: tira 85% da saturação (já visto: ~50%)
-uniform vec3 tinta = vec3(0.03, 0.04, 0.10);       // leve tom azul-noite
+uniform float alfa_max = 0.55;                    // alfa de "nunca visto" (força total)
+uniform float escurecer = 0.38;                   // força total: tira 38% do brilho (já visto: ~25%)
+uniform float tirar_cor = 0.42;                   // força total: tira 42% da saturação (já visto: ~27%)
+uniform vec3 tinta = vec3(0.10, 0.12, 0.22);       // tom azulado claro do véu
+uniform float tinta_forca = 0.18;                 // quanto a tinta mistura na força total
 uniform float pontos_passo = 10.0;                 // distância entre os pontos da trama (px de tela)
 uniform float pontos_raio = 1.35;                  // raio de cada ponto (px)
 uniform float pontos_forca = 0.0;                // quanto cada ponto escurece (0 = sem trama; era 0,2: "pontilhado")
-uniform float suave = 0.5;                        // raio do desfoque da máscara, em células (1 célula = 0,75 m)
+uniform float suave = 1.4;                        // raio do desfoque da máscara, em células (1 célula = 0,75 m)
 uniform float ondula = 0.0;                       // borda viva: quanto a borda ondula (células)
 uniform float ondula_vel = 0.35;                  // velocidade da ondulação
 
 void fragment() {
-	// máscara de células (0,75 m) pouco suavizada: borda dura seguindo a parede: filtro tenda 3x3 sobre a textura já filtrada
-	// em linear = borda redonda e macia, sem degraus de célula. Custo: 9 leituras por pixel.
+	// máscara de células (0,75 m) suavizada em raio largo: o corte da parede e a borda do raio
+	// viram degradê macio, sem degraus de célula nem anel duro. Custo: 9 leituras por pixel.
 	vec2 tx = 1.0 / vec2(textureSize(fog_tex, 0));
 	vec2 uv = UV + ondula * tx * vec2(sin(UV.y * 37.0 + TIME * ondula_vel * 6.2832),
 		cos(UV.x * 29.0 - TIME * ondula_vel * 5.1));
@@ -38,7 +40,7 @@ void fragment() {
 	float cinza = dot(cor, vec3(0.299, 0.587, 0.114));
 	cor = mix(cor, vec3(cinza), tirar_cor * k);
 	cor *= 1.0 - escurecer * k;
-	cor = mix(cor, tinta, 0.32 * k);
+	cor = mix(cor, tinta, tinta_forca * k);
 	// trama de pontos em grade diagonal, presa à tela (não "nada" com a câmera em zoom)
 	vec2 p = FRAGCOORD.xy / pontos_passo;
 	p.x += floor(p.y) * 0.5;
