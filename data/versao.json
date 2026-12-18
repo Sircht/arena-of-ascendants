@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.24-alpha",
+  "versao": "0.1.25-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Skills e ataques básicos sem decal de confirmação, só a checagem de range limpa.",
-    "Aviso de perigo inimigo e zona persistente continuam, porque são leitura de defesa e de terreno.",
-    "Liga e desliga em data/indicadores_range.json, nascendo com o decal de confirmação desligado."
+    "Seleção de heróis sem as setinhas ao lado da arte grande do destaque, tela mais limpa.",
+    "Rodinha do mouse rolando a grade da seleção sobre os cards e sobre a barra, com clique e arrasto da barra funcionando.",
+    "Trocar de herói segue pela grade, por A e D, por 1 a 9 e pela rodinha fora da grade."
   ]
 }

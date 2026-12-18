@@ -15,6 +15,8 @@ const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidad
 const LOCK_TIME := 1.3
 static var filtro := ""   # função filtrada na grade ("" = todas), só visual
 static var grade_scroll := 0   # primeira fileira visivel da grade (rolagem por fileira)
+static var arrastando_barra := false   # arrasto do polegar da barra da grade
+static var arrasto_desloc := 0.0       # onde o mouse pegou dentro do polegar
 # ícone de cada skill no draft: arte das cartas (assets/ui/cartas/<id>.png), ordem b/q/e/r/s
 const SK_ICONES := {
 	"war": ["lamina_afiada", "sangue_de_vulcao", "broquel", "supernova", "botas_do_vento"],
@@ -108,12 +110,33 @@ static func rolar_grade(g, d: int) -> void:
 		grade_scroll = novo
 		g.sfx.play("click", -8.0, 1.2)
 
-# rodinha do mouse: em cima da grade rola a grade; fora dela troca de heroi
+# rodinha do mouse: em cima da grade ou da barra rola a grade; fora dela troca de heroi.
+# Quem chama e o main.gd no estado menu (selecao solo). Sem essa chamada a
+# rodinha nao chegava aqui e so o clique na barra rolava (bug 18/12/2026).
 static func wheel(g, d: int, mp: Vector2) -> void:
-	if grade_area(g).grow(14.0).has_point(mp) and grade_max_scroll(g) > 0:
-		rolar_grade(g, d)
+	var na_grade := grade_area(g).grow(14.0).has_point(mp) \
+		or grade_scrollbar_rect(g).grow_individual(8, 8, 8, 8).has_point(mp)
+	if na_grade and grade_max_scroll(g) > 0:
+		rolar_grade(g, d * maxi(1, int(grade_cfg().get("passo_rodinha", 1))))
 	else:
 		cycle(g, d)
+
+
+# arrasto do polegar da barra: clique pega, mouse move rola, soltar larga
+static func arrastar_barra(g, mp: Vector2) -> void:
+	if not arrastando_barra:
+		return
+	var tr := grade_scrollbar_rect(g)
+	var th := grade_scrollbar_thumb(g)
+	var viagem := tr.size.y - th.size.y
+	if viagem <= 0.0 or grade_max_scroll(g) <= 0:
+		return
+	var alvo := int(round((mp.y - arrasto_desloc - tr.position.y) / viagem * grade_max_scroll(g)))
+	grade_scroll = clampi(alvo, 0, grade_max_scroll(g))
+
+
+static func soltar_barra() -> void:
+	arrastando_barra = false
 
 # rola o minimo para o heroi escolhido aparecer inteiro na area
 static func mostrar_escolhido(g) -> void:
@@ -162,8 +185,17 @@ static func arrow_rect(i: int) -> Rect2:
 	return Rect2(612.0 if i == 0 else 916.0, 210.0, 32.0, 70.0)
 
 
+# setas do destaque ligam e desligam em data/selecao_layout.json, selecao_solo
+# destaque. As duas sairam em 18/12/2026 a pedido do Christopher, primeiro
+# a da direita e depois a da esquerda, que ele apontou no GIF da prova.
+static func seta_visivel(i: int) -> bool:
+	var dest: Dictionary = solo().get("destaque", {})
+	return bool(dest.get("seta_esquerda" if i == 0 else "seta_direita", true))
+
+
 # ---------------------------------------------------------------- estado
 static func reset(g) -> void:
+	arrastando_barra = false
 	g.sel_phase = "pick"
 	g.sel_t = 0.0
 	g.foe_cls = []
@@ -228,10 +260,14 @@ static func click(g, mp: Vector2) -> void:
 			g.sfx.play("click")
 	if grade_max_scroll(g) > 0 and grade_scrollbar_rect(g).grow_individual(6, 0, 6, 0).has_point(mp):
 		var th := grade_scrollbar_thumb(g)
-		if mp.y < th.position.y:
+		if th.grow_individual(6, 0, 6, 0).has_point(mp):
+			arrastando_barra = true
+			arrasto_desloc = mp.y - th.position.y
+		elif mp.y < th.position.y:
 			rolar_grade(g, -1)
 		elif mp.y > th.end.y:
 			rolar_grade(g, 1)
+		return   # a barra manda no clique dela, sem cair na seta nem no card
 	for i in range(g.ORDER.size() + 1):
 		if card_na_area(g, i) and card_rect(g, i).has_point(mp):
 			if i < g.ORDER.size() and carta_visivel(g, g.ORDER[i]):
@@ -254,7 +290,7 @@ static func click(g, mp: Vector2) -> void:
 		g.my_pocao = "escudo"
 		g.sfx.play("click")
 	for i in range(2):
-		if arrow_rect(i).has_point(mp):
+		if seta_visivel(i) and arrow_rect(i).has_point(mp):
 			cycle(g, -1 if i == 0 else 1)
 	if logout_rect().has_point(mp) and g.sel_phase == "pick":
 		g.go_hub()
@@ -666,6 +702,8 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 			if fl > 0.0:
 				g.draw_spr(cls, frame, cx, foot, h, false, Color(3, 3, 3, fl))
 	for i in range(2):
+		if not seta_visivel(i):
+			continue
 		var r := arrow_rect(i)
 		var c := r.get_center()
 		var s := -1.0 if i == 0 else 1.0
