@@ -43,6 +43,8 @@ func atualizar(sim, mundo: Callable) -> void:
 			a["_selo_id"] = _proximo_id
 			_proximo_id += 1
 		var id: int = a["_selo_id"]
+		if a["o"] != null and a["o"].team != sim.visao_time() and not sim.ponto_visto_por(sim.visao_time(), float(a["x"]), float(a["y"])):
+			continue   # selo inimigo fora da fog do espectado não vaza
 		vivos[id] = true
 		var q: Dictionary = _quads.get(id, {})
 		if q.is_empty():

@@ -1,3 +1,9 @@
+## 0.1.19-alpha
+
+### Novidades
+
+- Espectador: fog exata do assistido, troca de alvo troca a fog junto e, em partida de time, só assiste aliado.
+
 ## 0.1.18-alpha
 
 ### Novidades

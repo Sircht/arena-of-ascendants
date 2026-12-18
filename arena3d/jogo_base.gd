@@ -90,6 +90,8 @@ var _fog_alvo: Array = []    # alfa desejado
 var _fog_visto: Array = []   # já foi visto alguma vez
 var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
+var _fog_time_atual := -999999   # time dono da máscara exibida agora
+var _fog_por_time := {}          # explorado guardado por time, sem misturar espectados
 # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
 # no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
 # Orçamento: 4 draw calls, sem partícula e sem textura.
@@ -563,19 +565,58 @@ func _centro_celula(c: int, l: int) -> Vector2:
 		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
 
 
-# recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
+# guarda a máscara do time atual antes de trocar de espectado
+func _fog_guardar() -> void:
+	if _fog_time_atual == -999999 or _fog_alvo.is_empty():
+		return
+	_fog_por_time[_fog_time_atual] = {
+		"alfa": _fog_alfa.duplicate(), "alvo": _fog_alvo.duplicate(),
+		"visto": _fog_visto.duplicate(), "mostrado": _fog_mostrado.duplicate()}
+
+
+# carrega a máscara do time. Time novo começa sem explorado herdado:
+# só o que ele vê agora entra, e acumula enquanto você assiste ele.
+func _fog_carregar(time: int) -> bool:
+	if time == _fog_time_atual:
+		return false
+	_fog_guardar()
+	var salvo: Dictionary = _fog_por_time.get(time, {})
+	if salvo.is_empty():
+		var n := _fog_cols * _fog_lins
+		_fog_alfa = []
+		_fog_alvo = []
+		_fog_visto = []
+		_fog_mostrado = []
+		for i in range(n):
+			_fog_alfa.append(ALFA_NUNCA)
+			_fog_alvo.append(ALFA_NUNCA)
+			_fog_visto.append(false)
+			_fog_mostrado.append(-1.0)
+	else:
+		_fog_alfa = salvo["alfa"].duplicate()
+		_fog_alvo = salvo["alvo"].duplicate()
+		_fog_visto = salvo["visto"].duplicate()
+		_fog_mostrado = salvo["mostrado"].duplicate()
+	_fog_time_atual = time
+	return true
+
+
+# recalcula o que o time dos olhos da tela vê (10x por segundo; alfa suaviza).
+# Vivo, é o seu time. Espectando, é o time de quem você assiste, igualzinho.
+# Sem fog só no Dojo e no observador ADM fantasma, que é outra coisa.
 func _passo_fog() -> void:
-	# sem_fog_espectador_dojo: Dojo sem fog; espectador pos-morte com visao clara; partida normal intacta
+	if sim == null or sim.P.is_empty():
+		return
 	var _modo = str(sim.mode)
-	var _espectador = sim.P.size() > 0 and float(sim.P[0].get("hp", 1.0)) <= 0.0
-	if _modo == "treino" or _espectador:
+	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
+	if _modo == "treino" or _adm_sem_fog:
+		_fog_guardar()
+		_fog_time_atual = -999999
 		for f in range(_fog_alvo.size()):
 			_fog_alvo[f] = 0.0
-			_fog_visto[f] = true
-		return  # sem fog no Dojo e espectador claro
-	if sim.P.is_empty():
 		return
-	var time: int = sim.P[0].team
+	var time: int = sim.visao_time()
+	var trocou_time := _fog_carregar(time)
 	var olhos: Array = []
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
@@ -599,6 +640,12 @@ func _passo_fog() -> void:
 			else:
 				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
 			i += 1
+	if trocou_time:
+		# troca de espectado troca a fog no mesmo passo, sem frame da anterior
+		_fog_alfa = _fog_alvo.duplicate()
+		for j in range(_fog_mostrado.size()):
+			_fog_mostrado[j] = -1.0
+		_suavizar_fog(0.2)
 
 
 func _suavizar_fog(dt: float) -> void:
@@ -1126,9 +1173,13 @@ func _process(dt: float) -> void:
 	var foco = _quem_segue()
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
+	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
+	if str(sim.mode) != "treino" and sim.visao_time() != _fog_time_atual:
+		_passo_fog()
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
-			and sim.seen_by(sim.P[0].team, sim.P[i])
+			and sim.seen_by(sim.visao_time(), sim.P[i]) \
+			and not (sim.get("adm_fantasma") == true and i == 0)
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
@@ -1447,7 +1498,9 @@ func _criar_firmamento() -> Node3D:
 func _sincronizar_firmamento() -> void:
 	var ults: Array = []
 	for area in sim.areas:
-		if area.get("firmamento", false) and not area.get("dead", false):
+		if area.get("firmamento", false) and not area.get("dead", false) \
+				and (area["o"] == null or area["o"].team == sim.visao_time() \
+				or sim.ponto_visto_por(sim.visao_time(), float(area["x"]), float(area["y"]))):
 			ults.append(area)
 	while firmamento_pool.size() < ults.size():
 		firmamento_pool.append(_criar_firmamento())

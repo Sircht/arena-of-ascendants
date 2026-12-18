@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.18-alpha",
+  "versao": "0.1.19-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Dojo sem caixa de controle: treino direto, sem painel na frente.",
-    "ESC no Dojo abre o menu na aba Dojo, com o básico e as skills à mão."
+    "Espectador com a fog exata de quem você assiste, sem visão limpa.",
+    "Em partida de time, espectador só assiste aliado vivo."
   ]
 }

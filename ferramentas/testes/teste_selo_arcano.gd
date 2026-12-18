@@ -13,8 +13,11 @@ class DonoFake:
 
 class SimFake:
 	var areas: Array = []
+	var ponto_visivel := true
 	func visao_time() -> int:
 		return 0
+	func ponto_visto_por(_time: int, _x: float, _y: float) -> bool:
+		return ponto_visivel
 
 
 static func rodar(sim) -> Array:
@@ -66,6 +69,15 @@ static func rodar(sim) -> Array:
 		var aviso_mat := quads[2]["mat"] as ShaderMaterial
 		if absf(float(aviso_mat.get_shader_parameter("revelacao")) - 0.5) > 0.01:
 			falha.call("canalização sem revelação angular na metade")
+	# selo inimigo fora da fog de quem assiste não vaza para o espectador
+	fake.ponto_visivel = false
+	fake.areas = [
+		{"o": inimigo, "x": 600.0, "y": 334.0, "r": 120.0, "t": 1.0, "delay": 0.0, "dur": 3.0, "aion_bolha": true},
+	]
+	no.atualizar(fake, mundo)
+	if not no._quads.is_empty():
+		falha.call("selo inimigo fora da fog vazou para o espectador")
+	fake.ponto_visivel = true
 	# área some, quad limpa
 	fake.areas = []
 	no.atualizar(fake, mundo)
