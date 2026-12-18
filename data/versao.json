@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.28-alpha",
+ "versao": "0.1.29-alpha",
  "build": "",
- "codinome": "Aura na Silhueta",
+ "codinome": "Buffs e Projeteis",
  "destaques": [
-  "Aura de Brom e Daiken fina seguindo o formato do heroi, sem cilindro.",
-  "Marca simplificada plana no chao e aura externa do Daiken azul.",
-  "Efeitos antigos de ult e dash removidos dos dois."
+  "Buffs 3D flutuantes de volta na partida, chama, asas e cruz sem pedestal.",
+  "Projeteis novos conferidos e ligados, atlas unico por heroi e equipe.",
+  "Aura fina na silhueta mantida, sem cilindro e sem efeito antigo."
  ]
 }

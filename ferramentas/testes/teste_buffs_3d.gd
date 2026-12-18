@@ -107,6 +107,20 @@ static func rodar(sim) -> Array:
 		falha.call("coleta não foi detectada pelo desenho 3D")
 	if int(buffs3d.contagem.get("voo", 0)) != 1:
 		falha.call("símbolo não voou até o herói na coleta")
+	# ligação com a partida: a cena tem que criar o nó e atualizar todo quadro,
+	# senão o buff volta a ser desenho antigo solto no chão mesmo com a malha no repo
+	var jogo_txt := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
+	for trecho in ["Buffs3DScript", "buffs3d.preparar", "sim.buffs_3d = true", "buffs3d.atualizar(sim, dt)"]:
+		if not jogo_txt.contains(trecho):
+			falha.call("jogo_base sem religar buffs 3D: falta " + trecho)
+	# projéteis novos continuam ligados: atlas único desenhado pelo registro
+	var main_txt := FileAccess.get_file_as_string("res://main.gd")
+	if not main_txt.contains("proj_visual.desenhar"):
+		falha.call("projéteis novos desligados no main.gd")
+	for pele in ["arc", "mag", "dk", "dk_q", "aion"]:
+		for lado in ["aliado", "inimigo"]:
+			if not ResourceLoader.exists("res://assets/vfx/projeteis/%s_%s.png" % [pele, lado]):
+				falha.call("falta atlas do projétil %s_%s" % [pele, lado])
 	# desenho 2D desligado na partida 3D, ligado fora dela
 	sim.buffs_3d = true
 	if sim.buffs_3d != true:
