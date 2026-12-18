@@ -792,11 +792,11 @@
    "s": {
     "nome": "Passo Sombrio",
     "indicador": "dash",
-    "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 1,5 s.",
+    "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 2,5 s.",
     "recarga": 8.0,
-    "distancia": 120.0,
-    "alcance": 192.0,
-    "invis_duracao": 1.5
+    "distancia": 72.0,
+    "alcance": 120.0,
+    "invis_duracao": 2.5
    }
   }
  },
