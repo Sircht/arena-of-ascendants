@@ -1,3 +1,9 @@
+## 0.1.18-alpha
+
+### Novidades
+
+- Dojo: sem caixa de controle, treino direto.
+
 ## 0.1.17-alpha
 
 ### Novidades
