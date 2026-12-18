@@ -189,6 +189,8 @@ const PROJETEIS := preload("res://nucleo/projeteis.gd")
 var proj_visual := PROJETEIS.new()
 var _proj_cfg := {}
 var areas: Array = []
+var _indicadores_range_cfg := {}
+var _indicadores_range_lido := false
 var walls: Array = []
 var traps: Array = []
 var pegadas: Array = []        # pegadas na areia do deserto, so desenho
@@ -7141,11 +7143,31 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
 	world_begin()
 
+# Regra de Christopher, 18/12/2026: skills e basicos sem decal de
+# confirmacao, so checagem de range. Liga e desliga em
+# data/indicadores_range.json, trocando arquivo.
+func _decal_confirmacao_ligado() -> bool:
+	if not _indicadores_range_lido:
+		_indicadores_range_lido = true
+		var txt := FileAccess.get_file_as_string("res://data/indicadores_range.json")
+		var parsed = JSON.parse_string(txt)
+		if typeof(parsed) == TYPE_DICTIONARY:
+			_indicadores_range_cfg = parsed
+	return bool(_indicadores_range_cfg.get("decal_confirmacao_ligado", false))
+
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
 	if str(a.get("src", "")) == "b":
 		return   # básico efetivado sem decal no chão; range só segurando, em draw_aim()
+	# Skill propria ou do time, sem decal de confirmacao: nada de
+	# preenchimento crescendo nem textura de decal confirmando onde caiu.
+	# Fica a checagem de range em draw_aim, o efeito do golpe e o impacto.
+	# Aviso de perigo de inimigo e zona persistente continuam, porque sao
+	# leitura de perigo e de terreno, nao confirmacao do proprio golpe.
+	if not _decal_confirmacao_ligado() and float(a.get("dur", 0.0)) <= 0.0 \
+			and a.get("o") != null and a["o"].team == visao_time():
+		return
 	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
