@@ -64,7 +64,7 @@
    "velocidade_mundo_m_s": 2.45
   }
  ],
- "explicacao": "Locomocao do Daiken nas oito direcoes. Do pacote RPG gratuito da Explosive vieram so quadril e pernas, compostos nos clipes do daiken.glb. Tronco, bracos, maos, cabeca, balde e golpes sao nossos. Braco para tras e assinatura ninja so correndo para a frente na direcao da mira, rapido e sem atacar. De ladinho e recuando ele fica em guarda na frente do corpo. Numeros aqui sao editaveis sem codigo: limiares da pose ninja em graus e m/s, tempos de transicao em segundos e velocidade de mundo de cada clipe em m/s para a passada sincronizar com a velocidade real sem deslizar. Licenca em assets/daiken/3d/LICENCA-PERNAS-RPG.md.",
+ "explicacao": "Locomocao do Daiken nas oito direcoes. Do pacote RPG gratuito da Explosive vieram so quadril e pernas, compostos nos clipes do daiken.glb. Tronco, bracos, maos, cabeca, balde e golpes sao nossos. Braco para tras e assinatura ninja so correndo para a frente na direcao da mira, rapido e sem atacar. De ladinho e recuando ele fica em guarda na frente do corpo. Numeros aqui sao editaveis sem codigo: limiares da pose ninja em graus e m/s, tempos de transicao em segundos e velocidade de mundo de cada clipe em m/s para a passada sincronizar com a velocidade real sem deslizar. Licenca em assets/daiken/3d/LICENCA-PERNAS-RPG.md. Fluidez revista em 18/12/2026 a pedido do Christopher: transicao de locomocao 0,18 s e de ataque 0,12 s, blend continuo entre corrida ninja, strafe nas oito direcoes, recuo, basico e Q andando, sem deslizar.",
  "frente_devagar": {
   "clipe": "Passada",
   "peso_assado": 0.0,
@@ -91,8 +91,8 @@
    "Pulso.R"
   ],
   "peso_maximo_percentual": 100.0,
-  "tempo_transicao_ataque_s": 0.08,
-  "tempo_transicao_s": 0.28,
+  "tempo_transicao_ataque_s": 0.12,
+  "tempo_transicao_s": 0.18,
   "velocidade_minima_m_s": 1.8,
   "velocidade_total_m_s": 3.0
  },

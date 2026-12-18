@@ -18,6 +18,7 @@ const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
+const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const MISTURA_GOLPE := 0.05      # golpe entra rápido: leitura de combate em primeiro lugar
@@ -75,6 +76,11 @@ var _peso_assado := 0.0          # peso ja assado no clipe de locomocao tocando
 var _guarda_clipe := "Passada"
 var _setor_pernas := -1
 var _trilhas_rotacao := {}       # "clipe|osso" -> trilha de rotacao (amostra de guarda e ninja)
+var _aura                     # AuraCorpoUlt do Brom Colosso e do Daiken amplificado
+var _colosso_ativo := false
+var _dash_ant := 0.0
+var _seq_aura_ant := ""
+var _modelo_y_base := 0.0
 
 
 # ------------------------------------------------------------------ montagem
@@ -163,7 +169,47 @@ func configurar(c: String, caminho := "") -> bool:
 		_atlas_escudos.name = "EscudosOrbitais"
 		_atlas_escudos.shield_scene = ESCUDO_ORBITAL
 		add_child(_atlas_escudos)
+	_modelo_y_base = modelo.position.y
+	_montar_aura()
 	return true
+
+
+## Aura da ult do Brom e do Daiken, numeros em data/aura_corpo_ult.json.
+## Silhueta simplificada do pacote, mesmo esqueleto, para a casca nao
+## duplicar a malha pesada. Sem silhueta, a aura usa as malhas do heroi.
+func _montar_aura() -> void:
+	if cls not in ["brom", "daiken"] or modelo == null:
+		return
+	if _aura != null and is_instance_valid(_aura):
+		_aura.queue_free()
+	_aura = AuraCorpoUlt.new()
+	_aura.name = "AuraCorpoUlt"
+	add_child(_aura)
+	var sil := "res://assets/aura/silhueta_brom_colosso.glb.b64.txt" if _colosso_ativo else "res://assets/aura/silhueta_%s.glb.b64.txt" % cls
+	var silhueta := _instanciar(sil)
+	_aura.montar(cls, modelo, malhas, esqueleto, silhueta)
+	if silhueta != null:
+		silhueta.free()
+
+
+## Brom vira Colosso de verdade: troca o modelo, crista unica em
+## degrade, mesmo esqueleto e clipes, martelo como Christopher deixou.
+func _trocar_colosso(ativo: bool) -> void:
+	_colosso_ativo = ativo
+	var caminho := "res://assets/brom/3d/brom_colosso.glb.b64.txt" if ativo else ""
+	if not configurar("brom", caminho):
+		_colosso_ativo = false
+		configurar("brom")
+		return
+	_colosso_ativo = ativo
+	if ativo and modelo != null:
+		modelo.scale = Vector3.ONE * _escala_base * 1.1
+	_montar_aura()
+	if _aura != null:
+		if ativo:
+			_aura.ligar()
+		else:
+			_aura.desligar(true)
 
 
 ## F3 do laboratório de animação: troca só a aparência de diagnóstico, sem tocar a simulação.
@@ -188,6 +234,10 @@ func definir_modo_debug(m: int) -> void:
 
 
 func _limpar() -> void:
+	if _aura != null and is_instance_valid(_aura):
+		_aura.queue_free()
+	_aura = null
+	_colosso_ativo = false
 	if modelo != null:
 		modelo.queue_free()
 	modelo = null
@@ -217,7 +267,15 @@ func _limpar() -> void:
 func _instanciar(p: String) -> Node3D:
 	# res:// importado pelo Godot (jogo exportado) ou .glb solto (user://, teste, prova rápida do Muse)
 	if not _cenas.has(p):
-		if ResourceLoader.exists(p):
+		if p.ends_with(".b64.txt") and FileAccess.file_exists(p):
+			# GLB binario viajando em texto base64, o conector de escrita
+			# do GitHub so sobe UTF-8. Decodifica e monta a cena daqui.
+			var doc_b := GLTFDocument.new()
+			var st_b := GLTFState.new()
+			var bytes := Marshalls.base64_to_raw(FileAccess.get_file_as_string(p).strip_edges())
+			if doc_b.append_from_buffer(bytes, "", st_b) == OK:
+				_cenas[p] = doc_b.generate_scene(st_b)
+		elif ResourceLoader.exists(p):
 			_cenas[p] = load(p)
 		if _cenas.get(p) == null:
 			# GLB ainda sem .import gerado pelo editor: lê direto do arquivo
@@ -604,6 +662,43 @@ func sincronizar(m, sim, dt: float) -> void:
 		_aion_forma = int(m.aion_forma)
 	var golpe: bool = m.seq_left > 0.0 and not m.seq.is_empty()
 	var correndo: bool = Vector2(m.vx, m.vy).length() > 25.0
+	# Brom Colosso e aura da ult, lendo o estado que a simulacao ja manda
+	if cls == "brom":
+		var quer_colosso: bool = m.rage_t > 0.0 and m.hp > 0.0
+		if quer_colosso != _colosso_ativo:
+			_trocar_colosso(quer_colosso)
+		elif _aura != null:
+			if quer_colosso:
+				_aura.ligar()
+			else:
+				_aura.desligar()
+	elif cls == "daiken" and _aura != null:
+		var ult_viva: bool = float(m.chg_t.get("dult", 0.0)) > 0.0 and m.hp > 0.0
+		if ult_viva:
+			_aura.ligar()
+		else:
+			_aura.desligar()
+		var chave_seq := str(m.seq[0]) if golpe else ""
+		if chave_seq != _seq_aura_ant and chave_seq != "":
+			var yaw_mira := atan2(cos(float(m.f)), sin(float(m.f)))
+			if chave_seq == "ult_recast":
+				_aura.disparar_onda_mao(1.3, yaw_mira, 0.2, "L", true)
+			elif chave_seq in ["q1", "q2", "q3", "q1u", "q2u", "q3u"]:
+				_aura.disparar_onda_mao(1.0, yaw_mira, 0.3 if chave_seq.begins_with("q3") else 0.13, "R" if chave_seq.begins_with("q2") or chave_seq.begins_with("q3") else "L", ult_viva)
+			elif chave_seq == "e":
+				_aura.disparar_giro()
+		_seq_aura_ant = chave_seq
+		if m.dash > 0.0 and _dash_ant <= 0.0:
+			_aura.disparar_mortal(atan2(cos(float(m.f)), sin(float(m.f))))
+		# Mortal pulando de verdade: arco vertical de 0,40 s, sombra
+		# separando no auge porque o corpo sobe e a sombra fica no chao.
+		if modelo != null:
+			if m.dash > 0.0:
+				var prog_mortal := clampf(1.0 - float(m.dash) / 0.4, 0.0, 1.0)
+				modelo.position.y = _modelo_y_base + sin(PI * prog_mortal) * 0.55
+			else:
+				modelo.position.y = _modelo_y_base
+	_dash_ant = float(m.dash)
 	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
 	if m.hp <= 0.0:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
