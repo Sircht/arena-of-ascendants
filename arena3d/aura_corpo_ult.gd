@@ -37,9 +37,7 @@ var _mat_contraste: StandardMaterial3D
 var _casca: Array = []
 var _simplificada: Node3D
 var _marca: MeshInstance3D
-var _chamas: MeshInstance3D
 var _mat_marca: ShaderMaterial
-var _mat_chamas: ShaderMaterial
 # Crescimento da aura no disparo da onda: a aura aumenta e
 # intensifica, nunca dissipa. Quem dissipa e so a ponta do cone.
 var _crescimento := 0.0
@@ -205,9 +203,7 @@ func _limpar() -> void:
 		_simplificada.queue_free()
 	_simplificada = null
 	_marca = null
-	_chamas = null
 	_mat_marca = null
-	_mat_chamas = null
 	_cone = null
 
 
@@ -297,46 +293,8 @@ func _montar_simplificada(modelo: Node3D) -> void:
 	_marca.position.y = 0.03
 	_marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_simplificada.add_child(_marca)
-	# Chamas subindo: cilindro aberto baixo com textura de mascara dele,
-	# panning no shader, transparente para as pernas continuarem visiveis.
-	var chamas := MeshInstance3D.new()
-	chamas.name = "ChamasSubindo"
-	var cilindro := CylinderMesh.new()
-	cilindro.top_radius = _num("chamas_raio", 0.78)
-	cilindro.bottom_radius = _num("chamas_raio", 0.78) * 1.08
-	cilindro.height = _num("chamas_altura", 1.7)
-	cilindro.radial_segments = 40
-	cilindro.rings = 1
-	cilindro.cap_top = false
-	cilindro.cap_bottom = false
-	chamas.mesh = cilindro
-	var mat_chamas := ShaderMaterial.new()
-	mat_chamas.shader = load("res://shaders/chamas_aura.gdshader")
-	# Padrao externo aprovado: a mesma mascara de linguas de chama
-	# afiadas nos dois herois, textura_chamas no JSON. Quem muda e a
-	# rampa de cor, laranja no Brom e ciano com dourado no Daiken.
-	var caminho_chamas := "res://assets/aura/%s.png" % str(cfg.get("textura_chamas", "chamas_" + cls))
-	if ResourceLoader.exists(caminho_chamas):
-		mat_chamas.set_shader_parameter("mascara", load(caminho_chamas))
-	if textura("res://assets/aura/ruido_erosao.png") != null:
-		mat_chamas.set_shader_parameter("ruido", textura("res://assets/aura/ruido_erosao.png"))
-	mat_chamas.set_shader_parameter("cor_borda", _cor("cor_base", Color(0.55, 0.03, 0.0)))
-	mat_chamas.set_shader_parameter("cor_meio", _cor("cor_meio", Color.ORANGE))
-	mat_chamas.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color.YELLOW))
-	mat_chamas.set_shader_parameter("cor_escura", _cor("cor_contraste", Color(0.008, 0.03, 0.13)))
-	mat_chamas.set_shader_parameter("limiar_mascara", _num("efeito_limiar", 0.30))
-	mat_chamas.set_shader_parameter("dureza_borda", _num("efeito_dureza_borda", 0.045))
-	mat_chamas.set_shader_parameter("opacidade", _num("efeito_opacidade", 0.97))
-	mat_chamas.set_shader_parameter("alfa", _num("chamas_alfa", 0.85))
-	mat_chamas.set_shader_parameter("velocidade", _num("chamas_velocidade", 0.55))
-	mat_chamas.set_shader_parameter("intensidade", _num("marca_intensidade", 1.15))
-	mat_chamas.render_priority = 9
-	chamas.material_override = mat_chamas
-	_chamas = chamas
-	_mat_chamas = mat_chamas
-	chamas.position.y = _num("chamas_altura", 1.7) * 0.5
-	chamas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_simplificada.add_child(chamas)
+	# Sem cilindro: a aura simplificada e so a marca plana no chao.
+	# A aura de corpo e a casca fina seguindo a silhueta do heroi.
 	_simplificada.visible = false
 
 
@@ -477,7 +435,7 @@ func _material_onda(caminho: String, billboard: bool = false) -> ShaderMaterial:
 		mat.set_shader_parameter("ruido", textura("res://assets/aura/ruido_erosao.png"))
 	mat.set_shader_parameter("cor_borda", _cor("cor_base", Color(0.0, 0.35, 0.95)))
 	mat.set_shader_parameter("cor_meio", _cor("cor_meio", Color(0.05, 0.8, 1.0)))
-	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(1.0, 0.72, 0.08)))
+	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(0.45, 0.85, 1.0)))
 	mat.set_shader_parameter("intensidade", _num("onda_intensidade", 1.35))
 	mat.set_shader_parameter("billboard", billboard)
 	mat.render_priority = 11
@@ -543,7 +501,7 @@ func _material_cone(caminho: String, alfa: float, repete_u: float, avanco: float
 		mat.set_shader_parameter("ruido", textura("res://assets/aura/ruido_erosao.png"))
 	mat.set_shader_parameter("cor_borda", _cor("cor_base", Color(0.0, 0.35, 0.95)))
 	mat.set_shader_parameter("cor_meio", _cor("cor_meio", Color(0.05, 0.8, 1.0)))
-	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(1.0, 0.72, 0.08)))
+	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(0.45, 0.85, 1.0)))
 	mat.set_shader_parameter("intensidade", _num("cone_intensidade", _num("onda_intensidade", 1.35)))
 	mat.set_shader_parameter("alfa_base", alfa)
 	mat.set_shader_parameter("limiar_mascara", _num("efeito_limiar", 0.30))
@@ -761,13 +719,6 @@ func _aplicar_crescimento() -> void:
 		_marca.scale = Vector3(s, 1.0, s)
 	if _mat_marca != null:
 		_mat_marca.set_shader_parameter("intensidade", _num("marca_intensidade", 1.15) * maxf(0.35, 1.0 - 0.45 * k))
-	if _chamas != null:
-		# Chamas subindo mais alto e mais largas.
-		_chamas.scale = Vector3(1.0 + 0.15 * k, 1.0 + 0.38 * k, 1.0 + 0.15 * k)
-		_chamas.position.y = _num("chamas_altura", 1.7) * 0.5 * (1.0 + 0.38 * k)
-	if _mat_chamas != null:
-		_mat_chamas.set_shader_parameter("intensidade", _num("marca_intensidade", 1.15) * (1.0 + 0.55 * k))
-		_mat_chamas.set_shader_parameter("alfa", clampf(_num("chamas_alfa", 0.85) * (1.0 + 0.4 * k), 0.0, 1.0))
 
 
 func aplicar_ajustes(espessura: float, intensidade: float) -> void:
@@ -801,7 +752,7 @@ func _material_efeito(caminho: String, alfa: float) -> ShaderMaterial:
 		mat.set_shader_parameter("ruido", textura("res://assets/aura/ruido_erosao.png"))
 	mat.set_shader_parameter("cor_borda", _cor("cor_base", Color(0.0, 0.35, 0.95)))
 	mat.set_shader_parameter("cor_meio", _cor("cor_meio", Color(0.05, 0.8, 1.0)))
-	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(1.0, 0.72, 0.08)))
+	mat.set_shader_parameter("cor_nucleo", _cor("cor_ponta", Color(0.45, 0.85, 1.0)))
 	mat.set_shader_parameter("intensidade", _num("efeitos_intensidade", 1.3))
 	mat.set_shader_parameter("alfa_base", alfa)
 	mat.set_shader_parameter("limiar_mascara", _num("efeito_limiar", 0.30))
