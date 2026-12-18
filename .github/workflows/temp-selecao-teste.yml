@@ -1,0 +1,20 @@
+name: Temp selecao teste
+on:
+  push:
+    branches: [feat/selecao-sem-modo-boneco-estavel]
+jobs:
+  teste:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar Godot
+        run: |
+          mkdir -p ~/godot
+          curl -sfL -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d ~/godot
+          mv ~/godot/Godot_v4.7-stable_linux.x86_64 ~/godot/godot
+      - name: Importar e testar
+        run: |
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd | tee /tmp/teste.log
+          grep -q "TUDO OK" /tmp/teste.log
