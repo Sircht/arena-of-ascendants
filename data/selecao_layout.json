@@ -458,7 +458,8 @@
     }
   },
   "selecao_solo": {
-    "explicacao": "Números da seleção solo contra bots (interface/ui_select.gd), em pixels do quadro lógico 960x600, que escala igual para 720p e 1080p. Grade de cartas, painel COMO JOGAR e herói em destaque. O painel empilha o texto medido e corta com reticências no máximo de linhas, sem sobreposição.",
+    "explicacao": "Números da seleção solo contra bots (interface/ui_select.gd), em pixels do quadro lógico 960x600, que escala igual para 720p e 1080p. Grade de cartas, painel COMO JOGAR e herói em destaque. O painel empilha o texto medido e corta com reticências no máximo de linhas, sem sobreposição. bloco_modo_bots desligado tira o bloco de modo e bots do topo direito, desenho, clique e tecla M juntos, porque modo e dificuldade já foram escolhidos antes de entrar na seleção. O subtítulo do modo continua como leitura.",
+    "bloco_modo_bots": false,
     "chips_y": 78,
     "grade": {
       "x": 176,
