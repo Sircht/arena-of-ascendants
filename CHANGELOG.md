@@ -1,8 +1,15 @@
+## 0.1.22-alpha
+
+### Novidades
+
+- Daiken: pernas nas oito direções com tronco para a mira, básico e Q andando, corrida ninja só para a frente, ladinho e recuo em guarda, mortal no Shift, giro abaixado no E e idle neutro em pé.
+
 ## 0.1.21-alpha
 
 ### Novidades
 
-- Daiken: pernas nas oito direções com tronco para a mira, básico e Q andando, corrida ninja só para a frente, mortal no Shift, giro abaixado no E e idle neutro em pé.
+- Dojo: céu e ilhas flutuantes em volta da plataforma, com grama, árvores, templo, cachoeira fina, névoa violeta baixa e nuvens passando, sem fog de gameplay e sem esconder o treino.
+- Painel ADM: zoom destravado de 15% a 750% e modo fantasma só observador, sem personagem nenhum, voando com WASD, Espaço e Ctrl. Só conta ADM, nunca em partida em rede.
 
 ## 0.1.20-alpha
 
