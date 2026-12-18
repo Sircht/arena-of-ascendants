@@ -2860,11 +2860,17 @@ func assistindo() -> bool:
 	return state == "play" and mode in ["ffa", "3x3"] and P.size() > 1 and P[0].hp <= 0.0
 
 
-# quem dá para assistir agora: lutadores vivos, menos você, na ordem da partida
+# partida de time: espectador só assiste aliado, para não virar ghosting
+func spect_modo_time() -> bool:
+	return mode == "3x3" or (mode == "ffa" and ffa_duplas)
+
+
+# quem dá para assistir agora: vivos permitidos, menos você, na ordem da partida.
+# Em time, só aliado vivo. No Caos solo, qualquer vivo, sempre com a fog dele.
 func spect_vivos() -> Array:
 	var vivos: Array = []
 	for i in range(1, P.size()):
-		if P[i].hp > 0.0:
+		if P[i].hp > 0.0 and (not spect_modo_time() or P[i].team == P[0].team):
 			vivos.append(i)
 	return vivos
 
@@ -2875,21 +2881,19 @@ func spect_target() -> Fighter:
 	if not assistindo():
 		spect_idx = -1
 		return P[0]
-	if spect_idx > 0 and spect_idx < P.size() and P[spect_idx].hp > 0.0:
+	var vivos := spect_vivos()
+	if spect_idx in vivos:
 		return P[spect_idx]
-	# alvo morreu ou ainda não escolheu: aliado vivo primeiro, depois quem te derrubou
+	# alvo morreu, ficou proibido ou ainda não escolheu. Em time, nunca cai
+	# para inimigo: sem aliado vivo, fica no seu corpo caído, sem fog inimiga.
 	spect_idx = -1
-	if mode == "3x3" or (mode == "ffa" and ffa_duplas):
-		for i in range(1, P.size()):
-			if P[i].hp > 0.0 and P[i].team == P[0].team:
-				spect_idx = i
-				break
-	if spect_idx < 0 and alive(last_killer) and last_killer in P and last_killer != P[0]:
+	if spect_modo_time():
+		spect_idx = int(vivos[0]) if not vivos.is_empty() else -1
+	elif alive(last_killer) and last_killer in P and last_killer != P[0] and last_killer.hp > 0.0:
 		spect_idx = P.find(last_killer)
-	if spect_idx < 0:
-		var vivos := spect_vivos()
-		spect_idx = int(vivos[0]) if not vivos.is_empty() else 0
-	return P[spect_idx]
+	if spect_idx < 0 and not spect_modo_time():
+		spect_idx = int(vivos[0]) if not vivos.is_empty() else -1
+	return P[spect_idx] if spect_idx >= 0 else P[0]
 
 
 # troca quem você assiste: dir 1 próximo, -1 anterior, dando a volta na lista de vivos
@@ -4317,6 +4321,19 @@ func seen_by(team: int, o: Fighter) -> bool:
 	if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos   # mapa base: parede alta esconde de verdade
 		visivel = bool(los_mapa.call(team, o))
 	return visivel
+
+
+# O ponto do chão está visível para o time? Serve para projeção, área e
+# projétil de quem está escondido não vazarem na tela do espectador.
+func ponto_visto_por(time: int, x: float, y: float) -> bool:
+	if not fog_on():
+		return true
+	var sonda := Fighter.new()
+	sonda.team = -999
+	sonda.hp = 1.0
+	sonda.x = x
+	sonda.y = y
+	return seen_by(time, sonda)
 
 
 # IA dos bots: tudo mora em nucleo/bot.gd (alvo, caminho sem prender em parede, mira, skills).
@@ -6879,6 +6896,8 @@ func draw_area(a: Dictionary) -> void:
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
 		return   # golpe agendado de herói: não tem desenho próprio
+	if a["o"] != null and a["o"].team != visao_time() and not ponto_visto_por(visao_time(), float(a["x"]), float(a["y"])):
+		return   # projeção inimiga fora da fog do espectado não vaza
 	var active: bool = a["t"] >= a["delay"]
 	var col: Color = a["col"]
 	var c := Vector2(a["x"], a["y"])
@@ -7326,7 +7345,7 @@ func _draw() -> void:
 			if ob.get("plano", false):
 				draw_obstacle(ob)
 	for mk in P:
-		if mk.mark_t > 0.0:
+		if mk.mark_t > 0.0 and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
 			draw_mark(mk)
 		draw_aion_marcador(mk)
 	fx.draw_under(self)
@@ -7358,6 +7377,8 @@ func _draw() -> void:
 	for m in order:
 		draw_bubble(m, m == visao_quem())
 	for p in proj_visual.visuais():
+		if int(p["time"]) != visao_time() and not ponto_visto_por(visao_time(), float(p["x"]), float(p["y"])):
+			continue   # tiro inimigo ainda dentro da fog do espectado não aparece
 		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
 			_draw_proj_3d(p)
 		else:
@@ -7448,18 +7469,23 @@ func _draw() -> void:
 		var vivos_spect := spect_vivos()
 		var pos_spect := vivos_spect.find(spect_idx) + 1
 		draw_rect(Rect2(0, 414, 960, 56), Color(0, 0, 0, 0.55))
-		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d" % [alvo_spect.pname, pos_spect, vivos_spect.size()], Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-		UI.text(self, "Clique, Tab ou setas para trocar  ·  você vê a fog de %s" % alvo_spect.pname, Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+		if vivos_spect.is_empty():
+			UI.text(self, "VOCÊ CAIU  ·  sem aliado vivo para assistir", Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+			UI.text(self, "Em partida de time o espectador não assiste inimigo", Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+			spect_botoes = {}
+		else:
+			UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d" % [alvo_spect.pname, pos_spect, vivos_spect.size()], Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+			UI.text(self, "Clique, Tab ou setas para trocar  ·  você vê a fog de %s" % alvo_spect.pname, Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 		# botões anterior e próximo nas pontas da faixa (clique tratado no _input)
-		spect_botoes = {"anterior": Rect2(18, 420, 44, 44), "proximo": Rect2(898, 420, 44, 44)}
-		for lado in ["anterior", "proximo"]:
-			var r_spect: Rect2 = spect_botoes[lado]
-			var dentro_spect: bool = r_spect.has_point(get_global_mouse_position())
-			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.28 if dentro_spect else 0.14))
-			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.8), false, 1.5)
-			var c_spect := r_spect.get_center()
-			var sinal_spect := -1.0 if lado == "anterior" else 1.0
-			draw_colored_polygon(PackedVector2Array([c_spect + Vector2(8.0 * sinal_spect, 0), c_spect + Vector2(-6.0 * sinal_spect, -9), c_spect + Vector2(-6.0 * sinal_spect, 9)]), Color(1, 0.9, 0.6))
+			spect_botoes = {"anterior": Rect2(18, 420, 44, 44), "proximo": Rect2(898, 420, 44, 44)}
+			for lado in ["anterior", "proximo"]:
+				var r_spect: Rect2 = spect_botoes[lado]
+				var dentro_spect: bool = r_spect.has_point(get_global_mouse_position())
+				draw_rect(r_spect, Color(1, 0.85, 0.5, 0.28 if dentro_spect else 0.14))
+				draw_rect(r_spect, Color(1, 0.85, 0.5, 0.8), false, 1.5)
+				var c_spect := r_spect.get_center()
+				var sinal_spect := -1.0 if lado == "anterior" else 1.0
+				draw_colored_polygon(PackedVector2Array([c_spect + Vector2(8.0 * sinal_spect, 0), c_spect + Vector2(-6.0 * sinal_spect, -9), c_spect + Vector2(-6.0 * sinal_spect, 9)]), Color(1, 0.9, 0.6))
 	else:
 		spect_botoes = {}
 

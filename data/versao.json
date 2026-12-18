@@ -1,9 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.19-alpha",
+  "versao": "0.1.20-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
+    "Espectador com a fog exata de quem você assiste, sem visão limpa.",
+    "Em partida de time, espectador só assiste aliado vivo.",
     "Balanceamento reconciliado: os 106 números do PR 155 e os únicos do PR 122, sem reverter Vesper, Daiken e Valeron.",
     "Aion, Atlas, Boreas, Brom, Daiken, Lyra, Nocthar, Valeron e Vesper com os números novos na arena."
   ]
