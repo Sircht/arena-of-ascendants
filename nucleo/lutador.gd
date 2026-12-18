@@ -50,6 +50,9 @@ var dash := 0.0                # tempo restante do dash
 var dvx := 0.0                 # velocidade do dash
 var dvy := 0.0
 var steer := false             # dash que dá para guiar com WASD (blink e salto não)
+var dash_preciso := false      # dash do jogador termina no mouse (ou no limite do alcance)
+var dash_destino_x := 0.0      # destino medido do dash preciso, px da simulação
+var dash_destino_y := 0.0
 
 # ---- vida e defesa
 var hp := 100.0                # vida atual
