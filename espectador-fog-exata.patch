@@ -1,0 +1,492 @@
+diff --git a/arena3d/jogo_base.gd b/arena3d/jogo_base.gd
+index dcc22a3..7c29d22 100644
+--- a/arena3d/jogo_base.gd
++++ b/arena3d/jogo_base.gd
+@@ -90,6 +90,8 @@ var _fog_alvo: Array = []    # alfa desejado
+ var _fog_visto: Array = []   # já foi visto alguma vez
+ var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
+ var _fog_t := 0.0
++var _fog_time_atual := -999999   # time dono da máscara exibida agora
++var _fog_por_time := {}          # explorado guardado por time, sem misturar espectados
+ # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
+ # no chão e anel de destino. A regra mora no ZoneManager; aqui só desenha.
+ # Orçamento: 4 draw calls, sem partícula e sem textura.
+@@ -563,19 +565,58 @@ func _centro_celula(c: int, l: int) -> Vector2:
+ 		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
+ 
+ 
+-# recalcula o que o time do jogador vê (10x por segundo; o alfa suaviza por frame)
++# guarda a máscara do time atual antes de trocar de espectado
++func _fog_guardar() -> void:
++	if _fog_time_atual == -999999 or _fog_alvo.is_empty():
++		return
++	_fog_por_time[_fog_time_atual] = {
++		"alfa": _fog_alfa.duplicate(), "alvo": _fog_alvo.duplicate(),
++		"visto": _fog_visto.duplicate(), "mostrado": _fog_mostrado.duplicate()}
++
++
++# carrega a máscara do time. Time novo começa sem explorado herdado:
++# só o que ele vê agora entra, e acumula enquanto você assiste ele.
++func _fog_carregar(time: int) -> bool:
++	if time == _fog_time_atual:
++		return false
++	_fog_guardar()
++	var salvo: Dictionary = _fog_por_time.get(time, {})
++	if salvo.is_empty():
++		var n := _fog_cols * _fog_lins
++		_fog_alfa = []
++		_fog_alvo = []
++		_fog_visto = []
++		_fog_mostrado = []
++		for i in range(n):
++			_fog_alfa.append(ALFA_NUNCA)
++			_fog_alvo.append(ALFA_NUNCA)
++			_fog_visto.append(false)
++			_fog_mostrado.append(-1.0)
++	else:
++		_fog_alfa = salvo["alfa"].duplicate()
++		_fog_alvo = salvo["alvo"].duplicate()
++		_fog_visto = salvo["visto"].duplicate()
++		_fog_mostrado = salvo["mostrado"].duplicate()
++	_fog_time_atual = time
++	return true
++
++
++# recalcula o que o time dos olhos da tela vê (10x por segundo; alfa suaviza).
++# Vivo, é o seu time. Espectando, é o time de quem você assiste, igualzinho.
++# Sem fog só no Dojo e no observador ADM fantasma, que é outra coisa.
+ func _passo_fog() -> void:
+-	# sem_fog_espectador_dojo: Dojo sem fog; espectador pos-morte com visao clara; partida normal intacta
++	if sim == null or sim.P.is_empty():
++		return
+ 	var _modo = str(sim.mode)
+-	var _espectador = sim.P.size() > 0 and float(sim.P[0].get("hp", 1.0)) <= 0.0
+-	if _modo == "treino" or _espectador:
++	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
++	if _modo == "treino" or _adm_sem_fog:
++		_fog_guardar()
++		_fog_time_atual = -999999
+ 		for f in range(_fog_alvo.size()):
+ 			_fog_alvo[f] = 0.0
+-			_fog_visto[f] = true
+-		return  # sem fog no Dojo e espectador claro
+-	if sim.P.is_empty():
+ 		return
+-	var time: int = sim.P[0].team
++	var time: int = sim.visao_time()
++	var trocou_time := _fog_carregar(time)
+ 	var olhos: Array = []
+ 	for a in sim.P:
+ 		if a.team == time and a.hp > 0.0:
+@@ -599,6 +640,12 @@ func _passo_fog() -> void:
+ 			else:
+ 				_fog_alvo[i] = ALFA_EXPLORADO if _fog_visto[i] else ALFA_NUNCA
+ 			i += 1
++	if trocou_time:
++		# troca de espectado troca a fog no mesmo passo, sem frame da anterior
++		_fog_alfa = _fog_alvo.duplicate()
++		for j in range(_fog_mostrado.size()):
++			_fog_mostrado[j] = -1.0
++		_suavizar_fog(0.2)
+ 
+ 
+ func _suavizar_fog(dt: float) -> void:
+@@ -1126,9 +1173,13 @@ func _process(dt: float) -> void:
+ 	var foco = _quem_segue()
+ 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
+ 		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
++	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
++	if str(sim.mode) != "treino" and sim.visao_time() != _fog_time_atual:
++		_passo_fog()
+ 	for i in range(corpos.size()):
+ 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
+-			and sim.seen_by(sim.P[0].team, sim.P[i])
++			and sim.seen_by(sim.visao_time(), sim.P[i]) \
++			and not (sim.get("adm_fantasma") == true and i == 0)
+ 		corpos[i].visible = mostrar
+ 		if mostrar:
+ 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+@@ -1447,7 +1498,9 @@ func _criar_firmamento() -> Node3D:
+ func _sincronizar_firmamento() -> void:
+ 	var ults: Array = []
+ 	for area in sim.areas:
+-		if area.get("firmamento", false) and not area.get("dead", false):
++		if area.get("firmamento", false) and not area.get("dead", false) \
++				and (area["o"] == null or area["o"].team == sim.visao_time() \
++				or sim.ponto_visto_por(sim.visao_time(), float(area["x"]), float(area["y"]))):
+ 			ults.append(area)
+ 	while firmamento_pool.size() < ults.size():
+ 		firmamento_pool.append(_criar_firmamento())
+diff --git a/arena3d/selo_arcano.gd b/arena3d/selo_arcano.gd
+index 0250248..b683dd0 100644
+--- a/arena3d/selo_arcano.gd
++++ b/arena3d/selo_arcano.gd
+@@ -43,6 +43,8 @@ func atualizar(sim, mundo: Callable) -> void:
+ 			a["_selo_id"] = _proximo_id
+ 			_proximo_id += 1
+ 		var id: int = a["_selo_id"]
++		if a["o"] != null and a["o"].team != sim.visao_time() and not sim.ponto_visto_por(sim.visao_time(), float(a["x"]), float(a["y"])):
++			continue   # selo inimigo fora da fog do espectado não vaza
+ 		vivos[id] = true
+ 		var q: Dictionary = _quads.get(id, {})
+ 		if q.is_empty():
+diff --git a/ferramentas/testes/teste_espectador.gd b/ferramentas/testes/teste_espectador.gd
+index 93cff4e..f414acf 100644
+--- a/ferramentas/testes/teste_espectador.gd
++++ b/ferramentas/testes/teste_espectador.gd
+@@ -1,8 +1,8 @@
+ extends RefCounted
+ # Testes do espectador pós-morte (main.gd assistindo/spect_target/trocar_espectador/visao_time).
+-# Morto no 3x3 ou no Caos, dá para trocar quem assiste e a fog é a do assistido:
+-# moita, alcance de visão e parede pelo time dele, sem vazar o que ele não vê.
+-# Devolve a lista de problemas (vazia = tudo certo).
++# A fog é exatamente a de quem você assiste: moita, parede, alcance e projeção
++# pelo time dele, sem visão limpa e sem vazar o que ele não vê. Em partida de
++# time só assiste aliado, para não virar ghosting. Devolve problemas, vazio é ok.
+ 
+ const GUARDAR := ["P", "mode", "state", "obs_draw", "last_killer", "spect_idx", "los_mapa", "ffa_duplas"]
+ 
+@@ -16,34 +16,35 @@ static func rodar(sim) -> Array:
+ 		salvo[k] = v.duplicate() if (v is Array or v is Dictionary) else v
+ 
+ 	var c: Vector2 = sim.CENTER
+-	# uma moita no centro, igual ao teste de moita
+ 	var tam := Vector2(3.0, 2.4) * 24.0
+ 	sim.obs_draw = [{"r": Rect2(c - tam * 0.5, tam), "h": 30.0, "tipo": "moita", "solido": false}]
+ 	sim.los_mapa = Callable()
+ 	sim.ffa_duplas = false
+ 	sim.state = "play"
+ 
+-	# eu (time 0, caído), aliado (time 0), inimigo A (time 1), inimigo B (time 2, na moita)
++	# eu e dois aliados time 0, inimigo A time 1, inimigo B time 2 na moita
+ 	var eu = sim.make_fighter("war", c.x - 500.0, false)
+ 	var ali = sim.make_fighter("arc", c.x - 300.0, true)
++	var ali2 = sim.make_fighter("mag", c.x - 260.0, true)
+ 	var ini_a = sim.make_fighter("war", c.x + 6.0 * 24.0, true)
+ 	var ini_b = sim.make_fighter("ves", c.x, true)
+ 	eu.team = 0
+ 	ali.team = 0
++	ali2.team = 0
+ 	ini_a.team = 1
+ 	ini_b.team = 2
+-	for m in [eu, ali, ini_a, ini_b]:
++	for m in [eu, ali, ali2, ini_a, ini_b]:
+ 		m.y = c.y
+ 		m.inv = 0.0
+ 		m.reveal_t = 0.0
+ 		m.invis_t = 0.0
+ 	ini_b.x = c.x
+ 	ini_b.y = c.y
+-	sim.P = [eu, ali, ini_a, ini_b]
++	sim.P = [eu, ali, ali2, ini_a, ini_b]
+ 	eu.hp = 0.0
+ 	sim.last_killer = ini_a
+ 
+-	# 1) 3x3: começa assistindo o aliado vivo, fog do meu time
++	# 1) 3x3: começa no aliado e trocar só anda entre aliados vivos
+ 	sim.mode = "3x3"
+ 	sim.spect_idx = -1
+ 	if not sim.assistindo():
+@@ -52,47 +53,77 @@ static func rodar(sim) -> Array:
+ 		falha.call("3x3 não começou assistindo o aliado vivo")
+ 	if sim.visao_time() != 0:
+ 		falha.call("assistindo aliado, visao_time não é o meu time")
++	if sim.trocar_espectador(1) != ali2:
++		falha.call("3x3 próximo não foi para o segundo aliado")
++	if sim.trocar_espectador(1) != ali:
++		falha.call("3x3 trocar vazou para inimigo ou não deu a volta")
++	if sim.trocar_espectador(-1) != ali2:
++		falha.call("3x3 anterior não voltou para o segundo aliado")
++	sim.spect_idx = 3
++	if sim.spect_target() != ali:
++		falha.call("3x3 aceitou inimigo forçado como espectado")
++	ali.hp = 0.0
++	ali2.hp = 0.0
++	sim.spect_idx = -1
++	if sim.spect_target() != eu or not sim.spect_vivos().is_empty():
++		falha.call("3x3 sem aliado vivo caiu para inimigo")
++	if sim.trocar_espectador(1) != eu:
++		falha.call("3x3 sem aliado vivo trocou para inimigo")
++	ali.hp = ali.maxhp
++	ali2.hp = ali2.maxhp
++
++	# 2) duplas também só aliado, mesmo com quem derrubou vivo
++	sim.mode = "ffa"
++	sim.ffa_duplas = true
++	sim.spect_idx = -1
++	if sim.spect_target() != ali or sim.trocar_espectador(1) != ali2 or sim.trocar_espectador(1) != ali:
++		falha.call("duplas deixou espectar inimigo")
++	sim.ffa_duplas = false
+ 
+-	# 2) trocar anda pela lista de vivos e dá a volta, pulando quem caiu
+-	if sim.trocar_espectador(1) != ini_a:
+-		falha.call("próximo não foi para o inimigo A")
++	# 3) Caos solo: começa em quem derrubou e trocar anda pelos vivos,
++	# com visao_time virando o time de cada espectado
++	sim.spect_idx = -1
++	if sim.spect_target() != ini_a:
++		falha.call("Caos não começou assistindo quem derrubou")
+ 	if sim.visao_time() != 1:
+ 		falha.call("assistindo o inimigo A, visao_time não virou o time dele")
+-	if sim.trocar_espectador(1) != ini_b:
+-		falha.call("próximo não foi para o inimigo B")
+-	if sim.trocar_espectador(1) != ali:
+-		falha.call("trocar não deu a volta para o aliado")
+-	if sim.trocar_espectador(-1) != ini_b:
+-		falha.call("anterior não voltou para o inimigo B")
++	if sim.trocar_espectador(1) != ini_b or sim.visao_time() != 2:
++		falha.call("Caos próximo não foi para o inimigo B com a fog dele")
++	if sim.trocar_espectador(1) != ali or sim.trocar_espectador(1) != ali2 or sim.trocar_espectador(1) != ini_a:
++		falha.call("Caos trocar não deu a volta pelos vivos")
++	if sim.trocar_espectador(-1) != ali2:
++		falha.call("Caos anterior não voltou")
+ 	ini_a.hp = 0.0
+-	sim.spect_idx = 1
++	sim.spect_idx = 2
+ 	if sim.trocar_espectador(1) != ini_b:
+ 		falha.call("trocar não pulou lutador caído")
+ 	ini_a.hp = ini_a.maxhp
+ 
+-	# 3) fog do assistido: assistindo A (time 1), B escondido na moita some;
+-	# assistindo B (time 2), ele se vê e A aparece no alcance de visão dele
+-	sim.spect_idx = 2
+-	if sim.seen_by(sim.visao_time(), ini_b):
+-		falha.call("assistindo A, B na moita apareceu (fog vazou)")
++	# 4) fog do assistido: assistindo A, B na moita some. Assistindo B,
++	# ele se vê e A aparece no alcance dele. Ponto longe não vaza projeção.
+ 	sim.spect_idx = 3
++	if sim.seen_by(sim.visao_time(), ini_b):
++		falha.call("assistindo A, B na moita apareceu, fog vazou")
++	sim.spect_idx = 4
+ 	if not sim.seen_by(sim.visao_time(), ini_b):
+ 		falha.call("assistindo B, ele não se vê na moita")
+ 	if not sim.seen_by(sim.visao_time(), ini_a):
+ 		falha.call("assistindo B, A a 6 m fora da moita não apareceu")
+-	# alcance de visão: aliado longe demais some para o time do assistido
+-	# (los_mapa ligado igual à partida 3D, é ele que acende a fog de linha de visão)
+ 	sim.los_mapa = func(_time: int, _o) -> bool: return true
+ 	ali.x = c.x - 900.0
+ 	if sim.seen_by(sim.visao_time(), ali):
+ 		falha.call("assistindo B, aliado fora do alcance de visão apareceu")
++	if sim.ponto_visto_por(sim.visao_time(), ali.x, ali.y):
++		falha.call("projeção inimiga fora da fog do espectado vazou")
++	if not sim.ponto_visto_por(sim.visao_time(), ini_a.x, ini_a.y):
++		falha.call("ponto visível do espectado sumiu")
+ 	ali.x = c.x - 300.0
+ 	sim.los_mapa = Callable()
+ 
+-	# 4) parede: linha de visão do mapa corta pelo time do assistido
+-	ali.x = c.x - 100.0   # dentro do alcance de visão de A: só a parede pode esconder
++	# 5) parede corta pelo time do assistido
++	ali.x = c.x - 100.0
+ 	sim.los_mapa = func(time: int, _o) -> bool: return time == 0
+-	sim.spect_idx = 2
++	sim.spect_idx = 3
+ 	if sim.seen_by(sim.visao_time(), ali):
+ 		falha.call("assistindo A, parede não escondeu quem o time dele não enxerga")
+ 	sim.spect_idx = 1
+@@ -100,13 +131,21 @@ static func rodar(sim) -> Array:
+ 		falha.call("assistindo aliado, inimigo visível sumiu atrás da parede errada")
+ 	sim.los_mapa = Callable()
+ 
+-	# 5) Caos sem dupla: começa em quem te derrubou
+-	sim.mode = "ffa"
+-	sim.spect_idx = -1
+-	if sim.spect_target() != ini_a:
+-		falha.call("Caos não começou assistindo quem derrubou")
++	# 6) 3D não limpa fog de espectador e usa visao_time nos olhos e corpos.
++	# Explorado é guardado por time, sem herdar o do espectado anterior.
++	var jogo_base := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
++	if jogo_base.contains("espectador pos-morte com visao clara") or jogo_base.contains("sem fog no Dojo e espectador claro"):
++		falha.call("jogo_base ainda limpa a fog do espectador")
++	if not jogo_base.contains("var time: int = sim.visao_time()"):
++		falha.call("fog 3D não usa o time do espectado como olhos")
++	if not jogo_base.contains("sim.seen_by(sim.visao_time(), sim.P[i])"):
++		falha.call("corpos 3D não filtram pela visão do espectado")
++	if not jogo_base.contains("_fog_por_time") or not jogo_base.contains("_fog_carregar(time)"):
++		falha.call("explorado da fog não é guardado por time")
++	if not jogo_base.contains('sim.get("adm_fantasma")'):
++		falha.call("observador ADM separado perdeu a exceção sem fog")
+ 
+-	# 6) renasceu ou round novo: câmera e fog voltam para você
++	# 7) renasceu: câmera e fog voltam para você
+ 	eu.hp = eu.maxhp
+ 	if sim.assistindo() or sim.visao_quem() != eu or sim.visao_time() != 0:
+ 		falha.call("vivo de novo, ponto de vista não voltou para você")
+@@ -115,5 +154,5 @@ static func rodar(sim) -> Array:
+ 
+ 	for k in GUARDAR:
+ 		sim.set(k, salvo[k])
+-	print("   espectador: troca de alvo, fog do assistido e volta ao renascer, %d problema(s)" % problemas.size())
++	print("   espectador: fog exata do assistido, só aliado em time e volta ao renascer, %d problema(s)" % problemas.size())
+ 	return problemas
+diff --git a/ferramentas/testes/teste_selo_arcano.gd b/ferramentas/testes/teste_selo_arcano.gd
+index 7e733e0..40be668 100644
+--- a/ferramentas/testes/teste_selo_arcano.gd
++++ b/ferramentas/testes/teste_selo_arcano.gd
+@@ -13,8 +13,11 @@ class DonoFake:
+ 
+ class SimFake:
+ 	var areas: Array = []
++	var ponto_visivel := true
+ 	func visao_time() -> int:
+ 		return 0
++	func ponto_visto_por(_time: int, _x: float, _y: float) -> bool:
++		return ponto_visivel
+ 
+ 
+ static func rodar(sim) -> Array:
+@@ -66,6 +69,15 @@ static func rodar(sim) -> Array:
+ 		var aviso_mat := quads[2]["mat"] as ShaderMaterial
+ 		if absf(float(aviso_mat.get_shader_parameter("revelacao")) - 0.5) > 0.01:
+ 			falha.call("canalização sem revelação angular na metade")
++	# selo inimigo fora da fog de quem assiste não vaza para o espectador
++	fake.ponto_visivel = false
++	fake.areas = [
++		{"o": inimigo, "x": 600.0, "y": 334.0, "r": 120.0, "t": 1.0, "delay": 0.0, "dur": 3.0, "aion_bolha": true},
++	]
++	no.atualizar(fake, mundo)
++	if not no._quads.is_empty():
++		falha.call("selo inimigo fora da fog vazou para o espectador")
++	fake.ponto_visivel = true
+ 	# área some, quad limpa
+ 	fake.areas = []
+ 	no.atualizar(fake, mundo)
+diff --git a/main.gd b/main.gd
+index d776506..aae8cbc 100644
+--- a/main.gd
++++ b/main.gd
+@@ -2887,11 +2887,17 @@ func assistindo() -> bool:
+ 	return state == "play" and mode in ["ffa", "3x3"] and P.size() > 1 and P[0].hp <= 0.0
+ 
+ 
+-# quem dá para assistir agora: lutadores vivos, menos você, na ordem da partida
++# partida de time: espectador só assiste aliado, para não virar ghosting
++func spect_modo_time() -> bool:
++	return mode == "3x3" or (mode == "ffa" and ffa_duplas)
++
++
++# quem dá para assistir agora: vivos permitidos, menos você, na ordem da partida.
++# Em time, só aliado vivo. No Caos solo, qualquer vivo, sempre com a fog dele.
+ func spect_vivos() -> Array:
+ 	var vivos: Array = []
+ 	for i in range(1, P.size()):
+-		if P[i].hp > 0.0:
++		if P[i].hp > 0.0 and (not spect_modo_time() or P[i].team == P[0].team):
+ 			vivos.append(i)
+ 	return vivos
+ 
+@@ -2902,21 +2908,19 @@ func spect_target() -> Fighter:
+ 	if not assistindo():
+ 		spect_idx = -1
+ 		return P[0]
+-	if spect_idx > 0 and spect_idx < P.size() and P[spect_idx].hp > 0.0:
++	var vivos := spect_vivos()
++	if spect_idx in vivos:
+ 		return P[spect_idx]
+-	# alvo morreu ou ainda não escolheu: aliado vivo primeiro, depois quem te derrubou
++	# alvo morreu, ficou proibido ou ainda não escolheu. Em time, nunca cai
++	# para inimigo: sem aliado vivo, fica no seu corpo caído, sem fog inimiga.
+ 	spect_idx = -1
+-	if mode == "3x3" or (mode == "ffa" and ffa_duplas):
+-		for i in range(1, P.size()):
+-			if P[i].hp > 0.0 and P[i].team == P[0].team:
+-				spect_idx = i
+-				break
+-	if spect_idx < 0 and alive(last_killer) and last_killer in P and last_killer != P[0]:
++	if spect_modo_time():
++		spect_idx = int(vivos[0]) if not vivos.is_empty() else -1
++	elif alive(last_killer) and last_killer in P and last_killer != P[0] and last_killer.hp > 0.0:
+ 		spect_idx = P.find(last_killer)
+-	if spect_idx < 0:
+-		var vivos := spect_vivos()
+-		spect_idx = int(vivos[0]) if not vivos.is_empty() else 0
+-	return P[spect_idx]
++	if spect_idx < 0 and not spect_modo_time():
++		spect_idx = int(vivos[0]) if not vivos.is_empty() else -1
++	return P[spect_idx] if spect_idx >= 0 else P[0]
+ 
+ 
+ # troca quem você assiste: dir 1 próximo, -1 anterior, dando a volta na lista de vivos
+@@ -4346,6 +4350,19 @@ func seen_by(team: int, o: Fighter) -> bool:
+ 	return visivel
+ 
+ 
++# O ponto do chão está visível para o time? Serve para projeção, área e
++# projétil de quem está escondido não vazarem na tela do espectador.
++func ponto_visto_por(time: int, x: float, y: float) -> bool:
++	if not fog_on():
++		return true
++	var sonda := Fighter.new()
++	sonda.team = -999
++	sonda.hp = 1.0
++	sonda.x = x
++	sonda.y = y
++	return seen_by(time, sonda)
++
++
+ # IA dos bots: tudo mora em nucleo/bot.gd (alvo, caminho sem prender em parede, mira, skills).
+ # A dificuldade (reação, erro de mira, desvio...) fica em data/balance.json -> "bots".
+ func ai_target(m: Fighter) -> Fighter:
+@@ -6926,6 +6943,8 @@ func draw_area(a: Dictionary) -> void:
+ 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
+ 	if a.has("cb"):
+ 		return   # golpe agendado de herói: não tem desenho próprio
++	if a["o"] != null and a["o"].team != visao_time() and not ponto_visto_por(visao_time(), float(a["x"]), float(a["y"])):
++		return   # projeção inimiga fora da fog do espectado não vaza
+ 	var active: bool = a["t"] >= a["delay"]
+ 	var col: Color = a["col"]
+ 	var c := Vector2(a["x"], a["y"])
+@@ -7373,7 +7392,7 @@ func _draw() -> void:
+ 			if ob.get("plano", false):
+ 				draw_obstacle(ob)
+ 	for mk in P:
+-		if mk.mark_t > 0.0:
++		if mk.mark_t > 0.0 and (mk.team == visao_time() or ponto_visto_por(visao_time(), mk.mark_x, mk.mark_y)):
+ 			draw_mark(mk)
+ 		draw_aion_marcador(mk)
+ 	fx.draw_under(self)
+@@ -7405,6 +7424,8 @@ func _draw() -> void:
+ 	for m in order:
+ 		draw_bubble(m, m == visao_quem())
+ 	for p in proj_visual.visuais():
++		if int(p["time"]) != visao_time() and not ponto_visto_por(visao_time(), float(p["x"]), float(p["y"])):
++			continue   # tiro inimigo ainda dentro da fog do espectado não aparece
+ 		if render3d and proj3d.is_valid() and altura_tiro_m > 0.0:
+ 			_draw_proj_3d(p)
+ 		else:
+@@ -7495,18 +7516,23 @@ func _draw() -> void:
+ 		var vivos_spect := spect_vivos()
+ 		var pos_spect := vivos_spect.find(spect_idx) + 1
+ 		draw_rect(Rect2(0, 414, 960, 56), Color(0, 0, 0, 0.55))
+-		UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d" % [alvo_spect.pname, pos_spect, vivos_spect.size()], Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+-		UI.text(self, "Clique, Tab ou setas para trocar  ·  você vê a fog de %s" % alvo_spect.pname, Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
++		if vivos_spect.is_empty():
++			UI.text(self, "VOCÊ CAIU  ·  sem aliado vivo para assistir", Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
++			UI.text(self, "Em partida de time o espectador não assiste inimigo", Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
++			spect_botoes = {}
++		else:
++			UI.text(self, "VOCÊ CAIU  ·  assistindo %s  ·  %d/%d" % [alvo_spect.pname, pos_spect, vivos_spect.size()], Vector2(0, 438), 17, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
++			UI.text(self, "Clique, Tab ou setas para trocar  ·  você vê a fog de %s" % alvo_spect.pname, Vector2(0, 460), 12, Color(1, 1, 1, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
+ 		# botões anterior e próximo nas pontas da faixa (clique tratado no _input)
+-		spect_botoes = {"anterior": Rect2(18, 420, 44, 44), "proximo": Rect2(898, 420, 44, 44)}
+-		for lado in ["anterior", "proximo"]:
+-			var r_spect: Rect2 = spect_botoes[lado]
+-			var dentro_spect: bool = r_spect.has_point(get_global_mouse_position())
+-			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.28 if dentro_spect else 0.14))
+-			draw_rect(r_spect, Color(1, 0.85, 0.5, 0.8), false, 1.5)
+-			var c_spect := r_spect.get_center()
+-			var sinal_spect := -1.0 if lado == "anterior" else 1.0
+-			draw_colored_polygon(PackedVector2Array([c_spect + Vector2(8.0 * sinal_spect, 0), c_spect + Vector2(-6.0 * sinal_spect, -9), c_spect + Vector2(-6.0 * sinal_spect, 9)]), Color(1, 0.9, 0.6))
++			spect_botoes = {"anterior": Rect2(18, 420, 44, 44), "proximo": Rect2(898, 420, 44, 44)}
++			for lado in ["anterior", "proximo"]:
++				var r_spect: Rect2 = spect_botoes[lado]
++				var dentro_spect: bool = r_spect.has_point(get_global_mouse_position())
++				draw_rect(r_spect, Color(1, 0.85, 0.5, 0.28 if dentro_spect else 0.14))
++				draw_rect(r_spect, Color(1, 0.85, 0.5, 0.8), false, 1.5)
++				var c_spect := r_spect.get_center()
++				var sinal_spect := -1.0 if lado == "anterior" else 1.0
++				draw_colored_polygon(PackedVector2Array([c_spect + Vector2(8.0 * sinal_spect, 0), c_spect + Vector2(-6.0 * sinal_spect, -9), c_spect + Vector2(-6.0 * sinal_spect, 9)]), Color(1, 0.9, 0.6))
+ 	else:
+ 		spect_botoes = {}
+ 
