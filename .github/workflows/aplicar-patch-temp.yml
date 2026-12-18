@@ -1,0 +1,36 @@
+name: Aplicar patch temporario
+on:
+  push:
+    branches: [feat/espectador-fog-exata]
+    paths: [espectador-fog-exata.patch]
+permissions:
+  contents: write
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/espectador-fog-exata
+      - name: Aplicar patch do espectador
+        run: |
+          git apply --check espectador-fog-exata.patch
+          git apply espectador-fog-exata.patch
+          python3 - <<'PY'
+          import json
+          p='data/versao.json'
+          d=json.load(open(p))
+          d['versao']='0.1.19-alpha'
+          d['destaques']=['Espectador com a fog exata de quem você assiste, sem visão limpa.','Em partida de time, espectador só assiste aliado vivo.']
+          json.dump(d, open(p,'w'), ensure_ascii=False, indent=2)
+          open(p,'a').write('\n')
+          c=open('CHANGELOG.md').read()
+          novo='## 0.1.19-alpha\n\n### Novidades\n\n- Espectador: fog exata do assistido, troca de alvo troca a fog junto e, em partida de time, só assiste aliado.\n\n'
+          open('CHANGELOG.md','w').write(novo+c)
+          PY
+          rm espectador-fog-exata.patch .github/workflows/aplicar-patch-temp.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Espectador: fog exata do assistido — 0.1.19-alpha"
+          git push
