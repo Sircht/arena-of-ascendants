@@ -1,11 +1,12 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.21-alpha",
+  "versao": "0.1.22-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Dojo flutuando no céu, com ilhas, templo, cachoeira e névoa violeta em volta da plataforma.",
-    "Painel ADM com zoom destravado e modo fantasma, só observador sem personagem, para voar pelo mapa.",
-    "Dojo continua sem caixa de controle no canto, sem fog e com inimigo sempre visível."
+    "Daiken andando e batendo nas oito direções, com o tronco sempre para a mira.",
+    "Corrida ninja com braço para trás só correndo para a frente. De ladinho e recuando, guarda na frente.",
+    "Shift do Daiken agora é mortal e o E é giro abaixado de braços abertos.",
+    "Daiken parado em pé no neutro, sem inclinar para a frente desde o começo."
   ]
 }
