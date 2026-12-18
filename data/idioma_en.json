@@ -2187,6 +2187,16 @@
     "Mapa base": "Base map",
     "narracao_helmy.json inválido": "invalid narracao_helmy.json",
     "narracao_helmy.json não encontrado": "narracao_helmy.json not found",
-    "Ascensão": "Ascension"
+    "Ascensão": "Ascension",
+    "CÂMERA E OBSERVADOR": "CAMERA AND OBSERVER",
+    "Zoom destravado": "Unlocked zoom",
+    "Modo fantasma": "Ghost mode",
+    "Sem fog no observador": "No fog for observer",
+    "Esconder HUD": "Hide HUD",
+    "Velocidade do voo": "Flight speed",
+    "Inclinação da câmera": "Camera tilt",
+    "Voltar ao herói": "Back to hero",
+    "Zoom atual: %d%%": "Current zoom: %d%%",
+    "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · Shift acelera · rodinha zoom · arrastar botão direito gira · F1 painel": "OBSERVER · WASD flies · Space up · Ctrl down · Shift fast · wheel zoom · right drag rotates · F1 panel"
   }
 }

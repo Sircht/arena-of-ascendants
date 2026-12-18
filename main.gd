@@ -401,6 +401,21 @@ var adm_part := 0
 var adm_scroll := 0
 var adm_msg := ""
 var adm_msg_t := 0.0
+# câmera de inspeção do painel ADM (data/adm.json, bloco observador):
+# zoom destravado e modo fantasma, só observador, sem personagem nenhum
+var adm_zoom_livre := false
+var adm_fantasma := false
+var adm_obs_pos := Vector2.ZERO      # ponto do mapa que a câmera observa (px da simulação)
+var adm_obs_altura_m := 0.0          # altura do ponto observado (Espaço sobe, Ctrl desce)
+var adm_obs_vel_pct := 100.0         # slider de velocidade do voo, em porcentagem
+var adm_obs_inclinacao := 60.0       # slider de inclinação da câmera, em graus
+var adm_obs_giro_graus := 0.0        # arrastar o botão direito gira a câmera em volta do ponto
+var adm_obs_sem_fog := true
+var adm_obs_esconder_hud := false
+var adm_obs_slider_ativo := ""       # slider do painel sendo arrastado ("" = nenhum)
+var adm_obs_arrastando := false      # botão direito segurando para girar e inclinar
+var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fantasma
+var _adm_obs_cfg := {}
 var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := true
@@ -544,6 +559,8 @@ func refresh_profile() -> void:
 
 # sair da partida pelo menu do ESC (conta como abandono, menos na sala de treino)
 func leave_match() -> void:
+	adm_obs_resetar()
+	adm_open = false
 	pause_open = false
 	close_chat()
 	if net.is_client_match():
@@ -1071,6 +1088,208 @@ func draw_training_hud() -> void:
 		UI.text(self, str(botao[1]), Vector2(br.position.x, br.position.y + 22), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, true)
 	if dojo_reset_t > 0.0:
 		UI.text(self, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Vector2(330, 42), 16, Color(0.55, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
+
+
+
+# ---------------------------------------------------------------- observador ADM
+# Zoom destravado e modo fantasma do painel ADM: só observador, sem
+# personagem nenhum. Números em data/adm.json, bloco observador. Só conta
+# ADM, só fora de rede, e partida com painel ADM não conta no perfil.
+func adm_obs_cfg() -> Dictionary:
+	if _adm_obs_cfg.is_empty() and FileAccess.file_exists("res://data/adm.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/adm.json"))
+		if d is Dictionary and d.get("observador") is Dictionary:
+			_adm_obs_cfg = d["observador"]
+	return _adm_obs_cfg
+
+
+func adm_obs_num(chave: String, reserva: float) -> float:
+	return float(adm_obs_cfg().get(chave, reserva))
+
+
+# mesma trava do F1: conta ADM, dentro da partida ou do Dojo, nunca em rede
+func adm_pode_observador() -> bool:
+	return is_adm and state in ["play", "over"] and (net == null or not net.playing()) and not P.is_empty()
+
+
+func adm_zoom_limites() -> Vector2:
+	if adm_zoom_livre or adm_fantasma:
+		return Vector2(adm_obs_num("zoom_min", 0.12), adm_obs_num("zoom_max", 6.0))
+	return Vector2(ZOOM_MIN, ZOOM_MAX)
+
+
+# rodinha do mouse: dir 1 aproxima, dir -1 afasta. Devolve o zoom alvo.
+func adm_aplicar_roda_zoom(dir: int) -> float:
+	var passo := 1.12 if (adm_zoom_livre or adm_fantasma) else 1.1
+	var lim := adm_zoom_limites()
+	view_zoom_target = clampf(view_zoom_target * (passo if dir > 0 else 1.0 / passo), lim.x, lim.y)
+	if not adm_zoom_livre and not adm_fantasma:
+		save_zoom()   # zoom destravado é inspeção, não vira preferência salva
+	return view_zoom_target
+
+
+func adm_zoom_pct() -> int:
+	return int(round(view_zoom_target / 0.8 * 100.0))
+
+
+func adm_definir_zoom_livre(ligar: bool) -> bool:
+	if ligar and not adm_pode_observador():
+		return false
+	if not ligar and not adm_zoom_livre and not adm_fantasma:
+		return false
+	adm_zoom_livre = ligar
+	adm_used = true
+	if not ligar and not adm_fantasma:
+		# desligou, volta o limite normal e a câmera não fica presa fora da faixa
+		view_zoom_target = clampf(view_zoom_target, ZOOM_MIN, ZOOM_MAX)
+		adm_obs_inclinacao = adm_obs_num("inclinacao_padrao_graus", 60.0)
+		adm_obs_giro_graus = 0.0
+		save_zoom()
+	adm_note("Zoom destravado: rodinha aproxima e afasta sem limite de partida" if ligar else "Zoom normal de partida")
+	queue_redraw()
+	return true
+
+
+func _adm_limpar_input_heroi() -> void:
+	if P.is_empty():
+		return
+	var m: Fighter = P[0]
+	m.mx = 0.0
+	m.my = 0.0
+	m.sx = 0.0
+	m.sy = 0.0
+	m.kx = 0.0
+	m.ky = 0.0
+	m.fire = false
+	m.eh = false
+	m.aim = ""
+	m.pq = false
+	m.pe = false
+	m.pr = false
+	m.ps = false
+	m.pf = false
+	in_buf.clear()
+
+
+func adm_entrar_fantasma() -> bool:
+	if adm_fantasma:
+		return true
+	if not adm_pode_observador() or card_open or pick_open or pause_open:
+		return false
+	adm_zoom_antes = clampf(view_zoom_target, ZOOM_MIN, ZOOM_MAX)
+	adm_obs_pos = Vector2(P[0].x, P[0].y)
+	adm_obs_altura_m = 0.0
+	adm_fantasma = true
+	adm_zoom_livre = true   # voando, a rodinha também destrava
+	adm_used = true
+	adm_open = false   # painel recolhe para voar sem caixa tampando a tela, F1 volta
+	adm_cancel_edit()
+	_adm_limpar_input_heroi()
+	queue_redraw()
+	return true
+
+
+func adm_sair_fantasma() -> bool:
+	if not adm_fantasma:
+		return false
+	adm_fantasma = false
+	adm_zoom_livre = false
+	adm_obs_altura_m = 0.0
+	adm_obs_giro_graus = 0.0
+	adm_obs_inclinacao = adm_obs_num("inclinacao_padrao_graus", 60.0)
+	adm_obs_arrastando = false
+	view_zoom_target = clampf(adm_zoom_antes, ZOOM_MIN, ZOOM_MAX)
+	_adm_limpar_input_heroi()
+	adm_note("Voltou ao herói, câmera e zoom normais")
+	queue_redraw()
+	return true
+
+
+# botão Voltar ao herói ou Resetar câmera do painel
+func adm_resetar_camera() -> void:
+	if adm_fantasma:
+		adm_sair_fantasma()
+		return
+	adm_zoom_livre = false
+	adm_obs_giro_graus = 0.0
+	adm_obs_inclinacao = adm_obs_num("inclinacao_padrao_graus", 60.0)
+	view_zoom_target = 0.8
+	save_zoom()
+	adm_used = true
+	adm_note("Câmera resetada para o padrão de partida")
+	queue_redraw()
+
+
+# sair da partida, do Dojo ou começar outra: observador nunca vaza para a próxima tela
+func adm_obs_resetar() -> void:
+	adm_fantasma = false
+	adm_zoom_livre = false
+	adm_obs_altura_m = 0.0
+	adm_obs_giro_graus = 0.0
+	adm_obs_inclinacao = adm_obs_num("inclinacao_padrao_graus", 60.0)
+	adm_obs_arrastando = false
+	adm_obs_slider_ativo = ""
+	view_zoom_target = clampf(view_zoom_target, ZOOM_MIN, ZOOM_MAX)
+
+
+# voo do observador: eixo é o WASD da tela, subir é Espaço positivo e Ctrl
+# negativo. Separado do Input para o teste mover a câmera sem teclado.
+func adm_obs_mover(dt: float, eixo: Vector2, subir: float, acelerar: bool) -> void:
+	if not adm_fantasma or dt <= 0.0:
+		return
+	var vel := adm_obs_num("velocidade_m_s", 14.0) * 24.0 * adm_obs_vel_pct / 100.0
+	if acelerar:
+		vel *= adm_obs_num("multiplicador_shift", 3.0)
+	# WASD acompanha o giro da câmera: W voa para onde a câmera olha
+	var giro := deg_to_rad(adm_obs_giro_graus)
+	var frente := Vector2(-sin(giro), -cos(giro))
+	var direita := Vector2(cos(giro), -sin(giro))
+	var dir := direita * eixo.x + frente * -eixo.y
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	adm_obs_pos += dir * vel * dt
+	var margem := adm_obs_num("margem_mapa_m", 18.0) * 24.0
+	adm_obs_pos.x = clampf(adm_obs_pos.x, CENTER.x - RAD.x - margem, CENTER.x + RAD.x + margem)
+	adm_obs_pos.y = clampf(adm_obs_pos.y, CENTER.y - RAD.y - margem, CENTER.y + RAD.y + margem)
+	adm_obs_altura_m = clampf(adm_obs_altura_m + subir * vel / 24.0 * dt,
+		adm_obs_num("altura_min_m", 0.0), adm_obs_num("altura_max_m", 30.0))
+
+
+func adm_obs_passo(dt: float) -> void:
+	if not adm_fantasma or pause_open or chat_open or adm_open or card_open or pick_open:
+		return
+	var eixo := Vector2(Input.get_axis(CTRL.A("esq"), CTRL.A("dir")),
+		Input.get_axis(CTRL.A("cima"), CTRL.A("baixo")))
+	var subir := (1.0 if Input.is_key_pressed(KEY_SPACE) else 0.0) \
+		- (1.0 if Input.is_key_pressed(KEY_CTRL) else 0.0)
+	adm_obs_mover(dt, eixo, subir, Input.is_key_pressed(KEY_SHIFT))
+
+
+# cliques da seção de câmera do painel ADM (interface/ui_adm.gd chama aqui)
+func adm_obs_acao(id: String) -> bool:
+	match id:
+		"zoom_livre":
+			return adm_definir_zoom_livre(not adm_zoom_livre)
+		"fantasma":
+			return adm_sair_fantasma() if adm_fantasma else adm_entrar_fantasma()
+		"obs_sem_fog":
+			if not adm_pode_observador():
+				return false
+			adm_obs_sem_fog = not adm_obs_sem_fog
+			adm_used = true
+		"obs_hud":
+			if not adm_pode_observador():
+				return false
+			adm_obs_esconder_hud = not adm_obs_esconder_hud
+			adm_used = true
+		"voltar_heroi":
+			if not adm_pode_observador():
+				return false
+			adm_resetar_camera()
+		_:
+			return false
+	queue_redraw()
+	return true
 
 
 # ---------------------------------------------------------------- painel ADM
@@ -1779,7 +1998,7 @@ func step_buffs() -> void:
 				sfx.play("buff_surge", -8.0 + dist_db(float(b["x"]), float(b["y"])))
 			continue
 		for m in P:
-			if m.hp <= 0.0:
+			if m.hp <= 0.0 or (adm_fantasma and m == P[0]):
 				continue
 			if hyp(m.x - float(b["x"]), m.y - float(b["y"])) <= raio:
 				aplicar_buff(m, str(b["tipo"]))
@@ -2484,7 +2703,8 @@ func alive(m) -> bool:
 	return m != null and m.hp > 0.0
 
 func enemies(m) -> Array:
-	return P.filter(func(o): return o.team != m.team and o.hp > 0.0)
+	# observador fantasma não é alvo de ninguém: sem personagem nenhum
+	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]))
 
 func is_ally(m) -> bool:
 	# relativo a quem a tela assiste: morto assistindo um inimigo, o time dele é o "seu"
@@ -3679,10 +3899,14 @@ func add_cold(t: Fighter, n: float, origem = null) -> void:
 	COMBATE.frio(self, t, n, origem)
 
 func cc(t: Fighter, k: String, d: float, origem = null) -> void:
+	if adm_fantasma and not P.is_empty() and t == P[0]:
+		return
 	COMBATE.controle(self, t, k, d, origem)
 
 # regras em combate/combate.gd, efeitos em combate/impacto.gd
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
+	if adm_fantasma and not P.is_empty() and t == P[0]:
+		return {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
 	return COMBATE.dano(self, t, n, s, o)
 
 
@@ -4104,6 +4328,8 @@ func upd(m: Fighter, dt: float) -> void:
 	for f in P:
 		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
 			continue
+		if adm_fantasma and (f == P[0] or m == P[0]):
+			continue   # observador não colide com ninguém
 		var ddx: float = m.x - f.x
 		var ddy: float = m.y - f.y
 		var d2 := hyp(ddx, ddy)
@@ -4216,6 +4442,8 @@ func fog_texture(rad: float, k: float) -> ImageTexture:
 
 
 func draw_fog() -> void:
+	if adm_fantasma and adm_obs_sem_fog:
+		return
 	if render3d or not fog_on() or P.is_empty() or not state in ["play", "over"]:
 		return
 	var k := clampf(gv("neblina_forca", 0.4), 0.0, 1.0)
@@ -4289,6 +4517,8 @@ func fog_on() -> bool:
 
 # "team" enxerga "o"?
 func seen_by(team: int, o: Fighter) -> bool:
+	if adm_fantasma and adm_obs_sem_fog:
+		return true   # inspeção de mapa sem fog, só no observador ADM
 	if o.team == team or o.hp <= 0.0:
 		return true
 	if o.invis_t > 0.0:
@@ -4444,6 +4674,7 @@ func begin() -> void:
 	last_ult_kill_t = -99.0
 	was_last = false
 	adm_used = false
+	adm_obs_resetar()
 	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1):
 		pick_teams()
 	if not render3d:
@@ -4894,6 +5125,9 @@ func queue_press(m: Fighter, k: String) -> void:
 
 func read_input() -> void:
 	var m: Fighter = P[0]
+	if adm_fantasma:
+		_adm_limpar_input_heroi()   # WASD voa a câmera, o herói não anda nem usa skill
+		return
 	if auto_play:
 		run_ai(m, ai_target(m), DT)
 		return
@@ -4978,7 +5212,7 @@ static func mover_com_influencia_mouse(wasd: Vector2, para_mira: Vector2, influe
 func play_controls_ok() -> bool:
 	# Cursor livre do Dojo só libera clique no menu. Ele nunca pode travar
 	# Q/E/R/Shift, senão sobra só o ataque básico de skill shot.
-	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == ""
+	return state == "play" and P.size() >= 1 and not pause_open and not pick_open and not card_open and adm_edit == "" and not adm_fantasma
 
 
 # comandos da luta vindos de qualquer lugar (tecla, botão do mouse ou do controle). true = usou o evento.
@@ -5106,6 +5340,20 @@ func press_skill(m: Fighter, k: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# observador fantasma: arrastar o botão direito gira e inclina a câmera
+	if adm_fantasma and state in ["play", "over"] and not adm_open and not pause_open:
+		var mb_obs := event as InputEventMouseButton
+		if mb_obs != null and mb_obs.button_index == MOUSE_BUTTON_RIGHT:
+			adm_obs_arrastando = mb_obs.pressed
+			get_viewport().set_input_as_handled()
+			return
+		var mm_obs := event as InputEventMouseMotion
+		if mm_obs != null and adm_obs_arrastando:
+			adm_obs_giro_graus = wrapf(adm_obs_giro_graus + mm_obs.relative.x * 0.25, -180.0, 180.0)
+			adm_obs_inclinacao = clampf(adm_obs_inclinacao - mm_obs.relative.y * 0.2,
+				adm_obs_num("inclinacao_min_graus", 25.0), adm_obs_num("inclinacao_max_graus", 85.0))
+			get_viewport().set_input_as_handled()
+			return
 	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var mp_tela: Vector2 = get_canvas_transform().affine_inverse() * event.position
@@ -5153,7 +5401,7 @@ func _input(event: InputEvent) -> void:
 	# roda de emotes: segurar T abre, soltar T confirma na direção do mouse, Esc cancela.
 	# Não consome movimento nem skills: WASD, mouse e Q/E/R/SHIFT seguem normais com ela aberta.
 	var ke_emote := event as InputEventKey
-	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open:
+	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open and not adm_fantasma:
 		if ke_emote.keycode == KEY_T and not ke_emote.echo:
 			if ke_emote.pressed:
 				EMOTES.abrir(self)
@@ -5163,7 +5411,7 @@ func _input(event: InputEvent) -> void:
 		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
 			EMOTES.cancelar()
 			return
-	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open:
+	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
 		var mb_dojo := event as InputEventMouseButton
 		if mb_dojo != null and mb_dojo.pressed and mb_dojo.button_index == MOUSE_BUTTON_LEFT:
 			var mp_dojo := get_global_mouse_position()
@@ -5240,6 +5488,13 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
+	if adm_open and state in ["play", "over"] and event is InputEventMouse:
+		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and adm_obs_slider_ativo != "":
+			adm_obs_slider_ativo = ""
+			return
+		if event is InputEventMouseMotion and adm_obs_slider_ativo != "" and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			UIA.arrastar_slider(self, get_global_mouse_position())
+			return
 	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
 		var vp := get_global_mouse_position()
 		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
@@ -5248,10 +5503,8 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
 			return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		# rodinha: para cima aproxima, para baixo afasta
-		var f := 1.1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0 / 1.1
-		view_zoom_target = clampf(view_zoom_target * f, ZOOM_MIN, ZOOM_MAX)
-		save_zoom()
+		# rodinha: para cima aproxima, para baixo afasta (destravada no observador ADM)
+		adm_aplicar_roda_zoom(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
 			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
@@ -5441,7 +5694,7 @@ func _input(event: InputEvent) -> void:
 				le_adm.release_focus()
 				get_viewport().set_input_as_handled()
 			return
-		if state == "over" and ke.keycode == KEY_SPACE and msg_t > 0.35 and not chat_open and not net.is_client_match():
+		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not chat_open and not net.is_client_match():
 			msg_t = 0.35  # pula a espera do fim da rodada
 			sfx.play("click", -6.0)
 			return
@@ -5461,7 +5714,7 @@ func _input(event: InputEvent) -> void:
 				return
 			UIPA.open(self)   # também no fim da rodada: sair da partida ou fechar o jogo
 			return
-		if mode == "treino" and state == "play" and training_key(ke.keycode):
+		if mode == "treino" and state == "play" and not adm_fantasma and training_key(ke.keycode):
 			return
 		if assistindo() and not chat_open and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
 			# morto, Tab troca de assistido (segurar continua mostrando o placar)
@@ -5656,6 +5909,7 @@ func tick(delta: float) -> void:
 	if state == "play" or state == "over":
 		DT *= float(adm.get("speed", 1.0))
 	adm_msg_t = maxf(0.0, adm_msg_t - delta)
+	adm_obs_passo(delta)
 	hadm_msg_t = maxf(0.0, hadm_msg_t - delta)
 	unlock_t = maxf(0.0, unlock_t - delta) if state == "hub" else unlock_t
 	if state == "play" and not net.is_client_match():
@@ -7332,7 +7586,7 @@ func _draw() -> void:
 	world_begin()
 	if mode in ["ffa", "3x3"] and not render3d:
 		draw_zone()
-	if P.size() > 0:
+	if P.size() > 0 and not adm_fantasma:
 		draw_aim(P[0])
 	for w in ([] if render3d else walls):
 		var r := Rect2(w["x"] - 13.0, w["y"] - 30.0, 26.0, 38.0)
@@ -7349,7 +7603,7 @@ func _draw() -> void:
 			draw_mark(mk)
 		draw_aion_marcador(mk)
 	fx.draw_under(self)
-	var order: Array = P.filter(func(o): return body_visible(o) and (P.is_empty() or seen_by(visao_time(), o)))
+	var order: Array = P.filter(func(o): return body_visible(o) and not (adm_fantasma and o == P[0]) and (P.is_empty() or seen_by(visao_time(), o)))
 	order.sort_custom(func(a, b): return a.y < b.y)
 	# personagens e obstáculos desenhados de trás para frente (quem está mais abaixo na tela fica na frente)
 	var layers: Array = []
@@ -7441,7 +7695,8 @@ func _draw() -> void:
 			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()
 	draw_fog()
-	draw_crosshair()
+	if not adm_fantasma:
+		draw_crosshair()
 	# daqui em diante, interface fixa na tela (não treme nem dá zoom)
 	draw_set_transform_matrix(transform.affine_inverse())
 	if not render3d:
@@ -7449,21 +7704,24 @@ func _draw() -> void:
 		draw_vignette()
 	draw_zona_vinheta()
 	fx.draw_screen(self)
-	draw_offscreen()
-	PINGS.desenhar(self)
-	EMOTES.desenhar_roda(self)
-	if mode == "ffa":
-		BOARD.top_ffa(self)
-	elif mode == "3x3":
-		BOARD.top_3x3(self)
-	elif mode == "treino":
-		draw_training_hud()
-	else:
-		UI.top_bars(self)
-	UI.hud(self)
-	UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
-	BOARD.feed(self)
-	draw_combo()
+	var hud_oculto: bool = adm_fantasma and adm_obs_esconder_hud
+	if not hud_oculto:
+		if not adm_fantasma:
+			draw_offscreen()
+		PINGS.desenhar(self)
+		EMOTES.desenhar_roda(self)
+		if mode == "ffa":
+			BOARD.top_ffa(self)
+		elif mode == "3x3":
+			BOARD.top_3x3(self)
+		elif mode == "treino":
+			draw_training_hud()
+		else:
+			UI.top_bars(self)
+		UI.hud(self)
+		UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
+		BOARD.feed(self)
+		draw_combo()
 	if assistindo() and round_end_t < 0.0:
 		var alvo_spect := spect_target()
 		var vivos_spect := spect_vivos()
@@ -7518,7 +7776,11 @@ func _draw() -> void:
 		UIP.draw(self)
 	if adm_open:
 		UIA.draw(self)
-	elif is_adm and state == "play":
+	elif adm_fantasma and not adm_obs_esconder_hud:
+		draw_rect(Rect2(8, 572, 430, 22), Color(0.03, 0.035, 0.06, 0.82))
+		UI.text(self, "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · F1 painel",
+			Vector2(16, 587), 11, Color(0.94, 0.85, 0.6, 0.95), HORIZONTAL_ALIGNMENT_LEFT, 420.0, true)
+	elif is_adm and state == "play" and not adm_fantasma:
 		UI.text(self, "F1 painel ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 

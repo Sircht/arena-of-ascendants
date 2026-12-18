@@ -843,6 +843,8 @@ func largura_vista() -> float:
 
 
 func inclinacao_atual() -> float:
+	if sim != null and (sim.adm_fantasma or sim.adm_zoom_livre):
+		return sim.adm_obs_inclinacao   # slider do painel ADM, só na inspeção
 	if inclinacao_override > 0.0:
 		return inclinacao_override
 	if ambiente != null and ambiente.has_method("inclinacao_vista"):
@@ -897,7 +899,11 @@ static func escala_heroi() -> float:
 func _atualizar_camera(dt: float) -> void:
 	var alvo := Vector3.ZERO
 	var zoom := 1.0
-	if _lutando():
+	var observador: bool = sim != null and sim.adm_fantasma
+	if observador:
+		# só observador, sem personagem nenhum: a câmera voa pelo mapa
+		alvo = _mundo(sim.adm_obs_pos.x, sim.adm_obs_pos.y) + Vector3(0, sim.adm_obs_altura_m, 0)
+	elif _lutando():
 		var quem = _quem_segue()
 		alvo = _mundo(quem.x, quem.y)
 		# olha para onde o jogador mira (como no BAPBAP): anda um pouco na direção do mouse
@@ -907,13 +913,16 @@ func _atualizar_camera(dt: float) -> void:
 		if zoom > 1.01:
 			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
 				clampf((zoom - 1.0) / 0.4, 0.0, 1.0) * 0.85)
-	alvo.x = clampf(alvo.x, -mapa.larg * 0.5 + 6.0, mapa.larg * 0.5 - 6.0)
-	alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
-	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * 5.0))
+	if not observador:
+		alvo.x = clampf(alvo.x, -mapa.larg * 0.5 + 6.0, mapa.larg * 0.5 - 6.0)
+		alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
+	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
-	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento
+	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento.
+	# Zoom destravado do painel ADM passa bem além, até ver o mapa inteiro.
 	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
-	var zoom_vista := clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
+	var zoom_vista: float = sim.view_zoom / ZOOM_PADRAO if (sim.adm_zoom_livre or observador) \
+		else clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	var largura := largura_vista() / (zoom * zoom_vista)
 	cam.size = largura
@@ -922,7 +931,9 @@ func _atualizar_camera(dt: float) -> void:
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
 		dist = distancia_perspectiva(largura, cam.fov)
-	cam.position = cam_alvo + Vector3(0, sin(pr) * dist, cos(pr) * dist)
+	var giro := deg_to_rad(sim.adm_obs_giro_graus) if (sim.adm_zoom_livre or observador) else 0.0
+	cam.position = cam_alvo + Vector3(sin(giro) * cos(pr), sin(pr), cos(giro) * cos(pr)) * dist
+	cam.far = 900.0 if (sim.adm_zoom_livre or observador) else 260.0
 	cam.look_at(cam_alvo, Vector3.UP)
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
 	cam.h_offset = -tremor.x * 0.6
@@ -1171,8 +1182,9 @@ func _process(dt: float) -> void:
 		return
 	_garantir_loot()
 	var foco = _quem_segue()
+	var foco_px: Vector2 = sim.adm_obs_pos if sim.adm_fantasma else (Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
-		return cam.unproject_position(_mundo(x, y)), sim.scr_off, Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
+		return cam.unproject_position(_mundo(x, y)), sim.scr_off, foco_px)
 	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
 	if str(sim.mode) != "treino" and sim.visao_time() != _fog_time_atual:
 		_passo_fog()
@@ -1196,7 +1208,8 @@ func _process(dt: float) -> void:
 			pes.append(_mundo(f.x, f.y) if ve else Vector3(INF, INF, INF))
 		juice.acompanhar(sim.P, pes, dt)
 		synty.atualizar(sim)
-	mapa.atualizar_fade(_metros(_quem_segue()), dt)
+	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
+		if sim.adm_fantasma else _metros(_quem_segue()), dt)
 	_fog_t -= dt
 	if _fog_t <= 0.0:
 		_fog_t = 0.1
@@ -1249,6 +1262,7 @@ func _sincronizar_hologramas_aion(dt: float) -> void:
 			continue
 		var m = sim.P[i]
 		var mostrar: bool = herois_3d and m.cls == "aion" and m.aion_marcador_ativo > 0 \
+			and not (sim.adm_fantasma and i == 0) \
 			and m.hp > 0.0 and (m.team == sim.visao_time() or sim.seen_by(sim.visao_time(), m))
 		holo.visible = mostrar
 		if not mostrar:

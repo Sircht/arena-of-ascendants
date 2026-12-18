@@ -7,11 +7,13 @@ static func rodar(sim) -> Array:
 	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
 	if not cfg is Dictionary or cfg.get("alvos", []).size() < 3:
 		falha.call("data/dojo.json sem alvos suficientes")
+	if cfg is Dictionary and str(cfg.get("botao_reset", "")) != "RESETAR SKILLS (0)":
+		falha.call("data/dojo.json sem o botão RESETAR SKILLS (0)")
 	var hub := FileAccess.get_file_as_string("res://interface/ui_hub.gd")
 	if not hub.contains("dojo_rect") or not hub.contains('"DOJO"') or not hub.contains("go_training()"):
 		falha.call("botão Dojo não voltou no hub")
 	var main := FileAccess.get_file_as_string("res://main.gd")
-	for trecho in ["dojo_reset_skills", "RESETAR SKILLS (0)", "ESC no Dojo so abre pausa", "sair só pelo botão SAIR", "nas abas do hub o ESC volta para a tela principal do hub", 'UIH.set_tab(self, "jogar")']:
+	for trecho in ["dojo_reset_skills", "ESC no Dojo so abre pausa", "sair so pelo botao SAIR", "dojo_sair_rect", "nas abas do hub o ESC volta para a tela principal do hub", 'UIH.set_tab(self, "jogar")']:
 		if not main.contains(trecho):
 			falha.call("main.gd sem " + trecho)
 	sim.mode = "treino"
@@ -40,7 +42,7 @@ static func rodar(sim) -> Array:
 		if sim.P[0].ult != 100.0:
 			falha.call("reset não encheu a ult")
 	var mapa_src := FileAccess.get_file_as_string("res://arena3d/mapa_dojo.gd")
-	for trecho in ["_tatame", "_centro", "_bordas", "_biombo_norte", "borda_dojo"]:
+	for trecho in ["_tatame", "_centro", "_bordas", "_biombo_norte", "borda_dojo", "_fundo_epico", "_ilha_fundo", "_nuvens_e_poeira", "ilha_flutuante", "nevoa_violeta", "cachoeira"]:
 		if not mapa_src.contains(trecho):
 			falha.call("mapa_dojo.gd sem " + trecho)
 	var jogo_src := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
@@ -51,4 +53,14 @@ static func rodar(sim) -> Array:
 	var cfg_mapa: Dictionary = cfg.get("mapa", {})
 	if float(cfg_mapa.get("largura_m", 0.0)) <= 0.0 or cfg_mapa.get("texturas", {}).is_empty():
 		falha.call("data/dojo.json sem bloco mapa do Dojo")
+	var fundo: Dictionary = cfg_mapa.get("fundo_ceu", {})
+	var ilhas: Array = fundo.get("ilhas", [])
+	if ilhas.size() < 8:
+		falha.call("Dojo sem ilhas flutuantes suficientes no fundo_ceu")
+	var abaixo := 0
+	for ilha in ilhas:
+		if ilha is Array and ilha.size() >= 5 and float(ilha[1]) <= 0.0:
+			abaixo += 1
+	if abaixo < 8:
+		falha.call("ilhas do Dojo altas demais para a câmera de 60 graus")
 	return problemas
