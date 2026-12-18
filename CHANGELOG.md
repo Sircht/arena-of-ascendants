@@ -1,3 +1,9 @@
+## 0.1.17-alpha
+
+### Novidades
+
+- Selecao: grade com scroll, Boreas e Nocthar.
+
 ## 0.1.16-alpha
 
 ### Novidades

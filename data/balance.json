@@ -416,7 +416,7 @@
  },
  "mag": {
   "nome": "Mago",
-  "heroi": "Thalion",
+  "heroi": "Boreas",
   "titulo": "o Coração do Inverno",
   "papel": "Controle",
   "dificuldade": 2.0,
@@ -507,7 +507,7 @@
  },
  "dk": {
   "nome": "Feiticeiro",
-  "heroi": "Nyxar",
+  "heroi": "Nocthar",
   "titulo": "o Arauto do Eclipse",
   "papel": "Assassino",
   "dificuldade": 3.0,

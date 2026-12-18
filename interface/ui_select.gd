@@ -14,6 +14,7 @@ const SK_KEYS := ["b", "q", "e", "r", "s"]
 const SK_LABEL := ["Básico", "Habilidade", "Habilidade", "Ultimate", "Mobilidade"]
 const LOCK_TIME := 1.3
 static var filtro := ""   # função filtrada na grade ("" = todas), só visual
+static var grade_scroll := 0   # primeira fileira visivel da grade (rolagem por fileira)
 # ícone de cada skill no draft: arte das cartas (assets/ui/cartas/<id>.png), ordem b/q/e/r/s
 const SK_ICONES := {
 	"war": ["lamina_afiada", "sangue_de_vulcao", "broquel", "supernova", "botas_do_vento"],
@@ -48,13 +49,83 @@ static func solo() -> Dictionary:
 	return _solo
 
 
-# grade de cartas no centro: 4 por 2 (7 heróis + aleatório)
-static func card_rect(g, i: int) -> Rect2:
-	var gr: Dictionary = solo().get("grade", {})
+# grade de cartas no centro: area LIMITADA a 2 fileiras visiveis com rolagem.
+# Com 9 herois + aleatorio sao 3 fileiras; sem limite a terceira invadia o
+# painel COMO JOGAR (print do Christopher em 17/12/2026). Carta fora da
+# area nao desenha e nao clica; rola com rodinha, barra ou ao escolher.
+static func grade_cfg() -> Dictionary:
+	return solo().get("grade", {})
+
+static func grade_cols() -> int:
+	return maxi(1, int(grade_cfg().get("colunas", 4)))
+
+static func grade_linhas_vis() -> int:
+	return maxi(1, int(grade_cfg().get("linhas_visiveis", 2)))
+
+static func grade_linhas(g) -> int:
+	return int(ceil(float(g.ORDER.size() + 1) / float(grade_cols())))
+
+static func grade_max_scroll(g) -> int:
+	return maxi(0, grade_linhas(g) - grade_linhas_vis())
+
+# retangulo da area da grade na tela (o limite que nada pode passar)
+static func grade_area(g) -> Rect2:
+	var gr := grade_cfg()
 	var cw := float(gr.get("largura_carta", 102))
 	var ch := float(gr.get("altura_carta", 126))
-	return Rect2(float(gr.get("x", 176)) + (i % 4) * (cw + float(gr.get("espaco_x", 8))),
-		float(gr.get("y", 112)) + (i / 4) * (ch + float(gr.get("espaco_y", 8))), cw, ch)
+	var larg := grade_cols() * cw + (grade_cols() - 1) * float(gr.get("espaco_x", 8))
+	var alt := grade_linhas_vis() * ch + (grade_linhas_vis() - 1) * float(gr.get("espaco_y", 8))
+	return Rect2(float(gr.get("x", 176)), float(gr.get("y", 112)), larg, alt)
+
+static func card_rect(g, i: int) -> Rect2:
+	var gr := grade_cfg()
+	var cw := float(gr.get("largura_carta", 102))
+	var ch := float(gr.get("altura_carta", 126))
+	var cols := grade_cols()
+	return Rect2(float(gr.get("x", 176)) + (i % cols) * (cw + float(gr.get("espaco_x", 8))),
+		float(gr.get("y", 112)) + (i / cols - grade_scroll) * (ch + float(gr.get("espaco_y", 8))), cw, ch)
+
+# a carta i esta dentro da area visivel da grade agora?
+static func card_na_area(g, i: int) -> bool:
+	var linha := i / grade_cols()
+	return linha >= grade_scroll and linha < grade_scroll + grade_linhas_vis()
+
+static func grade_scrollbar_rect(g) -> Rect2:
+	var a := grade_area(g)
+	return Rect2(a.end.x + 6.0, a.position.y, 6.0, a.size.y)
+
+static func grade_scrollbar_thumb(g) -> Rect2:
+	var tr := grade_scrollbar_rect(g)
+	var total := maxi(1, grade_linhas(g))
+	var h := tr.size.y * float(grade_linhas_vis()) / float(total)
+	var mx := grade_max_scroll(g)
+	var y := tr.position.y + ((tr.size.y - h) * float(grade_scroll) / mx if mx > 0 else 0.0)
+	return Rect2(tr.position.x, y, tr.size.x, h)
+
+static func rolar_grade(g, d: int) -> void:
+	var novo := clampi(grade_scroll + d, 0, grade_max_scroll(g))
+	if novo != grade_scroll:
+		grade_scroll = novo
+		g.sfx.play("click", -8.0, 1.2)
+
+# rodinha do mouse: em cima da grade rola a grade; fora dela troca de heroi
+static func wheel(g, d: int, mp: Vector2) -> void:
+	if grade_area(g).grow(14.0).has_point(mp) and grade_max_scroll(g) > 0:
+		rolar_grade(g, d)
+	else:
+		cycle(g, d)
+
+# rola o minimo para o heroi escolhido aparecer inteiro na area
+static func mostrar_escolhido(g) -> void:
+	var i: int = g.ORDER.find(g.my_cls)
+	if i < 0:
+		return
+	var linha := i / grade_cols()
+	if linha < grade_scroll:
+		grade_scroll = linha
+	elif linha >= grade_scroll + grade_linhas_vis():
+		grade_scroll = linha - grade_linhas_vis() + 1
+	grade_scroll = clampi(grade_scroll, 0, grade_max_scroll(g))
 
 static func chip_rect(g, i: int) -> Rect2:
 	var x := 176.0
@@ -103,6 +174,7 @@ static func choose(g, cls: String) -> void:
 	if g.sel_phase != "pick" or cls == g.my_cls:
 		return
 	g.my_cls = cls
+	mostrar_escolhido(g)
 	g.sel_anim = 0.0
 	g.sfx.play("select", -2.0, 1.0 + g.ORDER.find(cls) * 0.05)
 
@@ -154,8 +226,14 @@ static func click(g, mp: Vector2) -> void:
 		if diff_rect(i).has_point(mp):
 			g.diff = i
 			g.sfx.play("click")
+	if grade_max_scroll(g) > 0 and grade_scrollbar_rect(g).grow_individual(6, 0, 6, 0).has_point(mp):
+		var th := grade_scrollbar_thumb(g)
+		if mp.y < th.position.y:
+			rolar_grade(g, -1)
+		elif mp.y > th.end.y:
+			rolar_grade(g, 1)
 	for i in range(g.ORDER.size() + 1):
-		if card_rect(g, i).has_point(mp):
+		if card_na_area(g, i) and card_rect(g, i).has_point(mp):
 			if i < g.ORDER.size() and carta_visivel(g, g.ORDER[i]):
 				choose(g, g.ORDER[i])
 			elif i == g.ORDER.size():
@@ -186,7 +264,7 @@ static func click(g, mp: Vector2) -> void:
 
 static func key(g, code: int) -> void:
 	match code:
-		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
+		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 			var i := code - KEY_1
 			if i < g.ORDER.size():
 				choose(g, g.ORDER[i])
@@ -319,6 +397,7 @@ static func draw(g) -> void:
 	draw_team(g, cls)
 	draw_chips(g, mp)
 	draw_roster(g, cls, mp)
+	draw_grade_scrollbar(g, mp)
 	draw_skill_info(g, cls, col, data, mp)
 	draw_hero_art(g, cls, col, t)
 	draw_identity(g, cls, col, data)
@@ -326,7 +405,7 @@ static func draw(g) -> void:
 	draw_ready(g, mp, t)
 	if g.bal_err != "":
 		UI.text(g, g.bal_err, Vector2(0, 74), 11, Color(1, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	UI.text(g, "1-8 ou A/D: herói   ·   G: filtro   ·   W/S: habilidade   ·   F: poção   ·   ENTER: confirmar   ·   ESC: voltar",
+	UI.text(g, "1-9 ou A/D: herói · rodinha: rolar grade   ·   G: filtro   ·   W/S: habilidade   ·   F: poção   ·   ENTER: confirmar   ·   ESC: voltar",
 		Vector2(176, 594), 11, Color(0.65, 0.78, 0.9))
 
 
@@ -399,7 +478,10 @@ static func draw_chips(g, mp: Vector2) -> void:
 
 # grade de cartas no centro: retrato grande, nome e função embaixo, número no canto
 static func draw_roster(g, cls: String, mp: Vector2) -> void:
+	grade_scroll = clampi(grade_scroll, 0, grade_max_scroll(g))
 	for i in range(g.ORDER.size() + 1):
+		if not card_na_area(g, i):
+			continue   # fora da area limitada: nao desenha, nao invade o COMO JOGAR
 		var aleatorio: bool = i == g.ORDER.size()
 		var c3: String = "" if aleatorio else g.ORDER[i]
 		var r := card_rect(g, i)
@@ -431,6 +513,20 @@ static func draw_roster(g, cls: String, mp: Vector2) -> void:
 		g.draw_rect(nb, Color(GOLD, 0.6 * alfa), false, 1.0)
 		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 3), 12, Color(CREAM, alfa),
 			HORIZONTAL_ALIGNMENT_CENTER, nb.size.x)
+
+
+static func draw_grade_scrollbar(g, mp: Vector2) -> void:
+	if grade_max_scroll(g) <= 0:
+		return
+	var tr := grade_scrollbar_rect(g)
+	g.draw_rect(tr, Color(0.02, 0.05, 0.16, 0.85))
+	g.draw_rect(tr, Color(GOLD, 0.35), false, 1.0)
+	var hov := tr.grow_individual(6, 0, 6, 0).has_point(mp)
+	g.draw_rect(grade_scrollbar_thumb(g), GOLD if hov else Color(0.55, 0.45, 0.32))
+	if grade_scroll > 0:
+		UI.text(g, "^", Vector2(tr.position.x - 4.0, tr.position.y - 4.0), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 14.0)
+	if grade_scroll < grade_max_scroll(g):
+		UI.text(g, "v", Vector2(tr.position.x - 4.0, tr.end.y + 12.0), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 14.0)
 
 
 ## Retrato da carta: recorte do rosto da arte da seleção (assets/<classe>/selecao.png),
