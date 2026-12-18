@@ -30,19 +30,13 @@ static func act(g, m) -> void:
 		m.chg_t["dq"] = maxf(0.0, m.chg_t["dq"] - g.DT)
 		if m.chg_t["dq"] <= 0.0:
 			m.chg["dq"] = 0
-	# aura da ult: conta o tempo, pulsa anel dourado e apaga sem recast
+	# aura da ult: conta o tempo e apaga sem recast, sem anel antigo
 	if ult_ativa(m):
 		if m.hp <= 0.0:
 			m.chg_t["dult"] = 0.0
 		else:
 			m.chg_t["dult"] = maxf(0.0, m.chg_t["dult"] - g.DT)
 			m.chg_t["dult_fx"] = m.chg_t.get("dult_fx", 0.0) - g.DT
-			if m.chg_t["dult"] <= 0.0:
-				g.fx.ring(m.x, m.y + 14.0, 64.0, OURO, 0.4, 5.0)
-			elif m.chg_t["dult_fx"] <= 0.0:
-				m.chg_t["dult_fx"] = 0.28
-				g.fx.ring(m.x, m.y + 14.0, 52.0, OURO, 0.3, 4.5)
-				g.fx.burst(m.x, m.y - 20.0, OURO, 6, 150.0, 0.35, 3.0, -160.0)
 	if m.pq:
 		m.chg_t["dq_buf"] = 0.4
 	elif m.chg_t.get("dq_buf", 0.0) > 0.0:
@@ -175,10 +169,7 @@ static func r_ativar_aura(g, m) -> void:
 	m.lmv = 0.2
 	m.armor = maxf(m.armor, 0.45)
 	g.set_sp(m, ["ult"], 0.45)
-	for i in range(4):
-		g.fx.ring(m.x, m.y + 14.0, 48.0 + i * 34.0, OURO if i >= 2 else COL, 0.6, 7.0)
-	g.fx.slash(m.x, m.y - 22.0, m.f, 96.0, TAU * 0.92, OURO, 0.36)
-	g.fx.burst(m.x, m.y - 24.0, OURO, 42, 360.0, 0.65, 4.5, -220.0)
+	# Sem efeito antigo: so a aura azul nova na silhueta e a marca no chao.
 	g.sfx.play("ultcast", 0.0, 0.9)
 	g.sfx.play_voice("daiken", "ult")
 
@@ -196,12 +187,8 @@ static func r_onda_cone(g, m) -> void:
 		"r": S.get("raio_onda", 250.0), "arc": deg_to_rad(S.get("arco", 95.0)),
 		"delay": S.get("atraso", 0.28), "dmg": S.get("dano_onda", 300.0),
 		"stun": S.get("atordoa", 0.35), "kb": S.get("empurrao", 520.0),
-		"col": OURO, "fx": "smash", "snd": "heavy"})
-	for i in range(3):
-		g.fx.slash(m.x + cos(m.f) * (18.0 + i * 26.0), m.y - 18.0, m.f, 90.0 + i * 72.0, deg_to_rad(95.0), OURO if i == 2 else COL, 0.34 + i * 0.06)
-	g.fx.ring(m.x, m.y + 14.0, 120.0, OURO, 0.55, 8.0)
-	g.fx.burst(m.x + cos(m.f) * 80.0, m.y - 16.0, OURO, 40, 430.0, 0.6, 4.5, 0.0, m.f, 0.95)
-	g.fx.burst(m.x, m.y - 24.0, COL, 24, 300.0, 0.5, 4.0, -140.0)
+		"col": COL, "fx": "nenhum", "snd": "heavy"})
+	# Cone novo sai da mao no visual 3D, sem anel e explosao antigos.
 	g.sfx.play("heavy", 0.0, 0.75)
 	g.sfx.play("ultcast", -4.0, 1.15)
 
@@ -217,5 +204,5 @@ static func shift(g, m, a: float) -> void:
 	m.dvy = sin(a) * sp
 	m.escudo = maxf(m.escudo, S.get("escudo", 140.0))
 	m.escudo_t = maxf(m.escudo_t, S.get("escudo_duracao", 1.8))
-	_onda(g, m, 52.0, OURO if ult_ativa(m) else COL, 0.3, 4.0)
+	# Mortal novo no visual 3D, sem onda antiga do dash.
 	g.sfx.play("dash", -4.0, 1.2)

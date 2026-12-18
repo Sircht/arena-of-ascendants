@@ -24,4 +24,16 @@ static func rodar(_sim) -> Array:
 		falhas.append("mortal do Daiken fora de 0,40 s")
 	if absf(float(s.get("duracao", 0.0)) * float(s.get("velocidade", 0.0)) - 172.8) > 0.1:
 		falhas.append("mortal mudou a distancia do dash")
+	var daiken: Dictionary = d.get("daiken_amplificado", {})
+	var ponta: Array = daiken.get("cor_ponta", [])
+	if ponta.size() < 3 or float(ponta[2]) < 0.9 or float(ponta[0]) > 0.6:
+		falhas.append("aura externa do Daiken nao esta azul")
+	for chave2 in ["brom_colosso", "daiken_amplificado"]:
+		var c2: Dictionary = d.get(chave2, {})
+		for k in c2.keys():
+			if str(k).begins_with("chamas_"):
+				falhas.append(chave2 + " ainda tem cilindro de chamas")
+	var aura_gd := FileAccess.get_file_as_string("res://arena3d/aura_corpo_ult.gd")
+	if aura_gd.contains("ChamasSubindo") or aura_gd.contains("chamas_altura"):
+		falhas.append("aura ainda monta cilindro subindo pelo corpo")
 	return falhas

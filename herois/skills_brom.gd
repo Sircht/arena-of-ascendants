@@ -94,7 +94,6 @@ static func e_roar(g, m) -> void:
 
 # ---- R: Colosso de Fúria: transformação. Salta no lugar e esmaga em volta.
 static func r_colossus(g, m) -> void:
-	g.fx.atlas_skill("brom_r", m.x, m.y, m.f, m)  # atlas no heroi (transformacao)
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	m.rage_t = S.get("duracao", 8.0) * (1.0 + g.modv(m, "colosso_duracao"))
@@ -106,20 +105,14 @@ static func r_colossus(g, m) -> void:
 	m.jump_len = 0.45
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5"], 0.6)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 150.0), "delay": 0.45,
-		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "smash", "snd": "brom_onda",
-		"vfx": {"nm": "explosao_rocha", "w": S.get("raio", 150.0) * 2.0, "anchor": "b", "oy": 22.0, "fps": 12.0}})
-	g.fx.anim("coluna_fogo", m.x, m.y + 16.0, 120.0, {"follow": m, "dy": 16.0, "anchor": "b", "fps": 10.0, "delay": 0.3})
-	g.fx.vfx3d("colosso_brom", m.x, m.y, m.f, S.get("raio", 150.0), RAGE, 0.45, true)
+		"dmg": S.get("dano", 240.0), "kb": S.get("empurrao", 420.0), "col": RAGE, "fx": "nenhum", "snd": "brom_onda"})
 	g.sfx.play("brom_colosso")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("brom", "ult")
-	g.fx.ring(m.x, m.y + 14.0, 90.0, RAGE, 0.5, 6.0)
-	g.fx.burst(m.x, m.y - 20.0, RAGE, 30, 260.0, 0.6, 4.0, -80.0)
 
 
 # ---- Shift: Avalanche: corrida de ombro curta que empurra (o empurrão está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("brom_s", m.x, m.y, a, m)  # atlas na origem da avalanche
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 560.0)
 	m.dash = S.get("duracao", 0.14)
@@ -127,5 +120,4 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.1
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
-	g.fx.vfx3d("avalanche_brom", m.x, m.y, a, 84.0, COL, 0.0, false)
 	g.sfx.play("brom_avalanche", 0.0, 1.0)

@@ -4076,6 +4076,8 @@ func do_shift(m: Fighter) -> void:
 # Os ataques de cada classe ficam em herois/skills_<classe>.gd (lista em herois/herois.gd).
 
 func spawn_ghost(m: Fighter) -> void:
+	if m.cls in ["brom", "daiken"]:
+		return  # dash novo sem rastro antigo
 	# rastro do dash no chao, vale no 2D e no 3D, cor do heroi
 	fx.rastro(m.x, m.y, atan2(m.dvy, m.dvx), UI.CLS_COL[m.cls],
 		FEEDBACK.num("dash_rastro_s", 0.34), FEEDBACK.num("dash_rastro_largura_px", 34.0))
@@ -4224,10 +4226,7 @@ func upd(m: Fighter, dt: float) -> void:
 		m.dead_t = 0.0
 	if m.rage_t > 0.0:
 		m.rage_t = maxf(0.0, m.rage_t - dt)
-		if randf() < 0.35:
-			fx.burst(m.x + randf_range(-16.0, 16.0), m.y - randf_range(10.0, 60.0), Color(1, 0.3 + randf() * 0.3, 0.1, 0.9), 1, 40.0, 0.5, 3.0, -120.0)
 		if m.rage_t <= 0.0:
-			fx.ring(m.x, m.y, 60.0, Color(1, 0.5, 0.3), 0.35, 3.0)
 			if m == P[0]:
 				sfx.play("block", -6.0, 0.7)
 	if m.ghost_d > 0.0:
