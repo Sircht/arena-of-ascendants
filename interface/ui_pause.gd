@@ -14,7 +14,7 @@ const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
 # abas das configurações: cada controle aparece uma vez só, na aba dele
-const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor"]
+const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor", "dojo_velocidade"]
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
 	"controles": [["teclas", "Teclas e controle", "botao"]],
@@ -23,9 +23,18 @@ const LINHAS := {
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar dados anônimos", "liga"]],
 	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
 	"conta": [["conta_nome", "Nome", "texto"], ["conta_email", "E-mail vinculado", "texto"], ["sair_conta", "Sair da conta", "botao"]],
-	"dojo": [["dojo_heroi", "Trocar herói (H)", "botao"], ["dojo_boneco", "Boneco no mouse", "botao"], ["dojo_tirar", "Tirar boneco", "botao"], ["dojo_zerar", "Zerar dano", "botao"], ["dojo_andar", "Boneco andando", "liga"], ["dojo_vida", "Vida infinita", "liga"], ["dojo_cd", "Sem recarga", "liga"], ["dojo_reset", "Resetar skills", "botao"]],
+	"dojo": [["dojo_heroi", "Trocar herói (H)", "botao"], ["dojo_boneco", "Boneco no mouse", "botao"], ["dojo_tirar", "Tirar boneco", "botao"], ["dojo_zerar", "Zerar dano", "botao"], ["dojo_inimigo", "Inimigo", "botao"], ["dojo_tier", "Tier do bot", "botao"], ["dojo_velocidade", "Velocidade do inimigo", "slider"], ["dojo_vida", "Vida infinita", "liga"], ["dojo_ult", "Ult cheia", "liga"], ["dojo_cd", "Sem recarga", "liga"], ["dojo_buff", "Spawnar buff", "botao"], ["dojo_posicao", "Resetar posição", "botao"], ["dojo_reset", "Resetar skills", "botao"], ["dojo_dojo2", "Dojo 2 dev", "liga"]],
 }
 static var aba := "controles"
+
+
+static func linhas_atuais(g) -> Array:
+	var out: Array = []
+	for l in LINHAS[aba]:
+		if l[0] == "dojo_dojo2" and not (g.is_adm and g.mode == "treino"):
+			continue   # Dojo 2 invisivel para jogador comum
+		out.append(l)
+	return out
 
 
 static func abas(g) -> Array:
@@ -35,7 +44,7 @@ static func abas(g) -> Array:
 	return out
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
-const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true}
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true, "dojo_velocidade": 0.5}
 
 
 # ---------------------------------------------------------------- configurações
@@ -102,7 +111,7 @@ static func painel_config() -> Rect2:
 
 static func linha(i: int) -> Rect2:
 	var c := painel_config()
-	var passo := 42.0 if aba == "dojo" else 46.0
+	var passo := 30.0 if aba == "dojo" else 46.0
 	return Rect2(c.position.x + 210, c.position.y + 150 + i * passo, 176, 26)
 
 
@@ -205,7 +214,7 @@ static func buttons(g, pagina := "") -> Array:
 			var lista_abas := abas(g)
 			for i in lista_abas.size():
 				out.append([aba_rect(i, lista_abas.size()), "aba_" + lista_abas[i][0], lista_abas[i][1]])
-			var linhas: Array = LINHAS[aba]
+			var linhas: Array = linhas_atuais(g)
 			for i in linhas.size():
 				var l: Array = linhas[i]
 				if l[2] == "idioma":
@@ -310,7 +319,7 @@ static func press(g, id: String) -> void:
 			g.settings[id] = not g.settings.get(id, false)
 			g.TEL.set_enabled(g, g.settings[id])
 			save_settings(g)
-		"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_andar", "dojo_vida", "dojo_cd", "dojo_reset":
+		"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_andar", "dojo_vida", "dojo_cd", "dojo_reset", "dojo_inimigo", "dojo_tier", "dojo_ult", "dojo_buff", "dojo_posicao", "dojo_dojo2":
 			g.dojo_acao(id.trim_prefix("dojo_"))
 			if id in ["dojo_heroi", "dojo_reset"]:
 				close(g)
@@ -409,7 +418,7 @@ static func draw(g) -> void:
 
 static func _corpo_config(g, mp: Vector2) -> void:
 	var x := painel_config().position.x + 34
-	var linhas: Array = LINHAS[aba]
+	var linhas: Array = linhas_atuais(g)
 	for i in linhas.size():
 		var l: Array = linhas[i]
 		var r := linha(i)
@@ -463,10 +472,16 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 				on = true
 			"sair_conta":
 				label = "SAIR"
-			"dojo_andar", "dojo_vida", "dojo_cd":
-				on = g.tr_walk if b[1] == "dojo_andar" else (g.tr_god if b[1] == "dojo_vida" else g.tr_nocd)
+			"dojo_andar", "dojo_vida", "dojo_cd", "dojo_ult", "dojo_dojo2":
+				on = g.tr_walk if b[1] == "dojo_andar" else (g.tr_god if b[1] == "dojo_vida" else (g.tr_nocd if b[1] == "dojo_cd" else (g.dojo_ult_cheia if b[1] == "dojo_ult" else g.dojo2_ativo)))
 				label = "SIM" if on else "NÃO"
-			"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_reset":
+			"dojo_inimigo":
+				label = g.dojo_inimigo_modo.to_upper()
+				on = true
+			"dojo_tier":
+				label = g.dojo_tier.to_upper()
+				on = true
+			"dojo_heroi", "dojo_boneco", "dojo_tirar", "dojo_zerar", "dojo_reset", "dojo_buff", "dojo_posicao":
 				label = "ABRIR" if b[1] == "dojo_heroi" else "FAZER"
 			"zoom":
 				label = "%.2fx" % g.view_zoom_target
