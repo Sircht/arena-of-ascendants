@@ -51,13 +51,26 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
-	# linha de visão nítida (15/12/2026): célula fina, escuro forte, parede corta
+	# fog com fade tipo BAPBAP (18/12/2026): célula fina, véu claro e
+	# dessaturado, borda suavizada em raio largo, sem círculo duro. Os números
+	# de data/visao.json mandam e as constantes do código são só reserva igual.
 	if JOGO.CELULA_FOG != 0.75 or JOGO._vis_num("celula_m", -1.0) != 0.75:
 		falha.call("célula do fog diverge de 0,75 m em data/visao.json")
-	if JOGO.ALFA_NUNCA < 0.85 or JOGO.ALFA_EXPLORADO < 0.55:
-		falha.call("fog claro demais: nunca %.2f explorado %.2f" % [JOGO.ALFA_NUNCA, JOGO.ALFA_EXPLORADO])
-	if JOGO._vis_num("ondula", -1.0) != 0.0 or JOGO._vis_num("suave_celulas", 9.0) > 0.5:
-		falha.call("borda do fog borrada em data/visao.json, corte tem que ser nítido")
+	if JOGO.alfa_nunca() != JOGO._vis_num("alfa_nunca", -1.0) or JOGO.alfa_explorado() != JOGO._vis_num("alfa_explorado", -1.0):
+		falha.call("alfa do fog não vem de data/visao.json")
+	if JOGO.ALFA_NUNCA != JOGO.alfa_nunca() or JOGO.ALFA_EXPLORADO != JOGO.alfa_explorado():
+		falha.call("reserva do alfa do fog diverge de data/visao.json")
+	if JOGO.alfa_nunca() < 0.45 or JOGO.alfa_nunca() > 0.65:
+		falha.call("fog escuro demais ou claro demais: nunca %.2f, esperado 0,45 a 0,65" % JOGO.alfa_nunca())
+	if JOGO.alfa_explorado() < 0.22 or JOGO.alfa_explorado() > 0.42 or JOGO.alfa_explorado() >= JOGO.alfa_nunca():
+		falha.call("explorado fora da faixa legível: %.2f" % JOGO.alfa_explorado())
+	if JOGO._vis_num("escurecer", 9.0) > 0.5 or JOGO._vis_num("tirar_cor", 9.0) > 0.55:
+		falha.call("véu do fog pesado demais em data/visao.json, terreno tem que ler")
+	if JOGO._vis_num("ondula", -1.0) != 0.0:
+		falha.call("ondula do fog ligada em data/visao.json, borda tem que ficar quieta")
+	var suave: float = JOGO._vis_num("suave_celulas", -1.0)
+	if suave < 1.0 or suave > 2.4:
+		falha.call("suave_celulas %.2f fora da faixa do fade macio, esperado 1,0 a 2,4" % suave)
 	# fade da borda tipo BAPBAP (15/12/2026): degradê de distância, sem círculo duro.
 	# Dentro claro, fora força cheia, meio do caminho meio escuro, sempre crescendo.
 	var fade_m: float = JOGO._vis_num("fade_borda_m", -1.0)

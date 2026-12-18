@@ -1,12 +1,18 @@
 {
-  "_LEIA": "Linha de visao e fog da partida 3D, leitura tipo BAPBAP sem copiar asset. Christopher pediu fade em 15/12/2026: borda do raio de visao em degrade suave de fade_borda_m metros, sem circulo duro desenhado, e corte de parede nitido seguindo o contorno. Fora de visao escurece mas ainda le mapa e formas, explorado mais claro. alfa_nunca e alfa_explorado sao a forca do escuro, escurecer e tirar_cor vao para o shader, suave_celulas baixo mantem o corte da parede seco. O raio de visao continua em data/balance.json geral.visao_raio, fonte unica com a simulacao, o fade e so visual e nao muda quem o inimigo enxerga. Trocar numero aqui muda o jogo sem mexer em codigo.",
-  "alfa_explorado": 0.34,
+  "_LEIA": "Linha de visao e fog da partida 3D, leitura tipo BAPBAP sem copiar asset. Christopher pediu em 15/12/2026 e de novo em 18/12/2026: fade largo e suave na borda da visao, veu bem menos escuro e dessaturado fora de visao, terreno e formas legiveis, sem circulo duro desenhado. alfa_nunca e alfa_explorado sao a forca da mascara, escurecer, tirar_cor, tinta e tinta_forca vao para o shader, suave_celulas e o raio do desfoque da mascara em celulas (suaviza o corte da parede), fade_borda_m e a largura do degrade na borda do raio. O raio de visao continua em data/balance.json geral.visao_raio, fonte unica com a simulacao: o fade e so apresentacao e nao muda quem enxerga quem. No jogo, o slider Fog de visao do F10 escala escurecer, tirar_cor e tinta_forca ao vivo. Trocar numero aqui muda o jogo sem mexer em codigo.",
+  "alfa_explorado": 0.32,
   "alfa_nunca": 0.55,
   "atualizacoes_por_segundo": 10.0,
   "celula_m": 0.75,
-  "escurecer": 0.42,
+  "escurecer": 0.38,
   "ondula": 0.0,
-  "suave_celulas": 0.5,
-  "tirar_cor": 0.45,
-  "fade_borda_m": 5.0
+  "suave_celulas": 1.4,
+  "tirar_cor": 0.42,
+  "fade_borda_m": 5.5,
+  "tinta_cor": [
+    0.1,
+    0.12,
+    0.22
+  ],
+  "tinta_forca": 0.18
 }
