@@ -404,8 +404,6 @@ var adm_msg_t := 0.0
 var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := true
-var dojo_aba_aberta := false
-var dojo_cursor_livre := false
 var _dojo_cfg := {}
 var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
 var title_scroll := 0
@@ -855,8 +853,6 @@ func start_training() -> void:
 	txt.clear()
 	combo_n = 0
 	combo_left = 0.0
-	dojo_aba_aberta = false
-	dojo_cursor_livre = false
 	tr_nocd = true
 	state = "play"
 	dojo_reset_skills()
@@ -1042,13 +1038,6 @@ func draw_dummy(m: Fighter) -> void:
 
 
 
-func dojo_botoes() -> Array:
-	var bs := []
-	var y := 52.0
-	for par in [["heroi", "Trocar heroi (H)"], ["boneco", "Boneco no mouse"], ["tirar", "Tirar boneco"], ["zerar", "Zerar dano"], ["andar", "Boneco andando: " + ("SIM" if tr_walk else "nao")], ["vida", "Vida infinita: " + ("SIM" if tr_god else "nao")], ["cd", "Sem CD: " + ("SIM" if tr_nocd else "nao")], ["reset", "Resetar skills"]]:
-		bs.append([par[0], par[1], Rect2(18, y, 236, 23)])
-		y += 26.0
-	return bs
 func dojo_acao(id: String) -> void:
 	match id:
 		"heroi": UIP.open(self)
@@ -1061,24 +1050,8 @@ func dojo_acao(id: String) -> void:
 		"reset": dojo_acao_tecla(KEY_0)
 	queue_redraw()
 func draw_training_hud() -> void:
-	var r := Rect2(12, 10, 300, 128)
-	draw_rect(r, Color(0.03, 0.035, 0.06, 0.82))
-	draw_rect(r, Color(0.94, 0.7, 0.29), false, 1.5)
-	UI.text(self, str(dojo_cfg().get("titulo", "DOJO")), Vector2(24, 30), 15, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	# aba controle clicavel do Dojo (scroll do mouse libera o cursor)
-	var aba := Rect2(10, 10, 190, 32)
-	draw_rect(aba, Color(0.05, 0.07, 0.11, 0.92))
-	draw_rect(aba, Color(0.94, 0.70, 0.29, 0.95), false, 1.5)
-	draw_string(ThemeDB.fallback_font, aba.position + Vector2(12, 21), "CONTROLE " + ("v" if dojo_aba_aberta else ">"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.95, 0.86, 0.62))
-	if dojo_aba_aberta:
-		draw_rect(Rect2(10, 44, 252, 224), Color(0.05, 0.07, 0.11, 0.92))
-		draw_rect(Rect2(10, 44, 252, 224), Color(0.94, 0.70, 0.29, 0.7), false, 1.5)
-		for b in dojo_botoes():
-			var br: Rect2 = b[2]
-			var hov := br.has_point(get_global_mouse_position())
-			draw_rect(br, Color(0.16, 0.20, 0.30, 0.95) if hov else Color(0.09, 0.12, 0.18, 0.95))
-			draw_rect(br, Color(0.94, 0.70, 0.29, 0.55), false, 1.0)
-			draw_string(ThemeDB.fallback_font, br.position + Vector2(10, 18), str(b[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 14, Color(0.93, 0.94, 0.98))
+	# sem caixa CONTROLE na tela: configurações do Dojo só no ESC,
+	# aba Dojo das configurações. Aqui ficam DPS, SAIR e aviso de reset.
 	# resumo de todos os bonecos
 	var tot := 0.0
 	var dps := 0.0
@@ -4925,8 +4898,6 @@ func read_input() -> void:
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
-	if mode == "treino" and dojo_cursor_livre:
-		m.fire = false   # clique é do menu do Dojo, teclado segue lutando
 	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
 		m.fire = false
 	m.eh = ctl["eh"] and not chat_open
@@ -5119,26 +5090,8 @@ func press_skill(m: Fighter, k: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			dojo_cursor_livre = not dojo_cursor_livre
-			dojo_aba_aberta = dojo_cursor_livre
-			queue_redraw()
-			return
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			var mp_tela: Vector2 = get_canvas_transform().affine_inverse() * event.position
-			if Rect2(10, 10, 190, 32).has_point(mp_tela):
-				dojo_aba_aberta = not dojo_aba_aberta
-				dojo_cursor_livre = dojo_aba_aberta
-				queue_redraw()
-				get_viewport().set_input_as_handled()
-				return
-			if dojo_aba_aberta:
-				for b in dojo_botoes():
-					if (b[2] as Rect2).has_point(mp_tela):
-						dojo_cursor_livre = true
-						dojo_acao(str(b[0]))
-						get_viewport().set_input_as_handled()
-						return
 			if dojo_sair_rect().has_point(mp_tela):
 				leave_match()
 				get_viewport().set_input_as_handled()
