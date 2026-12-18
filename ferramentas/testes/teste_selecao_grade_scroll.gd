@@ -1,11 +1,15 @@
 extends SceneTree
 # Regressao da selecao solo: grade limitada a 2 fileiras com rolagem,
-# rodinha do mouse rolando a grade e as duas setas do destaque fora.
+# rodinha do mouse rolando a grade, as duas setas do destaque fora, o bloco
+# de modo e bots do topo direito fora e o boneco exposto estavel.
 # Historico: a terceira fileira invadia o COMO JOGAR (17/12/2026) e a
 # rodinha nao rolava porque o main.gd nao roteava o evento no estado menu,
 # so o clique na barra funcionava (18/12/2026). A seta maior que zero ao
 # lado direito da arte grande saiu a pedido do Christopher no mesmo dia,
-# e a da esquerda logo depois, apontada por ele no GIF da prova.
+# e a da esquerda logo depois, apontada por ele no GIF da prova. Em
+# 18/12/2026 ele apontou no GIF da 0.1.25 o bloco 1x1, 3x3, ASCENSAO e
+# BOTS no topo direito, sem sentido porque o modo ja foi escolhido antes,
+# e o boneco exposto alternando arte a cada 4 s, lendo como bug.
 # Roda sozinho ou dentro da suite por rodar(sim).
 
 const UIS := preload("res://interface/ui_select.gd")
@@ -27,11 +31,16 @@ class JogoFalso:
 	var mode := "ffa"
 	var modo3d := true
 	var diff := 1
+	var sel_t := 0.0
+	var foe_cls: Array = []
+	var ally_cls: Array = []
+	var FR: Dictionary = {}
 	var sfx := SomFalso.new()
 
 	func _init() -> void:
 		for cls in ORDER:
 			BAL[cls] = {"papel": "", "heroi": cls}
+			FR[cls] = {"idle": ["idle0", "idle1", "idle2"]}
 
 	func go_hub() -> void:
 		pass
@@ -82,6 +91,14 @@ static func rodar(g) -> Array:
 		falhas.append("seta da direita ainda visivel")
 	if UIS.seta_visivel(0):
 		falhas.append("seta da esquerda ainda visivel")
+	if bool(solo.get("bloco_modo_bots", true)):
+		falhas.append("bloco_modo_bots nao esta desligado no layout")
+	if UIS.bloco_modo_bots_visivel():
+		falhas.append("bloco de modo e bots ainda visivel na selecao")
+	# a troca seca de arte do boneco exposto nao pode voltar
+	var select_src := FileAccess.get_file_as_string("res://interface/ui_select.gd")
+	if "posing" in select_src or "SPL.POSE" in select_src:
+		falhas.append("pose de ataque automatica voltou ao boneco exposto")
 
 	# estado conhecido, restaurado no fim para nao sujar a suite
 	var cls0: String = g.my_cls
@@ -175,6 +192,44 @@ static func rodar(g) -> Array:
 	UIS.key(g, KEY_9)
 	if g.my_cls != "daiken":
 		falhas.append("tecla 9 parou de escolher o Daiken sem as setas")
+
+	# bloco de modo e bots fora: abrir a selecao, clicar onde os botoes
+	# ficavam e apertar M nao muda modo nem dificuldade ja escolhidos
+	var mode0: String = g.mode
+	var diff0: int = g.diff
+	g.mode = "3x3"
+	g.diff = 2
+	UIS.reset(g)
+	if g.mode != "3x3" or g.diff != 2:
+		falhas.append("abrir a selecao resetou modo ou dificuldade")
+	for i in range(3):
+		UIS.click(g, UIS.mode_rect(i).get_center())
+		UIS.click(g, UIS.diff_rect(i).get_center())
+	if g.mode != "3x3" or g.diff != 2:
+		falhas.append("clique onde ficava o bloco de modo e bots ainda muda a partida")
+	UIS.key(g, KEY_M)
+	if g.mode != "3x3":
+		falhas.append("tecla M ainda troca o modo dentro da selecao")
+	# subtitulo do modo continua como leitura do que ja foi escolhido
+	if UIS.subtitulo_modo(g) != "TIMES":
+		falhas.append("subtitulo do modo 3x3 sumiu da selecao")
+	g.mode = "ffa"
+	if UIS.subtitulo_modo(g) != "ASCENSÃO · PEDRALUZ · CARTAS":
+		falhas.append("subtitulo da Ascensao sumiu da selecao")
+	g.mode = mode0
+	g.diff = diff0
+
+	# boneco exposto estavel: mesmo quadro ao longo do tempo simulado,
+	# para o Aion e para um heroi de cada categoria, sem troca de textura
+	# fora da troca de heroi escolhida pelo jogador
+	for cls in ["aion", "arc", "brom", "ves", "atlas", "daiken"]:
+		var quadro0: String = UIS.frame_destaque(g, cls)
+		for passo in range(49):
+			g.sel_anim = passo * 0.25
+			if UIS.frame_destaque(g, cls) != quadro0:
+				falhas.append("boneco exposto do %s troca de quadro com o tempo" % cls)
+				break
+	g.sel_anim = 0.0
 
 	g.my_cls = cls0
 	UIS.grade_scroll = scroll0

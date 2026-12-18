@@ -39,6 +39,19 @@ const MODE_LABELS := ["1 x 1", "3 x 3", "ASCENSÃO"]
 static func diff_rect(i: int) -> Rect2:
 	return Rect2(676.0 + i * 90.0, 46.0, 84.0, 22.0)
 
+# bloco de modo e bots do topo direito: saiu em 18/12/2026 a pedido do
+# Christopher, porque modo e dificuldade ja foram escolhidos antes de entrar
+# na selecao, no hub ou na sala. Interruptor em data/selecao_layout.json,
+# selecao_solo, nascendo desligado. Desenho, clique e tecla M leem o mesmo
+# interruptor, e o subtitulo do modo continua como leitura, nao controle.
+static func bloco_modo_bots_visivel() -> bool:
+	return bool(solo().get("bloco_modo_bots", false))
+
+
+static func subtitulo_modo(g) -> String:
+	return {"1x1": "DUELO", "3x3": "TIMES", "ffa": "ASCENSÃO · PEDRALUZ · CARTAS"}.get(g.mode, "")
+
+
 static func logout_rect() -> Rect2:
 	return Rect2(14.0, 552.0, 140.0, 34.0)
 
@@ -249,13 +262,13 @@ static func update(g, dt: float) -> void:
 
 static func click(g, mp: Vector2) -> void:
 	for i in range(3):
-		if mode_rect(i).has_point(mp) and g.sel_phase == "pick":
+		if bloco_modo_bots_visivel() and mode_rect(i).has_point(mp) and g.sel_phase == "pick":
 			g.modo3d = true
 			g.mode = MODES[i]
 			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 	for i in range(3):
-		if diff_rect(i).has_point(mp):
+		if bloco_modo_bots_visivel() and diff_rect(i).has_point(mp):
 			g.diff = i
 			g.sfx.play("click")
 	if grade_max_scroll(g) > 0 and grade_scrollbar_rect(g).grow_individual(6, 0, 6, 0).has_point(mp):
@@ -319,6 +332,8 @@ static func key(g, code: int) -> void:
 		KEY_DOWN, KEY_S:
 			g.sel_skill = posmod(g.sel_skill + 1, 5)
 		KEY_M:
+			if not bloco_modo_bots_visivel():
+				return
 			g.modo3d = true
 			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
 			ASC_BOTS.aplicar(g)
@@ -404,7 +419,7 @@ const STAT_PT := ["VIDA", "VELOCIDADE", "DANO", "ALCANCE"]
 
 
 # Layout (960 x 600), igual à seleção da sala:
-#   topo: logo, ESCOLHA SEU HERÓI, modo e dificuldade dos bots
+#   topo: logo, ESCOLHA SEU HERÓI e subtitulo do modo ja escolhido (sem bloco de modo e bots)
 #   esquerda: SUA EQUIPE (você e os bots, revelados ao confirmar) e VOLTAR
 #   centro: filtro por função, grade de cartas 4 por 2, como jogar + habilidade, poção e CONFIRMAR
 #   direita: herói em destaque com nome, função, tags e as 5 habilidades
@@ -450,8 +465,9 @@ static func draw_top(g, mp: Vector2) -> void:
 		PackedColorArray([Color(0.01, 0.03, 0.1, 0.95), Color(0.01, 0.03, 0.1, 0.95), Color(0.01, 0.03, 0.1, 0.0), Color(0.01, 0.03, 0.1, 0.0)]))
 	logo(g)
 	UI.title(g, "ESCOLHA SEU HERÓI", Vector2(176, 42), 32, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var sub: String = {"1x1": "DUELO", "3x3": "TIMES", "ffa": "ASCENSÃO · PEDRALUZ · CARTAS"}.get(g.mode, "")
-	UI.text(g, sub, Vector2(178, 62), 12, Color(0.7, 0.85, 0.95))
+	UI.text(g, subtitulo_modo(g), Vector2(178, 62), 12, Color(0.7, 0.85, 0.95))
+	if not bloco_modo_bots_visivel():
+		return   # topo direito limpo, sem elemento substituto
 	for i in range(3):
 		var r := mode_rect(i)
 		var on: bool = g.mode == MODES[i]
@@ -671,19 +687,23 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 			Color(0.78, 0.86, 0.95))
 
 
-# o herói grande do destaque, à direita; a cada 4 s faz a pose de ataque
+# quadro do boneco exposto: sempre o mesmo, sem troca de arte com o tempo.
+# A pose de ataque automatica a cada 4 s saiu em 18/12/2026 porque no Aion
+# ela era outra arte, dourada e de outra silhueta, e a troca seca lia como
+# bug de flicker no GIF da prova. Vale para os 9 herois.
+static func frame_destaque(g, cls: String) -> String:
+	var idl = g.FR[cls]["idle"]
+	return str(idl[0]) if idl is Array and not idl.is_empty() else str(idl)
+
+
+# o herói grande do destaque, à direita, estavel o tempo todo, so com a
+# flutuacao sutil do pe e o pop de entrada ao trocar de heroi
 static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	var pop := SPL.back_out(g.sel_anim / 0.35)
-	var frame := "idle"
-	var idl = g.FR[cls]["idle"]
-	frame = idl[int(t * 4.0) % idl.size()] if idl is Array else idl
-	var cyc := fmod(g.sel_anim, 4.0)
-	var posing: bool = g.sel_anim > 0.5 and cyc > 3.0
-	if posing:
-		frame = SPL.POSE[cls]
+	var frame := frame_destaque(g, cls)
 	var dest: Dictionary = solo().get("destaque", {})
 	var altura_arte := float(dest.get("altura_arte", 290))
-	var h: float = (SPL.POSE_H[cls] * 0.95 if posing else altura_arte + 10.0) * pop
+	var h: float = (altura_arte + 10.0) * pop
 	var cx := float(dest.get("centro_x", 788))
 	var pe := float(dest.get("pe_y", 392))
 	var foot := pe + sin(t * 2.2) * 3.0
@@ -694,7 +714,7 @@ static func draw_hero_art(g, cls: String, col: Color, t: float) -> void:
 	g.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if pop > 0.01:
 		var fl := maxf(0.0, 1.0 - g.sel_anim / 0.2)
-		if posing or not SPL.draw_rework(g, cls, cx, foot, altura_arte * pop, false, 1.0, fl):
+		if not SPL.draw_rework(g, cls, cx, foot, altura_arte * pop, false, 1.0, fl):
 			var glow := Color(col.r * 1.5, col.g * 1.5, col.b * 1.5, 0.5)
 			for d in [Vector2(-4, 0), Vector2(4, 0), Vector2(0, -4), Vector2(0, 4)]:
 				g.draw_spr(cls, frame, cx + d.x, foot + d.y, h, false, glow)
