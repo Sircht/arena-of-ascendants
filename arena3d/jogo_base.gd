@@ -14,6 +14,7 @@ const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 const ALTURA_TIRO_M := 1.0
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
+const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
@@ -123,6 +124,7 @@ var juice   # arena3d/efeitos_juice.gd
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
+var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -257,6 +259,14 @@ func _carregar_ascensao() -> void:
 	sim.centro_pose = Callable(self, "_centro_pose")
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
 	add_child(sim)
+	# Buffs 3D de volta: a malha aprovada existia, mas a cena parou de criar o nó
+	# em algum merge e o jogo voltou ao desenho antigo solto no chão. Religar aqui
+	# e desligar o 2D na partida 3D, mantendo regra, tempos e bônus intactos.
+	buffs3d = Buffs3DScript.new()
+	buffs3d.name = "Buffs3D"
+	add_child(buffs3d)
+	buffs3d.preparar(Callable(self, "_mundo"), float(sim.buffs_cfg().get("raio_coleta", 40.0)))
+	sim.buffs_3d = true
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -365,6 +375,9 @@ func _preaquecer_herois() -> void:
 	if sim == null or sim.P.is_empty():
 		return
 	_garantir_loot()
+	if buffs3d != null:
+		buffs3d.visible = true
+		buffs3d.atualizar(sim, 0.016)
 	for i in range(mini(corpos.size(), sim.P.size())):
 		corpos[i].visible = true
 		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
@@ -1220,8 +1233,13 @@ func _process(dt: float) -> void:
 			firmamento.visible = false
 		for gelo in gelo_pool:
 			gelo.visible = false
+		if buffs3d != null:
+			buffs3d.visible = false
 		return
 	_garantir_loot()
+	if buffs3d != null:
+		buffs3d.visible = true
+		buffs3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	var foco_px: Vector2 = sim.adm_obs_pos if sim.adm_fantasma else (Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:

@@ -1,6 +1,12 @@
-## 0.1.29-alpha
+## 0.1.30-alpha
 
 ### Novidades
+
+- Buffs 3D de volta na partida 3D: chama vermelha de dano, asas ciano de velocidade e cruz verde de cura flutuando e girando, fantasma na recarga e voo na coleta, sem pedestal. Projeteis conferidos por heroi e equipe.
+
+## 0.1.29-alpha
+
+###  Novidades
 
 - Seleção: sem o bloco de modo e bots no topo direito, botões 1 x 1, 3 x 3 e ASCENSÃO e fileira BOTS fora do desenho, do clique e da tecla M, com interruptor bloco_modo_bots em data/selecao_layout.json. Modo e dificuldade valem como escolhidos antes de entrar, e o subtítulo continua mostrando o modo como leitura. Boneco exposto estável na arte oficial do destaque, sem pose de ataque automática alternando a arte e piscando, valendo para os 9 heróis.
 

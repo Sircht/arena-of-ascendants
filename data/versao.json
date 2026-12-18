@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.29-alpha",
+ "versao": "0.1.30-alpha",
  "build": "",
- "codinome": "Seleção Limpa",
+ "codinome": "Buffs e Projeteis",
  "destaques": [
-  "Seleção de heróis sem o bloco de modo e bots no topo direito, modo e dificuldade valem como escolhidos antes de entrar.",
-  "Boneco exposto da seleção estável na arte oficial, sem alternar de pose e sem piscar.",
-  "Rodinha do mouse rolando a grade da seleção continua funcionando sobre os cards e sobre a barra."
+  "Buffs 3D flutuantes de volta na partida, chama, asas e cruz sem pedestal.",
+  "Projeteis novos conferidos e ligados, atlas unico por heroi e equipe.",
+  "Aura fina na silhueta mantida, sem cilindro e sem efeito antigo."
  ]
 }
