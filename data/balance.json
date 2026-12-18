@@ -828,7 +828,7 @@
     "desc_longe": "Projétil ponteiro de relógio de 10 m, 65 de dano, girando com rastro ciano. Terceiro acerto seguido solta onda de areia.",
     "desc_perto": "Combo de espada de 2 m: 75 de dano no lugar, sem avanço nem perseguição, e +14 por acerto seguido, até +56. Errar zera o bônus. Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão.",
     "recarga": 0.5,
-    "dano": 75.0,
+    "dano": 65.0,
     "alcance": 240.0,
     "velocidade": 620.0,
     "raio": 9.0,
