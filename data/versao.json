@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.14-alpha",
+  "versao": "0.1.15-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Vesper: Passo Sombrio fica invisível por 2,5s.",
-    "Dash mais curto e blink mais contido: mobilidade com mais leitura."
+    "Daiken: Q e ult novas, no ritmo da Riven.",
+    "Eco, ondas e avanço final com leitura mais limpa."
   ]
 }
