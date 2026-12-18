@@ -1,0 +1,27 @@
+name: Aplicar patch dojo (temporario)
+
+on:
+  push:
+    branches: [feat/dojo-sem-caixa]
+    paths: [.github/workflows/aplicar-patch-dojo.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Rodar o patch
+        run: python3 aplicar_patch.py
+      - name: Commitar o resultado
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Dojo: sem caixa, controle direto (patch aplicado)"
+          git push origin HEAD:${{ github.ref_name }}
