@@ -49,7 +49,8 @@ static func cfg(g, m, k: String) -> float:
 	return float(d.get(k, PADRAO[nome].get(k, 0.0)))
 
 
-# Combina antecipação e erro de mira; cada dimensão já vem escalada pelo tier.
+# Combina antecipação e erro de mira. O peso da previsão não escala o erro:
+# o erro vem do tier e continua independente da precisão da antecipação.
 static func ponto_previsto(posicao: Vector2, velocidade: Vector2, tempo: float, peso: float, erro: Vector2 = Vector2.ZERO) -> Vector2:
 	var precisao := clampf(peso, 0.0, 1.0)
 	return posicao + velocidade * tempo * precisao + erro

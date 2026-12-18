@@ -22,12 +22,12 @@ static func rodar() -> Array:
 	if resultado.distance_to(esperado) > TOLERANCIA:
 		falha.call("peso 0 retornou %s; esperado %s (sem antecipação e com erro)" % [str(resultado), str(esperado)])
 
-	# Peso um usa somente a velocidade atual vezes o tempo.
+	# Peso um usa a posição + velocidade atual × tempo + o erro independente.
 	testes += 1
 	resultado = BOT.ponto_previsto(posicao, velocidade, tempo, 1.0, Vector2(100.0, -80.0))
-	esperado = posicao + velocidade * tempo
+	esperado = posicao + velocidade * tempo + Vector2(100.0, -80.0)
 	if resultado.distance_to(esperado) > TOLERANCIA:
-		falha.call("peso 1 retornou %s; esperado %s (posição + velocidade atual × tempo)" % [str(resultado), str(esperado)])
+		falha.call("peso 1 retornou %s; esperado %s (posição + velocidade atual × tempo + erro)" % [str(resultado), str(esperado)])
 
 	# Pesos abaixo e acima da faixa devem se comportar como os limites 0 e 1.
 	testes += 1
@@ -36,9 +36,9 @@ static func rodar() -> Array:
 	if resultado.distance_to(esperado) > TOLERANCIA:
 		falha.call("peso negativo não foi limitado a 0: retornou %s, esperado %s" % [str(resultado), str(esperado)])
 	resultado = BOT.ponto_previsto(posicao, velocidade, tempo, 1.5, erro)
-	esperado = posicao + velocidade * tempo
+	esperado = posicao + velocidade * tempo + erro
 	if resultado.distance_to(esperado) > TOLERANCIA:
-		falha.call("peso acima de 1 não foi limitado a 1: retornou %s, esperado %s" % [str(resultado), str(esperado)])
+		falha.call("peso acima de 1 não foi limitado a 1: retornou %s, esperado %s (erro independente)" % [str(resultado), str(esperado)])
 
 	# Sem posição, velocidade ou erro, não deve surgir deslocamento artificial.
 	testes += 1
@@ -53,7 +53,7 @@ static func rodar() -> Array:
 	tempo = 1.5
 	erro = Vector2(8.0, 4.0)
 	resultado = BOT.ponto_previsto(posicao, velocidade, tempo, 0.25, erro)
-	esperado = Vector2(11.25, -0.125)
+	esperado = Vector2(13.25, 0.875)
 	if resultado.distance_to(esperado) > TOLERANCIA:
 		falha.call("resultado vetorial fracionário %s; esperado %s" % [str(resultado), str(esperado)])
 
