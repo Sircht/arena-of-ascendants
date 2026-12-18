@@ -21,13 +21,28 @@ static func valor(chave: String, padrao: int) -> int:
 	return int(dados().get(chave, padrao))
 
 
+static func meta_padrao() -> int:
+	var cfg := dados()
+	assert(cfg.has("meta_padrao"), "data/pontos_partida.json precisa definir meta_padrao")
+	var bruta = cfg["meta_padrao"]
+	assert(typeof(bruta) in [TYPE_INT, TYPE_FLOAT], "meta_padrao precisa ser um número")
+	assert(float(bruta) == floor(float(bruta)), "meta_padrao precisa ser inteiro")
+	var meta := int(bruta)
+	var minima := valor("meta_minima", 500)
+	var maxima := valor("meta_maxima", 3000)
+	var passo := maxi(1, valor("meta_passo", 100))
+	assert(meta >= minima and meta <= maxima and posmod(meta - minima, passo) == 0,
+		"meta_padrao precisa respeitar os limites e o passo configurados")
+	return meta
+
+
 # Meta vinda da sala ou da rede: sempre dentro dos limites e no passo do slider.
 static func meta_limpa(bruta) -> int:
 	var minima := valor("meta_minima", 500)
 	var maxima := valor("meta_maxima", 3000)
 	var passo := maxi(1, valor("meta_passo", 100))
 	if typeof(bruta) not in [TYPE_INT, TYPE_FLOAT]:
-		return clampi(valor("meta_padrao", 1300), minima, maxima)
+		return clampi(meta_padrao(), minima, maxima)
 	var meta := clampi(int(round(float(bruta) / float(passo))) * passo, minima, maxima)
 	return meta
 

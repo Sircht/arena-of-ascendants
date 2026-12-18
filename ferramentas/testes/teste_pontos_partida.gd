@@ -7,11 +7,13 @@ static func rodar(g) -> Array:
 	var SALA = load("res://rede/sala_personalizada.gd")
 	var problemas: Array = []
 
+	if PONTOS.meta_padrao() != 1300:
+		problemas.append("meta_padrao da fonte única deveria continuar em 1300")
 	if PONTOS.meta_limpa(1000) != 1000 or PONTOS.meta_limpa(50) != PONTOS.valor("meta_minima", 500):
 		problemas.append("meta deveria respeitar o mínimo do slider")
 	if PONTOS.meta_limpa(99999) != PONTOS.valor("meta_maxima", 3000):
 		problemas.append("meta deveria respeitar o máximo do slider")
-	if PONTOS.meta_limpa("xpto") != PONTOS.meta_limpa(PONTOS.valor("meta_padrao", 1300)):
+	if PONTOS.meta_limpa("xpto") != PONTOS.meta_limpa(PONTOS.meta_padrao()):
 		problemas.append("meta inválida deveria cair no padrão")
 
 	# bater a meta arma o matchpoint, não dá vitória na hora
@@ -36,7 +38,7 @@ static func rodar(g) -> Array:
 		problemas.append("fim pelo limite: mais pontos vence, igual empata")
 
 	var cfg: Dictionary = SALA.padrao("Christopher")
-	if int(cfg.get("meta_pontos", 0)) != PONTOS.meta_limpa(PONTOS.valor("meta_padrao", 1300)):
+	if int(cfg.get("meta_pontos", 0)) != PONTOS.meta_padrao() or int(cfg["meta_pontos"]) != 1300:
 		problemas.append("sala deveria nascer com a meta padrão")
 	var limpa: Dictionary = SALA.limpar_cfg({"meta_pontos": 1500}, [], cfg)
 	if int(limpa["meta_pontos"]) != 1500:
@@ -88,7 +90,7 @@ static func rodar(g) -> Array:
 
 
 	# calibragem 5 a 7 minutos, media de 6 (Christopher, 15/12/2026)
-	if PONTOS.valor("meta_padrao", 0) != 1300 or PONTOS.valor("pontos_eliminacao", 0) != 100 or PONTOS.valor("pontos_round", 0) != 200 or PONTOS.valor("pontos_objetivo", 0) != 100:
+	if PONTOS.meta_padrao() != 1300 or PONTOS.valor("pontos_eliminacao", 0) != 100 or PONTOS.valor("pontos_round", 0) != 200 or PONTOS.valor("pontos_objetivo", 0) != 100:
 		problemas.append("calibragem da meta fora do combinado 1300/100/200/100 com matchpoint")
 	var sim_dur := _simular_duracao_media_min(PONTOS)
 	if sim_dur < 5.0 or sim_dur > 7.0:
@@ -130,7 +132,7 @@ static func rodar(g) -> Array:
 # selecao inicial. Vencedor do round elimina 1 a 3, perdedor 0 a 2, objetivo
 # com 35 por cento para o vencedor e 20 para o perdedor.
 static func _simular_duracao_media_min(PONTOS) -> float:
-	var meta: int = PONTOS.valor("meta_padrao", 1300)
+	var meta: int = PONTOS.meta_padrao()
 	var elim: int = PONTOS.valor("pontos_eliminacao", 100)
 	var rnd_pts: int = PONTOS.valor("pontos_round", 200)
 	var obj: int = PONTOS.valor("pontos_objetivo", 100)
