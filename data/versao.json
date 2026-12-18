@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.13-alpha",
+  "versao": "0.1.14-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Atlas: escudos orbitais 15% mais longe do corpo.",
-    "A órbita abre espaço — leitura mais limpa ao redor do Atlas."
+    "Vesper: Passo Sombrio fica invisível por 2,5s.",
+    "Dash mais curto e blink mais contido: mobilidade com mais leitura."
   ]
 }
