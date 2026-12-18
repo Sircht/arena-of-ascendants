@@ -113,10 +113,12 @@ static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 900.0)
 	var dur: float = S.get("duracao", 0.16)
-	g.fx.atlas_entre("dk_s", m.x, m.y, m.x + cos(a) * sp * dur, m.y + sin(a) * sp * dur, a, m)  # atlas no meio do rastro
-	for i in range(3):
-		g.add_area({"o": m, "src": "s", "k": "c", "x": m.x + cos(a) * (30.0 + i * 50.0), "y": m.y + sin(a) * (30.0 + i * 50.0),
-			"r": 28.0, "delay": 0.0, "dur": 1.6, "tick": 0.4, "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
+	var origem := Vector2(m.x, m.y)
+	var destino := Vector2(m.dash_destino_x, m.dash_destino_y) if m.dash_preciso else origem + Vector2(cos(a), sin(a)) * sp * dur
+	g.fx.atlas_entre("dk_s", m.x, m.y, destino.x, destino.y, a, m)  # atlas no meio do rastro real
+	for ponto in g.pontos_rastro_dash(origem, destino, float(S.get("raio_rastro", 28.0))):
+		g.add_area({"o": m, "src": "s", "k": "c", "x": ponto.x, "y": ponto.y,
+			"r": ponto.z, "delay": 0.0, "dur": S.get("duracao_rastro", 1.6), "tick": S.get("intervalo_rastro", 0.4), "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
 	m.dash = dur
 	m.steer = true
 	m.inv = 0.2

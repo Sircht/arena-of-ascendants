@@ -1,3 +1,11 @@
+## 0.1.32-alpha
+
+### Correcoes
+
+- Dash preciso: Boreas teleporta exatamente para o mouse dentro do alcance e para no limite quando alem.
+- Nocthar: zona de slow acompanha a distancia real percorrida e termina no destino do dash curto.
+- Vesper: sem marcado, pousa exatamente no mouse dentro do alcance e no limite quando alem, preservando aparecer nas costas do marcado.
+
 ## 0.1.30-alpha
 
 ### Novidades
