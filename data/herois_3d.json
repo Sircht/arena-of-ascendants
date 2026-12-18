@@ -681,19 +681,29 @@
   "altura_corpo_geo_m": 3.054,
   "giro_graus": 0.0,
   "vel_ref": 120,
-  "virar_para": "movimento",
+  "virar_para": "mira",
+  "pernas_arquivo": "res://data/daiken_pernas.json",
   "clipes": {
-   "idle": "Guarda",
+   "idle": "Pernas_Idle_Neutro",
    "walk": "Passada",
-   "run": "Corrida_Ninja",
-   "dash": "Shift_Passo",
+   "run": "Corrida_Ninja_Pernas_Frente",
+   "dash": "Shift_Mortal",
    "die": "kaykit/die",
    "hurt": "kaykit/hurt"
   },
   "loop": [
    "Guarda",
    "Passada",
-   "Corrida_Ninja"
+   "Corrida_Ninja",
+   "Pernas_Idle_Neutro",
+   "Corrida_Ninja_Pernas_Frente",
+   "Pernas_Andar_FrenteDireita",
+   "Pernas_Andar_Direita",
+   "Pernas_Andar_TrasDireita",
+   "Pernas_Andar_Tras",
+   "Pernas_Andar_TrasEsquerda",
+   "Pernas_Andar_Esquerda",
+   "Pernas_Andar_FrenteEsquerda"
   ],
   "golpes": {
    "atk1": {
@@ -727,7 +737,7 @@
     "loop": false
    },
    "e": {
-    "clipe": "E_Onda",
+    "clipe": "E_Giro_Abaixado",
     "impacto": 0.3,
     "loop": false
    },
@@ -783,6 +793,7 @@
    "A3_Palma": 0.24,
    "Q_Montanha": 0.3,
    "E_Onda": 0.3,
+   "E_Giro_Abaixado": 0.3,
    "R_Infinito": 0.45,
    "R_Ativar": 0.35,
    "Q1_Badalada": 0.16,

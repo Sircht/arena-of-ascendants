@@ -1,12 +1,12 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.20-alpha",
+  "versao": "0.1.21-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Espectador com a fog exata de quem você assiste, sem visão limpa.",
-    "Em partida de time, espectador só assiste aliado vivo.",
-    "Balanceamento reconciliado: os 106 números do PR 155 e os únicos do PR 122, sem reverter Vesper, Daiken e Valeron.",
-    "Aion, Atlas, Boreas, Brom, Daiken, Lyra, Nocthar, Valeron e Vesper com os números novos na arena."
+    "Daiken andando e batendo nas oito direções, com o tronco sempre para a mira.",
+    "Corrida ninja com braço para trás só correndo para a frente. De ladinho e recuando, guarda na frente.",
+    "Shift do Daiken agora é mortal e o E é giro abaixado de braços abertos.",
+    "Daiken parado em pé no neutro, sem inclinar para a frente desde o começo."
   ]
 }
