@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.15-alpha",
+  "versao": "0.1.16-alpha",
   "build": "",
   "codinome": "Ascensão do Ponteiro",
   "destaques": [
-    "Daiken: Q e ult novas, no ritmo da Riven.",
-    "Eco, ondas e avanço final com leitura mais limpa."
+    "Valeron: básico sem empurrão, o terceiro golpe é o mais forte.",
+    "Combo no lugar: dano e ritmo intactos, sem espalhar o alvo."
   ]
 }
