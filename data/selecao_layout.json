@@ -468,7 +468,8 @@
       "largura_carta": 102,
       "altura_carta": 126,
       "espaco_x": 8,
-      "espaco_y": 8
+      "espaco_y": 8,
+      "passo_rodinha": 1
     },
     "info": {
       "x": 176,
@@ -487,7 +488,9 @@
     "destaque": {
       "centro_x": 788,
       "pe_y": 392,
-      "altura_arte": 290
+      "altura_arte": 290,
+      "seta_esquerda": false,
+      "seta_direita": false
     }
   }
 }

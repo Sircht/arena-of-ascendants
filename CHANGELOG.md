@@ -1,3 +1,9 @@
+## 0.1.25-alpha
+
+### Novidades
+
+- Seleção: sem as duas setinhas ao lado da arte grande do destaque, desenho e clique juntos, com interruptores seta_esquerda e seta_direita em data/selecao_layout.json. Rodinha do mouse rolando a grade sobre os cards e sobre a barra, com limite nas pontas, clique e arrasto da barra e clique em card depois de rolar funcionando. Fora da grade, a rodinha segue trocando de herói como antes.
+
 ## 0.1.24-alpha
 
 ### Novidades
