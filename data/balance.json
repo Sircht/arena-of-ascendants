@@ -1141,8 +1141,8 @@
     "empurrao": 90.0,
     "empurrao_final": 300.0,
     "atordoa_final": 0.45,
-    "avanco": 260.0,        
-            "avanco_final": 320.0
+    "avanco": 260.0,
+    "avanco_final": 320.0
    },
    "e": {
     "nome": "Toque que Para o Ar",
@@ -1173,7 +1173,12 @@
     "arco": 95.0,
     "empurrao": 520.0,
     "atordoa": 0.35,
-    "atraso": 0.28, "duracao": 8.0, "dano_extra": 0.35, "multiplicador_ampliado": 1.4, "dano_onda": 300.0, "raio_onda": 250.0
+    "atraso": 0.28,
+    "duracao": 8.0,
+    "dano_extra": 0.35,
+    "multiplicador_ampliado": 1.4,
+    "dano_onda": 300.0,
+    "raio_onda": 250.0
    },
    "s": {
     "nome": "Passo do Sino",
@@ -1181,10 +1186,10 @@
     "escala_forca": 0.1,
     "escala_magia": 0,
     "indicador": "dash",
-    "desc": "Dash curto com escudo de onda da palma. Atravessa inimigo, não atravessa parede nem pilar, sem invulnerabilidade.",
+    "desc": "Mortal de verdade no Shift, arco de 0,40 s com escudo de onda da palma, mesma distancia do dash antigo. Atravessa inimigo, nao atravessa parede nem pilar, sem invulnerabilidade.",
     "recarga": 6.0,
-    "velocidade": 720.0,
-    "duracao": 0.24,
+    "velocidade": 432.0,
+    "duracao": 0.4,
     "escudo": 140.0,
     "escudo_duracao": 1.3
    }

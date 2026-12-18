@@ -1,10 +1,11 @@
 {
-  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.26-alpha",
-  "build": "",
-  "codinome": "Ascensão do Ponteiro",
-  "destaques": [
-    "IA dos bots com previsão de movimento limitada e erro de mira independente da dificuldade.",
-    "Bots distinguem melhor os tiers por reação, previsão, desvio e uso de habilidades."
-  ]
+ "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+ "versao": "0.1.27-alpha",
+ "build": "",
+ "codinome": "Colosso e Ondas",
+ "destaques": [
+  "Brom vira Colosso de verdade na ult, crista unica em degrade e aura perfeita.",
+  "Daiken com aura externa no padrao do Brom, cone de onda saindo da mao na mira e mortal pulando.",
+  "Fluidez de movimento do Daiken revista nas oito direcoes, basico e Q andando."
+ ]
 }
