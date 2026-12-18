@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.29-alpha",
+ "versao": "0.1.30-alpha",
  "build": "",
- "codinome": "Buffs e Projeteis",
+ "codinome": "Dash Preciso",
  "destaques": [
-  "Buffs 3D flutuantes de volta na partida, chama, asas e cruz sem pedestal.",
-  "Projeteis novos conferidos e ligados, atlas unico por heroi e equipe.",
-  "Aura fina na silhueta mantida, sem cilindro e sem efeito antigo."
+  "Dash preciso: para exatamente no mouse dentro do alcance e no limite quando alem.",
+  "Buffs 3D e projeteis novos mantidos, sem regredir aura fina na silhueta.",
+  "Mortal do Daiken segue 0,40 s, alcance modular por velocidade e duracao."
  ]
 }

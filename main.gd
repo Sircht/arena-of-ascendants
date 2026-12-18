@@ -4046,10 +4046,27 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
+const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken"]
+
+
+static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
+	var delta := mouse - origem
+	var dist := delta.length()
+	if dist <= 0.001 or alcance <= 0.0:
+		return origem
+	return origem + delta * (minf(dist, alcance) / dist)
+
+
+func _dash_preciso(m: Fighter) -> bool:
+	return gv("dash_preciso", 1.0) > 0.5 and not P.is_empty() and m == P[0] and m.cls in DASH_PRECISO_HEROIS
+
+
 func do_shift(m: Fighter) -> void:
 	var cancel := m.lock > 0.0
 	var a := m.f
-	if m.mx != 0.0 or m.my != 0.0:
+	if _dash_preciso(m):
+		a = atan2(m.ay - m.y, m.ax - m.x)
+	elif m.mx != 0.0 or m.my != 0.0:
 		a = atan2(m.my, m.mx)
 	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
 	# dash cancela a acao em curso: mira aberta, carga, sequencia e trava saem
@@ -4071,6 +4088,18 @@ func do_shift(m: Fighter) -> void:
 	if m.cls != "ves":
 		revelar_na_moita(m)   # dash de dentro da moita revela (o da Vesper some: não)
 	SK[m.cls].shift(self, m, a)
+	if _dash_preciso(m) and m.dash > 0.0:
+		# Alcance, velocidade e tempo modulares na skill s em data/balance.json:
+		# alcance = velocidade x duracao. Dentro para exatamente no mouse, alem
+		# para no limite. Duracao intacta, mortal do Daiken segue 0,40 s.
+		var alcance := hyp(m.dvx, m.dvy) * m.dash
+		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
+		m.dash_preciso = true
+		m.dash_destino_x = destino.x
+		m.dash_destino_y = destino.y
+		m.dvx = (destino.x - m.x) / m.dash
+		m.dvy = (destino.y - m.y) / m.dash
+		m.steer = false   # WASD nao curva e nao tira do destino medido
 
 
 # Os ataques de cada classe ficam em herois/skills_<classe>.gd (lista em herois/herois.gd).
@@ -4270,6 +4299,7 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.lock <= 0.0 or m.blk:
 		m.f = m.mira_f
 	if m.dash > 0.0:
+		var tempo_dash := minf(dt, m.dash)   # ultimo quadro parcial nao passa do destino
 		m.dash -= dt
 		var dl := hyp(m.dvx, m.dvy)
 		if dl > 0.0:
@@ -4290,8 +4320,8 @@ func upd(m: Fighter, dt: float) -> void:
 		if m.ghost_t <= 0.0:
 			m.ghost_t = FEEDBACK.num("dash_rastro_intervalo_s", 0.028)
 			spawn_ghost(m)
-		m.x += m.dvx * dt
-		m.y += m.dvy * dt
+		m.x += m.dvx * tempo_dash
+		m.y += m.dvy * tempo_dash
 		if m.cls in ["war", "brom"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
