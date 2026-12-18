@@ -10,6 +10,15 @@ static func rodar(g) -> Array:
 	var cfg: Dictionary = SALA.padrao("Christopher")
 	if cfg["modo"] != "ascensao" or int(cfg["capacidade"]) != 2 or not bool(cfg["draft"]):
 		problemas.append("padrão da sala deveria ser Ascensão com capacidade 2 e draft ligado")
+	if SALA.meta_padrao() != 1300 or int(cfg.get("meta_pontos", 0)) != SALA.meta_padrao():
+		problemas.append("meta padrão da sala deveria vir da fonte única e permanecer em 1300")
+	if SALA.dados().get("padrao", {}).has("meta_pontos"):
+		problemas.append("data/sala_personalizada.json não deveria duplicar a meta padrão")
+	var cfg_meta_override: Dictionary = SALA.limpar_cfg({"meta_pontos": 1500}, [], cfg)
+	if int(cfg_meta_override.get("meta_pontos", 0)) != 1500:
+		problemas.append("override explícito da sala deveria continuar vencendo")
+	if int(SALA.limpar_cfg({}, [], cfg).get("meta_pontos", 0)) != SALA.meta_padrao():
+		problemas.append("sala sem override deveria usar a meta da fonte única")
 	if str(cfg["codigo"]).length() != 6:
 		problemas.append("código de convite deveria ter 6 caracteres")
 	var limpa: Dictionary = SALA.limpar_cfg({"modo": "xpto", "capacidade": 99, "mapa": "narnia", "draft": false}, ["arena"], cfg)
@@ -78,6 +87,8 @@ static func rodar(g) -> Array:
 	if tela.contains("my_cls =") or tela.contains("host_set_hero"):
 		problemas.append("a sala não pode deixar escolher herói dentro dela")
 	var rede := FileAccess.get_file_as_string("res://rede/net.gd")
+	if not rede.contains('sala_cfg.get("meta_pontos", SALA.meta_padrao())'):
+		problemas.append("fallback de meta da rede deveria ler a fonte única")
 	if not rede.contains("motivo_nao_iniciar") or rede.contains("while roster.size() < ASCENSAO_LUTADORES"):
 		problemas.append("iniciar deveria exigir pronto de todos e não completar com bot escondido")
 	# preset 1v1 SEM BOTS: espera humano, bot na vaga trava, dois humanos prontos libera

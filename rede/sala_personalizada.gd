@@ -34,6 +34,10 @@ static func capacidade_limpa(bruta) -> int:
 	return clampi(int(bruta), minima, maxima)
 
 
+static func meta_padrao() -> int:
+	return PONTOS.meta_padrao()
+
+
 static func padrao(nome_dono := "") -> Dictionary:
 	var d := dados()
 	var p: Dictionary = d.get("padrao", {})
@@ -52,7 +56,7 @@ static func padrao(nome_dono := "") -> Dictionary:
 		"troca_livre": bool(p.get("troca_livre", true)),
 		"exibir_personagens": bool(p.get("exibir_personagens", true)),
 		"preset": str(p.get("preset", "padrao")),
-		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", PONTOS.valor("meta_padrao", 1300))),
+		"meta_pontos": PONTOS.meta_limpa(p.get("meta_pontos", meta_padrao())),
 		"cores_time": limpar_cores(p.get("cores_time", ["azul", "vermelho"])),
 		"eventos": limpar_eventos(p.get("eventos", {})),
 		"codigo": gerar_codigo(),
