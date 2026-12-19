@@ -249,7 +249,7 @@ func _carregar_ascensao() -> void:
 	sim = load("res://main.gd").new()
 	sim.name = "Sim"   # nome fixo: as chamadas de rede (Ascensão em LAN) acham o mesmo nó nos dois PCs
 	sim.render3d = true
-	 sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
