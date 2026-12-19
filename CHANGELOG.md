@@ -1,9 +1,26 @@
+## 0.1.41-alpha
+
+- Ícones de skill em vetor mono cor para todos os heróis (PR 189 renumerado de 0.1.38 após conferir Latest 0.1.40).
+
+## 0.1.40-alpha
+
+- Baú 3D religado na cena real da partida (mesmo padrão do meteoro), com trava de regressão; selo arcano fora por ser nó separado.
+
+- Projéteis aprovados do Drive (Lyra básico/Q, Boreas básico/Q); correção só de cor da Lyra para verde folha e flores (paleta modular em data/projeteis.json, proposta para playtest). Nocthar, Tecelão, duplicados, barreiras e parede do Atlas fora.
+- Menu principal sem 1x1/3x3: fora da sala personalizada só Ascensão (data/modos_menu.json); revanche antiga não reentra em 1x1/3x3 pelo menu.
+- Trava anti-regresso modular (ferramentas/trava_anti_regresso.py).
+
+## 0.1.39-alpha
+
+### Correcoes
+
+- Daiken de volta na grade de selecao do VS jogadores (sala em rede): faltava o id na ordem de data/selecao_layout.json. Sem mudanca de balanceamento.
+
 ## 0.1.38-alpha
 
-### Novidades
+### Correções
 
-- Ícones de skill de Lyra, Nocthar, Valeron, Brom, Boreas, Vesper, Aion, Atlas e Daiken refeitos em vetor monocromático, glifo branco tingível pela cor do herói, um SVG modular por ícone em data/icones_skill_svg.json.
-- Aion com conjuntos próprios do Tecelão e do Ponteiro em forma, passiva, básico, Q, E, Shift, ult e troca de forma, trocando inteiros com a forma.
+- Espectador pos-morte na sala personalizada solo/cores unicas: a sala liga o modo de equipes para placar/meta mesmo com equipe de um so, e o espectador tratava isso como time sem aliado, ficando no corpo sem assistir ninguem. Sem aliado de verdade agora assiste os vivos, com a fog exata do espectado e troca de alvo, como no Caos solo; em duplas/time continua so aliado, sem cair para inimigo. Trava nova na suite cobre sala solo, duplas sem aliado vivo, fog e troca de alvo.
 
 ## 0.1.37-alpha
 

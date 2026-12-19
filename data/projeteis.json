@@ -1,29 +1,76 @@
 {
-  "_LEIA": "Projétil único com arte por herói, contorno por equipe e erosão; números visuais em px da simulação (24 px = 1 m).",
-  "colisao_passo_maximo_px": 7.0,
-  "mira_diferenca_maxima_graus": 35.0,
-  "mira_distancia_minima_px": 24.0,
-  "origem_frente_px": 24.0,
-  "origem_lado_por_classe": {
-    "aion": 8.0,
-    "arc": -7.0,
-    "dk": 9.0,
-    "mag": 10.0,
-    "ves": 7.0
+ "_LEIA": "Projétil único com arte por herói, contorno por equipe e erosão; números visuais em px da simulação (24 px = 1 m).",
+ "colisao_passo_maximo_px": 7.0,
+ "mira_diferenca_maxima_graus": 35.0,
+ "mira_distancia_minima_px": 24.0,
+ "origem_frente_px": 24.0,
+ "origem_lado_por_classe": {
+  "aion": 8.0,
+  "arc": -7.0,
+  "dk": 9.0,
+  "mag": 10.0,
+  "ves": 7.0
+ },
+ "origem_lado_px": 9.0,
+ "rede_previsao_maxima_s": 0.12,
+ "visual": {
+  "larguras_px": {
+   "arc": 50,
+   "mag": 49,
+   "dk": 51,
+   "dk_q": 55,
+   "war": 48,
+   "ves": 46,
+   "aion": 52,
+   "atlas": 49
   },
-  "origem_lado_px": 9.0,
-  "rede_previsao_maxima_s": 0.12,
-  "visual": {
-    "larguras_px": {
-      "arc": 50,
-      "mag": 49,
-      "dk": 51,
-      "dk_q": 55,
-      "war": 48,
-      "ves": 46,
-      "aion": 52,
-      "atlas": 49
-    },
-    "dissipacao_s": 0.18
-  }
+  "dissipacao_s": 0.18
+ },
+ "paleta_modular": {
+  "lyra_arc": {
+   "escopo": "basico_e_q",
+   "forma": "flecha",
+   "status": "proposta_playtest_christopher",
+   "tema": "verde_folha_e_flores",
+   "aliado": {
+    "cor": "#4CAF3A",
+    "cor2": "#F7C8E0",
+    "nucleo": "#EAF7D0"
+   },
+   "inimigo": {
+    "cor": "#1B5E20",
+    "cor2": "#FF8FB2",
+    "nucleo": "#FFF3B0"
+   },
+   "sem_mancha": true
+  },
+  "boreas_mag": {
+   "escopo": "basico_e_q",
+   "forma": "cristal_gelo",
+   "status": "aprovado_drive",
+   "tema": "gelo_ciano_afiado",
+   "aliado": {
+    "cor": "#4FC3F7",
+    "cor2": "#E1F5FE"
+   },
+   "inimigo": {
+    "cor": "#0277BD",
+    "cor2": "#B3E5FC"
+   }
+  },
+  "fora_do_aprovado": [
+   "nocthar",
+   "tecelo",
+   "lyra_shift_duplicado",
+   "ponteiro_e_duplicado",
+   "barreiras",
+   "parede_atlas"
+  ]
+ },
+ "aprovados_drive": [
+  "lyra_basico",
+  "lyra_q",
+  "boreas_basico",
+  "boreas_q"
+ ]
 }

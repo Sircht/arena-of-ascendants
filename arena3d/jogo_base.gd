@@ -16,6 +16,7 @@ const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
+const Bau3DScript := preload("res://arena3d/bau_3d.gd")
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
@@ -127,6 +128,7 @@ var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregare
 var _vfx_piloto
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
+var bau3d: Node3D = null
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -276,6 +278,9 @@ func _carregar_ascensao() -> void:
 	meteoro3d = Meteoro3DScript.new()
 	meteoro3d.name = "Meteoro3D"
 	add_child(meteoro3d)
+	bau3d = Bau3DScript.new()
+	bau3d.preparar(Callable(self, "mundo"))
+	add_child(bau3d)
 	meteoro3d.preparar(Callable(self, "_mundo"))
 	sim.set_process(false)
 	sim.set_process_input(false)
@@ -391,6 +396,7 @@ func _preaquecer_herois() -> void:
 	if meteoro3d != null:
 		meteoro3d.visible = true
 		meteoro3d.atualizar(sim, 0.016)
+	bau3d.atualizar(sim, dt)
 	for i in range(mini(corpos.size(), sim.P.size())):
 		corpos[i].visible = true
 		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)

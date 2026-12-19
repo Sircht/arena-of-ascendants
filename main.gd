@@ -3138,7 +3138,18 @@ func assistindo() -> bool:
 
 # partida de time: espectador só assiste aliado, para não virar ghosting
 func spect_modo_time() -> bool:
-	return mode == "3x3" or (mode == "ffa" and ffa_duplas)
+	if mode == "3x3":
+		return true
+	if mode != "ffa" or not ffa_duplas or P.is_empty():
+		return false
+	# Sala personalizada liga ffa_duplas mesmo com cores unicas (equipe de um
+	# so, para placar/meta por equipe). Sem aliado de verdade nao e partida de
+	# time para o espectador: assiste os vivos, como no Caos solo. Com aliado
+	# (vivo ou morto), continua so aliado, sem ghosting para o inimigo.
+	for i in range(1, P.size()):
+		if P[i].team == P[0].team:
+			return true
+	return false
 
 
 # quem dá para assistir agora: vivos permitidos, menos você, na ordem da partida.
