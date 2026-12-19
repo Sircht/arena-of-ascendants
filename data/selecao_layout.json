@@ -41,6 +41,7 @@
       "brom",
       "mag",
       "ves",
+      "aion",
       "daiken",
       "atlas"
     ],
@@ -464,11 +465,11 @@
     "grade": {
       "x": 176,
       "y": 112,
-      "colunas": 4,
-      "linhas_visiveis": 2,
-      "largura_carta": 102,
+      "colunas": 5,
+            "linhas_visiveis": 2,
+      "largura_carta": 82,
       "altura_carta": 126,
-      "espaco_x": 8,
+      "espaco_x": 6,
       "espaco_y": 8,
       "passo_rodinha": 1
     },

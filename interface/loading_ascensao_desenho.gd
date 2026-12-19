@@ -13,6 +13,7 @@ var concluidas := 0
 var total := 7
 var erro := ""
 var _exibida := 0.0
+var lutadores = []
 
 
 static func retangulo_cobertura(tela: Vector2, arte: Vector2) -> Rect2:
@@ -92,6 +93,12 @@ func _draw() -> void:
 	var etapas_texto := "%d de %d etapas" % [concluidas, total]
 	draw_string(fonte, Vector2(0.0, barra.end.y + 25.0 * escala), etapas_texto,
 		HORIZONTAL_ALIGNMENT_CENTER, vs.x, int(round(14.0 * escala)), Color(0.78, 0.82, 0.93))
+		for i in lutadores.size():
+			var cx := 36.0 if i % 2 == 0 else vs.x - 336.0
+			var cy := vs.y * 0.30 + float(i / 2) * 54.0
+			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
+			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
+			draw_string(fonte, Vector2(cx + 14.0, cy + 28.0), str(lutadores[i]), HORIZONTAL_ALIGNMENT_LEFT, 272.0, int(round(17.0 * escala)), Color.WHITE)
 	var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
 	if erro != "":
 		dica = erro

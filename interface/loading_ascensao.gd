@@ -12,8 +12,9 @@ var erro := ""
 var _t := 0.0
 var _desenho: Node2D
 var _botao: Button
+var lutadores = ["VOCE", "BOT 1", "BOT 2", "BOT 3", "BOT 4", "BOT 5", "BOT 6", "BOT 7"]
 
-func _ready() -> void:
+func _ready() -> void:	
 	layer = 90
 	var fundo := ColorRect.new()
 	fundo.color = Color(0.025, 0.03, 0.07, 1.0)
@@ -23,6 +24,7 @@ func _ready() -> void:
 	_desenho = Node2D.new()
 	_desenho.set_script(preload("res://interface/loading_ascensao_desenho.gd"))
 	add_child(_desenho)
+	_desenho.set("lutadores), lutadores)
 	_botao = Button.new()
 	_botao.text = "VOLTAR"
 	_botao.custom_minimum_size = Vector2(180, 42)
