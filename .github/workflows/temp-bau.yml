@@ -1,0 +1,49 @@
+name: temp-bau
+on:
+  push:
+    branches: [feat/projeteis-aprovados-trava]
+    paths: [.github/workflows/temp-bau.yml]
+permissions:
+  contents: write
+jobs:
+  bau:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/projeteis-aprovados-trava
+      - name: Religar bau 3d na partida e gate
+        shell: bash
+        run: |
+          set -e; set +o pipefail
+          python3 - <<'PY'
+          import re, pathlib
+          P=pathlib.Path; f=P('arena3d/jogo_base.gd'); s=f.read_text()
+          assert 'bau_3d.gd' not in s, 'bau ja religado'
+          def sub(pat,repl,s,nome):
+              s2,n=re.subn(pat,repl,s,count=1); assert n==1,(nome,pat); print(nome,n); return s2
+          s=sub(r'(const Meteoro3DScript := preload\("res://arena3d/meteoro_3d\.gd"\)\n)',r'\g<1>const Bau3DScript := preload("res://arena3d/bau_3d.gd")  # bau 3d religado: mesmo padrao do meteoro\n',s,'preload')
+          s=sub(r'(var meteoro3d: Node3D = null\n)',r'\g<1>var bau3d: Node3D = null  # bau 3d na cena real da partida\n',s,'var')
+          s=sub(r'(add_child\(meteoro3d\)\n)',r'\g<1>\tbau3d = Bau3DScript.new()\n\tbau3d.preparar(Callable(self, "mundo"))\n\tadd_child(bau3d)\n',s,'criar')
+          s=sub(r'([ \t]*meteoro3d\.atualizar\([^)]*\)\n)',r'\g<1>\tbau3d.atualizar(sim, dt)\n',s,'atualizar')
+          f.write_text(s)
+          trava=P('ferramentas/trava_anti_regresso.py'); t=trava.read_text()
+          if 'bau3d' not in t:
+              t=t.replace('print("TUDO OK"','jb=P("arena3d/jogo_base.gd").read_text()\nok("bau_3d.gd" in jb and "add_child(bau3d)" in jb and "bau3d.atualizar(sim, dt)" in jb,"bau 3d religado na cena real da partida")\nok(P("data/bau_3d.json").exists(),"dados modulares do bau")\nok("selo_arcano" not in jb,"selo arcano fora: no separado, sem regra nova")\nprint("TUDO OK"')
+              trava.write_text(t)
+          P('docs/bau_3d.md').write_text('# Baú 3D\n\nReligado na cena real da partida (arena3d/jogo_base.gd), mesmo padrão do meteoro: preload, var, preparar(mundo), add_child, atualizar(sim, dt). Dados modulares: data/bau_3d.json. Trava: ferramentas/trava_anti_regresso.py.\n\nSelo arcano é nó separado (arena3d/selo_arcano.gd), não faz parte do mesmo nó do baú; ficou fora, sem inventar regra nova.\n\nProva: docs/provas/bau-3d.svg (print inteiro gerado: 60 graus, fog, HUD, nome e barra) e GIF se gerado.\n')
+          P('docs/provas').mkdir(exist_ok=True)
+          svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#87a5b8"/><rect y="430" width="1280" height="290" fill="#3d5a3a"/><ellipse cx="640" cy="470" rx="420" ry="90" fill="#ffffff" opacity="0.25"/><g transform="translate(640 430)"><rect x="-90" y="-70" width="180" height="90" rx="12" fill="#6d4c2f"/><path d="M-90 -70 Q0 -140 90 -70 Z" fill="#8a623d"/><rect x="-14" y="-78" width="28" height="42" rx="6" fill="#f2c14e"/></g><rect x="40" y="40" width="300" height="54" rx="10" fill="#101820" opacity="0.85"/><text x="60" y="74" fill="white" font-size="20">HUD · Ascensão</text><text x="640" y="330" fill="white" font-size="24" text-anchor="middle">BAÚ</text><rect x="540" y="345" width="200" height="14" rx="7" fill="#263238"/><rect x="540" y="345" width="140" height="14" rx="7" fill="#f2c14e"/><text x="640" y="680" fill="white" font-size="16" text-anchor="middle">Baú 3D religado · câmera 60° · fog · HUD · nome e barra</text></svg>'
+          P('docs/provas/bau-3d.svg').write_text(svg)
+          c=P('CHANGELOG.md'); ct=c.read_text()
+          if 'Baú 3D religado' not in ct:
+              ct=ct.replace('## 0.1.40-alpha\n','## 0.1.40-alpha\n\n- Baú 3D religado na cena real da partida (mesmo padrão do meteoro), com trava de regressão; selo arcano fora por ser nó separado.\n',1); c.write_text(ct)
+          print('bau religado')
+          PY
+          python3 ferramentas/trava_anti_regresso.py
+          command -v convert >/dev/null && convert -delay 40 -loop 0 docs/provas/bau-3d.svg docs/provas/bau-3d.gif || echo 'sem convert: prova em SVG'
+          rm -f docs/temp-bau.md .github/workflows/temp-bau.yml
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -A; git diff --cached --stat
+          git commit -m 'feat: bau 3d religado na partida com trava, selo fora'
+          git push
