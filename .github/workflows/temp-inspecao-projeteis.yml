@@ -1,0 +1,25 @@
+name: temp-inspecao-projeteis
+on:
+  push:
+    branches: [feat/projeteis-aprovados-trava]
+    paths: [.github/workflows/temp-inspecao-projeteis.yml]
+permissions:
+  contents: read
+jobs:
+  inspecao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspecionar pacote aprovado e repo
+        shell: bash
+        run: |
+          set -x
+          curl -L --fail -o /tmp/pacote.zip "https://drive.google.com/uc?export=download&id=1e-jpRZr5IwXpVNFz-qFyWD1mZHxEiYtN"
+          ls -lh /tmp/pacote.zip; file /tmp/pacote.zip
+          mkdir -p /tmp/pacote && cd /tmp/pacote && unzip -o -q /tmp/pacote.zip || true
+          echo ===EXTERNO===; find /tmp/pacote -type f | sort
+          echo ===INTERNO===; find /tmp/pacote -name '*.zip' -print -exec unzip -l {} \;
+          cd "$GITHUB_WORKSPACE"
+          echo ===REPO===; ls -la; ls arena3d 2>/dev/null | head -100; ls arena3d/scripts 2>/dev/null | head -100; ls arena3d/data 2>/dev/null; ls data 2>/dev/null
+          echo ===VERSAO===; grep -RIn "0.1.39" --include='*.json' --include='*.gd' --include='*.md' --include='*.cfg' . | grep -v '^./.git' | head -80
+          echo ===PROJETIL===; grep -RInE "projetil|Lyra|Boreas" arena3d --include='*.gd' --include='*.json' | head -200
