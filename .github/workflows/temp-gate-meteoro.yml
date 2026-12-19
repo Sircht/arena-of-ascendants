@@ -1,0 +1,56 @@
+name: Temp Gate Meteoro
+on:
+  push:
+    branches: [fix/meteoro-3d-volta]
+    paths: [.github/workflows/temp-gate-meteoro.yml]
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/meteoro-3d-volta
+          fetch-depth: 0
+      - name: Merge main, conferir ligacao, suite e limpar gate
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          status=0
+          git fetch origin main
+          if ! git merge origin/main --no-edit; then
+            echo "MERGE_MAIN_CONFLITO"
+            git merge --abort || true
+            status=1
+          fi
+          if [ "$status" -eq 0 ]; then
+            python3 -c "import json,pathlib; p=pathlib.Path('data/versao.json'); d=json.loads(p.read_text(encoding='utf-8')); assert d.get('versao')=='0.1.37-alpha', d; d.pop('codename',None); d['codinome']='Meteoro 3D de volta'; p.write_text(json.dumps(d,ensure_ascii=False,indent=2)+chr(10),encoding='utf-8'); print(d)" || status=1
+            head -n 1 CHANGELOG.md | grep -q '## 0.1.37-alpha' || status=1
+            grep -q 'Meteoro3DScript.new()' arena3d/jogo_base.gd || status=1
+            grep -q 'meteoro3d.atualizar(sim' arena3d/jogo_base.gd || status=1
+            grep -q 'meteoro3d.preparar()' arena3d/jogo_base.gd || status=1
+            test -f ferramentas/testes/teste_meteoro_3d.gd || status=1
+            test -f arena3d/meteoro_3d.gd || status=1
+            test -f data/meteoro_3d.json || status=1
+            echo "CONFERENCIA_STATUS=$status"
+          fi
+          if [ "$status" -eq 0 ]; then
+            curl -fsSL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+            unzip -o /tmp/godot.zip -d /tmp/godot-bin >/dev/null
+            GODOT=$(find /tmp/godot-bin -maxdepth 1 -type f -name 'Godot*' | head -n1)
+            chmod +x "$GODOT"
+            timeout 180 "$GODOT" --headless --import --path . || true
+            set -o pipefail
+            timeout 600 "$GODOT" --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/suite.log
+            if [ $? -ne 0 ]; then status=1; fi
+            grep -q "TUDO OK" /tmp/suite.log || status=1
+            echo "GATE_STATUS=$status"
+          fi
+          rm -f .github/workflows/temp-gate-meteoro.yml
+          git add data/versao.json .github/workflows/temp-gate-meteoro.yml
+          git commit -m "chore: codinome 0.1.37 e remover gate temporario do meteoro" || true
+          git push origin HEAD:fix/meteoro-3d-volta
+          exit "$status"
