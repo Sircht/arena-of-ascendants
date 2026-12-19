@@ -249,7 +249,7 @@ func _carregar_ascensao() -> void:
 	sim = load("res://main.gd").new()
 	sim.name = "Sim"   # nome fixo: as chamadas de rede (Ascensão em LAN) acham o mesmo nó nos dois PCs
 	sim.render3d = true
-	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	 sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
@@ -1249,11 +1249,12 @@ func _passos(dt: float) -> void:
 			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
 			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
 			if i == 0 or d_eu < 18.0:
-				sfx.play(superficie, vol, randf_range(0.92, 1.08))
+				SFX.play(superficie, vol, randf_range(0.92, 1.08))
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
 		return
+	_passos(dt)
 	if _partida_do_menu and not _voltando and sim.state in ["hub", "login", "pos"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true
