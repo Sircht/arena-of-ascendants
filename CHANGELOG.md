@@ -1,3 +1,9 @@
+## 0.1.37-alpha
+
+### Correcoes
+
+- Daiken de volta na grade de selecao do VS jogadores (sala em rede): faltava o id na ordem de data/selecao_layout.json. Sem mudanca de balanceamento.
+
 ## 0.1.36-alpha
 
 ### Novidades
