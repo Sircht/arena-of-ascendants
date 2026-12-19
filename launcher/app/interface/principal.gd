@@ -173,6 +173,8 @@ func _montar_tela() -> void:
 	_logo.texture = _carregar_textura(str(Config.valor(cfg, "visual.logo", "")))
 	_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+
+	_logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_logo.size = Vector2(300, 250)
 	_logo.position = Vector2(LARGURA_MENU + (1280 - LARGURA_MENU - 300) * 0.5, 22)
 	_logo.pivot_offset = _logo.size * 0.5
