@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.43-alpha",
+  "versao": "0.1.44-alpha",
   "build": "",
-  "codinome": "Daiken no VS jogadores",
+  "codinome": "Logo Albion v2",
   "destaques": [
-    "Daiken volta a aparecer na grade de selecao do VS jogadores (sala em rede): faltava o id dele na ordem de data/selecao_layout.json, a unica lista que a tela de selecao da sala usa.",
-    "Sem mudanca de balanceamento: nenhum numero do Daiken foi tocado."
+    "Logo Albion vetorizada v2 aprovada substituindo direto os arquivos existentes: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png, mesmos caminhos e nomes, sem redesenho.",
+    "Fonte vetorial guardada em assets/logo/arena-of-ascendants-logo-albion-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca."
   ]
 }
