@@ -1,11 +1,20 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.32-alpha",
+ "versao": "0.1.33-alpha",
  "build": "",
  "codinome": "Dash Preciso Corrigido",
  "destaques": [
-  "Boreas teleporta exatamente para o mouse dentro do alcance e para no limite quando alem.",
-  "Zona de slow do Nocthar acompanha a distancia real do dash curto e termina no destino.",
-  "Vesper sem marcado pousa exatamente no mouse, com a excecao das costas do marcado preservada."
+  "Balanceamento: Ataque andando, móveis, tempo plantado em segundos de 0 para 0.2.",
+  "Balanceamento: Ataque andando, móveis, velocidade enquanto bate em porcentagem de 55 para 30.",
+  "Balanceamento: Ataque andando, pesados, tempo plantado em segundos de 0.18 para 0.2.",
+  "Balanceamento: Ataque andando, ranged e conjuradores, velocidade enquanto bate em porcentagem de 0 para 5.",
+  "Balanceamento: Atlas, Shift Marcha do Colosso, atordoa maximo de 1.25 para 1.",
+  "Balanceamento: Atlas, Shift Marcha do Colosso, duracao de 3 para 2.4.",
+  "Balanceamento: Atlas, Shift Marcha do Colosso, giro final porcentagem de 70 para 80.",
+  "Balanceamento: Atlas, Shift Marcha do Colosso, tempo aceleracao de 1.5 para 2.",
+  "Balanceamento: Atlas, Shift Marcha do Colosso, velocidade maxima de 500 para 400.",
+  "Balanceamento: Daiken, Q Três Badaladas, atordoa final de 0.45 para 0.5.",
+  "Balanceamento: Daiken, Q Três Badaladas, raio final de 112 para 120.",
+  "Balanceamento: e mais 10 numeros ajustados."
  ]
 }

@@ -1,3 +1,29 @@
+## 0.1.33-alpha
+
+### Balanceamento
+
+- Ataque andando, móveis, tempo plantado em segundos: 0 para 0.2 (`ataque_andando.movel_tempo_plantado_s`).
+- Ataque andando, móveis, velocidade enquanto bate em porcentagem: 55 para 30 (`ataque_andando.movel_velocidade_enquanto_bate_pct`).
+- Ataque andando, pesados, tempo plantado em segundos: 0.18 para 0.2 (`ataque_andando.pesado_tempo_plantado_s`).
+- Ataque andando, ranged e conjuradores, velocidade enquanto bate em porcentagem: 0 para 5 (`ataque_andando.ranged_velocidade_enquanto_bate_pct`).
+- Atlas, Shift Marcha do Colosso, atordoa maximo: 1.25 para 1 (`atlas.skills.s.atordoa_maximo`).
+- Atlas, Shift Marcha do Colosso, duracao: 3 para 2.4 (`atlas.skills.s.duracao`).
+- Atlas, Shift Marcha do Colosso, giro final porcentagem: 70 para 80 (`atlas.skills.s.giro_final_porcentagem`).
+- Atlas, Shift Marcha do Colosso, tempo aceleracao: 1.5 para 2 (`atlas.skills.s.tempo_aceleracao`).
+- Atlas, Shift Marcha do Colosso, velocidade maxima: 500 para 400 (`atlas.skills.s.velocidade_maxima`).
+- Daiken, Q Três Badaladas, atordoa final: 0.45 para 0.5 (`daiken.skills.q.atordoa_final`).
+- Daiken, Q Três Badaladas, raio final: 112 para 120 (`daiken.skills.q.raio_final`).
+- Daiken, Q Três Badaladas, recarga entre: 0.32 para 0.2 (`daiken.skills.q.recarga_entre`).
+- Daiken, Shift Passo do Sino, escudo duracao: 1.3 para 3 (`daiken.skills.s.escudo_duracao`).
+- Daiken, Shift Passo do Sino, duracao: 0.4 para 0.6 (`daiken.skills.s.duracao`).
+- Daiken, Shift Passo do Sino, escudo: 140 para 200 (`daiken.skills.s.escudo`).
+- Daiken, Shift Passo do Sino, velocidade: 432 para 400 (`daiken.skills.s.velocidade`).
+- Daiken, Ult R Grande Badalada, atordoa: 0.35 para 0.3 (`daiken.skills.r.atordoa`).
+- Daiken, Ult R Grande Badalada, empurrao: 520 para 100 (`daiken.skills.r.empurrao`).
+- Daiken, Ult R Grande Badalada, parte verdadeira: 0.1 para 0.2 (`daiken.skills.r.parte_verdadeira`).
+- Daiken, Ult R Grande Badalada, recarga: 52 para 40 (`daiken.skills.r.recarga`).
+- Rodada, dano da zona empurrando o conflito em porcentagem da vida máxima por segundo: 4 para 5 (`rodada.zona_dano_fase_empurra_pct_s`).
+
 ## 0.1.32-alpha
 
 ### Correcoes
