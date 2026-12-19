@@ -1,3 +1,9 @@
+## 0.1.37-alpha
+
+### Correções
+
+- Meteoro 3D de volta nas partidas: a cena da partida (jogo_base.gd) volta a criar o nó Meteoro3D e a atualizá-lo a cada quadro; regra, script e dados já estavam na main. Trava de regressão nova na suíte confere a ligação.
+
 ## 0.1.36-alpha
 
 ### Novidades
