@@ -1,3 +1,7 @@
+## 0.1.46-alpha
+
+- Launcher sem sobreposicao no rodape (pasta/seletor na coluna, status e detalhe separados), botao JOGAR em Cinzel 700 espacada e icones SVG limpos na barra lateral com Elminho no topo e ativo dourado. Logo, login, balanceamento e gameplay sem mudanca.
+
 ## 0.1.45-alpha
 
 - Arte de fundo do launcher trocada pela chegada a arena aprovada, com a toga do Atlas no lado da referencia e o simbolo inteiro visivel, substituindo so launcher/app/arte/fundo.jpg no mesmo caminho modular. Logo, login, balanceamento e gameplay sem mudanca.

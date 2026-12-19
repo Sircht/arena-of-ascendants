@@ -479,7 +479,7 @@ func _montar_rodape() -> void:
 	add_child(esq)
 	esq.add_child(Tema.rotulo(T("edicao"), 14, Tema.fonte_forte, Tema.cor("texto_fraco")))
 	_seletor_edicao = OptionButton.new()
-	_seletor_edicao.custom_minimum_size = Vector2(340, 38)
+	_seletor_edicao.custom_minimum_size = Vector2(250, 38)
 	_seletor_edicao.clip_text = true
 	_seletor_edicao.item_selected.connect(_ao_trocar_edicao)
 	esq.add_child(_seletor_edicao)
@@ -496,12 +496,12 @@ func _montar_rodape() -> void:
 	add_child(meio)
 	_status = Tema.rotulo("", 20, Tema.fonte_forte, Tema.cor("texto"))
 	_status.position = Vector2(0, 0)
-	_status.size = Vector2(560, 26)
+	_status.size = Vector2(360, 26)
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	meio.add_child(_status)
 	_detalhe = Tema.rotulo("", 16, Tema.fonte_texto, Tema.cor("texto_fraco"))
-	_detalhe.position = Vector2(0, 0)
-	_detalhe.size = Vector2(560, 26)
+	_detalhe.position = Vector2(376, 0)
+	_detalhe.size = Vector2(184, 26)
 	_detalhe.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	meio.add_child(_detalhe)
 	_barra = Barra.new()

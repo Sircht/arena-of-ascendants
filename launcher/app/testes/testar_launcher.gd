@@ -109,6 +109,8 @@ func testar_changelog() -> void:
 
 
 func testar_icones() -> void:
+	for nome_svg in Icones.SVG:
+		checar(Icones.textura_svg(nome_svg, Color.WHITE) != null, "SVG não rasteriza: " + nome_svg)
 	for nome in Icones.ICONES:
 		var linhas: Array = Icones.ICONES[nome]
 		checar(linhas.size() == 16, "ícone %s sem 16 linhas" % nome)

@@ -29,6 +29,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Fonte Cinzel 700 do JOGAR (OFL, livre)
+        run: curl -fsSL -o launcher/app/arte/fontes/Cinzel-Bold.ttf https://raw.githubusercontent.com/googlefonts/Cinzel/master/fonts/ttf/Cinzel-Bold.ttf
+
       - name: Cache do Godot e dos templates
         id: cache
         uses: actions/cache@v4
@@ -89,6 +92,21 @@ jobs:
       # WINDOWS_CERT_PFX (o certificado .pfx em base64) e WINDOWS_CERT_PASSWORD
       # em Settings > Secrets and variables > Actions. Sem eles o passo só avisa e
       # o .exe sai sem assinatura, como antes. Passo a passo: instalador/LEIA-ME.md.
+      - name: Prova visual do launcher (print inteiro + GIF abrindo)
+        run: |
+          for t in 0.5 1.5 3; do xvfb-run -a /tmp/godot --path launcher/app --rendering-driver opengl3 -- --captura=/tmp/launcher-$t.png --captura_em=$t; done
+          cp /tmp/launcher-3.png /tmp/launcher.png
+          python3 -c "from PIL import Image; frames=[Image.open('/tmp/launcher-%s.png' % t) for t in ('0.5','1.5','3')]; frames[0].save('/tmp/launcher-abrindo.gif', save_all=True, append_images=frames[1:], duration=700, loop=0)"
+          test -s /tmp/launcher.png && test -s /tmp/launcher-abrindo.gif
+
+      - name: Guardar prova visual do launcher
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-launcher
+          path: |
+            /tmp/launcher.png
+            /tmp/launcher-abrindo.gif
+
       - name: Assinar os .exe (se houver certificado)
         env:
           CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}

@@ -90,13 +90,14 @@ func _draw() -> void:
 	dentro.append(dentro[0])
 	draw_polyline(dentro, Color(base.darkened(0.4), 0.35), 1.0, true)
 
-	var f := Tema.fonte_titulo
+	var f := Tema.fonte_jogar if texto == "JOGAR" else Tema.fonte_titulo
 	var tam := 34 if texto.length() <= 9 else 28
-	var largura := f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
+	var rotulo := "J O G A R" if texto == "JOGAR" else texto
+	var largura := f.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x
 	var pos := Vector2((size.x - largura) * 0.5, r.position.y + (size.y + f.get_ascent(tam) - f.get_descent(tam)) * 0.5)
 	if variante == "ouro" and not disabled:
-		draw_string(f, pos + Vector2(0, 1), texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1, 1, 1, 0.35))
-	draw_string(f, pos, texto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor_texto)
+		draw_string(f, pos + Vector2(0, 1), rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, Color(1, 1, 1, 0.35))
+	draw_string(f, pos, rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, cor_texto)
 	if has_focus():
 		var foco := Estilo.pontos(r.grow(4), c + 4)
 		foco.append(foco[0])

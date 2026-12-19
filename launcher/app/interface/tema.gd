@@ -6,7 +6,8 @@ const Config := preload("res://nucleo/configuracao.gd")
 const Estilo := preload("res://interface/estilo_chanfrado.gd")
 
 static var cores := {}
-static var fonte_titulo: Font      # Oswald: botões e títulos
+static var fonte_titulo: Font
+static var fonte_jogar: Font  # Cinzel 700 (OFL, livre): só o botão JOGAR      # Oswald: botões e títulos
 static var fonte_forte: Font       # Barlow Condensed Bold
 static var fonte_texto: Font       # Barlow Condensed Medium
 
@@ -15,6 +16,7 @@ static func preparar(cfg: Dictionary) -> Theme:
 	for nome in ["abismo", "painel", "ouro", "ouro_escuro", "celeste", "arcano", "texto", "texto_fraco", "erro", "ok"]:
 		cores[nome] = Config.cor(cfg, nome, Color.WHITE)
 	fonte_titulo = load("res://arte/fontes/Oswald.ttf")
+	fonte_jogar = load("res://arte/fontes/Cinzel-Bold.ttf") if ResourceLoader.exists("res://arte/fontes/Cinzel-Bold.ttf") else fonte_titulo
 	fonte_forte = load("res://arte/fontes/BarlowCondensed-Bold.ttf")
 	fonte_texto = load("res://arte/fontes/BarlowCondensed-Medium.ttf")
 
