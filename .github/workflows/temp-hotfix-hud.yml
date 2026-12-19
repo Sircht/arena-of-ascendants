@@ -1,0 +1,57 @@
+name: temp-hotfix-hud
+on:
+  push:
+    branches: [fix/hud-mapa-svg]
+    paths: [.github/workflows/temp-hotfix-hud.yml]
+permissions:
+  contents: write
+jobs:
+  hotfix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/hud-mapa-svg
+      - name: Ligar mapa svg bump e gate estrito
+        shell: bash
+        run: |
+          set -e; set +o pipefail
+          python3 - <<'PY'
+          import pathlib
+          P=pathlib.Path; f=P('interface/ui.gd'); s=f.read_text()
+          if 'ends_with(".svg")' not in s:
+              s=s.replace('func tex_svg(caminho: String) -> Texture2D:\n','func tex_svg(caminho: String) -> Texture2D:\n\tif not caminho.ends_with(".svg"):\n\t\treturn null\n',1)
+          if 'arte_ponteiro_svg' not in s:
+              old='func heroi_icones(cls: String) -> Dictionary:\n\treturn icones_cfg().get("herois", {}).get(cls, {})'
+              new='func heroi_icones(cls: String) -> Dictionary:\n\tvar d: Dictionary = icones_cfg().get("herois", {}).get(cls, {}).duplicate()\n\tif cls == "aion" and not d.has("arte_ponteiro_svg"):\n\t\tvar sim: Dictionary = {} \n\t\tif FileAccess.file_exists("res://data/simbolos.json"):\n\t\t\tsim = JSON.parse_string(FileAccess.get_file_as_string("res://data/simbolos.json"))\n\t\td["arte_ponteiro_svg"] = sim.get("aion_ponteiro", "")\n\treturn d'
+              assert old in s; s=s.replace(old,new,1)
+          f.write_text(s)
+          v=P('data/versao.json'); v.write_text(v.read_text().replace('0.1.41','0.1.42'))
+          c=P('CHANGELOG.md'); ct=c.read_text()
+          if '0.1.42-alpha' not in ct: c.write_text('## 0.1.42-alpha\n\n- Hotfix: HUD consome mapa SVG modular (arte_ponteiro_svg) com guarda .svg; release volta a ficar verde.\n\n'+ct)
+          trava=P('ferramentas/trava_anti_regresso.py'); trava.write_text(trava.read_text().replace('0.1.41','0.1.42'))
+          print('hotfix escrito')
+          PY
+          python3 ferramentas/trava_anti_regresso.py
+          mkdir -p ~/godot && cd ~/godot
+          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v4.7.1-stable_linux.x86_64 godot && chmod +x godot
+          cd "$GITHUB_WORKSPACE"
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/testes.txt
+          grep -E '^TUDO OK' /tmp/testes.txt
+          ! grep -E '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt
+          echo GATE-ESTRITO-TUDO-OK
+          python3 - <<'PY'
+          import subprocess
+          for line in subprocess.check_output(['git','status','--porcelain'],text=True).splitlines():
+              f=line[3:].strip()
+              if (f.endswith('.uid') or f.endswith('.import')) and not f.startswith('assets/ui/icones_skill/'):
+                  subprocess.call(['git','checkout','--',f]); subprocess.call(['rm','-f',f])
+          print('imports limpos')
+          PY
+          rm -f .github/workflows/temp-hotfix-hud.yml
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -A; git diff --cached --stat
+          git commit -m 'fix: HUD consome mapa svg, 0.1.42-alpha gate estrito'
+          git push
