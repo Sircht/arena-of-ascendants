@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.47-alpha",
+  "versao": "0.1.48-alpha",
   "build": "",
-  "codinome": "Logo branca, Elminho branco na barra e JOGAR em Cinzel",
+  "codinome": "Logo branca, simbolos limpos e Elminho colorido na barra",
   "destaques": [
     "Rodape do launcher sem sobreposicao: pasta e seletor de edicao dentro da coluna, status e detalhe em faixas separadas. Botao JOGAR em Cinzel 700 espacada e icones SVG limpos na barra lateral, Elminho no topo e ativo dourado.",
-    "Logo so texto bold branca e Elminho cabeca branca v2 so no topo da barra lateral. Login, balanceamento e gameplay sem mudanca."
+    "Logo so texto bold branca, simbolos laterais limpos e Elminho colorido oficial de volta no topo da barra. Login, balanceamento e gameplay sem mudanca."
   ]
 }

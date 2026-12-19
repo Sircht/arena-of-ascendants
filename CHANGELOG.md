@@ -1,3 +1,7 @@
+## 0.1.48-alpha
+
+- Elminho colorido oficial de volta no topo da barra lateral (o branco v2 em PNG distorceu no recorte). Simbolos laterais limpos, logo branca e JOGAR corrigido mantidos. Login, balanceamento e gameplay sem mudanca.
+
 ## 0.1.47-alpha
 
 - Logo so texto bold branca (PNG e SVG substituindo os existentes), Elminho cabeca branca v2 so no topo da barra lateral, icones laterais como forma vetorial limpa e JOGAR combinando com logo/cards sem espacamento exagerado. Rodape sem sobreposicao. Login, balanceamento e gameplay sem mudanca.

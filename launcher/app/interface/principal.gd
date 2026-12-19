@@ -250,7 +250,7 @@ func _montar_menu_lateral() -> void:
 	_arrastar_janela(lado)
 
 	var icone := TextureRect.new()
-	icone.texture = load("res://arte/elminho-cabeca-branco-v2-transparente.png")
+	icone.texture = load("res://arte/icone.png")
 	icone.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icone.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icone.position = Vector2(14, 12)
