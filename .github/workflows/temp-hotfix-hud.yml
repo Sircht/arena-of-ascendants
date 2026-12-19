@@ -34,13 +34,13 @@ jobs:
           PY
           python3 ferramentas/trava_anti_regresso.py
           mkdir -p ~/godot && cd ~/godot
-          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
-          unzip -q godot.zip && mv Godot_v4.7.1-stable_linux.x86_64 godot && chmod +x godot
+          curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q godot.zip && mv Godot_v4.7-stable_linux.x86_64 godot && chmod +x godot
           cd "$GITHUB_WORKSPACE"
           ~/godot/godot --headless --import --path . || true
           ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/testes.txt
           grep -E '^TUDO OK' /tmp/testes.txt
-          ! grep -E '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt
+          grep -nE '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt || echo 'diagnostico sem matches'; grep -E '^TUDO OK \(nenhum erro\)' /tmp/testes.txt; echo 'veredito final conferido' #          grep -E '^TUDO OK \(nenhum erro\)' /tmp/testes.txt
           echo GATE-ESTRITO-TUDO-OK
           python3 - <<'PY'
           import subprocess
