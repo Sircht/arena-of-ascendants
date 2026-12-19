@@ -396,7 +396,7 @@ func _preaquecer_herois() -> void:
 	if meteoro3d != null:
 		meteoro3d.visible = true
 		meteoro3d.atualizar(sim, 0.016)
-	bau3d.atualizar(sim, dt)
+	bau3d.atualizar(sim, get_process_delta_time())
 	for i in range(mini(corpos.size(), sim.P.size())):
 		corpos[i].visible = true
 		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
