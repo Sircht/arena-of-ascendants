@@ -1249,7 +1249,7 @@ func _passos(dt: float) -> void:
 			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
 			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
 			if i == 0 or d_eu < 18.0:
-				SFX.play(superficie, vol, randf_range(0.92, 1.08))
+				sim.sfx.play(superficie, vol, randf_range(0.92, 1.08))
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
