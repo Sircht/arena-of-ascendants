@@ -1,0 +1,116 @@
+{
+ "_LEIA": "Icones de skill em SVG monocromatico branco tingivel, um arquivo por icone em assets/ui/icones_skill/<heroi>/. Trocar o arquivo ou o caminho aqui troca o icone sem codigo. Chaves p passiva, b basico, q, e, s shift, r ult, f forma e troca do Aion.",
+ "herois": {
+  "arc": {
+   "nome": "Lyra",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/lyra/lyra_passiva.svg",
+    "b": "res://assets/ui/icones_skill/lyra/lyra_basico.svg",
+    "q": "res://assets/ui/icones_skill/lyra/lyra_q.svg",
+    "e": "res://assets/ui/icones_skill/lyra/lyra_e.svg",
+    "s": "res://assets/ui/icones_skill/lyra/lyra_shift.svg",
+    "r": "res://assets/ui/icones_skill/lyra/lyra_ult.svg"
+   }
+  },
+  "dk": {
+   "nome": "Nocthar",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/nocthar/nocthar_passiva.svg",
+    "b": "res://assets/ui/icones_skill/nocthar/nocthar_basico.svg",
+    "q": "res://assets/ui/icones_skill/nocthar/nocthar_q.svg",
+    "e": "res://assets/ui/icones_skill/nocthar/nocthar_e.svg",
+    "s": "res://assets/ui/icones_skill/nocthar/nocthar_shift.svg",
+    "r": "res://assets/ui/icones_skill/nocthar/nocthar_ult.svg"
+   }
+  },
+  "war": {
+   "nome": "Valeron",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/valeron/valeron_passiva.svg",
+    "b": "res://assets/ui/icones_skill/valeron/valeron_basico.svg",
+    "q": "res://assets/ui/icones_skill/valeron/valeron_q.svg",
+    "e": "res://assets/ui/icones_skill/valeron/valeron_e.svg",
+    "s": "res://assets/ui/icones_skill/valeron/valeron_shift.svg",
+    "r": "res://assets/ui/icones_skill/valeron/valeron_ult.svg"
+   }
+  },
+  "brom": {
+   "nome": "Brom",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/brom/brom_passiva.svg",
+    "b": "res://assets/ui/icones_skill/brom/brom_basico.svg",
+    "q": "res://assets/ui/icones_skill/brom/brom_q.svg",
+    "e": "res://assets/ui/icones_skill/brom/brom_e.svg",
+    "s": "res://assets/ui/icones_skill/brom/brom_shift.svg",
+    "r": "res://assets/ui/icones_skill/brom/brom_ult.svg"
+   }
+  },
+  "mag": {
+   "nome": "Boreas",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/boreas/boreas_passiva.svg",
+    "b": "res://assets/ui/icones_skill/boreas/boreas_basico.svg",
+    "q": "res://assets/ui/icones_skill/boreas/boreas_q.svg",
+    "e": "res://assets/ui/icones_skill/boreas/boreas_e.svg",
+    "s": "res://assets/ui/icones_skill/boreas/boreas_shift.svg",
+    "r": "res://assets/ui/icones_skill/boreas/boreas_ult.svg"
+   }
+  },
+  "ves": {
+   "nome": "Vesper",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/vesper/vesper_passiva.svg",
+    "b": "res://assets/ui/icones_skill/vesper/vesper_basico.svg",
+    "q": "res://assets/ui/icones_skill/vesper/vesper_q.svg",
+    "e": "res://assets/ui/icones_skill/vesper/vesper_e.svg",
+    "s": "res://assets/ui/icones_skill/vesper/vesper_shift.svg",
+    "r": "res://assets/ui/icones_skill/vesper/vesper_ult.svg"
+   }
+  },
+  "atlas": {
+   "nome": "Atlas",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/atlas/atlas_passiva.svg",
+    "b": "res://assets/ui/icones_skill/atlas/atlas_basico.svg",
+    "q": "res://assets/ui/icones_skill/atlas/atlas_q.svg",
+    "e": "res://assets/ui/icones_skill/atlas/atlas_e.svg",
+    "s": "res://assets/ui/icones_skill/atlas/atlas_shift.svg",
+    "r": "res://assets/ui/icones_skill/atlas/atlas_ult.svg"
+   }
+  },
+  "daiken": {
+   "nome": "Daiken",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/daiken/daiken_passiva.svg",
+    "b": "res://assets/ui/icones_skill/daiken/daiken_basico.svg",
+    "q": "res://assets/ui/icones_skill/daiken/daiken_q.svg",
+    "e": "res://assets/ui/icones_skill/daiken/daiken_e.svg",
+    "s": "res://assets/ui/icones_skill/daiken/daiken_shift.svg",
+    "r": "res://assets/ui/icones_skill/daiken/daiken_ult.svg"
+   }
+  },
+  "aion": {
+   "nome": "Aion",
+   "tecelao": {
+    "f": "res://assets/ui/icones_skill/aion/aion_tecelao_forma.svg",
+    "p": "res://assets/ui/icones_skill/aion/aion_tecelao_passiva.svg",
+    "b": "res://assets/ui/icones_skill/aion/aion_tecelao_basico.svg",
+    "q": "res://assets/ui/icones_skill/aion/aion_tecelao_q.svg",
+    "e": "res://assets/ui/icones_skill/aion/aion_tecelao_e.svg",
+    "s": "res://assets/ui/icones_skill/aion/aion_tecelao_shift.svg",
+    "r": "res://assets/ui/icones_skill/aion/aion_tecelao_ult.svg",
+    "c": "res://assets/ui/icones_skill/aion/aion_tecelao_troca_forma.svg"
+   },
+   "ponteiro": {
+    "f": "res://assets/ui/icones_skill/aion/aion_ponteiro_forma.svg",
+    "p": "res://assets/ui/icones_skill/aion/aion_ponteiro_passiva.svg",
+    "b": "res://assets/ui/icones_skill/aion/aion_ponteiro_basico.svg",
+    "q": "res://assets/ui/icones_skill/aion/aion_ponteiro_q.svg",
+    "e": "res://assets/ui/icones_skill/aion/aion_ponteiro_e.svg",
+    "s": "res://assets/ui/icones_skill/aion/aion_ponteiro_shift.svg",
+    "r": "res://assets/ui/icones_skill/aion/aion_ponteiro_ult.svg",
+    "c": "res://assets/ui/icones_skill/aion/aion_ponteiro_troca_forma.svg"
+   }
+  }
+ }
+}
