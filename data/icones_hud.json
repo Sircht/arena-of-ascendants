@@ -36,8 +36,17 @@
         },
         "ponteiro": {
           "simbolo": "espada_ponteiro",
-          "arte": ""
+          "arte": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/forma_ponteiro.svg"
         }
+      },
+      "arte_ponteiro_svg": {
+        "b": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/basico_ponteiro.svg",
+        "q": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/q_corte_do_segundo.svg",
+        "e": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/e_arremesso_teleporte.svg",
+        "s": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/shift_passo_anterior.svg",
+        "r": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/r_fim_das_eras.svg",
+        "p": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/passiva_ultima_hora.svg",
+        "f": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/c_trocar_de_forma.svg"
       }
     },
     "arc": {
@@ -114,16 +123,16 @@
     }
   },
   "pop_escala": 0.24,
-    "atlas": {
-     "cor_predominante": "#9AA0A8",
-     "cor_simbolo": "#FFF6E6",
-     "nome": "Atlas",
-     "simbolos": {
+  "atlas": {
+    "cor_predominante": "#9AA0A8",
+    "cor_simbolo": "#FFF6E6",
+    "nome": "Atlas",
+    "simbolos": {
       "b": "soco_firmamento",
       "q": "orbita_celeste",
       "e": "pilares",
       "r": "queda_firmamento",
       "s": "marcha_colosso"
-     }
     }
+  }
 }

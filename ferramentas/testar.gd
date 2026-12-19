@@ -147,7 +147,9 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_configuracoes.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_observador_adm.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_dojo2.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_decal_range.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_simbolos_svg.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")
@@ -194,7 +196,7 @@ func check_balance() -> void:
 		return
 	var data: Dictionary = js.data
 	for c in data:
-		if c in ["geral", "zona", "pocao", "buffs", "bots"] or c.begins_with("_"):
+		if c in ["geral", "zona", "pocao", "buffs", "bots", "ataque_andando", "rodada"] or c.begins_with("_"):
 			continue
 		var h: Dictionary = data[c]
 		for k in ["vida", "velocidade", "skills"]:

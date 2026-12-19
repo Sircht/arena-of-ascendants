@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.32-alpha",
+ "versao": "0.1.36-alpha",
  "build": "",
- "codinome": "Dash Preciso Corrigido",
+ "codinome": "Símbolos SVG no HUD e no Tooltip",
  "destaques": [
-  "Boreas teleporta exatamente para o mouse dentro do alcance e para no limite quando alem.",
-  "Zona de slow do Nocthar acompanha a distancia real do dash curto e termina no destino.",
-  "Vesper sem marcado pousa exatamente no mouse, com a excecao das costas do marcado preservada."
+  "Símbolos SVG de uma cor só no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade tingidos pela cor do significado.",
+  "Ponteiro do Aion com ícones SVG próprios de espada ponteiro em todas as teclas, trocando o conjunto inteiro com a forma e sem nome da forma na partida.",
+  "Folha de símbolos registrada em data/simbolos.json, modular trocando arquivo, sem elemento novo de interface."
  ]
 }

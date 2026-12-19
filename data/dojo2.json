@@ -1,0 +1,44 @@
+{
+ "_LEIA": "Dojo 2 local de desenvolvimento: so conta ADM dentro do Dojo. Prototipo aqui nao entra na selecao oficial, sala personalizada nem Ascensao. Troque textos e lista sem mexer no codigo.",
+ "titulo": "DOJO 2 DEV",
+ "exige_adm": true,
+ "somente_modo": "treino",
+ "prototipos": [
+  {
+   "id": "aurelia",
+   "nome": "Aurelia, a Ganancia Coroada",
+   "estado": "prototipo de conceito, ainda sem heroi jogavel oficial"
+  },
+  {
+   "id": "dash_preciso",
+   "nome": "Dash preciso",
+   "estado": "em teste, parar exatamente no mouse dentro do alcance"
+  },
+  {
+   "id": "buffs_projeteis",
+   "nome": "Buffs 3D e projeteis",
+   "estado": "em teste, conferir leitura a 60 graus"
+  }
+ ],
+ "controles": {
+  "inimigo_padrao": "parado",
+  "modos_inimigo": [
+   "parado",
+   "andando",
+   "atacando"
+  ],
+  "tier_padrao": "normal",
+  "tiers": [
+   "facil",
+   "normal",
+   "dificil"
+  ],
+  "velocidade_inimigo_pct": 50,
+  "ult_cheia_padrao": false
+ },
+ "test_server": {
+  "estado": "proposta futura",
+  "decisao": "nao agora",
+  "motivo": "servidor separado exige custo, conta externa, segredo e outra release para manter. Dojo 2 local dev testa sem vazar e sem quebrar a release oficial."
+ }
+}

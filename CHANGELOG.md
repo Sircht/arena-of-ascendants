@@ -1,3 +1,43 @@
+## 0.1.36-alpha
+
+### Novidades
+
+- Símbolos SVG de uma cor só ligados no HUD, no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade, branco tingido pela cor do significado e modular em data/simbolos.json.
+- Ponteiro do Aion com ícones SVG próprios de espada ponteiro no básico, Q, E, Shift, ult, passiva e troca de forma, conjunto inteiro trocando com a forma em vez de só mudar a cor do Tecelão.
+
+## 0.1.35-alpha
+
+### Novidades
+
+- Launcher com splash art do Atlas como fundo, trocando só o arquivo modular de fundo e preservando barra lateral, logo, cards de notícias, rodapé, atualização e botão JOGAR.
+- Card de notícia Atlas, Dojo e Helmy com arte nova na linguagem da splash, rosto e esfera inteiros e Helmy legível, sem mudar título, texto nem ordem dos cards.
+
+## 0.1.34-alpha
+
+### Novidades
+
+- Dojo 2 local dev: so conta ADM dentro do Dojo, com Aurelia prototipo, dash preciso e buffs e projeteis em teste listados em data/dojo2.json, sem entrar na selecao oficial, sala personalizada ou Ascensao. Test server fica como proposta futura, sem custo e sem segredo agora.
+- Dojo com mais controle na aba do ESC: inimigo parado, andando ou atacando, tier do bot, velocidade em slider, vida infinita, ult cheia, sem recarga, spawn de buff, reset de posicao e reset de skills. H, zoom e fantasma ADM preservados, sem fog so no Dojo e sem menu no canto.
+
+## 0.1.33-alpha
+
+### Balanceamento
+
+- Ataque andando, móveis, tempo plantado em segundos: 0 para 0.2 (`ataque_andando.movel_tempo_plantado_s`).
+- Ataque andando, móveis, velocidade enquanto bate em porcentagem: 55 para 30 (`ataque_andando.movel_velocidade_enquanto_bate_pct`).
+- Ataque andando, pesados, tempo plantado em segundos: 0.18 para 0.2 (`ataque_andando.pesado_tempo_plantado_s`).
+- Ataque andando, ranged e conjuradores, velocidade enquanto bate em porcentagem: 0 para 5 (`ataque_andando.ranged_velocidade_enquanto_bate_pct`).
+- Atlas, Shift Marcha do Colosso, atordoa maximo: 1.25 para 1 (`atlas.skills.s.atordoa_maximo`).
+- Atlas, Shift Marcha do Colosso, duracao: 3 para 2.4 (`atlas.skills.s.duracao`).
+- Atlas, Shift Marcha do Colosso, giro final porcentagem: 70 para 80 (`atlas.skills.s.giro_final_porcentagem`).
+- Atlas, Shift Marcha do Colosso, tempo aceleracao: 1.5 para 2 (`atlas.skills.s.tempo_aceleracao`).
+- Atlas, Shift Marcha do Colosso, velocidade maxima: 500 para 400 (`atlas.skills.s.velocidade_maxima`).
+- Rodada, dano da zona empurrando o conflito em porcentagem da vida máxima por segundo: 4 para 5 (`rodada.zona_dano_fase_empurra_pct_s`).
+
+### Correcoes
+
+- Bots: nome da lista trocado por Nara, nome de Pedraluz.
+
 ## 0.1.32-alpha
 
 ### Correcoes

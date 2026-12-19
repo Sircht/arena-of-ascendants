@@ -1,0 +1,75 @@
+name: Supabase smoke (cadastro descartavel)
+# Cria UMA conta descartavel de teste no projeto (sem segredo: usa a chave
+# publishable ja versionada em data/supabase.json) e prova o fluxo do cliente:
+# nome_disponivel -> signup -> login -> perfil -> espelhos -> ranking/telemetria.
+# Apague o usuario de teste no painel Auth depois de rodar.
+on:
+  workflow_dispatch:
+  push:
+    branches: [fix/supabase-cadastro]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fluxo de cadastro como o cliente
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, secrets, urllib.request, urllib.error
+          cfg = json.load(open('data/supabase.json'))
+          assert cfg.get('ligado') is True, 'cliente desligado no config'
+          base, key = cfg['url'].rstrip('/'), cfg['chave_publica']
+          run = os.environ['RUN_ID']
+          nome = 'Smoke' + run[-6:]
+          email = f'arena-smoke-{run}@example.org'
+          senha = secrets.token_urlsafe(18)
+          print(f'::add-mask::{senha}')
+          def call(method, path, body=None, token=None, prefer=None):
+              h = {'apikey': key, 'Content-Type': 'application/json'}
+              if token: h['Authorization'] = 'Bearer ' + token
+              if prefer: h['Prefer'] = prefer
+              req = urllib.request.Request(base + path, method=method, headers=h,
+                  data=json.dumps(body).encode() if body is not None else None)
+              try:
+                  with urllib.request.urlopen(req, timeout=20) as r:
+                      raw = r.read().decode(); return r.status, json.loads(raw) if raw else None
+              except urllib.error.HTTPError as e:
+                  raw = e.read().decode()
+                  try: return e.code, json.loads(raw)
+                  except Exception: return e.code, raw[:200]
+          def ok(label, cond, status, extra=''):
+              print(f'{label}: HTTP {status} {extra}')
+              assert cond, f'FALHOU {label}'
+          s, b = call('POST', '/rest/v1/rpc/nome_disponivel', {'p_nome': nome})
+          ok('nome_disponivel', s == 200 and b is True, s)
+          s, b = call('POST', '/auth/v1/signup', {'email': email, 'password': senha, 'data': {'nome': nome}})
+          ok('signup_com_sessao', s in (200, 201) and bool(b.get('access_token')), s)
+          uid = b['user']['id']
+          s, b = call('POST', '/auth/v1/token?grant_type=password', {'email': email, 'password': senha})
+          ok('login', s == 200 and bool(b.get('access_token')), s)
+          tok = b['access_token']; print(f'::add-mask::{tok}')
+          s, b = call('POST', '/rest/v1/perfis', {'id': uid, 'nome': nome, 'titulo': '', 'progresso': {}, 'versao': 1}, tok, 'return=representation')
+          ok('criar_perfil', s == 201 and b and b[0]['nome'] == nome, s)
+          for tabela, corpo in [
+              ('progresso', {'id': uid, 'dados': {}, 'versao': 1}),
+              ('inventario', {'id': uid, 'itens': [], 'equipado': {}, 'ouro': 0}),
+              ('ranking', {'id': uid, 'nome': nome, 'xp': 0, 'vitorias': 0, 'partidas': 0, 'abates': 0})]:
+              s, b = call('POST', f'/rest/v1/{tabela}?on_conflict=id', corpo, tok, 'resolution=merge-duplicates,return=representation')
+              ok(f'espelho_{tabela}', s in (200, 201), s)
+          s, b = call('GET', f'/rest/v1/perfis?id=eq.{uid}&select=nome', token=tok)
+          ok('ler_proprio_perfil', s == 200 and b and b[0]['nome'] == nome, s)
+          s, b = call('POST', '/rest/v1/rpc/buscar_jogador', {'p_nome': nome}, tok)
+          ok('buscar_jogador', s == 200 and b and b[0]['nome'] == nome, s)
+          s, b = call('GET', '/rest/v1/ranking_publico?select=nome,xp&limit=5')
+          ok('ranking_publico_anon', s == 200, s)
+          s, b = call('GET', '/rest/v1/perfis?select=nome')
+          ok('perfis_fechado_para_anon', s in (401, 403) or b == [], s)
+          s, b = call('POST', '/rest/v1/telemetria_eventos', {'versao': 'smoke', 'evento': 'smoke_cadastro'}, prefer='return=minimal')
+          ok('telemetria_insert_anon', s == 201, s)
+          print(f'SMOKE_OK nome={nome} email={email}')
+          PY

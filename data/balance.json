@@ -1072,18 +1072,18 @@
     "recarga": 13.0,
     "controle_mouse": true,
     "velocidade_inicial": 250.0,
-    "velocidade_maxima": 500.0,
-    "duracao": 3.0,
-    "tempo_aceleracao": 1.5,
+    "velocidade_maxima": 400,
+    "duracao": 2.4,
+    "tempo_aceleracao": 2,
     "giro_inicial_graus": 150.0,
     "giro_final_graus": 100.0,
-    "giro_final_porcentagem": 70.0,
+    "giro_final_porcentagem": 80,
     "dano": 100.0,
     "dano_maximo": 190.0,
     "raio": 46.0,
     "raio_impacto": 118.0,
     "atordoa": 0.45,
-    "atordoa_maximo": 1.25,
+    "atordoa_maximo": 1,
     "empurrao": 700.0,
     "reboque_distancia_frente": 52.0,
     "reboque_distancia_maxima": 1000.0,
@@ -1199,5 +1199,14 @@
     "escudo_duracao": 1.3
    }
   }
+ },
+ "ataque_andando": {
+  "movel_tempo_plantado_s": 0.2,
+  "movel_velocidade_enquanto_bate_pct": 30,
+  "pesado_tempo_plantado_s": 0.2,
+  "ranged_velocidade_enquanto_bate_pct": 5
+ },
+ "rodada": {
+  "zona_dano_fase_empurra_pct_s": 5
  }
 }

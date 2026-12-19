@@ -61,6 +61,7 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
+const DOJO2 := preload("res://nucleo/dojo2.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
@@ -77,7 +78,7 @@ const SK := HEROIS.SKILLS
 const SPR_H := 80.0
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
 var ORDER: Array = HEROIS.LISTA.duplicate()
-const BOT_NAMES := ["Ravena", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
+const BOT_NAMES := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
 
 var CLS: Dictionary = HEROIS.DADOS.duplicate(true)   # o load do balance.json troca pelos números de lá
 var FR: Dictionary = HEROIS.QUADROS.duplicate(true)   # quadros de cada estado (veja herois/herois.gd)
@@ -421,6 +422,11 @@ var _adm_obs_cfg := {}
 var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := true
+var dojo2_ativo := false       # Dojo 2 dev, invisivel para jogador comum
+var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
+var dojo_tier := "normal"      # facil, normal ou dificil
+var dojo_ult_cheia := false
+var dojo_buff_i := 0
 var _dojo_cfg := {}
 var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
 var title_scroll := 0
@@ -873,6 +879,8 @@ func start_training() -> void:
 	combo_n = 0
 	combo_left = 0.0
 	tr_nocd = true
+	if not DOJO2.pode_acessar(is_adm, mode):
+		dojo2_ativo = false
 	state = "play"
 	dojo_reset_skills()
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
@@ -912,12 +920,23 @@ func dummy_ai(m: Fighter) -> void:
 	m.fire = false
 	m.ax = P[0].x
 	m.ay = P[0].y
-	if tr_walk:
+	var vel := 0.5 + clampf(float(settings.get("dojo_velocidade", 0.5)), 0.0, 1.0)
+	vel *= {"facil": 0.7, "normal": 1.0, "dificil": 1.3}.get(dojo_tier, 1.0)
+	if dojo_inimigo_modo == "atacando":
+		var d := Vector2(P[0].x - m.x, P[0].y - m.y)
+		if d.length() > 150.0:
+			m.mx = clampf(d.x / 60.0, -1.0, 1.0) * vel
+			m.my = clampf(d.y / 60.0, -1.0, 1.0) * vel
+		else:
+			m.mx = 0.0
+			m.my = 0.0
+			m.fire = true
+	elif tr_walk or dojo_inimigo_modo == "andando":
 		var t := gtime * 0.8 + m.dhome.x * 0.01
 		var want := m.dhome + Vector2(sin(t) * 120.0, cos(t * 0.7) * 50.0)
 		var d := want - Vector2(m.x, m.y)
-		m.mx = clampf(d.x / 40.0, -1.0, 1.0)
-		m.my = clampf(d.y / 40.0, -1.0, 1.0)
+		m.mx = clampf(d.x / 40.0, -1.0, 1.0) * vel
+		m.my = clampf(d.y / 40.0, -1.0, 1.0) * vel
 	else:
 		m.mx = 0.0
 		m.my = 0.0
@@ -946,6 +965,9 @@ func training_step() -> void:
 	if tr_god or P[0].hp <= 0.0:
 		P[0].hp = P[0].maxhp
 		P[0].ghost_hp = P[0].hp
+	if dojo_ult_cheia:
+		P[0].ult = 100.0
+		P[0].ult_ready = true
 
 
 func swap_hero(c: String) -> void:
@@ -1067,6 +1089,38 @@ func dojo_acao(id: String) -> void:
 		"vida": dojo_acao_tecla(KEY_N)
 		"cd": dojo_acao_tecla(KEY_C)
 		"reset": dojo_acao_tecla(KEY_0)
+		"inimigo":
+			var modos: Array = DOJO2.cfg().get("controles", {}).get("modos_inimigo", ["parado", "andando", "atacando"])
+			dojo_inimigo_modo = DOJO2.proximo(modos, dojo_inimigo_modo)
+			tr_walk = dojo_inimigo_modo == "andando"
+		"tier":
+			var tiers: Array = DOJO2.cfg().get("controles", {}).get("tiers", ["facil", "normal", "dificil"])
+			dojo_tier = DOJO2.proximo(tiers, dojo_tier)
+		"ult":
+			dojo_ult_cheia = not dojo_ult_cheia
+			if dojo_ult_cheia and not P.is_empty():
+				P[0].ult = 100.0
+				P[0].ult_ready = true
+		"buff":
+			var tipos := ["dano", "vel", "regen"]
+			buffs.append({"tipo": tipos[dojo_buff_i % tipos.size()], "x": P[0].x + 120.0, "y": P[0].y, "t": 0.0, "ativo": true})
+			dojo_buff_i += 1
+		"posicao":
+			P[0].x = CENTER.x - 160.0
+			P[0].y = CENTER.y
+			for m in P:
+				if m.dummy:
+					m.x = m.dhome.x
+					m.y = m.dhome.y
+			snap_cam()
+		"dojo2":
+			if DOJO2.pode_acessar(is_adm, mode):
+				dojo2_ativo = not dojo2_ativo
+				var nomes: Array = []
+				for p in DOJO2.prototipos_visiveis(is_adm, mode):
+					nomes.append(str(p.get("nome", "")))
+				fx.banner(str(DOJO2.cfg().get("titulo", "DOJO 2 DEV")) if dojo2_ativo else "DOJO", Color(0.55, 0.95, 1.0), 34, 1.6, 200.0)
+				ft(P[0], " · ".join(nomes), Color.WHITE, 13, 2.0)
 	queue_redraw()
 func draw_training_hud() -> void:
 	# sem caixa CONTROLE na tela: configurações do Dojo só no ESC,
