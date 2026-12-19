@@ -6,7 +6,7 @@
   "_movimento": "Movimento estilo arena de cima (WASD nos eixos da tela, mira no mouse): aceleracao_s = segundos de parado ate a velocidade maxima (0,08 para 0,07 em 14/12/2026, resposta mais rapida); parada_s = de andando ate parar (virar para o lado oposto e 2x mais rapido). mouse_no_wasd = influencia padrao do mouse no angulo do WASD, 0 desde 16/12/2026, WASD puro e mouse so mira (1 = WASD em volta da mira; o jogador pode ligar no slider Mouse no WASD das Configuracoes, salvo neste PC). Config antiga no padrao velho de 0,5 migra uma vez para 0, valor escolhido diferente de 0,5 fica como esta. mouse_no_wasd_perto_px/longe_px = distancia do mouse ao heroi em que a influencia entra aos poucos (colado nao gira). Mirar para tras do movimento nao puxa, para nao quebrar a fuga atirando. Velocidades dos herois cortadas 15 por cento em 13/12/2026 (war 138 para 117, arc 182 para 155, mag 168 para 143, dk 176 para 150, brom 134 para 114, ves 160 para 136) para leitura mais pesada no estilo arena.",
   "mouse_no_wasd": 0.0,
   "dash_preciso": 1.0,
-  "_dash_preciso": "1 liga dash preciso do jogador para war, dk, brom e daiken: termina exatamente no mouse dentro do alcance da skill s e no limite quando alem. Alcance modular = velocidade x duracao. Lyra rola para tras, Boreas e Vesper teleportam, Aion volta ao holograma e Atlas corre controlado.",
+  "_dash_preciso": "1 liga dash preciso do jogador para war, dk, brom, daiken, mag e ves: termina exatamente no mouse dentro do alcance da skill s e no limite quando alem. Alcance modular = distancia, ou velocidade x duracao. Zona de slow do Nocthar acompanha a distancia real. Lyra rola para tras, Vesper no marcado aparece nas costas dele, Aion volta ao holograma e Atlas corre controlado.",
   "mouse_no_wasd_perto_px": 48.0,
   "mouse_no_wasd_longe_px": 168.0,
   "_alcance": "Alcances a distancia cortados em 14/12/2026 para caber no campo de visao (visao_raio 316 px, cerca de 13 m; 1 m = 24 px): arc b 450 para 300, arc q 800 para 420, arc e 250 para 220, arc r 500 para 360, mag b 450 para 290, mag q 520 para 340, mag r 380 para 320, dk b 520 para 300. Corpo a corpo segue entre 48 e 84 px.",
@@ -605,7 +605,10 @@
     "velocidade": 2400.0,
     "duracao": 0.05,
     "dano": 20.0,
-    "lentidao": 0.4
+    "lentidao": 0.4,
+    "raio_rastro": 28.0,
+    "duracao_rastro": 1.6,
+    "intervalo_rastro": 0.4
    }
   }
  },
@@ -1069,18 +1072,18 @@
     "recarga": 13.0,
     "controle_mouse": true,
     "velocidade_inicial": 250.0,
-    "velocidade_maxima": 500.0,
-    "duracao": 3.0,
-    "tempo_aceleracao": 1.5,
+    "velocidade_maxima": 400,
+    "duracao": 2.4,
+    "tempo_aceleracao": 2,
     "giro_inicial_graus": 150.0,
     "giro_final_graus": 100.0,
-    "giro_final_porcentagem": 70.0,
+    "giro_final_porcentagem": 80,
     "dano": 100.0,
     "dano_maximo": 190.0,
     "raio": 46.0,
     "raio_impacto": 118.0,
     "atordoa": 0.45,
-    "atordoa_maximo": 1.25,
+    "atordoa_maximo": 1,
     "empurrao": 700.0,
     "reboque_distancia_frente": 52.0,
     "reboque_distancia_maxima": 1000.0,
@@ -1196,5 +1199,14 @@
     "escudo_duracao": 1.3
    }
   }
+ },
+ "ataque_andando": {
+  "movel_tempo_plantado_s": 0.2,
+  "movel_velocidade_enquanto_bate_pct": 30,
+  "pesado_tempo_plantado_s": 0.2,
+  "ranged_velocidade_enquanto_bate_pct": 5
+ },
+ "rodada": {
+  "zona_dano_fase_empurra_pct_s": 5
  }
 }

@@ -274,7 +274,8 @@ static func shift(g, m, a: float) -> void:
 		m.f = atan2(t.y - m.y, t.x - m.x)
 	else:
 		var d: float = S.get("distancia", 150.0)
-		var p: Vector2 = g.clamp_point(Vector2(m.x + cos(a) * d, m.y + sin(a) * d))
+		var destino := Vector2(m.dash_destino_x, m.dash_destino_y) if m.dash_preciso else Vector2(m.x + cos(a) * d, m.y + sin(a) * d)
+		var p: Vector2 = g.clamp_point(destino)
 		m.x = p.x
 		m.y = p.y
 	m.kx = 0.0

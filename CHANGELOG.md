@@ -4,6 +4,34 @@
 
 - Dojo 2 local dev: so conta ADM dentro do Dojo, com Aurelia prototipo, dash preciso e buffs e projeteis em teste listados em data/dojo2.json, sem entrar na selecao oficial, sala personalizada ou Ascensao. Test server fica como proposta futura, sem custo e sem segredo agora.
 - Dojo com mais controle na aba do ESC: inimigo parado, andando ou atacando, tier do bot, velocidade em slider, vida infinita, ult cheia, sem recarga, spawn de buff, reset de posicao e reset de skills. H, zoom e fantasma ADM preservados, sem fog so no Dojo e sem menu no canto.
+
+## 0.1.33-alpha
+
+### Balanceamento
+
+- Ataque andando, móveis, tempo plantado em segundos: 0 para 0.2 (`ataque_andando.movel_tempo_plantado_s`).
+- Ataque andando, móveis, velocidade enquanto bate em porcentagem: 55 para 30 (`ataque_andando.movel_velocidade_enquanto_bate_pct`).
+- Ataque andando, pesados, tempo plantado em segundos: 0.18 para 0.2 (`ataque_andando.pesado_tempo_plantado_s`).
+- Ataque andando, ranged e conjuradores, velocidade enquanto bate em porcentagem: 0 para 5 (`ataque_andando.ranged_velocidade_enquanto_bate_pct`).
+- Atlas, Shift Marcha do Colosso, atordoa maximo: 1.25 para 1 (`atlas.skills.s.atordoa_maximo`).
+- Atlas, Shift Marcha do Colosso, duracao: 3 para 2.4 (`atlas.skills.s.duracao`).
+- Atlas, Shift Marcha do Colosso, giro final porcentagem: 70 para 80 (`atlas.skills.s.giro_final_porcentagem`).
+- Atlas, Shift Marcha do Colosso, tempo aceleracao: 1.5 para 2 (`atlas.skills.s.tempo_aceleracao`).
+- Atlas, Shift Marcha do Colosso, velocidade maxima: 500 para 400 (`atlas.skills.s.velocidade_maxima`).
+- Rodada, dano da zona empurrando o conflito em porcentagem da vida máxima por segundo: 4 para 5 (`rodada.zona_dano_fase_empurra_pct_s`).
+
+### Correcoes
+
+- Bots: nome da lista trocado por Nara, nome de Pedraluz.
+
+## 0.1.32-alpha
+
+### Correcoes
+
+- Dash preciso: Boreas teleporta exatamente para o mouse dentro do alcance e para no limite quando alem.
+- Nocthar: zona de slow acompanha a distancia real percorrida e termina no destino do dash curto.
+- Vesper: sem marcado, pousa exatamente no mouse dentro do alcance e no limite quando alem, preservando aparecer nas costas do marcado.
+
 ## 0.1.30-alpha
 
 ### Novidades

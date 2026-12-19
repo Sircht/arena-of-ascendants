@@ -78,7 +78,7 @@ const SK := HEROIS.SKILLS
 const SPR_H := 80.0
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
 var ORDER: Array = HEROIS.LISTA.duplicate()
-const BOT_NAMES := ["Ravena", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
+const BOT_NAMES := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
 
 var CLS: Dictionary = HEROIS.DADOS.duplicate(true)   # o load do balance.json troca pelos números de lá
 var FR: Dictionary = HEROIS.QUADROS.duplicate(true)   # quadros de cada estado (veja herois/herois.gd)
@@ -4100,7 +4100,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken"]
+const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken", "mag", "ves"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4115,11 +4115,40 @@ func _dash_preciso(m: Fighter) -> bool:
 	return gv("dash_preciso", 1.0) > 0.5 and not P.is_empty() and m == P[0] and m.cls in DASH_PRECISO_HEROIS
 
 
+func alcance_dash_preciso(m: Fighter) -> float:
+	var S: Dictionary = sk(m, "s")
+	if S.has("distancia"):
+		return float(S.get("distancia", 0.0))
+	return float(S.get("velocidade", 0.0)) * float(S.get("duracao", 0.0))
+
+
+# Rastro do Nocthar em tres circulos dentro do trecho real percorrido.
+# O primeiro comeca na origem e o ultimo termina no destino, sem sobrar
+# comprimento alem do pouso em dash curto. Vector3 guarda x, y e raio.
+static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: float) -> Array:
+	var distancia := origem.distance_to(destino)
+	if distancia <= 0.001 or raio_maximo <= 0.0:
+		return []
+	var direcao := (destino - origem) / distancia
+	var raio := minf(raio_maximo, distancia * 0.25)
+	var meio := origem.lerp(destino, 0.5)
+	return [
+		Vector3(origem.x + direcao.x * raio, origem.y + direcao.y * raio, raio),
+		Vector3(meio.x, meio.y, raio),
+		Vector3(destino.x - direcao.x * raio, destino.y - direcao.y * raio, raio),
+	]
+
+
 func do_shift(m: Fighter) -> void:
 	var cancel := m.lock > 0.0
 	var a := m.f
-	if _dash_preciso(m):
+	var preciso := _dash_preciso(m)
+	m.dash_preciso = preciso
+	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
+		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
+		m.dash_destino_x = destino.x
+		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
 		a = atan2(m.my, m.mx)
 	m.cd["s"] = CLS[m.cls]["s"] + (1.5 if cancel else 0.0)
@@ -4142,15 +4171,11 @@ func do_shift(m: Fighter) -> void:
 	if m.cls != "ves":
 		revelar_na_moita(m)   # dash de dentro da moita revela (o da Vesper some: não)
 	SK[m.cls].shift(self, m, a)
-	if _dash_preciso(m) and m.dash > 0.0:
-		# Alcance, velocidade e tempo modulares na skill s em data/balance.json:
-		# alcance = velocidade x duracao. Dentro para exatamente no mouse, alem
-		# para no limite. Duracao intacta, mortal do Daiken segue 0,40 s.
-		var alcance := hyp(m.dvx, m.dvy) * m.dash
-		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
-		m.dash_preciso = true
-		m.dash_destino_x = destino.x
-		m.dash_destino_y = destino.y
+	if preciso and m.dash > 0.0:
+		# Destino medido antes da skill para Boreas, Nocthar e Vesper usarem o
+		# mesmo ponto no efeito e no pouso. Dentro para exatamente no mouse,
+		# alem para no limite. Duracao intacta, mortal do Daiken segue 0,40 s.
+		var destino := Vector2(m.dash_destino_x, m.dash_destino_y)
 		m.dvx = (destino.x - m.x) / m.dash
 		m.dvy = (destino.y - m.y) / m.dash
 		m.steer = false   # WASD nao curva e nao tira do destino medido
