@@ -16,7 +16,7 @@ jobs:
       - name: Restaurar rects e inspecionar bau
         shell: bash
         run: |
-          set -e
+          set -e; set +o pipefail
           git fetch origin main
           python3 - <<'PY'
           import re, subprocess, pathlib
@@ -38,11 +38,11 @@ jobs:
           python3 ferramentas/trava_anti_regresso.py
           {
           echo '# temp bau'; echo '## arquivos bau/selo'; find . -path ./.git -prune -o -type f \( -iname '*bau*' -o -iname '*selo*' -o -iname '*chest*' \) -print | sort
-          echo '## grep bau selo'; grep -RInE 'bau|selo|chest' --include='*.gd' --include='*.json' --include='*.tscn' --include='*.md' . | grep -v '^./.git' | head -160
-          echo '## arena3d ls'; ls -R arena3d 2>/dev/null | head -160
-          echo '## meteoro padrao'; grep -RIn 'meteoro' --include='*.gd' --include='*.json' . | grep -v '^./.git' | head -80
-          echo '## ferramentas'; ls ferramentas; grep -RIn 'TUDO OK' ferramentas | head -20
-          echo '## cena partida'; grep -RInE 'add_child|instantiate|preload' nucleo/jogo_base.gd 2>/dev/null | head -80; ls nucleo
+          echo '## grep bau selo'; grep -RInE 'bau|selo|chest' --include='*.gd' --include='*.json' --include='*.tscn' --include='*.md' . | grep -v '^./.git' | head -160 || true
+          echo '## arena3d ls'; ls -R arena3d 2>/dev/null | head -160 || true
+          echo '## meteoro padrao'; grep -RIn 'meteoro' --include='*.gd' --include='*.json' . | grep -v '^./.git' | head -80 || true
+          echo '## ferramentas'; ls ferramentas; grep -RIn 'TUDO OK' ferramentas | head -20 || true
+          echo '## cena partida'; grep -RInE 'add_child|instantiate|preload' nucleo/jogo_base.gd 2>/dev/null | head -80 || true; ls nucleo
           } > docs/temp-bau.md
           rm -rf .github/workflows/temp-correcao-rects.yml .github/workflows/temp-correcao2.yml
           git config user.name github-actions; git config user.email actions@github.com
