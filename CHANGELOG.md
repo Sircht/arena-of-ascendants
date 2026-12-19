@@ -1,8 +1,14 @@
-## 0.1.38-alpha
+## 0.1.39-alpha
 
 ### Correcoes
 
 - Daiken de volta na grade de selecao do VS jogadores (sala em rede): faltava o id na ordem de data/selecao_layout.json. Sem mudanca de balanceamento.
+
+## 0.1.38-alpha
+
+### Correções
+
+- Espectador pos-morte na sala personalizada solo/cores unicas: a sala liga o modo de equipes para placar/meta mesmo com equipe de um so, e o espectador tratava isso como time sem aliado, ficando no corpo sem assistir ninguem. Sem aliado de verdade agora assiste os vivos, com a fog exata do espectado e troca de alvo, como no Caos solo; em duplas/time continua so aliado, sem cair para inimigo. Trava nova na suite cobre sala solo, duplas sem aliado vivo, fog e troca de alvo.
 
 ## 0.1.37-alpha
 
