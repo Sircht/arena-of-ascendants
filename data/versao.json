@@ -2,9 +2,8 @@
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
   "versao": "0.1.37-alpha",
   "build": "",
-  "codinome": "Símbolos SVG no HUD e no Tooltip",
+  "codinome": "Meteoro 3D de volta",
   "destaques": [
     "Meteoro 3D de volta nas partidas: a cena religa o nó Meteoro3D e o atualiza a cada quadro, com trava de regressão na suíte."
-  ],
-  "codename": "meteoro 3D de volta"
+  ]
 }
