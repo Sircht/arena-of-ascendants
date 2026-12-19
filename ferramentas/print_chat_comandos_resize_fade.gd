@@ -23,7 +23,7 @@ func _rodar() -> void:
 			var ev:=InputEventKey.new(); ev.keycode=KEY_1; ev.physical_keycode=KEY_1; ev.pressed=true; root.push_input(ev)
 		if sim.state=="play" and not sim.card_open and sim.P.size()>=4: break
 	if sim==null or sim.P.size()<4: push_error("partida não começou"); quit(1); return
-	var nomes=["Saint","Mira","Ravena","Caio"]
+	var nomes=["Saint","Mira","Nara","Caio"]
 	for i in sim.P.size():
 		var m=sim.P[i]; m.bot=false; m.pname=nomes[i%nomes.size()]; m.mx=0; m.my=0; m.fire=false; m.stun=99; m.root=99; m.lock=99
 		m.x=cena.CENTRO.x-120+i*110; m.y=cena.CENTRO.y+80-(i%2)*70; m.ax=m.x+220; m.ay=m.y-60; m.pts=[18,12,7,3][i%4]
@@ -33,7 +33,7 @@ func _rodar() -> void:
 		{"id":1,"c":"geral","a":"Mira","tm":1,"x":"foco no centro","t":42.0},
 		{"id":2,"c":"equipe","a":"Saint","tm":0,"x":"cobre a ponte","t":48.0},
 		{"id":3,"c":"guild","a":"Mira","tm":1,"x":"reunião da guild depois","t":52.0},
-		{"id":4,"c":"sussurro","a":"Ravena","tm":1,"x":"psiu, vem comigo","alvo":"Saint","t":55.0},
+		{"id":4,"c":"sussurro","a":"Nara","tm":1,"x":"psiu, vem comigo","alvo":"Saint","t":55.0},
 		{"id":5,"c":"sistema","a":"","tm":-1,"x":"A zona vai fechar.","t":58.0}]
 	sim.chat_ultimo_id=5; sim.chat_nao_lidas={"equipe":1,"sussurro":1}
 	sim.settings["idioma"]="pt"; sim.UI.IDIOMA.definir("pt")
