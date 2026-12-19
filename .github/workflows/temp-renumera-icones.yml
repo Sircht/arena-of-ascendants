@@ -1,0 +1,45 @@
+name: temp-renumera-icones
+on:
+  push:
+    branches: [feat/icones-skill-vetor-mono-limpa]
+    paths: [.github/workflows/temp-renumera-icones.yml]
+permissions:
+  contents: write
+jobs:
+  renumera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/icones-skill-vetor-mono-limpa
+          fetch-depth: 0
+      - name: Merge main renumerar 0.1.41 e gate
+        shell: bash
+        run: |
+          set -e; set +o pipefail
+          git config user.name github-actions; git config user.email actions@github.com
+          git fetch origin main
+          git merge origin/main --no-edit || true
+          python3 - <<'PY'
+          import subprocess, pathlib
+          P=pathlib.Path
+          conf=subprocess.check_output(['git','diff','--name-only','--diff-filter=U'],text=True).splitlines()
+          print('conflitos',conf)
+          for f in conf:
+              ours=f.startswith('assets/icones') or f in ('interface/ui.gd','data/icones_skill.json','ferramentas/testar_icones_skill.gd')
+              subprocess.check_call(['git','checkout','--ours' if ours else '--theirs','--',f])
+              subprocess.check_call(['git','add','--',f])
+          v=P('data/versao.json'); v.write_text(v.read_text().replace('0.1.40','0.1.41').replace('0.1.38','0.1.41'))
+          c=P('CHANGELOG.md'); ct=c.read_text()
+          if '0.1.41-alpha' not in ct:
+              c.write_text('## 0.1.41-alpha\n\n- Ícones de skill em vetor mono cor para todos os heróis (PR 189 renumerado de 0.1.38 após conferir Latest 0.1.40).\n\n'+ct)
+          trava=P('ferramentas/trava_anti_regresso.py')
+          if trava.exists(): trava.write_text(trava.read_text().replace('0.1.40','0.1.41'))
+          print('renumerado 0.1.41')
+          PY
+          ls assets/icones_skill | wc -l; ls assets/icones_skill | head
+          python3 ferramentas/trava_anti_regresso.py
+          rm -f .github/workflows/temp-renumera-icones.yml
+          git add -A; git diff --cached --stat | head -60
+          git commit -m 'feat: icones skill vetor mono renumerado 0.1.41-alpha, merge main 0.1.40'
+          git push
