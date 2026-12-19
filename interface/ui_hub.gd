@@ -82,7 +82,7 @@ static func arena_rect() -> Rect2:
 
 static func mode_rect(i: int) -> Rect2:
 	# 1x1, 3x3 e ASCENSÃO (todos contra todos no mapa base 3D)
-	return Rect2(700.0 + i * 62.0, 216.0, 58.0, 28.0)
+	return Rect2(700, 216, 182, 28)
 
 # Ascensão normal: só SOLO ou DUPLAS. Quantidade fixa em data/ascensao_bots.json,
 # sem botões de número de inimigos. Sala criada mantém quantidade e formato livres.
@@ -215,7 +215,7 @@ static func click(g, mp: Vector2) -> void:
 	for i in range(3):
 		if mode_rect(i).has_point(mp):
 			g.modo3d = true
-			g.mode = ["1x1", "3x3", "ffa"][i]
+			g.mode = "ffa"
 			g.match_vs = "bots"
 			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
@@ -252,8 +252,8 @@ static func rematch(g) -> void:
 		return
 	var h: Dictionary = g.hist[0]
 	var md: String = h.get("mode", g.mode)
-	if not md in ["1x1", "3x3", "ffa"] or h.get("vs", "bots") != "bots":
-		go_select(g, md if md in ["1x1", "3x3", "ffa"] else "")
+	if md != "ffa" or h.get("vs", "bots") != "bots":
+		go_select(g, "ffa")
 		return
 	g.diff = int(h.get("diff", g.diff))
 	g.my_cls = h.get("hero", g.my_cls)
@@ -303,7 +303,7 @@ static func key(g, code: int) -> void:
 			set_tab(g, "missoes")
 		KEY_M:
 			g.modo3d = true
-			g.mode = "3x3" if g.mode == "1x1" else ("ffa" if g.mode == "3x3" else "1x1")
+			g.mode = "ffa"
 			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 		KEY_R:
@@ -625,9 +625,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	para(g, c0, Color(0.016, 0.06, 0.20, 0.96), Color(0.91, 0.75, 0.42))
 	UI.text(g, "JOGAR", Vector2(c0.position.x + 26, c0.position.y + 34), 22, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	draw_arena_pick(g, mp)
-	pill(g, mode_rect(0), "1 x 1", g.mode == "1x1", mp, 12)
-	pill(g, mode_rect(1), "3 x 3", g.mode == "3x3", mp, 12)
-	pill(g, mode_rect(2), "ASCENSÃO", g.mode == "ffa", mp, 9)
+	pill(g, mode_rect(0), "ASCENSÃO", true, mp, 12)
 	if g.mode == "ffa":
 		pill(g, formato_rect(0), "SOLO", not g.ffa_duplas, mp, 10)
 		pill(g, formato_rect(1), "DUPLAS", g.ffa_duplas, mp, 10)

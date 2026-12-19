@@ -1,3 +1,11 @@
+## 0.1.40-alpha
+
+- Baú 3D religado na cena real da partida (mesmo padrão do meteoro), com trava de regressão; selo arcano fora por ser nó separado.
+
+- Projéteis aprovados do Drive (Lyra básico/Q, Boreas básico/Q); correção só de cor da Lyra para verde folha e flores (paleta modular em data/projeteis.json, proposta para playtest). Nocthar, Tecelão, duplicados, barreiras e parede do Atlas fora.
+- Menu principal sem 1x1/3x3: fora da sala personalizada só Ascensão (data/modos_menu.json); revanche antiga não reentra em 1x1/3x3 pelo menu.
+- Trava anti-regresso modular (ferramentas/trava_anti_regresso.py).
+
 ## 0.1.39-alpha
 
 ### Correcoes
