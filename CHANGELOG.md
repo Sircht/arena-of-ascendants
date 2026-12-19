@@ -1,3 +1,10 @@
+## 0.1.34-alpha
+
+### Novidades
+
+- Dojo 2 local dev: so conta ADM dentro do Dojo, com Aurelia prototipo, dash preciso e buffs e projeteis em teste listados em data/dojo2.json, sem entrar na selecao oficial, sala personalizada ou Ascensao. Test server fica como proposta futura, sem custo e sem segredo agora.
+- Dojo com mais controle na aba do ESC: inimigo parado, andando ou atacando, tier do bot, velocidade em slider, vida infinita, ult cheia, sem recarga, spawn de buff, reset de posicao e reset de skills. H, zoom e fantasma ADM preservados, sem fog so no Dojo e sem menu no canto.
+
 ## 0.1.33-alpha
 
 ### Balanceamento
