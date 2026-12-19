@@ -1,3 +1,7 @@
+## 0.1.45-alpha
+
+- Arte de fundo do launcher trocada pela chegada a arena aprovada, com a toga do Atlas no lado da referencia e o simbolo inteiro visivel, substituindo so launcher/app/arte/fundo.jpg no mesmo caminho modular. Logo, login, balanceamento e gameplay sem mudanca.
+
 ## 0.1.44-alpha
 
 - Logo Albion vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-albion-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.

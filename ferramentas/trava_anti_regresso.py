@@ -17,7 +17,7 @@ hub=P("interface/ui_hub.gd").read_text(); sel=P("interface/ui_select.gd").read_t
 ok(chr(34)+"1 x 1"+chr(34) not in hub and chr(34)+"3 x 3"+chr(34) not in hub,"sem botoes 1x1/3x3 no hub")
 ok(chr(34)+"1 X 1"+chr(34) not in sel,"sem botoes 1x1/3x3 na selecao")
 ok("ASCENS" in hub,"botao Ascensao presente")
-v=P("data/versao.json").read_text(); ok("0.1.44" in v,"versao 0.1.44")
+v=P("data/versao.json").read_text(); ok("0.1.45" in v,"versao 0.1.45")
 todo=" ".join(p.read_text(errors="ignore").lower() for p in P(".").rglob("*.gd") if ".git" not in str(p))
 for termo in ["meteoro","buff","espectador"]: ok(termo in todo,"no aprovado presente: "+termo)
 jb=P("arena3d/jogo_base.gd").read_text()
