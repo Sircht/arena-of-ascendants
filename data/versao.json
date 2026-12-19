@@ -1,11 +1,10 @@
 {
- "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.36-alpha",
- "build": "",
- "codinome": "Símbolos SVG no HUD e no Tooltip",
- "destaques": [
-  "Símbolos SVG de uma cor só no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade tingidos pela cor do significado.",
-  "Ponteiro do Aion com ícones SVG próprios de espada ponteiro em todas as teclas, trocando o conjunto inteiro com a forma e sem nome da forma na partida.",
-  "Folha de símbolos registrada em data/simbolos.json, modular trocando arquivo, sem elemento novo de interface."
- ]
+  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+  "versao": "0.1.37-alpha",
+  "build": "",
+  "codinome": "Daiken no VS jogadores",
+  "destaques": [
+    "Daiken volta a aparecer na grade de selecao do modo VS jogadores (sala em rede): faltava o id dele na ordem de data/selecao_layout.json, a unica lista que a tela de selecao da sala usa.",
+    "Sem mudanca de balanceamento: nenhum numero do Daiken foi tocado."
+  ]
 }
