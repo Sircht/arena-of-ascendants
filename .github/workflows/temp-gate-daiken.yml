@@ -1,0 +1,69 @@
+name: temp-gate-daiken
+on:
+  push:
+    branches: [fix/daiken-vs-jogadores]
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/daiken-vs-jogadores
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gate Daiken VS jogadores
+        shell: bash
+        run: |
+          set +e
+          export PYTHONIOENCODING=utf-8
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git merge --no-edit origin/main || true
+          limpa() {
+          python - <<'PY'
+          import subprocess
+          keep = {'data/selecao_layout.json','data/versao.json','CHANGELOG.md','.github/workflows/temp-gate-daiken.yml'}
+          diff = subprocess.check_output(['git','diff','--name-only','origin/main...HEAD'], text=True).splitlines()
+          main_files = set(subprocess.check_output(['git','ls-tree','-r','--name-only','origin/main'], text=True).splitlines())
+          for f in diff:
+              if f in keep:
+                  continue
+              if f in main_files:
+                  subprocess.run(['git','checkout','origin/main','--',f])
+              else:
+                  subprocess.run(['git','rm','-q','--ignore-unmatch','--',f])
+          PY
+          }
+          limpa
+          python - <<'PY'
+          import json, re
+          raw = open('data/selecao_layout.json', encoding='utf-8').read()
+          ordem = json.loads(re.sub(r',\s*([}\]])', r'\1', raw))['herois_grade']['ordem']
+          print('ordem grade:', ordem)
+          assert ordem == ['arc','dk','war','brom','mag','ves','aion','atlas','daiken'], ordem
+          print('CHECKS DADOS OK')
+          PY
+          code=$?
+          if [ $code -eq 0 ]; then
+            curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_win64.exe.zip
+            python -m zipfile -e godot.zip .
+            ./Godot_v4.7.1-stable_win64.exe --headless --path . --import > import.log 2>&1 || true
+            ./Godot_v4.7.1-stable_win64.exe --headless --path . -s ferramentas/testar.gd > gate.log 2>&1
+            code=$?
+            grep -aE 'RESULTADO|TUDO OK|problemas' gate.log | tail -n 20
+            grep -a 'FALH' gate.log | head -n 20
+            grep -q 'TUDO OK' gate.log || code=1
+          fi
+          rm -f .github/workflows/temp-gate-daiken.yml gate.log import.log godot.zip Godot_v4.7.1-stable_win64.exe
+          limpa
+          git add -u
+          git commit -m 'chore: limpa residuos import pos-suite, remove gate' || git commit --no-edit || true
+          git push origin HEAD:fix/daiken-vs-jogadores || true
+          echo "gate exit: $code"
+          exit $code
