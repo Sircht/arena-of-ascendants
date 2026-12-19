@@ -2,12 +2,13 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
-path="res://.godot/imported/emote_pop.ogg-0.oggvorbisstr"
+uid="uid://dmjfek5bo4ilu"
+path="res://.godot/imported/emote_pop.ogg-ad8bf9960e1606fed2b2661c3b52ab82.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/sfx/emote_pop.ogg"
-dest_files=["res://.godot/imported/emote_pop.ogg-0.oggvorbisstr"]
+dest_files=["res://.godot/imported/emote_pop.ogg-ad8bf9960e1606fed2b2661c3b52ab82.oggvorbisstr"]
 
 [params]
 
