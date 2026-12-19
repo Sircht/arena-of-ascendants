@@ -1,6 +1,6 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.33-alpha",
+   "versao": "0.1.34-alpha",
  "build": "",
  "codinome": "Dojo 2 Dev",
  "destaques": [
