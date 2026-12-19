@@ -5508,7 +5508,7 @@ func press_skill(m: Fighter, k: String) -> void:
 
 func _input(event: InputEvent) -> void:
 	# ESC na tela de login: confirma e fecha o jogo (nao abre menu nem trava).
-	if state == "login" and not tela_login.aguardando and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+	if state == "login" and not tela_login.aguardando and tela_login.auto_t <= 0.0 and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
 		if has_meta("confirma_fechar") and is_instance_valid(get_meta("confirma_fechar")) and get_meta("confirma_fechar").visible: get_meta("confirma_fechar").hide(); return
 		var confirma := ConfirmationDialog.new()
