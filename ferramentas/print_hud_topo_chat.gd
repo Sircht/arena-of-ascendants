@@ -23,7 +23,7 @@ func _rodar() -> void:
 			var ev:=InputEventKey.new(); ev.keycode=KEY_1; ev.physical_keycode=KEY_1; ev.pressed=true; root.push_input(ev)
 		if sim.state=="play" and not sim.card_open and sim.P.size()>=4: break
 	if sim==null or sim.P.size()<4: push_error("partida não começou"); quit(1); return
-	var nomes=["Saint","Mira","Ravena","Caio"]
+	var nomes=["Saint","Mira","Nara","Caio"]
 	for i in sim.P.size():
 		var m=sim.P[i]; m.bot=false; m.pname=nomes[i%nomes.size()]; m.mx=0; m.my=0; m.fire=false; m.stun=99; m.root=99; m.lock=99
 		m.x=cena.CENTRO.x-120+i*110; m.y=cena.CENTRO.y+80-(i%2)*70; m.ax=m.x+220; m.ay=m.y-60; m.pts=[18,12,7,3][i%4]; m.rwins=1 if i==0 else 0
