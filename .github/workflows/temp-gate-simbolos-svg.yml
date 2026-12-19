@@ -1,0 +1,46 @@
+name: Temp gate simbolos SVG
+
+# Gate temporario da frente simbolos SVG: roda a suite completa na branch
+# antes do merge. Este arquivo e removido da branch antes do merge e nunca
+# entra na main (o release da main ignora temp-*.yml).
+
+on:
+  push:
+    branches: [feat/simbolos-svg-hud-tooltip]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testar:
+    name: Importar e testar (gate)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baixar Godot 4.7.1 e templates
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $base = 'https://github.com/godotengine/godot/releases/download/4.7.1-stable'
+          Invoke-WebRequest "$base/Godot_v4.7.1-stable_win64.exe.zip" -OutFile godot.zip
+          Expand-Archive godot.zip -DestinationPath godot
+          $exe = Get-ChildItem godot -Recurse -Filter '*_console.exe' | Select-Object -First 1
+          if (-not $exe) { $exe = Get-ChildItem godot -Recurse -Filter 'Godot*.exe' | Select-Object -First 1 }
+          "GODOT=$($exe.FullName)" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Invoke-WebRequest "$base/Godot_v4.7.1-stable_export_templates.tpz" -OutFile templates.tpz
+          $dest = "$env:APPDATA\Godot\export_templates\4.7.1.stable"
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Expand-Archive templates.tpz -DestinationPath templates_unzip
+          Copy-Item -Recurse -Force templates_unzip\templates\* $dest
+
+      - name: Importar e testar
+        shell: pwsh
+        run: |
+          & $env:GODOT --headless --path . --import 2>&1 | Out-String | Write-Host
+          & $env:GODOT --headless --path . --script res://ferramentas/testar.gd 2>&1 | Tee-Object -FilePath testes.log | Out-String | Write-Host
+          if ($LASTEXITCODE -ne 0) { throw "testes falharam com codigo $LASTEXITCODE" }
+          if (-not (Select-String -Path testes.log -Pattern 'TUDO OK' -Quiet)) { throw 'TUDO OK nao encontrado no log' }
