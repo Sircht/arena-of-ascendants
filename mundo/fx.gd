@@ -442,6 +442,8 @@ func pontos(texto: String, col: Color) -> void:
 # espera "VOCÊ VENCEU O ROUND!" sair); o interrompido volta para a fila e aparece
 # depois com o tempo que faltava. Aviso velho demais na fila é descartado.
 func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
+	if s.contains("ULT") or s in ["QUEDA DO FIRMAMENTO!", "FÚRIA TITÂNICA!", "TEMPESTADE ARCANA!", "CHUVA DE FLECHAS!", "FÚRIA DO COLOSSO!", "PRISÃO DE GELO!", "MARÉ MORTAL!", "RAJADA DE LUZ!"]:
+		return
 	_r("banner", [s, col, size, life, y])
 	var cfg := _cfg_avisos()
 	if bool(cfg.get("ignorar_repetido", true)):

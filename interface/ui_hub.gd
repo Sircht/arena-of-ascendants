@@ -414,12 +414,6 @@ static func draw(g) -> void:
 		UICITY.draw(g, mp)
 	else:
 		UIS.bg(g, UI.CLS_COL.get(fav, GOLD))
-		# fundo de cor forte próprio: azul royal em diagonal, lasca carmesim e fio dourado
-		var royal := cor_lobby("azul_royal", Color(0.02, 0.10, 0.42, 0.34))
-		var carm := cor_lobby("carmesim", Color(0.62, 0.05, 0.12, 0.30))
-		g.draw_colored_polygon(PackedVector2Array([Vector2(0, 84), Vector2(560, 84), Vector2(300, 600), Vector2(0, 600)]), royal)
-		g.draw_colored_polygon(PackedVector2Array([Vector2(960, 84), Vector2(960, 600), Vector2(760, 600), Vector2(880, 84)]), carm)
-		g.draw_line(Vector2(560, 84), Vector2(300, 600), Color(GOLD, 0.35), 2.0)
 		UIS.logo(g)
 	for i in range(tabs().size()):
 		var r := tab_rect(i)
