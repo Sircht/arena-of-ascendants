@@ -617,7 +617,13 @@ static func _cor_cfg(valor, padrao: Color) -> Color:
 
 
 static func heroi_icones(cls: String) -> Dictionary:
-	return icones_cfg().get("herois", {}).get(cls, {})
+	var d: Dictionary = icones_cfg().get("herois", {}).get(cls, {}).duplicate()
+	if cls == "aion" and not d.has("arte_ponteiro_svg"):
+		var sim: Dictionary = {} 
+		if FileAccess.file_exists("res://data/simbolos.json"):
+			sim = JSON.parse_string(FileAccess.get_file_as_string("res://data/simbolos.json"))
+		d["arte_ponteiro_svg"] = sim.get("aion_ponteiro", "")
+	return d
 
 
 static func cor_predominante(cls: String) -> Color:
