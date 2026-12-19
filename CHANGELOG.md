@@ -1,3 +1,7 @@
+## 0.1.43-alpha
+
+- Placa de nome e barra na altura de cada personagem (altura_placa em data/nome_jogador.json, respiro de 0,20 m), renumerada sobre a main corrigida.
+
 ## 0.1.42-alpha
 
 - Hotfix: HUD consome mapa SVG modular (arte_ponteiro_svg) com guarda .svg; release volta a ficar verde.

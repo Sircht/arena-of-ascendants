@@ -81,6 +81,8 @@ var _colosso_ativo := false
 var _dash_ant := 0.0
 var _seq_aura_ant := ""
 var _modelo_y_base := 0.0
+var _altura_placa_atual := 0.0   # altura estável da placa em m, suavizada na troca de forma
+static var _placa_cfg := {}      # data/nome_jogador.json, bloco altura_placa
 
 
 # ------------------------------------------------------------------ montagem
@@ -170,6 +172,7 @@ func configurar(c: String, caminho := "") -> bool:
 		_atlas_escudos.shield_scene = ESCUDO_ORBITAL
 		add_child(_atlas_escudos)
 	_modelo_y_base = modelo.position.y
+	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
 	return true
 
@@ -315,6 +318,47 @@ func _achar_esqueleto(n: Node) -> Skeleton3D:
 		if e != null:
 			return e
 	return null
+
+
+## Altura da placa por herói e forma, em data/nome_jogador.json, bloco
+## altura_placa. É o topo estável da cabeça e do acessório, sem arma
+## levantada, medido no modelo em idle. A placa não persegue osso nem
+## vértice de animação, então não dança andando, dashando ou batendo.
+static func placa_cfg() -> Dictionary:
+	if _placa_cfg.is_empty() and FileAccess.file_exists("res://data/nome_jogador.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/nome_jogador.json"))
+		if d is Dictionary:
+			_placa_cfg = d.get("altura_placa", {})
+	return _placa_cfg
+
+
+static func altura_placa_de(classe: String, colosso := false, forma_aion := 0) -> float:
+	var alturas: Dictionary = placa_cfg().get("alturas_m", {})
+	var chave := classe
+	if classe == "brom" and colosso:
+		chave = "brom_colosso"
+	elif classe == "aion":
+		chave = "aion_ponteiro" if forma_aion == 1 else "aion_tecelao"
+	var padrao := float(placa_cfg().get("altura_padrao_m", 2.05))
+	return clampf(float(alturas.get(chave, alturas.get(classe, padrao))),
+		float(placa_cfg().get("altura_minima_m", 1.70)),
+		float(placa_cfg().get("altura_maxima_m", 3.20)))
+
+
+func altura_placa_alvo_m() -> float:
+	return altura_placa_de(cls, _colosso_ativo, _aion_forma)
+
+
+## Ponto onde a barra de vida nasce: eixo do tronco, topo estável do
+## personagem mais o respiro modular. Nome, título e status sobem junto
+## porque leem a mesma âncora no main.gd.
+func topo_placa_global() -> Vector3:
+	var centro := centro_pose_global()
+	if _altura_placa_atual <= 0.0:
+		_altura_placa_atual = altura_placa_alvo_m()
+	var respiro := float(placa_cfg().get("respiro_m", 0.12))
+	centro.y = global_position.y + (_altura_placa_atual + respiro) * global_transform.basis.get_scale().y
+	return centro
 
 
 ## Eixo visual do tronco na pose já animada. Cabeça, peito e quadril mandam;
@@ -663,6 +707,16 @@ func sincronizar(m, sim, dt: float) -> void:
 		return
 	if cls == "aion":
 		_aion_forma = int(m.aion_forma)
+	# Placa acompanha a forma sem salto seco: Brom Colosso e Aion trocando
+	# de forma sobem e descem a altura em transicao_s, sem piscar.
+	var transicao := maxf(0.05, float(placa_cfg().get("transicao_s", 0.35)))
+	var alvo_placa := altura_placa_alvo_m()
+	if _altura_placa_atual <= 0.0:
+		_altura_placa_atual = alvo_placa
+	else:
+		_altura_placa_atual = move_toward(_altura_placa_atual, alvo_placa,
+			absf(alvo_placa - _altura_placa_atual) * clampf(dt / transicao, 0.0, 1.0)
+			+ 0.001 * clampf(dt / transicao, 0.0, 1.0))
 	var golpe: bool = m.seq_left > 0.0 and not m.seq.is_empty()
 	var correndo: bool = Vector2(m.vx, m.vy).length() > 25.0
 	# Brom Colosso e aura da ult, lendo o estado que a simulacao ja manda
