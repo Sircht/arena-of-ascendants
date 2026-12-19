@@ -11,7 +11,7 @@
       "destaque": "#ffffff"
     },
     "defesa": {
-      "arquivo": "res://assets/ui/simbolos/defesa.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_defesa.svg",
       "cor": "#ffd166",
       "destaque": "#fff3c4"
     },
@@ -26,12 +26,12 @@
       "destaque": "#d7dce8"
     },
     "fisico": {
-      "arquivo": "res://assets/ui/simbolos/fisico.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_dano_fisico.svg",
       "cor": "#f2f4f8",
       "destaque": "#f5b942"
     },
     "magico": {
-      "arquivo": "res://assets/ui/simbolos/magico.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_dano_magico.svg",
       "cor": "#7dd7ff",
       "destaque": "#ffffff"
     },
@@ -41,17 +41,17 @@
       "destaque": "#ffffff"
     },
     "velocidade": {
-      "arquivo": "res://assets/ui/simbolos/velocidade.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_velocidade.svg",
       "cor": "#7ee787",
       "destaque": "#eaffea"
     },
     "verdadeiro": {
-      "arquivo": "res://assets/ui/simbolos/verdadeiro.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_dano_verdadeiro.svg",
       "cor": "#f4f1ff",
       "destaque": "#b388ff"
     },
     "vida": {
-      "arquivo": "res://assets/ui/simbolos/vida.png",
+      "arquivo": "res://assets/ui/simbolos/01_atributos/simbolo_vida.svg",
       "cor": "#ff5a6e",
       "destaque": "#ffd0d6"
     }

@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-   "versao": "0.1.35-alpha",
+ "versao": "0.1.36-alpha",
  "build": "",
- "codinome": "Splash do Atlas no Launcher",
+ "codinome": "Símbolos SVG no HUD e no Tooltip",
  "destaques": [
-  "Launcher com splash art do Atlas de fundo, Atlas no lado direito e interface igual.",
-  "Card Atlas, Dojo e Helmy com arte nova do Atlas e Helmy legível, sem corte na esfera.",
-  "Dojo 2 dev, dash preciso, buffs 3D, projéteis e aura fina mantidos."
+  "Símbolos SVG de uma cor só no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade tingidos pela cor do significado.",
+  "Ponteiro do Aion com ícones SVG próprios de espada ponteiro em todas as teclas, trocando o conjunto inteiro com a forma e sem nome da forma na partida.",
+  "Folha de símbolos registrada em data/simbolos.json, modular trocando arquivo, sem elemento novo de interface."
  ]
 }
