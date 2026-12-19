@@ -22,9 +22,9 @@ jobs:
           assert 'bau_3d.gd' not in s, 'bau ja religado'
           def sub(pat,repl,s,nome):
               s2,n=re.subn(pat,repl,s,count=1); assert n==1,(nome,pat); print(nome,n); return s2
-          s=sub(r'(const Meteoro3DScript := preload\("res://arena3d/meteoro_3d\.gd"\)\n)',r'\g<1>const Bau3DScript := preload("res://arena3d/bau_3d.gd")  # bau 3d religado: mesmo padrao do meteoro\n',s,'preload')
-          s=sub(r'(var meteoro3d: Node3D = null\n)',r'\g<1>var bau3d: Node3D = null  # bau 3d na cena real da partida\n',s,'var')
-          s=sub(r'(add_child\(meteoro3d\)\n)',r'\g<1>\tbau3d = Bau3DScript.new()\n\tbau3d.preparar(Callable(self, "mundo"))\n\tadd_child(bau3d)\n',s,'criar')
+          s=sub(r'([^\n]*Meteoro3DScript[^\n]*meteoro_3d[^\n]*\n)',r'\g<1>const Bau3DScript := preload("res://arena3d/bau_3d.gd")\n',s,'preload')
+          s=sub(r'(var meteoro3d[^\n]*\n)',r'\g<1>var bau3d: Node3D = null\n',s,'var')
+          s=sub(r'([ \t]*add_child\(meteoro3d\)\n)',r'\g<1>\tbau3d = Bau3DScript.new()\n\tbau3d.preparar(Callable(self, "mundo"))\n\tadd_child(bau3d)\n',s,'criar')
           s=sub(r'([ \t]*meteoro3d\.atualizar\([^)]*\)\n)',r'\g<1>\tbau3d.atualizar(sim, dt)\n',s,'atualizar')
           f.write_text(s)
           trava=P('ferramentas/trava_anti_regresso.py'); t=trava.read_text()
