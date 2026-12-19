@@ -1,11 +1,11 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-   "versao": "0.1.34-alpha",
+   "versao": "0.1.35-alpha",
  "build": "",
- "codinome": "Dojo 2 Dev",
+ "codinome": "Splash do Atlas no Launcher",
  "destaques": [
-  "Dojo 2 local dev so para ADM, prototipo sem vazar para jogador comum.",
-  "Dojo com inimigo parado andando atacando, tier, velocidade em slider, ult cheia, buff e reset de posicao.",
-  "Dash preciso, buffs 3D, projeteis e aura fina mantidos."
+  "Launcher com splash art do Atlas de fundo, Atlas no lado direito e interface igual.",
+  "Card Atlas, Dojo e Helmy com arte nova do Atlas e Helmy legível, sem corte na esfera.",
+  "Dojo 2 dev, dash preciso, buffs 3D, projéteis e aura fina mantidos."
  ]
 }

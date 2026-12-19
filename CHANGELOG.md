@@ -1,3 +1,10 @@
+## 0.1.35-alpha
+
+### Novidades
+
+- Launcher com splash art do Atlas como fundo, trocando só o arquivo modular de fundo e preservando barra lateral, logo, cards de notícias, rodapé, atualização e botão JOGAR.
+- Card de notícia Atlas, Dojo e Helmy com arte nova na linguagem da splash, rosto e esfera inteiros e Helmy legível, sem mudar título, texto nem ordem dos cards.
+
 ## 0.1.34-alpha
 
 ### Novidades
