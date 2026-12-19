@@ -535,7 +535,9 @@ func _ancora_pose(m) -> Vector2:
 	var modelo = _modelo_do_lutador(m)
 	if modelo == null or cam == null:
 		return Vector2.INF
-	return cam.unproject_position(modelo.centro_pose_global() + Vector3.UP * 0.32 * escala_heroi()) - sim.scr_off
+	# Altura por herói e forma em data/nome_jogador.json, bloco altura_placa:
+	# topo estável da cabeça mais respiro, sem perseguir osso de animação.
+	return cam.unproject_position(modelo.topo_placa_global()) - sim.scr_off
 
 
 func _centro_pose(m) -> Vector2:
