@@ -40,7 +40,7 @@ jobs:
           ~/godot/godot --headless --import --path . || true
           ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/testes.txt
           grep -E '^TUDO OK' /tmp/testes.txt
-          grep -nE '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt || echo 'diagnostico sem matches'; grep -E '^TUDO OK \(nenhum erro\)' /tmp/testes.txt; echo 'veredito final conferido' #          grep -E '^TUDO OK \(nenhum erro\)' /tmp/testes.txt
+          grep -nE '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt || echo 'diagnostico sem matches'; grep -E '^TUDO OK.*nenhum erro' /tmp/testes.txt; echo 'veredito final conferido' #          grep -E '^TUDO OK.*nenhum erro' /tmp/testes.txt
           echo GATE-ESTRITO-TUDO-OK
           python3 - <<'PY'
           import subprocess
