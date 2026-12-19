@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.38-alpha",
+  "versao": "0.1.39-alpha",
   "build": "",
-  "codinome": "Espectador pos-morte",
+  "codinome": "Daiken no VS jogadores",
   "destaques": [
-    "Espectador pos-morte na sala personalizada solo/cores unicas: sem aliado de verdade, assiste os vivos com a fog exata do espectado e troca de alvo, como no Caos solo. Em duplas/time continua so aliado, sem cair para inimigo.",
-    "Meteoro 3D, simbolos SVG e demais frentes da 0.1.37 mantidos."
+    "Daiken volta a aparecer na grade de selecao do VS jogadores (sala em rede): faltava o id dele na ordem de data/selecao_layout.json, a unica lista que a tela de selecao da sala usa.",
+    "Sem mudanca de balanceamento: nenhum numero do Daiken foi tocado."
   ]
 }
