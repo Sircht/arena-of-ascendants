@@ -1,11 +1,10 @@
 {
- "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.36-alpha",
- "build": "",
- "codinome": "Símbolos SVG no HUD e no Tooltip",
- "destaques": [
-  "Símbolos SVG de uma cor só no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade tingidos pela cor do significado.",
-  "Ponteiro do Aion com ícones SVG próprios de espada ponteiro em todas as teclas, trocando o conjunto inteiro com a forma e sem nome da forma na partida.",
-  "Folha de símbolos registrada em data/simbolos.json, modular trocando arquivo, sem elemento novo de interface."
- ]
+  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+  "versao": "0.1.37-alpha",
+  "build": "",
+  "codinome": "Símbolos SVG no HUD e no Tooltip",
+  "destaques": [
+    "Meteoro 3D de volta nas partidas: a cena religa o nó Meteoro3D e o atualiza a cada quadro, com trava de regressão na suíte."
+  ],
+  "codename": "meteoro 3D de volta"
 }
