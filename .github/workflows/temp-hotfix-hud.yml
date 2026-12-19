@@ -15,7 +15,7 @@ jobs:
       - name: Ligar mapa svg bump e gate estrito
         shell: bash
         run: |
-          set -e; set +o pipefail
+          set +e; set +o pipefail
           python3 - <<'PY'
           import pathlib
           P=pathlib.Path; f=P('interface/ui.gd'); s=f.read_text()
@@ -32,15 +32,15 @@ jobs:
           trava=P('ferramentas/trava_anti_regresso.py'); trava.write_text(trava.read_text().replace('0.1.41','0.1.42'))
           print('hotfix escrito')
           PY
-          python3 ferramentas/trava_anti_regresso.py
+          python3 ferramentas/trava_anti_regresso.py || exit 1
           mkdir -p ~/godot && cd ~/godot
           curl -L --fail -o godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q godot.zip && mv Godot_v4.7-stable_linux.x86_64 godot && chmod +x godot
           cd "$GITHUB_WORKSPACE"
           ~/godot/godot --headless --import --path . || true
-          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/testes.txt
-          grep -E '^TUDO OK' /tmp/testes.txt
-          grep -nE '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt || echo 'diagnostico sem matches'; grep -E '^TUDO OK.*nenhum erro' /tmp/testes.txt; echo 'veredito final conferido' #          grep -E '^TUDO OK.*nenhum erro' /tmp/testes.txt
+          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/testes.txt; echo "PIPESTATUS=${PIPESTATUS[*]}"; set -e #
+          grep -E 'TUDO OK' /tmp/testes.txt
+          grep -nE '^[1-9][0-9]* problema|FALHA:' /tmp/testes.txt || echo 'diagnostico sem matches'; grep -E 'TUDO OK.*nenhum erro' /tmp/testes.txt; echo 'veredito final conferido' #          grep -E 'TUDO OK.*nenhum erro' /tmp/testes.txt
           echo GATE-ESTRITO-TUDO-OK
           python3 - <<'PY'
           import subprocess
