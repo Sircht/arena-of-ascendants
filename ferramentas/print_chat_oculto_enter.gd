@@ -55,7 +55,7 @@ func _rodar() -> void:
 		push_error("print_chat_oculto_enter: partida não começou")
 		quit(1)
 		return
-	var nomes := ["Christopher", "Mira", "Ravena", "Caio", "Bia", "Leo"]
+	var nomes := ["Christopher", "Mira", "Nara", "Caio", "Bia", "Leo"]
 	var classes := ["war", "arc", "mag", "dk", "brom", "ves"]
 	for i in sim.P.size():
 		var m = sim.P[i]
@@ -81,7 +81,7 @@ func _rodar() -> void:
 	sim.net.chat_msgs = [
 		{"id": 1, "c": "geral", "a": "Mira", "tm": 1, "x": "foco no centro", "t": 42.0},
 		{"id": 2, "c": "equipe", "a": "Christopher", "tm": 0, "x": "cobre a ponte", "t": 48.0},
-		{"id": 3, "c": "guild", "a": "Ravena", "tm": 1, "x": "reunião da guild depois", "t": 52.0},
+		{"id": 3, "c": "guild", "a": "Nara", "tm": 1, "x": "reunião da guild depois", "t": 52.0},
 	]
 	sim.chat_historico_visto = false
 	sim.chat_ultimo_id = 0
