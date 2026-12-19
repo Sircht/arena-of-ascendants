@@ -1,0 +1,45 @@
+name: temp-correcao-rects
+on:
+  push:
+    branches: [feat/projeteis-aprovados-trava]
+    paths: [.github/workflows/temp-correcao-rects.yml]
+permissions:
+  contents: write
+jobs:
+  correcao:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/projeteis-aprovados-trava
+          fetch-depth: 0
+      - name: Restaurar rects nao-modo e gate
+        shell: bash
+        run: |
+          set -e
+          git fetch origin main
+          python3 - <<'PY'
+          import re, subprocess, pathlib
+          P=pathlib.Path
+          def main_file(p): return subprocess.check_output(['git','show','origin/main:'+p],text=True)
+          def restore(path,funcs,keep):
+              cur=P(path).read_text(); orig=main_file(path)
+              for fn in funcs:
+                  if fn==keep: continue
+                  m=re.search(r'func '+fn+r'\([^)]*\)[^\n]*\n(?:[^\n]*\n)*?\s*return (Rect2\([^)]*\))',orig)
+                  if not m: print('sem',path,fn); continue
+                  cur2,n=re.subn(r'(func '+fn+r'\([^)]*\)[^\n]*\n(?:[^\n]*\n)*?\s*return )Rect2\([^)]*\)',r'\g<1>'+m.group(1),cur,count=1)
+                  print(path,fn,n,m.group(1)); assert n==1; cur=cur2
+              P(path).write_text(cur)
+          restore('interface/ui_hub.gd',['perfil_rect','formato_rect','diff_rect','play_rect','pvp_rect','rematch_rect','sala_rect','mode_rect'],'mode_rect')
+          restore('interface/ui_select.gd',['diff_rect','mode_rect'],'mode_rect')
+          print('rects restaurados')
+          PY
+          git diff -- interface/ui_hub.gd interface/ui_select.gd | head -120
+          python3 ferramentas/trava_anti_regresso.py
+          grep -RIn 'TUDO OK' ferramentas | head -20; ls ferramentas
+          rm -f .github/workflows/temp-correcao-rects.yml
+          git config user.name github-actions; git config user.email actions@github.com
+          git add -A; git diff --cached --stat
+          git commit -m 'fix: restaura rects do hub/selecao, so mode_rect muda para Ascensao'
+          git push
