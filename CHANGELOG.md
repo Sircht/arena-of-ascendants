@@ -1,3 +1,7 @@
+## 0.1.41-alpha
+
+- Ícones de skill em vetor mono cor para todos os heróis (PR 189 renumerado de 0.1.38 após conferir Latest 0.1.40).
+
 ## 0.1.40-alpha
 
 - Baú 3D religado na cena real da partida (mesmo padrão do meteoro), com trava de regressão; selo arcano fora por ser nó separado.
