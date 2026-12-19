@@ -1,3 +1,7 @@
+## 0.1.44-alpha
+
+- Logo Albion vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-albion-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.
+
 ## 0.1.43-alpha
 
 - Placa de nome e barra na altura de cada personagem (altura_placa em data/nome_jogador.json, respiro de 0,20 m), renumerada sobre a main corrigida.
