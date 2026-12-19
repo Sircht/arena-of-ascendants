@@ -2,13 +2,12 @@
 
 importer="oggvorbisstr"
 type="AudioStreamOggVorbis"
-uid="uid://1xbwp78aag0v"
-path="res://.godot/imported/confirm_4.ogg-b1a513fc9f8500fbcc913d8d3e503ccf.oggvorbisstr"
+path="res://.godot/imported/confirm_4.ogg-0.oggvorbisstr"
 
 [deps]
 
 source_file="res://assets/sfx/confirm_4.ogg"
-dest_files=["res://.godot/imported/confirm_4.ogg-b1a513fc9f8500fbcc913d8d3e503ccf.oggvorbisstr"]
+dest_files=["res://.godot/imported/confirm_4.ogg-0.oggvorbisstr"]
 
 [params]
 
