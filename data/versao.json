@@ -1,10 +1,9 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.38-alpha",
+  "versao": "0.1.37-alpha",
   "build": "",
-  "codinome": "Ícones de Skill em Vetor Mono Cor",
+  "codinome": "Meteoro 3D de volta",
   "destaques": [
-    "Ícones de skill de todos os heróis em SVG monocromático branco tingível, um arquivo modular por ícone, lendo no HUD, no tooltip e na seleção.",
-    "Aion com conjuntos próprios do Tecelão e do Ponteiro trocando inteiros com a forma, sem nome da forma na partida."
+    "Meteoro 3D de volta nas partidas: a cena religa o nó Meteoro3D e o atualiza a cada quadro, com trava de regressão na suíte."
   ]
 }
