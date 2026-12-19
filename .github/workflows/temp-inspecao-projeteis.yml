@@ -4,25 +4,34 @@ on:
     branches: [feat/projeteis-aprovados-trava]
     paths: [.github/workflows/temp-inspecao-projeteis.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   inspecao:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Comparar pacote aprovado com main
+        with:
+          ref: feat/projeteis-aprovados-trava
+      - name: Gerar relatorio de inspecao
         shell: bash
         run: |
           set +e
           curl -sL --fail -o /tmp/pacote.zip "https://drive.usercontent.google.com/download?id=1e-jpRZr5IwXpVNFz-qFyWD1mZHxEiYtN&export=download&confirm=t"
           mkdir -p /tmp/pacote /tmp/vfx; unzip -o -q /tmp/pacote.zip -d /tmp/pacote
-          unzip -o -q /tmp/pacote/VFX-Godot.zip -d /tmp/vfx
-          echo ===DIFF-PACOTE-MAIN===; diff -qr /tmp/vfx . | grep -v '^Only in \.: ' | head -100
-          echo ===SO-MAIN-RELEVANTE===; diff -qr /tmp/vfx . | grep -E 'projetil|ui_hub|ui_select|sala|modos|menu' | head -50
-          echo ===DATA-PROJETEIS===; cat data/projeteis.json
-          echo ===DATA-SALA===; cat data/sala_personalizada.json; ls data
-          echo ===MENU-GREP===; grep -RInE "1x1|3x3|ASCEN|mode_rect|MODES|revanche|personalizada" interface nucleo data --include='*.gd' --include='*.json' | head -120
-          echo ===VERSAO===; grep -RIn "0.1.39" --include='*.json' --include='*.gd' --include='*.md' --include='*.cfg' . | grep -v '^./.git' | head -60
-          echo ===FERRAMENTAS===; ls ferramentas; grep -RIl "TUDO OK" ferramentas docs 2>/dev/null | head
-          echo ===PROJETEIS-GD===; ls -l nucleo/projeteis.gd data/projeteis.json; grep -nE "lyra|boreas|cor|Color|paleta" -i nucleo/projeteis.gd | head -80
+          INNER=$(find /tmp/pacote -name 'VFX-Godot.zip' | head -1); echo "inner=$INNER"
+          unzip -o -q "$INNER" -d /tmp/vfx
+          ROOT=$(dirname $(find /tmp/vfx -path '*nucleo/projeteis.gd' | head -1)); ROOT=$(dirname "$ROOT"); echo "root=$ROOT"
+          {
+          echo '# temp inspecao'; echo "inner=$INNER root=$ROOT"
+          echo '## externo'; find /tmp/pacote -type f | sort
+          echo '## vfx'; find /tmp/vfx -type f | sort
+          echo '## diff qr'; diff -qr "$ROOT" . | head -120
+          for f in nucleo/projeteis.gd data/projeteis.json interface/ui_hub.gd interface/ui_select.gd data/sala_personalizada.json; do echo "## diff $f"; diff -u "$f" "$ROOT/$f" | head -220; done
+          echo '## menu grep'; grep -RInE '1x1|3x3|ASCEN|mode_rect|MODES|revanche|personalizada' interface nucleo data --include='*.gd' --include='*.json' | head -160
+          echo '## versao'; grep -RIn '0.1.39' --include='*.json' --include='*.gd' --include='*.md' --include='*.cfg' . | grep -v '^./.git' | head -60
+          echo '## ferramentas'; ls -R ferramentas | head -120; grep -RIl 'TUDO OK' ferramentas docs 2>/dev/null
+          echo '## data ls'; ls data; echo '## sala'; cat data/sala_personalizada.json
+          } > docs/temp-inspecao.md
+          git config user.name github-actions; git config user.email actions@github.com
+          git add docs/temp-inspecao.md; git commit -m 'temp: relatorio inspecao projeteis menu' && git push
           true
