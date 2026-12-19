@@ -72,7 +72,7 @@ static func logout_rect() -> Rect2:
 
 # cartão do perfil: termina antes da linha da engrenagem e de sair da conta
 static func perfil_rect() -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700, 10, 246, 48)
 
 static func card_rect(i: int) -> Rect2:
 	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
@@ -87,19 +87,19 @@ static func mode_rect(i: int) -> Rect2:
 # Ascensão normal: só SOLO ou DUPLAS. Quantidade fixa em data/ascensao_bots.json,
 # sem botões de número de inimigos. Sala criada mantém quantidade e formato livres.
 static func formato_rect(i: int) -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700.0 + i * 112.0, 252.0, 108.0, 24.0)
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700.0 + i * 74.0, 284.0, 70.0, 26.0)
 
 static func play_rect() -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700, 316, 220, 40)
 
 static func pvp_rect(i: int) -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700.0 + i * 112.0, 416.0, 108.0, 30.0)
 
 static func rematch_rect() -> Rect2:
-	return Rect2(700, 216, 182, 28)
+	return Rect2(700, 562, 220, 0)
 
 static func train_rect() -> Rect2:
 	return Rect2(836, 314, 84, 34)

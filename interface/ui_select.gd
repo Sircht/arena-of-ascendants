@@ -37,7 +37,7 @@ const MODES := ["ffa"]
 const MODE_LABELS := ["ASCENSÃO"]
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(676, 12, 264, 30)
+	return Rect2(676.0 + i * 90.0, 46.0, 84.0, 22.0)
 
 # bloco de modo e bots do topo direito: saiu em 18/12/2026 a pedido do
 # Christopher, porque modo e dificuldade ja foram escolhidos antes de entrar
