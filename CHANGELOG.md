@@ -1,3 +1,7 @@
+## 0.1.47-alpha
+
+- Logo so texto bold branca (PNG e SVG substituindo os existentes), Elminho cabeca branca v2 so no topo da barra lateral, icones laterais como forma vetorial limpa e JOGAR combinando com logo/cards sem espacamento exagerado. Rodape sem sobreposicao. Login, balanceamento e gameplay sem mudanca.
+
 ## 0.1.46-alpha
 
 - Launcher sem sobreposicao no rodape (pasta/seletor na coluna, status e detalhe separados), botao JOGAR em Cinzel 700 espacada e icones SVG limpos na barra lateral com Elminho no topo e ativo dourado. Logo, login, balanceamento e gameplay sem mudanca.

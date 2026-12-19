@@ -175,12 +175,43 @@ static func textura_svg(nome: String, cor: Color, tamanho := 52) -> Texture2D:
 
 static func desenhar(ctl: CanvasItem, nome: String, pos: Vector2, px: float, cor: Color) -> void:
 	if SVG.has(nome):
-		var lado := px * 16.0
-		var tex := textura_svg(nome, cor, int(lado * 2.0))
-		if tex != null:
-			ctl.draw_texture_rect(tex, Rect2(pos, Vector2(lado, lado)), false)
+		_desenhar_forma(ctl, nome, pos, px * 16.0, cor)
+		return
+		if false:
+			pass
 			return
 	desenhar_pixel(ctl, nome, pos, px, cor)
+
+
+static func _desenhar_forma(ctl: CanvasItem, nome: String, pos: Vector2, lado: float, cor: Color) -> void:
+	var e := lado / 24.0
+	var w := maxf(1.6, lado * 0.08)
+	var p := func(x: float, y: float) -> Vector2: return pos + Vector2(x, y) * e
+	var l := func(a: Vector2, b: Vector2) -> void: ctl.draw_line(p.call(a.x, a.y), p.call(b.x, b.y), cor, w, true)
+	match nome:
+		"casa":
+			l.call(Vector2(4, 11), Vector2(12, 4)); l.call(Vector2(12, 4), Vector2(20, 11))
+			l.call(Vector2(6.5, 9.5), Vector2(6.5, 20)); l.call(Vector2(6.5, 20), Vector2(17.5, 20)); l.call(Vector2(17.5, 20), Vector2(17.5, 9.5))
+			l.call(Vector2(10, 20), Vector2(10, 14.5)); l.call(Vector2(10, 14.5), Vector2(14, 14.5)); l.call(Vector2(14, 14.5), Vector2(14, 20))
+		"pergaminho":
+			ctl.draw_rect(Rect2(p.call(6, 3.5), Vector2(12, 17) * e), cor, false, w)
+			l.call(Vector2(9.5, 8.5), Vector2(14.5, 8.5)); l.call(Vector2(9.5, 12), Vector2(14.5, 12)); l.call(Vector2(9.5, 15.5), Vector2(13, 15.5))
+		"bau":
+			l.call(Vector2(12, 3.5), Vector2(12, 14.5)); l.call(Vector2(7, 10), Vector2(12, 15)); l.call(Vector2(12, 15), Vector2(17, 10))
+			l.call(Vector2(4.5, 17.5), Vector2(4.5, 20.5)); l.call(Vector2(4.5, 20.5), Vector2(19.5, 20.5)); l.call(Vector2(19.5, 20.5), Vector2(19.5, 17.5))
+		"inseto":
+			ctl.draw_arc(p.call(12, 13.5), 5.2 * e, 0, TAU, 32, cor, w, true)
+			l.call(Vector2(12, 8.3), Vector2(12, 18.7)); l.call(Vector2(9.5, 6), Vector2(12, 3.8)); l.call(Vector2(12, 3.8), Vector2(14.5, 6))
+			l.call(Vector2(7.3, 10.5), Vector2(4, 8.5)); l.call(Vector2(6.9, 14), Vector2(3.8, 14)); l.call(Vector2(7.6, 17.3), Vector2(4.5, 19.5))
+			l.call(Vector2(16.7, 10.5), Vector2(20, 8.5)); l.call(Vector2(17.1, 14), Vector2(20.2, 14)); l.call(Vector2(16.4, 17.3), Vector2(19.5, 19.5))
+		"pasta":
+			l.call(Vector2(3.5, 19.5), Vector2(3.5, 6.5)); l.call(Vector2(3.5, 6.5), Vector2(9, 6.5)); l.call(Vector2(9, 6.5), Vector2(11, 9.5))
+			l.call(Vector2(11, 9.5), Vector2(20.5, 9.5)); l.call(Vector2(20.5, 9.5), Vector2(20.5, 19.5)); l.call(Vector2(20.5, 19.5), Vector2(3.5, 19.5))
+		"engrenagem":
+			ctl.draw_arc(p.call(12, 12), 3.4 * e, 0, TAU, 32, cor, w, true)
+			for i in 8:
+				var a := TAU * float(i) / 8.0
+				l.call(Vector2(12, 12) + Vector2(cos(a), sin(a)) * 6.2, Vector2(12, 12) + Vector2(cos(a), sin(a)) * 9.0)
 
 
 static func desenhar_pixel(ctl: CanvasItem, nome: String, pos: Vector2, px: float, cor: Color) -> void:
