@@ -1,3 +1,10 @@
+## 0.1.38-alpha
+
+### Novidades
+
+- Ícones de skill de Lyra, Nocthar, Valeron, Brom, Boreas, Vesper, Aion, Atlas e Daiken refeitos em vetor monocromático, glifo branco tingível pela cor do herói, um SVG modular por ícone em data/icones_skill_svg.json.
+- Aion com conjuntos próprios do Tecelão e do Ponteiro em forma, passiva, básico, Q, E, Shift, ult e troca de forma, trocando inteiros com a forma.
+
 ## 0.1.37-alpha
 
 ### Correções
