@@ -1,0 +1,44 @@
+name: temp-gate-daiken
+on:
+  push:
+    branches: [fix/daiken-vs-jogadores]
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/daiken-vs-jogadores
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Gate Daiken VS jogadores
+        shell: bash
+        run: |
+          set +e
+          export PYTHONIOENCODING=utf-8
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git merge --no-edit origin/main || true
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_win64.exe.zip
+          python -m zipfile -e godot.zip .
+          ./Godot_v4.7.1-stable_win64.exe --headless --path . --import > import.log 2>&1 || true
+          ./Godot_v4.7.1-stable_win64.exe --headless --path . -s res://ferramentas/testar.gd > gate.log 2>&1
+          code=$?
+          echo "suite exit: $code"
+          tail -n 80 gate.log
+          grep -q 'TUDO OK' gate.log || code=1
+          rm -f .github/workflows/temp-gate-daiken.yml gate.log import.log godot.zip Godot_v4.7.1-stable_win64.exe
+          git checkout -- . 2>/dev/null || true
+          git status --porcelain
+          rm -f .github/workflows/temp-gate-daiken.yml
+          git add -u
+          git commit -m 'chore: remove gate temporario' || git commit --no-edit || true
+          git push origin HEAD:fix/daiken-vs-jogadores || true
+          echo "gate exit: $code"
+          exit $code
