@@ -15,7 +15,7 @@ const SPEED := 240.0
 const CHAR_H := 66.0
 const DIR := "res://assets/cidade/"
 
-const BOT_POOL := ["Ravena", "Torin", "Kaz", "Luma", "Brakk", "Iris", "Sora", "Dante", "Zed", "Bolt"]
+const BOT_POOL := ["Nara", "Torin", "Kaz", "Luma", "Brakk", "Iris", "Sora", "Dante", "Zed", "Bolt"]
 const BOT_TITLES := ["Novato", "Mestre do Parry", "Caçador de Bots", "Rei do 1x1", "Sem Medo", "Lenda da Taverna", "Arqueira Fantasma", ""]
 const CHATTER := ["alguém pra um 3x3?", "o Nyxar tá roubado kkk", "bora x1 no portal", "gg a última", "quanto custa a aura dourada?",
 	"a Mira tá com promoção?", "subi de nível!", "alguém sabe parry?", "esse Brom me amassou", "vou treinar nos bonecos",
