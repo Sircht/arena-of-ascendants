@@ -194,7 +194,7 @@ func check_balance() -> void:
 		return
 	var data: Dictionary = js.data
 	for c in data:
-		if c in ["geral", "zona", "pocao", "buffs", "bots"] or c.begins_with("_"):
+		if c in ["geral", "zona", "pocao", "buffs", "bots", "ataque_andando", "rodada"] or c.begins_with("_"):
 			continue
 		var h: Dictionary = data[c]
 		for k in ["vida", "velocidade", "skills"]:

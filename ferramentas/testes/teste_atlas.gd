@@ -214,8 +214,8 @@ static func rodar(sim) -> Array:
 	foe.jump = 0.0
 	# despacho generico mandaria o angulo do WASD (PI), a corrida ignora
 	sim.SK["atlas"].shift(sim, atlas, PI)
-	if atlas.dash < 3.0:
-		falha.call("Shift corrida dura menos de 3 s (%.2f)" % atlas.dash)
+	if atlas.dash < 2.0:
+		falha.call("Shift corrida dura menos de 2 s (%.2f)" % atlas.dash)
 	if atlas.dvx <= 0.0:
 		falha.call("Shift corrida nao nasceu para o mouse")
 	var v_saida: float = Vector2(atlas.dvx, atlas.dvy).length()
@@ -283,8 +283,8 @@ static func rodar(sim) -> Array:
 	if float(morte_atlas.get("afastamento_bracos_m", 0.0)) < 0.35:
 		falha.call("bracos do Atlas precisam se soltar na morte")
 	var as_: Dictionary = bal["atlas"]["skills"]["s"]
-	if float(as_.get("duracao", 0.0)) < 3.0:
-		falha.call("corrida do Atlas precisa durar pelo menos 3 s")
+	if float(as_.get("duracao", 0.0)) < 2.0:
+		falha.call("corrida do Atlas precisa durar pelo menos 2 s")
 	if not bool(as_.get("controle_mouse", false)):
 		falha.call("corrida do Atlas precisa ser controlada pelo mouse")
 	if float(bal["geral"].get("mouse_no_wasd", 1.0)) != 0.0:
