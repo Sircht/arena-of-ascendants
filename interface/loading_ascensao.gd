@@ -24,7 +24,7 @@ func _ready() -> void:
 	_desenho.set_script(preload("res://interface/loading_ascensao_desenho.gd"))
 	add_child(_desenho)
 	_botao = Button.new()
-	_botao.text = IDIOMA.t("Voltar")
+	_botao.text = "VOLTAR"
 	_botao.custom_minimum_size = Vector2(180, 42)
 	_botao.visible = false
 	_botao.pressed.connect(func() -> void: voltar.emit())
