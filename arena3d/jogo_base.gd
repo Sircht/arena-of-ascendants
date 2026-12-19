@@ -15,6 +15,7 @@ const ALTURA_TIRO_M := 1.0
 const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
+const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
@@ -125,6 +126,7 @@ var _rede := {}            # Ascensão em rede: estado da sala que veio da cena 
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
+var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -267,6 +269,14 @@ func _carregar_ascensao() -> void:
 	add_child(buffs3d)
 	buffs3d.preparar(Callable(self, "_mundo"), float(sim.buffs_cfg().get("raio_coleta", 40.0)))
 	sim.buffs_3d = true
+	# Meteoro 3D de volta: a rocha aprovada e os números modulares existiam,
+	# mas a cena parou de criar o nó em algum merge e o evento ficou sem
+	# desenho na partida 3D, só com a regra rodando na simulação. Religar
+	# aqui e atualizar junto dos buffs, mantendo dano, tempo e raio intactos.
+	meteoro3d = Meteoro3DScript.new()
+	meteoro3d.name = "Meteoro3D"
+	add_child(meteoro3d)
+	meteoro3d.preparar(Callable(self, "_mundo"))
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -378,6 +388,9 @@ func _preaquecer_herois() -> void:
 	if buffs3d != null:
 		buffs3d.visible = true
 		buffs3d.atualizar(sim, 0.016)
+	if meteoro3d != null:
+		meteoro3d.visible = true
+		meteoro3d.atualizar(sim, 0.016)
 	for i in range(mini(corpos.size(), sim.P.size())):
 		corpos[i].visible = true
 		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
@@ -1235,11 +1248,16 @@ func _process(dt: float) -> void:
 			gelo.visible = false
 		if buffs3d != null:
 			buffs3d.visible = false
+		if meteoro3d != null:
+			meteoro3d.visible = false
 		return
 	_garantir_loot()
 	if buffs3d != null:
 		buffs3d.visible = true
 		buffs3d.atualizar(sim, dt)
+	if meteoro3d != null:
+		meteoro3d.visible = true
+		meteoro3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	var foco_px: Vector2 = sim.adm_obs_pos if sim.adm_fantasma else (Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
