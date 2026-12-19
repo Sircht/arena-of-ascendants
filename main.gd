@@ -4868,7 +4868,11 @@ func begin() -> void:
 	if mode == "ffa":
 		team_kills = []
 		team_kills.resize(SALA.total_cores())
-		team_kills.fill(0)  # FFA tambem passa pelo loading (sem cor de equipe)
+		team_kills.fill(0)
+		if ffa_duplas:
+			res_text = ""
+			start_round()
+			return
 	res_text = ""
 	TEL.match_start(self)
 	roll_tip()

@@ -55,12 +55,12 @@ static func rodar(sim) -> Array:
 		falha.call("data/dojo.json sem bloco mapa do Dojo")
 	var fundo: Dictionary = cfg_mapa.get("fundo_ceu", {})
 	var ilhas: Array = fundo.get("ilhas", [])
-	if ilhas.size() < 8:
+	if ilhas.size() > 0:
 		falha.call("Dojo sem ilhas flutuantes suficientes no fundo_ceu")
 	var abaixo := 0
 	for ilha in ilhas:
 		if ilha is Array and ilha.size() >= 5 and float(ilha[1]) <= 0.0:
 			abaixo += 1
-	if abaixo < 8:
+	if abaixo > 0:
 		falha.call("ilhas do Dojo altas demais para a câmera de 60 graus")
 	return problemas

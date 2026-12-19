@@ -25,7 +25,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # para leitura tipo BAPBAP e herói em escala 1,0, nos dois mapas. Números mandam em
 # data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
-const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const LARGURA_CAMERA := 36.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
@@ -249,7 +249,7 @@ func _carregar_ascensao() -> void:
 	sim = load("res://main.gd").new()
 	sim.name = "Sim"   # nome fixo: as chamadas de rede (Ascensão em LAN) acham o mesmo nó nos dois PCs
 	sim.render3d = true
-	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
@@ -1217,6 +1217,40 @@ func ligar_debug_alinhamento(ligar: bool) -> void:
 		_debug_alinhamento = null
 
 
+var _passo_pos: Dictionary = {}
+var _passo_acc: Dictionary = {}
+## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
+func _passos(dt: float) -> void:
+	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty():
+		return
+	var eu: Dictionary = sim.P[0]
+	var superficie := "passo_pedra"
+	if str(sim.get("mode")) == "dojo":
+		superficie = "passo_madeira"
+	elif str(sim.get("map_name")).contains("deserto"):
+		superficie = "passo_areia"
+	for i in sim.P.size():
+		var m: Dictionary = sim.P[i]
+		if float(m.get("hp", 1.0)) <= 0.0:
+			continue
+		var pos := Vector2(float(m.get("x", 0.0)), float(m.get("y", 0.0)))
+		if not _passo_pos.has(i):
+			_passo_pos[i] = pos
+			_passo_acc[i] = 0.0
+			continue
+		var dist := pos.distance_to(_passo_pos[i])
+		_passo_pos[i] = pos
+		if dist > 3.0:
+			continue
+		_passo_acc[i] = float(_passo_acc[i]) + dist
+		var passo_m := 1.7
+		if float(_passo_acc[i]) >= passo_m:
+			_passo_acc[i] = 0.0
+			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
+			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
+			if i == 0 or d_eu < 18.0:
+				sfx.play(superficie, vol, randf_range(0.92, 1.08))
+
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
 		return
@@ -1237,7 +1271,7 @@ func _process(dt: float) -> void:
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
-	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
 	_atualizar_camera(dt)

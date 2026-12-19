@@ -8,7 +8,7 @@
   "fog_profundidade": 0.6,
   "sol": 1.18,
   "sombras_sol": 2,
-  "sombras_contato": 0.55,
+  "sombras_contato": 0.3,
   "agua_brilho": 0.7,
   "lava_pulso": 0.8,
   "gelo_cintila": 0.8,
