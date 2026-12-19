@@ -34,7 +34,7 @@
 
   "fundo": { "arquivo": "fundo.png", "x": 0, "y": 0, "largura": 1920, "visivel": true, "cobrir_tela": true },
   "estandarte": { "arquivo": "estandarte.png", "x": 615, "y": 0, "largura": 630, "visivel": true },
-  "logo": { "arquivo": "logo.png", "x": 685, "y": 205, "largura": 490, "visivel": true },
+  "logo": { "arquivo": "logo.png", "x": 770, "y": 205, "largura": 380, "visivel": true },
   "linha_logo": { "x": 768, "y": 382, "largura": 324, "visivel": true },
   "gema": { "arquivo": "gema.png", "x": 922, "y": 370, "largura": 16, "visivel": true },
   "titulo": { "x": 930, "y": 420, "tamanho": 34, "visivel": true },
