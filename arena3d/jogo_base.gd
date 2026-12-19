@@ -25,7 +25,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # para leitura tipo BAPBAP e herói em escala 1,0, nos dois mapas. Números mandam em
 # data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
-const LARGURA_CAMERA := 36.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
