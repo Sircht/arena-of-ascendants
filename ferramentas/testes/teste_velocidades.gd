@@ -62,8 +62,8 @@ static func rodar(sim) -> Array:
 		if dist < float(cfg.get("dash_comum_min_m", 3.5)) or dist > float(cfg.get("dash_comum_max_m", 5.2)):
 			falha.call("dash de %s com %.2f m fora da faixa comum" % [h, dist])
 	# Atlas nao tem dash comum: Shift e corrida gradual pelo mouse (Sion),
-	# 3,2 s saindo pesado e acelerando ate a velocidade_maxima do balance
-	# (500 px/s na escolha de Christopher). Valida o comportamento real:
+	# 2,4 s saindo pesado e acelerando ate a velocidade_maxima do balance
+	# (400 px/s na escolha de Christopher no PR 181). Valida o comportamento real:
 	# rampa de verdade ate o topo, tempo de aceleracao dentro da corrida,
 	# controle pelo mouse ligado e giro pesando conforme embala.
 	var sa: Dictionary = sim.BAL["atlas"]["skills"]["s"]
@@ -72,11 +72,11 @@ static func rodar(sim) -> Array:
 	var corrida_dur := float(sa.get("duracao", 0.0))
 	var corrida_acel := float(sa.get("tempo_aceleracao", 0.0))
 	print("VELOCIDADE corrida atlas %.0f -> %.0f px/s em %.1f s, aceleracao %.1f s, recarga %.1f s" % [corrida_ini, corrida_max, corrida_dur, corrida_acel, float(sa.get("recarga", 0.0))])
-	if corrida_max < corrida_ini * 1.8:
+	if corrida_max < corrida_ini * 1.5:
 		falha.call("corrida do Atlas sem rampa de velocidade, %.0f -> %.0f px/s" % [corrida_ini, corrida_max])
-	if corrida_max < float(sim.BAL["atlas"].get("velocidade", 0.0)) * 3.5:
+	if corrida_max < float(sim.BAL["atlas"].get("velocidade", 0.0)) * 3.0:
 		falha.call("corrida do Atlas nao embala acima do andar normal")
-	if corrida_dur < 3.0 or float(sa.get("recarga", 0.0)) < 8.0:
+	if corrida_dur < 2.0 or float(sa.get("recarga", 0.0)) < 8.0:
 		falha.call("corrida do Atlas curta demais ou recarga baixa demais")
 	if corrida_acel <= 0.0 or corrida_acel > corrida_dur:
 		falha.call("tempo de aceleracao da corrida fora da duracao")
