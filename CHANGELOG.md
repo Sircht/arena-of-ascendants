@@ -1,3 +1,10 @@
+## 0.1.36-alpha
+
+### Novidades
+
+- Símbolos SVG de uma cor só ligados no HUD, no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade, branco tingido pela cor do significado e modular em data/simbolos.json.
+- Ponteiro do Aion com ícones SVG próprios de espada ponteiro no básico, Q, E, Shift, ult, passiva e troca de forma, conjunto inteiro trocando com a forma em vez de só mudar a cor do Tecelão.
+
 ## 0.1.35-alpha
 
 ### Novidades
