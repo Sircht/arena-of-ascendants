@@ -24,7 +24,7 @@ func _ready() -> void:
 	_desenho = Node2D.new()
 	_desenho.set_script(preload("res://interface/loading_ascensao_desenho.gd"))
 	add_child(_desenho)
-	_desenho.set("lutadores), lutadores)
+	_desenho.set("lutadores", lutadores)
 	_botao = Button.new()
 	_botao.text = "VOLTAR"
 	_botao.custom_minimum_size = Vector2(180, 42)

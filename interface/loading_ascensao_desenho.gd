@@ -99,9 +99,9 @@ func _draw() -> void:
 			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
 			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
 			draw_string(fonte, Vector2(cx + 14.0, cy + 28.0), str(lutadores[i]), HORIZONTAL_ALIGNMENT_LEFT, 272.0, int(round(17.0 * escala)), Color.WHITE)
-	var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
-	if erro != "":
-		dica = erro
-		draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
-		HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
-		Color(0.94, 0.85, 0.64))
+		var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
+			if erro != "":
+			dica = erro
+			draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
+			HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
+			Color(0.94, 0.85, 0.64))
