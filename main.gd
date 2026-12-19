@@ -77,7 +77,7 @@ const SK := HEROIS.SKILLS
 const SPR_H := 80.0
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
 var ORDER: Array = HEROIS.LISTA.duplicate()
-const BOT_NAMES := ["Ravena", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
+const BOT_NAMES := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
 
 var CLS: Dictionary = HEROIS.DADOS.duplicate(true)   # o load do balance.json troca pelos números de lá
 var FR: Dictionary = HEROIS.QUADROS.duplicate(true)   # quadros de cada estado (veja herois/herois.gd)
