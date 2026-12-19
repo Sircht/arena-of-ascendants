@@ -78,8 +78,32 @@ static func rodar(sim) -> Array:
 	sim.spect_idx = -1
 	if sim.spect_target() != ali or sim.trocar_espectador(1) != ali2 or sim.trocar_espectador(1) != ali:
 		falha.call("duplas deixou espectar inimigo")
+	# 2b) duplas com aliado caido: continua sem cair para inimigo
+	ali.hp = 0.0
+	ali2.hp = 0.0
+	sim.spect_idx = -1
+	if sim.spect_target() != eu or not sim.spect_vivos().is_empty():
+		falha.call("duplas sem aliado vivo caiu para inimigo")
+	ali.hp = ali.maxhp
+	ali2.hp = ali2.maxhp
+	# 2c) sala personalizada solo/cores unicas: ffa_duplas ligado para placar
+	# por equipe, mas sem aliado de verdade assiste os vivos como no solo
+	ali.team = 1
+	ali2.team = 2
+	ini_a.team = 3
+	ini_b.team = 4
+	sim.spect_idx = -1
+	if not sim.assistindo() or sim.spect_target() != ini_a:
+		falha.call("sala solo sem aliado nao assistiu quem derrubou")
+	if sim.visao_time() != 3:
+		falha.call("sala solo assistindo nao pegou a fog do espectado")
+	if sim.trocar_espectador(1) != ini_b or sim.visao_time() != 4:
+		falha.call("sala solo trocar nao andou pelos vivos com a fog deles")
+	ali.team = 0
+	ali2.team = 0
+	ini_a.team = 1
+	ini_b.team = 2
 	sim.ffa_duplas = false
-
 	# 3) Caos solo: começa em quem derrubou e trocar anda pelos vivos,
 	# com visao_time virando o time de cada espectado
 	sim.spect_idx = -1
