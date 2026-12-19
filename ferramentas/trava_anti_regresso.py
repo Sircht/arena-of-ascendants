@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+import json,pathlib,sys
+P=pathlib.Path; erros=[]
+def ok(c,m):
+    print(("OK " if c else "FALHA ")+m)
+    if not c: erros.append(m)
+d=json.loads(P("data/projeteis.json").read_text()); larg=d["visual"]["larguras_px"]
+ok(len(larg)>=7,"classes de projeteis presentes: %d"%len(larg))
+ok(d["paleta_modular"]["lyra_arc"]["forma"]=="flecha","Lyra flecha aprovada")
+ly=d["paleta_modular"]["lyra_arc"]; cor=ly["aliado"]["cor"]
+r,g,b=(int(cor[i:i+2],16) for i in (1,3,5)); ok(g>r and g>b,"Lyra verde folha "+cor)
+ok(ly["aliado"]!=ly["inimigo"],"Lyra aliado/inimigo distintos sem mancha")
+ok(d.get("aprovados_drive")==["lyra_basico","lyra_q","boreas_basico","boreas_q"],"aprovados Drive sem duvidosos/duplicados")
+m=json.loads(P("data/modos_menu.json").read_text())
+ok(m["fora_da_sala_personalizada"]==["ffa"],"menu fora da sala so Ascensao")
+hub=P("interface/ui_hub.gd").read_text(); sel=P("interface/ui_select.gd").read_text()
+ok(chr(34)+"1 x 1"+chr(34) not in hub and chr(34)+"3 x 3"+chr(34) not in hub,"sem botoes 1x1/3x3 no hub")
+ok(chr(34)+"1 X 1"+chr(34) not in sel,"sem botoes 1x1/3x3 na selecao")
+ok("ASCENS" in hub,"botao Ascensao presente")
+v=P("data/versao.json").read_text(); ok("0.1.40" in v,"versao 0.1.40")
+todo=" ".join(p.read_text(errors="ignore").lower() for p in P(".").rglob("*.gd") if ".git" not in str(p))
+for termo in ["meteoro","buff","espectador"]: ok(termo in todo,"no aprovado presente: "+termo)
+print("TUDO OK" if not erros else "FALHAS: "+str(erros))
+sys.exit(1 if erros else 0)

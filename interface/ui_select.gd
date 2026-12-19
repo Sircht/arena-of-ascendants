@@ -31,13 +31,13 @@ const SK_ICONES := {
 
 # ---------------------------------------------------------------- áreas clicáveis
 static func mode_rect(i: int) -> Rect2:
-	return Rect2(676.0 + i * 90.0, 12.0, 84.0, 30.0)
+	return Rect2(676, 12, 264, 30)
 
-const MODES := ["1x1", "3x3", "ffa"]
-const MODE_LABELS := ["1 x 1", "3 x 3", "ASCENSÃO"]
+const MODES := ["ffa"]
+const MODE_LABELS := ["ASCENSÃO"]
 
 static func diff_rect(i: int) -> Rect2:
-	return Rect2(676.0 + i * 90.0, 46.0, 84.0, 22.0)
+	return Rect2(676, 12, 264, 30)
 
 # bloco de modo e bots do topo direito: saiu em 18/12/2026 a pedido do
 # Christopher, porque modo e dificuldade ja foram escolhidos antes de entrar
