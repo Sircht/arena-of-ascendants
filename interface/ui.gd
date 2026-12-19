@@ -550,15 +550,30 @@ static func tex_svg(caminho: String) -> Texture2D:
 	return tex
 
 
+static var _icones_skill_cfg: Dictionary = {}
+
+static func icones_skill_cfg() -> Dictionary:
+	if _icones_skill_cfg.is_empty() and FileAccess.file_exists("res://data/icones_skill_svg.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/icones_skill_svg.json"))
+		if d is Dictionary:
+			_icones_skill_cfg = d
+	return _icones_skill_cfg
+
+
+# caminho SVG mono cor da skill, modular em data/icones_skill_svg.json
+static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> String:
+	var heroi: Dictionary = icones_skill_cfg().get("herois", {}).get(cls, {})
+	if cls == "aion":
+		return str(heroi.get("ponteiro" if forma == 1 else "tecelao", {}).get(tecla, ""))
+	return str(heroi.get("icones", {}).get(tecla, ""))
+
+
 static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: bool = false) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
-	if cls == "aion" and forma == 1:
-		# Ponteiro com ícones SVG próprios, conjunto inteiro troca com a forma
-		var mapa: Dictionary = heroi_icones("aion").get("arte_ponteiro_svg", {})
-		var caminho := str(mapa.get(["b", "q", "e", "r", "s"][idx], ""))
-		if caminho != "" and FileAccess.file_exists(caminho):
-			return tex_svg(caminho)
+	var caminho := caminho_icone_skill(cls, ["b", "q", "e", "r", "s"][idx], forma)
+	if caminho != "" and FileAccess.file_exists(caminho):
+		return tex_svg(caminho)
 	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
 	var t: Texture2D = g.ui_tex("res://assets/ui/skills/%s_%s%s.png" % [prefixo, ["b", "q", "e", "r", "s"][idx], "_pb" if preto_branco else ""])
 	if t == null:
@@ -571,15 +586,17 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
-	if cls == "aion" and forma == 1:
-		var caminho_p := str(heroi_icones("aion").get("arte_ponteiro_svg", {}).get("p", ""))
-		if caminho_p != "" and FileAccess.file_exists(caminho_p):
-			return tex_svg(caminho_p)
+	var caminho := caminho_icone_skill(cls, "p", forma)
+	if caminho != "" and FileAccess.file_exists(caminho):
+		return tex_svg(caminho)
 	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
 	return g.ui_tex("res://assets/ui/skills/%s_p.png" % prefixo)
 
 
 static func arte_forma(g, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+	var caminho := caminho_icone_skill("aion", "c", forma)
+	if caminho != "" and FileAccess.file_exists(caminho):
+		return tex_svg(caminho)
 	return g.ui_tex("res://assets/ui/skills/%s_f%s.png" % ["aionm" if forma == 1 else "aion", "_pb" if preto_branco else ""])
 
 
@@ -893,9 +910,8 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 		if arte != null:
 			var lado := rr * 1.72
 			# SVG branco do Ponteiro tinge com a cor do símbolo, cinza na recarga
-			var tinta_arte := Color.WHITE
-			if m.cls == "aion" and forma == 1:
-				tinta_arte = simbolo if ready else Color(0.55, 0.55, 0.55)
+			# SVG mono cor branco tinge com a cor do simbolo do heroi, cinza na recarga
+			var tinta_arte := simbolo if ready else Color(0.55, 0.55, 0.55)
 			g.draw_texture_rect(arte, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false, tinta_arte)
 		else:
 			simbolo_vetor(g, simbolo_skill(m.cls, idx, forma), c, rr * 0.78, simbolo, destaque, fundo)

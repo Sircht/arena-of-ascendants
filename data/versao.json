@@ -1,11 +1,10 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.36-alpha",
+ "versao": "0.1.37-alpha",
  "build": "",
- "codinome": "Símbolos SVG no HUD e no Tooltip",
+ "codinome": "Ícones de Skill em Vetor Mono Cor",
  "destaques": [
-  "Símbolos SVG de uma cor só no tooltip, na tela de personagem e nas cartas: dano físico, dano mágico, dano verdadeiro, defesa, vida e velocidade tingidos pela cor do significado.",
-  "Ponteiro do Aion com ícones SVG próprios de espada ponteiro em todas as teclas, trocando o conjunto inteiro com a forma e sem nome da forma na partida.",
-  "Folha de símbolos registrada em data/simbolos.json, modular trocando arquivo, sem elemento novo de interface."
+  "Ícones de skill de todos os heróis em SVG monocromático branco tingível, um arquivo modular por ícone, lendo no HUD, no tooltip e na seleção.",
+  "Aion com conjuntos próprios do Tecelão e do Ponteiro trocando inteiros com a forma, sem nome da forma na partida."
  ]
 }
