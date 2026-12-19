@@ -1,3 +1,7 @@
+## 0.1.42-alpha
+
+- Hotfix: HUD consome mapa SVG modular (arte_ponteiro_svg) com guarda .svg; release volta a ficar verde.
+
 ## 0.1.41-alpha
 
 - Ícones de skill em vetor mono cor para todos os heróis (PR 189 renumerado de 0.1.38 após conferir Latest 0.1.40).
