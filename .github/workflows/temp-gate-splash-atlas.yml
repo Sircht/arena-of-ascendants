@@ -1,0 +1,38 @@
+name: Temp gate splash Atlas
+on:
+  push:
+    branches: [feat/launcher-splash-atlas]
+permissions:
+  contents: read
+jobs:
+  gate:
+    name: Gate splash Atlas
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Baixar codigo
+        uses: actions/checkout@v4
+      - name: Cache do Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-4.7-stable-linux
+      - name: Baixar Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot
+          curl -L -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -o /tmp/godot.zip -d ~/godot
+          mv ~/godot/Godot_v4.7-stable_linux.x86_64 ~/godot/godot
+          chmod +x ~/godot/godot
+      - name: Importar e testar
+        run: |
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/teste.log
+          grep -q "TUDO OK" /tmp/teste.log
+      - name: Testar launcher
+        run: |
+          ~/godot/godot --headless --import --path launcher/app || true
+          ~/godot/godot --headless --path launcher/app -s res://testes/testar_launcher.gd 2>&1 | tee /tmp/launcher.log
+          grep -q "LAUNCHER OK" /tmp/launcher.log
