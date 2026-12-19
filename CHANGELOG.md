@@ -13,6 +13,10 @@
 - Atlas, Shift Marcha do Colosso, velocidade maxima: 500 para 400 (`atlas.skills.s.velocidade_maxima`).
 - Rodada, dano da zona empurrando o conflito em porcentagem da vida máxima por segundo: 4 para 5 (`rodada.zona_dano_fase_empurra_pct_s`).
 
+### Correcoes
+
+- Bots: nome da lista trocado por Nara, nome de Pedraluz.
+
 ## 0.1.32-alpha
 
 ### Correcoes
