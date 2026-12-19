@@ -1,0 +1,57 @@
+name: temp-gate-daiken
+on:
+  push:
+    branches: [fix/daiken-vs-jogadores]
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/daiken-vs-jogadores
+          fetch-depth: 0
+      - name: Gate Daiken VS jogadores
+        run: |
+          set +e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git fetch origin main
+          git merge --no-edit origin/main || true
+          python3 - <<'PY'
+          import json, re, subprocess
+          v = {"explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.", "versao": "0.1.39-alpha", "build": "", "codinome": "Daiken no VS jogadores", "destaques": ["Daiken volta a aparecer na grade de selecao do VS jogadores (sala em rede): faltava o id dele na ordem de data/selecao_layout.json, a unica lista que a tela de selecao da sala usa.", "Sem mudanca de balanceamento: nenhum numero do Daiken foi tocado."]}
+          open('data/versao.json','w',encoding='utf-8').write(json.dumps(v, ensure_ascii=False, indent=2) + chr(10))
+          cl = subprocess.check_output(['git','show','origin/main:CHANGELOG.md'])
+          entrada = b'## 0.1.39-alpha\n\n### Correcoes\n\n- Daiken de volta na grade de selecao do VS jogadores (sala em rede): faltava o id na ordem de data/selecao_layout.json. Sem mudanca de balanceamento.\n\n'
+          open('CHANGELOG.md','wb').write(entrada + cl)
+          raw = open('data/selecao_layout.json', encoding='utf-8').read()
+          ordem = json.loads(re.sub(r',\s*([}\]])', r'\1', raw))['herois_grade']['ordem']
+          print('ordem grade:', ordem)
+          assert ordem == ['arc','dk','war','brom','mag','ves','aion','atlas','daiken'], ordem
+          print('CHECKS DADOS OK')
+          PY
+          code=$?
+          cp data/versao.json /tmp/versao.json; cp CHANGELOG.md /tmp/CHANGELOG.md
+          if [ $code -eq 0 ]; then
+            curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+            unzip -o godot.zip
+            chmod +x Godot_v4.7.1-stable_linux.x86_64
+            ./Godot_v4.7.1-stable_linux.x86_64 --headless --path . --import > import.log 2>&1 || true
+            ./Godot_v4.7.1-stable_linux.x86_64 --headless --path . -s res://ferramentas/testar.gd > gate.log 2>&1
+            code=$?
+            echo "suite exit: $code"
+            grep -aE 'RESULTADO|TUDO OK|problemas|FALH' gate.log | tail -n 40
+            grep -q 'TUDO OK' gate.log || code=1
+          fi
+          rm -f gate.log import.log godot.zip Godot_v4.7.1-stable_linux.x86_64
+          git checkout -- . 2>/dev/null || true
+          cp /tmp/versao.json data/versao.json; cp /tmp/CHANGELOG.md CHANGELOG.md
+          rm -f .github/workflows/temp-gate-daiken.yml
+          git add -u
+          git commit -m 'merge main + versao 0.1.39 Daiken VS jogadores, remove gate' || git commit --no-edit || true
+          git push origin HEAD:fix/daiken-vs-jogadores || true
+          echo "gate exit: $code"
+          exit $code
