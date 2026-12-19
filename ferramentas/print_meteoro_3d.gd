@@ -71,6 +71,8 @@ func _process(dt: float) -> bool:
 		sim.meteoros = []
 	cena.meteoro3d.visible = true
 	cena.meteoro3d.atualizar(sim, dt)
+	sim.fx.banners.clear()   # sem faixa de abertura na frente do meteoro
+	sim.queue_redraw()       # o desenho 2D só sai da tela redesenhando
 	for i in range(cena.corpos.size()):
 		var ve: bool = i < sim.P.size() and i == 0
 		cena.corpos[i].visible = ve

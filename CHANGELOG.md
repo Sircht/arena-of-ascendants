@@ -1,9 +1,15 @@
-## 0.1.37-alpha
+## 0.1.38-alpha
 
 ### Novidades
 
 - Ícones de skill de Lyra, Nocthar, Valeron, Brom, Boreas, Vesper, Aion, Atlas e Daiken refeitos em vetor monocromático, glifo branco tingível pela cor do herói, um SVG modular por ícone em data/icones_skill_svg.json.
 - Aion com conjuntos próprios do Tecelão e do Ponteiro em forma, passiva, básico, Q, E, Shift, ult e troca de forma, trocando inteiros com a forma.
+
+## 0.1.37-alpha
+
+### Correções
+
+- Meteoro 3D de volta nas partidas: a cena da partida (jogo_base.gd) volta a criar o nó Meteoro3D e a atualizá-lo a cada quadro; regra, script e dados já estavam na main. Trava de regressão nova na suíte confere a ligação.
 
 ## 0.1.36-alpha
 
