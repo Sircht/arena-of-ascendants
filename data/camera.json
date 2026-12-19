@@ -3,8 +3,8 @@
   "projecao": "perspectiva",
   "fov_graus": 44.0,
   "inclinacao_graus": 60.0,
-  "largura_m": 32.0,
-  "zoom_faixa": 0.1,
+  "largura_m": 36.0,
+  "zoom_faixa": 0.04,
   "olhar_min_m": 1.5,
   "olhar_max_m": 2.0,
   "escala_heroi": 1.0

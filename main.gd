@@ -449,6 +449,51 @@ var sel_t := 0.0
 var sel_anim := 0.0
 
 
+## Tela inicial: so a logo branca no meio da tela, fundo limpo, sem janela/caixa/texto.
+## Prova visual (Actions): --prova captura boot, login e loading equipes/FFA e sai.
+func _prova_visual() -> void:
+	if not OS.get_cmdline_user_args().has("--prova"):
+		return
+	await get_tree().create_timer(0.8).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-boot.png")
+	await get_tree().create_timer(1.4).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-login.png")
+	mode = "3v3"
+	state = "vs"
+	iniciar_versus()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-loading.png")
+	mode = "ffa"
+	iniciar_versus()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-loading-ffa.png")
+	get_tree().quit()
+
+func _tela_inicial_logo() -> void:
+	var camada := CanvasLayer.new()
+	camada.layer = 100
+	add_child(camada)
+	var fundo := ColorRect.new()
+	fundo.color = Color(0.02, 0.03, 0.06, 1.0)
+	fundo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	camada.add_child(fundo)
+	var logo := TextureRect.new()
+	logo.texture = logo_tex
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	logo.anchor_left = 0.25
+	logo.anchor_right = 0.75
+	logo.anchor_top = 0.32
+	logo.anchor_bottom = 0.68
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	camada.add_child(logo)
+	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
+
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
@@ -1749,7 +1794,7 @@ func start_card_round() -> void:
 		CARTAS.bonus_de_round(self, m)
 	for r in remotos:
 		net.oferecer_cartas(r[0], r[1])
-	fx.banner("ROUND %d" % rodada if rodada > int(ccfg("rodadas", 8)) else "ROUND %d/%d" % [rodada, int(ccfg("rodadas", 8))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
+	fx.banner("RODADA %d" % rodada if rodada > int(ccfg("rodadas", 8)) else "RODADA %d/%d" % [rodada, int(ccfg("rodadas", 8))], Color(0.94, 0.7, 0.29), 44, 1.2, 200.0)
 	sfx.play("round_final" if rodada >= int(ccfg("rodadas", 8)) else "round_%d" % clampi(rodada, 1, 6), -2.0)
 	snd_zona_fechando = false
 	if not evento.is_empty():
@@ -1797,7 +1842,7 @@ func next_team_round() -> void:
 		m.chg.clear()
 	init_buffs()
 	snap_cam()
-	fx.banner("ROUND %d" % rodada, Color(0.94, 0.7, 0.29), 44, 1.0, 200.0)
+	fx.banner("RODADA %d" % rodada, Color(0.94, 0.7, 0.29), 44, 1.0, 200.0)
 	fx.banner("LUTE!", Color.WHITE, 50, 1.0, 270.0)
 	sfx.play("round_%d" % clampi(rodada, 1, 6), -2.0)
 	sfx.play("fight")
@@ -2865,7 +2910,7 @@ func montar_tela_login() -> void:
 	add_child(login_layer)
 	tela_login = TELA_LOGIN.new(self)
 	login_layer.add_child(tela_login)
-	login_layer.hide()  # força abrir() também na primeira exibição, antes do auto-login
+	login_layer.hide(); if not headless: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
 	sync_text_inputs()
 
 
@@ -4823,10 +4868,7 @@ func begin() -> void:
 	if mode == "ffa":
 		team_kills = []
 		team_kills.resize(SALA.total_cores())
-		team_kills.fill(0)
-		res_text = ""
-		start_round()
-		return
+		team_kills.fill(0)  # FFA tambem passa pelo loading (sem cor de equipe)
 	res_text = ""
 	TEL.match_start(self)
 	roll_tip()
@@ -5122,7 +5164,7 @@ func start_round() -> void:
 		else:
 			narracao_anunciar("comeco_round")
 			_helmy_lideranca()
-		fx.banner("ROUND %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
+		fx.banner("RODADA %d" % (score[0] + score[1] + 1), Color(0.94, 0.7, 0.29), 40, 0.9, 200.0)
 		fx.banner("LUTE!", Color.WHITE, 54, 1.1, 270.0)
 		sfx.play("round_%d" % clampi(score[0] + score[1] + 1, 1, 6), -2.0)
 	snd_zona_fechando = false
@@ -5461,6 +5503,20 @@ func press_skill(m: Fighter, k: String) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	# ESC na tela de login: confirma e fecha o jogo (nao abre menu nem trava).
+	if state == "login" and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
+		get_viewport().set_input_as_handled()
+		if has_meta("confirma_fechar") and is_instance_valid(get_meta("confirma_fechar")) and get_meta("confirma_fechar").visible: get_meta("confirma_fechar").hide(); return
+		var confirma := ConfirmationDialog.new()
+		confirma.title = "Fechar o jogo"
+		confirma.dialog_text = "Fechar o Arena of Ascendants?"
+		confirma.ok_button_text = "Fechar"
+		confirma.cancel_button_text = "Continuar"
+		add_child(confirma)
+		confirma.confirmed.connect(get_tree().quit)
+		confirma.canceled.connect(confirma.queue_free)
+		set_meta("confirma_fechar", confirma); confirma.popup_centered()
+		return
 	# observador fantasma: arrastar o botão direito gira e inclina a câmera
 	if adm_fantasma and state in ["play", "over"] and not adm_open and not pause_open:
 		var mb_obs := event as InputEventMouseButton

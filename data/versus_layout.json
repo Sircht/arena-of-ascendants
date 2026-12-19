@@ -23,9 +23,9 @@
   },
   "fundo": { "explicacao": "fundo = vista do mapa da partida (assets/arena/fundo_<mapa>.png), escurecido pelo veu. reserva = se o mapa não tiver fundo.", "reserva": "res://assets/interface/hub/fundo-hub.png", "veu": "#040a1ccc", "visivel": true },
 
-  "nome_mapa": { "x": 960, "y": 92, "tamanho": 96, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
+  "nome_mapa": { "x": 960, "y": 110, "tamanho": 128, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
   "enfeite_modo": { "arquivo": "enfeite-modo.png", "x": 610, "y": 204, "largura": 700, "visivel": true },
-  "texto_modo": { "x": 960, "y": 174, "tamanho": 40, "fonte": "titulo", "cor": "ouro_forte", "alinhar": "centro", "visivel": true },
+  "texto_modo": { "x": 960, "y": 196, "tamanho": 44, "fonte": "titulo", "cor": "ouro_forte", "alinhar": "centro", "visivel": true },
   "titulo_aliado": { "x": 340, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "aliado", "alinhar": "centro", "visivel": true },
   "enfeite_aliado": { "arquivo": "enfeite-titulo-aliado.png", "x": 60, "y": 266, "largura": 560, "visivel": true },
   "titulo_inimigo": { "x": 1580, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "inimigo", "alinhar": "centro", "visivel": true },
@@ -33,7 +33,7 @@
 
   "faixas": {
     "explicacao": "x_aliada / x_inimiga = canto esquerdo da faixa de cada lado. centro_y = meio vertical do bloco de faixas (1 faixa no 1x1, 3 no 3x3). espaco = distância entre uma faixa e a próxima.",
-    "x_aliada": 40, "x_inimiga": 1060, "centro_y": 600, "espaco": 188, "largura": 820, "altura": 160,
+    "x_aliada": 40, "x_inimiga": 1060, "centro_y": 600, "espaco": 188, "largura": 820, "altura": 168,
     "arquivo_aliada": "faixa-aliada.png", "arquivo_inimiga": "faixa-inimiga.png",
     "entrada_s": 0.35
   },
@@ -44,7 +44,7 @@
   "barra_jogador": { "x": 222, "y": 126, "largura": 470, "altura": 16, "fundo": "barra-carga-fundo.png", "aliada": "barra-carga-aliada.png", "inimiga": "barra-carga-inimiga.png" },
   "pct_jogador": { "x": 706, "y": 134, "tamanho": 24, "fonte": "negrito", "cor": "texto_claro" },
 
-  "emblema_vs": { "arquivo": "emblema-vs.png", "x": 760, "y": 440, "largura": 400, "visivel": true },
+  "emblema_vs": { "arquivo": "emblema-vs.png", "x": 730, "y": 430, "largura": 460, "visivel": true },
   "caixa_dica": { "arquivo": "caixa-dica.png", "x": 460, "y": 880, "largura": 1000, "altura": 86, "visivel": true },
   "texto_dica": { "x": 960, "y": 923, "tamanho": 24, "fonte": "texto", "cor": "texto_claro", "alinhar": "centro", "largura": 940, "visivel": true },
   "texto_carga": { "x": 960, "y": 996, "tamanho": 26, "fonte": "negrito", "cor": "ouro", "alinhar": "centro", "visivel": true },

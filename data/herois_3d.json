@@ -803,7 +803,7 @@
   },
   "tecido_amplitude": 1.2,
   "tecido_angulo_max_graus": 24,
-  "tecido_fluidez_porcentagem": 140
+  "luz": {"exposicao": 1.08, "levantar": 0.18, "rim": 0.35, "emissao_teto": 0.85, "emissao_escuro": 0.4}, "tecido_fluidez_porcentagem": 140
  },
  "tecido_fisica": {
   "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",

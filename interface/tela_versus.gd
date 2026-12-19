@@ -42,6 +42,10 @@ func _process(delta: float) -> void:
 
 # ---------------------------------------------------------------- quem aparece em cada lado
 ## [{n, icone, moldura, adorno, cls, lado (0 = minha equipe, 1 = inimiga), frac, voce, bot}]
+## FFA (todos contra todos): mesma vibe, sem cor de equipe.
+func _eh_ffa() -> bool:
+	return g != null and str(g.get("mode")) == "ffa"
+
 func jogadores() -> Array:
 	var out: Array = []
 	if g == null:
@@ -59,7 +63,7 @@ func jogadores() -> Array:
 			if i == eu_i and carga != null:
 				frac = carga.fracao()   # a minha barra: direto do meu PC, sem esperar a rede
 			out.append({"n": str(e["n"]), "icone": str(e.get("icone", "")), "moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")), "cls": str(e["cls"]),
-				"lado": 0 if int(e["team"]) == meu_time else 1, "frac": frac, "voce": i == eu_i, "bot": bot})
+				"lado": (i % 2) if _eh_ffa() else (0 if int(e["team"]) == meu_time else 1), "frac": frac, "voce": i == eu_i, "bot": bot})
 		return out
 	# contra bots (neste PC)
 	var COL = load("res://nucleo/colecao.gd")
@@ -74,7 +78,7 @@ func jogadores() -> Array:
 	for i in g.foe_cls.size():
 		var cls: String = g.foe_cls[i]
 		out.append({"n": "%s %s" % [tx("bot"), str(g.DIFF_NAMES[g.diff])] if g.foe_cls.size() == 1 else "%s %d" % [tx("bot"), i + 1],
-			"icone": "", "moldura": "", "adorno": "", "cls": cls, "lado": 1, "frac": carga.fracao_heroi(cls) if carga != null else 1.0, "voce": false, "bot": true})
+			"icone": "", "moldura": "", "adorno": "", "cls": cls, "lado": ((i + 1) % 2) if _eh_ffa() else 1, "frac": carga.fracao_heroi(cls) if carga != null else 1.0, "voce": false, "bot": true})
 	return out
 
 
@@ -90,25 +94,44 @@ func fracao_geral(lista: Array) -> float:
 
 
 # ---------------------------------------------------------------- desenho
+var _fundo_blur: Texture2D
+var _fundo_blur_de: String = ""
+
+## Mapa desfocado de verdade: reduz a vista do mapa e deixa a GPU ampliar suave.
+func _desfocada(tf: Texture2D, chave: String) -> Texture2D:
+	if tf == null:
+		return null
+	if _fundo_blur != null and _fundo_blur_de == chave:
+		return _fundo_blur
+	var img := tf.get_image()
+	if img == null or img.is_empty():
+		return tf
+	img = img.duplicate()
+	img.resize(120, 68, Image.INTERPOLATE_BILINEAR)
+	img.resize(60, 34, Image.INTERPOLATE_BILINEAR)
+	_fundo_blur = ImageTexture.create_from_image(img)
+	_fundo_blur_de = chave
+	return _fundo_blur
+
 func _draw() -> void:
 	recalcular()
-	alvos.clear()
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR; alvos.clear()
 	var fd := peca("fundo")
 	var fundo_mapa := ""
 	if g != null and g.get("map_info") is Dictionary:
 		fundo_mapa = "res://assets/arena/fundo_%s.png" % str(g.map_info.get("fundo", g.get("map_name")))
 	var tf := textura(fundo_mapa) if fundo_mapa != "" and ResourceLoader.exists(fundo_mapa) else textura(str(fd.get("reserva", "")))
-	fundo_cobrir(tf if visivel("fundo") else null, Color.from_string(str(fd.get("veu", "#040a1ccc")), Color(0, 0, 0, 0.75)))
+	fundo_cobrir(_desfocada(tf, fundo_mapa) if visivel("fundo") else null, Color.from_string(str(fd.get("veu", "#040a1ccc")), Color(0, 0, 0, 0.75)))
 	# vinhetas azul (esquerda) e carmesim (direita)
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x * 0.45, 0), Vector2(size.x * 0.45, size.y), Vector2(0, size.y)]),
-		PackedColorArray([Color(0.05, 0.2, 0.6, 0.35), Color(0.05, 0.2, 0.6, 0.0), Color(0.05, 0.2, 0.6, 0.0), Color(0.05, 0.2, 0.6, 0.35)]))
+		PackedColorArray([(Color(0.45, 0.32, 0.08, 0.35) if _eh_ffa() else Color(0.05, 0.2, 0.6, 0.35)), Color(0.05, 0.2, 0.6, 0.0), Color(0.05, 0.2, 0.6, 0.0), (Color(0.45, 0.32, 0.08, 0.35) if _eh_ffa() else Color(0.05, 0.2, 0.6, 0.35))]))
 	draw_polygon(PackedVector2Array([Vector2(size.x * 0.55, 0), Vector2(size.x, 0), Vector2(size.x, size.y), Vector2(size.x * 0.55, size.y)]),
-		PackedColorArray([Color(0.6, 0.05, 0.12, 0.0), Color(0.6, 0.05, 0.12, 0.35), Color(0.6, 0.05, 0.12, 0.35), Color(0.6, 0.05, 0.12, 0.0)]))
+		PackedColorArray([Color(0.6, 0.05, 0.12, 0.0), (Color(0.45, 0.32, 0.08, 0.35) if _eh_ffa() else Color(0.6, 0.05, 0.12, 0.35)), (Color(0.45, 0.32, 0.08, 0.35) if _eh_ffa() else Color(0.6, 0.05, 0.12, 0.35)), Color(0.6, 0.05, 0.12, 0.0)]))
 	var lista := jogadores()
 	_centro(lista)
-	texto_peca("titulo_aliado", tx("minha_equipe"))
+	texto_peca("titulo_aliado", ("TODOS CONTRA TODOS" if _eh_ffa() else tx("minha_equipe")))
 	peca_png("enfeite_aliado")
-	texto_peca("titulo_inimigo", tx("equipe_inimiga"))
+	texto_peca("titulo_inimigo", ("CADA UM POR SI" if _eh_ffa() else tx("equipe_inimiga")))
 	peca_png("enfeite_inimigo")
 	for lado in [0, 1]:
 		var do_lado: Array = lista.filter(func(j): return int(j["lado"]) == lado)
@@ -125,7 +148,7 @@ func _centro(lista: Array) -> void:
 	var modo: String = str(g.mode) if g != null else "1x1"
 	texto_peca("texto_modo", tx("modo_" + modo))
 	# VS entra com um "soco" e fica respirando
-	if visivel("emblema_vs"):
+	if visivel("emblema_vs") and not _eh_ffa():
 		var d := peca("emblema_vs")
 		var tv := textura(str(d.get("arquivo", "")))
 		if tv != null:
@@ -169,7 +192,7 @@ func _faixa(j: Dictionary, lado: int, i: int, n: int) -> void:
 	var ease := 1.0 - pow(1.0 - e, 3.0)
 	x0 += (1.0 - ease) * (-w if lado == 0 else w)
 	var a := ease
-	var tb := textura(str(f.get("arquivo_aliada" if lado == 0 else "arquivo_inimiga", "")))
+	var tb := textura(str(f.get("arquivo_aliada" if (lado == 0 or _eh_ffa()) else "arquivo_inimiga", "")))
 	var rb := Rect2(base + Vector2(x0, y0) * k, Vector2(w, h) * k)
 	if tb != null:
 		draw_texture_rect(tb, rb, false, Color(1, 1, 1, a))
@@ -183,7 +206,7 @@ func _faixa(j: Dictionary, lado: int, i: int, n: int) -> void:
 	var pr: Vector2 = loc.call(float(rh.get("x", 8)), float(rh.get("y", 6)), lado_r)
 	var rr := Rect2(pr, Vector2.ONE * lado_r * k)
 	retrato_ret(str(j["cls"]), rr, Color(1, 1, 1, a), _retratos, lado == 1)
-	var tm := textura(str(rh.get("moldura_aliada" if lado == 0 else "moldura_inimiga", "")))
+	var tm := textura(str(rh.get("moldura_aliada" if (lado == 0 or _eh_ffa()) else "moldura_inimiga", "")))
 	if tm != null:
 		draw_texture_rect(tm, rr.grow(4.0 * k), false, Color(1, 1, 1, a))
 	# foto de perfil do jogador
@@ -208,7 +231,7 @@ func _faixa(j: Dictionary, lado: int, i: int, n: int) -> void:
 	texto(nome, loc.call(float(nd.get("x", 276)), float(nd.get("y", 50))), float(nd.get("tamanho", 44)), Color(cor("texto_claro"), a), str(nd.get("fonte", "negrito")), al, true, float(nd.get("largura", 440)))
 	var hd := peca("heroi_jogador")
 	texto(tx("heroi") % nome_heroi(str(j["cls"])), loc.call(float(hd.get("x", 276)), float(hd.get("y", 98))), float(hd.get("tamanho", 28)),
-		Color(cor("heroi_aliado" if lado == 0 else "heroi_inimigo"), a), str(hd.get("fonte", "negrito")), al)
+		Color(cor(("ouro" if _eh_ffa() else ("heroi_aliado" if lado == 0 else "heroi_inimigo"))), a), str(hd.get("fonte", "negrito")), al)
 	# barrinha de carregamento DESTE jogador
 	var bd := peca("barra_jogador")
 	var bw := float(bd.get("largura", 470))
@@ -216,7 +239,7 @@ func _faixa(j: Dictionary, lado: int, i: int, n: int) -> void:
 	var frac := float(j["frac"])
 	var rbar := Rect2(pb, Vector2(bw, float(bd.get("altura", 16))) * k)
 	var t_fundo := textura(str(bd.get("fundo", "")))
-	var t_cheia := textura(str(bd.get("aliada" if lado == 0 else "inimiga", "")))
+	var t_cheia := textura(str(bd.get("aliada" if (lado == 0 or _eh_ffa()) else "inimiga", "")))
 	if lado == 0:
 		barra(t_fundo, t_cheia, rbar, frac, Color(1, 1, 1, a))
 	else:

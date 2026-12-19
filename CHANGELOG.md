@@ -1,3 +1,7 @@
+## 0.1.49-alpha
+
+- Logo branca nova em todos os caminhos (abertura, login, menu, marca e launcher), tela inicial so com a logo no meio da tela em fundo limpo e tela cheia, ESC no login abre confirmacao para fechar o jogo, simbolos besouro e sol-engrenagem mais legiveis e loading de partida novo: mapa desfocado ao fundo, nome do mapa grande no centro, modo/meta embaixo, VS no meio e cards de jogadores dos dois lados com retrato/banner, nome branco e heroi, cores das equipes; no FFA (todos contra todos) a mesma vibe sem cor de equipe. Balanceamento e gameplay sem mudanca.
+
 ## 0.1.48-alpha
 
 - Elminho colorido oficial de volta no topo da barra lateral (o branco v2 em PNG distorceu no recorte). Simbolos laterais limpos, logo branca e JOGAR corrigido mantidos. Login, balanceamento e gameplay sem mudanca.

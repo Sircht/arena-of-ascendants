@@ -276,8 +276,8 @@ static func ornate_button(g, r: Rect2, label: String, size: int, hot: bool, enab
 	if lit:
 		var pulse := 0.75 + 0.25 * sin(t * 3.0)
 		for i in range(4):
-			var gr := r.grow(2.0 + i * 2.0)
-			g.draw_rect(gr, Color(1.0, 0.62, 0.2, (0.16 - i * 0.035) * pulse * (1.0 if hot else 0.7)), false, 2.0)
+			var gr := r.grow(2.0 + i * 2.0); var cg := ch + 2.0 + i * 2.0; var pg := PackedVector2Array([gr.position + Vector2(cg, 0), Vector2(gr.end.x - cg, gr.position.y), Vector2(gr.end.x, gr.position.y + cg), Vector2(gr.end.x, gr.end.y - cg), gr.end - Vector2(cg, 0), Vector2(gr.position.x + cg, gr.end.y), Vector2(gr.position.x, gr.end.y - cg), gr.position + Vector2(0, cg), gr.position + Vector2(cg, 0)])
+			g.draw_polyline(pg, Color(1.0, 0.62, 0.2, (0.16 - i * 0.035) * pulse * (1.0 if hot else 0.7)), 2.0, true)
 	# sombra
 	var sh := PackedVector2Array()
 	for p in pts:

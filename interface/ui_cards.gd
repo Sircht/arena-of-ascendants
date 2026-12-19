@@ -520,7 +520,7 @@ static func draw(g) -> void:
 
 static func _header(g, a: float) -> void:
 	var total := int(g.ccfg("rodadas", 6))
-	UI.title(g, "ROUND %d" % g.rodada, Vector2(0, 52), 38, ca(CREAM, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	UI.title(g, "RODADA %d" % g.rodada, Vector2(0, 52), 38, ca(CREAM, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	UI.text(g, "DE %d" % total, Vector2(560, 52), 14, ca(TEAL, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var sub := "ESCOLHA UMA CARTA"
 	if g.card_opts.size() > 3:
@@ -539,18 +539,18 @@ static func _header(g, a: float) -> void:
 	var ev: Dictionary = g.evento
 	if not ev.is_empty():
 		var col := arr_col(ev.get("cor", []), GOLD)
-		var r := Rect2(250, 98, 460, 42)
+		var r := Rect2(220, 94, 520, 52)
 		var sl := 14.0
 		var shape := PackedVector2Array([r.position + Vector2(sl, 0), Vector2(r.end.x, r.position.y), Vector2(r.end.x - sl, r.end.y), Vector2(r.position.x, r.end.y)])
 		g.draw_colored_polygon(shape, Color(col.r * 0.18, col.g * 0.18, col.b * 0.18, 0.95 * a))
 		outline(g, shape, ca(col, 0.8 * a), 1.5)
 		var pulse := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 220.0)
-		g.draw_circle(r.position + Vector2(36, 21), 15.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35, a))
-		g.draw_arc(r.position + Vector2(36, 21), 15.0 + pulse * 2.0, 0.0, TAU, 28, ca(col, (0.4 + 0.4 * pulse) * a), 1.5)
-		icon(g, str(ev.get("icone", "estrela")), r.position + Vector2(36, 21), 9.0, ca(col.lightened(0.3), a))
-		UI.text(g, "EVENTO DO ROUND", Vector2(r.position.x + 60, r.position.y + 15), 10, ca(col, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		UI.title(g, str(ev.get("nome", "")).to_upper(), Vector2(r.position.x + 150, r.position.y + 16), 15, ca(CREAM, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-		UI.text(g, str(ev.get("desc", "")), Vector2(r.position.x + 60, r.position.y + 33), 12, ca(Color(0.85, 0.9, 0.9), a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0)
+		g.draw_circle(r.position + Vector2(36, 26), 15.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35, a))
+		g.draw_arc(r.position + Vector2(36, 26), 15.0 + pulse * 2.0, 0.0, TAU, 28, ca(col, (0.4 + 0.4 * pulse) * a), 1.5)
+		icon(g, str(ev.get("icone", "estrela")), r.position + Vector2(36, 26), 9.0, ca(col.lightened(0.3), a))
+		UI.text(g, "EVENTO DA RODADA", Vector2(r.position.x + 60, r.position.y + 14), 10, ca(col, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.title(g, str(ev.get("nome", "")).to_upper(), Vector2(r.position.x + 60, r.position.y + 32), 15, ca(CREAM, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+		UI.text(g, str(ev.get("desc", "")), Vector2(r.position.x + 60, r.position.y + 47), 12, ca(Color(0.85, 0.9, 0.9), a), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0)
 	elif g.crown != null:
 		var who: String = "VOCÊ USA A COROA: TODOS QUEREM SUA CABEÇA" if g.crown == g.P[0] else "%s USA A COROA  ·  DERRUBE PARA +%d PONTOS" % [g.crown.pname.to_upper(), int(g.ccfg("pontos_por_derrubar_coroa", 2))]
 		icon(g, "coroa", Vector2(480, 112), 8.0, ca(GOLD, a))

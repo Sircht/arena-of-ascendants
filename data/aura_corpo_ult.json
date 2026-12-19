@@ -1,7 +1,7 @@
 {
  "_leia": "Aura de corpo aprovada: casca fina seguindo a silhueta do heroi, espessura 0,03, contraste 0,05, intensidade 6,0 nos dois. Marca simplificada fica plana no chao, sem cilindro subindo pelo corpo. Brom laranja de lava, Daiken azul por fora com nucleo azul claro. Sem efeito antigo de ult e dash sobreposto.",
  "brom_colosso": {
-  "alfa_contraste": 0.55,
+  "alfa_contraste": 0.3,
   "altura_corpo": 1.5,
   "cor_base": [
    0.55,
@@ -27,8 +27,8 @@
   "escala_noise": 3.0,
   "espessura": 0.03,
   "espessura_contraste": 0.05,
-  "intensidade": 6.0,
-  "particulas_quantidade": 90,
+  "intensidade": 2.4,
+  "particulas_quantidade": 40,
   "velocidade_subida": 1.2,
   "inverter_casca": false,
   "marca_tamanho": 2.7,
@@ -43,7 +43,7 @@
   "colosso_explosao_duracao": 0.55
  },
  "daiken_amplificado": {
-  "alfa_contraste": 0.55,
+  "alfa_contraste": 0.3,
   "altura_corpo": 3.05,
   "cor_base": [
    0.0,
@@ -69,7 +69,7 @@
   "escala_noise": 2.8,
   "espessura": 0.03,
   "espessura_contraste": 0.05,
-  "intensidade": 6.0,
+  "intensidade": 2.4,
   "particulas_quantidade": 80,
   "velocidade_subida": 1.0,
   "inverter_casca": false,

@@ -200,7 +200,9 @@ static func _desenhar_forma(ctl: CanvasItem, nome: String, pos: Vector2, lado: f
 			l.call(Vector2(12, 3.5), Vector2(12, 14.5)); l.call(Vector2(7, 10), Vector2(12, 15)); l.call(Vector2(12, 15), Vector2(17, 10))
 			l.call(Vector2(4.5, 17.5), Vector2(4.5, 20.5)); l.call(Vector2(4.5, 20.5), Vector2(19.5, 20.5)); l.call(Vector2(19.5, 20.5), Vector2(19.5, 17.5))
 		"inseto":
-			ctl.draw_arc(p.call(12, 13.5), 5.2 * e, 0, TAU, 32, cor, w, true)
+			ctl.draw_arc(p.call(12, 14), 5.4 * e, 0, TAU, 40, cor, w * 1.15, true)
+			ctl.draw_arc(p.call(12, 7.2), 2.4 * e, PI, TAU, 24, cor, w * 1.15, true)
+			l.call(Vector2(7.6, 11), Vector2(16.4, 11))
 			l.call(Vector2(12, 8.3), Vector2(12, 18.7)); l.call(Vector2(9.5, 6), Vector2(12, 3.8)); l.call(Vector2(12, 3.8), Vector2(14.5, 6))
 			l.call(Vector2(7.3, 10.5), Vector2(4, 8.5)); l.call(Vector2(6.9, 14), Vector2(3.8, 14)); l.call(Vector2(7.6, 17.3), Vector2(4.5, 19.5))
 			l.call(Vector2(16.7, 10.5), Vector2(20, 8.5)); l.call(Vector2(17.1, 14), Vector2(20.2, 14)); l.call(Vector2(16.4, 17.3), Vector2(19.5, 19.5))
@@ -208,10 +210,10 @@ static func _desenhar_forma(ctl: CanvasItem, nome: String, pos: Vector2, lado: f
 			l.call(Vector2(3.5, 19.5), Vector2(3.5, 6.5)); l.call(Vector2(3.5, 6.5), Vector2(9, 6.5)); l.call(Vector2(9, 6.5), Vector2(11, 9.5))
 			l.call(Vector2(11, 9.5), Vector2(20.5, 9.5)); l.call(Vector2(20.5, 9.5), Vector2(20.5, 19.5)); l.call(Vector2(20.5, 19.5), Vector2(3.5, 19.5))
 		"engrenagem":
-			ctl.draw_arc(p.call(12, 12), 3.4 * e, 0, TAU, 32, cor, w, true)
+			ctl.draw_arc(p.call(12, 12), 3.9 * e, 0, TAU, 32, cor, w, true)
 			for i in 8:
 				var a := TAU * float(i) / 8.0
-				l.call(Vector2(12, 12) + Vector2(cos(a), sin(a)) * 6.2, Vector2(12, 12) + Vector2(cos(a), sin(a)) * 9.0)
+				l.call(Vector2(12, 12) + Vector2(cos(a), sin(a)) * 6.9, Vector2(12, 12) + Vector2(cos(a), sin(a)) * 10.3)
 
 
 static func desenhar_pixel(ctl: CanvasItem, nome: String, pos: Vector2, px: float, cor: Color) -> void:
