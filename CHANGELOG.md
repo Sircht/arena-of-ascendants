@@ -1,8 +1,14 @@
 ## 0.1.37-alpha
 
+<<<<<<< HEAD
 ### Correcoes
 
 - Daiken de volta na grade de selecao do VS jogadores (sala em rede): faltava o id na ordem de data/selecao_layout.json. Sem mudanca de balanceamento.
+=======
+### Correções
+
+- Meteoro 3D de volta nas partidas: a cena da partida (jogo_base.gd) volta a criar o nó Meteoro3D e a atualizá-lo a cada quadro; regra, script e dados já estavam na main. Trava de regressão nova na suíte confere a ligação.
+>>>>>>> origin/main
 
 ## 0.1.36-alpha
 

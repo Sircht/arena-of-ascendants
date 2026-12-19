@@ -18,6 +18,14 @@ static func rodar(sim) -> Array:
 			falha.call("falta %s em data/meteoro_3d.json" % chave)
 	if not FileAccess.file_exists("res://arena3d/COMO-TROCAR-METEORO.md"):
 		falha.call("falta arena3d/COMO-TROCAR-METEORO.md")
+	# Trava de regressão: a rocha existia, mas a cena da partida parou de
+	# criar o nó em um merge e o meteoro sumiu do jogo com a regra rodando.
+	# A partida 3D precisa criar, preparar e atualizar o Meteoro3D.
+	var jogo_base := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
+	for trecho in ["meteoro_3d.gd", "meteoro3d = Meteoro3DScript.new()",
+			"meteoro3d.preparar(", "meteoro3d.atualizar(sim, dt)"]:
+		if not jogo_base.contains(trecho):
+			falha.call("arena3d/jogo_base.gd sem religar o meteoro: falta " + trecho)
 	var meteoro3d = METEORO_3D.new()
 	sim.add_child(meteoro3d)
 	meteoro3d.preparar(func(x: float, y: float) -> Vector3:
