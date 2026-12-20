@@ -56,7 +56,7 @@ static func load_settings(g) -> void:
 			s.merge(saved, true)
 	# idioma: na primeira vez segue o idioma do Windows (português ou inglês)
 	if not s.has("idioma"):
-		s["idioma"] = "pt" if g.headless or OS.get_locale_language() == "pt" else "en"
+		s["idioma"] = "pt" # portugues e o padrao; ingles so se o jogador trocar
 	if not s.has("mouse_no_wasd_padrao_zero_aplicado"):
 		s["mouse_no_wasd_padrao_zero_aplicado"] = true
 	var migrou: bool = CTRL.migrar(s)   # poção F vira tecla 1, só padrão antigo salvo

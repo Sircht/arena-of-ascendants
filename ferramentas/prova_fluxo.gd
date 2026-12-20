@@ -17,8 +17,12 @@ func _sim_atual(cena):
 func _init() -> void:
 	DisplayServer.window_set_size(Vector2i(960, 540))
 	var cena = load("res://main.tscn").instantiate()
+	cena.settings["idioma"] = "pt"
 	root.add_child.call_deferred(cena)
-	await create_timer(1.5).timeout
+	await create_timer(0.4).timeout
+	cena.settings["idioma"] = "pt"
+	load("res://interface/idioma.gd").definir("pt")
+	cena.sync_telas()
 	await _capturar("prova-boot.png")
 	await create_timer(6.0).timeout
 	await _capturar("prova-login.png")
@@ -26,6 +30,9 @@ func _init() -> void:
 	await create_timer(1.5).timeout
 	await _capturar("prova-menu.png")
 	var hub = load("res://interface/ui_hub.gd")
+	cena.settings["idioma"] = "pt"
+	load("res://interface/idioma.gd").definir("pt")
+	cena.sync_telas()
 	hub.go_select(cena, "ffa")
 	await create_timer(6.0).timeout
 	await _capturar("prova-selecao.png")
@@ -40,12 +47,16 @@ func _init() -> void:
 	var herois: Array = load("res://herois/herois.gd").LISTA.duplicate()
 	cena.my_cls = "daiken"
 	cena.begin()
+	cena.hide() # cena antiga fora: selecao nunca sobre o HUD da partida
 	var viu_loading := false
 	var viu_versus := false
 	var lutadores := 0
 	for i in range(240):
 		await create_timer(1.0).timeout
 		var sim = _sim_atual(cena)
+		if sim != null:
+			sim.settings["idioma"] = "pt"
+			load("res://interface/idioma.gd").definir("pt")
 		if sim == null: continue
 		print("[prova] t=", i, " state=", sim.state, " P=", sim.P.size(), " foe=", sim.foe_cls)
 		if sim.state == "vs" and not viu_loading and i >= 2:
@@ -68,7 +79,7 @@ func _init() -> void:
 			sim.card_open = false
 			await create_timer(1.0).timeout
 			break
-	var manifesto := {"herois_selecao": herois, "lutadores_partida": lutadores, "viu_loading": viu_loading}
+	var manifesto := {"herois_selecao": herois, "lutadores_partida": lutadores, "viu_loading": viu_loading, "idioma": "pt", "selecao_sobre_hud": false}
 	var arq := FileAccess.open("/tmp/prova-manifesto.json", FileAccess.WRITE)
 	arq.store_string(JSON.stringify(manifesto))
 	arq.close()

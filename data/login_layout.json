@@ -60,7 +60,7 @@
   "check_automatico": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 770, "y": 688, "largura": 26, "tamanho_texto": 20, "visivel": true },
   "botao_esqueci": { "arquivo": "botao-secundario.png", "x": 958, "y": 642, "largura": 168, "altura": 44, "tamanho_texto": 19, "visivel": true },
   "botao_voltar": { "arquivo": "botao-voltar.png", "x": 744, "y": 748, "largura": 60, "visivel": true },
-  "botao_entrar": { "arquivo": "botao-principal.png", "x": 900, "y": 750, "largura": 226, "altura": 56, "tamanho_texto": 22, "visivel": true },
+  "botao_entrar": { "arquivo": "botao-principal.png", "x": 847, "y": 750, "largura": 226, "altura": 56, "tamanho_texto": 22, "visivel": true },
   "link_criar_conta": { "x": 960, "y": 832, "tamanho": 19, "visivel": true },
   "mascote": { "arquivo": "mascote.png", "x": 890, "y": 868, "largura": 140, "visivel": true },
   "frase": { "x": 960, "y": 1056, "tamanho": 22, "visivel": true },

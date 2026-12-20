@@ -1,3 +1,7 @@
+## 0.1.60-alpha
+
+- Portugues padrao, Arena dos Aneis, modo livre, cartas em portugues inteiro, selecao fora do HUD e gate contra overlay/chave crua/ingles/texto cortado.
+
 ## 0.1.59-alpha
 
 - Um loading por vez (maquina de telas): boot/logo so no login; na Ascensao so os cards do versus, sem tela construindo mapa por cima. Cartas sem DE total fixo, texto do evento e efeitos inteiros em varias linhas, lore sem sobrepor efeitos.

@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.59-alpha",
+  "versao": "0.1.60-alpha",
   "build": "",
-  "codinome": "Um loading por vez versus cartas texto inteiro",
+  "codinome": "Portugues Arena dos Aneis modo livre sem selecao sobre HUD",
   "destaques": [
-    "Um loading por vez: boot/logo so no login e, na Ascensao, so os cards do versus enquanto o mapa constroi.",
-    "Cartas sem rodada fixa de total, descricao do evento e efeitos em varias linhas sem corte nem sobreposicao."
+    "Portugues e o padrao: titulo Arena dos Aneis, modo livre, selecao e cartas em portugues inteiro.",
+    "Selecao nunca sobre o HUD da partida; gate novo rejeita overlay, chave crua, ingles e texto cortado."
   ]
 }

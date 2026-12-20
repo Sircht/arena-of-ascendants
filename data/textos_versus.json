@@ -19,7 +19,9 @@
     "modo_ascensao": "ASCENSÃO",
     "modo_caos1v1": "CAOS 1v1",
     "modo_caos2v2": "CAOS 2v2",
-    "modo_caos3v3": "CAOS 3v3"
+    "modo_caos3v3": "CAOS 3v3",
+    "modo_ffa": "MODO LIVRE",
+    "titulo_arena": "Arena dos Anéis"
   },
   "en": {
     "minha_equipe": "MY TEAM",
@@ -40,6 +42,8 @@
     "modo_ascensao": "ASCENSION",
     "modo_caos1v1": "CHAOS 1v1",
     "modo_caos2v2": "CHAOS 2v2",
-    "modo_caos3v3": "CHAOS 3v3"
+    "modo_caos3v3": "CHAOS 3v3",
+    "modo_ffa": "FREE MODE",
+    "titulo_arena": "Arena of Rings"
   }
 }

@@ -803,7 +803,7 @@ static func _build(g, me, box: Rect2) -> void:
 	UI.title(g, "SUA BUILD", Vector2(box.position.x + 12, box.position.y + 18), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 	UI.text(g, "%d carta%s" % [me.cards.size(), "" if me.cards.size() == 1 else "s"], Vector2(box.position.x + 92, box.position.y + 17), 11, Color(0.6, 0.78, 0.8))
 	if me.cards.is_empty():
-		UI.text(g, "Sua primeira carta começa a build. Juntar cartas da mesma família ativa bônus de conjunto.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
+		UI.text(g, "Sua primeira carta começa a build. 3 da mesma família: bônus.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
 		return
 	# cartas repetidas aparecem uma vez só, com o nível (x2, x3)
 	var unicas: Array = []
@@ -839,7 +839,7 @@ static func _sets(g, me, box: Rect2, hov_fam: String) -> void:
 		fams.erase(hov_fam)
 		fams.push_front(hov_fam)
 	if fams.is_empty():
-		UI.text(g, "Nenhum ainda. Passe o mouse numa carta para ver a família dela.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
+		UI.text(g, "Nenhum ainda. Passe o mouse numa carta.", Vector2(box.position.x + 12, box.position.y + 46), 12, Color(0.7, 0.82, 0.84), HORIZONTAL_ALIGNMENT_LEFT, box.size.x - 24.0)
 		return
 	var y := box.position.y + 30.0
 	for fam in fams.slice(0, 3):

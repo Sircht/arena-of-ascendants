@@ -265,6 +265,7 @@ func _carregar_ascensao() -> void:
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
 	add_child(sim)
 	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no versus
+	sim.sync_telas()
 	# Buffs 3D de volta: a malha aprovada existia, mas a cena parou de criar o nó
 	# em algum merge e o jogo voltou ao desenho antigo solto no chão. Religar aqui
 	# e desligar o 2D na partida 3D, mantendo regra, tempos e bônus intactos.

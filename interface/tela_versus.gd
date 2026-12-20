@@ -143,7 +143,7 @@ func _centro(lista: Array) -> void:
 	var nome_mapa := ""
 	if g != null and g.get("map_info") is Dictionary:
 		nome_mapa = str(g.map_info.get("nome", str(g.get("map_name")).capitalize()))
-	texto_peca("nome_mapa", (IDIOMA.t(nome_mapa) if idioma() == "en" else nome_mapa).to_upper())
+	texto_peca("nome_mapa", tx("titulo_arena"))
 	peca_png("enfeite_modo")
 	var modo: String = str(g.mode) if g != null else "1x1"
 	texto_peca("texto_modo", tx("modo_" + modo))
