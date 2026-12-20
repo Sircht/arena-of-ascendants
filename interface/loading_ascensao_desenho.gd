@@ -93,7 +93,8 @@ func _draw() -> void:
         var etapas_texto := "%d de %d etapas" % [concluidas, total]
         draw_string(fonte, Vector2(0.0, barra.end.y + 25.0 * escala), etapas_texto,
         HORIZONTAL_ALIGNMENT_CENTER, vs.x, int(round(14.0 * escala)), Color(0.78, 0.82, 0.93))
-        for i in lutadores.size():
+        var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+    	for i in lutadores.size():
             var cx := 36.0 if i % 2 == 0 else vs.x - 336.0
             var cy := vs.y * 0.30 + float(i / 2) * 54.0
             draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
@@ -107,7 +108,7 @@ func _draw() -> void:
             if cls != "" and ResourceLoader.exists(caminho):
                 draw_texture_rect(load(caminho), Rect2(cx + 4.0, cy + 4.0, 36.0, 36.0), false)
             draw_string(fonte, Vector2(cx + 48.0, cy + 20.0), str(lut.get("nome", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(17.0 * escala)), Color.WHITE)
-            draw_string(fonte, Vector2(cx + 48.0, cy + 38.0), cls.to_upper() + "  " + str(lut.get("titulo", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(12.0 * escala)), Color(0.98, 0.82, 0.45))
+            draw_string(fonte, Vector2(cx + 48.0, cy + 38.0), str(bal.get(cls, {}).get("heroi", cls.to_upper())) + "  " + str(lut.get("titulo", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(12.0 * escala)), Color(0.98, 0.82, 0.45))
         var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
         if erro != "":
             dica = erro
