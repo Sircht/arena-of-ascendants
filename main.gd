@@ -4589,7 +4589,7 @@ func andar(m: Fighter, dt: float) -> void:
 	var l := hyp(m.mx, m.my)
 	var wx := m.mx / l if l > 0.0 else 0.0
 	var wy := m.my / l if l > 0.0 else 0.0
-	var rate := (1.0 / maxf(0.01, MOVIMENTO.valor(str(m.cls), "aceleracao_s"))) if l > 0.0 else (1.0 / maxf(0.01, MOVIMENTO.valor(str(m.cls), "parada_s")))
+	var rate := (1.0 / maxf(0.01, MOVIMENTO.valor("" if m.bot else str(m.cls), "aceleracao_s"))) if l > 0.0 else (1.0 / maxf(0.01, MOVIMENTO.valor("" if m.bot else str(m.cls), "parada_s")))
 	if wx * m.sx + wy * m.sy < 0.0:
 		rate *= 2.0  # virar para o lado oposto é ainda mais rápido
 	var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)
