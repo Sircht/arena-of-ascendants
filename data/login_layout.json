@@ -33,18 +33,18 @@
   "voltar_fechar_jogo_janela_s": 3.0,
 
   "fundo": { "arquivo": "fundo.png", "x": 0, "y": 0, "largura": 1920, "visivel": true, "cobrir_tela": true },
-  "estandarte": { "arquivo": "estandarte.png", "x": 615, "y": 0, "largura": 630, "visivel": true },
+  "estandarte": { "arquivo": "estandarte.png", "x": 645, "y": 0, "largura": 630, "visivel": true },
   "logo": { "arquivo": "logo.png", "x": 770, "y": 205, "largura": 380, "visivel": true },
-  "linha_logo": { "x": 768, "y": 382, "largura": 324, "visivel": true },
-  "gema": { "arquivo": "gema.png", "x": 922, "y": 370, "largura": 16, "visivel": true },
-  "titulo": { "x": 930, "y": 420, "tamanho": 34, "visivel": true },
-  "mensagem": { "x": 930, "y": 460, "largura": 420, "tamanho": 19, "visivel": true },
+  "linha_logo": { "x": 798, "y": 382, "largura": 324, "visivel": true },
+  "gema": { "arquivo": "gema.png", "x": 952, "y": 370, "largura": 16, "visivel": true },
+  "titulo": { "x": 960, "y": 420, "tamanho": 34, "visivel": true },
+  "mensagem": { "x": 960, "y": 460, "largura": 420, "tamanho": 19, "visivel": true },
 
-  "campo_email": { "arquivo": "campo.png", "x": 735, "y": 490, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
-  "campo_senha": { "arquivo": "campo.png", "x": 735, "y": 566, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
+  "campo_email": { "arquivo": "campo.png", "x": 765, "y": 490, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
+  "campo_senha": { "arquivo": "campo.png", "x": 765, "y": 566, "largura": 390, "altura": 58, "tamanho_texto": 24, "visivel": true },
   "formulario": {
     "explicacao": "Campos das telas Criar conta, Esqueci a senha e Vincular e-mail: um embaixo do outro.",
-    "arquivo": "campo.png", "x": 735, "y": 494, "largura": 390, "altura": 52, "espaco": 62, "tamanho_texto": 22
+    "arquivo": "campo.png", "x": 765, "y": 494, "largura": 390, "altura": 52, "espaco": 62, "tamanho_texto": 22
   },
   "icones_campos": {
     "explicacao": "Icone no comeco de cada campo e o olhinho da senha. largura em pixels da tela 1920x1080.",
@@ -56,14 +56,14 @@
     "margem_texto": 64
   },
 
-  "check_lembrar": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 740, "y": 646, "largura": 26, "tamanho_texto": 20, "visivel": true },
-  "check_automatico": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 740, "y": 688, "largura": 26, "tamanho_texto": 20, "visivel": true },
+  "check_lembrar": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 770, "y": 646, "largura": 26, "tamanho_texto": 20, "visivel": true },
+  "check_automatico": { "arquivo_vazio": "check-vazio.png", "arquivo_marcado": "check-marcado.png", "x": 770, "y": 688, "largura": 26, "tamanho_texto": 20, "visivel": true },
   "botao_esqueci": { "arquivo": "botao-secundario.png", "x": 958, "y": 642, "largura": 168, "altura": 44, "tamanho_texto": 19, "visivel": true },
   "botao_voltar": { "arquivo": "botao-voltar.png", "x": 744, "y": 748, "largura": 60, "visivel": true },
   "botao_entrar": { "arquivo": "botao-principal.png", "x": 900, "y": 750, "largura": 226, "altura": 56, "tamanho_texto": 22, "visivel": true },
-  "link_criar_conta": { "x": 930, "y": 832, "tamanho": 19, "visivel": true },
-  "mascote": { "arquivo": "mascote.png", "x": 860, "y": 868, "largura": 140, "visivel": true },
-  "frase": { "x": 930, "y": 1056, "tamanho": 22, "visivel": true },
+  "link_criar_conta": { "x": 960, "y": 832, "tamanho": 19, "visivel": true },
+  "mascote": { "arquivo": "mascote.png", "x": 890, "y": 868, "largura": 140, "visivel": true },
+  "frase": { "x": 960, "y": 1056, "tamanho": 22, "visivel": true },
 
   "painel_canto": { "x": 1726, "y": 14, "largura": 182, "altura": 46, "opacidade": 0.55, "ancora": "superior_direito", "visivel": true },
   "bandeira_pt": { "arquivo": "bandeira-pt.png", "x": 1742, "y": 22, "largura": 42, "ancora": "superior_direito", "visivel": true },

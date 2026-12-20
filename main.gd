@@ -471,6 +471,35 @@ func _prova_visual() -> void:
 	await get_tree().create_timer(1.0).timeout
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("/tmp/prova-loading-ffa.png")
+	state = "hub"
+	queue_redraw()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-menu.png")
+	state = "selecao"
+	queue_redraw()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-selecao.png")
+	mode = "ffa"
+	my_cls = "daiken"
+	start_round()
+	card_open = true
+	card_t = 20.0
+	rodada = 2
+	evento = {"nome": "ULT LIBERADA", "desc": "A ultimate carrega mais rapido nesta rodada.", "cor": Color(0.98, 0.78, 0.25)}
+	queue_redraw()
+	await get_tree().create_timer(1.0).timeout
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("/tmp/prova-evento.png")
+	card_open = false
+	for i in 8:
+		if P.size() > 0:
+			P[0]["x"] = float(P[0].get("x", 0.0)) + 0.6
+		queue_redraw()
+		await get_tree().create_timer(0.25).timeout
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("/tmp/prova-daiken-%d.png" % i)
 	get_tree().quit()
 
 func _tela_inicial_logo() -> void:
