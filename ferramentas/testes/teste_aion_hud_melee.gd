@@ -217,6 +217,7 @@ static func rodar(sim) -> Array:
 	aion.aion_forma = 1
 	aion.cd["f"] = 0.0
 	aion.lock = 0.0
+	aion.cd["f"] = 0.0
 	aion.pf = true
 	_passo(sim, STEP * 2.0)
 	if aion.aion_forma != 0:
