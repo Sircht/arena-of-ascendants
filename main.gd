@@ -4803,11 +4803,15 @@ func begin() -> void:
 		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
 		modo3d = true
+		if foe_cls.is_empty() and mode == "ffa":
+		pick_teams()
+	var bot_names = BOT_NAMES.duplicate()
+		bot_names.shuffle()
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
-			"enemy_cls": enemy_cls})
+			"enemy_cls": enemy_cls, "bot_names": bot_names})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
@@ -5091,7 +5095,7 @@ func start_round() -> void:
 		spawn_ring = true
 		P = [make_team_fighter(my_cls, 0, 0)]
 		var fnames: Array = BOT_NAMES.duplicate()
-		fnames.shuffle()
+		fnames = Array(Engine.get_meta("arena3d_partida", {}).get("bot_names", fnames)).duplicate() if Engine.has_meta("arena3d_partida") else fnames
 		for i in range(foe_cls.size()):
 			var e := make_team_fighter(foe_cls[i], ffa_team_of(i + 1), i + 1)
 			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)

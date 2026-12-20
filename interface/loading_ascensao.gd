@@ -12,7 +12,7 @@ var erro := ""
 var _t := 0.0
 var _desenho: Node2D
 var _botao: Button
-var lutadores = ["VOCE", "BOT 1", "BOT 2", "BOT 3", "BOT 4", "BOT 5", "BOT 6", "BOT 7"]
+var lutadores = []
 
 func _ready() -> void:	
 	layer = 90
@@ -24,6 +24,14 @@ func _ready() -> void:
 	_desenho = Node2D.new()
 	_desenho.set_script(preload("res://interface/loading_ascensao_desenho.gd"))
 	add_child(_desenho)
+	var cfg = Engine.get_meta("arena3d_partida", {}) if Engine.has_meta("arena3d_partida") else {}
+	var nomes = Array(cfg.get("bot_names", []))
+	var foes = Array(cfg.get("foe_cls", []))
+	var diffs = ["FACIL", "NORMAL", "DIFICIL", "MESTRE"]
+	lutadores = [{"nome": str(cfg.get("acc_name", "VOCE")), "cls": str(cfg.get("my_cls", "arc")), "titulo": str(cfg.get("acc_title", ""))}]
+	for i in foes.size():
+		var nome_bot = str(nomes[nomes.size() - 1 - i]) if i < nomes.size() else "Bot %d" % (i + 1)
+		lutadores.append({"nome": nome_bot, "cls": str(foes[i]), "titulo": "BOT " + diffs[clampi(int(cfg.get("diff", 1)), 0, 3)]})
 	_desenho.set("lutadores", lutadores)
 	_botao = Button.new()
 	_botao.text = "VOLTAR"

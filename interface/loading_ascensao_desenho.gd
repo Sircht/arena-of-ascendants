@@ -98,10 +98,19 @@ func _draw() -> void:
             var cy := vs.y * 0.30 + float(i / 2) * 54.0
             draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
             draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
-            draw_string(fonte, Vector2(cx + 14.0, cy + 28.0), str(lutadores[i]), HORIZONTAL_ALIGNMENT_LEFT, 272.0, int(round(17.0 * escala)), Color.WHITE)
-            var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
-            if erro != "":
-                dica = erro
-                draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
-                HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
-                    Color(0.94, 0.85, 0.64))
+            var lut = lutadores[i] if lutadores[i] is Dictionary else {"nome": str(lutadores[i]), "cls": "", "titulo": ""}
+            var cls = str(lut.get("cls", ""))
+            var faixa = load("res://assets/interface/versus/faixa_aliada.png")
+            if faixa:
+                draw_texture_rect(faixa, Rect2(cx, cy, 300.0, 44.0), false, Color(1, 1, 1, 0.55))
+            var caminho = "res://assets/%s/selecao.png" % cls
+            if cls != "" and ResourceLoader.exists(caminho):
+                draw_texture_rect(load(caminho), Rect2(cx + 4.0, cy + 4.0, 36.0, 36.0), false)
+            draw_string(fonte, Vector2(cx + 48.0, cy + 20.0), str(lut.get("nome", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(17.0 * escala)), Color.WHITE)
+            draw_string(fonte, Vector2(cx + 48.0, cy + 38.0), cls.to_upper() + "  " + str(lut.get("titulo", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(12.0 * escala)), Color(0.98, 0.82, 0.45))
+        var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
+        if erro != "":
+            dica = erro
+            draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
+            HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
+                Color(0.94, 0.85, 0.64))
