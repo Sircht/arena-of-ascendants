@@ -80,10 +80,10 @@ func _draw() -> void:
         draw_rect(Rect2(cheia.position + Vector2(2.0, 2.0),
             Vector2(maxf(0.0, cheia.size.x - 4.0), maxf(2.0, altura_barra * 0.28))),
             Color(1.0, 0.9, 0.55, 0.72), true, -1.0, true)
-            var brilho_x := barra.position.x + barra.size.x * frac
-            var pulso := 0.65 + 0.35 * sin(tempo * 4.0)
-            draw_circle(Vector2(brilho_x, barra.get_center().y), raio * (1.25 + 0.18 * pulso),
-                Color(1.0, 0.78, 0.32, 0.20))
+        var brilho_x := barra.position.x + barra.size.x * frac
+        var pulso := 0.65 + 0.35 * sin(tempo * 4.0)
+        draw_circle(Vector2(brilho_x, barra.get_center().y), raio * (1.25 + 0.18 * pulso),
+            Color(1.0, 0.78, 0.32, 0.20))
         for i in range(1, maxi(1, total)):
             var marca_x := barra.position.x + barra.size.x * float(i) / float(maxi(1, total))
             draw_line(Vector2(marca_x, barra.position.y + 2.0),
