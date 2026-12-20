@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.58-alpha",
+  "versao": "0.1.59-alpha",
   "build": "",
-  "codinome": "Ascensao solo entra lutador logo login prova real",
+  "codinome": "Um loading por vez versus cartas texto inteiro",
   "destaques": [
-    "Ascensao solo contra bots igual a hospedada: lutadores entram na partida, rodada padrao de 120s, vitoria por pontos ate a meta e cartas entre rodadas sempre. Daiken mais forte (forca 82 para 88).",
-    "Logo do launcher e a mesma PNG aprovada do login/boot, buracos A e D visiveis e bordas lisas no zoom, sem SVG redesenhado. Prova visual de fluxo real com gate contra imagem vazia, cinza, duplicada ou selecao curta."
+    "Um loading por vez: boot/logo so no login e, na Ascensao, so os cards do versus enquanto o mapa constroi.",
+    "Cartas sem rodada fixa de total, descricao do evento e efeitos em varias linhas sem corte nem sobreposicao."
   ]
 }

@@ -1,3 +1,7 @@
+## 0.1.59-alpha
+
+- Um loading por vez (maquina de telas): boot/logo so no login; na Ascensao so os cards do versus, sem tela construindo mapa por cima. Cartas sem DE total fixo, texto do evento e efeitos inteiros em varias linhas, lore sem sobrepor efeitos.
+
 ## 0.1.58-alpha
 
 - Ascensao solo contra bots corrigida: validacao de spawn nao bloqueia mais antes do versus, bau 3D recebe raio/tempo dos dados e passos nao abortam o processo. Rodada padrao de 120s, vitoria por pontos ate a meta, cartas entre rodadas sempre, novos herois so no futuro e Daiken com forca 82 para 88.
