@@ -71,9 +71,9 @@ func _draw() -> void:
 		vs.x, int(round(18.0 * escala)), Color(0.88, 0.91, 0.98))
 
 	# Trilho, preenchimento dourado e marcas das etapas reais.
-	draw_rect(barra.grow(3.0), Color(0.01, 0.015, 0.04, 0.72), true, -1.0, true)
-	draw_rect(barra, Color(0.035, 0.055, 0.12, 0.94), true, -1.0, true)
-	var frac := clampf(_exibida, 0.0, 1.0)
+		draw_rect(barra.grow(3.0), Color(0.01, 0.015, 0.04, 0.72), true, -1.0, true)
+		draw_rect(barra, Color(0.035, 0.055, 0.12, 0.94), true, -1.0, true)
+		var frac := clampf(_exibida, 0.0, 1.0)
 		if frac > 0.0:
 			var cheia := Rect2(barra.position, Vector2(maxf(altura_barra, barra.size.x * frac), barra.size.y))
 			draw_rect(cheia, Color(0.98, 0.72, 0.25), true, -1.0, true)
@@ -84,24 +84,24 @@ func _draw() -> void:
 			var pulso := 0.65 + 0.35 * sin(tempo * 4.0)
 			draw_circle(Vector2(brilho_x, barra.get_center().y), raio * (1.25 + 0.18 * pulso),
 				Color(1.0, 0.78, 0.32, 0.20))
-			for i in range(1, maxi(1, total)):
+		for i in range(1, maxi(1, total)):
 			var marca_x := barra.position.x + barra.size.x * float(i) / float(maxi(1, total))
 			draw_line(Vector2(marca_x, barra.position.y + 2.0),
 				Vector2(marca_x, barra.end.y - 2.0), Color(0.02, 0.025, 0.06, 0.72), 2.0)
 			draw_rect(barra, Color(0.92, 0.72, 0.36, 0.88), false, 1.5, true)
 
-			var etapas_texto := "%d de %d etapas" % [concluidas, total]
-			draw_string(fonte, Vector2(0.0, barra.end.y + 25.0 * escala), etapas_texto,
-			HORIZONTAL_ALIGNMENT_CENTER, vs.x, int(round(14.0 * escala)), Color(0.78, 0.82, 0.93))
-			for i in lutadores.size():
-				var cx := 36.0 if i % 2 == 0 else vs.x - 336.0
-				var cy := vs.y * 0.30 + float(i / 2) * 54.0
-				draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
-				draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
-				draw_string(fonte, Vector2(cx + 14.0, cy + 28.0), str(lutadores[i]), HORIZONTAL_ALIGNMENT_LEFT, 272.0, int(round(17.0 * escala)), Color.WHITE)
-				var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
-				if erro != "":
-					dica = erro
-					draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
-					HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
+		var etapas_texto := "%d de %d etapas" % [concluidas, total]
+		draw_string(fonte, Vector2(0.0, barra.end.y + 25.0 * escala), etapas_texto,
+		HORIZONTAL_ALIGNMENT_CENTER, vs.x, int(round(14.0 * escala)), Color(0.78, 0.82, 0.93))
+		for i in lutadores.size():
+			var cx := 36.0 if i % 2 == 0 else vs.x - 336.0
+			var cy := vs.y * 0.30 + float(i / 2) * 54.0
+			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.02, 0.05, 0.12, 0.85))
+			draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
+			draw_string(fonte, Vector2(cx + 14.0, cy + 28.0), str(lutadores[i]), HORIZONTAL_ALIGNMENT_LEFT, 272.0, int(round(17.0 * escala)), Color.WHITE)
+		var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
+			if erro != "":
+				dica = erro
+				draw_string(fonte, Vector2(232.0, vs.y - 28.0 * escala), dica,
+				HORIZONTAL_ALIGNMENT_CENTER, vs.x - 268.0, int(round(15.0 * escala)),
 					Color(0.94, 0.85, 0.64))
