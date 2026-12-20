@@ -487,3 +487,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Vesper entra como 6ª heroína jogável.
 - Heróis, modos, cidade de Pedraluz, contas e mercado consolidados;
   balanceamento rescalado (x10).
+
