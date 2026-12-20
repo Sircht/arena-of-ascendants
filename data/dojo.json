@@ -38,7 +38,7 @@
     "texturas": {
       "biombo": "res://assets/arena3d/dojo_biombo.png",
       "centro": "res://assets/arena3d/dojo_centro.png",
-      "estandarte": "res://assets/arena3d/dojo_estandarte.png",
+      "estandarte": "res://assets/interface/login/estandarte.png",
       "madeira": "res://assets/arena3d/dojo_madeira.png",
       "tatame": "res://assets/arena3d/dojo_tatame.png"
     },
