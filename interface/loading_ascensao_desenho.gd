@@ -108,7 +108,7 @@ func _draw() -> void:
             if cls != "" and ResourceLoader.exists(caminho):
                 draw_texture_rect(load(caminho), Rect2(cx + 4.0, cy + 4.0, 36.0, 36.0), false)
             draw_string(fonte, Vector2(cx + 48.0, cy + 20.0), str(lut.get("nome", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(17.0 * escala)), Color.WHITE)
-                draw_string(fonte, Vector2(cx + 48.0, cy + 38.0), str(bal.get(cls, {}).get("heroi", cls.to_upper())) + "  " + str(lut.get("titulo", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(12.0 * escala)), Color(0.98, 0.82, 0.45))
+            draw_string(fonte, Vector2(cx + 48.0, cy + 38.0), str(bal.get(cls, {}).get("heroi", cls.to_upper())) + "  " + str(lut.get("titulo", "")), HORIZONTAL_ALIGNMENT_LEFT, 240.0, int(round(12.0 * escala)), Color(0.98, 0.82, 0.45))
             var dica := "Parede bloqueia visão e projétil. Use o mapa para emboscar."
             if erro != "":
                 dica = erro
