@@ -1207,7 +1207,7 @@ func draw_training_hud() -> void:
 		if m.dummy:
 			tot += m.dtotal
 			dps += dummy_dps(m)
-	var rr := Rect2(784, 10, 164, 52)
+	var rr := Rect2(820, 10, 128, 40)
 	draw_rect(rr, Color(0.03, 0.035, 0.06, 0.82))
 	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
 	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
@@ -7200,9 +7200,9 @@ func draw_icone_moita(c: Vector2, revelado: bool) -> void:
 # Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
 # O anel do pé (arena3d/jogo_base.gd) tem raio externo de 0,67 m = 16 px. A seta é um chevron
 # que gira em volta do pivô: base a SETA_BASE, ponta a SETA_PONTA, meia largura SETA_MEIA.
-const SETA_BASE := 19.0    # 0,79 m: logo fora do anel
-const SETA_PONTA := 29.0   # 1,21 m
-const SETA_MEIA := 7.0     # 0,29 m
+const SETA_BASE := 15.0    # 0,79 m: logo fora do anel
+const SETA_PONTA := 22.0   # 1,21 m
+const SETA_MEIA := 5.5     # 0,29 m
 const SETA_ENTALHE := 3.5  # quanto o meio da base entra (forma de chevron)
 
 
