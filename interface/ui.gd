@@ -1165,11 +1165,12 @@ static func top_bars(g) -> void:
 		if f.escudo > 0.0:
 			var sw := minf(bar.size.x - bar.size.x * pct, bar.size.x * clampf(f.escudo / f.maxhp, 0.0, 1.0))
 			var srect := Rect2(bar.position.x + bar.size.x * pct, bar.position.y, sw, bar.size.y) if side == 0 else Rect2(bar.end.x - bar.size.x * pct - sw, bar.position.y, sw, bar.size.y)
-			g.draw_rect(srect, Color(0.45, 0.75, 1.0))
+			g.draw_rect(Rect2(srect.position, Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.9))
+			g.draw_rect(Rect2(srect.position + Vector2(srect.size.x * 0.5, 0.0), Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.4))
 		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
 		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
 	text(g, g.placar_pontos_texto(), Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	text(g, g.matchpoint_texto() + " · vença o round" if g.matchpoint_texto() != "" else "Meta: %d pontos · matchpoint" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(1.0, 0.85, 0.3) if g.matchpoint_texto() != "" else Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	text(g, g.matchpoint_texto() + " · vença a rodada" if g.matchpoint_texto() != "" else "Meta: %d pontos · matchpoint" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(1.0, 0.85, 0.3) if g.matchpoint_texto() != "" else Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
 # Nome acima do personagem; título <Título> logo abaixo do nome

@@ -5550,6 +5550,15 @@ func _input(event: InputEvent) -> void:
 		confirma.dialog_text = "Fechar o Arena of Ascendants?"
 		confirma.ok_button_text = "Fechar"
 		confirma.cancel_button_text = "Continuar"
+		var painel := StyleBoxFlat.new()
+		painel.bg_color = Color(0.04, 0.09, 0.22, 0.98)
+		painel.border_color = Color(0.98, 0.78, 0.25)
+		painel.set_border_width_all(2)
+		painel.set_corner_radius_all(6)
+		painel.set_content_margin_all(18.0)
+		confirma.add_theme_stylebox_override("panel", painel)
+		confirma.add_theme_color_override("font_color", Color.WHITE)
+		confirma.add_theme_color_override("title_color", Color(0.98, 0.78, 0.25))
 		add_child(confirma)
 		confirma.confirmed.connect(get_tree().quit)
 		confirma.canceled.connect(confirma.queue_free)
