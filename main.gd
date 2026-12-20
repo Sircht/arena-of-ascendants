@@ -4804,7 +4804,7 @@ func begin() -> void:
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
 		modo3d = true
 		if foe_cls.is_empty() and mode == "ffa":
-		pick_teams()
+			pick_teams()
 	var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
