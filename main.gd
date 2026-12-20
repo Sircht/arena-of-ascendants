@@ -4187,7 +4187,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]
+const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken", "mag", "ves"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4564,7 +4564,7 @@ func upd(m: Fighter, dt: float) -> void:
 # Usado pela simulação (upd) e pela previsão do convidado na rede (rede/net.gd), por isso fica separado:
 # mudou o jeito de andar aqui, a previsão online acompanha sozinha.
 func andar(m: Fighter, dt: float) -> void:
-	var dir8 := MOVIMENTO.oito_direcoes(Vector2(m.mx, m.my))
+	var dir8 := MOVIMENTO.oito_direcoes(Vector2(m.mx, m.my)) if not m.bot else Vector2(m.mx, m.my)
 	m.mx = dir8.x; m.my = dir8.y
 	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
 	if m.cls == "aion":
