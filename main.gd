@@ -869,11 +869,11 @@ func _dojo_bordas() -> Array:
 
 
 func dojo_reset_rect() -> Rect2:
-	return Rect2(820, 56, 128, 30)
+	return Rect2(784, 72, 164, 34)
 
 
 func dojo_sair_rect() -> Rect2:
-	return Rect2(820, 92, 128, 30)
+	return Rect2(784, 114, 164, 34)
 
 
 # Reset de skills sem partida: recargas, cargas, ult, poção e vida voltam na hora.
@@ -7200,9 +7200,9 @@ func draw_icone_moita(c: Vector2, revelado: bool) -> void:
 # Seta de direção do 3D, em px da simulação (24 px = 1 m), desenhada no chão em volta do pé.
 # O anel do pé (arena3d/jogo_base.gd) tem raio externo de 0,67 m = 16 px. A seta é um chevron
 # que gira em volta do pivô: base a SETA_BASE, ponta a SETA_PONTA, meia largura SETA_MEIA.
-const SETA_BASE := 15.0    # 0,79 m: logo fora do anel
-const SETA_PONTA := 22.0   # 1,21 m
-const SETA_MEIA := 5.5     # 0,29 m
+const SETA_BASE := 19.0    # 0,79 m: logo fora do anel
+const SETA_PONTA := 29.0   # 1,21 m
+const SETA_MEIA := 7.0     # 0,29 m
 const SETA_ENTALHE := 3.5  # quanto o meio da base entra (forma de chevron)
 
 
