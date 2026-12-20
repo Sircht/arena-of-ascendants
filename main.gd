@@ -483,7 +483,8 @@ func _prova_visual() -> void:
 	get_viewport().get_texture().get_image().save_png("/tmp/prova-selecao.png")
 	mode = "ffa"
 	my_cls = "daiken"
-	start_round()
+	state = "play"
+	P = [{"x": 0.0, "y": 0.0, "hp": 100.0, "maxhp": 100.0, "cls": "daiken", "nome": "VOCE", "escudo": 40.0}]
 	card_open = true
 	card_t = 20.0
 	rodada = 2
