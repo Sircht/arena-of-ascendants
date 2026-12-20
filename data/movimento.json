@@ -32,7 +32,7 @@
       "dash_pouso_s": 0.18
     },
     "aion": {
-      "aceleracao_s": 0.07,
+      "aceleracao_s": 0.08,
       "parada_s": 0.05,
       "dash_rastro_s": 0.2,
       "dash_impacto": 0.35,
