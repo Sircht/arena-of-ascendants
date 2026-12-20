@@ -72,7 +72,7 @@ static func rodar(g) -> Array:
 		+ (vis - 1) * float(gr.get("espaco_y", 0))
 	if fim_grade > float(info.get("y", 0)):
 		falhas.append("area da grade invade o painel COMO JOGAR")
-	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
+		var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	if str(bal.get("mag", {}).get("heroi", "")) != "Boreas":
 		falhas.append("nome visivel do mag nao e Boreas")
 	if str(bal.get("dk", {}).get("heroi", "")) != "Nocthar":
@@ -80,7 +80,7 @@ static func rodar(g) -> Array:
 	if not bal.has("daiken"):
 		falhas.append("Daiken sumiu do balance")
 	# a causa do bug era falta de roteamento, entao o teste cobra a chamada
-	var main_src := FileAccess.get_file_as_string("res://main.gd")
+		var main_src := FileAccess.get_file_as_string("res://main.gd")
 	if not "UIS.wheel(self" in main_src or not 'state == "menu"' in main_src:
 		falhas.append("main.gd sem roteamento da rodinha para a selecao solo")
 	if bool(dest.get("seta_direita", true)):
