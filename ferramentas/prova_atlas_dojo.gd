@@ -19,7 +19,6 @@ func _init() -> void:
 	await create_timer(2.0).timeout
 	cena.my_cls = "atlas"
 	cena.begin()
-	cena.sim.state = "play"
 	var sim = null
 	for i in range(180):
 		await create_timer(1.0).timeout
@@ -29,6 +28,7 @@ func _init() -> void:
 		push_error("ATLAS FALHOU: Dojo sem lutador")
 		quit(1)
 		return
+	sim.state = "play"
 	sim.card_open = false
 	await create_timer(2.0).timeout
 	var graus: Array = [0, 45, 90, 135, 180, 225, 270, 315]
