@@ -4805,7 +4805,7 @@ func begin() -> void:
 		modo3d = true
 		if foe_cls.is_empty() and mode == "ffa":
 			pick_teams()
-	var bot_names = BOT_NAMES.duplicate()
+		var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
