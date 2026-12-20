@@ -66,11 +66,11 @@ func load_track(name: String) -> AudioStream:
 		return streams[name]
 	var arquivo := arquivo_da_faixa(name)
 	var s: AudioStream = null
-	for ext in ["ogg", "mp3"]:
+	for ext in ["wav", "ogg", "mp3"]:
 		var path := "%s/%s.%s" % [DIR, arquivo, ext]
 		var abs_path := ProjectSettings.globalize_path(path)
 		if FileAccess.file_exists(abs_path):
-			s = AudioStreamOggVorbis.load_from_file(abs_path) if ext == "ogg" else AudioStreamMP3.load_from_file(abs_path)
+			s = AudioStreamWAV.load_from_file(abs_path) if ext == "wav" else (AudioStreamOggVorbis.load_from_file(abs_path) if ext == "ogg" else AudioStreamMP3.load_from_file(abs_path))
 		elif ResourceLoader.exists(path):
 			s = load(path)
 		if s != null:

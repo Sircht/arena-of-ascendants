@@ -653,6 +653,8 @@ func build(kind: String) -> PackedFloat32Array:
 			o = reverb(mix(o, punch(1.0), 0.6, 1.0), 0.35, 1.4, 0.8)
 		"riser":  # aviso de área: tensão subindo
 			o = hump(mix(svf(osc(0.55, 110.0, 440.0, 2), 300.0, 2000.0, 2.0, 0), svf(noise(0.55), 400.0, 3000.0, 3.0, 1), 0.0, 0.4), 0.9, 0.6)
+		"dash_pouso": # pouso do dash
+			o = mix(punch(0.7), env(osc(0.22, 110.0, 55.0, 0), 0.002, 0.2, 0.8), 0.8)
 		"round_win":  # fanfarra
 			o = buf(0.1)
 			var notes := [392.0, 523.0, 659.0, 784.0]

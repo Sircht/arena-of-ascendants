@@ -19,6 +19,7 @@ func _init() -> void:
 	await create_timer(2.0).timeout
 	cena.my_cls = "atlas"
 	cena.begin()
+	cena.hide()
 	var sim = null
 	for i in range(180):
 		await create_timer(1.0).timeout

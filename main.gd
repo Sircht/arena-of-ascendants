@@ -61,7 +61,8 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
-const DOJO2 := preload("res://nucleo/dojo2.gd")   # Dojo 2 local dev, so ADM no treino
+const DOJO2 := preload("res://nucleo/dojo2.gd")
+const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
@@ -4186,7 +4187,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken", "mag", "ves"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4465,7 +4466,9 @@ func upd(m: Fighter, dt: float) -> void:
 		m.f = m.mira_f
 	if m.dash > 0.0:
 		var tempo_dash := minf(dt, m.dash)   # ultimo quadro parcial nao passa do destino
-		m.dash -= dt
+		if m.dash <= tempo_dash and not m.bot:
+			sfx.play("dash_pouso", -2.0)
+			fx.add_shake(MOVIMENTO.valor(str(m.cls), "dash_impacto") * 6.0)
 		var dl := hyp(m.dvx, m.dvy)
 		if dl > 0.0:
 			# sai do dash já andando na direção dele, sem parada seca
@@ -4561,6 +4564,8 @@ func upd(m: Fighter, dt: float) -> void:
 # Usado pela simulação (upd) e pela previsão do convidado na rede (rede/net.gd), por isso fica separado:
 # mudou o jeito de andar aqui, a previsão online acompanha sozinha.
 func andar(m: Fighter, dt: float) -> void:
+	var dir8 := MOVIMENTO.oito_direcoes(Vector2(m.mx, m.my))
+	m.mx = dir8.x; m.my = dir8.y
 	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
 	if m.cls == "aion":
 		sp *= SK["aion"].velocidade_forma(self, m)
@@ -4584,7 +4589,7 @@ func andar(m: Fighter, dt: float) -> void:
 	var l := hyp(m.mx, m.my)
 	var wx := m.mx / l if l > 0.0 else 0.0
 	var wy := m.my / l if l > 0.0 else 0.0
-	var rate := (1.0 / maxf(0.01, gv("aceleracao_s", 0.08))) if l > 0.0 else (1.0 / maxf(0.01, gv("parada_s", 0.05)))
+	var rate := (1.0 / maxf(0.01, MOVIMENTO.valor(str(m.cls), "aceleracao_s"))) if l > 0.0 else (1.0 / maxf(0.01, MOVIMENTO.valor(str(m.cls), "parada_s")))
 	if wx * m.sx + wy * m.sy < 0.0:
 		rate *= 2.0  # virar para o lado oposto é ainda mais rápido
 	var sv := Vector2(m.sx, m.sy).move_toward(Vector2(wx, wy), rate * dt)

@@ -1,3 +1,8 @@
+## 0.1.61-alpha
+
+- Movimento oito direcoes, aceleracao/frenagem por heroi em dados, dash preciso ao mouse com rastro/som/impacto/pouso, Daiken fluida e Atlas peso golem.
+- Fanfarra epica curta de vitoria por sintese propria e mapa de 104 metros.
+
 ## 0.1.60-alpha
 
 - Portugues padrao, Arena dos Aneis, modo livre, cartas em portugues inteiro, selecao fora do HUD e gate contra overlay/chave crua/ingles/texto cortado.

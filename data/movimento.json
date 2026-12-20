@@ -1,0 +1,84 @@
+{
+  "_leia": "Aceleracao/frenagem por heroi; Daiken fluida mao azul, Atlas peso golem.",
+  "padrao": {
+    "aceleracao_s": 0.08,
+    "parada_s": 0.05,
+    "dash_rastro_s": 0.18,
+    "dash_impacto": 0.35,
+    "dash_pouso_s": 0.12
+  },
+  "herois": {
+    "daiken": {
+      "aceleracao_s": 0.055,
+      "parada_s": 0.04,
+      "dash_rastro_s": 0.24,
+      "dash_impacto": 0.3,
+      "dash_pouso_s": 0.08,
+      "mao_azul": true
+    },
+    "atlas": {
+      "aceleracao_s": 0.16,
+      "parada_s": 0.11,
+      "dash_rastro_s": 0.14,
+      "dash_impacto": 0.8,
+      "dash_pouso_s": 0.22,
+      "peso": "golem"
+    },
+    "brom": {
+      "aceleracao_s": 0.13,
+      "parada_s": 0.09,
+      "dash_rastro_s": 0.15,
+      "dash_impacto": 0.65,
+      "dash_pouso_s": 0.18
+    },
+    "aion": {
+      "aceleracao_s": 0.07,
+      "parada_s": 0.05,
+      "dash_rastro_s": 0.2,
+      "dash_impacto": 0.35,
+      "dash_pouso_s": 0.1
+    },
+    "boreas": {
+      "aceleracao_s": 0.065,
+      "parada_s": 0.045,
+      "dash_rastro_s": 0.21,
+      "dash_impacto": 0.34,
+      "dash_pouso_s": 0.1
+    },
+    "war": {
+      "aceleracao_s": 0.075,
+      "parada_s": 0.05,
+      "dash_rastro_s": 0.19,
+      "dash_impacto": 0.4,
+      "dash_pouso_s": 0.11
+    },
+    "arc": {
+      "aceleracao_s": 0.07,
+      "parada_s": 0.05,
+      "dash_rastro_s": 0.2,
+      "dash_impacto": 0.32,
+      "dash_pouso_s": 0.1
+    },
+    "mag": {
+      "aceleracao_s": 0.09,
+      "parada_s": 0.06,
+      "dash_rastro_s": 0.17,
+      "dash_impacto": 0.45,
+      "dash_pouso_s": 0.13
+    },
+    "ves": {
+      "aceleracao_s": 0.06,
+      "parada_s": 0.045,
+      "dash_rastro_s": 0.22,
+      "dash_impacto": 0.3,
+      "dash_pouso_s": 0.09
+    },
+    "dk": {
+      "aceleracao_s": 0.085,
+      "parada_s": 0.06,
+      "dash_rastro_s": 0.18,
+      "dash_impacto": 0.5,
+      "dash_pouso_s": 0.14
+    }
+  }
+}

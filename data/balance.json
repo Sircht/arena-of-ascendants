@@ -43,7 +43,7 @@
   "velocidades": {
    "_leia": "Balanceamento 15/12/2026 para mapa 76 m e rodada 90 s. Velocidade de heroi em px/s, 24 px = 1 m. Atlas tanque mais lento, Vesper assassina mais rapida. Travessia cheia alvo 11,5 a 17 s, spawn ao centro metade disso. Dash comum 3,5 a 5,2 m, teleporte de identidade ate 8 m com recarga longa. Projetil basico atravessa o alcance em 0,35 a 0,7 s para dar leitura e desvio.",
    "px_por_metro": 24,
-   "mapa_lado_m": 76,
+   "mapa_lado_m": 104,
    "round_s": 90,
    "travessia_min_s": 11.0,
    "travessia_max_s": 17.5,
