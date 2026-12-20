@@ -66,7 +66,7 @@ static func rodar(g) -> Array:
 	var dest: Dictionary = solo.get("destaque", {})
 	var cols := int(gr.get("colunas", 0))
 	var vis := int(gr.get("linhas_visiveis", 0))
-	if cols != 5 or vis != 2:
+	if cols != 4 or vis != 2:
 		falhas.append("grade")
 	var fim_grade := float(gr.get("y", 0)) + vis * float(gr.get("altura_carta", 0)) \
 		+ (vis - 1) * float(gr.get("espaco_y", 0))
