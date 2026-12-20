@@ -59,7 +59,7 @@
 
 	"visual": {
 		"fundo": "res://arte/fundo.jpg",
-		"logo": "res://arte/arena-of-ascendants-logo-albion-v2.svg",
+		"logo": "res://arte/logo.png",
 		"zoom_lento_no_fundo": true,
 		"faiscas": true,
 		"cores": {

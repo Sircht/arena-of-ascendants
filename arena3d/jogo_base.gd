@@ -279,7 +279,7 @@ func _carregar_ascensao() -> void:
 	meteoro3d.name = "Meteoro3D"
 	add_child(meteoro3d)
 	bau3d = Bau3DScript.new()
-	bau3d.preparar(Callable(self, "mundo"))
+	bau3d.preparar(Callable(self, "mundo"), sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
 	add_child(bau3d)
 	meteoro3d.preparar(Callable(self, "_mundo"))
 	sim.set_process(false)
@@ -456,7 +456,7 @@ func _preaquecer_renderizacao() -> void:
 func _validar_spawn_rede() -> String:
 	if sim == null:
 		return "A simulação não carregou."
-	if _partida_do_menu and sim.P.is_empty() and _rede.is_empty():
+	if _partida_do_menu and _rede.is_empty() and sim.P.is_empty() and sim.foe_cls.is_empty():
 		return "Nenhum lutador entrou na partida."
 	for m in sim.P:
 		if not is_finite(m.x) or not is_finite(m.y):
@@ -1221,7 +1221,7 @@ var _passo_pos: Dictionary = {}
 var _passo_acc: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty():
+	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty() or not (sim.P[0] is Dictionary):
 		return
 	var eu: Dictionary = sim.P[0]
 	var superficie := "passo_pedra"
@@ -1230,6 +1230,7 @@ func _passos(dt: float) -> void:
 	elif str(sim.get("map_name")).contains("deserto"):
 		superficie = "passo_areia"
 	for i in sim.P.size():
+		if not (sim.P[i] is Dictionary): continue
 		var m: Dictionary = sim.P[i]
 		if float(m.get("hp", 1.0)) <= 0.0:
 			continue

@@ -1,10 +1,10 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-    "versao": "0.1.57-alpha",
+  "versao": "0.1.58-alpha",
   "build": "",
-      "codinome": "Regressoes logo shield modal cartas",
+  "codinome": "Ascensao solo entra lutador logo login prova real",
   "destaques": [
-    "Rodape do launcher sem sobreposicao: pasta e seletor de edicao dentro da coluna, status e detalhe em faixas separadas. Botao JOGAR em Cinzel 700 espacada e icones SVG limpos na barra lateral, Elminho no topo e ativo dourado.",
-    "Logo so texto bold branca, simbolos laterais limpos e Elminho colorido oficial de volta no topo da barra. Login, balanceamento e gameplay sem mudanca."
+    "Ascensao solo contra bots igual a hospedada: lutadores entram na partida, rodada padrao de 120s, vitoria por pontos ate a meta e cartas entre rodadas sempre. Daiken mais forte (forca 82 para 88).",
+    "Logo do launcher e a mesma PNG aprovada do login/boot, buracos A e D visiveis e bordas lisas no zoom, sem SVG redesenhado. Prova visual de fluxo real com gate contra imagem vazia, cinza, duplicada ou selecao curta."
   ]
 }

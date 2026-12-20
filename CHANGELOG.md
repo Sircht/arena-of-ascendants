@@ -1,3 +1,8 @@
+## 0.1.58-alpha
+
+- Ascensao solo contra bots corrigida: validacao de spawn nao bloqueia mais antes do versus, bau 3D recebe raio/tempo dos dados e passos nao abortam o processo. Rodada padrao de 120s, vitoria por pontos ate a meta, cartas entre rodadas sempre, novos herois so no futuro e Daiken com forca 82 para 88.
+- Logo do launcher trocada para a PNG aprovada do login/boot no mesmo caminho launcher/app/arte/logo.png, sem redesenhar. Selecao com 9 herois incluindo Aion provada em captura rolada; gate de prova rejeita imagem vazia, cinza uniforme, hash duplicado entre cenas e selecao curta.
+
 ## 0.1.49-alpha
 
 - Logo branca nova em todos os caminhos (abertura, login, menu, marca e launcher), tela inicial so com a logo no meio da tela em fundo limpo e tela cheia, ESC no login abre confirmacao para fechar o jogo, simbolos besouro e sol-engrenagem mais legiveis e loading de partida novo: mapa desfocado ao fundo, nome do mapa grande no centro, modo/meta embaixo, VS no meio e cards de jogadores dos dois lados com retrato/banner, nome branco e heroi, cores das equipes; no FFA (todos contra todos) a mesma vibe sem cor de equipe. Balanceamento e gameplay sem mudanca.

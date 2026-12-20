@@ -1,0 +1,8 @@
+{
+  "explicacao": "Timing e peso do Atlas atual do jogo, referencia golem Albion, sem arte gerada e sem reabrir zona aprovada. Mapeamento isolado para teste e prova no Dojo.",
+  "direcoes_graus": [0, 45, 90, 135, 180, 225, 270, 315],
+  "print_graus": 60,
+  "idle": {"ciclo_segundos": 1.6, "respiracao_px": 2, "peso": "plantado"},
+  "virada": {"segundos": 0.28, "antecipacao_segundos": 0.08, "peso": "ombro_lidera"},
+  "ataque": {"antecipacao_segundos": 0.22, "impacto_segundos": 0.10, "recuperacao_segundos": 0.34, "peso": "massa_desce"}
+}

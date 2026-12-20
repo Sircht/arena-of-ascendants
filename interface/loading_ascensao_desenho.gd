@@ -101,7 +101,7 @@ func _draw() -> void:
             draw_rect(Rect2(cx, cy, 300.0, 44.0), Color(0.92, 0.72, 0.36, 0.9), false, 1.5)
             var lut = lutadores[i] if lutadores[i] is Dictionary else {"nome": str(lutadores[i]), "cls": "", "titulo": ""}
             var cls = str(lut.get("cls", ""))
-            var faixa = load("res://assets/interface/versus/faixa_aliada.png")
+            var faixa = load("res://assets/interface/versus/faixa-aliada.png")
             if faixa:
                 draw_texture_rect(faixa, Rect2(cx, cy, 300.0, 44.0), false, Color(1, 1, 1, 0.55))
             var caminho = "res://assets/%s/selecao.png" % cls
