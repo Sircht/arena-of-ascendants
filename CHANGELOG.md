@@ -3,6 +3,7 @@
 - Dash preciso: destino fora da parede, bater na parede encerra o dash com velocidade zero e WASD responde imediatamente, sem deslizar nem prender no canto.
 -  Controle total pos-dash.
 -   Aion teleporte controle.
+-    Shift ok.
 
 ## 0.1.64-alpha
 
