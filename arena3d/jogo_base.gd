@@ -1230,36 +1230,30 @@ var _passo_pos: Dictionary = {}
 var _passo_acc: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty() or not (sim.P[0] is Dictionary):
-		return
-	var eu: Dictionary = sim.P[0]
-	var superficie := "passo_pedra"
-	if str(sim.get("mode")) == "dojo":
-		superficie = "passo_madeira"
-	elif str(sim.get("map_name")).contains("deserto"):
-		superficie = "passo_areia"
-	for i in sim.P.size():
-		if not (sim.P[i] is Dictionary): continue
-		var m: Dictionary = sim.P[i]
-		if float(m.get("hp", 1.0)) <= 0.0:
-			continue
-		var pos := Vector2(float(m.get("x", 0.0)), float(m.get("y", 0.0)))
-		if not _passo_pos.has(i):
-			_passo_pos[i] = pos
-			_passo_acc[i] = 0.0
-			continue
-		var dist := pos.distance_to(_passo_pos[i])
-		_passo_pos[i] = pos
-		if dist > 3.0:
-			continue
-		_passo_acc[i] = float(_passo_acc[i]) + dist
-		var passo_m := 1.7
-		if float(_passo_acc[i]) >= passo_m:
-			_passo_acc[i] = 0.0
-			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
-			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
-			if i == 0 or d_eu < 18.0:
-				sim.sfx.play(superficie, vol, randf_range(0.92, 1.08))
+    if sim == null or sim.P.size() < 2:
+        return
+    var eu = sim.P[meu_idx]
+    for i in range(mini(sim.P.size(), 4)):
+        var f = sim.P[i]
+        if f == null or not f.vivo:
+            continue
+        var vel_ms := Vector2(f.vx, f.vy).length() / PPM
+        if vel_ms < 0.8:
+            _passo_acc[i] = 0.0
+            continue
+        _passo_acc[i] += dt
+        var intervalo := Passos.intervalo_s(vel_ms)
+        if _passo_acc[i] < intervalo:
+            continue
+        _passo_acc[i] = fmod(_passo_acc[i], intervalo)
+        var proprio := i == meu_idx
+        var delta_m := Vector2(f.x - eu.x, f.y - eu.y) / PPM
+        var aud := Passos.audibilidade(delta_m.length(), proprio)
+        if float(aud["vol_db"]) <= -59.0:
+            continue
+        var sup := Passos.superficie_em(map_id, Vector2(f.x, f.y), CENTRO, PPM)
+        _passo_var[i] = (_passo_var[i] + 1) % 4
+        Sfx.passo(sup, float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:

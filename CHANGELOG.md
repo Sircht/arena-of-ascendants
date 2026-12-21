@@ -1,3 +1,7 @@
+## 0.1.78-alpha - 2026-12-21
+
+- Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
+
 
 ## 0.1.74-alpha
 - Aion com modelo e rig novos nas duas formas, ritmo unico de locomocao sem oito direcoes, passada sincronizada com a velocidade e clipe proprio para basico, Q, E, R e Shift em cada forma.
