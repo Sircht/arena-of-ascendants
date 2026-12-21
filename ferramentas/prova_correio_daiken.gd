@@ -27,9 +27,9 @@ func _initialize() -> void:
 	cena.set_meta("correio_mensagens",msgs); cena.set_meta("correio_aberto",true)
 	if "state" in cena: cena.state="hub"
 	cena.queue_redraw(); await cap("correio-caixa")
-	var ok=load("res://nucleo/correio.gd").aplicar_recompensas(cena.prof,"prova-alpha",msgs[0]["recompensas"])
-	var dup=load("res://nucleo/correio.gd").aplicar_recompensas(cena.prof,"prova-alpha",msgs[0]["recompensas"])
-	print("CORREIO_RESGATE=",ok," DUP=",dup," PROF=",cena.prof)
+	var prof_local:={}; var ok=load("res://nucleo/correio.gd").aplicar_recompensas(prof_local,"prova-alpha",msgs[0]["recompensas"])
+	var dup=load("res://nucleo/correio.gd").aplicar_recompensas(prof_local,"prova-alpha",msgs[0]["recompensas"])
+	print("CORREIO_RESGATE=",ok," DUP=",dup," PROF=",prof_local)
 	msgs[0]["resgatado_em"]="agora"; msgs[0]["lido"]=true; cena.set_meta("correio_mensagens",msgs); cena.queue_redraw(); await cap("correio-resgatado")
 	var sim=await entrar("atlas","alpha")
 	await cap("atlas-alpha-dojo")
