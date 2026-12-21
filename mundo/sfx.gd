@@ -16,7 +16,7 @@ const LOOP_KINDS := ["amb_ceu", "amb_floresta", "amb_deserto", "amb_gelo", "amb_
 	"ves_invisivel", "cachoeira_agua", "cachoeira_areia", "cachoeira_lava", "braseiro_deserto",
 	"braseiro_gelo", "tocha_loop", "estandarte_loop", "fonte_loop"]
 # buses de volume (criados se o projeto não tiver): Música/Efeitos/Interface/Ambiente/Vozes
-const BUSES := ["Musica", "Efeitos", "Interface", "Ambiente", "Vozes"]
+const BUSES := ["Musica", "Efeitos", "Passos", "Interface", "Ambiente", "Vozes"]
 const UI_PREFIX := ["card_", "carta_", "ping", "emote_", "login_", "fila_", "sala_", "bau_", "boneco_", "evento_"]
 const UI_KINDS := ["hover", "click", "select", "lockin", "chat", "aba", "slider", "voltar", "erro", "modo",
 	"time", "notificacao", "splash", "digitar", "partida_achada", "conquista", "missao_ok", "material",
@@ -34,6 +34,7 @@ var cache := {}
 var files := {}          # base -> [streams] (variações _1.._N agrupadas)
 var exact := {}          # nome exato do arquivo -> stream (round_1 NÃO é variação de "round")
 var pool: Array = []
+var _passo_cache: Dictionary = {}
 var loops := {}          # kind -> AudioStreamPlayer em loop
 var idx := 0
 var enabled := true
@@ -58,6 +59,8 @@ static func ensure_buses() -> void:
 
 
 func bus_for(kind: String) -> String:
+    if kind.begins_with("passo"):
+        return "Passos"
 	if kind.begins_with("voz_") or kind.begins_with("apresenta_") or kind.begins_with("round_") \
 			or kind.begins_with("sequencia_") or kind == "primeiro_sangue":
 		return "Vozes"
@@ -188,6 +191,19 @@ func _process(_dt: float) -> void:
 
 var rec = null   # partida em rede: o anfitrião grava os sons para mandar aos outros PCs
 
+func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
+    var chave := "%s|%d|%d|%d" % [superficie, variante % 4, int(corte_hz / 500.0), int(pan * 4.0)]
+    if not _passo_cache.has(chave):
+        _passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
+    for p in pool:
+        if not p.playing:
+            p.stream = _passo_cache[chave]
+            p.bus = "Passos"
+            p.volume_db = vol_db
+            p.pitch_scale = 0.98 + 0.01 * float(variante % 4)
+            p.play()
+            return true
+    return false
 func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if rec != null:
 		rec.append([kind, vol, pitch])
