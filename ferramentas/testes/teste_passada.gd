@@ -52,20 +52,37 @@ static func medir_passada(hv) -> float:
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
+	# Aion entra nas duas formas: Tecelao run com vel_ref, Ponteiro
+	# ponteiro_run com vel_ref_ponteiro, um clipe de locomocao por forma.
+	var casos: Array = []
 	for cls in ["war", "brom", "dk", "ves", "arc", "mag"]:
+		casos.append({"cls": cls, "forma": 0, "rotulo": cls, "campo_ref": "vel_ref", "spd": 0.0})
+	casos.append({"cls": "aion", "forma": 0, "rotulo": "aion tecelao", "campo_ref": "vel_ref", "spd": 138.0})
+	casos.append({"cls": "aion", "forma": 1, "rotulo": "aion ponteiro", "campo_ref": "vel_ref_ponteiro", "spd": 154.56})
+	for caso in casos:
+		var cls := str(caso["cls"])
 		if not HV.tem_modelo(cls):
 			continue
 		var hv = HV.new()
 		sim.add_child(hv)
 		if hv.configurar(cls):
+			hv._aion_forma = int(caso["forma"])
+			if cls == "aion":
+				# escala real da forma em partida, igual sincronizar()
+				var alvo := 1.10 if int(caso["forma"]) == 1 else 0.96
+				hv.modelo.scale = Vector3.ONE * alvo * hv._escala_base
 			var medida := medir_passada(hv)
-			var ref := float(hv.cfg.get("vel_ref", 0.0))
-			var spd := float(sim.CLS.get(cls, {}).get("spd", 0.0))
+			var ref := float(hv.cfg.get(str(caso["campo_ref"]), 0.0))
+			var spd := float(caso["spd"])
+			if spd <= 0.0:
+				spd = float(sim.CLS.get(cls, {}).get("spd", 0.0))
 			if medida > 0.0:
 				if ref <= 0.0 or absf(ref - medida) > medida * TOLERANCIA:
-					problemas.append("Passada: %s vel_ref %.0f, clipe mede %.0f px/s (atualize data/herois_3d.json)" % [cls, ref, medida])
+					problemas.append("Passada: %s vel_ref %.0f, clipe mede %.0f px/s (atualize data/herois_3d.json)" % [str(caso["rotulo"]), ref, medida])
 				var sobra := maxf(0.0, spd - medida * VEL_CLIPE_MAX)
-				print("   passada %s: clipe %.0f px/s, herói %.0f px/s, clipe a %.2fx, pé escorrega %.0f px/s" % [cls, medida, spd, minf(spd / medida, VEL_CLIPE_MAX), sobra])
+				print("   passada %s: clipe %.0f px/s, herói %.0f px/s, clipe a %.2fx, pé escorrega %.0f px/s" % [str(caso["rotulo"]), medida, spd, minf(spd / medida, VEL_CLIPE_MAX), sobra])
+			elif cls == "aion":
+				problemas.append("Passada: %s nao mediu o clipe de locomocao" % str(caso["rotulo"]))
 		for mi in hv.malhas:
 			(mi as MeshInstance3D).material_overlay = null
 		sim.remove_child(hv)

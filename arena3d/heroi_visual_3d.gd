@@ -415,7 +415,7 @@ func _ajustar_loops() -> void:
 	for nome in ap.get_animation_list():
 		var an := ap.get_animation(nome)
 		var logico := _logico_de(nome)
-		var continuo := logico in loops or nome in loops or nome in ["ponteiro_idle", "ponteiro_walk", "ponteiro_run"]
+		var continuo := logico in loops or nome in loops or nome in ["ponteiro_idle", "ponteiro_run"]
 		an.loop_mode = Animation.LOOP_LINEAR if continuo else Animation.LOOP_NONE
 
 
@@ -503,6 +503,15 @@ func _nome_clipe(logico: String) -> String:
 	if ap != null and not ap.has_animation(n) and ap.has_animation(logico):
 		n = logico   # ex.: kaykit/die ausente (GLB sem esqueleto compatível) mas o GLB tem "die"
 	return n if ap != null and ap.has_animation(n) else ""
+
+
+## Velocidade de referencia da passada, em px/s da simulacao, por forma do
+## Aion: Tecelao vel_ref, Ponteiro vel_ref_ponteiro, numeros em
+## data/herois_3d.json. Sem o campo da forma, cai no vel_ref geral.
+func _vel_ref_forma() -> float:
+	if cls == "aion" and _aion_forma == 1:
+		return float(cfg.get("vel_ref_ponteiro", cfg.get("vel_ref", 0.0)))
+	return float(cfg.get("vel_ref", 0.0))
 
 
 ## Variante do golpe: {clipe, velocidade, impacto, loop}. Valor simples em "golpes"
@@ -799,7 +808,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	elif correndo and not _pernas.is_empty():
 		_locomocao_pernas(m)
 	elif correndo:
-		var ref := float(cfg.get("vel_ref", 0.0))
+		var ref := _vel_ref_forma()
 		if ref <= 0.0 and sim != null:
 			ref = float(sim.CLS.get(m.cls, {}).get("spd", 150.0))
 		var k := clampf(Vector2(m.vx, m.vy).length() / maxf(1.0, ref), 0.6, 1.6)
@@ -1051,6 +1060,14 @@ func _rework_materiais() -> void:
 func _aion_arma(forma: int, dt: float) -> void:
 	_aion_t += dt
 	var arma: Dictionary = cfg.get("arma_forma", {})
+	# Malhas de equipamento que ja vem no GLB novo ficam escondidas:
+	# circulos, aura e lancas gerados por codigo sao a fonte unica, senao
+	# duplica equipamento nas duas formas. Lista em arma_forma.malhas_ocultas.
+	var ocultas: Array = arma.get("malhas_ocultas", [])
+	if not ocultas.is_empty():
+		for mi in malhas:
+			if str((mi as Node).name) in ocultas:
+				(mi as MeshInstance3D).visible = false
 	if _aion_espada == null:
 		var nome_malha := str(arma.get("malha_espada", "Aion_espada_ponteiro"))
 		for mi in malhas:
@@ -1462,13 +1479,15 @@ func _aplicar_holo(no: Node) -> void:
 func sincronizar_holograma(forma: int, atacando: int, angulo: float, velocidade_px: float, dt: float) -> void:
 	if ap == null or modelo == null:
 		return
+	# forma antes de escolher clipe e passada: senao o clone atrasa um quadro
+	_aion_forma = forma
 	if atacando > 0 and (_holo_atacando_ant <= 0 or estado == ""):
-		var n := str(golpe_info(["selecao"]).get("clipe", "attack"))
+		var n := str(golpe_info(["atk1"] if forma == 1 else ["basico"]).get("clipe", "attack"))
 		if ap.has_animation(n):
 			_tocar("golpe:holograma", n, true, 1.0, MISTURA_GOLPE)
 	elif atacando <= 0 and estado != "golpe:holograma":
 		if velocidade_px > 25.0:
-			var ref := maxf(1.0, float(cfg.get("vel_ref", 113.0)))
+			var ref := maxf(1.0, _vel_ref_forma())
 			_tocar("run", _nome_clipe("run"), false, clampf(velocidade_px / ref, 0.6, 1.6), MISTURA)
 		else:
 			_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
@@ -1486,6 +1505,5 @@ func sincronizar_holograma(forma: int, atacando: int, angulo: float, velocidade_
 	_yaw = wrapf(_yaw + clampf(dif, -giro, giro), -PI, PI)
 	rotation.y = _yaw
 	ap.advance(dt)
-	_aion_forma = forma
 	_pose_mao_aion(dt, atacando > 0, "")
 	_movimento_secundario(dt, Vector2(cos(angulo), sin(angulo)) * velocidade_px)

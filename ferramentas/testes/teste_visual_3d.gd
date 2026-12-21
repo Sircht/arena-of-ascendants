@@ -275,14 +275,16 @@ static func rodar(sim) -> Array:
 				if cenario == "run":
 					m.vx = 150.0
 				elif cenario == "basico":
-					sim.set_sp(m, ["selecao"] if forma == 1 else ["q"], 0.45)
+					sim.set_sp(m, ["atk1"] if forma == 1 else ["basico"], 0.45)
 					m.seq_hit = 0.2
 					m.last_cast = ""
 				for i in 20:
 					va.sincronizar(m, sim, DT)
 				va.esqueleto.force_update_all_bone_transforms()
-				var mao: Vector3 = va.esqueleto.get_bone_global_pose(va.esqueleto.find_bone("hand.R")).origin
-				if mao.distance_to(Vector3(0.645, 1.27, 0.0)) < 0.15:
+				var osso_mao: int = va.esqueleto.find_bone("hand.R")
+				var mao: Vector3 = va.esqueleto.get_bone_global_pose(osso_mao).origin
+				var descanso: Vector3 = va.esqueleto.get_bone_global_rest(osso_mao).origin
+				if mao.distance_to(descanso) < 0.15:
 					falha.call("Aion forma %d em T-pose no %s, mao em %s" % [forma, cenario, str(mao)])
 	va.free()
 	limpa.call()

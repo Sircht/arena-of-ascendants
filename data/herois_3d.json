@@ -394,8 +394,10 @@
   "tecido_amplitude": 1.0
  },
  "aion": {
-  "_nota": "GLB polido 16/12/2026, pintura UV 2048, olhos e sobrancelhas separadas, cabelo em mechas, ossos de punho e dedos, espada estreita de esgrimista com fio claro, capa e tunica em cadeia de 3 elos com mola amortecida. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao.",
-  "vel_ref": 113,
+  "_nota": "GLB novo 21/12/2026, modelo e rig do Codex conferidos pelo Muse, 44 clipes sem oito direcoes e sem walk, um clipe de locomocao por forma no pacing unico. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao. Malhas Aion_Circulo.L, Aion_Circulo.R, Aion_Aura e Aion_Lancas ficam escondidas no jogo, circulos aura e lancas gerados por codigo sao a fonte unica.",
+  "vel_ref": 129,
+  "vel_ref_ponteiro": 146,
+  "_nota_vel_ref": "Passada medida no teste_passada com escala real da forma: Tecelao 129 px/s e Ponteiro 146 px/s. Clipe toca a 1,07x e 1,06x na velocidade de cruzeiro 138 e 154,56 px/s, pe sem escorregar.",
   "modelo": "res://assets/aion/3d/aion.glb",
   "altura_m": 2.05,
   "altura_corpo_geo_m": 1.8,
@@ -404,6 +406,12 @@
   "arma_forma": {
    "_nota": "A espada ja vem na mao dentro do GLB. Ponteiro mostra so essa malha, Tecelao esconde e mostra circulos presos aos ossos das maos. Nao criar segunda espada solta.",
    "malha_espada": "Aion_espada_ponteiro",
+   "malhas_ocultas": [
+    "Aion_Circulo.L",
+    "Aion_Circulo.R",
+    "Aion_Aura",
+    "Aion_Lancas"
+   ],
    "forma_com_espada": 1,
    "ossos_circulos": [
     "punho.L",
@@ -476,52 +484,57 @@
   "clipes": {
    "idle": "idle",
    "run": "run",
-   "walk": "walk",
    "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
+   "die": "die",
+   "hurt": "hurt"
   },
   "golpes": {
-   "selecao": {
+   "basico": {
     "clipe": "attack",
     "velocidade": 1.0,
-    "impacto": 0.208,
+    "impacto": 0.05,
+    "loop": false
+   },
+   "selecao": {
+    "clipe": "selecao",
+    "velocidade": 1.0,
+    "impacto": 0.62,
     "loop": false
    },
    "q": {
     "clipe": "q",
     "velocidade": 1.0,
-    "impacto": 0.417,
+    "impacto": 0.08,
     "loop": false
    },
    "e": {
     "clipe": "wall",
     "velocidade": 1.0,
-    "impacto": 0.292,
+    "impacto": 0.06,
     "loop": false
    },
    "ult": {
     "clipe": "ult",
     "velocidade": 1.0,
-    "impacto": 0.5,
+    "impacto": 0.6,
     "loop": false
    }
   },
   "impacto": {
-   "attack": 0.208,
-   "q": 0.417,
-   "wall": 0.292,
-   "ult": 0.5
+   "attack": 0.05,
+   "q": 0.08,
+   "wall": 0.06,
+   "ult": 0.6,
+   "ponteiro_attack": 0.07,
+   "ponteiro_e": 0.06,
+   "ponteiro_ult": 0.5
   },
   "loop": [
    "idle",
    "run",
-   "walk"
+   "ponteiro_idle",
+   "ponteiro_run"
   ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
   "luz": {
    "_nota": "Exposicao do heroi em partida (arena3d/heroi_visual_3d.gd). tinta_forma_alfa 0 = sem camada aditiva permanente por cima do corpo, era ela que lavava o Aion ate quase branco. exposicao multiplica a cor do modelo, rim e a luz de borda, emissao_teto limita o brilho que ja vem no GLB. Vale o mesmo bloco luz em qualquer classe, sem bloco vale o padrao contido do codigo.",
    "tinta_forma_alfa": 0.0,
@@ -535,31 +548,30 @@
   "tecido_amplitude": 1.25,
   "clipes_ponteiro": {
    "idle": "ponteiro_idle",
-   "walk": "ponteiro_walk",
    "run": "ponteiro_run",
    "dash": "ponteiro_dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
+   "die": "ponteiro_die",
+   "hurt": "ponteiro_hurt"
   },
   "golpes_ponteiro": {
    "atk1": {
     "clipe": "ponteiro_attack",
-    "impacto": 0.3,
+    "impacto": 0.07,
     "loop": false
    },
    "selecao": {
-    "clipe": "ponteiro_attack",
-    "impacto": 0.3,
+    "clipe": "ponteiro_selecao",
+    "impacto": 0.62,
     "loop": false
    },
    "q": {
     "clipe": "ponteiro_q",
-    "impacto": 0.42,
+    "impacto": 0.04,
     "loop": false
    },
    "e": {
     "clipe": "ponteiro_e",
-    "impacto": 0.29,
+    "impacto": 0.06,
     "loop": false
    },
    "ult": {
