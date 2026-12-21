@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Correio — Arena of Ascendants</title>
+<style>body{font-family:system-ui;background:#10131c;color:#eee;max-width:760px;margin:24px auto;padding:0 16px}label{display:block;margin:12px 0 4px}input,textarea,select{width:100%;padding:9px;border-radius:8px;border:1px solid #445;background:#1a1f2e;color:#eee}button{background:#c9a227;color:#111;border:0;padding:11px 18px;border-radius:9px;font-weight:700;cursor:pointer;margin-top:14px}.card{background:#171c2a;border:1px solid #c9a22755;border-radius:12px;padding:16px;margin-top:16px}small{color:#aab}</style>
+<h1>✉️ Correio do jogo</h1>
+<p><small>Tutorial: 1) rode <b>supabase/correio.sql</b> uma vez no SQL Editor do Supabase. 2) Cole a URL do projeto e a chave <b>service_role</b> (só fica na memória desta aba, nunca é salva nem enviada a outro lugar). 3) Escolha um jogador pelo UUID ou Todos, título, texto, anexo e validade. 4) Confira a prévia e Enviar. O jogador resgata uma única vez dentro do jogo.</small></p>
+<label>URL Supabase</label><input id="url" placeholder="https://xxxx.supabase.co">
+<label>Chave service_role (memória apenas)</label><input id="chave" type="password" autocomplete="off">
+<label>Destinatário</label><select id="dest"><option value="um">Um jogador (UUID abaixo)</option><option value="todos">Todos os jogadores</option></select>
+<label>UUID do jogador</label><input id="uuid" placeholder="00000000-0000-0000-0000-000000000000">
+<label>Título</label><input id="titulo" maxlength="120" value="Presente da Arena">
+<label>Texto</label><textarea id="corpo" rows="4">Obrigado por jogar! Resgate seu prêmio.</textarea>
+<label>Anexo</label><select id="tipo"><option value="moedas">Moedas</option><option value="itens">Item (id)</option><option value="skins">Skin (id)</option><option value="titulos">Título (id)</option><option value="nenhum">Sem anexo</option></select>
+<label>Quantidade ou id do anexo</label><input id="anexo" value="100">
+<label>Validade (dias)</label><input id="dias" type="number" value="30" min="1" max="365">
+<div class="card"><b>Prévia</b><h3 id="pTitulo"></h3><p id="pCorpo"></p><p id="pAnexo"></p></div>
+<button id="enviar">Enviar correio</button> <span id="status"></span>
+<div class="card"><b>Histórico (neste navegador, sem chave)</b><ul id="hist"></ul></div>
+<script>
+const $=id=>document.getElementById(id);
+function recompensas(){const t=$('tipo').value,v=$('anexo').value.trim();if(t==='nenhum')return{};if(t==='moedas')return{moedas:parseInt(v)||0};const r={};r[t]=[v];return r}
+function previa(){$('pTitulo').textContent=$('titulo').value;$('pCorpo').textContent=$('corpo').value;$('pAnexo').textContent='Anexo: '+JSON.stringify(recompensas())+' · validade '+$('dias').value+' dias'}
+document.querySelectorAll('input,textarea,select').forEach(e=>e.addEventListener('input',previa));previa();
+function hist(){$('hist').innerHTML=(JSON.parse(localStorage.getItem('correio_hist')||'[]')).map(h=>'<li>'+h+'</li>').join('')}hist();
+async function api(caminho,metodo,corpo){const r=await fetch($('url').value.replace(/\/$/,'')+caminho,{method:metodo,headers:{apikey:$('chave').value,Authorization:'Bearer '+$('chave').value,'Content-Type':'application/json',Prefer:'return=minimal'},body:corpo?JSON.stringify(corpo):undefined});if(!r.ok)throw new Error(r.status+' '+(await r.text()).slice(0,180));return r}
+$('enviar').onclick=async()=>{try{$('status').textContent='Enviando…';let donos=[];if($('dest').value==='um'){donos=[$('uuid').value.trim()]}else{const r=await api('/rest/v1/perfis?select=id','GET');donos=(await r.json()).map(p=>p.id)}
+const expira=new Date(Date.now()+parseInt($('dias').value)*864e5).toISOString();const chave='campanha-'+Date.now();
+const linhas=donos.filter(Boolean).map(d=>({dono:d,chave_unica:chave,titulo:$('titulo').value,corpo:$('corpo').value,recompensas:recompensas(),expira_em:expira}));
+if(!linhas.length)throw new Error('nenhum destinatário');
+await api('/rest/v1/correio','POST',linhas);
+const h=JSON.parse(localStorage.getItem('correio_hist')||'[]');h.unshift(new Date().toLocaleString('pt-BR')+' — '+$('titulo').value+' → '+linhas.length+' jogador(es)');localStorage.setItem('correio_hist',JSON.stringify(h.slice(0,30)));hist();
+$('status').textContent='✅ Enviado para '+linhas.length+' jogador(es).'}catch(e){$('status').textContent='❌ '+e.message}};
+</script></html>
