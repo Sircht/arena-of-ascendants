@@ -4237,21 +4237,21 @@ func do_shift(m: Fighter) -> void:
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
 		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
-	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
-	var origem_dash := Vector2(m.x, m.y)
-	if render3d:
-		destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
-	var destino_final := destino
-	for i_dash in range(1, 25):
-		var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
-		var dentro_dash := false
-		for r_dash in obstacles:
-			if r_dash.grow(16.0).has_point(ponto_dash):
-				dentro_dash = true
+		# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
+		var origem_dash := Vector2(m.x, m.y)
+		if render3d:
+			destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
+		var destino_final := destino
+		for i_dash in range(1, 25):
+			var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
+			var dentro_dash := false
+			for r_dash in obstacles:
+				if r_dash.grow(16.0).has_point(ponto_dash):
+					dentro_dash = true
+					break
+			if dentro_dash:
+				destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
 				break
-		if dentro_dash:
-			destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
-			break
 	m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
