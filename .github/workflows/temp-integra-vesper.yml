@@ -1,0 +1,96 @@
+name: temp-integra-vesper
+on:
+  push:
+    branches: [integra/vesper-modelo]
+    paths: [.github/workflows/temp-integra-vesper.yml]
+permissions:
+  contents: write
+jobs:
+  integra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integra/vesper-modelo
+          fetch-depth: 0
+      - name: Aplicar pacote e conferir diff
+        run: |
+          set -e
+          rm -rf /tmp/pacote && mkdir -p /tmp/pacote
+          unzip -q browser-download-20261221T204428.507922340Z-8-Vesper-Muse-dce42dc.zip -d /tmp/pacote
+          find /tmp/pacote -type f | sort
+          GLB=$(find /tmp/pacote -name 'vesper.glb' | head -1)
+          VESJSON=$(find /tmp/pacote -name 'ves.json' | head -1)
+          CRIAR=$(find /tmp/pacote -name 'criar.py' | head -1)
+          echo "glb=$GLB json=$VESJSON criar=$CRIAR"
+          test -n "$GLB" && test -n "$VESJSON"
+          cp "$GLB" assets/ves/3d/vesper.glb
+          if [ -n "$CRIAR" ]; then cp "$CRIAR" ferramentas/criar_vesper.py; fi
+          VESJSON="$VESJSON" python3 - <<'PY'
+          import json, os
+          pacote=json.load(open(os.environ['VESJSON'], encoding='utf-8'))
+          print('ves.json tipo', type(pacote).__name__, 'chaves', list(pacote.keys())[:20] if isinstance(pacote, dict) else len(pacote))
+          entrada=pacote.get('ves', pacote) if isinstance(pacote, dict) else None
+          assert isinstance(entrada, dict), 'ves.json sem entrada dict'
+          atual=json.load(open('data/herois_3d.json', encoding='utf-8'))
+          print('herois_3d chaves', list(atual.keys())[:20])
+          assert 'ves' in atual, 'sem chave ves em herois_3d.json'
+          print('ves antes', json.dumps(atual['ves'], ensure_ascii=False)[:2000])
+          print('ves depois', json.dumps(entrada, ensure_ascii=False)[:2000])
+          atual['ves']=entrada
+          with open('data/herois_3d.json','w',encoding='utf-8') as f:
+              json.dump(atual,f,ensure_ascii=False,indent=2)
+              f.write(chr(10))
+          PY
+          echo '--- arquivos alterados ---'
+          git diff --name-only; git status --porcelain
+          ALTERADOS=$(git diff --name-only; git ls-files --others --exclude-standard)
+          echo "$ALTERADOS" | grep -vx -e 'assets/ves/3d/vesper.glb' -e 'data/herois_3d.json' -e 'ferramentas/criar_vesper.py' && { echo 'ARQUIVO FORA DA LISTA PERMITIDA'; exit 1; } || true
+          echo "$ALTERADOS" | grep -i -e atlas -e daiken && { echo 'TOCOU ATLAS/DAIKEN'; exit 1; } || true
+          git diff --stat
+          ls -l assets/ves/3d/vesper.glb data/herois_3d.json
+      - name: Godot 4.7 importar e suite completa
+        run: |
+          set -e
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q -o /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          $G --version
+          timeout 300 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || { tail -50 /tmp/import.log; exit 1; }
+          echo IMPORT_OK
+          timeout 900 xvfb-run -a $G --headless --path . -s res://ferramentas/testar.gd > /tmp/testar.log 2>&1 || true
+          tail -60 /tmp/testar.log
+          grep -q 'TUDO OK' /tmp/testar.log
+          ! grep -q 'PROBLEMA' /tmp/testar.log
+          echo SUITE_OK
+      - name: Prova visual Vesper nas telas
+        run: |
+          set -e
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          mkdir -p /tmp/prints-vesper
+          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 --resolution 1280x720 -s res://ferramentas/print_telas.gd -- /tmp/prints-vesper ves > /tmp/print.log 2>&1 || true
+          tail -40 /tmp/print.log
+          ls -l /tmp/prints-vesper
+          test "$(ls /tmp/prints-vesper/*.png 2>/dev/null | wc -l)" -ge 1
+      - name: Commitar integracao limpa e provas no historico
+        run: |
+          set -e
+          git config user.name github-actions
+          git config user.email actions@github.com
+          mkdir -p provas-integracao-vesper
+          cp /tmp/prints-vesper/*.png provas-integracao-vesper/ || true
+          cp /tmp/testar.log provas-integracao-vesper/testar.log
+          rm browser-download-20261221T204428.507922340Z-8-Vesper-Muse-dce42dc.zip
+          rm -rf provas-pacote-vesper
+          rm .github/workflows/temp-inspeciona-vesper.yml .github/workflows/temp-integra-vesper.yml
+          git add assets/ves/3d/vesper.glb data/herois_3d.json provas-integracao-vesper
+          if [ -f ferramentas/criar_vesper.py ]; then git add ferramentas/criar_vesper.py; fi
+          git add browser-download-20261221T204428.507922340Z-8-Vesper-Muse-dce42dc.zip provas-pacote-vesper .github/workflows/temp-inspeciona-vesper.yml .github/workflows/temp-integra-vesper.yml
+          git diff --cached --stat
+          git commit -m "Vesper: modelo novo mascara fenda capa e adagas (base dce42dc)"
+          rm -rf provas-integracao-vesper
+          git add provas-integracao-vesper
+          git commit -m "temp: retirar provas da integracao da Vesper da arvore"
+          git push origin HEAD:integra/vesper-modelo
