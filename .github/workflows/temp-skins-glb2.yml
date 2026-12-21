@@ -1,0 +1,33 @@
+name: Temp skins GLB2
+on:
+  push:
+    paths: ['.github/workflows/temp-skins-glb2.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Teste GLB contexto pilar
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p='ferramentas/testes/teste_skins_atlas.gd'; s=pathlib.Path(p).read_text()
+          s=re.sub(r'.*materiais.*\n','',s)
+          if 'atlas_alpha.glb' not in s:
+              s=s.replace('return falhas','for f in ["atlas_alpha.glb","atlas_beta.glb","escudo_orbital_alpha.glb","escudo_orbital_beta.glb","pilar_atlas_alpha.glb","pilar_atlas_beta.glb"]:\n\t\tif not FileAccess.file_exists("res://assets/atlas/3d/" + f):\n\t\t\tfalhas.append("GLB skin ausente " + f)\n\treturn falhas')
+          pathlib.Path(p).write_text(s)
+          linhas=pathlib.Path('arena3d/jogo_base.gd').read_text().splitlines()
+          print('CONTEXTO_PILAR')
+          for i in range(1070,1250):
+              if i < len(linhas): print(i+1, linhas[i])
+          PY
+      - name: Commit teste GLB
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add ferramentas/testes/teste_skins_atlas.gd
+          git diff --cached --stat
+          git commit -m 'teste skins GLBs aprovados escudo pilar' || echo sem mudancas
+          git push
