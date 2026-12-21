@@ -1,3 +1,6 @@
+## 0.1.66-alpha
+- Dash timer decrementa, para exatamente, sem deslizar, WASD imediato. Mix audiovisual em dados.
+
 ## 0.1.65-alpha
 
 - Dash preciso: destino fora da parede, bater na parede encerra o dash com velocidade zero e WASD responde imediatamente, sem deslizar nem prender no canto.
