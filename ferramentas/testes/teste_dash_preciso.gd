@@ -12,7 +12,7 @@ static func rodar(sim) -> Array:
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	if float(bal.get("geral", {}).get("dash_preciso", 0.0)) < 0.5:
 		falhas.append("dash_preciso desligado em data/balance.json")
-	for cls in ["war", "dk", "brom", "daiken", "mag", "ves"]:
+	for cls in ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]:
 		var s: Dictionary = bal.get(cls, {}).get("skills", {}).get("s", {})
 		var alcance := float(s.get("distancia", float(s.get("velocidade", 0.0)) * float(s.get("duracao", 0.0))))
 		if alcance <= 0.0:

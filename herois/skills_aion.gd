@@ -417,6 +417,20 @@ static func acertou_e_ponteiro(g, m, t, ang: float) -> void:
 				break
 	g.spawn_ghost(m)
 	g.fx.burst(m.x, m.y - 14.0, COL, 16, 220.0, 0.4, 3.0)
+	# passo anterior controle total: destino fora parede, velocidade zero, WASD imediato
+	destino = g.clamp_point(destino)
+	if g.obstacle_at(destino) != null:
+		for off in [Vector2(28, 0), Vector2(-28, 0), Vector2(0, 28), Vector2(0, -28), Vector2(28, 28), Vector2(-28, -28)]:
+			var cand: Vector2 = g.clamp_point(destino + off)
+			if g.obstacle_at(cand) == null:
+				destino = cand
+				break
+	m.sx = 0.0
+	m.sy = 0.0
+	m.dvx = 0.0
+	m.dvy = 0.0
+	m.dash = 0.0
+	m.lock = minf(m.lock, 0.08)
 	m.x = destino.x
 	m.y = destino.y
 	m.kx = 0.0
