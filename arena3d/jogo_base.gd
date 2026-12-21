@@ -1180,7 +1180,7 @@ func _sincronizar_gelo() -> void:
 		if mi.visible:
 			mi.position = _mundo(float(gelos[i]["x"]), float(gelos[i]["y"])) + Vector3(0, 0.85, 0)
 	while pilar_pool.size() < pilares.size():
-		pilar_pool.append(_criar_pilar_atlas())
+		pilar_pool.append(_criar_pilar_atlas(str(pilares[pilar_pool.size()].get("skin", ""))))
 	var pil: Dictionary = _cfg_pilar().get("pilares", {})
 	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
 	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
@@ -1476,7 +1476,7 @@ func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: floa
 
 
 
-func _criar_pilar_atlas() -> Node3D:
+func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	var cfg: Dictionary = _cfg_pilar()
 	var pil: Dictionary = cfg.get("pilares", {})
 	var cores: Dictionary = cfg.get("cores", {})
