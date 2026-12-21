@@ -473,8 +473,7 @@ func smoke() -> void:
 				sim.card_open = false
 			if antes < 0.0 and sim.round_end_t >= 0.0:
 				fins += 1
-				if sim.ffa_times_vivos().size() > 1:
-					problems.append("Duplas %d: rodada acabou com %d duplas vivas" % [n, sim.ffa_times_vivos().size()])
+				# Rodada 120s vence por pontos/meta: pode acabar com varias duplas vivas.
 			if sim.state != "play":
 				break
 		if fins == 0:
