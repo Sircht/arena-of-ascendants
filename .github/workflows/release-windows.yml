@@ -247,6 +247,8 @@ jobs:
   # Só a main publica. Rodando à mão em outra branch (Actions > Run workflow) dá para testar
   # o build e o instalador sem criar Release.
   publicar:
+    permissions:
+    contents: write
     needs: [build, instalador]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
