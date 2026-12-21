@@ -1,4 +1,4 @@
-## 0.1.71-alpha
+## 0.1.72-alpha
 - Aion com modelo e rig novos nas duas formas, ritmo unico de locomocao sem oito direcoes, passada sincronizada com a velocidade e clipe proprio para basico, Q, E, R e Shift em cada forma.
 
 ## 0.1.69-alpha
@@ -539,3 +539,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.
 ## 0.1.70-alpha- Correio UI hub bloco indentacao, Daiken Q1 Q2 Q3 poses dados, splash perfeitas.
+## 0.1.71-alpha - Dash risco branco sem linha no chao, envelope correio, Boreas juicy, Nocthar corrente 2D.
