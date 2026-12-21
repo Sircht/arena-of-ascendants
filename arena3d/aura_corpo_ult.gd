@@ -35,6 +35,7 @@ var triangulos_casca := 0
 var _mat_brilho: StandardMaterial3D
 var _mat_contraste: StandardMaterial3D
 var _casca: Array = []
+var _morphs: Array = []   # pares [malha do herói, casca] que precisam do mesmo morph
 var _simplificada: Node3D
 var _marca: MeshInstance3D
 var _mat_marca: ShaderMaterial
@@ -163,6 +164,8 @@ func montar(classe: String, modelo: Node3D, malhas: Array, esqueleto: Skeleton3D
 				copia.skeleton = src.skeleton
 			copia.visible = false
 			_casca.append(copia)
+			if silhueta == null and src.get_blend_shape_count() > 0:
+				_morphs.append([src, copia])   # Brom: a casca cresce junto com o corpo
 	_esqueleto = esqueleto
 	_montar_simplificada(modelo)
 	_montar_particulas(modelo, esqueleto)
@@ -195,6 +198,7 @@ func _limpar() -> void:
 		if is_instance_valid(c):
 			(c as Node).queue_free()
 	_casca.clear()
+	_morphs.clear()
 	for p in _particulas:
 		if is_instance_valid(p):
 			(p as Node).queue_free()
@@ -618,6 +622,11 @@ func _aplicar_pulso(v: float) -> void:
 
 func _process(dt: float) -> void:
 	_tempo += dt
+	if ligada:
+		for par in _morphs:
+			if is_instance_valid(par[0]) and is_instance_valid(par[1]):
+				for i in range((par[0] as MeshInstance3D).get_blend_shape_count()):
+					par[1].set_blend_shape_value(i, par[0].get_blend_shape_value(i))
 	_atualizar_animacoes_novas(dt)
 	_atualizar_orbitas(dt)
 	if ligada and _pulso < 1.0:

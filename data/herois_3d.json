@@ -72,64 +72,117 @@
     "tecido_forca_velocidade": 0.018
   },
   "brom": {
-    "vel_ref": 48,
+    "explicacao": "Um GLB so com as duas formas: o Colosso e morph + ossos do mesmo corpo, sem trocar malha. clipes_colosso, golpes_colosso e vel_ref_colosso valem enquanto o R dura. mistura_forma_s = tempo da troca de forma quando ela nao passa pelo clipe do R nem pela volta. terminar_golpe = parado, a recuperacao do golpe termina. Gerado por ferramentas/brom/gerar.py.",
+    "vel_ref": 108,
+    "vel_ref_colosso": 129,
     "modelo": "res://assets/brom/3d/brom.glb",
-    "altura_m": 1.85,
-    "altura_corpo_geo_m": 1.502,
+    "altura_m": 2.29,
+    "altura_corpo_geo_m": 2.29,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
+    "mistura_forma_s": 0.3,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
       "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "stun": "stun",
+      "hurt": "hurt",
+      "die": "die"
+    },
+    "clipes_colosso": {
+      "idle": "colosso_idle",
+      "run": "colosso_run",
+      "dash": "colosso_dash",
+      "stun": "colosso_stun",
+      "hurt": "colosso_hurt",
+      "die": "colosso_die"
     },
     "golpes": {
       "atk1": {
         "clipe": "attack",
-        "velocidade": 1.0,
-        "impacto": 0.752,
+        "velocidade": 1.3,
+        "impacto": 0.46,
         "loop": false
       },
       "atk3": {
         "clipe": "attack2",
-        "velocidade": 1.0,
-        "impacto": 0.5,
+        "velocidade": 1.3,
+        "impacto": 0.58,
         "loop": false
       },
       "q1": {
         "clipe": "q_terremoto",
-        "velocidade": 1.0,
-        "impacto": 0.56,
+        "velocidade": 1.3,
+        "impacto": 0.62,
         "loop": false
       },
       "roar1": {
         "clipe": "rugido",
+        "velocidade": 1.0,
+        "impacto": 0.24,
+        "loop": false
+      },
+      "ult1": {
+        "clipe": "ult_colosso",
+        "velocidade": 1.3,
+        "impacto": 0.62,
+        "loop": false
+      }
+    },
+    "golpes_colosso": {
+      "atk1": {
+        "clipe": "colosso_attack",
+        "velocidade": 1.3,
+        "impacto": 0.56,
+        "loop": false
+      },
+      "atk3": {
+        "clipe": "colosso_attack2",
+        "velocidade": 1.3,
+        "impacto": 0.68,
+        "loop": false
+      },
+      "q1": {
+        "clipe": "colosso_q_terremoto",
+        "velocidade": 1.3,
+        "impacto": 0.71,
+        "loop": false
+      },
+      "roar1": {
+        "clipe": "colosso_rugido",
         "velocidade": 1.0,
         "impacto": 0.3,
         "loop": false
       },
       "ult1": {
         "clipe": "ult_colosso",
-        "velocidade": 1.0,
+        "velocidade": 1.3,
         "impacto": 0.62,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.752,
-      "attack2": 0.5,
-      "q_terremoto": 0.56,
-      "rugido": 0.3,
+      "attack": 0.46,
+      "attack2": 0.58,
+      "q_terremoto": 0.62,
+      "rugido": 0.24,
       "ult_colosso": 0.62
     },
     "loop": [
       "idle",
       "run",
-      "walk"
+      "stun",
+      "colosso_idle",
+      "colosso_run",
+      "colosso_stun"
     ],
+    "luz": {
+      "exposicao": 0.7,
+      "rim": 0.08,
+      "emissao_teto": 0.55,
+      "emissao_colosso": 1.0
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
