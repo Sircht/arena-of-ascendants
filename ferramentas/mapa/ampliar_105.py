@@ -39,7 +39,7 @@ PROPS = [
     ("pedra_gelo", 45, -17, -35), ("arbusto_gelo", 20, -38, 0),
     ("cacto_deserto", -38, 30, -20), ("costela_deserto", -23, 40, 15),
     ("pedra_areia", -45, 17, -35), ("arbusto_deserto", -20, 38, 0),
-    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 23, 44, -15),
+    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 23, 40, -15),
     ("cristal_lava", 45, 17, 35), ("arbusto_lava", 20, 38, 0),
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
@@ -52,7 +52,7 @@ def pecas():
     for nome, x, z, rot in BASE["pecas"]:
         fora.append([nome, r(x * E), r(z * E), rot])
     livres=[p2(v) for v in BASE["spawns_ffa"]+BASE["loot"]]
-    for nome, x, z, rot in cobertura(terreno(), CEL, fora, livres):
+    for nome, x, z, rot in cobertura(terreno(), CEL, fora + [list(p) for p in PROPS], livres):
         fora.append([nome, float(x), float(z), rot])
     for nome, x, z, rot in PROPS:
         fora.append([nome, float(x), float(z), rot])
