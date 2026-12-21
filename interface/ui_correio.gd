@@ -1,15 +1,15 @@
 extends RefCounted
 const OURO:=Color(0.85,0.68,0.25)
 const FUNDO:=Color(0.05,0.06,0.10,1.0)
-const SA:=preload("res://assets/atlas/splash_alpha.jpg")
-const SB:=preload("res://assets/atlas/splash_beta.jpg")
+const SA:=preload("res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp")
+const SB:=preload("res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp")
 static func botao_rect() -> Rect2: return Rect2(776,60,28,22)
 static func painel_rect() -> Rect2: return Rect2(150,92,660,392)
 static func resgatar_rect(i:int) -> Rect2: return Rect2(640,168+i*62,140,34)
 static func splash_de(m:Dictionary) -> String:
 	var skins:Array=m.get("recompensas",{}).get("skins",[])
-	if skins.has("skin_atlas_alpha"): return "res://assets/atlas/splash_alpha.jpg"
-	if skins.has("skin_atlas_beta"): return "res://assets/atlas/splash_beta.jpg"
+	if skins.has("skin_atlas_alpha"): return "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp"
+	if skins.has("skin_atlas_beta"): return "res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp"
 	return ""
 static func draw(g,mensagens:Array,aberto:bool) -> void:
 	var f:=ThemeDB.fallback_font
@@ -17,14 +17,14 @@ static func draw(g,mensagens:Array,aberto:bool) -> void:
 	var nao_lidos:=0
 	for m in mensagens:
 		if not bool(m.get("lido",false)) and str(m.get("resgatado_em",""))=="": nao_lidos+=1
-	var er:=Rect2(br.position+Vector2(8,7),Vector2(24,15))
+	var er:=Rect2(br.position+Vector2(2,4),Vector2(24,15))
 	g.draw_rect(er,Color(0.10,0.16,0.32))
 	g.draw_rect(er,OURO,false,1.6)
 	g.draw_line(er.position,er.position+Vector2(12,9),OURO,1.6)
 	g.draw_line(er.position+Vector2(24,0),er.position+Vector2(12,9),OURO,1.6)
 	if nao_lidos>0:
-		g.draw_circle(br.position+Vector2(34,5),7,Color(0.85,0.20,0.16))
-		g.draw_string(f,br.position+Vector2(31,9),str(mini(nao_lidos,9)),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
+		g.draw_circle(br.position+Vector2(26,2),7,Color(0.85,0.20,0.16))
+		g.draw_string(f,br.position+Vector2(23,6),str(mini(nao_lidos,9)),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
 	if br.has_point(g.get_global_mouse_position()):
 		g.draw_string(f,br.position+Vector2(-18,-6),"Correio",HORIZONTAL_ALIGNMENT_LEFT,-1,13,OURO)
 	if not aberto: return
