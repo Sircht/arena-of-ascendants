@@ -5,6 +5,7 @@
 import copy, json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from layout import LAYOUT as BASE
+from cobertura_105 import cobertura
 
 LADO = 105.0
 N = 52
@@ -32,14 +33,16 @@ def terreno():
 # Props novos por quadrante, espelhados para justica entre lados.
 # Posicoes em metros no mapa de 105; cobertura/altura sem fechar rotas.
 PROPS = [
-    ("arvore_jardim", -38, -30, 20), ("cogumelo_jardim", -29, -43, 0),
+    ("arvore_jardim", -34, -26, 20), ("cogumelo_jardim", -23, -44, 0),
     ("pedra_musgo", -45, -17, 35), ("arbusto_jardim", -20, -38, 0),
-    ("cristal_gelo", 38, -30, -20), ("pinheiro_neve", 29, -43, 0),
+    ("cristal_gelo", 34, -26, -20), ("pinheiro_neve", 23, -44, 0),
     ("pedra_gelo", 45, -17, -35), ("arbusto_gelo", 20, -38, 0),
-    ("cacto_deserto", -38, 30, -20), ("costela_deserto", -29, 43, 15),
+    ("cacto_deserto", -38, 30, -20), ("costela_deserto", -23, 40, 15),
     ("pedra_areia", -45, 17, -35), ("arbusto_deserto", -20, 38, 0),
-    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 29, 43, -15),
+    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 23, 44, -15),
     ("cristal_lava", 45, 17, 35), ("arbusto_lava", 20, 38, 0),
+    ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
+    ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
     ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90),
 ]
@@ -48,6 +51,9 @@ def pecas():
     fora = []
     for nome, x, z, rot in BASE["pecas"]:
         fora.append([nome, r(x * E), r(z * E), rot])
+    livres=[p2(v) for v in BASE["spawns_ffa"]+BASE["loot"]]
+    for nome, x, z, rot in cobertura(terreno(), CEL, fora, livres):
+        fora.append([nome, float(x), float(z), rot])
     for nome, x, z, rot in PROPS:
         fora.append([nome, float(x), float(z), rot])
     return fora
@@ -57,29 +63,28 @@ def cenario():
     for pl in c.get("plataformas", []):
         pl[0], pl[1] = r(pl[0] * 1.28), r(pl[1] * 1.28)
         pl[2], pl[3] = r(pl[2] * 1.15), r(pl[3] * 1.15)
-    for d in c.get("decor", []):
+    for d in c.get("pecas", []):
         if len(d) > 2 and isinstance(d[1], (int, float)):
             d[1], d[2] = r(d[1] * 1.28), r(d[2] * 1.28)
     return c
 
 def zonas():
-    fora = []
-    for z in BASE["zonas"]:
+    fora = {}
+    for nome, z in BASE["zonas"].items():
         z = copy.deepcopy(z)
         if "ret" in z: z["ret"] = ret(z["ret"])
-        if "centro" in z: z["centro"] = p2(z["centro"])
-        if "raio" in z: z["raio"] = r(z["raio"] * E)
-        fora.append(z)
+        fora[nome] = z
     return fora
 
 def mecanicas():
-    fora = []
-    for m in BASE.get("mecanicas", []):
+    fora = {}
+    for nome, m in BASE.get("mecanicas", {}).items():
         m = copy.deepcopy(m)
+        if not isinstance(m, dict): fora[nome] = m; continue
         if "area" in m: m["area"] = ret(m["area"])
-        if "centro" in m: m["centro"] = p2(m["centro"])
-        if "raio" in m: m["raio"] = r(m["raio"] * E)
-        fora.append(m)
+        if "pos" in m: m["pos"] = p2(m["pos"])
+        if "raio_m" in m: m["raio_m"] = r(m["raio_m"] * E)
+        fora[nome] = m
     return fora
 
 LAYOUT = {
@@ -96,8 +101,8 @@ LAYOUT = {
     "spawns_times": [p2(v) for v in BASE["spawns_times"]],
     "spawns_ffa": [p2(v) for v in BASE["spawns_ffa"]],
     "loot": [p2(v) for v in BASE["loot"]],
-    "zona_centro": [0, 0], "zonas": zonas(),
-    "ligacoes": [[p2(a), p2(b)] for a, b in BASE["ligacoes"]],
+    "zona_centro_m": [0, 0], "zonas": zonas(),
+    "ligacoes": copy.deepcopy(BASE["ligacoes"]),
     "mecanicas": mecanicas(),
 }
 

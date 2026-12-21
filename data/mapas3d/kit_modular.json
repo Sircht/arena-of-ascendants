@@ -1,280 +1,1462 @@
 {
- "_LEIA": "Kit modular da Arena (arena3d/mapa_modular.gd). Cada peça: tam [x, altura, z] em metros na rotação 0, pivô no centro da base (y = 0), snap de 0,5 m na posição e rotação só em 0/90/180/270 (a colisão da simulação é retângulo alinhado: com rotação de 90 em 90 ela continua exata). colisao = retângulos locais [cx, cz, largura, profundidade]; classes em alturas: baixa bloqueia movimento, tiro passa por cima e não bloqueia visão; média bloqueia movimento e tiro (visão a partir de 2,2 m); marco de 4 a 8 vezes o herói de 1,8 m bloqueia movimento, tiro e visão e orienta. escala_altura_visual estica só o desenho, colisão continua a base. fade = some quando tapa o herói, anel de vida e perigo continua por cima. custo = malhas desenhadas por instância. Mudar uma peça aqui muda todas as instâncias.",
- "fade_parede": {"_LEIA": "Opacidade por distancia ao heroi (video de parede 2I0FyEbu7hE que o Christopher mandou; leitura BAPBAP): gradiente largo e suave, construcao perto do heroi fica translucida com textura legivel, longe volta solida. Sem janela dura, sem anel escuro, sem teto sumindo inteiro, sem laje fantasma. raio_x_m raio interno de fade cheio, raio_z_m raio externo onde volta solido, desloca_sul_m puxa o centro para a camera, altura_corte_m abaixo disso parede baixa fica solida, suavidade_m largura da transicao de altura, opacidade_dentro fantasma perto do heroi.", "raio_x_m": 2.2, "raio_z_m": 4.6, "desloca_sul_m": 1.8, "altura_corte_m": 1.0, "altura_teto_m": 2.2, "opacidade_dentro": 0.14, "suavidade_m": 0.7, "velocidade": 5.0},
- "grade": {"celula_terreno_m": 2.0, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
- "alturas": {
-  "heroi_m": 1.8,
-  "baixa": {"altura_max_m": 1.2, "bloqueia_movimento": true, "bloqueia_tiro": false, "bloqueia_visao": false, "uso": "Cobertura baixa: para o corpo, tiro passa por cima, enxerga por cima."},
-  "media": {"altura_min_m": 1.3, "altura_max_m": 6.0, "bloqueia_movimento": true, "bloqueia_tiro": true, "bloqueia_visao_a_partir_m": 2.2, "uso": "Muro, pilar e arco: para corpo e tiro; acima de 2,2 m também corta a visão."},
-  "marco": {"altura_min_m": 7.2, "altura_max_m": 14.4, "vezes_heroi": [4, 8], "bloqueia_movimento": true, "bloqueia_tiro": true, "bloqueia_visao": true, "uso": "Casa grande e torre: marco de orientação, corta visão e tiro, fade quando tapa o jogador."},
-  "borda": {"uso": "Cenário fora da ilha usa escala_altura_borda por cima da escala do layout: borda alta fecha o horizonte sem entrar na colisão."},
-  "corredor": {"uso": "Corredor bom tem um lado alto e o outro aberto ou baixo. No layout: casario sul com casas ao sul e ronda aberta ao norte; mirante norte com torre e muros e praça aberta ao sul."}
+ "_LEIA": "Kit modular da Arena (arena3d/mapa_modular.gd). Cada peça: tam [x, altura, z] em metros na rotação 0, pivô no centro da base (y = 0), snap de 0,5 m na posição e rotação só em 0/90/180/270 (a colisão da simulação é retângulo alinhado: com rotação de 90 em 90 ela continua exata). colisao = retângulos locais [cx, cz, largura, profundidade]; altura >= 2,2 bloqueia a visão (fog). partes = o desenho; fade = some quando tapa o herói. custo = malhas desenhadas por instância. Mudar uma peça aqui muda todas as instâncias.",
+ "grade": {
+  "celula_terreno_m": 2.0,
+  "snap_pecas_m": 0.5,
+  "rotacoes": [
+   0,
+   90,
+   180,
+   270
+  ],
+  "altura_visao_m": 2.2
  },
  "terreno": {
-  " ": {"nome": "vazio", "anda": false, "visao": true, "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."},
-  ".": {"nome": "chao_pedra", "anda": true, "mat": "lajes_kit", "cor": [0.44, 0.42, 0.39], "uso": "Lajes das praças e do templo."},
-  ":": {"nome": "chao_ronda", "anda": true, "mat": "ronda_kit", "cor": [0.54, 0.51, 0.45], "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."},
-  ",": {"nome": "chao_grama", "anda": true, "mat": "grama_kit", "cor": [0.26, 0.38, 0.22], "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."},
-  "o": {"nome": "chao_selo", "anda": true, "mat": "marmore_ilha", "cor": [0.6, 0.57, 0.5], "uso": "Praça do Selo Solar (centro/objetivo)."},
-  ";": {"nome": "chao_casario", "anda": true, "mat": "ronda_kit", "cor": [0.5, 0.45, 0.38], "uso": "Ruelas e pátios do Casario (calçamento mais escuro que a ronda)."},
-  "~": {"nome": "agua", "anda": false, "visao": true, "mat": "agua_kit", "cor": [0.07, 0.26, 0.38], "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."},
-  "=": {"nome": "ponte", "anda": true, "mat": "lajes_kit", "cor": [0.58, 0.5, 0.4], "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."}
+  " ": {
+   "nome": "vazio",
+   "anda": false,
+   "visao": true,
+   "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."
+  },
+  ".": {
+   "nome": "chao_pedra",
+   "anda": true,
+   "mat": "lajes_kit",
+   "cor": [
+    0.44,
+    0.42,
+    0.39
+   ],
+   "uso": "Lajes das praças e do templo."
+  },
+  ":": {
+   "nome": "chao_ronda",
+   "anda": true,
+   "mat": "ronda_kit",
+   "cor": [
+    0.54,
+    0.51,
+    0.45
+   ],
+   "uso": "Anel de ronda e caminhos: um tom acima, guia o olho."
+  },
+  ",": {
+   "nome": "chao_grama",
+   "anda": true,
+   "mat": "grama_kit",
+   "cor": [
+    0.26,
+    0.38,
+    0.22
+   ],
+   "uso": "Jardins e cantos (grama baixa, sem efeito de jogo)."
+  },
+  "o": {
+   "nome": "chao_selo",
+   "anda": true,
+   "mat": "marmore_ilha",
+   "cor": [
+    0.6,
+    0.57,
+    0.5
+   ],
+   "uso": "Praça do Selo Solar (centro/objetivo)."
+  },
+  ";": {
+   "nome": "chao_casario",
+   "anda": true,
+   "mat": "ronda_kit",
+   "cor": [
+    0.5,
+    0.45,
+    0.38
+   ],
+   "uso": "Ruelas e pátios do Casario (calçamento mais escuro que a ronda)."
+  },
+  "~": {
+   "nome": "agua",
+   "anda": false,
+   "visao": true,
+   "mat": "agua_kit",
+   "cor": [
+    0.07,
+    0.26,
+    0.38
+   ],
+   "uso": "Canal: bloqueia o corpo (e o projétil, como na simulação atual), não a visão."
+  },
+  "=": {
+   "nome": "ponte",
+   "anda": true,
+   "mat": "lajes_kit",
+   "cor": [
+    0.58,
+    0.5,
+    0.4
+   ],
+   "uso": "Tabuleiro de ponte sobre a água. Guardas automáticas nos lados que dão para a água, por cima da água (passagem visual = passagem da colisão)."
+  }
  },
  "pecas": {
   "muro_alto_2": {
-   "classe_altura": "media", "escala_altura_visual": 1.35, "escala_altura_borda": 1.3,
    "categoria": "parede",
-   "tam": [2.0, 3.5, 1.0],
-   "colisao": [[0, 0, 2.0, 1.0]],
-   "altura": 3.5,
-   "partes": [
+   "tam": [
+    2.0,
+    2.6,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.0,
+     1.0
+    ]
+   ],
+   "altura": 2.6,
+   "partes": [],
    "uso": "Parede alta (bloqueia corpo, projétil e visão). Regra: só no sentido N-S (rot 90/270) ou com no máximo 2 m no sentido L-O, para não esconder o herói da câmera ao sul.",
    "modelo": "res://assets/arena3d/kit/muro_alto_2.glb",
-   "variantes": ["res://assets/arena3d/kit/muro_alto_2_b.glb"],
+   "variantes": [
+    "res://assets/arena3d/kit/muro_alto_2_b.glb"
+   ],
    "fade_modelo": true
   },
   "muro_alto_4": {
-   "classe_altura": "media", "escala_altura_visual": 1.35, "escala_altura_borda": 1.3,
    "categoria": "parede",
-   "tam": [4.0, 3.5, 1.0],
-   "colisao": [[0, 0, 4.0, 1.0]],
-   "altura": 3.5,
-   "partes": [
+   "tam": [
+    4.0,
+    2.6,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     4.0,
+     1.0
+    ]
+   ],
+   "altura": 2.6,
+   "partes": [],
    "uso": "Parede alta (bloqueia corpo, projétil e visão). Regra: só no sentido N-S (rot 90/270) ou com no máximo 2 m no sentido L-O, para não esconder o herói da câmera ao sul.",
    "modelo": "res://assets/arena3d/kit/muro_alto_4.glb",
-   "variantes": ["res://assets/arena3d/kit/muro_alto_4_b.glb"],
+   "variantes": [
+    "res://assets/arena3d/kit/muro_alto_4_b.glb"
+   ],
    "fade_modelo": true
   },
   "muro_baixo_2": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "parede",
-   "tam": [2.0, 1.1, 1.0],
-   "colisao": [[0, 0, 2.0, 1.0]],
-   "altura": 1.1,
-   "partes": [
+   "tam": [
+    2.0,
+    1.1,
+    1.0
    ],
-   "uso": "Mureta (cobertura baixa: bloqueia corpo, tiro passa por cima, não bloqueia visão). Livre em qualquer sentido.",
+   "colisao": [
+    [
+     0,
+     0,
+     2.0,
+     1.0
+    ]
+   ],
+   "altura": 1.1,
+   "partes": [],
+   "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido.",
    "modelo": "res://assets/arena3d/kit/muro_baixo_2.glb",
-   "variantes": ["res://assets/arena3d/kit/muro_baixo_2_b.glb"],
+   "variantes": [
+    "res://assets/arena3d/kit/muro_baixo_2_b.glb"
+   ],
    "fade_modelo": false
   },
   "muro_baixo_4": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "parede",
-   "tam": [4.0, 1.1, 1.0],
-   "colisao": [[0, 0, 4.0, 1.0]],
-   "altura": 1.1,
-   "partes": [
+   "tam": [
+    4.0,
+    1.1,
+    1.0
    ],
-   "uso": "Mureta (cobertura baixa: bloqueia corpo, tiro passa por cima, não bloqueia visão). Livre em qualquer sentido.",
+   "colisao": [
+    [
+     0,
+     0,
+     4.0,
+     1.0
+    ]
+   ],
+   "altura": 1.1,
+   "partes": [],
+   "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido.",
    "modelo": "res://assets/arena3d/kit/muro_baixo_4.glb",
-   "variantes": ["res://assets/arena3d/kit/muro_baixo_4_b.glb"],
+   "variantes": [
+    "res://assets/arena3d/kit/muro_baixo_4_b.glb"
+   ],
    "fade_modelo": false
   },
   "pilar": {
-   "classe_altura": "media", "escala_altura_visual": 1.4, "escala_altura_borda": 1.3,
    "categoria": "pilar",
-   "tam": [1.0, 3.9, 1.0],
-   "colisao": [[0, 0, 1.0, 1.0]],
-   "altura": 3.9,
-   "partes": [
+   "tam": [
+    1.0,
+    2.8,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 2.8,
+   "partes": [],
    "uso": "Pilar alto: canto de muro, ponta de portão, quebra de linha de visão pontual.",
    "modelo": "res://assets/arena3d/kit/pilar.glb",
    "fade_modelo": true
   },
   "arco_portao": {
-   "classe_altura": "media", "escala_altura_visual": 1.6, "escala_altura_borda": 1.3,
    "categoria": "portao",
-   "tam": [6.0, 5.8, 1.0],
-   "colisao": [[-2.5, 0, 1.0, 1.0], [2.5, 0, 1.0, 1.0]],
-   "altura": 5.8,
+   "tam": [
+    6.0,
+    3.6,
+    1.0
+   ],
+   "colisao": [
+    [
+     -2.5,
+     0,
+     1.0,
+     1.0
+    ],
+    [
+     2.5,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 3.2,
    "partes": [
-    {"forma": "estandarte", "pos": [0, 3.2, 0.62], "mat": "estandarte_ilha", "fade": true}
+    {
+     "forma": "estandarte",
+     "pos": [
+      0,
+      3.2,
+      0.62
+     ],
+     "mat": "estandarte_ilha",
+     "fade": true
+    }
    ],
    "uso": "Portão de 4 m livres entre dois pilares; o lintel (sem colisão) some quando o herói passa por baixo.",
    "modelo": "res://assets/arena3d/kit/arco_portao.glb",
    "fade_modelo": true
   },
   "pedestal": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "cobertura",
-   "tam": [1.0, 1.0, 1.0],
-   "colisao": [[0, 0, 1.0, 1.0]],
+   "tam": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
    "altura": 1.0,
    "partes": [
-    {"forma": "chama", "pos": [0, 1.42, 0]}
+    {
+     "forma": "chama",
+     "pos": [
+      0,
+      1.42,
+      0
+     ]
+    }
    ],
    "uso": "Cobertura baixa de 1 m com chama (ponto de referência).",
    "modelo": "res://assets/arena3d/kit/pedestal.glb",
    "fade_modelo": false
   },
   "altar_selo": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "objetivo",
-   "tam": [2.0, 1.0, 2.0],
-   "colisao": [[0, 0, 2.0, 2.0]],
-   "altura": 1.0,
-   "partes": [
+   "tam": [
+    2.0,
+    1.0,
+    2.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.0,
+     2.0
+    ]
+   ],
+   "altura": 1.0,
+   "partes": [],
    "uso": "Altar do Selo Solar no centro: quebra as linhas retas que cruzam o mapa pelo meio.",
    "modelo": "res://assets/arena3d/kit/altar_selo.glb",
    "fade_modelo": false
   },
   "caixote": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "cobertura",
-   "tam": [1.0, 1.0, 1.0],
-   "colisao": [[0, 0, 1.0, 1.0]],
-   "altura": 1.0,
-   "partes": [
+   "tam": [
+    1.0,
+    1.0,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 1.0,
+   "partes": [],
    "uso": "Caixote de carga (cobertura baixa).",
    "modelo": "res://assets/arena3d/kit/caixote.glb",
    "fade_modelo": false
   },
   "barris": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "cobertura",
-   "tam": [2.0, 1.0, 1.0],
-   "colisao": [[0, 0, 2.0, 1.0]],
-   "altura": 1.0,
-   "partes": [
+   "tam": [
+    2.0,
+    1.0,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.0,
+     1.0
+    ]
+   ],
+   "altura": 1.0,
+   "partes": [],
    "uso": "Par de barris (cobertura baixa de 2 m).",
    "modelo": "res://assets/arena3d/kit/barris.glb",
    "fade_modelo": false
   },
   "casa_pequena": {
-   "classe_altura": "media", "escala_altura_visual": 1.9, "escala_altura_borda": 1.25,
    "categoria": "predio",
-   "tam": [4.0, 6.5, 4.0],
-   "colisao": [[0, 0, 4.0, 4.0]],
-   "altura": 6.5,
-   "partes": [
+   "tam": [
+    4.0,
+    3.4,
+    4.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     4.0,
+     4.0
+    ]
+   ],
+   "altura": 3.4,
+   "partes": [],
    "uso": "Casa de 4 x 4 m (bloqueia visão). Telhado e paredes somem quando tapam o herói.",
    "modelo": "res://assets/arena3d/kit/casa_pequena.glb",
    "fade_modelo": true
   },
   "casa_grande": {
-   "classe_altura": "marco", "escala_altura_visual": 2.0, "escala_altura_borda": 1.25,
    "categoria": "predio",
-   "tam": [6.0, 7.6, 4.0],
-   "colisao": [[0, 0, 6.0, 4.0]],
-   "altura": 7.6,
-   "partes": [
-    {"forma": "chama", "pos": [1.6, 2.2, 2.2]}
+   "tam": [
+    6.0,
+    3.8,
+    4.0
    ],
-   "uso": "Casa marco de 6 x 4 m e 7,6 m (4,2 vezes o herói): orientação, bloqueia visão e tiro, fade quando tapa o jogador.",
+   "colisao": [
+    [
+     0,
+     0,
+     6.0,
+     4.0
+    ]
+   ],
+   "altura": 3.8,
+   "partes": [
+    {
+     "forma": "chama",
+     "pos": [
+      1.6,
+      2.2,
+      2.2
+     ]
+    }
+   ],
+   "uso": "Casa de 6 x 4 m (bloqueia visão), só nos bordos da ilha.",
    "modelo": "res://assets/arena3d/kit/casa_grande.glb",
    "fade_modelo": true
   },
   "torre_mirante": {
-   "classe_altura": "marco", "escala_altura_visual": 1.9, "escala_altura_borda": 1.5,
    "categoria": "marco",
-   "tam": [3.0, 8.7, 3.0],
-   "colisao": [[0, 0, 3.0, 3.0]],
-   "altura": 8.7,
-   "partes": [
-    {"forma": "estandarte", "pos": [0, 3.4, 1.56], "mat": "estandarte_ilha", "fade": true},
-    {"forma": "chama", "pos": [0, 5.6, 0]}
+   "tam": [
+    3.0,
+    4.6,
+    3.0
    ],
-   "uso": "Torre do Mirante, marco do norte de 8,7 m (4,8 vezes o herói): orientação, bloqueia visão e tiro, fade quando tapa o jogador.",
+   "colisao": [
+    [
+     0,
+     0,
+     3.0,
+     3.0
+    ]
+   ],
+   "altura": 4.6,
+   "partes": [
+    {
+     "forma": "estandarte",
+     "pos": [
+      0,
+      3.4,
+      1.56
+     ],
+     "mat": "estandarte_ilha",
+     "fade": true
+    },
+    {
+     "forma": "chama",
+     "pos": [
+      0,
+      5.6,
+      0
+     ]
+    }
+   ],
+   "uso": "Torre do Mirante (marco do norte, bloqueia visão). Mecânica de revelar: pendente.",
    "modelo": "res://assets/arena3d/kit/torre_mirante.glb",
    "fade_modelo": true
   },
   "comporta": {
-   "classe_altura": "media", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "marco",
-   "tam": [6.0, 1.4, 1.2],
-   "colisao": [[0, 0, 6.0, 1.2]],
-   "altura": 1.4,
-   "partes": [
+   "tam": [
+    6.0,
+    1.4,
+    1.2
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     6.0,
+     1.2
+    ]
+   ],
+   "altura": 1.4,
+   "partes": [],
    "uso": "Comporta do sul (cobertura baixa, marco). Pilares visuais somem ao tapar o herói.",
    "modelo": "res://assets/arena3d/kit/comporta.glb",
    "fade_modelo": true
   },
   "alavanca": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "mecanica",
-   "tam": [1.0, 1.0, 1.0],
-   "colisao": [[0, 0, 1.0, 1.0]],
-   "altura": 1.0,
-   "partes": [
+   "tam": [
+    1.0,
+    1.3,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 1.0,
+   "partes": [],
    "uso": "Alavanca das comportas (marcador). Regra de encher/secar canais: pendente.",
    "modelo": "res://assets/arena3d/kit/alavanca.glb",
    "fade_modelo": false
   },
   "arvore": {
-   "classe_altura": "media", "escala_altura_visual": 1.5, "escala_altura_borda": 1.2,
    "categoria": "natureza",
-   "tam": [1.0, 4.8, 1.0],
-   "colisao": [[0, 0, 1.0, 1.0]],
-   "altura": 4.8,
-   "partes": [
+   "tam": [
+    1.0,
+    3.2,
+    1.0
    ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 3.2,
+   "partes": [],
    "uso": "Árvore: tronco de 1 m bloqueia visão; a copa some quando tapa o herói.",
    "modelo": "res://assets/arena3d/kit/arvore.glb",
    "fade_modelo": true
   },
   "moita": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "natureza",
-   "tam": [3.0, 0.9, 2.4],
+   "tam": [
+    3.0,
+    0.9,
+    2.4
+   ],
    "colisao": [],
    "altura": 0.0,
-   "moita": [0, 0, 3.0, 2.4],
-   "partes": [
+   "moita": [
+    0,
+    0,
+    3.0,
+    2.4
    ],
+   "partes": [],
    "uso": "Moita: sem colisão; quem está dentro some para o inimigo (regra das moitas do main.gd).",
    "modelo": "res://assets/arena3d/kit/moita.glb",
    "fade_modelo": true,
    "fade_alfa": 0.45
   },
   "lanterna": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "decor",
-   "tam": [0.6, 1.0, 0.6],
-   "colisao": [[0, 0, 0.6, 0.6]],
+   "tam": [
+    0.6,
+    1.6,
+    0.6
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     0.6,
+     0.6
+    ]
+   ],
    "altura": 1.0,
    "partes": [
-    {"forma": "chama", "pos": [0, 1.55, 0]}
+    {
+     "forma": "chama",
+     "pos": [
+      0,
+      1.55,
+      0
+     ]
+    }
    ],
    "uso": "Poste de lanterna sobre base de 0,6 m (a base desenha a colisão).",
    "modelo": "res://assets/arena3d/kit/lanterna.glb",
    "fade_modelo": false
   },
   "placa_mirante": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "mecanica",
-   "tam": [7.0, 0.06, 7.0],
+   "tam": [
+    7.0,
+    0.06,
+    7.0
+   ],
    "colisao": [],
    "altura": 0.0,
    "partes": [
-    {"forma": "chama", "pos": [-3.375, 0.4, 3.375]},
-    {"forma": "chama", "pos": [3.375, 0.4, 3.375]}
+    {
+     "forma": "chama",
+     "pos": [
+      -3.375,
+      0.4,
+      3.375
+     ]
+    },
+    {
+     "forma": "chama",
+     "pos": [
+      3.375,
+      0.4,
+      3.375
+     ]
+    }
    ],
    "uso": "Moldura de bronze no chão que marca a área do Mirante (quem pisa dentro enxerga por cima das paredes). Sem colisão.",
    "modelo": "res://assets/arena3d/kit/placa_mirante.glb",
    "fade_modelo": false
   },
   "degraus": {
-   "classe_altura": "baixa", "escala_altura_visual": 1.0, "escala_altura_borda": 1.0,
    "categoria": "decor",
-   "tam": [4.0, 0.16, 1.0],
+   "tam": [
+    4.0,
+    0.16,
+    1.0
+   ],
    "colisao": [],
    "altura": 0.0,
-   "partes": [
-   ],
+   "partes": [],
    "uso": "Degraus só visuais (a simulação é plana): sugerem desnível nos portões. Sem colisão.",
    "modelo": "res://assets/arena3d/kit/degraus.glb",
    "fade_modelo": false
+  },
+  "arvore_jardim": {
+   "categoria": "natureza",
+   "tam": [
+    2.6,
+    4.2,
+    2.6
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.2,
+     1.2
+    ]
+   ],
+   "altura": 4.2,
+   "partes": [
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.35,
+      0.5
+     ],
+     "alt": 2.0,
+     "pos": [
+      0,
+      1.0,
+      0
+     ],
+     "mat": "tronco_kit",
+     "lados": 10
+    },
+    {
+     "forma": "copa",
+     "pos": [
+      0,
+      3.2,
+      0
+     ],
+     "tam": [
+      2.6,
+      2.0,
+      2.6
+     ],
+     "mat": "copa_ilha"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.4,
+      0.5,
+      1.4
+     ],
+     "pos": [
+      0.5,
+      2.2,
+      0.3
+     ],
+     "mat": "grama_kit"
+    }
+   ],
+   "uso": "Arvore chunky do jardim: cobertura e marco de rota."
+  },
+  "cogumelo_jardim": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    1.6,
+    1.8
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 1.6,
+   "partes": [
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.35,
+      0.45
+     ],
+     "alt": 0.9,
+     "pos": [
+      0,
+      0.45,
+      0
+     ],
+     "mat": "marmore_ilha",
+     "lados": 10
+    },
+    {
+     "forma": "copa",
+     "pos": [
+      0,
+      1.25,
+      0
+     ],
+     "tam": [
+      1.8,
+      0.8,
+      1.8
+     ],
+     "mat": "estandarte_ilha"
+    }
+   ],
+   "uso": "Cogumelo do jardim: acento saturado pequeno."
+  },
+  "pedra_musgo": {
+   "categoria": "cobertura",
+   "tam": [
+    2.4,
+    1.5,
+    2.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.4,
+     2.0
+    ]
+   ],
+   "altura": 1.5,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.4,
+      1.2,
+      2.0
+     ],
+     "pos": [
+      0,
+      0.6,
+      0
+     ],
+     "mat": "penhasco_kit"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.8,
+      0.5,
+      1.5
+     ],
+     "pos": [
+      0.2,
+      1.35,
+      0
+     ],
+     "mat": "grama_kit"
+    }
+   ],
+   "uso": "Pedra com musgo: cobertura baixa do jardim."
+  },
+  "arbusto_jardim": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    1.1,
+    1.8
+   ],
+   "colisao": [],
+   "altura": 1.1,
+   "partes": [
+    {
+     "forma": "moita",
+     "pos": [
+      0,
+      0.55,
+      0
+     ],
+     "tam": [
+      1.8,
+      1.1,
+      1.8
+     ],
+     "mat": "copa_ilha"
+    }
+   ],
+   "uso": "Arbusto do jardim sem colisao: respiro visual."
+  },
+  "cristal_gelo": {
+   "categoria": "marco",
+   "tam": [
+    2.2,
+    3.6,
+    2.2
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.6,
+     1.6
+    ]
+   ],
+   "altura": 3.6,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.2,
+      0.6,
+      2.2
+     ],
+     "pos": [
+      0,
+      0.3,
+      0
+     ],
+     "mat": "gelo_kit"
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.15,
+      0.85
+     ],
+     "alt": 3.0,
+     "pos": [
+      0,
+      2.1,
+      0
+     ],
+     "mat": "gelo_kit",
+     "lados": 6
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.1,
+      0.5
+     ],
+     "alt": 1.8,
+     "pos": [
+      0.7,
+      1.5,
+      0.3
+     ],
+     "mat": "gelo_kit",
+     "lados": 6
+    }
+   ],
+   "uso": "Cristal de gelo dessaturado com acento azul."
+  },
+  "pinheiro_neve": {
+   "categoria": "natureza",
+   "tam": [
+    2.4,
+    4.4,
+    2.4
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.2,
+     1.2
+    ]
+   ],
+   "altura": 4.4,
+   "partes": [
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.32,
+      0.45
+     ],
+     "alt": 1.6,
+     "pos": [
+      0,
+      0.8,
+      0
+     ],
+     "mat": "tronco_kit",
+     "lados": 10
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.2,
+      1.5
+     ],
+     "alt": 2.8,
+     "pos": [
+      0,
+      3.0,
+      0
+     ],
+     "mat": "copa_ilha",
+     "lados": 8
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.6,
+      0.35,
+      1.6
+     ],
+     "pos": [
+      0,
+      4.25,
+      0
+     ],
+     "mat": "gelo_kit"
+    }
+   ],
+   "uso": "Pinheiro com neve: altura no quadrante gelo."
+  },
+  "pedra_gelo": {
+   "categoria": "cobertura",
+   "tam": [
+    2.4,
+    1.5,
+    2.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.4,
+     2.0
+    ]
+   ],
+   "altura": 1.5,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.4,
+      1.2,
+      2.0
+     ],
+     "pos": [
+      0,
+      0.6,
+      0
+     ],
+     "mat": "penhasco_kit"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.9,
+      0.45,
+      1.6
+     ],
+     "pos": [
+      0,
+      1.4,
+      0
+     ],
+     "mat": "gelo_kit"
+    }
+   ],
+   "uso": "Pedra gelada: cobertura baixa."
+  },
+  "arbusto_gelo": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    1.0,
+    1.8
+   ],
+   "colisao": [],
+   "altura": 1.0,
+   "partes": [
+    {
+     "forma": "moita",
+     "pos": [
+      0,
+      0.5,
+      0
+     ],
+     "tam": [
+      1.8,
+      1.0,
+      1.8
+     ],
+     "mat": "gelo_kit"
+    }
+   ],
+   "uso": "Arbusto gelado sem colisao."
+  },
+  "cacto_deserto": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    3.0,
+    1.8
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.0,
+     1.0
+    ]
+   ],
+   "altura": 3.0,
+   "partes": [
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.42,
+      0.5
+     ],
+     "alt": 2.6,
+     "pos": [
+      0,
+      1.3,
+      0
+     ],
+     "mat": "grama_kit",
+     "lados": 8
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.28,
+      0.32
+     ],
+     "alt": 1.2,
+     "pos": [
+      0.75,
+      1.9,
+      0
+     ],
+     "mat": "grama_kit",
+     "lados": 8
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      0.5,
+      0.35,
+      0.5
+     ],
+     "pos": [
+      0,
+      2.85,
+      0
+     ],
+     "mat": "estandarte_ilha"
+    }
+   ],
+   "uso": "Cacto chunky do deserto com flor saturada."
+  },
+  "costela_deserto": {
+   "categoria": "marco",
+   "tam": [
+    3.0,
+    2.2,
+    1.2
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.6,
+     0.9
+    ]
+   ],
+   "altura": 2.2,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      0.35,
+      2.2,
+      0.35
+     ],
+     "pos": [
+      -1.1,
+      1.1,
+      0
+     ],
+     "mat": "marmore_ilha"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      0.35,
+      2.5,
+      0.35
+     ],
+     "pos": [
+      0,
+      1.25,
+      0
+     ],
+     "mat": "marmore_ilha"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      0.35,
+      2.2,
+      0.35
+     ],
+     "pos": [
+      1.1,
+      1.1,
+      0
+     ],
+     "mat": "marmore_ilha"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      3.0,
+      0.35,
+      0.4
+     ],
+     "pos": [
+      0,
+      2.35,
+      0
+     ],
+     "mat": "marmore_ilha"
+    }
+   ],
+   "uso": "Costelas no deserto: marco e cobertura vazada."
+  },
+  "pedra_areia": {
+   "categoria": "cobertura",
+   "tam": [
+    2.4,
+    1.5,
+    2.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.4,
+     2.0
+    ]
+   ],
+   "altura": 1.5,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.4,
+      1.2,
+      2.0
+     ],
+     "pos": [
+      0,
+      0.6,
+      0
+     ],
+     "mat": "arenito"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.8,
+      0.45,
+      1.5
+     ],
+     "pos": [
+      0.2,
+      1.4,
+      0
+     ],
+     "mat": "areia_kit"
+    }
+   ],
+   "uso": "Pedra de areia quente: cobertura baixa."
+  },
+  "arbusto_deserto": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    1.0,
+    1.8
+   ],
+   "colisao": [],
+   "altura": 1.0,
+   "partes": [
+    {
+     "forma": "moita",
+     "pos": [
+      0,
+      0.5,
+      0
+     ],
+     "tam": [
+      1.8,
+      1.0,
+      1.8
+     ],
+     "mat": "areia_kit"
+    }
+   ],
+   "uso": "Arbusto seco sem colisao."
+  },
+  "obelisco_lava": {
+   "categoria": "marco",
+   "tam": [
+    2.2,
+    4.0,
+    2.2
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.7,
+     1.7
+    ]
+   ],
+   "altura": 4.0,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.2,
+      0.6,
+      2.2
+     ],
+     "pos": [
+      0,
+      0.3,
+      0
+     ],
+     "mat": "penhasco_kit"
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.25,
+      0.9
+     ],
+     "alt": 3.4,
+     "pos": [
+      0,
+      2.3,
+      0
+     ],
+     "mat": "lava_kit",
+     "lados": 6
+    },
+    {
+     "forma": "chama",
+     "pos": [
+      0,
+      4.35,
+      0
+     ]
+    }
+   ],
+   "uso": "Obelisco de lava escura com fissura e chama saturada."
+  },
+  "pedra_vulcanica": {
+   "categoria": "cobertura",
+   "tam": [
+    2.4,
+    1.6,
+    2.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     2.4,
+     2.0
+    ]
+   ],
+   "altura": 1.6,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.4,
+      1.3,
+      2.0
+     ],
+     "pos": [
+      0,
+      0.65,
+      0
+     ],
+     "mat": "lava_kit"
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.5,
+      0.35,
+      0.5
+     ],
+     "pos": [
+      0.2,
+      1.45,
+      0
+     ],
+     "mat": "estandarte_ilha"
+    }
+   ],
+   "uso": "Pedra vulcanica escura: cobertura baixa."
+  },
+  "cristal_lava": {
+   "categoria": "marco",
+   "tam": [
+    2.0,
+    3.0,
+    2.0
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.4,
+     1.4
+    ]
+   ],
+   "altura": 3.0,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      2.0,
+      0.5,
+      2.0
+     ],
+     "pos": [
+      0,
+      0.25,
+      0
+     ],
+     "mat": "penhasco_kit"
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.12,
+      0.7
+     ],
+     "alt": 2.5,
+     "pos": [
+      0,
+      1.75,
+      0
+     ],
+     "mat": "lava_kit",
+     "lados": 6
+    }
+   ],
+   "uso": "Cristal de lava: acento quente do quadrante."
+  },
+  "arbusto_lava": {
+   "categoria": "natureza",
+   "tam": [
+    1.8,
+    1.0,
+    1.8
+   ],
+   "colisao": [],
+   "altura": 1.0,
+   "partes": [
+    {
+     "forma": "moita",
+     "pos": [
+      0,
+      0.5,
+      0
+     ],
+     "tam": [
+      1.8,
+      1.0,
+      1.8
+     ],
+     "mat": "lava_kit"
+    }
+   ],
+   "uso": "Arbusto queimado sem colisao."
+  },
+  "marco_anel": {
+   "categoria": "marco",
+   "tam": [
+    1.6,
+    3.2,
+    1.6
+   ],
+   "colisao": [
+    [
+     0,
+     0,
+     1.3,
+     1.3
+    ]
+   ],
+   "altura": 3.2,
+   "partes": [
+    {
+     "forma": "caixa",
+     "tam": [
+      1.6,
+      0.5,
+      1.6
+     ],
+     "pos": [
+      0,
+      0.25,
+      0
+     ],
+     "mat": "marmore_ilha"
+    },
+    {
+     "forma": "cilindro",
+     "raio": [
+      0.32,
+      0.45
+     ],
+     "alt": 2.4,
+     "pos": [
+      0,
+      1.7,
+      0
+     ],
+     "mat": "pedra_mural",
+     "lados": 8
+    },
+    {
+     "forma": "caixa",
+     "tam": [
+      1.1,
+      0.45,
+      1.1
+     ],
+     "pos": [
+      0,
+      3.1,
+      0
+     ],
+     "mat": "runa"
+    },
+    {
+     "forma": "chama",
+     "pos": [
+      0,
+      3.65,
+      0
+     ]
+    }
+   ],
+   "uso": "Marco do anel central: gargalos justos entre marcos."
   }
  },
- "automaticas": {"guarda_ponte": "Guarda de pedra de 0,3 m, sobre a água, em cada lado de ponte que dá para a água (gerada do terreno).", "borda_penhasco": "Saia de rocha sob cada célula de chão (gerada do terreno): a borda lê como queda.", "margem_canal": "Beirada de mármore baixa no lado de terra de cada célula de água (gerada do terreno)."}
+ "automaticas": {
+  "guarda_ponte": "Guarda de pedra de 0,3 m, sobre a água, em cada lado de ponte que dá para a água (gerada do terreno).",
+  "borda_penhasco": "Saia de rocha sob cada célula de chão (gerada do terreno): a borda lê como queda.",
+  "margem_canal": "Beirada de mármore baixa no lado de terra de cada célula de água (gerada do terreno)."
+ }
 }

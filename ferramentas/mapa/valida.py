@@ -6,7 +6,7 @@ d = sys.argv[1]
 kit = json.load(open(d + "/kit_modular.json"))
 lay = json.load(open(d + "/arena_definitiva.json"))
 T = lay["terreno"]; N = len(T)
-H = N  # meia largura em metros (células de 2 m)
+CEL = float(lay.get("celula_m", 2.0)); H = N * CEL / 2  # meia largura em metros
 
 def rot_rect(cx, cz, l, p, rot):
     if rot in (90, 270):
@@ -23,7 +23,7 @@ for pid, x, z, rot in lay["pecas"]:
         rects.append((x + cx - l/2, z + cz - p/2, x + cx + l/2, z + cz + p/2, pc["altura"], pid))
 
 def cel(x, z):
-    i = int(math.floor((x + H) / 2)); j = int(math.floor((z + H) / 2))
+    i = int(math.floor((x + H) / CEL)); j = int(math.floor((z + H) / CEL))
     if 0 <= i < N and 0 <= j < N: return T[j][i]
     return " "
 
@@ -112,7 +112,8 @@ for j in range(0, G, 2):
         if best > 5.0: cobfalha.append((x, z, round(best,1)))
 if cobfalha: prob.append(f"{len(cobfalha)} pontos a mais de 5 m de cobertura, ex. {cobfalha[:6]}")
 # simetria espelho x
-def chave(p): return (p[0], round(p[1], 2), round(p[2], 2))
+EQ={"cristal_lava":"pedra","arvore_jardim":"marco","cristal_gelo":"marco","cacto_deserto":"marco","obelisco_lava":"marco","cogumelo_jardim":"alto","pinheiro_neve":"alto","costela_deserto":"pedra","pedra_vulcanica":"pedra","pedra_musgo":"pedra","pedra_gelo":"pedra","pedra_areia":"pedra","arbusto_jardim":"arbusto","arbusto_gelo":"arbusto","arbusto_deserto":"arbusto","arbusto_lava":"arbusto"}
+def chave(p): return (EQ.get(p[0], p[0]), round(p[1], 2), round(p[2], 2))
 S1 = sorted(chave(p) for p in lay["pecas"]); S2 = sorted(chave([p[0], -p[1], p[2]]) for p in lay["pecas"])
 if S1 != S2: prob.append("peças sem simetria de espelho")
 for r in T:
@@ -123,7 +124,7 @@ for p in prob: print(" -", p)
 
 # prévia
 K = 14
-img = Image.new("RGB", ((2*H)*K, (2*H)*K), (20, 20, 40))
+img = Image.new("RGB", (int(2*H*K), int(2*H*K)), (20, 20, 40))
 dr = ImageDraw.Draw(img)
 cores = {" ": (20,20,40), ".": (150,140,125), ":": (175,165,145), ",": (80,110,70), "o": (190,180,160), "~": (30,70,130), "=": (160,150,135), ";": (135,120,100)}
 for j in range(N):
@@ -142,7 +143,7 @@ for r in rects:
 for p in lay["spawns_ffa"]:
     dr.ellipse([P2(p[0]-0.6, p[1]-0.6), P2(p[0]+0.6, p[1]+0.6)], fill=(255,255,255))
 for k, p in enumerate(lay["spawns_times"]):
-    dr.ellipse([P2(p[0]-1, p[1]-1), P2(p[0]+1, p[1]+1)], fill=[((2*H),140,255),(255,80,(2*H))][k])
+    dr.ellipse([P2(p[0]-1, p[1]-1), P2(p[0]+1, p[1]+1)], fill=[(int(2*H),140,255),(255,80,int(2*H))][k])
 for p in lay["loot"]:
     dr.rectangle([P2(p[0]-0.5, p[1]-0.5), P2(p[0]+0.5, p[1]+0.5)], fill=(255,220,0))
 img.save(sys.argv[2])

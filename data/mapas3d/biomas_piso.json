@@ -1,52 +1,157 @@
 {
-  "_leia": "Somente pintura. Coordenadas X e Z em metros a partir do centro da arena. Cores RGB numéricas do shader, sem conversão. Intervalos do menor para o maior.",
-  "paleta": {
-    "cor_calcario_sombra": [0.23, 0.21, 0.19],
-    "cor_calcario_luz": [0.75, 0.68, 0.55],
-    "cor_terra_batida": [1.14, 1.23, 1.17],
-    "cor_seixo": [0.91, 0.82, 0.66],
-    "cor_jardim": [0.64, 0.88, 0.45],
-    "cor_areia": [1.18, 0.91, 0.61],
-    "cor_gelo_sombra": [0.15, 0.23, 0.42],
-    "cor_gelo_luz": [0.61, 0.86, 0.99],
-    "cor_cintilacao": [0.18, 0.25, 0.31],
-    "cor_reflexo_gelo": [0.16, 0.25, 0.27],
-    "cor_basalto": [0.39, 0.28, 0.42],
-    "cor_brasa": [0.63, 0.145, 0.035],
-    "cor_lava_nucleo": [1.65, 0.52, 0.09],
-    "cor_lava_borda": [0.33, 0.065, 0.02],
-    "cor_ramal_frio": [0.53, 0.67, 0.78],
-    "cor_copa_sombra": [0.56, 0.65, 0.77],
-    "cor_copa_luz": [1.18, 1.13, 0.98]
-  },
-  "frentes": {
-    "origem_biomas": [0.0, 0.0],
-    "inicio_biomas": [16.8, 16.8],
-    "transicao_cor": [-5.0, 4.0],
-    "transicao_cobertura": [-2.4, 2.9],
-    "ondulacao_frente": 1.45,
-    "relevo_frente": 4.0,
-    "avanco_juntas": 2.2,
-    "limites_calor": [-1.35, 0.35],
-    "limites_veio": [0.25, 0.43],
-    "limites_geada": [0.61, 0.84],
-    "limites_periferia": [23.0, 41.0]
-  },
-  "caminhos": {
-    "canto_ronda": 8.0,
-    "raio_ronda": 4.0,
-    "altura_desvio": 8.0,
-    "inicio_desvio": 22.0,
-    "centro_flanco": 20.5,
-    "largura_flanco": 8.3,
-    "fim_acesso": 12.0,
-    "eixo_ramal": 24.3,
-    "ramal_norte": 26.95,
-    "ramal_sul": 23.7,
-    "raio_curva": 8.1,
-    "centro_curva": [25.0, 24.0],
-    "largura_ronda": [2.15, 3.9],
-    "largura_desvio": [1.1, 2.46],
-    "largura_ramal": [0.62, 2.16]
-  }
+ "_leia": "Somente pintura. Coordenadas X e Z em metros a partir do centro da arena. Cores RGB numéricas do shader, sem conversão. Intervalos do menor para o maior.",
+ "paleta": {
+  "cor_calcario_sombra": [
+   0.23,
+   0.21,
+   0.19
+  ],
+  "cor_calcario_luz": [
+   0.75,
+   0.68,
+   0.55
+  ],
+  "cor_terra_batida": [
+   1.14,
+   1.23,
+   1.17
+  ],
+  "cor_seixo": [
+   0.91,
+   0.82,
+   0.66
+  ],
+  "cor_jardim": [
+   0.64,
+   0.88,
+   0.45
+  ],
+  "cor_areia": [
+   1.18,
+   0.91,
+   0.61
+  ],
+  "cor_gelo_sombra": [
+   0.15,
+   0.23,
+   0.42
+  ],
+  "cor_gelo_luz": [
+   0.61,
+   0.86,
+   0.99
+  ],
+  "cor_cintilacao": [
+   0.18,
+   0.25,
+   0.31
+  ],
+  "cor_reflexo_gelo": [
+   0.16,
+   0.25,
+   0.27
+  ],
+  "cor_basalto": [
+   0.39,
+   0.28,
+   0.42
+  ],
+  "cor_brasa": [
+   0.63,
+   0.145,
+   0.035
+  ],
+  "cor_lava_nucleo": [
+   1.65,
+   0.52,
+   0.09
+  ],
+  "cor_lava_borda": [
+   0.33,
+   0.065,
+   0.02
+  ],
+  "cor_ramal_frio": [
+   0.53,
+   0.67,
+   0.78
+  ],
+  "cor_copa_sombra": [
+   0.56,
+   0.65,
+   0.77
+  ],
+  "cor_copa_luz": [
+   1.18,
+   1.13,
+   0.98
+  ]
+ },
+ "frentes": {
+  "origem_biomas": [
+   0.0,
+   0.0
+  ],
+  "inicio_biomas": [
+   23.211,
+   23.211
+  ],
+  "transicao_cor": [
+   -6.908,
+   5.526
+  ],
+  "transicao_cobertura": [
+   -3.316,
+   4.007
+  ],
+  "ondulacao_frente": 2.003,
+  "relevo_frente": 5.526,
+  "avanco_juntas": 3.039,
+  "limites_calor": [
+   -1.35,
+   0.35
+  ],
+  "limites_veio": [
+   0.25,
+   0.43
+  ],
+  "limites_geada": [
+   0.61,
+   0.84
+  ],
+  "limites_periferia": [
+   31.776,
+   56.645
+  ]
+ },
+ "caminhos": {
+  "canto_ronda": 11.053,
+  "raio_ronda": 5.526,
+  "altura_desvio": 11.053,
+  "inicio_desvio": 30.395,
+  "centro_flanco": 28.322,
+  "largura_flanco": 11.467,
+  "fim_acesso": 16.579,
+  "eixo_ramal": 33.572,
+  "ramal_norte": 37.234,
+  "ramal_sul": 32.743,
+  "raio_curva": 11.191,
+  "centro_curva": [
+   34.539,
+   33.158
+  ],
+  "largura_ronda": [
+   2.97,
+   5.388
+  ],
+  "largura_desvio": [
+   1.52,
+   3.399
+  ],
+  "largura_ramal": [
+   0.857,
+   2.984
+  ]
+ },
+ "_nota_mapa_105": "Frentes e caminhos escalados por 105/76; cores: fundo 15-35, acento 65-85."
 }
