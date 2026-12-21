@@ -68,7 +68,7 @@ static func gear_rect() -> Rect2:
 	return Rect2(820, 58, 28, 28)
 
 static func logout_rect() -> Rect2:
-	return Rect2(866, 60, 80, 24)
+	return Rect2(866, 58, 80, 28)
 
 # cartão do perfil: termina antes da linha da engrenagem e de sair da conta
 static func perfil_rect() -> Rect2:
@@ -496,8 +496,8 @@ static func account_chip(g, fav: String, mp: Vector2) -> void:
 	UI.gear(g, gr, gr.has_point(mp))
 	var lr := logout_rect()
 	g.draw_rect(lr, Color(0.2, 0.12, 0.1) if lr.has_point(mp) else Color(0.08, 0.07, 0.08))
-	g.draw_rect(lr, Color(0.4, 0.33, 0.25), false, 1.0)
-	UI.text(g, "Sair da conta", Vector2(lr.position.x, lr.position.y + 14), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
+	g.draw_rect(lr, GOLD, false, 1.0)
+	UI.text(g, "Sair da conta", Vector2(lr.position.x, lr.position.y + 18), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
 
 
 # ---- missões do dia (coluna da esquerda do JOGAR)

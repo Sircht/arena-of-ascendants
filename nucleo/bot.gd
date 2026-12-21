@@ -24,12 +24,12 @@ const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
 const NIVEIS := ["facil", "normal", "dificil"]
 # valores usados se faltar algo no balance.json (os mesmos do arquivo)
 const PADRAO := {
-	"facil": {"reacao": 0.5, "erro_mira": 40.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.55, "ult_espera": 3.0,
-		"cadencia": 0.6, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3},
+	"facil": {"reacao": 0.65, "erro_mira": 55.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.4, "ult_espera": 3.0,
+		"cadencia": 0.45, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3, "passeio_frac": 0.6},
 	"normal": {"reacao": 0.32, "erro_mira": 24.0, "previsao": 0.7, "desvio": 0.35, "uso_skill": 0.8, "ult_espera": 1.2,
-		"cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55},
+		"cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55, "passeio_frac": 0.6},
 	"dificil": {"reacao": 0.2, "erro_mira": 14.0, "previsao": 0.9, "desvio": 0.6, "uso_skill": 1.0, "ult_espera": 0.4,
-		"cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8},
+		"cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8, "passeio_frac": 0.35},
 }
 
 # grade de caminhos do mapa atual (refeita quando o mapa muda)
@@ -328,9 +328,10 @@ static func _reto_livre(g, pos: Vector2, d: Vector2, obs: Array, folga: float = 
 
 
 # ponto livre aleatório perto do centro (para procurar quem sumiu na moita/névoa)
-static func ponto_passeio(g) -> Vector2:
+static func ponto_passeio(g, m) -> Vector2:
+	var frac: float = cfg(g, m, "passeio_frac")
 	for i in range(30):
-		var p: Vector2 = g.CENTER + Vector2(randf_range(-0.6, 0.6) * g.RAD.x, randf_range(-0.6, 0.6) * g.RAD.y)
+		var p: Vector2 = g.CENTER + Vector2(randf_range(-frac, frac) * g.RAD.x, randf_range(-frac, frac) * g.RAD.y)
 		if livre(g, p.x, p.y):
 			return p
 	return g.CENTER
@@ -399,7 +400,7 @@ static func pensar(g, m, f, dt: float) -> void:
 			m.ai_visto = Vector2.INF
 			m.ai_passeio_t -= dt
 			if m.ai_passeio == Vector2.INF or m.ai_passeio_t <= 0.0 or pos.distance_to(m.ai_passeio) < 40.0:
-				m.ai_passeio = ponto_passeio(g)
+				m.ai_passeio = ponto_passeio(g, m)
 				m.ai_passeio_t = 4.0
 			quer = caminho(g, m, m.ai_passeio)
 		else:

@@ -1251,8 +1251,8 @@ static func gear(g, r: Rect2, hov_on: bool) -> void:
 	var c := r.get_center()
 	var rad := minf(r.size.x, r.size.y) * 0.5
 	var col := Color(1, 0.85, 0.5) if hov_on else Color(0.85, 0.75, 0.6)
-	g.draw_rect(r, Color(0.2, 0.12, 0.08, 0.85) if hov_on else Color(0.06, 0.05, 0.06, 0.75))
-	g.draw_rect(r, GOLD_UI if hov_on else Color(0.45, 0.37, 0.27), false, 1.0)
+	g.draw_rect(r, Color(0.2, 0.12, 0.1) if hov_on else Color(0.08, 0.07, 0.08))
+	g.draw_rect(r, GOLD_UI, false, 1.0)
 	var t := Time.get_ticks_msec() / 1000.0 if hov_on else 0.0
 	for i in range(8):
 		var a := t * 1.5 + i * TAU / 8.0

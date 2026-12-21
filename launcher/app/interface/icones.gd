@@ -174,7 +174,7 @@ static func textura_svg(nome: String, cor: Color, tamanho := 52) -> Texture2D:
 
 
 static func desenhar(ctl: CanvasItem, nome: String, pos: Vector2, px: float, cor: Color) -> void:
-	if SVG.has(nome):
+	if SVG.has(nome) or nome == "discord":
 		_desenhar_forma(ctl, nome, pos, px * 16.0, cor)
 		return
 		if false:
@@ -209,6 +209,12 @@ static func _desenhar_forma(ctl: CanvasItem, nome: String, pos: Vector2, lado: f
 		"pasta":
 			l.call(Vector2(3.5, 19.5), Vector2(3.5, 6.5)); l.call(Vector2(3.5, 6.5), Vector2(9, 6.5)); l.call(Vector2(9, 6.5), Vector2(11, 9.5))
 			l.call(Vector2(11, 9.5), Vector2(20.5, 9.5)); l.call(Vector2(20.5, 9.5), Vector2(20.5, 19.5)); l.call(Vector2(20.5, 19.5), Vector2(3.5, 19.5))
+		"discord":
+			var contorno := [p.call(4.5,4),p.call(8,6),p.call(12,6.8),p.call(16,6),p.call(19.5,4),p.call(20.5,15),p.call(17,19.5),p.call(15.5,17),p.call(12,17.8),p.call(8.5,17),p.call(7,19.5),p.call(3.5,15),p.call(4.5,4)]
+			ctl.draw_colored_polygon(PackedVector2Array(contorno), cor)
+			ctl.draw_circle(p.call(8.8,12.5), 1.5*e, Color(0.05, 0.06, 0.1))
+			ctl.draw_circle(p.call(15.2,12.5), 1.5*e, Color(0.05, 0.06, 0.1))
+			ctl.draw_arc(p.call(12,14.2), 3.0*e, PI*0.15, PI*0.85, 24, Color(0.05, 0.06, 0.1), w, true)
 		"engrenagem":
 			ctl.draw_arc(p.call(12, 12), 3.9 * e, 0, TAU, 32, cor, w, true)
 			for i in 8:

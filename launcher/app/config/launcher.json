@@ -54,6 +54,7 @@
 		{ "icone": "bau", "texto": "menu_downloads", "acao": "url:https://github.com/Sircht/arena-of-ascendants/releases" },
 		{ "icone": "inseto", "texto": "menu_bug", "acao": "url:https://github.com/Sircht/arena-of-ascendants/issues/new" },
 		{ "icone": "pasta", "texto": "menu_pasta", "acao": "pasta_jogo" },
+        { "icone": "discord", "texto": "menu_discord", "acao": "url:https://discord.gg/SbBP7geYQZ" },
 		{ "icone": "engrenagem", "texto": "menu_config", "acao": "painel:config", "embaixo": true }
 	],
 
