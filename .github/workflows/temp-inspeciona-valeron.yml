@@ -1,0 +1,52 @@
+name: temp-inspeciona-valeron
+on:
+  push:
+    branches: [integra/valeron-modelo]
+    paths: [.github/workflows/temp-inspeciona-valeron.yml]
+permissions:
+  contents: write
+jobs:
+  inspeciona:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integra/valeron-modelo
+      - name: Inspecionar pacote sem executar nada dele
+        env:
+          ZIP: browser-download-20261221T211808.122481536Z-0-Valeron-Muse.zip
+          ROTULO: valeron
+        run: |
+          python3 - <<'PY'
+          import zipfile, os, hashlib, pathlib
+          zpath=os.environ['ZIP']; rot=os.environ['ROTULO']
+          destino=pathlib.Path('provas-pacote-'+rot)
+          destino.mkdir(exist_ok=True)
+          linhas=[]
+          with zipfile.ZipFile(zpath) as z:
+              for info in z.infolist():
+                  linhas.append(f"{info.file_size:>10}  {info.filename}")
+                  nome=info.filename.replace(chr(92),'/')
+                  if nome.startswith('/') or '..' in nome.split('/'):
+                      linhas.append('  !! caminho inseguro, ignorado'); continue
+                  dados=z.read(info.filename) if not info.is_dir() else b''
+                  if dados:
+                      linhas.append('  sha256 '+hashlib.sha256(dados).hexdigest())
+                  baixo=nome.lower()
+                  if baixo.endswith(('.png','.jpg','.jpeg','.gif','.webp')) and dados:
+                      alvo=destino/nome; alvo.parent.mkdir(parents=True, exist_ok=True); alvo.write_bytes(dados)
+                  if baixo.endswith(('.md','.txt','.patch','.diff','.json','.gd','.cfg','.tres','.tscn','.yml','.yaml','.import','.uid')) and dados:
+                      texto=dados.decode('utf-8','replace')
+                      linhas.append('----- CONTEUDO '+nome+' -----')
+                      linhas.append(texto[:30000])
+                      linhas.append('----- FIM '+nome+' -----')
+          (destino/'LISTAGEM.txt').write_text(chr(10).join(linhas), encoding='utf-8')
+          print(chr(10).join(linhas)[:120000])
+          PY
+      - name: Commitar listagem e provas na branch
+        run: |
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add provas-pacote-valeron
+          git diff --cached --quiet || git commit -m "Inspecao do pacote Valeron: listagem e provas"
+          git push origin HEAD:integra/valeron-modelo
