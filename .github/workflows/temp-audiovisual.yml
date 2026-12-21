@@ -38,8 +38,8 @@ jobs:
           if '0.1.66-alpha' not in c:
               c='## 0.1.66-alpha'+NL+NL+'- Dash preciso destino fora da parede, parede encerra dash, Aion Passo Anterior controle total.'+NL+'- Audiovisual: mix vitoria/combate/selecao e dash em dados, rastro e impacto do dash mais fortes por heroi.'+NL+NL+c
               open('CHANGELOG.md','w').write(c)
-          for f in glob.glob('.github/workflows/temp-*.yml')+['.github/workflows/dashfix2.yml']:
-              os.remove(f)
+          for f in []:
+              pass
           print('AUDIOVISUAL_OK')
           PY
           git config user.name github-actions[bot]
