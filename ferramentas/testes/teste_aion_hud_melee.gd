@@ -73,6 +73,8 @@ static func rodar(sim) -> Array:
 	var aion = _lutador(sim, "aion", 0, c.x, c.y)
 	var foe = _lutador(sim, "war", 1, c.x + 70.0, c.y)
 	var foe2 = _lutador(sim, "brom", 1, c.x + 300.0, c.y)
+	foe.bot = false
+	foe2.bot = false
 	sim.P = [aion, foe, foe2]
 	aion.set_meta("aion_alvo", null)
 	aion.set_meta("aion_proxima_marca", sim.gtime + 999.0)
