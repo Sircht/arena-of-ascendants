@@ -489,8 +489,8 @@ func _aplicar_regua_proporcoes() -> void:
 	var ossos: Dictionary = bloco.get("ossos", {})
 	var regras := {
 		"cabeca": ["head", "cabeca", "skull"],
-		"tronco": ["chest", "spine", "torso", "peito", "trunk"],
-		"pernas": ["thigh", "upperleg", "lowerleg", "calf", "shin", "coxa", "perna"],
+		"tronco": ["chest", "torso", "peito", "trunk"],
+		"pernas": ["thigh", "upperleg", "coxa"],
 		"maos": ["hand", "palm", "mao", "mão"],
 		"pes": ["foot", "feet", "ankle", "pe", "pé"]
 	}
@@ -935,6 +935,9 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	# Clipes podem conter escala de repouso dos ossos; reaplicar a régua depois
+	# do avanço mantém a proporção visual constante em idle/run/ataque.
+	_aplicar_regua_proporcoes()
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
