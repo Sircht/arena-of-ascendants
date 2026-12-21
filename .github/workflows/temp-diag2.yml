@@ -1,0 +1,18 @@
+name: temp-diag2
+on:
+  push:
+    paths: ['.github/workflows/temp-diag2.yml']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: diag
+        run: |
+          echo ==NAV==; cat interface/navegacao_hub.gd
+          echo ==HUBFUNC==; grep -n '^static func\|^func\|gear_rect\|logout_rect\|hub_aba\|aba =' interface/ui_hub.gd | head -80
+          echo ==COLECAOFUNC==; grep -n '^static func\|^func' interface/ui_colecao.gd | head -40
+          echo ==SUPAFUNC==; grep -n '^func\|^static func\|sessao' nucleo/supabase_cliente.gd | head -60
+          echo ==PILAR==; grep -n 'pilar_pool\|_criar_pilar_atlas' arena3d/jogo_base.gd
+          echo ==SFX==; grep -n 'passo\|hitstop\|func play' mundo/sfx.gd main.gd | head -40
+          echo ==MAINHUB==; grep -n 'ui_hub\|hub_aba\|colecao' main.gd | head -60
