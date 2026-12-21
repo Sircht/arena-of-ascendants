@@ -4293,7 +4293,6 @@ func spawn_ghost(m: Fighter) -> void:
 		return  # dash novo sem rastro antigo
 	# rastro do dash no chao, vale no 2D e no 3D, cor do heroi
 	fx.sparks(m.x, m.y - 26.0, atan2(m.dvy, m.dvx) + PI, Color(1,1,1,0.9), 6, 380.0, 0.55) # dash risco branco atras corpo sem linha chao
-		FEEDBACK.num("dash_rastro_s", 0.34), FEEDBACK.num("dash_rastro_largura_px", 34.0))
 	if render3d:
 		return
 	var nm := sprite_name(m)
