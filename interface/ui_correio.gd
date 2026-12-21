@@ -1,7 +1,7 @@
 extends RefCounted
 const OURO:=Color(0.85,0.68,0.25)
 const FUNDO:=Color(0.05,0.06,0.10,1.0);const SA:=preload("res://assets/atlas/splash_alpha.jpg");const SB:=preload("res://assets/atlas/splash_beta.jpg")
-static func botao_rect() -> Rect2: return Rect2(700,58,112,28)
+static func botao_rect() -> Rect2: return Rect2(772,58,40,28)
 static func painel_rect() -> Rect2: return Rect2(150,92,660,392)
 static func resgatar_rect(i:int) -> Rect2: return Rect2(640,168+i*62,140,34)
 static func splash_de(m:Dictionary) -> String:
@@ -16,7 +16,7 @@ static func draw(g,mensagens:Array,aberto:bool) -> void:
 	g.draw_rect(br,OURO,false,1.5)
 	var nao_lidos:=0
 	for m in mensagens: if not bool(m.get("lido",false)) and str(m.get("resgatado_em",""))=="": nao_lidos+=1
-	g.draw_string(f,br.position+Vector2(10,19),"Correio"+(" ("+str(nao_lidos)+")" if nao_lidos>0 else ""),HORIZONTAL_ALIGNMENT_LEFT,-1,15,OURO)
+	var er:=Rect2(br.position+Vector2(8,7),Vector2(24,15));g.draw_rect(er,Color(0.10,0.16,0.32));g.draw_rect(er,OURO,false,1.6);g.draw_line(er.position,er.position+Vector2(12,9),OURO,1.6);g.draw_line(er.position+Vector2(24,0),er.position+Vector2(12,9),OURO,1.6);if nao_lidos>0: g.draw_circle(br.position+Vector2(34,5),7,Color(0.85,0.20,0.16));g.draw_string(f,br.position+Vector2(31,9),str(mini(nao_lidos,9)),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE) 	if br.has_point(g.get_global_mouse_position()): g.draw_string(f,br.position+Vector2(-18,-6),"Correio",HORIZONTAL_ALIGNMENT_LEFT,-1,13,OURO)
 	if not aberto: return
 	var pr:=painel_rect()
 	g.draw_rect(pr,FUNDO)
