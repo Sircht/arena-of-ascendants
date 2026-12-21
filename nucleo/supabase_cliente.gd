@@ -553,3 +553,9 @@ func _ler_pendente() -> Dictionary:
 func _apagar_pendente() -> void:
 	if FileAccess.file_exists(fila_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(fila_path))
+
+func correio_listar() -> Dictionary:
+	return await _requisicao("GET", "correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc", {}, true)
+
+func correio_resgatar(id_msg: String) -> Dictionary:
+	return await _requisicao("POST", "rpc/resgatar_correio", {"p_id": id_msg}, true)

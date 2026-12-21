@@ -139,6 +139,9 @@ static func toast(g, s: String) -> void:
 
 
 static func click(g, mp: Vector2) -> void:
+	var _cr:Dictionary=load("res://interface/ui_correio.gd").click(mp,g.get_meta("correio_mensagens",[]),bool(g.get_meta("correio_aberto",false)))
+	if str(_cr.get("acao",""))=="alternar": g.set_meta("correio_aberto",not bool(g.get_meta("correio_aberto",false))); if bool(g.get_meta("correio_aberto",false)) and g.has_method("_correio_carregar"): g._correio_carregar(); return true
+	if str(_cr.get("acao",""))=="resgatar": if g.has_method("_correio_resgatar"): g._correio_resgatar(str(_cr.get("id",""))); return true
 	g.navegacao_hub.sincronizar(g.hub_tab, g.logout_confirm)
 	if g.get("logout_confirm"):
 		var alvo := "confirmar" if Rect2(350, 310, 120, 36).has_point(mp) else ("cancelar" if Rect2(490, 310, 120, 36).has_point(mp) else "fora")
@@ -469,6 +472,7 @@ static func draw(g) -> void:
 			g.unlocks.clear()
 
 
+	load("res://interface/ui_correio.gd").draw(g,g.get_meta("correio_mensagens",[]),bool(g.get_meta("correio_aberto",false)))
 static func account_chip(g, fav: String, mp: Vector2) -> void:
 	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
 	var eq: Dictionary = g.prof.get("equip", {})

@@ -1,3 +1,6 @@
+## 0.1.69-alpha
+- Correio dentro do jogo: botao e caixa de entrada no hub, resgate unico via Supabase, splash perfeitas Atlas Alpha Beta original webp.
+
 ## 0.1.68-alpha
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.

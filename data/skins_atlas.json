@@ -4,7 +4,7 @@
     "alpha": {
       "nome": "Atlas Alpha",
       "efeito": "7FD4FF",
-      "splash": "res://assets/atlas/splash_alpha.jpg",
+      "splash": "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp",
       "modelo": "res://assets/atlas/3d/atlas_alpha.glb",
       "escudo": "res://assets/atlas/3d/escudo_orbital_alpha.glb",
       "pilar": "res://assets/atlas/3d/pilar_atlas_alpha.glb"
@@ -12,7 +12,7 @@
     "beta": {
       "nome": "Atlas Beta",
       "efeito": "FF5A3C",
-      "splash": "res://assets/atlas/splash_beta.jpg",
+      "splash": "res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp",
       "modelo": "res://assets/atlas/3d/atlas_beta.glb",
       "escudo": "res://assets/atlas/3d/escudo_orbital_beta.glb",
       "pilar": "res://assets/atlas/3d/pilar_atlas_beta.glb"

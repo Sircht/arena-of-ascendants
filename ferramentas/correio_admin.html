@@ -15,7 +15,7 @@
 <button id="enviar">Enviar correio</button> <span id="status"></span>
 <div class="card"><b>Histórico (neste navegador, sem chave)</b><ul id="hist"></ul></div>
 <script>
-const $=id=>document.getElementById(id);function presetSkin(s){$('titulo').value='Atlas '+(s==='alpha'?'Alpha':'Beta')+' chegou pelo correio';$('corpo').value='Sua skin exclusiva do Atlas chegou. Resgate uma unica vez e equipe no inventario.';$('tipo').value='skins';$('anexo').value='skin_atlas_'+s;const img=$('pSplash');img.src='../assets/atlas/splash_'+s+'.jpg';img.style.display='block';previa()}
+const $=id=>document.getElementById(id);function presetSkin(s){$('titulo').value='Atlas '+(s==='alpha'?'Alpha':'Beta')+' chegou pelo correio';$('corpo').value='Sua skin exclusiva do Atlas chegou. Resgate uma unica vez e equipe no inventario.';$('tipo').value='skins';$('anexo').value='skin_atlas_'+s;const img=$('pSplash');img.src='../assets/atlas/splash-atlas-'+s+'-dinamica-perfeita.webp';img.style.display='block';previa()}
 function recompensas(){const t=$('tipo').value,v=$('anexo').value.trim();if(t==='nenhum')return{};if(t==='moedas')return{moedas:parseInt(v)||0};const r={};r[t]=[v];return r}
 function previa(){$('pTitulo').textContent=$('titulo').value;$('pCorpo').textContent=$('corpo').value;$('pAnexo').textContent='Anexo: '+JSON.stringify(recompensas())+' · validade '+$('dias').value+' dias'}
 document.querySelectorAll('input,textarea,select').forEach(e=>e.addEventListener('input',previa));previa();

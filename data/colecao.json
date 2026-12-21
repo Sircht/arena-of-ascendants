@@ -189,7 +189,7 @@
         "tipo": "skin",
         "nome": "Atlas Beta",
         "raridade": "lendario",
-        "arte": "res://assets/atlas/splash_beta.jpg",
+        "arte": "res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp",
         "heroi": "atlas",
         "skin": "beta"
       }
@@ -224,7 +224,7 @@
         "tipo": "skin",
         "nome": "Atlas Alpha",
         "raridade": "lendario",
-        "arte": "res://assets/atlas/splash_alpha.jpg",
+        "arte": "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp",
         "heroi": "atlas",
         "skin": "alpha"
       }

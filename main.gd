@@ -8177,3 +8177,17 @@ func draw_combo() -> void:
 	UI.text(self, "COMBO", Vector2(x - 100.0, y + 22.0), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0, 5.0), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0 * k, 5.0), col)
+
+func _correio_carregar() -> void:
+	if supabase==null or not supabase.logado(): return
+	var r:Dictionary=await supabase.correio_listar()
+	if int(r.get("status",0))>=200 and int(r.get("status",0))<300 and r.get("dados") is Array: set_meta("correio_mensagens",r.get("dados")); queue_redraw()
+
+func _correio_resgatar(id_msg:String) -> void:
+	if supabase==null or not supabase.logado() or id_msg=="": return
+	var r:Dictionary=await supabase.correio_resgatar(id_msg)
+	var recomp=r.get("dados")
+	if recomp is Dictionary and not recomp.is_empty():
+		load("res://nucleo/correio.gd").aplicar_recompensas(prof,id_msg,recomp)
+		if has_method("salvar_perfil"): salvar_perfil()
+	_correio_carregar()
