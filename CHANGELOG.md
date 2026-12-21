@@ -506,3 +506,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
   balanceamento rescalado (x10).
 
  Prova em partida/Dojo com GLBs aprovados.
+ Prova GIF dash curto longo parede.
