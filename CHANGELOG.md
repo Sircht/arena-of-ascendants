@@ -1,3 +1,4 @@
+
 ## 0.1.69-alpha
 - Correio dentro do jogo: botao e caixa de entrada no hub, resgate unico via Supabase, splash perfeitas Atlas Alpha Beta original webp.
 
@@ -536,3 +537,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.
 ## 0.1.70-alpha- Correio UI hub bloco indentacao, Daiken Q1 Q2 Q3 poses dados, splash perfeitas.
+## 0.1.71-alpha - Dash risco branco sem linha no chao, envelope correio, Boreas juicy, Nocthar corrente 2D.
