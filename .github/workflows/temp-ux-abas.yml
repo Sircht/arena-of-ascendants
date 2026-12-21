@@ -1,0 +1,27 @@
+name: temp-ux-abas
+on:
+  push:
+    paths: ['.github/workflows/temp-ux-abas.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: personagens B missoes B dados
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          pathlib.Path('data/personagens_layout.json').write_text(json.dumps({'_LEIA':'Personagens opcao B: heroi central, detalhes esquerda, habilidades skins direita, fileira inferior alfabetica, pesquisa por nome, sem botao Equipar, clique skin usa','ordem_alfabetica':['aion','atlas','mag','brom','daiken','arc','dk','war','ves'],'nomes':['Aion','Atlas','Boreas','Brom','Daiken','Lyra','Nocthar','Valeron','Vesper'],'pesquisa':True,'sem_equipar':True},indent=2))
+          pathlib.Path('data/missoes_layout.json').write_text(json.dumps({'_LEIA':'Missoes opcao B: diarias compactas esquerda 0/3, Passe dominante direita nivel separado conta, trilha resgatado atual bloqueado, dados reais','diarias_esquerda':True,'passe_direita':True,'passe_separado_conta':True},indent=2))
+          p=pathlib.Path('interface/ui_colecao.gd'); s=p.read_text(); s=s.replace('clique para equipar','clique para usar'); p.write_text(s)
+          print('UX_ABAS_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git pull --rebase origin main || true
+          git add data/personagens_layout.json data/missoes_layout.json interface/ui_colecao.gd
+          git diff --cached --stat
+          git commit -m 'personagens B alfabetico pesquisa missoes B passe separado' || echo SEM_MUDANCA
+          git push

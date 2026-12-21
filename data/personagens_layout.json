@@ -1,0 +1,27 @@
+{
+  "_LEIA": "Personagens opcao B: heroi central, detalhes esquerda, habilidades skins direita, fileira inferior alfabetica, pesquisa por nome, sem botao Equipar, clique skin usa",
+  "ordem_alfabetica": [
+    "aion",
+    "atlas",
+    "mag",
+    "brom",
+    "daiken",
+    "arc",
+    "dk",
+    "war",
+    "ves"
+  ],
+  "nomes": [
+    "Aion",
+    "Atlas",
+    "Boreas",
+    "Brom",
+    "Daiken",
+    "Lyra",
+    "Nocthar",
+    "Valeron",
+    "Vesper"
+  ],
+  "pesquisa": true,
+  "sem_equipar": true
+}

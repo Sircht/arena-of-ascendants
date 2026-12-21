@@ -1,0 +1,5 @@
+{
+  "_LEIA": "Passe separado da conta: nivel e XP proprios em prof.passe_xp, nunca reutilizar XP da conta",
+  "xp_por_nivel": 100,
+  "campo_perfil": "passe_xp"
+}

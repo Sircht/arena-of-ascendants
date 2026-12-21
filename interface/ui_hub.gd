@@ -51,16 +51,16 @@ static func tab_rect(i: int) -> Rect2:
 	return Rect2(172.0 + i * 104.0, 16.0, 100.0, 36.0)
 
 static func recompensa_rect() -> Rect2:
-	return Rect2(24, 116, 210, 92)
+	return Rect2(24, 536, 210, 44) # conceito2 rodape missoes
 
 static func passe_rect() -> Rect2:
-	return Rect2(24, 224, 210, 76)
+	return Rect2(246, 536, 300, 44) # conceito2 rodape passe
 
 static func amigos_rect() -> Rect2:
-	return Rect2(684, 482, 252, 54)
+	return Rect2(720, 536, 216, 44) # conceito2 rodape amigos
 
 static func jogador_rect() -> Rect2:
-	return Rect2(350, 530, 260, 50)
+	return Rect2(350, 604, 260, 0) # hub limpo sem perfil duplicado
 
 # engrenagem discreta do hub: fonte única da geometria, separada do
 # perfil (acima) e de sair da conta (à direita, folga de 18 px)
@@ -107,7 +107,7 @@ static func train_rect() -> Rect2:
 
 # Dojo voltou: botão visível no JOGAR, arena limpa de treinar sem partida.
 static func dojo_rect() -> Rect2:
-	return Rect2(24, 316, 210, 58)
+	return Rect2(558, 536, 150, 44) # conceito2 rodape dojo
 
 static func editor_rect() -> Rect2:
 	return Rect2(744, 314, 84, 34)
@@ -652,7 +652,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	if g.acc_title != "":
 		UI.text(g, "<%s>" % g.acc_title, Vector2(jr.end.x - 130, jr.position.y + 24), 10, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_RIGHT, 118.0)
 	# ---- canto: lobby e chat da sala quando houver
-	if not g.lan_open:
+	if g.lan_open: # hub limpo chat so sala
 		UI.text(g, "Chat da sala ao hospedar ou entrar", Vector2(24, 578), 10, Color(0.85, 0.86, 0.94, 0.85))
 
 
