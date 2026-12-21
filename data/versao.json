@@ -1,8 +1,8 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.69-alpha",
+  "versao": "0.1.70-alpha",
   "build": "",
-  "codinome": "Correio UI splash perfeitas resgate unico",
+  "codinome": "Correio UI Daiken Q1 Q2 Q3 splash perfeitas",
   "destaques": [
     "Dash para exatamente no destino, sem deslizar, WASD imediato apos dash, parede nao prende.",
     "Resgate alpha e pacote beta no inventario categoria Skins.",
