@@ -1,0 +1,74 @@
+name: temp-correio
+on:
+  push:
+    paths: ['.github/workflows/temp-correio.yml']
+permissions:
+  contents: write
+jobs:
+  correio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: correio modular supabase cliente teste
+        run: |
+          python3 - <<'PY'
+          import json, os
+          T=chr(9); NL=chr(10)
+          sql='''-- Correio dentro do jogo: admin envia so com service_role (fora do repo), jogador le e resgata o proprio.
+          create table if not exists public.correio (
+            id uuid primary key default gen_random_uuid(),
+            dono uuid not null references auth.users(id) on delete cascade,
+            chave_unica text not null,
+            titulo text not null check (char_length(titulo) between 1 and 120),
+            corpo text not null default '' check (char_length(corpo) <= 2000),
+            recompensas jsonb not null default '{}'::jsonb,
+            lido boolean not null default false,
+            resgatado_em timestamptz,
+            expira_em timestamptz,
+            criado_em timestamptz not null default now(),
+            unique (dono, chave_unica)
+          );
+          alter table public.correio enable row level security;
+          drop policy if exists correio_dono_le on public.correio;
+          create policy correio_dono_le on public.correio for select to authenticated using (auth.uid() = dono);
+          drop policy if exists correio_dono_lido on public.correio;
+          create policy correio_dono_lido on public.correio for update to authenticated using (auth.uid() = dono) with check (auth.uid() = dono);
+          -- sem policy de insert/delete para anon/authenticated: envio so service_role/admin seguro.
+          create or replace function public.resgatar_correio(p_id uuid)
+          returns jsonb language plpgsql security definer set search_path = public as $$
+          declare r jsonb;
+          begin
+            update public.correio set resgatado_em = now(), lido = true
+            where id = p_id and dono = auth.uid() and resgatado_em is null
+              and (expira_em is null or expira_em > now())
+            returning recompensas into r;
+            return r;
+          end $$;
+          revoke all on function public.resgatar_correio(uuid) from public, anon;
+          grant execute on function public.resgatar_correio(uuid) to authenticated;
+          '''
+          open('supabase/correio.sql','w').write(sql)
+          dados={'_LEIA':'Textos e limites do correio; numeros aqui, texto aqui.','limite_caixa':50,'dias_expiracao_padrao':30,'pt':{'titulo':'Correio','vazio':'Nenhuma mensagem.','resgatar':'Resgatar','resgatado':'Resgatado','expira':'Expira em','novo':'Novo'},'en':{'titulo':'Mail','vazio':'No messages.','resgatar':'Claim','resgatado':'Claimed','expira':'Expires','novo':'New'}}
+          json.dump(dados,open('data/correio.json','w'),ensure_ascii=False,indent=1)
+          L=['class_name Correio','extends RefCounted','','const CFG := "res://data/correio.json"','const SUPA := "res://data/supabase.json"','','static func cfg() -> Dictionary:','\tvar f := FileAccess.open(CFG, FileAccess.READ)','\treturn JSON.parse_string(f.get_as_text()) if f else {}','','static func supa() -> Dictionary:','\tvar f := FileAccess.open(SUPA, FileAccess.READ)','\treturn JSON.parse_string(f.get_as_text()) if f else {}','','static func url_lista() -> String:','\treturn str(supa().get("url","")) + "/rest/v1/correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc"','','static func url_resgatar() -> String:','\treturn str(supa().get("url","")) + "/rest/v1/rpc/resgatar_correio"','','static func cabecalhos(token: String) -> PackedStringArray:','\tvar chave := str(supa().get("chave_publica",""))','\treturn PackedStringArray(["apikey: " + chave, "Authorization: Bearer " + token, "Content-Type: application/json"])','','static func aplicar_recompensas(prof: Dictionary, id_msg: String, recompensas: Dictionary) -> Dictionary:','\tvar feitos: Array = prof.get("correio_resgatados", [])','\tif id_msg in feitos:','\t\treturn {"ok": false, "motivo": "ja_resgatado"}','\tfeitos.append(id_msg)','\tprof["correio_resgatados"] = feitos','\tprof["moedas"] = int(prof.get("moedas", 0)) + int(recompensas.get("moedas", 0))','\tfor campo in ["itens", "skins", "titulos"]:','\t\tvar atuais: Array = prof.get(campo, [])','\t\tfor item in recompensas.get(campo, []):','\t\t\tif item not in atuais:','\t\t\t\tatuais.append(item)','\t\tprof[campo] = atuais','\treturn {"ok": true, "moedas": int(recompensas.get("moedas", 0))}']
+          open('nucleo/correio.gd','w').write(NL.join(x.replace('\\t',T) for x in L)+NL)
+          M=['extends RefCounted','','static func rodar(_sim) -> Array:','\tvar p: Array = []','\tvar sql := FileAccess.get_file_as_string("res://supabase/correio.sql")','\tfor trecho in ["enable row level security", "auth.uid() = dono", "resgatar_correio", "unique (dono, chave_unica)", "expira_em"]:','\t\tif trecho not in sql:','\t\t\tp.append("correio sql sem " + trecho)','\tvar prof := {"moedas": 10}','\tvar r1: Dictionary = Correio.aplicar_recompensas(prof, "m1", {"moedas": 50, "skins": ["skin_atlas_alpha"]})','\tvar r2: Dictionary = Correio.aplicar_recompensas(prof, "m1", {"moedas": 50})','\tif not r1.get("ok", false) or int(prof.get("moedas",0)) != 60:','\t\tp.append("correio recompensa nao aplicou")','\tif r2.get("ok", true) or int(prof.get("moedas",0)) != 60:','\t\tp.append("correio duplicou resgate")','\tif "rpc/resgatar_correio" not in Correio.url_resgatar():','\t\tp.append("correio url rpc errada")','\treturn p']
+          open('ferramentas/testes/teste_correio.gd','w').write(NL.join(x.replace('\\t',T) for x in M)+NL)
+          t=open('ferramentas/testar.gd').read()
+          if 'teste_correio' not in t:
+           ancora='problems += load("res://ferramentas/testes/teste_skins_atlas.gd").rodar(sim)'
+           assert ancora in t, 'ancora testar'
+           t=t.replace(ancora, ancora+NL+T+'problems += load("res://ferramentas/testes/teste_correio.gd").rodar(sim)',1)
+           open('ferramentas/testar.gd','w').write(t)
+          v=json.load(open('data/versao.json')); v['versao']='0.1.68-alpha'; v['codinome']='Correio modular Supabase resgate unico'; json.dump(v,open('data/versao.json','w'),ensure_ascii=False,indent=1)
+          c=open('CHANGELOG.md').read()
+          if '0.1.68-alpha' not in c: open('CHANGELOG.md','w').write('## 0.1.68-alpha'+NL+NL+'- Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.'+NL+NL+c)
+          print('CORREIO_OK')
+          PY
+      - name: commit
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add supabase/correio.sql data/correio.json nucleo/correio.gd ferramentas/testes/teste_correio.gd ferramentas/testar.gd data/versao.json CHANGELOG.md
+          git commit -m 'v0.1.68-alpha correio modular supabase resgate unico' || echo SEM_MUDANCA
+          git push
