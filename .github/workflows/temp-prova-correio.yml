@@ -51,3 +51,4 @@ jobs:
           git fetch origin provas-438; git checkout -B provas-438 origin/provas-438 || git checkout -B provas-438
           mkdir -p provas438; cp /tmp/prova2-*.png provas438/ 2>/dev/null; cp /tmp/prova-correio-daiken.gif /tmp/prova-correio-daiken-folha.jpg provas438/ 2>/dev/null; ls provas438/prova*
           git add provas438; git commit -m 'provas correio daiken atlas' || echo sem-provas; git push origin provas-438
+# retrigger apos fix parse
