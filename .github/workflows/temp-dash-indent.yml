@@ -1,0 +1,32 @@
+name: temp-dash-indent
+on:
+  push:
+    paths: ['.github/workflows/temp-dash-indent.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: reindentar destino dash dois tabs
+        run: |
+          python3 - <<'PY'
+          T=chr(9); NL=chr(10)
+          L=open('main.gd').read().split(NL)
+          for n,l in enumerate(L):
+              if 'dash_preciso and not m.bot' in l or 'parede encerra dash' in l or 'm.y += m.dvy' in l or 'm.sx = 0.0' in l:
+                  print(n+1, repr(l))
+          i=[n for n,l in enumerate(L) if '# destino parede' in l][0]
+          j=[n for n,l in enumerate(L) if 'm.dash_destino_x = destino.x' in l][0]
+          print('destino bloco', i+1, j+1, repr(L[j]))
+          corpo=[(2,'# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento'),(2,'var origem_dash := Vector2(m.x, m.y)'),(2,'if render3d:'),(3,'destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))'),(2,'var destino_final := destino'),(2,'for i_dash in range(1, 25):'),(3,'var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)'),(3,'var dentro_dash := false'),(3,'for r_dash in obstacles:'),(4,'if r_dash.grow(16.0).has_point(ponto_dash):'),(5,'dentro_dash = true'),(5,'break'),(3,'if dentro_dash:'),(4,'destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)'),(4,'break')]
+          L[i:j]=[T*k+s for k,s in corpo]
+          open('main.gd','w').write(NL.join(L))
+          print('INDENT_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add main.gd
+          git commit -m 'dash destino indentacao dois tabs' || echo SEM_MUDANCA
+          git push
