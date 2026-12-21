@@ -35,7 +35,7 @@ jobs:
           cfg=json.load(open('data/supabase.json'))
           print('SUPABASE_CHAVES', sorted(cfg.keys()))
           url=str(cfg.get('url','')).rstrip('/')
-          chave=str(cfg.get('publishable_key') or cfg.get('anon_key') or cfg.get('publishable') or cfg.get('key') or '')
+          chave=str(cfg.get('chave_publica') or cfg.get('anon_key') or cfg.get('publishable') or cfg.get('key') or '')
           print('SUPABASE_URL_OK', url.startswith('https://') and 'supabase.co' in url)
           tipo='desconhecida'
           if chave.startswith('sb_publishable_'): tipo='publishable'
