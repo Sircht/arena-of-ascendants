@@ -1,0 +1,62 @@
+name: temp-dash-timer
+on:
+  push:
+    paths: ['.github/workflows/temp-dash-timer.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: patch timer dash audiovisual
+        run: |
+          python3 - <<'PY'
+          import json
+          T=chr(9); NL=chr(10)
+          s=open('main.gd').read()
+          old='const DASH_PRECISO_HEROIS:= ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]'
+          assert old in s, 'const lista'
+          s=s.replace(old,'const DASH_PRECISO_HEROIS:= ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]')
+          old2=T*3+'else:'+NL+T*4+'m.sx = m.dvx / dl'
+          assert old2 in s, 'else sx'
+          s=s.replace(old2,T*3+'elif not (m.dash_preciso and not m.bot):'+NL+T*4+'m.sx = m.dvx / dl',1)
+          ancora=T*2+'# parede encerra dash'
+          assert ancora in s, 'ancora parede'
+          assert 'dash timer decrementa' not in s
+          s=s.replace(ancora,T*3+'m.dash = maxf(0.0, m.dash - tempo_dash) # dash timer decrementa para exatamente'+NL+ancora,1)
+          open('main.gd','w').write(s)
+          def anda(o):
+           if isinstance(o,dict):
+            for k,v in list(o.items()):
+             if isinstance(v,(int,float)) and 'rastro' in k: o[k]=round(v*1.3,3)
+             elif isinstance(v,(int,float)) and 'impacto' in k: o[k]=round(min(1.0,v*1.2),3)
+             else: anda(v)
+           elif isinstance(o,list):
+            for v in o: anda(v)
+          mv=json.load(open('data/movimento.json')); anda(mv); json.dump(mv,open('data/movimento.json','w'),ensure_ascii=False,indent=1)
+          au=json.load(open('data/audio.json'))
+          def poe(o):
+           if isinstance(o,dict):
+            for k,v in list(o.items()):
+             if k=='vitoria' and isinstance(v,(int,float)): o[k]=-1.5
+             elif k=='combate' and isinstance(v,(int,float)): o[k]=-4.0
+             elif k=='selecao' and isinstance(v,(int,float)): o[k]=-2.5
+             elif k=='dash' and isinstance(v,(int,float)): o[k]=1.5
+             elif k=='dash_pouso' and isinstance(v,(int,float)): o[k]=1.0
+             else: poe(v)
+           elif isinstance(o,list):
+            for v in o: poe(v)
+          poe(au); json.dump(au,open('data/audio.json','w'),ensure_ascii=False,indent=1)
+          v=json.load(open('data/versao.json')); v['versao']='0.1.66-alpha'; v['codinome']='Dash timer para controle total audiovisual mix rastro impacto'; json.dump(v,open('data/versao.json','w'),ensure_ascii=False,indent=1)
+          c=open('CHANGELOG.md').read()
+          if '0.1.66-alpha' not in c: open('CHANGELOG.md','w').write('# Changelog'+NL+NL+'## 0.1.66-alpha'+NL+'- Dash: timer decrementa no bloco do dash, para exatamente no destino, sem heranca de velocidade, WASD imediato apos dash, parede nao prende.'+NL+'- Aion Passo Anterior e Atlas corrida fora do dash preciso.'+NL+'- Audiovisual: mix vitoria combate selecao dash pouso em dados, rastro e impacto do dash mais fortes por heroi.'+NL+NL+c.split(NL,1)[1] if NL in c else c)
+          print('PATCH_TIMER_OK')
+          PY
+      - name: commit
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add main.gd data/movimento.json data/audio.json data/versao.json CHANGELOG.md
+          git commit -m 'v0.1.66-alpha dash timer controle total audiovisual' || echo SEM_MUDANCA
+          git push
