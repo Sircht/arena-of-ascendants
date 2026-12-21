@@ -59,3 +59,12 @@ static func aplicar(raiz: Node, id: String) -> int:
 				mi.set_surface_override_material(i, copia)
 				total += 1
 	return total
+
+static func modelo(id: String) -> String:
+	return str(skin(id).get("modelo", ""))
+
+static func escudo(id: String) -> String:
+	return str(skin(id).get("escudo", ""))
+
+static func pilar(id: String) -> String:
+	return str(skin(id).get("pilar", ""))

@@ -1,3 +1,7 @@
+## 0.1.64-alpha
+
+- Skins Atlas usam GLBs aprovados Alpha/Beta, escudo orbital e pilar da skin, sem remapeamento de materiais.
+
 ## 0.1.63-alpha
 
 - Dash preciso ao mouse para exatamente no destino, sem deslizar infinito, para todos os herois.

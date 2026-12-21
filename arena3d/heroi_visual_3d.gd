@@ -115,11 +115,13 @@ static func tem_modelo(c: String) -> bool:
 ## Carrega o modelo da classe. Devolve false se não deu (o chamador usa o sprite).
 ## `caminho` opcional troca o modelo do JSON (testes, ou provar um GLB novo sem mexer no JSON).
 func configurar(c: String, caminho := "", skin_id := "") -> bool:
+	if c == "atlas" and skin_id != "":
+		caminho = SkinsAtlas.modelo(skin_id)
 	if c == cls and modelo != null and caminho == "":
 		if skin_id != _skin_atual:
 			_skin_atual = skin_id
 			if c == "atlas" and skin_id != "":
-				SkinsAtlas.aplicar(modelo, skin_id)
+				pass # GLB aprovado ja traz materiais da skin
 		return true
 	_limpar()
 	cls = c
@@ -142,7 +144,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	modelo = no
 	add_child(modelo)
 	if c == "atlas" and skin_id != "":
-		SkinsAtlas.aplicar(modelo, skin_id)
+		pass # GLB aprovado ja traz materiais da skin
 	ap = _achar_player(modelo)
 	esqueleto = _achar_esqueleto(modelo)
 	if ap == null:

@@ -5,47 +5,17 @@
       "nome": "Atlas Alpha",
       "efeito": "7FD4FF",
       "splash": "res://assets/atlas/splash_alpha.jpg",
-      "materiais": {
-        "Granito": "F2EDE0",
-        "pintura_atlas": "FFFDF2",
-        "pintura_atlas_brilho": "35C8FF",
-        "Ciano astral": "35D5FF",
-        "Safira 0": "0B3D91",
-        "Safira 1": "1450C8",
-        "Safira 2": "1E6BFF",
-        "Safira 3": "3E8CFF",
-        "Safira 4": "7FD4FF",
-        "Ouro solar": "FFC24A",
-        "Ouro acetinado": "E8A317",
-        "Basalto": "8A8378",
-        "Indigo": "2447C5",
-        "Azul real": "2E63D8",
-        "Azul profundo": "12275E",
-        "ouro metalico atlas": "FFD97A"
-      }
+      "modelo": "res://assets/atlas/3d/atlas_alpha.glb",
+      "escudo": "res://assets/atlas/3d/escudo_orbital_alpha.glb",
+      "pilar": "res://assets/atlas/3d/pilar_atlas_alpha.glb"
     },
     "beta": {
       "nome": "Atlas Beta",
       "efeito": "FF5A3C",
       "splash": "res://assets/atlas/splash_beta.jpg",
-      "materiais": {
-        "Granito": "17171C",
-        "pintura_atlas": "45454F",
-        "pintura_atlas_brilho": "FF2A1A",
-        "Ciano astral": "FF3524",
-        "Safira 0": "4A0505",
-        "Safira 1": "7A0A0A",
-        "Safira 2": "B31212",
-        "Safira 3": "E01F1F",
-        "Safira 4": "FF5A3C",
-        "Ouro solar": "C0C6D4",
-        "Ouro acetinado": "9AA3B5",
-        "Basalto": "0C0C10",
-        "Indigo": "6E0E14",
-        "Azul real": "8F1420",
-        "Azul profundo": "2E0508",
-        "ouro metalico atlas": "D7DCE8"
-      }
+      "modelo": "res://assets/atlas/3d/atlas_beta.glb",
+      "escudo": "res://assets/atlas/3d/escudo_orbital_beta.glb",
+      "pilar": "res://assets/atlas/3d/pilar_atlas_beta.glb"
     }
   }
 }
