@@ -1,80 +1,135 @@
-# Auditoria de proporções — build-469 (base f636ee1)
+# Proporções do elenco — build-469 / branch de trabalho
 
-**Estado desta entrega: auditoria de base e plano reproduzível; não é uma remodelagem aprovada.**
-Esta branch foi criada diretamente de `f636ee148920d1e2673398365ab36d865d1990d2`, que era o HEAD de `main` no momento da verificação. Não houve avanço de `main` em relação ao SHA solicitado.
+## Base e segurança
 
-## Limites da execução neste ambiente
+- Base solicitada: `f636ee148920d1e2673398365ab36d865d1990d2` (build-469).
+- A branch foi criada diretamente desse commit. `main` estava nesse SHA na primeira verificação.
+- Branch: `codex/valeron-albion-proportions-build469`.
+- Não houve merge na main.
+- A câmera de gameplay está configurada em `data/camera.json`: perspectiva, inclinação 60°, largura 32 m, FOV 44°, escala global de herói 1,0. A cena `arena3d/jogo_base.gd` também documenta os mesmos defaults. O print comparativo antigo `print_camera_50_60_75.gd` inclui 60°/24 m, mas não representa o enquadramento atual de gameplay.
 
-A conexão GitHub disponível permite ler e escrever arquivos textuais e criar refs/commits, mas não disponibiliza checkout/terminal Godot/Blender nem leitura binária dos GLBs. Portanto, não foi possível:
-- medir bounding boxes reais, dimensões projetadas, proporção cabeça/tronco/pernas, mãos/pés ou comprimento de espada dentro dos GLBs;
-- inspecionar visualmente rig, origem/pés, colisores, grip e poses de idle/run/ataque;
-- editar/exportar modelos GLB e texturas;
-- abrir o Dojo ou uma partida real, nem gerar capturas/GIFs verificáveis;
-- executar `ferramentas/testar.bat`, Godot headless ou validação de assets.
+## Inspeção textual real feita
 
-Nenhuma medida geométrica, teste, imagem ou GIF é alegado como executado. Não foram adicionados arquivos de prova fictícios. A alteração visual foi deliberadamente bloqueada em vez de inventar dimensões ou sobrescrever arte.
+### Valeron / GLB
 
-## Base confirmada
+Foi lido o GLB `assets/war/3d/imperial.glb` por seu chunk JSON (arquivo binário de 2.389.588 bytes). Estrutura encontrada:
+- Nó raiz `Valeron`; esqueleto `Root → hips → spine → chest → neck → head`.
+- Ossos de membros: `thigh.R/L`, `shin.R/L`, `foot.R/L`, `upper_arm.R/L`, `forearm.R/L`, `hand.R/L`.
+- O nó `Espada` é filho do osso `hand.R`; não é MeshInstance separado. O modelo tem uma malha `Imperial` e animações `idle`, `walk`, `run`, `dash`, `attack`, `attack2`, `attack3final`, `q_sismico`, `guarda`, `ult_quebra`, `hurt`, `die`.
+- Isso prova que a arma está rigada à mão direita e que o gancho apropriado para escala é o osso/socket `Espada`, não uma malha solta. Não prova alinhamento visual de grip em cada pose; isso ainda requer Godot/viewport.
 
-- Repositório: `Sircht/arena-of-ascendants`
-- `main` no momento da verificação: `f636ee148920d1e2673398365ab36d865d1990d2`
-- SHA completo corresponde ao prefixo solicitado `f636ee1`.
-- Branch de trabalho: `codex/valeron-albion-proportions-build469`, criada a partir desse SHA.
-- O commit de base já contém o modelo `assets/war/3d/imperial.glb` configurado para Valeron (`war`), com alvo de altura `2.2 m`, altura geométrica declarada `2.0 m` e `vel_ref=90`. O modelo anterior `assets/war/3d/valeron.glb` continua no repositório.
-- O código declara `PPM=24 px/m` em `arena3d/heroi_visual_3d.gd`. A documentação de câmera no JSON descreve consenso 50°/26 m; o pedido atual exige 60°, que ainda precisa ser medido no viewport de prova. A câmera do jogo documentada em `arena3d/HEROIS_3D.md` é 38°/12,5 m. Não tratar essas três condições como equivalentes.
+### Runtime e pacing
 
-## Medidas que podem ser extraídas sem abrir os GLBs
+- `arena3d/heroi_visual_3d.gd` normaliza a altura pelo AABB de MeshInstance e `altura_corpo_geo_m`; posiciona o modelo para os pés ficarem no chão.
+- O AnimationPlayer é manual e sincronizado com a simulação; crossfade normal 0,12 s e golpe 0,05 s.
+- `vel_ref` ajusta playback de run; o teste `ferramentas/testes/teste_passada.gd` mede o pé de apoio no GLB e exige tolerância de 10%.
+- Não alterei `vel_ref`, duração de clipes, impacto, frame data, dano, hitbox nem colisão. A mudança de escala visual não altera o deslocamento da simulação. A passada precisa ser revalidada localmente depois de mudar proporções.
 
-Os números abaixo são **alvos/configuração**, não alturas medidas no binário nem pixels de captura. `altura_corpo_geo_m` é o valor de geometria declarado usado pelo normalizador; não equivale a bounding box independente validada.
+## Implementação na branch
 
-| Personagem | Modelo configurado | Alvo altura (m) | Altura geométrica declarada (m) | Categoria |
-|---|---|---:|---:|---|
-| Valeron (`war`) | `assets/war/3d/imperial.glb` | 2,200 | 2,000 | normal |
-| Daiken (`daiken`) | `assets/daiken/3d/daiken.glb` | 2,050 | 3,054 | normal |
-| Atlas (`atlas`) | `assets/atlas/3d/atlas.glb` | 2,850 | 2,000 | exceção: golem |
-| Aion (`aion`) | `assets/aion/3d/aion.glb` | 2,050 | 1,800 | exceção: primordial |
-| Vesper (`ves`) | `assets/ves/3d/vesper.glb` | 2,050 | 2,023 | normal |
-| Lyra (`arc`) | `assets/arc/3d/lyra.glb` | 2,050 | 1,706 | normal, feminina |
-| Thalion (`mag`) | `assets/mag/3d/thalion.glb` | 2,050 | 1,801 | normal |
-| Brom (`brom`) | `assets/brom/3d/brom.glb` | 1,850 | 1,502 | exceção: Colosso |
+### Dados alterados
 
-Não existe evidência suficiente nesta interface para preencher antes/depois de largura, cabeça/tronco/pernas, mãos/pés ou espada. Esses campos permanecem **não medidos**. A configuração atual também indica que o Daiken tem uma geometria alta (balde) e que a normalização deve usar 3,054 m para não o renderizar gigante; não reduzir esse valor sem validação visual.
+| Personagem | Antes: altura alvo | Depois: altura alvo | Régua normal |
+|---|---:|---:|---|
+| Valeron | 2,20 m | 2,28 m | sim |
+| Daiken | 2,05 m | 2,12 m | sim |
+| Nyxar / Daiken alias `dk` | 2,055 m | 2,12 m | sim |
+| Vesper | 2,05 m | 2,12 m | sim |
+| Lyra | 2,05 m | 2,12 m | sim |
+| Thalion | 2,05 m | 2,12 m | sim |
+| Atlas | 2,85 m | 2,85 m | exceção golem |
+| Brom | 1,85 m | 1,85 m | exceção Colosso |
+| Aion | 2,05 m | 2,05 m | exceção primordial |
 
-## Regras de direção a aplicar no checkout Godot/Blender
+A altura geométrica declarada `altura_corpo_geo_m` não foi alterada. As alturas da tabela são alvos de normalização, não medições independentes de bounding box pós-importação.
 
-1. Usar uma câmera ortográfica fixa de 60°, mesma distância, FOV/size, resolução, iluminação e linha de chão para todos os modelos. Não comparar capturas com enquadramentos diferentes.
-2. Aplicar régua visual à silhueta: cabeça marcante sem caricatura, tronco largo, pernas curtas e robustas, mãos/pés ampliados e volumes simples. Não copiar assets/arte/texturas de Albion.
-3. Aplicar a régua apenas a personagens normais: Valeron, Daiken, Vesper, Lyra e Thalion. Preservar identidade, cabelo, cores, arma e leitura de classe.
-4. Manter Atlas (golem), Brom/Colosso e Aion (primordial) com proporção própria; só corrigir escala/legibilidade se a inspeção mostrar quebra.
-5. Valeron: verificar espada em 110% do comprimento medido no GLB base; manter o osso/parent de grip, conferir mão e dedos em idle, run, ataque e retorno. Não alterar frame data, hit timing ou balanceamento por estética.
-6. Recalibrar `vel_ref` apenas com teste de passada em pé de apoio. A escala do modelo não deve alterar velocidade da simulação nem causar foot sliding.
-7. Recalcular colisão/hitbox somente se a mudança de escala afetar a área corporal relevante; registrar dimensões e justificativa antes/depois. Não alterar IDs, classes, nomes de clipes nem referências existentes.
+### Fatores ósseos configurados
 
-## Procedimento reproduzível para completar as provas
+Para os seis personagens normais, `proporcoes_albion.ossos` aplica fatores locais sem copiar arte/asset de Albion:
+- cabeça: 1,04 nos três eixos;
+- tronco: 1,05 / 0,99 / 1,05;
+- pernas: 0,95 nos três eixos;
+- mãos: aproximadamente 1,10–1,12;
+- pés: aproximadamente 1,10–1,12, com pequena variação vertical.
 
-Executar no checkout local da branch, com Godot 4.7.x e dependências do projeto instaladas:
+Atlas, Brom e Aion têm `ativo=false` e uma razão de exceção explícita. A rotina procura ossos semânticos por nome e reaplica os fatores depois do avanço do AnimationPlayer. Se o rig não tiver nomes reconhecíveis, emite warning em vez de inventar uma deformação.
 
-1. Rodar `ferramentas/testar.bat` (Windows) ou `godot --headless --path . -s res://ferramentas/testar.gd`. Guardar stdout completo e código de saída.
-2. Rodar os testes de passada existentes, incluindo `ferramentas/testes/teste_passada.gd` e `ferramentas/testes/teste_visual_3d.gd`, no harness adotado pelo projeto.
-3. Criar captura de lineup com todos os modelos GLB configurados e a mesma câmera 60°, pés alinhados, nomes e régua; registrar também a lista de heróis que continuam em sprite.
-4. Capturar comparação Valeron/Daiken/Atlas/Aion/Vesper antes e depois com os mesmos parâmetros e escala de viewport.
-5. No Dojo, capturar sequência contínua idle → corrida → ataque → recuperação; conferir grip frame a frame e exportar GIF.
-6. Capturar partida real com a câmera de gameplay e salvar print/GIF.
-7. Preencher tabela geométrica com bounding box do GLB (metros), dimensões projetadas (px), razão cabeça/altura, tronco/altura, pernas/altura, largura de mão/pé e espada. Para espada, usar a distância entre extremos da lâmina, excluindo efeitos.
-8. Salvar os arquivos em `docs/proofs/valeron-albion-build469/` e substituir este relatório por resultados efetivamente observados.
+### Valeron: espada
 
-## Estado dos itens solicitados
+- Configuração: `data/herois_3d.json → war.arma_visual.escala = 1.10`.
+- A inspeção do GLB confirmou `Espada` como osso filho de `hand.R`; a rotina escala esse osso, preservando a hierarquia animada do grip.
+- Offset de posição/rotação fica em zero, pois não há prova visual suficiente para justificar deslocamento arbitrário.
+- **Importante:** 110% é o fator configurado no osso, não uma medida visual comprovada da lâmina; comprimento projetado e contato mão/empunhadura precisam de validação no Godot.
 
-| Item | Estado |
-|---|---|
-| Confirmação do commit-base | concluído |
-| Auditoria de configuração declarada | concluída |
-| Inspeção geométrica/visual dos GLBs | bloqueada: requer Godot/Blender local |
-| Remodelagem Albion-like do elenco | não executada |
-| Espada Valeron 110% e grip | não executado |
-| Captura lineup/comparação/Dojo/partida | não executada |
-| Suíte e validação de assets | não executadas neste ambiente |
+### Antes/depois realmente aplicado
+
+| Parâmetro | Antes | Depois |
+|---|---:|---:|
+| Valeron altura alvo | 2,20 m | 2,28 m |
+| Demais normais (alvo típico) | 2,05 m | 2,12 m |
+| Cabeça | sem régua dedicada | 1,04× |
+| Tronco | sem régua dedicada | 1,05× / 0,99× / 1,05× |
+| Pernas | sem régua dedicada | 0,95× |
+| Mãos | sem régua dedicada | 1,10–1,12× |
+| Pés | sem régua dedicada | 1,10–1,12× |
+| Espada Valeron (osso Espada) | 1,00× | 1,10× |
+| Câmera de gameplay | 60° / 32 m | mantida 60° / 32 m |
+| `vel_ref` e tempos de golpe | valores build-469 | sem alteração |
+| Hitbox / colisão | valores build-469 | sem alteração |
+
+Os fatores são escalas locais de ossos, não remodelagem de topologia. Podem variar no efeito final conforme hierarquia e rig de cada GLB.
+
+## Provas reproduzíveis
+
+Foi adicionado `ferramentas/prova_regua_albion.gd`. Com Godot 4.7+ instalado e assets importados:
+
+```bash
+godot --path . -s res://ferramentas/prova_regua_albion.gd -- user://provas-valeron-albion
+```
+
+Gera:
+- `lineup_elenco_60deg.png`: lineup dos oito modelos configurados, idle, mesmo viewport/câmera 60°, nomes e marcações de régua.
+- `comparacao_valeron_60deg.png`: Valeron, Daiken, Atlas, Aion e Vesper no mesmo viewport e câmera.
+
+A régua no script é uma escala visual comum; não é um relatório de medidas automáticas de bounding box. Para medições exatas, capturar AABB de cada instância depois de importar os GLBs e registrar em pixels/metragem.
+
+### Dojo e partida
+
+O script de lineup não substitui a gravação de gameplay. Para gerar prova real local:
+1. Abrir Dojo pelo modo treino e posicionar Valeron com idle/corrida/ataque em sequência, sem trocar câmera ou zoom.
+2. Gravar a janela em 60 fps (OBS ou captura do sistema) e exportar GIF com FFmpeg, por exemplo:
+
+```bash
+ffmpeg -i valeron-dojo-60fps.mp4 -vf "fps=15,scale=960:-1:flags=lanczos" -loop 0 docs/proofs/valeron-albion-build469/valeron-dojo.gif
+```
+
+3. Para prova em partida, executar a cena de jogo com câmera padrão e gravar uma luta real; exportar print PNG e/ou GIF no mesmo diretório.
+4. Conferir visualmente grip em idle, run, attack, retorno e mão/dedos. Não aceitar a prova apenas pela presença da espada.
+
+## Testes e limitações
+
+**Não executados neste ambiente:** Godot headless, Blender, `ferramentas/testar.bat`, `ferramentas/testes/teste_visual_3d.gd`, `ferramentas/testes/teste_passada.gd`, captura real do Dojo e partida. O conector GitHub usado aqui só expõe operações de texto/JSON e não fornece terminal para rodar o engine. Nenhum resultado de teste é declarado como aprovado.
+
+**Ainda depende de Godot/Blender:**
+- confirmar nomes de ossos em todos os GLBs (só o GLB do Valeron foi inspecionado estruturalmente);
+- validar se a escala óssea fica natural em todos os rigs e animações;
+- confirmar comprimento projetado da espada 110% e ausência de clipping/flutuação;
+- medir bounding boxes, largura, proporções e dimensões de mãos/pés;
+- revisar foot sliding e stride após a alteração;
+- confirmar hitboxes/colisores visualmente, apesar de não terem sido alterados;
+- produzir os arquivos PNG/GIF finais e anexá-los nesta pasta.
+
+## Commits da branch
+
+- `e3e8f84b8fba2928a4e4b2d87d178f196b1da173` — auditoria inicial.
+- `4227d933180e9667e23e070cb0535eaa0c932af2` — dados de proporções e alvos de altura.
+- `5b13a32631e3e1e0196db6ec4d6fa2236df1923d` — aplicação da régua e arma configurável.
+- `0c8fe3fb9427d0e2d6b916904e17bb9d2e3c11e7` — apontar a espada Valeron ao osso rigado.
+- `f30d66a8160e6ff4127fcbe4030cc8a9e19d3502` — escala de arma pelo socket/ossos.
+- `bfbbbc5fa6feb9a2219791e71a699d544cbd19f8` — moderar fatores acumulados de tronco/pernas.
+- `82e787eff883ea28b740052285da4326c130c6a0` — gerador de lineup/comparação 60°.
+- `e0e5bf058f2bd35c7fda9b407ab2d145b0c79a3a` — reaplicar proporções depois do avanço dos clipes.
 
 ## Integração
 
-Não fazer merge automático. O Muse deve primeiro abrir esta branch no checkout local, completar a inspeção e remodelagem, rodar a suíte e anexar as provas reais. Depois, revisar o diff contra o SHA base `f636ee148920d1e2673398365ab36d865d1990d2` e integrar manualmente apenas após aprovação. Não rebasear sobre trabalho posterior sem revisar os conflitos e a diferença de base.
+Muse: checkout da branch `codex/valeron-albion-proportions-build469`, rodar o script de lineup e a suíte, revisar os rigs e a arma no viewport, anexar as provas e só então propor integração. Não fazer merge direto na main. Rebase/integração sobre commits posteriores deve ser revisado manualmente.
