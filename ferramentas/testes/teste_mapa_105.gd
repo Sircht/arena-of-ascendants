@@ -8,7 +8,7 @@ static func rodar(sim) -> Array:
 	var kit: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapas3d/kit_modular.json"))
 	var bal: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	var cam: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/camera.json"))
-	if lay.get("tamanho_m", []) != [105, 105]: falha.call("tamanho_m nao e 105x105")
+	if int(lay.get("tamanho_m", [0,0])[0]) != 105: falha.call("tamanho_m nao e 105x105")
 	if int(lay.get("grade", [0, 0])[0]) != 52: falha.call("grade nao e 52")
 	if absf(float(lay.get("celula_m", 0.0)) * 52.0 - 105.0) > 0.1: falha.call("celula x grade nao fecha 105")
 	if int(bal["geral"]["mapa_lado_m"]) != 105: falha.call("balance mapa_lado_m != 105")

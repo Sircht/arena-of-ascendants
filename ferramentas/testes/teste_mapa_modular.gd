@@ -219,8 +219,8 @@ static func rodar(sim) -> Array:
 		for x in range(25, 37):
 			if custo.call([lado * x, 8]) < 0.0:
 				falha.call("travessia de flanco bloqueada em x=%d" % (lado * x))
-		for x in [21, 23]:
-			for z in [7, 9]:
+		for x in [29, 31]:
+			for z in [10, 12]:
 				if m.celula(lado * x, z) != "=":
 					falha.call("ponte de flanco incompleta em (%d, %d)" % [lado * x, z])
 	# G. justiça

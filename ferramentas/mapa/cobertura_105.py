@@ -4,7 +4,7 @@ def cobertura(terreno, cel, existentes, livres):
     fora = []
     for x in range(-45, 1, 6):
         for z in range(-45, 46, 6):
-            if (abs(x) < 18 and abs(z) < 18) or (abs(x) >= 42 and abs(z) >= 42):
+            if (24 <= abs(x) <= 36 and abs(z) <= 14) or (abs(x) < 18 and abs(z) < 18) or (abs(x) >= 42 and abs(z) >= 42):
                 continue
             i = int((x + 52.5) / cel)
             j = int((z + 52.5) / cel)
