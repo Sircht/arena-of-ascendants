@@ -101,7 +101,7 @@
       }
     },
     "arma_visual": {
-      "_nota": "Escala visual alvo 110% em relação à malha encontrada no GLB. O nó só é alterado se o nome da malha puder ser identificado; offsets mantidos neutros até validação visual de grip no Godot.",
+      "_nota": "GLB imperial.glb inspecionado no chunk JSON: o nó Espada é um osso filho de hand.R, não uma MeshInstance independente. Aplicar escala ao osso da espada para preservar o grip animado; offsets locais ficam neutros até inspeção quadro a quadro.",
       "escala": 1.1,
       "nomes_malha": [],
       "termos": [
@@ -119,6 +119,9 @@
         0,
         0,
         0
+      ],
+      "ossos": [
+        "Espada"
       ]
     }
   },
