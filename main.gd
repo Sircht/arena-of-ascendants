@@ -4252,7 +4252,7 @@ func do_shift(m: Fighter) -> void:
 			if dentro_dash:
 				destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
 				break
-	m.dash_destino_x = destino.x
+		m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
 		a = atan2(m.my, m.mx)
