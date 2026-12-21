@@ -37,7 +37,7 @@ KIT = {
              "simulação é retângulo alinhado: com rotação de 90 em 90 ela continua exata). colisao = retângulos locais "
              "[cx, cz, largura, profundidade]; altura >= 2,2 bloqueia a visão (fog). partes = o desenho; fade = some "
              "quando tapa o herói. custo = malhas desenhadas por instância. Mudar uma peça aqui muda todas as instâncias.",
-    "grade": {"celula_terreno_m": 2.0, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
+    "grade": {"celula_terreno_m": 2.019, "snap_pecas_m": 0.5, "rotacoes": [0, 90, 180, 270], "altura_visao_m": 2.2},
     "terreno": {
         " ": {"nome": "vazio", "anda": False, "visao": True, "uso": "Fora da ilha: borda com queda. Bloqueia o corpo; nada é desenhado (aparece o abismo)."},
         ".": {"nome": "chao_pedra", "anda": True, "mat": "lajes_kit", "cor": [0.44, 0.42, 0.39], "uso": "Lajes das praças e do templo."},

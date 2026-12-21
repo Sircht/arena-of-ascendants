@@ -82,8 +82,8 @@ static func rodar(sim) -> Array:
 	for inst in m.instancias:
 		if inst["id"] in ["lanterna", "alavanca", "pedestal", "caixote"] and not inst["rects"].is_empty():
 			falha.call("obstáculo pequeno na rota: %s" % inst["id"])
-	for x in [-31.0, 31.0]:
-		for z in [-31.0, 31.0]:
+	for x in [-43.0, 43.0]:
+		for z in [-43.0, 43.0]:
 			if not m.anda(m.celula(x, z)):
 				falha.call("canto ampliado sem chão em (%s, %s)" % [x, z])
 	# C. sobreposição
@@ -216,7 +216,7 @@ static func rodar(sim) -> Array:
 				falha.call("%s %s não está em chão livre" % [nome, p])
 	# Nos dois flancos, testa a faixa central de travessia e as duas saídas.
 	for lado in [-1, 1]:
-		for x in range(18, 27):
+		for x in range(25, 37):
 			if custo.call([lado * x, 8]) < 0.0:
 				falha.call("travessia de flanco bloqueada em x=%d" % (lado * x))
 		for x in [21, 23]:

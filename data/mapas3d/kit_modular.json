@@ -1,7 +1,7 @@
 {
  "_LEIA": "Kit modular da Arena (arena3d/mapa_modular.gd). Cada peça: tam [x, altura, z] em metros na rotação 0, pivô no centro da base (y = 0), snap de 0,5 m na posição e rotação só em 0/90/180/270 (a colisão da simulação é retângulo alinhado: com rotação de 90 em 90 ela continua exata). colisao = retângulos locais [cx, cz, largura, profundidade]; altura >= 2,2 bloqueia a visão (fog). partes = o desenho; fade = some quando tapa o herói. custo = malhas desenhadas por instância. Mudar uma peça aqui muda todas as instâncias.",
  "grade": {
-  "celula_terreno_m": 2.0,
+  "celula_terreno_m": 2.019,
   "snap_pecas_m": 0.5,
   "rotacoes": [
    0,

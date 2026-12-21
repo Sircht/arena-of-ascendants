@@ -13,7 +13,8 @@ CEL = LADO / N
 E = LADO / 76.0
 
 def r(v): return round(float(v), 3)
-def p2(v): return [r(v[0] * E), r(v[1] * E)]
+def snap(v): return round(v * 2) / 2
+def p2(v): return [snap(v[0] * E), snap(v[1] * E)]
 def ret(v): return [r(x * E) for x in v]
 
 def terreno():
@@ -33,14 +34,14 @@ def terreno():
 # Props novos por quadrante, espelhados para justica entre lados.
 # Posicoes em metros no mapa de 105; cobertura/altura sem fechar rotas.
 PROPS = [
-    ("arvore_jardim", -34, -26, 20), ("cogumelo_jardim", -23, -44, 0),
-    ("pedra_musgo", -45, -17, 35), ("arbusto_jardim", -20, -38, 0),
-    ("cristal_gelo", 34, -26, -20), ("pinheiro_neve", 23, -44, 0),
-    ("pedra_gelo", 45, -17, -35), ("arbusto_gelo", 20, -38, 0),
-    ("cacto_deserto", -38, 30, -20), ("costela_deserto", -23, 40, 15),
-    ("pedra_areia", -45, 17, -35), ("arbusto_deserto", -20, 38, 0),
-    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 23, 40, -15),
-    ("cristal_lava", 45, 17, 35), ("arbusto_lava", 20, 38, 0),
+    ("arvore_jardim", -34, -26, 0), ("cogumelo_jardim", -23, -44, 0),
+    ("pedra_musgo", -45, -17, 0), ("arbusto_jardim", -20, -38, 0),
+    ("cristal_gelo", 34, -26, 0), ("pinheiro_neve", 23, -44, 0),
+    ("pedra_gelo", 45, -17, 0), ("arbusto_gelo", 20, -38, 0),
+    ("cacto_deserto", -38, 30, 0), ("costela_deserto", -23, 40, 0),
+    ("pedra_areia", -45, 17, 0), ("arbusto_deserto", -20, 38, 0),
+    ("obelisco_lava", 38, 30, 0), ("pedra_vulcanica", 23, 40, 0),
+    ("cristal_lava", 45, 17, 0), ("arbusto_lava", 20, 38, 0),
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
@@ -50,7 +51,7 @@ PROPS = [
 def pecas():
     fora = []
     for nome, x, z, rot in BASE["pecas"]:
-        fora.append([nome, r(x * E), r(z * E), rot])
+        fora.append([nome, snap(x * E), snap(z * E), rot])
     livres=[p2(v) for v in BASE["spawns_ffa"]+BASE["loot"]]
     for nome, x, z, rot in cobertura(terreno(), CEL, fora + [list(p) for p in PROPS], livres):
         fora.append([nome, float(x), float(z), rot])
