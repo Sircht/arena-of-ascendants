@@ -198,6 +198,7 @@ static func shift(g, m, a: float) -> void:
 	var S: Dictionary = g.sk(m, "s")
 	m.chg["ressonancia"] = 1
 	m.dash = S.get("duracao", 0.24)
+	m.dash_preciso = false
 	m.steer = true
 	var sp: float = S.get("velocidade", 720.0)
 	m.dvx = cos(a) * sp

@@ -120,6 +120,7 @@ static func shift(g, m, a: float) -> void:
 		g.add_area({"o": m, "src": "s", "k": "c", "x": ponto.x, "y": ponto.y,
 			"r": ponto.z, "delay": 0.0, "dur": S.get("duracao_rastro", 1.6), "tick": S.get("intervalo_rastro", 0.4), "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
 	m.dash = dur
+	m.dash_preciso = false
 	m.steer = true
 	m.inv = 0.2
 	m.dvx = cos(a) * sp

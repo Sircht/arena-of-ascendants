@@ -39,8 +39,8 @@ static func rodar(sim) -> Array:
 	if absf(inicio_zona - origem.x) > 0.001 or absf(fim_zona - destino_curto.x) > 0.001:
 		falhas.append("zona de slow do Nocthar nao acompanha o dash curto")
 	var main_gd := FileAccess.get_file_as_string("res://main.gd")
-	if not main_gd.contains('const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken", "mag", "ves"]'):
-		falhas.append("Boreas ou Vesper fora do dash preciso")
+	if not main_gd.contains('const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]'):
+		falhas.append("heroi fora do dash preciso todos")
 	if not main_gd.contains("tempo_dash := minf(dt, m.dash)"):
 		falhas.append("ultimo quadro do dash ainda pode passar do destino")
 	if not main_gd.contains("m.steer = false   # WASD"):
@@ -54,4 +54,6 @@ static func rodar(sim) -> Array:
 	var ves_gd := FileAccess.get_file_as_string("res://herois/skills_ves.gd")
 	if not ves_gd.contains("if t != null and g.hyp(t.x - m.ax") or not ves_gd.contains("m.dash_destino_x"):
 		falhas.append("Vesper sem excecao do marcado ou sem pouso medido sem marcado")
+	if not main_gd.contains("dash para exatamente"):
+		falhas.append("dash ainda herda velocidade e desliza")
 	return falhas

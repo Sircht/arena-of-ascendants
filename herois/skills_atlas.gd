@@ -214,6 +214,7 @@ static func shift(g, m, a: float) -> void:
 	if bool(S.get("controle_mouse", true)):
 		a = m.mira_f
 	m.dash = S.get("duracao", 3.2)
+	m.dash_preciso = false
 	m.steer = false   # o giro e nosso, lento de proposito (passo/_corrida)
 	m.atlas_corrida_t = 0.0
 	m.atlas_rebocado = null

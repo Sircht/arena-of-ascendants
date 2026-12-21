@@ -329,6 +329,7 @@ static func _iniciar_dash_corte(g, m, S: Dictionary, ang: float, alcance: float,
 	m.lmv = 0.0
 	g.set_sp(m, _seq(m, "q"), dur + 0.08)
 	m.dash = dur
+	m.dash_preciso = false
 	m.steer = false
 	m.dvx = cos(ang) * alcance / maxf(0.05, dur)
 	m.dvy = sin(ang) * alcance / maxf(0.05, dur)

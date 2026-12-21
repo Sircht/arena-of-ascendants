@@ -4187,7 +4187,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "dk", "brom", "daiken", "mag", "ves"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4199,7 +4199,7 @@ static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float
 
 
 func _dash_preciso(m: Fighter) -> bool:
-	return gv("dash_preciso", 1.0) > 0.5 and not P.is_empty() and m == P[0] and m.cls in DASH_PRECISO_HEROIS
+	return gv("dash_preciso", 1.0) > 0.5 and not P.is_empty() and m == P[0] and not m.bot and m.atlas_corrida_t < 0.0 and m.cls in DASH_PRECISO_HEROIS
 
 
 func alcance_dash_preciso(m: Fighter) -> float:
@@ -4231,6 +4231,9 @@ func do_shift(m: Fighter) -> void:
 	var a := m.f
 	var preciso := _dash_preciso(m)
 	m.dash_preciso = preciso
+	if preciso and not m.bot:
+		m.sx = 0.0
+		m.sy = 0.0
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
 		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
@@ -4471,11 +4474,20 @@ func upd(m: Fighter, dt: float) -> void:
 			fx.add_shake(MOVIMENTO.valor(str(m.cls), "dash_impacto") * 6.0)
 		var dl := hyp(m.dvx, m.dvy)
 		if dl > 0.0:
-			# sai do dash já andando na direção dele, sem parada seca
-			m.sx = m.dvx / dl
-			m.sy = m.dvy / dl
+			# dash para exatamente no destino do mouse, sem herdar velocidade
+			if m.dash_preciso and not m.bot and m.dash <= tempo_dash and hyp(m.dash_destino_x - m.x, m.dash_destino_y - m.y) < 48.0:
+				m.x = m.dash_destino_x
+				m.y = m.dash_destino_y
+			if m.dash_preciso and not m.bot and m.dash <= tempo_dash:
+				m.sx = 0.0
+				m.sy = 0.0
+				m.dvx = 0.0
+				m.dvy = 0.0
+			else:
+				m.sx = m.dvx / dl
+				m.sy = m.dvy / dl
 		# dashes (não os blinks) curvam para onde o WASD aponta
-		if m.steer and absf(m.mx) + absf(m.my) > 0.1:
+		if m.steer and not m.dash_preciso and absf(m.mx) + absf(m.my) > 0.1:
 			var dsp := hyp(m.dvx, m.dvy)
 			var cur := atan2(m.dvy, m.dvx)
 			var turn := gv("dash_controle", 12.0) * dt

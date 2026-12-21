@@ -1,3 +1,7 @@
+## 0.1.63-alpha
+
+- Dash preciso ao mouse para exatamente no destino, sem deslizar infinito, para todos os herois.
+
 ## 0.1.62-alpha
 
 - Skins exclusivas do Atlas: Alpha branco/ouro/azul (fase alpha ou codigo de resgate) e Beta preto/prata/vermelho (pacote beta), no inventario categoria Skins, splash na selecao e materiais remapeados no modelo 3D da partida/Dojo sem mexer na base aprovada. Concept sheet gerado no ChatGPT como referencia de cores/modelagem. Botao Discord do launcher com simbolo em forma oficial recolorido no estilo da barra, sem fundo.

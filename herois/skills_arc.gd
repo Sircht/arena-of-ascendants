@@ -163,6 +163,7 @@ static func shift(g, m, a: float) -> void:
 	var back: float = m.f + PI
 	var sp: float = S.get("velocidade", 520.0)
 	m.dash = S.get("duracao", 0.22)
+	m.dash_preciso = false
 	m.steer = true
 	m.inv = 0.16
 	m.dvx = cos(back) * sp
