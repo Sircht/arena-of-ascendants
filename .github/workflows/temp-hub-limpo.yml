@@ -9,25 +9,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: hub conceito2 corrigido print
+      - name: correio splash perfeita envelope
         run: |
           python3 - <<'PY'
           import pathlib
-          p=pathlib.Path('interface/ui_hub.gd'); s=p.read_text(); NL=chr(10)
-          trocas=[('Rect2(172 + i * 104, 8, 96, 36)','Rect2(150 + i * 98, 10, 92, 34)'),('Rect2(24, 536, 210, 44)','Rect2(24, 522, 210, 56)'),('Rect2(246, 536, 300, 44)','Rect2(246, 522, 300, 56)'),('Rect2(558, 536, 150, 44)','Rect2(558, 522, 150, 56)'),('Rect2(720, 536, 216, 44)','Rect2(720, 522, 216, 56)'),('Rect2(846, 166, 76, 34)','Rect2(846, 166, 76, 0)'),('Vector2(r.position.x + 14, r.position.y + 46)','Vector2(r.position.x + 14, r.position.y + 38)'),('Rect2(r.position.x + 14, r.position.y + 56, 120, 7)','Rect2(r.position.x + 14, r.position.y + 44, 120, 6)'),('Vector2(r.position.x + 16, r.position.y + 48)','Vector2(r.position.x + 16, r.position.y + 38)'),('Rect2(r.position.x + 16, r.position.y + 58, r.size.x - 32, 8)','Rect2(r.position.x + 16, r.position.y + 44, r.size.x - 32, 6)'),('var lv: Array = Colecao.level_of(int(g.prof.get("xp", 0)))','var pxp: int = int(g.prof.get("passe_xp", 0)); var lv: Array = [1 + pxp / 100, pxp % 100, 100] # passe separado conta'),('Vector2(480, 94)','Vector2(480, 118)'),('Vector2(480, 114)','Vector2(480, 138)')]
-          for a,b in trocas: s=s.replace(a,b)
-          linhas=[l for l in s.split(NL) if 'draw_arena_pick(g)' not in l and '"ADM  ·  F1"' not in l]
-          p.write_text(NL.join(linhas))
           p=pathlib.Path('interface/ui_correio.gd'); s=p.read_text()
-          s=s.replace('Rect2(772,58,40,28)','Rect2(776,60,28,22)')
-          linhas=[l for l in s.split(NL) if 'g.draw_rect(br,Color(0.08' not in l and 'g.draw_rect(br,OURO' not in l]
-          p.write_text(NL.join(linhas))
-          print('HUB_CORRIGIDO_OK')
+          s=s.replace('splash_alpha.jpg','splash-atlas-alpha-dinamica-perfeita.webp').replace('splash_beta.jpg','splash-atlas-beta-dinamica-perfeita.webp')
+          s=s.replace('Rect2(br.position+Vector2(8,7),Vector2(24,15))','Rect2(br.position+Vector2(2,4),Vector2(24,15))')
+          s=s.replace('br.position+Vector2(34,5)','br.position+Vector2(26,2)').replace('br.position+Vector2(31,9)','br.position+Vector2(23,6)')
+          p.write_text(s)
+          print('SPLASH_PERFEITA_OK')
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git pull --rebase origin main || true
-          git add interface/ui_hub.gd interface/ui_correio.gd
+          git add interface/ui_correio.gd
           git diff --cached --stat
-          git commit -m 'hub conceito2 corrigido sem mapa passe separado rodape envelope' || echo SEM_MUDANCA
+          git commit -m 'correio splash perfeita Alpha Beta envelope pequeno' || echo SEM_MUDANCA
           git push
