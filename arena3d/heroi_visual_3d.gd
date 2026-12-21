@@ -520,9 +520,29 @@ func _aplicar_arma_visual() -> void:
 	var arma: Dictionary = cfg.get("arma_visual", {})
 	if arma.is_empty():
 		return
+	var fator := float(arma.get("escala", 1.10))
+	var p: Array = arma.get("offset_posicao_m", [0.0, 0.0, 0.0])
+	var r: Array = arma.get("offset_rotacao_graus", [0.0, 0.0, 0.0])
+	# Armas rigadas devem escalar no osso/socket, não no MeshInstance pai:
+	# assim o grip acompanha idle/run/ataque/retorno pelo mesmo rig.
+	if esqueleto != null:
+		for nome_osso in arma.get("ossos", []):
+			var indice := esqueleto.find_bone(str(nome_osso))
+			if indice < 0:
+				continue
+			esqueleto.set_bone_pose_scale(indice, esqueleto.get_bone_pose_scale(indice) * fator)
+			if p.size() >= 3:
+				var pos := esqueleto.get_bone_pose_position(indice)
+				esqueleto.set_bone_pose_position(indice, pos + Vector3(float(p[0]), float(p[1]), float(p[2])))
+			if r.size() >= 3:
+				var rot := esqueleto.get_bone_pose_rotation(indice)
+				rot = rot * Quaternion.from_euler(Vector3(deg_to_rad(float(r[0])), deg_to_rad(float(r[1])), deg_to_rad(float(r[2]))))
+				esqueleto.set_bone_pose_rotation(indice, rot)
+			print("HeroiVisual3D: osso de arma %s aplicado a %s (x%.2f), offset=%s" % [nome_osso, cls, fator, str(p)])
+			return
+	# Fallback para arma exportada como malha independente.
 	var nomes: Array = arma.get("nomes_malha", [])
 	var termos: Array = arma.get("termos", ["espada", "sword", "weapon", "arma"])
-	var alvo: MeshInstance3D
 	for mi in malhas:
 		var nome := str((mi as Node).name).to_lower()
 		var exato := nomes.has(str((mi as Node).name))
@@ -532,20 +552,15 @@ func _aplicar_arma_visual() -> void:
 				parcial = true
 				break
 		if exato or parcial:
-			alvo = mi as MeshInstance3D
-			break
-	if alvo == null:
-		push_warning("HeroiVisual3D: arma_visual de %s não encontrou malha por nome; escala 110%% não aplicada. Configure nomes_malha após inspecionar o GLB." % cls)
-		return
-	var fator := float(arma.get("escala", 1.10))
-	alvo.scale *= fator
-	var p: Array = arma.get("offset_posicao_m", [0.0, 0.0, 0.0])
-	var r: Array = arma.get("offset_rotacao_graus", [0.0, 0.0, 0.0])
-	if p.size() >= 3:
-		alvo.position += Vector3(float(p[0]), float(p[1]), float(p[2]))
-	if r.size() >= 3:
-		alvo.rotation_degrees += Vector3(float(r[0]), float(r[1]), float(r[2]))
-	print("HeroiVisual3D: arma %s aplicada a %s (x%.2f), offset=%s" % [alvo.name, cls, fator, str(alvo.position)])
+			var alvo := mi as MeshInstance3D
+			alvo.scale *= fator
+			if p.size() >= 3:
+				alvo.position += Vector3(float(p[0]), float(p[1]), float(p[2]))
+			if r.size() >= 3:
+				alvo.rotation_degrees += Vector3(float(r[0]), float(r[1]), float(r[2]))
+			print("HeroiVisual3D: malha de arma %s aplicada a %s (x%.2f)" % [alvo.name, cls, fator])
+			return
+	push_warning("HeroiVisual3D: arma_visual de %s não encontrou osso ou malha; escala 110%% não aplicada. Confira o GLB e nomes configurados." % cls)
 
 
 func _transform_ate(n: Node3D, topo: Node3D) -> Transform3D:
