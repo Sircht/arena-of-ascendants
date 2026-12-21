@@ -723,6 +723,29 @@ func _trilha_rotacao(clipe_nome: String, an: Animation, nome_osso: String) -> in
 
 # ------------------------------------------------------------------ a cada quadro
 ## sim = main.gd (só leitura), m = Fighter, dt = tempo do quadro.
+# O risco usa o eixo local do personagem (+Z para frente).
+func _risco_investida(ativo: bool) -> void:
+	var risco := get_node_or_null("FX_Investida") as MeshInstance3D
+	if ativo and risco == null:
+		risco = MeshInstance3D.new()
+		risco.name = "FX_Investida"
+		var faixa := CylinderMesh.new()
+		faixa.top_radius = 0.055
+		faixa.bottom_radius = 0.0
+		faixa.height = 2.35
+		risco.mesh = faixa
+		risco.rotation.x = PI / 2.0
+		risco.position = Vector3(0, 0.55, -1.3)
+		var branco := StandardMaterial3D.new()
+		branco.resource_name = "FX_RiscoBranco"
+		branco.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		risco.material_override = branco
+		risco.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(risco)
+	if risco != null:
+		risco.visible = ativo and bool(cfg.get("fx_investida", true))
+
+
 func sincronizar(m, sim, dt: float) -> void:
 	if ap == null:
 		return
@@ -739,6 +762,9 @@ func sincronizar(m, sim, dt: float) -> void:
 			absf(alvo_placa - _altura_placa_atual) * clampf(dt / transicao, 0.0, 1.0)
 			+ 0.001 * clampf(dt / transicao, 0.0, 1.0))
 	var golpe: bool = m.seq_left > 0.0 and not m.seq.is_empty()
+	var quebra_terra := cls == "war" and golpe and str(m.seq[0]) == "ult1"
+	if cls == "war":
+		_risco_investida(m.dash > 0.0 and not quebra_terra and m.hp > 0.0)
 	var correndo: bool = Vector2(m.vx, m.vy).length() > 25.0
 	# Brom Colosso e aura da ult, lendo o estado que a simulacao ja manda
 	if cls == "brom":
@@ -784,7 +810,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
 	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
-	elif m.dash > 0.0 and not (golpe and not _pernas.is_empty()):
+	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
 		var dur := 0.22
 		if sim != null:
 			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))
