@@ -8189,5 +8189,4 @@ func _correio_resgatar(id_msg:String) -> void:
 	var recomp=r.get("dados")
 	if recomp is Dictionary and not recomp.is_empty():
 		load("res://nucleo/correio.gd").aplicar_recompensas(prof,id_msg,recomp)
-		if has_method("salvar_perfil"): salvar_perfil()
 	_correio_carregar()
