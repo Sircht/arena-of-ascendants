@@ -1,0 +1,31 @@
+name: temp-gate-passos
+on:
+  push:
+    branches: [feat/passos-superficies]
+    paths: [.github/workflows/temp-gate-passos.yml]
+permissions:
+  contents: write
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/passos-superficies
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.0
+          use-dotnet: false
+      - name: Suite e teste de passos
+        run: |
+          timeout 300 godot --headless --import || true
+          timeout 600 godot --headless --path . --script res://ferramentas/testar.gd
+          timeout 180 godot --headless --path . --script res://ferramentas/testes/teste_passos.gd
+      - name: Remover temp
+        run: |
+          rm -f .github/workflows/temp-gate-passos.yml
+          git config user.name claude
+          git config user.email claude@users.noreply.github.com
+          git add .github/workflows/temp-gate-passos.yml
+          git commit -m "Remover gate temporario dos passos"
+          git push origin feat/passos-superficies
