@@ -1,6 +1,6 @@
 ## 0.1.67-alpha
 
-- Atlas Alpha/Beta: modelo nao recarrega todo frame com skin equipada, animacao idle andar golpes volta a tocar.
+- Atlas Alpha/Beta: modelo nao recarrega todo frame com skin equipada, animacao idle andar golpes volta a tocar. Telemetria Supabase conferida: insercao ok, leitura publica negada por RLS.
 
 ## 0.1.66-alpha
 - Dash timer decrementa, para exatamente, sem deslizar, WASD imediato. Mix audiovisual em dados.
