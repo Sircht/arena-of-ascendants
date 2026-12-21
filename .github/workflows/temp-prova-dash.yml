@@ -1,5 +1,5 @@
 name: temp-prova-dash
-# rerun2
+# rerun3 progresso timeout curto
 on:
   push:
     paths: ['.github/workflows/temp-prova-dash.yml']
@@ -15,7 +15,7 @@ jobs:
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1 libegl1 python3-pil > /dev/null
           curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q -o /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
-      - name: driver prova dash curto parede pos input
+      - name: driver prova dash curto parede
         run: |
           cat > ferramentas/prova_dash.gd <<'GD'
           extends SceneTree
@@ -31,22 +31,30 @@ jobs:
                       return filho
               return cena
           func _init() -> void:
+              print('ETAPA boot')
               root.size = Vector2i(960, 540)
               var cena: Node = load('res://main.tscn').instantiate()
               root.add_child(cena)
               await create_timer(4.0).timeout
+              print('ETAPA selecao treino')
               cena.set('my_cls', 'aion')
               load('res://interface/ui_hub.gd').go_select(cena, 'treino')
               await create_timer(2.0).timeout
               cena.set('my_cls', 'aion')
+              print('ETAPA begin')
               cena.call('begin')
               cena.hide()
               var sim: Node = _sim_atual(cena)
-              for i in range(40):
+              for i in range(30):
                   await create_timer(0.5).timeout
                   sim = _sim_atual(cena)
+                  print('ETAPA sim ', sim.name, ' P=', sim.get('P'))
                   if sim.get('P') != null and sim.P.size() >= 1:
                       break
+              if sim.get('P') == null or sim.P.size() < 1:
+                  print('ETAPA sem lutador')
+                  quit(2)
+                  return
               sim.set('state', 'play')
               sim.set('card_open', false)
               await create_timer(2.0).timeout
@@ -91,9 +99,10 @@ jobs:
               print('DASH_PAREDE deriva_sem_input_px=', Vector2(m.x - px0, m.y - py0).length())
               quit(0)
           GD
-          timeout 180 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --headless --path . --import > /tmp/import.log 2>&1 || true
-          timeout 240 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_dash.gd > /tmp/prova-dash.log 2>&1; echo PROVA=$?
-          grep -E 'DASH_|SCRIPT ERROR' /tmp/prova-dash.log || tail -50 /tmp/prova-dash.log
+          timeout 150 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --headless --path . --import > /tmp/import.log 2>&1 || true
+          timeout 150 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_dash.gd > /tmp/prova-dash.log 2>&1 || echo PROVA_FALHOU=$?
+          grep -E 'ETAPA|DASH_|SCRIPT ERROR' /tmp/prova-dash.log || true
+          tail -30 /tmp/prova-dash.log
           python3 - <<'PY'
           from PIL import Image
           import glob
@@ -108,11 +117,12 @@ jobs:
           git add ferramentas/prova_dash.gd
           git commit -m 'ferramenta prova dash curto parede' || echo SEM_MUDANCA
           git push || true
-      - uses: actions/upload-artifact@v4
-        with:
-          name: prova-dash
-          path: |
-            /tmp/prova-dash.gif
-            /tmp/dash-*.png
-            /tmp/prova-dash.log
-          if-no-files-found: warn
+                  - uses: actions/upload-artifact@v4
+                    if: always()
+                    with:
+                      name: prova-dash
+                      path: |
+                  /tmp/prova-dash.gif
+                  /tmp/dash-*.png
+                  /tmp/prova-dash.log
+                if-no-files-found: warn
