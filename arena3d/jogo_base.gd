@@ -1553,6 +1553,7 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	vmat.emission_energy_multiplier = 0.7
 	veio.material_override = vmat
 	no.add_child(veio)
+	no.set_meta("skin", skin)
 	add_child(no)
 	return no
 

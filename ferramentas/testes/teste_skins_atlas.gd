@@ -24,4 +24,11 @@ static func rodar(_sim) -> Array:
 		var esperado := "alpha" if alvo.ends_with("alpha") else "beta"
 		if skins.equipada(p) != esperado: erros.append(alvo + " nao equipou")
 	if colecao.itens(p, "skins", "Teste", {}, "").size() != 2: erros.append("categoria skins deveria ter 2 itens")
+	# Regressao 21/12/2026: meta da skin tem que nascer no pilar, senao o pool
+	# recria o pilar todo frame e a indentacao errada derruba o preload do teste.
+	var fonte := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
+	var inicio := fonte.find("func _criar_pilar_atlas")
+	var trecho := fonte.substr(inicio, 6000) if inicio >= 0 else ""
+	if not trecho.contains("no.set_meta(\"skin\", skin)"):
+		erros.append("pilar Atlas sem meta de skin na funcao criadora")
 	return erros
