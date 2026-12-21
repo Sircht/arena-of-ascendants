@@ -38,7 +38,7 @@ func _init() -> void:
     sim.card_open = false
     await create_timer(1.0).timeout
     var m = sim.P[0]
-    print('DASH_CENTER=', sim.CENTER, ' HALF3D=', sim.HALF3D, ' obstaculos=', sim.obstacles.size())
+    print('DASH_DIAG cls=', m.cls, ' bot=', m.bot, ' P=', sim.P.size(), ' gv=', sim.gv('dash_preciso', 1.0), ' corrida=', m.atlas_corrida_t, ' preciso=', sim._dash_preciso(m)); m.bot = false; m.atlas_corrida_t = -1.0; print('DASH_CENTER=', sim.CENTER, ' HALF3D=', sim.HALF3D, ' obstaculos=', sim.obstacles.size())
     m.x = sim.CENTER.x
     m.y = sim.CENTER.y
     m.sx = 0.0
