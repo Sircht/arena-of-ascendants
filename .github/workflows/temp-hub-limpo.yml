@@ -9,24 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: hub conceito2 passe separado sem mapa
+      - name: hub conceito2 corrigido print
         run: |
           python3 - <<'PY'
-          import pathlib,json,re
-          pathlib.Path('data/passe.json').write_text(json.dumps({'_LEIA':'Passe separado da conta: nivel e XP proprios em prof.passe_xp, nunca reutilizar XP da conta','xp_por_nivel':100,'campo_perfil':'passe_xp'},indent=2))
-          p=pathlib.Path('interface/ui_hub.gd'); s=p.read_text()
-          trocas=[('Rect2(24, 140, 190, 64)','Rect2(24, 536, 210, 44) # conceito2 rodape missoes'),('Rect2(24, 216, 190, 56)','Rect2(246, 536, 300, 44) # conceito2 rodape passe'),('Rect2(24, 284, 190, 44)','Rect2(558, 536, 150, 44) # conceito2 rodape dojo'),('Rect2(724, 490, 212, 40)','Rect2(720, 536, 216, 44) # conceito2 rodape amigos'),('Rect2(700, 146, 220, 34)','Rect2(700, 146, 220, 0) # sem seletor mapa so um mapa')]
+          import pathlib
+          p=pathlib.Path('interface/ui_hub.gd'); s=p.read_text(); NL=chr(10)
+          trocas=[('Rect2(172 + i * 104, 8, 96, 36)','Rect2(150 + i * 98, 10, 92, 34)'),('Rect2(24, 536, 210, 44)','Rect2(24, 522, 210, 56)'),('Rect2(246, 536, 300, 44)','Rect2(246, 522, 300, 56)'),('Rect2(558, 536, 150, 44)','Rect2(558, 522, 150, 56)'),('Rect2(720, 536, 216, 44)','Rect2(720, 522, 216, 56)'),('Rect2(846, 166, 76, 34)','Rect2(846, 166, 76, 0)'),('Vector2(r.position.x + 14, r.position.y + 46)','Vector2(r.position.x + 14, r.position.y + 38)'),('Rect2(r.position.x + 14, r.position.y + 56, 120, 7)','Rect2(r.position.x + 14, r.position.y + 44, 120, 6)'),('Vector2(r.position.x + 16, r.position.y + 48)','Vector2(r.position.x + 16, r.position.y + 38)'),('Rect2(r.position.x + 16, r.position.y + 58, r.size.x - 32, 8)','Rect2(r.position.x + 16, r.position.y + 44, r.size.x - 32, 6)'),('var lv: Array = Colecao.level_of(int(g.prof.get("xp", 0)))','var pxp: int = int(g.prof.get("passe_xp", 0)); var lv: Array = [1 + pxp / 100, pxp % 100, 100] # passe separado conta'),('Vector2(480, 94)','Vector2(480, 118)'),('Vector2(480, 114)','Vector2(480, 138)')]
           for a,b in trocas: s=s.replace(a,b)
-          s=s.replace('var lv: int = Colecao.level_of(int(g.prof.get("xp", 0)))','var lv: int = 1 + int(g.prof.get("passe_xp", 0)) / 100 # passe nivel separado conta')
-          
-
-          p.write_text(s)
-          print('CONCEITO2_SEM_MAPA_OK')
+          linhas=[l for l in s.split(NL) if 'draw_arena_pick(g)' not in l and '"ADM  ·  F1"' not in l]
+          p.write_text(NL.join(linhas))
+          p=pathlib.Path('interface/ui_correio.gd'); s=p.read_text()
+          s=s.replace('Rect2(772,58,40,28)','Rect2(776,60,28,22)')
+          linhas=[l for l in s.split(NL) if 'g.draw_rect(br,Color(0.08' not in l and 'g.draw_rect(br,OURO' not in l]
+          p.write_text(NL.join(linhas))
+          print('HUB_CORRIGIDO_OK')
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git pull --rebase origin main || true
-          git add data/passe.json interface/ui_hub.gd
+          git add interface/ui_hub.gd interface/ui_correio.gd
           git diff --cached --stat
-          git commit -m 'hub conceito2 rodape passe separado sem seletor mapa' || echo SEM_MUDANCA
+          git commit -m 'hub conceito2 corrigido sem mapa passe separado rodape envelope' || echo SEM_MUDANCA
           git push
