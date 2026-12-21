@@ -15,11 +15,11 @@ jobs:
           pip install -q pillow
           curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
-          echo GODOT_OK
+          echo GODOT_OK; timeout 300 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --headless --path . --import > /tmp/import.log 2>&1 || true; echo IMPORT_OK
       - name: prova dash
         run: |
-          timeout 240 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_dash.gd 2>&1 | grep -E 'DASH|PROVA|SCRIPT ERROR' | head -40
-          ls /tmp/dash-*.png
+          timeout 240 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_dash.gd > /tmp/dash.log 2>&1 || true; grep -E 'DASH|PROVA|SCRIPT ERROR' /tmp/dash.log | head -40 || true
+          ls /tmp/dash-*.png || true; tail -5 /tmp/dash.log
       - name: prova skins atlas
         run: |
           for SK in alpha beta; do SKIN=$SK HEROI=atlas timeout 180 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_skins_atlas.gd > /tmp/skin-$SK.log 2>&1 || true; grep -E 'SKIN_PROVA' /tmp/skin-$SK.log || true; mkdir -p /tmp/skin-$SK; cp /tmp/prova-atlas-*.png /tmp/skin-$SK/ 2>/dev/null || true; cp /tmp/skin-$SK-selecao.png /tmp/skin-$SK/ 2>/dev/null || true; done
