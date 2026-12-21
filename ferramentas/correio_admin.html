@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Correio — Arena of Ascendants</title>
 <style>body{font-family:system-ui;background:#10131c;color:#eee;max-width:760px;margin:24px auto;padding:0 16px}label{display:block;margin:12px 0 4px}input,textarea,select{width:100%;padding:9px;border-radius:8px;border:1px solid #445;background:#1a1f2e;color:#eee}button{background:#c9a227;color:#111;border:0;padding:11px 18px;border-radius:9px;font-weight:700;cursor:pointer;margin-top:14px}.card{background:#171c2a;border:1px solid #c9a22755;border-radius:12px;padding:16px;margin-top:16px}small{color:#aab}</style>
-<h1>✉️ Correio do jogo</h1>
+<h1>✉️ Correio do jogo</h1><p>Prêmios prontos: <button type="button" onclick="presetSkin('alpha')">Atlas Alpha pelo correio</button> <button type="button" onclick="presetSkin('beta')">Atlas Beta pelo correio</button></p>
 <p><small>Tutorial: 1) rode <b>supabase/correio.sql</b> uma vez no SQL Editor do Supabase. 2) Cole a URL do projeto e a chave <b>service_role</b> (só fica na memória desta aba, nunca é salva nem enviada a outro lugar). 3) Escolha um jogador pelo UUID ou Todos, título, texto, anexo e validade. 4) Confira a prévia e Enviar. O jogador resgata uma única vez dentro do jogo.</small></p>
 <label>URL Supabase</label><input id="url" placeholder="https://xxxx.supabase.co">
 <label>Chave service_role (memória apenas)</label><input id="chave" type="password" autocomplete="off">
@@ -11,11 +11,11 @@
 <label>Anexo</label><select id="tipo"><option value="moedas">Moedas</option><option value="itens">Item (id)</option><option value="skins">Skin (id)</option><option value="titulos">Título (id)</option><option value="nenhum">Sem anexo</option></select>
 <label>Quantidade ou id do anexo</label><input id="anexo" value="100">
 <label>Validade (dias)</label><input id="dias" type="number" value="30" min="1" max="365">
-<div class="card"><b>Prévia</b><h3 id="pTitulo"></h3><p id="pCorpo"></p><p id="pAnexo"></p></div>
+<div class="card"><b>Prévia</b><br><img id="pSplash" alt="Splash Atlas" style="max-width:260px;border-radius:10px;display:none"><h3 id="pTitulo"></h3><p id="pCorpo"></p><p id="pAnexo"></p></div>
 <button id="enviar">Enviar correio</button> <span id="status"></span>
 <div class="card"><b>Histórico (neste navegador, sem chave)</b><ul id="hist"></ul></div>
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);function presetSkin(s){$('titulo').value='Atlas '+(s==='alpha'?'Alpha':'Beta')+' chegou pelo correio';$('corpo').value='Sua skin exclusiva do Atlas chegou. Resgate uma unica vez e equipe no inventario.';$('tipo').value='skins';$('anexo').value='skin_atlas_'+s;const img=$('pSplash');img.src='../assets/atlas/splash_'+s+'.jpg';img.style.display='block';previa()}
 function recompensas(){const t=$('tipo').value,v=$('anexo').value.trim();if(t==='nenhum')return{};if(t==='moedas')return{moedas:parseInt(v)||0};const r={};r[t]=[v];return r}
 function previa(){$('pTitulo').textContent=$('titulo').value;$('pCorpo').textContent=$('corpo').value;$('pAnexo').textContent='Anexo: '+JSON.stringify(recompensas())+' · validade '+$('dias').value+' dias'}
 document.querySelectorAll('input,textarea,select').forEach(e=>e.addEventListener('input',previa));previa();
