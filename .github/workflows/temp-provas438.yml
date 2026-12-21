@@ -1,4 +1,4 @@
-name: temp-provas438
+name: temp-provas438b
 on:
   push:
     paths: ['.github/workflows/temp-provas438.yml']
