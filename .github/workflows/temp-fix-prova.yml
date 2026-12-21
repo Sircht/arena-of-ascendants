@@ -1,0 +1,30 @@
+name: temp-fix-prova
+on:
+  push:
+    paths: ['.github/workflows/temp-fix-prova.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: normalizar upload prova yaml espacos
+        run: |
+          python3 - <<'PY'
+          NL=chr(10)
+          p='.github/workflows/temp-prova-dash.yml'
+          L=open(p).read().split(NL)
+          for n,l in enumerate(L[-12:]):
+              print(len(L)-12+n+1, repr(l))
+          i=[n for n,l in enumerate(L) if 'upload-artifact' in l][0]
+          L[i:]=['      - uses: actions/upload-artifact@v4','        if: always()','        with:','          name: prova-dash','          path: |','            /tmp/prova-dash.gif','            /tmp/dash-*.png','            /tmp/prova-dash.log','          if-no-files-found: warn','']
+          s=NL.join(L).replace('rerun8 war','rerun9 war')
+          open(p,'w').write(s)
+          print('YAML_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add .github/workflows/temp-prova-dash.yml
+          git commit -m 'temp prova dash rerun9 yaml upload' || echo SEM_MUDANCA
+          git push
