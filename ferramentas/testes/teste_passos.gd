@@ -1,4 +1,5 @@
 extends SceneTree
+const Passos = preload("res://mundo/passos.gd")
 func _init() -> void:
     var falhas := 0
     var centro := Vector2(1000, 1000)

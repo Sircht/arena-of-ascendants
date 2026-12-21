@@ -1,4 +1,5 @@
 extends Node3D
+const Passos = preload("res://mundo/passos.gd")
 # JOGO NO MAPA BASE 3D — a simulação de combate de main.gd roda por baixo (menu,
 # HUD, cartas, rede iguais) e esta cena desenha a cidade-templo de Pedraluz em 3D:
 # prédios com telhado, lutadores em sprite billboard, fog de linha de visão

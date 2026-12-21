@@ -1,4 +1,5 @@
 extends SceneTree
+const Passos = preload("res://mundo/passos.gd")
 # Prova de audio: 4 passos (0,5 s) por superficie, proprio centralizado;
 # depois outro heroi se aproximando (pan -0,6 -> 0,6, timbre abre antes do volume).
 func _init() -> void:

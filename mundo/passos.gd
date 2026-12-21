@@ -60,8 +60,8 @@ static func gerar(superficie: String, variante: int, corte_hz: float, pan: float
     rng.seed = int(hash(superficie)) + variante * 7919 + 17
     var corte := minf(float(p.get("corte_hz", 3500.0)), corte_hz)
     corte *= rng.randf_range(0.94, 1.06)
-    var a := clampf(TAU * corte / TAXA, 0.01, 1.0)
-    var a2 := clampf(TAU * 420.0 / TAXA, 0.01, 1.0)
+    var a := clampf(1.0 - exp(-TAU * corte / TAXA), 0.01, 1.0)
+    var a2 := clampf(1.0 - exp(-TAU * 300.0 / TAXA), 0.01, 1.0)
     var corpo := float(p.get("corpo", 0.2))
     var tom := float(p.get("tom_hz", 180.0)) * rng.randf_range(0.96, 1.04)
     var ganho := float(p.get("ganho", 0.8))
@@ -80,7 +80,7 @@ static func gerar(superficie: String, variante: int, corte_hz: float, pan: float
         var branco := rng.randf_range(-1.0, 1.0)
         lp += a * (branco - lp)
         lp2 += a2 * (lp - lp2)
-        var ruido := lp - lp2 * 0.85
+        var ruido := lp - lp2 * 0.6
         var env := minf(1.0, t / 0.003) * exp(-t / (dur / 3.2))
         var v := ruido * (1.0 - corpo) + sin(TAU * tom * t) * corpo * exp(-t / (dur / 2.2))
         for ini in inicios:

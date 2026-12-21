@@ -85,7 +85,7 @@
       "superficies": {
         "grama": {
           "dur_s": 0.17,
-          "corte_hz": 3400,
+          "corte_hz": 2600,
           "corpo": 0.12,
           "tom_hz": 170,
           "ganho": 0.75,
@@ -94,7 +94,7 @@
         },
         "gelo": {
           "dur_s": 0.14,
-          "corte_hz": 6800,
+          "corte_hz": 5000,
           "corpo": 0.04,
           "tom_hz": 900,
           "ganho": 0.65,
@@ -103,7 +103,7 @@
         },
         "areia": {
           "dur_s": 0.19,
-          "corte_hz": 2500,
+          "corte_hz": 1600,
           "corpo": 0.1,
           "tom_hz": 135,
           "ganho": 0.8,
@@ -112,7 +112,7 @@
         },
         "lava": {
           "dur_s": 0.15,
-          "corte_hz": 3900,
+          "corte_hz": 2000,
           "corpo": 0.38,
           "tom_hz": 105,
           "ganho": 0.85,
@@ -121,8 +121,8 @@
         },
         "pedra": {
           "dur_s": 0.12,
-          "corte_hz": 4300,
-          "corpo": 0.3,
+          "corte_hz": 2000,
+          "corpo": 0.35,
           "tom_hz": 210,
           "ganho": 0.8,
           "cliques": 1,
@@ -130,8 +130,8 @@
         },
         "madeira": {
           "dur_s": 0.11,
-          "corte_hz": 1350,
-          "corpo": 0.65,
+          "corte_hz": 700,
+          "corpo": 0.75,
           "tom_hz": 155,
           "ganho": 0.9,
           "cliques": 0,

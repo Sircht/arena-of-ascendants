@@ -10,9 +10,9 @@ Audio: `prova-passos.wav` (4 passos por superficie a 0,5 s + outro heroi se apro
 
 | superficie | centroide medido | pico | RMS |
 |---|---|---|---|
-| grama (jardim) | 5574 Hz | 0.098 | 0.0179 |
-| gelo | 5713 Hz | 0.098 | 0.0166 |
-| areia (deserto) | 4910 Hz | 0.098 | 0.0185 |
-| lava | 5345 Hz | 0.098 | 0.0151 |
-| pedra (centro) | 5480 Hz | 0.098 | 0.0140 |
-| madeira (dojo) | 2893 Hz | 0.098 | 0.0133 |
+| grama (jardim) | 4514 Hz | 0.098 | 0.0157 |
+| gelo | 5153 Hz | 0.098 | 0.0170 |
+| areia (deserto) | 3975 Hz | 0.098 | 0.0163 |
+| lava | 3865 Hz | 0.098 | 0.0171 |
+| pedra (centro) | 3778 Hz | 0.098 | 0.0114 |
+| madeira (dojo) | 1519 Hz | 0.098 | 0.0165 |
