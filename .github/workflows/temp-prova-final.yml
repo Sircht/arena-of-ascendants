@@ -1,4 +1,4 @@
-name: temp-prova-tudo
+name: temp-prova-tudo2
 on:
   push:
     paths: ['.github/workflows/temp-prova-final.yml']
