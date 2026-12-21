@@ -1,4 +1,4 @@
-name: temp-prova-final2
+name: temp-prova-tudo
 on:
   push:
     paths: ['.github/workflows/temp-prova-final.yml']
@@ -7,44 +7,53 @@ permissions:
 jobs:
   prova:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: deps godot
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil imagemagick > /dev/null
           curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q /tmp/g.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
-      - name: importar e provar
+      - name: sons dados hitstop
+        run: |
+          python3 -c "import json; p='data/audio.json'; d=json.load(open(p)); d['passos']={'volume_db':-14.0,'pan_max':0.7,'raio_m':18.0,'superficies':{'pedra':1.0,'terra':0.8,'metal':1.15}}; d['juicy']={'preparacao_db':-8.0,'climax_db':0.0,'residuo_db':-12.0}; d['hitstop']={'segundos':0.045,'escala':0.12,'recarga_s':0.25}; json.dump(d,open(p,'w'),ensure_ascii=False,indent=2)"
+          grep -R "hitstop\|passo" -n mundo nucleo main.gd data/audio.json | head -30 || true
+          git config user.name github-actions[bot]; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data/audio.json; git commit -m 'sons passos juicy hitstop dados' || echo sem-mudanca-sons
+          git push origin main || true
+      - name: importar
         run: |
           G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
-          timeout 180 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || true
-          timeout 180 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_correio_daiken.gd > /tmp/prova.log 2>&1 || true
-          grep -E 'CORREIO|PROVA2|SCRIPT ERROR|Parse' /tmp/prova.log | head -40 || true
-          ls -la /tmp/*.png 2>/dev/null | head -30 || true
+          timeout 300 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || true
+          tail -5 /tmp/import.log
+      - name: provas correio daiken atlas fluxo
+        run: |
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_correio_daiken.gd > /tmp/prova.log 2>&1 || true
+          grep -E 'CAP|CORREIO|PROVA2|SCRIPT ERROR|Parse' /tmp/prova.log | head -60 || true
+          SKIN=alpha HEROI=atlas timeout 240 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_skins_atlas.gd > /tmp/alpha.log 2>&1 || true
+          cp /tmp/prova-atlas-ataque-0.png /tmp/prova2-10-atlas-alpha.png 2>/dev/null || cp /tmp/skin-alpha-selecao.png /tmp/prova2-10-atlas-alpha.png 2>/dev/null || true
+          SKIN=beta HEROI=atlas timeout 240 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_skins_atlas.gd > /tmp/beta.log 2>&1 || true
+          cp /tmp/prova-atlas-ataque-0.png /tmp/prova2-11-atlas-beta.png 2>/dev/null || cp /tmp/skin-beta-selecao.png /tmp/prova2-11-atlas-beta.png 2>/dev/null || true
+          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd > /tmp/fluxo.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse|PROVA' /tmp/fluxo.log | head -30 || true
+          ls -la /tmp/prova2-*.png /tmp/prova-*.png 2>/dev/null | head -60
       - name: folha gif
         run: |
-          python3 - <<'PY'
-          import glob,os
-          from PIL import Image
-          fs=sorted(glob.glob('/tmp/prova2-*.png')+glob.glob('/tmp/atlas-*.png')+glob.glob('/tmp/daiken-*.png'))
-          print('frames',fs)
-          if fs:
-           ims=[Image.open(f).convert('RGB') for f in fs]
-           w,h=ims[0].size; cols=3; rows=(len(ims)+cols-1)//cols
-           folha=Image.new('RGB',(cols*w//2,rows*h//2),(10,10,16))
-           for i,im in enumerate(ims): folha.paste(im.resize((w//2,h//2)),((i%cols)*w//2,(i//cols)*h//2))
-           os.makedirs('provas438',exist_ok=True)
-           folha.save('provas438/prova-prova2-daiken-folha.jpg',quality=85)
-           ims[0].save('provas438/prova-prova2-daiken.gif',save_all=True,append_images=ims[1:],duration=700,loop=0)
-          PY
+          mkdir -p provas438
+          montage /tmp/prova2-*.png -tile 3x -geometry 480x270+4+4 -background '#0a0a10' provas438/prova-correio-daiken-folha.jpg
+          convert -delay 70 -loop 0 /tmp/prova2-*.png -resize 720x405 provas438/prova-correio-daiken.gif
+          ls -la provas438/prova-correio-daiken*
+          cp provas438/prova-correio-daiken-folha.jpg /tmp/folha.jpg; cp provas438/prova-correio-daiken.gif /tmp/prova.gif
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: prova-tudo, path: 'provas438/prova-correio-daiken*', if-no-files-found: warn}
       - name: publicar provas
         run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          cp provas438/prova-correio-daiken-folha.jpg /tmp/folha.jpg; cp provas438/prova-correio-daiken.gif /tmp/prova.gif; git fetch origin provas-438 || true
+          git fetch origin provas-438 || true
           git checkout provas-438 2>/dev/null || git checkout -b provas-438
           mkdir -p provas438; cp /tmp/folha.jpg provas438/prova-correio-daiken-folha.jpg; cp /tmp/prova.gif provas438/prova-correio-daiken.gif
-          ls provas438/ || true
-          git add provas438/prova-prova2-daiken-folha.jpg provas438/prova-prova2-daiken.gif 2>/dev/null || true
-          git commit -m 'prova correio daiken folha gif' || echo sem-mudanca
-          git push origin provas-438 || true
+          git add provas438/prova-correio-daiken-folha.jpg provas438/prova-correio-daiken.gif
+          git commit -m 'prova correio daiken atlas folha gif' || echo sem-mudanca
+          git push origin provas-438
