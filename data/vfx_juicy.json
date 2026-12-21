@@ -1,0 +1,13 @@
+{
+  "boreas": {
+    "basico_leque_qtd": 10,
+    "basico_nevoa_raio": 46,
+    "q_preparacao_raio": 58,
+    "q_residuo_raio": 84
+  },
+  "nocthar": {
+    "eclipse_raio": 40,
+    "corrente_elos": 16,
+    "corrente_balanco_px": 10
+  }
+}

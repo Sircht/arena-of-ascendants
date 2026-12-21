@@ -1,0 +1,48 @@
+name: temp-boreas-nocthar
+on:
+  push:
+    paths: ['.github/workflows/temp-boreas-nocthar.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: boreas juicy nocthar corrente 2d
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          T=chr(9); NL=chr(10)
+          pathlib.Path('data/vfx_juicy.json').write_text(json.dumps({'boreas':{'basico_leque_qtd':10,'basico_nevoa_raio':46,'q_preparacao_raio':58,'q_residuo_raio':84},'nocthar':{'eclipse_raio':40,'corrente_elos':16,'corrente_balanco_px':10}},indent=2))
+          p=pathlib.Path('herois/skills_mag.gd'); s=p.read_text()
+          a='g.fx.burst(m.x, m.y, COL, 4, 120.0, 0.2, 2, 0.0, m.f, 0.7)'
+          if 'boreas juicy leque' not in s: s=s.replace(a,a+NL+T+'g.fx.sparks(m.x, m.y - 20.0, ang, Color("BDEFFF"), 10, 420.0, 0.35) # boreas juicy leque gelo'+NL+T+'g.fx.ring(m.x, m.y, 46.0, Color(0.55, 0.85, 1.0, 0.35), 0.4, 3.0) # boreas nevoa baixa')
+          a='g.sfx.play("mag_q", -1.0)'
+          if 'boreas juicy preparacao' not in s: s=s.replace(a,a+NL+T+'g.fx.ring(m.x, m.y, 58.0, Color("7FD4FF"), 0.45, 4.0) # boreas juicy preparacao'+NL+T+'g.fx.sparks(m.x, m.y - 24.0, ang, Color.WHITE, 14, 520.0, 0.4)')
+          a='g.fx.anim("mag_glacial'
+          if 'boreas residuo gelo' not in s: s=s.replace(a,'g.fx.ring(cur.x, cur.y, 84.0, Color(0.65, 0.92, 1.0, 0.5), 0.9, 5.0) # boreas residuo gelo chao'+NL+T+T+a,1)
+          p.write_text(s)
+          p=pathlib.Path('herois/skills_dk.gd'); s=p.read_text()
+          a='g.fx.burst(m.x, m.y, COL, 4, 120.0, 0.2, 2, 0.0, m.f, 0.7)'
+          if 'nocthar eclipse leitura' not in s: s=s.replace(a,a+NL+T+'g.fx.ring(m.x, m.y - 18.0, 40.0, Color("C9A7FF"), 0.5, 5.0) # nocthar eclipse leitura longe'+NL+T+'g.fx.ring(m.x, m.y - 18.0, 22.0, Color(0.08, 0.05, 0.16, 0.9), 0.5, 8.0)')
+          p.write_text(s)
+          p=pathlib.Path('main.gd'); linhas=p.read_text().split(NL)
+          linhas=[l for l in linhas if 'if m.cls == "brom" or m.cls == "daiken": return' not in l]
+          s=NL.join(linhas)
+          if 'corrente nocthar 2d elos' not in s:
+           for i,l in enumerate(linhas):
+            if 'dmg(t, p.get("dmg"' in l:
+             ind=l[:len(l)-len(l.lstrip())]
+             bloco=[ind+'if p.get("pull", 0.0) > 0.0 and int(p.o) < P.size(): # corrente nocthar 2d elos sem voo',ind+T+'var dono_c = P[int(p.o)]',ind+T+'for elo in 16:',ind+T+T+'var fr = float(elo) / 15.0',ind+T+T+'var px = lerpf(dono_c.x, t.x, fr) + sin(fr * 12.0) * 10.0 * (1.0 - fr)',ind+T+T+'var py = lerpf(dono_c.y, t.y, fr) - 24.0 - sin(fr * PI) * 14.0',ind+T+T+'fx.parts.append({"x": px, "y": py, "vx": 0.0, "vy": -18.0, "t": 0.0, "life": 0.55, "col": Color("C9A7FF") if elo % 2 == 0 else Color("E8E2FF"), "size": 5.0, "grav": 0.0})',ind+T+'fx.ring(t.x, t.y, 36.0, Color("C9A7FF"), 0.4, 4.0)']
+             linhas[i+1:i+1]=bloco; break
+           s=NL.join(linhas)
+          p.write_text(s)
+          print('BOREAS_NOCTHAR_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add data/vfx_juicy.json herois/skills_mag.gd herois/skills_dk.gd main.gd
+          git diff --cached --stat
+          git commit -m 'boreas juicy nocthar corrente 2d dash risco branco todos' || echo SEM_MUDANCA
+          git push

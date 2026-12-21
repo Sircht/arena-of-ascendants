@@ -1,0 +1,30 @@
+name: temp-fix-parse-dash-correio
+on:
+  push:
+    paths: ['.github/workflows/temp-fix-parse-dash-correio.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: envelope correio bloco limpo
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          T=chr(9); NL=chr(10)
+          p=pathlib.Path('interface/ui_correio.gd'); linhas=p.read_text().split(NL)
+          ini=[i for i,l in enumerate(linhas) if l.strip()=='var'][0]
+          fim=[i for i,l in enumerate(linhas) if 'if not aberto: return' in l][0]
+          bloco=[T+'var er:=Rect2(br.position+Vector2(8,7),Vector2(24,15))',T+'g.draw_rect(er,Color(0.10,0.16,0.32))',T+'g.draw_rect(er,OURO,false,1.6)',T+'g.draw_line(er.position,er.position+Vector2(12,9),OURO,1.6)',T+'g.draw_line(er.position+Vector2(24,0),er.position+Vector2(12,9),OURO,1.6)',T+'if nao_lidos>0:',T+T+'g.draw_circle(br.position+Vector2(34,5),7,Color(0.85,0.20,0.16))',T+T+'g.draw_string(f,br.position+Vector2(31,9),str(mini(nao_lidos,9)),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)',T+'if br.has_point(g.get_global_mouse_position()):',T+T+'g.draw_string(f,br.position+Vector2(-18,-6),"Correio",HORIZONTAL_ALIGNMENT_LEFT,-1,13,OURO)']
+          linhas[ini:fim]=bloco
+          p.write_text(NL.join(linhas))
+          print('ENVELOPE_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add interface/ui_correio.gd
+          git diff --cached --stat
+          git commit -m 'fix envelope correio badge tooltip indentacao' || echo SEM_MUDANCA
+          git push
