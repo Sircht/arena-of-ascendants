@@ -535,3 +535,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.
+## 0.1.70-alpha- Correio UI hub bloco indentacao, Daiken Q1 Q2 Q3 poses dados, splash perfeitas.
