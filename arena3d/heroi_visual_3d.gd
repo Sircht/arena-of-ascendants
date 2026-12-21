@@ -125,6 +125,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		return true
 	_limpar()
 	cls = c
+	_skin_atual = skin_id
 	_skin_atual = skin_id; _skin_atual = skin_id
 	cfg = config().get(c, {})
 	_pernas = {}
