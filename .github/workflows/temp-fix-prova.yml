@@ -1,4 +1,5 @@
 name: temp-fix-prova
+# fix2 steps
 on:
   push:
     paths: ['.github/workflows/temp-fix-prova.yml']
@@ -9,22 +10,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: normalizar upload prova yaml espacos
+      - name: normalizar steps prova yaml
         run: |
           python3 - <<'PY'
           NL=chr(10)
           p='.github/workflows/temp-prova-dash.yml'
           L=open(p).read().split(NL)
-          for n,l in enumerate(L[-12:]):
-              print(len(L)-12+n+1, repr(l))
-          i=[n for n,l in enumerate(L) if 'upload-artifact' in l][0]
-          L[i:]=['      - uses: actions/upload-artifact@v4','        if: always()','        with:','          name: prova-dash','          path: |','            /tmp/prova-dash.gif','            /tmp/dash-*.png','            /tmp/prova-dash.log','          if-no-files-found: warn','']
-          s=NL.join(L).replace('rerun8 war','rerun9 war')
+          for n,l in enumerate(L):
+              s=l.strip()
+              if n<16 or 'upload-artifact' in s or s.startswith('if:') or s=='with:' or s.startswith('name: prova') or s.startswith('path:') or s.startswith('/tmp/') or s.startswith('if-no'):
+                  print(n+1, len(l)-len(l.lstrip(' ')), repr(l))
+              if s=='steps:':
+                  L[n]='    steps:'
+              elif s.startswith('- uses:') or s.startswith('- name:'):
+                  L[n]='      '+s
+              elif s=='run: |' or s=='if: always()' or s=='with:':
+                  L[n]='        '+s
+              elif s=='name: prova-dash' or s=='path: |' or s=='if-no-files-found: warn':
+                  L[n]='          '+s
+              elif s.startswith('/tmp/prova-dash') or s.startswith('/tmp/dash-'):
+                  L[n]='            '+s
+          s=NL.join(L).replace('rerun8 war','rerun10 war')
           open(p,'w').write(s)
-          print('YAML_OK')
+          print('YAML2_OK')
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git add .github/workflows/temp-prova-dash.yml
-          git commit -m 'temp prova dash rerun9 yaml upload' || echo SEM_MUDANCA
+          git commit -m 'temp prova dash rerun10 yaml steps' || echo SEM_MUDANCA
           git push
