@@ -46,7 +46,7 @@ func _init() -> void:
     m.lock = 0.0
     root.warp_mouse(Vector2(580, 270))
     await create_timer(0.3).timeout
-    sim.do_shift(m)
+    m.ax = sim.CENTER.x + 80.0; m.ay = sim.CENTER.y; sim.do_shift(m)
     print('DASH_CURTO destino=', m.dash_destino_x, ',', m.dash_destino_y, ' dash=', m.dash)
     for i in range(12):
         await create_timer(0.1).timeout
@@ -66,7 +66,7 @@ func _init() -> void:
         m.cd['s'] = 0.0
     root.warp_mouse(Vector2(950, 30))
     await create_timer(0.3).timeout
-    sim.do_shift(m)
+    m.ax = 950.0; m.ay = 30.0; sim.do_shift(m)
     print('DASH_PAREDE destino=', m.dash_destino_x, ',', m.dash_destino_y, ' dash=', m.dash)
     for i in range(16):
         await create_timer(0.1).timeout
