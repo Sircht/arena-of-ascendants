@@ -102,6 +102,7 @@ const CARTAS := preload("res://nucleo/cartas.gd")    # regras das cartas, conjun
 const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminho, mira, skills)
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
+const MINIMAPA := preload("res://interface/minimapa.gd")   # minimapa da partida 3D
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const NAVHUB := preload("res://nucleo/navegacao_hub.gd")   # regra de abas, engrenagem, Enter e sair da conta
@@ -312,6 +313,7 @@ var light_now: Array = []      # [pos, raio, intensidade, cor] já com o brilho 
 var vignette_tex: Texture2D
 var proj3d: Callable             # (x, y, altura_m) -> posição na tela, fornecido pela cena 3D
 var mira3d: Callable             # () -> mouse no chão em px (câmera em perspectiva), fornecido pela cena 3D
+var minimapa_tex: Texture2D     # imagem do minimapa, fornecida pelo mapa 3D (null = sem minimapa)
 var altura_tiro_m := 0.0         # 3D: altura (m) em que os tiros são desenhados (0 = chão, como no 2D)
 var ancora_pose: Callable        # (lutador) -> âncora da barra na pose animada, em coordenadas do canvas
 var centro_pose: Callable        # (lutador) -> eixo do tronco na pose animada, em px da simulação
@@ -8019,6 +8021,7 @@ func _draw() -> void:
 		else:
 			UI.top_bars(self)
 		UI.hud(self)
+		MINIMAPA.desenhar(self)
 		UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 		BOARD.feed(self)
 		draw_combo()

@@ -1,52 +1,25 @@
 {
-  "_leia": "Somente pintura. Coordenadas X e Z em metros a partir do centro da arena. Cores RGB numéricas do shader, sem conversão. Intervalos do menor para o maior.",
-  "paleta": {
-    "cor_calcario_sombra": [0.23, 0.21, 0.19],
-    "cor_calcario_luz": [0.75, 0.68, 0.55],
-    "cor_terra_batida": [1.14, 1.23, 1.17],
-    "cor_seixo": [0.91, 0.82, 0.66],
-    "cor_jardim": [0.64, 0.88, 0.45],
-    "cor_areia": [1.18, 0.91, 0.61],
-    "cor_gelo_sombra": [0.15, 0.23, 0.42],
-    "cor_gelo_luz": [0.61, 0.86, 0.99],
-    "cor_cintilacao": [0.18, 0.25, 0.31],
-    "cor_reflexo_gelo": [0.16, 0.25, 0.27],
-    "cor_basalto": [0.39, 0.28, 0.42],
-    "cor_brasa": [0.63, 0.145, 0.035],
-    "cor_lava_nucleo": [1.65, 0.52, 0.09],
-    "cor_lava_borda": [0.33, 0.065, 0.02],
-    "cor_ramal_frio": [0.53, 0.67, 0.78],
-    "cor_copa_sombra": [0.56, 0.65, 0.77],
-    "cor_copa_luz": [1.18, 1.13, 0.98]
-  },
-  "frentes": {
-    "origem_biomas": [0.0, 0.0],
-    "inicio_biomas": [16.8, 16.8],
-    "transicao_cor": [-5.0, 4.0],
-    "transicao_cobertura": [-2.4, 2.9],
-    "ondulacao_frente": 1.45,
-    "relevo_frente": 4.0,
-    "avanco_juntas": 2.2,
-    "limites_calor": [-1.35, 0.35],
-    "limites_veio": [0.25, 0.43],
-    "limites_geada": [0.61, 0.84],
-    "limites_periferia": [23.0, 41.0]
-  },
-  "caminhos": {
-    "canto_ronda": 8.0,
-    "raio_ronda": 4.0,
-    "altura_desvio": 8.0,
-    "inicio_desvio": 22.0,
-    "centro_flanco": 20.5,
-    "largura_flanco": 8.3,
-    "fim_acesso": 12.0,
-    "eixo_ramal": 24.3,
-    "ramal_norte": 26.95,
-    "ramal_sul": 23.7,
-    "raio_curva": 8.1,
-    "centro_curva": [25.0, 24.0],
-    "largura_ronda": [2.15, 3.9],
-    "largura_desvio": [1.1, 2.46],
-    "largura_ramal": [0.62, 2.16]
-  }
+ "_leia": "Pintura do chão da arena (shaders/piso_biomas.gdshader). Só desenho. Tintas multiplicam a textura (1 = como foi pintada); saturação do fundo fica baixa de propósito para herói e skill saltarem. As texturas e os mapas saem de ferramentas/mapa/pintar_arena.py.",
+ "paleta": {
+  "tinta_jardim": [0.66, 0.63, 0.52],
+  "tinta_gelo": [0.58, 0.6, 0.62],
+  "tinta_deserto": [0.78, 0.7, 0.6],
+  "tinta_lava": [0.62, 0.52, 0.54],
+  "tinta_centro": [0.82, 0.72, 0.56],
+  "trilha_jardim": [0.66, 0.6, 0.46],
+  "trilha_gelo": [0.68, 0.74, 0.84],
+  "trilha_deserto": [0.94, 0.8, 0.62],
+  "trilha_lava": [0.5, 0.42, 0.44],
+  "cor_sombra": [0.36, 0.36, 0.52],
+  "brasa": [1.1, 0.32, 0.05],
+  "parede_alto": [0.62, 0.58, 0.58],
+  "parede_fundo": [0.2, 0.18, 0.28]
+ },
+ "medidas": {
+  "ladrilho_m": 9.0,
+  "ladrilho_centro_m": 8.0,
+  "trilha_forca": 0.9,
+  "sombra_forca": 0.75,
+  "mancha_luz": [0.74, 1.24]
+ }
 }

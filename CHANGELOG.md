@@ -1,4 +1,10 @@
 
+## Próxima versão: mapa de 105 m
+- Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
+- 60 pontos de nascimento, 13 pontos de buff, minimapa, zona e câmera no tamanho novo.
+- Cobertura baixa e beirada param o corpo e deixam o tiro passar; de baixo não se enxerga quem está no alto longe da beirada.
+- Teste novo com 60 bots atravessando e lutando no mapa de verdade.
+
 ## 0.1.74-alpha
 - Aion com modelo e rig novos nas duas formas, ritmo unico de locomocao sem oito direcoes, passada sincronizada com a velocidade e clipe proprio para basico, Q, E, R e Shift em cada forma.
 
