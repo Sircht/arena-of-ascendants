@@ -1,3 +1,6 @@
+## 0.1.71-alpha
+- Aion com modelo e rig novos nas duas formas, ritmo unico de locomocao sem oito direcoes, passada sincronizada com a velocidade e clipe proprio para basico, Q, E, R e Shift em cada forma.
+
 ## 0.1.69-alpha
 - Correio dentro do jogo: botao e caixa de entrada no hub, resgate unico via Supabase, splash perfeitas Atlas Alpha Beta original webp.
 
