@@ -249,6 +249,7 @@ jobs:
   publicar:
     permissions:
     contents: write
+    actions: write
     needs: [build, instalador]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
