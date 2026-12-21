@@ -828,6 +828,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		_golpe(m)
 	elif estado == "hurt" and ap.is_playing() and not correndo:
 		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
+	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and not correndo:
+		pass   # parado: deixa a recuperação do golpe terminar
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
