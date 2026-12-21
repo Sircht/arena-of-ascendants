@@ -56,9 +56,9 @@ jobs:
           open('ferramentas/testes/teste_correio.gd','w').write(NL.join(x.replace('\\t',T) for x in M)+NL)
           t=open('ferramentas/testar.gd').read()
           if 'teste_correio' not in t:
-           ancora='problems += load("res://ferramentas/testes/teste_skins_atlas.gd").rodar(sim)'
+           ancora='problems.append_array(load("res://ferramentas/testes/teste_skins_atlas.gd").rodar(sim))'
            assert ancora in t, 'ancora testar'
-           t=t.replace(ancora, ancora+NL+T+'problems += load("res://ferramentas/testes/teste_correio.gd").rodar(sim)',1)
+           t=t.replace(ancora, ancora+NL+T+'problems.append_array(load("res://ferramentas/testes/teste_correio.gd").rodar(sim))',1)
            open('ferramentas/testar.gd','w').write(t)
           v=json.load(open('data/versao.json')); v['versao']='0.1.68-alpha'; v['codinome']='Correio modular Supabase resgate unico'; json.dump(v,open('data/versao.json','w'),ensure_ascii=False,indent=1)
           c=open('CHANGELOG.md').read()
