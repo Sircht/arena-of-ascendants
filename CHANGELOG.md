@@ -544,3 +544,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
  Hub inicial limpo hierarquia envelope pequeno.
 ## 0.1.73-alpha - Hub conceito 2 sem seletor mapa, passe separado, Personagens B alfabetico pesquisa, Missoes B, Colecao A.
 ## 0.1.75-alpha - Hub conceito 2 corrigido sem mapa passe separado, correio splash perfeita, pilar Atlas skin.
+## 0.1.76-alpha - Fix pilar pool skin hub correio. 
