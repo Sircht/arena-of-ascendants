@@ -1,5 +1,5 @@
 name: temp-prova-dash
-# rerun3 progresso timeout curto
+# rerun3 progresso timeout curto 4
 on:
   push:
     paths: ['.github/workflows/temp-prova-dash.yml']
