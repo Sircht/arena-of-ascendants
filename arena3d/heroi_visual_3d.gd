@@ -124,7 +124,8 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 				pass # GLB aprovado ja traz materiais da skin
 		return true
 	_limpar()
-	cls = c; _skin_atual = skin_id
+	cls = c
+	_skin_atual = skin_id; _skin_atual = skin_id
 	cfg = config().get(c, {})
 	_pernas = {}
 	_peso_ninja = 0.0

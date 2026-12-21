@@ -1,12 +1,12 @@
 {
-  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.66-alpha",
-  "build": "",
-  "codinome": "Dash timer para controle total audiovisual",
-  "destaques": [
-    "Dash para exatamente no destino, sem deslizar, WASD imediato apos dash, parede nao prende.",
-    "Resgate alpha e pacote beta no inventario categoria Skins.",
-    "Splash na selecao e materiais remapeados no modelo 3D sem mexer na base.",
-    "Botao Discord launcher forma oficial recolorida sem fundo."
-  ]
+ "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
+ "versao": "0.1.67-alpha",
+ "build": "",
+ "codinome": "Atlas animacao skin sem recarregar modelo",
+ "destaques": [
+  "Dash para exatamente no destino, sem deslizar, WASD imediato apos dash, parede nao prende.",
+  "Resgate alpha e pacote beta no inventario categoria Skins.",
+  "Splash na selecao e materiais remapeados no modelo 3D sem mexer na base.",
+  "Botao Discord launcher forma oficial recolorida sem fundo."
+ ]
 }
