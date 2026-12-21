@@ -1,0 +1,30 @@
+name: temp-hub-limpo
+on:
+  push:
+    paths: ['.github/workflows/temp-hub-limpo.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: hub inicial limpo hierarquia
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          pathlib.Path('data/hub_layout.json').write_text(json.dumps({'_LEIA':'Layout hub limpo: navegacao espacada, resumo esquerdo compacto, jogar dominante direita, sem perfil duplicado, chat so sala','abas_x':150,'abas_passo':98,'resumo_largura':190,'jogar_dominante':True},indent=2))
+          p=pathlib.Path('interface/ui_hub.gd'); s=p.read_text()
+          trocas=[('Rect2(172 + i * 104, 8, 96, 36)','Rect2(150 + i * 98, 10, 92, 34) # hub limpo navegacao espacada'),('Rect2(24, 116, 210, 92)','Rect2(24, 140, 190, 64)'),('Rect2(24, 224, 210, 76)','Rect2(24, 216, 190, 56)'),('Rect2(24, 316, 210, 58)','Rect2(24, 284, 190, 44)'),('Rect2(684, 482, 252, 54)','Rect2(724, 490, 212, 40)'),('Rect2(350, 530, 260, 50)','Rect2(350, 604, 260, 0) # hub limpo sem perfil duplicado')]
+          for a,b in trocas: s=s.replace(a,b)
+          s=s.replace('if not g.lan_open:','if g.lan_open: # hub limpo chat so sala')
+          p.write_text(s)
+          print('HUB_LIMPO_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git pull --rebase origin main || true
+          git add data/hub_layout.json interface/ui_hub.gd
+          git diff --cached --stat
+          git commit -m 'hub inicial limpo hierarquia sem duplicacao' || echo SEM_MUDANCA
+          git push
