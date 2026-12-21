@@ -534,3 +534,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 
 - Fix hub correio return void.
+- Fix hub correio bloco indentacao.
