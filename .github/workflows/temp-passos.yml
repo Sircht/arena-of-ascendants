@@ -23,7 +23,7 @@ jobs:
           def gravar(p,s): P(p).parent.mkdir(parents=True,exist_ok=True); P(p).write_text(s,encoding='utf-8')
           # dados modulares
           aj=json.loads(ler('data/audio.json'))
-          aj['passos']={
+          aj.setdefault('mixagem',{})['passos']={
            'cadencia_s':0.5,'cadencia_min_s':0.42,'cadencia_max_s':0.62,'velocidade_referencia_ms':6.5,
            'volume_proprio_db':-15.0,'volume_outro_db':-17.0,'alcance_m':18.0,'raio_centro_m':8.0,
            'superficies':{
@@ -45,7 +45,7 @@ jobs:
             const SUPERFICIES := ["grama", "gelo", "areia", "lava", "pedra", "madeira"]
             const TAXA := 22050
             static func cfg() -> Dictionary:
-                var d = MIX.secao("passos")
+                var d = MIX.cfg().get("passos", {})
                 return d if typeof(d) == TYPE_DICTIONARY else {}
             static func num(chave: String, padrao: float) -> float:
                 return float(cfg().get(chave, padrao))
@@ -302,18 +302,18 @@ jobs:
           PY
       - uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.3.0
+          version: 4.7.0
           use-dotnet: false
       - name: Testes e prova de audio
         run: |
           godot --headless --import || true
-          godot --headless --path . --script res://ferramentas/testes/teste_passos.gd
-          godot --headless --path . --script res://ferramentas/prova_passos.gd
+          timeout 180 godot --headless --path . --script res://ferramentas/testes/teste_passos.gd
+          timeout 180 godot --headless --path . --script res://ferramentas/prova_passos.gd
           ls -la docs/prova-passos.wav
       - name: GIF da partida
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /dev/null
-          xvfb-run -a godot --path . --script res://ferramentas/prova_passos_gif.gd || true
+          timeout 180 xvfb-run -a godot --path . --script res://ferramentas/prova_passos_gif.gd || true
           ls /tmp/frames_passos | head
       - name: Medir, montar prova e commitar
         run: |
