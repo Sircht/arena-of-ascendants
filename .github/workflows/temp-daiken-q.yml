@@ -1,0 +1,27 @@
+name: temp-daiken-q
+on:
+  push:
+    paths: ['.github/workflows/temp-daiken-q.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: diag e dados daiken q
+        run: |
+          set +e
+          echo ==SKILLS_DAIKEN==; cat herois/skills_daiken.gd
+          echo ==VISUAL_SINC==; grep -n -A30 'func sincronizar' arena3d/heroi_visual_3d.gd | head -60
+          echo ==JOGO_SINC==; grep -n 'sincronizar(' arena3d/jogo_base.gd | head
+          python3 - <<'PY'
+          import json,pathlib
+          dados={'_LEIA':'Timing e poses Q1 Q2 Q3 Daiken. Numeros aqui, textos no jogo.','q1':{'nome':'Badalada esquerda','antecipacao_s':0.08,'impacto_s':0.10,'recuperacao_s':0.18,'giro_graus':-22,'inclinacao_graus':-8,'escala':1.04,'cor_aura':'35C8FF','mao':'espiritual_esquerda'},'q2':{'nome':'Badalada direita','antecipacao_s':0.07,'impacto_s':0.10,'recuperacao_s':0.18,'giro_graus':22,'inclinacao_graus':8,'escala':1.06,'cor_aura':'7FD4FF','mao':'espiritual_direita'},'q3':{'nome':'Badalada final','antecipacao_s':0.12,'impacto_s':0.14,'recuperacao_s':0.28,'giro_graus':0,'inclinacao_graus':-14,'escala':1.12,'cor_aura':'BDEFFF','mao':'punho_brilhando'},'corrida_ninja':{'inclinacao_graus':12,'rastro_s':0.24,'aura_fantasma':True}}
+          pathlib.Path('data/daiken_q.json').write_text(json.dumps(dados,ensure_ascii=False,indent=2))
+          print('DAIKEN_Q_DADOS_OK')
+          PY
+      - name: commit
+        run: |
+          git config user.name github-actions[bot]; git config user.email github-actions[bot]@users.noreply.github.com
+          git add data/daiken_q.json; git commit -m 'daiken Q1 Q2 Q3 timing poses dados' || echo sem-mudanca; git push
