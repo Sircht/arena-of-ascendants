@@ -51,13 +51,13 @@ static func tab_rect(i: int) -> Rect2:
 	return Rect2(172.0 + i * 104.0, 16.0, 100.0, 36.0)
 
 static func recompensa_rect() -> Rect2:
-	return Rect2(24, 536, 210, 44) # conceito2 rodape missoes
+	return Rect2(24, 522, 210, 56) # conceito2 rodape missoes
 
 static func passe_rect() -> Rect2:
-	return Rect2(246, 536, 300, 44) # conceito2 rodape passe
+	return Rect2(246, 522, 300, 56) # conceito2 rodape passe
 
 static func amigos_rect() -> Rect2:
-	return Rect2(720, 536, 216, 44) # conceito2 rodape amigos
+	return Rect2(720, 522, 216, 56) # conceito2 rodape amigos
 
 static func jogador_rect() -> Rect2:
 	return Rect2(350, 604, 260, 0) # hub limpo sem perfil duplicado
@@ -78,7 +78,7 @@ static func card_rect(i: int) -> Rect2:
 	return [Rect2(684, 150, 252, 212), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88), Rect2(684, 378, 252, 88)][i]
 
 static func arena_rect() -> Rect2:
-	return Rect2(846, 166, 76, 34)
+	return Rect2(846, 166, 76, 0)
 
 static func mode_rect(i: int) -> Rect2:
 	# 1x1, 3x3 e ASCENSÃO (todos contra todos no mapa base 3D)
@@ -107,7 +107,7 @@ static func train_rect() -> Rect2:
 
 # Dojo voltou: botão visível no JOGAR, arena limpa de treinar sem partida.
 static func dojo_rect() -> Rect2:
-	return Rect2(558, 536, 150, 44) # conceito2 rodape dojo
+	return Rect2(558, 522, 150, 56) # conceito2 rodape dojo
 
 static func editor_rect() -> Rect2:
 	return Rect2(744, 314, 84, 34)

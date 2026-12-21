@@ -3,7 +3,7 @@ const OURO:=Color(0.85,0.68,0.25)
 const FUNDO:=Color(0.05,0.06,0.10,1.0)
 const SA:=preload("res://assets/atlas/splash_alpha.jpg")
 const SB:=preload("res://assets/atlas/splash_beta.jpg")
-static func botao_rect() -> Rect2: return Rect2(772,58,40,28)
+static func botao_rect() -> Rect2: return Rect2(776,60,28,22)
 static func painel_rect() -> Rect2: return Rect2(150,92,660,392)
 static func resgatar_rect(i:int) -> Rect2: return Rect2(640,168+i*62,140,34)
 static func splash_de(m:Dictionary) -> String:
@@ -14,8 +14,6 @@ static func splash_de(m:Dictionary) -> String:
 static func draw(g,mensagens:Array,aberto:bool) -> void:
 	var f:=ThemeDB.fallback_font
 	var br:=botao_rect()
-	g.draw_rect(br,Color(0.08,0.07,0.08))
-	g.draw_rect(br,OURO,false,1.5)
 	var nao_lidos:=0
 	for m in mensagens:
 		if not bool(m.get("lido",false)) and str(m.get("resgatado_em",""))=="": nao_lidos+=1
