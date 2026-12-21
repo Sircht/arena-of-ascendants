@@ -1,0 +1,46 @@
+name: temp-aion-gate
+on:
+  push:
+    branches: [feat/aion-modelo-ritmo]
+    paths: ['.github/workflows/temp-aion-gate.yml']
+permissions:
+  contents: read
+env:
+  GODOT_VERSION: "4.7"
+  GODOT_RELEASE: "stable"
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache do Godot
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-win
+      - name: Baixar Godot
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          V="${GODOT_VERSION}-${GODOT_RELEASE}"
+          mkdir -p ~/godot
+          curl -sfL -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/$V/Godot_v${V}_linux.x86_64.zip"
+          unzip -q /tmp/g.zip -d ~/godot
+          mv ~/godot/Godot_v${V}_linux.x86_64 ~/godot/godot
+      - name: Importar e testar suite completa
+        run: |
+          ~/godot/godot --headless --import --path . || true
+          ~/godot/godot --headless --path . -s res://ferramentas/testar.gd | tee /tmp/teste.log
+          grep -q "TUDO OK" /tmp/teste.log
+      - name: Prova visual Aion duas formas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil
+          timeout 240 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/print_aion_formas.gd -- /tmp/prova-aion
+          test -s /tmp/prova-aion/01_aion_tecelao_atirando_longe.png
+          test -s /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png
+          python3 ferramentas/validar_provas.py /tmp/prova-aion/01_aion_tecelao_atirando_longe.png /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png
+      - name: Guardar prova Aion
+        uses: actions/upload-artifact@v4
+        with:
+          name: prova-aion-gate
+          path: /tmp/prova-aion/*.png
