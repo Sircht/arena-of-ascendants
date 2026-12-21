@@ -538,3 +538,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Fix hub correio bloco indentacao.
 ## 0.1.70-alpha- Correio UI hub bloco indentacao, Daiken Q1 Q2 Q3 poses dados, splash perfeitas.
 ## 0.1.71-alpha - Dash risco branco sem linha no chao, envelope correio, Boreas juicy, Nocthar corrente 2D.
+ Hub inicial limpo hierarquia envelope pequeno.
