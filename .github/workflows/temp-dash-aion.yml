@@ -1,4 +1,5 @@
 name: temp-dash-aion
+# fix2 shift
 on:
   push:
     paths: ['.github/workflows/temp-dash-aion.yml']
@@ -9,31 +10,24 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: preciso so dash teleporte aion controle total
+      - name: mover controle total para shift aion
         run: |
           python3 - <<'PY'
           T=chr(9); NL=chr(10)
-          s=open('main.gd').read()
-          s=s.replace('const DASH_PRECISO_HEROIS:= ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken"]','const DASH_PRECISO_HEROIS:= ["war", "arc", "mag", "dk", "brom", "ves", "daiken"] # aion teleporte e atlas corrida nao sao dash preciso')
-          open('main.gd','w').write(s)
           p='herois/skills_aion.gd'
           L=open(p).read().split(NL)
-          if not any('passo anterior controle total' in l for l in L):
-              i=[n for n,l in enumerate(L) if l.strip()=='m.x = destino.x'][0]
-              corpo=[(1,'# passo anterior controle total: destino fora parede, velocidade zero, WASD imediato'),(1,'destino = g.clamp_point(destino)'),(1,'if g.obstacle_at(destino) != null:'),(2,'for off in [Vector2(28, 0), Vector2(-28, 0), Vector2(0, 28), Vector2(0, -28), Vector2(28, 28), Vector2(-28, -28)]:'),(3,'var cand: Vector2 = g.clamp_point(destino + off)'),(3,'if g.obstacle_at(cand) == null:'),(4,'destino = cand'),(4,'break'),(1,'m.sx = 0.0'),(1,'m.sy = 0.0'),(1,'m.dvx = 0.0'),(1,'m.dvy = 0.0'),(1,'m.dash = 0.0'),(1,'m.lock = minf(m.lock, 0.08)')]
-              L[i:i]=[T*k+x for k,x in corpo]
-              open(p,'w').write(NL.join(L))
-          p='ferramentas/testes/teste_dash_preciso.gd'
-          s=open(p).read()
-          s=s.replace('for cls in ["war", "dk", "brom", "daiken", "mag", "ves"]:','for cls in ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]:')
-          if 'passo anterior controle total' not in s:
-              s=s.replace('return problemas', 'var aion_txt := FileAccess.get_file_as_string("res://herois/skills_aion.gd")'+NL+T+'if not aion_txt.contains("passo anterior controle total"):'+NL+T+T+'problemas.append("Aion Passo Anterior sem controle total pos-teleporte")'+NL+T+'return problemas')
-          open(p,'w').write(s)
-          print('AION_DASH_OK')
+          i=[n for n,l in enumerate(L) if '# passo anterior controle total' in l]
+          if i:
+              del L[i[0]:i[0]+14]
+          j=[n for n,l in enumerate(L) if 'static func shift' in l][0]
+          i=[n for n,l in enumerate(L) if n>j and l.strip()=='m.x = destino.x'][0]
+          corpo=[(1,'# passo anterior controle total: destino fora parede, velocidade zero, WASD imediato'),(1,'destino = g.clamp_point(destino)'),(1,'if g.obstacle_at(destino.x, destino.y) != null:'),(2,'for off in [Vector2(28, 0), Vector2(-28, 0), Vector2(0, 28), Vector2(0, -28), Vector2(28, 28), Vector2(-28, -28)]:'),(3,'var cand: Vector2 = g.clamp_point(destino + off)'),(3,'if g.obstacle_at(cand.x, cand.y) == null:'),(4,'destino = cand'),(4,'break'),(1,'m.sx = 0.0'),(1,'m.sy = 0.0'),(1,'m.dvx = 0.0'),(1,'m.dvy = 0.0'),(1,'m.dash = 0.0'),(1,'m.lock = minf(m.lock, 0.08)')]
+          L[i:i]=[T*k+x for k,x in corpo]
+          open(p,'w').write(NL.join(L))
+          print('AION_SHIFT_OK', j+1, i+1)
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
-          git add -A
-          git diff --cached --stat
-          git commit -m 'dash preciso so dash aion teleporte controle total' || echo SEM_MUDANCA
+          git add herois/skills_aion.gd
+          git commit -m 'aion passo anterior controle total no shift' || echo SEM_MUDANCA
           git push
