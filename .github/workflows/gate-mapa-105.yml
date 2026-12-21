@@ -1,0 +1,38 @@
+name: Gate e prova mapa 105
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar Godot 4.7
+        run: |
+          curl -sfL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -qo /tmp/g.zip -d /tmp/godot
+          mv /tmp/godot/Godot_v4.7-stable_linux.x86_64 /tmp/godot/godot
+          /tmp/godot/godot --version
+      - name: Importar projeto
+        run: /tmp/godot/godot --headless --import --path . || true
+      - name: Suite completa (gate)
+        run: |
+          /tmp/godot/godot --headless --path . -s res://ferramentas/testar.gd 2>&1 | tee /tmp/teste.log
+          grep -q "TUDO OK" /tmp/teste.log
+      - name: Prova visual mapa 105 a 60 graus
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /dev/null
+          xvfb-run -a /tmp/godot/godot --path . -s res://ferramentas/prova_mapa_105.gd || true
+          ls -la out || true
+      - name: GIF da partida (quadros da prova)
+        run: |
+          python3 -c "from PIL import Image;import glob;fs=sorted(glob.glob(\"out/*.png\"));ims=[Image.open(f).convert(\"RGB\").resize((640,360)) for f in fs];ims and ims[0].save(\"out/partida-mapa-105.gif\",save_all=True,append_images=ims[1:],duration=700,loop=0)"
+          ls -la out || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prova-mapa-105
+          path: out/
+          if-no-files-found: ignore
