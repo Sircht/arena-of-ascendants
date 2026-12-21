@@ -146,7 +146,7 @@ static func rodar(sim) -> Array:
 			sim.team_kills = [0, 0]
 			sim.match_t = 0.0
 			sim.start_round()
-			for i in range(int(90.0 / STEP)):
+			for i in range(int(130.0 / STEP)):
 				# os lutadores são recriados a cada round: marca a dificuldade de cada lado sempre
 				sim.P[0].ai_nivel = 2
 				sim.P[1].ai_nivel = 0
