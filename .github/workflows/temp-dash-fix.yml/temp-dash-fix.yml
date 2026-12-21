@@ -1,0 +1,73 @@
+name: temp-dash-fix
+on:
+  push:
+    paths: ['.github/workflows/temp-dash-fix.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: corrigir dash parede indentacao destino obstaculo
+        run: |
+          python3 - <<'PY'
+          import os
+          p='main.gd'
+          L=open(p).read().split('\n')
+          def ind(l):
+              return l[:len(l)-len(l.lstrip('\t'))]
+          # 1 destino: substituir bloco rel/q quebrado por recuo pelo segmento fora de obstaculos
+          i=[n for n,l in enumerate(L) if 'var rel := destino - CENTER' in l][0]
+          j=[n for n,l in enumerate(L) if 'm.dash_destino_x = destino.x' in l][0]
+          b=ind(L[j])
+          novo=[
+           b+'# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento',
+           b+'var origem_dash := Vector2(m.x, m.y)',
+           b+'if render3d:',
+           b+'\tdestino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))',
+           b+'var destino_final := destino',
+           b+'for i_dash in range(1, 25):',
+           b+'\tvar ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)',
+           b+'\tvar dentro_dash := false',
+           b+'\tfor r_dash in obstacles:',
+           b+'\t\tif r_dash.grow(16.0).has_point(ponto_dash):',
+           b+'\t\t\tdentro_dash = true',
+           b+'\t\t\tbreak',
+           b+'\tif dentro_dash:',
+           b+'\t\tdestino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)',
+           b+'\t\tbreak',
+          ]
+          L[i:j]=novo
+          # 2 sx zero durante dash preciso, dv so zera no ultimo frame (nao matar o dash)
+          i=[n for n,l in enumerate(L) if 'if m.dash_preciso and not m.bot:' in l][0]
+          b=ind(L[i])
+          assert 'm.sx = 0.0' in L[i+1] and 'm.dvy = 0.0' in L[i+4], L[i:i+5]
+          L[i+1:i+5]=[b+'\tm.sx = 0.0', b+'\tm.sy = 0.0', b+'\tif m.dash <= tempo_dash:', b+'\t\tm.dvx = 0.0', b+'\t\tm.dvy = 0.0']
+          # 3 parede encerra dash na hora apos mover
+          if not any('parede encerra dash' in l for l in L):
+              i=[n for n,l in enumerate(L) if 'm.y += m.dvy * tempo_dash' in l][0]
+              b=ind(L[i])
+              L[i+1:i+1]=[
+               b+'# parede encerra dash: bater encerra na hora, WASD volta imediato',
+               b+'if m.dash_preciso and not m.bot:',
+               b+'\tfor r_parede in obstacles:',
+               b+'\t\tif r_parede.grow(14.0).has_point(Vector2(m.x, m.y)):',
+               b+'\t\t\tm.dash = 0.0',
+               b+'\t\t\tm.sx = 0.0',
+               b+'\t\t\tm.sy = 0.0',
+               b+'\t\t\tm.dvx = 0.0',
+               b+'\t\t\tm.dvy = 0.0',
+               b+'\t\t\tbreak',
+              ]
+          open(p,'w').write('\n'.join(L))
+          for f in ['.github/workflows/temp-skins-glb.yml','.github/workflows/temp-skins-glb2.yml','.github/workflows/temp-skins-glb3.yml','.github/workflows/temp-dash-parede.yml']:
+              if os.path.exists(f): os.remove(f)
+          print('DASH_FIX_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m 'dash destino fora parede controle total corrige parse' || echo SEM_MUDANCA
+          git push
