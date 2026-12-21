@@ -4499,7 +4499,7 @@ func upd(m: Fighter, dt: float) -> void:
 				if m.dash <= tempo_dash:
 					m.dvx = 0.0
 					m.dvy = 0.0
-			else:
+			elif not (m.dash_preciso and not m.bot):
 				m.sx = m.dvx / dl
 				m.sy = m.dvy / dl
 		# dashes (não os blinks) curvam para onde o WASD aponta
@@ -4518,6 +4518,7 @@ func upd(m: Fighter, dt: float) -> void:
 			spawn_ghost(m)
 		m.x += m.dvx * tempo_dash
 		m.y += m.dvy * tempo_dash
+		m.dash = maxf(0.0, m.dash - tempo_dash) # dash timer decrementa
 		# parede encerra dash: bater encerra na hora, WASD volta imediato
 		if m.dash_preciso and not m.bot:
 			for r_parede in obstacles:
