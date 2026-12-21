@@ -88,16 +88,21 @@ static func velocidade_forma(g, m) -> float:
 	return float(F.get("velocidade_ponteiro", 1.18)) if int(m.aion_forma) == 1 else float(F.get("velocidade_tecelao", 1.0))
 
 
-# clipe do golpe por forma: Tecelão conjura ("q" no herois_3d.json), Ponteiro
-# corta com a espada ("selecao" = attack). E e R têm clipe próprio nas duas.
+# clipe do golpe por forma: basico tem sequencia propria nas duas formas
+# (Tecelao "basico" = attack, Ponteiro "atk1" = ponteiro_attack), separado
+# do Q. Q, E e R tem clipe proprio nas duas, mapa em data/herois_3d.json.
 static func _seq(m, k: String) -> Array:
 	match k:
+		"b":
+			return ["atk1"] if int(m.aion_forma) == 1 else ["basico"]
+		"q":
+			return ["q"]
 		"e":
 			return ["e"]
 		"r":
 			return ["ult"]
 		_:
-			return ["selecao"] if int(m.aion_forma) == 1 else ["q"]
+			return ["atk1"] if int(m.aion_forma) == 1 else ["basico"]
 
 
 static func trocar_forma(g, m) -> void:
