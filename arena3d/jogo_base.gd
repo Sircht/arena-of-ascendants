@@ -1277,7 +1277,7 @@ func _process(dt: float) -> void:
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
-	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
 	_atualizar_camera(dt)
