@@ -1,0 +1,67 @@
+name: temp-atlas-anim
+on:
+  push:
+    paths: ['.github/workflows/temp-atlas-anim.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: corrigir reload skin atlas animacao
+        run: |
+          python3 - <<'PY'
+          import json
+          T=chr(9); NL=chr(10)
+          s=open('arena3d/heroi_visual_3d.gd').read()
+          velho=T+'if c == cls and modelo != null and caminho == "":'+NL+T*2+'if skin_id != _skin_atual:'+NL+T*3+'_skin_atual = skin_id'+NL+T*3+'pass # GLB aprovado ja traz materiais da skin'+NL+T*2+'return true'
+          assert velho in s, 'bloco configurar nao achado'
+          novo=T+'if c == cls and modelo != null and skin_id == _skin_atual:'+NL+T*2+'return true # mesma skin: nao recarregar, animacao continua'
+          s=s.replace(velho,novo,1)
+          ancora=T+'_limpar()'+NL+T+'cls = c'
+          assert ancora in s, 'ancora limpar'
+          s=s.replace(ancora,T+'_limpar()'+NL+T+'cls = c'+NL+T+'_skin_atual = skin_id',1)
+          open('arena3d/heroi_visual_3d.gd','w').write(s)
+          v=json.load(open('data/versao.json')); v['versao']='0.1.67-alpha'; v['codinome']='Atlas animacao skin sem recarregar modelo'; json.dump(v,open('data/versao.json','w'),ensure_ascii=False,indent=1)
+          c=open('CHANGELOG.md').read()
+          if '0.1.67-alpha' not in c: open('CHANGELOG.md','w').write('## 0.1.67-alpha'+NL+NL+'- Atlas Alpha/Beta: modelo nao recarrega todo frame com skin equipada, animacao idle andar golpes volta a tocar.'+NL+NL+c)
+          print('PATCH_ATLAS_ANIM_OK')
+          PY
+      - name: sonda telemetria supabase sem segredo
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error, base64
+          cfg=json.load(open('data/supabase.json'))
+          print('SUPABASE_CHAVES', sorted(cfg.keys()))
+          url=str(cfg.get('url','')).rstrip('/')
+          chave=str(cfg.get('publishable_key') or cfg.get('anon_key') or cfg.get('publishable') or cfg.get('key') or '')
+          print('SUPABASE_URL_OK', url.startswith('https://') and 'supabase.co' in url)
+          tipo='desconhecida'
+          if chave.startswith('sb_publishable_'): tipo='publishable'
+          elif chave.count('.')==2:
+           try:
+            payload=chave.split('.')[1]; payload+='='*(-len(payload)%4)
+            tipo='jwt_role_'+str(json.loads(base64.urlsafe_b64decode(payload)).get('role','?'))
+           except Exception: tipo='jwt_ilegivel'
+          print('SUPABASE_CHAVE_TIPO', tipo)
+          def req(metodo,caminho,corpo=None):
+           r=urllib.request.Request(url+caminho,method=metodo,data=(json.dumps(corpo).encode() if corpo else None),headers={'apikey':chave,'Authorization':'Bearer '+chave,'Content-Type':'application/json','Prefer':'return=minimal'})
+           try:
+            with urllib.request.urlopen(r,timeout=20) as resp: return resp.status, len(resp.read())
+           except urllib.error.HTTPError as e: return e.code, len(e.read())
+           except Exception as e: return 'ERRO_'+type(e).__name__, 0
+          print('TELEMETRIA_LEITURA_EVENTOS', req('GET','/rest/v1/telemetria_eventos?select=id&limit=1'))
+          print('TELEMETRIA_LEITURA_RESUMO', req('GET','/rest/v1/telemetria_resumo?select=*&limit=1'))
+          print('TELEMETRIA_INSERCAO_SMOKE', req('POST','/rest/v1/telemetria_eventos',{'evento':'smoke_auditoria','versao':'0.1.66-alpha','plataforma':'auditoria'}))
+          PY
+          grep -oE 'create (table|view|or replace view|function)[^;(]*' supabase/schema.sql | head -30 || true
+          grep -l telemetria .github/workflows/*.yml
+          grep -rhoE 'telemetria\.[a-z_]+|"[a-z_]+"' nucleo/telemetria.gd | sort -u | head -40
+      - name: commit
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add arena3d/heroi_visual_3d.gd data/versao.json CHANGELOG.md
+          git commit -m 'v0.1.67-alpha atlas animacao skin sem recarregar' || echo SEM_MUDANCA
+          git push
