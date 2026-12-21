@@ -543,3 +543,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 ## 0.1.71-alpha - Dash risco branco sem linha no chao, envelope correio, Boreas juicy, Nocthar corrente 2D.
  Hub inicial limpo hierarquia envelope pequeno.
 ## 0.1.73-alpha - Hub conceito 2 sem seletor mapa, passe separado, Personagens B alfabetico pesquisa, Missoes B, Colecao A.
+## 0.1.75-alpha - Hub conceito 2 corrigido sem mapa passe separado, correio splash perfeita, pilar Atlas skin.
