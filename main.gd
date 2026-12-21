@@ -4237,10 +4237,21 @@ func do_shift(m: Fighter) -> void:
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
 		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
-		var rel := destino - CENTER
-	var q := (rel.x * rel.x) / (RAD.x * RAD.x) + (rel.y * rel.y) / (RAD.y * RAD.y) # destino parede
-	if q > 0.72:
-		destino = CENTER + rel * sqrt(0.72 / q)
+	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
+	var origem_dash := Vector2(m.x, m.y)
+	if render3d:
+		destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
+	var destino_final := destino
+	for i_dash in range(1, 25):
+		var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
+		var dentro_dash := false
+		for r_dash in obstacles:
+			if r_dash.grow(16.0).has_point(ponto_dash):
+				dentro_dash = true
+				break
+		if dentro_dash:
+			destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
+			break
 	m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
@@ -4485,8 +4496,9 @@ func upd(m: Fighter, dt: float) -> void:
 			if m.dash_preciso and not m.bot:
 				m.sx = 0.0
 				m.sy = 0.0
-				m.dvx = 0.0
-				m.dvy = 0.0
+				if m.dash <= tempo_dash:
+					m.dvx = 0.0
+					m.dvy = 0.0
 			else:
 				m.sx = m.dvx / dl
 				m.sy = m.dvy / dl
@@ -4506,6 +4518,16 @@ func upd(m: Fighter, dt: float) -> void:
 			spawn_ghost(m)
 		m.x += m.dvx * tempo_dash
 		m.y += m.dvy * tempo_dash
+		# parede encerra dash: bater encerra na hora, WASD volta imediato
+		if m.dash_preciso and not m.bot:
+			for r_parede in obstacles:
+				if r_parede.grow(14.0).has_point(Vector2(m.x, m.y)):
+					m.dash = 0.0
+					m.sx = 0.0
+					m.sy = 0.0
+					m.dvx = 0.0
+					m.dvy = 0.0
+					break
 		if m.cls in ["war", "brom"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
