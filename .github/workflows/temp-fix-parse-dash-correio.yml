@@ -1,0 +1,34 @@
+name: temp-fix-parse-dash-correio
+on:
+  push:
+    paths: ['.github/workflows/temp-fix-parse-dash-correio.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: corrigir parse dash correio
+        run: |
+          python3 - <<'PY'
+          import re,pathlib
+          T=chr(9); NL=chr(10)
+          p=pathlib.Path('main.gd'); s=p.read_text()
+          s=NL.join([l for l in s.split(NL) if 'dash_rastro_s' not in l])
+          s=s.replace(T+'if m.cls == "brom" or m.cls == "daiken": return'+NL,'')
+          p.write_text(s)
+          p=pathlib.Path('interface/ui_correio.gd'); s=p.read_text()
+          s=re.sub(r'var\s*'+NL+r'\s*er:=','var er:=',s)
+          s=s.replace(';if nao_lidos>0:'+NL+T,NL+T+'if nao_lidos>0: ')
+          s=re.sub(r'Color\.WHITE\) if\s*'+NL+r'\s*br\.has_point','Color.WHITE)'+NL+T+'if br.has_point',s)
+          print(s.split(NL)[14:24])
+          p.write_text(s)
+          print('FIX_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add main.gd interface/ui_correio.gd
+          git diff --cached --stat
+          git commit -m 'fix parse dash risco branco envelope correio' || echo SEM_MUDANCA
+          git push
