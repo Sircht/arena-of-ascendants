@@ -1,0 +1,15 @@
+name: temp-fix-main
+on:
+  push:
+    paths: ['.github/workflows/temp-fix-main.yml']
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sed -i '/salvar_perfil/d' main.gd; grep -n salvar_perfil main.gd || echo removido
+          git config user.name github-actions[bot]; git config user.email github-actions[bot]@users.noreply.github.com
+          git add main.gd; git commit -m 'fix parse correio salvar perfil' || echo sem; git push
