@@ -9,19 +9,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: fix indent pilar pool
+      - name: fix skin pilar funcao certa
         run: |
           python3 - <<'PY'
           import pathlib
-          p=pathlib.Path('arena3d/jogo_base.gd'); linhas=p.read_text().split(chr(10)); T=chr(9)
-          linhas=[(T+T+l.lstrip()) if ('pilar_pool_skin' in l or l.strip().startswith('var no: Node3D = pilar_pool')) else l for l in linhas]
-          p.write_text(chr(10).join(linhas))
-          print('INDENT_PILAR_OK')
+          p=pathlib.Path('arena3d/jogo_base.gd'); s=p.read_text(); T=chr(9); NL=chr(10)
+          linhas=[l for l in s.split(NL) if 'raiz.set_meta("skin", skin)' not in l]
+          s=NL.join(linhas)
+          s=s.replace('veio.emission = veio.albedo_color','veio.emission = veio.albedo_color'+NL+T+'raiz.set_meta("skin", skin)')
+          p.write_text(s)
+          print('SKIN_PILAR_FUNCAO_OK')
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
           git pull --rebase origin main || true
           git add arena3d/jogo_base.gd
           git diff --cached --stat
-          git commit -m 'fix indent pilar pool skin' || echo SEM_MUDANCA
+          git commit -m 'fix skin pilar funcao certa' || echo SEM_MUDANCA
           git push
