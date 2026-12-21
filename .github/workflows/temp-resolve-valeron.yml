@@ -1,0 +1,74 @@
+name: temp-resolve-valeron
+on:
+  push:
+    branches: [integra/valeron-modelo]
+    paths: [.github/workflows/temp-resolve-valeron.yml]
+permissions:
+  contents: write
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integra/valeron-modelo
+          fetch-depth: 0
+      - name: Merge do main resolvendo herois_3d
+        run: |
+          set -e
+          git config user.name github-actions
+          git config user.email actions@github.com
+          python3 -c "import json; d=json.load(open('data/herois_3d.json',encoding='utf-8')); json.dump(d['war'], open('/tmp/war.json','w',encoding='utf-8'), ensure_ascii=False)"
+          git fetch origin main
+          git merge origin/main --no-commit --no-ff || true
+          git status --porcelain
+          git checkout --theirs data/herois_3d.json || git show origin/main:data/herois_3d.json > data/herois_3d.json
+          python3 - <<'PY'
+          import json
+          war=json.load(open('/tmp/war.json',encoding='utf-8'))
+          atual=json.load(open('data/herois_3d.json',encoding='utf-8'))
+          print('ves no main:', json.dumps(atual.get('ves'),ensure_ascii=False)[:300])
+          print('war antes:', json.dumps(atual.get('war'),ensure_ascii=False)[:300])
+          atual['war']=war
+          with open('data/herois_3d.json','w',encoding='utf-8') as f:
+              json.dump(atual,f,ensure_ascii=False,indent=2); f.write(chr(10))
+          print('war depois:', json.dumps(war,ensure_ascii=False)[:300])
+          PY
+          git add data/herois_3d.json
+          git status --porcelain
+          git commit -m "Merge main (Aion e Vesper) resolvendo herois_3d do Valeron" || echo SEM_MERGE_PENDENTE
+          git log --oneline -3
+      - name: Godot 4.7 importar e suite completa
+        run: |
+          set -e
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q -o /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          $G --version
+          timeout 300 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || { tail -50 /tmp/import.log; exit 1; }
+          echo IMPORT_OK
+          timeout 900 xvfb-run -a $G --headless --path . -s res://ferramentas/testar.gd > /tmp/testar.log 2>&1 || true
+          tail -60 /tmp/testar.log
+          grep -q 'TUDO OK' /tmp/testar.log
+          ! grep -q 'PROBLEMA' /tmp/testar.log
+          echo SUITE_OK
+      - name: Prova visual e push
+        run: |
+          set -e
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          mkdir -p /tmp/prints-valeron
+          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 --resolution 1280x720 -s res://ferramentas/print_telas.gd -- /tmp/prints-valeron war > /tmp/print.log 2>&1 || true
+          tail -20 /tmp/print.log; ls -l /tmp/prints-valeron
+          test "$(ls /tmp/prints-valeron/*.png 2>/dev/null | wc -l)" -ge 1
+          mkdir -p provas-integracao-valeron2
+          cp /tmp/prints-valeron/*.png provas-integracao-valeron2/ || true
+          cp /tmp/testar.log provas-integracao-valeron2/testar.log
+          rm .github/workflows/temp-resolve-valeron.yml
+          git add provas-integracao-valeron2 .github/workflows/temp-resolve-valeron.yml
+          git commit -m "temp: provas do Valeron pos-merge e retirar workflow"
+          rm -rf provas-integracao-valeron2
+          git add provas-integracao-valeron2
+          git commit -m "temp: retirar provas pos-merge da arvore"
+          git push origin HEAD:integra/valeron-modelo
