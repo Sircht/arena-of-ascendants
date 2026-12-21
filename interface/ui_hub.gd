@@ -1057,7 +1057,7 @@ static func adm_toggle_ach(g, mp: Vector2) -> bool:
 			g.accounts.set_unlocked(g.acc_name, lib)
 			g.refresh_profile()
 			toast(g, ("Liberada: " if lib.has(id) else "Removida: ") + str(shown[i].get("titulo", "")))
-			return
+			return true
 	return false
 
 
