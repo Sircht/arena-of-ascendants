@@ -125,8 +125,8 @@ static func rodar(_sim) -> Array:
 	var bloqueado: Array = COL.itens(pr2, "icones", "ColecaoT", {}, "").filter(func(x): return not x["tem"])
 	if not bloqueado.is_empty() and COL.equipar(pr2, "icones", bloqueado[0], "")["ok"]:
 		falha.call("equipou imagem bloqueada")
-	if not COL.itens(pr2, "skins", "ColecaoT", {}, "").is_empty():
-		falha.call("skins tem itens, mas não há conteúdo real para ela")
+	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 2:
+		falha.call("skins deveria ter Atlas Alpha e Beta bloqueados para quem não é alpha/beta")
 	var molduras_t := COL.itens(pr2, "molduras", "ColecaoT", {}, "")
 	if molduras_t.size() != 1 or molduras_t[0]["tem"]:
 		falha.call("molduras deveria ter só a moldura beta, bloqueada para quem não é beta")
@@ -191,8 +191,8 @@ static func rodar(_sim) -> Array:
 
 	# 7) pacote beta tester: fora da loja e da rotação, concessão, resgate e equipar
 	var ids_beta: Array = COL.ids_beta()
-	if ids_beta.size() != 3:
-		falha.call("pacote beta deveria ter 3 itens, tem %d" % ids_beta.size())
+	if ids_beta.size() != 4:
+		falha.call("pacote beta deveria ter 4 itens, tem %d" % ids_beta.size())
 	for id in ids_beta:
 		if not COL.item(id).is_empty():
 			falha.call("item beta %s entrou no catálogo da loja" % id)

@@ -229,7 +229,7 @@ static func _desenhar_forma(ctl: CanvasItem, nome: String, pos: Vector2, lado: f
 			l.call(Vector2(3.5, 19.5), Vector2(3.5, 6.5)); l.call(Vector2(3.5, 6.5), Vector2(9, 6.5)); l.call(Vector2(9, 6.5), Vector2(11, 9.5))
 			l.call(Vector2(11, 9.5), Vector2(20.5, 9.5)); l.call(Vector2(20.5, 9.5), Vector2(20.5, 19.5)); l.call(Vector2(20.5, 19.5), Vector2(3.5, 19.5))
 		"discord":
-			var contorno := [p.call(4.5,4),p.call(8,6),p.call(12,6.8),p.call(16,6),p.call(19.5,4),p.call(20.5,15),p.call(17,19.5),p.call(15.5,17),p.call(12,17.8),p.call(8.5,17),p.call(7,19.5),p.call(3.5,15),p.call(4.5,4)]
+			var contorno := [p.call(5.2, 4.6), p.call(7.8, 6.2), p.call(12, 6.9), p.call(16.2, 6.2), p.call(18.8, 4.6), p.call(20.6, 7.5), p.call(21.4, 13.5), p.call(19.8, 18.6), p.call(16.8, 19.6), p.call(15.6, 17.4), p.call(12, 18.1), p.call(8.4, 17.4), p.call(7.2, 19.6), p.call(4.2, 18.6), p.call(2.6, 13.5), p.call(3.4, 7.5)]
 			ctl.draw_colored_polygon(PackedVector2Array(contorno), cor)
 			ctl.draw_circle(p.call(8.8,12.5), 1.5*e, Color(0.05, 0.06, 0.1))
 			ctl.draw_circle(p.call(15.2,12.5), 1.5*e, Color(0.05, 0.06, 0.1))

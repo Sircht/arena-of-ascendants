@@ -183,6 +183,15 @@
         "arte": "res://assets/colecao/beta/adorno-nome-beta.png",
         "descricao": "Placa fina azul royal com gema ciano e selo BETA atrás do seu nome.",
         "nome_curto": "Adorno BETA"
+      },
+      {
+        "id": "skin_atlas_beta",
+        "tipo": "skin",
+        "nome": "Atlas Beta",
+        "raridade": "lendario",
+        "arte": "res://assets/atlas/splash_beta.jpg",
+        "heroi": "atlas",
+        "skin": "beta"
       }
     ]
   },
@@ -205,5 +214,20 @@
     "partidas_dia_max": 30,
     "fator_exausto": 0.2,
     "memoria_partidas": 60
+  },
+  "pacote_alpha": {
+    "nome": "Pacote Alpha",
+    "descricao": "Exclusivo de quem testou o alpha. Nunca vendido.",
+    "itens": [
+      {
+        "id": "skin_atlas_alpha",
+        "tipo": "skin",
+        "nome": "Atlas Alpha",
+        "raridade": "lendario",
+        "arte": "res://assets/atlas/splash_alpha.jpg",
+        "heroi": "atlas",
+        "skin": "alpha"
+      }
+    ]
   }
 }

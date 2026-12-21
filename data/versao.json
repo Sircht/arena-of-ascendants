@@ -1,12 +1,12 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.61-alpha",
+  "versao": "0.1.62-alpha",
   "build": "",
-  "codinome": "Movimento oito direcoes dash fanfarra vitoria mapa 104 metros",
+  "codinome": "Skins Atlas Alpha Beta Discord oficial launcher",
   "destaques": [
-    "Movimento em oito direcoes sem deslizar, aceleracao e frenagem por heroi em dados; Daiken fluida, Atlas peso de golem.",
-    "Dash preciso em direcao ao mouse com rastro, som, impacto e pouso.",
-    "Vitoria com fanfarra epica curta de sintese propria, sem piano.",
-    "Mapa de 104 metros com spawn, zona, fog e camera 60."
+    "Skins exclusivas Atlas Alpha branco ouro azul e Atlas Beta preto prata vermelho.",
+    "Resgate alpha e pacote beta no inventario categoria Skins.",
+    "Splash na selecao e materiais remapeados no modelo 3D sem mexer na base.",
+    "Botao Discord launcher forma oficial recolorida sem fundo."
   ]
 }

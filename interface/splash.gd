@@ -59,6 +59,16 @@ static func retrato_padronizado(g, cls: String, forma := "") -> Texture2D:
 
 ## Corpo inteiro do destaque: splash padronizada quando existe, senão selecao.png.
 static func arte_rework(g, cls: String, forma := "") -> Texture2D:
+	if cls == "atlas":
+		var skin_id := forma
+		if skin_id == "":
+			skin_id = load("res://nucleo/skins_atlas.gd").equipada(g.prof)
+		if skin_id != "":
+			var chave_skin := cls + ":skin:" + skin_id
+			if not _splash_rework.has(chave_skin):
+				var caminho_skin: String = load("res://nucleo/skins_atlas.gd").splash(skin_id)
+				_splash_rework[chave_skin] = g.load_png(caminho_skin) if caminho_skin != "" else null
+			return _splash_rework[chave_skin]
 	var chave := cls + ":splash:" + forma
 	if not _arte_rework.has(chave):
 		var path := caminho_arte_padronizada(cls, "splash", forma)

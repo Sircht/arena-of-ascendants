@@ -16,6 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
+const SkinsAtlas := preload("res://nucleo/skins_atlas.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
@@ -34,6 +35,7 @@ static var modo_debug := 0       # F3: 0 modelo, 1 esqueleto, 2 clay, 3 só osso
 var cls := ""
 var cfg := {}                    # bloco do herói no JSON
 var modelo: Node3D
+var _skin_atual := ""
 var _escala_base := 1.0   # escala do ajuste de altura (formas do Aion multiplicam)               # a cena do GLB instanciada
 var ap: AnimationPlayer
 var esqueleto: Skeleton3D
@@ -112,8 +114,12 @@ static func tem_modelo(c: String) -> bool:
 
 ## Carrega o modelo da classe. Devolve false se não deu (o chamador usa o sprite).
 ## `caminho` opcional troca o modelo do JSON (testes, ou provar um GLB novo sem mexer no JSON).
-func configurar(c: String, caminho := "") -> bool:
+func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	if c == cls and modelo != null and caminho == "":
+		if skin_id != _skin_atual:
+			_skin_atual = skin_id
+			if c == "atlas" and skin_id != "":
+				SkinsAtlas.aplicar(modelo, skin_id)
 		return true
 	_limpar()
 	cls = c
@@ -135,6 +141,8 @@ func configurar(c: String, caminho := "") -> bool:
 		return false
 	modelo = no
 	add_child(modelo)
+	if c == "atlas" and skin_id != "":
+		SkinsAtlas.aplicar(modelo, skin_id)
 	ap = _achar_player(modelo)
 	esqueleto = _achar_esqueleto(modelo)
 	if ap == null:

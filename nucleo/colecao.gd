@@ -25,6 +25,7 @@ const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emote
 const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "skins": "SKINS",
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
+const COMO_ALPHA := "Fase alpha ou código de resgate"
 const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
@@ -89,9 +90,43 @@ static func item(id: String) -> Dictionary:
 	return {}
 
 
-# ---------------------------------------------------------------- pacote beta tester
-## Itens do pacote beta (data/colecao.json -> pacote_beta). Fora do catálogo da Loja de propósito:
+# ---------------------------------------------------------------- pacote alpha tester
+## Itens do pacote alpha (data/colecao.json -> pacote_alpha). Fora do catálogo da Loja de propósito:
 ## nunca vendidos, nem na rotação diária ou semanal.
+static func itens_alpha() -> Array:
+	return cfg().get("pacote_alpha", {}).get("itens", [])
+
+
+static func item_alpha(id: String) -> Dictionary:
+	for it in itens_alpha():
+		if str(it.get("id", "")) == id:
+			return it
+	return {}
+
+
+static func ids_alpha() -> Array:
+	return itens_alpha().map(func(it): return str(it.get("id", "")))
+
+
+## Tem o pacote quem testou na fase alpha, resgatou o código ou já tem os 3 ids no perfil.
+static func tem_pacote_alpha(p: Dictionary, nome_conta: String = "") -> bool:
+	if bool(p.get("alpha_tester", false)) or "pacote_alpha" in p.get("resgates", []):
+		return true
+	var ids := ids_alpha()
+	if not ids.is_empty() and ids.all(func(id): return id in p.get("colecao", [])):
+		return true
+	return "alpha" in PRG.tester_phases(p, nome_conta)
+
+
+## Concede os 3 itens do pacote (sem duplicar) e marca a conta como alpha tester.
+static func conceder_pacote_alpha(p: Dictionary) -> void:
+	for id in ids_alpha():
+		if not id in compras(p):
+			compras(p).append(id)
+	p["alpha_tester"] = true
+
+
+## Arte do item para a interface (pacote alpha ou imagem de perfil da Loja). "" = sem arte.
 static func itens_beta() -> Array:
 	return cfg().get("pacote_beta", {}).get("itens", [])
 
@@ -174,6 +209,9 @@ static func codigos() -> Array:
 
 
 static func _nome_recompensa(id: String) -> String:
+	var a2 := item_alpha(id)
+	if not a2.is_empty():
+		return str(a2.get("nome", id))
 	var b := item_beta(id)
 	if not b.is_empty():
 		return str(b.get("nome", id))
@@ -197,6 +235,7 @@ static func conceder_tudo(p: Dictionary) -> Array:
 	for it in catalogo():
 		if not it["id"] in compras(p):
 			compras(p).append(it["id"])
+	conceder_pacote_alpha(p)
 	conceder_pacote_beta(p)
 	if not (p.get("inv") is Dictionary):
 		p["inv"] = {}
@@ -325,7 +364,7 @@ static func compras(p: Dictionary) -> Array:
 static func possui(p: Dictionary, id: String) -> bool:
 	if id.begins_with("ico_heroi_") or id in compras(p):
 		return true
-	return not item_beta(id).is_empty() and tem_pacote_beta(p)
+	return (not item_alpha(id).is_empty() and tem_pacote_alpha(p)) or (not item_beta(id).is_empty() and tem_pacote_beta(p))
 
 
 ## Compra um item da vitrine atual. Devolve {"ok": bool, "msg": texto para o jogador}.
@@ -402,8 +441,15 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 			var it_beta := _item_beta_categoria(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", "")
 			if not it_beta.is_empty():
 				out.append(it_beta)
+		"skins":
+			var atual_skin := str(eq.get("skin", ""))
+			for it in itens_alpha() + itens_beta():
+				if str(it.get("tipo", "")) != "skin":
+					continue
+				var sid := str(it.get("id", ""))
+				out.append({"id": sid, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": atual_skin == sid, "arte": str(it.get("arte", ""))})
 		_:
-			pass   # skins: sem conteúdo ainda
+			pass
 	return out
 
 

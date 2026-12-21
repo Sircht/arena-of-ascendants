@@ -1090,11 +1090,16 @@ func _textura(cls: String, nome: String) -> Texture2D:
 	return _tex[chave]
 
 
+func _skin_atlas(m) -> String:
+	if str(m.cls) != "atlas" or bool(m.bot):
+		return ""
+	return load("res://nucleo/skins_atlas.gd").equipada(sim.prof)
+
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	corpo.scale = Vector3.ONE * escala_heroi()
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
-	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls)
+	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin_atlas(m))
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
 	var contorno: Sprite3D = corpo.get_node("Contorno")
