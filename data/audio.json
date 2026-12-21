@@ -27,12 +27,12 @@
    "padrao": -6.0,
    "tema_principal": -2.0,
    "tema_calmo": -3.5,
-   "selecao": -3.0,
-   "combate": -5.0,
+   "selecao": -2.5,
+   "combate": -4.0,
    "combate_final": -3.5,
    "cidade": -5.0,
    "mercado": -5.0,
-   "vitoria": -3.0,
+   "vitoria": -1.5,
    "derrota": -3.0
   },
   "categorias_db": {
@@ -50,7 +50,7 @@
    "golpe_final": 1.0,
    "kill": 1.0,
    "fight": 0.0,
-   "meteoro": -2.0
+   "meteoro": -2.0, "dash": 1.5, "dash_pouso": 1.0
   },
   "ducking": {
    "queda_db": -5.0,
