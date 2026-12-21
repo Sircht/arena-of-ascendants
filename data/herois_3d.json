@@ -1,828 +1,839 @@
 {
- "_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento (corre de frente para onde anda e olha para a mira durante o combate e 0,45 s depois) ou mira (sempre para a mira). Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação. vel_ref = velocidade natural da passada do clipe run em px/s da simulação (pé de apoio, medida por ferramentas/testes/teste_passada.gd): o clipe toca na razão velocidade real / vel_ref, entre 0,6 e 1,6. kaykit = clipes do KayKit Adventurers (anim_geral.glb, CC0) convertidos para o esqueleto do herói por arena3d/kaykit_retarget.gd, ficam na biblioteca kaykit/ (ex.: die -> kaykit/die).",
- "war": {
-  "vel_ref": 90,
-  "fx_investida": true,
-  "modelo": "res://assets/war/3d/imperial.glb",
-  "altura_m": 2.2,
-  "altura_corpo_geo_m": 2.0,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt",
-   "block": "guarda",
-   "stun": "hurt"
-  },
-  "golpes": {
-   "atk1": {
-    "clipe": "attack",
-    "velocidade": 1.0,
-    "impacto": 0.1,
-    "loop": false
-   },
-   "atk3": {
-    "clipe": "attack2",
-    "velocidade": 1.0,
-    "impacto": 0.1,
-    "loop": false
-   },
-   "atk5": {
-    "clipe": "attack3final",
-    "velocidade": 1.0,
-    "impacto": 0.1,
-    "loop": false
-   },
-   "q1": {
-    "clipe": "q_sismico",
-    "velocidade": 1.0,
-    "impacto": 0.4,
-    "loop": false
-   },
-   "ult1": {
-    "clipe": "ult_quebra",
-    "velocidade": 1.0,
-    "impacto": 0.5,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.1,
-   "attack2": 0.1,
-   "attack3final": 0.1,
-   "q_sismico": 0.4,
-   "ult_quebra": 0.5
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk"
-  ],
-  "kaykit": {"die": "Death_A", "hurt": "Hit_A"},
-  "tecido_amplitude": 1.0,
-  "tecido_angulo_max_graus": 22,
-  "tecido_fluidez_porcentagem": 130,
-  "tecido_forca_velocidade": 0.018
- },
- "brom": {
-  "vel_ref": 48,
-  "modelo": "res://assets/brom/3d/brom.glb",
-  "altura_m": 1.85,
-  "altura_corpo_geo_m": 1.502,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "golpes": {
-   "atk1": {
-    "clipe": "attack",
-    "velocidade": 1.0,
-    "impacto": 0.752,
-    "loop": false
-   },
-   "atk3": {
-    "clipe": "attack2",
-    "velocidade": 1.0,
-    "impacto": 0.5,
-    "loop": false
-   },
-   "q1": {
-    "clipe": "q_terremoto",
-    "velocidade": 1.0,
-    "impacto": 0.56,
-    "loop": false
-   },
-   "roar1": {
-    "clipe": "rugido",
-    "velocidade": 1.0,
-    "impacto": 0.3,
-    "loop": false
-   },
-   "ult1": {
-    "clipe": "ult_colosso",
-    "velocidade": 1.0,
-    "impacto": 0.62,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.752,
-   "attack2": 0.5,
-   "q_terremoto": 0.56,
-   "rugido": 0.3,
-   "ult_colosso": 0.62
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk"
-  ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
-  "tecido_amplitude": 0.85
- },
- "dk": {
-  "vel_ref": 57,
-  "modelo": "res://assets/dk/3d/nyxar.glb",
-  "altura_m": 2.055,
-  "altura_corpo_geo_m": 2.051,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "golpes": {
-   "atk": {
-    "clipe": "attack",
-    "velocidade": 1.15,
-    "impacto": 0.767,
-    "loop": false
-   },
-   "q": {
-    "clipe": "q_corrente",
-    "velocidade": 1.0,
-    "impacto": 0.42,
-    "loop": false
-   },
-   "step": {
-    "clipe": "e_passo",
-    "velocidade": 1.0,
-    "impacto": 0.28,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult_eclipse",
-    "velocidade": 1.0,
-    "impacto": 0.7,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.767,
-   "q_corrente": 0.42,
-   "e_passo": 0.28,
-   "ult_eclipse": 0.7
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk"
-  ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
-  "tecido_amplitude": 1.25
- },
- "ves": {
-  "vel_ref": 79,
-  "modelo": "res://assets/ves/3d/vesper.glb",
-  "altura_m": 2.05,
-  "altura_corpo_geo_m": 1.679,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "golpes": {
-   "atk_f": {
-    "clipe": "attack",
-    "velocidade": 1.3,
-    "impacto": 0.417,
-    "loop": false
-   },
-   "atk_b": {
-    "clipe": "attack",
-    "velocidade": 1.3,
-    "impacto": 0.417,
-    "loop": false
-   },
-   "atk_s": {
-    "clipe": "attack",
-    "velocidade": 1.3,
-    "impacto": 0.417,
-    "loop": false
-   },
-   "q": {
-    "clipe": "q_corte_x",
-    "velocidade": 1.0,
-    "impacto": 0.36,
-    "loop": false
-   },
-   "e": {
-    "clipe": "e_marca",
-    "velocidade": 1.0,
-    "impacto": 0.18,
-    "loop": false
-   },
-   "dash": {
-    "clipe": "dash",
-    "velocidade": 1.5,
-    "impacto": 0.3,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult_danca",
-    "velocidade": 1.0,
-    "impacto": 0.55,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.417,
-   "q_corte_x": 0.36,
-   "e_marca": 0.18,
-   "ult_danca": 0.55
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk"
-  ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
-  "tecido_amplitude": 1.2
- },
- "arc": {
-  "vel_ref": 127,
-  "modelo": "res://assets/arc/3d/lyra.glb",
-  "altura_m": 2.05,
-  "altura_corpo_geo_m": 1.706,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "andar_mirando": "andar_mirando",
-   "dash": "dash",
-   "charge": "charge",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "golpes": {
-   "shot": {
-    "clipe": "attack",
-    "velocidade": 1.0,
-    "impacto": 0.333,
-    "loop": false
-   },
-   "pierce": {
-    "clipe": "attack",
-    "velocidade": 0.8,
-    "impacto": 0.333,
-    "loop": false
-   },
-   "land": {
-    "clipe": "attack",
-    "velocidade": 1.2,
-    "impacto": 0.333,
-    "loop": false
-   },
-   "trap": {
-    "clipe": "trap",
-    "velocidade": 1.0,
-    "impacto": 0.4,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult",
-    "velocidade": 1.0,
-    "impacto": 0.5,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.333,
-   "trap": 0.4,
-   "ult": 0.5
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk",
-   "charge",
-   "andar_mirando"
-  ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
-  "tecido_amplitude": 1.15
- },
- "mag": {
-  "vel_ref": 113,
-  "modelo": "res://assets/mag/3d/thalion.glb",
-  "altura_m": 2.05,
-  "altura_corpo_geo_m": 1.801,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "walk": "walk",
-   "dash": "dash",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "golpes": {
-   "atk": {
-    "clipe": "attack",
-    "velocidade": 1.0,
-    "impacto": 0.208,
-    "loop": false
-   },
-   "q": {
-    "clipe": "q",
-    "velocidade": 1.0,
-    "impacto": 0.417,
-    "loop": false
-   },
-   "wall": {
-    "clipe": "wall",
-    "velocidade": 1.0,
-    "impacto": 0.292,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult",
-    "velocidade": 1.0,
-    "impacto": 0.5,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.208,
-   "q": 0.417,
-   "wall": 0.292,
-   "ult": 0.5
-  },
-  "loop": [
-   "idle",
-   "run",
-   "walk"
-  ],
-  "kaykit": {
-   "die": "Death_A",
-   "hurt": "Hit_A"
-  },
-  "tecido_amplitude": 1.0
- },
- "aion": {
-  "_nota": "GLB novo 21/12/2026, modelo e rig do Codex conferidos pelo Muse, 44 clipes sem oito direcoes e sem walk, um clipe de locomocao por forma no pacing unico. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao. Malhas Aion_Circulo.L, Aion_Circulo.R, Aion_Aura e Aion_Lancas ficam escondidas no jogo, circulos aura e lancas gerados por codigo sao a fonte unica.",
-  "vel_ref": 129,
-  "vel_ref_ponteiro": 146,
-  "_nota_vel_ref": "Passada medida no teste_passada com escala real da forma: Tecelao 129 px/s e Ponteiro 146 px/s. Clipe toca a 1,07x e 1,06x na velocidade de cruzeiro 138 e 154,56 px/s, pe sem escorregar.",
-  "modelo": "res://assets/aion/3d/aion.glb",
-  "altura_m": 2.05,
-  "altura_corpo_geo_m": 1.8,
-  "giro_graus": 0.0,
-  "virar_para": "movimento",
-  "arma_forma": {
-   "_nota": "A espada ja vem na mao dentro do GLB. Ponteiro mostra so essa malha, Tecelao esconde e mostra circulos presos aos ossos das maos. Nao criar segunda espada solta.",
-   "malha_espada": "Aion_espada_ponteiro",
-   "malhas_ocultas": [
-    "Aion_Circulo.L",
-    "Aion_Circulo.R",
-    "Aion_Aura",
-    "Aion_Lancas"
-   ],
-   "forma_com_espada": 1,
-   "ossos_circulos": [
-    "punho.L",
-    "punho.R"
-   ],
-   "cores_circulos": [
-    "ffd76a",
-    "5fe3f5"
-   ],
-   "raios_circulos": [
-    [
-     0.118,
-     0.145
+  "_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento (corre de frente para onde anda e olha para a mira durante o combate e 0,45 s depois) ou mira (sempre para a mira). Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação. vel_ref = velocidade natural da passada do clipe run em px/s da simulação (pé de apoio, medida por ferramentas/testes/teste_passada.gd): o clipe toca na razão velocidade real / vel_ref, entre 0,6 e 1,6. kaykit = clipes do KayKit Adventurers (anim_geral.glb, CC0) convertidos para o esqueleto do herói por arena3d/kaykit_retarget.gd, ficam na biblioteca kaykit/ (ex.: die -> kaykit/die).",
+  "war": {
+    "vel_ref": 90,
+    "fx_investida": true,
+    "modelo": "res://assets/war/3d/imperial.glb",
+    "altura_m": 2.2,
+    "altura_corpo_geo_m": 2.0,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "walk",
+      "dash": "dash",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt",
+      "block": "guarda",
+      "stun": "hurt"
+    },
+    "golpes": {
+      "atk1": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.1,
+        "loop": false
+      },
+      "atk3": {
+        "clipe": "attack2",
+        "velocidade": 1.0,
+        "impacto": 0.1,
+        "loop": false
+      },
+      "atk5": {
+        "clipe": "attack3final",
+        "velocidade": 1.0,
+        "impacto": 0.1,
+        "loop": false
+      },
+      "q1": {
+        "clipe": "q_sismico",
+        "velocidade": 1.0,
+        "impacto": 0.4,
+        "loop": false
+      },
+      "ult1": {
+        "clipe": "ult_quebra",
+        "velocidade": 1.0,
+        "impacto": 0.5,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.1,
+      "attack2": 0.1,
+      "attack3final": 0.1,
+      "q_sismico": 0.4,
+      "ult_quebra": 0.5
+    },
+    "loop": [
+      "idle",
+      "run",
+      "walk"
     ],
-    [
-     0.06,
-     0.08
-    ]
-   ],
-   "costas": {
-    "_nota": "Costas mudam com a forma, sem nome na partida: Tecelao aura celestial de relogio (anel, marcas de horas, ponteiros girando), Ponteiro ponteiros como lancas douradas irradiando das costas. posicao e o centro atras dos ombros no espaco do modelo, z negativo e as costas. A malha do anel do GLB e o emblema estrela da sheet oficial vista de costas.",
-    "malha_anel": "Aion_anel_costas",
-    "posicao": [
-     0.0,
-     1.42,
-     -0.42
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 1.0,
+    "tecido_angulo_max_graus": 22,
+    "tecido_fluidez_porcentagem": 130,
+    "tecido_forca_velocidade": 0.018
+  },
+  "brom": {
+    "vel_ref": 48,
+    "modelo": "res://assets/brom/3d/brom.glb",
+    "altura_m": 1.85,
+    "altura_corpo_geo_m": 1.502,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "walk",
+      "dash": "dash",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt"
+    },
+    "golpes": {
+      "atk1": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.752,
+        "loop": false
+      },
+      "atk3": {
+        "clipe": "attack2",
+        "velocidade": 1.0,
+        "impacto": 0.5,
+        "loop": false
+      },
+      "q1": {
+        "clipe": "q_terremoto",
+        "velocidade": 1.0,
+        "impacto": 0.56,
+        "loop": false
+      },
+      "roar1": {
+        "clipe": "rugido",
+        "velocidade": 1.0,
+        "impacto": 0.3,
+        "loop": false
+      },
+      "ult1": {
+        "clipe": "ult_colosso",
+        "velocidade": 1.0,
+        "impacto": 0.62,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.752,
+      "attack2": 0.5,
+      "q_terremoto": 0.56,
+      "rugido": 0.3,
+      "ult_colosso": 0.62
+    },
+    "loop": [
+      "idle",
+      "run",
+      "walk"
     ],
-    "cor_aura": "5fe3f5",
-    "cor_ouro": "ffd76a",
-    "raios_aura": [
-     [
-      0.365,
-      0.41
-     ],
-     [
-      0.27,
-      0.3
-     ]
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.85
+  },
+  "dk": {
+    "vel_ref": 57,
+    "modelo": "res://assets/dk/3d/nyxar.glb",
+    "altura_m": 2.055,
+    "altura_corpo_geo_m": 2.051,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "walk",
+      "dash": "dash",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt"
+    },
+    "golpes": {
+      "atk": {
+        "clipe": "attack",
+        "velocidade": 1.15,
+        "impacto": 0.767,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_corrente",
+        "velocidade": 1.0,
+        "impacto": 0.42,
+        "loop": false
+      },
+      "step": {
+        "clipe": "e_passo",
+        "velocidade": 1.0,
+        "impacto": 0.28,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_eclipse",
+        "velocidade": 1.0,
+        "impacto": 0.7,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.767,
+      "q_corrente": 0.42,
+      "e_passo": 0.28,
+      "ult_eclipse": 0.7
+    },
+    "loop": [
+      "idle",
+      "run",
+      "walk"
     ],
-    "marcas_horas": 12,
-    "raio_marcas": 0.39,
-    "ponteiros_aura": [
-     [
-      0.3,
-      0.045
-     ],
-     [
-      0.4,
-      0.032
-     ]
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 1.25
+  },
+  "ves": {
+    "vel_ref": 102,
+    "modelo": "res://assets/ves/3d/vesper.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 2.023,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "dash": "dash",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "atk_f": {
+        "clipe": "attack",
+        "velocidade": 1.3,
+        "impacto": 0.417,
+        "loop": false
+      },
+      "atk_b": {
+        "clipe": "attack",
+        "velocidade": 1.3,
+        "impacto": 0.417,
+        "loop": false
+      },
+      "atk_s": {
+        "clipe": "attack",
+        "velocidade": 1.3,
+        "impacto": 0.417,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_corte_x",
+        "velocidade": 1.0,
+        "impacto": 0.36,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_marca",
+        "velocidade": 1.0,
+        "impacto": 0.18,
+        "loop": false
+      },
+      "dash": {
+        "clipe": "dash",
+        "velocidade": 1.5,
+        "impacto": 0.3,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_danca",
+        "velocidade": 1.0,
+        "impacto": 0.55,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.417,
+      "q_corte_x": 0.36,
+      "e_marca": 0.18,
+      "ult_danca": 0.55
+    },
+    "loop": [
+      "idle",
+      "run",
+      "selecao"
     ],
-    "aura_giro": 0.35,
-    "lancas_quantidade": 7,
-    "lancas_abertura_graus": 132.0,
-    "lancas_comprimento": 0.58,
-    "lancas_largura": 0.046,
-    "troca_velocidade": 3.2
-   },
-   "runas": {
-    "_nota": "Runas das maos do Aion mago (Tecelao): anel maior com marcas e losangos, brilho alto e sem teste de profundidade para ler na camera do jogo. afastamento_mao_m empurra o circulo para fora da mao.",
-    "marcas": 12,
-    "quantidade": 6,
-    "raio_marcas_m": 0.235,
-    "brilho": 2.4,
-    "sem_profundidade": true,
-    "altura_mao_m": 0.04,
-    "afastamento_mao_m": 0.1
-   }
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 1.2
   },
-  "clipes": {
-   "idle": "idle",
-   "run": "run",
-   "dash": "dash",
-   "die": "die",
-   "hurt": "hurt"
+  "arc": {
+    "vel_ref": 127,
+    "modelo": "res://assets/arc/3d/lyra.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 1.706,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "walk",
+      "andar_mirando": "andar_mirando",
+      "dash": "dash",
+      "charge": "charge",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt"
+    },
+    "golpes": {
+      "shot": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.333,
+        "loop": false
+      },
+      "pierce": {
+        "clipe": "attack",
+        "velocidade": 0.8,
+        "impacto": 0.333,
+        "loop": false
+      },
+      "land": {
+        "clipe": "attack",
+        "velocidade": 1.2,
+        "impacto": 0.333,
+        "loop": false
+      },
+      "trap": {
+        "clipe": "trap",
+        "velocidade": 1.0,
+        "impacto": 0.4,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult",
+        "velocidade": 1.0,
+        "impacto": 0.5,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.333,
+      "trap": 0.4,
+      "ult": 0.5
+    },
+    "loop": [
+      "idle",
+      "run",
+      "walk",
+      "charge",
+      "andar_mirando"
+    ],
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 1.15
   },
-  "golpes": {
-   "basico": {
-    "clipe": "attack",
-    "velocidade": 1.0,
-    "impacto": 0.05,
-    "loop": false
-   },
-   "selecao": {
-    "clipe": "selecao",
-    "velocidade": 1.0,
-    "impacto": 0.62,
-    "loop": false
-   },
-   "q": {
-    "clipe": "q",
-    "velocidade": 1.0,
-    "impacto": 0.08,
-    "loop": false
-   },
-   "e": {
-    "clipe": "wall",
-    "velocidade": 1.0,
-    "impacto": 0.06,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult",
-    "velocidade": 1.0,
-    "impacto": 0.6,
-    "loop": false
-   }
+  "mag": {
+    "vel_ref": 113,
+    "modelo": "res://assets/mag/3d/thalion.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 1.801,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "walk",
+      "dash": "dash",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt"
+    },
+    "golpes": {
+      "atk": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.208,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q",
+        "velocidade": 1.0,
+        "impacto": 0.417,
+        "loop": false
+      },
+      "wall": {
+        "clipe": "wall",
+        "velocidade": 1.0,
+        "impacto": 0.292,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult",
+        "velocidade": 1.0,
+        "impacto": 0.5,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.208,
+      "q": 0.417,
+      "wall": 0.292,
+      "ult": 0.5
+    },
+    "loop": [
+      "idle",
+      "run",
+      "walk"
+    ],
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 1.0
   },
-  "impacto": {
-   "attack": 0.05,
-   "q": 0.08,
-   "wall": 0.06,
-   "ult": 0.6,
-   "ponteiro_attack": 0.07,
-   "ponteiro_e": 0.06,
-   "ponteiro_ult": 0.5
+  "aion": {
+    "_nota": "GLB novo 21/12/2026, modelo e rig do Codex conferidos pelo Muse, 44 clipes sem oito direcoes e sem walk, um clipe de locomocao por forma no pacing unico. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao. Malhas Aion_Circulo.L, Aion_Circulo.R, Aion_Aura e Aion_Lancas ficam escondidas no jogo, circulos aura e lancas gerados por codigo sao a fonte unica.",
+    "vel_ref": 129,
+    "vel_ref_ponteiro": 146,
+    "_nota_vel_ref": "Passada medida no teste_passada com escala real da forma: Tecelao 129 px/s e Ponteiro 146 px/s. Clipe toca a 1,07x e 1,06x na velocidade de cruzeiro 138 e 154,56 px/s, pe sem escorregar.",
+    "modelo": "res://assets/aion/3d/aion.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 1.8,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "arma_forma": {
+      "_nota": "A espada ja vem na mao dentro do GLB. Ponteiro mostra so essa malha, Tecelao esconde e mostra circulos presos aos ossos das maos. Nao criar segunda espada solta.",
+      "malha_espada": "Aion_espada_ponteiro",
+      "malhas_ocultas": [
+        "Aion_Circulo.L",
+        "Aion_Circulo.R",
+        "Aion_Aura",
+        "Aion_Lancas"
+      ],
+      "forma_com_espada": 1,
+      "ossos_circulos": [
+        "punho.L",
+        "punho.R"
+      ],
+      "cores_circulos": [
+        "ffd76a",
+        "5fe3f5"
+      ],
+      "raios_circulos": [
+        [
+          0.118,
+          0.145
+        ],
+        [
+          0.06,
+          0.08
+        ]
+      ],
+      "costas": {
+        "_nota": "Costas mudam com a forma, sem nome na partida: Tecelao aura celestial de relogio (anel, marcas de horas, ponteiros girando), Ponteiro ponteiros como lancas douradas irradiando das costas. posicao e o centro atras dos ombros no espaco do modelo, z negativo e as costas. A malha do anel do GLB e o emblema estrela da sheet oficial vista de costas.",
+        "malha_anel": "Aion_anel_costas",
+        "posicao": [
+          0.0,
+          1.42,
+          -0.42
+        ],
+        "cor_aura": "5fe3f5",
+        "cor_ouro": "ffd76a",
+        "raios_aura": [
+          [
+            0.365,
+            0.41
+          ],
+          [
+            0.27,
+            0.3
+          ]
+        ],
+        "marcas_horas": 12,
+        "raio_marcas": 0.39,
+        "ponteiros_aura": [
+          [
+            0.3,
+            0.045
+          ],
+          [
+            0.4,
+            0.032
+          ]
+        ],
+        "aura_giro": 0.35,
+        "lancas_quantidade": 7,
+        "lancas_abertura_graus": 132.0,
+        "lancas_comprimento": 0.58,
+        "lancas_largura": 0.046,
+        "troca_velocidade": 3.2
+      },
+      "runas": {
+        "_nota": "Runas das maos do Aion mago (Tecelao): anel maior com marcas e losangos, brilho alto e sem teste de profundidade para ler na camera do jogo. afastamento_mao_m empurra o circulo para fora da mao.",
+        "marcas": 12,
+        "quantidade": 6,
+        "raio_marcas_m": 0.235,
+        "brilho": 2.4,
+        "sem_profundidade": true,
+        "altura_mao_m": 0.04,
+        "afastamento_mao_m": 0.1
+      }
+    },
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "dash": "dash",
+      "die": "die",
+      "hurt": "hurt"
+    },
+    "golpes": {
+      "basico": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.05,
+        "loop": false
+      },
+      "selecao": {
+        "clipe": "selecao",
+        "velocidade": 1.0,
+        "impacto": 0.62,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q",
+        "velocidade": 1.0,
+        "impacto": 0.08,
+        "loop": false
+      },
+      "e": {
+        "clipe": "wall",
+        "velocidade": 1.0,
+        "impacto": 0.06,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult",
+        "velocidade": 1.0,
+        "impacto": 0.6,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.05,
+      "q": 0.08,
+      "wall": 0.06,
+      "ult": 0.6,
+      "ponteiro_attack": 0.07,
+      "ponteiro_e": 0.06,
+      "ponteiro_ult": 0.5
+    },
+    "loop": [
+      "idle",
+      "run",
+      "ponteiro_idle",
+      "ponteiro_run"
+    ],
+    "luz": {
+      "_nota": "Exposicao do heroi em partida (arena3d/heroi_visual_3d.gd). tinta_forma_alfa 0 = sem camada aditiva permanente por cima do corpo, era ela que lavava o Aion ate quase branco. exposicao multiplica a cor do modelo, rim e a luz de borda, emissao_teto limita o brilho que ja vem no GLB. Vale o mesmo bloco luz em qualquer classe, sem bloco vale o padrao contido do codigo.",
+      "tinta_forma_alfa": 0.0,
+      "exposicao": 0.92,
+      "levantar_escuro": 0.08,
+      "rim": 0.16,
+      "rim_tinta": 0.45,
+      "emissao_teto": 0.45,
+      "emissao_escuro": 0.07
+    },
+    "tecido_amplitude": 1.25,
+    "clipes_ponteiro": {
+      "idle": "ponteiro_idle",
+      "run": "ponteiro_run",
+      "dash": "ponteiro_dash",
+      "die": "ponteiro_die",
+      "hurt": "ponteiro_hurt"
+    },
+    "golpes_ponteiro": {
+      "atk1": {
+        "clipe": "ponteiro_attack",
+        "impacto": 0.07,
+        "loop": false
+      },
+      "selecao": {
+        "clipe": "ponteiro_selecao",
+        "impacto": 0.62,
+        "loop": false
+      },
+      "q": {
+        "clipe": "ponteiro_q",
+        "impacto": 0.04,
+        "loop": false
+      },
+      "e": {
+        "clipe": "ponteiro_e",
+        "impacto": 0.06,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ponteiro_ult",
+        "impacto": 0.5,
+        "loop": false
+      }
+    },
+    "poses_mao": {
+      "tecelao": "mao_tecelao",
+      "tecelao_basico": "mao_tecelao_basico",
+      "tecelao_q": "mao_tecelao_q",
+      "tecelao_e": "mao_tecelao_e",
+      "tecelao_dash": "mao_tecelao_dash",
+      "tecelao_ult": "mao_tecelao_ult",
+      "ponteiro": "mao_ponteiro",
+      "ponteiro_basico": "mao_ponteiro_basico",
+      "ponteiro_q": "mao_ponteiro_q",
+      "ponteiro_e": "mao_ponteiro_e",
+      "ponteiro_dash": "mao_ponteiro_dash",
+      "ponteiro_ult": "mao_ponteiro_ult"
+    },
+    "tecido_fluidez_porcentagem": 145,
+    "tecido_angulo_max_graus": 24,
+    "tecido_forca_velocidade": 0.02
   },
-  "loop": [
-   "idle",
-   "run",
-   "ponteiro_idle",
-   "ponteiro_run"
-  ],
-  "luz": {
-   "_nota": "Exposicao do heroi em partida (arena3d/heroi_visual_3d.gd). tinta_forma_alfa 0 = sem camada aditiva permanente por cima do corpo, era ela que lavava o Aion ate quase branco. exposicao multiplica a cor do modelo, rim e a luz de borda, emissao_teto limita o brilho que ja vem no GLB. Vale o mesmo bloco luz em qualquer classe, sem bloco vale o padrao contido do codigo.",
-   "tinta_forma_alfa": 0.0,
-   "exposicao": 0.92,
-   "levantar_escuro": 0.08,
-   "rim": 0.16,
-   "rim_tinta": 0.45,
-   "emissao_teto": 0.45,
-   "emissao_escuro": 0.07
+  "atlas": {
+    "_nota": "GLB procedural gerado por ferramentas/gerar_atlas_3d.py a partir da sheet do Guardiao Celestial: humanoide de pedra por biomas, cabeca perto de 1/3 do corpo, esfera do ceu com aneis dourados nas costas. Cores em data/atlas_3d.json.",
+    "modelo": "res://assets/atlas/3d/atlas.glb",
+    "altura_m": 2.85,
+    "altura_corpo_geo_m": 2.0,
+    "giro_graus": 0.0,
+    "vel_ref": 105,
+    "virar_para": "movimento",
+    "clipes": {
+      "idle": "idle",
+      "walk": "walk",
+      "run": "run",
+      "dash": "dash",
+      "die": "die",
+      "hurt": "hurt"
+    },
+    "loop": [
+      "idle",
+      "walk",
+      "run"
+    ],
+    "golpes": {
+      "atk1": {
+        "clipe": "attack_dir",
+        "impacto": 0.3,
+        "loop": false
+      },
+      "atk3": {
+        "clipe": "attack_marretada",
+        "impacto": 0.42,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q",
+        "impacto": 0.45,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e",
+        "impacto": 0.4,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult",
+        "impacto": 0.95,
+        "loop": false
+      },
+      "selecao": {
+        "clipe": "ult",
+        "impacto": 0.95,
+        "loop": false
+      },
+      "atk2": {
+        "clipe": "attack_esq",
+        "impacto": 0.3,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.34,
+      "q": 0.45,
+      "e": 0.4,
+      "ult": 0.95,
+      "attack_dir": 0.3,
+      "attack_esq": 0.3,
+      "attack_marretada": 0.42
+    },
+    "luz": {
+      "_nota": "Atlas e tanque de pedra clara: maior que os outros herois e exposicao propria mais baixa, senao sol, ambiente e rim lavam a pedra cinza ate quase branco em partida. Ajuste aqui, sem codigo.",
+      "exposicao": 0.52,
+      "levantar_escuro": 0.02,
+      "rim": 0.05,
+      "rim_tinta": 0.35,
+      "emissao_teto": 0.25,
+      "emissao_escuro": 0.03
+    },
+    "esfera_giro": {
+      "_nota": "Globo do Atlas gira 360 graus continuo e calmo no runtime, angulo absoluto acumulado pelo tempo depois do AnimationPlayer, atravessando troca de clipe sem teleportar e sem depender de FPS. velocidade_porcentagem e o slider: 100 = velocidade antiga de 1,1 rad/s, volta em 5,7 s. Valor atual 38 = 0,418 rad/s, volta completa em cerca de 15,0 s.",
+      "ativo": true,
+      "velocidade_rad_s": 0.418,
+      "velocidade_porcentagem": 38,
+      "velocidade_base_rad_s": 1.1,
+      "volta_completa_s": 15.0
+    },
+    "tecido_amplitude": 0.9,
+    "tecido_angulo_max_graus": 16,
+    "tecido_fluidez_porcentagem": 100
   },
-  "tecido_amplitude": 1.25,
-  "clipes_ponteiro": {
-   "idle": "ponteiro_idle",
-   "run": "ponteiro_run",
-   "dash": "ponteiro_dash",
-   "die": "ponteiro_die",
-   "hurt": "ponteiro_hurt"
+  "daiken": {
+    "_nota": "Daiken leve sem sino. GLB reexportado com pose_position=POSE (antes REST congelava todos os clipes). altura_corpo_geo_m = topo real do balde na geometria (3,05), nao 1,8, senao ele renderiza gigante perto do Atlas.",
+    "modelo": "res://assets/daiken/3d/daiken.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 3.054,
+    "giro_graus": 0.0,
+    "vel_ref": 120,
+    "virar_para": "mira",
+    "pernas_arquivo": "res://data/daiken_pernas.json",
+    "clipes": {
+      "idle": "Pernas_Idle_Neutro",
+      "walk": "Passada",
+      "run": "Corrida_Ninja_Pernas_Frente",
+      "dash": "Shift_Mortal",
+      "die": "kaykit/die",
+      "hurt": "kaykit/hurt"
+    },
+    "loop": [
+      "Guarda",
+      "Passada",
+      "Corrida_Ninja",
+      "Pernas_Idle_Neutro",
+      "Corrida_Ninja_Pernas_Frente",
+      "Pernas_Andar_FrenteDireita",
+      "Pernas_Andar_Direita",
+      "Pernas_Andar_TrasDireita",
+      "Pernas_Andar_Tras",
+      "Pernas_Andar_TrasEsquerda",
+      "Pernas_Andar_Esquerda",
+      "Pernas_Andar_FrenteEsquerda"
+    ],
+    "golpes": {
+      "atk1": {
+        "clipe": "A1_Reto",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "atk2": {
+        "clipe": "A2_Reverso",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "atk3": {
+        "clipe": "A3_Palma",
+        "impacto": 0.24,
+        "loop": false
+      },
+      "q1": {
+        "clipe": "Q1_Badalada",
+        "impacto": 0.16,
+        "loop": false
+      },
+      "q2": {
+        "clipe": "Q2_Badalada",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "q3": {
+        "clipe": "Q3_Badalada",
+        "impacto": 0.3,
+        "loop": false
+      },
+      "e": {
+        "clipe": "E_Giro_Abaixado",
+        "impacto": 0.3,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "R_Ativar",
+        "impacto": 0.35,
+        "loop": false
+      },
+      "selecao": {
+        "clipe": "R_Ativar",
+        "impacto": 0.4,
+        "loop": false
+      },
+      "atk1u": {
+        "clipe": "R_A1_Reto",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "atk2u": {
+        "clipe": "R_A2_Reverso",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "atk3u": {
+        "clipe": "R_A3_Palma",
+        "impacto": 0.24,
+        "loop": false
+      },
+      "q1u": {
+        "clipe": "Q1_Badalada",
+        "impacto": 0.16,
+        "loop": false
+      },
+      "q2u": {
+        "clipe": "Q2_Badalada",
+        "impacto": 0.18,
+        "loop": false
+      },
+      "q3u": {
+        "clipe": "R_Q_Montanha",
+        "impacto": 0.3,
+        "loop": false
+      },
+      "ult_recast": {
+        "clipe": "R_Onda_Cone",
+        "impacto": 0.28,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "A1_Reto": 0.18,
+      "A2_Reverso": 0.18,
+      "A3_Palma": 0.24,
+      "Q_Montanha": 0.3,
+      "E_Onda": 0.3,
+      "E_Giro_Abaixado": 0.3,
+      "R_Infinito": 0.45,
+      "R_Ativar": 0.35,
+      "Q1_Badalada": 0.16,
+      "Q2_Badalada": 0.18,
+      "Q3_Badalada": 0.3,
+      "R_Onda_Cone": 0.28
+    },
+    "tecido_amplitude": 1.2,
+    "tecido_angulo_max_graus": 24,
+    "luz": {
+      "exposicao": 1.08,
+      "levantar": 0.18,
+      "rim": 0.35,
+      "emissao_teto": 0.85,
+      "emissao_escuro": 0.4
+    },
+    "tecido_fluidez_porcentagem": 140
   },
-  "golpes_ponteiro": {
-   "atk1": {
-    "clipe": "ponteiro_attack",
-    "impacto": 0.07,
-    "loop": false
-   },
-   "selecao": {
-    "clipe": "ponteiro_selecao",
-    "impacto": 0.62,
-    "loop": false
-   },
-   "q": {
-    "clipe": "ponteiro_q",
-    "impacto": 0.04,
-    "loop": false
-   },
-   "e": {
-    "clipe": "ponteiro_e",
-    "impacto": 0.06,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ponteiro_ult",
-    "impacto": 0.5,
-    "loop": false
-   }
-  },
-  "poses_mao": {
-   "tecelao": "mao_tecelao",
-   "tecelao_basico": "mao_tecelao_basico",
-   "tecelao_q": "mao_tecelao_q",
-   "tecelao_e": "mao_tecelao_e",
-   "tecelao_dash": "mao_tecelao_dash",
-   "tecelao_ult": "mao_tecelao_ult",
-   "ponteiro": "mao_ponteiro",
-   "ponteiro_basico": "mao_ponteiro_basico",
-   "ponteiro_q": "mao_ponteiro_q",
-   "ponteiro_e": "mao_ponteiro_e",
-   "ponteiro_dash": "mao_ponteiro_dash",
-   "ponteiro_ult": "mao_ponteiro_ult"
-  },
-  "tecido_fluidez_porcentagem": 145,
-  "tecido_angulo_max_graus": 24,
-  "tecido_forca_velocidade": 0.02
- },
- "atlas": {
-  "_nota": "GLB procedural gerado por ferramentas/gerar_atlas_3d.py a partir da sheet do Guardiao Celestial: humanoide de pedra por biomas, cabeca perto de 1/3 do corpo, esfera do ceu com aneis dourados nas costas. Cores em data/atlas_3d.json.",
-  "modelo": "res://assets/atlas/3d/atlas.glb",
-  "altura_m": 2.85,
-  "altura_corpo_geo_m": 2.0,
-  "giro_graus": 0.0,
-  "vel_ref": 105,
-  "virar_para": "movimento",
-  "clipes": {
-   "idle": "idle",
-   "walk": "walk",
-   "run": "run",
-   "dash": "dash",
-   "die": "die",
-   "hurt": "hurt"
-  },
-  "loop": [
-   "idle",
-   "walk",
-   "run"
-  ],
-  "golpes": {
-   "atk1": {
-    "clipe": "attack_dir",
-    "impacto": 0.3,
-    "loop": false
-   },
-   "atk3": {
-    "clipe": "attack_marretada",
-    "impacto": 0.42,
-    "loop": false
-   },
-   "q": {
-    "clipe": "q",
-    "impacto": 0.45,
-    "loop": false
-   },
-   "e": {
-    "clipe": "e",
-    "impacto": 0.4,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "ult",
-    "impacto": 0.95,
-    "loop": false
-   },
-   "selecao": {
-    "clipe": "ult",
-    "impacto": 0.95,
-    "loop": false
-   },
-   "atk2": {
-    "clipe": "attack_esq",
-    "impacto": 0.3,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "attack": 0.34,
-   "q": 0.45,
-   "e": 0.4,
-   "ult": 0.95,
-   "attack_dir": 0.3,
-   "attack_esq": 0.3,
-   "attack_marretada": 0.42
-  },
-  "luz": {
-   "_nota": "Atlas e tanque de pedra clara: maior que os outros herois e exposicao propria mais baixa, senao sol, ambiente e rim lavam a pedra cinza ate quase branco em partida. Ajuste aqui, sem codigo.",
-   "exposicao": 0.52,
-   "levantar_escuro": 0.02,
-   "rim": 0.05,
-   "rim_tinta": 0.35,
-   "emissao_teto": 0.25,
-   "emissao_escuro": 0.03
-  },
-  "esfera_giro": {
-   "_nota": "Globo do Atlas gira 360 graus continuo e calmo no runtime, angulo absoluto acumulado pelo tempo depois do AnimationPlayer, atravessando troca de clipe sem teleportar e sem depender de FPS. velocidade_porcentagem e o slider: 100 = velocidade antiga de 1,1 rad/s, volta em 5,7 s. Valor atual 38 = 0,418 rad/s, volta completa em cerca de 15,0 s.",
-   "ativo": true,
-   "velocidade_rad_s": 0.418,
-   "velocidade_porcentagem": 38,
-   "velocidade_base_rad_s": 1.1,
-   "volta_completa_s": 15.0
-  },
-  "tecido_amplitude": 0.9,
-  "tecido_angulo_max_graus": 16,
-  "tecido_fluidez_porcentagem": 100
- },
- "daiken": {
-  "_nota": "Daiken leve sem sino. GLB reexportado com pose_position=POSE (antes REST congelava todos os clipes). altura_corpo_geo_m = topo real do balde na geometria (3,05), nao 1,8, senao ele renderiza gigante perto do Atlas.",
-  "modelo": "res://assets/daiken/3d/daiken.glb",
-  "altura_m": 2.05,
-  "altura_corpo_geo_m": 3.054,
-  "giro_graus": 0.0,
-  "vel_ref": 120,
-  "virar_para": "mira",
-  "pernas_arquivo": "res://data/daiken_pernas.json",
-  "clipes": {
-   "idle": "Pernas_Idle_Neutro",
-   "walk": "Passada",
-   "run": "Corrida_Ninja_Pernas_Frente",
-   "dash": "Shift_Mortal",
-   "die": "kaykit/die",
-   "hurt": "kaykit/hurt"
-  },
-  "loop": [
-   "Guarda",
-   "Passada",
-   "Corrida_Ninja",
-   "Pernas_Idle_Neutro",
-   "Corrida_Ninja_Pernas_Frente",
-   "Pernas_Andar_FrenteDireita",
-   "Pernas_Andar_Direita",
-   "Pernas_Andar_TrasDireita",
-   "Pernas_Andar_Tras",
-   "Pernas_Andar_TrasEsquerda",
-   "Pernas_Andar_Esquerda",
-   "Pernas_Andar_FrenteEsquerda"
-  ],
-  "golpes": {
-   "atk1": {
-    "clipe": "A1_Reto",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "atk2": {
-    "clipe": "A2_Reverso",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "atk3": {
-    "clipe": "A3_Palma",
-    "impacto": 0.24,
-    "loop": false
-   },
-   "q1": {
-    "clipe": "Q1_Badalada",
-    "impacto": 0.16,
-    "loop": false
-   },
-   "q2": {
-    "clipe": "Q2_Badalada",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "q3": {
-    "clipe": "Q3_Badalada",
-    "impacto": 0.3,
-    "loop": false
-   },
-   "e": {
-    "clipe": "E_Giro_Abaixado",
-    "impacto": 0.3,
-    "loop": false
-   },
-   "ult": {
-    "clipe": "R_Ativar",
-    "impacto": 0.35,
-    "loop": false
-   },
-   "selecao": {
-    "clipe": "R_Ativar",
-    "impacto": 0.4,
-    "loop": false
-   },
-   "atk1u": {
-    "clipe": "R_A1_Reto",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "atk2u": {
-    "clipe": "R_A2_Reverso",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "atk3u": {
-    "clipe": "R_A3_Palma",
-    "impacto": 0.24,
-    "loop": false
-   },
-   "q1u": {
-    "clipe": "Q1_Badalada",
-    "impacto": 0.16,
-    "loop": false
-   },
-   "q2u": {
-    "clipe": "Q2_Badalada",
-    "impacto": 0.18,
-    "loop": false
-   },
-   "q3u": {
-    "clipe": "R_Q_Montanha",
-    "impacto": 0.3,
-    "loop": false
-   },
-   "ult_recast": {
-    "clipe": "R_Onda_Cone",
-    "impacto": 0.28,
-    "loop": false
-   }
-  },
-  "impacto": {
-   "A1_Reto": 0.18,
-   "A2_Reverso": 0.18,
-   "A3_Palma": 0.24,
-   "Q_Montanha": 0.3,
-   "E_Onda": 0.3,
-   "E_Giro_Abaixado": 0.3,
-   "R_Infinito": 0.45,
-   "R_Ativar": 0.35,
-   "Q1_Badalada": 0.16,
-   "Q2_Badalada": 0.18,
-   "Q3_Badalada": 0.3,
-   "R_Onda_Cone": 0.28
-  },
-  "tecido_amplitude": 1.2,
-  "tecido_angulo_max_graus": 24,
-  "luz": {"exposicao": 1.08, "levantar": 0.18, "rim": 0.35, "emissao_teto": 0.85, "emissao_escuro": 0.4}, "tecido_fluidez_porcentagem": 140
- },
- "tecido_fisica": {
-  "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
-  "ativo": true,
-  "rigidez": 58.0,
-  "amortecimento": 10.5,
-  "angulo_max_graus": 16.0,
-  "balanco_graus": 2.2,
-  "fluidez_porcentagem": 100
- }
+  "tecido_fisica": {
+    "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
+    "ativo": true,
+    "rigidez": 58.0,
+    "amortecimento": 10.5,
+    "angulo_max_graus": 16.0,
+    "balanco_graus": 2.2,
+    "fluidez_porcentagem": 100
+  }
 }
