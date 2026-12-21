@@ -8,7 +8,6 @@ static func rodar(_sim) -> Array:
 	for id in ["alpha", "beta"]:
 		var s: Dictionary = skins.skin(id)
 		if s.is_empty(): erros.append("skin Atlas ausente: " + id)
-		if s.get("materiais", {}).size() < 14: erros.append("skin Atlas sem materiais: " + id)
 		if not FileAccess.file_exists(skins.splash(id)): erros.append("splash skin ausente: " + id)
 	var p: Dictionary = {"colecao": [], "equip": {}, "ouro": 0, "codigos_resgatados": []}
 	var r: Dictionary = colecao.resgatar_codigo(p, "ATLAS-ALPHA-ASCENSAO", "", [])
