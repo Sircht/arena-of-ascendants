@@ -375,29 +375,9 @@ static func para(g, r: Rect2, fill: Color, line: Color, sl: float = 14.0) -> voi
 
 # escolha da arena: miniatura do cenário, nome e setas (clique dos lados para trocar)
 static func draw_arena_pick(g, mp: Vector2) -> void:
-	var r := arena_rect()
-	var it: Dictionary = g.arena_current()
-	var hov := r.has_point(mp)
-	UI.hov(g, r, hov)   # som de hover
-	g.draw_rect(r, Color(0.04, 0.04, 0.06))
-	var tex: Texture2D = g.arena_thumb(str(it.get("fundo", "")))
-	if tex != null:
-		var ts := tex.get_size()
-		var src_h := ts.x * r.size.y / r.size.x
-		var src := Rect2(0, (ts.y - src_h) * 0.5, ts.x, src_h) if it.get("fundo", "") != "" else Rect2(ts.x * 0.25, ts.y * 0.3, ts.x * 0.5, ts.x * 0.5 * r.size.y / r.size.x)
-		g.draw_texture_rect_region(tex, r.grow(-2.0), src, Color(0.75, 0.75, 0.75) if hov else Color(0.55, 0.55, 0.55))
-	if str(it.get("id", "")) == "aleatoria":
-		UI.text(g, "?", Vector2(r.position.x, r.position.y + 36), 30, Color(1, 1, 1, 0.35), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	g.draw_rect(Rect2(r.position.x, r.end.y - 20, r.size.x, 20), Color(0, 0, 0, 0.65))
-	g.draw_rect(r, GOLD if hov else Color(0.6, 0.45, 0.25), false, 1.5)
-	UI.text(g, "ARENA", Vector2(r.position.x, r.position.y - 3), 9, Color(0.7, 0.72, 0.85), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
-	UI.text(g, "PEDRALUZ", Vector2(r.position.x + 12, r.end.y - 6), 9, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 28, true)
-	var ac := GOLD if hov else Color(0.85, 0.8, 0.7)
-	for side in [-1.0, 1.0]:
-		var c := Vector2(r.get_center().x + side * (r.size.x * 0.5 - 8.0), r.end.y - 10.0)
-		g.draw_colored_polygon(PackedVector2Array([c + Vector2(4 * side, 0), c + Vector2(-3 * side, -5), c + Vector2(-3 * side, 5)]), ac)
-
-
+        UI.text(g, "ARENA", Vector2(700, 392), 13, Color(0.72, 0.78, 0.95), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+            UI.text(g, str(g.arena_nome).to_upper(), Vector2(700, 414), 16, Color(0.95, 0.86, 0.55), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+            
 static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, size: int = 13) -> void:
 	var hov := r.has_point(mp)
 	UI.hov(g, r, hov)   # som de hover
@@ -705,13 +685,13 @@ static func draw_amigos_panel(g, r: Rect2, maximo: int) -> void:
 		UI.text(g, "e mais %d na sua lista" % (nomes.size() - mostrados), Vector2(r.position.x + 12, r.end.y - 10), 9, Color(0.82, 0.84, 0.94))
 
 
-static func draw_passe_panel(g, r: Rect2) -> void:
+static func draw_passe_panel(g, r: Rect2, mostrar_nivel: bool = true) -> void:
 	painel_lobby(g, r, str(lobby().get("passe_titulo", "PASSE DA ASCENSÃO")))
 	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
 	var nivel := int(lv[0])
 	var xp := int(lv[1])
 	var meta := maxi(1, int(lv[2]))
-	UI.text(g, "Nível %d" % nivel, Vector2(r.position.x + 12, r.position.y + 58), 22, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, ("Nível %d" % nivel) if mostrar_nivel else "PASSE", Vector2(r.position.x + 12, r.position.y + 58), 22, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	UI.text(g, "%d / %d XP para o nível %d" % [xp, meta, nivel + 1], Vector2(r.position.x + 12, r.position.y + 80), 11, Color(0.88, 0.89, 0.96))
 	var bar := Rect2(r.position.x + 12, r.position.y + 92, r.size.x - 24, 12)
 	g.draw_rect(bar, Color(0.10, 0.12, 0.24))
@@ -720,13 +700,19 @@ static func draw_passe_panel(g, r: Rect2) -> void:
 	UI.text(g, "Missões do dia alimentam o passe.", Vector2(r.position.x + 12, r.position.y + 128), 10, Color(0.82, 0.84, 0.94))
 
 
+static func draw_nivel_panel(g, r: Rect2) -> void:
+            painel_lobby(g, r, "NÍVEL DA CONTA")
+                var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
+                    UI.text(g, "Nível %d" % int(lv[0]), Vector2(r.position.x + 14, r.position.y + 52), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+                        UI.text(g, "%d / %d XP" % [int(lv[1]), maxi(1, int(lv[2]))], Vector2(r.position.x + 150, r.position.y + 52), 12, Color(0.88, 0.89, 0.96))
+                        
 static func draw_missions_tab(g, mp: Vector2) -> void:
 	UI.text(g, "MISSÕES", Vector2(40, 112), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "Missões, passe e amigos da sua conta", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))
-	draw_missions(g, Rect2(40, 150, 460, 330))
-	draw_passe_panel(g, Rect2(524, 150, 396, 155))
-	draw_amigos_panel(g, Rect2(524, 321, 396, 159), 3)
-	big_button(g, Rect2(620, 500, 220, 44), "CONQUISTAS", mp, true, 15)
+	UI.text(g, "Missões compactas, passe em destaque e nível separado", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))
+	draw_missions(g, Rect2(40, 150, 340, 238))
+	draw_passe_panel(g, Rect2(404, 150, 516, 330), false)
+	draw_nivel_panel(g, Rect2(40, 404, 340, 76))
+	
 
 
 static func draw_loja(g, mp: Vector2) -> void:
