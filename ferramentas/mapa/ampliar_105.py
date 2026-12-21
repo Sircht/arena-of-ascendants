@@ -1,0 +1,110 @@
+# Amplia a Arena dos Aneis de 76 m (jogavel real) para 105 m.
+# O balance dizia 104, mas nenhum runtime lia mapa_lado_m: o layout era 38x38x2 m.
+# Escala posicoes aprovadas por 105/76 (respiro sem quebrar rotas/zona) e
+# acrescenta props modulares por quadrante: jardim, gelo, deserto e lava.
+import copy, json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from layout import LAYOUT as BASE
+
+LADO = 105.0
+N = 52
+CEL = LADO / N
+E = LADO / 76.0
+
+def r(v): return round(float(v), 3)
+def p2(v): return [r(v[0] * E), r(v[1] * E)]
+def ret(v): return [r(x * E) for x in v]
+
+def terreno():
+    base = BASE["terreno"]
+    linhas = []
+    for j in range(N):
+        z = -LADO / 2 + (j + 0.5) * CEL
+        bj = min(37, max(0, int((z / E + 38) / 2)))
+        linha = ""
+        for i in range(N):
+            x = -LADO / 2 + (i + 0.5) * CEL
+            bi = min(37, max(0, int((x / E + 38) / 2)))
+            linha += base[bj][bi]
+        linhas.append(linha)
+    return linhas
+
+# Props novos por quadrante, espelhados para justica entre lados.
+# Posicoes em metros no mapa de 105; cobertura/altura sem fechar rotas.
+PROPS = [
+    ("arvore_jardim", -38, -30, 20), ("cogumelo_jardim", -29, -43, 0),
+    ("pedra_musgo", -45, -17, 35), ("arbusto_jardim", -20, -38, 0),
+    ("cristal_gelo", 38, -30, -20), ("pinheiro_neve", 29, -43, 0),
+    ("pedra_gelo", 45, -17, -35), ("arbusto_gelo", 20, -38, 0),
+    ("cacto_deserto", -38, 30, -20), ("costela_deserto", -29, 43, 15),
+    ("pedra_areia", -45, 17, -35), ("arbusto_deserto", -20, 38, 0),
+    ("obelisco_lava", 38, 30, 20), ("pedra_vulcanica", 29, 43, -15),
+    ("cristal_lava", 45, 17, 35), ("arbusto_lava", 20, 38, 0),
+    ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90),
+]
+
+def pecas():
+    fora = []
+    for nome, x, z, rot in BASE["pecas"]:
+        fora.append([nome, r(x * E), r(z * E), rot])
+    for nome, x, z, rot in PROPS:
+        fora.append([nome, float(x), float(z), rot])
+    return fora
+
+def cenario():
+    c = copy.deepcopy(BASE["cenario"])
+    for pl in c.get("plataformas", []):
+        pl[0], pl[1] = r(pl[0] * 1.28), r(pl[1] * 1.28)
+        pl[2], pl[3] = r(pl[2] * 1.15), r(pl[3] * 1.15)
+    for d in c.get("decor", []):
+        if len(d) > 2 and isinstance(d[1], (int, float)):
+            d[1], d[2] = r(d[1] * 1.28), r(d[2] * 1.28)
+    return c
+
+def zonas():
+    fora = []
+    for z in BASE["zonas"]:
+        z = copy.deepcopy(z)
+        if "ret" in z: z["ret"] = ret(z["ret"])
+        if "centro" in z: z["centro"] = p2(z["centro"])
+        if "raio" in z: z["raio"] = r(z["raio"] * E)
+        fora.append(z)
+    return fora
+
+def mecanicas():
+    fora = []
+    for m in BASE.get("mecanicas", []):
+        m = copy.deepcopy(m)
+        if "area" in m: m["area"] = ret(m["area"])
+        if "centro" in m: m["centro"] = p2(m["centro"])
+        if "raio" in m: m["raio"] = r(m["raio"] * E)
+        fora.append(m)
+    return fora
+
+LAYOUT = {
+    "nome": "Arena dos Aneis 105", "versao": 3,
+    "tamanho_m": [105, 105], "celula_m": r(CEL), "grade": [N, N],
+    "escala_respiro": r(E), "respiro_m_por_lado": 14.5,
+    "quadrantes": {"noroeste": "jardim", "nordeste": "gelo",
+                    "sudoeste": "deserto", "sudeste": "lava"},
+    "centro": {"anel_raio_m": 15, "marco": "marco_anel",
+               "gargalos_m": [8.3, 8.3, 8.3, 8.3]},
+    "rotas": ["anel externo", "cruz central", "diagonais dos quadrantes",
+              "flancos leste e oeste"],
+    "terreno": terreno(), "pecas": pecas(), "cenario": cenario(),
+    "spawns_times": [p2(v) for v in BASE["spawns_times"]],
+    "spawns_ffa": [p2(v) for v in BASE["spawns_ffa"]],
+    "loot": [p2(v) for v in BASE["loot"]],
+    "zona_centro": [0, 0], "zonas": zonas(),
+    "ligacoes": [[p2(a), p2(b)] for a, b in BASE["ligacoes"]],
+    "mecanicas": mecanicas(),
+}
+
+if __name__ == "__main__":
+    raiz = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+    destino = os.path.join(raiz, "data", "mapas3d", "arena_definitiva.json")
+    with open(destino, "w", encoding="utf-8") as f:
+        json.dump(LAYOUT, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+    print("mapa 105x105 grade", N, "celula", r(CEL), "pecas", len(LAYOUT["pecas"]))
