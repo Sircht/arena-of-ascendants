@@ -162,6 +162,8 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		_travar_raiz()
 	_juntar_malhas(modelo)
 	_normalizar_escala()
+	_aplicar_regua_proporcoes()
+	_aplicar_arma_visual()
 	_debug = EsqueletoDebug.new()
 	modelo.add_child(_debug)
 	_debug.ligar(modelo)
@@ -475,6 +477,75 @@ func _normalizar_escala() -> void:
 	_escala_base = k
 	modelo.scale = Vector3.ONE * k
 	modelo.position.y = -caixa.position.y * k
+
+
+
+# Régua autoral de proporções para personagens normais. Atua apenas em ossos
+# identificáveis por nome; não altera geometria/asset e não toca exceções.
+func _aplicar_regua_proporcoes() -> void:
+	var bloco: Dictionary = cfg.get("proporcoes_albion", {})
+	if not bool(bloco.get("ativo", false)) or esqueleto == null:
+		return
+	var ossos: Dictionary = bloco.get("ossos", {})
+	var regras := {
+		"cabeca": ["head", "cabeca", "skull"],
+		"tronco": ["chest", "spine", "torso", "peito", "trunk"],
+		"pernas": ["thigh", "upperleg", "lowerleg", "calf", "shin", "coxa", "perna"],
+		"maos": ["hand", "palm", "mao", "mão"],
+		"pes": ["foot", "feet", "ankle", "pe", "pé"]
+	}
+	var aplicados := {}
+	for categoria in regras:
+		var fator: Array = ossos.get(categoria, [1.0, 1.0, 1.0])
+		if fator.size() < 3:
+			continue
+		var escala := Vector3(float(fator[0]), float(fator[1]), float(fator[2]))
+		for i in range(esqueleto.get_bone_count()):
+			var nome := esqueleto.get_bone_name(i).to_lower()
+			var corresponde := false
+			for termo in regras[categoria]:
+				if nome.contains(str(termo)):
+					corresponde = true
+					break
+			if corresponde and not aplicados.has(i):
+				esqueleto.set_bone_pose_scale(i, escala)
+				aplicados[i] = categoria
+	if aplicados.is_empty():
+		push_warning("HeroiVisual3D: régua de proporções ativa para %s, mas nenhum osso semântico foi identificado; revisar nomes do rig." % cls)
+
+
+# Aumenta a malha da arma sem inventar socket. O offset fica explícito e
+# neutro até a captura de grip validar o pivot real do GLB.
+func _aplicar_arma_visual() -> void:
+	var arma: Dictionary = cfg.get("arma_visual", {})
+	if arma.is_empty():
+		return
+	var nomes: Array = arma.get("nomes_malha", [])
+	var termos: Array = arma.get("termos", ["espada", "sword", "weapon", "arma"])
+	var alvo: MeshInstance3D
+	for mi in malhas:
+		var nome := str((mi as Node).name).to_lower()
+		var exato := nomes.has(str((mi as Node).name))
+		var parcial := false
+		for termo in termos:
+			if nome.contains(str(termo).to_lower()):
+				parcial = true
+				break
+		if exato or parcial:
+			alvo = mi as MeshInstance3D
+			break
+	if alvo == null:
+		push_warning("HeroiVisual3D: arma_visual de %s não encontrou malha por nome; escala 110%% não aplicada. Configure nomes_malha após inspecionar o GLB." % cls)
+		return
+	var fator := float(arma.get("escala", 1.10))
+	alvo.scale *= fator
+	var p: Array = arma.get("offset_posicao_m", [0.0, 0.0, 0.0])
+	var r: Array = arma.get("offset_rotacao_graus", [0.0, 0.0, 0.0])
+	if p.size() >= 3:
+		alvo.position += Vector3(float(p[0]), float(p[1]), float(p[2]))
+	if r.size() >= 3:
+		alvo.rotation_degrees += Vector3(float(r[0]), float(r[1]), float(r[2]))
+	print("HeroiVisual3D: arma %s aplicada a %s (x%.2f), offset=%s" % [alvo.name, cls, fator, str(alvo.position)])
 
 
 func _transform_ate(n: Node3D, topo: Node3D) -> Transform3D:
