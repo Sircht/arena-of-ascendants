@@ -533,3 +533,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
 
 
+- Fix hub correio return void.
