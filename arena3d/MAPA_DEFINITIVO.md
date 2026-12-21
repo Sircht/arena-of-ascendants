@@ -142,6 +142,8 @@ Total de instâncias: 123
 
 ## 6. Heróis novos nesta branch
 
+> Lyra: desde 21/12/2026 o modelo sai de `ferramentas/blender/lyra/gerar_lyra.py` (guia em `docs/lyra_3d/LEIA-ME.md`). O texto abaixo vale para o modelo antigo dela.
+
 Lyra (arc) e Thalion (mag) em 3D, feitos por `ferramentas/blender/heroi_lyra.py` e
 `heroi_thalion.py` sobre `heroi_base.py`, no mesmo padrão dos GLB atuais (uma malha por osso,
 rig em T, materiais lisos, clipes a 24 fps). Blocos `arc` e `mag` em `data/herois_3d.json`;

@@ -272,12 +272,13 @@
     "tecido_amplitude": 1.2
   },
   "arc": {
-    "vel_ref": 127,
+    "vel_ref": 96,
     "modelo": "res://assets/arc/3d/lyra.glb",
-    "altura_m": 2.05,
-    "altura_corpo_geo_m": 1.706,
+    "altura_m": 2.2,
+    "altura_corpo_geo_m": 1.922,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "travar_raiz": false,
     "clipes": {
       "idle": "idle",
       "run": "run",
@@ -285,58 +286,66 @@
       "andar_mirando": "andar_mirando",
       "dash": "dash",
       "charge": "charge",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "hurt": "hurt",
+      "stun": "stun",
+      "die": "die"
     },
     "golpes": {
       "shot": {
         "clipe": "attack",
         "velocidade": 1.0,
-        "impacto": 0.333,
+        "impacto": 0.133,
+        "loop": false
+      },
+      "pierce3": {
+        "clipe": "attack_carregado",
+        "velocidade": 1.0,
+        "impacto": 0.133,
         "loop": false
       },
       "pierce": {
-        "clipe": "attack",
-        "velocidade": 0.8,
-        "impacto": 0.333,
+        "clipe": "q_perfurante",
+        "velocidade": 1.0,
+        "impacto": 0.167,
         "loop": false
       },
       "land": {
-        "clipe": "attack",
-        "velocidade": 1.2,
-        "impacto": 0.333,
+        "clipe": "land",
+        "velocidade": 1.0,
+        "impacto": 0.04,
         "loop": false
       },
       "trap": {
         "clipe": "trap",
         "velocidade": 1.0,
-        "impacto": 0.4,
+        "impacto": 0.2,
         "loop": false
       },
       "ult": {
         "clipe": "ult",
         "velocidade": 1.0,
-        "impacto": 0.5,
+        "impacto": 0.7,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.333,
-      "trap": 0.4,
-      "ult": 0.5
+      "attack": 0.133,
+      "attack_carregado": 0.133,
+      "q_perfurante": 0.167,
+      "trap": 0.2,
+      "ult": 0.7,
+      "land": 0.04
     },
     "loop": [
       "idle",
       "run",
       "walk",
       "charge",
-      "andar_mirando"
+      "andar_mirando",
+      "stun"
     ],
-    "kaykit": {
-      "die": "Death_A",
-      "hurt": "Hit_A"
-    },
-    "tecido_amplitude": 1.15
+    "tecido_amplitude": 0.8,
+    "tecido_angulo_max_graus": 14
   },
   "mag": {
     "vel_ref": 113,
