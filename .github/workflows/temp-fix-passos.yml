@@ -1,0 +1,31 @@
+name: temp-fix-passos
+on:
+  push:
+    branches: [feat/passos-superficies]
+    paths: [.github/workflows/temp-fix-passos.yml]
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/passos-superficies
+      - run: |
+          python3 - <<'PY'
+          import pathlib
+          p=pathlib.Path('.github/workflows/temp-passos.yml')
+          linhas=p.read_text().splitlines()
+          dentro=False; out=[]
+          for l in linhas:
+              if "passos='''" in l: dentro=True; out.append(l); continue
+              if dentro and l.strip()=="'''": dentro=False; out.append('          '+l); continue
+              out.append(('          '+l) if dentro else l)
+          p.write_text('\n'.join(out)+'\n')
+          print('corrigido')
+          PY
+          rm .github/workflows/temp-fix-passos.yml
+          git config user.name claude
+          git config user.email claude@users.noreply.github.com
+          git add -A && git commit -m "Corrigir indentacao do temp-passos" && git push origin feat/passos-superficies
