@@ -1,0 +1,75 @@
+name: temp-integra-aion
+on:
+  push:
+    branches: [integra/aion-cabeca-menor]
+    paths: [.github/workflows/temp-integra-aion.yml]
+permissions:
+  contents: write
+jobs:
+  integra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: integra/aion-cabeca-menor
+          fetch-depth: 0
+      - name: Aplicar patch e conferir diff
+        run: |
+          set -e
+          rm -rf /tmp/pacote && mkdir -p /tmp/pacote
+          unzip -q browser-download-20261221T202620.961350738Z-7-Aion-Muse.zip -d /tmp/pacote
+          PATCH=$(find /tmp/pacote -name '*.patch' | head -1)
+          echo "patch: $PATCH"
+          git apply --check "$PATCH"
+          git apply "$PATCH"
+          echo '--- arquivos alterados ---'
+          git diff --name-only
+          git status --porcelain
+          ALTERADOS=$(git diff --name-only; git ls-files --others --exclude-standard)
+          echo "$ALTERADOS" | grep -vx -e 'assets/aion/3d/aion.glb' -e 'ferramentas/ajustar_proporcao_aion.py' && { echo 'ARQUIVO FORA DA LISTA PERMITIDA'; exit 1; } || true
+          echo "$ALTERADOS" | grep -i -e atlas -e daiken && { echo 'TOCOU ATLAS/DAIKEN'; exit 1; } || true
+          ls -l assets/aion/3d/aion.glb ferramentas/ajustar_proporcao_aion.py
+      - name: Godot 4.7 importar e suite completa
+        run: |
+          set -e
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q -o /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          $G --version
+          timeout 300 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || { tail -50 /tmp/import.log; exit 1; }
+          echo IMPORT_OK
+          timeout 900 xvfb-run -a $G --headless --path . -s res://ferramentas/testar.gd > /tmp/testar.log 2>&1 || true
+          tail -60 /tmp/testar.log
+          grep -q 'TUDO OK' /tmp/testar.log
+          ! grep -q 'PROBLEMA' /tmp/testar.log
+          echo SUITE_OK
+      - name: Prova visual formas do Aion
+        run: |
+          set -e
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          mkdir -p /tmp/prints-aion
+          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 --resolution 1280x720 -s res://ferramentas/print_aion_formas.gd -- /tmp/prints-aion rapido > /tmp/print.log 2>&1 || true
+          tail -40 /tmp/print.log
+          ls -l /tmp/prints-aion
+          test "$(ls /tmp/prints-aion/*.png | wc -l)" -ge 2
+      - name: Commitar integracao limpa e provas no historico
+        run: |
+          set -e
+          git config user.name github-actions
+          git config user.email actions@github.com
+          mkdir -p provas-integracao-aion
+          cp /tmp/prints-aion/*.png provas-integracao-aion/
+          cp /tmp/testar.log provas-integracao-aion/testar.log
+          rm browser-download-20261221T202620.961350738Z-7-Aion-Muse.zip
+          rm -rf provas-pacote-aion
+          rm .github/workflows/temp-inspeciona-aion.yml .github/workflows/temp-integra-aion.yml
+          git add assets/aion/3d/aion.glb ferramentas/ajustar_proporcao_aion.py provas-integracao-aion
+          git add browser-download-20261221T202620.961350738Z-7-Aion-Muse.zip provas-pacote-aion .github/workflows/temp-inspeciona-aion.yml .github/workflows/temp-integra-aion.yml
+          git diff --cached --stat
+          git commit -m "Aion: cabeca menor preservando rig, altura e clipes (patch 626392b)"
+          rm -rf provas-integracao-aion
+          git add provas-integracao-aion
+          git commit -m "temp: retirar provas da integracao do Aion da arvore"
+          git push origin HEAD:integra/aion-cabeca-menor
