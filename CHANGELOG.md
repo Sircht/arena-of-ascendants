@@ -528,3 +528,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
 
+
+## 0.1.70-alpha
+- Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
+
+
