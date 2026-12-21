@@ -27,7 +27,7 @@ jobs:
           L.append(T*2+'while not pilha.is_empty():')
           L.append(T*3+'var n = pilha.pop_back()')
           L.append(T*3+'if n is AnimationPlayer: print("DIAG_ANIMPLAYER ", caminho, " clipes=", n.get_animation_list())')
-          L.append(T*3+'if n is Skeleton3D: print("DIAG_SKELETON ", caminho, " ossos=", n.get_bone_count(), " nomes=", [n.get_bone_name(i) for i in range(mini(12, n.get_bone_count()))])')
+          L.append(T*3+'if n is Skeleton3D: print("DIAG_SKELETON ", caminho, " ossos=", n.get_bone_count())')
           L.append(T*3+'for f in n.get_children(): pilha.append(f)')
           L.append(T+'print("DIAG_FIM")')
           L.append(T+'quit()')
