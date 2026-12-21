@@ -2,6 +2,7 @@
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.
 
+
 ## 0.1.67-alpha
 
 - Atlas Alpha/Beta: modelo nao recarrega todo frame com skin equipada, animacao idle andar golpes volta a tocar. Telemetria Supabase conferida: insercao ok, leitura publica negada por RLS.
@@ -521,3 +522,6 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
  Prova em partida/Dojo com GLBs aprovados.
  Prova GIF dash curto longo parede.
+
+- Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
+
