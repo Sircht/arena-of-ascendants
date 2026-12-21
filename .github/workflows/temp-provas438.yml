@@ -1,0 +1,65 @@
+name: temp-provas438
+on:
+  push:
+    paths: ['.github/workflows/temp-provas438.yml']
+permissions:
+  contents: write
+jobs:
+  provas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: godot e deps
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 unzip > /dev/null 2>&1 || sudo apt-get install -y xvfb unzip
+          pip install -q pillow
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+          echo GODOT_OK
+      - name: prova dash
+        run: |
+          timeout 240 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_dash.gd 2>&1 | grep -E 'DASH|PROVA|SCRIPT ERROR' | head -40
+          ls /tmp/dash-*.png
+      - name: prova skins atlas
+        run: |
+          for SK in alpha beta; do SKIN=$SK HEROI=atlas timeout 180 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_skins_atlas.gd > /tmp/skin-$SK.log 2>&1 || true; grep -E 'SKIN_PROVA' /tmp/skin-$SK.log || true; mkdir -p /tmp/skin-$SK; cp /tmp/prova-atlas-*.png /tmp/skin-$SK/ 2>/dev/null || true; cp /tmp/skin-$SK-selecao.png /tmp/skin-$SK/ 2>/dev/null || true; done
+          ls /tmp/skin-alpha /tmp/skin-beta || true
+      - name: prova fluxo telas
+        run: |
+          timeout 300 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd > /tmp/fluxo.log 2>&1 || true
+          grep -E 'PROVA|manifesto|SCRIPT ERROR' /tmp/fluxo.log | head -20 || true
+          ls -la /tmp/*.png 2>/dev/null | head -30; find . -maxdepth 2 -name 'prova-*.png' | head -20
+      - name: montar folha gif e commitar branch provas
+        run: |
+          python3 - <<'PY'
+          from PIL import Image
+          import glob, os, shutil
+          os.makedirs('provas438', exist_ok=True)
+          fs=sorted(glob.glob('/tmp/dash-*.png'))
+          print('frames dash', len(fs))
+          if fs:
+           ims=[Image.open(f).convert('RGB') for f in fs]
+           ims[0].save('provas438/prova-dash.gif', save_all=True, append_images=ims[1:], duration=180, loop=0)
+           sel=ims[::max(1,len(ims)//12)][:12]
+           w,h=sel[0].size; tw,th=w//2,h//2
+           folha=Image.new('RGB',(tw*3,th*4),'black')
+           for i,im in enumerate(sel): folha.paste(im.resize((tw,th)),((i%3)*tw,(i//3)*th))
+           folha.save('provas438/prova-dash-folha.jpg',quality=85)
+          for sk in ('alpha','beta'):
+           selp=f'/tmp/skin-{sk}/skin-{sk}-selecao.png'
+           if os.path.exists(selp): shutil.copy(selp,f'provas438/skin-{sk}-selecao.png')
+           fr=sorted(glob.glob(f'/tmp/skin-{sk}/prova-atlas-*.png'))
+           if fr:
+            ims=[Image.open(f).convert('RGB') for f in fr]
+            ims[0].save(f'provas438/skin-{sk}-dojo.gif',save_all=True,append_images=ims[1:],duration=180,loop=0)
+            ims[len(ims)//2].save(f'provas438/skin-{sk}-dojo.jpg',quality=88)
+          for p in glob.glob('/tmp/prova-*.png')+glob.glob('prova-*.png')+glob.glob('provas/*.png'):
+           shutil.copy(p,'provas438/fluxo-'+os.path.basename(p))
+          print(os.listdir('provas438'))
+          PY
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git checkout -b provas-438
+          git add provas438
+          git commit -m 'provas visuais dash skins fluxo build 438' || echo SEM_PROVAS
+          git push -f origin provas-438
