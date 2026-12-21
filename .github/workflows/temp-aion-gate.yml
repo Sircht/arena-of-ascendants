@@ -1,4 +1,4 @@
-# gate Aion prova rapida duas formas, encerra apos segundo print
+# gate Aion prova por relogio duas formas, branch atualizada com main, versao 0.1.74
 name: temp-aion-gate
 on:
   push:
