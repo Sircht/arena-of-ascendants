@@ -119,6 +119,9 @@ static func rodar(sim) -> Array:
 		aion.f = 0.0
 		aion.cd["b"] = 0.0
 		aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 		var x_antes: float = aion.x
 		aion.fire = true
 		_passo(sim, 0.25)
@@ -137,6 +140,9 @@ static func rodar(sim) -> Array:
 	aion.f = 0.0
 	aion.cd["b"] = 0.0
 	aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 	aion.fire = true
 	_passo(sim, 0.25)
 	aion.fire = false
@@ -156,6 +162,9 @@ static func rodar(sim) -> Array:
 	aion.ay = c.y
 	aion.f = 0.0
 	aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 	aion.cd["q"] = 0.0
 	aion.aion_areia = 0
 	aion.pq = true
@@ -182,6 +191,9 @@ static func rodar(sim) -> Array:
 	aion.ax = foe.x
 	aion.ay = foe.y
 	aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 	aion.cd["e"] = 0.0
 	aion.pe = true
 	_passo(sim, 1.2)
@@ -206,6 +218,9 @@ static func rodar(sim) -> Array:
 	aion.ult = 100.0
 	aion.cd["r"] = 0.0
 	aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 	aion.pr = true
 	_passo(sim, 0.8)
 	if not sim.areas.any(func(a): return a.get("aion_lanca", false)):
@@ -219,6 +234,9 @@ static func rodar(sim) -> Array:
 	aion.aion_forma = 1
 	aion.cd["f"] = 0.0
 	aion.lock = 0.0
+	aion.dash = 0.0
+	aion.stun = 0.0
+	aion.frz = 0.0
 	aion.cd["f"] = 0.0
 	aion.pf = true
 	_passo(sim, STEP * 2.0)
