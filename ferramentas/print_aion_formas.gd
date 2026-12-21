@@ -10,6 +10,8 @@ extends SceneTree
 var cena
 var out := "user://prints-aion"
 var rapido := false
+var inicio_ms := 0
+var encerrado := false
 
 
 func _initialize() -> void:
@@ -17,21 +19,30 @@ func _initialize() -> void:
 	if args.size() > 0:
 		out = args[0]
 	rapido = args.has("rapido")
+	inicio_ms = Time.get_ticks_msec()
 	DirAccess.make_dir_recursive_absolute(out)
 	Engine.set_meta("arena3d_partida", {"acc_name": "Christopher", "f_name": "Christopher",
 		"acc_title": "", "my_cls": "aion", "diff": 0, "ffa_n": 2})
 	cena = load("res://arena3d/jogo_base.tscn").instantiate()
 	root.add_child(cena)
-	_vigia()
 	_rodar()
 
 
-# Trava interna: se algum await travar, falha alto em vez de pendurar o
-# gate ate o timeout do comando. O timeout externo continua como segunda trava.
-func _vigia() -> void:
-	await create_timer(170.0).timeout
-	push_error("print_aion: prova nao encerrou em 170 s")
-	quit(1)
+func _tempo() -> float:
+	return float(Time.get_ticks_msec() - inicio_ms) / 1000.0
+
+
+# Trava interna por relogio, checada a cada quadro no _process, sem depender
+# de coroutine de timer: no render por software do CI cada quadro pode levar
+# segundos e o timer da prova anterior nao encerrou antes do timeout externo.
+# Falha alto em vez de pendurar o gate. Timeout externo segue como segunda trava.
+func _process(_delta: float) -> bool:
+	var limite := 210.0 if rapido else 300.0
+	if not encerrado and _tempo() > limite:
+		encerrado = true
+		push_error("print_aion: prova nao encerrou em %.0f s" % limite)
+		quit(1)
+	return false
 
 
 func _salvar(nome: String) -> void:
@@ -39,8 +50,12 @@ func _salvar(nome: String) -> void:
 	# render por software do CI e pendurar a prova ate o timeout.
 	await process_frame
 	await process_frame
-	root.get_texture().get_image().save_png(out.path_join(nome + ".png"))
-	print("print: ", nome)
+	var erro := root.get_texture().get_image().save_png(out.path_join(nome + ".png"))
+	print("print: ", nome, " t=%.1fs erro=%d" % [_tempo(), erro])
+	if erro != OK:
+		encerrado = true
+		push_error("print_aion: falha ao salvar " + nome)
+		quit(1)
 
 
 func _esperar(quadros: int) -> void:
@@ -48,14 +63,21 @@ func _esperar(quadros: int) -> void:
 		await process_frame
 
 
+# Espera por relogio, mesmo padrao do prova_fluxo e do prova_atlas_dojo:
+# contar quadros no render por software do CI estoura o timeout, porque
+# cada quadro da partida pode levar segundos.
+func _esperar_tempo(segundos: float) -> void:
+	await create_timer(segundos).timeout
+
+
 func _rodar() -> void:
 	var sim = null
-	for i in range(3600):
-		await process_frame
+	for i in range(240):
+		await create_timer(0.5).timeout
 		sim = cena.sim
 		if sim == null:
 			continue
-		if sim.card_open and i % 15 == 0:
+		if sim.card_open and i % 4 == 0:
 			var ev := InputEventKey.new()
 			ev.keycode = KEY_1
 			ev.physical_keycode = KEY_1
@@ -69,7 +91,7 @@ func _rodar() -> void:
 		return
 	var m = sim.P[0]
 	var foe = sim.P[1]
-	print("classe do jogador: ", m.cls, " inimigo: ", foe.cls)
+	print("classe do jogador: ", m.cls, " inimigo: ", foe.cls, " t=%.1fs" % _tempo())
 	foe.bot = false
 	m.hp = m.maxhp
 	foe.hp = foe.maxhp
@@ -85,20 +107,36 @@ func _rodar() -> void:
 	m.aion_forma = 0
 	m.cd["f"] = 0.0
 	m.lock = 0.0
-	await _esperar(15)
+	if rapido:
+		await _esperar_tempo(0.6)
+	else:
+		await _esperar(15)
 	m.fire = true
-	await _esperar(10)
+	if rapido:
+		await _esperar_tempo(0.6)
+	else:
+		await _esperar(10)
 	m.fire = false
 	await _salvar("01_aion_tecelao_atirando_longe")
 	# tecla C: vira Ponteiro do Ocaso (banner, maior e dourado)
 	m.pf = true
-	for quadro in range(36):
-		await process_frame
-		if not rapido and quadro % 3 == 0:
-			await _salvar("gif_forma_%02d" % (quadro / 3))
+	print("troca de forma pedida t=%.1fs" % _tempo())
+	if rapido:
+		await _esperar_tempo(1.2)
+	else:
+		for quadro in range(36):
+			await process_frame
+			if quadro % 3 == 0:
+				await _salvar("gif_forma_%02d" % (quadro / 3))
+	if rapido and int(m.aion_forma) != 1:
+		encerrado = true
+		push_error("print_aion: troca de forma nao aconteceu, forma=%s" % m.aion_forma)
+		quit(1)
+		return
 	await _salvar("02_aion_ponteiro_do_ocaso")
 	if rapido:
-		print("print_aion rapido ok forma=", m.aion_forma)
+		encerrado = true
+		print("print_aion rapido ok forma=", m.aion_forma, " t=%.1fs" % _tempo())
 		quit(0)
 		return
 	# Ponteiro corpo a corpo: espada curta no inimigo colado
@@ -137,4 +175,5 @@ func _rodar() -> void:
 	await _salvar("05_aion_voltou_para_o_relogio")
 	print("depois do shift: ", m.x)
 	print("forma final: ", m.aion_forma)
+	encerrado = true
 	quit(0)
