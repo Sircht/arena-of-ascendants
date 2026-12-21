@@ -1,0 +1,516 @@
+    533685  Muse/vistas.png
+  sha256 5bba3e83dd4930336a109bdf4bbfa3fb59928f27008f9b5e221c9ecd85f9e931
+    984523  Muse/dojo.jpg
+  sha256 0b9b1fb89b8c6ef7cb908b5d4c4dfe13fc10b774638b9b958ed657062c3f8165
+      5409  Muse/testes.txt
+  sha256 80029e9a484dcd8d0115358ab37d2d298dbca9ab596eddff157b7d7f2336c03d
+----- CONTEUDO Muse/testes.txt -----
+Godot 4.7.2 • godot --headless --import
+[  33% ] reimport | vesper.glb
+godot --headless --path . -s res://ferramentas/testar.gd
+base
+      1    kaykit ves: quadril de pé 0.64, no fim da morte 0.23, início do tranco 0.62
+      1    passada ves: clipe 79 px/s, herói 158 px/s, clipe a 1.60x, pé escorrega 32 px/s
+      1   TUDO OK  (nenhum erro encontrado)
+      1 ERROR: 118 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+      1 ERROR: 12 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+      1 ERROR: 158 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+      1 ERROR: 2 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+      1 ERROR: 246 resources still in use at exit (run with --verbose for details).
+      1 ERROR: 437 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+      1 ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+      1 WARNING: 1045 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+      1 WARNING: Glitchless: "heroi_escolhido" was tracked over 20 times in a second. Use Glitchless.count("heroi_escolhido", ...) for a stream of events: it sends one count a window instead of an event each time.
+    114 WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+      1 WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+      1 WARNING: supabase: chave secreta recusada. Use a chave publishable/anon em data/supabase.json.
+falha
+      1    passada ves: clipe 102 px/s, herói 158 px/s, clipe a 1.54x, pé escorrega 0 px/s
+      1   - KayKit ves: sem o clipe kaykit/die
+      1   - KayKit ves: sem o clipe kaykit/hurt
+      1   2 PROBLEMA(S):
+      1 ERROR: 117 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+      1 ERROR: 14 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+      1 ERROR: 157 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+      1 ERROR: 235 resources still in use at exit (run with --verbose for details).
+      1 ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+      1 ERROR: 412 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+      1 ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+      1 WARNING: 1031 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+      1 WARNING: Glitchless: "heroi_escolhido" was tracked over 20 times in a second. Use Glitchless.count("heroi_escolhido", ...) for a stream of events: it sends one count a window instead of an event each time.
+    113 WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+      1 WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+      1 WARNING: supabase: chave secreta recusada. Use a chave publishable/anon em data/supabase.json.
+res2
+      1    kaykit ves: quadril de pé 0.77, no fim da morte 0.27, início do tranco 0.74
+      1    passada ves: clipe 102 px/s, herói 158 px/s, clipe a 1.54x, pé escorrega 0 px/s
+      1   TUDO OK  (nenhum erro encontrado)
+      1 ERROR: 117 RID allocations of type 'N13RendererDummy9DummyMeshE' were leaked at exit.
+      1 ERROR: 14 RID allocations of type 'N13RendererDummy15MaterialStorage11DummyShaderE' were leaked at exit.
+      1 ERROR: 157 RID allocations of type 'N17RendererSceneCull8InstanceE' were leaked at exit.
+      1 ERROR: 235 resources still in use at exit (run with --verbose for details).
+      1 ERROR: 3 RID allocations of type 'PN13RendererDummy14TextureStorage12DummyTextureE' were leaked at exit.
+      1 ERROR: 412 RID allocations of type 'N13RendererDummy15MaterialStorage13DummyMaterialE' were leaked at exit.
+      1 ERROR: Pages in use exist at exit in PagedAllocator: N20RasterizerSceneDummy21GeometryInstanceDummyE
+      1 WARNING: 1027 ObjectDB instances were leaked at exit (run with `--verbose` for details).
+      1 WARNING: Glitchless: "heroi_escolhido" was tracked over 20 times in a second. Use Glitchless.count("heroi_escolhido", ...) for a stream of events: it sends one count a window instead of an event each time.
+    113 WARNING: Leaked instance dependency: Bug - did not call instance_notify_deleted when freeing.
+      1 WARNING: Nodes with non-equal opposite anchors will have their size overridden after _ready(). 
+      1 WARNING: supabase: chave secreta recusada. Use a chave publishable/anon em data/supabase.json.
+res2 • saída 0
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+["attack", "dash", "die", "e_marca", "hurt", "idle", "q_corte_x", "run", "selecao", "ult_danca"]
+c586e261ed385fefd371bbbf01ce33ef61068565033a4554b618140ef3f96236  vesper.glb
+
+----- FIM Muse/testes.txt -----
+      7047  Muse/LEIA-ME.md
+  sha256 ebdfbe1dc88c7c547cc5a20c8193299717db618461ffc352eb8b9a98a2e373c2
+----- CONTEUDO Muse/LEIA-ME.md -----
+# Vesper · revisão do Muse
+
+Pacote isolado sobre Sircht/arena-of-ascendants, main dce42dccc8b7edf5317a451b84e2970469aaccbc (0.1.77). Não há merge, arte de terceiros ou mudança de gameplay. O modelo anterior não foi usado como fonte de geometria. A direção vem da splash e da folha frontal, lateral e traseira enviadas. O resumo escrito de Albion orientou as massas. Os links da conversa devolveram HTTP 403 e as nove pranchas não foram consultadas diretamente.
+
+## Conferência em uma cópia
+
+1. Guardar o GLB anterior e o JSON da cópia de teste. Usar vesper.glb em res://assets/ves/3d/vesper.glb, mantendo o .import existente com tools/import/hero_post_import.gd. O GLB é a própria PackedScene. Não exige TSCN adicional. O PNG integrado é extraído na importação como res://assets/ves/3d/vesper_VesperDobras.png. Não copiar os arquivos de produção nem as provas para assets.
+2. No data/herois_3d.json da cópia, substituir apenas o objeto ves pelo conteúdo de ves.json. Comparar os campos antes de integrar se o main mudou. A malha mede 2,02263 m na pose de referência e o pivô está no chão. Frente +Z e Y para cima. A escala 2,05 / 2,023 dá a mesma altura alvo de Aion e Daiken. A cabeça com capuz mede cerca de 0,67 m. A vista 60° é ortogonal, ampliada para inspeção.
+3. Rodar os comandos abaixo na raiz com Godot 4.7.2. Para a prova, copiar prova.gd na raiz da cópia e criar a pasta de saída indicada. Em Linux sem tela foi utilizado Xvfb e renderização llvmpipe.
+
+```
+godot --headless --import
+godot --headless --path . -s res://ferramentas/testar.gd
+godot --audio-driver Dummy --rendering-method gl_compatibility --resolution 448x448 -s res://prova.gd -- /tmp/entrega
+```
+
+## Arte e rig
+
+O inventário contém as peças, hierarquia e intervalos a 30 fps. D e E indicam direita e esquerda anatômicas, respectivamente. Os sufixos ingleses dos ossos seguem o mapa de retarget do projeto por lado do mundo. As adagas têm ossos filhos das mãos. Os dedos seguram os cabos com pose fixa e não abrem individualmente. As peças usam pesos rígidos nas articulações sob proteções sobrepostas. A capa usa pesos interpolados em Manto1 a Manto5. As oscilações são animação por curvas com defasagem e poses específicas por ação, sem simulação física. A malha do pano é contínua na forma com divisão de superfície na barra violeta. As penas da pala acompanham o peito.
+
+| Material | Aplicação |
+|---|---|
+| Noite | Capuz, capa, botas e proteções |
+| Couro | Corpete, extremidades, aro do capuz e luvas |
+| Ametista | Destaques de penas e faixa |
+| Violeta | Faixa, penas, cabos e barra |
+| Prata | Ferragens, fechos, guardas e bordas |
+| Marfim | Planos da máscara |
+| Abismo | Interior do capuz e fenda |
+| Fio | Lâminas ciano emissivas |
+| Luz | Filetes claros nas lâminas e nas bordas da fenda |
+| Bolsa | Couro castanho do quadril |
+
+dobras.svg é a arte vetorial original desenhada em blocos, sem ruído ou gradientes, rasterizada em dobras.png a 1024². A mesma pintura é reutilizada com tintas diferentes. As UV são parametrizadas por faixas curvas sobrepostas. Não há pintura orgânica exclusiva por ilha. Esta é uma limitação de acabamento frente ao pedido. O rosto não aparece, como na folha aprovada.
+
+## Comportamento
+
+O nome e a duração de cada clipe estão em inventario.txt. Os ciclos são definidos no JSON pelo projeto. Os extras do glTF documentam a intenção, sem impor loop em outros leitores.
+
+- selecao apresenta as armas. idle é a espera em jogo. run é o único deslocamento. O campo legado walk aponta para run. Rotação e translação pertencem ao controlador. Não há root motion.
+- attack encadeia dois cortes. q_corte_x abaixa o centro de massa e cruza as armas. O kit vigente não prevê dash no Q. A variação de giro do terceiro básico não tem clipe próprio.
+- e_marca aponta para marcar. ult_danca combina três ataques e giro. dash é o Passo Sombrio sem golpe. O blink, a marca, o dano, a invisibilidade de R e Shift e a reposição pertencem ao jogo. Não existe material novo de invisibilidade nem estado invisível de E no main.
+- hurt e die são nativos e aparecem na prova. A configuração mantém kaykit/hurt e kaykit/die ativos em partida para respeitar ferramentas/testes/teste_kaykit_herois.gd. O ensaio com clipes nativos e sem a chave kaykit falhou nas duas verificações de presença. Ativar os nativos em partida requer decisão de integração e revisão do contrato desse teste. Nada foi desativado na suíte.
+- A prova usa arena3d/mapa_dojo.gd e AnimationPlayer, sem partida simulada. O roteiro vira e desloca a atriz no run e mostra a morte a 18°. Não testa disparos, eventos de dano, sincronismo com o servidor, invisibilidade, seleção no menu ou transições pelo controlador. A montagem preserva o tempo nominal aproximado com pausa na pose final. O teste de passada usa o controlador real. A seleção precisa de validação na interface.
+
+## Limites da validação
+
+contatos.txt traz as contagens de interseções triangulares por lado, índice de material de luva (0 ou 1), material de arma (9 cabo, 6 lâmina, 3 ferragem) e quantidade. A pose relativa é fixa. A parte livre da capa foi verificada contra Corpo, pernas, botas e adagas em cada quadro autoral com python-fcl, excluindo a pala e as três primeiras fileiras da gola. Só seriam listadas linhas extras para colisões. Y mínimo considera os pesos de todos os vértices em cada quadro, antes da compressão do importador. O teste não garante ausência de interseções em interpolações, junções internas, retarget, misturas ou efeitos de tecido em tempo real. A comparação artística e a aprovação final pelo Muse seguem abertas.
+
+Para regenerar, executar python criar.py dentro de uma cópia desta pasta com NumPy e SciPy. O script usa dobras.png já rasterizado e grava vesper.glb e inventario.txt. O SVG foi rasterizado com CairoSVG. O arquivo validador.json contém a saída de gltf-validator para o GLB, incluindo 20 informações sobre coordenadas UV sem uso em superfícies de cor lisa.
+
+## Resultados e arquivos
+
+Em testes.txt, base é o main original, falha é o ensaio sem KayKit e res2 é a versão final compatível. Importação sem erros. Suíte final TUDO OK, saída 0. Continuam alertas de Supabase, âncoras, Glitchless e erros de liberação do renderizador ao encerrar, presentes também na base. O número de recursos ainda em uso ao fechar passou de 246 para 235. A prova com Xvfb registrou aviso de V-Sync. O teste de passada estimou 0 px/s de deslizamento contra 32 px/s antes, sem cobrir todas as viradas.
+
+O pacote contém vesper.glb, ves.json, dobras.svg, dobras.png, criar.py, prova.gd, vistas.png, dojo.gif, dojo.jpg, inventario.txt, validador.json, contatos.txt, testes.txt e LEIA-ME.md. Comparação de git status --porcelain antes e depois sem diferença no checkout original. Apenas cópias de teste receberam substituição do modelo, ajuste da entrada ves, roteiro de prova e arquivos gerados pelo Godot.
+
+----- FIM Muse/LEIA-ME.md -----
+      3321  Muse/validador.json
+  sha256 f25f93460ea5783d23fa08e7bda62e8cd0e59053d31c6c15d43928715b2466e9
+----- CONTEUDO Muse/validador.json -----
+{
+ "numErrors": 0,
+ "numWarnings": 0,
+ "numInfos": 20,
+ "numHints": 0,
+ "messages": [
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/0/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/2/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/3/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/4/primitives/0/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/4/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/4/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/6/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/7/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/8/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/9/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/10/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/10/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/10/primitives/3/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/12/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/13/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/14/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/15/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/16/primitives/1/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/16/primitives/2/attributes/TEXCOORD_0"
+  },
+  {
+   "code": "UNUSED_OBJECT",
+   "message": "This object may be unused.",
+   "severity": 2,
+   "pointer": "/meshes/16/primitives/3/attributes/TEXCOORD_0"
+  }
+ ],
+ "truncated": false
+}
+
+----- FIM Muse/validador.json -----
+     21902  Muse/criar.py
+  sha256 747df03b6dd07abf7d65d2646f6beb7be53748cab3e36902b0ff009d6e583d2e
+      2805  Muse/prova.gd
+  sha256 66dac61aa9e9c1e3e84878b8357379c4af6a66df4287cf1de2780d9ebceb691e
+----- CONTEUDO Muse/prova.gd -----
+extends SceneTree
+func _initialize():
+	call_deferred("rodar")
+func rodar():
+	root.mode=Window.MODE_WINDOWED
+	root.content_scale_mode=Window.CONTENT_SCALE_MODE_DISABLED
+	root.size=Vector2i(448,448)
+	var pasta = OS.get_cmdline_user_args()[0]
+	var v = load("res://assets/ves/3d/vesper.glb").instantiate()
+	root.add_child(v)
+	var a = v.find_child("*",true,false)
+	for obj in v.find_children("*","AnimationPlayer",true,false):
+		a=obj
+	print(a.get_animation_list())
+	a.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	var cam=Camera3D.new()
+	root.add_child(cam)
+	cam.projection=Camera3D.PROJECTION_ORTHOGONAL
+	var luz=DirectionalLight3D.new()
+	root.add_child(luz)
+	luz.rotation_degrees=Vector3(-48,32,0)
+	luz.shadow_enabled=true
+	luz.light_energy=0.42
+	var env=Environment.new()
+	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color=Color.WHITE
+	env.ambient_light_energy=0.48
+	cam.environment=env
+	var chao=MeshInstance3D.new()
+	chao.mesh=PlaneMesh.new()
+	chao.mesh.size=Vector2(50,50)
+	chao.material_override=StandardMaterial3D.new()
+	chao.material_override.albedo_color=Color("797987")
+	root.add_child(chao)
+	await process_frame
+	var dojo=load("res://arena3d/mapa_dojo.gd").new()
+	root.add_child(dojo)
+	dojo.construir()
+	dojo.visible=false
+	var i=0
+	for nome in ["vistas","idle","selecao","run","attack","q_corte_x","e_marca","ult_danca","dash","hurt","die"]:
+		a.play("idle" if nome=="vistas" else nome)
+		var total = {"vistas":9,"idle":18,"selecao":18,"run":30,"attack":11,"q_corte_x":12,"e_marca":11,"ult_danca":20,"dash":8,"hurt":6,"die":19}[nome]
+		for j in range(total):
+			var fase=float(j)/total
+			if nome=="die":
+				fase=j/18.0
+			if i==9:
+				dojo.visible=true
+				chao.visible=false
+				luz.visible=false
+				cam.environment=null
+				v.position=Vector3(-2,.061,0)
+				v.scale=Vector3.ONE*2.05/2.023
+			if nome=="run":
+				fase=fmod(fase*3,1.0)
+			a.seek(a.current_animation_length*fase,true)
+			a.advance(0)
+			var centro=Vector3(0,.99,0)
+			var grau=60
+			cam.size=3.42
+			v.rotation_degrees.y=12
+			if nome=="vistas":
+				v.rotation_degrees.y=[0,90,180,0,0,0,0,0,0][j]
+				if j>=3:
+					grau=7
+				if j>=4:
+					a.seek(0,true)
+					centro=Vector3(0,1.73,.24) if j==4 else Vector3(.595*(1 if j in [5,7] else -1),.764,.198)
+					cam.size=.85 if j==4 else .47
+			if nome=="run":
+				v.rotation_degrees.y=56+6*j
+				v.position+=v.basis.z*.14
+			if nome=="die":
+				grau=18
+			centro+=v.position
+			var lado=0.0
+			if i in [7,8]:
+				lado=2.55 if i==7 else -2.55
+				grau=-14
+			cam.position=centro+Vector3(sin(lado)*cos(deg_to_rad(grau)),sin(deg_to_rad(grau)),cos(lado)*cos(deg_to_rad(grau)))*6
+			cam.look_at(centro)
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(pasta+"/%03d.png"%i)
+			i+=1
+	quit()
+
+----- FIM Muse/prova.gd -----
+       980  Muse/inventario.txt
+  sha256 afdab83a8a3107e7b61803c13842cc4529c1f4b616ee31e9c6d1efadfdcca921
+----- CONTEUDO Muse/inventario.txt -----
+9822 triângulos
+19 peças
+Corpo, Faixa, Bolsa, Capuz, Mascara, Gola, Perna_D, Bota_D, Braco_D, Ombreira_D, Adaga_D, Mao_D, Perna_E, Bota_E, Braco_E, Ombreira_E, Adaga_E, Mao_E, Capa
+23 ossos e pais
+Raiz ← origem
+hips ← Raiz
+chest ← hips
+head ← chest
+upper_arm.L ← chest
+forearm.L ← upper_arm.L
+hand.L ← forearm.L
+Adaga_D ← hand.L
+thigh.L ← hips
+shin.L ← thigh.L
+foot.L ← shin.L
+upper_arm.R ← chest
+forearm.R ← upper_arm.R
+hand.R ← forearm.R
+Adaga_E ← hand.R
+thigh.R ← hips
+shin.R ← thigh.R
+foot.R ← shin.R
+Manto1 ← chest
+Manto2 ← Manto1
+Manto3 ← Manto2
+Manto4 ← Manto3
+Manto5 ← Manto4
+Clipes a 30 fps, intervalos desde zero
+selecao  0–90  3.000 s  loop
+idle  0–72  2.400 s  loop
+run  0–10  0.333 s  loop
+attack  0–21  0.700 s  único
+q_corte_x  0–24  0.800 s  único
+e_marca  0–21  0.700 s  único
+ult_danca  0–39  1.300 s  único
+dash  0–15  0.500 s  único
+hurt  0–12  0.400 s  único
+die  0–36  1.200 s  único
+----- FIM Muse/inventario.txt -----
+     86343  Muse/dobras.png
+  sha256 a9f8efca958cc2b0df8d0279ce2c172d2c4571e1ddfa9d2d303a5596981302c1
+   9297120  Muse/dojo.gif
+  sha256 05407b69da4eb14b9d2ae5738aaf6622964997b135a47115243314c345b00c50
+      1115  Muse/dobras.svg
+  sha256 63c478195ab283c9e38e8e661ef21d2b0e7b768973720de8d2ac1595a4148c09
+       321  Muse/contatos.txt
+  sha256 f15a232a6fae564a448946344a356965cc8a44a8baa0c45c169a69b5829b600d
+----- CONTEUDO Muse/contatos.txt -----
+E 0 9 0
+E 0 6 0
+E 0 3 0
+E 1 9 0
+E 1 6 0
+E 1 3 0
+D 0 9 0
+D 0 6 0
+D 0 3 0
+D 1 9 0
+D 1 6 0
+D 1 3 0
+selecao Y mínimo 0.0
+idle Y mínimo 0.0
+run Y mínimo 0.0
+attack Y mínimo 0.0
+q_corte_x Y mínimo 0.0
+e_marca Y mínimo 0.0
+ult_danca Y mínimo 0.0
+dash Y mínimo 0.0
+hurt Y mínimo 0.0
+die Y mínimo 0.0
+9822 19 23 2.02263
+
+----- FIM Muse/contatos.txt -----
+      1408  Muse/ves.json
+  sha256 8a12b2a58a2c743e109955c18956bc5cd55631d3ee62e209420054e00e14b954
+----- CONTEUDO Muse/ves.json -----
+{
+  "vel_ref": 102,
+  "modelo": "res://assets/ves/3d/vesper.glb",
+  "altura_m": 2.05,
+  "altura_corpo_geo_m": 2.023,
+  "giro_graus": 0.0,
+  "virar_para": "movimento",
+  "clipes": {
+    "idle": "idle",
+    "run": "run",
+    "walk": "run",
+    "dash": "dash",
+    "die": "kaykit/die",
+    "hurt": "kaykit/hurt",
+    "selecao": "selecao"
+  },
+  "golpes": {
+    "atk_f": {
+      "clipe": "attack",
+      "velocidade": 1.3,
+      "impacto": 0.417,
+      "loop": false
+    },
+    "atk_b": {
+      "clipe": "attack",
+      "velocidade": 1.3,
+      "impacto": 0.417,
+      "loop": false
+    },
+    "atk_s": {
+      "clipe": "attack",
+      "velocidade": 1.3,
+      "impacto": 0.417,
+      "loop": false
+    },
+    "q": {
+      "clipe": "q_corte_x",
+      "velocidade": 1.0,
+      "impacto": 0.36,
+      "loop": false
+    },
+    "e": {
+      "clipe": "e_marca",
+      "velocidade": 1.0,
+      "impacto": 0.18,
+      "loop": false
+    },
+    "dash": {
+      "clipe": "dash",
+      "velocidade": 1.5,
+      "impacto": 0.3,
+      "loop": false
+    },
+    "ult": {
+      "clipe": "ult_danca",
+      "velocidade": 1.0,
+      "impacto": 0.55,
+      "loop": false
+    }
+  },
+  "impacto": {
+    "attack": 0.417,
+    "q_corte_x": 0.36,
+    "e_marca": 0.18,
+    "ult_danca": 0.55
+  },
+  "loop": [
+    "idle",
+    "run",
+    "selecao"
+  ],
+  "kaykit": {
+    "die": "Death_A",
+    "hurt": "Hit_A"
+  },
+  "tecido_amplitude": 1.2
+}
+----- FIM Muse/ves.json -----
+    736600  Muse/vesper.glb
+  sha256 c586e261ed385fefd371bbbf01ce33ef61068565033a4554b618140ef3f96236
