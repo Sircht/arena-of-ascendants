@@ -1,0 +1,363 @@
+name: temp-passos
+on:
+  push:
+    branches: [feat/passos-superficies]
+permissions:
+  contents: write
+concurrency:
+  group: temp-passos
+  cancel-in-progress: false
+jobs:
+  aplicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/passos-superficies
+      - name: Aplicar passos por superficie
+        run: |
+          python3 - <<'PY'
+          import json, re, pathlib
+          P=pathlib.Path
+          def ler(p): return P(p).read_text(encoding='utf-8')
+          def gravar(p,s): P(p).parent.mkdir(parents=True,exist_ok=True); P(p).write_text(s,encoding='utf-8')
+          # dados modulares
+          aj=json.loads(ler('data/audio.json'))
+          aj['passos']={
+           'cadencia_s':0.5,'cadencia_min_s':0.42,'cadencia_max_s':0.62,'velocidade_referencia_ms':6.5,
+           'volume_proprio_db':-15.0,'volume_outro_db':-17.0,'alcance_m':18.0,'raio_centro_m':8.0,
+           'superficies':{
+            'grama':{'dur_s':0.17,'corte_hz':3400,'corpo':0.12,'tom_hz':170,'ganho':0.75,'cliques':0,'clique_hz':0},
+            'gelo':{'dur_s':0.14,'corte_hz':6800,'corpo':0.04,'tom_hz':900,'ganho':0.65,'cliques':3,'clique_hz':3300},
+            'areia':{'dur_s':0.19,'corte_hz':2500,'corpo':0.10,'tom_hz':135,'ganho':0.8,'cliques':0,'clique_hz':0},
+            'lava':{'dur_s':0.15,'corte_hz':3900,'corpo':0.38,'tom_hz':105,'ganho':0.85,'cliques':2,'clique_hz':850},
+            'pedra':{'dur_s':0.12,'corte_hz':4300,'corpo':0.30,'tom_hz':210,'ganho':0.8,'cliques':1,'clique_hz':1800},
+            'madeira':{'dur_s':0.11,'corte_hz':1350,'corpo':0.65,'tom_hz':155,'ganho':0.9,'cliques':0,'clique_hz':0}}}
+          gravar('data/audio.json',json.dumps(aj,ensure_ascii=False,indent=2)+'\n')
+          passos='''class_name Passos
+extends RefCounted
+## Passos sintetizados (som proprio, sem sample externo): curto, seco,
+## ataque rapido e cauda curta, sem reverb e sem grave pesado.
+## Referencia de medicao (gravacoes do Christopher): cadencia ~0,5 s;
+## madeira centroide ~912 Hz percussiva, pedra ~2869 Hz raspando,
+## grama/terra ~3263 Hz farfalho. Traduzido p/ jardim, gelo, deserto e lava.
+const MIX = preload("res://nucleo/mixagem.gd")
+const SUPERFICIES := ["grama", "gelo", "areia", "lava", "pedra", "madeira"]
+const TAXA := 22050
+static func cfg() -> Dictionary:
+    var d = MIX.secao("passos")
+    return d if typeof(d) == TYPE_DICTIONARY else {}
+static func num(chave: String, padrao: float) -> float:
+    return float(cfg().get(chave, padrao))
+static func superficie_em(map_id: String, pos: Vector2, centro: Vector2, ppm: float) -> String:
+    if map_id == "dojo":
+        return "madeira"
+    if map_id == "deserto":
+        return "areia"
+    if pos.distance_to(centro) <= num("raio_centro_m", 8.0) * ppm:
+        return "pedra"
+    var oeste := pos.x < centro.x
+    var norte := pos.y < centro.y
+    if norte:
+        return "grama" if oeste else "gelo"
+    return "areia" if oeste else "lava"
+static func intervalo_s(vel_ms: float) -> float:
+    var base := num("cadencia_s", 0.5)
+    if vel_ms <= 0.1:
+        return base
+    var bruto := base * num("velocidade_referencia_ms", 6.5) / vel_ms
+    return clampf(bruto, num("cadencia_min_s", 0.42), num("cadencia_max_s", 0.62))
+static func audibilidade(dist_m: float, proprio: bool) -> Dictionary:
+    if proprio:
+        return {"vol_db": num("volume_proprio_db", -15.0), "corte_hz": 12000.0}
+    var alcance := num("alcance_m", 18.0)
+    if dist_m >= alcance:
+        return {"vol_db": -60.0, "corte_hz": 900.0}
+    # timbre muda antes do volume: o corte fecha desde 2 m, o volume so cai apos 4 m
+    var t := clampf((dist_m - 2.0) / 12.0, 0.0, 1.0)
+    var corte := lerpf(9000.0, 1400.0, t * t)
+    var vol := num("volume_outro_db", -17.0) - maxf(0.0, dist_m - 4.0) * 1.15
+    return {"vol_db": vol, "corte_hz": corte}
+static func pan_de(delta_m: Vector2) -> float:
+    return clampf(delta_m.x / 8.0, -0.85, 0.85)
+static func montar(dados: PackedByteArray) -> AudioStreamWAV:
+    var s := AudioStreamWAV.new()
+    s.format = AudioStreamWAV.FORMAT_16_BITS
+    s.stereo = true
+    s.mix_rate = TAXA
+    s.data = dados
+    return s
+static func gerar(superficie: String, variante: int, corte_hz: float, pan: float) -> AudioStreamWAV:
+    var sups: Dictionary = cfg().get("superficies", {})
+    var p: Dictionary = sups.get(superficie, {})
+    var dur := float(p.get("dur_s", 0.14))
+    var n := int(dur * TAXA)
+    var rng := RandomNumberGenerator.new()
+    rng.seed = int(hash(superficie)) + variante * 7919 + 17
+    var corte := minf(float(p.get("corte_hz", 3500.0)), corte_hz)
+    corte *= rng.randf_range(0.94, 1.06)
+    var a := clampf(TAU * corte / TAXA, 0.01, 1.0)
+    var a2 := clampf(TAU * 420.0 / TAXA, 0.01, 1.0)
+    var corpo := float(p.get("corpo", 0.2))
+    var tom := float(p.get("tom_hz", 180.0)) * rng.randf_range(0.96, 1.04)
+    var ganho := float(p.get("ganho", 0.8))
+    var cliques := int(p.get("cliques", 0))
+    var clique_hz := float(p.get("clique_hz", 0.0))
+    var inicios: Array[int] = []
+    for c in cliques:
+        inicios.append(int(rng.randf_range(0.05, 0.75) * n))
+    var amostras := PackedFloat32Array()
+    amostras.resize(n)
+    var lp := 0.0
+    var lp2 := 0.0
+    var pico := 0.001
+    for i in n:
+        var t := float(i) / TAXA
+        var branco := rng.randf_range(-1.0, 1.0)
+        lp += a * (branco - lp)
+        lp2 += a2 * (lp - lp2)
+        var ruido := lp - lp2 * 0.85
+        var env := minf(1.0, t / 0.003) * exp(-t / (dur / 3.2))
+        var v := ruido * (1.0 - corpo) + sin(TAU * tom * t) * corpo * exp(-t / (dur / 2.2))
+        for ini in inicios:
+            if i >= ini:
+                var tc := float(i - ini) / TAXA
+                v += sin(TAU * clique_hz * tc) * 0.55 * exp(-tc / 0.012)
+        v *= env * ganho
+        amostras[i] = v
+        pico = maxf(pico, absf(v))
+    var dados := PackedByteArray()
+    dados.resize(n * 4)
+    var gl := sqrt(0.5 * (1.0 - clampf(pan, -1.0, 1.0)))
+    var gr := sqrt(0.5 * (1.0 + clampf(pan, -1.0, 1.0)))
+    for i in n:
+        var v := amostras[i] / pico * 0.55
+        dados.encode_s16(i * 4, int(clampf(v * gl * 1.414, -1.0, 1.0) * 32767.0))
+        dados.encode_s16(i * 4 + 2, int(clampf(v * gr * 1.414, -1.0, 1.0) * 32767.0))
+    return montar(dados)
+static func medir(s: AudioStreamWAV) -> Dictionary:
+    var n := s.data.size() / 4
+    var pico := 0.0
+    var soma := 0.0
+    for i in n:
+        var v := float(s.data.decode_s16(i * 4)) / 32768.0
+        pico = maxf(pico, absf(v))
+        soma += v * v
+    return {"dur_s": float(n) / TAXA, "pico": pico, "rms": sqrt(soma / maxf(1.0, float(n)))}
+'''
+          gravar('mundo/passos.gd',passos)
+          # sfx: bus Passos + tocar passo sintetizado
+          s=ler('mundo/sfx.gd')
+          if 'PASSOS' not in s:
+              s=s.replace('const MIX = preload("res://nucleo/mixagem.gd")','const MIX = preload("res://nucleo/mixagem.gd")\nconst PASSOS = preload("res://mundo/passos.gd")',1)
+              s=s.replace('var pool: Array = []','var pool: Array = []\nvar _passo_cache: Dictionary = {}',1)
+              s=re.sub(r'"Efeitos"', '"Efeitos", "Passos"', s, count=1)
+              s=s.replace('func bus_for(kind: String) -> String:\n','func bus_for(kind: String) -> String:\n    if kind.begins_with("passo"):\n        return "Passos"\n',1)
+              func_passo='''func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
+              var chave := "%s|%d|%d|%d" % [superficie, variante % 4, int(corte_hz / 500.0), int(pan * 4.0)]
+              if not _passo_cache.has(chave):
+                  _passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
+              for p in pool:
+                  if not p.playing:
+                      p.stream = _passo_cache[chave]
+                      p.bus = "Passos"
+                      p.volume_db = vol_db
+                      p.pitch_scale = 0.98 + 0.01 * float(variante % 4)
+                      p.play()
+                      return true
+              return false
+          '''
+              m=re.search(r'^func (play|tocar)',s,re.M)
+              assert m, 'sem funcao play/tocar no sfx'
+              s=s[:m.start()]+func_passo+s[m.start():]
+              gravar('mundo/sfx.gd',s)
+          # jogo_base: substituir _passos morto (P nao e Dictionary, unidades em px)
+          j=ler('arena3d/jogo_base.gd')
+          novo='''func _passos(dt: float) -> void:
+              if sim == null or sim.P.size() < 2:
+                  return
+              var eu = sim.P[meu_idx]
+              for i in range(mini(sim.P.size(), 4)):
+                  var f = sim.P[i]
+                  if f == null or not f.vivo:
+                      continue
+                  var vel_ms := Vector2(f.vx, f.vy).length() / PPM
+                  if vel_ms < 0.8:
+                      _passo_acc[i] = 0.0
+                      continue
+                  _passo_acc[i] += dt
+                  var intervalo := Passos.intervalo_s(vel_ms)
+                  if _passo_acc[i] < intervalo:
+                      continue
+                  _passo_acc[i] = fmod(_passo_acc[i], intervalo)
+                  var proprio := i == meu_idx
+                  var delta_m := Vector2(f.x - eu.x, f.y - eu.y) / PPM
+                  var aud := Passos.audibilidade(delta_m.length(), proprio)
+                  if float(aud["vol_db"]) <= -59.0:
+                      continue
+                  var sup := Passos.superficie_em(map_id, Vector2(f.x, f.y), CENTRO, PPM)
+                  _passo_var[i] = (_passo_var[i] + 1) % 4
+                  Sfx.passo(sup, float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
+          '''
+          if 'Passos.intervalo_s' not in j:
+              j2=re.sub(r'func _passos\(.*?\n(?=func )', novo+'\n', j, count=1, flags=re.S)
+              assert j2!=j, 'nao substituiu _passos'
+              # remover chamada duplicada em _process (duas chamadas seguidas no mesmo bloco)
+              j2=j2.replace('_passos(delta)\n        _passos(delta)','_passos(delta)')
+              gravar('arena3d/jogo_base.gd',j2)
+          # config: slider Passos
+          u=ler('interface/ui_pause.gd')
+          if '"passos"' not in u:
+              u=u.replace('"efeitos": ["Efeitos"','"passos": ["Passos"],\n    "efeitos": ["Efeitos"',1)
+              u=re.sub(r'(SLIDERS[^=]*=\s*\[[^\]]*?)\]', r'\1, "passos"]', u, count=1, flags=re.S)
+              u=u.replace('["efeitos", "Efeitos", "slider"]','["efeitos", "Efeitos", "slider"], ["passos", "Passos", "slider"]',1)
+              u=re.sub(r'("efeitos"\s*:\s*[0-9.]+)', r'\1, "passos": 0.8', u, count=1)
+              gravar('interface/ui_pause.gd',u)
+          teste='''extends SceneTree
+          func _init() -> void:
+              var falhas := 0
+              var centro := Vector2(1000, 1000)
+              var casos := [[Vector2(400,400),"grama"],[Vector2(1600,400),"gelo"],[Vector2(400,1600),"areia"],[Vector2(1600,1600),"lava"],[Vector2(1000,1000),"pedra"]]
+              for c in casos:
+                  if Passos.superficie_em("ilha", c[0], centro, 24.0) != c[1]:
+                      falhas += 1; printerr("superficie errada: ", c)
+              if Passos.superficie_em("dojo", Vector2.ZERO, centro, 24.0) != "madeira": falhas += 1
+              if absf(Passos.intervalo_s(6.5) - 0.5) > 0.01: falhas += 1; printerr("cadencia")
+              var perto := Passos.audibilidade(3.0, false)
+              var longe := Passos.audibilidade(12.0, false)
+              if not (float(longe["corte_hz"]) < float(perto["corte_hz"]) and float(longe["vol_db"]) < float(perto["vol_db"])): falhas += 1
+              if float(Passos.audibilidade(0.0, true)["vol_db"]) > -12.0: falhas += 1
+              if Passos.pan_de(Vector2(-8,0)) >= 0.0 or Passos.pan_de(Vector2(8,0)) <= 0.0: falhas += 1
+              for sup in Passos.SUPERFICIES:
+                  var a := Passos.gerar(sup, 0, 12000.0, 0.0)
+                  var b := Passos.gerar(sup, 1, 12000.0, 0.0)
+                  var m := Passos.medir(a)
+                  print(sup, " dur=", m["dur_s"], " pico=", m["pico"], " rms=", m["rms"])
+                  if float(m["dur_s"]) > 0.22 or float(m["pico"]) > 0.6 or a.data == b.data: falhas += 1
+              var ui := FileAccess.get_file_as_string("res://interface/ui_pause.gd")
+              if not ui.contains("Passos"): falhas += 1; printerr("slider passos")
+              print("TESTE_PASSOS falhas=", falhas)
+              quit(1 if falhas > 0 else 0)
+          '''
+          gravar('ferramentas/testes/teste_passos.gd',teste)
+          prova='''extends SceneTree
+          # Prova de audio: 4 passos (0,5 s) por superficie, proprio centralizado;
+          # depois outro heroi se aproximando (pan -0,6 -> 0,6, timbre abre antes do volume).
+          func _init() -> void:
+              var sr := Passos.TAXA
+              var total := int(16.0 * sr)
+              var mix := PackedFloat32Array(); mix.resize(total * 2)
+              var t := 0.25
+              for sup in Passos.SUPERFICIES:
+                  for k in 4:
+                      _colar(mix, Passos.gerar(sup, k, 12000.0, 0.0), t, -15.0); t += 0.5
+              for k in 8:
+                  var dist := lerpf(14.0, 3.0, float(k) / 7.0)
+                  var aud := Passos.audibilidade(dist, false)
+                  _colar(mix, Passos.gerar("pedra", k % 4, float(aud["corte_hz"]), lerpf(-0.6, 0.6, float(k) / 7.0)), t, float(aud["vol_db"])); t += 0.5
+              var dados := PackedByteArray(); dados.resize(total * 4)
+              for i in total:
+                  dados.encode_s16(i * 4, int(clampf(mix[i * 2], -1.0, 1.0) * 32767.0))
+                  dados.encode_s16(i * 4 + 2, int(clampf(mix[i * 2 + 1], -1.0, 1.0) * 32767.0))
+              DirAccess.make_dir_recursive_absolute("res://docs")
+              var ok := Passos.montar(dados).save_to_wav("res://docs/prova-passos.wav")
+              print("PROVA_PASSOS wav=", ok)
+              quit(0 if ok == OK else 1)
+          func _colar(mix: PackedFloat32Array, s: AudioStreamWAV, t: float, vol_db: float) -> void:
+              var ini := int(t * Passos.TAXA)
+              var g := pow(10.0, vol_db / 20.0)
+              for i in s.data.size() / 4:
+                  var j := ini + i
+                  if j * 2 + 1 >= mix.size(): break
+                  mix[j * 2] += float(s.data.decode_s16(i * 4)) / 32768.0 * g
+                  mix[j * 2 + 1] += float(s.data.decode_s16(i * 4 + 2)) / 32768.0 * g
+          '''
+          gravar('ferramentas/prova_passos.gd',prova)
+          gif='''extends SceneTree
+          var cena
+          var frames := 0
+          func _initialize() -> void:
+              DirAccess.make_dir_recursive_absolute("/tmp/frames_passos")
+              Engine.set_meta("arena3d_partida", {"acc_name": "Teste", "f_name": "Teste", "my_cls": "war", "diff": 1, "ffa_n": 8})
+              cena = load("res://arena3d/jogo_base.tscn").instantiate()
+              root.add_child(cena)
+          func _process(_d: float) -> bool:
+              frames += 1
+              if frames >= 280 and frames <= 430 and frames % 7 == 0:
+                  root.get_texture().get_image().save_png("/tmp/frames_passos/f%03d.png" % frames)
+              if frames > 440:
+                  quit()
+                  return true
+              return false
+          '''
+          gravar('ferramentas/prova_passos_gif.gd',gif)
+          # versao + changelog
+          v=json.loads(ler('data/versao.json'))
+          partes=str(v.get('versao','0.1.77')).split('.'); partes[-1]=str(int(partes[-1])+1); nova='.'.join(partes)
+          v['versao']=nova; gravar('data/versao.json',json.dumps(v,ensure_ascii=False,indent=2)+'\n')
+          ch=ler('CHANGELOG.md')
+          entrada=f"## {nova} - 2026-12-21\n\n- Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.\n\n"
+          gravar('CHANGELOG.md', entrada+ch if not ch.startswith('## '+nova) else ch)
+          print('aplicado', nova)
+          PY
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.3.0
+          use-dotnet: false
+      - name: Testes e prova de audio
+        run: |
+          godot --headless --import || true
+          godot --headless --path . --script res://ferramentas/testes/teste_passos.gd
+          godot --headless --path . --script res://ferramentas/prova_passos.gd
+          ls -la docs/prova-passos.wav
+      - name: GIF da partida
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil > /dev/null
+          xvfb-run -a godot --path . --script res://ferramentas/prova_passos_gif.gd || true
+          ls /tmp/frames_passos | head
+      - name: Medir, montar prova e commitar
+        run: |
+          python3 - <<'PY'
+          import wave, struct, math, glob, pathlib
+          w=wave.open('docs/prova-passos.wav'); n=w.getnframes(); sr=w.getframerate(); raw=w.readframes(n)
+          s=struct.unpack('<%dh'%(len(raw)//2),raw); mono=[(s[i]+s[i+1])/65536 for i in range(0,len(s),2)]
+          def centroide(seg):
+              N=4096; seg=(seg+[0]*N)[:N]; num=den=0.0
+              for k in range(1,N//2):
+                  re=sum(seg[t]*math.cos(2*math.pi*k*t/N) for t in range(N)); im=-sum(seg[t]*math.sin(2*math.pi*k*t/N) for t in range(N))
+                  mag=math.hypot(re,im); f=k*sr/N; num+=f*mag; den+=mag
+              return num/max(den,1e-9)
+          nomes=['grama (jardim)','gelo','areia (deserto)','lava','pedra (centro)','madeira (dojo)']
+          linhas=[]
+          for idx,nome in enumerate(nomes):
+              ini=int((0.25+idx*2.0)*sr); seg=mono[ini:ini+int(0.2*sr)]
+              pico=max(abs(x) for x in seg); rms=math.sqrt(sum(x*x for x in seg)/len(seg))
+              linhas.append(f"| {nome} | {centroide(seg):.0f} Hz | {pico:.3f} | {rms:.4f} |")
+          try:
+              from PIL import Image, ImageDraw
+              fs=sorted(glob.glob('/tmp/frames_passos/*.png'))
+              imgs=[]
+              for i,f in enumerate(fs):
+                  im=Image.open(f).convert('RGB'); im.thumbnail((720,405))
+                  d=ImageDraw.Draw(im); d.rectangle([0,im.height-26,im.width,im.height],fill=(0,0,0))
+                  d.text((8,im.height-20),f"partida - passos a cada ~0,5 s (quadro {i+1}/{len(fs)})",fill=(255,255,255))
+                  imgs.append(im)
+              if imgs: imgs[0].save('docs/prova-passos.gif',save_all=True,append_images=imgs[1:],duration=140,loop=0)
+              gif=f"{len(imgs)} quadros da partida real"
+          except Exception as e:
+              gif=f"GIF nao gerado: {e}"
+          md="# Prova dos passos por superficie\n\n"
+          md+="Antes: `_passos` nunca tocava (testava `sim.P[0] is Dictionary`, mas os lutadores sao objetos; e usava px como metros) - silencio de passos, sem superficie, sem pan.\n\n"
+          md+="Depois: sintese propria em `mundo/passos.gd` (nenhum sample do Albion), dados em `data/audio.json` (`passos`), bus/slider Passos, cadencia ~0,5 s (2/s), duracao 0,11-0,19 s, ataque ~3 ms, cauda curta, sem reverb, volume proprio -15 dB (abaixo das skills) centralizado; outros: alcance 18 m, pan pela direcao e corte de timbre fechando com a distancia antes do volume cair. Variacao leve por variante (4, sem repetir a imediata).\n\n"
+          md+="Referencia das gravacoes do Christopher: madeira centroide ~912 Hz percussiva, pedra ~2869 Hz raspando, grama/terra ~3263 Hz farfalho.\n\n"
+          md+="Audio: `prova-passos.wav` (4 passos por superficie a 0,5 s + outro heroi se aproximando com pan). GIF: `prova-passos.gif` ("+gif+").\n\n"
+          md+="| superficie | centroide medido | pico | RMS |\n|---|---|---|---|\n"+'\n'.join(linhas)+'\n'
+          pathlib.Path('docs/prova-passos.md').write_text(md,encoding='utf-8')
+          print(md)
+          PY
+          rm .github/workflows/temp-passos.yml
+          git config user.name "claude"
+          git config user.email "claude@users.noreply.github.com"
+          git add -A
+          git commit -m "Passos sintetizados por superficie com prova de audio e GIF"
+          git push origin feat/passos-superficies
