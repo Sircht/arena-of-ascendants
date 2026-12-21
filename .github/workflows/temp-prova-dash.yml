@@ -116,12 +116,12 @@ jobs:
           git add ferramentas/prova_dash.gd
           git commit -m 'ferramenta prova dash curto parede' || echo SEM_MUDANCA
           git push || true
-     - uses: actions/upload-artifact@v4
-       if: always()
-       with:
-         name: prova-dash
-         path: |
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prova-dash
+          path: |
                   /tmp/prova-dash.gif
                   /tmp/dash-*.png
                   /tmp/prova-dash.log
-              if-no-files-found: warn
+      if-no-files-found: warn
