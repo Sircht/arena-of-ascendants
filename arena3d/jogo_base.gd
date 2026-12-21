@@ -1228,7 +1228,7 @@ func ligar_debug_alinhamento(ligar: bool) -> void:
 
 
 var _passo_pos: Dictionary = {}
-var _passo_acc: Dictionary = {}
+var _passo_acc: Dictionary = {}; var _passo_var: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
     if sim == null or sim.P.size() < 2:
@@ -1242,7 +1242,7 @@ func _passos(dt: float) -> void:
         if vel_ms < 0.8:
             _passo_acc[i] = 0.0
             continue
-        _passo_acc[i] += dt
+        _passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
         var intervalo := Passos.intervalo_s(vel_ms)
         if _passo_acc[i] < intervalo:
             continue
@@ -1253,7 +1253,7 @@ func _passos(dt: float) -> void:
         if float(aud["vol_db"]) <= -59.0:
             continue
         var sup := Passos.superficie_em(map_id, Vector2(f.x, f.y), CENTRO, PPM)
-        _passo_var[i] = (_passo_var[i] + 1) % 4
+        _passo_var[i] = (int(_passo_var.get(i, 0)) + 1) % 4
         Sfx.passo(sup, float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
 
 func _process(dt: float) -> void:
