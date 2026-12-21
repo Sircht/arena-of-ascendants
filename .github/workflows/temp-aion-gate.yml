@@ -1,4 +1,4 @@
-# gate Aion rerun apos atualizar branch com a main
+# gate Aion prova rapida duas formas, encerra apos segundo print
 name: temp-aion-gate
 on:
   push:
@@ -36,7 +36,7 @@ jobs:
       - name: Prova visual Aion duas formas
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil
-          timeout 240 xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 -s res://ferramentas/print_aion_formas.gd -- /tmp/prova-aion
+          timeout 240 xvfb-run -a ~/godot/godot --path . --resolution 960x540 --rendering-driver opengl3 -s res://ferramentas/print_aion_formas.gd -- /tmp/prova-aion rapido
           test -s /tmp/prova-aion/01_aion_tecelao_atirando_longe.png
           test -s /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png
           python3 ferramentas/validar_provas.py /tmp/prova-aion/01_aion_tecelao_atirando_longe.png /tmp/prova-aion/02_aion_ponteiro_do_ocaso.png
