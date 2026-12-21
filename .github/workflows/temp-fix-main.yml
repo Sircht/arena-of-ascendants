@@ -10,6 +10,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          sed -i 's/return true/return/g' interface/ui_hub.gd; grep -n 'return true' interface/ui_hub.gd || echo hub-ok
+          python3 - <<'PY'
+          import pathlib
+          T=chr(9); NL=chr(10)
+          p=pathlib.Path('interface/ui_hub.gd'); ls=p.read_text().split(NL)
+          for i,l in enumerate(ls):
+              if 'correio' in l or 138<=i<=150: print(i+1,repr(l))
+          out=[]; skip=0
+          for l in ls:
+              if 'var _cr:Dictionary' in l:
+                  out.append(T+'var _cr:Dictionary=load("res://interface/ui_correio.gd").click(mp,g.get_meta("correio_mensagens",[]),bool(g.get_meta("correio_aberto",false)))')
+                  out.append(T+'if str(_cr.get("acao",""))=="alternar":')
+                  out.append(T+T+'g.set_meta("correio_aberto",not bool(g.get_meta("correio_aberto",false)))')
+                  out.append(T+T+'if bool(g.get_meta("correio_aberto",false)) and g.has_method("_correio_carregar"): g._correio_carregar()')
+                  out.append(T+T+'return')
+                  out.append(T+'if str(_cr.get("acao",""))=="resgatar":')
+                  out.append(T+T+'if g.has_method("_correio_resgatar"): g._correio_resgatar(str(_cr.get("id","")))')
+                  out.append(T+T+'return')
+                  skip=2; continue
+              if skip>0: skip-=1; continue
+              out.append(l)
+          p.write_text(NL.join(out)); print('HUB_BLOCO_OK')
+          PY
           git config user.name github-actions[bot]; git config user.email github-actions[bot]@users.noreply.github.com
-          git add interface/ui_hub.gd; git commit -m 'fix parse correio salvar perfil' || echo sem; git push
+          git add interface/ui_hub.gd; git commit -m 'fix hub correio bloco indentacao' || echo sem; git push
