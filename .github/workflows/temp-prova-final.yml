@@ -26,7 +26,7 @@ jobs:
           python3 - <<'PY'
           import glob,os
           from PIL import Image
-          fs=sorted(glob.glob('/tmp/correio-*.png')+glob.glob('/tmp/atlas-*.png')+glob.glob('/tmp/daiken-*.png'))
+          fs=sorted(glob.glob('/tmp/prova2-*.png')+glob.glob('/tmp/atlas-*.png')+glob.glob('/tmp/daiken-*.png'))
           print('frames',fs)
           if fs:
            ims=[Image.open(f).convert('RGB') for f in fs]
@@ -34,8 +34,8 @@ jobs:
            folha=Image.new('RGB',(cols*w//2,rows*h//2),(10,10,16))
            for i,im in enumerate(ims): folha.paste(im.resize((w//2,h//2)),((i%cols)*w//2,(i//cols)*h//2))
            os.makedirs('provas438',exist_ok=True)
-           folha.save('provas438/prova-correio-daiken-folha.jpg',quality=85)
-           ims[0].save('provas438/prova-correio-daiken.gif',save_all=True,append_images=ims[1:],duration=700,loop=0)
+           folha.save('provas438/prova-prova2-daiken-folha.jpg',quality=85)
+           ims[0].save('provas438/prova-prova2-daiken.gif',save_all=True,append_images=ims[1:],duration=700,loop=0)
           PY
       - name: publicar provas
         run: |
@@ -45,6 +45,6 @@ jobs:
           git checkout provas-438 2>/dev/null || git checkout -b provas-438
           mkdir -p provas438
           ls provas438/ || true
-          git add provas438/prova-correio-daiken-folha.jpg provas438/prova-correio-daiken.gif 2>/dev/null || true
+          git add provas438/prova-prova2-daiken-folha.jpg provas438/prova-prova2-daiken.gif 2>/dev/null || true
           git commit -m 'prova correio daiken folha gif' || echo sem-mudanca
           git push origin provas-438 || true
