@@ -41,9 +41,9 @@ jobs:
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git fetch origin provas-438 || true
+          cp provas438/prova-correio-daiken-folha.jpg /tmp/folha.jpg; cp provas438/prova-correio-daiken.gif /tmp/prova.gif; git fetch origin provas-438 || true
           git checkout provas-438 2>/dev/null || git checkout -b provas-438
-          mkdir -p provas438
+          mkdir -p provas438; cp /tmp/folha.jpg provas438/prova-correio-daiken-folha.jpg; cp /tmp/prova.gif provas438/prova-correio-daiken.gif
           ls provas438/ || true
           git add provas438/prova-prova2-daiken-folha.jpg provas438/prova-prova2-daiken.gif 2>/dev/null || true
           git commit -m 'prova correio daiken folha gif' || echo sem-mudanca
