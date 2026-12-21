@@ -1,5 +1,5 @@
 name: temp-prova-dash
-# rerun7 current scene sim
+# rerun8 war current scene sim
 on:
   push:
     paths: ['.github/workflows/temp-prova-dash.yml']
@@ -37,10 +37,10 @@ jobs:
               root.add_child.call_deferred(cena)
               await create_timer(4.0).timeout
               print('ETAPA selecao treino')
-              cena.my_cls = 'aion'
+              cena.my_cls = 'war'
               load('res://interface/ui_hub.gd').go_select(cena, 'treino')
               await create_timer(2.0).timeout
-              cena.my_cls = 'aion'
+              cena.my_cls = 'war'
               print('ETAPA begin')
               cena.begin()
               cena.hide()
@@ -116,12 +116,12 @@ jobs:
           git add ferramentas/prova_dash.gd
           git commit -m 'ferramenta prova dash curto parede' || echo SEM_MUDANCA
           git push || true
-            - uses: actions/upload-artifact@v4
-              if: always()
-              with:
-                name: prova-dash
-                path: |
-            /tmp/prova-dash.gif
-            /tmp/dash-*.png
-            /tmp/prova-dash.log
-          if-no-files-found: warn
+     - uses: actions/upload-artifact@v4
+       if: always()
+       with:
+         name: prova-dash
+         path: |
+                  /tmp/prova-dash.gif
+                  /tmp/dash-*.png
+                  /tmp/prova-dash.log
+              if-no-files-found: warn
