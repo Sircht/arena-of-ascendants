@@ -1,6 +1,7 @@
 ## 0.1.64-alpha
 
 - Skins Atlas usam GLBs aprovados Alpha/Beta, escudo orbital e pilar da skin, sem remapeamento de materiais.
+- 
 
 ## 0.1.63-alpha
 
@@ -500,3 +501,4 @@ para o mais antigo. Builds de Windows são publicadas como releases
 - Heróis, modos, cidade de Pedraluz, contas e mercado consolidados;
   balanceamento rescalado (x10).
 
+ Prova em partida/Dojo com GLBs aprovados.
