@@ -1,0 +1,41 @@
+{
+  "_LEIA": "Timing e poses Q1 Q2 Q3 Daiken. Numeros aqui, textos no jogo.",
+  "q1": {
+    "nome": "Badalada esquerda",
+    "antecipacao_s": 0.08,
+    "impacto_s": 0.1,
+    "recuperacao_s": 0.18,
+    "giro_graus": -22,
+    "inclinacao_graus": -8,
+    "escala": 1.04,
+    "cor_aura": "35C8FF",
+    "mao": "espiritual_esquerda"
+  },
+  "q2": {
+    "nome": "Badalada direita",
+    "antecipacao_s": 0.07,
+    "impacto_s": 0.1,
+    "recuperacao_s": 0.18,
+    "giro_graus": 22,
+    "inclinacao_graus": 8,
+    "escala": 1.06,
+    "cor_aura": "7FD4FF",
+    "mao": "espiritual_direita"
+  },
+  "q3": {
+    "nome": "Badalada final",
+    "antecipacao_s": 0.12,
+    "impacto_s": 0.14,
+    "recuperacao_s": 0.28,
+    "giro_graus": 0,
+    "inclinacao_graus": -14,
+    "escala": 1.12,
+    "cor_aura": "BDEFFF",
+    "mao": "punho_brilhando"
+  },
+  "corrida_ninja": {
+    "inclinacao_graus": 12,
+    "rastro_s": 0.24,
+    "aura_fantasma": true
+  }
+}
