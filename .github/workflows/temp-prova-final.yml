@@ -42,7 +42,7 @@ jobs:
       - name: folha gif
         run: |
           mkdir -p provas438
-          timeout 120 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path launcher/app --rendering-driver opengl3 -- --demo=pronto --captura=/tmp/launcher.png > /tmp/launcher.log 2>&1 || true; convert /tmp/launcher.png -crop 260x720+0+0 -resize 520x1440 provas438/launcher-barra-zoom.png; cp provas438/launcher-barra-zoom.png /tmp/zoom.png; montage /tmp/prova2-*.png -tile 3x -geometry 480x270+4+4 -background '#0a0a10' provas438/prova-correio-daiken-folha.jpg
+          timeout 120 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --path launcher/app --rendering-driver opengl3 -- --demo=pronto --captura=/tmp/launcher.png > /tmp/launcher.log 2>&1 || true; ls -la /tmp/launcher.png; tail -20 /tmp/launcher.log; convert /tmp/launcher.png -crop 260x720+0+0 -resize 520x1440 provas438/launcher-barra-zoom.png; cp provas438/launcher-barra-zoom.png /tmp/zoom.png; montage /tmp/prova2-*.png -tile 3x -geometry 480x270+4+4 -background '#0a0a10' provas438/prova-correio-daiken-folha.jpg
           convert -delay 70 -loop 0 /tmp/prova2-*.png -resize 720x405 provas438/prova-correio-daiken.gif
           ls -la provas438/prova-correio-daiken*
           cp provas438/prova-correio-daiken-folha.jpg /tmp/folha.jpg; cp provas438/prova-correio-daiken.gif /tmp/prova.gif
@@ -54,6 +54,6 @@ jobs:
           git fetch origin provas-438 || true
           git checkout provas-438 2>/dev/null || git checkout -b provas-438
           mkdir -p provas438; cp /tmp/folha.jpg provas438/prova-correio-daiken-folha.jpg; cp /tmp/prova.gif provas438/prova-correio-daiken.gif
-          cp /tmp/zoom.png provas438/launcher-barra-zoom.png; git add provas438/prova-correio-daiken-folha.jpg provas438/prova-correio-daiken.gif provas438/launcher-barra-zoom.png
+          cp /tmp/zoom.png provas438/launcher-barra-zoom.png 2>/dev/null || true; git add provas438/prova-correio-daiken-folha.jpg provas438/prova-correio-daiken.gif provas438/launcher-barra-zoom.png
           git commit -m 'prova correio daiken atlas folha gif' || echo sem-mudanca
           git push origin provas-438
