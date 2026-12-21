@@ -1,8 +1,8 @@
 {
  "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
- "versao": "0.1.67-alpha",
+ "versao": "0.1.68-alpha",
  "build": "",
- "codinome": "Atlas animacao skin sem recarregar modelo",
+ "codinome": "Correio modular Supabase resgate unico",
  "destaques": [
   "Dash para exatamente no destino, sem deslizar, WASD imediato apos dash, parede nao prende.",
   "Resgate alpha e pacote beta no inventario categoria Skins.",
