@@ -305,7 +305,7 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 		x += larg + 6
 	var nome := str(it["nome"])
 	UI.text(g, ("<%s>" % nome) if categoria == "titulos" else nome, Vector2(x, r.position.y + 22), 12, Color(0.98, 0.88, 0.55) if it["tem"] else Color(0.55, 0.53, 0.52), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6, true)
-	var estado := "EQUIPADO" if it.get("equipado", false) else ("clique para equipar" if it["tem"] else "BLOQUEADO")
+	var estado := "EQUIPADO" if it.get("equipado", false) else ("clique para usar" if it["tem"] else "BLOQUEADO")
 	UI.text(g, estado, Vector2(x, r.position.y + 40), 10, GOLD if it.get("equipado", false) else (Color(0.6, 0.9, 0.65) if it["tem"] else Color(0.9, 0.45, 0.4)), HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6, true)
 	UI.text(g, str(it.get("como", "")), Vector2(r.position.x + 8, r.position.y + 68), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14)
 
