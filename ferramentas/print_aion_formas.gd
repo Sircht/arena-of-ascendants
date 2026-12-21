@@ -2,26 +2,43 @@ extends SceneTree
 # Prova visual das duas formas do Aion e do Passo Anterior: Tecelão atirando
 # de longe, tecla C, Ponteiro corpo a corpo, relógio dourado no chão mostrando
 # onde ele estava há 3 s e o Shift voltando exatamente para o relógio.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_aion_formas.gd -- <pasta>
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_aion_formas.gd -- <pasta> [rapido]
+# Modo rapido, usado no gate e na release: salva so os prints 01 e 02 das
+# duas formas e encerra logo depois do segundo, sem rodar o Passo Anterior.
+# Sem rapido, roda a prova completa local com relogio e Shift.
 
 var cena
 var out := "user://prints-aion"
+var rapido := false
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
 		out = args[0]
+	rapido = args.has("rapido")
 	DirAccess.make_dir_recursive_absolute(out)
 	Engine.set_meta("arena3d_partida", {"acc_name": "Christopher", "f_name": "Christopher",
 		"acc_title": "", "my_cls": "aion", "diff": 0, "ffa_n": 2})
 	cena = load("res://arena3d/jogo_base.tscn").instantiate()
 	root.add_child(cena)
+	_vigia()
 	_rodar()
 
 
+# Trava interna: se algum await travar, falha alto em vez de pendurar o
+# gate ate o timeout do comando. O timeout externo continua como segunda trava.
+func _vigia() -> void:
+	await create_timer(170.0).timeout
+	push_error("print_aion: prova nao encerrou em 170 s")
+	quit(1)
+
+
 func _salvar(nome: String) -> void:
-	await RenderingServer.frame_post_draw
+	# Mesmo padrao do prova_fluxo: frame_post_draw pode nao disparar no
+	# render por software do CI e pendurar a prova ate o timeout.
+	await process_frame
+	await process_frame
 	root.get_texture().get_image().save_png(out.path_join(nome + ".png"))
 	print("print: ", nome)
 
@@ -77,9 +94,13 @@ func _rodar() -> void:
 	m.pf = true
 	for quadro in range(36):
 		await process_frame
-		if quadro % 3 == 0:
+		if not rapido and quadro % 3 == 0:
 			await _salvar("gif_forma_%02d" % (quadro / 3))
 	await _salvar("02_aion_ponteiro_do_ocaso")
+	if rapido:
+		print("print_aion rapido ok forma=", m.aion_forma)
+		quit(0)
+		return
 	# Ponteiro corpo a corpo: espada curta no inimigo colado
 	m.x = foe.x - 40.0
 	m.y = foe.y
