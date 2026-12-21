@@ -9,26 +9,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: corrigir parse dash correio
+      - name: envelope correio bloco limpo
         run: |
           python3 - <<'PY'
-          import re,pathlib
+          import pathlib
           T=chr(9); NL=chr(10)
-          p=pathlib.Path('main.gd'); s=p.read_text()
-          s=NL.join([l for l in s.split(NL) if 'dash_rastro_s' not in l])
-          s=s.replace(T+'if m.cls == "brom" or m.cls == "daiken": return'+NL,'')
-          p.write_text(s)
-          p=pathlib.Path('interface/ui_correio.gd'); s=p.read_text()
-          s=re.sub(r'var\s*'+NL+r'\s*er:=','var er:=',s)
-          s=s.replace(';if nao_lidos>0:'+NL+T,NL+T+'if nao_lidos>0: ')
-          s=re.sub(r'Color\.WHITE\) if\s*'+NL+r'\s*br\.has_point','Color.WHITE)'+NL+T+'if br.has_point',s)
-          print(s.split(NL)[14:24])
-          p.write_text(s)
-          print('FIX_OK')
+          p=pathlib.Path('interface/ui_correio.gd'); linhas=p.read_text().split(NL)
+          ini=[i for i,l in enumerate(linhas) if l.strip()=='var'][0]
+          fim=[i for i,l in enumerate(linhas) if 'if not aberto: return' in l][0]
+          bloco=[T+'var er:=Rect2(br.position+Vector2(8,7),Vector2(24,15))',T+'g.draw_rect(er,Color(0.10,0.16,0.32))',T+'g.draw_rect(er,OURO,false,1.6)',T+'g.draw_line(er.position,er.position+Vector2(12,9),OURO,1.6)',T+'g.draw_line(er.position+Vector2(24,0),er.position+Vector2(12,9),OURO,1.6)',T+'if nao_lidos>0:',T+T+'g.draw_circle(br.position+Vector2(34,5),7,Color(0.85,0.20,0.16))',T+T+'g.draw_string(f,br.position+Vector2(31,9),str(mini(nao_lidos,9)),HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)',T+'if br.has_point(g.get_global_mouse_position()):',T+T+'g.draw_string(f,br.position+Vector2(-18,-6),"Correio",HORIZONTAL_ALIGNMENT_LEFT,-1,13,OURO)']
+          linhas[ini:fim]=bloco
+          p.write_text(NL.join(linhas))
+          print('ENVELOPE_OK')
           PY
           git config user.name github-actions[bot]
           git config user.email github-actions[bot]@users.noreply.github.com
-          git add main.gd interface/ui_correio.gd
+          git add interface/ui_correio.gd
           git diff --cached --stat
-          git commit -m 'fix parse dash risco branco envelope correio' || echo SEM_MUDANCA
+          git commit -m 'fix envelope correio badge tooltip indentacao' || echo SEM_MUDANCA
           git push
