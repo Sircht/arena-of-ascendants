@@ -1,0 +1,53 @@
+name: temp-prova-correio
+on:
+  push:
+    paths: ['.github/workflows/temp-prova-correio.yml']
+permissions:
+  contents: write
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - name: patch daiken fx e driver prova
+        run: |
+          python3 - <<'PY'
+          import pathlib,json
+          T=chr(9); NL=chr(10)
+          p='herois/skills_daiken.gd'; s=pathlib.Path(p).read_text()
+          if 'q_pose_estagio' not in s:
+              s=s.replace('g.set_sp(m, ["q1", "q2", "q3"][passo])','g.set_sp(m, ["q1", "q2", "q3"][passo]); m["q_pose_estagio"]=passo+1; g.fx.slash(m.x,m.y,ang+[-0.7,0.7,0.0][passo],[Color("35C8FF"),Color("7FD4FF"),Color("FFFFFF")][passo],[54.0,64.0,84.0][passo])')
+              pathlib.Path(p).write_text(s); print('daiken fx estagio', 'q_pose_estagio' in s)
+          linhas=['extends SceneTree','var cena','var n:=0','func cap(nome:String) -> void:',T+'await create_timer(0.35).timeout',T+'var img:=root.get_texture().get_image()',T+'img.save_png("/tmp/prova2-%02d-%s.png" % [n,nome]); n+=1; print("CAP ",nome)','func entrar(heroi:String,skin:String) -> Variant:',T+'cena.my_cls=heroi',T+'load("res://interface/ui_hub.gd").go_select(cena,"treino")',T+'await create_timer(2.0).timeout',T+'cena.my_cls=heroi; cena.begin(); cena.hide()',T+'await create_timer(2.0).timeout',T+'var sim=current_scene.sim',T+'sim.state="play"; sim.card_open=false',T+'if skin!="":',T+T+'if not sim.prof.has("equip"): sim.prof["equip"]={}',T+T+'sim.prof["equip"]["skin"]="skin_atlas_"+skin',T+'await create_timer(1.0).timeout',T+'return sim','func _initialize() -> void:',T+'DisplayServer.window_set_size(Vector2i(960,540))',T+'cena=load("res://main.tscn").instantiate()',T+'root.add_child.call_deferred(cena)',T+'await create_timer(4.0).timeout',T+'var msgs=[{"id":"prova-alpha","titulo":"Atlas Alpha chegou pelo correio","corpo":"Resgate sua skin exclusiva e equipe no inventario.","recompensas":{"skins":["skin_atlas_alpha"]},"lido":false,"resgatado_em":null},{"id":"prova-beta","titulo":"Atlas Beta chegou pelo correio","corpo":"Globo vermelho, prata e obsidiana.","recompensas":{"skins":["skin_atlas_beta"]},"lido":false,"resgatado_em":null}]',T+'cena.set_meta("correio_mensagens",msgs); cena.set_meta("correio_aberto",true)',T+'if "state" in cena: cena.state="hub"',T+'cena.queue_redraw(); await cap("correio-caixa")',T+'var ok=load("res://nucleo/correio.gd").aplicar_recompensas(cena.prof,"prova-alpha",msgs[0]["recompensas"])',T+'var dup=load("res://nucleo/correio.gd").aplicar_recompensas(cena.prof,"prova-alpha",msgs[0]["recompensas"])',T+'print("CORREIO_RESGATE=",ok," DUP=",dup," PROF=",cena.prof)',T+'msgs[0]["resgatado_em"]="agora"; msgs[0]["lido"]=true; cena.set_meta("correio_mensagens",msgs); cena.queue_redraw(); await cap("correio-resgatado")',T+'var sim=await entrar("atlas","alpha")',T+'await cap("atlas-alpha-dojo")',T+'var m=sim.P[0]; m.ax=m.x+140; m.ay=m.y; if sim.has_method("do_e"): sim.do_e(m)',T+'await cap("atlas-alpha-pilar")',T+'sim=await entrar("daiken","")',T+'m=sim.P[0]',T+'for i in 3:',T+T+'m.ax=m.x+160; m.ay=m.y; m.cd["q"]=0.0; m.lock=0.0',T+T+'if sim.has_method("do_q"): sim.do_q(m)',T+T+'else: m.pq=true',T+T+'await cap("daiken-q"+str(i+1))',T+T+'await create_timer(0.8).timeout',T+'print("PROVA2_OK frames=",n)',T+'quit()']
+          pathlib.Path('ferramentas/prova_correio_daiken.gd').write_text(NL.join(linhas)+NL)
+          v=json.load(open('data/versao.json')); v['versao']='0.1.70-alpha'; v['codinome']='Correio UI Daiken Q1 Q2 Q3 splash perfeitas'; json.dump(v,open('data/versao.json','w'),ensure_ascii=False,indent=2)
+          print('DRIVER_OK')
+          PY
+          git config user.name github-actions[bot]; git config user.email github-actions[bot]@users.noreply.github.com
+          git add herois/skills_daiken.gd ferramentas/prova_correio_daiken.gd data/versao.json; git commit -m 'v0.1.70-alpha daiken Q estagios prova correio' || echo sem-mudanca; git push origin HEAD:main
+      - name: godot prova
+        run: |
+          set +e
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip && unzip -q /tmp/godot.zip -d /tmp/godot
+          G=$(find /tmp/godot -name 'Godot*' -type f | head -1); chmod +x $G; echo GODOT=$G
+          timeout 240 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1; echo IMPORT=$?
+          timeout 240 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_correio_daiken.gd > /tmp/prova2.log 2>&1; echo PROVA=$?; grep -E 'CAP|CORREIO|PROVA2|SCRIPT ERROR' /tmp/prova2.log | head -40; ls -la /tmp/prova2-*.png
+          python3 - <<'PY'
+          from PIL import Image
+          import glob,os
+          fs=sorted(glob.glob('/tmp/prova2-*.png')); print('frames',fs)
+          if fs:
+              ims=[Image.open(f).convert('RGB') for f in fs]
+              ims[0].save('/tmp/prova-correio-daiken.gif',save_all=True,append_images=ims[1:],duration=700,loop=0)
+              folha=Image.new('RGB',(960,540*len(ims)))
+              for i,im in enumerate(ims): folha.paste(im,(0,i*540))
+              folha.thumbnail((720,4000)); folha.save('/tmp/prova-correio-daiken-folha.jpg',quality=82)
+          PY
+      - name: publicar provas branch
+        run: |
+          set +e
+          git fetch origin provas-438; git checkout -B provas-438 origin/provas-438 || git checkout -B provas-438
+          mkdir -p provas438; cp /tmp/prova2-*.png provas438/ 2>/dev/null; cp /tmp/prova-correio-daiken.gif /tmp/prova-correio-daiken-folha.jpg provas438/ 2>/dev/null; ls provas438/prova*
+          git add provas438; git commit -m 'provas correio daiken atlas' || echo sem-provas; git push origin provas-438
