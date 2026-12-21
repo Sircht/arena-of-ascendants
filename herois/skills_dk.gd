@@ -96,9 +96,8 @@ static func r_eclipse(g, m) -> void:
 	g.fx.atlas_skill("dk_r", t.x, t.y, m.f, m)  # atlas no centro do Eclipse, nao no Nyxar
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 40.0), "pull": S.get("puxao", 210.0),
-		"end_dmg": S.get("dano_final", 220.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "blackhole",
-		"snd": "blackhole", "decal": "circle", "spin": 1.2,
-		"vfx_loop": {"nm": "buraco_negro", "w": S.get("raio", 120.0) * 1.6, "oy": -30.0, "fps": 10.0, "loop_from": 1, "loop_to": 2},
+		"end_dmg": S.get("dano_final", 220.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "shadow",
+		"snd": "blackhole",   # esfera, coroa e disco do eclipse são 3D: arena3d/nocthar_visual.gd
 		"vfx_end": {"nm": "explosao_roxa", "w": S.get("raio", 120.0) * 2.8, "oy": -30.0, "fps": 18.0}})
 	g.sfx.play("blackhole")
 	g.sfx.play("ultcast")

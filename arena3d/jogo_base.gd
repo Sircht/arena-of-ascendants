@@ -27,6 +27,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
+const NoctharVisual := preload("res://arena3d/nocthar_visual.gd")   # corrente do Q e eclipse do R
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -123,6 +124,7 @@ var _cfg_partida := {}
 var _loading_inicio := 0
 var synty   # arena3d/synty_fx.gd
 var juice   # arena3d/efeitos_juice.gd
+var nocthar_visual
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
@@ -235,6 +237,8 @@ func _carregar_ascensao() -> void:
 	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
 	juice = JUICE.new()
 	add_child(juice)
+	nocthar_visual = NoctharVisual.new()
+	add_child(nocthar_visual)
 	juice.acender_lava(mapa)
 	# packs Synty comprados (só na build completa; ver arena3d/synty_fx.gd)
 	synty = SYNTY.new()
@@ -1330,6 +1334,8 @@ func _process(dt: float) -> void:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
+	if nocthar_visual != null:
+		nocthar_visual.atualizar(sim, corpos, Callable(self, "_mundo"), dt)
 	if juice != null:
 		var pes: Array = []
 		for i in range(sim.P.size()):
