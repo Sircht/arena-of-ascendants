@@ -117,14 +117,14 @@ static func tem_modelo(c: String) -> bool:
 func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	if c == "atlas" and skin_id != "":
 		caminho = SkinsAtlas.modelo(skin_id)
-	if c == cls and modelo != null and caminho == "":
+	if c == cls and modelo != null and skin_id == _skin_atual:
 		if skin_id != _skin_atual:
 			_skin_atual = skin_id
 			if c == "atlas" and skin_id != "":
 				pass # GLB aprovado ja traz materiais da skin
 		return true
 	_limpar()
-	cls = c
+	cls = c; _skin_atual = skin_id
 	cfg = config().get(c, {})
 	_pernas = {}
 	_peso_ninja = 0.0
