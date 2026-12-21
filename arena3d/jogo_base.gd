@@ -1444,7 +1444,6 @@ func _criar_holograma_aion() -> Node3D:
 	anel.position = Vector3(0, 0.06, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	raiz.add_child(anel)
-	raiz.set_meta("skin", skin)
 	add_child(raiz)
 	return raiz
 
