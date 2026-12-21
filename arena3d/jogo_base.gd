@@ -1185,7 +1185,8 @@ func _sincronizar_gelo() -> void:
 	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
 	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
 	for i in range(pilar_pool.size()):
-		var no: Node3D = pilar_pool[i]
+		if str(pilar_pool[i].get_meta("skin", "")) != str(pilares[i].get("skin", "")): pilar_pool[i].queue_free(); pilar_pool[i] = _criar_pilar_atlas(str(pilares[i].get("skin", ""))) # pilar_pool_skin sem reutilizar outra skin
+	var no: Node3D = pilar_pool[i]
 		no.visible = i < pilares.size()
 		if not no.visible:
 			continue
@@ -1443,6 +1444,7 @@ func _criar_holograma_aion() -> Node3D:
 	anel.position = Vector3(0, 0.06, 0)
 	anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	raiz.add_child(anel)
+	raiz.set_meta("skin", skin)
 	add_child(raiz)
 	return raiz
 

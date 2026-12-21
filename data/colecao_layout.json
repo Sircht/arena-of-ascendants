@@ -1,0 +1,16 @@
+{
+  "_LEIA": "Colecao Skins organizacao: subabas Skins Titulos Molduras Icones, esquerda resumo busca filtros, centro grade cards verticais splash reais, detalhe tela cheia clique, sem inventar raridade data preco",
+  "subabas": [
+    "Skins",
+    "Titulos",
+    "Molduras",
+    "Icones"
+  ],
+  "filtros": [
+    "possuidas",
+    "nao_possuidas",
+    "raridade",
+    "personagem"
+  ],
+  "detalhe_tela_cheia": true
+}
