@@ -1,10 +1,10 @@
 extends SceneTree
 # Lyra na partida REAL (arena3d/jogo_base.tscn), com câmera, luz, HUD e bots do jogo.
-# Uso: xvfb-run -a godot --path . --resolution 1280x720 -s res://ferramentas/prova_lyra_partida.gd -- <pasta> <treino|ffa> [zoom]
+# Uso: xvfb-run -a godot --path . --fixed-fps 30 --resolution 1280x720 -s res://ferramentas/prova_lyra_partida.gd -- <pasta> <treino|ffa> [zoom]
 # Roteiro pela entrada da simulação: parada, corre, toque, carga completa, Q, E, R e SHIFT.
 # zoom em metros de largura (só para a prova de perto); sem ele fica a câmera normal da partida.
 const CTRL := preload("res://nucleo/controles.gd")
-const ROTEIRO := [[0, "parada"], [14, "corre"], [34, "toque"], [50, "carga"], [90, "solta"], [104, "q"], [124, "e"], [146, "r"], [176, "shift"], [196, "fim"]]
+const ROTEIRO := [[0, "parada"], [6, "corre"], [20, "toque"], [34, "carga"], [70, "solta"], [90, "q"], [112, "e"], [132, "r"], [164, "shift"], [184, "fim"]]
 var cena
 var pasta := ""
 var zoom := 0.0
@@ -71,7 +71,7 @@ func _rodar() -> void:
 						sim.queue_press(m, "s")
 		if fase == "fim":
 			break
-		if fase == "toque" and t == 36:
+		if fase == "toque" and t == 22:
 			_solta()
 		if sim.card_open:
 			sim.choose_card(0)
@@ -82,11 +82,12 @@ func _rodar() -> void:
 			sim.adm_zoom_livre = true
 			sim.view_zoom = cena.ZOOM_PADRAO * 32.0 / zoom
 			sim.view_zoom_target = sim.view_zoom
-		# passo fixo de 1/30 s por foto: o GIF sai no tempo certo mesmo em máquina lenta
+		# com --fixed-fps 30 cada foto avança 1/30 s, mesmo em máquina lenta
 		await process_frame
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png(pasta.path_join("%s_%03d.png" % [modo, q]))
-		if t % 6 == 0:
+		if q % 2 == 0:
+			root.get_texture().get_image().save_png(pasta.path_join("%s_%03d.png" % [modo, q]))
+		if t % 4 == 0:
 			var v = cena.corpos[0].get_node("Modelo3D")
 			print("PROVA LYRA: q=%d fase=%s estado=%s clipe=%s tempo=%.2f" % [q, fase, v.estado, v.clipe, v.ap.current_animation_position if v.ap.is_playing() else -1.0])
 		q += 1

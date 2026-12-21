@@ -37,6 +37,6 @@ godot --headless --path . --import
 | Estados | `hurt`, `stun`, `die` | |
 
 ## Provas
-Imagens e GIFs desta pasta saem de `ferramentas/prova_lyra.gd` (vitrine com o material do jogo) e
+Imagens desta pasta saem de `ferramentas/prova_lyra.gd` (vitrine com o material do jogo) e
 `ferramentas/prova_lyra_partida.gd` (partida e Dojo de verdade). Arquivos com `_perto` usam a mesma câmera
 do jogo aproximada (11 m de largura em vez de 32 m), só para dar para conferir o modelo.
