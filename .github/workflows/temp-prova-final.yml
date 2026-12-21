@@ -21,7 +21,7 @@ jobs:
           grep -R "hitstop\|passo" -n mundo nucleo main.gd data/audio.json | head -30 || true
           git config user.name github-actions[bot]; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           python3 -c "import re; p='launcher/app/interface/icones.gd'; s=open(p).read(); s=re.sub(r'var contorno:=\[.*?\]', 'var contorno:=[p.call(4.8,5.2),p.call(7.4,6.4),p.call(9.6,7.0),p.call(12,7.2),p.call(14.4,7.0),p.call(16.6,6.4),p.call(19.2,5.2),p.call(20.4,8.0),p.call(21.2,12.5),p.call(20.6,16.8),p.call(18.6,19.2),p.call(16.4,19.8),p.call(15.4,17.6),p.call(12,18.4),p.call(8.6,17.6),p.call(7.6,19.8),p.call(5.4,19.2),p.call(3.4,16.8),p.call(2.8,12.5),p.call(3.6,8.0)]', s, flags=re.S); s=s.replace('p.call(8.8, 12.8), 1.5*e','p.call(8.7, 12.9), 1.35*e').replace('p.call(15.2, 12.8), 1.5*e','p.call(15.3, 12.9), 1.35*e'); open(p,'w').write(s)"; grep -A3 discord launcher/app/config/launcher.json; git add data/audio.json launcher/app/interface/icones.gd; git commit -m 'sons passos juicy hitstop dados' || echo sem-mudanca-sons
-          git push origin main || true
+          python3 -c "import json,re; p='main.gd'; s=open(p).read(); s=re.sub(r'.*fx\.rastro\(m\.x, m\.y.*', chr(9)+'fx.sparks(m.x, m.y - 26.0, atan2(m.dvy, m.dvx) + PI, Color(1,1,1,0.9), 6, 380.0, 0.55) # dash risco branco atras corpo sem linha chao', s); open(p,'w').write(s); q='data/feedback_combate.json'; d=json.load(open(q)); d['dash_rastro_largura']=0.0; d['dash_risco_branco']={'qtd':6,'velocidade':380.0,'altura_px':26.0,'cor':'FFFFFF'}; json.dump(d,open(q,'w'),ensure_ascii=False,indent=2)"; grep -n "dash risco branco" main.gd; git add main.gd data/feedback_combate.json data/audio.json launcher/app/interface/icones.gd; git commit -m 'dash risco branco sem linha chao todos herois' || echo sem-dash; git push origin main || true
       - name: importar
         run: |
           G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
@@ -36,7 +36,7 @@ jobs:
           cp /tmp/prova-atlas-ataque-0.png /tmp/prova2-10-atlas-alpha.png 2>/dev/null || cp /tmp/skin-alpha-selecao.png /tmp/prova2-10-atlas-alpha.png 2>/dev/null || true
           SKIN=beta HEROI=atlas timeout 240 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_skins_atlas.gd > /tmp/beta.log 2>&1 || true
           cp /tmp/prova-atlas-ataque-0.png /tmp/prova2-11-atlas-beta.png 2>/dev/null || cp /tmp/skin-beta-selecao.png /tmp/prova2-11-atlas-beta.png 2>/dev/null || true
-          timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd > /tmp/fluxo.log 2>&1 || true
+          for H in war arc mag dk brom ves aion atlas daiken; do HEROI=$H timeout 180 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_movimento_herois.gd > /tmp/mov-$H.log 2>&1 || true; cp /tmp/prova-atlas-ataque-0.png /tmp/prova2-2$H.png 2>/dev/null || true; done; ls /tmp/prova2-2*.png; timeout 300 xvfb-run -a $G --path . --rendering-driver opengl3 -s res://ferramentas/prova_fluxo.gd > /tmp/fluxo.log 2>&1 || true
           grep -E 'SCRIPT ERROR|Parse|PROVA' /tmp/fluxo.log | head -30 || true
           ls -la /tmp/prova2-*.png /tmp/prova-*.png 2>/dev/null | head -60
       - name: folha gif
