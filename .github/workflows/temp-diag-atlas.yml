@@ -1,0 +1,39 @@
+name: temp-diag-atlas
+on:
+  push:
+    paths: ['.github/workflows/temp-diag-atlas.yml']
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: godot
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb unzip > /dev/null 2>&1 || true
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+          timeout 300 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --headless --path . --import > /tmp/import.log 2>&1 || true; echo IMPORT_OK
+      - name: diag clipes atlas
+        run: |
+          python3 - <<'PY'
+          T=chr(9); NL=chr(10)
+          L=['extends SceneTree','func _init():']
+          L.append(T+'for caminho in ["res://assets/atlas/3d/atlas.glb","res://assets/atlas/3d/atlas_alpha.glb","res://assets/atlas/3d/atlas_beta.glb"]:')
+          L.append(T*2+'var cena = load(caminho)')
+          L.append(T*2+'print("DIAG_MODELO ", caminho, " cena=", cena)')
+          L.append(T*2+'if cena == null: continue')
+          L.append(T*2+'var inst = cena.instantiate()')
+          L.append(T*2+'var pilha = [inst]')
+          L.append(T*2+'while not pilha.is_empty():')
+          L.append(T*3+'var n = pilha.pop_back()')
+          L.append(T*3+'if n is AnimationPlayer: print("DIAG_ANIMPLAYER ", caminho, " clipes=", n.get_animation_list())')
+          L.append(T*3+'if n is Skeleton3D: print("DIAG_SKELETON ", caminho, " ossos=", n.get_bone_count(), " nomes=", [n.get_bone_name(i) for i in range(mini(12, n.get_bone_count()))])')
+          L.append(T*3+'for f in n.get_children(): pilha.append(f)')
+          L.append(T+'print("DIAG_FIM")')
+          L.append(T+'quit()')
+          open('/tmp/diag_atlas.gd','w').write(NL.join(L)+NL)
+          PY
+          cp /tmp/diag_atlas.gd ferramentas/diag_atlas.gd
+          timeout 180 xvfb-run -a /tmp/godot/Godot_v4.7-stable_linux.x86_64 --headless --path . -s res://ferramentas/diag_atlas.gd > /tmp/diag.log 2>&1 || true
+          grep -E 'DIAG|SCRIPT ERROR' /tmp/diag.log | head -40
+          grep -rn 'AnimationPlayer\|_anim\|play(' arena3d/heroi_visual_3d.gd | head -40
