@@ -4237,7 +4237,11 @@ func do_shift(m: Fighter) -> void:
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
 		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
-		m.dash_destino_x = destino.x
+		var rel := destino - CENTER
+	var q := (rel.x * rel.x) / (RAD.x * RAD.x) + (rel.y * rel.y) / (RAD.y * RAD.y) # destino parede
+	if q > 0.72:
+		destino = CENTER + rel * sqrt(0.72 / q)
+	m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
 		a = atan2(m.my, m.mx)
@@ -4478,7 +4482,7 @@ func upd(m: Fighter, dt: float) -> void:
 			if m.dash_preciso and not m.bot and m.dash <= tempo_dash and hyp(m.dash_destino_x - m.x, m.dash_destino_y - m.y) < 48.0:
 				m.x = m.dash_destino_x
 				m.y = m.dash_destino_y
-			if m.dash_preciso and not m.bot and m.dash <= tempo_dash:
+			if m.dash_preciso and not m.bot:
 				m.sx = 0.0
 				m.sy = 0.0
 				m.dvx = 0.0

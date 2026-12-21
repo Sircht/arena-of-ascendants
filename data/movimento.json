@@ -5,7 +5,8 @@
     "parada_s": 0.05,
     "dash_rastro_s": 0.18,
     "dash_impacto": 0.35,
-    "dash_pouso_s": 0.12
+    "dash_pouso_s": 0.12,
+    "dash_alcance_m": 5.2
   },
   "herois": {
     "daiken": {

@@ -1,8 +1,8 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.64-alpha",
+  "versao": "0.1.65-alpha",
   "build": "",
-  "codinome": "Skins Atlas GLBs aprovados escudo pilar",
+  "codinome": "Dash parede para controle total WASD imediato",
   "destaques": [
     "Skins exclusivas Atlas Alpha branco ouro azul e Atlas Beta preto prata vermelho.",
     "Resgate alpha e pacote beta no inventario categoria Skins.",

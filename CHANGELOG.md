@@ -1,3 +1,7 @@
+## 0.1.65-alpha
+
+- Dash preciso: destino fora da parede, bater na parede encerra o dash com velocidade zero e WASD responde imediatamente, sem deslizar nem prender no canto.
+
 ## 0.1.64-alpha
 
 - Skins Atlas usam GLBs aprovados Alpha/Beta, escudo orbital e pilar da skin, sem remapeamento de materiais.

@@ -56,4 +56,8 @@ static func rodar(sim) -> Array:
 		falhas.append("Vesper sem excecao do marcado ou sem pouso medido sem marcado")
 	if not main_gd.contains("dash para exatamente"):
 		falhas.append("dash ainda herda velocidade e desliza")
+	if not main_gd.contains("parede encerra dash"):
+		falhas.append("dash parede nao encerra sem deslizar")
+	if not main_gd.contains("destino parede"):
+		falhas.append("destino dash dentro parede")
 	return falhas
