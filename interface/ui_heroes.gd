@@ -108,7 +108,7 @@ static func hero_visible(g, i: int) -> bool:
 	return i >= g.gal_list_scroll and i < g.gal_list_scroll + LIST_VIS
 
 static func list_max_scroll(g) -> int:
-	return maxi(0, g.ORDER.size() - LIST_VIS)
+	return maxi(0, lista(g).size() - LIST_VIS)
 
 # barra de rolagem fininha entre a lista e o palco
 static func scrollbar_rect() -> Rect2:
@@ -254,9 +254,9 @@ static func click(g, mp: Vector2) -> void:
 				forma_aion = i
 				g.sfx.play("select")
 				return
-	for i in range(g.ORDER.size()):
+	for i in range(lista(g).size()):
 		if hero_visible(g, i) and hero_rect(g, i).has_point(mp):
-			pick_hero(g, g.ORDER[i])
+			pick_hero(g, lista(g)[i])
 			return
 	# clique na barra de rolagem: acima do trilho rola para cima, abaixo rola para baixo
 	if list_max_scroll(g) > 0 and scrollbar_rect().grow_individual(4, 0, 4, 0).has_point(mp):
@@ -332,12 +332,41 @@ static func scrollbar_thumb(g) -> Rect2:
 	return Rect2(tr.position.x, y, tr.size.x, h)
 
 
+static func lista(g) -> Array:
+	var le = g.city.get("busca_herois_le")
+	var q := str(le.text).strip_edges().to_lower() if le != null else ""
+	var out: Array = []
+	for cls in g.ORDER:
+		var nome := str(g.HEROES.get(cls, {}).get("name", cls))
+		if q == "" or nome.to_lower().contains(q) or str(cls).to_lower().contains(q):
+			out.append(cls)
+	out.sort_custom(func(a, b): return str(g.HEROES.get(a, {}).get("name", a)) < str(g.HEROES.get(b, {}).get("name", b)))
+	return out
+
+static func busca_campo() -> Rect2:
+	return Rect2(32, 116, 304, 56)
+
+static func campo_busca(g):
+	if g.city.has("busca_herois_le") and is_instance_valid(g.city["busca_herois_le"]):
+		return g.city["busca_herois_le"]
+	var le := LineEdit.new()
+	g.style_le(le, 13, true)
+	le.max_length = 40
+	le.placeholder_text = "Pesquisar personagem..."
+	le.clear_button_enabled = true
+	le.visible = false
+	le.text_changed.connect(func(_t): g.gal_list_scroll = 0.0)
+	le.text_submitted.connect(func(_t): le.release_focus())
+	g.ui_layer.add_child(le)
+	g.city["busca_herois_le"] = le
+	return le
+
 static func draw_list(g, mp: Vector2) -> void:
 	g.gal_list_scroll = clampi(g.gal_list_scroll, 0, list_max_scroll(g))
-	for i in range(g.ORDER.size()):
+	for i in range(lista(g).size()):
 		if not hero_visible(g, i):
 			continue
-		var c: String = g.ORDER[i]
+		var c: String = lista(g)[i]
 		var r := hero_rect(g, i)
 		var sel: bool = c == g.gal_cls
 		var hov := r.has_point(mp)

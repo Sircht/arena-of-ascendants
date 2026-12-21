@@ -5,6 +5,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const COL := preload("res://nucleo/colecao.gd")
+const UIHE := preload("res://interface/ui_heroes.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const CREAM := Color(0.95, 0.9, 0.8)
 const DIM := Color(0.66, 0.68, 0.78)
@@ -437,6 +438,15 @@ static func sync_resgate(g) -> void:
 	elif g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
 		g.city["busca_colecao_le"].visible = false
 		g.city["busca_colecao_le"].release_focus()
+	if no_hub and g.hub_tab == "herois":
+		var busca_h = UIHE.campo_busca(g)
+		busca_h.visible = true
+		var bh := UIHE.busca_campo()
+		busca_h.position = bh.position
+		busca_h.size = bh.size
+	elif g.city.has("busca_herois_le") and is_instance_valid(g.city["busca_herois_le"]):
+		g.city["busca_herois_le"].visible = false
+		g.city["busca_herois_le"].release_focus()
 	var onde := "config" if no_hub and g.hub_tab == "config" else ""
 	if onde == "" and not g.city.has("resgate_le"):
 		return
