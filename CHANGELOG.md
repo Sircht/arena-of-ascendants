@@ -1,6 +1,7 @@
 ## 0.1.65-alpha
 
 - Dash preciso: destino fora da parede, bater na parede encerra o dash com velocidade zero e WASD responde imediatamente, sem deslizar nem prender no canto.
+-  Controle total pos-dash.
 
 ## 0.1.64-alpha
 
