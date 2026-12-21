@@ -119,9 +119,9 @@ static func rodar(sim) -> Array:
 		aion.f = 0.0
 		aion.cd["b"] = 0.0
 		aion.lock = 0.0
-	aion.dash = 0.0
-	aion.stun = 0.0
-	aion.frz = 0.0
+		aion.dash = 0.0
+		aion.stun = 0.0
+		aion.frz = 0.0
 		var x_antes: float = aion.x
 		aion.fire = true
 		_passo(sim, 0.25)
