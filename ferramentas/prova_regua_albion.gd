@@ -14,6 +14,10 @@ const NOMES := {
 var out := "user://provas-valeron-albion"
 
 func _initialize() -> void:
+	_executar.call_deferred()
+
+
+func _executar() -> void:
 	var args := OS.get_cmdline_user_args()
 	if not args.is_empty():
 		out = str(args[0])
