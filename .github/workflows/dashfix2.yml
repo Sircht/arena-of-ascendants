@@ -1,0 +1,45 @@
+name: dashfix2
+on:
+  push:
+    paths: ['.github/workflows/dashfix2.yml']
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: corrigir dash parede destino obstaculo
+        run: |
+          python3 - <<'PY'
+          import os, shutil
+          T=chr(9); NL=chr(10)
+          p='main.gd'
+          L=open(p).read().split(NL)
+          def ind(l):
+              return l[:len(l)-len(l.lstrip(T))]
+          i=[n for n,l in enumerate(L) if 'var rel := destino - CENTER' in l][0]
+          j=[n for n,l in enumerate(L) if 'm.dash_destino_x = destino.x' in l][0]
+          b=ind(L[j])
+          novo=[b+'# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento',b+'var origem_dash := Vector2(m.x, m.y)',b+'if render3d:',b+T+'destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))',b+'var destino_final := destino',b+'for i_dash in range(1, 25):',b+T+'var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)',b+T+'var dentro_dash := false',b+T+'for r_dash in obstacles:',b+T+T+'if r_dash.grow(16.0).has_point(ponto_dash):',b+T+T+T+'dentro_dash = true',b+T+T+T+'break',b+T+'if dentro_dash:',b+T+T+'destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)',b+T+T+'break']
+          L[i:j]=novo
+          i=[n for n,l in enumerate(L) if 'if m.dash_preciso and not m.bot:' in l][0]
+          b=ind(L[i])
+          assert 'm.sx = 0.0' in L[i+1] and 'm.dvy = 0.0' in L[i+4], L[i:i+5]
+          L[i+1:i+5]=[b+T+'m.sx = 0.0',b+T+'m.sy = 0.0',b+T+'if m.dash <= tempo_dash:',b+T+T+'m.dvx = 0.0',b+T+T+'m.dvy = 0.0']
+          if not any('parede encerra dash' in l for l in L):
+              i=[n for n,l in enumerate(L) if 'm.y += m.dvy * tempo_dash' in l][0]
+              b=ind(L[i])
+              L[i+1:i+1]=[b+'# parede encerra dash: bater encerra na hora, WASD volta imediato',b+'if m.dash_preciso and not m.bot:',b+T+'for r_parede in obstacles:',b+T+T+'if r_parede.grow(14.0).has_point(Vector2(m.x, m.y)):',b+T+T+T+'m.dash = 0.0',b+T+T+T+'m.sx = 0.0',b+T+T+T+'m.sy = 0.0',b+T+T+T+'m.dvx = 0.0',b+T+T+T+'m.dvy = 0.0',b+T+T+T+'break']
+          open(p,'w').write(NL.join(L))
+          for f in ['.github/workflows/temp-skins-glb.yml','.github/workflows/temp-skins-glb2.yml','.github/workflows/temp-skins-glb3.yml','.github/workflows/temp-dash-parede.yml']:
+              if os.path.exists(f): os.remove(f)
+          shutil.rmtree('.github/workflows/temp-dash-fix.yml', ignore_errors=True)
+          print('DASH_FIX_OK')
+          PY
+          git config user.name github-actions[bot]
+          git config user.email github-actions[bot]@users.noreply.github.com
+          git add -A
+          git diff --cached --stat
+          git commit -m 'dash destino fora parede controle total corrige parse' || echo SEM_MUDANCA
+          git push
