@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: diag
         run: |
-          echo ==NAV==; cat interface/navegacao_hub.gd
+          set +e; echo ==NAV==; ls interface/ | head -40; cat interface/navegacao_hub.gd 2>/dev/null
           echo ==HUBFUNC==; grep -n '^static func\|^func\|gear_rect\|logout_rect\|hub_aba\|aba =' interface/ui_hub.gd | head -80
           echo ==COLECAOFUNC==; grep -n '^static func\|^func' interface/ui_colecao.gd | head -40
           echo ==SUPAFUNC==; grep -n '^func\|^static func\|sessao' nucleo/supabase_cliente.gd | head -60
