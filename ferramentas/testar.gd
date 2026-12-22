@@ -4,7 +4,7 @@ extends SceneTree
 # Rode com ferramentas\testar.bat. No fim mostra "TUDO OK" ou a lista de problemas.
 
 const STEP := 1.0 / 30.0
-const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
+const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
 	"raio_carregado", "arco", "arco_final", "empurrao", "empurrao_final", "avanco", "atraso", "atordoa", "armadura",
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",

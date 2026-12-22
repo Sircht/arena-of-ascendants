@@ -30,12 +30,13 @@ static func lado(m) -> String:
 
 
 # quadros de ataque por lado: qual = 0, 1 (cortes), 2 (giro) ou 3 (Corte em X)
+# O primeiro quadro escolhe o clipe 3D (data/herois_3d.json "ves" golpes): 0 = corte 1, 2 = corte 2, 1 = giro.
 static func quadros(m, qual: int) -> Array:
 	var d := lado(m)
 	var seqs := [
 		{"f": ["atk_f0", "atk_f2"], "b": ["atk_b0", "atk_b1"], "s": ["atk_s0", "atk_s1"]},
 		{"f": ["atk_f2", "atk_f3"], "b": ["atk_b2", "atk_b3"], "s": ["atk_s2", "atk_s3"]},
-		{"f": ["atk_f2", "atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b1"], "s": ["atk_s1", "atk_s2", "atk_s1"]},
+		{"f": ["atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b1"], "s": ["atk_s1", "atk_s2", "atk_s1"]},
 		{"f": ["atk_f0", "atk_f1", "atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b2", "atk_b3"], "s": ["atk_s1", "atk_s2", "atk_s2", "atk_s3"]}]
 	return seqs[qual][d]
 
@@ -191,7 +192,7 @@ static func e_marca(g, m) -> void:
 	melhor.ves_marcado_t = float(S.get("duracao", 4.0))   # símbolo sobre a cabeça, segue a pessoa (snapshot)
 	m.lock = 0.12
 	m.lmv = 0.6
-	g.set_sp(m, quadros(m, 0), 0.12)
+	g.set_sp(m, quadros(m, 0), float(S.get("pose_dur", 0.42)))   # só a pose: a trava continua 0,12 s
 	# sem anel nem atlas no chão: a leitura é o símbolo sobre a cabeça (main.gd)
 	g.fx.burst(melhor.x, melhor.y - 70.0, ROXO, 10, 120.0, 0.4, 3.0)
 	g.sfx.play("ves_marca", -4.0, 1.0)
@@ -212,6 +213,7 @@ static func r_danca(g, m) -> void:
 	g.sfx.play("ves_invisivel", -2.0, 0.7)
 	m.lock = sumir + 0.75
 	m.lmv = 0.0
+	g.set_sp(m, ["ult_some"], sumir)   # gira para dentro da capa e some
 	g.spawn_ghost(m)
 	g.fx.burst(ox, oy - 14.0, ROXO, 22, 260.0, 0.5, 3.5)
 	g.fx.sprite("circle", alvo.x, alvo.y, raio * 2.0, sumir + 0.7, 0.0, 1.5, 0.0, true)
@@ -234,7 +236,8 @@ static func r_danca(g, m) -> void:
 	for i in range(3):
 		var ultimo := i == 2
 		agendar(g, m, sumir + 0.05 + i * 0.22, func(gg, _a):
-			gg.set_sp(m, quadros(m, i % 3), 0.22)
+			gg.set_sp(m, ["ult_c%d" % (i + 1)], 0.22 if not ultimo else 0.4)   # cada corte tem clipe próprio
+			m.seq_hit = 0.0   # o golpe acerta agora: a pose já entra no impacto
 			gg.sfx.play("ves_danca_corte", 0.0, 0.8 + i * 0.12)
 			gg.fx.slash(m.x, m.y - 10.0, m.f + i * 2.1, raio * 0.8, 2.4, ROXO if ultimo else COL, 0.22)
 			gg.fx.add_shake(3.0 if not ultimo else 6.0)
@@ -281,5 +284,6 @@ static func shift(g, m, a: float) -> void:
 	m.kx = 0.0
 	m.ky = 0.0
 	m.invis_t = S.get("invis_duracao", 1.5)
+	g.set_sp(m, ["passo"], float(S.get("pose_dur", 0.5)))   # só a pose de saída: não trava nada
 	g.sfx.play("ves_invisivel", -2.0, 0.85)
 	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
