@@ -54,9 +54,10 @@ static func esquiva(g, t, near: bool) -> void:
 
 static func parry(g, t, near: bool) -> void:
 	g.ft(t, "PARRY!", Color(1, 0.85, 0.3), 26, 1.0)
-	g.sfx.play("parry")
-	g.fx.ring(t.x, t.y, 44.0, Color(1, 0.9, 0.5), 0.35, 5.0)
-	g.fx.burst(t.x + cos(t.f) * 24.0, t.y - 10.0, Color(1, 0.95, 0.6), 16, 280.0, 0.3, 2.5)
+	if not _receita(g, t, "e_parry"):
+		g.sfx.play("parry")
+		g.fx.ring(t.x, t.y, 44.0, Color(1, 0.9, 0.5), 0.35, 5.0)
+		g.fx.burst(t.x + cos(t.f) * 24.0, t.y - 10.0, Color(1, 0.95, 0.6), 16, 280.0, 0.3, 2.5)
 	if near:
 		g.fx.slow(0.35, 0.15)
 		g.fx.screen(Color(1, 0.95, 0.7), 0.25)
@@ -67,8 +68,19 @@ static func parry(g, t, near: bool) -> void:
 		g.fx.banner("PARRY!", Color(1, 0.85, 0.3), 46, 0.8, 170.0)
 
 
+# herói com receita própria em data/efeitos_skill/<heroi>.json (ex.: war/e_parry): ela troca o efeito genérico
+static func _receita(g, t, skill: String) -> bool:
+	var chave := "%s/%s" % [t.cls, skill]
+	if not g.fx.EFEITOS.existe(chave):
+		return false
+	g.fx.skill(chave, t)
+	return true
+
+
 static func bloqueio(g, t) -> void:
 	g.ft(t, "bloqueado", Color.GRAY)
+	if _receita(g, t, "e_bloqueio"):
+		return
 	g.sfx.play("block")
 	g.fx.burst(t.x + cos(t.f) * 22.0, t.y - 10.0, Color(1, 0.9, 0.6), 6, 180.0, 0.2, 2.0)
 

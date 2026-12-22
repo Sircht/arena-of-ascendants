@@ -72,6 +72,7 @@ var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
+var pernas_vivas := PernasVivas.new()   # pernas correm durante o golpe (bloco pernas_vivas do herói)
 var _pernas := {}                # data/daiken_pernas.json (locomocao nas oito direcoes, so quem tem pernas_arquivo)
 var _peso_ninja := 0.0           # peso continuo da pose ninja aplicado agora (0 guarda, 1 bracos para tras)
 var _peso_alvo := 0.0
@@ -192,6 +193,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	peso.montar(cfg.get("locomocao", {}), esqueleto)
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
+	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	return true
 
 
@@ -884,7 +886,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
 	elif m.stun > 0.0 or m.frz > 0.0:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
-	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
+	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
 	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
 		var dur := 0.22
@@ -904,13 +906,17 @@ func sincronizar(m, sim, dt: float) -> void:
 		_golpe(m)
 	elif estado == "hurt" and ap.is_playing() and not correndo:
 		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
-	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and not correndo:
+	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and (not correndo or pernas_vivas.segura_golpe()):
 		pass   # parado: deixa a recuperação do golpe terminar
 	elif _colosso_volta and not correndo and ap.has_animation("colosso_volta"):
 		_colosso_volta = false
 		_tocar("volta", "colosso_volta", true, 1.0, MISTURA)
 	elif estado == "volta" and ap.is_playing() and not correndo:
 		pass   # parado: o Colosso termina de murchar antes do idle
+	elif not correndo and estado == "virar" and ap.is_playing():
+		pass
+	elif not correndo and _tem_clipe_extra("virar") and pernas_vivas.virou_parado() and estado == "idle":
+		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
@@ -940,6 +946,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	pernas_vivas.passo(0.0 if parado else dt, estado, Vector2(m.vx, m.vy) / PPM, _yaw)
 	_acender_brasa()
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))

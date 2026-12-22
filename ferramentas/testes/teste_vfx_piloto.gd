@@ -56,7 +56,7 @@ static func rodar(sim) -> Array:
 	sim.fx._atlas_ativos = ativos_antes
 	# skills de area/alvo nao podem voltar a nascer no heroi
 	var fontes_destino := {
-		"res://herois/skills_war.gd": ["atlas_skill(\"war_r\", t.x, t.y"],
+		"res://herois/skills_war.gd": ["\"src\": \"r\", \"k\": \"c\", \"x\": t.x, \"y\": t.y", "\"efx\": \"war/r\""],  # receita em camadas nasce no centro da área; âncora conferida em teste_valeron_modelo
 		"res://herois/skills_arc.gd": ["atlas_skill(\"arc_e\", t.x, t.y", "atlas_skill(\"arc_r\", t.x, t.y"],
 		"res://herois/skills_mag.gd": ["atlas_skill(\"mag_e\", t.x, t.y", "atlas_skill(\"mag_r\", t.x, t.y"],
 		"res://herois/skills_dk.gd": ["atlas_skill(\"dk_e\", t.x, t.y", "atlas_skill(\"dk_e\", m.mark_x, m.mark_y", "atlas_skill(\"dk_r\", t.x, t.y"],
