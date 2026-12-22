@@ -29,7 +29,16 @@ def terreno():
             bi = min(37, max(0, int((x / E + 38) / 2)))
             linha += base[bj][bi]
         linhas.append(linha)
-    # Ponte e faixa de flanco alinhadas apos o respiro (teste de travessia).    for lado in (-1, 1):        for x in range(25, 37):            i = int((lado * x + 52.5) / CEL); j = int((8 + 52.5) / CEL)            linhas[j] = linhas[j][:i] + "." + linhas[j][i + 1:]        for x in (29, 31):            for z in (10, 12):                i = int((lado * x + 52.5) / CEL); j = int((z + 52.5) / CEL)                linhas[j] = linhas[j][:i] + "=" + linhas[j][i + 1:]    return linhas
+    # Ponte e faixa de flanco alinhadas apos o respiro.
+    for lado in (-1, 1):
+        for x in range(25, 37):
+            i = int((lado * x + 52.5) / CEL); j = int((8 + 52.5) / CEL)
+            linhas[j] = linhas[j][:i] + chr(46) + linhas[j][i + 1:]
+        for x in (29, 31):
+            for z in (10, 12):
+                i = int((lado * x + 52.5) / CEL); j = int((z + 52.5) / CEL)
+                linhas[j] = linhas[j][:i] + chr(61) + linhas[j][i + 1:]
+    return linhas
 
 # Props novos por quadrante, espelhados para justica entre lados.
 # Posicoes em metros no mapa de 105; cobertura/altura sem fechar rotas.
@@ -45,7 +54,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("marco_anel", -11, 11, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0),
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("marco_anel", -11, 11, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -46, -42, 0), ("pedra_vulcanica", 46, -42, 0),
 ]
 
 def pecas():
@@ -99,7 +108,7 @@ LAYOUT = {
     "rotas": ["anel externo", "cruz central", "diagonais dos quadrantes",
               "flancos leste e oeste"],
     "terreno": terreno(), "pecas": pecas(), "cenario": cenario(),
-    "spawns_times": [[-38.0, 0.0], [38.0, 0.0]],
+    "spawns_times": [[-37.0, 0.0], [37.0, 0.0]],
     "spawns_ffa": [p2(v) for v in BASE["spawns_ffa"]],
     "loot": [p2(v) for v in BASE["loot"]],
     "zona_centro_m": [0, 0], "zonas": zonas(),
