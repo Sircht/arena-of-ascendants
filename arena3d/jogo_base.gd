@@ -1151,7 +1151,8 @@ func _skin(m) -> String:
 
 
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
-	corpo.scale = Vector3.ONE * escala_heroi()
+	# carta Titã: o corpo cresce para todo mundo (m.mods vem no estado da rede)
+	corpo.scale = Vector3.ONE * escala_heroi() * (1.0 + sim.modv(m, "corpo"))
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
 	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin(m))

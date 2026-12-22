@@ -138,7 +138,7 @@ static func e_pilares(g, m) -> void:
 				for foe in gg.enemies(m):
 					if foe.hp <= 0.0 or foe in atingidos:
 						continue
-					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0):
+					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0) + gg.corpo(foe) - 14.0:
 						continue
 					atingidos.append(foe)
 					var afastamento := Vector2(foe.x - wx, foe.y - wy)
@@ -256,7 +256,7 @@ static func _corrida(g, m, dt: float) -> void:
 	if m.atlas_corrida_t > 0.12:
 		if m.atlas_rebocado == null:
 			for foe in g.enemies(m):
-				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + 14.0:
+				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + g.corpo(foe):
 					m.atlas_rebocado = foe
 					m.atlas_reboque_dist = 0.0
 					g.fx.skill_acerto("atlas/shift_pega", m, foe, {"variante": variante(g, m)})
@@ -324,7 +324,7 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 	m.lock = maxf(m.lock, 0.35)
 	m.lmv = 0.0
 	for foe in g.enemies(m):
-		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio:
+		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio + g.corpo(foe) - 14.0:
 			continue
 		var dano_foe := dano
 		var atordoa_foe := atordoa

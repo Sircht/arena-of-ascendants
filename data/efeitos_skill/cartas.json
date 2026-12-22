@@ -1,0 +1,66 @@
+{
+  "_leia": "Efeitos das cartas que mudam o jeito de jogar (nucleo/cartas.gd). Guia: docs/EFEITOS_SKILL.md. Tudo curto e sem clarão de tela, para continuar legível em luta cheia. Números de regra ficam em data/cartas.json.",
+  "paleta": {"principal": "ff9a3c", "nucleo": "fff3cf", "poeira": "b8a78c", "pedra": "8b8a90"},
+  "skills": {
+    "polvora": {
+      "nome": "Rastro de Pólvora: barril aceso, aviso no chão e explosão",
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "aviso_chao", "espessura": 0.08, "cor": "@principal:0.95"},
+        {"tipo": "sprite", "textura": "res://assets/props/barril.png", "colorido": true, "mistura": "normal", "ancora": "ponto", "ate_impacto": true, "tamanho_m": 1.7, "escala": [1.0, 1.12], "entra": 0.0, "sai": 1.0, "altura_m": 0.75, "cor": "ffffff", "importancia": "essencial"},
+        {"usa": "chama_2d", "ancora": "ponto", "ate_impacto": true, "tamanho_m": 1.0, "altura_m": 1.75, "ordem": 2},
+        {"tipo": "som", "som": "bomba_tique", "vol_db": -8}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto"},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 3.4},
+        {"usa": "poeira", "ancora": "ponto"},
+        {"usa": "brasas", "ancora": "ponto"},
+        {"tipo": "som", "som": "carta_explode", "vol_db": -5},
+        {"tipo": "tremor", "forca": 2.5}
+      ],
+      "acerto": [{"usa": "faiscas", "quantidade": 8}]
+    },
+    "domino": {
+      "nome": "Dominó: quem caiu incha de luz e explode",
+      "paleta": {"principal": "ff5fae", "nucleo": "fff0f8"},
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "aviso_chao", "espessura": 0.08, "cor": "@principal:0.95"},
+        {"tipo": "sprite", "forma": "disco", "ancora": "ponto", "ate_impacto": true, "tamanho_m": 1.6, "escala": [0.3, 1.0], "entra": 0.2, "sai": 0.95, "altura_m": 0.9, "cor": "@principal:0.8", "nucleo": "@nucleo"}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto"},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 4.0},
+        {"usa": "faiscas", "ancora": "ponto", "quantidade": 14, "abertura_graus": 180, "direcao": [0, 1, 0]},
+        {"tipo": "som", "som": "carta_explode", "vol_db": -4, "tom": 1.15},
+        {"tipo": "tremor", "forca": 3}
+      ],
+      "acerto": [{"usa": "faiscas", "quantidade": 8}]
+    },
+    "troca": {
+      "nome": "Troca de Destino: coluna de luz em cada ponta",
+      "paleta": {"principal": "7de0ff", "nucleo": "ffffff"},
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto", "tamanho_raios": 0.6, "importancia": "essencial"},
+        {"usa": "riscos_2d", "ancora": "ponto", "tamanho_m": 3.2, "importancia": "essencial"},
+        {"tipo": "som", "som": "blink", "vol_db": -3}
+      ]
+    },
+    "troca_fio": {
+      "nome": "Troca de Destino: fio entre os dois",
+      "paleta": {"principal": "7de0ff", "nucleo": "ffffff"},
+      "impacto": [
+        {"tipo": "sprite", "forma": "disco", "ancora": "ponto", "vida": 0.6, "tamanho_m": 1.7, "escala": [1.0, 0.3], "entra": 0.02, "sai": 0.4, "altura_m": 1.0, "cor": "@principal:0.9", "nucleo": "@nucleo"}
+      ]
+    },
+    "tita_passo": {
+      "nome": "Titã: passo que levanta poeira",
+      "impacto": [
+        {"usa": "poeira", "ancora": "ponto", "quantidade": 6},
+        {"tipo": "som", "som": "atlas_passo", "vol_db": -10},
+        {"tipo": "tremor", "forca": 0.8, "alcance_m": 6}
+      ]
+    }
+  }
+}

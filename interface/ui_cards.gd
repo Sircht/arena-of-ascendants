@@ -726,12 +726,20 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), 11, ca(fcol.lightened(0.25), al))
 	# efeitos: número grande colorido + rótulo
 	var y := art.end.y + 66.0
-	var lines: Array = CARTAS.linhas(g, c.get("efeitos", {}))
+	var lines: Array = CARTAS.linhas(g, CARTAS.efeitos_da_carta(c, str(g.P[0].cls) if not g.P.is_empty() else ""))
 	for ln in lines:
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":
 			UI.simbolo(g, "verdadeiro" if ln["bom"] else "check", Vector2(inner.position.x + 14, y - 4), 14.0, al)
-			UI.text(g, ln["r"], Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 30.0)
+			# frase comprida desce para outras linhas em vez de ser cortada na borda
+			var larg := inner.size.x - 30.0
+			var frase := UI.IDIOMA.t(str(ln["r"]))
+			var fonte := UI.body_font()
+			if fonte.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= larg:
+				UI.text(g, frase, Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, larg)
+			else:
+				g.draw_multiline_string(fonte, Vector2(inner.position.x + 24, y), frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3, ca(CREAM, al))
+				y += fonte.get_multiline_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3).y - fonte.get_height(12)
 		else:
 			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
 			# rótulo comprido quebra em duas linhas
