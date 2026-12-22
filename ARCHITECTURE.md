@@ -65,6 +65,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - **Carregamento versus:** cada PC manda `c_carga(fração)` (só sobe, 0..1) e o anfitrião repassa `h_carga` para todos. A partida começa quando todos chegaram a 100% (ou no tempo máximo de `data/versus_layout.json`).
 - Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`.
 - Tudo que chega passa por `validacao.gd`: `limpar_entrada`, `limpar_seq`, `pode_apertar` (12/s), `escolha_valida`, `limpar_texto`, `limpar_emote` + `pode_emotar`.
+- **Skins:** cada PC manda as que tem equipadas por herói (`skins` em `my_info`/`c_visual`), `validacao.limpar_skins` só deixa passar o que existe em `data/skins_*.json`, e o anfitrião põe a do herói escolhido no `roster` (`skin`) e no lutador (`skin_eq`). Quem desenha pergunta sempre a `skins_heroi.na_luta(g, m)`, nunca ao perfil deste PC. Prova com três cópias: `ferramentas/teste_lan_skins.gd`.
 - O convidado **nunca** decide dano, recarga, posição ou resultado.
 - **Previsão de movimento:** o convidado anda com o próprio herói na hora (`passo_previsto`, que usa `main.andar` + `main.colidir_cenario` + `clamp_arena`, as mesmas da simulação). O `h_snap` traz `ack` (último comando usado de cada lutador); o convidado parte da posição oficial, refaz os comandos depois dele e a diferença some aos poucos (`PREV_SUAVE`). Dash, atordoado, congelado e morto ficam só com o anfitrião. A posição na tela é só desenho: o anfitrião continua decidindo onde o herói está.
 

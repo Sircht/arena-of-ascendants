@@ -10,11 +10,12 @@ extends Node
 # Modos em rede: 1x1, 3x3 e CAOS 1v1 (Modo Caos com cartas, zona e rounds, só os dois jogadores, sem bots). Ao terminar, cada PC grava a partida (XP, ouro, materiais) na própria conta.
 
 const COL := preload("res://nucleo/colecao.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")   # skin por herói, para todos verem a de cada um
 const PORT := 7777
 const MAX_PEERS := 9   # capacidade máxima da sala (10) menos o anfitrião
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-17"   # aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-18"   # aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
@@ -235,10 +236,11 @@ func my_info() -> Dictionary:
 	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
 	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else "",
 		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", "")),
-		"moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", ""))}
+		"moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", "")),
+		"skins": SKINS.equipadas(g.prof) if g.prof is Dictionary else {}}
 
 
-# Coleção: só passa id que existe (imagem de perfil, emote, moldura ou adorno do pacote beta);
+# Coleção: só passa id que existe (imagem de perfil, emote, moldura ou adorno do pacote beta, skins);
 # o resto vira "" (nada inventado pela rede)
 static func visual_valido(info: Dictionary) -> Dictionary:
 	var ic := str(info.get("icone", "")).substr(0, 48)
@@ -253,7 +255,7 @@ static func visual_valido(info: Dictionary) -> Dictionary:
 	var ad := str(info.get("adorno", "")).substr(0, 48)
 	if ad != "" and not COL.id_valido("adorno", ad):
 		ad = ""
-	return {"icone": ic, "emote": em, "moldura": mo, "adorno": ad}
+	return {"icone": ic, "emote": em, "moldura": mo, "adorno": ad, "skins": VAL.limpar_skins(info.get("skins", {}))}
 
 
 # Coleção: o convidado trocou imagem, emote ou título com a sala aberta
@@ -269,6 +271,7 @@ func c_visual(info: Dictionary) -> void:
 	players[id]["emote"] = v["emote"]
 	players[id]["moldura"] = v["moldura"]
 	players[id]["adorno"] = v["adorno"]
+	players[id]["skins"] = v["skins"]
 	players[id]["title"] = VAL.limpar_texto(info.get("title", ""), 40)
 	send_lobby()
 
@@ -281,6 +284,7 @@ func avisar_visual() -> void:
 		players[1]["emote"] = v["emote"]
 		players[1]["moldura"] = v["moldura"]
 		players[1]["adorno"] = v["adorno"]
+		players[1]["skins"] = v["skins"]
 		players[1]["title"] = g.acc_title
 		send_lobby()
 	elif role == "client":
@@ -428,7 +432,7 @@ func c_hello(info: Dictionary) -> void:
 	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv,
 		"team": SALA.cor_da_vaga(sala_vagas, vaga_livre), "vaga": vaga_livre, "pronto": false, "pocao": pc,
 		"guild": VAL.limpar_texto(info.get("guild", ""), 24),
-		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"]}
+		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"], "skins": vis["skins"]}
 	order.append(id)
 	_reset_prontos()   # entrou gente nova: todo mundo confirma de novo
 	add_chat("", "%s entrou na sala." % n)
@@ -883,12 +887,13 @@ func start() -> String:
 			roster.append({"peer": peer, "n": jog["n"], "title": jog["title"], "cls": cls, "team": tm,
 				"slot": slot, "vaga": vaga, "dif": 1,
 				"pocao": jog.get("pocao", "cura"), "icone": jog.get("icone", ""), "emote": jog.get("emote", ""),
-				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", "")})
+				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""),
+				"skin": str((jog.get("skins", {}) as Dictionary).get(cls, ""))})   # a skin do herói que ele vai jogar
 		else:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
 			roster.append({"peer": 0, "n": str(v.get("nome_bot", "Bot")), "title": "BOT " + g.DIFF_NAMES[dif].to_upper(),
 				"cls": cls, "team": tm, "slot": slot, "vaga": vaga, "dif": dif,
-				"pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": ""})
+				"pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": "", "skin": ""})
 	# Formato livre por cor na simulação de cartas/zona: ffa_duplas aqui quer
 	# dizer placar, meta e vitória por equipe (cor), mesmo com equipe de um só.
 	g.mode = "ffa"
@@ -942,6 +947,7 @@ func build_fighters() -> Array:
 		m.emote_eq = str(e.get("emote", ""))
 		m.moldura_eq = str(e.get("moldura", ""))
 		m.adorno_eq = str(e.get("adorno", ""))
+		m.skin_eq = str(e.get("skin", ""))
 		m.peer = 0 if e["peer"] <= 1 else int(e["peer"])
 		m.bot = e["peer"] == 0
 		m.ai_nivel = clampi(int(e.get("dif", 1)), 0, 2) if m.bot else -1
@@ -1246,6 +1252,7 @@ func _make_fighters() -> void:
 		m.emote_eq = str(e.get("emote", ""))
 		m.moldura_eq = str(e.get("moldura", ""))
 		m.adorno_eq = str(e.get("adorno", ""))
+		m.skin_eq = str(e.get("skin", ""))
 		m.bot = int(e.get("peer", 0)) == 0
 		m.ai_nivel = clampi(int(e.get("dif", 1)), 0, 2) if m.bot else -1
 		_host_order.append(m)
@@ -1369,6 +1376,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		g.state = st
 	if new_round and st == "play":
 		g.fx = g.FX.new()
+		g.fx.skills.pele = g._skin_de   # sem isto o convidado via os golpes na cor normal
 		g.snap_cam()
 		g.in_buf.clear()
 	for e in d["fx"]:

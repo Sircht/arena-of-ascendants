@@ -12,9 +12,9 @@ const CIANO := Color(0.18, 0.91, 0.96)      # veios e constelação
 # Aqui só se diz QUANDO cada um acontece; nenhum efeito muda dano, tempo ou alcance.
 
 
-# cor dos efeitos acompanha a skin equipada ("alpha", "beta" ou vazio)
+# cor dos efeitos e dos pilares: a skin de quem lançou ("alpha", "beta" ou vazio)
 static func variante(g, m) -> String:
-	return "" if m.bot else load("res://nucleo/skins_atlas.gd").equipada(g.prof)
+	return load("res://nucleo/skins_heroi.gd").na_luta(g, m)
 
 
 static func act(g, m) -> void:
@@ -132,7 +132,7 @@ static func e_pilares(g, m) -> void:
 				gg.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
 					"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
 					"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
-					"atlas_pilar": true, "skin": load("res://nucleo/skins_atlas.gd").equipada(g.prof) if not m.bot else "", "dono_time": m.team})
+					"atlas_pilar": true, "skin": pele, "dono_time": m.team})
 				# pilar surgindo onde alguem esta: joga para cima (jump),
 				# dano e atordoamento dos numeros do balance (atlas.e)
 				for foe in gg.enemies(m):
