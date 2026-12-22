@@ -1006,7 +1006,7 @@ func _atualizar_camera(dt: float) -> void:
 	var largura := largura_vista() / (zoom * zoom_vista)
 	cam.size = largura
 	var pr := deg_to_rad(inclinacao_atual())
-	var dist := 46.0
+	var dist: float = 46.0
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
 		dist = distancia_perspectiva(largura, cam.fov)
@@ -1231,30 +1231,46 @@ var _passo_pos: Dictionary = {}
 var _passo_acc: Dictionary = {}; var _passo_var: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-    if sim == null or sim.P.size() < 2:
-        return
-    var eu = sim.P[meu_idx]
-    for i in range(mini(sim.P.size(), 4)):
-        var f = sim.P[i]
-        if f == null or not f.vivo:
-            continue
-        var vel_ms := Vector2(f.vx, f.vy).length() / PPM
-        if vel_ms < 0.8:
-            _passo_acc[i] = 0.0
-            continue
-        _passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
-        var intervalo := Passos.intervalo_s(vel_ms)
-        if _passo_acc[i] < intervalo:
-            continue
-        _passo_acc[i] = fmod(_passo_acc[i], intervalo)
-        var proprio := i == meu_idx
-        var delta_m := Vector2(f.x - eu.x, f.y - eu.y) / PPM
-        var aud := Passos.audibilidade(delta_m.length(), proprio)
-        if float(aud["vol_db"]) <= -59.0:
-            continue
-        var sup := Passos.superficie_em(map_id, Vector2(f.x, f.y), CENTRO, PPM)
-        _passo_var[i] = (int(_passo_var.get(i, 0)) + 1) % 4
-        Sfx.passo(sup, float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
+	# Passos sintetizados por superficie (mundo/passos.gd): cadencia ~0,5 s,
+	# proprio centralizado e discreto; dos outros, o timbre cai antes do
+	# volume e o pan segue a direcao. Superficie pelo quadrante do chao.
+	if sim == null or sim.P.is_empty() or not _lutando():
+		return
+	var eu: int = sim.visao_quem()
+	if eu < 0 or eu >= sim.P.size():
+		return
+	var mapa_id := "dojo" if String(sim.mode) == "treino" else ""
+	var ouvinte := Vector2(sim.P[eu].x, sim.P[eu].y)
+	for i in sim.P.size():
+		var f = sim.P[i]
+		var pos := Vector2(f.x, f.y)
+		if f.hp <= 0.0:
+			_passo_acc[i] = 0.0
+			_passo_pos[i] = pos
+			continue
+		var ant: Vector2 = _passo_pos.get(i, pos)
+		_passo_pos[i] = pos
+		if dt <= 0.0:
+			continue
+		var vel := ant.distance_to(pos) / dt / PPM
+		if vel < 0.8:
+			_passo_acc[i] = 0.0
+			continue
+		_passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
+		if float(_passo_acc[i]) < Passos.intervalo_s(vel):
+			continue
+		_passo_acc[i] = 0.0
+		var proprio: bool = i == eu
+		var delta_m: Vector2 = (pos - ouvinte) / PPM
+		var dist: float = 0.0 if proprio else delta_m.length()
+		var aud: Dictionary = Passos.audibilidade(dist, proprio)
+		if aud.is_empty():
+			continue
+		var sup: String = Passos.superficie_em(mapa_id, pos, CENTRO, PPM)
+		var pan: float = 0.0 if proprio else Passos.pan_de(delta_m)
+		var varr := int(_passo_var.get(i, 0))
+		_passo_var[i] = (varr + 1) % 4
+		sim.sfx.passo(sup, float(aud["vol_db"]), pan, float(aud["corte_hz"]), varr)
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
