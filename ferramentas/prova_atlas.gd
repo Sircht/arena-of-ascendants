@@ -134,7 +134,8 @@ func _segurar() -> void:
 		for o in sim.P:   # todos de pé até o fim: a prova é a tela cheia, não quem ganha
 			if o.hp > 0.0:
 				o.hp = o.maxhp
-		m.stun = 0.0   # e o Atlas livre, para todas as skills dele aparecerem
+		m.inv = 9.0   # e o Atlas não é interrompido, para todas as skills dele aparecerem
+		m.stun = 0.0
 		m.frz = 0.0
 		m.root = 0.0
 		return
@@ -276,8 +277,10 @@ func _rodar() -> void:
 						await _gravar(pasta, c, 1.6)
 						Input.action_release(CTRL.A("ataque"))
 					else:
+						m.lock = 0.0
 						await _tecla(id)
 						await _gravar(pasta, c, 2.8 if id == "dash" else 1.7)
+						print("prova: ", id, " última skill ", m.last_cast, " recarga ", m.cd, " ult ", m.ult)
 				print("prova: vivos ", sim.P.filter(func(o): return o.hp > 0.0).size(), " de ", sim.P.size())
 			"tela":
 				# quadro inteiro da partida, com interface e o zoom de verdade
