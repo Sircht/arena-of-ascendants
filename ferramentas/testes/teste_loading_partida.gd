@@ -74,6 +74,8 @@ static func _tela(sim, erros: Array) -> void:
 	var fonte := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
 	if fonte.count("TELA_LOADING.new(") != 1:
 		erros.append("loading: a partida 3D tem que ter uma tela de loading só")
+	if FileAccess.get_file_as_string("res://main.gd").contains("Engine.set_meta(\"codigo"):
+		erros.append("loading: código guardado no Engine derruba o jogo ao fechar")
 	if sim != null and sim.tela_versus == null:
 		erros.append("loading: main.gd ficou sem a tela")
 
