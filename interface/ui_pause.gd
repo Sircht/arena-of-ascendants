@@ -13,7 +13,7 @@ const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "passos": ["Passos"],
-    "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
+	"efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
 # abas das configurações: cada controle aparece uma vez só, na aba dele
 const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor", "dojo_velocidade", "passos"]
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]

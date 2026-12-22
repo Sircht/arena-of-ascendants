@@ -1,4 +1,5 @@
 extends Node
+const PASSOS = preload("res://mundo/passos.gd")
 # Sons do jogo.
 # 1) Se existir um arquivo em assets/sfx/<nome>.ogg (ou .wav / .mp3), ele é usado no lugar do som sintetizado.
 #    Variações: hit_1.ogg, hit_2.ogg, hit_3.ogg... o jogo sorteia uma a cada golpe.
@@ -205,8 +206,6 @@ func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, varia
 			p.play()
 			return true
 	return false
-
-
 func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if rec != null:
 		rec.append([kind, vol, pitch])

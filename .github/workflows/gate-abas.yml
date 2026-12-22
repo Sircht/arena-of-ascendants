@@ -1,0 +1,37 @@
+name: Gate abas modulares
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gate modular das abas
+        run: python3 ferramentas/gate_abas.py
+      - name: Instalar Godot e xvfb
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1 python3-pil
+          curl -sfL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -oq /tmp/g.zip -d /tmp/godot && mv /tmp/godot/Godot_v4.7-stable_linux.x86_64 /tmp/godot/godot
+      - name: Importar projeto
+        run: timeout 600 /tmp/godot/godot --headless --import --path .
+      - name: Suite completa
+        run: timeout 900 /tmp/godot/godot --headless --path . -s res://ferramentas/testar.gd
+      - name: Prints 16-9 e GIF das abas
+        run: |
+          timeout 300 xvfb-run -a -s "-screen 0 1920x1080x24" /tmp/godot/godot --path . --resolution 1920x1080 -s res://ferramentas/print_tela_inicial_abas.gd
+          mkdir -p prova-abas
+          cp ~/.local/share/godot/app_userdata/"Arena of Ascendants"/prints-abas/*.png prova-abas/
+                  rm -f prova-abas/login.png
+          ls -lh prova-abas
+          python3 ferramentas/gif_abas.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prova-abas-16-9-gif
+          path: prova-abas/
