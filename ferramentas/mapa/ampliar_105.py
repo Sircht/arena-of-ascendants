@@ -47,6 +47,12 @@ def terreno():
     for i, j in {(10, 30), (11, 30), (40, 30), (41, 30), (10, 31), (11, 31), (40, 31), (41, 31)}:
         linhas[j] = linhas[j][:i] + chr(61) + linhas[j][i + 1:]
     linhas[29] = chr(46) * len(linhas[29])
+    # Anel de agua ao redor do centro, com gargalos cardeais.
+    for j in range(52):
+        for i in range(52):
+            dx = i - 25.5; dz = j - 25.5
+            if 5.5 <= (dx * dx + dz * dz) ** 0.5 <= 6.5 and abs(dx) > 1.5 and abs(dz) > 1.5:
+                linhas[j] = linhas[j][:i] + chr(126) + linhas[j][i + 1:]
     return linhas
 
 # Props novos por quadrante, espelhados para justica entre lados.
@@ -63,7 +69,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -18, 0, 90), ("muro_alto_4", 18, 0, 90), ("muro_alto_4", 0, -18, 0), ("muro_alto_4", 0, 18, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -18, 0, 0), ("muro_alto_4", 18, 0, 0), ("muro_alto_4", 0, -18, 90), ("muro_alto_4", 0, 18, 90), ("pedra_areia", 0, -48, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
 ]
 
 def pecas():
