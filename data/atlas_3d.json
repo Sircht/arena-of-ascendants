@@ -1,5 +1,5 @@
 {
- "_LEIA": "Atlas pedregulho: corpo todo de pedra cinza rica facetada como a sheet cinza, torso em V, punho no joelho, selo bussola dourado, esfera azul do ceu com aneis dourados. Sem musgo nem mistura de bioma. Trocar cor aqui e rodar ferramentas/gerar_atlas_3d.py remonta o modelo.",
+ "_LEIA": "ATENCAO: o modelo atual do Atlas sai de ferramentas/atlas/gerar.py (cores em ferramentas/atlas/pintura.py, SKINS). Os numeros abaixo sao do gerador anterior. Atlas pedregulho: corpo todo de pedra cinza rica facetada como a sheet cinza, torso em V, punho no joelho, selo bussola dourado, esfera azul do ceu com aneis dourados. Sem musgo nem mistura de bioma. Trocar cor aqui e rodar ferramentas/gerar_atlas_3d.py remonta o modelo.",
  "cores": {
   "arenito": "83879A",
   "arenito_claro": "A9ACBA",

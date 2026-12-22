@@ -19,6 +19,14 @@
 #   reforca sombra, fio de luz e desgaste desenhado nas quinas.
 #
 # Uso: python3 pintar_atlas_uv.py [atlas_sem_uv.glb] [pasta_saida]
+# ---- aviso: gerador antigo ----
+# O Atlas atual sai de ferramentas/atlas/gerar.py. Este script é da versão anterior e
+# escreveria por cima do modelo novo; só roda se for pedido com --antigo.
+import sys as _sys
+if "--antigo" not in _sys.argv:
+    _sys.exit("Gerador antigo do Atlas. Use: python3 ferramentas/atlas/gerar.py (ou --antigo se for isso mesmo).")
+_sys.argv.remove("--antigo")
+
 import json, math, os, struct, sys
 from PIL import Image, ImageDraw
 
