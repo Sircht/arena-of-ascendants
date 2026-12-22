@@ -72,12 +72,15 @@ jobs:
       - name: Testes do mapa, minimapa, travessia e passos
         run: |
           set -o pipefail
-          for t in teste_mapa_modular teste_altura_mapa teste_minimapa teste_travessia_60_bots teste_movimento_mapa_vitoria teste_passos; do
+          # estes testes recebem a partida pronta: quem abre é o testar_um.gd ("FIM 0" = nenhum problema)
+          for t in teste_mapa_modular teste_altura_mapa teste_minimapa teste_travessia_60_bots teste_movimento_mapa_vitoria; do
             echo "===== $t ====="
-            timeout 600 xvfb-run -a ./godot --headless --path . -s "res://ferramentas/testes/$t.gd" 2>&1 | tee "/tmp/$t.log"
+            timeout 600 ./godot --headless --path . -s res://ferramentas/testar_um.gd -- "$t" 2>&1 | tee "/tmp/$t.log"
             if grep -qE 'SCRIPT ERROR|Parse Error' "/tmp/$t.log"; then echo "ERRO DE SCRIPT EM $t"; exit 1; fi
-            echo "----- fim $t (exit ok) -----"
+            grep -qx "FIM 0" "/tmp/$t.log" || { echo "PROBLEMA EM $t"; exit 1; }
           done
+          echo "===== teste_passos ====="
+          timeout 600 ./godot --headless --path . -s res://ferramentas/testes/teste_passos.gd
           echo TESTES_MAPA_OK
       - name: Registrar 0.1.80 no CHANGELOG e commitar
         run: |
