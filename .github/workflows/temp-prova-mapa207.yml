@@ -34,7 +34,7 @@ jobs:
           cp godot-bin/godot ./godot
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null
           ./godot --version
-      - name: Conferencias estaticas (versao, bonecos, abas, passos, provas)
+      - name: Conferencias estaticas (versao, bonecos, abas, passos, provas, duplicidades)
         run: |
           set -e
           grep -q '"versao": "0.1.80-alpha"' data/versao.json
@@ -47,15 +47,35 @@ jobs:
           grep -q 'range(sim.P.size())' arena3d/jogo_base.gd
           test -s docs/provas/mapa-105m/fluxo.gif
           test -s docs/provas/mapa-105m/mapa-inteiro.jpg
+          python3 - <<'PY'
+          import pathlib, re, sys
+          ruins = []
+          for p in pathlib.Path('.').rglob('*.gd'):
+              if '.git' in p.parts or 'godot-bin' in p.parts:
+                  continue
+              vistos = {}
+              for i, linha in enumerate(p.read_text(encoding='utf-8', errors='ignore').splitlines(), 1):
+                  m = re.match(r'(?:const|static var|var|func|signal|enum) ([A-Za-z_]\w*)', linha)
+                  if m:
+                      nome = m.group(1)
+                      if nome in vistos:
+                          ruins.append(f'{p}:{i} {nome} duplicado (antes linha {vistos[nome]})')
+                      vistos[nome] = i
+          print('\n'.join(ruins) if ruins else 'SEM_DUPLICIDADES')
+          sys.exit(1 if ruins else 0)
+          PY
           echo ESTATICO_OK
-      - name: Importar o projeto
-        run: timeout 600 xvfb-run -a ./godot --headless --import --path . || true
+      - name: Importar o projeto (sem erro de parse)
+        run: |
+          timeout 600 xvfb-run -a ./godot --headless --import --path . > /tmp/import.log 2>&1 || true
+          grep -E 'SCRIPT ERROR|Parse Error|Failed to load script' /tmp/import.log && exit 1 || echo IMPORT_SEM_ERRO_DE_PARSE
       - name: Testes do mapa, minimapa, travessia e passos
         run: |
           set -o pipefail
           for t in teste_mapa_modular teste_altura_mapa teste_minimapa teste_travessia_60_bots teste_movimento_mapa_vitoria teste_passos; do
             echo "===== $t ====="
             timeout 600 xvfb-run -a ./godot --headless --path . -s "res://ferramentas/testes/$t.gd" 2>&1 | tee "/tmp/$t.log"
+            if grep -qE 'SCRIPT ERROR|Parse Error' "/tmp/$t.log"; then echo "ERRO DE SCRIPT EM $t"; exit 1; fi
             echo "----- fim $t (exit ok) -----"
           done
           echo TESTES_MAPA_OK
