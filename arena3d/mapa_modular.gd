@@ -67,7 +67,7 @@ const TEX_TERRENO := {
 const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
-var CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
+const CELULA := 2.019          # metros por célula de terreno (igual ao kit, conferido no teste)
 
 var kit: Dictionary = {}
 var layout: Dictionary = {}
@@ -92,7 +92,6 @@ func _init(caminho_layout: String = LAYOUT_PADRAO, caminho_kit: String = KIT_PAD
 		return
 	for linha in layout.get("terreno", []):
 		terreno.append(str(linha))
-	CELULA = float(layout.get("celula_m", 2.0))
 	n_lin = terreno.size()
 	n_col = terreno[0].length() if n_lin > 0 else 0
 	larg = n_col * CELULA
