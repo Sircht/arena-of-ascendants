@@ -1,8 +1,8 @@
 extends RefCounted
-# CONFIGURAÇÕES: a mesma lista do menu do ESC (interface/ui_pause.gd), embutida, e o resgate de
-# código (painel próprio, interface/hub/painel_codigo.gd).
+# CONFIGURAÇÕES: a mesma lista do menu do ESC (interface/ui_config.gd), o resgate de código
+# (painel próprio, interface/hub/painel_codigo.gd) e a conta.
 
-const UIPA := preload("res://interface/ui_pause.gd")
+const CFG := preload("res://interface/ui_config.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
@@ -11,11 +11,17 @@ const CODIGO := preload("res://interface/hub/painel_codigo.gd")
 const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 
 static func lista_rect() -> Rect2:
-	return Rect2(E.esq(), 108.0, 480.0, 476.0)
+	return Rect2(E.esq(), 108.0, maxf(548.0, E.largura() - 420.0 - E.VAO), 476.0)
 
-# canto do painel de configurações do menu do ESC, encaixado neste
+# as duas colunas de configurações, com 22 px de respiro dos lados do painel
+static func coluna() -> float:
+	return (lista_rect().size.x - 44.0 - CFG.ENTRE_COLUNAS) * 0.5
+
+static func linhas() -> Array:
+	return CFG.linhas(origem(), coluna())
+
 static func origem() -> Vector2:
-	return lista_rect().position + Vector2(30, -34)
+	return lista_rect().position + Vector2(22.0, 20.0)
 
 static func codigo_painel() -> Rect2:
 	var x := lista_rect().end.x + E.VAO
@@ -33,7 +39,8 @@ static func sair_rect() -> Rect2:
 static func draw(g, mp: Vector2) -> void:
 	C.subabas(g, PERFIL.opcoes(), "config", mp)
 	C.painel(g, lista_rect())
-	UIPA.draw_embutido(g, origem(), mp)
+	CFG.draw(g, linhas(), mp)
+	C.texto(g, TX.t("config.salvo"), Vector2(lista_rect().position.x, lista_rect().end.y - 20.0), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lista_rect().size.x)
 	CODIGO.draw(g, codigo_painel(), mp)
 	var c := conta_painel()
 	C.painel(g, c)
@@ -56,5 +63,5 @@ static func click(g, mp: Vector2) -> void:
 	if sair_rect().has_point(mp):
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
 			g.logout_confirm = true
-	else:
-		UIPA.click_embutido(g, origem(), mp)
+	elif CFG.click(g, linhas(), mp, origem(), coluna()) == "teclas":
+		g.UIPA.press(g, "teclas")

@@ -5,8 +5,8 @@ static func rodar(_sim) -> Array:
 	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/telemetria.json"))
 	if not cfg is Dictionary or cfg.get("opt_in_padrao", true) != false:
 		problemas.append("Telemetria: opt-in precisa nascer desligado")
-	var pause := FileAccess.get_file_as_string("res://interface/ui_pause.gd")
-	if not pause.contains("\"compartilhar\": false") or not pause.contains("Enviar dados anônimos"):
+	var cfg_ui = load("res://interface/ui_config.gd")
+	if cfg_ui.padroes()["compartilhar"] != false or cfg_ui.TX.t("config.linhas.compartilhar") != "Enviar dados anônimos":
 		problemas.append("Telemetria: toggle das configurações fora do padrão opt-in")
 	var tel := FileAccess.get_file_as_string("res://nucleo/telemetria.gd")
 	if not tel.contains("heroi_escolhido") or tel.contains("compartilhar\", true"):

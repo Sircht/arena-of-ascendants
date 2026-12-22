@@ -20,7 +20,7 @@ func _init() -> void:
         var m := Passos.medir(a)
         print(sup, " dur=", m["dur_s"], " pico=", m["pico"], " rms=", m["rms"])
         if float(m["dur_s"]) > 0.22 or float(m["pico"]) > 0.6 or a.data == b.data: falhas += 1
-    var ui := FileAccess.get_file_as_string("res://interface/ui_pause.gd")
-    if not ui.contains("Passos"): falhas += 1; printerr("slider passos")
+    var ui := FileAccess.get_file_as_string("res://data/configuracoes.json")
+    if not ui.contains("\"passos\""): falhas += 1; printerr("slider passos")
     print("TESTE_PASSOS falhas=", falhas)
     quit(1 if falhas > 0 else 0)

@@ -22,8 +22,7 @@
       "y": -220
     }
   ],
-  "botao_reset": "RESETAR SKILLS (0)",
-  "botao_sair": "SAIR",
+  "velocidade_bonecos": 1.0,
   "mapa": {
     "biombo_altura_m": 2.0,
     "borda_altura_m": 0.55,
@@ -172,6 +171,5 @@
       ]
     }
   },
-  "texto_reset": "SKILLS RESETADAS",
   "titulo": "DOJO"
 }

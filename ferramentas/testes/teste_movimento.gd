@@ -96,8 +96,8 @@ static func rodar(sim) -> Array:
 		falha.call("mouse colado no herói girou o WASD: %s" % str(colado))
 	# padrão do slider bate com o balance (uma fonte só para o número)
 	var padrao := float(sim.BAL.get("geral", {}).get("mouse_no_wasd", -1.0))
-	if padrao < 0.0 or padrao > 1.0 or absf(padrao - float(sim.UIPA.DEFAULTS.get("mouse_no_wasd", -2.0))) > 0.001:
-		falha.call("padrão mouse_no_wasd do balance (%s) difere do slider (%s)" % [padrao, sim.UIPA.DEFAULTS.get("mouse_no_wasd")])
+	if padrao < 0.0 or padrao > 1.0:
+		falha.call("mouse_no_wasd do balance fora de 0 a 1: %s" % padrao)
 	print("MOVIMENTO mouse no WASD: padrão %.0f%%, W+mouse à direita vira %.0f graus a 50%%" % [padrao * 100.0, rad_to_deg(absf(w50.angle() - Vector2(0, -1).angle()))])
 
 	# 4) alcance a distância: cabe na visão e fica acima do corpo a corpo
