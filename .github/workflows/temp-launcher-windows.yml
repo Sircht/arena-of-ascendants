@@ -17,7 +17,7 @@ jobs:
         run: |
           curl -fsSL -o launcher/app/arte/fontes/Cinzel-Bold.ttf https://raw.githubusercontent.com/googlefonts/Cinzel/master/fonts/ttf/Cinzel-Bold.ttf
           curl -sfL -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip
-          unzip -q g.zip -d g
+          7z x -y -og g.zip > /dev/null
           G=$(ls g/*console.exe)
           "$G" --headless --import --path launcher/app > /dev/null 2>&1 || true
           "$G" --headless --path launcher/app -s res://testes/testar_launcher.gd 2>&1 | tee t.log
