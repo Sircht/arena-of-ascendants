@@ -61,7 +61,8 @@ static func retrato_padronizado(g, cls: String, forma := "") -> Texture2D:
 
 ## Caminho da arte de corpo inteiro: a da skin equipada (ou da forma pedida), a splash
 ## padronizada quando existe, senão selecao.png. forma "original" ignora a skin equipada.
-static func caminho_arte_rework(g, cls: String, forma := "") -> String:
+## solta = true pede o boneco sem fundo (campo "recorte" da skin), para as telas de seleção e versus.
+static func caminho_arte_rework(g, cls: String, forma := "", solta := false) -> String:
 	if forma == "original":
 		forma = ""
 	elif cls == "atlas" or SKINS.ARQUIVOS.has(cls):   # Atlas e heróis com skin em nucleo/skins_heroi.gd
@@ -69,16 +70,18 @@ static func caminho_arte_rework(g, cls: String, forma := "") -> String:
 		if skin_id == "":
 			skin_id = SKINS.equipada(cls, g.prof if g.prof is Dictionary else {})
 		if skin_id != "":
-			return str(SKINS.dados(cls, skin_id).get("splash", ""))
+			var skin: Dictionary = SKINS.dados(cls, skin_id)
+			var cena := str(skin.get("splash", ""))
+			return str(skin.get("recorte", cena)) if solta else cena
 	var path := caminho_arte_padronizada(cls, "splash", forma)
 	if path == "" or not (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
 		path = "res://assets/%s/selecao.png" % cls
 	return path
 
 
-## Corpo inteiro do destaque, já carregado (lido uma vez por arquivo).
+## Corpo inteiro e solto do destaque, já carregado (lido uma vez por arquivo).
 static func arte_rework(g, cls: String, forma := "") -> Texture2D:
-	var path := caminho_arte_rework(g, cls, forma)
+	var path := caminho_arte_rework(g, cls, forma, true)
 	if not _arte_rework.has(path):
 		_arte_rework[path] = g.load_png(path) if path != "" and (FileAccess.file_exists(path) or ResourceLoader.exists(path)) else null
 	return _arte_rework[path]
