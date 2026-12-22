@@ -1,8 +1,6 @@
 extends RefCounted
 const OURO:=Color(0.85,0.68,0.25)
 const FUNDO:=Color(0.05,0.06,0.10,1.0)
-const SA:=preload("res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp")
-const SB:=preload("res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp")
 static func botao_rect() -> Rect2: return Rect2(776,60,28,22)
 static func painel_rect() -> Rect2: return Rect2(150,92,660,392)
 static func resgatar_rect(i:int) -> Rect2: return Rect2(640,168+i*62,140,34)
@@ -10,6 +8,7 @@ static func splash_de(m:Dictionary) -> String:
 	var skins:Array=m.get("recompensas",{}).get("skins",[])
 	if skins.has("skin_atlas_alpha"): return "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp"
 	if skins.has("skin_atlas_beta"): return "res://assets/atlas/splash-atlas-beta-dinamica-perfeita.webp"
+	if skins.has("skin_valeron_alpha"): return "res://assets/war/splash_valeron_alpha.webp"
 	return ""
 static func draw(g,mensagens:Array,aberto:bool) -> void:
 	var f:=ThemeDB.fallback_font
@@ -37,7 +36,7 @@ static func draw(g,mensagens:Array,aberto:bool) -> void:
 		var m:Dictionary=mensagens[i]
 		var y:=150+i*62
 		var sp:=splash_de(m)
-		if sp!="" and ResourceLoader.exists(sp): g.draw_texture_rect((SA if sp.contains("alpha") else SB),Rect2(174,y-18,44,56),false)
+		if sp!="" and ResourceLoader.exists(sp): g.draw_texture_rect(g.ui_tex(sp),Rect2(174,y-18,44,56),false)
 		g.draw_string(f,Vector2(230,y),str(m.get("titulo","")),HORIZONTAL_ALIGNMENT_LEFT,390,17,Color.WHITE)
 		g.draw_string(f,Vector2(230,y+22),str(m.get("corpo","")),HORIZONTAL_ALIGNMENT_LEFT,390,13,Color(0.8,0.82,0.9))
 		var rr:=resgatar_rect(i)

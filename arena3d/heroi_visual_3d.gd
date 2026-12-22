@@ -16,7 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
-const SkinsAtlas := preload("res://nucleo/skins_atlas.gd")
+const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
@@ -125,8 +125,8 @@ static func tem_modelo(c: String) -> bool:
 ## Carrega o modelo da classe. Devolve false se não deu (o chamador usa o sprite).
 ## `caminho` opcional troca o modelo do JSON (testes, ou provar um GLB novo sem mexer no JSON).
 func configurar(c: String, caminho := "", skin_id := "") -> bool:
-	if c == "atlas" and skin_id != "":
-		caminho = SkinsAtlas.modelo(skin_id)
+	if skin_id != "" and str(SkinsHeroi.dados(c, skin_id).get("modelo", "")) != "":
+		caminho = str(SkinsHeroi.dados(c, skin_id)["modelo"])
 	if c == cls and modelo != null and skin_id == _skin_atual:
 		if skin_id != _skin_atual:
 			_skin_atual = skin_id
@@ -202,13 +202,13 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	return true
 
 
-## Asas e halo da skin do Atlas (arena3d/pecas_atlas.gd): peças soltas no osso do torso.
+## Asas e halo da skin (arena3d/pecas_atlas.gd): peças soltas no osso do tronco. Atlas Alpha e Valeron Alpha.
 func _montar_pecas_atlas() -> void:
 	_pecas_atlas = null
-	if cls != "atlas" or _skin_atual == "":
+	if _skin_atual == "":
 		return
 	var pecas := PecasAtlas.new()
-	if pecas.montar(SkinsAtlas.skin(_skin_atual), esqueleto):
+	if pecas.montar(SkinsHeroi.dados(cls, _skin_atual), esqueleto):
 		_pecas_atlas = pecas
 		malhas.append_array(pecas.malhas)
 

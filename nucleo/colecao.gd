@@ -21,6 +21,7 @@ extends RefCounted
 const PATH := "res://data/colecao.json"
 const CODIGOS_PATH := "res://data/codigos_resgate.json"
 const PRG := preload("res://nucleo/progress.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emotes", "mercado"]
 const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "skins": "SKINS",
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
@@ -160,11 +161,11 @@ static func conceder_pacote_beta(p: Dictionary) -> void:
 	p["beta_tester"] = true
 
 
-## Arte do item para a interface (pacote beta ou imagem de perfil da Loja). "" = sem arte.
+## Arte do item para a interface (pacote beta, pacote alpha ou imagem de perfil da Loja). "" = sem arte.
 static func arte_do_item(id: String) -> String:
-	var it := item_beta(id)
-	if not it.is_empty():
-		return str(it.get("arte", ""))
+	for it in [item_beta(id), item_alpha(id)]:
+		if not it.is_empty():
+			return str(it.get("arte", ""))
 	return arte_icone(id)
 
 
@@ -442,12 +443,12 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 			if not it_beta.is_empty():
 				out.append(it_beta)
 		"skins":
-			var atual_skin := str(eq.get("skin", ""))
 			for it in itens_alpha() + itens_beta():
 				if str(it.get("tipo", "")) != "skin":
 					continue
 				var sid := str(it.get("id", ""))
-				out.append({"id": sid, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": atual_skin == sid, "arte": str(it.get("arte", ""))})
+				var vaga: String = SKINS.vaga(str(it.get("heroi", "")))   # uma vaga por herói
+				out.append({"id": sid, "vaga": vaga, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": str(eq.get(vaga, "")) == sid, "arte": str(it.get("arte", ""))})
 		_:
 			pass
 	return out
@@ -513,6 +514,8 @@ static func equipar(p: Dictionary, categoria: String, it: Dictionary, titulo_atu
 	var chave: String = {"icones": "icone", "emotes": "emote", "skins": "skin", "molduras": "moldura", "adornos": "adorno"}.get(categoria, "")
 	if categoria == "mercado":
 		chave = str(it.get("tipo_mercado", ""))
+	elif categoria == "skins":
+		chave = str(it.get("vaga", "skin"))
 	if chave == "":
 		return {"ok": false, "msg": "Categoria sem itens ainda."}
 	if not (p.get("equip") is Dictionary):

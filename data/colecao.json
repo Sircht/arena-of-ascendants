@@ -227,6 +227,15 @@
         "arte": "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp",
         "heroi": "atlas",
         "skin": "alpha"
+      },
+      {
+        "id": "skin_valeron_alpha",
+        "tipo": "skin",
+        "nome": "Valeron Alpha",
+        "raridade": "lendario",
+        "arte": "res://assets/war/arte_valeron_alpha.webp",
+        "heroi": "war",
+        "skin": "alpha"
       }
     ]
   }

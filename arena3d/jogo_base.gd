@@ -8,6 +8,7 @@ const Passos = preload("res://mundo/passos.gd")
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
 const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
 const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
@@ -1176,16 +1177,15 @@ func _textura(cls: String, nome: String) -> Texture2D:
 	return _tex[chave]
 
 
-func _skin_atlas(m) -> String:
-	if str(m.cls) != "atlas" or bool(m.bot):
-		return ""
-	return load("res://nucleo/skins_atlas.gd").equipada(sim.prof)
+func _skin(m) -> String:
+	return SkinsHeroi.na_luta(sim, m)
+
 
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	corpo.scale = Vector3.ONE * escala_heroi()
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
-	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin_atlas(m))
+	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin(m))
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
 	var contorno: Sprite3D = corpo.get_node("Contorno")
@@ -1380,7 +1380,7 @@ func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> 
 	var cfg: Dictionary = modelo.peso.cfg
 	var chave := str(cfg.get("passo_efeito_dash" if estado == "dash" else "passo_efeito", ""))
 	# disparar direto (sem g.fx.skill): cada PC anima os próprios corpos, então isto não vai pela rede
-	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin_atlas(f)})
+	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin(f)})
 
 
 func _process(dt: float) -> void:

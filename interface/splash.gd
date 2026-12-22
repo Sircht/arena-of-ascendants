@@ -3,6 +3,7 @@ extends RefCounted
 # Tudo é desenhado com os sprites que já existem em assets/<classe>/.
 
 const UI := preload("res://interface/ui.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DUR := 3.8   # dá tempo de ler a dica (ESPAÇO pula)
 # pose de destaque de cada classe na splash
@@ -59,14 +60,14 @@ static func retrato_padronizado(g, cls: String, forma := "") -> Texture2D:
 
 ## Corpo inteiro do destaque: splash padronizada quando existe, senão selecao.png.
 static func arte_rework(g, cls: String, forma := "") -> Texture2D:
-	if cls == "atlas":
+	if cls == "atlas" or SKINS.ARQUIVOS.has(cls):   # Atlas e heróis com skin em nucleo/skins_heroi.gd
 		var skin_id := forma
 		if skin_id == "":
-			skin_id = load("res://nucleo/skins_atlas.gd").equipada(g.prof)
+			skin_id = SKINS.equipada(cls, g.prof if g.prof is Dictionary else {})
 		if skin_id != "":
 			var chave_skin := cls + ":skin:" + skin_id
 			if not _splash_rework.has(chave_skin):
-				var caminho_skin: String = load("res://nucleo/skins_atlas.gd").splash(skin_id)
+				var caminho_skin: String = str(SKINS.dados(cls, skin_id).get("splash", ""))
 				_splash_rework[chave_skin] = g.load_png(caminho_skin) if caminho_skin != "" else null
 			return _splash_rework[chave_skin]
 	var chave := cls + ":splash:" + forma

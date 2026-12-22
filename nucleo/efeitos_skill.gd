@@ -31,6 +31,7 @@ var fila_visual: Array = []    # camadas prontas para o desenho 3D
 var niveis := {}               # "id|chave" -> {m, chave, o, nivel, t}
 var registro = null            # ferramentas: Array que recebe tudo o que disparou, com o instante
 var relogio := 0.0
+var pele: Callable             # main.gd: diz a skin do lutador neste PC, que vira a variante de cor da receita
 var _som_rep := {}             # som -> [instante, repetições]
 var _som_janela: Array = []    # instantes dos últimos sons de OUTROS lutadores
 
@@ -192,6 +193,7 @@ static func som_existe(nome: String) -> bool:
 # ------------------------------------------------------------------ disparo
 # o: impacto (s), saida (s, contada do começo), x/y (centro da área), angulo, raio_px, variante
 func disparar(chave: String, m, o: Dictionary = {}) -> void:
+	o = _com_pele(m, o)
 	var r := receita(chave, str(o.get("variante", "")))
 	if r.is_empty():
 		return
@@ -205,7 +207,16 @@ func disparar(chave: String, m, o: Dictionary = {}) -> void:
 	eventos.append(ev)
 
 
+# quem chamou não disse a variante: vale a skin que este PC mostra no corpo do lutador
+func _com_pele(m, o: Dictionary) -> Dictionary:
+	if m == null or str(o.get("variante", "")) != "" or not pele.is_valid():
+		return o
+	var id := str(pele.call(m))
+	return o if id == "" else o.merged({"variante": id}, true)
+
+
 func acertou(chave: String, m, alvo, o: Dictionary = {}) -> void:
+	o = _com_pele(m, o)
 	var r := receita(chave, str(o.get("variante", "")))
 	if r.is_empty() or alvo == null or (r["acerto"] as Array).is_empty():
 		return
@@ -216,6 +227,7 @@ func acertou(chave: String, m, alvo, o: Dictionary = {}) -> void:
 
 
 func nivel(chave: String, m, valor: float, o: Dictionary = {}) -> void:
+	o = _com_pele(m, o)
 	if m == null or receita(chave, str(o.get("variante", ""))).is_empty():
 		return
 	var id := "%d|%s" % [m.get_instance_id(), chave]
