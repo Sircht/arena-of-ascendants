@@ -32,7 +32,7 @@ static func _colecao(falha: Callable) -> void:
 		return {}
 	if COL.equipar(p, "skins", item.call("skin_valeron_alpha"), "")["ok"]:
 		falha.call("equipou sem ter")
-	COL.resgatar_codigo(p, "ATLAS-ALPHA-ASCENSAO", "", [])
+	COL.conceder_pacote_alpha(p)
 	if not COL.possui(p, "skin_valeron_alpha"):
 		falha.call("o pacote alpha não trouxe a skin")
 	COL.equipar(p, "skins", item.call("skin_atlas_alpha"), "")

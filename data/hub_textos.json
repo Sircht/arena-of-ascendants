@@ -277,11 +277,28 @@
   "liberada": "Liberada: %s",
   "removida": "Removida: %s"
  },
+ "codigo": {
+  "titulo": "Resgatar código",
+  "info": "Cole ou digite o código que você recebeu. Cada código vale uma única vez.",
+  "resgatar": "Resgatar",
+  "resgatando": "Conferindo...",
+  "recebeu": "Resgatado! Já está na sua conta:",
+  "e_mais": "e mais %d",
+  "bloqueado": "Muitas tentativas. Tente de novo em %s.",
+  "liberado": "Você já pode tentar de novo.",
+  "erros": {
+   "invalido": "Código inválido, vencido ou já usado. Confira e tente de novo.",
+   "ja_seu": "Você já resgatou este código. O prêmio está na sua conta.",
+   "sem_conta": "Para resgatar, entre na sua conta com internet.",
+   "sem_perfil": "Sua conta online ainda não tem nome. Saia, entre de novo e tente outra vez.",
+   "sessao": "Sua sessão venceu. Saia da conta e entre de novo para resgatar.",
+   "indisponivel": "O resgate de códigos ainda não está disponível.",
+   "rede": "Sem resposta do servidor. Tente de novo: o código não se perde.",
+   "erro": "O servidor não conseguiu responder agora. Tente de novo: o código não se perde."
+  }
+ },
  "config": {
   "titulo": "Configurações",
-  "codigo": "Resgatar código",
-  "codigo_info": "Digite o código que você recebeu. Cada código vale uma vez por conta.",
-  "codigo_ok": "Código resgatado.",
   "conta": "Conta",
   "nome": "Nome",
   "email": "E-mail vinculado",
