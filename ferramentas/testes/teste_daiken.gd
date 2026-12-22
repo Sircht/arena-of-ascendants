@@ -16,7 +16,7 @@ func _init() -> void:
 	elif not FileAccess.file_exists(str(h3["daiken"].get("modelo", ""))):
 		falhas.append("modelo do Daiken nao existe")
 	var fonte := FileAccess.get_file_as_string("res://herois/skills_daiken.gd")
-	for trecho in ["Tres Badaladas", "Passo do Sino", "Toque que Para o Ar", "Grande Badalada", "dq_buf", "fx.slash", "r_ativar_aura", "r_onda_cone", "dult", "ult_recast", "q1u"]:
+	for trecho in ["Tres Badaladas", "Passo do Sino", "Toque que Para o Ar", "Grande Badalada", "dq_buf", "daiken/palma%d", "daiken/q%d", "r_ativar_aura", "r_onda_cone", "dult", "ult_recast", "q1u"]:
 		if not trecho in fonte:
 			falhas.append("skills_daiken sem " + trecho)
 	var q = bal.get("daiken", {}).get("skills", {}).get("q", {}) if bal is Dictionary else {}
@@ -34,6 +34,18 @@ func _init() -> void:
 	for trecho in ["Tres Badaladas"]:
 		if not trecho in fonte:
 			falhas.append("skills_daiken sem " + trecho)
+	# o Dojo sem recarga limpa m.chg todo quadro: guardado la, o Q nunca passava da primeira badalada
+	if 'm.chg["dq"]' in fonte or not 'm.chg_t["dq_n"]' in fonte:
+		falhas.append("contador das badaladas em m.chg: no Dojo so sai o Q1")
+	# uma receita de efeito e som por golpe, com preparo, impacto e saida
+	var ef = JSON.parse_string(FileAccess.get_file_as_string("res://data/efeitos_skill/daiken.json"))
+	for k in ["palma1", "palma2", "palma3", "q1", "q2", "q3", "e", "r", "onda", "shift"]:
+		var rec: Dictionary = ef.get("skills", {}).get(k, {}) if ef is Dictionary else {}
+		for fase in ["preparo", "impacto", "saida"]:
+			if (rec.get(fase, []) as Array).is_empty():
+				falhas.append("efeito daiken/%s sem %s" % [k, fase])
+		if not str(rec.get("impacto", [])).contains("daiken_"):
+			falhas.append("efeito daiken/%s sem som proprio no impacto" % k)
 	if falhas.is_empty():
 		print("TESTE DAIKEN OK")
 	else:

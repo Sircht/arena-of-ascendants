@@ -1271,11 +1271,17 @@ func _sincronizar_gelo() -> void:
 	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
 	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
 	for i in range(pilar_pool.size()):
-		if str(pilar_pool[i].get_meta("skin", "")) != str(pilares[i].get("skin", "")): pilar_pool[i].queue_free(); pilar_pool[i] = _criar_pilar_atlas(str(pilares[i].get("skin", ""))) # pilar_pool_skin sem reutilizar outra skin
-		var no: Node3D = pilar_pool[i]
-		no.visible = i < pilares.size()
-		if not no.visible:
+		# pilar que já acabou: só esconde (antes lia uma parede que não existe mais e travava aqui,
+		# deixando o pilar de pé na tela depois de cair)
+		if i >= pilares.size():
+			pilar_pool[i].visible = false
 			continue
+		# nunca reaproveita o pilar de uma skin em outra
+		if str(pilar_pool[i].get_meta("skin", "")) != str(pilares[i].get("skin", "")):
+			pilar_pool[i].queue_free()
+			pilar_pool[i] = _criar_pilar_atlas(str(pilares[i].get("skin", "")))
+		var no: Node3D = pilar_pool[i]
+		no.visible = true
 		var parede: Dictionary = pilares[i]
 		var t := float(parede.get("t", 0.0))
 		var total := maxf(0.1, float(parede.get("t_total", t)))
@@ -1323,6 +1329,9 @@ func _passos(dt: float) -> void:
 		var f = sim.P[i]
 		if f.hp <= 0.0:
 			continue
+		if _passo_no_pe(f):   # herói com passo próprio (data/herois_3d.json, locomocao.passo_efeito)
+			_passo_pos[i] = Vector2(f.x, f.y)
+			continue
 		var pos := Vector2(f.x, f.y)
 		var vel_ms: float = pos.distance_to(_passo_pos.get(i, pos)) / PPM / maxf(dt, 0.001)
 		_passo_pos[i] = pos
@@ -1349,6 +1358,29 @@ func _superficie_em(pos: Vector2) -> String:
 		var p := (pos - CENTRO) / PPM
 		return {"jardim": "grama", "gelo": "gelo", "deserto": "areia", "lava": "lava"}.get(mapa.props_biomas.bioma_em(p.x, p.y), "pedra")
 	return Passos.superficie_em("dojo" if mapa.get_script() == MAPA_DOJO else "", pos, CENTRO, PPM)
+
+
+
+## Passo no quadro em que o pé toca o chão, para o herói que tem "passo_efeito". Devolve false se ele
+## não tem ou não está à vista: aí vale o passo comum, por cadência, e a poeira não entrega ninguém escondido.
+func _passo_no_pe(f) -> bool:
+	var modelo = _modelo_do_lutador(f)
+	if modelo == null or not corpos[sim.P.find(f)].visible or str(modelo.peso.cfg.get("passo_efeito", "")) == "":
+		return false
+	if modelo.peso.pisou.get_connections().is_empty():
+		modelo.peso.pisou.connect(_pisou.bind(modelo))
+	modelo.set_meta("dono_passo", f)
+	return true
+
+
+func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> void:
+	var f = modelo.get_meta("dono_passo", null)
+	if f == null or not is_instance_valid(f) or f.hp <= 0.0 or not _lutando():
+		return
+	var cfg: Dictionary = modelo.peso.cfg
+	var chave := str(cfg.get("passo_efeito_dash" if estado == "dash" else "passo_efeito", ""))
+	# disparar direto (sem g.fx.skill): cada PC anima os próprios corpos, então isto não vai pela rede
+	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin_atlas(f)})
 
 
 func _process(dt: float) -> void:
@@ -1739,6 +1771,22 @@ func _criar_firmamento() -> Node3D:
 	return no
 
 
+# cores do meteoro pela skin de quem lançou: data/atlas_3d.json, firmamento.variantes
+func _pintar_firmamento(no: Node3D, pele: String) -> void:
+	if str(no.get_meta("pele", "")) == pele:
+		return
+	no.set_meta("pele", pele)
+	var cores: Dictionary = (_cfg_pilar().get("cores", {}) as Dictionary).duplicate()
+	cores.merge((_cfg_pilar().get("firmamento", {}).get("variantes", {}) as Dictionary).get(pele, {}), true)
+	var mat: ShaderMaterial = no.get_node("MeteoroCeu").material_override
+	mat.set_shader_parameter("ceu_fundo", Color(str(cores.get("ceu_fundo", "08144A"))))
+	mat.set_shader_parameter("ceu_claro", Color(str(cores.get("ceu_claro", "3E8CFF"))))
+	mat.set_shader_parameter("ciano", Color(str(cores.get("ciano", "35E9F5"))))
+	mat.set_shader_parameter("sol", Color(str(cores.get("dourado_claro", "FFC24A"))))
+	var anel: StandardMaterial3D = no.get_node("AnelOrbita").material_override
+	anel.albedo_color = Color(str(cores.get("dourado", "D99416")))
+	anel.emission = Color(str(cores.get("dourado_claro", "FFC24A")))
+
 
 func _sincronizar_firmamento() -> void:
 	var ults: Array = []
@@ -1757,6 +1805,7 @@ func _sincronizar_firmamento() -> void:
 		if not no.visible:
 			continue
 		var area: Dictionary = ults[i]
+		_pintar_firmamento(no, str(area.get("efx_variante", "")))
 		var total := maxf(0.1, float(area.get("delay", 0.9)) + float(area.get("dur", 1.8)))
 		var k := clampf(float(area.get("t", 0.0)) / total, 0.0, 1.0)
 		var queda := k * k   # acelera caindo, impacto no fim da area

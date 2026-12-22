@@ -1,15 +1,17 @@
-# Licença das pernas do Daiken
+# Licença dos clipes do Daiken
 
-Os clipes de locomoção do Daiken em `daiken.glb` que começam com `Pernas_` e o
-clipe `Corrida_Ninja_Pernas_Frente` usam só o movimento de quadril e pernas do
-pacote gratuito **RPG Animations GLB FREE**, da **Explosive LLC**, distribuído
-na Godot Asset Store sob licença **MIT**. O FAQ oficial da Explosive confirma
-que os assets gratuitos podem ser usados em produtos comerciais.
+Desde 22/12/2026 todos os clipes de `daiken.glb` (corrida, idle, giro, golpes,
+morte) são do Arena of Ascendants, gerados por `ferramentas/daiken/gerar.py`.
+Nenhum movimento de pacote de terceiros está mais no modelo.
 
-O movimento foi retargetado e composto sobre o esqueleto do Daiken, com
-tronco, braços, mãos, cabeça e golpes próprios do Arena of Ascendants. Nenhum
-arquivo bruto do pacote está neste repositório, só os clipes derivados já
-compostos no modelo do herói.
+## Histórico
 
-Crédito: animações de pernas derivadas de RPG Animations GLB FREE, Explosive
-LLC, licença MIT. Obrigado, Explosive.
+Até o build-475 os clipes que começavam com `Pernas_` e o clipe
+`Corrida_Ninja_Pernas_Frente` usavam o movimento de quadril e pernas do pacote
+gratuito **RPG Animations GLB FREE**, da **Explosive LLC**, distribuído na Godot
+Asset Store sob licença **MIT**. O crédito fica registrado porque essas versões
+continuam no histórico do projeto. O nome `Pernas_Idle_Neutro` foi mantido só
+para não quebrar os dados: o clipe de agora é novo.
+
+Crédito das versões antigas: animações de pernas derivadas de RPG Animations GLB
+FREE, Explosive LLC, licença MIT. Obrigado, Explosive.

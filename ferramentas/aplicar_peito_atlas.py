@@ -17,6 +17,14 @@
 # Uso: python3 aplicar_peito_atlas.py [pasta_do_pacote]
 # Numeros em data/atlas_peito.json. Rodar de novo nao duplica: as
 # pecas do peito sao removidas e refeitas.
+# ---- aviso: gerador antigo ----
+# O Atlas atual sai de ferramentas/atlas/gerar.py. Este script é da versão anterior e
+# escreveria por cima do modelo novo; só roda se for pedido com --antigo.
+import sys as _sys
+if "--antigo" not in _sys.argv:
+    _sys.exit("Gerador antigo do Atlas. Use: python3 ferramentas/atlas/gerar.py (ou --antigo se for isso mesmo).")
+_sys.argv.remove("--antigo")
+
 import json, math, os, struct, sys
 from PIL import Image, ImageDraw, ImageFont
 

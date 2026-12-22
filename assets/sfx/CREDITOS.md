@@ -13,3 +13,6 @@ vitoria_jingle, derrota_jingle, hit_6, ultcast, buff_surge, pocao_cura,
 pocao_escudo, zona_aviso, contagem, morte, respawn, fight e killconfirm
 foram gerados no ElevenLabs a pedido do dono e cortados para o jogo.
 Mapa completo em data/sons_elevenlabs.json.
+
+Atualizacao 22/12/2026: os sons `daiken_*` sao sintese propria, gerados por
+`ferramentas/daiken/sons.py`, sem sample de terceiros.

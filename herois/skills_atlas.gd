@@ -8,6 +8,13 @@ extends RefCounted
 const COL := Color(0.62, 0.65, 0.70)        # pedra cinza
 const CEU := Color(0.16, 0.42, 1.0)         # esfera do céu
 const CIANO := Color(0.18, 0.91, 0.96)      # veios e constelação
+# Visual e som de cada skill: data/efeitos_skill/atlas.json (guia em docs/EFEITOS_SKILL.md).
+# Aqui só se diz QUANDO cada um acontece; nenhum efeito muda dano, tempo ou alcance.
+
+
+# cor dos efeitos acompanha a skin equipada ("alpha", "beta" ou vazio)
+static func variante(g, m) -> String:
+	return "" if m.bot else load("res://nucleo/skins_atlas.gd").equipada(g.prof)
 
 
 static func act(g, m) -> void:
@@ -34,8 +41,7 @@ static func passo(g, m, dt: float) -> void:
 		var novas: int = mini(max_placas, int(m.atlas_parado_t / maxf(0.1, float(S.get("placas_tempo", 0.8)))))
 		if novas > m.atlas_placas:
 			m.atlas_placas = novas
-			g.fx.ring(m.x, m.y + 14.0, 34.0 + 8.0 * novas, COL, 0.35, 4.0)
-			g.fx.burst(m.x, m.y - 30.0, CIANO, 6, 90.0, 0.35, 2.5, -60.0)
+			g.fx.skill("atlas/placa", m, {"variante": variante(g, m)})
 	else:
 		m.atlas_parado_t = 0.0
 		m.atlas_placas = 0
@@ -64,29 +70,15 @@ static func basico(g, m) -> void:
 			"delay": S.get("atraso_final", 0.34),
 			"dmg": S.get("dano_final", 150.0),
 			"kb": S.get("empurrao_final", 380.0),
-			"col": CIANO, "fx": "quake", "snd": "brom_martelo_forte"})
+			"col": CIANO, "efx": "atlas/basico3", "efx_variante": variante(g, m)})
 	else:
 		g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r,
 			"arc": deg_to_rad(S.get("arco", 130.0)), "delay": S.get("atraso", 0.18),
 			"dmg": S.get("dano", 95.0), "kb": S.get("empurrao", 110.0),
-			"col": COL, "fx": "slash", "snd": "brom_martelo"})
+			"col": COL, "efx": "atlas/basico%d" % (golpe + 1), "efx_variante": variante(g, m)})
 	var adv: float = S.get("avanco_final", 60.0) if terceiro else S.get("avanco", 200.0)
 	m.kx += cos(m.f) * adv
 	m.ky += sin(m.f) * adv
-	g.sfx.play("brom_martelo_forte" if terceiro else "brom_martelo", 0.0, 0.75)
-	if terceiro:
-		# projeção da marretada: anel inteiro em volta, rachadura no chão
-		g.fx.ring(m.x, m.y + 14.0, r, CIANO, 0.45, 7.0)
-		g.fx.ring(m.x, m.y + 14.0, r * 0.55, COL, 0.4, 6.0)
-		g.fx.burst(m.x, m.y + 10.0, COL, 18, 300.0, 0.5, 4.5, -420.0)
-		g.fx.add_shake(5.0)
-	else:
-		# arco do soco sai do lado do braço que bateu
-		var lado: float = 1.0 if golpe == 0 else -1.0
-		var px: float = m.x + cos(m.f) * 26.0 - sin(m.f) * 22.0 * lado
-		var py: float = m.y + sin(m.f) * 26.0 + cos(m.f) * 22.0 * lado
-		g.fx.slash(px, py - 10.0, m.f, r * 0.8, deg_to_rad(S.get("arco", 130.0)), COL, 0.16)
-		g.fx.ring(m.x + cos(m.f) * r * 0.7, m.y + sin(m.f) * r * 0.7 + 12.0, 30.0, COL, 0.3, 4.0)
 
 
 # ---- Q: Órbita Celeste. A esfera gira e puxa quem está em volta para perto do
@@ -101,10 +93,7 @@ static func q_orbita(g, m) -> void:
 	g.add_area({"o": m, "src": "q", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0),
 		"delay": S.get("atraso", 0.3), "dur": S.get("duracao", 1.6), "tick": S.get("tick", 0.4),
 		"dmg": S.get("dano", 30.0), "pull": S.get("puxao", 300.0), "slow": S.get("lentidao", 0.8),
-		"col": CEU, "fx": "zone", "snd": "blackhole"})
-	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 120.0), CIANO, 0.6, 5.0)
-	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 120.0) * 0.6, CEU, 0.8, 4.0)
-	g.sfx.play("blackhole", -2.0, 0.8)
+		"col": CEU, "efx": "atlas/q", "efx_variante": variante(g, m)})
 
 
 # ---- E: Pilares do Firmamento. Ele abre os bracos, bate as palmas na
@@ -120,6 +109,7 @@ static func e_pilares(g, m) -> void:
 	g.set_sp(m, ["e1", "e2", "e3"], palma + 0.25)
 	var t: Vector2 = g.cur(m, S.get("alcance", 240.0))
 	var pa: float = m.f + PI * 0.5
+	var pele := variante(g, m)
 	var n: int = int(S.get("blocos", 3))
 	var espaco: float = S.get("espacamento", 52.0)
 	var intervalo: float = S.get("emergir_intervalo", 0.07)
@@ -158,25 +148,16 @@ static func e_pilares(g, m) -> void:
 					foe.jump_len = sobe
 					gg.dmg(foe, S.get("dano", 70.0), m, {"stun": S.get("atordoa", 0.7),
 						"kb": S.get("empurrao", 260.0),
-						"ka": direcao_empurrao, "src": "e", "snd": "brom_terremoto"})
-					gg.fx.ring(foe.x, foe.y + 12.0, 44.0, CIANO, 0.45, 6.0)
-					gg.fx.burst(foe.x, foe.y, COL, 16, 240.0, 0.5, 4.0, -380.0)
-				gg.fx.ring(wx, wy + 12.0, 38.0, COL, 0.45, 6.0)
-				gg.fx.burst(wx, wy, COL, 14, 190.0, 0.5, 3.5, -260.0)
-				gg.sfx.play("wall", -4.0, 0.7)})
+						"ka": direcao_empurrao, "src": "e", "snd": ""})
+					gg.fx.skill_acerto("atlas/e_pilar", m, foe, {"variante": pele})})
+		# pilar rompendo o chão, no mesmo instante em que a parede nasce
+		g.fx.skill("atlas/e_pilar", m, {"impacto": atraso, "x": wx, "y": wy,
+			"raio_px": S.get("raio_bloco", 26.0), "variante": pele})
 	# impacto da palma: onda nas maos, rachadura correndo ate a parede
 	var hx: float = m.x + cos(m.f) * 34.0
 	var hy: float = m.y + sin(m.f) * 34.0
-	g.add_area({"o": m, "src": "", "k": "c", "x": hx, "y": hy, "r": 0.0,
-		"delay": palma, "dmg": 0.0, "col": CIANO,
-		"cb": func(gg, _a):
-			gg.fx.ring(hx, hy, 46.0, CIANO, 0.35, 6.0)
-			gg.fx.ring(hx, hy, 26.0, Color(1, 1, 1), 0.25, 4.0)
-			gg.fx.burst(hx, hy, CIANO, 18, 260.0, 0.4, 3.0)
-			for j in range(1, 7):
-				var f := float(j) / 7.0
-				gg.fx.burst(lerpf(hx, t.x, f), lerpf(hy, t.y, f) + 10.0, COL, 4, 90.0, 0.45, 3.0, -200.0)
-			gg.sfx.play("brom_terremoto", -5.0, 0.85)})
+	g.fx.skill("atlas/e", m, {"impacto": palma, "x": hx, "y": hy, "angulo": atan2(t.y - hy, t.x - hx),
+		"raio_px": maxf(24.0, Vector2(t.x - hx, t.y - hy).length()), "variante": pele})
 
 
 # ---- R: Queda do Firmamento. Canaliza erguendo a esfera e derruba o
@@ -194,11 +175,9 @@ static func r_firmamento(g, m) -> void:
 		"delay": S.get("canalizacao", 0.9), "dur": S.get("duracao", 0.5), "tick": S.get("tick", 0.5),
 		"dmg": S.get("dano", 0.0),
 		"end_dmg": S.get("dano_final", 340.0), "end_stun": S.get("atordoa_final", 0.0),
-		"col": CEU, "fx": "zone", "snd": "blackhole", "firmamento": true})
-	g.fx.ring(t.x, t.y + 14.0, S.get("raio", 140.0), CIANO, 0.9, 6.0)
+		"col": CEU, "firmamento": true, "efx": "atlas/r", "efx_variante": variante(g, m)})
 	g.fx.banner("QUEDA DO FIRMAMENTO!", CIANO, 30, 1.6, 300.0)
-	g.sfx.play("ultcast")
-	g.sfx.play("blackhole", 0.0, 0.65)
+	g.sfx.play("ultcast", -4.0)
 
 
 # ---- Shift: Marcha do Colosso. Corrida gradual estilo ult do Sion, por
@@ -223,8 +202,7 @@ static func shift(g, m, a: float) -> void:
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
 	m.push_list = []
-	g.fx.ring(m.x, m.y + 14.0, 52.0, COL, 0.4, 5.0)
-	g.sfx.play("brom_avalanche", 0.0, 0.7)
+	g.fx.skill("atlas/shift", m, {"angulo": a, "variante": variante(g, m)})
 
 
 # fracao do embalo: 0 saindo, 1 na velocidade maxima
@@ -270,10 +248,8 @@ static func _corrida(g, m, dt: float) -> void:
 	m.dvx = cos(na) * sp
 	m.dvy = sin(na) * sp
 	m.f = na
-	# poeira e tremor crescendo com o embalo
-	if randf() < 0.35 + 0.6 * _embalo(S, m):
-		g.fx.burst(m.x - cos(na) * 22.0, m.y + 14.0, Color(0.62, 0.58, 0.5, 0.8),
-			2, 70.0 + 130.0 * _embalo(S, m), 0.4, 3.5, -160.0)
+	# onda na frente, poeira e ronco crescendo com o embalo
+	g.fx.skill_nivel("atlas/shift", m, 0.2 + 0.8 * _embalo(S, m), {"variante": variante(g, m)})
 	# reboque: encostou em inimigo, ele vai na frente empurrado enquanto
 	# a corrida dura. Solta no fim, na distancia maxima ou na parede
 	# (parede com rebocado da dano extra, ver _impacto).
@@ -283,8 +259,7 @@ static func _corrida(g, m, dt: float) -> void:
 				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + 14.0:
 					m.atlas_rebocado = foe
 					m.atlas_reboque_dist = 0.0
-					g.fx.ring(foe.x, foe.y + 14.0, 40.0, CIANO, 0.35, 5.0)
-					g.sfx.play("brom_martelo_forte", -2.0, 0.8)
+					g.fx.skill_acerto("atlas/shift_pega", m, foe, {"variante": variante(g, m)})
 					break
 		if m.atlas_rebocado != null:
 			var foe = m.atlas_rebocado
@@ -305,8 +280,6 @@ static func _corrida(g, m, dt: float) -> void:
 				foe.dash = 0.0
 				foe.root = maxf(foe.root, 0.15)
 				foe.lock = maxf(foe.lock, 0.15)
-				if randf() < 0.5:
-					g.fx.burst(foe.x - cos(na) * 16.0, foe.y + 12.0, Color(0.62, 0.58, 0.5, 0.85), 2, 90.0, 0.35, 3.0, -140.0)
 				if m.atlas_reboque_dist >= S.get("reboque_distancia_maxima", 650.0):
 					_impacto(g, m, S)
 					return
@@ -341,6 +314,10 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 	var raio: float = S.get("raio_impacto", 118.0)
 	var dir := atan2(m.dvy, m.dvx)
 	var rebocado = m.atlas_rebocado
+	var efeito := "atlas/shift_bate_forte" if emb > 0.5 else "atlas/shift_bate"
+	var visual := {"angulo": dir, "raio_px": raio, "variante": variante(g, m)}
+	g.fx.skill_nivel("atlas/shift", m, 0.0, visual)
+	g.fx.skill(efeito, m, visual)
 	m.atlas_rebocado = null
 	m.atlas_corrida_t = -1.0
 	m.dash = 0.0
@@ -358,14 +335,7 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 		foe.jump = atordoa_foe
 		foe.jump_len = atordoa_foe
 		g.dmg(foe, dano_foe, m, {"stun": atordoa_foe, "kb": S.get("empurrao", 520.0) * (0.5 + 0.5 * emb),
-			"ka": dir, "src": "s", "snd": "brom_terremoto"})
-	g.fx.ring(m.x, m.y + 14.0, raio, CIANO if emb > 0.66 else COL, 0.5, 7.0)
-	g.fx.ring(m.x, m.y + 14.0, raio * 0.55, COL, 0.4, 6.0)
-	g.fx.burst(m.x, m.y + 10.0, COL, int(14 + 22 * emb), 260.0 + 260.0 * emb, 0.55, 4.5, -420.0)
+			"ka": dir, "src": "s", "snd": ""})
+		g.fx.skill_acerto(efeito, m, foe, visual)
 	if parede and rebocado != null:
-		# leitura do esmagamento na parede: anel ciano no rebocado e tremor maior
-		g.fx.ring(rebocado.x, rebocado.y + 14.0, 64.0, CIANO, 0.55, 8.0)
-		g.fx.burst(rebocado.x, rebocado.y + 10.0, CIANO, 22, 340.0, 0.5, 4.0, -380.0)
-	g.fx.add_shake(4.0 + 9.0 * emb + (5.0 if parede and rebocado != null else 0.0))
-	g.sfx.play("brom_terremoto", 0.0, 0.65)
-	g.sfx.play("brom_martelo_forte", -2.0, 0.7)
+		g.fx.skill_acerto("atlas/shift_parede", m, rebocado, visual)   # esmagou na parede

@@ -1,0 +1,242 @@
+{
+ "_leia": "Efeitos e sons do Daiken, o Monge das Ondas. Guia: docs/EFEITOS_SKILL.md. Cada golpe tem um desenho: palmas = tapa de ar, Q1 = linha reta, Q2 = volta inteira, Q3 = chão, E = ar sugado em volta, R = aura abrindo, onda = leque, Shift = pouso. Variantes: carregada = Ressonância (ouro), aura = R ligado (maior). Sons gerados por ferramentas/daiken/sons.py.",
+ "paleta": {"principal": "1d74ff", "nucleo": "c9f3ff", "sombra": "16285c", "poeira": "b9b4a6"},
+ "variantes": {
+  "carregada": {"paleta": {"principal": "ff9d14", "nucleo": "fff0b8"}, "vol_db": 1.5, "tom": 0.94},
+  "aura": {"paleta": {"principal": "0a8dff", "nucleo": "eaffff"}, "escala": 1.3, "vol_db": 1.0, "tom": 0.92}
+ },
+ "modelos": {
+  "palma_voa": {"tipo": "sprite", "textura": "daiken/palma", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_m": 2.8, "avanca_m": 1.2, "altura_m": 0.9, "vida": 0.3, "entra": 0.0, "sai": 0.9, "ordem": 2, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+  "ondas_voam": {"tipo": "sprite", "textura": "daiken/ondas", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_m": 2.4, "avanca_m": 0.5, "altura_m": 0.8, "vida": 0.26, "entra": 0.0, "sai": 0.9, "ordem": 1, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+  "volta": {"tipo": "sprite", "textura": "daiken/volta", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 0.9, "altura_m": 0.9, "vida": 0.36, "entra": 0.0, "sai": 0.9, "ordem": 1, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+  "carimbo": {"tipo": "sprite", "textura": "daiken/carimbo", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 0.62, "altura_m": 0.02, "vida": 0.5, "entra": 0.0, "sai": 0.9, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+  "fio_da_mao": {"tipo": "rastro", "ancora": "osso", "vida": 0.24, "cauda_s": 0.12, "base": [0, -0.12, 0], "ponta": [0, 0.24, 0], "cor": "@principal:0.75", "nucleo": "@nucleo", "importancia": "enfeite"},
+  "ar_sugado": {"tipo": "particulas", "ancora": "dono", "ate_impacto": true, "por_segundo": 60, "vida": 0.24, "espalha_m": 2.4, "nasce_no_anel": true, "puxa": -7.5, "velocidade": [0, 0], "gravidade": 0, "freio": 0, "tamanhos_m": [0.1, 0.22], "altura_m": 0.6, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+ },
+ "skills": {
+  "palma1": {
+   "nome": "Palmas em Ritmo, 1ª: tapa reto da esquerda",
+   "preparo": [
+    {"usa": "fio_da_mao", "osso": "Palma.L"}
+   ],
+   "impacto": [
+    {"usa": "ondas_voam", "frente_m": 1.9},
+    {"tipo": "som", "som": "daiken_palma", "atraso": -0.03, "vol_db": -8}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d", "tamanho_m": 1.5},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -6},
+    {"tipo": "tremor", "forca": 1.5}
+   ],
+   "saida": [
+    {"usa": "faiscas", "quantidade": 4, "frente_m": 1.5, "velocidade": [2, 4], "importancia": "enfeite"}
+   ]
+  },
+  "palma2": {
+   "nome": "Palmas em Ritmo, 2ª: reverso da direita, varrendo de lado",
+   "preparo": [
+    {"usa": "fio_da_mao", "osso": "Palma.R"}
+   ],
+   "impacto": [
+    {"usa": "corte_2d", "atraso": -0.04, "tamanho_raios": 0.8, "inverte": true, "vida": 0.2},
+    {"tipo": "som", "som": "daiken_palma", "atraso": -0.03, "vol_db": -8, "tom": 1.12}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d", "tamanho_m": 1.5},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -6, "tom": 1.08},
+    {"tipo": "tremor", "forca": 1.5}
+   ],
+   "saida": [
+    {"usa": "faiscas", "quantidade": 4, "frente_m": 1.4, "lado_m": 0.7, "velocidade": [2, 4], "importancia": "enfeite"}
+   ]
+  },
+  "palma3": {
+   "nome": "Palmas em Ritmo, 3ª: as duas palmas juntas, empurra",
+   "preparo": [
+    {"usa": "fio_da_mao", "osso": "Palma.R"},
+    {"usa": "fio_da_mao", "osso": "Palma.L"}
+   ],
+   "impacto": [
+    {"usa": "ondas_voam", "frente_m": 2.2, "tamanho_m": 3.6, "vida": 0.32},
+    {"usa": "estouro_2d", "frente_m": 1.5, "tamanho_m": 1.6, "vida": 0.2},
+    {"tipo": "som", "som": "daiken_palma", "atraso": -0.03, "vol_db": -5, "tom": 0.84}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d", "tamanho_m": 1.9},
+    {"usa": "faiscas", "quantidade": 8},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -4, "tom": 0.88},
+    {"tipo": "tremor", "forca": 3, "pausa_s": 0.03}
+   ],
+   "saida": [
+    {"usa": "poeira", "quantidade": 5, "frente_m": 0.9, "importancia": "enfeite"}
+   ]
+  },
+  "q1": {
+   "nome": "Três Badaladas 1: estocada, a onda anda em linha reta",
+   "preparo": [
+    {"usa": "fio_da_mao", "osso": "Palma.L", "vida": 0.36},
+    {"usa": "poeira", "quantidade": 4, "frente_m": -0.5, "importancia": "enfeite"},
+    {"tipo": "som", "som": "daiken_sopro", "vol_db": -11, "tom": 1.25}
+   ],
+   "impacto": [
+    {"usa": "palma_voa", "frente_m": 2.0, "tamanho_m": 3.4, "avanca_m": 1.6},
+    {"usa": "ondas_voam", "atraso": 0.06, "frente_m": 3.4, "tamanho_m": 2.6, "avanca_m": 1.0},
+    {"usa": "faiscas", "quantidade": 14, "frente_m": 1.5, "velocidade": [9, 15], "abertura_graus": 9, "direcao": [1, 0.05, 0]},
+    {"usa": "luz_golpe"},
+    {"tipo": "som", "som": "daiken_q1", "atraso": -0.02, "vol_db": -4}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d"},
+    {"usa": "riscos_2d", "tamanho_m": 2.2},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -4},
+    {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+   ],
+   "saida": [
+    {"usa": "poeira", "quantidade": 5, "frente_m": -0.3, "importancia": "enfeite"}
+   ]
+  },
+  "q2": {
+   "nome": "Três Badaladas 2: pirueta, a onda dá a volta",
+   "preparo": [
+    {"usa": "fio_da_mao", "osso": "Palma.R", "vida": 0.44, "cauda_s": 0.2, "importancia": "normal"},
+    {"tipo": "som", "som": "daiken_sopro", "vol_db": -10, "tom": 0.95}
+   ],
+   "impacto": [
+    {"usa": "volta", "atraso": -0.07},
+    {"usa": "faiscas", "quantidade": 12, "direcao": [0.2, 0.2, 1], "abertura_graus": 60, "velocidade": [4, 8]},
+    {"usa": "luz_golpe"},
+    {"tipo": "som", "som": "daiken_q2", "atraso": -0.05, "vol_db": -4}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d"},
+    {"usa": "riscos_2d", "tamanho_m": 2.2},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -4, "tom": 1.1},
+    {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+   ],
+   "saida": [
+    {"tipo": "anel", "tamanho_raios": 0.7, "escala": [0.8, 1.15], "vida": 0.3, "espessura": 0.06, "erosao": 0.5, "altura_m": 0.1, "cor": "@principal:0.6", "nucleo": "@nucleo", "importancia": "enfeite"}
+   ]
+  },
+  "q3": {
+   "nome": "Três Badaladas 3: salto e palma no chão",
+   "saida_apos": 0.16,
+   "preparo": [
+    {"usa": "carga_no_osso", "osso": "Palma.R", "tamanho_m": 0.8},
+    {"tipo": "som", "som": "daiken_q3_salto", "vol_db": -8}
+   ],
+   "impacto": [
+    {"usa": "carimbo", "frente_m": 1.2},
+    {"usa": "golpe_no_chao", "frente_m": 1.2},
+    {"tipo": "anel", "atraso": 0.07, "frente_m": 1.0, "tamanho_raios": 1.0, "escala": [0.2, 0.75], "vida": 0.36, "espessura": 0.1, "altura_m": 0.06, "cor": "ffc04a", "nucleo": "fff6d8"},
+    {"tipo": "sprite", "textura": "unreal_licenciado/brom_rachadura", "plano": "chao", "frente_m": 1.0, "tamanho_raios": 0.6, "giro_sorteado": true, "vida": 0.9, "entra": 0.02, "sai": 0.4, "cor": "@principal:0.7", "nucleo": "@nucleo"},
+    {"usa": "luz_golpe", "energia": 3.0},
+    {"tipo": "som", "som": "daiken_q3", "atraso": -0.01, "vol_db": -1},
+    {"tipo": "tremor", "forca": 6, "pausa_s": 0.05}
+   ],
+   "acerto": [
+    {"usa": "riscos_2d", "tamanho_m": 2.8},
+    {"usa": "lascas_pedra", "quantidade": 4, "importancia": "enfeite"},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -4, "tom": 0.8}
+   ],
+   "saida": [
+    {"usa": "brasas", "frente_m": 1.0, "espalha_m": 1.6}
+   ]
+  },
+  "e": {
+   "nome": "Toque que Para o Ar: suga o ar no giro e solta tudo parado",
+   "saida_apos": 0.15,
+   "preparo": [
+    {"usa": "ar_sugado"},
+    {"tipo": "som", "som": "daiken_giro", "vol_db": -6}
+   ],
+   "impacto": [
+    {"usa": "onda_chao"},
+    {"tipo": "anel", "altura_m": 1.0, "tamanho_raios": 0.95, "escala": [0.45, 1.0], "vida": 0.34, "espessura": 0.07, "erosao": 0.3, "cor": "@nucleo:0.9", "nucleo": "@nucleo"},
+    {"usa": "poeira", "quantidade": 12, "velocidade": [3, 5]},
+    {"usa": "luz_golpe", "energia": 2.6},
+    {"tipo": "som", "som": "daiken_ar_para", "vol_db": -3},
+    {"tipo": "tremor", "forca": 4, "pausa_s": 0.04}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d"},
+    {"tipo": "anel", "altura_m": 1.0, "tamanho_m": 1.9, "escala": [1.15, 0.6], "vida": 0.5, "espessura": 0.1, "gira_graus_s": 220, "cor": "@principal", "nucleo": "@nucleo"},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -4, "tom": 0.94}
+   ],
+   "saida": [
+    {"usa": "brasas", "espalha_m": 1.8, "quantidade": 8}
+   ]
+  },
+  "r": {
+   "nome": "Grande Badalada, 1º aperto: bate palmas e a aura abre (sem dano)",
+   "impacto_s": 0.31,
+   "saida_apos": 0.2,
+   "preparo": [
+    {"usa": "ar_sugado", "espalha_m": 3.0},
+    {"usa": "carga_no_osso", "osso": "Palma.R", "tamanho_m": 0.9},
+    {"tipo": "som", "som": "daiken_aura_carga", "vol_db": -6}
+   ],
+   "impacto": [
+    {"usa": "carimbo", "tamanho_m": 6.0, "vida": 0.55},
+    {"usa": "estouro_2d", "tamanho_m": 3.4, "vida": 0.34, "altura_m": 1.3, "ordem": -1, "importancia": "essencial"},
+    {"tipo": "anel", "atraso": 0.1, "tamanho_m": 9.0, "escala": [0.3, 1.0], "vida": 0.5, "espessura": 0.05, "erosao": 0.4, "altura_m": 0.06, "cor": "ffc04a:0.9", "nucleo": "fff6d8"},
+    {"usa": "poeira", "quantidade": 12, "velocidade": [3, 5]},
+    {"usa": "luz_golpe", "energia": 3.2, "vida": 0.35, "alcance_m": 7},
+    {"tipo": "som", "som": "daiken_aura", "atraso": -0.02, "vol_db": -1},
+    {"tipo": "tremor", "forca": 5}
+   ],
+   "saida": [
+    {"usa": "brasas", "quantidade": 22, "espalha_m": 1.6, "vida": 1.0, "velocidade": [1.0, 2.6]}
+   ]
+  },
+  "r_fim": {
+   "nome": "Aura acaba sozinha",
+   "impacto": [
+    {"tipo": "anel", "tamanho_m": 3.4, "escala": [1.0, 0.35], "vida": 0.4, "espessura": 0.08, "cor": "@principal:0.8", "nucleo": "@nucleo"},
+    {"usa": "brasas", "quantidade": 8},
+    {"tipo": "som", "som": "daiken_aura_fim", "vol_db": -9}
+   ]
+  },
+  "onda": {
+   "nome": "Grande Badalada, 2º aperto: onda em leque",
+   "saida_apos": 0.3,
+   "preparo": [
+    {"usa": "carga_no_osso", "osso": "Palma.L", "tamanho_m": 1.4},
+    {"usa": "carga_no_osso", "osso": "Palma.R", "tamanho_m": 1.4},
+    {"tipo": "som", "som": "daiken_aura_carga", "vol_db": -7, "tom": 1.4}
+   ],
+   "impacto": [
+    {"usa": "palma_voa", "frente_m": 2.6, "tamanho_m": 5.0, "avanca_m": 5.0, "vida": 0.5},
+    {"usa": "ondas_voam", "atraso": 0.05, "frente_raios": 0.45, "tamanho_m": 6.5, "avanca_m": 3.0, "vida": 0.42},
+    {"usa": "poeira", "quantidade": 16, "frente_m": 1.5, "direcao": [1, 0.1, 0], "abertura_graus": 42, "velocidade": [7, 14]},
+    {"usa": "luz_golpe", "energia": 3.4, "vida": 0.3, "alcance_m": 7},
+    {"tipo": "som", "som": "daiken_onda", "atraso": -0.02, "vol_db": 0},
+    {"tipo": "tremor", "forca": 8, "pausa_s": 0.06}
+   ],
+   "acerto": [
+    {"usa": "estouro_2d", "tamanho_m": 2.8},
+    {"usa": "riscos_2d"},
+    {"tipo": "som", "som": "daiken_acerto", "vol_db": -3, "tom": 0.8}
+   ],
+   "saida": [
+    {"usa": "brasas", "frente_raios": 0.5, "espalha_m": 3.0, "quantidade": 14}
+   ]
+  },
+  "shift": {
+   "nome": "Passo do Sino: mortal por cima e pouso com escudo",
+   "saida_apos": 0.1,
+   "preparo": [
+    {"usa": "poeira", "ancora": "ponto", "quantidade": 9},
+    {"tipo": "som", "som": "daiken_mortal", "vol_db": -6}
+   ],
+   "impacto": [
+    {"usa": "ondas_voam", "tamanho_m": 1.8, "frente_m": 1.0, "importancia": "enfeite"},
+    {"usa": "poeira", "quantidade": 7},
+    {"tipo": "som", "som": "daiken_pouso", "vol_db": -5},
+    {"tipo": "tremor", "forca": 1.5}
+   ],
+   "saida": [
+    {"usa": "brasas", "quantidade": 8, "espalha_m": 0.9}
+   ]
+  }
+ }
+}
