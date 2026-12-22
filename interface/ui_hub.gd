@@ -375,6 +375,7 @@ static func para(g, r: Rect2, fill: Color, line: Color, sl: float = 14.0) -> voi
 
 # escolha da arena: miniatura do cenário, nome e setas (clique dos lados para trocar)
 static func draw_arena_pick(g, mp: Vector2) -> void:
+	# Conceito 2: sem seletor de mapa; arena atual e rotulo fixo.
         UI.text(g, "ARENA", Vector2(700, 392), 13, Color(0.72, 0.78, 0.95), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
             UI.text(g, str(g.arena_nome).to_upper(), Vector2(700, 414), 16, Color(0.95, 0.86, 0.55), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
             
