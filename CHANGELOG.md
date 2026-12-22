@@ -3,6 +3,10 @@
 - O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
 - Tamanho, forma, colisão e dano dos pilares não mudaram.
 
+## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
+- Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
+- Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.
+
 ## Próxima versão: skins visíveis para todos na sala
 - Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
 - Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.

@@ -12,9 +12,14 @@ static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Valeron Alpha: " + s)
 	var d: Dictionary = Skins.dados("war", "alpha")
-	for campo in ["modelo", "asas", "halo", "pecas", "splash"]:
+	for campo in ["modelo", "asas", "halo", "pecas", "splash", "recorte"]:
 		if not FileAccess.file_exists(str(d.get(campo, ""))):
 			falha.call("arquivo do campo %s não existe" % campo)
+	# seleção e versus usam o boneco solto: recorte sem canto pintado, nunca um quadro por cima das cartas
+	for cls in ["atlas", "war"]:
+		var recorte := Image.load_from_file(ProjectSettings.globalize_path(str(Skins.dados(cls, "alpha").get("recorte", ""))))
+		if recorte == null or recorte.get_pixel(0, 0).a > 0.0 or recorte.get_width() > recorte.get_height():
+			falha.call("recorte da skin alpha de %s precisa ter fundo transparente e não ser deitado" % cls)
 	if not Skins.dados("war", "beta").is_empty() or not Skins.dados("mage", "alpha").is_empty():
 		falha.call("inventou skin que não existe")
 	_colecao(falha)
