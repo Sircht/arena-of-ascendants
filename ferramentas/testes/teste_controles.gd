@@ -19,6 +19,10 @@ static func rodar(sim) -> Array:
 	testes += 1
 	if CTRL.atual(st, "q", "teclas") != ["k", KEY_Q]:
 		falha.call("padrão do Q não é a tecla Q")
+	testes += 1
+	for par in [["dash", JOY_BUTTON_RIGHT_STICK], ["forma", JOY_BUTTON_Y], ["ping", JOY_BUTTON_LEFT_STICK], ["ping_ajuda", JOY_BUTTON_DPAD_UP], ["ping_perigo", JOY_BUTTON_DPAD_LEFT], ["ping_caminho", JOY_BUTTON_DPAD_RIGHT], ["ping_sumiu", JOY_BUTTON_DPAD_DOWN]]:
+		if CTRL.atual(st, par[0], "controle") != ["b", par[1]]:
+			falha.call("layout ideal do controle: %s fora do botão esperado" % par[0])
 	# dash padrão no ESPAÇO, SHIFT continua como alternativa e o HUD lê ESPAÇO
 	testes += 1
 	var teclas_dash: Array = []
