@@ -48,7 +48,7 @@ static func rodar(sim) -> Array:
 	if tiro.size() >= corpo.size():
 		falha.call("tiro devia ignorar a cobertura baixa (%d tiro, %d corpo)" % [tiro.size(), corpo.size()])
 	# muro baixo do centro (0, -8.5): corpo para, tiro passa, visão passa
-	var baixo := Vector2(0, -11.5)
+	var baixo := Vector2(0, -11.5) * 24.0
 	var para_corpo := false
 	var para_tiro := false
 	for r in corpo:
@@ -61,10 +61,10 @@ static func rodar(sim) -> Array:
 		falha.call("muro baixo não para o corpo")
 	if para_tiro:
 		falha.call("tiro devia passar por cima do muro baixo")
-	if not m.linha_visao_livre(Vector2(0, -12.5), Vector2(0, -10.5)):
+	if not m.linha_visao_livre(Vector2(3, -12.5), Vector2(3, -10.5)):
 		falha.call("visão devia passar por cima do muro baixo")
 	# muro médio/alto do anel (8.5, 0): tiro e visão param
-	var medio := Vector2(11.5, 0)
+	var medio := Vector2(11.5, -3) * 24.0
 	var tiro_medio := false
 	for r in tiro:
 		if (r as Rect2).has_point(medio):
