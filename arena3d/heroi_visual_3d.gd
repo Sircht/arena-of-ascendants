@@ -67,12 +67,12 @@ var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 var _pose_mao := ""
 var _tecido_t := 0.0
 var peso := PesoCorpo.new()     # inclinação com mola e aviso de pé no chão (bloco locomocao do herói)
-var pernas_vivas := PernasVivas.new()   # pernas correm durante o golpe (bloco pernas_vivas do herói)
 var _vel_ant := Vector2.ZERO
 var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
+var pernas_vivas := PernasVivas.new()   # pernas correm durante o golpe (bloco pernas_vivas do herói)
 var _pernas := {}                # data/daiken_pernas.json (locomocao nas oito direcoes, so quem tem pernas_arquivo)
 var _peso_ninja := 0.0           # peso continuo da pose ninja aplicado agora (0 guarda, 1 bracos para tras)
 var _peso_alvo := 0.0
@@ -191,9 +191,9 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		add_child(_atlas_escudos)
 	_modelo_y_base = modelo.position.y
 	peso.montar(cfg.get("locomocao", {}), esqueleto)
-	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
+	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	return true
 
 
@@ -913,6 +913,10 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("volta", "colosso_volta", true, 1.0, MISTURA)
 	elif estado == "volta" and ap.is_playing() and not correndo:
 		pass   # parado: o Colosso termina de murchar antes do idle
+	elif not correndo and estado == "virar" and ap.is_playing():
+		pass
+	elif not correndo and _tem_clipe_extra("virar") and pernas_vivas.virou_parado() and estado == "idle":
+		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
@@ -930,10 +934,6 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("parar", _nome_clipe("parar"), true, 1.0, MISTURA)   # freada: o peso passa do ponto e volta
 	elif estado in ["dash_fim", "parar"] and ap.is_playing():
 		pass
-	elif estado == "virar" and ap.is_playing():
-		pass
-	elif _tem_clipe_extra("virar") and pernas_vivas.virou_parado():
-		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
 	else:
 		_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
 	if clipe != "" and not _clipe_e_colosso(clipe):
