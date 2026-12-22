@@ -1,3 +1,10 @@
+## Próxima versão: loading novo e skills sem travada na primeira vez
+- Uma tela de loading só, para todos os modos: foto real do mapa, modo e objetivo, cartão de cada jogador (retrato, arte, nome, título, símbolo do time) e barra com o progresso de verdade.
+- O mapa, os heróis e as skills da partida são desenhados uma vez atrás do loading, para os shaders ficarem prontos antes da luta. Limite de tempo em `data/versus_layout.json` (`regras.preaquecimento_maximo_s`).
+- A tela aparece logo depois do JOGAR, sem a espera com o hub parado.
+- Corrigido: os adversários sorteados no menu eram sorteados de novo ao entrar na arena, e os nomes dos bots mudavam.
+- Saíram o loading antigo da cidade templo e as peças que só ele usava.
+
 ## Próxima versão: skins visíveis para todos na sala
 - Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
 - Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.
