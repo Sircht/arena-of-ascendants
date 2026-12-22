@@ -177,10 +177,11 @@ func _rodar() -> void:
 		"ao voltar a rede, a fila tinha que sincronizar o progresso")
 
 	# "Lembrar de mim": abrir o jogo de novo sem senha volta para a conta online
-	cliente.lembrar_sessao("Saint")
+	contas.remember("Saint")
+	_checar(not await cliente.ao_entrar_conta("Saint") and cliente.tem_sessao_lembrada("Saint"), "entrar com senha tinha que guardar a sessão")
 	SUPA.sessao = {}
 	SUPA.perfil = {}
-	_checar(await cliente.retomar_sessao("Saint") and cliente.logado_online() and str(SUPA.perfil.get("nome", "")) == "Saint",
+	_checar(await cliente.ao_entrar_conta("Saint") and cliente.logado_online() and str(SUPA.perfil.get("nome", "")) == "Saint",
 		"lembrar de mim tinha que reabrir a conta online")
 	SUPA.sessao = {}
 	_checar(await cliente.retomar_sessao("Saint"), "o código trocado na renovação tinha que ser guardado")
@@ -200,6 +201,10 @@ func _rodar() -> void:
 	r = await cliente.entrar("saint@teste.com", "senha123")
 	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 1500 and int(banco["saint"]["progresso"].get("xp", 0)) == 1500,
 		"login com a nuvem atrasada apagou o progresso do PC")
+	# XP empatado: a skin equipada no hub depois da última partida não pode voltar atrás
+	contas.save_profile("Saint", {"xp": 1500, "gold": 70, "equip": {"skin": "skin_atlas_alpha"}})
+	r = await cliente.entrar("saint@teste.com", "senha123")
+	_checar(str(banco["saint"]["progresso"].get("equip", {}).get("skin", "")) == "skin_atlas_alpha", "empate de XP desfez o que mudou no hub")
 	# e com a nuvem adiantada (jogou em outro PC) vale a nuvem
 	banco["saint"]["progresso"] = {"xp": 2000, "gold": 5}
 	r = await cliente.entrar("saint@teste.com", "senha123")
@@ -209,6 +214,9 @@ func _rodar() -> void:
 	r = await cliente.entrar("saint@teste.com", "senha123")
 	_checar(int(banco["saint"]["progresso"].get("xp", 0)) == 2000, "progresso de outra conta subiu nesta")
 	cliente._apagar_pendente()
+	contas.forget()
+	await cliente.ao_entrar_conta("Saint")
+	_checar(not cliente.tem_sessao_lembrada("Saint"), "sem Lembrar de mim a sessão não pode ficar guardada")
 	cliente.lembrar_sessao("Saint")
 	await cliente.sair()
 	_checar(not cliente.tem_sessao_lembrada("Saint") and not cliente.logado_online(), "sair tinha que esquecer a conta online")

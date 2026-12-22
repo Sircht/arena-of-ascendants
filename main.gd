@@ -3068,6 +3068,15 @@ func entrar_conta(n: String) -> void:
 		unlock_t = 3.5
 	go_hub()
 	sync_text_inputs()
+	_reabrir_conta_online(acc_name)
+
+# "Lembrar de mim" também volta para a conta online (correio, progresso), sem travar a entrada
+func _reabrir_conta_online(n: String) -> void:
+	if supabase == null or not await supabase.ao_entrar_conta(n):
+		return
+	if acc_name == n and state == "hub":
+		prof = accounts.get_profile(acc_name)
+		UIH.recarregar_conta(self)
 
 func logout() -> void:
 	SESSAO.encerrar()

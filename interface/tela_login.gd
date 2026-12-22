@@ -318,8 +318,6 @@ func enviar() -> void:
 			if campo("senha") == "" and _lembrada():
 				var n: String = contas.remembered_user()
 				if contas.login_remembered(n) == "":
-					if _tem_online_lembrado(n):
-						await _retomar_online(n)
 					_depois_do_login(n, contas.email_of(n) == "")
 					return
 			var r: Dictionary = contas.login_ident(campo("email"), campo("senha"))
@@ -391,20 +389,6 @@ func _enviar_online(online) -> void:
 	_depois_do_login(n, bool(r.get("sem_email", false)))
 
 
-# "Lembrar de mim" também reabre a conta online (correio, progresso). Sem internet, entra só neste PC.
-func _tem_online_lembrado(n: String) -> bool:
-	var online = _online()
-	return online != null and online.tem_sessao_lembrada(n)
-
-
-func _retomar_online(n: String) -> void:
-	aguardando = true
-	_msg(tx("conectando"), "info")
-	queue_redraw()
-	await _online().retomar_sessao(n)
-	aguardando = false
-
-
 func _falhou(texto: String) -> void:
 	_msg(texto, "erro")
 	_som("block")
@@ -416,16 +400,11 @@ func _falhou(texto: String) -> void:
 
 # Lembrar de mim: guarda um código de 30 dias (nunca a senha). Entrar automaticamente só junto com ele.
 func _depois_do_login(n: String, sem_email: bool) -> void:
-	var online = _online()
 	if lembrar:
 		contas.remember(n)
 		contas.set_auto_login(automatico)
-		if online != null:
-			online.lembrar_sessao(n)
 	else:
 		contas.forget()
-		if online != null:
-			online.esquecer_sessao()
 	if sem_email:
 		pendente = n
 		mudar_modo("vincular")
@@ -459,11 +438,8 @@ func cancelar_auto() -> bool:
 func _entrar_automatico() -> void:
 	auto_t = 0.0
 	if contas.login_remembered(auto_nome) == "":
-		var n := auto_nome
-		if _tem_online_lembrado(n):
-			await _retomar_online(n)
 		msg = ""
-		_entrar(n)
+		_entrar(auto_nome)
 	else:
 		_msg("", "info")
 

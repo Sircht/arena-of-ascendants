@@ -367,12 +367,27 @@ static func _cifra() -> String:
 	return "arena-of-ascendants-" + OS.get_unique_id()
 
 
+## Chamado quando a conta entra no hub (main.gd, entrar_conta). Guarda a sessão se "Lembrar de mim"
+## está marcado; se entrou sem senha, reabre a conta online. true = reabriu agora (recarregar o perfil).
+func ao_entrar_conta(nome: String) -> bool:
+	var lembrada: bool = contas_locais != null and str(contas_locais.remembered_user()).to_lower() == nome.to_lower()
+	if not lembrada:
+		esquecer_sessao()
+		return false
+	if logado_online() and str(perfil.get("nome", "")).to_lower() == nome.to_lower():
+		lembrar_sessao(nome)
+		return false
+	return await retomar_sessao(nome)
+
+
 ## Entrada sem senha ("Lembrar de mim" ou automática): reabre a conta online. false = segue só neste PC.
 func retomar_sessao(nome: String) -> bool:
 	if not configurado() or not tem_sessao_lembrada(nome):
 		return false
 	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": _sessao_lembrada()["refresh_token"]})
 	var http := int(r["codigo"])
+	if not tem_sessao_lembrada(nome) or logado_online():
+		return false            # saiu ou trocou de conta enquanto esperava
 	if http in [400, 401, 403]:
 		esquecer_sessao()   # vencida ou cancelada: só a senha abre de novo
 	if http != 200 or not r["dados"] is Dictionary:
@@ -380,6 +395,8 @@ func retomar_sessao(nome: String) -> bool:
 	_guardar_sessao(r["dados"])
 	lembrar_sessao(nome)    # o Supabase troca o código a cada uso
 	var p := await carregar_perfil()
+	if not logado_online():
+		return false            # saiu da conta enquanto esperava
 	if not p["ok"] or str(p["nome"]).to_lower() != nome.to_lower():
 		sessao = {}
 		perfil = {}
@@ -592,7 +609,8 @@ func _fila_e_minha(pendente: Dictionary) -> bool:
 	return str(pendente.get("nome", "")).to_lower() == str(perfil.get("nome", "")).to_lower()
 
 
-# Ao entrar: vale o progresso com mais XP, o deste PC ou o da conta. Empate com algo na fila: o deste PC.
+# Ao entrar: vale o progresso com mais XP, o deste PC ou o da conta. Empate: o deste PC, que pode ter
+# compra ou skin equipada no hub que ainda não subiu (menos em PC novo, sem XP: aí vale a conta).
 # Assim entrar online nunca apaga o que foi jogado aqui sem a conta.
 func _acertar_progresso() -> void:
 	var nome := str(perfil.get("nome", ""))
@@ -604,7 +622,7 @@ func _acertar_progresso() -> void:
 	var xp_local := int(local.get("xp", 0))
 	var pendente := _ler_pendente()
 	var na_fila := not pendente.is_empty() and _fila_e_minha(pendente)
-	if xp_local > xp_nuvem or (xp_local == xp_nuvem and na_fila):
+	if xp_local > xp_nuvem or (xp_local == xp_nuvem and (na_fila or xp_local > 0)):
 		_guardar_pendente(nome, local, contas_locais.get_title(nome))
 		return
 	if na_fila:
