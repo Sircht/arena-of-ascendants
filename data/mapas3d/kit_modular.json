@@ -129,7 +129,7 @@
      1.0
     ]
    ],
-   "altura": 2.6,
+   "altura": 3.2,
    "partes": [],
    "uso": "Parede alta (bloqueia corpo, projétil e visão). Regra: só no sentido N-S (rot 90/270) ou com no máximo 2 m no sentido L-O, para não esconder o herói da câmera ao sul.",
    "modelo": "res://assets/arena3d/kit/muro_alto_2.glb",
@@ -1497,8 +1497,8 @@
     [
      0,
      0,
-     3.4,
-     3.4
+     4.5,
+     4.5
     ]
    ],
    "altura": 7.2,
@@ -1506,9 +1506,9 @@
     {
      "forma": "caixa",
      "tam": [
-      3.4,
+      4.5,
       0.5,
-      3.4
+      4.5
      ],
      "pos": [
       0,
