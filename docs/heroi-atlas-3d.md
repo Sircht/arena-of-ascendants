@@ -45,7 +45,7 @@ Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/at
 ## Limites conhecidos
 - A textura é pintada por código, não à mão.
 - A skin dos efeitos segue a mesma regra que já valia para o corpo e os pilares: lê o perfil do PC que roda a partida. Em rede, um convidado de Atlas aparece com a skin do anfitrião. Não mudei isso.
-- Na partida com 60, os bots foram postos em volta do Atlas e mantidos vivos, para testar a tela cheia. É mais apertado que uma partida comum.
+- Na partida com 60, os bots foram postos em volta do Atlas e mantidos vivos e o Atlas não era interrompido, para testar a tela cheia com todas as skills. É mais apertado que uma partida comum.
 - Um convidado de verdade em rede não foi testado, só o teste automático da base.
 
 ## Provas
@@ -71,11 +71,10 @@ Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/at
 - Gravar de novo: `ferramentas/prova_atlas.gd` e `ferramentas/prova_efeitos.gd`
 
 ## Arquivos compartilhados que mudaram
-- `arena3d/heroi_visual_3d.gd`: bloco opcional `locomocao` e clipes opcionais `parar` e `dash_fim`. Herói sem isso fica igual.
-- `arena3d/peso_corpo.gd`: novo, usado só por quem tem `locomocao`.
+- `arena3d/peso_corpo.gd` e o bloco `locomocao` de `arena3d/heroi_visual_3d.gd` nasceram aqui e já chegaram à main junto do #210. Herói sem o bloco fica igual.
 - `arena3d/jogo_base.gd`: passo no quadro do pé, conserto do pilar, cor do R pela skin.
 - `ferramentas/testar.gd`: chama `teste_atlas_modelo` e `teste_atlas_efeitos`.
 - Geradores antigos do Atlas só rodam com `--antigo`, para não escrever por cima do modelo novo.
 
 ## Integração
-Depende da branch `feat/base-vfx-sfx-skills` (base comum de efeitos), que já está dentro desta. Ela entra primeiro.
+Não depende de outro PR: a base de efeitos já está na main e já foi juntada aqui.
