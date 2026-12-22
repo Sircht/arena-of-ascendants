@@ -1,5 +1,5 @@
 extends SceneTree
-## Prova visual de fluxo real: menu -> selecao Ascensao solo (9 herois) -> loading separado -> versus (cards reais) -> partida com lutadores visiveis. Sem estado forcado nem lutador de mentira.
+## Prova visual de fluxo real: menu -> selecao Ascensao solo (9 herois) -> tela de carregamento (cards reais) -> partida com lutadores visiveis. Sem estado forcado nem lutador de mentira.
 var _quadro := 0
 func _capturar(nome: String) -> void:
 	await process_frame
@@ -14,6 +14,12 @@ func _sim_atual(cena):
 	if atual != null and atual.get("sim") != null:
 		return atual.sim
 	return cena
+# Barra da tela de carregamento, de 0 a 1. -1 = a partida já começou.
+func _andamento() -> float:
+	var jogo = current_scene
+	if jogo == null or jogo.get("carga") == null or jogo.get("carregando") != true:
+		return -1.0
+	return jogo.carga.fracao()
 func _init() -> void:
 	DisplayServer.window_set_size(Vector2i(960, 540))
 	var cena = load("res://main.tscn").instantiate()
@@ -48,8 +54,21 @@ func _init() -> void:
 	cena.my_cls = "daiken"
 	cena.begin()
 	cena.hide() # cena antiga fora: selecao nunca sobre o HUD da partida
+	# a tela de carregamento é uma só: foto no começo e outra depois que a barra andou.
+	# Conta quadros, não segundos: numa máquina lenta o carregamento cabe em poucos quadros.
 	var viu_loading := false
-	var viu_versus := false
+	var limite := Time.get_ticks_msec() + 120000
+	while _andamento() < 0.0 and Time.get_ticks_msec() < limite:
+		await process_frame
+	if _andamento() >= 0.0:
+		viu_loading = true
+		var inicio := _andamento()
+		await _capturar("prova-loading-ffa.png")
+		await _capturar("prova-loading.png")
+		while _andamento() >= 0.0 and _andamento() < minf(1.0, inicio + 0.2):
+			await process_frame
+		if _andamento() >= 0.0:   # nunca passa foto da partida como se fosse o carregamento
+			await _capturar("prova-versus.png")
 	var lutadores := 0
 	for i in range(240):
 		await create_timer(1.0).timeout
@@ -59,13 +78,6 @@ func _init() -> void:
 			load("res://interface/idioma.gd").definir("pt")
 		if sim == null: continue
 		print("[prova] t=", i, " state=", sim.state, " P=", sim.P.size(), " foe=", sim.foe_cls)
-		if sim.state == "vs" and not viu_loading and i >= 2:
-			viu_loading = true
-			await _capturar("prova-loading-ffa.png")
-			await _capturar("prova-loading.png")
-		if sim.state == "vs" and viu_loading and not viu_versus and i >= 3:
-			viu_versus = true
-			await _capturar("prova-versus.png")
 		if sim.state == "play" and sim.P.size() >= 2:
 			lutadores = sim.P.size()
 			await create_timer(6.0).timeout
