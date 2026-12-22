@@ -658,14 +658,14 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if d < float(q.get("alcance", 160.0)) + float(q.get("raio", 120.0)) * 0.5 and r < 0.35 and pronto.call("q"):
 			m.pq = true
 			_mirar(m, f, float(q.get("atraso", 0.3)), peso_previsao, erro_mira)
-		if d > 70.0 and d < float(e.get("alcance", 240.0)) and r < 0.3 and pronto.call("e"):
+		if d > 70.0 and d < float(e.get("alcance", 240.0)) and r < 0.12 and pronto.call("e"):
 			m.pe = true
 			_mirar(m, f, float(e.get("palma_atraso", 0.32)), peso_previsao, erro_mira)
 		if ult and d < float(rr.get("alcance", 150.0)) + float(rr.get("raio", 140.0)) * 0.5:
 			m.pr = true
 			_mirar(m, f, float(rr.get("canalizacao", 0.7)), peso_previsao, erro_mira)
 		# m.atlas_corrida_t >= 0 = já está correndo; apertar de novo encerraria a corrida
-		if d > 60.0 and d < 420.0 and linha and m.atlas_corrida_t < 0.0 and pronto.call("s") and r < 0.35:
+		if d < 200.0 and linha and m.atlas_corrida_t < 0.0 and pronto.call("s") and r < 0.5:
 			_dash_para(m, u)
 	elif c == "daiken":
 		# Daiken: entra com o Passo do Sino, emenda as três badaladas e solta a onda da ult para fechar
