@@ -1,3 +1,10 @@
+## Próxima versão: correio funcionando
+- O banco agora deixa cada jogador ler as próprias cartas e marcar como lidas, e nada além disso.
+- "Lembrar de mim" e "Entrar automaticamente" voltam para a conta online. Antes entravam só neste computador, e o correio aparecia indisponível.
+- A conta continua online depois de uma partida 3D e depois de uma hora de jogo.
+- O prêmio da carta sobe para a conta na hora, e aparece também em outro computador.
+- Corrigido: entrar online podia trocar o progresso deste computador por um mais antigo da nuvem, ou subir o progresso de outra conta.
+
 ## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
 - Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
 - Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.

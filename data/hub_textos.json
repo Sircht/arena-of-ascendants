@@ -177,7 +177,7 @@
   "tudo_lido": "Tudo lido",
   "carregando": "Buscando suas cartas...",
   "sem_conta": "Correio indisponível",
-  "sem_conta_info": "As cartas chegam pela conta online. Entre com a sua conta e com internet para ver o correio.",
+  "sem_conta_info": "Você entrou só neste computador, sem a conta online. Saia da conta e entre de novo com o e-mail e a senha, com internet.",
   "erro": "Não deu para buscar as cartas",
   "erro_info": "Confira a internet e tente de novo.",
   "tentar": "Tentar de novo",

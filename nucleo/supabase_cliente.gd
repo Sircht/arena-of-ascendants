@@ -27,20 +27,25 @@ signal estado_mudou(modo: String)
 
 const ARQ_CONFIG := "res://data/supabase.json"
 const ARQ_FILA := "user://supabase_pendente.cfg"
+const ARQ_SESSAO := "user://sessao_online.cfg"   # só com "Lembrar de mim": renova o login sem a senha
 
 var config := {}
 var contas_locais = null          # nucleo/accounts.gd (fallback offline e espelho local)
 var transporte: Callable          # teste injeta um transporte falso aqui
 var modo := "offline"             # online | offline
-var sessao := {}                  # {access_token, refresh_token, user_id, email} só na memória
-var perfil := {}                  # linha da tabela perfis da conta logada
+# Estáticos: a partida 3D troca de cena e recria este cliente; a conta online continua aberta.
+static var sessao := {}           # {access_token, refresh_token, user_id, email}
+static var perfil := {}           # linha da tabela perfis da conta logada
 var fila_path := ARQ_FILA
+var sessao_path := ARQ_SESSAO
 
 
 func _init(contas = null, config_extra: Dictionary = {}) -> void:
 	contas_locais = contas
 	config = _ler_config()
 	config.merge(config_extra, true)
+	if logado_online():
+		modo = "online"
 
 
 static func _ler_config() -> Dictionary:
@@ -136,7 +141,15 @@ static func _resultado(ok: bool, erro: String, modo_: String, nome: String = "",
 
 # ---------------------------------------------------------------- transporte HTTP
 # Devolve {"codigo": HTTP (0 = sem rede), "dados": Variant}. O teste troca o transporte.
+# O login do Supabase vence em uma hora: pedido da conta recusado com 401 renova e tenta uma vez.
 func _requisicao(metodo: String, caminho: String, corpo: Dictionary = {}, autenticado := false, preferencia := "return=representation") -> Dictionary:
+	var r := await _enviar(metodo, caminho, corpo, autenticado, preferencia)
+	if autenticado and int(r["codigo"]) == 401 and await _renovar_sessao():
+		r = await _enviar(metodo, caminho, corpo, autenticado, preferencia)
+	return r
+
+
+func _enviar(metodo: String, caminho: String, corpo: Dictionary, autenticado: bool, preferencia: String) -> Dictionary:
 	if transporte.is_valid():
 		return await transporte.call(metodo, caminho, corpo, autenticado)
 	var http := HTTPRequest.new()
@@ -304,7 +317,7 @@ func entrar(email: String, senha: String) -> Dictionary:
 		return p
 	var nome := str(perfil.get("nome", ""))
 	_espelhar_local(email.to_lower(), nome, senha)
-	_espelhar_progresso_local()
+	_acertar_progresso()
 	_mudar_modo("online")
 	await sincronizar_pendente()
 	if perfil.get("progresso", {}) is Dictionary and not perfil.get("progresso", {}).is_empty():
@@ -313,11 +326,68 @@ func entrar(email: String, senha: String) -> Dictionary:
 
 
 func sair() -> void:
+	esquecer_sessao()
 	if logado_online():
-		await _requisicao("POST", "/auth/v1/logout", {}, true)
+		# sem esperar a resposta: quem entrar logo depois não pode perder a sessão nova.
+		# scope=local: sair aqui não derruba a conta em outro computador.
+		_enviar("POST", "/auth/v1/logout?scope=local", {}, true, "return=minimal")
 	sessao = {}
 	perfil = {}
 	_mudar_modo("offline")
+
+
+# ---------------------------------------------------------------- lembrar de mim (conta online)
+# A senha nunca é guardada: fica só o código de renovação do Supabase, cifrado para este computador.
+func lembrar_sessao(nome: String) -> void:
+	if not logado_online() or str(sessao.get("refresh_token", "")) == "":
+		return
+	var cf := ConfigFile.new()
+	cf.set_value("sessao", "nome", nome)
+	cf.set_value("sessao", "refresh_token", str(sessao["refresh_token"]))
+	cf.save_encrypted_pass(sessao_path, _cifra())
+
+
+func esquecer_sessao() -> void:
+	if FileAccess.file_exists(sessao_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(sessao_path))
+
+
+func tem_sessao_lembrada(nome: String) -> bool:
+	return str(_sessao_lembrada().get("nome", "")).to_lower() == nome.to_lower() and nome != ""
+
+
+func _sessao_lembrada() -> Dictionary:
+	var cf := ConfigFile.new()
+	if not FileAccess.file_exists(sessao_path) or cf.load_encrypted_pass(sessao_path, _cifra()) != OK:
+		return {}
+	return {"nome": str(cf.get_value("sessao", "nome", "")), "refresh_token": str(cf.get_value("sessao", "refresh_token", ""))}
+
+
+static func _cifra() -> String:
+	return "arena-of-ascendants-" + OS.get_unique_id()
+
+
+## Entrada sem senha ("Lembrar de mim" ou automática): reabre a conta online. false = segue só neste PC.
+func retomar_sessao(nome: String) -> bool:
+	if not configurado() or not tem_sessao_lembrada(nome):
+		return false
+	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": _sessao_lembrada()["refresh_token"]})
+	var http := int(r["codigo"])
+	if http in [400, 401, 403]:
+		esquecer_sessao()   # vencida ou cancelada: só a senha abre de novo
+	if http != 200 or not r["dados"] is Dictionary:
+		return false
+	_guardar_sessao(r["dados"])
+	lembrar_sessao(nome)    # o Supabase troca o código a cada uso
+	var p := await carregar_perfil()
+	if not p["ok"] or str(p["nome"]).to_lower() != nome.to_lower():
+		sessao = {}
+		perfil = {}
+		return false
+	_acertar_progresso()
+	_mudar_modo("online")
+	await sincronizar_pendente()
+	return true
 
 
 # Esqueci a senha online: o Supabase manda o e-mail de redefinição.
@@ -386,6 +456,8 @@ func _garantir_perfil(nome: String) -> Dictionary:
 # Sem rede, fica na fila e sincronizar_pendente() manda quando voltar.
 func salvar_progresso(progresso: Dictionary, titulo: String = "") -> Dictionary:
 	var nome := str(perfil.get("nome", ""))
+	if nome == "" and contas_locais != null:
+		nome = str(contas_locais.last_user)   # jogando sem a conta online: a fila guarda de quem é
 	if contas_locais != null and nome != "" and contas_locais.exists(nome):
 		contas_locais.save_profile(nome, progresso)
 		if titulo != "":
@@ -406,6 +478,8 @@ func sincronizar_pendente() -> Dictionary:
 		var p := await carregar_perfil()
 		if not p["ok"]:
 			return _resultado(true, "", "offline", str(pendente.get("nome", "")), perfil, "progresso_pendente")
+	if not _fila_e_minha(pendente):
+		return _resultado(true, "", modo, str(perfil.get("nome", "")), perfil)   # nunca sobe o progresso de outra conta
 	var versao := int(perfil.get("versao", 1))
 	var corpo := {"progresso": pendente.get("progresso", {}), "versao": versao + 1}
 	if str(pendente.get("titulo", "")) != "":
@@ -514,6 +588,30 @@ func _espelhar_local(email: String, nome: String, senha: String) -> void:
 		contas_locais.link_email(nome, email)
 
 
+func _fila_e_minha(pendente: Dictionary) -> bool:
+	return str(pendente.get("nome", "")).to_lower() == str(perfil.get("nome", "")).to_lower()
+
+
+# Ao entrar: vale o progresso com mais XP, o deste PC ou o da conta. Empate com algo na fila: o deste PC.
+# Assim entrar online nunca apaga o que foi jogado aqui sem a conta.
+func _acertar_progresso() -> void:
+	var nome := str(perfil.get("nome", ""))
+	if contas_locais == null or nome == "" or not contas_locais.exists(nome):
+		return
+	var nuvem: Variant = perfil.get("progresso", {})
+	var xp_nuvem := int(nuvem.get("xp", 0)) if nuvem is Dictionary else 0
+	var local: Dictionary = contas_locais.get_profile(nome)
+	var xp_local := int(local.get("xp", 0))
+	var pendente := _ler_pendente()
+	var na_fila := not pendente.is_empty() and _fila_e_minha(pendente)
+	if xp_local > xp_nuvem or (xp_local == xp_nuvem and na_fila):
+		_guardar_pendente(nome, local, contas_locais.get_title(nome))
+		return
+	if na_fila:
+		_apagar_pendente()
+	_espelhar_progresso_local()
+
+
 func _espelhar_progresso_local() -> void:
 	if contas_locais == null or perfil.is_empty():
 		return
@@ -565,26 +663,25 @@ func correio_marcar_lido(id_msg: String) -> Dictionary:
 
 
 # ---------------------------------------------------------------- códigos promocionais (nucleo/codigos.gd)
-# O login vence em uma hora e a sessão pode estar velha quando o jogador resgata: renova uma vez.
 func codigo_resgatar(texto: String, pedido: String) -> Dictionary:
-	return await _rpc_da_conta("resgatar_codigo", {"p_codigo": texto, "p_pedido": pedido})
+	return await _requisicao("POST", "/rest/v1/rpc/resgatar_codigo", {"p_codigo": texto, "p_pedido": pedido}, true)
 
 
 func codigo_entregas() -> Dictionary:
-	return await _rpc_da_conta("minhas_entregas_codigo", {})
-
-
-func _rpc_da_conta(funcao: String, corpo: Dictionary) -> Dictionary:
-	var r := await _requisicao("POST", "/rest/v1/rpc/" + funcao, corpo, true)
-	if int(r["codigo"]) == 401 and await _renovar_sessao():
-		r = await _requisicao("POST", "/rest/v1/rpc/" + funcao, corpo, true)
-	return r
+	return await _requisicao("POST", "/rest/v1/rpc/minhas_entregas_codigo", {}, true)
 
 
 func _renovar_sessao() -> bool:
-	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": str(sessao.get("refresh_token", ""))})
+	var conta := str(sessao.get("user_id", ""))
+	if str(sessao.get("refresh_token", "")) == "":
+		return false
+	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": str(sessao["refresh_token"])})
+	if conta != str(sessao.get("user_id", "")):
+		return false   # trocou de conta enquanto esperava
 	if int(r["codigo"]) != 200 or not r["dados"] is Dictionary or str(r["dados"].get("access_token", "")) == "":
 		return false
 	sessao["access_token"] = str(r["dados"]["access_token"])
 	sessao["refresh_token"] = str(r["dados"].get("refresh_token", ""))
+	if tem_sessao_lembrada(str(perfil.get("nome", ""))):
+		lembrar_sessao(str(perfil["nome"]))
 	return true

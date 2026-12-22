@@ -11,6 +11,7 @@ var banco := {}        # nome em minúsculas -> linha do perfil (imita o índice
 var espelho := {}      # tabela -> id -> linha (progresso, inventario, ranking)
 var usuarios := {}     # email -> {senha, id, nome}
 var sem_rede := false
+var vencido := false      # o login de uma hora venceu
 var problemas: Array = []
 
 
@@ -33,6 +34,16 @@ func _transporte(metodo: String, caminho: String, corpo: Dictionary, _autenticad
 			"nome": str(corpo.get("data", {}).get("nome", ""))}
 		return {"codigo": 200, "dados": {"access_token": "tok-" + id, "refresh_token": "ref",
 			"user": {"id": id, "email": email, "user_metadata": {"nome": usuarios[email]["nome"]}}}}
+	if "grant_type=refresh_token" in caminho:
+		for email in usuarios:
+			var u: Dictionary = usuarios[email]
+			if str(u.get("renova", "ref")) == str(corpo.get("refresh_token", "")) and str(u["nome"]) == "Saint":
+				u["renova"] = str(corpo["refresh_token"]) + "+"   # o código troca a cada uso
+				return {"codigo": 200, "dados": {"access_token": "tok-novo", "refresh_token": u["renova"],
+					"user": {"id": u["id"], "email": email, "user_metadata": {"nome": u["nome"]}}}}
+		return {"codigo": 400, "dados": {"msg": "Invalid Refresh Token"}}
+	if vencido and _autenticado and str(SUPA.sessao.get("access_token", "")) != "tok-novo":
+		return {"codigo": 401, "dados": {"message": "JWT expired"}}
 	if "grant_type=password" in caminho:
 		var email := str(corpo.get("email", ""))
 		var u: Dictionary = usuarios.get(email, {})
@@ -40,7 +51,7 @@ func _transporte(metodo: String, caminho: String, corpo: Dictionary, _autenticad
 			return {"codigo": 400, "dados": {"msg": "Invalid login credentials"}}
 		return {"codigo": 200, "dados": {"access_token": "tok-" + str(u["id"]), "refresh_token": "ref",
 			"user": {"id": u["id"], "email": email, "user_metadata": {"nome": u["nome"]}}}}
-	if caminho.ends_with("/auth/v1/logout") or caminho.ends_with("/auth/v1/recover"):
+	if "/auth/v1/logout" in caminho or caminho.ends_with("/auth/v1/recover"):
 		return {"codigo": 200, "dados": {}}
 	if metodo == "GET" and "/rest/v1/perfis" in caminho:
 		for chave in banco:
@@ -92,6 +103,8 @@ func _rodar() -> void:
 	var cliente = SUPA.new(contas, {"ligado": true, "url": "https://teste.supabase.co",
 		"chave_publica": "sb_publishable_teste", "fallback_offline": true})
 	cliente.fila_path = "user://teste_supabase_fila.cfg"
+	cliente.sessao_path = "user://teste_supabase_sessao.cfg"
+	cliente.esquecer_sessao()
 	cliente.transporte = _transporte
 	root.add_child(cliente)
 
@@ -157,6 +170,43 @@ func _rodar() -> void:
 	r = await cliente.entrar("saint@teste.com", "senha123")
 	_checar(bool(r["ok"]) and int(banco["saint"]["progresso"].get("xp", 0)) == 900,
 		"ao voltar a rede, a fila tinha que sincronizar o progresso")
+
+	# "Lembrar de mim": abrir o jogo de novo sem senha volta para a conta online
+	cliente.lembrar_sessao("Saint")
+	SUPA.sessao = {}
+	SUPA.perfil = {}
+	_checar(await cliente.retomar_sessao("Saint") and cliente.logado_online() and str(SUPA.perfil.get("nome", "")) == "Saint",
+		"lembrar de mim tinha que reabrir a conta online")
+	SUPA.sessao = {}
+	_checar(await cliente.retomar_sessao("Saint"), "o código trocado na renovação tinha que ser guardado")
+	_checar(not await cliente.retomar_sessao("LocalHeroi"), "a sessão lembrada não serve para outra conta")
+	# voltar da partida 3D recria o cliente: a conta continua online
+	var recriado = SUPA.new(contas, {"ligado": true, "url": "https://teste.supabase.co", "chave_publica": "sb_publishable_teste"})
+	_checar(recriado.logado_online() and recriado.modo == "online", "cliente recriado tinha que continuar online")
+	recriado.free()
+	# login vencido no meio do jogo renova sozinho
+	SUPA.sessao["access_token"] = "velho"
+	vencido = true
+	_checar(bool((await cliente.carregar_perfil())["ok"]), "login vencido tinha que renovar sozinho")
+	vencido = false
+	# entrar com a nuvem atrasada não apaga o que foi jogado neste PC, e sobe o que faltava
+	contas.save_profile("Saint", {"xp": 1500, "gold": 70})
+	cliente._apagar_pendente()
+	r = await cliente.entrar("saint@teste.com", "senha123")
+	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 1500 and int(banco["saint"]["progresso"].get("xp", 0)) == 1500,
+		"login com a nuvem atrasada apagou o progresso do PC")
+	# e com a nuvem adiantada (jogou em outro PC) vale a nuvem
+	banco["saint"]["progresso"] = {"xp": 2000, "gold": 5}
+	r = await cliente.entrar("saint@teste.com", "senha123")
+	_checar(int(contas.get_profile("Saint").get("xp", 0)) == 2000, "nuvem adiantada tinha que valer neste PC")
+	# fila de outra conta nunca sobe nesta
+	cliente._guardar_pendente("LocalHeroi", {"xp": 99999}, "")
+	r = await cliente.entrar("saint@teste.com", "senha123")
+	_checar(int(banco["saint"]["progresso"].get("xp", 0)) == 2000, "progresso de outra conta subiu nesta")
+	cliente._apagar_pendente()
+	cliente.lembrar_sessao("Saint")
+	await cliente.sair()
+	_checar(not cliente.tem_sessao_lembrada("Saint") and not cliente.logado_online(), "sair tinha que esquecer a conta online")
 
 	if problemas.is_empty():
 		print("SUPABASE OK")
