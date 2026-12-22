@@ -1,81 +1,81 @@
 {
  "basico_andando": {
   "clipes": [
-   "Pernas_Basico_Andando_Frente",
-   "Pernas_Basico_Andando_FrenteDireita",
-   "Pernas_Basico_Andando_Direita",
-   "Pernas_Basico_Andando_TrasDireita",
-   "Pernas_Basico_Andando_Tras",
-   "Pernas_Basico_Andando_TrasEsquerda",
-   "Pernas_Basico_Andando_Esquerda",
-   "Pernas_Basico_Andando_FrenteEsquerda"
+   "Basico_Andando_Frente",
+   "Basico_Andando_FrenteDireita",
+   "Basico_Andando_Direita",
+   "Basico_Andando_TrasDireita",
+   "Basico_Andando_Tras",
+   "Basico_Andando_TrasEsquerda",
+   "Basico_Andando_Esquerda",
+   "Basico_Andando_FrenteEsquerda"
   ],
   "inicio_segunda_palma_s": 0.375,
-  "velocidade_clipe": 1.125,
+  "velocidade_clipe": 1.0,
   "velocidade_minima_m_s": 0.8
  },
  "direcoes": [
   {
-   "clipe": "Corrida_Ninja_Pernas_Frente",
+   "clipe": "Corrida_Frente",
    "nome": "Frente",
    "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_FrenteDireita",
+   "clipe": "Corrida_FrenteDireita",
    "nome": "FrenteDireita",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.583,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_Direita",
+   "clipe": "Corrida_Direita",
    "nome": "Direita",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_TrasDireita",
+   "clipe": "Corrida_TrasDireita",
    "nome": "TrasDireita",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_Tras",
+   "clipe": "Corrida_Tras",
    "nome": "Tras",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_TrasEsquerda",
+   "clipe": "Corrida_TrasEsquerda",
    "nome": "TrasEsquerda",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_Esquerda",
+   "clipe": "Corrida_Esquerda",
    "nome": "Esquerda",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.0,
+   "velocidade_mundo_m_s": 5.833
   },
   {
-   "clipe": "Pernas_Andar_FrenteEsquerda",
+   "clipe": "Corrida_FrenteEsquerda",
    "nome": "FrenteEsquerda",
-   "peso_assado": 1.0,
-   "velocidade_mundo_m_s": 3.12
+   "peso_assado": 0.583,
+   "velocidade_mundo_m_s": 5.833
   }
  ],
- "explicacao": "Locomocao do Daiken nas oito direcoes. Do pacote RPG gratuito da Explosive vieram so quadril e pernas, compostos nos clipes do daiken.glb. Tronco, bracos, maos, cabeca, balde e golpes sao nossos. Braco para tras e assinatura ninja so correndo para a frente na direcao da mira, rapido e sem atacar. De ladinho e recuando ele fica em guarda na frente do corpo. Numeros aqui sao editaveis sem codigo: limiares da pose ninja em graus e m/s, tempos de transicao em segundos e velocidade de mundo de cada clipe em m/s para a passada sincronizar com a velocidade real sem deslizar. Licenca em assets/daiken/3d/LICENCA-PERNAS-RPG.md. Fluidez revista em 18/12/2026 a pedido do Christopher: transicao de locomocao 0,18 s e de ataque 0,12 s, blend continuo entre corrida ninja, strafe nas oito direcoes, recuo, basico e Q andando, sem deslizar.",
+ "explicacao": "Locomocao do Daiken nas oito direcoes, clipes proprios de ferramentas/daiken/clipes.py. O pe apoiado anda para tras na velocidade do chao, entao velocidade_mundo_m_s tem de ser a do clipe (140 px/s = 5,833 m/s). Bracos para tras e tronco baixo so correndo para a frente na mira; de lado e recuando ele fica em guarda. pose_ninja mistura os dois pelo angulo entre movimento e mira. Tempos em segundos.",
  "frente_devagar": {
-  "clipe": "Passada",
-  "peso_assado": 1.0,
+  "clipe": "Trote_Frente",
+  "peso_assado": 0.0,
   "velocidade_mundo_m_s": 2.5
  },
  "pose_ninja": {
   "angulo_total_graus": 25.0,
   "angulo_zero_graus": 70.0,
-  "clipe_guarda_lado": "Passada",
-  "clipe_guarda_recuo": "Guarda",
-  "clipe_ninja": "Corrida_Ninja_Pernas_Frente",
+  "clipe_guarda_lado": "Corrida_Direita",
+  "clipe_guarda_recuo": "Corrida_Tras",
+  "clipe_ninja": "Corrida_Frente",
   "ossos_tronco_bracos": [
    "Coluna",
    "Peito",
@@ -91,17 +91,18 @@
    "Pulso.R"
   ],
   "peso_maximo_percentual": 100.0,
-  "tempo_transicao_ataque_s": 0.12,
-  "tempo_transicao_s": 0.18,
+  "tempo_transicao_ataque_s": 0.08,
+  "tempo_transicao_s": 0.14,
   "velocidade_minima_m_s": 1.8,
   "velocidade_total_m_s": 3.0
  },
  "q_andando": {
-  "clipes": {
-   "q1": "Pernas_Q1_Badalada_Andando",
-   "q2": "Pernas_Q2_Badalada_Andando",
-   "q3": "Pernas_Q3_Badalada_Andando"
-  },
-  "velocidade_minima_m_s": 0.8
+  "clipes": {},
+  "velocidade_minima_m_s": 0.8,
+  "_nota": "Vazio de proposito: o Q ja traz o avanco no clipe de corpo inteiro. O clipe antigo so de tronco tocava no lugar dos tres e deixava Q1, Q2 e Q3 iguais."
+ },
+ "parado": {
+  "_nota": "Clipes curtos entre correr e ficar parado (clipes parar, dash_fim, giro_esq, giro_dir em herois_3d.json). giro_minimo_graus_s = quao rapido a mira precisa girar parado para os pes acompanharem.",
+  "giro_minimo_graus_s": 260.0
  }
 }

@@ -158,6 +158,8 @@ func montar(classe: String, modelo: Node3D, malhas: Array, esqueleto: Skeleton3D
 				copia.transform = _relativo(src, silhueta)
 				if esqueleto != null:
 					copia.skeleton = copia.get_path_to(esqueleto)
+				if classe == "daiken":
+					copia.skin = src.skin   # a ordem dos ossos da silhueta nao e a do esqueleto: liga pelo nome
 			else:
 				src.get_parent().add_child(copia)
 				copia.transform = src.transform
@@ -479,6 +481,12 @@ func disparar_onda_mao(escala: float = 1.0, direcao_yaw: float = 0.0, atraso: fl
 	if _brilho_palma != null:
 		_brilho_palma.visible = true
 		_brilho_palma.scale = Vector3.ONE * 0.4 * escala
+
+
+## Golpe com a aura ligada, sem soltar o leque: a aura cresce no instante da palma.
+func crescer_com_golpe(forca: float, atraso: float) -> void:
+	_crescimento_atraso = maxf(0.01, atraso - 0.05)
+	_crescimento_forca_pendente = forca
 
 
 ## Pulso de crescimento: sobe rapido no disparo, segura no auge
