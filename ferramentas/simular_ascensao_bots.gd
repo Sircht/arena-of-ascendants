@@ -5,7 +5,7 @@ extends SceneTree
 # Mede duração da partida, rounds, duração do round, primeira eliminação,
 # tempo em contato com inimigo perto e rounds que batem no limite de 90 s.
 # Sala criada não entra aqui: lá quantidade e formato continuam livres.
-# Mapa de 76 x 76 m e spawns reais de data/mapas3d/arena_definitiva.json.
+# Mapa de 105 x 105 m e spawns reais de data/mapas3d/arena_definitiva.json.
 
 const STEP := 1.0 / 30.0
 const CONTATO_M := 14.0
@@ -50,14 +50,18 @@ func media(v: Array) -> float:
 
 
 func preparar_mapa() -> void:
+	# mapa de verdade: tamanho, paredes, moitas e nascimentos saem do layout atual
+	var mapa = load("res://arena3d/mapa_modular.gd").new()
 	sim.render3d = true
-	sim.HALF3D = Vector2(38.0, 38.0) * PX_POR_M
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PX_POR_M
 	sim.RAD = sim.HALF3D
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapas3d/arena_definitiva.json"))
+	sim.obstacles = mapa.retangulos_obstaculo(PX_POR_M, sim.CENTER)
+	sim.obstacles_tiro = mapa.retangulos_tiro(PX_POR_M, sim.CENTER)
+	sim.obs_draw = mapa.moitas_obs(PX_POR_M, sim.CENTER)
 	var pontos: Array = []
-	if d is Dictionary:
-		for q in d.get("spawns_ffa", []):
-			pontos.append(Vector2(468, 334) + Vector2(float(q[0]), float(q[1])) * PX_POR_M)
+	for q in mapa.spawns():
+		pontos.append(sim.CENTER + Vector2(float(q[0]), float(q[1])) * PX_POR_M)
+	mapa.free()
 	sim.spawns_mapa = pontos
 
 
@@ -86,6 +90,8 @@ func rodar() -> void:
 			sim.auto_play = true
 			preparar_mapa()
 			sim.begin()
+			if sim.state != "play" or sim.P.is_empty():
+				sim.start_round()   # pula a tela de versus, que não existe sem janela
 			sim.P[0].bot = true
 			if sim.card_open:
 				sim.card_open = false

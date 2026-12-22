@@ -1,6 +1,6 @@
 extends SceneTree
-# Prova das classes de altura: mesma câmera, jogador atrás da casa marco do
-# casario sul (fade liga, anel de vida/perigo continua visível) e marco norte.
+# Prova das classes de altura: mesma câmera, jogador atrás da pedra grande
+# do leste (fade liga, anel de vida/perigo continua visível) .
 # Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_altura_mapa.gd -- <pasta> [antes|depois]
 
 var cena
@@ -41,19 +41,19 @@ func _process(_dt: float) -> bool:
 	ini.peer = 99
 	if t < 0:
 		t = 0
-		# sul do casario, olhando para o norte: casa marco à frente e depois atrás
-		eu.x = _px(Vector2(28, 26)).x
-		eu.y = _px(Vector2(28, 26)).y
-		ini.x = _px(Vector2(24, 10)).x
-		ini.y = _px(Vector2(24, 10)).y
+		# sul da pedra grande, olhando para o norte: a pedra à frente e depois atrás
+		eu.x = _px(Vector2(28, 17)).x
+		eu.y = _px(Vector2(28, 17)).y
+		ini.x = _px(Vector2(24, 5)).x
+		ini.y = _px(Vector2(24, 5)).y
 	t += 1
 	for m in s.P:
 		m.hp = maxf(m.hp, m.maxhp * 0.55)
 		m.fire = false
 	ini.mx = 0.0
 	ini.my = 0.0
-	# anda para o norte, passa atrás da casa marco (28, 19.5) e para ao norte dela
-	var alvo := _px(Vector2(28, 15.0))
+	# anda para o norte, passa atrás da pedra grande (28, 12) e para ao norte dela
+	var alvo := _px(Vector2(28, 8.5))
 	var d: Vector2 = alvo - Vector2(eu.x, eu.y)
 	var dir := d.normalized() if d.length() > 10.0 else Vector2.ZERO
 	eu.mx = dir.x

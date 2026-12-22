@@ -1,0 +1,84 @@
+// PROPS DOS BIOMAS (arena3d/props_biomas.gd): UM material para pedra, árvore, ruína, cristal e mato
+// dos cinco biomas. A cor vem pintada no vértice do modelo; o alfa do vértice escolhe a pincelada
+// (camada do atlas): 0 pedra, 1 folha, 2 madeira, 3 liso, 4 brilho (acende).
+// O prop que fica entre a câmera e o herói abre um buraco pontilhado, sem virar vidro: a silhueta
+// e a base continuam. INSTANCE_CUSTOM.a é a opacidade da peça (mato com o herói dentro).
+shader_type spatial;
+render_mode specular_disabled;
+
+#include "res://shaders/zona_veu.gdshaderinc"
+
+global uniform vec3 heroi_pos_m;    // herói que a câmera segue (m)
+global uniform float heroi_abre;    // 1 = abre janela nos props que tapam o herói
+
+uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
+uniform float escala_pincel = 0.38;
+uniform float cor_forca = 0.68;        // saturação dos props (1 = como foi pintado)
+uniform float claridade = 1.25;
+uniform float brilho = 1.1;
+uniform float raio_janela_m = 1.5;     // metros em volta do herói totalmente abertos
+uniform float borda_janela_m = 1.3;    // até onde a janela vai fechando
+uniform float base_solida_m = 0.55;    // altura da base que nunca some
+uniform float pulso = 0.6;
+
+varying vec3 mundo;
+varying vec3 dir;
+varying float base_y;
+varying float opaco;
+varying flat float camada;
+
+void vertex() {
+	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	dir = abs(normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz));
+	base_y = MODEL_MATRIX[3].y;
+	opaco = INSTANCE_CUSTOM.a;
+	camada = floor(COLOR.a * 8.0);
+}
+
+float pontilhado(vec2 p) {
+	return fract(52.9829189 * fract(dot(floor(p), vec2(0.06711056, 0.00583715))));
+}
+
+void fragment() {
+	float alfa = opaco;
+	if (heroi_abre > 0.5) {
+		// distância do ponto até a linha câmera -> peito do herói
+		vec3 olho = CAMERA_POSITION_WORLD;
+		vec3 linha = heroi_pos_m + vec3(0.0, 0.9, 0.0) - olho;
+		float comp = length(linha);
+		vec3 d = linha / comp;
+		float t = dot(mundo - olho, d);
+		if (t > 0.0 && t < comp - 0.7) {
+			float longe = length(mundo - olho - d * t);
+			float janela = smoothstep(raio_janela_m, raio_janela_m + borda_janela_m, longe);
+			float base = 1.0 - smoothstep(base_solida_m, base_solida_m + 0.5, mundo.y - base_y);
+			alfa *= max(max(janela, base), 0.12);
+		}
+	}
+	if (alfa < 0.99 && pontilhado(FRAGCOORD.xy) > alfa) {
+		discard;
+	}
+	vec3 peso = dir * dir * dir;
+	peso /= peso.x + peso.y + peso.z;
+	vec3 p = mundo * escala_pincel;
+	float c = min(camada, 3.0);
+	float tinta = texture(pinceladas, vec3(p.zy, c)).r * peso.x
+		+ texture(pinceladas, vec3(p.xz, c)).r * peso.y
+		+ texture(pinceladas, vec3(p.xy, c)).r * peso.z;
+	vec3 cor = COLOR.rgb * mix(0.62, 1.38, tinta);
+	cor = mix(vec3(dot(cor, vec3(0.3, 0.59, 0.11))), cor, cor_forca) * claridade + 0.012;
+	if (camada > 0.5 && camada < 1.5) {
+		cor *= vec3(0.70, 0.84, 0.80);   // folha: puxa o amarelo para o verde do chão
+	}
+	// topo mais claro e pé mais escuro: leitura de volume na câmera alta
+	cor *= 0.84 + 0.20 * dir.y + 0.10 * smoothstep(0.0, 2.5, mundo.y - base_y);
+	vec3 luz = vec3(0.0);
+	if (camada > 3.5) {
+		luz = COLOR.rgb * brilho * (0.75 + 0.25 * sin(TIME * 1.5 + mundo.x + mundo.z) * pulso);
+	}
+	cor = cor / (1.0 + 0.45 * cor);   // segura o branco da neve
+	zona_veu(mundo.xz, cor, luz);
+	ALBEDO = cor;
+	EMISSION = luz;
+	ROUGHNESS = 0.9;
+}

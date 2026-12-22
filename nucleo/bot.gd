@@ -187,7 +187,8 @@ static func rumo_zona_segura(g, m) -> Vector2:
 
 # o tiro passa de a até b? (projéteis batem nos obstáculos, mas voam por cima da água)
 static func linha_tiro(g, a: Vector2, b: Vector2) -> bool:
-	for r in g.obstacles:
+	# mesma lista que o projétil usa (main.gd): cobertura baixa e beirada de platô não param tiro
+	for r in (g.obstacles_tiro if not g.obstacles_tiro.is_empty() else g.obstacles):
 		if r.grow(4.0).intersects(Rect2(a, Vector2.ZERO).expand(b)):
 			var n := maxi(1, int(a.distance_to(b) / 12.0))
 			for i in range(1, n):
@@ -307,7 +308,14 @@ static func desviar(g, m, quer: Vector2) -> Vector2:
 	var obs := obs_perto(g, pos - Vector2(70, 70), pos + Vector2(70, 70), RAIO)
 	# já está raspando em algo (empurrão, blink, zona): testa com folga mínima para conseguir sair
 	var folga := RAIO - 4.0 if livre(g, pos.x, pos.y, RAIO - 4.0, true, obs) else 2.0
-	if _reto_livre(g, pos, base, obs, folga):
+	# indo para um ponto do caminho que já foi conferido: basta olhar até ele. Olhar além fazia o bot
+	# desviar da quina que o próprio caminho ia contornar e ficar dançando no mesmo lugar.
+	var ate := 52.0
+	if not m.ai_path.is_empty():
+		var falta: Vector2 = m.ai_path[0] - pos
+		if falta.length() < ate and falta.normalized().dot(base) > 0.98:
+			ate = falta.length()
+	if _reto_livre(g, pos, base, obs, folga, ate):
 		return quer
 	for i in range(1, 9):
 		for s in [m.ai_lado, -m.ai_lado]:
@@ -319,9 +327,9 @@ static func desviar(g, m, quer: Vector2) -> Vector2:
 	return -base * 0.8
 
 
-static func _reto_livre(g, pos: Vector2, d: Vector2, obs: Array, folga: float = RAIO - 4.0) -> bool:
+static func _reto_livre(g, pos: Vector2, d: Vector2, obs: Array, folga: float = RAIO - 4.0, ate: float = 52.0) -> bool:
 	for k in [16.0, 32.0, 52.0]:
-		var p: Vector2 = pos + d * k
+		var p: Vector2 = pos + d * minf(k, ate)
 		if not livre(g, p.x, p.y, folga, true, obs):
 			return false
 	return true
