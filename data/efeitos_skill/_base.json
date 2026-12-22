@@ -1,0 +1,64 @@
+{
+  "_leia": "Base comum dos efeitos de skill (visual + som). modelos = peças prontas para qualquer herói: {\"usa\": \"nome\"} no arquivo do herói e escreva por cima só o que mudar. limites = tetos de quantidade e de som para a luta de 60 continuar legível. Guia: docs/EFEITOS_SKILL.md. Efeito próprio de um herói vai em data/efeitos_skill/<heroi>.json, não aqui.",
+  "limites": {
+    "camadas_por_skill": 24,
+    "vivos_max": 220,
+    "particulas_por_camada": 48,
+    "luzes_max": 4,
+    "alcance_m": 32.0,
+    "alcance_enfeite_m": 18.0,
+    "opacidade_outros": 0.8,
+    "tremor_max": 9.0,
+    "pausa_max_s": 0.07,
+    "som_outros_db": -3.0,
+    "som_janela_s": 0.12,
+    "som_outros_por_janela": 5,
+    "som_repete_janela_s": 1.3,
+    "som_repete_db": 1.0,
+    "som_repete_max_db": 5.0
+  },
+  "paleta": {
+    "principal": "ffd9a0",
+    "nucleo": "ffffff",
+    "sombra": "3a2f45",
+    "poeira": "b8a78c",
+    "pedra": "8b8a90"
+  },
+  "modelos": {
+    "carga_no_osso": [
+      {"tipo": "sprite", "forma": "disco", "ancora": "osso", "ate_impacto": true, "tamanho_m": 1.0, "escala": [0.4, 1.0], "entra": 0.3, "sai": 0.92, "cor": "@principal", "nucleo": "@nucleo"},
+      {"tipo": "particulas", "ancora": "osso", "ate_impacto": true, "por_segundo": 26, "vida": 0.28, "espalha_m": 0.55, "nasce_no_anel": true, "puxa": -1.8, "velocidade": [0, 0], "gravidade": 0, "tamanhos_m": [0.1, 0.2], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+    ],
+    "aviso_chao": {"tipo": "anel", "ate_impacto": true, "ancora": "ponto", "tamanho_raios": 1.0, "escala": [1.0, 1.0], "espessura": 0.05, "entra": 0.15, "sai": 0.9, "cor": "@principal:0.55", "nucleo": "@nucleo", "importancia": "essencial"},
+    "rastro_arma": {"tipo": "rastro", "ancora": "osso", "vida": 0.25, "cauda_s": 0.13, "base": [0, 0.15, 0], "ponta": [0, 0.9, 0], "cor": "@principal:0.85", "nucleo": "@nucleo"},
+    "corte": {"tipo": "corte", "raio_raios": 1.0, "raio_interno": 0.6, "arco_graus": 140, "alturas_m": [1.5, 0.8], "vida": 0.26, "varre": 0.36, "cauda": 3.2, "intensidade": 1.2, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "clarao": {"tipo": "sprite", "forma": "disco", "vida": 0.12, "tamanho_m": 1.9, "escala": [0.5, 1.1], "entra": 0.02, "sai": 0.2, "altura_m": 1.0, "cor": "@principal:0.8", "nucleo": "@nucleo"},
+    "estrela_impacto": {"tipo": "sprite", "textura": "ue_fonte/FB_VFX_Impacto_Estouro", "grade": [4, 2], "vida": 0.2, "tamanho_m": 2.0, "escala": [0.7, 1.15], "giro_sorteado": true, "entra": 0.02, "sai": 0.6, "altura_m": 1.0, "cor": "@principal", "nucleo": "@nucleo"},
+    "onda_chao": {"tipo": "anel", "tamanho_raios": 1.0, "escala": [0.25, 1.0], "vida": 0.38, "espessura": 0.16, "entra": 0.02, "sai": 0.35, "erosao": 0.35, "cor": "@principal:0.85", "nucleo": "@nucleo", "importancia": "essencial"},
+    "faiscas": {"tipo": "particulas", "forma": "faisca", "quantidade": 12, "vida": 0.3, "velocidade": [4, 9], "direcao": [1, 0.45, 0], "abertura_graus": 38, "gravidade": 9, "tamanhos_m": [0.2, 0.42], "altura_m": 1.0, "cor": "@principal", "nucleo": "@nucleo"},
+    "poeira": {"tipo": "particulas", "forma": "fumaca", "quantidade": 9, "vida": 0.6, "velocidade": [1.2, 2.8], "direcao": [0, 0.25, 0], "abertura_graus": 88, "gravidade": -0.4, "freio": 3.0, "tamanhos_m": [0.5, 0.95], "cresce": 1.5, "altura_m": 0.2, "cor": "@poeira:0.8", "importancia": "enfeite"},
+    "lascas_pedra": {"tipo": "particulas", "forma": "pedra", "quantidade": 9, "vida": 0.65, "velocidade": [3, 6.5], "direcao": [0, 1, 0], "abertura_graus": 48, "gravidade": 16, "freio": 0.2, "tamanhos_m": [0.14, 0.34], "altura_m": 0.15, "cor": "@pedra"},
+    "brasas": {"tipo": "particulas", "quantidade": 10, "vida": 0.7, "velocidade": [0.6, 1.8], "abertura_graus": 60, "gravidade": -1.2, "tamanhos_m": [0.05, 0.12], "espalha_m": 0.8, "altura_m": 0.3, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"},
+    "luz_golpe": {"tipo": "luz", "vida": 0.18, "energia": 2.0, "alcance_m": 4.5, "altura_m": 1.2, "cor": "@principal", "importancia": "enfeite"},
+    "corte_2d": {"tipo": "sprite", "textura": "pecas_2d/corte_lua", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "altura_m": 0.8, "vida": 0.24, "entra": 0.0, "sai": 0.9, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "estouro_2d": {"tipo": "sprite", "textura": "pecas_2d/estouro", "grade": [4, 2], "desenho": true, "vida": 0.26, "tamanho_m": 2.2, "giro_sorteado": true, "altura_m": 1.0, "entra": 0.0, "sai": 0.9, "ordem": 2, "cor": "@principal", "nucleo": "@nucleo"},
+    "riscos_2d": {"tipo": "sprite", "textura": "pecas_2d/riscos", "grade": [4, 2], "desenho": true, "vida": 0.28, "tamanho_m": 3.0, "giro_sorteado": true, "altura_m": 1.0, "entra": 0.0, "sai": 0.9, "ordem": 1, "cor": "@principal", "nucleo": "@nucleo"},
+    "poeira_2d": {"tipo": "sprite", "textura": "pecas_2d/poeira", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.5, "giro_sorteado": true, "entra": 0.0, "sai": 0.7, "cor": "@poeira:0.9", "nucleo": "e9dcc4"},
+    "chama_2d": {"tipo": "sprite", "textura": "pecas_2d/chama", "grade": [4, 2], "desenho": true, "vida": 0.5, "tamanho_m": 1.6, "altura_m": 0.9, "entra": 0.1, "sai": 0.7, "cor": "@principal", "nucleo": "@nucleo"},
+    "impacto_leve": [
+      {"usa": "clarao", "tamanho_m": 1.3},
+      {"usa": "faiscas", "quantidade": 9}
+    ],
+    "impacto_pesado": [
+      {"usa": "clarao"},
+      {"usa": "estrela_impacto"},
+      {"usa": "faiscas", "quantidade": 16},
+      {"usa": "luz_golpe"}
+    ],
+    "golpe_no_chao": [
+      {"usa": "onda_chao"},
+      {"usa": "lascas_pedra"},
+      {"usa": "poeira"}
+    ]
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "_leia": "EXEMPLO para copiar. Não é usado por nenhum herói: serve de modelo, de teste automático e de prova visual. Cada skill mostra um jeito de usar a base. Guia: docs/EFEITOS_SKILL.md.",
+  "paleta": {"principal": "4fb8ff", "nucleo": "f2fbff", "sombra": "1c2b52"},
+  "variantes": {
+    "ampliado": {"paleta": {"principal": "ffc24a", "nucleo": "fff6dc"}, "escala": 1.2, "vol_db": 1.0, "tom": 0.92},
+    "beta": {"paleta": {"principal": "ff4a3d", "nucleo": "ffe3d6"}}
+  },
+  "skills": {
+    "golpe": {
+      "nome": "Golpe em arco (corte, faísca no alvo, saída em brasa)",
+      "preparo": [
+        {"tipo": "som", "som": "swing", "vol_db": -5, "tom": 1.1}
+      ],
+      "impacto": [
+        {"usa": "corte", "atraso": -0.05, "inclina_graus": 16},
+        {"usa": "luz_golpe"},
+        {"tipo": "som", "som": "war_corte", "atraso": -0.02, "vol_db": -3}
+      ],
+      "acerto": [
+        {"usa": "impacto_leve"},
+        {"tipo": "som", "som": "hit", "vol_db": -4},
+        {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+      ],
+      "saida": [
+        {"usa": "brasas", "quantidade": 6, "frente_raios": 0.7}
+      ]
+    },
+    "golpe_2d": {
+      "nome": "Golpe só com desenho 2D (nada depende do modelo 3D)",
+      "preparo": [
+        {"tipo": "som", "som": "swing", "vol_db": -5, "tom": 1.2}
+      ],
+      "impacto": [
+        {"usa": "corte_2d", "atraso": -0.05},
+        {"tipo": "som", "som": "war_corte", "atraso": -0.02, "vol_db": -3, "tom": 1.1}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d"},
+        {"usa": "riscos_2d"},
+        {"tipo": "som", "som": "hit", "vol_db": -4},
+        {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+      ],
+      "saida": [
+        {"usa": "poeira_2d", "tamanho_raios": 0.5}
+      ]
+    },
+    "area": {
+      "nome": "Pancada no chão (carga, aviso do tamanho certo, impacto em três camadas)",
+      "aviso_padrao": false,
+      "saida_apos": 0.18,
+      "preparo": [
+        {"usa": "aviso_chao"},
+        {"tipo": "particulas", "ancora": "ponto", "ate_impacto": true, "por_segundo": 30, "vida": 0.35, "espalha_m": 2.2, "nasce_no_anel": true, "puxa": -4.5, "velocidade": [0, 0], "gravidade": 0, "tamanhos_m": [0.08, 0.18], "altura_m": 0.3, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"},
+        {"tipo": "som", "som": "war_sismico_prep", "vol_db": -6}
+      ],
+      "impacto": [
+        {"usa": "golpe_no_chao", "ancora": "ponto"},
+        {"usa": "impacto_pesado", "ancora": "ponto", "altura_m": 0.6, "direcao": [0, 1, 0], "abertura_graus": 70},
+        {"tipo": "sprite", "textura": "unreal_licenciado/brom_rachadura", "plano": "chao", "ancora": "ponto", "tamanho_raios": 0.8, "giro_sorteado": true, "vida": 1.0, "entra": 0.02, "sai": 0.4, "cor": "@principal:0.7", "nucleo": "@nucleo"},
+        {"tipo": "som", "som": "war_sismico", "vol_db": -2},
+        {"tipo": "som", "som": "heavy", "vol_db": -7, "tom": 0.8},
+        {"tipo": "tremor", "forca": 7, "pausa_s": 0.05}
+      ],
+      "saida": [
+        {"usa": "brasas", "ancora": "ponto", "espalha_m": 2.0, "quantidade": 14},
+        {"tipo": "som", "som": "ricochet", "vol_db": -14, "tom": 0.6}
+      ]
+    },
+    "mao": {
+      "nome": "Camadas presas num osso (carga na palma e rastro durante o golpe)",
+      "preparo": [
+        {"usa": "carga_no_osso", "osso": "Palma.R"},
+        {"usa": "rastro_arma", "osso": "Palma.R", "vida": 0.9, "base": [0, -0.12, 0], "ponta": [0, 0.22, 0]}
+      ]
+    },
+    "arma": {
+      "nome": "Rastro que segue a lâmina (osso Espada do Valeron)",
+      "preparo": [
+        {"usa": "rastro_arma", "osso": "Espada", "vida": 0.9, "base": [0, 0, 0.7], "ponta": [0, 0, 1.8]}
+      ]
+    },
+    "embalo": {
+      "nome": "Camada contínua com intensidade de 0 a 1 (corrida que acelera, canalização)",
+      "continuo": [
+        {"tipo": "anel", "vida": 0.45, "tamanho_m": 2.6, "escala": [0.5, 1.0], "tamanho_nivel": [0.7, 1.25], "espessura": 0.22, "erosao": 0.5, "entra": 0.2, "sai": 0.4, "cor": "@principal:0.9"},
+        {"tipo": "particulas", "forma": "fumaca", "por_segundo": 26, "vida": 0.5, "direcao": [-1, 0.3, 0], "abertura_graus": 24, "velocidade": [2, 4], "gravidade": -0.3, "tamanhos_m": [0.4, 0.8], "cresce": 1.5, "altura_m": 0.2, "frente_m": -0.5, "cor": "@poeira:0.5"},
+        {"tipo": "som", "som": "brom_onda", "intervalo_s": 0.34, "vol_db": -10, "tom": 0.8}
+      ]
+    },
+    "passo": {
+      "nome": "Evento solto por nome e posição (passo pesado)",
+      "impacto": [
+        {"usa": "poeira", "ancora": "ponto", "quantidade": 5, "importancia": "normal"},
+        {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 3, "tamanhos_m": [0.08, 0.16], "velocidade": [1.5, 3], "importancia": "enfeite"},
+        {"tipo": "som", "som": "brom_onda", "vol_db": -14, "tom": 0.7, "tom_varia": 0.06},
+        {"tipo": "tremor", "forca": 1.2, "alcance_m": 5}
+      ]
+    }
+  }
+}
