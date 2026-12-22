@@ -234,6 +234,7 @@ var telas_layer: CanvasLayer   # camada das telas modulares (seleção, versus, 
 var tela_selecao
 var tela_versus
 var tela_fim
+var nomes_bots: Array = []    # nomes sorteados no menu; o loading e a luta mostram os mesmos
 var carga_partida             # nucleo/carregamento_partida.gd: etapas reais do carregamento versus
 var fim_eu := 0               # minha linha no boletim (fim de partida -> estatísticas)
 var bg_tex: Texture2D
@@ -523,6 +524,14 @@ func _tela_inicial_logo() -> void:
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
 func _ready() -> void:
+	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
+	# tudo de novo a cada troca de cena (era a maior espera do loading)
+	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
+	if not get_tree().root.has_node("CodigoDoJogo"):
+		var guarda := Node.new()
+		guarda.name = "CodigoDoJogo"
+		guarda.set_meta("codigo", get_script())
+		get_tree().root.add_child.call_deferred(guarda)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
@@ -2931,7 +2940,7 @@ func montar_tela_login() -> void:
 	add_child(login_layer)
 	tela_login = TELA_LOGIN.new(self)
 	login_layer.add_child(tela_login)
-	login_layer.hide(); if not headless: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
+	login_layer.hide(); if not headless and not render3d: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
 	sync_text_inputs()
 
 
@@ -2941,10 +2950,15 @@ func montar_telas() -> void:
 	telas_layer.layer = 3
 	add_child(telas_layer)
 	tela_selecao = TELA_SELECAO.new(self)
-	tela_versus = TELA_VERSUS.new(self)
-	tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+	# na partida 3D a tela de loading já está aberta desde antes (arena3d/jogo_base.gd): usa a mesma
+	if tela_versus == null:
+		tela_versus = TELA_VERSUS.new(self)
+		tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+		tela_versus.visible = false
+		telas_layer.add_child(tela_versus)
+	tela_versus.g = self
 	tela_fim = TELA_FIM.new(self)
-	for t in [tela_selecao, tela_versus, tela_fim]:
+	for t in [tela_selecao, tela_fim]:
 		t.visible = false
 		telas_layer.add_child(t)
 	sync_telas()
@@ -2957,7 +2971,7 @@ func sync_telas() -> void:
 	if sel and not tela_selecao.visible:
 		tela_selecao.olhando = ""
 	tela_selecao.visible = sel
-	var vs := state == "vs"
+	var vs: bool = state in ["vs", "rede"] or tela_versus.segurar   # "rede" = esperando a sala carregar
 	if vs and not tela_versus.visible:
 		tela_versus.abrir()
 	tela_versus.visible = vs
@@ -2966,12 +2980,13 @@ func sync_telas() -> void:
 
 # começa a tela de carregamento versus: monta as etapas reais deste PC (mapa já lido + heróis da partida)
 func iniciar_versus() -> void:
-	carga_partida = CARREGAMENTO.new()
-	var herois: Array = [my_cls] + ally_cls + foe_cls
-	carga_partida.montar(self, herois)
-	vs_t = 0.0
+	if not render3d or carga_partida == null:
+		carga_partida = CARREGAMENTO.new()
+		carga_partida.montar(self, [my_cls] + ally_cls + foe_cls)
 	vs_hit = false
 	sync_telas()
+	tela_versus.atualizar_dados()
+	vs_t = (Time.get_ticks_msec() - tela_versus.aberta_ms) / 1000.0 if render3d else 0.0   # o tempo mínimo conta desde que a tela apareceu
 
 
 ## Regras do carregamento (data/versus_layout.json -> regras): tempo mínimo e máximo na tela.
@@ -4917,7 +4932,8 @@ func begin() -> void:
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
-			"enemy_cls": enemy_cls, "bot_names": bot_names})
+			"enemy_cls": enemy_cls, "bot_names": bot_names,
+			"visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
@@ -5200,8 +5216,7 @@ func start_round() -> void:
 	elif mode == "ffa":
 		spawn_ring = true
 		P = [make_team_fighter(my_cls, 0, 0)]
-		var fnames: Array = BOT_NAMES.duplicate()
-		fnames = Array(Engine.get_meta("arena3d_partida", {}).get("bot_names", fnames)).duplicate() if Engine.has_meta("arena3d_partida") else fnames
+		var fnames: Array = (nomes_bots if not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # os mesmos nomes do loading
 		for i in range(foe_cls.size()):
 			var e := make_team_fighter(foe_cls[i], ffa_team_of(i + 1), i + 1)
 			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)
@@ -7842,10 +7857,7 @@ func _draw() -> void:
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
 	if state == "rede":
-		# Ascensão em rede: cena 3D carregada, esperando os outros jogadores
-		UI.text(self, "ASCENSÃO EM REDE", Vector2(0, 280), 28, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-		UI.text(self, "Esperando os outros jogadores terminarem de carregar...", Vector2(0, 312), 14, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-		return
+		return   # quem aparece é a tela de loading, esperando os outros jogadores
 	if state == "login":
 		# a tela de login é desenhada pela própria camada (interface/tela_login.gd);
 		# aqui só o fundo e o painel de configurações, quando ele está aberto

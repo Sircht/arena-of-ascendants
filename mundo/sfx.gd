@@ -166,6 +166,12 @@ func scan_files() -> void:
 
 
 # Loading do Ascension: constrói já os sons essenciais da luta.
+## Corta o que estiver tocando (fim do ensaio mudo do loading).
+func calar() -> void:
+	for p in pool:
+		p.stop()
+
+
 func preaquecer_essenciais(limite: int = 18) -> int:
 	var feitos := 0
 	var restantes: Array = []

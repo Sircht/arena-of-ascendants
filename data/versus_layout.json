@@ -1,53 +1,164 @@
 {
-  "explicacao": "Tela de CARREGAMENTO VERSUS (antes da rodada 1 do 1x1 e do 3x3, contra bots ou em rede). Faixas horizontais empilhadas: minha equipe à esquerda, equipe inimiga à direita (espelhada). Números em pixels de uma tela 1920x1080. As posições dentro da faixa (retrato, foto, nome, barra) são medidas a partir do canto da faixa da ESQUERDA; a faixa da direita usa as mesmas, espelhadas. PNGs em assets/interface/versus/. Textos em data/textos_versus.json. Guia: assets/interface/versus/COMO-TROCAR.md",
-  "pasta": "res://assets/interface/versus/",
-  "fontes": {
-    "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
-    "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf",
-    "titulo": "res://assets/fontes/Oswald.ttf"
+ "explicacao": "LOADING DA PARTIDA (interface/tela_versus.gd). Números em pixels de uma tela 1920x1080. Textos em data/textos_versus.json. Guia: assets/interface/versus/COMO-TROCAR.md",
+ "pasta": "res://assets/interface/versus/",
+ "fontes": {
+  "texto": "res://assets/fontes/BarlowCondensed-Medium.ttf",
+  "negrito": "res://assets/fontes/BarlowCondensed-Bold.ttf",
+  "titulo": "res://assets/fontes/Marcellus-Regular.ttf"
+ },
+ "cores": {
+  "ouro": "#e8b04a",
+  "ouro_claro": "#ffdf94",
+  "marfim": "#f7ecd4",
+  "texto_claro": "#eef3ff",
+  "texto_suave": "#c3cde6",
+  "aliado": "#62b4ff",
+  "rival": "#ff6f61",
+  "cartao_aliado": "#0d2a5cf0",
+  "cartao_rival": "#4a1420f0",
+  "cartao_fim": "#060b1ce6",
+  "trilho": "#02050fd0",
+  "veu": "#040a1c8c",
+  "sombra": "#030716d9"
+ },
+ "regras": {
+  "explicacao": "tempo_minimo_s = a tela fica pelo menos isso, contando desde que apareceu. tempo_maximo_s = em rede, se alguém travar, a partida começa mesmo assim depois disso. preaquecimento_maximo_s = quanto o loading pode gastar desenhando as skills antes da luta; passou disso, entra na partida e o resto é preparado no primeiro uso.",
+  "tempo_minimo_s": 3.5,
+  "tempo_maximo_s": 25.0,
+  "preaquecimento_maximo_s": 12.0
+ },
+ "fundo": {
+  "explicacao": "foto = foto do mapa da partida, tirada do próprio jogo por ferramentas/foto_mapa_loading.gd. fotos = foto própria por modo. desfoque: maior = mais borrado. A escuridão é a cor 'veu'.",
+  "foto": "mapa-arena.jpg",
+  "fotos": {
+   "treino": "mapa-dojo.jpg"
   },
-  "cores": {
-    "ouro": "#f6dfa6",
-    "ouro_forte": "#e8c06a",
-    "texto_claro": "#eef3ff",
-    "texto_suave": "#b9c8ea",
-    "aliado": "#8fd0ff",
-    "inimigo": "#ff8f9a",
-    "heroi_aliado": "#bfe2ff",
-    "heroi_inimigo": "#ffc2c8"
-  },
-  "regras": {
-    "explicacao": "tempo_minimo_s = a tela fica pelo menos isso (dá para ler a dica). tempo_maximo_s = em rede, se alguém travar, a partida começa mesmo assim depois disso (ele entra quando terminar). O progresso é real: etapas concluídas / total.",
-    "tempo_minimo_s": 3.5,
-    "tempo_maximo_s": 25.0
-  },
-  "fundo": { "explicacao": "fundo = vista do mapa da partida (assets/arena/fundo_<mapa>.png), escurecido pelo veu. reserva = se o mapa não tiver fundo.", "reserva": "res://assets/interface/hub/fundo-hub.png", "veu": "#040a1ccc", "visivel": true },
-
-  "nome_mapa": { "x": 960, "y": 110, "tamanho": 128, "fonte": "titulo", "cor": "ouro", "alinhar": "centro", "visivel": true },
-  "enfeite_modo": { "arquivo": "enfeite-modo.png", "x": 610, "y": 204, "largura": 700, "visivel": true },
-  "texto_modo": { "x": 960, "y": 196, "tamanho": 44, "fonte": "titulo", "cor": "ouro_forte", "alinhar": "centro", "visivel": true },
-  "titulo_aliado": { "x": 340, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "aliado", "alinhar": "centro", "visivel": true },
-  "enfeite_aliado": { "arquivo": "enfeite-titulo-aliado.png", "x": 60, "y": 266, "largura": 560, "visivel": true },
-  "titulo_inimigo": { "x": 1580, "y": 232, "tamanho": 46, "fonte": "titulo", "cor": "inimigo", "alinhar": "centro", "visivel": true },
-  "enfeite_inimigo": { "arquivo": "enfeite-titulo-inimigo.png", "x": 1300, "y": 266, "largura": 560, "visivel": true },
-
-  "faixas": {
-    "explicacao": "x_aliada / x_inimiga = canto esquerdo da faixa de cada lado. centro_y = meio vertical do bloco de faixas (1 faixa no 1x1, 3 no 3x3). espaco = distância entre uma faixa e a próxima.",
-    "x_aliada": 40, "x_inimiga": 1060, "centro_y": 600, "espaco": 188, "largura": 820, "altura": 168,
-    "arquivo_aliada": "faixa-aliada.png", "arquivo_inimiga": "faixa-inimiga.png",
-    "entrada_s": 0.35
-  },
-  "retrato_heroi": { "x": 8, "y": 6, "lado": 148, "moldura_aliada": "moldura-retrato-aliado.png", "moldura_inimiga": "moldura-retrato-inimigo.png" },
-  "foto_jogador": { "x": 222, "y": 54, "raio": 36, "moldura": "res://assets/interface/selecao/moldura-retrato.png" },
-  "nome_jogador": { "x": 276, "y": 50, "tamanho": 44, "fonte": "negrito", "cor": "texto_claro", "largura": 440 },
-  "heroi_jogador": { "x": 276, "y": 98, "tamanho": 28, "fonte": "negrito" },
-  "barra_jogador": { "x": 222, "y": 126, "largura": 470, "altura": 16, "fundo": "barra-carga-fundo.png", "aliada": "barra-carga-aliada.png", "inimiga": "barra-carga-inimiga.png" },
-  "pct_jogador": { "x": 706, "y": 134, "tamanho": 24, "fonte": "negrito", "cor": "texto_claro" },
-
-  "emblema_vs": { "arquivo": "emblema-vs.png", "x": 730, "y": 430, "largura": 460, "visivel": true },
-  "caixa_dica": { "arquivo": "caixa-dica.png", "x": 460, "y": 880, "largura": 1000, "altura": 86, "visivel": true },
-  "texto_dica": { "x": 960, "y": 923, "tamanho": 24, "fonte": "texto", "cor": "texto_claro", "alinhar": "centro", "largura": 940, "visivel": true },
-  "texto_carga": { "x": 960, "y": 996, "tamanho": 26, "fonte": "negrito", "cor": "ouro", "alinhar": "centro", "visivel": true },
-  "barra_geral": { "x": 410, "y": 1020, "largura": 1100, "altura": 20, "fundo": "barra-geral-fundo.png", "cheia": "barra-geral.png", "visivel": true },
-  "pular": { "x": 1890, "y": 1060, "tamanho": 18, "fonte": "texto", "cor": "texto_suave", "alinhar": "direita", "visivel": true }
+  "desfoque": 14
+ },
+ "nome_mapa": {
+  "x": 960,
+  "y": 82,
+  "tamanho": 84,
+  "fonte": "titulo",
+  "cor": "marfim",
+  "alinhar": "centro"
+ },
+ "modo_e_meta": {
+  "x": 960,
+  "y": 158,
+  "tamanho": 38,
+  "vao": 44
+ },
+ "titulo_aliado": {
+  "x": 60,
+  "y": 224,
+  "tamanho": 34,
+  "fonte": "negrito",
+  "cor": "aliado",
+  "alinhar": "esquerda"
+ },
+ "titulo_inimigo": {
+  "x": 1860,
+  "y": 224,
+  "tamanho": 34,
+  "fonte": "negrito",
+  "cor": "rival",
+  "alinhar": "direita"
+ },
+ "titulo_meio": {
+  "x": 960,
+  "y": 224,
+  "tamanho": 34,
+  "fonte": "negrito",
+  "cor": "texto_suave",
+  "alinhar": "centro"
+ },
+ "cartoes": {
+  "explicacao": "Dois blocos de cartões. altura = tamanho cheio; com muita gente eles encolhem para caber entre topo e base, e acima de maximo_coluna viram duas colunas por lado.",
+  "x_esquerda": 60,
+  "x_direita": 990,
+  "largura": 870,
+  "topo": 256,
+  "base": 884,
+  "altura": 144,
+  "vao": 16,
+  "maximo_coluna": 5,
+  "entrada_s": 0.3
+ },
+ "arte": {
+  "explicacao": "Arte do herói no cartão. largura = parte do cartão que ela ocupa; forca = opacidade. focos por herói (ou heroi:skin): centro x, centro y e largura do recorte, em fração da imagem.",
+  "largura": 0.6,
+  "forca": 0.85,
+  "focos": {
+   "padrao": [
+    0.5,
+    0.15,
+    1.0
+   ],
+   "war:alpha": [
+    0.5,
+    0.25,
+    1.0
+   ],
+   "atlas": [
+    0.5,
+    0.3,
+    0.75
+   ]
+  }
+ },
+ "texto_dica": {
+  "x": 960,
+  "y": 924,
+  "tamanho": 27,
+  "fonte": "texto",
+  "cor": "texto_suave",
+  "alinhar": "centro",
+  "largura": 1500
+ },
+ "texto_etapa": {
+  "x": 410,
+  "y": 972,
+  "tamanho": 28,
+  "fonte": "negrito",
+  "cor": "texto_claro",
+  "alinhar": "esquerda"
+ },
+ "texto_pct": {
+  "x": 1510,
+  "y": 972,
+  "tamanho": 32,
+  "fonte": "negrito",
+  "cor": "ouro_claro",
+  "alinhar": "direita"
+ },
+ "barra_geral": {
+  "x": 410,
+  "y": 998,
+  "largura": 1100,
+  "altura": 16
+ },
+ "erro_titulo": {
+  "x": 960,
+  "y": 450,
+  "tamanho": 56,
+  "fonte": "titulo",
+  "cor": "marfim",
+  "alinhar": "centro"
+ },
+ "erro_texto": {
+  "x": 960,
+  "y": 520,
+  "tamanho": 32,
+  "fonte": "texto",
+  "cor": "texto_claro",
+  "alinhar": "centro",
+  "largura": 1300
+ },
+ "erro_botao": {
+  "x": 830,
+  "y": 580,
+  "largura": 260,
+  "altura": 64
+ }
 }

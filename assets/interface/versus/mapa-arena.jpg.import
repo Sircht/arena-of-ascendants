@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://8yrfdivawdjo"
-path="res://.godot/imported/faixa-inimiga.png-522e0afe59fce6463af170099e37c111.ctex"
+uid="uid://bbvd27tqo7vtw"
+path="res://.godot/imported/mapa-arena.jpg-4834fde398c89ecdd39c91cdb296eb4e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/interface/versus/faixa-inimiga.png"
-dest_files=["res://.godot/imported/faixa-inimiga.png-522e0afe59fce6463af170099e37c111.ctex"]
+source_file="res://assets/interface/versus/mapa-arena.jpg"
+dest_files=["res://.godot/imported/mapa-arena.jpg-4834fde398c89ecdd39c91cdb296eb4e.ctex"]
 
 [params]
 
