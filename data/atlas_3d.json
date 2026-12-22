@@ -86,16 +86,17 @@
   }
  },
  "pilares": {
-  "_LEIA": "Pilares do E do Atlas: agrupamento igual as rochas da borda do mapa (mapa_modular _rochas_costa e _pedra_bioma): bloco principal largo em camadas empilhadas giradas, blocos menores encostados, lascas baixas, textura laje_pintada e veio ciano em zigzag, tudo na pedra cinza do Atlas esticado para cima. altura_m e raio_m mandam no tamanho (raio 0,92 casa com a colisao de 26 px), camadas manda nos estratos; subida_s e descida_s na animacao de nascer e sumir.",
+  "_LEIA": "Pilares do E do Atlas: agrupamento igual as rochas da borda do mapa (mapa_modular _rochas_costa e _pedra_bioma): bloco principal largo em camadas empilhadas giradas, blocos menores encostados, lascas baixas, textura laje_pintada e veios ciano em rachadura com ramos, pintados na propria pedra (desenho em ferramentas/atlas/veios_pilar.py), tudo na pedra cinza do Atlas esticado para cima. altura_m e raio_m mandam no tamanho (raio 0,92 casa com a colisao de 26 px), camadas manda nos estratos; subida_s e descida_s na animacao de nascer e sumir.",
   "altura_m": 2.7,
   "raio_m": 0.92,
   "camadas": 3,
+  "veio_brilho": 1.2,
   "subida_s": 0.35,
   "descida_s": 0.4,
   "variantes": {
-   "_LEIA": "Cor do pilar por skin equipada, a forma nao muda. basalto = base e blocos de tras, pedra = meio, pedra_clara = topo, ciano = veio, tinta = multiplica a pedra toda, veio_lados = faces com veio.",
-   "alpha": {"basalto": "DDE2EE", "pedra": "F6F8FC", "pedra_clara": "FFFFFF", "ciano": "3AB4FF", "tinta": "FFFFFF", "veio_lados": 3, "veio_largura_m": 0.028, "veio_brilho": 0.9},
-   "beta": {"basalto": "26232C", "pedra": "4C4753", "pedra_clara": "625C69", "ciano": "FF4A2A", "tinta": "F0E2E2", "veio_lados": 3, "veio_largura_m": 0.028, "veio_brilho": 1.4}
+   "_LEIA": "Cor do pilar por skin equipada, a forma nao muda. basalto = base e blocos de tras, pedra = meio, pedra_clara = topo, ciano = veio, tinta = multiplica a pedra toda, veio_brilho = forca da luz do veio.",
+   "alpha": {"basalto": "DDE2EE", "pedra": "F6F8FC", "pedra_clara": "FFFFFF", "ciano": "1E9BFF", "tinta": "FFFFFF", "veio_brilho": 1.2},
+   "beta": {"basalto": "26232C", "pedra": "4C4753", "pedra_clara": "625C69", "ciano": "FF4A2A", "tinta": "F0E2E2", "veio_brilho": 1.8}
   }
  },
  "firmamento": {

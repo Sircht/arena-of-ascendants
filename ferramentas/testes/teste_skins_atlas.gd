@@ -46,7 +46,14 @@ static func _pilares(erros: Array) -> void:
 		var n: int = (malha[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
 		if pontos >= 0 and n != pontos: erros.append("pilar Atlas mudou de forma na skin " + id)
 		pontos = n
-		var veio: StandardMaterial3D = (no.get_child(1) as MeshInstance3D).material_override
+		# Regressao 22/12/2026: os veios eram riscos soltos no ar. Agora sao pintados na propria pedra.
+		var veio: StandardMaterial3D = (no.get_child(0) as MeshInstance3D).material_override
+		if no.get_child_count() != 1: erros.append("pilar Atlas com veio solto da pedra na skin '%s'" % id)
+		if veio.emission_texture == null or veio.detail_albedo == null: erros.append("pilar Atlas sem a imagem dos veios na skin '%s'" % id)
+		var com_veio := 0
+		for uv in (malha[Mesh.ARRAY_TEX_UV2] as PackedVector2Array):
+			if uv.distance_to(Vector2(0.999, 0.999)) > 0.001: com_veio += 1
+		if com_veio == 0 or com_veio == n: erros.append("veios do pilar Atlas fora dos blocos certos na skin '%s'" % id)
 		var cor := "%s %s" % [(malha[Mesh.ARRAY_COLOR] as PackedColorArray)[0].to_html(), veio.emission.to_html()]
 		if vistos.has(cor): erros.append("pilar Atlas igual em '%s' e '%s'" % [vistos[cor], id])
 		vistos[cor] = id

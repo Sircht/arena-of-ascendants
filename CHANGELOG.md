@@ -26,6 +26,11 @@
 - A lista de códigos que ficava dentro do jogo saiu, e os três códigos antigos deixam de valer. Quem já tinha resgatado continua com os itens.
 - Ferramenta local para gerar, listar, revogar e exportar códigos: `ferramentas/codigos_promocionais.bat` (não vai no instalador). Guia: `docs/CODIGOS_PROMOCIONAIS.md`.
 
+## Próxima versão: veios novos nos pilares do Atlas
+- Os veios dos pilares do E agora são rachaduras de luz com ramos, pintadas na própria pedra, na cor de cada skin. Antes eram riscos soltos que apareciam fora da rocha.
+- O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
+- Tamanho, forma, colisão e dano dos pilares não mudaram.
+
 ## Próxima versão: hub refeito
 - Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
 - Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.
