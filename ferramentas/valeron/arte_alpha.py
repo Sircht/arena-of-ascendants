@@ -1,7 +1,9 @@
 """Monta as duas artes do Valeron Alpha a partir do modelo do jogo.
 1) xvfb-run -a godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_valeron.gd -- <pasta> - skin=alpha splash:guarda:.6 splash:idle:0
 2) python3 ferramentas/valeron/arte_alpha.py <pasta>
-Sai em assets/war: splash_valeron_alpha.webp (figura solta da seleção, 768 x 1152) e
+As artes em uso no jogo agora são pintadas (key art aprovada em 22/12/2026); este script só monta a
+versão 3D para comparar e não escreve mais em assets/war.
+Sai na própria <pasta>: splash_valeron_alpha.webp (figura solta da seleção, 768 x 1152) e
 arte_valeron_alpha.webp (tela cheia da Coleção, 1824 x 1088). Precisa de numpy e pillow."""
 import os
 import sys
@@ -10,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFilter
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, AQUI)
 from pintura import LEAO, LEAO_LINHAS
-SAIDA = os.path.join(AQUI, "../../assets/war")
+SAIDA = sys.argv[1] if len(sys.argv) > 1 else "."
 
 
 def figura(arq, larg, alt):

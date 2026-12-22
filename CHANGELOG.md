@@ -5,6 +5,10 @@
 - Corrigido: os adversários sorteados no menu eram sorteados de novo ao entrar na arena, e os nomes dos bots mudavam.
 - Saíram o loading antigo da cidade templo e as peças que só ele usava.
 
+## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
+- Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
+- Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.
+
 ## Próxima versão: skins visíveis para todos na sala
 - Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
 - Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.
@@ -43,7 +47,6 @@
 
 - Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
 
-
 ## Próxima versão: mapa de 105 m
 - Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
 - 60 pontos de nascimento, 13 pontos de buff, minimapa, zona e câmera no tamanho novo.
@@ -59,7 +62,6 @@
 ## 0.1.68-alpha
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.
-
 
 ## 0.1.67-alpha
 
@@ -583,10 +585,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
 
-
 ## 0.1.70-alpha
 - Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
-
 
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.
