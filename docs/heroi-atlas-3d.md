@@ -79,3 +79,17 @@ Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/at
 
 ## Integração
 Não depende de outro PR: a base de efeitos já está na main e já foi juntada aqui.
+
+## Asas e halo do Atlas Alpha
+Peças soltas, só da skin Alpha. `atlas_alpha.glb` não foi aberto nem regravado: corpo, rosto, proporções e materiais são os aprovados. A capa que já existia continua igual; não entrou capa nem ombreira nova.
+
+- **Asas** (`assets/atlas/3d/asas_alpha.glb`, 2.708 triângulos): braço de ouro em dois ossos, 9 penas de mármore que abrem em leque e 8 penas curtas com ponta de ouro em cada lado. Usam a mesma paleta de pedra, ouro, azul e ciano da Alpha.
+- **Halo** (`assets/atlas/3d/halo_alpha.glb`, 544 triângulos): aro de ouro com oito raios e fio de luz ciano, flutuando sobre a cabeça.
+- **Encaixe:** `arena3d/pecas_atlas.gd` prende as duas no osso `torso`. As asas entram nas costas por um pino de ouro, entre a capa e o ombro. O halo segue a cabeça e, quando o globo chega perto, inclina e passa por fora dele.
+- **Para tirar:** apague os campos `asas` e `halo` da Alpha em `data/skins_atlas.json`.
+- **Para ajustar:** quanto a asa abre em cada ação e a altura do halo ficam em `data/pecas_atlas.json`. A forma fica em `ferramentas/atlas/asas.py`.
+- **Morte:** as peças encolhem e somem em 0,35 s, enquanto o corpo desmonta.
+
+**Prova de que nada atravessa:** `ferramentas/atlas/medir_pecas.py` cruza os triângulos das peças com os do corpo em todos os clipes, com qualquer abertura das asas e com a capa balançando. Deu 0 cruzamentos. Só o pino toca a pedra das costas, de propósito. Mudou forma ou ângulo? Rode de novo.
+
+GIFs a 60 graus em `qc-atlas-3d/asas-alpha/`: `dojo.gif`, `partida.gif`, e as imagens `quadros.jpg` e `vistas.jpg`.
