@@ -17,7 +17,6 @@ const LOOP_KINDS := ["amb_ceu", "amb_floresta", "amb_deserto", "amb_gelo", "amb_
 	"ves_invisivel", "cachoeira_agua", "cachoeira_areia", "cachoeira_lava", "braseiro_deserto",
 	"braseiro_gelo", "tocha_loop", "estandarte_loop", "fonte_loop"]
 # buses de volume (criados se o projeto não tiver): Música/Efeitos/Interface/Ambiente/Vozes
-const PASSOS := preload("res://mundo/passos.gd")
 const BUSES := ["Musica", "Efeitos", "Passos", "Interface", "Ambiente", "Vozes"]
 const UI_PREFIX := ["card_", "carta_", "ping", "emote_", "login_", "fila_", "sala_", "bau_", "boneco_", "evento_"]
 const UI_KINDS := ["hover", "click", "select", "lockin", "chat", "aba", "slider", "voltar", "erro", "modo",
