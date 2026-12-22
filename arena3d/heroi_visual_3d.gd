@@ -18,6 +18,7 @@ const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
 const SkinsAtlas := preload("res://nucleo/skins_atlas.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
+const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
@@ -61,6 +62,7 @@ var _aion_t := 0.0
 var _atlas_esfera_osso := -2    # osso "esfera": pivot no centro do globo, preso ao suporte
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
 var _atlas_escudos: Node3D      # escudos orbitais da passiva (1 a 3 placas), filho deste visual: fog esconde junto do corpo
+var _pecas_atlas                # PecasAtlas: asas e halo modulares da skin (Alpha)
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
@@ -179,6 +181,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_brilho.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_brilho.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	_brilho.albedo_color = Color(1, 1, 1, 0)
+	_montar_pecas_atlas()
 	_rework_materiais()
 	for mi in malhas:
 		(mi as MeshInstance3D).material_overlay = _brilho
@@ -197,6 +200,17 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	return true
+
+
+## Asas e halo da skin do Atlas (arena3d/pecas_atlas.gd): peças soltas no osso do torso.
+func _montar_pecas_atlas() -> void:
+	_pecas_atlas = null
+	if cls != "atlas" or _skin_atual == "":
+		return
+	var pecas := PecasAtlas.new()
+	if pecas.montar(SkinsAtlas.skin(_skin_atual), esqueleto):
+		_pecas_atlas = pecas
+		malhas.append_array(pecas.malhas)
 
 
 ## Aura da ult do Brom e do Daiken, numeros em data/aura_corpo_ult.json.
@@ -332,6 +346,7 @@ func _limpar() -> void:
 	if _atlas_escudos != null:
 		_atlas_escudos.queue_free()
 	_atlas_escudos = null
+	_pecas_atlas = null
 	_tecido_estado.clear()
 	_vel_ant = Vector2.ZERO
 	_yaw_ant = 0.0
@@ -991,6 +1006,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
 	var vel_chao := Vector2(m.dvx, m.dvy) if m.dash > 0.0 else Vector2(m.vx, m.vy)
 	peso.passo(0.0 if parado else dt, estado, vel_chao / PPM, _yaw)
+	if _pecas_atlas != null:
+		_pecas_atlas.passo(0.0 if parado else dt, estado, m.hp > 0.0)
 	# 4) piscar, invisível, morte
 	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
 	if m.frz > 0.0:
