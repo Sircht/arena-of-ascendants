@@ -2,7 +2,8 @@
 tira 4 x 2 de quadros de 256 px em três tons (escuro contorno, médio cor, claro núcleo). A frente do golpe é a direita.
   palma   = mão de energia que sai voando (Q1)        ondas  = três arcos de som andando para a frente (básico e R)
   volta   = pincelada que dá a volta inteira (Q2)     carimbo = mão marcada no chão com ondas de gongo (Q3)
-Uso (na raiz): python3 ferramentas/daiken/pecas_2d.py assets/vfx/daiken"""
+ATENÇÃO: o jogo usa as imagens do Codex (docs/PECAS_2D_CODEX.md). Este script guarda o desenho antigo: não aponte para assets/.
+Uso (na raiz): python3 ferramentas/daiken/pecas_2d.py _arquivo/pecas_2d_script/daiken"""
 import sys
 from pathlib import Path
 import numpy as np

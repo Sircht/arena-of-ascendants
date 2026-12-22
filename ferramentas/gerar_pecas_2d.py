@@ -3,7 +3,8 @@
 
 Cada PNG é uma tira 4 x 2 (8 quadros de 256 px). O cinza é o TOM, não a cor:
 escuro = contorno, médio = cor do herói, claro = núcleo. O jogo pinta com a paleta da receita
-(campo "desenho": true). Rodar de novo sempre gera o mesmo desenho: python3 ferramentas/gerar_pecas_2d.py
+(campo "desenho": true). ATENÇÃO: o jogo hoje usa as imagens feitas no Codex (docs/PECAS_2D_CODEX.md). Este script
+guarda o desenho antigo e grava em _arquivo/pecas_2d_script/, para não apagar as novas.
 """
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from PIL import Image
 
 N, SS = 256, 2
 L = N * SS
-DEST = Path(__file__).resolve().parent.parent / "assets/vfx/pecas_2d"
+DEST = Path(__file__).resolve().parent.parent / "_arquivo/pecas_2d_script/comum"
 eixo = (np.arange(L, dtype=np.float32) + 0.5) / L * 2 - 1
 X, Y = np.meshgrid(eixo, eixo)
 R = np.hypot(X, Y)
