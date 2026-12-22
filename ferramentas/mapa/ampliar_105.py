@@ -36,7 +36,7 @@ def terreno():
             linhas[j] = linhas[j][:i] + chr(46) + linhas[j][i + 1:]
     linhas = [l.replace(chr(44), chr(46)) for l in linhas]
     # Faixas sul/norte sem agua; ponte so nas celulas do teste.
-    for j in list(range(0, 8)) + list(range(44, 52)):
+    for j in list(range(0, 12)) + list(range(40, 52)):
         linhas[j] = linhas[j].replace(chr(126), chr(46))
     for j in range(len(linhas)):
         for i in range(len(linhas[j])):
@@ -60,7 +60,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("marco_anel", -11, 11, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -30, 8, 0), ("pedra_gelo", 30, 8, 0), ("muro_alto_2", -7, -7, 0), ("muro_alto_2", 7, -7, 0), ("muro_alto_2", -7, 7, 0), ("muro_alto_2", 7, 7, 0),
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("marco_anel", -11, 11, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
 ]
 
 def pecas():

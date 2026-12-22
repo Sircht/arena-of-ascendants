@@ -19,7 +19,7 @@
     "altura_max_m": 5.0
    },
    "alta": {
-    "altura_min_m": 4.5
+    "altura_min_m": 2.5
    },
    "marco": {
     "altura_min_m": 0
@@ -137,7 +137,7 @@
     "res://assets/arena3d/kit/muro_alto_2_b.glb"
    ],
    "fade_modelo": true,
-   "classe_altura": "media",
+   "classe_altura": "alta",
    "escala_altura_visual": 1.35,
    "escala_altura_borda": 1.3
   },
@@ -183,7 +183,7 @@
      1.0
     ]
    ],
-   "altura": 1.1,
+   "altura": 0.9,
    "partes": [],
    "uso": "Mureta (cobertura baixa: bloqueia corpo e projétil, não a visão). Livre em qualquer sentido.",
    "modelo": "res://assets/arena3d/kit/muro_baixo_2.glb",
@@ -1519,7 +1519,7 @@
    "altura_max_m": 5.0
   },
   "alta": {
-   "altura_min_m": 4.5
+   "altura_min_m": 2.5
   },
   "marco": {
    "altura_min_m": 0
