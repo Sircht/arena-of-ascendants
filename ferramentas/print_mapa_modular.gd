@@ -60,7 +60,7 @@ func _initialize() -> void:
 		vistas.append([z, c.x, c.y, largura, graus])
 	# pontos de QC: atrás de parede alta, sob o portão, ponte, spawn de time
 	vistas.append(["atras_muro_oeste", -9.5, 0.0, largura, graus])
-	vistas.append(["atras_casa_so", -28.0, 23.0, largura, graus])
+	vistas.append(["atras_pedra_o", -28.0, 9.5, largura, graus])
 	vistas.append(["atras_torre_mirante", 0.0, -27.5, largura, graus])
 	vistas.append(["sob_portao_norte", 0.0, -16.0, largura, graus])
 	vistas.append(["ponte_oeste", -22.0, 0.0, largura, graus])
