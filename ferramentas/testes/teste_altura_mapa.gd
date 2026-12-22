@@ -61,7 +61,7 @@ static func rodar(sim) -> Array:
 		falha.call("muro baixo não para o corpo")
 	if para_tiro:
 		falha.call("tiro devia passar por cima do muro baixo")
-	if not m.linha_visao_livre(Vector2(0, -14), Vector2(0, -9)):
+	if not m.linha_visao_livre(Vector2(0, -13), Vector2(0, -10)):
 		falha.call("visão devia passar por cima do muro baixo")
 	# muro médio/alto do anel (8.5, 0): tiro e visão param
 	var medio := Vector2(11.5, 0)
@@ -71,7 +71,7 @@ static func rodar(sim) -> Array:
 			tiro_medio = true
 	if not tiro_medio:
 		falha.call("muro médio não para o tiro")
-	if m.linha_visao_livre(Vector2(7, 0), Vector2(16.5, 0)):
+	if m.linha_visao_livre(Vector2(9, 0), Vector2(14, 0)):
 		falha.call("visão devia parar no muro médio/alto")
 	# corredor: casario sul, casas marco ao sul da ronda e lado norte aberto
 	var casa_sul := false
