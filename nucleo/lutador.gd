@@ -181,6 +181,9 @@ var ai_fuga_t := 0.0
 var ai_lado := 1.0             # lado para contornar obstáculo
 var ai_recua := true           # herói de longe: recua agora ou anda de lado
 var ai_desv_t := 0.0           # espera até tentar desviar de outra ameaça
+var ai_esquiva := Vector2.ZERO # direção para sair andando da frente de um tiro/área
+var ai_esquiva_t := 0.0
+var ai_retirada_t := -99.0     # > 0 = se afastando com pouca vida; negativo = tempo desde a última vez
 var ai_ult_t := 0.0            # há quanto tempo a ultimate está pronta
 
 # ---- placar e estatísticas

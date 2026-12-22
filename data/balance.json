@@ -184,7 +184,7 @@
     "zona_dano_fase_empurra_pct_s": 5.0
   },
   "bots": {
-    "_LEIA": "Dificuldade dos bots (nucleo/bot.gd). reacao: segundos entre decisões. erro_mira: px que a mira erra no máximo. previsao: 0..1, quanto adianta a mira para onde o alvo anda. desvio: chance de usar o SHIFT para fugir de um tiro/área (uma tentativa por ameaça). uso_skill: multiplica a vontade de usar Q/E/SHIFT. ult_espera: segundos com a ultimate pronta antes de usar. cadencia: 0..1, quanto do tempo ataca quando está no alcance. pocao_vida: usa a poção abaixo desta fração da vida. carta_aleatoria: chance de pegar carta qualquer no modo caos. dividir_alvos: no modo caos, quanto evita o alvo que outros bots já caçam. recuo: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado).",
+    "_LEIA": "Dificuldade dos bots (nucleo/bot.gd). reacao: segundos entre decisões. erro_mira: px que a mira erra no máximo. previsao: 0..1, quanto adianta a mira para onde o alvo anda. desvio: chance de usar o SHIFT para fugir de um tiro/área (uma tentativa por ameaça). uso_skill: multiplica a vontade de usar Q/E/SHIFT. ult_espera: segundos com a ultimate pronta antes de usar. cadencia: 0..1, quanto do tempo ataca quando está no alcance. pocao_vida: usa a poção abaixo desta fração da vida. carta_aleatoria: chance de pegar carta qualquer no modo caos. dividir_alvos: no modo caos, quanto evita o alvo que outros bots já caçam. recuo: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado). esquiva_andando: chance de sair andando da frente de um tiro/área quando não usa o SHIFT. vida_recuo: abaixo desta fração da vida, e com menos vida que o alvo, se afasta por recuo_segundos e só repete depois de recuo_espera segundos. busca_buff: distância em px para ir pegar um buff do mapa (0 = ignora).",
     "facil": {
       "reacao": 0.65,
       "erro_mira": 55.0,
@@ -197,7 +197,12 @@
       "carta_aleatoria": 0.45,
       "dividir_alvos": 0.4,
       "recuo": 0.3,
-      "passeio_frac": 0.6
+      "passeio_frac": 0.6,
+      "esquiva_andando": 0.1,
+      "vida_recuo": 0.0,
+      "recuo_segundos": 0.0,
+      "recuo_espera": 12.0,
+      "busca_buff": 150.0
     },
     "normal": {
       "reacao": 0.32,
@@ -211,7 +216,12 @@
       "carta_aleatoria": 0.3,
       "dividir_alvos": 0.4,
       "recuo": 0.55,
-      "passeio_frac": 0.6
+      "passeio_frac": 0.6,
+      "esquiva_andando": 0.4,
+      "vida_recuo": 0.22,
+      "recuo_segundos": 1.5,
+      "recuo_espera": 9.0,
+      "busca_buff": 300.0
     },
     "dificil": {
       "reacao": 0.2,
@@ -225,7 +235,12 @@
       "carta_aleatoria": 0.1,
       "dividir_alvos": 0.4,
       "recuo": 0.8,
-      "passeio_frac": 0.35
+      "passeio_frac": 0.35,
+      "esquiva_andando": 0.75,
+      "vida_recuo": 0.3,
+      "recuo_segundos": 2.0,
+      "recuo_espera": 7.0,
+      "busca_buff": 450.0
     }
   },
   "war": {
