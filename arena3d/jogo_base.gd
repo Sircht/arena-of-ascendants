@@ -1006,7 +1006,7 @@ func _atualizar_camera(dt: float) -> void:
 	var largura := largura_vista() / (zoom * zoom_vista)
 	cam.size = largura
 	var pr := deg_to_rad(inclinacao_atual())
-	var dist := 46.0
+	var dist: float = 46.0
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
 		dist = distancia_perspectiva(largura, cam.fov)
@@ -1260,14 +1260,14 @@ func _passos(dt: float) -> void:
 		if float(_passo_acc[i]) < Passos.intervalo_s(vel):
 			continue
 		_passo_acc[i] = 0.0
-		var proprio := i == eu
+		var proprio: bool = i == eu
 		var delta_m: Vector2 = (pos - ouvinte) / PPM
-		var dist := 0.0 if proprio else delta_m.length()
+		var dist: float = 0.0 if proprio else delta_m.length()
 		var aud: Dictionary = Passos.audibilidade(dist, proprio)
 		if aud.is_empty():
 			continue
-		var sup := Passos.superficie_em(mapa_id, pos, CENTRO, PPM)
-		var pan := 0.0 if proprio else Passos.pan_de(delta_m)
+		var sup: String = Passos.superficie_em(mapa_id, pos, CENTRO, PPM)
+		var pan: float = 0.0 if proprio else Passos.pan_de(delta_m)
 		var varr := int(_passo_var.get(i, 0))
 		_passo_var[i] = (varr + 1) % 4
 		sim.sfx.passo(sup, float(aud["vol_db"]), pan, float(aud["corte_hz"]), varr)

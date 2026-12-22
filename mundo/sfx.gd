@@ -1,4 +1,5 @@
 extends Node
+const PASSOS = preload("res://mundo/passos.gd")
 # Sons do jogo.
 # 1) Se existir um arquivo em assets/sfx/<nome>.ogg (ou .wav / .mp3), ele é usado no lugar do som sintetizado.
 #    Variações: hit_1.ogg, hit_2.ogg, hit_3.ogg... o jogo sorteia uma a cada golpe.
