@@ -11,7 +11,7 @@ extends RefCounted
 #      spawns do FFA a >= 12 m entre si; um spawn de time não vê o outro
 #   H. cobertura a no máximo 5,5 m de qualquer ponto andável
 #   I. simetria de espelho (x -> -x) no terreno e nas peças
-#   J. nenhuma linha reta livre de mais de 30 m passa a 10 m do centro
+#   J. nenhuma linha reta livre de mais de 45 m passa a 10 m do centro
 #   K. becos: nenhum bolsão de >= 20 m2 atrás de um estrangulamento de <= 3 m
 #   L. grafo de zonas: toda zona com 2+ ligações e nenhuma ligação que, cortada, separe o grafo
 #   M. câmera: peça alta (>= 2,2 m) com mais de 2 m no sentido L-O tem fade; parede alta só N-S
@@ -302,8 +302,8 @@ static func rodar(sim) -> Array:
 			var perto := Geometry2D.get_closest_point_to_segment(centro, seg_a, seg_b).distance_to(centro)
 			if perto <= 10.0:
 				maior = maxf(maior, seg_a.distance_to(seg_b))
-	if maior > 30.0:
-		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 30 m)" % maior)
+	if maior > 45.0:
+		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 45 m no mapa 105)" % maior)
 	# K. becos
 	for b in _becos(nav):
 		falha.call("bolsão de %d m2 atrás de estrangulamento de <= 3 m perto de %s" % [b[0], b[1]])

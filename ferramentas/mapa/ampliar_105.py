@@ -47,12 +47,6 @@ def terreno():
     for i, j in {(10, 30), (11, 30), (40, 30), (41, 30), (10, 31), (11, 31), (40, 31), (41, 31)}:
         linhas[j] = linhas[j][:i] + chr(61) + linhas[j][i + 1:]
     linhas[29] = chr(46) * len(linhas[29])
-    # Anel de agua ao redor do centro, com gargalos cardeais.
-    for j in range(52):
-        for i in range(52):
-            dx = i - 25.5; dz = j - 25.5
-            if 5.5 <= (dx * dx + dz * dz) ** 0.5 <= 6.5 and abs(dx) > 1.5 and abs(dz) > 1.5:
-                linhas[j] = linhas[j][:i] + chr(126) + linhas[j][i + 1:]
     return linhas
 
 # Props novos por quadrante, espelhados para justica entre lados.
