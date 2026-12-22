@@ -44,7 +44,7 @@ static func _enter(g, nome: String) -> void:
 	if nome == "amigo":
 		g.UIH.AMIGOS.adicionar(g)
 	elif nome == "codigo":
-		g.UIH.CONFIG.resgatar(g)
+		g.UIH.CODIGO.resgatar(g)
 
 
 static func texto(g, nome: String) -> String:

@@ -562,3 +562,29 @@ func correio_resgatar(id_msg: String) -> Dictionary:
 
 func correio_marcar_lido(id_msg: String) -> Dictionary:
 	return await _requisicao("PATCH", "/rest/v1/correio?id=eq." + id_msg.uri_encode(), {"lido": true}, true)
+
+
+# ---------------------------------------------------------------- códigos promocionais (nucleo/codigos.gd)
+# O login vence em uma hora e a sessão pode estar velha quando o jogador resgata: renova uma vez.
+func codigo_resgatar(texto: String, pedido: String) -> Dictionary:
+	return await _rpc_da_conta("resgatar_codigo", {"p_codigo": texto, "p_pedido": pedido})
+
+
+func codigo_entregas() -> Dictionary:
+	return await _rpc_da_conta("minhas_entregas_codigo", {})
+
+
+func _rpc_da_conta(funcao: String, corpo: Dictionary) -> Dictionary:
+	var r := await _requisicao("POST", "/rest/v1/rpc/" + funcao, corpo, true)
+	if int(r["codigo"]) == 401 and await _renovar_sessao():
+		r = await _requisicao("POST", "/rest/v1/rpc/" + funcao, corpo, true)
+	return r
+
+
+func _renovar_sessao() -> bool:
+	var r := await _requisicao("POST", "/auth/v1/token?grant_type=refresh_token", {"refresh_token": str(sessao.get("refresh_token", ""))})
+	if int(r["codigo"]) != 200 or not r["dados"] is Dictionary or str(r["dados"].get("access_token", "")) == "":
+		return false
+	sessao["access_token"] = str(r["dados"]["access_token"])
+	sessao["refresh_token"] = str(r["dados"].get("refresh_token", ""))
+	return true
