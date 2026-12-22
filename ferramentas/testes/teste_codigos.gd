@@ -1,0 +1,184 @@
+extends RefCounted
+# Códigos promocionais no jogo: o prêmio só entra quando o servidor confirma, entra uma vez só, a
+# queda de rede repete o MESMO pedido e nada no jogo sabe dizer se um código vale.
+# As regras do servidor são provadas à parte, num banco de verdade: supabase/testes/testar_codigos.py.
+
+const UIH := preload("res://interface/ui_hub.gd")
+const COD := preload("res://nucleo/codigos.gd")
+const COL := preload("res://nucleo/colecao.gd")
+const PREMIO := {"ouro": 150, "colecao": ["tit_errante"], "mercado": ["aura_brasas"]}
+
+static var _p: Array = []
+
+
+static func _falha(m: String) -> void:
+	_p.append("Códigos: " + m)
+
+
+static func rodar(sim) -> Array:
+	_p = []
+	var antes := {"prof": sim.prof, "acc_name": sim.acc_name, "transporte": sim.supabase.transporte,
+		"sessao": sim.supabase.sessao, "perfil": sim.supabase.perfil, "state": sim.state, "fila": sim.supabase.fila_path}
+	sim.acc_name = ""       # sem conta local: o teste não grava nada no disco
+	sim.state = "hub"
+	sim.supabase.fila_path = "user://teste_codigos_fila.cfg"
+	_sem_validacao_local()
+	_so_o_servidor_decide(sim)
+	_queda_de_rede(sim)
+	_repor(sim)
+	_sessao_vencida(sim)
+	_item_solto()
+	_painel(sim)
+	sim.supabase._apagar_pendente()
+	sim.prof = antes["prof"]
+	sim.acc_name = antes["acc_name"]
+	sim.state = antes["state"]
+	sim.supabase.transporte = antes["transporte"]
+	sim.supabase.sessao = antes["sessao"]
+	sim.supabase.perfil = antes["perfil"]
+	sim.supabase.fila_path = antes["fila"]
+	COD.limpar()
+	print("   códigos promocionais: ok = ", _p.is_empty())
+	return _p
+
+
+# servidor de mentira: devolve as respostas na ordem e anota o que recebeu
+static func _servidor(sim, respostas: Array) -> Array:
+	COD.limpar()
+	var pedidos: Array = []
+	sim.prof = {"gold": 10, "colecao": [], "equip": {}}
+	sim.supabase.sessao = {"access_token": "teste", "refresh_token": "r1", "user_id": "teste"}
+	sim.supabase.perfil = {"nome": "Teste", "versao": 4}
+	sim.supabase.transporte = func(metodo: String, caminho: String, corpo: Dictionary, _aut: bool) -> Dictionary:
+		if "codigo" in caminho or "refresh_token" in caminho:
+			pedidos.append({"caminho": caminho, "corpo": corpo.duplicate()})
+			return respostas.pop_front() if not respostas.is_empty() else {"codigo": 0, "dados": {}}
+		if metodo == "PATCH":
+			pedidos.append({"caminho": caminho, "corpo": corpo.duplicate(true)})
+			return {"codigo": 200, "dados": [{"nome": "Teste", "versao": corpo["versao"]}]}
+		return {"codigo": 200, "dados": []}
+	return pedidos
+
+
+static func _certo(entrega := "e1") -> Dictionary:
+	return {"codigo": 200, "dados": {"ok": true, "entrega": entrega, "recompensa": PREMIO, "versao": 5}}
+
+
+# o servidor de mentira responde na hora, então a resposta já está pronta quando a chamada volta
+static func _resgatar(sim, texto: String) -> Dictionary:
+	var caixa := {}
+	(func(): caixa["r"] = await COD.resgatar(sim, texto)).call()
+	return caixa.get("r", {"ok": false, "motivo": "não respondeu"})
+
+
+static func _nada_entrou(sim, caso: String) -> void:
+	if int(sim.prof.get("gold", 0)) != 10 or not sim.prof.get("colecao", []).is_empty() or sim.prof.has("inv"):
+		_falha("%s mexeu na conta: %s" % [caso, str(sim.prof)])
+
+
+static func _entrou_uma_vez(sim, caso: String) -> void:
+	if int(sim.prof["gold"]) != 160 or sim.prof["colecao"] != ["tit_errante"] or int(sim.prof.get("inv", {}).get("aura_brasas", 0)) != 1:
+		_falha("%s não entregou o prêmio uma vez: %s" % [caso, str(sim.prof)])
+
+
+static func _sem_validacao_local() -> void:
+	if FileAccess.file_exists("res://data/codigos_resgate.json"):
+		_falha("a lista de códigos continua dentro do jogo")
+	if "sha256" in FileAccess.get_file_as_string("res://nucleo/colecao.gd") or "sha256" in FileAccess.get_file_as_string("res://nucleo/codigos.gd"):
+		_falha("o jogo ainda confere código por conta própria")
+	# a ferramenta de gerar códigos não vai no instalador
+	var export_cfg := FileAccess.get_file_as_string("res://export_presets.cfg")
+	if not "ferramentas/codigos_admin/*" in export_cfg:
+		_falha("a ferramenta admin entraria no instalador do jogo")
+
+
+static func _so_o_servidor_decide(sim) -> void:
+	var pedidos := _servidor(sim, [_certo()])
+	var r: Dictionary = _resgatar(sim, " abcd-efgh ")
+	if not r["ok"] or r["recompensa"] != PREMIO or pedidos[0]["corpo"].get("p_codigo", "") != "abcd-efgh":
+		_falha("código confirmado não resgatou: %s" % str(r))
+	_entrou_uma_vez(sim, "resgate confirmado")
+	var salvo: Array = pedidos.filter(func(x): return "perfis" in x["caminho"])
+	if salvo.size() != 1 or not "versao=eq.5" in salvo[0]["caminho"] or int(salvo[0]["corpo"]["progresso"].get("gold", 0)) != 160:
+		_falha("depois do resgate a conta não subiu na versão que o servidor devolveu: %s" % str(salvo))
+	for caso in [["invalido", 200, {"ok": false, "motivo": "invalido"}], ["ja_seu", 200, {"ok": false, "motivo": "ja_seu"}],
+			["bloqueado", 200, {"ok": false, "motivo": "bloqueado", "espera_s": 60}], ["indisponivel", 404, {}],
+			["erro", 500, {}], ["erro", 200, []], ["erro", 200, {"ok": true}], ["rede", 0, {}]]:
+		_servidor(sim, [{"codigo": caso[1], "dados": caso[2]}])
+		r = _resgatar(sim, "QUALQUER")
+		if r["ok"] or r["motivo"] != caso[0]:
+			_falha("resposta %s virou %s" % [str(caso), str(r)])
+		_nada_entrou(sim, str(caso[0]))
+	pedidos = _servidor(sim, [_certo()])
+	sim.supabase.sessao = {}
+	if _resgatar(sim, "QUALQUER")["motivo"] != "sem_conta" or not pedidos.is_empty():
+		_falha("sem conta online devia avisar e não pedir nada")
+	_nada_entrou(sim, "sem conta")
+
+
+static func _queda_de_rede(sim) -> void:
+	var caiu := {"codigo": 0, "dados": {}}
+	var pedidos := _servidor(sim, [caiu, _certo(), _certo("e2")])
+	_resgatar(sim, "ABCD")
+	_nada_entrou(sim, "queda de rede")
+	_resgatar(sim, "ABCD")
+	_entrou_uma_vez(sim, "repetição depois da queda")
+	_resgatar(sim, "EFGH")
+	var ids: Array = pedidos.filter(func(x): return "resgatar_codigo" in x["caminho"]).map(func(x): return x["corpo"]["p_pedido"])
+	if ids.size() != 3 or ids[0] != ids[1] or ids[1] == ids[2]:
+		_falha("o pedido devia se repetir na queda e mudar no código seguinte: %s" % str(ids))
+	if not RegEx.create_from_string("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$").search(ids[0]):
+		_falha("pedido fora do formato uuid: %s" % ids[0])
+
+
+# o jogo fechou depois de o servidor confirmar: ao entrar no hub o prêmio aparece, uma vez só
+static func _repor(sim) -> void:
+	var recibo := {"codigo": 200, "dados": [{"entrega": "e9", "recompensa": PREMIO}]}
+	_servidor(sim, [recibo, recibo.duplicate(true)])
+	COD.repor(sim)
+	COD.repor(sim)
+	_entrou_uma_vez(sim, "reposição ao entrar")
+
+
+# o login do Supabase vence em uma hora: renova e tenta de novo, sem pedir para o jogador entrar outra vez
+static func _sessao_vencida(sim) -> void:
+	var pedidos := _servidor(sim, [{"codigo": 401, "dados": {}},
+		{"codigo": 200, "dados": {"access_token": "novo", "refresh_token": "r2", "user": {"id": "teste"}}}, _certo()])
+	if not _resgatar(sim, "ABCD")["ok"] or str(sim.supabase.sessao["access_token"]) != "novo":
+		_falha("sessão vencida não renovou: %s" % str(pedidos))
+	_servidor(sim, [{"codigo": 401, "dados": {}}, {"codigo": 400, "dados": {}}])
+	if _resgatar(sim, "ABCD")["motivo"] != "sessao":
+		_falha("sessão que não renova devia pedir novo login")
+
+
+# um item solto do pacote beta (sem o pacote inteiro) conta como desbloqueado na Coleção
+static func _item_solto() -> void:
+	for it in COL.itens_beta() + COL.itens_alpha():
+		var p := {"gold": 0, "colecao": [], "equip": {}}
+		COD.aplicar(p, "e1", {"colecao": [it["id"]]})
+		var tem: Array = []
+		for cat in ["titulos", "molduras", "adornos", "skins"]:
+			tem.append_array(COL.itens(p, cat, "Alguem", {}, "").filter(func(x): return x["tem"] and x["id"] in COL.ids_beta() + COL.ids_alpha()))
+		if tem.size() != 1 or tem[0]["id"] != it["id"]:
+			_falha("%s veio por código e a Coleção mostra %s" % [it["id"], str(tem.map(func(x): return x["id"]))])
+
+
+static func _painel(sim) -> void:
+	var P = UIH.CODIGO
+	var r := Rect2(500, 108, 420, 220)
+	for x in [P.campo_rect(r), P.botao_rect(r)]:
+		if not r.encloses(x):
+			_falha("peça do painel sai do retângulo: %s" % str(x))
+	_servidor(sim, [_certo()])
+	UIH.CAMPOS.de(sim, "codigo").text = "ABCD"
+	if not P.click(sim, r, P.botao_rect(r).get_center()) or not P.retorno.get("ok", false):
+		_falha("o botão Resgatar não resgatou")
+	if UIH.CAMPOS.texto(sim, "codigo") != "":
+		_falha("o campo devia limpar depois do sucesso")
+	if P.premios(PREMIO).map(func(x): return x["nome"]) != ["150 de ouro", "Errante da Arena", "Aura de Brasas"]:
+		_falha("o painel não mostra o prêmio de verdade: %s" % str(P.premios(PREMIO)))
+	if P.click(sim, r, Vector2(5, 5)):
+		_falha("o painel engoliu clique de fora")
+	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sessao"]:
+		if P.mensagem({"ok": false, "motivo": motivo, "ate": 0}).begins_with("codigo."):
+			_falha("motivo %s sem texto" % motivo)
