@@ -88,3 +88,19 @@ static func lan_group(g, match_id: String) -> void:
 	var G = gl(g)
 	if G != null:
 		G.set_group("match", match_id if match_id != "" else null)
+
+## Balance por herói: um evento agregado por lutador (dano, morte, skill,
+## carta, tempo vivo), montado por nucleo/telemetria_balance.gd. Só o
+## host/solo chama (gate no main), senão cada cliente contaria a mesma
+## partida; treino fica fora, igual aos outros eventos de partida.
+static func balance(g, eventos: Array) -> void:
+	var G = gl(g)
+	if G == null or g.mode == "treino":
+		return
+	var enviados := 0
+	for evento in eventos:
+		if enviados >= 16:
+			break
+		if typeof(evento) == TYPE_DICTIONARY and not (evento as Dictionary).is_empty():
+			G.track("balance_heroi", evento)
+			enviados += 1
