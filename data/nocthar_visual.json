@@ -1,0 +1,28 @@
+{
+  "_leia": "So visual do Nocthar (arena3d/nocthar_visual.gd). Nenhum numero aqui muda dano, alcance, tempo ou recarga.",
+  "corrente": {
+    "elo_m": 0.30,
+    "grossura_m": 0.045,
+    "elos_maximo": 60,
+    "esticar_s": 0.07,
+    "duracao_s": 0.62,
+    "sumir_s": 0.20,
+    "folga_m": 0.42,
+    "altura_alvo_m": 1.05,
+    "anel_alvo_m": 0.46,
+    "cor": "8f5be8",
+    "brilho": 0.9,
+    "acerto_janela_s": 0.15,
+    "acerto_distancia_px": 90.0
+  },
+  "eclipse": {
+    "altura_m": 4.2,
+    "esfera_raio_m": 1.25,
+    "coroa_m": 5.4,
+    "giro_graus_s": 40.0,
+    "fechar_s": 0.22,
+    "chao_alfa": 0.62,
+    "cor": "a657ff",
+    "ouro": "ffcf73"
+  }
+}
