@@ -203,7 +203,7 @@ static func migrar(settings: Dictionary) -> bool:
 			var id_controle: String = troca_controle[0]
 			if atual(settings, id_controle, "controle") != ["b", int(troca_controle[1])]:
 				continue
-			var novo := padrao_de(id_controle, "controle")
+			var novo := padrao(id_controle, "controle")
 			var tab_controle: Dictionary = settings.get("controle", {}) if typeof(settings.get("controle", {})) == TYPE_DICTIONARY else {}
 			for a in ACOES:
 				if a[0] != id_controle and atual(settings, a[0], "controle") == novo:
