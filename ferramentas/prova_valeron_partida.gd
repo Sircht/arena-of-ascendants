@@ -8,6 +8,25 @@ extends "res://ferramentas/prova_efeitos.gd"
 #   depois: python3 ferramentas/montar_prova_efeitos.py <pasta>
 
 
+var _base0 := Vector2.INF
+
+
+# a câmera da prova vai junto quando ele sai do lugar (investida, salto, corrida)
+func _preparar() -> void:
+	if _base0 == Vector2.INF:
+		_base0 = base
+	base = _base0
+	_segue = false
+	await super()
+
+
+var _segue := false
+func _foto() -> void:
+	if _segue:
+		base = base.lerp(Vector2(m.x, m.y), 0.35)
+	super()
+
+
 func _golpe_do_alvo() -> void:
 	m.f = atan2(outro.y - m.y, outro.x - m.x)
 	sim.dmg(m, 90.0, outro, {"src": "b"})
@@ -22,6 +41,7 @@ func _segurar() -> void:
 
 
 func _cena(pasta: String, nome: String) -> void:
+	_segue = nome in ["r", "shift", "corrida", "giro"]
 	if not nome in ["guarda", "parry", "dano", "stun", "morte", "sessenta"]:
 		await super(pasta, nome)
 		return

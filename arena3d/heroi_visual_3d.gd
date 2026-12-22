@@ -876,7 +876,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
 	elif m.stun > 0.0 or m.frz > 0.0:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
-	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
+	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
 	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
 		var dur := 0.22

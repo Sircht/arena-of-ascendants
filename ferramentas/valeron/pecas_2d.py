@@ -1,6 +1,7 @@
 """Desenhos 2D do Valeron (assets/vfx/valeron/), no formato "desenho" da base (docs/EFEITOS_SKILL.md):
 o cinza é o TOM (escuro = contorno, médio = cor do herói, claro = núcleo) e o jogo pinta com a paleta.
-Cada PNG é uma tira 4 x 2 (8 quadros). Uso: python ferramentas/valeron/pecas_2d.py"""
+Cada PNG é uma tira 4 x 2 (8 quadros). Uso: python ferramentas/valeron/pecas_2d.py [nomes]"""
+import sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -60,7 +61,7 @@ def poligono(pts):
 
 def corte_fogo(t):
     """lâmina em arco com línguas de fogo atrás; varre de cima para baixo e queima até sumir"""
-    cab = -1.10 + 2.20 * min(1, t / .40) ** .8
+    cab = -1.10 + 2.20 * min(1, (t + .14) / .54) ** .9
     ini = -1.10 + 2.05 * max(0, (t - .26) / .74) ** 1.1
     p = np.clip((A - ini) / max(cab - ini, .05), 0, 1)          # 0 = rabo, 1 = fio
     lingua = np.zeros_like(A)
@@ -68,7 +69,7 @@ def corte_fogo(t):
         s = (A * f / 2.2 + R * 2.6 + k * .37 + t * 1.6) % 1.0
         lingua += amp * np.maximum(0, 1 - np.abs(s - .35) / np.where(s < .35, .35, .65)) ** 1.4
     larg = .34 * np.sin(np.pi * p ** 1.8) * (1 - .55 * t)
-    fora = .80 + .17 * np.sin(np.pi * p ** 1.5) * 0 + lingua * (1 - p) ** .6 * min(1, t / .3) * (1 - .4 * t)
+    fora = .80 + lingua * (1 - p) ** .6 * min(1, t / .3) * (1 - .4 * t)
     dentro = .82 - larg - lingua * .5 * (1 - p)
     d = np.minimum(fora - R, R - dentro)
     d = np.where((A < ini) | (A > cab) | (larg < .004), -1, d)
@@ -92,13 +93,13 @@ def fenda(t):
                 break
             a2 = a + rng.uniform(-.13, .13)
             q = np.array([np.cos(a2), np.sin(a2)]) * min(r2, alcance)
-            l = lambda u: (.052 * (1 - u) ** .7 + .010) * (1 - some) ** .8 * (1.15 if i % 2 == 0 else .75)
+            l = lambda u: (.021 * (1 - u) ** .6 + .0075) * (1 - some) ** .8 * (1.15 if i % 2 == 0 else .75)
             d = np.maximum(d, linha(p, q, l(r), l(r2)))
             if rng.random() < .55 and r > .2:                     # ramo lateral
                 b = a2 + rng.choice([-1, 1]) * rng.uniform(.5, .9)
                 d = np.maximum(d, linha(q, q + np.array([np.cos(b), np.sin(b)]) * .11, l(r2) * .7, .002))
             p, r = q, r2
-    return tons(d, .009, .024, .006)
+    return tons(d, .0045, .0105, .003)
 
 
 def coroa(t):
@@ -167,5 +168,6 @@ def leao(t):
 if __name__ == "__main__":
     DEST.mkdir(parents=True, exist_ok=True)
     for nome, n, f in (("corte_fogo", 384, corte_fogo), ("fenda", 512, fenda), ("coroa", 512, coroa), ("leao", 256, leao)):
-        salvar(nome, n, f)
+        if len(sys.argv) < 2 or nome in sys.argv[1:]:
+            salvar(nome, n, f)
     print("desenhos em", DEST)

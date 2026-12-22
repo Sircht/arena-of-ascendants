@@ -1,6 +1,6 @@
 {
   "_leia": "VALERON: aço longo que queima. Guia: docs/EFEITOS_SKILL.md. Desenhos 2D próprios em assets/vfx/valeron (ferramentas/valeron/pecas_2d.py) e sons próprios valeron_* (ferramentas/valeron/sons.py). O leão aparece só na Guarda de Ferro: é o aviso do parry.",
-  "paleta": {"principal": "ff7a22", "nucleo": "fff0b8", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580"},
+  "paleta": {"principal": "f4600f", "nucleo": "ffdc6e", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580"},
   "modelos": {
     "lamina": {"usa": "rastro_arma", "osso": "espada", "base": [0, 0, 0.45], "ponta": [0, 0, 1.38], "cauda_s": 0.09, "cor": "@principal:0.75", "importancia": "enfeite"},
     "corte_fogo": {"tipo": "sprite", "textura": "valeron/corte_fogo", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.12, "altura_m": 0.9, "vida": 0.26, "entra": 0.0, "sai": 0.92, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
@@ -75,8 +75,7 @@
         {"tipo": "particulas", "ancora": "osso", "osso": "espada", "ate_impacto": true, "por_segundo": 34, "vida": 0.30, "espalha_m": 0.5, "velocidade": [0.2, 0.8], "gravidade": -2.0, "tamanhos_m": [0.08, 0.17], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
       ],
       "impacto": [
-        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
-        {"usa": "corte_fogo", "vida": 0.34, "tamanho_raios": 1.02, "altura_m": 0.25, "atraso": 0.06},
+        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@vinho", "nucleo": "ffa030", "importancia": "essencial"},
         {"usa": "estouro_2d", "tamanho_m": 3.0, "altura_m": 0.4, "frente_m": 1.6},
         {"tipo": "particulas", "forma": "pedra", "quantidade": 16, "vida": 0.7, "velocidade": [4, 11], "direcao": [1, 0.75, 0], "abertura_graus": 42, "gravidade": 17, "freio": 0.4, "tamanhos_m": [0.14, 0.36], "frente_m": 1.6, "altura_m": 0.1, "cor": "@pedra"},
         {"usa": "poeira", "quantidade": 10, "frente_raios": 0.35, "espalha_m": 1.6, "direcao": [1, 0.3, 0], "abertura_graus": 55, "velocidade": [2, 5]},
@@ -134,7 +133,7 @@
       "saida_apos": 0.35,
       "preparo": [
         {"usa": "aviso_chao", "espessura": 0.06, "cor": "@principal:0.9"},
-        {"usa": "poeira_2d", "ancora": "dono", "segue": false, "tamanho_m": 3.4, "vida": 0.4},
+        {"usa": "poeira_2d", "ancora": "dono", "segue": false, "tamanho_m": 2.6, "vida": 0.36, "cor": "@poeira:0.6"},
         {"tipo": "som", "som": "valeron_r_salto", "vol_db": 1},
         {"tipo": "som", "som": "valeron_r_queda", "atraso": 0.20, "vol_db": 2},
         {"usa": "lamina", "vida": 0.62, "cauda_s": 0.16, "importancia": "normal"}
@@ -166,7 +165,7 @@
       "nome": "Investida: ombro de aço, rastro de brasa e poeira",
       "preparo": [
         {"tipo": "som", "som": "valeron_investida", "vol_db": 1},
-        {"usa": "poeira_2d", "segue": false, "tamanho_m": 2.8, "vida": 0.38},
+        {"usa": "poeira_2d", "segue": false, "tamanho_m": 2.2, "vida": 0.34, "cor": "@poeira:0.6"},
         {"usa": "lamina", "vida": 0.30, "cauda_s": 0.18, "importancia": "normal"},
         {"tipo": "particulas", "forma": "fumaca", "ate_saida": true, "por_segundo": 44, "vida": 0.42, "direcao": [-1, 0.2, 0], "abertura_graus": 26, "velocidade": [1, 3], "gravidade": -0.3, "tamanhos_m": [0.35, 0.75], "cresce": 1.4, "altura_m": 0.2, "cor": "@poeira:0.7"},
         {"tipo": "particulas", "ate_saida": true, "por_segundo": 60, "vida": 0.45, "direcao": [-1, 0.3, 0], "abertura_graus": 35, "velocidade": [1, 4], "gravidade": -0.8, "tamanhos_m": [0.07, 0.16], "espalha_m": 0.5, "altura_m": 1.1, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
