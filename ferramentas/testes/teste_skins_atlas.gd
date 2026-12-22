@@ -31,4 +31,24 @@ static func rodar(_sim) -> Array:
 	var trecho := fonte.substr(inicio, 6000) if inicio >= 0 else ""
 	if not trecho.contains("no.set_meta(\"skin\", skin)"):
 		erros.append("pilar Atlas sem meta de skin na funcao criadora")
+	_pilares(erros)
 	return erros
+
+
+# Regressao 22/12/2026: os tres pilares saiam iguais. Mesma forma, cor diferente em cada skin.
+static func _pilares(erros: Array) -> void:
+	var cena = load("res://arena3d/jogo_base.gd").new()
+	var vistos := {}
+	var pontos := -1
+	for id in ["", "alpha", "beta"]:
+		var no: Node3D = cena._criar_pilar_atlas(id)
+		var pedra: Mesh = (no.get_child(0) as MeshInstance3D).mesh
+		var malha: Array = pedra.surface_get_arrays(0)
+		var n: int = (malha[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+		if pontos >= 0 and n != pontos: erros.append("pilar Atlas mudou de forma na skin " + id)
+		pontos = n
+		var veio: StandardMaterial3D = (no.get_child(1) as MeshInstance3D).material_override
+		var cor := "%s %s" % [(malha[Mesh.ARRAY_COLOR] as PackedColorArray)[0].to_html(), veio.emission.to_html()]
+		if vistos.has(cor): erros.append("pilar Atlas igual em '%s' e '%s'" % [vistos[cor], id])
+		vistos[cor] = id
+	cena.free()

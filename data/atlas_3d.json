@@ -91,7 +91,12 @@
   "raio_m": 0.92,
   "camadas": 3,
   "subida_s": 0.35,
-  "descida_s": 0.4
+  "descida_s": 0.4,
+  "variantes": {
+   "_LEIA": "Cor do pilar por skin equipada, a forma nao muda. basalto = base e blocos de tras, pedra = meio, pedra_clara = topo, ciano = veio, tinta = multiplica a pedra toda, veio_lados = faces com veio.",
+   "alpha": {"basalto": "DDE2EE", "pedra": "F6F8FC", "pedra_clara": "FFFFFF", "ciano": "3AB4FF", "tinta": "FFFFFF", "veio_lados": 3, "veio_largura_m": 0.028, "veio_brilho": 0.9},
+   "beta": {"basalto": "26232C", "pedra": "4C4753", "pedra_clara": "625C69", "ciano": "FF4A2A", "tinta": "F0E2E2", "veio_lados": 3, "veio_largura_m": 0.028, "veio_brilho": 1.4}
+  }
  },
  "firmamento": {
   "_LEIA": "Queda do Firmamento: meteoro com textura de ceu (azul profundo, estrelas, sol dourado e nebulosa) caindo no centro da area, anel dourado de orbita e poeira estelar no rastro. raio_m e altura_queda_m mandam no tamanho e na queda.",

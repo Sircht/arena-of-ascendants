@@ -1612,7 +1612,9 @@ func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: floa
 func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	var cfg: Dictionary = _cfg_pilar()
 	var pil: Dictionary = cfg.get("pilares", {})
-	var cores: Dictionary = cfg.get("cores", {})
+	# cor da pedra e do veio pela skin: data/atlas_3d.json, pilares.variantes (sem variante = cinza de sempre)
+	var cores: Dictionary = (cfg.get("cores", {}) as Dictionary).duplicate()
+	cores.merge((pil.get("variantes", {}) as Dictionary).get(skin, {}), true)
 	var altura := float(pil.get("altura_m", 2.7))
 	var raio := float(pil.get("raio_m", 0.92))
 	var camadas := int(pil.get("camadas", 3))
@@ -1650,7 +1652,7 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	# mesmo material das falésias da borda: laje_pintada triplanar + cor de vertice
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
-	mat.albedo_color = Color(0.83, 0.84, 0.91)
+	mat.albedo_color = Color(str(cores.get("tinta", "D4D6E8")))
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
@@ -1666,15 +1668,23 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	var ciano := Color(str(cores.get("ciano", "35E9F5")))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 6127
-	for v in range(3):
-		var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
-		for seg in range(3):
-			var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
-			var larg := 0.035
-			vst.set_color(ciano)
-			for vert in [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]:
-				vst.add_vertex(vert)
-			atual = prox
+	# veio_lados: 1 = só a frente; 3 = em volta, para a cor da skin aparecer de qualquer ângulo
+	for lado in range(int(cores.get("veio_lados", 1))):
+		for v in range(3):
+			var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
+			for seg in range(3):
+				var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
+				var larg := float(cores.get("veio_largura_m", 0.035))
+				vst.set_color(ciano)
+				var pontos := [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]
+				if cores.has("veio_lados"):  # skin: fita contínua, afina só na ponta
+					var fim := larg * (0.25 if seg == 2 else 1.0)
+					var dir := Vector3(fim, 0, 0)
+					pontos = [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox + dir,
+						atual - Vector3(larg, 0, 0), prox + dir, prox - dir]
+				for vert in pontos:
+					vst.add_vertex(vert.rotated(Vector3.UP, lado * TAU / 3.0))
+				atual = prox
 	vst.generate_normals()
 	var veio := MeshInstance3D.new()
 	veio.mesh = vst.commit()
@@ -1682,7 +1692,9 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	vmat.vertex_color_use_as_albedo = true
 	vmat.emission_enabled = true
 	vmat.emission = ciano
-	vmat.emission_energy_multiplier = 0.7
+	vmat.emission_energy_multiplier = float(cores.get("veio_brilho", 0.7))
+	if cores.has("veio_lados"):
+		vmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	veio.material_override = vmat
 	no.add_child(veio)
 	no.set_meta("skin", skin)
