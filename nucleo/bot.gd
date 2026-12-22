@@ -576,9 +576,6 @@ static func pensar(g, m, f, dt: float) -> void:
 				th = lado_esquiva(Vector2(rx, ry), Vector2(p["vx"], p["vy"]), m.ai_lado)
 	for a in g.areas:
 		if a["o"].team != m.team and a["t"] < a["delay"] and g.in_shape(a, m.x, m.y, 20.0):
-			# golpe rápido de perto: não dá tempo de sair e o corpo a corpo só perderia o próprio ataque
-			if not longe and float(a["delay"]) - float(a["t"]) < 0.2:
-				continue
 			var ax: float = m.x - a["x"]
 			var ay: float = m.y - a["y"]
 			var al: float = maxf(1.0, g.hyp(ax, ay))
@@ -587,7 +584,8 @@ static func pensar(g, m, f, dt: float) -> void:
 		m.ai_desv_t = 0.7
 		var dd := Vector2.ZERO
 		if th != null:
-			dd = th
+			# corpo a corpo sorteia o lado: metade das vezes passa pelo inimigo e continua colado
+			dd = th if longe or randf() < 0.5 else -th
 			if not _reto_livre(g, pos, dd, g.obstacles):
 				dd = -dd
 		# o SHIFT do Atlas é uma corrida longa para a mira e o do Aion volta ao relógio: não servem de esquiva
