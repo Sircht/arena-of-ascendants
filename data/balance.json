@@ -781,6 +781,7 @@
     "recarga": 10.0,
     "alcance": 168.0,
     "duracao": 4.0,
+    "pose_dur": 0.42,
     "dano_extra": 0.15
    },
    "r": {
@@ -804,6 +805,7 @@
     "recarga": 8.0,
     "distancia": 72.0,
     "alcance": 120.0,
+    "pose_dur": 0.5,
     "invis_duracao": 2.5
    }
   }

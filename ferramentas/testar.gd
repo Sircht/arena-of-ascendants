@@ -4,7 +4,7 @@ extends SceneTree
 # Rode com ferramentas\testar.bat. No fim mostra "TUDO OK" ou a lista de problemas.
 
 const STEP := 1.0 / 30.0
-const KNOWN := ["nome", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
+const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia", "dano_extra", "reducao_dano", "velocidade_extra", "alcance_transformado", "ataque_mais_rapido", "desc", "recarga", "dash_controle", "recarga_final", "dano", "dano_final", "dano_carregado", "raio", "raio_final",
 	"raio_carregado", "arco", "arco_final", "empurrao", "empurrao_final", "avanco", "atraso", "atordoa", "armadura",
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
@@ -116,6 +116,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_esqueleto_debug.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vfx_piloto.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_efeitos_skill.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_vesper_animacao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_ancoragem_dash.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
@@ -131,6 +132,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_modular.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_mapa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_minimapa.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_fresta_cenario.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_travessia_60_bots.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pos_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pontos_partida.gd").rodar(sim))
