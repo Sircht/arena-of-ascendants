@@ -149,7 +149,7 @@
     }
   ],
   "pacote_beta": {
-    "_LEIA": "Itens exclusivos do pacote beta tester. tipo: titulo, moldura ou adorno. arte: PNG com transparência (trocar mantendo nome e proporção, veja assets/colecao/beta/COMO-TROCAR.md). abertura da moldura: [x, y, largura, altura] em fração da imagem, onde a foto aparece. Estes itens nunca entram no catálogo nem na rotação da Loja.",
+    "_LEIA": "Itens exclusivos do pacote beta tester. tipo: titulo, moldura ou adorno. arte: PNG com transparência (trocar mantendo nome e proporção, veja assets/colecao/COMO-TROCAR.md, que explica abertura e miolo). Estes itens nunca entram no catálogo nem na rotação da Loja.",
     "itens": [
       {
         "id": "tit_pioneiro_ascensao",
@@ -165,13 +165,13 @@
         "tipo": "moldura",
         "nome": "Moldura Beta Tester",
         "raridade": "lendario",
-        "arte": "res://assets/colecao/beta/moldura-beta-tester.png",
-        "descricao": "Moldura quadrada dourada exclusiva de beta tester, com faixa BETA TESTER.",
+        "arte": "res://assets/colecao/beta/moldura-beta.png",
+        "descricao": "Moldura azul e ouro com o selo Beta. Exclusiva de quem testou a fase beta.",
         "abertura": [
-          0.215,
-          0.261,
-          0.57,
-          0.542
+          0.18,
+          0.18,
+          0.64,
+          0.64
         ],
         "nome_curto": "Moldura Beta"
       },
@@ -180,8 +180,12 @@
         "tipo": "adorno",
         "nome": "Adorno de nome BETA",
         "raridade": "lendario",
-        "arte": "res://assets/colecao/beta/adorno-nome-beta.png",
-        "descricao": "Placa fina azul royal com gema ciano e selo BETA atrás do seu nome.",
+        "arte": "res://assets/colecao/beta/adorno-beta.png",
+        "descricao": "Faixa azul e ouro com o selo Beta ao lado do seu nome.",
+        "miolo": [
+          0.18,
+          0.94
+        ],
         "nome_curto": "Adorno BETA"
       },
       {
@@ -214,6 +218,41 @@
     "partidas_dia_max": 30,
     "fator_exausto": 0.2,
     "memoria_partidas": 60
+  },
+  "pacote_primeira_luz": {
+    "_LEIA": "Moldura e adorno da carta Primeira Luz. dado_por: quem tem este item (o prêmio da carta, em data/correio.json) também tem estes. Nunca entram na Loja. abertura e miolo: veja assets/colecao/COMO-TROCAR.md.",
+    "dado_por": "skin_atlas_alpha",
+    "como": "Carta Primeira Luz, no correio",
+    "itens": [
+      {
+        "id": "moldura_primeira_luz",
+        "tipo": "moldura",
+        "nome": "Moldura Primeira Luz",
+        "nome_curto": "Primeira Luz",
+        "raridade": "lendario",
+        "arte": "res://assets/colecao/primeira_luz/moldura-primeira-luz.png",
+        "descricao": "Moldura de marfim e ouro com o sol nascente. Veio com a carta Primeira Luz.",
+        "abertura": [
+          0.191,
+          0.266,
+          0.617,
+          0.617
+        ]
+      },
+      {
+        "id": "adorno_primeira_luz",
+        "tipo": "adorno",
+        "nome": "Adorno Primeira Luz",
+        "nome_curto": "Primeira Luz",
+        "raridade": "lendario",
+        "arte": "res://assets/colecao/primeira_luz/adorno-primeira-luz.png",
+        "descricao": "Faixa com o sol nascente ao lado do seu nome. Veio com a carta Primeira Luz.",
+        "miolo": [
+          0.22,
+          0.94
+        ]
+      }
+    ]
   },
   "pacote_alpha": {
     "nome": "Pacote Alpha",

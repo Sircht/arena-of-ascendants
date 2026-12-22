@@ -368,15 +368,7 @@ func rects_moldura(id: String, centro: Vector2, raio: float) -> Array:
 	if t == null:
 		return []
 	var COL = load("res://nucleo/colecao.gd")
-	var ab: Array = COL.item_beta(id).get("abertura", [0, 0, 1, 1])
-	var slot := Rect2(centro - Vector2.ONE * raio, Vector2.ONE * raio * 2.0)
-	var tam_tex := Vector2(t.get_width(), t.get_height())
-	var esc := minf(slot.size.x / tam_tex.x, slot.size.y / tam_tex.y)
-	var tam := tam_tex * esc
-	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
-	var abertura := Rect2(frame.position + Vector2(float(ab[0]), float(ab[1])) * tam,
-		Vector2(float(ab[2]), float(ab[3])) * tam)
-	return [frame, abertura]
+	return COL.rects_moldura(id, Rect2(centro - Vector2.ONE * raio, Vector2.ONE * raio * 2.0), t.get_size())
 
 
 ## Foto quadrada na abertura da moldura (imagem de perfil ou retrato do herói).
@@ -400,26 +392,18 @@ func moldura_circulo(id: String, centro: Vector2, raio: float, mod := Color.WHIT
 	var rects := rects_moldura(id, centro, raio)
 	if rects.is_empty():
 		return false
-	var frame: Rect2 = rects[0]
-	draw_texture_rect(tex_item(id), frame, false, mod)
-	# brilho animado suave na gema do topo (pulso de alfa pelo tempo da tela)
-	var pulso := 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * 2.4)
-	var gc := frame.position + Vector2(frame.size.x * 0.5, frame.size.y * 0.075)
-	var gr := frame.size.x * (0.10 + 0.02 * pulso)
-	draw_circle(gc, gr, Color(0.35, 0.85, 1.0, (0.10 + 0.10 * pulso) * mod.a))
-	draw_circle(gc, gr * 0.45, Color(0.8, 0.98, 1.0, (0.12 + 0.14 * pulso) * mod.a))
+	draw_texture_rect(tex_item(id), rects[0], false, mod)
 	return true
 
 
-## Adorno de nome equipado (Coleção) atrás do nome, no retângulo dado, sem esticar.
-func adorno_atras(id: String, r: Rect2, mod := Color.WHITE) -> bool:
+## Adorno de nome equipado: desenha a faixa e devolve o espaço livre para o nome (sem adorno, o próprio r).
+func adorno_atras(id: String, r: Rect2, mod := Color.WHITE) -> Rect2:
 	var t := tex_item(id)
 	if t == null:
-		return false
-	var esc := minf(r.size.x / t.get_width(), r.size.y / t.get_height())
-	var tam := Vector2(t.get_width(), t.get_height()) * esc
-	draw_texture_rect(t, Rect2(r.get_center() - tam * 0.5, tam), false, mod)
-	return true
+		return r
+	var rects: Array = load("res://nucleo/colecao.gd").rects_adorno(id, r, t.get_size())
+	draw_texture_rect(t, rects[0], false, mod)
+	return rects[1]
 
 
 # ---------------------------------------------------------------- mouse

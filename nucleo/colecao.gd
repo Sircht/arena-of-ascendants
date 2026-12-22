@@ -158,17 +158,50 @@ static func conceder_pacote_beta(p: Dictionary) -> void:
 	p["beta_tester"] = true
 
 
-## Arte do item para a interface (pacote beta, pacote alpha ou imagem de perfil da Loja). "" = sem arte.
+## Moldura e adorno da carta Primeira Luz (data/colecao.json, pacote_primeira_luz).
+static func itens_primeira_luz() -> Array:
+	return cfg().get("pacote_primeira_luz", {}).get("itens", [])
+
+
+## Tem o pacote quem tem o prêmio da carta Primeira Luz.
+static func tem_primeira_luz(p: Dictionary) -> bool:
+	return possui(p, str(cfg().get("pacote_primeira_luz", {}).get("dado_por", "skin_atlas_alpha")))
+
+
+## Item de qualquer pacote exclusivo (beta, Primeira Luz ou alpha). {} = não é exclusivo.
+static func item_exclusivo(id: String) -> Dictionary:
+	for it in itens_beta() + itens_primeira_luz() + itens_alpha():
+		if str(it.get("id", "")) == id:
+			return it
+	return {}
+
+
+## Arte do item para a interface (pacote exclusivo ou imagem de perfil da Loja). "" = sem arte.
 static func arte_do_item(id: String) -> String:
-	for it in [item_beta(id), item_alpha(id)]:
-		if not it.is_empty():
-			return str(it.get("arte", ""))
-	return arte_icone(id)
+	var it := item_exclusivo(id)
+	return str(it.get("arte", "")) if not it.is_empty() else arte_icone(id)
+
+
+## Onde a foto aparece na moldura, encaixada no quadrado da foto: [moldura, foto].
+## tam_arte é o tamanho do PNG. A abertura vem de data/colecao.json.
+static func rects_moldura(id: String, slot: Rect2, tam_arte: Vector2) -> Array:
+	var ab: Array = item_exclusivo(id).get("abertura", [0, 0, 1, 1])
+	var tam := tam_arte * minf(slot.size.x / tam_arte.x, slot.size.y / tam_arte.y)
+	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
+	return [frame, Rect2(frame.position + Vector2(ab[0], ab[1]) * tam, Vector2(ab[2], ab[3]) * tam)]
+
+
+## Adorno sem esticar, encostado à esquerda do espaço dado: [faixa, parte livre para o nome].
+static func rects_adorno(id: String, r: Rect2, tam_arte: Vector2) -> Array:
+	var mi: Array = item_exclusivo(id).get("miolo", [0, 1])
+	var tam := tam_arte * minf(r.size.x / tam_arte.x, r.size.y / tam_arte.y)
+	var faixa := Rect2(Vector2(r.position.x, r.get_center().y - tam.y * 0.5), tam)
+	return [faixa, Rect2(faixa.position.x + tam.x * float(mi[0]), faixa.position.y, tam.x * (float(mi[1]) - float(mi[0])), tam.y)]
 
 
 ## Id conhecido do tipo ("moldura" ou "adorno"), para validar o que chega pela rede.
 static func id_valido(tipo: String, id: String) -> bool:
-	var it := item_beta(id)
+	var it := item_exclusivo(id)
 	return not it.is_empty() and str(it.get("tipo", "")) == tipo
 
 
@@ -263,6 +296,8 @@ static func compras(p: Dictionary) -> Array:
 static func possui(p: Dictionary, id: String) -> bool:
 	if id.begins_with("ico_heroi_") or id in compras(p):
 		return true
+	if itens_primeira_luz().any(func(it): return str(it.get("id", "")) == id):
+		return tem_primeira_luz(p)
 	return (not item_alpha(id).is_empty() and tem_pacote_alpha(p)) or (not item_beta(id).is_empty() and tem_pacote_beta(p))
 
 
@@ -295,9 +330,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 	match categoria:
 		"titulos":
 			var tem: Array = PRG.titles(p, nome_conta, herois)
-			var tit_beta := _item_beta_categoria(p, nome_conta, "titulo", titulo_atual)
-			if not tit_beta.is_empty():
-				out.append(tit_beta)
+			out.append_array(_exclusivos_do_tipo(p, nome_conta, "titulo", titulo_atual))
 			for a in PRG.achievements():
 				var t := str(a.get("titulo", ""))
 				out.append({"id": "conq:" + str(a.get("id", "")), "nome": t, "tem": t in tem,
@@ -337,9 +370,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 						"como": "Mercado (%d de ouro)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
 		"molduras", "adornos":
-			var it_beta := _item_beta_categoria(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", "")
-			if not it_beta.is_empty():
-				out.append(it_beta)
+			out.append_array(_exclusivos_do_tipo(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", ""))
 		"skins":
 			for it in itens_alpha() + itens_beta():
 				if str(it.get("tipo", "")) != "skin":
@@ -352,19 +383,23 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 	return out
 
 
-## Item do pacote beta na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
-static func _item_beta_categoria(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Dictionary:
-	for it in itens_beta():
+## Itens dos pacotes beta e Primeira Luz na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
+static func _exclusivos_do_tipo(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Array:
+	var out: Array = []
+	var luz := itens_primeira_luz()
+	var eq: Dictionary = p.get("equip", {})
+	for it in itens_beta() + luz:
 		if str(it.get("tipo", "")) != tipo:
 			continue
-		var tem := tem_pacote_beta(p, nome_conta) or str(it.get("id", "")) in compras(p)
-		var eq: Dictionary = p.get("equip", {})
-		var equipado := str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == str(it.get("id", ""))
-		return {"id": str(it.get("id", "")), "nome": str(it.get("nome_curto", it.get("nome", ""))),
+		var id := str(it.get("id", ""))
+		var da_luz: bool = it in luz
+		var tem := possui(p, id) or (not da_luz and tem_pacote_beta(p, nome_conta))
+		out.append({"id": id, "nome": str(it.get("nome_curto", it.get("nome", ""))),
 			"nome_completo": str(it.get("nome", "")), "tem": tem,
-			"como": str(it.get("descricao", "")) if tem else COMO_BETA,
-			"raridade": str(it.get("raridade", "lendario")), "equipado": equipado, "arte": str(it.get("arte", ""))}
-	return {}
+			"como": str(it.get("descricao", "")) if tem else (str(cfg()["pacote_primeira_luz"].get("como", "")) if da_luz else COMO_BETA),
+			"raridade": str(it.get("raridade", "lendario")), "arte": str(it.get("arte", "")),
+			"equipado": str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == id})
+	return out
 
 
 ## Texto sem acento e em minúsculas, para a pesquisa da Coleção achar "pioneiro" e "Pioneiro".

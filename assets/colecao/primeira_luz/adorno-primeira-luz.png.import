@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://qd1x73y63uhv"
-path="res://.godot/imported/moldura-beta-tester.png-a5a71225c8b2443023b585e6890e33a1.ctex"
+uid="uid://dhch3qas7a4ov"
+path="res://.godot/imported/adorno-primeira-luz.png-f1dc81f3bcedc3182a3babec99784be7.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/colecao/beta/moldura-beta-tester.png"
-dest_files=["res://.godot/imported/moldura-beta-tester.png-a5a71225c8b2443023b585e6890e33a1.ctex"]
+source_file="res://assets/colecao/primeira_luz/adorno-primeira-luz.png"
+dest_files=["res://.godot/imported/adorno-primeira-luz.png-f1dc81f3bcedc3182a3babec99784be7.ctex"]
 
 [params]
 
