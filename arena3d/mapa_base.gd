@@ -304,11 +304,12 @@ func retangulos_tiro(ppm: float, centro: Vector2) -> Array:
 
 
 # a linha de visão a->b (metros) está livre de prédio/parede alta?
-func linha_visao_livre(a: Vector2, b: Vector2) -> bool:
+# `paredes` limita a conta às que interessam (o fog passa só as de perto do olho)
+func linha_visao_livre(a: Vector2, b: Vector2, paredes: Array = altos) -> bool:
 	# caixa do segmento primeiro: parede longe da linha nem entra no teste fino
 	var caixa := Rect2(Vector2(minf(a.x, b.x), minf(a.y, b.y)),
 		Vector2(absf(b.x - a.x), absf(b.y - a.y)))
-	for r in altos:
+	for r in paredes:
 		var parede: Rect2 = (r as Rect2).grow(-0.04)
 		if caixa.intersects(parede) and _segmento_cruza_rect(a, b, parede):
 			return false

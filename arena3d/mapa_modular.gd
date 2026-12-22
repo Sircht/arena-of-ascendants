@@ -3,7 +3,10 @@ extends "res://arena3d/mapa_ilha.gd"
 # MAPA 3D MODULAR — monta o mapa só com peças de um kit reutilizável, lidas de dados.
 #
 #   data/mapas3d/kit_modular.json ...... catálogo de peças (tamanho, colisão, visão, fade, desenho)
-#   data/mapas3d/arena_definitiva.json . layout: terreno em células de 2 m + lista de peças [id, x, z, rot]
+#   data/mapas3d/arena_definitiva.json . layout: terreno e relevo em células de 1,5 m + lista de peças [id, x, z, rot]
+#
+#   arena3d/relevo_mapa.gd ............. platôs, rampas e beiradas (altura do chão e o que ela muda na regra)
+#   arena3d/props_biomas.gd ............ desenha as peças por bioma em MultiMesh, com LOD e um material só
 #
 # Nada de geometria única aqui: o chão sai do terreno (células), as pontes, guardas, margens
 # e o penhasco saem do terreno, e todo o resto é instância de peça do kit. Para mudar o mapa,
@@ -64,10 +67,12 @@ const TEX_TERRENO := {
 	"lava_kit": ["lava", 0.25, "pedra_mural_escura", Color(1, 1, 1)],
 	"terra_kit": ["terra", 0.25, "pedra_mural_escura", Color(1, 1, 1)],   # chão de terra (anel externo)
 }
+const Relevo := preload("res://arena3d/relevo_mapa.gd")
+const PropsBiomas := preload("res://arena3d/props_biomas.gd")
 const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
-const CELULA := 2.0          # metros por célula de terreno (igual ao kit, conferido no teste)
+const CELULA := 1.5          # metros por célula de terreno (igual ao kit, conferido no teste)
 
 var kit: Dictionary = {}
 var layout: Dictionary = {}
@@ -80,6 +85,8 @@ var instancias: Array = []      # {id, x, z, rot, rects: Array[Rect2], alt}
 var custo_malhas := 0           # malhas desenhadas pelo mapa (relatório de desempenho)
 var _fade_kit: Array = []       # {nos: Array[GeometryInstance3D], rect: Rect2, alt: float, alfa: float}
 var _tan_camera := tan(deg_to_rad(50.0))
+var relevo                      # arena3d/relevo_mapa.gd
+var props_biomas                # arena3d/props_biomas.gd
 var erro := ""                  # texto do problema ao ler os dados (vazio = ok)
 
 
@@ -101,6 +108,7 @@ func _init(caminho_layout: String = LAYOUT_PADRAO, caminho_kit: String = KIT_PAD
 	spawns_times = layout.get("spawns_times", [])
 	var zc: Array = layout.get("zona_centro_m", [0, 0])
 	zona_centro_m = Vector2(float(zc[0]), float(zc[1]))
+	relevo = Relevo.new(layout.get("relevo", []), layout.get("relevo_cfg", {}), n_col, n_lin, CELULA)
 	props = []
 	moitas = []
 	solidos = []
@@ -170,10 +178,15 @@ func _montar_dados() -> void:
 			var rr: Rect2 = r
 			var c := rr.get_center()
 			if tipo == " ":
+				rr = _vazio_para_fora(rr)
+				c = rr.get_center()
 				solidos.append([c.x, c.y, rr.size.x, rr.size.y, 0.4, "vazio"])
 			else:
 				solidos.append([c.x, c.y, rr.size.x, rr.size.y, 0.5, "canal"])
 				trechos_canal.append(rr)
+	# beirada de platô e lado de rampa: baixa, para o corpo e deixa o tiro passar
+	for r: Rect2 in relevo.beiradas():
+		solidos.append([r.get_center().x, r.get_center().y, r.size.x, r.size.y, 1.0, "beirada"])
 	# 2) peças do kit: colisão = retângulos do kit girados
 	for p in layout.get("pecas", []):
 		var id := str(p[0])
@@ -199,6 +212,33 @@ func _montar_dados() -> void:
 			var g := girar_rect(peca["moita"], rot)
 			moitas.append([x + float(g[0]), z + float(g[1]), float(g[2]), float(g[3])])
 		instancias.append({"id": id, "x": x, "z": z, "rot": rot, "rects": rects, "alt": alt})
+
+
+# vazio de fora da ilha cresce para longe do mapa. O empurrão tira o corpo pelo lado mais perto do
+# retângulo: sem isto, quem é jogado para a beira num canto podia ser empurrado para FORA da ilha.
+func _vazio_para_fora(r: Rect2) -> Rect2:
+	const SOBRA := 14.0
+	var i0 := roundi((r.position.x + larg * 0.5) / CELULA)
+	var i1 := roundi((r.end.x + larg * 0.5) / CELULA)
+	var j0 := roundi((r.position.y + prof * 0.5) / CELULA)
+	var j1 := roundi((r.end.y + prof * 0.5) / CELULA)
+	if i0 == 0:
+		r = r.grow_individual(SOBRA, 0, 0, 0)
+	if i1 == n_col:
+		r = r.grow_individual(0, 0, SOBRA, 0)
+	if _so_vazio(i0, i1, 0, j0):
+		r = r.grow_individual(0, j0 * CELULA + SOBRA, 0, 0)
+	if _so_vazio(i0, i1, j1, n_lin):
+		r = r.grow_individual(0, 0, 0, (n_lin - j1) * CELULA + SOBRA)
+	return r
+
+
+func _so_vazio(i0: int, i1: int, j0: int, j1: int) -> bool:
+	for j in range(j0, j1):
+		for i in range(i0, i1):
+			if terreno[j][i] != " ":
+				return false
+	return true
 
 
 # junta as células de um tipo em retângulos (faixas por linha, depois funde linhas iguais)
@@ -235,6 +275,34 @@ func _retangulos_do_terreno(tipo: String) -> Array:
 	return saida
 
 
+# altura do chão (m) no ponto; a simulação é plana, isto é só onde desenhar
+func altura(x: float, z: float) -> float:
+	return relevo.altura(x, z)
+
+
+# onde o raio do mouse (origem o, direção d) toca o chão com relevo; `chao0` é onde ele tocaria y = 0
+func raio_no_chao(o: Vector3, d: Vector3, chao0: Vector3) -> Vector3:
+	if not relevo.tem:
+		return chao0
+	var passos := 24
+	var p: Vector3 = o + d * ((relevo.plato_m - o.y) / d.y)
+	var salto: Vector3 = (chao0 - p) / passos
+	for i in range(passos):
+		if p.y <= altura(p.x, p.z):
+			return p
+		p += salto
+	return chao0
+
+
+# parede alta corta a visão; e de baixo não se enxerga quem está no platô longe da beirada
+func linha_visao_livre(a: Vector2, b: Vector2, paredes: Array = altos) -> bool:
+	return relevo.visao_livre(a, b) and super.linha_visao_livre(a, b, paredes)
+
+
+func minimapa() -> Texture2D:
+	return load(PropsBiomas.PASTA + "minimapa.png")
+
+
 func spawns_de_time() -> Array:
 	return spawns_times
 
@@ -263,14 +331,23 @@ func construir_async() -> void:
 func construir() -> void:
 	_ambiente()
 	_tan_camera = tan(deg_to_rad(_inclinacao_camera()))
-	_terreno_visual()
-	for inst in instancias:
-		_desenhar_peca(inst)
-	_troca = {}
-	_sombras_contato()
-	_detalhes_biomas()
-	_falesias()
-	# itens 1, 2, 3, 6 e 7: luz, falésias blending, biomas, astrolábio (só desenho)
+	_chao()
+	_canais()
+	props_biomas = PropsBiomas.new()
+	props_biomas.name = "PropsBiomas"
+	add_child(props_biomas)
+	props_biomas.preparar(self)
+	for i in range(instancias.size()):
+		if bool(kit["pecas"][instancias[i]["id"]].get("bioma", false)):
+			_peca_de_bioma(i)
+		else:
+			_desenhar_peca(instancias[i])
+	_selo_solar()
+	_decoracao()
+	props_biomas.ilhas(layout.get("cenario", {}).get("ilhas", []))
+	props_biomas.montar()
+	custo_malhas += props_biomas.total_malhas
+	# luz de preenchimento e partículas de cada bioma (só desenho)
 	cenario_vivo = load("res://arena3d/cenario_vivo.gd").new()
 	add_child(cenario_vivo)
 	cenario_vivo.montar(self)
@@ -282,80 +359,51 @@ static func _inclinacao_camera() -> float:
 	return float(cam.get("inclinacao_graus", 50.0))
 
 
-# chão, água, pontes, margens e penhasco, tudo a partir das células do terreno.
-# Um MultiMesh por tipo de chão: 900 células custam poucas chamadas de desenho.
 var piso_pintado: ShaderMaterial
 var cenario_vivo  # arena3d/cenario_vivo.gd, itens 1, 2, 3, 6 e 7 (teste/print)
 
 
-# Os nomes no JSON correspondem aos parâmetros do piso. Nenhum deles rege a navegação.
+# Tintas, medidas e forças da pintura do chão. Nenhuma delas rege a navegação.
 func _aplicar_biomas() -> void:
 	var dados := _ler_json("res://data/mapas3d/biomas_piso.json")
-	for grupo in ["paleta", "frentes", "caminhos"]:
+	for grupo in ["paleta", "medidas"]:
 		for nome in dados[grupo]:
 			var valor = dados[grupo][nome]
 			if valor is Array:
-				if valor.size() == 3:
-					valor = Vector3(valor[0], valor[1], valor[2])
-				else:
-					valor = Vector2(valor[0], valor[1])
+				valor = Vector3(valor[0], valor[1], valor[2]) if valor.size() == 3 else Vector2(valor[0], valor[1])
 			piso_pintado.set_shader_parameter(nome, valor)
 
 
-func _terreno_visual() -> void:
-	var trilha := Image.create(n_col, n_lin, false, Image.FORMAT_R8)
-	for j in range(n_lin):
-		for i in range(n_col):
-			if terreno[j][i] == ":":
-				trilha.set_pixel(i, j, Color.WHITE)
+# Chão: uma malha só para o mapa inteiro, com o relevo, a parede dos degraus e a da costa.
+func _chao() -> void:
 	piso_pintado = ShaderMaterial.new()
-	piso_pintado.shader = load("res://shaders/piso_pintado.gdshader")
-	piso_pintado.set_shader_parameter("pedra", load("res://assets/arena3d/laje_pintada.png"))
-	piso_pintado.set_shader_parameter("capim", load("res://assets/arena3d/relva_pintada.png"))
-	piso_pintado.set_shader_parameter("dunas", load("res://assets/arena3d/duna_pintada.png"))
-	piso_pintado.set_shader_parameter("terra", load("res://assets/arena3d/terra.png"))
-	piso_pintado.set_shader_parameter("trilha", ImageTexture.create_from_image(trilha))
-	piso_pintado.set_shader_parameter("tamanho", Vector2(larg, prof))
-	piso_pintado.set_shader_parameter("sombra_copas", _mapa_copas())
-	piso_pintado.set_shader_parameter("campo", load("res://assets/arena3d/campo_nebulosa.png"))
+	piso_pintado.shader = load("res://shaders/piso_biomas.gdshader")
+	for par in [["jardim", "piso_jardim"], ["gelo", "piso_gelo"], ["deserto", "piso_deserto"], ["lava", "piso_lava"],
+			["pedra", "piso_caminho"], ["biomas", "mapa_biomas"], ["pintura", "mapa_pintura"]]:
+		piso_pintado.set_shader_parameter(par[0], load(PropsBiomas.PASTA + par[1] + ".png"))
 	_aplicar_biomas()
-	piso_pintado.next_pass = _zona_superficie()
-	var por_tipo := {}
-	for j in range(n_lin):
-		for i in range(n_col):
-			var c := terreno[j][i]
-			if c == " ":
-				continue
-			var chave := c + "|" + _mat_celula(c, centro_celula(i, j))
-			if not por_tipo.has(chave):
-				por_tipo[chave] = []
-			por_tipo[chave].append(Vector2i(i, j))
-	var saia: Array = []
-	for chave in por_tipo.keys():
-		var c: String = str(chave).get_slice("|", 0)
-		var mat_c: String = str(chave).get_slice("|", 1)
-		var t: Dictionary = kit["terreno"][c]
-		for cel in por_tipo[chave]:
-			saia.append(cel)
-		if c == "~" or c == "=":
-			# água também passa por baixo das pontes
-			var ca: Array = kit["terreno"]["~"].get("cor", [0.07, 0.26, 0.38])
-			_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), -0.55,
-				str(kit["terreno"]["~"].get("mat", "agua_kit")), Color(float(ca[0]), float(ca[1]), float(ca[2])), 0.03)
-		if c == "~":
-			continue
-		var cor: Array = t.get("cor", [1, 1, 1])
-		var y := -0.06 if c != "=" else -0.04
-		_multimesh(por_tipo[chave], Vector3(CELULA, 0.12, CELULA), y, mat_c,
-			Color(float(cor[0]), float(cor[1]), float(cor[2])), 0.06)
-	# penhasco: saia de rocha sob cada célula (a borda lê como queda); sob a água fica mais baixa
-	_multimesh(saia, Vector3(CELULA, 2.6, CELULA), -1.4, "penhasco_kit", Color(0.34, 0.31, 0.33), 0.03)
-	# margens de pedra e guardas de ponte: lado de célula que encosta na água
+	var chao := MeshInstance3D.new()
+	chao.name = "Chao"
+	chao.mesh = relevo.malha(
+		func(i: int, j: int) -> bool: return not terreno[j][i] in [" ", "~"], 0.0, true,
+		func(i: int, j: int) -> float:
+			var dentro := i >= 0 and j >= 0 and i < n_col and j < n_lin
+			return -1.1 if dentro and terreno[j][i] == "~" else -9.0)
+	chao.material_override = piso_pintado
+	add_child(chao)
+	custo_malhas += 1
+
+
+# Água dos canais, margens de pedra e guardas das pontes.
+func _canais() -> void:
+	var agua: Array = []
 	var margens: Array = []   # [x, z, l, p]
-	var guardas: Array = []
+	var guardas := {}         # linha da guarda -> Rect2 já emendado
 	for j in range(n_lin):
 		for i in range(n_col):
 			var c := terreno[j][i]
+			if c == "~" or c == "=":
+				agua.append(Vector2i(i, j))   # a água também passa por baixo das pontes
 			if c == " " or c == "~":
 				continue
 			var cc := centro_celula(i, j)
@@ -364,39 +412,94 @@ func _terreno_visual() -> void:
 				var nj: int = j + d.y
 				if ni < 0 or nj < 0 or ni >= n_col or nj >= n_lin or terreno[nj][ni] != "~":
 					continue
-				# borda da célula na direção da água; a peça fica toda sobre a água
-				var borda := cc + Vector2(d) * CELULA * 0.5
-				var esp := 0.3
-				var centro := borda + Vector2(d) * esp * 0.5
-				var tam := Vector2(esp, CELULA) if d.x != 0 else Vector2(CELULA, esp)
-				if c == "=":
-					guardas.append([centro.x, centro.y, tam.x, tam.y])
-				else:
+				# a peça fica toda sobre a água, colada na borda da célula
+				var centro := cc + Vector2(d) * (CELULA * 0.5 + 0.15)
+				var tam := Vector2(0.3, CELULA) if d.x != 0 else Vector2(CELULA, 0.3)
+				if c != "=":
 					margens.append([centro.x, centro.y, tam.x, tam.y])
+					continue
+				var chave := "%s|%.2f|%d" % [d, centro.x if d.x != 0 else centro.y, signi(int(cc.y if d.x != 0 else cc.x) / 20)]
+				var r := Rect2(centro - tam * 0.5, tam)
+				guardas[chave] = (guardas[chave] as Rect2).merge(r) if guardas.has(chave) else r
+	_agua(agua)
 	_margens_de_pedra(margens)
-	for g in guardas:
-		_caixa_kit(Vector3(g[2], 0.6, g[3]), Vector3(g[0], 0.24, g[1]), "pedra_mural")
-		_caixa_kit(Vector3(g[2] + 0.06, 0.08, g[3] + 0.06), Vector3(g[0], 0.58, g[1]), "bronze")
-	_selo_solar()
-	_patamares()
+	for r: Rect2 in guardas.values():
+		var g := r.get_center()
+		_caixa_kit(Vector3(r.size.x, 0.6, r.size.y), Vector3(g.x, 0.24, g.y), "pedra_mural")
+		_caixa_kit(Vector3(r.size.x + 0.06, 0.08, r.size.y + 0.06), Vector3(g.x, 0.58, g.y), "bronze")
 
 
-# Mancha suave embaixo de cada copa, deslocada na direção da luz.
-func _mapa_copas() -> ImageTexture:
-	var mapa := Image.create(n_col * 8, n_lin * 8, false, Image.FORMAT_R8)
+func _agua(celulas: Array) -> void:
+	if celulas.is_empty():
+		return
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.use_custom_data = true
+	var bm := BoxMesh.new()
+	bm.size = Vector3(CELULA, 0.12, CELULA)
+	mm.mesh = bm
+	mm.instance_count = celulas.size()
+	for k in range(celulas.size()):
+		var cel: Vector2i = celulas[k]
+		var c := centro_celula(cel.x, cel.y)
+		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(c.x, -0.55, c.y)))
+		mm.set_instance_color(k, Color(0.07, 0.26, 0.38))
+		mm.set_instance_custom_data(k, Color(
+			_distancia_margem(cel, Vector2i.LEFT), _distancia_margem(cel, Vector2i.UP),
+			_distancia_margem(cel, Vector2i.RIGHT), _distancia_margem(cel, Vector2i.DOWN)))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	mi.material_override = _agua_canal()
+	add_child(mi)
+	custo_malhas += 1
+
+
+# Peça "bioma": true do kit: o desenho é o modelo do bioma do lugar, em MultiMesh. O fade em volta
+# do herói é do próprio material; aqui fica só o registro de quem tapa e a opacidade do mato.
+func _peca_de_bioma(i: int) -> void:
+	var inst: Dictionary = instancias[i]
+	var peca: Dictionary = kit["pecas"][inst["id"]]
+	var x := float(inst["x"])
+	var z := float(inst["z"])
+	var mato := peca.has("moita")
+	props_biomas.por(props_biomas.bioma_em(x, z), inst["id"], Transform3D(
+		Basis(Vector3.UP, deg_to_rad(-float(inst["rot"]))), Vector3(x, altura(x, z), z)), true, i if mato else -1)
+	if float(inst["alt"]) < ALTURA_VISAO and not mato:
+		return
+	var rect := Rect2()
+	if mato:
+		var g := girar_rect(peca["moita"], int(inst["rot"]))
+		rect = Rect2(x + float(g[0]) - float(g[2]) * 0.5, z + float(g[1]) - float(g[3]) * 0.5, float(g[2]), float(g[3]))
+	else:
+		rect = inst["rects"][0]
+		for r: Rect2 in inst["rects"]:
+			rect = rect.merge(r)
+	_fade_kit.append({"nos": [], "rect": rect, "alt": float((peca["tam"] as Array)[1]), "alfa": 1.0, "peca": i,
+		"alfa_min": float(peca.get("fade_alfa", 0.35)), "so_dentro": mato})
+
+
+# Pedras da costa e das beiradas, tufos e enfeites do bioma: esconde a borda reta das células.
+func _decoracao() -> void:
+	var costa: Array = []
+	for j in range(n_lin):
+		for i in range(n_col):
+			if terreno[j][i] == " ":
+				continue
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var a := i + d.x
+				var b := j + d.y
+				if a >= 0 and b >= 0 and a < n_col and b < n_lin and terreno[b][a] != " ":
+					continue
+				costa.append([centro_celula(i, j) + Vector2(d) * CELULA * 0.5, Vector2(d)])
+	props_biomas.costa_e_beiradas(costa, relevo.beiradas())
+	var ocupado: Array = []
 	for inst in instancias:
-		if inst.id not in ["arvore", "moita"]:
-			continue
-		var arvore: bool = inst.id == "arvore"
-		var centro := Vector2(inst.x + larg * 0.5, inst.z + prof * 0.5) * 4.0
-		centro += Vector2(2.6, 3.4) if arvore else Vector2(0.4, 1.0)
-		var raio := 13 if arvore else 8
-		for y in range(maxi(0, int(centro.y)-raio), mini(mapa.get_height(), int(centro.y)+raio+1)):
-			for x in range(maxi(0, int(centro.x)-raio), mini(mapa.get_width(), int(centro.x)+raio+1)):
-				var d := centro.distance_to(Vector2(x + 0.5, y + 0.5))
-				var peso := 1.0 - smoothstep(raio * 0.24, raio, d)
-				mapa.set_pixel(x, y, Color(maxf(peso, mapa.get_pixel(x,y).r), 0, 0))
-	return ImageTexture.create_from_image(mapa)
+		ocupado.append_array(inst["rects"])
+	var pintura: Image = (load(PropsBiomas.PASTA + "mapa_pintura.png") as Texture2D).get_image()
+	if pintura.is_compressed():
+		pintura.decompress()
+	props_biomas.decorar(ocupado, pintura, 0.55)
 
 
 # Mede até a margem real, inclusive quando o canal passa sob a ponte.
@@ -418,50 +521,6 @@ func _agua_canal() -> ShaderMaterial:
 		agua.next_pass = _zona_superficie()
 		materiais_vivos["agua_kit"] = agua
 	return materiais_vivos["agua_kit"]
-
-
-func _multimesh(celulas: Array, tam: Vector3, y: float, mat: String, cor: Color, variacao: float) -> void:
-	if celulas.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.use_custom_data = mat == "agua_kit"
-	var bm := BoxMesh.new()
-	bm.size = tam
-	mm.mesh = bm
-	mm.instance_count = celulas.size()
-	if _tem_textura_terreno(mat):
-		cor = TEX_TERRENO[mat][3]
-	for k in range(celulas.size()):
-		var cel: Vector2i = celulas[k]
-		var c := centro_celula(cel.x, cel.y)
-		mm.set_instance_transform(k, Transform3D(Basis(), Vector3(c.x, y - tam.y * 0.5 + 0.06, c.y)))
-		if mat == "agua_kit":
-			mm.set_instance_custom_data(k, Color(
-				_distancia_margem(cel, Vector2i.LEFT), _distancia_margem(cel, Vector2i.UP),
-				_distancia_margem(cel, Vector2i.RIGHT), _distancia_margem(cel, Vector2i.DOWN)))
-		# variação de tom por célula (determinística) para o chão não ler como grade chapada
-		var v := (_hash2(cel.x, cel.y, 7) - 0.5) * variacao
-		mm.set_instance_color(k, Color(clampf(cor.r + v, 0, 1), clampf(cor.g + v, 0, 1), clampf(cor.b + v, 0, 1)))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	if mat == "agua_kit":
-		mi.material_override = _agua_canal()
-		add_child(mi)
-		custo_malhas += 1
-		return
-	if mat in ["lajes_kit", "ronda_kit", "marmore_ilha", "grama_kit", "lava_kit", "gelo_kit", "areia_kit"]:
-		mi.material_override = piso_pintado
-		add_child(mi)
-		custo_malhas += 1
-		return
-	var m := (_mat(mat) as StandardMaterial3D).duplicate() as StandardMaterial3D
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1, 1, 1)   # a cor vem da célula (kit), a textura dá o desenho
-	mi.material_override = m
-	add_child(mi)
-	custo_malhas += 1
 
 
 # Uma malha para todos os blocos. O fundo escuro fica visível nas juntas.
@@ -511,11 +570,12 @@ func _selo_solar() -> void:
 	selo.mesh = malha.commit()
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/selo_pintado.gdshader")
-	material.set_shader_parameter("laje", piso_pintado.get_shader_parameter("pedra"))
-	material.set_shader_parameter("desgaste", piso_pintado.get_shader_parameter("campo"))
+	material.set_shader_parameter("laje", load("res://assets/arena3d/laje_pintada.png"))
+	material.set_shader_parameter("desgaste", load("res://assets/arena3d/campo_nebulosa.png"))
 	material.next_pass = _zona_superficie()
 	selo.material_override = material
 	selo.position = Vector3(zona_centro_m.x, 0, zona_centro_m.y)
+	selo.scale = Vector3(1.4, 1.0, 1.4)   # praça de 8,2 m de raio
 	add_child(selo)
 	custo_malhas += 1
 	_cristal_centro()
@@ -607,7 +667,7 @@ func _acessorio(raiz: Node3D, fade: Array, pos: Vector3, tam: Vector3, tipo: Str
 
 
 func _desenhar_peca(inst: Dictionary) -> void:
-	_troca = _troca_tema(float(inst["x"]), float(inst["z"]))
+	_troca = {}
 	if inst["id"] in ["casa_pequena", "casa_grande"]:
 		_troca["pedra_mural_escura"] = "embasamento_quente" if inst["x"] > 0 else "embasamento_areia"
 	if inst["id"] == "arvore":
@@ -615,7 +675,7 @@ func _desenhar_peca(inst: Dictionary) -> void:
 	var peca: Dictionary = kit["pecas"][inst["id"]]
 	var raiz := Node3D.new()
 	raiz.name = "%s_%d" % [inst["id"], get_child_count()]
-	raiz.position = Vector3(float(inst["x"]), 0.0, float(inst["z"]))
+	raiz.position = Vector3(float(inst["x"]), altura(float(inst["x"]), float(inst["z"])), float(inst["z"]))
 	# rotação de 90 em 90 graus em volta de Y; girar_ponto usa o mesmo sentido
 	raiz.rotation_degrees.y = -float(inst["rot"])
 	_variar_construcao(raiz, inst["id"])
@@ -972,6 +1032,9 @@ func _nuvens_e_poeira() -> void:
 # longe sólido, parede baixa sempre sólida. Números em kit_modular.json.
 func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
+	# herói que a câmera segue: o material dos props abre a janela em volta dele
+	RenderingServer.global_shader_parameter_set("heroi_pos_m", Vector3(pos.x, altura(pos.x, pos.y), pos.y))
+	RenderingServer.global_shader_parameter_set("heroi_abre", 1.0)
 	var cfg: Dictionary = kit.get("fade_parede", {})
 	for f in _fade_kit:
 		var recorte := not bool(f.get("so_dentro", false))
@@ -992,6 +1055,10 @@ func atualizar_fade(pos: Vector2, dt: float) -> void:
 			f["alfa"] = novo
 		# aplica sempre que ativo: a janela acompanha o herói andando atrás
 		if novo == atual and (not recorte or novo == 0.0):
+			continue
+		if f.has("peca"):
+			if not recorte:
+				props_biomas.opacidade(int(f["peca"]), novo)
 			continue
 		for no in f["nos"]:
 			_aplicar_fade(no as MeshInstance3D, f, pos)
@@ -1150,39 +1217,13 @@ func _tem_textura_terreno(kind: String) -> bool:
 	return TEX_TERRENO.has(kind) and ResourceLoader.exists("res://assets/arena3d/%s.png" % TEX_TERRENO[kind][0])
 
 
-# ------------------------------------------------------------------ quadrantes temáticos
-# A geometria continua espelhada em x (justiça entre os times); o tema muda só o desenho.
-func _mat_celula(c: String, p: Vector2) -> String:
-	var base := str(kit["terreno"][c].get("mat", "marmore_ilha"))
-	if c == ",":
-		return "gelo_kit" if p.x > 0.0 else base
-	if c == ";":
-		return "lava_kit" if p.x > 0.0 else "areia_kit"
-	return base
-
-
+var _paleta_veg: Dictionary = {}
 var _troca: Dictionary = {}
 var materiais_vivos := {}        # agua_kit / lava_kit / gelo_kit -> ShaderMaterial (ambiente_arena.gd)
-var mat_contato: ShaderMaterial  # sombras de contato das peças (ambiente_arena.gd)
-
-
-func _troca_tema(x: float, z: float) -> Dictionary:
-	if absf(x) < 16.5 or absf(z) < 16.5:
-		return {}
-	if z < 0:
-		var pedra := "pedra_glacial" if x > 0 else "pedra_musgo"
-		var tema := {"pedra_mural": pedra, "arenito": pedra, "basalto": pedra, "marmore_ilha": pedra}
-		if x > 0:
-			tema.merge({"moita": "moita_gelo", "moita_clara": "moita_gelo", "copa_ilha": "copa_gelo"})
-		return tema
-	if x > 0:
-		return {"arenito": "basalto", "telha_ilha": "telha_forja", "bronze": "cobre"}
-	return {"telha_ilha": "barro", "pedra_mural": "arenito"}
 
 
 # ------------------------------------------------------------------ anel externo (só desenho)
-# Plataformas mais baixas em volta da ilha, construções do kit em escala maior, ilhas
-# flutuantes e cachoeiras. Nada disto entra em sólidos, instâncias, fade nem sombra:
+# Plataformas mais baixas em volta da ilha, com o público. Nada disto entra em sólidos, instâncias, fade nem sombra:
 # não muda colisão, spawns nem rotas, e o sul é baixo para não tapar o combate.
 func _cenario() -> void:
 	var cen: Dictionary = layout.get("cenario", {})
@@ -1219,14 +1260,8 @@ func _cenario() -> void:
 			if no is GeometryInstance3D:
 				(no as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_troca = {}
-	for il in cen.get("ilhas", []):
-		_ilha_flutuante(float(il[0]), float(il[1]), float(il[2]), float(il[3]))
-	for c in cen.get("cachoeiras", []):
-		_cachoeira(float(c[0]), float(c[1]), float(c[2]), float(c[3]), float(c[4]), float(c[5]))
 	if not "--sem-publico" in OS.get_cmdline_user_args():
 		_publico(cen)
-	if not "--sem-quaternius" in OS.get_cmdline_user_args():
-		_natureza_quaternius(cen)
 
 
 # PÚBLICO no anel de fora (só visual): aventureiros do KayKit Adventurers 2.0 FREE (CC0,
@@ -1309,34 +1344,6 @@ func _publico(cen: Dictionary) -> void:
 			n += 1
 
 
-# NATUREZA E ADEREÇOS DO QUATERNIUS (CC0; ver assets/arena3d/quaternius/LEIA-ME.md). Só desenho:
-# sem colisão, sem sombra, fora das rotas. Tufos baixos (até 0,5 m) nos jardins de grama da
-# área de luta; árvores, rochas e arbustos nas ilhas flutuantes; cercas, trepadeiras, arbustos
-# e flores na beira de fora das plataformas (atrás do público); carroça e caixotes nos cantos.
-const QUAT_DIR := "res://assets/arena3d/quaternius/"
-const QUAT_ALTURA := {   # altura alvo em metros (o modelo é medido e escalado para ela)
-	"natureza/pecas/maple_tree_1.tscn": 6.5, "natureza/pecas/normal_tree_2.tscn": 6.0, "natureza/pecas/birch_tree_2.tscn": 7.0,
-	"natureza/pecas/bush.tscn": 1.1, "natureza/pecas/bush_flowers.tscn": 1.1, "natureza/pecas/bush_large_flowers.tscn": 1.6,
-	"natureza/pecas/bush_small_flowers.tscn": 0.7, "natureza/pecas/flower_3_clump.tscn": 0.45, "natureza/pecas/flower_4_clump.tscn": 0.45,
-	"natureza/pecas/grass_large.tscn": 0.5, "natureza/pecas/grass_small.tscn": 0.3, "natureza/pecas/rock_1.tscn": 1.2,
-	"natureza/pecas/rock_2.tscn": 0.9, "natureza/pecas/rock_3.tscn": 1.5, "natureza/pecas/plant_1.tscn": 0.6,
-	"natureza/pecas/plant_flowers.tscn": 0.6, "vila/Prop_Crate.gltf": 0.9, "vila/Prop_Wagon.gltf": 2.0,
-	"vila/Prop_WoodenFence_Single.gltf": 1.1, "vila/Prop_WoodenFence_Extension1.gltf": 1.1,
-	"vila/Prop_MetalFence_Ornament.gltf": 1.4, "vila/Prop_ExteriorBorder_Straight1.gltf": 0.5,
-	"vila/Prop_Vine2.gltf": 2.2, "vila/Prop_Vine5.gltf": 2.2,
-}
-const QUAT_TUFOS := ["natureza/pecas/grass_large.tscn", "natureza/pecas/grass_small.tscn", "natureza/pecas/flower_3_clump.tscn", "natureza/pecas/flower_4_clump.tscn", "natureza/pecas/plant_flowers.tscn", "natureza/pecas/grass_small.tscn"]
-const QUAT_ARVORES := ["natureza/pecas/maple_tree_1.tscn", "natureza/pecas/normal_tree_2.tscn", "natureza/pecas/birch_tree_2.tscn"]
-const QUAT_ROCHAS := ["natureza/pecas/rock_1.tscn", "natureza/pecas/rock_2.tscn", "natureza/pecas/rock_3.tscn"]
-const QUAT_ARBUSTOS := ["natureza/pecas/bush.tscn", "natureza/pecas/bush_flowers.tscn", "natureza/pecas/bush_large_flowers.tscn", "natureza/pecas/bush_small_flowers.tscn", "natureza/pecas/plant_1.tscn"]
-var quaternius: Array = []   # teste/print: as peças criadas [caminho, Node3D]
-var _quat_cenas := {}
-var _quat_escala := {}
-var _paleta_veg: Dictionary = {}
-var _mats_veg := {}
-
-
-# Paleta da vegetacao pintada: data/mapa_visual.json, bloco vegetacao_pintada.
 func _paleta_vegetacao() -> Dictionary:
 	if _paleta_veg.is_empty():
 		var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapa_visual.json"))
@@ -1345,375 +1352,12 @@ func _paleta_vegetacao() -> Dictionary:
 	return _paleta_veg
 
 
-# Material pintado da vegetacao nova: recorte original, cor em blocos grandes.
-# Classe pelo nome do material do pack: folha, grama, flor ou tronco.
-func _mat_vegetacao(orig: Material) -> Material:
-	if orig == null:
-		return orig
-	var caminho := orig.resource_path
-	if not caminho.contains("quaternius/natureza/materiais/"):
-		return orig
-	if _mats_veg.has(caminho):
-		return _mats_veg[caminho]
-	var nome := caminho.get_file().get_basename()
-	var pal := _paleta_vegetacao()
-	var classe := "folha"
-	if nome.contains("Bark"):
-		classe = "tronco"
-	elif nome in ["Grass"]:
-		classe = "grama"
-	elif nome in ["Flowers"]:
-		classe = "flor"
-	elif nome in ["Rocks"]:
-		return orig
-	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/vegetacao_pintada.gdshader")
-	var sm := orig as StandardMaterial3D
-	if sm != null and sm.albedo_texture != null:
-		m.set_shader_parameter("tex_recorte", sm.albedo_texture)
-	m.set_shader_parameter("tex_pintada", load("res://assets/arena3d/moita_pintada.png"))
-	var prefixo := classe if classe != "flor" else "folha"
-	m.set_shader_parameter("cor_sombra", Color(str(pal.get(prefixo + "_sombra", "123b24"))))
-	m.set_shader_parameter("cor_base", Color(str(pal.get(prefixo + "_base", "2e7a35"))))
-	m.set_shader_parameter("cor_luz", Color(str(pal.get(prefixo + "_luz", "8fc74d"))))
-	m.set_shader_parameter("escala_bloco", float(pal.get("escala_bloco", 0.32)))
-	m.set_shader_parameter("usa_recorte", 0.0 if classe in ["tronco", "grama"] else 1.0)
-	m.set_shader_parameter("mantem_cor", 1.0 if classe == "flor" else 0.0)
-	m.next_pass = _zona_superficie()
-	_mats_veg[caminho] = m
-	return m
-
-
-func _quat(caminho: String, pos: Vector3, giro: float, var_escala := 1.0) -> Node3D:
-	var full := QUAT_DIR + caminho
-	if not _quat_cenas.has(full):
-		_quat_cenas[full] = load(full) if ResourceLoader.exists(full) else null
-	var cena: PackedScene = _quat_cenas[full]
-	if cena == null:
-		return null
-	var no: Node3D = cena.instantiate()
-	add_child(no)
-	if not _quat_escala.has(full):
-		var alto := 0.0
-		for mi in no.find_children("*", "MeshInstance3D", true, false):
-			var m := mi as MeshInstance3D
-			if m.mesh != null:
-				# A montagem também ocorre antes de entrar na árvore.
-				var local := m.transform
-				var pai := m.get_parent_node_3d()
-				while pai != null and pai != no:
-					local = pai.transform * local
-					pai = pai.get_parent_node_3d()
-				var ab: AABB = local * m.mesh.get_aabb()
-				alto = maxf(alto, ab.end.y)
-		_quat_escala[full] = float(QUAT_ALTURA.get(caminho, 1.0)) / maxf(0.01, alto)
-	no.scale = Vector3.ONE * float(_quat_escala[full]) * var_escala
-	no.position = pos
-	no.rotation.y = giro
-	var variacao := sin(pos.x * 12.9898 + pos.z * 78.233) * 0.06
-	for gi in no.find_children("*", "GeometryInstance3D", true, false):
-		(gi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var mi := gi as MeshInstance3D
-		if mi != null and mi.mesh != null:
-			for i in range(mi.mesh.get_surface_count()):
-				var orig := mi.get_surface_override_material(i)
-				if orig == null:
-					orig = mi.mesh.surface_get_material(i)
-				var pintado := _mat_vegetacao(orig)
-				if pintado != orig:
-					mi.set_surface_override_material(i, pintado)
-			mi.set_instance_shader_parameter("variacao", variacao)
-	quaternius.append([caminho, no])
-	return no
-
-
-func _natureza_quaternius(cen: Dictionary) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7171
-	# 1) tufos nos jardins (células "," do terreno), longe das peças e das bordas de água
-	var ocupado: Array = []
-	for d in layout.get("pecas", []):
-		ocupado.append(Vector2(float(d[1]), float(d[2])))
-	var linhas: Array = layout.get("terreno", [])
-	var meia := linhas.size()   # 38 células de 2 m: x e z de -38 a +38
-	for r in range(linhas.size()):
-		var linha := str(linhas[r])
-		for c in range(linha.length()):
-			if linha[c] != ",":
-				continue
-			if rng.randf() > 0.45:
-				continue
-			var pos := Vector2(-meia + c * 2.0 + 1.0 + rng.randf_range(-0.6, 0.6), -meia + r * 2.0 + 1.0 + rng.randf_range(-0.6, 0.6))
-			var livre := true
-			for o in ocupado:
-				if (o as Vector2).distance_to(pos) < 1.8:
-					livre = false
-					break
-			if livre and pos.x < 0.0:
-				_quat(QUAT_TUFOS[rng.randi() % QUAT_TUFOS.size()], Vector3(pos.x, 0.0, pos.y), rng.randf() * TAU, rng.randf_range(0.8, 1.2))
-	# 2) ilhas flutuantes: uma árvore, rochas e arbustos em cima de cada
-	for il in cen.get("ilhas", []):
-		var c3 := Vector3(float(il[0]), float(il[1]) + 0.35, float(il[2]))
-		var r := float(il[3])
-		_quat(QUAT_ARVORES[rng.randi() % QUAT_ARVORES.size()], c3 + Vector3(rng.randf_range(-0.3, 0.3), 0, rng.randf_range(-0.3, 0.3)) * r, rng.randf() * TAU, rng.randf_range(0.85, 1.15))
-		for k in range(3):
-			var a := rng.randf() * TAU
-			var lista: Array = QUAT_ROCHAS if k == 0 else QUAT_ARBUSTOS
-			_quat(lista[rng.randi() % lista.size()], c3 + Vector3(cos(a), 0, sin(a)) * r * rng.randf_range(0.45, 0.75), rng.randf() * TAU)
-	# 3) beira de fora das plataformas: cerca e trepadeira alternadas, com arbusto e flores entre elas
-	for p in cen.get("plataformas", []):
-		var c := Vector2(float(p[0]), float(p[1]))
-		var tam := Vector2(float(p[2]), float(p[3]))
-		var y := float(p[4])
-		var horizontal := tam.x > tam.y
-		var comp := minf(tam.x if horizontal else tam.y, 70.0)
-		var k := -comp * 0.5 + 2.0
-		var i := 0
-		while k <= comp * 0.5 - 2.0:
-			var pos := Vector2(c.x + k, c.y + signf(c.y) * (tam.y * 0.5 - 0.8)) if horizontal else Vector2(c.x + signf(c.x) * (tam.x * 0.5 - 0.8), c.y + k)
-			var giro := 0.0 if horizontal else PI * 0.5
-			var peca := "vila/Prop_WoodenFence_Single.gltf" if i % 3 != 2 else ("vila/Prop_Vine2.gltf" if i % 2 == 0 else "vila/Prop_Vine5.gltf")
-			if p[5] == "lajes_kit":
-				peca = "vila/Prop_MetalFence_Ornament.gltf" if i % 3 != 2 else "vila/Prop_ExteriorBorder_Straight1.gltf"
-			_quat(peca, Vector3(pos.x, y, pos.y), giro)
-			var dentro := Vector2(0, -signf(c.y)) if horizontal else Vector2(-signf(c.x), 0)
-			var p2 := pos + dentro * 1.2 + Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * 0.6
-			var deco: Array = QUAT_ARBUSTOS if i % 2 == 0 else QUAT_TUFOS
-			_quat(deco[rng.randi() % deco.size()], Vector3(p2.x, y, p2.y), rng.randf() * TAU)
-			k += 4.0
-			i += 1
-		# cantos de cada plataforma: carroça e caixotes
-		var canto := c + (Vector2(tam.x * 0.5 - 3.0, 0) if horizontal else Vector2(0, tam.y * 0.5 - 3.0))
-		_quat("vila/Prop_Wagon.gltf", Vector3(canto.x, y, canto.y), rng.randf() * TAU)
-		for q in range(2):
-			_quat("vila/Prop_Crate.gltf", Vector3(canto.x + rng.randf_range(-2.0, 2.0), y, canto.y + rng.randf_range(1.2, 2.2) * (1 if q == 0 else -1)), rng.randf() * TAU)
-
-
 func _troca_cenario(id: String) -> Dictionary:
 	if id in ["casa_grande", "torre_mirante", "arco_portao", "pilar", "muro_alto_4"]:
 		return {"arenito": "templo_kit", "pedra_mural": "templo_kit", "pedra_mural_escura": "templo_kit", "torre_mirante": "templo_kit", "estandarte_ilha": "tecido_kit"}
 	if id == "casa_pequena":
 		return {"arenito": "fachada_kit"}
 	return {}
-
-
-func _ilha_flutuante(x: float, y: float, z: float, r: float) -> void:
-	var cone := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = r
-	cm.bottom_radius = r * 0.15
-	cm.height = r * 1.4
-	cm.radial_segments = 9
-	cone.mesh = cm
-	cone.material_override = _mat("penhasco_kit")
-	cone.position = Vector3(x, y - r * 0.7, z)
-	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(cone)
-	var topo := MeshInstance3D.new()
-	var tm := CylinderMesh.new()
-	tm.top_radius = r * 0.98
-	tm.bottom_radius = r
-	tm.height = 0.35
-	tm.radial_segments = 9
-	topo.mesh = tm
-	topo.material_override = _mat("grama_kit")
-	topo.position = Vector3(x, y + 0.17, z)
-	topo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(topo)
-	custo_malhas += 2
-	# uma árvore ou um pilar em cima, para ler como ruína habitada
-	var id := "arvore" if int(absf(x * 3.0 + z)) % 3 != 0 else "pilar"
-	var raiz := Node3D.new()
-	raiz.position = Vector3(x + r * 0.2, y + 0.3, z - r * 0.15)
-	raiz.scale = Vector3.ONE * clampf(r / 4.0, 1.0, 2.0)
-	add_child(raiz)
-	_troca = {"madeira": "tronco_kit"}
-	for mi in _instanciar_modelo(str(kit["pecas"][id]["modelo"]), raiz):
-		(mi as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_troca = {}
-
-
-func _cachoeira(x: float, y_topo: float, z: float, largura: float, altura: float, rot_y: float) -> void:
-	if not _mats.has("cascata"):
-		var m := ShaderMaterial.new()
-		m.shader = load("res://shaders/cascata_pintada.gdshader")
-		_mats["cascata"] = m
-	var mi := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(largura, altura)
-	mi.mesh = q
-	mi.material_override = _mats["cascata"]
-	# Projeta a queda até a face da plataforma voltada para a arena.
-	for plataforma in layout.get("cenario", {}).get("plataformas", []):
-		var centro := Vector2(plataforma[0], plataforma[1])
-		var metade := Vector2(plataforma[2], plataforma[3]) * 0.5
-		if Rect2(centro - metade, metade * 2.0).has_point(Vector2(x, z)):
-			if is_zero_approx(rot_y):
-				z = centro.y - signf(centro.y) * (metade.y + 0.08)
-			else:
-				x = centro.x - signf(centro.x) * (metade.x + 0.08)
-			break
-	mi.position = Vector3(x, y_topo - altura * 0.5, z)
-	mi.rotation_degrees.y = rot_y
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	custo_malhas += 1
-
-
-# sombra de contato falsa: um quadrado macio sob cada peça que tem corpo (ambiência)
-func _sombras_contato() -> void:
-	var rects: Array = []
-	for inst in instancias:
-		if float(inst["alt"]) < 0.3:
-			continue
-		for r in inst["rects"]:
-			rects.append((r as Rect2).grow(0.45))
-	if rects.is_empty():
-		return
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_custom_data = true
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(1, 1)
-	mm.mesh = pm
-	mm.instance_count = rects.size()
-	for k in range(rects.size()):
-		var r: Rect2 = rects[k]
-		var c := r.get_center()
-		mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3(r.size.x, 1, r.size.y)), Vector3(c.x, 0.025, c.y)))
-		mm.set_instance_custom_data(k, Color(r.size.x, r.size.y, 0, 0))
-	mat_contato = ShaderMaterial.new()
-	mat_contato.shader = load("res://shaders/contato_kit.gdshader")
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "SombrasContato"
-	mi.multimesh = mm
-	mi.material_override = mat_contato
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	custo_malhas += 1
-
-
-# Tabuleiros elevados nas pontes novas. Os degraus não alteram a navegação.
-func _patamares() -> void:
-	for lado in [-1, 1]:
-		var x: float = 22.0 * lado
-		if celula(x, 8.0) != "=":
-			continue
-		for k in range(3):
-			var esp := 0.034
-			var y := 0.022 + (k + 0.5) * esp
-			var largura := 6.4 - k * 1.2
-			_caixa_kit(Vector3(largura, esp, 3.96), Vector3(x, y, 8.0), "pedra_mural" if k == 0 else "degrau")
-			for ponta in [-1, 1]:
-				var px: float = x + ponta * (largura * 0.5 - 0.055)
-				_caixa_kit(Vector3(0.09, 0.012, 3.94), Vector3(px, y + esp * 0.5, 8.0), "bronze")
-
-
-# Raízes afiladas, pedras e rosetas baixas, todas na malha decorativa.
-func _sub_bosque(st: SurfaceTool, centro: Vector3, arvore: bool, rng: RandomNumberGenerator) -> void:
-	var frio := centro.x > 16.5 and centro.z < -16.5
-	var base := Color("30454d") if frio else Color("344338")
-	var folha := Color("93dce5") if frio else Color("a7bd52")
-	var flor := Color("e3faff") if frio else Color("ffbf69")
-	for i in range(7):
-		var dir := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 7.0 + rng.randf_range(-0.21,0.21))
-		var lado := dir.cross(Vector3.UP)
-		var pe := centro + dir * rng.randf_range(1.13,1.57)
-		if arvore:
-			var meio := centro + dir * 0.68 + lado * 0.16
-			var ponta := centro + dir * 0.22 + Vector3.UP * 0.58
-			var a := meio - lado * 0.17
-			var b := meio + lado * 0.17
-			var crista := meio + Vector3.UP * 0.21
-			st.set_color(Color("684438"))
-			for v in [ponta, a, crista, crista, a, pe, ponta, crista, b, crista, pe, b]:
-				st.add_vertex(v)
-		if i % 2 == 0:
-			_fragmento(st, pe, dir, rng.randf_range(0.19,0.36), 0.24, 0.65, base, Color("879393"))
-			continue
-		for j in range(6):
-			var eixo := dir.rotated(Vector3.UP, j * 2.4)
-			var altura := rng.randf_range(0.21,0.49)
-			_fragmento(st, pe + eixo * 0.19, eixo, 0.135, altura, 0.09, base, folha)
-		if i == 3 or i == 5:
-			for j in range(5):
-				var petala := dir.rotated(Vector3.UP, j * TAU / 5.0)
-				_fragmento(st, pe + petala * 0.074, petala, 0.073, 0.37, 0.74, base, flor)
-
-
-# Pequenos afloramentos junto às bases existentes. Uma só malha, sem colisão.
-func _detalhes_biomas() -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 8304
-	var grupos := 0
-	var plantas := RandomNumberGenerator.new()
-	plantas.seed = 401
-	for inst in instancias:
-		if inst.id in ["arvore", "moita"]:
-			_sub_bosque(st, Vector3(inst.x, 0, inst.z), inst.id == "arvore", plantas)
-			grupos += 1
-		if absf(inst.x) < 16 or absf(inst.z) < 16:
-			continue
-		if inst.id not in ["muro_baixo_4", "muro_alto_4", "muro_alto_2", "arvore", "casa_grande", "casa_pequena", "lanterna"]:
-			continue
-		for rect: Rect2 in inst.rects:
-			var canto := rect.end if inst.x < 0 else Vector2(rect.position.x, rect.end.y)
-			var origem := Vector3(canto.x, 0, canto.y)
-			var norte: bool = inst.z < 0
-			var leste: bool = inst.x > 0
-			var base := Color("426381") if norte else Color("9f6844")
-			var topo := Color("b5edf4") if norte else Color("e4bb78")
-			if norte and not leste:
-				base = Color("405440")
-				topo = Color("93aa57")
-			elif leste and not norte:
-				base = Color("37283b")
-				topo = Color("635565")
-			var cristais := norte and leste
-			for i in range(rng.randi_range(7, 11) if cristais else rng.randi_range(4, 8)):
-				var dir := Vector3.RIGHT.rotated(Vector3.UP, rng.randf() * TAU)
-				var pos := origem + dir * rng.randf_range(0.1, 0.68)
-				var raio := rng.randf_range(0.13, 0.34) if i > 0 else 0.39
-				var altura := raio * rng.randf_range(0.65, 1.42)
-				var ponta := 0.72
-				if norte and leste: # cristais de gelo
-					altura *= 3.6
-					ponta = 0.015
-				elif leste: # colunas de basalto com brasas entre elas
-					altura *= 1.65
-					if i in [2, 4]:
-						topo = Color("ff823d")
-						altura *= 0.48
-				elif norte and i > 2: # folhas entre rochas cobertas de musgo
-					ponta = 0.04
-					altura *= 1.9
-					raio *= 0.42
-				_fragmento(st, pos, dir, raio, altura, ponta, base, topo)
-			grupos += 1
-			break
-	# Agulhas maiores só do lado de fora da rota. Usam a mesma malha de detalhes.
-	for costa in layout.get("cristais_borda", []):
-		var origem := Vector3(costa[0], 0.0, costa[1])
-		for i in range(6):
-			var dir := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 6.0)
-			var altura := rng.randf_range(1.45, 2.9) if i > 0 else 3.5
-			_fragmento(st, origem + dir * 0.64, dir, 0.66, altura, 0.025, Color("2d80a7"), Color("b3f8ff"))
-		grupos += 1
-	if grupos == 0:
-		return
-	st.generate_normals()
-	var detalhes := MeshInstance3D.new()
-	detalhes.mesh = st.commit()
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 1.0
-	mat.next_pass = _zona_superficie()
-	detalhes.material_override = mat
-	add_child(detalhes)
-	custo_malhas += 1
 
 
 func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, altura: float, ponta: float, base: Color, topo: Color) -> void:
@@ -1736,149 +1380,6 @@ func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, alt
 
 # Faixa rochosa além da última célula. Os blocos baixos encobrem os degraus
 # da grade e os maiores ficam no lado do abismo, sem alterar a colisão.
-var _cores_pedras: Dictionary = {}
-
-func _falesias() -> void:
-	var dados = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapa_visual.json"))
-	if dados is Dictionary:
-		_cores_pedras = dados.get("pedras_contorno_bioma", {})
-	var st := SurfaceTool.new()
-	var veios := SurfaceTool.new()
-	veios.begin(Mesh.PRIMITIVE_TRIANGLES)
-	veios.set_smooth_group(-1)
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6127
-	var limites := Rect2i(0, 0, n_col, n_lin)
-	for j in range(n_lin):
-		for i in range(n_col):
-			if terreno[j][i] == " ":
-				continue
-			for lado: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var vizinho := Vector2i(i, j) + lado
-				if limites.has_point(vizinho) and terreno[vizinho.y][vizinho.x] != " ":
-					continue
-				var centro := centro_celula(i, j)
-				var normal := Vector3(lado.x, 0, lado.y)
-				var costa := Vector3(centro.x, 0, centro.y) + normal * CELULA * 0.5
-				_rochas_costa(st, veios, rng, costa, normal)
-	var rochas := MeshInstance3D.new()
-	st.generate_normals()
-	rochas.mesh = st.commit()
-	var mat := _mat_textura("laje_pintada", 0.085, Color(0.83, 0.84, 0.91))
-	mat.vertex_color_use_as_albedo = true
-	mat.next_pass = _zona_superficie()
-	rochas.material_override = mat
-	add_child(rochas)
-	custo_malhas += 1
-	# veios de lava incandescentes: malha propria emissiva, so no quadrante SE
-	veios.generate_normals()
-	var malha_veios := MeshInstance3D.new()
-	malha_veios.name = "VeiosLavaContorno"
-	malha_veios.mesh = veios.commit()
-	var mat_veio := StandardMaterial3D.new()
-	mat_veio.vertex_color_use_as_albedo = true
-	mat_veio.emission_enabled = true
-	mat_veio.emission = Color("ff6a1a")
-	mat_veio.emission_energy_multiplier = 2.2
-	mat_veio.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	malha_veios.material_override = mat_veio
-	malha_veios.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(malha_veios)
-	custo_malhas += 1
-
-
-func _cor_pedra(bioma: String, parte: String, reserva: String) -> Color:
-	var bloco: Dictionary = _cores_pedras.get(bioma, {})
-	return Color(str(bloco.get(parte, reserva)))
-
-
-# Pedra do contorno modelada por bioma, referencia de Christopher 15/12/2026:
-# lava basalto escuro com veio incandescente, deserto camadas vermelha e
-# arenito amarelo, jardim cinza com musgo no topo, gelo cristal azul facetado.
-func _pedra_bioma(st: SurfaceTool, veios: SurfaceTool, rng: RandomNumberGenerator,
-		pos: Vector3, dir: Vector3, raio: float, altura: float, bioma: String,
-		extremo: float, normal: Vector3) -> void:
-	var neutro_base := _cor_pedra("neutro", "base", "393349")
-	var neutro_topo := _cor_pedra("neutro", "topo", "9294a5")
-	var base := neutro_base.lerp(_cor_pedra(bioma, "base", "393349"), extremo)
-	var topo := neutro_topo.lerp(_cor_pedra(bioma, "topo", "9294a5"), extremo)
-	match bioma:
-		"lava":
-			_fragmento(st, pos, dir, raio, altura, 0.38, base, topo)
-			# veios finos na face de dentro, subindo em zigzag, nunca pendurados
-			if extremo > 0.35:
-				var tangente := normal.cross(Vector3.UP)
-				for v in range(3):
-					var pe := pos + Vector3.UP * 1.62 - normal * raio * 0.48 + tangente * rng.randf_range(-0.5, 0.5) * raio
-					var atual := pe
-					for seg in range(3):
-						var prox := atual + Vector3.UP * altura * 0.22 + tangente * rng.randf_range(-0.22, 0.22) + normal * raio * 0.13
-						var larg := 0.10
-						veios.set_color(_cor_pedra("lava", "veio", "ff6a1a"))
-						for vert in [atual - tangente * larg, atual + tangente * larg, prox,
-								atual + tangente * larg, prox + tangente * larg, prox]:
-							veios.add_vertex(vert)
-						atual = prox
-		"deserto":
-			# camadas achatadas alternando vermelho e arenito amarelo
-			var camada := neutro_topo.lerp(_cor_pedra("deserto", "camada", "e8a83e"), extremo)
-			var cores := [base, camada, topo]
-			for camada_i in range(3):
-				var fracao := 1.0 - camada_i * 0.24
-				_fragmento(st, pos + Vector3.UP * altura * camada_i * 0.30,
-					dir.rotated(Vector3.UP, camada_i * 0.5), raio * fracao,
-					altura * 0.42, 0.92, cores[camada_i].darkened(0.18), cores[camada_i])
-		"jardim":
-			_fragmento(st, pos, dir, raio, altura, 0.72, base, topo)
-			var musgo := neutro_topo.lerp(_cor_pedra("jardim", "musgo", "5da244"), extremo)
-			_fragmento(st, pos + Vector3.UP * altura * 0.86, dir, raio * 0.62,
-				altura * 0.20, 0.95, musgo.darkened(0.25), musgo)
-		"gelo":
-			_fragmento(st, pos, dir, raio * 0.82, altura * 1.35, 0.04, base, topo)
-			_fragmento(st, pos + dir * raio * 0.55, dir, raio * 0.45, altura * 0.8, 0.04, base, topo.lightened(0.15))
-		_:
-			_fragmento(st, pos, dir, raio, altura, 0.7, base, topo)
-
-
-func _rochas_costa(st: SurfaceTool, veios: SurfaceTool, rng: RandomNumberGenerator, costa: Vector3, normal: Vector3) -> void:
-	var tangente := normal.cross(Vector3.UP)
-	var extremo := smoothstep(10.0, 23.0, minf(absf(costa.x), absf(costa.z)))
-	var norte := costa.z < 0
-	var leste := costa.x > 0
-	var tom := Color("96a887") if norte else Color("d7ab78")
-	if leste:
-		tom = Color("b2e5fc") if norte else Color("776279")
-	var cor := Color("9294a5").lerp(tom, extremo)
-	var sombra := Color("393349").lerp(cor, 0.22)
-	var bioma := "jardim" if norte and not leste else "gelo" if norte else "deserto" if not leste else "lava"
-	var onda := sin(costa.x * 0.49 + costa.z * 0.67)
-	for k in range(4):
-		var longe := k == 0
-		var raio := rng.randf_range(1.38, 2.15) if longe else rng.randf_range(0.56, 0.97)
-		var recuo := raio + 0.26 * onda if longe else raio * 0.62
-		var pos := costa + normal * recuo + tangente * rng.randf_range(-0.86, 0.86)
-		var altura := rng.randf_range(0.36, 1.54) + onda * 0.46 if longe else rng.randf_range(0.12, 0.53)
-		if costa.z > 20.0:
-			altura *= 0.62
-		_pedra_bioma(st, veios, rng, pos + Vector3.DOWN * 1.6,
-			normal.rotated(Vector3.UP, rng.randf_range(-1.3, 1.3)),
-			raio, 1.6 + altura, bioma, extremo, normal)
-		if longe and norte and extremo > 0.6 and rng.randf() < 0.5:
-			for h in range(4):
-				var dir := normal.rotated(Vector3.UP, rng.randf_range(-1.8, 1.8))
-				_pedra_bioma(st, veios, rng, pos + dir * 0.47, dir, rng.randf_range(0.29, 0.58),
-					altura + rng.randf_range(0.32, 1.18), bioma, extremo, normal)
-	# Lascas baixas quebram a linha reta entre o piso e os blocos altos.
-	for k in range(5):
-		var avanco := 0.06 + 0.18 * sin(costa.x * 2.6 + costa.z * 1.7 + k)
-		var pe := costa + tangente * (0.42 * k - 0.84) + normal * avanco
-		var tamanho := rng.randf_range(0.18, 0.49)
-		var direcao := normal.rotated(Vector3.UP, rng.randf_range(-1.9, 1.9))
-		_pedra_bioma(st, veios, rng, pe - Vector3.UP * 0.34, direcao, tamanho,
-			0.38 + tamanho * 0.54, bioma, extremo, normal)
-
 
 # Cristal do centro facetado e pintado, com brilho interno e base esculpida.
 # Só desenho, a colisão do altar continua a do kit (2x2 m).

@@ -1,6 +1,6 @@
 extends SceneTree
-# Prova do recorte de parede: câmera a 60 graus, herói andando atrás da casa
-# marco, janela suave seguindo ele, resto sólido. Quadros para GIF.
+# Prova do recorte de parede: câmera a 60 graus, herói andando atrás da pedra
+# grande, janela suave seguindo ele, resto sólido. Quadros para GIF.
 # Uso: xvfb-run godot --path . --resolution 960x720 -s res://ferramentas/print_fade_parede.gd -- <pasta>
 
 var mapa
@@ -22,13 +22,13 @@ func _initialize() -> void:
 	cam = Camera3D.new()
 	cam.fov = 42.0
 	root.add_child(cam)
-	cam.look_at_from_position(Vector3(28, 19, 31), Vector3(28, 0, 18), Vector3.UP)
+	cam.look_at_from_position(Vector3(28, 19, 23.5), Vector3(28, 0, 10.5), Vector3.UP)
 	cam.current = true
 	var sol := DirectionalLight3D.new()
 	sol.rotation_degrees = Vector3(-55, -30, 0)
 	sol.light_energy = 1.1
 	root.add_child(sol)
-	# herói marcador atrás da casa (28, 15.5), anel nos pés
+	# herói marcador atrás da pedra (28, 9.3), anel nos pés
 	anel = MeshInstance3D.new()
 	var toro := TorusMesh.new()
 	toro.inner_radius = 0.42
@@ -38,7 +38,7 @@ func _initialize() -> void:
 	mat.albedo_color = Color(0.2, 0.9, 1.0)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	anel.material_override = mat
-	anel.position = Vector3(28, 0.08, 16.8)
+	anel.position = Vector3(28, 0.08, 9.3)
 	root.add_child(anel)
 	corpo = MeshInstance3D.new()
 	var capsula := CapsuleMesh.new()
@@ -48,7 +48,7 @@ func _initialize() -> void:
 	var mat2 := StandardMaterial3D.new()
 	mat2.albedo_color = Color(0.45, 0.3, 0.85)
 	corpo.material_override = mat2
-	corpo.position = Vector3(28, 0.9, 16.8)
+	corpo.position = Vector3(28, 0.9, 9.3)
 	root.add_child(corpo)
 	# nome e barra 2D por cima de tudo, como no jogo
 	var camada := CanvasLayer.new()
@@ -68,10 +68,10 @@ func _initialize() -> void:
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	# herói entra atrás da casa, atravessa atrás dela e sai: a janela acompanha
+	# herói entra atrás da pedra, atravessa atrás dela e sai: a janela acompanha
 	var t := clampf(float(frames - 10) / 85.0, 0.0, 1.0)
 	var hx := lerpf(22.5, 33.5, t)
-	var hz := 15.6
+	var hz := 9.3
 	anel.position = Vector3(hx, 0.08, hz)
 	corpo.position = Vector3(hx, 0.9, hz)
 	mapa.atualizar_fade(Vector2(hx, hz), 1.0 / 30.0)
