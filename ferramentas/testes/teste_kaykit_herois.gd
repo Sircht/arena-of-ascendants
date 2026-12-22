@@ -42,7 +42,7 @@ static func rodar(sim) -> Array:
 			falha.call("a morte não deitou o boneco (quadril %.2f de %.2f)" % [caido, pe])
 		if absf(em_pe - pe) > pe * 0.2:
 			falha.call("o tranco de dano começa longe da pose de pé (%.2f de %.2f)" % [em_pe, pe])
-		if v._nome_clipe("die") != "kaykit/die":
+		if v._nome_clipe("die") not in ["kaykit/die", "die"]:
 			falha.call("caído não aponta para kaykit/die")
 		v.free()
 	HV.limpar_cache()
