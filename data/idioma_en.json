@@ -2318,7 +2318,7 @@
     "Tudo lido": "All read",
     "Buscando suas cartas...": "Fetching your letters...",
     "Correio indisponível": "Mail unavailable",
-    "As cartas chegam pela conta online. Entre com a sua conta e com internet para ver o correio.": "Letters arrive through the online account. Sign in with an internet connection to see your mail.",
+    "Você entrou só neste computador, sem a conta online. Saia da conta e entre de novo com o e-mail e a senha, com internet.": "You are signed in on this computer only, without the online account. Sign out and sign in again with your email and password, with internet.",
     "Não deu para buscar as cartas": "Could not fetch your letters",
     "Confira a internet e tente de novo.": "Check your connection and try again.",
     "Tentar de novo": "Try again",
