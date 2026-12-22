@@ -726,7 +726,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), 11, ca(fcol.lightened(0.25), al))
 	# efeitos: número grande colorido + rótulo
 	var y := art.end.y + 66.0
-	var lines: Array = CARTAS.linhas(g, c.get("efeitos", {}))
+	var lines: Array = CARTAS.linhas(g, CARTAS.efeitos_da_carta(c, str(g.P[0].cls) if not g.P.is_empty() else ""))
 	for ln in lines:
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":

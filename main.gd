@@ -1737,6 +1737,12 @@ func modv(m, k: String) -> float:
 	return float(m.mods.get(k, 0.0)) + (float(ev_mods.get(k, 0.0)) if mode == "ffa" else 0.0)
 
 
+# raio do corpo para LEVAR golpe (14 px; a carta Titã aumenta). Parede e corredor continuam no 14:
+# o gigante passa por onde todo mundo passa.
+func corpo(m) -> float:
+	return 14.0 * (1.0 + modv(m, "corpo"))
+
+
 func card_by_id(id: String) -> Dictionary:
 	for c in CARDS:
 		if str(c["id"]) == id:
@@ -4162,12 +4168,14 @@ func add_area(d: Dictionary) -> void:
 		"dmg": 0.0, "stun": 0.0, "kb": 0.0, "zone": false, "cold": 0.0, "col": Color(1, 0.3, 0.25),
 		"t": 0.0, "tk": 0.0, "done": false, "dead": false, "fx": "", "snd": "", "started": false, "pull": 0.0, "slow": 0.0, "end_dmg": 0.0, "end_stun": 0.0, "decal": "", "spin": 0.0}
 	a.merge(d, true)
+	a["r"] = float(a["r"]) * CARTAS.mult_alcance_perto(self, a)   # carta Titã: golpe de perto vai mais longe
 	a["hit"] = []
 	if a.has("efx") and not fx.EFEITOS.existe(str(a["efx"])):
 		push_warning("efx sem receita em data/efeitos_skill/: " + str(a["efx"]))
 		a.erase("efx")   # volta para o efeito genérico: a skill nunca fica muda
 	areas.append(a)
-	_marcar_impacto(a.get("o"), float(a["delay"]))
+	if str(a.get("src", "")) != "explosao":   # explosão de carta não é golpe: não mexe na animação do dono
+		_marcar_impacto(a.get("o"), float(a["delay"]))
 	if a.has("efx"):
 		fx.skill_da_area(a)   # visual e som em camadas: data/efeitos_skill/, guia docs/EFEITOS_SKILL.md
 	if a["delay"] >= 0.35 and not a.has("cb") and bool(fx.EFEITOS.receita(str(a.get("efx", ""))).get("aviso_padrao", true)):
@@ -4273,6 +4281,7 @@ func do_shift(m: Fighter) -> void:
 	m.last_cast = "s"
 	if m.cls != "ves":
 		revelar_na_moita(m)   # dash de dentro da moita revela (o da Vesper some: não)
+	CARTAS.ao_dar_dash(self, m)   # Rastro de Pólvora: a carga fica de onde ele saiu
 	SK[m.cls].shift(self, m, a)
 	if preciso and m.dash > 0.0:
 		# Destino medido antes da skill para Boreas, Nocthar e Vesper usarem o
@@ -4367,7 +4376,7 @@ func area_end(a: Dictionary) -> void:
 	if not a.has("efx"):   # com receita em camadas, o fim é a fase "saida" dela
 		_area_end_generico(a)
 	for tg in enemies(a["o"]):
-		if in_shape(a, tg.x, tg.y, 10.0):
+		if in_shape(a, tg.x, tg.y, corpo(tg) - 4.0):
 			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
 			if a.has("efx"):
 				fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
@@ -4540,7 +4549,7 @@ func upd(m: Fighter, dt: float) -> void:
 		if m.cls in ["war", "brom"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
-				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 38.0:
+				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 10.0 + corpo(m) + corpo(f):
 					m.push_list.append(f)
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
 					if fx.EFEITOS.existe(m.cls + "/s"):   # investida com receita própria: camadas de acerto na vítima
@@ -4581,9 +4590,10 @@ func upd(m: Fighter, dt: float) -> void:
 		var ddx: float = m.x - f.x
 		var ddy: float = m.y - f.y
 		var d2 := hyp(ddx, ddy)
-		if d2 < 30.0 and d2 > 0.0:
-			m.x += ddx / d2 * (30.0 - d2) * 0.5
-			m.y += ddy / d2 * (30.0 - d2) * 0.5
+		var perto := 2.0 + corpo(m) + corpo(f)
+		if d2 < perto and d2 > 0.0:
+			m.x += ddx / d2 * (perto - d2) * 0.5
+			m.y += ddy / d2 * (perto - d2) * 0.5
 	clamp_arena(m)
 	m.vx = (m.x - ox) / dt
 	m.vy = (m.y - oy) / dt
@@ -4595,6 +4605,8 @@ func upd(m: Fighter, dt: float) -> void:
 		if m.passo_dist >= FEEDBACK.num("passo_distancia_px", 34.0):
 			m.passo_dist = 0.0
 			m.passo_lado = -m.passo_lado
+			if m.passo_lado > 0.0 and modv(m, "corpo") > 0.0:
+				fx.skill("cartas/tita_passo", m, {"x": m.x, "y": m.y})
 			var ang_passo := atan2(m.vy, m.vx)
 			var lado_passo := Vector2(-sin(ang_passo), cos(ang_passo)) * 7.0 * m.passo_lado
 			if FEEDBACK.no_deserto(Vector2(m.x, m.y), CENTER):
@@ -6707,7 +6719,7 @@ func step_traps() -> void:
 		if tr["t"] <= tr.get("arm", 0.6):
 			continue
 		for tf in enemies(tr["o"]):
-			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
+			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0) + corpo(tf) - 14.0:
 				cc(tf, "root", tr.get("root", 1.0), tr.o)
 				tf.reveal_t = maxf(tf.reveal_t, float(tr.get("revela", 2.5)))
 				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
@@ -6741,7 +6753,7 @@ func step_areas() -> void:
 			if a["tk"] <= 0.0:
 				a["tk"] = a["tick"]
 				for tg in targets:
-					if in_shape(a, tg.x, tg.y):
+					if in_shape(a, tg.x, tg.y, corpo(tg)):
 						if a["slow"] > 0.0:
 							lentidao(tg, a["slow"], a.o)
 						if a["zone"]:
@@ -6767,8 +6779,8 @@ func step_areas() -> void:
 					a["dead"] = true
 					continue
 				for tg in targets:
-					if in_shape(a, tg.x, tg.y):
-						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+					if in_shape(a, tg.x, tg.y, corpo(tg)):
+						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0)})
 						if a.has("efx"):
 							fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 				for w in walls:
@@ -6930,14 +6942,15 @@ func step_proj() -> void:
 		if blocked_by_wind(p):
 			continue
 		for pt in enemies(p["o"]):
-			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + 14.0:
+			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + corpo(pt):
 				continue
 			p["hit"].append(pt)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
-			dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
+			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
 			if p.get("marca_lyra", false) and pt.hp > 0.0:
 				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)
 				pt.lyra_marca_time = p["o"].team
@@ -7625,11 +7638,11 @@ func draw_aim(m: Fighter) -> void:
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
-			var rad := float(S.get("raio", 100.0))
+			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
 			IND.area(self, c, rad, col)
 		"cone":
-			var rad := float(S.get("raio", 100.0))
+			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			IND.cone(self, o, rad, a, arc, col)
 		"muro":
