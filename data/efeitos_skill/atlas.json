@@ -112,8 +112,7 @@
       "impacto": [
         {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.3, "altura_m": 1.5, "cor": "@ouro"},
         {"usa": "riscos_2d", "ancora": "ponto", "tamanho_m": 3.2, "altura_m": 1.5, "cor": "@ouro"},
-        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.22, "frente_raios": 0.35, "atraso": 0.01, "vida": 0.8},
-        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.26, "frente_raios": 0.7, "atraso": 0.03, "vida": 0.8},
+        {"tipo": "sprite", "textura": "proprios/atlas_fenda", "colorido": true, "mistura": "normal", "plano": "chao", "ancora": "ponto", "frente_raios": 0.5, "tamanho_raios": 0.5, "varredura": true, "vida": 0.9, "entra": 0.0, "sai": 0.7, "ordem": -2, "cor": "ffffff"},
         {"usa": "lascas_pedra", "ancora": "ponto", "frente_raios": 0.5, "quantidade": 7, "atraso": 0.02, "tamanhos_m": [0.1, 0.22]},
         {"tipo": "som", "som": "atlas_e_palma", "vol_db": -2},
         {"tipo": "tremor", "forca": 3.5}

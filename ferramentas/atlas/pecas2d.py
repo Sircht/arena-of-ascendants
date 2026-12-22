@@ -1,6 +1,7 @@
 """Peças 2D dos efeitos do Atlas: pinceladas chapadas de duas ou três cores, borda firme, sem névoa.
 Uso: python ferramentas/atlas/pecas2d.py   ->  assets/vfx/proprios/atlas_*.png
-As que o jogo tinge por skin (órbita, constelação, arco, estrela) saem em branco e cinza; pedra e poeira saem na cor.
+As que o jogo tinge por skin (órbita, constelação, arco, estrela) saem em três tons: escuro vira contorno (até 45),
+médio vira a cor do herói (perto de 85) e branco vira o núcleo. Pedra e poeira saem na cor.
 A poeira é uma folha de 4 quadros lado a lado."""
 import math
 import os
@@ -74,22 +75,43 @@ def rachadura():
     salvar(im, "rachadura")
 
 
+def fenda():
+    """rachadura comprida da esquerda para a direita: corre das mãos até a parede de pilares"""
+    n = 512
+    im, d = tela(n)
+    c = n * S / 2
+    pts, lar, gal = [], [], []
+    for i in range(19):
+        u = i / 18
+        pts.append((u * n * S * .97 + 6 * S, c + (0 if i in (0, 18) else R.uniform(-20, 20)) * S))
+        lar.append((4 + 11 * math.sin(math.pi * min(1, u * .8 + .2)) ** .8) * S * .8)
+        if 1 < i < 17 and i % 2 == 0:
+            a = R.choice((-1, 1)) * R.uniform(.5, .95)
+            q = pol(*pts[-1], R.uniform(26, 48) * S, a)
+            gal.append(([pts[-1], q, pol(*q, R.uniform(16, 34) * S, a * .5)], [6 * S, 3.5 * S, .5 * S]))
+    for dx, extra, cor in ((4, 4.5, (196, 190, 184, 255)), (0, 1.5, (72, 66, 74, 255)), (0, -2.5, (30, 26, 36, 255))):
+        for ps, ls in gal + [(pts, lar)]:
+            risco(d, [(x, y + dx * S) for x, y in ps], [max(0, l + extra * S) for l in ls], cor)
+    salvar(im, "fenda")
+
+
 def constelacao():
     n = 512
     im, d = tela(n)
     c = n * S / 2
     def anel(r, l, cor):
         d.ellipse((c - r, c - r, c + r, c + r), outline=cor, width=int(l * S))
-    anel(c * .97, 7, (255, 255, 255, 255))
-    anel(c * .89, 2.5, (200, 210, 225, 255))
+    anel(c * .97, 9, (84, 84, 84, 255))
+    anel(c * .962, 2.5, (255, 255, 255, 255))
+    anel(c * .89, 2.5, (78, 78, 78, 255))
     for k in range(48):
         a = k / 48 * math.tau
         g = k % 4 == 0
-        risco(d, [pol(c, c, c * (.80 if g else .85), a), pol(c, c, c * .89, a)], [2.2 * S if g else 1.1 * S] * 2, (215, 224, 236, 255))
+        risco(d, [pol(c, c, c * (.80 if g else .85), a), pol(c, c, c * .89, a)], [2.2 * S if g else 1.1 * S] * 2, (92, 92, 92, 255))
     est = [(.62, .3), (.44, 1.05), (.66, 1.75), (.36, 2.5), (.64, 3.05), (.52, 3.9), (.24, 4.6), (.68, 4.95), (.46, 5.7)]
     pts = [pol(c, c, c * r, a) for r, a in est]
     for i, j in ((0, 1), (1, 2), (1, 3), (3, 4), (3, 6), (6, 5), (6, 8), (8, 7), (8, 0)):
-        risco(d, [pts[i], pts[j]], [1.6 * S] * 2, (190, 204, 224, 255))
+        risco(d, [pts[i], pts[j]], [2.2 * S] * 2, (84, 84, 84, 255))
     for i, p in enumerate(pts):
         r = (17 if i in (1, 6, 7) else 11) * S
         d.polygon([pol(p[0], p[1], r if k % 2 == 0 else r * .3, k * math.pi / 4) for k in range(8)], fill=(255, 255, 255, 255))
@@ -101,7 +123,7 @@ def orbita():
     im, d = tela(n)
     c = n * S / 2
     for k in range(3):
-        for ini, larg, cor, da in ((1.0, 30, (176, 190, 214, 255), 0), (.97, 17, (255, 255, 255, 255), .05)):
+        for ini, larg, cor, da in ((1.0, 34, (84, 84, 84, 255), 0), (.985, 11, (255, 255, 255, 255), .05)):
             pts, lar = [], []
             for i in range(41):
                 u = i / 40
@@ -109,7 +131,7 @@ def orbita():
                 lar.append(larg * S * max(0, math.sin(math.pi * u)) ** .8 * (1 - .55 * u) * .5 + .3 * S)
             risco(d, pts, lar, cor)
         pts = [pol(c, c, c * (.80 - .5 * i / 24), k * math.tau / 3 + 1.15 + i / 24 * 1.5) for i in range(25)]
-        risco(d, pts, [4 * S * math.sin(math.pi * i / 24) + .3 * S for i in range(25)], (228, 234, 244, 255))
+        risco(d, pts, [4 * S * math.sin(math.pi * i / 24) + .3 * S for i in range(25)], (92, 92, 92, 255))
     salvar(im, "orbita")
 
 
@@ -118,7 +140,7 @@ def arco():
     n = 512
     im, d = tela(n)
     c = n * S / 2
-    for r, esp, cor, ab in ((.95, .30, (150, 160, 182, 255), 1.02), (.95, .19, (255, 255, 255, 255), .92)):
+    for r, esp, cor, ab in ((.95, .34, (44, 44, 44, 255), 1.04), (.95, .27, (86, 86, 86, 255), .98), (.94, .10, (255, 255, 255, 255), .74)):
         pts, lar = [], []
         for i in range(49):
             u = i / 48 * 2 - 1
@@ -127,14 +149,14 @@ def arco():
             lar.append(e + .3 * S)
         risco(d, pts, lar, cor)
     for a, r0, r1 in ((-.52, .52, .72), (-.12, .44, .70), (.30, .50, .71), (.66, .55, .72)):   # riscos de impacto por dentro
-        risco(d, [pol(c, c, c * r0, a), pol(c, c, c * (r0 + r1) / 2, a), pol(c, c, c * r1, a)], [.5 * S, 5 * S, 1 * S], (225, 230, 240, 255))
+        risco(d, [pol(c, c, c * r0, a), pol(c, c, c * (r0 + r1) / 2, a), pol(c, c, c * r1, a)], [.5 * S, 5 * S, 1 * S], (88, 88, 88, 255))
     salvar(im, "arco")
 
 
 def estrela():
     im, d = tela(128)
     c = 64 * S
-    for m, cor in ((1, (190, 208, 236, 255)), (.68, (255, 255, 255, 255))):
+    for m, cor in ((1, (210, 210, 210, 255)), (.68, (255, 255, 255, 255))):
         d.polygon([pol(c, c, (60 if k % 4 == 0 else 34 if k % 4 == 2 else 9) * S * m, k * math.pi / 4 - math.pi / 2) for k in range(8)], fill=cor)
     salvar(im, "estrela")
 
@@ -156,7 +178,7 @@ def poeira():
 
 
 if __name__ == "__main__":
-    for f in (rachadura, constelacao, orbita, arco, estrela, poeira):
+    for f in (rachadura, fenda, constelacao, orbita, arco, estrela, poeira):
         f()
-    nomes = ["rachadura", "constelacao", "orbita", "arco", "estrela", "poeira"]
+    nomes = ["rachadura", "fenda", "constelacao", "orbita", "arco", "estrela", "poeira"]
     print("ok:", ", ".join("%s %d KB" % (n, os.path.getsize(os.path.join(PASTA, "atlas_%s.png" % n)) // 1024) for n in nomes))
