@@ -68,7 +68,7 @@
     "velocidade_projetil": {"rotulo": "Velocidade dos tiros", "tipo": "%"},
     "polvora": {"rotulo": "Seu dash deixa uma carga que explode", "tipo": "x"},
     "corpo": {"rotulo": "Tamanho do corpo", "tipo": "%"},
-    "alcance_perto": {"rotulo": "Alcance dos golpes de perto", "tipo": "%"},
+    "alcance_perto": {"rotulo": "Alcance de perto", "tipo": "%"},
     "troca_q": {"rotulo": "O Q troca você de lugar com o inimigo", "tipo": "x"},
     "domino": {"rotulo": "Quem você elimina explode", "tipo": "x"},
     "tamanho_projetil": {"rotulo": "Tamanho dos tiros", "tipo": "%"},

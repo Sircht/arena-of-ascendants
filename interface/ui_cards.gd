@@ -731,7 +731,15 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":
 			UI.simbolo(g, "verdadeiro" if ln["bom"] else "check", Vector2(inner.position.x + 14, y - 4), 14.0, al)
-			UI.text(g, ln["r"], Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 30.0)
+			# frase comprida desce para outras linhas em vez de ser cortada na borda
+			var larg := inner.size.x - 30.0
+			var frase := UI.IDIOMA.t(str(ln["r"]))
+			var fonte := UI.body_font()
+			if fonte.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= larg:
+				UI.text(g, frase, Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, larg)
+			else:
+				g.draw_multiline_string(fonte, Vector2(inner.position.x + 24, y), frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3, ca(CREAM, al))
+				y += fonte.get_multiline_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3).y - fonte.get_height(12)
 		else:
 			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
 			# rótulo comprido quebra em duas linhas
