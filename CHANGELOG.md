@@ -5,6 +5,19 @@
 - O prêmio da carta sobe para a conta na hora, e aparece também em outro computador.
 - Corrigido: entrar online podia trocar o progresso deste computador por um mais antigo da nuvem, ou subir o progresso de outra conta.
 
+## Próxima versão: configurações e Dojo
+- Configurações numa tela só, sem abas dentro de abas: todo ajuste contínuo mostra a porcentagem, muda enquanto arrasta e volta igual ao reabrir. O zoom da câmera virou controle deslizante.
+- O que aparece, a ordem, os padrões e os limites ficam em `data/configuracoes.json`; os textos, em `data/hub_textos.json`.
+- Dojo: ESC abre só a aba do Dojo (ult cheia, trocar herói, sem recarga, vida infinita e bonecos). Saiu o menu de canto; H abre a escolha de herói, agora no visual do hub.
+- Saíram da aba do Dojo: pôr e tirar boneco, zerar dano, tier, velocidade, buff, resetar posição e skills, e o "Dojo 2 dev", que só mostrava um aviso.
+
+## Próxima versão: loading novo e skills sem travada na primeira vez
+- Uma tela de loading só, para todos os modos: foto real do mapa, modo e objetivo, cartão de cada jogador (retrato, arte, nome, título, símbolo do time) e barra com o progresso de verdade.
+- O mapa, os heróis e as skills da partida são desenhados uma vez atrás do loading, para os shaders ficarem prontos antes da luta. Limite de tempo em `data/versus_layout.json` (`regras.preaquecimento_maximo_s`).
+- A tela aparece logo depois do JOGAR, sem a espera com o hub parado.
+- Corrigido: os adversários sorteados no menu eram sorteados de novo ao entrar na arena, e os nomes dos bots mudavam.
+- Saíram o loading antigo da cidade templo e as peças que só ele usava.
+
 ## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
 - Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
 - Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.
@@ -47,7 +60,6 @@
 
 - Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
 
-
 ## Próxima versão: mapa de 105 m
 - Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
 - 60 pontos de nascimento, 13 pontos de buff, minimapa, zona e câmera no tamanho novo.
@@ -63,7 +75,6 @@
 ## 0.1.68-alpha
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.
-
 
 ## 0.1.67-alpha
 
@@ -587,10 +598,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
 
-
 ## 0.1.70-alpha
 - Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
-
 
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.

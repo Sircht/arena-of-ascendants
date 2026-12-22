@@ -7,8 +7,8 @@
     "Dentro de uma moita você some para o inimigo. Atacar, usar skill ou apanhar te revela por um instante.",
     "Segure Q, E ou R para mirar e solte para usar. Botão direito cancela a mira.",
     "Lyra: toque para tiro rápido, segure para carregar um tiro forte que vai bem mais longe.",
-    "Thalion: três acúmulos de Frio congelam. Estilhaço dá 1, Lança de Gelo dá 2.",
-    "Nyxar: o Passo Sombrio marca um ponto. Aperte E de novo em até 4 s para voltar explodindo.",
+    "Boreas: três acúmulos de Frio congelam. Estilhaço dá 1, Lança de Gelo dá 2.",
+    "Nocthar: o Passo Sombrio marca um ponto. Aperte E de novo em até 4 s para voltar explodindo.",
     "Brom: apanhar enche a Fúria. Com a Fúria no ápice, R te transforma no Colosso.",
     "No 3x3 e no Todos contra Todos a zona fecha. Ficar fora dela machuca rápido.",
     "Pilares e muros barram tiros. Use as quinas para quebrar a linha de visão do atirador.",
@@ -31,12 +31,12 @@
       "Ninguém sabe de onde vem a flecha de Lyra. Só sabem que ela já está a caminho."
     ],
     "mag": [
-      "Thalion congelou o próprio coração para sobreviver ao Inverno Eterno. Desde então, não sente medo.",
-      "Os magos de Gelo Antigo dizem que Thalion não lança o frio: ele apenas o deixa sair."
+      "Boreas congelou o próprio coração para sobreviver ao Inverno Eterno. Desde então, não sente medo.",
+      "Os magos de Gelo Antigo dizem que Boreas não lança o frio: ele apenas o deixa sair."
     ],
     "dk": [
-      "Nyxar fez um pacto com o Eclipse. Cada sombra é uma porta, e ele tem a chave de todas.",
-      "Os que enfrentam Nyxar juram que ele estava atrás deles o tempo todo."
+      "Nocthar fez um pacto com o Eclipse. Cada sombra é uma porta, e ele tem a chave de todas.",
+      "Os que enfrentam Nocthar juram que ele estava atrás deles o tempo todo."
     ],
     "brom": [
       "Brom forjou o próprio martelo no coração de um vulcão. A raiva veio junto, de brinde.",

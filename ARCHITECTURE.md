@@ -13,11 +13,15 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── nucleo/emotes.gd      roda de emotes (segurar T): 6 emoções, balão acima da cabeça, números em data/emotes.json
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
+  │     ├── interface/ui_config.gd   lista única de configurações (hub, menu do ESC e aba do Dojo) ──> data/configuracoes.json
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
   │     └── interface/tela_login.gd  login modular: peças em assets/interface/login/, números em data/login_layout.json, textos em data/textos_login.json
   │     └── interface/tela_modular.gd  base das telas modulares (layout e textos em data/, peças em assets/interface/<tela>/)
   │           ├── tela_selecao.gd     seleção de herói da sala 1x1/3x3 (só mostra; regra em rede/selecao_herois.gd)
-  │           ├── tela_versus.gd      carregamento versus com progresso real (nucleo/carregamento_partida.gd + net.carga)
+  │           ├── tela_versus.gd      única tela de loading da partida (Ascensão, sala, duelo e Dojo): foto real do mapa, cartões e progresso real
+  │           │     ├── nucleo/carregamento_partida.gd  contador: tarefas prontas / total, a única fonte da barra
+  │           │     ├── nucleo/dados_loading.gd         mapa, modo, objetivo e jogadores que aparecem na tela
+  │           │     └── arena3d/preaquecimento.gd       ensaio atrás da tela: mapa, heróis e skills desta partida desenhados uma vez
   │           └── tela_fim_partida.gd VITÓRIA/DERROTA/EMPATE com MVP, lê o boletim; CONTINUAR -> ui_pos_partida.gd
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
   ├── nucleo/efeitos_skill.gd  relógio dos efeitos de skill em camadas (VFX + SFX) ──> data/efeitos_skill/<heroi>.json; desenho em arena3d/vfx_camadas_3d.gd; guia em docs/EFEITOS_SKILL.md

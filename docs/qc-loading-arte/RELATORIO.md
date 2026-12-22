@@ -1,5 +1,8 @@
 # Loading com arte da cidade templo
 
+**Substituído** pela tela única `interface/tela_versus.gd`. A arte continua aqui só como referência:
+`referencia_loading_cidade_templo.png`. O texto abaixo é o registro da versão antiga.
+
 Arte gerada pelo ChatGPT e aprovada com 8,88, integrada sem deformação em
 `assets/ui/loading_cidade_templo.png`, 1672 por 941.
 

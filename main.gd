@@ -61,7 +61,6 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
-const DOJO2 := preload("res://nucleo/dojo2.gd")
 const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
@@ -234,6 +233,7 @@ var telas_layer: CanvasLayer   # camada das telas modulares (seleção, versus, 
 var tela_selecao
 var tela_versus
 var tela_fim
+var nomes_bots: Array = []    # nomes sorteados no menu; o loading e a luta mostram os mesmos
 var carga_partida             # nucleo/carregamento_partida.gd: etapas reais do carregamento versus
 var fim_eu := 0               # minha linha no boletim (fim de partida -> estatísticas)
 var bg_tex: Texture2D
@@ -420,24 +420,20 @@ var adm_obs_slider_ativo := ""       # slider do painel sendo arrastado ("" = ne
 var adm_obs_arrastando := false      # botão direito segurando para girar e inclinar
 var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fantasma
 var _adm_obs_cfg := {}
-var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
 var tr_nocd := true
-var dojo2_ativo := false       # Dojo 2 dev, invisivel para jogador comum
 var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
-var dojo_tier := "normal"      # facil, normal ou dificil
 var dojo_ult_cheia := false
-var dojo_buff_i := 0
 var _dojo_cfg := {}
-var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
 var le_adm: LineEdit
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
 var pick_sel := "war"
 var pick_t := 0.0
 var adm_edit := ""               # campo sendo digitado no painel ADM ("" = nenhum)
 # zoom da câmera escolhido pelo jogador (rodinha do mouse na partida); fica salvo
-const ZOOM_MIN := 0.55
-const ZOOM_MAX := 1.3
+# (limites e padrão em data/configuracoes.json, linha "zoom")
+var ZOOM_MIN: float = UIPA.CFG.limites("zoom")[0]
+var ZOOM_MAX: float = UIPA.CFG.limites("zoom")[1]
 var view_zoom := 0.8
 var view_zoom_target := 0.8
 # tela de seleção
@@ -523,6 +519,14 @@ func _tela_inicial_logo() -> void:
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
 func _ready() -> void:
+	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
+	# tudo de novo a cada troca de cena (era a maior espera do loading)
+	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
+	if not get_tree().root.has_node("CodigoDoJogo"):
+		var guarda := Node.new()
+		guarda.name = "CodigoDoJogo"
+		guarda.set_meta("codigo", get_script())
+		get_tree().root.add_child.call_deferred(guarda)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
@@ -867,15 +871,7 @@ func _dojo_bordas() -> Array:
 	return out
 
 
-func dojo_reset_rect() -> Rect2:
-	return Rect2(820, 56, 128, 30)
-
-
-func dojo_sair_rect() -> Rect2:
-	return Rect2(820, 92, 128, 30)
-
-
-# Reset de skills sem partida: recargas, cargas, ult, poção e vida voltam na hora.
+# Começo do treino: recargas, cargas, ult, poção e vida cheias.
 func dojo_reset_skills() -> void:
 	if P.is_empty():
 		return
@@ -901,10 +897,6 @@ func dojo_reset_skills() -> void:
 	m.ps = false
 	m.pf = false
 	in_buf.clear()
-	dojo_reset_t = 1.2
-	fx.burst(m.x, m.y - 24.0, Color(0.45, 0.95, 1.0), 18, 180.0, 0.45, 3.0)
-	ft(m, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Color(0.55, 0.95, 1.0), 16, 1.0)
-	sfx.play("click", -4.0)
 
 
 # ---------------------------------------------------------------- sala de treino
@@ -954,8 +946,6 @@ func start_training() -> void:
 	combo_n = 0
 	combo_left = 0.0
 	tr_nocd = true
-	if not DOJO2.pode_acessar(is_adm, mode):
-		dojo2_ativo = false
 	state = "play"
 	dojo_reset_skills()
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
@@ -995,8 +985,7 @@ func dummy_ai(m: Fighter) -> void:
 	m.fire = false
 	m.ax = P[0].x
 	m.ay = P[0].y
-	var vel := 0.5 + clampf(float(settings.get("dojo_velocidade", 0.5)), 0.0, 1.0)
-	vel *= {"facil": 0.7, "normal": 1.0, "dificil": 1.3}.get(dojo_tier, 1.0)
+	var vel := float(dojo_cfg().get("velocidade_bonecos", 1.0))
 	if dojo_inimigo_modo == "atacando":
 		var d := Vector2(P[0].x - m.x, P[0].y - m.y)
 		if d.length() > 150.0:
@@ -1006,7 +995,7 @@ func dummy_ai(m: Fighter) -> void:
 			m.mx = 0.0
 			m.my = 0.0
 			m.fire = true
-	elif tr_walk or dojo_inimigo_modo == "andando":
+	elif dojo_inimigo_modo == "andando":
 		var t := gtime * 0.8 + m.dhome.x * 0.01
 		var want := m.dhome + Vector2(sin(t) * 120.0, cos(t * 0.7) * 50.0)
 		var d := want - Vector2(m.x, m.y)
@@ -1028,7 +1017,6 @@ func dummy_dps(m: Fighter) -> float:
 
 
 func training_step() -> void:
-	dojo_reset_t = maxf(0.0, dojo_reset_t - DT)
 	for m in P:
 		if not m.dummy:
 			continue
@@ -1066,49 +1054,27 @@ func swap_hero(c: String) -> void:
 	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
 
 
+# Dojo: H abre a escolha de herói; o resto fica na aba do ESC (interface/ui_config.gd, linhas dojo_*)
 func training_key(code) -> bool:
 	if code == KEY_H:
-		return dojo_acao_tecla(code)
+		UIP.open(self)
+		return true
 	return false
 
-func dojo_acao_tecla(code: int) -> bool:
-	match code:
-		KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
-			# 2 a 8 troca de herói no treino, a tecla 1 é da poção
-			var i := code - KEY_2
-			if i < ORDER.size():
-				swap_hero(ORDER[i])
-		KEY_H:
-			UIP.open(self)
-			return true
-		KEY_U:
-			var mp := get_local_mouse_position()
-			var mm: Dictionary = dojo_cfg().get("mapa", {})
-			var lim := Vector2(float(mm.get("tatame_largura_m", 32.0)), float(mm.get("tatame_profundidade_m", 20.0))) * 12.0 - Vector2(30, 30)
-			add_dummy(CENTER + (mp - CENTER).clamp(-lim, lim))
-			sfx.play("click")
-		KEY_0:
-			dojo_reset_skills()
-		KEY_Y:
-			remove_dummies()
-			sfx.play("click")
-		KEY_B:   # (G e V são dos pings)
-			tr_walk = not tr_walk
-		KEY_N:
-			tr_god = not tr_god
-		KEY_C:
-			tr_nocd = not tr_nocd
-		KEY_X:
-			for m in P:
-				if m.dummy:
-					m.dhits.clear()
-					m.dtotal = 0.0
-					m.dbig = 0.0
-					m.dlast = 0.0
-		_:
-			return false
-	sfx.play("click", -6.0)
-	return true
+
+## Muda uma opção do Dojo. "heroi" abre a escolha de herói; as outras recebem o valor novo.
+func dojo_acao(id: String, valor: Variant = null) -> void:
+	match id:
+		"heroi": UIP.open(self)
+		"ult":
+			dojo_ult_cheia = valor   # ligada, o passo do treino mantém a ult cheia
+			if valor and not P.is_empty():
+				P[0].ult = 100.0
+				P[0].ult_ready = true
+		"cd": tr_nocd = valor
+		"vida": tr_god = valor
+		"inimigo": dojo_inimigo_modo = valor
+	queue_redraw()
 
 
 func draw_dummy(m: Fighter) -> void:
@@ -1151,74 +1117,6 @@ func draw_dummy(m: Fighter) -> void:
 		UI.text(self, "DPS %d" % int(dps), Vector2(a.x - 56.0, a.y - 20.0), 12, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 112.0, true)
 		UI.text(self, "total %d  ·  maior %d" % [int(m.dtotal), int(m.dbig)], Vector2(a.x - 56.0, a.y - 7.0), 9, Color(0.9, 0.9, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 112.0)
 	world_begin()
-
-
-
-func dojo_acao(id: String) -> void:
-	match id:
-		"heroi": UIP.open(self)
-		"boneco": dojo_acao_tecla(KEY_U)
-		"tirar": dojo_acao_tecla(KEY_Y)
-		"zerar": dojo_acao_tecla(KEY_X)
-		"andar": dojo_acao_tecla(KEY_B)
-		"vida": dojo_acao_tecla(KEY_N)
-		"cd": dojo_acao_tecla(KEY_C)
-		"reset": dojo_acao_tecla(KEY_0)
-		"inimigo":
-			var modos: Array = DOJO2.cfg().get("controles", {}).get("modos_inimigo", ["parado", "andando", "atacando"])
-			dojo_inimigo_modo = DOJO2.proximo(modos, dojo_inimigo_modo)
-			tr_walk = dojo_inimigo_modo == "andando"
-		"tier":
-			var tiers: Array = DOJO2.cfg().get("controles", {}).get("tiers", ["facil", "normal", "dificil"])
-			dojo_tier = DOJO2.proximo(tiers, dojo_tier)
-		"ult":
-			dojo_ult_cheia = not dojo_ult_cheia
-			if dojo_ult_cheia and not P.is_empty():
-				P[0].ult = 100.0
-				P[0].ult_ready = true
-		"buff":
-			var tipos := ["dano", "vel", "regen"]
-			buffs.append({"tipo": tipos[dojo_buff_i % tipos.size()], "x": P[0].x + 120.0, "y": P[0].y, "t": 0.0, "ativo": true})
-			dojo_buff_i += 1
-		"posicao":
-			P[0].x = CENTER.x - 160.0
-			P[0].y = CENTER.y
-			for m in P:
-				if m.dummy:
-					m.x = m.dhome.x
-					m.y = m.dhome.y
-			snap_cam()
-		"dojo2":
-			if DOJO2.pode_acessar(is_adm, mode):
-				dojo2_ativo = not dojo2_ativo
-				var nomes: Array = []
-				for p in DOJO2.prototipos_visiveis(is_adm, mode):
-					nomes.append(str(p.get("nome", "")))
-				fx.banner(str(DOJO2.cfg().get("titulo", "DOJO 2 DEV")) if dojo2_ativo else "DOJO", Color(0.55, 0.95, 1.0), 34, 1.6, 200.0)
-				ft(P[0], " · ".join(nomes), Color.WHITE, 13, 2.0)
-	queue_redraw()
-func draw_training_hud() -> void:
-	# sem caixa CONTROLE na tela: configurações do Dojo só no ESC,
-	# aba Dojo das configurações. Aqui ficam DPS, SAIR e aviso de reset.
-	# resumo de todos os bonecos
-	var tot := 0.0
-	var dps := 0.0
-	for m in P:
-		if m.dummy:
-			tot += m.dtotal
-			dps += dummy_dps(m)
-	var rr := Rect2(820, 10, 128, 40)
-	draw_rect(rr, Color(0.03, 0.035, 0.06, 0.82))
-	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
-	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
-	var mp_hud := get_global_mouse_position()
-	for botao in [[dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR"))]]:
-		var br: Rect2 = botao[0]
-		draw_rect(br, Color(0.10, 0.22, 0.34, 0.92) if br.has_point(mp_hud) else Color(0.03, 0.035, 0.06, 0.88))
-		draw_rect(br, Color(0.94, 0.7, 0.29), false, 1.5)
-		UI.text(self, str(botao[1]), Vector2(br.position.x, br.position.y + 22), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, true)
-	if dojo_reset_t > 0.0:
-		UI.text(self, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Vector2(330, 42), 16, Color(0.55, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 
 
 
@@ -2821,6 +2719,8 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 	if not m.mods.is_empty():
 		extra["bounce"] += int(modv(m, "quica"))
 		extra["pierce"] += int(modv(m, "perfura"))
+	# só desenho: quanto as cartas aumentaram o tiro (Bolhas Gigantes...). Vai no snapshot junto com o tiro.
+	extra["tam_carta"] = 1.0 + modv(m, "tamanho_projetil")
 	extra["alvo_x"] = alvo.x
 	extra["alvo_y"] = alvo.y
 	extra["corrigir_mira"] = alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0)))
@@ -2929,7 +2829,7 @@ func montar_tela_login() -> void:
 	add_child(login_layer)
 	tela_login = TELA_LOGIN.new(self)
 	login_layer.add_child(tela_login)
-	login_layer.hide(); if not headless: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
+	login_layer.hide(); if not headless and not render3d: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
 	sync_text_inputs()
 
 
@@ -2939,10 +2839,15 @@ func montar_telas() -> void:
 	telas_layer.layer = 3
 	add_child(telas_layer)
 	tela_selecao = TELA_SELECAO.new(self)
-	tela_versus = TELA_VERSUS.new(self)
-	tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+	# na partida 3D a tela de loading já está aberta desde antes (arena3d/jogo_base.gd): usa a mesma
+	if tela_versus == null:
+		tela_versus = TELA_VERSUS.new(self)
+		tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+		tela_versus.visible = false
+		telas_layer.add_child(tela_versus)
+	tela_versus.g = self
 	tela_fim = TELA_FIM.new(self)
-	for t in [tela_selecao, tela_versus, tela_fim]:
+	for t in [tela_selecao, tela_fim]:
 		t.visible = false
 		telas_layer.add_child(t)
 	sync_telas()
@@ -2955,7 +2860,7 @@ func sync_telas() -> void:
 	if sel and not tela_selecao.visible:
 		tela_selecao.olhando = ""
 	tela_selecao.visible = sel
-	var vs := state == "vs"
+	var vs: bool = state in ["vs", "rede"] or tela_versus.segurar   # "rede" = esperando a sala carregar
 	if vs and not tela_versus.visible:
 		tela_versus.abrir()
 	tela_versus.visible = vs
@@ -2964,12 +2869,13 @@ func sync_telas() -> void:
 
 # começa a tela de carregamento versus: monta as etapas reais deste PC (mapa já lido + heróis da partida)
 func iniciar_versus() -> void:
-	carga_partida = CARREGAMENTO.new()
-	var herois: Array = [my_cls] + ally_cls + foe_cls
-	carga_partida.montar(self, herois)
-	vs_t = 0.0
+	if not render3d or carga_partida == null:
+		carga_partida = CARREGAMENTO.new()
+		carga_partida.montar(self, [my_cls] + ally_cls + foe_cls)
 	vs_hit = false
 	sync_telas()
+	tela_versus.atualizar_dados()
+	vs_t = (Time.get_ticks_msec() - tela_versus.aberta_ms) / 1000.0 if render3d else 0.0   # o tempo mínimo conta desde que a tela apareceu
 
 
 ## Regras do carregamento (data/versus_layout.json -> regras): tempo mínimo e máximo na tela.
@@ -3306,10 +3212,10 @@ func cam_target() -> Vector2:
 
 
 func save_zoom() -> void:
-	if accounts == null or headless:
+	if accounts == null or (headless and accounts.path == ACC.FILE):
 		return
-	accounts.cf.set_value("meta", "zoom", snappedf(view_zoom_target, 0.01))
-	accounts.cf.save(ACC.FILE)
+	accounts.cf.set_value("meta", "zoom", snappedf(view_zoom_target, 0.001))
+	accounts.cf.save(accounts.path)
 
 
 # arena com cenário pronto: a câmera não mostra além da imagem (se a tela for maior, centraliza)
@@ -4915,7 +4821,8 @@ func begin() -> void:
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
-			"enemy_cls": enemy_cls, "bot_names": bot_names})
+			"enemy_cls": enemy_cls, "bot_names": bot_names,
+			"visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
@@ -5198,8 +5105,7 @@ func start_round() -> void:
 	elif mode == "ffa":
 		spawn_ring = true
 		P = [make_team_fighter(my_cls, 0, 0)]
-		var fnames: Array = BOT_NAMES.duplicate()
-		fnames = Array(Engine.get_meta("arena3d_partida", {}).get("bot_names", fnames)).duplicate() if Engine.has_meta("arena3d_partida") else fnames
+		var fnames: Array = (nomes_bots if not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # os mesmos nomes do loading
 		for i in range(foe_cls.size()):
 			var e := make_team_fighter(foe_cls[i], ffa_team_of(i + 1), i + 1)
 			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)
@@ -5653,13 +5559,6 @@ func _input(event: InputEvent) -> void:
 				adm_obs_num("inclinacao_min_graus", 25.0), adm_obs_num("inclinacao_max_graus", 85.0))
 			get_viewport().set_input_as_handled()
 			return
-	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			var mp_tela: Vector2 = get_canvas_transform().affine_inverse() * event.position
-			if dojo_sair_rect().has_point(mp_tela):
-				leave_match()
-				get_viewport().set_input_as_handled()
-				return
 	if state == "pos":
 		pos_ui.entrada(self, event)
 		return
@@ -5711,46 +5610,28 @@ func _input(event: InputEvent) -> void:
 			EMOTES.cancelar()
 			return
 	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
-		var mb_dojo := event as InputEventMouseButton
-		if mb_dojo != null and mb_dojo.pressed and mb_dojo.button_index == MOUSE_BUTTON_LEFT:
-			var mp_dojo := get_global_mouse_position()
-			if dojo_sair_rect().has_point(mp_dojo):
-				leave_match()
-				get_viewport().set_input_as_handled()
-				return
 		var ke_dojo := event as InputEventKey
 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
-			UIPA.open(self)   # ESC no Dojo so abre pausa/configuracoes, sair so pelo botao SAIR
+			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
 			get_viewport().set_input_as_handled()
 			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
+	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
+	if slider_ativo != "" and event is InputEventMouse:
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			UIPA.CFG.arrastar(self, (get_canvas_transform().affine_inverse() * event.position).x)
+		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
+			UIPA.CFG.soltar(self)
+		get_viewport().set_input_as_handled()
+		return
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
 		if state == "hub":
 			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
-		elif slider_ativo != "":
-			if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
-				UIPA.soltar(self)
-			elif event is InputEventMouseMotion:
-				if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-					UIPA.arrastar(self, pos_menu.x)
-				else:
-					UIPA.soltar(self)
-		return
-	# aba CONFIG do hub: sliders de volume embutidos (o clique que pega o slider vem de interface/hub/aba_config.gd)
-	if slider_ativo != "" and state == "hub" and hub_tab == "config" and event is InputEventMouse:
-		var pos_cfg: Vector2 = get_canvas_transform().affine_inverse() * event.position
-		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
-			UIPA.soltar(self)
-		elif event is InputEventMouseMotion:
-			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-				UIPA.arrastar_embutido(self, pos_cfg.x)
-			else:
-				UIPA.soltar(self)
 		return
 	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
 		var mp_resize := get_global_mouse_position()
@@ -5819,7 +5700,7 @@ func _input(event: InputEvent) -> void:
 		UIC.click(self, get_global_mouse_position())
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
-		UIP.click(self, get_global_mouse_position())
+		UIP.click(self, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
 		if UIH.CONQUISTAS.adm_alternar(self, get_global_mouse_position()):
@@ -7840,10 +7721,7 @@ func _draw() -> void:
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
 	if state == "rede":
-		# Ascensão em rede: cena 3D carregada, esperando os outros jogadores
-		UI.text(self, "ASCENSÃO EM REDE", Vector2(0, 280), 28, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-		UI.text(self, "Esperando os outros jogadores terminarem de carregar...", Vector2(0, 312), 14, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-		return
+		return   # quem aparece é a tela de loading, esperando os outros jogadores
 	if state == "login":
 		# a tela de login é desenhada pela própria camada (interface/tela_login.gd);
 		# aqui só o fundo e o painel de configurações, quando ele está aberto
@@ -8035,9 +7913,7 @@ func _draw() -> void:
 			BOARD.top_ffa(self)
 		elif mode == "3x3":
 			BOARD.top_3x3(self)
-		elif mode == "treino":
-			draw_training_hud()
-		else:
+		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
 		UI.hud(self)
 		MINIMAPA.desenhar(self)

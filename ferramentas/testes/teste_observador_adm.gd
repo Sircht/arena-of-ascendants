@@ -25,7 +25,7 @@ static func rodar(sim) -> Array:
 		falha.call("caixa CONTROLE voltou para o canto do Dojo")
 	if not main_txt.contains("func dojo_acao"):
 		falha.call("dojo_acao sumiu, a aba Dojo do ESC ficou sem ações")
-	if not pausa_txt.contains('out.append(["dojo", "Dojo"])'):
+	if not pausa_txt.contains('"dojo" if no_dojo(g) else "main"'):
 		falha.call("ESC sem aba Dojo dentro do Dojo")
 	if not pausa_txt.contains('g.mode == "treino" and g.state == "play"'):
 		falha.call("aba Dojo vazou para fora do Dojo")

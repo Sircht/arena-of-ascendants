@@ -47,7 +47,7 @@ static func click(g, mp: Vector2) -> void:
 				g.UIPA.save_settings(g)
 				avisar("Teclas e controle voltaram ao padrão")
 			else:
-				g.pause_page = "config"
+				g.UIPA.sair_das_teclas(g)
 			return
 	for i in range(CTRL.ACOES.size()):
 		for col in ["teclas", "controle"]:
@@ -61,7 +61,7 @@ static func click(g, mp: Vector2) -> void:
 
 static func key(g, code: int) -> void:
 	if code == KEY_ESCAPE:
-		g.pause_page = "config"
+		g.UIPA.sair_das_teclas(g)
 		g.sfx.play("click", -6.0)
 
 

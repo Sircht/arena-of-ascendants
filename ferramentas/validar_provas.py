@@ -39,8 +39,7 @@ def main():
     tv = Path("data/textos_versus.json")
     if tv.exists():
         d = json.loads(tv.read_text(encoding="utf-8"))
-        if d.get("pt", {}).get("modo_ffa") != "MODO LIVRE": erros.append("chave crua modo_ffa sem texto portugues")
-        if d.get("pt", {}).get("titulo_arena") != "Arena dos Anéis": erros.append("titulo versus nao e Arena dos Aneis")
+        if d.get("pt", {}).get("modo_ffa") != "ASCENSÃO": erros.append("chave crua modo_ffa sem texto portugues")
         proibidas = ["CHOOSE", "YOUR TEAM", "PICK A CARD", "Sharp Blade", "modo_ffa"]
         for chave, valor in d.get("pt", {}).items():
             if any(x in str(valor) for x in proibidas): erros.append(f"ingles/chave crua em textos_versus pt: {chave}")

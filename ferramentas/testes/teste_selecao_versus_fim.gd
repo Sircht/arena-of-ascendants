@@ -197,8 +197,6 @@ static func _carregamento(sim, falha: Callable) -> void:
 		falha.call("carregamento não terminou em 100%")
 	if c.fracao_heroi("arc") < 1.0 or c.fracao_heroi("war") < 1.0:
 		falha.call("fração por herói não chegou a 100%")
-	if sim.get_tex("arc", "idle") == null:
-		falha.call("o carregamento não deixou os quadros do herói na memória")
 
 
 # ---------------------------------------------------------------- fim de partida

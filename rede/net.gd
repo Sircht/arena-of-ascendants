@@ -1679,7 +1679,7 @@ func _trocar_para_3d() -> void:
 	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title,
 		"favs": g.favs, "is_adm": g.is_adm, "my_cls": g.my_cls, "diff": g.diff,
 		"ffa_n": maxi(2, SALA.contar(sala_vagas, "humano") + SALA.contar(sala_vagas, "bot")),
-		"ffa_duplas": true, "my_pocao": g.my_pocao, "rede": true})
+		"ffa_duplas": true, "my_pocao": g.my_pocao, "rede": true, "mode": "ffa"})
 	in_match = false
 	g.get_tree().change_scene_to_file(CENA_3D)
 

@@ -178,18 +178,14 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.pause_page = "config"
 	sim.UIPA.load_settings(sim)
 	for lang in ["pt", "en", "pt"]:
-		sim.UIPA.press(sim, "aba_jogo")
-		var botao = null
-		for b in sim.UIPA.buttons(sim):
-			if b[1] == lang:
-				botao = b
-		sim.UIPA.click(sim, botao[0].get_center())
-		sim.UIPA.press(sim, "aba_som")
+		for l in sim.UIPA.linhas(sim):
+			if l["id"] == "idioma":
+				sim.UIPA.click(sim, sim.UIPA.C.segmento_rect(l["c"], ["pt", "en"].find(lang), 2).get_center())
 		if IDIOMA.atual != lang or TranslationServer.get_locale() != lang:
 			falha.call("seletor não aplicou " + lang)
 		for pct in [0, 50, 100]:
 			for chave in sim.UIPA.CANAIS:
-				var r: Rect2 = sim.UIPA.trilho(chave)
+				var r: Rect2 = sim.UIPA.CFG.trilho(chave, sim.UIPA.origem_lista(sim))
 				var clique := InputEventMouseButton.new()
 				clique.button_index = MOUSE_BUTTON_LEFT
 				clique.position = sim.get_canvas_transform() * r.get_center()
@@ -216,9 +212,8 @@ static func _testar_config(sim, falha: Callable) -> void:
 				if sim.settings[chave] != pct / 100.0:
 					falha.call("volume não persistiu em " + chave)
 	# A música silenciada não altera o ganho geral nem os avisos de interface.
-	sim.UIPA.press(sim, "aba_som")
-	sim.UIPA.click(sim, sim.UIPA.trilho("musica").position)
-	sim.UIPA.soltar(sim)
+	sim.UIPA.click(sim, sim.UIPA.CFG.trilho("musica", sim.UIPA.origem_lista(sim)).position)
+	sim.UIPA.CFG.soltar(sim)
 	sim.accounts = sim.ACC.new(caminho)
 	sim.UIPA.load_settings(sim)
 	for nome in ["Master", "Musica", "Efeitos", "Interface", "Ambiente", "Vozes"]:
@@ -229,7 +224,6 @@ static func _testar_config(sim, falha: Callable) -> void:
 	sim.accounts = conta
 	sim.settings = config
 	sim.pause_page = pagina
-	sim.UIPA.aba = "controles"
 	sim.CTRL.aplicar(config)
 	sim.UIPA.apply(sim)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(caminho))
