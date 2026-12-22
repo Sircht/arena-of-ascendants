@@ -19,7 +19,7 @@ const LINHA := 38.0            # altura de cada linha
 const TITULO := 34.0           # altura do nome do grupo
 const ENTRE_GRUPOS := 16.0
 const CONTROLE := 156.0        # largura do controle deslizante, do seletor e do botão
-const ROTULO_MIN := 104.0      # espaço que o nome da linha sempre tem
+const ROTULO_MIN := 122.0      # espaço do nome da linha, menos nas que têm "largura" própria nos dados
 const NUMERO := 50.0           # espaço do "85%"
 
 static var _dados := {}
@@ -84,7 +84,7 @@ static func linhas_dojo(r: Rect2) -> Array:
 
 static func _linha(id: String, r: Rect2) -> Dictionary:
 	var tipo := str(info(id).get("tipo", ""))
-	var larg := minf(float(info(id).get("largura", CONTROLE)), r.size.x - ROTULO_MIN)
+	var larg := float(info(id).get("largura", minf(CONTROLE, r.size.x - ROTULO_MIN)))
 	var c := Rect2(r.end.x - larg, r.position.y + 5.0, larg, r.size.y - 10.0)
 	if tipo == "liga":
 		c = Rect2(r.end.x - 46.0, r.get_center().y - 11.0, 46.0, 22.0)
@@ -209,7 +209,7 @@ static func draw(g, lista: Array, mp: Vector2) -> void:
 			continue
 		var c: Rect2 = l["c"]
 		var meio := r.get_center().y
-		C.texto(g, TX.t("config.linhas." + id), Vector2(r.position.x, meio + 4.5), E.T_CORPO + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, c.position.x - r.position.x - 8.0)
+		C.texto(g, TX.t("config.linhas." + id), Vector2(r.position.x, meio + 4.5), E.T_CORPO + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, c.position.x - r.position.x - 5.0)
 		match l["tipo"]:
 			"porcento":
 				C.deslizante(g, trilho_de(l), fracao(g, id), g.slider_ativo == id, mp)

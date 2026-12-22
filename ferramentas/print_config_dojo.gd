@@ -62,6 +62,7 @@ func _rodar() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	change_scene_to_file("res://main.tscn")
 	await _quadros(8)
+	await create_timer(2.5).timeout   # o logo da abertura sai antes
 	var g = current_scene
 	var cfg = g.UIPA.CFG
 	g.settings["idioma"] = "en" if "en" in a else "pt"

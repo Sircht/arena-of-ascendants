@@ -117,6 +117,7 @@
     },
     "qualidade": {
       "tipo": "opcoes",
+      "largura": 168,
       "opcoes": [
         "baixa",
         "media",
@@ -125,6 +126,7 @@
     },
     "idioma": {
       "tipo": "opcoes",
+      "largura": 168,
       "opcoes": [
         "pt",
         "en"
@@ -140,7 +142,8 @@
       "largura": 226
     },
     "teclas": {
-      "tipo": "botao"
+      "tipo": "botao",
+      "largura": 96
     },
     "dojo_heroi": {
       "tipo": "botao"
