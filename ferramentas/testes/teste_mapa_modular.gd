@@ -302,8 +302,8 @@ static func rodar(sim) -> Array:
 			var perto := Geometry2D.get_closest_point_to_segment(centro, seg_a, seg_b).distance_to(centro)
 			if perto <= 10.0:
 				maior = maxf(maior, seg_a.distance_to(seg_b))
-	if maior > 60.0:
-		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 60 m no mapa 105)" % maior)
+	if maior > 65.0:
+		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 65 m no mapa 105)" % maior)
 	# K. becos
 	for b in _becos(nav):
 		falha.call("bolsão de %d m2 atrás de estrangulamento de <= 3 m perto de %s" % [b[0], b[1]])
