@@ -126,8 +126,6 @@ var spect_botoes := {}         # botões anterior/próximo do espectador (Rect2 
 var last_parry_t := -99.0
 var last_ult_kill_t := -99.0
 var was_last := false
-var ach_scroll := 0
-var ach_filter := "todas"      # aba CONQUISTAS: todas, obtidas, faltam, favoritas
 var favs: Array = []           # conquistas favoritas (ids)
 var hadm_open := false         # painel ADM do lobby (ui_hub_adm.gd)
 var hadm_acc := ""
@@ -375,9 +373,8 @@ var gal_t := 0.0
 var gal_pop := 0.0
 var gal_auto_i := 0
 var gal_skill := 0
-var gal_list_scroll := 0   # quantos heróis a lista da esquerda rolou (ui_heroes.gd)
+var gal_list_scroll := 0   # quantos heróis a lista da esquerda rolou (interface/hub/aba_personagens.gd)
 var gal_fit := {}   # escala de cada animação para caber no palco (cache)
-var hist_scroll := 0
 var prof := {}
 var hist: Array = []
 var last_rec := {}
@@ -433,10 +430,7 @@ var dojo_ult_cheia := false
 var dojo_buff_i := 0
 var _dojo_cfg := {}
 var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
-var title_scroll := 0
 var le_adm: LineEdit
-var le_search: LineEdit         # aba CONQUISTAS: pesquisar por nome
-var ach_hero := ""              # aba CONQUISTAS: filtrar por herói ("" = todos)
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
 var pick_sel := "war"
 var pick_t := 0.0
@@ -619,7 +613,7 @@ func _ready() -> void:
 				hub_msg = str(res.get("hub_msg", ""))
 				hub_msg_t = float(res.get("hub_msg_t", 0.0))
 				last_rec = res.get("last_rec", {})
-				UIH.UICOL.painel_ouro = last_rec.has("ouro_det")
+				UIH.OURO.aberto = last_rec.has("ouro_det")
 			# Ascensão em rede: volta direto para a sala, com a mesma conexão
 			var rede: Dictionary = volta.get("rede", {})
 			if not rede.is_empty() and multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
@@ -674,9 +668,9 @@ func go_hub() -> void:
 	state = "hub"
 	arena_opts = []   # relê a lista (o editor pode ter criado mapas novos)
 	hub_anim = 0.0
-	hist_scroll = 0
 	close_chat_if_open()
 	refresh_profile()
+	UIH.ao_entrar(self)
 
 
 func close_chat_if_open() -> void:
@@ -814,7 +808,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	var before: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	rec["xp"] = accounts.record_match(acc_name, rec)
 	if rec.has("ouro_det"):
-		UIH.UICOL.painel_ouro = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
+		UIH.OURO.aberto = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
 	var after: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	if supabase != null and supabase.configurado():
 		supabase.salvar_progresso(accounts.get_profile(acc_name), accounts.get_title(acc_name))
@@ -2917,17 +2911,6 @@ func build_text_inputs() -> void:
 	le_chat.visible = false
 	ui_layer.add_child(le_chat)
 	# caixa para digitar um número no painel ADM
-	le_search = LineEdit.new()
-	style_le(le_search, 12, true)
-	le_search.max_length = 30
-	le_search.placeholder_text = "Pesquisar conquista..."
-	le_search.position = Vector2(480, 156)
-	le_search.size = Vector2(214, 24)
-	le_search.clear_button_enabled = true
-	le_search.text_changed.connect(func(_t): ach_scroll = 0)
-	le_search.text_submitted.connect(func(_t): le_search.release_focus())
-	le_search.visible = false
-	ui_layer.add_child(le_search)
 	le_adm = LineEdit.new()
 	style_le(le_adm, 12, true)
 	le_adm.max_length = 12
@@ -3146,10 +3129,10 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# Geometria da engrenagem do hub mora em interface/ui_hub.gd (28x28,
+# Geometria da engrenagem do hub mora em interface/hub/cabecalho.gd (28x28,
 # separada do perfil e de sair da conta). Clique nela só abre configurações.
 func gear_rect() -> Rect2:
-	return UIH.gear_rect()
+	return UIH.CABECALHO.gear_rect()
 
 
 func open_settings() -> void:
@@ -5614,13 +5597,13 @@ func pad_menu_event(event: InputEvent) -> void:
 	if jb.pressed and state == "hub" and hub_tab == "herois" and not pause_open:
 		match jb.button_index:
 			JOY_BUTTON_DPAD_UP, JOY_BUTTON_LEFT_SHOULDER:
-				UIH.UIHE.cycle(self, -1)
+				UIH.PERSONAGENS.cycle(self, -1)
 			JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_RIGHT_SHOULDER:
-				UIH.UIHE.cycle(self, 1)
+				UIH.PERSONAGENS.cycle(self, 1)
 			JOY_BUTTON_DPAD_LEFT:
-				UIH.UIHE.key(self, KEY_UP)
+				UIH.PERSONAGENS.key(self, KEY_UP)
 			JOY_BUTTON_DPAD_RIGHT:
-				UIH.UIHE.key(self, KEY_DOWN)
+				UIH.PERSONAGENS.key(self, KEY_DOWN)
 
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
 func press_skill(m: Fighter, k: String) -> void:
@@ -5758,7 +5741,7 @@ func _input(event: InputEvent) -> void:
 				else:
 					UIPA.soltar(self)
 		return
-	# aba CONFIG do hub: sliders de volume embutidos (o clique que pega o slider vem de ui_hub.gd)
+	# aba CONFIG do hub: sliders de volume embutidos (o clique que pega o slider vem de interface/hub/aba_config.gd)
 	if slider_ativo != "" and state == "hub" and hub_tab == "config" and event is InputEventMouse:
 		var pos_cfg: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
@@ -5839,7 +5822,7 @@ func _input(event: InputEvent) -> void:
 		UIP.click(self, get_global_mouse_position())
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
-		if UIH.adm_toggle_ach(self, get_global_mouse_position()):
+		if UIH.CONQUISTAS.adm_alternar(self, get_global_mouse_position()):
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if state == "vs":
@@ -5859,7 +5842,7 @@ func _input(event: InputEvent) -> void:
 			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
 			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
 			# nada; fora isso, só abre configurações sem trocar a aba.
-			if not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
+			if not hadm_open and not lan_open and UIH.janela(self) == null:
 				navegacao_hub.sincronizar(hub_tab, logout_confirm)
 				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
 					open_settings()
@@ -5874,7 +5857,7 @@ func _input(event: InputEvent) -> void:
 				UIHA.click(self, mp)
 			elif lan_open:
 				UILAN.click(self, mp)
-			elif is_adm and Rect2(700, 60, 56, 20).has_point(mp):
+			elif is_adm and UIH.CABECALHO.adm_rect().has_point(mp):
 				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
@@ -5896,16 +5879,8 @@ func _input(event: InputEvent) -> void:
 			return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		if hub_tab == "conquistas" and get_global_mouse_position().x > 466.0:
-			ach_scroll = maxi(0, ach_scroll + wd)
-		elif hub_tab == "conquistas":
-			title_scroll = maxi(0, title_scroll + wd)
-		elif hub_tab == "herois":
-			UIH.UIHE.wheel(self, wd, get_global_mouse_position())
-		elif hub_tab == "cidade":
-			UIH.UICITY.wheel(self, wd)
-		else:
-			hist_scroll = clampi(hist_scroll + wd, 0, maxi(0, hist.size() - 6))
+		if not lan_open and not hadm_open and not pause_open:
+			UIH.wheel(self, wd, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	var ke := event as InputEventKey
 	if ke == null or not ke.pressed:
@@ -5948,7 +5923,7 @@ func _input(event: InputEvent) -> void:
 				logout_confirm = false
 			get_viewport().set_input_as_handled()
 			return
-		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not (le_search != null and le_search.has_focus()):
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
 			return
 		if ke.keycode == KEY_F1 and is_adm:
@@ -5965,10 +5940,10 @@ func _input(event: InputEvent) -> void:
 			return
 			get_viewport().set_input_as_handled()
 			return
-		if le_search != null and le_search.has_focus():
+		if UIH.CAMPOS.com_foco(self):
 			if ke.keycode == KEY_ESCAPE:
-				le_search.release_focus()
-			return
+				UIH.CAMPOS.soltar(self)
+			return   # digitando: nenhuma tecla vira atalho do hub
 		if pause_open:
 			UIPA.key(self, ke.keycode)
 			return
@@ -5983,6 +5958,9 @@ func _input(event: InputEvent) -> void:
 			return
 		if ke.keycode == KEY_ESCAPE and hub_tab == "cidade" and UIH.UICITY.has_panel(self):
 			UIH.UICITY.close_panel(self)
+			return
+		if ke.keycode == KEY_ESCAPE and UIH.voltar(self):
+			get_viewport().set_input_as_handled()
 			return
 		if ke.keycode == KEY_ESCAPE:
 			# nas abas do hub o ESC volta para a tela principal do hub (Jogar),
@@ -6299,16 +6277,10 @@ func tick(delta: float) -> void:
 	if state == "menu":
 		sel_anim += delta
 		UIS.update(self, delta)
-	if le_search != null:
-		var show_search: bool = state == "hub" and hub_tab == "conquistas" and not hadm_open and not pause_open
-		if le_search.visible != show_search:
-			le_search.visible = show_search
-			if not show_search:
-				le_search.release_focus()
 	if state == "hub":
 		hub_anim += delta
 		if hub_tab == "herois":
-			UIH.UIHE.update(self, delta)
+			UIH.PERSONAGENS.update(self, delta)
 		elif hub_tab == "cidade":
 			UIH.UICITY.update(self, delta)
 		lvl_up_t = maxf(0.0, lvl_up_t - delta)
@@ -6382,7 +6354,7 @@ func _depois_do_tick(delta: float) -> void:
 		proj_visual.limpar()
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
-	UIH.UICOL.sync_resgate(self)
+	UIH.CAMPOS.sincronizar(self)
 	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
 		city["adm_le"].visible = false
 	if state == "vs":
@@ -7884,14 +7856,6 @@ func _draw() -> void:
 		return
 	if state == "hub":
 		UIH.draw(self)
-		if logout_confirm:
-			draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
-			draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
-			draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
-			draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
-			draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
-			draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
-			draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
@@ -7900,6 +7864,8 @@ func _draw() -> void:
 			UIHA.draw(self)
 		if pause_open:
 			UIPA.draw(self)
+		if logout_confirm:
+			UIH.AVISOS.draw_sair(self, get_global_mouse_position())
 		return
 	if state in ["vs", "selecao", "fim"]:
 		return   # desenhadas pela camada das telas modulares (interface/tela_versus.gd, tela_selecao.gd, tela_fim_partida.gd)
@@ -8232,16 +8198,3 @@ func draw_combo() -> void:
 	UI.text(self, "COMBO", Vector2(x - 100.0, y + 22.0), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0, 5.0), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0 * k, 5.0), col)
-
-func _correio_carregar() -> void:
-	if supabase==null or not supabase.logado(): return
-	var r:Dictionary=await supabase.correio_listar()
-	if int(r.get("status",0))>=200 and int(r.get("status",0))<300 and r.get("dados") is Array: set_meta("correio_mensagens",r.get("dados")); queue_redraw()
-
-func _correio_resgatar(id_msg:String) -> void:
-	if supabase==null or not supabase.logado() or id_msg=="": return
-	var r:Dictionary=await supabase.correio_resgatar(id_msg)
-	var recomp=r.get("dados")
-	if recomp is Dictionary and not recomp.is_empty():
-		load("res://nucleo/correio.gd").aplicar_recompensas(prof,id_msg,recomp)
-	_correio_carregar()

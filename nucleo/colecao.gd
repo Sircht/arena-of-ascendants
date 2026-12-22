@@ -477,7 +477,7 @@ static func _normalizar(s: String) -> String:
 	return out
 
 
-## Pesquisa e filtros da Coleção (interface/ui_colecao.gd). filtro: todos, desbloqueados,
+## Pesquisa e filtros da Coleção (interface/hub/aba_colecao.gd). filtro: todos, desbloqueados,
 ## bloqueados ou equipado. raridade: "" (todas) ou o id da raridade. ordem: padrao, nome
 ## ou raridade (mais rara primeiro). A busca olha nome e o texto de como conseguir.
 static func filtrar(lista: Array, busca: String, filtro: String, raridade_id: String, ordem: String) -> Array:

@@ -1,9 +1,10 @@
 {
-  "explicacao": "Fontes do jogo escolhidas em 15/12/2026 a pedido de Christopher: reta e larga, legivel pequena. Nome Noto Sans ExtraBold, HUD, tooltip e texto da selecao Noto Sans SemiBold, titulo da selecao Oswald. Licencas OFL em assets/fontes/OFL_NotoSans.txt e OFL_Oswald.txt. Troque o caminho aqui, sem mexer no codigo. Inclinada reprovada, nao usar.",
+  "explicacao": "Fontes do jogo escolhidas em 15/12/2026 a pedido de Christopher: reta e larga, legivel pequena. Nome Noto Sans ExtraBold, HUD, tooltip e texto da selecao Noto Sans SemiBold, titulo da selecao Oswald. Nomes de herói, item e título de painel do hub: Marcellus (nobre), pedida nos conceitos do hub de 22/12/2026. Licencas OFL em assets/fontes/OFL_NotoSans.txt, OFL_Oswald.txt e OFL_Marcellus.txt. Troque o caminho aqui, sem mexer no codigo. Inclinada reprovada, nao usar.",
   "corpo": "res://assets/fontes/NotoSans-SemiBold.ttf",
   "nome": "res://assets/fontes/NotoSans-ExtraBold.ttf",
   "titulo": "res://assets/fontes/Oswald.ttf",
   "peso_titulo": 600,
+  "nobre": "res://assets/fontes/Marcellus-Regular.ttf",
   "tooltip": {
     "titulo_tamanho": 16,
     "descricao_tamanho": 13,

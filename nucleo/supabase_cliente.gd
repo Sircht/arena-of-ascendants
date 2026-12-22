@@ -555,7 +555,10 @@ func _apagar_pendente() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(fila_path))
 
 func correio_listar() -> Dictionary:
-	return await _requisicao("GET", "correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc", {}, true)
+	return await _requisicao("GET", "/rest/v1/correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc", {}, true)
 
 func correio_resgatar(id_msg: String) -> Dictionary:
-	return await _requisicao("POST", "rpc/resgatar_correio", {"p_id": id_msg}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/resgatar_correio", {"p_id": id_msg}, true)
+
+func correio_marcar_lido(id_msg: String) -> Dictionary:
+	return await _requisicao("PATCH", "/rest/v1/correio?id=eq." + id_msg.uri_encode(), {"lido": true}, true)

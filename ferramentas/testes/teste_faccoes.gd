@@ -23,7 +23,7 @@ static func rodar(_sim) -> Array:
 	for cls in ["aion", "atlas"]:
 		if str(herois.get(cls, "x")) != "":
 			problemas.append("Facções: %s não tem facção no Cânone" % cls)
-	var ui := FileAccess.get_file_as_string("res://interface/ui_heroes.gd")
+	var ui := FileAccess.get_file_as_string("res://interface/hub/aba_personagens.gd")
 	if not ui.contains("faccao_de") or not ui.contains("desenha_emblema"):
 		problemas.append("Facções: página de heróis não desenha o emblema")
 	return problemas

@@ -7,6 +7,7 @@ extends RefCounted
 # que o dono inicia (seleção), nunca dentro da sala.
 
 const UI := preload("res://interface/ui.gd")
+const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
 const SALA := preload("res://rede/sala_personalizada.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
@@ -339,9 +340,8 @@ static func pode_entrar(g, s: Dictionary) -> String:
 # ---------------------------------------------------------------- desenho
 static func draw(g, mp: Vector2) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.55))
-	UI.panel_bg(g, P)
-	UI.deco_frame(g, P)
-	g.UIH.UICITY.button(g, close_rect(), "X", mp, Color(0.9, 0.4, 0.35))
+	C.painel(g, P, true)
+	C.botao_icone(g, close_rect(), "fechar", mp)
 	var net = g.net
 	if net.role == "" or net.players.is_empty():
 		draw_start(g, mp)
@@ -359,8 +359,8 @@ static func draw_start(g, mp: Vector2) -> void:
 	UI.text(g, "Mesma rede (LAN) ou pela internet com Radmin VPN, Hamachi ou ZeroTier", Vector2(P.position.x, P.position.y + 62), 12, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	UI.section(g, "CRIAR SALA", Vector2(P.position.x + 28, P.position.y + 100), 15)
 	UI.section(g, "ENTRAR NUMA SALA", Vector2(P.position.x + 460, P.position.y + 100), 15)
-	g.UIH.big_button(g, host_btn(), "CRIAR SALA", mp, true, 17)
-	g.UIH.big_button(g, join_btn(), "ENTRAR", mp, g.net.role == "", 17)
+	C.botao(g, host_btn(), "CRIAR SALA", mp, "principal", true, 17)
+	C.botao(g, join_btn(), "ENTRAR", mp, "comum", g.net.role == "", 17)
 	UI.text(g, "Você escolhe modo, capacidade, cores das equipes, mapa, bots e draft dentro da sala.", Vector2(P.position.x + 28, P.position.y + 264), 11, DIM)
 	draw_salas(g, mp)
 	var y := P.end.y - 58
@@ -374,7 +374,7 @@ static func draw_start(g, mp: Vector2) -> void:
 static func draw_salas(g, mp: Vector2) -> void:
 	var d = g.net.descoberta
 	UI.section(g, "SALAS NA REDE (LAN / RADMIN)", Vector2(P.position.x + 28, P.position.y + 284), 13, 420.0)
-	g.UIH.UICITY.button(g, refresh_btn(), "ATUALIZAR", mp, Color(0.55, 0.75, 0.95))
+	C.botao(g, refresh_btn(), "ATUALIZAR", mp)
 	var salas: Array = d.lista() if d != null else []
 	if salas.is_empty():
 		var r0 := sala_rect(0)
@@ -425,7 +425,7 @@ static func draw_room(g, mp: Vector2) -> void:
 	# coluna esquerda: código grande, copiar, pública ou privada, sair
 	UI.text(g, "CÓDIGO DA SALA", Vector2(P.position.x + 16, P.position.y + 64), 11, DIM)
 	UI.text_serif(g, str(cfg.get("codigo", "")), Vector2(P.position.x + 16, P.position.y + 100), 34, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 170)
-	g.UIH.UICITY.button(g, copiar_rect(), "COPIAR CONVITE", mp, Color(0.55, 0.75, 0.95))
+	C.botao(g, copiar_rect(), "COPIAR CONVITE", mp)
 	var publica := bool(cfg.get("publica", true))
 	draw_toggle(g, publica_rect(), "SALA PÚBLICA" if publica else "SALA PRIVADA", publica, mp if dono else Vector2(-99, -99))
 	var info := ""
@@ -439,7 +439,7 @@ static func draw_room(g, mp: Vector2) -> void:
 	UI.text(g, info, Vector2(P.position.x + 16, P.position.y + 206), 11, Color(1, 0.9, 0.6), HORIZONTAL_ALIGNMENT_LEFT, 164)
 	if config_aberta:
 		draw_eventos_cores(g, mp)
-	g.UIH.big_button(g, leave_btn(), "FECHAR A SALA" if dono else "SAIR", mp, true, 15)
+	C.botao(g, leave_btn(), "FECHAR A SALA" if dono else "SAIR", mp, "comum", true, 15)
 	# cartões na cor da equipe de cada vaga, setinhas e nome do time no topo
 	for vaga in range(net.sala_vagas.size()):
 		draw_vaga(g, mp, vaga, capacidade)
@@ -448,16 +448,16 @@ static func draw_room(g, mp: Vector2) -> void:
 		draw_painel_dir(g, mp)
 	else:
 		draw_resumo_config(g, mp)
-	g.UIH.big_button(g, config_btn(), "FECHAR CONFIGURAÇÕES" if config_aberta else "CONFIGURAÇÕES", mp, true, 13)
+	C.botao(g, config_btn(), "FECHAR CONFIGURAÇÕES" if config_aberta else "CONFIGURAÇÕES", mp, "comum", true, 13)
 	# pronto e começar, começar só com todos prontos
 	var me := my_id(g)
 	var meu_pronto: bool = bool(net.players.get(me, {}).get("pronto", false))
-	g.UIH.big_button(g, ready_btn(), "PRONTO" if meu_pronto else "DAR PRONTO", mp, true, 16)
+	C.botao(g, ready_btn(), "PRONTO" if meu_pronto else "DAR PRONTO", mp, "principal", true, 16)
 	var motivo: String = net.can_start()
 	if dono:
-		g.UIH.big_button(g, start_btn(), "REVANCHE" if net.partidas_na_sala > 0 else "COMEÇAR", mp, motivo == "", 16)
+		C.botao(g, start_btn(), "REVANCHE" if net.partidas_na_sala > 0 else "COMEÇAR", mp, "principal", motivo == "", 16)
 	else:
-		g.UIH.big_button(g, start_btn(), "COMEÇAR", mp, false, 16)
+		C.botao(g, start_btn(), "COMEÇAR", mp, "principal", false, 16)
 	if motivo != "":
 		UI.text(g, motivo, Vector2(P.position.x + 188, P.position.y + 528), 11, Color(1, 0.7, 0.55), HORIZONTAL_ALIGNMENT_CENTER, 440, true)
 	elif not dono:
@@ -572,8 +572,8 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	draw_slider(g, sr, frac, mp_op, [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0], dono and arrastando_slider)
 	UI.text(g, str(capacidade), Vector2(sr.end.x + 14, sr.get_center().y + 6), 16, Color.WHITE)
 	# modo, o formato vem das cores dos cartões
-	g.UIH.pill(g, mode_rect(0), "ASCENSÃO", str(cfg.get("modo", "")) == "ascensao", mp_op, 12)
-	g.UIH.pill(g, mode_rect(1), "CAOS " + SALA.formato_texto(net.sala_vagas), str(cfg.get("modo", "")) == "caos", mp_op, 12)
+	C.botao(g, mode_rect(0), "ASCENSÃO", mp_op, "em_uso" if str(cfg.get("modo", "")) == "ascensao" else "comum", true, 12)
+	C.botao(g, mode_rect(1), "CAOS " + SALA.formato_texto(net.sala_vagas), mp_op, "em_uso" if str(cfg.get("modo", "")) == "caos" else "comum", true, 12)
 	# toggles
 	draw_toggle(g, toggle_rect(0), "MUDANÇA DE EQUIPE LIVRE", bool(cfg.get("troca_livre", true)), mp_op)
 	draw_toggle(g, toggle_rect(1), "EXIBIR PERSONAGENS", bool(cfg.get("exibir_personagens", true)), mp_op)
@@ -668,10 +668,10 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 		UI.text(g, "CONVIDAR AMIGO", Vector2(rodape.position.x, rodape.position.y + 18), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, rodape.size.x, true)
 		var bw := (r.size.x - 18) * 0.5
 		if dono and not bool(net.sala_cfg.get("sem_bots", false)):
-			g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 32, bw, 20), "+ BOT", mp, GOLD)
-			g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw, rodape.position.y + 32, bw, 20), "MOVER EU" if mover_peer == 0 else "MOVER AQUI", mp, cor_time)
+			C.botao(g, Rect2(r.position.x + 6, rodape.position.y + 32, bw, 20), "+ BOT", mp)
+			C.botao(g, Rect2(r.position.x + 12 + bw, rodape.position.y + 32, bw, 20), "MOVER EU" if mover_peer == 0 else "MOVER AQUI", mp)
 		elif SALA.vaga_do_peer(net.sala_vagas, me) != vaga:
-			g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 32, r.size.x - 12, 20), "MUDAR PARA CÁ", mp, cor_time)
+			C.botao(g, Rect2(r.position.x + 6, rodape.position.y + 32, r.size.x - 12, 20), "MUDAR PARA CÁ", mp)
 		return
 	if tipo == "bot":
 		draw_arte_cartao(g, arte, {}, cor_time)
@@ -681,8 +681,8 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 		if dono:
 			var dif := clampi(int(v.get("dif", 1)), 0, 2)
 			var bw2 := (r.size.x - 18) * 0.5
-			g.UIH.pill(g, Rect2(r.position.x + 6, rodape.position.y + 22, bw2, 22), g.DIFF_NAMES[dif], dif == 2, mp, 11)
-			g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw2, rodape.position.y + 22, bw2, 22), "REMOVER", mp, Color(0.9, 0.45, 0.4))
+			C.botao(g, Rect2(r.position.x + 6, rodape.position.y + 22, bw2, 22), g.DIFF_NAMES[dif], mp, "em_uso" if dif == 2 else "comum", true, 11)
+			C.botao(g, Rect2(r.position.x + 12 + bw2, rodape.position.y + 22, bw2, 22), "REMOVER", mp)
 		return
 	var peer := int(v.get("peer", 0))
 	var jog: Dictionary = net.players.get(peer, {})
@@ -701,8 +701,8 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 		Vector2(rodape.position.x + 8, rodape.position.y + 29), 10, VERDE if pronto else Color(1, 0.75, 0.45), HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	if dono and peer != 1:
 		var bw3 := (r.size.x - 18) * 0.5
-		g.UIH.UICITY.button(g, Rect2(r.position.x + 6, rodape.position.y + 34, bw3, 20), "MOVER" if mover_peer != peer else "MOVER...", mp, cor_time)
-		g.UIH.UICITY.button(g, Rect2(r.position.x + 12 + bw3, rodape.position.y + 34, bw3, 20), "EXPULSAR", mp, Color(0.9, 0.45, 0.4))
+		C.botao(g, Rect2(r.position.x + 6, rodape.position.y + 34, bw3, 20), "MOVER" if mover_peer != peer else "MOVER...", mp)
+		C.botao(g, Rect2(r.position.x + 12 + bw3, rodape.position.y + 34, bw3, 20), "EXPULSAR", mp)
 
 
 static func draw_chat(g) -> void:

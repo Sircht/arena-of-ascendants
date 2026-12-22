@@ -6,7 +6,7 @@ extends SceneTree
 const CONTA := "TudoTeste"
 const COD_TESTE := "TESTE-TUDO-0001"
 const COL := preload("res://nucleo/colecao.gd")
-const UICOL := preload("res://interface/ui_colecao.gd")
+const UIH := preload("res://interface/ui_hub.gd")
 var g
 var out := "/tmp/libera_tudo"
 
@@ -58,19 +58,19 @@ func _rodar() -> void:
 	g.accounts.save_profile(CONTA, g.prof)
 	g.go_hub()
 	g.pause_open = false
-	UICOL.resgate_msg = ""
+	UIH.CONFIG.retorno = ""
 	g.hub_tab = "colecao"
-	UICOL.categoria = "titulos"
+	UIH.COLECAO.categoria = "titulos"
 	await _print("01_colecao_bloqueada")
 	var lista := [{"id": "libera_tudo", "nome": "Libera tudo",
 		"codigo_sha256": COD_TESTE.sha256_text(), "validade": "",
 		"recompensa": {"colecao": [], "ouro": 0, "beta_tester": true, "tudo": true}}]
-	var r := UICOL.resgatar(g, COD_TESTE, lista)
+	var r := UIH.CONFIG.resgatar(g, COD_TESTE, lista)
 	print("resgate: ", r)
 	await _print("02_resgate_sucesso")
-	UICOL.categoria = "icones"
+	UIH.COLECAO.categoria = "icones"
 	await _print("03_colecao_icones_liberados")
-	UICOL.categoria = "mercado"
+	UIH.COLECAO.categoria = "mercado"
 	await _print("04_colecao_mercado_liberado")
 	print("herois: ", g.prof.get("herois_liberados", []).size(),
 		" cartas: ", g.prof.get("cartas_liberadas", []).size(),

@@ -23,6 +23,7 @@ const QUOTE := {
 
 
 static var _arte_rework := {}
+static var _luz: GradientTexture2D = null
 static var _splash_rework := {}
 static var _artes_padronizadas := {}
 
@@ -58,25 +59,29 @@ static func retrato_padronizado(g, cls: String, forma := "") -> Texture2D:
 	return _splash_rework[chave]
 
 
-## Corpo inteiro do destaque: splash padronizada quando existe, senão selecao.png.
-static func arte_rework(g, cls: String, forma := "") -> Texture2D:
-	if cls == "atlas" or SKINS.ARQUIVOS.has(cls):   # Atlas e heróis com skin em nucleo/skins_heroi.gd
+## Caminho da arte de corpo inteiro: a da skin equipada (ou da forma pedida), a splash
+## padronizada quando existe, senão selecao.png. forma "original" ignora a skin equipada.
+static func caminho_arte_rework(g, cls: String, forma := "") -> String:
+	if forma == "original":
+		forma = ""
+	elif cls == "atlas" or SKINS.ARQUIVOS.has(cls):   # Atlas e heróis com skin em nucleo/skins_heroi.gd
 		var skin_id := forma
 		if skin_id == "":
 			skin_id = SKINS.equipada(cls, g.prof if g.prof is Dictionary else {})
 		if skin_id != "":
-			var chave_skin := cls + ":skin:" + skin_id
-			if not _splash_rework.has(chave_skin):
-				var caminho_skin: String = str(SKINS.dados(cls, skin_id).get("splash", ""))
-				_splash_rework[chave_skin] = g.load_png(caminho_skin) if caminho_skin != "" else null
-			return _splash_rework[chave_skin]
-	var chave := cls + ":splash:" + forma
-	if not _arte_rework.has(chave):
-		var path := caminho_arte_padronizada(cls, "splash", forma)
-		if path == "" or not (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
-			path = "res://assets/%s/selecao.png" % cls
-		_arte_rework[chave] = g.load_png(path) if FileAccess.file_exists(path) or ResourceLoader.exists(path) else null
-	return _arte_rework[chave]
+			return str(SKINS.dados(cls, skin_id).get("splash", ""))
+	var path := caminho_arte_padronizada(cls, "splash", forma)
+	if path == "" or not (FileAccess.file_exists(path) or ResourceLoader.exists(path)):
+		path = "res://assets/%s/selecao.png" % cls
+	return path
+
+
+## Corpo inteiro do destaque, já carregado (lido uma vez por arquivo).
+static func arte_rework(g, cls: String, forma := "") -> Texture2D:
+	var path := caminho_arte_rework(g, cls, forma)
+	if not _arte_rework.has(path):
+		_arte_rework[path] = g.load_png(path) if path != "" and (FileAccess.file_exists(path) or ResourceLoader.exists(path)) else null
+	return _arte_rework[path]
 
 
 ## Fundo do destaque: retrato padronizado esmaecido atrás do corpo. Quem ainda
@@ -104,8 +109,26 @@ static func arte_padrao(cls: String) -> Dictionary:
 	return out
 
 
-static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0, forma := "") -> bool:
-	var art := arte_rework(g, cls, forma)
+# luz redonda que some aos poucos, sem anéis marcados
+static func luz(g, centro: Vector2, raio: float, cor: Color) -> void:
+	if _luz == null:
+		var gr := Gradient.new()
+		gr.set_color(0, Color.WHITE)
+		gr.set_color(1, Color(1, 1, 1, 0))
+		gr.add_point(0.5, Color(1, 1, 1, 0.42))
+		_luz = GradientTexture2D.new()
+		_luz.gradient = gr
+		_luz.fill = GradientTexture2D.FILL_RADIAL
+		_luz.fill_from = Vector2(0.5, 0.5)
+		_luz.fill_to = Vector2(1.0, 0.5)
+		_luz.width = 256
+		_luz.height = 256
+	g.draw_texture_rect(_luz, Rect2(centro - Vector2(raio, raio), Vector2(raio, raio) * 2.0), false, cor)
+
+
+static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0, forma := "", arte: Texture2D = null) -> bool:
+	# arte: quem já carregou em segundo plano (o hub) entrega pronta; sem ela, lê aqui
+	var art := arte if arte != null else arte_rework(g, cls, forma)
 	if art == null or h <= 1.0:
 		return false
 	var pad := arte_padrao(cls)
@@ -116,8 +139,7 @@ static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip :
 	var col: Color = UI.CLS_COL.get(cls, GOLD)
 	# Boneco solto no fundo (ordem de Christopher, 16/12/2026): nada de quadrado,
 	# caixa ou moldura delimitando o PNG inteiro. Destaque so por luz atras do corpo.
-	for k in range(6):
-		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.42 - k * 0.055), Color(col.r, col.g, col.b, (0.028 + k * 0.02) * alpha))
+	luz(g, Vector2(cx, foot - h * 0.48), h * 0.50, Color(col, 0.26 * alpha))
 	var rect := Rect2(cx - w * 0.5, foot - h, w, h)
 	if flip:
 		g.draw_set_transform(Vector2(cx, foot), 0.0, Vector2(-1.0, 1.0))

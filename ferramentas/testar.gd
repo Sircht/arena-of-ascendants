@@ -162,6 +162,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_padronizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_grade_scroll.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_hub_lobby.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_hub_abas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion_hud_melee.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selo_arcano.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_musica_epica.gd").rodar(sim))
@@ -554,7 +555,7 @@ func smoke() -> void:
 				if not fxo.has_vfx(nm):
 					problems.append("%s usa o efeito '%s', mas ele não existe em assets/vfx/proprios/ nem em assets/vfx/terceiros/" % [src, nm])
 	# aba HERÓIS do hub: toda animação da galeria tem que apontar para quadros que existem
-	var UIHE = load("res://interface/ui_heroes.gd")
+	var UIHE = load("res://interface/hub/aba_personagens.gd")
 	for c in sim.ORDER:
 		for a in ["idle", "run", "hurt", "down", "b", "q", "e", "r", "s"]:
 			for nm in UIHE.anim_of(sim, c, a)[0]:

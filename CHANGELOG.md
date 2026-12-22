@@ -1,3 +1,9 @@
+## Próxima versão: hub refeito
+- Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
+- Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.
+- Correio aberto pelo envelope do cabeçalho, com lida/não lida e resgate único; a carta Primeira Luz fica em `data/correio.json`.
+- Corrigido: o correio nunca carregava, o prêmio caía num campo que o jogo não lia, digitar numa pesquisa acionava atalhos do hub e o código de resgate estava sem acesso.
+
 ## [0.1.82-alpha] - 2026-12-22 — Mapa com construções e corredores, pilares do Atlas e peças 2D novas
 - 18 casas e torres e 20 muros novos, no estilo de cada bioma, formam seis lugares de cada lado: Claustro, Pátio do Poço, Vila do Norte, Vila do Sul, Bazar e Cais. Tamanho do mapa, biomas e centro continuam iguais.
 - Cada corredor tem lugar de emboscada, respiro escondido por perto e mais de uma saída.

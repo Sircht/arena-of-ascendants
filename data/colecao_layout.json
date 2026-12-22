@@ -1,16 +1,23 @@
 {
-  "_LEIA": "Colecao Skins organizacao: subabas Skins Titulos Molduras Icones, esquerda resumo busca filtros, centro grade cards verticais splash reais, detalhe tela cheia clique, sem inventar raridade data preco",
-  "subabas": [
-    "Skins",
-    "Titulos",
-    "Molduras",
-    "Icones"
+ "_LEIA": "Arte da aparência original de um herói na Coleção, quando não é a do herói na seleção, e o enquadramento da arte nos cartões. foco_cartao: [x, y, aproximação], x e y de 0 a 1 dizem que parte da arte fica no cartão; a chave é o id do item. 'original' vale para as aparências originais e 'padrao' para o resto. Trocar a arte de uma skin exclusiva é em data/colecao.json.",
+ "artes_originais": {
+  "atlas": "res://assets/atlas/splash-atlas-original-dinamica-perfeita.webp"
+ },
+ "foco_cartao": {
+  "padrao": [
+   0.5,
+   0.3,
+   1.0
   ],
-  "filtros": [
-    "possuidas",
-    "nao_possuidas",
-    "raridade",
-    "personagem"
+  "original": [
+   0.5,
+   0.1,
+   1.25
   ],
-  "detalhe_tela_cheia": true
+  "original_atlas": [
+   0.5,
+   0.3,
+   1.0
+  ]
+ }
 }

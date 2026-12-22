@@ -1,21 +1,15 @@
 {
- "_LEIA": "Textos e limites do correio; numeros aqui, texto aqui.",
+ "_LEIA": "Limite da caixa e texto das cartas oficiais. A carta aparece com este texto quando o titulo ou o premio da mensagem do servidor bate com o daqui. Os rotulos da janela ficam em data/hub_textos.json e o ingles em data/idioma_en.json.",
  "limite_caixa": 50,
- "dias_expiracao_padrao": 30,
- "pt": {
-  "titulo": "Correio",
-  "vazio": "Nenhuma mensagem.",
-  "resgatar": "Resgatar",
-  "resgatado": "Resgatado",
-  "expira": "Expira em",
-  "novo": "Novo"
- },
- "en": {
-  "titulo": "Mail",
-  "vazio": "No messages.",
-  "resgatar": "Claim",
-  "resgatado": "Claimed",
-  "expira": "Expires",
-  "novo": "New"
+ "cartas": {
+  "primeira_luz": {
+   "titulo": "Primeira Luz",
+   "corpo": "O Atlas Alpha chegou pelo correio. Resgate uma vez a sua skin exclusiva e ela irá para o seu inventário. — Equipe",
+   "recompensas": {
+    "skins": [
+     "skin_atlas_alpha"
+    ]
+   }
+  }
  }
 }

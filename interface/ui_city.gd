@@ -135,7 +135,7 @@ static func open(g) -> void:
 			add_log(g, "", nt, Color(1.0, 0.85, 0.4))
 		if str(g.prof.get("fonte_dia", "")) != PRG_today():
 			add_log(g, "", "A Fonte dos Desejos tem uma bênção de ouro para você hoje.", Color(0.6, 0.9, 1.0))
-	g.city["me"]["cls"] = g.UIH.fav_hero(g)
+	g.city["me"]["cls"] = g.UIH.D.heroi_favorito(g)
 
 
 static func spawn_bots(g) -> void:
@@ -997,7 +997,7 @@ static func draw_panel(g, mp: Vector2) -> void:
 		"missoes":
 			UI.text_serif(g, "QUADRO DE MISSÕES", Vector2(PR.position.x, PR.position.y + 34.0), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
 			UI.text(g, "Missões do dia: complete jogando. Cada missão também rende ouro (1 a cada 5 de XP).", Vector2(PR.position.x, PR.position.y + 58.0), 12, Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
-			g.UIH.draw_missions(g, Rect2(PR.position.x + 210.0, PR.position.y + 76.0, 238.0, 300.0))
+			g.UIH.MISSOES.draw_lista(g, Rect2(PR.position.x + 210.0, PR.position.y + 76.0, 238.0, 300.0))
 		"lore":
 			draw_lore(g, mp)
 		"perfil":
@@ -1087,36 +1087,49 @@ static func preview(g, it: Dictionary, pc: Vector2, t: float, sz: float = 1.0) -
 			UI.text(g, "oi!", Vector2(br.position.x, br.position.y + 14.0 * sz), int(11 * sz), Color(0.1, 0.08, 0.06) if col.get_luminance() > 0.5 else Color(1, 0.95, 0.88), HORIZONTAL_ALIGNMENT_CENTER, br.size.x)
 
 
+static func tem_item(g, id: String) -> bool:
+	return id in g.prof.get("owned", []) or int(g.prof.get("inv", {}).get(id, 0)) > 0
+
+
+# Compra o item (já equipa) ou, se a conta tem, equipa/tira. Devolve {"ok", "msg", "comprou"}.
+# Única regra do Mercado: usada na praça da cidade e na aba Loja (interface/hub/aba_loja.gd).
+static func comprar_ou_equipar(g, it: Dictionary) -> Dictionary:
+	var p: Dictionary = g.prof
+	var owned: Array = p.get("owned", [])
+	var eq: Dictionary = p.get("equip", {})
+	var r := {"ok": true, "msg": "", "comprou": false}
+	if tem_item(g, str(it["id"])):
+		if str(eq.get(it["tipo"], "")) == it["id"]:
+			eq.erase(it["tipo"])
+			r["msg"] = "%s desequipado." % it["nome"]
+		else:
+			eq[it["tipo"]] = it["id"]
+			r["msg"] = "%s equipado!" % it["nome"]
+	elif gold(g) >= int(it["preco"]):
+		p["gold"] = gold(g) - int(it["preco"])
+		owned.append(it["id"])
+		eq[it["tipo"]] = it["id"]
+		r = {"ok": true, "msg": "Comprou %s! Já está equipado." % it["nome"], "comprou": true}
+	else:
+		return {"ok": false, "msg": "Falta ouro: ganhe mais jogando partidas.", "comprou": false}
+	p["owned"] = owned
+	p["equip"] = eq
+	if g.accounts != null and g.acc_name != "":
+		g.accounts.save_profile(g.acc_name, p)
+	return r
+
+
 static func shop_click(g, mp: Vector2) -> void:
 	var items := shop_items(g)
 	for i in range(mini(items.size(), 15)):
 		if not shop_btn(i).has_point(mp):
 			continue
-		var it: Dictionary = items[i]
-		var p: Dictionary = g.prof
-		var owned: Array = p.get("owned", [])
-		var eq: Dictionary = p.get("equip", {})
-		if owned.has(it["id"]):
-			if str(eq.get(it["tipo"], "")) == it["id"]:
-				eq.erase(it["tipo"])
-				toast(g, "%s desequipado." % it["nome"])
-			else:
-				eq[it["tipo"]] = it["id"]
-				toast(g, "%s equipado!" % it["nome"])
-		elif gold(g) >= int(it["preco"]):
-			p["gold"] = gold(g) - int(it["preco"])
-			owned.append(it["id"])
-			eq[it["tipo"]] = it["id"]
-			toast(g, "Comprou %s! Já está equipado." % it["nome"])
+		var r := comprar_ou_equipar(g, items[i])
+		toast(g, str(r["msg"]))
+		if r["comprou"]:
 			g.sfx.play("lockin")
-			fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(it)) if g.city.has("me") else null
-		else:
-			toast(g, "Falta ouro: ganhe mais jogando partidas.")
-			return
-		p["owned"] = owned
-		p["equip"] = eq
-		if g.accounts != null and g.acc_name != "":
-			g.accounts.save_profile(g.acc_name, p)
+			if g.city.has("me"):
+				fx_poof(g, g.city["me"]["x"], g.city["me"]["y"], item_col(items[i]))
 		return
 
 
@@ -1251,7 +1264,7 @@ static func draw_profile(g, mp: Vector2, n: String) -> void:
 	UI.text(g, st[1] + ("  ·  visitante BOT" if p["bot"] else ""), Vector2(x + 18.0, PR.position.y + 128.0), 12, Color(0.8, 0.8, 0.8))
 	var hero_name: String = str(g.BAL.get(p["cls"], {}).get("nome", p["cls"]))
 	var rows := [["NÍVEL", str(p["lv"])], ["HERÓI FAVORITO", hero_name], ["PARTIDAS", UI.num(p["games"])],
-		["VITÓRIAS", "%s  (%s)" % [UI.num(p["wins"]), g.UIH.pct(p["wins"], p["games"])]], ["ABATES", UI.num(p["kills"])]]
+		["VITÓRIAS", "%s  (%s)" % [UI.num(p["wins"]), g.UIH.D.pct(p["wins"], p["games"])]], ["ABATES", UI.num(p["kills"])]]
 	for i in range(rows.size()):
 		var y := PR.position.y + 160.0 + i * 30.0
 		g.draw_rect(Rect2(x, y, 380, 26), Color(0.08, 0.07, 0.09, 0.9))

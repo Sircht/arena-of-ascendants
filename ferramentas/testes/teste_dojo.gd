@@ -9,8 +9,8 @@ static func rodar(sim) -> Array:
 		falha.call("data/dojo.json sem alvos suficientes")
 	if cfg is Dictionary and str(cfg.get("botao_reset", "")) != "RESETAR SKILLS (0)":
 		falha.call("data/dojo.json sem o botão RESETAR SKILLS (0)")
-	var hub := FileAccess.get_file_as_string("res://interface/ui_hub.gd")
-	if not hub.contains("dojo_rect") or not hub.contains('"DOJO"') or not hub.contains("go_training()"):
+	var hub := FileAccess.get_file_as_string("res://interface/hub/aba_jogar.gd")
+	if not hub.contains("treinar_rect") or not hub.contains('"dojo"') or not hub.contains("go_training()"):
 		falha.call("botão Dojo não voltou no hub")
 	var main := FileAccess.get_file_as_string("res://main.gd")
 	for trecho in ["dojo_reset_skills", "ESC no Dojo so abre pausa", "sair so pelo botao SAIR", "dojo_sair_rect", "nas abas do hub o ESC volta para a tela principal do hub", 'UIH.set_tab(self, "jogar")']:

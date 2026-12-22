@@ -4,7 +4,7 @@ extends SceneTree
 ## Rode com: godot --headless --path . -s res://ferramentas/testes/teste_hub_dojo_teclas.gd
 
 const NAV := preload("res://nucleo/navegacao_hub.gd")
-const UIH := preload("res://interface/ui_hub.gd")
+const CAB := preload("res://interface/hub/cabecalho.gd")
 
 
 func _init() -> void:
@@ -13,11 +13,11 @@ func _init() -> void:
 	var hub := FileAccess.get_file_as_string("res://interface/ui_hub.gd")
 	var pausa := FileAccess.get_file_as_string("res://interface/ui_pause.gd")
 	var cidade := FileAccess.get_file_as_string("res://interface/ui_city.gd")
-	var gr := UIH.gear_rect()
-	var lr := UIH.logout_rect()
+	var gr := CAB.gear_rect()
+	var lr := CAB.logout_rect()
 	if gr.size != Vector2(28, 28): falhas.append("engrenagem não é a discreta de 28x28")
 	if gr.intersects(lr) or lr.position.x - gr.end.x < 16.0: falhas.append("engrenagem colada ao sair da conta")
-	if gr.intersects(UIH.perfil_rect()): falhas.append("engrenagem colada ao perfil")
+	if gr.intersects(CAB.perfil_rect()): falhas.append("engrenagem colada ao perfil")
 	if main.contains("Rect2(812, 56, 42, 32)") or hub.contains("Rect2(812, 56, 42, 32)"): falhas.append("engrenagem gigante voltou")
 	if not hub.contains("pedir_sair_da_conta()"): falhas.append("sair da conta sem confirmação modular")
 	if pausa.contains("KEY_ENTER"): falhas.append("Enter ainda aciona o menu")

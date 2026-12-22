@@ -1,0 +1,291 @@
+{
+ "_LEIA": "Todo texto que o hub escreve (interface/hub/). Mude aqui e a tela muda. O inglês fica em data/idioma_en.json, com o mesmo texto em português como chave. %d e %s são trocados por números e nomes.",
+ "abas": {
+  "jogar": "JOGAR",
+  "herois": "PERSONAGENS",
+  "missoes": "MISSÕES",
+  "colecao": "COLEÇÃO",
+  "loja": "LOJA",
+  "perfil": "PERFIL",
+  "conquistas": "CONQUISTAS",
+  "config": "CONFIGURAÇÕES"
+ },
+ "cabecalho": {
+  "sair": "Sair",
+  "adm": "ADM"
+ },
+ "campos": {
+  "herois": "Pesquisar personagem...",
+  "colecao": "Pesquisar...",
+  "conquistas": "Pesquisar conquista...",
+  "codigo": "Código de resgate",
+  "amigo": "Nome do jogador"
+ },
+ "jogar": {
+  "titulo": "JOGAR",
+  "modo_info": "%d jogadores, todos contra todos",
+  "solo": "Solo",
+  "duplas": "Duplas",
+  "botao": "JOGAR CONTRA BOTS",
+  "contra_jogadores": "Contra jogadores",
+  "hospedar": "Hospedar",
+  "entrar": "Entrar",
+  "treinar": "Treinar",
+  "dojo_info": "Treino livre",
+  "rodape": {
+   "missoes": "Missões do dia",
+   "passe": "Passe da Ascensão",
+   "dojo": "Dojo",
+   "amigos": "Amigos"
+  }
+ },
+ "personagens": {
+  "dificuldade": "Dificuldade",
+  "atributos": {
+   "vida": "Vida",
+   "fisico": "Força",
+   "magico": "Magia",
+   "defesa": "Defesa"
+  },
+  "fichas": {
+   "habilidades": "Habilidades",
+   "historia": "História",
+   "voce": "Seu histórico"
+  },
+  "forma_longe": "Tecelão, de longe",
+  "forma_perto": "Ponteiro, de perto",
+  "skins": "Skins",
+  "ver_animacoes": "Ver animações",
+  "ver_arte": "Ver arte",
+  "poses": {
+   "idle": "Parado",
+   "run": "Correndo",
+   "hurt": "Dano",
+   "down": "Queda"
+  },
+  "sem_faccao": "Sem facção",
+  "sem_historia": "História ainda não escrita",
+  "sem_partidas": "Nenhuma partida ainda",
+  "sem_partidas_info": "Jogue com %s para ver seus números aqui.",
+  "maestria": "Maestria",
+  "maximo": "Máximo",
+  "nada": "Nenhum personagem encontrado para “%s”",
+  "limpar": "Limpar pesquisa"
+ },
+ "missoes": {
+  "titulo": "Missões",
+  "diarias": "Diárias",
+  "novas_em": "novas missões em %dh%02d",
+  "vazio": "Sem missões hoje",
+  "vazio_info": "Entre com uma conta para receber as missões do dia.",
+  "bonus": "Complete todas e ganhe +%d XP",
+  "bonus_recebido": "Bônus do dia recebido",
+  "concluida": "Concluída",
+  "em_progresso": "Em progresso",
+  "nivel_conta": "Nível da conta",
+  "icones": {
+   "partidas": "espadas",
+   "vitorias": "trofeu",
+   "abates": "alvo",
+   "assistencias": "amigos",
+   "dano": "raio",
+   "parries": "escudo",
+   "esquivas": "escudo",
+   "combo": "raio",
+   "abates_ult": "estrela",
+   "primeiro_sangue": "alvo",
+   "heroi": "perfil",
+   "modo": "espadas"
+  }
+ },
+ "passe": {
+  "titulo": "Passe da Ascensão",
+  "nivel": "Nível %d",
+  "nivel_curto": "NÍVEL",
+  "nivel_atual": "Nível atual",
+  "faltam": "Faltam %d XP para o nível %d",
+  "sem_recompensas": "Recompensas ainda não cadastradas",
+  "sem_recompensas_info": "Quando as recompensas do passe entrarem no jogo, elas aparecem aqui, em cada nível.",
+  "alcancado": "Alcançado",
+  "atual": "Nível atual",
+  "bloqueado": "Bloqueado"
+ },
+ "colecao": {
+  "categorias": {
+   "skins": "Skins",
+   "titulos": "Títulos",
+   "molduras": "Molduras",
+   "icones": "Ícones",
+   "adornos": "Adornos",
+   "emotes": "Emotes",
+   "mercado": "Mercado"
+  },
+  "original": "Original",
+  "de_todos": "De todos",
+  "original_como": "Aparência original. Todo jogador tem.",
+  "voltou_original": "%s voltou à aparência original",
+  "possuidas": "desbloqueados",
+  "filtros": {
+   "todos": "Todos",
+   "desbloqueados": "Desbloqueados",
+   "bloqueados": "Bloqueados",
+   "equipado": "Em uso"
+  },
+  "raridade": "Raridade",
+  "ordenacao": "Ordenação",
+  "todas": "Todas",
+  "ordens": {
+   "padrao": "Padrão",
+   "nome": "Nome",
+   "raridade": "Raridade"
+  },
+  "limpar": "Limpar filtros",
+  "nada": "Nada encontrado",
+  "nada_info": "Nenhum item bate com essa pesquisa e esses filtros. Limpe os filtros para ver tudo.",
+  "sem_conteudo": "Ainda não há itens aqui",
+  "sem_conteudo_info": "Quando houver conteúdo nesta categoria, ele aparece aqui.",
+  "em_uso": "Em uso",
+  "equipar": "Equipar",
+  "equipado": "Equipado",
+  "bloqueado": "Bloqueado",
+  "tirar": "clique para tirar",
+  "skins_de": "Skins de %s"
+ },
+ "loja": {
+  "rotacao": "Rotação",
+  "mercado": "Mercado",
+  "dia": "Ofertas do dia",
+  "semana": "Destaques da semana",
+  "renova": "renova em %s",
+  "tipos": {
+   "icone": "Imagem de perfil",
+   "titulo": "Título",
+   "aura": "Aura",
+   "nome": "Cor do nome",
+   "balao": "Balão de fala"
+  },
+  "adquirido": "Adquirido",
+  "preco": "%d de ouro",
+  "so_ouro": "A loja usa só o ouro do jogo, ganho nas partidas.",
+  "vazia": "Nada à venda agora",
+  "vazia_info": "O catálogo não tem itens neste momento."
+ },
+ "correio": {
+  "titulo": "Correio",
+  "disponivel": "Resgate disponível",
+  "nao_lidas": "Não lidas: %d",
+  "tudo_lido": "Tudo lido",
+  "carregando": "Buscando suas cartas...",
+  "sem_conta": "Correio indisponível",
+  "sem_conta_info": "As cartas chegam pela conta online. Entre com a sua conta e com internet para ver o correio.",
+  "erro": "Não deu para buscar as cartas",
+  "erro_info": "Confira a internet e tente de novo.",
+  "tentar": "Tentar de novo",
+  "vazio": "Nenhuma carta",
+  "vazio_info": "Quando a equipe enviar uma carta, ela aparece aqui.",
+  "escolha": "Escolha uma carta",
+  "escolha_info": "Clique numa carta da lista para ler.",
+  "nova": "Não lida",
+  "lida": "Lida",
+  "premio": "Vem na carta",
+  "resgatar": "Resgatar",
+  "resgatando": "Resgatando...",
+  "resgatado": "Resgatado",
+  "no_inventario": "Já está no seu inventário",
+  "vencida": "Prazo encerrado",
+  "ate": "Resgate até %s",
+  "recebido": "Resgatado! Já está na sua Coleção.",
+  "falhou": "Não deu para resgatar agora. Tente de novo."
+ },
+ "amigos": {
+  "titulo": "Amigos",
+  "nenhum": "Nenhum amigo ainda",
+  "um": "1 amigo",
+  "varios": "%d amigos",
+  "nenhum_info": "Digite o nome de um jogador com conta neste computador para enviar um pedido.",
+  "adicionar": "Adicionar",
+  "pedido": "Quer ser seu amigo",
+  "enviado": "Pedido enviado",
+  "aceitar": "Aceitar",
+  "recusar": "Recusar",
+  "remover": "Remover",
+  "cancelar": "Cancelar"
+ },
+ "ouro": {
+  "titulo": "Ouro da partida",
+  "total": "Total",
+  "ganho": "+%d de ouro",
+  "saldo": "Saldo: %d de ouro",
+  "fechar": "FECHAR"
+ },
+ "avisos": {
+  "nivel": "Nível %d!",
+  "subiu": "Você subiu de nível",
+  "conquista": "Conquista!",
+  "sair": "Sair da conta?",
+  "sair_info": "Você volta para a tela de login.",
+  "ficar": "Cancelar"
+ },
+ "perfil": {
+  "titulo": "Perfil",
+  "conquistas": "Conquistas",
+  "sem_titulo": "Sem título",
+  "pioneiro": "Pioneiro nº %d",
+  "partidas": "Partidas",
+  "vitorias": "Vitórias",
+  "media": "Média K/D/A",
+  "kda": "KDA",
+  "dano": "Dano médio",
+  "combo": "Maior combo",
+  "sequencia": "Sequência atual",
+  "melhor_sequencia": "Melhor sequência",
+  "mais_jogados": "Mais jogados",
+  "colunas": {
+   "partidas": "partidas",
+   "vitoria": "vitória",
+   "kda": "KDA",
+   "maestria": "maestria"
+  },
+  "historico": "Histórico de partidas",
+  "ultimas": "últimas %d",
+  "sem_partidas": "Nenhuma partida ainda",
+  "sem_partidas_info": "Jogue uma partida e ela aparece aqui.",
+  "abandono": "Abandono",
+  "vitoria": "Vitória",
+  "derrota": "Derrota",
+  "contra_bots": "contra bots",
+  "de_dano": "%d de dano"
+ },
+ "conquistas": {
+  "seus_titulos": "Seus títulos",
+  "titulos_info": "O título escolhido aparece em cima do seu personagem.",
+  "todos": "Todos",
+  "filtros": {
+   "todas": "Todas",
+   "obtidas": "Obtidas",
+   "faltam": "Faltam",
+   "favoritas": "Favoritas"
+  },
+  "nada": "Nenhuma conquista encontrada",
+  "vazio": {
+   "todas": "Nenhuma conquista cadastrada",
+   "obtidas": "Nenhuma conquista obtida ainda",
+   "faltam": "Você já tem todas",
+   "favoritas": "Marque a estrela de uma conquista para favoritar"
+  },
+  "titulo_usado": "Título: %s",
+  "liberada": "Liberada: %s",
+  "removida": "Removida: %s"
+ },
+ "config": {
+  "titulo": "Configurações",
+  "codigo": "Resgatar código",
+  "codigo_info": "Digite o código que você recebeu. Cada código vale uma vez por conta.",
+  "codigo_ok": "Código resgatado.",
+  "conta": "Conta",
+  "nome": "Nome",
+  "email": "E-mail vinculado",
+  "sem_email": "Nenhum",
+  "sair": "Sair da conta"
+ }
+}

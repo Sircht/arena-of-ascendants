@@ -17,8 +17,8 @@ porque dá para usar o /w fora da partida.
   pedido enviado e recebido, aceitar, recusar, cancelar, remover, bloquear,
   desbloquear, presença online, em partida e offline, convite de sala só com
   sala aberta e histórico de sussurro com último alvo para o /r.
-- interface/ui_amigos_hub.gd: painel estreito na direita do hub, nome branco,
-  presença na bolinha e na barra colorida, pedido com Aceitar e X.
+- interface/hub/painel_amigos.gd: janela de amigos do hub, aberta pelo rodapé do
+  Jogar. Hoje usa os amigos deste PC (nucleo/amigos.gd).
 - data/amigos.json: números. data/textos_amigos.json: textos.
 - supabase/schema_amigos.sql: amizades, bloqueios, presenca,
   mensagens_privadas, convites_sala e buscar_jogador pelo nome, tudo com RLS.
@@ -27,8 +27,7 @@ porque dá para usar o /w fora da partida.
 
 ## Integração no main.gd, depois da fila fechar verde
 
-1. Preload: const AMH := preload("res://nucleo/amigos_hub.gd") e
-   const UIAM := preload("res://interface/ui_amigos_hub.gd").
+1. Preload: const AMH := preload("res://nucleo/amigos_hub.gd").
    Estado ao entrar no hub: amigos_estado = AMH.carregar_local(acc_name).
 2. chat_painel(): no hub usar sempre UICHAT.painel_lobby(self), não só com
    lan_open. Enter no hub abre o chat igual na partida.
@@ -39,9 +38,8 @@ porque dá para usar o /w fora da partida.
    textos_amigos.erros.sem_equipe. Canal geral no hub entra no histórico
    local e, com sala aberta, segue pelo net.send_chat como hoje.
    Comando /amigo Nome chama AMH.enviar_pedido e mostra a mensagem devolvida.
-4. Desenho do hub: UIAM.desenhar(self, amigos_estado, mp, modo_local) por
-   cima das abas, sem cobrir o Jogar. Clique: UIAM.clique devolve a ação,
-   main executa em AMH e salva. Clique no amigo abre o chat já com
+4. Janela do hub: interface/hub/painel_amigos.gd passa a ler amigos_estado e
+   a executar as ações em AMH. Clique no amigo abre o chat já com
    /w Nome preenchido. Botão direito no amigo abre remover, bloquear e
    convidar para a sala, convite só com lan_open e amigo fora de partida.
 5. Presença: a cada presenca_pulso_s, registrar a própria presença e, com o
