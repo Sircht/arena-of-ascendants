@@ -139,9 +139,9 @@
   },
   "pocao": {
     "recarga": 40.0,
-    "cura_pct": 0.3,
-    "escudo_pct": 0.25,
-    "escudo_duracao": 4.0
+    "cura_pct": 0.35,
+    "escudo_pct": 0.35,
+    "escudo_duracao": 5.0
   },
   "buffs": {
     "pontos": [
@@ -163,15 +163,15 @@
     "raio_coleta": 40.0,
     "dano": {
       "bonus": 0.25,
-      "duracao": 12.0
+      "duracao": 10.0
     },
     "velocidade": {
       "bonus": 0.2,
-      "duracao": 12.0
+      "duracao": 10.0
     },
     "regeneracao": {
-      "pct_por_seg": 0.02,
-      "duracao": 10.0
+      "pct_por_seg": 0.5,
+      "duracao": 2.0
     }
   },
   "ataque_andando": {
