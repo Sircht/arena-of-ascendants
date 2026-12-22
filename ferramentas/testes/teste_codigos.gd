@@ -177,6 +177,15 @@ static func _painel(sim) -> void:
 		_falha("o campo devia limpar depois do sucesso")
 	if P.premios(PREMIO).map(func(x): return x["nome"]) != ["150 de ouro", "Errante da Arena", "Aura de Brasas"]:
 		_falha("o painel não mostra o prêmio de verdade: %s" % str(P.premios(PREMIO)))
+	# com o correio aberto por cima, o campo do código some (antes o texto dele vazava na janela)
+	UIH.CAMPOS.mostrar(sim, "codigo", P.campo_rect(r))
+	UIH.CAMPOS.cobrir()
+	var estado: String = sim.state
+	sim.state = "hub"
+	UIH.CAMPOS.sincronizar(sim)
+	sim.state = estado
+	if UIH.CAMPOS.de(sim, "codigo").visible:
+		_falha("o campo do código aparece por cima da janela aberta")
 	if P.click(sim, r, Vector2(5, 5)):
 		_falha("o painel engoliu clique de fora")
 	for motivo in ["invalido", "ja_seu", "bloqueado", "indisponivel", "erro", "rede", "sem_conta", "sessao"]:
