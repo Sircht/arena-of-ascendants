@@ -23,6 +23,17 @@ static func rodar(sim) -> Array:
 	for par in [["dash", JOY_BUTTON_RIGHT_STICK], ["forma", JOY_BUTTON_Y], ["ping", JOY_BUTTON_LEFT_STICK], ["ping_ajuda", JOY_BUTTON_DPAD_UP], ["ping_perigo", JOY_BUTTON_DPAD_LEFT], ["ping_caminho", JOY_BUTTON_DPAD_RIGHT], ["ping_sumiu", JOY_BUTTON_DPAD_DOWN]]:
 		if CTRL.atual(st, par[0], "controle") != ["b", par[1]]:
 			falha.call("layout ideal do controle: %s fora do botão esperado" % par[0])
+	testes += 1
+	var st_antigo := {"controle": {"dash": ["b", JOY_BUTTON_A], "forma": ["b", JOY_BUTTON_LEFT_STICK], "ping": ["b", JOY_BUTTON_DPAD_UP], "ping_ajuda": ["b", JOY_BUTTON_Y]}}
+	CTRL.migrar(st_antigo)
+	for par in [["dash", JOY_BUTTON_RIGHT_STICK], ["forma", JOY_BUTTON_Y], ["ping", JOY_BUTTON_LEFT_STICK], ["ping_ajuda", JOY_BUTTON_DPAD_UP]]:
+		if CTRL.atual(st_antigo, par[0], "controle") != ["b", par[1]]:
+			falha.call("migração do layout antigo: %s não foi para o botão novo" % par[0])
+	testes += 1
+	var st_proprio := {"controle": {"dash": ["b", JOY_BUTTON_X]}}
+	CTRL.migrar(st_proprio)
+	if CTRL.atual(st_proprio, "dash", "controle") != ["b", JOY_BUTTON_X]:
+		falha.call("migração mexeu num remapeamento próprio do jogador")
 	# dash padrão no ESPAÇO, SHIFT continua como alternativa e o HUD lê ESPAÇO
 	testes += 1
 	var teclas_dash: Array = []
