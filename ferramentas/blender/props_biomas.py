@@ -27,6 +27,16 @@ PALETA = {   # pedra escura, pedra clara, topo (musgo/neve/areia/cinza), folha e
     "centro": dict(p0="5d584f", p1="aea591", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
 }
 
+# construções: parede escura, parede clara, capa do muro (o que mais se vê de cima), telhado escuro, telhado claro, janela acesa.
+# A capa contrasta com o chão do bioma: clara no jardim e na lava, escura no gelo e no deserto.
+CONSTRUCAO = {
+    "jardim": dict(m0="6a665c", m1="b3aa94", k="cfc6ac", r0="4c5f5b", r1="869c8c", j="f0c465"),
+    "gelo": dict(m0="565c6c", m1="8f98a6", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
+    "deserto": dict(m0="85603f", m1="c0915f", k="a3714a", r0="9a5f40", r1="c98a5c", j="ffcf7a"),
+    "lava": dict(m0="463c42", m1="7a6c72", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
+    "centro": dict(m0="6b6455", m1="b9ad92", k="d2c6a6", r0="2d4668", r1="567aa0", j="f0c465"),
+}
+
 
 def lin(h):
     v = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -36,7 +46,7 @@ def lin(h):
 class Peca:
     """Junta pedaços pintados numa malha só."""
     def __init__(self, bioma, semente):
-        self.c = {k: lin(v) for k, v in PALETA[bioma].items()}
+        self.c = {k: lin(v) for k, v in {**PALETA[bioma], **CONSTRUCAO[bioma]}.items()}
         self.bioma = bioma
         self.r = random.Random(semente)
         self.v, self.f, self.cor = [], [], []
@@ -392,6 +402,168 @@ def enfeite(q):
         for i in range(4):
             q.rocha(r.uniform(-.4, .4), r.uniform(-.3, .3), r.uniform(.16, .34), r.uniform(.16, .3), r.uniform(.1, .2), 0, None, 6, .7, .02)
 
+# ------------------------------------------------------------------ construções e corredores
+def pintura(q, a, b, alt):
+    return q.grad(q.c[a], q.c[b], 0, alt)
+
+def capa(q):
+    """Cor da capa do muro: lisa, com a borda de cima mais clara."""
+    return lambda p, n: q.c["k"] * (1.12 if n.y > .6 else .72)
+
+def gasto(q, cx, y, cz, l, p):
+    """O que o bioma deixa em cima da construção: musgo, neve, areia ou brasa."""
+    if q.bioma in ("jardim", "centro"):
+        q.copa((cx, y, cz), .34, .4, 1)
+    elif q.bioma == "gelo":
+        q.rocha(cx, cz, l, p, .13, y, lambda v, n: q.c["topo"], 7, .75, .03)
+    elif q.bioma == "deserto":
+        q.rocha(cx, cz, l, p, .10, y, lambda v, n: q.c["topo"] * .9, 7, .5, .03)
+    else:
+        q.bloco(cx, y - .02, cz, l * .8, .05, .16, .2, lambda v, n: q.c["c1"], BRILHO, .01)
+
+def muro(q, comp):
+    """Muro de corredor: rodapé, fiadas de pedra, pilar nas pontas e capa que contrasta com o chão."""
+    pedra = pintura(q, "m0", "m1", 2.1)
+    q.bloco(0, 0, 0, comp - .04, .36, .97, 0, pedra, torto=.01)
+    vao = comp - 1.5
+    n = max(1, round(vao / 1.1))
+    for k in range(3):
+        desl = (k % 2) * .5
+        for i in range(n + (k % 2)):
+            a, b = max(0, (i - desl) / n), min(1, (i + 1 - desl) / n)
+            q.bloco(-vao / 2 + vao * (a + b) / 2, .34 + k * .53, 0, vao * (b - a) - .03, .52, .74, q.r.uniform(-.012, .012), pedra)
+    m = max(1, round(vao / 1.5))
+    for i in range(m):
+        q.bloco(-vao / 2 + vao * (i + .5) / m, 1.9, 0, vao / m - .03, .24, .96, q.r.uniform(-.012, .012), capa(q))
+    for s in (-1, 1):       # pilar da ponta: diz de cima onde o muro acaba e a porta começa
+        x = s * (comp / 2 - .47)
+        q.bloco(x, .3, 0, .84, 1.75, .88, 0, pedra, torto=.02)
+        q.bloco(x, 2.02, 0, .92, .28, .98, 0, capa(q), torto=.02)
+    gasto(q, -comp * .16, 2.13, .05, 1.3, .8)
+    if comp > 4:
+        gasto(q, comp * .26, 2.13, -.1, .9, .7)
+
+def muro_6(q): muro(q, 6.0)
+def muro_3(q): muro(q, 3.0)
+
+def porta(q, x, z, l=1.1, h=1.75):
+    mad = q.grad(q.c["t0"], q.c["t1"], 0, 2)
+    q.bloco(x, .1, z, l, h, .16, 0, mad, MADEIRA, .02, .01)
+    q.bloco(x, h + .08, z + .03, l + .4, .2, .26, 0, capa(q), torto=.02)
+    for s in (-1, 1):
+        q.bloco(x + s * (l / 2 + .1), 0, z + .02, .2, h + .1, .22, 0, capa(q), torto=.02)
+
+def janela(q, x, y, z, giro=0.0):
+    q.bloco(x, y - .07, z, .82, .82, .12, giro, capa(q), torto=.01, chanfro=.02)
+    q.bloco(x, y, z, .6, .66, .2, giro, lambda p, n: q.c["j"], BRILHO, .01, .0)
+
+def telhado(q, l, p, y, h, beiral=.28):
+    """Duas águas com fileiras de telha; a cumeeira corre no sentido L-O e se lê de cima."""
+    a, b = q.c["r0"], q.c["r1"]
+    L_, P_ = l + 2 * beiral, p / 2 + beiral
+    q.casco([(sx * l / 2, y, sz * p / 2) for sx in (-1, 1) for sz in (-1, 1)] + [(sx * l / 2, y + h * .92, 0) for sx in (-1, 1)], pintura(q, "m0", "m1", y + h), .02)
+    filas = 5
+    for s in (-1, 1):
+        for k in range(filas):
+            z0, z1 = P_ * (1 - k / filas), P_ * (1 - (k + 1) / filas) - .06
+            y0, y1 = y - .12 + (h + .12) * k / filas, y - .12 + (h + .12) * (k + 1) / filas
+            n = round(L_ / .95)
+            for i in range(n):
+                x0 = -L_ / 2 + L_ * (i + (.5 if k % 2 else 0)) / n
+                x1 = min(L_ / 2, x0 + L_ / n - .03)
+                if k % 2 and i == 0:
+                    x0 = -L_ / 2
+                d = q.r.uniform(0, .05)
+                pts = [(x, yy + e, s * zz) for x in (x0, x1) for zz, yy in ((z0, y0), (max(0, z1), y1)) for e in (0, .16 + d if zz == z0 else .10)]
+                tom = q.r.uniform(.1, 1)
+                # neve inteira perto da cumeeira, com a beirada ondulada; telha solta virava xadrez na câmera
+                neve = q.bioma == "gelo" and k + .5 > 1.7 + 1.2 * math.sin(x0 * 1.35 + s)
+                q.casco(pts, lambda v, nn, tom=tom, neve=neve: q.c["topo"] * (.97 if nn.y > .3 else .7) if neve else a.lerp(b, min(1, tom * .55 + .4 * max(0, nn.y))) * (1.0 if s > 0 else .86), 0)
+    n = 6
+    for i in range(n):      # cumeeira
+        q.bloco(-L_ / 2 + L_ * (i + .5) / n, y + h - .02, 0, L_ / n - .03, .24, .42, 0, capa(q), torto=.03)
+
+def corpo(q, l, p, h):
+    pedra = pintura(q, "m0", "m1", h)
+    q.bloco(0, 0, 0, l - .04, .42, p - .04, 0, pintura(q, "m0", "m0", 1), torto=.005)
+    q.bloco(0, .3, 0, l - .24, h - .3, p - .24, 0, pedra, torto=.005)
+    for sx in (-1, 1):      # cunhais de pedra nas quinas
+        for sz in (-1, 1):
+            for k in range(3):
+                e = .62 if k % 2 else .46
+                q.bloco(sx * (l / 2 - .02 - e / 2), .4 + k * (h - .4) / 3, sz * (p / 2 - .02 - (.98 - e) / 2), e, (h - .4) / 3 - .02, 1.08 - e, 0, capa(q), torto=.01)
+
+def terraco(q, l, p, y):
+    """Casa do deserto: laje plana com platibanda, claraboia em cúpula e toldo listrado."""
+    q.bloco(0, y - .05, 0, l - .1, .16, p - .1, 0, lambda v, n: q.c["topo"] * (.92 if n.y > .5 else .6), torto=.005)
+    for s in (-1, 1):
+        q.bloco(0, y, s * (p / 2 - .17), l - .04, .46, .32, 0, capa(q), torto=.005)
+        q.bloco(s * (l / 2 - .17), y, 0, .32, .46, p - .5, 0, capa(q), torto=.005)
+        for t in (-1, 1):
+            q.bloco(s * (l / 2 - .28), y + .1, t * (p / 2 - .28), .54, .66, .54, 0, capa(q), torto=.03)
+    r = min(l, p) * .24
+    q.tubo([((l * .16, y, -p * .1), r), ((l * .16, y + .35, -p * .1), r), ((l * .16, y + .75, -p * .1), r * .72), ((l * .16, y + .98, -p * .1), r * .2)],
+           lambda v, n: q.c["r0"].lerp(q.c["r1"], min(1, .3 + .8 * max(0, n.y))), LISO, 12)
+    creme, azul = lin("d9c9a4"), lin("35608a")
+    for i in range(6):
+        x = -l * .36 + i * .36
+        q.bloco(x, y + .5, p * .16, .34, .06, p * .42, 0, lambda v, n, i=i: creme if i % 2 else azul, LISO, .01, .0)
+    for x in (-l * .36 - .1, -l * .36 + 1.9):
+        for z in (-p * .03, p * .35):
+            q.tubo([((x, y, z), .05), ((x, y + .54, z), .05)], q.grad(q.c["t0"], q.c["t1"], y, y + .5), MADEIRA, 5)
+
+def chamine(q, x, z, y, h):
+    q.bloco(x, y, z, .84, h, .84, 0, pintura(q, "m0", "m1", y + h), torto=.02)
+    q.bloco(x, y + h - .04, z, 1.0, .2, 1.0, 0, capa(q), torto=.02)
+    if q.bioma == "lava":
+        q.bloco(x, y + h + .1, z, .56, .1, .56, 0, lambda v, n: q.c["j"], BRILHO, .02)
+
+def casa(q, l, p, h, sobe):
+    corpo(q, l, p, h)
+    porta(q, -.2 if l > 5 else 0, p / 2 - .1)
+    for x in ((-l * .34, l * .28) if l > 5 else (l * .32,)):
+        janela(q, x, h * .42, p / 2 - .1)
+    for s in (-1, 1):
+        janela(q, s * (l / 2 - .1), h * .42, 0, math.pi / 2)
+    if q.bioma == "deserto":
+        terraco(q, l, p, h)
+        return
+    telhado(q, l, p, h, sobe)
+    chamine(q, l * .27, -p * .2, h + .2, sobe + (.5 if q.bioma == "lava" else .25))
+    if q.bioma in ("jardim", "centro"):
+        for x, z in ((-l * .4, p * .3), (-l * .3, p * .36), (l * .42, -p * .3)):
+            q.copa((x, h + sobe * (1 - abs(z) / (p / 2 + .28)) + .12, z), .42, .5, 1)
+
+def casa_m(q): casa(q, 6.0, 5.0, 2.35, 1.2)
+def casa_p(q): casa(q, 4.0, 4.0, 2.2, 1.05)
+
+def torre(q):
+    pedra = pintura(q, "m0", "m1", 4.6)
+    q.bloco(0, 0, 0, 2.96, .5, 2.96, 0, pintura(q, "m0", "m0", 1), torto=.005)
+    for k in range(5):
+        l = 2.62 - .05 * k
+        q.bloco(0, .46 + k * .74, 0, l, .73, l, q.r.uniform(-.015, .015), pedra, torto=.015, alt=5)
+    q.bloco(0, 4.12, 0, 2.96, .26, 2.96, 0, capa(q), torto=.01)
+    janela(q, 0, 2.9, 1.28); porta(q, 0, 1.36, .9, 1.6)
+    if q.bioma in ("deserto", "lava"):      # ameias; na lava, uma fogueira acesa no alto
+        for sx in (-1, 0, 1):
+            for sz in (-1, 0, 1):
+                if sx or sz:
+                    q.bloco(sx * 1.16, 4.36, sz * 1.16, .6, .56, .6, 0, capa(q), torto=.03)
+        if q.bioma == "lava":
+            q.rocha(0, 0, 1.3, 1.3, .4, 4.36); q.prisma((0, 4.6, 0), (.1, 1, .05), .34, .8, q.c["c0"], q.c["c1"], 5); q.prisma((.3, 4.6, .2), (.5, 1, .3), .2, .55, q.c["c0"], q.c["c1"], 5)
+        else:
+            q.tubo([((0, 4.34, 0), .8), ((0, 4.7, 0), .8), ((0, 5.1, 0), .55), ((0, 5.36, 0), .12)], lambda v, n: q.c["r0"].lerp(q.c["r1"], min(1, .3 + .8 * max(0, n.y))), LISO, 12)
+    else:                                   # telhado de quatro águas com ponta dourada
+        for k in range(4):
+            a, b = 1.66 * (1 - k / 4), 1.66 * (1 - (k + 1) / 4) + .1
+            y = 4.36 + k * .26
+            q.casco([(sx * r_, yy, sz * r_) for r_, yy in ((a, y), (a, y + .08), (b, y + .3)) for sx in (-1, 1) for sz in (-1, 1)],
+                    lambda v, n, k=k: q.c["topo"] if q.bioma == "gelo" and k > 1 else q.c["r0"].lerp(q.c["r1"], min(1, .15 + .7 * max(0, n.y) + .12 * k)), .03)
+        ouro = lin("b8904a")
+        q.tubo([((0, 5.3, 0), .16), ((0, 5.62, 0), .03)], q.grad(ouro * .6, ouro, 5.2, 5.6), LISO, 6)
+
+
 def ilhota(q):
     """Ilha flutuante de fundo, raio 1 (a cena aumenta)."""
     r, pts = q.r, []
@@ -413,6 +585,7 @@ def ilhota(q):
 
 KIT = [rocha_p, tronco, rocha_m, rocha_g, ruina_baixa_2, ruina_baixa_4, ruina_alta_4, coluna, arco_ruina, cristal_g, arvore_g, barris_b, estandarte, moita_alta]
 SOLTAS = [tufo, enfeite, ilhota]
+CONSTRUCOES = [muro_6, muro_3, casa_m, casa_p, torre]   # no fim: a semente das outras peças não muda
 
 
 def malha(q):
@@ -496,7 +669,7 @@ def main():
     total = {}
     for b, bioma in enumerate(PALETA):
         lista = []
-        for n, forma in enumerate(KIT + SOLTAS):
+        for n, forma in enumerate(KIT + SOLTAS + CONSTRUCOES):
             q = Peca(bioma, 100 * n + b)
             forma(q)
             cheia = malha(q)

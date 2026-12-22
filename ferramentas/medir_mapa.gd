@@ -10,11 +10,11 @@ extends SceneTree
 
 var quadros := 12          # quadros medidos em cada vista
 var assentar := 8         # quadros descartados depois de trocar de vista
-const VISTAS := {"centro": Vector2(0, 0.02), "jardim": Vector2(-0.62, -0.62), "gelo": Vector2(0.62, -0.62),
+var vistas := {"centro": Vector2(0, 0.02), "jardim": Vector2(-0.62, -0.62), "gelo": Vector2(0.62, -0.62),
 	"deserto": Vector2(-0.62, 0.62), "lava": Vector2(0.62, 0.62), "norte": Vector2(0, -0.62), "oeste": Vector2(-0.8, 0)}
 
 var cena
-var fila: Array = VISTAS.keys()
+var fila: Array = vistas.keys()
 var quadro := 0
 var t0 := 0
 var soma := {}
@@ -31,6 +31,13 @@ func _initialize() -> void:
 	i = args.find("--fotos")
 	if i >= 0 and i + 1 < args.size():
 		fotos = args[i + 1]
+	i = args.find("--vistas")   # outros lugares, em metros: --vistas claustro:-12:-24,cais:-10:41
+	if i >= 0 and i + 1 < args.size():
+		vistas = {}
+		for v in args[i + 1].split(","):
+			var q := v.split(":")
+			vistas[q[0]] = Vector2(float(q[1]), float(q[2])) / 52.5
+		fila = vistas.keys()
 	if "--rapido" in args:
 		quadros = 1
 		assentar = 4
@@ -57,7 +64,7 @@ func _process(_dt: float) -> bool:
 		cena.sim.card_open = false
 		cena.sim.state = "play"
 		cena.sim.sync_telas()   # fecha a tela de versus
-		var v: Vector2 = VISTAS[fila[0]]
+		var v: Vector2 = vistas[fila[0]]
 		var p = cena.sim.P[0]
 		p.x = cena.CENTRO.x + v.x * cena.mapa.larg * 0.5 * cena.PPM
 		p.y = cena.CENTRO.y + v.y * cena.mapa.prof * 0.5 * cena.PPM
@@ -102,10 +109,10 @@ func _relatorio() -> void:
 		elif n is MeshInstance3D:
 			malhas += 1
 	var t := Time.get_ticks_usec()
-	for i in range(5):
+	for i in range(60):   # 5 passos oscilavam 50% de uma vez para outra
 		cena._passo_fog()
 		cena._suavizar_fog(0.1)
-	var fog_ms := (Time.get_ticks_usec() - t) / 5000.0
+	var fog_ms := (Time.get_ticks_usec() - t) / 60000.0
 	var r := {"mapa_m": [cena.mapa.larg, cena.mapa.prof], "placa": RenderingServer.get_video_adapter_name(),
 		"nos_do_mapa": nos, "malhas_soltas": malhas, "multimesh": multi, "instancias_multimesh": instancias,
 		"colisoes": cena.sim.obstacles.size(), "fog_ms_por_passo": fog_ms,

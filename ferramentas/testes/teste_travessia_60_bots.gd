@@ -13,6 +13,7 @@ const PASSO := 1.0 / 30.0
 const N := 60
 const PRESO_S := 3.0        # querer andar e não sair de um raio de 1 m por este tempo = preso
 const CHEGOU_M := 1.5
+static var semente := 60105   # outra semente = outra luta (ferramentas/testar_sementes.gd)
 
 
 static func rodar(sim) -> Array:
@@ -22,7 +23,7 @@ static func rodar(sim) -> Array:
 			"spawns_mapa", "spawns_times_mapa", "ffa_n", "ffa_duplas", "foe_cls", "my_cls", "match_vs", "auto_play", "diff",
 			"equipes_partida", "los_mapa", "walls", "traps", "areas", "proj", "DT"]:
 		guarda[k] = sim.get(k)
-	seed(60105)
+	seed(semente)
 	var m = MAPA.new()
 	sim.render3d = true
 	sim.floor_on = false
