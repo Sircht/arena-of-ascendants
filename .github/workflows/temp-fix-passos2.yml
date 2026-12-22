@@ -1,0 +1,123 @@
+name: temp-fix-passos2
+on:
+  push:
+    branches: [fix/passos-compila]
+    paths: [".github/workflows/temp-fix-passos2.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/passos-compila
+      - name: Corrige passos
+        run: |
+          python3 - <<'PY'
+          import re, json, pathlib
+          def ler(p):
+              return pathlib.Path(p).read_text(encoding="utf-8")
+          def gravar(p, t):
+              pathlib.Path(p).write_text(t, encoding="utf-8")
+          novo = '''func _passos(dt: float) -> void:
+          |# Passos sintetizados por superficie (mundo/passos.gd): cadencia ~0,5 s,
+          |# proprio centralizado e discreto; dos outros, o timbre cai antes do
+          |# volume e o pan segue a direcao. Superficie pelo quadrante do chao.
+          |if sim == null or sim.P.is_empty() or not _lutando():
+          ||return
+          |var eu: int = sim.visao_quem()
+          |if eu < 0 or eu >= sim.P.size():
+          ||return
+          |var mapa_id := "dojo" if String(sim.mode) == "treino" else ""
+          |var ouvinte: Vector2 = sim.P[eu].pos
+          |for i in sim.P.size():
+          ||var f = sim.P[i]
+          ||if f.hp <= 0.0:
+          |||_passo_acc[i] = 0.0
+          |||_passo_ant[i] = f.pos
+          |||continue
+          ||var ant: Vector2 = _passo_ant.get(i, f.pos)
+          ||_passo_ant[i] = f.pos
+          ||if dt <= 0.0:
+          |||continue
+          ||var vel := ant.distance_to(f.pos) / dt / PPM
+          ||if vel < 0.8:
+          |||_passo_acc[i] = 0.0
+          |||continue
+          ||_passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
+          ||if float(_passo_acc[i]) < Passos.intervalo_s(vel):
+          |||continue
+          ||_passo_acc[i] = 0.0
+          ||var proprio := i == eu
+          ||var delta_m: Vector2 = (f.pos - ouvinte) / PPM
+          ||var dist := 0.0 if proprio else delta_m.length()
+          ||var aud: Dictionary = Passos.audibilidade(dist, proprio)
+          ||if aud.is_empty():
+          |||continue
+          ||var sup := Passos.superficie_em(mapa_id, f.pos, CENTRO, PPM)
+          ||var pan := 0.0 if proprio else Passos.pan_de(delta_m)
+          ||var varr := int(_passo_var.get(i, 0))
+          ||_passo_var[i] = (varr + 1) % 4
+          ||sim.sfx.passo(sup, float(aud["vol_db"]), pan, float(aud["corte_hz"]), varr)
+          '''
+          novo = re.sub(r"^\|+", lambda m: "\t" * len(m.group(0)), novo, flags=re.M)
+          p = "arena3d/jogo_base.gd"
+          t = ler(p)
+          t, n = re.subn(r"func _passos\(dt: float\) -> void:.*?\n(?=func _checar_fim)", novo + "\n", t, flags=re.S)
+          print("passos substituido:", n)
+          if "_passo_ant" not in t.split("func _passos")[0]:
+              t = t.replace("var _passo_acc := {}; var _passo_var := {}", "var _passo_acc := {}; var _passo_var := {}; var _passo_ant := {}")
+          t = t.replace("_passos(dt); sim.HALF3D", "sim.HALF3D")
+          gravar(p, t)
+          for p in ["mundo/sfx.gd", "interface/ui_pause.gd"]:
+              fora = []
+              conv = 0
+              for ln in ler(p).split("\n"):
+                  m = re.match(r"^( +)(\S.*)$", ln)
+                  if m and len(m.group(1)) % 4 == 0:
+                      fora.append("\t" * (len(m.group(1)) // 4) + m.group(2))
+                      conv += 1
+                  else:
+                      if m:
+                          print(p, "espacos nao multiplos de 4:", len(m.group(1)), ln.strip()[:90])
+                      fora.append(ln)
+              gravar(p, "\n".join(fora))
+              print(p, "linhas convertidas:", conv)
+          for p in ["mundo/sfx.gd", "interface/ui_pause.gd"]:
+              for i, ln in enumerate(ler(p).split("\n"), 1):
+                  if "passo" in ln.lower():
+                      print(p, i, repr(ln))
+          p = "data/versao.json"
+          d = json.loads(ler(p))
+          print("versao atual:", d)
+          if d.get("versao") == "0.1.78-alpha":
+              d["versao"] = "0.1.79-alpha"
+              d["codinome"] = "Passos por superficie"
+              d["destaques"] = "Passos sintetizados por superficie: jardim, gelo, deserto e lava, com pan e proximidade"
+              gravar(p, json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+          p = "CHANGELOG.md"
+          t = ler(p)
+          if "0.1.79-alpha" not in t:
+              entrada = "## 0.1.79-alpha \u2014 2026-12-21\n\n- **Corrige a compila\u00e7\u00e3o dos passos por superf\u00edcie** (indenta\u00e7\u00e3o e nomes que n\u00e3o existiam em `jogo_base.gd`/`sfx.gd`), que derrubava a partida 3D e a release da 0.1.78. O som segue o mesmo: cad\u00eancia de ~0,5 s, pr\u00f3prio centralizado, outros com proximidade e pan, timbre mudando antes do volume.\n\n"
+              t = t.replace("## 0.1.78-alpha", entrada + "## 0.1.78-alpha", 1)
+              gravar(p, t)
+          print("fim da correcao")
+          PY
+      - name: Commita correcao
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then echo "sem mudancas"; else git commit -m "Corrige compilacao dos passos por superficie"; git push origin HEAD:fix/passos-compila; fi
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.7.0
+          use-dotnet: false
+      - name: Gate
+        run: |
+          godot --headless --import --path .
+          godot --headless --path . -s ferramentas/testar.gd
+          godot --headless --path . -s ferramentas/testes/teste_passos.gd
