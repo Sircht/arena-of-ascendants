@@ -1,0 +1,81 @@
+# Atlas 3D: golem pesado, efeitos e sons
+
+Pacote só do Atlas. **Não muda dano, recarga, alcance nem regra.** A identidade aprovada continua: globo do céu com anéis dourados, faixa e capa azuis, selo no peito, veios ciano, pilares e as skins Alpha e Beta. O Brom não foi tocado.
+
+## Skills reais conferidas
+Fonte: `herois/skills_atlas.gd` e `data/balance.json`.
+
+| Tecla | O que o jogo faz | Clipe |
+|---|---|---|
+| Básico | Três golpes: soco (dano em 0,18 s), soco do outro braço (0,18 s) e marretada em círculo (0,34 s) | `attack_dir`, `attack_esq`, `attack_marretada` |
+| Q Órbita Celeste | Área no ponto da mira que puxa por 1,6 s, começa em 0,30 s | `q` |
+| E Pilares do Firmamento | Palmada em 0,32 s, quatro pilares do meio para fora, 0,07 s entre um e outro | `e` |
+| R Queda do Firmamento | Canaliza 0,7 s e o céu cai no fim da área, em 1,2 s | `ult` |
+| Shift Marcha do Colosso | Corrida de até 2,4 s pelo mouse, acelera, carrega o inimigo e bate | `dash`, `dash_fim` |
+| Passiva | Parado, ganha placas | `idle` |
+
+**Divergências achadas:** o texto do Shift em `balance.json` diz 3,2 s, o jogo usa 2,4 s. Animei pelos 2,4 s e não mexi no texto.
+
+## O que mudou
+**Modelo e pedras.** 113 pedras, cada uma encaixada na vizinha e presa ao osso da junta. Em todos os clipes, menos a morte (que desmonta de propósito), a pedra mais rasa continua de 5 a 8 cm para dentro da vizinha (`ferramentas/atlas/medir_juntas.py`).
+
+**Movimento.** Corrida, giro, parada, atordoado e fim da marcha próprios. O tronco atrasa quando arranca, passa do ponto quando para e tomba para dentro da curva. Capa e faixa têm ossos próprios com atraso. Nenhum clipe passa do chão.
+
+**Efeitos e sons, em camadas:**
+
+| Skill | Preparação | Impacto | Saída |
+|---|---|---|---|
+| Socos | Rastro no punho, ronco curto | 0,18 s: meia-lua 2D, poeira, baque de pedra; estouro e lascas só em quem apanhou | Poeira some |
+| Marretada | Rastro nos dois punhos, ronco mais grave | 0,34 s: rachadura, onda no raio real, lascas, tremor | Estrelas sobem |
+| Q | Constelação abre no chão, globo acende | 0,30 s: órbita gira e suga estrelas e pedras até 1,9 s, som contínuo | Órbita fecha no centro com um estalo |
+| E | Rastro dourado nas mãos | 0,32 s: choque dourado e fenda que corre até a parede; cada pilar tem rachadura, poeira e som no instante em que nasce | Fenda apaga |
+| R | Aviso do tamanho certo, céu se abrindo, som subindo | 0,7 s: o Atlas puxa. **1,2 s: a pedra cai**, com rachadura, onda, lascas, tremor e o som mais forte dele | Estrelas sobem |
+| Shift | Arranque com rachadura | Contínuo: onda na frente, poeira, pedras e ronco crescem com a velocidade; cada pé racha o chão | Choque fraco ou forte, conforme o embalo; esmagar na parede tem efeito próprio |
+| Passo | | Poeira e som no quadro em que o pé toca o chão | |
+
+A cor acompanha a skin: ciano no normal, azul claro na Alpha, vermelho na Beta, inclusive na pedra que cai no R. O quadro de cada camada está nos arquivos `qc-atlas-3d/sincronia-*.md`.
+
+Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/atlas/pecas2d.py` e `sons.py`). O Atlas não usa mais som emprestado do Brom.
+
+**Volume.** Pico medido na mistura de cada skill: socos −6,2 dB, Q −6,5, E −9,0, R −2,1, Shift −1,0, corrida −19,5. Nenhuma passa de 0 dB.
+
+## Erros antigos corrigidos no caminho
+- O pilar do Atlas dava erro de script quando acabava, em `arena3d/jogo_base.gd`.
+
+## Limites conhecidos
+- A textura é pintada por código, não à mão.
+- A skin dos efeitos segue a mesma regra que já valia para o corpo e os pilares: lê o perfil do PC que roda a partida. Em rede, um convidado de Atlas aparece com a skin do anfitrião. Não mudei isso.
+- Na partida com 60, os bots foram postos em volta do Atlas e mantidos vivos, para testar a tela cheia. É mais apertado que uma partida comum.
+- Um convidado de verdade em rede não foi testado, só o teste automático da base.
+
+## Provas
+![Frente, lado e costas](qc-atlas-3d/vistas.jpg)
+
+| Dojo | |
+|---|---|
+| Parado ![](qc-atlas-3d/dojo-idle.gif) | Corrida ![](qc-atlas-3d/dojo-corrida.gif) |
+| Giro ![](qc-atlas-3d/dojo-giro.gif) | Básico ![](qc-atlas-3d/dojo-basico.gif) |
+| Q ![](qc-atlas-3d/dojo-q.gif) | E ![](qc-atlas-3d/dojo-e.gif) |
+| R ![](qc-atlas-3d/dojo-r.gif) | Shift ![](qc-atlas-3d/dojo-shift.gif) |
+
+| Partida | |
+|---|---|
+| Alpha ![](qc-atlas-3d/partida-alpha.gif) | Beta ![](qc-atlas-3d/partida-beta.gif) |
+| Dano ![](qc-atlas-3d/partida-dano.gif) | Atordoado ![](qc-atlas-3d/partida-stun.gif) |
+| Morte ![](qc-atlas-3d/partida-morte.gif) | 60 lutadores ![](qc-atlas-3d/partida-60.gif) |
+
+## Onde mexer
+- Efeito, cor, volume, tempo: `data/efeitos_skill/atlas.json`
+- Peso do corpo e passo: bloco `locomocao` do Atlas em `data/herois_3d.json`
+- Modelo, pintura e clipes: `ferramentas/atlas/`, depois `python3 ferramentas/atlas/gerar.py`
+- Gravar de novo: `ferramentas/prova_atlas.gd` e `ferramentas/prova_efeitos.gd`
+
+## Arquivos compartilhados que mudaram
+- `arena3d/heroi_visual_3d.gd`: bloco opcional `locomocao` e clipes opcionais `parar` e `dash_fim`. Herói sem isso fica igual.
+- `arena3d/peso_corpo.gd`: novo, usado só por quem tem `locomocao`.
+- `arena3d/jogo_base.gd`: passo no quadro do pé, conserto do pilar, cor do R pela skin.
+- `ferramentas/testar.gd`: chama `teste_atlas_modelo` e `teste_atlas_efeitos`.
+- Geradores antigos do Atlas só rodam com `--antigo`, para não escrever por cima do modelo novo.
+
+## Integração
+Depende da branch `feat/base-vfx-sfx-skills` (base comum de efeitos), que já está dentro desta. Ela entra primeiro.

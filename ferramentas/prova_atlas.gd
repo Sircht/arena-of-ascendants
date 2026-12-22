@@ -134,6 +134,9 @@ func _segurar() -> void:
 		for o in sim.P:   # todos de pé até o fim: a prova é a tela cheia, não quem ganha
 			if o.hp > 0.0:
 				o.hp = o.maxhp
+		m.stun = 0.0   # e o Atlas livre, para todas as skills dele aparecerem
+		m.frz = 0.0
+		m.root = 0.0
 		return
 	outro.stun = 0.0
 	outro.root = 9.0
@@ -257,12 +260,12 @@ func _rodar() -> void:
 					await _gravar(pasta, c, d[2])
 			"luta":
 				# partida cheia: os bots lutam de verdade em volta e o Atlas usa tudo em sequência
-				var raio := 90.0
+				var raio := 130.0
 				for j in range(1, sim.P.size()):
 					var o = sim.P[j]
 					o.bot = true
-					o.x = m.x + cos(j * 2.4) * (raio + j * 6.0)
-					o.y = m.y + sin(j * 2.4) * (raio + j * 6.0)
+					o.x = m.x + cos(j * 2.4) * (raio + j * 8.0)
+					o.y = m.y + sin(j * 2.4) * (raio + j * 8.0)
 				for id in ["q", "e", "b", "r", "dash"]:
 					m.cd = m.cd.duplicate()
 					for k in m.cd:
