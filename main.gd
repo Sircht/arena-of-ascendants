@@ -4666,6 +4666,16 @@ func colidir_cenario(m: Fighter) -> void:
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
 	for r in obstacles:
 		push_out(m, r, 14.0)
+	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
+	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
+	if not render3d:
+		return   # no mapa pintado quem cuida disso é o clamp_arena
+	if not blocked(m.x, m.y):
+		m.okx = m.x
+		m.oky = m.y
+	elif m.okx != INF and not blocked(m.okx, m.oky):
+		m.x = m.okx
+		m.y = m.oky
 
 
 # ---------------------------------------------------------------- bot
