@@ -46,6 +46,7 @@ Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/at
 - A textura é pintada por código, não à mão.
 - A skin dos efeitos segue a mesma regra que já valia para o corpo e os pilares: lê o perfil do PC que roda a partida. Em rede, um convidado de Atlas aparece com a skin do anfitrião. Não mudei isso.
 - Na partida com 60, os bots foram postos em volta do Atlas e mantidos vivos e o Atlas não era interrompido, para testar a tela cheia com todas as skills. É mais apertado que uma partida comum.
+- Com 60 lutadores juntos, a mistura geral da gravação encosta no teto de 0 dB. É a soma de todos os heróis; o Atlas sozinho fica abaixo.
 - Um convidado de verdade em rede não foi testado, só o teste automático da base.
 
 ## Provas
