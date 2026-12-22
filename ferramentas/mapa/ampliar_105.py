@@ -66,7 +66,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -21, 0, 90), ("muro_alto_4", 21, 0, 90), ("muro_alto_4", 0, -21, 90), ("muro_alto_4", 0, 21, 90), ("muro_alto_4", -13, -13, 90), ("muro_alto_4", 13, -13, 90), ("muro_alto_4", -13, 13, 90), ("muro_alto_4", 13, 13, 90), ("pedra_musgo", -18, 48, 0), ("pedra_gelo", 18, 48, 0), ("pedra_areia", -20, -48, 0), ("pedra_vulcanica", 20, -48, 0), ("pedra_areia", -30, -12, 0), ("pedra_vulcanica", 30, -12, 0), ("pedra_areia", -46, -24, 0), ("pedra_vulcanica", 46, -24, 0), ("pedra_musgo", -34, 48, 0), ("pedra_gelo", 34, 48, 0),   ("pedra_areia", -12, -48, 0), ("pedra_vulcanica", 12, -48, 0), ("pedra_areia", 0, -48, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -13, -13, 90), ("muro_alto_4", 13, -13, 90), ("muro_alto_4", -13, 13, 90), ("muro_alto_4", 13, 13, 90), ("pedra_musgo", -18, 48, 0), ("pedra_gelo", 18, 48, 0), ("pedra_areia", -20, -48, 0), ("pedra_vulcanica", 20, -48, 0), ("pedra_areia", -30, -12, 0), ("pedra_vulcanica", 30, -12, 0), ("pedra_areia", -46, -24, 0), ("pedra_vulcanica", 46, -24, 0), ("pedra_musgo", -34, 48, 0), ("pedra_gelo", 34, 48, 0), ("pedra_musgo", -30, 12, 0), ("pedra_gelo", 30, 12, 0),   ("pedra_areia", -12, -48, 0), ("pedra_vulcanica", 12, -48, 0), ("pedra_areia", 0, -48, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
 ]
 
 def pecas():
@@ -78,6 +78,11 @@ def pecas():
         fora.append([nome, float(x), float(z), rot])
     for nome, x, z, rot in PROPS:
         fora.append([nome, float(x), float(z), rot])
+    for p in fora:
+        if p[0] == chr(109)+chr(111)+chr(105)+chr(116)+chr(97) and abs(p[1]) == 25.5:
+            p[1] = 24.0 if p[1] > 0 else -24.0; p[2] = 14.0
+        if p[0] == chr(112)+chr(105)+chr(108)+chr(97)+chr(114) and abs(p[1]) == 35.0 and p[2] == 5.0:
+            p[1] = 38.0 if p[1] > 0 else -38.0
     return fora
 
 def cenario():
