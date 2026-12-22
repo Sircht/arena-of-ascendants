@@ -102,6 +102,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_skins_atlas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_pecas_atlas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_valeron_alpha.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_skins_rede.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_correio.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_loading_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_moita.gd").rodar(sim))
@@ -588,8 +589,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-17":
-		problems.append("Rede: VERSION deveria ser aoa-lan-17 (Atlas jogavel, placas no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-18":
+		problems.append("Rede: VERSION deveria ser aoa-lan-18 (Atlas jogavel, placas no snapshot)")
 	# cura: 30% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
