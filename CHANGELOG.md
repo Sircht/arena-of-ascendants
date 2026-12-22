@@ -1,3 +1,8 @@
+## Próxima versão: veios novos nos pilares do Atlas
+- Os veios dos pilares do E agora são rachaduras de luz com ramos, pintadas na própria pedra, na cor de cada skin. Antes eram riscos soltos que apareciam fora da rocha.
+- O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
+- Tamanho, forma, colisão e dano dos pilares não mudaram.
+
 ## Próxima versão: skins visíveis para todos na sala
 - Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
 - Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.

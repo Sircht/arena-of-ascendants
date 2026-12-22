@@ -44,7 +44,7 @@ Os desenhos 2D e os 22 sons são próprios, gerados por código (`ferramentas/at
 
 ## Limites conhecidos
 - A textura é pintada por código, não à mão.
-- O pilar do E agora muda de cor com a skin: cinza-azulado no normal, pedra clara com veio azul na Alpha, pedra escura com veio vermelho na Beta. A forma é a mesma. Cores em `data/atlas_3d.json`, `pilares.variantes`. Prova: `docs/qc-atlas-3d/pilares-por-skin.jpg`.
+- O pilar do E agora muda de cor com a skin: cinza-azulado no normal, pedra clara com veio azul na Alpha, pedra escura com veio vermelho na Beta. A forma é a mesma. Cores em `data/atlas_3d.json`, `pilares.variantes`. Prova: `docs/qc-atlas-3d/pilares-por-skin.jpg`. Os veios são pintados na pedra (`assets/atlas/3d/veio_pilar_*.png`, gerados por `ferramentas/atlas/veios_pilar.py`); a força da luz é `veio_brilho`. Antes e depois: `docs/qc-atlas-3d/veios-antes-depois.jpg`.
 - A skin dos efeitos segue a mesma regra que já valia para o corpo e os pilares: lê o perfil do PC que roda a partida. Em rede, um convidado de Atlas aparece com a skin do anfitrião. Não mudei isso.
 - Na partida com 60, os bots foram postos em volta do Atlas e mantidos vivos e o Atlas não era interrompido, para testar a tela cheia com todas as skills. É mais apertado que uma partida comum.
 - Com 60 lutadores juntos, a mistura geral da gravação encosta no teto de 0 dB. É a soma de todos os heróis; o Atlas sozinho fica abaixo.

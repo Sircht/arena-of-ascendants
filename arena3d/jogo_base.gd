@@ -1588,10 +1588,20 @@ func _cfg_pilar() -> Dictionary:
 
 
 # Fragmento hexagonal afunilado igual ao das rochas do contorno do mapa.
+# faixa_veio = pedaço da imagem dos veios que embrulha este bloco (vazia = bloco sem veio) e
+# alto_veio = altura em metros que a faixa cobre. O veio é pintado na própria pedra, nunca solto.
 
 func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float,
-		altura: float, ponta: float, base: Color, topo: Color) -> void:
+		altura: float, ponta: float, base: Color, topo: Color,
+		faixa_veio := Rect2(), alto_veio := 1.0) -> void:
 	var pico := origem + Vector3.UP * altura
+	var volta := atan2(-dir.z, dir.x) / TAU   # onde o bloco começa na volta: os veios seguem de uma camada para a outra
+	var ponto := func(v: Vector3, u: float, sobe: float) -> void:
+		var uv := Vector2(0.999, 0.999)   # canto sem veio da imagem
+		if faixa_veio.has_area():
+			uv = faixa_veio.position + Vector2(volta + u, 1.0 - minf((v.y + sobe) / alto_veio, 1.0)) * faixa_veio.size
+		st.set_uv2(uv)
+		st.add_vertex(v)
 	var anterior: Array[Vector3] = []
 	for i in range(7):
 		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
@@ -1600,13 +1610,29 @@ func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: floa
 		if i > 0:
 			for j in range(2):
 				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
-				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
-					st.add_vertex(v)
+				var ant := (i - 1) / 6.0
+				var atu := i / 6.0
+				ponto.call(anterior[j], ant, 0.0)
+				ponto.call(anterior[j+1], ant, 0.0)
+				ponto.call(atual[j], atu, 0.0)
+				ponto.call(atual[j], atu, 0.0)
+				ponto.call(anterior[j+1], ant, 0.0)
+				ponto.call(atual[j+1], atu, 0.0)
 			st.set_color(topo)
-			for v in [pico, atual[2], anterior[2]]:
-				st.add_vertex(v)
+			# o veio continua por cima do topo, em direção ao centro
+			ponto.call(pico, (i - 0.5) / 6.0, raio * minf(ponta, 0.5))
+			ponto.call(atual[2], i / 6.0, 0.0)
+			ponto.call(anterior[2], (i - 1) / 6.0, 0.0)
 		anterior = atual
 
+
+
+# Faixas de assets/atlas/3d/veio_pilar_*.png: 0 = bloco principal, 1 a 3 = blocos encostados.
+# Têm que bater com COLUNA e BLOCOS de ferramentas/atlas/veios_pilar.py.
+func _faixa_veio(bloco: int) -> Rect2:
+	if bloco == 0:
+		return Rect2(0.0, 0.0, 1.0, 0.5)
+	return Rect2((bloco - 1) * 341.0 / 1024.0, 0.5, 341.0 / 1024.0, 0.5)
 
 
 func _criar_pilar_atlas(skin: String = "") -> Node3D:
@@ -1632,13 +1658,17 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 		var tom: Color = tons[min(camada, tons.size() - 1)]
 		_fragmento_pilar(st, Vector3(0, altura * camada * 0.30, 0),
 			Vector3.RIGHT.rotated(Vector3.UP, camada * 0.5),
-			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom)
+			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom,
+			_faixa_veio(0), altura * 1.12)
 	# blocos menores encostados, igual ao agrupamento de _rochas_costa
+	var bloco := 0
 	for dados in [[0.7, 0.78, 0.52, 0.58], [2.5, 0.72, 0.44, 0.46], [4.4, 0.80, 0.48, 0.38]]:
+		bloco += 1
 		var ang := float(dados[0])
 		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * float(dados[1]),
 			Vector3.RIGHT.rotated(Vector3.UP, ang),
-			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra)
+			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra,
+			_faixa_veio(bloco), altura * float(dados[3]) + float(dados[2]) * 0.5)
 	# lascas baixas quebrando a linha do piso, igual a borda
 	for i in range(5):
 		var ang := i * 1.256 + 0.4
@@ -1659,44 +1689,18 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	mat.uv1_scale = Vector3(0.085, 0.085, 0.085)
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.88
+	# veios: rachadura escura na pedra (detalhe) com a luz da skin acesa dentro (emissão)
+	mat.detail_enabled = true
+	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mat.detail_albedo = load("res://assets/atlas/3d/veio_pilar_sulco.png")
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_on_uv2 = true
+	mat.emission_texture = load("res://assets/atlas/3d/veio_pilar_luz.png")
+	mat.emission = Color(str(cores.get("ciano", "35E9F5")))
+	mat.emission_energy_multiplier = float(cores.get("veio_brilho", pil.get("veio_brilho", 1.0)))
 	mi.material_override = mat
 	no.add_child(mi)
-	# veio ciano em zigzag na face, igual ao veio de lava da borda
-	var vst := SurfaceTool.new()
-	vst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	vst.set_smooth_group(-1)
-	var ciano := Color(str(cores.get("ciano", "35E9F5")))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6127
-	# veio_lados: 1 = só a frente; 3 = em volta, para a cor da skin aparecer de qualquer ângulo
-	for lado in range(int(cores.get("veio_lados", 1))):
-		for v in range(3):
-			var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
-			for seg in range(3):
-				var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
-				var larg := float(cores.get("veio_largura_m", 0.035))
-				vst.set_color(ciano)
-				var pontos := [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]
-				if cores.has("veio_lados"):  # skin: fita contínua, afina só na ponta
-					var fim := larg * (0.25 if seg == 2 else 1.0)
-					var dir := Vector3(fim, 0, 0)
-					pontos = [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox + dir,
-						atual - Vector3(larg, 0, 0), prox + dir, prox - dir]
-				for vert in pontos:
-					vst.add_vertex(vert.rotated(Vector3.UP, lado * TAU / 3.0))
-				atual = prox
-	vst.generate_normals()
-	var veio := MeshInstance3D.new()
-	veio.mesh = vst.commit()
-	var vmat := StandardMaterial3D.new()
-	vmat.vertex_color_use_as_albedo = true
-	vmat.emission_enabled = true
-	vmat.emission = ciano
-	vmat.emission_energy_multiplier = float(cores.get("veio_brilho", 0.7))
-	if cores.has("veio_lados"):
-		vmat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	veio.material_override = vmat
-	no.add_child(veio)
 	no.set_meta("skin", skin)
 	add_child(no)
 	return no
