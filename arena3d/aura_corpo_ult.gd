@@ -1077,10 +1077,10 @@ func _pilha_discos_impacto(centro: Vector3) -> void:
 	var duracao := _num("mortal_impacto_duracao", 0.55)
 	# [escuro, escala, atraso, altura, velocidade de giro, alfa]
 	var camadas := [
-		[true, 1.14, 0.00, 0.030, -2.6, 0.90],
-		[false, 1.00, 0.02, 0.045, 3.4, 0.85],
-		[true, 0.80, 0.06, 0.085, -4.6, 0.82],
-		[false, 0.64, 0.09, 0.130, 6.0, 0.90],
+		[true, 1.14, 0.00, 0.080, -2.6, 0.90],
+		[false, 1.00, 0.02, 0.105, 3.4, 0.85],
+		[true, 0.80, 0.06, 0.130, -4.6, 0.82],
+		[false, 0.64, 0.09, 0.160, 6.0, 0.90],
 		[false, 0.42, 0.12, 0.185, -7.5, 0.95],
 	]
 	for camada in camadas:
@@ -1094,25 +1094,21 @@ func _pilha_discos_impacto(centro: Vector3) -> void:
 				float(camada[4]))
 
 
-## Fragmentos escuros e faiscas orbitando o vortice, pecinhas
-## texturizadas girando em volta do centro e subindo um pouco.
+## Faiscas orbitando o vortice, pecinhas texturizadas girando em
+## volta do centro e subindo um pouco. Os fragmentos escuros sairam:
+## na camera do jogo pareciam triangulos pretos soltos.
 func _soltar_orbitas(centro: Vector3, duracao: float, raio_base: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 20261218
-	for i in range(26):
-		var escuro := i % 3 == 0
+	for i in range(17):
 		var mi := MeshInstance3D.new()
-		mi.name = "FragmentoOrbita" if escuro else "FaiscaOrbita"
+		mi.name = "FaiscaOrbita"
 		mi.top_level = true
 		var quad := QuadMesh.new()
-		var tam := rng.randf_range(0.10, 0.22) if escuro else rng.randf_range(0.07, 0.15)
+		var tam := rng.randf_range(0.07, 0.15)
 		quad.size = Vector2(tam, tam * 1.7)
 		mi.mesh = quad
-		var mat: ShaderMaterial
-		if escuro:
-			mat = _material_faixa_escura("res://assets/aura/filete_energia_daiken.png", 0.92)
-		else:
-			mat = _material_efeito("res://assets/aura/filete_energia_daiken.png", 0.95)
+		var mat := _material_efeito("res://assets/aura/filete_energia_daiken.png", 0.95)
 		mi.material_override = mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mi)
