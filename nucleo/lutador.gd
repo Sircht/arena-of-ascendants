@@ -13,6 +13,7 @@ var icone := ""                # imagem de perfil equipada na Coleção (placar 
 var emote_eq := ""             # emote equipado na Coleção (tecla T na partida)
 var moldura_eq := ""           # moldura equipada na Coleção (pacote beta, placar e fim de partida)
 var adorno_eq := ""            # adorno de nome equipado na Coleção (pacote beta, placar e sala)
+var skin_eq := ""              # partida em rede: skin de quem joga com este lutador ("alpha"...). Vazio = visual normal
 var emote := ""                # texto do emote tocando agora (balão em cima do nome)
 var emote_t := 0.0             # segundos que o balão do emote ainda fica
 var emote_cd := 0.0            # antispam da roda de emotes (só o anfitrião usa, fora do snapshot)

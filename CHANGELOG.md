@@ -1,3 +1,9 @@
+## Próxima versão: skins visíveis para todos na sala
+- Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
+- Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.
+- Corrigido: quem entrava na sala via os próprios golpes do Valeron Alpha na cor normal.
+- Rede: `aoa-lan-18` (todos na sala precisam da mesma versão).
+
 ## Próxima versão: hub refeito
 - Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
 - Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.
