@@ -87,11 +87,13 @@ static func bloqueio(g, t) -> void:
 
 # golpe que entrou: som, empurrão de câmera, estrelinha, combo do jogador, faíscas, hitstop, número de dano
 static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
+	# peso do golpe (básico, final de combo, skill, ult): data/feedback_combate.json, bloco peso_golpe
+	var peso := FB.peso(str(o.get("nivel", "basico")))
 	var snd: String = o.get("snd", "hit")
 	if snd != "":
-		g.sfx.play(snd, 0.0, 1.0 - minf(0.3, n * 0.01))
+		g.sfx.play(snd, 0.0, float(peso["tom"]))
 	if s != null and near:
-		g.fx.kick(atan2(t.y - s.y, t.x - s.x), minf(9.0, 2.0 + n * 0.3))
+		g.fx.kick(atan2(t.y - s.y, t.x - s.x), float(peso["empurrao"]))
 	# estrelinha de impacto nos golpes que não são dano contínuo (maior quanto mais forte)
 	if not o.get("dot", false) and n >= 4.0 and near:
 		g.fx.anim("brilho_hit", t.x + randf_range(-6, 6), t.y - 34.0 + randf_range(-6, 6), clampf(34.0 + n * 2.2, 40.0, 96.0), {"fps": 24.0, "rot": randf() * TAU})
@@ -122,18 +124,16 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 	var hit_a := atan2(t.y - s.y, t.x - s.x) if s != null and s != t else randf() * TAU
 	var hcol: Color = g.UI.CLS_COL.get(s.cls, Color(1, 0.85, 0.5)) if s != null else Color(1, 0.85, 0.5)
 	if n >= 3.0 and not o.get("dot", false):
-		g.fx.sparks(t.x, t.y - 14.0, hit_a, hcol.lightened(0.3), clampi(int(4 + n * 0.4), 5, 14), 300.0 + n * 8.0)
+		g.fx.sparks(t.x, t.y - 14.0, hit_a, hcol.lightened(0.3), int(peso["faiscas"]), 300.0 + minf(n, 50.0) * 8.0)
 		g.fx.ring(t.x, t.y - 14.0, 16.0 + minf(20.0, n), Color(1, 1, 1), 0.12, 3.0)
 		g.fx.light(t.x, t.y + 8.0, 34.0 + minf(40.0, n * 1.5), hcol, 0.18)
 		if s != null and s != t and (s == g.P[0] or t == g.P[0]):
-			g.fx.stop(clampf(0.02 + n * 0.0016, 0.02, 0.065))
-		if n >= 10.0 and near:
+			g.fx.stop(float(peso["pausa_s"]))
+		if bool(peso["som_pesado"]) and near:
 			g.sfx.play("heavy", -10.0, 1.25)
 	if near:
-		if n >= 12.0:
-			g.fx.add_shake(minf(8.0, n * 0.25))
-		if n >= 20.0:
-			g.fx.stop(0.06)
+		if float(peso["tremor"]) > 0.0:
+			g.fx.add_shake(float(peso["tremor"]))
 	# Número de dano na escala atual do jogo (vida na casa dos mil, golpe comum
 	# 60 a 95, habilidade 100 a 300): fonte de 15 a 24, crítico até 28 em laranja
 	# com rótulo, golpe grande (180+) dourado com "!". A fonte (atacante +

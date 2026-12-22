@@ -1,3 +1,6 @@
+## Próxima versão: peso dos golpes
+- Básico, final de combo, skill e ult agora têm pausa, tremor, empurrão de câmera, faíscas e som em degraus (data/feedback_combate.json, bloco peso_golpe). Dano igual.
+
 ## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
 
 - Arena padrao de 105 x 105 m (era 76): jardim, gelo, deserto e lava, cinco platos com rampas, 60 nascimentos, minimapa e travessia de 60 bots provada no mapa real (#207, integrado sobre a main build-475).

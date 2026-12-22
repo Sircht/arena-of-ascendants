@@ -1,5 +1,13 @@
 {
   "_LEIA": "Feedback de combate da Lyra e leitura geral de acerto, 15/12/2026. Trocar numero ou cor aqui muda o jogo sem mexer em codigo. Mira responde na hora e o corpo da Lyra gira atras com giro_corpo_graus_s. Q marca quem acertar e o time da Lyra enxerga o marcado. Armadilha e sensor local: o time dono enxerga dentro de armadilha_visao_raio_px enquanto ela estiver armada, e quem pisar fica revelado por armadilha_revela_s. Zona aqui e so leitura visual, regra e tamanho continuam em data/balance.json bloco zona.",
+  "peso_golpe": {
+    "_LEIA": "Peso de cada golpe na tela, sem mudar o dano. pausa_s = congelada no impacto, tremor e empurrao = camera, faiscas = quantidade, tom = som do acerto (menor fica mais grave), som_pesado = pancada extra. final = ultimo golpe do combo ou tiro carregado.",
+    "continuo": {"pausa_s": 0.0, "tremor": 0.0, "empurrao": 0.6, "faiscas": 5, "tom": 1.0, "som_pesado": false},
+    "basico": {"pausa_s": 0.025, "tremor": 0.0, "empurrao": 2.5, "faiscas": 5, "tom": 0.92, "som_pesado": false},
+    "final": {"pausa_s": 0.05, "tremor": 3.5, "empurrao": 5.0, "faiscas": 9, "tom": 0.82, "som_pesado": true},
+    "skill": {"pausa_s": 0.065, "tremor": 5.5, "empurrao": 7.0, "faiscas": 12, "tom": 0.76, "som_pesado": true},
+    "ult": {"pausa_s": 0.1, "tremor": 9.0, "empurrao": 10.0, "faiscas": 16, "tom": 0.68, "som_pesado": true}
+  },
   "acerto_x_abate_cor": "ff3b30",
   "acerto_x_cor": "ffffff",
   "acerto_x_s": 0.22,
