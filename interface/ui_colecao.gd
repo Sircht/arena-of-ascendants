@@ -329,7 +329,7 @@ static func draw_detalhe(g, mp: Vector2) -> void:
 	var cls := str(it.get("cls", it.get("heroi", "")))
 	if cls == "": cls = str(it.get("id", "")).split("_")[0]
 	var arte := str(it.get("arte", ""))
-	var tex: Texture2D = load(arte) if arte != "" and ResourceLoader.exists(arte) else (SPL.splash_rework(g, cls) if cls != "" else null)
+	var tex: Texture2D = g.ui_tex(arte) if arte != "" and ResourceLoader.exists(arte) else (SPL.splash_rework(g, cls) if cls != "" else null)
 	if tex != null: g.draw_texture_rect(tex, tela, false)
 	else: UI.arte_item(g, str(it.get("id", "")), Rect2(280, 60, 400, 360))
 	g.draw_rect(Rect2(0, 420, 960, 120), Color(0, 0, 0, 0.72))

@@ -125,8 +125,8 @@ static func rodar(_sim) -> Array:
 	var bloqueado: Array = COL.itens(pr2, "icones", "ColecaoT", {}, "").filter(func(x): return not x["tem"])
 	if not bloqueado.is_empty() and COL.equipar(pr2, "icones", bloqueado[0], "")["ok"]:
 		falha.call("equipou imagem bloqueada")
-	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 2:
-		falha.call("skins deveria ter Atlas Alpha e Beta bloqueados para quem não é alpha/beta")
+	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 3:
+		falha.call("skins deveria ter Atlas Alpha, Atlas Beta e Valeron Alpha bloqueados para quem não é alpha/beta")
 	var molduras_t := COL.itens(pr2, "molduras", "ColecaoT", {}, "")
 	if molduras_t.size() != 1 or molduras_t[0]["tem"]:
 		falha.call("molduras deveria ter só a moldura beta, bloqueada para quem não é beta")

@@ -92,6 +92,7 @@ const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
+const SKINS_HEROI := preload("res://nucleo/skins_heroi.gd")
 const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
 const Fighter := preload("res://nucleo/lutador.gd")
 
@@ -545,6 +546,7 @@ func _ready() -> void:
 	net.g = self
 	add_child(net)
 	fx = FX.new()
+	fx.skills.pele = _skin_de
 	setup_cursors()
 	if not render3d:
 		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
@@ -947,6 +949,7 @@ func start_training() -> void:
 			add_dummy(CENTER + Vector2(float(a.get("x", 160)), float(a.get("y", 0))), str(a.get("nome", "Boneco")))
 	snap_cam()
 	fx = FX.new()
+	fx.skills.pele = _skin_de
 	proj.clear()
 	proj_visual.limpar()
 	areas.clear()
@@ -3799,6 +3802,11 @@ func ancora_vida(m: Fighter) -> Vector2:
 	return head(m.x, m.y, 78.0 + m.z)
 
 
+## Skin do lutador neste PC (nucleo/skins_heroi.gd): dá a cor da variante nos efeitos de skill.
+func _skin_de(m) -> String:
+	return SKINS_HEROI.na_luta(self, m)
+
+
 func centro_visual(m: Fighter) -> Vector2:
 	if render3d and centro_pose.is_valid():
 		var c: Vector2 = centro_pose.call(m)
@@ -5254,6 +5262,7 @@ func start_round() -> void:
 	P[0].bot = auto_play
 	snap_cam()
 	fx = FX.new()
+	fx.skills.pele = _skin_de
 	sfx.play("fight")
 	proj.clear()
 	proj_visual.limpar()

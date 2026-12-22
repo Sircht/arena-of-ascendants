@@ -1,49 +1,60 @@
 extends RefCounted
-## Asas e halo do Atlas Alpha: peças soltas, em GLB próprio, presas ao osso "torso" do corpo aprovado.
+## Asas e halo das skins Alpha (Atlas e Valeron): peças soltas, em GLB próprio, presas ao tronco do corpo aprovado.
 ## Só desenho: não muda alcance, dano nem colisão.
 ## Quais peças cada skin usa: data/skins_atlas.json (campos asas e halo). Sem os campos, nada é preso.
-## Ângulos, abertura por ação e posição do halo: data/pecas_atlas.json.
+## Ângulos, abertura por ação e posição do halo: data/pecas_atlas.json, ou o arquivo do campo "pecas" da skin
+## (Valeron: data/pecas_valeron.json, que também diz o nome dos ossos do corpo dele).
 
 const CONFIG := "res://data/pecas_atlas.json"
 const LADOS := {"dir": 1.0, "esq": -1.0}
 
-static var _cfg: Dictionary = {}
+static var _arquivos: Dictionary = {}   # caminho -> números lidos
+
+var cfg: Dictionary = {}      # números da skin montada
 
 var malhas: Array = []        # entram na lista do herói: piscar, contorno, transparência e sombra
 var abertura := 0.35          # 0 fechada, 1 aberta
 var recuo := 0.2              # 0 no lugar, 1 asa toda jogada para trás
+var afasta := 0.0             # 0 junto do corpo, 1 asa solta para trás (só skins com "afasta_m")
 var _vel := 0.0
 var _vel_recuo := 0.0
 var _t := 0.0
 var _vida := 1.0              # some na morte: o corpo desmonta e as peças se apagam
 var _anexo: BoneAttachment3D
 var _corpo: Skeleton3D
+var _osso_tronco := -1
+var _osso_cabeca := -1
 var _osso_globo := -1
 var _esq: Skeleton3D
 var _halo: Node3D
 var _ossos: Array = []        # [osso, descanso, lado, parte (0 braço 1, 1 braço 2, 2 pena), índice da pena]
 
 
-static func config() -> Dictionary:
-	if _cfg.is_empty():
-		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG))
-		_cfg = d if d is Dictionary else {}
-	return _cfg
+static func config(caminho := CONFIG) -> Dictionary:
+	if not _arquivos.has(caminho):
+		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(caminho))
+		_arquivos[caminho] = d if d is Dictionary else {}
+	return _arquivos[caminho]
 
 
 ## Prende as peças da skin no esqueleto do corpo. Devolve false se a skin não tem peça nenhuma.
 func montar(skin: Dictionary, corpo: Skeleton3D) -> bool:
-	if corpo == null or corpo.find_bone("torso") < 0:
+	cfg = config(str(skin.get("pecas", CONFIG)))
+	var nomes: Dictionary = cfg.get("ossos", {})
+	var tronco := str(nomes.get("tronco", "torso"))
+	if corpo == null or corpo.find_bone(tronco) < 0:
 		return false
 	var asas := _peca(str(skin.get("asas", "")))
 	_halo = _peca(str(skin.get("halo", "")))
 	if asas == null and _halo == null:
 		return false
 	_corpo = corpo
+	_osso_tronco = corpo.find_bone(tronco)
+	_osso_cabeca = corpo.find_bone(str(nomes.get("cabeca", "cabeca")))
 	_osso_globo = maxi(corpo.find_bone("esfera"), corpo.find_bone("esfera_2"))   # o importador pode renomear
 	_anexo = BoneAttachment3D.new()
 	_anexo.name = "PecasAtlas"
-	_anexo.bone_name = "torso"
+	_anexo.bone_name = tronco
 	corpo.add_child(_anexo)
 	for p in [asas, _halo]:
 		if p != null:
@@ -80,7 +91,7 @@ func passo(dt: float, estado: String, vivo: bool) -> void:
 	if _anexo == null or dt <= 0.0:
 		return
 	_t += dt
-	var c: Dictionary = config().get("asas", {})
+	var c: Dictionary = cfg.get("asas", {})
 	var alvo := float((c.get("abertura", {}) as Dictionary).get(estado, 0.35))
 	var alvo_recuo := float((c.get("recuo", {}) as Dictionary).get(estado, 0.2))
 	if estado == "idle" or estado == "run":
@@ -96,6 +107,9 @@ func passo(dt: float, estado: String, vivo: bool) -> void:
 		abertura = clampf(abertura + _vel * h, 0.0, 1.0)
 		recuo = clampf(recuo + _vel_recuo * h, 0.0, 1.0)
 	_vida = move_toward(_vida, 1.0 if vivo else 0.0, dt / maxf(0.05, float(c.get("some_na_morte_s", 0.35))))
+	# sem mola: chega suave e nunca passa do ponto, para sair da frente dos braços a tempo
+	var alvo_afasta := float((c.get("afasta", {}) as Dictionary).get(estado, 0.0))
+	afasta = lerpf(afasta, alvo_afasta, 1.0 - exp(-dt * float(c.get("afasta_hz", 14.0))))
 	aplicar()
 
 
@@ -106,7 +120,7 @@ func aplicar() -> void:
 	_anexo.visible = _vida > 0.01
 	_anexo_escala()
 	if _esq != null:
-		var c: Dictionary = config()["asas"]
+		var c: Dictionary = cfg["asas"]
 		var f: Dictionary = c["fechada"]
 		var a: Dictionary = c["aberta"]
 		# diferença entre a pose de agora e a aberta (o descanso do GLB)
@@ -114,6 +128,7 @@ func aplicar() -> void:
 		var d1 := k * (float(f["braco1"]) - float(a["braco1"]))
 		var d2 := k * (float(f["braco2"]) - float(a["braco2"]))
 		var tras := deg_to_rad(float(c.get("batida_graus", 9.0)) * recuo)
+		var solta := _quanto_afasta(c)
 		for o in _ossos:
 			var g := d1
 			match int(o[3]):
@@ -124,14 +139,30 @@ func aplicar() -> void:
 			var q: Quaternion = o[1] * Quaternion(Vector3.BACK, deg_to_rad(g))
 			if int(o[3]) == 0:
 				q = Quaternion(Vector3.UP, tras * float(o[2])) * q
+				if c.has("afasta_m"):
+					var m: Array = c["afasta_m"]
+					_esq.set_bone_pose_position(int(o[0]), _esq.get_bone_rest(int(o[0])).origin + Vector3(float(m[0]) * float(o[2]), float(m[1]), float(m[2])) * solta)
 			_esq.set_bone_pose_rotation(int(o[0]), q)
 	if _halo != null:
-		var h: Dictionary = config()["halo"]
-		var tronco := _corpo.get_bone_global_pose(_corpo.find_bone("torso")).affine_inverse()
-		var lugar := _lugar_do_halo(tronco * _corpo.get_bone_global_pose(_corpo.find_bone("cabeca")), tronco * _corpo.get_bone_global_pose(_osso_globo).origin, h)
+		var h: Dictionary = cfg["halo"]
+		var tronco := _corpo.get_bone_global_pose(_osso_tronco).affine_inverse()
+		var cabeca := tronco * _corpo.get_bone_global_pose(_osso_cabeca)
+		var lugar := Transform3D(cabeca.basis.orthonormalized(), cabeca * Vector3(0.0, float(h["acima_m"]), float(h["frente_m"])))
+		if _osso_globo >= 0:   # só o Atlas carrega o globo: o aro desvia dele
+			lugar = _lugar_do_halo(cabeca, tronco * _corpo.get_bone_global_pose(_osso_globo).origin, h)
 		lugar.origin += lugar.basis.y * (0.5 + 0.5 * sin(_t * TAU * float(h["flutua_hz"]))) * float(h["flutua_m"])
 		_halo.transform = Transform3D(lugar.basis * Basis(Vector3.UP, fmod(deg_to_rad(float(h["giro_graus_s"])) * _t, TAU)) \
 			* Basis.from_scale(Vector3.ONE * maxf(_vida, 0.01)), lugar.origin)
+
+
+## A asa sai da frente quando a ação pede ou quando a cabeça tomba para trás (Q, R e Shift do Valeron).
+## A conta usa a pose do quadro, então vale também na mistura entre dois clipes.
+func _quanto_afasta(c: Dictionary) -> float:
+	if not c.has("afasta_m") or _osso_cabeca < 0:
+		return 0.0
+	var faixa: Array = c["afasta_cabeca"]
+	var tomba := -(_corpo.get_bone_global_pose(_osso_tronco).basis.inverse() * _corpo.get_bone_global_pose(_osso_cabeca).basis.y).normalized().z
+	return maxf(afasta, smoothstep(float(faixa[0]), float(faixa[1]), tomba))
 
 
 ## Acima da cabeça. Se o globo chega perto, o aro inclina na direção dele até passar por fora.

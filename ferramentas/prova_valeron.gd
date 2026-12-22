@@ -1,7 +1,9 @@
 extends SceneTree
 # Estúdio do Valeron: mostra o GLB com o MESMO material, escala e lente do jogo (heroi_visual_3d.gd).
 # Uso: xvfb-run godot --path . --rendering-driver opengl3 -s res://ferramentas/prova_valeron.gd -- <pasta> <glb ou "-"> <pedido> [pedido...]
+#   skin=alpha                veste a skin (corpo, asas e halo de data/skins_valeron.json); use "-" no lugar do glb
 #   vistas                    frente, lado, costas e a câmera do jogo (60 graus), parado
+#   splash:<clipe>:<s>        arte da tela de seleção, fundo transparente
 #   perto                     rosto e tronco de perto
 #   clipe:<nome>:<vista>:<n>  n quadros do clipe; vista = jogo, frente, lado, costas ou diag
 #   t:<nome>:<vista>:<s>,<s>  instantes escolhidos do clipe
@@ -34,6 +36,21 @@ func _foto(arq: String) -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	RenderingServer.force_draw(false)
 	vp.get_texture().get_image().save_png(arq)
+
+
+## Figura solta para a tela de seleção: fundo transparente e câmera baixa. Sai em splash_<clipe>.png,
+## para recortar em 768 x 1152.
+func _splash(pasta: String, clipe: String, t: float, chao: Node3D, env: Environment) -> void:
+	chao.visible = false
+	env.background_mode = Environment.BG_CLEAR_COLOR
+	vp.transparent_bg = true
+	vp.size = Vector2i(2048, 2048)
+	hv.ap.play(clipe, 0.0)
+	hv.ap.seek(t, true)
+	cam.fov = 30.0
+	cam.position = Vector3(-1.1, .8, 6.6)
+	cam.look_at(Vector3(0, 1.5, 0))
+	await _foto(pasta.path_join("splash_%s.png" % clipe))
 
 
 func _rodar() -> void:
@@ -89,18 +106,26 @@ func _rodar() -> void:
 	vp.add_child(chao)
 	hv = HV.new()
 	vp.add_child(hv)
-	if not hv.configurar("war", "" if a[1] == "-" else a[1]):
+	var skin := ""
+	for ped in a.slice(2):
+		skin = ped.trim_prefix("skin=") if ped.begins_with("skin=") else skin
+	if not hv.configurar("war", "" if a[1] == "-" else a[1], skin):
 		push_error("o GLB não abriu")
 		quit(1)
 		return
 	for ped in a.slice(2):
 		var p: PackedStringArray = ped.split(":")
+		if ped.begins_with("skin="):
+			continue
 		if p[0] in ["vistas", "perto"]:
 			hv.ap.play("idle", 0.0)
 			hv.ap.seek(0.0, true)
 			for v in (["frente", "lado", "costas", "jogo"] if p[0] == "vistas" else ["rosto", "tronco", "nuca"]):
 				_camera(v)
 				await _foto(a[0].path_join("%s_%s.png" % [p[0], v]))
+			continue
+		if p[0] == "splash":
+			await _splash(a[0], p[1] if p.size() > 1 else "idle", float(p[2]) if p.size() > 2 else 0.0, chao, env)
 			continue
 		_camera(p[2])
 		var an: Animation = hv.ap.get_animation(p[1])
