@@ -928,7 +928,9 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("dash_fim", _nome_clipe("dash_fim"), true, 1.0, MISTURA_GOLPE)   # a investida acaba com impacto próprio
 	elif estado == "run" and _tem_clipe_extra("parar"):
 		_tocar("parar", _nome_clipe("parar"), true, 1.0, MISTURA)   # freada: o peso passa do ponto e volta
-	elif estado in ["dash_fim", "parar", "virar"] and ap.is_playing():
+	elif estado in ["dash_fim", "parar"] and ap.is_playing():
+		pass
+	elif estado == "virar" and ap.is_playing():
 		pass
 	elif _tem_clipe_extra("virar") and pernas_vivas.virou_parado():
 		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
