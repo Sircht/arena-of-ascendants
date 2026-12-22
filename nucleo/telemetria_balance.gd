@@ -84,7 +84,7 @@ func montar(linhas: Array, contexto: Dictionary) -> Array:
 		var lugar := _inteiro(linha.get("lugar", 0))
 		eventos.append({
 			"heroi": heroi,
-			"bot": bool(linha.get("bot", false)),
+			"bot": bool(linha.get("bot", false)) or _eh_bot(contexto, id_lutador),
 			"modo": _texto(str(contexto.get("modo", ""))),
 			"mapa": _texto(str(contexto.get("mapa", ""))),
 			"duracao_s": snappedf(duracao, 0.1),
@@ -163,3 +163,10 @@ static func _total(contagens: Dictionary) -> int:
 	for valor in contagens.values():
 		total += int(valor)
 	return total
+
+static func _eh_bot(contexto: Dictionary, id_lutador: int) -> bool:
+	var bots: Variant = contexto.get("bots", [])
+	if typeof(bots) != TYPE_ARRAY:
+		return false
+	var lista: Array = bots
+	return id_lutador >= 0 and id_lutador < lista.size() and bool(lista[id_lutador])
