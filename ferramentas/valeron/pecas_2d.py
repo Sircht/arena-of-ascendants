@@ -91,7 +91,7 @@ def fenda(t):
             r2 = r + .92 / passos
             if r >= alcance:
                 break
-            a2 = a + rng.uniform(-.13, .13)
+            a2 = a + rng.uniform(-.13, .13) * min(1, .34 / r)          # longe do centro o mesmo ângulo desvia mais
             q = np.array([np.cos(a2), np.sin(a2)]) * min(r2, alcance)
             l = lambda u: (.021 * (1 - u) ** .6 + .0075) * (1 - some) ** .8 * (1.15 if i % 2 == 0 else .75)
             d = np.maximum(d, linha(p, q, l(r), l(r2)))

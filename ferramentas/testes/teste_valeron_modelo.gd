@@ -4,7 +4,8 @@ extends RefCounted
 #  2) a espada nunca muda de lugar nem gira em relação à mão, em nenhum quadro de nenhum clipe;
 #  3) nos golpes de duas mãos a mão esquerda fica no cabo do preparo até depois do impacto;
 #  4) o osso do pé não afunda no chão e a capa não passa para a frente do peito;
-#  5) o "impacto" de cada golpe cai dentro do clipe.
+#  5) o impacto do Quebra-Terra nasce no destino do salto, nunca preso no herói;
+#  6) o "impacto" de cada golpe cai dentro do clipe.
 # Sem GLB importado, pula.
 
 const HV := preload("res://arena3d/heroi_visual_3d.gd")
@@ -15,12 +16,15 @@ const DUAS_MAOS := {"attack3": Vector2(0.0, 0.5), "q_sismico": Vector2(0.15, 0.9
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
+	for camada in sim.fx.EFEITOS.receita("war/r").get("impacto", []):
+		if not camada["tipo"] in ["som", "tremor"] and str(camada.get("ancora", "dono")) != "ponto":
+			problemas.append("Valeron: camada do impacto do R presa no herói (%s)" % camada["tipo"])
 	if not HV.tem_modelo("war"):
 		return problemas
 	var hv = HV.new()
 	sim.add_child(hv)
 	if hv.configurar("war"):
-		problemas = _conferir(hv)
+		problemas.append_array(_conferir(hv))
 	for mi in hv.malhas:
 		(mi as MeshInstance3D).material_overlay = null
 	sim.remove_child(hv)
