@@ -40,11 +40,26 @@ static func equipada(cls: String, prof: Dictionary) -> String:
 	return ""
 
 
-## Skin de um lutador na partida. Cada PC só conhece o próprio inventário, então fora do Atlas
-## a skin vale para o herói do jogador deste PC; os outros aparecem com o visual normal.
+## Skins que este jogador tem equipadas, por herói: {"atlas": "beta", "war": "alpha"}.
+## É o que vai para a sala em rede (rede/net.gd), antes de saber qual herói ele vai jogar.
+static func equipadas(prof: Dictionary) -> Dictionary:
+	var out := {}
+	for cls in ["atlas"] + ARQUIVOS.keys():
+		var id := equipada(cls, prof)
+		if id != "":
+			out[cls] = id
+	return out
+
+
+## Skin de um lutador na partida. Em rede vale a que o dono dele equipou (skin_eq, preenchida
+## por rede/net.gd e igual em todos os PCs). Fora da rede só o jogador deste PC tem skin.
 static func na_luta(g, m) -> String:
-	if m == null or bool(m.bot) or not (g.prof is Dictionary):
+	if m == null:
 		return ""
-	if str(m.cls) != "atlas" and (g.P.is_empty() or m != g.P[0]):
+	if str(m.skin_eq) != "":
+		return str(m.skin_eq)   # continua a mesma se o jogador cair e virar bot
+	if bool(m.bot) or not (g.prof is Dictionary) or (g.net != null and g.net.in_match):
+		return ""
+	if g.P.is_empty() or m != g.P[0]:
 		return ""
 	return equipada(str(m.cls), g.prof)

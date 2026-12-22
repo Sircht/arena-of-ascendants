@@ -10,6 +10,7 @@ const UICITY := preload("res://interface/ui_city.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")   # destinos, engrenagem, Enter e sair da conta
 const NUCLEO_CORREIO := preload("res://nucleo/correio.gd")
+const NUCLEO_CODIGOS := preload("res://nucleo/codigos.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
@@ -27,6 +28,7 @@ const LOJA := preload("res://interface/hub/aba_loja.gd")
 const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 const CONQUISTAS := preload("res://interface/hub/aba_conquistas.gd")
 const CONFIG := preload("res://interface/hub/aba_config.gd")
+const CODIGO := preload("res://interface/hub/painel_codigo.gd")
 const CORREIO := preload("res://interface/hub/painel_correio.gd")
 const AMIGOS := preload("res://interface/hub/painel_amigos.gd")
 const OURO := preload("res://interface/hub/painel_ouro.gd")
@@ -100,6 +102,8 @@ static func ao_entrar(g) -> void:
 	DETALHE.fechar()
 	PERFIL.ao_topo()
 	NUCLEO_CORREIO.carregar(g)
+	CODIGO.retorno = {}
+	NUCLEO_CODIGOS.repor(g)   # prêmio de código confirmado que não chegou neste PC
 
 
 # janela aberta por cima da aba (a de cima primeiro), ou null

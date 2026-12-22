@@ -60,6 +60,7 @@ OAuth próprias no projeto.
 - Números e liga/desliga: `data/supabase.json`.
 - Cliente: `nucleo/supabase_cliente.gd` (cadastro, login, perfil, fila, inventário e ranking).
 - Banco: `supabase/schema.sql`.
+- Códigos promocionais: `supabase/codigos_promocionais.sql`, guia em `docs/CODIGOS_PROMOCIONAIS.md`.
 - Textos de erro e aviso: `data/textos_login.json`, bloco `erros`.
 - Teste: `ferramentas/testes/teste_supabase.gd` e
   `ferramentas/testar_supabase.gd` (transporte falso, sem rede).

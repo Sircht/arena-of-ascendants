@@ -1,3 +1,18 @@
+## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
+- Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
+- Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.
+
+## Próxima versão: skins visíveis para todos na sala
+- Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
+- Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.
+- Corrigido: quem entrava na sala via os próprios golpes do Valeron Alpha na cor normal.
+- Rede: `aoa-lan-18` (todos na sala precisam da mesma versão).
+
+## Próxima versão: códigos promocionais conferidos no servidor
+- Resgatar código, em Configurações, agora é conferido no Supabase: cada código vale uma única vez no mundo, e o prêmio entra na conta na hora.
+- A lista de códigos que ficava dentro do jogo saiu, e os três códigos antigos deixam de valer. Quem já tinha resgatado continua com os itens.
+- Ferramenta local para gerar, listar, revogar e exportar códigos: `ferramentas/codigos_promocionais.bat` (não vai no instalador). Guia: `docs/CODIGOS_PROMOCIONAIS.md`.
+
 ## Próxima versão: hub refeito
 - Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
 - Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.

@@ -168,3 +168,19 @@ static func limpar_acao_sala(acao, dados) -> Dictionary:
 # Senha da sala vinda de convidado: texto curto, sem controle. Comparação é no anfitrião.
 static func limpar_senha(s, max_len: int = 24) -> String:
 	return limpar_texto(s, max_len)
+
+
+# ---------------------------------------------------------------- skins
+# Skins equipadas vindas de convidado: {herói: skin}. Só passa par que existe em data/skins_*.json;
+# o resto some (o lutador aparece com o visual normal).
+const SKINS := preload("res://nucleo/skins_heroi.gd")
+
+static func limpar_skins(v) -> Dictionary:
+	var out := {}
+	if not v is Dictionary:
+		return out
+	for cls in ["atlas"] + SKINS.ARQUIVOS.keys():
+		var id = v.get(cls, "")
+		if typeof(id) == TYPE_STRING and id != "" and not SKINS.dados(cls, id).is_empty():
+			out[cls] = id
+	return out
