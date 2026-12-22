@@ -36,14 +36,16 @@ def terreno():
             linhas[j] = linhas[j][:i] + chr(46) + linhas[j][i + 1:]
     linhas = [l.replace(chr(44), chr(46)) for l in linhas]
     # Faixas sul/norte sem agua; ponte so nas celulas do teste.
-    for j in list(range(0, 12)) + list(range(40, 52)):
-        linhas[j] = linhas[j].replace(chr(126), chr(46))
+    for j in list(range(0, 6)) + list(range(46, 52)):
+        linhas[j] = chr(32) * len(linhas[j])
     for j in range(len(linhas)):
         for i in range(len(linhas[j])):
-            if linhas[j][i] == chr(61) and (i, j) not in {(10, 30), (11, 30), (40, 30), (41, 30)}:
+            if linhas[j][i] == chr(61) and (i, j) not in {(10, 30), (11, 30), (40, 30), (41, 30), (10, 31), (11, 31), (40, 31), (41, 31)}:
                 linhas[j] = linhas[j][:i] + chr(46) + linhas[j][i + 1:]
-    for i, j in {(9, 30), (12, 30), (39, 30), (42, 30), (23, 23), (28, 23), (23, 28), (28, 28)}:
+    for i, j in {(9, 30), (12, 30), (39, 30), (42, 30), (9, 31), (12, 31), (39, 31), (42, 31), (23, 23), (28, 23), (23, 28), (28, 28), (25, 25), (26, 26)}:
         linhas[j] = linhas[j][:i] + chr(126) + linhas[j][i + 1:]
+    for i, j in {(10, 30), (11, 30), (40, 30), (41, 30), (10, 31), (11, 31), (40, 31), (41, 31)}:
+        linhas[j] = linhas[j][:i] + chr(61) + linhas[j][i + 1:]
     return linhas
 
 # Props novos por quadrante, espelhados para justica entre lados.
@@ -60,7 +62,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("marco_anel", -11, 11, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -30, 12, 0), ("pedra_gelo", 30, 12, 0), ("marco_anel", 11, 11, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
 ]
 
 def pecas():
