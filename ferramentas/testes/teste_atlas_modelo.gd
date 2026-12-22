@@ -7,7 +7,7 @@ const SKINS := ["atlas", "atlas_alpha", "atlas_beta"]
 const CLIPES := ["idle", "run", "attack_dir", "attack_esq", "attack_marretada", "q", "e", "ult", "dash", "dash_fim", "parar", "hurt", "stun", "die"]
 
 
-static func rodar(_sim) -> Array:
+static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Atlas modelo: " + s)
 	var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/herois_3d.json"))["atlas"]
@@ -20,6 +20,7 @@ static func rodar(_sim) -> Array:
 			falha.call(nome + " não carrega")
 			continue
 		var inst: Node = cena.instantiate()
+		sim.add_child(inst)   # o esqueleto só calcula a pose dentro da árvore
 		var ap: AnimationPlayer = inst.find_children("*", "AnimationPlayer", true, false)[0]
 		var esq: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
 		for osso in ["raiz", "torso", "suporte", "esfera", "ombro_dir", "ombro_esq", "punho_dir", "punho_esq", "pe_dir", "pe_esq", "capeC_3", "tunica_2"]:
@@ -61,6 +62,7 @@ static func _corrida(cfg: Dictionary, ap: AnimationPlayer, esq: Skeleton3D, falh
 	var ant := 0.0
 	for i in range(n * 2 + 1):
 		_pose(anim, esq, fmod(anim.length * i / float(n), anim.length))
+		esq.force_update_all_bone_transforms()
 		var p := esq.get_bone_global_pose(pe).origin
 		if i > 0 and i < n and p.y < 0.236 and p.z < ant:
 			vel.append((ant - p.z) / (anim.length / n))
