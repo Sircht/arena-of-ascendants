@@ -80,6 +80,27 @@ static func rodar(sim) -> Array:
 	if FileAccess.get_file_as_string("res://herois/skills_dk.gd").contains("orbe_roxo"):
 		falha.call("textura deslocada do orbe ainda no Nyxar")
 
+	# 5. cartas de tamanho (Bolhas Gigantes): a arte cresce o mesmo que o acerto, também para o convidado
+	var bolhas: float = float(sim.card_by_id("bolhas")["efeitos"]["tamanho_projetil"])
+	for cls in ["arc", "mag", "dk"]:
+		var h = sim.make_fighter(cls, sim.CENTER.x, false)
+		h.ax = h.x + 240.0
+		h.ay = h.y
+		var tiros: Array = []
+		for bonus in [0.0, bolhas]:
+			h.mods = {"tamanho_projetil": bonus} if bonus > 0.0 else {}
+			sim.proj = []
+			sim.gtime += sim.DT
+			sim.shoot(h, sim.sk(h, "b"), 0.0, {}, "b")
+			# o mesmo caminho da rede (enc) e da apresentação (amostra)
+			tiros.append(sim.proj_visual.amostra(sim.net.enc(sim.proj[0], {})))
+		var acerto: float = float(tiros[1]["r"]) / float(tiros[0]["r"])
+		var arte: float = sim.proj_visual.escala_do_raio(tiros[1]) / sim.proj_visual.escala_do_raio(tiros[0])
+		if not is_equal_approx(acerto, 1.0 + bolhas):
+			falha.call("%s: Bolhas Gigantes mudou o acerto em %.2f (esperado %.2f)" % [cls, acerto, 1.0 + bolhas])
+		if not is_equal_approx(arte, acerto):
+			falha.call("%s: Bolhas Gigantes cresce %.2f no acerto e %.2f no desenho" % [cls, acerto, arte])
+
 	sim.P = salvo_p
 	sim.proj = salvo_proj
 	sim.obstacles = salvo_obs
