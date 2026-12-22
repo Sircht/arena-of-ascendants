@@ -204,7 +204,11 @@ func _rodar() -> void:
 		return Vector2(m.x, m.y) + Vector2(110.0, 90.0).rotated(-volta)
 	for a in args:
 		if a.begins_with("skin="):
-			_visual().configurar("atlas", "", a.trim_prefix("skin="))
+			# equipa de verdade (perfil em memória, nada é salvo): vale para corpo, pilares e efeitos
+			if not (sim.prof is Dictionary):
+				sim.prof = {}
+			sim.prof["equip"] = sim.prof.get("equip", {})
+			sim.prof["equip"]["skin"] = "skin_atlas_" + a.trim_prefix("skin=")
 	for c in args[1].split(","):
 		cena_atual = c
 		await _preparar()
