@@ -51,7 +51,7 @@ Um `launcher.json` **ao lado do `Arena of Ascendants Launcher.exe`** sobrescreve
 ### Pastas
 
 - `nucleo/` lógica sem tela: `textos.gd` (PT/EN), `configuracao.gd` (lê o JSON), `rede.gd` (pedidos curtos),
-  `baixador.gd` (download com progresso), `instalacao.gd` (extrair, verificar, reparar),
+  `baixador.gd` (download com progresso), `delta.gd` (atualização parcial), `instalacao.gd` (extrair, verificar, reparar),
   `auto_atualizacao.gd`, `preferencias.gd`, `versoes.gd` (funções puras).
 - `interface/` a tela: `principal.gd` (monta a tela e os estados), `botao_jogar.gd`, `barra_progresso.gd`,
   `cartao_noticia.gd`, `item_menu.gd`, `estilo_chanfrado.gd` (a forma de lâmina), `tema.gd`, `icones.gd`.
@@ -75,7 +75,7 @@ godot --path launcher/app -- --pasta=C:/Jogos/Arena              # outra pasta d
   do jogo e como asset da Release.
 - Etapa `instalador` (Windows): compila `instalador/ArenaOfAscendants.iss` com o Inno Setup.
 - Etapa `publicar` (só na `main`): primeiro atualiza a pré-release interna de tag fixa
-  `atualizacao` com `ArenaOfAscendants-windows.zip`, `ArenaLauncher-portatil.zip`,
+  `atualizacao` com `ArenaOfAscendants-windows.zip`, `ArenaOfAscendants.pck`, `ArenaLauncher-portatil.zip`,
   `ArenaOfAscendants-Launcher-versao.txt`, `manifesto.json` e `atualizacao.json` (a build que
   ela carrega, sobe por último). É dela que o launcher baixa jogo, manifesto e a si mesmo
   (config em `config/launcher.json` > `github`; sem resposta dela, ele tenta a Release
@@ -85,3 +85,22 @@ godot --path launcher/app -- --pasta=C:/Jogos/Arena              # outra pasta d
   Pré-release não vira Latest, mas continua visível na lista de Releases, com o título
   avisando que não é para baixar na mão. O GitHub também mostra o código-fonte automático
   (Source code zip/tar.gz) em toda Release pública e não deixa esconder isso.
+
+### Atualização parcial (baixar só o que mudou)
+
+O `.pck` tem no fim um índice com o MD5 de cada arquivo de dentro dele. Para atualizar, o
+launcher (`nucleo/delta.gd`) lê esse índice no `ArenaOfAscendants.pck` do canal interno e no
+`.pck` instalado, baixa só os pedaços diferentes, monta o `.pck` novo em `.launcher_tmp`,
+confere o SHA-256 com o `manifesto.json` e só então troca o arquivo.
+
+- Serve a partir de qualquer build instalada, não só da anterior. Não há patch por versão.
+- Se algo não bater (hash, build, servidor, `.exe` novo, mudança maior que 70% do zip), o jogo
+  instalado fica como estava e o launcher baixa o zip completo. Instalação nova e **Verificar e
+  reparar** usam sempre o zip.
+- Launcher antigo não conhece o `.pck` solto e continua no zip até se atualizar.
+- Desligar: `config/launcher.json` > `atualizacao_parcial.ativa`.
+- Se um dia o `.exe` passar a ser assinado, ele muda a cada build e a atualização volta a ser
+  sempre completa: será preciso publicar o `.exe` à parte.
+- `ferramentas/estabilizar_cenas.py` (roda na Release) mantém iguais os modelos 3D que não
+  mudaram. O Godot sorteia números internos a cada importação, e sem isso toda atualização
+  baixaria todos os modelos.
