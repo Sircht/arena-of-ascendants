@@ -14,7 +14,10 @@ const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
 ## colisão continuam no chão, na posição da simulação.
 const ALTURA_TIRO_M := 1.0
-const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
+const TELA_LOADING := preload("res://interface/tela_versus.gd")   # a única tela de loading da partida
+const CARGA := preload("res://nucleo/carregamento_partida.gd")   # o progresso real dela
+const PREAQUECIMENTO := preload("res://arena3d/preaquecimento.gd")   # shaders e imagens prontos antes da luta
+const CORPOS_MAX := 12   # corpos 3D criados já no loading
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
@@ -126,7 +129,9 @@ var _zona_destino_mat: ShaderMaterial
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
 var carregando := true
 var tempos_loading := {}
-var _loading
+var tela_loading          # interface/tela_versus.gd, a única tela de loading da partida
+var carga                 # nucleo/carregamento_partida.gd, o progresso dela
+var _herois_partida: Array = []
 var _cfg_partida := {}
 var _loading_inicio := 0
 var synty   # arena3d/synty_fx.gd
@@ -176,10 +181,7 @@ func _ready() -> void:
 		_cfg_partida = Engine.get_meta("arena3d_partida")
 		Engine.remove_meta("arena3d_partida")
 		_partida_do_menu = true
-	_loading = LoadingAscensao.new()
-	add_child(_loading)
-	_loading.visible = false # um loading por vez: na Ascensao so o versus de cards
-	_loading.voltar.connect(_voltar_loading)
+	_abrir_loading()
 	_carregar_ascensao()
 
 
@@ -189,9 +191,30 @@ func _voltar_loading() -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
 
 
-func _etapa(nome: String, feitas: int) -> void:
-	if _loading != null:
-		_loading.definir(nome, feitas, 7)
+# A tela de loading nasce no primeiro quadro, antes de o mapa e a simulação existirem, e é a
+# mesma que a simulação usa depois (main.gd montar_telas): não há segunda tela.
+func _abrir_loading() -> void:
+	if Engine.has_meta("arena3d_rede"):
+		_rede = Engine.get_meta("arena3d_rede")
+		Engine.remove_meta("arena3d_rede")
+	var camada := CanvasLayer.new()
+	camada.layer = 95
+	add_child(camada)
+	carga = CARGA.new()
+	tela_loading = TELA_LOADING.new()
+	camada.add_child(tela_loading)
+	tela_loading.voltar.connect(_voltar_loading)
+	tela_loading.abrir_carregando(_cfg_partida, _rede, carga)
+	for j in tela_loading.dados["jogadores"]:
+		if str(j["cls"]) != "":
+			_herois_partida.append(str(j["cls"]))
+	if _herois_partida.size() > CORPOS_MAX:     # sala grande: cada herói entra uma vez só
+		var unicos: Array = []
+		for cls in _herois_partida:
+			if not cls in unicos:
+				unicos.append(cls)
+		_herois_partida = unicos
+	carga.montar_3d(_herois_partida)
 
 
 func _marcar_etapa(chave: String, inicio: int) -> void:
@@ -208,7 +231,6 @@ func _carregar_ascensao() -> void:
 	# Primeiro a tela aparece. Só depois começa o trabalho pesado.
 	await _aguardar_frames(2)
 	var t := Time.get_ticks_msec()
-	_etapa("Construindo o mapa", 0)
 	await _aguardar_frames(1)
 	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
 	if str(_cfg_partida.get("mode", "")) == "treino":
@@ -232,7 +254,7 @@ func _carregar_ascensao() -> void:
 	ambiente = AMBIENTE.new()
 	add_child(ambiente)
 	ambiente.montar(mapa, cam)
-	_garantir_corpos(12)
+	_garantir_corpos(CORPOS_MAX)
 	_criar_fog()
 	_chao_rachado = ChaoRachadoAtlasScript.new()
 	add_child(_chao_rachado)
@@ -252,10 +274,14 @@ func _carregar_ascensao() -> void:
 	synty.name = "SyntyFx"
 	add_child(synty)
 	synty.preparar(self)
+	carga.concluir("mapa")
 	_marcar_etapa("mapa", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Preparando a simulação", 1)
+	await PREAQUECIMENTO.revelar_mapa(self, cam, carga)
+	_marcar_etapa("cenario", t)
+
+	t = Time.get_ticks_msec()
 	await _aguardar_frames(1)
 	SFX.adiar_scan = true
 	sim = load("res://main.gd").new()
@@ -279,8 +305,11 @@ func _carregar_ascensao() -> void:
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
+	sim.tela_versus = tela_loading
+	sim.carga_partida = carga
+	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no loading
 	add_child(sim)
-	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no versus
+	sim.state = "vs"
 	sim.sync_telas()
 	# Buffs 3D de volta: a malha aprovada existia, mas a cena parou de criar o nó
 	# em algum merge e o jogo voltou ao desenho antigo solto no chão. Religar aqui
@@ -307,11 +336,6 @@ func _carregar_ascensao() -> void:
 	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)
 	process_priority = 100
 	_atualizar_camera(1.0)
-	_marcar_etapa("simulacao", t)
-
-	t = Time.get_ticks_msec()
-	_etapa("Montando a partida", 2)
-	await _aguardar_frames(1)
 	if _partida_do_menu:
 		var cfg := _cfg_partida
 		sim.acc_name = str(cfg.get("acc_name", ""))
@@ -331,52 +355,45 @@ func _carregar_ascensao() -> void:
 		sim.foe_cls = cfg.get("foe_cls", [])
 		sim.ally_cls = cfg.get("ally_cls", [])
 		sim.enemy_cls = str(cfg.get("enemy_cls", sim.enemy_cls))
+		sim.nomes_bots = cfg.get("bot_names", [])
 		sim.refresh_profile()
-		if Engine.has_meta("arena3d_rede"):
-			# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
-			# todos tiverem carregado (rede/net.gd c_pronto3d / start)
-			_rede = Engine.get_meta("arena3d_rede")
-			Engine.remove_meta("arena3d_rede")
-			sim.net.restaurar(_rede)
-			sim.match_vs = "jogadores"
-			sim.lan_open = false
-			sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
-		elif sim.mode == "treino":
-			sim.begin()   # begin abre start_training, sem versus nem carta
-		else:
-			sim.pick_teams()
-			sim.begin()
-		sim.sync_text_inputs()
-	_marcar_etapa("partida", t)
+	if not _rede.is_empty():
+		# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
+		# todos tiverem carregado (rede/net.gd c_pronto3d / start)
+		sim.net.restaurar(_rede)
+		sim.match_vs = "jogadores"
+		sim.lan_open = false
+	carga.concluir("simulacao")
+	_marcar_etapa("simulacao", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Carregando os heróis", 3)
-	await _aguardar_frames(1)
-	_preaquecer_herois()
-	_marcar_etapa("herois_glb_texturas", t)
-
-	t = Time.get_ticks_msec()
-	_etapa("Preparando o áudio", 4)
 	await _aguardar_frames(1)
 	await _preaquecer_audio()
+	carga.concluir("audio")
 	_marcar_etapa("audio", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Aquecendo shaders e renderização", 5)
-	await _aguardar_frames(1)
-	await _preaquecer_renderizacao()
-	_marcar_etapa("shaders_primeira_renderizacao", t)
+	await PREAQUECIMENTO.new(self, carga).rodar(_herois_partida)
+	_marcar_etapa("preaquecimento", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Confirmando spawn e rede", 6)
-	await _aguardar_frames(1)
+	if _partida_do_menu:
+		if not _rede.is_empty():
+			if not sim.net.in_match:
+				sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
+		elif sim.mode == "treino":
+			sim.begin()   # begin abre start_training, sem versus nem carta
+		else:
+			if sim.foe_cls.is_empty():
+				sim.pick_teams()
+			sim.begin()
+		sim.sync_text_inputs()
 	var erro := _validar_spawn_rede()
-	_marcar_etapa("spawn_rede", t)
+	_marcar_etapa("partida", t)
 	if erro != "":
-		_loading.mostrar_erro(erro)
+		tela_loading.erro = erro
 		return
-
-	_etapa("Pronto", 7)
+	carga.concluir("rede")
 	await _aguardar_frames(2)
 	tempos_loading["total"] = Time.get_ticks_msec() - _loading_inicio
 	print("[loading] total: %d ms, etapas: %s" % [tempos_loading["total"], JSON.stringify(tempos_loading)])
@@ -384,9 +401,8 @@ func _carregar_ascensao() -> void:
 	sim.set_process(true)
 	sim.set_process_input(true)
 	sim.set_process_unhandled_input(true)
-	if _loading != null:
-		_loading.queue_free()
-		_loading = null
+	tela_loading.segurar = false
+	tela_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not _rede.is_empty() and sim.net.role == "client":
 		sim.net.c_pronto3d.rpc_id(1)
 
@@ -405,21 +421,11 @@ func _rede_passo(dt: float) -> void:
 				push_warning("Ascensão em rede: " + err)
 
 
-func _preaquecer_herois() -> void:
-	if sim == null or sim.P.is_empty():
-		return
-	_garantir_loot()
-	if buffs3d != null:
-		buffs3d.visible = true
-		buffs3d.atualizar(sim, 0.016)
-	if meteoro3d != null:
-		meteoro3d.visible = true
-		meteoro3d.atualizar(sim, 0.016)
-	bau3d.atualizar(sim, get_process_delta_time())
-	_garantir_corpos(sim.P.size())
-	for i in range(mini(corpos.size(), sim.P.size())):
-		corpos[i].visible = true
-		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
+# ------------------------------------------------------------------ usados por arena3d/preaquecimento.gd
+func aquecer_corpo(i: int) -> void:
+	_garantir_corpos(i + 1)
+	corpos[i].visible = true
+	_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
 
 
 func _preaquecer_audio() -> void:
@@ -433,44 +439,6 @@ func _preaquecer_audio() -> void:
 	if sim.music != null and sim.music.has_method("load_track"):
 		sim.music.load_track("combate")
 		sim.music.load_track("selecao")
-
-
-func _preaquecer_renderizacao() -> void:
-	_atualizar_camera(1.0)
-	_atualizar_zona()
-	_passo_fog()
-	_suavizar_fog(0.1)
-	_preaquecer_herois()
-	var aquecedores: Array = []
-	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
-	# atrás da loading opaca, para compilar antes do primeiro uso.
-	for caminho in ["res://shaders/terreno_vivo.gdshader", "res://shaders/contato_kit.gdshader", "res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
-		if not ResourceLoader.exists(caminho):
-			continue
-		var mi := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.35, 0.35)
-		mi.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = load(caminho)
-		mi.material_override = mat
-		mi.position = cam_alvo + Vector3(-2.0 + aquecedores.size() * 0.5, 0.25, 0)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		aquecedores.append(mi)
-	await _aguardar_frames(4)
-	for mi in aquecedores:
-		mi.queue_free()
-	# Arena dos Anéis: passa a câmera pelos quadrantes (água, lava, gelo, anel externo e
-	# cachoeiras) atrás da loading, para o terreno vivo e a ambiência compilarem agora
-	if mapa != null and "materiais_vivos" in mapa and not mapa.materiais_vivos.is_empty():
-		var volta := cam.global_transform
-		var pr := deg_to_rad(_cam_num("inclinacao_graus", INCLINACAO))
-		for a in [Vector3(-28, 0, -26), Vector3(28, 0, -26), Vector3(-28, 0, 26), Vector3(28, 0, 26), Vector3(0, 0, 37), Vector3(0, 0, -47)]:
-			cam.position = a + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
-			cam.look_at(a, Vector3.UP)
-			await RenderingServer.frame_post_draw
-		cam.global_transform = volta
 
 
 func _validar_spawn_rede() -> String:
@@ -1407,6 +1375,11 @@ func _process(dt: float) -> void:
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
+	atualizar_cena(dt)
+
+
+## Põe na cena 3D o que está acontecendo na simulação: câmera, corpos, efeitos, zona e névoa.
+func atualizar_cena(dt: float) -> void:
 	_atualizar_camera(dt)
 	_atualizar_zona()
 	if not _lutando():
