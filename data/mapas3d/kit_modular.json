@@ -137,7 +137,7 @@
     "res://assets/arena3d/kit/muro_alto_2_b.glb"
    ],
    "fade_modelo": true,
-   "classe_altura": "alta",
+   "classe_altura": "media",
    "escala_altura_visual": 1.35,
    "escala_altura_borda": 1.3
   },
