@@ -501,7 +501,7 @@ static func draw_team(g, cls: String) -> void:
 			known = true
 		painel(g, r, CIANO if i == 0 else Color(GOLD, 0.4))
 		if known:
-			UI.portrait(g, c2, Rect2(r.position + Vector2(6, 6), Vector2(46, 46)))
+			UI.avatar_moldura(g, "", c2, Rect2(r.position + Vector2(6, 6), Vector2(46, 46)), str(g.prof.get("equip", {}).get("moldura", "")) if i == 0 else "")
 			UI.text(g, str(g.BAL.get(c2, {}).get("heroi", c2)).to_upper(), r.position + Vector2(58, 26), 14, CREAM)
 		else:
 			g.draw_rect(Rect2(r.position + Vector2(6, 6), Vector2(46, 46)), Color(0.03, 0.06, 0.16))

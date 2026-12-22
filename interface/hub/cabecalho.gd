@@ -101,9 +101,13 @@ static func _conta(g, mp: Vector2) -> void:
 	C.texto(g, str(nv["nivel"]), Vector2(nr.position.x, nr.end.y - 3), E.T_LEGENDA, E.TINTA, HORIZONTAL_ALIGNMENT_CENTER, nr.size.x, null, false)
 	var x := r.position.x + 50.0
 	var w := r.end.x - x - 2.0
+	# o adorno equipado (se houver) diz onde o nome cabe
+	var nome_r := Rect2(x, 8, w, 20)
+	var tam := E.T_DESTAQUE
 	if str(eq.get("adorno", "")) != "":
-		UI.adorno_atras(g, str(eq["adorno"]), Rect2(x - 4, 8, w + 6, 20))
-	C.texto(g, g.acc_name, Vector2(x + (12.0 if str(eq.get("adorno", "")) != "" else 0.0), 23), E.T_DESTAQUE, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - (28.0 if str(eq.get("adorno", "")) != "" else 0.0))
+		nome_r = UI.adorno_atras(g, str(eq["adorno"]), Rect2(x - 4, 6, w + 6, 22))
+		tam = E.T_CORPO
+	C.texto(g, g.acc_name, Vector2(nome_r.position.x, nome_r.get_center().y + tam * 0.36 if tam == E.T_CORPO else 23.0), tam, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
 	C.texto(g, ("<%s>" % g.acc_title) if g.acc_title != "" else TX.t("perfil.sem_titulo"), Vector2(x, 35), E.T_LEGENDA, E.OURO if g.acc_title != "" else E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w)
 	C.barra(g, Rect2(x, 39, w, 4), nv["frac"])
 	C.texto(g, "%d / %d XP" % [nv["xp"], nv["meta"]], Vector2(x, 54), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w)
