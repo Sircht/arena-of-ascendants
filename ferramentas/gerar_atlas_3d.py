@@ -4,6 +4,14 @@
 # animacoes procedurais (idle, walk, run, attack_dir, attack_esq,
 # attack_marretada, q, e, ult, dash, hurt, die).
 # Cores e proporcoes vem de data/atlas_3d.json. Rode: python3 ferramentas/gerar_atlas_3d.py
+# ---- aviso: gerador antigo ----
+# O Atlas atual sai de ferramentas/atlas/gerar.py. Este script é da versão anterior e
+# escreveria por cima do modelo novo; só roda se for pedido com --antigo.
+import sys as _sys
+if "--antigo" not in _sys.argv:
+    _sys.exit("Gerador antigo do Atlas. Use: python3 ferramentas/atlas/gerar.py (ou --antigo se for isso mesmo).")
+_sys.argv.remove("--antigo")
+
 import json, math, os, struct
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
