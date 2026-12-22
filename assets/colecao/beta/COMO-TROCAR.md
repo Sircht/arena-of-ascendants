@@ -12,24 +12,11 @@ Troque o arquivo mantendo o mesmo nome e a mesma proporção. Não precisa
 mexer em código. Se mudar o tamanho em pixels mantendo a proporção, o
 jogo escala sozinho.
 
-- `moldura-beta-tester.png` (1024x1048): moldura dourada quadrada, gema
-  ciano no topo e faixa de tecido azul BETA TESTER embaixo. O centro é
-  transparente e é por ali que a foto quadrada de perfil aparece. A
-  moldura inteira cabe no espaço quadrado da foto, sem vazar para nome,
-  nível ou XP. Mantenha o centro transparente e a abertura circular no mesmo
-  lugar: a posição da abertura está em `data/colecao.json`, no item da
-  moldura, campo `abertura` com [x, y, largura, altura] em fração da
-  imagem. Se a arte nova tiver a abertura em outro lugar, ajuste esses
-  quatro números.
 - `titulo-pioneiro-da-ascensao.png` (1024x337): placa do título com o
   texto PIONEIRO DA ASCENSÃO desenhado na arte. Se trocar o nome do
   título, troque também o campo `nome` do item em `data/colecao.json` e
   a tradução em `data/idioma_en.json`.
-- `adorno-nome-beta.png` (1024x194): placa fina azul royal profundo vazia,
-  gema ciano pequena na ponta esquerda e selo BETA legível na ponta
-  direita. O nome do jogador é desenhado por cima, centralizado no miolo
-  vazio. Mantenha a placa vazia, sem nome desenhado, e o centro escuro
-  para o nome branco ler bem. O jogo desenha sem esticar.
+- Moldura e adorno: veja `../COMO-TROCAR.md` (vale para Beta e Primeira Luz).
 
 Depois de trocar um PNG, abra o jogo uma vez no Godot para ele reimportar
 a imagem (o arquivo `.import` ao lado continua valendo).

@@ -136,6 +136,7 @@ static func draw(g) -> void:
 	if ABAS.has(g.hub_tab):
 		ABAS[g.hub_tab].draw(g, atras)
 	if j != null:
+		CAMPOS.cobrir()
 		j.draw(g, mp)
 	AVISOS.draw(g)
 

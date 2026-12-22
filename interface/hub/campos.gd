@@ -66,6 +66,12 @@ static func mostrar(g, nome: String, r: Rect2) -> LineEdit:
 	return le
 
 
+# uma janela abriu por cima da aba: os campos da aba somem (a janela pede os dela depois)
+static func cobrir() -> void:
+	for nome in _mostrados:
+		_mostrados[nome] = -10
+
+
 # chamado a cada quadro pelo main.gd, antes do desenho
 static func sincronizar(g) -> void:
 	var livre: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not g.logout_confirm

@@ -60,9 +60,11 @@ static func _resumo(g) -> void:
 	g.UI.avatar_moldura(g, str(eq.get("icone", "")), D.heroi_favorito(g), Rect2(x, r.position.y + 18, 68, 68), str(eq.get("moldura", "")))
 	var tx := x + 84.0
 	var tw := r.end.x - tx - 18.0
-	if str(eq.get("adorno", "")) != "":
-		g.UI.adorno_atras(g, str(eq["adorno"]), Rect2(tx - 6, r.position.y + 16, 210, 34))
-	C.nobre(g, g.acc_name, Vector2(tx + (22.0 if str(eq.get("adorno", "")) != "" else 0.0), r.position.y + 40), E.T_TITULO, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, tw - 50.0)
+	var nome_r := Rect2(tx, r.position.y + 16, tw - 50.0, 34)
+	var com_adorno := str(eq.get("adorno", "")) != ""
+	if com_adorno:
+		nome_r = g.UI.adorno_atras(g, str(eq["adorno"]), Rect2(tx - 6, r.position.y + 16, 210, 34))
+	C.nobre(g, g.acc_name, Vector2(nome_r.position.x, r.position.y + (39 if com_adorno else 40)), E.T_TITULO - (3 if com_adorno else 0), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
 	var pioneiro := D.numero_pioneiro(g)
 	var linha := ("<%s>" % g.acc_title) if g.acc_title != "" else C.UI.IDIOMA.t(TX.t("perfil.sem_titulo"))
 	if pioneiro > 0:

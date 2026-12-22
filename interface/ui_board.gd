@@ -244,10 +244,10 @@ static func board(g) -> void:
 			if me:
 				g.draw_rect(row, GOLD, false, 1.5)
 			UI.avatar_moldura(g, m.icone, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), str(m.get("moldura_eq")), m.hp <= 0.0)
-			# adorno de nome (pacote beta) atrás do nome, sem tapar as colunas de números
+			# adorno de nome atrás do nome, sem tapar as colunas de números
 			if str(m.get("adorno_eq")) != "":
-				UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y + 2, 150, 24), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
-				UI.text(g, m.pname, Vector2(row.position.x + 62, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_CENTER, 114.0, true)
+				var nome_r := UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y + 2, 150, 24), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
+				UI.text(g, m.pname, Vector2(nome_r.position.x, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x, true)
 				if m.title != "":
 					UI.text(g, "<%s>" % m.title, Vector2(row.position.x + 200, y + 18), 11, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 160.0)
 			else:

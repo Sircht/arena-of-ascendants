@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"><defs>
+<linearGradient id="ouro" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9ad"/><stop offset=".45" stop-color="#e8b04a"/><stop offset="1" stop-color="#8a5210"/></linearGradient>
+<linearGradient id="ouroV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1c4"/><stop offset=".5" stop-color="#e8b04a"/><stop offset="1" stop-color="#9a5e14"/></linearGradient>
+<linearGradient id="azul" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f86ff"/><stop offset="1" stop-color="#0c2a78"/></linearGradient>
+<linearGradient id="ciano" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9fbff"/><stop offset=".5" stop-color="#2fc4f2"/><stop offset="1" stop-color="#0b5fae"/></linearGradient>
+<linearGradient id="marfim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#dcbf86"/></linearGradient>
+<radialGradient id="sol" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#fff0b0"/><stop offset="1" stop-color="#ffb52e"/></radialGradient>
+<linearGradient id="placa" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#143a96"/><stop offset=".55" stop-color="#081c54"/><stop offset="1" stop-color="#050f30"/></linearGradient>
+<linearGradient id="aurora" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a4a10"/><stop offset=".4" stop-color="#2c2140"/><stop offset="1" stop-color="#0a1233"/></linearGradient>
+</defs><path fill-rule="evenodd" fill="#070c1e" d="M42 16H214L240 42V214L214 240H42L16 214V42ZM62 50H194L206 62V194L194 206H62L50 194V62Z"/>
+<path fill-rule="evenodd" fill="url(#ouro)" d="M44 20H212L236 44V212L212 236H44L20 212V44ZM60 46H196L210 60V196L196 210H60L46 196V60Z"/>
+<path fill-rule="evenodd" fill="url(#azul)" d="M48 27H208L229 48V208L208 229H48L27 208V48ZM56 40H200L216 56V200L200 216H56L40 200V56Z"/>
+<path fill="none" stroke="#8fd0ff" stroke-width="2" d="M48.6 28H207.4L228 48.6V207.4L207.4 228H48.6L28 207.4V48.6Z"/><g transform="translate(128 207) scale(0.94)">
+<path d="M0-54L50-27V27L0 54L-50 27V-27Z" fill="#070c1e"/><path d="M0-48L44-24V24L0 48L-44 24V-24Z" fill="url(#ouroV)"/>
+<path d="M0-38L35-19V19L0 38L-35 19V-19Z" fill="#071a4e"/>
+<path d="M-11 31V-13C-11-23-4-27 3-27C11-27 16-22 16-15C16-8 11-4 5-4C13-4 19 2 19 10C19 19 12 24 4 24C-2 24-7 21-11 17" fill="none" stroke="url(#ciano)" stroke-width="11" stroke-linecap="butt" stroke-linejoin="round"/></g></svg>

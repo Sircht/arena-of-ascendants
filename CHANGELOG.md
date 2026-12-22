@@ -5,6 +5,12 @@
 - O prêmio da carta sobe para a conta na hora, e aparece também em outro computador.
 - Corrigido: entrar online podia trocar o progresso deste computador por um mais antigo da nuvem, ou subir o progresso de outra conta.
 
+## Próxima versão: molduras de avatar e adornos de nome
+- Moldura e adorno Beta redesenhados e dois novos da Primeira Luz: borda grossa, centro vazado e um símbolo só (o selo Beta ou o sol nascente), legíveis até em 24 px.
+- Quem tem o prêmio da carta Primeira Luz também tem a moldura e o adorno dela.
+- O nome do jogador agora se encaixa no espaço livre do adorno em todas as telas. Trocar a arte: `assets/colecao/COMO-TROCAR.md`.
+- Corrigido: o texto do campo de código aparecia por cima da janela do correio.
+
 ## Próxima versão: configurações e Dojo
 - Configurações numa tela só, sem abas dentro de abas: todo ajuste contínuo mostra a porcentagem, muda enquanto arrasta e volta igual ao reabrir. O zoom da câmera virou controle deslizante.
 - O que aparece, a ordem, os padrões e os limites ficam em `data/configuracoes.json`; os textos, em `data/hub_textos.json`.
