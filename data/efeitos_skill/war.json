@@ -1,0 +1,185 @@
+{
+  "_leia": "VALERON: aço longo que queima. Guia: docs/EFEITOS_SKILL.md. Desenhos 2D próprios em assets/vfx/valeron (ferramentas/valeron/pecas_2d.py) e sons próprios valeron_* (ferramentas/valeron/sons.py). O leão aparece só na Guarda de Ferro: é o aviso do parry.",
+  "paleta": {"principal": "f4600f", "nucleo": "ffdc6e", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580"},
+  "modelos": {
+    "lamina": {"usa": "rastro_arma", "osso": "espada", "base": [0, 0, 0.45], "ponta": [0, 0, 1.38], "cauda_s": 0.09, "cor": "@principal:0.75", "importancia": "enfeite"},
+    "corte_fogo": {"tipo": "sprite", "textura": "valeron/corte_fogo", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.12, "altura_m": 0.9, "vida": 0.26, "entra": 0.0, "sai": 0.92, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "coroa": {"tipo": "sprite", "textura": "valeron/coroa", "grade": [4, 2], "desenho": true, "plano": "chao", "vida": 0.55, "giro_sorteado": true, "entra": 0.0, "sai": 0.85, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "leao": {"tipo": "sprite", "textura": "valeron/leao", "grade": [4, 2], "desenho": true, "vida": 0.4, "tamanho_m": 2.0, "altura_m": 1.3, "frente_m": 1.3, "entra": 0.08, "sai": 0.85, "ordem": 3, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "faisca_aco": {"usa": "faiscas", "quantidade": 9, "velocidade": [5, 10], "tamanhos_m": [0.16, 0.36]},
+    "acerto_corte": [
+      {"usa": "estouro_2d", "tamanho_m": 1.7, "vida": 0.2},
+      {"usa": "faisca_aco"}
+    ]
+  },
+  "skills": {
+    "basico1": {
+      "nome": "Combo 1: corte de entrada, da direita para a esquerda",
+      "preparo": [
+        {"tipo": "som", "som": "valeron_corte", "vol_db": 1},
+        {"usa": "lamina", "vida": 0.24}
+      ],
+      "impacto": [
+        {"usa": "corte_fogo", "atraso": -0.04}
+      ],
+      "acerto": [
+        {"usa": "acerto_corte"},
+        {"tipo": "som", "som": "valeron_acerto", "vol_db": 0},
+        {"tipo": "tremor", "forca": 1.6, "pausa_s": 0.025}
+      ]
+    },
+    "basico2": {
+      "nome": "Combo 2: reverso que sobe, da esquerda para a direita",
+      "preparo": [
+        {"tipo": "som", "som": "valeron_corte", "vol_db": 1, "tom": 1.1},
+        {"usa": "lamina", "vida": 0.24}
+      ],
+      "impacto": [
+        {"usa": "corte_fogo", "atraso": -0.04, "inverte": true, "altura_m": 1.2}
+      ],
+      "acerto": [
+        {"usa": "acerto_corte"},
+        {"tipo": "som", "som": "valeron_acerto", "vol_db": 0, "tom": 1.08},
+        {"tipo": "tremor", "forca": 1.8, "pausa_s": 0.025}
+      ]
+    },
+    "basico3": {
+      "nome": "Combo 3: talho de duas mãos",
+      "preparo": [
+        {"tipo": "som", "som": "valeron_corte_forte", "vol_db": 1},
+        {"usa": "lamina", "vida": 0.28, "cauda_s": 0.12}
+      ],
+      "impacto": [
+        {"usa": "corte_fogo", "atraso": -0.04, "vida": 0.34, "altura_m": 0.7},
+        {"usa": "corte_fogo", "atraso": 0.03, "vida": 0.30, "altura_m": 0.45, "tamanho_raios": 0.86, "cor": "@vinho", "ordem": -1, "importancia": "enfeite"},
+        {"usa": "lascas_pedra", "quantidade": 5, "frente_raios": 0.75, "tamanhos_m": [0.10, 0.20], "velocidade": [2, 4.5]}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.5},
+        {"usa": "riscos_2d", "tamanho_m": 3.0},
+        {"usa": "faisca_aco", "quantidade": 14},
+        {"tipo": "som", "som": "valeron_acerto", "vol_db": 2, "tom": 0.84},
+        {"tipo": "tremor", "forca": 3.4, "pausa_s": 0.045}
+      ],
+      "saida": [
+        {"usa": "brasas", "quantidade": 7, "frente_raios": 0.7}
+      ]
+    },
+    "q": {
+      "nome": "Golpe Sísmico: ergue a lâmina, desaba no chão e a terra racha em brasa",
+      "aviso_padrao": false,
+      "saida_apos": 0.30,
+      "preparo": [
+        {"tipo": "som", "som": "valeron_q_sobe", "vol_db": 1},
+        {"usa": "lamina", "vida": 0.46, "cauda_s": 0.12},
+        {"tipo": "particulas", "ancora": "osso", "osso": "espada", "ate_impacto": true, "por_segundo": 34, "vida": 0.30, "espalha_m": 0.5, "velocidade": [0.2, 0.8], "gravidade": -2.0, "tamanhos_m": [0.08, 0.17], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ],
+      "impacto": [
+        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@vinho", "nucleo": "ffa030", "importancia": "essencial"},
+        {"usa": "estouro_2d", "tamanho_m": 3.0, "altura_m": 0.4, "frente_m": 1.6},
+        {"tipo": "particulas", "forma": "pedra", "quantidade": 16, "vida": 0.7, "velocidade": [4, 11], "direcao": [1, 0.75, 0], "abertura_graus": 42, "gravidade": 17, "freio": 0.4, "tamanhos_m": [0.14, 0.36], "frente_m": 1.6, "altura_m": 0.1, "cor": "@pedra"},
+        {"usa": "poeira", "quantidade": 10, "frente_raios": 0.35, "espalha_m": 1.6, "direcao": [1, 0.3, 0], "abertura_graus": 55, "velocidade": [2, 5]},
+        {"tipo": "som", "som": "valeron_q_impacto", "vol_db": 1},
+        {"tipo": "tremor", "forca": 6.5, "pausa_s": 0.05}
+      ],
+      "acerto": [
+        {"usa": "riscos_2d", "tamanho_m": 2.8},
+        {"tipo": "som", "som": "valeron_acerto", "vol_db": -2, "tom": 0.8}
+      ],
+      "saida": [
+        {"usa": "brasas", "quantidade": 16, "frente_raios": 0.5, "espalha_m": 2.6, "vida": 0.9},
+        {"tipo": "som", "som": "valeron_brasas", "vol_db": 2}
+      ]
+    },
+    "e": {
+      "nome": "Guarda de Ferro: o leão acende enquanto o parry vale",
+      "preparo": [
+        {"tipo": "som", "som": "valeron_guarda", "vol_db": 1},
+        {"usa": "leao", "ate_impacto": true},
+        {"tipo": "anel", "vida": 0.24, "tamanho_m": 2.8, "escala": [1.3, 0.75], "espessura": 0.14, "cor": "@principal:0.8", "nucleo": "@nucleo"}
+      ],
+      "impacto": [
+        {"usa": "brasas", "quantidade": 7, "frente_m": 0.9, "altura_m": 1.2, "espalha_m": 0.4, "vida": 0.5}
+      ]
+    },
+    "e_segura": {
+      "nome": "Guarda de Ferro segurando: brasa no aço, sem cobrir o corpo",
+      "continuo": [
+        {"tipo": "particulas", "ancora": "osso", "osso": "espada", "por_segundo": 14, "vida": 0.45, "espalha_m": 0.4, "velocidade": [0.2, 0.7], "gravidade": -1.6, "tamanhos_m": [0.06, 0.13], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
+    },
+    "e_bloqueio": {
+      "nome": "Bloqueio: o aço segura a pancada",
+      "impacto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.6, "frente_m": 0.9, "altura_m": 1.3, "vida": 0.18},
+        {"usa": "faisca_aco", "frente_m": 0.8, "altura_m": 1.3, "abertura_graus": 70},
+        {"tipo": "som", "som": "valeron_bloqueio", "vol_db": 1},
+        {"tipo": "tremor", "forca": 2.0}
+      ]
+    },
+    "e_parry": {
+      "nome": "Parry: o leão ruge e devolve",
+      "impacto": [
+        {"usa": "leao", "tamanho_m": 3.6, "altura_m": 1.6, "frente_m": 1.0, "vida": 0.55},
+        {"usa": "riscos_2d", "tamanho_m": 4.6, "altura_m": 1.3, "frente_m": 1.0},
+        {"usa": "faisca_aco", "quantidade": 22, "frente_m": 0.9, "altura_m": 1.3, "abertura_graus": 80},
+        {"usa": "luz_golpe", "energia": 3.0},
+        {"tipo": "som", "som": "valeron_parry", "vol_db": 2}
+      ]
+    },
+    "r": {
+      "nome": "Quebra-Terra: salto, queda com a lâmina para baixo e coroa de fogo",
+      "aviso_padrao": false,
+      "saida_apos": 0.35,
+      "preparo": [
+        {"usa": "aviso_chao", "espessura": 0.06, "cor": "@principal:0.9"},
+        {"usa": "poeira_2d", "ancora": "dono", "segue": false, "tamanho_m": 2.6, "vida": 0.36, "cor": "@poeira:0.6"},
+        {"tipo": "som", "som": "valeron_r_salto", "vol_db": 1},
+        {"tipo": "som", "som": "valeron_r_queda", "atraso": 0.20, "vol_db": 2},
+        {"usa": "lamina", "vida": 0.62, "cauda_s": 0.16, "importancia": "normal"}
+      ],
+      "impacto": [
+        {"usa": "coroa", "ancora": "ponto", "tamanho_raios": 1.02},
+        {"usa": "coroa", "ancora": "ponto", "tamanho_raios": 0.62, "atraso": 0.07, "vida": 0.5, "cor": "@vinho", "ordem": 1, "inverte": true, "importancia": "normal"},
+        {"usa": "onda_chao", "ancora": "ponto", "cor": "@nucleo:0.8", "espessura": 0.08, "vida": 0.30},
+        {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 20, "velocidade": [5, 11], "tamanhos_m": [0.18, 0.46], "espalha_m": 1.2, "vida": 0.85},
+        {"usa": "faiscas", "ancora": "ponto", "quantidade": 24, "direcao": [0, 1, 0], "abertura_graus": 65, "velocidade": [6, 13], "altura_m": 0.3, "vida": 0.45},
+        {"usa": "poeira", "ancora": "ponto", "quantidade": 14, "espalha_m": 2.4, "velocidade": [2, 5]},
+        {"usa": "luz_golpe", "ancora": "ponto", "energia": 3.4, "alcance_m": 8, "vida": 0.3},
+        {"tipo": "som", "som": "valeron_r_impacto", "vol_db": 2},
+        {"tipo": "tremor", "forca": 9, "alcance_m": 14, "pausa_s": 0.07}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.6},
+        {"tipo": "som", "som": "valeron_acerto", "vol_db": -1, "tom": 0.75}
+      ],
+      "saida": [
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "altura_m": 0.7, "frente_m": 1.7, "vida": 0.7, "importancia": "enfeite"},
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.2, "altura_m": 0.6, "frente_m": -1.3, "lado_m": 1.8, "vida": 0.6, "importancia": "enfeite"},
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.3, "altura_m": 0.6, "frente_m": -0.9, "lado_m": -1.9, "vida": 0.75, "importancia": "enfeite"},
+        {"usa": "brasas", "ancora": "ponto", "quantidade": 20, "espalha_m": 3.4, "vida": 1.1},
+        {"tipo": "som", "som": "valeron_brasas", "vol_db": 3}
+      ]
+    },
+    "s": {
+      "nome": "Investida: ombro de aço, rastro de brasa e poeira",
+      "preparo": [
+        {"tipo": "som", "som": "valeron_investida", "vol_db": 1},
+        {"usa": "poeira_2d", "segue": false, "tamanho_m": 2.2, "vida": 0.34, "cor": "@poeira:0.6"},
+        {"usa": "lamina", "vida": 0.30, "cauda_s": 0.18, "importancia": "normal"},
+        {"tipo": "particulas", "forma": "fumaca", "ate_saida": true, "por_segundo": 44, "vida": 0.42, "direcao": [-1, 0.2, 0], "abertura_graus": 26, "velocidade": [1, 3], "gravidade": -0.3, "tamanhos_m": [0.35, 0.75], "cresce": 1.4, "altura_m": 0.2, "cor": "@poeira:0.7"},
+        {"tipo": "particulas", "ate_saida": true, "por_segundo": 60, "vida": 0.45, "direcao": [-1, 0.3, 0], "abertura_graus": 35, "velocidade": [1, 4], "gravidade": -0.8, "tamanhos_m": [0.07, 0.16], "espalha_m": 0.5, "altura_m": 1.1, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.6},
+        {"usa": "riscos_2d", "tamanho_m": 3.4},
+        {"usa": "faisca_aco", "quantidade": 12},
+        {"tipo": "som", "som": "valeron_ombrada", "vol_db": 1},
+        {"tipo": "tremor", "forca": 4.0, "pausa_s": 0.05}
+      ],
+      "saida": [
+        {"usa": "poeira", "quantidade": 6, "frente_m": 0.5, "direcao": [1, 0.2, 0], "abertura_graus": 40}
+      ]
+    }
+  }
+}

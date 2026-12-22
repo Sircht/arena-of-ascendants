@@ -1,0 +1,201 @@
+{
+  "_leia": "Efeitos da VESPER (visual + som). Guia: docs/EFEITOS_SKILL.md. Ciano = lâmina; roxo = sombra, golpe que decide. Quase tudo é desenho 2D (corte, estouro, riscos, poeira, chama); em 3D só o rastro preso nas adagas. adaga.R = mão direita, adaga.L = esquerda, lâmina no Z do osso.",
+  "paleta": {"principal": "35dcf2", "nucleo": "effeff", "sombra": "2a1550", "roxo": "9a4dff", "lilas": "f0dcff", "bruma": "b48cff", "poeira": "8d7fa6"},
+  "modelos": {
+    "fio_direito": {"usa": "rastro_arma", "osso": "adaga.R", "base": [0, 0, 0.30], "ponta": [0, 0, 0.86], "cauda_s": 0.11, "vida": 0.3},
+    "fio_esquerdo": {"usa": "rastro_arma", "osso": "adaga.L", "base": [0, 0, 0.30], "ponta": [0, 0, 0.86], "cauda_s": 0.11, "vida": 0.3},
+    "corte_ciano": {"usa": "corte_2d", "vida": 0.2, "altura_m": 1.0, "cor": "@principal:0.95"},
+    "corte_roxo": {"usa": "corte_2d", "vida": 0.26, "altura_m": 1.0, "cor": "@roxo", "nucleo": "@lilas"},
+    "fumaca_sombra": {"tipo": "particulas", "forma": "fumaca", "quantidade": 9, "vida": 0.5, "velocidade": [0.8, 2.4], "direcao": [0, 0.5, 0], "abertura_graus": 80, "gravidade": -0.8, "freio": 3.0, "tamanhos_m": [0.45, 0.9], "cresce": 1.4, "espalha_m": 0.5, "altura_m": 0.7, "cor": "@roxo:0.55", "importancia": "enfeite"}
+  },
+  "skills": {
+    "basico1": {
+      "nome": "Corte Duplo, 1º: lâmina direita desce da direita para a esquerda",
+      "preparo": [
+        {"usa": "fio_direito", "vida": 0.24},
+        {"tipo": "som", "som": "swing", "vol_db": -10, "tom": 1.45}
+      ],
+      "impacto": [
+        {"usa": "corte_ciano", "atraso": -0.03, "inclina_graus": 14},
+        {"tipo": "som", "som": "vesper_corte", "atraso": -0.02, "vol_db": -4, "tom": 1.12}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.3, "vida": 0.18}
+      ]
+    },
+    "basico2": {
+      "nome": "Corte Duplo, 2º: lâmina esquerda sobe da esquerda para a direita",
+      "preparo": [
+        {"usa": "fio_esquerdo", "vida": 0.24},
+        {"tipo": "som", "som": "swing", "vol_db": -10, "tom": 1.6}
+      ],
+      "impacto": [
+        {"usa": "corte_ciano", "atraso": -0.03, "inverte": true, "inclina_graus": -14},
+        {"tipo": "som", "som": "vesper_corte", "atraso": -0.02, "vol_db": -4, "tom": 1.24}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.3, "vida": 0.18}
+      ]
+    },
+    "giro": {
+      "nome": "Corte Duplo, giro final que empurra",
+      "preparo": [
+        {"usa": "fio_direito", "vida": 0.42, "cauda_s": 0.16},
+        {"usa": "fio_esquerdo", "vida": 0.42, "cauda_s": 0.16},
+        {"tipo": "som", "som": "ves_giro", "vol_db": -6}
+      ],
+      "impacto": [
+        {"usa": "corte_ciano", "atraso": -0.04, "inverte": true, "vida": 0.24},
+        {"usa": "corte_ciano", "atraso": 0.03, "inverte": true, "giro": 180, "vida": 0.24},
+        {"usa": "onda_chao", "vida": 0.28, "espessura": 0.08, "cor": "@principal:0.6"},
+        {"tipo": "som", "som": "vesper_corte", "atraso": -0.02, "vol_db": -4, "tom": 0.9}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.8},
+        {"tipo": "som", "som": "empurrao", "vol_db": -9, "tom": 1.2},
+        {"tipo": "tremor", "forca": 2.5}
+      ],
+      "saida": [
+        {"usa": "poeira_2d", "tamanho_raios": 0.7, "vida": 0.4, "cor": "@poeira:0.6", "importancia": "enfeite"}
+      ]
+    },
+    "q1": {
+      "nome": "Corte em X, 1º traço: as duas lâminas cruzam descendo",
+      "preparo": [
+        {"usa": "fio_direito", "vida": 0.2},
+        {"usa": "fio_esquerdo", "vida": 0.2},
+        {"tipo": "som", "som": "swing_big", "vol_db": -9, "tom": 1.35}
+      ],
+      "impacto": [
+        {"usa": "corte_ciano", "atraso": -0.03, "inclina_graus": 24, "vida": 0.26},
+        {"tipo": "som", "som": "ves_corte_x", "atraso": -0.02, "vol_db": -4, "tom": 1.08}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.5, "vida": 0.2}
+      ]
+    },
+    "q2": {
+      "nome": "Corte em X, 2º traço: descruza e estoura para fora (dobra no marcado)",
+      "preparo": [
+        {"usa": "fio_direito", "vida": 0.34, "cor": "@roxo:0.9", "nucleo": "@lilas", "cauda_s": 0.14},
+        {"usa": "fio_esquerdo", "vida": 0.34, "cor": "@roxo:0.9", "nucleo": "@lilas", "cauda_s": 0.14}
+      ],
+      "impacto": [
+        {"usa": "corte_roxo", "atraso": -0.04, "inverte": true, "inclina_graus": -24, "tamanho_raios": 1.12, "vida": 0.3},
+        {"usa": "riscos_2d", "frente_raios": 0.6, "tamanho_m": 2.4, "vida": 0.2, "cor": "@roxo", "nucleo": "@lilas"},
+        {"tipo": "som", "som": "ves_corte_x", "atraso": -0.02, "vol_db": -1, "tom": 0.86},
+        {"tipo": "som", "som": "shadow", "vol_db": -12, "tom": 1.2}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.2, "cor": "@roxo", "nucleo": "@lilas"},
+        {"tipo": "tremor", "forca": 3.5, "pausa_s": 0.035}
+      ],
+      "saida": [
+        {"usa": "fumaca_sombra", "frente_raios": 0.6, "quantidade": 6}
+      ]
+    },
+    "e": {
+      "nome": "Marca da Morte: ergue a lâmina e a sombra fecha no alvo",
+      "preparo": [
+        {"tipo": "sprite", "forma": "disco", "ancora": "osso", "osso": "adaga.L", "vida": 0.36, "tamanho_m": 0.9, "escala": [0.3, 1.0], "entra": 0.3, "sai": 0.6, "cor": "@roxo:0.8", "nucleo": "@lilas"},
+        {"usa": "fio_esquerdo", "vida": 0.3, "cor": "@roxo:0.9", "nucleo": "@lilas"},
+        {"tipo": "som", "som": "swing", "vol_db": -13, "tom": 0.85}
+      ],
+      "acerto": [
+        {"tipo": "anel", "tamanho_m": 3.0, "escala": [1.0, 0.3], "vida": 0.32, "espessura": 0.12, "entra": 0.1, "sai": 0.8, "cor": "@roxo:0.95", "nucleo": "@lilas", "importancia": "essencial"},
+        {"usa": "chama_2d", "atraso": 0.16, "tamanho_m": 1.4, "vida": 0.45, "cor": "@roxo:0.8", "nucleo": "@bruma"},
+        {"tipo": "som", "som": "ves_marca", "vol_db": -4}
+      ]
+    },
+    "r_some": {
+      "nome": "Dança das Lâminas: gira para dentro da capa e some",
+      "preparo": [
+        {"usa": "fio_direito", "vida": 0.45, "cor": "@roxo:0.85", "nucleo": "@lilas", "cauda_s": 0.18},
+        {"usa": "fio_esquerdo", "vida": 0.45, "cor": "@roxo:0.85", "nucleo": "@lilas", "cauda_s": 0.18},
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "vida": 0.5, "cor": "@roxo:0.55", "nucleo": "@bruma"},
+        {"usa": "fumaca_sombra", "ancora": "ponto", "quantidade": 14},
+        {"tipo": "som", "som": "ves_danca_some", "ancora": "ponto", "vol_db": -2},
+        {"tipo": "som", "som": "ultcast", "ancora": "ponto", "vol_db": -5},
+        {"tipo": "som", "som": "ves_invisivel", "ancora": "ponto", "atraso": 0.12, "vol_db": -7, "tom": 0.7}
+      ]
+    },
+    "r_area": {
+      "nome": "Dança das Lâminas: aviso de onde ela vai aparecer",
+      "preparo": [
+        {"usa": "aviso_chao", "cor": "@roxo:0.55", "nucleo": "@lilas"},
+        {"tipo": "som", "som": "riser", "ancora": "ponto", "vol_db": -16, "tom": 1.5}
+      ],
+      "impacto": [
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "vida": 0.35, "cor": "@roxo:0.55", "nucleo": "@bruma"},
+        {"tipo": "som", "som": "ves_passo", "ancora": "ponto", "vol_db": -6, "tom": 1.15}
+      ]
+    },
+    "r1": {
+      "nome": "Dança, 1º corte: varre da direita para a esquerda",
+      "impacto": [
+        {"usa": "corte_ciano", "inclina_graus": 10, "vida": 0.26},
+        {"usa": "fio_direito", "vida": 0.22},
+        {"usa": "fio_esquerdo", "vida": 0.22},
+        {"tipo": "som", "som": "ves_danca_corte", "vol_db": -3, "tom": 0.86},
+        {"tipo": "tremor", "forca": 2.5}
+      ],
+      "acerto": [{"usa": "estouro_2d", "tamanho_m": 1.6}]
+    },
+    "r2": {
+      "nome": "Dança, 2º corte: rasteira baixa em giro",
+      "impacto": [
+        {"usa": "corte_ciano", "altura_m": 0.45, "inverte": true, "vida": 0.28},
+        {"usa": "corte_ciano", "altura_m": 0.45, "inverte": true, "giro": 180, "atraso": 0.05, "vida": 0.24, "cor": "@principal:0.7"},
+        {"usa": "poeira_2d", "tamanho_raios": 0.7, "vida": 0.4, "cor": "@poeira:0.6", "importancia": "enfeite"},
+        {"tipo": "som", "som": "ves_danca_corte", "vol_db": -3, "tom": 0.98},
+        {"tipo": "tremor", "forca": 2.5}
+      ],
+      "acerto": [{"usa": "estouro_2d", "tamanho_m": 1.6}]
+    },
+    "r3": {
+      "nome": "Dança, 3º corte: salta e crava as duas lâminas (executa)",
+      "impacto": [
+        {"usa": "corte_roxo", "inclina_graus": 26, "tamanho_raios": 1.1, "vida": 0.32},
+        {"usa": "riscos_2d", "frente_raios": 0.5, "tamanho_m": 3.2, "cor": "@roxo", "nucleo": "@lilas"},
+        {"usa": "onda_chao", "frente_raios": 0.4, "tamanho_raios": 0.8, "espessura": 0.1, "cor": "@roxo:0.8", "nucleo": "@lilas"},
+        {"tipo": "som", "som": "ves_danca_corte", "vol_db": -1, "tom": 0.74},
+        {"tipo": "som", "som": "heavy", "atraso": 0.03, "vol_db": -9, "tom": 1.1},
+        {"tipo": "tremor", "forca": 5.5, "pausa_s": 0.05}
+      ],
+      "acerto": [{"usa": "estouro_2d", "tamanho_m": 2.6, "cor": "@roxo", "nucleo": "@lilas"}],
+      "saida": [{"usa": "fumaca_sombra", "quantidade": 8}]
+    },
+    "r_volta": {
+      "nome": "Dança: não matou, a sombra puxa ela de volta",
+      "impacto": [
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "vida": 0.4, "cor": "@roxo:0.55", "nucleo": "@bruma"},
+        {"tipo": "som", "som": "ves_passo", "ancora": "ponto", "vol_db": -8, "tom": 0.9}
+      ]
+    },
+    "shift_sai": {
+      "nome": "Passo Sombrio: a sombra fica onde ela estava",
+      "impacto": [
+        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "vida": 0.42, "cor": "@roxo:0.55", "nucleo": "@bruma"},
+        {"usa": "fumaca_sombra", "ancora": "ponto"},
+        {"tipo": "som", "som": "ves_passo", "ancora": "ponto", "vol_db": -1}
+      ]
+    },
+    "shift_chega": {
+      "nome": "Passo Sombrio: chegada (presa no corpo, o inimigo não vê enquanto ela está invisível)",
+      "impacto": [
+        {"usa": "riscos_2d", "tamanho_m": 2.2, "vida": 0.22, "altura_m": 0.7, "cor": "@roxo:0.8", "nucleo": "@lilas"},
+        {"usa": "fio_direito", "vida": 0.35, "cor": "@roxo:0.8", "nucleo": "@lilas"},
+        {"tipo": "som", "som": "ves_invisivel", "atraso": 0.05, "vol_db": -4, "tom": 0.85}
+      ]
+    },
+    "sombra": {
+      "nome": "Caça Silenciosa: 3 pontos de Sombra explodem no alvo",
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 3.4, "vida": 0.34, "cor": "@roxo", "nucleo": "@lilas", "importancia": "essencial"},
+        {"usa": "onda_chao", "tamanho_m": 3.4, "vida": 0.3, "cor": "@principal:0.8"},
+        {"usa": "fumaca_sombra", "quantidade": 12},
+        {"tipo": "tremor", "forca": 3.5, "pausa_s": 0.03}
+      ]
+    }
+  }
+}

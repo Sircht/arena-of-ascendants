@@ -1,75 +1,98 @@
 {
   "_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento (corre de frente para onde anda e olha para a mira durante o combate e 0,45 s depois) ou mira (sempre para a mira). Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação. vel_ref = velocidade natural da passada do clipe run em px/s da simulação (pé de apoio, medida por ferramentas/testes/teste_passada.gd): o clipe toca na razão velocidade real / vel_ref, entre 0,6 e 1,6. kaykit = clipes do KayKit Adventurers (anim_geral.glb, CC0) convertidos para o esqueleto do herói por arena3d/kaykit_retarget.gd, ficam na biblioteca kaykit/ (ex.: die -> kaykit/die).",
   "war": {
-    "vel_ref": 90,
-    "fx_investida": true,
-    "modelo": "res://assets/war/3d/imperial.glb",
-    "altura_m": 2.2,
-    "altura_corpo_geo_m": 2.0,
+    "explicacao": "Valeron refeito do zero por ferramentas/valeron/gerar.py (corpo, capa, espada e clipes). impacto = segundo do clipe em que a lamina encosta; o jogo casa esse quadro com o dano. terminar_golpe = parado, a recuperacao do golpe termina. A capa ja tem fisica gravada nos clipes, por isso tecido_forca_velocidade fica em 0 e so sobra a reacao a giro e freada.",
+    "vel_ref": 104,
+    "fx_investida": false,
+    "modelo": "res://assets/war/3d/valeron_imperial.glb",
+    "altura_m": 2.25,
+    "altura_corpo_geo_m": 2.25,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
       "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt",
       "block": "guarda",
-      "stun": "hurt"
+      "stun": "stun",
+      "hurt": "hurt",
+      "die": "die",
+      "parar": "parar"
     },
     "golpes": {
       "atk1": {
         "clipe": "attack",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "atk3": {
         "clipe": "attack2",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "atk5": {
-        "clipe": "attack3final",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "clipe": "attack3",
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "q1": {
         "clipe": "q_sismico",
-        "velocidade": 1.0,
-        "impacto": 0.4,
+        "velocidade": 1.3,
+        "impacto": 0.55,
         "loop": false
       },
       "ult1": {
         "clipe": "ult_quebra",
-        "velocidade": 1.0,
-        "impacto": 0.5,
+        "velocidade": 1.3,
+        "impacto": 0.62,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.1,
-      "attack2": 0.1,
-      "attack3final": 0.1,
-      "q_sismico": 0.4,
-      "ult_quebra": 0.5
+      "attack": 0.16,
+      "attack2": 0.16,
+      "attack3": 0.16,
+      "q_sismico": 0.55,
+      "ult_quebra": 0.62
     },
     "loop": [
       "idle",
       "run",
-      "walk"
+      "stun"
     ],
+    "locomocao": {
+      "_nota": "Peso de duelista (arena3d/peso_corpo.gd, vem com a branch do Atlas; sem ela este bloco e ignorado). So desenho: velocidade, mira e golpe nao mudam.",
+      "giro_graus_s": 640,
+      "osso": "spine",
+      "inclina_graus": 8,
+      "por_aceleracao": 0.010,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.4,
+      "amortecimento": 0.5,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.2
+    },
+    "luz": {
+      "exposicao": 0.7,
+      "rim": 0.08,
+      "emissao_teto": 0.6
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.0,
-    "tecido_angulo_max_graus": 22,
+    "tecido_amplitude": 0.8,
+    "tecido_angulo_max_graus": 18,
     "tecido_fluidez_porcentagem": 130,
-    "tecido_forca_velocidade": 0.018
+    "tecido_forca_velocidade": 0.0
   },
   "brom": {
     "explicacao": "Um GLB so com as duas formas: o Colosso e morph + ossos do mesmo corpo, sem trocar malha. clipes_colosso, golpes_colosso e vel_ref_colosso valem enquanto o R dura. mistura_forma_s = tempo da troca de forma quando ela nao passa pelo clipe do R nem pela volta. terminar_golpe = parado, a recuperacao do golpe termina. Gerado por ferramentas/brom/gerar.py.",
@@ -257,81 +280,174 @@
     "tecido_amplitude": 0.8
   },
   "ves": {
-    "vel_ref": 102,
+    "_nota": "GLB gerado por ferramentas/vesper/gerar.py (malha, pintura, rig, clipes e capa simulada). O primeiro quadro da skill escolhe o clipe: atk_*0 corte 1, atk_*2 corte 2, atk_*1 giro. terminar_golpe = a saída do golpe termina. pernas_vivas e locomocao são só desenho.",
+    "vel_ref": 138,
     "modelo": "res://assets/ves/3d/vesper.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 2.023,
+    "altura_corpo_geo_m": 2.06,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
       "walk": "run",
-      "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt",
+      "dash": "passo_sombrio",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
       "selecao": "selecao"
     },
     "golpes": {
-      "atk_f": {
-        "clipe": "attack",
+      "atk_f0": {
+        "clipe": "corte1",
         "velocidade": 1.3,
-        "impacto": 0.417,
+        "impacto": 0.2,
         "loop": false
       },
-      "atk_b": {
-        "clipe": "attack",
-        "velocidade": 1.3,
-        "impacto": 0.417,
+      "atk_f1": {
+        "clipe": "giro_final",
+        "velocidade": 1.2,
+        "impacto": 0.22,
         "loop": false
       },
-      "atk_s": {
-        "clipe": "attack",
+      "atk_f2": {
+        "clipe": "corte2",
         "velocidade": 1.3,
-        "impacto": 0.417,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "atk_b0": {
+        "clipe": "corte1",
+        "velocidade": 1.3,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "atk_b1": {
+        "clipe": "giro_final",
+        "velocidade": 1.2,
+        "impacto": 0.22,
+        "loop": false
+      },
+      "atk_b2": {
+        "clipe": "corte2",
+        "velocidade": 1.3,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "atk_s0": {
+        "clipe": "corte1",
+        "velocidade": 1.3,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "atk_s1": {
+        "clipe": "giro_final",
+        "velocidade": 1.2,
+        "impacto": 0.22,
+        "loop": false
+      },
+      "atk_s2": {
+        "clipe": "corte2",
+        "velocidade": 1.3,
+        "impacto": 0.2,
         "loop": false
       },
       "q": {
         "clipe": "q_corte_x",
         "velocidade": 1.0,
-        "impacto": 0.36,
+        "impacto": 0.24,
         "loop": false
       },
       "e": {
         "clipe": "e_marca",
         "velocidade": 1.0,
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
-      "dash": {
-        "clipe": "dash",
-        "velocidade": 1.5,
-        "impacto": 0.3,
-        "loop": false
-      },
-      "ult": {
-        "clipe": "ult_danca",
+      "ult_some": {
+        "clipe": "ult_some",
         "velocidade": 1.0,
-        "impacto": 0.55,
+        "impacto": 0.58,
+        "loop": false
+      },
+      "ult_c1": {
+        "clipe": "ult_corte1",
+        "velocidade": 1.0,
+        "impacto": 0.1,
+        "loop": false
+      },
+      "ult_c2": {
+        "clipe": "ult_corte2",
+        "velocidade": 1.0,
+        "impacto": 0.09,
+        "loop": false
+      },
+      "ult_c3": {
+        "clipe": "ult_corte3",
+        "velocidade": 1.0,
+        "impacto": 0.13,
+        "loop": false
+      },
+      "passo": {
+        "clipe": "passo_sombrio",
+        "velocidade": 1.0,
+        "impacto": 0.0,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.417,
-      "q_corte_x": 0.36,
-      "e_marca": 0.18,
-      "ult_danca": 0.55
+      "corte1": 0.2,
+      "giro_final": 0.22,
+      "corte2": 0.2,
+      "q_corte_x": 0.24,
+      "e_marca": 0.16,
+      "ult_some": 0.58,
+      "ult_corte1": 0.1,
+      "ult_corte2": 0.09,
+      "ult_corte3": 0.13,
+      "passo_sombrio": 0.0
     },
-    "loop": [
-      "idle",
-      "run",
-      "selecao"
-    ],
+    "loop": ["idle", "run", "stun", "selecao"],
+    "locomocao": {
+      "_nota": "Peso leve de assassina (arena3d/peso_corpo.gd): responde rápido, tomba para dentro da curva e quase não passa do ponto.",
+      "osso": "spine",
+      "inclina_graus": 13,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 3.0,
+      "amortecimento": 0.62,
+      "pes": ["foot.R", "foot.L"],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "Pernas correm por baixo do golpe (arena3d/pernas_vivas.gd): ela nunca desliza batendo em movimento.",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": ["thigh.R", "shin.R", "foot.R", "thigh.L", "shin.L", "foot.L", "saia_FR", "saia_R", "saia_TR", "saia_FL", "saia_L", "saia_TL"]
+    },
+    "luz": {
+      "_nota": "Roupa escura: levanta um pouco o escuro e deixa máscara e lâminas acenderem. Ajuste aqui, sem código.",
+      "exposicao": 0.95,
+      "levantar_escuro": 0.08,
+      "emissao_teto": 0.9
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.2
+    "tecido_amplitude": 0.7
   },
   "arc": {
     "vel_ref": 127,

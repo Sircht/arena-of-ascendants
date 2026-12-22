@@ -66,11 +66,13 @@ var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
 var _pose_mao := ""
 var _tecido_t := 0.0
+var peso := PesoCorpo.new()     # inclinação com mola e aviso de pé no chão (bloco locomocao do herói)
 var _vel_ant := Vector2.ZERO
 var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
+var pernas_vivas := PernasVivas.new()   # pernas correm durante o golpe (bloco pernas_vivas do herói)
 var _pernas := {}                # data/daiken_pernas.json (locomocao nas oito direcoes, so quem tem pernas_arquivo)
 var _peso_ninja := 0.0           # peso continuo da pose ninja aplicado agora (0 guarda, 1 bracos para tras)
 var _peso_alvo := 0.0
@@ -188,8 +190,10 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		_atlas_escudos.shield_scene = ESCUDO_ORBITAL
 		add_child(_atlas_escudos)
 	_modelo_y_base = modelo.position.y
+	peso.montar(cfg.get("locomocao", {}), esqueleto)
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
+	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
 	return true
 
 
@@ -576,6 +580,12 @@ func _vel_ref_forma() -> float:
 ## Variante do golpe: {clipe, velocidade, impacto, loop}. Valor simples em "golpes"
 ## continua valendo. `slot` é a tecla da skill (q, e, r, s) quando o quadro é genérico,
 ## caso da Vesper, cujos quadros de básico, Q, E e ult começam todos com atk_f, atk_b ou atk_s.
+## Clipes opcionais de locomoção (dash_fim, parar): só valem se o herói os declarar em "clipes".
+func _tem_clipe_extra(logico: String) -> bool:
+	var n := str((cfg.get("clipes", {}) as Dictionary).get(logico, ""))
+	return n != "" and ap.has_animation(n)
+
+
 func golpe_info(seq: Array, slot := "") -> Dictionary:
 	if seq.is_empty():
 		return {}
@@ -876,7 +886,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
 	elif m.stun > 0.0 or m.frz > 0.0:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
-	elif m.flash > 0.0 and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
+	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
 	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
 		var dur := 0.22
@@ -896,13 +906,17 @@ func sincronizar(m, sim, dt: float) -> void:
 		_golpe(m)
 	elif estado == "hurt" and ap.is_playing() and not correndo:
 		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
-	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and not correndo:
+	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and (not correndo or pernas_vivas.segura_golpe()):
 		pass   # parado: deixa a recuperação do golpe terminar
 	elif _colosso_volta and not correndo and ap.has_animation("colosso_volta"):
 		_colosso_volta = false
 		_tocar("volta", "colosso_volta", true, 1.0, MISTURA)
 	elif estado == "volta" and ap.is_playing() and not correndo:
 		pass   # parado: o Colosso termina de murchar antes do idle
+	elif not correndo and estado == "virar" and ap.is_playing():
+		pass
+	elif not correndo and _tem_clipe_extra("virar") and pernas_vivas.virou_parado() and estado == "idle":
+		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
@@ -914,6 +928,12 @@ func sincronizar(m, sim, dt: float) -> void:
 			ref = float(sim.CLS.get(m.cls, {}).get("spd", 150.0))
 		var k := clampf(Vector2(m.vx, m.vy).length() / maxf(1.0, ref), 0.6, 1.6)
 		_tocar("run", _nome_clipe("run"), false, k, MISTURA)
+	elif estado == "dash" and _tem_clipe_extra("dash_fim"):
+		_tocar("dash_fim", _nome_clipe("dash_fim"), true, 1.0, MISTURA_GOLPE)   # a investida acaba com impacto próprio
+	elif estado == "run" and _tem_clipe_extra("parar"):
+		_tocar("parar", _nome_clipe("parar"), true, 1.0, MISTURA)   # freada: o peso passa do ponto e volta
+	elif estado in ["dash_fim", "parar"] and ap.is_playing():
+		pass
 	else:
 		_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
 	if clipe != "" and not _clipe_e_colosso(clipe):
@@ -926,10 +946,13 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	pernas_vivas.passo(0.0 if parado else dt, estado, Vector2(m.vx, m.vy) / PPM, _yaw)
 	_acender_brasa()
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
+	var vel_chao := Vector2(m.dvx, m.dvy) if m.dash > 0.0 else Vector2(m.vx, m.vy)
+	peso.passo(0.0 if parado else dt, estado, vel_chao / PPM, _yaw)
 	# 4) piscar, invisível, morte
 	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
 	if m.frz > 0.0:
@@ -1081,6 +1104,9 @@ func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
 	var alvo := atan2(cos(ang), sin(ang)) + deg_to_rad(float(cfg.get("giro_graus", 0.0)))
 	var dif := angle_difference(_yaw, alvo)
 	var giro := deg_to_rad(GIRO_GRAUS_S * (1.6 if golpe else 1.0)) * dt
+	if not em_combate and _combate_t <= 0.0:
+		# corpo pesado vira devagar só na corrida; ataque e mira continuam na velocidade de sempre
+		giro = deg_to_rad(float((cfg.get("locomocao", {}) as Dictionary).get("giro_graus_s", GIRO_GRAUS_S))) * dt
 	var passo := clampf(dif * minf(1.0, dt * 20.0), -giro, giro) if absf(dif) > 0.0 else 0.0
 	if absf(dif) < deg_to_rad(2.0):
 		passo = dif
