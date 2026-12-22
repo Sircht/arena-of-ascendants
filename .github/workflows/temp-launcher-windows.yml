@@ -1,0 +1,24 @@
+# Temporário: roda os testes do launcher num Windows de verdade. Não vai para a main.
+name: Temp launcher no Windows
+on:
+  push:
+    branches: [temp/launcher-no-windows]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: launcher
+      - shell: bash
+        run: |
+          curl -fsSL -o launcher/app/arte/fontes/Cinzel-Bold.ttf https://raw.githubusercontent.com/googlefonts/Cinzel/master/fonts/ttf/Cinzel-Bold.ttf
+          curl -sfL -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip
+          unzip -q g.zip -d g
+          G=$(ls g/*console.exe)
+          "$G" --headless --import --path launcher/app > /dev/null 2>&1 || true
+          "$G" --headless --path launcher/app -s res://testes/testar_launcher.gd 2>&1 | tee t.log
+          grep -q "LAUNCHER OK" t.log && ! grep -q "SCRIPT ERROR" t.log
