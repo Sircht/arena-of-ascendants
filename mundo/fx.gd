@@ -1,6 +1,7 @@
 extends RefCounted
 # Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
 
+const EFEITOS := preload("res://nucleo/efeitos_skill.gd")   # VFX + SFX em camadas (data/efeitos_skill/)
 const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
 
 var parts: Array = []
@@ -110,6 +111,56 @@ func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life:
 func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false, nome: String = "", vida: float = 0.0) -> void:
 	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande, nome, vida])
 	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande, "nome": nome, "vida": vida})
+
+
+# ---- Efeitos de skill em camadas (visual + som). Receita: data/efeitos_skill/<heroi>.json,
+# guia: docs/EFEITOS_SKILL.md. Os quatro vão para os convidados da rede como os outros efeitos.
+var skills := EFEITOS.new()
+
+
+# ex.: g.fx.skill("daiken/q1", m, {"impacto": 0.16, "raio_px": 88.0}). m pode ser null (evento solto com x/y)
+func skill(chave: String, m, o: Dictionary = {}) -> void:
+	_r("skill", [chave, m, o])
+	skills.disparar(chave, m, o)
+
+
+# camadas de "acerto" em cima de quem foi atingido
+func skill_acerto(chave: String, m, alvo, o: Dictionary = {}) -> void:
+	_r("skill_acerto", [chave, m, alvo, o])
+	skills.acertou(chave, m, alvo, o)
+
+
+# camadas "continuo": chamar todo passo com a intensidade de 0 a 1; parou de chamar, apaga
+var _nivel_rec := {}
+func skill_nivel(chave: String, m, valor: float, o: Dictionary = {}) -> void:
+	if rec != null and m != null:
+		# para a rede vai no máximo a cada 0,1 s (e na hora de apagar): o desenho suaviza o meio
+		var id := "%d|%s" % [m.get_instance_id(), chave]
+		if valor <= 0.0 or skills.relogio - float(_nivel_rec.get(id, -1.0)) >= 0.1:
+			_nivel_rec[id] = skills.relogio
+			_r("skill_nivel", [chave, m, valor, o])
+	skills.nivel(chave, m, valor, o)
+
+
+func skill_cancelar(m, chave: String = "") -> void:
+	_r("skill_cancelar", [m, chave])
+	skills.cancelar(m, chave)
+
+
+# área com "efx": a receita usa o mesmo instante, centro e raio da área que dá o dano
+func skill_da_area(a: Dictionary) -> void:
+	var o := opcoes_area(a)
+	o["impacto"] = float(a["delay"])
+	if float(a["dur"]) > 0.0:
+		o["saida"] = float(a["delay"]) + float(a["dur"])
+	skill(str(a["efx"]), a.get("o"), o)
+
+
+func opcoes_area(a: Dictionary) -> Dictionary:
+	var o := {"x": a["x"], "y": a["y"], "raio_px": a["r"], "variante": str(a.get("efx_variante", ""))}
+	if a["k"] == "f":
+		o["angulo"] = a["a"]
+	return o
 
 
 # Atlas animado do Codex (30 skills, 8x8 quadros, arte no plano do chao, mira +X).

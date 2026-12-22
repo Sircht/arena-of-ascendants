@@ -190,6 +190,7 @@ func _process(_dt: float) -> void:
 			return
 
 
+var registro = null   # ferramentas/prova_efeitos.gd: anota o que tocou de verdade, para montar o vídeo com áudio
 var rec = null   # partida em rede: o anfitrião grava os sons para mandar aos outros PCs
 
 func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
@@ -233,6 +234,8 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	p.volume_db = minf(vol + bias + float(VOL.get(kind, 0.0)) - 3.0 + MIX.ganho_categoria(p.bus) + MIX.ganho_som(kind), -1.0)
 	p.pitch_scale = pitch * randf_range(0.96, 1.04)
 	p.play()
+	if registro != null:
+		registro.append({"som": kind, "arquivo": st.resource_path if st != null else "", "db": p.volume_db, "tom": p.pitch_scale, "bus": str(p.bus), "stream": st})
 	if kind in ["ultcast", "golpe_final"]:
 		duck_until = now + int(MIX.num(["ducking", "segura_s"], 1.2) * 1000.0)   # música abaixa (main.gd aplica)
 

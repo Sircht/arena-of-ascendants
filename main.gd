@@ -4170,9 +4170,14 @@ func add_area(d: Dictionary) -> void:
 		"t": 0.0, "tk": 0.0, "done": false, "dead": false, "fx": "", "snd": "", "started": false, "pull": 0.0, "slow": 0.0, "end_dmg": 0.0, "end_stun": 0.0, "decal": "", "spin": 0.0}
 	a.merge(d, true)
 	a["hit"] = []
+	if a.has("efx") and not fx.EFEITOS.existe(str(a["efx"])):
+		push_warning("efx sem receita em data/efeitos_skill/: " + str(a["efx"]))
+		a.erase("efx")   # volta para o efeito genérico: a skill nunca fica muda
 	areas.append(a)
 	_marcar_impacto(a.get("o"), float(a["delay"]))
-	if a["delay"] >= 0.35 and not a.has("cb"):
+	if a.has("efx"):
+		fx.skill_da_area(a)   # visual e som em camadas: data/efeitos_skill/, guia docs/EFEITOS_SKILL.md
+	if a["delay"] >= 0.35 and not a.has("cb") and bool(fx.EFEITOS.receita(str(a.get("efx", ""))).get("aviso_padrao", true)):
 		sfx.play("riser", (-8.0 if a["o"] == P[0] else 0.0) + dist_db(a["x"], a["y"]))
 
 func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
@@ -4309,6 +4314,8 @@ func play_vfx(v: Dictionary, x: float, y: float, extra: Dictionary = {}) -> bool
 	return fx.anim(o["nm"], x, y + float(o.get("oy", 0.0)), float(o.get("w", 60.0)), o)
 
 func area_impact(a: Dictionary) -> void:
+	if a.has("efx"):
+		return   # a receita em camadas cuida de tudo: sem anel, faísca e som genéricos por cima
 	var near := near_player(a["o"]) or hyp(a["x"] - P[0].x, a["y"] - P[0].y) < 260.0
 	var col: Color = a["col"]
 	col.a = 1.0
@@ -4347,9 +4354,7 @@ func area_impact(a: Dictionary) -> void:
 	if a["snd"] != "":
 		sfx.play(a["snd"], dist_db(a["x"], a["y"]))
 
-func area_end(a: Dictionary) -> void:
-	if a["end_dmg"] <= 0.0:
-		return
+func _area_end_generico(a: Dictionary) -> void:
 	var col: Color = a["col"]
 	col.a = 1.0
 	fx.ring(a["x"], a["y"] + 8.0, a["r"] * 1.1, col, 0.5, 8.0)
@@ -4361,11 +4366,22 @@ func area_end(a: Dictionary) -> void:
 		fx.stop(0.1)
 		fx.screen(col, 0.35)
 	sfx.play("bhend", dist_db(a["x"], a["y"]))
+
+
+func area_end(a: Dictionary) -> void:
+	if a["end_dmg"] <= 0.0:
+		return
+	if not a.has("efx"):   # com receita em camadas, o fim é a fase "saida" dela
+		_area_end_generico(a)
 	for tg in enemies(a["o"]):
 		if in_shape(a, tg.x, tg.y, 10.0):
 			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+			if a.has("efx"):
+				fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 
 func area_ambient(a: Dictionary) -> void:
+	if a.has("efx"):
+		return
 	var col: Color = a["col"]
 	col.a = 1.0
 	if not a["started"]:
@@ -6326,6 +6342,8 @@ func card_tick(delta: float) -> void:
 
 func _depois_do_tick(delta: float) -> void:
 	if state in ["play", "over"]:
+		if net.is_client_match() or not (card_open or (pause_open and not net.playing())):
+			fx.skills.passo(self, DT)   # camadas de efeito e som das skills, no anfitrião e no convidado
 		proj_visual.atualizar(proj, delta, float(projeteis_cfg().get("visual", {}).get("dissipacao_s", 0.18)))
 	else:
 		proj_visual.limpar()
@@ -6728,6 +6746,8 @@ func step_areas() -> void:
 						# dano por tick (zonas de gelo também machucam se a skill tiver "dano")
 						if a["dmg"] > 0.0:
 							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true, "tipo_dano": a.get("tipo_dano", ""), "sem_escala": a.get("sem_escala", false)})
+							if a.has("efx"):
+								fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 			if a["t"] >= a["delay"] + a["dur"]:
 				a["dead"] = true
 				area_end(a)
@@ -6744,6 +6764,8 @@ func step_areas() -> void:
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y):
 						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+						if a.has("efx"):
+							fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 				for w in walls:
 					if in_shape(a, w["x"], w["y"], w["r"]):
 						w["hp"] = 0.0
