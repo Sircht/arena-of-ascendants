@@ -3,5 +3,7 @@
   "versao": "0.1.79-alpha",
   "build": "",
   "codinome": "Passos por superficie",
-  "destaques": "Passos sintetizados por superficie: jardim, gelo, deserto e lava, com pan e proximidade"
+  "destaques": [
+    "Passos sintetizados por superficie: jardim, gelo, deserto e lava, com pan e proximidade"
+  ]
 }
