@@ -1,3 +1,7 @@
+## Próxima versão: atualizações bem menores
+- O launcher agora baixa só o que mudou no jogo, em vez do jogo inteiro. Uma mudança de balanceamento cai de uns 356 MB para perto de 1 MB.
+- Vale para qualquer versão instalada, mesmo pulando várias. Se algo não conferir, o launcher baixa o jogo completo sozinho, como antes.
+
 ## Próxima versão: correio funcionando
 - O banco agora deixa cada jogador ler as próprias cartas e marcar como lidas, e nada além disso.
 - "Lembrar de mim" e "Entrar automaticamente" voltam para a conta online. Antes entravam só neste computador, e o correio aparecia indisponível.
