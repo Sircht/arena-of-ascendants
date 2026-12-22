@@ -144,7 +144,7 @@ add("ruina_baixa_4", -7, -18.5); add("rocha_g", -6.5, -28); add("moita_alta", -7
 # --- VILA DO NORTE (rua de fora do platô): duas casas e uma viela de 3,5 m que volta por trás
 add("casa_m", -44, -27, 90); add("casa_p", -43.5, -18.5)
 add("moita_alta", -38, -28); add("rocha_p", -38, -20.5)
-add("moita_alta", -34, -18.5); add("rocha_g", -37.5, -34.5); add("arvore_g", -44, -35); add("moita_alta", -37.5, -40)
+add("moita_alta", -34, -18.5); add("rocha_g", -38, -35); add("arvore_g", -44, -35); add("moita_alta", -37.5, -40)
 
 # --- PLATÔ NORTE e TERRAÇO (RESPIRO ao norte dele)
 add("arvore_g", -33.5, -25); add("ruina_baixa_4", -28.5, -25)      # em cima do platô
@@ -158,11 +158,11 @@ add("barris_b", -10, -45.5)
 add("cristal_g", 0, -48.5)      # encostado na borda: não sobra fresta apertada atrás
 
 # --- PLATÔ SUL e VILA DO SUL (rua de fora do platô)
-add("rocha_g", -29.5, 32.5); add("ruina_baixa_4", -26, 26)     # em cima do platô
+add("rocha_g", -29.5, 32.5); add("ruina_baixa_4", -28, 26.5)     # em cima do platô
 add("coluna", -36, 27)
 add("casa_p", -44, 18); add("muro_6", -37.5, 18.5, 90); add("moita_alta", -44, 22.5)
-add("rocha_g", -40, 36.5); add("moita_alta", -34, 37)
-add("arvore_g", -36, 41); add("casa_m", -28.5, 42.5); add("rocha_p", -45.5, 27)
+add("rocha_g", -39.5, 36.5); add("moita_alta", -34, 37)
+add("arvore_g", -36, 41); add("casa_p", -28, 42); add("rocha_p", -45.5, 27)
 add("moita_alta", -24, 38)
 
 # --- BAZAR (sul, entre o platô e o canal): rua de 4 m com a casa de um lado e o muro do outro

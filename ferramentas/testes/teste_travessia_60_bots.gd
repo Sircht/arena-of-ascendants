@@ -212,7 +212,9 @@ static func _luta(sim, m, problemas: Array) -> void:
 		problemas.append("Luta 60: %d vezes um bot vivo estava dentro de peça, água ou vazio" % fora)
 	if sim.round_end_t < 0.0:
 		problemas.append("Luta 60: o round não terminou em %.0f s" % t)
-	if quadrantes.size() < 9:
-		problemas.append("Luta 60: os bots só usaram %d das 9 regiões do mapa" % quadrantes.size())
+	# luta curta (menos de 60 s) pode acabar sem ninguém cruzar uma das faixas do meio, que têm só 12 m
+	var minimo := 9 if t >= 60.0 else 8
+	if quadrantes.size() < minimo:
+		problemas.append("Luta 60: os bots só usaram %d das 9 regiões do mapa (mínimo %d)" % [quadrantes.size(), minimo])
 	var vivos: int = sim.P.filter(func(o) -> bool: return o.hp > 0.0).size()
 	print("   luta 60 bots: round fechou em %.1f s com %d de pé, maior tempo sem sair de 1 m %.1f s, %d regiões usadas" % [sim.rodada_t, vivos, pior, quadrantes.size()])
