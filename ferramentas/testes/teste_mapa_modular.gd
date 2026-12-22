@@ -217,7 +217,7 @@ static func rodar(sim) -> Array:
 	# Nos dois flancos, testa a faixa central de travessia e as duas saídas.
 	for lado in [-1, 1]:
 		for x in range(25, 37):
-			if custo.call([lado * x, 8]) < 0.0:
+			if custo.call([lado * x, 6]) < 0.0:
 				falha.call("travessia de flanco bloqueada em x=%d" % (lado * x))
 		for x in [29, 31]:
 			for z in [10, 12]:
