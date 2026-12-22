@@ -37,7 +37,7 @@ const ACOES := [
 	["pocao", "Poção", ["k", KEY_1], ["b", JOY_BUTTON_X]],   # padrão tecla 1 desde 15/12/2026, era F
 	["forma", "Trocar de forma (Aion)", ["k", KEY_C], ["b", JOY_BUTTON_Y]],
 	["cancelar", "Cancelar mira", ["m", MOUSE_BUTTON_RIGHT], ["b", JOY_BUTTON_B]],
-	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_DPAD_UP]],
+	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_LEFT_STICK]],
 	["ping_perigo", "Ping: alerta (teclado) / perigo (controle)", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],
 	["ping_caminho", "Ping: a caminho", [], ["b", JOY_BUTTON_DPAD_RIGHT]],
 	["ping_sumiu", "Ping: inimigo sumiu", [], ["b", JOY_BUTTON_DPAD_DOWN]],
