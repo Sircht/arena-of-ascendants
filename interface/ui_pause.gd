@@ -12,13 +12,14 @@ const INK := Color(0.05, 0.06, 0.1, 0.96)
 const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
-const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
+const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "passos": ["Passos"],
+	"efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
 # abas das configurações: cada controle aparece uma vez só, na aba dele
-const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor", "dojo_velocidade"]
+const SLIDERS := ["volume", "musica", "efeitos", "narracao", "tremor", "dojo_velocidade", "passos"]
 const ABAS := [["controles", "Controles"], ["som", "Som"], ["video", "Vídeo"], ["jogo", "Jogo"], ["acessibilidade", "Acessibilidade"], ["conta", "Conta"]]
 const LINHAS := {
 	"controles": [["teclas", "Teclas e controle", "botao"]],
-	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
+	"som": [["volume", "Volume geral", "slider"], ["musica", "Música", "slider"], ["efeitos", "Efeitos", "slider"], ["passos", "Passos", "slider"], ["narracao", "Voz do Helmy", "slider"], ["som_hover", "Som ao passar o mouse", "liga"]],
 	"video": [["qualidade", "Qualidade", "botao"], ["tela_cheia", "Tela cheia", "liga"], ["zoom", "Zoom da câmera", "botao"], ["mostrar_fps", "Mostrar FPS", "liga"]],
 	"jogo": [["idioma", "Idioma", "idioma"], ["compartilhar", "Enviar dados anônimos", "liga"]],
 	"acessibilidade": [["tremor", "Tremida da tela", "slider"], ["numeros_dano", "Números de dano", "liga"]],
@@ -44,7 +45,7 @@ static func abas(g) -> Array:
 	return out
 
 # sliders padrão de volume/música/efeitos da mixagem: data/audio.json
-const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true, "dojo_velocidade": 0.5}
+const DEFAULTS := {"volume": 0.85, "musica": 0.7, "efeitos": 0.9, "passos": 0.8, "narracao": 0.9, "mouse_no_wasd": 0.0, "qualidade": "media", "tela_cheia": false, "numeros_dano": true, "tremor": 1.0, "mostrar_fps": false, "compartilhar": false, "som_hover": true, "dojo_velocidade": 0.5}
 
 
 # ---------------------------------------------------------------- configurações

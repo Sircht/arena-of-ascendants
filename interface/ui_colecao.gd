@@ -5,12 +5,15 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const COL := preload("res://nucleo/colecao.gd")
+const UIHE := preload("res://interface/ui_heroes.gd")
+const SPL := preload("res://interface/splash.gd")
+static var detalhe_idx := -1
 const GOLD := Color(0.94, 0.7, 0.29)
 const CREAM := Color(0.95, 0.9, 0.8)
 const DIM := Color(0.66, 0.68, 0.78)
 
 static var vista_loja := "rotacao"      # "rotacao" ou "mercado"
-static var categoria := "titulos"
+static var categoria := "skins"
 static var pagina := 0
 static var painel_ouro := false         # painel do fim de partida aberto no hub
 static var resgate_msg := ""            # retorno do último resgate (só nas Configurações)
@@ -286,6 +289,7 @@ static func draw_colecao(g, mp: Vector2) -> void:
 	_botao(g, pag_rect(-1), "<", mp, false, 14, pagina > 0)
 	_botao(g, pag_rect(1), ">", mp, false, 14, pagina < paginas - 1)
 	UI.text(g, "página %d de %d  ·  %d resultados" % [pagina + 1, paginas, filtrada.size()], Vector2(COLE.position.x + 260, COLE.end.y - 16), 11, DIM, HORIZONTAL_ALIGNMENT_CENTER, 560.0)
+	draw_detalhe(g, mp)
 
 
 static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
@@ -310,7 +314,42 @@ static func _celula(g, r: Rect2, it: Dictionary, mp: Vector2) -> void:
 	UI.text(g, str(it.get("como", "")), Vector2(r.position.x + 8, r.position.y + 68), 9, DIM, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 14)
 
 
+static func detalhe_lista(g) -> Array:
+	var q := str(campo_busca(g).text).strip_edges()
+	return COL.filtrar(COL.itens(g.prof, categoria, g.acc_name, _herois(g), g.acc_title), q, filtro, raridade_filtro, ordem)
+
+static func draw_detalhe(g, mp: Vector2) -> void:
+	if detalhe_idx < 0: return
+	var lista := detalhe_lista(g)
+	if lista.is_empty(): detalhe_idx = -1; return
+	detalhe_idx = clampi(detalhe_idx, 0, lista.size() - 1)
+	var it: Dictionary = lista[detalhe_idx]
+	var tela := Rect2(-90, -70, 1140, 680)
+	g.draw_rect(tela, Color(0.02, 0.02, 0.05, 0.97))
+	var cls := str(it.get("cls", it.get("heroi", "")))
+	if cls == "": cls = str(it.get("id", "")).split("_")[0]
+	var arte := str(it.get("arte", ""))
+	var tex: Texture2D = load(arte) if arte != "" and ResourceLoader.exists(arte) else (SPL.splash_rework(g, cls) if cls != "" else null)
+	if tex != null: g.draw_texture_rect(tex, tela, false)
+	else: UI.arte_item(g, str(it.get("id", "")), Rect2(280, 60, 400, 360))
+	g.draw_rect(Rect2(0, 420, 960, 120), Color(0, 0, 0, 0.72))
+	UI.text(g, str(it.get("nome", it.get("id", ""))), Vector2(480, 462), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+	UI.text(g, str(it.get("raridade", "")), Vector2(480, 486), 14, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+	var eq := Rect2(380, 496, 200, 36)
+	g.draw_rect(eq, Color(0.16, 0.35, 0.22) if eq.has_point(mp) else Color(0.10, 0.22, 0.15))
+	UI.text(g, "EQUIPAR", eq.get_center() + Vector2(0, 6), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+	UI.text(g, "<", Vector2(36, 286), 42, CREAM, HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+	UI.text(g, ">", Vector2(924, 286), 42, CREAM, HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+	UI.text(g, "X", Vector2(924, 42), 26, CREAM, HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+
 static func click_colecao(g, mp: Vector2) -> void:
+	if detalhe_idx >= 0:
+		var lista := detalhe_lista(g)
+		if Rect2(896, 14, 56, 56).has_point(mp): detalhe_idx = -1; return
+		if Rect2(8, 240, 56, 92).has_point(mp) and not lista.is_empty(): detalhe_idx = posmod(detalhe_idx - 1, lista.size()); return
+		if Rect2(896, 240, 56, 92).has_point(mp) and not lista.is_empty(): detalhe_idx = posmod(detalhe_idx + 1, lista.size()); return
+		if Rect2(380, 496, 200, 36).has_point(mp) and detalhe_idx < lista.size(): equipar(g, categoria, lista[detalhe_idx]); return
+		return
 	for i in range(FILTROS.size()):
 		if filtro_rect(i).has_point(mp):
 			filtro = FILTROS[i]
@@ -361,7 +400,7 @@ static func click_colecao(g, mp: Vector2) -> void:
 	for k in range(POR_PAGINA):
 		var i := pagina * POR_PAGINA + k
 		if i < filtrada.size() and cel_rect(k).has_point(mp):
-			equipar(g, categoria, filtrada[i])
+			detalhe_idx = i
 			return
 
 
@@ -427,7 +466,7 @@ static func campo_busca(g) -> LineEdit:
 ## Chamado a cada quadro pelo main: pesquisa aparece na Coleção, resgate nas Configurações.
 static func sync_resgate(g) -> void:
 	var no_hub: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not painel_ouro
-	if no_hub and g.hub_tab == "colecao":
+	if no_hub and g.hub_tab == "colecao" and detalhe_idx < 0:
 		var busca_le := campo_busca(g)
 		busca_le.visible = true
 		var br := busca_campo()
@@ -437,6 +476,15 @@ static func sync_resgate(g) -> void:
 	elif g.city.has("busca_colecao_le") and is_instance_valid(g.city["busca_colecao_le"]):
 		g.city["busca_colecao_le"].visible = false
 		g.city["busca_colecao_le"].release_focus()
+	if no_hub and g.hub_tab == "herois":
+		var busca_h = UIHE.campo_busca(g)
+		busca_h.visible = true
+		var bh := UIHE.busca_campo()
+		busca_h.position = bh.position
+		busca_h.size = bh.size
+	elif g.city.has("busca_herois_le") and is_instance_valid(g.city["busca_herois_le"]):
+		g.city["busca_herois_le"].visible = false
+		g.city["busca_herois_le"].release_focus()
 	var onde := "config" if no_hub and g.hub_tab == "config" else ""
 	if onde == "" and not g.city.has("resgate_le"):
 		return

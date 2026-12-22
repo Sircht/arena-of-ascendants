@@ -190,62 +190,71 @@
     "tecido_amplitude": 0.85
   },
   "dk": {
-    "vel_ref": 57,
-    "modelo": "res://assets/dk/3d/nyxar.glb",
+    "vel_ref": 86,
+    "modelo": "res://assets/dk/3d/nocthar.glb",
     "altura_m": 2.055,
-    "altura_corpo_geo_m": 2.051,
+    "altura_corpo_geo_m": 2.055,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
       "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt"
     },
     "golpes": {
       "atk": {
         "clipe": "attack",
-        "velocidade": 1.15,
-        "impacto": 0.767,
+        "velocidade": 1.0,
+        "impacto": 0.2,
         "loop": false
       },
       "q": {
         "clipe": "q_corrente",
         "velocidade": 1.0,
-        "impacto": 0.42,
+        "impacto": 0.26,
         "loop": false
       },
-      "step": {
-        "clipe": "e_passo",
+      "step1": {
+        "clipe": "e_chegada",
         "velocidade": 1.0,
-        "impacto": 0.28,
+        "impacto": 0.16,
+        "loop": false
+      },
+      "step4": {
+        "clipe": "e_marca",
+        "velocidade": 1.0,
+        "impacto": 0.13,
         "loop": false
       },
       "ult": {
         "clipe": "ult_eclipse",
         "velocidade": 1.0,
-        "impacto": 0.7,
+        "impacto": 0.78,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.767,
-      "q_corrente": 0.42,
-      "e_passo": 0.28,
-      "ult_eclipse": 0.7
+      "attack": 0.2,
+      "q_corrente": 0.26,
+      "q_puxao": 0.1,
+      "e_marca": 0.13,
+      "e_chegada": 0.16,
+      "ult_eclipse": 0.78
     },
     "loop": [
       "idle",
       "run",
-      "walk"
+      "stun"
     ],
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.25
+    "tecido_amplitude": 0.8
   },
   "ves": {
     "vel_ref": 102,
@@ -392,62 +401,68 @@
     "tecido_amplitude": 1.15
   },
   "mag": {
-    "vel_ref": 113,
-    "modelo": "res://assets/mag/3d/thalion.glb",
+    "_nota": "Boreas novo 21/12/2026, gerado por ferramentas/blender/boreas/gerar.py. Todos correm, nao ha clipe de caminhada: walk aponta para run. terminar_golpe deixa a recuperacao do golpe terminar quando ele esta parado (so desenho). Cajado preso no osso staff, filho de hand.R. Modelo antigo continua em assets/mag/3d/thalion.glb.",
+    "vel_ref": 118,
+    "modelo": "res://assets/mag/3d/boreas.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 1.801,
+    "altura_corpo_geo_m": 1.9,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
+      "walk": "run",
       "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "die": "die",
+      "hurt": "hurt",
+      "stun": "stun"
     },
     "golpes": {
       "atk": {
         "clipe": "attack",
         "velocidade": 1.0,
-        "impacto": 0.208,
+        "impacto": 0.12,
         "loop": false
       },
       "q": {
         "clipe": "q",
         "velocidade": 1.0,
-        "impacto": 0.417,
+        "impacto": 0.2,
         "loop": false
       },
       "wall": {
         "clipe": "wall",
         "velocidade": 1.0,
-        "impacto": 0.292,
+        "impacto": 0.1,
         "loop": false
       },
       "ult": {
         "clipe": "ult",
         "velocidade": 1.0,
-        "impacto": 0.5,
+        "impacto": 0.7,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.208,
-      "q": 0.417,
-      "wall": 0.292,
-      "ult": 0.5
+      "attack": 0.12,
+      "q": 0.2,
+      "wall": 0.1,
+      "ult": 0.7
     },
     "loop": [
       "idle",
       "run",
-      "walk"
+      "stun"
     ],
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.0
+    "tecido_amplitude": 0.8,
+    "luz": {
+      "exposicao": 0.72
+    }
   },
   "aion": {
     "_nota": "GLB novo 21/12/2026, modelo e rig do Codex conferidos pelo Muse, 44 clipes sem oito direcoes e sem walk, um clipe de locomocao por forma no pacing unico. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao. Malhas Aion_Circulo.L, Aion_Circulo.R, Aion_Aura e Aion_Lancas ficam escondidas no jogo, circulos aura e lancas gerados por codigo sao a fonte unica.",

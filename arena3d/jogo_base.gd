@@ -1,4 +1,5 @@
 extends Node3D
+const Passos = preload("res://mundo/passos.gd")
 # JOGO NO MAPA BASE 3D — a simulação de combate de main.gd roda por baixo (menu,
 # HUD, cartas, rede iguais) e esta cena desenha a cidade-templo de Pedraluz em 3D:
 # prédios com telhado, lutadores em sprite billboard, fog de linha de visão
@@ -27,6 +28,7 @@ const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
 const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
+const NoctharVisual := preload("res://arena3d/nocthar_visual.gd")   # corrente do Q e eclipse do R
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
 const FOV_GRAUS := 44.0   # perspectiva: abertura horizontal (data/camera.json fov_graus)
 const ESCALA_HEROI := 1.0            # escala visual do herói (14/12: 1,0, coerente com portas e casas)
@@ -123,6 +125,7 @@ var _cfg_partida := {}
 var _loading_inicio := 0
 var synty   # arena3d/synty_fx.gd
 var juice   # arena3d/efeitos_juice.gd
+var nocthar_visual
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
@@ -235,6 +238,8 @@ func _carregar_ascensao() -> void:
 	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
 	juice = JUICE.new()
 	add_child(juice)
+	nocthar_visual = NoctharVisual.new()
+	add_child(nocthar_visual)
 	juice.acender_lava(mapa)
 	# packs Synty comprados (só na build completa; ver arena3d/synty_fx.gd)
 	synty = SYNTY.new()
@@ -1005,7 +1010,7 @@ func _atualizar_camera(dt: float) -> void:
 	var largura := largura_vista() / (zoom * zoom_vista)
 	cam.size = largura
 	var pr := deg_to_rad(inclinacao_atual())
-	var dist := 46.0
+	var dist: float = 46.0
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
 		dist = distancia_perspectiva(largura, cam.fov)
@@ -1227,39 +1232,49 @@ func ligar_debug_alinhamento(ligar: bool) -> void:
 
 
 var _passo_pos: Dictionary = {}
-var _passo_acc: Dictionary = {}
+var _passo_acc: Dictionary = {}; var _passo_var: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty() or not (sim.P[0] is Dictionary):
+	# Passos sintetizados por superficie (mundo/passos.gd): cadencia ~0,5 s,
+	# proprio centralizado e discreto; dos outros, o timbre cai antes do
+	# volume e o pan segue a direcao. Superficie pelo quadrante do chao.
+	if sim == null or sim.P.is_empty() or not _lutando():
 		return
-	var eu: Dictionary = sim.P[0]
-	var superficie := "passo_pedra"
-	if str(sim.get("mode")) == "dojo":
-		superficie = "passo_madeira"
-	elif str(sim.get("map_name")).contains("deserto"):
-		superficie = "passo_areia"
+	var eu: int = sim.visao_quem()
+	if eu < 0 or eu >= sim.P.size():
+		return
+	var mapa_id := "dojo" if String(sim.mode) == "treino" else ""
+	var ouvinte := Vector2(sim.P[eu].x, sim.P[eu].y)
 	for i in sim.P.size():
-		if not (sim.P[i] is Dictionary): continue
-		var m: Dictionary = sim.P[i]
-		if float(m.get("hp", 1.0)) <= 0.0:
-			continue
-		var pos := Vector2(float(m.get("x", 0.0)), float(m.get("y", 0.0)))
-		if not _passo_pos.has(i):
+		var f = sim.P[i]
+		var pos := Vector2(f.x, f.y)
+		if f.hp <= 0.0:
+			_passo_acc[i] = 0.0
 			_passo_pos[i] = pos
-			_passo_acc[i] = 0.0
 			continue
-		var dist := pos.distance_to(_passo_pos[i])
+		var ant: Vector2 = _passo_pos.get(i, pos)
 		_passo_pos[i] = pos
-		if dist > 3.0:
+		if dt <= 0.0:
 			continue
-		_passo_acc[i] = float(_passo_acc[i]) + dist
-		var passo_m := 1.7
-		if float(_passo_acc[i]) >= passo_m:
+		var vel := ant.distance_to(pos) / dt / PPM
+		if vel < 0.8:
 			_passo_acc[i] = 0.0
-			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
-			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
-			if i == 0 or d_eu < 18.0:
-				sim.sfx.play(superficie, vol, randf_range(0.92, 1.08))
+			continue
+		_passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
+		if float(_passo_acc[i]) < Passos.intervalo_s(vel):
+			continue
+		_passo_acc[i] = 0.0
+		var proprio: bool = i == eu
+		var delta_m: Vector2 = (pos - ouvinte) / PPM
+		var dist: float = 0.0 if proprio else delta_m.length()
+		var aud: Dictionary = Passos.audibilidade(dist, proprio)
+		if aud.is_empty():
+			continue
+		var sup: String = Passos.superficie_em(mapa_id, pos, CENTRO, PPM)
+		var pan: float = 0.0 if proprio else Passos.pan_de(delta_m)
+		var varr := int(_passo_var.get(i, 0))
+		_passo_var[i] = (varr + 1) % 4
+		sim.sfx.passo(sup, float(aud["vol_db"]), pan, float(aud["corte_hz"]), varr)
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
@@ -1282,7 +1297,7 @@ func _process(dt: float) -> void:
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
-	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
 	_atualizar_camera(dt)
@@ -1330,6 +1345,8 @@ func _process(dt: float) -> void:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
+	if nocthar_visual != null:
+		nocthar_visual.atualizar(sim, corpos, Callable(self, "_mundo"), dt)
 	if juice != null:
 		var pes: Array = []
 		for i in range(sim.P.size()):
