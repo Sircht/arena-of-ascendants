@@ -1,0 +1,264 @@
+{
+  "_leia": "Efeitos do Atlas (visual + som). Guia: docs/EFEITOS_SKILL.md. Quem chama: herois/skills_atlas.gd; passo pesado: arena3d/jogo_base.gd. Desenhos 2D: ferramentas/atlas/pecas2d.py. Sons: ferramentas/atlas/sons.py. Ideia: pedra e poeira dão o peso, ciano e estrelas só marcam a magia do céu.",
+  "paleta": {"principal": "38d4f5", "nucleo": "f4fdff", "ceu": "2b74ff", "ouro": "ffc24a", "pedra": "9698a6", "poeira": "b7a996"},
+  "variantes": {
+    "alpha": {"paleta": {"principal": "6fb6ff", "nucleo": "ffffff", "ceu": "2f7dff", "ouro": "ffd277", "pedra": "dfe3ec", "poeira": "c4bdb4"}},
+    "beta": {"paleta": {"principal": "ff5a2e", "nucleo": "ffe9cf", "ceu": "e02a24", "ouro": "e6e6ee", "pedra": "57525e", "poeira": "8d7f7a"}}
+  },
+  "modelos": {
+    "arco_soco": {"tipo": "sprite", "textura": "proprios/atlas_arco", "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "altura_m": 0.9, "vida": 0.2, "escala": [0.72, 1.02], "entra": 0.0, "sai": 0.45, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "rachadura": {"tipo": "sprite", "textura": "proprios/atlas_rachadura", "colorido": true, "mistura": "normal", "plano": "chao", "tamanho_raios": 0.8, "giro_sorteado": true, "vida": 1.3, "escala": [0.45, 1.0], "entra": 0.02, "sai": 0.55, "ordem": -2, "cor": "ffffff"},
+    "brilho_rachadura": {"tipo": "sprite", "forma": "disco", "plano": "chao", "tamanho_raios": 0.6, "vida": 0.45, "escala": [0.6, 1.0], "entra": 0.02, "sai": 0.2, "ordem": -1, "cor": "@principal:0.7", "nucleo": "@nucleo"},
+    "rolo_poeira": {"tipo": "sprite", "textura": "proprios/atlas_poeira", "grade": [4, 1], "colorido": true, "mistura": "normal", "vida": 0.42, "tamanho_m": 1.5, "escala": [0.7, 1.15], "entra": 0.0, "sai": 0.6, "altura_m": 0.35, "perto_m": 0.2, "cor": "ffffff:0.9"},
+    "constelacao": {"tipo": "sprite", "textura": "proprios/atlas_constelacao", "desenho": true, "plano": "chao", "ancora": "ponto", "tamanho_raios": 1.0, "gira_graus_s": 14, "ordem": -1, "cor": "@ceu:0.9", "nucleo": "@nucleo", "importancia": "essencial"},
+    "estrelas_sobem": {"tipo": "particulas", "forma": "textura", "textura": "proprios/atlas_estrela", "quantidade": 8, "vida": 0.7, "velocidade": [1.2, 3.0], "direcao": [0, 1, 0], "abertura_graus": 50, "gravidade": 0, "freio": 2.0, "tamanhos_m": [0.18, 0.4], "espalha_m": 0.8, "altura_m": 0.3, "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+  },
+  "skills": {
+    "basico1": {
+      "nome": "Soco de pedra, primeiro braço",
+      "preparo": [
+        {"usa": "rastro_arma", "osso": "punho_esq", "vida": 0.3, "cauda_s": 0.1, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0], "cor": "@principal:0.6"},
+        {"tipo": "som", "som": "atlas_soco_prep", "vol_db": -4}
+      ],
+      "impacto": [
+        {"usa": "arco_soco", "atraso": -0.03},
+        {"usa": "rolo_poeira", "frente_raios": 0.72, "tamanho_m": 1.3},
+        {"tipo": "som", "som": "atlas_soco", "atraso": -0.02, "vol_db": -3}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.9},
+        {"usa": "lascas_pedra", "quantidade": 6, "altura_m": 1.0, "velocidade": [2.5, 5], "abertura_graus": 60},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -3},
+        {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+      ]
+    },
+    "basico2": {
+      "nome": "Soco de pedra, segundo braço (gancho mais baixo, vem do outro lado)",
+      "preparo": [
+        {"usa": "rastro_arma", "osso": "punho_dir", "vida": 0.3, "cauda_s": 0.1, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0], "cor": "@principal:0.6"},
+        {"tipo": "som", "som": "atlas_soco_prep", "vol_db": -4, "tom": 0.9}
+      ],
+      "impacto": [
+        {"usa": "arco_soco", "atraso": -0.03, "inverte": true, "altura_m": 0.6, "giro": 14},
+        {"usa": "rolo_poeira", "frente_raios": 0.72, "tamanho_m": 1.3},
+        {"tipo": "som", "som": "atlas_soco", "atraso": -0.02, "vol_db": -3, "tom": 0.9}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.9},
+        {"usa": "lascas_pedra", "quantidade": 6, "altura_m": 1.0, "velocidade": [2.5, 5], "abertura_graus": 60},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -3, "tom": 0.93},
+        {"tipo": "tremor", "forca": 2.5, "pausa_s": 0.03}
+      ]
+    },
+    "basico3": {
+      "nome": "Marretada dos dois punhos no chão",
+      "saida_apos": 0.16,
+      "preparo": [
+        {"usa": "rastro_arma", "osso": "punho_esq", "vida": 0.4, "cauda_s": 0.12, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0]},
+        {"usa": "rastro_arma", "osso": "punho_dir", "vida": 0.4, "cauda_s": 0.12, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0]},
+        {"tipo": "som", "som": "atlas_soco_prep", "vol_db": -1, "tom": 0.75}
+      ],
+      "impacto": [
+        {"usa": "rachadura", "tamanho_raios": 0.72},
+        {"usa": "brilho_rachadura"},
+        {"usa": "onda_chao", "cor": "@principal:0.85"},
+        {"usa": "lascas_pedra", "quantidade": 14, "espalha_m": 1.6, "velocidade": [3.5, 7]},
+        {"usa": "rolo_poeira", "frente_m": 1.5, "tamanho_m": 2.0},
+        {"usa": "rolo_poeira", "frente_m": 0.6, "lado_m": 1.9, "tamanho_m": 1.6, "atraso": 0.03},
+        {"usa": "rolo_poeira", "frente_m": 0.6, "lado_m": -1.9, "tamanho_m": 1.6, "atraso": 0.03},
+        {"tipo": "som", "som": "atlas_marreta", "vol_db": -2},
+        {"tipo": "tremor", "forca": 6, "pausa_s": 0.05}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.4},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -5, "tom": 0.8}
+      ],
+      "saida": [
+        {"usa": "estrelas_sobem", "quantidade": 6, "espalha_m": 1.6}
+      ]
+    },
+    "q": {
+      "nome": "Órbita Celeste: mapa do céu no chão puxando para o centro",
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "constelacao", "ate_impacto": true, "escala": [0.25, 1.0], "entra": 0.3, "sai": 1.0},
+        {"usa": "carga_no_osso", "osso": "aneis", "tamanho_m": 2.4, "cor": "@ceu"},
+        {"tipo": "som", "som": "atlas_q_prep", "vol_db": -3}
+      ],
+      "impacto": [
+        {"usa": "constelacao", "ate_saida": true, "entra": 0.0, "sai": 0.92},
+        {"tipo": "sprite", "textura": "proprios/atlas_orbita", "desenho": true, "plano": "chao", "ancora": "ponto", "ate_saida": true, "tamanho_raios": 0.95, "escala": [1.05, 0.85], "escala_linear": true, "gira_graus_s": 230, "altura_m": 0.25, "entra": 0.08, "sai": 0.9, "cor": "@principal:0.8", "nucleo": "@nucleo"},
+        {"tipo": "particulas", "forma": "textura", "textura": "proprios/atlas_estrela", "ancora": "ponto", "ate_saida": true, "por_segundo": 22, "vida": 0.7, "espalha_m": 4.6, "nasce_no_anel": true, "puxa": -6.0, "velocidade": [0, 0], "gravidade": 0, "freio": 0, "tamanhos_m": [0.18, 0.36], "altura_m": 0.5, "cor": "@principal", "nucleo": "@nucleo"},
+        {"tipo": "particulas", "forma": "pedra", "ancora": "ponto", "ate_saida": true, "por_segundo": 10, "vida": 0.75, "espalha_m": 4.0, "nasce_no_anel": true, "puxa": -4.6, "velocidade": [0.3, 1.0], "gravidade": 0, "freio": 0, "tamanhos_m": [0.12, 0.28], "altura_m": 0.4, "cor": "@pedra", "importancia": "enfeite"},
+        {"tipo": "som", "som": "atlas_q_orbita", "vol_db": -4}
+      ],
+      "acerto": [
+        {"usa": "riscos_2d", "tamanho_m": 1.3, "vida": 0.2, "importancia": "enfeite"}
+      ],
+      "saida": [
+        {"tipo": "sprite", "textura": "proprios/atlas_orbita", "desenho": true, "plano": "chao", "ancora": "ponto", "tamanho_raios": 0.8, "escala": [1.0, 0.08], "vida": 0.2, "gira_graus_s": 500, "altura_m": 0.25, "entra": 0.0, "sai": 0.8, "cor": "@principal", "nucleo": "@nucleo"},
+        {"usa": "estouro_2d", "ancora": "ponto", "atraso": 0.12, "tamanho_m": 2.0, "altura_m": 0.6},
+        {"usa": "estrelas_sobem", "ancora": "ponto", "atraso": 0.12},
+        {"tipo": "som", "som": "atlas_q_fim", "vol_db": -4}
+      ]
+    },
+    "e": {
+      "nome": "Palmada: o choque sai das mãos e corre rachando até a parede (raio_px = distância até os pilares)",
+      "preparo": [
+        {"usa": "rastro_arma", "osso": "punho_esq", "vida": 0.34, "cauda_s": 0.12, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0], "cor": "@ouro:0.7"},
+        {"usa": "rastro_arma", "osso": "punho_dir", "vida": 0.34, "cauda_s": 0.12, "base": [0, -0.3, 0], "ponta": [0, 0.3, 0], "cor": "@ouro:0.7"},
+        {"tipo": "som", "som": "atlas_e_abre", "vol_db": -2}
+      ],
+      "impacto": [
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.3, "altura_m": 1.5, "cor": "@ouro"},
+        {"usa": "riscos_2d", "ancora": "ponto", "tamanho_m": 3.2, "altura_m": 1.5, "cor": "@ouro"},
+        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.22, "frente_raios": 0.35, "atraso": 0.01, "vida": 0.8},
+        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.26, "frente_raios": 0.7, "atraso": 0.03, "vida": 0.8},
+        {"usa": "lascas_pedra", "ancora": "ponto", "frente_raios": 0.5, "quantidade": 7, "atraso": 0.02, "tamanhos_m": [0.1, 0.22]},
+        {"tipo": "som", "som": "atlas_e_palma", "vol_db": -2},
+        {"tipo": "tremor", "forca": 3.5}
+      ]
+    },
+    "e_pilar": {
+      "nome": "Um pilar rompendo o chão",
+      "impacto": [
+        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 1.5, "vida": 1.6},
+        {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 8, "velocidade": [3.5, 6.5], "espalha_m": 0.7},
+        {"usa": "rolo_poeira", "ancora": "ponto", "tamanho_m": 2.0, "vida": 0.5},
+        {"tipo": "som", "som": "atlas_e_pilar", "vol_db": -5, "tom_varia": 0.07},
+        {"tipo": "tremor", "forca": 3.0}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.2, "cor": "@ouro"},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -3, "tom": 0.85}
+      ]
+    },
+    "r": {
+      "nome": "Queda do Firmamento: o céu se abre no chão, a pedra cai no fim da área",
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "aviso_chao", "ate_impacto": false, "ate_saida": true, "cor": "@ouro:0.8", "espessura": 0.045},
+        {"usa": "constelacao", "ate_saida": true, "escala": [0.15, 0.94], "escala_linear": true, "gira_graus_s": 40, "entra": 0.2, "sai": 0.96},
+        {"usa": "carga_no_osso", "osso": "aneis", "tamanho_m": 3.0, "cor": "@ceu"},
+        {"tipo": "som", "som": "atlas_r_canal", "vol_db": -3}
+      ],
+      "impacto": [
+        {"usa": "riscos_2d", "tamanho_m": 3.0, "altura_m": 2.2, "cor": "@principal"}
+      ],
+      "saida": [
+        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.95, "vida": 2.0},
+        {"usa": "brilho_rachadura", "ancora": "ponto", "tamanho_raios": 0.9, "vida": 0.55},
+        {"usa": "onda_chao", "ancora": "ponto", "tamanho_raios": 1.05, "vida": 0.45, "cor": "@ouro:0.9"},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 5.0, "vida": 0.3},
+        {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 22, "espalha_m": 2.2, "velocidade": [5, 10], "tamanhos_m": [0.18, 0.48], "vida": 0.85},
+        {"usa": "rolo_poeira", "ancora": "ponto", "frente_raios": 0.55, "tamanho_m": 3.0, "vida": 0.6},
+        {"usa": "rolo_poeira", "ancora": "ponto", "frente_raios": -0.35, "lado_m": 2.8, "tamanho_m": 2.6, "vida": 0.6, "atraso": 0.03},
+        {"usa": "rolo_poeira", "ancora": "ponto", "frente_raios": -0.35, "lado_m": -2.8, "tamanho_m": 2.6, "vida": 0.6, "atraso": 0.03},
+        {"usa": "estrelas_sobem", "ancora": "ponto", "quantidade": 16, "espalha_m": 3.0, "vida": 1.1, "atraso": 0.1},
+        {"usa": "luz_golpe", "ancora": "ponto", "energia": 3.0, "alcance_m": 7, "vida": 0.3},
+        {"tipo": "som", "som": "atlas_r_queda", "vol_db": -1},
+        {"tipo": "tremor", "forca": 9, "alcance_m": 14, "pausa_s": 0.06}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.4, "cor": "@ouro"},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -5, "tom": 0.75}
+      ]
+    },
+    "shift": {
+      "nome": "Marcha do Colosso: arranque e embalo crescendo até o choque",
+      "impacto": [
+        {"usa": "rachadura", "tamanho_raios": 0.5, "vida": 0.8},
+        {"usa": "rolo_poeira", "frente_m": -1.1, "tamanho_m": 2.0},
+        {"usa": "lascas_pedra", "quantidade": 7, "direcao": [-1, 0.7, 0], "abertura_graus": 30},
+        {"tipo": "som", "som": "atlas_s_arranca", "vol_db": -4},
+        {"tipo": "tremor", "forca": 3}
+      ],
+      "continuo": [
+        {"tipo": "sprite", "textura": "proprios/atlas_arco", "desenho": true, "plano": "chao", "vida": 0.3, "tamanho_m": 4.2, "escala": [0.86, 1.04], "tamanho_nivel": [0.75, 1.15], "opacidade_nivel": [-0.35, 0.95], "altura_m": 0.7, "entra": 0.2, "sai": 0.5, "cor": "@principal", "nucleo": "@nucleo"},
+        {"tipo": "particulas", "forma": "fumaca", "por_segundo": 24, "vida": 0.6, "direcao": [-1, 0.35, 0], "abertura_graus": 26, "velocidade": [2, 4.5], "gravidade": -0.3, "tamanhos_m": [0.5, 1.0], "cresce": 1.6, "altura_m": 0.2, "frente_m": -0.7, "espalha_m": 0.6, "cor": "@poeira:0.75"},
+        {"tipo": "particulas", "forma": "pedra", "por_segundo": 16, "vida": 0.5, "direcao": [-1, 0.9, 0], "abertura_graus": 32, "velocidade": [2, 5], "gravidade": 14, "tamanhos_m": [0.1, 0.24], "altura_m": 0.15, "espalha_m": 0.7, "cor": "@pedra"},
+        {"tipo": "som", "som": "atlas_s_marcha", "intervalo_s": 0.38, "vol_db": -4, "cansa": false}
+      ]
+    },
+    "shift_pega": {
+      "nome": "Encostou: leva o inimigo na frente",
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.2},
+        {"usa": "lascas_pedra", "quantidade": 6, "altura_m": 1.0},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -2, "tom": 0.85},
+        {"tipo": "tremor", "forca": 3.5, "pausa_s": 0.04}
+      ]
+    },
+    "shift_bate": {
+      "nome": "Choque com pouco embalo",
+      "impacto": [
+        {"usa": "rachadura", "tamanho_raios": 0.55},
+        {"usa": "onda_chao", "cor": "@pedra:0.9"},
+        {"usa": "lascas_pedra", "quantidade": 9},
+        {"usa": "rolo_poeira", "frente_m": 1.2, "tamanho_m": 2.0},
+        {"tipo": "som", "som": "atlas_s_impacto", "vol_db": -6, "tom": 1.12},
+        {"tipo": "tremor", "forca": 4}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.0},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -4}
+      ]
+    },
+    "shift_bate_forte": {
+      "nome": "Choque com embalo cheio",
+      "saida_apos": 0.18,
+      "impacto": [
+        {"usa": "rachadura", "tamanho_raios": 0.95, "vida": 1.8},
+        {"usa": "brilho_rachadura", "tamanho_raios": 0.75},
+        {"usa": "onda_chao", "cor": "@principal:0.9"},
+        {"usa": "lascas_pedra", "quantidade": 20, "espalha_m": 1.4, "velocidade": [4.5, 9], "tamanhos_m": [0.16, 0.42]},
+        {"usa": "rolo_poeira", "frente_m": 1.9, "tamanho_m": 2.8, "vida": 0.55},
+        {"usa": "rolo_poeira", "frente_m": 0.7, "lado_m": 2.3, "tamanho_m": 2.2, "atraso": 0.03},
+        {"usa": "rolo_poeira", "frente_m": 0.7, "lado_m": -2.3, "tamanho_m": 2.2, "atraso": 0.03},
+        {"tipo": "som", "som": "atlas_s_impacto", "vol_db": -1},
+        {"tipo": "tremor", "forca": 8.5, "pausa_s": 0.06}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.6},
+        {"tipo": "som", "som": "atlas_acerto", "vol_db": -3, "tom": 0.8}
+      ],
+      "saida": [
+        {"usa": "estrelas_sobem", "quantidade": 8, "espalha_m": 1.8}
+      ]
+    },
+    "shift_parede": {
+      "nome": "Esmagou o inimigo na parede",
+      "acerto": [
+        {"usa": "riscos_2d", "tamanho_m": 4.0, "cor": "@ouro"},
+        {"usa": "lascas_pedra", "quantidade": 12, "altura_m": 1.0, "velocidade": [4, 8]},
+        {"tipo": "som", "som": "atlas_marreta", "vol_db": -4, "tom": 1.15},
+        {"tipo": "tremor", "forca": 9, "pausa_s": 0.07}
+      ]
+    },
+    "placa": {
+      "nome": "Passiva: ganhou uma placa parado",
+      "impacto": [
+        {"usa": "estrelas_sobem", "quantidade": 4, "espalha_m": 0.9},
+        {"tipo": "som", "som": "atlas_placa", "vol_db": -4, "so_dono": true}
+      ]
+    },
+    "passo": {
+      "nome": "Passo pesado, no quadro em que o pé toca o chão",
+      "impacto": [
+        {"usa": "rolo_poeira", "ancora": "ponto", "tamanho_m": 0.85, "vida": 0.32, "altura_m": 0.15, "cor": "ffffff:0.7", "importancia": "enfeite"},
+        {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 3, "tamanhos_m": [0.06, 0.13], "velocidade": [1.2, 2.6], "importancia": "enfeite"},
+        {"tipo": "som", "som": "atlas_passo", "vol_db": -4, "tom_varia": 0.05, "cansa": false},
+        {"tipo": "tremor", "forca": 0.7, "alcance_m": 5}
+      ]
+    },
+    "passo_marcha": {
+      "nome": "Passo da corrida do Shift: afunda e racha",
+      "impacto": [
+        {"usa": "rachadura", "ancora": "ponto", "tamanho_raios": 0.42, "vida": 0.7},
+        {"usa": "rolo_poeira", "ancora": "ponto", "tamanho_m": 1.3, "vida": 0.36, "altura_m": 0.2},
+        {"tipo": "som", "som": "atlas_passo", "vol_db": 0, "tom": 0.85, "cansa": false},
+        {"tipo": "tremor", "forca": 1.8, "alcance_m": 7}
+      ]
+    }
+  }
+}

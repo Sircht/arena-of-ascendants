@@ -98,7 +98,10 @@
   "raio_m": 1.15,
   "altura_queda_m": 8.5,
   "poeira_quantidade": 110,
-  "anel_raio_m": 1.55
+  "anel_raio_m": 1.55,
+  "variantes": {
+   "beta": {"ceu_fundo": "3A0508", "ceu_claro": "E0301F", "ciano": "FF8A3C", "dourado": "B9BAC6", "dourado_claro": "F0F0F6"}
+  }
  },
  "morte": {
   "_LEIA": "Morte do Atlas: as pedras do corpo se soltam e caem em blocos com peso, esfera azul cai atras e apaga no fade de morte, toga cai junto. Numeros aqui, rodar ferramentas/gerar_atlas_3d.py remonta o clipe die. Respawn remonta limpo porque o clipe die nao e loop e o idle volta a pose inteira.",

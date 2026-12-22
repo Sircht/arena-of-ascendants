@@ -84,15 +84,6 @@ sino_env = lambda u: np.sin(np.pi * u) ** 1.3
 cai_ = lambda k: lambda u: np.exp(-u * k)
 
 
-def ciclo(x, fade=.12):
-    """emenda o fim no começo para repetir sem estalo"""
-    m = int(fade * SR)
-    r = np.linspace(0, 1, m)
-    y = x[:-m].copy()
-    y[:m] = x[:m] * np.sqrt(r) + x[-m:] * np.sqrt(1 - r)
-    return y
-
-
 def sons():
     S = {}
     for i in range(3):
@@ -118,9 +109,10 @@ def sons():
     S["atlas_r_queda"] = (-0.5, soma((1, 0, baque(1.6, 150, 28, .42, .10)), (.75, 0, ruido(1.2, 60, 1800, cai_(5))), (.6, 0, pedra(.7, 120, .15, 12)), (.55, .06, cascalho(1.4, 150, .40, 300, 4500)),
                                     (.34, .03, sino(1.6, [262, 392, 587, 880, 1319], .55, 4))))
     S["atlas_s_arranca"] = (-5, soma((1, 0, baque(.5, 120, 40, .13)), (.7, 0, ruido(.5, 100, 900, sino_env)), (.5, .02, cascalho(.45, 150, .2))))
-    t = tempo(1.32)
-    trem = .62 + .38 * np.abs(np.sin(2 * np.pi * 2.5 * t))
-    S["atlas_s_marcha"] = (-9, ciclo(soma((1, 0, filtro(rng.normal(size=len(t)), 45, 170) * trem), (.45, 0, filtro(rng.normal(size=len(t)), 250, 1100) * trem), (.35, 0, cascalho(1.32, 90, 9)))))
+    # ronco da marcha: pedaço curto que sobe e desce, o jogo repete a cada 0,38 s e para sem cauda
+    t = tempo(.62)
+    onda = np.sin(np.pi * t / .62) ** 1.2
+    S["atlas_s_marcha"] = (-9, soma((1, 0, filtro(rng.normal(size=len(t)), 45, 170) * onda), (.45, 0, filtro(rng.normal(size=len(t)), 250, 1100) * onda), (.35, 0, cascalho(.62, 90, 9) * onda)))
     S["atlas_s_impacto"] = (-1, soma((1, 0, baque(1.1, 160, 32, .28, .08)), (.85, 0, pedra(.6, 140, .13, 12)), (.7, 0, ruido(.8, 80, 2200, cai_(6))), (.6, .03, cascalho(1.0, 190, .30))))
     S["atlas_placa"] = (-13, soma((1, 0, pedra(.22, 420, .04)), (.4, .01, sino(.4, [880, 1319], .12))))
     return S
@@ -131,9 +123,8 @@ if __name__ == "__main__":
         x = filtro(x, 28)
         x = np.tanh(x / np.abs(x).max() * 1.5)          # cola as camadas
         x = x / np.abs(x).max() * 10 ** (db / 20) * .89
-        if nome != "atlas_s_marcha":
-            m = int(.012 * SR)
-            x[-m:] *= np.linspace(1, 0, m)
+        m = int(.012 * SR)
+        x[-m:] *= np.linspace(1, 0, m)
         w = os.path.join(tempfile.gettempdir(), nome + ".wav")
         wavfile.write(w, SR, (x * 32767).astype(np.int16))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", w, "-c:a", "libvorbis", "-q:a", "5", os.path.join(PASTA, nome + ".ogg")], check=True)

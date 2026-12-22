@@ -699,6 +699,8 @@
       "frequencia_hz": 1.5,
       "amortecimento": 0.42,
       "pes": ["pe_esq", "pe_dir"],
+      "passo_efeito": "atlas/passo",
+      "passo_efeito_dash": "atlas/passo_marcha",
       "pe_alto_m": 0.32,
       "pe_baixo_m": 0.27
     },

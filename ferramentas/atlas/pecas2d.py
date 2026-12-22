@@ -1,7 +1,7 @@
 """Peças 2D dos efeitos do Atlas: pinceladas chapadas de duas ou três cores, borda firme, sem névoa.
 Uso: python ferramentas/atlas/pecas2d.py   ->  assets/vfx/proprios/atlas_*.png
 As que o jogo tinge por skin (órbita, constelação, arco, estrela) saem em branco e cinza; pedra e poeira saem na cor.
-Folhas de quadros (poeira, lascas) são 4 quadros lado a lado."""
+A poeira é uma folha de 4 quadros lado a lado."""
 import math
 import os
 import random
@@ -155,27 +155,8 @@ def poeira():
     salvar(im, "poeira")
 
 
-def lascas():
-    """quatro lascas de pedra, face clara em cima e sombra embaixo"""
-    q = 128
-    im, d = tela(q * 4, q)
-    for f in range(4):
-        cx, cy = (q * f + q / 2) * S, q / 2 * S
-        n = R.randint(5, 6)
-        pts = [pol(cx, cy, R.uniform(36, 54) * S * (1 if k % 2 else .86), k / n * math.tau + R.uniform(-.2, .2)) for k in range(n)]
-        d.polygon(pts, fill=(74, 74, 90, 255))
-        o = (cx - 8 * S, cy - 9 * S)
-        dentro = [(x * .86 + cx * .14 - 2 * S, y * .86 + cy * .14 - 3 * S) for x, y in pts]
-        for k in range(n):
-            a, b = dentro[k], dentro[(k + 1) % n]
-            luz = -((a[1] + b[1]) / 2 - cy) / (50 * S) - ((a[0] + b[0]) / 2 - cx) / (90 * S)
-            v = int(142 + 58 * max(-1, min(1, luz)))
-            d.polygon([a, b, o], fill=(v, v, min(255, v + 10), 255))
-    salvar(im, "lascas")
-
-
 if __name__ == "__main__":
-    for f in (rachadura, constelacao, orbita, arco, estrela, poeira, lascas):
+    for f in (rachadura, constelacao, orbita, arco, estrela, poeira):
         f()
-    nomes = ["rachadura", "constelacao", "orbita", "arco", "estrela", "poeira", "lascas"]
+    nomes = ["rachadura", "constelacao", "orbita", "arco", "estrela", "poeira"]
     print("ok:", ", ".join("%s %d KB" % (n, os.path.getsize(os.path.join(PASTA, "atlas_%s.png" % n)) // 1024) for n in nomes))
