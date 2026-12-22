@@ -1,9 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.79-alpha",
+  "versao": "0.1.80-alpha",
   "build": "",
-  "codinome": "Passos por superficie",
+  "codinome": "Mapa de 105 m: quatro biomas",
   "destaques": [
-    "Passos sintetizados por superficie: jardim, gelo, deserto e lava, com pan e proximidade"
+    "Arena nova de 105 x 105 m: jardim, gelo, deserto e lava, cinco platos com rampas, 60 nascimentos e minimapa",
+    "Travessia de 60 bots provada no mapa real, com gargalos, pontes, arcos e cobertura",
+    "Bonecos Boreas, Nocthar e Brom/Colosso, abas modulares e passos por bioma preservados da build-475"
   ]
 }

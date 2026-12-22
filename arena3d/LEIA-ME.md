@@ -133,5 +133,6 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
   na parede. O corpo e a barra de vida, não.
 - 9 pontos de buff é chute inicial de exploração: se sobrar buff, reduza a
   tabela `LOOT` em `mapa_base.gd` ou aumente o `respawn` no balance.json.
-- Sem minimapa por enquanto; o fog explorado cumpre parte desse papel.
+- Minimapa no canto de baixo à direita (`interface/minimapa.gd`): mostra você, o time, inimigo à vista,
+  zona e pontos de buff.
 - O protótipo antigo (`prototipos/hd2d/`) continua intacto e não é o mapa final.

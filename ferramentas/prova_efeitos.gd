@@ -5,10 +5,10 @@ extends SceneTree
 #
 # Uso: xvfb-run -a godot --path . --fixed-fps 30 --resolution 960x540 \
 #        -s res://ferramentas/prova_efeitos.gd -- <pasta> <heroi> <cenas> [opções]
-#   cenas (vírgula): idle, corrida, giro, basico, q, qqq, e, r, rr, shift, luta
+#   cenas (vírgula): idle, corrida, giro, basico, q, qqq, e, r, rr, shift, luta, multidao
 #     ou uma receita direto: daiken/q1, exemplo/area, exemplo/embalo
 #   opções: dojo | n=60 (lutadores) | impacto=0.3 (receita direto) | variante=ampliado
-#           recorte=0.4 (fração do quadro na foto, 1 = tela inteira) | seg=2.0 | junto=exemplo/mao (receita por cima da animação)
+#           recorte=0.4 (fração do quadro na foto, 1 = tela inteira) | seg=2.0 | parados (multidao) | junto=exemplo/mao (receita por cima da animação)
 
 const CTRL := preload("res://nucleo/controles.gd")
 const FPS := 30.0
@@ -195,6 +195,30 @@ func _cena(pasta: String, nome: String) -> void:
 				await _gravar(dir, log, maxf(seg, 0.9))
 				_andar(0, 0)
 				await _gravar(dir, log, 0.4)
+			"multidao":
+				# pior caso: 24 lutadores juntos, cada um soltando receitas sem parar (confere os tetos)
+				# com "parados" os bots não atacam: sobra só o que a base desenha
+				var roda: Array = sim.P.slice(1, 25)
+				if op.has("parados"):
+					for p in sim.P:
+						p.bot = false
+						p.root = 99.0
+						p.lock = 99.0
+					await _gravar(dir, log, 1.0)
+				for i in range(int(maxf(seg, 3.0) * FPS)):
+					for j in range(roda.size()):
+						var p = roda[j]
+						var a := TAU * j / 12.0 + (0.26 if j >= 12 else 0.0)
+						var d := 85.0 if j < 12 else 150.0
+						p.x = m.x + cos(a) * d
+						p.y = m.y + sin(a) * d
+						p.hp = p.maxhp
+						if (i + j * 5) % 24 == 0:
+							var receita: String = ["exemplo/golpe_2d", "exemplo/golpe", "exemplo/area"][(i + j) % 3]
+							sim.fx.skill(receita, p, {"impacto": 0.25, "x": p.x, "y": p.y, "angulo": a + PI, "raio_px": 80.0})
+							sim.fx.skill_acerto(receita, p, roda[(j + 1) % roda.size()])
+					m.hp = m.maxhp
+					await _gravar(dir, log, 1.0 / FPS)
 			"luta":
 				# briga de verdade: os outros lutadores são bots e brigam em volta
 				Input.action_press(CTRL.A("ataque"))

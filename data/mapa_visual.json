@@ -56,7 +56,7 @@
   "preenchimento_frio": 0.32,
   "brilho_centro": 0.55,
   "falesia_passo_m": 4.4,
-  "marco_canto_m": 31.5
+  "marco_canto_m": 24.0
  },
  "pedras_contorno_bioma": {
   "_LEIA": "Pedras e falesias do contorno por bioma, referencia de Christopher 15/12/2026. Cor por material, forma modelada em arena3d/mapa_modular.gd _pedra_bioma. So desenho fora da area de luta, colisao nao muda.",

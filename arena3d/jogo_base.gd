@@ -104,6 +104,10 @@ var _fog_alvo: Array = []    # alfa desejado
 var _fog_visto: Array = []   # já foi visto alguma vez
 var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
 var _fog_t := 0.0
+var _fog_perto := PackedInt32Array()    # células ao alcance de algum olho no último passo
+var _fog_marca := PackedByteArray()     # 1 = já está em _fog_perto
+var _fog_fila := PackedInt32Array()     # células cujo véu ainda está mudando
+var _fog_na_fila := PackedByteArray()   # 1 = já está em _fog_fila
 var _fog_time_atual := -999999   # time dono da máscara exibida agora
 var _fog_por_time := {}          # explorado guardado por time, sem misturar espectados
 # Zona Juízo Celestial: terreno tingido fora, parede cilíndrica, anel dourado
@@ -227,10 +231,7 @@ func _carregar_ascensao() -> void:
 	ambiente = AMBIENTE.new()
 	add_child(ambiente)
 	ambiente.montar(mapa, cam)
-	for i in range(12):
-		var b := _criar_corpo()
-		b.visible = false
-		corpos.append(b)
+	_garantir_corpos(12)
 	_criar_fog()
 	_chao_rachado = ChaoRachadoAtlasScript.new()
 	add_child(_chao_rachado)
@@ -262,9 +263,14 @@ func _carregar_ascensao() -> void:
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	sim.obstacles = mapa.retangulos_obstaculo(PPM, CENTRO)
+	# tiro: cobertura baixa e beirada de platô param o corpo, não o tiro (kit_modular.json, alturas)
+	if mapa.has_method("altura"):
+		sim.obstacles_tiro = mapa.retangulos_tiro(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
 	if mapa.has_method("spawns_de_time"):
 		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
+	if mapa.has_method("minimapa"):
+		sim.minimapa_tex = mapa.minimapa()
 	sim.los_mapa = Callable(self, "_time_enxerga")
 	sim.proj3d = func(x: float, y: float, h: float) -> Vector2:
 		return cam.unproject_position(_mundo(x, y) + Vector3(0, h, 0))
@@ -409,6 +415,7 @@ func _preaquecer_herois() -> void:
 		meteoro3d.visible = true
 		meteoro3d.atualizar(sim, 0.016)
 	bau3d.atualizar(sim, get_process_delta_time())
+	_garantir_corpos(sim.P.size())
 	for i in range(mini(corpos.size(), sim.P.size())):
 		corpos[i].visible = true
 		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
@@ -458,7 +465,7 @@ func _preaquecer_renderizacao() -> void:
 	if mapa != null and "materiais_vivos" in mapa and not mapa.materiais_vivos.is_empty():
 		var volta := cam.global_transform
 		var pr := deg_to_rad(_cam_num("inclinacao_graus", INCLINACAO))
-		for a in [Vector3(-26, 0, -26), Vector3(26, 0, -26), Vector3(-26, 0, 26), Vector3(26, 0, 26), Vector3(0, 0, 28), Vector3(0, 0, -40)]:
+		for a in [Vector3(-28, 0, -26), Vector3(28, 0, -26), Vector3(-28, 0, 26), Vector3(28, 0, 26), Vector3(0, 0, 37), Vector3(0, 0, -47)]:
 			cam.position = a + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
 			cam.look_at(a, Vector3.UP)
 			await RenderingServer.frame_post_draw
@@ -505,9 +512,15 @@ static func transformacao_chao(projetar: Callable, scr_off: Vector2, foco := Vec
 	return Transform2D(ax, ay, o - ax * foco.x - ay * foco.y - scr_off)
 
 
-# pixel da simulação -> posição 3D no chão
+# pixel da simulação -> posição 3D no chão (em cima do relevo, quando o mapa tem)
 func _mundo(x: float, y: float) -> Vector3:
-	return Vector3((x - CENTRO.x) / PPM, 0.0, (y - CENTRO.y) / PPM)
+	var mx := (x - CENTRO.x) / PPM
+	var mz := (y - CENTRO.y) / PPM
+	return Vector3(mx, _altura(mx, mz), mz)
+
+
+func _altura(mx: float, mz: float) -> float:
+	return mapa.altura(mx, mz) if mapa != null and mapa.has_method("altura") else 0.0
 
 
 # numeros da camera moram em data/camera.json (regra do projeto: numero de
@@ -598,6 +611,8 @@ func _criar_fog() -> void:
 			_fog_alvo.append(nunca)
 			_fog_visto.append(false)
 			_fog_mostrado.append(nunca)
+	_fog_marca.resize(_fog_alvo.size())
+	_fog_na_fila.resize(_fog_alvo.size())
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
 	_fog_img.fill(Color(0.05, 0.06, 0.16, nunca))
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
@@ -617,17 +632,24 @@ func _criar_fog() -> void:
 		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = Vector2(mapa.larg, mapa.prof)
-	mi.mesh = plano
+	mi.mesh = _manto(0.18)
 	mi.material_override = mat
-	mi.position = Vector3(0, 0.18, 0)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	# slider Fog de visão do F10 escala a força do véu ao vivo
 	if ambiente != null and ambiente.has_method("ligar_fog"):
 		ambiente.ligar_fog(mat, _vis_num("escurecer", 0.38),
 			_vis_num("tirar_cor", 0.42), _vis_num("tinta_forca", 0.18))
+
+
+# pele que cobre o mapa todo a `y` metros do chão: segue o relevo, ou é um plano se o mapa é liso
+func _manto(y: float) -> Mesh:
+	if mapa.has_method("altura"):
+		return mapa.relevo.malha_manto(y)
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(mapa.larg, mapa.prof)
+	plano.center_offset = Vector3(0, y, 0)
+	return plano
 
 
 func _centro_celula(c: int, l: int) -> Vector2:
@@ -684,6 +706,7 @@ func _passo_fog() -> void:
 		_fog_time_atual = -999999
 		for f in range(_fog_alvo.size()):
 			_fog_alvo[f] = 0.0
+		_fog_mexer_tudo()
 		return
 	var time: int = sim.visao_time()
 	var trocou_time := _fog_carregar(time)
@@ -695,57 +718,103 @@ func _passo_fog() -> void:
 	var fade_m := _vis_num("fade_borda_m", 5.5)
 	var nunca := alfa_nunca()
 	var explorado := alfa_explorado()
-	var i := 0
-	for l in range(_fog_lins):
-		for c in range(_fog_cols):
-			var centro := _centro_celula(c, l)
-			var visivel := false
-			var mirante := false
-			var dist_vis := 999.0
-			var dist_olho := 999.0
-			for olho in olhos:
-				var d: float = (olho as Vector2).distance_to(centro)
-				dist_olho = minf(dist_olho, d)
-				if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro)):
-					visivel = true
-					dist_vis = minf(dist_vis, d)
-				elif _tem_mirante and mapa.revela_mirante(olho, centro):
-					mirante = true
-			if visivel:
-				_fog_visto[i] = true
-				# degradê largo na borda do raio: dentro claro, na borda meio véu
-				_fog_alvo[i] = explorado * forca_fog(dist_vis, raio, fade_m)
-			elif mirante:
-				_fog_visto[i] = true
-				_fog_alvo[i] = 0.0
-			else:
-				var base: float = explorado if _fog_visto[i] else nunca
-				# fora do raio o véu fecha aos poucos na mesma largura do fade,
-				# sem degrau de anel entre a última célula vista e o nunca visto.
-				# Atrás de parede dentro do raio, quem suaviza o corte é o
-				# desfoque da máscara no shader (suave_celulas).
-				var fecha := smoothstep(raio, raio + fade_m * 0.5, dist_olho)
-				_fog_alvo[i] = lerpf(explorado, base, fecha) if dist_olho > raio else base
-			i += 1
+	# Só as células perto de um olho mudam; as que ele acabou de deixar voltam ao véu de base.
+	var refazer := PackedInt32Array(range(_fog_alvo.size())) if trocou_time else _fog_perto
+	_fog_perto = PackedInt32Array()
+	for i in refazer:
+		_fog_marca[i] = 0
+		_fog_alvo[i] = explorado if _fog_visto[i] else nunca
+	var alcance := raio + fade_m * 0.5
+	for olho: Vector2 in olhos:
+		var longe := alcance
+		if _tem_mirante and mapa.revela_mirante(olho, olho):
+			longe = maxf(longe, float(mapa.layout["mecanicas"]["mirante"]["raio_m"]))
+		var c0 := maxi(0, int((olho.x - longe + mapa.larg * 0.5) / CELULA_FOG))
+		var c1 := mini(_fog_cols - 1, int((olho.x + longe + mapa.larg * 0.5) / CELULA_FOG))
+		var l0 := maxi(0, int((olho.y - longe + mapa.prof * 0.5) / CELULA_FOG))
+		var l1 := mini(_fog_lins - 1, int((olho.y + longe + mapa.prof * 0.5) / CELULA_FOG))
+		for l in range(l0, l1 + 1):
+			for c in range(c0, c1 + 1):
+				var i := l * _fog_cols + c
+				if _fog_marca[i] == 0:
+					_fog_marca[i] = 1
+					_fog_perto.append(i)
+	# paredes ao alcance de cada olho: a linha de visão não testa o mapa inteiro
+	var paredes: Array = []
+	for olho: Vector2 in olhos:
+		var volta := Rect2(olho, Vector2.ZERO).grow(raio)
+		paredes.append(mapa.altos.filter(func(r: Rect2) -> bool: return volta.intersects(r)))
+	for i in _fog_perto:
+		var centro := _centro_celula(i % _fog_cols, i / _fog_cols)
+		var visivel := false
+		var mirante := false
+		var dist_vis := 999.0
+		var dist_olho := 999.0
+		for k in range(olhos.size()):
+			var olho: Vector2 = olhos[k]
+			var d := olho.distance_to(centro)
+			dist_olho = minf(dist_olho, d)
+			if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro, paredes[k])):
+				visivel = true
+				dist_vis = minf(dist_vis, d)
+			elif _tem_mirante and mapa.revela_mirante(olho, centro):
+				mirante = true
+		if visivel:
+			_fog_visto[i] = true
+			# degradê largo na borda do raio: dentro claro, na borda meio véu
+			_fog_alvo[i] = explorado * forca_fog(dist_vis, raio, fade_m)
+		elif mirante:
+			_fog_visto[i] = true
+			_fog_alvo[i] = 0.0
+		else:
+			var base: float = explorado if _fog_visto[i] else nunca
+			# fora do raio o véu fecha aos poucos na mesma largura do fade,
+			# sem degrau de anel entre a última célula vista e o nunca visto.
+			# Atrás de parede dentro do raio, quem suaviza o corte é o
+			# desfoque da máscara no shader (suave_celulas).
+			var fecha := smoothstep(raio, alcance, dist_olho)
+			_fog_alvo[i] = lerpf(explorado, base, fecha) if dist_olho > raio else base
+	_fog_mexer(refazer)
+	_fog_mexer(_fog_perto)
 	if trocou_time:
 		# troca de espectado troca a fog no mesmo passo, sem frame da anterior
 		_fog_alfa = _fog_alvo.duplicate()
 		for j in range(_fog_mostrado.size()):
 			_fog_mostrado[j] = -1.0
+		_fog_mexer_tudo()
 		_suavizar_fog(0.2)
+
+
+# põe células na fila de suavização; quem já chegou no alvo sai dela em _suavizar_fog
+func _fog_mexer(lista: PackedInt32Array) -> void:
+	for i in lista:
+		if _fog_na_fila[i] == 0:
+			_fog_na_fila[i] = 1
+			_fog_fila.append(i)
+
+
+func _fog_mexer_tudo() -> void:
+	_fog_mexer(PackedInt32Array(range(_fog_alvo.size())))
 
 
 func _suavizar_fog(dt: float) -> void:
 	var k := minf(1.0, dt * 9.0)
 	var mudou := false
-	for l in range(_fog_lins):
-		for c in range(_fog_cols):
-			var i := l * _fog_cols + c
-			_fog_alfa[i] = lerpf(float(_fog_alfa[i]), float(_fog_alvo[i]), k)
-			if absf(float(_fog_alfa[i]) - float(_fog_mostrado[i])) > 0.004:
-				_fog_mostrado[i] = _fog_alfa[i]
-				_fog_img.set_pixel(c, l, Color(0.05, 0.06, 0.16, float(_fog_alfa[i])))
-				mudou = true
+	var ainda := PackedInt32Array()
+	for i in _fog_fila:
+		var alvo := float(_fog_alvo[i])
+		var alfa := lerpf(float(_fog_alfa[i]), alvo, k)
+		if absf(alfa - alvo) < 0.002:
+			alfa = alvo
+			_fog_na_fila[i] = 0
+		else:
+			ainda.append(i)
+		_fog_alfa[i] = alfa
+		if absf(alfa - float(_fog_mostrado[i])) > 0.004 or (alfa == alvo and alfa != float(_fog_mostrado[i])):
+			_fog_mostrado[i] = alfa
+			_fog_img.set_pixel(i % _fog_cols, i / _fog_cols, Color(0.05, 0.06, 0.16, alfa))
+			mudou = true
+	_fog_fila = ainda
 	if mudou:
 		_fog_tex.update(_fog_img)
 
@@ -758,11 +827,8 @@ func _criar_zona() -> void:
 	_zona_terreno_mat.set_shader_parameter("tamanho_m", Vector2(mapa.larg, mapa.prof))
 	_zona_terreno_mat.render_priority = 2
 	_zona_terreno = MeshInstance3D.new()
-	var plano_mapa := PlaneMesh.new()
-	plano_mapa.size = Vector2(mapa.larg, mapa.prof)
-	_zona_terreno.mesh = plano_mapa
+	_zona_terreno.mesh = _manto(0.11)   # acima do piso das pontes (0,08 m)
 	_zona_terreno.material_override = _zona_terreno_mat
-	_zona_terreno.position = Vector3(0, 0.11, 0)  # acima do piso das pontes (0,08 m)
 	_zona_terreno.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_zona_terreno.visible = false
 	add_child(_zona_terreno)
@@ -976,6 +1042,9 @@ func _mira_mouse() -> Vector2:
 	if t < 0.0:
 		return Vector2(INF, INF)
 	var p := o + d * t
+	# relevo: o raio para no primeiro chão que encontra, do platô para baixo
+	if mapa != null and mapa.has_method("raio_no_chao"):
+		p = mapa.raio_no_chao(o, d, p)
 	return Vector2(p.x * PPM + CENTRO.x, p.z * PPM + CENTRO.y)
 
 
@@ -1025,6 +1094,14 @@ func _atualizar_camera(dt: float) -> void:
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
 	cam.h_offset = -tremor.x * 0.6
 	cam.v_offset = tremor.y * 0.6
+
+
+# um boneco por lutador: 12 já prontos e o resto criado quando a fila é maior (até 60)
+func _garantir_corpos(n: int) -> void:
+	while corpos.size() < n:
+		var b := _criar_corpo()
+		b.visible = false
+		corpos.append(b)
 
 
 func _criar_corpo() -> Node3D:
@@ -1239,46 +1316,40 @@ var _passo_pos: Dictionary = {}
 var _passo_acc: Dictionary = {}; var _passo_var: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-	# Passos sintetizados por superficie (mundo/passos.gd): cadencia ~0,5 s,
-	# proprio centralizado e discreto; dos outros, o timbre cai antes do
-	# volume e o pan segue a direcao. Superficie pelo quadrante do chao.
 	if sim == null or sim.P.is_empty() or not _lutando():
 		return
-	var eu: int = sim.visao_quem()
-	if eu < 0 or eu >= sim.P.size():
-		return
-	var mapa_id := "dojo" if String(sim.mode) == "treino" else ""
-	var ouvinte := Vector2(sim.P[eu].x, sim.P[eu].y)
-	for i in sim.P.size():
+	var eu = sim.visao_quem()
+	for i in range(sim.P.size()):
 		var f = sim.P[i]
-		var pos := Vector2(f.x, f.y)
 		if f.hp <= 0.0:
-			_passo_acc[i] = 0.0
-			_passo_pos[i] = pos
 			continue
-		var ant: Vector2 = _passo_pos.get(i, pos)
+		var pos := Vector2(f.x, f.y)
+		var vel_ms: float = pos.distance_to(_passo_pos.get(i, pos)) / PPM / maxf(dt, 0.001)
 		_passo_pos[i] = pos
-		if dt <= 0.0:
-			continue
-		var vel := ant.distance_to(pos) / dt / PPM
-		if vel < 0.8:
+		if vel_ms < 0.8:
 			_passo_acc[i] = 0.0
 			continue
 		_passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
-		if float(_passo_acc[i]) < Passos.intervalo_s(vel):
+		var intervalo := Passos.intervalo_s(vel_ms)
+		if _passo_acc[i] < intervalo:
 			continue
-		_passo_acc[i] = 0.0
-		var proprio: bool = i == eu
-		var delta_m: Vector2 = (pos - ouvinte) / PPM
-		var dist: float = 0.0 if proprio else delta_m.length()
-		var aud: Dictionary = Passos.audibilidade(dist, proprio)
-		if aud.is_empty():
+		_passo_acc[i] = fmod(_passo_acc[i], intervalo)
+		var proprio: bool = f == eu
+		var delta_m := Vector2(f.x - eu.x, f.y - eu.y) / PPM
+		var aud := Passos.audibilidade(delta_m.length(), proprio)
+		if float(aud["vol_db"]) <= -59.0:
 			continue
-		var sup: String = Passos.superficie_em(mapa_id, pos, CENTRO, PPM)
-		var pan: float = 0.0 if proprio else Passos.pan_de(delta_m)
-		var varr := int(_passo_var.get(i, 0))
-		_passo_var[i] = (varr + 1) % 4
-		sim.sfx.passo(sup, float(aud["vol_db"]), pan, float(aud["corte_hz"]), varr)
+		_passo_var[i] = (int(_passo_var.get(i, 0)) + 1) % 4
+		sim.sfx.passo(_superficie_em(pos), float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
+
+
+# superfície debaixo do pé: o mapa de 105 m responde pelo bioma pintado ali; os outros, pela regra do passos.gd
+func _superficie_em(pos: Vector2) -> String:
+	if "props_biomas" in mapa and mapa.props_biomas != null:
+		var p := (pos - CENTRO) / PPM
+		return {"jardim": "grama", "gelo": "gelo", "deserto": "areia", "lava": "lava"}.get(mapa.props_biomas.bioma_em(p.x, p.y), "pedra")
+	return Passos.superficie_em("dojo" if mapa.get_script() == MAPA_DOJO else "", pos, CENTRO, PPM)
+
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
@@ -1332,11 +1403,15 @@ func _process(dt: float) -> void:
 		meteoro3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	var foco_px: Vector2 = sim.adm_obs_pos if sim.adm_fantasma else (Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
+	# plano na altura do foco: sem isto a beirada do platô entortaria o desenho do chão
+	var h_foco := _mundo(foco_px.x, foco_px.y).y
 	sim.transform = transformacao_chao(func(x: float, y: float) -> Vector2:
-		return cam.unproject_position(_mundo(x, y)), sim.scr_off, foco_px)
+		var p := _mundo(x, y)
+		return cam.unproject_position(Vector3(p.x, h_foco, p.z)), sim.scr_off, foco_px)
 	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
 	if str(sim.mode) != "treino" and sim.visao_time() != _fog_time_atual:
 		_passo_fog()
+	_garantir_corpos(sim.P.size())
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
 			and sim.seen_by(sim.visao_time(), sim.P[i]) \

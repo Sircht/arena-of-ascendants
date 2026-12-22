@@ -1,3 +1,8 @@
+## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
+
+- Arena padrao de 105 x 105 m (era 76): jardim, gelo, deserto e lava, cinco platos com rampas, 60 nascimentos, minimapa e travessia de 60 bots provada no mapa real (#207, integrado sobre a main build-475).
+- Preservados da build-475: bonecos Boreas, Nocthar e Brom/Colosso, abas modulares e passos sintetizados por superficie, agora pelo bioma real do chao (dojo continua madeira).
+
 ## 0.1.79-alpha — 2026-12-21
 
 - **Corrige a compilação dos passos por superfície** (indentação e nomes que não existiam em `jogo_base.gd`/`sfx.gd`), que derrubava a partida 3D e a release da 0.1.78. O som segue o mesmo: cadência de ~0,5 s, próprio centralizado, outros com proximidade e pan, timbre mudando antes do volume.
@@ -6,6 +11,12 @@
 
 - Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
 
+
+## Próxima versão: mapa de 105 m
+- Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
+- 60 pontos de nascimento, 13 pontos de buff, minimapa, zona e câmera no tamanho novo.
+- Cobertura baixa e beirada param o corpo e deixam o tiro passar; de baixo não se enxerga quem está no alto longe da beirada.
+- Teste novo com 60 bots atravessando e lutando no mapa de verdade.
 
 ## 0.1.74-alpha
 - Aion com modelo e rig novos nas duas formas, ritmo unico de locomocao sem oito direcoes, passada sincronizada com a velocidade e clipe proprio para basico, Q, E, R e Shift em cada forma.
