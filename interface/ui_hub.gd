@@ -176,6 +176,12 @@ static func click(g, mp: Vector2) -> void:
 		click_titles(g, mp)
 		return
 	if g.hub_tab == "herois":
+		if Rect2(440, 58, 120, 24).has_point(mp):
+			UICOL.categoria = "skins"
+			UICOL.detalhe_idx = 0
+			g.hub_tab = "colecao"
+			g.sfx.play("click")
+			return
 		UIHE.click(g, mp)
 		return
 	if g.hub_tab == "loja":
@@ -376,9 +382,8 @@ static func para(g, r: Rect2, fill: Color, line: Color, sl: float = 14.0) -> voi
 # escolha da arena: miniatura do cenário, nome e setas (clique dos lados para trocar)
 static func draw_arena_pick(g, mp: Vector2) -> void:
 	# Conceito 2: sem seletor de mapa; arena atual e rotulo fixo.
-        UI.text(g, "ARENA", Vector2(700, 392), 13, Color(0.72, 0.78, 0.95), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
-            UI.text(g, str(g.arena_nome).to_upper(), Vector2(700, 414), 16, Color(0.95, 0.86, 0.55), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
-            
+	UI.text(g, "ARENA - " + str(g.arena_current().get("nome", "PEDRALUZ")).to_upper(), Vector2(480, 134), 16, Color(0.95, 0.86, 0.55), HORIZONTAL_ALIGNMENT_CENTER, -1.0, true)
+
 static func pill(g, r: Rect2, label: String, on: bool, mp: Vector2, size: int = 13) -> void:
 	var hov := r.has_point(mp)
 	UI.hov(g, r, hov)   # som de hover
@@ -581,7 +586,7 @@ static func draw_play(g, fav: String, mp: Vector2) -> void:
 	draw_passe_resumo(g, passe_rect())
 	var dr := dojo_rect()
 	painel_lobby(g, dr, "DOJO")
-	UI.text(g, "Arena limpa de treinar", Vector2(dr.position.x + 12, dr.position.y + 42), 11, Color(0.88, 0.89, 0.96))
+	UI.text(g, "Arena livre", Vector2(dr.position.x + 12, dr.position.y + 42), 11, Color(0.88, 0.89, 0.96))
 	big_button(g, Rect2(dr.end.x - 76, dr.position.y + 14, 64, 30), "TREINAR", mp, true, 10)
 	# ---- centro: herói selecionado grande sobre o fundo forte
 	var pop := SPL.back_out(t / 0.4)
@@ -693,7 +698,7 @@ static func draw_passe_panel(g, r: Rect2, mostrar_nivel: bool = true) -> void:
 	var xp := int(lv[1])
 	var meta := maxi(1, int(lv[2]))
 	UI.text(g, ("Nível %d" % nivel) if mostrar_nivel else "PASSE", Vector2(r.position.x + 12, r.position.y + 58), 22, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "%d / %d XP para o nível %d" % [xp, meta, nivel + 1], Vector2(r.position.x + 12, r.position.y + 80), 11, Color(0.88, 0.89, 0.96))
+	UI.text(g, ("%d / %d XP para o nível %d" % [xp, meta, nivel + 1]) if mostrar_nivel else ("%d / %d XP do passe" % [xp, meta]), Vector2(r.position.x + 12, r.position.y + 80), 11, Color(0.88, 0.89, 0.96))
 	var bar := Rect2(r.position.x + 12, r.position.y + 92, r.size.x - 24, 12)
 	g.draw_rect(bar, Color(0.10, 0.12, 0.24))
 	g.draw_rect(Rect2(bar.position, Vector2(bar.size.x * clampf(float(xp) / float(meta), 0.0, 1.0), bar.size.y)), GOLD)
@@ -702,11 +707,11 @@ static func draw_passe_panel(g, r: Rect2, mostrar_nivel: bool = true) -> void:
 
 
 static func draw_nivel_panel(g, r: Rect2) -> void:
-            painel_lobby(g, r, "NÍVEL DA CONTA")
-                var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
-                    UI.text(g, "Nível %d" % int(lv[0]), Vector2(r.position.x + 14, r.position.y + 52), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-                        UI.text(g, "%d / %d XP" % [int(lv[1]), maxi(1, int(lv[2]))], Vector2(r.position.x + 150, r.position.y + 52), 12, Color(0.88, 0.89, 0.96))
-                        
+	painel_lobby(g, r, "NÍVEL DA CONTA")
+	var lv: Array = g.accounts.level_of(int(g.prof.get("xp", 0))) if g.accounts != null else [1, 0, 200]
+	UI.text(g, "Nível %d" % int(lv[0]), Vector2(r.position.x + 14, r.position.y + 52), 20, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%d / %d XP" % [int(lv[1]), maxi(1, int(lv[2]))], Vector2(r.position.x + 150, r.position.y + 52), 12, Color(0.88, 0.89, 0.96))
+
 static func draw_missions_tab(g, mp: Vector2) -> void:
 	UI.text(g, "MISSÕES", Vector2(40, 112), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	UI.text(g, "Missões compactas, passe em destaque e nível separado", Vector2(42, 134), 12, Color(0.8, 0.82, 0.92))

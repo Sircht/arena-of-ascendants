@@ -320,6 +320,10 @@ static func draw(g, mp: Vector2) -> void:
 	draw_list(g, mp)
 	draw_stage(g, cls, col, data, mp, t)
 	draw_info(g, cls, col, data, mp)
+	var sr := Rect2(440, 58, 120, 24)
+	g.draw_rect(sr, Color(0.98, 0.76, 0.34) if sr.has_point(mp) else Color(0.16, 0.12, 0.08))
+	g.draw_rect(sr, Color(1, 0.92, 0.65), false, 1.5)
+	UI.text(g, "VER SKINS", Vector2(sr.position.x, sr.position.y + 17), 12, Color(0.18, 0.07, 0.02) if sr.has_point(mp) else Color(0.95, 0.86, 0.55), HORIZONTAL_ALIGNMENT_CENTER, sr.size.x, true)
 
 
 # pedaço claro da barra: tamanho = parte visível da lista, posição = rolagem
@@ -337,14 +341,20 @@ static func lista(g) -> Array:
 	var q := str(le.text).strip_edges().to_lower() if le != null else ""
 	var out: Array = []
 	for cls in g.ORDER:
-		var nome := str(g.HEROES.get(cls, {}).get("name", cls))
+		var nome := str(g.BAL.get(cls, {}).get("heroi", cls))
 		if q == "" or nome.to_lower().contains(q) or str(cls).to_lower().contains(q):
 			out.append(cls)
-	out.sort_custom(func(a, b): return str(g.HEROES.get(a, {}).get("name", a)) < str(g.HEROES.get(b, {}).get("name", b)))
+	var pares: Array = []
+	for cls2 in out:
+		pares.append([str(g.BAL.get(cls2, {}).get("heroi", cls2)).to_lower(), cls2])
+	pares.sort()
+	out.clear()
+	for par in pares:
+		out.append(par[1])
 	return out
 
 static func busca_campo() -> Rect2:
-	return Rect2(32, 116, 304, 56)
+	return Rect2(20, 58, 150, 26)
 
 static func campo_busca(g):
 	if g.city.has("busca_herois_le") and is_instance_valid(g.city["busca_herois_le"]):
@@ -352,7 +362,7 @@ static func campo_busca(g):
 	var le := LineEdit.new()
 	g.style_le(le, 13, true)
 	le.max_length = 40
-	le.placeholder_text = "Pesquisar personagem..."
+	le.placeholder_text = "Pesquisar..."
 	le.clear_button_enabled = true
 	le.visible = false
 	le.text_changed.connect(func(_t): g.gal_list_scroll = 0.0)

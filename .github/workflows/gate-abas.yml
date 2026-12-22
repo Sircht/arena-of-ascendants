@@ -28,6 +28,7 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1920x1080x24" /tmp/godot/godot --path . --resolution 1920x1080 -s res://ferramentas/print_tela_inicial_abas.gd
           mkdir -p prova-abas
           cp ~/.local/share/godot/app_userdata/"Arena of Ascendants"/prints-abas/*.png prova-abas/
+        rm -f prova-abas/login.png
           ls -lh prova-abas
           python3 ferramentas/gif_abas.py
       - uses: actions/upload-artifact@v4

@@ -13,7 +13,7 @@ const CREAM := Color(0.95, 0.9, 0.8)
 const DIM := Color(0.66, 0.68, 0.78)
 
 static var vista_loja := "rotacao"      # "rotacao" ou "mercado"
-static var categoria := "titulos"
+static var categoria := "skins"
 static var pagina := 0
 static var painel_ouro := false         # painel do fim de partida aberto no hub
 static var resgate_msg := ""            # retorno do último resgate (só nas Configurações)
@@ -324,10 +324,12 @@ static func draw_detalhe(g, mp: Vector2) -> void:
 	if lista.is_empty(): detalhe_idx = -1; return
 	detalhe_idx = clampi(detalhe_idx, 0, lista.size() - 1)
 	var it: Dictionary = lista[detalhe_idx]
-	var tela := Rect2(0, 0, 960, 540)
+	var tela := Rect2(-90, -70, 1140, 680)
 	g.draw_rect(tela, Color(0.02, 0.02, 0.05, 0.97))
 	var cls := str(it.get("cls", it.get("heroi", "")))
-	var tex: Texture2D = SPL.splash_rework(g, cls) if cls != "" else null
+	if cls == "": cls = str(it.get("id", "")).split("_")[0]
+	var arte := str(it.get("arte", ""))
+	var tex: Texture2D = load(arte) if arte != "" and ResourceLoader.exists(arte) else (SPL.splash_rework(g, cls) if cls != "" else null)
 	if tex != null: g.draw_texture_rect(tex, tela, false)
 	else: UI.arte_item(g, str(it.get("id", "")), Rect2(280, 60, 400, 360))
 	g.draw_rect(Rect2(0, 420, 960, 120), Color(0, 0, 0, 0.72))
@@ -464,7 +466,7 @@ static func campo_busca(g) -> LineEdit:
 ## Chamado a cada quadro pelo main: pesquisa aparece na Coleção, resgate nas Configurações.
 static func sync_resgate(g) -> void:
 	var no_hub: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not painel_ouro
-	if no_hub and g.hub_tab == "colecao":
+	if no_hub and g.hub_tab == "colecao" and detalhe_idx < 0:
 		var busca_le := campo_busca(g)
 		busca_le.visible = true
 		var br := busca_campo()
