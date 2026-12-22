@@ -2821,6 +2821,8 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 	if not m.mods.is_empty():
 		extra["bounce"] += int(modv(m, "quica"))
 		extra["pierce"] += int(modv(m, "perfura"))
+	# só desenho: quanto as cartas aumentaram o tiro (Bolhas Gigantes...). Vai no snapshot junto com o tiro.
+	extra["tam_carta"] = 1.0 + modv(m, "tamanho_projetil")
 	extra["alvo_x"] = alvo.x
 	extra["alvo_y"] = alvo.y
 	extra["corrigir_mira"] = alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0)))
