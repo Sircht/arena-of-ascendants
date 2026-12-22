@@ -1,7 +1,9 @@
-## Próxima versão: veios novos nos pilares do Atlas
-- Os veios dos pilares do E agora são rachaduras de luz com ramos, pintadas na própria pedra, na cor de cada skin. Antes eram riscos soltos que apareciam fora da rocha.
-- O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
-- Tamanho, forma, colisão e dano dos pilares não mudaram.
+## Próxima versão: loading novo e skills sem travada na primeira vez
+- Uma tela de loading só, para todos os modos: foto real do mapa, modo e objetivo, cartão de cada jogador (retrato, arte, nome, título, símbolo do time) e barra com o progresso de verdade.
+- O mapa, os heróis e as skills da partida são desenhados uma vez atrás do loading, para os shaders ficarem prontos antes da luta. Limite de tempo em `data/versus_layout.json` (`regras.preaquecimento_maximo_s`).
+- A tela aparece logo depois do JOGAR, sem a espera com o hub parado.
+- Corrigido: os adversários sorteados no menu eram sorteados de novo ao entrar na arena, e os nomes dos bots mudavam.
+- Saíram o loading antigo da cidade templo e as peças que só ele usava.
 
 ## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
 - Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
@@ -17,6 +19,11 @@
 - Resgatar código, em Configurações, agora é conferido no Supabase: cada código vale uma única vez no mundo, e o prêmio entra na conta na hora.
 - A lista de códigos que ficava dentro do jogo saiu, e os três códigos antigos deixam de valer. Quem já tinha resgatado continua com os itens.
 - Ferramenta local para gerar, listar, revogar e exportar códigos: `ferramentas/codigos_promocionais.bat` (não vai no instalador). Guia: `docs/CODIGOS_PROMOCIONAIS.md`.
+
+## Próxima versão: veios novos nos pilares do Atlas
+- Os veios dos pilares do E agora são rachaduras de luz com ramos, pintadas na própria pedra, na cor de cada skin. Antes eram riscos soltos que apareciam fora da rocha.
+- O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
+- Tamanho, forma, colisão e dano dos pilares não mudaram.
 
 ## Próxima versão: hub refeito
 - Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
@@ -45,7 +52,6 @@
 
 - Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
 
-
 ## Próxima versão: mapa de 105 m
 - Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
 - 60 pontos de nascimento, 13 pontos de buff, minimapa, zona e câmera no tamanho novo.
@@ -61,7 +67,6 @@
 ## 0.1.68-alpha
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.
-
 
 ## 0.1.67-alpha
 
@@ -585,10 +590,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
 
-
 ## 0.1.70-alpha
 - Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
-
 
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.

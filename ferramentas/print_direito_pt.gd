@@ -80,8 +80,11 @@ func _rodar() -> void:
 	_pt()
 	g.go_hub()
 	g.hub_tab = "jogar"
-	var loading = load("res://interface/loading_ascensao.gd").new()
+	var carga = load("res://nucleo/carregamento_partida.gd").new()
+	carga.montar_3d(["war", "dk"])
+	carga.concluir("mapa")
+	var loading = load("res://interface/tela_versus.gd").new()
 	root.add_child(loading)
-	loading.definir("Preparando os heróis", 5, 7)
+	loading.abrir_carregando({"mode": "ffa", "acc_name": "Teste", "my_cls": "war", "foe_cls": ["dk"], "bot_names": ["Nara"]}, {}, carga)
 	await _salvar("12_loading_pt")
 	quit(0)
