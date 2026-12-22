@@ -357,6 +357,7 @@ var ally_cls: Array = []
 var foe_cls: Array = []
 var auto_play := false      # P[0] também é bot (testes e relatório de balanceamento)
 var boletim := preload("res://nucleo/pos_partida.gd").new()
+var tel_balance := preload("res://nucleo/telemetria_balance.gd").new()  # balance por herói: dano/morte/skill/carta/tempo vivo
 var pos_ui := preload("res://interface/ui_pos_partida.gd").new()
 var headless := false
 var max_frames_over := 0
@@ -753,6 +754,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 			music.play_jingle("vitoria" if win else "derrota")
 	if not left and mode != "treino" and net.role != "client" and boletim.ativo:
 		boletim.fechar(self)
+		TEL.balance(self, tel_balance.montar(boletim.final.lista, {"modo": mode, "mapa": str(map_name), "duracao_s": boletim.final.tempo, "bots": P.map(func(f): return f.bot)}))
 	if net.role == "host" and net.in_match:
 		net.host_finish(left)
 	var me: Fighter = P[0]
@@ -1656,6 +1658,7 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 func apply_card(m: Fighter, c: Dictionary) -> void:
 	var combos_antes := CARTAS.combos_ativos(self, m.cards)
 	m.cards.append(str(c["id"]))
+	tel_balance.registrar_carta(P.find(m), str(c["id"]))
 	CARTAS.recalcular(self, m)
 	# Coringa: puxa cartas surpresa da pilha
 	var extra := int(c.get("efeitos", {}).get("coringa", 0))
@@ -3964,7 +3967,10 @@ func cc(t: Fighter, k: String, d: float, origem = null) -> void:
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
 	if adm_fantasma and not P.is_empty() and t == P[0]:
 		return {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
-	return COMBATE.dano(self, t, n, s, o)
+	var r: Dictionary = COMBATE.dano(self, t, n, s, o)
+	if s != null:
+		tel_balance.registrar_dano(P.find(s), str(o.get("src", "ataque")), float(r.get("aplicado", 0.0)))
+	return r
 
 
 # cura da skill pela fórmula do balance (fração da vida + escala x força)
@@ -4489,6 +4495,8 @@ func upd(m: Fighter, dt: float) -> void:
 						m.last_cast = k
 						usou = k
 						break
+			if usou != "":  # telemetria de balance: uso de skill por herói
+				tel_balance.registrar_skill(P.find(m), usou)
 			# usar qualquer skill quebra a invisibilidade (menos a ult da Vesper, que some)
 			if usou != "" and m.invis_t > 0.0 and not (m.cls == "ves" and usou == "r"):
 				m.invis_t = 0.0
@@ -4830,6 +4838,7 @@ func pick_teams() -> void:
 
 func begin() -> void:
 	boletim.iniciar()
+	tel_balance.iniciar()
 	if not render3d and not headless:
 		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
