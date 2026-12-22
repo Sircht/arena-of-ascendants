@@ -4,7 +4,6 @@ extends RefCounted
 # Clique num retrato (ou 1-4) para ver, clique de novo ou ENTER/CONFIRMAR para trocar. H ou ESC fecha.
 
 const UI := preload("res://interface/ui.gd")
-const UIH := preload("res://interface/ui_hub.gd")
 const SPL := preload("res://interface/splash.gd")
 const RED := Color(1.0, 0.27, 0.33)
 const INK := Color(0.06, 0.1, 0.14)
@@ -149,7 +148,7 @@ static func draw(g) -> void:
 		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)   # som de hover
 		g.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
-		UIH.portrait(g, c, r, false)
+		UI.portrait(g, c, r, false)
 		if not sel:
 			g.draw_rect(r, Color(0.03, 0.06, 0.09, 0.0 if hov else 0.35))
 		g.draw_rect(r.grow(1.0), PALE if sel else (Color(PALE.r, PALE.g, PALE.b, 0.6) if hov else Color(0.3, 0.35, 0.4)), false, 3.0 if sel else 1.5)

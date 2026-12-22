@@ -6,10 +6,9 @@ extends RefCounted
 const UI := preload("res://interface/ui.gd")
 const UIT := preload("res://interface/ui_teclas.gd")   # página "teclas e controle"
 const CTRL := preload("res://nucleo/controles.gd")
+const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
+const E := preload("res://interface/hub/estilo.gd")
 const NAVHUB := preload("res://nucleo/navegacao_hub.gd")   # sair da conta sempre confirma
-const GOLD := Color(0.94, 0.7, 0.29)
-const INK := Color(0.05, 0.06, 0.1, 0.96)
-const LINE := Color(0.42, 0.34, 0.25)
 const PAUSA := Rect2(300, 70, 360, 466)
 const CONFIG := Rect2(270, 25, 420, 550)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "passos": ["Passos"],
@@ -100,7 +99,7 @@ static func _aplicar_volume(g, chave: String) -> void:
 		AudioServer.set_bus_mute(bus, valor == 0.0)
 
 
-# a lista de configurações também aparece direto na aba CONFIG do hub (ui_hub.gd), noutro lugar:
+# a lista de configurações também aparece direto na aba CONFIG do hub (interface/hub/aba_config.gd):
 # desloc move o painel inteiro (0 = menu do ESC); embutido tira título e VOLTAR
 static var desloc := Vector2.ZERO
 static var embutido := false
@@ -393,28 +392,24 @@ static func draw(g) -> void:
 		UIT.draw(g)
 		return
 	var mp: Vector2 = g.get_global_mouse_position()
-	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
-	UI.panel_bg(g, painel)
-	UI.deco_frame(g, painel)
-	var top := Vector2(painel.get_center().x, painel.position.y)
-	UI.gem(g, top, 8.0, GOLD)
-	UI.gem(g, top, 4.0, Color(0.8, 0.15, 0.1))
+	C.cortina(g)
+	C.painel(g, painel)
 	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?", "confirm_logout": "SAIR DA CONTA?"}.get(g.pause_page, "")
-	UI.text(g, title, Vector2(painel.position.x, painel.position.y + 46), 26, GOLD, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x, true)
+	C.nobre(g, title, Vector2(painel.position.x, painel.position.y + 44), 24, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	var x := painel.position.x + 40
 	if g.pause_page == "main":
 		var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
-		UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), 11, Color(0.75, 0.78, 0.9), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
+		UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	elif g.pause_page == "config":
 		_corpo_config(g, mp)
 	else:
 		var msg := "A partida conta como derrota (abandono)." if g.pause_page == "confirm_leave" else ("Você volta para a tela de login." if g.pause_page == "confirm_logout" else "O jogo vai fechar de verdade.")
 		if g.pause_page == "confirm_quit" and g.state in ["play", "over"] and g.mode != "treino":
 			msg += "\nSe estiver numa partida, ela conta como derrota."
-		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(x, painel.position.y + 120), UI.IDIOMA.t(msg), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x - 80, 14, -1, Color(0.9, 0.9, 0.95))
+		C.paragrafo(g, msg, Vector2(x, painel.position.y + 104), painel.size.x - 80, E.T_DESTAQUE, E.TEXTO, 0, 1.4, HORIZONTAL_ALIGNMENT_CENTER)
 	_botoes(g, mp, g.pause_page)
 	if g.pause_page == "main":
-		UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), 9, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
+		UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 
 
 static func _corpo_config(g, mp: Vector2) -> void:
@@ -423,14 +418,14 @@ static func _corpo_config(g, mp: Vector2) -> void:
 	for i in linhas.size():
 		var l: Array = linhas[i]
 		var r := linha(i)
-		UI.text(g, l[1], Vector2(x, r.position.y + 18), 13, Color.WHITE)
+		C.texto(g, l[1], Vector2(x, r.position.y + 18), E.T_CORPO + 1, E.MARFIM)
 		if l[2] == "texto":
 			var valor := str(g.acc_name) if l[0] == "conta_nome" else ""
 			if l[0] == "conta_email" and g.accounts != null and str(g.acc_name) != "":
 				valor = str(g.accounts.email_of(g.acc_name))
 			if valor == "":
 				valor = "Sem conta" if l[0] == "conta_nome" else "Nenhum"
-			UI.text(g, valor, Vector2(r.position.x, r.position.y + 18), 12, GOLD, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
+			C.texto(g, valor, Vector2(r.position.x, r.position.y + 18), E.T_CORPO, E.OURO, HORIZONTAL_ALIGNMENT_LEFT, r.size.x)
 	for l in linhas:
 		if l[2] != "slider":
 			continue
@@ -438,21 +433,15 @@ static func _corpo_config(g, mp: Vector2) -> void:
 		var val := clampf(float(g.settings.get(l[0], DEFAULTS[l[0]])), 0.0, 1.0)
 		var ponta := Vector2(r.position.x + r.size.x * val, r.get_center().y)
 		var ativo: bool = g.slider_ativo == l[0] or r.grow(7).has_point(mp)
-		g.draw_rect(r, Color(0.24, 0.24, 0.29))
-		g.draw_rect(Rect2(r.position, Vector2(r.size.x * val, r.size.y)), GOLD)
-		UI.gem(g, ponta, 8 if ativo else 6, GOLD)
-		UI.gem(g, ponta, 3, Color.WHITE if ativo else INK)
-		UI.text(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), 14, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 42, true)
-	var nota: String = ""
-	if nota != "":
-		UI.text(g, nota, Vector2(painel_config().position.x, painel_config().end.y - 68), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, painel_config().size.x)
+		C.barra(g, r, val)
+		C.losango(g, ponta, 8.0 if ativo else 6.5, E.OURO_CLARO if ativo else E.OURO)
+		C.losango(g, ponta, 3.0, E.MARFIM if ativo else E.NOITE)
+		C.texto(g, "%d%%" % roundi(val * 100), Vector2(r.end.x + 7, ponta.y + 5), E.T_DESTAQUE, E.OURO, HORIZONTAL_ALIGNMENT_RIGHT, 42)
 
 
 static func _botoes(g, mp: Vector2, pagina: String) -> void:
 	for b in buttons(g, pagina):
 		var r: Rect2 = b[0]
-		var hov := r.has_point(mp)
-		UI.hov(g, r, hov)   # som de hover
 		var label: String = b[2]
 		var on := false
 		if str(b[1]).begins_with("aba_"):
@@ -488,11 +477,5 @@ static func _botoes(g, mp: Vector2, pagina: String) -> void:
 				label = "%.2fx" % g.view_zoom_target
 				on = true
 		var main_btn: bool = b[1] in ["resume"] or (b[1] == "back" and pagina in ["confirm_leave", "confirm_quit", "confirm_logout"])
-		var fs := 15 if r.size.y >= 38 else 11
-		if r.size.y >= 30:
-			UI.ornate_button(g, r, label, fs, hov, true, main_btn)
-		else:
-			# botões pequenos das configurações: mesmo estilo, sem enfeites nas pontas
-			g.draw_rect(r, Color(0.36, 0.2, 0.06, 0.9) if on else Color(0.07, 0.05, 0.05, 0.85))
-			g.draw_rect(r, Color(1.0, 0.86, 0.5) if hov else (GOLD if on else LINE), false, 1.0)
-			UI.text_serif(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + fs * 0.36), fs, Color(1.0, 0.95, 0.82), HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 1)
+		var tipo := "principal" if main_btn else ("em_uso" if on else "comum")
+		C.botao(g, r, label, mp, tipo, true, E.T_DESTAQUE if r.size.y >= 38 else E.T_CORPO)

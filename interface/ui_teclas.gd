@@ -6,6 +6,7 @@ extends RefCounted
 # As ações e os padrões ficam em nucleo/controles.gd (ACOES).
 
 const UI := preload("res://interface/ui.gd")
+const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
 const CTRL := preload("res://nucleo/controles.gd")
 const SCROLL_CIMA := preload("res://assets/interface/binds/bind_scroll_cima.svg")
 const SCROLL_BAIXO := preload("res://assets/interface/binds/bind_scroll_baixo.svg")
@@ -100,8 +101,7 @@ static func avisar(s: String) -> void:
 static func draw(g) -> void:
 	var mp: Vector2 = g.get_global_mouse_position()
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
-	UI.panel_bg(g, PANEL)
-	UI.deco_frame(g, PANEL)
+	C.painel(g, PANEL)
 	UI.text(g, "TECLAS E CONTROLE", Vector2(PANEL.position.x, PANEL.position.y + 36), 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
 	var pads := CTRL.controles()
 	var sub := "Controle conectado: " + Input.get_joy_name(pads[0]) if not pads.is_empty() else "Nenhum controle conectado (Xbox, PlayStation e genéricos funcionam)"
@@ -145,7 +145,7 @@ static func draw(g) -> void:
 	g.draw_texture_rect(SCROLL_BAIXO, icone, false)
 	UI.text(g, "Controle: analógico esquerdo anda, direito mira  ·  nos menus o analógico mexe a setinha e A clica", Vector2(PANEL.position.x, fy + 31), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	for b in botoes():
-		UI.ornate_button(g, b[0], b[2], 14, b[0].has_point(mp), true, false)
+		C.botao(g, b[0], b[2], mp, "comum", true, 14)
 
 
 static func _nome(id: String) -> String:
