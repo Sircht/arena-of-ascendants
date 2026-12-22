@@ -227,8 +227,8 @@ func aplicar() -> void:
 		if "piso_pintado" in mapa and mapa.piso_pintado != null:
 			mapa.piso_pintado.set_shader_parameter("pulso", v("lava_pulso"))
 			mapa.piso_pintado.set_shader_parameter("cintila", v("gelo_cintila"))
-		if mapa.mat_contato != null:
-			mapa.mat_contato.set_shader_parameter("forca", v("sombras_contato"))
+			# a sombra de contato é pintada no chão (mapa_pintura.png): o slider regula a força dela
+			mapa.piso_pintado.set_shader_parameter("sombra_forca", clampf(v("sombras_contato") * 2.5, 0.0, 1.0))
 	if _poeira != null:
 		var n := int(v("poeira"))
 		_poeira.emitting = n > 0

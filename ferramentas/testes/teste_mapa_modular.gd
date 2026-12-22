@@ -7,16 +7,17 @@ extends RefCounted
 #   D. visual = colisão: parte que toca o chão está dentro da colisão; colisão tem parte que a desenhe
 #   E. pontes bem formadas: água dos 2 lados, terra nas 2 pontas, passagem >= 4 m
 #   F. navegação: todo chão livre alcançável do centro; spawns e loot livres; caminho do bot (A*) existe
-#   G. justiça: caminho spawn->centro igual para os 2 times (<= 3%), <= 8 s a 5 m/s; os 8 primeiros
-#      spawns do FFA a >= 12 m entre si; um spawn de time não vê o outro
-#   H. cobertura a no máximo 5,5 m de qualquer ponto andável
+#   G. justiça: caminho spawn->centro igual para os 2 times (<= 3%), <= 10 s a 5 m/s; os 8 primeiros
+#      spawns do FFA a >= 20 m entre si e os 60 a >= 4 m; um spawn de time não vê o outro
+#   H. cobertura a no máximo 8 m de qualquer ponto andável
 #   I. simetria de espelho (x -> -x) no terreno e nas peças
-#   J. nenhuma linha reta livre de mais de 30 m passa a 10 m do centro
+#   J. nenhuma linha reta livre de mais de 50 m passa a 10 m do centro (o mapa tem 105 m;
+#      a visão alcança 13 m, então isto só evita corredor reto de ponta a ponta)
 #   K. becos: nenhum bolsão de >= 20 m2 atrás de um estrangulamento de <= 3 m
 #   L. grafo de zonas: toda zona com 2+ ligações e nenhuma ligação que, cortada, separe o grafo
 #   M. câmera: peça alta (>= 2,2 m) com mais de 2 m no sentido L-O tem fade; parede alta só N-S
 #   N. fade: herói logo ao norte de peça alta é tapado; longe, não
-#   O. desempenho: monta em < 1,5 s (headless), < 800 malhas, < 220 retângulos de colisão
+#   O. desempenho: monta em < 1,5 s (headless), < 800 malhas, < 320 retângulos de colisão
 # Devolve a lista de problemas.
 
 const MAPA := preload("res://arena3d/mapa_modular.gd")
@@ -69,6 +70,10 @@ static func rodar(sim) -> Array:
 		for ch in linha:
 			if not kit["terreno"].has(ch):
 				falha.call("caractere de terreno sem legenda: '%s'" % ch)
+	# cada quadrante responde pelo bioma certo (chão, props e som dos passos usam esta mesma conta)
+	for par in [["jardim", -30, -30], ["gelo", 30, -30], ["deserto", -30, 30], ["lava", 30, 30], ["centro", 0, 3]]:
+		if m.props_biomas.bioma_em(par[1], par[2]) != par[0]:
+			falha.call("bioma errado em (%d, %d): %s, era para ser %s" % [par[1], par[2], m.props_biomas.bioma_em(par[1], par[2]), par[0]])
 	# B. apoiada
 	for inst in m.instancias:
 		var t: Array = kit["pecas"][inst["id"]]["tam"]
@@ -82,10 +87,10 @@ static func rodar(sim) -> Array:
 	for inst in m.instancias:
 		if inst["id"] in ["lanterna", "alavanca", "pedestal", "caixote"] and not inst["rects"].is_empty():
 			falha.call("obstáculo pequeno na rota: %s" % inst["id"])
-	for x in [-31.0, 31.0]:
-		for z in [-31.0, 31.0]:
+	for x in [-36.0, 36.0]:
+		for z in [-36.0, 36.0]:
 			if not m.anda(m.celula(x, z)):
-				falha.call("canto ampliado sem chão em (%s, %s)" % [x, z])
+				falha.call("canto do mapa sem chão em (%s, %s)" % [x, z])
 	# C. sobreposição
 	var todos: Array = []
 	for inst in m.instancias:
@@ -118,6 +123,9 @@ static func rodar(sim) -> Array:
 			if base > 0.05 or forma == "":
 				continue
 			chao.append(r)
+		if pc.has("bioma"):
+			_conferir_peca_de_bioma(str(id), pc, falha)
+			continue
 		if pc.has("modelo"):
 			# peça modelada: cada vértice do GLB rente ao chão (y < 0,05) tem que estar dentro de
 			# uma colisão (folga 0,16 m) e cada colisão tem que ter chão desenhado (>= 60 por cento)
@@ -214,15 +222,20 @@ static func rodar(sim) -> Array:
 		for p in lay[nome]:
 			if custo.call(p) < 0.0:
 				falha.call("%s %s não está em chão livre" % [nome, p])
-	# Nos dois flancos, testa a faixa central de travessia e as duas saídas.
+	# As 3 pontes (oeste, leste e sul) dão passagem, e os dois lados de cada canal também.
 	for lado in [-1, 1]:
-		for x in range(18, 27):
-			if custo.call([lado * x, 8]) < 0.0:
-				falha.call("travessia de flanco bloqueada em x=%d" % (lado * x))
-		for x in [21, 23]:
-			for z in [7, 9]:
-				if m.celula(lado * x, z) != "=":
-					falha.call("ponte de flanco incompleta em (%d, %d)" % [lado * x, z])
+		for x in range(30, 39):
+			if custo.call([lado * x, 0]) < 0.0:
+				falha.call("ponte de flanco bloqueada em x=%d" % (lado * x))
+		if m.celula(lado * 33.75, 0) != "=":
+			falha.call("ponte de flanco sem tabuleiro em x=%.1f" % (lado * 33.75))
+		for z in [-14.0, 14.0]:
+			if custo.call([lado * 33.75, z]) < 0.0:
+				falha.call("volta do canal bloqueada em (%.1f, %.1f)" % [lado * 33.75, z])
+		if custo.call([lado * 15.5, 36.75]) < 0.0:
+			falha.call("volta do canal sul bloqueada em x=%.1f" % (lado * 15.5))
+	if m.celula(0, 36.75) != "=" or custo.call([0, 36.75]) < 0.0:
+		falha.call("ponte sul incompleta")
 	# G. justiça
 	var st: Array = lay["spawns_times"]
 	var c0: float = custo.call(st[0])
@@ -230,8 +243,8 @@ static func rodar(sim) -> Array:
 	if c0 > 0.0 and c1 > 0.0:
 		if absf(c0 - c1) / maxf(c0, c1) > 0.03:
 			falha.call("caminho até o centro desigual entre os times: %.1f m x %.1f m" % [c0, c1])
-		if maxf(c0, c1) / VEL > 8.0:
-			falha.call("spawn de time a %.1f s do centro (máximo 8 s)" % (maxf(c0, c1) / VEL))
+		if maxf(c0, c1) / VEL > 10.0:
+			falha.call("spawn de time a %.1f s do centro (máximo 10 s)" % (maxf(c0, c1) / VEL))
 	# 3x3: os 3 do time nascem em volta do ponto (main.gd place_at_spawn: 30 px e 110 px por slot)
 	for t in range(2):
 		var lado := -1.0 if t == 0 else 1.0
@@ -246,8 +259,16 @@ static func rodar(sim) -> Array:
 	for a in range(mini(8, ffa.size())):
 		for b in range(a + 1, mini(8, ffa.size())):
 			menor = minf(menor, Vector2(ffa[a][0], ffa[a][1]).distance_to(Vector2(ffa[b][0], ffa[b][1])))
-	if menor < 12.0:
-		falha.call("2 dos 8 primeiros spawns do FFA a %.1f m (mínimo 12 m)" % menor)
+	if menor < 20.0:
+		falha.call("2 dos 8 primeiros spawns do FFA a %.1f m (mínimo 20 m)" % menor)
+	if ffa.size() < 60:
+		falha.call("só %d nascimentos (o mapa tem que caber 60)" % ffa.size())
+	menor = INF
+	for a in range(ffa.size()):
+		for b in range(a + 1, ffa.size()):
+			menor = minf(menor, Vector2(ffa[a][0], ffa[a][1]).distance_to(Vector2(ffa[b][0], ffa[b][1])))
+	if menor < 4.0:
+		falha.call("2 nascimentos a %.1f m um do outro (mínimo 4 m)" % menor)
 	# H. cobertura
 	var longe := 0.0
 	var onde := Vector2.ZERO
@@ -265,8 +286,8 @@ static func rodar(sim) -> Array:
 		if melhor > longe:
 			longe = melhor
 			onde = p
-	if longe > 5.5:
-		falha.call("ponto %s a %.1f m da cobertura mais perto (máximo 5,5 m)" % [onde, longe])
+	if longe > 8.0:
+		falha.call("ponto %s a %.1f m da cobertura mais perto (máximo 8 m)" % [onde, longe])
 	# I. simetria
 	if str(lay.get("simetria", "")) == "espelho_x":
 		for linha in m.terreno:
@@ -302,8 +323,8 @@ static func rodar(sim) -> Array:
 			var perto := Geometry2D.get_closest_point_to_segment(centro, seg_a, seg_b).distance_to(centro)
 			if perto <= 10.0:
 				maior = maxf(maior, seg_a.distance_to(seg_b))
-	if maior > 30.0:
-		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 30 m)" % maior)
+	if maior > 50.0:
+		falha.call("linha reta livre de %.1f m passando pelo centro (máximo 50 m)" % maior)
 	# K. becos
 	for b in _becos(nav):
 		falha.call("bolsão de %d m2 atrás de estrangulamento de <= 3 m perto de %s" % [b[0], b[1]])
@@ -332,7 +353,7 @@ static func rodar(sim) -> Array:
 		var pc: Dictionary = kit["pecas"][inst["id"]]
 		if float(pc.get("altura", 0.0)) < m.ALTURA_VISAO:
 			continue
-		var tem_fade := bool(pc.get("fade_modelo", false))
+		var tem_fade := bool(pc.get("fade_modelo", false)) or pc.has("bioma")   # bioma: janela no shader
 		for parte in pc.get("partes", []):
 			if bool(parte.get("fade", false)):
 				tem_fade = true
@@ -374,8 +395,8 @@ static func rodar(sim) -> Array:
 		falha.call("montagem levou %d ms (máximo 5000)" % ms_montar)
 	if m.custo_malhas > 800:
 		falha.call("%d malhas (máximo 800)" % m.custo_malhas)
-	if m.solidos.size() > 220:
-		falha.call("%d retângulos de colisão (máximo 220)" % m.solidos.size())
+	if m.solidos.size() > 320:
+		falha.call("%d retângulos de colisão (máximo 320)" % m.solidos.size())
 	# P. bot: caminho A* do spawn de cada time até o centro com a grade real dos bots
 	_conferir_bot(sim, m, falha)
 	# Q. sem flag abre a Arena dos Anéis (padrão desde 14/12); "-- --ilha" abre a Ilha-Templo da build-60
@@ -399,6 +420,41 @@ static func rodar(sim) -> Array:
 	sim.remove_child(m)
 	m.free()
 	return problemas
+
+
+# peça que troca de desenho por bioma: em cada bioma, o que encosta no chão fica dentro da colisão
+# e cobre pelo menos 60 por cento dela
+static func _conferir_peca_de_bioma(id: String, pc: Dictionary, falha: Callable) -> void:
+	var cols: Array = pc.get("colisao", [])
+	if cols.is_empty():
+		return   # moita: não para o corpo
+	var props = MAPA.PropsBiomas.new()
+	for bioma: String in props.BIOMAS + ["centro"]:
+		var pts := PackedVector2Array()
+		var malha: Mesh = props.malha(bioma, id)
+		if malha != null:
+			for i in range(malha.get_surface_count()):
+				for v: Vector3 in malha.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]:
+					if v.y < 0.05:
+						pts.append(Vector2(v.x, v.z))
+		if pts.is_empty():
+			falha.call("%s: sem desenho no chão no bioma %s" % [id, bioma])
+			continue
+		for c in cols:
+			var rc := Rect2(float(c[0]) - float(c[2]) * 0.5, float(c[1]) - float(c[3]) * 0.5, float(c[2]), float(c[3]))
+			var dentro := Array(pts).filter(func(q: Vector2) -> bool: return rc.grow(0.16).has_point(q))
+			var caixa := Rect2(dentro[0], Vector2.ZERO) if not dentro.is_empty() else Rect2()
+			for q: Vector2 in dentro:
+				caixa = caixa.expand(q)
+			if rc.intersection(caixa).get_area() < rc.get_area() * 0.6:
+				falha.call("%s no bioma %s: colisão %s sem desenho no chão (parede invisível)" % [id, bioma, rc])
+		var fora := 0
+		for q in pts:
+			if not cols.any(func(c) -> bool: return Rect2(float(c[0]) - float(c[2]) * 0.5, float(c[1]) - float(c[3]) * 0.5, float(c[2]), float(c[3])).grow(0.16).has_point(q)):
+				fora += 1
+		if fora > 0:
+			falha.call("%s no bioma %s: %d vértices no chão fora da colisão (dá para atravessar o desenho)" % [id, bioma, fora])
+	props.free()
 
 
 # pontos (x, z) dos vértices de um GLB com y < 0,05 m (o que encosta no chão)
@@ -461,6 +517,8 @@ static func _grade(m) -> Dictionary:
 	for inst in m.instancias:
 		for r in inst["rects"]:
 			rects.append((r as Rect2).grow(RAIO))
+	for r in m.relevo.beiradas():
+		rects.append((r as Rect2).grow(RAIO))
 	for j in range(h):
 		for i in range(w):
 			var p := Vector2(-m.larg * 0.5 + (i + 0.5) * PASSO, -m.prof * 0.5 + (j + 0.5) * PASSO)
