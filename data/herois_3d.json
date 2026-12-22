@@ -1,75 +1,98 @@
 {
   "_leia": "Heróis 3D (arena3d/heroi_visual_3d.gd). Herói sem bloco aqui, ou com modelo que não existe, continua em sprite. clipes = nome lógico para animação no GLB. golpes = primeiro quadro do set_sp da skill para animação ou variante {clipe, velocidade, impacto, loop}; sem número também vale, atk3 tenta atk. impacto = segundo do clipe em que a arma acerta; variante pode ter impacto próprio. loop = clipes contínuos. altura_m = altura alvo do corpo em pé, sem arma levantada. altura_corpo_geo_m = topo do corpo na geometria crua do GLB, usado para a arma não encolher o herói. giro_graus corrige modelo que não olha para +Z. virar_para = movimento (corre de frente para onde anda e olha para a mira durante o combate e 0,45 s depois) ou mira (sempre para a mira). Escala de leitura do consenso de câmera 50 graus e 26 m: corpo projetado perto de 10 por cento da altura da tela em 16:9, sem deformar proporção. travar_raiz (padrão true) = trava X e Z do osso raiz em todos os clipes, para o dash do GLB não arrastar o corpo para fora da barra de vida e da seta; quem anda é a simulação. vel_ref = velocidade natural da passada do clipe run em px/s da simulação (pé de apoio, medida por ferramentas/testes/teste_passada.gd): o clipe toca na razão velocidade real / vel_ref, entre 0,6 e 1,6. kaykit = clipes do KayKit Adventurers (anim_geral.glb, CC0) convertidos para o esqueleto do herói por arena3d/kaykit_retarget.gd, ficam na biblioteca kaykit/ (ex.: die -> kaykit/die).",
   "war": {
-    "vel_ref": 90,
+    "explicacao": "Valeron refeito do zero por ferramentas/valeron/gerar.py (corpo, capa, espada e clipes). impacto = segundo do clipe em que a lamina encosta; o jogo casa esse quadro com o dano. terminar_golpe = parado, a recuperacao do golpe termina. A capa ja tem fisica gravada nos clipes, por isso tecido_forca_velocidade fica em 0 e so sobra a reacao a giro e freada.",
+    "vel_ref": 104,
     "fx_investida": true,
-    "modelo": "res://assets/war/3d/imperial.glb",
-    "altura_m": 2.2,
-    "altura_corpo_geo_m": 2.0,
+    "modelo": "res://assets/war/3d/valeron_imperial.glb",
+    "altura_m": 2.25,
+    "altura_corpo_geo_m": 2.25,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
       "dash": "dash",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt",
       "block": "guarda",
-      "stun": "hurt"
+      "stun": "stun",
+      "hurt": "hurt",
+      "die": "die",
+      "parar": "parar"
     },
     "golpes": {
       "atk1": {
         "clipe": "attack",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "atk3": {
         "clipe": "attack2",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "atk5": {
-        "clipe": "attack3final",
-        "velocidade": 1.0,
-        "impacto": 0.1,
+        "clipe": "attack3",
+        "velocidade": 1.3,
+        "impacto": 0.16,
         "loop": false
       },
       "q1": {
         "clipe": "q_sismico",
-        "velocidade": 1.0,
-        "impacto": 0.4,
+        "velocidade": 1.3,
+        "impacto": 0.55,
         "loop": false
       },
       "ult1": {
         "clipe": "ult_quebra",
-        "velocidade": 1.0,
-        "impacto": 0.5,
+        "velocidade": 1.3,
+        "impacto": 0.62,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.1,
-      "attack2": 0.1,
-      "attack3final": 0.1,
-      "q_sismico": 0.4,
-      "ult_quebra": 0.5
+      "attack": 0.16,
+      "attack2": 0.16,
+      "attack3": 0.16,
+      "q_sismico": 0.55,
+      "ult_quebra": 0.62
     },
     "loop": [
       "idle",
       "run",
-      "walk"
+      "stun"
     ],
+    "locomocao": {
+      "_nota": "Peso de duelista (arena3d/peso_corpo.gd, vem com a branch do Atlas; sem ela este bloco e ignorado). So desenho: velocidade, mira e golpe nao mudam.",
+      "giro_graus_s": 640,
+      "osso": "spine",
+      "inclina_graus": 8,
+      "por_aceleracao": 0.010,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.4,
+      "amortecimento": 0.5,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.2
+    },
+    "luz": {
+      "exposicao": 0.7,
+      "rim": 0.08,
+      "emissao_teto": 0.6
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.0,
-    "tecido_angulo_max_graus": 22,
+    "tecido_amplitude": 0.8,
+    "tecido_angulo_max_graus": 18,
     "tecido_fluidez_porcentagem": 130,
-    "tecido_forca_velocidade": 0.018
+    "tecido_forca_velocidade": 0.0
   },
   "brom": {
     "explicacao": "Um GLB so com as duas formas: o Colosso e morph + ossos do mesmo corpo, sem trocar malha. clipes_colosso, golpes_colosso e vel_ref_colosso valem enquanto o R dura. mistura_forma_s = tempo da troca de forma quando ela nao passa pelo clipe do R nem pela volta. terminar_golpe = parado, a recuperacao do golpe termina. Gerado por ferramentas/brom/gerar.py.",
