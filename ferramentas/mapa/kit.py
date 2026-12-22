@@ -214,7 +214,7 @@ KIT["pecas"].update({
  "arbusto_jardim": {"categoria":"natureza","tam":[1.8,1.1,1.8],"colisao":[],"altura":1.1,"partes":[{"forma":"moita","pos":[0,0.55,0],"tam":[1.8,1.1,1.8],"mat":"copa_ilha"}],"uso":"Arbusto do jardim sem colisao: respiro visual."},
 })
 KIT["pecas"].update({
- "cristal_gelo": {"categoria":"marco","tam":[2.2,3.6,2.2],"colisao":[[0,0,2.2,2.2]],"altura":3.6,"partes":[caixa([2.2,0.6,2.2],[0,0.3,0],"gelo_kit"),cil(0.15,0.85,3.0,[0,2.1,0],"gelo_kit",6),cil(0.1,0.5,1.8,[0.7,1.5,0.3],"gelo_kit",6)],"uso":"Cristal de gelo dessaturado com acento azul."},
+ "cristal_gelo": {"categoria":"marco","tam":[2.2,3.6,2.2],"colisao":[[0,0,1.6,1.6]],"altura":3.6,"partes":[caixa([1.6,0.6,1.6],[0,0.3,0],"gelo_kit"),cil(0.15,0.85,3.0,[0,2.1,0],"gelo_kit",6),cil(0.1,0.5,1.8,[0.7,1.5,0.3],"gelo_kit",6)],"uso":"Cristal de gelo dessaturado com acento azul."},
  "pinheiro_neve": {"categoria":"natureza","tam":[2.4,4.4,2.4],"colisao":[[0,0,0.9,0.9]],"altura":4.4,"partes":[cil(0.32,0.45,1.6,[0,0.8,0],"tronco_kit"),cil(0.2,1.5,2.8,[0,3.0,0],"copa_ilha",8),caixa([1.6,0.35,1.6],[0,4.25,0],"gelo_kit")],"uso":"Pinheiro com neve: altura no quadrante gelo."},
  "pedra_gelo": {"categoria":"cobertura","tam":[2.4,1.5,2.0],"colisao":[[0,0,2.4,2.0]],"altura":1.5,"partes":[caixa([2.4,1.2,2.0],[0,0.6,0],"penhasco_kit"),caixa([1.9,0.45,1.6],[0,1.4,0],"gelo_kit")],"uso":"Pedra gelada: cobertura baixa."},
  "arbusto_gelo": {"categoria":"natureza","tam":[1.8,1.0,1.8],"colisao":[],"altura":1.0,"partes":[{"forma":"moita","pos":[0,0.5,0],"tam":[1.8,1.0,1.8],"mat":"gelo_kit"}],"uso":"Arbusto gelado sem colisao."},
@@ -224,7 +224,7 @@ KIT["pecas"].update({
  "arbusto_deserto": {"categoria":"natureza","tam":[1.8,1.0,1.8],"colisao":[],"altura":1.0,"partes":[{"forma":"moita","pos":[0,0.5,0],"tam":[1.8,1.0,1.8],"mat":"areia_kit"}],"uso":"Arbusto seco sem colisao."},
 })
 KIT["pecas"].update({
- "obelisco_lava": {"categoria":"marco","tam":[2.2,4.0,2.2],"colisao":[[0,0,2.2,2.2]],"altura":4.0,"partes":[caixa([2.2,0.6,2.2],[0,0.3,0],"penhasco_kit"),cil(0.25,0.9,3.4,[0,2.3,0],"lava_kit",6),{"forma":"chama","pos":[0,4.35,0]}],"uso":"Obelisco de lava escura com fissura e chama saturada."},
+ "obelisco_lava": {"categoria":"marco","tam":[2.2,4.0,2.2],"colisao":[[0,0,1.6,1.6]],"altura":4.0,"partes":[caixa([1.6,0.6,1.6],[0,0.3,0],"penhasco_kit"),cil(0.25,0.9,3.4,[0,2.3,0],"lava_kit",6),{"forma":"chama","pos":[0,4.35,0]}],"uso":"Obelisco de lava escura com fissura e chama saturada."},
  "pedra_vulcanica": {"categoria":"cobertura","tam":[2.4,1.6,2.0],"colisao":[[0,0,2.4,2.0]],"altura":1.6,"partes":[caixa([2.4,1.3,2.0],[0,0.65,0],"lava_kit"),caixa([1.5,0.35,0.5],[0.2,1.45,0],"estandarte_ilha")],"uso":"Pedra vulcanica escura: cobertura baixa."},
  "cristal_lava": {"categoria":"marco","tam":[2.0,3.0,2.0],"colisao":[[0,0,2.0,2.0]],"altura":3.0,"partes":[caixa([2.0,0.5,2.0],[0,0.25,0],"penhasco_kit"),cil(0.12,0.7,2.5,[0,1.75,0],"lava_kit",6)],"uso":"Cristal de lava: acento quente do quadrante."},
  "arbusto_lava": {"categoria":"natureza","tam":[1.8,1.0,1.8],"colisao":[],"altura":1.0,"partes":[{"forma":"moita","pos":[0,0.5,0],"tam":[1.8,1.0,1.8],"mat":"lava_kit"}],"uso":"Arbusto queimado sem colisao."},
