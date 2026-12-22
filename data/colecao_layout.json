@@ -4,6 +4,16 @@
   "atlas": "res://assets/atlas/splash-atlas-original-dinamica-perfeita.webp"
  },
  "foco_cartao": {
+  "skin_atlas_alpha": [
+   0.66,
+   0.3,
+   1.0
+  ],
+  "skin_valeron_alpha": [
+   0.63,
+   0.2,
+   1.0
+  ],
   "padrao": [
    0.5,
    0.3,
