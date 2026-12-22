@@ -63,7 +63,7 @@ PROPS = [
     ("arbusto_jardim", -24, -24, 0), ("arbusto_gelo", 24, -24, 0),
     ("arbusto_deserto", -24, 24, 0), ("arbusto_lava", 24, 24, 0),
     ("marco_anel", -15, 0, 0), ("marco_anel", 15, 0, 0),
-    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -18, 0, 0), ("muro_alto_4", 18, 0, 0), ("muro_alto_4", 0, -18, 90), ("muro_alto_4", 0, 18, 90), ("pedra_areia", 0, -48, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
+    ("marco_anel", 0, -15, 90), ("marco_anel", 0, 15, 90), ("marco_anel", -11, -11, 0), ("marco_anel", 11, -11, 0), ("pedra_musgo", -34, 18, 0), ("pedra_gelo", 34, 18, 0), ("pedra_areia", -30, -48, 0), ("pedra_vulcanica", 30, -48, 0), ("pedra_musgo", -48, -48, 0), ("pedra_gelo", 48, -48, 0), ("pedra_areia", -48, 48, 0), ("pedra_vulcanica", 48, 48, 0), ("muro_alto_4", -21, 0, 90), ("muro_alto_4", 21, 0, 90), ("muro_alto_4", 0, -21, 90), ("muro_alto_4", 0, 21, 90), ("muro_alto_4", -13, -13, 0), ("muro_alto_4", 13, -13, 0), ("muro_alto_4", -13, 13, 0), ("muro_alto_4", 13, 13, 0), ("pedra_areia", -12, -48, 0), ("pedra_vulcanica", 12, -48, 0), ("pedra_areia", 0, -48, 0), ("pedra_musgo", 0, 36, 0), ("pedra_musgo", -46, 0, 0), ("pedra_gelo", 46, 0, 0), ("pedra_areia", -44, -38, 0), ("pedra_vulcanica", 44, -38, 0),  
 ]
 
 def pecas():
