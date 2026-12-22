@@ -2,9 +2,10 @@ extends SceneTree
 # Prova do Atlas DENTRO da partida: câmera real (60 graus), luz do mapa e as skills de verdade,
 # acionadas pelo mesmo caminho do teclado (play_press). Grava quadros PNG por cena.
 # Uso: godot --path . --fixed-fps 30 --resolution 960x540 -s res://ferramentas/prova_atlas.gd -- <pasta> <cenas>
-#   cenas separadas por vírgula: idle,corrida,basico,q,e,r,shift,dano,stun,morte
+#   cenas separadas por vírgula: idle,corrida,giro,basico,q,e,r,shift,dano,stun,morte,luta
 #   tela = um print do quadro inteiro, com interface (use --resolution 1280x720)
 #   skin=alpha ou skin=beta troca a skin; largura=18 muda o zoom (metros na largura da tela);
+#   dojo = no Dojo; sessenta = partida com 60; filme = usar com --write-movie arquivo.avi, sai com som;
 #   recorte=0.36 = fração da altura do quadro que entra na foto.
 
 const CTRL := preload("res://nucleo/controles.gd")
@@ -16,14 +17,27 @@ var base := Vector2.ZERO
 var olho: SubViewport
 var aquecido := false   # a câmera da partida começa num passeio pelo mapa: espera assentar
 var cam: Camera3D
-var girando := false
+var dojo := false       # argumento dojo: grava no Dojo
+var sessenta := false   # argumento sessenta: partida com 60, bots de verdade lutando
+var filme := false      # argumento filme: não salva PNG, o --write-movie grava a tela com o som
+var cena_atual := ""
+var girando := false    # na marcha a mira roda em volta
 var volta := 0.0
 var recorte := 0.36   # fração da altura do quadro da partida que entra na foto
 
 
 func _initialize() -> void:
 	seed(7)
-	Engine.set_meta("arena3d_partida", {"acc_name": "Atlas", "f_name": "Alvo", "acc_title": "", "my_cls": "atlas", "diff": 1, "ffa_n": 2})
+	var ua := OS.get_cmdline_user_args()
+	var cfg := {"acc_name": "Atlas", "f_name": "Alvo", "acc_title": "", "my_cls": "atlas", "diff": 1, "ffa_n": 2}
+	if "dojo" in ua:
+		cfg["mode"] = "treino"
+		dojo = true
+	if "sessenta" in ua:
+		cfg["ffa_n"] = 60
+		sessenta = true
+	filme = "filme" in ua
+	Engine.set_meta("arena3d_partida", cfg)
 	cena = load("res://arena3d/jogo_base.tscn").instantiate()
 	root.add_child(cena)
 	_rodar()
@@ -45,6 +59,11 @@ func _montar_olho() -> void:
 	for i in range(40):
 		await process_frame
 		_segurar()
+		if filme:
+			continue
+		if i == 0:
+			_foto()   # o primeiro quadro da segunda câmera sai velho: descarta
+			await process_frame
 		if i % 2 == 0:
 			_foto()
 
@@ -92,8 +111,12 @@ func _preparar() -> void:
 	for k in m.cd:
 		m.cd[k] = 0.0
 	outro.hp = outro.maxhp
-	outro.x = base.x + 260.0
-	outro.y = base.y - 170.0
+	# alvo na linha da mira, para o acerto aparecer; longe quando a cena é só do corpo
+	var longe: float = {"basico": 0.5, "q": 1.25, "e": 1.3, "r": 1.1}.get(cena_atual, 3.2)
+	outro.x = base.x + 110.0 * longe
+	outro.y = base.y + 90.0 * longe
+	outro.vx = 0.0
+	outro.vy = 0.0
 	for i in range(600):
 		await process_frame
 		_segurar()
@@ -107,6 +130,11 @@ func _segurar() -> void:
 	sim.card_open = false   # sem cartas: os números são os do balance.json
 	sim.rodada_t = 0.0
 	sim.zone_manager.tempo = 0.0
+	if sessenta:
+		for o in sim.P:   # todos de pé até o fim: a prova é a tela cheia, não quem ganha
+			if o.hp > 0.0:
+				o.hp = o.maxhp
+		return
 	outro.stun = 0.0
 	outro.root = 9.0
 	outro.lock = 9.0
@@ -121,6 +149,11 @@ func _gravar(pasta: String, nome: String, seg: float) -> void:
 			print("prova: ", nome, " ", i, " st ", sim.state, " seq ", m.seq, " lock ", m.lock, " ult ", m.ult, " cd ", m.cd, " bot ", m.bot, " pick ", sim.pick_open, " fim ", sim.round_end_t, " x ", m.x, " vis ", _visual().estado if _visual() else "-", " P0 ", sim.P[0].cls, " ", m == sim.P[0], " card ", sim.card_open)
 			continue
 		_segurar()
+		if filme:
+			continue
+		if i == 0:
+			_foto()   # o primeiro quadro da segunda câmera sai velho: descarta
+			await process_frame
 		if i % 2 == 0:
 			_foto()
 			olho.get_texture().get_image().save_png(pasta.path_join(nome).path_join("%03d.png" % n))
@@ -130,7 +163,7 @@ func _gravar(pasta: String, nome: String, seg: float) -> void:
 func _rodar() -> void:
 	var args := OS.get_cmdline_user_args()
 	var pasta := args[0]
-	RenderingServer.render_loop_enabled = false   # só desenha os quadros gravados: bem mais rápido
+	RenderingServer.render_loop_enabled = filme   # só desenha os quadros gravados: bem mais rápido
 	for i in range(6000):
 		await process_frame
 		sim = cena.sim
@@ -153,7 +186,8 @@ func _rodar() -> void:
 	outro = sim.P[1]
 	outro.bot = false
 	base = cena.CENTRO + Vector2(-60.0, 90.0)
-	await _montar_olho()
+	if not filme:
+		await _montar_olho()
 	base = cena.CENTRO + Vector2(-60.0, 90.0)
 	for a in args:
 		if a.begins_with("largura="):
@@ -172,7 +206,9 @@ func _rodar() -> void:
 		if a.begins_with("skin="):
 			_visual().configurar("atlas", "", a.trim_prefix("skin="))
 	for c in args[1].split(","):
+		cena_atual = c
 		await _preparar()
+		print("prova: ", c, " quadro ", Engine.get_frames_drawn() if filme else 0)
 		match c:
 			"idle":
 				await _gravar(pasta, c, 4.0)
@@ -211,6 +247,31 @@ func _rodar() -> void:
 				await _gravar(pasta, c, 2.0)
 				if sim.state != "play":
 					break
+			"giro":
+				for d in [[1, 0, 0.55], [-1, 0, 0.55], [0, 1, 0.5], [0, -1, 0.5], [1, 1, 0.5], [0, 0, 0.8]]:
+					_andar(d[0], d[1])
+					await _gravar(pasta, c, d[2])
+			"luta":
+				# partida cheia: os bots lutam de verdade em volta e o Atlas usa tudo em sequência
+				var raio := 90.0
+				for j in range(1, sim.P.size()):
+					var o = sim.P[j]
+					o.bot = true
+					o.x = m.x + cos(j * 2.4) * (raio + j * 6.0)
+					o.y = m.y + sin(j * 2.4) * (raio + j * 6.0)
+				for id in ["q", "e", "b", "r", "dash"]:
+					m.cd = m.cd.duplicate()
+					for k in m.cd:
+						m.cd[k] = 0.0
+					m.ult = 100.0
+					if id == "b":
+						Input.action_press(CTRL.A("ataque"))
+						await _gravar(pasta, c, 1.6)
+						Input.action_release(CTRL.A("ataque"))
+					else:
+						await _tecla(id)
+						await _gravar(pasta, c, 2.8 if id == "dash" else 1.7)
+				print("prova: vivos ", sim.P.filter(func(o): return o.hp > 0.0).size(), " de ", sim.P.size())
 			"tela":
 				# quadro inteiro da partida, com interface e o zoom de verdade
 				root.disable_3d = false

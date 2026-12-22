@@ -1190,11 +1190,17 @@ func _sincronizar_gelo() -> void:
 	var subida := maxf(0.05, float(pil.get("subida_s", 0.35)))
 	var descida := maxf(0.05, float(pil.get("descida_s", 0.4)))
 	for i in range(pilar_pool.size()):
-		if str(pilar_pool[i].get_meta("skin", "")) != str(pilares[i].get("skin", "")): pilar_pool[i].queue_free(); pilar_pool[i] = _criar_pilar_atlas(str(pilares[i].get("skin", ""))) # pilar_pool_skin sem reutilizar outra skin
-		var no: Node3D = pilar_pool[i]
-		no.visible = i < pilares.size()
-		if not no.visible:
+		# pilar que já acabou: só esconde (antes lia uma parede que não existe mais e travava aqui,
+		# deixando o pilar de pé na tela depois de cair)
+		if i >= pilares.size():
+			pilar_pool[i].visible = false
 			continue
+		# nunca reaproveita o pilar de uma skin em outra
+		if str(pilar_pool[i].get_meta("skin", "")) != str(pilares[i].get("skin", "")):
+			pilar_pool[i].queue_free()
+			pilar_pool[i] = _criar_pilar_atlas(str(pilares[i].get("skin", "")))
+		var no: Node3D = pilar_pool[i]
+		no.visible = true
 		var parede: Dictionary = pilares[i]
 		var t := float(parede.get("t", 0.0))
 		var total := maxf(0.1, float(parede.get("t_total", t)))
