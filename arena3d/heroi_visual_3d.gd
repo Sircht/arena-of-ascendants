@@ -80,6 +80,10 @@ var _setor_pernas := -1
 var _trilhas_rotacao := {}       # "clipe|osso" -> trilha de rotacao (amostra de guarda e ninja)
 var _aura                     # AuraCorpoUlt do Brom Colosso e do Daiken amplificado
 var _colosso_ativo := false
+var _colosso_volta := false      # o R acabou: falta tocar a volta ao corpo normal (colosso_volta)
+var _colosso_caido := false      # morreu transformado: a morte começa no corpo de Colosso
+var _brasa: Array = []           # materiais com emissão que acendem junto com a forma
+var _malha_forma: MeshInstance3D # malha com o morph do Colosso (mede quanto da forma já entrou)
 var _dash_ant := 0.0
 var _seq_aura_ant := ""
 var _modelo_y_base := 0.0
@@ -200,6 +204,10 @@ func _montar_aura() -> void:
 	_aura = AuraCorpoUlt.new()
 	_aura.name = "AuraCorpoUlt"
 	add_child(_aura)
+	if _colosso_no_glb():
+		# o corpo muda de forma por morph: a casca da aura copia a própria malha e segue junto
+		_aura.montar(cls, modelo, malhas, esqueleto)
+		return
 	var sil := "res://assets/aura/silhueta_brom_colosso.glb.b64.txt" if _colosso_ativo else "res://assets/aura/silhueta_%s.glb.b64.txt" % cls
 	var silhueta := _instanciar(sil)
 	_aura.montar(cls, modelo, malhas, esqueleto, silhueta)
@@ -207,9 +215,49 @@ func _montar_aura() -> void:
 		silhueta.free()
 
 
-## Brom vira Colosso de verdade: troca o modelo, crista unica em
+## O GLB do Brom traz as duas formas (morphs + clipes colosso_*)? Então nada de trocar de modelo.
+## Quem decide é data/herois_3d.json, brom.clipes_colosso.
+func _colosso_no_glb() -> bool:
+	return cls == "brom" and ap != null and cfg.has("clipes_colosso") \
+		and ap.has_animation(str((cfg["clipes_colosso"] as Dictionary).get("idle", "")))
+
+
+## Este clipe TERMINA no corpo de Colosso? (escolhe a mistura da troca de forma)
+func _clipe_e_colosso(n: String) -> bool:
+	return n == "ult_colosso" or (n.begins_with("colosso_") and n != "colosso_volta" and n != "colosso_die")
+
+
+## Liga e desliga a forma no mesmo modelo: o corpo cresce dentro do clipe do R (ult_colosso)
+## e murcha no colosso_volta, sem troca de malha.
+func _mudar_forma_colosso(ativo: bool, vivo: bool) -> void:
+	_colosso_ativo = ativo
+	_colosso_volta = not ativo and vivo
+	_colosso_caido = not ativo and not vivo
+	if _aura != null:
+		if ativo:
+			_aura.ligar()
+		else:
+			_aura.desligar(true)
+
+
+## Lava acende com a forma: segue o morph, então sobe no salto e apaga na volta.
+## Números em data/herois_3d.json, brom.luz (emissao_teto e emissao_colosso).
+func _acender_brasa() -> void:
+	if _brasa.is_empty() or _malha_forma == null:
+		return
+	var luz: Dictionary = cfg.get("luz", {})
+	var k := clampf(float(_malha_forma.get("blend_shapes/colosso_corpo")), 0.0, 1.0)
+	var e := lerpf(float(luz.get("emissao_teto", 0.45)), float(luz.get("emissao_colosso", 1.0)), k)
+	for mat in _brasa:
+		(mat as StandardMaterial3D).emission_energy_multiplier = e
+
+
+## Modelo antigo (sem as formas no mesmo GLB): troca o modelo, crista unica em
 ## degrade, mesmo esqueleto e clipes, martelo como Christopher deixou.
 func _trocar_colosso(ativo: bool) -> void:
+	if _colosso_no_glb():
+		_mudar_forma_colosso(ativo, true)
+		return
 	_colosso_ativo = ativo
 	var caminho := "res://assets/brom/3d/brom_colosso.glb.b64.txt" if ativo else str(cfg.get("modelo", "res://assets/brom/3d/brom.glb"))
 	# Forca recarregar: configurar() com caminho vazio devolvia o
@@ -256,6 +304,10 @@ func _limpar() -> void:
 		_aura.queue_free()
 	_aura = null
 	_colosso_ativo = false
+	_colosso_volta = false
+	_colosso_caido = false
+	_brasa.clear()
+	_malha_forma = null
 	if modelo != null:
 		modelo.queue_free()
 	modelo = null
@@ -498,6 +550,11 @@ func _nome_clipe(logico: String) -> String:
 			var np := str(cp[logico])
 			if ap != null and ap.has_animation(np):
 				return np
+	# Brom Colosso: mesmo modelo, clipes próprios (a morte transformada também)
+	if (_colosso_ativo or (_colosso_caido and logico == "die")) and cfg.has("clipes_colosso"):
+		var cc := str((cfg["clipes_colosso"] as Dictionary).get(logico, ""))
+		if ap != null and ap.has_animation(cc):
+			return cc
 	var cl: Dictionary = cfg.get("clipes", {})
 	var n := str(cl.get(logico, logico))
 	if ap != null and not ap.has_animation(n) and ap.has_animation(logico):
@@ -511,6 +568,8 @@ func _nome_clipe(logico: String) -> String:
 func _vel_ref_forma() -> float:
 	if cls == "aion" and _aion_forma == 1:
 		return float(cfg.get("vel_ref_ponteiro", cfg.get("vel_ref", 0.0)))
+	if _colosso_ativo and _colosso_no_glb():
+		return float(cfg.get("vel_ref_colosso", cfg.get("vel_ref", 0.0)))
 	return float(cfg.get("vel_ref", 0.0))
 
 
@@ -524,6 +583,8 @@ func golpe_info(seq: Array, slot := "") -> Dictionary:
 	var gl: Dictionary = cfg.get("golpes", {})
 	if cls == "aion" and _aion_forma == 1 and cfg.has("golpes_ponteiro"):
 		gl = cfg.get("golpes_ponteiro", {})
+	elif _colosso_ativo and cfg.has("golpes_colosso") and _colosso_no_glb():
+		gl = cfg.get("golpes_colosso", {})
 	var sem_num := q.rstrip("0123456789")
 	var chaves: Array = []
 	match slot:
@@ -600,6 +661,9 @@ func _tocar(logico: String, n: String, reiniciar: bool, vel: float, mistura: flo
 	if n == clipe and not reiniciar:
 		ap.speed_scale = vel
 		return
+	# corpo muda de tamanho entre os dois clipes: mistura mais longa, nunca um estalo
+	if _colosso_no_glb() and _clipe_e_colosso(clipe) != (n.begins_with("colosso_")):
+		mistura = maxf(mistura, float(cfg.get("mistura_forma_s", 0.3))) if clipe != "" else mistura
 	clipe = n
 	ap.play(n, mistura, 1.0)
 	ap.speed_scale = vel
@@ -769,7 +833,11 @@ func sincronizar(m, sim, dt: float) -> void:
 	# Brom Colosso e aura da ult, lendo o estado que a simulacao ja manda
 	if cls == "brom":
 		var quer_colosso: bool = m.rage_t > 0.0 and m.hp > 0.0
-		if quer_colosso != _colosso_ativo:
+		if m.hp > 0.0:
+			_colosso_caido = false
+		if quer_colosso != _colosso_ativo and _colosso_no_glb():
+			_mudar_forma_colosso(quer_colosso, m.hp > 0.0)
+		elif quer_colosso != _colosso_ativo:
 			_trocar_colosso(quer_colosso)
 		elif _aura != null:
 			if quer_colosso:
@@ -830,6 +898,11 @@ func sincronizar(m, sim, dt: float) -> void:
 		pass   # deixa o tranco de dano terminar (andando, a passada vence: tranco não trava as pernas)
 	elif bool(cfg.get("terminar_golpe", false)) and estado.begins_with("golpe:") and ap.is_playing() and not correndo:
 		pass   # parado: deixa a recuperação do golpe terminar
+	elif _colosso_volta and not correndo and ap.has_animation("colosso_volta"):
+		_colosso_volta = false
+		_tocar("volta", "colosso_volta", true, 1.0, MISTURA)
+	elif estado == "volta" and ap.is_playing() and not correndo:
+		pass   # parado: o Colosso termina de murchar antes do idle
 	elif correndo and bool(m.fire) and _nome_clipe("andar_mirando") != "":
 		# segurando o clique e andando entre tiros: continua mirando, sem baixar o arco
 		_tocar("andar_mirando", _nome_clipe("andar_mirando"), false, 1.0, MISTURA)
@@ -843,6 +916,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("run", _nome_clipe("run"), false, k, MISTURA)
 	else:
 		_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
+	if clipe != "" and not _clipe_e_colosso(clipe):
+		_colosso_volta = false   # já voltou por outro caminho (corrida, dano): não repete a volta
 	if not golpe:
 		_seq_ref = []
 	_seq_left_ant = m.seq_left
@@ -851,6 +926,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# 3) relógio: hitstop e congelado param a pose (a simulação também para)
 	var parado: bool = m.frz > 0.0 or (sim != null and sim.fx != null and float(sim.fx.hitstop) > 0.0)
 	ap.advance(0.0 if parado else dt)
+	_acender_brasa()
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
@@ -1042,10 +1118,14 @@ func _rework_materiais() -> void:
 	contorno.cull_mode = BaseMaterial3D.CULL_FRONT
 	contorno.grow = true
 	contorno.grow_amount = 0.016
+	_brasa.clear()
+	_malha_forma = null
 	for mi in malhas:
 		var inst := mi as MeshInstance3D
 		if inst.mesh == null:
 			continue
+		if inst.find_blend_shape_by_name("colosso_corpo") >= 0:
+			_malha_forma = inst
 		for i in range(inst.mesh.get_surface_count()):
 			var base := inst.get_surface_override_material(i)
 			if base == null:
@@ -1072,6 +1152,8 @@ func _rework_materiais() -> void:
 			# massa única (caso da Vesper).
 			if m.emission_enabled:
 				m.emission_energy_multiplier = minf(m.emission_energy_multiplier, emissao_teto)
+				if luz.has("emissao_colosso"):
+					_brasa.append(m)
 			if lum < 0.30:
 				m.emission_enabled = true
 				m.emission = cor.darkened(0.35)
