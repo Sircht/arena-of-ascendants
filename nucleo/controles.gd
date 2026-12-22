@@ -8,6 +8,9 @@ extends RefCounted
 #   No jogo use A("q") com Input.is_action_pressed / event.is_action_pressed.
 # - Controle: analógico esquerdo anda, analógico direito mira. Nos menus o analógico mexe
 #   a setinha do mouse, A clica, B volta e START abre/fecha a pausa (fixos).
+# - Layout padrão do controle: dash no R3 (sem tirar o polegar da mira), forma no Y,
+#   pings diretos no direcional (cima ajuda, esquerda perigo, direita a caminho,
+#   baixo sumiu) e a roda de pings segurando o L3.
 #
 # Formato de uma tecla: ["k", keycode] (teclado), ["m", botão] (mouse), [] (nenhuma).
 # Formato de um botão do controle: ["b", botão], ["a", eixo, sinal] (gatilho/analógico), [].
@@ -38,7 +41,7 @@ const ACOES := [
 	["ping_perigo", "Ping: alerta (teclado) / perigo (controle)", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],
 	["ping_caminho", "Ping: a caminho", [], ["b", JOY_BUTTON_DPAD_RIGHT]],
 	["ping_sumiu", "Ping: inimigo sumiu", [], ["b", JOY_BUTTON_DPAD_DOWN]],
-	["ping_ajuda", "Ping: preciso de ajuda", [], ["b", JOY_BUTTON_Y]],
+	["ping_ajuda", "Ping: preciso de ajuda", [], ["b", JOY_BUTTON_DPAD_UP]],
 	["placar", "Placar (segurar)", ["k", KEY_TAB], ["b", JOY_BUTTON_BACK]],
 ]
 
@@ -177,10 +180,10 @@ static func trocar(settings: Dictionary, id: String, coluna: String, b: Array) -
 # migração do dash de outra frente.
 # Devolve true se mudou algo e precisa salvar.
 static func migrar(settings: Dictionary) -> bool:
-	if int(settings.get("teclas_versao_pocao", 0)) >= 1:
+	if int(settings.get("teclas_versao_pocao", 0)) >= 1 and int(settings.get("controle_versao_layout", 0)) >= 1:
 		return false
 	var mudou := false
-	for troca in [["pocao", KEY_F, KEY_1]]:
+	for troca in ([["pocao", KEY_F, KEY_1]] if int(settings.get("teclas_versao_pocao", 0)) < 1 else []):
 		var id: String = troca[0]
 		if atual(settings, id, "teclas") != ["k", int(troca[1])]:
 			continue
@@ -192,6 +195,23 @@ static func migrar(settings: Dictionary) -> bool:
 		settings["teclas"] = tab
 		mudou = true
 	settings["teclas_versao_pocao"] = 1
+	# Layout ideal do controle (22/12/2026): dash R3, forma Y, pings no direcional
+	# e roda de pings no L3. Mesma regra: só quem estava no padrão antigo salvo;
+	# a ordem libera o botão de destino antes de cada troca.
+	if int(settings.get("controle_versao_layout", 0)) < 1:
+		for troca_controle in [["ping_ajuda", JOY_BUTTON_Y], ["ping", JOY_BUTTON_DPAD_UP], ["forma", JOY_BUTTON_LEFT_STICK], ["dash", JOY_BUTTON_A]]:
+			var id_controle: String = troca_controle[0]
+			if atual(settings, id_controle, "controle") != ["b", int(troca_controle[1])]:
+				continue
+			var novo := padrao_de(id_controle, "controle")
+			var tab_controle: Dictionary = settings.get("controle", {}) if typeof(settings.get("controle", {})) == TYPE_DICTIONARY else {}
+			for a in ACOES:
+				if a[0] != id_controle and atual(settings, a[0], "controle") == novo:
+					tab_controle[a[0]] = ["b", int(troca_controle[1])]
+			tab_controle[id_controle] = novo
+			settings["controle"] = tab_controle
+			mudou = true
+		settings["controle_versao_layout"] = 1
 	return mudou
 
 
