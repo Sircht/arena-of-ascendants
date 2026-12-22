@@ -670,45 +670,53 @@
     "tecido_forca_velocidade": 0.02
   },
   "atlas": {
-    "_nota": "GLB procedural gerado por ferramentas/gerar_atlas_3d.py a partir da sheet do Guardiao Celestial: humanoide de pedra por biomas, cabeca perto de 1/3 do corpo, esfera do ceu com aneis dourados nas costas. Cores em data/atlas_3d.json.",
+    "_nota": "GLB gerado por ferramentas/atlas/gerar.py (malha, textura, rig e clipes) a partir da arte oficial em assets/atlas/arte. Atlas nunca anda: walk e a mesma corrida, so existe porque o contrato pede o nome. attack_dir = soco da direita dele (braco da toga), attack_esq = o outro. terminar_golpe = parado, a recuperacao do golpe termina. Skins Alpha e Beta saem do mesmo comando.",
     "modelo": "res://assets/atlas/3d/atlas.glb",
     "altura_m": 2.85,
     "altura_corpo_geo_m": 2.0,
     "giro_graus": 0.0,
-    "vel_ref": 105,
+    "vel_ref": 106,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
-      "walk": "walk",
+      "walk": "run",
       "run": "run",
       "dash": "dash",
+      "stun": "stun",
       "die": "die",
       "hurt": "hurt"
     },
     "loop": [
       "idle",
       "walk",
-      "run"
+      "run",
+      "stun"
     ],
     "golpes": {
       "atk1": {
         "clipe": "attack_dir",
-        "impacto": 0.3,
+        "impacto": 0.26,
+        "loop": false
+      },
+      "atk2": {
+        "clipe": "attack_esq",
+        "impacto": 0.26,
         "loop": false
       },
       "atk3": {
         "clipe": "attack_marretada",
-        "impacto": 0.42,
+        "impacto": 0.5,
         "loop": false
       },
       "q": {
         "clipe": "q",
-        "impacto": 0.45,
+        "impacto": 0.46,
         "loop": false
       },
       "e": {
         "clipe": "e",
-        "impacto": 0.4,
+        "impacto": 0.44,
         "loop": false
       },
       "ult": {
@@ -720,21 +728,16 @@
         "clipe": "ult",
         "impacto": 0.95,
         "loop": false
-      },
-      "atk2": {
-        "clipe": "attack_esq",
-        "impacto": 0.3,
-        "loop": false
       }
     },
     "impacto": {
-      "attack": 0.34,
-      "q": 0.45,
-      "e": 0.4,
-      "ult": 0.95,
-      "attack_dir": 0.3,
-      "attack_esq": 0.3,
-      "attack_marretada": 0.42
+      "attack": 0.26,
+      "attack_dir": 0.26,
+      "attack_esq": 0.26,
+      "attack_marretada": 0.5,
+      "q": 0.46,
+      "e": 0.44,
+      "ult": 0.95
     },
     "luz": {
       "_nota": "Atlas e tanque de pedra clara: maior que os outros herois e exposicao propria mais baixa, senao sol, ambiente e rim lavam a pedra cinza ate quase branco em partida. Ajuste aqui, sem codigo.",
@@ -742,7 +745,7 @@
       "levantar_escuro": 0.02,
       "rim": 0.05,
       "rim_tinta": 0.35,
-      "emissao_teto": 0.25,
+      "emissao_teto": 0.9,
       "emissao_escuro": 0.03
     },
     "esfera_giro": {
