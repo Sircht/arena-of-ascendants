@@ -330,7 +330,7 @@ def textura_faixa():
 
 
 def pintar(imgs, pecas):
-    """Puxa a pintura para a arte oficial: madeira mais clara e quente, sem mexer no desenho."""
+    """Puxa a pintura para a arte oficial: madeira um pouco mais clara, sem mexer no desenho."""
     cor = imgs["Pintura_4K"]
     W, H = cor.size
     m = Image.new("L", (W, H), 0)
@@ -340,7 +340,7 @@ def pintar(imgs, pecas):
             for t in q["uv"][q["tri"]] % 1.0:
                 d.polygon([(a * W, b * H) for a, b in t], fill=255, outline=255)
     m = m.filter(ImageFilter.GaussianBlur(2))
-    claro = cor.point([min(255, int((i / 255) ** .80 * 255 * f)) for f in (1.18, 1.02, .86) for i in range(256)])
+    claro = cor.point([min(255, int((i / 255) ** .93 * 255 * f)) for f in (1.03, .97, .90) for i in range(256)])
     imgs["Pintura_4K"] = Image.composite(claro, cor, m)
 
 

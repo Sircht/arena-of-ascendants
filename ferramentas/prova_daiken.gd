@@ -1,10 +1,12 @@
 extends SceneTree
 # Prova do Daiken DENTRO do jogo: câmera real, luz do mapa e as skills de verdade, acionadas pelo
-# mesmo caminho do teclado (play_press). Grava quadros PNG por cena.
+# mesmo caminho do teclado (play_press). Grava quadros JPG por cena.
 # Uso: xvfb-run godot --path . --rendering-driver opengl3 --fixed-fps 30 --resolution 960x540 \
 #        -s res://ferramentas/prova_daiken.gd -- <pasta> <cenas> [modo=dojo|1x1|ffa60] [recorte=0.36]
 #   cenas: idle,corrida,lados,giro,basico,q,q_livre,e,r,r_combo,r2,shift,dano,atordoado,morte,luta,tela
 #   recorte = fração da altura do quadro da partida que entra na foto (1 = quadro inteiro).
+#   passo=1 grava os 30 quadros por segundo (padrão 2 = metade). Cada som e camada fica anotado em registro.json:
+#   python3 ferramentas/montar_prova_efeitos.py <pasta> monta GIF, MP4 com áudio e a tabela de sincronia.
 #   q = as três badaladas seguidas; r_combo = básico e Q com a aura ligada; luta = bots soltos em volta.
 
 const CTRL := preload("res://nucleo/controles.gd")
@@ -21,6 +23,8 @@ var aquecido := false
 var alvo_mira := Vector2(110.0, 90.0)
 var solto := false
 var tam := Vector2i(540, 440)
+var passo := 2
+var regs := {}   # cena -> o que tocou e apareceu, com o instante
 
 
 func _initialize() -> void:
@@ -28,6 +32,8 @@ func _initialize() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("modo="):
 			modo = a.trim_prefix("modo=")
+		if a.begins_with("passo="):
+			passo = int(a.trim_prefix("passo="))
 		if a.begins_with("recorte="):
 			recorte = float(a.trim_prefix("recorte="))
 	var cfg := {"acc_name": "Daiken", "f_name": "Alvo", "acc_title": "", "my_cls": "daiken", "diff": 1, "ffa_n": 2}
@@ -138,17 +144,36 @@ func _segurar() -> void:
 
 
 func _gravar(pasta: String, nome: String, seg: float, a_cada := Callable()) -> void:
-	DirAccess.make_dir_recursive_absolute(pasta.path_join(nome))
-	var n := DirAccess.get_files_at(pasta.path_join(nome)).size()
+	var dir := pasta.path_join(nome)
+	DirAccess.make_dir_recursive_absolute(dir)
+	if not regs.has(nome):
+		regs[nome] = {"nome": nome, "fps": 30.0 / passo, "n": 0, "t": 0.0, "inicio": 0.0, "sons": [], "camadas": [], "vivos_max": 0}
+	var reg: Dictionary = regs[nome]
 	for i in range(int(seg * 30.0)):
 		if a_cada.is_valid():
 			a_cada.call(i)
 		await process_frame
 		_segurar()
-		if i % 2 == 0:
+		for s in sim.sfx.registro:
+			var caminho := str(s["arquivo"])
+			if caminho == "" and s["stream"] is AudioStreamWAV:
+				caminho = dir.path_join("sint_%s.wav" % s["som"])
+				s["stream"].save_to_wav(caminho)
+			reg["sons"].append({"t": reg["t"], "som": s["som"], "arquivo": ProjectSettings.globalize_path(caminho), "db": s["db"], "tom": s["tom"], "bus": s["bus"]})
+		for r in sim.fx.skills.registro:
+			var c: Dictionary = r["c"]
+			reg["camadas"].append({"t": reg["t"], "na_skill": r["t"], "impacto": r["imp"], "chave": r["chave"], "fase": r["fase"], "tipo": c["tipo"],
+				"som": c.get("som", ""), "arte": str(c.get("textura", c.get("forma", ""))), "db": c.get("vol_db", 0.0), "tom": c.get("tom", 1.0)})
+		sim.sfx.registro.clear()
+		sim.fx.skills.registro.clear()
+		reg["vivos_max"] = maxi(int(reg["vivos_max"]), cena.vfx_camadas.vivos())
+		if int(round(float(reg["t"]) * 30.0)) % passo == 0:
 			_foto()
-			olho.get_texture().get_image().save_png(pasta.path_join(nome).path_join("%03d.png" % n))
-			n += 1
+			olho.get_texture().get_image().save_jpg(dir.path_join("%04d.jpg" % reg["n"]), 0.93)
+			reg["n"] += 1
+		reg["t"] += 1.0 / 30.0
+	var f := FileAccess.open(dir.path_join("registro.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify(reg, " "))
 
 
 func _rodar() -> void:
@@ -175,11 +200,27 @@ func _rodar() -> void:
 	outro = sim.P[1] if sim.P.size() > 1 else null
 	if modo != "ffa60" and outro != null:
 		outro.bot = false
-	base = Vector2(m.x, m.y) if modo == "ffa60" else cena.CENTRO + Vector2(-90.0, -60.0)
+	if modo == "ffa60":
+		# bots soltos o tempo todo, e o Daiken começa onde há mais gente por perto
+		solto = true
+		var melhor := -1
+		for o in sim.P:
+			var n := sim.P.filter(func(q): return Vector2(q.x - o.x, q.y - o.y).length() < 420.0).size() as int
+			if o != m and n > melhor:
+				melhor = n
+				base = Vector2(o.x + 60.0, o.y + 40.0)
+	else:
+		base = cena.CENTRO + Vector2(-90.0, -60.0)
 	await _montar_olho()
 	sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + alvo_mira
 	for c in args[1].split(","):
 		await _preparar()
+		# anota daqui em diante, sem buraco entre a tecla e o primeiro quadro (a preparação começa nele)
+		sim.sfx.registro = []
+		sim.fx.skills.registro = []
+		if modo != "ffa60" and outro != null and c in ["basico", "q", "e", "r_combo", "r2"]:
+			outro.x = m.x + (95.0 if c == "r2" else 62.0)   # alvo na frente: aparece o acerto
+			outro.y = m.y + (78.0 if c == "r2" else 51.0)
 		match c:
 			"idle":
 				await _gravar(pasta, c, 2.6)
@@ -258,7 +299,7 @@ func _rodar() -> void:
 						m.cd[k] = minf(m.cd[k], 0.3)
 					if passos.has(i % 250):
 						_tecla(passos[i % 250]))
-				solto = false
+				solto = modo == "ffa60"
 			"tela":
 				root.disable_3d = false
 				for i in range(8):

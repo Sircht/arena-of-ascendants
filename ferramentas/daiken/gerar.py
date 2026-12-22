@@ -141,6 +141,11 @@ def main(origem, saida, casca=None, so=None):
         if max(rig.erros) > .03:
             print("aviso: pé não alcança em", nome, round(max(rig.erros), 3))
     escrever(E, pecas, imgs, js, A, saida)
+    # o Godot só extrai a textura uma vez: a cópia ao lado do GLB precisa ser trocada junto
+    for nome, img in imgs.items():
+        ao_lado = os.path.splitext(saida)[0] + "_" + nome + ".png"
+        if os.path.exists(ao_lado):
+            img.convert("RGB").save(ao_lado)
     if casca:
         leve = silhueta(pecas)
         with tempfile.NamedTemporaryFile(suffix=".glb") as f:
