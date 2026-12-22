@@ -71,7 +71,7 @@ static func rodar(sim) -> Array:
 			tiro_medio = true
 	if not tiro_medio:
 		falha.call("muro médio não para o tiro")
-	if m.linha_visao_livre(Vector2(5, 0), Vector2(12, 0)):
+	if m.linha_visao_livre(Vector2(7, 0), Vector2(16.5, 0)):
 		falha.call("visão devia parar no muro médio/alto")
 	# corredor: casario sul, casas marco ao sul da ronda e lado norte aberto
 	var casa_sul := false
@@ -80,7 +80,7 @@ static func rodar(sim) -> Array:
 			casa_sul = true
 	if not casa_sul:
 		falha.call("corredor do casario sem lado alto ao sul")
-	if not m.linha_visao_livre(Vector2(21, 14), Vector2(21, 17)):
+	if not m.linha_visao_livre(Vector2(29, 19.5), Vector2(29, 23.5)):
 		falha.call("lado aberto do corredor do casario devia enxergar")
 	# borda: cenário fora da ilha mais alto que a mesma peça dentro
 	for nome in ["muro_alto_4", "torre_mirante", "casa_grande"]:
@@ -91,11 +91,11 @@ static func rodar(sim) -> Array:
 	var achou_fade := false
 	for f in m.fade_kit():
 		var r: Rect2 = f["rect"]
-		if r.get_center().distance_to(Vector2(28, 19.5)) < 1.0:
+		if r.get_center().distance_to(Vector2(38.5, 27)) < 1.0:
 			achou_fade = true
-			if not m.tapa(f, Vector2(28, 15.5)):
+			if not m.tapa(f, Vector2(38.5, 21.5)):
 				falha.call("casa marco não tapa o jogador atrás dela (fade não liga)")
-			if m.tapa(f, Vector2(28, -10)):
+			if m.tapa(f, Vector2(38.5, -14)):
 				falha.call("casa marco tapa jogador longe demais")
 	if not achou_fade:
 		falha.call("casa marco sem fade registrado")
@@ -108,17 +108,17 @@ static func rodar(sim) -> Array:
 	if float(cfg_fade.get("altura_corte_m", 0.0)) < 0.8 or float(cfg_fade.get("altura_corte_m", 0.0)) > 1.6:
 		falha.call("altura do corte devia preservar a parede baixa")
 	for i in range(90):
-		m.atualizar_fade(Vector2(28, 15.5), 1.0 / 30.0)
+		m.atualizar_fade(Vector2(38.5, 21.5), 1.0 / 30.0)
 	var forca_casa := 0.0
 	for f in m.fade_kit():
-		if (f["rect"] as Rect2).get_center().distance_to(Vector2(28, 19.5)) < 1.0:
+		if (f["rect"] as Rect2).get_center().distance_to(Vector2(38.5, 27)) < 1.0:
 			forca_casa = float(f.get("forca", 0.0))
 	if forca_casa < 0.95:
 		falha.call("recorte da casa devia abrir atrás dela, forca %s" % forca_casa)
 	for i in range(90):
 		m.atualizar_fade(Vector2(28, 30), 1.0 / 30.0)
 	for f in m.fade_kit():
-		if (f["rect"] as Rect2).get_center().distance_to(Vector2(28, 19.5)) < 1.0 and float(f.get("forca", 0.0)) > 0.05:
+		if (f["rect"] as Rect2).get_center().distance_to(Vector2(38.5, 27)) < 1.0 and float(f.get("forca", 0.0)) > 0.05:
 			falha.call("recorte devia fechar com o herói na frente da casa")
 	sim.remove_child(m)
 	m.free()

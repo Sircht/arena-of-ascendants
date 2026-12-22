@@ -447,7 +447,7 @@
    "fade_modelo": true,
    "classe_altura": "marco",
    "escala_altura_visual": 2.0,
-   "escala_altura_borda": 1.25
+   "escala_altura_borda": 1.3
   },
   "torre_mirante": {
    "categoria": "marco",
@@ -490,7 +490,7 @@
    "fade_modelo": true,
    "classe_altura": "marco",
    "escala_altura_visual": 1.9,
-   "escala_altura_borda": 1.5
+   "escala_altura_borda": 1.3
   },
   "comporta": {
    "categoria": "marco",
@@ -1501,7 +1501,7 @@
      2.4
     ]
    ],
-   "altura": 3.2,
+   "altura": 7.2,
    "partes": [
     {
      "forma": "caixa",
@@ -1561,15 +1561,10 @@
   "margem_canal": "Beirada de mármore baixa no lado de terra de cada célula de água (gerada do terreno)."
  },
  "fade_parede": {
-  "_LEIA": "Opacidade por distancia ao heroi (video de parede 2I0FyEbu7hE que o Christopher mandou; leitura BAPBAP): gradiente largo e suave, construcao perto do heroi fica translucida com textura legivel, longe volta solida. Sem janela dura, sem anel escuro, sem teto sumindo inteiro, sem laje fantasma. raio_x_m raio interno de fade cheio, raio_z_m raio externo onde volta solido, desloca_sul_m puxa o centro para a camera, altura_corte_m abaixo disso parede baixa fica solida, suavidade_m largura da transicao de altura, opacidade_dentro fantasma perto do heroi.",
-  "raio_x_m": 2.2,
-  "raio_z_m": 4.6,
-  "desloca_sul_m": 1.8,
-  "altura_corte_m": 1.0,
-  "altura_teto_m": 2.2,
-  "opacidade_dentro": 0.14,
-  "suavidade_m": 0.7,
-  "velocidade": 5.0
+  "opacidade_dentro": 0.25,
+  "raio_x_m": 6.0,
+  "raio_z_m": 8.0,
+  "altura_corte_m": 1.2
  },
  "alturas": {
   "heroi_m": 1.8,
