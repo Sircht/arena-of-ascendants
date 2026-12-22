@@ -66,28 +66,27 @@
       ]
     },
     "q": {
-      "nome": "Golpe Sísmico: ergue a lâmina, desaba no chão e a terra racha em brasa",
+      "nome": "Golpe Sísmico: aviso fino, um golpe grande e cheio que quebra em lascas, chão queimado apagado",
       "aviso_padrao": false,
       "saida_apos": 0.30,
       "preparo": [
         {"tipo": "som", "som": "valeron_q_sobe", "vol_db": 1},
-        {"usa": "lamina", "vida": 0.46, "cauda_s": 0.12},
-        {"tipo": "particulas", "ancora": "osso", "osso": "espada", "ate_impacto": true, "por_segundo": 34, "vida": 0.30, "espalha_m": 0.5, "velocidade": [0.2, 0.8], "gravidade": -2.0, "tamanhos_m": [0.08, 0.17], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
+        {"tipo": "sprite", "colorido": true, "mistura": "normal", "plano": "chao", "cor": "ffffff", "entra": 0.0, "textura": "valeron/sismo_aviso", "ate_impacto": true, "tamanho_raios": 1.0, "entra": 0.12, "sai": 1.0, "importancia": "essencial"},
+        {"usa": "lamina", "vida": 0.46, "cauda_s": 0.12}
       ],
       "impacto": [
-        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@vinho", "nucleo": "ffa030", "importancia": "essencial"},
-        {"usa": "estouro_2d", "tamanho_m": 3.0, "altura_m": 0.4, "frente_m": 1.6},
-        {"tipo": "particulas", "forma": "pedra", "quantidade": 16, "vida": 0.7, "velocidade": [4, 11], "direcao": [1, 0.75, 0], "abertura_graus": 42, "gravidade": 17, "freio": 0.4, "tamanhos_m": [0.14, 0.36], "frente_m": 1.6, "altura_m": 0.1, "cor": "@pedra"},
-        {"usa": "poeira", "quantidade": 10, "frente_raios": 0.35, "espalha_m": 1.6, "direcao": [1, 0.3, 0], "abertura_graus": 55, "velocidade": [2, 5]},
+        {"tipo": "sprite", "colorido": true, "mistura": "normal", "plano": "chao", "cor": "ffffff", "entra": 0.0, "textura": "valeron/sismo_mancha", "tamanho_raios": 1.0, "vida": 1.1, "sai": 0.35, "ordem": -1, "importancia": "normal"},
+        {"tipo": "sprite", "colorido": true, "mistura": "normal", "plano": "chao", "cor": "ffffff", "entra": 0.0, "textura": "valeron/sismo_golpe", "grade": [4, 2], "tamanho_raios": 1.0, "vida": 0.40, "sai": 0.98, "ordem": 2, "importancia": "essencial"},
+        {"tipo": "particulas", "forma": "pedra", "quantidade": 8, "vida": 0.55, "velocidade": [5, 11], "direcao": [1, 0.75, 0], "abertura_graus": 42, "gravidade": 19, "freio": 0.4, "tamanhos_m": [0.22, 0.46], "frente_m": 1.6, "altura_m": 0.1, "cor": "@sombra", "importancia": "enfeite"},
         {"tipo": "som", "som": "valeron_q_impacto", "vol_db": 1},
         {"tipo": "tremor", "forca": 6.5, "pausa_s": 0.05}
       ],
       "acerto": [
-        {"usa": "riscos_2d", "tamanho_m": 2.8},
+        {"tipo": "sprite", "textura": "valeron/contato", "grade": [4, 1], "colorido": true, "mistura": "normal", "cor": "ffffff", "tamanho_m": 2.6, "altura_m": 1.0, "vida": 0.20, "entra": 0.0, "sai": 0.98, "ordem": 4, "importancia": "essencial"},
         {"tipo": "som", "som": "valeron_acerto", "vol_db": -2, "tom": 0.8}
       ],
       "saida": [
-        {"usa": "brasas", "quantidade": 16, "frente_raios": 0.5, "espalha_m": 2.6, "vida": 0.9},
+        {"usa": "brasas", "quantidade": 5, "frente_raios": 0.45, "espalha_m": 2.0, "vida": 0.8},
         {"tipo": "som", "som": "valeron_brasas", "vol_db": 2}
       ]
     },
