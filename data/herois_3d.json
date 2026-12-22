@@ -450,71 +450,155 @@
     "tecido_amplitude": 0.7
   },
   "arc": {
-    "vel_ref": 127,
+    "_nota": "GLB gerado por ferramentas/lyra/gerar.py (malha, pintura, rig, clipes, saia e cabelo simulados). Todos correm: walk aponta para run. shot = clique, pierce3 = clique carregado, pierce = Q, trap = E, ult = R, dash e land = Shift. pernas_vivas e locomocao são só desenho.",
+    "vel_ref": 138,
     "modelo": "res://assets/arc/3d/lyra.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 1.706,
+    "altura_corpo_geo_m": 2.0,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
+      "walk": "run",
       "andar_mirando": "andar_mirando",
-      "dash": "dash",
       "charge": "charge",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "dash": "salto_tras",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
     },
     "golpes": {
       "shot": {
-        "clipe": "attack",
+        "clipe": "tiro",
         "velocidade": 1.0,
-        "impacto": 0.333,
+        "impacto": 0.14,
+        "loop": false
+      },
+      "pierce3": {
+        "clipe": "tiro_carregado",
+        "velocidade": 1.0,
+        "impacto": 0.1,
         "loop": false
       },
       "pierce": {
-        "clipe": "attack",
-        "velocidade": 0.8,
-        "impacto": 0.333,
-        "loop": false
-      },
-      "land": {
-        "clipe": "attack",
-        "velocidade": 1.2,
-        "impacto": 0.333,
+        "clipe": "q_perfurante",
+        "velocidade": 1.0,
+        "impacto": 0.14,
         "loop": false
       },
       "trap": {
-        "clipe": "trap",
+        "clipe": "e_armadilha",
         "velocidade": 1.0,
-        "impacto": 0.4,
+        "impacto": 0.16,
         "loop": false
       },
       "ult": {
-        "clipe": "ult",
+        "clipe": "ult_chuva",
         "velocidade": 1.0,
-        "impacto": 0.5,
+        "impacto": 0.66,
+        "loop": false
+      },
+      "land": {
+        "clipe": "pouso",
+        "velocidade": 1.0,
+        "impacto": 0.0,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.333,
-      "trap": 0.4,
-      "ult": 0.5
+      "tiro": 0.14,
+      "tiro_carregado": 0.1,
+      "q_perfurante": 0.14,
+      "e_armadilha": 0.16,
+      "ult_chuva": 0.66,
+      "pouso": 0.0
     },
     "loop": [
       "idle",
       "run",
-      "walk",
+      "andar_mirando",
       "charge",
-      "andar_mirando"
+      "stun",
+      "selecao"
     ],
+    "locomocao": {
+      "_nota": "Peso leve de arqueira (arena3d/peso_corpo.gd): responde rápido e tomba de leve para dentro da curva.",
+      "osso": "spine",
+      "inclina_graus": 11,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 3.0,
+      "amortecimento": 0.62,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.29,
+      "pe_baixo_m": 0.21
+    },
+    "pernas_vivas": {
+      "_nota": "Pernas correm por baixo da armadilha e da chuva de flechas (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L",
+        "saia_F",
+        "saia_FR",
+        "saia_R",
+        "saia_FL",
+        "saia_L",
+        "skirt1_1",
+        "skirt1_2",
+        "skirt1_3",
+        "skirt2_1",
+        "skirt2_2",
+        "skirt2_3",
+        "skirt3_1",
+        "skirt3_2",
+        "skirt3_3",
+        "skirt4_1",
+        "skirt4_2",
+        "skirt4_3",
+        "skirt5_1",
+        "skirt5_2",
+        "skirt5_3",
+        "skirt6_1",
+        "skirt6_2",
+        "skirt6_3",
+        "skirt7_1",
+        "skirt7_2",
+        "skirt7_3"
+      ]
+    },
+    "luz": {
+      "_nota": "Roupa clara: segura o branco para as penas não estourarem. Ajuste aqui, sem código.",
+      "exposicao": 0.78,
+      "levantar_escuro": 0.0,
+      "emissao_teto": 0.8
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.15
+    "tecido_amplitude": 0.7
   },
   "mag": {
     "_nota": "Boreas novo 21/12/2026, gerado por ferramentas/blender/boreas/gerar.py. Todos correm, nao ha clipe de caminhada: walk aponta para run. terminar_golpe deixa a recuperacao do golpe terminar quando ele esta parado (so desenho). Cajado preso no osso staff, filho de hand.R. Modelo antigo continua em assets/mag/3d/thalion.glb.",
