@@ -18,6 +18,7 @@ const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
 const Bau3DScript := preload("res://arena3d/bau_3d.gd")
+const VfxCamadas3D := preload("res://arena3d/vfx_camadas_3d.gd")   # skills em camadas: docs/EFEITOS_SKILL.md
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
@@ -129,6 +130,7 @@ var nocthar_visual
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
+var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
 var bau3d: Node3D = null
@@ -235,6 +237,8 @@ func _carregar_ascensao() -> void:
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
 	add_child(_vfx_piloto)
+	vfx_camadas = VfxCamadas3D.new()
+	add_child(vfx_camadas)
 	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
 	juice = JUICE.new()
 	add_child(juice)
@@ -1345,6 +1349,7 @@ func _process(dt: float) -> void:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
+	vfx_camadas.atualizar(self, dt)
 	if nocthar_visual != null:
 		nocthar_visual.atualizar(sim, corpos, Callable(self, "_mundo"), dt)
 	if juice != null:
@@ -1379,6 +1384,9 @@ func _drenar_vfx_piloto() -> void:
 		var pos := _mundo(float(e["x"]), float(e["y"]))
 		var raio_m := float(e.get("raio_px", 72.0)) / PPM
 		match str(e["tipo"]):
+			"slash_espada":   # Vesper e Aion: a linha tinha se perdido e os cortes não apareciam
+				var partes := str(e.get("nome", "valeron:0")).split(":")
+				_vfx_piloto.slash_espada(pos, float(e["angulo"]), partes[0], bool(e.get("grande", false)), int(partes[1]) if partes.size() > 1 else 0)
 			"slash_valeron":
 				_vfx_piloto.slash_valeron(pos, float(e["angulo"]), bool(e.get("grande", false)))
 			"martelada_brom":

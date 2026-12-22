@@ -1,0 +1,114 @@
+# Efeitos de skill em camadas (visual + som)
+
+Cada herói tem **um arquivo**: `data/efeitos_skill/<heroi>.json`. Tudo o que aparece e toca numa skill sai dele: camadas, tempos, cores, intensidade e sons. Para ajustar um efeito, mude o JSON, sem mexer no código.
+
+| O quê | Onde |
+|---|---|
+| Efeitos de um herói | `data/efeitos_skill/<heroi>.json` |
+| Peças prontas, paleta padrão e tetos | `data/efeitos_skill/_base.json` |
+| Exemplos que funcionam | `data/efeitos_skill/exemplo.json` |
+| Relógio e som | `nucleo/efeitos_skill.gd` |
+| Desenho | `arena3d/vfx_camadas_3d.gd` e `shaders/vfx_camada_*` |
+| Desenhos 2D de três tons | `assets/vfx/pecas_2d/` (gerados por `ferramentas/gerar_pecas_2d.py`) |
+
+O efeito **nunca** causa dano nem muda a luta.
+
+## Como chamar
+
+A chave é sempre `"<heroi>/<skill>"`.
+
+**Skill com área** (o caso mais comum). Basta um campo novo no `add_area` que já existe:
+
+```gdscript
+g.add_area({"x": x, "y": y, "r": 90.0, "delay": 0.35, "owner": m, ..., "efx": "daiken/q1"})
+```
+
+A área passa sozinha o centro, o raio, o instante do golpe e o fim, e dispara `acerto` em cada vítima. O anel, o clarão e o som genéricos dessa área deixam de aparecer. `"efx_variante": "beta"` troca a variante. Se a receita não existir, o jogo avisa no console e usa o efeito antigo.
+
+**Sem área** (dash, projétil, passo pesado, evento avulso):
+
+```gdscript
+g.fx.skill("atlas/passo", m, {"x": x, "y": y})                          # evento solto numa posição
+g.fx.skill("daiken/basico1", m, {"impacto": 0.18, "raio_px": 60.0})     # impacto em segundos a partir de agora
+g.fx.skill_acerto("daiken/basico1", m, alvo)                            # na vítima, quando o dano entra
+g.fx.skill_nivel("atlas/shift", m, 0.7)                                 # camada contínua: chamar a cada quadro, 0 a 1
+g.fx.skill_cancelar(m, "daiken/r")                                      # canalização interrompida
+```
+
+Opções do dicionário: `impacto`, `saida` (segundos), `x`, `y`, `angulo`, `raio_px`, `variante`.
+
+Chame no lugar onde a skill é simulada (anfitrião). O convidado recebe a chamada pela rede e roda a mesma receita no PC dele. Não chame de novo no convidado.
+
+## Fases
+
+| Fase | Conta a partir de |
+|---|---|
+| `preparo` | começo da skill |
+| `impacto` | instante do golpe. `atraso` negativo começa antes (o corte abre 0,05 s antes do dano) |
+| `saida` | fim da área, ou impacto + `saida_apos` (0,12 s) |
+| `acerto` | na hora, em cada inimigo atingido |
+| `continuo` | enquanto `skill_nivel` manda intensidade |
+
+## Exemplo
+
+```json
+{
+  "paleta": {"principal": "5fc4ff", "nucleo": "ffffff"},
+  "variantes": {"beta": {"paleta": {"principal": "ff5a4a"}, "escala": 1.1}},
+  "skills": {
+    "q1": {
+      "preparo": [
+        {"usa": "carga_no_osso", "osso": "Palma.R"},
+        {"tipo": "som", "som": "swing", "vol_db": -5}
+      ],
+      "impacto": [
+        {"usa": "corte_2d", "atraso": -0.05},
+        {"tipo": "som", "som": "war_corte", "atraso": -0.02, "vol_db": -3},
+        {"tipo": "tremor", "forca": 3}
+      ],
+      "acerto": [{"usa": "estouro_2d"}, {"tipo": "som", "som": "hit", "vol_db": -4}],
+      "saida": [{"usa": "poeira_2d", "tamanho_raios": 0.6}]
+    }
+  }
+}
+```
+
+`{"usa": "peca"}` traz uma peça de `_base.json` (ou de `"modelos"` do próprio herói). Os campos ao lado escrevem por cima, e os atrasos somam. Cor `"@principal:0.5"` é a cor da paleta com 50% de opacidade.
+
+**Efeito só com 2D:** use `corte_2d`, `estouro_2d`, `riscos_2d`, `poeira_2d`, `chama_2d`, ou qualquer folha de sprites com `"tipo": "sprite"`. Nenhuma camada 3D é obrigatória. Com `"desenho": true` a folha é lida em três tons (escuro contorno, médio cor do herói, claro núcleo) e serve para qualquer paleta.
+
+## Tipos de camada
+
+Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidade`, `cobre` (0 só luz, 1 tinta cheia), `altura_m`, `frente_m`, `frente_raios`, `lado_m`, `ordem`, `segue`, `importancia` (`enfeite`, `normal`, `essencial`), `ate_impacto` ou `ate_saida` (dura até aquele instante).
+
+`ancora`: `dono` (padrão), `osso` (com `"osso": "nome"`), `alvo` (padrão no `acerto`), `ponto` (centro da área).
+
+| Tipo | Serve para | Campos próprios |
+|---|---|---|
+| `sprite` | arte 2D, disco de luz | `textura`, `grade`, `desenho`, `colorido`, `forma` (`disco`), `plano` (`camera`, `chao`, `em_pe`), `tamanho_m` ou `tamanho_raios`, `escala` [começo, fim], `giro`, `giro_sorteado`, `gira_graus_s`, `pela_mira`, `inverte`, `entra`, `sai`, `erosao`, `mistura`, `perto_m` |
+| `anel` | onda, aviso no chão | os do sprite e `espessura` |
+| `corte` | fita em arco 3D | `raio_raios` ou `raio_m`, `raio_interno`, `arco_graus`, `alturas_m`, `inclina_graus`, `inverte`, `varre`, `cauda` |
+| `rastro` | fita que segue a arma ou a mão | `osso`, `base`, `ponta` (metros no osso), `cauda_s` |
+| `particulas` | faísca, fumaça, pedra, cristal | `forma`, `quantidade` ou `por_segundo`, `velocidade`, `direcao`, `abertura_graus`, `gravidade`, `freio`, `tamanhos_m`, `cresce`, `espalha_m`, `puxa` |
+| `luz` | clarão no cenário | `energia`, `alcance_m` |
+| `cena` | uma cena `.tscn` ou `.glb` própria | `cena` |
+| `som` | arquivo de `assets/sfx` | `som`, `vol_db`, `tom`, `tom_varia`, `so_dono`, `cansa`, `intervalo_s` (só no `continuo`) |
+| `tremor` | câmera e pausa curta | `forca`, `alcance_m`, `pausa_s` |
+
+O eixo da lâmina muda de modelo para modelo. No osso `Espada` do Valeron ela vai no Z: `"base": [0, 0, 0.7], "ponta": [0, 0, 1.8]`. Na Vesper, as adagas são os ossos `Adaga_D_2` (na mão esquerda do esqueleto) e `Adaga_E_2`. Teste o eixo com a prova.
+
+No `continuo`, `tamanho_nivel` e `opacidade_nivel` são pares [em 0, em 1]. `corte`, `luz` e `tremor` não funcionam nessa fase.
+
+## Juicy sem poluir
+
+Os tetos ficam em `limites`, no `_base.json`. Quando a tela enche, `enfeite` some primeiro e `essencial` por último. Efeitos de outros lutadores aparecem a 80% e tocam 3 dB mais baixo; som repetido perde volume. Marque como `essencial` só o que o jogador precisa ler para reagir.
+
+## Conferir
+
+```
+godot --headless --path . -s res://ferramentas/testar_um.gd -- teste_efeitos_skill
+xvfb-run -a godot --path . --fixed-fps 30 --resolution 960x540 -s res://ferramentas/prova_efeitos.gd -- <pasta> daiken basico,q,daiken/q1 dojo
+python3 ferramentas/montar_prova_efeitos.py <pasta>
+```
+
+O teste valida todos os arquivos da pasta (peça, som, textura e tipo que não existem). A prova grava os quadros na câmera do jogo e anota cada som; o segundo comando monta GIF, MP4 com áudio e a tabela de sincronia. Use `n=60` no lugar de `dojo` para a luta cheia.

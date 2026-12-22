@@ -20,6 +20,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   │           ├── tela_versus.gd      carregamento versus com progresso real (nucleo/carregamento_partida.gd + net.carga)
   │           └── tela_fim_partida.gd VITÓRIA/DERROTA/EMPATE com MVP, lê o boletim; CONTINUAR -> ui_pos_partida.gd
   ├── mundo/*.gd             chão, atmosfera, fx (partículas), sfx (sons)
+  ├── nucleo/efeitos_skill.gd  relógio dos efeitos de skill em camadas (VFX + SFX) ──> data/efeitos_skill/<heroi>.json; desenho em arena3d/vfx_camadas_3d.gd; guia em docs/EFEITOS_SKILL.md
   └── data/*.json            todos os números e conteúdos
 ```
 
