@@ -24,7 +24,7 @@ static func rodar(sim) -> Array:
 	sim.obstacles_tiro = []
 	var casos := [
 		["arc", "b", "_disparar", 1], ["arc", "q", "q_pierce", 1], ["arc", "e", "e_trap", 0], ["arc", "r", "r_rain", 0],
-		["mag", "b", "basic_shard", 1], ["mag", "q", "q_lance", 1], ["mag", "e", "e_wall", 0], ["mag", "r", "r_zero", 0],
+		["mag", "b", "basic_shard", 0], ["mag", "q", "q_lance", 1], ["mag", "e", "e_wall", 0], ["mag", "r", "r_zero", 0],
 		["dk", "b", "basic_orbs", 1], ["dk", "q", "q_chain", 1], ["dk", "e", "e_rift", 0], ["dk", "r", "r_eclipse", 0],
 		["ves", "b", "basico", 0], ["ves", "q", "q_corte_x", 0], ["ves", "e", "e_marca", 0], ["ves", "r", "r_danca", 0],
 		["aion", "b", "basico", 1], ["aion", "q", "q_corte", 1], ["aion", "e", "e_bolha", 0], ["aion", "r", "r_fim_das_eras", 0],

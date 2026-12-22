@@ -463,20 +463,21 @@
     "skills": {
       "b": {
         "nome": "Estilhaço",
-        "desc": "Projétil rápido que aplica 1 Frio.",
-        "indicador": "linha",
+        "desc": "Escolha o ponto: um estilhaço de gelo cai ali e explode em área, com 1 Frio. Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes. Parar de atacar zera.",
+        "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
         "escala_magia": 0.4,
-        "recarga": 0.6,
+        "recarga": 0.72,
+        "atraso": 0.42,
+        "andar_conjurando": 0.5,
         "dano": 95.0,
         "alcance": 290.0,
-        "raio": 12.0,
-        "velocidade": 650.0,
+        "raio": 36.0,
         "frio": 1.0,
-        "perfura": 0.0,
-        "quica": 0.0,
-        "salta": 0.0
+        "ritmo_max": 5.0,
+        "ritmo_bonus": 0.08,
+        "ritmo_janela": 1.4
       },
       "q": {
         "nome": "Lança de Gelo",

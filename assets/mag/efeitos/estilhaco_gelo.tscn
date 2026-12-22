@@ -1,0 +1,77 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="contorno"]
+shading_mode = 0
+cull_mode = 1
+albedo_color = Color(0.05, 0.13, 0.36, 1)
+grow = true
+grow_amount = 0.05
+
+[sub_resource type="StandardMaterial3D" id="gelo"]
+next_pass = SubResource("contorno")
+shading_mode = 0
+albedo_color = Color(0.36, 0.74, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="gelo_claro"]
+next_pass = SubResource("contorno")
+shading_mode = 0
+albedo_color = Color(0.72, 0.94, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="gelo_escuro"]
+next_pass = SubResource("contorno")
+shading_mode = 0
+albedo_color = Color(0.16, 0.44, 0.86, 1)
+
+[sub_resource type="CylinderMesh" id="ponta"]
+material = SubResource("gelo")
+top_radius = 0.3
+bottom_radius = 0.0
+height = 1.3
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="topo"]
+material = SubResource("gelo_claro")
+top_radius = 0.0
+bottom_radius = 0.3
+height = 0.5
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="lasca"]
+material = SubResource("gelo_escuro")
+top_radius = 0.13
+bottom_radius = 0.0
+height = 0.8
+radial_segments = 4
+rings = 1
+
+[sub_resource type="CylinderMesh" id="brilho"]
+material = SubResource("gelo_claro")
+top_radius = 0.1
+bottom_radius = 0.0
+height = 1.1
+radial_segments = 4
+rings = 1
+
+[node name="EstilhacoGelo" type="Node3D"]
+
+[node name="Ponta" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+cast_shadow = 0
+mesh = SubResource("ponta")
+
+[node name="Topo" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 0)
+cast_shadow = 0
+mesh = SubResource("topo")
+
+[node name="Lasca" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.3, 0.95, 0.08)
+cast_shadow = 0
+mesh = SubResource("lasca")
+
+[node name="Brilho" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, 0.72, 0.2)
+cast_shadow = 0
+mesh = SubResource("brilho")

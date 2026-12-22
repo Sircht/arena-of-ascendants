@@ -950,6 +950,8 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
 	elif m.cls == "atlas":
 		frac_passiva = clampf(float(m.atlas_placas) / maxf(1.0, float(g.sk(m, "b").get("placas_max", 4.0))), 0.0, 1.0)
+	elif m.cls == "mag":
+		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
 	for id in m.cards:
 		var cd: Dictionary = g.card_by_id(id)

@@ -1,3 +1,8 @@
+## Próxima versão: básico novo do Boreas
+- O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
+- Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes (0,42 s para 0,25 s). Ficar 1,4 s sem atacar zera.
+- Números em `data/balance.json` (`mag`, skill `b`); efeito em `data/efeitos_skill/mag.json`.
+
 ## Próxima versão: atualizações bem menores
 - O launcher agora baixa só o que mudou no jogo, em vez do jogo inteiro. Uma mudança de balanceamento cai de uns 356 MB para perto de 1 MB.
 - Vale para qualquer versão instalada, mesmo pulando várias. Se algo não conferir, o launcher baixa o jogo completo sozinho, como antes.

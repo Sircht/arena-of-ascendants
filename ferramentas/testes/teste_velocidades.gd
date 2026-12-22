@@ -88,6 +88,8 @@ static func rodar(sim) -> Array:
 	for h in ["arc", "mag", "dk", "aion"]:
 		var s: Dictionary = sim.BAL[h]["skills"]["b"]
 		var tempo := float(s.get("alcance", 0.0)) / float(s.get("velocidade", 1.0))
+		if str(s.get("indicador", "")) == "area":
+			tempo = float(s.get("atraso", 0.0))   # Boreas: o gelo cai no ponto, o tempo de desvio é a conjuração
 		print("VELOCIDADE projetil %s %.0f px/s alcance %.1f m tempo %.2f s" % [h, float(s.get("velocidade", 0.0)), float(s.get("alcance", 0.0)) / px, tempo])
 		if tempo < float(cfg.get("projetil_basico_tempo_min_s", 0.35)) or tempo > float(cfg.get("projetil_basico_tempo_max_s", 0.7)):
 			falha.call("projetil basico de %s leva %.2f s" % [h, tempo])

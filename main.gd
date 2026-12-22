@@ -4358,8 +4358,10 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
+	if m.boreas_ritmo_t <= 0.0:
+		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
 	for id in m.status_flash.keys():
 		m.status_flash[id] = maxf(0.0, float(m.status_flash[id]) - dt)
 	if invis_antes > 0.0 and m.invis_t <= 0.0 and not P.is_empty() and m == P[0]:
@@ -5215,8 +5217,9 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "boreas_ritmo_t"]:
 		m.set(key, 0.0)
+	m.boreas_ritmo = 0
 	m.escudo = 0.0
 	m.regen = 0.0
 	m.status_total.clear()
@@ -6670,12 +6673,13 @@ func step_areas() -> void:
 					continue
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y, corpo(tg)):
-						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0)})
+						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0), "cold": a["cold"]})
 						if a.has("efx"):
 							fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 				for w in walls:
 					if in_shape(a, w["x"], w["y"], w["r"]):
-						w["hp"] = 0.0
+						# golpe leve em área (básico do Boreas) só racha o bloco; os outros quebram
+						w["hp"] = float(w["hp"]) - float(a["dmg"]) if a.get("dano_muralha", false) else 0.0
 			if a["t"] > a["delay"] + 0.15:
 				a["dead"] = true
 	areas = areas.filter(func(a): return not a["dead"])
@@ -7298,6 +7302,14 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			var cheia: bool = k < m.aion_areia
 			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
 				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
+	if m.cls == "mag" and m.boreas_ritmo > 0:
+		# Ritmo Glacial: losangos de gelo embaixo da barra, um por ataque seguido
+		var ritmo_max := int(sk(m, "b").get("ritmo_max", 5.0))
+		for k in range(ritmo_max):
+			var pc := Vector2(a.x - (ritmo_max - 1) * 5.0 + k * 10.0, by + 20.0)
+			draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -6.5), pc + Vector2(5.2, 0), pc + Vector2(0, 6.5), pc + Vector2(-5.2, 0)]), Color(0.03, 0.09, 0.22, 0.95))
+			draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -4.5), pc + Vector2(3.5, 0), pc + Vector2(0, 4.5), pc + Vector2(-3.5, 0)]),
+				Color(0.62, 0.93, 1.0) if k < m.boreas_ritmo else Color(0.2, 0.28, 0.42, 0.9))
 	# forma do Aion sem texto nem círculo grudado no personagem: só o banner
 	# da troca e o ícone da HUD dizem a forma. Nome e barra ficam limpos.
 	if m.aion_marcado_t > 0.0:
@@ -7366,7 +7378,8 @@ func _decal_confirmacao_ligado() -> bool:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
-	if str(a.get("src", "")) == "b":
+	# exceção: básico que cai do céu (Boreas) avisa o INIMIGO onde vai cair, para dar para desviar
+	if str(a.get("src", "")) == "b" and not (a.get("aviso_inimigo", false) and a["o"].team != visao_time()):
 		return   # básico efetivado sem decal no chão; range só segurando, em draw_aim()
 	# Skill propria ou do time, sem decal de confirmacao: nada de
 	# preenchimento crescendo nem textura de decal confirmando onde caiu.
@@ -7521,6 +7534,9 @@ func draw_aim(m: Fighter) -> void:
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
+			if k == "b":   # básico em área (Boreas): as cartas de tiro valem para alcance e tamanho
+				rng *= 1.0 + modv(m, "alcance")
+				rad *= 1.0 + modv(m, "tamanho_projetil")
 			var t := cur(m, rng)
 			IND.alcance(self, o, rng, col)
 			IND.guia(self, o, t, col)

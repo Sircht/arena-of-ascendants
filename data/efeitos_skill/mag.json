@@ -1,0 +1,28 @@
+{
+  "_leia": "Efeitos do BOREAS (visual + som). Guia: docs/EFEITOS_SKILL.md. basico = o estilhaço de gelo que cai no ponto clicado e explode; a queda dura exatamente a conjuração, então acelera junto com a passiva Ritmo Glacial.",
+  "paleta": {"principal": "7fdcff", "nucleo": "f2fdff", "gelo": "a9ecff", "fundo": "2f7fdc", "nevoa": "c9ecfa"},
+  "skills": {
+    "basico": {
+      "nome": "Estilhaço: cai do céu no ponto clicado e explode",
+      "aviso_padrao": false,
+      "preparo": [
+        {"tipo": "sprite", "forma": "disco", "ancora": "osso", "osso": "staff", "ate_impacto": true, "tamanho_m": 0.8, "escala": [0.3, 1.0], "entra": 0.3, "sai": 0.9, "cor": "@principal:0.8", "nucleo": "@nucleo"},
+        {"tipo": "cena", "cena": "res://assets/mag/efeitos/estilhaco_gelo.tscn", "ancora": "ponto", "ate_impacto": true, "altura_m": 5.0, "sobe_m": -5.0, "tamanho_m": 1.0, "escala": [0.95, 1.6], "gira_graus_s": 320, "importancia": "essencial"},
+        {"tipo": "som", "som": "mag_estilhaco", "vol_db": -6}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.3, "espessura": 0.14},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.6, "altura_m": 0.6, "vida": 0.24},
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 12, "vida": 0.42, "velocidade": [3, 6.5], "direcao": [0, 1, 0], "abertura_graus": 58, "gravidade": 14, "freio": 0.4, "tamanhos_m": [0.14, 0.34], "espalha_m": 0.4, "altura_m": 0.15, "cor": "@gelo", "importancia": "essencial"},
+        {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5, "tom": 1.15}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.4, "vida": 0.18},
+        {"tipo": "som", "som": "mag_lanca_hit", "vol_db": -8, "tom": 1.2}
+      ],
+      "saida": [
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_raios": 0.9, "vida": 0.4, "cor": "@nevoa:0.55", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
+    }
+  }
+}

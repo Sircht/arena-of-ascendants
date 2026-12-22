@@ -16,20 +16,29 @@ static func act(g, m) -> void:
 		basic_shard(g, m)
 
 
-# ---- Botão esquerdo: estilhaço rápido (1 acúmulo de Frio)
+# ---- Botão esquerdo: o gelo cai no ponto clicado e explode em área (1 acúmulo de Frio).
+# Passiva Ritmo Glacial: cada ataque seguido conjura e recarrega mais rápido, até "ritmo_max".
+# Ficar "ritmo_janela" segundos sem atacar zera (a contagem do tempo está em main.gd -> upd).
 static func basic_shard(g, m) -> void:
-	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "b")
-	m.cd["b"] = S.get("recarga", 0.38)
-	m.lock = 0.12
-	m.lmv = 0.6
-	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
-	var spec := S.duplicate()
-	spec["frio"] = float(S.get("frio", 1.0)) + g.modv(m, "frio_extra")
-	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0)}, "b")
-	g.sfx.play("mag_estilhaco")
-	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
-	# limpeza VFX: sem rajada parada duplicando o estilhaco, o projetil e o visual
+	var pressa := tempo_no_ritmo(g, m)
+	var conjura: float = S.get("atraso", 0.42) * pressa / (1.0 + g.modv(m, "velocidade_projetil"))
+	m.cd["b"] = S.get("recarga", 0.72) * pressa
+	m.lock = conjura
+	m.lmv = S.get("andar_conjurando", 0.5)
+	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], conjura + 0.1)
+	var t: Vector2 = g.cur(m, S.get("alcance", 290.0) * (1.0 + g.modv(m, "alcance")))
+	# aviso_inimigo: só o time inimigo vê o círculo vermelho. dano_muralha: racha o bloco de gelo aos poucos
+	g.add_area({"o": m, "src": "b", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 36.0) * (1.0 + g.modv(m, "tamanho_projetil")),
+		"delay": conjura, "dmg": S.get("dano", 95.0), "cold": S.get("frio", 1.0) + g.modv(m, "frio_extra"),
+		"aviso_inimigo": true, "dano_muralha": true, "col": COL, "efx": "mag/basico"})
+	m.boreas_ritmo = mini(int(S.get("ritmo_max", 5)), m.boreas_ritmo + 1)
+	m.boreas_ritmo_t = S.get("ritmo_janela", 1.4)
+
+
+# quanto do tempo normal o próximo básico leva (1 = normal, 0.6 = 40% mais rápido)
+static func tempo_no_ritmo(g, m) -> float:
+	return 1.0 - float(m.boreas_ritmo) * float(g.sk(m, "b").get("ritmo_bonus", 0.08))
 
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)
