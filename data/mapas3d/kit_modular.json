@@ -816,20 +816,6 @@
       0
      ],
      "mat": "penhasco_kit"
-    },
-    {
-     "forma": "caixa",
-     "tam": [
-      1.8,
-      0.5,
-      1.5
-     ],
-     "pos": [
-      0.2,
-      1.35,
-      0
-     ],
-     "mat": "grama_kit"
     }
    ],
    "uso": "Pedra com musgo: cobertura baixa do jardim.",
@@ -1023,20 +1009,6 @@
       0
      ],
      "mat": "penhasco_kit"
-    },
-    {
-     "forma": "caixa",
-     "tam": [
-      1.9,
-      0.45,
-      1.6
-     ],
-     "pos": [
-      0,
-      1.4,
-      0
-     ],
-     "mat": "gelo_kit"
     }
    ],
    "uso": "Pedra gelada: cobertura baixa.",
@@ -1254,20 +1226,6 @@
       0
      ],
      "mat": "arenito"
-    },
-    {
-     "forma": "caixa",
-     "tam": [
-      1.8,
-      0.45,
-      1.5
-     ],
-     "pos": [
-      0.2,
-      1.4,
-      0
-     ],
-     "mat": "areia_kit"
     }
    ],
    "uso": "Pedra de areia quente: cobertura baixa.",
@@ -1389,20 +1347,6 @@
       0
      ],
      "mat": "lava_kit"
-    },
-    {
-     "forma": "caixa",
-     "tam": [
-      1.5,
-      0.35,
-      0.5
-     ],
-     "pos": [
-      0.2,
-      1.45,
-      0
-     ],
-     "mat": "estandarte_ilha"
     }
    ],
    "uso": "Pedra vulcanica escura: cobertura baixa.",
