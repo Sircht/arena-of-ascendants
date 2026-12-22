@@ -521,7 +521,12 @@ func _tela_inicial_logo() -> void:
 func _ready() -> void:
 	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
 	# tudo de novo a cada troca de cena (era a maior espera do loading)
-	Engine.set_meta("codigo_do_jogo", get_script())
+	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
+	if not get_tree().root.has_node("CodigoDoJogo"):
+		var guarda := Node.new()
+		guarda.name = "CodigoDoJogo"
+		guarda.set_meta("codigo", get_script())
+		get_tree().root.add_child.call_deferred(guarda)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
