@@ -25,7 +25,7 @@
   "explicacao": "tempo_minimo_s = a tela fica pelo menos isso, contando desde que apareceu. tempo_maximo_s = em rede, se alguém travar, a partida começa mesmo assim depois disso. preaquecimento_maximo_s = quanto o loading pode gastar desenhando as skills antes da luta; passou disso, entra na partida e o resto é preparado no primeiro uso.",
   "tempo_minimo_s": 3.5,
   "tempo_maximo_s": 25.0,
-  "preaquecimento_maximo_s": 25.0
+  "preaquecimento_maximo_s": 12.0
  },
  "fundo": {
   "explicacao": "foto = foto do mapa da partida, tirada do próprio jogo por ferramentas/foto_mapa_loading.gd. fotos = foto própria por modo. desfoque: maior = mais borrado. A escuridão é a cor 'veu'.",

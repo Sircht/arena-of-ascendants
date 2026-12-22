@@ -105,7 +105,7 @@ func _rodar() -> void:
 		if t > fotos * 4000 and fotos < 12:
 			fotos += 1
 			_foto("loading_%02d" % fotos)
-		if cena.sim != null and cena.sim.state == "play" and not cena.carregando:
+		if cena.sim != null and cena.sim.state == "play" and not cena.carregando and not _tela_visivel():
 			rel["jogavel_ms"] = t
 			break
 		if t > 150000:
@@ -121,7 +121,7 @@ func _rodar() -> void:
 		_segurar()
 		inicio.append(await _quadro())
 	_foto("partida")
-	print("PRIMEIROS ", _resumo(inicio))
+	print("PRIMEIROS ", _resumo(inicio), " quadros ", inicio.map(func(v): return int(v)))
 	print("ETAPAS ", rel)
 	print("CUSTO cpu ", Performance.get_monitor(Performance.TIME_PROCESS), " chamadas ", Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), " primitivas ", Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME), " nós ", Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 	rel["primeiros_5s"] = _resumo(inicio)

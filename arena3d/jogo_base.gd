@@ -401,6 +401,7 @@ func _carregar_ascensao() -> void:
 	sim.set_process(true)
 	sim.set_process_input(true)
 	sim.set_process_unhandled_input(true)
+	await _aguardar_frames(3)   # os primeiros quadros da partida, os mais pesados, saem atrás da tela
 	tela_loading.segurar = false
 	tela_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not _rede.is_empty() and sim.net.role == "client":

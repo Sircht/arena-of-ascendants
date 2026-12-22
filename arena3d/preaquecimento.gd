@@ -12,8 +12,8 @@ extends RefCounted
 
 const CARGA := preload("res://nucleo/carregamento_partida.gd")
 const PASSO_S := 0.033          # um passo da simulação
-const PASSOS_POR_QUADRO := 4    # o ensaio corre 4 vezes mais rápido que a luta
-const QUADROS_SKILL := 6        # cerca de 0,8 s de luta por skill: preparo, golpe e fim
+const PASSOS_POR_QUADRO := 6    # o ensaio corre 6 vezes mais rápido que a luta
+const QUADROS_SKILL := 4        # cerca de 0,8 s de luta por skill: preparo, golpe e fim
 const RODA_PX := 62.0           # raio da roda em que os heróis ficam, perto para os golpes acertarem
 const ESCALA_3D := 0.25
 const VISTA_MAPA := Vector3(0, 118, 92)   # câmera alta: o mapa inteiro cabe na tela
@@ -22,6 +22,8 @@ var cena        # jogo_base.gd
 var sim         # main.gd
 var carga       # nucleo/carregamento_partida.gd
 var _antes := {}
+var _ate_ms := 0                  # hora de parar o ensaio (regras.preaquecimento_maximo_s)
+var _mapa_escondido: Array = []   # peças do mapa, já preparadas: fora do ensaio para o quadro ficar leve
 
 
 func _init(jogo, contador) -> void:
@@ -32,6 +34,7 @@ func _init(jogo, contador) -> void:
 
 ## `herois` na mesma ordem dos lutadores da partida: o corpo carregado aqui é o que vai lutar.
 func rodar(herois: Array) -> void:
+	_ate_ms = Time.get_ticks_msec() + int(cena.tela_loading.num("regras", "preaquecimento_maximo_s", 12.0) * 1000.0)
 	_preparar()
 	await _corpos(herois)
 	await _skills()
@@ -110,6 +113,11 @@ func _preparar() -> void:
 	_antes = {"escala": tela.scaling_3d_scale, "mudo": AudioServer.is_bus_mute(0), "estado": sim.state, "modo": sim.mode, "mouse": Input.mouse_mode}
 	tela.scaling_3d_scale = minf(ESCALA_3D, tela.scaling_3d_scale)
 	AudioServer.set_bus_mute(0, true)
+	# só as peças: as luzes do mapa continuam, porque mudam o shader dos heróis
+	for no in cena.mapa.find_children("*", "GeometryInstance3D", true, false):
+		if no.visible:
+			no.visible = false
+			_mapa_escondido.append(no)
 	sim.boletim.iniciar()
 	if sim.mode != "treino":
 		sim.mode = "ffa"
@@ -174,20 +182,18 @@ func _passo_luta() -> void:
 
 
 func _skills() -> void:
-	var limite: float = cena.tela_loading.num("regras", "preaquecimento_maximo_s", 25.0) * 1000.0
-	var inicio := Time.get_ticks_msec()
 	for k in CARGA.SKILLS:
 		if _parou():
-			return
-		# PC muito lento: o resto fica para a primeira vez que a skill for usada, em vez de segurar a entrada
-		if Time.get_ticks_msec() - inicio > limite:
-			carga.dispensar("skill")
 			return
 		_arrumar(k)
 		for q in QUADROS_SKILL:
 			_passo_luta()
 			await _quadro()
 			if _parou():
+				return
+			# PC muito lento: o resto fica para o primeiro uso da skill, em vez de segurar a entrada
+			if Time.get_ticks_msec() > _ate_ms:
+				carga.dispensar("skill")
 				return
 		for m in sim.P:
 			carga.concluir("skill", str(m.cls))
@@ -196,7 +202,7 @@ func _skills() -> void:
 
 # o que não vem de skill: escudo, cura, buffs, meteoro, congelado e invisível
 func _avulsos() -> void:
-	if _parou() or sim.mode == "treino":
+	if _parou() or sim.mode == "treino" or Time.get_ticks_msec() > _ate_ms:
 		return
 	_arrumar("")
 	var casos := ["escudo", "buff_dano_t", "buff_vel_t", "regen_t", "frz", "invis_t"]
@@ -234,6 +240,9 @@ func _desfazer() -> void:
 	if sim.sfx != null:
 		sim.sfx.calar()
 	cena.vfx_camadas.limpar()
+	for no in _mapa_escondido:
+		if is_instance_valid(no):
+			no.visible = true
 	if _parou():
 		return
 	_limpar_luta()
