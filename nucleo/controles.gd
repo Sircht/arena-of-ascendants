@@ -30,9 +30,9 @@ const ACOES := [
 	["q", "Habilidade Q", ["k", KEY_Q], ["b", JOY_BUTTON_LEFT_SHOULDER]],
 	["e", "Habilidade E", ["k", KEY_E], ["b", JOY_BUTTON_RIGHT_SHOULDER]],
 	["r", "Ultimate (R)", ["k", KEY_R], ["a", JOY_AXIS_TRIGGER_LEFT, 1]],
-	["dash", "Dash (SHIFT também funciona)", ["k", KEY_SPACE], ["b", JOY_BUTTON_A]],
+	["dash", "Dash (SHIFT também funciona)", ["k", KEY_SPACE], ["b", JOY_BUTTON_RIGHT_STICK]],
 	["pocao", "Poção", ["k", KEY_1], ["b", JOY_BUTTON_X]],   # padrão tecla 1 desde 15/12/2026, era F
-	["forma", "Trocar de forma (Aion)", ["k", KEY_C], ["b", JOY_BUTTON_LEFT_STICK]],
+	["forma", "Trocar de forma (Aion)", ["k", KEY_C], ["b", JOY_BUTTON_Y]],
 	["cancelar", "Cancelar mira", ["m", MOUSE_BUTTON_RIGHT], ["b", JOY_BUTTON_B]],
 	["ping", "Ping (segure: roda)", ["k", KEY_G], ["b", JOY_BUTTON_DPAD_UP]],
 	["ping_perigo", "Ping: alerta (teclado) / perigo (controle)", ["k", KEY_V], ["b", JOY_BUTTON_DPAD_LEFT]],
