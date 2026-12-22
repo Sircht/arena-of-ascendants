@@ -3,7 +3,7 @@
   "war": {
     "explicacao": "Valeron refeito do zero por ferramentas/valeron/gerar.py (corpo, capa, espada e clipes). impacto = segundo do clipe em que a lamina encosta; o jogo casa esse quadro com o dano. terminar_golpe = parado, a recuperacao do golpe termina. A capa ja tem fisica gravada nos clipes, por isso tecido_forca_velocidade fica em 0 e so sobra a reacao a giro e freada.",
     "vel_ref": 104,
-    "fx_investida": true,
+    "fx_investida": false,
     "modelo": "res://assets/war/3d/valeron_imperial.glb",
     "altura_m": 2.25,
     "altura_corpo_geo_m": 2.25,
