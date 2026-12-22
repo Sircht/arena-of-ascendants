@@ -98,6 +98,11 @@ func _initialize() -> void:
 
 
 func _rodar() -> void:
+	# sobra de uma rodada anterior faria o cadastro ser recusado
+	for sobra in ["contas", "contas2", "fila", "fila2", "sessao"]:
+		var arq := "user://teste_supabase_%s.cfg" % sobra
+		if FileAccess.file_exists(arq):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(arq))
 	var caminho_contas := "user://teste_supabase_contas.cfg"
 	var contas = ACC.new(caminho_contas)
 	var cliente = SUPA.new(contas, {"ligado": true, "url": "https://teste.supabase.co",
