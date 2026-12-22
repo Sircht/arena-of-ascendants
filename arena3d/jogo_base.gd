@@ -1,4 +1,5 @@
 extends Node3D
+const Passos = preload("res://mundo/passos.gd")
 # JOGO NO MAPA BASE 3D — a simulação de combate de main.gd roda por baixo (menu,
 # HUD, cartas, rede iguais) e esta cena desenha a cidade-templo de Pedraluz em 3D:
 # prédios com telhado, lutadores em sprite billboard, fog de linha de visão
@@ -1304,39 +1305,43 @@ func ligar_debug_alinhamento(ligar: bool) -> void:
 
 
 var _passo_pos: Dictionary = {}
-var _passo_acc: Dictionary = {}
+var _passo_acc: Dictionary = {}; var _passo_var: Dictionary = {}
 ## Passos por superficie/velocidade/distancia: proprio, outros jogadores e bots, sem poluir.
 func _passos(dt: float) -> void:
-	if sim == null or not (sim.get("P") is Array) or sim.P.is_empty() or not (sim.P[0] is Dictionary):
+	if sim == null or sim.P.size() < 2 or not _lutando():
 		return
-	var eu: Dictionary = sim.P[0]
-	var superficie := "passo_pedra"
-	if str(sim.get("mode")) == "dojo":
-		superficie = "passo_madeira"
-	elif str(sim.get("map_name")).contains("deserto"):
-		superficie = "passo_areia"
-	for i in sim.P.size():
-		if not (sim.P[i] is Dictionary): continue
-		var m: Dictionary = sim.P[i]
-		if float(m.get("hp", 1.0)) <= 0.0:
+	var eu = sim.visao_quem()
+	for i in range(mini(sim.P.size(), 4)):
+		var f = sim.P[i]
+		if f.hp <= 0.0:
 			continue
-		var pos := Vector2(float(m.get("x", 0.0)), float(m.get("y", 0.0)))
-		if not _passo_pos.has(i):
-			_passo_pos[i] = pos
-			_passo_acc[i] = 0.0
-			continue
-		var dist := pos.distance_to(_passo_pos[i])
+		var pos := Vector2(f.x, f.y)
+		var vel_ms: float = pos.distance_to(_passo_pos.get(i, pos)) / PPM / maxf(dt, 0.001)
 		_passo_pos[i] = pos
-		if dist > 3.0:
-			continue
-		_passo_acc[i] = float(_passo_acc[i]) + dist
-		var passo_m := 1.7
-		if float(_passo_acc[i]) >= passo_m:
+		if vel_ms < 0.8:
 			_passo_acc[i] = 0.0
-			var d_eu := pos.distance_to(Vector2(float(eu.get("x", 0.0)), float(eu.get("y", 0.0))))
-			var vol := -16.0 if i == 0 else lerpf(-14.0, -42.0, clampf(d_eu / 18.0, 0.0, 1.0))
-			if i == 0 or d_eu < 18.0:
-				sim.sfx.play(superficie, vol, randf_range(0.92, 1.08))
+			continue
+		_passo_acc[i] = float(_passo_acc.get(i, 0.0)) + dt
+		var intervalo := Passos.intervalo_s(vel_ms)
+		if _passo_acc[i] < intervalo:
+			continue
+		_passo_acc[i] = fmod(_passo_acc[i], intervalo)
+		var proprio: bool = f == eu
+		var delta_m := Vector2(f.x - eu.x, f.y - eu.y) / PPM
+		var aud := Passos.audibilidade(delta_m.length(), proprio)
+		if float(aud["vol_db"]) <= -59.0:
+			continue
+		_passo_var[i] = (int(_passo_var.get(i, 0)) + 1) % 4
+		sim.sfx.passo(_superficie_em(pos), float(aud["vol_db"]), 0.0 if proprio else Passos.pan_de(delta_m), float(aud["corte_hz"]), _passo_var[i] + i * 7)
+
+
+# superfície debaixo do pé: o mapa de 105 m responde pelo bioma pintado ali; os outros, pela regra do passos.gd
+func _superficie_em(pos: Vector2) -> String:
+	if "props_biomas" in mapa and mapa.props_biomas != null:
+		var p := (pos - CENTRO) / PPM
+		return {"jardim": "grama", "gelo": "gelo", "deserto": "areia", "lava": "lava"}.get(mapa.props_biomas.bioma_em(p.x, p.y), "pedra")
+	return Passos.superficie_em("dojo" if mapa.get_script() == MAPA_DOJO else "", pos, CENTRO, PPM)
+
 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
@@ -1359,7 +1364,7 @@ func _process(dt: float) -> void:
 		get_tree().change_scene_to_file("res://main.tscn")
 		return
 	# load_arena pode resetar RAD; o mapa base manda no tamanho
-	_passos(dt); sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
 	_atualizar_camera(dt)

@@ -1,3 +1,7 @@
+## 0.1.78-alpha - 2026-12-21
+
+- Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
+
 
 ## Próxima versão: mapa de 105 m
 - Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.

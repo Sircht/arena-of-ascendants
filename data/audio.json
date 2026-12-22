@@ -72,6 +72,72 @@
       "volume": 0.85,
       "musica": 0.7,
       "efeitos": 0.9
+    },
+    "passos": {
+      "cadencia_s": 0.5,
+      "cadencia_min_s": 0.42,
+      "cadencia_max_s": 0.62,
+      "velocidade_referencia_ms": 6.5,
+      "volume_proprio_db": -15.0,
+      "volume_outro_db": -17.0,
+      "alcance_m": 18.0,
+      "raio_centro_m": 8.0,
+      "superficies": {
+        "grama": {
+          "dur_s": 0.17,
+          "corte_hz": 1700,
+          "corpo": 0.12,
+          "tom_hz": 170,
+          "ganho": 0.75,
+          "cliques": 0,
+          "clique_hz": 0
+        },
+        "gelo": {
+          "dur_s": 0.14,
+          "corte_hz": 3600,
+          "corpo": 0.04,
+          "tom_hz": 900,
+          "ganho": 0.65,
+          "cliques": 3,
+          "clique_hz": 3300
+        },
+        "areia": {
+          "dur_s": 0.19,
+          "corte_hz": 1100,
+          "corpo": 0.1,
+          "tom_hz": 135,
+          "ganho": 0.8,
+          "cliques": 0,
+          "clique_hz": 0
+        },
+        "lava": {
+          "dur_s": 0.15,
+          "corte_hz": 1400,
+          "corpo": 0.38,
+          "tom_hz": 105,
+          "ganho": 0.85,
+          "cliques": 2,
+          "clique_hz": 850
+        },
+        "pedra": {
+          "dur_s": 0.12,
+          "corte_hz": 1400,
+          "corpo": 0.35,
+          "tom_hz": 210,
+          "ganho": 0.8,
+          "cliques": 1,
+          "clique_hz": 1800
+        },
+        "madeira": {
+          "dur_s": 0.11,
+          "corte_hz": 450,
+          "corpo": 0.75,
+          "tom_hz": 155,
+          "ganho": 0.9,
+          "cliques": 0,
+          "clique_hz": 0
+        }
+      }
     }
   },
   "passos": {

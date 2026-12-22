@@ -70,6 +70,10 @@ static func rodar(sim) -> Array:
 		for ch in linha:
 			if not kit["terreno"].has(ch):
 				falha.call("caractere de terreno sem legenda: '%s'" % ch)
+	# cada quadrante responde pelo bioma certo (chão, props e som dos passos usam esta mesma conta)
+	for par in [["jardim", -30, -30], ["gelo", 30, -30], ["deserto", -30, 30], ["lava", 30, 30], ["centro", 0, 3]]:
+		if m.props_biomas.bioma_em(par[1], par[2]) != par[0]:
+			falha.call("bioma errado em (%d, %d): %s, era para ser %s" % [par[1], par[2], m.props_biomas.bioma_em(par[1], par[2]), par[0]])
 	# B. apoiada
 	for inst in m.instancias:
 		var t: Array = kit["pecas"][inst["id"]]["tam"]
