@@ -894,50 +894,56 @@
     "tecido_fluidez_porcentagem": 100
   },
   "daiken": {
-    "_nota": "Daiken leve sem sino. GLB reexportado com pose_position=POSE (antes REST congelava todos os clipes). altura_corpo_geo_m = topo real do balde na geometria (3,05), nao 1,8, senao ele renderiza gigante perto do Atlas.",
+    "_nota": "Daiken gerado por ferramentas/daiken/gerar.py a partir do modelo aprovado do build-475. altura_corpo_geo_m = topo do balde na geometria. impacto = segundo do clipe em que a palma chega (IMPACTO em ferramentas/daiken/clipes.py). parar, dash_fim, giro_esq e giro_dir tocam so parado; terminar_golpe deixa a recuperacao terminar se ele nao andar.",
     "modelo": "res://assets/daiken/3d/daiken.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 3.054,
+    "altura_corpo_geo_m": 2.985,
     "giro_graus": 0.0,
-    "vel_ref": 120,
+    "vel_ref": 140,
     "virar_para": "mira",
+    "terminar_golpe": true,
+    "golpe_exato": true,
     "pernas_arquivo": "res://data/daiken_pernas.json",
     "clipes": {
       "idle": "Pernas_Idle_Neutro",
-      "walk": "Passada",
-      "run": "Corrida_Ninja_Pernas_Frente",
+      "walk": "Trote_Frente",
+      "run": "Corrida_Frente",
       "dash": "Shift_Mortal",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "stun": "Atordoado",
+      "hurt": "Dano",
+      "die": "Morte",
+      "parar": "Parada",
+      "giro_esq": "Giro_Esquerda",
+      "giro_dir": "Giro_Direita",
+      "dash_fim": "Pouso"
     },
     "loop": [
-      "Guarda",
-      "Passada",
-      "Corrida_Ninja",
       "Pernas_Idle_Neutro",
-      "Corrida_Ninja_Pernas_Frente",
-      "Pernas_Andar_FrenteDireita",
-      "Pernas_Andar_Direita",
-      "Pernas_Andar_TrasDireita",
-      "Pernas_Andar_Tras",
-      "Pernas_Andar_TrasEsquerda",
-      "Pernas_Andar_Esquerda",
-      "Pernas_Andar_FrenteEsquerda"
+      "Atordoado",
+      "Trote_Frente",
+      "Corrida_Frente",
+      "Corrida_FrenteDireita",
+      "Corrida_Direita",
+      "Corrida_TrasDireita",
+      "Corrida_Tras",
+      "Corrida_TrasEsquerda",
+      "Corrida_Esquerda",
+      "Corrida_FrenteEsquerda"
     ],
     "golpes": {
       "atk1": {
         "clipe": "A1_Reto",
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
       "atk2": {
         "clipe": "A2_Reverso",
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
       "atk3": {
         "clipe": "A3_Palma",
-        "impacto": 0.24,
+        "impacto": 0.2,
         "loop": false
       },
       "q1": {
@@ -947,12 +953,12 @@
       },
       "q2": {
         "clipe": "Q2_Badalada",
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
       "q3": {
         "clipe": "Q3_Badalada",
-        "impacto": 0.3,
+        "impacto": 0.34,
         "loop": false
       },
       "e": {
@@ -962,42 +968,43 @@
       },
       "ult": {
         "clipe": "R_Ativar",
-        "impacto": 0.35,
-        "loop": false
+        "impacto": 0.46,
+        "loop": false,
+        "velocidade": 1.5
       },
       "selecao": {
         "clipe": "R_Ativar",
-        "impacto": 0.4,
+        "impacto": 0.46,
         "loop": false
       },
       "atk1u": {
         "clipe": "R_A1_Reto",
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
       "atk2u": {
         "clipe": "R_A2_Reverso",
-        "impacto": 0.18,
+        "impacto": 0.16,
         "loop": false
       },
       "atk3u": {
         "clipe": "R_A3_Palma",
-        "impacto": 0.24,
+        "impacto": 0.2,
         "loop": false
       },
       "q1u": {
-        "clipe": "Q1_Badalada",
+        "clipe": "R_Q1_Badalada",
         "impacto": 0.16,
         "loop": false
       },
       "q2u": {
-        "clipe": "Q2_Badalada",
-        "impacto": 0.18,
+        "clipe": "R_Q2_Badalada",
+        "impacto": 0.16,
         "loop": false
       },
       "q3u": {
         "clipe": "R_Q_Montanha",
-        "impacto": 0.3,
+        "impacto": 0.34,
         "loop": false
       },
       "ult_recast": {
@@ -1006,22 +1013,11 @@
         "loop": false
       }
     },
-    "impacto": {
-      "A1_Reto": 0.18,
-      "A2_Reverso": 0.18,
-      "A3_Palma": 0.24,
-      "Q_Montanha": 0.3,
-      "E_Onda": 0.3,
-      "E_Giro_Abaixado": 0.3,
-      "R_Infinito": 0.45,
-      "R_Ativar": 0.35,
-      "Q1_Badalada": 0.16,
-      "Q2_Badalada": 0.18,
-      "Q3_Badalada": 0.3,
-      "R_Onda_Cone": 0.28
+    "materiais_shader": {
+      "Espirito": "res://shaders/mao_espiritual.gdshader"
     },
-    "tecido_amplitude": 1.2,
-    "tecido_angulo_max_graus": 24,
+    "tecido_amplitude": 0.6,
+    "tecido_angulo_max_graus": 16,
     "luz": {
       "exposicao": 1.08,
       "levantar": 0.18,
@@ -1029,7 +1025,7 @@
       "emissao_teto": 0.85,
       "emissao_escuro": 0.4
     },
-    "tecido_fluidez_porcentagem": 140
+    "tecido_fluidez_porcentagem": 110
   },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",

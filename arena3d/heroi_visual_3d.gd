@@ -79,6 +79,8 @@ var _peso_alvo := 0.0
 var _peso_assado := 0.0          # peso ja assado no clipe de locomocao tocando
 var _guarda_clipe := "Passada"
 var _setor_pernas := -1
+var _mortal_ativo := false       # Daiken: o dash de agora e o Shift (mortal), nao o passinho do Q
+var _yaw_transicao := 0.0        # giro do corpo no quadro anterior (pés acompanham ao girar parado)
 var _trilhas_rotacao := {}       # "clipe|osso" -> trilha de rotacao (amostra de guarda e ninja)
 var _aura                     # AuraCorpoUlt do Brom Colosso e do Daiken amplificado
 var _colosso_ativo := false
@@ -608,6 +610,10 @@ func golpe_info(seq: Array, slot := "") -> Dictionary:
 			chaves = ["step", "dash", q, sem_num]
 		_:
 			chaves = [q, sem_num]
+	# "golpe_exato": o golpe pedido vale antes do nome do botao. Sem isso o Q2 e o Q3 do
+	# Daiken tocavam o clipe do Q1, e a onda do R tocava o clipe de ativar.
+	if bool(cfg.get("golpe_exato", false)):
+		chaves.push_front(q)
 	for chave in chaves:
 		if gl.has(chave):
 			var bruto = gl[chave]
@@ -741,9 +747,34 @@ func _locomocao_pernas(m) -> void:
 		return
 	# passada sincronizada com a velocidade real: quem desloca e a simulacao
 	var playback := clampf(vel_ms / maxf(0.1, vel_clipe), 0.45, 2.6)
-	_tocar("pernas:" + str(d.get("nome", setor)), clipe_nome, false, playback, float(pn.get("tempo_transicao_s", 0.28)))
+	# trocou de direção correndo: o clipe novo entra na mesma fase, para o pé não recomeçar o passo
+	var fase := 0.0
+	if estado.begins_with("pernas:") and clipe != clipe_nome and ap.current_animation_length > 0.0:
+		fase = fmod(ap.current_animation_position / ap.current_animation_length, 1.0) * ap.get_animation(clipe_nome).length
+	_tocar("pernas:" + str(d.get("nome", setor)), clipe_nome, false, playback, float(pn.get("tempo_transicao_s", 0.28)), fase)
 	_peso_alvo = peso_pose_ninja(_angulo_relativo_graus(m), vel_ms, false, pn)
 	_guarda_clipe = str(pn.get("clipe_guarda_recuo", "Guarda")) if absf(_angulo_relativo_graus(m)) > 112.5 else str(pn.get("clipe_guarda_lado", "Passada"))
+
+
+# Parou de correr, pousou do dash ou girou a mira parado: toca o clipe curto do herói
+# (clipes parar, dash_fim, giro_esq e giro_dir em data/herois_3d.json) antes do idle.
+# Sem esses clipes devolve false e o idle entra direto, como sempre.
+func _transicao_parado(dt: float) -> bool:
+	var giro := rad_to_deg(angle_difference(_yaw_transicao, _yaw)) / maxf(dt, 0.001)
+	_yaw_transicao = _yaw
+	if estado in ["parar", "dash_fim", "giro_esq", "giro_dir"] and ap.is_playing():
+		return true
+	var quer := ""
+	if estado.begins_with("pernas:") or estado == "run":
+		quer = "parar"
+	elif estado == "dash":
+		quer = "dash_fim"
+	elif estado == "idle" and absf(giro) > float(_pernas.get("parado", {}).get("giro_minimo_graus_s", 260.0)):
+		quer = "giro_esq" if giro > 0.0 else "giro_dir"
+	if quer == "" or not _tem_clipe_extra(quer):
+		return false
+	_tocar(quer, _nome_clipe(quer), true, 1.0, 0.07)
+	return true
 
 
 # Mistura continua guarda <-> ninja nos ossos de tronco e bracos, depois do
@@ -865,17 +896,22 @@ func sincronizar(m, sim, dt: float) -> void:
 			var yaw_mira := atan2(cos(float(m.f)), sin(float(m.f)))
 			if chave_seq == "ult_recast":
 				_aura.disparar_onda_mao(1.3, yaw_mira, 0.2, "L", true)
-			elif chave_seq in ["q1", "q2", "q3", "q1u", "q2u", "q3u"]:
-				_aura.disparar_onda_mao(1.0, yaw_mira, 0.3 if chave_seq.begins_with("q3") else 0.13, "R" if chave_seq.begins_with("q2") or chave_seq.begins_with("q3") else "L", ult_viva)
+			elif ult_viva and chave_seq in ["q1u", "q2u", "q3u"]:
+				# o desenho de cada badalada vem de data/efeitos_skill/daiken.json; aqui a aura so cresce junto
+				_aura.crescer_com_golpe(1.0, 0.34 if chave_seq == "q3u" else 0.16)
 			elif chave_seq == "e":
 				_aura.disparar_giro()
 		_seq_aura_ant = chave_seq
-		if m.dash > 0.0 and _dash_ant <= 0.0:
+		# so o Shift e mortal: o passinho das badaladas tambem usa dash, mas e curto (0,26 s no maximo)
+		if m.dash <= 0.0:
+			_mortal_ativo = false
+		elif m.dash > 0.3 and m.dash > _dash_ant + 0.02:
+			_mortal_ativo = true
 			_aura.disparar_mortal(atan2(cos(float(m.f)), sin(float(m.f))))
 		# Mortal pulando de verdade: arco vertical de 0,40 s, sombra
 		# separando no auge porque o corpo sobe e a sombra fica no chao.
 		if modelo != null:
-			if m.dash > 0.0:
+			if _mortal_ativo:
 				var prog_mortal := clampf(1.0 - float(m.dash) / 0.4, 0.0, 1.0)
 				modelo.position.y = _modelo_y_base + sin(PI * prog_mortal) * 0.55
 			else:
@@ -928,6 +964,8 @@ func sincronizar(m, sim, dt: float) -> void:
 			ref = float(sim.CLS.get(m.cls, {}).get("spd", 150.0))
 		var k := clampf(Vector2(m.vx, m.vy).length() / maxf(1.0, ref), 0.6, 1.6)
 		_tocar("run", _nome_clipe("run"), false, k, MISTURA)
+	elif not _pernas.is_empty() and _transicao_parado(dt):
+		pass   # herói com pernas em oito direções (Daiken): freada, pouso e giro parado próprios
 	elif estado == "dash" and _tem_clipe_extra("dash_fim"):
 		_tocar("dash_fim", _nome_clipe("dash_fim"), true, 1.0, MISTURA_GOLPE)   # a investida acaba com impacto próprio
 	elif estado == "run" and _tem_clipe_extra("parar"):
@@ -1126,6 +1164,19 @@ const COR_HEROI := {
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
 }
 
+## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,
+## "materiais_shader": {"começo do nome do material": "res://shaders/x.gdshader"}.
+func _material_por_shader(base: Material) -> ShaderMaterial:
+	if base == null or not cfg.has("materiais_shader"):
+		return null
+	for prefixo in cfg["materiais_shader"]:
+		if base.resource_name.begins_with(str(prefixo)):
+			var mat := ShaderMaterial.new()
+			mat.shader = load(str(cfg["materiais_shader"][prefixo]))
+			return mat
+	return null
+
+
 func _rework_materiais() -> void:
 	var cor: Color = COR_HEROI.get(cls, Color(0.94, 0.7, 0.29))
 	# Exposição do herói, números em data/herois_3d.json bloco luz de cada
@@ -1156,6 +1207,10 @@ func _rework_materiais() -> void:
 			var base := inst.get_surface_override_material(i)
 			if base == null:
 				base = inst.mesh.surface_get_material(i)
+			var por_shader := _material_por_shader(base)
+			if por_shader != null:
+				inst.set_surface_override_material(i, por_shader)
+				continue
 			if not (base is StandardMaterial3D):
 				continue
 			var m := (base as StandardMaterial3D).duplicate() as StandardMaterial3D
