@@ -101,8 +101,13 @@ static func ao_entrar(g) -> void:
 	AMIGOS.aberto = false
 	DETALHE.fechar()
 	PERFIL.ao_topo()
-	NUCLEO_CORREIO.carregar(g)
 	CODIGO.retorno = {}
+	recarregar_conta(g)
+
+
+# cartas e prêmios da conta online: ao entrar no hub e quando a conta online reabre
+static func recarregar_conta(g) -> void:
+	NUCLEO_CORREIO.carregar(g)
 	NUCLEO_CODIGOS.repor(g)   # prêmio de código confirmado que não chegou neste PC
 
 

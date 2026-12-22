@@ -1,3 +1,10 @@
+## Próxima versão: correio funcionando
+- O banco agora deixa cada jogador ler as próprias cartas e marcar como lidas, e nada além disso.
+- "Lembrar de mim" e "Entrar automaticamente" voltam para a conta online. Antes entravam só neste computador, e o correio aparecia indisponível.
+- A conta continua online depois de uma partida 3D e depois de uma hora de jogo.
+- O prêmio da carta sobe para a conta na hora, e aparece também em outro computador.
+- Corrigido: entrar online podia trocar o progresso deste computador por um mais antigo da nuvem, ou subir o progresso de outra conta.
+
 ## Próxima versão: molduras de avatar e adornos de nome
 - Moldura e adorno Beta redesenhados e dois novos da Primeira Luz: borda grossa, centro vazado e um símbolo só (o selo Beta ou o sol nascente), legíveis até em 24 px.
 - Quem tem o prêmio da carta Primeira Luz também tem a moldura e o adorno dela.

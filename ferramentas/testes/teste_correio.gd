@@ -14,4 +14,9 @@ static func rodar(_sim) -> Array:
 		p.append("correio recompensa nao aplicou")
 	if r2.get("ok", true) or int(prof.get("gold", 0)) != 60:
 		p.append("correio duplicou resgate")
+	# outro PC: carta já resgatada repõe ouro e item, uma vez só
+	var velho := {"gold": 10}
+	var lida := [{"id": "m2", "resgatado_em": "2026-12-22T12:00:00", "recompensas": {"moedas": 50, "skins": ["skin_atlas_beta"]}}]
+	if not Correio.repor_resgatados(velho, lida) or Correio.repor_resgatados(velho, lida) or int(velho["gold"]) != 60 or not "skin_atlas_beta" in velho.get("colecao", []):
+		p.append("correio nao repos o premio ja resgatado")
 	return p

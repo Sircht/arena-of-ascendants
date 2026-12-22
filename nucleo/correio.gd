@@ -92,6 +92,8 @@ static func _ok(r: Dictionary) -> bool:
 static func _salvar(g) -> void:
 	if g.accounts != null and g.acc_name != "":
 		g.accounts.save_profile(g.acc_name, g.prof)
+		# sobe para a conta: sem isto o próximo login trazia da nuvem o progresso sem o prêmio
+		g.supabase.salvar_progresso(g.prof.duplicate(true), g.accounts.get_title(g.acc_name))
 
 
 # ---------------------------------------------------------------- leitura para a tela
@@ -160,14 +162,17 @@ static func aplicar_recompensas(prof: Dictionary, id_msg: String, recompensas: D
 	return {"ok": true, "ouro": ouro}
 
 
-## Carta que o servidor diz resgatada mas cujo item não está neste PC (jogo fechou no meio, ou
-## outro computador): repõe o item. Ouro não é reposto, para nunca pagar duas vezes.
+## Carta que o servidor diz resgatada mas cujo prêmio não está neste perfil (jogo fechou no meio, ou
+## outro computador): repõe. O recibo (correio_resgatados) anda junto com o ouro no perfil, então o
+## ouro só entra se o recibo faltar, e nunca duas vezes.
 static func repor_resgatados(prof: Dictionary, lista: Array) -> bool:
 	var mudou := false
 	for m in lista:
 		var rec: Variant = m.get("recompensas", {})
 		if estado(m) != "resgatada" or not rec is Dictionary:
 			continue
+		if aplicar_recompensas(prof, str(m.get("id", "")), rec)["ok"]:
+			mudou = true
 		for id in _ids(rec):
 			if not id in COL.compras(prof):
 				COL.compras(prof).append(id)
