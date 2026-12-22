@@ -15,6 +15,11 @@ extends RefCounted
 #   pocao_vida      usa a poção com a vida abaixo desta fração
 #   carta_aleatoria chance de pegar uma carta qualquer em vez da melhor (modo caos)
 #   dividir_alvos   modo caos: quanto o bot evita o alvo que outros bots já estão caçando
+#   esquiva_andando chance de sair andando da frente de um tiro/área quando não usa o SHIFT
+#   vida_recuo      abaixo desta fração da vida, e com menos vida que o alvo, o bot se afasta um pouco
+#   recuo_segundos  quanto tempo dura esse afastamento (depois volta a lutar)
+#   recuo_espera    segundos até poder se afastar de novo
+#   busca_buff      distância (px) em que vai pegar um buff do mapa (0 = ignora)
 #   recuo           0..1: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado)
 #
 # ONDE MUDAR: comportamento de cada herói em `skills()`; caminho/paredes em `livre()` e `caminho()`.
@@ -25,11 +30,14 @@ const NIVEIS := ["facil", "normal", "dificil"]
 # valores usados se faltar algo no balance.json (os mesmos do arquivo)
 const PADRAO := {
 	"facil": {"reacao": 0.65, "erro_mira": 55.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.4, "ult_espera": 3.0,
-		"cadencia": 0.45, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3, "passeio_frac": 0.6},
+		"cadencia": 0.45, "pocao_vida": 0.25, "carta_aleatoria": 0.6, "dividir_alvos": 0.4, "recuo": 0.3, "passeio_frac": 0.6,
+		"esquiva_andando": 0.1, "vida_recuo": 0.0, "recuo_segundos": 0.0, "recuo_espera": 12.0, "busca_buff": 150.0},
 	"normal": {"reacao": 0.32, "erro_mira": 24.0, "previsao": 0.7, "desvio": 0.35, "uso_skill": 0.8, "ult_espera": 1.2,
-		"cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55, "passeio_frac": 0.6},
+		"cadencia": 0.78, "pocao_vida": 0.35, "carta_aleatoria": 0.3, "dividir_alvos": 0.4, "recuo": 0.55, "passeio_frac": 0.6,
+		"esquiva_andando": 0.4, "vida_recuo": 0.22, "recuo_segundos": 1.5, "recuo_espera": 9.0, "busca_buff": 300.0},
 	"dificil": {"reacao": 0.2, "erro_mira": 14.0, "previsao": 0.9, "desvio": 0.6, "uso_skill": 1.0, "ult_espera": 0.4,
-		"cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8, "passeio_frac": 0.35},
+		"cadencia": 0.9, "pocao_vida": 0.4, "carta_aleatoria": 0.1, "dividir_alvos": 0.4, "recuo": 0.8, "passeio_frac": 0.35,
+		"esquiva_andando": 0.75, "vida_recuo": 0.3, "recuo_segundos": 2.0, "recuo_espera": 7.0, "busca_buff": 450.0},
 }
 
 # grade de caminhos do mapa atual (refeita quando o mapa muda)
@@ -345,6 +353,49 @@ static func ponto_passeio(g, m) -> Vector2:
 	return g.CENTER
 
 
+# ---------------------------------------------------------------- buffs do mapa e sobrevivência
+# buff ativo mais perto que vale a pena buscar, ou Vector2.INF. Só usa o que está na tela de todos:
+# o ponto precisa estar dentro do alcance "busca_buff", na zona segura e mais perto dele que do inimigo visto.
+static func buff_perto(g, m, visivel: bool, fp: Vector2) -> Vector2:
+	var pos := Vector2(m.x, m.y)
+	var melhor := Vector2.INF
+	var md := cfg(g, m, "busca_buff")
+	for b in g.buffs:
+		if not bool(b.get("ativo", false)):
+			continue
+		var p := Vector2(float(b["x"]), float(b["y"]))
+		var d := pos.distance_to(p)
+		if d >= md or (visivel and fp.distance_to(p) < d):
+			continue
+		if g.mode in ["ffa", "3x3"] and g.zona_precisa_seguranca(p):
+			continue
+		md = d
+		melhor = p
+	return melhor
+
+
+# pouca vida e perdendo a troca: se afasta por um tempo curto e volta. O limite de tempo evita bot que só foge.
+static func quer_recuar(g, m, f, d: float, dt: float) -> bool:
+	m.ai_retirada_t -= dt
+	if m.ai_retirada_t > 0.0:
+		return true
+	if m.ai_retirada_t > -cfg(g, m, "recuo_espera"):
+		return false
+	var vida: float = m.hp / maxf(1.0, m.maxhp)
+	if d < 260.0 and vida < cfg(g, m, "vida_recuo") and vida < f.hp / maxf(1.0, f.maxhp):
+		m.ai_retirada_t = cfg(g, m, "recuo_segundos")
+		return m.ai_retirada_t > 0.0
+	return false
+
+
+# Lado por onde se sai mais rápido da frente de um projétil: o lado em que o corpo já está em
+# relação à linha do tiro. `rel` = posição do bot menos a do tiro. Bem no meio, vale o lado `reserva`.
+static func lado_esquiva(rel: Vector2, vel: Vector2, reserva: float = 1.0) -> Vector2:
+	var perp := Vector2(-vel.y, vel.x).normalized()
+	var lado := rel.dot(perp)
+	return perp * (signf(lado) if absf(lado) > 1.0 else signf(reserva))
+
+
 # ---------------------------------------------------------------- o bot pensa (todo passo)
 static func pensar(g, m, f, dt: float) -> void:
 	var c: String = m.cls
@@ -432,10 +483,23 @@ static func pensar(g, m, f, dt: float) -> void:
 		quer = u * 0.95 + lado * 0.25
 	else:
 		quer = lado * 0.7 + (u * 0.3 if not longe else Vector2.ZERO)
+	# pouca vida: abre distância (de lado, para não levar tiro em linha reta)
+	# só herói de longe: corpo a corpo que vira as costas só apanha mais (medido em bot novo x antigo)
+	if visivel and longe and quer_recuar(g, m, f, d, dt):
+		quer = -u + lado * 0.45
+	# buff do mapa: busca quando está perto e ninguém está colado
+	if not visivel or d > 170.0:
+		var pb := buff_perto(g, m, visivel, fp)
+		if pb != Vector2.INF:
+			quer = caminho(g, m, pb)
 	# baú de cartas perto: larga a briga e corre para abrir
 	var rumo: Vector2 = g.CARTAS.bau_rumo(g, m)
 	if rumo != Vector2.ZERO:
 		quer = Vector2.ZERO if rumo.length() < 0.01 else caminho(g, m, Vector2(float(g.bau["x"]), float(g.bau["y"])))
+	# saindo andando da frente de um tiro ou área (decidido lá embaixo, no desvio)
+	if m.ai_esquiva_t > 0.0:
+		m.ai_esquiva_t -= dt
+		quer = m.ai_esquiva
 	# aviso de meteoro: sai de baixo, nem que seja do baú
 	var fuga: Vector2 = g.CARTAS.meteoro_perigo(g, m)
 	if fuga != Vector2.ZERO:
@@ -509,7 +573,7 @@ static func pensar(g, m, f, dt: float) -> void:
 			var ry: float = m.y - p["y"]
 			var dot: float = (rx * p["vx"] + ry * p["vy"]) / sp
 			if dot > 0.0 and dot < 240.0 and absf(rx * p["vy"] - ry * p["vx"]) / sp < 32.0:
-				th = Vector2(-p["vy"] / sp, p["vx"] / sp)
+				th = lado_esquiva(Vector2(rx, ry), Vector2(p["vx"], p["vy"]), m.ai_lado)
 	for a in g.areas:
 		if a["o"].team != m.team and a["t"] < a["delay"] and g.in_shape(a, m.x, m.y, 20.0):
 			var ax: float = m.x - a["x"]
@@ -518,19 +582,27 @@ static func pensar(g, m, f, dt: float) -> void:
 			th = Vector2(ax / al, ay / al)
 	if (th != null or fuga != Vector2.ZERO) and m.ai_desv_t <= 0.0:
 		m.ai_desv_t = 0.7
-		if randf() < cfg(g, m, "desvio") and m.cd["s"] <= 0.0:
+		var dd := Vector2.ZERO
+		if th != null:
+			# corpo a corpo sorteia o lado: metade das vezes passa pelo inimigo e continua colado
+			dd = th if longe or randf() < 0.5 else -th
+			if not _reto_livre(g, pos, dd, g.obstacles):
+				dd = -dd
+		# o SHIFT do Atlas é uma corrida longa para a mira e o do Aion volta ao relógio: não servem de esquiva
+		if randf() < cfg(g, m, "desvio") and m.cd["s"] <= 0.0 and not c in ["atlas", "aion"]:
 			m.ps = true
 			if th != null:
-				var sg := -1.0 if randf() < 0.5 else 1.0
-				var dd: Vector2 = th * sg
-				if not _reto_livre(g, pos, dd, g.obstacles):
-					dd = -dd
 				m.mx = dd.x
 				m.my = dd.y
 				if c == "arc":
 					m.mx = 0.0
 					m.my = 0.0
 			return
+		# sem SHIFT: sai andando, e continua podendo atacar e usar skill
+		# (corpo a corpo já colado no alvo não larga a troca de golpes para isso)
+		if th != null and (longe or d > alcance_corpo) and randf() < cfg(g, m, "esquiva_andando"):
+			m.ai_esquiva = dd
+			m.ai_esquiva_t = 0.35
 	skills(g, m, f, d, u)
 
 
@@ -575,7 +647,44 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 	var rr: Dictionary = g.SK["aion"].numeros(g, m, "r") if c == "aion" else g.sk(m, "r")
 	var s: Dictionary = g.sk(m, "s")
 	var pronto := func(k: String) -> bool: return float(m.cd.get(k, 0.0)) <= 0.0
-	if c == "brom":
+	# alvo parado (atordoado, preso, congelado) ou quase caindo: hora de emendar as skills
+	if f.stun > 0.0 or f.root > 0.0 or f.frz > 0.0 or f.hp < f.maxhp * 0.3:
+		r *= 0.5
+	var vida_m: float = m.hp / maxf(1.0, m.maxhp)
+	# tiro de skill não atravessa parede: sem linha livre, guarda a recarga
+	var linha: bool = m.ai_tiro_ok
+	if c == "atlas":
+		# Atlas: a Órbita puxa para perto, os Pilares fecham a saída, a corrida reboca quem está na frente
+		if d < float(q.get("alcance", 160.0)) + float(q.get("raio", 120.0)) * 0.5 and r < 0.35 and pronto.call("q"):
+			m.pq = true
+			_mirar(m, f, float(q.get("atraso", 0.3)), peso_previsao, erro_mira)
+		if d > 70.0 and d < float(e.get("alcance", 240.0)) and r < 0.12 and pronto.call("e"):
+			m.pe = true
+			_mirar(m, f, float(e.get("palma_atraso", 0.32)), peso_previsao, erro_mira)
+		if ult and d < float(rr.get("alcance", 150.0)) + float(rr.get("raio", 140.0)) * 0.5:
+			m.pr = true
+			_mirar(m, f, float(rr.get("canalizacao", 0.7)), peso_previsao, erro_mira)
+		# m.atlas_corrida_t >= 0 = já está correndo; apertar de novo encerraria a corrida
+		if d < 200.0 and linha and m.atlas_corrida_t < 0.0 and pronto.call("s") and r < 0.5:
+			_dash_para(m, u)
+	elif c == "daiken":
+		# Daiken: entra com o Passo do Sino, emenda as três badaladas e solta a onda da ult para fechar
+		var badalada: bool = float(m.chg_t.get("dq", 0.0)) > 0.0
+		var alc_q := float(q.get("raio", 88.0)) + 30.0
+		if pronto.call("q") and d < alc_q + (40.0 if badalada else 0.0) and (badalada or r < 0.4):
+			m.pq = true
+		if d < float(e.get("raio", 110.0)) * 0.9 and not badalada and r < 0.35 and pronto.call("e"):
+			m.pe = true
+		var aura := float(m.chg_t.get("dult", 0.0))
+		if aura > 0.0:
+			# segundo R: finaliza quem está fraco ou não deixa a aura acabar sem a onda
+			if d < float(rr.get("raio_onda", 250.0)) * 0.85 and (f.hp < f.maxhp * 0.35 or aura < 1.5):
+				m.pr = true
+		elif ult and d < 180.0:
+			m.pr = true
+		if d > 110.0 and d < 300.0 and pronto.call("s") and r < 0.35:
+			_dash_para(m, u)
+	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true
 		if d < float(q.get("raio", 135.0)) and r < 0.35 and pronto.call("q"):
@@ -585,7 +694,7 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if d > 200.0 and d < 360.0 and pronto.call("s") and r < 0.3:
 			_dash_para(m, u)
 	elif c == "war":
-		if not m.blk and f.lock > 0.0 and d < 140.0 and r < 0.3 and pronto.call("e"):
+		if not m.blk and f.lock > 0.0 and f.stun <= 0.0 and d < 140.0 and r < 0.3 and pronto.call("e"):
 			m.pe = true
 			m.eh = true
 		if d < float(q.get("raio", 198.0)) * 0.63 and r < 0.35 and pronto.call("q"):
@@ -604,8 +713,9 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if d > 120.0 and d < float(s.get("alcance", 192.0)) + 50.0 and pronto.call("s") and r < 0.3:
 			_dash_para(m, u)
 	elif c == "arc":
-		if d < minf(580.0, float(q.get("alcance", 800.0))) and r < 0.25 and pronto.call("q"):
+		if d < minf(580.0, float(q.get("alcance", 800.0))) and linha and r < 0.25 and pronto.call("q"):
 			m.pq = true
+			_mirar(m, f, d / maxf(200.0, float(q.get("velocidade", 1600.0))), peso_previsao, erro_mira)
 		if d < float(e.get("alcance", 250.0)) + 10.0 and r < 0.15 and pronto.call("e"):
 			m.pe = true
 			var mira_armadilha := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), float(e.get("armar", 0.0)), peso_previsao, erro_mira)
@@ -613,6 +723,7 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.ay = mira_armadilha.y
 		if ult and d < float(rr.get("alcance", 500.0)):
 			m.pr = true
+			_mirar(m, f, float(rr.get("atraso", 0.7)), peso_previsao, erro_mira)
 		if d < 140.0 and r < 0.5 and pronto.call("s"):
 			m.ps = true
 	elif c == "aion":
@@ -706,27 +817,42 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			m.ps = true
 	elif c == "dk":
 		# Nyxar: corrente e eclipse têm alcance curto; passo sombrio pula em cima de quem está fraco
-		if d < float(q.get("alcance", 270.0)) * 0.95 and r < 0.3 and pronto.call("q"):
+		if d < float(q.get("alcance", 270.0)) * 0.95 and linha and r < 0.3 and pronto.call("q"):
 			m.pq = true
-		if d < float(e.get("alcance", 280.0)) * 0.9 and f.hp < f.maxhp * 0.45 and r < 0.2 and pronto.call("e"):
+			_mirar(m, f, d / maxf(200.0, float(q.get("velocidade", 500.0))), peso_previsao, erro_mira)
+		if m.mark_t > 0.0:
+			# já marcou: aperta E de novo quando o alvo está dentro da explosão, se não estiver quase morto
+			if vida_m > 0.25 and g.hyp(m.mark_x - f.x, m.mark_y - f.y) < float(e.get("raio", 65.0)) * 0.9:
+				m.pe = true
+		elif d < float(e.get("alcance", 280.0)) * 0.9 and f.hp < f.maxhp * 0.45 and r < 0.2 and pronto.call("e"):
 			m.pe = true
 			var mira_e_nyxar := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), 0.0, peso_previsao, erro_mira)
 			m.ax = mira_e_nyxar.x
 			m.ay = mira_e_nyxar.y
 		if ult and d < float(rr.get("alcance", 260.0)) * 0.95:
 			m.pr = true
+			_mirar(m, f, float(rr.get("atraso", 0.78)), peso_previsao, erro_mira)
 		if d < 110.0 and r < 0.5 and pronto.call("s"):
 			_dash_para(m, -u)
 	else:
 		# Thalion (e qualquer herói novo de longe): Q de longe, E quando chegam perto, SHIFT para fugir
-		if d < float(q.get("alcance", 520.0)) and r < 0.25 and pronto.call("q"):
+		if d < float(q.get("alcance", 520.0)) and linha and r < 0.25 and pronto.call("q"):
 			m.pq = true
+			_mirar(m, f, d / maxf(200.0, float(q.get("velocidade", 520.0))), peso_previsao, erro_mira)
 		if d < float(e.get("alcance", 210.0)) + 10.0 and r < 0.12 and pronto.call("e"):
 			m.pe = true
 		if ult and d < float(rr.get("alcance", 380.0)) + 40.0:
 			m.pr = true
+			_mirar(m, f, float(rr.get("atraso", 0.7)), peso_previsao, erro_mira)
 		if d < 110.0 and r < 0.5 and pronto.call("s"):
 			_dash_para(m, -u)
+
+
+# mira a skill onde o alvo vai estar quando ela chegar (previsão e erro são da dificuldade)
+static func _mirar(m, f, tempo: float, peso: float, erro: Vector2) -> void:
+	var p := ponto_previsto(Vector2(f.x, f.y), Vector2(f.vx, f.vy), clampf(tempo, 0.0, 0.8), peso, erro)
+	m.ax = p.x
+	m.ay = p.y
 
 
 static func _dash_para(m, dir: Vector2) -> void:
