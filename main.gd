@@ -4552,6 +4552,8 @@ func upd(m: Fighter, dt: float) -> void:
 				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 38.0:
 					m.push_list.append(f)
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
+					if fx.EFEITOS.existe(m.cls + "/s"):   # investida com receita própria: camadas de acerto na vítima
+						fx.skill_acerto(m.cls + "/s", m, f)
 	elif not busy:
 		andar(m, dt)
 		if m.ps and m.cd["s"] <= 0.0 and m.root <= 0.0:
@@ -4666,6 +4668,16 @@ func colidir_cenario(m: Fighter) -> void:
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
 	for r in obstacles:
 		push_out(m, r, 14.0)
+	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
+	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
+	if not render3d:
+		return   # no mapa pintado quem cuida disso é o clamp_arena
+	if not blocked(m.x, m.y):
+		m.okx = m.x
+		m.oky = m.y
+	elif m.okx != INF and not blocked(m.okx, m.oky):
+		m.x = m.okx
+		m.y = m.oky
 
 
 # ---------------------------------------------------------------- bot

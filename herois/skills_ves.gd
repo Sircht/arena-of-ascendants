@@ -12,11 +12,12 @@ extends RefCounted
 #    Se não matar ninguém, volta para onde ativou.
 # SHIFT Passo Sombrio: blink. Mirando no marcado (perto do mouse), aparece nas costas dele. Fica invisível 1,5 s.
 #
+# Visual e som de cada skill: data/efeitos_skill/ves.json (g.fx.skill). Aqui só o instante em que entram.
+#
 # Estado da Vesper e dos alvos fica em "meta" do lutador (set_meta), só no anfitrião:
 #   ves_alvo (lutador marcado), ves_marca_ate (tempo do jogo), ves_sombra / ves_sombra_ate (no alvo).
 
 const COL := Color("54f0ff")      # ciano
-const ROXO := Color("9a4dff")
 
 
 # lado do desenho pela mira: "f" (virada para a tela), "b" (de costas) ou "s" (de lado)
@@ -30,12 +31,13 @@ static func lado(m) -> String:
 
 
 # quadros de ataque por lado: qual = 0, 1 (cortes), 2 (giro) ou 3 (Corte em X)
+# O primeiro quadro escolhe o clipe 3D (data/herois_3d.json "ves" golpes): 0 = corte 1, 2 = corte 2, 1 = giro.
 static func quadros(m, qual: int) -> Array:
 	var d := lado(m)
 	var seqs := [
 		{"f": ["atk_f0", "atk_f2"], "b": ["atk_b0", "atk_b1"], "s": ["atk_s0", "atk_s1"]},
 		{"f": ["atk_f2", "atk_f3"], "b": ["atk_b2", "atk_b3"], "s": ["atk_s2", "atk_s3"]},
-		{"f": ["atk_f2", "atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b1"], "s": ["atk_s1", "atk_s2", "atk_s1"]},
+		{"f": ["atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b1"], "s": ["atk_s1", "atk_s2", "atk_s1"]},
 		{"f": ["atk_f0", "atk_f1", "atk_f1", "atk_f2"], "b": ["atk_b1", "atk_b2", "atk_b2", "atk_b3"], "s": ["atk_s1", "atk_s2", "atk_s2", "atk_s3"]}]
 	return seqs[qual][d]
 
@@ -86,9 +88,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 	if explodiu:
 		v += float(B.get("dano_sombra", 150.0))
 		pts = 0
-		g.fx.burst(t.x, t.y - 20.0, ROXO, 18, 260.0, 0.4, 3.0)
-		g.fx.anim("explosao_roxa", t.x, t.y - 10.0, 90.0, {"fps": 22.0})
-		g.fx.ring(t.x, t.y + 10.0, 40.0, COL, 0.3, 4.0)
+		g.fx.skill_acerto("ves/sombra", m, t)
 	elif costas:
 		pts += 1
 		t.set_meta("ves_sombra_ate", g.gtime + float(B.get("sombra_dur", 4.0)))
@@ -107,13 +107,14 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 
 
 # acerta todo inimigo dentro do cone (arc > 0) ou do círculo (arc = 0) em volta de (x, y)
-static func golpe_area(g, m, x: float, y: float, r: float, arc_graus: float, dano: float, src: String, kb: float, extra = null) -> void:
+static func golpe_area(g, m, x: float, y: float, r: float, arc_graus: float, dano: float, src: String, kb: float, efx: String, extra = null) -> void:
 	var a := {"k": "f" if arc_graus > 0.0 else "c", "x": x, "y": y, "a": m.f, "r": r, "arc": deg_to_rad(arc_graus)}
 	for t in g.enemies(m):
 		if g.in_shape(a, t.x, t.y):
 			var v := dano
 			if extra != null:
 				v = extra.call(t, v)
+			g.fx.skill_acerto(efx, m, t)
 			bater(g, m, t, v, src, kb)
 
 
@@ -124,7 +125,6 @@ static func agendar(g, m, delay: float, cb: Callable) -> void:
 
 # ---- Botão esquerdo: Corte Duplo Rápido (2 cortes e um giro)
 static func basico(g, m) -> void:
-	# limpeza VFX: sem atlas no chao duplicando o corte, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -136,16 +136,14 @@ static func basico(g, m) -> void:
 	m.lmv = 0.4
 	m.cd["b"] = m.lock
 	g.set_sp(m, quadros(m, c), m.lock)
-	g.sfx.play("vesper_corte", -2.0, 0.95 if giro else 1.12)
+	var efx: String = "ves/giro" if giro else "ves/basico%d" % (c + 1)
+	g.fx.skill(efx, m, {"impacto": 0.1 if giro else 0.06, "raio_px": S.get("raio_final", 62.0) if giro else S.get("raio", 58.0)})
 	if giro:
 		agendar(g, m, 0.1, func(gg, _a):
-			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 120.0), "b", S.get("empurrao_final", 220.0))
-			gg.fx.ring(m.x, m.y + 8.0, S.get("raio_final", 62.0) * 0.9, COL, 0.25, 4.0)
-			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, S.get("raio_final", 62.0), COL, 0.0, true, "vesper_giro:0"))
+			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 120.0), "b", S.get("empurrao_final", 220.0), efx))
 	else:
 		agendar(g, m, 0.06, func(gg, _a):
-			golpe_area(gg, m, m.x, m.y, S.get("raio", 58.0), S.get("arco", 120.0), S.get("dano", 80.0), "b", S.get("empurrao", 60.0))
-			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, S.get("raio", 58.0), COL, 0.0, false, "vesper:%d" % c))
+			golpe_area(gg, m, m.x, m.y, S.get("raio", 58.0), S.get("arco", 120.0), S.get("dano", 80.0), "b", S.get("empurrao", 60.0), efx))
 
 
 # ---- Q: Corte em X (2 cortes; no marcado o 2º dobra e deixa lento)
@@ -157,10 +155,9 @@ static func q_corte_x(g, m) -> void:
 	g.set_sp(m, quadros(m, 3), 0.36)
 	for i in range(2):
 		var segundo := i == 1
+		g.fx.skill("ves/q%d" % (i + 1), m, {"impacto": 0.2 if segundo else 0.06, "raio_px": S.get("raio", 72.0)})
 		agendar(g, m, 0.06 if not segundo else 0.2, func(gg, _a):
-			gg.sfx.play("ves_corte_x", 0.0, 0.85 if segundo else 1.0)
-			gg.fx.vfx3d("slash_espada", m.x, m.y, m.f + (0.6 if segundo else -0.6), S.get("raio", 72.0), ROXO if segundo else COL, 0.0, segundo, "vesper:%d" % i)
-			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0,
+			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0, "ves/q%d" % (i + 1),
 				func(t, v):
 					if segundo and t == marcado(gg, m):
 						g.lentidao(t, float(S.get("lentidao", 1.0)), m)
@@ -191,10 +188,10 @@ static func e_marca(g, m) -> void:
 	melhor.ves_marcado_t = float(S.get("duracao", 4.0))   # símbolo sobre a cabeça, segue a pessoa (snapshot)
 	m.lock = 0.12
 	m.lmv = 0.6
-	g.set_sp(m, quadros(m, 0), 0.12)
+	g.set_sp(m, quadros(m, 0), float(S.get("pose_dur", 0.42)))   # só a pose: a trava continua 0,12 s
 	# sem anel nem atlas no chão: a leitura é o símbolo sobre a cabeça (main.gd)
-	g.fx.burst(melhor.x, melhor.y - 70.0, ROXO, 10, 120.0, 0.4, 3.0)
-	g.sfx.play("ves_marca", -4.0, 1.0)
+	g.fx.skill("ves/e", m)
+	g.fx.skill_acerto("ves/e", m, melhor)
 
 
 # ---- R: Dança das Lâminas (some, aparece na área e dá 3 cortes; o último executa)
@@ -209,14 +206,12 @@ static func r_danca(g, m) -> void:
 	var raio: float = S.get("raio", 90.0)
 	m.inv = sumir + 0.75
 	m.invis_t = sumir
-	g.sfx.play("ves_invisivel", -2.0, 0.7)
 	m.lock = sumir + 0.75
 	m.lmv = 0.0
+	g.set_sp(m, ["ult_some"], sumir)   # gira para dentro da capa e some
 	g.spawn_ghost(m)
-	g.fx.burst(ox, oy - 14.0, ROXO, 22, 260.0, 0.5, 3.5)
-	g.fx.sprite("circle", alvo.x, alvo.y, raio * 2.0, sumir + 0.7, 0.0, 1.5, 0.0, true)
-	g.sfx.play("ves_danca_some")
-	g.sfx.play("ultcast")
+	g.fx.skill("ves/r_some", m, {"x": ox, "y": oy})
+	g.fx.skill("ves/r_area", m, {"x": alvo.x, "y": alvo.y, "raio_px": raio, "impacto": sumir})
 	g.sfx.play_voice("ves", "ult")
 	var estado := {"matou": false}
 	# aparece na borda de dentro da área, do lado de onde veio
@@ -229,18 +224,18 @@ static func r_danca(g, m) -> void:
 		m.x = p.x
 		m.y = p.y
 		m.kx = 0.0
-		m.ky = 0.0
-		gg.fx.burst(m.x, m.y - 14.0, ROXO, 22, 260.0, 0.5, 3.5))
+		m.ky = 0.0)
 	for i in range(3):
 		var ultimo := i == 2
 		agendar(g, m, sumir + 0.05 + i * 0.22, func(gg, _a):
-			gg.set_sp(m, quadros(m, i % 3), 0.22)
-			gg.sfx.play("ves_danca_corte", 0.0, 0.8 + i * 0.12)
-			gg.fx.slash(m.x, m.y - 10.0, m.f + i * 2.1, raio * 0.8, 2.4, ROXO if ultimo else COL, 0.22)
-			gg.fx.add_shake(3.0 if not ultimo else 6.0)
+			gg.set_sp(m, ["ult_c%d" % (i + 1)], 0.22 if not ultimo else 0.4)   # cada corte tem clipe próprio
+			m.seq_hit = 0.0   # o golpe acerta agora: a pose já entra no impacto
+			var efx := "ves/r%d" % (i + 1)
+			gg.fx.skill(efx, m, {"angulo": m.f + i * 2.1, "raio_px": raio})
 			for t in gg.enemies(m):
 				if t.hp <= 0.0 or gg.hyp(t.x - m.x, t.y - m.y) > raio:
 					continue
+				gg.fx.skill_acerto(efx, m, t)
 				var dano: float = S.get("dano", 220.0)
 				if ultimo and t.hp - dano < t.maxhp * float(S.get("executa", 0.25)):
 					# execução: tira o que sobrou
@@ -253,19 +248,17 @@ static func r_danca(g, m) -> void:
 	# não matou ninguém: volta para onde ativou
 	agendar(g, m, sumir + 0.75, func(gg, _a):
 		if not estado["matou"] and m.hp > 0.0:
-			gg.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
+			gg.fx.skill("ves/r_volta", m, {"x": m.x, "y": m.y})
 			m.x = ox
 			m.y = oy
-			gg.fx.burst(ox, oy - 14.0, ROXO, 16, 220.0, 0.4, 3.0))
+			gg.fx.skill("ves/r_volta", m, {"x": ox, "y": oy}))
 
 
 # ---- Shift: Passo Sombrio (blink; no marcado perto do mouse, aparece nas costas dele)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("ves_s", m.x, m.y, a, m)  # atlas so na origem: destino invisivel nao pode vazar
 	var S: Dictionary = g.sk(m, "s")
 	g.spawn_ghost(m)
-	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
-	g.sfx.play("ves_passo")
+	g.fx.skill("ves/shift_sai", m, {"x": m.x, "y": m.y})
 	var t = marcado(g, m)
 	if t != null and g.hyp(t.x - m.ax, t.y - m.ay) < 80.0 and g.hyp(t.x - m.x, t.y - m.y) <= S.get("alcance", 240.0):
 		var p: Vector2 = g.clamp_point(Vector2(t.x - cos(t.f) * 30.0, t.y - sin(t.f) * 30.0))
@@ -281,5 +274,5 @@ static func shift(g, m, a: float) -> void:
 	m.kx = 0.0
 	m.ky = 0.0
 	m.invis_t = S.get("invis_duracao", 1.5)
-	g.sfx.play("ves_invisivel", -2.0, 0.85)
-	g.fx.burst(m.x, m.y - 14.0, ROXO, 16, 220.0, 0.4, 3.0)
+	g.set_sp(m, ["passo"], float(S.get("pose_dur", 0.5)))   # só a pose de saída: não trava nada
+	g.fx.skill("ves/shift_chega", m)
