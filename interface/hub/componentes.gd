@@ -290,6 +290,23 @@ static func _sublinhado(g, r: Rect2, on: bool, sobre: bool) -> void:
 		g.draw_rect(Rect2(r.position.x + 12, r.end.y - 1.5, r.size.x - 24, 1.5), Color(E.OURO_CLARO, 0.5))
 
 
+# liga/desliga: bolinha à direita e dourado = ligado
+static func interruptor(g, r: Rect2, ligado: bool, sobre: bool) -> void:
+	UI.hov(g, r, sobre)
+	var borda := E.OURO_CLARO if sobre else (E.OURO if ligado else E.LINHA)
+	placa(g, r, E.OURO_FUNDO if ligado else E.CAMPO, E.OURO_FUNDO.darkened(0.25) if ligado else E.CAMPO, borda, 6.0)
+	losango(g, Vector2(r.end.x - 12.0 if ligado else r.position.x + 12.0, r.get_center().y), 7.0, E.MARFIM if ligado else E.APAGADO)
+
+
+# controle deslizante: r é o trilho. O número ao lado é de quem desenha a linha.
+static func deslizante(g, r: Rect2, frac: float, preso: bool, mp: Vector2) -> void:
+	var ponta := Vector2(r.position.x + r.size.x * frac, r.get_center().y)
+	var ativo := preso or r.grow(9.0).has_point(mp)
+	barra(g, r, frac)
+	losango(g, ponta, 8.5 if ativo else 7.0, E.OURO_CLARO if ativo else E.OURO)
+	losango(g, ponta, 3.0, E.MARFIM if ativo else E.NOITE)
+
+
 # etiqueta pequena (não clica): função do herói, estado da missão, raridade
 static func etiqueta(g, r: Rect2, s: String, cor: Color, tam := E.T_LEGENDA) -> void:
 	placa(g, r, Color(cor, 0.16), Color(cor, 0.08), Color(cor, 0.60), 5.0)

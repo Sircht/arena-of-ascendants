@@ -13,6 +13,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
   ├── nucleo/emotes.gd      roda de emotes (segurar T): 6 emoções, balão acima da cabeça, números em data/emotes.json
   ├── rede/net.gd            anfitrião simula; convidado manda teclas  ──> rede/validacao.gd
   ├── interface/*.gd         telas e HUD (só desenham e chamam main.gd)
+  │     ├── interface/ui_config.gd   lista única de configurações (hub, menu do ESC e aba do Dojo) ──> data/configuracoes.json
   │     └── interface/idioma.gd   tradução na hora de desenhar (UI.text/title/botões) ──> data/idioma_en.json
   │     └── interface/tela_login.gd  login modular: peças em assets/interface/login/, números em data/login_layout.json, textos em data/textos_login.json
   │     └── interface/tela_modular.gd  base das telas modulares (layout e textos em data/, peças em assets/interface/<tela>/)

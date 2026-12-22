@@ -1,3 +1,9 @@
+## Próxima versão: configurações e Dojo
+- Configurações numa tela só, sem abas dentro de abas: todo ajuste contínuo mostra a porcentagem, muda enquanto arrasta e volta igual ao reabrir. O zoom da câmera virou controle deslizante.
+- O que aparece, a ordem, os padrões e os limites ficam em `data/configuracoes.json`; os textos, em `data/hub_textos.json`.
+- Dojo: ESC abre só a aba do Dojo (ult cheia, trocar herói, sem recarga, vida infinita e bonecos). Saiu o menu de canto; H abre a escolha de herói, agora no visual do hub.
+- Saíram da aba do Dojo: pôr e tirar boneco, zerar dano, tier, velocidade, buff, resetar posição e skills, e o "Dojo 2 dev", que só mostrava um aviso.
+
 ## Próxima versão: loading novo e skills sem travada na primeira vez
 - Uma tela de loading só, para todos os modos: foto real do mapa, modo e objetivo, cartão de cada jogador (retrato, arte, nome, título, símbolo do time) e barra com o progresso de verdade.
 - O mapa, os heróis e as skills da partida são desenhados uma vez atrás do loading, para os shaders ficarem prontos antes da luta. Limite de tempo em `data/versus_layout.json` (`regras.preaquecimento_maximo_s`).

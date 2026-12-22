@@ -286,6 +286,60 @@
   "nome": "Nome",
   "email": "E-mail vinculado",
   "sem_email": "Nenhum",
-  "sair": "Sair da conta"
+  "sair": "Sair da conta",
+  "salvo": "Tudo muda na hora e fica salvo neste PC.",
+  "voltar": "Voltar",
+  "grupos": {
+   "som": "Som",
+   "controles": "Controles",
+   "video": "Vídeo",
+   "jogo": "Jogo"
+  },
+  "linhas": {
+   "volume": "Volume geral",
+   "musica": "Música",
+   "efeitos": "Efeitos",
+   "passos": "Passos",
+   "narracao": "Voz do Helmy",
+   "som_hover": "Som ao passar o mouse",
+   "teclas": "Teclas e controle",
+   "qualidade": "Qualidade",
+   "tela_cheia": "Tela cheia",
+   "zoom": "Zoom da câmera",
+   "mostrar_fps": "Mostrar FPS",
+   "idioma": "Idioma",
+   "tremor": "Tremida da tela",
+   "numeros_dano": "Números de dano",
+   "compartilhar": "Enviar dados anônimos",
+   "dojo_ult": "Ult cheia",
+   "dojo_heroi": "Herói",
+   "dojo_cd": "Sem recarga",
+   "dojo_vida": "Vida infinita",
+   "dojo_inimigo": "Bonecos"
+  },
+  "opcoes": {
+   "baixa": "Baixa",
+   "media": "Média",
+   "alta": "Alta",
+   "pt": "Português",
+   "en": "English",
+   "parado": "Parados",
+   "andando": "Andando",
+   "atacando": "Atacando"
+  },
+  "botoes": {
+   "teclas": "Alterar",
+   "dojo_heroi": "Trocar (H)"
+  },
+  "dojo": {
+   "titulo": "Dojo",
+   "dica": "ESC volta para o treino",
+   "voltar": "Voltar ao treino",
+   "sair": "Sair do Dojo",
+   "escolha": "Escolha seu herói",
+   "atual": "Atual",
+   "trocar": "Trocar",
+   "ajuda": "Clique duas vezes no retrato ou aperte ENTER para trocar. H ou ESC fecha."
+  }
  }
 }

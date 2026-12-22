@@ -97,7 +97,6 @@ static func testar_conta(sim) -> Array:
 	var antes := {}
 	for chave in ["state", "hub_tab", "acc_name", "pause_open", "pause_page", "logout_confirm", "slider_ativo", "hadm_open", "lan_open", "chat_open", "is_adm", "transform"]:
 		antes[chave] = sim.get(chave)
-	var aba_antes := UIPA.aba
 	var ouro_antes := UIHUB.OURO.aberto
 	sim.state = "hub"
 	sim.hub_tab = "jogar"
@@ -112,7 +111,6 @@ static func testar_conta(sim) -> Array:
 	sim.is_adm = false
 	sim.transform = Transform2D.IDENTITY
 	UIHUB.OURO.aberto = false
-	UIPA.aba = "controles"
 	var gr := CAB.gear_rect()
 	var lr := CAB.logout_rect()
 	if sim.gear_rect() != gr:
@@ -126,13 +124,15 @@ static func testar_conta(sim) -> Array:
 			sim.pause_page = "main"
 			if not clique(sim, Vector2(x, y)) or not sim.pause_open or sim.pause_page != "config" or sim.state != "hub" or sim.hub_tab != "jogar" or sim.acc_name != "TesteHub" or sim.logout_confirm:
 				falhas.append("Hub conta: engrenagem não abriu só configurações em %s" % Vector2(x, y))
-	# O overlay deve ter conteúdo válido na aba Controles e bloquear o Sair que está atrás.
+	# O overlay deve ter a lista de configurações e bloquear o Sair que está atrás.
 	if sim.pause_open and sim.pause_page == "config":
 		var ids: Array = []
 		for b in UIPA.buttons(sim):
 			ids.append(b[1])
+		for l in UIPA.linhas(sim):
+			ids.append(l["id"])
 		if "teclas" not in ids or "back" not in ids:
-			falhas.append("Hub conta: aba inicial de configurações incompleta")
+			falhas.append("Hub conta: lista de configurações incompleta")
 		if not clique(sim, lr.get_center()) or sim.pause_page != "config" or sim.acc_name != "TesteHub" or sim.logout_confirm:
 			falhas.append("Hub conta: clique atravessou overlay de configurações")
 	# Enter com configurações abertas e no hub é inerte
@@ -160,26 +160,8 @@ static func testar_conta(sim) -> Array:
 		clique(sim, Rect2(490, 310, 120, 36).get_center())  # Cancelar do modal existente
 		if sim.logout_confirm or sim.pause_open or sim.state != "hub" or sim.acc_name != "TesteHub":
 			falhas.append("Hub conta: Cancelar não manteve o hub")
-	# Sair na aba Conta pede confirmação, não desloga direto; cancelar
-	# volta para as configurações mantendo hub e conta.
-	clique(sim, gr.get_center())
-	UIPA.aba = "conta"
-	for b in UIPA.buttons(sim, "config"):
-		if b[1] == "sair_conta":
-			clique(sim, (b[0] as Rect2).get_center())
-			break
-	if sim.pause_page != "confirm_logout" or not sim.pause_open or sim.acc_name != "TesteHub":
-		falhas.append("Hub conta: Sair das configurações não pediu confirmação")
-	else:
-		for b in UIPA.buttons(sim):
-			if b[1] == "back":
-				clique(sim, (b[0] as Rect2).get_center())
-				break
-		if sim.pause_page != "config" or not sim.pause_open or sim.state != "hub" or sim.acc_name != "TesteHub":
-			falhas.append("Hub conta: cancelar saída das configurações não voltou às configurações")
 	for chave in antes:
 		sim.set(chave, antes[chave])
 	UIHUB.OURO.aberto = ouro_antes
-	UIPA.aba = aba_antes
 	print("   hub engrenagem/saída: ok = ", falhas.is_empty())
 	return falhas
