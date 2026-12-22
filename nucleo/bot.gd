@@ -404,6 +404,10 @@ static func pensar(g, m, f, dt: float) -> void:
 		# (margem em data/balance.json geral.moita_bot_desiste_margem).
 		if m.ai_visto != Vector2.INF and g.perto_de_moita(m.ai_visto.x, m.ai_visto.y, g.gv("moita_bot_desiste_margem", 36.0)):
 			m.ai_visto = Vector2.INF
+		# Rastro que ficou fora da zona segura também não vale: a zona manda voltar, o rastro manda ir,
+		# e o bot ficava indo e voltando na borda sem sair do lugar.
+		if m.ai_visto != Vector2.INF and g.mode in ["ffa", "3x3"] and g.zona_precisa_seguranca(m.ai_visto):
+			m.ai_visto = Vector2.INF
 		if m.ai_visto == Vector2.INF or pos.distance_to(m.ai_visto) < 40.0:
 			m.ai_visto = Vector2.INF
 			m.ai_passeio_t -= dt

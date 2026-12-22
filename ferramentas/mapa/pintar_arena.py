@@ -230,13 +230,17 @@ def mapas():
                 t = np.clip(((tx - ax) * (bx - ax) + (tz - z0) * (z1 - z0)) / ((bx - ax) ** 2 + (z1 - z0) ** 2), 0, 1)
                 d = np.minimum(d, np.hypot(tx - ax - t * (bx - ax), tz - z0 - t * (z1 - z0)) - larg)
     trecho([(-10, -10), (-15.5, -13.5), (-23, -13.5), (-28.5, -16)], 1.1)
-    trecho([(-15.5, -13.5), (-13.5, -24), (-16, -27)], .9)
+    trecho([(-12, -12), (-12, -30), (-13.5, -36)], 1.3)          # Claustro
+    trecho([(-12, -27), (-17, -27)], 1.0)
     trecho([(-10, 10), (-17, 15), (-27, 15.5), (-30, 19.5)], 1.1)
-    trecho([(-17, 15), (-15, 23), (-13.5, 30), (-18, 30)], .9)
+    trecho([(-15.5, 13), (-16.2, 19), (-16.2, 29), (-18, 30)], 1.2)       # Bazar
+    trecho([(-16.2, 29), (-6, 30), (0, 30)], .8)
+    trecho([(0, 41), (-14, 41), (-22, 38), (-33, 38.5)], 1.1)            # Cais
     trecho([(-43.5, 0), (-42, -13), (-37, -14.5), (-28.5, -15)], .8)
+    trecho([(-40, -14.5), (-39.5, -31), (-41.5, -38), (-34, -42)], 1.1)  # Vila do Norte
     trecho([(-43.5, 0), (-42, 13), (-36, 15.5), (-30, 17.5)], .8)
     trecho([(-31.5, -37.5), (-33, -41), (-22, -43), (-13, -38)], .8)
-    trecho([(-42, 28.5), (-45, 27), (-44, 14)], .8)
+    trecho([(-42, 28.5), (-41, 23), (-40, 19), (-41, 13)], 1.1)          # Vila do Sul
     dentro = np.array([[c != " " for c in l] for l in lay["terreno"]])
     trilha = passo(.55, -.55, d)
     # relevo: rampa calçada, topo do platô mais claro e sombra no pé do degrau (lê quem está em cima)
@@ -284,6 +288,10 @@ def mapas():
 
 
 if __name__ == "__main__":
+    import sys
+    if "--so-mapas" in sys.argv:    # mudou só a disposição: repinta trilha, sombra e minimapa
+        mapas()
+        sys.exit()
     for f in (jardim, gelo, deserto, lava, caminho):
         salva(f"piso_{f.__name__}.png", acalma(f(), {jardim: .8, deserto: .84}.get(f, 1)))
     atlas()

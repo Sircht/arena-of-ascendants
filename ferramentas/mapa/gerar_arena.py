@@ -199,6 +199,48 @@ bc = becos()
 if bc:
     prob.append(f"becos: {bc[:12]}")
 
+# fluxo: emboscada -> respiro -> saída justa (mesmas contas do teste_fluxo_mapa.gd)
+ALTOS = [r for p in P for r in rects(*p) if kit["pecas"][p[0]]["altura"] >= 2.2]
+
+
+def corta(a, b, r):
+    """O segmento a-b atravessa o retângulo r?"""
+    n = max(2, int(math.dist(a, b) / .2))
+    return any(r[0] < a[0] + (b[0] - a[0]) * k / n < r[2] and r[1] < a[1] + (b[1] - a[1]) * k / n < r[3] for k in range(n + 1))
+
+
+def caminho_com_bloqueio(de, bloq, raio, alvos):
+    ok = livre & (np.hypot(X - bloq[0], Z - bloq[1]) > raio)
+    if not ok[ij(*de)]:
+        return None
+    m, ix = grafo(ok)
+    d = dijkstra(m, directed=False, indices=ix[ij(*de)], limit=60)
+    return min(float(d[ix[ij(*a)]]) if ix[ij(*a)] >= 0 else math.inf for a in alvos)
+
+
+for nome, f in L.FLUXO.items():
+    for p in [f["pos"], f["emboscada"]] + f["respiros"]:
+        if not livre[ij(*p)]:
+            prob.append(f"fluxo {nome}: {p} bloqueado")
+    pior = 0
+    for de, dist_ini in ((f["pos"], 4.0), (f["emboscada"], 3.5)):
+        for k in range(16):
+            a = k * math.tau / 16
+            b = (de[0] + dist_ini * math.cos(a), de[1] + dist_ini * math.sin(a))
+            d = caminho_com_bloqueio(de, b, 2.0, f["respiros"])
+            if d is not None:
+                pior = max(pior, d)
+                if d > 32:
+                    prob.append(f"fluxo {nome}: inimigo em ({b[0]:.1f}, {b[1]:.1f}) fecha a saída de {de} ({d:.0f} m)")
+    for q in f["respiros"]:
+        alto = min(math.hypot(max(r[0] - q[0], q[0] - r[2], 0), max(r[1] - q[1], q[1] - r[3], 0)) for r in ALTOS)
+        c = cob[ij(*q)]
+        ve = not any(corta(f["pos"], q, r) for r in ALTOS)
+        d = caminho_com_bloqueio(f["pos"], (99, 99), 1, [q])
+        print(f"  fluxo {nome}: respiro {q} a {d:.0f} m, parede alta a {alto:.1f} m, cobertura a {c:.1f} m, {'À VISTA' if ve else 'fora da vista'}; pior fuga {pior:.0f} m")
+        if ve or c > 6 or d > 24 or alto < 1.5:
+            prob.append(f"fluxo {nome}: respiro {q} ruim")
+
 # 3) nascimentos do todos contra todos: 60 pontos no anel de fora, em pares espelhados
 moitas = [(x, z) for pid, x, z, _ in P if pid == "moita_alta"]
 cand = []
@@ -209,7 +251,8 @@ for x in np.arange(-48.5, 0, 1.0):
         d = d0[ij(x, z)]
         folga = min(math.hypot(x - a, z - b) for a, b in moitas)
         jj, ii = ij(x, z)
-        if 36 <= d <= 53 and folga > 4.0 and livre[jj - 2:jj + 3, ii - 2:ii + 3].all():
+        quente = min(math.dist((x, z), f[k]) for f in L.FLUXO.values() for k in ("pos", "emboscada"))
+        if 36 <= d <= 53 and folga > 4.0 and quente > 4.5 and livre[jj - 2:jj + 3, ii - 2:ii + 3].all():
             cand.append((float(x), float(z), float(d)))
 esc = [(-43.5, -2.0)]
 def par(p): return [p, (-p[0], p[1])]
@@ -274,13 +317,13 @@ lay = {
     "nome": "Arena dos Anéis (105 m)", "tamanho_m": [105, 105], "simetria": "espelho_x",
     "terreno": T, "relevo": REL, "relevo_cfg": L.RELEVO_CFG, "pecas": P, "cenario": L.cenario(), "cristais_borda": [],
     "spawns_times": L.SPAWNS_TIMES, "spawns_ffa": [list(p) for p in usados], "loot": L.LOOT, "zona_centro_m": [0, 0],
-    "zonas": L.ZONAS, "ligacoes": L.LIGACOES, "mecanicas": L.MECANICAS}
+    "fluxo": L.FLUXO, "zonas": L.ZONAS, "ligacoes": L.LIGACOES, "mecanicas": L.MECANICAS}
 s = ["{"]
 for n, (k, v) in enumerate(lay.items()):
     fim = "," if n < len(lay) - 1 else ""
     if k in ("terreno", "relevo", "pecas", "ligacoes"):
         s.append(f' "{k}": [\n' + ",\n".join("  " + c(q) for q in v) + "\n ]" + fim)
-    elif k in ("zonas", "mecanicas"):
+    elif k in ("zonas", "mecanicas", "fluxo"):
         s.append(f' "{k}": {{\n' + ",\n".join(f'  "{a}": {c(b)}' for a, b in v.items()) + "\n }" + fim)
     else:
         s.append(f' "{k}": {c(v)}{fim}')
@@ -290,7 +333,7 @@ txt = open(ARQ_KIT).read().replace('"celula_terreno_m": 2.0', '"celula_terreno_m
 novas = ",\n".join(f'  "{k}": {c(v)}' for k, v in PECAS.items())
 ini = txt.find('  "rocha_p": {')
 if ini >= 0:
-    fim = txt.index("\n", txt.index('  "%s": {' % list(PECAS)[-1]))
+    fim = txt.index("\n", txt.index('  "%s": {' % [k for k in PECAS if '  "%s": {' % k in txt][-1]))
     txt = txt[:ini] + novas + txt[fim:]
 else:
     a = txt.index('\n "automaticas"')

@@ -1,3 +1,9 @@
+## Próxima versão: construções e corredores no mapa de 105 m
+- 18 casas e torres e 20 muros novos, no estilo de cada bioma, formam seis lugares de cada lado: Claustro, Pátio do Poço, Vila do Norte, Vila do Sul, Bazar e Cais. Tamanho do mapa, biomas e centro continuam iguais.
+- Cada corredor tem lugar de emboscada, respiro escondido por perto e mais de uma saída.
+- Ninguém mais fica entalado em fresta entre peça e borda: o lutador volta para o último lugar em que o corpo inteiro cabe.
+- Bot não persegue mais rastro que ficou fora da zona segura (ficava indo e voltando na borda).
+
 ## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
 
 - Arena padrao de 105 x 105 m (era 76): jardim, gelo, deserto e lava, cinco platos com rampas, 60 nascimentos, minimapa e travessia de 60 bots provada no mapa real (#207, integrado sobre a main build-475).

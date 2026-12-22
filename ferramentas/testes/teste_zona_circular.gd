@@ -149,6 +149,19 @@ static func rodar(sim) -> Array:
 	if margem_m < 1.49 or margem_m > 3.01:
 		falha.call("ponto seguro do bot com margem %.2f m, esperado entre 1,5 e 3 m" % margem_m)
 
+	# Rastro de um inimigo que ficou fora da zona segura não vale: o bot ia e voltava na borda.
+	var rastreador = sim.make_fighter("war", sim.CENTER.x, false)
+	rastreador.y = sim.CENTER.y
+	rastreador.team = 0
+	var fujao = sim.make_fighter("mag", sim.CENTER.x + sim.zona_raio_px() + 8.0 * PPM, true)
+	fujao.y = sim.CENTER.y
+	fujao.team = 2
+	fujao.invis_t = 99.0
+	rastreador.ai_visto = Vector2(fujao.x, fujao.y)
+	BOT.pensar(sim, rastreador, fujao, 1.0 / 30.0)
+	if rastreador.ai_visto != Vector2.INF:
+		falha.call("bot dentro da zona perseguiu um rastro que ficou fora dela")
+
 	# Rodada completa acelerada: 6 lutadores, só o do centro sobrevive à zona.
 	sim.P = []
 	sim.reiniciar_zona()

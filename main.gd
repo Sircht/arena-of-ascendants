@@ -4672,12 +4672,22 @@ func colidir_cenario(m: Fighter) -> void:
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
 		return   # no mapa pintado quem cuida disso é o clamp_arena
-	if not blocked(m.x, m.y):
+	if not corpo_apertado(m.x, m.y):
 		m.okx = m.x
 		m.oky = m.y
 	elif m.okx != INF and not blocked(m.okx, m.oky):
 		m.x = m.okx
 		m.y = m.oky
+
+
+# o corpo (raio 14) está entalado em alguma peça? Aceita encostar até 4 px, normal em quina.
+# Só olhar o centro não basta: numa fresta o centro cabe, o corpo não, e o lutador nunca saía dela.
+func corpo_apertado(x: float, y: float) -> bool:
+	var p := Vector2(x, y)
+	for r in obstacles:
+		if r.grow(10.0).has_point(p) and p.distance_to(p.clamp(r.position, r.end)) < 10.0:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- bot

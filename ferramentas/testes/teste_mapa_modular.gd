@@ -15,7 +15,8 @@ extends RefCounted
 #      a visão alcança 13 m, então isto só evita corredor reto de ponta a ponta)
 #   K. becos: nenhum bolsão de >= 20 m2 atrás de um estrangulamento de <= 3 m
 #   L. grafo de zonas: toda zona com 2+ ligações e nenhuma ligação que, cortada, separe o grafo
-#   M. câmera: peça alta (>= 2,2 m) com mais de 2 m no sentido L-O tem fade; parede alta só N-S
+#   M. câmera: peça alta (>= 2,2 m) com mais de 2 m no sentido L-O tem fade; parede alta só N-S;
+#      muro de corredor vai nos dois sentidos, mas com 2,4 m no máximo
 #   N. fade: herói logo ao norte de peça alta é tapado; longe, não
 #   O. desempenho: monta em < 1,5 s (headless), < 800 malhas, < 320 retângulos de colisão
 # Devolve a lista de problemas.
@@ -360,6 +361,9 @@ static func rodar(sim) -> Array:
 		for r in inst["rects"]:
 			if (r as Rect2).size.x > 2.01 and not tem_fade:
 				falha.call("%s alta com %.1f m no sentido L-O e sem fade" % [inst["id"], (r as Rect2).size.x])
+		# muro de corredor pode ir de L a O porque é baixo: cobre só 1,3 m atrás dele e o herói abre a janela
+		if str(pc.get("categoria", "")) == "muro" and float(pc["altura"]) > 2.4:
+			falha.call("muro de corredor %s com %.1f m (máximo 2,4 m)" % [inst["id"], float(pc["altura"])])
 		if str(pc.get("categoria", "")) == "parede" and (inst["rects"][0] as Rect2).size.x > 2.01:
 			falha.call("parede alta %s em (%s, %s) no sentido L-O (só N-S)" % [inst["id"], inst["x"], inst["z"]])
 	# N. fade
