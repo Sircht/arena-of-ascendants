@@ -39,6 +39,8 @@ regras da partida.
 | Usar poção | `1` |
 | Usar dash | `Espaço` |
 
+No controle (remapeável em Configurações > Teclas e controle): analógico esquerdo move, direito mira, `RT` ataca, `LB`/`RB` são as habilidades, `LT` é a suprema, `R3` é o dash, `Y` troca de forma, `X` usa poção, `B` cancela, os pings diretos ficam no direcional (cima ajuda, esquerda perigo, direita a caminho, baixo sumiu), segurar `L3` abre a roda de pings, `Select` mostra o placar e `Start` pausa.
+
 ## Baixar e acompanhar atualizações
 
 Baixe o arquivo **ArenaOfAscendants-Setup.exe** na [release mais recente](https://github.com/Sircht/arena-of-ascendants/releases/latest).
