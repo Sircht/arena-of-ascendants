@@ -11,6 +11,11 @@
 - Corrigido: quem entrava na sala via os próprios golpes do Valeron Alpha na cor normal.
 - Rede: `aoa-lan-18` (todos na sala precisam da mesma versão).
 
+## Próxima versão: códigos promocionais conferidos no servidor
+- Resgatar código, em Configurações, agora é conferido no Supabase: cada código vale uma única vez no mundo, e o prêmio entra na conta na hora.
+- A lista de códigos que ficava dentro do jogo saiu, e os três códigos antigos deixam de valer. Quem já tinha resgatado continua com os itens.
+- Ferramenta local para gerar, listar, revogar e exportar códigos: `ferramentas/codigos_promocionais.bat` (não vai no instalador). Guia: `docs/CODIGOS_PROMOCIONAIS.md`.
+
 ## Próxima versão: hub refeito
 - Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
 - Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.

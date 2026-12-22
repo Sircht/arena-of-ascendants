@@ -1715,7 +1715,6 @@
     "Código inválido. Confira e tente de novo.": "Invalid code. Check it and try again.",
     "Este código já foi usado nesta conta.": "This code has already been used on this account.",
     "Este código expirou.": "This code has expired.",
-    "Código resgatado.": "Code redeemed.",
     "Código resgatado. Você liberou: ": "Code redeemed. You unlocked: ",
     "Sem moldura nem adorno": "No frame or nameplate",
     "Moldura": "Frame",
@@ -2366,8 +2365,21 @@
     "Removida: %s": "Removed: %s",
     "Configurações": "Settings",
     "Resgatar código": "Redeem code",
-    "Digite o código que você recebeu. Cada código vale uma vez por conta.": "Type the code you received. Each code works once per account.",
     "Primeira Luz": "First Light",
-    "O Atlas Alpha chegou pelo correio. Resgate uma vez a sua skin exclusiva e ela irá para o seu inventário. — Equipe": "Atlas Alpha has arrived by mail. Claim your exclusive skin once and it will go to your inventory. — The Team"
+    "O Atlas Alpha chegou pelo correio. Resgate uma vez a sua skin exclusiva e ela irá para o seu inventário. — Equipe": "Atlas Alpha has arrived by mail. Claim your exclusive skin once and it will go to your inventory. — The Team",
+    "Cole ou digite o código que você recebeu. Cada código vale uma única vez.": "Paste or type the code you received. Each code works only once.",
+    "Conferindo...": "Checking...",
+    "Resgatado! Já está na sua conta:": "Redeemed! It is already in your account:",
+    "e mais %d": "and %d more",
+    "Muitas tentativas. Tente de novo em %s.": "Too many attempts. Try again in %s.",
+    "Você já pode tentar de novo.": "You can try again now.",
+    "Código inválido, vencido ou já usado. Confira e tente de novo.": "Invalid, expired or already used code. Check it and try again.",
+    "Você já resgatou este código. O prêmio está na sua conta.": "You already redeemed this code. The reward is in your account.",
+    "Para resgatar, entre na sua conta com internet.": "To redeem, sign in to your account with an internet connection.",
+    "Sua conta online ainda não tem nome. Saia, entre de novo e tente outra vez.": "Your online account has no name yet. Sign out, sign in again and retry.",
+    "Sua sessão venceu. Saia da conta e entre de novo para resgatar.": "Your session expired. Sign out and sign in again to redeem.",
+    "O resgate de códigos ainda não está disponível.": "Code redemption is not available yet.",
+    "Sem resposta do servidor. Tente de novo: o código não se perde.": "No response from the server. Try again: the code is not lost.",
+    "O servidor não conseguiu responder agora. Tente de novo: o código não se perde.": "The server could not answer right now. Try again: the code is not lost."
   }
 }

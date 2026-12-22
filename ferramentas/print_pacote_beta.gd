@@ -1,12 +1,9 @@
 extends SceneTree
-# Prints e quadros (GIF) do pacote beta tester e do resgate de código, com conta de teste real.
-# O resgate usa um código de TESTE injetado na lista, nunca o código válido de verdade:
+# Prints e quadros (GIF) do pacote beta tester, com conta de teste real:
 #   XDG_DATA_HOME=/tmp/pb xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_pacote_beta.gd -- <pasta>
-# Fluxo: Coleção sem o pacote (moldura bloqueada), Configurações com código inválido (erro),
-# resgate do código de teste (sucesso dizendo o que liberou), equipar os 3 itens, hub, perfil,
+# Fluxo: Coleção sem o pacote (moldura bloqueada), concessão, equipar os 3 itens, hub, perfil,
 # seleção, versus, fim de partida e sala LAN com moldura e adorno equipados.
 const CONTA := "BetaTeste"
-const COD_TESTE := "TESTE-BETA-0001"
 const COL := preload("res://nucleo/colecao.gd")
 const UIH := preload("res://interface/ui_hub.gd")
 var g
@@ -57,12 +54,6 @@ func _quadros(n: int, nome := "") -> void:
 		print("print: ", nome)
 
 
-func _lista_teste() -> Array:
-	return [{"id": "pacote_beta", "nome": "Pacote beta tester",
-		"codigo_sha256": COD_TESTE.sha256_text(), "validade": "",
-		"recompensa": {"colecao": COL.ids_beta(), "ouro": 0, "beta_tester": true}}]
-
-
 func _rodar() -> void:
 	await _abrir()
 	# conta limpa: sem pacote, sem equipados
@@ -74,33 +65,12 @@ func _rodar() -> void:
 	g.acc_title = ""
 	g.accounts.set_title(CONTA, "")
 	g.accounts.save_profile(CONTA, g.prof)
-	UIH.CONFIG.retorno = ""
 	# 1) Coleção sem equipar: moldura bloqueada, 7 categorias, campo de resgate no topo
 	g.hub_tab = "colecao"
 	UIH.COLECAO.categoria = "molduras"
 	await _quadros(30, "01_colecao_sem_pacote")
-	# 2) Configurações: código inválido mostra o erro
-	g.hub_tab = "config"
-	await _quadros(18)
-	var le: LineEdit = UIH.CAMPOS.de(g, "codigo")
-	le.text = "CODIGO-ERRADO"
-	await _quadros(12)
-	var r: Dictionary = UIH.CONFIG.resgatar(g, "", _lista_teste())
-	print("resgate inválido: ", str(r))
-	if r["ok"]:
-		falhas.append("código inválido resgatou")
-	await _quadros(24, "02_config_codigo_invalido")
-	# 3) digita o código de teste e resgata (quadros viram o GIF)
-	le.text = ""
-	for i in range(COD_TESTE.length()):
-		le.text = COD_TESTE.substr(0, i + 1)
-		await _quadros(3)
-	await _quadros(9)
-	r = UIH.CONFIG.resgatar(g, "", _lista_teste())
-	print("resgate teste: ", str(r))
-	if not r["ok"] or not COL.tem_pacote_beta(g.prof, CONTA):
-		falhas.append("código de teste não liberou o pacote")
-	await _quadros(36, "03_config_resgate_sucesso")
+	# 2) concede o pacote (o resgate de código tem print próprio: ferramentas/print_codigos.gd)
+	COL.conceder_pacote_beta(g.prof)
 	# 4) equipar os 3 itens pela Coleção
 	g.hub_tab = "colecao"
 	for cat in ["titulos", "molduras", "adornos"]:
