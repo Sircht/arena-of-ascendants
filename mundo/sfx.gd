@@ -59,8 +59,8 @@ static func ensure_buses() -> void:
 
 
 func bus_for(kind: String) -> String:
-    if kind.begins_with("passo"):
-        return "Passos"
+	if kind.begins_with("passo"):
+		return "Passos"
 	if kind.begins_with("voz_") or kind.begins_with("apresenta_") or kind.begins_with("round_") \
 			or kind.begins_with("sequencia_") or kind == "primeiro_sangue":
 		return "Vozes"
@@ -192,18 +192,18 @@ func _process(_dt: float) -> void:
 var rec = null   # partida em rede: o anfitrião grava os sons para mandar aos outros PCs
 
 func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
-    var chave := "%s|%d|%d|%d" % [superficie, variante % 4, int(corte_hz / 500.0), int(pan * 4.0)]
-    if not _passo_cache.has(chave):
-        _passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
-    for p in pool:
-        if not p.playing:
-            p.stream = _passo_cache[chave]
-            p.bus = "Passos"
-            p.volume_db = vol_db
-            p.pitch_scale = 0.98 + 0.01 * float(variante % 4)
-            p.play()
-            return true
-    return false
+	var chave := "%s|%d|%d|%d" % [superficie, variante % 4, int(corte_hz / 500.0), int(pan * 4.0)]
+	if not _passo_cache.has(chave):
+		_passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
+	for p in pool:
+		if not p.playing:
+			p.stream = _passo_cache[chave]
+			p.bus = "Passos"
+			p.volume_db = vol_db
+			p.pitch_scale = 0.98 + 0.01 * float(variante % 4)
+			p.play()
+			return true
+	return false
 func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if rec != null:
 		rec.append([kind, vol, pitch])

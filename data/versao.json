@@ -1,11 +1,7 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.78-alpha",
+  "versao": "0.1.79-alpha",
   "build": "",
-  "codinome": "Aion modelo novo, hub e correio",
-  "destaques": [
-    "Aion com modelo e rig novos nas duas formas, Tecelao com circulos nas maos e Ponteiro com espada de esgrimista.",
-    "Locomocao do Aion em ritmo unico, corpo virando para a direcao do movimento, passada sincronizada com a velocidade.",
-    "Hub corrigido, correio com splash perfeitas e pilar do Atlas acompanhando a skin equipada."
-  ]
+  "codinome": "Passos por superficie",
+  "destaques": "Passos sintetizados por superficie: jardim, gelo, deserto e lava, com pan e proximidade"
 }
