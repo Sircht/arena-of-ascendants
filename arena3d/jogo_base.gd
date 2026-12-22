@@ -1240,7 +1240,7 @@ func _passos(dt: float) -> void:
 	# volume e o pan segue a direcao. Superficie pelo quadrante do chao.
 	if sim == null or sim.P.is_empty() or not _lutando():
 		return
-	var eu: int = sim.visao_quem()
+	var eu: int = sim.P.find(sim.visao_quem())   # visao_quem devolve o lutador, aqui vale o índice
 	if eu < 0 or eu >= sim.P.size():
 		return
 	var mapa_id := "dojo" if String(sim.mode) == "treino" else ""

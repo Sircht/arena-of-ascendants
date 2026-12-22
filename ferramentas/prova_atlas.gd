@@ -16,6 +16,8 @@ var base := Vector2.ZERO
 var olho: SubViewport
 var aquecido := false   # a câmera da partida começa num passeio pelo mapa: espera assentar
 var cam: Camera3D
+var girando := false
+var volta := 0.0
 var recorte := 0.36   # fração da altura do quadro da partida que entra na foto
 
 
@@ -159,7 +161,13 @@ func _rodar() -> void:
 		if a.begins_with("recorte="):
 			recorte = float(a.trim_prefix("recorte="))
 	# mira fixa para baixo e para a direita da tela: mostra frente e lado do boneco
-	sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + Vector2(110.0, 90.0)
+	# (na marcha a mira roda em volta dele, para a corrida fazer uma curva dentro da praça)
+	sim.mira3d = func() -> Vector2:
+		if girando:
+			volta += 0.038
+		else:
+			volta = 0.0
+		return Vector2(m.x, m.y) + Vector2(110.0, 90.0).rotated(-volta)
 	for a in args:
 		if a.begins_with("skin="):
 			_visual().configurar("atlas", "", a.trim_prefix("skin="))
@@ -186,8 +194,10 @@ func _rodar() -> void:
 				await _gravar(pasta, c, 2.4)
 			"shift":
 				# marcha do Colosso: 2,4 s de corrida que acelera e segue a mira
+				girando = true
 				await _tecla("dash")
-				await _gravar(pasta, c, 3.0)
+				await _gravar(pasta, c, 3.4)
+				girando = false
 			"stun":
 				m.stun = 2.2
 				await _gravar(pasta, c, 2.6)

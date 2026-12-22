@@ -683,9 +683,24 @@
       "walk": "run",
       "run": "run",
       "dash": "dash",
+      "dash_fim": "dash_fim",
+      "parar": "parar",
       "stun": "stun",
       "die": "die",
       "hurt": "hurt"
+    },
+    "locomocao": {
+      "_nota": "Peso de golem (arena3d/peso_corpo.gd), so desenho. giro_graus_s = quanto o corpo vira por segundo correndo, ataque e mira nao mudam. O tronco atrasa ao arrancar, passa do ponto ao parar e tomba para dentro da curva. pes = ossos que avisam o passo no quadro em que tocam o chao.",
+      "giro_graus_s": 420,
+      "osso": "torso",
+      "inclina_graus": 10,
+      "por_aceleracao": 0.014,
+      "por_giro": 0.05,
+      "frequencia_hz": 1.5,
+      "amortecimento": 0.42,
+      "pes": ["pe_esq", "pe_dir"],
+      "pe_alto_m": 0.32,
+      "pe_baixo_m": 0.27
     },
     "loop": [
       "idle",
@@ -741,7 +756,7 @@
     },
     "luz": {
       "_nota": "Atlas e tanque de pedra clara: maior que os outros herois e exposicao propria mais baixa, senao sol, ambiente e rim lavam a pedra cinza ate quase branco em partida. Ajuste aqui, sem codigo.",
-      "exposicao": 0.52,
+      "exposicao": 0.66,
       "levantar_escuro": 0.02,
       "rim": 0.05,
       "rim_tinta": 0.35,

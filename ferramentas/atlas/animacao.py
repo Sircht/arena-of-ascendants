@@ -442,6 +442,23 @@ DANO = [(0, "s", {}),
         (.48, "s", None)]
 
 
+# ---- parada da corrida: o pé da frente crava, o corpo passa do ponto e volta com o peso
+PARADA = [(0, "s", dict(hy=-.15, hp=8, sp=13, kp=-14, hz=-.02, Rfz=-.34, Rfp=30, Lfz=.40, **braco("R", .80, 1.12, .42), **braco("L", .90, 1.02, -.10))),
+          (.12, "d", dict(hy=-.24, hp=12, sp=23, kp=-24, hz=.10, hw=-9, Lfz=.42, Roz=.06, Loz=.06, **braco("R", .82, .96, .52), **braco("L", .90, .96, .36))),
+          (.20, "s", dict(hy=-.26, sp=25)),
+          (.38, "s", dict(hy=-.15, hp=2, sp=1, kp=-3, hz=.02, Roz=0, Loz=0, Rfz=-.12, Rfp=0, Rfy=.03, **braco("R", .94, 1.03, .10), **braco("L", .95, 1.02, .02))),
+          (.46, "a", dict(Rfy=0, Rfz=-.10)),
+          (.74, "s", None)]
+# ---- fim da Marcha: para de uma vez e crava o punho direito no chão com o embalo inteiro
+MARCHA_FIM = [(0, "s", dict(hy=-.24, hp=20, sp=26, sw=16, kp=-34, hz=.05, Lfz=.42, Rfz=-.42, Rfp=34, **braco("R", .55, 1.45, .55, 80, 0, 1, .1, -.3), **braco("L", .98, 1.05, -.12))),
+              (.07, "a", dict(hy=-.46, hp=26, sp=33, sw=18, kp=-46, kw=-10, hz=.16, Roz=.08, **braco("R", .20, .62, .92, 90, 0, 1, .1, -.2), **braco("L", 1.10, 1.22, -.30, 30, 0, .6, .3, -1))),
+              (.14, "d", dict(hy=-.52, sp=37, kp=-50)),
+              (.24, "s", dict(hy=-.47, sp=32)),
+              (.46, "s", dict(hy=-.48, sp=33)),
+              (.70, "s", dict(hy=-.22, hp=10, sp=15, sw=4, kp=-16, kw=0, hz=.05, Roz=0, Rfz=-.14, Rfp=0, Lfz=.20, **braco("R", .74, 1.0, .46, 50, 0, .8, -.2, -.8), **braco("L", .94, 1.03, .14))),
+              (1.0, "s", None)]
+
+
 def tonto(dur=2.2):
     """Atordoado: tronco pesado roda, cabeça pende, punhos quase arrastam no chão."""
     ps, n = [], round(dur * FPS)
@@ -535,7 +552,7 @@ def todos(C):
         "attack_dir": (tremer(serie(soco("R")), .26, .38, .8), False, 0), "attack_esq": (tremer(serie(soco("L")), .26, .38, .8), False, 0),
         "attack_marretada": (tremer(serie(MARRETA), .50, .72, 1.3), False, 0), "q": (serie(ORBITA), False, 0),
         "e": (tremer(serie(PILAR), .44, .66, 1.1), False, 0), "ult": (tremer(tremer(serie(QUEDA), .60, .86, .5, ("hx", "Ry", "Ly")), .95, 1.25, 1.5), False, 0),
-        "hurt": (serie(DANO), False, 0), "stun": (tonto(), True, 0),
+        "hurt": (serie(DANO), False, 0), "parar": (serie(PARADA), False, 8), "dash_fim": (tremer(serie(MARCHA_FIM), .07, .32, 1.6), False, 10), "stun": (tonto(), True, 0),
     }
     saida, medida = {}, {}
     for nome, (ps, ciclo, vento) in P.items():

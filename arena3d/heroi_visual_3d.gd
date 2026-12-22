@@ -66,6 +66,7 @@ var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
 var _pose_mao := ""
 var _tecido_t := 0.0
+var peso := PesoCorpo.new()     # inclinação com mola e aviso de pé no chão (bloco locomocao do herói)
 var _vel_ant := Vector2.ZERO
 var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
@@ -188,6 +189,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		_atlas_escudos.shield_scene = ESCUDO_ORBITAL
 		add_child(_atlas_escudos)
 	_modelo_y_base = modelo.position.y
+	peso.montar(cfg.get("locomocao", {}), esqueleto)
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
 	return true
@@ -576,6 +578,12 @@ func _vel_ref_forma() -> float:
 ## Variante do golpe: {clipe, velocidade, impacto, loop}. Valor simples em "golpes"
 ## continua valendo. `slot` é a tecla da skill (q, e, r, s) quando o quadro é genérico,
 ## caso da Vesper, cujos quadros de básico, Q, E e ult começam todos com atk_f, atk_b ou atk_s.
+## Clipes opcionais de locomoção (dash_fim, parar): só valem se o herói os declarar em "clipes".
+func _tem_clipe_extra(logico: String) -> bool:
+	var n := str((cfg.get("clipes", {}) as Dictionary).get(logico, ""))
+	return n != "" and ap.has_animation(n)
+
+
 func golpe_info(seq: Array, slot := "") -> Dictionary:
 	if seq.is_empty():
 		return {}
@@ -914,6 +922,12 @@ func sincronizar(m, sim, dt: float) -> void:
 			ref = float(sim.CLS.get(m.cls, {}).get("spd", 150.0))
 		var k := clampf(Vector2(m.vx, m.vy).length() / maxf(1.0, ref), 0.6, 1.6)
 		_tocar("run", _nome_clipe("run"), false, k, MISTURA)
+	elif estado == "dash" and _tem_clipe_extra("dash_fim"):
+		_tocar("dash_fim", _nome_clipe("dash_fim"), true, 1.0, MISTURA_GOLPE)   # a investida acaba com impacto próprio
+	elif estado == "run" and _tem_clipe_extra("parar"):
+		_tocar("parar", _nome_clipe("parar"), true, 1.0, MISTURA)   # freada: o peso passa do ponto e volta
+	elif estado in ["dash_fim", "parar"] and ap.is_playing():
+		pass
 	else:
 		_tocar("idle", _nome_clipe("idle"), false, 1.0, MISTURA)
 	if clipe != "" and not _clipe_e_colosso(clipe):
@@ -930,6 +944,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	_aplicar_peso_ninja(0.0 if parado else dt, golpe)
 	_pose_mao_aion(0.0 if parado else dt, golpe, str(m.last_cast))
 	_movimento_secundario(0.0 if parado else dt, Vector2(m.vx, m.vy))
+	var vel_chao := Vector2(m.dvx, m.dvy) if m.dash > 0.0 else Vector2(m.vx, m.vy)
+	peso.passo(0.0 if parado else dt, estado, vel_chao / PPM, _yaw)
 	# 4) piscar, invisível, morte
 	_brilho.albedo_color.a = clampf(float(m.flash) / 0.12, 0.0, 1.0) * 0.8
 	if m.frz > 0.0:
@@ -1081,6 +1097,9 @@ func _virar(m, golpe: bool, correndo: bool, dt: float) -> void:
 	var alvo := atan2(cos(ang), sin(ang)) + deg_to_rad(float(cfg.get("giro_graus", 0.0)))
 	var dif := angle_difference(_yaw, alvo)
 	var giro := deg_to_rad(GIRO_GRAUS_S * (1.6 if golpe else 1.0)) * dt
+	if not em_combate and _combate_t <= 0.0:
+		# corpo pesado vira devagar só na corrida; ataque e mira continuam na velocidade de sempre
+		giro = deg_to_rad(float((cfg.get("locomocao", {}) as Dictionary).get("giro_graus_s", GIRO_GRAUS_S))) * dt
 	var passo := clampf(dif * minf(1.0, dt * 20.0), -giro, giro) if absf(dif) > 0.0 else 0.0
 	if absf(dif) < deg_to_rad(2.0):
 		passo = dif
