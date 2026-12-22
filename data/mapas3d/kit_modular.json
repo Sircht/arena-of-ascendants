@@ -12,10 +12,18 @@
   "altura_visao_m": 2.2,
   "alturas": {
    "heroi_m": 1.8,
-   "baixa_max_m": 0.9,
-   "media_max_m": 2.2,
-   "alta_min_m": 2.2,
-   "marco_m": 3.2,
+   "baixa": {
+    "altura_max_m": 1.2
+   },
+   "media": {
+    "altura_max_m": 4.5
+   },
+   "alta": {
+    "altura_min_m": 4.5
+   },
+   "marco": {
+    "altura_min_m": 0
+   },
    "altura_visao_m": 2.2
   }
  },
@@ -1507,7 +1515,8 @@
       0.25,
       0
      ],
-     "mat": "marmore_ilha"
+     "mat": "marmore_ilha",
+     "fade": true
     },
     {
      "forma": "cilindro",
@@ -1522,7 +1531,8 @@
       0
      ],
      "mat": "pedra_mural",
-     "lados": 8
+     "lados": 8,
+     "fade": true
     },
     {
      "forma": "caixa",
@@ -1536,15 +1546,8 @@
       3.1,
       0
      ],
-     "mat": "runa"
-    },
-    {
-     "forma": "chama",
-     "pos": [
-      0,
-      3.65,
-      0
-     ]
+     "mat": "runa",
+     "fade": true
     }
    ],
    "uso": "Marco do anel central: gargalos justos entre marcos.",
@@ -1570,10 +1573,18 @@
  },
  "alturas": {
   "heroi_m": 1.8,
-  "baixa_max_m": 0.9,
-  "media_max_m": 2.2,
-  "alta_min_m": 2.2,
-  "marco_m": 3.2,
+  "baixa": {
+   "altura_max_m": 1.2
+  },
+  "media": {
+   "altura_max_m": 4.5
+  },
+  "alta": {
+   "altura_min_m": 4.5
+  },
+  "marco": {
+   "altura_min_m": 0
+  },
   "altura_visao_m": 2.2
  }
 }
