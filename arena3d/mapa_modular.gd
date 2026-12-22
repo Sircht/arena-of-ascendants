@@ -67,7 +67,7 @@ const TEX_TERRENO := {
 const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
-const CELULA := 2.019          # metros por célula de terreno (igual ao kit, conferido no teste)
+const CELULA: float = 2.019          # metros por célula de terreno (igual ao kit, conferido no teste)
 
 var kit: Dictionary = {}
 var layout: Dictionary = {}
