@@ -16,7 +16,7 @@
     "altura_max_m": 1.2
    },
    "media": {
-    "altura_max_m": 4.5
+    "altura_max_m": 5.0
    },
    "alta": {
     "altura_min_m": 4.5
@@ -445,7 +445,7 @@
    "uso": "Casa de 6 x 4 m (bloqueia visão), só nos bordos da ilha.",
    "modelo": "res://assets/arena3d/kit/casa_grande.glb",
    "fade_modelo": true,
-   "classe_altura": "marco",
+   "classe_altura": "media",
    "escala_altura_visual": 2.0,
    "escala_altura_borda": 1.3
   },
@@ -488,7 +488,7 @@
    "uso": "Torre do Mirante (marco do norte, bloqueia visão). Mecânica de revelar: pendente.",
    "modelo": "res://assets/arena3d/kit/torre_mirante.glb",
    "fade_modelo": true,
-   "classe_altura": "marco",
+   "classe_altura": "media",
    "escala_altura_visual": 1.9,
    "escala_altura_borda": 1.3
   },
@@ -1572,7 +1572,7 @@
    "altura_max_m": 1.2
   },
   "media": {
-   "altura_max_m": 4.5
+   "altura_max_m": 5.0
   },
   "alta": {
    "altura_min_m": 4.5
