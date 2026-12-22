@@ -393,7 +393,7 @@ static func draw(g) -> void:
 		return
 	var mp: Vector2 = g.get_global_mouse_position()
 	C.cortina(g)
-	C.painel(g, painel)
+	C.painel(g, painel, true)
 	var title: String = {"main": "PAUSA", "config": "CONFIGURAÇÕES", "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?", "confirm_logout": "SAIR DA CONTA?"}.get(g.pause_page, "")
 	C.nobre(g, title, Vector2(painel.position.x, painel.position.y + 44), 24, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	var x := painel.position.x + 40

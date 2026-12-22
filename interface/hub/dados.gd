@@ -238,6 +238,10 @@ static func duracao(s: int) -> String:
 	return ("%dd %dh" % [d, h]) if d > 0 else ("%dh %02dm" % [h, m])
 
 
+static func data_hora(iso: String) -> String:
+	return ("%s  %s" % [data_curta(iso), iso.substr(11, 5)]).strip_edges()
+
+
 static func data_curta(iso: String) -> String:
 	var p := iso.left(10).split("-")
 	return "%s/%s/%s" % [p[2], p[1], p[0]] if p.size() == 3 else ""

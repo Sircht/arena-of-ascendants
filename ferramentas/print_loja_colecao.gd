@@ -6,7 +6,7 @@ extends SceneTree
 #   XDG_DATA_HOME=/tmp/lc xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_loja_colecao.gd -- <pasta>
 const CONTA := "Colecionador"
 const COL := preload("res://nucleo/colecao.gd")
-const UICOL := preload("res://interface/ui_colecao.gd")
+const UIH := preload("res://interface/ui_hub.gd")
 var g
 var out := "/tmp/loja_colecao"
 var nq := 0
@@ -57,14 +57,14 @@ func _rodar() -> void:
 	# saldo de quem já jogou umas partidas (150 iniciais + ~4 partidas)
 	g.prof["gold"] = 420
 	g.accounts.save_profile(CONTA, g.prof)
-	UICOL.vista_loja = "rotacao"
+	UIH.LOJA.vista = "rotacao"
 	g.hub_tab = "loja"
 	await _quadros(30, "loja_rotacao")
 	var lj := COL.loja()
 	print("loja hoje: diária %s semanal %s" % [str(lj["diaria"]), str(lj["semanal"])])
 	# 1) sem saldo: o item semanal mais caro
 	var caro := str(lj["semanal"][0])
-	var r: Dictionary = UICOL.comprar(g, caro)
+	var r: Dictionary = UIH.LOJA.comprar(g, caro)
 	print("comprar %s (%d) com %d: %s" % [caro, int(COL.item(caro)["preco"]), int(g.prof["gold"]), str(r)])
 	if r["ok"]:
 		falhas.append("comprou sem saldo")
@@ -76,36 +76,35 @@ func _rodar() -> void:
 			alvo = str(id)
 			break
 	var ouro0 := int(g.prof["gold"])
-	r = UICOL.comprar(g, alvo)
+	r = UIH.LOJA.comprar(g, alvo)
 	print("comprar %s (%d): %s, ouro %d -> %d" % [alvo, int(COL.item(alvo)["preco"]), str(r), ouro0, int(g.prof["gold"])])
 	if not r["ok"] or ouro0 - int(g.prof["gold"]) != int(COL.item(alvo)["preco"]):
 		falhas.append("compra com saldo não debitou certo")
 	await _quadros(24, "loja_adquirido")
 	# 3) repetida
 	var ouro1 := int(g.prof["gold"])
-	r = UICOL.comprar(g, alvo)
+	r = UIH.LOJA.comprar(g, alvo)
 	print("comprar de novo: %s" % str(r))
 	if r["ok"] or int(g.prof["gold"]) != ouro1:
 		falhas.append("compra repetida cobrou ou passou")
 	await _quadros(12)
 	# 4) Coleção -> títulos, página do item comprado, equipar
 	g.hub_tab = "colecao"
-	UICOL.categoria = "titulos"
-	var lista: Array = COL.itens(g.prof, "titulos", g.acc_name, UICOL._herois(g), g.acc_title)
+	UIH.COLECAO.categoria = "titulos"
+	var lista: Array = UIH.D.itens(g, "titulos")
 	var idx := -1
 	for i in range(lista.size()):
 		if str(lista[i]["id"]) == alvo:
 			idx = i
-	UICOL.pagina = maxi(0, idx) / UICOL.POR_PAGINA
+	UIH.COLECAO._pos["titulos"] = maxi(0, idx) / 3
 	await _quadros(24, "colecao_titulo_comprado")
-	r = UICOL.equipar(g, "titulos", lista[idx])
+	r = UIH.D.equipar(g, "titulos", lista[idx])
 	print("equipar título: %s, título atual '%s'" % [str(r), g.acc_title])
 	await _quadros(24, "colecao_titulo_equipado")
 	# ícone: um retrato de herói grátis
-	UICOL.categoria = "icones"
-	UICOL.pagina = 0
-	var icones: Array = COL.itens(g.prof, "icones", g.acc_name, UICOL._herois(g), g.acc_title)
-	r = UICOL.equipar(g, "icones", icones[3])
+	UIH.COLECAO.categoria = "icones"
+	var icones: Array = UIH.D.itens(g, "icones")
+	r = UIH.D.equipar(g, "icones", icones[3])
 	print("equipar ícone %s: %s" % [icones[3]["id"], str(r)])
 	await _quadros(24, "colecao_icone_equipado")
 	var titulo: String = g.acc_title
@@ -115,7 +114,7 @@ func _rodar() -> void:
 	await process_frame
 	await _abrir()
 	g.hub_tab = "colecao"
-	UICOL.categoria = "titulos"
+	UIH.COLECAO.categoria = "titulos"
 	await _quadros(30, "colecao_depois_de_reabrir")
 	var p: Dictionary = g.accounts.get_profile(CONTA)
 	print("reaberto: título '%s' ícone '%s' compras %s ouro %d" % [g.acc_title, str(p.get("equip", {}).get("icone", "")), str(p.get("colecao", [])), int(p.get("gold", 0))])

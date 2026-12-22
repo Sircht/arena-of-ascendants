@@ -31,9 +31,16 @@ static func adm_rect() -> Rect2:
 	return Rect2(E.dir() - 44.0, 45.0, 44.0, 14.0)
 
 static func tab_rect(i: int) -> Rect2:
-	var x0 := E.esq() + 148.0
-	var w := (perfil_rect().position.x - 8.0 - x0) / NAV.ABAS_VISIVEIS.size()
-	return Rect2(x0 + i * w, 12.0, w, 40.0)
+	# cada aba tem a largura do nome; a sobra vira espaço igual entre elas
+	var x := E.esq() + 140.0
+	var larguras: Array = NAV.ABAS_VISIVEIS.map(func(id): return C.largura_texto(TX.t("abas." + id), E.T_DESTAQUE))
+	var soma := 0.0
+	for l in larguras:
+		soma += l
+	var folga: float = (perfil_rect().position.x - 10.0 - x - soma) / larguras.size()
+	for k in range(i):
+		x += larguras[k] + folga
+	return Rect2(x, 12.0, larguras[i] + folga, 40.0)
 
 
 # ---------------------------------------------------------------- desenho

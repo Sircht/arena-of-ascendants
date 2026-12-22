@@ -1,7 +1,0 @@
-{
-  "jogar": {"conceito": "A2", "seletor_mapa": false, "passe_separado": true, "envelope_pequeno": true, "rodape_dentro_tela": true},
-  "personagens": {"conceito": "B", "equipar": false, "ordem": "alfabetica", "pesquisa": true, "clique_skin": true},
-  "missoes": {"conceito": "B", "missoes_compactas": true, "passe_dominante": true, "nivel_separado": true},
-  "colecao": {"grade_cards": true, "detalhe_tela_cheia": true, "splash_real": true, "busca": true, "filtros": true, "equipar": true, "carrossel": true, "fechar": true},
-  "loja": {"precos_e_itens": "somente data/loja.json"}
-}

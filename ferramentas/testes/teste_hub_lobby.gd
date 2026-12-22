@@ -3,22 +3,25 @@ extends RefCounted
 # paineis da esquerda, direita e jogador sem sobrepor o heroi do centro.
 
 const UIHUB := preload("res://interface/ui_hub.gd")
+const CAB := UIHUB.CABECALHO
+const JOGAR := UIHUB.JOGAR
+const NAV := preload("res://nucleo/navegacao_hub.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
-	var abas: Array = UIHUB.tabs()
+	var abas: Array = NAV.ABAS_VISIVEIS.duplicate()
 	if abas != ["jogar", "herois", "missoes", "colecao", "loja"]:
 		problemas.append("Hub lobby: abas do topo fora da ordem Jogar, Personagens, Missoes, Colecao, Loja")
 	var nomes: Array = []
 	for a in abas:
-		nomes.append(UIHUB.TAB_NAMES[UIHUB.TABS.find(a)])
+		nomes.append(UIHUB.TX.t("abas." + a))
 	if nomes != ["JOGAR", "PERSONAGENS", "MISSÕES", "COLEÇÃO", "LOJA"]:
 		problemas.append("Hub lobby: nomes das abas errados: %s" % str(nomes))
 	for i in range(abas.size()):
-		if UIHUB.tab_rect(i).end.x > 690.0:
+		if CAB.tab_rect(i).end.x > 690.0:
 			problemas.append("Hub lobby: aba %s invade o cartao da conta" % abas[i])
 	# troca de aba mantem o hub e o heroi de contexto
 	var estado: String = sim.state
@@ -30,15 +33,14 @@ static func rodar(sim) -> Array:
 			problemas.append("Hub lobby: trocar para %s saiu do hub" % a)
 	UIHUB.set_tab(sim, "jogar")
 	problemas.append_array(testar_conta(sim))
-	# paineis nao cobrem o centro do heroi (x 330 a 630, y 140 a 500)
-	var centro := Rect2(340, 150, 280, 340)
-	for r in [UIHUB.recompensa_rect(), UIHUB.passe_rect(), UIHUB.amigos_rect(), UIHUB.card_rect(0)]:
+	# painel de jogar e rodape nao cobrem o heroi
+	var centro := Rect2(270, 150, 240, 340)
+	for r in [JOGAR.painel_rect(), JOGAR.rodape_rect(0), JOGAR.rodape_rect(1), JOGAR.rodape_rect(3)]:
 		if r.intersects(centro):
-			problemas.append("Hub lobby: painel %s cobre o heroi do centro" % str(r))
-	if UIHUB.jogador_rect().position.y < 500.0:
-		problemas.append("Hub lobby: cartao do jogador nao esta embaixo no centro")
-	if UIHUB.lobby().get("novidade", {}).get("chamada", "") == "":
-		problemas.append("Hub lobby: data/hub_lobby.json sem novidade")
+			problemas.append("Hub lobby: painel %s cobre o heroi" % str(r))
+	# o passe fica no rodape, fora do painel de jogar
+	if JOGAR.rodape_rect(1).intersects(JOGAR.painel_rect()):
+		problemas.append("Hub lobby: passe misturado com o painel de jogar")
 	# Ascensão normal contra bots: sem escolha de quantidade, solo e duplas fixos.
 	var modo_antes: String = sim.mode
 	var vs_antes: String = sim.match_vs
@@ -62,10 +64,10 @@ static func rodar(sim) -> Array:
 	ASC_BOTS.aplicar(sim)
 	if sim.ffa_n != 10:
 		problemas.append("Ascensao bots: sala criada nao pode ser travada pela quantidade do hub")
-	var hub_src := FileAccess.get_file_as_string("res://interface/ui_hub.gd")
+	var hub_src := FileAccess.get_file_as_string("res://interface/hub/aba_jogar.gd")
 	if hub_src.contains("size_rect") or hub_src.contains("FFA_SIZES") or hub_src.contains("FFA_DUPLAS_SIZES"):
 		problemas.append("Ascensao bots: hub ainda tem escolha de quantidade de inimigos")
-	if UIHUB.formato_rect(0).intersects(UIHUB.formato_rect(1)):
+	if JOGAR.formato_rect(0).intersects(JOGAR.formato_rect(1)):
 		problemas.append("Ascensao bots: botoes SOLO e DUPLAS sobrepostos")
 	sim.mode = modo_antes
 	sim.match_vs = vs_antes
@@ -96,7 +98,7 @@ static func testar_conta(sim) -> Array:
 	for chave in ["state", "hub_tab", "acc_name", "pause_open", "pause_page", "logout_confirm", "slider_ativo", "hadm_open", "lan_open", "chat_open", "is_adm", "transform"]:
 		antes[chave] = sim.get(chave)
 	var aba_antes := UIPA.aba
-	var ouro_antes := UIHUB.UICOL.painel_ouro
+	var ouro_antes := UIHUB.OURO.aberto
 	sim.state = "hub"
 	sim.hub_tab = "jogar"
 	sim.acc_name = "TesteHub"
@@ -109,13 +111,13 @@ static func testar_conta(sim) -> Array:
 	sim.chat_open = false
 	sim.is_adm = false
 	sim.transform = Transform2D.IDENTITY
-	UIHUB.UICOL.painel_ouro = false
+	UIHUB.OURO.aberto = false
 	UIPA.aba = "controles"
-	var gr := UIHUB.gear_rect()
-	var lr := UIHUB.logout_rect()
+	var gr := CAB.gear_rect()
+	var lr := CAB.logout_rect()
 	if sim.gear_rect() != gr:
 		falhas.append("Hub conta: retângulo da engrenagem divergente")
-	if gr.size != Vector2(28, 28) or gr.intersects(lr) or lr.position.x - gr.end.x < 16.0 or gr.intersects(UIHUB.perfil_rect()):
+	if gr.size != Vector2(28, 28) or gr.intersects(lr) or lr.position.x - gr.end.x < 16.0 or gr.intersects(CAB.perfil_rect()):
 		falhas.append("Hub conta: engrenagem não é 28x28 separada do perfil e de sair")
 	# Centro, bordas e cantos internos (Rect2 exclui a borda final).
 	for x in [gr.position.x + 0.5, gr.get_center().x, gr.end.x - 0.5]:
@@ -177,7 +179,7 @@ static func testar_conta(sim) -> Array:
 			falhas.append("Hub conta: cancelar saída das configurações não voltou às configurações")
 	for chave in antes:
 		sim.set(chave, antes[chave])
-	UIHUB.UICOL.painel_ouro = ouro_antes
+	UIHUB.OURO.aberto = ouro_antes
 	UIPA.aba = aba_antes
 	print("   hub engrenagem/saída: ok = ", falhas.is_empty())
 	return falhas

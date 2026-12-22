@@ -52,7 +52,7 @@ static func tentar_rect() -> Rect2:
 # ---------------------------------------------------------------- desenho
 static func draw(g, mp: Vector2) -> void:
 	C.cortina(g)
-	C.painel(g, PAINEL)
+	C.painel(g, PAINEL, true)
 	C.icone(g, "correio", PAINEL.position + Vector2(36, 32), 26.0)
 	C.nobre(g, TX.t("correio.titulo"), PAINEL.position + Vector2(60, 40), E.T_TITULO)
 	C.divisor(g, PAINEL.position.x + 16, PAINEL.end.x - 16, PAINEL.position.y + 56)

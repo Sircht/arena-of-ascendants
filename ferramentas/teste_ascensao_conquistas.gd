@@ -9,7 +9,7 @@ extends SceneTree
 # conquistas. Grava quadros em <pasta>/quadros para o GIF. Rode com uma pasta de dados própria, para não mexer nas suas contas:
 #   XDG_DATA_HOME=/tmp/asc xvfb-run godot --path . -s res://ferramentas/teste_ascensao_conquistas.gd -- <pasta>
 const CONTA := "TesteAsc"
-const UICOL := preload("res://interface/ui_colecao.gd")
+const OURO := preload("res://interface/hub/painel_ouro.gd")
 var pasta := "/tmp/asc_conquistas"
 var cena
 var f := 0
@@ -107,7 +107,7 @@ func _process(_dt: float) -> bool:
 			falhas.append("a partida da Ascensão não pagou ouro com detalhe")
 		elif ouro_1 - ouro_antes < int(det["total"]):
 			falhas.append("saldo subiu %d mas o detalhe diz %d" % [ouro_1 - ouro_antes, int(det["total"])])
-		if not UICOL.painel_ouro:
+		if not OURO.aberto:
 			falhas.append("o painel OURO DA PARTIDA não abriu no fim")
 		# pagamento único: gravar a mesma partida outra vez (fim duplicado / reconexão) não paga
 		var acc2 = load("res://nucleo/accounts.gd").new()
@@ -128,8 +128,8 @@ func _process(_dt: float) -> bool:
 		var m = current_scene
 		if f == 19130:
 			# botão FECHAR do painel (coordenadas de desenho do hub)
-			UICOL.click_painel_ouro(m, UICOL.painel_botao(2).get_center())
-			if UICOL.painel_ouro:
+			OURO.click(m, OURO.botao_rect(2).get_center())
+			if OURO.aberto:
 				falhas.append("FECHAR não fechou o painel de ouro")
 		if f == 19160:
 			root.get_texture().get_image().save_png(pasta + "/hub_depois_da_ascensao.png")

@@ -223,15 +223,15 @@ static func _skin_no_palco(g, cls: String) -> Dictionary:
 
 static func _palco(g, cls: String, mp: Vector2) -> void:
 	var pe := Vector2(_centro_x(), 462.0)
-	PALCO.chao(g, cls, pe + Vector2(0, 2), 116.0)
 	if animado and ANIM.tem_quadros(cls):
+		PALCO.chao(g, cls, pe, 116.0)
 		ANIM.desenhar(g, cls, pe, 300.0)
 		C.segmentos(g, poses_rect(), [TX.t("personagens.ver_arte")] + POSES.map(func(p): return TX.t("personagens.poses." + p)), POSES.find(ANIM.current_anim(g)) + 1 if g.gal_anim in POSES else -1, mp, E.T_LEGENDA + 1)
 		return
 	var forma := D.forma_da_skin(_skin_no_palco(g, cls))
 	if cls == "aion":
 		forma = "ponteiro" if forma_aion == 1 else "tecelao"
-	PALCO.arte(g, cls, pe, 366.0, g.gal_pop, forma)
+	PALCO.heroi(g, cls, pe, 366.0, 116.0, 504.0, g.gal_pop, forma)
 	if ANIM.tem_quadros(cls):
 		C.botao(g, animar_rect(), TX.t("personagens.ver_animacoes"), mp, "comum", true, E.T_LEGENDA + 1, "filme")
 
@@ -283,7 +283,13 @@ static func _painel(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 				_skill_detalhe(g, cls, d, mp)
 			else:
 				_skills(g, cls, d, mp)
-	_skins(g, cls, mp)
+	if not _lendo_skill():
+		_skins(g, cls, mp)
+
+
+# com uma habilidade aberta, o texto dela usa o painel inteiro
+static func _lendo_skill() -> bool:
+	return aba_interna == "habilidades" and skill_aberta >= 0
 
 
 static func _skill_texto(cls: String, sk: Dictionary) -> String:
@@ -319,7 +325,7 @@ static func _skills(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 		var x := r.position.x + lado + 17.0
 		var topo := r.get_center().y - 21.0
 		C.texto(g, str(sk.get("nome", "")), Vector2(x, topo + 12), E.T_CORPO + 1, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6)
-		C.paragrafo(g, _skill_texto(cls, sk), Vector2(x, topo + 16), r.end.x - x - 8, E.T_LEGENDA, E.APAGADO, 2, 1.3)
+		C.paragrafo(g, _skill_texto(cls, sk), Vector2(x, topo + 16), r.end.x - x - 8, E.T_LEGENDA, E.APAGADO, 2 if r.size.y >= 42.0 else 1, 1.3)
 
 
 static func _skill_detalhe(g, cls: String, d: Dictionary, mp: Vector2) -> void:
@@ -337,7 +343,7 @@ static func _skill_detalhe(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 	var linhas := UI.skill_rows(g, cls, i)
 	# os números vêm primeiro no espaço: a descrição usa o que sobrar
 	var alt := UI.rows_height(linhas, w)
-	var maximo := maxi(2, int((skins_y() - 22.0 - y - alt - 12.0) / 14.0))
+	var maximo := maxi(2, int((p.end.y - 34.0 - y - alt) / 14.0))
 	y += C.paragrafo(g, _skill_texto(cls, sk), Vector2(x, y), w, E.T_LEGENDA + 1, E.TEXTO, maximo, 1.3)
 	UI.draw_skill_rows(g, linhas, Vector2(x, y + 18), w, E.OURO)
 
@@ -472,7 +478,7 @@ static func click(g, mp: Vector2) -> void:
 		skill_aberta = -1
 		g.sfx.play("click")
 		return
-	var skins := D.skins_do_heroi(g, g.gal_cls)
+	var skins: Array = [] if _lendo_skill() else D.skins_do_heroi(g, g.gal_cls)
 	for i in range(skins.size()):
 		if skin_rect(i, skins.size()).has_point(mp):
 			_escolher_skin(g, skins[i])

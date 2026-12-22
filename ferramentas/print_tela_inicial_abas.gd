@@ -25,6 +25,7 @@ func _initialize() -> void:
 func _salvar(nome: String) -> void:
 	if filtro != "" and not nome.contains(filtro):
 		return
+	root.warp_mouse(Vector2(root.size) - Vector2.ONE)     # fora dos botões, para nada sair aceso
 	for i in range(12): await process_frame
 	while g.state == "hub" and g.UIH.MINI.carregando():   # espera a arte que ainda está chegando
 		await process_frame

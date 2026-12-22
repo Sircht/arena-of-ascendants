@@ -46,7 +46,7 @@ static func _faixa(g, y: float, h: float, a: float) -> void:
 
 static func draw_sair(g, mp: Vector2) -> void:
 	C.cortina(g, 0.78)
-	C.painel(g, SAIR)
+	C.painel(g, SAIR, true)
 	C.nobre(g, TX.t("avisos.sair"), Vector2(SAIR.position.x, 256), E.T_TITULO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, SAIR.size.x)
 	C.texto(g, TX.t("avisos.sair_info"), Vector2(SAIR.position.x + 16, 280), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, SAIR.size.x - 32)
 	C.botao(g, sair_rect(), TX.t("cabecalho.sair"), mp, "comum", true, E.T_DESTAQUE)

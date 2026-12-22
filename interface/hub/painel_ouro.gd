@@ -22,7 +22,7 @@ static func botao_rect(i: int) -> Rect2:
 static func draw(g, mp: Vector2) -> void:
 	var det: Dictionary = g.last_rec["ouro_det"]
 	C.cortina(g)
-	C.painel(g, PAINEL)
+	C.painel(g, PAINEL, true)
 	var x := PAINEL.position.x + 34.0
 	var w := PAINEL.size.x - 68.0
 	C.secao(g, TX.t("ouro.titulo"), PAINEL, PAINEL.position.y + 40, E.T_TITULO)

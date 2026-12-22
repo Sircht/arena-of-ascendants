@@ -122,9 +122,10 @@ static func icone(g, nome: String, centro: Vector2, tam: float, cor := E.OURO) -
 
 
 # ---------------------------------------------------------------- painel e títulos
-static func painel(g, r: Rect2) -> void:
+# janela = true: fundo fechado, para o que está atrás não aparecer
+static func painel(g, r: Rect2, janela := false) -> void:
 	placa(g, Rect2(r.position + Vector2(0, 5), r.size), Color(0, 0, 0, 0.30), Color(0, 0, 0, 0.38))
-	placa(g, r, E.PAINEL_TOPO, E.PAINEL_BASE, E.LINHA)
+	placa(g, r, Color(E.PAINEL_TOPO, 1.0) if janela else E.PAINEL_TOPO, Color(E.PAINEL_BASE, 1.0) if janela else E.PAINEL_BASE, E.LINHA)
 	var dentro := chanfrado(r.grow(-4.0), E.CHANFRO)
 	g.draw_polyline(dentro + PackedVector2Array([dentro[0]]), E.LINHA_FRACA, 1.0, true)
 	# cantoneiras: o mesmo canto em todos os painéis do hub
@@ -347,7 +348,7 @@ static func linha(g, r: Rect2, mp: Vector2, sel := false, clica := true) -> void
 	placa(g, r, f, f, E.OURO if sel else (E.LINHA if sobre else E.LINHA_FRACA), 5.0, 1.4 if sel else 1.0)
 
 
-# cartão com arte. o = {tex, nome, sub, cor, rotulo, sel, bloqueado, pronta, contido}
+# cartão com arte. o = {tex, nome, sub, cor, rotulo, sel, check, bloqueado, contido, carregando, icone}
 static func cartao(g, r: Rect2, o: Dictionary, mp: Vector2) -> void:
 	var sobre := r.has_point(mp)
 	UI.hov(g, r, sobre)
@@ -368,6 +369,8 @@ static func cartao(g, r: Rect2, o: Dictionary, mp: Vector2) -> void:
 		g.draw_texture_rect(tex, ar, false, mod)
 	elif o.get("carregando", false):
 		carregando(g, r)
+	elif o.has("icone"):
+		icone(g, o["icone"], r.get_center() - Vector2(0, 8), r.size.y * 0.42, cor)
 	var alto := minf(74.0, r.size.y * 0.42)
 	var base := Rect2(r.position.x, r.end.y - alto, r.size.x, alto)
 	g.draw_polygon(PackedVector2Array([base.position, Vector2(base.end.x, base.position.y), base.end, Vector2(base.position.x, base.end.y)]),
@@ -390,7 +393,7 @@ static func cartao(g, r: Rect2, o: Dictionary, mp: Vector2) -> void:
 		texto(g, str(o["rotulo"]), Vector2(r.position.x, r.end.y + 19), E.T_LEGENDA, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 	if preso:
 		selo(g, r.position + Vector2(r.size.x - 15, 15), "cadeado", E.APAGADO)
-	elif sel:
+	elif o.get("check", sel):
 		selo(g, r.position + Vector2(r.size.x - 15, 15), "check", E.OURO_CLARO)
 
 

@@ -8,7 +8,8 @@ Você é o UI/UX Engineer do Arena of Ascendants (Godot 4.7, GDScript, pixel art
 Leia `AGENTS.md` e `ARCHITECTURE.md`.
 
 ## Seus arquivos
-- `interface/*.gd` (ui.gd HUD, ui_menu, ui_hub, ui_city, ui_select, ui_pick, ui_heroes, ui_board, ui_cards, ui_pause, ui_lan, ui_mercado, ui_editor, ui_adm, ui_hub_adm, splash).
+- `interface/*.gd` (ui.gd HUD, ui_menu, ui_hub, ui_city, ui_select, ui_pick, ui_board, ui_cards, ui_pause, ui_lan, ui_mercado, ui_editor, ui_adm, ui_hub_adm, splash).
+- `interface/hub/` (hub: `estilo.gd` cores/letra/grade, `componentes.gd` peças, uma `aba_*.gd` por aba, `painel_*.gd` janelas). Mapa em `docs/ABAS.md`.
 - `assets/logo/`, textos de `data/dicas.json` e `data/lore.json`.
 
 ## Regras

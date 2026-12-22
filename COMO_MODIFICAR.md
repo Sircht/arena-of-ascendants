@@ -20,7 +20,7 @@ Passo a passo completo no topo de **`herois/_modelo_heroi.gd`** (é um herói in
 3. Em `herois/herois.gd`, coloque `lad` em `LISTA`, `SKILLS`, `NOMES_ULT`, `DADOS` e `QUADROS` (copie a linha do `mag`).
 4. Em `data/balance.json`, copie o bloco `"mag": {...}`, troque para `"lad"` e ajuste nome, vida, velocidade e skills.
 5. Crie `assets/lad/` com os PNG (use `ferramentas/fatiar_sprites.bat` para cortar uma folha de sprites).
-6. Copie a linha do `mag` nas telas: `interface/ui.gd` (`CLS_COL`), `interface/ui_menu.gd` (`DESC`), `interface/splash.gd` (`POSE`, `POSE_H`, `QUOTE`), `interface/ui_heroes.gd` (`ANIMS`).
+6. Copie a linha do `mag` nas telas: `interface/ui.gd` (`CLS_COL`), `interface/ui_menu.gd` (`DESC`), `interface/splash.gd` (`POSE`, `POSE_H`, `QUOTE`), `interface/hub/personagens_animacao.gd` (`ANIMS`).
 7. `testar.bat` até TUDO OK.
 
 ## 3. Mudar uma skill que já existe

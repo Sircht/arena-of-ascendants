@@ -101,7 +101,7 @@ static func avisar(s: String) -> void:
 static func draw(g) -> void:
 	var mp: Vector2 = g.get_global_mouse_position()
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.01, 0.01, 0.04, 0.62))
-	C.painel(g, PANEL)
+	C.painel(g, PANEL, true)
 	UI.text(g, "TECLAS E CONTROLE", Vector2(PANEL.position.x, PANEL.position.y + 36), 24, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
 	var pads := CTRL.controles()
 	var sub := "Controle conectado: " + Input.get_joy_name(pads[0]) if not pads.is_empty() else "Nenhum controle conectado (Xbox, PlayStation e genéricos funcionam)"

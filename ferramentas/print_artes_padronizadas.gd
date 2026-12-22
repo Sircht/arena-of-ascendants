@@ -50,10 +50,10 @@ func _rodar() -> void:
 	g.gal_cls = "war"
 	g.gal_anim = "idle"
 	g.gal_pop = 1.0
-	g.UIH.UIHE.aba_interna = "geral"
+	g.UIH.PERSONAGENS.aba_interna = "historia"
 	await _print("print-pagina-herois")
 	g.gal_cls = "aion"
-	g.UIH.UIHE.aba_interna = "skills"
-	g.UIH.UIHE.forma_aion = 1
+	g.UIH.PERSONAGENS.aba_interna = "habilidades"
+	g.UIH.PERSONAGENS.forma_aion = 1
 	await _print("print-pagina-herois-aion-ponteiro")
 	quit()

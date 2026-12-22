@@ -8,7 +8,7 @@ extends SceneTree
 const CONTA := "BetaTeste"
 const COD_TESTE := "TESTE-BETA-0001"
 const COL := preload("res://nucleo/colecao.gd")
-const UICOL := preload("res://interface/ui_colecao.gd")
+const UIH := preload("res://interface/ui_hub.gd")
 var g
 var out := "/tmp/pacote_beta"
 var nq := 0
@@ -74,19 +74,18 @@ func _rodar() -> void:
 	g.acc_title = ""
 	g.accounts.set_title(CONTA, "")
 	g.accounts.save_profile(CONTA, g.prof)
-	UICOL.resgate_msg = ""
+	UIH.CONFIG.retorno = ""
 	# 1) Coleção sem equipar: moldura bloqueada, 7 categorias, campo de resgate no topo
 	g.hub_tab = "colecao"
-	UICOL.categoria = "molduras"
-	UICOL.pagina = 0
+	UIH.COLECAO.categoria = "molduras"
 	await _quadros(30, "01_colecao_sem_pacote")
 	# 2) Configurações: código inválido mostra o erro
 	g.hub_tab = "config"
 	await _quadros(18)
-	var le: LineEdit = UICOL.campo_resgate(g)
+	var le: LineEdit = UIH.CAMPOS.de(g, "codigo")
 	le.text = "CODIGO-ERRADO"
 	await _quadros(12)
-	var r: Dictionary = UICOL.resgatar(g, "", _lista_teste())
+	var r: Dictionary = UIH.CONFIG.resgatar(g, "", _lista_teste())
 	print("resgate inválido: ", str(r))
 	if r["ok"]:
 		falhas.append("código inválido resgatou")
@@ -97,7 +96,7 @@ func _rodar() -> void:
 		le.text = COD_TESTE.substr(0, i + 1)
 		await _quadros(3)
 	await _quadros(9)
-	r = UICOL.resgatar(g, "", _lista_teste())
+	r = UIH.CONFIG.resgatar(g, "", _lista_teste())
 	print("resgate teste: ", str(r))
 	if not r["ok"] or not COL.tem_pacote_beta(g.prof, CONTA):
 		falhas.append("código de teste não liberou o pacote")
@@ -105,9 +104,8 @@ func _rodar() -> void:
 	# 4) equipar os 3 itens pela Coleção
 	g.hub_tab = "colecao"
 	for cat in ["titulos", "molduras", "adornos"]:
-		UICOL.categoria = cat
-		UICOL.pagina = 0
-		var lista: Array = COL.itens(g.prof, cat, CONTA, UICOL._herois(g), g.acc_title)
+		UIH.COLECAO.categoria = cat
+		var lista: Array = UIH.D.itens(g, cat)
 		var alvo: Dictionary = {}
 		for it in lista:
 			if str(it["id"]) in COL.ids_beta():
@@ -115,7 +113,7 @@ func _rodar() -> void:
 		if alvo.is_empty():
 			falhas.append("item beta sumiu da categoria " + cat)
 		else:
-			UICOL.equipar(g, cat, alvo)
+			UIH.D.equipar(g, cat, alvo)
 		await _quadros(18, "04_colecao_" + cat + "_equipado")
 	var vis := COL.visual(g.prof)
 	print("visual equipado: ", str(vis), " título: ", g.acc_title)

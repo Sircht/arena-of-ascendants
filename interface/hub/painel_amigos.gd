@@ -56,7 +56,7 @@ static func acao_rect(k: int, i: int) -> Rect2:
 # ---------------------------------------------------------------- desenho
 static func draw(g, mp: Vector2) -> void:
 	C.cortina(g)
-	C.painel(g, PAINEL)
+	C.painel(g, PAINEL, true)
 	C.icone(g, "amigos", PAINEL.position + Vector2(38, 32), 27.0)
 	C.nobre(g, TX.t("amigos.titulo"), PAINEL.position + Vector2(62, 40), E.T_TITULO)
 	C.divisor(g, PAINEL.position.x + 20, PAINEL.end.x - 20, PAINEL.position.y + 56)

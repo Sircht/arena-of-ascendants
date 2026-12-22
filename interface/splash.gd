@@ -23,6 +23,7 @@ const QUOTE := {
 
 
 static var _arte_rework := {}
+static var _luz: GradientTexture2D = null
 static var _splash_rework := {}
 static var _artes_padronizadas := {}
 
@@ -108,6 +109,23 @@ static func arte_padrao(cls: String) -> Dictionary:
 	return out
 
 
+# luz redonda que some aos poucos, sem anéis marcados
+static func luz(g, centro: Vector2, raio: float, cor: Color) -> void:
+	if _luz == null:
+		var gr := Gradient.new()
+		gr.set_color(0, Color.WHITE)
+		gr.set_color(1, Color(1, 1, 1, 0))
+		gr.add_point(0.5, Color(1, 1, 1, 0.42))
+		_luz = GradientTexture2D.new()
+		_luz.gradient = gr
+		_luz.fill = GradientTexture2D.FILL_RADIAL
+		_luz.fill_from = Vector2(0.5, 0.5)
+		_luz.fill_to = Vector2(1.0, 0.5)
+		_luz.width = 256
+		_luz.height = 256
+	g.draw_texture_rect(_luz, Rect2(centro - Vector2(raio, raio), Vector2(raio, raio) * 2.0), false, cor)
+
+
 static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip := false, alpha := 1.0, flash := 0.0, forma := "", arte: Texture2D = null) -> bool:
 	# arte: quem já carregou em segundo plano (o hub) entrega pronta; sem ela, lê aqui
 	var art := arte if arte != null else arte_rework(g, cls, forma)
@@ -121,8 +139,7 @@ static func draw_rework(g, cls: String, cx: float, foot: float, h: float, flip :
 	var col: Color = UI.CLS_COL.get(cls, GOLD)
 	# Boneco solto no fundo (ordem de Christopher, 16/12/2026): nada de quadrado,
 	# caixa ou moldura delimitando o PNG inteiro. Destaque so por luz atras do corpo.
-	for k in range(6):
-		g.draw_circle(Vector2(cx, foot - h * 0.48), h * (0.42 - k * 0.055), Color(col.r, col.g, col.b, (0.028 + k * 0.02) * alpha))
+	luz(g, Vector2(cx, foot - h * 0.48), h * 0.50, Color(col, 0.26 * alpha))
 	var rect := Rect2(cx - w * 0.5, foot - h, w, h)
 	if flip:
 		g.draw_set_transform(Vector2(cx, foot), 0.0, Vector2(-1.0, 1.0))

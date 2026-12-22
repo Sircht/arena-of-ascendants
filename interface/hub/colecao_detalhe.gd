@@ -103,16 +103,13 @@ static func _arte(g, it: Dictionary, tela: Rect2) -> void:
 		return
 	if _cat == "skins" and tex != null and tex.get_width() > tex.get_height():
 		# cena inteira: cobre a tela, cortando a sobra, sem deformar
-		var esc := maxf(tela.size.x / tex.get_width(), tela.size.y / tex.get_height())
-		var fonte := tela.size / esc
-		g.draw_texture_rect_region(tex, tela, Rect2(Vector2((tex.get_width() - fonte.x) * 0.5, (tex.get_height() - fonte.y) * 0.3), fonte))
+		PALCO.cena(g, tex, tela, tela.get_center().x)
 		return
-	for k in range(5):
-		g.draw_circle(centro, 210.0 - k * 34.0, Color(cor, 0.035), true, -1.0, true)
+	PALCO.SPL.luz(g, centro, 230.0, Color(cor, 0.16))
 	if _cat == "skins":
-		var pe := Vector2(centro.x, 478.0)
+		var pe := Vector2(centro.x, 464.0)
 		PALCO.chao(g, str(it["heroi"]), pe, 124.0)
-		PALCO.arte(g, str(it["heroi"]), pe, 396.0, Time.get_ticks_msec() / 1000.0 - _t, "original")
+		PALCO.arte(g, str(it["heroi"]), pe, 384.0, Time.get_ticks_msec() / 1000.0 - _t, "original")
 	elif tex != null:
 		var esc := minf(380.0 / tex.get_width(), 300.0 / tex.get_height())
 		var t := tex.get_size() * esc
@@ -124,7 +121,7 @@ static func _arte(g, it: Dictionary, tela: Rect2) -> void:
 	elif _cat == "mercado":
 		g.UIH.UICITY.preview(g, g.UIH.UICITY.item(g, str(it["id"])), centro, Time.get_ticks_msec() / 1000.0, 4.0)
 	else:
-		C.icone(g, _cat, centro, 150.0, Color(cor, 0.9))
+		C.icone(g, _cat, centro, 110.0, Color(cor, 0.9))
 
 
 static func _texto(g, it: Dictionary, mp: Vector2) -> void:
@@ -191,7 +188,7 @@ static func _fileira(g, mp: Vector2) -> void:
 		var f := D.foco(it) if _cat == "skins" else [0.5, 0.3 if it.has("heroi") else 0.5, 1.0]
 		var curto: String = TX.t("colecao.original") if it.get("original", false) else str(it["nome"])
 		var contido: bool = _cat in ["molduras", "adornos"]
-		C.cartao(g, r, {"tex": MINI.inteira(arte) if contido else MINI.cartao(arte, r.size, Vector2(f[0], f[1]), f[2]), "contido": contido, "carregando": MINI.existe(arte), "nome": "", "cor": D.cor_item(it), "sel": sel, "bloqueado": not it["tem"]}, mp)
+		C.cartao(g, r, {"tex": MINI.inteira(arte) if contido else MINI.cartao(arte, r.size, Vector2(f[0], f[1]), f[2]), "contido": contido, "carregando": MINI.existe(arte), "nome": "", "cor": D.cor_item(it), "sel": sel, "check": it.get("equipado", false), "icone": _cat, "bloqueado": not it["tem"]}, mp)
 		C.texto(g, curto, Vector2(r.position.x + 5, r.end.y - 8), E.T_LEGENDA + 1, E.OURO_CLARO if sel else E.TEXTO, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 10)
 	if _irmaos.size() > 1:
 		C.botao_icone(g, seta_rect(-1), "esquerda", mp)

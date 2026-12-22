@@ -116,7 +116,7 @@ static func _passe(g, mp: Vector2) -> void:
 	var bx := er.end.x + 16.0
 	C.texto(g, "%d / %d XP" % [pa["xp"], pa["meta"]], Vector2(bx, r.position.y + 32), E.T_CORPO, E.OURO_CLARO)
 	C.barra(g, Rect2(bx, r.position.y + 39, fim - bx, 9), pa["frac"])
-	C.texto(g, TX.t("passe.faltam", [int(pa["meta"]) - int(pa["xp"]), int(pa["nivel"]) + 1]), Vector2(bx, r.position.y + 64), E.T_LEGENDA + 1, E.INFO, HORIZONTAL_ALIGNMENT_LEFT, fim - bx)
+	C.paragrafo(g, TX.t("passe.faltam", [int(pa["meta"]) - int(pa["xp"]), int(pa["nivel"]) + 1]), Vector2(bx, r.position.y + 52), fim - bx, E.T_LEGENDA + 1, E.INFO, 2, 1.2)
 	if correio:
 		var cr := correio_rect()
 		var sobre := cr.has_point(mp)

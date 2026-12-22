@@ -340,7 +340,7 @@ static func pode_entrar(g, s: Dictionary) -> String:
 # ---------------------------------------------------------------- desenho
 static func draw(g, mp: Vector2) -> void:
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.55))
-	C.painel(g, P)
+	C.painel(g, P, true)
 	C.botao_icone(g, close_rect(), "fechar", mp)
 	var net = g.net
 	if net.role == "" or net.players.is_empty():

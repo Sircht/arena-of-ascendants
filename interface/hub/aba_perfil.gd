@@ -84,7 +84,8 @@ static func _resumo(g) -> void:
 		var q := Rect2(x + (i % 2) * (w * 0.5 + 4), r.position.y + 102 + int(i / 2) * 42, w * 0.5 - 4, 36)
 		C.linha(g, q, Vector2.INF, false, false)
 		C.texto(g, TX.t("perfil." + dados[i][0]), Vector2(q.position.x + 10, q.get_center().y + 4), E.T_LEGENDA + 1, E.APAGADO)
-		C.texto(g, dados[i][1], Vector2(q.position.x + 10, q.get_center().y + 5), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_RIGHT, q.size.x - 20)
+		var sobra := q.size.x - 28.0 - C.largura_texto(TX.t("perfil." + dados[i][0]), E.T_LEGENDA + 1)
+		C.texto(g, dados[i][1], Vector2(q.position.x + 10, q.get_center().y + 5), C.tam_que_cabe(dados[i][1], E.T_DESTAQUE, sobra, E.corpo(), E.T_LEGENDA), E.MARFIM, HORIZONTAL_ALIGNMENT_RIGHT, q.size.x - 20)
 	var y := r.position.y + 292.0
 	C.nobre(g, TX.t("perfil.mais_jogados"), Vector2(x, y), E.T_DESTAQUE, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_LEFT, 150)
 	var colunas := [["partidas", 150.0, 46.0], ["vitoria", 198.0, 46.0], ["kda", 246.0, 40.0], ["maestria", 290.0, w - 290.0]]
@@ -132,11 +133,13 @@ static func _partida(g, r: Rect2, h: Dictionary) -> void:
 	if str(h.get("vs", "")) == "bots":
 		modo += "  ·  " + C.UI.IDIOMA.t(TX.t("perfil.contra_bots")) + " (" + C.UI.IDIOMA.t(str(g.DIFF_NAMES[clampi(int(h.get("diff", 1)), 0, 2)])) + ")"
 	C.texto(g, modo, Vector2(x, r.position.y + 35), E.T_LEGENDA + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, w * 0.46)
-	C.texto(g, str(h.get("date", "")).replace("T", " "), Vector2(x, r.position.y + 48), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w * 0.46)
+	C.texto(g, D.data_hora(str(h.get("date", ""))), Vector2(x, r.position.y + 48), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w * 0.46)
 	var dur := int(h.get("dur", 0))
 	var blocos := [[str(h.get("score", "")), "%d:%02d" % [dur / 60, dur % 60], E.MARFIM],
 		["%d / %d / %d" % [int(h.get("k", 0)), int(h.get("d", 0)), int(h.get("a", 0))], TX.t("perfil.de_dano", [int(h.get("dmg", 0))]), E.MARFIM],
 		["+%d XP" % int(h.get("xp", 0)), TX.t("ouro.ganho", [int(h["ouro"])]) if int(h.get("ouro", 0)) > 0 else "", E.INFO]]
+	if blocos[0][0] == "":      # a Ascensão não tem placar de rodadas: fica só a duração
+		blocos[0] = [blocos[0][1], "", E.TEXTO]
 	var bw := w * 0.54 / 3.0
 	for i in range(3):
 		var bx := x + w * 0.46 + i * bw

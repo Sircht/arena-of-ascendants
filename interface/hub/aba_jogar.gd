@@ -60,8 +60,7 @@ static func draw(g, mp: Vector2) -> void:
 static func _heroi(g) -> void:
 	var cls := D.heroi_favorito(g)
 	var cx := E.esq() + E.largura() * 0.40
-	PALCO.chao(g, cls, Vector2(cx, 510.0), 122.0)
-	PALCO.arte(g, cls, Vector2(cx, 508.0), 388.0, g.hub_anim)
+	PALCO.heroi(g, cls, Vector2(cx, 500.0), 404.0, 122.0, RODAPE_Y, g.hub_anim)
 	var d: Dictionary = g.BAL.get(cls, {})
 	var x := E.esq() + 12.0
 	var nome := str(d.get("heroi", cls)).to_upper()

@@ -80,9 +80,11 @@ static func _oferta(g, r: Rect2, it: Dictionary, mp: Vector2, grande: bool) -> v
 	g.draw_polygon(PackedVector2Array([ar.position, Vector2(ar.end.x, ar.position.y), ar.end, Vector2(ar.position.x, ar.end.y)]),
 		PackedColorArray([cor.darkened(0.70), cor.darkened(0.70), E.NOITE, E.NOITE]))
 	if it["tipo"] == "icone":
-		var tex := MINI.cartao(str(it.get("arte", "")), ar.size, Vector2(0.5, 0.4))
+		# o ícone é quadrado: aparece inteiro, no meio do quadro
+		var q := minf(ar.size.x, ar.size.y)
+		var tex := MINI.cartao(str(it.get("arte", "")), Vector2(q, q), Vector2(0.5, 0.5))
 		if tex != null:
-			g.draw_texture_rect(tex, ar, false)
+			g.draw_texture_rect(tex, Rect2(ar.get_center() - Vector2(q, q) * 0.5, Vector2(q, q)), false)
 		else:
 			C.carregando(g, ar)
 	else:
