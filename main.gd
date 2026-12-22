@@ -4552,6 +4552,8 @@ func upd(m: Fighter, dt: float) -> void:
 				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 38.0:
 					m.push_list.append(f)
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
+					if fx.EFEITOS.existe(m.cls + "/s"):   # investida com receita própria: camadas de acerto na vítima
+						fx.skill_acerto(m.cls + "/s", m, f)
 	elif not busy:
 		andar(m, dt)
 		if m.ps and m.cd["s"] <= 0.0 and m.root <= 0.0:

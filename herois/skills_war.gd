@@ -2,6 +2,7 @@ extends RefCounted
 # GUERREIRO (Valeron). Cada ataque é uma função separada.
 # g = main.gd (acesso a spawn_proj, add_area, set_sp, sfx, fx...), m = lutador.
 # Os números (dano, raio, recarga...) vêm de data/balance.json -> "war".
+# O que aparece e toca (VFX + SFX) vem de data/efeitos_skill/war.json, guia docs/EFEITOS_SKILL.md.
 
 const COL := Color(1.0, 0.78, 0.4)
 const STATUS := preload("res://interface/status_personagem.gd")
@@ -22,7 +23,6 @@ static func act(g, m) -> void:
 
 # ---- Botão esquerdo: combo de 3 golpes (o último é o mais forte)
 static func basic_combo(g, m) -> void:
-	# limpeza VFX: sem atlas no chao duplicando o slash, fica so a fita 3D
 	var S: Dictionary = g.sk(m, "b")
 	if m.combo_t <= 0.0:
 		m.combo = 0
@@ -42,16 +42,12 @@ static func basic_combo(g, m) -> void:
 	g.add_area({"o": m, "src": "b", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": r, "arc": arc, "delay": 0.1,
 		"dmg": (S.get("dano_final", 110.0) * (1.0 + g.modv(m, "dano_final_combo"))) if last else S.get("dano", 70.0),
 		"kb": 0.0, "col": COL,
-		"fx": "slash", "snd": "heavy" if last else "hit"})
+		"fx": "slash", "snd": "heavy" if last else "hit", "efx": "war/basico%d" % (c + 1)})
 	# sem empurrao e sem mini dash no basico: golpe plantado no lugar, mobilidade fica no Shift e na ult
-	g.sfx.play("war_corte_forte" if last else "war_corte", 0.0, 0.9 if last else 1.0 + c * 0.06)
-	# um slash so: fita 3D entre base e ponta da lamina (data/slash_espada.json)
-	g.fx.vfx3d("slash_valeron", m.x, m.y, m.f, r, COL, 0.04, last)
 
 
 # ---- Q: Golpe Sísmico (cone com delay, atordoa, super armor)
 static func q_seismic(g, m) -> void:
-	g.fx.atlas_skill("war_q", m.x, m.y, m.f, m)  # atlas na origem do cone
 	var S: Dictionary = g.sk(m, "q")
 	m.cd["q"] = S.get("recarga", 5.0)
 	m.lock = 0.75
@@ -60,26 +56,22 @@ static func q_seismic(g, m) -> void:
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5", "q6"], 0.75)
 	g.add_area({"o": m, "src": "q", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": S.get("raio", 115.0),
 		"arc": deg_to_rad(S.get("arco", 103.0)), "delay": S.get("atraso", 0.45),
-		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "war_sismico",
-		"vfx": {"nm": "vento_chao", "w": S.get("raio", 115.0) * 1.9, "anchor": "b", "oy": 16.0, "fps": 14.0}})
-	g.sfx.play("war_sismico_prep", -4.0, 1.0)
-	g.sfx.play("war_sismico", -2.0, 1.0)
+		"dmg": S.get("dano", 180.0), "stun": S.get("atordoa", 0.5), "kb": S.get("empurrao", 260.0), "fx": "quake", "snd": "war_sismico", "efx": "war/q"})
 
 
 # ---- E: Guarda de Ferro (segure). Bloqueio nos primeiros 0,25s = parry
 static func e_guard(g, m) -> void:
-	g.fx.atlas_skill("war_e", m.x, m.y, m.f, m)  # atlas no heroi (guarda)
 	m.blk = true
 	m.blk_t = g.sk(m, "e").get("janela_parry", 0.25) * (1.0 + g.modv(m, "janela_parry"))
 	STATUS.registrar(m, "contra", m.blk_t)
 	g.ft(m, "CONTRA-ATAQUE!", STATUS.cor_familia("buff"), 17, 0.8)
 	m.blk_d = 0.0
-	g.fx.anim("escudo_runico", m.x, m.y + 14.0, 96.0, {"follow": m, "dy": 14.0, "anchor": "b", "fps": 14.0})
-	g.sfx.play("war_guarda", -6.0, 1.0)
+	g.fx.skill("war/e", m, {"impacto": m.blk_t})   # o leão fica aceso só enquanto o parry vale
 
 
 static func e_hold(g, m) -> void:
 	m.blk_d += g.DT
+	g.fx.skill_nivel("war/e_segura", m, 1.0)
 	if not m.eh or m.blk_d > g.sk(m, "e").get("duracao_max", 2.5):
 		m.blk = false
 		m.cd["e"] = g.CLS["war"]["e"]
@@ -90,7 +82,6 @@ static func r_quake(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
 	var t: Vector2 = g.cur(m, S.get("alcance", 300.0))
-	g.fx.atlas_skill("war_r", t.x, t.y, m.f, m)  # atlas no destino do salto, nao no heroi
 	m.dvx = (t.x - m.x) / 0.5
 	m.dvy = (t.y - m.y) / 0.5
 	m.dash = 0.5
@@ -104,19 +95,13 @@ static func r_quake(g, m) -> void:
 	m.jump_len = 0.5
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.95)
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 100.0), "delay": 0.5, "dmg": S.get("dano", 300.0),
-		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "war_quebra_impacto",
-		"vfx": {"nm": "corte_impacto", "w": S.get("raio", 100.0) * 2.6, "anchor": "b", "oy": 18.0, "fps": 14.0, "flip": t.x < m.x}})
-	g.fx.anim("espada_fogo", m.x, m.y - 96.0, 44.0, {"follow": m, "dy": -96.0, "fps": 10.0})
-	g.sfx.play("war_quebra_salto")
+		"stun": S.get("atordoa", 0.6), "kb": S.get("empurrao", 500.0), "fx": "smash", "snd": "war_quebra_impacto", "efx": "war/r"})
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("war", "ult")
-	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.4, 5.0)
-	g.fx.vfx3d("explosao", t.x, t.y, m.f, S.get("raio", 100.0), Color(1.0, 0.42, 0.1), 0.5, true)
 
 
 # ---- Shift: investida de ombro (empurra quem estiver na frente; o dano está em main.gd -> upd)
 static func shift(g, m, a: float) -> void:
-	g.fx.atlas_skill("war_s", m.x, m.y, a, m)  # atlas na origem da investida
 	var S: Dictionary = g.sk(m, "s")
 	var sp: float = S.get("velocidade", 650.0)
 	m.dash = S.get("duracao", 0.2)
@@ -125,4 +110,4 @@ static func shift(g, m, a: float) -> void:
 	m.inv = 0.12
 	m.dvx = cos(a) * sp
 	m.dvy = sin(a) * sp
-	g.sfx.play("war_investida")
+	g.fx.skill("war/s", m, {"angulo": a, "impacto": 0.0, "saida": m.dash})
