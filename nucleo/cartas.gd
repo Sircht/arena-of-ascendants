@@ -64,11 +64,26 @@ static func degraus(g, fam: String) -> Array:
 	return out
 
 
+# efeitos da carta para um herói. "efeitos_por_heroi" (opcional) escreve por cima; 0 tira o efeito.
+static func efeitos_da_carta(c: Dictionary, cls: String) -> Dictionary:
+	var ef: Dictionary = c.get("efeitos", {})
+	var proprio: Dictionary = c.get("efeitos_por_heroi", {}).get(cls, {})
+	if proprio.is_empty():
+		return ef
+	ef = ef.duplicate()
+	for k in proprio:
+		if float(proprio[k]) == 0.0:
+			ef.erase(k)
+		else:
+			ef[k] = proprio[k]
+	return ef
+
+
 # refaz m.mods: soma dos efeitos das cartas + bônus dos conjuntos ativos. Ajusta a vida máxima junto.
 static func recalcular(g, m) -> void:
 	var mods := {}
 	for id in m.cards:
-		var ef: Dictionary = g.card_by_id(id).get("efeitos", {})
+		var ef := efeitos_da_carta(g.card_by_id(id), m.cls)
 		for k in ef:
 			mods[k] = float(mods.get(k, 0.0)) + float(ef[k])
 	var cont := contar_familias(g, m.cards)
@@ -440,6 +455,13 @@ static func ao_cair(g, t, killer) -> Dictionary:
 		for o in g.P.duplicate():
 			if o != t and o.hp > 0.0 and Vector2(o.x - t.x, o.y - t.y).length() <= res["explodiu"]:
 				g.dmg(o, t.maxhp * ex, t, {"src": "explosao", "kb": 260.0, "ka": atan2(o.y - t.y, o.x - t.x)})
+	# Dominó: quem você elimina explode logo depois; cada elo da corrente bate menos
+	if killer != null and killer != t and g.modv(killer, "domino") > 0.0:
+		var elo := int(g.last_hit.get("elo", 0))
+		if elo < int(g.ccfg("domino_elos", 5)):
+			g.add_area({"o": killer, "src": "explosao", "k": "c", "x": t.x, "y": t.y, "r": g.ccfg("domino_raio", 110.0),
+				"delay": g.ccfg("domino_atraso", 0.35), "dmg": g.ccfg("domino_dano", 150.0) * pow(g.ccfg("domino_queda", 0.75), elo),
+				"kb": 160.0, "col": Color(1.0, 0.45, 0.75), "efx": "cartas/domino", "elo": elo + 1})
 	if killer != null:
 		var vel: float = g.modv(killer, "velocidade_ao_abater")
 		if vel > 0.0:
@@ -453,6 +475,61 @@ static func ao_cair(g, t, killer) -> Dictionary:
 			g.somar_pontos_time(killer.team, g.pcfg("pontos_objetivo", 150), "OBJETIVO")
 			res["coroa"] = true
 	return res
+
+
+# ---------------------------------------------------------------- cartas que mudam o jeito de jogar
+# Só o anfitrião chama. O que aparece vai para todos pela rede: áreas, posições e efeitos (data/efeitos_skill/cartas.json).
+
+# Rastro de Pólvora: o dash deixa uma carga no ponto de saída, que explode sozinha
+static func ao_dar_dash(g, m) -> void:
+	if g.modv(m, "polvora") <= 0.0:
+		return
+	g.add_area({"o": m, "src": "explosao", "k": "c", "x": m.x, "y": m.y, "r": g.ccfg("polvora_raio", 85.0),
+		"delay": g.ccfg("polvora_atraso", 0.6), "dmg": g.ccfg("polvora_dano", 120.0), "kb": 220.0,
+		"col": Color(1.0, 0.55, 0.2), "efx": "cartas/polvora"})
+
+
+# Titã: quanto cresce uma área que é golpe de perto (cone, ou círculo em volta do próprio dono).
+# Área jogada longe, ult e explosão ficam como estão.
+static func mult_alcance_perto(g, a: Dictionary) -> float:
+	var o = a.get("o")
+	if o == null or not str(a.get("src", "")) in ["b", "q", "e"]:
+		return 1.0
+	if str(a["k"]) != "f" and Vector2(float(a["x"]) - o.x, float(a["y"]) - o.y).length() > 1.0:
+		return 1.0
+	return 1.0 + g.modv(o, "alcance_perto")
+
+
+# o mesmo aumento no indicador de mira (só b, q e e)
+static func mult_alcance_mira(g, m, k: String) -> float:
+	return 1.0 + (g.modv(m, "alcance_perto") if k in ["b", "q", "e"] else 0.0)
+
+
+# Troca de Destino: o primeiro inimigo que o Q acerta troca de lugar com o dono (uma troca por tiro).
+# Esquiva, bloqueio, armadura, dash e escudo que absorve o golpe todo seguram a troca.
+static func trocar_de_lugar(g, p: Dictionary, t, golpe: Dictionary) -> void:
+	var o = p["o"]
+	if str(p.get("src", "")) != "q" or p.get("trocou", false) or g.modv(o, "troca_q") <= 0.0:
+		return
+	if o.hp <= 0.0 or t.hp <= 0.0 or golpe["esquiva"] or golpe["bloqueado"] or golpe["parry"]:
+		return
+	if float(golpe["aplicado"]) <= 0.0 or t.armor > 0.0 or t.imm > 0.0 or t.dash > 0.0:
+		return
+	p["trocou"] = true
+	var a := Vector2(o.x, o.y)
+	var b := Vector2(t.x, t.y)
+	for par in [[o, b], [t, a]]:
+		par[0].x = par[1].x
+		par[0].y = par[1].y
+		par[0].kx = 0.0
+		par[0].ky = 0.0
+		par[0].dash = 0.0
+	g.fx.skill("cartas/troca", o, {"x": b.x, "y": b.y})
+	g.fx.skill("cartas/troca", t, {"x": a.x, "y": a.y})
+	# fio de luz entre os dois: pontos curtos pelo caminho
+	for i in range(1, 7):
+		var q := a.lerp(b, float(i) / 7.0)
+		g.fx.skill("cartas/troca_fio", null, {"x": q.x, "y": q.y})
 
 
 # queimadura: tira vida aos poucos (chamado no passo de cada lutador)

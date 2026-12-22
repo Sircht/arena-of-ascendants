@@ -108,9 +108,10 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 
 # acerta todo inimigo dentro do cone (arc > 0) ou do círculo (arc = 0) em volta de (x, y)
 static func golpe_area(g, m, x: float, y: float, r: float, arc_graus: float, dano: float, src: String, kb: float, efx: String, extra = null) -> void:
+	r *= 1.0 + g.modv(m, "alcance_perto")   # carta Titã
 	var a := {"k": "f" if arc_graus > 0.0 else "c", "x": x, "y": y, "a": m.f, "r": r, "arc": deg_to_rad(arc_graus)}
 	for t in g.enemies(m):
-		if g.in_shape(a, t.x, t.y):
+		if g.in_shape(a, t.x, t.y, g.corpo(t)):
 			var v := dano
 			if extra != null:
 				v = extra.call(t, v)
@@ -137,7 +138,7 @@ static func basico(g, m) -> void:
 	m.cd["b"] = m.lock
 	g.set_sp(m, quadros(m, c), m.lock)
 	var efx: String = "ves/giro" if giro else "ves/basico%d" % (c + 1)
-	g.fx.skill(efx, m, {"impacto": 0.1 if giro else 0.06, "raio_px": S.get("raio_final", 62.0) if giro else S.get("raio", 58.0)})
+	g.fx.skill(efx, m, {"impacto": 0.1 if giro else 0.06, "raio_px": (S.get("raio_final", 62.0) if giro else S.get("raio", 58.0)) * (1.0 + g.modv(m, "alcance_perto"))})
 	if giro:
 		agendar(g, m, 0.1, func(gg, _a):
 			golpe_area(gg, m, m.x, m.y, S.get("raio_final", 62.0), 0.0, S.get("dano_final", 120.0), "b", S.get("empurrao_final", 220.0), efx))
@@ -155,7 +156,7 @@ static func q_corte_x(g, m) -> void:
 	g.set_sp(m, quadros(m, 3), 0.36)
 	for i in range(2):
 		var segundo := i == 1
-		g.fx.skill("ves/q%d" % (i + 1), m, {"impacto": 0.2 if segundo else 0.06, "raio_px": S.get("raio", 72.0)})
+		g.fx.skill("ves/q%d" % (i + 1), m, {"impacto": 0.2 if segundo else 0.06, "raio_px": S.get("raio", 72.0) * (1.0 + g.modv(m, "alcance_perto"))})
 		agendar(g, m, 0.06 if not segundo else 0.2, func(gg, _a):
 			golpe_area(gg, m, m.x, m.y, S.get("raio", 72.0), S.get("arco", 120.0), S.get("dano", 140.0), "q", 40.0, "ves/q%d" % (i + 1),
 				func(t, v):
@@ -233,7 +234,7 @@ static func r_danca(g, m) -> void:
 			var efx := "ves/r%d" % (i + 1)
 			gg.fx.skill(efx, m, {"angulo": m.f + i * 2.1, "raio_px": raio})
 			for t in gg.enemies(m):
-				if t.hp <= 0.0 or gg.hyp(t.x - m.x, t.y - m.y) > raio:
+				if t.hp <= 0.0 or gg.hyp(t.x - m.x, t.y - m.y) > raio + gg.corpo(t) - 14.0:
 					continue
 				gg.fx.skill_acerto(efx, m, t)
 				var dano: float = S.get("dano", 220.0)
