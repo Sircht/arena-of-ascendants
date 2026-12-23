@@ -15,7 +15,7 @@ uniform float sun_strength = 0.12;
 uniform vec3 sun_tint = vec3(1.06, 1.01, 0.93);   // tom da luz de cada mapa (clima.tom no JSON)
 uniform float pix = 3.0;      // tamanho do "pixel" das sombras das nuvens e das luzes (px do mundo)
 
-// Líquido estilo Quake (adaptado do shader "Quake-Style Fluid" de Kureca8, CC0, godotshaders.com):
+// Líquido em ondas (adaptado de um shader de Kureca8, CC0, godotshaders.com):
 // dentro de cada retângulo de cachoeira a imagem ondula e escorre. A borda vai a zero, sem emenda.
 uniform vec4 fluids[8];       // xy = canto (mundo), zw = largura/altura
 uniform vec4 fluid_cfg[8];    // x = intensidade (px), y = velocidade, z = proximidade (px), w = queda (px/s)

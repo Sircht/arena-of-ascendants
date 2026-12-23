@@ -37,61 +37,12 @@ emissiva).
 As nº 4, 6, 7 e 8 são **novas** e são as que mais melhoram a aparência (madeira, bronze, pedra escura e arbusto
 deixam de ser cor lisa). As nº 1, 2, 3 e 5 já existem e servem; refazer é opcional.
 
-## Prompts (prontos a colar no Chat)
+## Estilo
 
-Estilo comum, tirado das texturas atuais: pintura à mão estilizada, tons quentes e claros, contorno
-suave, pouco ruído fino, leitura em vista de cima a média distância. Prompts em inglês (os geradores de imagem
-respeitam melhor “seamless”/“no text” em inglês).
+Tirado das texturas atuais: pintura à mão estilizada, tons quentes e claros, contorno suave,
+pouco ruído fino, leitura em vista de cima a média distância, sem emenda nas bordas e sem texto.
 
-### 4. `madeira.png` (nova)
-
-```
-Seamless tileable texture, 512x512, square, top-down orthographic flat view, no perspective, no lighting direction, no cast shadows. Hand-painted stylized fantasy game texture of wooden planks: four vertical planks of equal width running top to bottom, warm medium brown oak (average color around RGB 140, 90, 55), soft painted wood grain with a few gentle knots, thin darker gaps between planks, subtle painterly highlights on plank edges, clean and readable from a distance, low fine noise. Same art style as a stylized hand-painted marble and sandstone tileset with soft edges. Must tile perfectly on both left-right and top-bottom edges with no visible seam; planks and grain continue across the borders. No text, no letters, no logo, no watermark, no signature, no border, no frame, no vignette.
-```
-
-### 6. `bronze.png` (nova)
-
-```
-Seamless tileable texture, 512x512, flat orthographic view, no perspective, no shadows. Hand-painted stylized fantasy game texture of aged warm bronze metal: smooth golden-brown surface with soft painted brushed highlights, subtle darker patina in small patches, a few tiny dents, mid-light value so it can be tinted in the engine, clean and readable from a distance, very low fine noise. Must tile perfectly on all four edges with no visible seam. No text, no logo, no watermark, no border, no vignette.
-```
-
-### 7. `basalto.png` (nova)
-
-```
-Seamless tileable texture, 512x512, flat orthographic front view, no perspective, no shadows. Hand-painted stylized fantasy game texture of dark basalt stone blocks: large rectangular blocks in a running-bond pattern, cool dark grey-violet stone, soft rounded chipped edges, faint lighter painted cracks, darker mortar lines, clean and readable from a distance, low fine noise. Must tile perfectly on all four edges; the block pattern continues across the borders. No text, no logo, no watermark, no border, no vignette.
-```
-
-### 8. `folhagem.png` (nova)
-
-```
-Seamless tileable texture, 512x512, top-down flat view, no perspective, no cast shadows. Hand-painted stylized fantasy game texture of dense leafy bush foliage: clusters of rounded leaves in deep green with lighter yellow-green painted highlights on the top of each cluster and darker green gaps between them, soft painterly shapes, clean and readable from a distance, no flowers, low fine noise. Must tile perfectly on all four edges with no visible seam. No text, no logo, no watermark, no border, no vignette.
-```
-
-### 1. `pedra_mural.png` (substituição opcional)
-
-```
-Seamless tileable texture, 512x512, square, flat orthographic front view, no perspective, no cast shadows. Hand-painted stylized fantasy game texture of a light cream stone brick wall: large rectangular ashlar blocks in a running-bond pattern, soft rounded chipped edges, faint painted cracks, cool grey mortar lines with thin gold inlay accents at the joints, very light and nearly neutral color (average around RGB 220, 190, 170) so it can be tinted in the engine. Clean, readable from a distance, low fine noise. Must tile perfectly on both left-right and top-bottom edges; the brick pattern continues across the borders. No text, no letters, no logo, no watermark, no signature, no border, no vignette.
-```
-
-### 2. `marmore_chao.png` (substituição opcional)
-
-```
-Seamless tileable texture, 512x512, square, top-down orthographic view, no perspective, no cast shadows. Hand-painted stylized fantasy game texture of large polished cream marble floor slabs of mixed rectangular sizes, very thin light grout lines, soft grey-violet marble veins, very light and nearly neutral color (average around RGB 238, 217, 196) so it can be tinted in the engine, soft painterly shading, clean and readable from a distance. Must tile perfectly on both left-right and top-bottom edges; slabs and veins continue across the borders. No text, no letters, no logo, no watermark, no signature, no border, no vignette.
-```
-
-### 3. `telha.png` (substituição opcional)
-
-```
-Seamless tileable texture, 512x512, square, flat orthographic view, no perspective. Hand-painted stylized fantasy game texture of terracotta clay roof tiles: overlapping rounded barrel tiles in even horizontal rows, warm orange-red (average around RGB 186, 72, 42), soft painted highlights on the tile curves and darker shadow under each row, clean and readable from a distance, low fine noise. Must tile perfectly on both left-right and top-bottom edges; rows continue across the borders. No text, no letters, no logo, no watermark, no signature, no border, no vignette.
-```
-
-### 5. `estandarte.png` (substituição opcional, não tileável)
-
-```
-Vertical hanging banner texture for a stylized fantasy game, 256x512 (1:2 portrait), flat front orthographic view filling the whole image edge to edge. Hand-painted crimson fabric with subtle woven pattern, ornate gold trim along both sides, a gold horizontal rod at the top, a pointed swallowtail bottom in gold trim, and a large golden radiant sun emblem with eight pointed rays in the center. Warm, rich, readable from a distance, soft painterly shading. No text, no letters, no logo, no watermark, no signature, no background scenery.
-```
-
-## Depois de gerar
+## Depois de trocar
 
 1. Redimensionar para o tamanho da tabela (512 × 512, ou 256 × 512 no estandarte) e gravar como PNG sRGB
    no caminho exato.
@@ -108,8 +59,7 @@ Vertical hanging banner texture for a stylized fantasy game, 256x512 (1:2 portra
 
 ## Lote 2 (terreno, copa, arenito e Selo)
 
-Lista, prompts e QC em `/mnt/project-files/texturas/lote-2-texturas-mapa.md` (parte C de
-`lista-completa-texturas.md`). Já ligadas no código, todas opcionais:
+Já ligadas no código, todas opcionais:
 
 | Arquivo | Onde entra | Ligação no código |
 |---|---|---|

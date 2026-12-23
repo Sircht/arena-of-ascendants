@@ -50,7 +50,7 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
-const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra estilo Albion + faixa da passiva, data/nome_jogador.json
+const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
@@ -5502,7 +5502,7 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 	var m: Fighter = P[0]
 	var alive: bool = m.hp > 0.0
 	match id:
-		"ping":   # funciona até caído, como no LoL
+		"ping":   # funciona até caído
 			if pad:
 				if down:
 					var w := CTRL.mira_mundo(m)
@@ -7304,7 +7304,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	# Barra no estilo do Albion, com a faixa da passiva embaixo: interface/barra_vida.gd.
+	# Barra fina, com a faixa da passiva embaixo: interface/barra_vida.gd.
 	var bcfg: Dictionary = BARRA_VIDA.cfg(UI.nome_cfg())
 	var bw := float(bcfg.get("largura", 72.0))
 	var by := a.y
@@ -7390,7 +7390,7 @@ func draw_area(a: Dictionary) -> void:
 	if not _decal_confirmacao_ligado() and float(a.get("dur", 0.0)) <= 0.0 \
 			and a.get("o") != null and a["o"].team == visao_time():
 		return
-	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
+	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false) or a.get("aion_lancas", false)):
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
 		return   # golpe agendado de herói: não tem desenho próprio
@@ -7511,7 +7511,7 @@ func draw_aim(m: Fighter) -> void:
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
-	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
+	# branco = "minha skill"; cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var edge := Color(col.r, col.g, col.b, 0.9)
 	var o := Vector2(m.x, m.y)

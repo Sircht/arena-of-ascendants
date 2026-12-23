@@ -1,7 +1,7 @@
 """Desenhos 2D do Valeron (assets/vfx/valeron/), no formato "desenho" da base (docs/EFEITOS_SKILL.md):
 o cinza é o TOM (escuro = contorno, médio = cor do herói, claro = núcleo) e o jogo pinta com a paleta.
 Cada PNG é uma tira 4 x 2 (8 quadros). Uso: python ferramentas/valeron/pecas_2d.py [nomes]
-ATENÇÃO: o jogo usa as imagens do Codex (docs/PECAS_2D_CODEX.md). Este script grava o desenho antigo em _arquivo/."""
+ATENÇÃO: o jogo usa as imagens prontas (docs/PECAS_2D.md). Este script grava o desenho antigo em _arquivo/."""
 import sys
 from pathlib import Path
 import numpy as np

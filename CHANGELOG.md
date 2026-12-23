@@ -2,6 +2,15 @@
 - Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
 - Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
 - As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
+
+## Próxima versão: efeitos do Aion
+- Corrigido: a Bolha de Duração (E) e o Fim das Eras (ult) estavam sem desenho no chão. A peça que desenha os dois tinha sido desligada por engano na troca do mapa do Dojo. Agora há teste para isso.
+- E do Tecelão: cúpula de vidro azul com areia suspensa e dois ponteiros girando dentro.
+- Ult do Tecelão: doze lâminas formam um relógio gigante, cravam no chão e os ponteiros travam até o tempo voltar.
+- Ult do Ponteiro: espadas douradas caem do céu, cada uma com impacto no lugar em que dá dano.
+- Básico, Q, troca de forma e Passo Anterior também ganharam efeitos: azul no Tecelão, ouro no Ponteiro. Do Aion inimigo, E e ult aparecem em vermelho.
+- Dano, área e tempos são os mesmos. Efeitos em `data/efeitos_skill/aion.json` e `assets/aion/efeitos/`.
+
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).
 - **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).
@@ -102,7 +111,7 @@
 - Ninguém mais fica entalado em fresta entre peça e borda: o lutador volta para o último lugar em que o corpo inteiro cabe.
 - Bot não persegue mais rastro que ficou fora da zona segura (ficava indo e voltando na borda).
 - Atlas: os pilares da ult agora têm a cor de cada skin (padrão dourada, Alpha roxa e Beta ciano), inclusive na prévia da coleção.
-- Efeitos: as 20 peças 2D das skills (comuns, Daiken, Valeron e Atlas) foram trocadas por imagens novas feitas no Codex, sem mudar receitas, sons nem o Brom.
+- Efeitos: as 20 peças 2D das skills (comuns, Daiken, Valeron e Atlas) foram trocadas por imagens novas, sem mudar receitas, sons nem o Brom.
 
 ## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
 
@@ -158,7 +167,7 @@
 
 ## 0.1.62-alpha
 
-- Skins exclusivas do Atlas: Alpha branco/ouro/azul (fase alpha ou codigo de resgate) e Beta preto/prata/vermelho (pacote beta), no inventario categoria Skins, splash na selecao e materiais remapeados no modelo 3D da partida/Dojo sem mexer na base aprovada. Concept sheet gerado no ChatGPT como referencia de cores/modelagem. Botao Discord do launcher com simbolo em forma oficial recolorido no estilo da barra, sem fundo.
+- Skins exclusivas do Atlas: Alpha branco/ouro/azul (fase alpha ou codigo de resgate) e Beta preto/prata/vermelho (pacote beta), no inventario categoria Skins, splash na selecao e materiais remapeados no modelo 3D da partida/Dojo sem mexer na base aprovada. Concept sheet como referencia de cores/modelagem. Botao Discord do launcher com simbolo em forma oficial recolorido no estilo da barra, sem fundo.
 
 ## 0.1.61-alpha
 
@@ -200,7 +209,7 @@
 
 ## 0.1.44-alpha
 
-- Logo Albion vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-albion-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.
+- Logo vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.
 
 ## 0.1.43-alpha
 
@@ -322,7 +331,7 @@
 
 ### Novidades
 
-- Fog: fade largo igual BAPBAP e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
+- Fog: fade largo e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
 
 ## 0.1.22-alpha
 
@@ -371,7 +380,7 @@
 
 ### Novidades
 
-- Daiken: Q e ult novas, no ritmo da Riven.
+- Daiken: Q e ult novas, em ritmo de combo.
 
 ## 0.1.14-alpha
 
@@ -412,7 +421,7 @@
 
 ## 2026-12-17 — 0.1.8-alpha
 
-- Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
+- Atlas novo jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
 - Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem xray e escondidos pelo fog junto do Atlas.
 
 ## 2026-12-17 — 0.1.7-alpha
@@ -452,7 +461,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-17 — 0.1.1-alpha (pacote arte e correções) - Novidades: notícias com arte do Helmy, símbolos SVG e Ponteiro do Aion, splash e retrato do Daiken. Arte e interface: ícones da roda de pings e dica de zoom com rolagem para cima e para baixo. Correções: Dojo sem fog não esconde inimigos; Q do Atlas cai no ponto marcado, alcance menor e puxão só dentro da área; launcher sem tela cinza, com prova de render no CI. ## 2026-12-17 (fog, Atlas, notícias e Dojo)
 
-- Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
+- Fog do mapa principal com fade suave, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
 - Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.
 - Notícias do launcher com foto em todas, imagens diferentes, alternância automática, scroll manual de lado e notícia de bug fixa.
 - Dojo sem painel ADM no F1; configurações sem caixa vazia nem textos sobrepostos; WASD puro com o mouse só na mira; falas do Helmy com rodada no lugar de round.
@@ -535,7 +544,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-14 (Arena Launcher)
 
-- Launcher novo no estilo LoL/Albion (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
+- Launcher novo (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
   Release): arte do jogo, notícias com imagem, notas de patch tiradas deste CHANGELOG e um botão
   JOGAR que vira INSTALAR, ATUALIZAR ou CANCELAR conforme o caso.
 - Download da build nova com barra, MB que faltam, velocidade e tempo restante; atualiza sozinho ao
@@ -583,7 +592,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-14 (build-65)
 
-- Setinha de direção centrada de volta (patch do Muse, `setinha-centralizada.patch`), com o
+- Setinha de direção centrada de volta (`setinha-centralizada.patch`), com o
   teste de ancoragem do dash conferindo as 8 direções.
 - Animações KayKit nos heróis: morte e tranco de dano do KayKit (o mesmo `anim_geral.glb` do
   público) convertidos para o esqueleto dos 6 heróis (`arena3d/kaykit_retarget.gd`).

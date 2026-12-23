@@ -4,7 +4,7 @@ Data: 13/12/2026.
 
 ## Entrega
 
-- `origin/main` em `ac8760d` integrada na branch local `bapbap-loop-local`, preservando loading, dano da zona, ancoragem no dash, VFX piloto e HUD circular.
+- `origin/main` em `ac8760d` integrada na branch local de trabalho, preservando loading, dano da zona, ancoragem no dash, VFX piloto e HUD circular.
 - Abas Geral, Equipe, Sussurro, Sistema e Combate no lobby LAN, na cidade e na partida.
 - Cores próprias por canal, contador de não lidas, histórico filtrado e rolagem com roda do mouse.
 - Enter abre e envia. Esc fecha e devolve o foco ao jogo.

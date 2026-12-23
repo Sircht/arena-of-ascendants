@@ -1,9 +1,9 @@
 extends RefCounted
-# DAIKEN, o Monge das Ondas. Lutador de mobilidade e ritmo estilo Riven.
+# DAIKEN, o Monge das Ondas. Lutador de mobilidade e ritmo de combo.
 # Sem sino fisico: o poder le em ondas sonoras (aneis) e explosao de aura.
 # Binds: basico mouse, Q Tres Badaladas, Shift Passo do Sino, E Toque que Para
 # o Ar, R Grande Badalada. W e movimento, nunca skill.
-# R estilo Riven: primeiro R ativa a aura (combo maior, mais alcance e dano),
+# R em dois apertos: primeiro R ativa a aura (combo maior, mais alcance e dano),
 # segundo R solta a onda espiritual em cone e encerra a aura. Estado da aura
 # em m.chg_t["dult"] (segundos restantes), nao em m.chg: o treino sem recarga
 # limpa m.chg todo frame e mataria a aura no Dojo. Q em
@@ -144,7 +144,7 @@ static func e_giro(g, m) -> void:
 	m.buff_vel_t = maxf(m.buff_vel_t, S.get("duracao_bonus", 1.6))
 
 
-# ---- R (1o aperto): Grande Badalada ativa a aura, igual a Riven.
+# ---- R (1o aperto): Grande Badalada ativa a aura.
 # Nao solta dano ainda: o combo cresce e o recast fica guardado na janela.
 static func r_ativar_aura(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")

@@ -156,6 +156,8 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 			if not cena is PackedScene:
 				return {}
 			e["no"] = cena.instantiate()
+			if e["no"].has_method("inimigo"):   # cena com cor de perigo quando o dono é do outro time
+				e["no"].inimigo(p["m"] != null and p["m"].team != _cena.sim.visao_time())
 			add_child(e["no"])
 			e["ativa"] = float(p.get("ativa", 0.0))
 		_:

@@ -31,7 +31,7 @@ Outros pontos:
 - `ferramentas/testes/teste_visual_3d.gd` — teste (entra no `testar.gd`).
 - `ferramentas/print_herois_3d.gd` — partida de 8 com prints e lista das animações que tocaram.
 
-## Passo a passo (Muse)
+## Passo a passo
 
 1. **Exportar do Blender** (glTF 2.0 binário `.glb`):
    - Personagem de frente para −Y do Blender (vira +Z no Godot). Se ficar de costas, `giro_graus: 180`.

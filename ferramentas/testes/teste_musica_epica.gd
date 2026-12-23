@@ -1,5 +1,5 @@
 extends RefCounted
-# Música de login/hub: tema do Suno em arquivo modular, com loop, arquivo e
+# Música de login/hub: tema em arquivo modular, com loop, arquivo e
 # volume por contexto em data/musica_login.json. Login e hub usam o mesmo
 # arquivo, então a troca de tela não reinicia a música.
 
