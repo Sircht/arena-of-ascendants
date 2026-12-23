@@ -168,9 +168,15 @@ static func tem_primeira_luz(p: Dictionary) -> bool:
 	return possui(p, str(cfg().get("pacote_primeira_luz", {}).get("dado_por", "skin_atlas_alpha")))
 
 
-## Item de qualquer pacote exclusivo (beta, Primeira Luz ou alpha). {} = não é exclusivo.
+## Molduras ainda sem forma de conseguir (data/colecao.json, molduras_novas): bloqueadas até o id
+## entrar em prof["colecao"].
+static func itens_molduras_novas() -> Array:
+	return cfg().get("molduras_novas", {}).get("itens", [])
+
+
+## Item de qualquer pacote exclusivo (beta, Primeira Luz, molduras novas ou alpha). {} = não é exclusivo.
 static func item_exclusivo(id: String) -> Dictionary:
-	for it in itens_beta() + itens_primeira_luz() + itens_alpha():
+	for it in itens_beta() + itens_primeira_luz() + itens_molduras_novas() + itens_alpha():
 		if str(it.get("id", "")) == id:
 			return it
 	return {}
@@ -182,11 +188,13 @@ static func arte_do_item(id: String) -> String:
 	return str(it.get("arte", "")) if not it.is_empty() else arte_icone(id)
 
 
-## Onde a foto aparece na moldura, encaixada no quadrado da foto: [moldura, foto].
-## tam_arte é o tamanho do PNG. A abertura vem de data/colecao.json.
+## Onde a foto redonda aparece na moldura: [moldura, foto]. slot é o quadrado da foto na tela.
+## tam_arte é o tamanho do PNG. abertura e folga (quanto a moldura passa do slot, para o rosto
+## não encolher demais) vêm de data/colecao.json.
 static func rects_moldura(id: String, slot: Rect2, tam_arte: Vector2) -> Array:
-	var ab: Array = item_exclusivo(id).get("abertura", [0, 0, 1, 1])
-	var tam := tam_arte * minf(slot.size.x / tam_arte.x, slot.size.y / tam_arte.y)
+	var it := item_exclusivo(id)
+	var ab: Array = it.get("abertura", [0, 0, 1, 1])
+	var tam := tam_arte * minf(slot.size.x / tam_arte.x, slot.size.y / tam_arte.y) * float(it.get("folga", 1.0))
 	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
 	return [frame, Rect2(frame.position + Vector2(ab[0], ab[1]) * tam, Vector2(ab[2], ab[3]) * tam)]
 
@@ -383,21 +391,26 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 	return out
 
 
-## Itens dos pacotes beta e Primeira Luz na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
+## Itens dos pacotes beta e Primeira Luz e as molduras novas, na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
 static func _exclusivos_do_tipo(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Array:
 	var out: Array = []
 	var luz := itens_primeira_luz()
+	var novas := itens_molduras_novas()
 	var eq: Dictionary = p.get("equip", {})
-	for it in itens_beta() + luz:
+	for it in itens_beta() + luz + novas:
 		if str(it.get("tipo", "")) != tipo:
 			continue
 		var id := str(it.get("id", ""))
 		var da_luz: bool = it in luz
-		var tem := possui(p, id) or (not da_luz and tem_pacote_beta(p, nome_conta))
+		var nova: bool = it in novas
+		var tem := possui(p, id) or (not da_luz and not nova and tem_pacote_beta(p, nome_conta))
+		var como := COMO_BETA
+		if da_luz or nova:
+			como = str(cfg()["pacote_primeira_luz" if da_luz else "molduras_novas"].get("como", ""))
 		out.append({"id": id, "nome": str(it.get("nome_curto", it.get("nome", ""))),
 			"nome_completo": str(it.get("nome", "")), "tem": tem,
-			"como": str(it.get("descricao", "")) if tem else (str(cfg()["pacote_primeira_luz"].get("como", "")) if da_luz else COMO_BETA),
-			"raridade": str(it.get("raridade", "lendario")), "arte": str(it.get("arte", "")),
+			"como": str(it.get("descricao", "")) if tem else como,
+			"raridade": str(it.get("raridade", "comum" if nova else "lendario")), "rotulo": como if nova and not tem else "", "arte": str(it.get("arte", "")),
 			"equipado": str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == id})
 	return out
 

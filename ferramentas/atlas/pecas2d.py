@@ -1,5 +1,5 @@
 """Peças 2D dos efeitos do Atlas: pinceladas chapadas de duas ou três cores, borda firme, sem névoa.
-ATENÇÃO: o jogo usa as imagens do Codex (docs/PECAS_2D_CODEX.md). Este script guarda o desenho antigo.
+ATENÇÃO: o jogo usa as imagens prontas (docs/PECAS_2D.md). Este script guarda o desenho antigo.
 Uso: python ferramentas/atlas/pecas2d.py   ->  _arquivo/pecas_2d_script/atlas/atlas_*.png
 As que o jogo tinge por skin (órbita, constelação, arco, estrela) saem em três tons: escuro vira contorno (até 45),
 médio vira a cor do herói (perto de 85) e branco vira o núcleo. Pedra e poeira saem na cor.

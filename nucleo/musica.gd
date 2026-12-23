@@ -1,7 +1,7 @@
 extends Node
 # Música do jogo (assets/musica/):
 #   tema_login.ogg     -> login/menu E hub/lobby/treino/editor: tema épico do
-#                         Suno aprovado pelo Christopher (2min30, loop). As faixas
+#                         tema aprovado pelo Christopher (2min30, loop). As faixas
 #                         tema_principal e tema_calmo apontam para ele em
 #                         data/musica_login.json, só muda o volume por contexto,
 #                         e a troca login -> hub não reinicia a música.
@@ -126,7 +126,7 @@ func duck(segundos: float = 1.2) -> void:
 
 
 func target_db() -> float:
-	# Login/hub (Suno): volume fino de data/musica_login.json manda (-7/-10 dB).
+	# Login/hub: volume fino de data/musica_login.json manda (-7/-10 dB).
 	# Demais faixas: ganho da mixagem em data/audio.json. Ducking suave por cima.
 	var base_db := float(volume_por_faixa[track]) if volume_por_faixa.has(track) else MIX.ganho_faixa(track)
 	return base_db + duck_db

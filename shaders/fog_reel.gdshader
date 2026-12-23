@@ -1,4 +1,4 @@
-// Fog de linha de visão com fade tipo BAPBAP: fora da visão o mapa NÃO fica preto.
+// Fog de linha de visão com fade largo: fora da visão o mapa NÃO fica preto.
 // Ele ganha um véu claro, dessaturado e levemente azulado, e as formas continuam legíveis.
 // Usado por arena3d/jogo_base.gd num plano logo acima do chão, sem teste de profundidade
 // para o véu cobrir também a parte alta de casa, pedra, árvore e personagem.

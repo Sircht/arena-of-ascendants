@@ -50,7 +50,7 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
-const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra estilo Albion + faixa da passiva, data/nome_jogador.json
+const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
@@ -3977,6 +3977,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 # ---------------------------------------------------------------- dano / CC
 func curar(m: Fighter, valor: float) -> void:
 	var antes := m.hp
+	if m.ferida_t > 0.0:
+		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
 
@@ -3985,6 +3987,7 @@ func escudar(m: Fighter, valor: float) -> void:
 	m.escudo = valor
 
 func lentidao(t: Fighter, duracao: float, origem) -> void:
+	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
 		boletim.somar(self, origem, "cc")
@@ -4409,7 +4412,7 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t", "ferida_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if m.boreas_ritmo_t <= 0.0:
 		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
@@ -5327,10 +5330,10 @@ func use_pocao(m: Fighter) -> void:
 		if not P.is_empty() and m == P[0]:
 			sfx.play("block", -6.0)
 		return
-	var cura := m.maxhp * float(PC.get("cura_pct", 0.30))
-	curar(m, cura)
+	var vida_antes := m.hp
+	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)))
 	m.cd["p"] = rec
-	IMPACTO.cura(self, m, cura)
+	IMPACTO.cura(self, m, m.hp - vida_antes)   # só o que curou de verdade
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 	if helmy_pocao:
@@ -5517,7 +5520,7 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 	var m: Fighter = P[0]
 	var alive: bool = m.hp > 0.0
 	match id:
-		"ping":   # funciona até caído, como no LoL
+		"ping":   # funciona até caído
 			if pad:
 				if down:
 					var w := CTRL.mira_mundo(m)
@@ -7319,7 +7322,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	# Barra no estilo do Albion, com a faixa da passiva embaixo: interface/barra_vida.gd.
+	# Barra fina, com a faixa da passiva embaixo: interface/barra_vida.gd.
 	var bcfg: Dictionary = BARRA_VIDA.cfg(UI.nome_cfg())
 	var bw := float(bcfg.get("largura", 72.0))
 	var by := a.y
@@ -7405,7 +7408,7 @@ func draw_area(a: Dictionary) -> void:
 	if not _decal_confirmacao_ligado() and float(a.get("dur", 0.0)) <= 0.0 \
 			and a.get("o") != null and a["o"].team == visao_time():
 		return
-	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
+	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false) or a.get("aion_lancas", false)):
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
 		return   # golpe agendado de herói: não tem desenho próprio
@@ -7526,7 +7529,7 @@ func draw_aim(m: Fighter) -> void:
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
-	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
+	# branco = "minha skill"; cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var edge := Color(col.r, col.g, col.b, 0.9)
 	var o := Vector2(m.x, m.y)

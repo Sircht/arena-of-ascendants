@@ -1,7 +1,7 @@
 # Áudio completo — Arena of Ascendants
 
-Pacote gerado a partir do documento de áudio do Claude (11/12/2026, ~220 sons
-+ 9 músicas), no estilo aprovado LoL/Albion: limpo, curto, seco, transiente
+Pacote gerado a partir do documento de áudio (11/12/2026, ~220 sons
++ 9 músicas), no estilo aprovado: limpo, curto, seco, transiente
 claro, identidade por elemento, reverb de sala pequeno, sem saturação.
 
 ## Contagem

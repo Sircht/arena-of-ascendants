@@ -34,7 +34,7 @@
 	"tamanho": 12,
 	"tamanho_titulo": 9,
 	"barra_vida": {
-		"explicacao": "Barra de vida no estilo do Albion, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. respiro_px é a folga entre a barra e a cabeça.",
+		"explicacao": "Barra de vida fina com moldura clara, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. respiro_px é a folga entre a barra e a cabeça.",
 		"largura": 72,
 		"altura": 7,
 		"moldura_px": 1,

@@ -6,8 +6,8 @@
 kit, como editar e o QC, está em [MAPA_DEFINITIVO.md](MAPA_DEFINITIVO.md). Para a Pedraluz,
 `-- --pedraluz`.
 
-**Ilha-Templo v2** (`mapa_ilha.gd`, 66 × 54 m), feita para jogar
-como os mapas do BAPBAP do reel de referência: ilha com borda caindo no vazio,
+**Ilha-Templo v2** (`mapa_ilha.gd`, 66 × 54 m), feita para
+luta em salas e pontes: ilha com borda caindo no vazio,
 dois canais com 3 pontes cada (pontes desencontradas, sem corredor reto),
 Santuário no centro com a Fonte Rúnica e 4 biomas com papéis diferentes:
 Bosque (NO, campo de cobertura com moitas), Geleira (NE, platô aberto),
@@ -19,8 +19,8 @@ revelando e a alavanca do Cais **não** estão ligados.
 Para jogar na Pedraluz antiga: rode com `-- --pedraluz` (ex.:
 `godot --path . arena3d/jogo_base.tscn -- --pedraluz`). Ela continua descrita abaixo.
 
-O mapa onde o jogo acontece: arena 3D grande (90 × 64 m) de exploração, inspirada
-na complexidade do BAPBAP (quarteirões, becos, pátios, cobertura, distritos), mas
+O mapa onde o jogo acontece: arena 3D grande (90 × 64 m) de exploração, densa
+(quarteirões, becos, pátios, cobertura, distritos) e
 no tema do Arena of Ascendants. A simulação continua a mesma (`main.gd`, x/y);
 esta pasta só desenha o mundo em 3D e liga o fog de linha de visão.
 
@@ -93,19 +93,19 @@ Simetria de rotação de 180° (nenhum lado nasce com vantagem). Distritos:
   qualquer aliado vivo. Bem de perto (`VISAO_PERTO`, 4 m) sempre se percebe o inimigo.
 - Bater ou apanhar revela por ~1 s (`reveal_t`, que já existia para as moitas).
 - O chão fora da visão escurece numa grade de células de 1,5 m (atualizada 10×/s),
-  no estilo do BAPBAP (`shaders/fog_reel.gdshader`): nunca fica preto, perde cor,
+  com fade largo (`shaders/fog_reel.gdshader`): nunca fica preto, perde cor,
   e escurece (a trama de pontos foi desligada em 13/12/2026, `pontos_forca = 0`). Nunca visto = forte; já
   explorado = fraco. Telhados continuam visíveis como silhueta, para se orientar.
 - Até `VISAO_PERTO` (4 m, em `jogo_base.gd`) sempre se vê, mesmo sem linha de visão.
 
-## Câmera (estilo BAPBAP)
+## Câmera
 
 - Ortográfica, 50° abaixo do horizonte, 26 m de largura no zoom padrão (lidos de
   `data/camera.json`; `INCLINACAO` e `LARGURA_CAMERA` em `jogo_base.gd` são só reserva).
   A rodinha só ajusta ±10% (`zoom_faixa`). O PR 57 tinha 60°; o conselho de 12/12 fixou 50°.
 - A câmera anda de 1,5 a 2 m na direção da mira (`olhar_min_m`, `olhar_max_m`).
 - Herói em sprite: billboard virado para a câmera, altura aparente `ALTURA_SPRITE`
-  (~7-8% da altura da tela, como no BAPBAP).
+  (~7-8% da altura da tela).
 - Indicadores (main.gd): a sua mira é branca (cinza se em recarga); o aviso de área
   inimiga é vermelho, com o recheio crescendo até a borda.
 - Prints sem jogar: `godot --path . -s res://ferramentas/print_arena3d.gd -- <pasta> [herói]`.

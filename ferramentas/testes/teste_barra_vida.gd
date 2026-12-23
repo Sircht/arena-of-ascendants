@@ -1,5 +1,5 @@
 extends RefCounted
-# Barra de vida estilo Albion (interface/barra_vida.gd) e altura medida no modelo
+# Barra de vida (interface/barra_vida.gd) e altura medida no modelo
 # (arena3d/topo_heroi.gd), pedidos de Christopher em 23/12/2026:
 # 1) a barra inteira fica acima da cabeça de QUALQUER herói, forma e skin, olhando para qualquer lado;
 # 2) não flutua longe; 3) a faixa de baixo acompanha as passivas que enchem.

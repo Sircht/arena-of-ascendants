@@ -1,5 +1,5 @@
 extends RefCounted
-# MERCADO DE JOGADORES (estilo Albion): os preços são feitos por quem compra e vende.
+# MERCADO DE JOGADORES: os preços são feitos por quem compra e vende.
 # - Ordens de VENDA (itens ficam guardados) e de COMPRA (o ouro fica guardado), com taxa para abrir a ordem.
 # - Comprar/vender AGORA pega a melhor ordem do outro lado. Quem vende paga a taxa de venda.
 # - Materiais caem nas partidas (accounts.gd -> record_match); cosméticos são fabricados na Oficina.

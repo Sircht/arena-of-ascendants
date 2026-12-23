@@ -302,7 +302,7 @@
       },
       "e": {
         "nome": "Guarda de Ferro",
-        "desc": "Segure para bloquear. Nos primeiros 0,25 s vira parry e atordoa.",
+        "desc": "Segure para bloquear. Nos primeiros {janela_parry} s vira parry e atordoa.",
         "indicador": "nenhum",
         "recarga": 4.5,
         "duracao_max": 2.2,
@@ -400,7 +400,7 @@
       },
       "e": {
         "nome": "Armadilha",
-        "desc": "Espinhos que prendem por 1 s quem pisar.",
+        "desc": "Espinhos que prendem por {prende} s quem pisar.",
         "indicador": "area",
         "tipo_dano": "fisico",
         "escala_forca": 0.25,
@@ -415,7 +415,7 @@
       },
       "r": {
         "nome": "Chuva de Flechas",
-        "desc": "Área grande que machuca por 3 s.",
+        "desc": "Área grande que machuca por {duracao} s.",
         "indicador": "area",
         "tipo_dano": "fisico",
         "escala_forca": 0.25,
@@ -470,7 +470,7 @@
     "skills": {
       "b": {
         "nome": "Estilhaço",
-        "desc": "Escolha o ponto: um estilhaço de gelo cai ali e explode em área, com 1 Frio. Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes. Parar de atacar zera.",
+        "desc": "Escolha o ponto: um estilhaço de gelo cai ali e explode em área, com {frio} Frio. Passiva Ritmo Glacial: cada ataque seguido conjura {ritmo_bonus:%} mais rápido, até {ritmo_max} vezes. Parar de atacar zera.",
         "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -488,7 +488,7 @@
       },
       "q": {
         "nome": "Lança de Gelo",
-        "desc": "Lenta e forte, aplica 2 Frio e empurra.",
+        "desc": "Lenta e forte, aplica {frio} Frio.",
         "indicador": "linha",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -599,7 +599,7 @@
       },
       "e": {
         "nome": "Passo Sombrio",
-        "desc": "Marca um ponto. Aperte de novo em até 4 s para teleportar e explodir.",
+        "desc": "Marca um ponto. Aperte de novo em até {janela} s para teleportar e explodir.",
         "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -772,7 +772,7 @@
     "skills": {
       "b": {
         "nome": "Corte Duplo",
-        "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas +50% e pontos de Sombra (3 pontos = explosão).",
+        "desc": "2 cortes rápidos e um giro que empurra. Passiva: pelas costas {dano_costas:+%} e pontos de Sombra ({sombra_max} pontos = explosão).",
         "indicador": "cone",
         "tipo_dano": "fisico",
         "escala_forca": 0.4,
@@ -808,7 +808,7 @@
       },
       "e": {
         "nome": "Marca da Morte",
-        "desc": "Marca o inimigo mais perto do mouse por 4 s: +20% de dano nele. Matar o marcado recarrega o dash.",
+        "desc": "Marca o inimigo mais perto do mouse por {duracao} s: +{dano_extra:%} de dano nele. Matar o marcado recarrega o dash.",
         "indicador": "nenhum",
         "recarga": 10.0,
         "alcance": 168.0,
@@ -818,7 +818,7 @@
       },
       "r": {
         "nome": "Dança das Lâminas",
-        "desc": "Some 1 s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de 25%. Se não matar, volta.",
+        "desc": "Some {atraso} s invisível e invencível, aparece na área e dá 3 cortes. O último executa quem ficar abaixo de {executa:%}. Se não matar, volta.",
         "indicador": "area",
         "tipo_dano": "fisico",
         "escala_forca": 0.85,
@@ -832,7 +832,7 @@
       },
       "s": {
         "nome": "Passo Sombrio",
-        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por 2,5 s.",
+        "desc": "Blink curto. Mirando no marcado, aparece nas costas dele. Fica invisível por {invis_duracao} s.",
         "indicador": "dash",
         "recarga": 8.0,
         "alcance": 120.0,
@@ -862,7 +862,7 @@
     "skills": {
       "b": {
         "nome": "Ponteiro",
-        "desc": "Tecelão das Eras: projétil de areia de 10 m, 65 de dano. Ponteiro do Ocaso: combo de espada de 2 m, 75 de dano no lugar, sem avanço, e +14 de dano por acerto seguido (até +56). Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão. Passiva Última Hora: a cada 12 s marca o inimigo visível mais perto por 3 s; acertar o marcado reduz recargas e gera Areia (5 = próxima skill ampliada).",
+        "desc": "Tecelão das Eras: projétil de areia de {alcance:m}. Ponteiro do Ocaso: combo de espada de {raio_ponteiro:m} no lugar, sem avanço, e +{combo_bonus_ponteiro:extra} de dano por acerto seguido (até {combo_max_ponteiro} vezes). Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão. Passiva Última Hora: a cada {marca_intervalo} s marca o inimigo visível mais perto por {marca_duracao} s; acertar o marcado reduz recargas e gera Areia ({areia_max} = próxima skill ampliada).",
         "indicador": "linha",
         "tipo_dano": "magico",
         "escala_forca": 0.2,
@@ -873,8 +873,8 @@
         "raio": 9.0,
         "arco": 130.0,
         "velocidade": 620.0,
-        "desc_longe": "Projétil ponteiro de relógio de 10 m, 65 de dano, girando com rastro ciano. Terceiro acerto seguido solta onda de areia.",
-        "desc_perto": "Combo de espada de 2 m: 75 de dano no lugar, sem avanço nem perseguição, e +14 por acerto seguido, até +56. Errar zera o bônus. Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão.",
+        "desc_longe": "Projétil ponteiro de relógio de {alcance:m}, {dano:dano} de dano, girando com rastro ciano. Terceiro acerto seguido solta onda de areia.",
+        "desc_perto": "Combo de espada de {raio_ponteiro:m}: {dano_ponteiro:dano} de dano no lugar, sem avanço nem perseguição, e +{combo_bonus_ponteiro:extra} por acerto seguido, até {combo_max_ponteiro} vezes. Errar zera o bônus. Terceiro acerto seguido no mesmo alvo solta onda de areia e lentidão.",
         "recarga_ponteiro": 0.32,
         "dano_ponteiro": 75.0,
         "raio_ponteiro": 48.0,
@@ -894,7 +894,7 @@
       },
       "q": {
         "nome": "Corte do Segundo",
-        "desc": "Tecelão das Eras: projétil de areia de 12 m que atravessa o primeiro alvo, com dano reduzido no segundo. Ponteiro do Ocaso: dash de 6 m cortando quem atravessar, 120 de dano, sem invulnerável. Com Areia cheia, volta cortando na volta.",
+        "desc": "Tecelão das Eras: projétil de areia de {alcance:m} que atravessa o primeiro alvo, com dano reduzido no segundo. Ponteiro do Ocaso: dash de {alcance_ponteiro:m} cortando quem atravessar, {dano_ponteiro:dano} de dano, sem invulnerável. Com Areia cheia, volta cortando na volta.",
         "indicador": "linha",
         "tipo_dano": "magico",
         "escala_forca": 0.3,
@@ -904,8 +904,8 @@
         "alcance": 288.0,
         "raio": 14.0,
         "velocidade": 560.0,
-        "desc_longe": "Projétil de 12 m que atravessa o primeiro alvo, dano reduzido no segundo. Com Areia cheia, volta batendo.",
-        "desc_perto": "Dash de 6 m com corte atravessando: 120 de dano em quem cruzar o caminho, sem invulnerável. Com Areia cheia, volta cortando (90 de dano).",
+        "desc_longe": "Projétil de {alcance:m} que atravessa o primeiro alvo, dano reduzido no segundo. Com Areia cheia, volta batendo.",
+        "desc_perto": "Dash de {alcance_ponteiro:m} com corte atravessando: {dano_ponteiro:dano} de dano em quem cruzar o caminho, sem invulnerável. Com Areia cheia, volta cortando ({dano_volta_ponteiro:dano} de dano).",
         "perfura": 2.0,
         "dano_segundo": 0.6,
         "dano_volta": 100.0,
@@ -919,15 +919,15 @@
       },
       "e": {
         "nome": "Bolha de Duração",
-        "desc": "Tecelão das Eras: Bolha de Duração longe e maior por 3 s, inimigo lento e sem recarregar, aliado recarrega rápido. Ponteiro do Ocaso: arremessa o ponteiro em linha (10 m); se acertar um inimigo, teleporta para trás dele, causa 90 de dano, marca o alvo por 3 s e deixa lento. Parede bloqueia. Se errar, a recarga cai para 4 s. Com Areia cheia, o dano do arremesso sobe.",
+        "desc": "Tecelão das Eras: Bolha de Duração longe e maior por {duracao} s, inimigo lento e sem recarregar, aliado recarrega rápido. Ponteiro do Ocaso: arremessa o ponteiro em linha ({alcance_ponteiro:m}); se acertar um inimigo, teleporta para trás dele, causa {dano_ponteiro:dano} de dano, marca o alvo por {marca_duracao_ponteiro} s e deixa lento. Parede bloqueia. Se errar, a recarga cai para {recarga_erro_ponteiro} s. Com Areia cheia, o dano do arremesso sobe.",
         "indicador": "area",
         "recarga": 10.0,
         "alcance": 264.0,
         "raio": 120.0,
         "duracao": 3.0,
         "tick": 0.2,
-        "desc_longe": "Bolha grande posta de longe por 3 s: inimigo lento e sem recarregar, aliado recarrega rápido.",
-        "desc_perto": "Arremessa o ponteiro em linha (10 m): se acertar, você teleporta para trás do alvo, causa 90 de dano, marca por 3 s e deixa lento. Parede bloqueia. Errou, recarga de 4 s.",
+        "desc_longe": "Bolha grande posta de longe por {duracao} s: inimigo lento e sem recarregar, aliado recarrega rápido.",
+        "desc_perto": "Arremessa o ponteiro em linha ({alcance_ponteiro:m}): se acertar, você teleporta para trás do alvo, causa {dano_ponteiro:dano} de dano, marca por {marca_duracao_ponteiro} s e deixa lento. Parede bloqueia. Errou, recarga de {recarga_erro_ponteiro} s.",
         "alcance_ponteiro": 240.0,
         "raio_ponteiro": 12.0,
         "recarga_ponteiro": 8.0,
@@ -947,7 +947,7 @@
       },
       "r": {
         "nome": "Fim das Eras",
-        "desc": "Tecelão das Eras: canaliza 1 s (interrompível) e para o tempo numa área mirado de longe por 2 s, dano no fim pelo tempo parado. Ponteiro do Ocaso: canaliza 0,6 s e chama 7 ponteiros como lanças na área perto, 70 de dano cada uma.",
+        "desc": "Tecelão das Eras: canaliza {canalizacao} s (interrompível) e para o tempo numa área mirada de longe por {duracao} s, dano no fim pelo tempo parado. Ponteiro do Ocaso: canaliza {canalizacao_ponteiro} s e chama {quantidade_lancas_ponteiro} ponteiros como lanças na área perto, {dano_lanca_ponteiro:dano} de dano cada uma.",
         "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -957,8 +957,8 @@
         "alcance": 288.0,
         "raio": 150.0,
         "duracao": 2.0,
-        "desc_longe": "Canaliza 1 s e para o tempo numa área grande mirado de longe por 2 s. Dano no fim pelo tempo parado.",
-        "desc_perto": "Canaliza 0,6 s e chama 7 ponteiros como lanças caindo na área por 2,4 s, 70 de dano e lentidão em cada queda. Você continua lutando no meio.",
+        "desc_longe": "Canaliza {canalizacao} s e para o tempo numa área grande mirada de longe por {duracao} s. Dano no fim pelo tempo parado.",
+        "desc_perto": "Canaliza {canalizacao_ponteiro} s e chama {quantidade_lancas_ponteiro} ponteiros como lanças caindo na área por {duracao_ponteiro} s, {dano_lanca_ponteiro:dano} de dano e lentidão em cada queda. Você continua lutando no meio.",
         "alcance_ponteiro": 168.0,
         "canalizacao": 0.6,
         "dano_por_segundo": 90.0,
@@ -975,18 +975,18 @@
       },
       "s": {
         "nome": "Passo Anterior",
-        "desc": "Um holograma seu repete o que você fez há 3 segundos. O dash volta exatamente para o holograma. Não recupera vida.",
+        "desc": "Um holograma seu repete o que você fez há {janela} s. O dash volta exatamente para o holograma. Não recupera vida.",
         "indicador": "dash",
         "recarga": 8.0,
-        "desc_longe": "Um holograma seu repete o que você fez há 3 segundos. O dash volta exatamente para o holograma. Não recupera vida.",
-        "desc_perto": "Um holograma seu repete o que você fez há 2 segundos. O dash volta exatamente para o holograma, recarga menor. Não recupera vida.",
+        "desc_longe": "Um holograma seu repete o que você fez há {janela} s. O dash volta exatamente para o holograma. Não recupera vida.",
+        "desc_perto": "Um holograma seu repete o que você fez há {janela_ponteiro} s. O dash volta exatamente para o holograma, recarga maior. Não recupera vida.",
         "janela": 2.0,
         "janela_ponteiro": 1.0,
         "recarga_ponteiro": 10.0
       },
       "f": {
         "nome": "Trocar de Forma",
-        "desc": "C troca de forma, recarga de 6 s. Tecelão das Eras: frágil, básico de 10 m e kit de longe, seguro mantendo distância. Ponteiro do Ocaso: combo de espada forte no lugar, dash cortante, arremesso de ponteiro com teleporte e lanças, mas exposto no corpo a corpo. Trocar é risco e recompensa.",
+        "desc": "C troca de forma, recarga de {recarga} s. Tecelão das Eras: frágil, básico e kit de longe, seguro mantendo distância. Ponteiro do Ocaso: combo de espada forte no lugar, dash cortante, arremesso de ponteiro com teleporte e lanças, mas exposto no corpo a corpo. Trocar é risco e recompensa.",
         "indicador": "nenhum",
         "recarga": 6.0,
         "velocidade_tecelao": 1.0,
@@ -1020,7 +1020,7 @@
     "skills": {
       "b": {
         "nome": "Socos do Firmamento",
-        "desc": "Socos alternados de pedra com o tronco girando junto, um braço de cada vez e avanço curto. O terceiro é marretada dos dois punhos para baixo: dano em volta dele, empurrão forte para fora. Passiva Placas do Firmamento: parado, ganha 1 placa a cada 0,8 s (até 4), cada placa reduz o dano recebido em 6%. Andar derruba as placas.",
+        "desc": "Socos alternados de pedra com o tronco girando junto, um braço de cada vez. O terceiro é marretada dos dois punhos para baixo, com dano em volta dele. Passiva Placas do Firmamento: parado, ganha 1 placa a cada {placas_tempo} s (até {placas_max}), cada placa reduz o dano recebido em {placas_reducao:%}. Andar derruba as placas.",
         "indicador": "cone",
         "tipo_dano": "fisico",
         "escala_forca": 0.45,
@@ -1044,7 +1044,7 @@
       },
       "q": {
         "nome": "Órbita Celeste",
-        "desc": "A esfera gira e puxa quem está na área marcada para o centro dela por 1,6 s, com dano por tick e lentidão.",
+        "desc": "A esfera gira e puxa quem está na área marcada para o centro dela por {duracao} s, com dano por tick e lentidão.",
         "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -1061,7 +1061,7 @@
       },
       "e": {
         "nome": "Pilares do Firmamento",
-        "desc": "Ele bate as palmas e a parede de pedra cinza emerge do chão: quatro pilares em arco barram passagem e tiro por 6 s e têm vida própria, dá para derrubar. Pilar que surge onde um inimigo está joga ele para cima, com dano e atordoamento.",
+        "desc": "Ele bate as palmas e a parede de pedra cinza emerge do chão: {blocos} pilares em arco barram passagem e tiro por {duracao} s e têm vida própria, dá para derrubar. Pilar que surge onde um inimigo está joga ele para cima, com dano e atordoamento.",
         "indicador": "muro",
         "tipo_dano": "fisico",
         "escala_forca": 0.25,
@@ -1101,7 +1101,7 @@
       },
       "s": {
         "nome": "Marcha do Colosso",
-        "desc": "Corrida gradual controlada pelo mouse por 3,2 s: sai pesado, acelera sem parar e vira cada vez pior conforme embala, estilo ult do Sion. O WASD não comanda a corrida. Ao encostar em inimigo, reboca ele na frente empurrando enquanto corre, soltando no fim, na distância máxima ou na parede. Bater na parede com o inimigo rebocado dá dano extra e atordoa mais. O impacto joga quem estiver perto para cima, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
+        "desc": "Corrida gradual controlada pelo mouse por {duracao} s: sai pesado, acelera sem parar e vira cada vez pior conforme embala. O WASD não comanda a corrida. Ao encostar em inimigo, reboca ele na frente empurrando enquanto corre, soltando no fim, na distância máxima ou na parede. Bater na parede com o inimigo rebocado dá dano extra e atordoa mais. O impacto joga quem estiver perto para cima, mais forte quanto mais velocidade juntou. Apertar Shift de novo encerra batendo no chão.",
         "indicador": "dash",
         "tipo_dano": "fisico",
         "escala_forca": 0.35,
@@ -1203,7 +1203,7 @@
       },
       "r": {
         "nome": "Grande Badalada",
-        "desc": "Ativa a aura por 8s: combo maior, com mais alcance e dano. Apertar R de novo solta a onda espiritual em cone na frente e encerra a aura. Sem sino, so onda e aura.",
+        "desc": "Ativa a aura por {duracao} s: combo maior, com mais alcance e dano. Apertar R de novo solta a onda espiritual em cone na frente e encerra a aura.",
         "indicador": "cone",
         "tipo_dano": "magico",
         "escala_forca": 0.2,
@@ -1224,7 +1224,7 @@
       },
       "s": {
         "nome": "Passo do Sino",
-        "desc": "Mortal de verdade no Shift, arco de 0,40 s com escudo de onda da palma, mesma distancia do dash antigo. Atravessa inimigo, nao atravessa parede nem pilar, sem invulnerabilidade.",
+        "desc": "Mortal de verdade no Shift, arco de {duracao} s com escudo de onda da palma. Atravessa inimigo, não atravessa parede nem pilar, sem invulnerabilidade.",
         "indicador": "dash",
         "tipo_dano": "fisico",
         "escala_forca": 0.1,
@@ -1277,7 +1277,7 @@
       },
       "q": {
         "nome": "Tiro Engatilhado",
-        "desc": "Tiro carregado que atravessa todos e deixa Brasa por 4 s. O próximo tiro no alvo explode a Brasa em área.",
+        "desc": "Tiro carregado que atravessa todos e deixa Brasa por {marca_duracao} s. O próximo tiro no alvo explode a Brasa em área.",
         "indicador": "linha",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -1316,7 +1316,7 @@
       },
       "r": {
         "nome": "Pião de Fogo",
-        "desc": "Dash até o mouse girando, com rajada de fogo em volta. Aperte R de novo: até 3 dashes em 5 s. O último explode.",
+        "desc": "Dash até o mouse girando, com rajada de fogo em volta. Aperte R de novo: até {dashes} dashes em {duracao} s. O último explode.",
         "indicador": "area",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -1334,7 +1334,7 @@
        },
       "s": {
         "nome": "Risca-Fósforo",
-        "desc": "Dash até o mouse riscando o chão. A trilha queima por 1,6 s.",
+        "desc": "Dash até o mouse riscando o chão. A trilha queima por {duracao_rastro} s.",
         "indicador": "dash",
         "tipo_dano": "magico",
         "escala_forca": 0.0,

@@ -1,5 +1,5 @@
 extends SceneTree
-# Prova da fog com fade tipo BAPBAP: jogador parado ao lado de parede alta,
+# Prova da fog com fade largo: jogador parado ao lado de parede alta,
 # inimigo escondido atrás dela, depois o jogador anda ao redor do canto e o
 # inimigo reaparece. A borda da fog desliza suave e o fora de visão continua
 # legível, sem véu preto e sem círculo duro.

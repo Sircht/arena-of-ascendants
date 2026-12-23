@@ -1,5 +1,5 @@
 {
- "_LEIA": "Icones minimalistas das folhas do ChatGPT em assets/ui/skills/<heroi>_<tecla>.png (b q e s r p, aionm = Aion melee, aion_f = C trocar de forma). Cooldown usa a versao _pb preto e branco. cor_predominante e a moldura do heroi no HUD, selecao e tooltip. Simbolos de vetor ficam como reserva se faltar PNG. A tecla C do Aion fica em herois.aion.forma, com campo arte modular para trocar o PNG sem codigo.",
+ "_LEIA": "Icones minimalistas em assets/ui/skills/<heroi>_<tecla>.png (b q e s r p, aionm = Aion melee, aion_f = C trocar de forma). Cooldown usa a versao _pb preto e branco. cor_predominante e a moldura do heroi no HUD, selecao e tooltip. Simbolos de vetor ficam como reserva se faltar PNG. A tecla C do Aion fica em herois.aion.forma, com campo arte modular para trocar o PNG sem codigo.",
  "cooldown_fundo": "#050505",
  "cooldown_moldura": "#737373",
  "cooldown_simbolo": "#F2F2F2",

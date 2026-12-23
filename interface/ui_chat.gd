@@ -1,5 +1,5 @@
 extends RefCounted
-# CHAT COM ABAS estilo Albion, desenho próprio do Arena.
+# CHAT COM ABAS, desenho próprio do Arena.
 # Fechado, some 100%: só o Enter abre o painel e o Esc fecha. Mensagem nova
 # de jogador vira um aviso curto de uma linha, sem painel nem abas.
 # Configurável pela engrenagem: abas visíveis, cor por canal, tamanho, opacidade,
