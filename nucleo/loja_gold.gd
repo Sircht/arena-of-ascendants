@@ -143,5 +143,29 @@ static func comprar(g, c: Dictionary) -> Dictionary:
 	return {"ok": true, "motivo": ""}
 
 
+## A venda em dinheiro está ligada para esta conta? Quem diz é o servidor.
+static func vende() -> bool:
+	return estado == "ok" and _servidor.get("vende_gold", false) == true
+
+
+## Pede um Pix do pacote. {"ok", "motivo"} e, se deu certo, "codigo", "qr", "gold" e "centavos".
+static func pedir_pix(g, pacote: String, maior: bool) -> Dictionary:
+	if g.supabase == null or not g.supabase.logado_online():
+		return _nao("sessao")
+	var r: Dictionary = await g.supabase.gold_pix(pacote, maior)
+	var http := int(r.get("codigo", 0))
+	var d: Variant = r.get("dados")
+	if http == 0:
+		return _nao("rede")
+	if http == 401:
+		return _nao("sessao")
+	if http != 200 or not d is Dictionary or not d.has("ok") or (d["ok"] and str(d.get("codigo", "")) == ""):
+		return _nao("erro")
+	if not d["ok"]:
+		var motivo := str(d.get("motivo", ""))
+		return _nao(motivo if motivo in ["fechada", "muitos", "provedor"] else "erro")
+	return d.merged({"motivo": "", "qr": ""})
+
+
 static func _nao(motivo: String) -> Dictionary:
 	return {"ok": false, "motivo": motivo}

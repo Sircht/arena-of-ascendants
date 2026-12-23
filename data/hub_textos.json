@@ -208,6 +208,27 @@
     "erro": "O servidor não conseguiu responder agora. Tente de novo: você não paga duas vezes."
    }
   },
+  "pix": {
+   "titulo": "Pagar com Pix",
+   "maior": "Tenho 18 anos ou sou o responsável pela compra.",
+   "info": "O pagamento é pelo Mercado Pago. O Gold entra na conta assim que o Pix for confirmado.",
+   "gerar": "Gerar Pix",
+   "gerando": "Gerando...",
+   "como": "Abra o app do seu banco, escolha Pix e leia o QR ou cole o código. Vale por 1 hora.",
+   "esperando": "Esperando o pagamento...",
+   "copiar": "Copiar código",
+   "copiado": "Copiado",
+   "fechar": "Fechar",
+   "chegou": "%s de Gold na sua conta!",
+   "erros": {
+    "fechada": "A venda de Gold ainda não abriu.",
+    "muitos": "Você já gerou muitos Pix. Pague um deles ou espere uma hora.",
+    "provedor": "O Mercado Pago não respondeu. Nada foi cobrado: tente de novo.",
+    "rede": "Sem resposta do servidor. Nada foi cobrado: tente de novo.",
+    "sessao": "Sua sessão venceu. Saia da conta e entre de novo para comprar.",
+    "erro": "O servidor não conseguiu gerar o Pix. Nada foi cobrado: tente de novo."
+   }
+  },
   "adquirido": "Adquirido",
   "preco": "%s de Prata",
   "so_prata": "Prata se ganha jogando. Nada nesta seção é pago com dinheiro.",
