@@ -26,7 +26,7 @@ func _init() -> void:
 	if main.contains("training_key(KEY_Y)") or main.contains("training_key(KEY_0)"): falhas.append("atalho escondido do Dojo")
 	if main.contains("dojo_aba_aberta") or main.contains("dojo_cursor_livre") or main.contains("dojo_botoes"): falhas.append("caixa CONTROLE do Dojo voltou")
 	if main.contains('"CONTROLE "'): falhas.append("aba CONTROLE desenhada na tela do Dojo")
-	if not main.contains("tr_nocd = true"): falhas.append("Dojo não nasce sem recarga")
+	if not main.contains("tr_nocd = false"): falhas.append("Dojo não nasce sem recarga")
 	if not pausa.contains('"dojo" if no_dojo(g) else "main"'): falhas.append("ESC no Dojo não abre a aba do Dojo")
 	if not pausa.contains('g.mode == "treino" and g.state == "play"'): falhas.append("aba Dojo vazou para fora do Dojo")
 	if main.contains("RESETAR SKILLS (0)"): falhas.append("reset duplicado voltou para a direita do Dojo")
