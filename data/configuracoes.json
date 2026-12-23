@@ -44,6 +44,7 @@
   "dojo": [
     "dojo_ult",
     "dojo_heroi",
+    "dojo_simulador",
     "dojo_cd",
     "dojo_vida",
     "dojo_inimigo"
@@ -146,6 +147,9 @@
       "largura": 96
     },
     "dojo_heroi": {
+      "tipo": "botao"
+    },
+    "dojo_simulador": {
       "tipo": "botao"
     }
   },

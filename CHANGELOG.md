@@ -1,3 +1,9 @@
+## Próxima versão: simulador de herói no Dojo
+- Terminal "Simulador de herói" no fundo do Dojo: chegue perto e aperte F (ou use a aba do ESC) para trazer qualquer herói, com a vida e as defesas reais dele. Atlas e Valeron também com as skins.
+- Medidor ao lado da barra de vida: DPS, total, maior golpe, golpes e em quanto tempo ele caiu. O herói volta inteiro na hora.
+- Carga suprema: círculo dourado no chão que enche a ult de quem pisa.
+- Dummies de palha inimigos (vermelho) e aliados (azul). Empurrado, o boneco volta para o lugar dele.
+- Lugares e tempos em `data/dojo.json`; regra em `nucleo/dojo.gd`.
 ## Próxima versão: parede do Boreas em cristal e passiva fora do rosto
 - Muralha de Gelo com visual novo: cristais 3D no lugar dos blocos lisos. Sobe do chão, racha conforme apanha, estoura em cacos quando quebra e afunda quando o tempo acaba. Vida, duração e tamanho são os mesmos.
 - Saiu o desenho antigo que aparecia atravessado em relação à parede.
