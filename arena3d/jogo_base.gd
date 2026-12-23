@@ -44,6 +44,7 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
+const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -1155,6 +1156,23 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	corpo.scale = Vector3.ONE * escala_heroi() * (1.0 + sim.modv(m, "corpo"))
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
+	var palha: bool = m.dummy and not m.dojo_sim
+	var boneco = corpo.get_node_or_null("BonecoTreino")
+	if boneco != null:
+		boneco.visible = palha
+	if palha:
+		if boneco == null:
+			boneco = BonecoTreino3D.new()
+			corpo.add_child(boneco)
+		sp.visible = false
+		modelo.visible = false
+		(corpo.get_node("Contorno") as Sprite3D).visible = false
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+		boneco.sincronizar(m, sim.team_col(m), dt)
+		var anel_p: MeshInstance3D = corpo.get_child(2)
+		(anel_p.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
+		anel_p.visible = true
+		return
 	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin(m))
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
@@ -1426,6 +1444,8 @@ func atualizar_cena(dt: float) -> void:
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+	if mapa.has_method("atualizar_dojo"):
+		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
 	_sincronizar_gelo()
 	if _chao_rachado != null:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))

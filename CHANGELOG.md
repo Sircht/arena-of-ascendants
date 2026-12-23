@@ -1,3 +1,10 @@
+## Próxima versão: simulador de herói no Dojo
+- Terminal "Simulador de herói" no fundo do Dojo: chegue perto e aperte F (ou use a aba do ESC) para trazer qualquer herói, com a vida e as defesas reais dele. Atlas e Valeron também com as skins.
+- Medidor ao lado da barra de vida: DPS, total, maior golpe, golpes e em quanto tempo ele caiu. O herói volta inteiro na hora.
+- Carga suprema: círculo dourado no chão que enche a ult de quem pisa.
+- Dummies de palha inimigos (vermelho) e aliados (azul). Empurrado, o boneco volta para o lugar dele.
+- Lugares e tempos em `data/dojo.json`; regra em `nucleo/dojo.gd`.
+
 ## Próxima versão: básico novo do Boreas
 - O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
 - Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes (0,42 s para 0,25 s). Ficar 1,4 s sem atacar zera.

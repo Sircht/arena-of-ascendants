@@ -56,6 +56,7 @@ const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
 const UIP := preload("res://interface/ui_pick.gd")
+const DOJO := preload("res://nucleo/dojo.gd")   # simulador de herói, carga suprema e medidor do Dojo
 const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
@@ -426,9 +427,14 @@ var tr_nocd := true
 var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
 var dojo_ult_cheia := false
 var _dojo_cfg := {}
+var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de data/dojo.json)
+var dojo_sim_skin := ""
+var dojo_carga_t := 0.0       # tempo até a carga suprema voltar
 var le_adm: LineEdit
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
 var pick_sel := "war"
+var pick_alvo := "eu"         # "eu" ou "simulador": para quem é o herói escolhido (interface/ui_pick.gd)
+var pick_skin := ""           # skin do herói do simulador
 var pick_t := 0.0
 var adm_edit := ""               # campo sendo digitado no painel ADM ("" = nenhum)
 # zoom da câmera escolhido pelo jogador (rodinha do mouse na partida); fica salvo
@@ -929,15 +935,10 @@ func start_training() -> void:
 	ev_mods = {}
 	crown = null
 	card_open = false
-	var alvos: Array = dojo_cfg().get("alvos", [])
-	if alvos.is_empty():
-		alvos = [{"nome": "Alvo perto", "x": 120, "y": 0}, {"nome": "Alvo longe", "x": 300, "y": -110}, {"nome": "Alvo longe", "x": 300, "y": 110}]
-	for a in alvos:
-		if a is Dictionary:
-			add_dummy(CENTER + Vector2(float(a.get("x", 160)), float(a.get("y", 0))), str(a.get("nome", "Boneco")))
 	snap_cam()
 	fx = FX.new()
 	fx.skills.pele = _skin_de
+	DOJO.montar(self)   # dummies e herói do simulador
 	proj.clear()
 	proj_visual.limpar()
 	areas.clear()
@@ -962,10 +963,10 @@ func go_training() -> void:
 	sfx.play("fight")
 
 
-func add_dummy(at: Vector2, nome: String = "Boneco") -> void:
+func add_dummy(at: Vector2, nome: String = "Boneco", time: int = 1) -> void:
 	var d := make_fighter("war", at.x, false)
 	d.dummy = true
-	d.team = 1
+	d.team = time
 	d.y = at.y
 	d.maxhp = 1000.0
 	d.hp = d.maxhp
@@ -988,7 +989,7 @@ func dummy_ai(m: Fighter) -> void:
 	m.ax = P[0].x
 	m.ay = P[0].y
 	var vel := float(dojo_cfg().get("velocidade_bonecos", 1.0))
-	if dojo_inimigo_modo == "atacando":
+	if dojo_inimigo_modo == "atacando" and m.team != P[0].team:
 		var d := Vector2(P[0].x - m.x, P[0].y - m.y)
 		if d.length() > 150.0:
 			m.mx = clampf(d.x / 60.0, -1.0, 1.0) * vel
@@ -1006,6 +1007,11 @@ func dummy_ai(m: Fighter) -> void:
 	else:
 		m.mx = 0.0
 		m.my = 0.0
+		# empurrado para longe: volta para o lugar dele quando param de bater
+		var casa := m.dhome - Vector2(m.x, m.y)
+		if casa.length() > 8.0 and gtime - m.dlast_t > 1.5:
+			m.mx = clampf(casa.x / 40.0, -1.0, 1.0)
+			m.my = clampf(casa.y / 40.0, -1.0, 1.0)
 
 
 func dummy_dps(m: Fighter) -> float:
@@ -1023,8 +1029,8 @@ func training_step() -> void:
 		if not m.dummy:
 			continue
 		m.dhits = m.dhits.filter(func(h): return gtime - float(h[0]) <= 5.0)
-		# depois de 3 s sem apanhar, o boneco se cura
-		if gtime - m.dlast_t > 3.0 and m.hp < m.maxhp:
+		# um tempo sem apanhar (data/dojo.json, medidor.recupera_s), o boneco se cura
+		if gtime - m.dlast_t > DOJO.recupera_s(self) and m.hp < m.maxhp:
 			m.hp = m.maxhp
 			m.ghost_hp = m.hp
 	if tr_god or P[0].hp <= 0.0:
@@ -1033,6 +1039,7 @@ func training_step() -> void:
 	if dojo_ult_cheia:
 		P[0].ult = 100.0
 		P[0].ult_ready = true
+	DOJO.passo(self)
 
 
 func swap_hero(c: String) -> void:
@@ -1068,6 +1075,7 @@ func training_key(code) -> bool:
 func dojo_acao(id: String, valor: Variant = null) -> void:
 	match id:
 		"heroi": UIP.open(self)
+		"simulador": UIP.open(self, "simulador")
 		"ult":
 			dojo_ult_cheia = valor   # ligada, o passo do treino mantém a ult cheia
 			if valor and not P.is_empty():
@@ -1110,15 +1118,6 @@ func draw_dummy(m: Fighter) -> void:
 	draw_line(Vector2(-5, -77), Vector2(-2, -74), Color(0.2, 0.15, 0.1), 2.0)
 	draw_line(Vector2(5, -77), Vector2(2, -74), Color(0.2, 0.15, 0.1), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# medidor em cima do boneco
-	var a := head(m.x, m.y, 122.0)
-	screen_begin()
-	var dps := dummy_dps(m)
-	if m.dtotal > 0.0:
-		draw_rect(Rect2(a.x - 56.0, a.y - 34.0, 112.0, 30.0), Color(0, 0, 0, 0.6))
-		UI.text(self, "DPS %d" % int(dps), Vector2(a.x - 56.0, a.y - 20.0), 12, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 112.0, true)
-		UI.text(self, "total %d  ·  maior %d" % [int(m.dtotal), int(m.dbig)], Vector2(a.x - 56.0, a.y - 7.0), 9, Color(0.9, 0.9, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 112.0)
-	world_begin()
 
 
 
@@ -5657,6 +5656,11 @@ func _input(event: InputEvent) -> void:
 			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
 			get_viewport().set_input_as_handled()
 			return
+		# perto do terminal a tecla é dele, mesmo que o jogador use F em outra ação
+		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == DOJO.TECLA and DOJO.perto_terminal(self):
+			UIP.open(self, "simulador")
+			get_viewport().set_input_as_handled()
+			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
@@ -7379,6 +7383,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
+	if m.dummy:
+		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
 	world_begin()
@@ -7956,6 +7962,8 @@ func _draw() -> void:
 			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()
 	draw_fog()
+	if mode == "treino" and state == "play":
+		DOJO.desenhar_rotulos(self)
 	if not adm_fantasma:
 		draw_crosshair()
 	# daqui em diante, interface fixa na tela (não treme nem dá zoom)

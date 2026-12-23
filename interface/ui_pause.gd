@@ -176,7 +176,7 @@ static func click(g, mp: Vector2) -> void:
 		UIT.click(g, mp)
 		return
 	var id := CFG.click(g, linhas(g), mp, origem_lista(g))
-	if id in ["teclas", "dojo_heroi"]:
+	if id in ["teclas", "dojo_heroi", "dojo_simulador"]:
 		press(g, id)
 	if id != "":
 		return
@@ -197,6 +197,9 @@ static func press(g, id: String) -> void:
 		"dojo_heroi":
 			close(g)
 			g.dojo_acao("heroi")
+		"dojo_simulador":
+			close(g)
+			g.dojo_acao("simulador")
 		"leave":
 			# sala de treino e teste do editor saem direto; partida de verdade pergunta (conta como derrota)
 			if g.mode == "treino":

@@ -11,11 +11,19 @@ extends "res://arena3d/mapa_base.gd"
 # dojo_biombo.png e dojo_estandarte.png. Sem o arquivo, a peça fica na cor de reserva.
 # Cada peça é uma função separada: para mudar uma, mexa só nela.
 
+const BUFFS := preload("res://arena3d/buffs_3d.gd")   # usa só o extrudar(), para o raio da carga suprema
+
 var cfg: Dictionary = {}
 var _mats_dojo := {}
 var _ilhas_fundo: Array = []
 var _nuvens_fundo: Array = []
 var _tempo_fundo := 0.0
+var _dojo: Dictionary = {}          # data/dojo.json inteiro (simulador e carga_suprema ficam fora do bloco mapa)
+var _carga_nucleo: Node3D            # gema e anéis da carga suprema: somem durante a recarga
+var _carga_disco: StandardMaterial3D
+var _carga_luz: OmniLight3D
+var _sim_holo: Node3D                # losango girando em cima do terminal
+var _tempo_pecas := 0.0
 
 
 func _init() -> void:
@@ -102,6 +110,9 @@ func construir() -> void:
 	_biombo_norte()
 	_estandartes()
 	_postes_treino()
+	_terminal_simulador()
+	_plataforma_simulador()
+	_carga_suprema()
 	_petalas()
 	_fundo_epico()
 
@@ -245,6 +256,153 @@ func _petalas() -> void:
 	poeira.visibility_aabb = AABB(Vector3(-larg * 0.6, -6, -prof * 0.6),
 		Vector3(larg * 1.2, 14, prof * 1.2))
 	add_child(poeira)
+
+
+# ------------------------------------------------------------------ simulador e carga suprema
+# Posições em data/dojo.json (pixels da simulação, 24 = 1 m). A regra mora em nucleo/dojo.gd.
+func _bloco_dojo(nome: String) -> Dictionary:
+	if _dojo.is_empty() and FileAccess.file_exists("res://data/dojo.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+		_dojo = d if d is Dictionary else {}
+	var b = _dojo.get(nome, {})
+	return b if b is Dictionary else {}
+
+
+func _pos_dojo(b: Dictionary, cx := "x", cy := "y") -> Vector3:
+	return Vector3(float(b.get(cx, 0.0)) / 24.0, 0.0, float(b.get(cy, 0.0)) / 24.0)
+
+
+# terminal atrás da borda norte: não precisa de colisão e não atrapalha tiro
+func _terminal_simulador() -> void:
+	var b := _bloco_dojo("simulador")
+	if b.is_empty():
+		return
+	var no := Node3D.new()
+	no.name = "TerminalSimulador"
+	no.position = _pos_dojo(b)
+	add_child(no)
+	var azul := Color(0.16, 0.26, 0.58)
+	var ouro := Color(0.82, 0.60, 0.26)
+	_cilindro_dojo(no, 0.62, 0.72, 0.22, Vector3(0, 0.11, 0), _mat_cor(ouro, 0.5, 0.38), 6)
+	_cilindro_dojo(no, 0.34, 0.46, 1.05, Vector3(0, 0.74, 0), _mat_cor(azul, 0.2, 0.6), 6)
+	_cilindro_dojo(no, 0.48, 0.36, 0.14, Vector3(0, 1.32, 0), _mat_cor(ouro, 0.5, 0.38), 6)
+	# tela inclinada para a câmera
+	var moldura := _cilindro_dojo(no, 0.66, 0.66, 0.10, Vector3(0, 1.72, 0.05), _mat_cor(ouro, 0.5, 0.38), 6)
+	moldura.rotation_degrees = Vector3(55, 0, 0)
+	var tela := _cilindro_dojo(no, 0.54, 0.54, 0.12, Vector3(0, 1.725, 0.06), _mat_luz(Color(0.10, 0.55, 0.95), 0.6), 6)
+	tela.rotation_degrees = Vector3(55, 0, 0)
+	_sim_holo = Node3D.new()
+	_sim_holo.position = Vector3(0, 2.4, 0)
+	no.add_child(_sim_holo)
+	_cilindro_dojo(_sim_holo, 0.0, 0.17, 0.24, Vector3(0, 0.12, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.7), 4)
+	_cilindro_dojo(_sim_holo, 0.17, 0.0, 0.24, Vector3(0, -0.12, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.7), 4)
+
+
+# plataforma onde o herói escolhido aparece: baixa, dá para andar por cima
+func _plataforma_simulador() -> void:
+	var b := _bloco_dojo("simulador")
+	if b.is_empty():
+		return
+	var no := Node3D.new()
+	no.name = "PlataformaSimulador"
+	no.position = _pos_dojo(b, "plataforma_x", "plataforma_y")
+	add_child(no)
+	var r := float(b.get("plataforma_raio_m", 1.6))
+	_cilindro_dojo(no, r, r + 0.08, 0.05, Vector3(0, 0.055, 0), _mat_cor(Color(0.82, 0.60, 0.26), 0.5, 0.38), 6)
+	_cilindro_dojo(no, r - 0.14, r - 0.14, 0.05, Vector3(0, 0.065, 0), _mat_cor(Color(0.16, 0.26, 0.58), 0.2, 0.6), 6)
+	_cilindro_dojo(no, r - 0.42, r - 0.42, 0.05, Vector3(0, 0.07, 0), _mat_luz(Color(0.10, 0.55, 0.95), 0.4), 6)
+	_cilindro_dojo(no, r - 0.50, r - 0.50, 0.05, Vector3(0, 0.075, 0), _mat_cor(Color(0.30, 0.36, 0.58), 0.0, 0.9), 6)
+
+
+# círculo que enche a ult: disco no chão com o raio real de coleta e raio dourado flutuando
+func _carga_suprema() -> void:
+	var b := _bloco_dojo("carga_suprema")
+	if b.is_empty():
+		return
+	var no := Node3D.new()
+	no.name = "CargaSuprema"
+	no.position = _pos_dojo(b)
+	add_child(no)
+	var r := float(b.get("raio_px", 40.0)) / 24.0
+	_cilindro_dojo(no, r, r + 0.08, 0.06, Vector3(0, 0.06, 0), _mat_cor(Color(0.30, 0.20, 0.52), 0.2, 0.55), 40)
+	_cilindro_dojo(no, r - 0.18, r - 0.18, 0.06, Vector3(0, 0.07, 0), _mat_cor(Color(0.82, 0.60, 0.26), 0.5, 0.38), 40)
+	_carga_disco = _mat_luz(Color(0.36, 0.20, 0.66), 0.5)   # fundo escuro: o raio dourado lê por cima
+	_cilindro_dojo(no, r - 0.38, r - 0.38, 0.06, Vector3(0, 0.08, 0), _carga_disco, 40)
+	_carga_nucleo = Node3D.new()
+	_carga_nucleo.position = Vector3(0, 1.25, 0)
+	no.add_child(_carga_nucleo)
+	# raio extrudado, em cruz, para ler como raio de qualquer lado enquanto gira
+	var contorno := PackedVector2Array()
+	for p in [[0.10, 0.62], [-0.30, -0.06], [-0.04, -0.06], [-0.14, -0.62], [0.30, 0.12], [0.04, 0.12], [0.24, 0.62]]:
+		contorno.append(Vector2(p[0], p[1]))
+	var raio: ArrayMesh = BUFFS.extrudar(contorno, 0.16, 0.03)
+	for giro in [0.0, 90.0]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = raio
+		mi.material_override = _mat_luz(Color(1.0, 0.68, 0.12), 0.75)
+		mi.rotation_degrees.y = giro
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_carga_nucleo.add_child(mi)
+	for i in range(2):
+		var anel := MeshInstance3D.new()
+		var tor := TorusMesh.new()
+		tor.inner_radius = 0.62 + i * 0.10
+		tor.outer_radius = 0.66 + i * 0.10
+		tor.rings = 36
+		tor.ring_segments = 6
+		anel.mesh = tor
+		anel.material_override = _mat_luz(Color(0.62, 0.36, 1.0), 0.7)
+		anel.rotation_degrees = Vector3(24.0 - i * 52.0, 0, 18.0)
+		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_carga_nucleo.add_child(anel)
+	_carga_luz = OmniLight3D.new()
+	_carga_luz.light_color = Color(1.0, 0.82, 0.45)
+	_carga_luz.light_energy = 0.5
+	_carga_luz.omni_range = 4.0
+	_carga_luz.position = Vector3(0, 1.3, 0)
+	no.add_child(_carga_luz)
+
+
+## Chamado a cada quadro por arena3d/jogo_base.gd: gira as peças e mostra se a carga está pronta.
+func atualizar_dojo(sim, dt: float) -> void:
+	_tempo_pecas += dt
+	if _sim_holo != null:
+		_sim_holo.rotation.y = _tempo_pecas * 1.4
+		_sim_holo.position.y = 2.4 + sin(_tempo_pecas * 2.0) * 0.08
+	if _carga_nucleo == null:
+		return
+	var total := maxf(0.05, float(_bloco_dojo("carga_suprema").get("recarga_s", 1.5)))
+	var pronta: float = 1.0 - clampf(float(sim.dojo_carga_t) / total, 0.0, 1.0)
+	_carga_nucleo.rotation.y = _tempo_pecas * 1.8
+	_carga_nucleo.position.y = 1.25 + sin(_tempo_pecas * 2.4) * 0.10
+	_carga_nucleo.scale = Vector3.ONE * maxf(0.01, pronta * pronta)
+	_carga_disco.emission_energy_multiplier = 0.05 + 0.45 * pronta
+	_carga_luz.light_energy = 0.5 * pronta
+
+
+func _mat_luz(cor: Color, forca: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = cor.darkened(0.25)
+	m.emission_enabled = true
+	m.emission = cor
+	m.emission_energy_multiplier = forca
+	m.roughness = 0.5
+	return m
+
+
+func _cilindro_dojo(pai: Node3D, topo: float, base: float, alt: float, pos: Vector3, mat: Material, lados: int) -> MeshInstance3D:
+	var c := CylinderMesh.new()
+	c.top_radius = topo
+	c.bottom_radius = base
+	c.height = alt
+	c.radial_segments = lados
+	c.rings = 1
+	var mi := MeshInstance3D.new()
+	mi.mesh = c
+	mi.material_override = mat
+	mi.position = pos
+	pai.add_child(mi)
+	return mi
 
 
 # ------------------------------------------------------------------ materiais próprios

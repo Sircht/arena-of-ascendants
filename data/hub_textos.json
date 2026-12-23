@@ -329,7 +329,8 @@
    "numeros_dano": "Números de dano",
    "compartilhar": "Enviar dados anônimos",
    "dojo_ult": "Ult cheia",
-   "dojo_heroi": "Herói",
+   "dojo_heroi": "Seu herói",
+   "dojo_simulador": "Herói simulado",
    "dojo_cd": "Sem recarga",
    "dojo_vida": "Vida infinita",
    "dojo_inimigo": "Bonecos"
@@ -346,7 +347,8 @@
   },
   "botoes": {
    "teclas": "Alterar",
-   "dojo_heroi": "Trocar (H)"
+   "dojo_heroi": "Trocar (H)",
+   "dojo_simulador": "Trazer"
   },
   "dojo": {
    "titulo": "Dojo",
@@ -356,7 +358,26 @@
    "escolha": "Escolha seu herói",
    "atual": "Atual",
    "trocar": "Trocar",
-   "ajuda": "Clique duas vezes no retrato ou aperte ENTER para trocar. H ou ESC fecha."
+   "ajuda": "Clique duas vezes no retrato ou aperte ENTER para trocar. H ou ESC fecha.",
+   "simulador": "Simulador de herói",
+   "trazer_heroi": "Trazer herói",
+   "carga": "Carga suprema",
+   "ult_pronta": "ULT PRONTA!",
+   "sim_escolha": "Escolha o herói para enfrentar",
+   "sim_trazer": "Trazer",
+   "sim_ajuda": "O herói aparece com a vida e as defesas reais dele. Clique duas vezes no retrato ou aperte ENTER. ESC fecha.",
+   "sim_visual": "Visual",
+   "visual_normal": "Normal",
+   "vida": "Vida",
+   "defesa_fisica": "Defesa física",
+   "resistencia_magica": "Resistência mágica",
+   "reduz": "reduz %d%%",
+   "dps": "DPS",
+   "total": "Total",
+   "maior": "Maior golpe",
+   "golpes": "Golpes",
+   "eliminado_em": "Eliminado em",
+   "eliminado": "ELIMINADO!"
   }
  }
 }
