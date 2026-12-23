@@ -23,16 +23,17 @@ const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
 const Bau3DScript := preload("res://arena3d/bau_3d.gd")
+const SELO_ARCANO := preload("res://arena3d/selo_arcano.gd")   # chão do E e do R do Aion (data/selo_arcano.json)
 const VfxCamadas3D := preload("res://arena3d/vfx_camadas_3d.gd")   # skills em camadas: docs/EFEITOS_SKILL.md
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera decidida por Christopher em 14/12/2026: 60 graus, vista afastada (32 m de largura)
-# para leitura tipo BAPBAP e herói em escala 1,0, nos dois mapas. Números mandam em
+# para leitura limpa e herói em escala 1,0, nos dois mapas. Números mandam em
 # data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
-const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura limpa); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const NoctharVisual := preload("res://arena3d/nocthar_visual.gd")   # corrente do Q e eclipse do R
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
@@ -143,6 +144,7 @@ var nocthar_visual
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
+var selo_arcano   # arena3d/selo_arcano.gd
 var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
@@ -264,6 +266,9 @@ func _carregar_ascensao() -> void:
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
 	add_child(_vfx_piloto)
+	selo_arcano = SELO_ARCANO.new()
+	selo_arcano.name = "SeloArcano"
+	add_child(selo_arcano)
 	vfx_camadas = VfxCamadas3D.new()
 	add_child(vfx_camadas)
 	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
@@ -598,7 +603,7 @@ func _criar_fog() -> void:
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
 	# números da apresentação em data/visao.json: véu claro e dessaturado,
-	# fade largo e borda da parede suavizada, leitura tipo BAPBAP
+	# fade largo e borda da parede suavizada
 	mat.set_shader_parameter("alfa_max", nunca)
 	mat.set_shader_parameter("escurecer", _vis_num("escurecer", 0.38))
 	mat.set_shader_parameter("tirar_cor", _vis_num("tirar_cor", 0.42))
@@ -1040,7 +1045,7 @@ func _atualizar_camera(dt: float) -> void:
 	elif _lutando():
 		var quem = _quem_segue()
 		alvo = _mundo(quem.x, quem.y)
-		# olha para onde o jogador mira (como no BAPBAP): anda um pouco na direção do mouse
+		# olha para onde o jogador mira: anda um pouco na direção do mouse
 		if quem == sim.P[0] and quem.hp > 0.0 and sim.state == "play":
 			alvo += olhar_mira(quem)
 		zoom = sim.fx.zoom
@@ -1410,6 +1415,8 @@ func atualizar_cena(dt: float) -> void:
 			buffs3d.visible = false
 		if meteoro3d != null:
 			meteoro3d.visible = false
+		if selo_arcano != null:
+			selo_arcano.esconder()
 		return
 	_garantir_loot()
 	if buffs3d != null:
@@ -1443,6 +1450,8 @@ func atualizar_cena(dt: float) -> void:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
+	if selo_arcano != null:
+		selo_arcano.atualizar(sim, _mundo)
 	vfx_camadas.atualizar(self, dt)
 	if nocthar_visual != null:
 		nocthar_visual.atualizar(sim, corpos, Callable(self, "_mundo"), dt)

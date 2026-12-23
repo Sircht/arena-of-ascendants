@@ -2,7 +2,7 @@
 
 Sessão de 2026-12-13, branch local `vfx-skills-local` sobre `main` @ ac8760d (o branch `qc-overnight-2026-12-13` do QC anterior não estava neste ambiente). **Sem push, sem merge, sem PR.**
 
-Legenda: ✓ entregue e conferido · R = receita escrita, não executada (sem Unreal) · P = prompt pronto, não executado (sem ChatGPT) · — = não se aplica
+Legenda: ✓ entregue e conferido · R = receita escrita, não executada (sem Unreal) · P = textura especificada, não feita · — = não se aplica
 
 | Herói | Slot | Skill | VFX hoje no jogo (código) | Receita Niagara | MI Unreal | Folha Godot (procedural) | SpriteFrames + Processo .tres | Texturas p/ Chat | Ligado no jogo |
 |---|---|---|---|---|---|---|---|---|---|
@@ -44,15 +44,13 @@ Legenda: ✓ entregue e conferido · R = receita escrita, não executada (sem Un
 | Fonte | Situação verificada | O que veio dela |
 |---|---|---|
 | Unreal Engine | Não instalado no PC (sem UnrealEditor, sem .uproject, sem registro do launcher) nem aqui | Nada executado. Receitas `receitas_niagara.md`, `materiais_ue.md`, script `ue_criar_materiais.py` (só `py_compile` + mock) |
-| Codex | Só o app desktop da Microsoft Store no PC; sem CLI; sem Unreal para atuar | Nada executado. Handoff em `handoff_codex.md` |
-| ChatGPT | Sem acesso nesta sessão | Nada gerado. Especificação de 28 texturas em `texturas_chatgpt.md/.json` + 30 prompts de folha em `prompts_chatgpt.md` |
 | Google Drive | Sem conector e sem Drive for Desktop no PC | Nada usado |
 | Blender | Não instalado | Meshes glTF gerados por script |
 | Godot 4.7.1 (aqui) | Real, headless + render por software (llvmpipe) | Testes, prints de QC, importação dos meshes |
 
 ## QC em loop (feito)
 
-- Rodada 1 (agentes): 3 rodadas sobre contact sheets em areia/grama/pedra; quadros vazios, glow cortado, halo, preenchimentos sujos corrigidos; verificador `conferir_flipbooks.py` tudo OK (alfa 0 nas bordas, RGB 0 onde alfa 0, halo 0, loops fecham com razão 0,89–1,13).
+- Rodada 1: 3 rodadas sobre contact sheets em areia/grama/pedra; quadros vazios, glow cortado, halo, preenchimentos sujos corrigidos; verificador `conferir_flipbooks.py` tudo OK (alfa 0 nas bordas, RGB 0 onde alfa 0, halo 0, loops fecham com razão 0,89–1,13).
 - Rodada 1 (Godot): preview a 50° e 60° para os 6 heróis; sprites passaram a billboard (as folhas já vêm achatadas a 50°), tamanhos pelo balance.
 - Rodada 2 (câmera real do jogo a 50°, arena 3D): os 5 efeitos ligados desenhados no jogo. P1 corrigido: `espada_gelo` (anel fino sumia na areia → mais grosso, lâminas maiores); `dk_s` Névoa (bolhas escuras sumiam na pedra → roxo claro + brilho). Re-renderizado e conferido.
 - Pendências P1 abertas: `espada_gelo` só cobre a metade de trás da zona por causa do `oy` do código; `domo_roxo` ainda um pouco opaco; loop de 2 quadros do `mag_r`/`espada_gelo` tem pouca vida; a 60° as elipses pré-achatadas a 50° ficam um pouco desalinhadas (refazer folhas se 60° virar oficial).
@@ -64,4 +62,4 @@ Legenda: ✓ entregue e conferido · R = receita escrita, não executada (sem Un
 
 ## Licenças
 
-Ver `manifesto_licencas.json`. Achado P0 fora do escopo desta mudança: `assets/vfx/terceiros/` (48 arquivos sem licença, do Pinterest) está rastreado no git de um repositório público.
+Achado P0 fora do escopo desta mudança: `assets/vfx/terceiros/` (48 arquivos sem licença, do Pinterest) está rastreado no git de um repositório público.

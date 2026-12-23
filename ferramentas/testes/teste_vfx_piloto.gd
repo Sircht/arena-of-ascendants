@@ -24,13 +24,13 @@ static func rodar(sim) -> Array:
 		var tex: Texture2D = load(caminho)
 		if tex == null or tex.get_width() > 1024 or tex.get_height() > 1024:
 			problemas.append("VFX piloto: textura fora do limite 1024 em " + nome)
-	# atlas Codex: 30 skills mapeadas, texturas existem e cabem em 1024
+	# atlas das skills: 30 skills mapeadas, texturas existem e cabem em 1024
 	if sim.fx.ATLAS.size() != 30:
-		problemas.append("Atlas Codex: mapa devia ter 30 skills")
+		problemas.append("Atlas das skills: mapa devia ter 30 skills")
 	for chave in sim.fx.ATLAS:
-		var caminho_atlas := "res://assets/vfx/atlas_codex/%s.png" % sim.fx.ATLAS[chave][0]
+		var caminho_atlas := "res://assets/vfx/atlas_skills/%s.png" % sim.fx.ATLAS[chave][0]
 		if not ResourceLoader.exists(caminho_atlas):
-			problemas.append("Atlas Codex: falta " + caminho_atlas)
+			problemas.append("Atlas das skills: falta " + caminho_atlas)
 	# atlas nasce no centro/destino da skill: frente do projetil e meio do dash
 	var ativos_antes: Array = sim.fx._atlas_ativos.duplicate()
 	sim.fx._atlas_ativos.clear()
@@ -38,21 +38,21 @@ static func rodar(sim) -> Array:
 	var dono_a := RefCounted.new()
 	var dono_b := RefCounted.new()
 	if not sim.fx.atlas_frente("arc_q", 100.0, 200.0, 0.0, dono_a):
-		problemas.append("Atlas Codex: atlas_frente devia disparar")
+		problemas.append("Atlas das skills: atlas_frente devia disparar")
 	elif sim.fx.vfx3d_fila.size() != 1 or absf(float(sim.fx.vfx3d_fila[0]["x"]) - 244.0) > 0.01 or absf(float(sim.fx.vfx3d_fila[0]["y"]) - 200.0) > 0.01:
-		problemas.append("Atlas Codex: projetil devia nascer meio lado a frente do heroi")
+		problemas.append("Atlas das skills: projetil devia nascer meio lado a frente do heroi")
 	# repetir a mesma skill do mesmo dono nao empilha outra copia enquanto vive
 	if sim.fx.atlas_frente("arc_q", 100.0, 200.0, 0.0, dono_a) or sim.fx.vfx3d_fila.size() != 1:
-		problemas.append("Atlas Codex: repeticao do mesmo dono devia ser deduplicada")
+		problemas.append("Atlas das skills: repeticao do mesmo dono devia ser deduplicada")
 	if not sim.fx.atlas_frente("arc_q", 100.0, 200.0, 0.0, dono_b) or sim.fx.vfx3d_fila.size() != 2:
-		problemas.append("Atlas Codex: outro dono devia poder disparar o mesmo atlas")
+		problemas.append("Atlas das skills: outro dono devia poder disparar o mesmo atlas")
 	if not sim.fx.atlas_entre("mag_s", 0.0, 40.0, 132.0, 40.0, 0.0, dono_a):
-		problemas.append("Atlas Codex: atlas_entre devia disparar")
+		problemas.append("Atlas das skills: atlas_entre devia disparar")
 	elif absf(float(sim.fx.vfx3d_fila[-1]["x"]) - 66.0) > 0.01 or absf(float(sim.fx.vfx3d_fila[-1]["y"]) - 40.0) > 0.01:
-		problemas.append("Atlas Codex: dash devia nascer no meio origem-destino")
+		problemas.append("Atlas das skills: dash devia nascer no meio origem-destino")
 	sim.fx.update(10.0)  # expira os ativos; a mesma skill volta a disparar
 	if not sim.fx.atlas_frente("arc_q", 100.0, 200.0, 0.0, dono_a):
-		problemas.append("Atlas Codex: depois da vida do atlas devia disparar de novo")
+		problemas.append("Atlas das skills: depois da vida do atlas devia disparar de novo")
 	sim.fx._atlas_ativos = ativos_antes
 	# skills de area/alvo nao podem voltar a nascer no heroi
 	var fontes_destino := {
@@ -67,7 +67,7 @@ static func rodar(sim) -> Array:
 		var fonte := FileAccess.get_file_as_string(caminho_fonte)
 		for trecho in fontes_destino[caminho_fonte]:
 			if not fonte.contains(trecho):
-				problemas.append("Atlas Codex: destino perdido em %s (%s)" % [caminho_fonte, trecho])
+				problemas.append("Atlas das skills: destino perdido em %s (%s)" % [caminho_fonte, trecho])
 	for nome_flip in ["flipbook_energia", "flipbook_onda", "flipbook_explosao", "flipbook_fumaca", "flipbook_cupula"]:
 		if not ResourceLoader.exists("res://assets/vfx/niagara_p0/%s.png" % nome_flip):
 			problemas.append("Niagara P0: falta " + nome_flip)

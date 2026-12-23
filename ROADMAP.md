@@ -30,7 +30,7 @@ polimento de UX e preparação para testes com mais gente.
 - [ ] Ritmo de partida (playtest 10/12): rounds mais longos, zona mais
       lenta, luta menos letal, 3s de preparação, spawns seguros, pontos
       de cura no chão e mapa maior com mais paredes/labirinto
-- [ ] Fim de partida estilo Valorant (tabela de KDA/pontos + JOGAR DE NOVO),
+- [ ] Fim de partida completo (tabela de KDA/pontos + JOGAR DE NOVO),
       lobby de partida personalizada e seleção de herói em grade com
       escolha às cegas
 - [ ] Artes próprias das 69 cartas do Modo Caos, cartas de herói e ícones

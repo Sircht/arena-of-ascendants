@@ -1,5 +1,5 @@
 """Corpo do Valeron, peça por peça. Medidas em metros do jogo, lidas do sheet
-"Valeron - sheet fundo cinza.jpg". Proporção: 5,9 cabeças de altura (régua normal do Albion).
+"Valeron - sheet fundo cinza.jpg". Proporção: 5,9 cabeças de altura (régua normal do projeto).
 Coordenadas do jogo: Y para cima, frente em +Z, lado ".R" (direita dele, mão da espada) em +X.
 Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça.
 

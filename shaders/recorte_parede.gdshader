@@ -1,7 +1,7 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_back;
 
-// Recorte de parede alta (leitura BAPBAP): a construção NÃO vira vidro inteiro.
+// Recorte de parede alta: a construção NÃO vira vidro inteiro.
 // Só abre uma janela elíptica suave onde ela tapa o herói, acima da parede
 // baixa. O resto do telhado e da parede continua sólido, e a borda do recorte
 // ganha um fio escuro para a silhueta continuar legível.
@@ -56,8 +56,8 @@ void fragment() {
 	if (usa_cor_vertice > 0.5) {
 		cor *= cor_vert.rgb;
 	}
-	// Opacidade por DISTÂNCIA ao herói (método do vídeo de parede que o
-// Christopher mandou, 2I0FyEbu7hE): gradiente largo e suave, sem janela
+	// Opacidade por DISTÂNCIA ao herói (pedido do
+// Christopher): gradiente largo e suave, sem janela
 // dura, sem anel escuro e sem teto sumindo inteiro. Perto do herói a
 // construção fica translúcida e a textura continua legível; longe, sólida.
 // depth_draw_never: com depth escrito, o fantasma virava laje que tapava

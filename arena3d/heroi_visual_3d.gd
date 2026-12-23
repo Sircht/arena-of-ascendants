@@ -366,7 +366,7 @@ func _limpar() -> void:
 
 
 func _instanciar(p: String) -> Node3D:
-	# res:// importado pelo Godot (jogo exportado) ou .glb solto (user://, teste, prova rápida do Muse)
+	# res:// importado pelo Godot (jogo exportado) ou .glb solto (user://, teste, prova rápida)
 	if not _cenas.has(p):
 		if p.ends_with(".b64.txt") and FileAccess.file_exists(p):
 			# GLB binario viajando em texto base64, o conector de escrita

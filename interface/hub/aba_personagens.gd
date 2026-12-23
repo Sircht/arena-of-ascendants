@@ -292,10 +292,18 @@ static func _lendo_skill() -> bool:
 	return aba_interna == "habilidades" and skill_aberta >= 0
 
 
-static func _skill_texto(cls: String, sk: Dictionary) -> String:
+static func _skill_texto(g, cls: String, i: int, sk: Dictionary) -> String:
+	var chave := "desc"
 	if cls == "aion":
-		return str(sk.get("desc_longe" if forma_aion == 0 else "desc_perto", sk.get("desc", "")))
-	return str(sk.get("desc", ""))
+		chave = "desc_longe" if forma_aion == 0 else "desc_perto"
+	return UI.CONTA.descricao(g, cls, UI.SK_KEYS[i], sk, chave)
+
+
+# Aion de mentira só para a tabela ler os números da forma escolhida aqui na aba
+static func _aion_na_forma(g):
+	var m = g.make_fighter("aion", 0.0, false)
+	m.aion_forma = forma_aion
+	return m
 
 
 static func _skill_icone(g, cls: String, i: int, r: Rect2) -> void:
@@ -325,7 +333,7 @@ static func _skills(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 		var x := r.position.x + lado + 17.0
 		var topo := r.get_center().y - 21.0
 		C.texto(g, str(sk.get("nome", "")), Vector2(x, topo + 12), E.T_CORPO + 1, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, r.end.x - x - 6)
-		C.paragrafo(g, _skill_texto(cls, sk), Vector2(x, topo + 16), r.end.x - x - 8, E.T_LEGENDA, E.APAGADO, 2 if r.size.y >= 42.0 else 1, 1.3)
+		C.paragrafo(g, _skill_texto(g, cls, i, sk), Vector2(x, topo + 16), r.end.x - x - 8, E.T_LEGENDA, E.APAGADO, 2 if r.size.y >= 42.0 else 1, 1.3)
 
 
 static func _skill_detalhe(g, cls: String, d: Dictionary, mp: Vector2) -> void:
@@ -340,12 +348,14 @@ static func _skill_detalhe(g, cls: String, d: Dictionary, mp: Vector2) -> void:
 	C.texto(g, str(sk.get("nome", "")), Vector2(vr.end.x + 58, vr.position.y + 12), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, p.end.x - vr.end.x - 70)
 	C.texto(g, UI.SK_LABEL[i], Vector2(vr.end.x + 58, vr.position.y + 27), E.T_LEGENDA + 1, E.OURO)
 	var y := vr.end.y + 12.0
-	var linhas := UI.skill_rows(g, cls, i)
+	var linhas := UI.skill_rows(g, cls, i, _aion_na_forma(g) if cls == "aion" else null, UI.CONTA.detalhe())
 	# os números vêm primeiro no espaço: a descrição usa o que sobrar
 	var alt := UI.rows_height(linhas, w)
 	var maximo := maxi(2, int((p.end.y - 34.0 - y - alt) / 14.0))
-	y += C.paragrafo(g, _skill_texto(cls, sk), Vector2(x, y), w, E.T_LEGENDA + 1, E.TEXTO, maximo, 1.3)
+	y += C.paragrafo(g, _skill_texto(g, cls, i, sk), Vector2(x, y), w, E.T_LEGENDA + 1, E.TEXTO, maximo, 1.3)
 	UI.draw_skill_rows(g, linhas, Vector2(x, y + 18), w, E.OURO)
+	if not UI.CONTA.detalhe() and linhas.any(func(l): return l[0] in ["DANO", "CURA"]):
+		C.texto(g, "Segure CTRL para ver a conta", Vector2(x, p.end.y - 10), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_RIGHT, w)
 
 
 static func _historia(g, cls: String, d: Dictionary) -> void:
