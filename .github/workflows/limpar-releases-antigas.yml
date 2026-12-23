@@ -1,0 +1,44 @@
+name: Limpar releases antigas
+
+# Mantem sempre so a release mais recente (Latest, com instalador).
+# Roda depois de uma Release Windows verde e tambem manualmente.
+on:
+  workflow_run:
+    workflows: ["Release Windows"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: limpar-releases-antigas
+  cancel-in-progress: false
+
+jobs:
+  limpar:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Apagar releases antigas mantendo a Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
+          echo "Mantendo Latest: $latest"
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name' |
+          while read -r tag; do
+            [ -n "$tag" ] || continue
+            if [ "$tag" = "$latest" ]; then
+              echo "mantida: $tag"
+            else
+              echo "apagando release antiga: $tag"
+              gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag
+            fi
+          done
+          echo "Releases restantes:"
+          gh release list --repo "$REPO" --limit 10
