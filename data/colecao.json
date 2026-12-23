@@ -265,14 +265,13 @@
       "mag": "res://assets/colecao/avatares/mag.webp",
       "brom": "res://assets/colecao/avatares/brom.webp",
       "ves": "res://assets/colecao/avatares/ves.webp",
-      "atlas": "res://assets/colecao/avatares/atlas.webp"
+      "atlas": "res://assets/colecao/avatares/atlas.webp",
+      "dk": "res://assets/colecao/avatares/dk.webp",
+      "aion": "res://assets/colecao/avatares/aion.webp",
+      "daiken": "res://assets/colecao/avatares/daiken.webp",
+      "vorana": "res://assets/colecao/avatares/vorana.webp"
     },
-    "herois_sem_avatar": [
-      "dk",
-      "aion",
-      "daiken",
-      "vorana"
-    ],
+    "herois_sem_avatar": [],
     "exclusivos": [
       {
         "id": "ico_avatar_brasa",
