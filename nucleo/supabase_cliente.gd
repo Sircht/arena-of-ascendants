@@ -698,6 +698,10 @@ func loja_gold_comprar(conjunto: String, preco: int, pedido: String) -> Dictiona
 	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_comprar", {"p_conjunto": conjunto, "p_preco": preco, "p_pedido": pedido}, true)
 
 
+func pagamento_pedir(meio: String, pacote: String, maior: bool) -> Dictionary:
+	return await _requisicao("POST", "/functions/v1/pagamento", {"meio": meio, "pacote": pacote, "maior_ou_responsavel": maior}, true)
+
+
 func _renovar_sessao() -> bool:
 	var conta := str(sessao.get("user_id", ""))
 	if str(sessao.get("refresh_token", "")) == "":

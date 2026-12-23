@@ -26,6 +26,7 @@ const MISSOES := preload("res://interface/hub/aba_missoes.gd")
 const COLECAO := preload("res://interface/hub/aba_colecao.gd")
 const DETALHE := preload("res://interface/hub/colecao_detalhe.gd")
 const LOJA := preload("res://interface/hub/aba_loja.gd")
+const PAGAR := preload("res://interface/hub/painel_pagamento.gd")
 const COMPRA_GOLD := preload("res://interface/hub/painel_compra_gold.gd")
 const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 const CONQUISTAS := preload("res://interface/hub/aba_conquistas.gd")
@@ -102,6 +103,7 @@ static func ao_entrar(g) -> void:
 	CORREIO.aberto = false
 	AMIGOS.aberto = false
 	COMPRA_GOLD.fechar()
+	PAGAR.fechar()
 	DETALHE.fechar()
 	PERFIL.ao_topo()
 	CODIGO.retorno = {}
@@ -123,6 +125,8 @@ static func janela(g) -> Variant:
 		return CORREIO
 	if COMPRA_GOLD.aberto():
 		return COMPRA_GOLD
+	if PAGAR.aberto():
+		return PAGAR
 	return AMIGOS if AMIGOS.aberto else null
 
 
@@ -214,6 +218,8 @@ static func voltar(g) -> bool:
 		CORREIO.fechar(g)
 	elif COMPRA_GOLD.aberto():
 		COMPRA_GOLD.fechar()
+	elif PAGAR.aberto():
+		PAGAR.fechar()
 	elif AMIGOS.aberto:
 		AMIGOS.fechar(g)
 	elif DETALHE.aberto():

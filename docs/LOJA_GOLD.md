@@ -16,8 +16,9 @@ Na vitrine: molduras Chama, Gelo Eterno e Lua Crescente. A Pedra Viva é vendida
 
 ## O que está ligado
 
-A cobrança em dinheiro **não existe ainda**. Os pacotes aparecem com "Em breve" e não clicam. Enquanto o
-SQL não for aplicado, a seção mostra "A seção Gold ainda não abriu" e o resto da loja funciona igual.
+A cobrança em dinheiro está **desligada** (`docs/PAGAMENTO.md`). Os pacotes aparecem com "Em breve" e não
+clicam. Enquanto o SQL não for aplicado, a seção mostra "A seção Gold ainda não abriu" e o resto da loja
+funciona igual.
 
 ## Como o servidor protege o saldo
 
@@ -35,11 +36,7 @@ marcar um item como seu, mas não consegue criar Gold.
 
 1. Rodar `supabase/loja_gold.sql` no SQL Editor do Supabase. Precisa de `schema.sql` e
    `codigos_promocionais.sql` antes. Pode rodar de novo sem mexer em saldo.
-2. Escolher o provedor de pagamento e abrir a conta.
-3. Criar a função do servidor que abre a cobrança (`gold_pedido_abrir`), confirma quando o provedor avisa
-   (`gold_pedido_confirmar`) e devolve (`gold_pedido_estornar`). A chave do provedor fica só no servidor.
-4. Ligar o botão dos pacotes em `interface/hub/loja_gold.gd`, com a confirmação de idade ou do responsável.
-5. Mudar `gold_config.vende_gold` para `true`. Voltar para `false` fecha a venda na hora.
+2. Para cobrar em dinheiro, seguir `docs/PAGAMENTO.md`. `gold_config.vende_gold` em `false` fecha a venda na hora.
 
 ## Testar
 

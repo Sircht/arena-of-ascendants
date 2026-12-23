@@ -143,5 +143,10 @@ static func comprar(g, c: Dictionary) -> Dictionary:
 	return {"ok": true, "motivo": ""}
 
 
+## A venda em dinheiro está ligada para esta conta? Quem diz é o servidor.
+static func vende() -> bool:
+	return estado == "ok" and _servidor.get("vende_gold", false) == true
+
+
 static func _nao(motivo: String) -> Dictionary:
 	return {"ok": false, "motivo": motivo}

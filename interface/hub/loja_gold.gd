@@ -1,7 +1,7 @@
 extends RefCounted
 # SEÇÃO GOLD DA LOJA: conjuntos de itens (pagos com Gold) e pacotes de Gold (pagos com dinheiro).
 # Saldo, preço e compra são do servidor (nucleo/loja_gold.gd). A confirmação abre em painel_compra_gold.gd.
-# O pagamento em dinheiro ainda não existe: os pacotes mostram "Em breve" e não clicam.
+# Pacotes: com o pagamento desligado (nucleo/pagamento.gd) mostram "Em breve" e não clicam.
 
 const GOLD := preload("res://nucleo/loja_gold.gd")
 const COL := preload("res://nucleo/colecao.gd")
@@ -12,6 +12,8 @@ const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
 const CODIGO := preload("res://interface/hub/painel_codigo.gd")
 const MOLDURA := preload("res://interface/moldura.gd")
+const PAGAMENTO := preload("res://nucleo/pagamento.gd")
+const PAGAR := preload("res://interface/hub/painel_pagamento.gd")
 const COMPRA := preload("res://interface/hub/painel_compra_gold.gd")
 
 
@@ -143,6 +145,9 @@ static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> 
 	C.nobre(g, TX.t("loja.gold.saldo", [D.milhar(int(p["gold"]))]), Vector2(r.position.x + 8, r.position.y + 78), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
 	if int(p["bonus"]) > 0:
 		C.texto(g, TX.t("loja.gold.bonus", [D.milhar(int(p["bonus"]))]), Vector2(r.position.x + 8, r.position.y + 95), E.T_CORPO, E.BOM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x - 16)
+	if PAGAMENTO.ligado():
+		C.botao(g, botao_rect(r), D.reais(int(p["centavos"])), mp, "principal", true, E.T_DESTAQUE)
+		return
 	# preço em reais só aparece quando vem do servidor
 	var s := TX.t("loja.gold.em_breve")
 	if GOLD.estado == "ok":
@@ -152,6 +157,12 @@ static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> 
 
 # ---------------------------------------------------------------- entrada
 static func click(g, mp: Vector2) -> void:
+	var pacotes := GOLD.pacotes()
+	for i in range(pacotes.size()):
+		if PAGAMENTO.ligado() and botao_rect(pacote_rect(i, pacotes.size())).has_point(mp):
+			PAGAR.abrir(pacotes[i])
+			g.sfx.play("click")
+			return
 	var lista := GOLD.conjuntos()
 	for i in range(lista.size()):
 		if botao_rect(conjunto_rect(i, lista.size())).has_point(mp) and GOLD.estado == "ok" and not GOLD.possui(g.prof, lista[i]):

@@ -1,0 +1,6 @@
+{
+ "_leia": "Meio de pagamento do Gold (nucleo/pagamento.gd). ligado: false = os pacotes mostram Em breve e não clicam. Ligar aqui não cobra nada sozinho: o servidor também precisa estar ligado. meio: paypal. links: únicos endereços que o jogo aceita abrir. Guia: docs/PAGAMENTO.md.",
+ "ligado": false,
+ "meio": "paypal",
+ "links": ["https://www.paypal.com/", "https://www.sandbox.paypal.com/"]
+}

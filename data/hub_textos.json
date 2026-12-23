@@ -208,6 +208,26 @@
     "erro": "O servidor não conseguiu responder agora. Tente de novo: você não paga duas vezes."
    }
   },
+  "pagamento": {
+   "titulo": "Pagar com PayPal",
+   "maior": "Tenho 18 anos ou sou o responsável pela compra.",
+   "info": "O pagamento abre no navegador, na página do PayPal. O Gold entra na conta assim que ele for confirmado.",
+   "continuar": "Ir para o PayPal",
+   "gerando": "Abrindo...",
+   "como": "A página do PayPal abriu no seu navegador. Termine o pagamento lá e volte ao jogo. Se fechar esta janela, o Gold chega do mesmo jeito.",
+   "esperando": "Esperando o pagamento...",
+   "abrir_de_novo": "Abrir de novo",
+   "fechar": "Fechar",
+   "chegou": "%s de Gold na sua conta!",
+   "erros": {
+    "fechada": "A venda de Gold ainda não abriu.",
+    "muitos": "Você já abriu muitos pagamentos. Termine um deles ou espere uma hora.",
+    "provedor": "O PayPal não respondeu. Nada foi cobrado: tente de novo.",
+    "rede": "Sem resposta do servidor. Nada foi cobrado: tente de novo.",
+    "sessao": "Sua sessão venceu. Saia da conta e entre de novo para comprar.",
+    "erro": "O servidor não conseguiu abrir o pagamento. Nada foi cobrado: tente de novo."
+   }
+  },
   "adquirido": "Adquirido",
   "preco": "%s de Prata",
   "so_prata": "Prata se ganha jogando. Nada nesta seção é pago com dinheiro.",
