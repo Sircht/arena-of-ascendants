@@ -521,6 +521,30 @@ static func icones_skill_cfg() -> Dictionary:
 	return _icones_skill_cfg
 
 
+static var _icones_pintados_cfg: Dictionary = {}
+
+static func icones_pintados_cfg() -> Dictionary:
+	if _icones_pintados_cfg.is_empty() and FileAccess.file_exists("res://data/icones_skill_pintados.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/icones_skill_pintados.json"))
+		if d is Dictionary:
+			_icones_pintados_cfg = d
+	return _icones_pintados_cfg
+
+
+# caminho do PNG pintado aprovado, modular em data/icones_skill_pintados.json
+# (trocar arquivo ou caminho troca o icone sem codigo; _pb = cooldown)
+static func caminho_icone_pintado(cls: String, tecla: String, forma: int = 0, preto_branco: bool = false) -> String:
+	var heroi: Dictionary = icones_pintados_cfg().get("herois", {}).get(cls, {})
+	var caminho := ""
+	if cls == "aion":
+		caminho = str(heroi.get("ponteiro" if forma == 1 else "tecelao", {}).get(tecla, ""))
+	else:
+		caminho = str(heroi.get("icones", {}).get(tecla, ""))
+	if preto_branco and caminho.ends_with(".png"):
+		caminho = caminho.trim_suffix(".png") + "_pb.png"
+	return caminho
+
+
 # caminho SVG mono cor da skill, modular em data/icones_skill_svg.json
 static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> String:
 	var heroi: Dictionary = icones_skill_cfg().get("herois", {}).get(cls, {})
@@ -532,6 +556,9 @@ static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> S
 static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: bool = false) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
+	var pintado := caminho_icone_pintado(cls, ["b", "q", "e", "r", "s"][idx], forma, preto_branco)
+	if pintado != "" and FileAccess.file_exists(pintado):
+		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, ["b", "q", "e", "r", "s"][idx], forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
 		return tex_svg(caminho)
@@ -547,6 +574,9 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
+	var pintado := caminho_icone_pintado(cls, "p", forma)
+	if pintado != "" and FileAccess.file_exists(pintado):
+		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, "p", forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
 		return tex_svg(caminho)
