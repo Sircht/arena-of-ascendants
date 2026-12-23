@@ -10,7 +10,7 @@ metadata={
 
 [deps]
 
-source_file="res://docs/qc-hud-bapbap/hud_buff_1280x720.png"
+source_file="res://docs/qc-hud-circular/hud_buff_1280x720.png"
 dest_files=["res://.godot/imported/hud_buff_1280x720.png-8be4e8c7382e112707dc2f8022d9e77a.ctex"]
 
 [params]

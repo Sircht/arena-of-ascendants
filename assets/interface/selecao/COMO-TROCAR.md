@@ -1,6 +1,6 @@
 # ESCOLHA SEU HERÓI (sala 1v1, 3v3 e Caos): como trocar qualquer peça
 
-Desenho nível LoL e Deadlock, sem copiar arte: título e timer no topo, aliados à esquerda, grade de
+Desenho próprio: título e timer no topo, aliados à esquerda, grade de
 cartas com busca e filtro por função no centro, herói em destaque à direita com função, tags e
 habilidades, inimigos na ponta direita (só nome e selo, o herói deles nunca aparece) e CONFIRMAR
 grande embaixo da grade. Fundo novo do hub. A seleção solo contra bots (`interface/ui_select.gd`)

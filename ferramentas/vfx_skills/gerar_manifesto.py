@@ -25,7 +25,6 @@ externos = [
  {"pacote": "C:\\Users\\chris\\Downloads\\Pixel Art Top Down - Basic v1.1.2", "status": "NÃO USAR", "detalhe": "Só Document.pdf e Changelog.txt; nenhum arquivo de licença encontrado. Licença não verificada."},
  {"pacote": "C:\\Users\\chris\\Downloads\\Resource Boy - Denim Textures", "status": "NÃO USADO", "detalhe": "Tem License.txt, mas não foi lido nesta sessão e o conteúdo (tecido jeans) não serve para VFX."},
  {"pacote": "assets/vfx/terceiros/ (no repositório)", "status": "P0 — SEM LICENÇA E PUBLICADO", "detalhe": "48 arquivos rastreados pelo git (commit 9d70096) num repositório PÚBLICO, recortados do Pinterest sem licença (um com marca 'Ruppenem'). O código não usa (USE_THIRD_PARTY=false), mas estão publicados. Nada foi mudado aqui; decisão do dono: remover do repo e do histórico ou obter licença."},
- {"pacote": "BAPBAP", "status": "SÓ REFERÊNCIA", "detalhe": "Nenhum asset, cor ou forma copiado; usado só como ideia de legibilidade."},
 ]
 out = {"_LEIA": "Manifesto de licenças do pacote de VFX das skills. Gerado em 2026-12-13.", "proprios": itens, "chatgpt_pendentes": pend, "externos_verificados": externos}
 json.dump(out, open(f"{R}/docs/vfx/manifesto_licencas.json", "w"), ensure_ascii=False, indent=1)

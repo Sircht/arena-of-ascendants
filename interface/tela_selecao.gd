@@ -1,5 +1,5 @@
 extends "res://interface/tela_modular.gd"
-# TELA ESCOLHA SEU HERÓI da sala (1v1, 3v3 e Caos em rede), nível LoL e Deadlock sem copiar arte:
+# TELA ESCOLHA SEU HERÓI da sala (1v1, 3v3 e Caos em rede):
 # título e timer no topo, aliados à esquerda, grade de retratos com busca e filtro por função no
 # centro, herói em destaque à direita (arte grande, nome, função, tags e habilidades), inimigos na
 # ponta direita e CONFIRMAR grande embaixo. Fundo novo do hub (amanhecer celestial).

@@ -18,7 +18,7 @@ static func key_name(g, idx: int) -> String:
 	return KEYS[idx] if n == "—" else n
 
 # ------------------------------------------------ bind desenhada abaixo da skill
-# Estilo BAPBAP: simbolo fisico, nao caixa de texto. Mouse com botao apertado,
+# Simbolo fisico, nao caixa de texto. Mouse com botao apertado,
 # tecla como keycap e ESPACO como barra larga. Tamanhos e cores em data/binds_hud.json.
 static var _binds_cfg: Dictionary = {}
 
@@ -1007,7 +1007,7 @@ static func hud_extras(g, m, base: Vector2) -> void:
 
 
 static func hud(g) -> void:
-	# HUD circular estilo BAPBAP: item à esquerda, skills no centro inferior e extras menores à direita.
+	# HUD circular: item à esquerda, skills no centro inferior e extras menores à direita.
 	# Sem moldura grande e sem painel no meio, para o centro da tela ficar livre durante o combate.
 	var m = g.P[0]
 	var y := 558.0

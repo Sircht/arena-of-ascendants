@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bqgi6l0vvwcn6"
-path="res://.godot/imported/hud_cooldown_1920x1080.png-857fe7b7723ecccd4f4abb5aacf70961.ctex"
+uid="uid://cfca45vy7rvgr"
+path="res://.godot/imported/hud_ult_pronta_1920x1080.png-ec32237a8501bcfaa4307638661120bd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/qc-hud-bapbap/hud_cooldown_1920x1080.png"
-dest_files=["res://.godot/imported/hud_cooldown_1920x1080.png-857fe7b7723ecccd4f4abb5aacf70961.ctex"]
+source_file="res://docs/qc-hud-circular/hud_ult_pronta_1920x1080.png"
+dest_files=["res://.godot/imported/hud_ult_pronta_1920x1080.png-ec32237a8501bcfaa4307638661120bd.ctex"]
 
 [params]
 

@@ -1,10 +1,10 @@
 extends SceneTree
-# Evidência da HUD circular estilo BAPBAP em combate, recarga, ult pronta, buff e draft.
-# Uso: godot --path . --resolution 1280x720 -s res://ferramentas/print_hud_bapbap.gd -- <pasta>
+# Evidência da HUD circular em combate, recarga, ult pronta, buff e draft.
+# Uso: godot --path . --resolution 1280x720 -s res://ferramentas/print_hud_circular.gd -- <pasta>
 # Repetir em 1920x1080. Para vídeo, acrescente --write-movie arquivo.avi --fixed-fps 30 antes do -s.
 
 var cena
-var out := "user://prints-hud-bapbap"
+var out := "user://prints-hud-circular"
 
 
 func _initialize() -> void:
@@ -93,7 +93,7 @@ func _rodar() -> void:
 		if sim.state == "play" and not sim.card_open and sim.P.size() >= 2:
 			break
 	if sim == null or sim.P.size() < 2:
-		push_error("print_hud_bapbap: partida não começou")
+		push_error("print_hud_circular: partida não começou")
 		quit(1)
 		return
 	_preparar(sim)

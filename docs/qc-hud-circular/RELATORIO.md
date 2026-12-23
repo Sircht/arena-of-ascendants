@@ -1,6 +1,6 @@
-# HUD circular estilo BAPBAP
+# HUD circular
 
-Referência: `image-74520d0c.png`, HUD inferior com itens à esquerda, habilidades circulares no centro, extras menores à direita e centro da tela livre.
+Layout: HUD inferior com itens à esquerda, habilidades circulares no centro, extras menores à direita e centro da tela livre.
 
 ## Entrega
 
@@ -15,7 +15,7 @@ Referência: `image-74520d0c.png`, HUD inferior com itens à esquerda, habilidad
 ## Evidência
 
 Prints em 1280x720 e 1920x1080: combate, cooldown, ult pronta, buff e draft.
-Vídeo `hud-bapbap.mp4` gerado da mesma cena controlada.
+Vídeo `hud-circular.mp4` gerado da mesma cena controlada.
 Render local por software, llvmpipe. Prova composição e sequência, não FPS nem sensação.
 
 ## Validação

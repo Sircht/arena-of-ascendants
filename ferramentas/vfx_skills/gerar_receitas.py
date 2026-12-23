@@ -915,7 +915,7 @@ def doc_receitas(itens, dados):
          "A borda mostra o tamanho exato do golpe (raio real do balance, sem exagero) e o preenchimento mostra quanto falta (Progresso 0→1 durante o atraso). "
          "A 50° de inclinação um círculo vira elipse e detalhe fino some: por isso nada de borda tracejada fina, ruído forte no preenchimento ou cor escura no chão escuro. "
          "Efeito de impacto nunca deve cobrir o personagem por mais de ~0,2 s; partículas altas (Z) ficam pequenas e curtas. "
-         "Contraste: o preenchimento é aditivo fraco; a borda é o elemento de maior luminância da área. BAPBAP serve só como referência de legibilidade (leitura rápida de área), nunca para copiar forma, cor ou arte.",
+         "Contraste: o preenchimento é aditivo fraco; a borda é o elemento de maior luminância da área. O objetivo é leitura rápida de área, com forma, cor e arte próprias.",
          "", "## Índice", ""]
     for c, ex, total in itens:
         L.append("- `%s` %s — %s: %d emissores, pico %d/%d" % (c.id, c.s["nome"], c.s["nome_heroi"], len(ex), total, c.budget))
@@ -1069,7 +1069,7 @@ def doc_prompts(itens):
          "## Checklist de licença (obrigatório para cada imagem)", "",
          "- Pelos Termos de Uso da OpenAI, o usuário é dono da saída (output) que gerou, respeitadas as políticas de uso; confira a versão vigente dos termos no dia da geração.",
          "- Registre no manifesto do pacote (o `vfx_skills.json`/manifesto de licenças do projeto, conforme o agente de licenças definir): **data**, **ferramenta/modelo**, **prompt exato** usado, **conta** (só o nome do dono, sem e-mail) e o arquivo resultante.",
-         "- Rejeite a imagem se ela lembrar claramente arte, personagem, logo ou efeito de um jogo existente. **BAPBAP é só referência de legibilidade, nunca copiar** (nem forma, nem paleta, nem composição).",
+         "- Rejeite a imagem se ela lembrar claramente arte, personagem, logo ou efeito de um jogo existente. **Nunca copiar** (nem forma, nem paleta, nem composição).",
          "- Não envie ao ChatGPT arte de terceiros (`assets/vfx/terceiros/`) como referência: essa arte não pode ser distribuída.",
          "- Sem texto, sem marca d'água. Se aparecer, apague ou gere de novo.",
          "", "## Texturas de apoio (compartilhadas)", "",
@@ -1109,7 +1109,7 @@ def doc_handoff(itens):
          "", "## Regras", "",
          "- **Não** dar `git push`, merge nem abrir PR sem o dono pedir. Trabalhe na branch local `vfx-skills-local`.",
          "- **Não** usar nenhum asset sem licença clara (Marketplace/Fab só com licença que permita jogo comercial e registro no manifesto). Arte de `assets/vfx/terceiros/` não pode ser publicada nem distribuída.",
-         "- **BAPBAP é só referência de legibilidade.** Não copiar forma, paleta, efeito nem composição de nenhum jogo.",
+         "- **Arte sempre original.** Não copiar forma, paleta, efeito nem composição de nenhum jogo.",
          "- Não mudar números de jogo: eles vêm de `data/balance.json` → `assets/vfx/skills/vfx_skills.json`. Se um número mudar, rode `python3 ferramentas/vfx_skills/gerar_receitas.py` de novo.",
          "- O projeto Unreal fica **fora do repositório** (não versionar binários do UE no Git do jogo).",
          "", "## 1. Instalar", "",

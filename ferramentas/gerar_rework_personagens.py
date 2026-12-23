@@ -4,7 +4,7 @@ import sys
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
-RAIZ=Path.home()/"workspace/arena-of-ascendants-work/worktree-bapbap-loop"
+RAIZ=Path.home()/"workspace/arena-of-ascendants-work/worktree-loop"
 DOWN=Path.home()/"workspace/browser_downloads/node-session-2f9eea93-ffaa-42d7-9fdf-cc89b930a2cb"
 HEROIS={"war":(3,29),"arc":(9,30),"mag":(16,31),"dk":(24,32),"brom":(26,33),"ves":(27,34)}
 def fonte(n): return list(DOWN.glob(f"*-{n}-*"))[0]

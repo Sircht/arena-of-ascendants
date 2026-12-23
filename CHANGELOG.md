@@ -195,7 +195,7 @@
 
 ## 0.1.44-alpha
 
-- Logo Albion vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-albion-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.
+- Logo vetorizada v2 aprovada substituindo direto os arquivos existentes, mesmos caminhos e nomes, sem redesenho: assets/logo/logo.png, assets/logo/marca.png, launcher/app/arte/logo.png e assets/interface/login/logo.png. Fonte vetorial em assets/logo/arena-of-ascendants-logo-v2.svg. Icone mascote, balanceamento do Daiken e login sem mudanca.
 
 ## 0.1.43-alpha
 
@@ -317,7 +317,7 @@
 
 ### Novidades
 
-- Fog: fade largo igual BAPBAP e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
+- Fog: fade largo e véu menos escuro e dessaturado fora de visão, com terreno legível, borda macia sem anel duro e slider Fog de visão no F10. Zona intocada, espectador herdando a fog exata e Dojo e ADM sem fog só neles.
 
 ## 0.1.22-alpha
 
@@ -366,7 +366,7 @@
 
 ### Novidades
 
-- Daiken: Q e ult novas, no ritmo da Riven.
+- Daiken: Q e ult novas, em ritmo de combo.
 
 ## 0.1.14-alpha
 
@@ -447,7 +447,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-17 — 0.1.1-alpha (pacote arte e correções) - Novidades: notícias com arte do Helmy, símbolos SVG e Ponteiro do Aion, splash e retrato do Daiken. Arte e interface: ícones da roda de pings e dica de zoom com rolagem para cima e para baixo. Correções: Dojo sem fog não esconde inimigos; Q do Atlas cai no ponto marcado, alcance menor e puxão só dentro da área; launcher sem tela cinza, com prova de render no CI. ## 2026-12-17 (fog, Atlas, notícias e Dojo)
 
-- Fog do mapa principal com fade suave estilo BAPBAP, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
+- Fog do mapa principal com fade suave, sem círculo duro; Dojo sem fog e espectador pós-morte com visão clara.
 - Q do Atlas posicionável igual à ult, com alcance maior e raio original de 120, sem aumentar a área de efeito; chão rachado da parede sem quadrado branco e anúncio da ult menor.
 - Notícias do launcher com foto em todas, imagens diferentes, alternância automática, scroll manual de lado e notícia de bug fixa.
 - Dojo sem painel ADM no F1; configurações sem caixa vazia nem textos sobrepostos; WASD puro com o mouse só na mira; falas do Helmy com rodada no lugar de round.
@@ -530,7 +530,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-14 (Arena Launcher)
 
-- Launcher novo no estilo LoL/Albion (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
+- Launcher novo (`Arena Launcher.exe`, no `ArenaLauncher-portatil.zip` da
   Release): arte do jogo, notícias com imagem, notas de patch tiradas deste CHANGELOG e um botão
   JOGAR que vira INSTALAR, ATUALIZAR ou CANCELAR conforme o caso.
 - Download da build nova com barra, MB que faltam, velocidade e tempo restante; atualiza sozinho ao

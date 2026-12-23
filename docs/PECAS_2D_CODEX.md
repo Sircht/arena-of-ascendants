@@ -21,7 +21,7 @@ As imagens 2D dos efeitos de skill são geradas no Codex (ferramenta interna de 
 ## Pedido para colar no Codex
 
 ```
-Gere com image_gen a peça <nome> de VFX do jogo Arena of Ascendants (arena vista de cima, estilo Albion:
+Gere com image_gen a peça <nome> de VFX do jogo Arena of Ascendants (arena vista de cima, estilo do projeto:
 formas grandes, limpas, pintadas à mão). Não desenhe por script, SVG ou canvas; script só para recortar,
 alinhar na grade, redimensionar e converter para cinza.
 Olhe antes o arquivo atual (assets/vfx/<pasta>/<nome>.png): ele manda na posição, direção, escala e tempo

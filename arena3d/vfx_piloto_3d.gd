@@ -1,7 +1,7 @@
 extends Node3D
 # Piloto VFX 3D com máscaras dos pacotes Unreal liberados por Christopher.
 # Só entram texturas convertidas e incorporadas ao jogo, nunca o pacote bruto.
-# Leitura BAPBAP: forma grande, cor saturada, núcleo quase branco, vida curta.
+# Leitura: forma grande, cor saturada, núcleo quase branco, vida curta.
 
 const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
 const SHADER_SLASH := preload("res://shaders/slash_espada.gdshader")

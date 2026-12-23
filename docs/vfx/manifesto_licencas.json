@@ -1542,11 +1542,6 @@
    "pacote": "assets/vfx/terceiros/ (no repositório)",
    "status": "P0 — SEM LICENÇA E PUBLICADO",
    "detalhe": "48 arquivos rastreados pelo git (commit 9d70096) num repositório PÚBLICO, recortados do Pinterest sem licença (um com marca 'Ruppenem'). O código não usa (USE_THIRD_PARTY=false), mas estão publicados. Nada foi mudado aqui; decisão do dono: remover do repo e do histórico ou obter licença."
-  },
-  {
-   "pacote": "BAPBAP",
-   "status": "SÓ REFERÊNCIA",
-   "detalhe": "Nenhum asset, cor ou forma copiado; usado só como ideia de legibilidade."
   }
  ]
 }

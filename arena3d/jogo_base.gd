@@ -29,10 +29,10 @@ const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
 # Câmera decidida por Christopher em 14/12/2026: 60 graus, vista afastada (32 m de largura)
-# para leitura tipo BAPBAP e herói em escala 1,0, nos dois mapas. Números mandam em
+# para leitura limpa e herói em escala 1,0, nos dois mapas. Números mandam em
 # data/camera.json, constantes são só reserva; o jogador afina zoom e inclinação no F10.
 const INCLINACAO := 60.0             # graus da câmera acima do horizonte (90 = topo); 14/12: 60
-const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura tipo BAPBAP); slider no F10
+const LARGURA_CAMERA := 32.0         # largura visível em metros (14/12: 32 m, leitura limpa); slider no F10
 const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const NoctharVisual := preload("res://arena3d/nocthar_visual.gd")   # corrente do Q e eclipse do R
 const SYNTY := preload("res://arena3d/synty_fx.gd")   # Particle FX e Pride Weapons da Synty (fora do repo)
@@ -598,7 +598,7 @@ func _criar_fog() -> void:
 	mat.shader = load("res://shaders/fog_reel.gdshader")
 	mat.set_shader_parameter("fog_tex", _fog_tex)
 	# números da apresentação em data/visao.json: véu claro e dessaturado,
-	# fade largo e borda da parede suavizada, leitura tipo BAPBAP
+	# fade largo e borda da parede suavizada
 	mat.set_shader_parameter("alfa_max", nunca)
 	mat.set_shader_parameter("escurecer", _vis_num("escurecer", 0.38))
 	mat.set_shader_parameter("tirar_cor", _vis_num("tirar_cor", 0.42))
@@ -1040,7 +1040,7 @@ func _atualizar_camera(dt: float) -> void:
 	elif _lutando():
 		var quem = _quem_segue()
 		alvo = _mundo(quem.x, quem.y)
-		# olha para onde o jogador mira (como no BAPBAP): anda um pouco na direção do mouse
+		# olha para onde o jogador mira: anda um pouco na direção do mouse
 		if quem == sim.P[0] and quem.hp > 0.0 and sim.state == "play":
 			alvo += olhar_mira(quem)
 		zoom = sim.fx.zoom

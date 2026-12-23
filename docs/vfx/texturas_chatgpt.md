@@ -107,7 +107,7 @@
 Use Python (Pillow + numpy), não o gerador de imagem. Gere uma imagem 128×128 em escala de cinza (modo 'L'). Para cada pixel calcule r = distância ao centro (63.5, 63.5) dividida por 60. valor = 255*(1 - smoothstep(0,1,r))**2, com smoothstep(a,b,x)=t*t*(3-2t), t=clamp((x-a)/(b-a),0,1). Pixels com r>=1 ficam 0. Salve como T_VFX_Mascara_Brilho_Radial.png (PNG, modo L, sem alfa) e me entregue o arquivo e o código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -145,7 +145,7 @@ Use Python (Pillow + numpy), não o gerador de imagem. Gere uma imagem 128×128 
 Use Python (Pillow + numpy), não o gerador de imagem. Imagem 256×256 modo 'L'. r = distância ao centro (127.5,127.5) / 124. valor = 255*exp(-((r-0.88)**2)/(2*0.025**2)); zere onde r>1. Círculo perfeito visto de cima (não elipse). Salve T_VFX_Mascara_Anel.png e me entregue o arquivo e o código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -183,7 +183,7 @@ Use Python (Pillow + numpy), não o gerador de imagem. Imagem 256×256 modo 'L'.
 Use Python (numpy), não o gerador de imagem. Gere ruído fBm tileável 256×256: some 4 oitavas de ruído de gradiente periódico (períodos 4, 8, 16, 32 células na imagem), amplitudes 1, 0.5, 0.25, 0.125, seed 20261213. O ruído precisa ser periódico (a borda esquerda emenda com a direita e a de cima com a de baixo). Normalize: valor no 5º percentil vira 0 e no 95º vira 255 (clamp). Salve T_VFX_Ruido_Perlin_Tile.png modo 'L'. Monte também uma prévia 512×512 com a textura repetida 2×2 para eu conferir a emenda, e me entregue os dois arquivos e o código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; costura invisível quando repetida 2×2.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; costura invisível quando repetida 2×2.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -221,7 +221,7 @@ Use Python (numpy), não o gerador de imagem. Gere ruído fBm tileável 256×256
 Pixel art, folha de sprites 512x256 com 8 quadros de 128x128 em grade 4 colunas x 2 linhas, leitura da esquerda para a direita e de cima para baixo. Animação de um corte de espada em forma de meia-lua (crescente) varrendo da parte de cima para a parte de baixo, aberto para a direita, centro do arco no centro do quadro. Quadro 1: traço fino começando; quadros 3 e 4: arco cheio com borda de ataque grossa e brilhante; quadros 5 a 8: o rastro afina e desaparece do começo até a ponta. Cores: SOMENTE branco e tons de cinza claro (núcleo branco puro, corpo cinza claro), porque a cor será aplicada no motor. Fundo totalmente transparente (PNG com canal alfa real), contornos limpos sem anti-aliasing borrado, sem texto, sem marca d'água, sem sombra, sem chão. Cada quadro com pelo menos 2 px de margem transparente.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -261,7 +261,7 @@ Pixel art, folha de sprites 512x256 com 8 quadros de 128x128 em grade 4 colunas 
 Pixel art, folha de sprites 1024x512 com 8 quadros de 256x256 em grade 4x2, leitura esquerda→direita e cima→baixo. Vista exatamente DE CIMA (top-down ortográfico, círculos perfeitos). Animação de uma onda de choque no chão: quadro 1 um clarão pequeno no centro; quadros 2 a 5 um anel que se expande do centro até quase a borda do quadro, deixando rachaduras finas que saem do centro em raios irregulares e alguns grãos de poeira; quadros 6 a 8 o anel enfraquece e some, as rachaduras desbotam por último. Cores: SOMENTE branco e cinzas claros (a cor é aplicada no motor). Fundo totalmente transparente com canal alfa real, sem chão desenhado, sem texto, sem marca d'água. Margem transparente de 2 px em cada quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -301,7 +301,7 @@ Pixel art, folha de sprites 1024x512 com 8 quadros de 256x256 em grade 4x2, leit
 Pixel art suave, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direita, cima→baixo). Uma baforada de fumaça/poeira: quadros 1-3 uma nuvem redonda se formando no centro, quadros 4-6 ela cresce e se divide em 3-4 lóbulos, quadros 7-8 se desfaz em fiapos até sumir. Cores: SOMENTE cinzas (luz no topo de cada lóbulo, sombra embaixo), sem cor, porque o motor aplica a cor. Fundo totalmente transparente com alfa real, bordas do alfa limpas, sem texto, sem marca d'água, 2 px de margem em cada quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -340,7 +340,7 @@ Pixel art suave, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda�
 Use Python (numpy + Pillow), não o gerador de imagem. Imagem 256x64 modo 'L'. u = x/255, v = (y-31.5)/12. valor = 255*((1-u)**1.5)*exp(-0.5*v*v). Salve T_VFX_Faixa_Rastro.png e me entregue o arquivo e o código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -378,7 +378,7 @@ Use Python (numpy + Pillow), não o gerador de imagem. Imagem 256x64 modo 'L'. u
 Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direita, cima→baixo). Efeito de impacto de golpe: quadro 1 um ponto de luz no centro; quadros 2-3 uma estrela de luz de 4 a 6 pontas com um anel fino em volta; quadros 4-6 pequenas lascas de luz voando para fora; quadros 7-8 os restos se apagando. SOMENTE branco e cinza claro (cor aplicada no motor). Fundo totalmente transparente com alfa real, sem texto, sem marca d'água, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -417,7 +417,7 @@ Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direi
 Pixel art, folha 1024x512 com 8 quadros de 256x256 em grade 4x2 (esquerda→direita, cima→baixo), vista de cima. Um buraco negro mágico: quadro 1 um ponto escuro com um anel fino roxo; quadros 2 e 3 um disco quase preto (#12041f) ocupando cerca de metade do quadro, com borda roxa brilhante (#b866ff até #f3e6ff) e 3 braços de espiral roxa (#9a4dff) girando para dentro (o quadro 3 é o quadro 2 girado 20 graus, para repetir em loop); quadros 4 a 8 o disco encolhe, a borda pisca e tudo colapsa num ponto. Fundo totalmente transparente com alfa real, sem texto, sem marca d'água, sem estrelas de fundo, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; não parecer planeta, olho ou logo.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; não parecer planeta, olho ou logo.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -457,7 +457,7 @@ Pixel art, folha 1024x512 com 8 quadros de 256x256 em grade 4x2 (esquerda→dire
 Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direita, cima→baixo). Uma meia-cúpula de energia feita de placas hexagonais, vista de frente e um pouco de cima, base apoiada na borda de baixo do quadro: quadros 1-2 a cúpula sobe do chão; quadros 3-6 símbolos geométricos angulares (não letras de nenhum alfabeto) acendem um de cada vez ao longo da borda, repetindo em loop; quadros 7-8 a cúpula trinca e estilhaça em pedaços. SOMENTE branco e cinza claro (cor aplicada no motor); miolo da cúpula bem transparente, borda e símbolos opacos. Fundo totalmente transparente com alfa real, sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -497,7 +497,7 @@ Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direi
 Pixel art, imagem 128x32 com fundo totalmente transparente (alfa real): uma flecha élfica horizontal apontando para a DIREITA, com cerca de 110 px de comprimento, haste de madeira clara (#c8a070), ponta clara brilhante (#f4ffe0), penas verdes (#3fbf6a e #ccff80) na traseira, contorno de 1 px verde bem escuro (#123d24). Sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -536,7 +536,7 @@ Pixel art, imagem 128x32 com fundo totalmente transparente (alfa real): uma flec
 Pixel art, imagem 128x32 com fundo totalmente transparente: uma corrente horizontal com exatamente 2 elos (um oval visto de frente, um visto de lado, alternando), metal escuro roxo (#3a0f6e) com brilho mágico roxo (#b866ff) e realces quase brancos (#f3e6ff) nas arestas. A imagem precisa ser tileável na horizontal: a ponta direita emenda perfeitamente na esquerda. Centralizada na vertical. Sem texto, sem marca d'água.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; costura invisível repetindo 3× na horizontal; pode tocar as bordas ESQUERDA e DIREITA (é tileável); margem de 2 px só em cima e embaixo.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; costura invisível repetindo 3× na horizontal; pode tocar as bordas ESQUERDA e DIREITA (é tileável); margem de 2 px só em cima e embaixo.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -574,7 +574,7 @@ Pixel art, imagem 128x32 com fundo totalmente transparente: uma corrente horizon
 Pixel art, imagem 256x128 com 4 quadros de 64x128 lado a lado, fundo totalmente transparente: em cada quadro um cristal de gelo vertical diferente, em forma de lâmina, com a PONTA PARA BAIXO tocando o meio da borda de baixo do quadro, alturas entre 70 e 110 px. Cores: branco gelo (#f0fbff), azul claro (#8ce0ff), azul (#2f7dff), contorno de 1 px azul escuro (#10285a), um brilho branco em uma aresta. Sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -613,7 +613,7 @@ Pixel art, imagem 256x128 com 4 quadros de 64x128 lado a lado, fundo totalmente 
 Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direita, cima→baixo). Efeito de teleporte: quadros 1-4 um redemoinho de partículas e faixas sendo sugado em espiral para o centro até virar um ponto; quadros 5-8 o ponto explode em um anel e faixas em espiral para fora, que somem. SOMENTE branco e cinza claro (cor aplicada no motor). Fundo transparente com alfa real, sem texto, sem marca d'água, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -652,7 +652,7 @@ Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direi
 Use Python (numpy + Pillow), não o gerador de imagem. Gere ruído Voronoi tileável 256x256: 24 pontos aleatórios (seed 7) num toro (distância com wrap nas duas direções). Para cada pixel calcule F1 e F2 (1ª e 2ª menor distância). valor = 255*(1 - clamp((F2-F1)/12, 0, 1)) e aplique blur gaussiano de raio 1. Salve T_VFX_Ruido_Voronoi_Tile.png modo 'L' e uma prévia 2x2 512x512. Entregue arquivos e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; costura invisível quando repetida 2×2.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; costura invisível quando repetida 2×2.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -690,7 +690,7 @@ Use Python (numpy + Pillow), não o gerador de imagem. Gere ruído Voronoi tile�
 Pixel art, imagem 256x64: 7 linhas horizontais retas de 2 px de espessura, comprimentos variados entre 60 e 220 px, todas alinhadas pela ponta direita, opacas na ponta direita e desaparecendo em direção à esquerda (linhas de velocidade). SOMENTE branco. Fundo totalmente transparente com alfa real, sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -728,7 +728,7 @@ Pixel art, imagem 256x64: 7 linhas horizontais retas de 2 px de espessura, compr
 Pixel art, imagem 256x64 com 4 quadros de 64x64 lado a lado: em cada quadro uma lasca de pedra pontuda e irregular diferente (30 a 50 px), em tons de CINZA neutro, luz vindo de cima, contorno de 1 px mais escuro. Fundo totalmente transparente com alfa real, sem texto, sem marca d'água, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -767,7 +767,7 @@ Pixel art, imagem 256x64 com 4 quadros de 64x64 lado a lado: em cada quadro uma 
 Use Python (numpy + Pillow). Imagem 256x4 RGBA. Para cada x, u=x/255. Interpole a cor linearmente (em sRGB) entre os stops: 0.00 #fff4d6, 0.15 #ffc766, 0.45 #ff8c40, 0.75 #ff4026, 1.00 #5a1a10. Alfa linear entre: 0.00→0, 0.06→255, 0.70→255, 1.00→0. As 4 linhas iguais. Salve T_VFX_Gradiente_Fogo.png e entregue arquivo e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -805,7 +805,7 @@ Use Python (numpy + Pillow). Imagem 256x4 RGBA. Para cada x, u=x/255. Interpole 
 Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 #f0fbff, 0.20 #8ce0ff, 0.60 #2f7dff, 1.00 #10285a. Alfa: 0.00→0, 0.06→255, 0.70→255, 1.00→0. 4 linhas iguais. Salve T_VFX_Gradiente_Gelo.png e entregue arquivo e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -843,7 +843,7 @@ Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 
 Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 #f3e6ff, 0.20 #b866ff, 0.55 #9a4dff, 0.80 #3a0f6e, 1.00 #12041f. Alfa: 0.00→0, 0.06→255, 0.70→255, 1.00→0. 4 linhas iguais. Salve T_VFX_Gradiente_Sombra.png e entregue arquivo e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -881,7 +881,7 @@ Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 
 Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 #f4ffe0, 0.25 #ccff80, 0.65 #3fbf6a, 1.00 #123d24. Alfa: 0.00→0, 0.06→255, 0.70→255, 1.00→0. 4 linhas iguais. Salve T_VFX_Gradiente_Natureza.png e entregue arquivo e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -919,7 +919,7 @@ Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 
 Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 #f0ffff, 0.25 #54f0ff, 0.70 #9a4dff, 1.00 #2a0f55. Alfa: 0.00→0, 0.06→255, 0.70→255, 1.00→0. 4 linhas iguais. Salve T_VFX_Gradiente_Ciano.png e entregue arquivo e código.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -957,7 +957,7 @@ Use Python (numpy + Pillow). Imagem 256x4 RGBA, u=x/255. Cor linear entre: 0.00 
 Pixel art, textura quadrada 256x256 de superfície de gelo estilizada, perfeitamente tileável em todas as direções (as bordas emendam), tons branco-gelo (#f0fbff), azul claro (#8ce0ff), azul (#2f7dff) e azul escuro (#10285a), com veios e rachaduras claras na diagonal. Sem texto, sem marca d'água, sem objetos, sem iluminação direcional forte. Entregue também uma prévia 512x512 repetindo 2x2.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; costura invisível 2×2.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; costura invisível 2×2.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -994,7 +994,7 @@ Pixel art, textura quadrada 256x256 de superfície de gelo estilizada, perfeitam
 Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direita, cima→baixo), vista exatamente de cima. Uma armadilha de espinhos e raízes mágicas: quadros 1-4 um círculo de raízes verdes com espinhos claros brota do centro para fora; quadros 5-8 os espinhos pulsam de leve (repete em loop, o quadro 8 emenda no 5). Cores: verde (#3fbf6a), verde claro (#ccff80), espinhos quase brancos (#f4ffe0), contorno verde muito escuro (#123d24). Fundo transparente com alfa real, sem texto, sem marca d'água, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -1034,7 +1034,7 @@ Pixel art, folha 512x256 com 8 quadros de 128x128 em grade 4x2 (esquerda→direi
 Pixel art, imagem 64x128 com fundo totalmente transparente: uma espada larga vertical com a ponta para BAIXO, cerca de 100 px de altura, lâmina clara dourada (#fff4d6 e #ffc766) envolta em chamas laranja e vermelhas (#ff8c40, #ff4026) dos dois lados, contorno de 1 px marrom escuro (#5a1a10). Sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -1072,7 +1072,7 @@ Pixel art, imagem 64x128 com fundo totalmente transparente: uma espada larga ver
 Pixel art, imagem 256x256 em escala de cinza (branco sobre preto puro, sem cor), vista exatamente de cima: um sigilo mágico circular com dois anéis concêntricos, 6 marcas geométricas simples (triângulos e losangos, não letras) entre os anéis e uma espiral de 3 braços no centro, traço de 3 a 4 px. Fundo preto puro (0). Sem texto, sem marca d'água, sem símbolos religiosos ou de marcas reais, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada; fundo PRETO puro (é máscara), não transparente.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; fundo preto puro para máscara; nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada; fundo PRETO puro (é máscara), não transparente.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -1110,7 +1110,7 @@ Pixel art, imagem 256x256 em escala de cinza (branco sobre preto puro, sem cor),
 Pixel art, folha 384x192 com 8 quadros de 96x96 em grade 4x2 (esquerda→direita, cima→baixo). Um ícone de marca de caçada: um losango roxo (#9a4dff) com uma fenda vertical brilhante ciano (#54f0ff) no meio, contorno roxo escuro (#2a0f55), pulsando de tamanho e girando poucos graus, em loop perfeito (o quadro 8 emenda no 1). Fundo transparente com alfa real, sem caveira realista, sem texto, sem marca d'água, 2 px de margem por quadro.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)
@@ -1150,7 +1150,7 @@ Pixel art, folha 384x192 com 8 quadros de 96x96 em grade 4x2 (esquerda→direita
 Pixel art, imagem 256x64 com fundo totalmente transparente: uma lança de gelo cristalina horizontal apontando para a DIREITA, cerca de 220 px, facetada, com 3 farpas de gelo na traseira, cores #f0fbff, #8ce0ff, #2f7dff e contorno de 1 px #10285a, um brilho branco na aresta de cima. Sem texto, sem marca d'água, 2 px de margem.
 ```
 
-**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade); não usar imagem de terceiros como referência de entrada.
+**Restrições:** sem texto, letras, números ou assinatura; sem marca d'água e sem moldura; sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário; bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook); não imitar arte, efeito, personagem ou logo de jogo existente; não usar imagem de terceiros como referência de entrada.
 
 **Critério de aceite / QC:**
 - [ ] tamanho em px exatamente o pedido (conferir no editor de imagem)

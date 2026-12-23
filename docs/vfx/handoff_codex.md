@@ -6,7 +6,7 @@
 
 - **Não** dar `git push`, merge nem abrir PR sem o dono pedir. Trabalhe na branch local `vfx-skills-local`.
 - **Não** usar nenhum asset sem licença clara (Marketplace/Fab só com licença que permita jogo comercial e registro no manifesto). Arte de `assets/vfx/terceiros/` não pode ser publicada nem distribuída.
-- **BAPBAP é só referência de legibilidade.** Não copiar forma, paleta, efeito nem composição de nenhum jogo.
+- **Arte sempre original.** Não copiar forma, paleta, efeito nem composição de nenhum jogo.
 - Não mudar números de jogo: eles vêm de `data/balance.json` → `assets/vfx/skills/vfx_skills.json`. Se um número mudar, rode `python3 ferramentas/vfx_skills/gerar_receitas.py` de novo.
 - O projeto Unreal fica **fora do repositório** (não versionar binários do UE no Git do jogo).
 

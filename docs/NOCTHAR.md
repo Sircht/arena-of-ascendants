@@ -22,7 +22,7 @@ Pacote separado do Nocthar (classe `dk` no código). Tudo aqui é visual: nenhum
 
 ## O corpo
 
-- 2,06 m, proporção normal do Albion, 27.180 triângulos, um atlas de 2048, dois materiais.
+- 2,06 m, proporção normal dos heróis, 27.180 triângulos, um atlas de 2048, dois materiais.
 - A lua dourada da sheet virou a armação do orbe. A mão fecha no arco de baixo e o orbe fica logo acima da palma, então nada flutua. `medir_pegada.py` mede a sobreposição: 1,5 mm no pior ponto, em todos os clipes com ele vivo.
 - Na morte a mão abre e a lua cai deitada no chão com o orbe apagado.
 - Passada medida em 86 px/s, gravada em `vel_ref`, então o pé não escorrega na velocidade normal do herói.

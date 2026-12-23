@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1ry6q2vg3bnc"
-path="res://.godot/imported/hud_combate_1280x720.png-e724f654d7fc1c41809ad3d8e8bfaa5b.ctex"
+uid="uid://b4ga3x60ic7mr"
+path="res://.godot/imported/hud_cooldown_1280x720.png-01c4537daf4d1623a9092f8b3a50c8a4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://docs/qc-hud-bapbap/hud_combate_1280x720.png"
-dest_files=["res://.godot/imported/hud_combate_1280x720.png-e724f654d7fc1c41809ad3d8e8bfaa5b.ctex"]
+source_file="res://docs/qc-hud-circular/hud_cooldown_1280x720.png"
+dest_files=["res://.godot/imported/hud_cooldown_1280x720.png-01c4537daf4d1623a9092f8b3a50c8a4.ctex"]
 
 [params]
 

@@ -51,7 +51,7 @@ static func rodar(_sim) -> Array:
 	var longe: Vector3 = JOGO.olhar_mira(_como_lutador(lutador))
 	if longe.length() < 1.5 or longe.length() > 2.0:
 		falha.call("look-ahead de mira longe em %.2f m, fora de 1,5 a 2" % longe.length())
-	# fog com fade tipo BAPBAP (18/12/2026): célula fina, véu claro e
+	# fog com fade largo (18/12/2026): célula fina, véu claro e
 	# dessaturado, borda suavizada em raio largo, sem círculo duro. Os números
 	# de data/visao.json mandam e as constantes do código são só reserva igual.
 	if JOGO.CELULA_FOG != 0.75 or JOGO._vis_num("celula_m", -1.0) != 0.75:
@@ -71,7 +71,7 @@ static func rodar(_sim) -> Array:
 	var suave: float = JOGO._vis_num("suave_celulas", -1.0)
 	if suave < 1.0 or suave > 2.4:
 		falha.call("suave_celulas %.2f fora da faixa do fade macio, esperado 1,0 a 2,4" % suave)
-	# fade da borda tipo BAPBAP (15/12/2026): degradê de distância, sem círculo duro.
+	# fade largo da borda (15/12/2026): degradê de distância, sem círculo duro.
 	# Dentro claro, fora força cheia, meio do caminho meio escuro, sempre crescendo.
 	var fade_m: float = JOGO._vis_num("fade_borda_m", -1.0)
 	if fade_m < 3.0 or fade_m > 7.0:

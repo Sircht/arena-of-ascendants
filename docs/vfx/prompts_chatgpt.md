@@ -15,7 +15,7 @@
 
 - Pelos Termos de Uso da OpenAI, o usuário é dono da saída (output) que gerou, respeitadas as políticas de uso; confira a versão vigente dos termos no dia da geração.
 - Registre no manifesto do pacote (o `vfx_skills.json`/manifesto de licenças do projeto, conforme o agente de licenças definir): **data**, **ferramenta/modelo**, **prompt exato** usado, **conta** (só o nome do dono, sem e-mail) e o arquivo resultante.
-- Rejeite a imagem se ela lembrar claramente arte, personagem, logo ou efeito de um jogo existente. **BAPBAP é só referência de legibilidade, nunca copiar** (nem forma, nem paleta, nem composição).
+- Rejeite a imagem se ela lembrar claramente arte, personagem, logo ou efeito de um jogo existente. **Nunca copiar** (nem forma, nem paleta, nem composição).
 - Não envie ao ChatGPT arte de terceiros (`assets/vfx/terceiros/`) como referência: essa arte não pode ser distribuída.
 - Sem texto, sem marca d'água. Se aparecer, apague ou gere de novo.
 

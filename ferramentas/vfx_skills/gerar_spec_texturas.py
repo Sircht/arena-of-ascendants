@@ -19,7 +19,7 @@ RESTRICOES_BASE = [
     "sem marca d'água e sem moldura",
     "sem fundo: nada de xadrez de transparência pintado, nada de chão, céu ou cenário",
     "bordas limpas: nenhum pixel com alfa > 0 nas 2 px da borda da imagem (e de cada quadro, se for flipbook)",
-    "não imitar arte, efeito, personagem ou logo de jogo existente (BAPBAP é só referência de legibilidade)",
+    "não imitar arte, efeito, personagem ou logo de jogo existente",
     "não usar imagem de terceiros como referência de entrada",
 ]
 

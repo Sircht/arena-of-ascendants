@@ -1026,9 +1026,9 @@ func _nuvens_e_poeira() -> void:
 # A peça some quando tapa o herói visto da câmera (ao sul, inclinada): o herói em z_h fica
 # escondido se a face sul da peça (z1) estiver ao sul dele e a peça for alta o bastante:
 # z1 - z_h < altura / tan(inclinação).
-# Como resolve (leitura BAPBAP): a construção não vira vidro inteiro. O shader
-# recorte_parede usa opacidade por distância ao herói (vídeo de parede
-# 2I0FyEbu7hE): gradiente largo, perto translúcido com textura legível,
+# Como resolve: a construção não vira vidro inteiro. O shader
+# recorte_parede usa opacidade por distância ao herói:
+# gradiente largo, perto translúcido com textura legível,
 # longe sólido, parede baixa sempre sólida. Números em kit_modular.json.
 func atualizar_fade(pos: Vector2, dt: float) -> void:
 	super.atualizar_fade(pos, dt)
