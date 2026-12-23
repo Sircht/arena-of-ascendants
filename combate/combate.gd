@@ -115,7 +115,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	var s = atacante
 	var o := opcoes
 	var res := {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
-	if t.hp <= 0.0:
+	if t.hp <= 0.0 or g.DOJO.tiro_de_treino(g, t, s):
 		return res
 	var hsrc := str(o.get("src", ""))
 	var formula := formula_dano(g, s, hsrc, n, o)

@@ -1,6 +1,6 @@
 extends RefCounted
 # Simulador do Dojo (nucleo/dojo.gd): trazer herói com vida e defesas reais, medidor de dano,
-# carga suprema e dummies aliados e inimigos.
+# faixa de buffs e dummies aliados e inimigos em raias, atirando reto.
 
 const DOJO := preload("res://nucleo/dojo.gd")
 
@@ -10,7 +10,7 @@ static func rodar(sim) -> Array:
 	var falha := func(s: String): problemas.append("Simulador do Dojo: " + s)
 	var antes := {}
 	for campo in ["mode", "match_vs", "state", "P", "my_cls", "tr_god", "tr_nocd", "dojo_ult_cheia", "dojo_inimigo_modo",
-			"dojo_sim_cls", "dojo_sim_skin", "pick_open", "pause_open", "obstacles", "gtime"]:
+			"dojo_sim_cls", "dojo_sim_skin", "buffs", "proj", "pick_open", "pause_open", "obstacles", "gtime"]:
 		antes[campo] = sim.get(campo)
 	sim.mode = "treino"
 	sim.match_vs = "treino"
@@ -20,14 +20,139 @@ static func rodar(sim) -> Array:
 	sim.dojo_ult_cheia = false
 	sim.dojo_inimigo_modo = "parado"
 	sim.start_training()
+	_planta(sim, falha)
 	_times(sim, falha)
+	_raias(sim, falha)
+	_firme(sim, falha)
 	_trazer(sim, falha)
 	_medidor(sim, falha)
 	_carga(sim, falha)
+	_recarga(sim, falha)
+	_buffs(sim, falha)
 	_terminal(sim, falha)
 	for campo in antes:
 		sim.set(campo, antes[campo])
 	return problemas
+
+
+# planta organizada: terminal junto do altar, dummies frente a frente e buffs em linha
+static func _planta(sim, falha: Callable) -> void:
+	var S := DOJO.bloco(sim, "simulador")
+	var altar := DOJO.ponto(sim, S, "plataforma_x", "plataforma_y")
+	if DOJO.ponto(sim, S).distance_to(altar) > 110.0:
+		falha.call("terminal longe do altar")
+	var aliados := {}
+	var inimigos := {}
+	for m in sim.P:
+		if m.dummy and not m.dojo_sim:
+			(aliados if m.team == sim.P[0].team else inimigos)[m.dhome.y] = m.dhome.x
+	if aliados.keys() != inimigos.keys():
+		falha.call("dummies não estão frente a frente")
+	for y in aliados:
+		if not (aliados[y] < sim.CENTER.x and float(inimigos.get(y, 0.0)) > sim.CENTER.x):
+			falha.call("dummy do lado errado na raia %s" % y)
+	var y_buff := DOJO.ponto(sim, DOJO.bloco(sim, "carga_suprema")).y
+	if DOJO.ponto(sim, DOJO.bloco(sim, "recarga")).y != y_buff or sim.buffs.size() != 3 or not sim.buffs.all(func(b): return b["y"] == y_buff):
+		falha.call("buffs desalinhados")
+	for r in sim.obstacles:
+		if r.grow(14.0).has_point(Vector2(sim.P[0].x, sim.P[0].y)):
+			falha.call("jogador nasce dentro de uma peça")
+
+
+# os tiros atravessam a raia em linha reta, não machucam o outro dummy e machucam o jogador no caminho
+static func _raias(sim, falha: Callable) -> void:
+	var eu = sim.P[0]
+	var palha: Array = sim.P.filter(func(m): return m.dummy and not m.dojo_sim)
+	sim.dojo_inimigo_modo = "parado"
+	sim.proj.clear()
+	for i in range(int(3.0 / sim.DT)):
+		sim.gtime += sim.DT
+		DOJO.passo(sim)
+	if not sim.proj.is_empty():
+		falha.call("dummy parado atirou")
+	sim.dojo_inimigo_modo = "atirando"
+	var donos := {}
+	for i in range(int(6.0 / sim.DT)):
+		sim.gtime += sim.DT
+		DOJO.passo(sim)
+		for p in sim.proj:
+			donos[p["o"]] = true
+			if absf(p["vy"]) > 0.01 or absf(p["y"] - p["o"].dhome.y) > 0.01:
+				falha.call("tiro de dummy saiu da raia")
+				return
+		sim.step_proj()
+	if donos.size() != palha.size():
+		falha.call("só %d de %d dummies atiraram" % [donos.size(), palha.size()])
+	for m in palha:
+		if m.hp != m.maxhp or m.dtotal != 0.0:
+			falha.call("tiro de um dummy tirou vida ou sujou o medidor do outro")
+	sim.proj.clear()
+	sim.dojo_tiros.clear()
+	sim.tr_god = false   # o Dojo nasce com vida infinita ligada
+	var vida: float = eu.hp
+	var de := Vector2(eu.x, eu.y)
+	eu.x = sim.CENTER.x
+	eu.y = palha[0].dhome.y
+	for i in range(int(3.0 / sim.DT)):
+		sim.gtime += sim.DT
+		DOJO.passo(sim)
+		sim.step_proj()
+	if eu.hp >= vida:
+		falha.call("tiro inimigo atravessou o jogador")
+	eu.hp = eu.maxhp
+	eu.x = de.x
+	eu.y = de.y
+	sim.proj.clear()
+	sim.dojo_inimigo_modo = "parado"
+
+
+static func _firme(sim, falha: Callable) -> void:
+	var m = DOJO.boneco_simulado(sim)
+	sim.dmg(m, 10.0, sim.P[0], {"src": "b", "kb": 900.0, "ka": 0.4, "snd": ""})
+	m.x += 50.0
+	m.y -= 30.0
+	sim.training_step()
+	if Vector2(m.x, m.y) != m.dhome or m.kx != 0.0 or m.ky != 0.0:
+		falha.call("herói simulado saiu do altar com empurrão")
+
+
+static func _recarga(sim, falha: Callable) -> void:
+	var eu = sim.P[0]
+	var c := DOJO.ponto(sim, DOJO.bloco(sim, "recarga"))
+	eu.x = c.x
+	eu.y = c.y
+	eu.ult = 40.0
+	eu.cd["q"] = 8.0
+	eu.cd["s"] = 5.0
+	sim.dojo_recarga_t = 0.0
+	DOJO.passo(sim)
+	if eu.cd["q"] != 0.0 or eu.cd["s"] != 0.0 or sim.dojo_recarga_t <= 0.0:
+		falha.call("círculo de recarga não zerou as habilidades")
+	if eu.ult != 40.0:
+		falha.call("círculo de recarga mexeu na ult")
+
+
+static func _buffs(sim, falha: Callable) -> void:
+	var eu = sim.P[0]
+	for b in sim.buffs:
+		var tipo: String = b["tipo"]
+		eu.buff_dano_t = 0.0
+		eu.buff_vel_t = 0.0
+		eu.regen_t = 0.0
+		eu.x = b["x"]
+		eu.y = b["y"]
+		sim.step_buffs()
+		if {"dano": eu.buff_dano_t, "vel": eu.buff_vel_t, "regen": eu.regen_t}[tipo] <= 0.0 or b["ativo"]:
+			falha.call("buff %s não foi pego" % tipo)
+		eu.x = sim.CENTER.x
+		eu.y = sim.CENTER.y
+		for i in range(int(4.0 / sim.DT)):
+			sim.step_buffs()
+		if not b["ativo"] or b["tipo"] != tipo:
+			falha.call("buff %s não voltou igual no mesmo lugar" % tipo)
+	eu.buff_dano_t = 0.0
+	eu.buff_vel_t = 0.0
+	eu.regen_t = 0.0
 
 
 static func _times(sim, falha: Callable) -> void:
@@ -139,11 +264,10 @@ static func _carga(sim, falha: Callable) -> void:
 static func _terminal(sim, falha: Callable) -> void:
 	var eu = sim.P[0]
 	var t := DOJO.ponto(sim, DOJO.bloco(sim, "simulador"))
-	# o jogador só chega até a borda do tatame: dali o terminal tem que funcionar
 	eu.x = t.x
-	eu.y = sim.CENTER.y - float(sim.dojo_cfg()["mapa"]["tatame_profundidade_m"]) * 12.0 + 14.0
+	eu.y = t.y + 34.0   # encostado na frente dele
 	if not DOJO.perto_terminal(sim):
-		falha.call("terminal fora do alcance de quem está dentro do tatame")
+		falha.call("terminal não responde a quem está na frente dele")
 	_tecla(sim, DOJO.TECLA)
 	if not sim.pick_open or sim.pick_alvo != "simulador":
 		falha.call("F no terminal não abriu a escolha do simulador")

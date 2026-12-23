@@ -1,17 +1,22 @@
 extends "res://arena3d/mapa_base.gd"
 
-# MAPA DO DOJO — mapa único e novo do treino (decisão de Christopher em 16/12/2026),
-# no lugar da base limpa da Arena dos Anéis. Plataforma de madeira clara flutuando,
-# tatame no meio, centro marcado, bordas baixas legíveis com colisão, biombo e
-# estandartes ao fundo (norte), postes de canto com lanterna e postes de treino.
-# Sem parede de mapa de partida, sem pilar, baú, meteoro, zona, carta ou evento.
+# MAPA DO DOJO — mapa único do treino, organizado em três faixas de cima para baixo:
+#   1. altar do herói simulado, com o terminal ao lado
+#   2. quadra com três raias: dummies aliados (azul) à esquerda, inimigos (vermelho) à direita
+#   3. faixa dos buffs, todos na mesma linha, com a carga suprema no meio
+# Em volta: borda baixa com colisão, parede azul ao fundo com colunas e estandartes, e vasos.
+# Sem pilar, baú, meteoro, zona, carta ou evento de partida.
 #
-# Números em data/dojo.json, bloco mapa. Texturas pintadas em arquivo, editáveis
-# trocando o PNG: assets/arena3d/dojo_tatame.png, dojo_madeira.png, dojo_centro.png,
-# dojo_biombo.png e dojo_estandarte.png. Sem o arquivo, a peça fica na cor de reserva.
+# Posições e números: data/dojo.json. Chão, madeira e parede são pintados por
+# ferramentas/pintar_dojo.py (assets/arena3d/dojo_piso.png, dojo_deck.png e dojo_parede.png);
+# mudou altar, dummies ou buffs de lugar, rode o script de novo para o desenho acompanhar.
 # Cada peça é uma função separada: para mudar uma, mexa só nela.
 
 const BUFFS := preload("res://arena3d/buffs_3d.gd")   # usa só o extrudar(), para o raio da carga suprema
+
+const OURO := Color(0.72, 0.50, 0.18)
+const AZUL := Color(0.10, 0.18, 0.46)
+const PEDRA := Color(0.62, 0.55, 0.44)
 
 var cfg: Dictionary = {}
 var _mats_dojo := {}
@@ -19,9 +24,7 @@ var _ilhas_fundo: Array = []
 var _nuvens_fundo: Array = []
 var _tempo_fundo := 0.0
 var _dojo: Dictionary = {}          # data/dojo.json inteiro (simulador e carga_suprema ficam fora do bloco mapa)
-var _carga_nucleo: Node3D            # gema e anéis da carga suprema: somem durante a recarga
-var _carga_disco: StandardMaterial3D
-var _carga_luz: OmniLight3D
+var _circulos: Array = []            # círculos de buff: {no, disco, luz, forca, fonte, total}
 var _sim_holo: Node3D                # losango girando em cima do terminal
 var _tempo_pecas := 0.0
 
@@ -32,9 +35,10 @@ func _init() -> void:
 	prof = float(cfg.get("profundidade_m", 28.0))
 	# só as bordas baixas colidem, e a colisão é exatamente o retângulo desenhado
 	solidos = _bordas_solidos()
+	solidos.append_array(_terminal_solido())
 	props = []
 	pontos_loot = []
-	pontos_spawn = [[-6.7, 0.0]]
+	pontos_spawn = [[0.0, 5.96]]
 	moitas = []
 	altos = []   # nada aqui bloqueia visão: borda e biombo ficam abaixo de ALTURA_VISAO
 
@@ -63,6 +67,16 @@ func _bordas_solidos() -> Array:
 		[-x, 0.0, esp, tp, alt, "borda_dojo"],
 		[x, 0.0, esp, tp, alt, "borda_dojo"],
 	]
+
+
+# base do terminal: única peça do meio do Dojo com colisão (a mesma conta de main.gd, _dojo_bordas)
+func _terminal_solido() -> Array:
+	var b := _bloco_dojo("simulador")
+	if b.is_empty():
+		return []
+	var lado := float(b.get("terminal_lado_px", 26.0)) / 24.0
+	var pos := _pos_dojo(b)
+	return [[pos.x, pos.z, lado, lado, 1.3, "terminal_dojo"]]
 
 
 func construir_async() -> void:
@@ -103,25 +117,24 @@ func _cor_fundo(valor: Variant, reserva: Color) -> Color:
 func construir() -> void:
 	_ambiente()   # céu e sol da casa, herdados de mapa_base.gd
 	_plataforma()
-	_tatame()
-	_centro()
+	_piso()
 	_bordas()
 	_postes_canto()
-	_biombo_norte()
+	_parede_norte()
 	_estandartes()
-	_postes_treino()
+	_vasos()
 	_terminal_simulador()
 	_plataforma_simulador()
-	_carga_suprema()
+	_faixa_de_buffs()
 	_petalas()
 	_fundo_epico()
 
 
 # ------------------------------------------------------------------ peças
-# plataforma de madeira clara com saia de rocha por baixo: o Dojo flutua igual a arena
+# plataforma de madeira escura com saia de rocha por baixo: o Dojo flutua igual a arena
 func _plataforma() -> void:
 	var alt := float(cfg.get("plataforma_altura_m", 1.0))
-	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "madeira", Vector2(6, 4))
+	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "deck", Vector2(9, 6))
 	# friso dourado fino na quina da plataforma, leitura de borda a 60 graus
 	_caixa_cor(Vector3(larg + 0.24, 0.14, prof + 0.24), Vector3(0, -0.1, 0),
 		Color(0.72, 0.52, 0.22), 0.45, 0.4)
@@ -139,26 +152,23 @@ func _plataforma() -> void:
 	add_child(rocha)
 
 
-func _tatame() -> void:
+# chão pintado numa imagem só: pátio, altar, raias dos dummies e faixa dos buffs
+func _piso() -> void:
 	var tl := float(cfg.get("tatame_largura_m", 32.0))
 	var tp := float(cfg.get("tatame_profundidade_m", 20.0))
-	_plano_dojo(Vector2(tl, tp), Vector3(0, 0.03, 0), "tatame", false)
-
-
-# centro marcado: anel dourado e estrela de quatro pontas pintados em PNG transparente
-func _centro() -> void:
-	var r := float(cfg.get("centro_raio_m", 3.5))
-	_plano_dojo(Vector2(r * 2.0, r * 2.0), Vector3(0, 0.06, 0), "centro", true)
+	_plano_dojo(Vector2(tl, tp), Vector3(0, 0.03, 0), "piso", false)
 
 
 func _bordas() -> void:
 	for s in solidos:
+		if str(s[5]) != "borda_dojo":
+			continue   # o terminal tem desenho próprio
 		var x := float(s[0])
 		var z := float(s[1])
 		var l := float(s[2])
 		var p := float(s[3])
 		var alt := float(s[4])
-		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "madeira", Vector2(4, 1))
+		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "deck", Vector2(maxf(1.0, l / 4.0), maxf(1.0, p / 4.0)))
 		# tampo dourado: a borda lê de longe sem virar parede
 		_caixa_cor(Vector3(l + 0.08, 0.09, p + 0.08), Vector3(x, alt + 0.045, z),
 			Color(0.78, 0.56, 0.24), 0.5, 0.38)
@@ -172,57 +182,69 @@ func _postes_canto() -> void:
 		for sz in [-1.0, 1.0]:
 			var pos := Vector3(sx * (tl * 0.5 + 0.7), 0, sz * (tp * 0.5 + 0.7))
 			_caixa_dojo(Vector3(0.34, alt, 0.34), pos + Vector3(0, alt * 0.5, 0),
-				"madeira", Vector2(1, 1))
+				"deck", Vector2(1, 1))
 			_esfera(0.24, pos + Vector3(0, alt + 0.26, 0), "lampada")
 
 
-# biombo de papel ao fundo (norte): identidade do Dojo sem esconder o treino
-func _biombo_norte() -> void:
-	var alt := float(cfg.get("biombo_altura_m", 2.0))
-	var z := -prof * 0.5 + 1.1
+# parede do fundo: painéis azuis com a estrela da casa, colunas claras e cumeeira dourada
+func _parede_norte() -> void:
+	var alt := float(cfg.get("parede_altura_m", 2.6))
+	var z := -prof * 0.5 + 0.9
+	var comp := larg - 2.0
+	var vaos := 8
+	_caixa_dojo(Vector3(comp, alt, 0.5), Vector3(0, alt * 0.5, z), "deck", Vector2(9, 1))
 	var mi := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(larg * 0.72, alt)
+	quad.size = Vector2(comp, alt)
 	mi.mesh = quad
-	mi.material_override = _mat_dojo("biombo", Vector2(3, 1), false)
-	mi.position = Vector3(0, alt * 0.5, z)
+	mi.material_override = _mat_dojo("parede", Vector2(vaos * 0.5, 1), false)
+	mi.position = Vector3(0, alt * 0.5, z + 0.26)
 	add_child(mi)
-	# travessa de madeira em cima e embaixo do biombo
-	_caixa_dojo(Vector3(larg * 0.74, 0.16, 0.18), Vector3(0, alt + 0.08, z), "madeira", Vector2(6, 1))
-	_caixa_dojo(Vector3(larg * 0.74, 0.16, 0.18), Vector3(0, 0.08, z), "madeira", Vector2(6, 1))
+	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), OURO, 0.5, 0.38)
+	_caixa_cor(Vector3(comp + 0.2, 0.22, 0.6), Vector3(0, alt + 0.26, z), AZUL, 0.2, 0.6)
+	for i in range(vaos + 1):
+		var x := -comp * 0.5 + comp * float(i) / float(vaos)
+		_cilindro_dojo(self, 0.30, 0.34, alt + 0.3, Vector3(x, (alt + 0.3) * 0.5, z + 0.3), _mat_cor(PEDRA, 0.0, 0.85), 12)
+		_cilindro_dojo(self, 0.44, 0.48, 0.28, Vector3(x, 0.14, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
+		_cilindro_dojo(self, 0.48, 0.34, 0.24, Vector3(x, alt + 0.4, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
 
 
+# dois estandartes marcando o altar
 func _estandartes() -> void:
-	var z := -prof * 0.5 + 1.35
+	var z := -prof * 0.5 + 1.75
 	for sx in [-1.0, 1.0]:
+		var x: float = sx * 7.1
 		var mi := MeshInstance3D.new()
 		var quad := QuadMesh.new()
 		quad.size = Vector2(1.7, 3.1)
 		mi.mesh = quad
 		mi.material_override = _mat_dojo("estandarte", Vector2.ONE, true)
-		mi.position = Vector3(sx * larg * 0.3, 1.95, z)
+		mi.position = Vector3(x, 1.95, z)
 		add_child(mi)
-		_caixa_dojo(Vector3(2.0, 0.12, 0.12), Vector3(sx * larg * 0.3, 3.56, z),
-			"madeira", Vector2(2, 1))
+		_caixa_cor(Vector3(2.0, 0.12, 0.12), Vector3(x, 3.56, z), OURO, 0.5, 0.38)
 
 
-# postes de treino de palha no lado leste, fora do tatame: cenário, sem colisão
-func _postes_treino() -> void:
-	var tl := float(cfg.get("tatame_largura_m", 32.0))
+# vasos com cipreste fora da borda, em pares iguais dos dois lados: cenário, sem colisão
+func _vasos() -> void:
+	var lx := float(cfg.get("tatame_largura_m", 32.0)) * 0.5 + 2.1
+	for sx in [-1.0, 1.0]:
+		for z in [-7.5, -2.5, 2.5, 7.5]:
+			_vaso(Vector3(sx * lx, 0, z), 1.0)
+		for x in [4.6, 11.8]:
+			_vaso(Vector3(sx * x, 0, -prof * 0.5 + 2.4), 0.85)
+
+
+func _vaso(pos: Vector3, escala: float) -> void:
+	var no := Node3D.new()
+	no.position = pos
+	no.scale = Vector3.ONE * escala
+	add_child(no)
+	_cilindro_dojo(no, 0.52, 0.36, 0.55, Vector3(0, 0.28, 0), _mat_cor(PEDRA, 0.0, 0.85), 10)
+	_cilindro_dojo(no, 0.58, 0.58, 0.10, Vector3(0, 0.55, 0), _mat_cor(OURO, 0.5, 0.38), 10)
+	var folhas := [Color(0.10, 0.28, 0.16), Color(0.14, 0.36, 0.19), Color(0.20, 0.44, 0.22)]
 	for i in range(3):
-		var pos := Vector3(tl * 0.5 + 2.2, 0, -5.0 + i * 5.0)
-		_caixa_dojo(Vector3(0.3, 1.5, 0.3), pos + Vector3(0, 0.75, 0), "madeira", Vector2(1, 1))
-		var alvo := MeshInstance3D.new()
-		var anel := TorusMesh.new()
-		anel.inner_radius = 0.34
-		anel.outer_radius = 0.52
-		anel.rings = 20
-		anel.ring_segments = 10
-		alvo.mesh = anel
-		alvo.material_override = _mat_cor(Color(0.82, 0.68, 0.4), 0.0, 0.95)
-		alvo.position = pos + Vector3(0, 1.35, 0)
-		alvo.rotation_degrees = Vector3(0, 90, 0)
-		add_child(alvo)
+		_cilindro_dojo(no, 0.10 if i == 2 else 0.30 - i * 0.05, 0.56 - i * 0.12, 0.62, Vector3(0, 0.88 + i * 0.46, 0),
+			_mat_cor(folhas[i], 0.0, 0.95), 9)
 
 
 func _petalas() -> void:
@@ -258,7 +280,7 @@ func _petalas() -> void:
 	add_child(poeira)
 
 
-# ------------------------------------------------------------------ simulador e carga suprema
+# ------------------------------------------------------------------ simulador e buffs
 # Posições em data/dojo.json (pixels da simulação, 24 = 1 m). A regra mora em nucleo/dojo.gd.
 func _bloco_dojo(nome: String) -> Dictionary:
 	if _dojo.is_empty() and FileAccess.file_exists("res://data/dojo.json"):
@@ -272,7 +294,7 @@ func _pos_dojo(b: Dictionary, cx := "x", cy := "y") -> Vector3:
 	return Vector3(float(b.get(cx, 0.0)) / 24.0, 0.0, float(b.get(cy, 0.0)) / 24.0)
 
 
-# terminal atrás da borda norte: não precisa de colisão e não atrapalha tiro
+# terminal ao lado do altar; a colisão é a de _terminal_solido
 func _terminal_simulador() -> void:
 	var b := _bloco_dojo("simulador")
 	if b.is_empty():
@@ -281,8 +303,8 @@ func _terminal_simulador() -> void:
 	no.name = "TerminalSimulador"
 	no.position = _pos_dojo(b)
 	add_child(no)
-	var azul := Color(0.16, 0.26, 0.58)
-	var ouro := Color(0.82, 0.60, 0.26)
+	var azul := AZUL
+	var ouro := OURO
 	_cilindro_dojo(no, 0.62, 0.72, 0.22, Vector3(0, 0.11, 0), _mat_cor(ouro, 0.5, 0.38), 6)
 	_cilindro_dojo(no, 0.34, 0.46, 1.05, Vector3(0, 0.74, 0), _mat_cor(azul, 0.2, 0.6), 6)
 	_cilindro_dojo(no, 0.48, 0.36, 0.14, Vector3(0, 1.32, 0), _mat_cor(ouro, 0.5, 0.38), 6)
@@ -298,7 +320,7 @@ func _terminal_simulador() -> void:
 	_cilindro_dojo(_sim_holo, 0.17, 0.0, 0.24, Vector3(0, -0.12, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.7), 4)
 
 
-# plataforma onde o herói escolhido aparece: baixa, dá para andar por cima
+# altar onde o herói escolhido aparece: dois degraus baixos, sem colisão
 func _plataforma_simulador() -> void:
 	var b := _bloco_dojo("simulador")
 	if b.is_empty():
@@ -308,41 +330,59 @@ func _plataforma_simulador() -> void:
 	no.position = _pos_dojo(b, "plataforma_x", "plataforma_y")
 	add_child(no)
 	var r := float(b.get("plataforma_raio_m", 1.6))
-	_cilindro_dojo(no, r, r + 0.08, 0.05, Vector3(0, 0.055, 0), _mat_cor(Color(0.82, 0.60, 0.26), 0.5, 0.38), 6)
-	_cilindro_dojo(no, r - 0.14, r - 0.14, 0.05, Vector3(0, 0.065, 0), _mat_cor(Color(0.16, 0.26, 0.58), 0.2, 0.6), 6)
-	_cilindro_dojo(no, r - 0.42, r - 0.42, 0.05, Vector3(0, 0.07, 0), _mat_luz(Color(0.10, 0.55, 0.95), 0.4), 6)
-	_cilindro_dojo(no, r - 0.50, r - 0.50, 0.05, Vector3(0, 0.075, 0), _mat_cor(Color(0.30, 0.36, 0.58), 0.0, 0.9), 6)
+	_cilindro_dojo(no, r + 0.10, r + 0.20, 0.06, Vector3(0, 0.05, 0), _mat_cor(OURO, 0.5, 0.38), 6)
+	_cilindro_dojo(no, r - 0.06, r - 0.02, 0.06, Vector3(0, 0.07, 0), _mat_cor(AZUL, 0.2, 0.6), 6)
+	_cilindro_dojo(no, r - 0.36, r - 0.36, 0.06, Vector3(0, 0.08, 0), _mat_luz(Color(0.10, 0.55, 0.95), 0.4), 6)
+	_cilindro_dojo(no, r - 0.46, r - 0.46, 0.06, Vector3(0, 0.085, 0), _mat_cor(Color(0.20, 0.27, 0.50), 0.0, 0.9), 6)
+	for i in range(6):   # pedras acesas nas pontas do altar
+		var a := TAU * float(i) / 6.0
+		_cilindro_dojo(no, 0.0, 0.13, 0.34, Vector3(sin(a) * (r + 0.02), 0.26, cos(a) * (r + 0.02)), _mat_luz(Color(0.10, 0.55, 0.95), 0.6), 4)
 
 
-# círculo que enche a ult: disco no chão com o raio real de coleta e raio dourado flutuando
-func _carga_suprema() -> void:
-	var b := _bloco_dojo("carga_suprema")
-	if b.is_empty():
-		return
+# faixa dos buffs: todos na mesma linha e com a mesma base; muda a cor e o símbolo.
+# Os três buffs de partida (dano, vel, regen) têm o símbolo desenhado por arena3d/buffs_3d.gd.
+func _faixa_de_buffs() -> void:
+	var CORES := {"dano": Color(0.90, 0.30, 0.10), "vel": Color(0.10, 0.62, 0.85), "regen": Color(0.16, 0.66, 0.30)}
+	var B := _bloco_dojo("buffs")
+	var pontos: Array = B.get("pontos", [])
+	for i in range(pontos.size()):
+		_circulo(pontos[i], float(B.get("raio_px", 28.0)), CORES.get(str(pontos[i].get("tipo", "")), OURO), i, float(B.get("volta_s", 3.0)), null)
+	var C := _bloco_dojo("carga_suprema")
+	if not C.is_empty():
+		_circulo(C, float(C.get("raio_px", 34.0)), Color(0.42, 0.20, 0.80), "carga", float(C.get("recarga_s", 1.5)), _simbolo_carga())
+	var R := _bloco_dojo("recarga")
+	if not R.is_empty():
+		_circulo(R, float(R.get("raio_px", 28.0)), Color(0.20, 0.34, 0.90), "recarga", float(R.get("recarga_s", 1.5)), _simbolo_recarga())
+
+
+# um círculo de buff. fonte = de onde vem o tempo até voltar: número do buff em sim.buffs, "carga" ou "recarga"
+func _circulo(b: Dictionary, raio_px: float, cor: Color, fonte, total: float, simbolo: Node3D) -> void:
 	var no := Node3D.new()
-	no.name = "CargaSuprema"
+	no.name = "Circulo_" + str(fonte)
 	no.position = _pos_dojo(b)
 	add_child(no)
-	var r := float(b.get("raio_px", 40.0)) / 24.0
-	_cilindro_dojo(no, r, r + 0.08, 0.06, Vector3(0, 0.06, 0), _mat_cor(Color(0.30, 0.20, 0.52), 0.2, 0.55), 40)
-	_cilindro_dojo(no, r - 0.18, r - 0.18, 0.06, Vector3(0, 0.07, 0), _mat_cor(Color(0.82, 0.60, 0.26), 0.5, 0.38), 40)
-	_carga_disco = _mat_luz(Color(0.36, 0.20, 0.66), 0.5)   # fundo escuro: o raio dourado lê por cima
-	_cilindro_dojo(no, r - 0.38, r - 0.38, 0.06, Vector3(0, 0.08, 0), _carga_disco, 40)
-	_carga_nucleo = Node3D.new()
-	_carga_nucleo.position = Vector3(0, 1.25, 0)
-	no.add_child(_carga_nucleo)
-	# raio extrudado, em cruz, para ler como raio de qualquer lado enquanto gira
-	var contorno := PackedVector2Array()
-	for p in [[0.10, 0.62], [-0.30, -0.06], [-0.04, -0.06], [-0.14, -0.62], [0.30, 0.12], [0.04, 0.12], [0.24, 0.62]]:
-		contorno.append(Vector2(p[0], p[1]))
-	var raio: ArrayMesh = BUFFS.extrudar(contorno, 0.16, 0.03)
-	for giro in [0.0, 90.0]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = raio
-		mi.material_override = _mat_luz(Color(1.0, 0.68, 0.12), 0.75)
-		mi.rotation_degrees.y = giro
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_carga_nucleo.add_child(mi)
+	var r := raio_px / 24.0
+	_cilindro_dojo(no, r, r + 0.10, 0.08, Vector3(0, 0.06, 0), _mat_cor(AZUL, 0.2, 0.6), 40)
+	_cilindro_dojo(no, r - 0.10, r - 0.10, 0.08, Vector3(0, 0.07, 0), _mat_cor(OURO, 0.5, 0.38), 40)
+	var disco := _mat_luz(cor.darkened(0.25), 0.45)
+	_cilindro_dojo(no, r - 0.24, r - 0.24, 0.08, Vector3(0, 0.08, 0), disco, 40)
+	_cilindro_dojo(no, r - 0.44, r - 0.44, 0.08, Vector3(0, 0.085, 0), _mat_cor(cor.darkened(0.62), 0.0, 0.9), 40)
+	var luz: OmniLight3D = null
+	if simbolo != null:
+		simbolo.position.y = 1.25
+		no.add_child(simbolo)
+		luz = OmniLight3D.new()
+		luz.light_color = cor.lightened(0.3)
+		luz.omni_range = 3.5
+		luz.position.y = 1.3
+		no.add_child(luz)
+	_circulos.append({"no": simbolo, "disco": disco, "luz": luz, "fonte": fonte, "total": maxf(0.05, total)})
+
+
+# raio dourado com dois anéis roxos: enche a ult
+func _simbolo_carga() -> Node3D:
+	var no := _simbolo_em_cruz([[0.10, 0.62], [-0.30, -0.06], [-0.04, -0.06], [-0.14, -0.62], [0.30, 0.12], [0.04, 0.12], [0.24, 0.62]],
+		Color(1.0, 0.68, 0.12))
 	for i in range(2):
 		var anel := MeshInstance3D.new()
 		var tor := TorusMesh.new()
@@ -354,30 +394,62 @@ func _carga_suprema() -> void:
 		anel.material_override = _mat_luz(Color(0.62, 0.36, 1.0), 0.7)
 		anel.rotation_degrees = Vector3(24.0 - i * 52.0, 0, 18.0)
 		anel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_carga_nucleo.add_child(anel)
-	_carga_luz = OmniLight3D.new()
-	_carga_luz.light_color = Color(1.0, 0.82, 0.45)
-	_carga_luz.light_energy = 0.5
-	_carga_luz.omni_range = 4.0
-	_carga_luz.position = Vector3(0, 1.3, 0)
-	no.add_child(_carga_luz)
+		no.add_child(anel)
+	return no
 
 
-## Chamado a cada quadro por arena3d/jogo_base.gd: gira as peças e mostra se a carga está pronta.
+# ampulheta: zera a recarga das habilidades
+func _simbolo_recarga() -> Node3D:
+	var no := Node3D.new()
+	var azul := _mat_luz(Color(0.25, 0.60, 1.0), 0.8)
+	_cilindro_dojo(no, 0.27, 0.04, 0.36, Vector3(0, 0.19, 0), azul, 12)
+	_cilindro_dojo(no, 0.04, 0.27, 0.36, Vector3(0, -0.19, 0), azul, 12)
+	for y in [-0.41, 0.41]:
+		_cilindro_dojo(no, 0.33, 0.33, 0.09, Vector3(0, y, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.6), 12)
+	for i in range(3):
+		var a := TAU * float(i) / 3.0
+		_cilindro_dojo(no, 0.03, 0.03, 0.80, Vector3(cos(a) * 0.29, 0, sin(a) * 0.29), _mat_luz(Color(1.0, 0.68, 0.12), 0.6), 6)
+	no.rotation_degrees.z = 14.0
+	return no
+
+
+# contorno extrudado em duas placas cruzadas: lê igual de qualquer lado enquanto gira
+func _simbolo_em_cruz(pontos: Array, cor: Color) -> Node3D:
+	var no := Node3D.new()
+	var contorno := PackedVector2Array()
+	for p in pontos:
+		contorno.append(Vector2(p[0], p[1]))
+	var malha: ArrayMesh = BUFFS.extrudar(contorno, 0.16, 0.03)
+	for giro in [0.0, 90.0]:
+		var mi := MeshInstance3D.new()
+		mi.mesh = malha
+		mi.material_override = _mat_luz(cor, 0.75)
+		mi.rotation_degrees.y = giro
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		no.add_child(mi)
+	return no
+
+
+## Chamado a cada quadro por arena3d/jogo_base.gd: gira as peças e apaga o círculo que está voltando.
 func atualizar_dojo(sim, dt: float) -> void:
 	_tempo_pecas += dt
 	if _sim_holo != null:
 		_sim_holo.rotation.y = _tempo_pecas * 1.4
 		_sim_holo.position.y = 2.4 + sin(_tempo_pecas * 2.0) * 0.08
-	if _carga_nucleo == null:
-		return
-	var total := maxf(0.05, float(_bloco_dojo("carga_suprema").get("recarga_s", 1.5)))
-	var pronta: float = 1.0 - clampf(float(sim.dojo_carga_t) / total, 0.0, 1.0)
-	_carga_nucleo.rotation.y = _tempo_pecas * 1.8
-	_carga_nucleo.position.y = 1.25 + sin(_tempo_pecas * 2.4) * 0.10
-	_carga_nucleo.scale = Vector3.ONE * maxf(0.01, pronta * pronta)
-	_carga_disco.emission_energy_multiplier = 0.05 + 0.45 * pronta
-	_carga_luz.light_energy = 0.5 * pronta
+	for c in _circulos:
+		var falta := 0.0
+		if c["fonte"] is int:
+			if c["fonte"] < sim.buffs.size() and not sim.buffs[c["fonte"]]["ativo"]:
+				falta = float(sim.buffs[c["fonte"]]["t"])
+		else:
+			falta = float(sim.dojo_carga_t if c["fonte"] == "carga" else sim.dojo_recarga_t)
+		var pronta: float = 1.0 - clampf(falta / float(c["total"]), 0.0, 1.0)
+		(c["disco"] as StandardMaterial3D).emission_energy_multiplier = 0.05 + 0.45 * pronta
+		if c["no"] != null:
+			c["no"].rotation.y = _tempo_pecas * 1.8
+			c["no"].position.y = 1.25 + sin(_tempo_pecas * 2.4) * 0.10
+			c["no"].scale = Vector3.ONE * maxf(0.01, pronta * pronta)
+			c["luz"].light_energy = 0.5 * pronta
 
 
 func _mat_luz(cor: Color, forca: float) -> StandardMaterial3D:
@@ -430,14 +502,12 @@ func _mat_dojo(nome: String, repete: Vector2, transparente: bool) -> StandardMat
 
 func _cor_reserva(nome: String) -> Color:
 	match nome:
-		"tatame":
-			return Color(0.72, 0.68, 0.45)
-		"madeira":
-			return Color(0.76, 0.58, 0.36)
-		"centro":
-			return Color(0.85, 0.64, 0.28)
-		"biombo":
-			return Color(0.93, 0.88, 0.76)
+		"piso":
+			return Color(0.24, 0.29, 0.44)
+		"deck":
+			return Color(0.44, 0.27, 0.16)
+		"parede":
+			return Color(0.16, 0.23, 0.48)
 		"estandarte":
 			return Color(0.12, 0.24, 0.62)
 	return Color(1, 1, 1)

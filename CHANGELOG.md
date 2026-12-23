@@ -1,3 +1,8 @@
+## Próxima versão: Dojo organizado
+- Mapa em três faixas: altar do herói simulado em cima, quadra dos dummies no meio e buffs embaixo. Chão, madeira e parede novos (`ferramentas/pintar_dojo.py`).
+- O terminal do simulador fica ao lado do altar. O herói simulado não sai mais do lugar com empurrão ou puxão.
+- Dummies em três raias, aliados à esquerda e inimigos à direita, atirando em linha reta um no outro. O tiro inimigo tira um pouco de vida de quem entra na raia. Na aba do ESC dá para deixar parados.
+- Buffs em linha: dano, velocidade, carga suprema, regeneração e recarga (zera as habilidades). Voltam em até 3 segundos.
 ## Próxima versão: peso dos golpes
 - Básico, final de combo, skill e ult agora têm pausa, tremor, empurrão de câmera, faíscas e som em degraus (data/feedback_combate.json, bloco peso_golpe). Dano igual.
 ## Próxima versão: simulador de herói no Dojo

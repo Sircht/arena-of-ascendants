@@ -1,10 +1,11 @@
 extends RefCounted
 # SIMULADOR DO DOJO: tudo que existe no Dojo além do mapa e das opções do ESC.
 #   - simulador de herói: um terminal traz qualquer herói, com a vida e as defesas reais dele
-#   - carga suprema: círculo no chão que enche a ult de quem pisa
-#   - dummies aliados e inimigos (bonecos de palha de vida fixa)
+#   - faixa de buffs: carga suprema (enche a ult), recarga (zera as habilidades) e os três
+#     buffs das partidas (dano, velocidade e regeneração), sempre no mesmo lugar
+#   - dummies aliados e inimigos (bonecos de palha de vida fixa), em raias, atirando em linha reta
 #   - medidor de dano ao lado da barra de vida de cada um
-# Lugares, nomes e tempos: data/dojo.json (blocos alvos, simulador, carga_suprema, medidor).
+# Lugares, nomes e tempos: data/dojo.json (blocos alvos, disparos, simulador, carga_suprema, recarga, buffs, medidor).
 # Desenho das peças em 3D: arena3d/mapa_dojo.gd. Boneco de palha: arena3d/boneco_treino_3d.gd.
 # Dano continua só em combate/combate.gd, que avisa aqui cada golpe (registrar_golpe).
 
@@ -36,6 +37,9 @@ static func boneco_simulado(g):
 # ---------------------------------------------------------------- montar
 static func montar(g) -> void:
 	g.dojo_carga_t = 0.0
+	g.dojo_recarga_t = 0.0
+	g.dojo_tiros.clear()
+	_montar_buffs(g)
 	for a in g.dojo_cfg().get("alvos", []):
 		if a is Dictionary:
 			g.add_dummy(ponto(g, a), str(a.get("nome", "Boneco")), 0 if str(a.get("time", "inimigo")) == "aliado" else 1)
@@ -45,6 +49,16 @@ static func montar(g) -> void:
 	if g.dojo_sim_cls == "":
 		g.dojo_sim_cls = str(S.get("heroi_inicial", "war"))
 	trazer(g, g.dojo_sim_cls, g.dojo_sim_skin, false)
+
+
+## Buffs das partidas em lugar fixo. "fixo" avisa main.gd (step_buffs) para não sortear outro tipo.
+static func _montar_buffs(g) -> void:
+	g.buffs.clear()
+	var B := bloco(g, "buffs")
+	for b in B.get("pontos", []):
+		var c := ponto(g, b)
+		g.buffs.append({"tipo": str(b.get("tipo", "dano")), "x": c.x, "y": c.y, "t": 0.0, "ativo": true, "fixo": true,
+			"volta_s": float(B.get("volta_s", 3.0)), "raio_px": float(B.get("raio_px", 28.0))})
 
 
 ## Põe o herói escolhido na plataforma, no lugar do anterior. Vida e defesas são as do herói.
@@ -99,25 +113,99 @@ static func perto_terminal(g) -> bool:
 
 # ---------------------------------------------------------------- cada passo da simulação
 static func passo(g) -> void:
+	_firmar_simulado(g)
+	_disparos(g)
 	g.dojo_carga_t = maxf(0.0, g.dojo_carga_t - g.DT)
-	var C := bloco(g, "carga_suprema")
-	if C.is_empty() or g.dojo_carga_t > 0.0:
-		return
+	g.dojo_recarga_t = maxf(0.0, g.dojo_recarga_t - g.DT)
 	var m = g.P[0]
-	# ult já cheia não gasta o buff; no meio de um dash ou da própria ult também não
-	if m.hp <= 0.0 or m.ult >= 100.0 or m.rage_t > 0.0 or m.dash > 0.0 or m.lock > 0.0:
-		return
-	var c := ponto(g, C)
-	if c.distance_to(Vector2(m.x, m.y)) > float(C.get("raio_px", 40.0)):
-		return
-	m.ult = 100.0
-	m.cd["r"] = 0.0
-	g.dojo_carga_t = float(C.get("recarga_s", 1.5))
-	var cor := Color(1.0, 0.82, 0.3)
-	g.ft(m, TX.t("config.dojo.ult_pronta"), cor, 20, 1.0)
+	# ult já cheia não gasta a carga; no meio de um dash ou da própria ult também não
+	if g.dojo_carga_t <= 0.0 and m.ult < 100.0 and m.rage_t <= 0.0 and _pisou(g, m, "carga_suprema"):
+		m.ult = 100.0
+		m.cd["r"] = 0.0
+		g.dojo_carga_t = float(bloco(g, "carga_suprema").get("recarga_s", 1.5))
+		_festa(g, "carga_suprema", "config.dojo.ult_pronta", Color(1.0, 0.82, 0.3))
+	if g.dojo_recarga_t <= 0.0 and _tem_recarga(m) and _pisou(g, m, "recarga"):
+		for k in ["b", "q", "e", "s", "p", "f"]:
+			m.cd[k] = 0.0
+		m.chg.clear()
+		m.chg_t.clear()
+		g.dojo_recarga_t = float(bloco(g, "recarga").get("recarga_s", 1.5))
+		_festa(g, "recarga", "config.dojo.recarga_pronta", Color(0.45, 0.75, 1.0))
+
+
+static func _pisou(g, m, nome: String) -> bool:
+	var b := bloco(g, nome)
+	return not b.is_empty() and m.hp > 0.0 and m.dash <= 0.0 and m.lock <= 0.0 \
+		and ponto(g, b).distance_to(Vector2(m.x, m.y)) <= float(b.get("raio_px", 30.0))
+
+
+# o ataque básico não conta: ele está sempre voltando e gastaria o círculo à toa
+static func _tem_recarga(m) -> bool:
+	for k in ["q", "e", "s", "p", "f"]:
+		if float(m.cd.get(k, 0.0)) > 0.0:
+			return true
+	return not m.chg_t.is_empty()
+
+
+static func _festa(g, nome: String, texto: String, cor: Color) -> void:
+	var c := ponto(g, bloco(g, nome))
+	var m = g.P[0]
+	g.ft(m, TX.t(texto), cor, 20, 1.0)
 	g.fx.ring(c.x, c.y, 60.0, cor, 0.45, 4.0)
 	g.fx.burst(m.x, m.y - 20.0, cor, 24, 240.0, 0.5, 3.0)
 	g.sfx.play("buff_surge", -3.0)
+
+
+## O herói simulado não sai do altar: empurrão, puxão e esbarrão não movem ele.
+static func _firmar_simulado(g) -> void:
+	var m = boneco_simulado(g)
+	if m == null:
+		return
+	m.x = m.dhome.x
+	m.y = m.dhome.y
+	m.kx = 0.0
+	m.ky = 0.0
+
+
+# ---------------------------------------------------------------- tiros dos dummies
+## Lado para onde o dummy olha: o aliado para a direita, o inimigo para a esquerda.
+static func frente(g, m) -> float:
+	return 0.0 if m.team == g.P[0].team else PI
+
+
+## Cada dummy atira reto para o da frente, sem mirar em ninguém. Quem entra na raia leva.
+static func _disparos(g) -> void:
+	if g.dojo_inimigo_modo != "atirando":
+		g.dojo_tiros.clear()
+		return
+	var D := bloco(g, "disparos")
+	if D.is_empty():
+		return
+	var ordem := {}   # raia (altura) -> atraso, para as três não atirarem juntas
+	for m in g.P:
+		if not m.dummy or m.dojo_sim:
+			continue
+		if not ordem.has(m.dhome.y):
+			ordem[m.dhome.y] = ordem.size() * float(D.get("atraso_raia_s", 0.3))
+		if not g.dojo_tiros.has(m):
+			g.dojo_tiros[m] = g.gtime + 0.8 + float(ordem[m.dhome.y])
+		if g.gtime < float(g.dojo_tiros[m]):
+			continue
+		g.dojo_tiros[m] = g.gtime + float(D.get("intervalo_s", 1.8))
+		# congelado, atordoado ou fora do lugar: perde a vez
+		if m.stun > 0.0 or m.frz > 0.0 or m.dhome.distance_to(Vector2(m.x, m.y)) > 10.0:
+			continue
+		var a := frente(g, m)
+		g.spawn_proj(m, a, float(D.get("velocidade", 330.0)), float(D.get("alcance", 420.0)), float(D.get("raio", 7.0)),
+			float(D.get("dano", 20.0)), {"src": "dojo", "col": g.team_col(m), "origem_x": m.x + cos(a) * 20.0, "origem_y": m.dhome.y})
+
+
+## Tiro de um dummy no outro: só pisca e balança. Não tira vida e não suja o medidor.
+static func tiro_de_treino(g, alvo, atacante) -> bool:
+	if g.mode != "treino" or atacante == null or not atacante.dummy or not alvo.dummy:
+		return false
+	alvo.flash = maxf(alvo.flash, 0.05)
+	return true
 
 
 # ---------------------------------------------------------------- medidor
@@ -202,13 +290,21 @@ static func desenhar_rotulos(g) -> void:
 			UI.text(g, s, Vector2(tecla.end.x + 6.0, r.end.y - 7.5), 13, E.MARFIM)
 		else:
 			_rotulo(g, TX.t("config.dojo.simulador"), t)
-	var C := bloco(g, "carga_suprema")
-	if not C.is_empty():
-		var p := ponto(g, C)
-		# em cima do círculo o nome do jogador já ocupa o lugar do rótulo
-		if p.distance_to(Vector2(g.P[0].x, g.P[0].y)) > float(C.get("raio_px", 40.0)) * 1.6:
-			_rotulo(g, TX.t("config.dojo.carga"), g._hud_3d(p.x, p.y, float(C.get("rotulo_altura_m", 2.3))))
+	_rotulo_buff(g, bloco(g, "carga_suprema"), "config.dojo.carga")
+	_rotulo_buff(g, bloco(g, "recarga"), "config.dojo.recarga")
+	var B := bloco(g, "buffs")
+	for b in B.get("pontos", []):
+		_rotulo_buff(g, b.merged(B), "config.dojo.buff_" + str(b.get("tipo", "")))
 	g.world_begin()
+
+
+# em cima do círculo o nome do jogador já ocupa o lugar do rótulo
+static func _rotulo_buff(g, b: Dictionary, texto: String) -> void:
+	if b.is_empty():
+		return
+	var p := ponto(g, b)
+	if p.distance_to(Vector2(g.P[0].x, g.P[0].y)) > float(b.get("raio_px", 30.0)) * 1.5:
+		_rotulo(g, TX.t(texto), g._hud_3d(p.x, p.y, float(b.get("rotulo_altura_m", 2.3))))
 
 
 static func _rotulo(g, s: String, t: Vector2) -> void:
