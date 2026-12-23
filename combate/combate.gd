@@ -266,6 +266,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		if res["critico"]:
 			o = o.duplicate()
 			o["critico"] = true
+		o = o.duplicate()
+		o["nivel"] = IMPACTO.FB.nivel_golpe(hsrc, valor, g.sk(s, "b") if s != null else {}, bool(o.get("dot", false)))
 		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
 	# carta "volta da morte": segura o golpe fatal uma vez por round

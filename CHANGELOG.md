@@ -1,3 +1,5 @@
+## Próxima versão: peso dos golpes
+- Básico, final de combo, skill e ult agora têm pausa, tremor, empurrão de câmera, faíscas e som em degraus (data/feedback_combate.json, bloco peso_golpe). Dano igual.
 ## Próxima versão: simulador de herói no Dojo
 - Terminal "Simulador de herói" no fundo do Dojo: chegue perto e aperte F (ou use a aba do ESC) para trazer qualquer herói, com a vida e as defesas reais dele. Atlas e Valeron também com as skins.
 - Medidor ao lado da barra de vida: DPS, total, maior golpe, golpes e em quanto tempo ele caiu. O herói volta inteiro na hora.

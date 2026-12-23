@@ -29,6 +29,26 @@ static func texto(chave: String, reserva: String) -> String:
 	return str(textos.get(chave, reserva))
 
 
+# Nivel de peso de um golpe, do mais leve ao mais forte: continuo (queimadura, zona), basico,
+# final (fim de combo ou tiro carregado), skill e ult. So escolhe a sensacao, nunca muda o dano.
+# skill_b = numeros do basico do heroi em data/balance.json.
+static func nivel_golpe(src: String, valor: float, skill_b: Dictionary, continuo: bool) -> String:
+	if continuo:
+		return "continuo"
+	if src == "r":
+		return "ult"
+	if src in ["q", "e", "s", "meteoro", "explosao"]:
+		return "skill"
+	var forte := float(skill_b.get("dano_final", skill_b.get("dano_carregado", 0.0)))
+	return "final" if src == "b" and forte > 0.0 and valor >= forte * 0.95 else "basico"
+
+
+static func peso(nivel: String) -> Dictionary:
+	var padrao := {"pausa_s": 0.025, "tremor": 0.0, "empurrao": 2.5, "faiscas": 5, "tom": 0.92, "som_pesado": false}
+	padrao.merge((cfg().get("peso_golpe", {}) as Dictionary).get(nivel, {}), true)
+	return padrao
+
+
 # Mira instantanea, corpo atras: gira no maximo graus_s por segundo.
 static func girar_corpo(atual: float, alvo: float, dt: float, graus_s: float) -> float:
 	var dif := wrapf(alvo - atual, -PI, PI)
