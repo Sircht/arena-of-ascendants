@@ -314,9 +314,10 @@ func nome_heroi(cls: String) -> String:
 	return cls
 
 
-## Imagem de perfil do jogador (Coleção). Sem imagem equipada: o retrato do herói dele.
+## Imagem de perfil do jogador (Coleção). Sem imagem equipada: o avatar do herói dele.
 func foto_perfil(icone: String, cls: String, centro: Vector2, raio: float, retratos := {}, mod := Color.WHITE) -> void:
 	var COL = load("res://nucleo/colecao.gd")
+	icone = COL.icone_ou_heroi(icone, cls)
 	var heroi: String = COL.heroi_icone(icone) if icone != "" else ""
 	var arte: String = COL.arte_icone(icone) if icone != "" else ""
 	if arte != "" and ResourceLoader.exists(arte):

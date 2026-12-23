@@ -48,11 +48,11 @@ static func rodar(_sim) -> Array:
 		falha.call("semana não começa na segunda-feira")
 	print("   loja 14/12: diária %s, semanal %s" % [str(a["diaria"]), str(a["semanal"])])
 
-	# 2) preço por raridade e vitrine só com título e imagem
+	# 2) preço por raridade e vitrine só com título (imagem de carta não é mais vendida)
 	for it in COL.catalogo():
 		if int(it["preco"]) != int(COL.raridade(str(it["raridade"]))["preco"]):
 			falha.call("preço de %s não bate com a raridade" % it["id"])
-		if not it["tipo"] in ["titulo", "icone"]:
+		if it["tipo"] != "titulo":
 			falha.call("item de tipo inesperado na loja: " + str(it["id"]))
 
 	# 3) compra: sem saldo bloqueia, com saldo debita, repetida não cobra, fora da vitrine não vende
@@ -236,6 +236,7 @@ static func rodar(_sim) -> Array:
 		falha.call("equipar título beta não devolveu o título (%s)" % str(eq_tit))
 	_primeira_luz(falha)
 	_molduras_novas(falha)
+	_avatares(falha)
 	var moldura_beta: Dictionary = COL.itens(p_cod, "molduras", "Alguem", {}, "")[0]
 	var adorno_beta: Dictionary = COL.itens(p_cod, "adornos", "Alguem", {}, "")[0]
 	COL.equipar(p_cod, "molduras", moldura_beta, "")
@@ -343,6 +344,42 @@ static func _primeira_luz(falha: Callable) -> void:
 
 # Molduras ainda sem forma de conseguir: bloqueadas (também para quem é beta), fora da Loja, e
 # liberadas quando o id entra na coleção da conta.
+static func _avatares(falha: Callable) -> void:
+	var NET = load("res://rede/net.gd")
+	var novo := {"gold": 99999, "colecao": [], "equip": {}}
+	var lista := COL.itens(novo, "icones", "Alguem", {}, "")
+	# todo herói tem avatar pintado, grátis, com arte quadrada
+	for h in COL.HEROIS:
+		var id: String = "ico_heroi_" + h
+		var arte := COL.arte_icone(id)
+		if arte == "" or not ResourceLoader.exists(arte):
+			falha.call("herói %s sem avatar pintado" % h)
+			continue
+		var tam: Vector2 = load(arte).get_size()
+		if tam.x != tam.y or tam.x < 512:
+			falha.call("avatar de %s deveria ser quadrado, com 512 px ou mais" % h)
+		if not lista.any(func(x): return x["id"] == id and x["tem"] and x["arte"] == arte) or COL.icone_ou_heroi("", h) != id:
+			falha.call("avatar de %s não está livre na Coleção ou não é a foto de quem não escolheu" % h)
+	# exclusivos: bloqueados e fora da loja rotativa; liberam com o id no perfil; a rede conhece
+	for it in COL.avatares_exclusivos():
+		var id := str(it["id"])
+		var achar := func(p): return COL.itens(p, "icones", "Alguem", {}, "").filter(func(x): return x["id"] == id)[0]
+		if achar.call(novo)["tem"] or COL.equipar(novo, "icones", achar.call(novo), "")["ok"] or COL.comprar(novo, id, "2026-12-14")["ok"]:
+			falha.call("%s liberado ou comprado sem ter" % id)
+		var dono := {"colecao": [id], "equip": {}}
+		if not COL.equipar(dono, "icones", achar.call(dono), "")["ok"] or str(COL.visual(dono)["icone"]) != id:
+			falha.call("%s não equipou para quem tem" % id)
+		if not ResourceLoader.exists(COL.arte_icone(id)) or str(NET.visual_valido({"icone": id})["icone"]) != id:
+			falha.call("%s sem arte ou desconhecido pela rede" % id)
+	# imagem de carta: some para quem não tem, continua com quem comprou
+	var carta: Dictionary = COL.icones_de_carta()[0]
+	if lista.any(func(x): return x["id"] == carta["id"]) or COL.comprar(novo, carta["id"], "2026-12-14")["ok"]:
+		falha.call("imagem de carta ainda aparece ou é vendida")
+	var antigo := {"colecao": [carta["id"]], "equip": {"icone": carta["id"]}}
+	if not COL.itens(antigo, "icones", "Alguem", {}, "").any(func(x): return x["id"] == carta["id"] and x["equipado"]) or str(NET.visual_valido(COL.visual(antigo))["icone"]) != carta["id"]:
+		falha.call("quem comprou imagem de carta perdeu a sua")
+
+
 static func _molduras_novas(falha: Callable) -> void:
 	for it in COL.itens_molduras_novas():
 		var id := str(it["id"])

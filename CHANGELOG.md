@@ -1,3 +1,7 @@
+## Próxima versão: avatares pintados
+- Imagens de perfil novas: cada herói tem um avatar pintado, com pose e fundo próprios, grátis na Coleção. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
+- Quatro avatares exclusivos: Fênix de Brasa, Lobo da Geada, Pantera do Eclipse e Dragão Ascendente (bloqueados até serem conquistados).
+- As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).
 - **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).
