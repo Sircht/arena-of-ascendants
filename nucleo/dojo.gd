@@ -13,6 +13,7 @@ const UI := preload("res://interface/ui.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
+const RECARGA := preload("res://nucleo/recarga.gd")
 const TECLA := KEY_F            # tecla do terminal; o texto na tela usa o nome dela
 
 
@@ -125,8 +126,7 @@ static func passo(g) -> void:
 		g.dojo_carga_t = float(bloco(g, "carga_suprema").get("recarga_s", 1.5))
 		_festa(g, "carga_suprema", "config.dojo.ult_pronta", Color(1.0, 0.82, 0.3))
 	if g.dojo_recarga_t <= 0.0 and _tem_recarga(m) and _pisou(g, m, "recarga"):
-		for k in ["b", "q", "e", "s", "p", "f"]:
-			m.cd[k] = 0.0
+		RECARGA.aplicar(m.cd, {}, true)  # no Dojo zera também o tempo da ult
 		m.chg.clear()
 		m.chg_t.clear()
 		g.dojo_recarga_t = float(bloco(g, "recarga").get("recarga_s", 1.5))
@@ -141,7 +141,7 @@ static func _pisou(g, m, nome: String) -> bool:
 
 # o ataque básico não conta: ele está sempre voltando e gastaria o círculo à toa
 static func _tem_recarga(m) -> bool:
-	for k in ["q", "e", "s", "p", "f"]:
+	for k in ["q", "e", "s", "p", "f", "r"]:  # a ult conta: a recarga do Dojo zera o tempo dela
 		if float(m.cd.get(k, 0.0)) > 0.0:
 			return true
 	return not m.chg_t.is_empty()
