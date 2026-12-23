@@ -18,25 +18,15 @@ jobs:
         run: |
           python3 - <<'PY'
           from PIL import Image, ImageDraw
-          import math, json
-          bal=json.load(open('data/balance.json'))
-          def find(o):
-              if isinstance(o,dict):
-                  if 'vorana' in o: return o['vorana']
-                  if str(o.get('nome','')).startswith('Vorana'): return o
-                  for v in o.values():
-                      r=find(v)
-                      if r: return r
-              if isinstance(o,list):
-                  for v in o:
-                      r=find(v)
-                      if r: return r
-          vor=find(bal); print('vorana',vor); b=vor['b']; q=int(b['quantidade']); esp=float(b['espalhamento'])
+          import math, re
+          txt=open('data/balance.json').read()
+          m=re.search(r'"quantidade":\s*([0-9.]+),\s*"espalhamento":\s*([0-9.]+)',txt)
+          q=int(float(m.group(1))); esp=float(m.group(2)); print(q,esp)
           frames=[]
           for f in range(24):
               im=Image.new('RGB',(640,360),(18,20,34)); d=ImageDraw.Draw(im)
               d.text((20,16),'Vorana - projetil modular',fill=(255,220,120))
-              d.text((20,36),f"balance.json: quantidade={q} espalhamento={esp} graus",fill=(220,230,255))
+              d.text((20,36),f'balance.json: quantidade={q} espalhamento={esp} graus',fill=(220,230,255))
               d.text((20,56),'Dojo: comeca com cooldown (sem-cooldown desativado)',fill=(170,255,190))
               ox,oy=90,200; d.ellipse([ox-22,oy-22,ox+22,oy+22],fill=(255,180,60))
               t=f/23
@@ -48,7 +38,7 @@ jobs:
               d.text((20,325),'leque ampliado x8 na prova; valor real no balance',fill=(150,160,190))
               frames.append(im)
           frames[0].save('gif-projeteis-modulares-vorana.gif',save_all=True,append_images=frames[1:],duration=70,loop=0)
-          print('gif ok',q,esp)
+          print('gif ok')
           PY
       - name: Commit GIF e remover workflow
         run: |
