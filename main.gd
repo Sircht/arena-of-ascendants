@@ -7401,12 +7401,16 @@ func draw_area(a: Dictionary) -> void:
 	var enemy: bool = a["o"].team != visao_time()
 	var tcol := Color(1.0, 0.25, 0.2) if enemy else Color(0.35, 0.7, 1.0)
 	var t_ms := Time.get_ticks_msec() / 1000.0
+	# o chão desta zona já é desenhado em 3D (ult do Boreas): aqui fica só a borda, o tempo e o aviso vermelho do inimigo
+	var chao_proprio: bool = render3d and a.get("chao_proprio", false)
 	if not active:
 		var prog: float = clampf(a["t"] / maxf(0.01, a["delay"]), 0.0, 1.0)
 		# aviso de inimigo: recheio vermelho crescendo até a borda (vermelho = perigo, sempre)
 		var rc: Color = tcol if enemy else col
-		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14)
-		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else 0.22 + 0.25 * prog)
+		if chao_proprio and not enemy:
+			rc.a = 0.0
+		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14 * rc.a)
+		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else (0.22 + 0.25 * prog) * rc.a)
 		var pulse := 0.6 + 0.4 * sin(t_ms * (10.0 + prog * 20.0))
 		var ec := Color(tcol.r, tcol.g, tcol.b, 0.55 + 0.4 * pulse)
 		if a["k"] == "f":
@@ -7427,7 +7431,7 @@ func draw_area(a: Dictionary) -> void:
 					var an := t_ms * 2.0 + k * PI * 0.5
 					draw_arc(c, a["r"] + 5.0, an, an + 0.5, 8, Color(tcol.r, tcol.g, tcol.b, 0.8), 3.0)
 	else:
-		var al: float = 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
+		var al: float = 0.0 if chao_proprio else 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
 		var fc := Color(col.r, col.g, col.b, maxf(0.0, al))
 		if a["k"] == "f":
 			draw_sector(c, a["r"], a["a"], a["arc"], fc)

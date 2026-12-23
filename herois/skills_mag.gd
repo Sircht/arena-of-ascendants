@@ -85,16 +85,13 @@ static func r_zero(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.4)
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
-	g.fx.atlas_skill("mag_r", t.x, t.y, m.f, m)  # atlas no centro do Zero Absoluto, nao no Thalion
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 150.0), "delay": S.get("atraso", 0.5),
 		"dur": S.get("duracao", 5.0), "tick": S.get("tick", 0.5),
-		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "fx": "zone", "snd": "zero",
-		"vfx_loop": {"nm": "espada_gelo", "w": S.get("raio", 150.0) * 1.7, "anchor": "b", "oy": 14.0, "fps": 10.0, "loop_from": 3, "loop_to": 4}})
+		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "efx": "mag/r", "chao_proprio": true})   # visual e som: data/efeitos_skill/mag.json -> r
 	g.sfx.play("zero")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("mag", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.45, 5.0)
-	g.fx.anim("anel_gelo", t.x, t.y, S.get("raio", 150.0) * 2.2, {"squash": 0.55, "under": true, "fps": 12.0, "delay": S.get("atraso", 0.5) * 0.6})
 
 
 # ---- Shift: blink curto

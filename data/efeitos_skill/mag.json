@@ -1,6 +1,6 @@
 {
-  "_leia": "Efeitos do BOREAS (visual + som). Guia: docs/EFEITOS_SKILL.md. basico = o estilhaço de gelo que cai no ponto clicado e explode; a queda dura exatamente a conjuração, então acelera junto com a passiva Ritmo Glacial.",
-  "paleta": {"principal": "7fdcff", "nucleo": "f2fdff", "gelo": "a9ecff", "fundo": "2f7fdc", "nevoa": "c9ecfa"},
+  "_leia": "Efeitos do BOREAS (visual + som). Guia: docs/EFEITOS_SKILL.md. basico = o estilhaço de gelo que cai no ponto clicado e explode; a queda dura exatamente a conjuração, então acelera junto com a passiva Ritmo Glacial. r = Zero Absoluto; a nevasca e os cristais da borda são a cena assets/mag/efeitos/zero_absoluto.gd, e o estouro final é só visual.",
+  "paleta": {"principal": "7fdcff", "nucleo": "f2fdff", "gelo": "a9ecff", "fundo": "2f7fdc", "lasca": "5cbcff", "nevoa": "c9ecfa"},
   "skills": {
     "basico": {
       "nome": "Estilhaço: cai do céu no ponto clicado e explode",
@@ -22,6 +22,31 @@
       ],
       "saida": [
         {"usa": "poeira_2d", "ancora": "ponto", "tamanho_raios": 0.9, "vida": 0.4, "cor": "@nevoa:0.55", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
+    },
+    "r": {
+      "nome": "Zero Absoluto: nevasca com cristais na borda até a zona acabar, e estouro no fim",
+      "preparo": [
+        {"tipo": "cena", "cena": "res://assets/mag/efeitos/zero_absoluto.tscn", "ancora": "ponto", "ate_saida": true, "tamanho_raios": 0.5, "importancia": "essencial"},
+        {"tipo": "anel", "ancora": "ponto", "ate_impacto": true, "tamanho_raios": 1.0, "escala": [1.25, 0.2], "escala_linear": true, "espessura": 0.07, "entra": 0.3, "sai": 0.9, "cor": "@principal:0.8", "nucleo": "@nucleo"}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.45, "escala": [0.2, 1.12], "espessura": 0.12},
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 26, "vida": 0.6, "velocidade": [3, 7], "direcao": [0, 1, 0], "abertura_graus": 30, "gravidade": 15, "freio": 0.3, "tamanhos_m": [0.14, 0.34], "espalha_m": 5.2, "nasce_no_anel": true, "altura_m": 0.2, "cor": "@gelo"},
+        {"tipo": "som", "som": "zero", "ancora": "ponto"},
+        {"tipo": "som", "som": "mag_muralha", "ancora": "ponto", "vol_db": -4},
+        {"tipo": "som", "som": "zero", "ancora": "ponto", "atraso": 1.9, "vol_db": -7, "tom": 0.9},
+        {"tipo": "tremor", "ancora": "ponto", "forca": 4}
+      ],
+      "saida": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.5, "escala": [0.5, 1.3], "espessura": 0.2},
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 48, "vida": 0.95, "velocidade": [5, 11], "direcao": [0, 1, 0], "abertura_graus": 42, "gravidade": 16, "freio": 0.3, "puxa": 2.5, "tamanhos_m": [0.5, 1.15], "espalha_m": 5.2, "nasce_no_anel": true, "altura_m": 0.4, "cor": "@lasca", "importancia": "essencial"},
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 22, "vida": 0.6, "velocidade": [3, 7], "direcao": [0, 1, 0], "abertura_graus": 50, "gravidade": 14, "freio": 0.4, "tamanhos_m": [0.25, 0.55], "espalha_m": 4.0, "altura_m": 0.2, "cor": "@principal", "importancia": "enfeite"},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 6.0, "altura_m": 0.8, "vida": 0.32},
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_raios": 1.15, "vida": 0.7, "cor": "@nevoa:0.6", "nucleo": "@nucleo", "importancia": "enfeite"},
+        {"tipo": "som", "som": "mag_muralha_quebra", "ancora": "ponto", "vol_db": -1, "tom": 0.85},
+        {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5},
+        {"tipo": "tremor", "ancora": "ponto", "forca": 5}
       ]
     }
   }

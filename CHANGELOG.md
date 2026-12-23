@@ -1,6 +1,7 @@
 ## Próxima versão: básico novo do Boreas
 - O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
 - Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes (0,42 s para 0,25 s). Ficar 1,4 s sem atacar zera.
+- Ult Zero Absoluto com visual novo: o chão congela, uma nevasca gira dentro da zona, cristais 3D sobem na borda e ficam até o fim, e tudo estoura quando acaba. Dano, tempo e tamanho são os mesmos; o estouro final é só visual.
 - Números em `data/balance.json` (`mag`, skill `b`); efeito em `data/efeitos_skill/mag.json`.
 
 ## Próxima versão: atualizações bem menores
