@@ -174,7 +174,7 @@ func reset_password(n: String, pw: String, pw2: String) -> String:
 	return ""
 
 
-# ---------------------------------------------------------------- login por e-mail (tela nova, igual ao Albion)
+# ---------------------------------------------------------------- login por e-mail (tela nova)
 # A conta continua sendo do NOME DO HERÓI (perfil, histórico, amigos e cidade usam o nome).
 # O e-mail é só a forma de entrar: fica guardado na conta, em minúsculas, no campo "email".
 # Conta antiga (criada por nome, sem e-mail) continua entrando: digita o nome no campo E-mail,

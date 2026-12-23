@@ -362,7 +362,7 @@ func tex_item(id: String) -> Texture2D:
 	return t
 
 
-## Retângulos da moldura cabendo no slot quadrado da foto: [moldura, abertura].
+## Retângulos da moldura em volta do espaço da foto: [moldura, abertura].
 func rects_moldura(id: String, centro: Vector2, raio: float) -> Array:
 	var t := tex_item(id)
 	if t == null:
@@ -371,22 +371,12 @@ func rects_moldura(id: String, centro: Vector2, raio: float) -> Array:
 	return COL.rects_moldura(id, Rect2(centro - Vector2.ONE * raio, Vector2.ONE * raio * 2.0), t.get_size())
 
 
-## Foto quadrada na abertura da moldura (imagem de perfil ou retrato do herói).
-func foto_quadrada(icone: String, cls: String, r: Rect2, retratos := {}, mod := Color.WHITE) -> void:
-	var COL = load("res://nucleo/colecao.gd")
-	var heroi: String = COL.heroi_icone(icone) if icone != "" else ""
-	var arte: String = COL.arte_icone(icone) if icone != "" else ""
-	if arte != "" and FileAccess.file_exists(ProjectSettings.globalize_path(arte)):
-		var img := Image.load_from_file(ProjectSettings.globalize_path(arte))
-		if img != null and not img.is_empty():
-			img.generate_mipmaps()
-			draw_rect(r, Color(0.03, 0.06, 0.16, mod.a))
-			draw_texture_rect(ImageTexture.create_from_image(img), r, false, mod)
-			return
-	retrato_ret(heroi if heroi != "" else cls, r, mod, retratos)
+## Foto redonda na abertura da moldura (imagem de perfil ou retrato do herói).
+func foto_moldura(icone: String, cls: String, r: Rect2, retratos := {}, mod := Color.WHITE) -> void:
+	foto_perfil(icone, cls, r.get_center(), r.size.x * 0.5, retratos, mod)
 
 
-## Moldura equipada (Coleção) sobre a foto, cabendo no slot: substitui a moldura decorativa
+## Moldura equipada (Coleção) sobre a foto: substitui a moldura decorativa
 ## do layout só para quem equipou. Devolve true se desenhou (aí a decorativa não entra).
 func moldura_circulo(id: String, centro: Vector2, raio: float, mod := Color.WHITE) -> bool:
 	var rects := rects_moldura(id, centro, raio)

@@ -163,7 +163,7 @@ static func rodar(sim = null) -> Array:
 		falha.call("abas fora da ordem combinada")
 	if not UICHAT.linha({"c": "combate", "a": "", "x": "Ana abateu Bia."}).begins_with("[Combate]"):
 		falha.call("linha de combate sem prefixo")
-	# configurações estilo Albion: valores inválidos voltam ao seguro e persistem em settings
+	# configurações do chat: valores inválidos voltam ao seguro e persistem em settings
 	var falso = RefCounted.new()
 	falso.set_meta("x", 1)
 	var cfg := UICHAT.cfg(null)

@@ -56,6 +56,8 @@ static func pele(classe: String, src: String) -> String:
 		return "dk_q"
 	if classe == "vorana" and src == "q":
 		return "vorana_q"
+	if classe == "aion" and src in ["q", "e"]:
+		return "aion_" + src   # Q: lua do tempo do Tecelão. E: espada-ponteiro arremessada
 	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana"] else "atlas"
 
 

@@ -1,5 +1,5 @@
 extends "res://interface/tela_modular.gd"
-# TELA ESCOLHA SEU HERÓI da sala (1v1, 3v3 e Caos em rede), nível LoL e Deadlock sem copiar arte:
+# TELA ESCOLHA SEU HERÓI da sala (1v1, 3v3 e Caos em rede):
 # título e timer no topo, aliados à esquerda, grade de retratos com busca e filtro por função no
 # centro, herói em destaque à direita (arte grande, nome, função, tags e habilidades), inimigos na
 # ponta direita e CONFIRMAR grande embaixo. Fundo novo do hub (amanhecer celestial).
@@ -303,14 +303,14 @@ func _equipe() -> void:
 		var fp := peca("foto_aliado")
 		var cf := base + (o + Vector2(float(fp.get("x", 52)), float(fp.get("y", 59)))) * k
 		var raio := float(fp.get("raio", 40)) * k
-		# moldura equipada (pacote beta) substitui a decorativa do layout e cabe no slot da foto
+		# moldura equipada (pacote beta) substitui a decorativa do layout, com a foto redonda na abertura
 		var moldura := str(j.get("moldura", ""))
 		var rects_m := rects_moldura(moldura, cf, raio)
 		var mod_foto := Color(1, 1, 1) if cls != "" or not bot else Color(0.5, 0.5, 0.6)
 		if rects_m.is_empty():
 			foto_perfil(str(j.get("icone", "")), cls, cf, raio, retratos, mod_foto)
 		else:
-			foto_quadrada(str(j.get("icone", "")), cls, (rects_m[1] as Rect2).grow(2.0), retratos, mod_foto)
+			foto_moldura(str(j.get("icone", "")), cls, rects_m[1], retratos, mod_foto)
 		if not moldura_circulo(moldura, cf, raio):
 			var tm := textura(str(fp.get("moldura", "")))
 			if tm != null:

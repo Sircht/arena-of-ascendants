@@ -11,7 +11,8 @@ extends RefCounted
 #   andar 18% mais rápido (main.gd andar). Vida baixa nas duas formas: o
 #   Tecelão é seguro de longe, o Ponteiro é forte mas exposto.
 #   Leitura: banner e nome sobre a barra (main.gd), escala e cor no modelo 3D
-#   (heroi_visual_3d.gd), clipe de conjurar no Tecelão e de espada no Ponteiro.
+#   (heroi_visual_3d.gd). Efeitos de cada skill em data/efeitos_skill/aion.json e
+#   assets/aion/efeitos/; chão do E e do R em arena3d/selo_arcano.gd. Clipe de conjurar no Tecelão e de espada no Ponteiro.
 # Os números vêm de data/balance.json -> "aion". Arte em assets/aion/selecao.png
 # (sprite provisório de corpo inteiro até o modelo 3D entrar em data/herois_3d.json).
 #
@@ -113,9 +114,7 @@ static func trocar_forma(g, m) -> void:
 	m.aion_forma = 1 - int(m.aion_forma)
 	m.set_meta("aion_combo_ponteiro", 0)   # combo não atravessa a troca de forma
 	m.lock = maxf(m.lock, 0.25)
-	var cor := COL if m.aion_forma == 1 else AZUL
-	g.fx.ring(m.x, m.y + 12.0, 52.0, cor, 0.5, 6.0)
-	g.fx.burst(m.x, m.y - 24.0, cor, 24, 260.0, 0.5, 3.5, -80.0)
+	g.fx.skill("aion/troca_ponteiro" if m.aion_forma == 1 else "aion/troca_tecelao", m)
 	g.sfx.play("portal", -2.0, 1.2 if m.aion_forma == 1 else 0.8)
 	# sem nome da forma na partida: leitura só visual, espada ou círculos
 	# de conjuração nas mãos (arena3d/heroi_visual_3d.gd), anel e som da troca.
@@ -189,6 +188,8 @@ static func _passiva(g, m) -> void:
 static func registrar_acerto(g, m, t, src: String) -> void:
 	if src != "b" and src != "q":
 		return
+	if src == "q" and t != null:
+		g.fx.skill_acerto("aion/q_dash" if int(m.aion_forma) == 1 else "aion/q", m, t)
 	if t == null or t != marcado(g, m):
 		return
 	var B: Dictionary = g.sk(m, "b")
@@ -233,6 +234,7 @@ static func basico(g, m) -> void:
 		m.lmv = 0.45
 		g.set_sp(m, _seq(m, "b"), 0.22)
 		g.shoot(m, S, m.f, {"col": AZUL, "aion_basico": true}, "b")
+		g.fx.skill("aion/basico", m)
 		g.sfx.play("swing", -4.0, 1.35)
 		return
 	# Ponteiro do Ocaso: combo rápido de espada no lugar, sem avanço nem
@@ -265,6 +267,7 @@ static func basico(g, m) -> void:
 
 # acerto do básico nas duas formas: passiva e sequência do terceiro golpe
 static func registrar_basico(g, m, t) -> void:
+	g.fx.skill_acerto("aion/corte" if int(m.aion_forma) == 1 else "aion/basico", m, t)
 	registrar_acerto(g, m, t, "b")
 	_sequencia(g, m, t, g.sk(m, "b"))
 
@@ -280,8 +283,7 @@ static func _sequencia(g, m, t, S: Dictionary) -> void:
 		return
 	m.set_meta("aion_sequencia", 0)
 	var raio := float(S.get("raio_onda", 62.0))
-	g.fx.ring(t.x, t.y + 10.0, raio, COL, 0.35, 5.0)
-	g.fx.burst(t.x, t.y - 8.0, COL, 18, 240.0, 0.4, 3.0)
+	g.fx.skill("aion/onda", m, {"x": t.x, "y": t.y, "raio_px": raio})
 	g.sfx.play("portal", -4.0, 0.9)
 	for o in g.enemies(m):
 		if g.hyp(o.x - t.x, o.y - t.y) <= raio + g.corpo(o):
@@ -303,6 +305,7 @@ static func q_corte(g, m) -> void:
 	var cor := AZUL
 	g.shoot(m, S, m.f, {"col": cor, "aion_q": true, "dano_apos_primeiro": float(S.get("dano_segundo", 0.6)),
 		"aion_volta": ampliada, "aion_dano_volta": float(S.get("dano_volta", 100.0))}, "q")
+	g.fx.skill("aion/q", m)
 	g.sfx.play("swing", 0.0, 1.1)
 
 
@@ -342,8 +345,7 @@ static func _iniciar_dash_corte(g, m, S: Dictionary, ang: float, alcance: float,
 	m.set_meta("aion_q_dash_ate", g.gtime + dur + 0.05)
 	m.set_meta("aion_q_dash_dano", dano)
 	m.set_meta("aion_q_dash_acertou", [])
-	g.fx.slash(m.x + cos(ang) * 24.0, m.y - 10.0, ang, float(S.get("raio", 38.0)) * 1.4, deg_to_rad(70.0), COL, 0.18)
-	g.fx.ring(m.x, m.y + 12.0, 38.0, COL, 0.3, 3.0)
+	g.fx.skill("aion/q_dash", m, {"angulo": ang, "raio_px": float(S.get("raio", 38.0))})
 
 
 # chamado todo passo (passo): quem estiver no caminho do dash leva o corte.
@@ -360,7 +362,6 @@ static func _q_dash_passo(g, m) -> void:
 		acertou.append(t)
 		g.dmg(t, float(meta(m, "aion_q_dash_dano", 120.0)), m, {"src": "q", "kb": float(S.get("empurrao_ponteiro", 140.0)), "ka": atan2(m.dvy, m.dvx), "snd": "hit"})
 		registrar_acerto(g, m, t, "q")
-		g.fx.slash(t.x, t.y - 12.0, atan2(m.dvy, m.dvx), 44.0, deg_to_rad(110.0), COL, 0.16)
 	m.set_meta("aion_q_dash_acertou", acertou)
 
 
@@ -380,9 +381,7 @@ static func e_bolha(g, m) -> void:
 	var dur := float(S.get("duracao_ampliada", 4.0)) if ampliada else float(S.get("duracao", 3.0))
 	g.add_area({"o": m, "src": "e", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": 0.0,
 		"dur": dur, "tick": float(S.get("tick", 0.2)), "dmg": float(S.get("dano_tick_ponteiro", 12.0)),
-		"slow": float(S.get("lentidao", 0.35)), "col": COL, "aion_bolha": true})
-	g.fx.ring(t.x, t.y, raio, COL, 0.45, 5.0)
-	g.fx.burst(t.x, t.y - 6.0, COL, 20, 160.0, 0.5, 3.0, -40.0)
+		"slow": float(S.get("lentidao", 0.35)), "col": COL, "aion_bolha": true, "efx": "aion/e"})
 	g.sfx.play("portal", -2.0, 0.8)
 
 
@@ -401,6 +400,7 @@ static func _e_arremesso(g, m) -> void:
 	g.spawn_proj(m, m.f, float(S.get("velocidade", 720.0)), float(S.get("alcance", 240.0)),
 		float(S.get("raio", 12.0)), dano,
 		{"col": COL, "src": "e", "aion_e_ponteiro": true, "slow": float(S.get("lentidao", 1.2))})
+	g.fx.skill("aion/e_arremesso", m)
 	g.sfx.play("swing", -1.0, 0.7)
 
 
@@ -421,7 +421,7 @@ static func acertou_e_ponteiro(g, m, t, ang: float) -> void:
 				destino = alt
 				break
 	g.spawn_ghost(m)
-	g.fx.burst(m.x, m.y - 14.0, COL, 16, 220.0, 0.4, 3.0)
+	g.fx.skill("aion/passo", m, {"x": m.x, "y": m.y, "angulo": ang})   # some daqui
 	m.x = destino.x
 	m.y = destino.y
 	m.kx = 0.0
@@ -433,8 +433,8 @@ static func acertou_e_ponteiro(g, m, t, ang: float) -> void:
 	m.set_meta("aion_marca_ate", g.gtime + marca)
 	t.aion_marcado_t = marca
 	g.lentidao(t, float(S.get("lentidao_ponteiro", 1.2)), m)
-	g.fx.ring(m.x, m.y + 12.0, 40.0, COL, 0.4, 4.0)
-	g.fx.ring(t.x, t.y + 12.0, 30.0, COL, 0.5, 4.0)
+	g.fx.skill("aion/e_chega", m, {"raio_px": 60.0})
+	g.fx.skill_acerto("aion/e_chega", m, t)
 	g.sfx.play("blink", -2.0, 1.1)
 
 
@@ -462,8 +462,7 @@ static func r_fim_das_eras(g, m) -> void:
 	# aviso da área durante a canalização (vermelho para o inimigo, como toda área)
 	var raio := float(S.get("raio_ampliado", 185.0)) if ampliada else float(S.get("raio", 150.0))
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": raio, "delay": canal,
-		"dur": 0.0, "dmg": 0.0, "col": AZUL, "aion_aviso": true})
-	g.fx.ring(m.x, m.y + 12.0, 60.0, COL, 0.5, 5.0)
+		"dur": 0.0, "dmg": 0.0, "col": AZUL, "aion_aviso": true, "efx": "aion/r_canal"})
 	g.sfx.play("ultcast")
 	g.sfx.play("zero", -4.0, 0.7)
 
@@ -476,6 +475,10 @@ static func _canal(g, m) -> void:
 		# interrompe: atordoado, congelado ou cancelou o lock com SHIFT
 		if m.stun > 0.0 or m.frz > 0.0 or m.lock <= 0.0:
 			m.remove_meta("aion_canal_ate")
+			g.fx.skill_cancelar(m, "aion/r_canal")
+			for a in g.areas:   # o relógio no chão some junto: a ult não vai mais sair
+				if a.get("o") == m and a.get("aion_aviso", false):
+					a["dead"] = true
 			g.fx.burst(m.x, m.y - 20.0, AZUL, 14, 160.0, 0.35, 3.0)
 			g.sfx.play("freeze", -6.0, 0.7)
 		return
@@ -494,18 +497,15 @@ static func _canal(g, m) -> void:
 	var mult := float(S.get("multiplicador_ampliado", 1.35)) if ampliada else 1.0
 	m.set_meta("aion_ult_tempos", {})
 	g.add_area({"o": m, "src": "r", "k": "c", "x": x, "y": y, "r": raio, "delay": 0.0,
-		"dur": dur, "tick": 0.2, "dmg": 0.0, "col": AZUL, "aion_ult": true})
-	g.fx.ring(x, y, raio, COL, 0.6, 7.0)
-	g.fx.screen(Color(0.05, 0.08, 0.25), 0.35)
+		"dur": dur, "tick": 0.2, "dmg": 0.0, "col": AZUL, "aion_ult": true, "efx": "aion/r"})
 	g.sfx.play("zero", 0.0, 0.8)
 	# dano do fim: proporcional ao tempo que cada inimigo ficou parado na área
 	_agendar(g, m, dur, func(gg, _a):
 		var tempos: Dictionary = meta(m, "aion_ult_tempos", {})
-		gg.fx.ring(x, y, raio * 1.05, COL, 0.5, 8.0)
-		gg.fx.burst(x, y - 8.0, COL, 30, 320.0, 0.55, 3.5, 120.0)
 		gg.sfx.play("portal", 0.0, 0.6)
 		for t in tempos:
 			if is_instance_valid(t) and t.hp > 0.0 and float(tempos[t]) > 0.05:
+				gg.fx.skill_acerto("aion/r", m, t)
 				gg.dmg(t, float(S.get("dano_por_segundo", 90.0)) * mult * float(tempos[t]), m, {"src": "r", "snd": "hit", "escala_mult": mult * float(tempos[t])})
 		m.set_meta("aion_ult_tempos", {}))
 
@@ -519,8 +519,9 @@ static func _lancas_ponteiro(g, m, S: Dictionary, x: float, y: float, ampliada: 
 	var qtd := int(S.get("quantidade_lancas_ponteiro", 7.0))
 	var dano := float(S.get("dano_lanca_ponteiro", 70.0)) * mult
 	var raio_lanca := float(S.get("raio_lanca_ponteiro", 42.0))
-	g.fx.ring(x, y, raio, COL, 0.6, 7.0)
-	g.fx.screen(Color(0.12, 0.08, 0.02), 0.3)
+	# relógio no chão enquanto as lanças caem: só desenho, sem dano (o dano é de cada lança)
+	g.add_area({"o": m, "src": "", "k": "c", "x": x, "y": y, "r": raio, "delay": 0.0, "dur": dur + 0.35, "tick": 9.0,
+		"dmg": 0.0, "col": COL, "aion_lancas": true, "efx": "aion/r_lancas"})
 	g.sfx.play("zero", 0.0, 0.9)
 	for i in range(qtd):
 		var ang := TAU * float(i - 1) / maxf(1.0, float(qtd - 1))
@@ -531,15 +532,11 @@ static func _lancas_ponteiro(g, m, S: Dictionary, x: float, y: float, ampliada: 
 		# aviso da queda: anel no chão antes da lança cair
 		g.add_area({"o": m, "src": "r", "k": "c", "x": lx, "y": ly, "r": raio_lanca, "delay": espera + 0.35,
 			"dur": 0.0, "dmg": dano, "slow": float(S.get("lentidao_lanca_ponteiro", 0.7)),
-			"col": COL, "aion_lanca": true})
+			"col": COL, "aion_lanca": true, "efx": "aion/r_lanca"})
 		_agendar(g, m, espera + 0.35, func(gg, _a):
 			for t in gg.enemies(m):
 				if gg.hyp(t.x - lx, t.y - ly) <= raio_lanca + gg.corpo(t):
-					gg.lentidao(t, float(S.get("lentidao_lanca_ponteiro", 0.7)), m)
-			gg.fx.slash(lx, ly - 46.0, PI * 0.5, 62.0, deg_to_rad(36.0), COL, 0.2)
-			gg.fx.ring(lx, ly, raio_lanca, COL, 0.35, 5.0)
-			gg.fx.burst(lx, ly - 8.0, COL, 14, 240.0, 0.4, 3.0, 160.0)
-			gg.sfx.play("swing", -3.0, 0.7))
+					gg.lentidao(t, float(S.get("lentidao_lanca_ponteiro", 0.7)), m))
 
 
 # efeitos contínuos da Bolha e do Fim das Eras, todo passo, só no anfitrião
@@ -630,8 +627,7 @@ static func shift(g, m, _a: float) -> void:
 		_registrar_historico(g, m)
 	var destino := Vector2(m.aion_marcador_x, m.aion_marcador_y)
 	g.spawn_ghost(m)
-	g.fx.burst(m.x, m.y - 14.0, COL, 18, 220.0, 0.4, 3.0)
-	g.fx.ring(m.x, m.y + 12.0, 30.0, COL, 0.35, 4.0)
+	g.fx.skill("aion/passo", m, {"x": m.x, "y": m.y})
 	# passo anterior controle total: destino fora parede, velocidade zero, WASD imediato
 	destino = g.clamp_point(destino)
 	if g.obstacle_at(destino.x, destino.y) != null:
@@ -655,6 +651,5 @@ static func shift(g, m, _a: float) -> void:
 	m.aion_marcador_x = m.x
 	m.aion_marcador_y = m.y
 	m.aion_marcador_ativo = 1
-	g.fx.burst(m.x, m.y - 14.0, COL, 18, 220.0, 0.4, 3.0)
-	g.fx.ring(m.x, m.y + 12.0, 36.0, COL, 0.35, 4.0)
+	g.fx.skill("aion/passo_chega", m)
 	g.sfx.play("blink", -2.0, 0.8)   # blink grave: som de voltar no tempo

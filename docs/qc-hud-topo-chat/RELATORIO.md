@@ -1,6 +1,6 @@
 # HUD topo e chat configurável
 
-Referência Albion consultada: guia oficial de chat do Albion Online, abas separadas de canais e janela personalizável, mais changelog com opacidade do chat focado e editor de HUD com âncora, escala e opacidade. Tradução para o Arena sem copiar arte: engrenagem no chat abre painel próprio.
+Abas separadas de canais, janela personalizável, opacidade do chat focado e HUD com âncora, escala e opacidade. No Arena: engrenagem no chat abre painel próprio.
 
 HUD topo FFA: cápsula central única com posição em selo circular, round, vivos, tempo, pontos e filete de progresso da zona. Top 3 compacto à esquerda, destaque dourado só para você. Aviso da zona em pílula rosa com pulso suave. PT e EN.
 

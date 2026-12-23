@@ -1,6 +1,6 @@
 extends RefCounted
-## Barra de vida sobre o personagem, no estilo do Albion: fina, reta, moldura clara, tiques
-## escuros e, colada embaixo, uma segunda faixa. No Albion essa faixa é a energia; aqui não existe
+## Barra de vida sobre o personagem: fina, reta, moldura clara, tiques
+## escuros e, colada embaixo, uma segunda faixa. O jogo não tem
 ## mana, então ela mostra a passiva que enche (Areia do Aion, Ritmo Glacial do Boreas, Placas do Atlas).
 ## Tamanho, cores e passivas: data/nome_jogador.json, bloco barra_vida. Passiva nova que enche =
 ## uma linha em barra_vida.passivas. Cor da vida: data/cores_leitura.json (verde você, azul aliado,

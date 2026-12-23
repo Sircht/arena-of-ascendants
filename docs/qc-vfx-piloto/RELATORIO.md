@@ -1,6 +1,6 @@
 # Piloto VFX Unreal licenciado
 
-Data: 13/12/2026. Branch local `bapbap-loop-local`, sem push.
+Data: 13/12/2026. Branch local, sem push.
 Licença: Christopher confirmou em 13/12/2026 que os três pacotes Unreal
 estão liberados para uso legal. Só assets convertidos e incorporados
 entram no jogo. Pacote bruto, `.uasset`, Niagara e Blueprint ficam fora.
@@ -40,7 +40,7 @@ entram no jogo. Pacote bruto, `.uasset`, Niagara e Blueprint ficam fora.
 - Slash do Valeron lê, mas ainda pálido contra o mármore claro.
   Precisa cor mais saturada ou contorno no próximo passe.
 - Explosão lê como chama grande, mas o quadro do flipbook tem dois
-  lóbulos e o centro fica menos denso que o ideal BAPBAP.
+  lóbulos e o centro fica menos denso que o ideal.
 - Limitação de origem: texturas vieram das miniaturas embutidas nos
   `.uasset`, ampliadas para 1024. Antes do lançamento, reexportar as
   mesmas texturas em resolução cheia pelo Unreal e substituir
@@ -48,6 +48,6 @@ entram no jogo. Pacote bruto, `.uasset`, Niagara e Blueprint ficam fora.
 
 ## Próximos passos
 
-1. QC do conselho com prints e vídeo e referências BAPBAP anexadas.
+1. QC do conselho com prints e vídeo anexados.
 2. Reexportar texturas em resolução cheia.
 3. Expandir para os 6 heróis: básico, Q, E, ult, dash, impactos.

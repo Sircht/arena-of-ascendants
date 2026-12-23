@@ -1,6 +1,7 @@
 extends RefCounted
 # Interface em jogo: HUD estilo RPG, barras do topo e placa de nome/título.
 
+const MOLDURA := preload("res://interface/moldura.gd")   # foto redonda e moldura nítidas
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
 const KEYS := ["M1", "Q", "E", "R", "ESPAÇO", "1", "C"]   # reserva, o nome de verdade vem de nucleo/controles.gd
@@ -19,7 +20,7 @@ static func key_name(g, idx: int) -> String:
 	return KEYS[idx] if n == "—" else n
 
 # ------------------------------------------------ bind desenhada abaixo da skill
-# Estilo BAPBAP: simbolo fisico, nao caixa de texto. Mouse com botao apertado,
+# Simbolo fisico, nao caixa de texto. Mouse com botao apertado,
 # tecla como keycap e ESPACO como barra larga. Tamanhos e cores em data/binds_hud.json.
 static var _binds_cfg: Dictionary = {}
 
@@ -425,17 +426,48 @@ static func arte_item(g, id: String, r: Rect2, dim: bool = false) -> void:
 		Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
 
-## Foto de perfil com a moldura equipada: a foto encolhe para a abertura da moldura, dentro do
-## espaço r, sem vazar para nome, nível ou XP. Sem moldura, é só a foto.
+## Foto de perfil com a moldura equipada: a foto vira um círculo na abertura da moldura, no centro
+## de r. A moldura passa um pouco de r (folga, em data/colecao.json). Sem moldura, é só a foto.
 static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: String, dim: bool = false) -> void:
 	var tex := tex_item(g, moldura) if moldura != "" else null
 	if tex == null:
 		avatar(g, icone, cls, r, dim)
 		return
 	var rects: Array = load("res://nucleo/colecao.gd").rects_moldura(moldura, r, tex.get_size())
-	# foto um pouco maior que a abertura: sem fresta, e a borda própria da foto some atrás da moldura
-	avatar(g, icone, cls, (rects[1] as Rect2).grow(3.0), dim)
-	g.draw_texture_rect(tex, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+	foto_redonda(g, icone, cls, rects[1], dim)
+	var arte: Texture2D = MOLDURA.reduzida(g, tex, moldura, (rects[0] as Rect2).size.x)
+	g.draw_texture_rect(arte, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+
+
+## Foto em círculo dentro da moldura: imagem de perfil escolhida ou o rosto do herói `cls`.
+static func foto_redonda(g, icone: String, cls: String, r: Rect2, dim: bool = false) -> void:
+	var COL = load("res://nucleo/colecao.gd")
+	var heroi: String = COL.heroi_icone(icone)
+	var arte: String = COL.arte_icone(icone)
+	if heroi != "":
+		cls = heroi
+	g.draw_circle(r.get_center(), r.size.x * 0.5, Color(0.05, 0.07, 0.15), true, -1.0, true)
+	var tex: Texture2D = null
+	var src := Rect2()
+	var chave := arte
+	if arte != "" and ResourceLoader.exists(arte):
+		tex = g.ui_tex(arte) if g.has_method("ui_tex") else load(arte)
+		if tex != null:
+			var lado := minf(tex.get_width(), tex.get_height())
+			src = Rect2((tex.get_size() - Vector2(lado, lado)) * 0.5, Vector2(lado, lado))
+	elif ResourceLoader.exists("res://assets/%s/retrato_padronizado.png" % cls):   # o mesmo retrato da seleção
+		chave = "res://assets/%s/retrato_padronizado.png" % cls
+		tex = g.ui_tex(chave) if g.has_method("ui_tex") else load(chave)
+		if tex != null:
+			src = Rect2(Vector2.ZERO, Vector2.ONE * minf(tex.get_width(), tex.get_height()))
+	elif g.ORDER.has(cls):
+		g.draw_circle(r.get_center(), r.size.x * 0.42, Color(CLS_COL.get(cls, GOLD), 0.22), true, -1.0, true)
+		tex = g.get_tex(cls, "idle")
+		chave = "rosto_" + cls
+		if tex != null:
+			src = face_rect(g, cls, tex)
+	if tex != null:
+		g.draw_texture_rect(MOLDURA.redonda(g, tex, chave, src, r.size.x), r, false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
 
 ## Adorno de nome equipado: desenha a faixa e devolve o espaço livre onde o nome deve entrar.
@@ -445,7 +477,7 @@ static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> R
 	if tex == null:
 		return r
 	var rects: Array = load("res://nucleo/colecao.gd").rects_adorno(id, r, tex.get_size())
-	g.draw_texture_rect(tex, rects[0], false, mod)
+	g.draw_texture_rect(MOLDURA.reduzida(g, tex, id, (rects[0] as Rect2).size.x), rects[0], false, mod)
 	return rects[1]
 
 
@@ -1038,7 +1070,7 @@ static func hud_extras(g, m, base: Vector2) -> void:
 
 
 static func hud(g) -> void:
-	# HUD circular estilo BAPBAP: item à esquerda, skills no centro inferior e extras menores à direita.
+	# HUD circular: item à esquerda, skills no centro inferior e extras menores à direita.
 	# Sem moldura grande e sem painel no meio, para o centro da tela ficar livre durante o combate.
 	var m = g.P[0]
 	var y := 558.0

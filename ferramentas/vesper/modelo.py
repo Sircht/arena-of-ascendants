@@ -1,5 +1,5 @@
 """Corpo da Vesper, peça por peça, lido do sheet "Vesper mascarada - sheet fundo cinza.png".
-Medidas em metros do jogo. Proporção: 2,05 m com cabeça e capuz de 0,38 m, perto de 5,5 cabeças (Albion).
+Medidas em metros do jogo. Proporção: 2,05 m com cabeça e capuz de 0,38 m, perto de 5,5 cabeças.
 Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar()."""
 import numpy as np
 from malha import v3, unit, loft, membro, tubo, bulbo, pena, painel, pano, espelhar

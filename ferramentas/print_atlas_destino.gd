@@ -1,5 +1,5 @@
 extends SceneTree
-# Evidencia do atlas Codex nascendo no centro/destino da skill, nao no heroi.
+# Evidencia do atlas das skills nascendo no centro/destino da skill, nao no heroi.
 # Encena as skills reais: heroi a esquerda, mira/destino a direita, e imprime a
 # posicao do pedido "atlas" na fila para conferir contra heroi e destino.
 # Uso: godot --path . --resolution 1280x720 -s res://ferramentas/print_atlas_destino.gd -- <pasta>

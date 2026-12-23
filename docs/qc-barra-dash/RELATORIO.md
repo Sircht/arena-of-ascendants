@@ -1,6 +1,6 @@
 # Barra, seta, overlay e numeros
 
-Fatia local na branch bapbap-loop-local, sem push e sem merge.
+Fatia local em branch local, sem push e sem merge.
 
 ## Causa
 A barra seguia o pivo da simulacao. No dash, cabeca e peito inclinam e avancam em relacao ao pivo, entao nome, titulo, barra e seta pareciam soltos do boneco.
