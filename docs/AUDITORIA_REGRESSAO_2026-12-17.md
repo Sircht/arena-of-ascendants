@@ -15,7 +15,7 @@ Classificação contra o main atual. Merge causador só quando provado.
 - Ranged paradinha: nunca subiu/não provado.
 - Puxões range borda, Aion buff 3D, Daiken bots, VFX projéteis: não provado, auditar.
 - Helmy legenda/frequência: presente parcial; subir layout.
-- Símbolos SVG/ponteiro: nunca subiu; aguarda pacote ChatGPT/Codex.
+- Símbolos SVG/ponteiro: nunca subiu; aguarda pacote de arte.
 - Amigos canto hub: nunca subiu; aguarda zip local.
 - Atlas novo Drive Atlas_V5: nunca subiu; importação seletiva pendente.
 - Roda de pings: presente, não duplicar; auditar lacunas e ícones aguardam pacote.

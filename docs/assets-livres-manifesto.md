@@ -4,7 +4,7 @@ Regra do Christopher (13/12/2026): asset da internet só entra com licença
 livre verificada na fonte (CC0 ou MIT), registrado aqui com fonte e licença,
 e transformado para a identidade própria do jogo. Sem verificação, não usa.
 Asset de terceiros sem licença livre (ex.: `assets/vfx/terceiros/`) continua
-fora de publicação, como manda o AGENTS.md.
+fora de publicação, como manda o CONTRIBUTING.md.
 
 ## Kenney Nature Kit 2.1 (CC0)
 

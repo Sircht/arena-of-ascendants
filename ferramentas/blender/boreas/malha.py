@@ -728,8 +728,8 @@ def cajado():
         cristal(f"cristal_{k + 1}", pt(.880) + d * .034, S * math.cos(x) + d * math.sin(x), comp, larg, st)
 
 
-# ------------------------------------------------------------------ proporcao Albion
-# Perna curta e cabeca marcante: 5,5 a 6 cabecas de altura (guia REFERENCIAS-VISUAIS-ALBION.md).
+# ------------------------------------------------------------------ proporcao do corpo
+# Perna curta e cabeca marcante: 5,5 a 6 cabecas de altura (guia visual do projeto).
 # Mude aqui: ESC_CABECA cresce so a cabeca e o cabelo; ESC_PERNA encurta so da cintura para baixo.
 ESC_CABECA = 1.09
 ESC_PERNA = 0.90

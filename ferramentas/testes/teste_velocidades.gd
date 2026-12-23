@@ -61,7 +61,7 @@ static func rodar(sim) -> Array:
 		print("VELOCIDADE dash %s %.2f m recarga %.1f s" % [h, dist, float(s.get("recarga", 0.0))])
 		if dist < float(cfg.get("dash_comum_min_m", 3.5)) or dist > float(cfg.get("dash_comum_max_m", 5.2)):
 			falha.call("dash de %s com %.2f m fora da faixa comum" % [h, dist])
-	# Atlas nao tem dash comum: Shift e corrida gradual pelo mouse (Sion),
+	# Atlas nao tem dash comum: Shift e corrida gradual pelo mouse,
 	# 2,4 s saindo pesado e acelerando ate a velocidade_maxima do balance
 	# (400 px/s na escolha de Christopher no PR 181). Valida o comportamento real:
 	# rampa de verdade ate o topo, tempo de aceleracao dentro da corrida,

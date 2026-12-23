@@ -1,5 +1,5 @@
 extends RefCounted
-# Icones minimalistas das folhas do ChatGPT em assets/ui/skills/: moldura na
+# Icones minimalistas em assets/ui/skills/: moldura na
 # cor predominante de cada heroi, cooldown preto e branco (_pb), Aion com os
 # dois kits (aion/aionm), passiva (_p) e C de trocar de forma (aion_f).
 

@@ -28,6 +28,6 @@ ok("altura_placa" in P("data/nome_jogador.json").read_text(),"placa modular em n
 ok("altura_placa_de" in P("arena3d/heroi_visual_3d.gd").read_text(),"altura_placa_de no visual 3d")
 ok("teste_altura_placa" in P("ferramentas/testar.gd").read_text(),"teste da placa na suite")
 logo=P("assets/logo/logo.png").stat().st_size
-ok(P("assets/logo/arena-of-ascendants-logo-albion-v2.svg").exists() and P("assets/logo/marca.png").stat().st_size==logo and P("launcher/app/arte/logo.png").stat().st_size==logo and P("assets/interface/login/logo.png").stat().st_size==logo,"logo Albion v2 nas 4 copias, fonte SVG presente")
+ok(P("assets/logo/arena-of-ascendants-logo-v2.svg").exists() and P("assets/logo/marca.png").stat().st_size==logo and P("launcher/app/arte/logo.png").stat().st_size==logo and P("assets/interface/login/logo.png").stat().st_size==logo,"logo v2 nas 4 copias, fonte SVG presente")
 print("TUDO OK" if not erros else "FALHAS: "+str(erros))
 sys.exit(1 if erros else 0)

@@ -1,5 +1,5 @@
-// Líquido estilo Quake para imagens inteiras (lobby-cidade: fonte da praça).
-// Adaptado do shader "Quake-Style Fluid" de Kureca8 (CC0, godotshaders.com).
+// Líquido em ondas para imagens inteiras (lobby-cidade: fonte da praça).
+// Adaptado de um shader de Kureca8 (CC0, godotshaders.com).
 // fluids = retângulos em pixels da imagem; dentro deles a imagem ondula; a borda vai a zero (sem emenda).
 shader_type canvas_item;
 

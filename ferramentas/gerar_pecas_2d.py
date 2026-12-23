@@ -3,7 +3,7 @@
 
 Cada PNG é uma tira 4 x 2 (8 quadros de 256 px). O cinza é o TOM, não a cor:
 escuro = contorno, médio = cor do herói, claro = núcleo. O jogo pinta com a paleta da receita
-(campo "desenho": true). ATENÇÃO: o jogo hoje usa as imagens feitas no Codex (docs/PECAS_2D_CODEX.md). Este script
+(campo "desenho": true). ATENÇÃO: o jogo hoje usa as imagens prontas (docs/PECAS_2D.md). Este script
 guarda o desenho antigo e grava em _arquivo/pecas_2d_script/, para não apagar as novas.
 """
 from pathlib import Path

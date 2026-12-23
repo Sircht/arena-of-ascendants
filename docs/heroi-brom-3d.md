@@ -1,7 +1,7 @@
 # Brom e Colosso 3D: modelo, rig e animação
 
 Pacote só do Brom. Não muda gameplay, dano, recarga nem regra: é modelo, rig, animação e leitura visual das skills que já existem.
-Referências: `Brom - sheet fundo cinza.jpg` (visual), `REFERENCIAS-VISUAIS-ALBION.md` e a prancha (só estilo e proporção, nenhum asset, textura ou modelo copiado).
+Referências: `Brom - sheet fundo cinza.jpg` (visual), guia visual do projeto e a prancha (só estilo e proporção).
 
 ## Skills reais conferidas
 Fonte: `herois/skills_brom.gd` e `data/balance.json`. Onde o pedido e o repositório divergem, **vale o repositório**.

@@ -1,6 +1,6 @@
 # Launcher do Arena of Ascendants (Windows)
 
-Launcher no estilo LoL/Albion: arte do jogo, notícias, notas de patch, botão JOGAR, download
+Launcher do jogo: arte do jogo, notícias, notas de patch, botão JOGAR, download
 com barra de progresso, verificar e reparar arquivos, auto-atualização, português e inglês.
 
 ## Para jogadores

@@ -1,5 +1,5 @@
 extends SceneTree
-# Evidência: partida de bots com atlas Codex, flipbooks Niagara P0, HUD e chat.
+# Evidência: partida de bots com atlas das skills, flipbooks Niagara P0, HUD e chat.
 # Uso: godot --path . --resolution 1280x720 -s res://ferramentas/print_atlas_bots.gd -- <pasta>
 
 var cena

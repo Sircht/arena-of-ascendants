@@ -7,7 +7,7 @@ Tudo é gerado por código. Nada depende de arte de terceiros.
 | Corpo, capa, espada | `ferramentas/valeron/modelo.py` | `python3 ferramentas/valeron/gerar.py` |
 | Cores e desenhos do tecido | `PALETA`, `CAPA_DESENHO` em `ferramentas/valeron/pintura.py` | o mesmo |
 | Poses e física da capa | listas `ATK1`, `Q_`, `ULT`... em `ferramentas/valeron/animacao.py` | `gerar.py --so-clipes` (mais rápido) |
-| Desenhos 2D dos efeitos | imagens do Codex (`docs/PECAS_2D_CODEX.md`); o desenho antigo por script é `ferramentas/valeron/pecas_2d.py` | `python3 ferramentas/valeron/pecas_2d.py [nome]` (grava em `_arquivo/`) |
+| Desenhos 2D dos efeitos | imagens prontas (`docs/PECAS_2D.md`); o desenho antigo por script é `ferramentas/valeron/pecas_2d.py` | `python3 ferramentas/valeron/pecas_2d.py [nome]` (grava em `_arquivo/`) |
 | Sons | `ferramentas/valeron/sons.py` | `python3 ferramentas/valeron/sons.py` |
 | Que efeito e som entram, e quando | `data/efeitos_skill/war.json` | não precisa gerar |
 | Velocidade dos clipes, luz, impacto | bloco `war` de `data/herois_3d.json` | não precisa gerar |

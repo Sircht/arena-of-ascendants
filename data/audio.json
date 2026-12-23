@@ -22,7 +22,7 @@
     "corte_m": 26.0
   },
   "mixagem": {
-    "_leia": "Mixagem completa (15/12/2026). musica_db: ganho por faixa/contexto. categorias_db: ganho por bus de efeito. sons_db: ajuste fino por som, por cima do VOL de mundo/sfx.gd. ducking: música abaixa em ult/golpe final/jingle, ataque e volta suaves. limitador: teto no Master, muitos sons juntos não estouram. Sliders do ESC (geral/música/efeitos) multiplicam por cima de tudo isto. tema_principal e tema_calmo aqui sao referencia antiga: quem manda no login/hub e data/musica_login.json (-7/-10 dB, Suno).",
+    "_leia": "Mixagem completa (15/12/2026). musica_db: ganho por faixa/contexto. categorias_db: ganho por bus de efeito. sons_db: ajuste fino por som, por cima do VOL de mundo/sfx.gd. ducking: música abaixa em ult/golpe final/jingle, ataque e volta suaves. limitador: teto no Master, muitos sons juntos não estouram. Sliders do ESC (geral/música/efeitos) multiplicam por cima de tudo isto. tema_principal e tema_calmo aqui sao referencia antiga: quem manda no login/hub e data/musica_login.json (-7/-10 dB).",
     "musica_db": {
       "padrao": -6.0,
       "tema_principal": -2.0,

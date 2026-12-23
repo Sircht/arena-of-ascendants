@@ -1,6 +1,6 @@
 # Receitas Niagara das 30 skills
 
-> **RECEITA NÃO EXECUTADA.** Este documento foi escrito sem Unreal Engine: não existe UE neste ambiente nem no PC do dono (sem UnrealEditor, sem .uproject), não há Blender, nem acesso ao Google Drive ou ao ChatGPT. O Codex só existe como app desktop (sem CLI) e não atua no Unreal. Nada aqui foi aberto, compilado ou testado no editor. Gerado por `ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json` (fonte única). Não edite à mão: mude o gerador e rode de novo.
+> **RECEITA NÃO EXECUTADA.** Este documento foi escrito sem Unreal Engine: não existe UE neste ambiente nem no PC do dono (sem UnrealEditor, sem .uproject), não há Blender, nem acesso ao Google Drive. Nada aqui foi aberto, compilado ou testado no editor. Gerado por `ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json` (fonte única). Não edite à mão: mude o gerador e rode de novo.
 
 ## Convenções
 
@@ -16,7 +16,7 @@
 
 ## Legibilidade (vale para todas)
 
-Todo aviso de área (telegraph) tem **borda clara** (cor do núcleo, alpha ≈ 0,9, largura ≈ 25 cm = 6 px) e **preenchimento de baixa opacidade** no chão (cor principal, alpha 0,12–0,25, pulsando devagar). A borda mostra o tamanho exato do golpe (raio real do balance, sem exagero) e o preenchimento mostra quanto falta (Progresso 0→1 durante o atraso). A 50° de inclinação um círculo vira elipse e detalhe fino some: por isso nada de borda tracejada fina, ruído forte no preenchimento ou cor escura no chão escuro. Efeito de impacto nunca deve cobrir o personagem por mais de ~0,2 s; partículas altas (Z) ficam pequenas e curtas. Contraste: o preenchimento é aditivo fraco; a borda é o elemento de maior luminância da área. BAPBAP serve só como referência de legibilidade (leitura rápida de área), nunca para copiar forma, cor ou arte.
+Todo aviso de área (telegraph) tem **borda clara** (cor do núcleo, alpha ≈ 0,9, largura ≈ 25 cm = 6 px) e **preenchimento de baixa opacidade** no chão (cor principal, alpha 0,12–0,25, pulsando devagar). A borda mostra o tamanho exato do golpe (raio real do balance, sem exagero) e o preenchimento mostra quanto falta (Progresso 0→1 durante o atraso). A 50° de inclinação um círculo vira elipse e detalhe fino some: por isso nada de borda tracejada fina, ruído forte no preenchimento ou cor escura no chão escuro. Efeito de impacto nunca deve cobrir o personagem por mais de ~0,2 s; partículas altas (Z) ficam pequenas e curtas. Contraste: o preenchimento é aditivo fraco; a borda é o elemento de maior luminância da área. O objetivo é leitura rápida de área, com forma, cor e arte próprias.
 
 ## Índice
 

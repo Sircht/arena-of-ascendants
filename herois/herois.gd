@@ -60,7 +60,7 @@ const DADOS := {
 # Opcionais: block (guarda), hurt (levando dano), up/down_run (andando de costas/de frente),
 # charge (carregando tiro), run_fps/walk_fps (velocidade da animação), soft (filtro suave).
 const QUADROS := {
-	# Valeron, Brom, Thalion e Nyxar (folhas do ChatGPT no estilo do Nyxar, fundo tirado e pés alinhados):
+	# Valeron, Brom, Thalion e Nyxar (folhas no estilo do Nyxar, fundo tirado e pés alinhados):
 	# pés na borda de baixo e corpo no meio da imagem. "dash" é lista: o quadro segue o progresso do shift.
 	"war": {"idle": ["idle", "idle2", "idle3", "idle4"], "run": ["run1", "run2", "run3", "run4"], "run_fps": 11.0,
 		"up": ["back1", "back2", "back3", "back4", "back5"], "down_run": ["front1", "front2", "front3", "front4", "front5"], "walk_fps": 8.0,
