@@ -3,9 +3,9 @@ extends RefCounted
 # Só a simulação local/anfitriã escreve. A tela lê uma cópia sem referências.
 const ACC := preload("res://nucleo/accounts.gd")
 const COL := preload("res://nucleo/colecao.gd")
-const METRICAS := {"dano":"Dano", "recebido":"Recebido", "cura":"Cura", "abs":"Absorvido", "ouro":"Ouro", "k":"Abates", "a":"Assist.", "cc":"Controle", "oferta":"Escudo"}
+const METRICAS := {"dano":"Dano", "recebido":"Recebido", "cura":"Cura", "abs":"Absorvido", "ouro":"Prata", "k":"Abates", "a":"Assist.", "cc":"Controle", "oferta":"Escudo"}
 const PESOS := {"dano":22, "acoes":22, "protecao":20, "cc":10, "baus":10, "vida":11, "ouro":5}
-const MOTIVOS := {"dano":"de dano", "acoes":"abates + assist.", "protecao":"cura + absorção", "cc":"controles", "baus":"baús", "vida":"do tempo vivo", "ouro":"de ouro"}
+const MOTIVOS := {"dano":"de dano", "acoes":"abates + assist.", "protecao":"cura + absorção", "cc":"controles", "baus":"baús", "vida":"do tempo vivo", "ouro":"de Prata"}
 const RECORDES := {"dano":"Maior Dano", "cura":"Curandeiro", "abs":"Muralha", "a":"Estrategista", "cc":"Guardião", "baus":"Explorador", "ouro":"Mão de Ouro", "k":"Caçador"}
 const REGRAS := {
 	"MVP":"Maior pontuação de contribuição da partida.",
@@ -15,7 +15,7 @@ const REGRAS := {
 	"Estrategista":"Liderou em assistências.",
 	"Guardião":"Aplicou mais controles de grupo.",
 	"Explorador":"Abriu mais baús no Caos.",
-	"Mão de Ouro":"Recebeu mais ouro base da partida.",
+	"Mão de Ouro":"Recebeu mais Prata base da partida.",
 	"Caçador":"Liderou em abates.",
 	"Primeiro Sangue":"Conseguiu o primeiro abate creditado.",
 	"Imortal":"Participou de abate sem morrer.",

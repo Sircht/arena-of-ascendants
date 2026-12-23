@@ -2,7 +2,7 @@ extends RefCounted
 # COLEÇÃO, LOJA ROTATIVA e OURO POR PARTIDA (Caos e Ascensão).
 #
 # Reaproveita o que já existia, sem sistema paralelo:
-#   - moeda: prof["gold"] (o ouro do Mercado de Pedraluz, accounts.gd -> record_match);
+#   - moeda: PRATA, em prof["gold"] (nome antigo do campo, mantido para não perder saldo; a moeda do Mercado de Pedraluz, accounts.gd -> record_match);
 #   - títulos: conquistas, maestria, testers e ADM (nucleo/progress.gd -> titles) + títulos da Loja;
 #     o título equipado continua a ser accounts.set_title / g.acc_title (vai na rede em my_info e no lutador);
 #   - imagens de perfil: retratos dos 7 heróis (grátis) + arte das cartas (assets/ui/cartas, à venda);
@@ -315,10 +315,10 @@ static func comprar(p: Dictionary, id: String, data: String = "") -> Dictionary:
 	var saldo := int(p.get("gold", 0))
 	var preco := int(it["preco"])
 	if saldo < preco:
-		return {"ok": false, "msg": "Ouro insuficiente: faltam %d (você tem %d, custa %d)." % [preco - saldo, saldo, preco]}
+		return {"ok": false, "msg": "Prata insuficiente: faltam %d (você tem %d, custa %d)." % [preco - saldo, saldo, preco]}
 	p["gold"] = saldo - preco
 	compras(p).append(id)
-	return {"ok": true, "msg": "Comprou %s por %d de ouro. Já está na Coleção." % [it["nome"], preco]}
+	return {"ok": true, "msg": "Comprou %s por %d de Prata. Já está na Coleção." % [it["nome"], preco]}
 
 
 # ---------------------------------------------------------------- coleção
@@ -343,7 +343,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 			for it in catalogo():
 				if it["tipo"] == "titulo":
 					out.append({"id": it["id"], "nome": it["nome"], "tem": possui(p, it["id"]),
-						"como": "Loja (%s, %d de ouro)" % [raridade(it["raridade"])["nome"], it["preco"]],
+						"como": "Loja (%s, %d de Prata)" % [raridade(it["raridade"])["nome"], it["preco"]],
 						"raridade": it["raridade"], "equipado": it["nome"] == titulo_atual})
 		"icones":
 			var atual := str(eq.get("icone", ""))
@@ -353,7 +353,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 			for it in catalogo():
 				if it["tipo"] == "icone":
 					out.append({"id": it["id"], "nome": it["nome"], "tem": possui(p, it["id"]),
-						"como": "Loja (%s, %d de ouro)" % [raridade(it["raridade"])["nome"], it["preco"]],
+						"como": "Loja (%s, %d de Prata)" % [raridade(it["raridade"])["nome"], it["preco"]],
 						"raridade": it["raridade"], "equipado": atual == it["id"], "arte": it["arte"]})
 		"emotes":
 			var atual := str(eq.get("emote", ""))
@@ -367,7 +367,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 				for it in js.data.get("itens", []):
 					var id := str(it.get("id", ""))
 					out.append({"id": id, "nome": str(it.get("nome", id)), "tem": int(inv.get(id, 0)) > 0 or id in p.get("owned", []),
-						"como": "Mercado (%d de ouro)" % int(it.get("preco", 0)), "raridade": "comum",
+						"como": "Mercado (%d de Prata)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
 		"molduras", "adornos":
 			out.append_array(_exclusivos_do_tipo(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", ""))
@@ -499,11 +499,11 @@ static func ouro_partida(rec: Dictionary, p: Dictionary, data: String = "") -> D
 	var k := int(rec.get("k", 0))
 	var a := int(rec.get("a", 0))
 	if rec.get("left", false):
-		return {"total": 0, "parcelas": [], "nota": "Desistência não paga ouro."}
+		return {"total": 0, "parcelas": [], "nota": "Desistência não paga Prata."}
 	if dur < float(c.get("min_pago_s", 45)):
-		return {"total": 0, "parcelas": [], "nota": "Partida curta demais para pagar ouro."}
+		return {"total": 0, "parcelas": [], "nota": "Partida curta demais para pagar Prata."}
 	if k == 0 and a == 0 and float(rec.get("dmg", 0)) <= 0.0:
-		return {"total": 0, "parcelas": [], "nota": "Sem dano, abate nem assistência (AFK): sem ouro."}
+		return {"total": 0, "parcelas": [], "nota": "Sem dano, abate nem assistência (AFK): sem Prata."}
 	var frac := clampf(dur / maxf(1.0, float(c.get("min_partida_s", 150))), 0.0, 1.0)
 	parcelas.append(["Participação", int(round(float(c.get("participacao", 20)) * frac))])
 	var rk := int(rec.get("rank", 0))
@@ -534,10 +534,10 @@ static func ouro_partida(rec: Dictionary, p: Dictionary, data: String = "") -> D
 	var fator := 1.0
 	if n_dia >= int(c.get("partidas_dia_max", 30)):
 		fator = float(c.get("fator_exausto", 0.2))
-		nota = "Muitas partidas hoje: ouro reduzido."
+		nota = "Muitas partidas hoje: Prata reduzida."
 	elif n_dia >= int(c.get("partidas_cheias_dia", 15)):
 		fator = float(c.get("fator_cansado", 0.5))
-		nota = "Depois de %d partidas no dia, o ouro cai pela metade." % int(c.get("partidas_cheias_dia", 15))
+		nota = "Depois de %d partidas no dia, a Prata cai pela metade." % int(c.get("partidas_cheias_dia", 15))
 	if fator < 1.0:
 		var reduzido := int(round(soma * fator))
 		parcelas.append(["Limite do dia", reduzido - soma])

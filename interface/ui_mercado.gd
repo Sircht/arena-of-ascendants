@@ -94,7 +94,7 @@ static func draw(g, mp: Vector2) -> void:
 	UI.deco_frame(g, P)
 	UI.text_serif(g, "MERCADO DE PEDRALUZ", Vector2(P.position.x + 20.0, P.position.y + 30.0), 18, GOLD)
 	city(g).coin(g, Vector2(P.position.x + 28.0, P.position.y + 48.0))
-	UI.text(g, UI.num(city(g).gold(g)) + " de ouro", Vector2(P.position.x + 40.0, P.position.y + 53.0), 13, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+	UI.text(g, UI.num(city(g).gold(g)) + " de Prata", Vector2(P.position.x + 40.0, P.position.y + 53.0), 13, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	for i in range(TABS.size()):
 		var on: bool = s["tab"] == TABS[i][0]
 		var lbl: String = TABS[i][1]
@@ -407,7 +407,7 @@ static func ord_row(i: int) -> Rect2:
 
 static func draw_orders(g, mp: Vector2) -> void:
 	var os := MERC.my_orders(g)
-	UI.text(g, "Ordens abertas: o ouro (compra) ou os itens (venda) ficam guardados até alguém aceitar. Cancelar devolve tudo, menos a taxa.",
+	UI.text(g, "Ordens abertas: a Prata (compra) ou os itens (venda) ficam guardados até alguém aceitar. Cancelar devolve tudo, menos a taxa.",
 		Vector2(P.position.x, P.position.y + 78.0), 11, Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
 	if os.is_empty():
 		UI.text(g, "Nenhuma ordem aberta.", Vector2(P.position.x, P.get_center().y), 14, DIM, HORIZONTAL_ALIGNMENT_CENTER, P.size.x)
@@ -527,10 +527,10 @@ static func market_click(g, mp: Vector2) -> void:
 	var msg := ""
 	if ctl("buy").has_point(mp):
 		var r := MERC.buy_now(g, id, n)
-		msg = "Comprou %dx por %s de ouro." % [r[0], UI.num(r[1])] if r[0] > 0 else "Nada comprado: sem ofertas ou sem ouro."
+		msg = "Comprou %dx por %s de Prata." % [r[0], UI.num(r[1])] if r[0] > 0 else "Nada comprado: sem ofertas ou sem Prata."
 	elif ctl("sell").has_point(mp):
 		var r := MERC.sell_now(g, id, n)
-		msg = "Vendeu %dx e recebeu %s de ouro." % [r[0], UI.num(r[1])] if r[0] > 0 else "Ninguém comprando agora (ou você não tem o item)."
+		msg = "Vendeu %dx e recebeu %s de Prata." % [r[0], UI.num(r[1])] if r[0] > 0 else "Ninguém comprando agora (ou você não tem o item)."
 	elif ctl("obuy").has_point(mp):
 		msg = MERC.place(g, "compra", id, int(s["price"]), n)
 	elif ctl("osell").has_point(mp):

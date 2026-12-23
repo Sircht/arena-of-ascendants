@@ -152,6 +152,8 @@
   "skins_de": "Skins de %s"
  },
  "loja": {
+  "secao_prata": "Prata",
+  "secao_gold": "Gold",
   "rotacao": "Rotação",
   "mercado": "Mercado",
   "dia": "Ofertas do dia",
@@ -164,9 +166,48 @@
    "nome": "Cor do nome",
    "balao": "Balão de fala"
   },
+  "gold": {
+   "saldo": "%s de Gold",
+   "conjuntos": "Conjuntos",
+   "conjuntos_info": "Nada é sorteado: você vê tudo antes de comprar.",
+   "pacotes": "Comprar Gold",
+   "pacotes_info": "Pago com dinheiro. Para maiores de 18 anos ou com o responsável.",
+   "bonus": "+%s de bônus",
+   "em_breve": "Em breve",
+   "sem_vantagem": "Gold compra só aparência. Nenhum item muda a partida.",
+   "falta": "Faltam %s de Gold para este conjunto.",
+   "confirmar": "Confirmar compra",
+   "ja_tem_parte": "Você já tem %d destes itens. O preço não muda.",
+   "seu_saldo": "Seu saldo",
+   "preco": "Preço",
+   "depois": "Depois da compra",
+   "comprar": "Comprar",
+   "comprando": "Comprando...",
+   "cancelar": "Cancelar",
+   "comprou": "%s é seu! Já está na Coleção.",
+   "avisos": {
+    "carregando": "Buscando seu saldo...",
+    "sem_conta": "Entre na sua conta com internet para usar Gold.",
+    "indisponivel": "A seção Gold ainda não abriu.",
+    "rede": "Sem resposta do servidor. Seu saldo está guardado na conta.",
+    "erro": "O servidor não conseguiu responder agora. Seu saldo está guardado na conta."
+   },
+   "erros": {
+    "sem_conta": "Entre na sua conta com internet para comprar.",
+    "sem_perfil": "Sua conta online ainda não tem nome. Saia, entre de novo e tente outra vez.",
+    "sem_saldo": "Seu saldo de Gold não é suficiente.",
+    "preco_mudou": "O preço mudou. Nada foi cobrado: confira o preço novo.",
+    "fora_da_loja": "Este conjunto saiu da loja. Nada foi cobrado.",
+    "ja_tem": "Você já tem tudo deste conjunto. Nada foi cobrado.",
+    "sessao": "Sua sessão venceu. Saia da conta e entre de novo para comprar.",
+    "indisponivel": "A seção Gold ainda não abriu.",
+    "rede": "Sem resposta do servidor. Tente de novo: você não paga duas vezes.",
+    "erro": "O servidor não conseguiu responder agora. Tente de novo: você não paga duas vezes."
+   }
+  },
   "adquirido": "Adquirido",
-  "preco": "%d de ouro",
-  "so_ouro": "A loja usa só o ouro do jogo, ganho nas partidas.",
+  "preco": "%s de Prata",
+  "so_prata": "Prata se ganha jogando. Nada nesta seção é pago com dinheiro.",
   "vazia": "Nada à venda agora",
   "vazia_info": "O catálogo não tem itens neste momento."
  },
@@ -212,10 +253,10 @@
   "cancelar": "Cancelar"
  },
  "ouro": {
-  "titulo": "Ouro da partida",
+  "titulo": "Prata da partida",
   "total": "Total",
-  "ganho": "+%d de ouro",
-  "saldo": "Saldo: %d de ouro",
+  "ganho": "+%d de Prata",
+  "saldo": "Saldo: %d de Prata",
   "fechar": "FECHAR"
  },
  "avisos": {

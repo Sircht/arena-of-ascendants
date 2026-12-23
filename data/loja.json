@@ -1,5 +1,5 @@
 {
-	"_LEIA": "Itens do Mercado de Pedraluz (lobby-cidade). tipo: aura (brilho embaixo do herói, na cidade e nas partidas), nome (cor do seu nome), balao (estilo do balão de chat). cor = [r, g, b] de 0 a 1. preco em ouro. O ouro vem das partidas (accounts.gd -> record_match).",
+	"_LEIA": "Itens do Mercado de Pedraluz (lobby-cidade). tipo: aura (brilho embaixo do herói, na cidade e nas partidas), nome (cor do seu nome), balao (estilo do balão de chat). cor = [r, g, b] de 0 a 1. preco em Prata. A Prata vem das partidas (accounts.gd -> record_match).",
 	"itens": [
 		{"id": "aura_brasas", "nome": "Aura de Brasas", "tipo": "aura", "cor": [1.0, 0.5, 0.2], "preco": 150, "desc": "Faíscas sobem dos seus pés."},
 		{"id": "aura_geada", "nome": "Aura de Geada", "tipo": "aura", "cor": [0.55, 0.88, 1.0], "preco": 150, "desc": "Um anel de gelo que nunca derrete."},

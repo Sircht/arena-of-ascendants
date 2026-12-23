@@ -149,6 +149,9 @@ func _rodar() -> void:
 	U.LOJA.vista = "mercado"
 	await _salvar("loja_mercado")
 	U.LOJA.vista = "rotacao"
+	U.LOJA.secao = "gold"
+	await _salvar("loja_gold")
+	U.LOJA.secao = "prata"
 	for aba in ["perfil", "conquistas", "config"]:
 		_aba(aba)
 		await _salvar("aba_" + aba)

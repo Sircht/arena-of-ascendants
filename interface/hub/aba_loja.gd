@@ -1,6 +1,9 @@
 extends RefCounted
-# ABA LOJA: rotação do dia e da semana (nucleo/colecao.gd -> loja) e o Mercado de auras, cor de
-# nome e balão (data/loja.json). Preço, raridade e prazo vêm dos dados; só se paga com ouro do jogo.
+# ABA LOJA, com duas seções:
+#   PRATA (este arquivo): rotação do dia e da semana (nucleo/colecao.gd -> loja) e o Mercado de auras,
+#     cor de nome e balão (data/loja.json). Prata é a moeda ganha nas partidas (prof["gold"]).
+#   GOLD (interface/hub/loja_gold.gd): conjuntos e pacotes. Gold é pago com dinheiro e fica no servidor.
+# Preço, raridade e prazo vêm sempre dos dados.
 
 const COL := preload("res://nucleo/colecao.gd")
 const UICITY := preload("res://interface/ui_city.gd")
@@ -9,16 +12,27 @@ const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
+const GOLD := preload("res://interface/hub/loja_gold.gd")
+const NUCLEO_GOLD := preload("res://nucleo/loja_gold.gd")
 
 const COLUNAS := 4
 const FILEIRAS := 3
 
-static var vista := "rotacao"
+static var secao := "prata"      # prata ou gold
+static var vista := "rotacao"    # dentro da Prata: rotacao ou mercado
 static var _pos := 0
 
 
 static func opcoes() -> Array:
-	return [["rotacao", TX.t("loja.rotacao"), "relogio"], ["mercado", TX.t("loja.mercado"), "mercado"]]
+	return [["prata", TX.t("loja.secao_prata"), "moeda"], ["gold", TX.t("loja.secao_gold"), "gold"]]
+
+
+const VISTAS := ["rotacao", "mercado"]
+
+# seletor Rotação / Mercado, ao lado das seções
+static func vista_rect() -> Rect2:
+	var fim := C.subaba_rect(1, opcoes())
+	return Rect2(fim.end.x + 26.0, fim.position.y, 220.0, 24.0)
 
 
 # ---------------------------------------------------------------- áreas clicáveis
@@ -40,8 +54,14 @@ static func comprar_rect(r: Rect2, grande := false) -> Rect2:
 
 # ---------------------------------------------------------------- desenho
 static func draw(g, mp: Vector2) -> void:
-	C.subabas(g, opcoes(), vista, mp)
-	C.saldo(g, E.dir(), E.TOPO - 2.0)
+	C.subabas(g, opcoes(), secao, mp)
+	# os dois saldos ficam sempre à vista; o de Gold só existe com a conta online
+	var x := C.saldo(g, E.dir(), E.TOPO - 4.0, GOLD.texto_saldo(), "gold", E.OURO)
+	C.saldo(g, x - 10.0, E.TOPO - 4.0, TX.t("loja.preco", [D.milhar(int(g.prof.get("gold", 0)))]))
+	if secao == "gold":
+		GOLD.draw(g, mp)
+		return
+	C.segmentos(g, vista_rect(), VISTAS.map(func(v): return TX.t("loja." + v)), VISTAS.find(vista), mp)
 	if vista == "mercado":
 		_mercado(g, mp)
 	else:
@@ -68,7 +88,7 @@ static func _rotacao(g, mp: Vector2) -> void:
 	_cabeca(g, "loja.semana", int(lj["faltam_semana_s"]), 390)
 	for i in range(lj["semanal"].size()):
 		_oferta(g, semana_rect(i, lj["semanal"].size()), COL.item(lj["semanal"][i]), mp, true)
-	C.texto(g, TX.t("loja.so_ouro"), Vector2(E.esq(), 580), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
+	C.texto(g, TX.t("loja.so_prata"), Vector2(E.esq(), 580), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, E.largura())
 
 
 static func _oferta(g, r: Rect2, it: Dictionary, mp: Vector2, grande: bool) -> void:
@@ -103,7 +123,7 @@ static func _botao_preco(g, b: Rect2, preco: int, tem: bool, mp: Vector2) -> voi
 	if tem:
 		C.etiqueta(g, b, TX.t("loja.adquirido"), E.BOM, E.T_CORPO)
 	else:
-		C.botao(g, b, TX.t("loja.preco", [preco]), mp, "principal", int(g.prof.get("gold", 0)) >= preco, E.T_DESTAQUE, "moeda")
+		C.botao(g, b, TX.t("loja.preco", [D.milhar(preco)]), mp, "prata", int(g.prof.get("gold", 0)) >= preco, E.T_DESTAQUE, "moeda")
 
 
 static func _mercado(g, mp: Vector2) -> void:
@@ -141,9 +161,19 @@ static func _mercado(g, mp: Vector2) -> void:
 
 # ---------------------------------------------------------------- entrada
 static func click(g, mp: Vector2) -> void:
-	var v := C.subaba_em(opcoes(), mp)
-	if v != "":
-		vista = v
+	var s := C.subaba_em(opcoes(), mp)
+	if s != "":
+		secao = s
+		if s == "gold" and NUCLEO_GOLD.estado != "ok":
+			NUCLEO_GOLD.carregar(g)
+		g.sfx.play("click")
+		return
+	if secao == "gold":
+		GOLD.click(g, mp)
+		return
+	var v := C.segmento_em(vista_rect(), VISTAS.size(), mp)
+	if v >= 0:
+		vista = VISTAS[v]
 		g.sfx.play("click")
 		return
 	if vista == "mercado":
@@ -176,5 +206,5 @@ static func comprar(g, id: String) -> Dictionary:
 
 
 static func wheel(g, d: int) -> void:
-	if vista == "mercado":
+	if secao == "prata" and vista == "mercado":
 		_pos = C.rolar(_pos, d, C.linhas_ate(UICITY.shop_items(g).size(), COLUNAS, FILEIRAS))

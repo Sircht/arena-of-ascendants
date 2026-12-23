@@ -84,7 +84,7 @@ static func mensagem(r: Dictionary) -> String:
 static func premios(rec: Dictionary) -> Array:
 	var out: Array = []
 	if int(rec.get("ouro", 0)) > 0:
-		out.append({"nome": TX.t("loja.preco", [int(rec["ouro"])]), "arte": "", "cor": E.OURO, "icone": "moeda", "inteira": false})
+		out.append({"nome": TX.t("loja.preco", [D.milhar(int(rec["ouro"]))]), "arte": "", "cor": E.PRATA, "icone": "moeda", "inteira": false})
 	for id in rec.get("colecao", []):
 		var it := {}
 		for fonte in [COL.item_alpha(id), COL.item_beta(id), COL.item(id)]:

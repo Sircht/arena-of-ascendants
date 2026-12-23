@@ -29,7 +29,7 @@ static func resgatar(g, texto: String) -> Dictionary:
 	if g.supabase == null or not g.supabase.logado_online():
 		return _nao("sem_conta")
 	if codigo != _pedido_codigo:
-		_pedido = _uuid()
+		_pedido = uuid()
 		_pedido_codigo = codigo
 	ocupado = true
 	var conta: String = g.acc_name
@@ -60,7 +60,7 @@ static func resgatar(g, texto: String) -> Dictionary:
 		return _nao("erro")
 	limpar()
 	if aplicar(g.prof, str(d["entrega"]), d["recompensa"]):
-		_gravar(g, int(d.get("versao", 0)))
+		gravar(g, int(d.get("versao", 0)))
 	return {"ok": true, "motivo": "", "recompensa": d["recompensa"], "ate": 0}
 
 
@@ -78,7 +78,7 @@ static func repor(g) -> int:
 		if e is Dictionary and e.get("recompensa") is Dictionary and aplicar(g.prof, str(e.get("entrega", "")), e["recompensa"]):
 			n += 1
 	if n > 0:
-		_gravar(g, 0)
+		gravar(g, 0)
 	return n
 
 
@@ -98,8 +98,8 @@ static func aplicar(prof: Dictionary, entrega: String, rec: Dictionary) -> bool:
 	return true
 
 
-# salva no PC, sobe para a conta e avisa a sala. versao: a que o servidor deixou depois de entregar
-static func _gravar(g, versao: int) -> void:
+# também usado por nucleo/loja_gold.gd: salva no PC, sobe para a conta e avisa a sala. versao: a que o servidor deixou depois de entregar
+static func gravar(g, versao: int) -> void:
 	COL.garantir_numero_pioneiro(g.prof, g.acc_name)
 	var titulo := ""
 	if g.accounts != null and g.acc_name != "":
@@ -117,7 +117,7 @@ static func _nao(motivo: String) -> Dictionary:
 	return {"ok": false, "motivo": motivo, "recompensa": {}, "ate": 0}
 
 
-static func _uuid() -> String:
+static func uuid() -> String:
 	var b := Crypto.new().generate_random_bytes(16)
 	b[6] = (b[6] & 0x0f) | 0x40
 	b[8] = (b[8] & 0x3f) | 0x80

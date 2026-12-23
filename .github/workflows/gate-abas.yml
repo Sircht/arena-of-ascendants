@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  # servidor dos códigos promocionais: banco descartável no próprio runner, sem tocar no Supabase
+  # servidor dos códigos promocionais e da loja de Gold: banco descartável no próprio runner, sem tocar no Supabase
   codigos:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -16,6 +16,8 @@ jobs:
           curl -sfL -o /tmp/p.tar.xz https://github.com/PostgREST/postgrest/releases/download/v12.2.12/postgrest-v12.2.12-linux-static-x86-64.tar.xz
           mkdir -p /tmp/postgrest && tar -C /tmp/postgrest -xf /tmp/p.tar.xz
           POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_codigos.py
+      - name: Provar saldo, compra e estorno de Gold
+        run: POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_loja_gold.py
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 30

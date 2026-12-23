@@ -838,7 +838,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	for mo in rec.get("missoes_ok", []):
 		unlocks.append("Missão do dia: %s  +%d XP" % [str(mo["desc"]).replace("{heroi}", str(BAL.get(mo.get("heroi", ""), {}).get("heroi", ""))), int(mo["xp"])])
 	if int(rec.get("ouro", 0)) > 0:
-		hub_msg = "+%d XP  ·  +%d de ouro" % [int(rec["xp"]), int(rec["ouro"])]
+		hub_msg = "+%d XP  ·  +%d de Prata" % [int(rec["xp"]), int(rec["ouro"])]
 		if not rec.get("drops", {}).is_empty():
 			hub_msg += "  ·  " + UIH.UICITY.MERC.drops_text(rec["drops"])
 		hub_msg_t = 5.0
