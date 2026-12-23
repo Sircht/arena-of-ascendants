@@ -348,10 +348,16 @@ static func _avatares(falha: Callable) -> void:
 	var NET = load("res://rede/net.gd")
 	var novo := {"gold": 99999, "colecao": [], "equip": {}}
 	var lista := COL.itens(novo, "icones", "Alguem", {}, "")
-	# todo herói tem avatar pintado, grátis, com arte quadrada
+	# todo herói tem avatar pintado, grátis, com arte quadrada; os que ainda não têm ficam na lista
+	# herois_sem_avatar (data/colecao.json) e continuam com o retrato antigo, também grátis
+	var sem: Array = COL.cfg()["avatares"].get("herois_sem_avatar", [])
 	for h in COL.HEROIS:
 		var id: String = "ico_heroi_" + h
 		var arte := COL.arte_icone(id)
+		if h in sem:
+			if arte != "" or COL.icone_ou_heroi("", h) != "" or not lista.any(func(x): return x["id"] == id and x["tem"]):
+				falha.call("%s está em herois_sem_avatar, mas não usa o retrato antigo" % h)
+			continue
 		if arte == "" or not ResourceLoader.exists(arte):
 			falha.call("herói %s sem avatar pintado" % h)
 			continue

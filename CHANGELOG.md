@@ -1,6 +1,6 @@
 ## Próxima versão: avatares pintados
-- Imagens de perfil novas: cada herói tem um avatar pintado, com pose e fundo próprios, grátis na Coleção. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
-- Quatro avatares exclusivos: Fênix de Brasa, Lobo da Geada, Pantera do Eclipse e Dragão Ascendente (bloqueados até serem conquistados).
+- Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
+- Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
 - As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).

@@ -257,20 +257,22 @@
     ]
   },
   "avatares": {
-    "_LEIA": "Avatares pintados (imagens de perfil). herois: um por herói, grátis, e também a foto de quem não escolheu nenhuma. exclusivos: itens da loja, bloqueados com o texto de como até o id entrar em colecao no perfil da conta; fora da loja rotativa. Arte quadrada 512x512, com fundo, rosto dentro do círculo. Veja assets/colecao/COMO-TROCAR.md.",
+    "_LEIA": "Avatares pintados (imagens de perfil). herois: um por herói, grátis, e também a foto de quem não escolheu nenhuma. herois_sem_avatar: ainda usam o retrato antigo; ao chegar a arte, tire daqui e ponha em herois. exclusivos: itens da loja, bloqueados com o texto de como até o id entrar em colecao no perfil da conta; fora da loja rotativa. Arte quadrada 512x512, com fundo, rosto dentro do círculo. Veja assets/colecao/COMO-TROCAR.md.",
     "como": "Em breve",
     "herois": {
       "war": "res://assets/colecao/avatares/war.webp",
       "arc": "res://assets/colecao/avatares/arc.webp",
       "mag": "res://assets/colecao/avatares/mag.webp",
-      "dk": "res://assets/colecao/avatares/dk.webp",
       "brom": "res://assets/colecao/avatares/brom.webp",
       "ves": "res://assets/colecao/avatares/ves.webp",
-      "aion": "res://assets/colecao/avatares/aion.webp",
-      "atlas": "res://assets/colecao/avatares/atlas.webp",
-      "vorana": "res://assets/colecao/avatares/vorana.webp",
-      "daiken": "res://assets/colecao/avatares/daiken.webp"
+      "atlas": "res://assets/colecao/avatares/atlas.webp"
     },
+    "herois_sem_avatar": [
+      "dk",
+      "aion",
+      "daiken",
+      "vorana"
+    ],
     "exclusivos": [
       {
         "id": "ico_avatar_brasa",
@@ -282,15 +284,6 @@
         "descricao": "A ave que renasce da própria cinza."
       },
       {
-        "id": "ico_avatar_geada",
-        "tipo": "icone",
-        "nome": "Lobo da Geada",
-        "raridade": "epico",
-        "preco": 0,
-        "arte": "res://assets/colecao/avatares/geada.webp",
-        "descricao": "O caçador que anda sob a lua fria."
-      },
-      {
         "id": "ico_avatar_eclipse",
         "tipo": "icone",
         "nome": "Pantera do Eclipse",
@@ -298,15 +291,6 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/eclipse.webp",
         "descricao": "A sombra que engoliu o sol."
-      },
-      {
-        "id": "ico_avatar_ascendente",
-        "tipo": "icone",
-        "nome": "Dragão Ascendente",
-        "raridade": "lendario",
-        "preco": 0,
-        "arte": "res://assets/colecao/avatares/ascendente.webp",
-        "descricao": "O rei dourado do alto da arena."
       }
     ]
   },

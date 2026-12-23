@@ -2,9 +2,10 @@
 
 ## Avatares (imagens de perfil)
 
-`avatares/<herói>.webp` (um por herói, grátis) e `brasa`, `geada`, `eclipse` e `ascendente`
-(exclusivos da loja, bloqueados até o id entrar em `colecao` no perfil da conta). Nomes e caminhos:
-`data/colecao.json`, bloco `avatares`.
+`avatares/<herói>.webp` (um por herói, grátis) e `brasa` e `eclipse` (exclusivos da loja,
+bloqueados até o id entrar em `colecao` no perfil da conta). Nomes e caminhos: `data/colecao.json`,
+bloco `avatares`. Herói em `herois_sem_avatar` usa o retrato antigo: quando a arte chegar, tire da
+lista e ponha o caminho em `herois`.
 
 Para trocar, salve por cima com o mesmo nome: quadrado de 512x512, com fundo pintado e sem
 borda. O jogo recorta em círculo quando há moldura: rosto no meio, olhos e boca longe do topo e
