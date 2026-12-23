@@ -663,3 +663,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 ## 0.1.75-alpha - Hub conceito 2 corrigido sem mapa passe separado, correio splash perfeita, pilar Atlas skin.
 ## 0.1.76-alpha - Fix pilar pool skin hub correio. 
 ## 0.1.77-alpha - Hub corrigido correio splash perfeita pilar skin funcao certa.
+
+## Próxima versão: molduras redondas
+- Molduras Beta e Primeira Luz refeitas em círculo, com volume, e a foto de perfil agora é redonda dentro delas. Adornos de nome dos dois no mesmo estilo.
+- Quatro molduras novas na Coleção, ainda bloqueadas: Gelo Eterno, Lua Crescente, Pedra Viva e Chama.
+- Molduras e adornos ficam nítidos em tamanho pequeno (hub, sala e placar).
