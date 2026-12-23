@@ -37,7 +37,8 @@ jobs:
               echo "mantida: $tag"
             else
               echo "apagando release antiga: $tag"
-              gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag
+              gh release delete "$tag" --repo "$REPO" --yes
+              gh api -X DELETE "repos/$REPO/git/refs/tags/$tag" || echo "tag ja nao existia: $tag"
             fi
           done
           echo "Releases restantes:"
