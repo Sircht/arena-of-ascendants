@@ -1,24 +1,24 @@
 extends Node3D
 # Piloto VFX 3D com máscaras dos pacotes Unreal liberados por Christopher.
 # Só entram texturas convertidas e incorporadas ao jogo, nunca o pacote bruto.
-# Leitura BAPBAP: forma grande, cor saturada, núcleo quase branco, vida curta.
+# Leitura: forma grande, cor saturada, núcleo quase branco, vida curta.
 
 const SHADER := preload("res://shaders/vfx_mascara_idade.gdshader")
 const SHADER_SLASH := preload("res://shaders/slash_espada.gdshader")
 const CFG_SLASH := "res://data/slash_espada.json"  # slash de espada: numeros por heroi, sem codigo
 var _cfg_slash := {}
 const DIR := "res://assets/vfx/unreal_licenciado/"
-const DIR_ATLAS := "res://assets/vfx/atlas_codex/"
+const DIR_ATLAS := "res://assets/vfx/atlas_skills/"
 const DIR_FLIP := "res://assets/vfx/niagara_p0/"
 # Lote de 28 texturas VFX (fonte do Unreal, 14/12), 22 ativas. Limpeza 16/12: camada
 # extra so onde nao duplica a arte principal, slash/projetil/onda/explosao ficam com uma
 # forma so. Aposentadas por duplicar forma: FB_VFX_Corte_Arco, FB_VFX_Fumaca_Puff,
 # FB_VFX_Impacto_Estouro, FB_VFX_Onda_Choque_Chao, T_VFX_Faixa_Rastro e
-# T_VFX_Mascara_Anel, travadas fora no teste_ue_fonte. O atlas Codex das 30 skills não muda.
+# T_VFX_Mascara_Anel, travadas fora no teste_ue_fonte. O atlas das 30 skills não muda.
 # Desligar: UE_FONTE_LIGADO = false.
 const DIR_UE := "res://assets/vfx/ue_fonte/"
 const UE_FONTE_LIGADO := true
-# Build-65: as outras 22 do lote entram por skill, em cima do atlas Codex (que continua a arte
+# Build-65: as outras 22 do lote entram por skill, em cima do atlas das skills (que continua a arte
 # principal). Cada herói tem o seu gradiente nas partículas; Perlin e Voronoi dissolvem fumaça,
 # sombra e gelo. Tabela: nome do atlas -> camadas. Contagem por textura em `uso_ue` (testes).
 const UE_GRADIENTE := {"Valeron": "T_VFX_Gradiente_Fogo", "Brom": "T_VFX_Gradiente_Fogo",
@@ -117,7 +117,7 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	_efeitos.append({"no": p, "mat": null, "t": 0.0, "vida": vida + 0.25, "escala0": Vector3.ONE, "escala1": Vector3.ONE})
 
 
-# Atlas Codex: plano no chao, 8x8 quadros, cor propria, mira para +X girada pelo angulo.
+# Atlas das skills: plano no chao, 8x8 quadros, cor propria, mira para +X girada pelo angulo.
 func atlas(nome: String, pos: Vector3, angulo: float, lado_m: float, vida: float) -> void:
 	if nome == "":
 		return
@@ -155,7 +155,7 @@ func _mover(mi: MeshInstance3D, ate: Vector3) -> void:
 	_efeitos[-1]["p1"] = ate
 
 
-## Camada do lote ue_fonte por skill (nome do atlas Codex). Público para os prints de prova.
+## Camada do lote ue_fonte por skill (nome do atlas das skills). Público para os prints de prova.
 func camada_ue(nome: String, pos: Vector3, angulo: float, lado: float, vida: float) -> void:
 	if not UE_FONTE_LIGADO:
 		return

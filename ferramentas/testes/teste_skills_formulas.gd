@@ -49,7 +49,7 @@ static func rodar(sim) -> Array:
 			for r in rows:
 				if r[0] == "DANO":
 					dano_txt = str(r[1])
-			if not dano_txt.contains("= %s" % UI.num(f["bruto"])):
+			if dano_txt.get_slice(" ", 0) != str(roundi(f["bruto"])):
 				problemas.append("Skills: tooltip %s.%s '%s' não mostra o total da fórmula %s" % [cls, tecla, dano_txt, UI.num(f["bruto"])])
 			var tipo_txt: String = {"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(str(S["tipo_dano"]), "")
 			if not dano_txt.contains(tipo_txt) or not dano_txt.contains("[icone:%s]" % str(S["tipo_dano"])):

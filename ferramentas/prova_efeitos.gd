@@ -8,6 +8,7 @@ extends SceneTree
 #   cenas (vírgula): idle, corrida, giro, basico, q, qqq, e, r, rr, shift, luta, multidao
 #     ou uma receita direto: daiken/q1, exemplo/area, exemplo/embalo
 #   opções: dojo | n=60 (lutadores) | impacto=0.3 (receita direto) | variante=ampliado
+#           forma=1 (Aion no Ponteiro do Ocaso) | alvo=war (herói do alvo) | mira_x=60 mira_y=30 (px, a partir do herói)
 #           recorte=0.4 (fração do quadro na foto, 1 = tela inteira) | seg=2.0 | parados (multidao) | junto=exemplo/mao (receita por cima da animação)
 
 const CTRL := preload("res://nucleo/controles.gd")
@@ -45,6 +46,8 @@ func _rodar(pasta: String, cenas: String) -> void:
 		sim = cena.sim
 		if sim == null:
 			continue
+		if op.has("alvo") and sim.P.is_empty() and not sim.foe_cls.is_empty():
+			sim.foe_cls[0] = op["alvo"]   # troca o herói sorteado antes de montar os lutadores
 		if sim.state == "vs" and i > 150 and cena.mapa != null:
 			sim.start_round()
 		sim.card_open = false
@@ -55,7 +58,8 @@ func _rodar(pasta: String, cenas: String) -> void:
 	sim.sfx.enabled = true
 	m.bot = false
 	base = cena.CENTRO + (Vector2(0, 40) if op.has("dojo") else Vector2(-60.0, 90.0))
-	sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + Vector2(110.0, 60.0)
+	var mira := Vector2(float(op.get("mira_x", 110.0)), float(op.get("mira_y", 60.0)))
+	sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + mira
 	await _montar_olho()
 	print("prova: pronta em ", Time.get_ticks_msec() / 1000.0, " s, lutadores ", sim.P.size())
 	for c in cenas.split(","):
@@ -118,6 +122,8 @@ func _preparar() -> void:
 	m.vx = 0.0
 	m.vy = 0.0
 	m.combo_t = 0.0
+	if op.has("forma"):
+		m.aion_forma = int(op["forma"])
 	m.stun = 0.0
 	for k in m.cd:
 		m.cd[k] = 0.0

@@ -1,5 +1,5 @@
 extends RefCounted
-# PINGS (avisos no mapa para o time, no estilo do LoL)
+# PINGS (avisos no mapa para o time)
 #
 # Como usar na partida (teclas padrão, dá para trocar em Configurações > Teclas e controle):
 # - G simples. ALT ou CTRL + clique: ping no lugar do mouse (em cima de um inimigo vira "ATACAR").

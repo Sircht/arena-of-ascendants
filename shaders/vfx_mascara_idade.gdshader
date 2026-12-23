@@ -11,7 +11,7 @@ uniform float intensidade = 1.12;
 uniform vec2 grade = vec2(1.0, 1.0);
 uniform float quadros = 1.0;
 uniform float varredura = 0.0;
-uniform float colorido = 0.0;  // 1 = usa a cor da textura (atlas Codex)
+uniform float colorido = 0.0;  // 1 = usa a cor da textura (atlas das skills)
 uniform float fade = 1.0;      // 0 = quadros ja dissipam sozinhos
 // Lote ue_fonte: ruído tileável (Perlin na fumaça/sombra, Voronoi no gelo) come a forma com a idade.
 uniform sampler2D ruido : hint_default_white, filter_linear, repeat_enable;

@@ -1,5 +1,5 @@
 extends SceneTree
-# Fatiador de sprites SEM IA: pega uma folha (sprite sheet) gerada no ChatGPT / Leonardo,
+# Fatiador de sprites: pega uma folha (sprite sheet),
 # corta em quadros, apaga o fundo, alinha todos pelo mesmo recorte e salva em assets/<classe>/<nome>.png.
 # Uso fácil: arraste a imagem em cima de ferramentas\fatiar_sprites.bat
 # Linha de comando:

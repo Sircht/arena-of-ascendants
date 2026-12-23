@@ -2,12 +2,13 @@ extends SceneTree
 # Relatório das CARTAS do todos contra todos: roda partidas só de bots e mostra, para cada carta,
 # quantas vezes foi pega, a colocação média de quem pegou e quanto ela aparece no pódio.
 # Uso: godot --headless --path . -s res://ferramentas/balancear_cartas.gd -- --partidas 40 --jogadores 8
-# Resultado: relatorios/cartas.txt e relatorios/cartas.csv
+# Resultado: relatorios/cartas.txt e relatorios/cartas.csv (--saida nome troca "cartas" pelo nome)
 # Lembrete: é tendência de bot. Carta com poucas escolhas (< 15) é ruído.
 
 const STEP := 1.0 / 30.0
+const PX_POR_M := 24.0
 var sim
-var args := {"partidas": "40", "jogadores": "8", "dificuldade": "2"}
+var args := {"partidas": "40", "jogadores": "8", "dificuldade": "2", "saida": "cartas"}
 var started := false
 
 
@@ -35,6 +36,22 @@ func _process(_dt: float) -> bool:
 	return true
 
 
+# mapa de verdade: tamanho, paredes, moitas e nascimentos (igual a simular_ascensao_bots.gd)
+func preparar_mapa() -> void:
+	var mapa = load("res://arena3d/mapa_modular.gd").new()
+	sim.render3d = true
+	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PX_POR_M
+	sim.RAD = sim.HALF3D
+	sim.obstacles = mapa.retangulos_obstaculo(PX_POR_M, sim.CENTER)
+	sim.obstacles_tiro = mapa.retangulos_tiro(PX_POR_M, sim.CENTER)
+	sim.obs_draw = mapa.moitas_obs(PX_POR_M, sim.CENTER)
+	var pontos: Array = []
+	for q in mapa.spawns():
+		pontos.append(sim.CENTER + Vector2(float(q[0]), float(q[1])) * PX_POR_M)
+	mapa.free()
+	sim.spawns_mapa = pontos
+
+
 func rodar() -> void:
 	sim.diff = clampi(int(args["dificuldade"]), 0, 2)
 	var n := maxi(1, int(args["partidas"]))
@@ -49,7 +66,11 @@ func rodar() -> void:
 		sim.ffa_n = jog
 		sim.my_cls = sim.ORDER[randi() % sim.ORDER.size()]
 		sim.foe_cls = []
+		sim.match_vs = "bots"
+		preparar_mapa()
 		sim.begin()
+		if sim.state != "play" or sim.P.is_empty():
+			sim.start_round()   # pula a tela de versus, que não existe sem janela
 		sim.P[0].bot = true
 		if sim.card_open:
 			sim.card_open = false
@@ -116,9 +137,9 @@ func rodar() -> void:
 	rep.append("Cartas nunca escolhidas: " + ", ".join(sim.CARDS.filter(func(c): return not st.has(str(c["id"]))).map(func(c): return str(c["id"]))))
 	rep.append("Tempo: %.1f s" % ((Time.get_ticks_msec() - t0) / 1000.0))
 	DirAccess.make_dir_recursive_absolute("res://relatorios")
-	var f1 := FileAccess.open("res://relatorios/cartas.txt", FileAccess.WRITE)
+	var f1 := FileAccess.open("res://relatorios/%s.txt" % args["saida"], FileAccess.WRITE)
 	f1.store_string("\n".join(rep))
-	var f2 := FileAccess.open("res://relatorios/cartas.csv", FileAccess.WRITE)
+	var f2 := FileAccess.open("res://relatorios/%s.csv" % args["saida"], FileAccess.WRITE)
 	f2.store_string("\n".join(csv))
 	print("\n".join(rep))
 	quit(0)

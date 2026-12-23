@@ -1,6 +1,6 @@
 """Corpo do Aion, peça por peça, lido do sheet oficial (casaco azul de gola alta com ouro, relógio de
 engrenagem no peito, pêndulo-estrela, saia longa azul e creme, cabelo revolto com mecha branca, espada-ponteiro).
-Medidas em metros do jogo; 2,03 m com cabeça e cabelo de 0,37 m, perto de 5,5 cabeças (Albion).
+Medidas em metros do jogo; 2,03 m com cabeça e cabelo de 0,37 m, perto de 5,5 cabeças.
 O mesmo corpo serve às duas formas: o jogo mostra a espada só no Ponteiro.
 Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar()."""
 import numpy as np

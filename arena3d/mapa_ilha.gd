@@ -7,7 +7,7 @@ extends "res://arena3d/mapa_base.gd"
 # arena3d/mapa_kit.gd (MultiMesh). Colisao/spawns/zona NAO mudaram nesta
 # fatia (hash congelado em teste_mapa_fundido); a topologia jogavel nova
 # (graybox F0 r45) e a parte seguinte, com gate. Plano: docs/mapa-definitivo-plano.md.
-# Desenhada tambem pelas regras do doc "Mapas estilo BAPBAP"
+# Desenhada tambem pelas regras de mapa do projeto
 # (câmera alta e larga, salas de 8 a 14 m, passagens de 3 a 5 m, nenhuma linha reta que
 # cruze o mapa, cobertura a no máximo 5 m de qualquer ponto, borda caindo no vazio).
 #
