@@ -1,8 +1,12 @@
-## Próxima versão: avatares pintados
-- Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
-- Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
-- As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
-
+## Próxima versão: números de verdade nas descrições e CTRL para ver a conta
+- A descrição das skills lê o número do jogo (`{campo}` em `data/balance.json`), então não fica mais velha quando o balanceamento muda. O DANO e a RECARGA já saem com as suas cartas somadas.
+- Segurar CTRL: na skill, mostra a conta (base, % do atributo e o que cada carta deu). Na carta, mostra o antes e o depois no seu herói. Combo secreto novo não é revelado.
+- Resistência das cartas usa a mesma conta da defesa: cada carta sempre ajuda, mas ninguém vira imortal.
+- Carta nova Ferro em Brasa (rara): seus golpes cortam 40% da cura do inimigo por 3 s. Aparece FERIDO sobre ele.
+- Carta nova Vontade de Ferro (rara): atordoamento, gelo, raiz e lentidão duram 25% menos em você.
+- Descrições corrigidas: Boreas Q e Atlas básico não empurram; textos de Atlas, Daiken e Aion revisados.
+- Rede: versão `aoa-lan-19` (todos na sala precisam da mesma versão). Conta em `interface/conta_skill.gd`; teste em `ferramentas/testes/teste_conta_skill.gd`.
+- `ferramentas/balancear_cartas.gd` voltou a funcionar.
 ## Próxima versão: efeitos do Aion
 - Corrigido: a Bolha de Duração (E) e o Fim das Eras (ult) estavam sem desenho no chão. A peça que desenha os dois tinha sido desligada por engano na troca do mapa do Dojo. Agora há teste para isso.
 - E do Tecelão: cúpula de vidro azul com areia suspensa e dois ponteiros girando dentro.
@@ -10,6 +14,11 @@
 - Ult do Ponteiro: espadas douradas caem do céu, cada uma com impacto no lugar em que dá dano.
 - Básico, Q, troca de forma e Passo Anterior também ganharam efeitos: azul no Tecelão, ouro no Ponteiro. Do Aion inimigo, E e ult aparecem em vermelho.
 - Dano, área e tempos são os mesmos. Efeitos em `data/efeitos_skill/aion.json` e `assets/aion/efeitos/`.
+
+## Próxima versão: avatares pintados
+- Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
+- Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
+- As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
 
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).

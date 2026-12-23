@@ -148,6 +148,8 @@ static func outline(g, pts: PackedVector2Array, col: Color, w: float) -> void:
 static func icon(g, kind: String, c: Vector2, s: float, col: Color) -> void:
 	var dark := Color(0, 0, 0, 0.5 * col.a)
 	match kind:
+		"coracao_partido":
+			UI.STATUS.desenhar_icone(g, kind, c, s, col)   # o mesmo desenho do status FERIDO
 		"espada":
 			g.draw_line(c + Vector2(-s, s), c + Vector2(s * 0.8, -s * 0.8), col, s * 0.28)
 			g.draw_line(c + Vector2(-s * 0.55, s * 0.15), c + Vector2(-s * 0.15, s * 0.55), col, s * 0.22)
@@ -516,6 +518,8 @@ static func draw(g) -> void:
 		UI.text(g, "COMBOS DESCOBERTOS  %d/%d" % [cd[0], cd[1]], Vector2(740, 112), 11, Color(0.95, 0.65, 1.0, a), HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	UI.text(g, "1-4 ou clique: pegar   ·   ←/→ e ENTER: escolher com o teclado   ·   R: sortear de novo (2 por rodada)   ·   controle: D-pad, A pega, Y sorteia", Vector2(0, 598), 10, Color(0.55, 0.7, 0.72, a), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	_sets(g, me, Rect2(526, 498, 394, 92), hov_fam)
+	if not UI.CONTA.detalhe():
+		UI.text(g, "Segure CTRL: o que a carta muda no seu herói", Vector2(60, 476), 11, ca(CREAM, 0.8 * a), HORIZONTAL_ALIGNMENT_LEFT, 285.0)
 
 
 static func _header(g, a: float) -> void:
@@ -726,7 +730,11 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), 11, ca(fcol.lightened(0.25), al))
 	# efeitos: número grande colorido + rótulo
 	var y := art.end.y + 66.0
-	var lines: Array = CARTAS.linhas(g, CARTAS.efeitos_da_carta(c, str(g.P[0].cls) if not g.P.is_empty() else ""))
+	# CTRL: em vez da % da carta, mostra o que ela muda no SEU herói (antes → depois)
+	var no_heroi: bool = UI.CONTA.detalhe() and me != null
+	if no_heroi:
+		_no_seu_heroi(g, UI.CONTA.comparar(g, me, c), inner, y, al)
+	var lines: Array = [] if no_heroi else CARTAS.linhas(g, CARTAS.efeitos_da_carta(c, str(g.P[0].cls) if not g.P.is_empty() else ""))
 	for ln in lines:
 		var vc: Color = GOOD if ln["bom"] else BAD
 		if ln["v"] == "":
@@ -756,7 +764,7 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 		y += 19.0
 	# lore no pé da carta
 	var lore := UI.IDIOMA.t(str(c.get("lore", "")))
-	if lore != "" and y < inner.end.y - 58:
+	if lore != "" and not no_heroi and y < inner.end.y - 58:
 		g.draw_line(Vector2(inner.position.x + 30, inner.end.y - 36), Vector2(inner.end.x - 30, inner.end.y - 36), Color(col.r, col.g, col.b, 0.3 * al), 1.0)
 		g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 10, inner.end.y - 22), lore, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 20.0, 11, 2, Color(0.62, 0.72, 0.74, al))
 	# borda (mais grossa no hover) e brilho correndo nas lendárias
@@ -778,6 +786,31 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	if chosen:
 		var fl := maxf(0.0, 1.0 - g.card_anim * 3.0)
 		g.draw_colored_polygon(sh, Color(1, 1, 1, 0.6 * fl))
+
+
+# linhas "Dano · Q   180 → 202" dentro da carta, enquanto o jogador segura CTRL
+static func _no_seu_heroi(g, linhas: Array, inner: Rect2, y0: float, al: float) -> void:
+	var x := inner.position.x + 8.0
+	var w := inner.size.x - 16.0
+	UI.text(g, "NO SEU HERÓI", Vector2(x, y0 - 2.0), 10, ca(GOLD, al), HORIZONTAL_ALIGNMENT_LEFT, w, true)
+	var espaco := inner.end.y - 12.0 - (y0 + 14.0)
+	var passo := clampf(espaco / maxf(1.0, float(linhas.size())), 13.0, 18.0)
+	var cabem := int(espaco / passo) + 1
+	var y := y0 + 14.0
+	for i in range(mini(linhas.size(), cabem)):
+		var ln: Dictionary = linhas[i]
+		if i == cabem - 1 and linhas.size() > cabem:
+			UI.text(g, "+%d" % (linhas.size() - i), Vector2(x, y), 11, ca(CREAM, al), HORIZONTAL_ALIGNMENT_RIGHT, w)
+			break
+		var valor := str(ln["d"]) if ln["a"] == "" else "%s → %s" % [ln["a"], ln["d"]]
+		var f := UI.body_font()
+		var vw := f.get_string_size(valor, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 4.0
+		var tam := 12
+		while tam > 9 and f.get_string_size(str(ln["r"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > w - vw - 4.0:
+			tam -= 1
+		g.draw_string(f, Vector2(x, y), str(ln["r"]), HORIZONTAL_ALIGNMENT_LEFT, w - vw - 4.0, tam, ca(CREAM, al))
+		g.draw_string(f, Vector2(x + w - vw, y), valor, HORIZONTAL_ALIGNMENT_RIGHT, vw, 12, ca(GOOD if ln["bom"] else BAD, al))
+		y += passo
 
 
 static func _reroll(g, mp: Vector2) -> void:

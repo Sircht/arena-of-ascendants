@@ -95,6 +95,14 @@ static func desenhar_icone(g, icone: String, c: Vector2, r: float, col: Color) -
 			g.draw_line(c + Vector2(0, -r * s), c + Vector2(0, r * s), col, 2.2)
 			g.draw_line(c + Vector2(0, r * s), c + Vector2(-r * 0.7, r * 0.2 * s), col, 2.2)
 			g.draw_line(c + Vector2(0, r * s), c + Vector2(r * 0.7, r * 0.2 * s), col, 2.2)
+		"coracao_partido":
+			# coração com uma rachadura no meio (carta Ferro em Brasa)
+			for lado in [-1.0, 1.0]:
+				g.draw_circle(c + Vector2(lado * r * 0.52, -r * 0.3), r * 0.5, col)
+				g.draw_colored_polygon(PackedVector2Array([c + Vector2(lado * r * 0.18, -r * 0.1),
+					c + Vector2(lado * r, -r * 0.1), c + Vector2(lado * r * 0.12, r)]), col)
+			g.draw_polyline(PackedVector2Array([c + Vector2(0, -r * 0.7), c + Vector2(-r * 0.25, -r * 0.2),
+				c + Vector2(r * 0.25, r * 0.2), c + Vector2(0, r)]), Color(0.08, 0.02, 0.03, col.a), 1.4)
 		"escudo":
 			var pts := PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.85, -r * 0.55),
 				c + Vector2(r * 0.7, r * 0.45), c + Vector2(0, r), c + Vector2(-r * 0.7, r * 0.45),

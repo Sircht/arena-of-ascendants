@@ -92,8 +92,9 @@ static func rodar(sim) -> Array:
 
 	# ---- tooltip do Ponteiro igual ao aplicado (combo, Q, E, R)
 	aion.aion_forma = 1
+	# 75 do golpe + 20% da força + 30% da magia = 116
 	var rows_b := UI.skill_rows(sim, "aion", 0, aion)
-	if not rows_b.any(func(r): return r[0] == "DANO" and "75" in str(r[1]) and "acerto seguido" in str(r[1])):
+	if not rows_b.any(func(r): return r[0] == "DANO" and str(r[1]).begins_with("116 ") and "acerto seguido" in str(r[1])):
 		falha.call("tooltip do combo sem dano base e bônus crescente (%s)" % str(rows_b))
 	var rows_q := UI.skill_rows(sim, "aion", 1, aion)
 	if not rows_q.any(func(r): return r[0] == "RECARGA" and "5" in str(r[1])):
