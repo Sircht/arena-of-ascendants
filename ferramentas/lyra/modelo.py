@@ -3,7 +3,7 @@ penas, corpete branco, saia de painéis verde e creme, botas brancas e arco de m
 Medidas em metros do jogo; 2,02 m com cabeça de 0,36 m, perto de 5,6 cabeças (Albion), igual à Vesper.
 Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar()."""
 import numpy as np
-from boneco.malha import (v3, unit, X, Y, Z, loft, membro, tubo, bulbo, pena, painel, pano, espelhar, mecha, aro, gema, mao, suave)
+from boneco.malha import (v3, unit, X, Y, Z, loft, membro, tubo, bulbo, pena, painel, pano, pano_em_volta, espelhar, mecha, aro, gema, mao, suave)
 from boneco.pano import Correntes
 from boneco.rig import Boneco, espelha_juntas, quadro
 
@@ -224,7 +224,7 @@ def montar():
                 a = ang + u * meia * (1 - .22 * q ** 2)
                 A[i, j], Tt[i, j] = a, t
                 G[i, j] = saia_ponto(a, t, dr + .012 * np.cos(u * np.pi * 2) * min(1, t * 2))
-        return pano(nome, G[::-1], .007, mats, lambda i, j: peso_saia(A[nu - 1 - i, j], Tt[nu - 1 - i, j]))
+        return pano_em_volta(nome, G, .007, mats, lambda i, j: peso_saia(A[i, j], Tt[i, j]))
     add(folha("cauda_creme", 157, 24, .97, .42, .000, ("creme", "forro")), True)
     add(folha("cauda_creme", 108, 24, 1.02, .46, .002, ("creme", "forro"), -.2), True)
     add(folha("cauda_creme", 74, 14, .74, .50, .012, ("creme", "forro"), .2), True)

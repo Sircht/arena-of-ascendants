@@ -164,3 +164,10 @@ def mao(H, P1, P2, esc=1.0, luva="luva", dedo="pele", s=".R", grosso=1.0):
     P.append(tubo("polegar", [H + v3(*q) * k for q in ((-.004, -.018, .026), (-.012, -.044, .052), (-.018, -.072, .064), (-.022, -.094, .066))], [r * k * grosso for r in (.017, .0165, .0145, .008)],
                   n_seg=6, expo=2.5, cima=(1, 0, 0), mats=[luva, dedo, dedo], pesos=[w, pw, pw, pw]))
     return P
+
+
+def pano_em_volta(nome, P, esp, mats, pesos):
+    """Igual a pano(), para grades que dão a volta no corpo com o ângulo crescendo de +Z para +X: o lado de fora é o da frente."""
+    P = np.asarray(P, float)
+    n = len(P) - 1
+    return pano(nome, P[::-1], esp, mats, lambda i, j: pesos(n - i, j))
