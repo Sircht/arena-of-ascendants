@@ -1260,6 +1260,8 @@
         "alcance": 175.0,
         "raio": 5.0,
         "velocidade": 740.0,
+        "quantidade": 3.0,
+        "espalhamento": 2.0,
         "trava_movimento_s": 0.15,
         "velocidade_atirando": 0.8,
         "perfura": 0.0,

@@ -423,7 +423,7 @@ var adm_obs_arrastando := false      # botão direito segurando para girar e inc
 var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fantasma
 var _adm_obs_cfg := {}
 var tr_god := true
-var tr_nocd := true
+var tr_nocd := false
 var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
 var dojo_ult_cheia := false
 var _dojo_cfg := {}
@@ -948,7 +948,7 @@ func start_training() -> void:
 	txt.clear()
 	combo_n = 0
 	combo_left = 0.0
-	tr_nocd = true
+	tr_nocd = false
 	state = "play"
 	dojo_reset_skills()
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
@@ -2732,9 +2732,14 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 	extra["alvo_x"] = alvo.x
 	extra["alvo_y"] = alvo.y
 	extra["corrigir_mira"] = alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0)))
-	spawn_proj(m, mira_a, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
-		float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
-		float(S.get("dano", 5.0)), extra)
+	var quantidade := maxi(1, int(S.get("quantidade", 1)))
+	var espalhamento := float(S.get("espalhamento", 0.0))
+	for desloc in proj_visual.angulos(quantidade, espalhamento):
+		var extra_i := extra.duplicate()
+		extra_i["quantidade"] = quantidade
+		spawn_proj(m, mira_a + desloc, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
+				float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
+				float(S.get("dano", 5.0)), extra_i)
 
 
 # ---------------------------------------------------------------- times
@@ -4049,7 +4054,7 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 	if net != null and net.is_client_match():
 		return
 	# Um callback não pode pedir novo spawn de um disparo que já possui id.
-	if extra.has("id_ativacao") or o == null or not proj_visual.reservar(o, str(extra.get("src", "")), gtime):
+	if extra.has("id_ativacao") or o == null or not proj_visual.reservar(o, str(extra.get("src", "")), gtime, maxi(1, int(extra.get("quantidade", 1)))):
 		return
 	_proj_seq += 1
 	var origem := Vector2(float(extra["origem_x"]), float(extra["origem_y"])) if extra.has("origem_x") and extra.has("origem_y") else origem_tiro(o, a)
@@ -6460,7 +6465,12 @@ func step() -> void:
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:
-			if w["hp"] <= 0.0:
+			if w.get("gelo", false) and (w["hp"] <= 0.0 or w["t"] <= 0.0):
+				# parede do Boreas: cacos 3D ao quebrar, névoa ao derreter (data/efeitos_skill/mag.json)
+				fx.skill("mag/e_quebra" if w["hp"] <= 0.0 else "mag/e_some", null, {"x": w["x"], "y": w["y"], "raio_px": w["r"]})
+				if w["hp"] <= 0.0:
+					sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
+			elif w["hp"] <= 0.0:
 				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 12, 220.0, 0.5, 3.0, 400.0)
 				sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
 			elif w["t"] <= 0.0:
@@ -7242,6 +7252,32 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	world_begin()
 
 
+# Boreas, passiva Ritmo Glacial: losangos de gelo no CHÃO, em arco na frente dos pés, um por ataque
+# seguido. Fica longe do rosto e da barra de vida. Onde mudar: RITMO_RAIO (px do mapa) e RITMO_ARCO.
+const RITMO_RAIO := 33.0
+const RITMO_ARCO := 1.9   # abertura do arco, em radianos
+func pontos_ritmo_glacial(m) -> PackedVector2Array:
+	var n := int(sk(m, "b").get("ritmo_max", 5.0))
+	var pts := PackedVector2Array()
+	for k in range(n):
+		var ang := PI * 0.5 + RITMO_ARCO * (0.5 - float(k) / maxf(1.0, n - 1.0))   # da esquerda para a direita
+		pts.append(Vector2(m.x + cos(ang) * RITMO_RAIO, m.y + sin(ang) * RITMO_RAIO))
+	return pts
+
+
+func _draw_ritmo_glacial(m) -> void:
+	var k := 0
+	for p in pontos_ritmo_glacial(m):
+		var cheio: bool = k < m.boreas_ritmo
+		for camada in [[5.6, Color(0.03, 0.09, 0.22, 0.9)], [3.7, Color(0.62, 0.93, 1.0) if cheio else Color(0.2, 0.28, 0.42, 0.75)]]:
+			var r: float = camada[0]
+			var losango := PackedVector2Array()
+			for d in [Vector2(0, -r), Vector2(r, 0), Vector2(0, r), Vector2(-r, 0)]:
+				losango.append(head(p.x + d.x, p.y + d.y, 0.0))
+			draw_colored_polygon(losango, camada[1])
+		k += 1
+
+
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
@@ -7327,13 +7363,7 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
 				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
 	if m.cls == "mag" and m.boreas_ritmo > 0:
-		# Ritmo Glacial: losangos de gelo embaixo da barra, um por ataque seguido
-		var ritmo_max := int(sk(m, "b").get("ritmo_max", 5.0))
-		for k in range(ritmo_max):
-			var pc := Vector2(a.x - (ritmo_max - 1) * 5.0 + k * 10.0, by + 20.0)
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -6.5), pc + Vector2(5.2, 0), pc + Vector2(0, 6.5), pc + Vector2(-5.2, 0)]), Color(0.03, 0.09, 0.22, 0.95))
-			draw_colored_polygon(PackedVector2Array([pc + Vector2(0, -4.5), pc + Vector2(3.5, 0), pc + Vector2(0, 4.5), pc + Vector2(-3.5, 0)]),
-				Color(0.62, 0.93, 1.0) if k < m.boreas_ritmo else Color(0.2, 0.28, 0.42, 0.9))
+		_draw_ritmo_glacial(m)
 	# forma do Aion sem texto nem círculo grudado no personagem: só o banner
 	# da troca e o ícone da HUD dizem a forma. Nome e barra ficam limpos.
 	if m.aion_marcado_t > 0.0:
