@@ -82,7 +82,8 @@ static func rodar(sim) -> Array:
 
 	# 5. cartas de tamanho (Bolhas Gigantes): a arte cresce o mesmo que o acerto, também para o convidado
 	var bolhas: float = float(sim.card_by_id("bolhas")["efeitos"]["tamanho_projetil"])
-	for cls in ["arc", "mag", "dk"]:
+	for par in [["arc", "b"], ["mag", "q"], ["dk", "b"]]:   # o básico do Boreas não é projétil: vale a Lança (Q)
+		var cls: String = par[0]
 		var h = sim.make_fighter(cls, sim.CENTER.x, false)
 		h.ax = h.x + 240.0
 		h.ay = h.y
@@ -91,7 +92,7 @@ static func rodar(sim) -> Array:
 			h.mods = {"tamanho_projetil": bonus} if bonus > 0.0 else {}
 			sim.proj = []
 			sim.gtime += sim.DT
-			sim.shoot(h, sim.sk(h, "b"), 0.0, {}, "b")
+			sim.shoot(h, sim.sk(h, par[1]), 0.0, {}, par[1])
 			# o mesmo caminho da rede (enc) e da apresentação (amostra)
 			tiros.append(sim.proj_visual.amostra(sim.net.enc(sim.proj[0], {})))
 		var acerto: float = float(tiros[1]["r"]) / float(tiros[0]["r"])

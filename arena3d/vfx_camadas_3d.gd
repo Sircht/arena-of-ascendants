@@ -157,6 +157,7 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 				return {}
 			e["no"] = cena.instantiate()
 			add_child(e["no"])
+			e["ativa"] = float(p.get("ativa", 0.0))
 		_:
 			return {}
 	return e
@@ -536,6 +537,8 @@ func _andar(e: Dictionary, k: float, dt: float) -> void:
 		"cena":
 			no.rotation_degrees = Vector3(0.0, giro + solto, 0.0)
 			no.scale = Vector3.ONE * s
+			if no.has_method("andar"):   # cena que se anima sozinha, no tempo da luta
+				no.andar(float(e["t"]), float(e["vida"]), float(e["ativa"]))
 	if e.has("mat"):
 		e["mat"].set_shader_parameter("idade", minf(k, 0.999))
 

@@ -312,7 +312,8 @@ func _soltar(g, ev: Dictionary, c: Dictionary, fase: String) -> void:
 				ang = atan2(alvo.y - m.y, alvo.x - m.x)
 			var pedido := {"c": c, "m": m, "alvo": alvo, "x": x, "y": y, "ang": ang, "ancora": ancora,
 				"raio_px": float(o.get("raio_px", 72.0)), "escala": float(ev["r"]["escala"]),
-				"intensidade": float(ev["r"]["intensidade"]), "chave": ev["chave"], "fase": fase}
+				"intensidade": float(ev["r"]["intensidade"]), "chave": ev["chave"], "fase": fase,
+				"ativa": maxf(0.0, float(ev["imp"]) - float(ev["t"]))}   # quanto falta para o golpe (cenas com andar())
 			if bool(c.get("ate_impacto", false)):
 				pedido["vida"] = maxf(0.05, float(ev["imp"]) - float(ev["t"]))
 			elif bool(c.get("ate_saida", false)):

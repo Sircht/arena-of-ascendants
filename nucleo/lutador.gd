@@ -132,6 +132,8 @@ var aion_marcador_f := 0.0     # Aion: direção do holograma, a de segundos atr
 var aion_marcador_forma := 0   # Aion: forma do holograma, espada ou círculos
 var aion_marcador_atacando := 0 # Aion: holograma repetindo ataque
 var aion_marcado_t := 0.0      # marcado pela Última Hora do Aion: tempo que a marca ainda dura
+var boreas_ritmo := 0          # Boreas: ataques básicos seguidos da passiva Ritmo Glacial (0 até ritmo_max)
+var boreas_ritmo_t := 0.0      # Boreas: tempo que o ritmo ainda dura sem atacar de novo
 var ves_marcado_t := 0.0       # marcado pela Marca da Morte da Vesper (E): tempo que o símbolo sobre a cabeça ainda dura
 
 # ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)

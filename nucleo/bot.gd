@@ -423,6 +423,9 @@ static func pensar(g, m, f, dt: float) -> void:
 		m.ai_ny = (randf() - 0.5) * 2.0 * e
 	var vel_tiro := float(b.get("velocidade", 650.0)) if longe else 0.0
 	var adianta := clampf(d / vel_tiro, 0.0, 0.6) if vel_tiro > 0.0 else 0.15
+	if longe and str(b.get("indicador", "")) == "area":
+		# básico que cai no chão (Boreas): mira onde o alvo vai estar quando o gelo explodir
+		adianta = float(b.get("atraso", 0.4)) * (g.SK[c].tempo_no_ritmo(g, m) if c == "mag" else 1.0)
 	if visivel:
 		var mira := ponto_previsto(fp, Vector2(f.vx, f.vy), adianta, cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
 		m.ax = mira.x
