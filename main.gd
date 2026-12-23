@@ -57,7 +57,8 @@ const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
 const UIP := preload("res://interface/ui_pick.gd")
-const DOJO := preload("res://nucleo/dojo.gd")   # simulador de herói, carga suprema e medidor do Dojo
+const DOJO := preload("res://nucleo/dojo.gd")
+const RECARGA := preload("res://nucleo/recarga.gd")  # buff de recarga: Dojo zera ult, fora só reduz percentual limitado
 const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
@@ -2071,6 +2072,11 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
 			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
 			ft(m, "+REGEN", Color(0.4, 0.9, 0.5), 16, 0.9)
+		"recarga":
+			# Fora do Dojo nunca reseta a ult: só reduz percentual limitado (balance.json); no treino zera.
+			var cfg_recarga = BC.get("recarga", {})
+			RECARGA.aplicar(m.cd, cfg_recarga if cfg_recarga is Dictionary else {}, mode == "treino")
+			ft(m, "+RECARGA", Color(0.4, 0.8, 1), 16, 0.9)
 	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
 	sfx.play({"dano": "buff_dano", "vel": "buff_velocidade", "regen": "buff_regen"}.get(tipo, "buff_surge"), -4.0 + dist_db(m.x, m.y))
 	fx.ring(m.x, m.y + 12.0, 40.0, Color(1, 0.85, 0.4), 0.4, 3.0)

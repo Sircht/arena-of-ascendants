@@ -11,7 +11,7 @@
       "pontos_por_abate": 1,
       "pontos_por_vencer_round": 3,
       "tempo_renascer": 3.0,
-      "segundos_para_escolher": 15,
+      "segundos_para_escolher": 18,
       "rerolls_por_round": 2,
       "peso_raridade": {
           "comum": 60,

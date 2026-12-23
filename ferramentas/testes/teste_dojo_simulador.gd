@@ -124,12 +124,15 @@ static func _recarga(sim, falha: Callable) -> void:
 	eu.ult = 40.0
 	eu.cd["q"] = 8.0
 	eu.cd["s"] = 5.0
+	eu.cd["r"] = 30.0
 	sim.dojo_recarga_t = 0.0
 	DOJO.passo(sim)
 	if eu.cd["q"] != 0.0 or eu.cd["s"] != 0.0 or sim.dojo_recarga_t <= 0.0:
 		falha.call("círculo de recarga não zerou as habilidades")
+	if eu.cd["r"] != 0.0:
+		falha.call("círculo de recarga do Dojo não zerou o tempo da ult")
 	if eu.ult != 40.0:
-		falha.call("círculo de recarga mexeu na ult")
+		falha.call("círculo de recarga mexeu na carga da ult")
 
 
 static func _buffs(sim, falha: Callable) -> void:
