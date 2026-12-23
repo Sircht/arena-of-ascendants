@@ -624,6 +624,8 @@ static func draw_arte_cartao(g, r: Rect2, jog: Dictionary, cor_time: Color) -> v
 	g.draw_rect(r, cor_visual("fundo_cartao", Color(0.05, 0.06, 0.11)))
 	g.draw_rect(Rect2(r.position, Vector2(r.size.x, 4)), cor_time)
 	var lado := minf(72.0, minf(r.size.x - 24.0, r.size.y - 14.0))
+	if str(jog.get("moldura", "")) != "":   # a moldura passa do espaço da foto: cabe inteira no cartão
+		lado = minf(lado, (minf(r.size.x, r.size.y) - 8.0) / 1.32)
 	var av := Rect2(r.get_center() - Vector2(lado, lado) * 0.5, Vector2(lado, lado))
 	UI.avatar_moldura(g, str(jog.get("icone", "")), "", av, str(jog.get("moldura", "")))
 

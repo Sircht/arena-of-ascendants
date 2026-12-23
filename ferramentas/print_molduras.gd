@@ -1,5 +1,5 @@
 extends SceneTree
-# Prints das molduras e adornos de nome (Beta e Primeira Luz), com conta de teste local:
+# Prints das molduras (todas) e dos adornos de nome Beta e Primeira Luz, com conta de teste local:
 #   XDG_DATA_HOME=/tmp/pb xvfb-run -s "-screen 0 1600x900x24" godot --path . --resolution 1600x900 -s res://ferramentas/print_molduras.gd -- <pasta>
 # Fluxo: Coleção sem os pacotes, equipar cada um, perfil, prova de leitura em 24/32/48 px,
 # seleção, versus e fim de partida.
@@ -57,50 +57,59 @@ func _equipar(cat: String, id: String) -> void:
 	falhas.append("%s sumiu da categoria %s" % [id, cat])
 
 
-func _retrato(tela: Node2D, id: String, r: Rect2) -> void:
-	var tex: Texture2D = g.ui_tex(COL.arte_do_item(id))
-	var rects := COL.rects_moldura(id, r, tex.get_size())
-	tela.draw_texture_rect(g.ui_tex("res://assets/war/retrato_padronizado.png"), (rects[1] as Rect2).grow(r.size.x * 0.02), false)
-	tela.draw_texture_rect(tex, rects[0], false)
-
-
-# Prova de leitura: cada moldura em 24, 32 e 48 px de tela, lado a lado, e a mesma imagem
-# ampliada 4x sem suavizar. Usa o mesmo encaixe do jogo (COL.rects_moldura).
+# Prova de leitura: cada moldura em 24, 32 e 48 px de tela, lado a lado, a mesma imagem
+# ampliada 4x sem suavizar e a versão grande. Usa o mesmo desenho do jogo (UI.avatar_moldura);
+# aqui o tamanho pedido é o da moldura inteira.
 func _leitura() -> void:
-	var tela := Node2D.new()
 	var camada := CanvasLayer.new()
 	camada.layer = 100
 	root.add_child(camada)
+	var tela := TelaLeitura.new()
+	tela.g = g
+	tela.escala = root.get_final_transform().get_scale().x
+	tela.scale = Vector2.ONE / tela.escala
 	camada.add_child(tela)
-	tela.scale = Vector2.ONE / root.get_final_transform().get_scale().x
-	var tams := [24, 32, 48]
-	tela.draw.connect(func():
-		tela.draw_rect(Rect2(0, 0, 1600, 900), Color("0a1842"))
-		for i in 2:
-			var id: String = ["moldura_beta_tester", "moldura_primeira_luz"][i]
-			var ad: String = ["adorno_nome_beta", "adorno_primeira_luz"][i]
-			var x := 60.0
-			for t in tams:
-				_retrato(tela, id, Rect2(x, 40 + i * 430, t, t))
-				g.UI.text(tela, "%d px" % t, Vector2(x, 112 + i * 430), 16, Color.WHITE)
-				x += 90.0
-			var r: Rect2 = g.UI.adorno_atras(tela, ad, Rect2(400, 40 + i * 430, 280, 48))
-			g.UI.text(tela, "BetaTeste", Vector2(r.position.x, 71 + i * 430), 20, Color.WHITE)
-			_retrato(tela, id, Rect2(1080, 40 + i * 430, 340, 340))
-	)
 	await _quadros(6)
 	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
-	for i in 2:
-		var px := 60
-		for j in 3:
-			var t: int = tams[j]
-			var rec := img.get_region(Rect2i(60 + j * 90, 40 + i * 430, t, t))
+	for i in tela.IDS.size():
+		var o: Vector2 = tela.canto(i)
+		var px := int(o.x)
+		var x := int(o.x)
+		for t in tela.TAMS:
+			var rec := img.get_region(Rect2i(x, int(o.y) + 34, t, t))
 			rec.resize(t * 4, t * 4, Image.INTERPOLATE_NEAREST)
-			img.blit_rect(rec, Rect2i(0, 0, t * 4, t * 4), Vector2i(px, 150 + i * 430))
-			px += t * 4 + 40
+			img.blit_rect(rec, Rect2i(0, 0, t * 4, t * 4), Vector2i(px, int(o.y) + 112))
+			px += t * 4 + 12
+			x += t + 40
 	img.save_png(out.path_join("04_leitura_24_32_48.png"))
 	camada.queue_free()
+
+
+class TelaLeitura extends Node2D:
+	const TAMS := [24, 32, 48]
+	const IDS := ["moldura_beta_tester", "moldura_primeira_luz", "moldura_gelo_eterno", "moldura_lua_crescente", "moldura_pedra_viva", "moldura_chama"]
+	const HEROIS := ["war", "war", "mag", "ves", "brom", "vorana"]
+	var g
+	var escala := 1.0
+	var ORDER: Array:
+		get: return g.ORDER
+	func ui_tex(p: String) -> Texture2D: return g.ui_tex(p)
+	func canto(i: int) -> Vector2: return Vector2(20 + (i % 2) * 800, 8 + (i / 2) * 298)
+	func _moldura(i: int, r: Rect2) -> void:
+		var fo := float(COL.item_exclusivo(IDS[i]).get("folga", 1.0))
+		g.UI.avatar_moldura(self, "", HEROIS[i], Rect2(r.get_center() - r.size / fo * 0.5, r.size / fo), IDS[i])
+	func _draw() -> void:
+		draw_rect(Rect2(0, 0, 1600, 900), Color("0a1842"))
+		for i in IDS.size():
+			var o := canto(i)
+			g.UI.text(self, str(COL.item_exclusivo(IDS[i])["nome_curto"]), o + Vector2(0, 20), 18, Color.WHITE)
+			var x := o.x
+			for t in TAMS:
+				_moldura(i, Rect2(x, o.y + 34, t, t))
+				g.UI.text(self, "%d px" % t, Vector2(x, o.y + 102), 14, Color.WHITE)
+				x += t + 40
+			_moldura(i, Rect2(o.x + 480, o.y + 2, 290, 290))
 
 
 func _rodar() -> void:
