@@ -52,10 +52,12 @@ static func rodar(sim) -> Array:
 	var vizinho = _lutador(sim, "war", 1, c.x + 200.0, c.y + float(S["raio"]))
 	sim.P = [m, no_meio, no_ponto, vizinho]
 
-	# a passiva é desenhada no chão, na frente dos pés: nunca na altura do rosto
-	for p in sim.pontos_ritmo_glacial(m):
-		if p.y < m.y + 10.0 or p.distance_to(Vector2(m.x, m.y)) < 24.0:
-			falha.call("losango da passiva em cima do personagem")
+	# a passiva aparece na faixa embaixo da vida (interface/barra_vida.gd), nunca em cima do rosto
+	m.boreas_ritmo = 3
+	var pas: Dictionary = sim.BARRA_VIDA.passiva(sim, m, sim.BARRA_VIDA.cfg(sim.UI.nome_cfg()))
+	if int(pas.get("atual", 0)) != 3 or int(pas.get("maximo", 0)) != int(S["ritmo_max"]):
+		falha.call("faixa da passiva não acompanha o Ritmo Glacial (%s)" % str(pas))
+	m.boreas_ritmo = 0
 
 	# 1) nasce onde clicou, sem projétil
 	_limpar(sim)

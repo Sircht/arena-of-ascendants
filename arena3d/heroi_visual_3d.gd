@@ -16,6 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
+const TopoHeroi := preload("res://arena3d/topo_heroi.gd")
 const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
@@ -99,6 +100,9 @@ var _alterna_n := 0                 # vez do golpe com "alternar" quando este PC
 var _seq_aura_ant := ""
 var _modelo_y_base := 0.0
 var _altura_placa_atual := 0.0   # altura estável da placa em m, suavizada na troca de forma
+var _topo_normal := PackedVector2Array()   # topo da cabeça medido no modelo (arena3d/topo_heroi.gd)
+var _topo_colosso := PackedVector2Array()  # o mesmo, na forma Colosso que vem no GLB do Brom
+var _topo_mistura := 0.0         # 0 = corpo normal, 1 = Colosso; sobe e desce em transicao_s
 static var _placa_cfg := {}      # data/nome_jogador.json, bloco altura_placa
 
 
@@ -193,6 +197,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	clipe = ""
 	estado = ""
+	_medir_topo(p)
 	_tocar("idle", _nome_clipe("idle"), true, 1.0, 0.0)
 	if cls == "atlas":
 		_atlas_escudos = AtlasOrbitais.new()
@@ -449,6 +454,40 @@ func topo_placa_global() -> Vector3:
 	var respiro := float(placa_cfg().get("respiro_m", 0.12))
 	centro.y = global_position.y + (_altura_placa_atual + respiro) * global_transform.basis.get_scale().y
 	return centro
+
+
+## Mede o topo da cabeça parado, uma vez por modelo. O Colosso do Brom mora no mesmo GLB: mede também.
+func _medir_topo(caminho: String) -> void:
+	_topo_mistura = 0.0
+	_topo_colosso = PackedVector2Array()
+	if _colosso_no_glb():
+		_topo_colosso = _medir_no_clipe(caminho + "#colosso", str((cfg["clipes_colosso"] as Dictionary)["idle"]))
+	_topo_normal = _medir_no_clipe(caminho, _nome_clipe("idle"))
+
+
+func _medir_no_clipe(chave: String, nome: String) -> PackedVector2Array:
+	if nome != "" and ap.has_animation(nome):
+		ap.play(nome, 0.0)
+		ap.seek(0.0, true)
+	return TopoHeroi.medir(chave, self, esqueleto, malhas)
+
+
+## Ponto do mundo que aparece como o topo da cabeça na câmera, seja qual for o tamanho do herói.
+## Vector3.INF quando o modelo não tem cabeça para medir (aí vale altura_placa do JSON).
+func topo_cabeca_global(cam: Camera3D) -> Vector3:
+	var fundo := cam.global_transform.basis.y   # "para cima" da tela, visto do mundo
+	var inclinacao := rad_to_deg(acos(clampf(fundo.y, 0.0, 1.0)))
+	var t := TopoHeroi.escolher(_topo_normal, inclinacao)
+	if not t.is_finite():
+		return Vector3.INF
+	if not _topo_colosso.is_empty():
+		t = t.lerp(TopoHeroi.escolher(_topo_colosso, inclinacao), _topo_mistura)
+	# formas do Aion e Colosso antigo mudam a escala do modelo depois da medida
+	if modelo != null and _escala_base > 0.0:
+		t *= modelo.scale.y / _escala_base
+	t *= global_transform.basis.get_scale().y
+	fundo.y = 0.0
+	return global_position + Vector3.UP * t.y + fundo.normalized() * t.x
 
 
 ## Eixo visual do tronco na pose já animada. Cabeça, peito e quadril mandam;
@@ -879,6 +918,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# Placa acompanha a forma sem salto seco: Brom Colosso e Aion trocando
 	# de forma sobem e descem a altura em transicao_s, sem piscar.
 	var transicao := maxf(0.05, float(placa_cfg().get("transicao_s", 0.35)))
+	_topo_mistura = move_toward(_topo_mistura, 1.0 if _colosso_ativo else 0.0, dt / transicao)
 	var alvo_placa := altura_placa_alvo_m()
 	if _altura_placa_atual <= 0.0:
 		_altura_placa_atual = alvo_placa

@@ -1,18 +1,13 @@
 {
-	"barra_altura": 9,
-	"barra_largura": 76,
-	"barra_segmentos": 6,
-	"barra_vazio": "141821",
 	"contorno_px": 2,
 	"cor_aliado": "2f7bff",
 	"cor_contorno": "05070d",
-	"cor_escudo": "73c7ff",
 	"cor_inimigo": "ff2f45",
 	"cor_proprio": "2ee66b",
 	"explicacao": "Nome sobre o personagem: Noto Sans ExtraBold reta, larga e legivel de longe, escolhida em 15/12/2026. Inclinada reprovada por Christopher, anterior Barlow Condensed era estreita. Licenca OFL em assets/fontes/OFL_NotoSans.txt. Troque fonte, tamanho, contorno e barra aqui. Nome sempre branco na partida. Cores de leitura em data/cores_leitura.json valem so para barra, anel e seta: verde voce, azul aliado, vermelho inimigo.",
 	"fonte": "res://assets/fontes/NotoSans-ExtraBold.ttf",
 	"altura_placa": {
-		"explicacao": "Altura da barra de vida, nome, titulo e status baseada no tamanho de cada personagem, pedido de Christopher em 18/12/2026. alturas_m e o topo estavel da cabeca e do acessorio de cada heroi e forma, em metros, medido no modelo em idle sem arma levantada. A barra nasce nesse topo mais respiro_m. Compacto nao flutua longe, alto e Colosso nao ficam com a placa na cabeca. Trocar de forma sobe e desce a placa em transicao_s, sem salto seco. Para ajustar um heroi, mude so o numero dele aqui. Chaves sao os ids internos: arc Lyra, dk Nocthar, war Valeron, brom Brom, mag Boreas, ves Vesper, aion Aion, atlas Atlas, daiken Daiken.",
+		"explicacao": "Desde 23/12/2026 a altura da barra é medida sozinha no modelo (arena3d/topo_heroi.gd), em qualquer tamanho, forma ou skin. alturas_m e respiro_m são só reserva para modelo sem osso de cabeça. Para subir (positivo) ou descer (negativo) a barra de um herói, ponha o número dele em ajuste_px, exemplo: \"atlas\": 4. Chaves: arc Lyra, dk Nocthar, war Valeron, brom Brom, mag Boreas, ves Vesper, aion Aion, atlas Atlas, daiken Daiken, vorana Vorana.",
 		"altura_maxima_m": 3.2,
 		"altura_minima_m": 1.7,
 		"altura_padrao_m": 2.05,
@@ -31,10 +26,44 @@
 			"war": 2.18
 		},
 		"respiro_m": 0.2,
-		"transicao_s": 0.35
+		"transicao_s": 0.35,
+		"ajuste_px": {}
 	},
 	"inclinacao": 0.0,
 	"largura_maxima": 170,
 	"tamanho": 12,
-	"tamanho_titulo": 9
+	"tamanho_titulo": 9,
+	"barra_vida": {
+		"explicacao": "Barra de vida no estilo do Albion, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. respiro_px é a folga entre a barra e a cabeça.",
+		"largura": 72,
+		"altura": 7,
+		"moldura_px": 1,
+		"segmentos": 5,
+		"passiva_altura": 4,
+		"respiro_px": 6,
+		"brilho": 0.35,
+		"cor_moldura": "c9b98f",
+		"cor_sombra": "05070db0",
+		"cor_fundo": "1a1c22",
+		"cor_tique": "0b0d12cc",
+		"cor_perda": "fff4dc",
+		"cor_escudo": "bfe6ff",
+		"passivas": {
+			"aion": {
+				"campo": "aion_areia",
+				"maximo": "areia_max",
+				"cor": "f5c24a"
+			},
+			"mag": {
+				"campo": "boreas_ritmo",
+				"maximo": "ritmo_max",
+				"cor": "6fdcff"
+			},
+			"atlas": {
+				"campo": "atlas_placas",
+				"maximo": "placas_max",
+				"cor": "d9a86a"
+			}
+		}
+	}
 }
