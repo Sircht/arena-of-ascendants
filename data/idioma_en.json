@@ -2498,7 +2498,6 @@
     "+%s de bônus": "+%s bonus",
     "Em breve": "Coming soon",
     "Gold compra só aparência. Nenhum item muda a partida.": "Gold only buys looks. No item changes the match.",
-    "Faltam %s de Gold para este conjunto.": "You need %s more Gold for this bundle.",
     "Confirmar compra": "Confirm purchase",
     "Você já tem %d destes itens. O preço não muda.": "You already own %d of these items. The price stays the same.",
     "Seu saldo": "Your balance",
@@ -2524,6 +2523,8 @@
     "Itens exclusivos a caminho": "Exclusive items on the way",
     "Aqui só entra item feito para a seção Gold, com arte própria.": "Only items made for the Gold section, with their own art, come here.",
     "Fora da loja": "Not for sale",
-    "%s não está mais à venda.": "%s is no longer for sale."
+    "%s não está mais à venda.": "%s is no longer for sale.",
+    "Itens exclusivos": "Exclusive items",
+    "Faltam %s de Gold para este item.": "You need %s more Gold for this item."
   }
 }

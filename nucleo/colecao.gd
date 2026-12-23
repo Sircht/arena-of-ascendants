@@ -174,6 +174,27 @@ static func itens_molduras_novas() -> Array:
 	return cfg().get("molduras_novas", {}).get("itens", [])
 
 
+## Molduras vendidas por Prata: as de molduras_novas que têm preco_prata.
+static func molduras_prata() -> Array:
+	return itens_molduras_novas().filter(func(it): return int(it.get("preco_prata", 0)) > 0)
+
+
+## Compra uma moldura com Prata. Mesmas travas de comprar(): não cobra duas vezes nem deixa saldo negativo.
+static func comprar_moldura(p: Dictionary, id: String) -> Dictionary:
+	for it in molduras_prata():
+		if str(it["id"]) != id:
+			continue
+		if possui(p, id):
+			return {"ok": false, "msg": "Você já tem %s." % it["nome"]}
+		var falta := int(it["preco_prata"]) - int(p.get("gold", 0))
+		if falta > 0:
+			return {"ok": false, "msg": "Prata insuficiente: faltam %d (você tem %d, custa %d)." % [falta, int(p.get("gold", 0)), int(it["preco_prata"])]}
+		p["gold"] = int(p.get("gold", 0)) - int(it["preco_prata"])
+		compras(p).append(id)
+		return {"ok": true, "msg": "Comprou %s por %d de Prata. Já está na Coleção." % [it["nome"], int(it["preco_prata"])]}
+	return {"ok": false, "msg": "Item desconhecido."}
+
+
 ## Item de qualquer pacote exclusivo (beta, Primeira Luz, molduras novas ou alpha). {} = não é exclusivo.
 static func item_exclusivo(id: String) -> Dictionary:
 	for it in itens_beta() + itens_primeira_luz() + itens_molduras_novas() + itens_alpha():
@@ -407,6 +428,8 @@ static func _exclusivos_do_tipo(p: Dictionary, nome_conta: String, tipo: String,
 		var como := COMO_BETA
 		if da_luz or nova:
 			como = str(cfg()["pacote_primeira_luz" if da_luz else "molduras_novas"].get("como", ""))
+		if nova and int(it.get("preco_prata", 0)) > 0:
+			como = "Loja (%s, %d de Prata)" % [raridade(str(it["raridade"]))["nome"], int(it["preco_prata"])]
 		out.append({"id": id, "nome": str(it.get("nome_curto", it.get("nome", ""))),
 			"nome_completo": str(it.get("nome", "")), "tem": tem,
 			"como": str(it.get("descricao", "")) if tem else como,

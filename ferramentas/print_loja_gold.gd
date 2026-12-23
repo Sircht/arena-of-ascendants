@@ -114,5 +114,10 @@ func _jogo() -> void:
 	g.UI.IDIOMA.definir("pt")
 	g.supabase.sessao = {}
 	await GOLD.carregar(g)
-	GOLD.cfg()["conjuntos"] = []
 	await _print("9_sem_conta")
+	GOLD.limpar()
+	GOLD._cfg = {}
+	GOLD.estado = "ok"
+	GOLD.saldo = 600
+	GOLD._servidor = GOLD.cfg()
+	await _print("10_vitrine")

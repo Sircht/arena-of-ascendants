@@ -7,5 +7,9 @@
   {"id": "gold_2500", "gold": 2500, "bonus": 400, "centavos": 4990},
   {"id": "gold_5000", "gold": 5000, "bonus": 1000, "centavos": 9990}
  ],
- "conjuntos": []
+ "conjuntos": [
+  {"id": "gold_moldura_chama", "nome": "Moldura Chama", "raridade": "raro", "preco": 250, "arte": "moldura_chama", "recompensa": {"colecao": ["moldura_chama"]}},
+  {"id": "gold_moldura_gelo_eterno", "nome": "Moldura Gelo Eterno", "raridade": "raro", "preco": 250, "arte": "moldura_gelo_eterno", "recompensa": {"colecao": ["moldura_gelo_eterno"]}},
+  {"id": "gold_moldura_lua_crescente", "nome": "Moldura Lua Crescente", "raridade": "epico", "preco": 500, "arte": "moldura_lua_crescente", "recompensa": {"colecao": ["moldura_lua_crescente"]}}
+ ]
 }

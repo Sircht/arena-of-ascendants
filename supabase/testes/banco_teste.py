@@ -95,6 +95,7 @@ class Banco:
 
     def conjuntos_teste(self):
         """Põe à venda os conjuntos de conjuntos_teste.json (só neste banco descartável)."""
+        self.sql("delete from public.gold_conjuntos")
         for i, c in enumerate(json.loads((RAIZ / "supabase/testes/conjuntos_teste.json").read_text(encoding="utf-8"))["conjuntos"]):
             self.sql("insert into public.gold_conjuntos (id, ordem, preco, recompensa) values ('%s', %d, %d, '%s')" % (
                 c["id"], i, c["preco"], json.dumps(c["recompensa"])))

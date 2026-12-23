@@ -11,7 +11,8 @@ Regras: nada é sorteado, nada muda a partida e os itens Alpha, Beta e Primeira 
 Por Gold não se vende arte de carta, aura, cor de nome nem balão simples. As auras saíram da loja inteira
 (`fora_da_loja` em `data/loja.json`): quem já tem continua usando.
 
-Nenhum conjunto está à venda ainda. Os de `supabase/testes/conjuntos_teste.json` são só para os testes.
+Na vitrine: molduras Chama, Gelo Eterno e Lua Crescente. A Pedra Viva é vendida por Prata (`preco_prata` em
+`data/colecao.json`). Os conjuntos de `supabase/testes/conjuntos_teste.json` são só para os testes.
 
 ## O que está ligado
 

@@ -109,7 +109,11 @@ insert into public.gold_pacotes (id, ordem, gold, bonus, centavos) values
   ('gold_5000', 5, 5000, 1000, 9990)
 on conflict (id) do update set ordem = excluded.ordem, gold = excluded.gold, bonus = excluded.bonus, centavos = excluded.centavos;
 
--- Conjuntos: nenhum à venda ainda. Entram aqui quando os itens exclusivos estiverem prontos e aprovados.
+insert into public.gold_conjuntos (id, ordem, preco, recompensa) values
+  ('gold_moldura_chama', 1, 250, '{"colecao": ["moldura_chama"]}'),
+  ('gold_moldura_gelo_eterno', 2, 250, '{"colecao": ["moldura_gelo_eterno"]}'),
+  ('gold_moldura_lua_crescente', 3, 500, '{"colecao": ["moldura_lua_crescente"]}')
+on conflict (id) do update set ordem = excluded.ordem, preco = excluded.preco, recompensa = excluded.recompensa;
 
 -- ---------------------------------------------------------------- apoio (fechado para todos)
 -- Único lugar que mexe no saldo. Devolve o saldo novo. O update segura a linha da carteira até o fim da transação.
