@@ -5,7 +5,8 @@ extends RefCounted
 #   - moeda: PRATA, em prof["gold"] (nome antigo do campo, mantido para não perder saldo; a moeda do Mercado de Pedraluz, accounts.gd -> record_match);
 #   - títulos: conquistas, maestria, testers e ADM (nucleo/progress.gd -> titles) + títulos da Loja;
 #     o título equipado continua a ser accounts.set_title / g.acc_title (vai na rede em my_info e no lutador);
-#   - imagens de perfil: retratos dos 7 heróis (grátis) + arte das cartas (assets/ui/cartas, à venda);
+#   - imagens de perfil: avatares pintados (assets/colecao/avatares): um por herói (grátis) e os
+#     exclusivos da loja. A arte das cartas saiu da loja: só aparece para quem já tinha comprado;
 #   - emotes: os 5 da cidade (interface/ui_city.gd -> EMOTES);
 #   - Mercado: auras, cor do nome e balão (data/loja.json), equipados em prof["equip"] como antes.
 # Skins ainda não têm conteúdo: a categoria existe e fica vazia, sem itens inventados.
@@ -26,13 +27,14 @@ const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
 const COMO_ALPHA := "Fase alpha ou código de resgate"
-const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "vorana"]
+const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
 const DIR_CARTAS := "res://assets/ui/cartas/"
 
 static var _cfg := {}
 static var _catalogo: Array = []
+static var _cartas: Array = []
 
 
 static func cfg() -> Dictionary:
@@ -46,6 +48,7 @@ static func cfg() -> Dictionary:
 static func recarregar() -> void:
 	_cfg = {}
 	_catalogo = []
+	_cartas = []
 
 
 static func raridade(r: String) -> Dictionary:
@@ -58,7 +61,7 @@ static func cor_raridade(r: String) -> Color:
 
 
 # ---------------------------------------------------------------- catálogo da Loja
-## Itens que podem aparecer na Loja: títulos exclusivos e imagens de perfil (arte das cartas).
+## Itens que podem aparecer na Loja rotativa: títulos exclusivos.
 static func catalogo() -> Array:
 	if not _catalogo.is_empty():
 		return _catalogo
@@ -66,6 +69,14 @@ static func catalogo() -> Array:
 		var r := str(t.get("raridade", "comum"))
 		_catalogo.append({"id": str(t["id"]), "tipo": "titulo", "nome": str(t["titulo"]), "raridade": r,
 			"preco": int(raridade(r).get("preco", 0))})
+	return _catalogo
+
+
+## Imagens de perfil antigas, com a arte das cartas. Não são mais vendidas nem mostradas: ficam
+## aqui só para quem comprou continuar com a sua.
+static func icones_de_carta() -> Array:
+	if not _cartas.is_empty():
+		return _cartas
 	var mapa: Dictionary = cfg().get("raridade_carta", {})
 	var js := JSON.new()
 	if js.parse(FileAccess.get_file_as_string("res://data/cartas.json")) == OK:
@@ -74,13 +85,37 @@ static func catalogo() -> Array:
 			if not ResourceLoader.exists(DIR_CARTAS + id + ".png"):
 				continue
 			var r := str(mapa.get(str(c.get("raridade", "comum")), "comum"))
-			_catalogo.append({"id": "ico_" + id, "tipo": "icone", "nome": str(c.get("nome", id)), "raridade": r,
+			_cartas.append({"id": "ico_" + id, "tipo": "icone", "nome": str(c.get("nome", id)), "raridade": r,
 				"preco": int(raridade(r).get("preco", 0)), "arte": DIR_CARTAS + id + ".png"})
-	return _catalogo
+	return _cartas
+
+
+# ---------------------------------------------------------------- avatares pintados
+## Avatares exclusivos da loja (data/colecao.json -> avatares): bloqueados até o id entrar em
+## prof["colecao"]. Fora da rotação de propósito.
+static func avatares_exclusivos() -> Array:
+	return cfg().get("avatares", {}).get("exclusivos", [])
+
+
+static func avatar_exclusivo(id: String) -> Dictionary:
+	for it in avatares_exclusivos():
+		if str(it.get("id", "")) == id:
+			return it
+	return {}
+
+
+## Avatar pintado do herói ("" = herói ainda sem avatar, usa o retrato antigo).
+static func avatar_do_heroi(cls: String) -> String:
+	return str(cfg().get("avatares", {}).get("herois", {}).get(cls, ""))
+
+
+## Quem não escolheu imagem de perfil mostra o avatar do herói `cls`.
+static func icone_ou_heroi(icone: String, cls: String) -> String:
+	return "ico_heroi_" + cls if icone == "" and avatar_do_heroi(cls) != "" else icone
 
 
 static func item(id: String) -> Dictionary:
-	for it in catalogo():
+	for it in catalogo() + avatares_exclusivos() + icones_de_carta():
 		if it["id"] == id:
 			return it
 	if id.begins_with("ico_heroi_"):
@@ -265,17 +300,10 @@ static func _sortear(chave: String, raridades: Array, n: int, evitar: Array = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _fnv(chave)
 	var out: Array = []
-	# metade títulos, metade imagens quando der: a vitrine não sai só de um tipo
-	var tipos := ["titulo", "icone"]
-	var i := 0
 	while out.size() < n and not pool.is_empty():
-		var tipo: String = tipos[i % 2]
-		var deste: Array = pool.filter(func(it): return it["tipo"] == tipo)
-		var fonte: Array = deste if not deste.is_empty() else pool
-		var esc: Dictionary = fonte[rng.randi() % fonte.size()]
+		var esc: Dictionary = pool[rng.randi() % pool.size()]
 		out.append(esc["id"])
 		pool.erase(esc)
-		i += 1
 	return out
 
 
@@ -357,11 +385,15 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 			var atual := str(eq.get("icone", ""))
 			for h in HEROIS:
 				out.append({"id": "ico_heroi_" + h, "nome": str(herois.get(h, h)), "tem": true, "como": "Grátis",
-					"raridade": "comum", "equipado": atual == "ico_heroi_" + h, "heroi": h})
-			for it in catalogo():
-				if it["tipo"] == "icone":
-					out.append({"id": it["id"], "nome": it["nome"], "tem": possui(p, it["id"]),
-						"como": "Loja (%s, %d de Prata)" % [raridade(it["raridade"])["nome"], it["preco"]],
+					"raridade": "comum", "equipado": atual == "ico_heroi_" + h, "heroi": h, "arte": avatar_do_heroi(h)})
+			for it in avatares_exclusivos():
+				var tem := possui(p, str(it["id"]))
+				var como := str(it.get("descricao", "")) if tem else str(cfg()["avatares"].get("como", ""))
+				out.append({"id": str(it["id"]), "nome": str(it["nome"]), "tem": tem, "como": como,
+					"raridade": str(it["raridade"]), "equipado": atual == str(it["id"]), "arte": str(it["arte"])})
+			for it in icones_de_carta():
+				if possui(p, it["id"]):
+					out.append({"id": it["id"], "nome": it["nome"], "tem": true, "como": "Imagem de carta, comprada antes",
 						"raridade": it["raridade"], "equipado": atual == it["id"], "arte": it["arte"]})
 		"emotes":
 			var atual := str(eq.get("emote", ""))
@@ -490,7 +522,11 @@ static func texto_emote(id: String) -> String:
 
 ## Caminho da imagem de perfil ("" = retrato do herói favorito, como antes).
 static func arte_icone(id: String) -> String:
-	if id.begins_with("ico_") and not id.begins_with("ico_heroi_"):
+	if id.begins_with("ico_heroi_"):
+		return avatar_do_heroi(heroi_icone(id))
+	if not avatar_exclusivo(id).is_empty():
+		return str(avatar_exclusivo(id).get("arte", ""))
+	if id.begins_with("ico_"):
 		return DIR_CARTAS + id.trim_prefix("ico_") + ".png"
 	return ""
 

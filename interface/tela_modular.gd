@@ -314,13 +314,17 @@ func nome_heroi(cls: String) -> String:
 	return cls
 
 
-## Imagem de perfil do jogador (Coleção). Sem imagem equipada: o retrato do herói dele.
+## Imagem de perfil do jogador (Coleção). Sem imagem equipada: o avatar do herói dele.
 func foto_perfil(icone: String, cls: String, centro: Vector2, raio: float, retratos := {}, mod := Color.WHITE) -> void:
 	var COL = load("res://nucleo/colecao.gd")
+	icone = COL.icone_ou_heroi(icone, cls)
 	var heroi: String = COL.heroi_icone(icone) if icone != "" else ""
 	var arte: String = COL.arte_icone(icone) if icone != "" else ""
 	if arte != "" and ResourceLoader.exists(arte):
-		var t: Texture2D = load(arte)
+		# a textura fica guardada: solta antes de a tela desenhar, a foto sairia branca
+		if not _arte.has(arte):
+			_arte[arte] = load(arte)
+		var t: Texture2D = load("res://interface/moldura.gd").reduzida(self, _arte[arte], arte, raio * 2.0)
 		draw_circle(centro, raio, Color(0.03, 0.06, 0.16, mod.a))
 		var pts := PackedVector2Array()
 		var uvs := PackedVector2Array()

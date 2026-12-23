@@ -29,4 +29,7 @@ static func rodar(_sim) -> Array:
 	var fonte := FileAccess.get_file_as_string("res://interface/ui.gd")
 	if not fonte.contains("icones_skill_pintados.json") or not fonte.contains("caminho_icone_pintado"):
 		problemas.append("Ícones pintados: HUD precisa consumir o mapa pintado modular")
+	# no jogo exportado o PNG cru não existe: file_exists daria falso e o HUD cairia no ícone de reserva
+	if fonte.contains("FileAccess.file_exists(pintado)"):
+		problemas.append("Ícones pintados: o HUD precisa procurar o PNG com ResourceLoader.exists")
 	return problemas

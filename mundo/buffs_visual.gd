@@ -18,10 +18,9 @@ static func cor(tipo: String) -> Color:
 	return COR.get(tipo, MARFIM)
 
 
-static func _centro(ci, p: Vector2) -> Vector2:
-	if ci.render3d:
-		# A projeção da câmera já inclui a margem da tela.
-		return ci.transform.affine_inverse() * (ci.transform * p - ci.scr_off)
+# O transform do jogo já desconta a margem da tela (arena3d/jogo_base.gd, transformacao_chao).
+# Descontar de novo aqui jogava os ícones para a esquerda do herói em tela 16:9.
+static func _centro(_ci, p: Vector2) -> Vector2:
 	return p
 
 

@@ -381,6 +381,27 @@ func atualizar(sim, dt: float) -> void:
 			var dur := float(b.get("volta_s", respawn)) if tipo != "" else primeiro
 			carga = clampf(1.0 - float(b.get("t", 0.0)) / maxf(0.01, dur), 0.0, 1.0)
 		_animar(pt, ativo, tipo if ativo else "", carga, dt)
+		if b.get("fixo", false):
+			_pose_fixa(pt, tipo, ativo, carga)
+
+
+## Buff de lugar fixo (Dojo): símbolo menor, centrado no círculo e virado para a câmera, que balança
+## em vez de girar (de perfil não dava para ler). Voltando, ele cresce no lugar da gema neutra.
+func _pose_fixa(pt: Dictionary, tipo: String, ativo: bool, carga: float) -> void:
+	var g: Dictionary = cfg.get("fixo", {})
+	var flut: Node3D = pt["flut"]
+	flut.position.y = float(g.get("altura_m", 0.75)) + sin(_t * 1.7) * 0.05
+	flut.position.z = float(g.get("para_camera_m", 0.42))
+	(pt["fantasma"] as Node3D).visible = false
+	(pt["halo"] as Node3D).visible = ativo
+	for k in pt["simbolos"]:
+		(pt["simbolos"][k] as Node3D).visible = k == tipo
+	if not tipo in TIPOS:
+		return
+	var s: Node3D = pt["simbolos"][tipo]
+	s.rotation = Vector3(deg_to_rad(float(g.get("inclina_graus", -48.0))), sin(_t * 1.3) * deg_to_rad(float(g.get("balanco_graus", 14.0))), 0.0)
+	var cheio := s.scale.x if ativo else 0.15 + 0.45 * carga
+	s.scale = Vector3.ONE * cheio * float(g.get("escala", 0.80))
 
 
 func _nascer(pt: Dictionary, tipo: String) -> void:

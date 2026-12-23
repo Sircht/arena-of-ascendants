@@ -385,10 +385,11 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0
 			gem(g, c, gr * 0.45, Color(col, a))
 
 
-## Imagem de perfil da Coleção (nucleo/colecao.gd): arte de carta, retrato de herói escolhido
-## ou, sem nada equipado, o retrato do herói `cls` (como era antes).
+## Imagem de perfil da Coleção (nucleo/colecao.gd): o avatar escolhido ou, sem nada equipado, o
+## avatar do herói `cls`. Herói ainda sem avatar pintado usa o retrato antigo.
 static func avatar(g, icone: String, cls: String, r: Rect2, dim: bool = false) -> void:
 	var COL = load("res://nucleo/colecao.gd")
+	icone = COL.icone_ou_heroi(icone, cls)
 	var heroi: String = COL.heroi_icone(icone)
 	var arte: String = COL.arte_icone(icone)
 	if arte == "" or not ResourceLoader.exists(arte):
@@ -397,7 +398,7 @@ static func avatar(g, icone: String, cls: String, r: Rect2, dim: bool = false) -
 	var tex: Texture2D = g.ui_tex(arte) if g.has_method("ui_tex") else load(arte)
 	g.draw_rect(r, Color(0.06, 0.05, 0.07))
 	if tex != null:
-		g.draw_texture_rect(tex, r.grow(-2.0), false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
+		g.draw_texture_rect(MOLDURA.reduzida(g, tex, arte, r.size.x - 4.0), r.grow(-2.0), false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7), false, 1.0)
 	g.draw_rect(r, GOLD.darkened(0.25) if dim else GOLD, false, 1.0)
 
@@ -442,6 +443,7 @@ static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: Str
 ## Foto em círculo dentro da moldura: imagem de perfil escolhida ou o rosto do herói `cls`.
 static func foto_redonda(g, icone: String, cls: String, r: Rect2, dim: bool = false) -> void:
 	var COL = load("res://nucleo/colecao.gd")
+	icone = COL.icone_ou_heroi(icone, cls)
 	var heroi: String = COL.heroi_icone(icone)
 	var arte: String = COL.arte_icone(icone)
 	if heroi != "":
@@ -590,7 +592,7 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 	if idx < 0 or idx > 4:
 		return null
 	var pintado := caminho_icone_pintado(cls, ["b", "q", "e", "r", "s"][idx], forma, preto_branco)
-	if pintado != "" and FileAccess.file_exists(pintado):
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, ["b", "q", "e", "r", "s"][idx], forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
@@ -608,7 +610,7 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
 	var pintado := caminho_icone_pintado(cls, "p", forma)
-	if pintado != "" and FileAccess.file_exists(pintado):
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, "p", forma)
 	if caminho != "" and FileAccess.file_exists(caminho):

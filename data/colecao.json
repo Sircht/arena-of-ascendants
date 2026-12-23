@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd). raridades: preço em ouro (moeda do jogo, a mesma do Mercado) e cor. loja: quantos itens entram na rotação diária (comum e raro) e na semanal (épico e lendário); a rotação é sorteada pela data, igual para todos e em todas as sessões. titulos_loja: títulos que só saem na Loja. Imagens de perfil: a arte das cartas (assets/ui/cartas/<id>.png), com a raridade da carta (maldita conta como épica); os retratos dos 6 heróis são grátis. ouro_partida: recompensa nos modos Caos e Ascensão (valores e tetos explicados em docs/ECONOMIA.md). pacote_beta: pacote exclusivo de beta tester (moldura, título e adorno de nome), nunca vendido na Loja. Quem tem a fase beta (data/testers.json), resgatou o código (data/codigos_resgate.json) ou já tem os ids no perfil usa os 3 itens. Arte em assets/colecao/beta/ (veja COMO-TROCAR.md lá).",
+  "_LEIA": "Coleção, Loja rotativa e ouro por partida (nucleo/colecao.gd). raridades: preço em ouro (moeda do jogo, a mesma do Mercado) e cor. loja: quantos itens entram na rotação diária (comum e raro) e na semanal (épico e lendário); a rotação é sorteada pela data, igual para todos e em todas as sessões. titulos_loja: títulos que só saem na Loja. Imagens de perfil: bloco avatares; raridade_carta só vale para quem já tinha comprado uma imagem de carta (maldita conta como épica). ouro_partida: recompensa nos modos Caos e Ascensão (valores e tetos explicados em docs/ECONOMIA.md). pacote_beta: pacote exclusivo de beta tester (moldura, título e adorno de nome), nunca vendido na Loja. Quem tem a fase beta (data/testers.json), resgatou o código (data/codigos_resgate.json) ou já tem os ids no perfil usa os 3 itens. Arte em assets/colecao/beta/ (veja COMO-TROCAR.md lá).",
   "raridades": {
     "comum": {
       "nome": "Comum",
@@ -253,6 +253,44 @@
           0.225,
           0.92
         ]
+      }
+    ]
+  },
+  "avatares": {
+    "_LEIA": "Avatares pintados (imagens de perfil). herois: um por herói, grátis, e também a foto de quem não escolheu nenhuma. herois_sem_avatar: ainda usam o retrato antigo; ao chegar a arte, tire daqui e ponha em herois. exclusivos: itens da loja, bloqueados com o texto de como até o id entrar em colecao no perfil da conta; fora da loja rotativa. Arte quadrada 512x512, com fundo, rosto dentro do círculo. Veja assets/colecao/COMO-TROCAR.md.",
+    "como": "Em breve",
+    "herois": {
+      "war": "res://assets/colecao/avatares/war.webp",
+      "arc": "res://assets/colecao/avatares/arc.webp",
+      "mag": "res://assets/colecao/avatares/mag.webp",
+      "brom": "res://assets/colecao/avatares/brom.webp",
+      "ves": "res://assets/colecao/avatares/ves.webp",
+      "atlas": "res://assets/colecao/avatares/atlas.webp"
+    },
+    "herois_sem_avatar": [
+      "dk",
+      "aion",
+      "daiken",
+      "vorana"
+    ],
+    "exclusivos": [
+      {
+        "id": "ico_avatar_brasa",
+        "tipo": "icone",
+        "nome": "Fênix de Brasa",
+        "raridade": "epico",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/brasa.webp",
+        "descricao": "A ave que renasce da própria cinza."
+      },
+      {
+        "id": "ico_avatar_eclipse",
+        "tipo": "icone",
+        "nome": "Pantera do Eclipse",
+        "raridade": "epico",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/eclipse.webp",
+        "descricao": "A sombra que engoliu o sol."
       }
     ]
   },
