@@ -1,8 +1,10 @@
 extends Node3D
 # SELO ARCANO no chão: quad plano do tamanho exato do raio da skill, desenho
 # procedural em shaders/selo_arcano.gdshader, números em data/selo_arcano.json.
+# Quem cria e atualiza: arena3d/jogo_base.gd.
 # Lê as áreas da simulação (main.gd areas) marcadas aion_ult, aion_aviso
-# (canalização do Fim das Eras) e aion_bolha (Bolha de Duração) e mantém um
+# (canalização do Fim das Eras), aion_lancas (chuva de lanças do Ponteiro)
+# e aion_bolha (Bolha de Duração) e mantém um
 # quad por área: revelação angular na canalização, agulha pelo tempo
 # restante, colapso no fim, cor e ticks de direção por aliado ou inimigo.
 # Só visual: regra, dano e raio continuam em herois/skills_aion.gd.
@@ -11,8 +13,7 @@ const SHADER := preload("res://shaders/selo_arcano.gdshader")
 const PPM := 24.0   # pixels da simulação por metro, igual jogo_base.gd
 
 var cfg: Dictionary = {}
-var _quads := {}    # id da área -> {mi, mat}
-var _proximo_id := 1
+var _quads := {}    # dono + tipo + lugar da área -> {mi, mat}
 
 
 func _ready() -> void:
@@ -36,13 +37,11 @@ func _cor(nome: String, reserva: Color) -> Color:
 func atualizar(sim, mundo: Callable) -> void:
 	var vivos := {}
 	for a in sim.areas:
-		var ult: bool = a.get("aion_ult", false) or a.get("aion_aviso", false)
+		var ult: bool = a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_lancas", false)
 		if not ult and not a.get("aion_bolha", false):
 			continue
-		if not a.has("_selo_id"):
-			a["_selo_id"] = _proximo_id
-			_proximo_id += 1
-		var id: int = a["_selo_id"]
+		# nada é escrito na área: no convidado ela é recriada a cada snapshot da rede
+		var id := "%d|%s|%d|%d" % [a["o"].get_instance_id() if a["o"] != null else 0, ult, roundi(float(a["x"])), roundi(float(a["y"]))]
 		if a["o"] != null and a["o"].team != sim.visao_time() and not sim.ponto_visto_por(sim.visao_time(), float(a["x"]), float(a["y"])):
 			continue   # selo inimigo fora da fog do espectado não vaza
 		vivos[id] = true
@@ -111,7 +110,8 @@ func _posicionar(q: Dictionary, a: Dictionary, sim, mundo: Callable, ult: bool) 
 		restante = 1.0
 	elif dur > 0.0:
 		var decorrido := t - delay
-		revelacao = clampf(decorrido / maxf(0.01, float(cfg.get("revelacao_segundos", 0.35))), 0.0, 1.0)
+		if not ult:   # a ult já veio desenhada da canalização: abrir de novo faria o selo piscar
+			revelacao = clampf(decorrido / maxf(0.01, float(cfg.get("revelacao_segundos", 0.35))), 0.0, 1.0)
 		restante = clampf(1.0 - decorrido / dur, 0.0, 1.0)
 		var falta := dur - decorrido
 		var janela := float(cfg.get("colapso_segundos", 0.3))

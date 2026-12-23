@@ -1,0 +1,950 @@
+{
+ "_leia": "AION: tempo, areia e ponteiros. Tecelão é azul e ciano, Ponteiro é ouro. Guia: docs/EFEITOS_SKILL.md. As cenas 3D (cúpula, relógio, lança) ficam em assets/aion/efeitos/ e o chão do E e do R em arena3d/selo_arcano.gd. Os sons de disparo continuam em herois/skills_aion.gd; aqui só entram os que faltavam.",
+ "paleta": {
+  "principal": "3fb4ff",
+  "nucleo": "effcff",
+  "ciano": "5fe9ff",
+  "azul": "2f5be8",
+  "ouro": "ffc23a",
+  "ouro_claro": "fff3c4",
+  "areia": "e6bf78",
+  "poeira": "cdb48a"
+ },
+ "modelos": {
+  "areia_solta": {
+   "tipo": "particulas",
+   "quantidade": 14,
+   "vida": 0.6,
+   "velocidade": [
+    1.5,
+    4
+   ],
+   "direcao": [
+    0,
+    1,
+    0
+   ],
+   "abertura_graus": 70,
+   "gravidade": 5,
+   "tamanhos_m": [
+    0.07,
+    0.16
+   ],
+   "altura_m": 0.6,
+   "cor": "@ouro",
+   "nucleo": "@ouro_claro"
+  },
+  "helice": {
+   "tipo": "particulas",
+   "forma": "faisca",
+   "quantidade": 18,
+   "vida": 0.45,
+   "velocidade": [
+    4,
+    8
+   ],
+   "direcao": [
+    0,
+    1,
+    0
+   ],
+   "abertura_graus": 12,
+   "gravidade": 2,
+   "espalha_m": 0.8,
+   "nasce_no_anel": true,
+   "tamanhos_m": [
+    0.25,
+    0.5
+   ],
+   "altura_m": 0.1
+  },
+  "fita_espada": {
+   "tipo": "rastro",
+   "ancora": "osso",
+   "osso": "espada.R",
+   "base": [
+    0,
+    0.3,
+    0
+   ],
+   "ponta": [
+    0,
+    1.15,
+    0
+   ],
+   "cauda_s": 0.16,
+   "vida": 0.3,
+   "cor": "@ouro",
+   "nucleo": "@ouro_claro",
+   "importancia": "essencial"
+  }
+ },
+ "skills": {
+  "basico": {
+   "nome": "Ponteiro (Tecelão): tiro de areia do tempo",
+   "preparo": [
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.1,
+     "frente_m": 0.9,
+     "altura_m": 1.2,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 5,
+     "frente_m": 0.9,
+     "altura_m": 1.2,
+     "tamanhos_m": [
+      0.14,
+      0.28
+     ]
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.5,
+     "cor": "@principal",
+     "vida": 0.2
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 7
+    }
+   ]
+  },
+  "corte": {
+   "nome": "Ponteiro (Ponteiro do Ocaso): acerto do corte",
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.7,
+     "cor": "@ouro",
+     "vida": 0.2
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 8,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    }
+   ]
+  },
+  "onda": {
+   "nome": "Terceiro acerto seguido: onda de areia",
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "cor": "@ouro:0.95",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 3.4,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 22,
+     "espalha_m": 1.0,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_raios": 0.9,
+     "importancia": "enfeite",
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.5
+    }
+   ]
+  },
+  "q": {
+   "nome": "Corte do Segundo (Tecelão): lua do tempo",
+   "preparo": [
+    {
+     "usa": "corte",
+     "raio_m": 1.9,
+     "arco_graus": 150,
+     "alturas_m": [
+      1.5,
+      0.9
+     ],
+     "cor": "@principal",
+     "vida": 0.24
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 2.0,
+     "frente_m": 1.0,
+     "altura_m": 1.2,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 12,
+     "frente_m": 1.0,
+     "altura_m": 1.2,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "luz_golpe",
+     "frente_m": 1.0
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.5
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.3,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 2.6,
+     "cor": "@azul"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 12
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2,
+     "pausa_s": 0.03
+    }
+   ]
+  },
+  "q_dash": {
+   "nome": "Corte do Segundo (Ponteiro): dash cortando",
+   "preparo": [
+    {
+     "tipo": "rastro",
+     "ancora": "osso",
+     "osso": "espada.R",
+     "base": [
+      0,
+      0.3,
+      0
+     ],
+     "ponta": [
+      0,
+      1.15,
+      0
+     ],
+     "cauda_s": 0.2,
+     "vida": 0.28,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro",
+     "importancia": "essencial"
+    },
+    {
+     "usa": "corte",
+     "segue": true,
+     "raio_m": 2.3,
+     "arco_graus": 190,
+     "alturas_m": [
+      1.3,
+      0.7
+     ],
+     "atraso": 0.04,
+     "vida": 0.3,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 16,
+     "direcao": [
+      -1,
+      0.4,
+      0
+     ],
+     "velocidade": [
+      4,
+      10
+     ],
+     "altura_m": 0.4,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_m": 2.4,
+     "importancia": "enfeite"
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.3,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 3.0,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 12,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.5,
+     "pausa_s": 0.04
+    }
+   ]
+  },
+  "e": {
+   "nome": "Bolha de Duração (Tecelão): cúpula do tempo",
+   "aviso_padrao": false,
+   "preparo": [
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/cupula_tempo.tscn",
+     "importancia": "essencial",
+     "tamanho_raios": 0.5,
+     "ate_saida": true,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "helice",
+     "ancora": "osso",
+     "osso": "runa.R",
+     "segue": false,
+     "espalha_m": 0.3,
+     "quantidade": 10,
+     "cor": "@ciano",
+     "nucleo": "@nucleo"
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.05,
+     "cor": "@ciano:0.9",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_raios": 0.8,
+     "plano": "chao",
+     "vida": 0.22,
+     "cor": "@principal:0.6",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 24,
+     "espalha_m": 3.0,
+     "velocidade": [
+      2,
+      5
+     ],
+     "ancora": "ponto"
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 2.4,
+     "alcance_m": 8,
+     "vida": 0.35,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -4,
+     "tom": 0.8
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2
+    }
+   ],
+   "saida": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.0,
+     "escala": [
+      1.0,
+      0.15
+     ],
+     "vida": 0.3,
+     "cor": "@ouro:0.9",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 26,
+     "espalha_m": 3.4,
+     "velocidade": [
+      1,
+      3
+     ],
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -6,
+     "tom": 1.3
+    }
+   ]
+  },
+  "e_arremesso": {
+   "nome": "Bolha de Duração (Ponteiro): arremessa o ponteiro",
+   "preparo": [
+    {
+     "usa": "corte",
+     "raio_m": 1.8,
+     "arco_graus": 130,
+     "alturas_m": [
+      1.7,
+      1.0
+     ],
+     "vida": 0.22,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.8,
+     "frente_m": 1.1,
+     "altura_m": 1.2,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 12,
+     "frente_m": 1.0,
+     "altura_m": 1.2,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    }
+   ]
+  },
+  "e_chega": {
+   "nome": "O ponteiro acertou: Aion surge atrás do alvo cortando",
+   "preparo": [
+    {
+     "usa": "corte",
+     "raio_raios": 1.0,
+     "arco_graus": 230,
+     "alturas_m": [
+      1.7,
+      0.6
+     ],
+     "vida": 0.32,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.0,
+     "cor": "@ouro:0.9"
+    },
+    {
+     "usa": "helice",
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "luz_golpe",
+     "cor": "@ouro",
+     "energia": 2.6
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.7,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 3.6,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 16,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3.5,
+     "pausa_s": 0.05
+    }
+   ]
+  },
+  "r_canal": {
+   "nome": "Fim das Eras: canalização, as 12 horas nascem",
+   "aviso_padrao": false,
+   "preparo": [
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/relogio_eras_canal.tscn",
+     "importancia": "essencial",
+     "tamanho_raios": 0.5,
+     "ate_impacto": true,
+     "sobra_s": 0.16,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "carga_no_osso",
+     "osso": "runa.R",
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "carga_no_osso",
+     "osso": "runa.L",
+     "cor": "@ciano"
+    },
+    {
+     "usa": "helice",
+     "por_segundo": 30,
+     "ate_impacto": true,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -3,
+     "tom": 0.9
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -2,
+     "tom": 1.0,
+     "atraso": 0.2
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -1,
+     "tom": 1.15,
+     "atraso": 0.38
+    }
+   ]
+  },
+  "r": {
+   "nome": "Fim das Eras (Tecelão): o tempo para",
+   "aviso_padrao": false,
+   "preparo": [
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/relogio_eras.tscn",
+     "importancia": "essencial",
+     "tamanho_raios": 0.5,
+     "ate_saida": true,
+     "ancora": "ponto"
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.15,
+     "vida": 0.45,
+     "cor": "@ciano",
+     "atraso": 0.08,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 0.75,
+     "vida": 0.4,
+     "atraso": 0.14,
+     "cor": "@ouro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_raios": 1.0,
+     "plano": "chao",
+     "vida": 0.3,
+     "cor": "@principal:0.75",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "lascas_pedra",
+     "quantidade": 16,
+     "espalha_m": 5.5,
+     "atraso": 0.1,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 3.4,
+     "alcance_m": 11,
+     "vida": 0.4,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "bhend",
+     "vol_db": -7,
+     "tom": 0.8,
+     "atraso": 0.08
+    },
+    {
+     "tipo": "tremor",
+     "forca": 6,
+     "atraso": 0.1,
+     "pausa_s": 0.04
+    }
+   ],
+   "saida": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.2,
+     "vida": 0.5,
+     "cor": "@ouro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_raios": 0.9,
+     "plano": "chao",
+     "vida": 0.3,
+     "cor": "@ouro:0.8",
+     "nucleo": "@ouro_claro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 44,
+     "espalha_m": 5.0,
+     "velocidade": [
+      3,
+      8
+     ],
+     "ancora": "ponto"
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_raios": 0.9,
+     "importancia": "enfeite",
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 5.5
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 3.0,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 4.0,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 18,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    }
+   ]
+  },
+  "r_lancas": {
+   "nome": "Fim das Eras (Ponteiro): o relógio abre no chão",
+   "aviso_padrao": false,
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.1,
+     "vida": 0.4,
+     "cor": "@ouro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_raios": 0.9,
+     "plano": "chao",
+     "vida": 0.25,
+     "cor": "@ouro:0.7",
+     "nucleo": "@ouro_claro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "luz_golpe",
+     "cor": "@ouro",
+     "energia": 3,
+     "alcance_m": 9,
+     "vida": 0.35,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3
+    }
+   ],
+   "saida": [
+    {
+     "usa": "onda_chao",
+     "tamanho_raios": 1.0,
+     "escala": [
+      1.0,
+      0.2
+     ],
+     "vida": 0.3,
+     "cor": "@ouro:0.8",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 26,
+     "espalha_m": 4.0,
+     "ancora": "ponto"
+    }
+   ]
+  },
+  "r_lanca": {
+   "nome": "Fim das Eras (Ponteiro): uma lança cai",
+   "aviso_padrao": false,
+   "impacto": [
+    {
+     "tipo": "cena",
+     "cena": "res://assets/aion/efeitos/lanca_ponteiro.tscn",
+     "importancia": "essencial",
+     "tamanho_m": 1.0,
+     "atraso": -0.26,
+     "vida": 1.0,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "onda_chao",
+     "vida": 0.34,
+     "cor": "@ouro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "estrela_impacto",
+     "tamanho_m": 2.6,
+     "altura_m": 0.5,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "lascas_pedra",
+     "quantidade": 8,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 12,
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 65,
+     "altura_m": 0.3,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_raios": 0.8,
+     "importancia": "enfeite",
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "swing_big",
+     "vol_db": -5,
+     "tom": 0.85,
+     "atraso": -0.18,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "som",
+     "som": "slam",
+     "vol_db": -5,
+     "tom": 1.25,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3,
+     "ancora": "ponto"
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.2,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 10,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    }
+   ]
+  },
+  "passo": {
+   "nome": "Passo Anterior: some daqui",
+   "preparo": [
+    {
+     "usa": "helice",
+     "cor": "@ciano",
+     "nucleo": "@nucleo",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "areia_solta",
+     "quantidade": 14,
+     "ancora": "ponto"
+    },
+    {
+     "usa": "onda_chao",
+     "tamanho_m": 2.8,
+     "escala": [
+      1.0,
+      0.15
+     ],
+     "vida": 0.28,
+     "cor": "@ouro:0.9",
+     "ancora": "ponto"
+    }
+   ]
+  },
+  "passo_chega": {
+   "nome": "Passo Anterior: volta para o relógio",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "tamanho_m": 3.6,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "helice",
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 2.2,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "luz_golpe"
+    },
+    {
+     "tipo": "som",
+     "som": "tempo_tique",
+     "vol_db": -5,
+     "tom": 1.2
+    }
+   ]
+  },
+  "troca_ponteiro": {
+   "nome": "Vira Ponteiro do Ocaso",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "tamanho_m": 4.4,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "helice",
+     "quantidade": 26,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro",
+     "segue": true
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 3.4,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "corte",
+     "segue": true,
+     "raio_m": 2.0,
+     "arco_graus": 300,
+     "alturas_m": [
+      0.5,
+      2.0
+     ],
+     "vida": 0.38,
+     "cor": "@ouro",
+     "nucleo": "@ouro_claro"
+    },
+    {
+     "usa": "luz_golpe",
+     "cor": "@ouro",
+     "energia": 2.6
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.5
+    }
+   ]
+  },
+  "troca_tecelao": {
+   "nome": "Vira Tecelão das Eras",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "tamanho_m": 4.4,
+     "cor": "@principal"
+    },
+    {
+     "usa": "helice",
+     "quantidade": 26,
+     "cor": "@ciano",
+     "segue": true
+    },
+    {
+     "usa": "riscos_2d",
+     "tamanho_m": 3.4,
+     "cor": "@azul"
+    },
+    {
+     "usa": "corte",
+     "segue": true,
+     "raio_m": 2.0,
+     "arco_graus": 300,
+     "alturas_m": [
+      2.0,
+      0.5
+     ],
+     "vida": 0.38,
+     "cor": "@ciano"
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 2.6
+    }
+   ]
+  }
+ }
+}
