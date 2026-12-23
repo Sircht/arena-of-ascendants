@@ -48,6 +48,27 @@
         {"tipo": "som", "som": "gelo_estala", "ancora": "ponto", "vol_db": -5},
         {"tipo": "tremor", "ancora": "ponto", "forca": 5}
       ]
+    },
+    "e": {
+      "nome": "Muralha de Gelo: neve e lascas no pé de cada bloco que sobe (os cristais são assets/mag/efeitos/muralha_gelo.gd)",
+      "preparo": [
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 7, "vida": 0.45, "velocidade": [2.5, 5.5], "direcao": [0, 1, 0], "abertura_graus": 48, "gravidade": 14, "freio": 0.4, "tamanhos_m": [0.14, 0.3], "espalha_m": 0.5, "altura_m": 0.15, "cor": "@lasca"},
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_m": 2.2, "vida": 0.45, "cor": "@nevoa:0.7", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
+    },
+    "e_quebra": {
+      "nome": "Um bloco da muralha quebrou",
+      "preparo": [
+        {"tipo": "particulas", "forma": "cristal", "ancora": "ponto", "quantidade": 16, "vida": 0.7, "velocidade": [3, 7.5], "direcao": [0, 1, 0], "abertura_graus": 60, "gravidade": 16, "freio": 0.3, "tamanhos_m": [0.3, 0.8], "espalha_m": 0.5, "altura_m": 0.7, "cor": "@lasca", "importancia": "essencial"},
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.4, "altura_m": 0.9, "vida": 0.22},
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_m": 2.6, "vida": 0.5, "cor": "@nevoa:0.6", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
+    },
+    "e_some": {
+      "nome": "O tempo da muralha acabou: névoa no lugar do bloco",
+      "preparo": [
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_m": 2.0, "vida": 0.5, "cor": "@nevoa:0.6", "nucleo": "@nucleo", "importancia": "enfeite"}
+      ]
     }
   }
 }

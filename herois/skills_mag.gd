@@ -63,17 +63,15 @@ static func e_wall(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["wall1", "wall2", "wall3", "wall4"], 0.3)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
-	g.fx.atlas_skill("mag_e", t.x, t.y, m.f, m)  # atlas no centro da muralha, nao no Thalion
 	var pa: float = m.f + PI * 0.5
 	var n: int = int(S.get("blocos", 5)) + int(g.modv(m, "muralha_extra"))
 	for i in range(n):
 		var k := float(i) - (n - 1) * 0.5
 		var wx: float = t.x + cos(pa) * k * 26.0
 		var wy: float = t.y + sin(pa) * k * 26.0
-		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 280.0), "t": S.get("duracao", 3.5)})
-		g.fx.burst(wx, wy, COL, 6, 120.0, 0.4, 2.5, -60.0, -PI * 0.5, 1.0)
-	g.fx.ring(t.x, t.y, 70.0, COL, 0.4, 4.0)
-	g.fx.anim("muro_gelo_surge", t.x, t.y + 16.0, n * 26.0 + 50.0, {"anchor": "b", "fps": 14.0})
+		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 280.0), "t": S.get("duracao", 3.5),
+			"gelo": true, "ang": pa, "hp_max": S.get("vida_bloco", 280.0), "t_total": S.get("duracao", 3.5)})   # só para o desenho 3D
+		g.fx.skill("mag/e", m, {"x": wx, "y": wy, "raio_px": 15.0})
 	g.sfx.play("mag_muralha")
 
 

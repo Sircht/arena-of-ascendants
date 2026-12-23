@@ -44,6 +44,7 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
+const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -92,7 +93,7 @@ var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
-var gelo_pool: Array = []
+var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
@@ -1206,7 +1207,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	anel.visible = m.hp > 0.0
 
 
-# muralhas de gelo do Thalion viram blocos 3D
+# parede de gelo do Boreas (assets/mag/efeitos/muralha_gelo.gd) e pilares do Atlas
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
 	var gelos: Array = []
@@ -1216,25 +1217,10 @@ func _sincronizar_gelo() -> void:
 			pilares.append(parede)
 		else:
 			gelos.append(parede)
-	while gelo_pool.size() < gelos.size():
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(1.1, 1.7, 1.1)
-		mi.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.65, 0.9, 1.0, 0.8)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.emission_enabled = true
-		mat.emission = Color(0.4, 0.75, 1.0)
-		mat.emission_energy_multiplier = 0.4
-		mi.material_override = mat
-		add_child(mi)
-		gelo_pool.append(mi)
-	for i in range(gelo_pool.size()):
-		var mi: MeshInstance3D = gelo_pool[i]
-		mi.visible = i < gelos.size()
-		if mi.visible:
-			mi.position = _mundo(float(gelos[i]["x"]), float(gelos[i]["y"])) + Vector3(0, 0.85, 0)
+	if _muralha == null:
+		_muralha = MuralhaGelo.new()
+		add_child(_muralha)
+	_muralha.sincronizar(gelos, Callable(self, "_mundo"), get_process_delta_time())
 	while pilar_pool.size() < pilares.size():
 		pilar_pool.append(_criar_pilar_atlas(str(pilares[pilar_pool.size()].get("skin", ""))))
 	var pil: Dictionary = _cfg_pilar().get("pilares", {})
@@ -1394,8 +1380,8 @@ func atualizar_cena(dt: float) -> void:
 			pilar.visible = false
 		for firmamento in firmamento_pool:
 			firmamento.visible = false
-		for gelo in gelo_pool:
-			gelo.visible = false
+		if _muralha != null:
+			_muralha.visible = false
 		if buffs3d != null:
 			buffs3d.visible = false
 		if meteoro3d != null:

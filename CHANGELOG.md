@@ -1,3 +1,8 @@
+## Próxima versão: parede do Boreas em cristal e passiva fora do rosto
+- Muralha de Gelo com visual novo: cristais 3D no lugar dos blocos lisos. Sobe do chão, racha conforme apanha, estoura em cacos quando quebra e afunda quando o tempo acaba. Vida, duração e tamanho são os mesmos.
+- Saiu o desenho antigo que aparecia atravessado em relação à parede.
+- Os losangos da passiva Ritmo Glacial foram para o chão, em arco na frente dos pés. Antes cobriam o rosto.
+
 ## Próxima versão: básico novo do Boreas
 - O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
 - Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes (0,42 s para 0,25 s). Ficar 1,4 s sem atacar zera.
