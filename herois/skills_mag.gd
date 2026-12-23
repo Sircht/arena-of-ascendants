@@ -19,6 +19,13 @@ static func act(g, m) -> void:
 # ---- Botão esquerdo: o gelo cai no ponto clicado e explode em área (1 acúmulo de Frio).
 # Passiva Ritmo Glacial: cada ataque seguido conjura e recarrega mais rápido, até "ritmo_max".
 # Ficar "ritmo_janela" segundos sem atacar zera (a contagem do tempo está em main.gd -> upd).
+static func parar_para_castar(g, m) -> void:
+	# Atributo do Boreas (balance.json): para de andar ao castar, como os atiradores.
+	var cfg: Dictionary = g.BAL.get(m.cls, {})
+	if bool(cfg.get("parar_para_castar", false)):
+		m.lock = maxf(m.lock, float(cfg.get("tempo_parado_castando_s", 0.35)))
+		m.lmv = 0.0
+
 static func basic_shard(g, m) -> void:
 	var S: Dictionary = g.sk(m, "b")
 	var pressa := tempo_no_ritmo(g, m)
@@ -26,6 +33,7 @@ static func basic_shard(g, m) -> void:
 	m.cd["b"] = S.get("recarga", 0.72) * pressa
 	m.lock = conjura
 	m.lmv = S.get("andar_conjurando", 0.5)
+	parar_para_castar(g, m)
 	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], conjura + 0.1)
 	var t: Vector2 = g.cur(m, S.get("alcance", 290.0) * (1.0 + g.modv(m, "alcance")))
 	# aviso_inimigo: só o time inimigo vê o círculo vermelho. dano_muralha: racha o bloco de gelo aos poucos
@@ -48,6 +56,7 @@ static func q_lance(g, m) -> void:
 	m.cd["q"] = S.get("recarga", 4.0)
 	m.lock = 0.4
 	m.lmv = 0.3
+	parar_para_castar(g, m)
 	g.set_sp(m, ["q1", "q2", "q3", "q4", "q5"], 0.4)
 	var spec := S.duplicate()
 	spec["frio"] = float(S.get("frio", 2.0)) + g.modv(m, "frio_extra")
@@ -61,6 +70,7 @@ static func e_wall(g, m) -> void:
 	m.cd["e"] = S.get("recarga", 8.0)
 	m.lock = 0.3
 	m.lmv = 0.3
+	parar_para_castar(g, m)
 	g.set_sp(m, ["wall1", "wall2", "wall3", "wall4"], 0.3)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
 	var pa: float = m.f + PI * 0.5

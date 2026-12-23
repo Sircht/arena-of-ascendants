@@ -23,6 +23,8 @@ const STATUS := preload("res://interface/status_personagem.gd")   # efeitos espe
 
 # acumula frio; com 3 cargas o alvo congela
 static func frio(g, t, n: float, origem = null) -> void:
+	if g.gtime < t.congelar_cd_ate:
+		return  # mesmo alvo em cooldown: frio nao acumula (dano segue normal)
 	t.cold += n
 	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
 	t.cold_t = 3.0
@@ -38,6 +40,8 @@ static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
 	g.boletim.somar(g, origem, "cc")
 	t.set(tipo, maxf(t.get(tipo), duracao))
 	STATUS.registrar(t, tipo, duracao)
+	if tipo == "frz":  # arma o cooldown por alvo so quando o congelamento entra
+		t.congelar_cd_ate = g.gtime + float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0))
 	t.imm = duracao + 1.3
 	IMPACTO.controle(g, t, tipo)
 
