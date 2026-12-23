@@ -57,6 +57,6 @@ static func rodar(sim) -> Array:
 			falha.call("sumiu o buff %s do balance.json" % tipo)
 	# Tempo de escolher carta: 18s (antes 15s), só no arquivo de dados
 	var cartas := _json("res://data/cartas.json")
-	if int(cartas.get("segundos_para_escolher", 0)) != 18:
-		falha.call("segundos_para_escolher devia ser 18, é %s" % cartas.get("segundos_para_escolher", 0))
+	if int(cartas.get("config", {}).get("segundos_para_escolher", 0)) != 18:
+		falha.call("segundos_para_escolher devia ser 18, é %s" % cartas.get("config", {}).get("segundos_para_escolher", 0))
 	return problemas
