@@ -52,6 +52,11 @@ static func rodar(sim) -> Array:
 	var vizinho = _lutador(sim, "war", 1, c.x + 200.0, c.y + float(S["raio"]))
 	sim.P = [m, no_meio, no_ponto, vizinho]
 
+	# a passiva é desenhada no chão, na frente dos pés: nunca na altura do rosto
+	for p in sim.pontos_ritmo_glacial(m):
+		if p.y < m.y + 10.0 or p.distance_to(Vector2(m.x, m.y)) < 24.0:
+			falha.call("losango da passiva em cima do personagem")
+
 	# 1) nasce onde clicou, sem projétil
 	_limpar(sim)
 	m.ax = no_ponto.x

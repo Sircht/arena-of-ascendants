@@ -26,6 +26,7 @@ extends RefCounted
 
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
+const DESVIO_FIRME := 0.6   # segundos sem dar meia-volta depois de escolher por onde desviar
 const NIVEIS := ["facil", "normal", "dificil"]
 # valores usados se faltar algo no balance.json (os mesmos do arquivo)
 const PADRAO := {
@@ -306,14 +307,28 @@ static func caminho(g, m, destino: Vector2) -> Vector2:
 
 
 # desvio fino: se a direção desejada bate em algo logo à frente (parede de skill, outro canto),
-# gira aos poucos para o lado até achar caminho livre. Lembra o lado escolhido para não ficar indo e voltando.
+# gira aos poucos para o lado até achar caminho livre. Depois de escolher um desvio, não dá meia-volta por
+# DESVIO_FIRME segundos: num beco ou na frente de pilares ele mudava de ideia a cada passo e não saía do lugar.
 static func desviar(g, m, quer: Vector2) -> Vector2:
+	m.ai_desvio_t = maxf(0.0, m.ai_desvio_t - g.DT)
 	var l := quer.length()
 	if l < 0.05:
 		return quer
 	var base := quer / l
 	var pos := Vector2(m.x, m.y)
 	var obs := obs_perto(g, pos - Vector2(70, 70), pos + Vector2(70, 70), RAIO)
+	var d := _direcao_desvio(g, m, base, pos, obs)
+	if m.ai_desvio_t > 0.0 and d.dot(m.ai_desvio) < 0.0 and _reto_livre(g, pos, m.ai_desvio, obs, 2.0):
+		return m.ai_desvio * maxf(l, 0.8)
+	if d == base:
+		return quer
+	m.ai_desvio = d
+	m.ai_desvio_t = DESVIO_FIRME
+	return d * maxf(l, 0.8)
+
+
+# a direção livre mais perto da desejada (a própria `base` se nada atrapalha)
+static func _direcao_desvio(g, m, base: Vector2, pos: Vector2, obs: Array) -> Vector2:
 	# já está raspando em algo (empurrão, blink, zona): testa com folga mínima para conseguir sair
 	var folga := RAIO - 4.0 if livre(g, pos.x, pos.y, RAIO - 4.0, true, obs) else 2.0
 	# indo para um ponto do caminho que já foi conferido: basta olhar até ele. Olhar além fazia o bot
@@ -323,16 +338,18 @@ static func desviar(g, m, quer: Vector2) -> Vector2:
 		var falta: Vector2 = m.ai_path[0] - pos
 		if falta.length() < ate and falta.normalized().dot(base) > 0.98:
 			ate = falta.length()
-	if _reto_livre(g, pos, base, obs, folga, ate):
-		return quer
-	for i in range(1, 9):
-		for s in [m.ai_lado, -m.ai_lado]:
-			var d := base.rotated(s * i * PI / 8.0)
-			if _reto_livre(g, pos, d, obs, folga):
-				if s != m.ai_lado and i <= 4:
-					m.ai_lado = s
-				return d * maxf(l, 0.8)
-	return -base * 0.8
+	# se nada passa com a folga normal, tenta de novo raspando: é a saída de uma fresta apertada
+	for f in ([folga, 2.0] if folga > 2.0 else [folga]):
+		if _reto_livre(g, pos, base, obs, f, ate):
+			return base
+		for i in range(1, 9):
+			for s in [m.ai_lado, -m.ai_lado]:
+				var d := base.rotated(s * i * PI / 8.0)
+				if _reto_livre(g, pos, d, obs, f):
+					if s != m.ai_lado and i <= 4:
+						m.ai_lado = s
+					return d
+	return -base
 
 
 static func _reto_livre(g, pos: Vector2, d: Vector2, obs: Array, folga: float = RAIO - 4.0, ate: float = 52.0) -> bool:

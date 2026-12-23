@@ -4,6 +4,8 @@ extends Node3D
 # arena3d/vfx_camadas_3d.gd chama andar() a cada quadro com o tempo da luta, então pausa e
 # câmera lenta valem aqui, e a duração vem sempre do balance.json.
 
+const CRISTAL := preload("res://assets/mag/efeitos/cristal_gelo.gd")   # cores do gelo ficam lá
+
 # --- mude aqui ---
 const CRISTAIS := 22            # pontas grandes em volta da zona
 const LASCAS_POR_CRISTAL := 2   # pontas pequenas ao pé de cada uma
@@ -11,8 +13,6 @@ const ALTURA_FUNDO := 0.36      # altura atrás (em raios)
 const ALTURA_FRENTE := 0.2     # mais baixo na frente, para não esconder quem está dentro
 const NASCE_S := 0.4            # a borda inteira sobe neste tempo, em volta
 const FLOCOS := 46
-const CORES := [Color("2f7fdc"), Color("5cbcff"), Color("b8f0ff")]   # base, corpo, ponta
-const CONTORNO := Color("0d2360")
 
 var _chao: ShaderMaterial
 var _ventos: Array = []
@@ -113,7 +113,7 @@ func _criar_cristais(sorteio: RandomNumberGenerator) -> void:
 			var lado := -1.0 if j == 0 else 1.0
 			_ponta(ang + lado * sorteio.randf_range(0.055, 0.1), sorteio.randf_range(0.93, 1.02), alto * sorteio.randf_range(0.35, 0.6),
 				alto * 0.27, sorteio.randf_range(0.3, 0.6), lado * 0.4, atraso + 0.07, sorteio)
-	_gelo = _varios(_malha_cristal(), _pontas.size())
+	_gelo = _varios(CRISTAL.malha(CRISTAL.material_liso(), 0.075), _pontas.size())
 
 
 func _ponta(ang: float, r: float, alto: float, largo: float, inclina: float, lado: float, atraso: float, sorteio: RandomNumberGenerator) -> void:
@@ -134,42 +134,6 @@ func _criar_flocos(sorteio: RandomNumberGenerator) -> void:
 	mat.albedo_color = Color("f2fdff")
 	floco.material = mat
 	_neve = _varios(floco, FLOCOS)
-
-
-# cristal facetado: 1 de altura, meio raio de largura; base escura, ponta clara
-func _malha_cristal() -> ArrayMesh:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var ponta := Vector3(0.04, 1.0, 0.02)
-	for i in range(5):
-		var a0 := TAU * i / 5.0
-		var a1 := TAU * (i + 1) / 5.0
-		var luz: float = [0.0, 0.32, 0.12, 0.42, 0.2][i]   # cada face com um tom: lê como gelo lapidado
-		var baixo0 := Vector3(cos(a0) * 0.36, -0.08, sin(a0) * 0.36)
-		var baixo1 := Vector3(cos(a1) * 0.36, -0.08, sin(a1) * 0.36)
-		var meio0 := Vector3(cos(a0) * 0.5, 0.58, sin(a0) * 0.5)
-		var meio1 := Vector3(cos(a1) * 0.5, 0.58, sin(a1) * 0.5)
-		var c0: Color = (CORES[0] as Color).lerp(CORES[1], luz)
-		var c1: Color = (CORES[1] as Color).lerp(CORES[2], luz)
-		var c2: Color = (CORES[2] as Color).lerp(Color.WHITE, luz)
-		for v in [[baixo0, c0], [meio1, c1], [meio0, c1], [baixo0, c0], [baixo1, c0], [meio1, c1], [meio0, c1], [meio1, c1], [ponta, c2]]:
-			st.set_normal((Vector3(v[0].x, 0.0, v[0].z) + Vector3.UP * (0.6 if v[0] == ponta else 0.0)).normalized())
-			st.set_color(v[1])
-			st.add_vertex(v[0])
-	var borda := StandardMaterial3D.new()
-	borda.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	borda.cull_mode = BaseMaterial3D.CULL_FRONT
-	borda.albedo_color = CONTORNO
-	borda.grow = true
-	borda.grow_amount = 0.075
-	var gelo := StandardMaterial3D.new()
-	gelo.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gelo.vertex_color_use_as_albedo = true
-	gelo.vertex_color_is_srgb = true
-	gelo.next_pass = borda
-	var malha := st.commit()
-	malha.surface_set_material(0, gelo)
-	return malha
 
 
 func _varios(malha: Mesh, quantos: int) -> MultiMesh:
