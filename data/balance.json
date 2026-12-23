@@ -170,8 +170,8 @@
       "duracao": 10.0
     },
     "regeneracao": {
-      "pct_por_seg": 0.5,
-      "duracao": 2.0
+      "pct_por_seg": 0.06,
+      "duracao": 5.0
     }
   },
   "ataque_andando": {
@@ -236,7 +236,7 @@
       "dividir_alvos": 0.4,
       "recuo": 0.8,
       "passeio_frac": 0.35,
-      "esquiva_andando": 0.75,
+      "esquiva_andando": 0.8,
       "vida_recuo": 0.3,
       "recuo_segundos": 2.0,
       "recuo_espera": 7.0,
@@ -1260,10 +1260,10 @@
         "alcance": 175.0,
         "raio": 5.0,
         "velocidade": 740.0,
-        "quantidade": 3.0,
-        "espalhamento": 2.0,
+        "quantidade": 5.0,
+        "espalhamento": 100.0,
         "trava_movimento_s": 0.15,
-        "velocidade_atirando": 0.8,
+        "velocidade_atirando": 0.5,
         "perfura": 0.0,
         "quica": 0.0,
         "salta": 0.0
@@ -1301,7 +1301,7 @@
         "atraso": 0.2,
         "dano": 90.0,
         "raio": 82.0,
-        "empurrao": 180.0,
+        "empurrao": 300.0,
         "lentidao": 1.2,
         "velocidade_atirando": 0.6,
         "escudo": 300.0,
@@ -1316,11 +1316,11 @@
         "escala_magia": 0.12,
         "duracao": 7.0,
         "dashes": 3.0,
-        "alcance": 185.0,
-        "tempo_dash": 0.26,
+        "alcance": 180.0,
+        "tempo_dash": 0.16,
         "raio": 130.0,
         "batidas": 5.0,
-        "dano": 30.0,
+        "dano": 45.0,
         "dano_final": 120.0,
         "raio_impacto": 96.0,
         "empurrao": 260.0
@@ -1334,7 +1334,7 @@
         "escala_magia": 0.1,
         "recarga": 7.0,
         "velocidade": 640.0,
-        "duracao": 0.2,
+        "duracao": 0.15,
         "dano": 24.0,
         "tick": 0.4,
         "raio_rastro": 30.0,
