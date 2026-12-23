@@ -11,8 +11,8 @@ static func rodar(sim) -> Array:
         f.append("boreas: cooldown_congelar_mesmo_alvo_s ausente/zero")
     if not bool(cfg.get("parar_para_castar", false)) or tempo <= 0.0 or tempo > 1.0:
         f.append("boreas: parar_para_castar/tempo_parado_castando_s invalido")
-    var a = sim.fighters[1]
-    var b = sim.fighters[2]
+    var a = sim.make_team_fighter("war", 1, 0)
+    var b = sim.make_team_fighter("war", 1, 1)
     var t0: float = sim.gtime
     for t in [a, b]:
         t.cold = 0.0; t.frz = 0.0; t.imm = 0.0; t.congelar_cd_ate = 0.0
@@ -33,7 +33,7 @@ static func rodar(sim) -> Array:
     COMBATE.frio(sim, a, 1.0)
     if a.cold <= 0.0:
         f.append("boreas: frio nao voltou apos o cooldown")
-    var m = sim.fighters[0]
+    var m = sim.make_team_fighter("mag", 0, 0)
     var cls0: String = m.cls
     m.cls = "mag"; m.lock = 0.0; m.lmv = 1.0
     SM.parar_para_castar(sim, m)
