@@ -79,7 +79,7 @@ Chame no lugar onde a skill é simulada (anfitrião). O convidado recebe a chama
 
 ## Tipos de camada
 
-Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidade`, `cobre` (0 só luz, 1 tinta cheia), `altura_m`, `frente_m`, `frente_raios`, `lado_m`, `ordem`, `segue`, `importancia` (`enfeite`, `normal`, `essencial`), `ate_impacto` ou `ate_saida` (dura até aquele instante).
+Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidade`, `cobre` (0 só luz, 1 tinta cheia), `altura_m`, `frente_m`, `frente_raios`, `lado_m`, `ordem`, `segue`, `importancia` (`enfeite`, `normal`, `essencial`), `ate_impacto` ou `ate_saida` (dura até aquele instante), `sobra_s` (com `ate_impacto`, segura a camada mais um pouco para emendar com a receita seguinte).
 
 `ancora`: `dono` (padrão), `osso` (com `"osso": "nome"`), `alvo` (padrão no `acerto`), `ponto` (centro da área).
 

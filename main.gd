@@ -7390,7 +7390,7 @@ func draw_area(a: Dictionary) -> void:
 	if not _decal_confirmacao_ligado() and float(a.get("dur", 0.0)) <= 0.0 \
 			and a.get("o") != null and a["o"].team == visao_time():
 		return
-	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false)):
+	if render3d and (a.get("aion_ult", false) or a.get("aion_aviso", false) or a.get("aion_bolha", false) or a.get("aion_lancas", false)):
 		return   # no 3D quem desenha é o selo arcano procedural (arena3d/selo_arcano.gd)
 	if a.has("cb"):
 		return   # golpe agendado de herói: não tem desenho próprio

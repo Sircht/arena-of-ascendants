@@ -23,6 +23,7 @@ const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
 const Bau3DScript := preload("res://arena3d/bau_3d.gd")
+const SELO_ARCANO := preload("res://arena3d/selo_arcano.gd")   # chão do E e do R do Aion (data/selo_arcano.json)
 const VfxCamadas3D := preload("res://arena3d/vfx_camadas_3d.gd")   # skills em camadas: docs/EFEITOS_SKILL.md
 const SFX := preload("res://mundo/sfx.gd")
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
@@ -143,6 +144,7 @@ var nocthar_visual
 var _rede := {}            # Ascensão em rede: estado da sala que veio da cena principal
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
+var selo_arcano   # arena3d/selo_arcano.gd
 var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
@@ -264,6 +266,9 @@ func _carregar_ascensao() -> void:
 	_criar_zona()
 	_vfx_piloto = VfxPiloto3D.new()
 	add_child(_vfx_piloto)
+	selo_arcano = SELO_ARCANO.new()
+	selo_arcano.name = "SeloArcano"
+	add_child(selo_arcano)
 	vfx_camadas = VfxCamadas3D.new()
 	add_child(vfx_camadas)
 	# escudo / cura / buff próprios + fogo, acerto, fumaça e brilhos (Crisp Juice, se presente)
@@ -1410,6 +1415,8 @@ func atualizar_cena(dt: float) -> void:
 			buffs3d.visible = false
 		if meteoro3d != null:
 			meteoro3d.visible = false
+		if selo_arcano != null:
+			selo_arcano.esconder()
 		return
 	_garantir_loot()
 	if buffs3d != null:
@@ -1443,6 +1450,8 @@ func atualizar_cena(dt: float) -> void:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
 	_drenar_vfx_piloto()
+	if selo_arcano != null:
+		selo_arcano.atualizar(sim, _mundo)
 	vfx_camadas.atualizar(self, dt)
 	if nocthar_visual != null:
 		nocthar_visual.atualizar(sim, corpos, Callable(self, "_mundo"), dt)

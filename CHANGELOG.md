@@ -1,3 +1,11 @@
+## Próxima versão: efeitos do Aion
+- Corrigido: a Bolha de Duração (E) e o Fim das Eras (ult) estavam sem desenho no chão. A peça que desenha os dois tinha sido desligada por engano na troca do mapa do Dojo. Agora há teste para isso.
+- E do Tecelão: cúpula de vidro azul com areia suspensa e dois ponteiros girando dentro.
+- Ult do Tecelão: doze lâminas formam um relógio gigante, cravam no chão e os ponteiros travam até o tempo voltar.
+- Ult do Ponteiro: espadas douradas caem do céu, cada uma com impacto no lugar em que dá dano.
+- Básico, Q, troca de forma e Passo Anterior também ganharam efeitos: azul no Tecelão, ouro no Ponteiro. Do Aion inimigo, E e ult aparecem em vermelho.
+- Dano, área e tempos são os mesmos. Efeitos em `data/efeitos_skill/aion.json` e `assets/aion/efeitos/`.
+
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).
 - **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).
