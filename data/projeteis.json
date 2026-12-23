@@ -9,7 +9,7 @@
   "arc": -7.0,
   "dk": 9.0,
   "mag": 10.0,
-  "ves": 7.0
+  "ves": 7.0, "vorana": 0.0
  },
  "origem_lado_px": 9.0,
  "rede_previsao_maxima_s": 0.12,
@@ -22,7 +22,7 @@
    "war": 48,
    "ves": 46,
    "aion": 52,
-   "atlas": 49
+   "atlas": 49, "vorana": 34, "vorana_q": 74
   },
   "dissipacao_s": 0.18
  },

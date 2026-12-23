@@ -10,6 +10,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco", "palma_atraso", "emergir_intervalo",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
+	"trava_movimento_s", "velocidade_atirando", "dano_brasa", "raio_brasa", "dashes", "tempo_dash", "batidas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
@@ -131,6 +132,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_ancoragem_dash.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_kit.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_passada.gd").rodar(sim))

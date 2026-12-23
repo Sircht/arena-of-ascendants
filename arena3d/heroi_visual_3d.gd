@@ -945,7 +945,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
 	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
-	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
+	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra or str(m.seq[0]) == "giro")):   # giro = dash da ult da Vorana
 		var dur := 0.22
 		if sim != null:
 			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))
@@ -1211,6 +1211,7 @@ const COR_HEROI := {
 	"mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0),
 	"brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0),
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
+	"vorana": Color(1.0, 0.56, 0.2),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

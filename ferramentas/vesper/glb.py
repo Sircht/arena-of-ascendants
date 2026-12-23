@@ -4,8 +4,12 @@ import json
 import struct
 import numpy as np
 from PIL import Image
+import modelo
 from modelo import JUNTAS, OSSOS, J, ARMA
 from geometria import TAM
+
+NOME = getattr(modelo, "NOME", "Vesper")                      # a Vorana usa este mesmo arquivo, com o modelo dela
+MALHAS = getattr(modelo, "MALHAS", ("Vesper_Corpo", "Vesper_Adagas"))
 
 
 class Escritor:
@@ -42,7 +46,7 @@ def png(a, lado=None):
 def escrever(G, cor, emi, clipes, saida):
     """clipes: nome -> (tempos, {osso: (posições, quaternions xyzw)})."""
     e = Escritor()
-    nos, ind = [{"name": "Vesper", "children": []}], {}
+    nos, ind = [{"name": NOME, "children": []}], {}
     for b in OSSOS:
         ind[b] = len(nos)
         pai = JUNTAS[b][0]
@@ -59,7 +63,7 @@ def escrever(G, cor, emi, clipes, saida):
     pele = {"joints": [ind[b] for b in OSSOS], "skeleton": ind["Root"], "inverseBindMatrices": e.ac(ibm.reshape(-1, 16), "MAT4")}
     malhas = []
     arma = np.array([n.startswith(ARMA) for n in G["nomes"]])[G["peca"]]
-    for nome, filtro in (("Vesper_Corpo", ~arma), ("Vesper_Adagas", arma)):
+    for nome, filtro in ((MALHAS[0], ~arma), (MALHAS[1], arma)):
         us, inv = np.unique(G["idx"][filtro[G["idx"][:, 0]]], return_inverse=True)
         W = G["W"][us]
         o = np.argsort(-W, axis=1)[:, :4]
@@ -85,11 +89,11 @@ def escrever(G, cor, emi, clipes, saida):
                 canal(b, "translation", p, "VEC3")
             canal(b, "rotation", q, "VEC4")
         anims.append(a)
-    js = {"asset": {"version": "2.0", "generator": "ferramentas/vesper/gerar.py"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nos, "meshes": malhas, "skins": [pele],
-          "materials": [{"name": "Vesper | Pintura", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .85},
+    js = {"asset": {"version": "2.0", "generator": "ferramentas/%s/gerar.py" % NOME.lower()}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": nos, "meshes": malhas, "skins": [pele],
+          "materials": [{"name": NOME + " | Pintura", "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .85},
                          "emissiveTexture": {"index": 1}, "emissiveFactor": [1, 1, 1]}],
           "textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}], "samplers": [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
-          "images": [{"name": "vesper_pintura", "mimeType": "image/png", "bufferView": e.view(png(cor))}, {"name": "vesper_brilho", "mimeType": "image/png", "bufferView": e.view(png(emi, 1024))}],
+          "images": [{"name": NOME.lower() + "_pintura", "mimeType": "image/png", "bufferView": e.view(png(cor))}, {"name": NOME.lower() + "_brilho", "mimeType": "image/png", "bufferView": e.view(png(emi, 1024))}],
           "accessors": e.acc, "bufferViews": e.views, "animations": anims}
     e.b += b"\0" * (-len(e.b) % 4)
     js["buffers"] = [{"byteLength": len(e.b)}]

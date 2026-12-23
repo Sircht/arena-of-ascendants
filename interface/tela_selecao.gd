@@ -367,7 +367,7 @@ func _inimigos() -> void:
 			texto("Nv. %d" % int(j["lv"]), r.position + Vector2(88, 92) * k, 18.0, cor("texto_suave"))
 
 
-## Centro: busca, chips de função, grade de cartas 4 por 2 (7 heróis + aleatório) e informações.
+## Centro: busca, chips de função, grade de cartas 5 por 2 (9 heróis + aleatório) e informações.
 func _centro() -> void:
 	# busca
 	if visivel("busca"):
@@ -415,7 +415,7 @@ func _grade() -> void:
 	var ch := float(d.get("altura_carta", 196))
 	var gr := grade()
 	var algum := false
-	# 7 heróis + carta aleatória fecha a grade 4 por 2
+	# 9 heróis + carta aleatória fecha a grade 5 por 2 (colunas em data/selecao_layout.json)
 	for i in gr.size() + 1:
 		var aleatorio := i == gr.size()
 		var cls: String = "" if aleatorio else str(gr[i])

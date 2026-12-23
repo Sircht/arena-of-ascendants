@@ -121,6 +121,12 @@
     "s": "investida"
    }
   },
+  "vorana": {
+   "cor_predominante": "#FF7A1C",
+   "cor_simbolo": "#FFF3DC",
+   "nome": "Vorana",
+   "simbolos": {}
+  },
   "daiken": {
    "cor_predominante": "#F2B632",
    "cor_simbolo": "#FFF3D6",

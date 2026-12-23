@@ -4114,7 +4114,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4153,6 +4153,28 @@ static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: f
 	]
 
 
+# Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
+# Usado pelo SHIFT e por skill que também dá dash (ult da Vorana).
+func medir_destino_dash(m: Fighter, alcance: float) -> Vector2:
+	var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
+	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
+	var origem_dash := Vector2(m.x, m.y)
+	if render3d:
+		destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
+	var destino_final := destino
+	for i_dash in range(1, 25):
+		var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
+		var dentro_dash := false
+		for r_dash in obstacles:
+			if r_dash.grow(16.0).has_point(ponto_dash):
+				dentro_dash = true
+				break
+		if dentro_dash:
+			destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
+			break
+	return destino
+
+
 func do_shift(m: Fighter) -> void:
 	var cancel := m.lock > 0.0
 	var a := m.f
@@ -4163,22 +4185,7 @@ func do_shift(m: Fighter) -> void:
 		m.sy = 0.0
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
-		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
-		# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
-		var origem_dash := Vector2(m.x, m.y)
-		if render3d:
-			destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
-		var destino_final := destino
-		for i_dash in range(1, 25):
-			var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
-			var dentro_dash := false
-			for r_dash in obstacles:
-				if r_dash.grow(16.0).has_point(ponto_dash):
-					dentro_dash = true
-					break
-			if dentro_dash:
-				destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
-				break
+		var destino := medir_destino_dash(m, alcance_dash_preciso(m))
 		m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
@@ -4411,6 +4418,8 @@ func upd(m: Fighter, dt: float) -> void:
 		# Carga da Lyra anda fora do lock de animação: soltar completo entra no
 		# buffer e sai assim que der; soltar incompleto não guarda progresso.
 		SK["arc"].passo_carga(self, m, dt)
+	elif m.cls == "vorana":
+		SK["vorana"].passo(self, m)   # janela da ult, que também anda no meio do dash
 	# mira aparece antes do corpo virar: mira_f responde na hora, corpo_f gira
 	# atras com teto de velocidade, so desenho. Tiro da Lyra sai pela mira_f.
 	if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
@@ -6866,6 +6875,8 @@ func step_proj() -> void:
 				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
 			if p.get("aion_e_ponteiro", false):
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
+			if p.get("vorana", false):
+				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -7518,7 +7529,7 @@ func draw_aim(m: Fighter) -> void:
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
-	var ready: bool = ult_ready(m) if k == "r" else m.cd[k] <= 0.0
+	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var edge := Color(col.r, col.g, col.b, 0.9)

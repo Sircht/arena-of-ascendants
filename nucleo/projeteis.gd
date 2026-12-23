@@ -42,7 +42,9 @@ func unicos(lista: Array) -> Array:
 static func pele(classe: String, src: String) -> String:
 	if classe == "dk" and src == "q":
 		return "dk_q"
-	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas"] else "atlas"
+	if classe == "vorana" and src == "q":
+		return "vorana_q"
+	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana"] else "atlas"
 
 
 # Guardamos só o estado visual, não o lutador ou a lista de acertos.

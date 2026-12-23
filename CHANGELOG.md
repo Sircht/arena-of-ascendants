@@ -8,6 +8,13 @@
 - O launcher agora baixa só o que mudou no jogo, em vez do jogo inteiro. Uma mudança de balanceamento cai de uns 356 MB para perto de 1 MB.
 - Vale para qualquer versão instalada, mesmo pulando várias. Se algo não conferir, o launcher baixa o jogo completo sozinho, como antes.
 
+## Próxima versão: Vorana, a Faísca Errante
+- Heroína nova: maga de fogo que atira com o dedo, feita para lutar em movimento. Modelo 3D, animações, efeitos, sons, ícones e retrato próprios.
+- Básico: tiros rápidos, uma mão de cada vez, sem parar de andar. Q: tiro que atravessa todos e deixa Brasa; o próximo tiro no alvo explode em área.
+- E: aro de fogo que empurra e dá escudo se acertar. SHIFT: dash que risca o chão e deixa uma trilha queimando.
+- Ult: dash girando até o mouse com uma rajada de fogo em volta. Uma barra vale até 3 dashes em 5 segundos, e o último termina em explosão.
+- Números em `data/balance.json` (`vorana`), efeitos em `data/efeitos_skill/vorana.json`, modelo em `ferramentas/vorana/gerar.py`.
+
 ## Próxima versão: correio funcionando
 - O banco agora deixa cada jogador ler as próprias cartas e marcar como lidas, e nada além disso.
 - "Lembrar de mim" e "Entrar automaticamente" voltam para a conta online. Antes entravam só neste computador, e o correio aparecia indisponível.

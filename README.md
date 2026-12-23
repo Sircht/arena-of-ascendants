@@ -19,7 +19,7 @@ não está pronto para lançamento final, e conteúdo e regras podem mudar.
 ## Heróis
 
 Os heróis apresentados são Lyra, Nocthar, Valeron, Brom, Boreas, Vesper,
-Aion, Atlas e Daiken.
+Aion, Atlas, Daiken e Vorana.
 
 ## Como jogar
 
