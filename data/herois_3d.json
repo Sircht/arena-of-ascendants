@@ -450,71 +450,155 @@
     "tecido_amplitude": 0.7
   },
   "arc": {
-    "vel_ref": 127,
+    "_nota": "GLB gerado por ferramentas/lyra/gerar.py (malha, pintura, rig, clipes, saia e cabelo simulados). Todos correm: walk aponta para run. shot = clique, pierce3 = clique carregado, pierce = Q, trap = E, ult = R, dash e land = Shift. pernas_vivas e locomocao são só desenho.",
+    "vel_ref": 115,
     "modelo": "res://assets/arc/3d/lyra.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 1.706,
+    "altura_corpo_geo_m": 2.0,
     "giro_graus": 0.0,
     "virar_para": "movimento",
+    "terminar_golpe": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "walk": "walk",
+      "walk": "run",
       "andar_mirando": "andar_mirando",
-      "dash": "dash",
       "charge": "charge",
-      "die": "kaykit/die",
-      "hurt": "kaykit/hurt"
+      "dash": "salto_tras",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
     },
     "golpes": {
       "shot": {
-        "clipe": "attack",
+        "clipe": "tiro",
         "velocidade": 1.0,
-        "impacto": 0.333,
+        "impacto": 0.14,
+        "loop": false
+      },
+      "pierce3": {
+        "clipe": "tiro_carregado",
+        "velocidade": 1.0,
+        "impacto": 0.1,
         "loop": false
       },
       "pierce": {
-        "clipe": "attack",
-        "velocidade": 0.8,
-        "impacto": 0.333,
-        "loop": false
-      },
-      "land": {
-        "clipe": "attack",
-        "velocidade": 1.2,
-        "impacto": 0.333,
+        "clipe": "q_perfurante",
+        "velocidade": 1.0,
+        "impacto": 0.14,
         "loop": false
       },
       "trap": {
-        "clipe": "trap",
+        "clipe": "e_armadilha",
         "velocidade": 1.0,
-        "impacto": 0.4,
+        "impacto": 0.16,
         "loop": false
       },
       "ult": {
-        "clipe": "ult",
+        "clipe": "ult_chuva",
         "velocidade": 1.0,
-        "impacto": 0.5,
+        "impacto": 0.66,
+        "loop": false
+      },
+      "land": {
+        "clipe": "pouso",
+        "velocidade": 1.0,
+        "impacto": 0.0,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.333,
-      "trap": 0.4,
-      "ult": 0.5
+      "tiro": 0.14,
+      "tiro_carregado": 0.1,
+      "q_perfurante": 0.14,
+      "e_armadilha": 0.16,
+      "ult_chuva": 0.66,
+      "pouso": 0.0
     },
     "loop": [
       "idle",
       "run",
-      "walk",
+      "andar_mirando",
       "charge",
-      "andar_mirando"
+      "stun",
+      "selecao"
     ],
+    "locomocao": {
+      "_nota": "Peso leve de arqueira (arena3d/peso_corpo.gd): responde rápido e tomba de leve para dentro da curva.",
+      "osso": "spine",
+      "inclina_graus": 11,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 3.0,
+      "amortecimento": 0.62,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.29,
+      "pe_baixo_m": 0.21
+    },
+    "pernas_vivas": {
+      "_nota": "Pernas correm por baixo da armadilha e da chuva de flechas (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L",
+        "saia_F",
+        "saia_FR",
+        "saia_R",
+        "saia_FL",
+        "saia_L",
+        "skirt1_1",
+        "skirt1_2",
+        "skirt1_3",
+        "skirt2_1",
+        "skirt2_2",
+        "skirt2_3",
+        "skirt3_1",
+        "skirt3_2",
+        "skirt3_3",
+        "skirt4_1",
+        "skirt4_2",
+        "skirt4_3",
+        "skirt5_1",
+        "skirt5_2",
+        "skirt5_3",
+        "skirt6_1",
+        "skirt6_2",
+        "skirt6_3",
+        "skirt7_1",
+        "skirt7_2",
+        "skirt7_3"
+      ]
+    },
+    "luz": {
+      "_nota": "Roupa clara: segura o branco para as penas não estourarem. Ajuste aqui, sem código.",
+      "exposicao": 0.78,
+      "levantar_escuro": 0.0,
+      "emissao_teto": 0.8
+    },
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 1.15
+    "tecido_amplitude": 0.7
   },
   "mag": {
     "_nota": "Boreas novo 21/12/2026, gerado por ferramentas/blender/boreas/gerar.py. Todos correm, nao ha clipe de caminhada: walk aponta para run. terminar_golpe deixa a recuperacao do golpe terminar quando ele esta parado (so desenho). Cajado preso no osso staff, filho de hand.R. Modelo antigo continua em assets/mag/3d/thalion.glb.",
@@ -581,28 +665,22 @@
     }
   },
   "aion": {
-    "_nota": "GLB novo 21/12/2026, modelo e rig do Codex conferidos pelo Muse, 44 clipes sem oito direcoes e sem walk, um clipe de locomocao por forma no pacing unico. Ponteiro usa clipes ponteiro_ e pose mao_ponteiro, Tecelao clipes originais e mao_tecelao. Malhas Aion_Circulo.L, Aion_Circulo.R, Aion_Aura e Aion_Lancas ficam escondidas no jogo, circulos aura e lancas gerados por codigo sao a fonte unica.",
-    "vel_ref": 129,
-    "vel_ref_ponteiro": 146,
-    "_nota_vel_ref": "Passada medida no teste_passada com escala real da forma: Tecelao 129 px/s e Ponteiro 146 px/s. Clipe toca a 1,07x e 1,06x na velocidade de cruzeiro 138 e 154,56 px/s, pe sem escorregar.",
+    "_nota": "GLB gerado por ferramentas/aion/gerar.py (malha, pintura, rig, clipes, saia, cabelo e pêndulo simulados). Um jogo de clipes por forma: Tecelão em clipes e golpes, Ponteiro em clipes_ponteiro e golpes_ponteiro. Os dedos já estão nos clipes. Círculos, aura e lanças continuam gerados por código. pernas_vivas e locomocao são só desenho.",
+    "vel_ref": 138,
+    "vel_ref_ponteiro": 154,
     "modelo": "res://assets/aion/3d/aion.glb",
     "altura_m": 2.05,
-    "altura_corpo_geo_m": 1.8,
+    "altura_corpo_geo_m": 2.0,
     "giro_graus": 0.0,
     "virar_para": "movimento",
     "arma_forma": {
       "_nota": "A espada ja vem na mao dentro do GLB. Ponteiro mostra so essa malha, Tecelao esconde e mostra circulos presos aos ossos das maos. Nao criar segunda espada solta.",
       "malha_espada": "Aion_espada_ponteiro",
-      "malhas_ocultas": [
-        "Aion_Circulo.L",
-        "Aion_Circulo.R",
-        "Aion_Aura",
-        "Aion_Lancas"
-      ],
+      "malhas_ocultas": [],
       "forma_com_espada": 1,
       "ossos_circulos": [
-        "punho.L",
-        "punho.R"
+        "runa.L",
+        "runa.R"
       ],
       "cores_circulos": [
         "ffd76a",
@@ -623,8 +701,8 @@
         "malha_anel": "Aion_anel_costas",
         "posicao": [
           0.0,
-          1.42,
-          -0.42
+          1.45,
+          -0.4
         ],
         "cor_aura": "5fe3f5",
         "cor_ouro": "ffd76a",
@@ -655,135 +733,215 @@
         "lancas_abertura_graus": 132.0,
         "lancas_comprimento": 0.58,
         "lancas_largura": 0.046,
-        "troca_velocidade": 3.2
+        "troca_velocidade": 3.2,
+        "centro_anel_m": 1.35
       },
       "runas": {
-        "_nota": "Runas das maos do Aion mago (Tecelao): anel maior com marcas e losangos, brilho alto e sem teste de profundidade para ler na camera do jogo. afastamento_mao_m empurra o circulo para fora da mao.",
+        "_nota": "Runas das mãos do Tecelão. O osso runa.L/R já olha para fora da palma: altura_mao_m afasta o círculo da mão, afastamento_mao_m desliza para o lado.",
         "marcas": 12,
         "quantidade": 6,
         "raio_marcas_m": 0.235,
         "brilho": 2.4,
         "sem_profundidade": true,
-        "altura_mao_m": 0.04,
-        "afastamento_mao_m": 0.1
+        "altura_mao_m": 0.09,
+        "afastamento_mao_m": 0.0
       }
     },
     "clipes": {
       "idle": "idle",
       "run": "run",
+      "walk": "run",
       "dash": "dash",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
       "die": "die",
-      "hurt": "hurt"
+      "hurt": "hurt",
+      "troca": "troca_tecelao",
+      "chegada": "chegada",
+      "selecao": "selecao"
     },
     "golpes": {
       "basico": {
-        "clipe": "attack",
+        "clipe": "basico",
         "velocidade": 1.0,
-        "impacto": 0.05,
+        "impacto": 0.11,
         "loop": false
       },
       "selecao": {
         "clipe": "selecao",
         "velocidade": 1.0,
-        "impacto": 0.62,
+        "impacto": 0.9,
         "loop": false
       },
       "q": {
-        "clipe": "q",
+        "clipe": "q_corte_segundo",
         "velocidade": 1.0,
-        "impacto": 0.08,
+        "impacto": 0.12,
         "loop": false
       },
       "e": {
-        "clipe": "wall",
+        "clipe": "e_bolha",
         "velocidade": 1.0,
-        "impacto": 0.06,
+        "impacto": 0.14,
         "loop": false
       },
       "ult": {
-        "clipe": "ult",
+        "clipe": "ult_fim",
         "velocidade": 1.0,
         "impacto": 0.6,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.05,
-      "q": 0.08,
-      "wall": 0.06,
-      "ult": 0.6,
-      "ponteiro_attack": 0.07,
-      "ponteiro_e": 0.06,
-      "ponteiro_ult": 0.5
+      "basico": 0.11,
+      "selecao": 0.9,
+      "q_corte_segundo": 0.12,
+      "e_bolha": 0.14,
+      "ult_fim": 0.6,
+      "ponteiro_corte1": 0.2,
+      "ponteiro_selecao": 0.24,
+      "ponteiro_q": 0.08,
+      "ponteiro_e": 0.13,
+      "ponteiro_ult": 0.6,
+      "ponteiro_corte2": 0.2
     },
     "loop": [
       "idle",
       "run",
+      "stun",
       "ponteiro_idle",
-      "ponteiro_run"
+      "ponteiro_run",
+      "ponteiro_stun"
     ],
     "luz": {
       "_nota": "Exposicao do heroi em partida (arena3d/heroi_visual_3d.gd). tinta_forma_alfa 0 = sem camada aditiva permanente por cima do corpo, era ela que lavava o Aion ate quase branco. exposicao multiplica a cor do modelo, rim e a luz de borda, emissao_teto limita o brilho que ja vem no GLB. Vale o mesmo bloco luz em qualquer classe, sem bloco vale o padrao contido do codigo.",
       "tinta_forma_alfa": 0.0,
-      "exposicao": 0.92,
+      "exposicao": 0.82,
       "levantar_escuro": 0.08,
       "rim": 0.16,
       "rim_tinta": 0.45,
       "emissao_teto": 0.45,
       "emissao_escuro": 0.07
     },
-    "tecido_amplitude": 1.25,
+    "tecido_amplitude": 0.7,
     "clipes_ponteiro": {
       "idle": "ponteiro_idle",
       "run": "ponteiro_run",
+      "walk": "ponteiro_run",
       "dash": "ponteiro_dash",
+      "parar": "ponteiro_freada",
+      "virar": "ponteiro_virada",
+      "stun": "ponteiro_stun",
       "die": "ponteiro_die",
-      "hurt": "ponteiro_hurt"
+      "hurt": "ponteiro_hurt",
+      "troca": "troca_ponteiro",
+      "chegada": "ponteiro_chegada",
+      "selecao": "ponteiro_selecao"
     },
     "golpes_ponteiro": {
       "atk1": {
-        "clipe": "ponteiro_attack",
-        "impacto": 0.07,
-        "loop": false
+        "clipe": "ponteiro_corte1",
+        "velocidade": 1.3,
+        "impacto": 0.2,
+        "loop": false,
+        "alternar": [
+          "ponteiro_corte1",
+          "ponteiro_corte2"
+        ]
       },
       "selecao": {
         "clipe": "ponteiro_selecao",
-        "impacto": 0.62,
+        "velocidade": 1.0,
+        "impacto": 0.24,
         "loop": false
       },
       "q": {
         "clipe": "ponteiro_q",
-        "impacto": 0.04,
+        "velocidade": 1.0,
+        "impacto": 0.08,
         "loop": false
       },
       "e": {
         "clipe": "ponteiro_e",
-        "impacto": 0.06,
+        "velocidade": 1.0,
+        "impacto": 0.13,
         "loop": false
       },
       "ult": {
         "clipe": "ponteiro_ult",
-        "impacto": 0.5,
+        "velocidade": 1.0,
+        "impacto": 0.6,
         "loop": false
       }
     },
-    "poses_mao": {
-      "tecelao": "mao_tecelao",
-      "tecelao_basico": "mao_tecelao_basico",
-      "tecelao_q": "mao_tecelao_q",
-      "tecelao_e": "mao_tecelao_e",
-      "tecelao_dash": "mao_tecelao_dash",
-      "tecelao_ult": "mao_tecelao_ult",
-      "ponteiro": "mao_ponteiro",
-      "ponteiro_basico": "mao_ponteiro_basico",
-      "ponteiro_q": "mao_ponteiro_q",
-      "ponteiro_e": "mao_ponteiro_e",
-      "ponteiro_dash": "mao_ponteiro_dash",
-      "ponteiro_ult": "mao_ponteiro_ult"
+    "tecido_fluidez_porcentagem": 110,
+    "tecido_angulo_max_graus": 16,
+    "tecido_forca_velocidade": 0.012,
+    "terminar_golpe": true,
+    "locomocao": {
+      "_nota": "Peso de homem grande (arena3d/peso_corpo.gd): demora um pouco para tombar e volta firme.",
+      "osso": "spine",
+      "inclina_graus": 9,
+      "por_aceleracao": 0.005,
+      "por_giro": 0.028,
+      "frequencia_hz": 2.4,
+      "amortecimento": 0.7,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
     },
-    "tecido_fluidez_porcentagem": 145,
-    "tecido_angulo_max_graus": 24,
-    "tecido_forca_velocidade": 0.02
+    "pernas_vivas": {
+      "_nota": "Pernas correm por baixo do golpe nas duas formas (arena3d/pernas_vivas.gd): ele nunca desliza conjurando ou cortando em movimento.",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L",
+        "skirt1_1",
+        "skirt1_2",
+        "skirt1_3",
+        "skirt2_1",
+        "skirt2_2",
+        "skirt2_3",
+        "skirt3_1",
+        "skirt3_2",
+        "skirt3_3",
+        "skirt4_1",
+        "skirt4_2",
+        "skirt4_3",
+        "skirt5_1",
+        "skirt5_2",
+        "skirt5_3",
+        "skirt6_1",
+        "skirt6_2",
+        "skirt6_3",
+        "skirt7_1",
+        "skirt7_2",
+        "skirt7_3",
+        "skirt8_1",
+        "skirt8_2",
+        "skirt8_3",
+        "skirt9_1",
+        "skirt9_2",
+        "skirt9_3"
+      ]
+    }
   },
   "atlas": {
     "_nota": "GLB gerado por ferramentas/atlas/gerar.py (malha, textura, rig e clipes) a partir da arte oficial em assets/atlas/arte. Atlas nunca anda: walk e a mesma corrida, so existe porque o contrato pede o nome. attack_dir = soco da direita dele (braco da toga), attack_esq = o outro. terminar_golpe = parado, a recuperacao do golpe termina. Skins Alpha e Beta saem do mesmo comando.",

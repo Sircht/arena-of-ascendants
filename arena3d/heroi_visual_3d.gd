@@ -23,6 +23,7 @@ const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
+const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
 const MISTURA_GOLPE := 0.05      # golpe entra rápido: leitura de combate em primeiro lugar
 const PPM := 24.0                # pixels da simulação por metro (mesmo de jogo_base.gd)
 const VEL_MIN := 0.5             # limites de aceleração de um golpe (abaixo/acima disso, corta o começo do clipe)
@@ -91,6 +92,10 @@ var _colosso_caido := false      # morreu transformado: a morte começa no corpo
 var _brasa: Array = []           # materiais com emissão que acendem junto com a forma
 var _malha_forma: MeshInstance3D # malha com o morph do Colosso (mede quanto da forma já entrou)
 var _dash_ant := 0.0
+var _pedido_extra := ""             # clipe pedido neste quadro (troca, chegada)
+var _forma_ant := -1
+var _lugar_ant := Vector2.INF
+var _alterna_n := 0                 # vez do golpe com "alternar" quando este PC não conhece o combo
 var _seq_aura_ant := ""
 var _modelo_y_base := 0.0
 var _altura_placa_atual := 0.0   # altura estável da placa em m, suavizada na troca de forma
@@ -932,6 +937,7 @@ func sincronizar(m, sim, dt: float) -> void:
 			else:
 				modelo.position.y = _modelo_y_base
 	_dash_ant = float(m.dash)
+	_pedido_extra = _pedido_extra_de(m)
 	# 1) qual animação (mesma prioridade do sprite_name do main.gd)
 	if m.hp <= 0.0:
 		_tocar("die", _nome_clipe("die"), false, 1.0, MISTURA)
@@ -964,7 +970,9 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("volta", "colosso_volta", true, 1.0, MISTURA)
 	elif estado == "volta" and ap.is_playing() and not correndo:
 		pass   # parado: o Colosso termina de murchar antes do idle
-	elif not correndo and estado == "virar" and ap.is_playing():
+	elif _pedido_extra != "" and not correndo and _tem_clipe_extra(_pedido_extra):
+		_tocar(_pedido_extra, _nome_clipe(_pedido_extra), true, 1.0, MISTURA_GOLPE)   # Aion: trocou de forma ou voltou para o relógio
+	elif not correndo and estado in ["virar", "troca", "chegada"] and ap.is_playing():
 		pass
 	elif not correndo and _tem_clipe_extra("virar") and pernas_vivas.virou_parado() and estado == "idle":
 		_tocar("virar", _nome_clipe("virar"), true, 1.0, MISTURA_GOLPE)   # virou parado: passinhos, não pião
@@ -1094,6 +1102,21 @@ func _pose_mao_aion(dt: float, golpe: bool, slot: String) -> void:
 			esqueleto.set_bone_pose_rotation(osso, an.rotation_track_interpolate(tr, t))
 
 
+## Clipes pedidos por acontecimento, sem golpe na simulação: "troca" (Aion mudou de forma) e
+## "chegada" (sumiu e apareceu longe sem dash: Passo Anterior). Só valem se o herói os declarar em "clipes".
+func _pedido_extra_de(m) -> String:
+	var lugar := Vector2(m.x, m.y)
+	var pedido := ""
+	if _lugar_ant != Vector2.INF and m.hp > 0.0:
+		if _forma_ant >= 0 and int(m.aion_forma) != _forma_ant:
+			pedido = "troca"
+		elif m.dash <= 0.0 and lugar.distance_to(_lugar_ant) > SALTO_CHEGADA_PX:
+			pedido = "chegada"
+	_forma_ant = int(m.aion_forma)
+	_lugar_ant = lugar
+	return pedido
+
+
 func _golpe(m) -> void:
 	# golpe novo = sequência diferente, ou a mesma sequência recomeçou (combo repetindo atk1)
 	var novo: bool = m.seq != _seq_ref or m.seq_left > _seq_left_ant + 0.02
@@ -1104,6 +1127,15 @@ func _golpe(m) -> void:
 	var n := str(info.get("clipe", ""))
 	if n == "":
 		return   # sem clipe para esta skill: continua a pose que estava (nunca T-pose)
+	# "alternar": golpe repetido troca de clipe a cada acerto do combo (Aion Ponteiro: corte e revés),
+	# na mesma conta que escolhe o lado do rastro da lâmina em herois/skills_aion.gd
+	var alternar: Array = info.get("alternar", [])
+	if not alternar.is_empty():
+		var acertos := int(m.get_meta("aion_combo_ponteiro", 0)) if m.has_meta("aion_combo_ponteiro") else _alterna_n
+		_alterna_n += 1
+		var alt := str(alternar[acertos % alternar.size()])
+		if ap.has_animation(alt):
+			n = alt
 	if info.has("loop"):
 		ap.get_animation(n).loop_mode = Animation.LOOP_LINEAR if bool(info["loop"]) else Animation.LOOP_NONE
 	var plano := plano_golpe(n, float(m.seq_t), float(m.seq_hit), info)
@@ -1647,10 +1679,10 @@ func _aion_costas(forma: int, dt: float, arma: Dictionary) -> void:
 	_aion_lancas_costas.scale = Vector3.ONE * lerpf(0.45, 1.0, suave)
 	_aion_lancas_costas.rotation.z = sin(_aion_t * 1.7) * 0.045
 	if _aion_anel_costas != null:
-		# centro da malha no GLB fica em y 1,27: escala compensa para não descer
+		# escala em volta do centro do emblema (costas.centro_anel_m), para não descer
 		var esc := Vector3(lerpf(1.0, 0.72, suave), lerpf(1.0, 1.10, suave), 1.0)
 		_aion_anel_costas.scale = esc
-		_aion_anel_costas.position.y = 1.27 * (1.0 - esc.y)
+		_aion_anel_costas.position.y = float(costas.get("centro_anel_m", 1.27)) * (1.0 - esc.y)
 
 # Clone do Passo Anterior: ESTE MESMO modelo animado, transformado em projeção
 # translúcida ciano com scanlines (shaders/holograma_aion.gdshader). Nada de cone

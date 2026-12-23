@@ -1,8 +1,9 @@
 extends SceneTree
-# Prova da Vesper DENTRO do jogo: câmera real (60 graus), luz do mapa e as skills de verdade,
+# Prova da Vesper (ou de outro herói, com classe=arc) DENTRO do jogo: câmera real (60 graus), luz do mapa e as skills de verdade,
 # acionadas pelo mesmo caminho do teclado (play_press). Grava quadros por cena.
 # Uso: godot --path . --fixed-fps 30 --resolution 960x540 -s res://ferramentas/prova_vesper.gd -- <pasta> <cenas> [opções]
 #   cenas separadas por vírgula: idle,corrida,giro,basico,basico_correndo,q,e,r,shift,parar,dano,morte
+#   carga e carga_correndo = segura o clique e solta (Lyra); forma=1 começa na outra forma (Aion)
 #   tela = um print do quadro inteiro, com interface (use --resolution 1280x720)
 #   dojo = roda no Dojo (treino); bots=60 = partida todos contra todos com 60; largura=18 muda o zoom.
 
@@ -18,6 +19,8 @@ var aquecido := false   # a câmera da partida começa num passeio pelo mapa: es
 var cam: Camera3D
 var dojo := false
 var bots := 2
+var classe := "ves"
+var forma := 0
 var recorte := 0.36   # fração da altura do quadro da partida que entra na foto
 
 
@@ -28,7 +31,11 @@ func _initialize() -> void:
 			dojo = true
 		if a.begins_with("bots="):
 			bots = int(a.trim_prefix("bots="))
-	var partida := {"acc_name": "Vesper", "f_name": "Alvo", "acc_title": "", "my_cls": "ves", "diff": 1, "ffa_n": bots}
+		if a.begins_with("classe="):
+			classe = a.trim_prefix("classe=")
+		if a.begins_with("forma="):
+			forma = int(a.trim_prefix("forma="))
+	var partida := {"acc_name": "Prova", "f_name": "Alvo", "acc_title": "", "my_cls": classe, "diff": 1, "ffa_n": bots}
 	if dojo:
 		partida["mode"] = "treino"
 	Engine.set_meta("arena3d_partida", partida)
@@ -98,6 +105,8 @@ func _preparar() -> void:
 	m.invis_t = 0.0
 	m.inv = 0.0
 	m.set_meta("ves_alvo", null)
+	if classe == "aion":
+		m.aion_forma = forma
 	m.combo_t = 0.0
 	m.stun = 0.0
 	for k in m.cd:
@@ -199,6 +208,14 @@ func _rodar() -> void:
 				await _gravar(pasta, c, 1.1)
 				Input.action_release(CTRL.A("ataque"))
 				await _gravar(pasta, c, 0.8)
+			"carga", "carga_correndo":
+				Input.action_press(CTRL.A("ataque"))
+				if c == "carga_correndo":
+					_andar(-1, 0)
+				await _gravar(pasta, c, 1.1)
+				Input.action_release(CTRL.A("ataque"))
+				await _gravar(pasta, c, 0.7)
+				_andar(0, 0)
 			"basico_correndo":
 				Input.action_press(CTRL.A("ataque"))
 				for d in [[1, 1, 0.8], [-1, 0, 0.8], [0, -1, 0.8]]:
@@ -243,6 +260,6 @@ func _rodar() -> void:
 
 func _visual():
 	for n in cena.find_children("*", "Node3D", true, false):
-		if n.get("cls") == "ves" and n.get("ap") != null:
+		if n.get("cls") == classe and n.get("ap") != null:
 			return n
 	return null
