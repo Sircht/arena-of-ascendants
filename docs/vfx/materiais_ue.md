@@ -1,6 +1,6 @@
 # Materiais Unreal das 30 skills
 
-> **RECEITA NÃO EXECUTADA.** Este documento foi escrito sem Unreal Engine: não existe UE neste ambiente nem no PC do dono (sem UnrealEditor, sem .uproject), não há Blender, nem acesso ao Google Drive ou ao ChatGPT. O Codex só existe como app desktop (sem CLI) e não atua no Unreal. Nada aqui foi aberto, compilado ou testado no editor. Gerado por `ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json` (fonte única). Não edite à mão: mude o gerador e rode de novo.
+> **RECEITA NÃO EXECUTADA.** Este documento foi escrito sem Unreal Engine: não existe UE neste ambiente nem no PC do dono (sem UnrealEditor, sem .uproject), não há Blender, nem acesso ao Google Drive. Nada aqui foi aberto, compilado ou testado no editor. Gerado por `ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json` (fonte única). Não edite à mão: mude o gerador e rode de novo.
 
 O script `ferramentas/vfx_skills/ue_criar_materiais.py` tenta criar tudo isto automaticamente (não testado: sem Unreal aqui). Esta página é a referência para montar ou conferir à mão.
 

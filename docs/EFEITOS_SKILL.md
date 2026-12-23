@@ -9,7 +9,7 @@ Cada herói tem **um arquivo**: `data/efeitos_skill/<heroi>.json`. Tudo o que ap
 | Exemplos que funcionam | `data/efeitos_skill/exemplo.json` |
 | Relógio e som | `nucleo/efeitos_skill.gd` |
 | Desenho | `arena3d/vfx_camadas_3d.gd` e `shaders/vfx_camada_*` |
-| Desenhos 2D de três tons | `assets/vfx/pecas_2d/` (imagens do Codex: `docs/PECAS_2D_CODEX.md`) |
+| Desenhos 2D de três tons | `assets/vfx/pecas_2d/` (regras: `docs/PECAS_2D.md`) |
 
 O efeito **nunca** causa dano nem muda a luta.
 

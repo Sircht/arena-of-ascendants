@@ -6,7 +6,7 @@ habilidades, inimigos na ponta direita (só nome e selo, o herói deles nunca ap
 grande embaixo da grade. Fundo novo do hub. A seleção solo contra bots (`interface/ui_select.gd`)
 segue o mesmo desenho.
 
-Regra do Christopher: tudo modular. Nenhuma imagem desta tela tem texto grudado. Para mudar sem IA:
+Regra do Christopher: tudo modular. Nenhuma imagem desta tela tem texto grudado. Para mudar:
 
 - **trocar uma imagem**: salve por cima do PNG, com o mesmo nome, nesta pasta;
 - **mover ou redimensionar**: mude os números em `data/selecao_layout.json` (pixels de uma tela 1920x1080);

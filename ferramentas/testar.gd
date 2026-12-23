@@ -1,5 +1,5 @@
 extends SceneTree
-# Teste automático SEM IA: confere se todos os scripts carregam, se o balance.json está certo
+# Teste automático: confere se todos os scripts carregam, se o balance.json está certo
 # e roda partidas rápidas bot x bot (1x1 com todos os confrontos e algumas 3x3) procurando erros.
 # Rode com ferramentas\testar.bat. No fim mostra "TUDO OK" ou a lista de problemas.
 

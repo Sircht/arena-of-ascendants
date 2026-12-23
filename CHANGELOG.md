@@ -97,7 +97,7 @@
 - Ninguém mais fica entalado em fresta entre peça e borda: o lutador volta para o último lugar em que o corpo inteiro cabe.
 - Bot não persegue mais rastro que ficou fora da zona segura (ficava indo e voltando na borda).
 - Atlas: os pilares da ult agora têm a cor de cada skin (padrão dourada, Alpha roxa e Beta ciano), inclusive na prévia da coleção.
-- Efeitos: as 20 peças 2D das skills (comuns, Daiken, Valeron e Atlas) foram trocadas por imagens novas feitas no Codex, sem mudar receitas, sons nem o Brom.
+- Efeitos: as 20 peças 2D das skills (comuns, Daiken, Valeron e Atlas) foram trocadas por imagens novas, sem mudar receitas, sons nem o Brom.
 
 ## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
 
@@ -153,7 +153,7 @@
 
 ## 0.1.62-alpha
 
-- Skins exclusivas do Atlas: Alpha branco/ouro/azul (fase alpha ou codigo de resgate) e Beta preto/prata/vermelho (pacote beta), no inventario categoria Skins, splash na selecao e materiais remapeados no modelo 3D da partida/Dojo sem mexer na base aprovada. Concept sheet gerado no ChatGPT como referencia de cores/modelagem. Botao Discord do launcher com simbolo em forma oficial recolorido no estilo da barra, sem fundo.
+- Skins exclusivas do Atlas: Alpha branco/ouro/azul (fase alpha ou codigo de resgate) e Beta preto/prata/vermelho (pacote beta), no inventario categoria Skins, splash na selecao e materiais remapeados no modelo 3D da partida/Dojo sem mexer na base aprovada. Concept sheet como referencia de cores/modelagem. Botao Discord do launcher com simbolo em forma oficial recolorido no estilo da barra, sem fundo.
 
 ## 0.1.61-alpha
 
@@ -407,7 +407,7 @@
 
 ## 2026-12-17 — 0.1.8-alpha
 
-- Atlas novo do Codex jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
+- Atlas novo jogável, modelo aprovado com pintura handpainted e os mesmos clipes de soco, Q, E, ult, corrida e morte.
 - Escudos orbitais da passiva: um, dois ou três conforme as placas, perto do corpo, sem xray e escondidos pelo fog junto do Atlas.
 
 ## 2026-12-17 — 0.1.7-alpha
@@ -578,7 +578,7 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 ## 2026-12-14 (build-65)
 
-- Setinha de direção centrada de volta (patch do Muse, `setinha-centralizada.patch`), com o
+- Setinha de direção centrada de volta (`setinha-centralizada.patch`), com o
   teste de ancoragem do dash conferindo as 8 direções.
 - Animações KayKit nos heróis: morte e tranco de dano do KayKit (o mesmo `anim_geral.glb` do
   público) convertidos para o esqueleto dos 6 heróis (`arena3d/kaykit_retarget.gd`).

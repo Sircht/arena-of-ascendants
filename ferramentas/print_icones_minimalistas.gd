@@ -1,5 +1,5 @@
 extends SceneTree
-# Prova dos icones minimalistas do ChatGPT: todos os herois no HUD, cooldown
+# Prova dos icones minimalistas: todos os herois no HUD, cooldown
 # preto e branco e Aion trocando de forma com C (icones dos dois kits).
 # Uso: godot --path . --resolution 1280x720 -s res://ferramentas/print_icones_minimalistas.gd -- <pasta>
 
@@ -72,7 +72,7 @@ class Tela:
 	func _draw() -> void:
 		draw_rect(Rect2(0, 0, 960, 540), Color(0.035, 0.055, 0.11))
 		UI.title(self, "ÍCONES MINIMALISTAS DAS SKILLS", Vector2(36, 40), 27, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 700.0)
-		UI.text(self, "Folhas do ChatGPT recortadas. Moldura na cor do herói, cooldown preto e branco.", Vector2(38, 64), 15, Color(0.82, 0.86, 0.96))
+		UI.text(self, "Folhas recortadas. Moldura na cor do herói, cooldown preto e branco.", Vector2(38, 64), 15, Color(0.82, 0.86, 0.96))
 		for linha in range(HEROIS.size()):
 			var cls: String = HEROIS[linha]
 			var y := 104.0 + linha * 52.0

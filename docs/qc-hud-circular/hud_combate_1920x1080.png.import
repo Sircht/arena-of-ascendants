@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d72t8dw2oax3"
-path="res://.godot/imported/hud_combate_1920x1080.png-87ca463671f480de2d17e92bf7f6ff05.ctex"
+path="res://.godot/imported/hud_combate_1920x1080.png-905d71317ebb11483dad9c8f98b5b61a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/qc-hud-circular/hud_combate_1920x1080.png"
-dest_files=["res://.godot/imported/hud_combate_1920x1080.png-87ca463671f480de2d17e92bf7f6ff05.ctex"]
+dest_files=["res://.godot/imported/hud_combate_1920x1080.png-905d71317ebb11483dad9c8f98b5b61a.ctex"]
 
 [params]
 

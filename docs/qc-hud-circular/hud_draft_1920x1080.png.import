@@ -3,7 +3,7 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b0l4kwwgil4on"
-path="res://.godot/imported/hud_draft_1920x1080.png-6803d356884684594aa65f0da4f3128f.ctex"
+path="res://.godot/imported/hud_draft_1920x1080.png-ad401493775cc177412ce9dd6db0aa4a.ctex"
 metadata={
 "vram_texture": false
 }
@@ -11,7 +11,7 @@ metadata={
 [deps]
 
 source_file="res://docs/qc-hud-circular/hud_draft_1920x1080.png"
-dest_files=["res://.godot/imported/hud_draft_1920x1080.png-6803d356884684594aa65f0da4f3128f.ctex"]
+dest_files=["res://.godot/imported/hud_draft_1920x1080.png-ad401493775cc177412ce9dd6db0aa4a.ctex"]
 
 [params]
 

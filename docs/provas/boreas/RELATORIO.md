@@ -64,7 +64,7 @@ Alterados:
 
 O modelo antigo, `thalion.glb`, continua no lugar.
 
-## Como integrar (Muse)
+## Como integrar
 
 1. Não depende dos pacotes do Nocthar e do Brom. Pode entrar em qualquer ordem. Sugestão: Boreas, Nocthar, Brom.
 2. Os três podem trazer as mesmas linhas em `heroi_visual_3d.gd` e `teste_kaykit_herois.gd`. Se der conflito, fique com uma cópia só.

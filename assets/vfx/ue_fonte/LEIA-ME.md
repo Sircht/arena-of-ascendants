@@ -1,7 +1,6 @@
-# ue_fonte: 28 texturas VFX, 22 ativas e 6 aposentadas (lote do Claude, 14/12/2026)
+# ue_fonte: 28 texturas VFX, 22 ativas e 6 aposentadas (lote de 14/12/2026)
 
-Geradas por código (Python, Pillow e numpy), arte própria. A especificação de cada uma está em
-`docs/vfx/texturas_chatgpt.json`, e `manifesto.json` traz o tamanho e o sha256 de cada ficheiro.
+Geradas por código (Python, Pillow e numpy), arte própria. `manifesto.json` traz o tamanho e o sha256 de cada ficheiro.
 O QC de 14/12 confirmou as 28 com o tamanho pedido e o sha256 certo. As costuras dos ficheiros
 tileáveis medem: Perlin 2,6, Voronoi 3,7 a 4,5, gelo 0,4 e elo 0,0 (diferença média, 0 a 255).
 
@@ -15,8 +14,8 @@ reuso futuro, mas não entram no jogo e o teste falha se voltarem a entrar:
 - `T_VFX_Faixa_Rastro`, duplicava o rastro da Avalanche;
 - `FB_VFX_Impacto_Estouro` e `FB_VFX_Fumaca_Puff`, duplicavam o flipbook da explosão.
 
-Build-65: as 22 ativas entram por skill, por cima do atlas Codex das 30 skills
-(`assets/vfx/atlas_codex/`, build-60), que continua a ser a arte principal de cada skill
+Build-65: as 22 ativas entram por skill, por cima do atlas das 30 skills
+(`assets/vfx/atlas_skills/`, build-60), que continua a ser a arte principal de cada skill
 (`camada_ue` em `arena3d/vfx_piloto_3d.gd`):
 
 - `FB_dk_r_Buraco_Negro` no Eclipse (Nyxar R), dissolvido pelo `T_VFX_Ruido_Perlin_Tile`;

@@ -1,4 +1,4 @@
-# Como modificar o jogo (sem IA)
+# Como modificar o jogo
 
 Regra de ouro: **mude uma coisa, rode `ferramentas/testar.bat`, veja TUDO OK**. Dentro do jogo, **F5** recarrega o `data/balance.json` sem fechar.
 
@@ -76,4 +76,4 @@ O jogo continua escrito em português no código e nos JSON. Na hora de desenhar
 3. Desfaça a última mudança (no GitHub Desktop: botão direito no arquivo → Discard changes).
 
 ## 10. Usando o Git (para não perder nada)
-O jogo está num repositório **privado** no seu GitHub. Use o **GitHub Desktop**: depois de uma mudança que deu TUDO OK, escreva uma frase do que mudou e clique em *Commit* e depois *Push*. Qualquer IA (Claude, Codex, Cursor) lê o `AGENTS.md` e segue as mesmas regras.
+O jogo está num repositório **privado** no seu GitHub. Use o **GitHub Desktop**: depois de uma mudança que deu TUDO OK, escreva uma frase do que mudou e clique em *Commit* e depois *Push*. As regras do projeto estão no `AGENTS.md`.

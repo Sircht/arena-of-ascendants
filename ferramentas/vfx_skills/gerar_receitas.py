@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-gerar_receitas.py — gera a documentação Unreal/Niagara + prompts de arte das 30 skills.
+gerar_receitas.py — gera a documentação Unreal/Niagara das 30 skills.
 
 O QUE FAZ
   Lê a fonte única assets/vfx/skills/vfx_skills.json (30 skills) e escreve:
     docs/vfx/receitas_niagara.md   receita Niagara por skill (NS_<id>)
     docs/vfx/materiais_ue.md       materiais mestres + Material Instance por skill (MI_<id>)
-    docs/vfx/prompts_chatgpt.md    prompt de flipbook por skill + texturas de apoio
-    docs/vfx/handoff_codex.md      passo a passo para executar no Unreal quando ele existir
 
   Números que NÃO estão no vfx_skills.json (ex.: tempo de armar a armadilha, janela do Passo
   Sombrio) vêm de data/balance.json ou de constantes do código em herois/skills_<heroi>.gd e
@@ -40,7 +38,7 @@ DIR_DOCS = os.path.join(RAIZ, "docs", "vfx")
 AVISO = (
     "> **RECEITA NÃO EXECUTADA.** Este documento foi escrito sem Unreal Engine: não existe UE neste "
     "ambiente nem no PC do dono (sem UnrealEditor, sem .uproject), não há Blender, nem acesso ao "
-    "Google Drive ou ao ChatGPT. O Codex só existe como app desktop (sem CLI) e não atua no Unreal. "
+    "Google Drive. "
     "Nada aqui foi aberto, compilado ou testado no editor. Gerado por "
     "`ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json` "
     "(fonte única). Não edite à mão: mude o gerador e rode de novo."
@@ -1002,159 +1000,6 @@ def tem_chao(ex):
     return any(str(e.get("material", "")).endswith("_Chao") for e in ex)
 
 
-# ------------------------------------------------------------------ prompts_chatgpt.md
-DESCR_ARQ = {
-    "corte_arco": "um corte de espada em arco visto de cima, rastro de lâmina curvo que nasce, abre e some",
-    "onda_cone": "uma onda de choque em leque saindo do chão para a frente, com poeira e lascas de pedra",
-    "escudo": "um escudo rúnico de energia na frente do personagem: surge, pulsa em loop, se desfaz",
-    "impacto_salto": "o impacto de um herói pousando de um salto: cratera, anel de choque, poeira e lascas",
-    "rastro_dash": "um rastro horizontal de avanço rápido (dash) com linhas de velocidade e poeira",
-    "projetil_flecha": "uma flecha de energia em voo, vista de lado/cima, com brilho na ponta (loop)",
-    "projetil_perfurante": "uma flecha perfurante longa e brilhante em voo com rastro de energia (loop)",
-    "armadilha": "uma armadilha de espinhos no chão: abre (armando) e depois fica pulsando armada",
-    "chuva_area": "uma área circular no chão sendo atingida por uma chuva de flechas de energia",
-    "projetil_orbe": "um orbe de energia girando com faíscas (loop)",
-    "projetil_lanca": "uma lança de gelo cristalina em voo com fragmentos e névoa fria (loop)",
-    "muro": "uma muralha de blocos de gelo surgindo do chão",
-    "zona_area": "uma zona circular congelada no chão com cristais e névoa, pulsando em loop",
-    "blink": "um teleporte: implosão de energia em espiral e flash",
-    "corrente": "uma corrente espectral com gancho sendo lançada para a frente",
-    "portal_marca": "uma marca/portal sombrio desenhado no chão, pulsando em loop",
-    "buraco_negro": "um buraco negro roxo sugando partículas e depois colapsando",
-    "impacto_martelo": "o impacto de uma martelada pesada no chão, com faíscas e pedras",
-    "onda_anel": "um terremoto circular: rachaduras e onda de choque em anel saindo do centro",
-    "aura_rugido": "uma aura de fúria em volta do personagem, chamas subindo e ondas de rugido",
-    "transformacao": "uma coluna de fogo/fúria subindo do chão na transformação do herói",
-    "corte_x": "dois cortes cruzados em X, o primeiro ciano e o segundo roxo",
-    "marca_alvo": "uma marca de caçador em espiral flutuando sobre o alvo, girando em loop",
-    "danca_laminas": "uma sequência de três cortes giratórios rápidos dentro de uma área circular",
-}
-
-
-def prompt_skill(c):
-    fb = c.fb
-    W, H = fb["colunas"] * fb["quadro_w"], fb["linhas"] * fb["quadro_h"]
-    if fb["loop"]:
-        a, z = fb["quadros_loop"]
-        loop = ("Os quadros %d a %d precisam fechar um loop perfeito (o quadro %d emenda de volta no %d)." % (a, z, z, a))
-        if a > 0:
-            loop += " Os quadros 0 a %d são a entrada (aparecendo) e tocam só uma vez antes do loop." % (a - 1)
-        if z < fb["quadros"] - 1:
-            loop += " Os quadros %d a %d são a saída (sumindo)." % (z + 1, fb["quadros"] - 1)
-    else:
-        loop = "Animação de uma vez só (não precisa fazer loop): começa pequena, atinge o pico por volta do quadro %d e termina quase invisível no último." % (fb["quadros"] // 3)
-    return (
-        "Crie uma folha de sprites (sprite sheet) em pixel art para um efeito visual de jogo: %s.\n"
-        "Nome do efeito: \"%s\" (habilidade %s do herói %s). Descrição da jogabilidade: %s\n"
-        "Formato EXATO: imagem PNG de %d × %d px, grade de %d colunas × %d linhas, %d quadros de %d × %d px cada, lidos da esquerda para a direita e de cima para baixo, sem margem nem espaço entre quadros, cada quadro centralizado na própria célula sem invadir a vizinha. Toca a %d fps. %s\n"
-        "Fundo 100%% transparente (canal alpha real, alpha reto, sem fundo xadrez desenhado, sem sombra projetada de fundo).\n"
-        "Estilo: pixel art nítida, pixels quadrados sem anti-aliasing nem desfoque, contorno legível, poucas cores. Paleta restrita a estes tons e variações de brilho deles: principal %s, secundária %s, núcleo/brilho %s, mais transparência.\n"
-        "Câmera: vista de cima inclinada a 50° (top-down 2.5D, ortográfica); o que está no chão aparece como elipse achatada, o que é vertical aparece em pé.\n"
-        "Proibido: texto, letras, números, logotipos, marcas d'água, personagens, interface, e qualquer imitação de arte, personagem ou efeito de um jogo existente. Crie um visual original.\n"
-        "Legibilidade: o formato do efeito deve ser reconhecível em 1 quadro pequeno; núcleo mais claro, borda bem definida."
-        % (DESCR_ARQ[c.arq], c.s["nome"], SLOT_NOME[c.slot], c.s["nome_heroi"], c.s["desc"], W, H, fb["colunas"], fb["linhas"],
-           fb["quadros"], fb["quadro_w"], fb["quadro_h"], fb["fps"], loop, c.c1, c.c2, c.c3))
-
-
-def doc_prompts(itens):
-    L = ["# Prompts para o ChatGPT (flipbooks e texturas de apoio)", "",
-         "> **NÃO EXECUTADO.** Nesta sessão não há acesso ao ChatGPT nem a geração de imagem; nenhum destes prompts foi rodado e nenhuma imagem foi gerada. Gerado por `ferramentas/vfx_skills/gerar_receitas.py` a partir de `assets/vfx/skills/vfx_skills.json`.",
-         "", "> **Para o Unreal/Niagara use `texturas_chatgpt.md`** (28 texturas sem duplicar, com tint). Os prompts abaixo são das 30 folhas JÁ COLORIDAS e pré-achatadas a 50° no estilo do jogo Godot: servem para trocar as folhas procedurais de `assets/vfx/skills/` direto, sem passar pelo Unreal.",
-         "", "## Como usar", "",
-         "1. Cole um prompt por conversa (o ChatGPT erra a grade quando são vários de uma vez).",
-         "2. Confira a imagem: tamanho exato em px, grade colunas×linhas, fundo transparente de verdade (abra num editor e veja o canal alpha). Se vier com fundo, use `ferramentas/fatiar_sprites.bat` para apagar o fundo ou peça de novo.",
-         "3. Se o tamanho vier errado, redimensione com **vizinho mais próximo** (nearest) para o tamanho exato; nunca bilinear.",
-         "4. Salve em `assets/vfx/skills/<heroi>/<id>_sheet.png` (o caminho do JSON).",
-         "",
-         "## Checklist de licença (obrigatório para cada imagem)", "",
-         "- Pelos Termos de Uso da OpenAI, o usuário é dono da saída (output) que gerou, respeitadas as políticas de uso; confira a versão vigente dos termos no dia da geração.",
-         "- Registre no manifesto do pacote (o `vfx_skills.json`/manifesto de licenças do projeto, conforme o agente de licenças definir): **data**, **ferramenta/modelo**, **prompt exato** usado, **conta** (só o nome do dono, sem e-mail) e o arquivo resultante.",
-         "- Rejeite a imagem se ela lembrar claramente arte, personagem, logo ou efeito de um jogo existente. **Nunca copiar** (nem forma, nem paleta, nem composição).",
-         "- Não envie ao ChatGPT arte de terceiros (`assets/vfx/terceiros/`) como referência: essa arte não pode ser distribuída.",
-         "- Sem texto, sem marca d'água. Se aparecer, apague ou gere de novo.",
-         "", "## Texturas de apoio (compartilhadas)", "",
-         "**T_VFX_ruido_tile** (erosão/distorção):", "",
-         "```",
-         "Crie uma textura PNG de 128 × 128 px em tons de cinza, ruído orgânico suave (tipo nuvem/Perlin) que seja perfeitamente tileável (as bordas emendam em todas as direções), sem texto, sem padrão repetido óbvio, contraste médio, preto a branco.",
-         "```",
-         "", "**T_VFX_gradiente_radial** (brilho/núcleo):", "",
-         "```",
-         "Crie uma textura PNG de 64 × 64 px: gradiente radial branco no centro indo a totalmente transparente na borda, em pixel art com 5 degraus de brilho bem marcados (sem suavização), fundo transparente, sem texto.",
-         "```",
-         "", "**T_VFX_gradiente_linear** (ribbons):", "",
-         "```",
-         "Crie uma textura PNG de 128 × 16 px: faixa horizontal que vai de branco opaco à esquerda até transparente à direita, em 6 degraus de pixel art, bordas de cima e de baixo com 2 px mais escuros, fundo transparente, sem texto.",
-         "```",
-         "", "**T_VFX_elo_corrente** (Corrente de Almas, ribbon tileável):", "",
-         "```",
-         "Crie uma textura PNG de 32 × 16 px em pixel art: um elo de corrente espectral visto de lado, tileável na horizontal, cores #b866ff, #3a0f6e e #f3e6ff, fundo transparente, sem texto.",
-         "```",
-         "", "## Prompts por skill", ""]
-    for c, ex, total in itens:
-        L.append("### %s — %s (%s)" % (c.id, c.s["nome"], c.s["nome_heroi"]))
-        L.append("")
-        L.append("Saída: `%s` (%d×%d quadros de %d×%d px)." % (c.fb["arquivo"], c.fb["colunas"], c.fb["linhas"], c.fb["quadro_w"], c.fb["quadro_h"]))
-        L.append("")
-        L.append("```")
-        L.append(prompt_skill(c))
-        L.append("```")
-        L.append("")
-    return "\n".join(L) + "\n"
-
-
-# ------------------------------------------------------------------ handoff_codex.md
-def doc_handoff(itens):
-    L = ["# Handoff: executar o pacote de VFX no Unreal (Codex ou o dono)", "",
-         "> **RECEITA NÃO EXECUTADA.** Escrito sem Unreal Engine: não há UE neste ambiente nem no PC do dono hoje (sem UnrealEditor, sem .uproject), sem Blender, sem Google Drive, sem ChatGPT. O Codex do PC é o app desktop da Microsoft Store (sem CLI) e **não** consegue operar o Unreal sozinho: quem executa é o dono, com o Codex ajudando a ler/ajustar os scripts. O PC (RTX 3060 Ti) roda UE 5.x se o UE for instalado.",
-         "", "## Regras", "",
-         "- **Não** dar `git push`, merge nem abrir PR sem o dono pedir. Trabalhe na branch local `vfx-skills-local`.",
-         "- **Não** usar nenhum asset sem licença clara (Marketplace/Fab só com licença que permita jogo comercial e registro no manifesto). Arte de `assets/vfx/terceiros/` não pode ser publicada nem distribuída.",
-         "- **Arte sempre original.** Não copiar forma, paleta, efeito nem composição de nenhum jogo.",
-         "- Não mudar números de jogo: eles vêm de `data/balance.json` → `assets/vfx/skills/vfx_skills.json`. Se um número mudar, rode `python3 ferramentas/vfx_skills/gerar_receitas.py` de novo.",
-         "- O projeto Unreal fica **fora do repositório** (não versionar binários do UE no Git do jogo).",
-         "", "## 1. Instalar", "",
-         "1. Epic Games Launcher → Unreal Engine **5.4 ou mais novo** (5.4/5.5/5.6).",
-         "2. Criar projeto em branco (Games → Blank, Blueprint, sem Starter Content) chamado **ArenaVFX** em `C:\\Users\\chris\\OneDrive\\Documentos\\ArenaVFX_UE`. Dica: OneDrive sincroniza a pasta `DerivedDataCache`/`Intermediate` e deixa tudo lento: pause a sincronização ou exclua essas pastas do OneDrive.",
-         "3. Edit → Plugins: ligar **Niagara** (vem ligado), **Python Editor Script Plugin**, **Editor Scripting Utilities** e **glTF Importer**. Reiniciar o editor.",
-         "4. Edit → Project Settings → Python: marcar *Developer Mode* (gera stubs para autocompletar) — opcional.",
-         "", "## 2. Importar", "",
-         "1. Os 30 sheets PNG ainda precisam existir em `assets/vfx/skills/<heroi>/<id>_sheet.png` (gerados pelo pacote procedural ou pelos prompts de `prompts_chatgpt.md`). O script pula os que faltarem e avisa.",
-         "2. Meshes glTF do pacote (`vfx_anel`, `vfx_quad_chao`, `vfx_cone_telegraph`, `vfx_faixa`, `vfx_estilhaco`, `vfx_coluna`): Content Browser → Import → `/Game/VFX/Meshes/`, nomes `SM_vfx_*`, Import Uniform Scale tal que 1 unidade glTF = 1 m (glTF é em metros → UE converte para 100 cm automaticamente). Conferir: `SM_vfx_quad_chao` deve medir 100×100 cm.",
-         "3. Rodar o script: Tools → Execute Python Script… → `<repo>\\ferramentas\\vfx_skills\\ue_criar_materiais.py` (ou no Output Log, modo Python: `exec(open(r'<repo>\\ferramentas\\vfx_skills\\ue_criar_materiais.py', encoding='utf-8').read())`; nesse modo defina antes a variável de ambiente `ARENA_VFX_SKILLS_DIR` com a pasta `<repo>\\ferramentas\\vfx_skills`, porque `exec` não define `__file__`). Ele cria `/Game/VFX/Texturas/T_<id>_sheet`, `/Game/VFX/Materiais/M_VFX_*` e `/Game/VFX/Materiais/Instancias/MI_<id>` (+ `MI_<id>_Chao`). Ler o Output Log: cada nó que não pôde ser criado aparece como `[VFX] AVISO`.",
-         "4. Abrir cada M_VFX_* e conferir contra `docs/vfx/materiais_ue.md`; corrigir à mão o que o log apontar e clicar Apply.",
-         "", "## 3. Montar os Niagara Systems (manual)", "",
-         "A API Python do Niagara **não cria emissores nem adiciona/configura módulos de forma confiável** (não há função estável para inserir módulos no stack). Por isso esta parte é manual ou por template:",
-         "",
-         "1. Criar 6 emissores-modelo à mão em `/Game/VFX/Niagara/Modelos/`: `NE_Burst_Sprite`, `NE_Rate_Sprite`, `NE_Ribbon`, `NE_Mesh_Anel`, `NE_Flipbook_SubUV` (com o Scratch Pad de intro+loop), `NE_Telegraph_Chao` (Mesh + Dynamic Parameter Progresso = Normalized Age).",
-         "2. Para cada skill: New Niagara System → *Empty* → `NS_<id>` em `/Game/VFX/Niagara/`; adicionar os emissores a partir dos modelos e preencher os números de `docs/vfx/receitas_niagara.md` (contagens, vidas, tamanhos em cm, curvas, Sub Image Size, User params).",
-         "3. Effect Types: criar `EFT_Arena_Basico`, `EFT_Arena_Skill`, `EFT_Arena_Ult` com Low/Medium/High (Spawn Count Scale 0,35/0,65/1,0) e atribuir em cada NS.",
-         "4. Conferir o pico: Niagara Debugger (ou `fx.Niagara.Debug.Hud 1`) mostrando partículas vivas ≤ `orcamento_particulas` de cada skill.",
-         "", "## 4. Renderizar flipbooks de volta para o Godot", "",
-         "1. Cena de captura: fundo preto **com alpha** (Niagara Baker captura alpha), sem pós-processo (Exposure fixa 1, Bloom off, Tone Mapper neutro), câmera **ortográfica Pitch −50°**, Ortho Width = tamanho do quadro em cm (ex.: quadro 128 px de jogo → 128/24 m = 533 cm).",
-         "2. No `NS_<id>`: adicionar **Baker** (aba Baker): Output = Texture (Scene Color + alpha, *Render Target*), Frames Per Dimension = **colunas × linhas do JSON**, Frame Size = **quadro_w × quadro_h do JSON**, Duração = quadros/fps, Start = 0 (ou User.Atraso_s se o flipbook é só do impacto).",
-         "3. Exportar o resultado como PNG para `assets/vfx/skills/<heroi>/<id>_sheet.png` (alpha reto, sem premultiplicar). Se o PNG sair premultiplicado, despremultiplicar (RGB / A) antes de salvar.",
-         "4. Reduzir para pixel art: capturar em 2× ou 4× e reduzir com **nearest**; quantizar para a paleta do JSON (3 cores + variações).",
-         "5. No Godot o importador deve ficar com filtro Nearest e sem mipmaps (já é o padrão do pacote); `.tres` de SpriteFrames já apontam para o caminho do JSON.",
-         "", "## 5. Critérios de aceite", "",
-         "- 30/30 `NS_<id>` montados, abrindo sem erro de compilação, com os User params da receita.",
-         "- Pico de partículas de cada NS ≤ `orcamento_particulas` (print do Debug HUD).",
-         "- Telegraph com borda clara + preenchimento fraco, mesmo tamanho do raio/arco do balance (medir com régua no viewport: 1 m = 100 cm = 24 px).",
-         "- Impacto exatamente em `User.Atraso_s`; loop durando `User.Duracao_s`.",
-         "- 30 sheets PNG exportados na grade e no tamanho exatos do JSON, fundo transparente, alpha reto.",
-         "- Manifesto de licença atualizado (origem: \"Unreal Niagara, projeto ArenaVFX do dono\", data, autor).",
-         "- `ferramentas/testar.bat` no Godot termina com **TUDO OK** depois de trocar os PNG.",
-         "", "## 6. Arquivos de saída", "",
-         "No projeto Unreal (fora do Git): `/Game/VFX/Texturas/T_<id>_sheet` ×30, `/Game/VFX/Materiais/M_VFX_Aditivo`, `M_VFX_Translucido_Blend`, `M_VFX_Telegraph_Chao`, `M_VFX_Distorcao` (opcional), `/Game/VFX/Materiais/Instancias/MI_<id>` ×30 (+ `MI_<id>_Chao`), `/Game/VFX/Niagara/NS_<id>` ×30, `EFT_Arena_*` ×3, `/Game/VFX/Meshes/SM_vfx_*` ×6.",
-         "",
-         "No repositório (único retorno para o jogo): os PNG abaixo.",
-         "", "| Skill | NS | MI | PNG de volta para o Godot | Grade | Quadro |", "|---|---|---|---|---|---|"]
-    for c, ex, total in itens:
-        fb = c.fb
-        L.append("| %s %s | `NS_%s` | `MI_%s` | `%s` | %d×%d | %d×%d px |" % (c.id, c.s["nome"], c.id, c.id, fb["arquivo"].replace("res://", ""), fb["colunas"], fb["linhas"], fb["quadro_w"], fb["quadro_h"]))
-    L.append("")
-    return "\n".join(L) + "\n"
-
-
 # ------------------------------------------------------------------ principal
 def main():
     dados, bal = ler_dados()
@@ -1169,8 +1014,6 @@ def main():
     docs = {
         "receitas_niagara.md": doc_receitas(itens, dados),
         "materiais_ue.md": doc_materiais(itens),
-        "prompts_chatgpt.md": doc_prompts(itens),
-        "handoff_codex.md": doc_handoff(itens),
     }
     for nome, txt in docs.items():
         with open(os.path.join(DIR_DOCS, nome), "w", encoding="utf-8", newline="\n") as f:

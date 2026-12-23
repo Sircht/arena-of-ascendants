@@ -163,9 +163,9 @@ func opcoes_area(a: Dictionary) -> Dictionary:
 	return o
 
 
-# Atlas animado do Codex (30 skills, 8x8 quadros, arte no plano do chao, mira +X).
+# Atlas animado das skills (30 skills, 8x8 quadros, arte no plano do chao, mira +X).
 # Lado e duracao vem do manifesto; duracao longa e cortada em 2,2 s para nao poluir.
-# Onde mudar: assets/vfx/atlas_codex/manifesto.json
+# Onde mudar: assets/vfx/atlas_skills/manifesto.json
 const ATLAS := {
 	"war_b": ["T_Valeron_Combo", 7.0, 1.02],
 	"war_q": ["T_Valeron_GolpeSismico", 18.0, 0.72],

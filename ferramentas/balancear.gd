@@ -1,5 +1,5 @@
 extends SceneTree
-# Relatório de balanceamento SEM IA: roda partidas bot x bot em alta velocidade e mostra
+# Relatório de balanceamento: roda partidas bot x bot em alta velocidade e mostra
 # quem ganha de quem, quanto dura a luta e de onde vem o dano de cada herói.
 # Rode com ferramentas\balancear.bat (Windows) ou:
 #   godot --headless --path . --script res://ferramentas/balancear.gd -- --partidas 10 --modo ambos --dificuldade 2

@@ -15,7 +15,7 @@ extends "res://arena3d/mapa_ilha.gd"
 # e a colisão de cada peça é exatamente o retângulo que ela desenha (sem diferença visual x colisão).
 # Herda os materiais, o céu e o vazio em volta da Ilha-Templo (mapa_ilha.gd).
 
-# Texturas opcionais do kit (lista e prompts em arena3d/TEXTURAS.md). Cada uma só entra se o
+# Texturas opcionais do kit (lista em arena3d/TEXTURAS.md). Cada uma só entra se o
 # arquivo existir em assets/arena3d/; sem ele, o material fica como estava (cor lisa ou procedural).
 # material: [arquivo, escala triplanar, tinta, metálico, rugosidade]
 const TEX_OPCIONAIS := {

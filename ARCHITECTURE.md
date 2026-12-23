@@ -29,7 +29,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 ```
 
 ## Pastas e donos
-| Pasta | Dono (agente) | O que tem |
+| Pasta | Dono | O que tem |
 |---|---|---|
 | `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`), zona segura (`nucleo/zone_manager.gd`, dano aplicado por `main.gd` via combate) |
 | `combate/` | combat-engineer | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
