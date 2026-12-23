@@ -93,7 +93,7 @@ static func _texto_solo(sim, d: Dictionary, falha: Callable) -> void:
 		if UIS.linhas_texto(f, frase, largura, frase_tam) > frase_max:
 			falha.call("frase de %s passa de %d linhas no painel solo" % [cls, frase_max])
 		for chave in ["b", "q", "e", "r", "s"]:
-			var desc := UIS.cortar_texto(f, str(bd.get("skills", {}).get(chave, {}).get("desc", "")),
+			var desc := UIS.cortar_texto(f, UI.CONTA.descricao(sim, cls, chave, bd.get("skills", {}).get(chave, {})),
 				largura, desc_tam, desc_max)
 			if UIS.linhas_texto(f, desc, largura, desc_tam) > desc_max:
 				falha.call("descrição %s de %s passa de %d linhas no painel solo" % [chave, cls, desc_max])
@@ -121,7 +121,7 @@ static func _texto_sala(sim, d: Dictionary, falha: Callable) -> void:
 		if UIS.linhas_texto(f, frase, largura, frase_tam) > frase_max:
 			falha.call("frase de %s passa de %d linhas no painel da sala" % [cls, frase_max])
 		for chave in ["b", "q", "e", "r", "s"]:
-			var desc := UIS.cortar_texto(f, str(bd.get("skills", {}).get(chave, {}).get("desc", "")),
+			var desc := UIS.cortar_texto(f, UI.CONTA.descricao(sim, cls, chave, bd.get("skills", {}).get(chave, {})),
 				largura, desc_tam, desc_max)
 			if UIS.linhas_texto(f, desc, largura, desc_tam) > desc_max:
 				falha.call("descrição %s de %s passa de %d linhas no painel da sala" % [chave, cls, desc_max])

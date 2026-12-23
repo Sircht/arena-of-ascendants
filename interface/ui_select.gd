@@ -679,7 +679,7 @@ static func draw_skill_info(g, cls: String, col: Color, data: Dictionary, mp: Ve
 	y += float(info.get("espaco_antes_skill", 8)) + f.get_height(skill_tam) * 0.9
 	UI.text(g, "%s · %s" % [UI.key_name(g, show), str(sk.get("nome", "?")).to_upper()], Vector2(x, y), skill_tam, CIANO)
 	var desc_tam := int(info.get("desc_tamanho", 13))
-	var desc := cortar_texto(f, UI.IDIOMA.t(str(sk.get("desc", ""))), largura, desc_tam,
+	var desc := cortar_texto(f, UI.CONTA.descricao(g, cls, SK_KEYS[show], sk), largura, desc_tam,
 		int(info.get("desc_max_linhas", 2)))
 	y += f.get_height(desc_tam) * 0.95
 	if desc != "":
