@@ -128,8 +128,8 @@ static func rodar(_sim) -> Array:
 	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 3:
 		falha.call("skins deveria ter Atlas Alpha, Atlas Beta e Valeron Alpha bloqueados para quem não é alpha/beta")
 	var molduras_t := COL.itens(pr2, "molduras", "ColecaoT", {}, "")
-	if molduras_t.size() != 2 or molduras_t.any(func(x): return x["tem"]):
-		falha.call("molduras deveria ter Beta e Primeira Luz, bloqueadas para quem não tem o pacote")
+	if molduras_t.size() != 6 or molduras_t.any(func(x): return x["tem"]):
+		falha.call("molduras deveria ter Beta, Primeira Luz e as quatro novas, bloqueadas para quem não tem")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQ))
 
 	# 5) ouro por partida: vitória, derrota, abates, assistências, tempo e tetos
@@ -235,6 +235,7 @@ static func rodar(_sim) -> Array:
 	if str(eq_tit.get("titulo", "")) != "Pioneiro da Ascensão":
 		falha.call("equipar título beta não devolveu o título (%s)" % str(eq_tit))
 	_primeira_luz(falha)
+	_molduras_novas(falha)
 	var moldura_beta: Dictionary = COL.itens(p_cod, "molduras", "Alguem", {}, "")[0]
 	var adorno_beta: Dictionary = COL.itens(p_cod, "adornos", "Alguem", {}, "")[0]
 	COL.equipar(p_cod, "molduras", moldura_beta, "")
@@ -319,10 +320,38 @@ static func _primeira_luz(falha: Callable) -> void:
 		if not achar.call(com)["tem"] or not COL.equipar(com, par[0], achar.call(com), "")["ok"] or str(COL.visual(com)[par[1]]) != id:
 			falha.call("%s não equipou para quem tem a carta" % id)
 	var slot := Rect2(10, 20, 48, 48)
-	for id in ["moldura_beta_tester", "moldura_primeira_luz"]:
+	var todas: Array = COL.itens_molduras_novas().map(func(x): return str(x["id"]))
+	for id in ["moldura_beta_tester", "moldura_primeira_luz"] + todas:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(COL.arte_do_item(id)))
 		var r: Array = COL.rects_moldura(id, slot, Vector2(img.get_size()))
-		if not slot.grow(0.01).encloses(r[0]) or not (r[0] as Rect2).encloses(r[1]):
-			falha.call("%s vaza do espaço da foto" % id)
-		if img.get_pixelv(img.get_size() / 2).a > 0.0:
-			falha.call("%s tapa o rosto: o centro tem de ser vazado" % id)
+		if not slot.grow(slot.size.x * 0.2).encloses(r[0]) or not (r[0] as Rect2).encloses(r[1]):
+			falha.call("%s passa demais do espaço da foto" % id)
+		var foto: Rect2 = r[1]
+		if absf(foto.size.x - foto.size.y) > 0.01 or not foto.get_center().is_equal_approx(slot.get_center()):
+			falha.call("%s: a foto redonda tem de ficar no centro do espaço" % id)
+		# o rosto (metade de dentro do círculo) fica livre; na borda do círculo a moldura cobre a emenda
+		var ab: float = float(COL.item_exclusivo(id)["abertura"][2]) * 0.5
+		for i in 48:
+			var v := Vector2.from_angle(TAU * i / 48.0) * ab
+			if img.get_pixelv(Vector2i((Vector2(0.5, 0.5) + v * 0.5) * Vector2(img.get_size()))).a > 0.02:
+				falha.call("%s tapa o rosto: o centro tem de ser vazado" % id)
+				break
+			if img.get_pixelv(Vector2i((Vector2(0.5, 0.5) + v * 1.02) * Vector2(img.get_size()))).a < 0.9:
+				falha.call("%s deixa fresta entre a foto e o aro" % id)
+				break
+
+
+# Molduras ainda sem forma de conseguir: bloqueadas (também para quem é beta), fora da Loja, e
+# liberadas quando o id entra na coleção da conta.
+static func _molduras_novas(falha: Callable) -> void:
+	for it in COL.itens_molduras_novas():
+		var id := str(it["id"])
+		var achar := func(p): return COL.itens(p, "molduras", "Alguem", {}, "").filter(func(x): return x["id"] == id)[0]
+		var beta := {"tester": ["beta"], "colecao": [], "equip": {}}
+		if achar.call(beta)["tem"] or COL.equipar(beta, "molduras", achar.call(beta), "")["ok"]:
+			falha.call("%s liberada sem ninguém ter ganho" % id)
+		if not COL.item(id).is_empty() or not COL.id_valido("moldura", id) or not ResourceLoader.exists(COL.arte_do_item(id)):
+			falha.call("%s à venda, desconhecida pela rede ou sem arte" % id)
+		var dono := {"colecao": [id], "equip": {}}
+		if not COL.equipar(dono, "molduras", achar.call(dono), "")["ok"] or str(COL.visual(dono)["moldura"]) != id:
+			falha.call("%s não equipou para quem tem o id na coleção" % id)

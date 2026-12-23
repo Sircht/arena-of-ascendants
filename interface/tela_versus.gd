@@ -248,7 +248,9 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 	var raio := rl.size.y * 0.37
 	var cx := rl.size.x - rl.size.y * 0.55 if espelho else rl.size.y * 0.55
 	var centro := base + (rl.position + Vector2(cx, rl.size.y * 0.5)) * k
-	retrato_circulo(str(j["cls"]), centro, raio * k, Color(1, 1, 1, a), _retratos)
+	var rects_m := rects_moldura(str(j.get("moldura", "")), centro, raio * k)
+	var raio_foto: float = raio * k if rects_m.is_empty() else (rects_m[1] as Rect2).size.x * 0.5
+	retrato_circulo(str(j["cls"]), centro, raio_foto, Color(1, 1, 1, a), _retratos)
 	if not moldura_circulo(str(j.get("moldura", "")), centro, raio * k, Color(1, 1, 1, a)):
 		draw_arc(centro, raio * k, 0, TAU, 56, Color(cor("ouro") if j["voce"] else c_lado, a), 4.0 * k * e, true)
 	# borda e barra lateral do lado, mais grossa no seu cartão

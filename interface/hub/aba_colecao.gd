@@ -188,7 +188,7 @@ static func desenhar_item(g, r: Rect2, cat: String, it: Dictionary, mp: Vector2)
 			var nome := str(it["nome"])
 			C.cartao(g, r, {"tex": tex, "carregando": MINI.existe(arte), "contido": contido, "nome": nome,
 				"sub": TX.t("colecao.original") if it.get("original", false) else "", "cor": cor,
-				"rotulo": TX.t("colecao.em_uso") if it.get("equipado", false) else D.rotulo_item(it) if not it.get("original", false) else TX.t("colecao.de_todos"),
+				"rotulo": TX.t("colecao.em_uso") if it.get("equipado", false) else str(it["rotulo"]) if str(it.get("rotulo", "")) != "" else D.rotulo_item(it) if not it.get("original", false) else TX.t("colecao.de_todos"),
 				"sel": it.get("equipado", false), "bloqueado": not it["tem"], "tam": E.T_SECAO if cat != "icones" else E.T_CORPO}, mp)
 		_:
 			_linha_item(g, r, cat, it, mp)
