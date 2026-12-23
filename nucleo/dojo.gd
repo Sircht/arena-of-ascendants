@@ -40,6 +40,7 @@ static func montar(g) -> void:
 	g.dojo_carga_t = 0.0
 	g.dojo_recarga_t = 0.0
 	g.dojo_tiros.clear()
+	g.dojo_dentro.clear()
 	_montar_buffs(g)
 	for a in g.dojo_cfg().get("alvos", []):
 		if a is Dictionary:
@@ -119,13 +120,17 @@ static func passo(g) -> void:
 	g.dojo_carga_t = maxf(0.0, g.dojo_carga_t - g.DT)
 	g.dojo_recarga_t = maxf(0.0, g.dojo_recarga_t - g.DT)
 	var m = g.P[0]
-	# ult já cheia não gasta a carga; no meio de um dash ou da própria ult também não
-	if g.dojo_carga_t <= 0.0 and m.ult < 100.0 and m.rage_t <= 0.0 and _pisou(g, m, "carga_suprema"):
+	for nome in ["carga_suprema", "recarga"]:
+		if not _dentro(g, m, nome):
+			g.dojo_dentro.erase(nome)   # saiu, até durante a recarga: a próxima pisada responde
+	# pisou, responde: mesmo com tudo cheio o círculo avisa. Parado em cima, só age se precisar.
+	# No meio de um dash ou da própria ult espera acabar.
+	if g.dojo_carga_t <= 0.0 and m.rage_t <= 0.0 and _pisou(g, m, "carga_suprema", m.ult < 100.0):
 		m.ult = 100.0
 		m.cd["r"] = 0.0
 		g.dojo_carga_t = float(bloco(g, "carga_suprema").get("recarga_s", 1.5))
 		_festa(g, "carga_suprema", "config.dojo.ult_pronta", Color(1.0, 0.82, 0.3))
-	if g.dojo_recarga_t <= 0.0 and _tem_recarga(m) and _pisou(g, m, "recarga"):
+	if g.dojo_recarga_t <= 0.0 and _pisou(g, m, "recarga", _tem_recarga(m)):
 		RECARGA.aplicar(m.cd, {}, true)  # no Dojo zera também o tempo da ult
 		m.chg.clear()
 		m.chg_t.clear()
@@ -133,10 +138,23 @@ static func passo(g) -> void:
 		_festa(g, "recarga", "config.dojo.recarga_pronta", Color(0.45, 0.75, 1.0))
 
 
-static func _pisou(g, m, nome: String) -> bool:
+static func _dentro(g, m, nome: String) -> bool:
 	var b := bloco(g, nome)
-	return not b.is_empty() and m.hp > 0.0 and m.dash <= 0.0 and m.lock <= 0.0 \
-		and ponto(g, b).distance_to(Vector2(m.x, m.y)) <= float(b.get("raio_px", 30.0))
+	return ponto(g, b).distance_to(Vector2(m.x, m.y)) <= float(b.get("raio_px", 30.0))
+
+
+## Verdade ao entrar no círculo, ou parado nele quando o jogador precisa do efeito.
+static func _pisou(g, m, nome: String, precisa: bool) -> bool:
+	var b := bloco(g, nome)
+	if b.is_empty() or m.hp <= 0.0:
+		return false
+	if not _dentro(g, m, nome):
+		return false
+	if m.dash > 0.0 or m.lock > 0.0:
+		return false
+	var entrou: bool = not g.dojo_dentro.has(nome)
+	g.dojo_dentro[nome] = true
+	return entrou or precisa
 
 
 # o ataque básico não conta: ele está sempre voltando e gastaria o círculo à toa
@@ -150,7 +168,7 @@ static func _tem_recarga(m) -> bool:
 static func _festa(g, nome: String, texto: String, cor: Color) -> void:
 	var c := ponto(g, bloco(g, nome))
 	var m = g.P[0]
-	g.ft(m, TX.t(texto), cor, 20, 1.0)
+	g.aviso_circulo(m, TX.t(texto), cor)
 	g.fx.ring(c.x, c.y, 60.0, cor, 0.45, 4.0)
 	g.fx.burst(m.x, m.y - 20.0, cor, 24, 240.0, 0.5, 3.0)
 	g.sfx.play("buff_surge", -3.0)

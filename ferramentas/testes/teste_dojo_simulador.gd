@@ -29,6 +29,8 @@ static func rodar(sim) -> Array:
 	_carga(sim, falha)
 	_recarga(sim, falha)
 	_buffs(sim, falha)
+	_responde(sim, falha)
+	_avisos(sim, falha)
 	_terminal(sim, falha)
 	for campo in antes:
 		sim.set(campo, antes[campo])
@@ -133,6 +135,56 @@ static func _recarga(sim, falha: Callable) -> void:
 		falha.call("círculo de recarga do Dojo não zerou o tempo da ult")
 	if eu.ult != 40.0:
 		falha.call("círculo de recarga mexeu na carga da ult")
+
+
+# com tudo cheio o círculo também responde, uma vez por pisada
+static func _responde(sim, falha: Callable) -> void:
+	var eu = sim.P[0]
+	for nome in ["carga_suprema", "recarga"]:
+		var timer: String = {"carga_suprema": "dojo_carga_t", "recarga": "dojo_recarga_t"}[nome]
+		var c := DOJO.ponto(sim, DOJO.bloco(sim, nome))
+		eu.ult = 100.0
+		for k in eu.cd:
+			eu.cd[k] = 0.0
+		eu.chg.clear()
+		sim.set(timer, 0.0)
+		eu.x = sim.CENTER.x
+		eu.y = sim.CENTER.y
+		DOJO.passo(sim)
+		eu.x = c.x
+		eu.y = c.y
+		DOJO.passo(sim)
+		if sim.get(timer) <= 0.0:
+			falha.call("%s não respondeu a quem pisou com tudo cheio" % nome)
+		sim.set(timer, 0.0)
+		DOJO.passo(sim)
+		if sim.get(timer) > 0.0:
+			falha.call("%s repetiu com o jogador parado em cima e tudo cheio" % nome)
+
+
+# um aviso de buff por vez, e ícones ativos embaixo do herói mesmo com margem de tela (16:9)
+static func _avisos(sim, falha: Callable) -> void:
+	var eu = sim.P[0]
+	var txt_antes: Array = sim.txt
+	sim.txt = []
+	for tipo in ["dano", "vel", "regen"]:
+		sim.aplicar_buff(eu, tipo)
+	if sim.txt.filter(func(t): return str(t.get("fonte", "")) == "buff").size() != 1:
+		falha.call("avisos de buff empilhados")
+	elif not str(sim.txt[-1]["s"]).contains("%"):
+		falha.call("aviso de buff sem o valor do bônus")
+	sim.txt = txt_antes
+	eu.buff_dano_t = 0.0
+	eu.buff_vel_t = 0.0
+	eu.regen_t = 0.0
+	var margem: Vector2 = sim.scr_off
+	var r3d: bool = sim.render3d
+	sim.scr_off = Vector2(53.0, 0.0)
+	sim.render3d = true
+	if preload("res://mundo/buffs_visual.gd")._centro(sim, Vector2(700, 500)) != Vector2(700, 500):
+		falha.call("ícones de buff fora do pé do herói em tela 16:9")
+	sim.scr_off = margem
+	sim.render3d = r3d
 
 
 static func _buffs(sim, falha: Callable) -> void:

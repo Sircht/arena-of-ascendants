@@ -1,3 +1,10 @@
+## Próxima versão: buffs do Dojo arrumados
+- O símbolo de cada buff fica no meio do círculo e virado para a câmera. Recarregando, ele encolhe e vai crescendo até voltar.
+- Os ícones dos buffs ativos ficam embaixo do personagem. Em tela 16:9 eles apareciam deslocados para a esquerda (`mundo/buffs_visual.gd`, vale para todos os modos).
+- Aviso ao pegar: um por vez, acima do nome, com o valor do bônus. Vale para todos os modos.
+- Carga suprema e Recarga respondem sempre que você pisa, mesmo com tudo cheio.
+- Círculos um pouco mais afastados entre si (`data/dojo.json`).
+- Ícones das skills: no jogo exportado o desenho não ia junto e aparecia um símbolo genérico. Agora vai. Os ícones pintados também aparecem no jogo exportado.
 ## Próxima versão: números de verdade nas descrições e CTRL para ver a conta
 - A descrição das skills lê o número do jogo (`{campo}` em `data/balance.json`), então não fica mais velha quando o balanceamento muda. O DANO e a RECARGA já saem com as suas cartas somadas.
 - Segurar CTRL: na skill, mostra a conta (base, % do atributo e o que cada carta deu). Na carta, mostra o antes e o depois no seu herói. Combo secreto novo não é revelado.
@@ -14,6 +21,11 @@
 - Ult do Ponteiro: espadas douradas caem do céu, cada uma com impacto no lugar em que dá dano.
 - Básico, Q, troca de forma e Passo Anterior também ganharam efeitos: azul no Tecelão, ouro no Ponteiro. Do Aion inimigo, E e ult aparecem em vermelho.
 - Dano, área e tempos são os mesmos. Efeitos em `data/efeitos_skill/aion.json` e `assets/aion/efeitos/`.
+
+## Próxima versão: avatares pintados
+- Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
+- Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
+- As artes de carta saíram das imagens de perfil e da loja. Quem já tinha comprado uma continua com ela.
 
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).

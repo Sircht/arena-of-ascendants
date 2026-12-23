@@ -22,14 +22,14 @@
   "_carga_suprema": "Circulo no chao que enche a ult na hora. recarga_s = tempo ate funcionar de novo.",
   "carga_suprema": { "x": 0, "y": 190, "raio_px": 34, "recarga_s": 1.5, "rotulo_altura_m": 2.9 },
   "_recarga": "Circulo que zera a recarga das habilidades (a ult fica com a carga suprema).",
-  "recarga": { "x": 170, "y": 190, "raio_px": 28, "recarga_s": 1.5, "rotulo_altura_m": 2.7 },
+  "recarga": { "x": 192, "y": 190, "raio_px": 28, "recarga_s": 1.5, "rotulo_altura_m": 2.7 },
   "_buffs": "Os mesmos buffs das partidas, sempre no mesmo lugar. tipo = dano, vel ou regen. Forca e duracao: data/balance.json, bloco buffs. volta_s = tempo ate aparecer de novo.",
   "buffs": {
     "volta_s": 3.0, "raio_px": 28, "rotulo_altura_m": 2.7,
     "pontos": [
-      { "tipo": "dano", "x": -170, "y": 190 },
-      { "tipo": "vel", "x": -85, "y": 190 },
-      { "tipo": "regen", "x": 85, "y": 190 }
+      { "tipo": "dano", "x": -192, "y": 190 },
+      { "tipo": "vel", "x": -98, "y": 190 },
+      { "tipo": "regen", "x": 98, "y": 190 }
     ]
   },
   "_medidor": "recupera_s = tempo sem apanhar para o boneco curar e a contagem recomecar; mostra_s = quanto tempo os numeros ficam na tela depois do ultimo golpe.",
