@@ -162,7 +162,7 @@ static func _apertado(sobre: bool) -> bool:
 	return sobre and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
-# tipo: "principal" (ouro), "comum" (azul com fio de ouro) ou "em_uso" (azul aceso)
+# tipo: "principal" (ouro), "prata" (preço em Prata), "comum" (azul com fio de ouro) ou "em_uso" (azul aceso)
 static func botao(g, r: Rect2, s: String, mp: Vector2, tipo := "comum", ativo := true, tam := 0, ico := "") -> void:
 	var sobre := ativo and r.has_point(mp)
 	UI.hov(g, r, sobre)
@@ -174,12 +174,15 @@ static func botao(g, r: Rect2, s: String, mp: Vector2, tipo := "comum", ativo :=
 	if not ativo:
 		placa(g, rr, Color(0.07, 0.09, 0.15, 0.80), Color(0.04, 0.05, 0.10, 0.85), Color(0.45, 0.48, 0.58, 0.45))
 		tinta = Color(0.60, 0.64, 0.74, 0.85)
-	elif tipo == "principal":
+	elif tipo in ["principal", "prata"]:
+		var claro := E.OURO_CLARO if tipo == "principal" else E.PRATA_CLARO
+		var meio := E.OURO if tipo == "principal" else E.PRATA
+		var fundo := E.OURO_FUNDO if tipo == "principal" else E.PRATA_FUNDO
 		if sobre:
 			for k in range(3):
 				var b := chanfrado(rr.grow(2.0 + k * 2.0), E.CHANFRO + 2.0 + k)
-				g.draw_polyline(b + PackedVector2Array([b[0]]), Color(E.OURO_CLARO, 0.30 - k * 0.09), 2.0, true)
-		placa(g, rr, E.OURO_CLARO if sobre else E.OURO.lightened(0.12), E.OURO_FUNDO.lightened(0.12) if sobre else E.OURO_FUNDO, E.OURO_CLARO, E.CHANFRO, 1.4)
+				g.draw_polyline(b + PackedVector2Array([b[0]]), Color(claro, 0.30 - k * 0.09), 2.0, true)
+		placa(g, rr, claro if sobre else meio.lightened(0.12), fundo.lightened(0.12) if sobre else fundo, claro, E.CHANFRO, 1.4)
 		var luz := chanfrado(rr.grow(-3.0))
 		g.draw_polyline(luz + PackedVector2Array([luz[0]]), Color(1, 0.95, 0.75, 0.40), 1.0, true)
 		tinta = E.TINTA
@@ -445,10 +448,11 @@ static func cortina(g, forca := 0.68) -> void:
 	g.draw_rect(Rect2(-g.scr_off, g.scr_size).grow(4.0), Color(E.NOITE, forca))
 
 
-static func saldo(g, direita: float, y: float) -> void:
-	var s := UI.IDIOMA.t("%d de ouro" % int(g.prof.get("gold", 0)))
+# saldo de uma moeda, encostado em "direita". Devolve onde ele começa, para pôr outro ao lado.
+static func saldo(g, direita: float, y: float, s: String, ico := "moeda", cor := E.PRATA) -> float:
 	var w := largura_texto(s, E.T_DESTAQUE) + 40.0
 	var r := Rect2(direita - w, y, w, 26.0)
 	placa(g, r, E.CAMPO, E.CAMPO, E.LINHA)
-	icone(g, "moeda", Vector2(r.position.x + 17, r.get_center().y), 17.0, E.OURO)
-	texto(g, s, Vector2(r.position.x + 30, r.get_center().y + 5), E.T_DESTAQUE, E.OURO_CLARO)
+	icone(g, ico, Vector2(r.position.x + 17, r.get_center().y), 17.0, cor)
+	texto(g, s, Vector2(r.position.x + 30, r.get_center().y + 5), E.T_DESTAQUE, cor.lightened(0.35))
+	return r.position.x

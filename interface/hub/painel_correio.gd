@@ -153,7 +153,7 @@ static func premios(m: Dictionary) -> Array:
 	var rec: Dictionary = m.get("recompensas", {})
 	var out: Array = []
 	if int(rec.get("moedas", 0)) > 0:
-		out.append({"nome": TX.t("loja.preco", [int(rec["moedas"])]), "arte": "", "cor": E.OURO, "ouro": true})
+		out.append({"nome": TX.t("loja.preco", [D.milhar(int(rec["moedas"]))]), "arte": "", "cor": E.PRATA, "ouro": true})
 	for id in CORREIO._ids(rec):
 		var it := {}
 		for fonte in [COL.item_alpha(id), COL.item_beta(id), COL.item(id)]:

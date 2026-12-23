@@ -175,7 +175,7 @@ static func _painel(sim) -> void:
 		_falha("o botão Resgatar não resgatou")
 	if UIH.CAMPOS.texto(sim, "codigo") != "":
 		_falha("o campo devia limpar depois do sucesso")
-	if P.premios(PREMIO).map(func(x): return x["nome"]) != ["150 de ouro", "Errante da Arena", "Aura de Brasas"]:
+	if P.premios(PREMIO).map(func(x): return x["nome"]) != ["150 de Prata", "Errante da Arena", "Aura de Brasas"]:
 		_falha("o painel não mostra o prêmio de verdade: %s" % str(P.premios(PREMIO)))
 	# com o correio aberto por cima, o campo do código some (antes o texto dele vazava na janela)
 	UIH.CAMPOS.mostrar(sim, "codigo", P.campo_rect(r))

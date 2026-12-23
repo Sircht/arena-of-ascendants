@@ -93,6 +93,12 @@ class Banco:
             texto = texto.replace("create extension if not exists supabase_vault with schema vault;", "")
         self.sql(texto)
 
+    def conjuntos_teste(self):
+        """Põe à venda os conjuntos de conjuntos_teste.json (só neste banco descartável)."""
+        for i, c in enumerate(json.loads((RAIZ / "supabase/testes/conjuntos_teste.json").read_text(encoding="utf-8"))["conjuntos"]):
+            self.sql("insert into public.gold_conjuntos (id, ordem, preco, recompensa) values ('%s', %d, %d, '%s')" % (
+                c["id"], i, c["preco"], json.dumps(c["recompensa"])))
+
     def ligar_api(self):
         prog = os.environ.get("POSTGREST_BIN") or shutil.which("postgrest")
         if not prog:

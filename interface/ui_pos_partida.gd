@@ -376,7 +376,7 @@ func tabela(g) -> void:
 			var cab := "CLASSIFICAÇÃO" if fim.caos else ("%s    /    %d %s" % ["SUA EQUIPE" if r.time == fim.lista[eu].time else "RIVAIS",r.pontos,"round" if r.pontos==1 else "rounds"])
 			txt(g,cab,41,y+21,14,cor,192,false,true)
 			if aba == 0:
-				var campos := ["K / D / A","Partic.","Dano","Ouro","Pontos" if fim.caos else "Série"]
+				var campos := ["K / D / A","Partic.","Dano","Prata","Pontos" if fim.caos else "Série"]
 				for j in campos.size():
 					txt(g,campos[j],cols[j],y+21,14,CINZA,larg[j],true)
 			else:

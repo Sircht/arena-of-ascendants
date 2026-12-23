@@ -19,7 +19,8 @@ O resto fica em `interface/hub/`. Toda aba usa as mesmas peças; nenhuma define 
 | Personagens (B) | `aba_personagens.gd`, `personagens_animacao.gd` | `balance.json`, `lore.json`, `faccoes.json` |
 | Missões (B) | `aba_missoes.gd` | `missoes.json`, `passe.json` |
 | Coleção (grade e detalhe) | `aba_colecao.gd`, `colecao_detalhe.gd` | `colecao.json`, `colecao_layout.json` |
-| Loja | `aba_loja.gd` | `colecao.json` (rotação), `loja.json` (mercado) |
+| Loja, seção Prata | `aba_loja.gd` | `colecao.json` (rotação), `loja.json` (mercado) |
+| Loja, seção Gold | `loja_gold.gd`, `painel_compra_gold.gd` | servidor (`supabase/loja_gold.sql`), vitrine em `loja_gold.json` |
 | Resgatar código (dentro de Configurações) | `painel_codigo.gd`, `nucleo/codigos.gd` | servidor (`supabase/codigos_promocionais.sql`), guia em `CODIGOS_PROMOCIONAIS.md` |
 | Correio | `painel_correio.gd`, `nucleo/correio.gd` | servidor (`supabase/correio.sql`), `correio.json` |
 | Perfil, Conquistas, Configurações | `aba_perfil.gd`, `aba_conquistas.gd`, `aba_config.gd` | conta |

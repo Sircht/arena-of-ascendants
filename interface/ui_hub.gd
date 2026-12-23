@@ -10,6 +10,7 @@ const UICITY := preload("res://interface/ui_city.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")   # destinos, engrenagem, Enter e sair da conta
 const NUCLEO_CORREIO := preload("res://nucleo/correio.gd")
+const NUCLEO_GOLD := preload("res://nucleo/loja_gold.gd")
 const NUCLEO_CODIGOS := preload("res://nucleo/codigos.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
@@ -25,6 +26,7 @@ const MISSOES := preload("res://interface/hub/aba_missoes.gd")
 const COLECAO := preload("res://interface/hub/aba_colecao.gd")
 const DETALHE := preload("res://interface/hub/colecao_detalhe.gd")
 const LOJA := preload("res://interface/hub/aba_loja.gd")
+const COMPRA_GOLD := preload("res://interface/hub/painel_compra_gold.gd")
 const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 const CONQUISTAS := preload("res://interface/hub/aba_conquistas.gd")
 const CONFIG := preload("res://interface/hub/aba_config.gd")
@@ -99,6 +101,7 @@ static func set_tab(g, tab: String) -> void:
 static func ao_entrar(g) -> void:
 	CORREIO.aberto = false
 	AMIGOS.aberto = false
+	COMPRA_GOLD.fechar()
 	DETALHE.fechar()
 	PERFIL.ao_topo()
 	CODIGO.retorno = {}
@@ -108,7 +111,8 @@ static func ao_entrar(g) -> void:
 # cartas e prêmios da conta online: ao entrar no hub e quando a conta online reabre
 static func recarregar_conta(g) -> void:
 	NUCLEO_CORREIO.carregar(g)
-	NUCLEO_CODIGOS.repor(g)   # prêmio de código confirmado que não chegou neste PC
+	await NUCLEO_CODIGOS.repor(g)   # prêmio de código confirmado que não chegou neste PC
+	await NUCLEO_GOLD.carregar(g)   # saldo de Gold e conjuntos comprados; depois do de cima, para não salvarem juntos
 
 
 # janela aberta por cima da aba (a de cima primeiro), ou null
@@ -117,6 +121,8 @@ static func janela(g) -> Variant:
 		return OURO
 	if CORREIO.aberto:
 		return CORREIO
+	if COMPRA_GOLD.aberto():
+		return COMPRA_GOLD
 	return AMIGOS if AMIGOS.aberto else null
 
 
@@ -206,6 +212,8 @@ static func voltar(g) -> bool:
 		OURO.aberto = false
 	elif CORREIO.aberto:
 		CORREIO.fechar(g)
+	elif COMPRA_GOLD.aberto():
+		COMPRA_GOLD.fechar()
 	elif AMIGOS.aberto:
 		AMIGOS.fechar(g)
 	elif DETALHE.aberto():

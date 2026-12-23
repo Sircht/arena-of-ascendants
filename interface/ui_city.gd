@@ -80,6 +80,11 @@ static func shop_items(g) -> Array:
 	return g.city["shop"]
 
 
+# itens que o jogador ainda pode comprar (fora_da_loja: quem já tem continua usando, ninguém compra mais)
+static func a_venda(g) -> Array:
+	return shop_items(g).filter(func(it): return not it.get("fora_da_loja", false))
+
+
 static func lore_pages(g) -> Array:
 	if not g.city.has("lore"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/lore.json"))
@@ -134,7 +139,7 @@ static func open(g) -> void:
 		for nt in MERC.take_notices(g):
 			add_log(g, "", nt, Color(1.0, 0.85, 0.4))
 		if str(g.prof.get("fonte_dia", "")) != PRG_today():
-			add_log(g, "", "A Fonte dos Desejos tem uma bênção de ouro para você hoje.", Color(0.6, 0.9, 1.0))
+			add_log(g, "", "A Fonte dos Desejos tem uma bênção de Prata para você hoje.", Color(0.6, 0.9, 1.0))
 	g.city["me"]["cls"] = g.UIH.D.heroi_favorito(g)
 
 
@@ -503,7 +508,7 @@ static func bless(g) -> void:
 	g.prof["gold"] = gold(g) + BLESS_GOLD
 	if g.accounts != null and g.acc_name != "":
 		g.accounts.save_profile(g.acc_name, g.prof)
-	toast(g, "Bênção da Fonte: +%d de ouro!" % BLESS_GOLD)
+	toast(g, "Bênção da Fonte: +%d de Prata!" % BLESS_GOLD)
 	g.sfx.play("lockin")
 	var fo: Array = data(g).get("fonte", [507, 905])
 	fx_poof(g, float(fo[0]), float(fo[1]) + 40.0, Color(0.6, 0.9, 1.0))
@@ -996,7 +1001,7 @@ static func draw_panel(g, mp: Vector2) -> void:
 			draw_friends(g, mp)
 		"missoes":
 			UI.text_serif(g, "QUADRO DE MISSÕES", Vector2(PR.position.x, PR.position.y + 34.0), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
-			UI.text(g, "Missões do dia: complete jogando. Cada missão também rende ouro (1 a cada 5 de XP).", Vector2(PR.position.x, PR.position.y + 58.0), 12, Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
+			UI.text(g, "Missões do dia: complete jogando. Cada missão também rende Prata (1 a cada 5 de XP).", Vector2(PR.position.x, PR.position.y + 58.0), 12, Color(0.85, 0.82, 0.78), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
 			g.UIH.MISSOES.draw_lista(g, Rect2(PR.position.x + 210.0, PR.position.y + 76.0, 238.0, 300.0))
 		"lore":
 			draw_lore(g, mp)
@@ -1037,10 +1042,10 @@ static func shop_btn(i: int) -> Rect2:
 
 static func draw_shop(g, mp: Vector2) -> void:
 	UI.text_serif(g, "MERCADO DA MIRA", Vector2(PR.position.x, PR.position.y + 34.0), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
-	UI.text(g, "\"Ouro da arena aceito aqui. Vitória dá mais ouro, viu?\"", Vector2(PR.position.x, PR.position.y + 56.0), 12, Color(0.85, 0.8, 0.72), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
+	UI.text(g, "\"Prata da arena aceita aqui. Vitória dá mais Prata, viu?\"", Vector2(PR.position.x, PR.position.y + 56.0), 12, Color(0.85, 0.8, 0.72), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
 	coin(g, Vector2(PR.position.x + 30.0, PR.position.y + 30.0))
 	UI.text(g, UI.num(gold(g)), Vector2(PR.position.x + 42.0, PR.position.y + 35.0), 15, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var items := shop_items(g)
+	var items := a_venda(g)
 	var owned: Array = g.prof.get("owned", [])
 	var eq: Dictionary = g.prof.get("equip", {})
 	var t: float = Time.get_ticks_msec() / 1000.0
@@ -1105,13 +1110,15 @@ static func comprar_ou_equipar(g, it: Dictionary) -> Dictionary:
 		else:
 			eq[it["tipo"]] = it["id"]
 			r["msg"] = "%s equipado!" % it["nome"]
+	elif it.get("fora_da_loja", false):
+		return {"ok": false, "msg": "%s não está mais à venda." % it["nome"], "comprou": false}
 	elif gold(g) >= int(it["preco"]):
 		p["gold"] = gold(g) - int(it["preco"])
 		owned.append(it["id"])
 		eq[it["tipo"]] = it["id"]
 		r = {"ok": true, "msg": "Comprou %s! Já está equipado." % it["nome"], "comprou": true}
 	else:
-		return {"ok": false, "msg": "Falta ouro: ganhe mais jogando partidas.", "comprou": false}
+		return {"ok": false, "msg": "Falta Prata: ganhe mais jogando partidas.", "comprou": false}
 	p["owned"] = owned
 	p["equip"] = eq
 	if g.accounts != null and g.acc_name != "":
@@ -1120,7 +1127,7 @@ static func comprar_ou_equipar(g, it: Dictionary) -> Dictionary:
 
 
 static func shop_click(g, mp: Vector2) -> void:
-	var items := shop_items(g)
+	var items := a_venda(g)
 	for i in range(mini(items.size(), 15)):
 		if not shop_btn(i).has_point(mp):
 			continue

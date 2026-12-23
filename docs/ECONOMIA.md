@@ -1,4 +1,7 @@
-# Economia de ouro (build-68)
+# Economia de Prata
+
+Prata é a moeda ganha jogando. No código e nos dados ela continua com o nome antigo (`gold`, `ouro`),
+para o saldo das contas não se perder. A moeda paga com dinheiro é o Gold: `docs/LOJA_GOLD.md`.
 
 Valores em `data/colecao.json` (`ouro_partida` e `raridades`). Lógica em `nucleo/colecao.gd`
 (`ouro_partida`, `pagar_partida`), chamada por `nucleo/accounts.gd` `record_match` só nos modos
@@ -39,7 +42,7 @@ Caos e Ascensão (FFA). Os outros modos mantêm a fórmula antiga.
 
 ## Calibração (pela fórmula, partidas típicas)
 
-| Partida | Ouro |
+| Partida | Prata |
 |---|---|
 | Ascensão 6 min, vitória, 5 abates, 3 assistências | 98 |
 | Ascensão 6 min, 2º/3º lugar, 3 abates, 3 assistências | 65 |
@@ -48,4 +51,4 @@ Caos e Ascensão (FFA). Os outros modos mantêm a fórmula antiga.
 | Caos 4 min, derrota, 1 abate, 2 assistências | 36 |
 
 Média realista ≈ 55–60 por partida. Isso dá: item comum ≈ 3 partidas, raro ≈ 5–6,
-épico ≈ 10–11, lendário ≈ 17–18. O jogador começa com 150 de ouro (dá para um comum logo).
+épico ≈ 10–11, lendário ≈ 17–18. O jogador começa com 150 de Prata (dá para um comum logo).

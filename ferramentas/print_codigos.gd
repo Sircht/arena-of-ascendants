@@ -81,7 +81,7 @@ func _admin() -> Array:
 	_conferir(not j.salvar(ProjectSettings.globalize_path("res://codigos.csv")) and not FileAccess.file_exists("res://codigos.csv"), "admin nao salva dentro do projeto")
 	_conferir(j.salvar(out.path_join("lote.csv")) and j.novos.is_empty(), "admin salva o arquivo uma vez")
 	var csv := FileAccess.get_file_as_string(out.path_join("lote.csv"))
-	_conferir(lista.all(func(c): return c in csv) and "150 de ouro" in csv, "arquivo tem os 5 codigos e o premio")
+	_conferir(lista.all(func(c): return c in csv) and "150 de Prata" in csv, "arquivo tem os 5 codigos e o premio")
 	DirAccess.remove_absolute(out.path_join("lote.csv"))
 	j.lotes.get_root().get_child(0).select(0)
 	await j.abrir_lote()

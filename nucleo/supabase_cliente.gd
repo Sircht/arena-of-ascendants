@@ -689,6 +689,15 @@ func codigo_entregas() -> Dictionary:
 	return await _requisicao("POST", "/rest/v1/rpc/minhas_entregas_codigo", {}, true)
 
 
+# ---------------------------------------------------------------- loja de Gold (nucleo/loja_gold.gd)
+func loja_gold_ver() -> Dictionary:
+	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_ver", {}, true)
+
+
+func loja_gold_comprar(conjunto: String, preco: int, pedido: String) -> Dictionary:
+	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_comprar", {"p_conjunto": conjunto, "p_preco": preco, "p_pedido": pedido}, true)
+
+
 func _renovar_sessao() -> bool:
 	var conta := str(sessao.get("user_id", ""))
 	if str(sessao.get("refresh_token", "")) == "":

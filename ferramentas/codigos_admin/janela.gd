@@ -143,9 +143,9 @@ func _montar_novo(v: BoxContainer) -> void:
 	_campo("Quantidade", v, quantidade)
 	_numero(dias, 0, 730, 30, "dias (0 = sem prazo)")
 	_campo("Validade", v, dias)
-	_numero(ouro, 0, 100000, 0, "de ouro")
+	_numero(ouro, 0, 100000, 0, "de Prata")
 	ouro.value_changed.connect(func(_x): _resumir())
-	_campo("Ouro", v, ouro)
+	_campo("Prata", v, ouro)
 	busca.placeholder_text = "Procurar item do jogo..."
 	busca.text_changed.connect(_filtrar)
 	_campo("Itens", v, busca)

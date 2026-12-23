@@ -1,0 +1,67 @@
+{
+ "_LEIA": "Conjuntos só para os testes da loja de Gold. Não estão à venda.",
+ "conjuntos": [
+  {
+   "id": "conj_teste_a",
+   "nome": "Conjunto de Teste A",
+   "raridade": "raro",
+   "preco": 250,
+   "arte": "",
+   "recompensa": {
+    "colecao": [
+     "tit_brasa_viva"
+    ],
+    "mercado": [
+     "nome_rubi",
+     "balao_brasa"
+    ]
+   }
+  },
+  {
+   "id": "conj_teste_b",
+   "nome": "Conjunto de Teste B",
+   "raridade": "raro",
+   "preco": 250,
+   "arte": "",
+   "recompensa": {
+    "colecao": [
+     "tit_vento_norte"
+    ],
+    "mercado": [
+     "balao_noite"
+    ]
+   }
+  },
+  {
+   "id": "conj_teste_c",
+   "nome": "Conjunto de Teste C",
+   "raridade": "epico",
+   "preco": 500,
+   "arte": "",
+   "recompensa": {
+    "colecao": [
+     "tit_sombra_coroa"
+    ],
+    "mercado": [
+     "nome_ametista"
+    ]
+   }
+  },
+  {
+   "id": "conj_teste_d",
+   "nome": "Conjunto de Teste D",
+   "raridade": "lendario",
+   "preco": 1000,
+   "arte": "",
+   "recompensa": {
+    "colecao": [
+     "tit_coroa_aneis"
+    ],
+    "mercado": [
+     "nome_ouro",
+     "balao_pergaminho"
+    ]
+   }
+  }
+ ]
+}

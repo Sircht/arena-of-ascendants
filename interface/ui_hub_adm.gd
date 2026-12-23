@@ -29,7 +29,7 @@ static func gold_le(g) -> LineEdit:
 	var le := LineEdit.new()
 	g.style_le(le, 13, true)
 	le.max_length = 9
-	le.placeholder_text = "ouro exato + ENTER"
+	le.placeholder_text = "prata exata + ENTER"
 	le.position = GOLD_LE.position
 	le.size = GOLD_LE.size
 	le.visible = false
@@ -51,7 +51,7 @@ static func set_gold(g, v: int) -> void:
 	g.accounts.save_profile(n, p)
 	if n == g.acc_name:
 		g.refresh_profile()
-	msg(g, "Ouro de %s: %d" % [n, int(p["gold"])])
+	msg(g, "Prata de %s: %d" % [n, int(p["gold"])])
 	g.sfx.play("lockin", -6.0)
 
 
@@ -102,7 +102,7 @@ static func buttons(g) -> Array:
 	for i in range(4):
 		var gid: String = ["g-1000", "g-100", "g+100", "g+1000"][i]
 		out.append([Rect2(x + i * (gw + 6), GOLD_Y, gw, 26), gid, ["-1000", "-100", "+100", "+1000"][i]])
-	out.append([Rect2(x + 168, GOLD_Y + 32, 96, 26), "g0", "ZERAR OURO"])
+	out.append([Rect2(x + 168, GOLD_Y + 32, 96, 26), "g0", "ZERAR PRATA"])
 	out.append([Rect2(x + 270, GOLD_Y + 32, 82, 26), "mat", "+10 MATERIAIS"])
 	out.append([Rect2(PANEL.end.x - 84, PANEL.position.y + 12, 68, 22), "close", "FECHAR F1"])
 	return out
@@ -196,10 +196,10 @@ static func press(g, id: String) -> void:
 		"g-1000", "g-100", "g+100", "g+1000":
 			var dv := int(id.substr(1))
 			p["gold"] = maxi(0, int(p.get("gold", 0)) + dv)
-			msg(g, "Ouro de %s: %d" % [n, int(p["gold"])])
+			msg(g, "Prata de %s: %d" % [n, int(p["gold"])])
 		"g0":
 			p["gold"] = 0
-			msg(g, "Ouro de %s zerado" % n)
+			msg(g, "Prata de %s zerada" % n)
 		"mat":
 			for m in MERC.cfg().get("materiais", []):
 				MERC.add_item(p, str(m["id"]), 10)
@@ -239,8 +239,8 @@ static func draw(g) -> void:
 			hy = b[0].position.y
 	UI.text(g, "HERÓI", Vector2(x, hy + 15), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	UI.text(g, "%s · %s" % [str(g.BAL.get(hero, {}).get("heroi", hero)), ml[1]], Vector2(x + 84, hy + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 104.0, true)
-	UI.text(g, "OURO", Vector2(x, GOLD_Y - 8), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "%s de ouro" % UI.num(int(p.get("gold", 0))), Vector2(x + 40, GOLD_Y - 8), 11, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "PRATA", Vector2(x, GOLD_Y - 8), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	UI.text(g, "%s de Prata" % UI.num(int(p.get("gold", 0))), Vector2(x + 40, GOLD_Y - 8), 11, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 	var tester: Array = g.accounts.get_tester(n)
 	for b in bs:
 		var r: Rect2 = b[0]

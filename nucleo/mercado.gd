@@ -224,7 +224,7 @@ static func buy_now(g, id: String, n: int, limit: int = 1 << 30) -> Array:
 		spent += cost
 		_trade(d, id, int(o["preco"]), k)
 		var net := int(floor(cost * (1.0 - tax_sale())))
-		credit_later(d, o["dono"], net, "", 0, "Vendeu %dx %s por %d de ouro (já com a taxa)." % [k, item(g, id).get("nome", id), net])
+		credit_later(d, o["dono"], net, "", 0, "Vendeu %dx %s por %d de Prata (já com a taxa)." % [k, item(g, id).get("nome", id), net])
 	d["orders"] = d["orders"].filter(func(o): return int(o["qtd"]) > 0)
 	_save(d)
 	_flush(g)
@@ -310,7 +310,7 @@ static func place(g, lado: String, id: String, price: int, n: int) -> String:
 	var fee := maxi(1, int(ceil(price * left * tax_order())))
 	var need := fee + (price * left if lado == "compra" else 0)
 	if int(g.prof.get("gold", 0)) < need:
-		return msg + "Falta ouro: a ordem precisa de %d (com taxa de %d)." % [need, fee]
+		return msg + "Falta Prata: a ordem precisa de %d (com taxa de %d)." % [need, fee]
 	g.prof["gold"] = int(g.prof.get("gold", 0)) - need
 	if lado == "venda":
 		add_item(g.prof, id, -left)
@@ -351,7 +351,7 @@ static func can_craft(g, id: String) -> bool:
 
 static func craft(g, id: String) -> String:
 	if not can_craft(g, id):
-		return "Faltam materiais ou ouro. Jogue partidas ou compre no mercado."
+		return "Faltam materiais ou Prata. Jogue partidas ou compre no mercado."
 	var r: Dictionary = item(g, id)["receita"]
 	for k in r:
 		if k == "ouro":
@@ -404,7 +404,7 @@ static func tick_bots(g) -> void:
 					o["qtd"] = int(o["qtd"]) - k
 					_trade(d, id, int(o["preco"]), k)
 					var net := int(floor(k * int(o["preco"]) * (1.0 - tax_sale())))
-					credit_later(d, o["dono"], net, "", 0, "Um comerciante BOT comprou %dx %s: +%d de ouro." % [k, item(g, id)["nome"], net])
+					credit_later(d, o["dono"], net, "", 0, "Um comerciante BOT comprou %dx %s: +%d de Prata." % [k, item(g, id)["nome"], net])
 				elif o["lado"] == "compra" and o["preco"] >= v * r.randf_range(0.7, 1.05) and r.randf() < 0.3:
 					var k := r.randi_range(1, int(o["qtd"]))
 					o["qtd"] = int(o["qtd"]) - k

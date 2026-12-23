@@ -245,3 +245,18 @@ static func data_hora(iso: String) -> String:
 static func data_curta(iso: String) -> String:
 	var p := iso.left(10).split("-")
 	return "%s/%s/%s" % [p[2], p[1], p[0]] if p.size() == 3 else ""
+
+
+# 12500 -> "12.500"
+static func milhar(n: int) -> String:
+	var s := str(absi(n))
+	var i := s.length() - 3
+	while i > 0:
+		s = s.insert(i, ".")
+		i -= 3
+	return ("-" if n < 0 else "") + s
+
+
+# 990 -> "R$ 9,90"
+static func reais(centavos: int) -> String:
+	return "R$ %s,%02d" % [milhar(centavos / 100), centavos % 100]

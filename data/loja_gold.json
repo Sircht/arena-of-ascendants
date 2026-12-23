@@ -1,0 +1,11 @@
+{
+ "_LEIA": "Seção Gold da Loja. Gold é a moeda comprada com dinheiro; Prata é a ganha nas partidas (data/colecao.json e data/loja.json). ESTE ARQUIVO SÓ DESENHA A VITRINE: quem guarda saldo, cobra e entrega é o servidor (supabase/loja_gold.sql), e o preço que vale é o de lá. Mudou aqui, mude lá também: supabase/testes/testar_loja_gold.py acusa a diferença. Pacotes aprovados em 23/12/2026. centavos = preço em reais x 100. gold + bonus = o que entra na conta. REGRA: por Gold só se vende item exclusivo, com arte própria; nunca arte de carta, aura, cor de nome ou balão simples. conjuntos: nada sorteado, o jogador vê tudo antes de comprar, e nada muda a partida. arte = item da Coleção que ilustra o cartão.",
+ "pacotes": [
+  {"id": "gold_250", "gold": 250, "bonus": 0, "centavos": 490},
+  {"id": "gold_500", "gold": 500, "bonus": 25, "centavos": 990},
+  {"id": "gold_1000", "gold": 1000, "bonus": 100, "centavos": 1990},
+  {"id": "gold_2500", "gold": 2500, "bonus": 400, "centavos": 4990},
+  {"id": "gold_5000", "gold": 5000, "bonus": 1000, "centavos": 9990}
+ ],
+ "conjuntos": []
+}
