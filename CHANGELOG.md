@@ -2,6 +2,7 @@
 - Muralha de Gelo com visual novo: cristais 3D no lugar dos blocos lisos. Sobe do chão, racha conforme apanha, estoura em cacos quando quebra e afunda quando o tempo acaba. Vida, duração e tamanho são os mesmos.
 - Saiu o desenho antigo que aparecia atravessado em relação à parede.
 - Os losangos da passiva Ritmo Glacial foram para o chão, em arco na frente dos pés. Antes cobriam o rosto.
+- Bots: encurralado num beco ou na frente de pilares, o bot não fica mais trocando de lado sem sair do lugar, e passa por frestas apertadas (`desviar` em `nucleo/bot.gd`).
 
 ## Próxima versão: básico novo do Boreas
 - O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
