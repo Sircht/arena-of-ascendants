@@ -1,4 +1,6 @@
-## Próxima versão: Vesper sem esbranquiçar
+## Próxima versão
+- **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).
+- **Boreas**: `parar_para_castar` ligado — básico, Q e E param o movimento por `tempo_parado_castando_s` (0,35s), como os atiradores. Ult sem mudança.: Vesper sem esbranquiçar
 - Vesper não fica mais esbranquiçada no render da arena: exposição, emissão, rim e levantamento dos escuros dela baixaram no bloco luz dela, então o roxo/preto da roupa volta a aparecer sob sol e ambiente. Máscara e lâminas seguem acendendo.
 
 ## Próxima versão: Dojo organizado

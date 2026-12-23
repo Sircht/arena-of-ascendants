@@ -446,6 +446,9 @@
   "mag": {
     "nome": "Mago",
     "heroi": "Boreas",
+    "cooldown_congelar_mesmo_alvo_s": 6.0,
+    "parar_para_castar": true,
+    "tempo_parado_castando_s": 0.35,
     "titulo": "o Coração do Inverno",
     "papel": "Controle",
     "dificuldade": 2.0,

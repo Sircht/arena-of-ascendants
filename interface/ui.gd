@@ -974,6 +974,9 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.5, 0.2), "frac": clampf(m.rage_t / 8.0, 0.0, 1.0)})
 	if m.cold > 0.0:
 		itens.append({"tipo": "buff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf(m.cold / 3.0, 0.0, 1.0)})
+	elif m.congelar_cd_ate > g.gtime:  # cooldown de recongelar o mesmo alvo (Boreas)
+		var cd_total := maxf(0.01, float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0)))
+		itens.append({"tipo": "debuff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
 	var uic = load("res://interface/ui_cards.gd")
 	for i in range(itens.size()):
 		var it: Dictionary = itens[i]
