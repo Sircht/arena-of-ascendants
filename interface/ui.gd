@@ -590,7 +590,7 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 	if idx < 0 or idx > 4:
 		return null
 	var pintado := caminho_icone_pintado(cls, ["b", "q", "e", "r", "s"][idx], forma, preto_branco)
-	if pintado != "" and FileAccess.file_exists(pintado):
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, ["b", "q", "e", "r", "s"][idx], forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
@@ -608,7 +608,7 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
 	var pintado := caminho_icone_pintado(cls, "p", forma)
-	if pintado != "" and FileAccess.file_exists(pintado):
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, "p", forma)
 	if caminho != "" and FileAccess.file_exists(caminho):

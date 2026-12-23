@@ -433,6 +433,7 @@ var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de dat
 var dojo_sim_skin := ""
 var dojo_carga_t := 0.0       # tempo até a carga suprema voltar
 var dojo_recarga_t := 0.0     # tempo até o círculo de recarga voltar
+var dojo_dentro := {}         # círculo -> o jogador está em cima dele (carga suprema e recarga)
 var dojo_tiros := {}          # dummy -> hora do próximo tiro
 var le_adm: LineEdit
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
@@ -2063,23 +2064,37 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 	match tipo:
 		"dano":
 			m.buff_dano_t = maxf(m.buff_dano_t, float(BC.get("dano", {}).get("duracao", 12.0)))
-			ft(m, "+DANO", Color(1, 0.55, 0.25), 16, 0.9)
+			_aviso_buff(m, "DANO +%d%%", float(BC.get("dano", {}).get("bonus", 0.25)), Color(1, 0.55, 0.25))
 		"vel":
 			m.buff_vel_t = maxf(m.buff_vel_t, float(BC.get("velocidade", {}).get("duracao", 12.0)))
 			STATUS.registrar(m, "aceleracao", m.buff_vel_t)
-			ft(m, "ACELERAÇÃO!", STATUS.cor_familia("buff"), 19, 0.95)
+			_aviso_buff(m, "VELOCIDADE +%d%%", float(BC.get("velocidade", {}).get("bonus", 0.20)), Color(0.35, 0.9, 1.0))
 		"regen":
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
 			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
-			ft(m, "+REGEN", Color(0.4, 0.9, 0.5), 16, 0.9)
+			_aviso_buff(m, "CURA +%d%% POR SEGUNDO", float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02)), Color(0.4, 0.95, 0.5))
 		"recarga":
 			# Fora do Dojo nunca reseta a ult: só reduz percentual limitado (balance.json); no treino zera.
 			var cfg_recarga = BC.get("recarga", {})
 			RECARGA.aplicar(m.cd, cfg_recarga if cfg_recarga is Dictionary else {}, mode == "treino")
-			ft(m, "+RECARGA", Color(0.4, 0.8, 1), 16, 0.9)
+			aviso_circulo(m, tr("+RECARGA"), Color(0.4, 0.8, 1))
 	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
 	sfx.play({"dano": "buff_dano", "vel": "buff_velocidade", "regen": "buff_regen"}.get(tipo, "buff_surge"), -4.0 + dist_db(m.x, m.y))
 	fx.ring(m.x, m.y + 12.0, 40.0, Color(1, 0.85, 0.4), 0.4, 3.0)
+
+
+## Aviso de buff pego: um por vez (o novo tira o anterior) e acima do nome e dos status, sem embolar.
+func _aviso_buff(m: Fighter, texto: String, bonus: float, cor: Color) -> void:
+	aviso_circulo(m, tr(texto) % roundi(bonus * 100.0), cor)
+
+
+func aviso_circulo(m: Fighter, texto: String, cor: Color) -> void:
+	txt = txt.filter(func(tx): return tx.get("dono", 0) != m.get_instance_id() or str(tx.get("fonte", "")) != "buff")
+	ft(m, texto, cor, 17, 1.1, {"fonte": "buff"})
+	var novo: Dictionary = txt[-1]
+	novo["oy"] = -58.0
+	novo["vx"] = 0.0
+	novo["desloc_x"] = 0.0
 
 
 func draw_buffs() -> void:

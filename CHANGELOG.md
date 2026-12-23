@@ -1,3 +1,10 @@
+## Próxima versão: buffs do Dojo arrumados
+- O símbolo de cada buff fica no meio do círculo e virado para a câmera. Recarregando, ele encolhe e vai crescendo até voltar.
+- Os ícones dos buffs ativos ficam embaixo do personagem. Em tela 16:9 eles apareciam deslocados para a esquerda (`mundo/buffs_visual.gd`, vale para todos os modos).
+- Aviso ao pegar: um por vez, acima do nome, com o valor do bônus. Vale para todos os modos.
+- Carga suprema e Recarga respondem sempre que você pisa, mesmo com tudo cheio.
+- Círculos um pouco mais afastados entre si (`data/dojo.json`).
+- Ícones das skills: no jogo exportado o desenho não ia junto e aparecia um símbolo genérico. Agora vai. Os ícones pintados também aparecem no jogo exportado.
 ## Próxima versão: números de verdade nas descrições e CTRL para ver a conta
 - A descrição das skills lê o número do jogo (`{campo}` em `data/balance.json`), então não fica mais velha quando o balanceamento muda. O DANO e a RECARGA já saem com as suas cartas somadas.
 - Segurar CTRL: na skill, mostra a conta (base, % do atributo e o que cada carta deu). Na carta, mostra o antes e o depois no seu herói. Combo secreto novo não é revelado.

@@ -49,6 +49,14 @@
       "espessura_m": 0.2
     }
   },
+  "fixo": {
+    "_LEIA": "Só para buff de lugar fixo (Dojo): símbolo centrado no círculo e virado para a câmera. para_camera_m compensa a altura para ele parecer no meio.",
+    "altura_m": 0.75,
+    "para_camera_m": 0.42,
+    "inclina_graus": -48.0,
+    "balanco_graus": 14.0,
+    "escala": 0.8
+  },
   "fantasma": {
     "_LEIA": "Enquanto o buff volta: gema neutra translúcida que enche de baixo para cima. Cor neutra de propósito: o tipo só é sorteado pelo anfitrião na hora de nascer.",
     "cor": "#fffae1",

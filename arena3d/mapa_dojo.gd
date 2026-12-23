@@ -369,7 +369,7 @@ func _circulo(b: Dictionary, raio_px: float, cor: Color, fonte, total: float, si
 	_cilindro_dojo(no, r - 0.44, r - 0.44, 0.08, Vector3(0, 0.085, 0), _mat_cor(cor.darkened(0.62), 0.0, 0.9), 40)
 	var luz: OmniLight3D = null
 	if simbolo != null:
-		simbolo.position.y = 1.25
+		simbolo.position.z = 0.42   # compensa a altura: parece no meio do círculo
 		no.add_child(simbolo)
 		luz = OmniLight3D.new()
 		luz.light_color = cor.lightened(0.3)
@@ -381,7 +381,7 @@ func _circulo(b: Dictionary, raio_px: float, cor: Color, fonte, total: float, si
 
 # raio dourado com dois anéis roxos: enche a ult
 func _simbolo_carga() -> Node3D:
-	var no := _simbolo_em_cruz([[0.10, 0.62], [-0.30, -0.06], [-0.04, -0.06], [-0.14, -0.62], [0.30, 0.12], [0.04, 0.12], [0.24, 0.62]],
+	var no := _simbolo_plano([[0.10, 0.62], [-0.30, -0.06], [-0.04, -0.06], [-0.14, -0.62], [0.30, 0.12], [0.04, 0.12], [0.24, 0.62]],
 		Color(1.0, 0.68, 0.12))
 	for i in range(2):
 		var anel := MeshInstance3D.new()
@@ -409,24 +409,20 @@ func _simbolo_recarga() -> Node3D:
 	for i in range(3):
 		var a := TAU * float(i) / 3.0
 		_cilindro_dojo(no, 0.03, 0.03, 0.80, Vector3(cos(a) * 0.29, 0, sin(a) * 0.29), _mat_luz(Color(1.0, 0.68, 0.12), 0.6), 6)
-	no.rotation_degrees.z = 14.0
 	return no
 
 
-# contorno extrudado em duas placas cruzadas: lê igual de qualquer lado enquanto gira
-func _simbolo_em_cruz(pontos: Array, cor: Color) -> Node3D:
+# contorno extrudado numa placa só, que fica virada para a câmera
+func _simbolo_plano(pontos: Array, cor: Color) -> Node3D:
 	var no := Node3D.new()
 	var contorno := PackedVector2Array()
 	for p in pontos:
 		contorno.append(Vector2(p[0], p[1]))
-	var malha: ArrayMesh = BUFFS.extrudar(contorno, 0.16, 0.03)
-	for giro in [0.0, 90.0]:
-		var mi := MeshInstance3D.new()
-		mi.mesh = malha
-		mi.material_override = _mat_luz(cor, 0.75)
-		mi.rotation_degrees.y = giro
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		no.add_child(mi)
+	var mi := MeshInstance3D.new()
+	mi.mesh = BUFFS.extrudar(contorno, 0.16, 0.03)
+	mi.material_override = _mat_luz(cor, 0.75)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.add_child(mi)
 	return no
 
 
@@ -446,9 +442,10 @@ func atualizar_dojo(sim, dt: float) -> void:
 		var pronta: float = 1.0 - clampf(falta / float(c["total"]), 0.0, 1.0)
 		(c["disco"] as StandardMaterial3D).emission_energy_multiplier = 0.05 + 0.45 * pronta
 		if c["no"] != null:
-			c["no"].rotation.y = _tempo_pecas * 1.8
-			c["no"].position.y = 1.25 + sin(_tempo_pecas * 2.4) * 0.10
-			c["no"].scale = Vector3.ONE * maxf(0.01, pronta * pronta)
+			# virado para a câmera, balançando de leve; cresce enquanto recarrega
+			c["no"].rotation = Vector3(deg_to_rad(-48.0), sin(_tempo_pecas * 1.3) * deg_to_rad(14.0), 0.0)
+			c["no"].position.y = 0.75 + sin(_tempo_pecas * 1.7) * 0.05
+			c["no"].scale = Vector3.ONE * (0.15 + 0.45 * pronta if pronta < 1.0 else 1.0)
 			c["luz"].light_energy = 0.5 * pronta
 
 
