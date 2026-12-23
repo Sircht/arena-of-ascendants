@@ -1150,11 +1150,11 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	var cfg := nome_cfg()
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
-	var ny := by - 3.0
+	var ny := by - 5.0   # acima da moldura da barra
 	if f.title != "":
 		# titulo pequeno e com respiro do nome e da barra, sem embolar
-		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 3.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
-		ny = by - 15.0
+		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 5.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
+		ny = by - 17.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
 	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026
