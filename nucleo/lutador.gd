@@ -13,6 +13,7 @@ var icone := ""                # imagem de perfil equipada na Coleção (placar 
 var emote_eq := ""             # emote equipado na Coleção (tecla T na partida)
 var moldura_eq := ""           # moldura equipada na Coleção (pacote beta, placar e fim de partida)
 var adorno_eq := ""            # adorno de nome equipado na Coleção (pacote beta, placar e sala)
+var skin_eq := ""              # partida em rede: skin de quem joga com este lutador ("alpha"...). Vazio = visual normal
 var emote := ""                # texto do emote tocando agora (balão em cima do nome)
 var emote_t := 0.0             # segundos que o balão do emote ainda fica
 var emote_cd := 0.0            # antispam da roda de emotes (só o anfitrião usa, fora do snapshot)
@@ -131,6 +132,8 @@ var aion_marcador_f := 0.0     # Aion: direção do holograma, a de segundos atr
 var aion_marcador_forma := 0   # Aion: forma do holograma, espada ou círculos
 var aion_marcador_atacando := 0 # Aion: holograma repetindo ataque
 var aion_marcado_t := 0.0      # marcado pela Última Hora do Aion: tempo que a marca ainda dura
+var boreas_ritmo := 0          # Boreas: ataques básicos seguidos da passiva Ritmo Glacial (0 até ritmo_max)
+var boreas_ritmo_t := 0.0      # Boreas: tempo que o ritmo ainda dura sem atacar de novo
 var ves_marcado_t := 0.0       # marcado pela Marca da Morte da Vesper (E): tempo que o símbolo sobre a cabeça ainda dura
 
 # ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)
@@ -178,8 +181,13 @@ var ai_preso := 0
 var ai_fuga := Vector2.ZERO    # direção para sair de onde encalhou
 var ai_fuga_t := 0.0
 var ai_lado := 1.0             # lado para contornar obstáculo
+var ai_desvio := Vector2.ZERO   # direção do último desvio de obstáculo
+var ai_desvio_t := 0.0         # tempo que ainda não dá meia-volta desse desvio
 var ai_recua := true           # herói de longe: recua agora ou anda de lado
 var ai_desv_t := 0.0           # espera até tentar desviar de outra ameaça
+var ai_esquiva := Vector2.ZERO # direção para sair andando da frente de um tiro/área
+var ai_esquiva_t := 0.0
+var ai_retirada_t := -99.0     # > 0 = se afastando com pouca vida; negativo = tempo desde a última vez
 var ai_ult_t := 0.0            # há quanto tempo a ultimate está pronta
 
 # ---- placar e estatísticas
@@ -215,6 +223,11 @@ var dbig := 0.0                # maior golpe
 var dlast := 0.0               # último golpe
 var dlast_t := -99.0           # momento do último golpe
 var dhome := Vector2.ZERO      # lugar onde o boneco volta
+var dojo_sim := false          # herói do simulador do Dojo (com vida e defesas reais), e não boneco de palha
+var dgolpes := 0               # golpes da sequência atual
+var dinicio := 0.0             # momento do primeiro golpe da sequência
+var dqueda_t := -1.0           # segundos até cair na última sequência (-1 = não caiu)
+var dnova := true              # o próximo golpe começa uma sequência nova
 
 # ---- rede
 var peer := 0                  # partida em rede: id do PC que controla este lutador (0 = este PC ou bot)

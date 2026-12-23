@@ -12,9 +12,9 @@ const CIANO := Color(0.18, 0.91, 0.96)      # veios e constelação
 # Aqui só se diz QUANDO cada um acontece; nenhum efeito muda dano, tempo ou alcance.
 
 
-# cor dos efeitos acompanha a skin equipada ("alpha", "beta" ou vazio)
+# cor dos efeitos e dos pilares: a skin de quem lançou ("alpha", "beta" ou vazio)
 static func variante(g, m) -> String:
-	return "" if m.bot else load("res://nucleo/skins_atlas.gd").equipada(g.prof)
+	return load("res://nucleo/skins_heroi.gd").na_luta(g, m)
 
 
 static func act(g, m) -> void:
@@ -132,13 +132,13 @@ static func e_pilares(g, m) -> void:
 				gg.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
 					"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
 					"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
-					"atlas_pilar": true, "skin": load("res://nucleo/skins_atlas.gd").equipada(g.prof) if not m.bot else "", "dono_time": m.team})
+					"atlas_pilar": true, "skin": pele, "dono_time": m.team})
 				# pilar surgindo onde alguem esta: joga para cima (jump),
 				# dano e atordoamento dos numeros do balance (atlas.e)
 				for foe in gg.enemies(m):
 					if foe.hp <= 0.0 or foe in atingidos:
 						continue
-					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0):
+					if Vector2(foe.x - wx, foe.y - wy).length() > S.get("raio_bloco", 26.0) + S.get("knockup_raio_extra", 14.0) + gg.corpo(foe) - 14.0:
 						continue
 					atingidos.append(foe)
 					var afastamento := Vector2(foe.x - wx, foe.y - wy)
@@ -256,7 +256,7 @@ static func _corrida(g, m, dt: float) -> void:
 	if m.atlas_corrida_t > 0.12:
 		if m.atlas_rebocado == null:
 			for foe in g.enemies(m):
-				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + 14.0:
+				if foe.hp > 0.0 and Vector2(m.x - foe.x, m.y - foe.y).length() < S.get("raio", 46.0) + g.corpo(foe):
 					m.atlas_rebocado = foe
 					m.atlas_reboque_dist = 0.0
 					g.fx.skill_acerto("atlas/shift_pega", m, foe, {"variante": variante(g, m)})
@@ -324,7 +324,7 @@ static func _impacto(g, m, S: Dictionary, parede: bool = false) -> void:
 	m.lock = maxf(m.lock, 0.35)
 	m.lmv = 0.0
 	for foe in g.enemies(m):
-		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio:
+		if foe.hp <= 0.0 or Vector2(m.x - foe.x, m.y - foe.y).length() > raio + g.corpo(foe) - 14.0:
 			continue
 		var dano_foe := dano
 		var atordoa_foe := atordoa

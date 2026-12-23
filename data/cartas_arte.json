@@ -8,6 +8,6 @@
 	"max_cores_visiveis": 32,
 	"paleta_comum_modo": "informativo",
 	"referencia_na_paleta": 0.9,
-	"novas": ["caca_sem_rosto", "coracao_sem_degelo", "enxame_do_eclipse", "fortaleza_de_pedraluz", "ima_de_ouro", "inabalavel_eterno", "jardim_de_espinhos", "juramento_da_brasa", "marca_sem_nome", "pele_de_magma", "porta_do_eclipse", "sangue_de_vulcao", "skilled_sniper", "terceiro_ato"],
+	"novas": ["caca_sem_rosto", "coracao_sem_degelo", "enxame_do_eclipse", "fortaleza_de_pedraluz", "ima_de_ouro", "inabalavel_eterno", "jardim_de_espinhos", "juramento_da_brasa", "marca_sem_nome", "pele_de_magma", "porta_do_eclipse", "sangue_de_vulcao", "skilled_sniper", "terceiro_ato", "rastro_de_polvora", "tita", "troca_de_destino", "domino"],
 	"companheiras_no_draft": ["ampulheta", "broquel"]
 }

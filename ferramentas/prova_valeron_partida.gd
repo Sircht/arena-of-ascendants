@@ -5,6 +5,8 @@ extends "res://ferramentas/prova_efeitos.gd"
 #        -s res://ferramentas/prova_valeron_partida.gd -- <pasta> war <cenas> [dojo | n=60] [recorte=0.42]
 #   cenas a mais: guarda (segura e bloqueia um golpe), parry, dano, stun, morte
 #   sessenta = os 60 perto dele, brigando de verdade, e ele usa tudo (use com n=60 recorte=1)
+#   skin=alpha veste a skin pelo caminho do jogo (item equipado); mira=180 mostra as costas;
+#   poses grava os ossos de cada foto em poses.json, para ferramentas/valeron/medir_alpha.py <pasta>
 #   depois: python3 ferramentas/montar_prova_efeitos.py <pasta>
 
 
@@ -15,16 +17,54 @@ var _base0 := Vector2.INF
 func _preparar() -> void:
 	if _base0 == Vector2.INF:
 		_base0 = base
+		if op.has("skin"):   # perfil só na memória: nada é salvo
+			if not (sim.prof is Dictionary):
+				sim.prof = {}
+			sim.prof["equip"] = sim.prof.get("equip", {})
+			sim.prof["equip"]["skin_war"] = "skin_valeron_" + str(op["skin"])
+		if op.has("mira"):
+			sim.mira3d = func() -> Vector2: return Vector2(m.x, m.y) + Vector2(110.0, 60.0).rotated(deg_to_rad(float(op["mira"])))
 	base = _base0
 	_segue = false
 	await super()
 
 
 var _segue := false
+var _poses: Array = []
+var _nome := ""
+
+
 func _foto() -> void:
+	if op.has("poses") and _nome != "":
+		_guardar_pose()
 	if _segue:
-		base = base.lerp(Vector2(m.x, m.y), 0.35)
+		base = base.lerp(Vector2(m.x, m.y), 0.6)
 	super()
+
+
+func _guardar_pose() -> void:
+	var lista := func(t: Transform3D) -> Array:
+		var b := t.basis
+		return [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z]
+	var ossos := func(e: Skeleton3D) -> Dictionary:
+		var d := {}
+		for b in range(e.get_bone_count()):
+			d[e.get_bone_name(b)] = lista.call(e.get_bone_global_pose(b))
+		return d
+	for v in cena.find_children("*", "Node3D", true, false):
+		if v.get("cls") == "war" and v.get("_pecas_atlas") != null and v._pecas_atlas._anexo.visible:
+			_poses.append({"cena": _nome, "estado": v.estado, "corpo": ossos.call(v.esqueleto),
+				"asas": ossos.call(v._pecas_atlas._esq), "halo": lista.call(v._pecas_atlas._halo.transform)})
+			return
+
+
+func _cena(pasta: String, nome: String) -> void:
+	_nome = nome
+	await _cena_de(pasta, nome)
+	_nome = ""
+	if op.has("poses"):
+		var f := FileAccess.open(pasta.path_join("poses.json"), FileAccess.WRITE)
+		f.store_string(JSON.stringify(_poses))
 
 
 func _golpe_do_alvo() -> void:
@@ -40,10 +80,10 @@ func _segurar() -> void:
 				o.hp = o.maxhp
 
 
-func _cena(pasta: String, nome: String) -> void:
+func _cena_de(pasta: String, nome: String) -> void:
 	_segue = nome in ["r", "shift", "corrida", "giro"]
 	if not nome in ["guarda", "parry", "dano", "stun", "morte", "sessenta"]:
-		await super(pasta, nome)
+		await super._cena(pasta, nome)
 		return
 	var dir := pasta.path_join(nome)
 	DirAccess.make_dir_recursive_absolute(dir)

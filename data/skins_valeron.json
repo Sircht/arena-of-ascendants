@@ -1,0 +1,16 @@
+{
+  "_LEIA": "Skins do Valeron (nucleo/skins_heroi.gd). modelo = corpo com a mesma malha e os mesmos clipes do normal (ferramentas/valeron/gerar.py --alpha). asas e halo = pecas soltas (ferramentas/valeron/pecas_alpha.py), presas por arena3d/pecas_atlas.gd com os numeros do arquivo em pecas; apague os campos e elas somem. Cor dos efeitos: data/efeitos_skill/war.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "alpha": {
+      "nome": "Valeron Alpha",
+      "item": "skin_valeron_alpha",
+      "efeito": "35B6FF",
+      "splash": "res://assets/war/arte_valeron_alpha.webp",
+      "recorte": "res://assets/war/splash_valeron_alpha.webp",
+      "modelo": "res://assets/war/3d/valeron_alpha.glb",
+      "asas": "res://assets/war/3d/asas_valeron_alpha.glb",
+      "halo": "res://assets/war/3d/halo_valeron_alpha.glb",
+      "pecas": "res://data/pecas_valeron.json"
+    }
+  }
+}

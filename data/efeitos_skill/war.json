@@ -1,6 +1,9 @@
 {
   "_leia": "VALERON: aço longo que queima. Guia: docs/EFEITOS_SKILL.md. Desenhos 2D próprios em assets/vfx/valeron (ferramentas/valeron/pecas_2d.py) e sons próprios valeron_* (ferramentas/valeron/sons.py). O leão aparece só na Guarda de Ferro: é o aviso do parry.",
-  "paleta": {"principal": "f4600f", "nucleo": "ffdc6e", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580"},
+  "paleta": {"principal": "f4600f", "nucleo": "ffdc6e", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580", "fenda": "ffa030"},
+  "variantes": {
+    "alpha": {"paleta": {"principal": "2f8fff", "nucleo": "d6f6ff", "sombra": "10246a", "vinho": "1d43b4", "poeira": "c4c6d0", "pedra": "dfe3ec", "fenda": "7fd4ff"}}
+  },
   "modelos": {
     "lamina": {"usa": "rastro_arma", "osso": "espada", "base": [0, 0, 0.45], "ponta": [0, 0, 1.38], "cauda_s": 0.09, "cor": "@principal:0.75", "importancia": "enfeite"},
     "corte_fogo": {"tipo": "sprite", "textura": "valeron/corte_fogo", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.12, "altura_m": 0.9, "vida": 0.26, "entra": 0.0, "sai": 0.92, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
@@ -75,7 +78,7 @@
         {"tipo": "particulas", "ancora": "osso", "osso": "espada", "ate_impacto": true, "por_segundo": 34, "vida": 0.30, "espalha_m": 0.5, "velocidade": [0.2, 0.8], "gravidade": -2.0, "tamanhos_m": [0.08, 0.17], "cor": "@principal", "nucleo": "@nucleo", "importancia": "enfeite"}
       ],
       "impacto": [
-        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@vinho", "nucleo": "ffa030", "importancia": "essencial"},
+        {"tipo": "sprite", "textura": "valeron/fenda", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.0, "vida": 0.95, "entra": 0.0, "sai": 0.85, "cor": "@vinho", "nucleo": "@fenda", "importancia": "essencial"},
         {"usa": "estouro_2d", "tamanho_m": 3.0, "altura_m": 0.4, "frente_m": 1.6},
         {"tipo": "particulas", "forma": "pedra", "quantidade": 16, "vida": 0.7, "velocidade": [4, 11], "direcao": [1, 0.75, 0], "abertura_graus": 42, "gravidade": 17, "freio": 0.4, "tamanhos_m": [0.14, 0.36], "frente_m": 1.6, "altura_m": 0.1, "cor": "@pedra"},
         {"usa": "poeira", "quantidade": 10, "frente_raios": 0.35, "espalha_m": 1.6, "direcao": [1, 0.3, 0], "abertura_graus": 55, "velocidade": [2, 5]},

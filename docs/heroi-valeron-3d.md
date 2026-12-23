@@ -7,7 +7,7 @@ Tudo é gerado por código. Nada depende de arte de terceiros.
 | Corpo, capa, espada | `ferramentas/valeron/modelo.py` | `python3 ferramentas/valeron/gerar.py` |
 | Cores e desenhos do tecido | `PALETA`, `CAPA_DESENHO` em `ferramentas/valeron/pintura.py` | o mesmo |
 | Poses e física da capa | listas `ATK1`, `Q_`, `ULT`... em `ferramentas/valeron/animacao.py` | `gerar.py --so-clipes` (mais rápido) |
-| Desenhos 2D dos efeitos | `ferramentas/valeron/pecas_2d.py` | `python3 ferramentas/valeron/pecas_2d.py [nome]` |
+| Desenhos 2D dos efeitos | imagens do Codex (`docs/PECAS_2D_CODEX.md`); o desenho antigo por script é `ferramentas/valeron/pecas_2d.py` | `python3 ferramentas/valeron/pecas_2d.py [nome]` (grava em `_arquivo/`) |
 | Sons | `ferramentas/valeron/sons.py` | `python3 ferramentas/valeron/sons.py` |
 | Que efeito e som entram, e quando | `data/efeitos_skill/war.json` | não precisa gerar |
 | Velocidade dos clipes, luz, impacto | bloco `war` de `data/herois_3d.json` | não precisa gerar |
@@ -37,6 +37,23 @@ Também há `idle`, `run`, `parar`, `hurt`, `stun` e `die`. O clipe `parar` e o 
 
 ## Capa
 A física é gravada em cada clipe: corda de 3 colunas e 4 elos, com peso, vento, corpo, pernas, saia e lâmina sólidos. Ela tem limite para não passar por cima da cabeça nem para a frente do peito. No jogo, a mola comum só acrescenta a reação a giro e freada.
+
+## Skin Alpha
+Mesmo corpo, mesmos clipes e mesmas regras do Valeron normal: muda só o visual. Placas de mármore com veio ciano, ouro, capa azul com a constelação de Leão, lâmina de luz, efeitos em azul, asas e halo. Fotos e GIFs em `docs/qc-valeron-3d/alpha/`.
+
+| O que mudar | Onde | Depois rode |
+|---|---|---|
+| Cores e desenho do corpo | `SKINS["alpha"]`, `marmore`, `constelacao` em `ferramentas/valeron/pintura.py` | `gerar.py --alpha` |
+| Forma das asas e do halo | `ferramentas/valeron/pecas_alpha.py` | ele mesmo e `medir_alpha.py` |
+| Abrir, fechar e recuar por ação; lugar do halo | `data/pecas_valeron.json` | `medir_alpha.py` |
+| Quais peças a skin usa | `data/skins_valeron.json` (apague `asas` e `halo` e fica só o corpo) | não precisa gerar |
+| Cor dos efeitos | `variantes.alpha` em `data/efeitos_skill/war.json` | não precisa gerar |
+| Artes da seleção e da Coleção | `ferramentas/valeron/arte_alpha.py` | ele mesmo |
+
+- As asas seguem o osso `chest` e o halo segue a cabeça, sem haste: elas flutuam rente aos ombros. No Q, no R e no Shift a cabeça, os braços e a capa vão para trás, então a asa se solta e recua (`afasta_m`) e volta ao fim do golpe.
+- Item `skin_valeron_alpha`, dentro do pacote alpha. Tem vaga própria (`equip.skin_war`), então fica equipado junto com a skin do Atlas.
+- Cada PC só conhece o próprio inventário: pela rede os outros jogadores veem o Valeron normal.
+- `python3 ferramentas/valeron/medir_alpha.py todos` mede os 13 clipes. Contato conhecido: a lâmina passa pelo aro do halo nos primeiros 0,08 s do terceiro golpe.
 
 ## Conferir
 ```

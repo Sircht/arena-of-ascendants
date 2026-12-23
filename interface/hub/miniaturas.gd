@@ -1,0 +1,89 @@
+extends RefCounted
+# IMAGENS DO HUB sem travar a tela: a arte é lida em segundo plano e, para os cartões,
+# reduzida uma vez para o tamanho em que aparece. Enquanto não chega, devolve null e quem
+# desenha mostra o estado "carregando". Nada é relido ao trocar de aba.
+
+const NITIDEZ := 2.0        # pixels por unidade da base (1920x1080 usa 1,8)
+static var _prontas := {}   # chave -> Texture2D (null = arte não existe)
+static var _fila: Array = []
+
+
+# arte recortada para cobrir "tam", com o foco (0..1) dizendo que parte fica no quadro
+static func cartao(caminho: String, tam: Vector2, foco := Vector2(0.5, 0.3), zoom := 1.0) -> Texture2D:
+	return _pedir(caminho, tam, foco, zoom)
+
+
+# arte inteira, no tamanho original (herói grande, detalhe em tela cheia)
+static func inteira(caminho: String) -> Texture2D:
+	return _pedir(caminho, Vector2.ZERO, Vector2.ZERO, 1.0)
+
+
+static func existe(caminho: String) -> bool:
+	return caminho != "" and ResourceLoader.exists(caminho)
+
+
+static func carregando() -> bool:
+	return not _fila.is_empty()
+
+
+static func _pedir(caminho: String, tam: Vector2, foco: Vector2, zoom: float) -> Texture2D:
+	var chave := "%s|%d|%d|%.2f|%.2f|%.2f" % [caminho, int(tam.x), int(tam.y), foco.x, foco.y, zoom]
+	if _prontas.has(chave):
+		return _prontas[chave]
+	if not existe(caminho):
+		_prontas[chave] = null
+		return null
+	for item in _fila:
+		if item["chave"] == chave:
+			return null
+	_fila.append({"chave": chave, "caminho": caminho, "tam": tam, "foco": foco, "zoom": zoom, "pediu": false})
+	return null
+
+
+# um passo por quadro: no máximo uma arte nova fica pronta de cada vez
+static func passo() -> void:
+	for i in range(mini(_fila.size(), 4)):
+		var item: Dictionary = _fila[i]
+		if not item["pediu"]:
+			item["pediu"] = true
+			if ResourceLoader.load_threaded_request(item["caminho"]) != OK:
+				_prontas[item["chave"]] = null
+				_fila.remove_at(i)
+				return
+	for i in range(mini(_fila.size(), 4)):
+		var item: Dictionary = _fila[i]
+		var estado := ResourceLoader.load_threaded_get_status(item["caminho"])
+		if estado == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			continue
+		var tex: Texture2D = null
+		if estado == ResourceLoader.THREAD_LOAD_LOADED:
+			tex = ResourceLoader.load_threaded_get(item["caminho"]) as Texture2D
+		else:
+			tex = load(item["caminho"]) as Texture2D   # outro pedido já tinha buscado esta arte
+		_prontas[item["chave"]] = _reduzir(tex, item) if tex != null and item["tam"] != Vector2.ZERO else tex
+		_fila.remove_at(i)
+		return
+
+
+static func _reduzir(tex: Texture2D, item: Dictionary) -> Texture2D:
+	var img := tex.get_image()
+	if img == null or img.is_empty():
+		return tex
+	if img.is_compressed():
+		img.decompress()
+	var alvo: Vector2 = item["tam"]
+	var orig := Vector2(img.get_size())
+	var esc := minf(orig.x / alvo.x, orig.y / alvo.y) / maxf(0.1, float(item["zoom"]))
+	var rec := (alvo * esc).min(orig)
+	var foco: Vector2 = item["foco"]
+	var canto := ((orig - rec) * foco).floor()
+	var corte := img.get_region(Rect2i(Vector2i(canto), Vector2i(rec)))
+	corte.clear_mipmaps()
+	corte.convert(Image.FORMAT_RGBA8)
+	corte.fix_alpha_edges()
+	var px := Vector2i((alvo * NITIDEZ).round())
+	while corte.get_width() > px.x * 2 and corte.get_height() > px.y * 2:
+		corte.shrink_x2()
+	if corte.get_width() > px.x:
+		corte.resize(px.x, px.y, Image.INTERPOLATE_BILINEAR)
+	return ImageTexture.create_from_image(corte)

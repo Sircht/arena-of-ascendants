@@ -1,0 +1,28 @@
+{
+ "_LEIA": "Asas e halo modulares do Atlas Alpha (arena3d/pecas_atlas.gd). As pecas ficam em data/skins_atlas.json, campos asas e halo: apague os dois campos e a Alpha volta ao corpo aprovado. Angulos em graus no plano da asa: 0 aponta para fora, 90 para cima, -90 para baixo. Mudou angulo de fechada ou aberta? Rode ferramentas/atlas/medir_pecas.py: nada pode encostar no corpo.",
+ "asas": {
+  "fechada": {"braco1": 66, "braco2": 8, "penas": [-50, -56, -61, -66, -70, -74, -78, -82, -86]},
+  "aberta": {"braco1": 50, "braco2": 24, "penas": [48, 27, 7, -13, -32, -49, -63, -75, -86]},
+  "batida_graus": 9,
+  "_abertura": "Quanto a asa abre em cada acao: 0 fechada, 1 aberta. respiro_hz e respiro sao o vai e vem parado.",
+  "abertura": {"idle": 0.35, "run": 0.12, "parar": 0.6, "dash": 0.0, "dash_fim": 0.9, "hurt": 0.2, "stun": 0.1, "die": 0.0,
+   "golpe:atk1": 0.55, "golpe:atk2": 0.55, "golpe:atk3": 0.95, "golpe:q": 0.8, "golpe:e": 0.9, "golpe:ult": 1.0, "golpe:selecao": 1.0},
+  "_recuo": "Quanto a asa vai para tras: 0 no lugar, 1 = batida_graus inteiro.",
+  "recuo": {"run": 0.7, "dash": 1.0, "golpe:atk1": 0.5, "golpe:atk2": 0.5, "golpe:ult": 0.0},
+  "respiro": 0.07,
+  "respiro_hz": 0.28,
+  "frequencia_hz": 1.7,
+  "amortecimento": 0.62,
+  "some_na_morte_s": 0.35
+ },
+ "halo": {
+  "_LEIA": "O halo segue a cabeca: acima_m e frente_m a partir do pescoco. Quando o globo chega perto, o aro inclina e desliza por fora dele, sem encostar: raio_globo_m e a distancia minima do centro do globo, raio_m e o raio do aro com os raios.",
+  "acima_m": 0.97,
+  "frente_m": 0.05,
+  "raio_m": 0.36,
+  "raio_globo_m": 0.71,
+  "giro_graus_s": 24,
+  "flutua_m": 0.025,
+  "flutua_hz": 0.45
+ }
+}

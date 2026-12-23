@@ -1,13 +1,16 @@
 {
-  "_LEIA": "Skins exclusivas do Atlas: remapeia materiais nomeados do GLB base, sem mexer no modelo aprovado. Cores hex sRGB.",
+  "_LEIA": "Skins exclusivas do Atlas: remapeia materiais nomeados do GLB base, sem mexer no modelo aprovado. splash = cena inteira (hub), recorte = boneco sem fundo (seleção e versus; sem ele usa a splash). Cores hex sRGB.",
   "skins": {
     "alpha": {
       "nome": "Atlas Alpha",
       "efeito": "7FD4FF",
       "splash": "res://assets/atlas/splash-atlas-alpha-dinamica-perfeita.webp",
+      "recorte": "res://assets/atlas/recorte_atlas_alpha.webp",
       "modelo": "res://assets/atlas/3d/atlas_alpha.glb",
       "escudo": "res://assets/atlas/3d/escudo_orbital_alpha.glb",
-      "pilar": "res://assets/atlas/3d/pilar_atlas_alpha.glb"
+      "pilar": "res://assets/atlas/3d/pilar_atlas_alpha.glb",
+      "asas": "res://assets/atlas/3d/asas_alpha.glb",
+      "halo": "res://assets/atlas/3d/halo_alpha.glb"
     },
     "beta": {
       "nome": "Atlas Beta",

@@ -10,8 +10,10 @@ const Icones := preload("res://interface/icones.gd")
 const Textos := preload("res://nucleo/textos.gd")
 const Reverificacao := preload("res://nucleo/reverificacao_launcher.gd")
 const Principal := preload("res://interface/principal.gd")
+const Delta := preload("res://nucleo/delta.gd")
 
 var problemas: Array = []
+var _parcial_terminou := false   # erro de script para a função no meio sem acusar nada
 
 
 func _initialize() -> void:
@@ -28,6 +30,8 @@ func rodar() -> void:
 	testar_textos()
 	testar_modo_instalado()
 	testar_reverificacao()
+	await testar_atualizacao_parcial()
+	checar(_parcial_terminou, "teste da atualização parcial parou no meio (veja o SCRIPT ERROR acima)")
 	await testar_fluxo_launcher_login()
 	if problemas.is_empty():
 		print("LAUNCHER OK")
@@ -367,3 +371,254 @@ func testar_reverificacao() -> void:
 	var principal := FileAccess.get_file_as_string("res://interface/principal.gd")
 	var trecho := principal.get_slice("registrar_jogo_fechado", 1).get_slice("func _ao_clicar_noticia", 0)
 	checar(trecho.contains("Estado.PRONTO") and not trecho.contains("_verificar()"), "principal.gd verifica ao voltar do jogo")
+
+
+# ---------------------------------------------------------------- atualização parcial
+
+# Servidor HTTP de mentira que atende pedidos com Range, como o GitHub: /x redireciona
+# para /final/x. Roda numa Thread; "defeito" simula os problemas da vida real.
+class ServidorTeste extends RefCounted:
+	var arquivos := {}          # nome -> PackedByteArray
+	var defeito := ""           # "", "sem_range" ou "cai_no_meio" (só na primeira vez)
+	var enviados := 0           # bytes de conteúdo mandados
+	var pedidos: Array = []
+	var porta := 0
+	var _tcp := TCPServer.new()
+	var _thread := Thread.new()
+	var _parar := false
+
+	func ligar() -> void:
+		for p in range(18765, 18865):
+			if _tcp.listen(p, "127.0.0.1") == OK:
+				porta = p
+				break
+		_thread.start(_rodar)
+
+	func desligar() -> void:
+		_parar = true
+		_thread.wait_to_finish()
+		_tcp.stop()
+
+	func link(nome: String) -> String:
+		return "http://127.0.0.1:%d/%s" % [porta, nome]
+
+	func _rodar() -> void:
+		var conexoes: Array = []
+		while not _parar:
+			if _tcp.is_connection_available():
+				conexoes.append({"c": _tcp.take_connection(), "texto": ""})
+			for x in conexoes.duplicate():
+				x["c"].poll()
+				if x["c"].get_status() != StreamPeerTCP.STATUS_CONNECTED:
+					conexoes.erase(x)
+					continue
+				var n: int = x["c"].get_available_bytes()
+				if n > 0:
+					x["texto"] += x["c"].get_string(n)
+				if "\r\n\r\n" in x["texto"]:
+					_responder(x["c"], x["texto"])
+					x["texto"] = ""
+			OS.delay_msec(1)
+
+	func _responder(c: StreamPeerTCP, pedido: String) -> void:
+		var nome := pedido.get_slice(" ", 1).trim_prefix("/")
+		pedidos.append(nome)
+		if not nome.begins_with("final/"):
+			_mandar(c, "302 Found", ["Location: /final/" + nome], PackedByteArray())
+			return
+		nome = nome.trim_prefix("final/")
+		if not arquivos.has(nome):
+			_mandar(c, "404 Not Found", [], PackedByteArray())
+			return
+		var dados: PackedByteArray = arquivos[nome]
+		var m := RegEx.create_from_string("Range: bytes=(\\d+)-(\\d+)").search(pedido)
+		if m == null or defeito == "sem_range":
+			enviados += dados.size()
+			_mandar(c, "200 OK", [], dados)
+			return
+		var de := int(m.get_string(1))
+		var ate := int(m.get_string(2))
+		var parte := dados.slice(de, ate + 1)
+		if defeito == "cai_no_meio" and parte.size() > 5000:
+			defeito = ""
+			c.put_data(("HTTP/1.1 206 Partial Content\r\nContent-Length: %d\r\nContent-Range: bytes %d-%d/%d\r\n\r\n" % [parte.size(), de, ate, dados.size()]).to_utf8_buffer())
+			c.put_data(parte.slice(0, 3000))
+			OS.delay_msec(100)
+			c.disconnect_from_host()
+			return
+		enviados += parte.size()
+		_mandar(c, "206 Partial Content", ["Content-Range: bytes %d-%d/%d" % [de, ate, dados.size()]], parte)
+
+	func _mandar(c: StreamPeerTCP, codigo: String, cabecalhos: Array, corpo: PackedByteArray) -> void:
+		var t := "HTTP/1.1 %s\r\nContent-Length: %d\r\n" % [codigo, corpo.size()]
+		for h in cabecalhos:
+			t += h + "\r\n"
+		c.put_data((t + "\r\n").to_utf8_buffer())
+		if not corpo.is_empty():
+			c.put_data(corpo)
+
+
+## .pck de verdade (PCKPacker do Godot) com {nome: conteúdo}.
+func _criar_pck(caminho: String, conteudo: Dictionary) -> PackedByteArray:
+	var origem := caminho + ".origem"
+	var empacotador := PCKPacker.new()
+	empacotador.pck_start(caminho)
+	DirAccess.make_dir_recursive_absolute(origem)
+	var i := 0
+	for nome in conteudo:
+		i += 1
+		var solto := origem.path_join(str(i))
+		var f := FileAccess.open(solto, FileAccess.WRITE)
+		f.store_buffer(conteudo[nome])
+		f.close()
+		empacotador.add_file("res://" + nome, solto)
+	empacotador.flush()
+	Instalacao._apagar_pasta(origem)
+	return FileAccess.get_file_as_bytes(caminho)
+
+
+func _sha(b: PackedByteArray) -> String:
+	var h := HashingContext.new()
+	h.start(HashingContext.HASH_SHA256)
+	h.update(b)
+	return h.finish().hex_encode()
+
+
+func _gravar_bytes(caminho: String, b: PackedByteArray) -> void:
+	var f := FileAccess.open(caminho, FileAccess.WRITE)
+	f.store_buffer(b)
+	f.close()
+
+
+func testar_atualizacao_parcial() -> void:
+	var cfg := Config.ler_json("res://config/launcher.json")
+	checar(str(cfg["edicoes"][0].get("asset_pck", "")) == "ArenaOfAscendants.pck", "launcher.json sem o asset_pck que o workflow publica")
+	var base := OS.get_user_data_dir().path_join("teste_delta_" + str(OS.get_process_id()))
+	DirAccess.make_dir_recursive_absolute(base)
+	var sorteio := RandomNumberGenerator.new()
+	sorteio.seed = 7
+	var bloco := func(n: int) -> PackedByteArray:
+		var b := PackedByteArray()
+		b.resize(n)
+		for i in n:
+			b[i] = sorteio.randi() & 255
+		return b
+	var antes := {}
+	for i in 30:
+		antes["arte/%02d.bin" % i] = bloco.call(20000 + i * 7)
+	antes["data/balance.json"] = bloco.call(900)
+	var depois := antes.duplicate()
+	depois["data/balance.json"] = bloco.call(950)      # número mudou
+	depois["arte/15.bin"] = bloco.call(21001)           # arte trocada
+	depois["arte/nova.bin"] = bloco.call(15000)         # arte nova
+	depois.erase("arte/03.bin")                         # arte apagada: tudo depois dela anda
+	var pck_antes := _criar_pck(base.path_join("a.pck"), antes)
+	var pck_depois := _criar_pck(base.path_join("b.pck"), depois)
+	var exe := "exe falso".to_utf8_buffer()
+	var EXE := "Arena of Ascendants.exe"
+	var PCK := "Arena of Ascendants.pck"
+	var manifesto := func(build: String, pck: PackedByteArray, o_exe: PackedByteArray) -> PackedByteArray:
+		return JSON.stringify({"build": build, "arquivos": {
+			EXE: {"tamanho": o_exe.size(), "sha256": _sha(o_exe)},
+			PCK: {"tamanho": pck.size(), "sha256": _sha(pck)}}}).to_utf8_buffer()
+	var servidor := ServidorTeste.new()
+	servidor.ligar()
+	servidor.arquivos["jogo.pck"] = pck_depois
+	var pasta := base.path_join("jogo")
+	DirAccess.make_dir_recursive_absolute(pasta)
+	var rodar_delta := func(instalado: PackedByteArray, m: PackedByteArray, defeito := "") -> Dictionary:
+		_gravar_bytes(pasta.path_join(PCK), instalado)
+		_gravar_bytes(pasta.path_join(EXE), exe)
+		Instalacao._gravar(pasta.path_join("versao.txt"), "build-1")
+		servidor.arquivos["manifesto.json"] = m
+		servidor.defeito = defeito
+		servidor.enviados = 0
+		servidor.pedidos.clear()
+		return Delta.new().atualizar(servidor.link("manifesto.json"), servidor.link("jogo.pck"), 0, pasta, cfg, "build-9")
+	var bom: PackedByteArray = manifesto.call("build-9", pck_depois, exe)
+	var instalado := func() -> PackedByteArray: return FileAccess.get_file_as_bytes(pasta.path_join(PCK))
+
+	var r: Dictionary = rodar_delta.call(pck_antes, bom)
+	checar(r["ok"], "atualização parcial falhou: " + str(r))
+	checar(instalado.call() == pck_depois, "o .pck montado não é igual ao publicado")
+	checar(Instalacao.versao_instalada(pasta, cfg) == "build-9", "atualização parcial não gravou a versão")
+	checar(Instalacao.manifesto_local(pasta, cfg).get("build") == "build-9", "atualização parcial não gravou o manifesto")
+	checar(servidor.enviados < pck_depois.size() / 3, "atualização parcial baixou demais: %d de %d" % [servidor.enviados, pck_depois.size()])
+	checar(not DirAccess.dir_exists_absolute(Instalacao.pasta_temp(pasta)) and not FileAccess.file_exists(pasta.path_join(PCK + ".antigo")), "atualização parcial deixou sobras")
+	print("[delta] .pck de %d bytes atualizado baixando %d em %d pedidos" % [pck_depois.size(), servidor.enviados, servidor.pedidos.size()])
+
+	r = rodar_delta.call(pck_antes, bom, "cai_no_meio")
+	checar(r["ok"] and instalado.call() == pck_depois, "conexão que cai no meio deveria continuar: " + str(r))
+
+	# Daqui para baixo tem que recusar SEM mexer no jogo instalado (a tela vai para o zip).
+	var recusas := {
+		"servidor sem Range": [pck_antes, bom, "sem_range"],
+		"manifesto de outra build": [pck_antes, manifesto.call("build-8", pck_depois, exe), ""],
+		".exe diferente": [pck_antes, manifesto.call("build-9", pck_depois, "outro exe".to_utf8_buffer()), ""],
+		"tamanho que não bate": [pck_antes, manifesto.call("build-9", pck_antes, exe), ""],
+		".pck instalado que não é .pck": ["lixo".repeat(100).to_utf8_buffer(), bom, ""],
+	}
+	var sha_errado := pck_depois.duplicate()
+	sha_errado[200] = sha_errado[200] ^ 255
+	recusas["SHA-256 errado"] = [pck_antes, manifesto.call("build-9", sha_errado, exe), ""]
+	# .pck instalado estragado por dentro: o índice diz que está bom, o SHA-256 final pega
+	var estragado := pck_antes.duplicate()
+	estragado[5000] = estragado[5000] ^ 255             # dentro de arte/00.bin, que não mudou
+	recusas[".pck instalado estragado"] = [estragado, bom, ""]
+	for nome in recusas:
+		var c: Array = recusas[nome]
+		r = rodar_delta.call(c[0], c[1], c[2])
+		checar(not r["ok"] and not r.get("fatal", false), "deveria recusar: " + nome)
+		checar(instalado.call() == c[0] and Instalacao.versao_instalada(pasta, cfg) == "build-1", "recusou mas mexeu no jogo: " + nome)
+	servidor.defeito = ""
+
+	await _testar_tela_parcial(servidor, pasta, pck_antes, bom, exe)
+	servidor.desligar()
+	Instalacao._apagar_pasta(base)
+	_parcial_terminou = true
+
+
+## A tela de verdade: usa a parcial quando dá, e cai para o zip quando não dá.
+func _testar_tela_parcial(servidor: ServidorTeste, pasta: String, pck_antes: PackedByteArray, bom: PackedByteArray, exe: PackedByteArray) -> void:
+	var tela := TelaTeste.new()
+	tela.cfg = Config.ler_json("res://config/launcher.json")
+	tela.pasta = pasta
+	tela.prefs._cfg.set_value("launcher", "edicao", "padrao")
+	tela.theme = tela.Tema.preparar(tela.cfg)
+	root.add_child(tela)
+	tela.set_process(false)
+	tela._montar_tela()
+	var baixador := BaixadorTeste.new()
+	tela.add_child(baixador)
+	tela.baixador = baixador
+	tela.rede = tela.Rede.new()
+	tela.add_child(tela.rede)
+	tela.online = true
+	tela.release = {"tag_name": "build-9", "assets": [
+		{"name": "ArenaOfAscendants-windows.zip", "size": 0, "browser_download_url": "teste://zip"},
+		{"name": "ArenaOfAscendants.pck", "browser_download_url": servidor.link("jogo.pck")},
+		{"name": "manifesto.json", "browser_download_url": servidor.link("manifesto.json")}]}
+	for caso in ["parcial", "cai para o zip", "cancelar"]:
+		_gravar_bytes(pasta.path_join("Arena of Ascendants.pck"), pck_antes)
+		_gravar_bytes(pasta.path_join("Arena of Ascendants.exe"), exe)
+		Instalacao._gravar(pasta.path_join("versao.txt"), "build-1")
+		tela.versao_local = "build-1"
+		servidor.arquivos["manifesto.json"] = bom
+		servidor.defeito = "sem_range" if caso == "cai para o zip" else ""
+		baixador.downloads = 0
+		tela._baixar_jogo()
+		if caso == "cancelar":
+			tela._ao_clicar_botao()
+		var limite := Time.get_ticks_msec() + 30000
+		var fim: int = {"parcial": tela.Estado.PRONTO, "cancelar": tela.Estado.DESATUALIZADO}.get(caso, tela.Estado.BAIXANDO)
+		while (tela._thread != null or tela.estado != fim) and Time.get_ticks_msec() < limite:
+			await process_frame
+		match caso:
+			"parcial":
+				checar(baixador.downloads == 0 and tela.estado == tela.Estado.PRONTO and tela.versao_local == "build-9", "tela não terminou a atualização parcial")
+			"cai para o zip":
+				checar(baixador.downloads == 1 and tela.estado == tela.Estado.BAIXANDO, "tela não caiu para o zip completo")
+			"cancelar":
+				checar(baixador.downloads == 0 and tela.estado == tela.Estado.DESATUALIZADO, "cancelar a atualização parcial não parou")
+		checar(tela._delta == null, "atualização parcial ficou presa: " + caso)
+	tela.free()

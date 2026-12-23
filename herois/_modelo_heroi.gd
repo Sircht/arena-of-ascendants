@@ -38,7 +38,7 @@ extends RefCounted
 #       interface/ui.gd        CLS_COL  (cor do herói)  e  BCD (opcional)
 #       interface/ui_menu.gd   DESC     (3 frases do menu)
 #       interface/splash.gd    POSE, POSE_H e QUOTE  (tela de VS)
-#       interface/ui_heroes.gd ANIMS    (animações da galeria HERÓIS)
+#       interface/hub/personagens_animacao.gd ANIMS    (animações da galeria HERÓIS)
 #     Opcional: data/dicas.json ("lore"), data/conquistas.json ("titulos_herois"),
 #     data/itens.json ("essencia_do_heroi").
 #

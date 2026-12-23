@@ -528,6 +528,20 @@
       "meta": 50
     },
     {
+      "id": "vorana_k_100",
+      "titulo": "Mãos ao Alto",
+      "desc": "100 abates com Vorana",
+      "stat": "heroi:vorana:k",
+      "meta": 100
+    },
+    {
+      "id": "vorana_w_50",
+      "titulo": "Fogo sem Dono",
+      "desc": "50 vitórias com Vorana",
+      "stat": "heroi:vorana:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
@@ -660,6 +674,14 @@
         "5": "Marca da Morte",
         "6": "Rosto Nenhum",
         "7": "A Última Sombra"
+      },
+      "vorana": {
+        "2": "Aprendiz de Vorana",
+        "3": "Dedo Leve",
+        "4": "Pavio Curto",
+        "5": "Rastro de Brasa",
+        "6": "Tiro Certeiro",
+        "7": "Faísca Errante"
       }
     }
   }

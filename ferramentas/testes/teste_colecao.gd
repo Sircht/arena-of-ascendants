@@ -125,11 +125,11 @@ static func rodar(_sim) -> Array:
 	var bloqueado: Array = COL.itens(pr2, "icones", "ColecaoT", {}, "").filter(func(x): return not x["tem"])
 	if not bloqueado.is_empty() and COL.equipar(pr2, "icones", bloqueado[0], "")["ok"]:
 		falha.call("equipou imagem bloqueada")
-	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 2:
-		falha.call("skins deveria ter Atlas Alpha e Beta bloqueados para quem não é alpha/beta")
+	if COL.itens(pr2, "skins", "ColecaoT", {}, "").size() != 3:
+		falha.call("skins deveria ter Atlas Alpha, Atlas Beta e Valeron Alpha bloqueados para quem não é alpha/beta")
 	var molduras_t := COL.itens(pr2, "molduras", "ColecaoT", {}, "")
-	if molduras_t.size() != 1 or molduras_t[0]["tem"]:
-		falha.call("molduras deveria ter só a moldura beta, bloqueada para quem não é beta")
+	if molduras_t.size() != 2 or molduras_t.any(func(x): return x["tem"]):
+		falha.call("molduras deveria ter Beta e Primeira Luz, bloqueadas para quem não tem o pacote")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(ARQ))
 
 	# 5) ouro por partida: vitória, derrota, abates, assistências, tempo e tetos
@@ -219,69 +219,22 @@ static func rodar(_sim) -> Array:
 			falha.call("categoria %s sem o item beta liberado com arte" % cat)
 	if not "Pioneiro da Ascensão" in PRG.titles(p_beta, "Alguem", {}):
 		falha.call("título Pioneiro da Ascensão fora da lista de títulos do beta")
-	# código de resgate com lista de teste (o código válido de verdade não fica no repo)
-	var cod_teste := "TESTE-BETA-0001"
-	var lista_cod := [{"id": "pacote_beta", "nome": "Pacote beta tester",
-		"codigo_sha256": cod_teste.sha256_text(), "validade": "",
-		"recompensa": {"colecao": ids_beta, "ouro": 0, "beta_tester": true}},
-		{"id": "expirado_teste", "nome": "Expirado", "codigo_sha256": "TESTE-EXPIRADO".sha256_text(),
-		"validade": "2026-01-01", "recompensa": {"colecao": [], "ouro": 10, "beta_tester": false}}]
+	# pacote concedido entra uma vez, mesmo concedendo de novo (resgate de código: teste_codigos.gd)
 	var p_cod := {"gold": 0, "colecao": [], "equip": {}}
-	var r_cod := COL.resgatar_codigo(p_cod, "codigo-errado", "2026-12-14", lista_cod)
-	if r_cod["ok"] or str(r_cod.get("motivo", "")) != "invalido" or COL.tem_pacote_beta(p_cod):
-		falha.call("código errado resgatou ou sem motivo claro (%s)" % str(r_cod))
-	r_cod = COL.resgatar_codigo(p_cod, "  teste-beta-0001  ", "2026-12-14", lista_cod)
-	if not r_cod["ok"] or not COL.tem_pacote_beta(p_cod) or not "pacote_beta" in p_cod.get("resgates", []):
-		falha.call("código certo (minúsculas e espaços) não liberou o pacote (%s)" % str(r_cod))
+	COL.conceder_pacote_beta(p_cod)
+	COL.conceder_pacote_beta(p_cod)
 	for id in ids_beta:
 		if p_cod["colecao"].count(id) != 1:
-			falha.call("resgate gravou %s %d vezes" % [id, p_cod["colecao"].count(id)])
-	if not "Pioneiro da Ascensão" in str(r_cod["msg"]):
-		falha.call("mensagem de sucesso não diz o que liberou (%s)" % str(r_cod["msg"]))
-	r_cod = COL.resgatar_codigo(p_cod, cod_teste, "2026-12-14", lista_cod)
-	if r_cod["ok"] or str(r_cod.get("motivo", "")) != "ja_usado":
-		falha.call("resgate repetido na mesma conta passou (%s)" % str(r_cod))
-	r_cod = COL.resgatar_codigo(p_cod, "TESTE-EXPIRADO", "2026-12-14", lista_cod)
-	if r_cod["ok"] or str(r_cod.get("motivo", "")) != "expirado" or int(p_cod["gold"]) != 0:
-		falha.call("código expirado resgatou (%s)" % str(r_cod))
-	# código que libera tudo: heróis, cartas, coleção, mercado e títulos de conquista
-	var lista_tudo := [{"id": "libera_tudo", "nome": "Libera tudo",
-		"codigo_sha256": "TESTE-TUDO-0001".sha256_text(), "validade": "",
-		"recompensa": {"colecao": [], "ouro": 0, "beta_tester": true, "tudo": true}}]
-	var p_tudo := {"gold": 0, "colecao": [], "equip": {}}
-	var r_tudo := COL.resgatar_codigo(p_tudo, "teste-tudo-0001", "2026-12-14", lista_tudo)
-	if not r_tudo["ok"] or not bool(p_tudo.get("tudo_liberado", false)):
-		falha.call("código libera tudo não resgatou (%s)" % str(r_tudo))
-	if p_tudo.get("herois_liberados", []).size() != COL.HEROIS.size():
-		falha.call("libera tudo sem todos os heróis no perfil")
-	if p_tudo.get("cartas_liberadas", []).size() < 80:
-		falha.call("libera tudo sem todas as cartas no perfil (%d)" % p_tudo.get("cartas_liberadas", []).size())
-	for it in COL.catalogo():
-		if not COL.possui(p_tudo, it["id"]):
-			falha.call("libera tudo sem item da coleção %s" % it["id"])
-			break
-	if not COL.tem_pacote_beta(p_tudo):
-		falha.call("libera tudo sem pacote beta")
-	for cat in COL.CATEGORIAS:
-		for x in COL.itens(p_tudo, cat, "Alguem", {}, ""):
-			if not x["tem"]:
-				falha.call("libera tudo com item bloqueado em %s: %s" % [cat, x["nome"]])
-				break
-	if COL.resgatar_codigo(p_tudo, "TESTE-TUDO-0001", "2026-12-14", lista_tudo)["ok"]:
-		falha.call("libera tudo resgatou duas vezes na mesma conta")
-	# o arquivo de códigos de verdade: só hash, recompensa é o pacote
-	var codigos_reais: Array = COL.codigos()
-	if codigos_reais.is_empty():
-		falha.call("data/codigos_resgate.json sem códigos")
-	for c in codigos_reais:
-		var h := str(c.get("codigo_sha256", ""))
-		if h.length() != 64 or h != h.to_lower():
-			falha.call("código %s sem hash SHA256 válido no arquivo" % str(c.get("id", "?")))
+			falha.call("pacote gravou %s %d vezes" % [id, p_cod["colecao"].count(id)])
+	# quem resgatou pelo sistema antigo continua com o pacote
+	if not COL.tem_pacote_beta({"resgates": ["pacote_beta"]}) or not COL.tem_pacote_alpha({"resgates": ["pacote_alpha"]}):
+		falha.call("conta que já tinha resgatado perdeu o pacote")
 	# equipar e tirar os 3, visual com moldura e adorno
 	var titulo_beta: Dictionary = COL.itens(p_cod, "titulos", "Alguem", {}, "").filter(func(x): return x["id"] == "tit_pioneiro_ascensao")[0]
 	var eq_tit := COL.equipar(p_cod, "titulos", titulo_beta, "")
 	if str(eq_tit.get("titulo", "")) != "Pioneiro da Ascensão":
 		falha.call("equipar título beta não devolveu o título (%s)" % str(eq_tit))
+	_primeira_luz(falha)
 	var moldura_beta: Dictionary = COL.itens(p_cod, "molduras", "Alguem", {}, "")[0]
 	var adorno_beta: Dictionary = COL.itens(p_cod, "adornos", "Alguem", {}, "")[0]
 	COL.equipar(p_cod, "molduras", moldura_beta, "")
@@ -348,3 +301,28 @@ static func rodar(_sim) -> Array:
 		falha.call("ordem por raridade errada")
 	print("   coleção: pesquisa, filtros e ordem conferidos")
 	return problemas
+
+
+# Moldura e adorno da carta Primeira Luz: só quem tem o prêmio da carta; encaixe dentro do espaço da foto.
+static func _primeira_luz(falha: Callable) -> void:
+	var sem := {"colecao": [], "equip": {}}
+	var com := {"colecao": ["skin_atlas_alpha"], "equip": {}}
+	for par in [["molduras", "moldura"], ["adornos", "adorno"]]:
+		var id: String = par[1] + "_primeira_luz"
+		if not ResourceLoader.exists(COL.arte_do_item(id)) or not COL.item(id).is_empty():
+			falha.call("%s sem arte ou à venda na loja" % id)
+		if not COL.id_valido(par[1], id):
+			falha.call("rede não conhece " + id)
+		var achar := func(p): return COL.itens(p, par[0], "Alguem", {}, "").filter(func(x): return x["id"] == id)[0]
+		if achar.call(sem)["tem"] or COL.equipar(sem, par[0], achar.call(sem), "")["ok"]:
+			falha.call("%s liberado para quem não tem a carta" % id)
+		if not achar.call(com)["tem"] or not COL.equipar(com, par[0], achar.call(com), "")["ok"] or str(COL.visual(com)[par[1]]) != id:
+			falha.call("%s não equipou para quem tem a carta" % id)
+	var slot := Rect2(10, 20, 48, 48)
+	for id in ["moldura_beta_tester", "moldura_primeira_luz"]:
+		var img := Image.load_from_file(ProjectSettings.globalize_path(COL.arte_do_item(id)))
+		var r: Array = COL.rects_moldura(id, slot, Vector2(img.get_size()))
+		if not slot.grow(0.01).encloses(r[0]) or not (r[0] as Rect2).encloses(r[1]):
+			falha.call("%s vaza do espaço da foto" % id)
+		if img.get_pixelv(img.get_size() / 2).a > 0.0:
+			falha.call("%s tapa o rosto: o centro tem de ser vazado" % id)

@@ -44,7 +44,7 @@ static func rodar(_sim) -> Array:
 			if str(f.get("emblema_nome_novo", "")) == "":
 				problemas.append("Artes padronizadas: emblema %s sem nome novo registrado" % fid)
 	# Regra de Christopher (16/12/2026): sem quadrado grande delimitando o PNG do destaque; molduras dos cards ficam.
-	for arq in ["res://interface/splash.gd", "res://interface/ui_select.gd", "res://interface/tela_selecao.gd", "res://interface/ui_heroes.gd"]:
+	for arq in ["res://interface/splash.gd", "res://interface/ui_select.gd", "res://interface/tela_selecao.gd", "res://interface/hub/palco.gd", "res://interface/hub/aba_personagens.gd"]:
 		var fonte := FileAccess.get_file_as_string(arq)
 		for proibido in ["draw_rect(srect", "splash_suave("]:
 			if fonte.contains(proibido):

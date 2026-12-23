@@ -351,10 +351,10 @@ static func rodar(sim) -> Array:
 	sim.settings["numeros_dano"] = numeros_dano
 	sim.txt = []
 
-	# cura ao eliminar: 12% da vida máxima de quem levou o abate (geral.cura_ao_eliminar_pct)
+	# cura ao eliminar: 15% da vida máxima de quem levou o abate (geral.cura_ao_eliminar_pct)
 	testes += 1
-	if not is_equal_approx(sim.gv("cura_ao_eliminar_pct", -1.0), 0.12):
-		falha.call("cura ao eliminar: balance.json deveria trazer 0.12, veio %.3f" % sim.gv("cura_ao_eliminar_pct", -1.0))
+	if not is_equal_approx(sim.gv("cura_ao_eliminar_pct", -1.0), 0.15):
+		falha.call("cura ao eliminar: balance.json deveria trazer 0.15, veio %.3f" % sim.gv("cura_ao_eliminar_pct", -1.0))
 	d = _dupla(sim)
 	a = d[0]
 	b = d[1]
@@ -365,14 +365,14 @@ static func rodar(sim) -> Array:
 	sim.dmg(b, 10.0, sim.P[0], {"src": "b"})
 	b.hp = 10.0
 	sim.dmg(b, 50.0, a, {"src": "b"})
-	var esperado: float = 500.0 + a.maxhp * 0.12
+	var esperado: float = 500.0 + a.maxhp * 0.15
 	if not is_equal_approx(a.hp, esperado):
 		falha.call("cura ao eliminar: autor do abate %.1f, esperado %.1f" % [a.hp, esperado])
 	if not is_equal_approx(sim.P[0].hp, 500.0):
 		falha.call("cura ao eliminar: assistência curou junto (%.1f)" % sim.P[0].hp)
 	var achou_verde := false
 	for tx in sim.txt:
-		if str(tx["s"]) == "+%d" % int(a.maxhp * 0.12) and Color(tx["c"]).g > 0.9:
+		if str(tx["s"]) == "+%d" % int(a.maxhp * 0.15) and Color(tx["c"]).g > 0.9:
 			achou_verde = true
 	if not achou_verde:
 		falha.call("cura ao eliminar: faltou número verde subindo em %s" % str(sim.txt.map(func(tx): return tx["s"])))

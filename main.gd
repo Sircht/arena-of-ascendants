@@ -56,12 +56,12 @@ const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
 const UIP := preload("res://interface/ui_pick.gd")
+const DOJO := preload("res://nucleo/dojo.gd")   # simulador de herói, carga suprema e medidor do Dojo
 const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
-const DOJO2 := preload("res://nucleo/dojo2.gd")
 const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
@@ -92,6 +92,7 @@ const ZONA_VIS := preload("res://mundo/zona_visual.gd")
 const BUFF_VIS := preload("res://mundo/buffs_visual.gd")
 
 # dados de cada lutador na partida (campos comentados em nucleo/lutador.gd)
+const SKINS_HEROI := preload("res://nucleo/skins_heroi.gd")
 const COL := preload("res://nucleo/colecao.gd")   # Coleção, Loja rotativa e ouro por partida
 const Fighter := preload("res://nucleo/lutador.gd")
 
@@ -125,8 +126,6 @@ var spect_botoes := {}         # botões anterior/próximo do espectador (Rect2 
 var last_parry_t := -99.0
 var last_ult_kill_t := -99.0
 var was_last := false
-var ach_scroll := 0
-var ach_filter := "todas"      # aba CONQUISTAS: todas, obtidas, faltam, favoritas
 var favs: Array = []           # conquistas favoritas (ids)
 var hadm_open := false         # painel ADM do lobby (ui_hub_adm.gd)
 var hadm_acc := ""
@@ -235,6 +234,7 @@ var telas_layer: CanvasLayer   # camada das telas modulares (seleção, versus, 
 var tela_selecao
 var tela_versus
 var tela_fim
+var nomes_bots: Array = []    # nomes sorteados no menu; o loading e a luta mostram os mesmos
 var carga_partida             # nucleo/carregamento_partida.gd: etapas reais do carregamento versus
 var fim_eu := 0               # minha linha no boletim (fim de partida -> estatísticas)
 var bg_tex: Texture2D
@@ -358,6 +358,7 @@ var ally_cls: Array = []
 var foe_cls: Array = []
 var auto_play := false      # P[0] também é bot (testes e relatório de balanceamento)
 var boletim := preload("res://nucleo/pos_partida.gd").new()
+var tel_balance := preload("res://nucleo/telemetria_balance.gd").new()  # balance por herói: dano/morte/skill/carta/tempo vivo
 var pos_ui := preload("res://interface/ui_pos_partida.gd").new()
 var headless := false
 var max_frames_over := 0
@@ -374,9 +375,8 @@ var gal_t := 0.0
 var gal_pop := 0.0
 var gal_auto_i := 0
 var gal_skill := 0
-var gal_list_scroll := 0   # quantos heróis a lista da esquerda rolou (ui_heroes.gd)
+var gal_list_scroll := 0   # quantos heróis a lista da esquerda rolou (interface/hub/aba_personagens.gd)
 var gal_fit := {}   # escala de cada animação para caber no palco (cache)
-var hist_scroll := 0
 var prof := {}
 var hist: Array = []
 var last_rec := {}
@@ -422,27 +422,25 @@ var adm_obs_slider_ativo := ""       # slider do painel sendo arrastado ("" = ne
 var adm_obs_arrastando := false      # botão direito segurando para girar e inclinar
 var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fantasma
 var _adm_obs_cfg := {}
-var tr_walk := false          # sala de treino: bonecos andando
 var tr_god := true
-var tr_nocd := true
-var dojo2_ativo := false       # Dojo 2 dev, invisivel para jogador comum
+var tr_nocd := false
 var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
-var dojo_tier := "normal"      # facil, normal ou dificil
 var dojo_ult_cheia := false
-var dojo_buff_i := 0
 var _dojo_cfg := {}
-var dojo_reset_t := 0.0   # aviso visual do reset de skills no Dojo
-var title_scroll := 0
+var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de data/dojo.json)
+var dojo_sim_skin := ""
+var dojo_carga_t := 0.0       # tempo até a carga suprema voltar
 var le_adm: LineEdit
-var le_search: LineEdit         # aba CONQUISTAS: pesquisar por nome
-var ach_hero := ""              # aba CONQUISTAS: filtrar por herói ("" = todos)
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
 var pick_sel := "war"
+var pick_alvo := "eu"         # "eu" ou "simulador": para quem é o herói escolhido (interface/ui_pick.gd)
+var pick_skin := ""           # skin do herói do simulador
 var pick_t := 0.0
 var adm_edit := ""               # campo sendo digitado no painel ADM ("" = nenhum)
 # zoom da câmera escolhido pelo jogador (rodinha do mouse na partida); fica salvo
-const ZOOM_MIN := 0.55
-const ZOOM_MAX := 1.3
+# (limites e padrão em data/configuracoes.json, linha "zoom")
+var ZOOM_MIN: float = UIPA.CFG.limites("zoom")[0]
+var ZOOM_MAX: float = UIPA.CFG.limites("zoom")[1]
 var view_zoom := 0.8
 var view_zoom_target := 0.8
 # tela de seleção
@@ -528,6 +526,14 @@ func _tela_inicial_logo() -> void:
 	get_tree().create_timer(1.6).timeout.connect(camada.queue_free); _prova_visual()
 
 func _ready() -> void:
+	# guarda este código na memória entre o menu e a partida: sem isto o Godot joga fora e compila
+	# tudo de novo a cada troca de cena (era a maior espera do loading)
+	# (fica num nó da raiz, que some junto com o jogo; guardado no Engine, o jogo caía ao fechar)
+	if not get_tree().root.has_node("CodigoDoJogo"):
+		var guarda := Node.new()
+		guarda.name = "CodigoDoJogo"
+		guarda.set_meta("codigo", get_script())
+		get_tree().root.add_child.call_deferred(guarda)
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ThemeDB.fallback_font = UI.body_font()   # fonte do jogo todo (troque em interface/ui.gd)
 	randomize()
@@ -545,6 +551,7 @@ func _ready() -> void:
 	net.g = self
 	add_child(net)
 	fx = FX.new()
+	fx.skills.pele = _skin_de
 	setup_cursors()
 	if not render3d:
 		# Ascension 3D não usa fundo, chão, céu nem props do 2D. Recarregar
@@ -617,7 +624,7 @@ func _ready() -> void:
 				hub_msg = str(res.get("hub_msg", ""))
 				hub_msg_t = float(res.get("hub_msg_t", 0.0))
 				last_rec = res.get("last_rec", {})
-				UIH.UICOL.painel_ouro = last_rec.has("ouro_det")
+				UIH.OURO.aberto = last_rec.has("ouro_det")
 			# Ascensão em rede: volta direto para a sala, com a mesma conexão
 			var rede: Dictionary = volta.get("rede", {})
 			if not rede.is_empty() and multiplayer.multiplayer_peer != null and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
@@ -672,9 +679,9 @@ func go_hub() -> void:
 	state = "hub"
 	arena_opts = []   # relê a lista (o editor pode ter criado mapas novos)
 	hub_anim = 0.0
-	hist_scroll = 0
 	close_chat_if_open()
 	refresh_profile()
+	UIH.ao_entrar(self)
 
 
 func close_chat_if_open() -> void:
@@ -753,6 +760,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 			music.play_jingle("vitoria" if win else "derrota")
 	if not left and mode != "treino" and net.role != "client" and boletim.ativo:
 		boletim.fechar(self)
+		TEL.balance(self, tel_balance.montar(boletim.final.lista, {"modo": mode, "mapa": str(map_name), "duracao_s": boletim.final.tempo, "bots": P.map(func(f): return f.bot)}))
 	if net.role == "host" and net.in_match:
 		net.host_finish(left)
 	var me: Fighter = P[0]
@@ -812,7 +820,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 	var before: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	rec["xp"] = accounts.record_match(acc_name, rec)
 	if rec.has("ouro_det"):
-		UIH.UICOL.painel_ouro = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
+		UIH.OURO.aberto = true   # hub abre com o detalhe do ouro (Caos e Ascensão)
 	var after: int = accounts.level_of(int(accounts.get_profile(acc_name)["xp"]))[0]
 	if supabase != null and supabase.configurado():
 		supabase.salvar_progresso(accounts.get_profile(acc_name), accounts.get_title(acc_name))
@@ -871,15 +879,7 @@ func _dojo_bordas() -> Array:
 	return out
 
 
-func dojo_reset_rect() -> Rect2:
-	return Rect2(820, 56, 128, 30)
-
-
-func dojo_sair_rect() -> Rect2:
-	return Rect2(820, 92, 128, 30)
-
-
-# Reset de skills sem partida: recargas, cargas, ult, poção e vida voltam na hora.
+# Começo do treino: recargas, cargas, ult, poção e vida cheias.
 func dojo_reset_skills() -> void:
 	if P.is_empty():
 		return
@@ -905,10 +905,6 @@ func dojo_reset_skills() -> void:
 	m.ps = false
 	m.pf = false
 	in_buf.clear()
-	dojo_reset_t = 1.2
-	fx.burst(m.x, m.y - 24.0, Color(0.45, 0.95, 1.0), 18, 180.0, 0.45, 3.0)
-	ft(m, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Color(0.55, 0.95, 1.0), 16, 1.0)
-	sfx.play("click", -4.0)
 
 
 # ---------------------------------------------------------------- sala de treino
@@ -939,14 +935,10 @@ func start_training() -> void:
 	ev_mods = {}
 	crown = null
 	card_open = false
-	var alvos: Array = dojo_cfg().get("alvos", [])
-	if alvos.is_empty():
-		alvos = [{"nome": "Alvo perto", "x": 120, "y": 0}, {"nome": "Alvo longe", "x": 300, "y": -110}, {"nome": "Alvo longe", "x": 300, "y": 110}]
-	for a in alvos:
-		if a is Dictionary:
-			add_dummy(CENTER + Vector2(float(a.get("x", 160)), float(a.get("y", 0))), str(a.get("nome", "Boneco")))
 	snap_cam()
 	fx = FX.new()
+	fx.skills.pele = _skin_de
+	DOJO.montar(self)   # dummies e herói do simulador
 	proj.clear()
 	proj_visual.limpar()
 	areas.clear()
@@ -956,9 +948,7 @@ func start_training() -> void:
 	txt.clear()
 	combo_n = 0
 	combo_left = 0.0
-	tr_nocd = true
-	if not DOJO2.pode_acessar(is_adm, mode):
-		dojo2_ativo = false
+	tr_nocd = false
 	state = "play"
 	dojo_reset_skills()
 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
@@ -973,10 +963,10 @@ func go_training() -> void:
 	sfx.play("fight")
 
 
-func add_dummy(at: Vector2, nome: String = "Boneco") -> void:
+func add_dummy(at: Vector2, nome: String = "Boneco", time: int = 1) -> void:
 	var d := make_fighter("war", at.x, false)
 	d.dummy = true
-	d.team = 1
+	d.team = time
 	d.y = at.y
 	d.maxhp = 1000.0
 	d.hp = d.maxhp
@@ -998,9 +988,8 @@ func dummy_ai(m: Fighter) -> void:
 	m.fire = false
 	m.ax = P[0].x
 	m.ay = P[0].y
-	var vel := 0.5 + clampf(float(settings.get("dojo_velocidade", 0.5)), 0.0, 1.0)
-	vel *= {"facil": 0.7, "normal": 1.0, "dificil": 1.3}.get(dojo_tier, 1.0)
-	if dojo_inimigo_modo == "atacando":
+	var vel := float(dojo_cfg().get("velocidade_bonecos", 1.0))
+	if dojo_inimigo_modo == "atacando" and m.team != P[0].team:
 		var d := Vector2(P[0].x - m.x, P[0].y - m.y)
 		if d.length() > 150.0:
 			m.mx = clampf(d.x / 60.0, -1.0, 1.0) * vel
@@ -1009,7 +998,7 @@ func dummy_ai(m: Fighter) -> void:
 			m.mx = 0.0
 			m.my = 0.0
 			m.fire = true
-	elif tr_walk or dojo_inimigo_modo == "andando":
+	elif dojo_inimigo_modo == "andando":
 		var t := gtime * 0.8 + m.dhome.x * 0.01
 		var want := m.dhome + Vector2(sin(t) * 120.0, cos(t * 0.7) * 50.0)
 		var d := want - Vector2(m.x, m.y)
@@ -1018,6 +1007,11 @@ func dummy_ai(m: Fighter) -> void:
 	else:
 		m.mx = 0.0
 		m.my = 0.0
+		# empurrado para longe: volta para o lugar dele quando param de bater
+		var casa := m.dhome - Vector2(m.x, m.y)
+		if casa.length() > 8.0 and gtime - m.dlast_t > 1.5:
+			m.mx = clampf(casa.x / 40.0, -1.0, 1.0)
+			m.my = clampf(casa.y / 40.0, -1.0, 1.0)
 
 
 func dummy_dps(m: Fighter) -> float:
@@ -1031,13 +1025,12 @@ func dummy_dps(m: Fighter) -> float:
 
 
 func training_step() -> void:
-	dojo_reset_t = maxf(0.0, dojo_reset_t - DT)
 	for m in P:
 		if not m.dummy:
 			continue
 		m.dhits = m.dhits.filter(func(h): return gtime - float(h[0]) <= 5.0)
-		# depois de 3 s sem apanhar, o boneco se cura
-		if gtime - m.dlast_t > 3.0 and m.hp < m.maxhp:
+		# um tempo sem apanhar (data/dojo.json, medidor.recupera_s), o boneco se cura
+		if gtime - m.dlast_t > DOJO.recupera_s(self) and m.hp < m.maxhp:
 			m.hp = m.maxhp
 			m.ghost_hp = m.hp
 	if tr_god or P[0].hp <= 0.0:
@@ -1046,6 +1039,7 @@ func training_step() -> void:
 	if dojo_ult_cheia:
 		P[0].ult = 100.0
 		P[0].ult_ready = true
+	DOJO.passo(self)
 
 
 func swap_hero(c: String) -> void:
@@ -1069,49 +1063,28 @@ func swap_hero(c: String) -> void:
 	ft(nf, str(BAL.get(c, {}).get("heroi", c)).to_upper(), UI.CLS_COL.get(c, Color.WHITE), 22, 1.0)
 
 
+# Dojo: H abre a escolha de herói; o resto fica na aba do ESC (interface/ui_config.gd, linhas dojo_*)
 func training_key(code) -> bool:
 	if code == KEY_H:
-		return dojo_acao_tecla(code)
+		UIP.open(self)
+		return true
 	return false
 
-func dojo_acao_tecla(code: int) -> bool:
-	match code:
-		KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8:
-			# 2 a 8 troca de herói no treino, a tecla 1 é da poção
-			var i := code - KEY_2
-			if i < ORDER.size():
-				swap_hero(ORDER[i])
-		KEY_H:
-			UIP.open(self)
-			return true
-		KEY_U:
-			var mp := get_local_mouse_position()
-			var mm: Dictionary = dojo_cfg().get("mapa", {})
-			var lim := Vector2(float(mm.get("tatame_largura_m", 32.0)), float(mm.get("tatame_profundidade_m", 20.0))) * 12.0 - Vector2(30, 30)
-			add_dummy(CENTER + (mp - CENTER).clamp(-lim, lim))
-			sfx.play("click")
-		KEY_0:
-			dojo_reset_skills()
-		KEY_Y:
-			remove_dummies()
-			sfx.play("click")
-		KEY_B:   # (G e V são dos pings)
-			tr_walk = not tr_walk
-		KEY_N:
-			tr_god = not tr_god
-		KEY_C:
-			tr_nocd = not tr_nocd
-		KEY_X:
-			for m in P:
-				if m.dummy:
-					m.dhits.clear()
-					m.dtotal = 0.0
-					m.dbig = 0.0
-					m.dlast = 0.0
-		_:
-			return false
-	sfx.play("click", -6.0)
-	return true
+
+## Muda uma opção do Dojo. "heroi" abre a escolha de herói; as outras recebem o valor novo.
+func dojo_acao(id: String, valor: Variant = null) -> void:
+	match id:
+		"heroi": UIP.open(self)
+		"simulador": UIP.open(self, "simulador")
+		"ult":
+			dojo_ult_cheia = valor   # ligada, o passo do treino mantém a ult cheia
+			if valor and not P.is_empty():
+				P[0].ult = 100.0
+				P[0].ult_ready = true
+		"cd": tr_nocd = valor
+		"vida": tr_god = valor
+		"inimigo": dojo_inimigo_modo = valor
+	queue_redraw()
 
 
 func draw_dummy(m: Fighter) -> void:
@@ -1145,83 +1118,6 @@ func draw_dummy(m: Fighter) -> void:
 	draw_line(Vector2(-5, -77), Vector2(-2, -74), Color(0.2, 0.15, 0.1), 2.0)
 	draw_line(Vector2(5, -77), Vector2(2, -74), Color(0.2, 0.15, 0.1), 2.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-	# medidor em cima do boneco
-	var a := head(m.x, m.y, 122.0)
-	screen_begin()
-	var dps := dummy_dps(m)
-	if m.dtotal > 0.0:
-		draw_rect(Rect2(a.x - 56.0, a.y - 34.0, 112.0, 30.0), Color(0, 0, 0, 0.6))
-		UI.text(self, "DPS %d" % int(dps), Vector2(a.x - 56.0, a.y - 20.0), 12, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, 112.0, true)
-		UI.text(self, "total %d  ·  maior %d" % [int(m.dtotal), int(m.dbig)], Vector2(a.x - 56.0, a.y - 7.0), 9, Color(0.9, 0.9, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 112.0)
-	world_begin()
-
-
-
-func dojo_acao(id: String) -> void:
-	match id:
-		"heroi": UIP.open(self)
-		"boneco": dojo_acao_tecla(KEY_U)
-		"tirar": dojo_acao_tecla(KEY_Y)
-		"zerar": dojo_acao_tecla(KEY_X)
-		"andar": dojo_acao_tecla(KEY_B)
-		"vida": dojo_acao_tecla(KEY_N)
-		"cd": dojo_acao_tecla(KEY_C)
-		"reset": dojo_acao_tecla(KEY_0)
-		"inimigo":
-			var modos: Array = DOJO2.cfg().get("controles", {}).get("modos_inimigo", ["parado", "andando", "atacando"])
-			dojo_inimigo_modo = DOJO2.proximo(modos, dojo_inimigo_modo)
-			tr_walk = dojo_inimigo_modo == "andando"
-		"tier":
-			var tiers: Array = DOJO2.cfg().get("controles", {}).get("tiers", ["facil", "normal", "dificil"])
-			dojo_tier = DOJO2.proximo(tiers, dojo_tier)
-		"ult":
-			dojo_ult_cheia = not dojo_ult_cheia
-			if dojo_ult_cheia and not P.is_empty():
-				P[0].ult = 100.0
-				P[0].ult_ready = true
-		"buff":
-			var tipos := ["dano", "vel", "regen"]
-			buffs.append({"tipo": tipos[dojo_buff_i % tipos.size()], "x": P[0].x + 120.0, "y": P[0].y, "t": 0.0, "ativo": true})
-			dojo_buff_i += 1
-		"posicao":
-			P[0].x = CENTER.x - 160.0
-			P[0].y = CENTER.y
-			for m in P:
-				if m.dummy:
-					m.x = m.dhome.x
-					m.y = m.dhome.y
-			snap_cam()
-		"dojo2":
-			if DOJO2.pode_acessar(is_adm, mode):
-				dojo2_ativo = not dojo2_ativo
-				var nomes: Array = []
-				for p in DOJO2.prototipos_visiveis(is_adm, mode):
-					nomes.append(str(p.get("nome", "")))
-				fx.banner(str(DOJO2.cfg().get("titulo", "DOJO 2 DEV")) if dojo2_ativo else "DOJO", Color(0.55, 0.95, 1.0), 34, 1.6, 200.0)
-				ft(P[0], " · ".join(nomes), Color.WHITE, 13, 2.0)
-	queue_redraw()
-func draw_training_hud() -> void:
-	# sem caixa CONTROLE na tela: configurações do Dojo só no ESC,
-	# aba Dojo das configurações. Aqui ficam DPS, SAIR e aviso de reset.
-	# resumo de todos os bonecos
-	var tot := 0.0
-	var dps := 0.0
-	for m in P:
-		if m.dummy:
-			tot += m.dtotal
-			dps += dummy_dps(m)
-	var rr := Rect2(820, 10, 128, 40)
-	draw_rect(rr, Color(0.03, 0.035, 0.06, 0.82))
-	UI.text(self, "DPS %d" % int(dps), Vector2(rr.position.x, 32), 18, Color(1, 0.85, 0.4), HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, true)
-	UI.text(self, "dano total %d" % int(tot), Vector2(rr.position.x, 52), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x)
-	var mp_hud := get_global_mouse_position()
-	for botao in [[dojo_sair_rect(), str(dojo_cfg().get("botao_sair", "SAIR"))]]:
-		var br: Rect2 = botao[0]
-		draw_rect(br, Color(0.10, 0.22, 0.34, 0.92) if br.has_point(mp_hud) else Color(0.03, 0.035, 0.06, 0.88))
-		draw_rect(br, Color(0.94, 0.7, 0.29), false, 1.5)
-		UI.text(self, str(botao[1]), Vector2(br.position.x, br.position.y + 22), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, br.size.x, true)
-	if dojo_reset_t > 0.0:
-		UI.text(self, str(dojo_cfg().get("texto_reset", "SKILLS RESETADAS")), Vector2(330, 42), 16, Color(0.55, 0.95, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 
 
 
@@ -1740,6 +1636,12 @@ func modv(m, k: String) -> float:
 	return float(m.mods.get(k, 0.0)) + (float(ev_mods.get(k, 0.0)) if mode == "ffa" else 0.0)
 
 
+# raio do corpo para LEVAR golpe (14 px; a carta Titã aumenta). Parede e corredor continuam no 14:
+# o gigante passa por onde todo mundo passa.
+func corpo(m) -> float:
+	return 14.0 * (1.0 + modv(m, "corpo"))
+
+
 func card_by_id(id: String) -> Dictionary:
 	for c in CARDS:
 		if str(c["id"]) == id:
@@ -1755,6 +1657,7 @@ func roll_cards(m: Fighter, quantas: int = 3) -> Array:
 func apply_card(m: Fighter, c: Dictionary) -> void:
 	var combos_antes := CARTAS.combos_ativos(self, m.cards)
 	m.cards.append(str(c["id"]))
+	tel_balance.registrar_carta(P.find(m), str(c["id"]))
 	CARTAS.recalcular(self, m)
 	# Coringa: puxa cartas surpresa da pilha
 	var extra := int(c.get("efeitos", {}).get("coringa", 0))
@@ -2824,12 +2727,19 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 	if not m.mods.is_empty():
 		extra["bounce"] += int(modv(m, "quica"))
 		extra["pierce"] += int(modv(m, "perfura"))
+	# só desenho: quanto as cartas aumentaram o tiro (Bolhas Gigantes...). Vai no snapshot junto com o tiro.
+	extra["tam_carta"] = 1.0 + modv(m, "tamanho_projetil")
 	extra["alvo_x"] = alvo.x
 	extra["alvo_y"] = alvo.y
 	extra["corrigir_mira"] = alvo.distance_to(Vector2(m.x, m.y)) >= float(cfg.get("mira_distancia_minima_px", 24.0)) and absf(adiff(mira_a, a)) <= deg_to_rad(float(cfg.get("mira_diferenca_maxima_graus", 35.0)))
-	spawn_proj(m, mira_a, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
-		float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
-		float(S.get("dano", 5.0)), extra)
+	var quantidade := maxi(1, int(S.get("quantidade", 1)))
+	var espalhamento := float(S.get("espalhamento", 0.0))
+	for desloc in proj_visual.angulos(quantidade, espalhamento):
+		var extra_i := extra.duplicate()
+		extra_i["quantidade"] = quantidade
+		spawn_proj(m, mira_a + desloc, float(S.get("velocidade", 600.0)) * (1.0 + modv(m, "velocidade_projetil")),
+				float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance")), float(S.get("raio", 6.0)) * (1.0 + modv(m, "tamanho_projetil")),
+				float(S.get("dano", 5.0)), extra_i)
 
 
 # ---------------------------------------------------------------- times
@@ -2914,17 +2824,6 @@ func build_text_inputs() -> void:
 	le_chat.visible = false
 	ui_layer.add_child(le_chat)
 	# caixa para digitar um número no painel ADM
-	le_search = LineEdit.new()
-	style_le(le_search, 12, true)
-	le_search.max_length = 30
-	le_search.placeholder_text = "Pesquisar conquista..."
-	le_search.position = Vector2(480, 156)
-	le_search.size = Vector2(214, 24)
-	le_search.clear_button_enabled = true
-	le_search.text_changed.connect(func(_t): ach_scroll = 0)
-	le_search.text_submitted.connect(func(_t): le_search.release_focus())
-	le_search.visible = false
-	ui_layer.add_child(le_search)
 	le_adm = LineEdit.new()
 	style_le(le_adm, 12, true)
 	le_adm.max_length = 12
@@ -2943,7 +2842,7 @@ func montar_tela_login() -> void:
 	add_child(login_layer)
 	tela_login = TELA_LOGIN.new(self)
 	login_layer.add_child(tela_login)
-	login_layer.hide(); if not headless: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
+	login_layer.hide(); if not headless and not render3d: _tela_inicial_logo()  # força abrir() também na primeira exibição, antes do auto-login
 	sync_text_inputs()
 
 
@@ -2953,10 +2852,15 @@ func montar_telas() -> void:
 	telas_layer.layer = 3
 	add_child(telas_layer)
 	tela_selecao = TELA_SELECAO.new(self)
-	tela_versus = TELA_VERSUS.new(self)
-	tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+	# na partida 3D a tela de loading já está aberta desde antes (arena3d/jogo_base.gd): usa a mesma
+	if tela_versus == null:
+		tela_versus = TELA_VERSUS.new(self)
+		tela_versus.mouse_filter = Control.MOUSE_FILTER_IGNORE   # clique e ESPAÇO do versus: main.gd (_input)
+		tela_versus.visible = false
+		telas_layer.add_child(tela_versus)
+	tela_versus.g = self
 	tela_fim = TELA_FIM.new(self)
-	for t in [tela_selecao, tela_versus, tela_fim]:
+	for t in [tela_selecao, tela_fim]:
 		t.visible = false
 		telas_layer.add_child(t)
 	sync_telas()
@@ -2969,7 +2873,7 @@ func sync_telas() -> void:
 	if sel and not tela_selecao.visible:
 		tela_selecao.olhando = ""
 	tela_selecao.visible = sel
-	var vs := state == "vs"
+	var vs: bool = state in ["vs", "rede"] or tela_versus.segurar   # "rede" = esperando a sala carregar
 	if vs and not tela_versus.visible:
 		tela_versus.abrir()
 	tela_versus.visible = vs
@@ -2978,12 +2882,13 @@ func sync_telas() -> void:
 
 # começa a tela de carregamento versus: monta as etapas reais deste PC (mapa já lido + heróis da partida)
 func iniciar_versus() -> void:
-	carga_partida = CARREGAMENTO.new()
-	var herois: Array = [my_cls] + ally_cls + foe_cls
-	carga_partida.montar(self, herois)
-	vs_t = 0.0
+	if not render3d or carga_partida == null:
+		carga_partida = CARREGAMENTO.new()
+		carga_partida.montar(self, [my_cls] + ally_cls + foe_cls)
 	vs_hit = false
 	sync_telas()
+	tela_versus.atualizar_dados()
+	vs_t = (Time.get_ticks_msec() - tela_versus.aberta_ms) / 1000.0 if render3d else 0.0   # o tempo mínimo conta desde que a tela apareceu
 
 
 ## Regras do carregamento (data/versus_layout.json -> regras): tempo mínimo e máximo na tela.
@@ -3143,10 +3048,10 @@ func load_png(path: String) -> Texture2D:
 	return null
 
 
-# Geometria da engrenagem do hub mora em interface/ui_hub.gd (28x28,
+# Geometria da engrenagem do hub mora em interface/hub/cabecalho.gd (28x28,
 # separada do perfil e de sair da conta). Clique nela só abre configurações.
 func gear_rect() -> Rect2:
-	return UIH.gear_rect()
+	return UIH.CABECALHO.gear_rect()
 
 
 func open_settings() -> void:
@@ -3176,6 +3081,15 @@ func entrar_conta(n: String) -> void:
 		unlock_t = 3.5
 	go_hub()
 	sync_text_inputs()
+	_reabrir_conta_online(acc_name)
+
+# "Lembrar de mim" também volta para a conta online (correio, progresso), sem travar a entrada
+func _reabrir_conta_online(n: String) -> void:
+	if supabase == null or not await supabase.ao_entrar_conta(n):
+		return
+	if acc_name == n and state == "hub":
+		prof = accounts.get_profile(acc_name)
+		UIH.recarregar_conta(self)
 
 func logout() -> void:
 	SESSAO.encerrar()
@@ -3320,10 +3234,10 @@ func cam_target() -> Vector2:
 
 
 func save_zoom() -> void:
-	if accounts == null or headless:
+	if accounts == null or (headless and accounts.path == ACC.FILE):
 		return
-	accounts.cf.set_value("meta", "zoom", snappedf(view_zoom_target, 0.01))
-	accounts.cf.save(ACC.FILE)
+	accounts.cf.set_value("meta", "zoom", snappedf(view_zoom_target, 0.001))
+	accounts.cf.save(accounts.path)
 
 
 # arena com cenário pronto: a câmera não mostra além da imagem (se a tela for maior, centraliza)
@@ -3799,6 +3713,11 @@ func ancora_vida(m: Fighter) -> Vector2:
 	return head(m.x, m.y, 78.0 + m.z)
 
 
+## Skin do lutador neste PC (nucleo/skins_heroi.gd): dá a cor da variante nos efeitos de skill.
+func _skin_de(m) -> String:
+	return SKINS_HEROI.na_luta(self, m)
+
+
 func centro_visual(m: Fighter) -> Vector2:
 	if render3d and centro_pose.is_valid():
 		var c: Vector2 = centro_pose.call(m)
@@ -4052,7 +3971,10 @@ func cc(t: Fighter, k: String, d: float, origem = null) -> void:
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
 	if adm_fantasma and not P.is_empty() and t == P[0]:
 		return {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
-	return COMBATE.dano(self, t, n, s, o)
+	var r: Dictionary = COMBATE.dano(self, t, n, s, o)
+	if s != null:
+		tel_balance.registrar_dano(P.find(s), str(o.get("src", "ataque")), float(r.get("aplicado", 0.0)))
+	return r
 
 
 # cura da skill pela fórmula do balance (fração da vida + escala x força)
@@ -4132,7 +4054,7 @@ func spawn_proj(o: Fighter, a: float, sp: float, rng: float, r: float, dm: float
 	if net != null and net.is_client_match():
 		return
 	# Um callback não pode pedir novo spawn de um disparo que já possui id.
-	if extra.has("id_ativacao") or o == null or not proj_visual.reservar(o, str(extra.get("src", "")), gtime):
+	if extra.has("id_ativacao") or o == null or not proj_visual.reservar(o, str(extra.get("src", "")), gtime, maxi(1, int(extra.get("quantidade", 1)))):
 		return
 	_proj_seq += 1
 	var origem := Vector2(float(extra["origem_x"]), float(extra["origem_y"])) if extra.has("origem_x") and extra.has("origem_y") else origem_tiro(o, a)
@@ -4171,12 +4093,14 @@ func add_area(d: Dictionary) -> void:
 		"dmg": 0.0, "stun": 0.0, "kb": 0.0, "zone": false, "cold": 0.0, "col": Color(1, 0.3, 0.25),
 		"t": 0.0, "tk": 0.0, "done": false, "dead": false, "fx": "", "snd": "", "started": false, "pull": 0.0, "slow": 0.0, "end_dmg": 0.0, "end_stun": 0.0, "decal": "", "spin": 0.0}
 	a.merge(d, true)
+	a["r"] = float(a["r"]) * CARTAS.mult_alcance_perto(self, a)   # carta Titã: golpe de perto vai mais longe
 	a["hit"] = []
 	if a.has("efx") and not fx.EFEITOS.existe(str(a["efx"])):
 		push_warning("efx sem receita em data/efeitos_skill/: " + str(a["efx"]))
 		a.erase("efx")   # volta para o efeito genérico: a skill nunca fica muda
 	areas.append(a)
-	_marcar_impacto(a.get("o"), float(a["delay"]))
+	if str(a.get("src", "")) != "explosao":   # explosão de carta não é golpe: não mexe na animação do dono
+		_marcar_impacto(a.get("o"), float(a["delay"]))
 	if a.has("efx"):
 		fx.skill_da_area(a)   # visual e som em camadas: data/efeitos_skill/, guia docs/EFEITOS_SKILL.md
 	if a["delay"] >= 0.35 and not a.has("cb") and bool(fx.EFEITOS.receita(str(a.get("efx", ""))).get("aviso_padrao", true)):
@@ -4194,7 +4118,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4233,6 +4157,28 @@ static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: f
 	]
 
 
+# Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
+# Usado pelo SHIFT e por skill que também dá dash (ult da Vorana).
+func medir_destino_dash(m: Fighter, alcance: float) -> Vector2:
+	var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
+	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
+	var origem_dash := Vector2(m.x, m.y)
+	if render3d:
+		destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
+	var destino_final := destino
+	for i_dash in range(1, 25):
+		var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
+		var dentro_dash := false
+		for r_dash in obstacles:
+			if r_dash.grow(16.0).has_point(ponto_dash):
+				dentro_dash = true
+				break
+		if dentro_dash:
+			destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
+			break
+	return destino
+
+
 func do_shift(m: Fighter) -> void:
 	var cancel := m.lock > 0.0
 	var a := m.f
@@ -4243,22 +4189,7 @@ func do_shift(m: Fighter) -> void:
 		m.sy = 0.0
 	if preciso:
 		a = atan2(m.ay - m.y, m.ax - m.x)
-		var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance_dash_preciso(m))
-		# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
-		var origem_dash := Vector2(m.x, m.y)
-		if render3d:
-			destino = destino.clamp(CENTER - HALF3D + Vector2(20.0, 20.0), CENTER + HALF3D - Vector2(20.0, 20.0))
-		var destino_final := destino
-		for i_dash in range(1, 25):
-			var ponto_dash := origem_dash.lerp(destino_final, float(i_dash) / 24.0)
-			var dentro_dash := false
-			for r_dash in obstacles:
-				if r_dash.grow(16.0).has_point(ponto_dash):
-					dentro_dash = true
-					break
-			if dentro_dash:
-				destino = origem_dash.lerp(destino_final, float(i_dash - 1) / 24.0)
-				break
+		var destino := medir_destino_dash(m, alcance_dash_preciso(m))
 		m.dash_destino_x = destino.x
 		m.dash_destino_y = destino.y
 	elif m.mx != 0.0 or m.my != 0.0:
@@ -4282,6 +4213,7 @@ func do_shift(m: Fighter) -> void:
 	m.last_cast = "s"
 	if m.cls != "ves":
 		revelar_na_moita(m)   # dash de dentro da moita revela (o da Vesper some: não)
+	CARTAS.ao_dar_dash(self, m)   # Rastro de Pólvora: a carga fica de onde ele saiu
 	SK[m.cls].shift(self, m, a)
 	if preciso and m.dash > 0.0:
 		# Destino medido antes da skill para Boreas, Nocthar e Vesper usarem o
@@ -4376,7 +4308,7 @@ func area_end(a: Dictionary) -> void:
 	if not a.has("efx"):   # com receita em camadas, o fim é a fase "saida" dela
 		_area_end_generico(a)
 	for tg in enemies(a["o"]):
-		if in_shape(a, tg.x, tg.y, 10.0):
+		if in_shape(a, tg.x, tg.y, corpo(tg) - 4.0):
 			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
 			if a.has("efx"):
 				fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
@@ -4443,8 +4375,10 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
+	if m.boreas_ritmo_t <= 0.0:
+		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
 	for id in m.status_flash.keys():
 		m.status_flash[id] = maxf(0.0, float(m.status_flash[id]) - dt)
 	if invis_antes > 0.0 and m.invis_t <= 0.0 and not P.is_empty() and m == P[0]:
@@ -4488,6 +4422,8 @@ func upd(m: Fighter, dt: float) -> void:
 		# Carga da Lyra anda fora do lock de animação: soltar completo entra no
 		# buffer e sai assim que der; soltar incompleto não guarda progresso.
 		SK["arc"].passo_carga(self, m, dt)
+	elif m.cls == "vorana":
+		SK["vorana"].passo(self, m)   # janela da ult, que também anda no meio do dash
 	# mira aparece antes do corpo virar: mira_f responde na hora, corpo_f gira
 	# atras com teto de velocidade, so desenho. Tiro da Lyra sai pela mira_f.
 	if absf(m.ax - m.x) + absf(m.ay - m.y) > 1.0:
@@ -4549,7 +4485,7 @@ func upd(m: Fighter, dt: float) -> void:
 		if m.cls in ["war", "brom"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
-				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 38.0:
+				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 10.0 + corpo(m) + corpo(f):
 					m.push_list.append(f)
 					dmg(f, float(S.get("dano", 6.0)), m, {"kb": float(S.get("empurrao", 420.0)), "ka": atan2(m.dvy, m.dvx), "src": "s"})
 					if fx.EFEITOS.existe(m.cls + "/s"):   # investida com receita própria: camadas de acerto na vítima
@@ -4574,6 +4510,8 @@ func upd(m: Fighter, dt: float) -> void:
 						m.last_cast = k
 						usou = k
 						break
+			if usou != "":  # telemetria de balance: uso de skill por herói
+				tel_balance.registrar_skill(P.find(m), usou)
 			# usar qualquer skill quebra a invisibilidade (menos a ult da Vesper, que some)
 			if usou != "" and m.invis_t > 0.0 and not (m.cls == "ves" and usou == "r"):
 				m.invis_t = 0.0
@@ -4590,9 +4528,10 @@ func upd(m: Fighter, dt: float) -> void:
 		var ddx: float = m.x - f.x
 		var ddy: float = m.y - f.y
 		var d2 := hyp(ddx, ddy)
-		if d2 < 30.0 and d2 > 0.0:
-			m.x += ddx / d2 * (30.0 - d2) * 0.5
-			m.y += ddy / d2 * (30.0 - d2) * 0.5
+		var perto := 2.0 + corpo(m) + corpo(f)
+		if d2 < perto and d2 > 0.0:
+			m.x += ddx / d2 * (perto - d2) * 0.5
+			m.y += ddy / d2 * (perto - d2) * 0.5
 	clamp_arena(m)
 	m.vx = (m.x - ox) / dt
 	m.vy = (m.y - oy) / dt
@@ -4604,6 +4543,8 @@ func upd(m: Fighter, dt: float) -> void:
 		if m.passo_dist >= FEEDBACK.num("passo_distancia_px", 34.0):
 			m.passo_dist = 0.0
 			m.passo_lado = -m.passo_lado
+			if m.passo_lado > 0.0 and modv(m, "corpo") > 0.0:
+				fx.skill("cartas/tita_passo", m, {"x": m.x, "y": m.y})
 			var ang_passo := atan2(m.vy, m.vx)
 			var lado_passo := Vector2(-sin(ang_passo), cos(ang_passo)) * 7.0 * m.passo_lado
 			if FEEDBACK.no_deserto(Vector2(m.x, m.y), CENTER):
@@ -4672,12 +4613,22 @@ func colidir_cenario(m: Fighter) -> void:
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
 		return   # no mapa pintado quem cuida disso é o clamp_arena
-	if not blocked(m.x, m.y):
+	if not corpo_apertado(m.x, m.y):
 		m.okx = m.x
 		m.oky = m.y
 	elif m.okx != INF and not blocked(m.okx, m.oky):
 		m.x = m.okx
 		m.y = m.oky
+
+
+# o corpo (raio 14) está entalado em alguma peça? Aceita encostar até 4 px, normal em quina.
+# Só olhar o centro não basta: numa fresta o centro cabe, o corpo não, e o lutador nunca saía dela.
+func corpo_apertado(x: float, y: float) -> bool:
+	var p := Vector2(x, y)
+	for r in obstacles:
+		if r.grow(10.0).has_point(p) and p.distance_to(p.clamp(r.position, r.end)) < 10.0:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- bot
@@ -4902,6 +4853,7 @@ func pick_teams() -> void:
 
 func begin() -> void:
 	boletim.iniciar()
+	tel_balance.iniciar()
 	if not render3d and not headless:
 		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
@@ -4914,7 +4866,8 @@ func begin() -> void:
 			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
-			"enemy_cls": enemy_cls, "bot_names": bot_names})
+			"enemy_cls": enemy_cls, "bot_names": bot_names,
+			"visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]
@@ -5197,8 +5150,7 @@ func start_round() -> void:
 	elif mode == "ffa":
 		spawn_ring = true
 		P = [make_team_fighter(my_cls, 0, 0)]
-		var fnames: Array = BOT_NAMES.duplicate()
-		fnames = Array(Engine.get_meta("arena3d_partida", {}).get("bot_names", fnames)).duplicate() if Engine.has_meta("arena3d_partida") else fnames
+		var fnames: Array = (nomes_bots if not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # os mesmos nomes do loading
 		for i in range(foe_cls.size()):
 			var e := make_team_fighter(foe_cls[i], ffa_team_of(i + 1), i + 1)
 			e.pname = fnames.pop_back() if not fnames.is_empty() else "Bot %d" % (i + 1)
@@ -5244,6 +5196,7 @@ func start_round() -> void:
 	P[0].bot = auto_play
 	snap_cam()
 	fx = FX.new()
+	fx.skills.pele = _skin_de
 	sfx.play("fight")
 	proj.clear()
 	proj_visual.limpar()
@@ -5286,8 +5239,9 @@ func respawn(m: Fighter) -> void:
 	var d := m.deaths
 	m.hp = m.maxhp
 	m.ghost_hp = m.hp
-	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t"]:
+	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "boreas_ritmo_t"]:
 		m.set(key, 0.0)
+	m.boreas_ritmo = 0
 	m.escudo = 0.0
 	m.regen = 0.0
 	m.status_total.clear()
@@ -5595,13 +5549,13 @@ func pad_menu_event(event: InputEvent) -> void:
 	if jb.pressed and state == "hub" and hub_tab == "herois" and not pause_open:
 		match jb.button_index:
 			JOY_BUTTON_DPAD_UP, JOY_BUTTON_LEFT_SHOULDER:
-				UIH.UIHE.cycle(self, -1)
+				UIH.PERSONAGENS.cycle(self, -1)
 			JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_RIGHT_SHOULDER:
-				UIH.UIHE.cycle(self, 1)
+				UIH.PERSONAGENS.cycle(self, 1)
 			JOY_BUTTON_DPAD_LEFT:
-				UIH.UIHE.key(self, KEY_UP)
+				UIH.PERSONAGENS.key(self, KEY_UP)
 			JOY_BUTTON_DPAD_RIGHT:
-				UIH.UIHE.key(self, KEY_DOWN)
+				UIH.PERSONAGENS.key(self, KEY_DOWN)
 
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
 func press_skill(m: Fighter, k: String) -> void:
@@ -5651,13 +5605,6 @@ func _input(event: InputEvent) -> void:
 				adm_obs_num("inclinacao_min_graus", 25.0), adm_obs_num("inclinacao_max_graus", 85.0))
 			get_viewport().set_input_as_handled()
 			return
-	if state == "play" and mode == "treino" and event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_LEFT:
-			var mp_tela: Vector2 = get_canvas_transform().affine_inverse() * event.position
-			if dojo_sair_rect().has_point(mp_tela):
-				leave_match()
-				get_viewport().set_input_as_handled()
-				return
 	if state == "pos":
 		pos_ui.entrada(self, event)
 		return
@@ -5709,46 +5656,33 @@ func _input(event: InputEvent) -> void:
 			EMOTES.cancelar()
 			return
 	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
-		var mb_dojo := event as InputEventMouseButton
-		if mb_dojo != null and mb_dojo.pressed and mb_dojo.button_index == MOUSE_BUTTON_LEFT:
-			var mp_dojo := get_global_mouse_position()
-			if dojo_sair_rect().has_point(mp_dojo):
-				leave_match()
-				get_viewport().set_input_as_handled()
-				return
 		var ke_dojo := event as InputEventKey
 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
-			UIPA.open(self)   # ESC no Dojo so abre pausa/configuracoes, sair so pelo botao SAIR
+			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
+			get_viewport().set_input_as_handled()
+			return
+		# perto do terminal a tecla é dele, mesmo que o jogador use F em outra ação
+		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == DOJO.TECLA and DOJO.perto_terminal(self):
+			UIP.open(self, "simulador")
 			get_viewport().set_input_as_handled()
 			return
 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
+	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
+	if slider_ativo != "" and event is InputEventMouse:
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+			UIPA.CFG.arrastar(self, (get_canvas_transform().affine_inverse() * event.position).x)
+		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
+			UIPA.CFG.soltar(self)
+		get_viewport().set_input_as_handled()
+		return
 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
 		if state == "hub":
 			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
 			UIPA.click(self, pos_menu)
-		elif slider_ativo != "":
-			if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
-				UIPA.soltar(self)
-			elif event is InputEventMouseMotion:
-				if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-					UIPA.arrastar(self, pos_menu.x)
-				else:
-					UIPA.soltar(self)
-		return
-	# aba CONFIG do hub: sliders de volume embutidos (o clique que pega o slider vem de ui_hub.gd)
-	if slider_ativo != "" and state == "hub" and hub_tab == "config" and event is InputEventMouse:
-		var pos_cfg: Vector2 = get_canvas_transform().affine_inverse() * event.position
-		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
-			UIPA.soltar(self)
-		elif event is InputEventMouseMotion:
-			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-				UIPA.arrastar_embutido(self, pos_cfg.x)
-			else:
-				UIPA.soltar(self)
 		return
 	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
 		var mp_resize := get_global_mouse_position()
@@ -5817,10 +5751,10 @@ func _input(event: InputEvent) -> void:
 		UIC.click(self, get_global_mouse_position())
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
-		UIP.click(self, get_global_mouse_position())
+		UIP.click(self, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
-		if UIH.adm_toggle_ach(self, get_global_mouse_position()):
+		if UIH.CONQUISTAS.adm_alternar(self, get_global_mouse_position()):
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		if state == "vs":
@@ -5840,7 +5774,7 @@ func _input(event: InputEvent) -> void:
 			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
 			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
 			# nada; fora isso, só abre configurações sem trocar a aba.
-			if not hadm_open and not lan_open and not UIH.UICOL.painel_ouro:
+			if not hadm_open and not lan_open and UIH.janela(self) == null:
 				navegacao_hub.sincronizar(hub_tab, logout_confirm)
 				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
 					open_settings()
@@ -5855,7 +5789,7 @@ func _input(event: InputEvent) -> void:
 				UIHA.click(self, mp)
 			elif lan_open:
 				UILAN.click(self, mp)
-			elif is_adm and Rect2(700, 60, 56, 20).has_point(mp):
+			elif is_adm and UIH.CABECALHO.adm_rect().has_point(mp):
 				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
@@ -5877,16 +5811,8 @@ func _input(event: InputEvent) -> void:
 			return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		if hub_tab == "conquistas" and get_global_mouse_position().x > 466.0:
-			ach_scroll = maxi(0, ach_scroll + wd)
-		elif hub_tab == "conquistas":
-			title_scroll = maxi(0, title_scroll + wd)
-		elif hub_tab == "herois":
-			UIH.UIHE.wheel(self, wd, get_global_mouse_position())
-		elif hub_tab == "cidade":
-			UIH.UICITY.wheel(self, wd)
-		else:
-			hist_scroll = clampi(hist_scroll + wd, 0, maxi(0, hist.size() - 6))
+		if not lan_open and not hadm_open and not pause_open:
+			UIH.wheel(self, wd, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	var ke := event as InputEventKey
 	if ke == null or not ke.pressed:
@@ -5929,7 +5855,7 @@ func _input(event: InputEvent) -> void:
 				logout_confirm = false
 			get_viewport().set_input_as_handled()
 			return
-		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not (le_search != null and le_search.has_focus()):
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
 			return
 		if ke.keycode == KEY_F1 and is_adm:
@@ -5946,10 +5872,10 @@ func _input(event: InputEvent) -> void:
 			return
 			get_viewport().set_input_as_handled()
 			return
-		if le_search != null and le_search.has_focus():
+		if UIH.CAMPOS.com_foco(self):
 			if ke.keycode == KEY_ESCAPE:
-				le_search.release_focus()
-			return
+				UIH.CAMPOS.soltar(self)
+			return   # digitando: nenhuma tecla vira atalho do hub
 		if pause_open:
 			UIPA.key(self, ke.keycode)
 			return
@@ -5964,6 +5890,9 @@ func _input(event: InputEvent) -> void:
 			return
 		if ke.keycode == KEY_ESCAPE and hub_tab == "cidade" and UIH.UICITY.has_panel(self):
 			UIH.UICITY.close_panel(self)
+			return
+		if ke.keycode == KEY_ESCAPE and UIH.voltar(self):
+			get_viewport().set_input_as_handled()
 			return
 		if ke.keycode == KEY_ESCAPE:
 			# nas abas do hub o ESC volta para a tela principal do hub (Jogar),
@@ -6280,16 +6209,10 @@ func tick(delta: float) -> void:
 	if state == "menu":
 		sel_anim += delta
 		UIS.update(self, delta)
-	if le_search != null:
-		var show_search: bool = state == "hub" and hub_tab == "conquistas" and not hadm_open and not pause_open
-		if le_search.visible != show_search:
-			le_search.visible = show_search
-			if not show_search:
-				le_search.release_focus()
 	if state == "hub":
 		hub_anim += delta
 		if hub_tab == "herois":
-			UIH.UIHE.update(self, delta)
+			UIH.PERSONAGENS.update(self, delta)
 		elif hub_tab == "cidade":
 			UIH.UICITY.update(self, delta)
 		lvl_up_t = maxf(0.0, lvl_up_t - delta)
@@ -6363,7 +6286,7 @@ func _depois_do_tick(delta: float) -> void:
 		proj_visual.limpar()
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
-	UIH.UICOL.sync_resgate(self)
+	UIH.CAMPOS.sincronizar(self)
 	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
 		city["adm_le"].visible = false
 	if state == "vs":
@@ -6542,7 +6465,12 @@ func step() -> void:
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:
-			if w["hp"] <= 0.0:
+			if w.get("gelo", false) and (w["hp"] <= 0.0 or w["t"] <= 0.0):
+				# parede do Boreas: cacos 3D ao quebrar, névoa ao derreter (data/efeitos_skill/mag.json)
+				fx.skill("mag/e_quebra" if w["hp"] <= 0.0 else "mag/e_some", null, {"x": w["x"], "y": w["y"], "raio_px": w["r"]})
+				if w["hp"] <= 0.0:
+					sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
+			elif w["hp"] <= 0.0:
 				fx.burst(w["x"], w["y"] - 10.0, Color(0.8, 0.95, 1.0), 12, 220.0, 0.5, 3.0, 400.0)
 				sfx.play("shatter", -4.0 + dist_db(w["x"], w["y"]))
 			elif w["t"] <= 0.0:
@@ -6716,7 +6644,7 @@ func step_traps() -> void:
 		if tr["t"] <= tr.get("arm", 0.6):
 			continue
 		for tf in enemies(tr["o"]):
-			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0):
+			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0) + corpo(tf) - 14.0:
 				cc(tf, "root", tr.get("root", 1.0), tr.o)
 				tf.reveal_t = maxf(tf.reveal_t, float(tr.get("revela", 2.5)))
 				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
@@ -6750,7 +6678,7 @@ func step_areas() -> void:
 			if a["tk"] <= 0.0:
 				a["tk"] = a["tick"]
 				for tg in targets:
-					if in_shape(a, tg.x, tg.y):
+					if in_shape(a, tg.x, tg.y, corpo(tg)):
 						if a["slow"] > 0.0:
 							lentidao(tg, a["slow"], a.o)
 						if a["zone"]:
@@ -6776,13 +6704,14 @@ func step_areas() -> void:
 					a["dead"] = true
 					continue
 				for tg in targets:
-					if in_shape(a, tg.x, tg.y):
-						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+					if in_shape(a, tg.x, tg.y, corpo(tg)):
+						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0), "cold": a["cold"]})
 						if a.has("efx"):
 							fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 				for w in walls:
 					if in_shape(a, w["x"], w["y"], w["r"]):
-						w["hp"] = 0.0
+						# golpe leve em área (básico do Boreas) só racha o bloco; os outros quebram
+						w["hp"] = float(w["hp"]) - float(a["dmg"]) if a.get("dano_muralha", false) else 0.0
 			if a["t"] > a["delay"] + 0.15:
 				a["dead"] = true
 	areas = areas.filter(func(a): return not a["dead"])
@@ -6939,14 +6868,15 @@ func step_proj() -> void:
 		if blocked_by_wind(p):
 			continue
 		for pt in enemies(p["o"]):
-			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + 14.0:
+			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + corpo(pt):
 				continue
 			p["hit"].append(pt)
 			var dm: float = p["dmg"] + p["bonus"] * minf(1.0, p["dist"] / p["rng"])
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
-			dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
+			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
 				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
 			if p.get("marca_lyra", false) and pt.hp > 0.0:
 				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)
 				pt.lyra_marca_time = p["o"].team
@@ -6959,6 +6889,8 @@ func step_proj() -> void:
 				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
 			if p.get("aion_e_ponteiro", false):
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
+			if p.get("vorana", false):
+				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -7320,6 +7252,32 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	world_begin()
 
 
+# Boreas, passiva Ritmo Glacial: losangos de gelo no CHÃO, em arco na frente dos pés, um por ataque
+# seguido. Fica longe do rosto e da barra de vida. Onde mudar: RITMO_RAIO (px do mapa) e RITMO_ARCO.
+const RITMO_RAIO := 33.0
+const RITMO_ARCO := 1.9   # abertura do arco, em radianos
+func pontos_ritmo_glacial(m) -> PackedVector2Array:
+	var n := int(sk(m, "b").get("ritmo_max", 5.0))
+	var pts := PackedVector2Array()
+	for k in range(n):
+		var ang := PI * 0.5 + RITMO_ARCO * (0.5 - float(k) / maxf(1.0, n - 1.0))   # da esquerda para a direita
+		pts.append(Vector2(m.x + cos(ang) * RITMO_RAIO, m.y + sin(ang) * RITMO_RAIO))
+	return pts
+
+
+func _draw_ritmo_glacial(m) -> void:
+	var k := 0
+	for p in pontos_ritmo_glacial(m):
+		var cheio: bool = k < m.boreas_ritmo
+		for camada in [[5.6, Color(0.03, 0.09, 0.22, 0.9)], [3.7, Color(0.62, 0.93, 1.0) if cheio else Color(0.2, 0.28, 0.42, 0.75)]]:
+			var r: float = camada[0]
+			var losango := PackedVector2Array()
+			for d in [Vector2(0, -r), Vector2(r, 0), Vector2(0, r), Vector2(-r, 0)]:
+				losango.append(head(p.x + d.x, p.y + d.y, 0.0))
+			draw_colored_polygon(losango, camada[1])
+		k += 1
+
+
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
@@ -7404,6 +7362,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			var cheia: bool = k < m.aion_areia
 			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
 				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
+	if m.cls == "mag" and m.boreas_ritmo > 0:
+		_draw_ritmo_glacial(m)
 	# forma do Aion sem texto nem círculo grudado no personagem: só o banner
 	# da troca e o ícone da HUD dizem a forma. Nome e barra ficam limpos.
 	if m.aion_marcado_t > 0.0:
@@ -7453,6 +7413,8 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
 	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
+	if m.dummy:
+		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":
 		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
 	world_begin()
@@ -7472,7 +7434,8 @@ func _decal_confirmacao_ligado() -> bool:
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
 # Borda vermelha = perigo (inimigo), azul = sua ou do seu time.
 func draw_area(a: Dictionary) -> void:
-	if str(a.get("src", "")) == "b":
+	# exceção: básico que cai do céu (Boreas) avisa o INIMIGO onde vai cair, para dar para desviar
+	if str(a.get("src", "")) == "b" and not (a.get("aviso_inimigo", false) and a["o"].team != visao_time()):
 		return   # básico efetivado sem decal no chão; range só segurando, em draw_aim()
 	# Skill propria ou do time, sem decal de confirmacao: nada de
 	# preenchimento crescendo nem textura de decal confirmando onde caiu.
@@ -7494,12 +7457,16 @@ func draw_area(a: Dictionary) -> void:
 	var enemy: bool = a["o"].team != visao_time()
 	var tcol := Color(1.0, 0.25, 0.2) if enemy else Color(0.35, 0.7, 1.0)
 	var t_ms := Time.get_ticks_msec() / 1000.0
+	# o chão desta zona já é desenhado em 3D (ult do Boreas): aqui fica só a borda, o tempo e o aviso vermelho do inimigo
+	var chao_proprio: bool = render3d and a.get("chao_proprio", false)
 	if not active:
 		var prog: float = clampf(a["t"] / maxf(0.01, a["delay"]), 0.0, 1.0)
 		# aviso de inimigo: recheio vermelho crescendo até a borda (vermelho = perigo, sempre)
 		var rc: Color = tcol if enemy else col
-		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14)
-		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else 0.22 + 0.25 * prog)
+		if chao_proprio and not enemy:
+			rc.a = 0.0
+		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14 * rc.a)
+		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else (0.22 + 0.25 * prog) * rc.a)
 		var pulse := 0.6 + 0.4 * sin(t_ms * (10.0 + prog * 20.0))
 		var ec := Color(tcol.r, tcol.g, tcol.b, 0.55 + 0.4 * pulse)
 		if a["k"] == "f":
@@ -7520,7 +7487,7 @@ func draw_area(a: Dictionary) -> void:
 					var an := t_ms * 2.0 + k * PI * 0.5
 					draw_arc(c, a["r"] + 5.0, an, an + 0.5, 8, Color(tcol.r, tcol.g, tcol.b, 0.8), 3.0)
 	else:
-		var al: float = 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
+		var al: float = 0.0 if chao_proprio else 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
 		var fc := Color(col.r, col.g, col.b, maxf(0.0, al))
 		if a["k"] == "f":
 			draw_sector(c, a["r"], a["a"], a["arc"], fc)
@@ -7598,7 +7565,7 @@ func draw_aim(m: Fighter) -> void:
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
-	var ready: bool = ult_ready(m) if k == "r" else m.cd[k] <= 0.0
+	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# branco = "minha skill" (como no BAPBAP); cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
 	var edge := Color(col.r, col.g, col.b, 0.9)
@@ -7627,6 +7594,9 @@ func draw_aim(m: Fighter) -> void:
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
+			if k == "b":   # básico em área (Boreas): as cartas de tiro valem para alcance e tamanho
+				rng *= 1.0 + modv(m, "alcance")
+				rad *= 1.0 + modv(m, "tamanho_projetil")
 			var t := cur(m, rng)
 			IND.alcance(self, o, rng, col)
 			IND.guia(self, o, t, col)
@@ -7634,11 +7604,11 @@ func draw_aim(m: Fighter) -> void:
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
-			var rad := float(S.get("raio", 100.0))
+			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
 			IND.area(self, c, rad, col)
 		"cone":
-			var rad := float(S.get("raio", 100.0))
+			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			IND.cone(self, o, rad, a, arc, col)
 		"muro":
@@ -7849,10 +7819,7 @@ func _draw() -> void:
 	if not in_fight and not (layer_city != null and layer_city.visible):
 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
 	if state == "rede":
-		# Ascensão em rede: cena 3D carregada, esperando os outros jogadores
-		UI.text(self, "ASCENSÃO EM REDE", Vector2(0, 280), 28, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-		UI.text(self, "Esperando os outros jogadores terminarem de carregar...", Vector2(0, 312), 14, Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-		return
+		return   # quem aparece é a tela de loading, esperando os outros jogadores
 	if state == "login":
 		# a tela de login é desenhada pela própria camada (interface/tela_login.gd);
 		# aqui só o fundo e o painel de configurações, quando ele está aberto
@@ -7865,14 +7832,6 @@ func _draw() -> void:
 		return
 	if state == "hub":
 		UIH.draw(self)
-		if logout_confirm:
-			draw_rect(Rect2(0, 0, 960, 600), Color(0.02, 0.02, 0.05, 0.72))
-			draw_rect(Rect2(330, 240, 300, 120), Color(0.08, 0.09, 0.14, 0.98))
-			draw_string(ThemeDB.fallback_font, Vector2(480, 282), "Sair da conta?", HORIZONTAL_ALIGNMENT_CENTER, -1, 20, Color.WHITE)
-			draw_rect(Rect2(350, 310, 120, 36), Color(0.45, 0.12, 0.12))
-			draw_rect(Rect2(490, 310, 120, 36), Color(0.16, 0.22, 0.30))
-			draw_string(ThemeDB.fallback_font, Vector2(410, 334), "SAIR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
-			draw_string(ThemeDB.fallback_font, Vector2(550, 334), "CANCELAR", HORIZONTAL_ALIGNMENT_CENTER, -1, 16, Color.WHITE)
 		if lan_open:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
@@ -7881,6 +7840,8 @@ func _draw() -> void:
 			UIHA.draw(self)
 		if pause_open:
 			UIPA.draw(self)
+		if logout_confirm:
+			UIH.AVISOS.draw_sair(self, get_global_mouse_position())
 		return
 	if state in ["vs", "selecao", "fim"]:
 		return   # desenhadas pela camada das telas modulares (interface/tela_versus.gd, tela_selecao.gd, tela_fim_partida.gd)
@@ -8031,6 +7992,8 @@ func _draw() -> void:
 			UI.text(self, tx["s"], Vector2(sp.x - 150.0, sp.y), tsz, tc, HORIZONTAL_ALIGNMENT_CENTER, 300.0, true)
 		world_begin()
 	draw_fog()
+	if mode == "treino" and state == "play":
+		DOJO.desenhar_rotulos(self)
 	if not adm_fantasma:
 		draw_crosshair()
 	# daqui em diante, interface fixa na tela (não treme nem dá zoom)
@@ -8050,9 +8013,7 @@ func _draw() -> void:
 			BOARD.top_ffa(self)
 		elif mode == "3x3":
 			BOARD.top_3x3(self)
-		elif mode == "treino":
-			draw_training_hud()
-		else:
+		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
 		UI.hud(self)
 		MINIMAPA.desenhar(self)
@@ -8213,16 +8174,3 @@ func draw_combo() -> void:
 	UI.text(self, "COMBO", Vector2(x - 100.0, y + 22.0), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0, 5.0), Color(0, 0, 0, 0.7))
 	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0 * k, 5.0), col)
-
-func _correio_carregar() -> void:
-	if supabase==null or not supabase.logado(): return
-	var r:Dictionary=await supabase.correio_listar()
-	if int(r.get("status",0))>=200 and int(r.get("status",0))<300 and r.get("dados") is Array: set_meta("correio_mensagens",r.get("dados")); queue_redraw()
-
-func _correio_resgatar(id_msg:String) -> void:
-	if supabase==null or not supabase.logado() or id_msg=="": return
-	var r:Dictionary=await supabase.correio_resgatar(id_msg)
-	var recomp=r.get("dados")
-	if recomp is Dictionary and not recomp.is_empty():
-		load("res://nucleo/correio.gd").aplicar_recompensas(prof,id_msg,recomp)
-	_correio_carregar()

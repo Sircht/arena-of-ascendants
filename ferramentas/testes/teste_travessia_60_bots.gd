@@ -13,6 +13,7 @@ const PASSO := 1.0 / 30.0
 const N := 60
 const PRESO_S := 3.0        # querer andar e não sair de um raio de 1 m por este tempo = preso
 const CHEGOU_M := 1.5
+static var semente := 60105   # outra semente = outra luta (ferramentas/testar_sementes.gd)
 
 
 static func rodar(sim) -> Array:
@@ -22,7 +23,7 @@ static func rodar(sim) -> Array:
 			"spawns_mapa", "spawns_times_mapa", "ffa_n", "ffa_duplas", "foe_cls", "my_cls", "match_vs", "auto_play", "diff",
 			"equipes_partida", "los_mapa", "walls", "traps", "areas", "proj", "DT"]:
 		guarda[k] = sim.get(k)
-	seed(60105)
+	seed(semente)
 	var m = MAPA.new()
 	sim.render3d = true
 	sim.floor_on = false
@@ -211,7 +212,9 @@ static func _luta(sim, m, problemas: Array) -> void:
 		problemas.append("Luta 60: %d vezes um bot vivo estava dentro de peça, água ou vazio" % fora)
 	if sim.round_end_t < 0.0:
 		problemas.append("Luta 60: o round não terminou em %.0f s" % t)
-	if quadrantes.size() < 9:
-		problemas.append("Luta 60: os bots só usaram %d das 9 regiões do mapa" % quadrantes.size())
+	# luta curta (menos de 60 s) pode acabar sem ninguém cruzar uma das faixas do meio, que têm só 12 m
+	var minimo := 9 if t >= 60.0 else 8
+	if quadrantes.size() < minimo:
+		problemas.append("Luta 60: os bots só usaram %d das 9 regiões do mapa (mínimo %d)" % [quadrantes.size(), minimo])
 	var vivos: int = sim.P.filter(func(o) -> bool: return o.hp > 0.0).size()
 	print("   luta 60 bots: round fechou em %.1f s com %d de pé, maior tempo sem sair de 1 m %.1f s, %d regiões usadas" % [sim.rodada_t, vivos, pior, quadrantes.size()])

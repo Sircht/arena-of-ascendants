@@ -1,6 +1,7 @@
 """Textura pintada do Valeron: cada texel usa posição, normal, sombra de contato e quina da malha.
 Volumes grandes: base, sombra fria, luz quente de cima, brilho na quina e pincelada larga.
-Onde mudar cor: PALETA (cores do sheet: vinho, creme, ouro, marrom, azul noite)."""
+Onde mudar cor: PALETA (cores do sheet: vinho, creme, ouro, marrom, azul noite).
+Skin Alpha: SKINS["alpha"] troca só cores e desenhos; malha, UV e clipes são os mesmos do Valeron normal."""
 import numpy as np
 from scipy import ndimage
 from modelo import G_, ROSTO, JUNTAS
@@ -18,6 +19,36 @@ PALETA = {
     "lamina": ("d8872e", "8a2f1a", "ffd873"),
 }
 MATS = list(PALETA)
+# cores soltas da pintura: dobras da capa, friso da saia, pedra do peito, olho e lâmina
+TOM = {
+    "dobra": "3c0b1e", "dobra_luz": "de5a4e", "dobra_alto": "2e0a1a", "friso": "8e2331", "joia": ("8a0c20", "ff5a3c", "ffd9b0"),
+    "iris": ("ff9c22", "2a0e08", "5a240c"), "fio": ("c67a28", "ffd060", "fff4c4"), "fogo": ("9c1420", "ef4a1c", "ffb038"), "veio": "ffe58c", "trança": "26080f",
+}
+# Alpha: mesma família do Atlas Alpha (mármore claro, ouro, azul real e veio ciano; cores de ferramentas/atlas/pintura.py)
+SKINS = {
+    "alpha": {
+        "paleta": {
+            "vinho": ("bfc3d0", "737c98", "f4f4f6"), "vinho_aba": ("1d43b4", "10246a", "4a7cec"), "capa": ("1d43b4", "0d1c58", "3f74e6"),
+            "forro_capa": ("122a78", "09133c", "2c55b8"), "ouro": ("d9942a", "80490f", "ffd970"), "ouro_claro": ("e2a53a", "8a5212", "ffe794"),
+            "casaco": ("26304f", "121830", "4a5a86"), "casaco_saia": ("2b3a68", "141c3a", "5468a0"), "calca": ("26304f", "121830", "4a5a86"),
+            "greva": ("b9bdcb", "6e7793", "f0f0f4"), "couro_preto": ("2a3452", "141a32", "50608c"), "luva": ("28324f", "131930", "4e5e8a"),
+            "couro": ("23366e", "101a3c", "4664ac"), "cabo_couro": ("1d3a94", "0c1a4a", "4a78dc"), "pelo": ("dfe4ee", "8d98b4", "ffffff"),
+            "iris": ("35b6ff", "0c3c74", "d6f6ff"), "rubi": ("35b6ff", "0d4aa0", "d6f6ff"), "brasa": ("35b6ff", "1273d8", "d6f6ff"),
+            "lamina": ("d9e2f0", "7c88a8", "ffffff"),
+        },
+        "tom": {
+            "dobra": "0a1648", "dobra_luz": "4f86f4", "dobra_alto": "081038", "friso": "d9942a", "joia": ("0d4aa0", "35b6ff", "e8fbff"),
+            "iris": ("4cc4ff", "081c3a", "0f4478"), "fio": ("aab6cf", "e6ecf6", "ffffff"), "fogo": ("1246b8", "2b9cff", "8ce6ff"), "veio": "d6f6ff", "trança": "08123a",
+        },
+        "marmore": ("vinho", "greva"),      # peças que ganham veia cinza e fissura ciano
+        "leao": True,                       # constelação de Leão na capa, no lugar do brasão de chama
+    },
+}
+VEIA, FISSURA = "8f95a8", ("1273d8", "35b6ff", "d6f6ff")
+# constelação de Leão em (u, v) da capa: estrelas (u, v, raio em metros) e as linhas entre elas
+LEAO = [(-.34, .60, .042), (-.20, .435, .030), (-.13, .285, .040), (.02, .175, .026), (.22, .15, .028), (.33, .235, .024),
+        (.22, .52, .030), (.40, .69, .046), (.13, .665, .028)]
+LEAO_LINHAS = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (1, 6), (6, 7), (7, 8), (8, 0)]
 
 
 def rasterizar(G, tam):
@@ -90,7 +121,9 @@ ABA_DESENHO = [[(-.10, .90), (-.42, .80), (-.50, .68), (-.30, .58), (-.14, .50),
                [(.02, .32), (-.06, .26), (.06, .18), (.10, .27)]]
 
 
-def pintar(G, tam=2048):
+def pintar(G, tam=2048, skin=""):
+    S = SKINS.get(skin, {})
+    paleta, tom = {**PALETA, **S.get("paleta", {})}, {**TOM, **S.get("tom", {})}
     B, ID, PC = rasterizar(G, tam)
     m = ID >= 0
     b = B[m]
@@ -108,7 +141,7 @@ def pintar(G, tam=2048):
         s = id_ == k
         if not s.any():
             continue
-        base, esc, luz = (HEX(h) for h in PALETA[nome])
+        base, esc, luz = (HEX(h) for h in paleta[nome])
         n_ = s.sum()
         # luz pintada de cima e da frente; sombra fria embaixo e nos cantos fechados
         v = .50 + .30 * N[s][:, 1] + .08 * N[s][:, 2] + .26 * larga[s] + .10 * pinc[s] + .75 * (ao[s] - .76)
@@ -122,7 +155,9 @@ def pintar(G, tam=2048):
     cor[s] = mistura(cor[s], HEX("fff0b4"), np.exp(-((h - .50) / .16) ** 2) * .50)
     cor[s] = mistura(cor[s], HEX("7a431c"), np.exp(-((h + .22) / .20) ** 2) * .42)
 
-    capa_(cor, e, UV0, P, G, pc, nomes)
+    if "marmore" in S:
+        marmore(cor, emi, e(*S["marmore"]), P, r1, r2)
+    capa_(cor, emi, e, UV0, P, G, pc, nomes, tom, S.get("leao", False))
     # tabardo: moldura de ouro e chama
     s = e("vinho_aba")
     uvp = norm_uv(UV0[s], G, pc[s])
@@ -135,7 +170,7 @@ def pintar(G, tam=2048):
     s = e("casaco_saia")
     y = P[s][:, 1]
     z = .725 + .028 * np.sin(np.arctan2(P[s][:, 0], P[s][:, 2]) * 14)
-    cor[s] = mistura(cor[s], HEX("8e2331"), degrau(z + .02 - y, .010) * .85)
+    cor[s] = mistura(cor[s], HEX(tom["friso"]), degrau(z + .02 - y, .010) * .85)
 
     # cabelo: mechas pintadas ao comprido e ponta mais clara
     s = e("cabelo")
@@ -151,24 +186,24 @@ def pintar(G, tam=2048):
     cor[s] = mistura(cor[s], HEX("8d6950"), np.clip(-me - .5, 0, 1) * .5)
     cor[s] = mistura(cor[s], HEX("fffaf0"), np.clip(k - .5, 0, 1) * 1.0)
 
-    rosto(cor, e, P, nomes, pc)
+    rosto(cor, e, P, nomes, pc, tom)
     # couro trançado do cabo e tiras do cinto
     s = e("cabo_couro")
     t_ = np.sin((UV0[s][:, 1] + UV0[s][:, 0] * .35) * 120)
-    cor[s] = mistura(cor[s], HEX("26080f"), np.clip(t_ - .55, 0, 1) * 2.0)
+    cor[s] = mistura(cor[s], HEX(tom["trança"]), np.clip(t_ - .55, 0, 1) * 2.0)
     s = e("couro")
     cor[s] = mistura(cor[s], HEX("20101a"), degrau(.004 - np.abs(P[s][:, 1] - 1.148), .003) * .8)
     # rubis: brilho em cima, fundo escuro, faísca
     s = e("rubi")
     f = np.clip(.5 + N[s][:, 1] * .9 + bo[s] * .4, 0, 1)
-    cor[s] = mistura(np.tile(HEX("8a0c20"), (s.sum(), 1)), HEX("ff5a3c"), f)
-    cor[s] = mistura(cor[s], HEX("ffd9b0"), np.clip(f * 2.4 - 1.6, 0, 1))
+    cor[s] = mistura(np.tile(HEX(tom["joia"][0]), (s.sum(), 1)), HEX(tom["joia"][1]), f)
+    cor[s] = mistura(cor[s], HEX(tom["joia"][2]), np.clip(f * 2.4 - 1.6, 0, 1))
     emi[s] = cor[s] * .45
     s = e("brasa")
     emi[s] = cor[s] * .9
     s = e("iris")
     emi[s] = cor[s] * .35
-    lamina(cor, emi, e, P, r1)
+    lamina(cor, emi, e, P, r1, tom)
 
     img, im2 = np.zeros((tam, tam, 3), np.float32), np.zeros((tam, tam, 3), np.float32)
     img[m], im2[m] = np.clip(cor, 0, 1), np.clip(emi, 0, 1)
@@ -190,25 +225,57 @@ def ouro(cor, s, k, P):
     cor[s] = mistura(cor[s], c * (.72 + .28 * np.clip(cor[s].sum(1, keepdims=True) / .85, 0, 1.2)), k)
 
 
-def capa_(cor, e, UV0, P, G, pc, nomes):
+def capa_(cor, emi, e, UV0, P, G, pc, nomes, tom, leao):
     """Capa vinho: dobra pintada, sombra no alto, chama de ouro na barra e fio de ouro na beira."""
     for mat, forca in (("capa", 1.0), ("forro_capa", .45)):
         s = e(mat)
         q = norm_uv(UV0[s], G, pc[s])
         u, v = q[:, 0] * 2 - 1, np.clip(q[:, 1], 0, 1)
         dobra = np.cos(u * np.pi * 3.0)
-        cor[s] = mistura(cor[s], HEX("3c0b1e"), np.clip(dobra, 0, 1) * (.20 + .40 * v) * forca)
-        cor[s] = mistura(cor[s], HEX("de5a4e"), np.clip(-dobra - .35, 0, 1) * (.25 + .45 * v) * forca)
-        cor[s] = mistura(cor[s], HEX("2e0a1a"), np.clip(.22 - v, 0, 1) * 2.6)
+        cor[s] = mistura(cor[s], HEX(tom["dobra"]), np.clip(dobra, 0, 1) * (.20 + .40 * v) * forca)
+        cor[s] = mistura(cor[s], HEX(tom["dobra_luz"]), np.clip(-dobra - .35, 0, 1) * (.25 + .45 * v) * forca)
+        cor[s] = mistura(cor[s], HEX(tom["dobra_alto"]), np.clip(.22 - v, 0, 1) * 2.6)
         larg = .335 + .20 * v ** .9
         esc = np.array([.46, 1.40])
         if forca == 1.0:
-            for pol in CAPA_DESENHO:
+            for pol in CAPA_DESENHO[-1:] if leao else CAPA_DESENHO:
                 ouro(cor, s, degrau(poligono(np.stack([np.abs(u), v], 1) * esc, np.array(pol) * esc), .008), P)
+            if leao:
+                constelacao(cor, emi, s, np.stack([u, v], 1) * esc, esc)
         ouro(cor, s, degrau(.022 - np.minimum((1 - np.abs(u)) * larg, (1 - v) * 1.4), .006) * (1 if forca == 1 else .8), P)
 
 
-def rosto(cor, e, P, nomes, pc):
+def marmore(cor, emi, s, P, r1, r2):
+    """Veia cinza fina e poucas fissuras acesas: a linha nasce onde o ruído cruza o meio."""
+    q = P[s] + .06 * (r2(P[s], 6.0) - .5)[:, None]
+    linha = lambda r, f, w, d: np.exp(-((r(q + d, f) - .5) / w) ** 2)
+    cor[s] = mistura(cor[s], HEX(VEIA), linha(r1, 5.5, .016, 3.1) * .55)
+    onde = degrau(r1(q + 7.7, 3.2) - .50, .06)
+    k = linha(r2, 4.2, .026, 1.3) * onde
+    cor[s] = mistura(mistura(cor[s], HEX(FISSURA[0]), linha(r2, 4.2, .055, 1.3) * onde * .8), HEX(FISSURA[1]), k)
+    emi[s] = HEX(FISSURA[1]) * k[:, None] * .8
+
+
+def constelacao(cor, emi, s, q, esc):
+    """Estrelas de quatro pontas ligadas por fio de luz, no pano da capa. q em metros."""
+    A = np.array([(u, v) for u, v, _ in LEAO]) * esc
+    fio = np.full(len(q), 9.0)
+    for a, b in LEAO_LINHAS:
+        d = A[b] - A[a]
+        t = np.clip((q - A[a]) @ d / (d @ d), 0, 1)
+        fio = np.minimum(fio, np.linalg.norm(q - A[a] - t[:, None] * d, axis=1))
+    k = degrau(.0045 - fio, .004) * .75
+    brilho = np.zeros(len(q))
+    for c, (_, _, r) in zip(A, LEAO):
+        x, y = np.abs(q - c).T
+        k = np.maximum(k, degrau(r * 1.5 - (np.sqrt(x) + np.sqrt(y)) ** 2 , .010))      # ponta fina, miolo cheio
+        brilho = np.maximum(brilho, degrau(r * .45 - np.hypot(x, y), .006))
+    c = mistura(np.tile(HEX("7fd4ff"), (len(q), 1)), HEX("ffffff"), brilho)
+    cor[s] = mistura(cor[s], c, k)
+    emi[s] = np.maximum(emi[s], c * k[:, None] * .7)
+
+
+def rosto(cor, e, P, nomes, pc, tom):
     s = e("pele")
     q = P[s] - ROSTO
     ro = nomes[pc[s]] == "cranio"
@@ -224,11 +291,11 @@ def rosto(cor, e, P, nomes, pc):
     s = e("iris")
     q = P[s] - ROSTO
     d = np.hypot(np.abs(q[:, 0]) - .053, q[:, 1] - .158)
-    cor[s] = mistura(np.tile(HEX("ff9c22"), (s.sum(), 1)), HEX("2a0e08"), degrau(.0062 - d, .003))
-    cor[s] = mistura(cor[s], HEX("5a240c"), degrau(d - .0125, .004))
+    cor[s] = mistura(np.tile(HEX(tom["iris"][0]), (s.sum(), 1)), HEX(tom["iris"][1]), degrau(.0062 - d, .003))
+    cor[s] = mistura(cor[s], HEX(tom["iris"][2]), degrau(d - .0125, .004))
 
 
-def lamina(cor, emi, e, P, r1):
+def lamina(cor, emi, e, P, r1, tom):
     """Aço dourado no fio, chama vermelha no miolo, ponta quase branca."""
     s = e("lamina")
     q = P[s] - G_
@@ -240,10 +307,10 @@ def lamina(cor, emi, e, P, r1):
     onda = .10 * np.sin(z * 26 + np.sign(q[:, 1]) * 1.2) + .16 * (r1(q, 14) - .5)
     miolo = degrau(.60 + onda - x - np.clip((z - .95) / .35, 0, 1) * .9, .10)
     ponta = np.clip((z - .45) / .85, 0, 1)
-    fio = mistura(mistura(np.tile(HEX("c67a28"), (len(z), 1)), HEX("ffd060"), ponta * 1.1), HEX("fff4c4"), np.clip((x - .80) / .16, 0, 1) * .85)
-    fogo = mistura(np.tile(HEX("9c1420"), (len(z), 1)), HEX("ef4a1c"), .5 + .5 * np.sin(z * 17 + q[:, 1] * 40))
-    fogo = mistura(fogo, HEX("ffb038"), np.clip(1 - np.abs(x - .42 - onda) / .14, 0, 1) * .8)
+    fio = mistura(mistura(np.tile(HEX(tom["fio"][0]), (len(z), 1)), HEX(tom["fio"][1]), ponta * 1.1), HEX(tom["fio"][2]), np.clip((x - .80) / .16, 0, 1) * .85)
+    fogo = mistura(np.tile(HEX(tom["fogo"][0]), (len(z), 1)), HEX(tom["fogo"][1]), .5 + .5 * np.sin(z * 17 + q[:, 1] * 40))
+    fogo = mistura(fogo, HEX(tom["fogo"][2]), np.clip(1 - np.abs(x - .42 - onda) / .14, 0, 1) * .8)
     c = mistura(fio, fogo, miolo)
     veio = np.clip(1 - np.abs(x - .62 - onda) / .07, 0, 1) * (z > .2)
-    cor[s] = mistura(c, HEX("ffe58c"), veio * .75)
+    cor[s] = mistura(c, HEX(tom["veio"]), veio * .75)
     emi[s] = cor[s] * (.16 + .42 * ponta + .30 * veio)[:, None]

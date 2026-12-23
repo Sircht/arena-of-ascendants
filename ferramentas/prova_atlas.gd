@@ -6,6 +6,8 @@ extends SceneTree
 #   tela = um print do quadro inteiro, com interface (use --resolution 1280x720)
 #   skin=alpha ou skin=beta troca a skin; largura=18 muda o zoom (metros na largura da tela);
 #   dojo = no Dojo; sessenta = partida com 60; filme = usar com --write-movie arquivo.avi, sai com som;
+#   mira=180 = vira o boneco (180 mostra as costas); poses = grava a pose de cada quadro em poses.json,
+#   para ferramentas/atlas/medir_pecas.py conferir asas e halo no que apareceu de verdade na tela;
 #   recorte=0.36 = fração da altura do quadro que entra na foto.
 
 const CTRL := preload("res://nucleo/controles.gd")
@@ -23,6 +25,8 @@ var filme := false      # argumento filme: não salva PNG, o --write-movie grava
 var cena_atual := ""
 var girando := false    # na marcha a mira roda em volta
 var volta := 0.0
+var virada := 0.0       # argumento mira=graus
+var poses = null        # argumento poses: lista de quadros com os ossos do corpo e das peças
 var recorte := 0.36   # fração da altura do quadro da partida que entra na foto
 
 
@@ -105,7 +109,7 @@ func _preparar() -> void:
 	m.y = base.y
 	m.vx = 0.0
 	m.vy = 0.0
-	m.f = PI * 0.25
+	m.f = PI * 0.25 + virada
 	m.combo_t = 0.0
 	m.stun = 0.0
 	for k in m.cd:
@@ -158,6 +162,8 @@ func _gravar(pasta: String, nome: String, seg: float) -> void:
 		if i == 0:
 			_foto()   # o primeiro quadro da segunda câmera sai velho: descarta
 			await process_frame
+		if poses != null:
+			_guardar_pose(nome, i)
 		if i % 2 == 0:
 			_foto()
 			olho.get_texture().get_image().save_png(pasta.path_join(nome).path_join("%03d.png" % n))
@@ -198,6 +204,10 @@ func _rodar() -> void:
 			cena.largura_override = float(a.trim_prefix("largura="))
 		if a.begins_with("recorte="):
 			recorte = float(a.trim_prefix("recorte="))
+		if a.begins_with("mira="):
+			virada = deg_to_rad(float(a.trim_prefix("mira=")))
+		if a == "poses":
+			poses = []
 	# mira fixa para baixo e para a direita da tela: mostra frente e lado do boneco
 	# (na marcha a mira roda em volta dele, para a corrida fazer uma curva dentro da praça)
 	sim.mira3d = func() -> Vector2:
@@ -205,7 +215,7 @@ func _rodar() -> void:
 			volta += 0.038
 		else:
 			volta = 0.0
-		return Vector2(m.x, m.y) + Vector2(110.0, 90.0).rotated(-volta)
+		return Vector2(m.x, m.y) + Vector2(110.0, 90.0).rotated(virada - volta)
 	for a in args:
 		if a.begins_with("skin="):
 			# equipa de verdade (perfil em memória, nada é salvo): vale para corpo, pilares e efeitos
@@ -293,7 +303,28 @@ func _rodar() -> void:
 				root.get_texture().get_image().save_png(pasta.path_join(c + ".png"))
 				root.disable_3d = true
 		print("prova: ", c, " estado ", _visual().estado if _visual() != null else "?")
+	if poses != null:
+		var arq := FileAccess.open(pasta.path_join("poses.json"), FileAccess.WRITE)
+		arq.store_string(JSON.stringify(poses))
 	quit(0)
+
+
+func _guardar_pose(nome: String, i: int) -> void:
+	var v = _visual()
+	if v == null or v._pecas_atlas == null:
+		return
+	var ossos := func(e: Skeleton3D) -> Dictionary:
+		var d := {}
+		for b in range(e.get_bone_count()):
+			d[e.get_bone_name(b)] = _lista(e.get_bone_global_pose(b))
+		return d
+	poses.append({"cena": nome, "quadro": i, "estado": v.estado, "corpo": ossos.call(v.esqueleto),
+		"asas": ossos.call(v._pecas_atlas._esq), "halo": _lista(v._pecas_atlas._halo.transform)})
+
+
+func _lista(t: Transform3D) -> Array:
+	var b := t.basis
+	return [b.x.x, b.y.x, b.z.x, t.origin.x, b.x.y, b.y.y, b.z.y, t.origin.y, b.x.z, b.y.z, b.z.z, t.origin.z]
 
 
 func _visual():

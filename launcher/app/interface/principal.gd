@@ -18,6 +18,7 @@ const Preferencias := preload("res://nucleo/preferencias.gd")
 const Textos := preload("res://nucleo/textos.gd")
 const Rede := preload("res://nucleo/rede.gd")
 const Baixador := preload("res://nucleo/baixador.gd")
+const Delta := preload("res://nucleo/delta.gd")
 const Reverificacao := preload("res://nucleo/reverificacao_launcher.gd")
 const Tema := preload("res://interface/tema.gd")
 const Estilo := preload("res://interface/estilo_chanfrado.gd")
@@ -45,6 +46,7 @@ var edicao := "padrao"
 var _baixando_launcher := false
 var _baixando_destino := ""
 var _thread: Thread
+var _delta: Delta        # atualização parcial em andamento; null = nenhuma
 var _pid := -1
 var _reparando := false
 var _rotulo_download := "baixando"
@@ -556,6 +558,8 @@ func _minimizar() -> void:
 
 func _fechar() -> void:
 	baixador.cancelar()
+	if _delta:
+		_delta.cancelado = true
 	get_tree().quit()
 
 
@@ -912,10 +916,10 @@ func _ao_trocar_edicao(i: int) -> void:
 	_decidir_estado()
 
 
-func _asset_da_edicao(id: String) -> String:
+func _asset_da_edicao(id: String, chave := "asset") -> String:
 	for e in Config.valor(cfg, "edicoes", []):
 		if e.get("id") == id:
-			return str(e.get("asset", ""))
+			return str(e.get(chave, ""))
 	return ""
 
 
@@ -926,6 +930,10 @@ func _ao_clicar_botao() -> void:
 		Estado.NAO_INSTALADO, Estado.DESATUALIZADO:
 			_baixar_jogo()
 		Estado.BAIXANDO:
+			if _delta:
+				_delta.cancelado = true   # a Thread para e _fim_delta arruma a tela
+				_botao.disabled = true
+				return
 			baixador.cancelar()
 			_reparando = false
 			_decidir_estado()
@@ -936,7 +944,60 @@ func _ao_clicar_botao() -> void:
 
 # ---------------------------------------------------------------- baixar e instalar
 
+## Atualização tenta primeiro baixar só o que mudou; reparo e instalação nova vão pelo zip.
 func _baixar_jogo(reparo := false) -> void:
+	if not reparo and _baixar_so_o_que_mudou():
+		return
+	_baixar_completo(reparo)
+
+
+## Começa a atualização parcial (nucleo/delta.gd). false = não se aplica, use o zip.
+func _baixar_so_o_que_mudou() -> bool:
+	if not bool(Config.valor(cfg, "atualizacao_parcial.ativa", true)) or _thread or versao_local == "" \
+			or not Instalacao.instalado(pasta, cfg) or edicao != Instalacao.edicao_instalada(pasta, cfg):
+		return false
+	var pck := Versoes.asset(release, _asset_da_edicao(edicao, "asset_pck"))
+	var manifesto := Versoes.asset(release, str(Config.valor(cfg, "github.asset_manifesto", "manifesto.json")))
+	if pck.is_empty() or manifesto.is_empty():
+		return false   # Release de antes da atualização parcial
+	var tag := str(release.get("tag_name", ""))
+	var zip := Versoes.asset(release, _asset_da_edicao(edicao))
+	_baixando_launcher = false
+	_rotulo_download = "baixando"
+	_definir_estado(Estado.BAIXANDO, T("procurando_mudancas", [tag]))
+	_barra.indeterminada = true
+	_delta = Delta.new()
+	_delta.progresso_download.connect(_ao_progresso_download)
+	_delta.progresso_montagem.connect(_ao_progresso_trabalho)
+	_delta.montando.connect(func(): _definir_estado(Estado.INSTALANDO, T("instalando_tag", [tag])))
+	_thread = Thread.new()
+	_thread.start(_trabalho_delta.bind(_delta, str(manifesto["browser_download_url"]), str(pck["browser_download_url"]), int(zip.get("size", 0)), tag))
+	return true
+
+
+func _trabalho_delta(delta: Delta, url_manifesto: String, url_pck: String, tamanho_zip: int, tag: String) -> void:
+	var r := delta.atualizar(url_manifesto, url_pck, tamanho_zip, pasta, cfg, tag)
+	call_deferred("_fim_delta", r)
+
+
+func _fim_delta(r: Dictionary) -> void:
+	_thread.wait_to_finish()
+	_thread = null
+	var cancelou := _delta.cancelado
+	_delta = null
+	if r["ok"]:
+		print("[launcher] atualização parcial: baixou %s" % Versoes.tamanho(r["baixados"]))
+		_fim_instalar("")
+	elif cancelou:
+		_definir_estado(Estado.DESATUALIZADO, T("download_cancelado"))
+	elif r.get("fatal", false):
+		_fim_instalar(r["motivo"])
+	else:
+		print("[launcher] atualização parcial não serviu (%s); baixando o jogo completo" % r["motivo"])
+		_baixar_completo()
+
+
+func _baixar_completo(reparo := false) -> void:
 	_rotulo_download = "reparando" if reparo else "baixando"
 	var a := Versoes.asset(release, _asset_da_edicao(edicao))
 	if a.is_empty():
@@ -993,8 +1054,9 @@ func _ao_progresso_trabalho(fracao: float, texto: String) -> void:
 
 
 func _fim_instalar(erro: String) -> void:
-	_thread.wait_to_finish()
-	_thread = null
+	if _thread:
+		_thread.wait_to_finish()
+		_thread = null
 	_reparando = false
 	if erro != "":
 		_definir_estado(Estado.ERRO, T("nao_instalou", [erro]))
@@ -1185,6 +1247,8 @@ func _carregar_textura(caminho: String) -> Texture2D:
 
 
 func _exit_tree() -> void:
+	if _delta:
+		_delta.cancelado = true
 	if _thread and _thread.is_started():
 		_thread.wait_to_finish()
 

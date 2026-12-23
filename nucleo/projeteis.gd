@@ -9,14 +9,24 @@ var _texturas: Dictionary = {}
 
 # Reservar antes de tocar mão, contador, animação ou lista. gtime avança só no
 # passo autoritativo. A chave por lutador/skill permite tiros de jogadores distintos.
-func reservar(dono: Object, src: String, tempo: float) -> bool:
-	var chave := "%s:%s" % [dono.get_instance_id(), src]
-	if _ultimo.get(chave, -INF) == tempo:
+
+func reservar(dono, src: String, tempo: float, quantidade: int = 1) -> bool:
+	var chave := str(dono.get_instance_id()) + ":" + src
+	var reg: Array = _ultimo.get(chave, [-1.0, 0])
+	if float(reg[0]) == tempo and int(reg[1]) >= maxi(1, quantidade):
 		return false
-	_ultimo[chave] = tempo
+	_ultimo[chave] = [tempo, (int(reg[1]) + 1) if float(reg[0]) == tempo else 1]
 	return true
 
-
+func angulos(quantidade: int, espalhamento_graus: float) -> Array:
+	var q := maxi(1, quantidade)
+	if q == 1:
+		return [0.0]
+	var total := deg_to_rad(maxf(0.0, espalhamento_graus))
+	var saida: Array = []
+	for i in q:
+		saida.append(-total * 0.5 + total * float(i) / float(q - 1))
+	return saida
 func limpar() -> void:
 	_ultimo.clear()
 	_ativos.clear()
@@ -42,13 +52,15 @@ func unicos(lista: Array) -> Array:
 static func pele(classe: String, src: String) -> String:
 	if classe == "dk" and src == "q":
 		return "dk_q"
-	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas"] else "atlas"
+	if classe == "vorana" and src == "q":
+		return "vorana_q"
+	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana"] else "atlas"
 
 
 # Guardamos só o estado visual, não o lutador ou a lista de acertos.
 static func amostra(p: Dictionary) -> Dictionary:
 	return {"id": p["id"], "x": p["x"], "y": p["y"], "vx": p["vx"], "vy": p["vy"],
-		"r": p["r"], "src": p.get("src", ""), "pele": p.get("pele", "atlas"),
+		"r": p["r"], "tam_carta": p.get("tam_carta", 1.0), "src": p.get("src", ""), "pele": p.get("pele", "atlas"),
 		"time": p.get("time", -1), "dist": p.get("dist", 0.0), "rng": p.get("rng", 0.0)}
 
 
@@ -96,6 +108,13 @@ func textura(pele_id: String, aliado: bool) -> Texture2D:
 	return _texturas[chave]
 
 
+# Quanto a arte cresce ou encolhe pelo raio do tiro. O raio do herói tem piso e teto para a arte
+# não destoar; o aumento das cartas de tamanho entra inteiro por cima, igual ao que o acerto cresce.
+static func escala_do_raio(p: Dictionary) -> float:
+	var carta := maxf(0.1, float(p.get("tam_carta", 1.0)))
+	return clampf(sqrt(maxf(0.01, float(p["r"]) / carta / 8.0)), 0.85, 1.18) * carta
+
+
 # Atlas horizontal: 4 estágios de voo e 4 de erosão. Uma chamada de desenho
 # (núcleo + rastro + contorno de equipe na mesma imagem). Sem fade de alpha global.
 func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, escala: float, aliado: bool, cfg: Dictionary, base := Transform2D.IDENTITY) -> void:
@@ -105,9 +124,7 @@ func desenhar(canvas: CanvasItem, p: Dictionary, pos: Vector2, dir: Vector2, esc
 	var visual: Dictionary = cfg.get("visual", {})
 	var peles: Dictionary = visual.get("larguras_px", {})
 	var largura := float(peles.get(p["pele"], 52.0)) * escala
-	# Q de longo alcance e cartas de tamanho conservam escala suficiente.
-	var escala_raio := clampf(sqrt(maxf(0.01, float(p["r"]) / 8.0)), 0.85, 1.18)
-	largura *= escala_raio
+	largura *= escala_do_raio(p)
 	var frame := int(float(p["dist"]) / 9.0) % 4
 	if p.has("idade"):
 		frame = 4 + clampi(int(float(p["idade"]) / float(visual.get("dissipacao_s", 0.18)) * 4.0), 0, 3)

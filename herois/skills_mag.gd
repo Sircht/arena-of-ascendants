@@ -16,20 +16,29 @@ static func act(g, m) -> void:
 		basic_shard(g, m)
 
 
-# ---- Botão esquerdo: estilhaço rápido (1 acúmulo de Frio)
+# ---- Botão esquerdo: o gelo cai no ponto clicado e explode em área (1 acúmulo de Frio).
+# Passiva Ritmo Glacial: cada ataque seguido conjura e recarrega mais rápido, até "ritmo_max".
+# Ficar "ritmo_janela" segundos sem atacar zera (a contagem do tempo está em main.gd -> upd).
 static func basic_shard(g, m) -> void:
-	# sem atlas parado duplicando o projétil: a esfera/flecha real é o visual, colada na hitbox
 	var S: Dictionary = g.sk(m, "b")
-	m.cd["b"] = S.get("recarga", 0.38)
-	m.lock = 0.12
-	m.lmv = 0.6
-	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], 0.2)
-	var spec := S.duplicate()
-	spec["frio"] = float(S.get("frio", 1.0)) + g.modv(m, "frio_extra")
-	g.shoot(m, spec, m.f, {"col": Color(0.75, 1.0, 1.0)}, "b")
-	g.sfx.play("mag_estilhaco")
-	g.fx.burst(m.x + cos(m.f) * 22.0, m.y - 12.0, COL, 4, 120.0, 0.2, 2.0, 0.0, m.f, 0.7)
-	# limpeza VFX: sem rajada parada duplicando o estilhaco, o projetil e o visual
+	var pressa := tempo_no_ritmo(g, m)
+	var conjura: float = S.get("atraso", 0.42) * pressa / (1.0 + g.modv(m, "velocidade_projetil"))
+	m.cd["b"] = S.get("recarga", 0.72) * pressa
+	m.lock = conjura
+	m.lmv = S.get("andar_conjurando", 0.5)
+	g.set_sp(m, ["atk1", "atk3", "atk4", "atk6"], conjura + 0.1)
+	var t: Vector2 = g.cur(m, S.get("alcance", 290.0) * (1.0 + g.modv(m, "alcance")))
+	# aviso_inimigo: só o time inimigo vê o círculo vermelho. dano_muralha: racha o bloco de gelo aos poucos
+	g.add_area({"o": m, "src": "b", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 36.0) * (1.0 + g.modv(m, "tamanho_projetil")),
+		"delay": conjura, "dmg": S.get("dano", 95.0), "cold": S.get("frio", 1.0) + g.modv(m, "frio_extra"),
+		"aviso_inimigo": true, "dano_muralha": true, "col": COL, "efx": "mag/basico"})
+	m.boreas_ritmo = mini(int(S.get("ritmo_max", 5)), m.boreas_ritmo + 1)
+	m.boreas_ritmo_t = S.get("ritmo_janela", 1.4)
+
+
+# quanto do tempo normal o próximo básico leva (1 = normal, 0.6 = 40% mais rápido)
+static func tempo_no_ritmo(g, m) -> float:
+	return 1.0 - float(m.boreas_ritmo) * float(g.sk(m, "b").get("ritmo_bonus", 0.08))
 
 
 # ---- Q: Lança de Gelo (lenta e forte, 2 acúmulos de Frio)
@@ -54,17 +63,15 @@ static func e_wall(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["wall1", "wall2", "wall3", "wall4"], 0.3)
 	var t: Vector2 = g.cur(m, S.get("alcance", 230.0))
-	g.fx.atlas_skill("mag_e", t.x, t.y, m.f, m)  # atlas no centro da muralha, nao no Thalion
 	var pa: float = m.f + PI * 0.5
 	var n: int = int(S.get("blocos", 5)) + int(g.modv(m, "muralha_extra"))
 	for i in range(n):
 		var k := float(i) - (n - 1) * 0.5
 		var wx: float = t.x + cos(pa) * k * 26.0
 		var wy: float = t.y + sin(pa) * k * 26.0
-		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 280.0), "t": S.get("duracao", 3.5)})
-		g.fx.burst(wx, wy, COL, 6, 120.0, 0.4, 2.5, -60.0, -PI * 0.5, 1.0)
-	g.fx.ring(t.x, t.y, 70.0, COL, 0.4, 4.0)
-	g.fx.anim("muro_gelo_surge", t.x, t.y + 16.0, n * 26.0 + 50.0, {"anchor": "b", "fps": 14.0})
+		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 280.0), "t": S.get("duracao", 3.5),
+			"gelo": true, "ang": pa, "hp_max": S.get("vida_bloco", 280.0), "t_total": S.get("duracao", 3.5)})   # só para o desenho 3D
+		g.fx.skill("mag/e", m, {"x": wx, "y": wy, "raio_px": 15.0})
 	g.sfx.play("mag_muralha")
 
 
@@ -76,16 +83,13 @@ static func r_zero(g, m) -> void:
 	m.lmv = 0.3
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.4)
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
-	g.fx.atlas_skill("mag_r", t.x, t.y, m.f, m)  # atlas no centro do Zero Absoluto, nao no Thalion
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 150.0), "delay": S.get("atraso", 0.5),
 		"dur": S.get("duracao", 5.0), "tick": S.get("tick", 0.5),
-		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "fx": "zone", "snd": "zero",
-		"vfx_loop": {"nm": "espada_gelo", "w": S.get("raio", 150.0) * 1.7, "anchor": "b", "oy": 14.0, "fps": 10.0, "loop_from": 3, "loop_to": 4}})
+		"zone": true, "cold": S.get("frio", 0.5), "dmg": S.get("dano", 0.0), "slow": S.get("lentidao", 0.0), "col": Color(0.47, 0.78, 1.0), "efx": "mag/r", "chao_proprio": true})   # visual e som: data/efeitos_skill/mag.json -> r
 	g.sfx.play("zero")
 	g.sfx.play("ultcast")
 	g.sfx.play_voice("mag", "ult")
 	g.fx.ring(m.x, m.y + 14.0, 70.0, COL, 0.45, 5.0)
-	g.fx.anim("anel_gelo", t.x, t.y, S.get("raio", 150.0) * 2.2, {"squash": 0.55, "under": true, "fps": 12.0, "delay": S.get("atraso", 0.5) * 0.6})
 
 
 # ---- Shift: blink curto

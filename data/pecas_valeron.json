@@ -1,0 +1,32 @@
+{
+ "_LEIA": "Asas e halo modulares do Valeron Alpha (arena3d/pecas_atlas.gd, o mesmo codigo do Atlas). As pecas ficam em data/skins_valeron.json, campos asas e halo: apague os dois e a Alpha fica so com o corpo. Angulos em graus no plano da asa: 0 aponta para fora, 90 para cima, -90 para baixo. Mudou fechada ou aberta? Rode ferramentas/valeron/medir_alpha.py: nada pode encostar no corpo nem na capa.",
+ "ossos": {"tronco": "chest", "cabeca": "head"},
+ "asas": {
+  "fechada": {"braco1": 74, "braco2": 30, "penas": [-22, -27, -31, -35, -38, -40, -42, -44]},
+  "aberta": {"braco1": 52, "braco2": 26, "penas": [50, 31, 13, -4, -19, -30, -38, -44]},
+  "batida_graus": 14,
+  "_abertura": "Quanto a asa abre em cada acao: 0 fechada, 1 aberta. respiro_hz e respiro sao o vai e vem parado.",
+  "abertura": {"idle": 0.4, "run": 0.15, "parar": 0.65, "dash": 0.0, "hurt": 0.2, "stun": 0.1, "die": 0.0, "block": 0.75,
+   "golpe:atk1": 0.45, "golpe:atk3": 0.6, "golpe:atk5": 0.85, "golpe:q1": 0.8, "golpe:ult1": 1.0},
+  "_recuo": "Quanto a asa vai para tras: 0 no lugar, 1 = batida_graus inteiro.",
+  "recuo": {"run": 0.8, "dash": 1.0, "golpe:atk1": 0.5, "golpe:atk3": 0.5, "golpe:ult1": 0.0},
+  "_afasta": "Junto do corpo a asa nasce atras dos ombros. Quando a acao joga bracos, cabeca ou capa para tras ela se solta e recua afasta_m (metros: para fora, para cima, para tras). afasta_cabeca: quanto a cabeca tomba (seno) para comecar e para completar.",
+  "afasta_m": [0.10, 0.225, -0.30],
+  "afasta": {"dash": 1.0, "golpe:q1": 1.0, "golpe:ult1": 1.0},
+  "afasta_hz": 14.0,
+  "afasta_cabeca": [0.35, 0.55],
+  "respiro": 0.07,
+  "respiro_hz": 0.3,
+  "frequencia_hz": 2.0,
+  "amortecimento": 0.6,
+  "some_na_morte_s": 0.35
+ },
+ "halo": {
+  "_LEIA": "O halo segue a cabeca: acima_m e frente_m a partir do pescoco.",
+  "acima_m": 0.60,
+  "frente_m": -0.06,
+  "giro_graus_s": 24,
+  "flutua_m": 0.02,
+  "flutua_hz": 0.45
+ }
+}

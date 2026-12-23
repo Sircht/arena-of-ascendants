@@ -33,6 +33,20 @@ static func rodar(sim) -> Array:
 		sim.colidir_cenario(m)
 		if absf(m.y + 14.0) > 0.01 or absf(m.x - 48.0) > 0.01:
 			problemas.append("Fresta: encostar numa peça só devia parar na borda, parou em (%.1f, %.1f)" % [m.x, m.y])
+	# fresta média (20 px): o centro do corpo fica livre, mas o corpo não cabe. Também tem que voltar,
+	# senão esse lugar vira o "último ponto livre" e o lutador nunca mais sai de lá.
+	for ordem in [[ruina, Rect2(-200, 44, 500, 300)], [Rect2(-200, 44, 500, 300), ruina]]:
+		sim.obstacles = ordem
+		for y in [26.0, 34.0, 42.0]:
+			var m = sim.Fighter.new()
+			m.x = -40.0
+			m.y = 12.0
+			sim.colidir_cenario(m)
+			m.x = 48.0
+			m.y = y
+			sim.colidir_cenario(m)
+			if sim.corpo_apertado(m.x, m.y):
+				problemas.append("Fresta: lutador ficou entalado no vão em (%.1f, %.1f)" % [m.x, m.y])
 	for k in guarda:
 		sim.set(k, guarda[k])
 	return problemas

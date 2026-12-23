@@ -8,12 +8,16 @@ const Passos = preload("res://mundo/passos.gd")
 
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
+const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
 const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
 const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
 ## colisão continuam no chão, na posição da simulação.
 const ALTURA_TIRO_M := 1.0
-const LoadingAscensao := preload("res://interface/loading_ascensao.gd")
+const TELA_LOADING := preload("res://interface/tela_versus.gd")   # a única tela de loading da partida
+const CARGA := preload("res://nucleo/carregamento_partida.gd")   # o progresso real dela
+const PREAQUECIMENTO := preload("res://arena3d/preaquecimento.gd")   # shaders e imagens prontos antes da luta
+const CORPOS_MAX := 12   # corpos 3D criados já no loading
 const VfxPiloto3D := preload("res://arena3d/vfx_piloto_3d.gd")
 const Buffs3DScript := preload("res://arena3d/buffs_3d.gd")  # buffs 3D flutuantes aprovados (PR 76), religados
 const Meteoro3DScript := preload("res://arena3d/meteoro_3d.gd")  # meteoro do evento Chuva de Meteoros em 3D (data/meteoro_3d.json)
@@ -40,6 +44,8 @@ const OLHAR_MAX := 2.0               # look-ahead máximo, para skill de alcance
 const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; escala com o cosseno da inclinação
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
+const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
+const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -88,7 +94,7 @@ var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
-var gelo_pool: Array = []
+var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
 var firmamento_pool: Array = []   # meteoro de ceu da ult do Atlas (R)
@@ -125,7 +131,9 @@ var _zona_destino_mat: ShaderMaterial
 var _modo_debug := 0   # F3: laboratório de animação (modelo, esqueleto, clay, só ossos)
 var carregando := true
 var tempos_loading := {}
-var _loading
+var tela_loading          # interface/tela_versus.gd, a única tela de loading da partida
+var carga                 # nucleo/carregamento_partida.gd, o progresso dela
+var _herois_partida: Array = []
 var _cfg_partida := {}
 var _loading_inicio := 0
 var synty   # arena3d/synty_fx.gd
@@ -175,10 +183,7 @@ func _ready() -> void:
 		_cfg_partida = Engine.get_meta("arena3d_partida")
 		Engine.remove_meta("arena3d_partida")
 		_partida_do_menu = true
-	_loading = LoadingAscensao.new()
-	add_child(_loading)
-	_loading.visible = false # um loading por vez: na Ascensao so o versus de cards
-	_loading.voltar.connect(_voltar_loading)
+	_abrir_loading()
 	_carregar_ascensao()
 
 
@@ -188,9 +193,30 @@ func _voltar_loading() -> void:
 	get_tree().change_scene_to_file("res://main.tscn")
 
 
-func _etapa(nome: String, feitas: int) -> void:
-	if _loading != null:
-		_loading.definir(nome, feitas, 7)
+# A tela de loading nasce no primeiro quadro, antes de o mapa e a simulação existirem, e é a
+# mesma que a simulação usa depois (main.gd montar_telas): não há segunda tela.
+func _abrir_loading() -> void:
+	if Engine.has_meta("arena3d_rede"):
+		_rede = Engine.get_meta("arena3d_rede")
+		Engine.remove_meta("arena3d_rede")
+	var camada := CanvasLayer.new()
+	camada.layer = 95
+	add_child(camada)
+	carga = CARGA.new()
+	tela_loading = TELA_LOADING.new()
+	camada.add_child(tela_loading)
+	tela_loading.voltar.connect(_voltar_loading)
+	tela_loading.abrir_carregando(_cfg_partida, _rede, carga)
+	for j in tela_loading.dados["jogadores"]:
+		if str(j["cls"]) != "":
+			_herois_partida.append(str(j["cls"]))
+	if _herois_partida.size() > CORPOS_MAX:     # sala grande: cada herói entra uma vez só
+		var unicos: Array = []
+		for cls in _herois_partida:
+			if not cls in unicos:
+				unicos.append(cls)
+		_herois_partida = unicos
+	carga.montar_3d(_herois_partida)
 
 
 func _marcar_etapa(chave: String, inicio: int) -> void:
@@ -207,7 +233,6 @@ func _carregar_ascensao() -> void:
 	# Primeiro a tela aparece. Só depois começa o trabalho pesado.
 	await _aguardar_frames(2)
 	var t := Time.get_ticks_msec()
-	_etapa("Construindo o mapa", 0)
 	await _aguardar_frames(1)
 	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
 	if str(_cfg_partida.get("mode", "")) == "treino":
@@ -231,7 +256,7 @@ func _carregar_ascensao() -> void:
 	ambiente = AMBIENTE.new()
 	add_child(ambiente)
 	ambiente.montar(mapa, cam)
-	_garantir_corpos(12)
+	_garantir_corpos(CORPOS_MAX)
 	_criar_fog()
 	_chao_rachado = ChaoRachadoAtlasScript.new()
 	add_child(_chao_rachado)
@@ -251,10 +276,14 @@ func _carregar_ascensao() -> void:
 	synty.name = "SyntyFx"
 	add_child(synty)
 	synty.preparar(self)
+	carga.concluir("mapa")
 	_marcar_etapa("mapa", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Preparando a simulação", 1)
+	await PREAQUECIMENTO.revelar_mapa(self, cam, carga)
+	_marcar_etapa("cenario", t)
+
+	t = Time.get_ticks_msec()
 	await _aguardar_frames(1)
 	SFX.adiar_scan = true
 	sim = load("res://main.gd").new()
@@ -278,8 +307,11 @@ func _carregar_ascensao() -> void:
 	sim.ancora_pose = Callable(self, "_ancora_pose")
 	sim.centro_pose = Callable(self, "_centro_pose")
 	sim.altura_tiro_m = ALTURA_TIRO_M * escala_heroi()
+	sim.tela_versus = tela_loading
+	sim.carga_partida = carga
+	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no loading
 	add_child(sim)
-	sim.state = "vs" # boot/logo so no login; Ascensao entra direto no versus
+	sim.state = "vs"
 	sim.sync_telas()
 	# Buffs 3D de volta: a malha aprovada existia, mas a cena parou de criar o nó
 	# em algum merge e o jogo voltou ao desenho antigo solto no chão. Religar aqui
@@ -306,11 +338,6 @@ func _carregar_ascensao() -> void:
 	sim.obs_draw = mapa.moitas_obs(PPM, CENTRO)
 	process_priority = 100
 	_atualizar_camera(1.0)
-	_marcar_etapa("simulacao", t)
-
-	t = Time.get_ticks_msec()
-	_etapa("Montando a partida", 2)
-	await _aguardar_frames(1)
 	if _partida_do_menu:
 		var cfg := _cfg_partida
 		sim.acc_name = str(cfg.get("acc_name", ""))
@@ -330,52 +357,45 @@ func _carregar_ascensao() -> void:
 		sim.foe_cls = cfg.get("foe_cls", [])
 		sim.ally_cls = cfg.get("ally_cls", [])
 		sim.enemy_cls = str(cfg.get("enemy_cls", sim.enemy_cls))
+		sim.nomes_bots = cfg.get("bot_names", [])
 		sim.refresh_profile()
-		if Engine.has_meta("arena3d_rede"):
-			# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
-			# todos tiverem carregado (rede/net.gd c_pronto3d / start)
-			_rede = Engine.get_meta("arena3d_rede")
-			Engine.remove_meta("arena3d_rede")
-			sim.net.restaurar(_rede)
-			sim.match_vs = "jogadores"
-			sim.lan_open = false
-			sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
-		elif sim.mode == "treino":
-			sim.begin()   # begin abre start_training, sem versus nem carta
-		else:
-			sim.pick_teams()
-			sim.begin()
-		sim.sync_text_inputs()
-	_marcar_etapa("partida", t)
+	if not _rede.is_empty():
+		# ASCENSÃO EM REDE: a sala veio junto; quem começa a partida é o anfitrião, quando
+		# todos tiverem carregado (rede/net.gd c_pronto3d / start)
+		sim.net.restaurar(_rede)
+		sim.match_vs = "jogadores"
+		sim.lan_open = false
+	carga.concluir("simulacao")
+	_marcar_etapa("simulacao", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Carregando os heróis", 3)
-	await _aguardar_frames(1)
-	_preaquecer_herois()
-	_marcar_etapa("herois_glb_texturas", t)
-
-	t = Time.get_ticks_msec()
-	_etapa("Preparando o áudio", 4)
 	await _aguardar_frames(1)
 	await _preaquecer_audio()
+	carga.concluir("audio")
 	_marcar_etapa("audio", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Aquecendo shaders e renderização", 5)
-	await _aguardar_frames(1)
-	await _preaquecer_renderizacao()
-	_marcar_etapa("shaders_primeira_renderizacao", t)
+	await PREAQUECIMENTO.new(self, carga).rodar(_herois_partida)
+	_marcar_etapa("preaquecimento", t)
 
 	t = Time.get_ticks_msec()
-	_etapa("Confirmando spawn e rede", 6)
-	await _aguardar_frames(1)
+	if _partida_do_menu:
+		if not _rede.is_empty():
+			if not sim.net.in_match:
+				sim.state = "rede"   # esperando o anfitrião começar (não é hub/login, senão a cena volta)
+		elif sim.mode == "treino":
+			sim.begin()   # begin abre start_training, sem versus nem carta
+		else:
+			if sim.foe_cls.is_empty():
+				sim.pick_teams()
+			sim.begin()
+		sim.sync_text_inputs()
 	var erro := _validar_spawn_rede()
-	_marcar_etapa("spawn_rede", t)
+	_marcar_etapa("partida", t)
 	if erro != "":
-		_loading.mostrar_erro(erro)
+		tela_loading.erro = erro
 		return
-
-	_etapa("Pronto", 7)
+	carga.concluir("rede")
 	await _aguardar_frames(2)
 	tempos_loading["total"] = Time.get_ticks_msec() - _loading_inicio
 	print("[loading] total: %d ms, etapas: %s" % [tempos_loading["total"], JSON.stringify(tempos_loading)])
@@ -383,9 +403,9 @@ func _carregar_ascensao() -> void:
 	sim.set_process(true)
 	sim.set_process_input(true)
 	sim.set_process_unhandled_input(true)
-	if _loading != null:
-		_loading.queue_free()
-		_loading = null
+	await _aguardar_frames(3)   # os primeiros quadros da partida, os mais pesados, saem atrás da tela
+	tela_loading.segurar = false
+	tela_loading.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if not _rede.is_empty() and sim.net.role == "client":
 		sim.net.c_pronto3d.rpc_id(1)
 
@@ -404,21 +424,11 @@ func _rede_passo(dt: float) -> void:
 				push_warning("Ascensão em rede: " + err)
 
 
-func _preaquecer_herois() -> void:
-	if sim == null or sim.P.is_empty():
-		return
-	_garantir_loot()
-	if buffs3d != null:
-		buffs3d.visible = true
-		buffs3d.atualizar(sim, 0.016)
-	if meteoro3d != null:
-		meteoro3d.visible = true
-		meteoro3d.atualizar(sim, 0.016)
-	bau3d.atualizar(sim, get_process_delta_time())
-	_garantir_corpos(sim.P.size())
-	for i in range(mini(corpos.size(), sim.P.size())):
-		corpos[i].visible = true
-		_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
+# ------------------------------------------------------------------ usados por arena3d/preaquecimento.gd
+func aquecer_corpo(i: int) -> void:
+	_garantir_corpos(i + 1)
+	corpos[i].visible = true
+	_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
 
 
 func _preaquecer_audio() -> void:
@@ -432,44 +442,6 @@ func _preaquecer_audio() -> void:
 	if sim.music != null and sim.music.has_method("load_track"):
 		sim.music.load_track("combate")
 		sim.music.load_track("selecao")
-
-
-func _preaquecer_renderizacao() -> void:
-	_atualizar_camera(1.0)
-	_atualizar_zona()
-	_passo_fog()
-	_suavizar_fog(0.1)
-	_preaquecer_herois()
-	var aquecedores: Array = []
-	# Shaders que podem aparecer no meio da luta entram uma vez na tela,
-	# atrás da loading opaca, para compilar antes do primeiro uso.
-	for caminho in ["res://shaders/terreno_vivo.gdshader", "res://shaders/contato_kit.gdshader", "res://shaders/fog_reel.gdshader", "res://shaders/ilha.gdshader", "res://shaders/liquido.gdshader", "res://shaders/zona.gdshader", "res://shaders/zona_anel.gdshader", "res://shaders/zona_juizo.gdshader", "res://shaders/zona_superficie.gdshader", "res://shaders/zona_terreno.gdshader"]:
-		if not ResourceLoader.exists(caminho):
-			continue
-		var mi := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(0.35, 0.35)
-		mi.mesh = quad
-		var mat := ShaderMaterial.new()
-		mat.shader = load(caminho)
-		mi.material_override = mat
-		mi.position = cam_alvo + Vector3(-2.0 + aquecedores.size() * 0.5, 0.25, 0)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		aquecedores.append(mi)
-	await _aguardar_frames(4)
-	for mi in aquecedores:
-		mi.queue_free()
-	# Arena dos Anéis: passa a câmera pelos quadrantes (água, lava, gelo, anel externo e
-	# cachoeiras) atrás da loading, para o terreno vivo e a ambiência compilarem agora
-	if mapa != null and "materiais_vivos" in mapa and not mapa.materiais_vivos.is_empty():
-		var volta := cam.global_transform
-		var pr := deg_to_rad(_cam_num("inclinacao_graus", INCLINACAO))
-		for a in [Vector3(-28, 0, -26), Vector3(28, 0, -26), Vector3(-28, 0, 26), Vector3(28, 0, 26), Vector3(0, 0, 37), Vector3(0, 0, -47)]:
-			cam.position = a + Vector3(0, sin(pr) * 46.0, cos(pr) * 46.0)
-			cam.look_at(a, Vector3.UP)
-			await RenderingServer.frame_post_draw
-		cam.global_transform = volta
 
 
 func _validar_spawn_rede() -> String:
@@ -1176,16 +1148,33 @@ func _textura(cls: String, nome: String) -> Texture2D:
 	return _tex[chave]
 
 
-func _skin_atlas(m) -> String:
-	if str(m.cls) != "atlas" or bool(m.bot):
-		return ""
-	return load("res://nucleo/skins_atlas.gd").equipada(sim.prof)
+func _skin(m) -> String:
+	return SkinsHeroi.na_luta(sim, m)
+
 
 func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
-	corpo.scale = Vector3.ONE * escala_heroi()
+	# carta Titã: o corpo cresce para todo mundo (m.mods vem no estado da rede)
+	corpo.scale = Vector3.ONE * escala_heroi() * (1.0 + sim.modv(m, "corpo"))
 	var sp: Sprite3D = corpo.get_node("Sprite")
 	var modelo = corpo.get_node("Modelo3D")
-	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin_atlas(m))
+	var palha: bool = m.dummy and not m.dojo_sim
+	var boneco = corpo.get_node_or_null("BonecoTreino")
+	if boneco != null:
+		boneco.visible = palha
+	if palha:
+		if boneco == null:
+			boneco = BonecoTreino3D.new()
+			corpo.add_child(boneco)
+		sp.visible = false
+		modelo.visible = false
+		(corpo.get_node("Contorno") as Sprite3D).visible = false
+		corpo.position = _mundo(m.x, m.y) + Vector3(0, m.z / PPM * 0.6, 0)
+		boneco.sincronizar(m, sim.team_col(m), dt)
+		var anel_p: MeshInstance3D = corpo.get_child(2)
+		(anel_p.material_override as StandardMaterial3D).albedo_color = sim.team_col(m)
+		anel_p.visible = true
+		return
+	var usa_3d: bool = herois_3d and HeroiVisual3D.tem_modelo(m.cls) and modelo.configurar(m.cls, "", _skin(m))
 	modelo.visible = usa_3d
 	sp.visible = not usa_3d
 	var contorno: Sprite3D = corpo.get_node("Contorno")
@@ -1236,7 +1225,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 	anel.visible = m.hp > 0.0
 
 
-# muralhas de gelo do Thalion viram blocos 3D
+# parede de gelo do Boreas (assets/mag/efeitos/muralha_gelo.gd) e pilares do Atlas
 func _sincronizar_gelo() -> void:
 	var paredes: Array = sim.walls
 	var gelos: Array = []
@@ -1246,25 +1235,10 @@ func _sincronizar_gelo() -> void:
 			pilares.append(parede)
 		else:
 			gelos.append(parede)
-	while gelo_pool.size() < gelos.size():
-		var mi := MeshInstance3D.new()
-		var bm := BoxMesh.new()
-		bm.size = Vector3(1.1, 1.7, 1.1)
-		mi.mesh = bm
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = Color(0.65, 0.9, 1.0, 0.8)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.emission_enabled = true
-		mat.emission = Color(0.4, 0.75, 1.0)
-		mat.emission_energy_multiplier = 0.4
-		mi.material_override = mat
-		add_child(mi)
-		gelo_pool.append(mi)
-	for i in range(gelo_pool.size()):
-		var mi: MeshInstance3D = gelo_pool[i]
-		mi.visible = i < gelos.size()
-		if mi.visible:
-			mi.position = _mundo(float(gelos[i]["x"]), float(gelos[i]["y"])) + Vector3(0, 0.85, 0)
+	if _muralha == null:
+		_muralha = MuralhaGelo.new()
+		add_child(_muralha)
+	_muralha.sincronizar(gelos, Callable(self, "_mundo"), get_process_delta_time())
 	while pilar_pool.size() < pilares.size():
 		pilar_pool.append(_criar_pilar_atlas(str(pilares[pilar_pool.size()].get("skin", ""))))
 	var pil: Dictionary = _cfg_pilar().get("pilares", {})
@@ -1380,7 +1354,7 @@ func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> 
 	var cfg: Dictionary = modelo.peso.cfg
 	var chave := str(cfg.get("passo_efeito_dash" if estado == "dash" else "passo_efeito", ""))
 	# disparar direto (sem g.fx.skill): cada PC anima os próprios corpos, então isto não vai pela rede
-	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin_atlas(f)})
+	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin(f)})
 
 
 func _process(dt: float) -> void:
@@ -1407,6 +1381,11 @@ func _process(dt: float) -> void:
 	sim.HALF3D = Vector2(mapa.larg, mapa.prof) * 0.5 * PPM
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
+	atualizar_cena(dt)
+
+
+## Põe na cena 3D o que está acontecendo na simulação: câmera, corpos, efeitos, zona e névoa.
+func atualizar_cena(dt: float) -> void:
 	_atualizar_camera(dt)
 	_atualizar_zona()
 	if not _lutando():
@@ -1419,8 +1398,8 @@ func _process(dt: float) -> void:
 			pilar.visible = false
 		for firmamento in firmamento_pool:
 			firmamento.visible = false
-		for gelo in gelo_pool:
-			gelo.visible = false
+		if _muralha != null:
+			_muralha.visible = false
 		if buffs3d != null:
 			buffs3d.visible = false
 		if meteoro3d != null:
@@ -1451,6 +1430,8 @@ func _process(dt: float) -> void:
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+	if mapa.has_method("atualizar_dojo"):
+		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
 	_sincronizar_gelo()
 	if _chao_rachado != null:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
@@ -1588,10 +1569,20 @@ func _cfg_pilar() -> Dictionary:
 
 
 # Fragmento hexagonal afunilado igual ao das rochas do contorno do mapa.
+# faixa_veio = pedaço da imagem dos veios que embrulha este bloco (vazia = bloco sem veio) e
+# alto_veio = altura em metros que a faixa cobre. O veio é pintado na própria pedra, nunca solto.
 
 func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float,
-		altura: float, ponta: float, base: Color, topo: Color) -> void:
+		altura: float, ponta: float, base: Color, topo: Color,
+		faixa_veio := Rect2(), alto_veio := 1.0) -> void:
 	var pico := origem + Vector3.UP * altura
+	var volta := atan2(-dir.z, dir.x) / TAU   # onde o bloco começa na volta: os veios seguem de uma camada para a outra
+	var ponto := func(v: Vector3, u: float, sobe: float) -> void:
+		var uv := Vector2(0.999, 0.999)   # canto sem veio da imagem
+		if faixa_veio.has_area():
+			uv = faixa_veio.position + Vector2(volta + u, 1.0 - minf((v.y + sobe) / alto_veio, 1.0)) * faixa_veio.size
+		st.set_uv2(uv)
+		st.add_vertex(v)
 	var anterior: Array[Vector3] = []
 	for i in range(7):
 		var lado := dir.rotated(Vector3.UP, TAU * i / 6.0) * raio
@@ -1600,19 +1591,37 @@ func _fragmento_pilar(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: floa
 		if i > 0:
 			for j in range(2):
 				st.set_color(base if j == 0 else base.lerp(topo, 0.69))
-				for v in [anterior[j], anterior[j+1], atual[j], atual[j], anterior[j+1], atual[j+1]]:
-					st.add_vertex(v)
+				var ant := (i - 1) / 6.0
+				var atu := i / 6.0
+				ponto.call(anterior[j], ant, 0.0)
+				ponto.call(anterior[j+1], ant, 0.0)
+				ponto.call(atual[j], atu, 0.0)
+				ponto.call(atual[j], atu, 0.0)
+				ponto.call(anterior[j+1], ant, 0.0)
+				ponto.call(atual[j+1], atu, 0.0)
 			st.set_color(topo)
-			for v in [pico, atual[2], anterior[2]]:
-				st.add_vertex(v)
+			# o veio continua por cima do topo, em direção ao centro
+			ponto.call(pico, (i - 0.5) / 6.0, raio * minf(ponta, 0.5))
+			ponto.call(atual[2], i / 6.0, 0.0)
+			ponto.call(anterior[2], (i - 1) / 6.0, 0.0)
 		anterior = atual
 
+
+
+# Faixas de assets/atlas/3d/veio_pilar_*.png: 0 = bloco principal, 1 a 3 = blocos encostados.
+# Têm que bater com COLUNA e BLOCOS de ferramentas/atlas/veios_pilar.py.
+func _faixa_veio(bloco: int) -> Rect2:
+	if bloco == 0:
+		return Rect2(0.0, 0.0, 1.0, 0.5)
+	return Rect2((bloco - 1) * 341.0 / 1024.0, 0.5, 341.0 / 1024.0, 0.5)
 
 
 func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	var cfg: Dictionary = _cfg_pilar()
 	var pil: Dictionary = cfg.get("pilares", {})
-	var cores: Dictionary = cfg.get("cores", {})
+	# cor da pedra e do veio pela skin: data/atlas_3d.json, pilares.variantes (sem variante = cinza de sempre)
+	var cores: Dictionary = (cfg.get("cores", {}) as Dictionary).duplicate()
+	cores.merge((pil.get("variantes", {}) as Dictionary).get(skin, {}), true)
 	var altura := float(pil.get("altura_m", 2.7))
 	var raio := float(pil.get("raio_m", 0.92))
 	var camadas := int(pil.get("camadas", 3))
@@ -1630,13 +1639,17 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 		var tom: Color = tons[min(camada, tons.size() - 1)]
 		_fragmento_pilar(st, Vector3(0, altura * camada * 0.30, 0),
 			Vector3.RIGHT.rotated(Vector3.UP, camada * 0.5),
-			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom)
+			raio * fracao, altura * 0.42, 0.92, tom.darkened(0.18), tom,
+			_faixa_veio(0), altura * 1.12)
 	# blocos menores encostados, igual ao agrupamento de _rochas_costa
+	var bloco := 0
 	for dados in [[0.7, 0.78, 0.52, 0.58], [2.5, 0.72, 0.44, 0.46], [4.4, 0.80, 0.48, 0.38]]:
+		bloco += 1
 		var ang := float(dados[0])
 		_fragmento_pilar(st, Vector3(cos(ang), 0, sin(ang)) * float(dados[1]),
 			Vector3.RIGHT.rotated(Vector3.UP, ang),
-			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra)
+			float(dados[2]), altura * float(dados[3]), 0.7, basalto.darkened(0.1), pedra,
+			_faixa_veio(bloco), altura * float(dados[3]) + float(dados[2]) * 0.5)
 	# lascas baixas quebrando a linha do piso, igual a borda
 	for i in range(5):
 		var ang := i * 1.256 + 0.4
@@ -1650,41 +1663,25 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	# mesmo material das falésias da borda: laje_pintada triplanar + cor de vertice
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
-	mat.albedo_color = Color(0.83, 0.84, 0.91)
+	mat.albedo_color = Color(str(cores.get("tinta", "D4D6E8")))
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mat.uv1_triplanar = true
 	mat.uv1_world_triplanar = true
 	mat.uv1_scale = Vector3(0.085, 0.085, 0.085)
 	mat.vertex_color_use_as_albedo = true
 	mat.roughness = 0.88
+	# veios: rachadura escura na pedra (detalhe) com a luz da skin acesa dentro (emissão)
+	mat.detail_enabled = true
+	mat.detail_uv_layer = BaseMaterial3D.DETAIL_UV_2
+	mat.detail_albedo = load("res://assets/atlas/3d/veio_pilar_sulco.png")
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_on_uv2 = true
+	mat.emission_texture = load("res://assets/atlas/3d/veio_pilar_luz.png")
+	mat.emission = Color(str(cores.get("ciano", "35E9F5")))
+	mat.emission_energy_multiplier = float(cores.get("veio_brilho", pil.get("veio_brilho", 1.0)))
 	mi.material_override = mat
 	no.add_child(mi)
-	# veio ciano em zigzag na face, igual ao veio de lava da borda
-	var vst := SurfaceTool.new()
-	vst.begin(Mesh.PRIMITIVE_TRIANGLES)
-	vst.set_smooth_group(-1)
-	var ciano := Color(str(cores.get("ciano", "35E9F5")))
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 6127
-	for v in range(3):
-		var atual := Vector3((v - 1) * 0.34, altura * 0.06, raio * 0.86)
-		for seg in range(3):
-			var prox := atual + Vector3(rng.randf_range(-0.09, 0.09), altura * 0.22, -0.07)
-			var larg := 0.035
-			vst.set_color(ciano)
-			for vert in [atual - Vector3(larg, 0, 0), atual + Vector3(larg, 0, 0), prox]:
-				vst.add_vertex(vert)
-			atual = prox
-	vst.generate_normals()
-	var veio := MeshInstance3D.new()
-	veio.mesh = vst.commit()
-	var vmat := StandardMaterial3D.new()
-	vmat.vertex_color_use_as_albedo = true
-	vmat.emission_enabled = true
-	vmat.emission = ciano
-	vmat.emission_energy_multiplier = 0.7
-	veio.material_override = vmat
-	no.add_child(veio)
 	no.set_meta("skin", skin)
 	add_child(no)
 	return no

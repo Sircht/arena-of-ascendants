@@ -108,8 +108,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -424,67 +424,28 @@ static func arte_item(g, id: String, r: Rect2, dim: bool = false) -> void:
 		Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
 
-## Retângulos da moldura cabendo no slot da foto, sem vazar: [moldura, abertura].
-## A arte é quadrada (1024x1048) e a faixa BETA TESTER fica dentro do slot.
-static func rects_moldura(id: String, slot: Rect2, tex: Texture2D) -> Array:
-	var COL = load("res://nucleo/colecao.gd")
-	var ab: Array = COL.item_beta(id).get("abertura", [0, 0, 1, 1])
-	var tam_tex := Vector2(tex.get_width(), tex.get_height())
-	var esc := minf(slot.size.x / tam_tex.x, slot.size.y / tam_tex.y)
-	var tam := tam_tex * esc
-	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
-	var abertura := Rect2(frame.position + Vector2(float(ab[0]), float(ab[1])) * tam,
-		Vector2(float(ab[2]), float(ab[3])) * tam)
-	return [frame, abertura]
-
-
-## Brilho animado suave na gema do topo da moldura (pulso de alfa, sem custo).
-static func brilho_gema(g, frame: Rect2, mod: Color = Color.WHITE) -> void:
-	var t := Time.get_ticks_msec() / 1000.0
-	var pulso := 0.5 + 0.5 * sin(t * 2.4)
-	var centro := frame.position + Vector2(frame.size.x * 0.5, frame.size.y * 0.075)
-	var raio := frame.size.x * (0.10 + 0.02 * pulso)
-	g.draw_circle(centro, raio, Color(0.35, 0.85, 1.0, (0.10 + 0.10 * pulso) * mod.a))
-	g.draw_circle(centro, raio * 0.45, Color(0.8, 0.98, 1.0, (0.12 + 0.14 * pulso) * mod.a))
-
-
-## Moldura equipada por cima da foto, cabendo no slot (o centro da arte é transparente).
-static func moldura_sobre(g, id: String, slot: Rect2, mod: Color = Color.WHITE) -> void:
-	if id == "":
-		return
-	var tex := tex_item(g, id)
-	if tex != null:
-		var frame: Rect2 = rects_moldura(id, slot, tex)[0]
-		g.draw_texture_rect(tex, frame, false, mod)
-		brilho_gema(g, frame, mod)
-
-
-## Foto de perfil com a moldura equipada: a foto quadrada encolhe para a abertura da moldura,
-## dentro do slot, sem vazar para nome, nível ou XP. Sem moldura, é o avatar de antes.
+## Foto de perfil com a moldura equipada: a foto encolhe para a abertura da moldura, dentro do
+## espaço r, sem vazar para nome, nível ou XP. Sem moldura, é só a foto.
 static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: String, dim: bool = false) -> void:
 	var tex := tex_item(g, moldura) if moldura != "" else null
 	if tex == null:
 		avatar(g, icone, cls, r, dim)
 		return
-	var rects := rects_moldura(moldura, r, tex)
-	var abertura: Rect2 = rects[1]
-	# foto um pouco maior que a abertura, para não sobrar fresta nas bordas
-	avatar(g, icone, cls, abertura.grow(2.0), dim)
+	var rects: Array = load("res://nucleo/colecao.gd").rects_moldura(moldura, r, tex.get_size())
+	# foto um pouco maior que a abertura: sem fresta, e a borda própria da foto some atrás da moldura
+	avatar(g, icone, cls, (rects[1] as Rect2).grow(3.0), dim)
 	g.draw_texture_rect(tex, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
-	brilho_gema(g, rects[0], Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
 
 
-## Adorno de nome atrás do nome: placa fina azul royal profundo, gema pequena na esquerda e
-## selo BETA na direita. O nome vai desenhado depois, centralizado no miolo vazio da placa.
-static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> void:
-	if id == "":
-		return
-	var tex := tex_item(g, id)
-	if tex != null:
-		# sem esticar: a placa cabe no retângulo mantendo a proporção da arte (1024x300)
-		var esc := minf(r.size.x / tex.get_width(), r.size.y / tex.get_height())
-		var tam := Vector2(tex.get_width(), tex.get_height()) * esc
-		g.draw_texture_rect(tex, Rect2(r.get_center() - tam * 0.5, tam), false, mod)
+## Adorno de nome equipado: desenha a faixa e devolve o espaço livre onde o nome deve entrar.
+## Sem adorno, devolve o próprio r.
+static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> Rect2:
+	var tex := tex_item(g, id) if id != "" else null
+	if tex == null:
+		return r
+	var rects: Array = load("res://nucleo/colecao.gd").rects_adorno(id, r, tex.get_size())
+	g.draw_texture_rect(tex, rects[0], false, mod)
+	return rects[1]
 
 
 static func pie(g, c: Vector2, r: float, frac: float, col: Color) -> void:
@@ -849,6 +810,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			else:
 				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
 				label = "" if ready else "%d%%" % int(m.ult)
+			if m.cls == "vorana" and float(m.chg_t.get("vult_n", 0.0)) > 0.0:
+				# dashes da ult que ainda faltam; a varredura é o tempo que resta para usar
+				secs = 0.0
+				ready = true
+				frac = 0.0
+				label = "x%d" % int(m.chg_t["vult_n"])
 		6:
 			# tecla C do Aion: recarga da troca de forma (balance aion.skills.f)
 			secs = float(m.cd.get("f", 0.0))
@@ -989,6 +956,8 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
 	elif m.cls == "atlas":
 		frac_passiva = clampf(float(m.atlas_placas) / maxf(1.0, float(g.sk(m, "b").get("placas_max", 4.0))), 0.0, 1.0)
+	elif m.cls == "mag":
+		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
 	for id in m.cards:
 		var cd: Dictionary = g.card_by_id(id)

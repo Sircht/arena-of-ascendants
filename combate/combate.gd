@@ -222,13 +222,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		t.hp = t.maxhp
 	if t.dummy:
 		real = n
-		t.dhits.append([g.gtime, n])
-		t.dtotal += n
-		t.dbig = maxf(t.dbig, n)
-		t.dlast = n
-		t.dlast_t = g.gtime
-		if t.hp <= 0.0:
-			t.hp = t.maxhp
+		g.DOJO.registrar_golpe(g, t, n, bool(o.get("dot", false)))   # medidor; se a vida acabou, volta cheia
 	# Brom: a Fúria (barra da ult) enche mais rápido batendo e apanhando; transformado, não enche
 	var fury_t: float = float(g.BAL.get("brom", {}).get("furia_ganho", 1.6)) * (1.0 + g.modv(t, "furia_ganho")) if t.cls == "brom" else 1.0
 	if t.rage_t <= 0.0:

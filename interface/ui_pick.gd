@@ -1,14 +1,15 @@
 extends RefCounted
-# Seleção de herói por cima da sala de treino (tecla H), no estilo da seleção de agentes de um FPS tático:
-# nome enorme e habilidades à esquerda, arte grande no centro, fileira de retratos embaixo e botão CONFIRMAR.
-# Clique num retrato (ou 1-4) para ver, clique de novo ou ENTER/CONFIRMAR para trocar. H ou ESC fecha.
+# Escolha de herói no Dojo (tecla H), no padrão visual do hub: nome e skills à esquerda, arte no centro,
+# fileira de retratos embaixo. A mesma tela escolhe o herói do simulador (terminal do Dojo, tecla F):
+# g.pick_alvo diz para quem é a escolha, "eu" ou "simulador".
+# Clique num retrato para ver; de novo, ENTER ou o botão para trocar. H ou ESC fecha.
 
 const UI := preload("res://interface/ui.gd")
-const UIH := preload("res://interface/ui_hub.gd")
 const SPL := preload("res://interface/splash.gd")
-const RED := Color(1.0, 0.27, 0.33)
-const INK := Color(0.06, 0.1, 0.14)
-const PALE := Color(0.93, 0.92, 0.88)
+const E := preload("res://interface/hub/estilo.gd")
+const C := preload("res://interface/hub/componentes.gd")
+const TX := preload("res://interface/hub/textos.gd")
+const DOJO := preload("res://nucleo/dojo.gd")
 const TILE := 66.0
 
 
@@ -22,9 +23,20 @@ static func confirm_rect() -> Rect2:
 	return Rect2(380, 532, 200, 40)
 
 
-static func open(g) -> void:
+## Botões de skin do herói simulado, à direita.
+static func skin_rect(i: int) -> Rect2:
+	return Rect2(760.0, 206.0 + i * 42.0, 160.0, 34.0)
+
+
+static func atual(g) -> String:
+	return g.dojo_sim_cls if g.pick_alvo == "simulador" else g.my_cls
+
+
+static func open(g, alvo := "eu") -> void:
 	g.pick_open = true
-	g.pick_sel = g.my_cls
+	g.pick_alvo = alvo
+	g.pick_sel = atual(g)
+	g.pick_skin = g.dojo_sim_skin if alvo == "simulador" else ""
 	g.pick_t = 0.0
 	if g.P.size() > 0:
 		g.P[0].aim = ""
@@ -36,7 +48,9 @@ static func close(g) -> void:
 
 
 static func confirm(g) -> void:
-	if g.pick_sel != g.my_cls:
+	if g.pick_alvo == "simulador":
+		DOJO.trazer(g, g.pick_sel, g.pick_skin)
+	elif g.pick_sel != g.my_cls:
 		g.swap_hero(g.pick_sel)
 	g.sfx.play("lockin")
 	close(g)
@@ -47,6 +61,7 @@ static func choose(g, cls: String) -> void:
 		confirm(g)
 		return
 	g.pick_sel = cls
+	g.pick_skin = ""
 	g.pick_t = 0.0
 	g.sfx.play("click")
 
@@ -56,6 +71,13 @@ static func click(g, mp: Vector2) -> void:
 		if tile_rect(g, i).has_point(mp):
 			choose(g, g.ORDER[i])
 			return
+	if g.pick_alvo == "simulador":
+		var skins := DOJO.skins_de(g.pick_sel)
+		for i in range(skins.size()):
+			if skins.size() > 1 and skin_rect(i).has_point(mp):
+				g.pick_skin = skins[i][0]
+				g.sfx.play("click")
+				return
 	if confirm_rect().has_point(mp):
 		confirm(g)
 
@@ -76,92 +98,81 @@ static func key(g, code: int) -> void:
 				choose(g, g.ORDER[i])
 
 
-static func slant(g, r: Rect2, col: Color, sl: float = 10.0) -> void:
-	g.draw_colored_polygon(PackedVector2Array([r.position + Vector2(sl, 0), Vector2(r.end.x, r.position.y),
-		r.end - Vector2(sl, 0), Vector2(r.position.x, r.end.y)]), col)
-
-
 static func draw(g) -> void:
 	var mp: Vector2 = g.get_global_mouse_position()
 	var cls: String = g.pick_sel
+	var sim: bool = g.pick_alvo == "simulador"
 	var d: Dictionary = g.BAL.get(cls, {})
-	var col: Color = UI.CLS_COL.get(cls, RED)
-	var k := clampf(g.pick_t / 0.25, 0.0, 1.0)
-	var ease := 1.0 - pow(1.0 - k, 3.0)
-	# fundo: escurece o jogo e põe um gradiente frio com a cor do herói
-	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.03, 0.06, 0.09, 0.86))
-	g.draw_polygon(PackedVector2Array([Vector2(-400, -300), Vector2(1360, -300), Vector2(1360, 900), Vector2(-400, 900)]),
-		PackedColorArray([Color(col.r, col.g, col.b, 0.0), Color(col.r, col.g, col.b, 0.22), Color(col.r, col.g, col.b, 0.05), Color(0, 0, 0, 0)]))
-	# faixas diagonais atrás da arte
-	for i in range(5):
-		var x0 := 420.0 + i * 70.0 - (1.0 - ease) * 60.0
-		g.draw_colored_polygon(PackedVector2Array([Vector2(x0, 0), Vector2(x0 + 26, 0), Vector2(x0 - 140, 600), Vector2(x0 - 166, 600)]),
-			Color(col.r, col.g, col.b, 0.05 + 0.02 * i))
-	# topo
-	UI.text(g, "SALA DE TREINO", Vector2(0, 30), 11, Color(PALE.r, PALE.g, PALE.b, 0.7), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
-	UI.text(g, "ESCOLHA SEU HERÓI", Vector2(0, 54), 22, PALE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	g.draw_rect(Rect2(440, 62, 80, 3), RED)
-	# arte grande no centro (entra deslizando)
-	var bob := sin(Time.get_ticks_msec() / 500.0) * 3.0
-	var ax := 560.0 + (1.0 - ease) * 80.0
-	# (desenhado em coordenadas de tela: a câmera do jogo tem zoom e posição próprios)
-	var scr: Transform2D = g.transform.affine_inverse()
-	g.draw_set_transform_matrix(scr * Transform2D(0.0, Vector2(1.0, 0.2), 0.0, Vector2(ax, 432)))
-	g.draw_circle(Vector2.ZERO, 120.0, Color(0, 0, 0, 0.5))
-	g.draw_set_transform_matrix(scr)
-	if not SPL.draw_rework(g, cls, ax, 436.0 + bob, 370.0, false, ease):
+	var ease := 1.0 - pow(1.0 - clampf(g.pick_t / 0.25, 0.0, 1.0), 3.0)   # a arte entra deslizando
+	# coordenadas de tela: a câmera do jogo tem zoom e posição próprios
+	g.draw_set_transform_matrix(g.transform.affine_inverse())
+	C.cortina(g, 0.86)
+	C.nobre(g, TX.t("config.dojo.sim_escolha" if sim else "config.dojo.escolha"), Vector2(0, 46), E.T_TITULO, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+	# arte grande no centro
+	if not SPL.draw_rework(g, cls, 600.0 + (1.0 - ease) * 60.0, 436.0, 370.0, false, ease, 0.0, "", _arte_skin(g, cls)):
 		var t: Texture2D = g.get_tex(cls, "idle")
 		if t != null:
 			var sz: Vector2 = t.get_size() * (360.0 / g.sprite_ref(cls, "idle"))
-			g.draw_texture_rect(t, Rect2(ax - sz.x * 0.5, 436.0 + bob - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
-	# esquerda: nome, papel, frase e habilidades
-	var lx := 40.0 - (1.0 - ease) * 40.0
-	UI.text(g, str(d.get("papel", "")).to_upper(), Vector2(lx, 118), 12, RED, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, str(d.get("heroi", cls)).to_upper(), Vector2(lx - 2, 178), 64, Color(PALE.r, PALE.g, PALE.b, ease), HORIZONTAL_ALIGNMENT_LEFT, 460.0, true)
-	UI.text(g, str(d.get("nome", "")), Vector2(lx, 200), 13, Color(0.75, 0.8, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 380.0)
-	UI.text(g, str(d.get("frase", "")), Vector2(lx, 222), 11, Color(0.85, 0.87, 0.9), HORIZONTAL_ALIGNMENT_LEFT, 340.0)
+			g.draw_texture_rect(t, Rect2(600.0 - sz.x * 0.5, 436.0 - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
+	# esquerda: nome, título e habilidades
+	var x := 40.0
+	C.nobre(g, str(d.get("heroi", cls)), Vector2(x, 128), E.T_NOME, E.MARFIM)
+	C.texto(g, str(d.get("nome", "")), Vector2(x, 152), E.T_DESTAQUE, E.OURO)
+	C.divisor(g, x, x + 320.0, 168.0)
+	if sim:
+		_ficha_simulador(g, cls, d, x, mp)
 	var sks: Dictionary = d.get("skills", {})
-	var order := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]]
-	for i in range(order.size()):
-		var it: Array = order[i]
-		var S: Dictionary = sks.get(it[0], {})
-		var y := 246.0 + i * 38.0
-		var box := Rect2(lx, y, 34, 34)
-		g.draw_rect(box, Color(0, 0, 0, 0.45))
-		g.draw_rect(box, RED if it[0] == "r" else Color(PALE.r, PALE.g, PALE.b, 0.5), false, 1.5)
+	var ordem := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]] if not sim else []
+	for i in range(ordem.size()):
+		var it: Array = ordem[i]
+		var caixa := Rect2(x, 184.0 + i * 46.0, 38, 38)
+		C.placa(g, caixa, E.CAMPO, E.CAMPO, E.LINHA, 5.0)
 		var arte: Texture2D = UI.arte_skill(g, cls, int(it[1]))
 		if arte != null:
-			g.draw_texture_rect(arte, box.grow(-2.0), false)
+			g.draw_texture_rect(arte, caixa.grow(-3.0), false)
 		else:
-			UI.icon(g, int(it[1]), box.get_center(), col)
-		UI.text(g, "%s  %s" % [it[2], str(S.get("nome", ""))], Vector2(lx + 44, y + 14), 12, PALE, HORIZONTAL_ALIGNMENT_LEFT, 300.0, true)
-		UI.text(g, str(S.get("desc", "")), Vector2(lx + 44, y + 29), 9, Color(0.7, 0.75, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 300.0)
-	# maestria do herói (se tiver perfil)
-	var hd: Dictionary = g.prof.get("heroes", {}).get(cls, {})
-	var ml: Array = g.PRG.mastery_level(int(hd.get("mxp", 0)))
-	UI.text(g, "MAESTRIA %d · %s" % [ml[0], ml[1]], Vector2(lx, 448), 10, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_LEFT, 200.0, true)
-	# fileira de retratos
+			UI.icon(g, int(it[1]), caixa.get_center(), E.OURO)
+		C.texto(g, str(it[2]), Vector2(x + 50, caixa.get_center().y + 5), E.T_CORPO, E.OURO)
+		C.texto(g, str(sks.get(it[0], {}).get("nome", "")), Vector2(x + 96, caixa.get_center().y + 5), E.T_DESTAQUE, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, 230.0)
+	# fileira de retratos: o atual tem a etiqueta, o escolhido tem a borda dourada
 	for i in range(g.ORDER.size()):
 		var c: String = g.ORDER[i]
 		var r := tile_rect(g, i)
 		var sel: bool = c == cls
-		var cur: bool = c == g.my_cls
-		var hov := r.has_point(mp)
-		UI.hov(g, r, hov)   # som de hover
-		g.draw_rect(r.grow(2.0), Color(0, 0, 0, 0.6))
-		UIH.portrait(g, c, r, false)
-		if not sel:
-			g.draw_rect(r, Color(0.03, 0.06, 0.09, 0.0 if hov else 0.35))
-		g.draw_rect(r.grow(1.0), PALE if sel else (Color(PALE.r, PALE.g, PALE.b, 0.6) if hov else Color(0.3, 0.35, 0.4)), false, 3.0 if sel else 1.5)
-		if sel:
-			g.draw_rect(Rect2(r.position.x, r.end.y + 4.0, r.size.x, 3.0), RED)
-		if cur:
-			g.draw_rect(Rect2(r.position.x, r.position.y, 26, 12), RED)
-			UI.text(g, "ATUAL", Vector2(r.position.x, r.position.y + 10), 7, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 26.0)
-		UI.text(g, str(i + 1), Vector2(r.end.x - 14, r.end.y - 4), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 12.0, true)
-	# botão confirmar
-	var cr := confirm_rect()
-	var hc := cr.has_point(mp)
-	slant(g, cr, RED.lightened(0.15) if hc else RED, 12.0)
-	UI.text(g, "CONFIRMAR", Vector2(cr.position.x, cr.position.y + 27), 18, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x, true)
-	UI.text(g, "clique 2x no retrato ou ENTER  ·  1-4 / A D escolhem  ·  H ou ESC fecha", Vector2(0, 592), 9, Color(0.7, 0.75, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+		var sobre := r.has_point(mp)
+		UI.hov(g, r, sobre)
+		C.placa(g, r.grow(3.0), E.CAMPO, E.CAMPO, E.OURO_CLARO if sel else (E.OURO if sobre else E.LINHA), E.CHANFRO, 2.0 if sel else 1.0)
+		UI.portrait(g, c, r, false)
+		if not sel and not sobre:
+			g.draw_rect(r, Color(E.NOITE, 0.35))
+		if c == atual(g):
+			g.draw_rect(Rect2(r.position.x, r.end.y - 15.0, r.size.x, 15.0), Color(E.NOITE, 0.85))
+			C.texto(g, TX.t("config.dojo.atual"), Vector2(r.position.x, r.end.y - 4.0), E.T_LEGENDA, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	C.botao(g, confirm_rect(), TX.t("config.dojo.sim_trazer" if sim else "config.dojo.trocar"), mp, "principal", true, E.T_SECAO)
+	C.texto(g, TX.t("config.dojo.sim_ajuda" if sim else "config.dojo.ajuda"), Vector2(0, 592), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+
+
+# arte sem fundo da skin escolhida no simulador; null = a normal
+static func _arte_skin(g, cls: String) -> Texture2D:
+	var caminho := str(DOJO.SKINS.dados(cls, g.pick_skin).get("recorte", ""))
+	return g.ui_tex(caminho) if caminho != "" and ResourceLoader.exists(caminho) else null
+
+
+# O que importa para testar dano: vida e quanto cada defesa segura. À direita, as skins do herói.
+static func _ficha_simulador(g, cls: String, d: Dictionary, x: float, mp: Vector2) -> void:
+	var constante := maxf(1.0, g.gv("constante_defesa", 100.0))
+	var linhas := [["vida", float(g.CLS[cls]["hp"]), ""]]
+	for campo in ["defesa_fisica", "resistencia_magica"]:
+		var v := float(d.get(campo, 0.0))
+		linhas.append([campo, v, TX.t("config.dojo.reduz") % roundi(100.0 * v / (v + constante))])
+	for i in range(linhas.size()):
+		var y := 184.0 + i * 50.0
+		C.placa(g, Rect2(x, y, 300.0, 42.0), E.CAMPO, E.CAMPO, E.LINHA, 5.0)
+		C.texto(g, TX.t("config.dojo." + str(linhas[i][0])), Vector2(x + 14.0, y + 26.0), E.T_DESTAQUE, E.TEXTO)
+		C.texto(g, "%d" % roundi(linhas[i][1]), Vector2(x + 150.0, y + 27.0), E.T_SECAO, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_RIGHT, 50.0)
+		C.texto(g, linhas[i][2], Vector2(x + 206.0, y + 26.0), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_RIGHT, 82.0)
+	var skins := DOJO.skins_de(cls)
+	if skins.size() > 1:
+		C.texto(g, TX.t("config.dojo.sim_visual"), Vector2(760.0, 194.0), E.T_DESTAQUE, E.OURO)
+		for i in range(skins.size()):
+			C.botao(g, skin_rect(i), skins[i][1], mp, "principal" if skins[i][0] == g.pick_skin else "comum", true, E.T_CORPO)

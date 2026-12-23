@@ -208,7 +208,7 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	var fp := peca("foto_cartao")
 	var raio := float(fp.get("raio", 42)) * k
 	var cf: Vector2 = at.call("foto_cartao")
-	# moldura equipada (pacote beta) substitui a decorativa e cabe no slot da foto
+	# moldura equipada substitui a decorativa e cabe no slot da foto
 	var moldura := str(r.get("moldura", ""))
 	var rects_m := rects_moldura(moldura, cf, raio)
 	if rects_m.is_empty():
@@ -224,10 +224,11 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	texto(str(r.get("heroi", nome_heroi(str(r.get("cls", ""))))).to_upper(), at.call("heroi_cartao"), float(hdp.get("tamanho", 48)), Color(c_nome, a), "titulo", "centro", true, float(hdp.get("largura", 300)))
 	var nome := str(r.get("nome", "")) + ("  (" + tx("voce") + ")" if int(r.get("id", -1)) == eu else "")
 	var jd := peca("jogador_cartao")
-	# adorno de nome (pacote beta) atrás do nome do jogador, no cartão
+	# adorno de nome atrás do nome do jogador, no cartão
 	var nome_pos: Vector2 = at.call("jogador_cartao")
-	adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 4)) * k, Vector2(220, 38) * k), Color(1, 1, 1, a))
-	texto(nome, nome_pos, float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, float(jd.get("largura", 300)))
+	var nome_r := adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 4)) * k, Vector2(220, 38) * k), Color(1, 1, 1, a))
+	var com_adorno := tex_item(str(r.get("adorno", ""))) != null
+	texto(nome, nome_r.get_center() if com_adorno else nome_pos, 23.0 if com_adorno else float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, nome_r.size.x / k if com_adorno else float(jd.get("largura", 300)))
 	var ld := peca("linha_cartao")
 	var pl: Vector2 = at.call("linha_cartao")
 	draw_line(pl, pl + Vector2(float(ld.get("largura", 368)) * k, 0), Color(0.9, 0.75, 0.45, 0.35 * a), maxf(1.0, 1.5 * k))

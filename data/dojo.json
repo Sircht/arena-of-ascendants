@@ -1,29 +1,24 @@
 {
   "_LEIA": "Dojo: mapa unico e novo, arena3d/mapa_dojo.gd le o bloco mapa daqui. Alvos sao relativos ao centro, em pixels da simulacao (24 px = 1 m). No bloco mapa.fundo_ceu ficam as ilhas flutuantes em volta da plataforma: cada ilha e [x, altura, z, escala, templo 0 ou 1], altura negativa fica abaixo da plataforma e aparece a camera de 60 graus. Troque nome, posicao e tamanho sem mexer no codigo.",
+  "_alvos": "Dummies de palha, vida fixa de 1000. time = inimigo ou aliado.",
   "alvos": [
-    {
-      "nome": "Alvo perto",
-      "x": 120,
-      "y": 0
-    },
-    {
-      "nome": "Alvo longe",
-      "x": 300,
-      "y": -110
-    },
-    {
-      "nome": "Alvo longe",
-      "x": 300,
-      "y": 110
-    },
-    {
-      "nome": "Alvo lateral",
-      "x": -40,
-      "y": -220
-    }
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 120, "y": 0 },
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 300, "y": -110 },
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 300, "y": 110 },
+    { "nome": "Dummy aliado", "time": "aliado", "x": -110, "y": 170 },
+    { "nome": "Dummy aliado", "time": "aliado", "x": 130, "y": 170 }
   ],
-  "botao_reset": "RESETAR SKILLS (0)",
-  "botao_sair": "SAIR",
+  "_simulador": "Terminal que traz qualquer heroi com a vida e as defesas reais dele. x e y = terminal; plataforma = onde o heroi aparece; raio_px = distancia para a tecla F funcionar.",
+  "simulador": {
+    "x": -80, "y": -262, "raio_px": 90,
+    "plataforma_x": 40, "plataforma_y": -140, "plataforma_raio_m": 1.6,
+    "heroi_inicial": "war", "rotulo_altura_m": 3.1
+  },
+  "_carga_suprema": "Circulo no chao que enche a ult na hora. recarga_s = tempo ate funcionar de novo.",
+  "carga_suprema": { "x": -290, "y": 130, "raio_px": 34, "recarga_s": 1.5, "rotulo_altura_m": 2.5 },
+  "_medidor": "recupera_s = tempo sem apanhar para o boneco curar e a contagem recomecar; mostra_s = quanto tempo os numeros ficam na tela depois do ultimo golpe.",
+  "medidor": { "recupera_s": 3.0, "mostra_s": 8.0 },
+  "velocidade_bonecos": 1.0,
   "mapa": {
     "biombo_altura_m": 2.0,
     "borda_altura_m": 0.55,
@@ -172,6 +167,5 @@
       ]
     }
   },
-  "texto_reset": "SKILLS RESETADAS",
   "titulo": "DOJO"
 }

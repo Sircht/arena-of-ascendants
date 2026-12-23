@@ -22,8 +22,14 @@
 	},
 
 	"edicoes": [
-		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip" }
+		{ "id": "padrao", "nome": "Arena of Ascendants", "asset": "ArenaOfAscendants-windows.zip", "asset_pck": "ArenaOfAscendants.pck" }
 	],
+
+	"atualizacao_parcial": {
+		"_ajuda": "Baixar só o que mudou dentro do .pck em vez do zip inteiro (nucleo/delta.gd). ativa: false volta a baixar sempre o zip. maximo_do_completo: se o que mudou passar desta fração do zip, baixa o zip.",
+		"ativa": true,
+		"maximo_do_completo": 0.7
+	},
 
 	"instalacao": {
 		"_ajuda": "Pasta padrão, atalhos e desinstalador ficam no instalador: instalador/config_instalador.iss. Aqui só o que o launcher usa depois de instalado.",

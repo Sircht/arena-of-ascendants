@@ -9,6 +9,13 @@
     "dash_alcance_m": 5.2
   },
   "herois": {
+    "vorana": {
+      "aceleracao_s": 0.05,
+      "parada_s": 0.04,
+      "dash_rastro_s": 0.24,
+      "dash_impacto": 0.25,
+      "dash_pouso_s": 0.08
+    },
     "daiken": {
       "aceleracao_s": 0.055,
       "parada_s": 0.04,

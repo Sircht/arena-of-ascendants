@@ -251,7 +251,7 @@ static func basico(g, m) -> void:
 		gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, float(S.get("raio", 48.0)), COL, 0.0, acertos >= 3, "aion:%d" % (acertos % 2))
 		var acertou := false
 		for t in gg.enemies(m):
-			if not gg.in_shape(forma, t.x, t.y):
+			if not gg.in_shape(forma, t.x, t.y, gg.corpo(t)):
 				continue
 			acertou = true
 			gg.dmg(t, dano_golpe, m, {"src": "b", "kb": float(S.get("empurrao", 50.0)), "ka": m.f, "snd": "hit"})
@@ -284,7 +284,7 @@ static func _sequencia(g, m, t, S: Dictionary) -> void:
 	g.fx.burst(t.x, t.y - 8.0, COL, 18, 240.0, 0.4, 3.0)
 	g.sfx.play("portal", -4.0, 0.9)
 	for o in g.enemies(m):
-		if g.hyp(o.x - t.x, o.y - t.y) <= raio + 14.0:
+		if g.hyp(o.x - t.x, o.y - t.y) <= raio + g.corpo(o):
 			g.lentidao(o, float(S.get("lentidao_onda", 0.8)), m)
 			g.dmg(o, float(S.get("dano_onda", 45.0)), m, {"src": "b", "snd": "", "escala_mult": 0.5})
 
@@ -355,7 +355,7 @@ static func _q_dash_passo(g, m) -> void:
 	for t in g.enemies(m):
 		if t in acertou:
 			continue
-		if g.hyp(t.x - m.x, t.y - m.y) > float(S.get("raio", 38.0)) + 14.0:
+		if g.hyp(t.x - m.x, t.y - m.y) > float(S.get("raio", 38.0)) + g.corpo(t):
 			continue
 		acertou.append(t)
 		g.dmg(t, float(meta(m, "aion_q_dash_dano", 120.0)), m, {"src": "q", "kb": float(S.get("empurrao_ponteiro", 140.0)), "ka": atan2(m.dvy, m.dvx), "snd": "hit"})
@@ -534,7 +534,7 @@ static func _lancas_ponteiro(g, m, S: Dictionary, x: float, y: float, ampliada: 
 			"col": COL, "aion_lanca": true})
 		_agendar(g, m, espera + 0.35, func(gg, _a):
 			for t in gg.enemies(m):
-				if gg.hyp(t.x - lx, t.y - ly) <= raio_lanca + 14.0:
+				if gg.hyp(t.x - lx, t.y - ly) <= raio_lanca + gg.corpo(t):
 					gg.lentidao(t, float(S.get("lentidao_lanca_ponteiro", 0.7)), m)
 			gg.fx.slash(lx, ly - 46.0, PI * 0.5, 62.0, deg_to_rad(36.0), COL, 0.2)
 			gg.fx.ring(lx, ly, raio_lanca, COL, 0.35, 5.0)
@@ -550,7 +550,7 @@ static func _areas_temporais(g, m, dt: float) -> void:
 		if a.get("aion_bolha", false) and float(a["t"]) >= float(a["delay"]):
 			var S: Dictionary = g.sk(m, "e")
 			for t in g.P:
-				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y):
+				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y, g.corpo(t)):
 					continue
 				if t.team != m.team:
 					# pausa a recarga: devolve o tempo que o upd tirou
@@ -564,7 +564,7 @@ static func _areas_temporais(g, m, dt: float) -> void:
 			var S: Dictionary = g.sk(m, "r")
 			var tempos: Dictionary = meta(m, "aion_ult_tempos", {})
 			for t in g.P:
-				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y):
+				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y, g.corpo(t)):
 					continue
 				if t.team != m.team:
 					t.frz = maxf(t.frz, 0.15)   # tempo parado: renova enquanto estiver dentro

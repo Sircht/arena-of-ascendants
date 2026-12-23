@@ -28,4 +28,10 @@ PECAS = {
     "estandarte": _p("decor", [1.0, 4.4, 1.0], [[0, 0, 1.0, 1.0]], "media", "Estandarte azul e dourado: orienta o caminho de volta ao spawn."),
     "moita_alta": _p("natureza", [3.0, 1.3, 2.4], [], "baixa", "Mato alto: quem está dentro some para o inimigo e continua se vendo (fica translúcido).",
                      moita=[0, 0, 3.0, 2.4], fade_alfa=0.45),
+    # --- construções e corredores (22/12/2026): módulos que encaixam na grade de 0,5 m
+    "muro_6": _p("muro", [6.0, 2.3, 1.0], [[0, 0, 6.0, 1.0]], "media", "Parede de corredor ou pátio, nos dois sentidos: para corpo, tiro e visão. Baixa de propósito (2,3 m): na câmera de 60 graus só cobre 1,3 m atrás dela, e a janela do herói abre esse pedaço."),
+    "muro_3": _p("muro", [3.0, 2.3, 1.0], [[0, 0, 3.0, 1.0]], "media", "Meia parede de corredor: fecha canto e deixa porta de 3,5 a 5 m."),
+    "casa_m": _p("construcao", [6.0, 3.7, 5.0], [[0, 0, 6.0, 5.0]], "media", "Casa grande do bioma (não se entra): faz a parede da rua e o canto cego. Porta para o sul na rotação 0."),
+    "casa_p": _p("construcao", [4.0, 3.4, 4.0], [[0, 0, 4.0, 4.0]], "media", "Casa pequena do bioma (não se entra): quina para contornar pelos quatro lados."),
+    "torre": _p("construcao", [3.0, 5.4, 3.0], [[0, 0, 3.0, 3.0]], "media", "Torre: marco visto de longe, diz em que bairro você está."),
 }

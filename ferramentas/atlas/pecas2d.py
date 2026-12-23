@@ -1,5 +1,6 @@
 """Peças 2D dos efeitos do Atlas: pinceladas chapadas de duas ou três cores, borda firme, sem névoa.
-Uso: python ferramentas/atlas/pecas2d.py   ->  assets/vfx/proprios/atlas_*.png
+ATENÇÃO: o jogo usa as imagens do Codex (docs/PECAS_2D_CODEX.md). Este script guarda o desenho antigo.
+Uso: python ferramentas/atlas/pecas2d.py   ->  _arquivo/pecas_2d_script/atlas/atlas_*.png
 As que o jogo tinge por skin (órbita, constelação, arco, estrela) saem em três tons: escuro vira contorno (até 45),
 médio vira a cor do herói (perto de 85) e branco vira o núcleo. Pedra e poeira saem na cor.
 A poeira é uma folha de 4 quadros lado a lado."""
@@ -8,8 +9,9 @@ import os
 import random
 from PIL import Image, ImageDraw
 
-PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../assets/vfx/proprios")
+PASTA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../_arquivo/pecas_2d_script/atlas")
 S = 4   # desenha 4x maior e reduz: borda limpa
+os.makedirs(PASTA, exist_ok=True)
 R = random.Random(11)
 
 

@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.81-alpha",
+  "versao": "0.1.83-alpha",
   "build": "",
-  "codinome": "Daiken e Atlas renovados",
+  "codinome": "Vorana chega, Lyra e Aion refeitos, Boreas novo",
   "destaques": [
-    "Daiken novo: modelo, corrida ninja, cada Q com animacao propria, VFX e SFX proprios",
-    "Atlas golem pesado: 113 pedras, movimento com peso, VFX e SFX proprios em cada skill, skins Alpha e Beta preservadas",
-    "Valeron, Vesper, Brom e mapa de 105 m preservados"
+    "Heroina nova: Vorana, maga de fogo que atira com o dedo e gira em ate 3 dashes na ult",
+    "Lyra e Aion com modelo, pintura e animacoes novas (Aion nas duas formas)",
+    "Boreas: o basico agora cai onde voce clica, a passiva Ritmo Glacial acelera ataques seguidos e a ult tem visual novo"
   ]
 }

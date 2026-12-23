@@ -317,8 +317,12 @@ func _equipe() -> void:
 				draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.18, Vector2.ONE * raio * 2.36), false)
 		var nome := str(j["n"]) + ("  (" + tx("voce") + ")" if mine else "")
 		var nd := peca("nome_aliado")
-		adorno_atras(str(j.get("adorno", "")), Rect2(base + (o + Vector2(float(nd.get("x", 106)) - 4, 12)) * k, Vector2(158, 42) * k))
-		texto_peca("nome_aliado", nome, Color.WHITE, o)
+		var adorno := str(j.get("adorno", ""))
+		if tex_item(adorno) == null:
+			texto_peca("nome_aliado", nome, Color.WHITE, o)
+		else:
+			var nr := adorno_atras(adorno, Rect2(base + (o + Vector2(float(nd.get("x", 106)) - 8, 12)) * k, Vector2(170, 42) * k))
+			texto(nome, Vector2(nr.position.x, nr.get_center().y), float(nd.get("tamanho", 24)), Color.WHITE, "negrito", "esquerda", true, nr.size.x / k)
 		var heroi := nome_heroi(cls).to_upper() if cls != "" else (tx("bot_escolhe") if bot else tx("sem_heroi"))
 		texto_peca("heroi_aliado", heroi, Color.WHITE, o)
 		# selo: ESCOLHENDO (dourado), CONFIRMADO (verde) ou BOT
@@ -363,7 +367,7 @@ func _inimigos() -> void:
 			texto("Nv. %d" % int(j["lv"]), r.position + Vector2(88, 92) * k, 18.0, cor("texto_suave"))
 
 
-## Centro: busca, chips de função, grade de cartas 4 por 2 (7 heróis + aleatório) e informações.
+## Centro: busca, chips de função, grade de cartas 5 por 2 (9 heróis + aleatório) e informações.
 func _centro() -> void:
 	# busca
 	if visivel("busca"):
@@ -411,7 +415,7 @@ func _grade() -> void:
 	var ch := float(d.get("altura_carta", 196))
 	var gr := grade()
 	var algum := false
-	# 7 heróis + carta aleatória fecha a grade 4 por 2
+	# 9 heróis + carta aleatória fecha a grade 5 por 2 (colunas em data/selecao_layout.json)
 	for i in gr.size() + 1:
 		var aleatorio := i == gr.size()
 		var cls: String = "" if aleatorio else str(gr[i])

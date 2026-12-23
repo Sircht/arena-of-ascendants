@@ -1,19 +1,172 @@
 {
-  "abas": [
-    "controles",
-    "som",
-    "video",
-    "jogo",
-    "acessibilidade",
-    "conta"
+  "_LEIA": "Configurações do jogo. grupos = o que aparece na lista geral, em que coluna e em que ordem. dojo = o que aparece na aba que o ESC abre no Dojo. linhas = tipo de cada controle: porcento (min, max e cem = o valor que aparece como 100%), liga, opcoes ou botao. padroes = valor de quem nunca mexeu. Os textos ficam em data/hub_textos.json, bloco config.",
+  "grupos": [
+    {
+      "id": "som",
+      "coluna": 0,
+      "linhas": [
+        "volume",
+        "musica",
+        "efeitos",
+        "passos",
+        "narracao",
+        "som_hover"
+      ]
+    },
+    {
+      "id": "controles",
+      "coluna": 0,
+      "linhas": [
+        "teclas"
+      ]
+    },
+    {
+      "id": "video",
+      "coluna": 1,
+      "linhas": [
+        "qualidade",
+        "tela_cheia",
+        "zoom",
+        "mostrar_fps"
+      ]
+    },
+    {
+      "id": "jogo",
+      "coluna": 1,
+      "linhas": [
+        "idioma",
+        "tremor",
+        "numeros_dano",
+        "compartilhar"
+      ]
+    }
   ],
+  "dojo": [
+    "dojo_ult",
+    "dojo_heroi",
+    "dojo_simulador",
+    "dojo_cd",
+    "dojo_vida",
+    "dojo_inimigo"
+  ],
+  "linhas": {
+    "volume": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "musica": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "efeitos": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "passos": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "narracao": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "tremor": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "zoom": {
+      "tipo": "porcento",
+      "min": 0.55,
+      "max": 1.3,
+      "cem": 0.8
+    },
+    "som_hover": {
+      "tipo": "liga"
+    },
+    "tela_cheia": {
+      "tipo": "liga"
+    },
+    "mostrar_fps": {
+      "tipo": "liga"
+    },
+    "numeros_dano": {
+      "tipo": "liga"
+    },
+    "compartilhar": {
+      "tipo": "liga"
+    },
+    "dojo_ult": {
+      "tipo": "liga"
+    },
+    "dojo_cd": {
+      "tipo": "liga"
+    },
+    "dojo_vida": {
+      "tipo": "liga"
+    },
+    "qualidade": {
+      "tipo": "opcoes",
+      "largura": 168,
+      "opcoes": [
+        "baixa",
+        "media",
+        "alta"
+      ]
+    },
+    "idioma": {
+      "tipo": "opcoes",
+      "largura": 168,
+      "opcoes": [
+        "pt",
+        "en"
+      ]
+    },
+    "dojo_inimigo": {
+      "tipo": "opcoes",
+      "opcoes": [
+        "parado",
+        "andando",
+        "atacando"
+      ],
+      "largura": 226
+    },
+    "teclas": {
+      "tipo": "botao",
+      "largura": 96
+    },
+    "dojo_heroi": {
+      "tipo": "botao"
+    },
+    "dojo_simulador": {
+      "tipo": "botao"
+    }
+  },
   "padroes": {
-    "mouse_no_wasd": 0.0,
-    "qualidade": "media",
     "volume": 0.85,
     "musica": 0.7,
     "efeitos": 0.9,
-    "tremor": 1.0
+    "passos": 0.8,
+    "narracao": 0.9,
+    "som_hover": true,
+    "qualidade": "media",
+    "tela_cheia": false,
+    "zoom": 0.8,
+    "mostrar_fps": false,
+    "tremor": 1.0,
+    "numeros_dano": true,
+    "compartilhar": false
   },
   "qualidade": {
     "baixa": {

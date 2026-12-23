@@ -55,9 +55,19 @@ jobs:
           unzip -q -j /tmp/t.tpz templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe templates/version.txt -d "$D"
           rm /tmp/t.tpz
 
+      # Modelos 3D que não mudaram saem iguais aos da Release anterior, para a atualização
+      # do launcher não baixar todos de novo (ver ferramentas/estabilizar_cenas.py).
+      - name: Modelos 3D da Release anterior
+        uses: actions/cache@v4
+        with:
+          path: ~/cenas-importadas
+          key: cenas-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cenas-${{ env.GODOT_VERSION }}-${{ env.GODOT_RELEASE }}-
+
       - name: Importar e testar
         run: |
           ~/godot/godot --headless --import --path . || true
+          python3 ferramentas/estabilizar_cenas.py ~/cenas-importadas "$GODOT_VERSION-$GODOT_RELEASE"
           ~/godot/godot --headless --path . -s res://ferramentas/testar.gd | tee /tmp/teste.log
           grep -q "TUDO OK" /tmp/teste.log
 
@@ -288,14 +298,17 @@ jobs:
           # Canal interno do launcher: pre-release de tag fixa atualizacao com os
           # arquivos internos. Jogador nao baixa daqui, o launcher baixa sozinho.
           echo "{\"build\": \"$TAG\"}" > build/atualizacao.json
+          # O .pck solto deixa o launcher baixar só os pedaços que mudaram (launcher/app/nucleo/delta.gd).
+          # O zip continua: instalação nova, reparo, launcher antigo e plano B da atualização parcial.
+          mv "build/windows/Arena of Ascendants.pck" build/ArenaOfAscendants.pck
           if gh release view atualizacao -R "${{ github.repository }}" > /dev/null 2>&1; then
             gh release upload atualizacao -R "${{ github.repository }}" --clobber \
-              build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+              build/ArenaOfAscendants-windows.zip build/ArenaOfAscendants.pck build/ArenaLauncher-portatil.zip \
               build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json
             gh release upload atualizacao -R "${{ github.repository }}" --clobber build/atualizacao.json
           else
             gh release create atualizacao -R "${{ github.repository }}" \
-              build/ArenaOfAscendants-windows.zip build/ArenaLauncher-portatil.zip \
+              build/ArenaOfAscendants-windows.zip build/ArenaOfAscendants.pck build/ArenaLauncher-portatil.zip \
               build/ArenaOfAscendants-Launcher-versao.txt build/manifesto.json build/atualizacao.json \
               --target "${{ github.sha }}" --prerelease \
               --title "Canal interno de atualizacao, nao baixe na mao" \

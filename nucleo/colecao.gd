@@ -11,29 +11,28 @@ extends RefCounted
 # Skins ainda não têm conteúdo: a categoria existe e fica vazia, sem itens inventados.
 # Pacote beta tester (data/colecao.json -> pacote_beta): moldura, título Pioneiro da Ascensão e
 # adorno de nome BETA, exclusivos e nunca vendidos. Tem o pacote quem tem a fase beta
-# (data/testers.json, via nucleo/progress.gd), resgatou o código (data/codigos_resgate.json, só
-# hash SHA256 no repo) ou já tem os ids no perfil. Arte e troca: assets/colecao/beta/COMO-TROCAR.md.
+# (data/testers.json, via nucleo/progress.gd), resgatou um código (nucleo/codigos.gd, conferido
+# no servidor) ou já tem os ids no perfil. Arte e troca: assets/colecao/beta/COMO-TROCAR.md.
 #
 # Escolhas guardadas no perfil da conta (accounts.save_profile): prof["equip"]["icone"|"emote"|
-# "skin"|"moldura"|"adorno"], compras e concessões em prof["colecao"] (lista de ids), códigos
-# resgatados em prof["resgates"] (ids, uso único por conta). Tudo dados: data/colecao.json.
+# "skin"|"moldura"|"adorno"], compras e concessões em prof["colecao"] (lista de ids).
+# prof["resgates"] é dos códigos antigos e só continua sendo lido. Tudo dados: data/colecao.json.
 
 const PATH := "res://data/colecao.json"
-const CODIGOS_PATH := "res://data/codigos_resgate.json"
 const PRG := preload("res://nucleo/progress.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 const CATEGORIAS := ["titulos", "icones", "skins", "molduras", "adornos", "emotes", "mercado"]
 const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "skins": "SKINS",
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
 const COMO_ALPHA := "Fase alpha ou código de resgate"
-const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas"]
+const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "vorana"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
 const DIR_CARTAS := "res://assets/ui/cartas/"
 
 static var _cfg := {}
 static var _catalogo: Array = []
-static var _codigos: Array = []
 
 
 static func cfg() -> Dictionary:
@@ -47,7 +46,6 @@ static func cfg() -> Dictionary:
 static func recarregar() -> void:
 	_cfg = {}
 	_catalogo = []
-	_codigos = []
 
 
 static func raridade(r: String) -> Dictionary:
@@ -160,17 +158,50 @@ static func conceder_pacote_beta(p: Dictionary) -> void:
 	p["beta_tester"] = true
 
 
-## Arte do item para a interface (pacote beta ou imagem de perfil da Loja). "" = sem arte.
+## Moldura e adorno da carta Primeira Luz (data/colecao.json, pacote_primeira_luz).
+static func itens_primeira_luz() -> Array:
+	return cfg().get("pacote_primeira_luz", {}).get("itens", [])
+
+
+## Tem o pacote quem tem o prêmio da carta Primeira Luz.
+static func tem_primeira_luz(p: Dictionary) -> bool:
+	return possui(p, str(cfg().get("pacote_primeira_luz", {}).get("dado_por", "skin_atlas_alpha")))
+
+
+## Item de qualquer pacote exclusivo (beta, Primeira Luz ou alpha). {} = não é exclusivo.
+static func item_exclusivo(id: String) -> Dictionary:
+	for it in itens_beta() + itens_primeira_luz() + itens_alpha():
+		if str(it.get("id", "")) == id:
+			return it
+	return {}
+
+
+## Arte do item para a interface (pacote exclusivo ou imagem de perfil da Loja). "" = sem arte.
 static func arte_do_item(id: String) -> String:
-	var it := item_beta(id)
-	if not it.is_empty():
-		return str(it.get("arte", ""))
-	return arte_icone(id)
+	var it := item_exclusivo(id)
+	return str(it.get("arte", "")) if not it.is_empty() else arte_icone(id)
+
+
+## Onde a foto aparece na moldura, encaixada no quadrado da foto: [moldura, foto].
+## tam_arte é o tamanho do PNG. A abertura vem de data/colecao.json.
+static func rects_moldura(id: String, slot: Rect2, tam_arte: Vector2) -> Array:
+	var ab: Array = item_exclusivo(id).get("abertura", [0, 0, 1, 1])
+	var tam := tam_arte * minf(slot.size.x / tam_arte.x, slot.size.y / tam_arte.y)
+	var frame := Rect2(slot.get_center() - tam * 0.5, tam)
+	return [frame, Rect2(frame.position + Vector2(ab[0], ab[1]) * tam, Vector2(ab[2], ab[3]) * tam)]
+
+
+## Adorno sem esticar, encostado à esquerda do espaço dado: [faixa, parte livre para o nome].
+static func rects_adorno(id: String, r: Rect2, tam_arte: Vector2) -> Array:
+	var mi: Array = item_exclusivo(id).get("miolo", [0, 1])
+	var tam := tam_arte * minf(r.size.x / tam_arte.x, r.size.y / tam_arte.y)
+	var faixa := Rect2(Vector2(r.position.x, r.get_center().y - tam.y * 0.5), tam)
+	return [faixa, Rect2(faixa.position.x + tam.x * float(mi[0]), faixa.position.y, tam.x * (float(mi[1]) - float(mi[0])), tam.y)]
 
 
 ## Id conhecido do tipo ("moldura" ou "adorno"), para validar o que chega pela rede.
 static func id_valido(tipo: String, id: String) -> bool:
-	var it := item_beta(id)
+	var it := item_exclusivo(id)
 	return not it.is_empty() and str(it.get("tipo", "")) == tipo
 
 
@@ -195,105 +226,6 @@ static func garantir_numero_pioneiro(p: Dictionary, nome_conta: String, caminho:
 		cf.save(caminho)
 	p["pioneiro_numero"] = gravado
 	return gravado
-
-
-# ---------------------------------------------------------------- códigos de resgate
-## Lista de data/codigos_resgate.json: cada código guarda só o hash SHA256, a recompensa e a
-## validade opcional. O código em texto puro nunca fica no repo.
-static func codigos() -> Array:
-	if _codigos.is_empty():
-		var js := JSON.new()
-		if FileAccess.file_exists(CODIGOS_PATH) and js.parse(FileAccess.get_file_as_string(CODIGOS_PATH)) == OK and js.data is Dictionary:
-			_codigos = js.data.get("codigos", [])
-	return _codigos
-
-
-static func _nome_recompensa(id: String) -> String:
-	var a2 := item_alpha(id)
-	if not a2.is_empty():
-		return str(a2.get("nome", id))
-	var b := item_beta(id)
-	if not b.is_empty():
-		return str(b.get("nome", id))
-	var it := item(id)
-	return str(it.get("nome", id)) if not it.is_empty() else id
-
-
-## Libera tudo na conta: heróis, cartas, coleção inteira (títulos, imagens, pacote beta),
-## mercado, emotes e títulos de conquista. Herói e carta não têm trava de posse hoje,
-## então a posse fica registrada no perfil (herois_liberados e cartas_liberadas) para
-## valer quando a trava existir. Devolve o resumo para a mensagem de sucesso.
-static func conceder_tudo(p: Dictionary) -> Array:
-	p["tudo_liberado"] = true
-	p["herois_liberados"] = HEROIS.duplicate()
-	var cartas: Array = []
-	var js := JSON.new()
-	if js.parse(FileAccess.get_file_as_string("res://data/cartas.json")) == OK:
-		for c in js.data.get("cartas", []):
-			cartas.append(str(c.get("id", "")))
-	p["cartas_liberadas"] = cartas
-	for it in catalogo():
-		if not it["id"] in compras(p):
-			compras(p).append(it["id"])
-	conceder_pacote_alpha(p)
-	conceder_pacote_beta(p)
-	if not (p.get("inv") is Dictionary):
-		p["inv"] = {}
-	var jl := JSON.new()
-	if jl.parse(FileAccess.get_file_as_string("res://data/loja.json")) == OK:
-		for it in jl.data.get("itens", []):
-			var id := str(it.get("id", ""))
-			if int(p["inv"].get(id, 0)) < 1:
-				p["inv"][id] = 1
-	p["owned"] = p["inv"].keys()
-	if not (p.get("liberadas") is Array):
-		p["liberadas"] = []
-	for a in PRG.achievements():
-		if not str(a.get("id", "")) in p["liberadas"]:
-			p["liberadas"].append(str(a.get("id", "")))
-	return ["todos os heróis", "todas as cartas", "toda a coleção"]
-
-
-## Resgata um código na conta (uso único por conta, registro em prof["resgates"]).
-## Não diferencia maiúsculas e ignora espaços nas pontas. Devolve {"ok", "msg"} e, no erro,
-## "motivo": "invalido", "ja_usado" ou "expirado". data_hoje e lista servem para o teste e para a
-## prova visual com código de teste, sem expor código válido.
-static func resgatar_codigo(p: Dictionary, codigo: String, data_hoje: String = "", lista: Array = []) -> Dictionary:
-	var limpo := codigo.strip_edges().to_upper()
-	if limpo == "":
-		return {"ok": false, "motivo": "invalido", "msg": "Digite um código para resgatar."}
-	var hash_cod := limpo.sha256_text()
-	var achado := {}
-	for c in (lista if not lista.is_empty() else codigos()):
-		if str(c.get("codigo_sha256", "")).to_lower() == hash_cod:
-			achado = c
-			break
-	if achado.is_empty():
-		return {"ok": false, "motivo": "invalido", "msg": "Código inválido. Confira e tente de novo."}
-	var id_cod := str(achado.get("id", ""))
-	if not (p.get("resgates") is Array):
-		p["resgates"] = []
-	if id_cod in p["resgates"]:
-		return {"ok": false, "motivo": "ja_usado", "msg": "Este código já foi usado nesta conta."}
-	var validade := str(achado.get("validade", ""))
-	if validade != "" and (data_hoje if data_hoje != "" else hoje()) > validade:
-		return {"ok": false, "motivo": "expirado", "msg": "Este código expirou."}
-	var rec: Dictionary = achado.get("recompensa", {})
-	var nomes: Array = []
-	if bool(rec.get("tudo", false)):
-		nomes.append_array(conceder_tudo(p))
-	for id in rec.get("colecao", []):
-		if not str(id) in compras(p):
-			compras(p).append(str(id))
-		nomes.append(_nome_recompensa(str(id)))
-	var ouro := int(rec.get("ouro", 0))
-	if ouro > 0:
-		p["gold"] = int(p.get("gold", 0)) + ouro
-		nomes.append("%d de ouro" % ouro)
-	if bool(rec.get("beta_tester", false)):
-		p["beta_tester"] = true
-	p["resgates"].append(id_cod)
-	return {"ok": true, "id": id_cod, "msg": "Código resgatado. Você liberou: %s." % ", ".join(nomes)}
 
 
 # ---------------------------------------------------------------- rotação
@@ -364,6 +296,8 @@ static func compras(p: Dictionary) -> Array:
 static func possui(p: Dictionary, id: String) -> bool:
 	if id.begins_with("ico_heroi_") or id in compras(p):
 		return true
+	if itens_primeira_luz().any(func(it): return str(it.get("id", "")) == id):
+		return tem_primeira_luz(p)
 	return (not item_alpha(id).is_empty() and tem_pacote_alpha(p)) or (not item_beta(id).is_empty() and tem_pacote_beta(p))
 
 
@@ -396,9 +330,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 	match categoria:
 		"titulos":
 			var tem: Array = PRG.titles(p, nome_conta, herois)
-			var tit_beta := _item_beta_categoria(p, nome_conta, "titulo", titulo_atual)
-			if not tit_beta.is_empty():
-				out.append(tit_beta)
+			out.append_array(_exclusivos_do_tipo(p, nome_conta, "titulo", titulo_atual))
 			for a in PRG.achievements():
 				var t := str(a.get("titulo", ""))
 				out.append({"id": "conq:" + str(a.get("id", "")), "nome": t, "tem": t in tem,
@@ -438,34 +370,36 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 						"como": "Mercado (%d de ouro)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
 		"molduras", "adornos":
-			var it_beta := _item_beta_categoria(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", "")
-			if not it_beta.is_empty():
-				out.append(it_beta)
+			out.append_array(_exclusivos_do_tipo(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", ""))
 		"skins":
-			var atual_skin := str(eq.get("skin", ""))
 			for it in itens_alpha() + itens_beta():
 				if str(it.get("tipo", "")) != "skin":
 					continue
 				var sid := str(it.get("id", ""))
-				out.append({"id": sid, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": atual_skin == sid, "arte": str(it.get("arte", ""))})
+				var vaga: String = SKINS.vaga(str(it.get("heroi", "")))   # uma vaga por herói
+				out.append({"id": sid, "vaga": vaga, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": str(eq.get(vaga, "")) == sid, "arte": str(it.get("arte", ""))})
 		_:
 			pass
 	return out
 
 
-## Item do pacote beta na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
-static func _item_beta_categoria(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Dictionary:
-	for it in itens_beta():
+## Itens dos pacotes beta e Primeira Luz na forma da Coleção: {id, nome, tem, como, raridade, equipado, arte}.
+static func _exclusivos_do_tipo(p: Dictionary, nome_conta: String, tipo: String, titulo_atual: String) -> Array:
+	var out: Array = []
+	var luz := itens_primeira_luz()
+	var eq: Dictionary = p.get("equip", {})
+	for it in itens_beta() + luz:
 		if str(it.get("tipo", "")) != tipo:
 			continue
-		var tem := tem_pacote_beta(p, nome_conta)
-		var eq: Dictionary = p.get("equip", {})
-		var equipado := str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == str(it.get("id", ""))
-		return {"id": str(it.get("id", "")), "nome": str(it.get("nome_curto", it.get("nome", ""))),
+		var id := str(it.get("id", ""))
+		var da_luz: bool = it in luz
+		var tem := possui(p, id) or (not da_luz and tem_pacote_beta(p, nome_conta))
+		out.append({"id": id, "nome": str(it.get("nome_curto", it.get("nome", ""))),
 			"nome_completo": str(it.get("nome", "")), "tem": tem,
-			"como": str(it.get("descricao", "")) if tem else COMO_BETA,
-			"raridade": str(it.get("raridade", "lendario")), "equipado": equipado, "arte": str(it.get("arte", ""))}
-	return {}
+			"como": str(it.get("descricao", "")) if tem else (str(cfg()["pacote_primeira_luz"].get("como", "")) if da_luz else COMO_BETA),
+			"raridade": str(it.get("raridade", "lendario")), "arte": str(it.get("arte", "")),
+			"equipado": str(it.get("nome", "")) == titulo_atual if tipo == "titulo" else str(eq.get(tipo, "")) == id})
+	return out
 
 
 ## Texto sem acento e em minúsculas, para a pesquisa da Coleção achar "pioneiro" e "Pioneiro".
@@ -476,7 +410,7 @@ static func _normalizar(s: String) -> String:
 	return out
 
 
-## Pesquisa e filtros da Coleção (interface/ui_colecao.gd). filtro: todos, desbloqueados,
+## Pesquisa e filtros da Coleção (interface/hub/aba_colecao.gd). filtro: todos, desbloqueados,
 ## bloqueados ou equipado. raridade: "" (todas) ou o id da raridade. ordem: padrao, nome
 ## ou raridade (mais rara primeiro). A busca olha nome e o texto de como conseguir.
 static func filtrar(lista: Array, busca: String, filtro: String, raridade_id: String, ordem: String) -> Array:
@@ -513,6 +447,8 @@ static func equipar(p: Dictionary, categoria: String, it: Dictionary, titulo_atu
 	var chave: String = {"icones": "icone", "emotes": "emote", "skins": "skin", "molduras": "moldura", "adornos": "adorno"}.get(categoria, "")
 	if categoria == "mercado":
 		chave = str(it.get("tipo_mercado", ""))
+	elif categoria == "skins":
+		chave = str(it.get("vaga", "skin"))
 	if chave == "":
 		return {"ok": false, "msg": "Categoria sem itens ainda."}
 	if not (p.get("equip") is Dictionary):

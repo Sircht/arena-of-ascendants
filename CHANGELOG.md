@@ -1,5 +1,93 @@
 ## Próxima versão: peso dos golpes
 - Básico, final de combo, skill e ult agora têm pausa, tremor, empurrão de câmera, faíscas e som em degraus (data/feedback_combate.json, bloco peso_golpe). Dano igual.
+## Próxima versão: simulador de herói no Dojo
+- Terminal "Simulador de herói" no fundo do Dojo: chegue perto e aperte F (ou use a aba do ESC) para trazer qualquer herói, com a vida e as defesas reais dele. Atlas e Valeron também com as skins.
+- Medidor ao lado da barra de vida: DPS, total, maior golpe, golpes e em quanto tempo ele caiu. O herói volta inteiro na hora.
+- Carga suprema: círculo dourado no chão que enche a ult de quem pisa.
+- Dummies de palha inimigos (vermelho) e aliados (azul). Empurrado, o boneco volta para o lugar dele.
+- Lugares e tempos em `data/dojo.json`; regra em `nucleo/dojo.gd`.
+## Próxima versão: parede do Boreas em cristal e passiva fora do rosto
+- Muralha de Gelo com visual novo: cristais 3D no lugar dos blocos lisos. Sobe do chão, racha conforme apanha, estoura em cacos quando quebra e afunda quando o tempo acaba. Vida, duração e tamanho são os mesmos.
+- Saiu o desenho antigo que aparecia atravessado em relação à parede.
+- Os losangos da passiva Ritmo Glacial foram para o chão, em arco na frente dos pés. Antes cobriam o rosto.
+- Bots: encurralado num beco ou na frente de pilares, o bot não fica mais trocando de lado sem sair do lugar, e passa por frestas apertadas (`desviar` em `nucleo/bot.gd`).
+
+## Próxima versão: básico novo do Boreas
+- O ataque básico não é mais um tiro em linha: você escolhe o ponto, um estilhaço de gelo cai ali e explode em área (1,5 m), com 1 Frio em cada atingido. O inimigo vê um círculo vermelho onde vai cair.
+- Passiva Ritmo Glacial: cada ataque seguido conjura 8% mais rápido, até 5 vezes (0,42 s para 0,25 s). Ficar 1,4 s sem atacar zera.
+- Ult Zero Absoluto com visual novo: o chão congela, uma nevasca gira dentro da zona, cristais 3D sobem na borda e ficam até o fim, e tudo estoura quando acaba. Dano, tempo e tamanho são os mesmos; o estouro final é só visual.
+- Números em `data/balance.json` (`mag`, skill `b`); efeito em `data/efeitos_skill/mag.json`.
+
+## Próxima versão: atualizações bem menores
+- O launcher agora baixa só o que mudou no jogo, em vez do jogo inteiro. Uma mudança de balanceamento cai de uns 356 MB para perto de 1 MB.
+- Vale para qualquer versão instalada, mesmo pulando várias. Se algo não conferir, o launcher baixa o jogo completo sozinho, como antes.
+
+## Próxima versão: Vorana, a Faísca Errante
+- Heroína nova: maga de fogo que atira com o dedo, feita para lutar em movimento. Modelo 3D, animações, efeitos, sons, ícones e retrato próprios.
+- Básico: tiros rápidos, uma mão de cada vez, sem parar de andar. Q: tiro que atravessa todos e deixa Brasa; o próximo tiro no alvo explode em área.
+- E: aro de fogo que empurra e dá escudo se acertar. SHIFT: dash que risca o chão e deixa uma trilha queimando.
+- Ult: dash girando até o mouse com uma rajada de fogo em volta. Uma barra vale até 3 dashes em 5 segundos, e o último termina em explosão.
+- Números em `data/balance.json` (`vorana`), efeitos em `data/efeitos_skill/vorana.json`, modelo em `ferramentas/vorana/gerar.py`.
+
+## Próxima versão: correio funcionando
+- O banco agora deixa cada jogador ler as próprias cartas e marcar como lidas, e nada além disso.
+- "Lembrar de mim" e "Entrar automaticamente" voltam para a conta online. Antes entravam só neste computador, e o correio aparecia indisponível.
+- A conta continua online depois de uma partida 3D e depois de uma hora de jogo.
+- O prêmio da carta sobe para a conta na hora, e aparece também em outro computador.
+- Corrigido: entrar online podia trocar o progresso deste computador por um mais antigo da nuvem, ou subir o progresso de outra conta.
+
+## Próxima versão: molduras de avatar e adornos de nome
+- Moldura e adorno Beta redesenhados e dois novos da Primeira Luz: borda grossa, centro vazado e um símbolo só (o selo Beta ou o sol nascente), legíveis até em 24 px.
+- Quem tem o prêmio da carta Primeira Luz também tem a moldura e o adorno dela.
+- O nome do jogador agora se encaixa no espaço livre do adorno em todas as telas. Trocar a arte: `assets/colecao/COMO-TROCAR.md`.
+- Corrigido: o texto do campo de código aparecia por cima da janela do correio.
+
+## Próxima versão: configurações e Dojo
+- Configurações numa tela só, sem abas dentro de abas: todo ajuste contínuo mostra a porcentagem, muda enquanto arrasta e volta igual ao reabrir. O zoom da câmera virou controle deslizante.
+- O que aparece, a ordem, os padrões e os limites ficam em `data/configuracoes.json`; os textos, em `data/hub_textos.json`.
+- Dojo: ESC abre só a aba do Dojo (ult cheia, trocar herói, sem recarga, vida infinita e bonecos). Saiu o menu de canto; H abre a escolha de herói, agora no visual do hub.
+- Saíram da aba do Dojo: pôr e tirar boneco, zerar dano, tier, velocidade, buff, resetar posição e skills, e o "Dojo 2 dev", que só mostrava um aviso.
+
+## Próxima versão: loading novo e skills sem travada na primeira vez
+- Uma tela de loading só, para todos os modos: foto real do mapa, modo e objetivo, cartão de cada jogador (retrato, arte, nome, título, símbolo do time) e barra com o progresso de verdade.
+- O mapa, os heróis e as skills da partida são desenhados uma vez atrás do loading, para os shaders ficarem prontos antes da luta. Limite de tempo em `data/versus_layout.json` (`regras.preaquecimento_maximo_s`).
+- A tela aparece logo depois do JOGAR, sem a espera com o hub parado.
+- Corrigido: os adversários sorteados no menu eram sorteados de novo ao entrar na arena, e os nomes dos bots mudavam.
+- Saíram o loading antigo da cidade templo e as peças que só ele usava.
+
+## Próxima versão: key arts novas do Atlas Alpha e do Valeron Alpha
+- Artes pintadas novas, com as asas e o halo: aparecem em Jogar, Personagens e Coleção.
+- Na seleção de herói, os dois aparecem soltos, sem fundo. Corrigido: a arte do Atlas Alpha abria num quadro por cima das cartas dos heróis.
+
+## Próxima versão: skins visíveis para todos na sala
+- Em rede, cada jogador aparece com a skin que ele equipou, na tela de todo mundo: corpo, asas e halo, cor dos golpes e pilares do Atlas.
+- Corrigido: o Atlas dos outros vestia a skin de quem estava olhando, e o Valeron Alpha aparecia normal para os outros.
+- Corrigido: quem entrava na sala via os próprios golpes do Valeron Alpha na cor normal.
+- Rede: `aoa-lan-18` (todos na sala precisam da mesma versão).
+
+## Próxima versão: códigos promocionais conferidos no servidor
+- Resgatar código, em Configurações, agora é conferido no Supabase: cada código vale uma única vez no mundo, e o prêmio entra na conta na hora.
+- A lista de códigos que ficava dentro do jogo saiu, e os três códigos antigos deixam de valer. Quem já tinha resgatado continua com os itens.
+- Ferramenta local para gerar, listar, revogar e exportar códigos: `ferramentas/codigos_promocionais.bat` (não vai no instalador). Guia: `docs/CODIGOS_PROMOCIONAIS.md`.
+
+## Próxima versão: veios novos nos pilares do Atlas
+- Os veios dos pilares do E agora são rachaduras de luz com ramos, pintadas na própria pedra, na cor de cada skin. Antes eram riscos soltos que apareciam fora da rocha.
+- O pilar normal também mostra os veios em volta toda; antes quase não apareciam na câmera do jogo.
+- Tamanho, forma, colisão e dano dos pilares não mudaram.
+
+## Próxima versão: hub refeito
+- Jogar, Personagens, Missões, Coleção, Loja, Perfil, Conquistas e Configurações com o mesmo visual, as mesmas peças e textos em `data/hub_textos.json`.
+- Personagens com pesquisa enquanto digita; Coleção com grade, filtros e detalhe em tela cheia que volta para a mesma posição.
+- Correio aberto pelo envelope do cabeçalho, com lida/não lida e resgate único; a carta Primeira Luz fica em `data/correio.json`.
+- Corrigido: o correio nunca carregava, o prêmio caía num campo que o jogo não lia, digitar numa pesquisa acionava atalhos do hub e o código de resgate estava sem acesso.
+
+## [0.1.82-alpha] - 2026-12-22 — Mapa com construções e corredores, pilares do Atlas e peças 2D novas
+- 18 casas e torres e 20 muros novos, no estilo de cada bioma, formam seis lugares de cada lado: Claustro, Pátio do Poço, Vila do Norte, Vila do Sul, Bazar e Cais. Tamanho do mapa, biomas e centro continuam iguais.
+- Cada corredor tem lugar de emboscada, respiro escondido por perto e mais de uma saída.
+- Ninguém mais fica entalado em fresta entre peça e borda: o lutador volta para o último lugar em que o corpo inteiro cabe.
+- Bot não persegue mais rastro que ficou fora da zona segura (ficava indo e voltando na borda).
+- Atlas: os pilares da ult agora têm a cor de cada skin (padrão dourada, Alpha roxa e Beta ciano), inclusive na prévia da coleção.
+- Efeitos: as 20 peças 2D das skills (comuns, Daiken, Valeron e Atlas) foram trocadas por imagens novas feitas no Codex, sem mudar receitas, sons nem o Brom.
 
 ## [0.1.80-alpha] - 2026-12-22 — Mapa de 105 m: quatro biomas
 
@@ -13,7 +101,6 @@
 ## 0.1.78-alpha - 2026-12-21
 
 - Passos sintetizados por superficie (jardim/grama, gelo, deserto/areia, lava, pedra do centro e madeira do dojo): cadencia ~0,5 s, som curto e seco abaixo das skills, proprio centralizado e outros com proximidade, pan de direcao e timbre que fecha com a distancia antes do volume. Slider Passos nas configuracoes.
-
 
 ## Próxima versão: mapa de 105 m
 - Arena nova de 105 x 105 m (era 76): quatro biomas com chão e props próprios, centro do Selo Solar, cinco platôs com rampas, três pontes e quatro arcos, todos com volta.
@@ -30,7 +117,6 @@
 ## 0.1.68-alpha
 
 - Correio modular: schema Supabase RLS dono, RPC resgate unico, cliente e teste; UI caixa de entrada na sequencia.
-
 
 ## 0.1.67-alpha
 
@@ -554,10 +640,8 @@ para o mais antigo. Builds de Windows são publicadas como releases
 
 - Ferramenta admin correio simples: um ou todos, titulo texto anexo validade previa historico, chave so em memoria.
 
-
 ## 0.1.70-alpha
 - Correio UI no hub, schema Supabase aplicado, splash perfeitas, Daiken Q1 Q2 Q3 poses e aura por estagio.
-
 
 - Fix hub correio return void.
 - Fix hub correio bloco indentacao.

@@ -10,6 +10,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco", "palma_atraso", "emergir_intervalo",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
+	"trava_movimento_s", "velocidade_atirando", "dano_brasa", "raio_brasa", "dashes", "tempo_dash", "batidas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
@@ -21,11 +22,12 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
 	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "giro_final_porcentagem", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao", "reboque_distancia_frente", "reboque_distancia_maxima", "reboque_dano_parede", "reboque_dano_parede_extra", "reboque_atordoa_parede", "reboque_atordoa_parede_extra", "knockup_raio_extra", "knockup_duracao",
-	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira"]
+	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira",
+	"andar_conjurando", "ritmo_max", "ritmo_bonus", "ritmo_janela"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
-const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo", "passeio_frac"]
+const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo", "passeio_frac", "esquiva_andando", "vida_recuo", "recuo_segundos", "recuo_espera", "busca_buff"]
 
 var problems: Array = []
 var errors := 0
@@ -81,10 +83,14 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_efeitos.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_valeron_modelo.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_nocthar.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_cartas_absurdas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_reroll_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_peso_golpe.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_projeteis.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_boreas_basico.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_boreas_ult.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_boreas_muralha.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_skills_formulas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_sessao_login.gd").rodar())
@@ -97,12 +103,17 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_supabase.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_tela_login.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_bots.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_bots_decisoes.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_bot_desvio.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_entrada_ascensao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_animacao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_movimento_mapa_vitoria.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_skins_atlas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_pecas_atlas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_valeron_alpha.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_skins_rede.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_correio.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_maquina_telas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_loading_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_moita.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_espectador.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_idioma.gd").rodar(sim))
@@ -120,19 +131,22 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_vfx_piloto.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_efeitos_skill.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vesper_animacao.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_lyra_aion_animacao.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_ancoragem_dash.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_kit.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_passada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_audio.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_narracao_helmy.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vfx_skills.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_loading_arte.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_arte_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rework_personagens.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_modular.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_fluxo_mapa.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_varredura_mapa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_mapa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_minimapa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_fresta_cenario.gd").rodar(sim))
@@ -159,13 +173,15 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_padronizada.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selecao_grade_scroll.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_hub_lobby.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_hub_abas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_codigos.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_aion_hud_melee.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_selo_arcano.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_musica_epica.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_configuracoes.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_observador_adm.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_dojo2.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_dojo_simulador.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_decal_range.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_simbolos_svg.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_skill_svg.gd").rodar(sim))
@@ -323,7 +339,7 @@ func check_cards() -> void:
 		return
 	# números do modo de cartas ficam no "config" do cartas.json (como o KNOWN do balance.json):
 	# campo com nome errado ou esquecido no código aparece aqui. Campo novo: acrescente nesta lista.
-	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rerolls_por_round", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "explosao_raio", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
+	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rerolls_por_round", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "explosao_raio", "polvora_dano", "polvora_raio", "polvora_atraso", "domino_dano", "domino_raio", "domino_atraso", "domino_queda", "domino_elos", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
 	for k in js.data.get("config", {}):
 		if not k in cfg_ok:
 			problems.append("cartas.json: campo '%s' desconhecido no config (nome errado? se for novo, ponha em check_cards de testar.gd)" % k)
@@ -551,7 +567,7 @@ func smoke() -> void:
 				if not fxo.has_vfx(nm):
 					problems.append("%s usa o efeito '%s', mas ele não existe em assets/vfx/proprios/ nem em assets/vfx/terceiros/" % [src, nm])
 	# aba HERÓIS do hub: toda animação da galeria tem que apontar para quadros que existem
-	var UIHE = load("res://interface/ui_heroes.gd")
+	var UIHE = load("res://interface/hub/aba_personagens.gd")
 	for c in sim.ORDER:
 		for a in ["idle", "run", "hurt", "down", "b", "q", "e", "r", "s"]:
 			for nm in UIHE.anim_of(sim, c, a)[0]:
@@ -585,15 +601,15 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-17":
-		problems.append("Rede: VERSION deveria ser aoa-lan-17 (Atlas jogavel, placas no snapshot)")
-	# cura: 30% da vida máx, cooldown 40 s
+	if str(sim.net.VERSION) != "aoa-lan-18":
+		problems.append("Rede: VERSION deveria ser aoa-lan-18 (Atlas jogavel, placas no snapshot)")
+	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
 	m.cd["p"] = 0.0
 	sim.use_pocao(m)
-	if absf(m.hp - m.maxhp * 0.8) > 1.0:
-		problems.append("Poção de cura não curou 30% da vida máx (hp=%s)" % str(m.hp))
+	if absf(m.hp - m.maxhp * 0.85) > 1.0:
+		problems.append("Poção de cura não curou 35%% da vida máx (hp=%s)" % str(m.hp))
 	if m.cd["p"] < 39.0:
 		problems.append("Poção: cooldown não foi para 40 s")
 	# segundo uso com cooldown não faz nada
@@ -607,20 +623,20 @@ func check_pocao_buffs() -> void:
 	sim.use_pocao(m)
 	if m.cd["p"] > 0.0:
 		problems.append("Poção de cura com vida cheia entrou em cooldown")
-	# escudo: 25% da vida máx, absorve antes da vida
+	# escudo: 35% da vida máx, absorve antes da vida
 	m.pocao_tipo = "escudo"
 	m.hp = m.maxhp * 0.5
 	m.inv = 0.0
 	m.blk = false
 	m.blk_t = 0.0
 	sim.use_pocao(m)
-	if m.escudo < m.maxhp * 0.24:
-		problems.append("Poção de escudo não deu 25% da vida máx")
+	if m.escudo < m.maxhp * 0.34:
+		problems.append("Poção de escudo não deu 35% da vida máx")
 	var hp1: float = m.hp
 	sim.dmg(m, 100.0, foe, {"src": "b", "tipo_dano": "verdadeiro", "sem_escala": true})
 	if m.hp != hp1:
 		problems.append("Escudo não absorveu o dano antes da vida")
-	if absf(m.escudo - (m.maxhp * 0.25 - 100.0)) > 1.0:
+	if absf(m.escudo - (m.maxhp * 0.35 - 100.0)) > 1.0:
 		problems.append("Escudo não foi consumido pelo dano como esperado (escudo=%s)" % str(m.escudo))
 	# buffs: spawn, aplicação e limpeza na morte
 	sim.init_buffs()

@@ -11,7 +11,7 @@
 		{"id": "ess_bosque", "nome": "Essência do Bosque", "desc": "Cai jogando com Lyra.", "cor": [0.5, 0.95, 0.45], "valor": 14},
 		{"id": "cristal", "nome": "Cristal Ascendente", "desc": "Raro: chance maior quando você vence.", "cor": [1.0, 0.85, 0.35], "valor": 90}
 	],
-	"essencia_do_heroi": {"war": "ess_aco", "brom": "ess_fogo", "mag": "ess_gelo", "dk": "ess_sombra", "arc": "ess_bosque"},
+	"essencia_do_heroi": {"war": "ess_aco", "brom": "ess_fogo", "mag": "ess_gelo", "dk": "ess_sombra", "arc": "ess_bosque", "vorana": "ess_fogo"},
 	"receitas": {
 		"aura_brasas": {"ess_fogo": 8, "fragmento": 6, "ouro": 40},
 		"aura_geada": {"ess_gelo": 8, "fragmento": 6, "ouro": 40},
