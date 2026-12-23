@@ -183,7 +183,7 @@ static func desenhar_item(g, r: Rect2, cat: String, it: Dictionary, mp: Vector2)
 		"arte", "icone":
 			var arte := arte_de(it)
 			var contido: bool = cat in ["molduras", "adornos"]
-			var f := D.foco(it) if cat == "skins" else ([0.5, 0.12, 1.35] if it.has("heroi") else [0.5, 0.5, 1.0])
+			var f := D.foco(it) if cat == "skins" else ([0.5, 0.12, 1.35] if it.has("heroi") and str(it.get("arte", "")) == "" else [0.5, 0.5, 1.0])
 			var tex := MINI.inteira(arte) if contido else MINI.cartao(arte, r.size, Vector2(f[0], f[1]), f[2])
 			var nome := str(it["nome"])
 			C.cartao(g, r, {"tex": tex, "carregando": MINI.existe(arte), "contido": contido, "nome": nome,
