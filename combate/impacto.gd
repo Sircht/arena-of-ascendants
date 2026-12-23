@@ -102,23 +102,16 @@ static func golpe(g, t, s, n: float, o: Dictionary, near: bool) -> void:
 		if n >= 12.0 and not o.get("dot", false):
 			g.sfx.play_voice(t.cls, "dor", -6.0)
 		g.fx.screen(Color(0.9, 0.1, 0.1), minf(0.4, 0.1 + n * 0.01))
-		if g.combo_n >= 3:
-			g.ft(t, "combo quebrado", Color(0.7, 0.7, 0.75), 12)
 		g.combo_n = 0
 		g.combo_left = 0.0
 	elif s == g.P[0]:
 		g.combo_n += 1
 		g.combo_left = g.COMBO_WINDOW
-		g.combo_pop = 1.0
 		g.best_combo = maxi(g.best_combo, g.combo_n)
 		# o "tick" de acerto sobe de tom a cada golpe do combo
 		som_meu(g, "confirm", 0.0, 1.0 + minf(12, g.combo_n) * 0.06)
 		if not o.get("dot", false):
 			g.registrar_acerto(false)   # X de acerto na mira, data/feedback_combate.json
-		if g.combo_n in [5, 10, 15, 20, 30]:
-			var names := {5: "BOA!", 10: "INSANO!", 15: "IMPARÁVEL!", 20: "DIVINO!", 30: "LENDÁRIO!"}
-			g.fx.banner(names[g.combo_n], Color.from_hsv(fmod(0.12 + g.combo_n * 0.04, 1.0), 0.8, 1.0), 40, 0.9, 150.0)
-			som_meu(g, "ultready", -4.0, 1.0 + g.combo_n * 0.01)
 	g.fx.burst(t.x, t.y - 10.0, Color(1, 0.88, 0.65), clampi(int(n), 3, 16), 150.0 + n * 5.0, 0.3, 2.5)
 	# impacto: faíscas na direção do golpe, estrelinha branca, clarão e uma pausa curtinha (hitstop)
 	var hit_a := atan2(t.y - s.y, t.x - s.x) if s != null and s != t else randf() * TAU

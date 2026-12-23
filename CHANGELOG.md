@@ -5,6 +5,12 @@
 - Os avisos de match point aparecem do ponto de vista de cada jogador, também na sala em rede, e não somem mais atrás do aviso de fim de rodada (`data/avisos.json`).
 - No topo da tela, quem está em match point ganha estrela e moldura dourada.
 - Música, som e narração de decisão tocam só quando a rodada pode mesmo fechar a partida.
+## Próxima versão: combo sem poluir a tela
+- O contador de combo virou uma linha pequena em cima do minimapa e só aparece a partir de 5 golpes seguidos.
+- Saíram os avisos grandes de combo no meio da tela, o texto "combo quebrado" sobre o herói e o "COMBO FINAL" do K.O.
+- Combo secreto de cartas aparece numa linha pequena em cima das skills, em vez da faixa grande.
+- A contagem, o XP, as conquistas e o maior combo no fim da partida são os mesmos. Ajustes em `data/feedback_combate.json`, bloco `combo_tela`.
+
 ## Próxima versão: buffs do Dojo arrumados
 - O símbolo de cada buff fica no meio do círculo e virado para a câmera. Recarregando, ele encolhe e vai crescendo até voltar.
 - Os ícones dos buffs ativos ficam embaixo do personagem. Em tela 16:9 eles apareciam deslocados para a esquerda (`mundo/buffs_visual.gd`, vale para todos os modos).
