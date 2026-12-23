@@ -26,6 +26,12 @@ static func rodar(_sim) -> Array:
 	for tecla in ["b", "q", "e", "s", "r"]:
 		if str(aion.get("tecelao", {}).get(tecla, "")) == str(aion.get("ponteiro", {}).get(tecla, "")):
 			problemas.append("Ícones skill SVG: formas do Aion precisam de conjuntos diferentes na tecla %s" % tecla)
+	# o HUD lê o SVG cru: sem "keep" no .import o jogo exportado sai sem o desenho das skills
+	for cls in herois:
+		var pasta := "res://assets/ui/icones_skill/%s/" % {"arc": "lyra", "dk": "nocthar", "war": "valeron", "mag": "boreas", "ves": "vesper"}.get(cls, cls)
+		for arq in DirAccess.get_files_at(pasta):
+			if arq.ends_with(".svg") and not FileAccess.get_file_as_string(pasta + arq + ".import").contains('importer="keep"'):
+				problemas.append("Ícones skill SVG: %s%s.import precisa ser importer=\"keep\"" % [pasta, arq])
 	var fonte := FileAccess.get_file_as_string("res://interface/ui.gd")
 	if not fonte.contains("icones_skill_svg.json") or not fonte.contains("caminho_icone_skill"):
 		problemas.append("Ícones skill SVG: HUD precisa consumir o mapa SVG modular")

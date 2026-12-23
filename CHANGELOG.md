@@ -1,3 +1,10 @@
+## Próxima versão: buffs do Dojo arrumados
+- O símbolo de cada buff fica no meio do círculo e virado para a câmera. Recarregando, ele encolhe e vai crescendo até voltar.
+- Os ícones dos buffs ativos ficam embaixo do personagem. Em tela 16:9 eles apareciam deslocados para a esquerda (`mundo/buffs_visual.gd`, vale para todos os modos).
+- Aviso ao pegar: um por vez, acima do nome, com o valor do bônus. Vale para todos os modos.
+- Carga suprema e Recarga respondem sempre que você pisa, mesmo com tudo cheio.
+- Círculos um pouco mais afastados entre si (`data/dojo.json`).
+- Ícones das skills: no jogo exportado o desenho não ia junto e aparecia um símbolo genérico. Agora vai.
 ## Próxima versão: Dojo organizado
 - Mapa em três faixas: altar do herói simulado em cima, quadra dos dummies no meio e buffs embaixo. Chão, madeira e parede novos (`ferramentas/pintar_dojo.py`).
 - O terminal do simulador fica ao lado do altar. O herói simulado não sai mais do lugar com empurrão ou puxão.
