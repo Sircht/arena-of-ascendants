@@ -11,6 +11,7 @@ const TX := preload("res://interface/hub/textos.gd")
 const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
 const CODIGO := preload("res://interface/hub/painel_codigo.gd")
+const MOLDURA := preload("res://interface/moldura.gd")
 const COMPRA := preload("res://interface/hub/painel_compra_gold.gd")
 
 
@@ -57,6 +58,10 @@ static func _cabeca(g, titulo: String, info: String, y: float) -> void:
 static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	var cor := COL.cor_raridade(str(c["raridade"]))
 	C.painel(g, r)
+	if GOLD.itens(c).size() == 1:
+		_item_unico(g, r, c, cor)
+		_botao(g, r, c, mp)
+		return
 	var ar := Rect2(r.position + Vector2(14, 14), Vector2(64, 64))
 	var tex := MINI.cartao(COL.arte_do_item(str(c["arte"])), ar.size, Vector2(0.5, 0.5))
 	if tex != null:
@@ -75,6 +80,30 @@ static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	C.losango(g, Vector2(x + 5, y - 1), 4.0, cor)
 	C.texto(g, str(COL.raridade(str(c["raridade"])).get("nome", "")), Vector2(x + 15, y + 3), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, w - 15)
 	lista_itens(g, c, Vector2(r.position.x + 14, r.position.y + 98), r.size.x - 28, 17.0)
+	_botao(g, r, c, mp)
+
+
+# item vendido sozinho: arte grande, nome e descrição
+static func _item_unico(g, r: Rect2, c: Dictionary, cor: Color) -> void:
+	var ar := Rect2(r.position + Vector2(12, 18), Vector2(150, 150))
+	var id := str(c["arte"])
+	var tex := MINI.inteira(COL.arte_do_item(id))
+	if tex != null:
+		g.draw_texture_rect(MOLDURA.reduzida(g, tex, id, ar.size.x), ar, false)
+	else:
+		C.carregando(g, ar)
+	var x := ar.end.x + 12.0
+	var w := r.end.x - x - 12.0
+	var y := r.position.y + 48.0
+	for l in C.linhas(str(COL.item_exclusivo(id).get("nome_curto", c["nome"])), w, E.T_SECAO, 2):
+		C.nobre(g, l, Vector2(x, y), E.T_SECAO, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+		y += 19.0
+	C.losango(g, Vector2(x + 5, y - 1), 4.0, cor)
+	C.texto(g, "%s · %s" % [COL.raridade(str(c["raridade"])).get("nome", ""), TX.t("loja.tipos.moldura")], Vector2(x + 15, y + 3), E.T_LEGENDA + 1, cor.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, w - 15)
+	C.paragrafo(g, str(COL.item_exclusivo(id).get("descricao", "")), Vector2(x, y + 14), w, E.T_CORPO, E.APAGADO, 5)
+
+
+static func _botao(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	var b := botao_rect(r)
 	if GOLD.possui(g.prof, c):
 		C.etiqueta(g, b, TX.t("loja.adquirido"), E.BOM, E.T_CORPO)
@@ -104,7 +133,7 @@ static func _tipo(id: String) -> String:
 	for it in D.json("loja.json").get("itens", []):
 		if it["id"] == id:
 			return str(it["tipo"])
-	return str(COL.item(id).get("tipo", "icone"))
+	return str(COL.item_exclusivo(id).get("tipo", COL.item(id).get("tipo", "icone")))
 
 
 static func _pacote(g, r: Rect2, p: Dictionary, i: int, n: int, mp: Vector2) -> void:

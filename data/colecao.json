@@ -295,7 +295,7 @@
     ]
   },
   "molduras_novas": {
-    "_LEIA": "Molduras ainda sem forma de conseguir: aparecem na Coleção bloqueadas, com o texto de como. Libera quando o id entra em colecao no perfil da conta. Sem raridade nem preço até serem definidos. abertura e folga: veja assets/colecao/COMO-TROCAR.md.",
+    "_LEIA": "Molduras ainda sem forma de conseguir: aparecem na Coleção bloqueadas, com o texto de como. Libera quando o id entra em colecao no perfil da conta. preco_prata = à venda na Loja, seção Prata, por esse preço. As vendidas por Gold estão em data/loja_gold.json. abertura e folga: veja assets/colecao/COMO-TROCAR.md.",
     "como": "Em breve",
     "itens": [
       {
@@ -333,6 +333,8 @@
         "tipo": "moldura",
         "nome": "Moldura Pedra Viva",
         "nome_curto": "Pedra Viva",
+        "preco_prata": 1000,
+        "raridade": "lendario",
         "arte": "res://assets/colecao/molduras/moldura-pedra-viva.png",
         "descricao": "Blocos de pedra rachados, com luz dourada correndo por dentro.",
         "abertura": [

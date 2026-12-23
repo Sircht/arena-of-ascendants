@@ -87,7 +87,7 @@ static func premios(rec: Dictionary) -> Array:
 		out.append({"nome": TX.t("loja.preco", [D.milhar(int(rec["ouro"]))]), "arte": "", "cor": E.PRATA, "icone": "moeda", "inteira": false})
 	for id in rec.get("colecao", []):
 		var it := {}
-		for fonte in [COL.item_alpha(id), COL.item_beta(id), COL.item(id)]:
+		for fonte in [COL.item_alpha(id), COL.item_beta(id), COL.item_exclusivo(id), COL.item(id)]:
 			if it.is_empty():
 				it = fonte
 		out.append({"nome": str(it.get("nome", id)), "arte": str(it.get("arte", "")), "cor": COL.cor_raridade(str(it.get("raridade", "comum"))),

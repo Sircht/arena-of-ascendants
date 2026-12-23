@@ -26,6 +26,7 @@ static func rodar(sim) -> Array:
 	sim.state = "hub"
 	sim.supabase.fila_path = "user://teste_loja_gold_fila.cfg"
 	_catalogo()
+	_moldura_prata()
 	var vitrine: Array = GOLD.cfg()["conjuntos"]
 	GOLD.cfg()["conjuntos"] = JSON.parse_string(FileAccess.get_file_as_string("res://supabase/testes/conjuntos_teste.json"))["conjuntos"]
 	_auras(sim)
@@ -122,6 +123,19 @@ static func _auras(sim) -> void:
 	sim.prof = {"gold": 0, "colecao": [], "owned": ["aura_brasas"], "equip": {}}
 	if not CID.comprar_ou_equipar(sim, aura)["ok"] or sim.prof["equip"].get("aura", "") != "aura_brasas":
 		_falha("quem já tem a aura não consegue mais equipar")
+
+
+# moldura por Prata: cobra uma vez, vai para a Coleção e não vende as que são de Gold
+static func _moldura_prata() -> void:
+	var p := {"gold": 1200, "colecao": [], "equip": {}}
+	if not COL.comprar_moldura(p, "moldura_pedra_viva")["ok"] or p["gold"] != 200 or p["colecao"] != ["moldura_pedra_viva"]:
+		_falha("Pedra Viva não saiu por 1.000 de Prata: %s" % str(p))
+	if COL.comprar_moldura(p, "moldura_pedra_viva")["ok"] or COL.comprar_moldura({"gold": 999, "colecao": []}, "moldura_pedra_viva")["ok"]:
+		_falha("moldura vendida duas vezes ou sem saldo")
+	for c in GOLD.cfg()["conjuntos"]:
+		for id in c["recompensa"].get("colecao", []):
+			if COL.comprar_moldura({"gold": 99999, "colecao": []}, id)["ok"]:
+				_falha("%s é de Gold e saiu por Prata" % id)
 
 
 static func _compra(sim) -> void:

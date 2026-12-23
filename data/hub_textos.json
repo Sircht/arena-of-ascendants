@@ -162,13 +162,14 @@
   "tipos": {
    "icone": "Imagem de perfil",
    "titulo": "Título",
+   "moldura": "Moldura",
    "aura": "Aura",
    "nome": "Cor do nome",
    "balao": "Balão de fala"
   },
   "gold": {
    "saldo": "%s de Gold",
-   "conjuntos": "Conjuntos",
+   "conjuntos": "Itens exclusivos",
    "conjuntos_info": "Nada é sorteado: você vê tudo antes de comprar.",
    "vazia": "Itens exclusivos a caminho",
    "vazia_info": "Aqui só entra item feito para a seção Gold, com arte própria.",
@@ -177,7 +178,7 @@
    "bonus": "+%s de bônus",
    "em_breve": "Em breve",
    "sem_vantagem": "Gold compra só aparência. Nenhum item muda a partida.",
-   "falta": "Faltam %s de Gold para este conjunto.",
+   "falta": "Faltam %s de Gold para este item.",
    "confirmar": "Confirmar compra",
    "ja_tem_parte": "Você já tem %d destes itens. O preço não muda.",
    "seu_saldo": "Seu saldo",

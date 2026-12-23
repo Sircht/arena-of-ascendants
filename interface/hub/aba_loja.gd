@@ -12,6 +12,7 @@ const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
+const MOLDURA := preload("res://interface/moldura.gd")
 const GOLD := preload("res://interface/hub/loja_gold.gd")
 const NUCLEO_GOLD := preload("res://nucleo/loja_gold.gd")
 
@@ -126,8 +127,27 @@ static func _botao_preco(g, b: Rect2, preco: int, tem: bool, mp: Vector2) -> voi
 		C.botao(g, b, TX.t("loja.preco", [D.milhar(preco)]), mp, "prata", int(g.prof.get("gold", 0)) >= preco, E.T_DESTAQUE, "moeda")
 
 
+# molduras vendidas por Prata primeiro (nucleo/colecao.gd), depois os itens de data/loja.json
+static func mercado_itens(g) -> Array:
+	return COL.molduras_prata() + UICITY.a_venda(g)
+
+
+static func _moldura(g, it: Dictionary, r: Rect2, mp: Vector2) -> void:
+	C.painel(g, r)
+	var pr := Rect2(r.position + Vector2(12, 14), Vector2(78, 78))
+	var tex := MINI.inteira(str(it["arte"]))
+	if tex != null:
+		g.draw_texture_rect(MOLDURA.reduzida(g, tex, str(it["id"]), pr.size.x), pr, false)
+	var x := pr.end.x + 10.0
+	var w := r.end.x - x - 12.0
+	C.nobre(g, str(it["nome_curto"]), Vector2(x, r.position.y + 30), E.T_DESTAQUE, E.MARFIM, HORIZONTAL_ALIGNMENT_LEFT, w)
+	C.texto(g, TX.t("loja.tipos.moldura"), Vector2(x, r.position.y + 46), E.T_LEGENDA + 1, E.OURO, HORIZONTAL_ALIGNMENT_LEFT, w)
+	C.paragrafo(g, str(it["descricao"]), Vector2(x, r.position.y + 52), w, E.T_LEGENDA + 1, E.APAGADO, 3, 1.3)
+	_botao_preco(g, comprar_rect(r), int(it["preco_prata"]), COL.possui(g.prof, str(it["id"])), mp)
+
+
 static func _mercado(g, mp: Vector2) -> void:
-	var itens: Array = UICITY.a_venda(g)
+	var itens: Array = mercado_itens(g)
 	if itens.is_empty():
 		C.vazio(g, Rect2(E.esq(), 130, E.largura(), 420), "mercado", TX.t("loja.vazia"), TX.t("loja.vazia_info"))
 		return
@@ -140,6 +160,9 @@ static func _mercado(g, mp: Vector2) -> void:
 			break
 		var it: Dictionary = itens[i]
 		var r := mercado_rect(k)
+		if it.has("preco_prata"):
+			_moldura(g, it, r, mp)
+			continue
 		var id := str(it["id"])
 		var uso: bool = str(g.prof.get("equip", {}).get(it["tipo"], "")) == id
 		C.painel(g, r)
@@ -177,10 +200,13 @@ static func click(g, mp: Vector2) -> void:
 		g.sfx.play("click")
 		return
 	if vista == "mercado":
-		var itens: Array = UICITY.a_venda(g)
+		var itens: Array = mercado_itens(g)
 		for k in range(COLUNAS * FILEIRAS):
 			var i := _pos * COLUNAS + k
 			if i < itens.size() and comprar_rect(mercado_rect(k)).has_point(mp):
+				if itens[i].has("preco_prata"):
+					comprar(g, str(itens[i]["id"]))
+					return
 				var r: Dictionary = UICITY.comprar_ou_equipar(g, itens[i])
 				g.UIH.toast(g, str(r["msg"]), bool(r["ok"]))
 				return
@@ -197,7 +223,7 @@ static func click(g, mp: Vector2) -> void:
 
 
 static func comprar(g, id: String) -> Dictionary:
-	var r := COL.comprar(g.prof, id)
+	var r := COL.comprar_moldura(g.prof, id) if id.begins_with("moldura_") else COL.comprar(g.prof, id)
 	if r["ok"]:
 		D.salvar(g)
 		g.TEL.ev(g, "loja_compra", {"item": id, "gold": int(g.prof.get("gold", 0))})
@@ -207,4 +233,4 @@ static func comprar(g, id: String) -> Dictionary:
 
 static func wheel(g, d: int) -> void:
 	if secao == "prata" and vista == "mercado":
-		_pos = C.rolar(_pos, d, C.linhas_ate(UICITY.a_venda(g).size(), COLUNAS, FILEIRAS))
+		_pos = C.rolar(_pos, d, C.linhas_ate(mercado_itens(g).size(), COLUNAS, FILEIRAS))
