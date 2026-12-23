@@ -137,10 +137,11 @@
       "tipo": "opcoes",
       "opcoes": [
         "parado",
+        "atirando",
         "andando",
         "atacando"
       ],
-      "largura": 226
+      "largura": 296
     },
     "teclas": {
       "tipo": "botao",

@@ -1,29 +1,44 @@
 {
   "_LEIA": "Dojo: mapa unico e novo, arena3d/mapa_dojo.gd le o bloco mapa daqui. Alvos sao relativos ao centro, em pixels da simulacao (24 px = 1 m). No bloco mapa.fundo_ceu ficam as ilhas flutuantes em volta da plataforma: cada ilha e [x, altura, z, escala, templo 0 ou 1], altura negativa fica abaixo da plataforma e aparece a camera de 60 graus. Troque nome, posicao e tamanho sem mexer no codigo.",
-  "_alvos": "Dummies de palha, vida fixa de 1000. time = inimigo ou aliado.",
+  "_alvos": "Dummies de palha, vida fixa de 1000. time = inimigo ou aliado. Cada aliado fica na mesma altura (y) do inimigo da frente: a raia deles. Mudou alguma posicao? Rode python3 ferramentas/pintar_dojo.py para repintar o chao.",
   "alvos": [
-    { "nome": "Dummy inimigo", "time": "inimigo", "x": 120, "y": 0 },
-    { "nome": "Dummy inimigo", "time": "inimigo", "x": 300, "y": -110 },
-    { "nome": "Dummy inimigo", "time": "inimigo", "x": 300, "y": 110 },
-    { "nome": "Dummy aliado", "time": "aliado", "x": -110, "y": 170 },
-    { "nome": "Dummy aliado", "time": "aliado", "x": 130, "y": 170 }
+    { "nome": "Dummy aliado", "time": "aliado", "x": -200, "y": -45 },
+    { "nome": "Dummy aliado", "time": "aliado", "x": -200, "y": 25 },
+    { "nome": "Dummy aliado", "time": "aliado", "x": -200, "y": 95 },
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 200, "y": -45 },
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 200, "y": 25 },
+    { "nome": "Dummy inimigo", "time": "inimigo", "x": 200, "y": 95 }
   ],
-  "_simulador": "Terminal que traz qualquer heroi com a vida e as defesas reais dele. x e y = terminal; plataforma = onde o heroi aparece; raio_px = distancia para a tecla F funcionar.",
+  "_disparos": "Tiro reto dos dummies de um lado para o outro. dano = quanto tira de voce se acertar (um dummy nao machuca o outro). atraso_raia_s = diferenca de tempo entre uma raia e a proxima.",
+  "disparos": { "intervalo_s": 1.8, "atraso_raia_s": 0.3, "velocidade": 330, "alcance": 420, "raio": 7, "dano": 20 },
+  "_inicio": "Onde o jogador aparece.",
+  "inicio": { "x": 0, "y": 60 },
+  "_simulador": "Terminal que traz qualquer heroi com a vida e as defesas reais dele. x e y = terminal, ao lado do altar; terminal_lado_px = tamanho da colisao dele; plataforma = altar onde o heroi aparece; raio_px = distancia para a tecla F funcionar.",
   "simulador": {
-    "x": -80, "y": -262, "raio_px": 90,
-    "plataforma_x": 40, "plataforma_y": -140, "plataforma_raio_m": 1.6,
+    "x": -84, "y": -168, "raio_px": 62, "terminal_lado_px": 26,
+    "plataforma_x": 0, "plataforma_y": -160, "plataforma_raio_m": 1.6,
     "heroi_inicial": "war", "rotulo_altura_m": 3.1
   },
   "_carga_suprema": "Circulo no chao que enche a ult na hora. recarga_s = tempo ate funcionar de novo.",
-  "carga_suprema": { "x": -290, "y": 130, "raio_px": 34, "recarga_s": 1.5, "rotulo_altura_m": 2.5 },
+  "carga_suprema": { "x": 0, "y": 190, "raio_px": 34, "recarga_s": 1.5, "rotulo_altura_m": 2.9 },
+  "_recarga": "Circulo que zera a recarga das habilidades (a ult fica com a carga suprema).",
+  "recarga": { "x": 170, "y": 190, "raio_px": 28, "recarga_s": 1.5, "rotulo_altura_m": 2.7 },
+  "_buffs": "Os mesmos buffs das partidas, sempre no mesmo lugar. tipo = dano, vel ou regen. Forca e duracao: data/balance.json, bloco buffs. volta_s = tempo ate aparecer de novo.",
+  "buffs": {
+    "volta_s": 3.0, "raio_px": 28, "rotulo_altura_m": 2.7,
+    "pontos": [
+      { "tipo": "dano", "x": -170, "y": 190 },
+      { "tipo": "vel", "x": -85, "y": 190 },
+      { "tipo": "regen", "x": 85, "y": 190 }
+    ]
+  },
   "_medidor": "recupera_s = tempo sem apanhar para o boneco curar e a contagem recomecar; mostra_s = quanto tempo os numeros ficam na tela depois do ultimo golpe.",
   "medidor": { "recupera_s": 3.0, "mostra_s": 8.0 },
   "velocidade_bonecos": 1.0,
   "mapa": {
-    "biombo_altura_m": 2.0,
+    "parede_altura_m": 2.6,
     "borda_altura_m": 0.55,
     "borda_espessura_m": 0.45,
-    "centro_raio_m": 3.5,
     "largura_m": 40.0,
     "plataforma_altura_m": 1.0,
     "poste_canto_altura_m": 1.15,
@@ -31,11 +46,10 @@
     "tatame_largura_m": 32.0,
     "tatame_profundidade_m": 20.0,
     "texturas": {
-      "biombo": "res://assets/arena3d/dojo_biombo.png",
-      "centro": "res://assets/arena3d/dojo_centro.png",
+      "deck": "res://assets/arena3d/dojo_deck.png",
       "estandarte": "res://assets/interface/login/estandarte.png",
-      "madeira": "res://assets/arena3d/dojo_madeira.png",
-      "tatame": "res://assets/arena3d/dojo_tatame.png"
+      "parede": "res://assets/arena3d/dojo_parede.png",
+      "piso": "res://assets/arena3d/dojo_piso.png"
     },
     "fundo_ceu": {
       "balanco_altura_m": 0.45,

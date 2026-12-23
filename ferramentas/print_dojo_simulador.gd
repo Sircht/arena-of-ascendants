@@ -1,6 +1,6 @@
 extends SceneTree
 # Prova do simulador do Dojo dentro do jogo: terminal com F, escolha do herói, dano com medidor,
-# dummies aliado e inimigo e carga suprema.
+# raias dos dummies atirando e faixa dos buffs.
 # Uso: godot --path . --resolution 1280x800 -s res://ferramentas/print_dojo_simulador.gd -- <pasta>
 
 var out := "user://prints-dojo"
@@ -67,7 +67,11 @@ func _rodar() -> void:
 	g.fx.banners.clear()
 	await _foto("dojo_inicio")
 	var c: Vector2 = g.CENTER
-	await _ir(g, c.x - 80.0, c.y - 215.0)
+	await create_timer(1.6).timeout
+	await _foto("raias_atirando")
+	await _ir(g, c.x, c.y - 20.0)
+	await _foto("quadra")
+	await _ir(g, c.x - 84.0, c.y - 130.0)
 	await _foto("terminal_perto")
 	_tecla(g, KEY_F)
 	print("F abriu: ", g.pick_open, " ", g.pick_alvo)
@@ -76,31 +80,29 @@ func _rodar() -> void:
 	g.pick_t = 1.0
 	await _foto("escolha_atlas")
 	_clicar(g, g.UIP.confirm_rect().get_center())
-	await _ir(g, c.x - 30.0, c.y - 90.0)
+	await _ir(g, c.x + 10.0, c.y - 95.0)
 	var alvo = g.DOJO.boneco_simulado(g)
 	print("simulado: ", alvo.cls, " vida ", alvo.maxhp)
-	for i in range(6):
-		g.dmg(alvo, 90.0, g.P[0], {"src": "q"})
+	for i in range(8):
+		g.dmg(alvo, 90.0, g.P[0], {"src": "q", "kb": 500.0, "ka": 0.3})
 		await _quadros(4)
+	print("fora do altar: ", Vector2(alvo.x, alvo.y).distance_to(alvo.dhome))
 	await _foto("dano_medidor")
-	while alvo.dqueda_t < 0.0:
-		g.dmg(alvo, 120.0, g.P[0], {"src": "q"})
-		await _quadros(3)
-	await _foto("eliminado")
-	for m in g.P:
-		if m.dummy and not m.dojo_sim:
-			g.dmg(m, 80.0, g.P[0] if m.team == 1 else g.P[4], {"src": "b"})
-	await _ir(g, c.x + 30.0, c.y + 90.0)
-	await _foto("dummies")
 	g.P[0].ult = 0.0
 	g.P[0].ult_ready = false
-	await _ir(g, c.x - 230.0, c.y + 130.0)
+	await _ir(g, c.x + 40.0, c.y + 160.0)
+	await _foto("faixa_buffs")
 	print("ult antes ", g.P[0].ult)
-	await _foto("carga_antes")
-	g.P[0].x = c.x - 290.0
+	g.P[0].x = c.x
+	g.P[0].y = c.y + 190.0
 	await _quadros(4)
 	print("ult depois ", g.P[0].ult)
 	await _foto("carga_pega")
+	await _ir(g, c.x - 170.0, c.y + 190.0)
+	print("buff de dano: ", g.P[0].buff_dano_t)
+	await _foto("buff_dano")
+	await _ir(g, c.x + 340.0, c.y - 150.0)
+	await _foto("canto")
 	_tecla(g, KEY_ESCAPE)
 	await _foto("aba_esc")
 	quit()

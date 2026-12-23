@@ -24,8 +24,8 @@ static func rodar(sim) -> Array:
 	sim.start_training()
 	if sim.state != "play":
 		falha.call("Dojo não abriu direto, sem partida")
-	if sim.obstacles.size() != 4 or not sim.buffs.is_empty():
-		falha.call("Dojo sem as quatro bordas baixas do tatame ou com buff de partida")
+	if sim.obstacles.size() != 5 or not sim.buffs.all(func(b): return b.get("fixo", false)):
+		falha.call("Dojo sem as quatro bordas baixas e o terminal, ou com buff sorteado de partida")
 	var bonecos := 0
 	for m in sim.P:
 		if m.dummy:
@@ -43,7 +43,7 @@ static func rodar(sim) -> Array:
 		if sim.P[0].ult != 100.0:
 			falha.call("reset não encheu a ult")
 	var mapa_src := FileAccess.get_file_as_string("res://arena3d/mapa_dojo.gd")
-	for trecho in ["_tatame", "_centro", "_bordas", "_biombo_norte", "borda_dojo", "_fundo_epico", "_ilha_fundo", "_nuvens_e_poeira", "ilha_flutuante", "nevoa_violeta", "cachoeira"]:
+	for trecho in ["_piso", "_bordas", "_parede_norte", "_faixa_de_buffs", "_terminal_solido", "borda_dojo", "_fundo_epico", "_ilha_fundo", "_nuvens_e_poeira", "ilha_flutuante", "nevoa_violeta", "cachoeira"]:
 		if not mapa_src.contains(trecho):
 			falha.call("mapa_dojo.gd sem " + trecho)
 	var jogo_src := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")

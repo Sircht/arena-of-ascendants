@@ -424,12 +424,14 @@ var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fan
 var _adm_obs_cfg := {}
 var tr_god := true
 var tr_nocd := false
-var dojo_inimigo_modo := "parado"   # parado, andando ou atacando
+var dojo_inimigo_modo := "atirando"   # parado, atirando (reto, na raia), andando ou atacando
 var dojo_ult_cheia := false
 var _dojo_cfg := {}
 var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de data/dojo.json)
 var dojo_sim_skin := ""
 var dojo_carga_t := 0.0       # tempo até a carga suprema voltar
+var dojo_recarga_t := 0.0     # tempo até o círculo de recarga voltar
+var dojo_tiros := {}          # dummy -> hora do próximo tiro
 var le_adm: LineEdit
 var pick_open := false         # seleção de herói na sala de treino (tecla H)
 var pick_sel := "war"
@@ -876,6 +878,11 @@ func _dojo_bordas() -> Array:
 		out.append(Rect2(CENTER + Vector2(float(b[0]), float(b[1]))
 			- Vector2(float(b[2]), float(b[3])) * 0.5,
 			Vector2(float(b[2]), float(b[3]))))
+	# base do terminal do simulador, a mesma de arena3d/mapa_dojo.gd (_terminal_solido)
+	var S := DOJO.bloco(self, "simulador")
+	if not S.is_empty():
+		var lado := Vector2.ONE * float(S.get("terminal_lado_px", 26.0))
+		out.append(Rect2(DOJO.ponto(self, S) - lado * 0.5, lado))
 	return out
 
 
@@ -921,8 +928,9 @@ func start_training() -> void:
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
 	P[0].moldura_eq = str(COL.visual(prof).get("moldura", "")) if prof is Dictionary else ""
 	P[0].adorno_eq = str(COL.visual(prof).get("adorno", "")) if prof is Dictionary else ""
-	P[0].x = CENTER.x - 160.0
-	P[0].y = CENTER.y
+	var inicio := DOJO.ponto(self, DOJO.bloco(self, "inicio"))
+	P[0].x = inicio.x
+	P[0].y = inicio.y
 	# mapa do Dojo (arena3d/mapa_dojo.gd): só as bordas baixas colidem, lidas de
 	# data/dojo.json; nada de partida vaza para o treino
 	obstacles = _dojo_bordas()
@@ -1007,6 +1015,9 @@ func dummy_ai(m: Fighter) -> void:
 	else:
 		m.mx = 0.0
 		m.my = 0.0
+		if not m.dojo_sim:   # dummy de raia olha reto para o da frente
+			m.ax = m.x + cos(DOJO.frente(self, m)) * 200.0
+			m.ay = m.y
 		# empurrado para longe: volta para o lugar dele quando param de bater
 		var casa := m.dhome - Vector2(m.x, m.y)
 		if casa.length() > 8.0 and gtime - m.dlast_t > 1.5:
@@ -2030,17 +2041,18 @@ func step_buffs() -> void:
 				if mode in ["ffa", "3x3"] and zone_u(float(b["x"]), float(b["y"])) > 1.0:
 					b["t"] = 2.0   # ponto fora da zona não spawna (a zona fecha)
 					continue
-				b["tipo"] = ["dano", "vel", "regen"][randi() % 3]
+				if not b.get("fixo", false):   # no Dojo cada ponto tem sempre o mesmo buff
+					b["tipo"] = ["dano", "vel", "regen"][randi() % 3]
 				b["ativo"] = true
 				sfx.play("buff_surge", -8.0 + dist_db(float(b["x"]), float(b["y"])))
 			continue
 		for m in P:
-			if m.hp <= 0.0 or (adm_fantasma and m == P[0]):
+			if m.hp <= 0.0 or m.dummy or (adm_fantasma and m == P[0]):
 				continue
-			if hyp(m.x - float(b["x"]), m.y - float(b["y"])) <= raio:
+			if hyp(m.x - float(b["x"]), m.y - float(b["y"])) <= float(b.get("raio_px", raio)):
 				aplicar_buff(m, str(b["tipo"]))
 				b["ativo"] = false
-				b["t"] = float(BC.get("respawn", 25.0))
+				b["t"] = float(b.get("volta_s", BC.get("respawn", 25.0)))
 				break
 
 

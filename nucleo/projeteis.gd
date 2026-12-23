@@ -50,6 +50,8 @@ func unicos(lista: Array) -> Array:
 
 
 static func pele(classe: String, src: String) -> String:
+	if src == "dojo":
+		return "treino"   # tiro dos dummies do Dojo
 	if classe == "dk" and src == "q":
 		return "dk_q"
 	if classe == "vorana" and src == "q":

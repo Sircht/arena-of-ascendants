@@ -366,6 +366,7 @@ func atualizar(sim, dt: float) -> void:
 		var b: Dictionary = buffs[i]
 		raiz.visible = true
 		raiz.position = mundo.call(float(b["x"]), float(b["y"]))
+		(pt["anel"] as MeshInstance3D).scale = Vector3.ONE * float(b.get("raio_px", raio_coleta_m * PPM)) / (raio_coleta_m * PPM)   # Dojo usa círculo menor
 		var tipo := str(b.get("tipo", ""))
 		var ativo: bool = bool(b.get("ativo", false)) and tipo in TIPOS
 		if ativo != bool(pt["ativo"]) or (ativo and tipo != str(pt["tipo"])):
@@ -377,7 +378,7 @@ func atualizar(sim, dt: float) -> void:
 		pt["tipo"] = tipo if ativo else str(pt["tipo"])
 		var carga := 1.0
 		if not ativo:
-			var dur := respawn if tipo != "" else primeiro
+			var dur := float(b.get("volta_s", respawn)) if tipo != "" else primeiro
 			carga = clampf(1.0 - float(b.get("t", 0.0)) / maxf(0.01, dur), 0.0, 1.0)
 		_animar(pt, ativo, tipo if ativo else "", carga, dt)
 
