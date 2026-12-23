@@ -41,7 +41,7 @@ static func partida_rect(k: int) -> Rect2:
 
 
 static func retrato(g, cls: String, r: Rect2, apagado := false) -> void:
-	g.UI.portrait(g, cls, r, apagado)
+	g.UI.avatar(g, "", cls, r, apagado)
 
 
 static func draw(g, mp: Vector2) -> void:

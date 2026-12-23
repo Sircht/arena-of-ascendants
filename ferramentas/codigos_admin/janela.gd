@@ -200,7 +200,7 @@ func _listar_itens() -> void:
 	var por_tipo := {"titulo": "Títulos", "icone": "Imagens de perfil"}
 	var grupos := {"Pacote Alpha": COL.itens_alpha(), "Pacote Beta": COL.itens_beta()}
 	for tipo in por_tipo:
-		grupos[por_tipo[tipo]] = COL.catalogo().filter(func(x): return x["tipo"] == tipo)
+		grupos[por_tipo[tipo]] = (COL.catalogo() + COL.avatares_exclusivos()).filter(func(x): return x["tipo"] == tipo)
 	grupos["Mercado"] = JSON.parse_string(FileAccess.get_file_as_string("res://data/loja.json"))["itens"]
 	for g in grupos:
 		var no := _marcavel(raiz, g)
