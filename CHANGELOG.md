@@ -1,3 +1,13 @@
+## Próxima versão: números de verdade nas descrições e CTRL para ver a conta
+- A descrição das skills lê o número do jogo (`{campo}` em `data/balance.json`), então não fica mais velha quando o balanceamento muda. O DANO e a RECARGA já saem com as suas cartas somadas.
+- Segurar CTRL: na skill, mostra a conta (base, % do atributo e o que cada carta deu). Na carta, mostra o antes e o depois no seu herói. Combo secreto novo não é revelado.
+- Resistência das cartas usa a mesma conta da defesa: cada carta sempre ajuda, mas ninguém vira imortal.
+- Carta nova Ferro em Brasa (rara): seus golpes cortam 40% da cura do inimigo por 3 s. Aparece FERIDO sobre ele.
+- Carta nova Vontade de Ferro (rara): atordoamento, gelo, raiz e lentidão duram 25% menos em você.
+- Descrições corrigidas: Boreas Q e Atlas básico não empurram; textos de Atlas, Daiken e Aion revisados.
+- Rede: versão `aoa-lan-19` (todos na sala precisam da mesma versão). Conta em `interface/conta_skill.gd`; teste em `ferramentas/testes/teste_conta_skill.gd`.
+- `ferramentas/balancear_cartas.gd` voltou a funcionar.
+
 ## Próxima versão
 - **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).
 - **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).

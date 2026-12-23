@@ -3962,6 +3962,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 # ---------------------------------------------------------------- dano / CC
 func curar(m: Fighter, valor: float) -> void:
 	var antes := m.hp
+	if m.ferida_t > 0.0:
+		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
 
@@ -3970,6 +3972,7 @@ func escudar(m: Fighter, valor: float) -> void:
 	m.escudo = valor
 
 func lentidao(t: Fighter, duracao: float, origem) -> void:
+	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
 		boletim.somar(self, origem, "cc")
@@ -4394,7 +4397,7 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t"]:
+	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t", "ferida_t"]:
 		m.set(k, maxf(0.0, m.get(k) - dt))
 	if m.boreas_ritmo_t <= 0.0:
 		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
@@ -5312,10 +5315,10 @@ func use_pocao(m: Fighter) -> void:
 		if not P.is_empty() and m == P[0]:
 			sfx.play("block", -6.0)
 		return
-	var cura := m.maxhp * float(PC.get("cura_pct", 0.30))
-	curar(m, cura)
+	var vida_antes := m.hp
+	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)))
 	m.cd["p"] = rec
-	IMPACTO.cura(self, m, cura)
+	IMPACTO.cura(self, m, m.hp - vida_antes)   # só o que curou de verdade
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 	if helmy_pocao:

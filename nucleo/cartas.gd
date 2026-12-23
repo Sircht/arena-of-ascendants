@@ -5,6 +5,8 @@ extends RefCounted
 # Os números e textos vêm de data/cartas.json (F5 recarrega). O desenho fica em interface/ui_cards.gd.
 # Tudo recebe `g` = o main.gd. Só roda no PC que simula a partida (o todos contra todos é contra bots).
 
+const STATUS := preload("res://interface/status_personagem.gd")
+const IDIOMA := preload("res://interface/idioma.gd")
 const RARIDADES := ["comum", "rara", "lendaria", "maldita"]
 
 
@@ -81,21 +83,7 @@ static func efeitos_da_carta(c: Dictionary, cls: String) -> Dictionary:
 
 # refaz m.mods: soma dos efeitos das cartas + bônus dos conjuntos ativos. Ajusta a vida máxima junto.
 static func recalcular(g, m) -> void:
-	var mods := {}
-	for id in m.cards:
-		var ef := efeitos_da_carta(g.card_by_id(id), m.cls)
-		for k in ef:
-			mods[k] = float(mods.get(k, 0.0)) + float(ef[k])
-	var cont := contar_familias(g, m.cards)
-	for fam in cont:
-		for d in degraus(g, fam):
-			if cont[fam] >= d[0]:
-				for k in d[1]:
-					mods[k] = float(mods.get(k, 0.0)) + float(d[1][k])
-	for cb in combos_ativos(g, m.cards):
-		var ec: Dictionary = cb.get("efeitos", {})
-		for k in ec:
-			mods[k] = float(mods.get(k, 0.0)) + float(ec[k])
+	var mods := mods_de(g, m.cards, str(m.cls), combos_ativos(g, m.cards))
 	m.mods = mods
 	# vida: base do herói x (1 + soma de "vida"); quem ganhou vida máx ganha a mesma vida atual
 	var base: float = float(g.CLS[m.cls]["hp"]) if g.CLS.has(m.cls) else m.maxhp
@@ -103,6 +91,66 @@ static func recalcular(g, m) -> void:
 	var dif: float = novo - m.maxhp
 	m.maxhp = novo
 	m.hp = minf(m.maxhp, m.hp + maxf(0.0, dif)) if m.hp > 0.0 else m.hp
+
+
+# soma dos efeitos de uma lista de cartas + conjuntos ativos + os combos passados
+static func mods_de(g, cards: Array, cls: String, combos: Array) -> Dictionary:
+	var mods := {}
+	for id in cards:
+		var ef := efeitos_da_carta(g.card_by_id(id), cls)
+		for k in ef:
+			mods[k] = float(mods.get(k, 0.0)) + float(ef[k])
+	var cont := contar_familias(g, cards)
+	for fam in cont:
+		for d in degraus(g, fam):
+			if cont[fam] >= d[0]:
+				for k in d[1]:
+					mods[k] = float(mods.get(k, 0.0)) + float(d[1][k])
+	for cb in combos:
+		var ec: Dictionary = cb.get("efeitos", {})
+		for k in ec:
+			mods[k] = float(mods.get(k, 0.0)) + float(ec[k])
+	return mods
+
+
+# de onde vem o efeito `k` do lutador: [[nome, valor], ...] (cartas, conjuntos, combos e evento da rodada)
+static func fontes(g, m, k: String) -> Array:
+	var out: Array = []
+	var vistas := {}
+	for id in m.cards:
+		if vistas.has(id):
+			continue
+		vistas[id] = true
+		var c: Dictionary = g.card_by_id(id)
+		var v := float(efeitos_da_carta(c, str(m.cls)).get(k, 0.0)) * nivel(m, str(id))
+		if v != 0.0:
+			out.append([str(c.get("nome", id)), v])
+	var cont := contar_familias(g, m.cards)
+	for fam in cont:
+		var soma := 0.0
+		for d in degraus(g, fam):
+			if cont[fam] >= d[0]:
+				soma += float(d[1].get(k, 0.0))
+		if soma != 0.0:
+			out.append([str(g.CARD_FAM.get(fam, {}).get("nome", fam)), soma])
+	for cb in combos_ativos(g, m.cards):
+		if float(cb.get("efeitos", {}).get(k, 0.0)) != 0.0:
+			out.append([str(cb.get("nome", "")), float(cb["efeitos"][k])])
+	if g.mode == "ffa" and float(g.ev_mods.get(k, 0.0)) != 0.0:
+		out.append([str(g.evento.get("nome", "")), float(g.ev_mods[k])])
+	return out
+
+
+# ---------------------------------------------------------------- reduções que empilham sem zerar
+# Resistência e tenacidade usam a mesma conta da defesa: 1/(1+x). Cada carta sempre ajuda, mas o que
+# passa nunca chega a zero. Valor negativo (carta maldita) aumenta direto: -0.15 vira 1,15.
+static func fator_menos(x: float) -> float:
+	return 1.0 / (1.0 + x) if x >= 0.0 else 1.0 - x
+
+
+# Ferida: quanto da cura do alvo some (teto "ferida_maxima" no config)
+static func corte_de_cura(g, x: float) -> float:
+	return clampf(x, 0.0, g.ccfg("ferida_maxima", 0.7))
 
 
 # ---------------------------------------------------------------- combos secretos
@@ -416,6 +464,12 @@ static func ao_acertar(g, s, t, real: float, o: Dictionary) -> void:
 	var at: float = g.modv(s, "atordoar_chance")
 	if at > 0.0 and randf() < at and t.armor <= 0.0:
 		g.cc(t, "stun", g.ccfg("atordoar_duracao", 0.45), s)
+	# Ferida: o alvo cura menos por um tempo (a mais forte vale). A cura passa por main.gd curar().
+	var fer := corte_de_cura(g, g.modv(s, "ferida"))
+	if fer > 0.0 and real > 0.0:
+		t.ferida = maxf(fer, t.ferida if t.ferida_t > 0.0 else 0.0)
+		t.ferida_t = g.ccfg("ferida_duracao", 3.0)
+		STATUS.registrar(t, "ferida", t.ferida_t)
 	var q: float = g.modv(s, "queimar")
 	if q > 0.0 and real > 0.0:
 		var dur := maxf(0.5, g.ccfg("queimar_duracao", 2.0))
@@ -717,6 +771,22 @@ static func linhas(g, ef: Dictionary) -> Array:
 				vs = "%+d" % roundi(v)
 			"s":
 				vs = "%ds" % roundi(v)
+			"menos":
+				# resistência e tenacidade: mostra quanto deixa de passar
+				vs = "%+d%%" % -roundi((1.0 - fator_menos(v)) * 100.0)
+			"corte":
+				vs = "-%d%%" % roundi(v * 100.0)
 		# "ruim": true no efeitos_info = efeito que é um preço (ex.: skill travada)
-		out.append({"v": vs, "r": str(info.get("rotulo", k)), "bom": (v >= 0.0) != bool(info.get("ruim", false))})
+		out.append({"v": vs, "r": _rotulo(g, str(info.get("rotulo", k))), "bom": (v >= 0.0) != bool(info.get("ruim", false))})
 	return out
+
+
+# rótulo com {campo} do config de cartas.json trocado pelo número de verdade
+static func _rotulo(g, txt: String) -> String:
+	if not "{" in txt:
+		return txt
+	txt = IDIOMA.t(txt)
+	for k in g.CARD_CFG:
+		if ("{%s}" % k) in txt:
+			txt = txt.replace("{%s}" % k, str(snappedf(float(g.CARD_CFG[k]), 0.1)).trim_suffix(".0"))
+	return txt

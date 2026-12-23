@@ -515,7 +515,7 @@ func _info_centro() -> void:
 	var dd := peca("descricao_habilidade")
 	var f2 := fonte(str(dd.get("fonte", "texto")))
 	var fs2 := maxi(6, int(float(dd.get("tamanho", 22)) * k))
-	var desc := UIS.cortar_texto(f2, IDIOMA.t(str(sk.get("desc", ""))) if en else str(sk.get("desc", "")),
+	var desc := UIS.cortar_texto(f2, UIS.UI.CONTA.descricao(g, cls, str(it[0]), sk),
 		largura, fs2, int(d.get("desc_max_linhas", 2)))
 	y += f2.get_height(fs2) * 0.95
 	if desc != "":
