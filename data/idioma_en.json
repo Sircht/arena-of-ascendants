@@ -2525,6 +2525,22 @@
     "Fora da loja": "Not for sale",
     "%s não está mais à venda.": "%s is no longer for sale.",
     "Itens exclusivos": "Exclusive items",
-    "Faltam %s de Gold para este item.": "You need %s more Gold for this item."
+    "Faltam %s de Gold para este item.": "You need %s more Gold for this item.",
+    "Pagar com Pix": "Pay with Pix",
+    "Tenho 18 anos ou sou o responsável pela compra.": "I am 18 or the guardian making this purchase.",
+    "O pagamento é pelo Mercado Pago. O Gold entra na conta assim que o Pix for confirmado.": "Payment is handled by Mercado Pago. Gold arrives as soon as the Pix is confirmed.",
+    "Gerar Pix": "Create Pix",
+    "Gerando...": "Creating...",
+    "Abra o app do seu banco, escolha Pix e leia o QR ou cole o código. Vale por 1 hora.": "Open your bank app, choose Pix and scan the QR or paste the code. Valid for 1 hour.",
+    "Esperando o pagamento...": "Waiting for payment...",
+    "Copiar código": "Copy code",
+    "Copiado": "Copied",
+    "Fechar": "Close",
+    "%s de Gold na sua conta!": "%s Gold added to your account!",
+    "A venda de Gold ainda não abriu.": "Gold sales are not open yet.",
+    "Você já gerou muitos Pix. Pague um deles ou espere uma hora.": "You created too many Pix codes. Pay one of them or wait an hour.",
+    "O Mercado Pago não respondeu. Nada foi cobrado: tente de novo.": "Mercado Pago did not respond. You were not charged: try again.",
+    "Sem resposta do servidor. Nada foi cobrado: tente de novo.": "No response from the server. You were not charged: try again.",
+    "O servidor não conseguiu gerar o Pix. Nada foi cobrado: tente de novo.": "The server could not create the Pix. You were not charged: try again."
   }
 }

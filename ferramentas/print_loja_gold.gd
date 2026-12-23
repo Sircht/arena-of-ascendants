@@ -121,3 +121,18 @@ func _jogo() -> void:
 	GOLD.saldo = 600
 	GOLD._servidor = GOLD.cfg()
 	await _print("10_vitrine")
+	GOLD._servidor["vende_gold"] = true
+	await _print("11_venda_ligada")
+	U.PIX.abrir(GOLD.pacotes()[1])
+	U.PIX.maior = true
+	await _print("12_pix_confirmar")
+	U.PIX._pix = {"gold": 525, "centavos": 990, "codigo": "exemplo"}
+	var ex := Image.create_empty(29, 29, false, Image.FORMAT_L8)   # desenho no lugar do QR de verdade: não paga nada
+	for i in range(29 * 29):
+		ex.set_pixel(i % 29, i / 29, Color.WHITE if (i * 7 + i / 29 * 3) % 5 < 3 else Color.BLACK)
+	ex.resize(580, 580, Image.INTERPOLATE_NEAREST)
+	U.PIX._qr = ImageTexture.create_from_image(ex)
+	U.PIX._proxima = INF
+	U.PIX.fase = "pagar"
+	await _print("13_pix_pagar")
+	U.PIX.fechar()

@@ -12,6 +12,7 @@ const IDIOMA := preload("res://interface/idioma.gd")
 const CAIU := {"codigo": 0, "dados": {}}
 
 static var _p: Array = []
+static var _vende := false       # o servidor de mentira diz se a venda está ligada
 
 
 static func _falha(m: String) -> void:
@@ -35,6 +36,7 @@ static func rodar(sim) -> Array:
 	_recusas(sim)
 	_repor(sim)
 	_tela(sim)
+	_pix(sim)
 	sim.supabase._apagar_pendente()
 	for campo in ["prof", "acc_name", "state"]:
 		sim.set(campo, antes[campo])
@@ -58,6 +60,7 @@ static func _servidor(sim, saldo: int, compras: Array, recibos := []) -> Array:
 	GOLD.limpar()
 	COD.limpar()
 	UIH.COMPRA_GOLD.fechar()
+	UIH.PIX.fechar()
 	var pedidos: Array = []
 	sim.prof = {"gold": 10, "colecao": [], "equip": {}}
 	sim.supabase.sessao = {"access_token": "teste", "refresh_token": "r1", "user_id": "teste"}
@@ -66,9 +69,9 @@ static func _servidor(sim, saldo: int, compras: Array, recibos := []) -> Array:
 	sim.supabase.transporte = func(metodo: String, caminho: String, corpo: Dictionary, _aut: bool) -> Dictionary:
 		pedidos.append({"caminho": caminho, "corpo": corpo.duplicate(true)})
 		if "loja_gold_ver" in caminho:
-			return {"codigo": 200, "dados": {"saldo": saldo, "vende_gold": false, "pacotes": GOLD.cfg()["pacotes"],
+			return {"codigo": 200, "dados": {"saldo": saldo, "vende_gold": _vende, "pacotes": GOLD.cfg()["pacotes"],
 				"conjuntos": vitrine, "entregas": recibos.duplicate(true)}}
-		if "loja_gold_comprar" in caminho:
+		if "gold_pix" in caminho or "loja_gold_comprar" in caminho:
 			return compras.pop_front() if not compras.is_empty() else CAIU
 		if metodo == "PATCH":
 			return {"codigo": 200, "dados": [{"nome": "Teste", "versao": corpo["versao"]}]}
@@ -234,3 +237,38 @@ static func _tela(sim) -> void:
 	L.click(sim, bt)
 	if J.aberto():
 		_falha("sem saldo a confirmação abriu")
+
+
+# Pix: precisa da venda ligada e da confirmação de idade; mostrar o QR não credita nada
+static func _pix(sim) -> void:
+	var P = UIH.PIX
+	var LG = UIH.LOJA.GOLD
+	_vende = true
+	var quadro := Marshalls.raw_to_base64(Image.create_empty(8, 8, false, Image.FORMAT_L8).save_png_to_buffer())
+	var pix := {"codigo": 200, "dados": {"ok": true, "codigo": "00020126", "qr": quadro, "gold": 250, "centavos": 490}}
+	var pedidos := _servidor(sim, 0, [{"codigo": 200, "dados": {"ok": false, "motivo": "provedor"}}, pix])
+	LG.click(sim, LG.botao_rect(LG.pacote_rect(0, 5)).get_center())
+	var pediu := func(): return pedidos.filter(func(x): return "gold_pix" in x["caminho"])
+	P.click(sim, P.botao_rect(1).get_center())
+	if not P.aberto() or not pediu.call().is_empty():
+		_falha("gerou Pix sem confirmar a idade")
+	P.click(sim, P.marcar_rect().get_center())
+	P.click(sim, P.botao_rect(1).get_center())
+	if P.fase != "confirmar" or P.erro != "provedor":
+		_falha("falha do provedor não apareceu: %s %s" % [P.fase, P.erro])
+	P.click(sim, P.botao_rect(1).get_center())
+	if P.fase != "pagar" or GOLD.saldo != 0 or pediu.call()[1]["corpo"] != {"pacote": "gold_250", "maior_ou_responsavel": true}:
+		_falha("o Pix não abriu certo: %s %d %s" % [P.fase, GOLD.saldo, str(pediu.call())])
+	if P._qr == null:
+		_falha("o QR que veio do servidor não virou imagem")
+	P._conferir(sim)
+	if not P.aberto():
+		_falha("a janela fechou antes de o Gold chegar")
+	P._saldo_antes = -250     # o servidor já mostra o Gold do pacote
+	P._conferir(sim)
+	if P.aberto():
+		_falha("o Gold chegou e a janela não fechou")
+	for motivo in ["fechada", "muitos", "provedor", "rede", "sessao", "erro"]:
+		if TX.t("loja.pix.erros." + motivo).begins_with("loja."):
+			_falha("motivo %s do Pix sem texto" % motivo)
+	_vende = false
