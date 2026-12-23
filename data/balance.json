@@ -172,6 +172,10 @@
     "regeneracao": {
       "pct_por_seg": 0.06,
       "duracao": 5.0
+    },
+    "recarga": {
+      "reducao_percentual_ult_fora_dojo": 0.2,
+      "reducao_maxima_ult_fora_dojo": 0.5
     }
   },
   "ataque_andando": {

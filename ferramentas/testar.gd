@@ -16,7 +16,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
 	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
-	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
+	"recarga_ponteiro", "reducao_percentual_ult_fora_dojo", "reducao_maxima_ult_fora_dojo", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
 	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca", "bot_alvo_fraco", "bot_vida_volta_tecelao", "bot_distancia_volta_vida_baixa",
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
@@ -184,6 +184,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_observador_adm.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo_simulador.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_recarga_buff.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_decal_range.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_simbolos_svg.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_skill_svg.gd").rodar(sim))
