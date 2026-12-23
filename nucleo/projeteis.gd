@@ -9,14 +9,24 @@ var _texturas: Dictionary = {}
 
 # Reservar antes de tocar mão, contador, animação ou lista. gtime avança só no
 # passo autoritativo. A chave por lutador/skill permite tiros de jogadores distintos.
-func reservar(dono: Object, src: String, tempo: float) -> bool:
-	var chave := "%s:%s" % [dono.get_instance_id(), src]
-	if _ultimo.get(chave, -INF) == tempo:
+
+func reservar(dono, src: String, tempo: float, quantidade: int = 1) -> bool:
+	var chave := str(dono.get_instance_id()) + ":" + src
+	var reg: Array = _ultimo.get(chave, [-1.0, 0])
+	if float(reg[0]) == tempo and int(reg[1]) >= maxi(1, quantidade):
 		return false
-	_ultimo[chave] = tempo
+	_ultimo[chave] = [tempo, (int(reg[1]) + 1) if float(reg[0]) == tempo else 1]
 	return true
 
-
+func angulos(quantidade: int, espalhamento_graus: float) -> Array:
+	var q := maxi(1, quantidade)
+	if q == 1:
+		return [0.0]
+	var total := deg_to_rad(maxf(0.0, espalhamento_graus))
+	var saida: Array = []
+	for i in q:
+		saida.append(-total * 0.5 + total * float(i) / float(q - 1))
+	return saida
 func limpar() -> void:
 	_ultimo.clear()
 	_ativos.clear()
