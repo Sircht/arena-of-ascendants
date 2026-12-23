@@ -81,6 +81,18 @@
 				"DE VOLTA!"
 			]
 		},
+		"matchpoint": {
+			"duracao_s": 1.8,
+			"espera_maxima_s": 8.0,
+			"prioridade": 85,
+			"trechos": [
+				"MATCHPOINT!",
+				"MATCHPOINT ·",
+				"MATCHPOINT DUPLO",
+				"MATCHPOINT MÚLTIPLO",
+				"MATCHPOINT RIVAL"
+			]
+		},
 		"placar": {
 			"duracao_s": 1.0,
 			"espera_maxima_s": 4.0,

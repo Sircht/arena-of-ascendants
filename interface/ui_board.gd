@@ -77,7 +77,12 @@ static func top_ffa(g) -> void:
 		var j := i - 3 if espelhado else i
 		var x := 10.0 + j * 112.0 if not espelhado else 622.0 + j * 112.0
 		var cor: Color = SALA.cor_equipe(m.team)
-		_chip_topo(g, m, x, espelhado, cor, "#%d  %d" % [i + 1, g.ffa_pts(m)])
+		var na_meta: bool = g.em_matchpoint(m.team)
+		_chip_topo(g, m, x, espelhado, cor, ("★ " if na_meta else "") + "#%d  %d" % [i + 1, g.ffa_pts(m)])
+		if na_meta:
+			# quem está em matchpoint brilha em dourado: é quem precisa cair nesta rodada
+			var brilho := 0.55 + 0.45 * absf(sin(g.gtime * 4.0))
+			g.draw_rect(Rect2(x - 3.0, 4, 110, 37), Color(1.0, 0.85, 0.3, brilho), false, 2.0)
 		if g.crown != null and g.crown.team == m.team:
 			preload("res://interface/ui_cards.gd").crown_mark(g, Vector2(x + 90.0 if espelhado else x + 14.0, 5.0))
 	_centro_topo(g, g.placar_pontos_texto() if g.ffa_duplas else "%d:%02d" % [resta / 60, resta % 60], (g.matchpoint_texto() + " · " if g.matchpoint_texto() != "" else "meta %d · " % g.meta_pontos_partida) + "R%d · %d vivos" % [maxi(1, g.rodada), g.ffa_alive().size()], resta)

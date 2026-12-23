@@ -1,3 +1,10 @@
+## Próxima versão: match point decide a partida
+- A partida não acaba mais sozinha na rodada 6. Ela só termina quando um lado bate a meta de pontos (entra em MATCHPOINT) e depois vence uma rodada. O teto de 12 rodadas ficou só como trava (`maximo_rounds` em `data/pontos_partida.json`).
+- Bater a meta na última rodada também dá direito à rodada decisiva.
+- Quem fecha o match point é sempre o 1º lugar no pódio, no boletim e no ouro, mesmo se um rival tiver mais pontos.
+- Os avisos de match point aparecem do ponto de vista de cada jogador, também na sala em rede, e não somem mais atrás do aviso de fim de rodada (`data/avisos.json`).
+- No topo da tela, quem está em match point ganha estrela e moldura dourada.
+- Música, som e narração de decisão tocam só quando a rodada pode mesmo fechar a partida.
 ## Próxima versão: buffs do Dojo arrumados
 - O símbolo de cada buff fica no meio do círculo e virado para a câmera. Recarregando, ele encolhe e vai crescendo até voltar.
 - Os ícones dos buffs ativos ficam embaixo do personagem. Em tela 16:9 eles apareciam deslocados para a esquerda (`mundo/buffs_visual.gd`, vale para todos os modos).

@@ -1226,6 +1226,8 @@ func h_start(d: Dictionary) -> void:
 	g.pontos_encerrada = false
 	g.pontos_matchpoint = []
 	g.matchpoint_avisados = []
+	g.matchpoint_rodada_avisada = []
+	g.quase_avisado = false
 	g.definir_meta_pontos(sala_cfg.get("meta_pontos", SALA.meta_padrao()))
 	g.best_combo = 0
 	g.match_t0 = g.gtime
