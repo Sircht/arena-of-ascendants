@@ -1,11 +1,11 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.82-alpha",
+  "versao": "0.1.83-alpha",
   "build": "",
-  "codinome": "Mapa com construcoes, pilares do Atlas e pecas 2D novas",
+  "codinome": "Vorana chega, Lyra e Aion refeitos, Boreas novo",
   "destaques": [
-    "Mapa de 105 m com 18 construcoes, corredores e fluxo de emboscada",
-    "Atlas: pilares da ult na cor de cada skin (padrao dourada, Alpha roxa, Beta ciano)",
-    "20 pecas 2D de efeitos novas (Codex), sem mudar receitas nem o Brom"
+    "Heroina nova: Vorana, maga de fogo que atira com o dedo e gira em ate 3 dashes na ult",
+    "Lyra e Aion com modelo, pintura e animacoes novas (Aion nas duas formas)",
+    "Boreas: o basico agora cai onde voce clica, a passiva Ritmo Glacial acelera ataques seguidos e a ult tem visual novo"
   ]
 }
