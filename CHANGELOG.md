@@ -2,7 +2,7 @@
 - Heroína nova: maga de fogo que atira com o dedo, feita para lutar em movimento. Modelo 3D, animações, efeitos, sons, ícones e retrato próprios.
 - Básico: tiros rápidos, uma mão de cada vez, sem parar de andar. Q: tiro que atravessa todos e deixa Brasa; o próximo tiro no alvo explode em área.
 - E: aro de fogo que empurra e dá escudo se acertar. SHIFT: dash que risca o chão e deixa uma trilha queimando.
-- Ult: gira por 6 segundos atirando para todos os lados. Andando, atira o dobro e recarrega o dash; parada, perde metade dos tiros.
+- Ult: dash girando até o mouse com uma rajada de fogo em volta. Uma barra vale até 3 dashes em 5 segundos, e o último termina em explosão.
 - Números em `data/balance.json` (`vorana`), efeitos em `data/efeitos_skill/vorana.json`, modelo em `ferramentas/vorana/gerar.py`.
 
 ## Próxima versão: atualizações bem menores

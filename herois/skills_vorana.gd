@@ -8,39 +8,39 @@ extends RefCounted
 # M1 Dedo no Gatilho: tiros rápidos, uma mão de cada vez. Atira andando.
 # Q  Tiro Engatilhado: puxa o gatilho e solta um tiro que atravessa todo mundo e deixa Brasa.
 # E  Aro de Fogo: roda no calcanhar e abre um aro em volta. Lentidão em quem pega; escudo se acertar alguém.
-# R  Pião de Fogo: gira atirando para todos os lados por "duracao" s, mais rápida. Andando atira no ritmo
-#    cheio; parada, na metade. Cada "recarga_por_px" px andados tira 1 s da recarga do SHIFT.
-#    Tiro que sai perto da mira vai no alvo (g.shoot corrige), então mirar bem ainda vale.
+# R  Pião de Fogo: dash até o mouse girando, com uma rajada de fogo em volta do corpo. Pode apertar R de novo
+#    até completar "dashes" dashes dentro de "duracao" s. O último fecha com uma explosão.
 # SHIFT Risca-Fósforo: dash até o mouse que deixa uma trilha queimando.
 #
 # Visual e som de cada skill: data/efeitos_skill/vorana.json. Aqui só o instante em que entram.
-# Estado guardado em "meta", só no anfitrião: vor_fim (quando a ult acaba), vor_ini (início da volta),
-#   vor_mao (tiro par ou ímpar), vor_brasa_ate (no alvo), vor_brasa_dono (no alvo), vor_pisca (desenho da Brasa).
+# Estado da ult em m.chg_t, que o HUD e o bot leem: vult (segundos que restam da janela), vult_n (dashes que faltam).
+# Em "meta", só no anfitrião: vor_mao (tiro par ou ímpar), vor_brasa_ate, vor_brasa_dono e vor_pisca (no alvo).
 
+const BOT := preload("res://nucleo/bot.gd")
 const COL := Color(1.0, 0.48, 0.12)
-const VOLTA_S := 0.6      # uma volta do pião: igual ao clipe "ult_giro" (ferramentas/vorana/animacao.py)
 
 
 static func meta(o, k: String, def = 0.0):
 	return o.get_meta(k) if o.has_meta(k) else def
 
 
-static func girando(g, m) -> bool:
-	return m.hp > 0.0 and g.gtime < float(meta(m, "vor_fim"))
+static func na_ult(m) -> bool:
+	return m.hp > 0.0 and float(m.chg_t.get("vult", 0.0)) > 0.0 and float(m.chg_t.get("vult_n", 0.0)) > 0.0
 
 
 static func act(g, m) -> void:
 	_piscar_brasa(g, m)
-	var na_ult := girando(g, m)
-	m.chg_t["vult"] = maxf(0.0, float(meta(m, "vor_fim")) - g.gtime) if na_ult else 0.0   # o bot lê daqui
-	if m.pr and not na_ult and g.ult_ready(m):
+	if na_ult(m):
+		m.buff_vel_t = maxf(m.buff_vel_t, 0.2)
+	if m.pr and na_ult(m) and m.root <= 0.0:
+		m.cd["r"] = float(m.cd.get("r", 0.0)) + 0.1   # a recarga subir avisa a fila de comandos que este R já saiu
+		_dash_piao(g, m)
+	elif m.pr and not na_ult(m) and g.ult_ready(m) and m.root <= 0.0:
 		r_piao(g, m)
 	elif m.pq and m.cd["q"] <= 0.0:
 		q_engatilhado(g, m)
 	elif m.pe and m.cd["e"] <= 0.0:
 		e_aro(g, m)
-	elif na_ult:
-		_girar(g, m)
 	elif m.fire and m.cd["b"] <= 0.0:
 		basico(g, m)
 
@@ -130,43 +130,59 @@ static func _aro_bate(g, a: Dictionary) -> void:
 static func r_piao(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	g.spend_ult(m)
-	var entrada: float = S.get("atraso", 0.33)
-	m.lock = entrada + 0.17
-	m.lmv = 0.5
-	m.set_meta("vor_fim", g.gtime + m.lock + float(S.get("duracao", 6.0)))
-	m.set_meta("vor_ini", -1.0)
-	g.set_sp(m, ["ult_liga"], m.lock)
-	g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio_impacto", 84.0), "delay": entrada,
-		"dmg": S.get("dano_final", 120.0), "kb": S.get("empurrao", 260.0), "col": COL, "efx": "vorana/r"})
+	m.chg_t["vult_n"] = float(S.get("dashes", 3.0))
+	m.chg_t["vult"] = float(S.get("duracao", 5.0))
 	g.sfx.play_voice("vorana", "ult")
+	_dash_piao(g, m)
 
 
-# cada passo da simulação enquanto a ult está ligada e ela está livre
-static func _girar(g, m) -> void:
+static func _dash_piao(g, m) -> void:
 	var S: Dictionary = g.sk(m, "r")
-	var resta: float = float(meta(m, "vor_fim")) - g.gtime
-	var vel := Vector2(m.vx, m.vy).length()
-	m.buff_vel_t = maxf(m.buff_vel_t, 0.2)
-	# correr recarrega o dash
-	if m.cd["s"] > 0.0:
-		m.cd["s"] = maxf(0.0, float(m.cd["s"]) - vel * g.DT / maxf(1.0, float(S.get("recarga_por_px", 60.0))))
-	# o clipe de giro volta sozinho depois de um dash ou de outra skill
-	if m.seq.is_empty() or str(m.seq[0]) != "giro" or m.seq_left <= 0.0:
-		g.set_sp(m, ["giro"], resta + 0.05)
-		m.set_meta("vor_ini", g.gtime)
-		m.set_meta("vor_mao", 0)
-	if m.cd["b"] > 0.0:
+	m.chg_t["vult_n"] = float(m.chg_t["vult_n"]) - 1.0
+	var ultimo: bool = float(m.chg_t["vult_n"]) <= 0.0
+	var dura: float = S.get("tempo_dash", 0.26)
+	var destino: Vector2 = g.medir_destino_dash(m, float(S.get("alcance", 185.0)))
+	m.dash = dura
+	m.steer = false
+	m.dash_preciso = g._dash_preciso(m)
+	m.dash_destino_x = destino.x
+	m.dash_destino_y = destino.y
+	m.dvx = (destino.x - m.x) / dura
+	m.dvy = (destino.y - m.y) / dura
+	m.lock = 0.0
+	m.armor = maxf(m.armor, dura)   # girando não é empurrada nem atordoada
+	g.set_sp(m, ["giro"], dura + 0.14)
+	g.fx.skill("vorana/r", m)
+	# a rajada acompanha o corpo: cada batida mede quem está em volta de onde ela está naquele instante
+	var batidas := int(S.get("batidas", 3))
+	for i in batidas:
+		g.add_area({"o": m, "src": "r", "k": "c", "x": m.x, "y": m.y, "r": S.get("raio", 130.0),
+			"delay": 0.03 + dura * i / maxf(1.0, batidas - 1.0), "col": COL, "cb": _rajada})
+	if ultimo:
+		m.chg_t["vult"] = 0.0
+		g.add_area({"o": m, "src": "r", "k": "c", "x": destino.x, "y": destino.y, "r": S.get("raio_impacto", 96.0),
+			"delay": dura + 0.08, "dmg": S.get("dano_final", 120.0), "kb": S.get("empurrao", 260.0), "col": COL, "efx": "vorana/r_fim"})
+
+
+static func _rajada(g, a: Dictionary) -> void:
+	var m = a["o"]
+	var S: Dictionary = g.sk(m, "r")
+	a["x"] = m.x
+	a["y"] = m.y
+	g.fx.skill("vorana/r_rajada", m)
+	for t in g.enemies(m):
+		if g.in_shape(a, t.x, t.y, g.corpo(t)) and BOT.linha_tiro(g, Vector2(m.x, m.y), Vector2(t.x, t.y)):
+			g.dmg(t, float(S.get("dano", 30.0)), m, {"src": "r", "ka": atan2(t.y - m.y, t.x - m.x), "snd": ""})
+			g.fx.skill_acerto("vorana/r_rajada", m, t)
+
+
+# o relógio da janela anda em todo passo, também no meio do dash
+static func passo(g, m) -> void:
+	if float(m.chg_t.get("vult", 0.0)) <= 0.0:
 		return
-	var n := int(meta(m, "vor_mao", 0))
-	m.set_meta("vor_mao", n + 1)
-	m.cd["b"] = float(S.get("tick", 0.066)) * (1.0 if vel > 40.0 else 2.0)
-	# mão da frente e mão de trás se alternam: o tiro sai de onde o dedo está nesta volta
-	var ang: float = m.f + TAU * fposmod((g.gtime - float(meta(m, "vor_ini"))) / VOLTA_S, 1.0) + (PI if n % 2 == 1 else 0.0)
-	g.shoot(m, S, ang, {"col": COL, "vorana": true}, "r")
-	if n % 3 == 0:
-		g.fx.skill("vorana/r_tiro", m, {"angulo": ang})
-	if n % 9 == 0:
-		g.fx.skill("vorana/r_giro", m)
+	m.chg_t["vult"] = maxf(0.0, float(m.chg_t["vult"]) - g.DT) if m.hp > 0.0 else 0.0
+	if m.chg_t["vult"] <= 0.0:
+		m.chg_t["vult_n"] = 0.0
 
 
 # ---- SHIFT: Risca-Fósforo

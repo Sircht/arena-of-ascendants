@@ -1028,7 +1028,7 @@
     "tecido_fluidez_porcentagem": 110
   },
   "vorana": {
-    "_nota": "GLB gerado por ferramentas/vorana/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: tiro1 e tiro2 alternam as mãos, giro é o pião da ult (uma volta a cada 0,60 s, mesmo relógio dos tiros da skill). andar_mirando = corre com os braços na mira enquanto segura o tiro.",
+    "_nota": "GLB gerado por ferramentas/vorana/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: tiro1 e tiro2 alternam as mãos, giro é o pião da ult (uma volta por dash). andar_mirando = corre com os braços na mira enquanto segura o tiro.",
     "vel_ref": 138,
     "modelo": "res://assets/vorana/3d/vorana.glb",
     "altura_m": 2.05,
@@ -1083,7 +1083,7 @@
       },
       "giro": {
         "clipe": "ult_giro",
-        "velocidade": 1.0,
+        "velocidade": 2.3,
         "impacto": 0.0,
         "loop": true
       }

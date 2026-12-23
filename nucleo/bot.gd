@@ -686,19 +686,18 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 			_dash_para(m, u)
 	elif c == "vorana":
 		# Vorana: Q para deixar Brasa (o básico explode sozinho), aro quando colam, dash para sair ou,
-		# na ult, para colar: o pião machuca mais de perto
-		var piao := float(m.chg_t.get("vult", 0.0)) > 0.3
+		# na ult, os três dashes seguidos em cima do alvo
+		var piao := float(m.chg_t.get("vult", 0.0)) > 0.0
 		if d < float(q.get("alcance", 400.0)) * 0.85 and linha and r < 0.3 and pronto.call("q") and not piao:
 			m.pq = true
 			_mirar(m, f, float(q.get("atraso", 0.27)) + d / maxf(200.0, float(q.get("velocidade", 1150.0))), peso_previsao, erro_mira)
 		if d < float(e.get("raio", 82.0)) * 0.95 and r < 0.4 and pronto.call("e"):
 			m.pe = true
-		if ult and not piao and d < float(rr.get("alcance", 215.0)) * 0.8:
+		# o dash da ult vai até a mira: passa perto do alvo e a rajada pega nos dois lados
+		if (ult or piao) and d < float(rr.get("alcance", 185.0)) + 60.0 and r < 0.5:
 			m.pr = true
 		if pronto.call("s"):
-			if piao and d > 90.0 and d < 260.0 and r < 0.6:
-				_dash_para(m, u)
-			elif not piao and d < 100.0 and r < 0.5:
+			if not piao and d < 100.0 and r < 0.5:
 				_dash_para(m, -u)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):

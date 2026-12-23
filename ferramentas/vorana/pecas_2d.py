@@ -63,6 +63,23 @@ def piao(t):
     return tons(d * .9, .012, .036, .007)
 
 
+def rajada(t):
+    """rajada da ult: balas de fogo saindo do corpo para todos os lados até a borda do raio"""
+    d = np.full(base.X.shape, -1, np.float32)
+    rng = np.random.default_rng(11)
+    for i in range(18):
+        a = i * 2 * np.pi / 18 + rng.uniform(-.12, .12) + t * .22
+        u = np.clip(t * 1.25 - rng.uniform(0, .22), 0, 1)      # cada bala sai num instante um pouco diferente
+        r = .16 + .74 * (1 - (1 - u) ** 1.7)
+        k = min(1, u * 6) * (1 - max(0, (u - .72) / .28)) ** .6
+        if k <= .02:
+            continue
+        cab = (np.cos(a) * r, np.sin(a) * r)
+        d = np.maximum(d, .050 * k - np.hypot(base.X - cab[0], base.Y - cab[1]))
+        d = np.maximum(d, chama(cab, a + np.pi, (.32 - .10 * u) * k, .048 * k, .25, 5))
+    return tons(d * 1.1, .010, .030, .006)
+
+
 def boca(t):
     """clarão do tiro na ponta do dedo: estrela curta que aponta para a frente (+X)"""
     d = np.full(base.X.shape, -1, np.float32)
@@ -131,7 +148,7 @@ def tiro(nome, w, h, comp, larg, lingua):
 if __name__ == "__main__":
     base.DEST = RAIZ / "assets/vfx/vorana"
     base.DEST.mkdir(parents=True, exist_ok=True)
-    for nome, n, f in (("aro", 384, aro), ("piao", 384, piao), ("boca", 192, boca)):
+    for nome, n, f in (("aro", 384, aro), ("piao", 384, piao), ("rajada", 448, rajada), ("boca", 192, boca)):
         salvar(nome, n, f)
     tiro("vorana", 128, 72, 1.9, .36, 4)
     tiro("vorana_q", 128, 72, 2.45, .46, 5)

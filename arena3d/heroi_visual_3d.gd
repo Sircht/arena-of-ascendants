@@ -939,7 +939,7 @@ func sincronizar(m, sim, dt: float) -> void:
 		_tocar("stun", _nome_clipe("stun"), false, 1.0, MISTURA)
 	elif m.flash > 0.0 and not m.blk and not golpe and not correndo and m.dash <= 0.0 and m.ch <= 0.0 and _nome_clipe("hurt") != "" and estado != "hurt":
 		_tocar("hurt", _nome_clipe("hurt"), true, 1.0, MISTURA_GOLPE)
-	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra)):
+	elif m.dash > 0.0 and not (golpe and (not _pernas.is_empty() or quebra_terra or str(m.seq[0]) == "giro")):   # giro = dash da ult da Vorana
 		var dur := 0.22
 		if sim != null:
 			dur = maxf(0.05, float(sim.sk(m, "s").get("duracao", 0.22)))

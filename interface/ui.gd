@@ -810,6 +810,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 			else:
 				frac = 1.0 - clampf(m.ult / 100.0, 0.0, 1.0)
 				label = "" if ready else "%d%%" % int(m.ult)
+			if m.cls == "vorana" and float(m.chg_t.get("vult_n", 0.0)) > 0.0:
+				# dashes da ult que ainda faltam; a varredura é o tempo que resta para usar
+				secs = 0.0
+				ready = true
+				frac = 0.0
+				label = "x%d" % int(m.chg_t["vult_n"])
 		6:
 			# tecla C do Aion: recarga da troca de forma (balance aion.skills.f)
 			secs = float(m.cd.get("f", 0.0))

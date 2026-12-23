@@ -1,6 +1,6 @@
 extends RefCounted
-# Vorana: o que faz o kit dela ser dela. Brasa que explode, ult que premia andar, escudo só se o aro acertar,
-# trilha do dash e o clipe de giro no mesmo ritmo dos tiros.
+# Vorana: o que faz o kit dela ser dela. Brasa que explode, ult de três dashes, escudo só se o aro acertar,
+# trilha do dash e os clipes do modelo.
 
 const SV := preload("res://herois/skills_vorana.gd")
 
@@ -25,23 +25,32 @@ static func _dupla(sim, dx: float) -> Array:
 	return [a, b]
 
 
-# 1 s de ult ligada; devolve quantos tiros saíram, em quantos quadrantes e quanto o dash recarregou
-static func _ult(sim, vel: float) -> Dictionary:
-	var a = _dupla(sim, 900.0)[0]
-	a.set_meta("vor_fim", sim.gtime + 5.0)
-	a.cd["s"] = 7.0
-	a.vx = vel
-	var tiros := 0
-	var lados := {}
-	for i in int(round(1.0 / sim.DT)):
+# gasta a ult inteira apertando R em todo passo, com a mira em cima do alvo
+static func _ult(sim, dx: float) -> Dictionary:
+	var d := _dupla(sim, dx)
+	var a = d[0]
+	var b = d[1]
+	b.maxhp = 90000.0
+	b.hp = b.maxhp
+	a.ult = 100.0
+	a.cd["r"] = 0.0
+	var dashes := 0
+	for i in 60:
 		sim.gtime += sim.DT
-		a.cd["b"] = maxf(0.0, float(a.cd["b"]) - sim.DT)
-		sim.proj = []
-		SV.act(sim, a)
-		for s in sim.proj:
-			tiros += 1
-			lados[int(fposmod(atan2(float(s["vy"]), float(s["vx"])), TAU) / (PI / 2.0))] = true
-	return {"tiros": tiros, "lados": lados.size(), "recarga": 7.0 - float(a.cd["s"])}
+		a.ax = b.x
+		a.ay = b.y
+		if a.dash <= 0.0:
+			a.pr = true
+			SV.act(sim, a)
+			if a.dash > 0.0:
+				dashes += 1
+		SV.passo(sim, a)
+		a.x += a.dvx * minf(a.dash, sim.DT)
+		a.y += a.dvy * minf(a.dash, sim.DT)
+		a.dash = maxf(0.0, a.dash - sim.DT)
+		sim.step_areas()
+	a.pr = false
+	return {"dashes": dashes, "dano": b.maxhp - b.hp, "resta": float(a.chg_t.get("vult", 0.0))}
 
 
 static func rodar(sim) -> Array:
@@ -70,15 +79,26 @@ static func rodar(sim) -> Array:
 	if sim.areas.size() != 1:
 		problemas.append("Vorana: a mesma Brasa explodiu duas vezes")
 
-	# ult: todos os lados, andar vale o dobro e recarrega o dash
-	var andando := _ult(sim, 180.0)
-	var parada := _ult(sim, 0.0)
-	if int(andando["lados"]) < 4:
-		problemas.append("Vorana: a ult não atirou para todos os lados (%d de 4)" % andando["lados"])
-	if float(andando["tiros"]) < float(parada["tiros"]) * 1.4:
-		problemas.append("Vorana: andar na ult tem de atirar bem mais (%d andando, %d parada)" % [andando["tiros"], parada["tiros"]])
-	if float(andando["recarga"]) < 2.0 or float(parada["recarga"]) > 0.05:
-		problemas.append("Vorana: só andar recarrega o dash (%.2f andando, %.2f parada)" % [andando["recarga"], parada["recarga"]])
+	# ult: três dashes com uma barra só, e a rajada só pega quem está perto
+	var perto := _ult(sim, 120.0)
+	var longe := _ult(sim, 1500.0)
+	var R: Dictionary = sim.sk(sim.P[0], "r")
+	if int(perto["dashes"]) != int(R.get("dashes", 3)):
+		problemas.append("Vorana: a ult deu %d dashes, o balance pede %d" % [perto["dashes"], int(R.get("dashes", 3))])
+	if float(perto["dano"]) <= 0.0 or float(longe["dano"]) > 0.0:
+		problemas.append("Vorana: rajada da ult errada (%.0f de dano perto, %.0f longe)" % [perto["dano"], longe["dano"]])
+	if float(perto["resta"]) > 0.0:
+		problemas.append("Vorana: a janela da ult tem de fechar no último dash")
+	# parou de apertar: a janela acaba sozinha
+	var so_um = _dupla(sim, 1500.0)[0]
+	so_um.ult = 100.0
+	so_um.cd["r"] = 0.0
+	so_um.pr = true
+	SV.act(sim, so_um)
+	for i in int(float(R.get("duracao", 5.0)) * 30.0) + 3:
+		SV.passo(sim, so_um)
+	if SV.na_ult(so_um):
+		problemas.append("Vorana: a janela da ult não acaba")
 
 	# E: escudo só se acertar alguém
 	for caso in [[40.0, true], [600.0, false]]:
@@ -93,15 +113,13 @@ static func rodar(sim) -> Array:
 	if sim.areas.is_empty() or float(sim.areas[0].get("dur", 0.0)) <= 0.0:
 		problemas.append("Vorana: o dash não deixou trilha")
 
-	# modelo: todos os clipes existem e o giro dura uma volta da simulação
+	# modelo: todos os clipes existem 
 	var H: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/herois_3d.json"))["vorana"]
 	var no: Node = (load(str(H["modelo"])) as PackedScene).instantiate()
 	var ap: AnimationPlayer = no.find_children("*", "AnimationPlayer", true, false)[0]
 	for c in ["idle", "run", "stun", "selecao", "tiro_d", "tiro_e", "q_engatilha", "e_aro", "ult_liga", "ult_giro", "risca", "die"]:
 		if not ap.has_animation(c):
 			problemas.append("Vorana: falta o clipe " + c)
-	if ap.has_animation("ult_giro") and absf(ap.get_animation("ult_giro").length - SV.VOLTA_S) > 0.02:
-		problemas.append("Vorana: ult_giro com %.2f s e a simulação gira em %.2f s" % [ap.get_animation("ult_giro").length, SV.VOLTA_S])
 	no.free()
 
 	sim.P = salvo_p

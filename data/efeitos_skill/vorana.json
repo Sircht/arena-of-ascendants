@@ -1,149 +1,702 @@
 {
   "_leia": "VORANA: fogo que sai do dedo. Guia: docs/EFEITOS_SKILL.md. Desenhos próprios em assets/vfx/vorana (ferramentas/vorana/pecas_2d.py) e sons próprios vorana_* (ferramentas/vorana/sons.py). O tiro em si é desenhado por nucleo/projeteis.gd. Ossos da ponta do dedo: indicador_2.R (mão do lado do fogo) e indicador_2.L.",
-  "paleta": {"principal": "ff7a1c", "nucleo": "fff0a4", "sombra": "6a1420", "vermelho": "e0361c", "poeira": "b89a80", "fumaca": "5a4048"},
+  "paleta": {
+    "principal": "ff7a1c",
+    "nucleo": "fff0a4",
+    "sombra": "6a1420",
+    "vermelho": "e0361c",
+    "poeira": "b89a80",
+    "fumaca": "5a4048"
+  },
   "modelos": {
-    "boca_direita": {"tipo": "sprite", "textura": "vorana/boca", "grade": [4, 2], "desenho": true, "plano": "chao", "pela_mira": true, "frente_m": 1.25, "altura_m": 1.3, "tamanho_m": 1.5, "vida": 0.13, "entra": 0.0, "sai": 0.9, "ordem": 2, "cor": "@principal", "nucleo": "@nucleo"},
-    "aro_fogo": {"tipo": "sprite", "textura": "vorana/aro", "grade": [4, 2], "desenho": true, "plano": "chao", "ancora": "ponto", "tamanho_raios": 1.32, "altura_m": 0.35, "vida": 0.46, "giro_sorteado": true, "entra": 0.0, "sai": 0.9, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
-    "espiral": {"tipo": "sprite", "textura": "vorana/piao", "grade": [4, 2], "desenho": true, "plano": "chao", "segue": true, "tamanho_m": 4.4, "altura_m": 1.0, "vida": 0.6, "giro_sorteado": true, "gira_graus_s": 260, "entra": 0.0, "sai": 0.85, "cor": "@principal", "nucleo": "@nucleo"},
-    "coroa_fogo": {"tipo": "sprite", "textura": "valeron/coroa", "grade": [4, 2], "desenho": true, "plano": "chao", "vida": 0.42, "giro_sorteado": true, "entra": 0.0, "sai": 0.85, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
-    "faisca_fogo": {"usa": "faiscas", "quantidade": 7, "velocidade": [4, 9], "tamanhos_m": [0.12, 0.28]},
-    "fumacinha": {"tipo": "particulas", "forma": "fumaca", "quantidade": 3, "vida": 0.45, "velocidade": [0.4, 1.2], "direcao": [0, 1, 0], "abertura_graus": 40, "gravidade": -1.0, "freio": 2.5, "tamanhos_m": [0.2, 0.4], "cresce": 1.5, "altura_m": 1.4, "cor": "@fumaca:0.45", "importancia": "enfeite"}
+    "boca_direita": {
+      "tipo": "sprite",
+      "textura": "vorana/boca",
+      "grade": [
+        4,
+        2
+      ],
+      "desenho": true,
+      "plano": "chao",
+      "pela_mira": true,
+      "frente_m": 1.25,
+      "altura_m": 1.3,
+      "tamanho_m": 1.5,
+      "vida": 0.13,
+      "entra": 0.0,
+      "sai": 0.9,
+      "ordem": 2,
+      "cor": "@principal",
+      "nucleo": "@nucleo"
+    },
+    "aro_fogo": {
+      "tipo": "sprite",
+      "textura": "vorana/aro",
+      "grade": [
+        4,
+        2
+      ],
+      "desenho": true,
+      "plano": "chao",
+      "ancora": "ponto",
+      "tamanho_raios": 1.32,
+      "altura_m": 0.35,
+      "vida": 0.46,
+      "giro_sorteado": true,
+      "entra": 0.0,
+      "sai": 0.9,
+      "cor": "@principal",
+      "nucleo": "@nucleo",
+      "importancia": "essencial"
+    },
+    "espiral": {
+      "tipo": "sprite",
+      "textura": "vorana/piao",
+      "grade": [
+        4,
+        2
+      ],
+      "desenho": true,
+      "plano": "chao",
+      "segue": true,
+      "tamanho_m": 4.4,
+      "altura_m": 1.0,
+      "vida": 0.6,
+      "giro_sorteado": true,
+      "gira_graus_s": 260,
+      "entra": 0.0,
+      "sai": 0.85,
+      "cor": "@principal",
+      "nucleo": "@nucleo"
+    },
+    "coroa_fogo": {
+      "tipo": "sprite",
+      "textura": "valeron/coroa",
+      "grade": [
+        4,
+        2
+      ],
+      "desenho": true,
+      "plano": "chao",
+      "vida": 0.42,
+      "giro_sorteado": true,
+      "entra": 0.0,
+      "sai": 0.85,
+      "cor": "@principal",
+      "nucleo": "@nucleo",
+      "importancia": "essencial"
+    },
+    "faisca_fogo": {
+      "usa": "faiscas",
+      "quantidade": 7,
+      "velocidade": [
+        4,
+        9
+      ],
+      "tamanhos_m": [
+        0.12,
+        0.28
+      ]
+    },
+    "fumacinha": {
+      "tipo": "particulas",
+      "forma": "fumaca",
+      "quantidade": 3,
+      "vida": 0.45,
+      "velocidade": [
+        0.4,
+        1.2
+      ],
+      "direcao": [
+        0,
+        1,
+        0
+      ],
+      "abertura_graus": 40,
+      "gravidade": -1.0,
+      "freio": 2.5,
+      "tamanhos_m": [
+        0.2,
+        0.4
+      ],
+      "cresce": 1.5,
+      "altura_m": 1.4,
+      "cor": "@fumaca:0.45",
+      "importancia": "enfeite"
+    },
+    "rajada": {
+      "tipo": "sprite",
+      "textura": "vorana/rajada",
+      "grade": [
+        4,
+        2
+      ],
+      "desenho": true,
+      "plano": "chao",
+      "segue": true,
+      "tamanho_m": 11.6,
+      "altura_m": 0.9,
+      "vida": 0.3,
+      "giro_sorteado": true,
+      "entra": 0.0,
+      "sai": 0.95,
+      "ordem": 1,
+      "cor": "@principal",
+      "nucleo": "@nucleo",
+      "importancia": "essencial"
+    }
   },
   "skills": {
     "tiro_d": {
       "nome": "Dedo no Gatilho: mão do lado do fogo",
       "preparo": [
-        {"usa": "boca_direita", "lado_m": 0.12},
-        {"usa": "fumacinha", "frente_m": 1.2, "atraso": 0.08},
-        {"tipo": "som", "som": "vorana_tiro", "vol_db": -5, "tom_varia": 0.05}
+        {
+          "usa": "boca_direita",
+          "lado_m": 0.12
+        },
+        {
+          "usa": "fumacinha",
+          "frente_m": 1.2,
+          "atraso": 0.08
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_tiro",
+          "vol_db": -5,
+          "tom_varia": 0.05
+        }
       ],
       "acerto": [
-        {"usa": "estouro_2d", "tamanho_m": 1.25, "vida": 0.17},
-        {"usa": "faisca_fogo", "quantidade": 5},
-        {"tipo": "som", "som": "vorana_acerto", "vol_db": -6, "tom_varia": 0.05}
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 1.25,
+          "vida": 0.17
+        },
+        {
+          "usa": "faisca_fogo",
+          "quantidade": 5
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -6,
+          "tom_varia": 0.05
+        }
       ]
     },
     "tiro_e": {
       "nome": "Dedo no Gatilho: outra mão",
       "preparo": [
-        {"usa": "boca_direita", "lado_m": -0.12},
-        {"usa": "fumacinha", "frente_m": 1.2, "atraso": 0.08},
-        {"tipo": "som", "som": "vorana_tiro", "vol_db": -5, "tom": 1.08, "tom_varia": 0.05}
+        {
+          "usa": "boca_direita",
+          "lado_m": -0.12
+        },
+        {
+          "usa": "fumacinha",
+          "frente_m": 1.2,
+          "atraso": 0.08
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_tiro",
+          "vol_db": -5,
+          "tom": 1.08,
+          "tom_varia": 0.05
+        }
       ]
     },
     "q": {
       "nome": "Tiro Engatilhado: puxa o gatilho, junta fogo no dedo e dispara",
       "preparo": [
-        {"usa": "carga_no_osso", "osso": "indicador_2.R", "tamanho_m": 0.9},
-        {"tipo": "som", "som": "vorana_engatilha", "vol_db": -3}
+        {
+          "usa": "carga_no_osso",
+          "osso": "indicador_2.R",
+          "tamanho_m": 0.9
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_engatilha",
+          "vol_db": -3
+        }
       ],
       "impacto": [
-        {"usa": "boca_direita", "tamanho_m": 2.8, "frente_m": 1.7, "vida": 0.22, "importancia": "essencial"},
-        {"usa": "riscos_2d", "frente_m": 1.5, "tamanho_m": 2.0, "vida": 0.2, "cor": "@vermelho"},
-        {"usa": "faisca_fogo", "quantidade": 12, "frente_m": 1.2},
-        {"usa": "fumacinha", "quantidade": 6, "frente_m": 1.0},
-        {"usa": "luz_golpe", "frente_m": 1.2},
-        {"tipo": "som", "som": "vorana_tiro_forte", "vol_db": 0},
-        {"tipo": "tremor", "forca": 2.5}
+        {
+          "usa": "boca_direita",
+          "tamanho_m": 2.8,
+          "frente_m": 1.7,
+          "vida": 0.22,
+          "importancia": "essencial"
+        },
+        {
+          "usa": "riscos_2d",
+          "frente_m": 1.5,
+          "tamanho_m": 2.0,
+          "vida": 0.2,
+          "cor": "@vermelho"
+        },
+        {
+          "usa": "faisca_fogo",
+          "quantidade": 12,
+          "frente_m": 1.2
+        },
+        {
+          "usa": "fumacinha",
+          "quantidade": 6,
+          "frente_m": 1.0
+        },
+        {
+          "usa": "luz_golpe",
+          "frente_m": 1.2
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_tiro_forte",
+          "vol_db": 0
+        },
+        {
+          "tipo": "tremor",
+          "forca": 2.5
+        }
       ],
       "acerto": [
-        {"usa": "estouro_2d", "tamanho_m": 2.0},
-        {"usa": "faisca_fogo", "quantidade": 10},
-        {"tipo": "som", "som": "vorana_acerto", "vol_db": -2, "tom": 0.8},
-        {"tipo": "tremor", "forca": 2.0, "pausa_s": 0.03}
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 2.0
+        },
+        {
+          "usa": "faisca_fogo",
+          "quantidade": 10
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -2,
+          "tom": 0.8
+        },
+        {
+          "tipo": "tremor",
+          "forca": 2.0,
+          "pausa_s": 0.03
+        }
       ]
     },
     "brasa": {
       "nome": "Brasa acesa no alvo (repete enquanto dura)",
       "acerto": [
-        {"usa": "chama_2d", "tamanho_m": 1.0, "altura_m": 2.0, "vida": 0.5, "segue": true, "ordem": 3, "importancia": "essencial"},
-        {"usa": "brasas", "quantidade": 3, "altura_m": 1.0}
+        {
+          "usa": "chama_2d",
+          "tamanho_m": 1.0,
+          "altura_m": 2.0,
+          "vida": 0.5,
+          "segue": true,
+          "ordem": 3,
+          "importancia": "essencial"
+        },
+        {
+          "usa": "brasas",
+          "quantidade": 3,
+          "altura_m": 1.0
+        }
       ]
     },
     "brasa_explode": {
       "nome": "Brasa explode em área",
       "impacto": [
-        {"usa": "coroa_fogo", "ancora": "ponto", "tamanho_raios": 1.25, "altura_m": 0.5},
-        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 2.4},
-        {"usa": "brasas", "ancora": "ponto", "quantidade": 8},
-        {"tipo": "som", "som": "vorana_explode", "ancora": "ponto", "vol_db": -2, "tom_varia": 0.04},
-        {"tipo": "tremor", "forca": 3.0, "pausa_s": 0.03}
+        {
+          "usa": "coroa_fogo",
+          "ancora": "ponto",
+          "tamanho_raios": 1.25,
+          "altura_m": 0.5
+        },
+        {
+          "usa": "estouro_2d",
+          "ancora": "ponto",
+          "tamanho_m": 2.4
+        },
+        {
+          "usa": "brasas",
+          "ancora": "ponto",
+          "quantidade": 8
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_explode",
+          "ancora": "ponto",
+          "vol_db": -2,
+          "tom_varia": 0.04
+        },
+        {
+          "tipo": "tremor",
+          "forca": 3.0,
+          "pausa_s": 0.03
+        }
       ]
     },
     "e": {
       "nome": "Aro de Fogo",
       "preparo": [
-        {"tipo": "rastro", "ancora": "osso", "osso": "indicador_2.R", "base": [0, 0, 0], "ponta": [0.18, -0.30, 0], "cauda_s": 0.16, "vida": 0.42, "cor": "@principal:0.9", "nucleo": "@nucleo"},
-        {"tipo": "rastro", "ancora": "osso", "osso": "indicador_2.L", "base": [0, 0, 0], "ponta": [-0.18, -0.30, 0], "cauda_s": 0.16, "vida": 0.42, "cor": "@principal:0.9", "nucleo": "@nucleo"},
-        {"tipo": "som", "som": "vorana_aro", "vol_db": -2}
+        {
+          "tipo": "rastro",
+          "ancora": "osso",
+          "osso": "indicador_2.R",
+          "base": [
+            0,
+            0,
+            0
+          ],
+          "ponta": [
+            0.18,
+            -0.3,
+            0
+          ],
+          "cauda_s": 0.16,
+          "vida": 0.42,
+          "cor": "@principal:0.9",
+          "nucleo": "@nucleo"
+        },
+        {
+          "tipo": "rastro",
+          "ancora": "osso",
+          "osso": "indicador_2.L",
+          "base": [
+            0,
+            0,
+            0
+          ],
+          "ponta": [
+            -0.18,
+            -0.3,
+            0
+          ],
+          "cauda_s": 0.16,
+          "vida": 0.42,
+          "cor": "@principal:0.9",
+          "nucleo": "@nucleo"
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_aro",
+          "vol_db": -2
+        }
       ],
       "impacto": [
-        {"usa": "aro_fogo", "atraso": -0.06},
-        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.34, "cor": "@vermelho:0.6"},
-        {"usa": "brasas", "ancora": "ponto", "quantidade": 12, "espalha_m": 2.4},
-        {"tipo": "tremor", "forca": 2.5}
+        {
+          "usa": "aro_fogo",
+          "atraso": -0.06
+        },
+        {
+          "usa": "onda_chao",
+          "ancora": "ponto",
+          "vida": 0.34,
+          "cor": "@vermelho:0.6"
+        },
+        {
+          "usa": "brasas",
+          "ancora": "ponto",
+          "quantidade": 12,
+          "espalha_m": 2.4
+        },
+        {
+          "tipo": "tremor",
+          "forca": 2.5
+        }
       ],
       "acerto": [
-        {"usa": "estouro_2d", "tamanho_m": 1.7},
-        {"tipo": "som", "som": "vorana_acerto", "vol_db": -2, "tom": 0.88}
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 1.7
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -2,
+          "tom": 0.88
+        }
       ]
     },
     "r": {
-      "nome": "Pião de Fogo: fecha o corpo e estoura",
+      "nome": "Pião de Fogo: um dash girando",
       "preparo": [
-        {"usa": "carga_no_osso", "osso": "chest", "tamanho_m": 1.8},
-        {"usa": "aviso_chao", "cor": "@principal:0.5"},
-        {"tipo": "som", "som": "vorana_ult", "vol_db": 0},
-        {"tipo": "som", "som": "ultcast", "vol_db": -7}
-      ],
-      "impacto": [
-        {"usa": "coroa_fogo", "ancora": "ponto", "tamanho_raios": 1.35, "altura_m": 0.4, "vida": 0.5},
-        {"usa": "aro_fogo", "tamanho_raios": 1.6, "atraso": 0.05, "cor": "@vermelho", "importancia": "normal"},
-        {"usa": "faisca_fogo", "ancora": "ponto", "quantidade": 20, "direcao": [0, 0.6, 0], "abertura_graus": 85},
-        {"usa": "luz_golpe", "energia": 3.0},
-        {"tipo": "tremor", "forca": 5.0, "pausa_s": 0.04}
+        {
+          "usa": "espiral",
+          "tamanho_m": 5.2,
+          "vida": 0.42,
+          "gira_graus_s": 620
+        },
+        {
+          "tipo": "rastro",
+          "ancora": "osso",
+          "osso": "hand.R",
+          "base": [
+            0,
+            0.05,
+            0
+          ],
+          "ponta": [
+            0.12,
+            -0.28,
+            0
+          ],
+          "cauda_s": 0.22,
+          "vida": 0.42,
+          "cor": "@principal",
+          "nucleo": "@nucleo",
+          "importancia": "essencial"
+        },
+        {
+          "tipo": "rastro",
+          "ancora": "osso",
+          "osso": "hand.L",
+          "base": [
+            0,
+            0.05,
+            0
+          ],
+          "ponta": [
+            -0.12,
+            -0.28,
+            0
+          ],
+          "cauda_s": 0.22,
+          "vida": 0.42,
+          "cor": "@principal",
+          "nucleo": "@nucleo",
+          "importancia": "normal"
+        },
+        {
+          "usa": "poeira_2d",
+          "tamanho_m": 2.0,
+          "vida": 0.4,
+          "cor": "@poeira:0.6",
+          "importancia": "enfeite"
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_giro",
+          "vol_db": -2
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_risca",
+          "vol_db": -5,
+          "tom": 1.15
+        }
+      ]
+    },
+    "r_rajada": {
+      "nome": "Pião de Fogo: uma batida da rajada em volta",
+      "preparo": [
+        {
+          "usa": "rajada"
+        },
+        {
+          "usa": "brasas",
+          "quantidade": 6,
+          "espalha_m": 1.8,
+          "altura_m": 0.6
+        },
+        {
+          "usa": "luz_golpe",
+          "energia": 1.6,
+          "vida": 0.14
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_tiro",
+          "vol_db": -3,
+          "tom": 1.1,
+          "tom_varia": 0.08
+        }
       ],
       "acerto": [
-        {"usa": "estouro_2d", "tamanho_m": 2.2},
-        {"tipo": "som", "som": "vorana_acerto", "vol_db": -1, "tom": 0.75}
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 1.4
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -6,
+          "tom_varia": 0.08,
+          "cansa": true
+        }
       ]
     },
-    "r_tiro": {
-      "nome": "Pião de Fogo: clarão de um tiro da rajada",
+    "r_fim": {
+      "nome": "Pião de Fogo: a explosão do último dash",
       "preparo": [
-        {"usa": "boca_direita", "tamanho_m": 1.2, "frente_m": 1.2, "vida": 0.11, "importancia": "enfeite"},
-        {"tipo": "som", "som": "vorana_tiro", "vol_db": -10, "tom": 1.18, "tom_varia": 0.08, "cansa": true}
-      ]
-    },
-    "r_giro": {
-      "nome": "Pião de Fogo: espiral em volta dela, uma por volta",
-      "preparo": [
-        {"usa": "espiral"},
-        {"usa": "brasas", "quantidade": 5, "espalha_m": 1.4, "altura_m": 0.6},
-        {"tipo": "som", "som": "vorana_giro", "vol_db": -8, "cansa": true}
+        {
+          "usa": "aviso_chao",
+          "cor": "@principal:0.5"
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_ult",
+          "vol_db": -3
+        }
+      ],
+      "impacto": [
+        {
+          "usa": "coroa_fogo",
+          "ancora": "ponto",
+          "tamanho_raios": 1.35,
+          "altura_m": 0.4,
+          "vida": 0.5
+        },
+        {
+          "usa": "aro_fogo",
+          "tamanho_raios": 1.6,
+          "atraso": 0.05,
+          "cor": "@vermelho",
+          "importancia": "normal"
+        },
+        {
+          "usa": "faisca_fogo",
+          "ancora": "ponto",
+          "quantidade": 20,
+          "direcao": [
+            0,
+            0.6,
+            0
+          ],
+          "abertura_graus": 85
+        },
+        {
+          "usa": "luz_golpe",
+          "energia": 3.0
+        },
+        {
+          "tipo": "tremor",
+          "forca": 5.0,
+          "pausa_s": 0.04
+        }
+      ],
+      "acerto": [
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 2.2
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -1,
+          "tom": 0.75
+        }
       ]
     },
     "shift": {
       "nome": "Risca-Fósforo: risca o chão e some na frente",
       "preparo": [
-        {"tipo": "rastro", "ancora": "osso", "osso": "hand.R", "base": [0, 0.05, 0], "ponta": [0.12, -0.28, 0], "cauda_s": 0.22, "vida": 0.34, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
-        {"usa": "faiscas", "quantidade": 14, "direcao": [-1, 0.5, 0], "altura_m": 0.2, "velocidade": [3, 8]},
-        {"usa": "poeira_2d", "tamanho_m": 1.8, "vida": 0.4, "cor": "@poeira:0.6", "importancia": "enfeite"},
-        {"tipo": "som", "som": "vorana_risca", "vol_db": -2}
+        {
+          "tipo": "rastro",
+          "ancora": "osso",
+          "osso": "hand.R",
+          "base": [
+            0,
+            0.05,
+            0
+          ],
+          "ponta": [
+            0.12,
+            -0.28,
+            0
+          ],
+          "cauda_s": 0.22,
+          "vida": 0.34,
+          "cor": "@principal",
+          "nucleo": "@nucleo",
+          "importancia": "essencial"
+        },
+        {
+          "usa": "faiscas",
+          "quantidade": 14,
+          "direcao": [
+            -1,
+            0.5,
+            0
+          ],
+          "altura_m": 0.2,
+          "velocidade": [
+            3,
+            8
+          ]
+        },
+        {
+          "usa": "poeira_2d",
+          "tamanho_m": 1.8,
+          "vida": 0.4,
+          "cor": "@poeira:0.6",
+          "importancia": "enfeite"
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_risca",
+          "vol_db": -2
+        }
       ]
     },
     "trilha": {
       "nome": "Trilha que queima depois do dash",
       "impacto": [
-        {"tipo": "sprite", "forma": "disco", "plano": "chao", "ancora": "ponto", "tamanho_raios": 1.0, "altura_m": 0.05, "ate_saida": true, "entra": 0.08, "sai": 0.85, "cor": "@vermelho:0.55", "nucleo": "@principal", "importancia": "essencial"},
-        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.5, "altura_m": 0.6, "vida": 0.55, "lado_m": 0.25},
-        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.3, "altura_m": 0.55, "vida": 0.6, "atraso": 0.45, "lado_m": -0.3},
-        {"usa": "chama_2d", "ancora": "ponto", "tamanho_m": 1.1, "altura_m": 0.5, "vida": 0.65, "atraso": 0.95, "lado_m": 0.1},
-        {"usa": "brasas", "ancora": "ponto", "quantidade": 5}
+        {
+          "tipo": "sprite",
+          "forma": "disco",
+          "plano": "chao",
+          "ancora": "ponto",
+          "tamanho_raios": 1.0,
+          "altura_m": 0.05,
+          "ate_saida": true,
+          "entra": 0.08,
+          "sai": 0.85,
+          "cor": "@vermelho:0.55",
+          "nucleo": "@principal",
+          "importancia": "essencial"
+        },
+        {
+          "usa": "chama_2d",
+          "ancora": "ponto",
+          "tamanho_m": 1.5,
+          "altura_m": 0.6,
+          "vida": 0.55,
+          "lado_m": 0.25
+        },
+        {
+          "usa": "chama_2d",
+          "ancora": "ponto",
+          "tamanho_m": 1.3,
+          "altura_m": 0.55,
+          "vida": 0.6,
+          "atraso": 0.45,
+          "lado_m": -0.3
+        },
+        {
+          "usa": "chama_2d",
+          "ancora": "ponto",
+          "tamanho_m": 1.1,
+          "altura_m": 0.5,
+          "vida": 0.65,
+          "atraso": 0.95,
+          "lado_m": 0.1
+        },
+        {
+          "usa": "brasas",
+          "ancora": "ponto",
+          "quantidade": 5
+        }
       ],
       "acerto": [
-        {"usa": "estouro_2d", "tamanho_m": 0.9, "vida": 0.15, "altura_m": 0.6},
-        {"tipo": "som", "som": "vorana_acerto", "vol_db": -12, "tom": 1.2}
+        {
+          "usa": "estouro_2d",
+          "tamanho_m": 0.9,
+          "vida": 0.15,
+          "altura_m": 0.6
+        },
+        {
+          "tipo": "som",
+          "som": "vorana_acerto",
+          "vol_db": -12,
+          "tom": 1.2
+        }
       ]
     }
   }
