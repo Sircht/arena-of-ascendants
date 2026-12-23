@@ -49,6 +49,13 @@ static func peso(nivel: String) -> Dictionary:
 	return padrao
 
 
+# Contador de combo na tela (main.gd draw_combo): so aparencia, a contagem fica em impacto.gd.
+static func combo_tela() -> Dictionary:
+	var padrao := {"minimo": 5, "x_direita": 950.0, "y": 430.0, "tamanho": 13, "barra_px": 60.0, "cor": "ffd27a", "opacidade": 0.85}
+	padrao.merge(cfg().get("combo_tela", {}) as Dictionary, true)
+	return padrao
+
+
 # Mira instantanea, corpo atras: gira no maximo graus_s por segundo.
 static func girar_corpo(atual: float, alvo: float, dt: float, graus_s: float) -> float:
 	var dif := wrapf(alvo - atual, -PI, PI)

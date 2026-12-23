@@ -243,7 +243,6 @@ var bg_tex: Texture2D
 # "dopamina": combo do jogador, maior combo da partida
 var combo_n := 0
 var combo_left := 0.0
-var combo_pop := 0.0
 var best_combo := 0
 var vs_t := 0.0
 var vs_tip := ""        # dica e lore da tela de VS (data/dicas.json)
@@ -5023,8 +5022,6 @@ func knockout(loser: Fighter) -> void:
 			tag = "IMPECÁVEL!"
 		elif pct <= 0.15:
 			tag = "NO LIMITE!"
-		elif combo_n >= 5:
-			tag = "COMBO FINAL x%d!" % combo_n
 		if tag != "":
 			fx.banner(tag, Color(0.6, 0.95, 1.0), 30, 1.6, 300.0)
 
@@ -6424,7 +6421,6 @@ func step() -> void:
 			combo_left -= DT
 			if combo_left <= 0.0:
 				combo_n = 0
-		combo_pop = maxf(0.0, combo_pop - DT * 5.0)
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
@@ -8123,17 +8119,17 @@ func draw_offscreen() -> void:
 			UIC.crown_mark(self, at - Vector2(0, 16))   # quem usa a coroa, fora da tela
 
 
+# Contador de golpes seguidos: uma linha pequena no canto, em cima do minimapa, fora da luta.
+# Posição, tamanho e a partir de quantos golpes aparece: data/feedback_combate.json, bloco combo_tela.
 func draw_combo() -> void:
-	if combo_n < 2:
+	var c: Dictionary = FEEDBACK.combo_tela()
+	if combo_n < int(c["minimo"]):
 		return
+	var cor := Color(Color.html(str(c["cor"])), float(c["opacidade"]))
+	var x := float(c["x_direita"])
+	var y := float(c["y"])
+	var barra := float(c["barra_px"])
+	UI.text(self, "COMBO x%d" % combo_n, Vector2(x - 200.0, y), int(c["tamanho"]), cor, HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
+	# risco fino: quanto tempo falta para o combo acabar
 	var k := clampf(combo_left / COMBO_WINDOW, 0.0, 1.0)
-	var heat := minf(1.0, combo_n / 20.0)
-	var col := Color.from_hsv(0.13 - heat * 0.13, 0.75 + heat * 0.25, 1.0)
-	var sz := int((34.0 + minf(combo_n, 30) * 1.2) * (1.0 + combo_pop * 0.5))
-	var x := 820.0
-	var y := 170.0
-	var wob := sin(Time.get_ticks_msec() / 40.0) * heat * 3.0
-	UI.text(self, "x%d" % combo_n, Vector2(x - 100.0 + wob, y), sz, col, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
-	UI.text(self, "COMBO", Vector2(x - 100.0, y + 22.0), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 200.0, true)
-	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0, 5.0), Color(0, 0, 0, 0.7))
-	draw_rect(Rect2(x - 50.0, y + 30.0, 100.0 * k, 5.0), col)
+	draw_rect(Rect2(x - barra * k, y + 4.0, barra * k, 2.0), cor)

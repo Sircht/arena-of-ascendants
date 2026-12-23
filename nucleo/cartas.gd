@@ -169,7 +169,7 @@ static func combos_ativos(g, cards: Array) -> Array:
 	return out
 
 
-# combos que ligaram desde 'antes' (lista de combos_ativos): banner com o nome e conta para as conquistas.
+# combos que ligaram desde 'antes' (lista de combos_ativos): linha pequena com o nome em cima das skills e conta para as conquistas.
 # Chamado depois de qualquer jeito de ganhar carta (escolha, Coringa, baú).
 static func anunciar_combos(g, m, antes: Array) -> void:
 	if m != g.P[0] or m.bot:
@@ -178,7 +178,7 @@ static func anunciar_combos(g, m, antes: Array) -> void:
 		if antes.has(cb):
 			continue
 		var novo := not combo_descoberto(g, str(cb.get("id", "")))
-		g.fx.banner(("NOVO COMBO SECRETO: " if novo else "COMBO SECRETO: ") + str(cb.get("nome", "")).to_upper() + "!", Color(0.95, 0.6, 1.0), 26, 2.4, 380.0)
+		g.fx.pontos(("NOVO COMBO SECRETO: " if novo else "COMBO SECRETO: ") + str(cb.get("nome", "")).to_upper(), Color(0.95, 0.6, 1.0))
 		g.sfx.play("carta_combo", -2.0)
 		g.mstats["combos"] = int(g.mstats.get("combos", 0)) + 1
 		g.mstats["combo:" + str(cb.get("id", ""))] = 1   # fica no perfil: combo descoberto

@@ -8,6 +8,10 @@
     "skill": {"pausa_s": 0.065, "tremor": 5.5, "empurrao": 7.0, "faiscas": 12, "tom": 0.76, "som_pesado": true},
     "ult": {"pausa_s": 0.1, "tremor": 9.0, "empurrao": 10.0, "faiscas": 16, "tom": 0.68, "som_pesado": true}
   },
+  "combo_tela": {
+    "_LEIA": "Contador de combo durante a luta. minimo = golpes seguidos para aparecer (999 esconde), x_direita e y = canto direito e linha do texto na tela 960x600 (o minimapa comeca em y 441), tamanho = letra, barra_px = largura do risco de tempo.",
+    "minimo": 5, "x_direita": 950, "y": 430, "tamanho": 13, "barra_px": 60, "cor": "ffd27a", "opacidade": 0.85
+  },
   "acerto_x_abate_cor": "ff3b30",
   "acerto_x_cor": "ffffff",
   "acerto_x_s": 0.22,
