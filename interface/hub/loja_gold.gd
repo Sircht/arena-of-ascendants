@@ -35,6 +35,8 @@ static func botao_rect(r: Rect2) -> Rect2:
 static func draw(g, mp: Vector2) -> void:
 	_cabeca(g, "loja.gold.conjuntos", "loja.gold.conjuntos_info", 128)
 	var lista := GOLD.conjuntos()
+	if lista.is_empty():
+		C.vazio(g, conjunto_rect(0, 1), "molduras", TX.t("loja.gold.vazia"), TX.t("loja.gold.vazia_info"))
 	for i in range(lista.size()):
 		_conjunto(g, conjunto_rect(i, lista.size()), lista[i], mp)
 	_cabeca(g, "loja.gold.pacotes", "loja.gold.pacotes_info", 398)
@@ -56,11 +58,13 @@ static func _conjunto(g, r: Rect2, c: Dictionary, mp: Vector2) -> void:
 	var cor := COL.cor_raridade(str(c["raridade"]))
 	C.painel(g, r)
 	var ar := Rect2(r.position + Vector2(14, 14), Vector2(64, 64))
-	var tex := MINI.cartao(COL.arte_icone(str(c["arte"])), ar.size, Vector2(0.5, 0.5))
+	var tex := MINI.cartao(COL.arte_do_item(str(c["arte"])), ar.size, Vector2(0.5, 0.5))
 	if tex != null:
 		g.draw_texture_rect(tex, ar, false)
-	else:
+	elif str(c["arte"]) != "":
 		C.carregando(g, ar)
+	else:
+		C.icone(g, "presente", ar.get_center(), 30.0, cor)
 	g.draw_rect(ar, Color(cor, 0.75), false, 1.2)
 	var x := ar.end.x + 12.0
 	var w := r.end.x - x - 12.0

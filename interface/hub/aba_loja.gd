@@ -1,6 +1,6 @@
 extends RefCounted
 # ABA LOJA, com duas seções:
-#   PRATA (este arquivo): rotação do dia e da semana (nucleo/colecao.gd -> loja) e o Mercado de auras,
+#   PRATA (este arquivo): rotação do dia e da semana (nucleo/colecao.gd -> loja) e o Mercado de
 #     cor de nome e balão (data/loja.json). Prata é a moeda ganha nas partidas (prof["gold"]).
 #   GOLD (interface/hub/loja_gold.gd): conjuntos e pacotes. Gold é pago com dinheiro e fica no servidor.
 # Preço, raridade e prazo vêm sempre dos dados.
@@ -127,7 +127,7 @@ static func _botao_preco(g, b: Rect2, preco: int, tem: bool, mp: Vector2) -> voi
 
 
 static func _mercado(g, mp: Vector2) -> void:
-	var itens: Array = UICITY.shop_items(g)
+	var itens: Array = UICITY.a_venda(g)
 	if itens.is_empty():
 		C.vazio(g, Rect2(E.esq(), 130, E.largura(), 420), "mercado", TX.t("loja.vazia"), TX.t("loja.vazia_info"))
 		return
@@ -177,7 +177,7 @@ static func click(g, mp: Vector2) -> void:
 		g.sfx.play("click")
 		return
 	if vista == "mercado":
-		var itens: Array = UICITY.shop_items(g)
+		var itens: Array = UICITY.a_venda(g)
 		for k in range(COLUNAS * FILEIRAS):
 			var i := _pos * COLUNAS + k
 			if i < itens.size() and comprar_rect(mercado_rect(k)).has_point(mp):
@@ -207,4 +207,4 @@ static func comprar(g, id: String) -> Dictionary:
 
 static func wheel(g, d: int) -> void:
 	if secao == "prata" and vista == "mercado":
-		_pos = C.rolar(_pos, d, C.linhas_ate(UICITY.shop_items(g).size(), COLUNAS, FILEIRAS))
+		_pos = C.rolar(_pos, d, C.linhas_ate(UICITY.a_venda(g).size(), COLUNAS, FILEIRAS))

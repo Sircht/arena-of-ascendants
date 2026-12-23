@@ -367,7 +367,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 				for it in js.data.get("itens", []):
 					var id := str(it.get("id", ""))
 					out.append({"id": id, "nome": str(it.get("nome", id)), "tem": int(inv.get(id, 0)) > 0 or id in p.get("owned", []),
-						"como": "Mercado (%d de Prata)" % int(it.get("preco", 0)), "raridade": "comum",
+						"como": "Fora da loja" if it.get("fora_da_loja", false) else "Mercado (%d de Prata)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
 		"molduras", "adornos":
 			out.append_array(_exclusivos_do_tipo(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", ""))

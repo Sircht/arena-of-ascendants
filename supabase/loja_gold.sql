@@ -109,12 +109,7 @@ insert into public.gold_pacotes (id, ordem, gold, bonus, centavos) values
   ('gold_5000', 5, 5000, 1000, 9990)
 on conflict (id) do update set ordem = excluded.ordem, gold = excluded.gold, bonus = excluded.bonus, centavos = excluded.centavos;
 
-insert into public.gold_conjuntos (id, ordem, preco, recompensa) values
-  ('conj_brasa', 1, 250, '{"colecao": ["tit_brasa_viva", "ico_sangue_de_vulcao"], "mercado": ["aura_brasas", "nome_rubi", "balao_brasa"]}'),
-  ('conj_geada', 2, 250, '{"colecao": ["tit_vento_norte", "ico_coracao_sem_degelo"], "mercado": ["aura_geada", "balao_noite"]}'),
-  ('conj_eclipse', 3, 500, '{"colecao": ["tit_sombra_coroa", "ico_enxame_do_eclipse"], "mercado": ["aura_eclipse", "nome_ametista"]}'),
-  ('conj_ascendente', 4, 1000, '{"colecao": ["tit_coroa_aneis", "ico_rei_da_colina"], "mercado": ["aura_ascendente", "nome_ouro", "balao_pergaminho"]}')
-on conflict (id) do update set ordem = excluded.ordem, preco = excluded.preco, recompensa = excluded.recompensa;
+-- Conjuntos: nenhum à venda ainda. Entram aqui quando os itens exclusivos estiverem prontos e aprovados.
 
 -- ---------------------------------------------------------------- apoio (fechado para todos)
 -- Único lugar que mexe no saldo. Devolve o saldo novo. O update segura a linha da carteira até o fim da transação.

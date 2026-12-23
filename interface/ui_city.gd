@@ -80,6 +80,11 @@ static func shop_items(g) -> Array:
 	return g.city["shop"]
 
 
+# itens que o jogador ainda pode comprar (fora_da_loja: quem já tem continua usando, ninguém compra mais)
+static func a_venda(g) -> Array:
+	return shop_items(g).filter(func(it): return not it.get("fora_da_loja", false))
+
+
 static func lore_pages(g) -> Array:
 	if not g.city.has("lore"):
 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/lore.json"))
@@ -1040,7 +1045,7 @@ static func draw_shop(g, mp: Vector2) -> void:
 	UI.text(g, "\"Prata da arena aceita aqui. Vitória dá mais Prata, viu?\"", Vector2(PR.position.x, PR.position.y + 56.0), 12, Color(0.85, 0.8, 0.72), HORIZONTAL_ALIGNMENT_CENTER, PR.size.x)
 	coin(g, Vector2(PR.position.x + 30.0, PR.position.y + 30.0))
 	UI.text(g, UI.num(gold(g)), Vector2(PR.position.x + 42.0, PR.position.y + 35.0), 15, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
-	var items := shop_items(g)
+	var items := a_venda(g)
 	var owned: Array = g.prof.get("owned", [])
 	var eq: Dictionary = g.prof.get("equip", {})
 	var t: float = Time.get_ticks_msec() / 1000.0
@@ -1105,6 +1110,8 @@ static func comprar_ou_equipar(g, it: Dictionary) -> Dictionary:
 		else:
 			eq[it["tipo"]] = it["id"]
 			r["msg"] = "%s equipado!" % it["nome"]
+	elif it.get("fora_da_loja", false):
+		return {"ok": false, "msg": "%s não está mais à venda." % it["nome"], "comprou": false}
 	elif gold(g) >= int(it["preco"]):
 		p["gold"] = gold(g) - int(it["preco"])
 		owned.append(it["id"])
@@ -1120,7 +1127,7 @@ static func comprar_ou_equipar(g, it: Dictionary) -> Dictionary:
 
 
 static func shop_click(g, mp: Vector2) -> void:
-	var items := shop_items(g)
+	var items := a_venda(g)
 	for i in range(mini(items.size(), 15)):
 		if not shop_btn(i).has_point(mp):
 			continue

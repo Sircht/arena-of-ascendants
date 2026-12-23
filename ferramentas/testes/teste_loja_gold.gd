@@ -26,6 +26,9 @@ static func rodar(sim) -> Array:
 	sim.state = "hub"
 	sim.supabase.fila_path = "user://teste_loja_gold_fila.cfg"
 	_catalogo()
+	var vitrine: Array = GOLD.cfg()["conjuntos"]
+	GOLD.cfg()["conjuntos"] = JSON.parse_string(FileAccess.get_file_as_string("res://supabase/testes/conjuntos_teste.json"))["conjuntos"]
+	_auras(sim)
 	_compra(sim)
 	_queda_de_rede(sim)
 	_recusas(sim)
@@ -37,6 +40,7 @@ static func rodar(sim) -> Array:
 	for campo in ["transporte", "sessao", "perfil"]:
 		sim.supabase.set(campo, antes[campo])
 	sim.supabase.fila_path = antes["fila"]
+	GOLD.cfg()["conjuntos"] = vitrine
 	GOLD.limpar()
 	COD.limpar()
 	UIH.LOJA.secao = "prata"
@@ -89,14 +93,14 @@ static func _compras(pedidos: Array) -> Array:
 
 # todo item existe, nada de item prometido como "nunca vendido", e os textos têm inglês
 static func _catalogo() -> void:
-	var mercado: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/loja.json"))["itens"].map(func(i): return i["id"])
 	var reservados: Array = COL.ids_beta() + COL.ids_alpha()
 	for c in GOLD.cfg()["conjuntos"]:
-		for id in c["recompensa"].get("mercado", []):
-			if not id in mercado:
-				_falha("%s: %s não existe no Mercado" % [c["id"], id])
+		if not c["recompensa"].get("mercado", []).is_empty():
+			_falha("%s vende por Gold item simples do Mercado" % c["id"])
 		for id in c["recompensa"].get("colecao", []):
-			if COL.item(id).is_empty():
+			if str(id).begins_with("ico_") or str(c["arte"]).begins_with("ico_"):
+				_falha("%s usa arte de carta (%s)" % [c["id"], id])
+			if COL.item(id).is_empty() and COL.item_exclusivo(id).is_empty():
 				_falha("%s: %s não existe na Coleção" % [c["id"], id])
 			if id in reservados:
 				_falha("%s vende %s, que é só de Alpha ou Beta" % [c["id"], id])
@@ -104,6 +108,20 @@ static func _catalogo() -> void:
 			_falha("%s sem inglês" % c["nome"])
 	if UIH.D.milhar(1234567) != "1.234.567" or UIH.D.milhar(-250) != "-250" or UIH.D.reais(1990) != "R$ 19,90":
 		_falha("número ou preço em reais mal escrito")
+
+
+# auras saíram da loja: ninguém compra mais, e quem já tem continua podendo equipar
+static func _auras(sim) -> void:
+	var CID = UIH.UICITY
+	if CID.a_venda(sim).any(func(it): return it["tipo"] == "aura"):
+		_falha("ainda tem aura à venda")
+	var aura: Dictionary = CID.item(sim, "aura_brasas")
+	sim.prof = {"gold": 9999, "colecao": [], "equip": {}}
+	if CID.comprar_ou_equipar(sim, aura)["ok"] or int(sim.prof["gold"]) != 9999:
+		_falha("aura fora da loja foi comprada")
+	sim.prof = {"gold": 0, "colecao": [], "owned": ["aura_brasas"], "equip": {}}
+	if not CID.comprar_ou_equipar(sim, aura)["ok"] or sim.prof["equip"].get("aura", "") != "aura_brasas":
+		_falha("quem já tem a aura não consegue mais equipar")
 
 
 static func _compra(sim) -> void:
@@ -165,7 +183,7 @@ static func _recusas(sim) -> void:
 static func _repor(sim) -> void:
 	_servidor(sim, 100, [], [{"entrega": "g9", "conjunto": _conj()["id"], "recompensa": _conj()["recompensa"]}])
 	GOLD.carregar(sim)
-	if sim.prof["colecao"] != _conj()["recompensa"]["colecao"] or int(sim.prof["inv"].get("aura_brasas", 0)) != 1:
+	if sim.prof["colecao"] != _conj()["recompensa"]["colecao"] or int(sim.prof["inv"].get("nome_rubi", 0)) != 1:
 		_falha("o conjunto comprado não voltou uma vez só: %s" % str(sim.prof))
 
 

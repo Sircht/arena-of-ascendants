@@ -14,6 +14,8 @@ var falhas := 0
 
 func _initialize() -> void:
 	await process_frame
+	# conjuntos de exemplo: a vitrine de verdade está em data/loja_gold.json
+	GOLD.cfg()["conjuntos"] = JSON.parse_string(FileAccess.get_file_as_string("res://supabase/testes/conjuntos_teste.json"))["conjuntos"]
 	await _jogo()
 	print("FIM ", falhas)
 	quit(falhas)
@@ -112,4 +114,5 @@ func _jogo() -> void:
 	g.UI.IDIOMA.definir("pt")
 	g.supabase.sessao = {}
 	await GOLD.carregar(g)
+	GOLD.cfg()["conjuntos"] = []
 	await _print("9_sem_conta")

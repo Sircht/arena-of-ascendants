@@ -2508,9 +2508,9 @@
     "Sem resposta do servidor. Tente de novo: você não paga duas vezes.": "No response from the server. Try again: you will not pay twice.",
     "O servidor não conseguiu responder agora. Tente de novo: você não paga duas vezes.": "The server could not answer right now. Try again: you will not pay twice.",
     "Prata se ganha jogando. Nada nesta seção é pago com dinheiro.": "Silver is earned by playing. Nothing in this section costs real money.",
-    "Conjunto da Brasa": "Ember Bundle",
-    "Conjunto da Geada": "Frost Bundle",
-    "Conjunto do Eclipse": "Eclipse Bundle",
-    "Conjunto Ascendente": "Ascendant Bundle"
+    "Itens exclusivos a caminho": "Exclusive items on the way",
+    "Aqui só entra item feito para a seção Gold, com arte própria.": "Only items made for the Gold section, with their own art, come here.",
+    "Fora da loja": "Not for sale",
+    "%s não está mais à venda.": "%s is no longer for sale."
   }
 }

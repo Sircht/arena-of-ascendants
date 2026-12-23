@@ -170,6 +170,8 @@
    "saldo": "%s de Gold",
    "conjuntos": "Conjuntos",
    "conjuntos_info": "Nada é sorteado: você vê tudo antes de comprar.",
+   "vazia": "Itens exclusivos a caminho",
+   "vazia_info": "Aqui só entra item feito para a seção Gold, com arte própria.",
    "pacotes": "Comprar Gold",
    "pacotes_info": "Pago com dinheiro. Para maiores de 18 anos ou com o responsável.",
    "bonus": "+%s de bônus",

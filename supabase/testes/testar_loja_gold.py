@@ -7,8 +7,8 @@ from banco_teste import Banco, RAIZ
 b = Banco()
 N = {"conta": 0}
 VITRINE = json.loads((RAIZ / "data/loja_gold.json").read_text(encoding="utf-8"))
-CONJ = {c["id"]: c for c in VITRINE["conjuntos"]}
-BRASA = CONJ["conj_brasa"]
+CONJ = {c["id"]: c for c in json.loads((RAIZ / "supabase/testes/conjuntos_teste.json").read_text(encoding="utf-8"))["conjuntos"]}
+BRASA = CONJ["conj_teste_a"]
 
 
 class Conta:
@@ -71,7 +71,8 @@ def t_venda_nasce_desligada_e_saldo_em_zero():
 def t_vitrine_igual_ao_arquivo_do_jogo():
     v = Conta().ver()
     assert v["pacotes"] == VITRINE["pacotes"], v["pacotes"]
-    assert v["conjuntos"] == [{k: c[k] for k in ("id", "preco", "recompensa")} for c in VITRINE["conjuntos"]], v["conjuntos"]
+    assert v["conjuntos"] == [{k: c[k] for k in ("id", "preco", "recompensa")} for c in CONJ.values()], v["conjuntos"]
+    assert json.loads(VITRINE_SQL) == [c["id"] for c in VITRINE["conjuntos"]], VITRINE_SQL
 
 
 def t_compra_cobra_e_entrega_uma_vez():
@@ -159,7 +160,7 @@ def t_estorno_tira_o_gold_uma_vez_e_saldo_negativo_nao_compra():
     assert c.comprar()["ok"]
     assert srv("gold_pedido_estornar", p_pedido=p["pedido"])["saldo"] == -250
     assert srv("gold_pedido_estornar", p_pedido=p["pedido"])["motivo"] == "repetido" and c.ver()["saldo"] == -250
-    assert c.comprar("conj_geada", 250)["motivo"] == "sem_saldo"
+    assert c.comprar("conj_teste_b", 250)["motivo"] == "sem_saldo"
     assert srv("gold_pedido_confirmar", p_pedido=p["pedido"], p_pagamento="pg3", p_centavos=990)["estado"] == "estornado" and c.ver()["saldo"] == -250
     vender(False)
 
@@ -209,6 +210,8 @@ if __name__ == "__main__":
     try:
         for arq in ["schema.sql", "codigos_promocionais.sql", "loja_gold.sql"]:
             b.arquivo(arq)
+        VITRINE_SQL = b.sql("select coalesce(jsonb_agg(id order by ordem), '[]') from public.gold_conjuntos where ativo")
+        b.conjuntos_teste()
         b.ligar_api()
         for nome, f in list(globals().items()):
             if nome.startswith("t_") and (len(sys.argv) < 2 or sys.argv[1] in nome):

@@ -12,6 +12,7 @@ try:
         b.arquivo(arq)
     b.sql("insert into auth.users values ('%s'); insert into public.perfis (id, nome) values ('%s', 'Saint')" % (conta, conta))
     b.sql("insert into public.gold_carteiras (conta, saldo) values ('%s', 600)" % conta)
+    b.conjuntos_teste()
     b.ligar_api()
     env = dict(os.environ, PROVA_SAIDA=str(saida), PROVA_API=b.url, PROVA_CONTA=conta, XDG_DATA_HOME=b.dir + "/usuario",
                PROVA_JOGADOR=b.token("authenticated", conta))

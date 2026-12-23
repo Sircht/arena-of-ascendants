@@ -1,11 +1,11 @@
 {
-	"_LEIA": "Itens do Mercado de Pedraluz (lobby-cidade). tipo: aura (brilho embaixo do herói, na cidade e nas partidas), nome (cor do seu nome), balao (estilo do balão de chat). cor = [r, g, b] de 0 a 1. preco em Prata. A Prata vem das partidas (accounts.gd -> record_match).",
+	"_LEIA": "Itens do Mercado de Pedraluz (lobby-cidade). tipo: aura (brilho embaixo do herói, na cidade e nas partidas), nome (cor do seu nome), balao (estilo do balão de chat). cor = [r, g, b] de 0 a 1. preco em Prata. fora_da_loja = não aparece para comprar; quem já tem continua usando. A Prata vem das partidas (accounts.gd -> record_match).",
 	"itens": [
-		{"id": "aura_brasas", "nome": "Aura de Brasas", "tipo": "aura", "cor": [1.0, 0.5, 0.2], "preco": 150, "desc": "Faíscas sobem dos seus pés."},
-		{"id": "aura_geada", "nome": "Aura de Geada", "tipo": "aura", "cor": [0.55, 0.88, 1.0], "preco": 150, "desc": "Um anel de gelo que nunca derrete."},
-		{"id": "aura_bosque", "nome": "Aura do Bosque", "tipo": "aura", "cor": [0.5, 0.95, 0.45], "preco": 150, "desc": "Folhas e vagalumes te seguem."},
-		{"id": "aura_eclipse", "nome": "Aura do Eclipse", "tipo": "aura", "cor": [0.7, 0.4, 1.0], "preco": 220, "desc": "Sombras roxas giram em volta."},
-		{"id": "aura_ascendente", "nome": "Aura Ascendente", "tipo": "aura", "cor": [1.0, 0.82, 0.35], "preco": 450, "desc": "A luz dourada dos campeões."},
+		{"id": "aura_brasas", "nome": "Aura de Brasas", "fora_da_loja": true, "tipo": "aura", "cor": [1.0, 0.5, 0.2], "preco": 150, "desc": "Faíscas sobem dos seus pés."},
+		{"id": "aura_geada", "nome": "Aura de Geada", "fora_da_loja": true, "tipo": "aura", "cor": [0.55, 0.88, 1.0], "preco": 150, "desc": "Um anel de gelo que nunca derrete."},
+		{"id": "aura_bosque", "nome": "Aura do Bosque", "fora_da_loja": true, "tipo": "aura", "cor": [0.5, 0.95, 0.45], "preco": 150, "desc": "Folhas e vagalumes te seguem."},
+		{"id": "aura_eclipse", "nome": "Aura do Eclipse", "fora_da_loja": true, "tipo": "aura", "cor": [0.7, 0.4, 1.0], "preco": 220, "desc": "Sombras roxas giram em volta."},
+		{"id": "aura_ascendente", "nome": "Aura Ascendente", "fora_da_loja": true, "tipo": "aura", "cor": [1.0, 0.82, 0.35], "preco": 450, "desc": "A luz dourada dos campeões."},
 		{"id": "nome_ouro", "nome": "Nome Dourado", "tipo": "nome", "cor": [1.0, 0.82, 0.35], "preco": 250, "desc": "Seu nome em ouro na cidade e nas partidas."},
 		{"id": "nome_rubi", "nome": "Nome Rubi", "tipo": "nome", "cor": [1.0, 0.42, 0.45], "preco": 120, "desc": "Vermelho de quem não foge da briga."},
 		{"id": "nome_esmeralda", "nome": "Nome Esmeralda", "tipo": "nome", "cor": [0.45, 1.0, 0.6], "preco": 120, "desc": "Verde como as copas da Floresta Velha."},

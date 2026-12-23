@@ -4,10 +4,14 @@
 |---|---|---|
 | Como se consegue | Jogando | Comprando com dinheiro (ainda desligado) |
 | Onde fica o saldo | Progresso da conta (`gold` em `prof`, nome antigo mantido) | Servidor, tabela `gold_carteiras` |
-| O que compra | Rotação do dia e da semana, Mercado | Conjuntos de aparência |
+| O que compra | Rotação do dia e da semana, Mercado | Itens exclusivos, com arte própria |
 | Onde mudar preço | `data/colecao.json`, `data/loja.json` | `supabase/loja_gold.sql` e `data/loja_gold.json` |
 
 Regras: nada é sorteado, nada muda a partida e os itens Alpha, Beta e Primeira Luz não são vendidos.
+Por Gold não se vende arte de carta, aura, cor de nome nem balão simples. As auras saíram da loja inteira
+(`fora_da_loja` em `data/loja.json`): quem já tem continua usando.
+
+Nenhum conjunto está à venda ainda. Os de `supabase/testes/conjuntos_teste.json` são só para os testes.
 
 ## O que está ligado
 
