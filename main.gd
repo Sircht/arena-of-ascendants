@@ -4108,7 +4108,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -6853,6 +6853,8 @@ func step_proj() -> void:
 				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
 			if p.get("aion_e_ponteiro", false):
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
+			if p.get("vorana", false):
+				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null

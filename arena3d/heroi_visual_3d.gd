@@ -1179,6 +1179,7 @@ const COR_HEROI := {
 	"mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0),
 	"brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0),
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
+	"vorana": Color(1.0, 0.56, 0.2),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

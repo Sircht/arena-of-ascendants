@@ -1027,6 +1027,132 @@
     },
     "tecido_fluidez_porcentagem": 110
   },
+  "vorana": {
+    "_nota": "GLB gerado por ferramentas/vorana/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: tiro1 e tiro2 alternam as mãos, giro é o pião da ult (uma volta a cada 0,60 s, mesmo relógio dos tiros da skill). andar_mirando = corre com os braços na mira enquanto segura o tiro.",
+    "vel_ref": 138,
+    "modelo": "res://assets/vorana/3d/vorana.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 2.02,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "andar_mirando": "andar_mirando",
+      "dash": "risca",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "tiro1": {
+        "clipe": "tiro_d",
+        "velocidade": 1.0,
+        "impacto": 0.067,
+        "loop": false
+      },
+      "tiro2": {
+        "clipe": "tiro_e",
+        "velocidade": 1.0,
+        "impacto": 0.067,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_engatilha",
+        "velocidade": 1.0,
+        "impacto": 0.27,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_aro",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "ult_liga": {
+        "clipe": "ult_liga",
+        "velocidade": 1.0,
+        "impacto": 0.33,
+        "loop": false
+      },
+      "giro": {
+        "clipe": "ult_giro",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": true
+      }
+    },
+    "impacto": {
+      "tiro_d": 0.067,
+      "tiro_e": 0.067,
+      "q_engatilha": 0.27,
+      "e_aro": 0.2,
+      "ult_liga": 0.33,
+      "ult_giro": 0.0,
+      "risca": 0.0
+    },
+    "loop": [
+      "idle",
+      "run",
+      "andar_mirando",
+      "stun",
+      "selecao",
+      "ult_giro"
+    ],
+    "locomocao": {
+      "_nota": "Peso leve e quicado (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 12,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.8,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas correm por baixo do tiro e do pião da ult (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "Pele e cabelo claros: segura a exposição; brasa e frascos acendem.",
+      "exposicao": 0.9,
+      "levantar_escuro": 0.06,
+      "emissao_teto": 0.9
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.8
+  },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
     "ativo": true,

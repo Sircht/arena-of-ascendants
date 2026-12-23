@@ -13,7 +13,8 @@ const DESC := {
 	"ves": ["Assassina de adagas, pouca vida", "Pelas costas bate 50% mais", "Marca, some e executa"],
 	"aion": ["Controle e duelo, dificuldade alta", "Areia amplia a próxima skill", "Para o tempo e volta no tempo"],
 	"atlas": ["Tanque controlador de zona", "Puxa para a órbita e levanta pilares", "Parado vira muralha de placas"],
-	"daiken": ["Lutador de mobilidade e ritmo", "Três badaladas e dash com escudo de onda", "Explosão de aura na Grande Badalada"]
+	"daiken": ["Lutador de mobilidade e ritmo", "Três badaladas e dash com escudo de onda", "Explosão de aura na Grande Badalada"],
+	"vorana": ["Atiradora de fogo, luta andando", "Q deixa Brasa, o tiro seguinte explode", "Pião de Fogo atira para todo lado"]
 }
 
 

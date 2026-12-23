@@ -78,6 +78,17 @@
     "r": "res://assets/ui/icones_skill/atlas/atlas_ult.svg"
    }
   },
+  "vorana": {
+   "nome": "Vorana",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/vorana/vorana_passiva.svg",
+    "b": "res://assets/ui/icones_skill/vorana/vorana_basico.svg",
+    "q": "res://assets/ui/icones_skill/vorana/vorana_q.svg",
+    "e": "res://assets/ui/icones_skill/vorana/vorana_e.svg",
+    "s": "res://assets/ui/icones_skill/vorana/vorana_shift.svg",
+    "r": "res://assets/ui/icones_skill/vorana/vorana_ult.svg"
+   }
+  },
   "daiken": {
    "nome": "Daiken",
    "icones": {

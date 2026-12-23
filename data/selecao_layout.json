@@ -42,7 +42,8 @@
       "mag",
       "ves",
       "daiken",
-      "atlas"
+      "atlas",
+      "vorana"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -89,6 +90,11 @@
       450,
       360,
       340
+    ],
+    "vorana": [
+      524,
+      225,
+      330
     ]
   },
   "fundo": {
@@ -348,12 +354,12 @@
   "grade": {
     "x": 340,
     "y": 300,
-    "colunas": 4,
-    "largura_carta": 172,
+    "colunas": 5,
+    "largura_carta": 135,
     "altura_carta": 208,
     "espaco_x": 12,
     "espaco_y": 14,
-    "tamanho_nome": 28,
+    "tamanho_nome": 25,
     "cadeado": "res://assets/interface/login/icone-cadeado.png",
     "visivel": true
   },
