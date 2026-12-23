@@ -438,10 +438,11 @@
       "ossos": ["thigh.R", "shin.R", "foot.R", "thigh.L", "shin.L", "foot.L", "saia_FR", "saia_R", "saia_TR", "saia_FL", "saia_L", "saia_TL"]
     },
     "luz": {
-      "_nota": "Roupa escura: levanta um pouco o escuro e deixa máscara e lâminas acenderem. Ajuste aqui, sem código.",
-      "exposicao": 0.95,
-      "levantar_escuro": 0.08,
-      "emissao_teto": 0.9
+      "_nota": "Roupa escura roxa/preta: exposicao, emissao, rim e levantamento baixos para nao lavar o modelo ate esbranquicar no sol+ambiente; mascara e laminas ainda acendem, sem máscara e lâminas acenderem. Ajuste aqui, sem código.",
+      "exposicao": 0.8,
+      "levantar_escuro": 0.03,
+      "emissao_teto": 0.45,
+      "rim": 0.18
     },
     "kaykit": {
       "die": "Death_A",

@@ -1,3 +1,6 @@
+## Próxima versão: Vesper sem esbranquiçar
+- Vesper não fica mais esbranquiçada no render da arena: exposição, emissão, rim e levantamento dos escuros dela baixaram no bloco luz dela, então o roxo/preto da roupa volta a aparecer sob sol e ambiente. Máscara e lâminas seguem acendendo.
+
 ## Próxima versão: Dojo organizado
 - Mapa em três faixas: altar do herói simulado em cima, quadra dos dummies no meio e buffs embaixo. Chão, madeira e parede novos (`ferramentas/pintar_dojo.py`).
 - O terminal do simulador fica ao lado do altar. O herói simulado não sai mais do lugar com empurrão ou puxão.
