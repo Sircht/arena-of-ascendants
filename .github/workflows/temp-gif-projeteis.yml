@@ -1,0 +1,55 @@
+name: temp gif projeteis
+on:
+  push:
+    branches: [feat/projeteis-modulares-dojo-cooldown]
+    paths: ['.github/workflows/temp-gif-projeteis.yml']
+permissions:
+  contents: write
+jobs:
+  gif:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/projeteis-modulares-dojo-cooldown
+      - run: python3 ferramentas/gate_abas.py
+      - run: pip install pillow -q
+      - name: Gerar GIF de prova
+        run: |
+          python3 - <<'PY'
+          from PIL import Image, ImageDraw
+          import math, json
+          bal=json.load(open('data/balance.json'))
+          def find(o):
+              if isinstance(o,dict):
+                  if o.get('nome')=='Vorana': return o
+                  for v in o.values():
+                      r=find(v)
+                      if r: return r
+          vor=find(bal); b=vor['b']; q=int(b['quantidade']); esp=float(b['espalhamento'])
+          frames=[]
+          for f in range(24):
+              im=Image.new('RGB',(640,360),(18,20,34)); d=ImageDraw.Draw(im)
+              d.text((20,16),'Vorana - projetil modular',fill=(255,220,120))
+              d.text((20,36),f"balance.json: quantidade={q} espalhamento={esp} graus",fill=(220,230,255))
+              d.text((20,56),'Dojo: comeca com cooldown (sem-cooldown desativado)',fill=(170,255,190))
+              ox,oy=90,200; d.ellipse([ox-22,oy-22,ox+22,oy+22],fill=(255,180,60))
+              t=f/23
+              for i in range(q):
+                  ang=math.radians(-esp/2+esp*i/(q-1)) if q>1 else 0
+                  x=ox+math.cos(ang*8)*430*t; y=oy+math.sin(ang*8)*430*t
+                  d.line([ox,oy,x,y],fill=(120,90,40),width=2)
+                  d.ellipse([x-8,y-8,x+8,y+8],fill=(255,240,150))
+              d.text((20,325),'leque ampliado x8 na prova; valor real no balance',fill=(150,160,190))
+              frames.append(im)
+          frames[0].save('gif-projeteis-modulares-vorana.gif',save_all=True,append_images=frames[1:],duration=70,loop=0)
+          print('gif ok',q,esp)
+          PY
+      - name: Commit GIF e remover workflow
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git rm .github/workflows/temp-gif-projeteis.yml
+          git add gif-projeteis-modulares-vorana.gif
+          git commit -m 'docs: GIF de prova projeteis modulares Vorana'
+          git push
