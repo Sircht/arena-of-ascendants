@@ -16,14 +16,14 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
 	"duracao_ampliada", "dano_por_segundo", "canalizacao", "multiplicador_ampliado", "lentidao_aliado",
 	"desc_longe", "desc_perto", "duracao_ponteiro", "janela_ponteiro",
-	"recarga_ponteiro", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
+	"recarga_ponteiro", "reducao_percentual_ult_fora_dojo", "reducao_maxima_ult_fora_dojo", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
 	"bot_distancia_ponteiro", "bot_distancia_tecelao", "bot_espera_troca", "bot_alvo_fraco", "bot_vida_volta_tecelao", "bot_distancia_volta_vida_baixa",
 	"combo_bonus_ponteiro", "combo_max_ponteiro", "combo_janela_ponteiro",
 	"dano_volta_ponteiro", "empurrao_ponteiro", "lentidao_ponteiro", "recarga_erro_ponteiro", "marca_duracao_ponteiro", "distancia_teleporte_ponteiro",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
 	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "giro_final_porcentagem", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao", "reboque_distancia_frente", "reboque_distancia_maxima", "reboque_dano_parede", "reboque_dano_parede_extra", "reboque_atordoa_parede", "reboque_atordoa_parede_extra", "knockup_raio_extra", "knockup_duracao",
 	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira",
-	"andar_conjurando", "ritmo_max", "ritmo_bonus", "ritmo_janela"]
+	"andar_conjurando", "cooldown_congelar_mesmo_alvo_s", "parar_para_castar", "tempo_parado_castando_s", "ritmo_max", "ritmo_bonus", "ritmo_janela"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -78,6 +78,7 @@ func _process(_dt: float) -> bool:
 	check_market()
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_placa.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_barra_vida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_brom_forma.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_modelo.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_atlas_efeitos.gd").rodar(sim))
@@ -136,6 +137,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_boreas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_kit.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_passada.gd").rodar(sim))
@@ -182,9 +184,11 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_observador_adm.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_dojo_simulador.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_recarga_buff.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_decal_range.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_simbolos_svg.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_skill_svg.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_icones_pintados.gd").rodar(sim))
 	print("")
 	if problems.is_empty():
 		print("==============================")

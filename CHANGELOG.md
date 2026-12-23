@@ -4,7 +4,13 @@
 - Aviso ao pegar: um por vez, acima do nome, com o valor do bônus. Vale para todos os modos.
 - Carga suprema e Recarga respondem sempre que você pisa, mesmo com tudo cheio.
 - Círculos um pouco mais afastados entre si (`data/dojo.json`).
-- Ícones das skills: no jogo exportado o desenho não ia junto e aparecia um símbolo genérico. Agora vai.
+- Ícones das skills: no jogo exportado o desenho não ia junto e aparecia um símbolo genérico. Agora vai. Os ícones pintados também aparecem no jogo exportado.
+## Próxima versão
+- **Ícones de skill pintados**: folha aprovada de cada herói (Atlas como régua) recortada em PNG circular transparente, um arquivo por skill em `assets/ui/icones_skill_pintados/`, mapa modular em `data/icones_skill_pintados.json`. HUD, tooltip e passiva usam o pintado, com versão cinza no cooldown e SVG antigo de reserva. Aion troca o conjunto ao trocar de forma (Tecelão e Ponteiro).
+- **Boreas**: congelar o mesmo alvo tem cooldown (`cooldown_congelar_mesmo_alvo_s`, 6s) — nesse tempo o frio não acumula nele (dano normal; outros alvos seguem congeláveis).
+- **Boreas**: `parar_para_castar` ligado — básico, Q e E param o movimento por `tempo_parado_castando_s` (0,35s), como os atiradores. Ult sem mudança.: Vesper sem esbranquiçar
+- Vesper não fica mais esbranquiçada no render da arena: exposição, emissão, rim e levantamento dos escuros dela baixaram no bloco luz dela, então o roxo/preto da roupa volta a aparecer sob sol e ambiente. Máscara e lâminas seguem acendendo.
+
 ## Próxima versão: Dojo organizado
 - Mapa em três faixas: altar do herói simulado em cima, quadra dos dummies no meio e buffs embaixo. Chão, madeira e parede novos (`ferramentas/pintar_dojo.py`).
 - O terminal do simulador fica ao lado do altar. O herói simulado não sai mais do lugar com empurrão ou puxão.

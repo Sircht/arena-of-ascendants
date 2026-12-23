@@ -521,6 +521,30 @@ static func icones_skill_cfg() -> Dictionary:
 	return _icones_skill_cfg
 
 
+static var _icones_pintados_cfg: Dictionary = {}
+
+static func icones_pintados_cfg() -> Dictionary:
+	if _icones_pintados_cfg.is_empty() and FileAccess.file_exists("res://data/icones_skill_pintados.json"):
+		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/icones_skill_pintados.json"))
+		if d is Dictionary:
+			_icones_pintados_cfg = d
+	return _icones_pintados_cfg
+
+
+# caminho do PNG pintado aprovado, modular em data/icones_skill_pintados.json
+# (trocar arquivo ou caminho troca o icone sem codigo; _pb = cooldown)
+static func caminho_icone_pintado(cls: String, tecla: String, forma: int = 0, preto_branco: bool = false) -> String:
+	var heroi: Dictionary = icones_pintados_cfg().get("herois", {}).get(cls, {})
+	var caminho := ""
+	if cls == "aion":
+		caminho = str(heroi.get("ponteiro" if forma == 1 else "tecelao", {}).get(tecla, ""))
+	else:
+		caminho = str(heroi.get("icones", {}).get(tecla, ""))
+	if preto_branco and caminho.ends_with(".png"):
+		caminho = caminho.trim_suffix(".png") + "_pb.png"
+	return caminho
+
+
 # caminho SVG mono cor da skill, modular em data/icones_skill_svg.json
 static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> String:
 	var heroi: Dictionary = icones_skill_cfg().get("herois", {}).get(cls, {})
@@ -532,6 +556,9 @@ static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> S
 static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: bool = false) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
+	var pintado := caminho_icone_pintado(cls, ["b", "q", "e", "r", "s"][idx], forma, preto_branco)
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
+		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, ["b", "q", "e", "r", "s"][idx], forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
 		return tex_svg(caminho)
@@ -547,6 +574,9 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
+	var pintado := caminho_icone_pintado(cls, "p", forma)
+	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
+		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, "p", forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
 		return tex_svg(caminho)
@@ -974,6 +1004,9 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.5, 0.2), "frac": clampf(m.rage_t / 8.0, 0.0, 1.0)})
 	if m.cold > 0.0:
 		itens.append({"tipo": "buff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf(m.cold / 3.0, 0.0, 1.0)})
+	elif m.congelar_cd_ate > g.gtime:  # cooldown de recongelar o mesmo alvo (Boreas)
+		var cd_total := maxf(0.01, float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0)))
+		itens.append({"tipo": "debuff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
 	var uic = load("res://interface/ui_cards.gd")
 	for i in range(itens.size()):
 		var it: Dictionary = itens[i]
@@ -1150,11 +1183,11 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	var cfg := nome_cfg()
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
-	var ny := by - 3.0
+	var ny := by - 5.0   # acima da moldura da barra
 	if f.title != "":
 		# titulo pequeno e com respiro do nome e da barra, sem embolar
-		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 3.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
-		ny = by - 15.0
+		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 5.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
+		ny = by - 17.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
 	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026

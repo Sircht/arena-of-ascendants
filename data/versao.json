@@ -1,11 +1,9 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.83-alpha",
+  "versao": "0.1.84-alpha",
   "build": "",
-  "codinome": "Vorana chega, Lyra e Aion refeitos, Boreas novo",
+  "codinome": "Vesper sem esbranquiçar",
   "destaques": [
-    "Heroina nova: Vorana, maga de fogo que atira com o dedo e gira em ate 3 dashes na ult",
-    "Lyra e Aion com modelo, pintura e animacoes novas (Aion nas duas formas)",
-    "Boreas: o basico agora cai onde voce clica, a passiva Ritmo Glacial acelera ataques seguidos e a ult tem visual novo"
+    "Vesper nao fica mais esbranquicada no render da arena: o roxo e o preto da roupa voltam a aparecer"
   ]
 }

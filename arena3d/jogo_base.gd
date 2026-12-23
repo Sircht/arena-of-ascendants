@@ -9,6 +9,7 @@ const Passos = preload("res://mundo/passos.gd")
 const MAPA := preload("res://arena3d/mapa_base.gd")
 const HeroiVisual3D := preload("res://arena3d/heroi_visual_3d.gd")
 const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
+const BarraVida := preload("res://interface/barra_vida.gd")
 const DebugAlinhamento := preload("res://arena3d/debug_alinhamento.gd")
 const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
@@ -532,9 +533,14 @@ func _ancora_pose(m) -> Vector2:
 	var modelo = _modelo_do_lutador(m)
 	if modelo == null or cam == null:
 		return Vector2.INF
-	# Altura por herói e forma em data/nome_jogador.json, bloco altura_placa:
-	# topo estável da cabeça mais respiro, sem perseguir osso de animação.
-	return cam.unproject_position(modelo.topo_placa_global()) - sim.scr_off
+	# O eixo do tronco dá o lado; o topo medido da cabeça (arena3d/topo_heroi.gd) dá a altura.
+	# A folga é em pixels: igual em qualquer tamanho de herói, zoom e inclinação de câmera.
+	var topo: Vector3 = modelo.topo_cabeca_global(cam)
+	var eixo: Vector3 = modelo.topo_placa_global()
+	var tela := Vector2(cam.unproject_position(eixo).x, cam.unproject_position(topo if topo.is_finite() else eixo).y)
+	var nome_cfg: Dictionary = sim.UI.nome_cfg()
+	var ajuste := float(HeroiVisual3D.placa_cfg().get("ajuste_px", {}).get(m.cls, 0.0))
+	return tela - sim.scr_off - Vector2(0.0, BarraVida.altura_total(m, BarraVida.cfg(nome_cfg)) + ajuste)
 
 
 func _centro_pose(m) -> Vector2:

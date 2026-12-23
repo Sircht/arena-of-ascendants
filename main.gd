@@ -50,13 +50,15 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
+const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra estilo Albion + faixa da passiva, data/nome_jogador.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
 const BOARD := preload("res://interface/ui_board.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
 const UIP := preload("res://interface/ui_pick.gd")
-const DOJO := preload("res://nucleo/dojo.gd")   # simulador de herói, carga suprema e medidor do Dojo
+const DOJO := preload("res://nucleo/dojo.gd")
+const RECARGA := preload("res://nucleo/recarga.gd")  # buff de recarga: Dojo zera ult, fora só reduz percentual limitado
 const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
@@ -2071,6 +2073,11 @@ func aplicar_buff(m: Fighter, tipo: String) -> void:
 			m.regen_t = maxf(m.regen_t, float(BC.get("regeneracao", {}).get("duracao", 10.0)))
 			m.regen = float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02))
 			_aviso_buff(m, "CURA +%d%% POR SEGUNDO", float(BC.get("regeneracao", {}).get("pct_por_seg", 0.02)), Color(0.4, 0.95, 0.5))
+		"recarga":
+			# Fora do Dojo nunca reseta a ult: só reduz percentual limitado (balance.json); no treino zera.
+			var cfg_recarga = BC.get("recarga", {})
+			RECARGA.aplicar(m.cd, cfg_recarga if cfg_recarga is Dictionary else {}, mode == "treino")
+			aviso_circulo(m, tr("+RECARGA"), Color(0.4, 0.8, 1))
 	sfx.play("confirm", -6.0 + dist_db(m.x, m.y), 1.2)
 	sfx.play({"dano": "buff_dano", "vel": "buff_velocidade", "regen": "buff_regen"}.get(tipo, "buff_surge"), -4.0 + dist_db(m.x, m.y))
 	fx.ring(m.x, m.y + 12.0, 40.0, Color(1, 0.85, 0.4), 0.4, 3.0)
@@ -7279,32 +7286,6 @@ func _draw_proj_3d(p: Dictionary) -> void:
 	world_begin()
 
 
-# Boreas, passiva Ritmo Glacial: losangos de gelo no CHÃO, em arco na frente dos pés, um por ataque
-# seguido. Fica longe do rosto e da barra de vida. Onde mudar: RITMO_RAIO (px do mapa) e RITMO_ARCO.
-const RITMO_RAIO := 33.0
-const RITMO_ARCO := 1.9   # abertura do arco, em radianos
-func pontos_ritmo_glacial(m) -> PackedVector2Array:
-	var n := int(sk(m, "b").get("ritmo_max", 5.0))
-	var pts := PackedVector2Array()
-	for k in range(n):
-		var ang := PI * 0.5 + RITMO_ARCO * (0.5 - float(k) / maxf(1.0, n - 1.0))   # da esquerda para a direita
-		pts.append(Vector2(m.x + cos(ang) * RITMO_RAIO, m.y + sin(ang) * RITMO_RAIO))
-	return pts
-
-
-func _draw_ritmo_glacial(m) -> void:
-	var k := 0
-	for p in pontos_ritmo_glacial(m):
-		var cheio: bool = k < m.boreas_ritmo
-		for camada in [[5.6, Color(0.03, 0.09, 0.22, 0.9)], [3.7, Color(0.62, 0.93, 1.0) if cheio else Color(0.2, 0.28, 0.42, 0.75)]]:
-			var r: float = camada[0]
-			var losango := PackedVector2Array()
-			for d in [Vector2(0, -r), Vector2(r, 0), Vector2(0, r), Vector2(-r, 0)]:
-				losango.append(head(p.x + d.x, p.y + d.y, 0.0))
-			draw_colored_polygon(losango, camada[1])
-		k += 1
-
-
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	var centro := centro_visual(m)
@@ -7338,59 +7319,11 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		return
 	var a := ancora_vida(m)
 	screen_begin()
-	# Barra segmentada colada no nome, numeros e cores em data/nome_jogador.json.
-	var ncfg: Dictionary = UI.nome_cfg()
-	var bw := float(ncfg.get("barra_largura", 76.0))
-	var bh := float(ncfg.get("barra_altura", 9.0))
-	var segmentos := maxi(1, int(ncfg.get("barra_segmentos", 6)))
+	# Barra no estilo do Albion, com a faixa da passiva embaixo: interface/barra_vida.gd.
+	var bcfg: Dictionary = BARRA_VIDA.cfg(UI.nome_cfg())
+	var bw := float(bcfg.get("largura", 72.0))
 	var by := a.y
-	var pct := clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
-	var fantasma := clampf(m.ghost_hp / maxf(1.0, m.maxhp), pct, 1.0)
-	var escudo_pct := clampf(m.escudo / maxf(1.0, m.maxhp), 0.0, 1.0 - pct)
-	draw_rect(Rect2(a.x - bw * 0.5 - 1.5, by - 1.5, bw + 3.0, bh + 3.0), Color(0.02, 0.02, 0.04, 0.9))
-	var rel := CORES.relacao(self, m, is_player)
-	var hpc := CORES.cor_relacao(rel)   # barra: verde voce, azul aliado, vermelho inimigo
-	for seg in range(segmentos):
-		var sx := a.x - bw * 0.5 + seg * bw / float(segmentos)
-		var sw2 := bw / float(segmentos) - 1.5
-		draw_rect(Rect2(sx, by, sw2, bh), Color.html(str(ncfg.get("barra_vazio", "141821"))))
-		var seg_ini := seg / float(segmentos)
-		var seg_fim := (seg + 1) / float(segmentos)
-		var perda := clampf((fantasma - seg_ini) * float(segmentos), 0.0, 1.0)
-		if perda > 0.0:
-			draw_rect(Rect2(sx, by, sw2 * perda, bh), Color(1, 0.96, 0.88, 0.72))
-		var cheio := clampf((pct - seg_ini) * float(segmentos), 0.0, 1.0)
-		if cheio > 0.0:
-			draw_rect(Rect2(sx, by, sw2 * cheio, bh), hpc)
-		var esc_ini := pct
-		var esc_fim := pct + escudo_pct
-		var esc := clampf((minf(seg_fim, esc_fim) - maxf(seg_ini, esc_ini)) * float(segmentos), 0.0, 1.0)
-		if esc > 0.0:
-			var ex := sx + sw2 * clampf((esc_ini - seg_ini) * float(segmentos), 0.0, 1.0)
-			draw_rect(Rect2(ex, by, sw2 * esc, bh), Color.html(str(ncfg.get("cor_escudo", "73c7ff"))))
-	if m.cold > 0.0:
-		for k in range(3):
-			var col := Color(0.5, 0.88, 1.0) if k < int(m.cold) else Color(0, 0, 0, 0.5)
-			draw_rect(Rect2(a.x - 15.0 + k * 10.0, by + 9.0, 8.0, 4.0), col)	# marcadores de buff de mapa (quadradinhos abaixo da barra)
-	var bi := 0
-	if m.buff_dano_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(1, 0.55, 0.25))
-		bi += 1
-	if m.buff_vel_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.85, 1.0))
-		bi += 1
-	if m.regen_t > 0.0:
-		draw_rect(Rect2(a.x - 15.0 + bi * 10.0, by + 15.0, 8.0, 4.0), Color(0.4, 0.9, 0.5))
-		bi += 1
-	if m.cls == "aion":
-		# Areia da passiva: 5 grãos dourados embaixo da barra (cheios = próxima skill ampliada)
-		var areia_max := int(sk(m, "b").get("areia_max", 5.0))
-		for k in range(areia_max):
-			var cheia: bool = k < m.aion_areia
-			draw_circle(Vector2(a.x - 20.0 + k * 10.0, by + 17.0), 3.2,
-				Color(0.98, 0.8, 0.35) if cheia else Color(0.1, 0.1, 0.14, 0.8))
-	if m.cls == "mag" and m.boreas_ritmo > 0:
-		_draw_ritmo_glacial(m)
+	BARRA_VIDA.desenhar(self, m, is_player, a, bcfg)
 	# forma do Aion sem texto nem círculo grudado no personagem: só o banner
 	# da troca e o ícone da HUD dizem a forma. Nome e barra ficam limpos.
 	if m.aion_marcado_t > 0.0:

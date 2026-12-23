@@ -51,7 +51,7 @@ static func rodar(sim) -> Array:
 	hv.free()
 	# shield continua desenhado na mesma barra: segmento azul do escudo e
 	# nome branco seguem no código da placa, esta frente só move a âncora
-	var main_txt := FileAccess.get_file_as_string("res://main.gd")
+	var main_txt := FileAccess.get_file_as_string("res://interface/barra_vida.gd")
 	if not main_txt.contains("cor_escudo") or not main_txt.contains("escudo_pct"):
 		problemas.append("altura_placa: shield azul da barra sumiu do desenho")
 	var ui_txt := FileAccess.get_file_as_string("res://interface/ui.gd")
