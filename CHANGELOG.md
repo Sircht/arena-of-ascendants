@@ -22,6 +22,9 @@
 - Básico, Q, troca de forma e Passo Anterior também ganharam efeitos: azul no Tecelão, ouro no Ponteiro. Do Aion inimigo, E e ult aparecem em vermelho.
 - Dano, área e tempos são os mesmos. Efeitos em `data/efeitos_skill/aion.json` e `assets/aion/efeitos/`.
 
+## Próxima versão: avatar pintado para todos os heróis
+- Nocthar, Daiken, Vorana e Aion ganharam o avatar pintado deles, grátis na Coleção. Agora todo herói tem o seu.
+
 ## Próxima versão: avatares pintados
 - Imagens de perfil novas: Valeron, Lyra, Boreas, Brom, Vesper e Atlas têm um avatar pintado, com pose e fundo próprios, grátis na Coleção. Nocthar, Daiken, Vorana e Aion seguem com o retrato atual por enquanto. Quem não escolheu imagem aparece com o avatar do herói que mais joga.
 - Dois avatares exclusivos: Fênix de Brasa e Pantera do Eclipse (bloqueados, "Em breve").
