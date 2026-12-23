@@ -18,6 +18,11 @@ jobs:
           POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_codigos.py
       - name: Provar saldo, compra e estorno de Gold
         run: POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_loja_gold.py
+      - name: Provar o pagamento com provedor de mentira
+        run: |
+          curl -sfL -o /tmp/d.zip https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-unknown-linux-gnu.zip
+          unzip -oq /tmp/d.zip -d /tmp/deno
+          DENO=/tmp/deno/deno POSTGREST_BIN=/tmp/postgrest/postgrest python3 supabase/testes/testar_pagamento.py
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 30

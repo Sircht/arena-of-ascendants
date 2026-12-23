@@ -12,6 +12,7 @@ const IDIOMA := preload("res://interface/idioma.gd")
 const CAIU := {"codigo": 0, "dados": {}}
 
 static var _p: Array = []
+static var _vende := false       # o servidor de mentira diz se a venda está ligada
 
 
 static func _falha(m: String) -> void:
@@ -35,6 +36,7 @@ static func rodar(sim) -> Array:
 	_recusas(sim)
 	_repor(sim)
 	_tela(sim)
+	_pagamento(sim)
 	sim.supabase._apagar_pendente()
 	for campo in ["prof", "acc_name", "state"]:
 		sim.set(campo, antes[campo])
@@ -58,6 +60,7 @@ static func _servidor(sim, saldo: int, compras: Array, recibos := []) -> Array:
 	GOLD.limpar()
 	COD.limpar()
 	UIH.COMPRA_GOLD.fechar()
+	UIH.PAGAR.fechar()
 	var pedidos: Array = []
 	sim.prof = {"gold": 10, "colecao": [], "equip": {}}
 	sim.supabase.sessao = {"access_token": "teste", "refresh_token": "r1", "user_id": "teste"}
@@ -66,9 +69,9 @@ static func _servidor(sim, saldo: int, compras: Array, recibos := []) -> Array:
 	sim.supabase.transporte = func(metodo: String, caminho: String, corpo: Dictionary, _aut: bool) -> Dictionary:
 		pedidos.append({"caminho": caminho, "corpo": corpo.duplicate(true)})
 		if "loja_gold_ver" in caminho:
-			return {"codigo": 200, "dados": {"saldo": saldo, "vende_gold": false, "pacotes": GOLD.cfg()["pacotes"],
+			return {"codigo": 200, "dados": {"saldo": saldo, "vende_gold": _vende, "pacotes": GOLD.cfg()["pacotes"],
 				"conjuntos": vitrine, "entregas": recibos.duplicate(true)}}
-		if "loja_gold_comprar" in caminho:
+		if "v1/pagamento" in caminho or "loja_gold_comprar" in caminho:
 			return compras.pop_front() if not compras.is_empty() else CAIU
 		if metodo == "PATCH":
 			return {"codigo": 200, "dados": [{"nome": "Teste", "versao": corpo["versao"]}]}
@@ -234,3 +237,55 @@ static func _tela(sim) -> void:
 	L.click(sim, bt)
 	if J.aberto():
 		_falha("sem saldo a confirmação abriu")
+
+
+# Pagamento: nasce desligado, precisa das duas chaves, da idade, e abrir a página não credita nada
+static func _pagamento(sim) -> void:
+	var P = UIH.PAGAR
+	var LG = UIH.LOJA.GOLD
+	var PG = P.PAGAMENTO
+	if JSON.parse_string(FileAccess.get_file_as_string(PG.ARQ))["ligado"] != false:
+		_falha("o pagamento foi para o repositório ligado")
+	var navegador: Callable = P._navegador
+	var abertos: Array = []
+	P._navegador = func(link): abertos.append(link)
+	var cfg: Dictionary = PG.cfg()
+	var bt: Vector2 = LG.botao_rect(LG.pacote_rect(0, 5)).get_center()
+	for chaves in [[false, false], [false, true], [true, false]]:
+		cfg["ligado"] = chaves[0]
+		_vende = chaves[1]
+		_servidor(sim, 0, [])
+		LG.click(sim, bt)
+		if P.aberto() or PG.pedir(sim, "gold_250", true)["motivo"] != "fechada":
+			_falha("pagamento abriu com as chaves %s" % str(chaves))
+	cfg["ligado"] = true
+	_vende = true
+	var link := "https://www.sandbox.paypal.com/checkoutnow?token=1"
+	var certo := {"codigo": 200, "dados": {"ok": true, "link": link, "gold": 250, "centavos": 490}}
+	var falso := {"codigo": 200, "dados": {"ok": true, "link": "https://www.paypal.com.exemplo.com/", "gold": 250, "centavos": 490}}
+	var pedidos := _servidor(sim, 0, [falso, certo])
+	LG.click(sim, bt)
+	P.click(sim, P.botao_rect(1).get_center())
+	if not P.aberto() or pedidos.any(func(x): return "v1/pagamento" in x["caminho"]):
+		_falha("pediu a cobrança sem confirmar a idade")
+	P.click(sim, P.marcar_rect().get_center())
+	P.click(sim, P.botao_rect(1).get_center())
+	if P.erro != "erro" or not abertos.is_empty():
+		_falha("link de fora da lista foi aceito")
+	P.click(sim, P.botao_rect(1).get_center())
+	var corpo: Dictionary = pedidos.filter(func(x): return "v1/pagamento" in x["caminho"])[-1]["corpo"]
+	if P.fase != "pagar" or abertos != [link] or GOLD.saldo != 0 or corpo != {"meio": "paypal", "pacote": "gold_250", "maior_ou_responsavel": true}:
+		_falha("a cobrança não abriu certo: %s %s %s" % [P.fase, str(abertos), str(corpo)])
+	P._conferir(sim)
+	if not P.aberto():
+		_falha("a janela fechou antes de o Gold chegar")
+	P._saldo_antes = -250     # o servidor já mostra o Gold do pacote
+	P._conferir(sim)
+	if P.aberto():
+		_falha("o Gold chegou e a janela não fechou")
+	for motivo in ["fechada", "muitos", "provedor", "rede", "sessao", "erro"]:
+		if TX.t("loja.pagamento.erros." + motivo).begins_with("loja."):
+			_falha("motivo %s do pagamento sem texto" % motivo)
+	cfg["ligado"] = false
+	_vende = false
+	P._navegador = navegador

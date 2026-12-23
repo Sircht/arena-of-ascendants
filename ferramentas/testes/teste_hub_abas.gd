@@ -169,7 +169,7 @@ static func _na_tela(sim) -> void:
 			"jogar": UIH.JOGAR.painel_rect(), "treinar": UIH.JOGAR.treinar_rect(), "amigos": UIH.JOGAR.rodape_rect(3), "ficha": UIH.PERSONAGENS.painel_rect(),
 			"missoes": UIH.MISSOES.missoes_rect(), "nivel": UIH.MISSOES.nivel_rect(), "passe": UIH.MISSOES.passe_rect(), "grade": UIH.COLECAO.grade_rect(),
 			"filtros": UIH.COLECAO.lado_rect(), "oferta": UIH.LOJA.semana_rect(1, 2), "mercado": UIH.LOJA.mercado_rect(11), "vistas": UIH.LOJA.vista_rect(),
-			"conjunto": UIH.LOJA.GOLD.conjunto_rect(3, 4), "pacote": UIH.LOJA.GOLD.pacote_rect(4, 5), "compra": UIH.COMPRA_GOLD.PAINEL, "carta": UIH.CORREIO.PAINEL}
+			"conjunto": UIH.LOJA.GOLD.conjunto_rect(3, 4), "pacote": UIH.LOJA.GOLD.pacote_rect(4, 5), "compra": UIH.COMPRA_GOLD.PAINEL, "pagar": UIH.PAGAR.PAINEL, "carta": UIH.CORREIO.PAINEL}
 		for i in range(5):
 			areas["aba %d" % i] = UIH.CABECALHO.tab_rect(i)
 		for nome in areas:

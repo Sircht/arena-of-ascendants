@@ -20,7 +20,8 @@ end $$;
 -- ---------------------------------------------------------------- tabelas
 create table if not exists public.gold_config (
   unica boolean primary key default true check (unica),
-  vende_gold boolean not null default false
+  vende_gold boolean not null default false,
+  testador uuid                                  -- única conta que consegue comprar com a venda desligada
 );
 insert into public.gold_config default values on conflict do nothing;
 
@@ -136,7 +137,7 @@ begin
     raise exception 'entre na conta' using errcode = '42501';
   end if;
   return jsonb_build_object(
-    'vende_gold', (select vende_gold from public.gold_config),
+    'vende_gold', (select vende_gold or testador is not distinct from auth.uid() from public.gold_config),
     'saldo', coalesce((select saldo from public.gold_carteiras where conta = auth.uid()), 0),
     'pacotes', coalesce((select jsonb_agg(jsonb_build_object('id', id, 'gold', gold, 'bonus', bonus, 'centavos', centavos) order by ordem)
       from public.gold_pacotes where ativo), '[]'::jsonb),
@@ -212,8 +213,12 @@ declare
   p public.gold_pacotes;
   novo uuid;
 begin
-  if not (select vende_gold from public.gold_config) then
+  if not (select vende_gold or testador is not distinct from p_conta from public.gold_config) then
     return jsonb_build_object('ok', false, 'motivo', 'fechada');
+  end if;
+  -- cada pedido vira uma cobrança no provedor: no máximo 10 sem pagar por hora
+  if (select count(*) from public.gold_pedidos where conta = p_conta and estado = 'aberto' and criado_em > now() - interval '1 hour') >= 10 then
+    return jsonb_build_object('ok', false, 'motivo', 'muitos');
   end if;
   if p_maior_ou_responsavel is not true then
     return jsonb_build_object('ok', false, 'motivo', 'precisa_responsavel');

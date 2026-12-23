@@ -121,3 +121,15 @@ func _jogo() -> void:
 	GOLD.saldo = 600
 	GOLD._servidor = GOLD.cfg()
 	await _print("10_vitrine")
+	# pagamento ligado só na memória deste print
+	U.PAGAR.PAGAMENTO.cfg()["ligado"] = true
+	GOLD._servidor["vende_gold"] = true
+	await _print("11_pagamento_ligado")
+	U.PAGAR.abrir(GOLD.pacotes()[1])
+	U.PAGAR.maior = true
+	await _print("12_pagamento_confirmar")
+	U.PAGAR._cobranca = {"gold": 525, "centavos": 990, "link": ""}
+	U.PAGAR._proxima = INF
+	U.PAGAR.fase = "pagar"
+	await _print("13_pagamento_esperar")
+	U.PAGAR.fechar()
