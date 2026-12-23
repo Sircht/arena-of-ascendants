@@ -180,7 +180,7 @@ static func r_firmamento(g, m) -> void:
 	g.sfx.play("ultcast", -4.0)
 
 
-# ---- Shift: Marcha do Colosso. Corrida gradual estilo ult do Sion, por
+# ---- Shift: Marcha do Colosso. Corrida gradual, por
 # 3,2 s e controlada pelo mouse: sai pesado, acelera sem parar, vira mal
 # (o giro cai conforme embala) e bate. O WASD nao comanda a corrida, e
 # isso e excecao propria dela, independente do slider Mouse no WASD:

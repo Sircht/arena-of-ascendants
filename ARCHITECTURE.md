@@ -29,14 +29,14 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 ```
 
 ## Pastas e donos
-| Pasta | Dono (agente) | O que tem |
+| Pasta | Dono | O que tem |
 |---|---|---|
-| `main.gd`, `nucleo/` | game-architect / gameplay-engineer | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`), zona segura (`nucleo/zone_manager.gd`, dano aplicado por `main.gd` via combate) |
-| `combate/` | combat-engineer | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
-| `herois/`, `assets/<classe>/` | character-engineer | heróis, skills, sprites, lista única de heróis |
-| `rede/` | network-engineer | lobby, partida em rede, snapshot, validação |
-| `interface/` | ui-ux-engineer | menus, hub, HUD, placar, seleção |
-| `ferramentas/` | qa-engineer | `testar.gd`, `testes/`, balanceamento |
+| `main.gd`, `nucleo/` | arquitetura / movimento | loop, estados de partida, movimento, câmera, física, bot, regras das cartas (`nucleo/cartas.gd`), zona segura (`nucleo/zone_manager.gd`, dano aplicado por `main.gd` via combate) |
+| `combate/` | combate | dano, bloqueio, parry, esquiva, armadura, controle (atordoar, congelar, prender), morte, K/D/A |
+| `herois/`, `assets/<classe>/` | heróis | heróis, skills, sprites, lista única de heróis |
+| `rede/` | rede | lobby, partida em rede, snapshot, validação |
+| `interface/` | interface | menus, hub, HUD, placar, seleção |
+| `ferramentas/` | testes | `testar.gd`, `testes/`, balanceamento |
 | `data/` | todos (cada um no seu bloco) | números e conteúdo |
 
 ## Interfaces (contratos que não podem quebrar)

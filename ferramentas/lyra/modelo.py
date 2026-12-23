@@ -1,6 +1,6 @@
 """Corpo da Lyra, peça por peça, lido do sheet oficial (cabelo verde ondulado com flores, ombreiras de
 penas, corpete branco, saia de painéis verde e creme, botas brancas e arco de madeira com vinhas).
-Medidas em metros do jogo; 2,02 m com cabeça de 0,36 m, perto de 5,6 cabeças (Albion), igual à Vesper.
+Medidas em metros do jogo; 2,02 m com cabeça de 0,36 m, perto de 5,6 cabeças, igual à Vesper.
 Onde mudar a proporção: JUNTAS (esqueleto) e os números de cada peça em montar()."""
 import numpy as np
 from boneco.malha import (v3, unit, X, Y, Z, loft, membro, tubo, bulbo, pena, painel, pano, pano_em_volta, espelhar, mecha, aro, gema, mao, suave)

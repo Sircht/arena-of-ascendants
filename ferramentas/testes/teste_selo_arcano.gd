@@ -78,6 +78,15 @@ static func rodar(sim) -> Array:
 	if not no._quads.is_empty():
 		falha.call("selo inimigo fora da fog vazou para o espectador")
 	fake.ponto_visivel = true
+	# ult do Ponteiro (chuva de lanças): mesmo selo completo da outra forma
+	fake.areas = [
+		{"o": aliado, "x": 468.0, "y": 334.0, "r": 120.0, "t": 1.0, "delay": 0.0, "dur": 2.0, "aion_lancas": true},
+	]
+	no.atualizar(fake, mundo)
+	if no._quads.size() != 1:
+		falha.call("chuva de lanças do Ponteiro sem selo no chão")
+	elif fake.areas[0].has("_selo_id"):
+		falha.call("o desenho escreveu dentro da área da simulação")
 	# área some, quad limpa
 	fake.areas = []
 	no.atualizar(fake, mundo)
@@ -85,4 +94,26 @@ static func rodar(sim) -> Array:
 		falha.call("quad ficou depois que a área acabou")
 	sim.remove_child(no)
 	no.free()
+	# a cena da partida precisa criar e atualizar o selo: main.gd não desenha
+	# essas áreas no 3D e conta com ele (sem isto o E e a ult ficam invisíveis)
+	var jogo := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
+	for trecho in ["SELO_ARCANO.new()", "add_child(selo_arcano)", "selo_arcano.atualizar(sim, _mundo)"]:
+		if not jogo.contains(trecho):
+			falha.call("arena3d/jogo_base.gd não liga o selo (falta %s): E e ult do Aion ficam invisíveis" % trecho)
+	# toda receita aion/* pedida pelo código existe, e as cenas dela abrem
+	var receitas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/efeitos_skill/aion.json"))["skills"]
+	var busca := RegEx.create_from_string("\"aion/([a-z0-9_]+)\"")
+	for achado in busca.search_all(FileAccess.get_file_as_string("res://herois/skills_aion.gd")):
+		if not receitas.has(achado.get_string(1)):
+			falha.call("receita aion/%s não existe em data/efeitos_skill/aion.json" % achado.get_string(1))
+	var cenas := RegEx.create_from_string("res://[^\"]+\\.tscn")
+	for achado in cenas.search_all(JSON.stringify(receitas).replace("\\/", "/")):
+		var pacote = load(achado.get_string()) if ResourceLoader.exists(achado.get_string()) else null
+		if pacote == null:
+			falha.call("cena de efeito não abre: " + achado.get_string())
+			continue
+		var peca: Node = pacote.instantiate()
+		if not peca.has_method("andar"):
+			falha.call("cena de efeito sem andar(): " + achado.get_string())
+		peca.free()
 	return problemas

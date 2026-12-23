@@ -208,13 +208,13 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	var fp := peca("foto_cartao")
 	var raio := float(fp.get("raio", 42)) * k
 	var cf: Vector2 = at.call("foto_cartao")
-	# moldura equipada substitui a decorativa e cabe no slot da foto
+	# moldura equipada substitui a decorativa, com a foto redonda na abertura
 	var moldura := str(r.get("moldura", ""))
 	var rects_m := rects_moldura(moldura, cf, raio)
 	if rects_m.is_empty():
 		foto_perfil(str(r.get("icone", "")), str(r.get("cls", "")), cf, raio, _retratos, Color(1, 1, 1, a))
 	else:
-		foto_quadrada(str(r.get("icone", "")), str(r.get("cls", "")), (rects_m[1] as Rect2).grow(2.0), _retratos, Color(1, 1, 1, a))
+		foto_moldura(str(r.get("icone", "")), str(r.get("cls", "")), rects_m[1], _retratos, Color(1, 1, 1, a))
 	if not moldura_circulo(moldura, cf, raio, Color(1, 1, 1, a)):
 		var tm := textura(str(fp.get("moldura", "")))
 		if tm != null:

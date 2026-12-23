@@ -1,6 +1,6 @@
 {
  "_nota": "Selo arcano procedural no chão do Aion, estilo Arena of Ascendants: estandarte azul royal, dourado pintado em blocos com chanfro escuro, gema ciano em losango, agulha espada ponteiro e véu azul violeta. Quad do tamanho exato do raio da skill, desenho por shader em UV polar, sem textura. Ult Fim das Eras rica (anéis duplos grossos, 12 marcas em lâmina com gema, arcos internos contra rotação, medalhão central, revelação e colapso) e Bolha de Duração simples (1 anel grosso, 8 gemas). Inimigo lê vinho e carmesim com marcas para dentro. Shader: shaders/selo_arcano.gdshader. Montagem: arena3d/selo_arcano.gd. Trocar número aqui muda o visual sem código.",
- "altura_chao_m": 0.06,
+ "altura_chao_m": 0.2,
  "bolha": {
   "agulha_velocidade": 1.0,
   "anel_espessura": 0.055,

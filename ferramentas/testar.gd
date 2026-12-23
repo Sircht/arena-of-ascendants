@@ -1,5 +1,5 @@
 extends SceneTree
-# Teste automático SEM IA: confere se todos os scripts carregam, se o balance.json está certo
+# Teste automático: confere se todos os scripts carregam, se o balance.json está certo
 # e roda partidas rápidas bot x bot (1x1 com todos os confrontos e algumas 3x3) procurando erros.
 # Rode com ferramentas\testar.bat. No fim mostra "TUDO OK" ou a lista de problemas.
 
@@ -93,6 +93,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_boreas_ult.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_boreas_muralha.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_skills_formulas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_conta_skill.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_rede.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_sessao_login.gd").rodar())
 	problems.append_array(load("res://ferramentas/testes/teste_controles.gd").rodar(sim))
@@ -344,7 +345,7 @@ func check_cards() -> void:
 		return
 	# números do modo de cartas ficam no "config" do cartas.json (como o KNOWN do balance.json):
 	# campo com nome errado ou esquecido no código aparece aqui. Campo novo: acrescente nesta lista.
-	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rerolls_por_round", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "explosao_raio", "polvora_dano", "polvora_raio", "polvora_atraso", "domino_dano", "domino_raio", "domino_atraso", "domino_queda", "domino_elos", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
+	var cfg_ok := ["rodadas", "segundos_por_rodada", "zona_comeca_em", "zona_final", "zona_dano_por_segundo", "zona_dano_aumento_por_minuto", "segundos_entre_rounds", "pontos_por_abate", "pontos_por_vencer_round", "tempo_renascer", "segundos_para_escolher", "rerolls_por_round", "peso_raridade", "maldita_a_partir_da_rodada", "cartas_para_o_ultimo", "chance_evento", "evento_a_partir_da_rodada", "pontos_por_derrubar_coroa", "segunda_chance_vida", "segunda_chance_invulneravel", "max_nivel_carta", "bots_cacam_coroa", "bots_cacam_rancor", "chance_bau", "bau_aparece_em", "bau_segundos_para_abrir", "bau_raio", "bots_buscam_bau", "meteoro_intervalo", "meteoro_aviso", "meteoro_raio", "meteoro_dano", "peso_carta_repetida", "peso_carta_heroi", "atordoar_duracao", "queimar_duracao", "ferida_duracao", "ferida_maxima", "explosao_raio", "polvora_dano", "polvora_raio", "polvora_atraso", "domino_dano", "domino_raio", "domino_atraso", "domino_queda", "domino_elos", "furia_abaixo_de", "escudo_duracao", "segundos_no_podio"]
 	for k in js.data.get("config", {}):
 		if not k in cfg_ok:
 			problems.append("cartas.json: campo '%s' desconhecido no config (nome errado? se for novo, ponha em check_cards de testar.gd)" % k)
@@ -606,8 +607,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-18":
-		problems.append("Rede: VERSION deveria ser aoa-lan-18 (Atlas jogavel, placas no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-19":
+		problems.append("Rede: VERSION deveria ser aoa-lan-19 (Atlas jogavel, placas no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

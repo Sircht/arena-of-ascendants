@@ -1,7 +1,7 @@
 extends Node3D
 # MAPA BASE 3D — Cidade-templo de Pedraluz (90 x 64 m), o mapa onde o jogo acontece.
-# Inspirado na complexidade do BAPBAP (quarteirões densos, ruas e becos estreitos,
-# pátios de luta, cobertura baixa, distritos com identidade), mas no tema do Arena:
+# Mapa denso (quarteirões densos, ruas e becos estreitos,
+# pátios de luta, cobertura baixa, distritos com identidade), no tema do Arena:
 # pedra clara, telhados de telha, tinta sumi-e, praça do templo, mercado, biblioteca.
 #
 # Distritos (simetria de rotação de 180°, nenhum lado nasce com vantagem):

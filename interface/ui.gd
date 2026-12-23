@@ -1,6 +1,7 @@
 extends RefCounted
 # Interface em jogo: HUD estilo RPG, barras do topo e placa de nome/título.
 
+const MOLDURA := preload("res://interface/moldura.gd")   # foto redonda e moldura nítidas
 const GOLD := Color(0.94, 0.7, 0.29)
 const PANEL := Color(0.05, 0.05, 0.09, 0.88)
 const KEYS := ["M1", "Q", "E", "R", "ESPAÇO", "1", "C"]   # reserva, o nome de verdade vem de nucleo/controles.gd
@@ -8,6 +9,7 @@ const KEY_ACTS := ["ataque", "q", "e", "r", "dash", "pocao", "forma"]   # açõe
 const CTRL := preload("res://nucleo/controles.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de equipe no nome
 const IDIOMA := preload("res://interface/idioma.gd")
+const CONTA := preload("res://interface/conta_skill.gd")   # número real das descrições e a conta do CTRL
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # tradução (português / inglês)
 
@@ -18,7 +20,7 @@ static func key_name(g, idx: int) -> String:
 	return KEYS[idx] if n == "—" else n
 
 # ------------------------------------------------ bind desenhada abaixo da skill
-# Estilo BAPBAP: simbolo fisico, nao caixa de texto. Mouse com botao apertado,
+# Simbolo fisico, nao caixa de texto. Mouse com botao apertado,
 # tecla como keycap e ESPACO como barra larga. Tamanhos e cores em data/binds_hud.json.
 static var _binds_cfg: Dictionary = {}
 
@@ -424,17 +426,48 @@ static func arte_item(g, id: String, r: Rect2, dim: bool = false) -> void:
 		Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
 
-## Foto de perfil com a moldura equipada: a foto encolhe para a abertura da moldura, dentro do
-## espaço r, sem vazar para nome, nível ou XP. Sem moldura, é só a foto.
+## Foto de perfil com a moldura equipada: a foto vira um círculo na abertura da moldura, no centro
+## de r. A moldura passa um pouco de r (folga, em data/colecao.json). Sem moldura, é só a foto.
 static func avatar_moldura(g, icone: String, cls: String, r: Rect2, moldura: String, dim: bool = false) -> void:
 	var tex := tex_item(g, moldura) if moldura != "" else null
 	if tex == null:
 		avatar(g, icone, cls, r, dim)
 		return
 	var rects: Array = load("res://nucleo/colecao.gd").rects_moldura(moldura, r, tex.get_size())
-	# foto um pouco maior que a abertura: sem fresta, e a borda própria da foto some atrás da moldura
-	avatar(g, icone, cls, (rects[1] as Rect2).grow(3.0), dim)
-	g.draw_texture_rect(tex, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+	foto_redonda(g, icone, cls, rects[1], dim)
+	var arte: Texture2D = MOLDURA.reduzida(g, tex, moldura, (rects[0] as Rect2).size.x)
+	g.draw_texture_rect(arte, rects[0], false, Color(0.6, 0.6, 0.65) if dim else Color.WHITE)
+
+
+## Foto em círculo dentro da moldura: imagem de perfil escolhida ou o rosto do herói `cls`.
+static func foto_redonda(g, icone: String, cls: String, r: Rect2, dim: bool = false) -> void:
+	var COL = load("res://nucleo/colecao.gd")
+	var heroi: String = COL.heroi_icone(icone)
+	var arte: String = COL.arte_icone(icone)
+	if heroi != "":
+		cls = heroi
+	g.draw_circle(r.get_center(), r.size.x * 0.5, Color(0.05, 0.07, 0.15), true, -1.0, true)
+	var tex: Texture2D = null
+	var src := Rect2()
+	var chave := arte
+	if arte != "" and ResourceLoader.exists(arte):
+		tex = g.ui_tex(arte) if g.has_method("ui_tex") else load(arte)
+		if tex != null:
+			var lado := minf(tex.get_width(), tex.get_height())
+			src = Rect2((tex.get_size() - Vector2(lado, lado)) * 0.5, Vector2(lado, lado))
+	elif ResourceLoader.exists("res://assets/%s/retrato_padronizado.png" % cls):   # o mesmo retrato da seleção
+		chave = "res://assets/%s/retrato_padronizado.png" % cls
+		tex = g.ui_tex(chave) if g.has_method("ui_tex") else load(chave)
+		if tex != null:
+			src = Rect2(Vector2.ZERO, Vector2.ONE * minf(tex.get_width(), tex.get_height()))
+	elif g.ORDER.has(cls):
+		g.draw_circle(r.get_center(), r.size.x * 0.42, Color(CLS_COL.get(cls, GOLD), 0.22), true, -1.0, true)
+		tex = g.get_tex(cls, "idle")
+		chave = "rosto_" + cls
+		if tex != null:
+			src = face_rect(g, cls, tex)
+	if tex != null:
+		g.draw_texture_rect(MOLDURA.redonda(g, tex, chave, src, r.size.x), r, false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
 
 ## Adorno de nome equipado: desenha a faixa e devolve o espaço livre onde o nome deve entrar.
@@ -444,7 +477,7 @@ static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> R
 	if tex == null:
 		return r
 	var rects: Array = load("res://nucleo/colecao.gd").rects_adorno(id, r, tex.get_size())
-	g.draw_texture_rect(tex, rects[0], false, mod)
+	g.draw_texture_rect(MOLDURA.reduzida(g, tex, id, (rects[0] as Rect2).size.x), rects[0], false, mod)
 	return rects[1]
 
 
@@ -1037,7 +1070,7 @@ static func hud_extras(g, m, base: Vector2) -> void:
 
 
 static func hud(g) -> void:
-	# HUD circular estilo BAPBAP: item à esquerda, skills no centro inferior e extras menores à direita.
+	# HUD circular: item à esquerda, skills no centro inferior e extras menores à direita.
 	# Sem moldura grande e sem painel no meio, para o centro da tela ficar livre durante o combate.
 	var m = g.P[0]
 	var y := 558.0
@@ -1285,7 +1318,8 @@ static func meters(px: float) -> String:
 
 
 # linhas [rótulo, valor] com os números de verdade do balance.json (dano, recarga, alcance, efeitos)
-static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
+# detalhe = true (jogador segurando CTRL): soma a linha CONTA, com a fórmula e o que cada carta deu
+static func skill_rows(g, cls: String, idx: int, m = null, detalhe: bool = false) -> Array:
 	if idx == 6:
 		idx = 5   # tecla C do Aion = skill "f" no balance.json
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
@@ -1301,42 +1335,60 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 	var tipo := str(S.get("tipo_dano", ""))
 	var simbolo: String = simbolo_token(tipo) if tipo in ["fisico", "magico", "verdadeiro"] else ""
 	var tipo_txt: String = {"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(tipo, tipo)
-	var escala_txt := ""
-	var escala_val := 0.0
+	tipo_txt = IDIOMA.t(tipo_txt)
+	var tecla: String = SK_KEYS[idx]
+	var mods: Dictionary = CONTA.mods_de_quem(m)
+	var escala_txt: Array = []   # "35% × (símbolo) 95", só no detalhe
 	if float(S.get("escala_forca", 0.0)) > 0.0:
-		escala_txt += " + %s%% %s" % [num(float(S["escala_forca"]) * 100.0), simbolo_token("fisico")]
-		escala_val += float(S["escala_forca"]) * float(H.get("forca", 0.0))
+		escala_txt.append("%s × %s %s" % [CONTA.pct(float(S["escala_forca"])), simbolo_token("fisico"), CONTA.num(snappedf(float(H.get("forca", 0.0)), 0.1))])
 	if float(S.get("escala_magia", 0.0)) > 0.0:
-		escala_txt += " + %s%% %s" % [num(float(S["escala_magia"]) * 100.0), simbolo_token("magico")]
-		escala_val += float(S["escala_magia"]) * float(H.get("poder_magico", 0.0))
-	var base_dano := float(S.get("dano", 0.0))
-	if cls == "aion" and forma == 1 and idx == 2:
-		base_dano = float(S.get("dano_tick_ponteiro", 0.0))
-	if cls == "aion" and forma == 1 and idx == 3:
-		base_dano = float(S.get("dano_lanca_ponteiro", 0.0))
-	if base_dano <= 0.0 and S.has("tiro"):
-		base_dano = float(S["tiro"].get("dano", 0.0))
-	if base_dano <= 0.0:
-		base_dano = float(S.get("dano_por_segundo", 0.0))
+		escala_txt.append("%s × %s %s" % [CONTA.pct(float(S["escala_magia"])), simbolo_token("magico"), CONTA.num(snappedf(float(H.get("poder_magico", 0.0)), 0.1))])
+	var escala_val := CONTA.escala(H, S)
+	var base_dano := CONTA.base_dano(cls, idx, S, forma)
+	# cartas (e buff Fúria do mapa) multiplicam tudo: o número normal já é o final
+	var mult := CONTA.mult_dano(g, mods, tecla)
+	var origem := CONTA.partes_dano(g, m, tecla)
+	if m != null and "buff_dano_t" in m and m.buff_dano_t > 0.0:
+		var furia := float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
+		mult *= 1.0 + furia
+		origem.append("+%s %s" % [CONTA.pct(furia), IDIOMA.t("Fúria do mapa")])
+	var final_de := func(v: float) -> String: return str(roundi(v * mult))
 	var d := ""
 	if base_dano > 0.0:
-		d = "%s%s = %s %s %s" % [num(base_dano), escala_txt, num(base_dano + escala_val), simbolo, tipo_txt]
+		d = "%s %s %s" % [final_de.call(base_dano + escala_val), simbolo, tipo_txt]
 		if cls == "aion" and forma == 1 and idx == 0:
-			d += " · +%s por acerto seguido, até +%s" % [num(S.get("combo_bonus_ponteiro", 14.0)), num(float(S.get("combo_bonus_ponteiro", 14.0)) * float(S.get("combo_max_ponteiro", 4.0)))]
+			d += " · +%s por acerto seguido, até +%s" % [final_de.call(float(S.get("combo_bonus_ponteiro", 14.0))), final_de.call(float(S.get("combo_bonus_ponteiro", 14.0)) * float(S.get("combo_max_ponteiro", 4.0)))]
 		if cls == "aion" and forma == 1 and idx == 3:
 			d += " · %s lanças" % num(S.get("quantidade_lancas_ponteiro", 7.0))
 		if S.has("tick") and not (cls == "aion" and forma == 0 and idx == 2):
-			d += " a cada %s s" % num(S["tick"])
-		if float(S.get("dano_final", 0.0)) > 0.0:
-			d += " · %s na explosão" % num(float(S["dano_final"]) + escala_val)
-		if float(S.get("dano_carregado", 0.0)) > 0.0:
-			d += " · carregado %s" % num(float(S["dano_carregado"]) + escala_val)
-		if float(S.get("bonus_distancia", 0.0)) > 0.0:
-			d += " · +%s de longe" % num(S["bonus_distancia"])
-		if float(S.get("parte_verdadeira", 0.0)) > 0.0:
-			d += " · %s%% %s ignora defesa" % [num(float(S["parte_verdadeira"]) * 100.0), simbolo_token("verdadeiro")]
+			d += " a cada %s s" % CONTA.num(float(S["tick"]))
+	if float(S.get("dano_final", 0.0)) > 0.0:
+		var fim_txt: String = final_de.call(float(S["dano_final"]) + escala_val)
+		if d == "":
+			d = "%s %s %s" % [fim_txt, simbolo, tipo_txt]   # só tem o golpe final (ult do Atlas)
+		else:
+			d += (" · %s na explosão" if S.has("tick") or cls == "vorana" else " · %s no golpe final") % fim_txt
 	if d != "":
+		if float(S.get("dano_carregado", 0.0)) > 0.0:
+			d += " · carregado %s" % final_de.call(float(S["dano_carregado"]) + escala_val)
+		if float(S.get("bonus_distancia", 0.0)) > 0.0:
+			d += " · +%s de longe" % final_de.call(float(S["bonus_distancia"]))
+		if float(S.get("parte_verdadeira", 0.0)) > 0.0:
+			d += " · %s%% %s %s" % [num(float(S["parte_verdadeira"]) * 100.0), simbolo_token("verdadeiro"), IDIOMA.t("ignora defesa")]
 		rows.append(["DANO", d])
+	# CTRL: de onde o número sai, passo a passo
+	if detalhe and d != "":
+		var b0 := base_dano if base_dano > 0.0 else float(S.get("dano_final", 0.0))
+		var conta := "%s base" % CONTA.num(b0)
+		if not escala_txt.is_empty():
+			conta += " + %s (%s) = %s" % [CONTA.num(snappedf(escala_val, 0.1)), " + ".join(escala_txt), CONTA.num(snappedf(b0 + escala_val, 0.1))]
+		if not origem.is_empty():
+			conta += " × %s (%s) = %s" % [CONTA.num(mult), ", ".join(origem), final_de.call(b0 + escala_val)]
+		rows.append(["CONTA", conta])
+		# efeitos de carta que dependem da hora (sorte, vida do alvo): ficam fora do total
+		var bonus: Array = CONTA.bonus_condicional(g, m, S)
+		if not bonus.is_empty():
+			rows.append(["BÔNUS", " · ".join(bonus)])
 	# penetração: quanto da defesa do alvo esta skill atravessa
 	var pen_pct := float(S.get("penetracao_pct", 0.0))
 	var pen_flat := 0.0
@@ -1346,7 +1398,7 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 	elif tipo == "magico":
 		pen_flat = float(H.get("penetracao_magica", 0.0))
 		pen_pct += float(H.get("penetracao_magica_pct", 0.0))
-	if pen_pct > 0.0 or pen_flat > 0.0:
+	if detalhe and (pen_pct > 0.0 or pen_flat > 0.0):
 		var alvo_def := "armadura" if tipo == "fisico" else "resistência mágica"
 		var pen_txt := ""
 		if pen_pct > 0.0:
@@ -1356,8 +1408,9 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 		rows.append(["PENETRA", pen_txt])
 	# cura com fórmula: fração da vida máxima + escala x força
 	if float(S.get("cura", 0.0)) > 0.0:
-		var cura_total: float = float(H.get("vida", 0.0)) * float(S["cura"]) + float(S.get("escala_cura", 0.0)) * float(H.get("forca", 0.0))
-		rows.append(["CURA", "%s %s%% da vida + %s%% %s = %s" % [simbolo_token("vida"), num(float(S["cura"]) * 100.0), num(float(S.get("escala_cura", 0.0)) * 100.0), simbolo_token("fisico"), num(cura_total)]])
+		var vida_max: float = m.maxhp if m != null and "maxhp" in m else float(H.get("vida", 0.0))
+		var cura_total: float = vida_max * float(S["cura"]) + float(S.get("escala_cura", 0.0)) * float(H.get("forca", 0.0))
+		rows.append(["CURA", "%s %s" % [simbolo_token("vida"), num(roundf(cura_total))]] if not detalhe else ["CURA", "%s × %s %s + %s × %s %s = %s" % [CONTA.pct(float(S["cura"])), num(roundf(vida_max)), simbolo_token("vida"), CONTA.pct(float(S.get("escala_cura", 0.0))), num(H.get("forca", 0.0)), simbolo_token("fisico"), num(roundf(cura_total))]])
 	# recarga
 	var rc := ""
 	if idx == 3:
@@ -1365,9 +1418,15 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 		if float(S.get("recarga", 0)) > 0.0:
 			rc += " · %s s" % num(S["recarga"])
 	elif float(S.get("recarga", 0)) > 0.0:
-		rc = num(S["recarga"]) + " s"
+		# cartas de recarga fazem o tempo andar mais rápido: mostra quanto demora de verdade
+		var ritmo := CONTA.pressa(g, mods, tecla)
+		var rec_final := CONTA.num(snappedf(float(S["recarga"]) / ritmo, 0.01 if float(S["recarga"]) < 2.0 else 0.1)) + " s"
+		rc = rec_final
+		var origem_rec := CONTA.partes_recarga(g, m, tecla)
+		if detalhe and not origem_rec.is_empty():
+			rc = "%s s ÷ %s (%s) = %s" % [CONTA.num(float(S["recarga"])), CONTA.num(ritmo), ", ".join(origem_rec), rec_final]
 		if float(S.get("recarga_final", 0)) > 0.0:
-			rc += " (último golpe %s s)" % num(S["recarga_final"])
+			rc += " (último golpe %s s)" % CONTA.num(snappedf(float(S["recarga_final"]) / ritmo, 0.01))
 	if int(S.get("cargas", 0)) > 1:
 		rc += " · %d cargas" % int(S["cargas"])
 	if rc != "":
@@ -1396,7 +1455,7 @@ static func skill_rows(g, cls: String, idx: int, m = null) -> Array:
 			continue
 		if k[0] in ["perfura", "quica"] and v < 1.0:
 			continue
-		var s: String = k[1] % num(v) if "%s" in k[1] else k[1]
+		var s: String = k[1] % CONTA.num(v) if "%s" in k[1] else k[1]
 		if not s in ef:
 			ef.append(s)
 	if not ef.is_empty():
@@ -1479,15 +1538,18 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 		idx = 5   # tecla C do Aion: tooltip da skill "f", explicando os dois kits
 	var S: Dictionary = g.BAL.get(cls, {}).get("skills", {}).get(SK_KEYS[idx], {})
 	var col: Color = CLS_COL.get(cls, GOLD)
-	var rows := skill_rows(g, cls, idx, m)
+	var rows := skill_rows(g, cls, idx, m, CONTA.detalhe())
 	var w := 320.0
 	var f := ThemeDB.fallback_font
 	var chave_desc := "desc"
 	if cls == "aion" and m != null and idx <= 4:
 		chave_desc = "desc_perto" if int(m.aion_forma) == 1 else "desc_longe"
-	var desc := IDIOMA.t(str(S.get(chave_desc, S.get("desc", ""))))
+	var desc := CONTA.descricao(g, cls, SK_KEYS[idx], S, chave_desc, m)
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
-	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
+	# o aviso do CTRL só aparece quando há conta para mostrar (skill sem dano nem cura não tem)
+	var dica: bool = not CONTA.detalhe() and rows.any(func(l): return l[0] in ["DANO", "CURA"])
+	var topo := 58.0   # a descrição começa embaixo do ícone, para não passar por cima dele
+	var h := topo - 8.0 + dh + 10.0 + rows_height(rows, w - 24.0) + (20.0 if dica else 4.0)
 	var sr: Rect2 = g.screen_rect()
 	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
 	var r := Rect2(p, Vector2(w, h))
@@ -1506,8 +1568,10 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 		g.draw_rect(Rect2(r.end.x - 46.0, r.position.y + 6.0, 38.0, 38.0), cor_predominante(cls), false, 1.5)
 	else:
 		text(g, SK_LABEL[idx].to_upper(), Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
-	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
-	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
+	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + topo), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
+	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + topo + dh + 10.0), w - 24.0, col)
+	if dica:
+		text(g, "Segure CTRL para ver a conta", Vector2(r.position.x, r.end.y - 8.0), 10, Color(0.62, 0.68, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
 	# setinha apontando para o ícone
 	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
 
@@ -1517,7 +1581,7 @@ static func forma_tip(g, m, anchor: Vector2) -> void:
 	var S: Dictionary = g.BAL.get("aion", {}).get("skills", {}).get("f", {})
 	var col: Color = cor_predominante("aion")
 	var w := 320.0
-	var desc := IDIOMA.t(str(S.get("desc", "Alterna entre o kit de distância e o kit de espada. Os ícones do HUD trocam junto.")))
+	var desc := CONTA.descricao(g, "aion", "f", S, "desc", m)
 	var f := ThemeDB.fallback_font
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 52.0 + dh + 22.0

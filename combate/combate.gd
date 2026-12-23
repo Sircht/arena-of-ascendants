@@ -37,6 +37,7 @@ static func frio(g, t, n: float, origem = null) -> void:
 static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
 	if t.imm > 0.0 or t.hp <= 0.0:
 		return
+	duracao *= CARTAS.fator_menos(g.modv(t, "tenacidade"))   # carta Vontade de Ferro: controle dura menos
 	g.boletim.somar(g, origem, "cc")
 	t.set(tipo, maxf(t.get(tipo), duracao))
 	STATUS.registrar(t, tipo, duracao)
@@ -145,7 +146,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		n *= maxf(0.0, 1.0 - g.modv(t, "resiste_ambiente"))
 	# carta de resistência e fúria (ult do Brom): bate mais forte e apanha menos
 	if not t.mods.is_empty() and o.get("src", "") != "zona":
-		n *= maxf(0.2, 1.0 - g.modv(t, "resistencia"))
+		n *= CARTAS.fator_menos(g.modv(t, "resistencia"))   # mesma conta da defesa: empilhar ajuda, mas não vira imortal
 		if s != null and s.rage_t > 0.0:
 			n *= 1.0 + float(g.sk(s, "r").get("dano_extra", 0.35))
 		if t.rage_t > 0.0:

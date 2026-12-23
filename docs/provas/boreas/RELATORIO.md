@@ -46,7 +46,7 @@ O piso e a pegada foram medidos no gerador, antes da física de tecido que o jog
 - **Pintura feita por script.** O guia pede textura handpainted sem pintura procedural. As ilhas de UV são orgânicas e as formas foram desenhadas peça a peça, mas em código, não com pincel. Se quiser pincelada de verdade, `boreas_pintura.png` é o arquivo para pintar por cima.
 - **Pano na corrida.** No passo mais alto, uma lasca do joelho ainda pode aparecer pelo casaco por 1 ou 2 quadros. Só vi de perto, não na câmera do jogo.
 - **Morte branca no jogo.** O clarão branco do golpe não apaga depois que o herói morre: o jogo para de contar esse tempo no morto. Isso está em `main.gd` e não é do Boreas, então não mexi. A morte com as cores certas está em `clipe-die.gif`.
-- **Referências.** O sheet estava no Drive como "Boreas - sheet fundo cinza.jpg", e não com o nome `thalion-boreas-sheet-fundo-cinza.jpg`. Nada do Albion foi copiado nem entrou no repo.
+- **Referências.** O sheet estava no Drive como "Boreas - sheet fundo cinza.jpg", e não com o nome `thalion-boreas-sheet-fundo-cinza.jpg`. Nenhum material de terceiros entrou no repo.
 
 ## Arquivos
 
@@ -64,7 +64,7 @@ Alterados:
 
 O modelo antigo, `thalion.glb`, continua no lugar.
 
-## Como integrar (Muse)
+## Como integrar
 
 1. Não depende dos pacotes do Nocthar e do Brom. Pode entrar em qualquer ordem. Sugestão: Boreas, Nocthar, Brom.
 2. Os três podem trazer as mesmas linhas em `heroi_visual_3d.gd` e `teste_kaykit_herois.gd`. Se der conflito, fique com uma cópia só.

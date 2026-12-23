@@ -2,7 +2,7 @@ extends SceneTree
 # Executar com -- <pasta> treino ou -- <pasta> ffa
 func _initialize():
 	var args = OS.get_cmdline_user_args()
-	Engine.set_meta("arena3d_partida", {"my_cls":"war","mode":args[1],"ffa_n":8,"acc_name":"Muse","f_name":"Muse","diff":1})
+	Engine.set_meta("arena3d_partida", {"my_cls":"war","mode":args[1],"ffa_n":8,"acc_name":"Teste","f_name":"Teste","diff":1})
 	var cena = load("res://arena3d/jogo_base.tscn").instantiate()
 	root.add_child.call_deferred(cena)
 	for i in range(360):

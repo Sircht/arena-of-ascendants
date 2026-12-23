@@ -1,5 +1,5 @@
 extends Node3D
-# Protótipo HD-2D: arena 3D grande (estilo arena PVP do Lost Ark) com personagens em sprites 2D (billboard).
+# Protótipo HD-2D: arena 3D grande com personagens em sprites 2D (billboard).
 # Abra hd2d/arena3d.tscn e aperte F6. WASD move, mouse mira, SHIFT dash, 1-4 troca de personagem, ESC sai.
 # Tudo é montado por código para não depender de arquivos novos de arte: blocos com texturas pixel art geradas.
 

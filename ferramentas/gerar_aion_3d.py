@@ -337,7 +337,7 @@ def uv_para(nome,cor,p):
 # ================= construcao (bind pose do rig atual) =================
 # Ossos: hips .84, spine .96, chest 1.10, head 1.32, ombro x.16 y1.27,
 # cotovelo x.42, mao x.645, quadril perna x.09, joelho .48, pe .10.
-# Proporcao BAPBAP: cabeca grande (~1/3), tronco compacto, perna curta,
+# Proporcao: cabeca grande (~1/3), tronco compacto, perna curta,
 # ombro e mao grandes. Altura total ~1.86 com cabelo.
 # Rig da mao: punho e dedos de verdade. Pose de ligacao e mao aberta,
 # palma para a frente, polegar do lado certo de cada mao. As poses por
