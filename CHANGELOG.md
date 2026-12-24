@@ -1,3 +1,8 @@
+## Próxima versão: barras de vida no topo da partida
+- As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
+- A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.
+- Tamanhos em `data/nome_jogador.json`, bloco `barra_topo`. Foto: `ferramentas/print_barras_topo.gd`.
+
 ## Próxima versão: match point decide a partida
 - A partida não acaba mais sozinha na rodada 6. Ela só termina quando um lado bate a meta de pontos (entra em MATCHPOINT) e depois vence uma rodada. O teto de 12 rodadas ficou só como trava (`maximo_rounds` em `data/pontos_partida.json`).
 - Bater a meta na última rodada também dá direito à rodada decisiva.
