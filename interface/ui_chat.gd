@@ -236,6 +236,8 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 	var espaco := resto.find(" ")
 	var comando := (resto if espaco < 0 else resto.substr(0, espaco)).to_lower()
 	var corpo := "" if espaco < 0 else resto.substr(espaco + 1).strip_edges()
+	if comando == "admin":
+			return {"ok": true, "canal": "admin", "alvo": "", "texto": corpo}
 	match comando:
 		"geral", "all", "a":
 			return {"ok": corpo != "", "canal": "geral", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /geral."}
