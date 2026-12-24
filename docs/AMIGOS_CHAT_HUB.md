@@ -51,3 +51,11 @@ Sem rodar supabase/schema_amigos.sql no projeto e ligar as chamadas REST do
 cliente autenticado, amigos e sussurro funcionam no fallback local deste PC
 e a tela nomeia o modo local. Online entre PCs só depois do schema rodado e
 de prova com duas contas. Nada aqui expõe e-mail nem guarda segredo.
+
+## Online (Supabase) - estado atual
+- Painel de amigos do hub usa `nucleo/amigos_online.gd` quando logado online: buscar por nome existente (`buscar_jogador`), enviar/aceitar/recusar pedido, presenca (online/em partida/offline, heartbeat ao abrir/atualizar o painel), convidar p/ sala (codigo da sala atual), aceitar convite entrando na sala, remover e bloquear/desbloquear. Sem login ou sem schema aplicado, cai p/ modo local e mostra o erro.
+- Schema: aplicar manualmente `supabase/schema_amigos.sql` no projeto (inclui `perfis_por_ids`, so id+nome p/ autenticados). Nao foi aplicado em producao por esta mudanca.
+- Console admin no chat: `/admin ajuda|status|gold <n>|loja|amigos`, so criador (Christopher/Saint em `data/adm.json`) e, com Supabase configurado, logado online.
+- Loja fechada: `data/pagamento.json` `ligado=false`; validador de balance reprova se reabrir.
+- Balance: `python3 ferramentas/validar_balance.py` (schema/limites + simulacao DPS/burst). Vorana Q: dano 125->110, recarga 5.5->6.0 (DPS de skills 32.7->28.3, mediana 28.9).
+- Bots: `estado_decisao` (fugir/desviar_parede/kite/avancar/segurar); no kite, parede atras troca recuo por desvio lateral.

@@ -77,6 +77,7 @@ func _process(_dt: float) -> bool:
 	check_pocao_buffs()
 	check_market()
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_amigos_admin_balance.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_placa.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_barra_vida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_brom_forma.gd").rodar(sim))

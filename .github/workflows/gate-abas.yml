@@ -39,6 +39,8 @@ jobs:
           unzip -oq /tmp/g.zip -d /tmp/godot && mv /tmp/godot/Godot_v4.7-stable_linux.x86_64 /tmp/godot/godot
       - name: Importar projeto
         run: timeout 600 /tmp/godot/godot --headless --import --path .
+      - name: Validacao de balance (schema, limites, loja fechada)
+        run: python3 ferramentas/validar_balance.py
       - name: Suite completa
         run: timeout 900 /tmp/godot/godot --headless --path . -s res://ferramentas/testar.gd
       - name: Prints 16-9 e GIF das abas
