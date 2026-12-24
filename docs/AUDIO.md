@@ -76,3 +76,7 @@ pocao_cura etc.). Os demais precisam de chamada/mapeamento novo, em especial:
   separada; os ambientes por bioma cobrem a identidade de cada mapa.
 - Scripts de geração em `scripts/` (ui, herois, ambiente, musica, vozes),
   usando o motor de `../audio-p1/engine.py`.
+
+## Christopher (passos e skills)
+
+Fontes fornecidas pelo Christopher para uso no jogo, sem credito nem royalties. Cortes individuais masterizados (fade curto, limiter, pico de passos entre -12 e -10 dB): jardim/grama, deserto/areia (terra), gelo e lava (cascalho modulado), pedra (geral + cascalho) e madeira. Som no contato do pe (pisou), sincronizado com a corrida, fallback sintetizado, volume discreto (-18 dB). Skills: whoosh de fogo no Q da Vorana, gelo no Q do Boreas, arco curto no basico da Lyra e arco longo no Q, cortados com compressor e limiter.
