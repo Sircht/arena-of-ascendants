@@ -85,11 +85,10 @@ static func rodar(g) -> Array:
 	g.ffa_n = 4
 	g.ffa_duplas = true
 	g.begin()
-	g.P[2].pts = 8
-	g.P[3].pts = 2
+	g.pontos_time[1] = 1000
 	g.boletim.fechar(g)
 	var dupla:Array = g.boletim.final.lista
-	ok.call(dupla[2].pontos==10 and dupla[3].lugar==1 and dupla[0].lugar==2,"Caos em duplas soma o placar por equipe")
+	ok.call(dupla[2].pontos==1000 and dupla[3].pontos==1000 and dupla[3].lugar==1 and dupla[0].lugar==2,"Caos em duplas soma o placar por equipe")
 	g.accounts = contas
 	if FileAccess.file_exists(temporario):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(temporario))

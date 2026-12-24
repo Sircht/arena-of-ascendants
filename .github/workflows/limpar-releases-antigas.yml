@@ -1,6 +1,8 @@
 name: Limpar releases antigas
 
-# Mantem sempre so a release mais recente (Latest, com instalador).
+# Mantem a release mais recente (Latest, com instalador) e a pre-release
+# "atualizacao" (zip + pck da edicao padrao que o launcher baixa).
+# Sem ela o launcher mostra "Arena indisponivel" mesmo com a Latest no ar.
 # Roda depois de uma Release Windows verde e tambem manualmente.
 on:
   workflow_run:
@@ -22,7 +24,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
-      - name: Apagar releases antigas mantendo a Latest
+      - name: Apagar releases antigas mantendo a Latest e a atualizacao
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -30,16 +32,16 @@ jobs:
           set -euo pipefail
           latest="$(gh api "repos/$REPO/releases/latest" --jq .tag_name)"
           echo "Mantendo Latest: $latest"
+          echo "Mantendo canal do launcher: atualizacao"
           gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name' |
           while read -r tag; do
             [ -n "$tag" ] || continue
-            if [ "$tag" = "$latest" ]; then
-              echo "mantida: $tag"
-            else
-              echo "apagando release antiga: $tag"
-              gh release delete "$tag" --repo "$REPO" --yes
-              gh api -X DELETE "repos/$REPO/git/refs/tags/$tag" || echo "tag ja nao existia: $tag"
+            if [ "$tag" = "$latest" ] || [ "$tag" = "atualizacao" ]; then
+              echo "Mantendo $tag"
+              continue
             fi
+            echo "Apagando release $tag (e a tag)"
+            gh release delete "$tag" --repo "$REPO" --yes --cleanup-tag || true
           done
           echo "Releases restantes:"
-          gh release list --repo "$REPO" --limit 10
+          gh api --paginate "repos/$REPO/releases?per_page=100" --jq '.[].tag_name'

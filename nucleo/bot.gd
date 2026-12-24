@@ -496,7 +496,9 @@ static func pensar(g, m, f, dt: float) -> void:
 			quer += lado * 0.5   # já quase no alcance: chega andando de lado
 	elif longe and d < pref - 70.0 and m.ai_recua:
 		# de longe: recua para manter distância (nem sempre: chance "recuo" da dificuldade)
-		quer = -u + lado * 0.6
+		var parede_atras := not livre(g, pos.x - u.x * 90.0, pos.y - u.y * 90.0)
+		var estado := estado_decisao(float(m.hp) / maxf(1.0, float(m.maxhp)), d, pref, parede_atras, false)
+		quer = lado * 0.95 if estado == "desviar_parede" else -u + lado * 0.6
 	elif c == "aion" and int(m.aion_forma) == 1:
 		# Ponteiro agressivo: pressiona colado para manter o combo, só um
 		# passo de lado curto para não ficar parado na frente do alvo.
@@ -894,3 +896,15 @@ static func _dash_para(m, dir: Vector2) -> void:
 	m.ps = true
 	m.mx = dir.x
 	m.my = dir.y
+
+## Estado de decisao explicito (testavel): fugir > desviar_parede > kite > avancar/segurar.
+static func estado_decisao(frac_vida: float, dist_alvo: float, alcance: float, parede_atras: bool, parede_frente: bool) -> String:
+	if frac_vida < 0.28:
+		return "desviar_parede" if parede_atras else "fugir"
+	if parede_frente and dist_alvo > alcance:
+		return "desviar_parede"
+	if dist_alvo < alcance * 0.72:
+		return "desviar_parede" if parede_atras else "kite"
+	if dist_alvo > alcance * 1.15:
+		return "avancar"
+	return "segurar"

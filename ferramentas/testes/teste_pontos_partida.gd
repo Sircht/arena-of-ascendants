@@ -77,10 +77,14 @@ static func rodar(g) -> Array:
 		problemas.append("rival na meta deveria virar matchpoint duplo: %s" % str(g.pontos_matchpoint))
 	if not g.fechar_matchpoint(1) or g.pontos_vencedor != 1:
 		problemas.append("matchpoint duplo: vencedor do round fecha a partida")
-	# teto de rounds espera o matchpoint armado
-	g.pontos_matchpoint = [0]
+	# teto de rounds espera quem já bateu a meta, até quem bateu na última rodada
+	g.pontos_matchpoint = []
 	if g.limite_de_rounds(12, 12) or not g.limite_de_rounds(12 + g.pcfg("rounds_extra_matchpoint", 6), 12):
 		problemas.append("teto deveria esperar o round decisivo do matchpoint")
+	g.pontos_time = [900, 800]
+	if not g.limite_de_rounds(12, 12):
+		problemas.append("sem ninguém na meta, o teto encerra por pontos")
+	problemas.append_array(_avisos_por_ponto_de_vista(g))
 	g.mode = modo_antes
 	g.pontos_time = antes_pontos
 	g.meta_pontos_partida = antes_meta
@@ -124,7 +128,104 @@ static func rodar(g) -> Array:
 	var tela := FileAccess.get_file_as_string("res://interface/ui_lan.gd")
 	if not tela.contains("meta_slider_rect") or not tela.contains("META DE PONTOS"):
 		problemas.append("slider da meta fora da tela da sala")
+	problemas.append_array(_rodada_decisiva_no_todos_contra_todos(g))
 	return problemas
+
+
+# Cada PC lê o matchpoint do próprio lado, uma vez só, e nada vai para a rede.
+static func _avisos_por_ponto_de_vista(g) -> Array:
+	var problemas: Array = []
+	var estado: String = g.state
+	var fx_antes = g.fx
+	var P_antes: Array = g.P
+	var venc: int = g.pontos_vencedor
+	var fim_t: float = g.round_end_t
+	g.state = "play"
+	g.pontos_vencedor = -1
+	g.round_end_t = -1.0
+	g.card_open = false
+	var eu = g.Fighter.new()
+	g.P = [eu]
+	for caso in [[0, "MATCHPOINT! VENÇA O PRÓXIMO ROUND", "MATCHPOINT · VENÇA O ROUND E FECHE!"],
+			[1, "MATCHPOINT RIVAL NO PRÓXIMO ROUND", "MATCHPOINT RIVAL · NÃO DEIXE FECHAR!"]]:
+		eu.team = caso[0]
+		g.fx = load("res://mundo/fx.gd").new()
+		g.fx.rec = []
+		g.pontos_time = [1050, 100]
+		g.pontos_matchpoint = []
+		g.matchpoint_avisados = []
+		g.matchpoint_rodada_avisada = []
+		g.passo_matchpoint()
+		g.passo_matchpoint()
+		if g.fx.avisos_na_ordem() != [caso[1]]:
+			problemas.append("aviso de meta batida errado para o time %d: %s" % [caso[0], g.fx.avisos_na_ordem()])
+		# fim de rodada cobre o aviso, mas ele tem que voltar e não sumir da fila
+		g.fx.banner("VOCÊ VENCEU O ROUND!", Color.WHITE, 44, 2.0)
+		g.fx.banner("Você está em 1º", Color.WHITE, 26, 2.0)
+		g.fx.update(1.6)
+		if g.fx.aviso_atual_texto() != caso[1]:
+			problemas.append("aviso de matchpoint sumiu depois do fim da rodada: %s" % g.fx.aviso_atual_texto())
+		g.fx.banners.clear()
+		g.armar_matchpoint_do_round()
+		g.passo_matchpoint()
+		g.passo_matchpoint()
+		if g.fx.avisos_na_ordem() != [caso[2]]:
+			problemas.append("aviso da rodada decisiva errado para o time %d: %s" % [caso[0], g.fx.avisos_na_ordem()])
+		if g.fx.rec.any(func(e): return str(e).contains("MATCHPOINT")):
+			problemas.append("aviso de matchpoint do anfitrião não pode ir para o convidado")
+	g.P = P_antes
+	g.fx = fx_antes
+	g.state = estado
+	g.pontos_vencedor = venc
+	g.round_end_t = fim_t
+	g.matchpoint_avisados = []
+	g.matchpoint_rodada_avisada = []
+	return problemas
+
+
+# Partida de verdade: passa da rodada 6, bate a meta, defende, e só fecha quem
+# estava em matchpoint. Quem fecha é o 1º mesmo com menos pontos que o rival.
+static func _rodada_decisiva_no_todos_contra_todos(g) -> Array:
+	var problemas: Array = []
+	g.mode = "ffa"
+	g.ffa_n = 3
+	g.ffa_duplas = false
+	g.foe_cls = []
+	g.begin()
+	if g.state != "play":
+		g.start_round()
+	g.rodada = 6
+	_vencer(g, 2)
+	if g.state != "play" or g.rodada != 7:
+		problemas.append("sem ninguém na meta a partida não pode acabar na rodada 6: %s %d" % [g.state, g.rodada])
+	g.pontos_time[0] = 1250
+	g.pontos_time[1] = 1600
+	_vencer(g, 0)   # bate a meta vencendo: ainda não fecha
+	if g.state != "play" or g.pontos_matchpoint != [0, 1]:
+		problemas.append("vencer batendo a meta deveria levar à rodada decisiva: %s %s" % [g.state, g.pontos_matchpoint])
+	_vencer(g, 2)   # quem não está na meta vence: a partida continua
+	if g.state != "play" or g.pontos_vencedor != -1:
+		problemas.append("rival de fora vencendo deveria manter a partida aberta")
+	g.pontos_time[1] = 2500
+	_vencer(g, 0)
+	if g.state != "over" or g.pontos_vencedor != 0:
+		problemas.append("quem estava em matchpoint e venceu deveria fechar: %s %d" % [g.state, g.pontos_vencedor])
+	if g.ffa_rank(g.P[0]) != 1 or g.ffa_rank(g.P[1]) != 2:
+		problemas.append("quem fechou o matchpoint é o 1º, mesmo com menos pontos")
+	g.boletim.fechar(g)
+	if int(g.boletim.final.lista[0].lugar) != 1 or int(g.boletim.final.lista[1].lugar) != 2:
+		problemas.append("boletim e ouro deveriam seguir quem fechou o matchpoint")
+	return problemas
+
+
+static func _vencer(g, time: int) -> void:
+	g.card_open = false
+	for m in g.P:
+		m.hp = m.maxhp if m.team == time else 0.0
+	g.check_end()
+	g.round_end_t = 0.0
+	g.check_end()
+	g.card_open = false
 
 
 # Monte Carlo deterministico com o round extra de matchpoint (LCG proprio):
