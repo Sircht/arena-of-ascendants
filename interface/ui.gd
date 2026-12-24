@@ -1043,7 +1043,7 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		var cd_total := maxf(0.01, float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0)))
 		itens.append({"tipo": "debuff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
 	if g.respawn_cargas(m) > 0:
-		var janela := g.gv("tempo_renascer_janela_cargas", 60.0)
+		var janela: float = g.gv("tempo_renascer_janela_cargas", 60.0)
 		itens.append({"tipo": "renascer", "col": Color(0.9, 0.3, 0.38), "frac": clampf(m.renascer_cargas_t / maxf(0.1, g.respawn_time(m) + janela), 0.0, 1.0)})
 	var renascer_hover := Vector2.INF
 	var uic = load("res://interface/ui_cards.gd")

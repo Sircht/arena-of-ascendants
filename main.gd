@@ -7211,7 +7211,7 @@ func respawn_cargas(m) -> int:
 	return maxi(0, m.renascer_cargas)
 
 func respawn_time(m = null) -> float:
-	var teto := gv("tempo_renascer_maximo", 15.0)
+	var teto: float = gv("tempo_renascer_maximo", 15.0)
 	return minf(teto, respawn_base() + float(respawn_cargas(m)) * gv("tempo_renascer_acrescimo_por_carga", 1.0))
 
 # Registra a morte no debuff e devolve o tempo de renascer ja com as cargas.
