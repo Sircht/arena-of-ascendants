@@ -1360,7 +1360,7 @@ func _superficie_em(pos: Vector2) -> String:
 ## não tem ou não está à vista: aí vale o passo comum, por cadência, e a poeira não entrega ninguém escondido.
 func _passo_no_pe(f) -> bool:
 	var modelo = _modelo_do_lutador(f)
-	if modelo == null or not corpos[sim.P.find(f)].visible or str(modelo.peso.cfg.get("passo_efeito", "")) == "":
+	if modelo == null or not corpos[sim.P.find(f)].visible or modelo.peso.cfg.get("pes", []).is_empty():
 		return false
 	if modelo.peso.pisou.get_connections().is_empty():
 		modelo.peso.pisou.connect(_pisou.bind(modelo))
@@ -1375,6 +1375,14 @@ func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> 
 	var cfg: Dictionary = modelo.peso.cfg
 	var chave := str(cfg.get("passo_efeito_dash" if estado == "dash" else "passo_efeito", ""))
 	# disparar direto (sem g.fx.skill): cada PC anima os próprios corpos, então isto não vai pela rede
+	# som do passo no contato do pe (sincroniza com a corrida)
+	var eu_passo = sim.visao_quem()
+	var pos_passo := Vector2(f.x, f.y)
+	var aud_passo: float = Passos.audibilidade(pos_passo - Vector2(eu_passo.x, eu_passo.y), f == eu_passo, passos_cfg)
+	if aud_passo > -60.0:
+		var var_passo: int = int(modelo.get_meta("var_passo", 0))
+		modelo.set_meta("var_passo", var_passo + 1)
+		sim.sfx.passo(_superficie_em(pos_passo), aud_passo, clampf((pos_passo.x - eu_passo.x) / 520.0, -0.8, 0.8), 12000.0, var_passo)
 	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin(f)})
 
 

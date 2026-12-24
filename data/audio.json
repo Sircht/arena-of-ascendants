@@ -141,7 +141,7 @@
     }
   },
   "passos": {
-    "volume_db": -14.0,
+    "volume_db": -18,
     "pan_max": 0.7,
     "raio_m": 18.0,
     "superficies": {
