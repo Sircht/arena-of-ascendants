@@ -48,5 +48,5 @@ void fragment() {
 	float ponto = 1.0 - smoothstep(pontos_raio - 0.6, pontos_raio + 0.6, d);
 	cor *= 1.0 - pontos_forca * ponto * smoothstep(0.15, 0.6, k);
 	ALBEDO = cor;
-	ALPHA = clamp(k * 1.15, 0.0, 1.0);   // acompanha o degradê da máscara, sem degrau na borda
+	ALPHA = clamp(k * 1.15, 0.0, 1.0) * COLOR.a;   // acompanha o degradê da máscara, sem degrau na borda
 }

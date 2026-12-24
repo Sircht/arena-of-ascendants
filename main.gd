@@ -64,6 +64,8 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
+const RUNAS := preload("res://nucleo/modo_runas.gd")   # Disputa das Runas (5 x 5): regra do modo
+const HUD_RUNAS := preload("res://interface/hud_runas.gd")
 const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
@@ -207,6 +209,7 @@ var score := [0, 0]   # rodadas vencidos por time
 var pontos_time := [0, 0]   # pontos da partida por time (meta em data/pontos_partida.json)
 var meta_pontos_partida := 1300   # alvo do matchpoint; a sala ajusta com slider
 var pontos_vencedor := -1   # quem fechou o matchpoint vencendo a rodada; -1 ninguém
+var runas := {}                 # Disputa das Runas: estado do modo (nucleo/modo_runas.gd)
 var pontos_encerrada := false   # partida já virou fim (matchpoint fechado ou limite)
 var pontos_matchpoint := []   # times que começaram ESTE rodada em matchpoint (foto do começo)
 var matchpoint_avisados := []   # times na meta que este PC já anunciou
@@ -774,7 +777,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
 		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else placar_pontos_texto(),
 		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo,
-		"rank": ffa_rank(me) if mode == "ffa" else 0, "id_partida": id_partida}
+		"rank": ffa_rank(me) if mode == "ffa" else ((1 if win else 2) if mode == "runas" else 0), "id_partida": id_partida}
 	if not left and not boletim.final.is_empty():
 		var fim: Dictionary = boletim.final
 		var r: Dictionary = fim.lista[net.my_idx if net.role == "client" else 0]
@@ -1510,7 +1513,7 @@ func definir_meta_pontos(bruta) -> void:
 
 
 func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
-	if mode == "treino" or pontos_encerrada or quantos <= 0 or time < 0:
+	if mode in ["treino", "runas"] or pontos_encerrada or quantos <= 0 or time < 0:
 		return
 	if net.is_client_match():
 		return
@@ -1542,6 +1545,9 @@ func armar_matchpoint_do_round() -> void:
 # recebe pelo snapshot). Assim cada jogador lê do ponto de vista dele: "vença"
 # para quem está em matchpoint, "não deixe fechar" para os outros.
 func passo_matchpoint() -> void:
+	if mode == "runas":
+		HUD_RUNAS.avisar(self)
+		return
 	if state != "play" or mode == "treino" or P.is_empty() or fx == null or pontos_vencedor != -1:
 		return
 	var na_meta := times_em_matchpoint()
@@ -3200,12 +3206,12 @@ func logout() -> void:
 # (3x3 e duplas) ou em quem te derrubou. É só ponto de vista local: não manda nada para
 # a rede, o snapshot continua o mesmo e o anfitrião não precisa validar nada.
 func assistindo() -> bool:
-	return state == "play" and mode in ["ffa", "3x3"] and P.size() > 1 and P[0].hp <= 0.0
+	return state == "play" and mode in ["ffa", "3x3", "runas"] and P.size() > 1 and P[0].hp <= 0.0
 
 
 # partida de time: espectador só assiste aliado, para não virar ghosting
 func spect_modo_time() -> bool:
-	if mode == "3x3":
+	if mode in ["3x3", "runas"]:
 		return true
 	if mode != "ffa" or not ffa_duplas or P.is_empty():
 		return false
@@ -3549,7 +3555,7 @@ func draw_shadows(ci: CanvasItem) -> void:
 			ci.draw_circle(Vector2.ZERO, 18.0, Color(1, 1, 1, 0.8))
 			continue
 		var fade: float = (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
-		if m.hp <= 0.0 and mode in ["3x3", "ffa"]:
+		if m.hp <= 0.0 and mode in ["3x3", "ffa", "runas"]:
 			fade *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 		ci.draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
 		ci.draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(1, 1, 1, 0.8 * fade))
@@ -4028,6 +4034,8 @@ func escudar(m: Fighter, valor: float) -> void:
 	m.escudo = valor
 
 func lentidao(t: Fighter, duracao: float, origem) -> void:
+	if t.na_base:
+		return   # Disputa das Runas: a própria base protege
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
@@ -4090,6 +4098,8 @@ func track_kill(t: Fighter, killer) -> void:
 		var evento := "%s abateu %s." % [killer.pname, t.pname] if killer != null else "%s caiu." % t.pname
 		if src == "zona":
 			evento = "%s caiu para a zona." % t.pname
+		elif src == "base":
+			evento = "%s caiu na base inimiga." % t.pname
 		net.add_chat("", evento, "combate")
 	if killer != null and not first_blood:
 		first_blood = true
@@ -4911,6 +4921,14 @@ func pick_teams() -> void:
 			var cls := _pick_bot_hero(usados, evitar)
 			foe_cls.append(cls)
 			usados.append(cls)
+	elif mode == "runas":
+		var por_time := int(RUNAS.n("jogadores_por_time", 5))
+		for i in range(por_time - 1):
+			ally_cls.append(_pick_bot_hero(usados, [my_cls] + ally_cls))
+			usados.append(ally_cls.back())
+		for i in range(por_time):
+			foe_cls.append(_pick_bot_hero(usados, foe_cls))
+			usados.append(foe_cls.back())
 	elif mode == "3x3":
 		for i in range(mini(2, party.size())):
 			ally_cls.append(party[i]["cls"])
@@ -4936,7 +4954,7 @@ func begin() -> void:
 		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
 		modo3d = true
-		if foe_cls.is_empty() and mode == "ffa":
+		if foe_cls.is_empty() and mode in ["ffa", "runas"]:
 			pick_teams()
 		var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
@@ -4980,7 +4998,8 @@ func begin() -> void:
 	was_last = false
 	adm_used = false
 	adm_obs_resetar()
-	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1):
+	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1) \
+			or (mode == "runas" and not net.in_match and foe_cls.size() != int(RUNAS.n("jogadores_por_time", 5))):
 		pick_teams()
 	if not render3d:
 		var aerr := load_arena(test_map if mode == "treino" and test_map != "" else map_for_mode(mode))
@@ -5182,6 +5201,17 @@ func place_at_spawn(m: Fighter) -> void:
 			push_out(m, r, 14.0)
 		spawn_fix(m)
 		return
+	if mode == "runas" and spawns_mapa.size() >= 10:
+		# Disputa das Runas: cinco lugares em volta do santuário de cada time
+		var vaga: Vector2 = spawns_mapa[clampi(m.team, 0, 1) * 5 + posmod(m.slot, 5)]
+		m.x = vaga.x
+		m.y = vaga.y
+		m.ax = CENTER.x
+		m.ay = CENTER.y
+		m.f = atan2(CENTER.y - m.y, CENTER.x - m.x)
+		m.okx = m.x
+		m.oky = m.y
+		return
 	var sx := SPAWN3D if render3d else 420.0
 	var side := -1.0 if m.team == 0 else 1.0
 	m.x = CENTER.x + side * sx
@@ -5236,10 +5266,11 @@ func start_round() -> void:
 				e.title = "SUA DUPLA · " + e.title
 			P.append(e)
 		spawn_ring = false
-	elif mode == "3x3":
+	elif mode in ["3x3", "runas"]:
 		P = [make_team_fighter(my_cls, 0, 0)]
-		var names: Array = BOT_NAMES.duplicate()
-		names.shuffle()
+		var names: Array = (nomes_bots if mode == "runas" and not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # runas: os mesmos nomes do loading
+		if mode == "3x3":
+			names.shuffle()
 		for i in range(ally_cls.size()):
 			var a := make_team_fighter(ally_cls[i], 0, i + 1)
 			a.pname = names.pop_back()
@@ -5291,6 +5322,9 @@ func start_round() -> void:
 		fx.banner("MODO CAOS · " + ffa_rotulo_formato(), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND" % meta_pontos_partida, Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
+	elif mode == "runas":
+		RUNAS.iniciar(self, RUNAS.pontos_do_mapa(), RUNAS.pontos_do_mapa("bases"))
+		HUD_RUNAS.comecar(self)
 	elif mode == "3x3":
 		fx.banner("3 x 3", Color(0.94, 0.7, 0.29), 40, 1.0, 200.0)
 		rodada = 1
@@ -5334,6 +5368,7 @@ func respawn(m: Fighter) -> void:
 	fx.ring(m.x, m.y + 12.0, 60.0, Color(1, 1, 1), 0.5, 4.0)
 	fx.burst(m.x, m.y - 10.0, UI.CLS_COL[m.cls], 20, 220.0, 0.5, 3.0, -100.0)
 	if m == P[0] and mode != "ffa":
+		snap_cam()
 		sfx.play("respawn")
 		fx.banner("DE VOLTA!", Color(0.6, 1.0, 0.7), 30, 0.8, 200.0)
 
@@ -5342,6 +5377,7 @@ func respawn(m: Fighter) -> void:
 # no fim da recarga) saem assim que der, em vez de serem perdidos
 const BUF_T := 0.2
 var in_buf := {}
+var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
 # 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
@@ -5484,7 +5520,9 @@ func local_controls() -> Dictionary:
 	# ALT + clique e a roda de pings não atacam
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		PINGS.bloquear_clique = false
-	var pinging: bool = PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+	if not Input.is_action_pressed(CTRL.A("ataque")) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		clique_runa = false
+	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
 
@@ -5537,6 +5575,9 @@ func play_action(event: InputEvent) -> bool:
 		else:
 			PINGS.soltar_roda(self, "alt")
 		return true
+	if mode == "runas" and not clique_runa and ((mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed) or event.is_action_pressed(CTRL.A("ataque"))):
+		if clicar_runa():
+			return true
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 	var used := false
 	for id in PLAY_ACTIONS:
@@ -5554,6 +5595,19 @@ func play_action(event: InputEvent) -> bool:
 		elif event.is_action_released(CTRL.A(id)):
 			used = play_press(id, false, pad) or used
 	return used
+
+
+## Clique em cima de uma runa ao alcance: começa a canalizar em vez de atacar. Longe dela, o clique ataca normal.
+func clicar_runa() -> bool:
+	var i: int = HUD_RUNAS.no_cursor(self)
+	if i < 0 or not RUNAS.pode_pedir(P[0], runas["lista"][i]):
+		return false
+	clique_runa = true
+	if net.is_client_match():
+		net.send_runa(i)   # em rede quem começa a canalização é o anfitrião
+	else:
+		RUNAS.pedir(self, P[0], i)
+	return true
 
 
 func play_press(id: String, down: bool, pad: bool) -> bool:
@@ -5749,7 +5803,7 @@ func _input(event: InputEvent) -> void:
 	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
 	if slider_ativo != "" and event is InputEventMouse:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			UIPA.CFG.arrastar(self, (get_canvas_transform().affine_inverse() * event.position).x)
+			UIPA.CFG.arrastar(self, get_canvas_transform().affine_inverse() * event.position)
 		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
 			UIPA.CFG.soltar(self)
 		get_viewport().set_input_as_handled()
@@ -5811,8 +5865,10 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
 			return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		# rodinha: para cima aproxima, para baixo afasta (destravada no observador ADM)
-		adm_aplicar_roda_zoom(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
+		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		if not MINIMAPA.roda(self, get_canvas_transform().affine_inverse() * mb.position, giro):
+			adm_aplicar_roda_zoom(giro)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
 			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
@@ -6403,6 +6459,12 @@ func step() -> void:
 					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
 				finish_match(venc_f == P[0].team)
 				mostrar_resultado()
+			elif mode == "runas":
+				var venc_r := vencedor_pontos_final()
+				res_text = ("Empate! " if venc_r == -2 else ("Vitória do seu time! " if venc_r == P[0].team else "Derrota. ")) + "%s pontos" % placar_pontos_texto()
+				res_text += "   |   Você: %d/%d/%d, %d runas" % [P[0].kills, P[0].deaths, P[0].assists, P[0].runas_capturadas]
+				finish_match(venc_r == P[0].team)
+				mostrar_resultado()
 			elif mode == "3x3":
 				var venc3 := vencedor_pontos_final()
 				var won: bool = venc3 == P[0].team
@@ -6431,7 +6493,7 @@ func step() -> void:
 					m.mx = 0.0
 					m.my = 0.0
 					m.fire = false
-				elif enemies(m).is_empty() or round_end_t >= 0.0:
+				elif mode != "runas" and (enemies(m).is_empty() or round_end_t >= 0.0):
 					# rodada decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
 					m.mx = 0.0
 					m.my = 0.0
@@ -6461,7 +6523,7 @@ func step() -> void:
 				m.ky *= kd
 				clamp_arena(m)
 				m.ghost_hp = move_toward(m.ghost_hp, 0.0, m.maxhp * 0.9 * DT)
-				if mode in ["3x3", "ffa"]:
+				if mode in ["3x3", "ffa", "runas"]:
 					m.respawn = maxf(0.0, m.respawn - DT)
 					pass
 				m.pq = false
@@ -6560,6 +6622,10 @@ func ultimo_abatido():
 func check_end() -> void:
 	if mode == "treino":
 		training_step()
+		return
+	if mode == "runas":
+		match_t += DT
+		RUNAS.passo(self, DT)
 		return
 	if mode == "ffa":
 		match_t += DT
@@ -7126,6 +7192,8 @@ func _zone_pre_close() -> bool:
 
 
 func respawn_time() -> float:
+	if mode == "runas":
+		return RUNAS.n("renascer_s", 8.0)
 	return ccfg("tempo_renascer", 3.0) if mode == "ffa" else gv("tempo_renascer_3x3", 4.0)
 
 
@@ -7157,7 +7225,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	if stex != null and island_mat != null and shadow_vp == null:
 		var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
 		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0) * invis_a
-		if dead and mode in ["3x3", "ffa"]:
+		if dead and mode in ["3x3", "ffa", "runas"]:
 			sa *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 		draw_cast_shadow(stex, Vector2(m.x, foot - 2.0), ssz, cos(m.f) < 0.0, sa, m.z)
 	# aura comprada no Mercado (só a do jogador)
@@ -7221,7 +7289,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		# piscar branco: primeiro quadro bem estourado (silhueta branca), depois volta
 		var wf := 6.0 if m.flash > 0.07 else 2.2
 		mod = Color(wf, wf, wf, mod.a)
-	if dead and mode in ["3x3", "ffa"]:
+	if dead and mode in ["3x3", "ffa", "runas"]:
 		mod.a = clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	if m.flash <= 0.0:
 		var lc := light_at(m.x, m.y)
@@ -7981,6 +8049,8 @@ func _draw() -> void:
 	draw_fog()
 	if mode == "treino" and state == "play":
 		DOJO.desenhar_rotulos(self)
+	if mode == "runas" and state == "play":
+		HUD_RUNAS.no_mundo(self)
 	if not adm_fantasma:
 		draw_crosshair()
 	# daqui em diante, interface fixa na tela (não treme nem dá zoom)
@@ -8000,6 +8070,8 @@ func _draw() -> void:
 			BOARD.top_ffa(self)
 		elif mode == "3x3":
 			BOARD.top_3x3(self)
+		elif mode == "runas":
+			HUD_RUNAS.desenhar(self)
 		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
 		UI.hud(self)
@@ -8034,6 +8106,8 @@ func _draw() -> void:
 
 	if state == "over" and mode == "ffa":
 		BOARD.podio_ffa(self)   # pódio com os 3 primeiros e as builds
+	elif state == "over" and mode == "runas":
+		HUD_RUNAS.fim(self)
 	elif state == "over":
 		draw_rect(Rect2(0, 330, 960, 50), Color(0, 0, 0, 0.45))
 		draw_text(msg, Vector2(0, 366), 30, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
@@ -8044,7 +8118,7 @@ func _draw() -> void:
 	if legenda_helmy != "" and Time.get_ticks_msec() < legenda_helmy_ate:
 		draw_rect(Rect2(180, 512, 600, 34), Color(0, 0, 0, 0.55))
 		UI.text(self, "HELMY: " + legenda_helmy, Vector2(190, 535), 15, Color(1, 0.92, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 580.0, true)
-	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and mode != "ffa")):
+	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and not mode in ["ffa", "runas"])):
 		BOARD.board(self)
 	if card_open:
 		UIC.draw(self)
@@ -8155,7 +8229,7 @@ func draw_combo() -> void:
 		return
 	var cor := Color(Color.html(str(c["cor"])), float(c["opacidade"]))
 	var x := float(c["x_direita"])
-	var y := float(c["y"])
+	var y := MINIMAPA.desviar(self, Rect2(x - 100.0, float(c["y"]) - 14.0, 100.0, 22.0)) + 14.0
 	var barra := float(c["barra_px"])
 	UI.text(self, "COMBO x%d" % combo_n, Vector2(x - 200.0, y), int(c["tamanho"]), cor, HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	# risco fino: quanto tempo falta para o combo acabar

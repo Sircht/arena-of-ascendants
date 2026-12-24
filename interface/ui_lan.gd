@@ -287,7 +287,7 @@ static func slider_rect() -> Rect2:
 
 static func mode_rect(i: int) -> Rect2:
 	var r := painel_dir()
-	return Rect2(r.position.x + 10 + i * 108, r.position.y + 122, 104, 28)
+	return Rect2(r.position.x + 10 + i * 72, r.position.y + 122, 69, 28)
 
 
 # toggles do painel direito: 0 troca livre, 1 exibir, 2 aleatórios, 3 sem bots
@@ -322,6 +322,8 @@ static func nome_modo(m: String) -> String:
 	# modo da descoberta: formato pelas cores ocupadas, ex.: 3x3x3
 	if m == "ascensao":
 		return "ASCENSÃO"
+	if m == "runas":
+		return "RUNAS"
 	if m == "caos":
 		return "CAOS"
 	return m
@@ -412,6 +414,8 @@ static func mapa_rotulo(g) -> String:
 	var cfg: Dictionary = g.net.sala_cfg
 	if str(cfg.get("modo", "")) == "ascensao":
 		return "Arena dos Anéis"
+	if str(cfg.get("modo", "")) == "runas":
+		return "Ilhas Partidas"
 	var mapa := str(cfg.get("mapa", ""))
 	return "Mapa: Padrão" if mapa == "" else "Mapa: " + mapa.capitalize()
 
@@ -469,7 +473,7 @@ static func draw_resumo_config(g, _mp: Vector2) -> void:
 	var r := Rect2(P.position.x + 640, P.position.y + 96, 232, 150)
 	g.draw_rect(r, Color(0.04, 0.05, 0.1, 0.72))
 	g.draw_rect(r, Color(GOLD, 0.45), false, 1.0)
-	var linhas := [mapa_rotulo(g), "Modo: " + nome_modo(str(cfg.get("modo", "ascensao"))), "Vagas: %d" % SALA.capacidade_limpa(cfg.get("capacidade", 2)), "Meta: %d pontos" % int(cfg.get("meta_pontos", 1300)), "Equipes: %s x %s" % [SALA.nome_cor_time(cfg, 0), SALA.nome_cor_time(cfg, 1)]]
+	var linhas := [mapa_rotulo(g), "Modo: " + nome_modo(str(cfg.get("modo", "ascensao"))), "Vagas: %d" % SALA.capacidade_limpa(cfg.get("capacidade", 2)), "Meta: %d pontos" % (int(g.RUNAS.n("pontos_iniciais", 150)) if str(cfg.get("modo", "")) == "runas" else int(cfg.get("meta_pontos", 1300))), "Equipes: %s x %s" % [SALA.nome_cor_time(cfg, 0), SALA.nome_cor_time(cfg, 1)]]
 	for i in range(linhas.size()):
 		UI.text(g, linhas[i], Vector2(r.position.x + 14, r.position.y + 30 + i * 24), 12, Color.WHITE if i == 0 else Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, i == 0)
 
@@ -572,8 +576,9 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	draw_slider(g, sr, frac, mp_op, [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0], dono and arrastando_slider)
 	UI.text(g, str(capacidade), Vector2(sr.end.x + 14, sr.get_center().y + 6), 16, Color.WHITE)
 	# modo, o formato vem das cores dos cartões
-	C.botao(g, mode_rect(0), "ASCENSÃO", mp_op, "em_uso" if str(cfg.get("modo", "")) == "ascensao" else "comum", true, 12)
-	C.botao(g, mode_rect(1), "CAOS " + SALA.formato_texto(net.sala_vagas), mp_op, "em_uso" if str(cfg.get("modo", "")) == "caos" else "comum", true, 12)
+	C.botao(g, mode_rect(0), "ASCENSÃO", mp_op, "em_uso" if str(cfg.get("modo", "")) == "ascensao" else "comum", true, 10)
+	C.botao(g, mode_rect(1), "CAOS", mp_op, "em_uso" if str(cfg.get("modo", "")) == "caos" else "comum", true, 10)
+	C.botao(g, mode_rect(2), "RUNAS", mp_op, "em_uso" if str(cfg.get("modo", "")) == "runas" else "comum", true, 10)
 	# toggles
 	draw_toggle(g, toggle_rect(0), "MUDANÇA DE EQUIPE LIVRE", bool(cfg.get("troca_livre", true)), mp_op)
 	draw_toggle(g, toggle_rect(1), "EXIBIR PERSONAGENS", bool(cfg.get("exibir_personagens", true)), mp_op)
@@ -586,17 +591,22 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	UI.text(g, "PRESET: " + SALA.rotulo_preset(str(cfg.get("preset", "padrao"))), Vector2(pr.position.x + 10, pr.get_center().y + 4), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 36, true)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(pr.end.x - 22, pr.get_center().y - 4), Vector2(pr.end.x - 10, pr.get_center().y - 4), Vector2(pr.end.x - 16, pr.get_center().y + 5)]), GOLD)
 	# meta de pontos com slider (só o dono muda)
-	var meta_atual := int(cfg.get("meta_pontos", 1300))
-	UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
-	var msr := meta_slider_rect()
-	if dono and arrastando_meta:
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			slider_para_meta(g, mp.x)
-		else:
-			arrastando_meta = false
-	var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 500)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500))), 0.0, 1.0)
-	draw_slider(g, msr, mfrac, mp_op, [0.0, 0.25, 0.5, 0.75, 1.0], dono and arrastando_meta)
-	UI.text(g, str(meta_atual), Vector2(msr.end.x + 10, msr.get_center().y + 5), 13, Color.WHITE)
+	if str(cfg.get("modo", "")) == "runas":
+		# pontos fixos do modo (data/runas.json): sem slider
+		UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
+		UI.text(g, "Zere os %d pontos do rival" % int(g.RUNAS.n("pontos_iniciais", 150)), Vector2(r.position.x + 10, r.position.y + 372), 13, Color.WHITE)
+	else:
+		var meta_atual := int(cfg.get("meta_pontos", 1300))
+		UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
+		var msr := meta_slider_rect()
+		if dono and arrastando_meta:
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				slider_para_meta(g, mp.x)
+			else:
+				arrastando_meta = false
+		var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 500)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500))), 0.0, 1.0)
+		draw_slider(g, msr, mfrac, mp_op, [0.0, 0.25, 0.5, 0.75, 1.0], dono and arrastando_meta)
+		UI.text(g, str(meta_atual), Vector2(msr.end.x + 10, msr.get_center().y + 5), 13, Color.WHITE)
 	# resumo das configurações
 	var linhas: Array = SALA.resumo(cfg, net.sala_vagas)
 	for i in range(mini(linhas.size(), 5)):
@@ -763,9 +773,10 @@ static func click(g, mp: Vector2) -> void:
 			arrastando_slider = true
 			slider_para_capacidade(g, mp.x)
 			return
-		if mode_rect(0).has_point(mp) or mode_rect(1).has_point(mp):
-			_cfg_erro(g, net.host_set_cfg({"modo": "ascensao" if mode_rect(0).has_point(mp) else "caos"}))
-			return
+		for i in range(3):
+			if mode_rect(i).has_point(mp):
+				_cfg_erro(g, net.host_set_cfg({"modo": ["ascensao", "caos", "runas"][i]}))
+				return
 		if mapa_rect().has_point(mp) and str(cfg.get("modo", "")) == "caos":
 			var opcoes: Array = [""] + g.list_maps()
 			var atual := opcoes.find(str(cfg.get("mapa", "")))
@@ -783,7 +794,7 @@ static func click(g, mp: Vector2) -> void:
 		if toggle_rect(3).has_point(mp):
 			_cfg_erro(g, net.host_set_cfg({"sem_bots": not bool(cfg.get("sem_bots", false))}))
 			return
-		if meta_slider_rect().grow(6).has_point(mp):
+		if str(cfg.get("modo", "")) != "runas" and meta_slider_rect().grow(6).has_point(mp):
 			arrastando_meta = true
 			slider_para_meta(g, mp.x)
 			return

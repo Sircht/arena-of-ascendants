@@ -4,12 +4,14 @@
 # (assets/arena3d/biomas/atlas_props.png) dá a pincelada: 0 pedra, 1 folha, 2 madeira, 3 liso, 4 brilho.
 # Uso: python3 ferramentas/blender/props_biomas.py
 # ONDE MUDAR: cores em PALETA; forma de cada peça na função com o nome dela.
+# Bioma em PINTADOS usa a folhagem de folhas soltas, a lâmina clara e a pedra de quina marcada.
 # Coordenadas como no Godot: x leste, y para cima, z sul. Base em y = 0, dentro da colisão do kit.
 import json
 import math
 import os
 import random
 import struct
+import sys
 import numpy as np
 import bpy
 import bmesh
@@ -19,21 +21,23 @@ R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..
 SAIDA = R + "/assets/arena3d/biomas"
 PEDRA, FOLHA, MADEIRA, LISO, BRILHO = range(5)
 
+PINTADOS = {"jardim", "gelo", "deserto", "lava", "centro"}
+
 PALETA = {   # pedra escura, pedra clara, topo (musgo/neve/areia/cinza), folha escura, folha clara, tronco, cristal escuro, cristal claro
-    "jardim": dict(p0="4d5358", p1="9a9d98", topo="7f9150", f0="3f5a2c", f1="a9ab4a", t0="4a3629", t1="8a6a4c", c0="5c6660", c1="a3a99a"),
-    "gelo": dict(p0="4a5878", p1="9db0c6", topo="e6eef4", f0="2f4e52", f1="6f8f8c", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
-    "deserto": dict(p0="8a6242", p1="cfa677", topo="e2c08d", f0="7a5a30", f1="bd9450", t0="5d432f", t1="a07a54", c0="a06a42", c1="dcb47e"),
-    "lava": dict(p0="2a262c", p1="5f5860", topo="787078", f0="5a2a22", f1="a85a3a", t0="221e22", t1="4a4044", c0="7a1f1a", c1="ee6a3c"),
-    "centro": dict(p0="5d584f", p1="aea591", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
+    "jardim": dict(p0="6b675f", p1="b3ab99", topo="8a9a55", f0="4a6a38", f1="a9b452", t0="5a4030", t1="9a7552", c0="5c6660", c1="a3a99a"),
+    "gelo": dict(p0="5e6b84", p1="a6b5c8", topo="b4c5d8", f0="3f6468", f1="8fb0ac", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
+    "deserto": dict(p0="8a6242", p1="cfa677", topo="dcbc8a", f0="7d6a35", f1="c2a552", t0="5d432f", t1="a07a54", c0="a06a42", c1="dcb47e"),
+    "lava": dict(p0="3b353b", p1="746a6e", topo="8a7f82", f0="6b3428", f1="c06a42", t0="221e22", t1="4a4044", c0="7a1f1a", c1="ee6a3c"),
+    "centro": dict(p0="68625a", p1="b3ab99", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
 }
 
 # construções: parede escura, parede clara, capa do muro (o que mais se vê de cima), telhado escuro, telhado claro, janela acesa.
 # A capa contrasta com o chão do bioma: clara no jardim e na lava, escura no gelo e no deserto.
 CONSTRUCAO = {
-    "jardim": dict(m0="6a665c", m1="b3aa94", k="cfc6ac", r0="4c5f5b", r1="869c8c", j="f0c465"),
-    "gelo": dict(m0="565c6c", m1="8f98a6", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
+    "jardim": dict(m0="7a7060", m1="b9ad92", k="cfc4a6", r0="75574a", r1="ab8268", j="f0c465"),
+    "gelo": dict(m0="666d7e", m1="9ba4b2", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
     "deserto": dict(m0="85603f", m1="c0915f", k="a3714a", r0="9a5f40", r1="c98a5c", j="ffcf7a"),
-    "lava": dict(m0="463c42", m1="7a6c72", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
+    "lava": dict(m0="544a4f", m1="87797d", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
     "centro": dict(m0="6b6455", m1="b9ad92", k="d2c6a6", r0="2d4668", r1="567aa0", j="f0c465"),
 }
 
@@ -50,8 +54,10 @@ class Peca:
         self.bioma = bioma
         self.r = random.Random(semente)
         self.v, self.f, self.cor = [], [], []
+        self.nor, self.solta = [], []     # por face: normal pintada (ou None) e se some na versão leve
+        self.pintado = bioma in PINTADOS
 
-    def junta(self, bm, pinta, tile):
+    def junta(self, bm, pinta, tile, normal=None, claras=()):
         bm.normal_update()
         base = len(self.v)
         bm.verts.index_update()
@@ -59,6 +65,9 @@ class Peca:
             self.v.append(tuple(v.co))
         for f in bm.faces:
             tom = self.r.uniform(-.07, .07)
+            if self.pintado:
+                tom = tom * .6 + (.10 if f in claras and f.normal.y > -.1 else 0)    # quina gasta, mais clara
+            self.nor.append(normal and [normal(v.co) for v in f.verts]); self.solta.append(False)
             self.f.append([base + v.index for v in f.verts])
             for v in f.verts:
                 q, t = pinta(v.co, f.normal), tile
@@ -95,10 +104,11 @@ class Peca:
         g = bmesh.ops.convex_hull(bm, input=bm.verts)
         bmesh.ops.delete(bm, geom=[e for e in set(g["geom_interior"] + g["geom_unused"]) if isinstance(e, bmesh.types.BMVert)], context="VERTS")
         bmesh.ops.dissolve_limit(bm, angle_limit=.16, verts=bm.verts, edges=bm.edges)
+        claras = set()
         if chanfro:
-            bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > .35], offset=chanfro, segments=1, affect="EDGES", clamp_overlap=True)
+            claras = bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.calc_face_angle(0) > .35], offset=chanfro, segments=1, affect="EDGES", clamp_overlap=True)["faces"]
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        self.junta(bm, pinta, tile)
+        self.junta(bm, pinta, tile, None, set(claras) if tile == PEDRA else ())
 
     def rocha(self, cx, cz, l, p, h, y0=0.0, pinta=None, lados=7, fecha=.62, chanfro=.09):
         r, pts, fase = self.r, [], self.r.uniform(0, 1)
@@ -143,6 +153,8 @@ class Peca:
 
     def copa(self, c, raio, achata=.72, sub=2, folga=.26):
         """Bolota de folhas em gomos: icosfera amassada, clara em cima e escura embaixo."""
+        if self.pintado:
+            return self.folhagem(c, raio, achata)
         bm = bmesh.new()
         bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=1)
         s = Vector((self.r.uniform(0, 50), self.r.uniform(0, 50), 0))
@@ -156,6 +168,54 @@ class Peca:
             return q.lerp(self.c["topo"], .8) if self.bioma == "gelo" and n.y > .45 else q
         self.junta(bm, tinta, FOLHA)
 
+    def folhagem(self, c, raio, achata=.72):
+        """Copa pintada: miolo escuro e folhas soltas por cima. A luz segue a bolota, não cada folha."""
+        c, r = Vector(c), self.r
+        a, b = self.c["f0"], self.c["f1"]
+        escuro = a * (.72 if raio > .8 else 1.0)       # o musgo e a hera são rasos: sem miolo escuro
+        if raio <= .8:
+            a, b = a.lerp(b, .25), b.lerp(self.c["topo"], .4 if self.bioma != "lava" else 0)
+        def fofo(p):
+            d = p - c
+            return (Vector((d.x, d.y / achata, d.z)).normalized() + Vector((0, .35, 0))).normalized()
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2 if raio > .8 else 1, radius=1)
+        s = Vector((r.uniform(0, 50), r.uniform(0, 50), 0))
+        for v in bm.verts:
+            v.co = c + Vector((v.co.x, v.co.y * achata, v.co.z)) * raio * (.84 + .12 * noise.noise(v.co * 1.7 + s))
+        self.junta(bm, lambda p, n: escuro.lerp(a, max(0, fofo(p).y)), FOLHA, fofo)
+        n = int(30 + 128 * raio * raio) if raio > .8 else int(26 + 50 * raio)
+        ini = len(self.f)
+        for i in range(n):
+            y = 1 - 1.62 * (i + .5) / n         # quase nada embaixo, onde a câmera não vê
+            an = i * 2.39996 + r.uniform(-.25, .25)
+            k = math.sqrt(max(0, 1 - y * y))
+            d = Vector((math.cos(an) * k, y, math.sin(an) * k))
+            o = c + Vector((d.x, d.y * achata, d.z)) * raio * r.uniform(.84, .98)
+            desce = (Vector((d.x, -.25, d.z)) + Vector((r.uniform(-.6, .6), r.uniform(-.2, .2), r.uniform(-.6, .6)))).normalized()
+            comp = r.uniform(.36, .54) if raio > .8 else r.uniform(.20, .30)
+            lado = d.cross(desce).normalized() * comp * .36
+            fim = o + desce * comp + d * comp * .16
+            meio = o + desce * comp * .45 + d * comp * .20
+            luz = max(0, min(1, (.16 if raio > .8 else .34) + .62 * max(0, d.y) - .18 * d.x - .10 * d.z + r.uniform(-.13, .13)))
+            q0, q1 = escuro.lerp(b, luz * .55), a.lerp(b, min(1, luz + .12))
+            if self.bioma == "gelo" and d.y > .45:      # neve pousada em cima
+                q0, q1 = q0.lerp(self.c["topo"], .6), self.c["topo"]
+            normal = (Vector((d.x, d.y / achata, d.z)).normalized() + Vector((0, .35, 0))).normalized()
+            self.folha(o, meio, fim, lado, d, q0, q1, normal)
+        self.solta[ini:] = [True] * (len(self.f) - ini)
+
+    def folha(self, o, meio, fim, lado, d, q0, q1, normal):
+        """Uma folha solta (losango) virada para d, com a cor indo do pé à ponta."""
+        bm = bmesh.new()
+        v = [bm.verts.new(p) for p in (o, meio + lado, fim, meio - lado)]
+        f = bm.faces.new(v)
+        f.normal_update()
+        if f.normal.dot(d) < 0:
+            f.normal_flip()
+        cor = {0: q0, 1: q0.lerp(q1, .6), 2: q1}
+        self.junta(bm, lambda p, _n: cor[0 if (p - o).length < 1e-4 else 2 if (p - fim).length < 1e-4 else 1], FOLHA, lambda p: normal)
+
     def lamina(self, x, z, h, larg, giro, inclina, a, b, tile=FOLHA, y0=0.0):
         d, n = Vector((math.cos(giro), 0, math.sin(giro))), Vector((-math.sin(giro), 0, math.cos(giro)))
         o = Vector((x, y0, z))
@@ -164,6 +224,12 @@ class Peca:
         bm = bmesh.new()
         v = [bm.verts.new(q) for q in p]
         bm.faces.new((v[0], v[1], v[2], v[3])); bm.faces.new((v[3], v[2], v[4]))
+        if self.pintado:    # duas faces e luz vinda do chão: a lâmina nunca fica preta
+            w = [bm.verts.new(q) for q in p]
+            bm.faces.new((w[3], w[2], w[1], w[0])); bm.faces.new((w[4], w[2], w[3]))
+            cima = (Vector((0, 1, 0)) + n * .25 * (1 if inclina > 0 else -1)).normalized()
+            self.junta(bm, lambda q, _n: (a * .85).lerp(b, min(1, max(0, (q.y - y0) / h)) ** 1.2), LISO, lambda q: cima)
+            return
         self.junta(bm, lambda q, _n: a.lerp(b, min(1, max(0, (q.y - y0) / h))), tile)
 
     def prisma(self, base, dir, raio, comp, a, b, lados=6, tile=BRILHO):
@@ -291,12 +357,41 @@ def cristal_g(q):
         q.rocha(0, 0, 1.9, 1.9, .7); q.rocha(0, 0, 1.25, 1.0, 2.9, lados=6, fecha=.55); q.copa((.5, .75, .5), .45, .5, 1); q.copa((-.1, 2.8, 0), .4, .4, 1)
         ouro = lin("b8904a"); q.bloco(0, 1.5, .47, .4, .4, .08, .1, q.grad(ouro * .6, ouro, 1.4, 2), LISO)
 
+def pinheiro(q):
+    """Pinheiro nevado: saias de galhos caídos, escuras por baixo e com neve nas pontas de cima."""
+    c, r = q.c, q.r
+    escuro, claro, neve = c["f0"] * .9, c["f1"], c["topo"] * 1.5
+    saias = [(1.0, 1.85, 1.0), (1.75, 1.6, .95), (2.5, 1.32, .9), (3.2, 1.04, .85), (3.85, .76, .8), (4.45, .48, .75)]
+    # miolo escuro, para não vazar luz entre os galhos
+    q.tubo([((0, .95, 0), 1.35), ((0, 2.6, 0), .92), ((0, 4.2, 0), .42), ((0, 5.2, 0), .05)], lambda p, n: escuro, FOLHA, 9)
+    ini = len(q.f)
+    for k, (y, raio, h) in enumerate(saias):
+        n = int(11 + raio * 9)
+        for camada in range(2):
+            for i in range(n):
+                a = (i + .5 * camada + .33 * k + r.uniform(-.2, .2)) * math.tau / n
+                d = Vector((math.cos(a), 0, math.sin(a)))
+                comp = raio * r.uniform(.56, .70) * (1 - .22 * camada)
+                o = d * raio * (.34 - .14 * camada) + Vector((0, y + h * (.52 + .26 * camada), 0))
+                fim = d * (raio * (.34 - .14 * camada) + comp) + Vector((0, y - .12 + .34 * camada + r.uniform(-.06, .06), 0))
+                meio = o.lerp(fim, .55) + Vector((0, .10, 0))
+                lado = Vector((-d.z, 0, d.x)) * raio * .19
+                cima = (d * .75 + Vector((0, .8, 0))).normalized()
+                luz = max(0, min(1, .30 + .3 * camada - .22 * d.x - .12 * d.z + r.uniform(-.12, .12)))
+                q1 = c["f0"].lerp(claro, luz)
+                if r.random() < (.8 if camada else .3):
+                    q1 = q1.lerp(neve, .9)
+                q.folha(o, meio, fim, lado, cima, escuro.lerp(claro, luz * .45), q1, cima)
+    q.solta[ini:] = [True] * (len(q.f) - ini)
+
 def arvore_g(q):
     c, r = q.c, q.r
     casca = q.grad(c["t0"], c["t1"], 0, 3.0)
     q.rocha(0, 0, 1.46, 1.46, .22, 0, casca, 8, .7, .05)
     if q.bioma == "gelo":
         q.tubo([((0, 0, 0), .42), ((0, 1.2, 0), .3), ((0, 4.6, 0), .1)], casca, MADEIRA, 7)
+        if q.pintado:
+            return pinheiro(q)
         for y, raio, h in ((1.0, 1.75, 1.7), (2.05, 1.42, 1.5), (3.05, 1.08, 1.35), (4.0, .7, 1.5)):
             n, bm, giro = 9, bmesh.new(), r.uniform(0, 1)
             topo = bm.verts.new((0, y + h, 0))
@@ -588,24 +683,32 @@ SOLTAS = [tufo, enfeite, ilhota]
 CONSTRUCOES = [muro_6, muro_3, casa_m, casa_p, torre]   # no fim: a semente das outras peças não muda
 
 
-def malha(q):
+def malha(q, sem_soltas=False):
     """(posições, normais, cores) por canto de triângulo, com sombreado facetado."""
-    pos, cor, k = [], [], 0
-    for f in q.f:
+    pos, cor, nor, k = [], [], [], 0
+    for f, pintada, solta in zip(q.f, q.nor, q.solta):
         c = q.cor[k:k + len(f)]
         k += len(f)
+        if solta and sem_soltas:
+            continue
+        nada = (0.0, 0.0, 0.0)
+        g = [tuple(p) for p in pintada] if pintada else [nada] * len(f)
         for i in range(1, len(f) - 1):
             pos += [q.v[f[0]], q.v[f[i]], q.v[f[i + 1]]]
             cor += [c[0], c[i], c[i + 1]]
-    return normais(np.array(pos), np.array(cor))
+            nor += [g[0], g[i], g[i + 1]]
+    return normais(np.array(pos), np.array(cor), np.array(nor))
 
 
-def normais(pos, cor):
+def normais(pos, cor, pintadas=None):
     t = pos.reshape(-1, 3, 3)
     n = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])
     area = np.linalg.norm(n, axis=1)
     ok = area > 1e-7
     n = np.repeat(n[ok] / area[ok, None], 3, axis=0)
+    if pintadas is not None:
+        g = pintadas.reshape(-1, 3, 3)[ok].reshape(-1, 3)
+        n = np.where(np.abs(g).sum(1, keepdims=True) > 0, g, n)
     return t[ok].reshape(-1, 3), n, cor.reshape(-1, 3, 4)[ok].reshape(-1, 4)
 
 
@@ -666,14 +769,19 @@ def grava_glb(caminho, malhas):
 
 
 def main():
+    # python3 ferramentas/blender/props_biomas.py -- jardim   refaz só um bioma
+    pedidos = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else list(PALETA)
     total = {}
     for b, bioma in enumerate(PALETA):
+        if bioma not in pedidos:
+            continue
         lista = []
         for n, forma in enumerate(KIT + SOLTAS + CONSTRUCOES):
             q = Peca(bioma, 100 * n + b)
             forma(q)
             cheia = malha(q)
-            pouca = leve(cheia[0], cheia[2], forma in (moita_alta, tufo))
+            miolo = malha(q, True) if any(q.solta) else cheia
+            pouca = leve(miolo[0], miolo[2], forma in (moita_alta, tufo))
             lista += [(forma.__name__, cheia), (forma.__name__ + "_lod1", pouca)]
             total.setdefault(forma.__name__, []).append((len(cheia[0]) // 3, len(pouca[0]) // 3))
         grava_glb(f"{SAIDA}/{bioma}.glb", lista)
@@ -681,4 +789,5 @@ def main():
         print(f"{k:14s} triângulos (cheia, leve) {v}")
 
 
-main()
+if __name__ == "__main__":
+    main()

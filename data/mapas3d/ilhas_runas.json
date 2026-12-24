@@ -1,0 +1,104 @@
+{
+  "_LEIA": "Mapa da DISPUTA DAS RUNAS (arena3d/mapa_runas.gd). Metros: x = leste, z = sul, centro = (0, 0). Só metade do mapa mora aqui: tudo que está nas listas 'metade_*' ganha uma cópia no espelho ((x, z) vira (-x, z)), por isso os dois lados são sempre iguais. Mudou ilha, ponte, runa ou base de lugar: rode ferramentas/mapa/pintar_runas.py para o chão pintado e o minimapa acompanharem.",
+  "_TRACADO": "Um arco só, sem desvio: base, runa, runa do centro, runa, base. As três runas ficam numa linha reta, em praças grandes e abertas ligadas por pontes largas. As bases ficam nas duas pontas, um pouco para o sul. O mirante de gelo é a segunda saída de cada base e guarda um buff.",
+  "nome": "Ilhas Partidas",
+  "simetria": "espelho",
+  "celulas": [82, 36],
+  "celula_colisao_m": 0.75,
+  "spawns_ffa": [],
+  "terreno": [],
+  "relevo": [],
+  "relevo_cfg": {},
+  "metade_ilhas": [
+    {
+      "id": "base",
+      "tipo": "jardim",
+      "suave": true,
+      "fundura_m": 13.0,
+      "pontos": [[30.6, 6.4], [36, 5.7], [43, 4.6], [51, 2.4], [57, 5.6], [58.8, 12.5], [55.5, 19.6], [48.5, 22], [41, 19.6], [35.4, 15], [31.4, 11]]
+    },
+    {
+      "id": "runa",
+      "tipo": "ruina",
+      "suave": true,
+      "fundura_m": 10.0,
+      "pontos": [[15.6, -3.2], [15.6, -14.8], [18.5, -19.4], [24, -22.2], [31.5, -22.5], [38.5, -19.8], [42.5, -14.5], [43.2, -8], [42.6, -2], [40.6, 2.4], [35, 4], [28, 4.2], [21, 2.8], [17.2, 0.4]]
+    },
+    {
+      "id": "mirante",
+      "tipo": "gelo",
+      "circulo": [50.6, -9, 5.0],
+      "fundura_m": 8.0
+    }
+  ],
+  "ilhas_centrais": [
+    {
+      "id": "centro",
+      "tipo": "lava",
+      "suave": false,
+      "fundura_m": 9.0,
+      "pontos": [[-7, -22], [7, -22], [12.8, -16.2], [12.8, -1.8], [7, 4], [-7, 4], [-12.8, -1.8], [-12.8, -16.2]]
+    }
+  ],
+  "_PONTES": "[x, z, largura, profundidade, direção]: x = a ponte cruza de leste a oeste, z = de norte a sul",
+  "metade_pontes": [
+    [14.2, -9, 4.2, 11, "x"],
+    [36, 4.7, 10, 4.2, "z"],
+    [44.4, -9, 4.0, 4.5, "x"],
+    [50.6, -1.0, 4.5, 8.0, "z"]
+  ],
+  "_RUNAS": "[x, z]: a primeira é a do centro, depois a do leste e a do oeste",
+  "runas": [[0, -9], [29, -9], [-29, -9]],
+  "_BASES": "um santuário por time (oeste e leste): posição e os cinco lugares onde o primeiro time nasce em volta dele",
+  "bases": [[-48.5, 12.4], [48.5, 12.4]],
+  "_ESTATUA": "[x, z, lado da colisão]: a estátua rúnica de cada base, no canto de fora",
+  "metade_estatua": [56.4, 11.6, 3.6],
+  "_CENARIO": "só desenho. ilhas: [peça de ilhas_ascendentes.glb, x e z onde ela aparece na tela, quanto fica abaixo do chão (m), escala, giro]. nuvens_m: fundura do mar de nuvens",
+  "cenario": {
+    "nuvens_m": 44,
+    "ilhas": [
+      ["pedraluz", 14, 17, 26, 0.80, 0],
+      ["templo", -19, 14, 20, 0.95, 20],
+      ["cristal", -4, 12, 15, 0.8, 0],
+      ["cristal", 33, 17, 17, 0.9, 140],
+      ["templo", -40, 32, 26, 1.0, -30],
+      ["cristal", 62, 29, 20, 0.9, 40],
+      ["cristal", -60, 27, 17, 1.0, 200],
+      ["aros", 0, -33, 24, 1.0, 0],
+      ["templo", 19, -33, 24, 0.9, -15],
+      ["templo", -46, -24, 24, 1.0, 10],
+      ["pedraluz", -23, -42, 34, 0.75, 25],
+      ["cristal", 45, -22, 16, 0.9, 70],
+      ["cristal", -14, -29, 15, 0.7, 10],
+      ["templo", 66, -8, 24, 0.9, 0],
+      ["cristal", -65, -4, 16, 0.9, 90]
+    ]
+  },
+  "metade_nascer": [[-44.4, 10.6], [-46.4, 8.6], [-45.4, 14.6], [-50.4, 8.8], [-49.4, 16.4]],
+  "spawns_times": [[-44.4, 10.6], [44.4, 10.6]],
+  "metade_loot": [[50.6, -9]],
+  "zona_centro_m": [0, -9],
+  "metade_pecas": [
+  ["estandarte", 55.6, 6.2, 0],
+  ["estandarte", 48.6, 20.8, 0],
+  ["cristal_g", 55.2, 17.4, 0],
+  ["rocha_m", 40.2, 16.6, 0],
+  ["moita_alta", 36, 12.6, 0],
+  ["moita_alta", 44.6, 6.2, 0],
+  ["coluna", 31.9, 8.4, 0],
+  ["ruina_baixa_4", 30, -20.2, 0],
+  ["ruina_baixa_4", 24, 1.4, 0],
+  ["torre", 38.8, -16.4, 0],
+  ["coluna", 18, -17, 0],
+  ["coluna", 18, -1.4, 0],
+  ["ruina_baixa_2", 38.6, -1.8, 90],
+  ["barris_b", 23, -19.6, 0],
+  ["moita_alta", 20.4, -17.6, 0],
+  ["moita_alta", 29.4, 2, 0],
+  ["coluna", 9.4, -17.8, 0],
+  ["coluna", 9.4, -0.2, 0],
+  ["ruina_baixa_2", 5.4, -20.6, 0],
+  ["ruina_baixa_2", 5.4, 2.6, 0],
+  ["coluna", 53.8, -11.6, 0]
+ ]
+}

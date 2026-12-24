@@ -628,8 +628,8 @@ func record_match(n: String, rec: Dictionary) -> int:
 	var gold := 0
 	if not p.has("gold"):
 		p["gold"] = START_GOLD
-	if str(rec.get("mode", "")) == "ffa":
-		# Caos e Ascensão: tabela própria com tetos, anti-farm e pagamento único (nucleo/colecao.gd)
+	if str(rec.get("mode", "")) in ["ffa", "runas"]:
+		# Caos, Ascensão e Disputa das Runas: tabela própria com tetos, anti-farm e pagamento único (nucleo/colecao.gd)
 		var det: Dictionary = COL.pagar_partida(p, rec)
 		gold = int(det["total"])
 		rec["ouro_det"] = det

@@ -166,7 +166,7 @@ func _cabecalho() -> void:
 	var rotulo := DADOS.rotulo_modo(modo)
 	var m := int(dados.get("meta", 0))
 	var t_modo := IDIOMA.t(rotulo) if rotulo != "" else tx("modo_" + modo)
-	var t_meta := tx("meta") % m if m > 0 else tx("sem_meta")
+	var t_meta := tx("meta_runas") % m if modo == "runas" else tx("meta") % m if m > 0 else tx("sem_meta")
 	# modo e meta na mesma linha, centrados juntos
 	var d := peca("modo_e_meta")
 	var tam := float(d["tamanho"])

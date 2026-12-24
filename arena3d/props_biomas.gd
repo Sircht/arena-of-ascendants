@@ -53,6 +53,8 @@ func _pinceladas() -> Texture2DArray:
 
 # bioma que manda no ponto (x, z), pelo mesmo mapa que pinta o chão
 func bioma_em(x: float, z: float) -> String:
+	if _mapa.has_method("bioma_do_ponto"):
+		return _mapa.bioma_do_ponto(x, z)   # mapa que não usa a pintura da arena (mapa_runas.gd)
 	var u := clampi(int((x / _mapa.larg + 0.5) * _img_biomas.get_width()), 0, _img_biomas.get_width() - 1)
 	var w := clampi(int((z / _mapa.prof + 0.5) * _img_biomas.get_height()), 0, _img_biomas.get_height() - 1)
 	var c := _img_biomas.get_pixel(u, w)
@@ -144,6 +146,9 @@ func opacidade(dono: int, alfa: float) -> void:
 func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1050
+	var canteiro := FastNoiseLite.new()
+	canteiro.seed = 24
+	canteiro.frequency = 0.09
 	var lado: float = _mapa.larg * 0.5 - 1.0
 	for k in range(int(densidade * _mapa.larg * _mapa.prof)):
 		var p := Vector2(rng.randf_range(-lado, lado), rng.randf_range(-lado, lado))
@@ -163,8 +168,12 @@ func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 		# colado na peça sempre entra; em chão aberto só um em cada cinco
 		if perto < 0.35 or sorte > (0.95 if perto < 1.6 else 0.2):
 			continue
+		var bioma := bioma_em(p.x, p.y)
+		# o mato nasce em grupos: canteiros cheios e clareiras limpas, em vez de salpicado por igual
+		if perto >= 1.0 and canteiro.get_noise_2d(p.x, p.y) < 0.12:
+			continue
 		var peca := "enfeite" if rng.randf() < 0.16 else "tufo"
-		por(bioma_em(p.x, p.y), peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
+		por(bioma, peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
 
 
 # pedras que escondem a borda reta das células: costa (grandes, descendo no vazio) e beiradas do platô
