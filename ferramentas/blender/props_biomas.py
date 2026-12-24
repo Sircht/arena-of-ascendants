@@ -832,6 +832,7 @@ def grava_glb(caminho, malhas):
     """GLB mínimo: um nó por peça, sem material (o jogo põe o dele)."""
     buf, vistas, acess, meshes = b"", [], [], []
     for nome, (pos, nor, cor) in malhas:
+        cor = np.hstack([cor, np.zeros((len(cor), 8 - cor.shape[1]))])     # malha sem capa (ilhas ao longe, estátua)
         # junta cantos iguais para reaproveitar vértices
         linha = np.round(np.hstack([pos, nor, cor]), 4)
         u, inv = np.unique(linha, axis=0, return_inverse=True)
