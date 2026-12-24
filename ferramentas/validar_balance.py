@@ -28,8 +28,8 @@ def main():
             dano = num(sk.get("dano"))
             if dano > 500:
                 erros.append(f"{nome}.{slot}.dano={dano} > 500")
-            if slot in "qer" and rec:
-                dps += dano / rec; burst += dano
+            if slot in "bqer" and rec:  # basico entra: Vorana tem 5 projeteis (assume ate 3 acertando)
+                dps += (dano + num(sk.get("escala_magia")) * num(h.get("poder_magico")) + num(sk.get("escala_forca")) * num(h.get("forca"))) * min(max(1.0, num(sk.get("quantidade")) or 1.0), 3.0) / rec; burst += dano
         linhas.append({"heroi": nome, "vida": num(h.get("vida")), "velocidade": num(h.get("velocidade")), "dps_skills": round(dps, 1), "burst_qer": round(burst, 1)})
     med = statistics.median([l["dps_skills"] for l in linhas]) if linhas else 0
     for l in linhas:
