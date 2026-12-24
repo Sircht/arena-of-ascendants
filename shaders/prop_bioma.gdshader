@@ -13,8 +13,10 @@ global uniform float heroi_abre;    // 1 = abre janela nos props que tapam o her
 
 uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
 uniform float escala_pincel = 0.38;
-uniform float cor_forca = 0.68;        // saturação dos props (1 = como foi pintado)
-uniform float claridade = 1.25;
+uniform float cor_forca = 0.92;        // saturação dos props (1 = como foi pintado)
+uniform float claridade = 1.18;
+uniform vec3 cor_sombra : source_color = vec3(0.46, 0.52, 0.66);   // lado sem sol: azulado e legível, nunca preto
+uniform float dobra_luz = 0.45;        // quanto o sol dá a volta na peça (0 = corte seco)
 uniform float brilho = 1.1;
 uniform float raio_janela_m = 1.5;     // metros em volta do herói totalmente abertos
 uniform float borda_janela_m = 1.3;    // até onde a janela vai fechando
@@ -65,7 +67,7 @@ void fragment() {
 	float tinta = texture(pinceladas, vec3(p.zy, c)).r * peso.x
 		+ texture(pinceladas, vec3(p.xz, c)).r * peso.y
 		+ texture(pinceladas, vec3(p.xy, c)).r * peso.z;
-	vec3 cor = COLOR.rgb * mix(0.62, 1.38, tinta);
+	vec3 cor = COLOR.rgb * mix(0.74, 1.26, tinta);
 	cor = mix(vec3(dot(cor, vec3(0.3, 0.59, 0.11))), cor, cor_forca) * claridade + 0.012;
 	if (camada > 0.5 && camada < 1.5) {
 		cor *= vec3(0.70, 0.84, 0.80);   // folha: puxa o amarelo para o verde do chão
@@ -81,4 +83,14 @@ void fragment() {
 	ALBEDO = cor;
 	EMISSION = luz;
 	ROUGHNESS = 0.9;
+}
+
+// Luz de pintura: o sol dobra em volta da forma e a sombra tem cor, em vez de cair no preto.
+void light() {
+	float sol = clamp((dot(NORMAL, LIGHT) + dobra_luz) / (1.0 + dobra_luz), 0.0, 1.0);
+	vec3 luz = vec3(sol * ATTENUATION);
+	if (LIGHT_IS_DIRECTIONAL) {
+		luz = mix(cor_sombra * 0.42, vec3(1.0), smoothstep(0.0, 0.85, sol) * ATTENUATION);
+	}
+	DIFFUSE_LIGHT += luz * LIGHT_COLOR / PI;
 }

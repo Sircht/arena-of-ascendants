@@ -144,6 +144,9 @@ func opacidade(dono: int, alfa: float) -> void:
 func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1050
+	var canteiro := FastNoiseLite.new()
+	canteiro.seed = 24
+	canteiro.frequency = 0.09
 	var lado: float = _mapa.larg * 0.5 - 1.0
 	for k in range(int(densidade * _mapa.larg * _mapa.prof)):
 		var p := Vector2(rng.randf_range(-lado, lado), rng.randf_range(-lado, lado))
@@ -163,8 +166,12 @@ func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 		# colado na peça sempre entra; em chão aberto só um em cada cinco
 		if perto < 0.35 or sorte > (0.95 if perto < 1.6 else 0.2):
 			continue
+		var bioma := bioma_em(p.x, p.y)
+		# no jardim o mato nasce em grupos: canteiros cheios e clareiras limpas, em vez de salpicado por igual
+		if bioma == "jardim" and perto >= 1.0 and canteiro.get_noise_2d(p.x, p.y) < 0.12:
+			continue
 		var peca := "enfeite" if rng.randf() < 0.16 else "tufo"
-		por(bioma_em(p.x, p.y), peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
+		por(bioma, peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
 
 
 # pedras que escondem a borda reta das células: costa (grandes, descendo no vazio) e beiradas do platô

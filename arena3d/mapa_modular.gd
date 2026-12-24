@@ -990,8 +990,8 @@ func _nuvens_e_poeira() -> void:
 			filho.environment.background_mode = Environment.BG_COLOR
 			filho.environment.background_color = Color(0.07, 0.06, 0.18)
 			filho.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			filho.environment.ambient_light_color = Color(0.55, 0.5, 0.85)
-			filho.environment.ambient_light_energy = 0.32
+			filho.environment.ambient_light_color = Color(0.66, 0.70, 0.82)
+			filho.environment.ambient_light_energy = 0.55
 			filho.environment.fog_light_color = Color(0.32, 0.26, 0.55)
 	# veus de fog em camadas subindo pelas bordas da ilha, parallax ao mexer
 	# a camera. Ficam abaixo do chao jogavel, entao nao tampam o combate.
