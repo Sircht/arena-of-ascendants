@@ -69,7 +69,9 @@ var ghost_hp := 100.0          # vida "fantasma" (barra que desce devagar)
 var ghost_d := 0.0             # atraso antes da barra fantasma descer
 var flash := 0.0               # piscar branco ao levar dano
 var dead_t := 0.0              # tempo desde que caiu (quadros da queda)
-var respawn := 0.0             # tempo até voltar (modos com renascer)
+var respawn := 0.0          # segundos ate renascer (0 = vivo)
+var renascer_cargas := 0   # debuff: cargas de respawn consecutivo (aumentam o tempo)
+var renascer_cargas_t := 0.0  # segundos ate as cargas expirarem (conta tambem morto)
 var na_base := false           # Disputa das Runas: dentro da própria base (não perde vida nem sofre controle)
 var base_tique := 0.0          # Disputa das Runas: conta o dano por estar na base inimiga
 var ai_cura := false           # Disputa das Runas: bot voltando à base para se curar

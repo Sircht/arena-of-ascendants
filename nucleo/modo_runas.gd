@@ -99,7 +99,7 @@ static func perder(g, time: int, quantos: int) -> void:
 
 ## Chamado pelo combate quando alguém cai (combate/combate.gd morte).
 static func abate(g, caido, autor) -> void:
-	caido.respawn = n("renascer_s", 8.0)
+	caido.respawn = g.registrar_morte_renascer(caido)
 	caido.na_base = false
 	# cair na base inimiga também conta: sem isso, morrer para a base sairia de graça
 	if autor == null and str(caido.hit_src) != "base":
