@@ -19,7 +19,7 @@ from props_biomas import Peca, malha, leve, lin, grava_glb, MADEIRA, LISO, FOLHA
 
 SAIDA = sys.argv[1] if len(sys.argv) > 1 else pb.R + "/assets/arena3d/runas/pecas_runas.glb"
 PONTES = json.load(open(pb.R + "/data/mapas3d/ilhas_runas.json"))["metade_pontes"]
-ESCURA, CLARA, SULCO = lin("4d3e30"), lin("b0946a"), lin("2a2018")
+ESCURA, CLARA = lin("4d3e30"), lin("b0946a")
 CORDA = (lin("6b5638"), lin("b89b68"))
 SINAIS = [   # sinais inventados para o jogo, traços em uma caixa de -0,5 a 0,5
     [[(0, -.5), (.45, -.2), (0, .1), (-.45, -.2), (0, -.5)], [(0, .1), (0, .5)]],
@@ -61,22 +61,20 @@ def anel_de_corda(q, c, raio, voltas, passo=.075):
 
 
 def sulco(q, tracos, centro, eixo_u, eixo_v, n, larg, funda=True):
-    """entalhe: fita escura colada na face, com um fio claro na quina que pega o sol"""
+    """entalhe do mapa (Peca.entalhe) com o desenho em (u, v); raso = só um risco escuro, para rachadura e pino"""
     o, u, v, n = Vector(centro), Vector(eixo_u), Vector(eixo_v), Vector(n)
-    for cor, grosso, sobe in ((CLARA * 1.35, larg * 1.45, .004), (SULCO, larg, .010)) if funda else ((ESCURA * .75, larg, .006),):
-        for t in tracos:
-            for a, b in zip(t, t[1:]):
-                a, b = Vector(a), Vector(b)
-                d = (b - a).normalized()
-                s = Vector((-d.y, d.x)) * grosso / 2
-                a, b = a - d * grosso * .35, b + d * grosso * .35
-                desvio = Vector((.012, .012)) if grosso > larg else Vector((0, 0))
-                bm = bmesh.new()
-                f = bm.faces.new([bm.verts.new(o + u * (p.x + desvio.x) + v * (p.y + desvio.y) + n * sobe) for p in (a + s, b + s, b - s, a - s)])
-                f.normal_update()
-                if f.normal.dot(n) < 0:
-                    f.normal_flip()
-                q.junta(bm, lambda p, _n, c=cor: c, LISO)
+    linhas = [(o + u * a[0] + v * a[1], o + u * b[0] + v * b[1]) for t in tracos for a, b in zip(t, t[1:])]
+    if funda:
+        return q.entalhe(linhas, n, larg, CLARA * .62)
+    for a, b in linhas:
+        d = (b - a).normalized()
+        s = n.cross(d) * larg / 2
+        bm = bmesh.new()
+        f = bm.faces.new([bm.verts.new(p + n * .006) for p in (a - s, b - s, b + s, a + s)])
+        f.normal_update()
+        if f.normal.dot(n) < 0:
+            f.normal_flip()
+        q.junta(bm, lambda p, _n: ESCURA * .75, LISO)
 
 
 def mourao(q, x, z, semente):
@@ -91,7 +89,7 @@ def mourao(q, x, z, semente):
     for k in range(4):       # um sinal em cada face
         a = k * math.pi / 2
         n, u = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
-        sulco(q, [[(b * .26, d * .36) for b, d in t] for t in SINAIS[(semente + k) % 4]], Vector((x, .34, z)) + n * .249, u, (0, -1, 0), n, .05)
+        sulco(q, [[(b * .26, d * .36) for b, d in t] for t in SINAIS[(semente + k) % 4]], Vector((x, .34, z)) + n * .249, u, (0, -1, 0), n, .06)
     anel_de_corda(q, (x, .70, z), .30, 3)
 
 
@@ -136,7 +134,7 @@ def ponte(comp, larg, semente):
             q.bloco(s * (comp - soleira) / 2, -.30, z, soleira, .385, l - .04, r.uniform(-.008, .008), madeira(r.uniform(.92, 1.05)), MADEIRA, .06, .03)
             for d, t in ((0, SINAIS[(k + (s > 0)) % 4]), (-l * .27, None), (l * .27, None)):
                 tr = [[(a * .40, b * .40) for a, b in x] for x in t] if t else [[(-.05, -.15), (-.05, .15)], [(.07, -.15), (.07, .15)]]
-                sulco(q, tr, (s * (comp - soleira) / 2, .086, z + d), (0, 0, 1), (1, 0, 0), (0, 1, 0), .055 if t else .04)
+                sulco(q, tr, (s * (comp - soleira) / 2, .086, z + d), (0, 0, 1), (1, 0, 0), (0, 1, 0), .075 if t else .05)
     # mourões e corda frouxa dos dois lados, do lado de fora do caminho
     vaos = max(1, round(comp / 4.4))
     for s in (-1, 1):

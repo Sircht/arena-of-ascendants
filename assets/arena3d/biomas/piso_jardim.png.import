@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dba82p6ajpxhn"
-path="res://.godot/imported/piso_jardim.png-eab78f6179b230beb017998441b45cf9.ctex"
+path.bptc="res://.godot/imported/piso_jardim.png-eab78f6179b230beb017998441b45cf9.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/arena3d/biomas/piso_jardim.png"
-dest_files=["res://.godot/imported/piso_jardim.png-eab78f6179b230beb017998441b45cf9.ctex"]
+dest_files=["res://.godot/imported/piso_jardim.png-eab78f6179b230beb017998441b45cf9.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

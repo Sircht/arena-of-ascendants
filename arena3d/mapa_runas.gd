@@ -243,7 +243,7 @@ func _nuvens_e_poeira() -> void:
 			env.background_mode = Environment.BG_COLOR
 			env.background_color = Color("35588a")
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env.ambient_light_color = Color(0.66, 0.70, 0.82)
+			env.ambient_light_color = Color(0.67, 0.66, 0.90)
 			env.ambient_light_energy = 0.55
 			env.fog_light_color = Color(0.32, 0.42, 0.62)
 	var cenario: Dictionary = layout.get("cenario", {})
@@ -500,7 +500,7 @@ func _beirada() -> void:
 			var livre: float = c["livre"]
 			grupo -= 1
 			alto -= 1
-			if alto <= 0 and fora.y < 0.05 and livre > 0.7:
+			if alto <= 0 and fora.y < 0.05 and livre > 0.7 and not pontes.any(func(o): return (o["r"] as Rect2).grow(4.2).has_point(p)):
 				alto = rng.randi_range(6, 11)
 				grupo = maxi(grupo, 2)
 				if rng.randf() < 0.62:

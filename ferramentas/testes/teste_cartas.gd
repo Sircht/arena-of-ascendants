@@ -65,10 +65,31 @@ static func rodar(sim) -> Array:
 	testes += 1
 	d = _dupla(sim)
 	a = d[0]
-	var base_hp: float = sim.CLS["war"]["hp"]
+	var base_hp: float = sim.CLS["war"]["hp"] * sim.ccfg("vida_mult", 1.0)   # Ascensão: vida maior para todos
 	sim.apply_card(a, sim.card_by_id("pele_de_pedra"))
 	if not is_equal_approx(a.maxhp, base_hp * 1.2) or not is_equal_approx(a.hp, a.maxhp):
 		falha.call("vida: maxhp %.1f hp %.1f (esperado %.1f)" % [a.maxhp, a.hp, base_hp * 1.2])
+
+	# 2b. vida maior da Ascensão (cartas.json, vida_mult): todo herói nasce com ela, só nesse modo,
+	# e a comparação da carta mostra a vida de verdade
+	testes += 1
+	if not is_equal_approx(sim.ccfg("vida_mult", 1.0), 1.8):
+		falha.call("vida_mult da Ascensão em %.2f (esperado 1.80)" % sim.ccfg("vida_mult", 1.0))
+	for cls in sim.ORDER:
+		var normal: float = sim.CLS[cls]["hp"]
+		var m_ffa = sim.make_fighter(cls, sim.CENTER.x, false)
+		if not is_equal_approx(m_ffa.maxhp, normal * 1.8) or m_ffa.hp != m_ffa.maxhp or m_ffa.ghost_hp != m_ffa.maxhp:
+			falha.call("%s nasceu na Ascensão com vida %.0f de %.0f (esperado %.0f)" % [cls, m_ffa.hp, m_ffa.maxhp, normal * 1.8])
+		for outro in ["treino", "runas", "3x3"]:   # runas multiplica sozinho (data/runas.json)
+			sim.mode = outro
+			if not is_equal_approx(sim.make_fighter(cls, sim.CENTER.x, false).maxhp, normal):
+				falha.call("%s: a vida maior da Ascensão vazou para o modo %s" % [cls, outro])
+		sim.mode = "ffa"
+	d = _dupla(sim)
+	var linha_vida: Array = load("res://interface/conta_skill.gd").comparar(sim, d[0], sim.card_by_id("pele_de_pedra")).filter(func(l): return str(l["r"]) == load("res://interface/idioma.gd").t("Vida máxima"))
+	var war_hp: float = sim.CLS["war"]["hp"] * 1.8
+	if linha_vida.size() != 1 or int(str(linha_vida[0]["a"])) != roundi(war_hp) or int(str(linha_vida[0]["d"])) != roundi(war_hp * 1.2):
+		falha.call("comparação da carta de vida mostra %s (esperado %d e %d)" % [linha_vida, roundi(war_hp), roundi(war_hp * 1.2)])
 
 	# 3. volta da morte segura um golpe fatal por round, o segundo derruba
 	testes += 1

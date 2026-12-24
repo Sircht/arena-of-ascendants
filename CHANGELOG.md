@@ -2,6 +2,15 @@
 - As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.
 - Pontes refeitas em tábua lascada, com sinais entalhados, mourões e corda, no mesmo material das pedras e árvores do mapa.
 
+## Próxima versão: mapa mais nítido e com mais volume
+- Bordas do chão e das pedras mais firmes, com sombra embaixo do que tem altura e luz quente nas quinas.
+- Muros, pilares, arcos e torres com molduras e runas entalhadas. Pedras grandes lapidadas.
+- Cores novas: luz dourada, sombra arroxeada, relva verde oliva, neve mais lisa e pinheiros carregados de neve. A lava e os cristais grandes têm halo.
+
+## Próxima versão: vida maior na Ascensão
+- Todos os heróis têm 80% mais vida na Ascensão, igual à Disputa das Runas. As lutas duram mais e dá tempo de reagir. Número em `data/cartas.json`, `config.vida_mult`.
+- Cura, zona e poção em porcentagem da vida acompanham sozinhas. Dano, escudos de valor fixo e o Dojo não mudaram.
+
 ## Próxima versão: Disputa das Runas, minimapa ajustável e mapa repintado
 - Modo novo 5 contra 5, Disputa das Runas. Cada time começa com 150 pontos: abate tira 6 e runa capturada tira 1. A cada 120 s, quem tem mais runas tira pontos do inimigo (20 no primeiro ciclo, 30 no segundo e 40 daí em diante) e elas voltam a ficar neutras.
 - Para capturar, clique na runa e canalize por 4 s. Apanhar interrompe.

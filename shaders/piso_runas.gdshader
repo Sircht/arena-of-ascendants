@@ -19,8 +19,8 @@ uniform vec3 trilha_grama = vec3(0.62, 0.57, 0.49);
 uniform vec3 trilha_ruina = vec3(0.90, 0.72, 0.55);
 // penhasco: as mesmas cores e a mesma pincelada das pedras soltas (PALETA em ferramentas/blender/props_biomas.py)
 uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
-const vec3 pedra_escura[4] = { vec3(0.147, 0.136, 0.114), vec3(0.254, 0.122, 0.054), vec3(0.112, 0.147, 0.231), vec3(0.044, 0.036, 0.044) };   // grama, ruína, gelo, lava
-const vec3 pedra_clara[4] = { vec3(0.451, 0.407, 0.319), vec3(0.624, 0.381, 0.184), vec3(0.381, 0.462, 0.578), vec3(0.175, 0.144, 0.156) };
+const vec3 pedra_escura[4] = { vec3(0.144, 0.109, 0.067), vec3(0.254, 0.122, 0.054), vec3(0.112, 0.147, 0.231), vec3(0.044, 0.036, 0.044) };   // grama, ruína, gelo, lava
+const vec3 pedra_clara[4] = { vec3(0.485, 0.366, 0.202), vec3(0.624, 0.381, 0.184), vec3(0.381, 0.462, 0.578), vec3(0.175, 0.144, 0.156) };
 uniform vec3 nevoa : source_color = vec3(0.37, 0.44, 0.68);   // para onde o penhasco some
 uniform vec2 nevoa_m = vec2(-3.5, -11.0);
 
@@ -32,10 +32,21 @@ void vertex() {
 	normal_mundo = NORMAL;
 }
 
-// duas leituras da mesma pintura trocadas por mancha: esconde a repetição
-vec3 pinta(sampler2D t, vec2 p, float m) {
-	vec2 b = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / 11.8 + 0.37;
-	return mix(texture(t, p / 9.0).rgb, texture(t, b).rgb, m);
+const float LADRILHO_M = 9.0;       // metros que cada pintura cobre antes de repetir
+const mat2 GIRO = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+
+// duas leituras da mesma pintura trocadas por mancha: esconde a repetição. Fora da troca só uma é lida.
+vec3 pinta(sampler2D t, vec2 p, vec2 dx, vec2 dy, float m) {
+	vec3 a = vec3(0.0);
+	vec3 b = vec3(0.0);
+	if (m < 1.0) {
+		a = textureGrad(t, p / LADRILHO_M, dx / LADRILHO_M, dy / LADRILHO_M).rgb;
+	}
+	if (m > 0.0) {
+		float l = LADRILHO_M * 1.31;
+		b = textureGrad(t, GIRO * p / l + 0.37, GIRO * dx / l, GIRO * dy / l).rgb;
+	}
+	return mix(a, b, m);
 }
 
 void fragment() {
@@ -44,6 +55,10 @@ void fragment() {
 	float frio = step(0.25, COLOR.b) * step(COLOR.b, 0.75);
 	float quente = step(0.75, COLOR.b);
 	vec2 p = mundo.xz;
+	vec3 mx = dFdx(mundo);
+	vec3 my = dFdy(mundo);
+	vec2 dx = mx.xz;
+	vec2 dy = my.xz;
 	vec3 cor = vec3(0.0);
 	// o chão acaba em línguas, não numa linha reta
 	float lingua = sin(p.x * 2.3 + 1.6 * sin(p.y * 1.1)) * sin(p.y * 2.1 - 1.4 * sin(p.x * 1.3));
@@ -51,11 +66,17 @@ void fragment() {
 	if (rocha < 0.99) {
 		vec3 q = texture(pintura, p / tamanho_m + 0.5).rgb;
 		float m = smoothstep(0.42, 0.58, 0.5 + 0.5 * sin(p.x * 0.21 + 1.7 * sin(p.y * 0.13)) * sin(p.y * 0.19 - 1.3 * sin(p.x * 0.11)));
-		vec3 laje = texture(pedra, p / 7.0).rgb;
-		cor = mix(pinta(grama, p, m) * tinta_grama, pinta(ruina, p, m) * tinta_ruina, COLOR.g);
-		cor = mix(cor, pinta(gelo, p, m) * vec3(0.62, 0.64, 0.68), frio);
-		vec3 magma = pinta(lava, p, m) * vec3(0.82, 0.74, 0.72);
-		cor = mix(cor, magma, quente);
+		vec3 laje = textureGrad(pedra, p / 7.0, dx / 7.0, dy / 7.0).rgb;
+		// cada ilha lê só a pintura dela
+		if (quente > 0.5) {
+			cor = pinta(lava, p, dx, dy, m) * vec3(0.82, 0.74, 0.72);
+		} else if (frio > 0.5) {
+			cor = pinta(gelo, p, dx, dy, m) * vec3(0.62, 0.64, 0.68);
+		} else if (COLOR.g > 0.5) {
+			cor = pinta(ruina, p, dx, dy, m) * tinta_ruina;
+		} else {
+			cor = pinta(grama, p, dx, dy, m) * tinta_grama;
+		}
 		vec3 trilha = laje * mix(trilha_grama, trilha_ruina, COLOR.g);
 		trilha = mix(trilha, laje * vec3(0.68, 0.74, 0.84), frio);
 		trilha = mix(trilha, laje * vec3(0.58, 0.50, 0.53), quente);
@@ -70,7 +91,8 @@ void fragment() {
 		vec3 n = normalize(normal_mundo);
 		vec3 pp = mundo * 0.38;
 		float lado = abs(n.x) / max(0.001, abs(n.x) + abs(n.z));
-		float tinta = mix(texture(pinceladas, vec3(pp.xy, 0.0)).r, texture(pinceladas, vec3(pp.zy, 0.0)).r, smoothstep(0.35, 0.65, lado));
+		float tinta = lado > 0.5 ? textureGrad(pinceladas, vec3(pp.zy, 0.0), mx.zy * 0.38, my.zy * 0.38).r
+			: textureGrad(pinceladas, vec3(pp.xy, 0.0), mx.xy * 0.38, my.xy * 0.38).r;
 		float camada = floor(mundo.y * 1.15 + 0.5 * lingua * 0.4);
 		float faixa = fract(sin(camada * 12.99) * 43758.5);          // camadas de rocha
 		float cima = max(0.0, n.y);
