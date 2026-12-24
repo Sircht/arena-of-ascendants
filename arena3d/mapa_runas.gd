@@ -22,6 +22,8 @@ var ilhas_m: Array = []          # {id, tipo, pontos: PackedVector2Array, caixa:
 var pontes: Array = []           # {r: Rect2, eixo: "x" ou "z"}
 var runas_m: Array = []          # Vector2 de cada runa, a do centro primeiro
 var bases_m: Array = []          # Vector2 do santuário de cada time
+var estatuas_m: Array = []       # Vector2 da estátua de cada time
+var _mat_selo: ShaderMaterial
 var nascer_m: Array = []         # [time][vaga] -> Vector2
 
 
@@ -79,6 +81,14 @@ func _montar_dados() -> void:
 		var c := r.get_center()
 		solidos.append([c.x, c.y, r.size.x, r.size.y, 0.4, "vazio"])
 	_montar_pecas()
+	# a estátua de cada time é sólida: o pedestal para corpo e tiro. Ela não tapa a visão,
+	# porque atrás dela só tem céu, e a névoa a deixaria apagada
+	var e: Array = layout.get("metade_estatua", [])
+	if not e.is_empty():
+		for s in [1.0, -1.0]:
+			var c := Vector2(float(e[0]) * s, float(e[1]))
+			estatuas_m.append(c)
+			solidos.append([c.x, c.y, float(e[2]), float(e[2]), 6.0, "estatua"])
 
 
 func _guardar_ilha(il: Dictionary, pontos: PackedVector2Array) -> void:
@@ -210,61 +220,65 @@ func construir() -> void:
 		_peca_de_bioma(i)
 	_costa()
 	_tufos()
-	props_biomas.ilhas(layout.get("cenario", {}).get("ilhas", []))
 	props_biomas.montar()
 	custo_malhas += props_biomas.total_malhas
 	for c in runas_m:
-		_circulo_no_chao(c, 1.0, true)
+		_circulo_no_chao(c, 7.2)
+	for c in bases_m:
+		_circulo_no_chao(c, 3.4)
 	for il in ilhas_m:
 		if il["id"] == "mirante":
-			_circulo_no_chao((il["caixa"] as Rect2).get_center(), 1.0)
+			_circulo_no_chao((il["caixa"] as Rect2).get_center(), 3.5)
 
 
-# Embaixo das ilhas fica o mesmo vale do mapa normal, visto do alto e com a mesma névoa (mapa_modular.gd),
-# e por cima dele nuvens de desenho em 3D: três tons chapados, como as árvores e pedras do jogo.
+# Embaixo fica o que a história conta (data/lore.json): o mar de nuvens e as outras Ilhas dos Ascendentes, com
+# Pedraluz, os templos e os cristais que seguram tudo no céu. Lugar e tamanho de cada uma em "cenario" no JSON.
+# Barato de propósito: um plano opaco e uma malha por ilha, sem luz, sem sombra e sem névoa transparente.
 func _nuvens_e_poeira() -> void:
-	super()
-	for nome in ["VeuNevoaCeu1", "VeuNevoaCeu2"]:   # só a névoa mais funda: as de cima lavariam a rocha das ilhas
-		var veu := get_node_or_null(nome)
-		if veu != null:
-			veu.free()
 	for filho in get_children():
 		if filho is WorldEnvironment and filho.environment != null:
-			filho.environment.ambient_light_energy = 0.40
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 811
-	var puffs: Array = []        # [posição, tamanho, cor]
-	for c in range(46):
-		var centro := Vector3(rng.randf_range(-95.0, 95.0), rng.randf_range(-27.0, -17.0), rng.randf_range(-75.0, 62.0))
-		var grande := rng.randf_range(0.7, 1.5)
-		var cor := Color(clampf((-17.0 - centro.y) / 10.0, 0.0, 1.0) * 0.45, rng.randf(), 0.0)
-		var n := rng.randi_range(6, 9)
-		for i in range(n):
-			var k := (float(i) + 0.5) / n * 2.0 - 1.0       # fila comprida: gorda no meio, fina nas pontas
-			var r := grande * (1.9 + 2.6 * (1.0 - k * k)) * rng.randf_range(0.8, 1.15)
-			puffs.append([centro + Vector3(k * grande * 9.0, 0.25 * r, rng.randf_range(-2.4, 2.4) * grande), Vector3(r, r * 0.62, r * 0.86), cor])
-	var bola := SphereMesh.new()
-	bola.radius = 1.0
-	bola.height = 2.0
-	bola.radial_segments = 20
-	bola.rings = 10
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	mm.mesh = bola
-	mm.instance_count = puffs.size()
-	for i in range(puffs.size()):
-		mm.set_instance_transform(i, Transform3D(Basis.from_scale(puffs[i][1]), puffs[i][0]))
-		mm.set_instance_color(i, puffs[i][2])
+			var env: Environment = filho.environment
+			env.background_mode = Environment.BG_COLOR
+			env.background_color = Color("35588a")
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+			env.ambient_light_color = Color(0.66, 0.70, 0.82)
+			env.ambient_light_energy = 0.55
+			env.fog_light_color = Color(0.32, 0.42, 0.62)
+	var cenario: Dictionary = layout.get("cenario", {})
+	var mar := PlaneMesh.new()
+	mar.size = Vector2(520.0, 420.0)
 	var mat := ShaderMaterial.new()
-	mat.shader = load("res://shaders/nuvem_runas.gdshader")
-	var mi := MultiMeshInstance3D.new()
-	mi.name = "Nuvens"
-	mi.multimesh = mm
+	mat.shader = load("res://shaders/mar_nuvens.gdshader")
+	mat.set_shader_parameter("pintura", load(PASTA_RUNAS + "mar_nuvens.png"))
+	_fundo("MarDeNuvens", mar, mat, Vector3(0, -float(cenario.get("nuvens_m", 44.0)), -40.0))
+	var cena := (load(PASTA_RUNAS + "ilhas_ascendentes.glb") as PackedScene).instantiate()
+	var malhas := {}
+	for mi in cena.find_children("*", "MeshInstance3D", true, false):
+		malhas[str(mi.name)] = (mi as MeshInstance3D).mesh
+	cena.free()
+	var pintada := ShaderMaterial.new()
+	pintada.shader = load("res://shaders/ilha_distante.gdshader")
+	var girando := pintada.duplicate() as ShaderMaterial
+	girando.set_shader_parameter("giro", 0.5)
+	for il in cenario.get("ilhas", []):
+		# x e z dizem onde a ilha APARECE na tela, no nível do chão; quanto mais funda, mais para o sul ela fica
+		var fundo := float(il[3])
+		var no := _fundo("Ilha_" + str(il[0]), malhas[il[0]], girando if il[0] == "aros" else pintada,
+			Vector3(float(il[1]), -fundo, float(il[2]) - fundo / tan(deg_to_rad(_inclinacao_camera()))))
+		no.scale = Vector3.ONE * float(il[4])
+		no.rotation_degrees.y = float(il[5])
+
+
+func _fundo(nome: String, malha: Mesh, mat: Material, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = nome
+	mi.mesh = malha
 	mi.material_override = mat
+	mi.position = pos
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	custo_malhas += 1
+	return mi
 
 
 # Todas as ilhas numa malha só: o tampo reto e o penhasco que afina até a ponta de baixo.
@@ -333,6 +347,38 @@ func _malha_da_ilha(st: SurfaceTool, il: Dictionary) -> void:
 				for v in [antes[i], anel[i], antes[o], antes[o], anel[i], anel[o]]:
 					st.add_vertex(v)
 		antes = anel
+
+
+# Véu do fora de visão (arena3d/jogo_base.gd) só em cima das ilhas e pontes, sumindo num palmo depois da beira.
+# O céu fica sempre limpo, e a placa de vídeo não gasta o véu onde não tem chão.
+func manto_visao(y: float) -> Mesh:
+	const PASSO := 1.5
+	var nx := int(ceil(larg / PASSO))
+	var nz := int(ceil(prof / PASSO))
+	var peso := PackedFloat32Array()
+	for j in range(nz + 1):
+		for i in range(nx + 1):
+			var p := Vector2(-larg * 0.5 + i * PASSO, -prof * 0.5 + j * PASSO)
+			var chao := anda(celula(p.x, p.y))
+			for k in range(8):
+				var q := p + Vector2.from_angle(TAU * k / 8.0) * 1.1
+				chao = chao or anda(celula(q.x, q.y))
+			peso.append(1.0 if chao else 0.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for j in range(nz):
+		for i in range(nx):
+			var cantos := [Vector2i(i, j), Vector2i(i + 1, j), Vector2i(i + 1, j + 1), Vector2i(i, j + 1)]
+			if cantos.all(func(c: Vector2i) -> bool: return peso[c.y * (nx + 1) + c.x] == 0.0):
+				continue
+			for k in [0, 1, 2, 0, 2, 3]:
+				var c: Vector2i = cantos[k]
+				var p := Vector2(-larg * 0.5 + c.x * PASSO, -prof * 0.5 + c.y * PASSO)
+				st.set_color(Color(1, 1, 1, peso[c.y * (nx + 1) + c.x]))
+				st.set_uv(Vector2(p.x / larg + 0.5, p.y / prof + 0.5))
+				st.add_vertex(Vector3(p.x, y, p.y))
+	st.index()
+	return st.commit()
 
 
 # Ponte de tábuas com guarda de pedra dos dois lados: o desenho cobre exatamente onde dá para andar.
@@ -422,30 +468,12 @@ func _tufos() -> void:
 	props_biomas.decorar(ocupado, pintura, 0.55)
 
 
-# mosaico redondo no meio dos mirantes e em volta das runas; nas runas ele cresce em anéis até a beira da praça
-func _circulo_no_chao(centro: Vector2, escala: float, praca := false) -> void:
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1)
-	_anel(st, 0.02, 0.95, 8, 0.05, Color("5d6b7d"))
-	_anel(st, 1.00, 1.16, 12, 0.07, Color("d9ad62"))
-	_anel(st, 1.22, 2.36, 12, 0.055, Color("8f8a86"), true)
-	_anel(st, 2.42, 2.62, 24, 0.07, Color("d9ad62"))
-	_anel(st, 2.68, 3.50, 24, 0.045, Color("7b7f8c"))
-	if praca:
-		_anel(st, 5.60, 5.78, 40, 0.05, Color("d9ad62"))
-		_anel(st, 5.84, 6.90, 40, 0.04, Color("8f8a86"), true)
-		_anel(st, 6.96, 7.14, 40, 0.05, Color("d9ad62"))
-	st.generate_normals()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
-	var m := ShaderMaterial.new()
-	m.shader = load("res://shaders/selo_pintado.gdshader")
-	m.set_shader_parameter("laje", load("res://assets/arena3d/laje_pintada.png"))
-	m.set_shader_parameter("desgaste", load("res://assets/arena3d/campo_nebulosa.png"))
-	mi.material_override = m
-	mi.position = Vector3(centro.x, 0, centro.y)
-	mi.scale = Vector3(escala, 1.0, escala)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-	custo_malhas += 1
+# praça redonda de pedra, a mesma pintura do centro do mapa normal: em volta das runas, nos mirantes e nas bases
+func _circulo_no_chao(centro: Vector2, raio: float) -> void:
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * raio * 2.0 / 0.955
+	if _mat_selo == null:
+		_mat_selo = ShaderMaterial.new()
+		_mat_selo.shader = load("res://shaders/selo_pintado.gdshader")
+		_mat_selo.set_shader_parameter("pintura", load(PropsBiomas.PASTA + "selo_centro.png"))
+	_fundo("Praca", plano, _mat_selo, Vector3(centro.x, 0.03, centro.y))

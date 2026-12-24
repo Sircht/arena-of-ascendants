@@ -1,9 +1,9 @@
 extends Node3D
-# RUNAS E SANTUÁRIOS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
+# RUNAS E ESTÁTUAS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
 # Cada runa é uma laje de pedra rachada com um símbolo próprio que acende na cor do dono (azul do seu
 # time, vermelho do inimigo, cinza sem dono). Com o cursor em cima ela acende: é nela que se clica.
 # Enquanto alguém captura, o anel no chão enche e um fio de luz liga o herói à pedra.
-# O santuário marca onde cada time nasce. Medidas em metros.
+# Em cada base, uma estátua rúnica acesa na cor do time. Medidas em metros.
 
 const CORES := preload("res://interface/cores_leitura.gd")
 const REGRA := preload("res://nucleo/modo_runas.gd")
@@ -18,7 +18,7 @@ const SIMBOLOS := [
 ]
 
 var _runas: Array = []         # {brilho, anel, luz, flutua, cor, forca}
-var _bases: Array = []         # {brilho, luz}
+var _bases: Array = []         # {brilho, faixa, campo, veu}
 var _t := 0.0
 
 
@@ -26,7 +26,8 @@ func preparar(mapa) -> void:
 	for i in range(mapa.runas_m.size()):
 		_criar_runa(mapa.runas_m[i], i)
 	for b: Vector2 in mapa.bases_m:
-		_criar_santuario(b)
+		var perto: Array = mapa.estatuas_m.filter(func(e: Vector2) -> bool: return e.x * b.x > 0.0)
+		_criar_base(b, perto[0])
 
 
 static func _luz(forca: float) -> StandardMaterial3D:
@@ -157,31 +158,21 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 		"fio": fio, "fio_mat": fio_mat, "foco": 0.0, "cor": NEUTRO, "k": -1.0, "dono": -1, "pulso": 0.0})
 
 
-# santuário: tambor baixo com seis colunas e um cristal na cor do time. Fica fora do caminho dos heróis:
-# é desenho, sem colisão, e eles nascem em volta.
-func _criar_santuario(centro: Vector2) -> void:
+# base: a estátua rúnica do time e o limite da área que cura. A cor é a do time (azul para o seu, vermelho para
+# o outro). O clarão dela já vem pintado no modelo, então a base não gasta nenhuma luz da cena.
+func _criar_base(centro: Vector2, estatua: Vector2) -> void:
 	var no := Node3D.new()
 	no.position = Vector3(centro.x, 0, centro.y)
 	add_child(no)
-	_peca(no, _tronco(1.75, 1.95, 0.10, 12), Vector3(0, 0.05, 0), _pedra(Color("7d849a")))
-	var ouro := _pedra(Color("d5ac66"))
-	var brilho := _luz(1.2)
-	for i in range(6):
-		var d := Vector2.from_angle(TAU * (i + 0.5) / 6.0) * 1.55
-		_peca(no, _tronco(0.10, 0.15, 0.72, 6), Vector3(d.x, 0.42, d.y), _pedra(Color("a3a9bb")))
-		_peca(no, _tronco(0.0, 0.13, 0.24, 4), Vector3(d.x, 0.92, d.y), brilho, false)
-	_peca(no, _tronco(0.42, 0.62, 0.40, 8), Vector3(0, 0.28, 0), ouro)
-	var cristal := Node3D.new()
-	cristal.position = Vector3(0, 1.45, 0)
-	no.add_child(cristal)
-	_peca(cristal, _tronco(0.0, 0.36, 0.95, 6), Vector3(0, 0.42, 0), brilho, false)
-	_peca(cristal, _tronco(0.36, 0.0, 0.55, 6), Vector3(0, -0.33, 0), brilho, false)
-	var luz := OmniLight3D.new()
-	luz.omni_range = 8.0
-	luz.light_energy = 1.0
-	luz.shadow_enabled = false
-	luz.position = Vector3(0, 2.2, 0)
-	no.add_child(luz)
+	var brilho := ShaderMaterial.new()
+	brilho.shader = load("res://shaders/estatua_runica.gdshader")
+	brilho.set_shader_parameter("grao", load("res://assets/arena3d/laje_pintada.png"))
+	var cena := (load("res://assets/arena3d/runas/estatua_runica.glb") as PackedScene).instantiate()
+	for par in [["estatua", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], ["estatua_lod1", GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
+		var mi := _peca(no, (cena.find_child(par[0], true, false) as MeshInstance3D).mesh, Vector3(estatua.x - centro.x, 0, estatua.y - centro.y), brilho)
+		mi.cast_shadow = par[1]
+		mi.scale.x = signf(estatua.x)   # uma é o espelho da outra: as duas erguem a espada para fora
+	cena.free()
 	# limite da base: faixa no chão e véu baixo de luz, para ninguém entrar sem perceber
 	var raio := REGRA.base("raio_m", 6.5)
 	var faixa := _chao()
@@ -198,7 +189,7 @@ func _criar_santuario(centro: Vector2) -> void:
 	parede.cap_top = false
 	parede.cap_bottom = false
 	_peca(no, parede, Vector3(0, 0.65, 0), veu, false)
-	_bases.append({"brilho": brilho, "luz": luz, "cristal": cristal, "faixa": faixa, "campo": campo, "veu": veu})
+	_bases.append({"brilho": brilho, "faixa": faixa, "campo": campo, "veu": veu})
 
 
 func _cor(sim, time: int) -> Color:
@@ -210,14 +201,11 @@ func atualizar(sim, dt: float) -> void:
 	for i in range(_bases.size()):
 		var b: Dictionary = _bases[i]
 		var c := _cor(sim, i)
-		(b["brilho"] as StandardMaterial3D).albedo_color = c
-		(b["brilho"] as StandardMaterial3D).emission = c
-		(b["luz"] as OmniLight3D).light_color = c
+		var l := c.srgb_to_linear()
+		(b["brilho"] as ShaderMaterial).set_shader_parameter("cor_time", Vector3(l.r, l.g, l.b))
 		(b["faixa"] as StandardMaterial3D).albedo_color = Color(c, 0.8)
 		(b["campo"] as StandardMaterial3D).albedo_color = Color(c, 0.09 + 0.03 * sin(_t * 1.8))
 		(b["veu"] as StandardMaterial3D).albedo_color = Color(c, 0.38)
-		(b["cristal"] as Node3D).rotation.y = _t * 0.7
-		(b["cristal"] as Node3D).position.y = 1.45 + 0.08 * sin(_t * 1.6)
 	var lista: Array = sim.runas.get("lista", [])
 	var cursor: int = HUD.no_cursor(sim)
 	for i in range(mini(_runas.size(), lista.size())):

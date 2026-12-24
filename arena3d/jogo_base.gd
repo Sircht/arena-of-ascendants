@@ -625,7 +625,7 @@ func _criar_fog() -> void:
 		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
-	mi.mesh = _manto(0.18)
+	mi.mesh = mapa.manto_visao(0.18) if mapa.has_method("manto_visao") else _manto(0.18)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)

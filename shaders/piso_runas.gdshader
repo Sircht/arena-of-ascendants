@@ -13,10 +13,10 @@ uniform sampler2D lava : source_color, filter_linear_mipmap_anisotropic, repeat_
 uniform sampler2D pedra : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D pintura : filter_linear, repeat_disable;   // R trilha, G mancha de luz, B sombra de contato
 uniform vec2 tamanho_m = vec2(105.0, 93.0);
-uniform vec3 tinta_grama = vec3(0.84, 0.92, 0.80);
-uniform vec3 tinta_ruina = vec3(0.90, 0.77, 0.64);
-uniform vec3 trilha_grama = vec3(0.86, 0.80, 0.66);
-uniform vec3 trilha_ruina = vec3(0.98, 0.70, 0.50);
+uniform vec3 tinta_grama = vec3(0.76, 0.70, 0.62);
+uniform vec3 tinta_ruina = vec3(0.74, 0.68, 0.60);
+uniform vec3 trilha_grama = vec3(0.62, 0.57, 0.49);
+uniform vec3 trilha_ruina = vec3(0.90, 0.72, 0.55);
 uniform vec3 parede_alto = vec3(0.86, 0.66, 0.54);
 uniform vec3 parede_fundo = vec3(0.24, 0.20, 0.36);
 
@@ -58,15 +58,15 @@ void fragment() {
 		float m = smoothstep(0.42, 0.58, 0.5 + 0.5 * sin(p.x * 0.21 + 1.7 * sin(p.y * 0.13)) * sin(p.y * 0.19 - 1.3 * sin(p.x * 0.11)));
 		vec3 laje = texture(pedra, p / 7.0).rgb;
 		cor = mix(pinta(grama, p, m) * tinta_grama, pinta(ruina, p, m) * tinta_ruina, COLOR.g);
-		cor = mix(cor, pinta(gelo, p, m) * vec3(0.92, 0.96, 1.0), frio);
-		vec3 magma = pinta(lava, p, m);
+		cor = mix(cor, pinta(gelo, p, m) * vec3(0.62, 0.64, 0.68), frio);
+		vec3 magma = pinta(lava, p, m) * vec3(0.82, 0.74, 0.72);
 		cor = mix(cor, magma, quente);
 		vec3 trilha = laje * mix(trilha_grama, trilha_ruina, COLOR.g);
-		trilha = mix(trilha, laje * vec3(0.78, 0.90, 1.08), frio);
-		trilha = mix(trilha, laje * vec3(0.62, 0.52, 0.62), quente);
+		trilha = mix(trilha, laje * vec3(0.68, 0.74, 0.84), frio);
+		trilha = mix(trilha, laje * vec3(0.58, 0.50, 0.53), quente);
 		float gasto = smoothstep(0.30, 0.62, q.r * 0.86 + 0.28 * (dot(laje, vec3(0.333)) - 0.45));
 		cor = mix(cor, trilha, gasto * 0.82);
-		cor *= mix(0.78, 1.18, q.g);
+		cor *= mix(0.85, 1.14, q.g);
 		cor *= mix(vec3(1.0), vec3(0.42, 0.36, 0.50), q.b * 0.75);
 	}
 	vec3 brilho = vec3(0.0);

@@ -293,6 +293,18 @@ static func _mapa(confere: Callable) -> void:
 	var m = load("res://arena3d/mapa_runas.gd").new()
 	confere.call(m.runas_m.size() == 3 and m.bases_m.size() == 2 and m.spawns().size() == 10, "o mapa tem 3 runas, 2 bases e 10 pontos de nascer")
 	confere.call(m.runas_m[1].is_equal_approx(m.runas_m[2] * Vector2(-1, 1)) and m.bases_m[0].is_equal_approx(m.bases_m[1] * Vector2(-1, 1)), "os dois lados do mapa têm de ser espelhados")
+	# uma estátua por base: espelhadas, sólidas, longe de onde se nasce, e sem gastar luz da cena
+	var es: Array = m.estatuas_m
+	confere.call(es.size() == 2 and (es[0] as Vector2).is_equal_approx(es[1] * Vector2(-1, 1)), "uma estátua em cada base, espelhadas")
+	confere.call(m.solidos.filter(func(q): return str(q[5]) == "estatua").size() == 2, "a estátua é sólida")
+	for e: Vector2 in es:
+		confere.call(m.spawns().all(func(p): return e.distance_to(Vector2(p[0], p[1])) > 4.0), "ninguém nasce dentro da estátua")
+	var desenho = load("res://arena3d/runas_3d.gd").new()
+	desenho.preparar(m)
+	var luzes: int = desenho.find_children("*", "Light3D", true, false).size()
+	confere.call(luzes == m.runas_m.size(), "só as runas têm luz própria; achei %d" % luzes)
+	confere.call(desenho._bases.size() == 2 and desenho._bases[0]["brilho"] != desenho._bases[1]["brilho"], "cada estátua acende na cor do seu time")
+	desenho.free()
 	var nasc: Array = m.spawns()
 	for i in range(5):
 		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(Vector2(-nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)
