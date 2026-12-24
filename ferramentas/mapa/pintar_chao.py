@@ -1,9 +1,13 @@
-# Pinta o chão do jardim, a pedra do caminho e a pincelada de folha dos props.
-#   piso_jardim.png    relva calma, com touceiras agrupadas (o olho descansa entre elas)
+# Pinta o chão dos quatro biomas, a pedra do caminho e a pincelada de folha dos props.
+# Regra de todos: área calma para o olho descansar, detalhe em grupos, nada salpicado por igual.
+#   piso_jardim.png    relva em vários verdes, com touceiras agrupadas
+#   piso_gelo.png      neve macia com poças de gelo liso
+#   piso_deserto.png   areia com ondas do vento só em alguns trechos
+#   piso_lava.png      placas de basalto, com brasa em poucas juntas
 #   piso_caminho.png   pedras de tamanhos bem diferentes assentadas em terra batida
 #   atlas_props.png    só o quadro da folha (os outros ficam como estavam)
-# Uso: python3 ferramentas/mapa/pintar_jardim.py [pasta de saída]
-# ONDE MUDAR: cores no começo de relva() e de pedras().
+# Uso: python3 ferramentas/mapa/pintar_chao.py [pasta de saída]
+# ONDE MUDAR: cores no começo da função de cada chão.
 import math, os, sys
 import numpy as np
 from PIL import Image, ImageDraw
@@ -47,12 +51,18 @@ def relva():
     fundo, meio, luz, ponta, sombra = (cor(h) for h in ("6a7f48", "77894c", "8a9a55", "a3ab66", "536a40"))
     g1, g2 = ruido(110), ruido(42)
     c = mix(fundo, meio, passo(-1.1, 1.1, g1 + .3 * g2))
+    # nuances: verde frio e fundo de um lado, verde quente de sol do outro, em manchas grandes de borda macia
+    frio, quente, seco = ruido(74) + .35 * ruido(20), ruido(66) + .35 * ruido(18), ruido(50) + .3 * ruido(12)
+    c = mix(c, cor("4b6942"), passo(.25, 1.15, frio) * .85)
+    c = mix(c, cor("98a452"), passo(.35, 1.2, quente) * .80)
+    c = mix(c, cor("a39a5c"), passo(1.25, 1.8, seco) * .55)
+    chao = c
     im = Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im, "RGBA")
     # massa de base: pinceladas largas, quase do mesmo tom
     for _ in range(1500):
         x, y = rng.uniform(0, T, 2)
-        q = mix(fundo, luz, float(np.clip(.38 + .16 * g1[int(y), int(x)] + rng.normal(0, .10), 0, 1)))
-        folha(dr, x, y, -1.57 + rng.normal(0, .5), rng.uniform(50, 95), rng.uniform(16, 30), q, 70, rng.normal(0, .3))
+        q = chao[int(y), int(x)] * (1 + rng.normal(0, .06)) + rng.normal(0, .012, 3)     # leva a cor do lugar para o vizinho
+        folha(dr, x, y, -1.57 + rng.normal(0, .5), rng.uniform(45, 90), rng.uniform(14, 28), q, 120, rng.normal(0, .3))
     # touceiras: só onde a máscara manda; o resto fica liso de propósito
     onde = ruido(58)
     pts = []
@@ -63,6 +73,7 @@ def relva():
             pts.append((x, y, float(np.clip(.42 + .28 * m + rng.normal(0, .14), .35, 1.15))))
     for x, y, f in sorted(pts, key=lambda p: p[1]):
         n, tom = rng.integers(5, 8), rng.normal(0, .06)
+        aqui = chao[int(y), int(x)] / meio      # a touceira puxa o verde do lugar onde nasce
         for k in range(7):      # pé escuro que assenta a touceira
             a = k * .9
             poligono(dr, [(x + math.cos(a + d) * 17 * f, y + 2 + math.sin(a + d) * 8 * f) for d in (0, 1.2, 2.4, 3.6, 4.8)], sombra, 26)
@@ -71,17 +82,15 @@ def relva():
             comp = rng.uniform(30, 48) * f * (1 - .25 * abs(k))
             ang, dobra = -1.57 + k * .85 + rng.normal(0, .08), k * .55
             bx = x + k * 11 * f
-            folha(dr, bx, y, ang, comp, 11 * f, mix(sombra, meio, .55 + tom), 235, dobra)
+            folha(dr, bx, y, ang, comp, 11 * f, mix(sombra, meio, .55 + tom) * (.5 + .5 * aqui), 235, dobra)
             folha(dr, bx + math.cos(ang) * comp * .3, y + math.sin(ang) * comp * .3, ang + dobra * .3, comp * .68, 7 * f,
-                  mix(luz, ponta, float(np.clip(.35 - .5 * k + tom * 3, 0, 1))), 225, dobra * .7)
+                  mix(luz, ponta, float(np.clip(.35 - .5 * k + tom * 3, 0, 1))) * (.45 + .55 * aqui), 225, dobra * .7)
     c = np.asarray(im).astype(np.float32) / 255
     return .3 * gaussian_filter(c, (1.4, 1.4, 0), mode="wrap") + .7 * c
 
 
-def pedras():
-    terra, terra2, junta = cor("8b7a5c"), cor("9c8a68"), cor("66583f")
-    # diagrama com pesos: pedra grande empurra a pequena, então os tamanhos variam de verdade
-    raios = np.concatenate([rng.uniform(88, 112, 13), rng.uniform(52, 72, 26), rng.uniform(24, 38, 50)])
+def diagrama(raios, torto=9):
+    """Placas com pesos: a grande empurra a pequena, então os tamanhos variam de verdade."""
     P = []
     for r in raios:
         melhor, folga = None, -1e9
@@ -94,7 +103,7 @@ def pedras():
                 break
         P.append((melhor, r))
     y, x = np.mgrid[0:T, 0:T].astype(np.float32)
-    x, y = x + 9 * ruido(30) + 3 * ruido(9), y + 9 * ruido(30) + 3 * ruido(9)
+    x, y = x + torto * (ruido(30) + .33 * ruido(9)), y + torto * (ruido(30) + .33 * ruido(9))
     d1 = np.full((T, T), 1e9, np.float32); d2 = d1.copy(); k1 = np.zeros((T, T), int); k2 = k1.copy()
     for i, (p, r) in enumerate(P):
         d = ((x - p[0] + T / 2) % T - T / 2) ** 2 + ((y - p[1] + T / 2) % T - T / 2) ** 2 - r * r
@@ -105,6 +114,91 @@ def pedras():
     C = np.array([p for p, _ in P])
     e = C[k1] - C[k2]; e = (e + T / 2) % T - T / 2
     borda = (d2 - d1) / (2 * np.linalg.norm(e, axis=-1) + 1e-3)
+    return P, C, k1, borda, x, y
+
+
+def bordas(mascara):
+    """Distância em px até a beira, por dentro e por fora, com emenda."""
+    g = np.tile(mascara, (3, 3))[T - 100:2 * T + 100, T - 100:2 * T + 100]
+    return [distance_transform_edt(q)[100:-100, 100:-100].astype(np.float32) for q in (g, ~g)]
+
+
+def pincela(c, n, comp, larg, ang, var, alfa=110, onde=None):
+    """Pinceladas do tom do próprio lugar: quebram o degradê liso sem criar mancha nova."""
+    im = Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im, "RGBA")
+    for _ in range(n):
+        x, y = rng.integers(0, T, 2)
+        if onde is None or onde[y, x]:
+            folha(dr, x, y, ang + rng.normal(0, .3), rng.uniform(.6, 1.3) * comp, rng.uniform(.7, 1.3) * larg, c[y, x] * (1 + rng.normal(0, var)), alfa, rng.normal(0, .35))
+    return np.asarray(im).astype(np.float32) / 255
+
+
+def neve():
+    c = mix(cor("a9c0d6"), cor("cddcea"), passo(-1.2, 1.1, ruido(95) + .3 * ruido(34)))
+    c = mix(c, cor("b4b9dc"), passo(.5, 1.4, ruido(70)) * .55)         # sombra lilás
+    c = mix(c, cor("e2ecf3"), passo(.6, 1.3, ruido(60)) * .6)
+    c = pincela(c, 1500, 85, 20, -.35, .022, 90)
+    gelo = gaussian_filter((ruido(62) + .16 * ruido(14) > .72).astype(np.float32), 5, mode="wrap") > .5
+    dentro, fora = bordas(gelo)
+    liso = mix(cor("83abcf"), cor("a2c6de"), passo(-1, 1.2, ruido(40)))
+    liso = pincela(liso, 1500, 95, 13, -.75, .05, 120, gelo)           # reflexo em diagonal
+    _, _, _, junta, _, _ = diagrama(rng.uniform(55, 120, 26), 22)
+    liso = mix(liso, cor("d3e8f2"), (1 - passo(.8, 3.2, junta)) * passo(.0, .7, ruido(55)) * .75)
+    liso = mix(liso, cor("6d92bd"), np.exp(-dentro / 11) * .6)        # a neve faz sombra na poça
+    c = mix(c, cor("eef4f8"), np.exp(-((fora - 7) / 7) ** 2) * (.25 + .5 * passo(-.8, 1, ruido(30))))    # beira fofa
+    return mix(c, liso, passo(0, 2.5, dentro))
+
+
+def areia():
+    c = mix(cor("b99468"), cor("cfae7e"), passo(-1.2, 1.1, ruido(100) + .3 * ruido(36)))
+    c = mix(c, cor("a98262"), passo(.6, 1.4, ruido(74)) * .55)
+    c = mix(c, cor("dcc293"), passo(.6, 1.3, ruido(64)) * .6)
+    c = pincela(c, 1600, 90, 20, -.25, .028, 95)
+    y, x = np.mgrid[0:T, 0:T].astype(np.float32) * math.tau / T
+    w = ruido(80) * 1.5 + ruido(30) * .35
+    fase = ((13 * y - 3 * x + w) / math.tau) % 1.0                     # ondas do vento
+    onde = passo(.15, 1.0, ruido(66) + .15 * ruido(14))
+    crista = np.exp(-((fase - .52) / .13) ** 2)
+    vale = np.exp(-((fase - .74) / .10) ** 2)
+    c = mix(c, cor("e6cf9f"), crista * onde * .60)
+    c = mix(c, cor("96724f"), vale * onde * .50)
+    im = Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im, "RGBA")
+    for _ in range(5):                                                 # poucos seixos, juntos
+        cx, cy = rng.uniform(0, T, 2)
+        for _ in range(rng.integers(4, 8)):
+            a, b, r = cx + rng.normal(0, 24), cy + rng.normal(0, 16), rng.uniform(5, 15)
+            f = [(math.cos(t) * r * rng.uniform(.85, 1.1), math.sin(t) * r * .75) for t in np.arange(0, 6.2, .8)]
+            poligono(dr, [(a + p + r * .25, b + q + r * .4) for p, q in f], cor("8d6b4c"), 150)
+            poligono(dr, [(a + p, b + q) for p, q in f], cor("ab8a66"))
+            poligono(dr, [(a + p * .65 - r * .1, b + q * .6 - r * .15) for p, q in f], cor("c9ab83"))
+    return np.asarray(im).astype(np.float32) / 255
+
+
+def basalto():
+    raios = np.concatenate([rng.uniform(120, 165, 8), rng.uniform(60, 95, 14), rng.uniform(26, 42, 16)])
+    P, C, k, junta, x, y = diagrama(raios, 15)
+    m = gaussian_filter((junta > 6).astype(np.float32), 5, mode="wrap") > .52
+    dentro, fora = bordas(m)
+    tom = rng.uniform(0, 1, len(P))[k]
+    c = mix(cor("544e52"), cor("6b6262"), np.clip(.15 + .6 * tom + .16 * ruido(38), 0, 1))
+    c = mix(c, cor("7d6a68"), passo(.6, 1.4, ruido(70)) * .5)          # cinza quente
+    c = pincela(c, 1500, 60, 17, -.75, .05, 110)
+    alto = gaussian_filter(np.minimum(dentro, 15), 2.2, mode="wrap")
+    gy, gx = np.gradient(alto)
+    lado = (gx * .6 + gy * .8) * np.exp(-np.maximum(dentro - 5, 0) / 6) * (.5 + .5 * passo(-.8, .8, ruido(24)))
+    c = mix(c, cor("9a8d8c"), np.clip(lado, 0, .45)); c = mix(c, cor("3a343d"), np.clip(-lado, 0, .55))
+    onde = passo(.62, 1.15, ruido(105) + .1 * ruido(20))                # só um canto da placa arde
+    fresta = mix(cor("352f38"), cor("433b42"), passo(-1, 1, ruido(20)))
+    fresta = mix(fresta, cor("d2602a"), onde * passo(-1, 5, fora) * .95)
+    fresta = mix(fresta, cor("f4b65c"), onde * passo(5.5, 10, fora))
+    c = mix(fresta, c, passo(0, 2.4, dentro))
+    return mix(c, cor("a8502c"), np.exp(-dentro / 13) * onde * m * .55)
+
+
+def pedras():
+    terra, terra2, junta = cor("8b7a5c"), cor("9c8a68"), cor("66583f")
+    raios = np.concatenate([rng.uniform(88, 112, 13), rng.uniform(52, 72, 26), rng.uniform(24, 38, 50)])
+    P, C, k1, borda, x, y = diagrama(raios)
     dentro = borda > 8.5 + 2.5 * np.clip(ruido(70), -1, 1.6)
     # pedra que sumiu: fica a terra batida, em grupos
     fora = rng.random(len(P)) < np.where(raios < 45, .22, 0)
@@ -171,6 +265,9 @@ def salva(nome, a):
 
 if __name__ == "__main__":
     salva("piso_jardim.png", relva())
+    salva("piso_gelo.png", neve())
+    salva("piso_deserto.png", areia())
+    salva("piso_lava.png", basalto())
     salva("piso_caminho.png", pedras())
     atlas = np.asarray(Image.open(R + "/assets/arena3d/biomas/atlas_props.png").convert("L")).copy()
     atlas[:512, 512:] = quadro_folha()

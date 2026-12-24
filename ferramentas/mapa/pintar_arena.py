@@ -4,7 +4,7 @@
 #   assets/arena3d/biomas/mapa_biomas.png   10 px por metro: R jardim, G gelo, B deserto, A lava (o resto é o centro)
 #   assets/arena3d/biomas/mapa_pintura.png  10 px por metro: R trilha, G mancha grande de luz, B sombra de contato
 # Uso: python3 ferramentas/mapa/pintar_arena.py   (rode depois de gerar_arena.py, que decide onde fica cada coisa)
-# Depois dele rode SEMPRE pintar_jardim.py: é de lá que saem o chão do jardim, a pedra do caminho e a folha.
+# Depois dele rode SEMPRE pintar_chao.py: é de lá que saem o chão dos biomas, a pedra do caminho e a folha.
 # ONDE MUDAR: cores nas funções jardim/gelo/deserto/lava/caminho; largura das transições em mapas().
 import json, math, os
 import numpy as np

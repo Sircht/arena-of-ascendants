@@ -32,8 +32,7 @@ uniform float trilha_forca;
 uniform vec3 cor_sombra;
 uniform float sombra_forca;
 uniform vec2 mancha_luz;        // brilho no escuro e no claro das manchas grandes
-uniform vec2 mancha_jardim;     // o mesmo no jardim, bem mais calmo
-uniform vec3 cor_pe_relva;      // sombra fina onde a relva encontra a pedra
+uniform vec3 cor_pe_relva;      // sombra fina onde o chão do bioma encontra a pedra
 uniform vec3 brasa;             // cor do brilho das rachaduras de lava
 uniform vec3 parede_alto;       // rocha dos degraus e da costa: tinta no topo e embaixo
 uniform vec3 parede_fundo;
@@ -63,38 +62,44 @@ void fragment() {
 	vec3 cor = laje * tinta_centro * centro;
 	vec3 trilha = laje * tinta_centro * centro;
 	vec3 brilho = vec3(0.0);
-	float relva = 0.45;
+	float cheio = 1.0 - centro;
+	float relva = 0.45 * centro;   // claridade do chão do bioma: a parte clara avança sobre a pedra do caminho
 	if (b.r > 0.004) {
 		vec3 g = pinta(jardim, p, m);
-		relva = g.g;
+		relva += g.g * b.r;
 		cor += g * tinta_jardim * b.r;
 		trilha += laje * trilha_jardim * b.r;
 	}
 	if (b.g > 0.004) {
 		vec3 g = pinta(gelo, p, m);
+		relva += (g.g - 0.32) * b.g;
 		cor += g * tinta_gelo * b.g;
 		trilha += laje * trilha_gelo * b.g;
 		brilho += b.g * cintila * 0.22 * smoothstep(0.80, 0.92, g.r) * pow(max(0.0, sin(1.4 * TIME + p.x * 1.7 + p.y * 2.3)), 14.0) * vec3(0.7, 0.9, 1.0);
 	}
 	if (b.b > 0.004) {
-		cor += pinta(deserto, p, m) * tinta_deserto * b.b;
+		vec3 g = pinta(deserto, p, m);
+		relva += (g.g - 0.20) * b.b;
+		cor += g * tinta_deserto * b.b;
 		trilha += laje * trilha_deserto * b.b;
 	}
 	if (b.a > 0.004) {
 		vec3 l = pinta(lava, p, m);
+		relva += (l.g + 0.08) * b.a;
 		cor += l * tinta_lava * b.a;
 		trilha += laje * trilha_lava * b.a;
 		brilho += b.a * (1.0 - 0.8 * q.r) * brasa * smoothstep(0.18, 0.55, l.r - l.b) * (0.8 + pulso * 0.35 * sin(TIME * 1.6 + p.x * 0.6 + p.y * 0.4));
 	}
 	// a trilha entra primeiro pelas partes claras da laje: a borda fica roída, não em faixa
 	float gasto = smoothstep(0.30, 0.62, q.r * 0.86 + 0.28 * (dot(laje, vec3(0.333)) - 0.45));
-	// no jardim a borda é recortada pela relva: pedra inteira de um lado, tufo do outro, e um pé de sombra
+	// a borda é recortada pelo chão do bioma: pedra inteira de um lado, tufo ou neve do outro, e um pé de sombra
 	float corte = q.r * 0.90 + 0.42 * (laje.g - 0.55) - 0.55 * (relva - 0.45);
-	gasto = mix(gasto, smoothstep(0.40, 0.50, corte), b.r);
-	float pe = smoothstep(0.30, 0.44, corte) * (1.0 - smoothstep(0.46, 0.66, corte)) * b.r;
-	cor = mix(cor, trilha, gasto * mix(trilha_forca, 1.0, b.r));
+	gasto = mix(gasto, smoothstep(0.40, 0.50, corte), cheio);
+	float pe = smoothstep(0.30, 0.44, corte) * (1.0 - smoothstep(0.46, 0.66, corte)) * cheio;
+	cor = mix(cor, trilha, gasto * mix(trilha_forca, 1.0, cheio));
+	brilho *= 1.0 - gasto * cheio;
 	cor *= mix(vec3(1.0), cor_pe_relva, pe);
-	cor *= mix(mix(mancha_luz.x, mancha_luz.y, q.g), mix(mancha_jardim.x, mancha_jardim.y, q.g), b.r);
+	cor *= mix(mancha_luz.x, mancha_luz.y, q.g);
 	cor *= mix(vec3(1.0), cor_sombra, q.b * sombra_forca);
 	if (COLOR.r > 0.5) {
 		// parede de degrau, canal ou costa

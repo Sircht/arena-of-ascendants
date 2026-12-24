@@ -167,8 +167,8 @@ func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 		if perto < 0.35 or sorte > (0.95 if perto < 1.6 else 0.2):
 			continue
 		var bioma := bioma_em(p.x, p.y)
-		# no jardim o mato nasce em grupos: canteiros cheios e clareiras limpas, em vez de salpicado por igual
-		if bioma == "jardim" and perto >= 1.0 and canteiro.get_noise_2d(p.x, p.y) < 0.12:
+		# o mato nasce em grupos: canteiros cheios e clareiras limpas, em vez de salpicado por igual
+		if perto >= 1.0 and canteiro.get_noise_2d(p.x, p.y) < 0.12:
 			continue
 		var peca := "enfeite" if rng.randf() < 0.16 else "tufo"
 		por(bioma, peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)

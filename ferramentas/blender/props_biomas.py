@@ -21,23 +21,23 @@ R = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..
 SAIDA = R + "/assets/arena3d/biomas"
 PEDRA, FOLHA, MADEIRA, LISO, BRILHO = range(5)
 
-PINTADOS = {"jardim"}
+PINTADOS = {"jardim", "gelo", "deserto", "lava", "centro"}
 
 PALETA = {   # pedra escura, pedra clara, topo (musgo/neve/areia/cinza), folha escura, folha clara, tronco, cristal escuro, cristal claro
     "jardim": dict(p0="6b675f", p1="b3ab99", topo="8a9a55", f0="4a6a38", f1="a9b452", t0="5a4030", t1="9a7552", c0="5c6660", c1="a3a99a"),
-    "gelo": dict(p0="4a5878", p1="9db0c6", topo="e6eef4", f0="2f4e52", f1="6f8f8c", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
-    "deserto": dict(p0="8a6242", p1="cfa677", topo="e2c08d", f0="7a5a30", f1="bd9450", t0="5d432f", t1="a07a54", c0="a06a42", c1="dcb47e"),
-    "lava": dict(p0="2a262c", p1="5f5860", topo="787078", f0="5a2a22", f1="a85a3a", t0="221e22", t1="4a4044", c0="7a1f1a", c1="ee6a3c"),
-    "centro": dict(p0="5d584f", p1="aea591", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
+    "gelo": dict(p0="5e6b84", p1="a6b5c8", topo="b4c5d8", f0="3f6468", f1="8fb0ac", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
+    "deserto": dict(p0="8a6242", p1="cfa677", topo="dcbc8a", f0="7d6a35", f1="c2a552", t0="5d432f", t1="a07a54", c0="a06a42", c1="dcb47e"),
+    "lava": dict(p0="3b353b", p1="746a6e", topo="8a7f82", f0="6b3428", f1="c06a42", t0="221e22", t1="4a4044", c0="7a1f1a", c1="ee6a3c"),
+    "centro": dict(p0="68625a", p1="b3ab99", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
 }
 
 # construções: parede escura, parede clara, capa do muro (o que mais se vê de cima), telhado escuro, telhado claro, janela acesa.
 # A capa contrasta com o chão do bioma: clara no jardim e na lava, escura no gelo e no deserto.
 CONSTRUCAO = {
     "jardim": dict(m0="7a7060", m1="b9ad92", k="cfc4a6", r0="75574a", r1="ab8268", j="f0c465"),
-    "gelo": dict(m0="565c6c", m1="8f98a6", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
+    "gelo": dict(m0="666d7e", m1="9ba4b2", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
     "deserto": dict(m0="85603f", m1="c0915f", k="a3714a", r0="9a5f40", r1="c98a5c", j="ffcf7a"),
-    "lava": dict(m0="463c42", m1="7a6c72", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
+    "lava": dict(m0="544a4f", m1="87797d", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
     "centro": dict(m0="6b6455", m1="b9ad92", k="d2c6a6", r0="2d4668", r1="567aa0", j="f0c465"),
 }
 
@@ -174,7 +174,7 @@ class Peca:
         a, b = self.c["f0"], self.c["f1"]
         escuro = a * (.72 if raio > .8 else 1.0)       # o musgo e a hera são rasos: sem miolo escuro
         if raio <= .8:
-            a, b = a.lerp(b, .25), b.lerp(self.c["topo"], .4)
+            a, b = a.lerp(b, .25), b.lerp(self.c["topo"], .4 if self.bioma != "lava" else 0)
         def fofo(p):
             d = p - c
             return (Vector((d.x, d.y / achata, d.z)).normalized() + Vector((0, .35, 0))).normalized()
@@ -199,16 +199,22 @@ class Peca:
             meio = o + desce * comp * .45 + d * comp * .20
             luz = max(0, min(1, (.16 if raio > .8 else .34) + .62 * max(0, d.y) - .18 * d.x - .10 * d.z + r.uniform(-.13, .13)))
             q0, q1 = escuro.lerp(b, luz * .55), a.lerp(b, min(1, luz + .12))
-            bm = bmesh.new()
-            v = [bm.verts.new(p) for p in (o, meio + lado, fim, meio - lado)]
-            f = bm.faces.new(v)
-            f.normal_update()
-            if f.normal.dot(d) < 0:
-                f.normal_flip()
-            cor = {0: q0, 1: q0.lerp(q1, .6), 2: q1}
+            if self.bioma == "gelo" and d.y > .45:      # neve pousada em cima
+                q0, q1 = q0.lerp(self.c["topo"], .6), self.c["topo"]
             normal = (Vector((d.x, d.y / achata, d.z)).normalized() + Vector((0, .35, 0))).normalized()
-            self.junta(bm, lambda p, _n: cor[0 if (p - o).length < 1e-4 else 2 if (p - fim).length < 1e-4 else 1], FOLHA, lambda p: normal)
+            self.folha(o, meio, fim, lado, d, q0, q1, normal)
         self.solta[ini:] = [True] * (len(self.f) - ini)
+
+    def folha(self, o, meio, fim, lado, d, q0, q1, normal):
+        """Uma folha solta (losango) virada para d, com a cor indo do pé à ponta."""
+        bm = bmesh.new()
+        v = [bm.verts.new(p) for p in (o, meio + lado, fim, meio - lado)]
+        f = bm.faces.new(v)
+        f.normal_update()
+        if f.normal.dot(d) < 0:
+            f.normal_flip()
+        cor = {0: q0, 1: q0.lerp(q1, .6), 2: q1}
+        self.junta(bm, lambda p, _n: cor[0 if (p - o).length < 1e-4 else 2 if (p - fim).length < 1e-4 else 1], FOLHA, lambda p: normal)
 
     def lamina(self, x, z, h, larg, giro, inclina, a, b, tile=FOLHA, y0=0.0):
         d, n = Vector((math.cos(giro), 0, math.sin(giro))), Vector((-math.sin(giro), 0, math.cos(giro)))
@@ -351,12 +357,41 @@ def cristal_g(q):
         q.rocha(0, 0, 1.9, 1.9, .7); q.rocha(0, 0, 1.25, 1.0, 2.9, lados=6, fecha=.55); q.copa((.5, .75, .5), .45, .5, 1); q.copa((-.1, 2.8, 0), .4, .4, 1)
         ouro = lin("b8904a"); q.bloco(0, 1.5, .47, .4, .4, .08, .1, q.grad(ouro * .6, ouro, 1.4, 2), LISO)
 
+def pinheiro(q):
+    """Pinheiro nevado: saias de galhos caídos, escuras por baixo e com neve nas pontas de cima."""
+    c, r = q.c, q.r
+    escuro, claro, neve = c["f0"] * .9, c["f1"], c["topo"] * 1.5
+    saias = [(1.0, 1.85, 1.0), (1.75, 1.6, .95), (2.5, 1.32, .9), (3.2, 1.04, .85), (3.85, .76, .8), (4.45, .48, .75)]
+    # miolo escuro, para não vazar luz entre os galhos
+    q.tubo([((0, .95, 0), 1.35), ((0, 2.6, 0), .92), ((0, 4.2, 0), .42), ((0, 5.2, 0), .05)], lambda p, n: escuro, FOLHA, 9)
+    ini = len(q.f)
+    for k, (y, raio, h) in enumerate(saias):
+        n = int(11 + raio * 9)
+        for camada in range(2):
+            for i in range(n):
+                a = (i + .5 * camada + .33 * k + r.uniform(-.2, .2)) * math.tau / n
+                d = Vector((math.cos(a), 0, math.sin(a)))
+                comp = raio * r.uniform(.56, .70) * (1 - .22 * camada)
+                o = d * raio * (.34 - .14 * camada) + Vector((0, y + h * (.52 + .26 * camada), 0))
+                fim = d * (raio * (.34 - .14 * camada) + comp) + Vector((0, y - .12 + .34 * camada + r.uniform(-.06, .06), 0))
+                meio = o.lerp(fim, .55) + Vector((0, .10, 0))
+                lado = Vector((-d.z, 0, d.x)) * raio * .19
+                cima = (d * .75 + Vector((0, .8, 0))).normalized()
+                luz = max(0, min(1, .30 + .3 * camada - .22 * d.x - .12 * d.z + r.uniform(-.12, .12)))
+                q1 = c["f0"].lerp(claro, luz)
+                if r.random() < (.8 if camada else .3):
+                    q1 = q1.lerp(neve, .9)
+                q.folha(o, meio, fim, lado, cima, escuro.lerp(claro, luz * .45), q1, cima)
+    q.solta[ini:] = [True] * (len(q.f) - ini)
+
 def arvore_g(q):
     c, r = q.c, q.r
     casca = q.grad(c["t0"], c["t1"], 0, 3.0)
     q.rocha(0, 0, 1.46, 1.46, .22, 0, casca, 8, .7, .05)
     if q.bioma == "gelo":
         q.tubo([((0, 0, 0), .42), ((0, 1.2, 0), .3), ((0, 4.6, 0), .1)], casca, MADEIRA, 7)
+        if q.pintado:
+            return pinheiro(q)
         for y, raio, h in ((1.0, 1.75, 1.7), (2.05, 1.42, 1.5), (3.05, 1.08, 1.35), (4.0, .7, 1.5)):
             n, bm, giro = 9, bmesh.new(), r.uniform(0, 1)
             topo = bm.verts.new((0, y + h, 0))
