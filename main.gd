@@ -5803,7 +5803,7 @@ func _input(event: InputEvent) -> void:
 	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
 	if slider_ativo != "" and event is InputEventMouse:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			UIPA.CFG.arrastar(self, (get_canvas_transform().affine_inverse() * event.position).x)
+			UIPA.CFG.arrastar(self, get_canvas_transform().affine_inverse() * event.position)
 		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
 			UIPA.CFG.soltar(self)
 		get_viewport().set_input_as_handled()
@@ -5865,8 +5865,10 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
 			return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		# rodinha: para cima aproxima, para baixo afasta (destravada no observador ADM)
-		adm_aplicar_roda_zoom(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
+		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		if not MINIMAPA.roda(self, get_canvas_transform().affine_inverse() * mb.position, giro):
+			adm_aplicar_roda_zoom(giro)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
 			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
@@ -8227,7 +8229,7 @@ func draw_combo() -> void:
 		return
 	var cor := Color(Color.html(str(c["cor"])), float(c["opacidade"]))
 	var x := float(c["x_direita"])
-	var y := float(c["y"])
+	var y := MINIMAPA.desviar(self, Rect2(x - 100.0, float(c["y"]) - 14.0, 100.0, 22.0)) + 14.0
 	var barra := float(c["barra_px"])
 	UI.text(self, "COMBO x%d" % combo_n, Vector2(x - 200.0, y), int(c["tamanho"]), cor, HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	# risco fino: quanto tempo falta para o combo acabar

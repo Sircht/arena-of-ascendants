@@ -201,18 +201,38 @@ static func _na_base(g) -> void:
 		UI.title(g, "BASE INIMIGA · SAIA", Vector2(0, 468), 22, Color(1.0, 0.42, 0.35, 0.7 + 0.3 * sin(g.gtime * 9.0)), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
-# losango de pedra na cor do dono; o arco mostra a captura em andamento
+# símbolo do pilar que se canaliza: a mesma pedra do mapa, com o pé dourado, na cor do dono.
+# O arco em volta mostra a captura em andamento.
 static func _icone_runa(g, c: Vector2, raio: float, dono: int, r: Dictionary) -> void:
 	var cor := cor_time(g, dono)
-	var forma := PackedVector2Array([c + Vector2(0, -raio), c + Vector2(raio * 0.72, 0), c + Vector2(0, raio), c + Vector2(-raio * 0.72, 0)])
-	g.draw_circle(c, raio + 3.0, Color(0, 0, 0, 0.55))
-	g.draw_colored_polygon(forma, cor.darkened(0.35) if dono < 0 else cor)
-	g.draw_colored_polygon(PackedVector2Array([forma[0], forma[1], c]), cor.lightened(0.35))
+	g.draw_circle(c, raio + 3.0, Color(0, 0, 0, 0.6))
+	var forma := PackedVector2Array([Vector2(0, -1.0), Vector2(0.34, -0.66), Vector2(0.50, 0.52), Vector2(-0.50, 0.52), Vector2(-0.34, -0.66)])
+	for i in range(forma.size()):
+		forma[i] = c + forma[i] * raio
+	g.draw_colored_polygon(forma, cor.darkened(0.25) if dono < 0 else cor)
+	g.draw_colored_polygon(PackedVector2Array([forma[0], c + Vector2(0, 0.52) * raio, forma[3], forma[4]]), cor.lightened(0.35))
+	g.draw_rect(Rect2(c + Vector2(-0.68, 0.52) * raio, Vector2(1.36, 0.30) * raio), OURO)
+	var sinal := PackedVector2Array([c + Vector2(0, -0.42) * raio, c + Vector2(0.20, -0.08) * raio, c + Vector2(0, 0.26) * raio, c + Vector2(-0.20, -0.08) * raio])
+	g.draw_colored_polygon(sinal, Color(0.05, 0.06, 0.12, 0.85))
 	forma.append(forma[0])
-	g.draw_polyline(forma, Color(1, 1, 1, 0.8), 1.2)
+	g.draw_polyline(forma, Color(1, 1, 1, 0.85), 1.2)
 	if r["quem"] != null:
 		var k := clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.0, 1.0)
 		g.draw_arc(c, raio + 3.0, -PI * 0.5, -PI * 0.5 + TAU * maxf(k, 0.02), 28, cor_time(g, r["quem"].team).lightened(0.2), 2.5)
+
+
+# símbolo da base: torre com ameias e porta, na cor do time
+static func _icone_base(g, c: Vector2, raio: float, cor: Color) -> void:
+	var forma := PackedVector2Array([Vector2(-0.80, 0.80), Vector2(-0.62, -0.20), Vector2(-0.86, -0.34), Vector2(-0.86, -0.86), Vector2(-0.46, -0.86), Vector2(-0.46, -0.56),
+		Vector2(-0.20, -0.56), Vector2(-0.20, -0.86), Vector2(0.20, -0.86), Vector2(0.20, -0.56), Vector2(0.46, -0.56), Vector2(0.46, -0.86), Vector2(0.86, -0.86),
+		Vector2(0.86, -0.34), Vector2(0.62, -0.20), Vector2(0.80, 0.80)])
+	for i in range(forma.size()):
+		forma[i] = c + forma[i] * raio
+	g.draw_circle(c, raio + 3.0, Color(0, 0, 0, 0.6))
+	g.draw_colored_polygon(forma, cor)
+	g.draw_rect(Rect2(c + Vector2(-0.24, 0.16) * raio, Vector2(0.48, 0.64) * raio), Color(0.05, 0.06, 0.12, 0.9))
+	forma.append(forma[0])
+	g.draw_polyline(forma, Color(1, 1, 1, 0.9), 1.2)
 
 
 # ------------------------------------------------------------------ sobre o mundo
@@ -266,16 +286,21 @@ static func no_mundo(g) -> void:
 			g.world_begin()
 
 
-## Runas no minimapa (interface/minimapa.gd passa a função que converte a posição).
-static func no_minimapa(g, ponto: Callable) -> void:
+## Bases e runas no minimapa (interface/minimapa.gd passa a conta que converte a posição, o quadro e o tamanho
+## dos símbolos). Com zoom, o que está fora do quadro encosta na borda: dá para saber para que lado fica.
+static func no_minimapa(g, ponto: Callable, quadro: Rect2, simb := 1.0) -> void:
 	var bases: Array = g.runas.get("bases", [])
+	var borda := quadro.grow(-7.0 * simb - 1.0)
 	for i in range(bases.size()):
 		var c: Vector2 = ponto.call(Vector2(float(bases[i][0]), float(bases[i][1])))
 		var raio: float = ponto.call(Vector2(float(bases[i][0]) + REGRA.base("raio_m", 6.5) * REGRA.PPM, float(bases[i][1]))).x - c.x
-		g.draw_circle(c, raio, Color(cor_time(g, i), 0.35))
-		g.draw_arc(c, raio, 0.0, TAU, 28, cor_time(g, i).lightened(0.2), 1.5)
+		var cor := cor_time(g, i)
+		if quadro.grow(-raio).has_point(c):
+			g.draw_circle(c, raio, Color(cor, 0.35))
+			g.draw_arc(c, raio, 0.0, TAU, 28, cor.lightened(0.2), 1.5)
+		_icone_base(g, c.clamp(borda.position, borda.end), 6.5 * simb, cor)
 	for r in g.runas.get("lista", []):
-		_icone_runa(g, ponto.call(Vector2(float(r["x"]), float(r["y"]))), 6.0, int(r["dono"]), r)
+		_icone_runa(g, (ponto.call(Vector2(float(r["x"]), float(r["y"]))) as Vector2).clamp(borda.position, borda.end), 7.5 * simb, int(r["dono"]), r)
 
 
 # ------------------------------------------------------------------ placar do TAB e fim

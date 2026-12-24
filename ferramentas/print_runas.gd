@@ -123,6 +123,9 @@ func _jogo() -> void:
 	Input.warp_mouse(tela)
 	await _esperar(6)
 	await _salvar("dica")
+	if "minimapa" in OS.get_cmdline_user_args():
+		await _minimapa(sim)
+		return
 	for aperta in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = MOUSE_BUTTON_LEFT
@@ -165,3 +168,55 @@ func _jogo() -> void:
 	await _esperar(8)
 	await _salvar("fim")
 	quit(0)
+
+
+# minimapa: ajuste com o mouse de verdade (arrasta, puxa o canto), depois com zoom na partida
+func _minimapa(sim) -> void:
+	var M = sim.MINIMAPA
+	sim.settings["mapa_tam"] = 1.0
+	M.restaurar(sim)
+	var r: Dictionary = sim.runas["lista"][0]
+	r["quem"] = sim.P[1]
+	r["t"] = 2.6
+	sim.UIPA.open(sim)
+	sim.UIPA.press(sim, "config")
+	await _esperar(6)
+	await _salvar("config")
+	sim.UIPA.press(sim, "minimapa")
+	await _esperar(6)
+	await _salvar("ajuste")
+	var q: Rect2 = M.quadro(sim)
+	await _arrasta(sim, q.get_center(), q.get_center() + Vector2(0, -330))
+	q = M.quadro(sim)
+	await _arrasta(sim, q.position, q.position + Vector2(-110, -60))
+	print("AJUSTE antes %s depois %s" % [q, M.quadro(sim)])
+	await _salvar("ajuste_movido")
+	sim.pause_open = false
+	await _esperar(6)
+	await _salvar("movido")
+	M.restaurar(sim)
+	sim.settings["mapa_tam"] = 1.6
+	sim.settings["mapa_zoom"] = 2.0
+	sim.settings["mapa_simb"] = 1.4
+	await _esperar(6)
+	await _salvar("zoom")
+	M.restaurar(sim)
+	sim.UIPA.save_settings(sim)
+	quit(0)
+
+
+func _arrasta(sim, de: Vector2, ate: Vector2) -> void:
+	for passo in range(12):
+		var tela: Vector2 = sim.get_viewport().get_screen_transform() * (sim.get_canvas_transform() * de.lerp(ate, clampf((passo - 1) / 9.0, 0.0, 1.0)))
+		var ev: InputEventMouse
+		if passo in [0, 11]:
+			ev = InputEventMouseButton.new()
+			ev.button_index = MOUSE_BUTTON_LEFT
+			ev.pressed = passo == 0
+		else:
+			ev = InputEventMouseMotion.new()
+			ev.button_mask = MOUSE_BUTTON_MASK_LEFT
+		ev.position = tela
+		ev.global_position = tela
+		Input.parse_input_event(ev)
+		await _esperar(1)
