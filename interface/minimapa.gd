@@ -3,9 +3,10 @@ extends RefCounted
 # Mostra você, seu time, inimigo que o seu time está vendo AGORA (mesma regra do fog, main.gd
 # seen_by), a borda da zona e os pontos onde nascem buffs. Não mostra se o buff está lá.
 # A imagem vem do mapa (arena3d/mapa_modular.gd minimapa()); mapa sem imagem não tem minimapa.
-# Onde mudar: posição e tamanho em QUADRO; cores logo abaixo.
+# Onde mudar: posição e tamanho em QUADRO e quadro(); cores logo abaixo.
 
 const QUADRO := Rect2(812, 446, 138, 138)
+const LARGURA_DEITADO := 208.0
 const COR_EU := Color(1.0, 0.95, 0.7)
 const COR_BUFF := Color(1.0, 0.83, 0.35)
 const COR_ZONA := Color(1.0, 0.35, 0.5)
@@ -15,9 +16,18 @@ static var _visto_t := -1.0
 static var _vistos: Array = []
 
 
+# lugar na tela: quadrado nos mapas quadrados; em mapa comprido (Disputa das Runas) fica deitado, na proporção dele
+static func quadro(g) -> Rect2:
+	if g.mode != "runas" or g.HALF3D.x <= 0.0:
+		return QUADRO
+	var tam := Vector2(LARGURA_DEITADO, LARGURA_DEITADO * g.HALF3D.y / g.HALF3D.x)
+	return Rect2(QUADRO.end - tam, tam)
+
+
 # ponto da simulação (px) -> ponto dentro do quadro
 static func ponto(g, p: Vector2) -> Vector2:
-	return QUADRO.get_center() + (p - g.CENTER) / g.HALF3D * QUADRO.size * 0.5
+	var q := quadro(g)
+	return q.get_center() + (p - g.CENTER) / g.HALF3D * q.size * 0.5
 
 
 # quem aparece para o time que a tela acompanha: o próprio time e o inimigo à vista
@@ -33,11 +43,12 @@ static func desenhar(g) -> void:
 	if absf(agora - _visto_t) > VISTO_CADA_S:
 		_visto_t = agora
 		_vistos = visiveis(g)
-	var fundo := QUADRO.grow(5.0)
+	var quadro_m := quadro(g)
+	var fundo := quadro_m.grow(5.0)
 	g.draw_rect(fundo, Color(0.05, 0.06, 0.10, 0.72))
-	g.draw_texture_rect(g.minimapa_tex, QUADRO, false, Color(1, 1, 1, 0.95))
+	g.draw_texture_rect(g.minimapa_tex, quadro_m, false, Color(1, 1, 1, 0.95))
 	g.draw_rect(fundo, Color(0.80, 0.64, 0.34), false, 2.0)
-	g.draw_rect(QUADRO.grow(2.0), Color(0.02, 0.03, 0.05, 0.9), false, 1.0)
+	g.draw_rect(quadro_m.grow(2.0), Color(0.02, 0.03, 0.05, 0.9), false, 1.0)
 	for canto in [fundo.position, Vector2(fundo.end.x, fundo.position.y), fundo.end, Vector2(fundo.position.x, fundo.end.y)]:
 		_losango(g, canto, 5.0, Color(0.95, 0.80, 0.45))
 	for b in g.buffs:

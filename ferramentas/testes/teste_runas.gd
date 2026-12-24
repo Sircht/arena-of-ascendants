@@ -292,10 +292,10 @@ static func _bots(principal, confere: Callable) -> void:
 static func _mapa(confere: Callable) -> void:
 	var m = load("res://arena3d/mapa_runas.gd").new()
 	confere.call(m.runas_m.size() == 3 and m.bases_m.size() == 2 and m.spawns().size() == 10, "o mapa tem 3 runas, 2 bases e 10 pontos de nascer")
-	confere.call(m.runas_m[1].is_equal_approx(-m.runas_m[2]) and m.bases_m[0].is_equal_approx(-m.bases_m[1]), "os dois lados do mapa têm de ser espelhados")
+	confere.call(m.runas_m[1].is_equal_approx(m.runas_m[2] * Vector2(-1, 1)) and m.bases_m[0].is_equal_approx(m.bases_m[1] * Vector2(-1, 1)), "os dois lados do mapa têm de ser espelhados")
 	var nasc: Array = m.spawns()
 	for i in range(5):
-		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(-Vector2(nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)
+		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(Vector2(-nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)
 	# as runas em linha reta, com praça aberta em volta: nada sólido até 6 m da pedra
 	confere.call(m.runas_m.all(func(r): return absf(r.y - m.runas_m[0].y) < 0.1), "as três runas ficam numa linha reta")
 	for r: Vector2 in m.runas_m:
@@ -321,13 +321,13 @@ static func _mapa(confere: Callable) -> void:
 		confere.call(dist[0][i] > 0 and dist[1][i] > 0, "não dá para andar da base até a runa %d" % i)
 	confere.call(absi(dist[0][0] - dist[1][0]) <= 1, "a runa do centro tem de ficar à mesma distância das duas bases: %s" % str(dist))
 	confere.call(absi(dist[0][1] - dist[1][2]) <= 2 and absi(dist[0][2] - dist[1][1]) <= 2, "as runas de fora têm de ser justas para os dois times: %s" % str(dist))
-	confere.call(absi(dist[0][1] - dist[0][2]) <= 3, "cada time fica à mesma distância das duas runas de fora: %s" % str(dist))
+	confere.call(dist[0][2] < dist[0][0] and dist[0][0] < dist[0][1], "o caminho é um arco: runa perto da base, runa do centro, runa do outro lado: %s" % str(dist))
 	var VAL = load("res://rede/validacao.gd")
 	confere.call(VAL.limpar_runa(2, 3) == 2 and [3, -1, 1.0, "1", null].all(func(x): return VAL.limpar_runa(x, 3) == -1), "o anfitrião só aceita clique em runa que existe")
 	m.free()
 
 
-# (em grade de 1 m o caminho do lado girado pode dar 1 ou 2 passos a mais)
+# (em grade de 1 m o caminho do lado espelhado pode dar 1 ou 2 passos a mais)
 # passos de 1 m do ponto até perto de cada alvo; 0 = sem caminho
 static func _andando(de: Vector2, livre: Callable, alvos: Array) -> Array:
 	var ini := Vector2i(roundi(de.x), roundi(de.y))

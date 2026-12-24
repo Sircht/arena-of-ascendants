@@ -1,11 +1,11 @@
 extends "res://arena3d/mapa_modular.gd"
 
 # ILHAS PARTIDAS — mapa do modo Disputa das Runas (5 x 5).
-# Sete ilhas flutuantes ligadas por pontes curtas. As três runas ficam numa linha reta de oeste a leste, cada
-# uma no meio de uma praça aberta onde cabe a luta inteira. Uma base de cada lado da linha, com três saídas,
-# e dois mirantes redondos com buff nas pontas. Os lados são iguais por meia volta.
+# Sete ilhas flutuantes num arco só: base, runa, runa do centro, runa, base. As três runas ficam numa linha
+# reta, cada uma no meio de uma praça aberta onde cabe a luta inteira, ligadas por pontes largas. Cada base sai
+# direto na praça mais perto ou, pelo lado, por um mirante redondo com buff. Os dois lados são espelhados.
 #
-#   data/mapas3d/ilhas_runas.json ......... contornos, pontes, runas, bases e peças (só metade; a outra é girada)
+#   data/mapas3d/ilhas_runas.json ......... contornos, pontes, runas, bases e peças (só metade; a outra é o espelho)
 #   ferramentas/mapa/pintar_runas.py ...... pinta o chão e o minimapa a partir do mesmo arquivo
 #   arena3d/runas_3d.gd ................... pedras de runa e santuários (mudam de cor com a partida)
 #
@@ -38,13 +38,13 @@ func _montar_dados() -> void:
 	for il in layout.get("metade_ilhas", []):
 		var c := contorno(il)
 		_guardar_ilha(il, c)
-		_guardar_ilha(il, _girado(c))
+		_guardar_ilha(il, _espelhado(c))
 	for il in layout.get("ilhas_centrais", []):
 		_guardar_ilha(il, contorno(il))
 	for p in layout.get("metade_pontes", []):
 		for s in [1.0, -1.0]:
 			var tam := Vector2(float(p[2]), float(p[3]))
-			pontes.append({"r": Rect2(Vector2(float(p[0]), float(p[1])) * s - tam * 0.5, tam), "eixo": str(p[4])})
+			pontes.append({"r": Rect2(Vector2(float(p[0]) * s, float(p[1])) - tam * 0.5, tam), "eixo": str(p[4])})
 	for r in layout.get("runas", []):
 		runas_m.append(Vector2(float(r[0]), float(r[1])))
 	for b in layout.get("bases", []):
@@ -52,17 +52,17 @@ func _montar_dados() -> void:
 	nascer_m = [[], []]
 	for v in layout.get("metade_nascer", []):
 		nascer_m[0].append(Vector2(float(v[0]), float(v[1])))
-		nascer_m[1].append(-Vector2(float(v[0]), float(v[1])))
-	# metade das peças e dos buffs: a outra metade é a cópia girada
+		nascer_m[1].append(Vector2(-float(v[0]), float(v[1])))
+	# metade das peças e dos buffs: a outra metade é a cópia no espelho
 	var pecas: Array = []
 	for p in layout.get("metade_pecas", []):
 		pecas.append(p)
-		pecas.append([p[0], -float(p[1]), -float(p[2]), posmod(int(p[3]) + 180, 360)])
+		pecas.append([p[0], -float(p[1]), float(p[2]), posmod(-int(p[3]), 360)])
 	layout["pecas"] = pecas
 	pontos_loot = []
 	for l in layout.get("metade_loot", []):
 		pontos_loot.append(l)
-		pontos_loot.append([-float(l[0]), -float(l[1])])
+		pontos_loot.append([-float(l[0]), float(l[1])])
 	pontos_spawn = []
 	for time in nascer_m:
 		for v: Vector2 in time:
@@ -89,10 +89,10 @@ func _guardar_ilha(il: Dictionary, pontos: PackedVector2Array) -> void:
 		"fundura": float(il.get("fundura_m", 9.0))})
 
 
-static func _girado(pontos: PackedVector2Array) -> PackedVector2Array:
+static func _espelhado(pontos: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in pontos:
-		out.append(-p)
+		out.append(Vector2(-p.x, p.y))
 	return out
 
 

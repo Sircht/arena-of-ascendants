@@ -39,10 +39,10 @@ def contorno(il):
     return curva(il["pontos"]) if il["suave"] else np.array(il["pontos"], float)
 
 
-ilhas = [(il["tipo"], contorno(il) * s) for il in L["metade_ilhas"] for s in (1, -1)]
+ilhas = [(il["tipo"], contorno(il) * [s, 1]) for il in L["metade_ilhas"] for s in (1, -1)]
 ilhas += [(il["tipo"], contorno(il)) for il in L["ilhas_centrais"]]
-pontes = [[x * s, z * s, l, p, d] for x, z, l, p, d in L["metade_pontes"] for s in (1, -1)]
-pecas = [[i, x * s, z * s, (r + (180 if s < 0 else 0)) % 360] for i, x, z, r in L["metade_pecas"] for s in (1, -1)]
+pontes = [[x * s, z, l, p, d] for x, z, l, p, d in L["metade_pontes"] for s in (1, -1)]
+pecas = [[i, x * s, z, (r * s) % 360] for i, x, z, r in L["metade_pecas"] for s in (1, -1)]
 
 
 def tela(k=1):
@@ -66,19 +66,20 @@ def mascara(desenhar, k=1):
 chao = mascara(lambda d: [d.polygon(px(p), fill=255) for _, p in ilhas])
 passa = mascara(lambda d: [d.polygon(px(p), fill=255) for _, p in ilhas] + [d.rectangle([*caixa(*b[:4])[0], *caixa(*b[:4])[1]], fill=255) for b in pontes])
 
-# trilhas: da base para as pontes, das pontes para as runas (metade; a outra metade é a cópia girada)
-b0, r0 = L["bases"][0], L["runas"][1]
-linhas = [[b0, [-0.4, -22], [0.4, -14.4], [0, 0]],
-          [b0, [9, -26.5], [18, -22.5], [21.6, -15], [24, -7], r0],
-          [b0, [-9, -26.5], [-18, -22.5], [-21.6, -15], [-24, -7], [-r0[0], 0]],
-          [[0, 0], [7, 0.5], [13.2, -0.4], [20, 0.4], r0],
-          [r0, [34, -7], [38.9, -10.2], L["metade_loot"][0]]]
+# trilhas: da base para as pontes, das pontes para as runas (metade; a outra metade é o espelho)
+r0, buff = L["runas"][1], L["metade_loot"][0]
+b0 = L["bases"][1]
+meio = L["runas"][0]
+linhas = [[b0, [41.5, 9.4], [36.4, 5], [33, -2], r0],
+          [r0, [21, -9.4], [14.2, -8.6], [7, -9.3], meio],
+          [b0, [51, 5], [50.4, -1], buff],
+          [buff, [44.4, -9.2], [38, -8.6], r0]]
 
 
 def trilhas(d):
     for li in linhas:
         for s in (1, -1):
-            c = np.array(li, float) * s
+            c = np.array(li, float) * [s, 1]
             fino = curva(np.concatenate([c, c[::-1][1:-1]]), 12)
             d.line(px(fino), fill=255, width=int(2.7 * PX), joint="curve")
     for x, z in L["runas"]:
@@ -90,7 +91,7 @@ def trilhas(d):
 def ruido(s):
     r = gaussian_filter(rng.standard_normal((H, W)).astype(np.float32), s)
     r = (r - r.mean()) / r.std()
-    return (r + r[::-1, ::-1]) / 1.41          # igual nos dois lados
+    return (r + r[:, ::-1]) / 1.41          # igual nos dois lados
 
 
 trilha = gaussian_filter(mascara(trilhas), 5)
@@ -115,7 +116,7 @@ sombra = np.clip(np.maximum(contato, 0.75 * (1 - passo(0.0, 1.5 + 0.35 * ruido(7
 os.makedirs(S, exist_ok=True)
 Image.fromarray((np.stack([trilha, luz, sombra], -1) * 255).astype(np.uint8)).save(S + "pintura_runas.png")
 
-# ---------------------------------------------------------------- minimapa (quadrado; o jogo estica pelo HALF3D)
+# ---------------------------------------------------------------- minimapa (na proporção do mapa)
 cor = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], np.float32)
 ceu = cor("26406b")[None, None] * np.ones((H, W, 1), np.float32)
 ceu = ceu * (1 + 0.10 * np.clip(ruido(28), -2, 2))[..., None]
@@ -131,5 +132,5 @@ img = img * (1 - p) + cor("8c6a48") * p
 borda = np.clip(1 - np.abs(beira - 0.35) / 0.55, 0, 1)[..., None] * (passa[..., None] > 0.5)
 img = img * (1 - 0.75 * borda) + cor("3a2a22") * 0.75 * borda
 img = img * (1 - 0.5 * contato[..., None])
-Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((512, 512), Image.LANCZOS).save(S + "minimapa.png")
+Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((768, round(768 * H / W)), Image.LANCZOS).save(S + "minimapa.png")
 print("ok", W, H, "area andavel m2:", int(passa.sum() / PX ** 2))
