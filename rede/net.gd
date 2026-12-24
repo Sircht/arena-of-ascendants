@@ -15,9 +15,9 @@ const PORT := 7777
 const MAX_PEERS := 9   # capacidade máxima da sala (10) menos o anfitrião
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-19"   # aoa-lan-19: ferida e ferida_t no snapshot (carta Ferro em Brasa); aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-20"   # aoa-lan-20: Disputa das Runas (modo runas na sala, runas no snapshot); aoa-lan-19: ferida e ferida_t no snapshot (carta Ferro em Brasa); aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
-const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "dojo_sim", "dgolpes", "dinicio", "dqueda_t", "dnova", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_esquiva", "ai_esquiva_t", "ai_retirada_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd", "ai_desvio", "ai_desvio_t", "atlas_peca"]
+const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "dojo_sim", "dgolpes", "dinicio", "dqueda_t", "dnova", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_runa", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_esquiva", "ai_esquiva_t", "ai_retirada_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd", "ai_desvio", "ai_desvio_t", "atlas_peca"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
 # faixas que só fazem sentido para quem jogou (o anfitrião) e não são repetidas nos outros PCs
 const HOST_ONLY_BANNERS := ["DE VOLTA!", "IMPECÁVEL!", "NO LIMITE!", "VOCÊ CAIU", "K.O.!"]
@@ -581,6 +581,11 @@ func host_set_cfg(bruta: Dictionary) -> String:
 	if role != "host" or in_match:
 		return "Só o dono muda a sala."
 	var mapas: Array = g.list_maps() if g != null and g.has_method("list_maps") else []
+	if str(bruta.get("modo", "")) == "runas" and str(sala_cfg.get("modo", "")) != "runas":
+		# dois times de cinco: abre as vagas e arruma as cores; quem quiser menos gente ajusta depois
+		bruta = bruta.duplicate()
+		bruta["capacidade"] = 2 * int(g.RUNAS.n("jogadores_por_time", 5))
+		bruta["cores"] = "times"
 	var nova := SALA.limpar_cfg(bruta, mapas, sala_cfg)
 	if int(nova["capacidade"]) != int(sala_cfg.get("capacidade", 2)):
 		var vagas := SALA.redimensionar_capacidade(sala_vagas, int(nova["capacidade"]))
@@ -871,10 +876,16 @@ func start() -> String:
 	for vaga in range(sala_vagas.size()):
 		if vaga != vaga_dono and str(sala_vagas[vaga].get("tipo", "")) != "vazia":
 			ordem_vagas.append(vaga)
+	# runas: a simulação só conhece os times 0 e 1, qualquer que seja a cor escolhida na sala
+	var runas := str(sala_cfg.get("modo", "")) == "runas"
+	var lados: Array = SALA.equipes(sala_vagas).keys()
+	lados.sort()
 	var membros_por_cor := {}
 	for vaga in ordem_vagas:
 		var v: Dictionary = sala_vagas[vaga]
 		var tm := SALA.cor_da_vaga(sala_vagas, vaga)   # o time do lutador é a cor da vaga
+		if runas:
+			tm = lados.find(tm)
 		var slot := int(membros_por_cor.get(tm, 0))   # posição dentro da equipe, para o spawn por cor
 		membros_por_cor[tm] = slot + 1
 		var cls := str(_herois_sala.get(vaga, ""))
@@ -896,12 +907,11 @@ func start() -> String:
 				"pocao": ["cura", "escudo"][randi() % 2], "icone": "", "emote": "", "moldura": "", "adorno": "", "skin": ""})
 	# Formato livre por cor na simulação de cartas/zona: ffa_duplas aqui quer
 	# dizer placar, meta e vitória por equipe (cor), mesmo com equipe de um só.
-	g.mode = "ffa"
+	g.mode = "runas" if runas else "ffa"
 	g.modo3d = true
 	g.ffa_n = roster.size()
-	g.ffa_duplas = true
-	g.equipes_partida = SALA.equipes(sala_vagas).keys()
-	g.equipes_partida.sort()
+	g.ffa_duplas = not runas
+	g.equipes_partida = [0, 1] if runas else lados
 	g.match_vs = "jogadores"
 	g.my_cls = str(roster[0]["cls"])
 	var minha_cor := int(roster[0]["team"])
@@ -928,7 +938,7 @@ func start() -> String:
 		if e["peer"] > 1:
 			h_start.rpc_id(e["peer"], {"mode": g.mode, "map": map, "roster": roster, "idx": i, "gid": gid,
 				"tip": g.vs_tip, "lore": g.vs_lore, "lore_by": g.vs_lore_by,
-				"ffa_duplas": true, "sala_cfg": sala_cfg})
+				"ffa_duplas": g.ffa_duplas, "sala_cfg": sala_cfg})
 	g.fx.rec = []
 	g.sfx.rec = []
 	return ""
@@ -1129,7 +1139,7 @@ func snapshot() -> Dictionary:
 			if e[0] == "banner" and str(e[1][0]) in HOST_ONLY_BANNERS:
 				continue
 			fxe.append([e[0], enc(e[1], idx)])
-	return {"st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
+	return {"runas": enc(g.runas, idx), "st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
 		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada, g.pontos_matchpoint],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
@@ -1222,6 +1232,7 @@ func h_start(d: Dictionary) -> void:
 	g.pontos_time = []
 	g.pontos_time.resize(SALA.total_cores())
 	g.pontos_time.fill(0)
+	g.runas = {}
 	g.pontos_vencedor = -1
 	g.pontos_encerrada = false
 	g.pontos_matchpoint = []
@@ -1342,6 +1353,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 					p_novo["y"] = float(p_novo["y"]) + vel.normalized().y * atraso
 	g.proj = proj_novos
 	g.areas = dec(d["areas"])
+	g.runas = dec(d.get("runas", {}))
 	g.walls = dec(d["walls"])
 	g.traps = dec(d["traps"])
 	g.txt = dec(d["txt"])
@@ -1378,6 +1390,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		g.state = st
 	if new_round and st == "play":
 		g.fx = g.FX.new()
+		if g.mode == "runas":
+			g.HUD_RUNAS.comecar(g)
 		g.fx.skills.pele = g._skin_de   # sem isto o convidado via os golpes na cor normal
 		g.snap_cam()
 		g.in_buf.clear()
@@ -1626,6 +1640,8 @@ func h_end(d: Dictionary) -> void:
 	elif g.mode == "ffa":
 		var lugar := int(d.get("val", {}).get("rank", 0))
 		g.res_text = ("Sua equipe venceu! " if won else "Sua equipe ficou em %dº. " % lugar) + "%d pontos da sua cor, %d da melhor rival. Revanche: o anfitrião aperta REVANCHE na sala." % [sc[0], sc[1]]
+	elif g.mode == "runas":
+		g.res_text = ("Seu time venceu a disputa! " if won else ("Empate. " if sc[0] == sc[1] else "Seu time perdeu a disputa. ")) + "%d x %d pontos   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
 	elif g.mode == "3x3":
 		g.res_text = ("Vitória do seu time! " if won else "Derrota. ") + "%d x %d pontos   |   Você: %d/%d/%d" % [sc[0], sc[1], g.P[0].kills, g.P[0].deaths, g.P[0].assists]
 	else:
@@ -1677,11 +1693,12 @@ func restaurar(d: Dictionary) -> void:
 
 
 func _trocar_para_3d() -> void:
+	var runas := str(sala_cfg.get("modo", "")) == "runas"
 	Engine.set_meta("arena3d_rede", estado_sala())
 	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title,
 		"favs": g.favs, "is_adm": g.is_adm, "my_cls": g.my_cls, "diff": g.diff,
 		"ffa_n": maxi(2, SALA.contar(sala_vagas, "humano") + SALA.contar(sala_vagas, "bot")),
-		"ffa_duplas": true, "my_pocao": g.my_pocao, "rede": true, "mode": "ffa"})
+		"ffa_duplas": not runas, "my_pocao": g.my_pocao, "rede": true, "mode": "runas" if runas else "ffa"})
 	in_match = false
 	g.get_tree().change_scene_to_file(CENA_3D)
 

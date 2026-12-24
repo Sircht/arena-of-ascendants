@@ -245,7 +245,7 @@ static func draw(g) -> void:
 	C.nobre(g, title, Vector2(painel.position.x, painel.position.y + 42), 24, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	match g.pause_page:
 		"main":
-			var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
+			var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "runas": "Disputa das Runas", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
 			UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 			UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 		"config", "dojo":

@@ -187,7 +187,11 @@ func _montar_dados() -> void:
 	# beirada de platô e lado de rampa: baixa, para o corpo e deixa o tiro passar
 	for r: Rect2 in relevo.beiradas():
 		solidos.append([r.get_center().x, r.get_center().y, r.size.x, r.size.y, 1.0, "beirada"])
-	# 2) peças do kit: colisão = retângulos do kit girados
+	_montar_pecas()
+
+
+# 2) peças do kit: colisão = retângulos do kit girados
+func _montar_pecas() -> void:
 	for p in layout.get("pecas", []):
 		var id := str(p[0])
 		var peca: Dictionary = kit["pecas"].get(id, {})

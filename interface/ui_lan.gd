@@ -287,7 +287,7 @@ static func slider_rect() -> Rect2:
 
 static func mode_rect(i: int) -> Rect2:
 	var r := painel_dir()
-	return Rect2(r.position.x + 10 + i * 108, r.position.y + 122, 104, 28)
+	return Rect2(r.position.x + 10 + i * 72, r.position.y + 122, 69, 28)
 
 
 # toggles do painel direito: 0 troca livre, 1 exibir, 2 aleatórios, 3 sem bots
@@ -322,6 +322,8 @@ static func nome_modo(m: String) -> String:
 	# modo da descoberta: formato pelas cores ocupadas, ex.: 3x3x3
 	if m == "ascensao":
 		return "ASCENSÃO"
+	if m == "runas":
+		return "RUNAS"
 	if m == "caos":
 		return "CAOS"
 	return m
@@ -412,6 +414,8 @@ static func mapa_rotulo(g) -> String:
 	var cfg: Dictionary = g.net.sala_cfg
 	if str(cfg.get("modo", "")) == "ascensao":
 		return "Arena dos Anéis"
+	if str(cfg.get("modo", "")) == "runas":
+		return "Ilhas Partidas"
 	var mapa := str(cfg.get("mapa", ""))
 	return "Mapa: Padrão" if mapa == "" else "Mapa: " + mapa.capitalize()
 
@@ -572,8 +576,9 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	draw_slider(g, sr, frac, mp_op, [0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1.0], dono and arrastando_slider)
 	UI.text(g, str(capacidade), Vector2(sr.end.x + 14, sr.get_center().y + 6), 16, Color.WHITE)
 	# modo, o formato vem das cores dos cartões
-	C.botao(g, mode_rect(0), "ASCENSÃO", mp_op, "em_uso" if str(cfg.get("modo", "")) == "ascensao" else "comum", true, 12)
-	C.botao(g, mode_rect(1), "CAOS " + SALA.formato_texto(net.sala_vagas), mp_op, "em_uso" if str(cfg.get("modo", "")) == "caos" else "comum", true, 12)
+	C.botao(g, mode_rect(0), "ASCENSÃO", mp_op, "em_uso" if str(cfg.get("modo", "")) == "ascensao" else "comum", true, 10)
+	C.botao(g, mode_rect(1), "CAOS", mp_op, "em_uso" if str(cfg.get("modo", "")) == "caos" else "comum", true, 10)
+	C.botao(g, mode_rect(2), "RUNAS", mp_op, "em_uso" if str(cfg.get("modo", "")) == "runas" else "comum", true, 10)
 	# toggles
 	draw_toggle(g, toggle_rect(0), "MUDANÇA DE EQUIPE LIVRE", bool(cfg.get("troca_livre", true)), mp_op)
 	draw_toggle(g, toggle_rect(1), "EXIBIR PERSONAGENS", bool(cfg.get("exibir_personagens", true)), mp_op)
@@ -763,9 +768,10 @@ static func click(g, mp: Vector2) -> void:
 			arrastando_slider = true
 			slider_para_capacidade(g, mp.x)
 			return
-		if mode_rect(0).has_point(mp) or mode_rect(1).has_point(mp):
-			_cfg_erro(g, net.host_set_cfg({"modo": "ascensao" if mode_rect(0).has_point(mp) else "caos"}))
-			return
+		for i in range(3):
+			if mode_rect(i).has_point(mp):
+				_cfg_erro(g, net.host_set_cfg({"modo": ["ascensao", "caos", "runas"][i]}))
+				return
 		if mapa_rect().has_point(mp) and str(cfg.get("modo", "")) == "caos":
 			var opcoes: Array = [""] + g.list_maps()
 			var atual := opcoes.find(str(cfg.get("mapa", "")))

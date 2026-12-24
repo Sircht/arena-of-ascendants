@@ -10,7 +10,8 @@
     ],
     "modos": [
         "ascensao",
-        "caos"
+        "caos",
+        "runas"
     ],
     "nome_max": 32,
     "padrao": {
@@ -34,6 +35,7 @@
         },
         "capacidade": 2
     },
+    "_runas": "Disputa das Runas na sala: escolher o modo abre 10 vagas em duas cores. So comeca com exatamente duas cores e ate 5 por cor (data/runas.json).",
     "senha_max": 24,
     "tamanhos": [
         1,

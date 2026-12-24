@@ -24,6 +24,8 @@
  "jogar": {
   "titulo": "JOGAR",
   "modo_info": "%d jogadores, todos contra todos",
+  "runas_info": "%d contra %d, com bots",
+  "runas_regra": "Zere os %d pontos do rival",
   "solo": "Solo",
   "duplas": "Duplas",
   "botao": "JOGAR CONTRA BOTS",

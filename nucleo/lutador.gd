@@ -70,6 +70,10 @@ var ghost_d := 0.0             # atraso antes da barra fantasma descer
 var flash := 0.0               # piscar branco ao levar dano
 var dead_t := 0.0              # tempo desde que caiu (quadros da queda)
 var respawn := 0.0             # tempo até voltar (modos com renascer)
+var na_base := false           # Disputa das Runas: dentro da própria base (não perde vida nem sofre controle)
+var base_tique := 0.0          # Disputa das Runas: conta o dano por estar na base inimiga
+var ai_cura := false           # Disputa das Runas: bot voltando à base para se curar
+var runas_capturadas := 0      # Disputa das Runas: quantas runas pegou na partida
 
 # ---- recargas, ultimate e skills
 var cd := {"b": 0.0, "q": 0.0, "e": 0.0, "s": 0.0, "r": 0.0, "p": 0.0, "f": 0.0}   # recarga de cada tecla (b = básico, s = shift, p = poção)
@@ -179,6 +183,7 @@ var ai_visto := Vector2.INF    # onde viu o alvo pela última vez
 var ai_passeio := Vector2.INF  # ponto para onde anda procurando alguém
 var ai_passeio_t := 0.0
 var ai_chk_t := 0.0            # relógio do "estou preso?"
+var ai_runa := -1               # Disputa das Runas: runa que o bot escolheu
 var ai_ult_pos := Vector2.INF
 var ai_preso := 0
 var ai_fuga := Vector2.ZERO    # direção para sair de onde encalhou

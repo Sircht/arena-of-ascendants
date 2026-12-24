@@ -42,6 +42,8 @@ static func desenhar(g) -> void:
 		_losango(g, canto, 5.0, Color(0.95, 0.80, 0.45))
 	for b in g.buffs:
 		_losango(g, ponto(g, Vector2(b["x"], b["y"])), 2.6, COR_BUFF)
+	if g.mode == "runas":
+		g.HUD_RUNAS.no_minimapa(g, func(p: Vector2) -> Vector2: return ponto(g, p))
 	if g.mode in ["ffa", "3x3"]:
 		_zona(g)
 	var eu = g.visao_quem()
