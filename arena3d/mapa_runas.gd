@@ -14,6 +14,7 @@ extends "res://arena3d/mapa_modular.gd"
 
 const LAYOUT := "res://data/mapas3d/ilhas_runas.json"
 const PASTA_RUNAS := "res://assets/arena3d/runas/"
+const PONTE := preload("res://arena3d/ponte_runas.gd")
 const PARTES_CURVA := 8          # pontos por trecho da curva (igual a pintar_runas.py)
 
 const BIOMA_DO_TIPO := {"jardim": "jardim", "ruina": "deserto", "gelo": "gelo", "lava": "lava"}
@@ -24,6 +25,7 @@ var runas_m: Array = []          # Vector2 de cada runa, a do centro primeiro
 var bases_m: Array = []          # Vector2 do santuário de cada time
 var estatuas_m: Array = []       # Vector2 da estátua de cada time
 var _mat_selo: ShaderMaterial
+var _mat_ponte: ShaderMaterial
 var nascer_m: Array = []         # [time][vaga] -> Vector2
 
 
@@ -381,51 +383,20 @@ func manto_visao(y: float) -> Mesh:
 	return st.commit()
 
 
-# Ponte de tábuas com guarda de pedra dos dois lados: o desenho cobre exatamente onde dá para andar.
+# Ponte de madeira entalhada (arena3d/ponte_runas.gd): o tabuleiro cobre exatamente onde dá para andar.
+# Uma malha por ponte e o mesmo material em todas.
 func _ponte(r: Rect2, leste_oeste: bool) -> void:
-	var comp := r.size.x if leste_oeste else r.size.y
-	var larg_p := r.size.y if leste_oeste else r.size.x
-	var raiz := Node3D.new()
-	raiz.position = Vector3(r.get_center().x, 0, r.get_center().y)
-	raiz.rotation.y = 0.0 if leste_oeste else PI * 0.5
-	add_child(raiz)
-	var n := int(comp / 0.62)
-	var passo := comp / n
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var tabua := BoxMesh.new()
-	tabua.size = Vector3(passo * 0.9, 0.22, larg_p - 0.25)
-	mm.mesh = tabua
-	mm.instance_count = n
-	for i in range(n):
-		var h := _hash2(i, int(raiz.position.x), 17)
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, (h - 0.5) * 0.05), Vector3(-comp * 0.5 + (i + 0.5) * passo, -0.10 + h * 0.03, 0)))
-		mm.set_instance_color(i, Color(0.86, 0.70, 0.54).darkened(h * 0.28))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var mat := _mat_textura("carvalho", 0.36, Color.WHITE)
-	mat.vertex_color_use_as_albedo = true
-	mi.material_override = mat
-	raiz.add_child(mi)
-	custo_malhas += 1
-	for lado in [-1.0, 1.0]:
-		_bloco(raiz, Vector3(comp, 0.34, 0.26), Vector3(0, -0.16, lado * (larg_p * 0.5 - 0.02)), "madeira")
-		for k in [-0.5, 0.0, 0.5]:
-			var x: float = k * (comp - 1.4)
-			_bloco(raiz, Vector3(0.38, 0.95, 0.38), Vector3(x, 0.30, lado * (larg_p * 0.5 + 0.12)), "arenito")
-			_bloco(raiz, Vector3(0.50, 0.12, 0.50), Vector3(x, 0.82, lado * (larg_p * 0.5 + 0.12)), "bronze")
-		_bloco(raiz, Vector3(comp - 1.4, 0.10, 0.10), Vector3(0, 0.55, lado * (larg_p * 0.5 + 0.12)), "madeira")
-
-
-func _bloco(pai: Node3D, tam: Vector3, pos: Vector3, mat: String) -> void:
+	if _mat_ponte == null:
+		_mat_ponte = ShaderMaterial.new()
+		_mat_ponte.shader = load("res://shaders/ponte_runas.gdshader")
+		_mat_ponte.set_shader_parameter("folha", load(PASTA_RUNAS + "ponte_entalhada.png"))
 	var mi := MeshInstance3D.new()
-	var caixa := BoxMesh.new()
-	caixa.size = tam
-	mi.mesh = caixa
-	mi.material_override = _mat(mat)
-	mi.position = pos
-	pai.add_child(mi)
+	mi.name = "Ponte"
+	mi.mesh = PONTE.new().malha(r.size.x if leste_oeste else r.size.y, r.size.y if leste_oeste else r.size.x, int(absf(r.get_center().x) * 10.0))
+	mi.material_override = _mat_ponte
+	mi.position = Vector3(r.get_center().x, 0, r.get_center().y)
+	mi.rotation.y = 0.0 if leste_oeste else PI * 0.5
+	add_child(mi)
 	custo_malhas += 1
 
 

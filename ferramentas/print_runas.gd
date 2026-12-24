@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da Disputa das Runas: menu, seleção, loading, partida, captura, placar e fim.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo]
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes]
 
 var out := "user://prints-runas"
 var parte := "jogo"
@@ -111,6 +111,9 @@ func _jogo() -> void:
 		var k: Vector2 = lugares[m.slot] if m.team == 0 else -lugares[m.slot] * 1.6 + Vector2(60, 0)
 		m.x = C.x + k.x
 		m.y = C.y + k.y
+	if "pontes" in OS.get_cmdline_user_args():
+		await _pontes(sim, eu)
+		return
 	sim.pontos_time = [112, 87]
 	sim.runas["lista"][1]["dono"] = 0
 	sim.runas["lista"][2]["dono"] = 1
@@ -167,6 +170,22 @@ func _jogo() -> void:
 	await _simular(func(): return sim.state == "over")
 	await _esperar(8)
 	await _salvar("fim")
+	quit(0)
+
+
+# o herói em cima de cada ponte de um lado do mapa
+func _pontes(sim, eu) -> void:
+	var a: Dictionary = sim.runas["lista"][0]
+	var b: Dictionary = sim.runas["lista"][1]
+	var ppm: float = (float(b["x"]) - float(a["x"])) / (cena.mapa.runas_m[1].x - cena.mapa.runas_m[0].x)
+	for i in range(0, cena.mapa.pontes.size(), 2):
+		var c: Vector2 = (cena.mapa.pontes[i]["r"] as Rect2).get_center() - cena.mapa.runas_m[0]
+		eu.x = float(a["x"]) + c.x * ppm
+		eu.y = float(a["y"]) + c.y * ppm
+		sim.fx.banners.clear()
+		sim.snap_cam()
+		await _esperar(12)
+		await _salvar("ponte_%d" % (i / 2))
 	quit(0)
 
 

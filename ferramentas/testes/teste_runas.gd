@@ -305,6 +305,21 @@ static func _mapa(confere: Callable) -> void:
 	confere.call(luzes == m.runas_m.size(), "só as runas têm luz própria; achei %d" % luzes)
 	confere.call(desenho._bases.size() == 2 and desenho._bases[0]["brilho"] != desenho._bases[1]["brilho"], "cada estátua acende na cor do seu time")
 	desenho.free()
+	# pontes: uma malha leve cada, tábua rente ao chão, e nada alto onde se anda
+	for ponte in m.pontes:
+		var r: Rect2 = ponte["r"]
+		var ao_longo: bool = ponte["eixo"] == "x"
+		var tam := r.size if ao_longo else Vector2(r.size.y, r.size.x)
+		var pts: PackedVector3Array = load("res://arena3d/ponte_runas.gd").new().malha(tam.x, tam.y, 1).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+		var alto := -9.0
+		var caixa := Rect2()
+		for p in pts:
+			if absf(p.x) < tam.x * 0.5 - 0.1 and absf(p.z) < tam.y * 0.5 - 0.1:
+				alto = maxf(alto, p.y)
+			caixa = caixa.expand(Vector2(p.x, p.z))
+		confere.call(alto > 0.0 and alto < 0.13, "o tabuleiro da ponte fica rente ao chão; achei %.2f m" % alto)
+		confere.call(caixa.grow(0.05).encloses(Rect2(-tam * 0.5, tam)), "a ponte cobre tudo onde dá para andar")
+		confere.call(pts.size() < 6000, "ponte pesada demais: %d vértices" % pts.size())
 	var nasc: Array = m.spawns()
 	for i in range(5):
 		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(Vector2(-nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)
