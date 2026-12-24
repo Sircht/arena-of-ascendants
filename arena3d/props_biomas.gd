@@ -12,6 +12,9 @@ const PASTA := "res://assets/arena3d/biomas/"
 const BIOMAS := ["jardim", "gelo", "deserto", "lava"]   # ordem dos canais de mapa_biomas.png; o resto é "centro"
 const SETOR_M := 35.0      # lado do setor (m)
 const LOD_M := 62.0        # daqui para longe, modelo leve (a câmera de jogo fica a ~40 m)
+# luz em volta do cristal grande de cada bioma: cor e força (alfa); bioma fora da lista não brilha
+const HALO := {"gelo": Color(0.45, 0.85, 1.0, 0.30), "lava": Color(1.0, 0.32, 0.10, 0.42), "centro": Color(0.40, 0.85, 1.0, 0.36)}
+const HALO_RAIO_M := 3.4
 const LADO_ATLAS := 2      # o atlas tem 2 x 2 pinceladas
 
 var material: ShaderMaterial
@@ -87,6 +90,7 @@ func por(bioma: String, peca: String, t: Transform3D, sombra := true, dono := -1
 
 # transforma as filas em MultiMesh
 func montar() -> void:
+	_halos()
 	for f in _filas.values():
 		var cheia := malha(f["bioma"], f["peca"])
 		var leve := malha(f["bioma"], str(f["peca"]) + "_lod1")
@@ -104,6 +108,35 @@ func montar() -> void:
 			_no(longe, 0.0, LOD_M, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		total_instancias += (f["lista"] as Array).size()
 	_filas.clear()
+
+
+func _halos() -> void:
+	var lista := []
+	for f in _filas.values():
+		if f["peca"] == "cristal_g" and HALO.has(f["bioma"]):
+			for item in f["lista"]:
+				lista.append([(item[0] as Transform3D).origin + Vector3(0, 1.3, 0), HALO[f["bioma"]]])
+	if lista.is_empty():
+		return
+	var quadro := QuadMesh.new()
+	quadro.size = Vector2(2, 2)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quadro
+	mm.instance_count = lista.size()
+	for k in range(lista.size()):
+		mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * HALO_RAIO_M), lista[k][0]))
+		mm.set_instance_color(k, lista[k][1])
+	var no := MultiMeshInstance3D.new()
+	no.name = "HaloCristais"
+	no.multimesh = mm
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/halo_cristal.gdshader")
+	no.material_override = mat
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
+	total_malhas += 1
 
 
 func _lote(m: Mesh, lista: Array) -> MultiMesh:

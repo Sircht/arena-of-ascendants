@@ -1,18 +1,18 @@
 {
  "_leia": "Pintura do chão da arena (shaders/piso_biomas.gdshader). Só desenho. Tintas multiplicam a textura (1 = como foi pintada); saturação do fundo fica baixa de propósito para herói e skill saltarem. As texturas e os mapas saem de ferramentas/mapa/pintar_arena.py.",
  "paleta": {
-  "tinta_jardim": [0.76, 0.70, 0.62],
+  "tinta_jardim": [0.78, 0.68, 0.62],
   "tinta_gelo": [0.62, 0.62, 0.63],
   "tinta_deserto": [0.74, 0.68, 0.60],
   "tinta_lava": [0.66, 0.57, 0.54],
   "tinta_centro": [0.82, 0.72, 0.56],
   "trilha_jardim": [0.62, 0.57, 0.49],
-  "cor_pe_relva": [0.72, 0.72, 0.66],
+  "cor_pe_relva": [0.60, 0.59, 0.56],
   "trilha_gelo": [0.68, 0.74, 0.84],
   "trilha_deserto": [0.94, 0.8, 0.62],
   "trilha_lava": [0.5, 0.42, 0.44],
-  "cor_sombra": [0.36, 0.36, 0.52],
-  "brasa": [1.1, 0.32, 0.05],
+  "cor_sombra": [0.37, 0.35, 0.60],
+  "brasa": [1.9, 0.55, 0.09],
   "parede_alto": [0.62, 0.58, 0.58],
   "parede_fundo": [0.2, 0.18, 0.28]
  },

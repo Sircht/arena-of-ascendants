@@ -1,3 +1,8 @@
+## Próxima versão: mapa mais nítido e com mais volume
+- Bordas do chão e das pedras mais firmes, com sombra embaixo do que tem altura e luz quente nas quinas.
+- Muros, pilares, arcos e torres com molduras e runas entalhadas. Pedras grandes lapidadas.
+- Cores novas: luz dourada, sombra arroxeada, relva verde oliva, neve mais lisa e pinheiros carregados de neve. A lava e os cristais grandes têm halo.
+
 ## Próxima versão: vida maior na Ascensão
 - Todos os heróis têm 80% mais vida na Ascensão, igual à Disputa das Runas. As lutas duram mais e dá tempo de reagir. Número em `data/cartas.json`, `config.vida_mult`.
 - Cura, zona e poção em porcentagem da vida acompanham sozinhas. Dano, escudos de valor fixo e o Dojo não mudaram.

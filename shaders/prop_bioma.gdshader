@@ -15,9 +15,9 @@ uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
 uniform float escala_pincel = 0.38;
 uniform float cor_forca = 0.92;        // saturação dos props (1 = como foi pintado)
 uniform float claridade = 1.18;
-uniform vec3 cor_sombra : source_color = vec3(0.46, 0.52, 0.66);   // lado sem sol: azulado e legível, nunca preto
+uniform vec3 cor_sombra : source_color = vec3(0.47, 0.48, 0.74);   // lado sem sol: azulado e legível, nunca preto
 uniform float dobra_luz = 0.45;        // quanto o sol dá a volta na peça (0 = corte seco)
-uniform float brilho = 1.1;
+uniform float brilho = 1.7;            // cristal e brasa passam do limiar do bloom; o resto do mapa não
 uniform float raio_janela_m = 1.5;     // metros em volta do herói totalmente abertos
 uniform float borda_janela_m = 1.3;    // até onde a janela vai fechando
 uniform float base_solida_m = 0.55;    // altura da base que nunca some
@@ -28,6 +28,7 @@ varying vec3 dir;
 varying float base_y;
 varying float opaco;
 varying flat float camada;
+varying vec4 capa;          // cor do musgo, neve, areia ou cinza que pousa na pedra (rgb) e quanto (a)
 
 void vertex() {
 	mundo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -35,6 +36,7 @@ void vertex() {
 	base_y = MODEL_MATRIX[3].y;
 	opaco = INSTANCE_CUSTOM.a;
 	camada = floor(COLOR.a * 8.0);
+	capa = vec4(UV, UV2);
 }
 
 float pontilhado(vec2 p) {
@@ -60,17 +62,40 @@ void fragment() {
 	if (alfa < 0.99 && pontilhado(FRAGCOORD.xy) > alfa) {
 		discard;
 	}
-	vec3 peso = dir * dir * dir;
-	peso /= peso.x + peso.y + peso.z;
+	// a pincelada vem do plano que a face mais encara: uma leitura no lugar de três
 	vec3 p = mundo * escala_pincel;
-	float c = min(camada, 3.0);
-	float tinta = texture(pinceladas, vec3(p.zy, c)).r * peso.x
-		+ texture(pinceladas, vec3(p.xz, c)).r * peso.y
-		+ texture(pinceladas, vec3(p.xy, c)).r * peso.z;
+	vec3 px = dFdx(p);
+	vec3 py = dFdy(p);
+	vec2 u = p.xy;
+	vec2 ux = px.xy;
+	vec2 uy = py.xy;
+	if (dir.y >= dir.x && dir.y >= dir.z) {
+		u = p.xz;
+		ux = px.xz;
+		uy = py.xz;
+	} else if (dir.x > dir.z) {
+		u = p.zy;
+		ux = px.zy;
+		uy = py.zy;
+	}
+	float tinta = textureGrad(pinceladas, vec3(u, min(camada, 3.0)), ux, uy).r;
 	vec3 cor = COLOR.rgb * mix(0.74, 1.26, tinta);
+	if (camada < 0.5) {
+		// pé da pedra mais escuro e frio: assenta no chão
+		cor *= mix(vec3(0.62, 0.64, 0.72), vec3(1.0), smoothstep(-0.05, 0.7, mundo.y - base_y));
+		if (capa.a > 0.12) {   // só o alto da pedra paga esta leitura
+			// o que pousa em cima: mancha cheia e calma, só a borda é recortada
+			float folha = textureLod(pinceladas, vec3(mundo.xz * 0.30 + mundo.y * 0.08, 1.0), 3.5).r - 0.47;
+			float beira = capa.a + 0.9 * folha;
+			float sobe = smoothstep(0.46, 0.54, beira);
+			float labio = smoothstep(0.34, 0.46, beira) * (1.0 - sobe);
+			cor *= 1.0 - 0.22 * labio;
+			cor = mix(cor, capa.rgb * (0.95 + 0.45 * folha), sobe);
+		}
+	}
 	cor = mix(vec3(dot(cor, vec3(0.3, 0.59, 0.11))), cor, cor_forca) * claridade + 0.012;
 	if (camada > 0.5 && camada < 1.5) {
-		cor *= vec3(0.70, 0.84, 0.80);   // folha: puxa o amarelo para o verde do chão
+		cor *= vec3(0.77, 0.81, 0.74);   // folha: puxa o amarelo para o verde do chão
 	}
 	// topo mais claro e pé mais escuro: leitura de volume na câmera alta
 	cor *= 0.84 + 0.20 * dir.y + 0.10 * smoothstep(0.0, 2.5, mundo.y - base_y);

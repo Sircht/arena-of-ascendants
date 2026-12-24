@@ -121,5 +121,6 @@ c = mix(c, bronze, passo(-.5, 1.8, aro))
 
 # ---- transparência: some a terra depois da última pedra, sem círculo perfeito
 alfa = np.maximum(passo(16, 3, fora), passo(.806, .800, r))
-saida = np.dstack([np.clip(c, 0, 1), alfa])
+c = c * (1 - .45 * np.exp(-((dist - 1) / 2.5) ** 2) * (dist > 0))[..., None]       # junta funda
+saida = np.dstack([np.clip(chao.aviva(c, 1.0, .6), 0, 1), alfa])
 Image.fromarray((saida * 255 + .5).astype(np.uint8), "RGBA").save(S + "/selo_centro.png")

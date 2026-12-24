@@ -45,60 +45,75 @@ void vertex() {
 	normal_mundo = NORMAL;
 }
 
-// duas leituras da mesma pintura (a segunda girada e maior) trocadas por mancha: esconde a repetição
-vec3 pinta(sampler2D t, vec2 p, float m) {
-	vec2 a = p / ladrilho_m;
-	vec2 b = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (ladrilho_m * 1.31) + 0.37;
-	return mix(texture(t, a).rgb, texture(t, b).rgb, m);
+// duas leituras da mesma pintura (a segunda girada e maior) trocadas por mancha: esconde a repetição.
+// Fora da transição só uma das duas aparece, então só ela é lida (o chão cobre quase a tela toda).
+// dx e dy vêm prontos porque dentro de um if a placa não calcula o mipmap direito.
+const mat2 GIRO = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+
+vec3 pinta(sampler2D t, vec2 p, vec2 dx, vec2 dy, float m) {
+	vec3 a = vec3(0.0);
+	vec3 b = vec3(0.0);
+	if (m < 1.0) {
+		a = textureGrad(t, p / ladrilho_m, dx / ladrilho_m, dy / ladrilho_m).rgb;
+	}
+	if (m > 0.0) {
+		float l = ladrilho_m * 1.31;
+		b = textureGrad(t, GIRO * p / l + 0.37, GIRO * dx / l, GIRO * dy / l).rgb;
+	}
+	return mix(a, b, m);
 }
 
 void fragment() {
 	vec2 p = mundo.xz;
+	vec2 dx = dFdx(p) * 0.7;   // 0.7 pega o mipmap um pouco mais nítido, sem custo
+	vec2 dy = dFdy(p) * 0.7;
 	vec4 b = texture(biomas, UV);
 	vec3 q = texture(pintura, UV).rgb;
 	float centro = max(0.0, 1.0 - b.r - b.g - b.b - b.a);
 	float m = smoothstep(0.42, 0.58, 0.5 + 0.5 * sin(p.x * 0.21 + 1.7 * sin(p.y * 0.13)) * sin(p.y * 0.19 - 1.3 * sin(p.x * 0.11)));
-	vec3 laje = texture(pedra, p / ladrilho_centro_m).rgb;
+	vec3 laje = textureGrad(pedra, p / ladrilho_centro_m, dx / ladrilho_centro_m, dy / ladrilho_centro_m).rgb;
 	vec3 cor = laje * tinta_centro * centro;
 	vec3 trilha = laje * tinta_centro * centro;
 	vec3 brilho = vec3(0.0);
 	float cheio = 1.0 - centro;
 	float relva = 0.45 * centro;   // claridade do chão do bioma: a parte clara avança sobre a pedra do caminho
 	if (b.r > 0.004) {
-		vec3 g = pinta(jardim, p, m);
+		vec3 g = pinta(jardim, p, dx, dy, m);
 		relva += g.g * b.r;
 		cor += g * tinta_jardim * b.r;
 		trilha += laje * trilha_jardim * b.r;
 	}
 	if (b.g > 0.004) {
-		vec3 g = pinta(gelo, p, m);
+		vec3 g = pinta(gelo, p, dx, dy, m);
 		relva += (g.g - 0.32) * b.g;
 		cor += g * tinta_gelo * b.g;
 		trilha += laje * trilha_gelo * b.g;
 		brilho += b.g * cintila * 0.22 * smoothstep(0.80, 0.92, g.r) * pow(max(0.0, sin(1.4 * TIME + p.x * 1.7 + p.y * 2.3)), 14.0) * vec3(0.7, 0.9, 1.0);
 	}
 	if (b.b > 0.004) {
-		vec3 g = pinta(deserto, p, m);
+		vec3 g = pinta(deserto, p, dx, dy, m);
 		relva += (g.g - 0.20) * b.b;
 		cor += g * tinta_deserto * b.b;
 		trilha += laje * trilha_deserto * b.b;
 	}
 	if (b.a > 0.004) {
-		vec3 l = pinta(lava, p, m);
+		vec3 l = pinta(lava, p, dx, dy, m);
 		relva += (l.g + 0.08) * b.a;
 		cor += l * tinta_lava * b.a;
 		trilha += laje * trilha_lava * b.a;
-		brilho += b.a * (1.0 - 0.8 * q.r) * brasa * smoothstep(0.18, 0.55, l.r - l.b) * (0.8 + pulso * 0.35 * sin(TIME * 1.6 + p.x * 0.6 + p.y * 0.4));
+		brilho += b.a * (1.0 - 0.8 * q.r) * brasa * smoothstep(0.10, 0.55, l.r - l.b) * (0.8 + pulso * 0.35 * sin(TIME * 1.6 + p.x * 0.6 + p.y * 0.4));
 	}
 	// a trilha entra primeiro pelas partes claras da laje: a borda fica roída, não em faixa
 	float gasto = smoothstep(0.30, 0.62, q.r * 0.86 + 0.28 * (dot(laje, vec3(0.333)) - 0.45));
 	// a borda é recortada pelo chão do bioma: pedra inteira de um lado, tufo ou neve do outro, e um pé de sombra
 	float corte = q.r * 0.90 + 0.42 * (laje.g - 0.55) - 0.55 * (relva - 0.45);
-	gasto = mix(gasto, smoothstep(0.40, 0.50, corte), cheio);
-	float pe = smoothstep(0.30, 0.44, corte) * (1.0 - smoothstep(0.46, 0.66, corte)) * cheio;
+	gasto = mix(gasto, smoothstep(0.425, 0.475, corte), cheio);
+	// a relva, a neve e a areia são uma camada em cima da pedra: beira clara no alto e sombra seca embaixo
+	float pe = smoothstep(0.44, 0.47, corte) * (1.0 - smoothstep(0.49, 0.62, corte)) * cheio;
+	float labio = smoothstep(0.31, 0.41, corte) * (1.0 - smoothstep(0.42, 0.45, corte)) * cheio;
 	cor = mix(cor, trilha, gasto * mix(trilha_forca, 1.0, cheio));
 	brilho *= 1.0 - gasto * cheio;
-	cor *= mix(vec3(1.0), cor_pe_relva, pe);
+	cor *= mix(vec3(1.0), cor_pe_relva, pe) * (1.0 + 0.16 * labio);
 	cor *= mix(mancha_luz.x, mancha_luz.y, q.g);
 	cor *= mix(vec3(1.0), cor_sombra, q.b * sombra_forca);
 	if (COLOR.r > 0.5) {

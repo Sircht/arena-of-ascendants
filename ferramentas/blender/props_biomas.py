@@ -2,6 +2,7 @@
 # Um GLB por bioma em assets/arena3d/biomas/<bioma>.glb, com uma malha por peça e a versão leve
 # (<peca>_lod1). Tudo usa UM material: a cor pintada vai no vértice e o alfa diz qual quadro do atlas
 # (assets/arena3d/biomas/atlas_props.png) dá a pincelada: 0 pedra, 1 folha, 2 madeira, 3 liso, 4 brilho.
+# As duas UVs não são coordenadas: levam a cor do que pousa em cima da pedra (UV.xy, UV2.x) e quanto (UV2.y).
 # Uso: python3 ferramentas/blender/props_biomas.py
 # ONDE MUDAR: cores em PALETA; forma de cada peça na função com o nome dela.
 # Bioma em PINTADOS usa a folhagem de folhas soltas, a lâmina clara e a pedra de quina marcada.
@@ -24,21 +25,21 @@ PEDRA, FOLHA, MADEIRA, LISO, BRILHO = range(5)
 PINTADOS = {"jardim", "gelo", "deserto", "lava", "centro"}
 
 PALETA = {   # pedra escura, pedra clara, topo (musgo/neve/areia/cinza), folha escura, folha clara, tronco, cristal escuro, cristal claro
-    "jardim": dict(p0="6b675f", p1="b3ab99", topo="8a9a55", f0="4a6a38", f1="a9b452", t0="5a4030", t1="9a7552", c0="5c6660", c1="a3a99a"),
-    "gelo": dict(p0="5e6b84", p1="a6b5c8", topo="b4c5d8", f0="3f6468", f1="8fb0ac", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
+    "jardim": dict(p0="6a5d49", p1="b9a37c", topo="8a9a55", f0="4a6a38", f1="a9b452", t0="5a4030", t1="9a7552", c0="5c6660", c1="a3a99a"),
+    "gelo": dict(p0="5e6b84", p1="a6b5c8", topo="c3cbe6", f0="3f6468", f1="8fb0ac", t0="3f3a42", t1="766a68", c0="3f7fb0", c1="b9e6f5"),
     "deserto": dict(p0="8a6242", p1="cfa677", topo="dcbc8a", f0="7d6a35", f1="c2a552", t0="5d432f", t1="a07a54", c0="a06a42", c1="dcb47e"),
     "lava": dict(p0="3b353b", p1="746a6e", topo="8a7f82", f0="6b3428", f1="c06a42", t0="221e22", t1="4a4044", c0="7a1f1a", c1="ee6a3c"),
-    "centro": dict(p0="68625a", p1="b3ab99", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
+    "centro": dict(p0="675a47", p1="b9a37c", topo="c2b89f", f0="4a5c36", f1="98984e", t0="4a3a2e", t1="8a7050", c0="3a86a4", c1="9fe2ee"),
 }
 
 # construções: parede escura, parede clara, capa do muro (o que mais se vê de cima), telhado escuro, telhado claro, janela acesa.
 # A capa contrasta com o chão do bioma: clara no jardim e na lava, escura no gelo e no deserto.
 CONSTRUCAO = {
-    "jardim": dict(m0="7a7060", m1="b9ad92", k="cfc4a6", r0="75574a", r1="ab8268", j="f0c465"),
+    "jardim": dict(m0="75654c", m1="b59f78", k="bda57a", r0="75574a", r1="ab8268", j="f0c465"),
     "gelo": dict(m0="666d7e", m1="9ba4b2", k="6c7486", r0="4a5160", r1="7c8698", j="ffd588"),
     "deserto": dict(m0="85603f", m1="c0915f", k="a3714a", r0="9a5f40", r1="c98a5c", j="ffcf7a"),
     "lava": dict(m0="544a4f", m1="87797d", k="aca0a2", r0="664540", r1="a07264", j="ff8a3c"),
-    "centro": dict(m0="6b6455", m1="b9ad92", k="d2c6a6", r0="2d4668", r1="567aa0", j="f0c465"),
+    "centro": dict(m0="6b5c46", m1="b59f78", k="bfa87d", r0="2d4668", r1="567aa0", j="f0c465"),
 }
 
 
@@ -54,6 +55,7 @@ class Peca:
         self.bioma = bioma
         self.r = random.Random(semente)
         self.v, self.f, self.cor = [], [], []
+        self.capa = []                    # por canto: cor do que pousa em cima (musgo, neve, areia, cinza) e quanto
         self.nor, self.solta = [], []     # por face: normal pintada (ou None) e se some na versão leve
         self.pintado = bioma in PINTADOS
 
@@ -63,10 +65,18 @@ class Peca:
         bm.verts.index_update()
         for v in bm.verts:
             self.v.append(tuple(v.co))
+        # quanto cada vértice olha para cima, já somando as faces vizinhas: o shader rasga a borda daí
+        cobre = getattr(pinta, "cobre", None) if self.pintado else None
+        cima = {}
+        if cobre:
+            for v in bm.verts:
+                m = sum((f.normal for f in v.link_faces), Vector())
+                cima[v.index] = max(0, m.normalized().y) * min(1, max(0, (v.co.y - .25) / .3)) if m.length > 1e-6 else 0
         for f in bm.faces:
             tom = self.r.uniform(-.07, .07)
+            quina = self.pintado and f in claras and f.normal.y > -.1
             if self.pintado:
-                tom = tom * .6 + (.10 if f in claras and f.normal.y > -.1 else 0)    # quina gasta, mais clara
+                tom = tom * .6 + (self.r.uniform(.14, .48) if quina else 0)    # quina gasta, mais clara
             self.nor.append(normal and [normal(v.co) for v in f.verts]); self.solta.append(False)
             self.f.append([base + v.index for v in f.verts])
             for v in f.verts:
@@ -74,7 +84,10 @@ class Peca:
                 if isinstance(q, tuple):
                     q, t = q
                 q = q * (1 + tom)
+                if quina:           # o sol pega primeiro na quina: luz quente
+                    q = Vector((q.x * 1.14, q.y * 1.03, q.z * .84))
                 self.cor.append((max(0, q.x), max(0, q.y), max(0, q.z), (t + .5) / 8))
+                self.capa.append((*self.c["topo"], cima[v.index]) if cobre else (0, 0, 0, 0))
         bm.free()
 
     # --- tintas
@@ -85,9 +98,10 @@ class Peca:
             q = c["p0"].lerp(c["p1"], .12 + .62 * h + .22 * max(0, n.y) + .08 * -n.x)
             if self.bioma == "deserto":     # camadas de arenito
                 q = q * (1 + .10 * math.sin(p.y * 7.0 + p.x))
-            if n.y > topo and p.y > .35:
+            if n.y > topo and p.y > .35 and not self.pintado:
                 q = q.lerp(c["topo"], .85)
             return q
+        f.cobre = True
         return f
 
     def grad(self, a, b, y0, y1):
@@ -95,6 +109,43 @@ class Peca:
             h = min(1, max(0, (p.y - y0) / (y1 - y0)))
             return a.lerp(b, .15 + .6 * h + .25 * max(0, n.y))
         return f
+
+    # --- entalhes
+    def entalhe(self, linhas, eixo, larg=.06, cor=None):
+        """Sulco cavado: fita escura e um fio de luz na beira de baixo, sem mexer na forma da peça.
+        linhas: trechos ((x, y, z), (x, y, z)); eixo: para onde a face olha."""
+        n, base = Vector(eixo), cor or self.c["k"]
+        luz = Vector((.6, 0, .8)) if abs(n.y) > .5 else Vector((.35, -.9, 0)) if abs(n.z) > .5 else Vector((0, -.9, .35))
+        ini, sorte = len(self.f), self.r.getstate()          # o entalhe não gasta a sorte: o resto da peça sai igual
+        for tom, desvio, w in ((1.45, larg * .75, larg * .6), (.40, 0, larg)):
+            for a, b in linhas:
+                a, b = Vector(a), Vector(b)
+                d = (b - a).normalized()
+                lado = n.cross(d) * w / 2
+                fora = luz * desvio + n * (.012 if desvio else .018)
+                bm = bmesh.new()
+                f = bm.faces.new([bm.verts.new(p + fora) for p in (a - d * w / 2 - lado, b + d * w / 2 - lado, b + d * w / 2 + lado, a - d * w / 2 + lado)])
+                f.normal_update()
+                if f.normal.dot(n) < 0:
+                    f.normal_flip()
+                self.junta(bm, lambda p, _n, tom=tom: base * tom, LISO, lambda p: n)
+        self.r.setstate(sorte)
+        self.solta[ini:] = [True] * (len(self.f) - ini)      # de longe e na sombra o entalhe nem é desenhado
+
+    def moldura(self, meio, l, h, eixo, larg=.05, cor=None, sinal=None):
+        """Quadro entalhado com um sinal no meio: "losango", "runa" ou nada."""
+        n = Vector(eixo)
+        u = Vector((0, 0, 1)) if abs(n.x) > .5 else Vector((1, 0, 0))
+        v = Vector((0, 0, 1)) if abs(n.y) > .5 else Vector((0, 1, 0))
+        q = lambda x, y: Vector(meio) + u * x * l / 2 + v * y * h / 2
+        t = [(q(-1, -1), q(1, -1)), (q(1, -1), q(1, 1)), (q(1, 1), q(-1, 1)), (q(-1, 1), q(-1, -1))]
+        e = min(l, h) * .29
+        z = lambda x, y: Vector(meio) + u * x * e + v * y * e
+        if sinal == "losango":
+            t += [(z(-1, 0), z(0, -1)), (z(0, -1), z(1, 0)), (z(1, 0), z(0, 1)), (z(0, 1), z(-1, 0))]
+        elif sinal == "runa":
+            t += [(z(0, -1.2), z(0, 1.2)), (z(0, .9), z(.8, .2)), (z(0, .1), z(-.8, -.6))]
+        self.entalhe(t, eixo, larg, cor)
 
     # --- formas
     def casco(self, pts, pinta, chanfro=.08, tile=PEDRA):
@@ -120,7 +171,21 @@ class Peca:
                 q = k * r.uniform(.88, 1.0)
                 hy = h * y * (r.uniform(.8, 1) if y == 1 else 1)
                 pts.append((cx + math.cos(a) * s * l / 2 * q, y0 + hy, cz + math.sin(a) * s * p / 2 * q))
+        if self.pintado and pinta is None and max(l, p, h) > .9:
+            pts = self.lapida(pts, Vector((cx, y0 + h * .45, cz)), (l, h, p))
+            chanfro = .05 + .02 * max(l, p, h)
         self.casco(pts, pinta or self.pedra(h, y0=y0), chanfro)
+
+    def lapida(self, pts, meio, tam):
+        """Corta lascas grandes do ovo: sobram poucos planos largos, com quina viva entre eles."""
+        r, pts = self.r, [Vector(q) for q in pts]
+        giro = r.uniform(0, math.tau)
+        for i in range(6):
+            a = giro + i * math.tau / 6 + r.uniform(-.3, .3)
+            n = Vector((math.cos(a) / tam[0], r.uniform(.15, .75) / tam[1], math.sin(a) / tam[2])).normalized()
+            d = max((q - meio).dot(n) for q in pts) * r.uniform(.76, .90)
+            pts = [q - n * max(0, (q - meio).dot(n) - d) if q.y > .12 else q for q in pts]
+        return pts
 
     def bloco(self, cx, cy, cz, l, h, p, giro=0.0, pinta=None, tile=PEDRA, chanfro=.06, torto=.04, alt=3.0):
         r, pts = self.r, []
@@ -281,7 +346,9 @@ def ruina_baixa(q, l):
     passo = l / n
     q.bloco(0, 0, 0, l - .06, .32, .97)
     for i in range(n):
-        q.bloco(x + passo * (i + .5), .3, 0, passo * .97, q.r.choice((.42, .55, .68)), .82, q.r.uniform(-.03, .03))
+        alto = q.r.choice((.42, .55, .68))
+        q.bloco(x + passo * (i + .5), .3, 0, passo * .97, alto, .82, q.r.uniform(-.03, .03))
+        q.moldura((x + passo * (i + .5), .3 + alto, 0), passo * .60, .46, (0, 1, 0), .05, q.c["p1"] * .8, "losango" if i % 2 else None)
     q.bloco(x + passo * .8, .86, 0, passo * .8, .22, .74, .06)
     musgo(q, [(x + .5, .75, .3), (-x - .6, .65, -.2)], .3)
 
@@ -301,12 +368,18 @@ def ruina_alta_4(q):
         for i in range(4):
             if k < alturas[i]:
                 x = -1.47 + i * .98 + (desl * .3)
-                q.bloco(max(-1.46, min(1.46, x)), .44 + k * .54, 0, .95, .53, .84 - .02 * k, q.r.uniform(-.025, .025))
+                x = max(-1.46, min(1.46, x))
+                q.bloco(x, .44 + k * .54, 0, .95, .53, .84 - .02 * k, q.r.uniform(-.025, .025))
+                if (i + k) % 2:
+                    for z in (-1, 1):
+                        q.moldura((x, .70 + k * .54, z * (.425 - .01 * k)), .60, .28, (0, 0, z), .045, q.c["p1"] * .8)
     q.bloco(-.9, .44 + 5 * .54 - .02, 0, 1.4, .2, .95, .03)
     musgo(q, [(1.4, 2.1, 0), (-1.2, 3.15, .1)], .36)
 
 def coluna(q):
     q.bloco(0, 0, 0, .98, .34, .98)
+    for z in (-1, 1):
+        q.moldura((0, .17, z * .49), .66, .14, (0, 0, z), .04, q.c["p1"] * .8)
     y = .32
     for i in range(4):
         h = q.r.uniform(.6, .72)
@@ -326,6 +399,8 @@ def arco_ruina(q):
         for k in range(5):
             q.bloco(s * 2.5, .39 + k * .56, 0, .84 - .02 * (k % 2), .55, .86, q.r.uniform(-.02, .02), alt=4.6)
         q.bloco(s * 2.5, 3.18, 0, 1.0, .22, .98, alt=4.6)
+        for z in (-1, 1):
+            q.moldura((s * 2.5, 1.7, z * .43), .50, 2.0, (0, 0, z), .05, q.c["p1"] * .8, "runa")
     n = 9
     for i in range(n):
         a = math.pi * (i + .5) / n
@@ -358,30 +433,36 @@ def cristal_g(q):
         ouro = lin("b8904a"); q.bloco(0, 1.5, .47, .4, .4, .08, .1, q.grad(ouro * .6, ouro, 1.4, 2), LISO)
 
 def pinheiro(q):
-    """Pinheiro nevado: saias de galhos caídos, escuras por baixo e com neve nas pontas de cima."""
+    """Pinheiro carregado: saias de gomos de neve grossos e redondos, com o verde escuro só nas frestas."""
     c, r = q.c, q.r
-    escuro, claro, neve = c["f0"] * .9, c["f1"], c["topo"] * 1.5
-    saias = [(1.0, 1.85, 1.0), (1.75, 1.6, .95), (2.5, 1.32, .9), (3.2, 1.04, .85), (3.85, .76, .8), (4.45, .48, .75)]
-    # miolo escuro, para não vazar luz entre os galhos
-    q.tubo([((0, .95, 0), 1.35), ((0, 2.6, 0), .92), ((0, 4.2, 0), .42), ((0, 5.2, 0), .05)], lambda p, n: escuro, FOLHA, 9)
+    escuro, neve = c["f0"] * .7, c["topo"] * 1.02
+    fria, beira = lin("b0b7d6"), lin("8993bb")       # sombra da neve: azul puxado para o roxo
+    q.tubo([((0, .8, 0), 1.3), ((0, 2.6, 0), .82), ((0, 4.2, 0), .36), ((0, 5.2, 0), .05)], lambda p, n: escuro, FOLHA, 9)
     ini = len(q.f)
-    for k, (y, raio, h) in enumerate(saias):
-        n = int(11 + raio * 9)
-        for camada in range(2):
-            for i in range(n):
-                a = (i + .5 * camada + .33 * k + r.uniform(-.2, .2)) * math.tau / n
-                d = Vector((math.cos(a), 0, math.sin(a)))
-                comp = raio * r.uniform(.56, .70) * (1 - .22 * camada)
-                o = d * raio * (.34 - .14 * camada) + Vector((0, y + h * (.52 + .26 * camada), 0))
-                fim = d * (raio * (.34 - .14 * camada) + comp) + Vector((0, y - .12 + .34 * camada + r.uniform(-.06, .06), 0))
-                meio = o.lerp(fim, .55) + Vector((0, .10, 0))
-                lado = Vector((-d.z, 0, d.x)) * raio * .19
-                cima = (d * .75 + Vector((0, .8, 0))).normalized()
-                luz = max(0, min(1, .30 + .3 * camada - .22 * d.x - .12 * d.z + r.uniform(-.12, .12)))
-                q1 = c["f0"].lerp(claro, luz)
-                if r.random() < (.8 if camada else .3):
-                    q1 = q1.lerp(neve, .9)
-                q.folha(o, meio, fim, lado, cima, escuro.lerp(claro, luz * .45), q1, cima)
+    for k, (y, raio, h) in enumerate(((.80, 1.95, 1.25), (1.72, 1.56, 1.2), (2.64, 1.18, 1.15), (3.50, .82, 1.1), (4.30, .48, 1.1))):
+        n = int(4 + raio * 3.0)
+        for i in range(n):
+            a = (i + .5 * (k % 2) + r.uniform(-.12, .12)) * math.tau / n
+            d, u = Vector((math.cos(a), 0, math.sin(a))), Vector((-math.sin(a), 0, math.cos(a)))
+            meia, longe = math.pi * raio / n * .98, raio * r.uniform(.86, 1.08)
+            baixo = r.uniform(-.20, .08)
+            bm, linhas = bmesh.new(), []
+            # do tronco à ponta: quanto anda para fora, quanto desce, largura e o quanto o gomo estufa
+            for fora, alto, larg, fofo in ((.12, 1.0, .30, .02), (.58, .60, .80, .20), (.90, .14, .98, .20), (1.02, -.12, .52, .03), (.84, -.24, .46, -.02)):
+                meio = d * longe * fora + Vector((0, y + h * alto + baixo * fora, 0))
+                linhas.append([bm.verts.new(meio + u * meia * larg * s + (Vector((0, fofo, 0)) + d * fofo * .5) * (1 if s == 0 else 0)) for s in (-1, 0, 1)])
+            for l0, l1 in zip(linhas, linhas[1:]):
+                for j in range(2):
+                    bm.faces.new((l0[j], l0[j + 1], l1[j + 1], l1[j]))
+            pe, tom = y - .10 * h, r.uniform(.94, 1.06)
+            def tinta(p, _n, d=d, u=u, pe=pe, h=h, meia=meia, tom=tom):
+                t = max(0, min(1, (p.y - pe) / h))
+                miolo = 1 - min(1, abs(p.dot(u)) / meia) * .45
+                q0 = beira if t < .02 else fria.lerp(neve, max(0, min(1, (.70 + 1.2 * t) * miolo)))
+                if t > .5:          # por baixo da saia de cima é sempre sombra
+                    q0 = q0.lerp(beira * .8, min(1, (t - .5) / .35))
+                return q0 * tom
+            q.junta(bm, tinta, LISO, lambda p, d=d, u=u, meia=meia: (d * 1.0 + Vector((0, .6, 0)) + u * (p.dot(u) / meia) * .7).normalized())
     q.solta[ini:] = [True] * (len(q.f) - ini)
 
 def arvore_g(q):
@@ -530,10 +611,15 @@ def muro(q, comp):
     m = max(1, round(vao / 1.5))
     for i in range(m):
         q.bloco(-vao / 2 + vao * (i + .5) / m, 1.9, 0, vao / m - .03, .24, .96, q.r.uniform(-.012, .012), capa(q))
+        q.moldura((-vao / 2 + vao * (i + .5) / m, 2.14, 0), vao / m - .36, .62, (0, 1, 0), .05)
     for s in (-1, 1):       # pilar da ponta: diz de cima onde o muro acaba e a porta começa
         x = s * (comp / 2 - .47)
         q.bloco(x, .3, 0, .84, 1.75, .88, 0, pedra, torto=.02)
         q.bloco(x, 2.02, 0, .92, .28, .98, 0, capa(q), torto=.02)
+        q.moldura((x, 2.30, 0), .62, .66, (0, 1, 0), .06, None, "losango")
+        for z in (-1, 1):
+            q.moldura((x, 1.22, z * .44), .52, 1.2, (0, 0, z), .05, q.c["m1"] * .8, "runa")
+        q.moldura((x + s * .42, 1.22, 0), .54, 1.2, (s, 0, 0), .05, q.c["m1"] * .8, "runa")
     gasto(q, -comp * .16, 2.13, .05, 1.3, .8)
     if comp > 4:
         gasto(q, comp * .26, 2.13, -.1, .9, .7)
@@ -638,6 +724,10 @@ def torre(q):
     for k in range(5):
         l = 2.62 - .05 * k
         q.bloco(0, .46 + k * .74, 0, l, .73, l, q.r.uniform(-.015, .015), pedra, torto=.015, alt=5)
+        if k in (1, 4):     # faixa entalhada em volta da torre
+            for z in (-1, 1):
+                q.moldura((0, .82 + k * .74, z * l / 2), 1.9, .34, (0, 0, z), .06, q.c["m1"] * .8)
+                q.moldura((z * l / 2, .82 + k * .74, 0), 1.9, .34, (z, 0, 0), .06, q.c["m1"] * .8)
     q.bloco(0, 4.12, 0, 2.96, .26, 2.96, 0, capa(q), torto=.01)
     janela(q, 0, 2.9, 1.28); porta(q, 0, 1.36, .9, 1.6)
     if q.bioma in ("deserto", "lava"):      # ameias; na lava, uma fogueira acesa no alto
@@ -687,7 +777,7 @@ def malha(q, sem_soltas=False):
     """(posições, normais, cores) por canto de triângulo, com sombreado facetado."""
     pos, cor, nor, k = [], [], [], 0
     for f, pintada, solta in zip(q.f, q.nor, q.solta):
-        c = q.cor[k:k + len(f)]
+        c = [a + b for a, b in zip(q.cor[k:k + len(f)], q.capa[k:k + len(f)])]
         k += len(f)
         if solta and sem_soltas:
             continue
@@ -709,7 +799,7 @@ def normais(pos, cor, pintadas=None):
     if pintadas is not None:
         g = pintadas.reshape(-1, 3, 3)[ok].reshape(-1, 3)
         n = np.where(np.abs(g).sum(1, keepdims=True) > 0, g, n)
-    return t[ok].reshape(-1, 3), n, cor.reshape(-1, 3, 4)[ok].reshape(-1, 4)
+    return t[ok].reshape(-1, 3), n, cor.reshape(-1, 3, cor.shape[-1])[ok].reshape(-1, cor.shape[-1])
 
 
 def leve(pos, cor, ralo=False):
@@ -732,7 +822,7 @@ def leve(pos, cor, ralo=False):
         ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
         if ok.sum() < alvo * .5:
             break   # passou do ponto: fica com a versão anterior
-        saida = (media[inv].reshape(-1, 3, 3)[ok].reshape(-1, 3), cor.reshape(-1, 3, 4)[ok].reshape(-1, 4))
+        saida = (media[inv].reshape(-1, 3, 3)[ok].reshape(-1, 3), cor.reshape(-1, 3, cor.shape[-1])[ok].reshape(-1, cor.shape[-1]))
         if ok.sum() <= alvo:
             break
     return normais(*saida)
@@ -746,7 +836,8 @@ def grava_glb(caminho, malhas):
         linha = np.round(np.hstack([pos, nor, cor]), 4)
         u, inv = np.unique(linha, axis=0, return_inverse=True)
         blocos = [(u[:, :3].astype("<f4"), 5126, "VEC3", 34962), (u[:, 3:6].astype("<f4"), 5126, "VEC3", 34962),
-                  ((np.clip(u[:, 6:], 0, 1) * 65535).round().astype("<u2"), 5123, "VEC4", 34962), (inv.ravel().astype("<u2"), 5123, "SCALAR", 34963)]
+                  ((np.clip(u[:, 6:10], 0, 1) * 65535).round().astype("<u2"), 5123, "VEC4", 34962),
+                  (u[:, 10:12].astype("<f4"), 5126, "VEC2", 34962), (u[:, 12:14].astype("<f4"), 5126, "VEC2", 34962), (inv.ravel().astype("<u2"), 5123, "SCALAR", 34963)]
         ids = []
         for dado, tipo, forma, alvo in blocos:
             b = dado.tobytes()
@@ -758,7 +849,7 @@ def grava_glb(caminho, malhas):
                 a["min"], a["max"] = dado.min(0).tolist(), dado.max(0).tolist()
             acess.append(a); ids.append(len(acess) - 1)
             buf += b + b"\0" * (-len(b) % 4)
-        meshes.append({"name": nome, "primitives": [{"attributes": {"POSITION": ids[0], "NORMAL": ids[1], "COLOR_0": ids[2]}, "indices": ids[3]}]})
+        meshes.append({"name": nome, "primitives": [{"attributes": {"POSITION": ids[0], "NORMAL": ids[1], "COLOR_0": ids[2], "TEXCOORD_0": ids[3], "TEXCOORD_1": ids[4]}, "indices": ids[5]}]})
     g = {"asset": {"version": "2.0", "generator": "props_biomas.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
          "nodes": [{"name": m["name"], "mesh": i} for i, m in enumerate(meshes)], "meshes": meshes, "accessors": acess, "bufferViews": vistas,
          "buffers": [{"byteLength": len(buf)}]}

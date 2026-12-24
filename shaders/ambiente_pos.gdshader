@@ -10,14 +10,26 @@ uniform float grade = 0.6;
 uniform float calor = 0.5;
 uniform float saturacao = 1.06;
 uniform float vinheta = 0.35;
+uniform float nitidez = 0.55;   // devolve a borda que se perde quando o mundo é desenhado menor que a tela
 
 void fragment() {
 	vec3 c = texture(tela, SCREEN_UV).rgb;
-	float l = dot(c, vec3(0.299, 0.587, 0.114));
+	if (nitidez > 0.0) {
+		vec2 px = SCREEN_PIXEL_SIZE;
+		vec3 n = texture(tela, SCREEN_UV + vec2(0.0, -px.y)).rgb;
+		vec3 s = texture(tela, SCREEN_UV + vec2(0.0, px.y)).rgb;
+		vec3 l = texture(tela, SCREEN_UV + vec2(-px.x, 0.0)).rgb;
+		vec3 o = texture(tela, SCREEN_UV + vec2(px.x, 0.0)).rgb;
+		// preso entre o mais claro e o mais escuro dos vizinhos: afia sem criar halo
+		vec3 baixo = min(c, min(min(n, s), min(l, o)));
+		vec3 alto = max(c, max(max(n, s), max(l, o)));
+		c = clamp(c + (c - 0.25 * (n + s + l + o)) * nitidez * 2.0, baixo, alto);
+	}
+	float claro = dot(c, vec3(0.299, 0.587, 0.114));
 	// tom dividido "celestial": sombras puxam para lavanda, luzes para ouro quente
-	vec3 sombra = mix(vec3(1.0), vec3(0.96, 0.98, 1.05), calor);
-	vec3 luz = mix(vec3(1.0), vec3(1.0, 0.97, 0.88), calor);   // tira o branco chapado e doura
-	vec3 g = c * mix(sombra, luz, smoothstep(0.12, 0.8, l));
+	vec3 sombra = mix(vec3(1.0), vec3(0.95, 0.94, 1.10), calor);
+	vec3 luz = mix(vec3(1.0), vec3(1.02, 0.96, 0.84), calor);   // tira o branco chapado e doura
+	vec3 g = c * mix(sombra, luz, smoothstep(0.12, 0.8, claro));
 	float lg = dot(g, vec3(0.299, 0.587, 0.114));
 	g = mix(vec3(lg), g, saturacao);
 	// curva em S leve: dá corpo sem estourar o branco das lajes
