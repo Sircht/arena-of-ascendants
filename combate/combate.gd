@@ -366,7 +366,7 @@ static func morte(g, alvo, atacante) -> void:
 		if g.mode == "runas":
 			g.RUNAS.abate(g, t, killer)   # o time de quem caiu perde pontos e ele renasce na base
 		else:
-			t.respawn = g.gv("tempo_renascer_3x3", 4.0) if g.mode == "3x3" else g.ccfg("tempo_renascer", 3.0)
+			t.respawn = g.registrar_morte_renascer(t)
 		t.kx += randf_range(-200, 200)
 		# sequência de abates do jogador (abate duplo, triplo, massacre)
 		if killer == g.P[0]:

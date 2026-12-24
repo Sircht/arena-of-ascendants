@@ -1009,7 +1009,7 @@ static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> 
 		g.draw_arc(c, r + 2.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(frac, 0.0, 1.0), 32, Color(col.lightened(0.3), 0.95), 2.5)
 
 
-static func hud_extras(g, m, base: Vector2) -> void:
+static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> void:
 	# Direita menor: passiva do herói, cartas escolhidas e buffs ativos com tempo restante.
 	var itens: Array = []
 	var cc := STATUS.cc_principal(m)
@@ -1042,6 +1042,10 @@ static func hud_extras(g, m, base: Vector2) -> void:
 	elif m.congelar_cd_ate > g.gtime:  # cooldown de recongelar o mesmo alvo (Boreas)
 		var cd_total := maxf(0.01, float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0)))
 		itens.append({"tipo": "debuff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
+	if g.respawn_cargas(m) > 0:
+		var janela := g.gv("tempo_renascer_janela_cargas", 60.0)
+		itens.append({"tipo": "renascer", "col": Color(0.9, 0.3, 0.38), "frac": clampf(m.renascer_cargas_t / maxf(0.1, g.respawn_time(m) + janela), 0.0, 1.0)})
+	var renascer_hover := Vector2.INF
 	var uic = load("res://interface/ui_cards.gd")
 	for i in range(itens.size()):
 		var it: Dictionary = itens[i]
@@ -1055,6 +1059,11 @@ static func hud_extras(g, m, base: Vector2) -> void:
 		mini_hud(g, c, 12.5, col, float(it.get("frac", 1.0)))
 		if it["tipo"] == "carta":
 			uic.icon_carta(g, it["cd"], c, 5.2, uic.fam_col(g, str(it["cd"].get("familia", ""))).lightened(0.35))
+		elif it["tipo"] == "renascer":
+			simbolo_renascer(g, c, col)
+			text(g, "x%d" % g.respawn_cargas(m), c + Vector2(3, 12), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, 24.0, true)
+			if mp.distance_to(c) <= 15.0:
+				renascer_hover = c
 		elif it["tipo"] == "passiva":
 			var arte_p: Texture2D = arte_passiva(g, m.cls, int(m.aion_forma) if m.cls == "aion" else 0)
 			if arte_p != null:
@@ -1070,6 +1079,32 @@ static func hud_extras(g, m, base: Vector2) -> void:
 			icon(g, int(it["icone"]), c, col.lightened(0.2))
 			g.draw_set_transform_matrix(base_t)
 
+	if renascer_hover != Vector2.INF:
+		renascer_tip(g, m, renascer_hover)
+
+# Simbolo proprio do debuff: ampulheta rachada (o tempo de renascer pesando).
+static func simbolo_renascer(g, c: Vector2, col: Color) -> void:
+	g.draw_line(c + Vector2(-7, -8), c + Vector2(7, -8), col, 2.0)
+	g.draw_line(c + Vector2(-7, 8), c + Vector2(7, 8), col, 2.0)
+	g.draw_line(c + Vector2(-6, -8), c + Vector2(6, 8), col, 1.6)
+	g.draw_line(c + Vector2(6, -8), c + Vector2(-6, 8), col, 1.6)
+	g.draw_colored_polygon(PackedVector2Array([c + Vector2(-4, 8), c + Vector2(4, 8), c + Vector2(0, 2)]), col)
+	g.draw_line(c + Vector2(-1, -8), c + Vector2(2, -3), Color.WHITE, 1.2)
+
+# Tooltip do debuff: cargas, tempo de renascer com elas e quando expiram.
+static func renascer_tip(g, m, anchor: Vector2) -> void:
+	var cargas: int = g.respawn_cargas(m)
+	var tempo: float = g.respawn_time(m)
+	var teto: float = g.gv("tempo_renascer_maximo", 15.0)
+	var prox: float = minf(teto, tempo + g.gv("tempo_renascer_acrescimo_por_carga", 1.0))
+	var r := Rect2(anchor + Vector2(-226, -118), Vector2(220, 104))
+	panel_bg(g, r)
+	deco_frame(g, r, Color(0.9, 0.3, 0.38))
+	simbolo_renascer(g, r.position + Vector2(18, 20), Color(0.9, 0.3, 0.38))
+	text(g, "RENASCER LENTO", r.position + Vector2(34, 24), 14, Color(1.0, 0.62, 0.66), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	text(g, "Cargas: x%d" % cargas, r.position + Vector2(14, 48), 13, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+	text(g, "Tempo para renascer: %.0fs (teto %.0fs)" % [tempo, teto], r.position + Vector2(14, 68), 12, Color(0.92, 0.9, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+	text(g, "Se morrer de novo: %.0fs - expiram em %ds" % [prox, int(ceil(m.renascer_cargas_t))], r.position + Vector2(14, 88), 12, Color(0.92, 0.9, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 
 static func hud(g) -> void:
 	# HUD circular: item à esquerda, skills no centro inferior e extras menores à direita.
@@ -1112,7 +1147,7 @@ static func hud(g) -> void:
 		if mp.distance_to(forma_c) < 20.0:
 			tip = 6
 		extras_x = 676.0
-	hud_extras(g, m, Vector2(extras_x, y))
+	hud_extras(g, m, Vector2(extras_x, y), mp)
 	if tip >= 0:
 		var c: Vector2 = centros[tip]
 		if tip == 5:

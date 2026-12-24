@@ -261,6 +261,13 @@ func check_balance() -> void:
 	for k in zona:
 		if not k in ZONA_KEYS and not str(k).begins_with("_"):
 			problems.append("balance.json: zona.%s não é usado pelo ZoneManager (erro de digitação?)" % k)
+	# respawn gradual (debuff de cargas): numeros modulares no geral, teto de 15s
+	var geral: Dictionary = data.get("geral", {})
+	for k in ["tempo_renascer_acrescimo_por_carga", "tempo_renascer_maximo", "tempo_renascer_janela_cargas"]:
+		if not (geral.get(k) is float or geral.get(k) is int) or float(geral.get(k, 0.0)) <= 0.0:
+			problems.append("balance.json: geral.%s deve ser numero positivo" % k)
+	if float(geral.get("tempo_renascer_maximo", 0.0)) != 15.0:
+		problems.append("balance.json: teto do respawn gradual deve ser 15s")
 	# dificuldade dos bots (nucleo/bot.gd): as três faixas com todos os números
 	var bots: Dictionary = data.get("bots", {})
 	for nv in ["facil", "normal", "dificil"]:
