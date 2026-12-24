@@ -15,9 +15,9 @@ uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
 uniform float escala_pincel = 0.38;
 uniform float cor_forca = 0.92;        // saturação dos props (1 = como foi pintado)
 uniform float claridade = 1.18;
-uniform vec3 cor_sombra : source_color = vec3(0.46, 0.52, 0.66);   // lado sem sol: azulado e legível, nunca preto
+uniform vec3 cor_sombra : source_color = vec3(0.47, 0.48, 0.74);   // lado sem sol: azulado e legível, nunca preto
 uniform float dobra_luz = 0.45;        // quanto o sol dá a volta na peça (0 = corte seco)
-uniform float brilho = 1.1;
+uniform float brilho = 1.7;            // cristal e brasa passam do limiar do bloom; o resto do mapa não
 uniform float raio_janela_m = 1.5;     // metros em volta do herói totalmente abertos
 uniform float borda_janela_m = 1.3;    // até onde a janela vai fechando
 uniform float base_solida_m = 0.55;    // altura da base que nunca some
@@ -95,7 +95,7 @@ void fragment() {
 	}
 	cor = mix(vec3(dot(cor, vec3(0.3, 0.59, 0.11))), cor, cor_forca) * claridade + 0.012;
 	if (camada > 0.5 && camada < 1.5) {
-		cor *= vec3(0.70, 0.84, 0.80);   // folha: puxa o amarelo para o verde do chão
+		cor *= vec3(0.77, 0.81, 0.74);   // folha: puxa o amarelo para o verde do chão
 	}
 	// topo mais claro e pé mais escuro: leitura de volume na câmera alta
 	cor *= 0.84 + 0.20 * dir.y + 0.10 * smoothstep(0.0, 2.5, mundo.y - base_y);

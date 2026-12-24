@@ -65,13 +65,13 @@ vec3 pinta(sampler2D t, vec2 p, vec2 dx, vec2 dy, float m) {
 
 void fragment() {
 	vec2 p = mundo.xz;
-	vec2 dx = dFdx(p);
-	vec2 dy = dFdy(p);
+	vec2 dx = dFdx(p) * 0.7;   // 0.7 pega o mipmap um pouco mais nítido, sem custo
+	vec2 dy = dFdy(p) * 0.7;
 	vec4 b = texture(biomas, UV);
 	vec3 q = texture(pintura, UV).rgb;
 	float centro = max(0.0, 1.0 - b.r - b.g - b.b - b.a);
 	float m = smoothstep(0.42, 0.58, 0.5 + 0.5 * sin(p.x * 0.21 + 1.7 * sin(p.y * 0.13)) * sin(p.y * 0.19 - 1.3 * sin(p.x * 0.11)));
-	vec3 laje = texture(pedra, p / ladrilho_centro_m).rgb;
+	vec3 laje = textureGrad(pedra, p / ladrilho_centro_m, dx / ladrilho_centro_m, dy / ladrilho_centro_m).rgb;
 	vec3 cor = laje * tinta_centro * centro;
 	vec3 trilha = laje * tinta_centro * centro;
 	vec3 brilho = vec3(0.0);
@@ -101,17 +101,19 @@ void fragment() {
 		relva += (l.g + 0.08) * b.a;
 		cor += l * tinta_lava * b.a;
 		trilha += laje * trilha_lava * b.a;
-		brilho += b.a * (1.0 - 0.8 * q.r) * brasa * smoothstep(0.18, 0.55, l.r - l.b) * (0.8 + pulso * 0.35 * sin(TIME * 1.6 + p.x * 0.6 + p.y * 0.4));
+		brilho += b.a * (1.0 - 0.8 * q.r) * brasa * smoothstep(0.10, 0.55, l.r - l.b) * (0.8 + pulso * 0.35 * sin(TIME * 1.6 + p.x * 0.6 + p.y * 0.4));
 	}
 	// a trilha entra primeiro pelas partes claras da laje: a borda fica roída, não em faixa
 	float gasto = smoothstep(0.30, 0.62, q.r * 0.86 + 0.28 * (dot(laje, vec3(0.333)) - 0.45));
 	// a borda é recortada pelo chão do bioma: pedra inteira de um lado, tufo ou neve do outro, e um pé de sombra
 	float corte = q.r * 0.90 + 0.42 * (laje.g - 0.55) - 0.55 * (relva - 0.45);
-	gasto = mix(gasto, smoothstep(0.40, 0.50, corte), cheio);
-	float pe = smoothstep(0.30, 0.44, corte) * (1.0 - smoothstep(0.46, 0.66, corte)) * cheio;
+	gasto = mix(gasto, smoothstep(0.425, 0.475, corte), cheio);
+	// a relva, a neve e a areia são uma camada em cima da pedra: beira clara no alto e sombra seca embaixo
+	float pe = smoothstep(0.44, 0.47, corte) * (1.0 - smoothstep(0.49, 0.62, corte)) * cheio;
+	float labio = smoothstep(0.31, 0.41, corte) * (1.0 - smoothstep(0.42, 0.45, corte)) * cheio;
 	cor = mix(cor, trilha, gasto * mix(trilha_forca, 1.0, cheio));
 	brilho *= 1.0 - gasto * cheio;
-	cor *= mix(vec3(1.0), cor_pe_relva, pe);
+	cor *= mix(vec3(1.0), cor_pe_relva, pe) * (1.0 + 0.16 * labio);
 	cor *= mix(mancha_luz.x, mancha_luz.y, q.g);
 	cor *= mix(vec3(1.0), cor_sombra, q.b * sombra_forca);
 	if (COLOR.r > 0.5) {
