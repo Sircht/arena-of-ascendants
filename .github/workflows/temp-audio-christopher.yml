@@ -181,3 +181,54 @@ jobs:
           PY2
           git add -A; git status --short
           git diff --cached --quiet || (git commit -m "audio: volumes e sons basico/Q da Lyra" && git push origin HEAD:audio/passos-e-skills-christopher)
+      - name: Integrar patches e commitar
+        if: always()
+        run: |
+          ls assets/sfx/passo_chao_gelo_1.ogg assets/sfx/arc_tiro.ogg
+          python3 - <<'PY3'
+          import re,json,glob,os
+          t=open('mundo/sfx.gd',encoding='utf-8').read()
+          if 'passo_chao_%s_%d' not in t:
+              old='\t\t_passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)\n'
+              assert old in t,'ancora sfx passo'
+              novo='\t\tvar amostra := stream_for("passo_chao_%s_%d" % [superficie, variante % 4 + 1])\n\t\t_passo_cache[chave] = amostra if amostra != null else PASSOS.gerar(superficie, variante % 4, corte_hz, pan)\n'
+              open('mundo/sfx.gd','w',encoding='utf-8').write(t.replace(old,novo,1)); print('PATCH sfx')
+          aj=json.load(open('data/audio.json',encoding='utf-8'))
+          if isinstance(aj.get('passos'),dict): aj['passos']['volume_db']=-18; aj['passos'].pop('volume_proprio',None); aj['passos'].pop('volume_outro',None); open('data/audio.json','w',encoding='utf-8').write(json.dumps(aj,ensure_ascii=False,indent=2)+'\n')
+          PY3
+          python3 - <<'PY4'
+          import re
+          t=open('arena3d/jogo_base.gd',encoding='utf-8').read()
+          if 'som do passo no contato' not in t:
+              linhas=t.splitlines(True); out=[]; mudou=0
+              for l in linhas:
+                  if 'passo_efeito' in l and 'modelo.peso.cfg' in l:
+                      ind=l[:len(l)-len(l.lstrip())]; out.append(ind+'if modelo == null or not corpos[sim.P.find(f)].visible or modelo.peso.cfg.get("pes", []).is_empty():\n'); mudou+=1; print('PATCH passo_no_pe',l.strip())
+                  else: out.append(l)
+              t=''.join(out); assert mudou==1,('passo_no_pe',mudou)
+              m=re.search(r'(?m)^(\t*)fx\.disparar\(chave, modelo, f, eu\)\n',t); assert m,'ancora fx pisou'
+              ind='\t'
+              bloco=ind+'# som do passo no contato do pe (sincroniza com a corrida)\n'
+              bloco+=ind+'var delta_passo: Vector2 = Vector2(f.x, f.y) - Vector2(eu.x, eu.y)\n'
+              bloco+=ind+'var aud_passo := _audibilidade(delta_passo, f == eu)\n'
+              bloco+=ind+'if aud_passo > -60.0:\n'
+              bloco+=ind+'\tvar var_passo: int = int(modelo.get_meta("var_passo", 0))\n'
+              bloco+=ind+'\tmodelo.set_meta("var_passo", var_passo + 1)\n'
+              bloco+=ind+'\tsfx.passo(_superficie_em(Vector2(f.x, f.y)), aud_passo, clampf(delta_passo.x / 520.0, -0.8, 0.8), 12000.0, var_passo)\n'
+              t=t[:m.end()]+bloco+t[m.end():]; open('arena3d/jogo_base.gd','w',encoding='utf-8').write(t); print('PATCH jogo pisou')
+          PY4
+          python3 - <<'PY5'
+          doc=open('docs/AUDIO.md',encoding='utf-8').read()
+          if 'Christopher (passos e skills)' not in doc:
+              doc+='\n## Christopher (passos e skills)\n\nFontes fornecidas pelo Christopher para uso no jogo, sem credito nem royalties. Cortes individuais masterizados (fade curto, limiter, pico de passos entre -12 e -10 dB) em passo_chao_<superficie>_<1-4>.ogg: jardim/grama, deserto/areia (terra), gelo e lava (cascalho modulado), pedra (geral + cascalho) e madeira. Som no contato do pe (pisou), sincronizado com a corrida, fallback sintetizado, volume discreto (-18 dB). Skills: whoosh de fogo no Q da Vorana, gelo no Q do Boreas, arco curto no basico da Lyra e arco longo no Q, cortados com compressor e limiter.\n'
+              open('docs/AUDIO.md','w',encoding='utf-8').write(doc)
+          cl=open('CHANGELOG.md',encoding='utf-8').read()
+          if 'passos por superficie do Christopher' not in cl:
+              linhas=cl.splitlines(True); idx=next((i for i,l in enumerate(linhas) if l.startswith('## ')),1)
+              linhas.insert(idx+1,'- Audio: passos por superficie do Christopher (jardim, deserto, gelo, lava, pedra, madeira) sincronizados com a corrida e volume discreto; whoosh de fogo no Q da Vorana, gelo no Q do Boreas e arco no basico/Q da Lyra, cortados e masterizados sem estourar.\n')
+              open('CHANGELOG.md','w',encoding='utf-8').write(''.join(linhas))
+          PY5
+          git rm -r -q --ignore-unmatch ferramentas/fontes_audio_temp .github/workflows/temp-audio-christopher.yml
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git status --short
+          git diff --cached --quiet || (git commit -m "audio: passos por superficie e skills do Christopher" && git push origin HEAD:audio/passos-e-skills-christopher)
