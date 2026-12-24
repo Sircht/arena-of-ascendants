@@ -436,7 +436,7 @@ func carregar_perfil() -> Dictionary:
 	if not logado_online():
 		return _resultado(false, "sem_conexao", modo)
 	var caminho := "/rest/v1/%s?select=*&id=eq.%s" % [_tabela(), str(sessao["user_id"]).uri_encode()]
-	var r := await _requisicao("GET", caminho, {}, true)
+	var r := await _requisicao("GET", caminho, {}, true, "")
 	if int(r["codigo"]) < 200 or int(r["codigo"]) >= 300:
 		return _resultado(false, codigo_de_erro(int(r["codigo"]), r["dados"]), "online")
 	var linhas: Array = r["dados"] if r["dados"] is Array else []
@@ -671,36 +671,57 @@ func _apagar_pendente() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(fila_path))
 
 func correio_listar() -> Dictionary:
-	return await _requisicao("GET", "/rest/v1/correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc", {}, true)
+	return await _requisicao("GET", "/rest/v1/correio?select=id,titulo,corpo,recompensas,lido,resgatado_em,expira_em,criado_em&order=criado_em.desc", {}, true, "")
 
 func correio_resgatar(id_msg: String) -> Dictionary:
-	return await _requisicao("POST", "/rest/v1/rpc/resgatar_correio", {"p_id": id_msg}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/resgatar_correio", {"p_id": id_msg}, true, "")
 
 func correio_marcar_lido(id_msg: String) -> Dictionary:
-	return await _requisicao("PATCH", "/rest/v1/correio?id=eq." + id_msg.uri_encode(), {"lido": true}, true)
+	return await _requisicao("PATCH", "/rest/v1/correio?id=eq." + id_msg.uri_encode(), {"lido": true}, true, "")
 
 
 # ---------------------------------------------------------------- códigos promocionais (nucleo/codigos.gd)
 func codigo_resgatar(texto: String, pedido: String) -> Dictionary:
-	return await _requisicao("POST", "/rest/v1/rpc/resgatar_codigo", {"p_codigo": texto, "p_pedido": pedido}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/resgatar_codigo", {"p_codigo": texto, "p_pedido": pedido}, true, "")
 
 
 func codigo_entregas() -> Dictionary:
-	return await _requisicao("POST", "/rest/v1/rpc/minhas_entregas_codigo", {}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/minhas_entregas_codigo", {}, true, "")
 
 
 # ---------------------------------------------------------------- loja de Gold (nucleo/loja_gold.gd)
 func loja_gold_ver() -> Dictionary:
-	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_ver", {}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_ver", {}, true, "")
 
 
 func loja_gold_comprar(conjunto: String, preco: int, pedido: String) -> Dictionary:
-	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_comprar", {"p_conjunto": conjunto, "p_preco": preco, "p_pedido": pedido}, true)
+	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_comprar", {"p_conjunto": conjunto, "p_preco": preco, "p_pedido": pedido}, true, "")
 
 
 func pagamento_pedir(meio: String, pacote: String, maior: bool) -> Dictionary:
-	return await _requisicao("POST", "/functions/v1/pagamento", {"meio": meio, "pacote": pacote, "maior_ou_responsavel": maior}, true)
+	return await _requisicao("POST", "/functions/v1/pagamento", {"meio": meio, "pacote": pacote, "maior_ou_responsavel": maior}, true, "")
 
+
+## Cargo do console admin validado no servidor (Saint/admin/moderador/"").
+func meu_cargo() -> Dictionary:
+	if not configurado() or not logado_online():
+		return {"ok": false, "cargo": "", "erro": "offline"}
+	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/meu_cargo", {}, true, "")
+	if not bool(r.get("ok", false)):
+		return {"ok": false, "cargo": "", "erro": String(r.get("erro", "rpc"))}
+	return {"ok": true, "cargo": String(r.get("dados", "")).to_lower()}
+
+func cargos_listar() -> Dictionary:
+	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/admin_listar_cargos", {}, true, "")
+	if not bool(r.get("ok", false)):
+		return {"ok": false, "erro": String(r.get("erro", "rpc"))}
+	return {"ok": true, "cargos": r.get("dados", [])}
+
+func cargo_definir(nome: String, cargo: String) -> Dictionary:
+	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/admin_definir_cargo", {"p_nome": nome, "p_cargo": cargo}, true, "")
+	if not bool(r.get("ok", false)):
+		return {"ok": false, "erro": String(r.get("erro", "rpc"))}
+	return {"ok": true, "msg": String(r.get("dados", ""))}
 
 func _renovar_sessao() -> bool:
 	var conta := str(sessao.get("user_id", ""))

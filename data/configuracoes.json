@@ -38,7 +38,8 @@
         "idioma",
         "tremor",
         "numeros_dano",
-        "compartilhar"
+        "compartilhar",
+        "modo_admin"
       ]
     }
   ],
@@ -191,6 +192,9 @@
       "min": 0.7,
       "max": 1.8,
       "cem": 1.0
+    },
+    "modo_admin": {
+      "tipo": "liga"
     }
   },
   "padroes": {
@@ -213,7 +217,8 @@
     "mapa_opac": 0.95,
     "mapa_simb": 1.0,
     "mapa_x": 950.0,
-    "mapa_y": 584.0
+    "mapa_y": 584.0,
+    "modo_admin": true
   },
   "qualidade": {
     "baixa": {

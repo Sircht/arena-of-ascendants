@@ -108,17 +108,6 @@ static func buttons(g) -> Array:
 	return out
 
 
-static func click(g, mp: Vector2) -> bool:
-	if not PANEL.has_point(mp):
-		close(g)
-		return true
-	for b in buttons(g):
-		if b[0].has_point(mp):
-			press(g, b[1])
-			return true
-	return true
-
-
 static func press(g, id: String) -> void:
 	var acc = g.accounts
 	var n: String = g.hadm_acc
@@ -215,53 +204,3 @@ static func press(g, id: String) -> void:
 		g.refresh_profile()
 
 
-static func draw(g) -> void:
-	var mp: Vector2 = g.get_global_mouse_position()
-	gold_le(g).visible = true
-	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
-	g.draw_rect(PANEL, INK)
-	g.draw_rect(PANEL, Color(0.9, 0.3, 0.3), false, 2.0)
-	var x := PANEL.position.x + 16
-	UI.text(g, "PAINEL ADM  ·  CONTAS", Vector2(x, PANEL.position.y + 28), 15, Color(1, 0.45, 0.4), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var n: String = g.hadm_acc
-	var p: Dictionary = g.accounts.get_profile(n)
-	var lvl: Array = g.accounts.level_of(int(p.get("xp", 0)))
-	UI.text(g, n + ("  (você)" if n == g.acc_name else ""), Vector2(x + 30, PANEL.position.y + 69), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 92, true)
-	UI.text(g, "Nível %d  ·  %d XP  ·  %d partidas  ·  %d no histórico" % [lvl[0], int(p.get("xp", 0)), int(p.get("games", 0)), g.accounts.get_history(n).size()],
-		Vector2(x, PANEL.position.y + 98), 10, Color(0.8, 0.82, 0.92), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x - 32)
-	var hero: String = g.ORDER[g.hadm_hero % g.ORDER.size()]
-	var hd: Dictionary = p.get("heroes", {}).get(hero, {})
-	var ml: Array = PRG.mastery_level(int(hd.get("mxp", 0)))
-	var bs: Array = buttons(g)
-	var hy: float = 0.0
-	for b in bs:
-		if b[1] == "hero-":
-			hy = b[0].position.y
-	UI.text(g, "HERÓI", Vector2(x, hy + 15), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "%s · %s" % [str(g.BAL.get(hero, {}).get("heroi", hero)), ml[1]], Vector2(x + 84, hy + 15), 11, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 104.0, true)
-	UI.text(g, "PRATA", Vector2(x, GOLD_Y - 8), 10, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	UI.text(g, "%s de Prata" % UI.num(int(p.get("gold", 0))), Vector2(x + 40, GOLD_Y - 8), 11, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-	var tester: Array = g.accounts.get_tester(n)
-	for b in bs:
-		var r: Rect2 = b[0]
-		var hov := r.has_point(mp)
-		UI.hov(g, r, hov)   # som de hover
-		var label: String = b[2]
-		var on := false
-		if b[1] in ["alpha", "beta"]:
-			on = tester.has(b[1]) or PRG.tester_phases({}, n).has(b[1])
-			label = "%s: %s" % [PRG.TESTER_TITLES[b[1]].to_upper(), "SIM" if on else "NÃO"]
-		var danger: bool = b[1] in ["reset", "ach0", "hist0", "m_none", "xp0", "m0", "g0", "g-1000", "g-100"]
-		var bg := Color(0.25, 0.32, 0.75) if on else (Color(0.24, 0.07, 0.07) if danger else Color(0.08, 0.09, 0.15))
-		if g.hadm_confirm == b[1]:
-			bg = Color(0.6, 0.12, 0.1)
-		if hov:
-			bg = bg.lightened(0.12)
-		g.draw_rect(r, bg)
-		g.draw_rect(r, Color.WHITE if hov else LINE, false, 1.0)
-		UI.text(g, label, Vector2(r.position.x, r.position.y + r.size.y * 0.5 + 4), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
-	UI.text(g, "Liberar não mexe nas estatísticas. Na aba CONQUISTAS, botão direito libera/tira uma só.", Vector2(x, PANEL.end.y - 20), 8, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_LEFT, PANEL.size.x - 32)
-	UI.text(g, "Nomes nas listas de data/testers.json ganham o título sempre.", Vector2(x, PANEL.end.y - 9), 8, Color(0.6, 0.62, 0.75), HORIZONTAL_ALIGNMENT_LEFT, PANEL.size.x - 32)
-	if g.hadm_msg_t > 0.0:
-		g.draw_rect(Rect2(PANEL.position.x + 2, PANEL.end.y - 30, PANEL.size.x - 4, 28), INK)
-		UI.text(g, g.hadm_msg, Vector2(x, PANEL.end.y - 11), 11, Color(1, 0.9, 0.6, minf(1.0, g.hadm_msg_t * 2.0)), HORIZONTAL_ALIGNMENT_LEFT, PANEL.size.x - 110, true)

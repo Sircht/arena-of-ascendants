@@ -1,4 +1,5 @@
 ## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
+- Console admin na tecla crase (só Saint, login online; modo admin nas configurações): comandos ajuda/status/gold/loja/amigos/item/hub/obs/balance e cargos admin/moderador validados no Supabase. Item da loja entregue sem cobrança e loja do jogador continua fechada. Painéis do F1 removidos.
 - Audio: passos por superficie do Christopher (jardim, deserto, gelo, lava, pedra, madeira) sincronizados com a corrida e volume discreto; whoosh de fogo no Q da Vorana, gelo no Q do Boreas e arco no basico/Q da Lyra, cortados e masterizados sem estourar.
 - As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.
 - Pontes refeitas em tábua lascada, com sinais entalhados, mourões e corda, no mesmo material das pedras e árvores do mapa.

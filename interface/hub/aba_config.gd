@@ -17,8 +17,8 @@ static func lista_rect() -> Rect2:
 static func coluna() -> float:
 	return (lista_rect().size.x - 44.0 - CFG.ENTRE_COLUNAS) * 0.5
 
-static func linhas() -> Array:
-	return CFG.linhas(origem(), coluna())
+static func linhas(conta := "") -> Array:
+	return CFG.linhas(origem(), coluna(), conta)
 
 static func origem() -> Vector2:
 	return lista_rect().position + Vector2(22.0, 20.0)
@@ -39,7 +39,7 @@ static func sair_rect() -> Rect2:
 static func draw(g, mp: Vector2) -> void:
 	C.subabas(g, PERFIL.opcoes(), "config", mp)
 	C.painel(g, lista_rect())
-	CFG.draw(g, linhas(), mp)
+	CFG.draw(g, linhas(g.acc_name), mp)
 	C.texto(g, TX.t("config.salvo"), Vector2(lista_rect().position.x, lista_rect().end.y - 20.0), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lista_rect().size.x)
 	CODIGO.draw(g, codigo_painel(), mp)
 	var c := conta_painel()
@@ -64,6 +64,6 @@ static func click(g, mp: Vector2) -> void:
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
 			g.logout_confirm = true
 	else:
-		var id := CFG.click(g, linhas(), mp)
+		var id := CFG.click(g, linhas(g.acc_name), mp)
 		if id in ["teclas", "minimapa"]:
 			g.UIPA.press(g, id)

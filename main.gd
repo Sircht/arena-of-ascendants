@@ -70,6 +70,7 @@ const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
 const ADMINC := preload("res://nucleo/admin_console.gd")
+const UIADMIN := preload("res://interface/ui_admin_console.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
@@ -138,6 +139,10 @@ var hadm_hero := 0
 var hadm_confirm := ""
 var hadm_msg := ""
 var hadm_msg_t := 0.0
+var admin_cargo_servidor := ""
+var admin_console_aberto := false
+var admin_console_texto := ""
+var admin_linhas: Array = []
 var slider_ativo := ""
 var pause_open := false        # menu do ESC
 var logout_confirm := false   # espelho para o desenho, regra em navegacao_hub
@@ -3029,6 +3034,155 @@ func close_chat() -> void:
 		le_chat.release_focus()
 
 
+## Console admin: crase + /admin. Saint supremo; admin/moderador via Supabase.
+func admin_cargo_atual() -> String:
+	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor)
+
+func admin_online() -> bool:
+	return supabase != null and supabase.configurado() and supabase.logado_online()
+
+func admin_pode_abrir() -> bool:
+	return admin_cargo_atual() != "" and admin_online() and bool(settings.get("modo_admin", true))
+
+func admin_atualizar_cargo() -> void:
+	if not admin_online():
+		admin_cargo_servidor = ""
+		is_adm = ADMINC.eh_saint(acc_name)
+		return
+	var r: Dictionary = await supabase.meu_cargo()
+	if bool(r.get("ok", false)):
+		admin_cargo_servidor = String(r.get("cargo", ""))
+	is_adm = admin_cargo_atual() in ["saint", "admin"]
+	if not admin_pode_abrir():
+		admin_console_aberto = false
+
+func admin_saida(linhas: Array, origem: String) -> void:
+	for l in linhas:
+		admin_linhas.append(String(l))
+		if origem == "chat":
+			net.add_chat("", String(l), "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
+	while admin_linhas.size() > 120:
+		admin_linhas.pop_front()
+	queue_redraw()
+
+func admin_salvar() -> void:
+	accounts.save_profile(acc_name, prof)
+	if admin_online():
+		supabase.salvar_progresso(prof.duplicate(true), accounts.get_title(acc_name))
+
+func admin_executar(texto: String, origem: String) -> void:
+	var cargo := admin_cargo_atual()
+	if cargo == "" or not admin_online():
+		if origem == "chat":
+			admin_saida(["Comando indisponivel."], origem)
+		return
+	var analise: Dictionary = ADMINC.analisar(texto)
+	var cmd := String(analise.get("comando", ""))
+	# Validacao no servidor quando possivel: atualiza cargo antes de agir.
+	if cmd in ["gold", "item", "cargos", "hub", "obs", "balance"]:
+		await admin_atualizar_cargo()
+		cargo = admin_cargo_atual()
+		if cargo == "":
+			admin_saida(["Sem permissao (cargo nao confirmado no servidor)."], origem)
+			return
+	prof["gold"] = accounts.gold_of(acc_name)
+	var gold_antes := int(prof["gold"])
+	var ctx := {"cargo": admin_cargo_servidor, "online": true, "amigos": party.size(), "loja_aberta": false}
+	var r: Dictionary = ADMINC.executar(texto, acc_name, prof, ctx)
+	if bool(r.get("alterou", false)):
+		var delta := int(prof.get("gold", gold_antes)) - gold_antes
+		if delta != 0:
+			accounts.add_gold(acc_name, delta)
+		admin_salvar()
+	admin_saida(r.get("linhas", []), origem)
+	match String(r.get("acao", "")):
+		"fechar":
+			admin_console_aberto = false
+		"limpar":
+			admin_linhas.clear()
+		"cargos":
+			await admin_cargos(r.get("args", []), origem)
+		"hub":
+			admin_hub(r.get("args", []), origem)
+		"obs":
+			admin_obs(r.get("args", []), origem)
+		"balance":
+			admin_balance(r.get("args", []), origem)
+	queue_redraw()
+
+func admin_cargos(args: Array, origem: String) -> void:
+	if admin_cargo_atual() != "saint":
+		admin_saida(["Somente Saint gerencia cargos."], origem)
+		return
+	var sub := String(args[0]).to_lower() if not args.is_empty() else "listar"
+	if sub in ["listar", "lista"]:
+		var r: Dictionary = await supabase.cargos_listar()
+		if not bool(r.get("ok", false)):
+			admin_saida(["Cargos indisponiveis no servidor: " + String(r.get("erro", ""))], origem)
+			return
+		var linhas := ["Cargos (Saint e supremo, nao listado):"]
+		for c in r.get("cargos", []):
+			linhas.append("%s - %s" % [String(c.get("nome", "?")), String(c.get("cargo", "?"))])
+		if linhas.size() == 1:
+			linhas.append("(nenhum admin/moderador)")
+		admin_saida(linhas, origem)
+		return
+	if sub in ["adicionar", "add"] and args.size() == 3 and String(args[2]).to_lower() in ["admin", "moderador"]:
+		var r2: Dictionary = await supabase.cargo_definir(String(args[1]), String(args[2]).to_lower())
+		admin_saida([String(r2.get("msg", "")) if bool(r2.get("ok", false)) else "Falhou no servidor: " + String(r2.get("erro", ""))], origem)
+		return
+	if sub in ["remover", "remove"] and args.size() == 2:
+		var r3: Dictionary = await supabase.cargo_definir(String(args[1]), "")
+		admin_saida([String(r3.get("msg", "")) if bool(r3.get("ok", false)) else "Falhou no servidor: " + String(r3.get("erro", ""))], origem)
+		return
+	admin_saida(["Uso: cargos listar | cargos adicionar <nome> <admin|moderador> | cargos remover <nome>"], origem)
+
+func admin_hub(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["hub <id> [heroi] - acoes do antigo painel do lobby:"]
+		for b in UIHA.buttons(self):
+			linhas.append("%s - %s" % [String(b[0]), String(b[1])])
+		admin_saida(linhas, origem)
+		return
+	if args.size() > 1:
+		hadm_hero = maxi(0, ORDER.find(String(args[1])))
+	UIHA.press(self, String(args[0]))
+	admin_saida([hadm_msg if hadm_msg != "" else "hub: " + String(args[0])], origem)
+
+func admin_obs(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["obs <id> - observador da partida:"]
+		for b in UIA.buttons():
+			linhas.append("%s - %s" % [String(b[0]), String(b[1])])
+		for t in UIA.obs_toggles():
+			linhas.append("%s - %s" % [String(t[0]), String(t[1])])
+		admin_saida(linhas, origem)
+		return
+	var oid := String(args[0]).to_lower()
+	if oid == "zoom_atual":
+		adm_msg = "Zoom atual: %d%%" % adm_zoom_pct()
+	elif not adm_obs_acao(oid):
+		adm_action(oid)
+	admin_saida([adm_msg if adm_msg != "" else "obs: " + String(args[0])], origem)
+
+func admin_balance(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["balance <campo> <valor> | balance salvar:"]
+		for f in UIA.field_list(self):
+			var fid := String(f.get("id", f.get("campo", ""))) if f is Dictionary else String(f)
+			linhas.append("%s = %s" % [fid, str(UIA.get_field(self, fid))])
+		admin_saida(linhas, origem)
+		return
+	if String(args[0]).to_lower() == "salvar":
+		adm_save_balance()
+		admin_saida([adm_msg if adm_msg != "" else "Balance salvo."], origem)
+		return
+	if args.size() == 2 and String(args[1]).is_valid_float():
+		UIA.set_field(self, String(args[0]), float(args[1]))
+		admin_saida(["%s = %s (balance salvar para gravar)" % [String(args[0]), String(args[1])]], origem)
+		return
+	admin_saida(["Uso: balance listar | balance <campo> <valor> | balance salvar"], origem)
+
 func _on_chat_submit(t: String) -> void:
 	UICHAT.tocar(self)
 	var analise: Dictionary = UICHAT.analisar(t, chat_tab, chat_alvo)
@@ -3050,18 +3204,8 @@ func _on_chat_submit(t: String) -> void:
 	else:
 		le_chat.text = ""
 	if t.strip_edges().to_lower().begins_with("/admin"):
-		var adm: Dictionary = ADMINC.executar(t, acc_name, supabase.logado_online(), supabase.configurado())
-		var resp := str(adm.get("resposta", ""))
-		match str(adm.get("acao", "")):
-			"gold":
-				accounts.add_gold(acc_name, int(adm.get("valor", 0)))
-				resp = "gold: " + str(accounts.gold_of(acc_name))
-			"status":
-				resp = "admin " + acc_name + " | loja fechada | amigos online: " + str(supabase.logado_online())
-			"amigos":
-				resp = "amigos: painel no hub (online se logado e schema aplicado)"
-		net.add_chat("", resp, "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
-		UICHAT.selecionar(self, "sistema")
+		chat_tab = "sistema"
+		admin_executar(t, "chat")
 		le_chat.grab_focus()
 		return
 		le_chat.grab_focus()
@@ -3152,6 +3296,7 @@ func entrar_conta(n: String) -> void:
 	acc_name = f_name
 	PRG.load_all()
 	is_adm = PRG.is_adm(acc_name)
+	admin_atualizar_cargo()
 	acc_title = accounts.get_title(f_name)
 	favs = accounts.get_favs(f_name)
 	res_text = ""
@@ -5495,7 +5640,7 @@ func read_input() -> void:
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
-	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
+	if admin_console_aberto or pick_open:
 		m.fire = false
 	m.eh = ctl["eh"] and not chat_open
 
@@ -5703,7 +5848,58 @@ func press_skill(m: Fighter, k: String) -> void:
 		m.aim = k
 
 
+func admin_abrir_apos_cargo() -> void:
+	await admin_atualizar_cargo()
+	if admin_pode_abrir():
+		admin_console_aberto = true
+		if admin_linhas.is_empty():
+			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+	queue_redraw()
+
+func admin_tecla(event) -> bool:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return false
+	var crase: bool = event.keycode == KEY_QUOTELEFT or event.physical_keycode == KEY_QUOTELEFT or event.unicode == 96
+	if crase:
+		if admin_console_aberto:
+			admin_console_aberto = false
+			queue_redraw()
+			return true
+		if admin_pode_abrir():
+			admin_console_aberto = true
+			if admin_linhas.is_empty():
+				admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+			queue_redraw()
+			return true
+		if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
+			admin_abrir_apos_cargo()
+		return admin_cargo_atual() != ""
+	if not admin_console_aberto:
+		return false
+	if not admin_pode_abrir():
+		admin_console_aberto = false
+		return false
+	match event.keycode:
+		KEY_ESCAPE:
+			admin_console_aberto = false
+		KEY_ENTER, KEY_KP_ENTER:
+			var cmd := admin_console_texto
+			admin_console_texto = ""
+			admin_saida(["> " + cmd], "console")
+			admin_executar(cmd, "console")
+		KEY_BACKSPACE:
+			if admin_console_texto.length() > 0:
+				admin_console_texto = admin_console_texto.substr(0, admin_console_texto.length() - 1)
+		_:
+			if event.unicode >= 32:
+				admin_console_texto += char(event.unicode)
+	queue_redraw()
+	return true
+
 func _input(event: InputEvent) -> void:
+	if admin_tecla(event):
+		get_viewport().set_input_as_handled()
+		return
 	# ESC na tela de login: confirma e fecha o jogo (nao abre menu nem trava).
 	if state == "login" and not tela_login.aguardando and tela_login.auto_t <= 0.0 and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -5855,20 +6051,6 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
-	if adm_open and state in ["play", "over"] and event is InputEventMouse:
-		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and adm_obs_slider_ativo != "":
-			adm_obs_slider_ativo = ""
-			return
-		if event is InputEventMouseMotion and adm_obs_slider_ativo != "" and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
-			UIA.arrastar_slider(self, get_global_mouse_position())
-			return
-	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
-		var vp := get_global_mouse_position()
-		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
-			UIA.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
-			return
-		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
-			return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
 		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
@@ -5891,7 +6073,7 @@ func _input(event: InputEvent) -> void:
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
 		UIP.click(self, get_canvas_transform().affine_inverse() * mb.position)
 		return
-	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not admin_console_aberto and not logout_confirm:
 		if UIH.CONQUISTAS.adm_alternar(self, get_global_mouse_position()):
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -5912,7 +6094,7 @@ func _input(event: InputEvent) -> void:
 			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
 			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
 			# nada; fora isso, só abre configurações sem trocar a aba.
-			if not hadm_open and not lan_open and UIH.janela(self) == null:
+			if not admin_console_aberto and not lan_open and UIH.janela(self) == null:
 				navegacao_hub.sincronizar(hub_tab, logout_confirm)
 				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
 					open_settings()
@@ -5920,15 +6102,11 @@ func _input(event: InputEvent) -> void:
 			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
-		elif state == "menu":
+		if state == "menu":
 			UIS.click(self, mp)
-		elif state == "hub":
-			if hadm_open and is_adm:
-				UIHA.click(self, mp)
-			elif lan_open:
+		if state == "hub":
+			if lan_open:
 				UILAN.click(self, mp)
-			elif is_adm and UIH.CABECALHO.adm_rect().has_point(mp):
-				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
 				if logout_confirm or pause_open:
@@ -5949,7 +6127,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		if not lan_open and not hadm_open and not pause_open:
+		if not lan_open and not admin_console_aberto and not pause_open:
 			UIH.wheel(self, wd, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	var ke := event as InputEventKey
@@ -5995,16 +6173,6 @@ func _input(event: InputEvent) -> void:
 			return
 		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_F1 and is_adm:
-			if hadm_open:
-				UIHA.close(self)
-			else:
-				UIHA.open(self)
-			return
-		if hadm_open:
-			if ke.keycode == KEY_ESCAPE:
-				UIHA.close(self)
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
 			return
@@ -6079,14 +6247,8 @@ func _input(event: InputEvent) -> void:
 			open_chat()
 			get_viewport().set_input_as_handled()
 			return
-		if ke.keycode == KEY_F1 and is_adm and state in ["play", "over"] and not net.playing():
-			adm_open = not adm_open
-			adm_cancel_edit()
-			adm_hero = P[0].cls if P.size() > 0 else adm_hero
-			sfx.play("click")
-			return
 		if ke.keycode == KEY_ESCAPE:
-			if adm_open:
+			if admin_console_aberto:
 				adm_open = false
 				return
 			UIPA.open(self)   # também no fim da rodada: sair da partida ou fechar o jogo
@@ -6326,7 +6488,7 @@ func tick(delta: float) -> void:
 		pick_open = false
 	if not state in ["play", "over", "hub", "login"]:
 		pause_open = false
-	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not adm_open and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
+	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not admin_console_aberto and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want and not headless:
 		Input.mouse_mode = want
 	if state == "menu":
@@ -6410,7 +6572,7 @@ func _depois_do_tick(delta: float) -> void:
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
 	UIH.CAMPOS.sincronizar(self)
-	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
+	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and admin_console_aberto):
 		city["adm_le"].visible = false
 	if state == "vs":
 		vs_t += delta
@@ -7920,8 +8082,6 @@ func _draw() -> void:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
 			UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
-		if hadm_open and is_adm:
-			UIHA.draw(self)
 		if pause_open:
 			UIPA.draw(self)
 		if logout_confirm:
@@ -8162,14 +8322,14 @@ func _draw() -> void:
 		UIPA.draw(self)
 	if pick_open:
 		UIP.draw(self)
-	if adm_open:
-		UIA.draw(self)
+	if admin_console_aberto:
+		UIADMIN.desenhar(self)
 	elif adm_fantasma and not adm_obs_esconder_hud:
 		draw_rect(Rect2(8, 572, 430, 22), Color(0.03, 0.035, 0.06, 0.82))
-		UI.text(self, "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · F1 painel",
+		UI.text(self, "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · crase console",
 			Vector2(16, 587), 11, Color(0.94, 0.85, 0.6, 0.95), HORIZONTAL_ALIGNMENT_LEFT, 420.0, true)
 	elif is_adm and state == "play" and not adm_fantasma:
-		UI.text(self, "F1 painel ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
+		UI.text(self, "crase console ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 

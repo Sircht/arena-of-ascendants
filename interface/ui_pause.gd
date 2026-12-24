@@ -125,7 +125,7 @@ static func painel(g, pagina: String) -> Rect2:
 	var altura := 262.0
 	match pagina:
 		"main": altura = 84.0 + itens_main(g).size() * 56.0 + 26.0
-		"config": altura = 66.0 + CFG.tamanho().y + 74.0
+		"config": altura = 66.0 + CFG.tamanho(g.acc_name).y + 74.0
 		"minimapa": altura = 112.0 + CFG.dados()["minimapa"].size() * CFG.LINHA + 74.0
 		"dojo": altura = 76.0 + CFG.dados()["dojo"].size() * CFG.LINHA + 82.0
 	var larg: float = LARGURA.get(pagina, LARGURA_MENU)
@@ -139,7 +139,7 @@ static func linhas(g) -> Array:
 		return CFG.linhas_de("dojo", Rect2(p.position.x + 32.0, p.position.y + 76.0, p.size.x - 64.0, 0.0))
 	if g.pause_page == "minimapa":
 		return CFG.linhas_de("minimapa", Rect2(p.position.x + 32.0, p.position.y + 106.0, p.size.x - 64.0, 0.0))
-	return CFG.linhas(origem_lista(g)) if g.pause_page == "config" else []
+	return CFG.linhas(origem_lista(g), CFG.COLUNA, g.acc_name) if g.pause_page == "config" else []
 
 
 static func origem_lista(g) -> Vector2:
