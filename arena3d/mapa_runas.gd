@@ -24,6 +24,7 @@ var runas_m: Array = []          # Vector2 de cada runa, a do centro primeiro
 var bases_m: Array = []          # Vector2 do santuário de cada time
 var estatuas_m: Array = []       # Vector2 da estátua de cada time
 var _mat_selo: ShaderMaterial
+var _mat_chao: ShaderMaterial
 var nascer_m: Array = []         # [time][vaga] -> Vector2
 
 
@@ -210,15 +211,16 @@ func construir() -> void:
 	_ambiente()
 	_tan_camera = tan(deg_to_rad(_inclinacao_camera()))
 	_chao()
-	for p in pontes:
-		_ponte(p["r"], p["eixo"] == "x")
 	props_biomas = PropsBiomas.new()
 	props_biomas.name = "PropsBiomas"
 	add_child(props_biomas)
 	props_biomas.preparar(self)
+	_carregar_pecas()
+	for i in range(pontes.size()):
+		_ponte(i)
 	for i in range(instancias.size()):
 		_peca_de_bioma(i)
-	_costa()
+	_beirada()
 	_tufos()
 	props_biomas.montar()
 	custo_malhas += props_biomas.total_malhas
@@ -241,7 +243,7 @@ func _nuvens_e_poeira() -> void:
 			env.background_mode = Environment.BG_COLOR
 			env.background_color = Color("35588a")
 			env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env.ambient_light_color = Color(0.66, 0.70, 0.82)
+			env.ambient_light_color = Color(0.67, 0.66, 0.90)
 			env.ambient_light_energy = 0.55
 			env.fog_light_color = Color(0.32, 0.42, 0.62)
 	var cenario: Dictionary = layout.get("cenario", {})
@@ -281,7 +283,8 @@ func _fundo(nome: String, malha: Mesh, mat: Material, pos: Vector3) -> MeshInsta
 	return mi
 
 
-# Todas as ilhas numa malha só: o tampo reto e o penhasco que afina até a ponta de baixo.
+# Todas as ilhas numa malha só: o tampo reto, a grama que dobra na beirada e o penhasco em degraus, que afina
+# até sumir na névoa.
 func _chao() -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/piso_runas.gdshader")
@@ -292,6 +295,7 @@ func _chao() -> void:
 	mat.set_shader_parameter("pedra", load(PropsBiomas.PASTA + "piso_caminho.png"))
 	mat.set_shader_parameter("pintura", load(PASTA_RUNAS + "pintura_runas.png"))
 	mat.set_shader_parameter("tamanho_m", Vector2(larg, prof))
+	_mat_chao = mat
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
@@ -325,28 +329,71 @@ func _malha_da_ilha(st: SurfaceTool, il: Dictionary) -> void:
 			c = troca
 		for p: Vector2 in [a, b, c]:
 			st.add_vertex(Vector3(p.x, 0, p.y))
-	# penhasco: anéis descendo, cada um mais para dentro e com reentrâncias
-	st.set_color(Color(1, pedra, terra))
+	# Da linha por onde se anda para fora: o chão dobra, a pedra desce em blocos e faz dois degraus.
+	# vermelho = 0 no chão e 1 na pedra (o shader recorta a grama no meio); fora do contorno ninguém pisa.
+	var colunas := _colunas(pts, il)
 	var meio: Vector2 = (il["caixa"] as Rect2).get_center()
 	var fundo := float(il["fundura"])
-	var aneis := [[0.0, 0.0, 0.0], [0.10, 0.0, -0.45], [0.0, 0.02, -1.3], [-0.25, 0.09, -0.24 * fundo], [-0.4, 0.26, -0.45 * fundo],
-		[-0.5, 0.52, -0.70 * fundo], [-0.5, 0.86, -fundo]]
-	var n := pts.size()
+	var n := colunas.size()
 	var antes: Array[Vector3] = []
-	for k in range(aneis.size()):
+	var cor_antes := Color()
+	for k in range(11):
 		var anel: Array[Vector3] = []
 		for i in range(n):
-			var p := pts[i]
-			var fora := (pts[(i + 1) % n] - pts[posmod(i - 1, n)]).orthogonal().normalized()
-			var ruga := (_hash2(i / 2, k, 91) - 0.5) * (0.0 if k < 2 else 1.0)
-			var q := p.lerp(meio, float(aneis[k][1]) + ruga * 0.05) + fora * (float(aneis[k][0]) + ruga * 0.7)
-			anel.append(Vector3(q.x, float(aneis[k][2]) * (1.0 + ruga * (0.0 if k < 3 else 0.35)), q.y))
+			var c: Dictionary = colunas[i]
+			var bloco := _hash2(int(c["bloco"]), k / 2, 91)          # blocos largos: o paredão tem quina e reentrância
+			var ruga := _hash2(i, k, 37) - 0.5
+			var degrau: float = c["livre"] * (0.35 + 1.25 * _hash2(int(c["bloco"]), 5, 12))
+			var medida: Array = [[0.0, 0.0], [0.34, -0.05], [0.72 + ruga * 0.3, -0.30], [0.86 + ruga * 0.35, -0.78],
+				[0.62 + bloco * 0.45, -1.9 - bloco * 0.5], [0.95 + degrau, -2.15 - bloco * 0.5], [0.85 + degrau + ruga * 0.3, -3.9 - bloco],
+				[1.0 + degrau * 1.5, -4.2 - bloco], [0.6 + degrau * 1.2 + ruga * 0.5, -0.62 * fundo], [0.0, -0.82 * fundo], [0.0, -fundo * 1.05]][k]
+			var fora: float = medida[0] if k < 2 else float(medida[0]) * lerpf(0.55, 1.0, c["livre"])
+			var q: Vector2 = c["p"] + (c["fora"] as Vector2) * fora
+			q = q.lerp(meio, [0, 0, 0, 0, 0, 0, 0, 0, 0.12, 0.45, 0.86][k] + (ruga * 0.08 if k > 8 else 0.0))
+			anel.append(Vector3(q.x, float(medida[1]), q.y))
+		var cor := Color([0, 0, 0.12, 0.52, 1, 1, 1, 1, 1, 1, 1][k], pedra, terra)
 		if k > 0:
 			for i in range(n):
 				var o := (i + 1) % n
-				for v in [antes[i], anel[i], antes[o], antes[o], anel[i], anel[o]]:
-					st.add_vertex(v)
+				for v in [[antes[i], cor_antes], [anel[i], cor], [antes[o], cor_antes], [antes[o], cor_antes], [anel[i], cor], [anel[o], cor]]:
+					st.set_color(v[1])
+					st.add_vertex(v[0])
 		antes = anel
+		cor_antes = cor
+
+
+# contorno cortado em passos parecidos: {p, fora, bloco (número do bloco de pedra), livre (0 a 1: espaço até a ilha vizinha)}
+func _colunas(pts: PackedVector2Array, il: Dictionary) -> Array:
+	var out: Array = []
+	var n := pts.size()
+	var bloco := 0
+	var falta := 2
+	for i in range(n):
+		var a := pts[i]
+		var b := pts[(i + 1) % n]
+		var na := (b - pts[posmod(i - 1, n)]).orthogonal().normalized()
+		var nb := (pts[(i + 2) % n] - a).orthogonal().normalized()
+		var partes := maxi(1, int(round(a.distance_to(b) / 1.1)))
+		for k in range(partes):
+			var p := a.lerp(b, float(k) / partes)
+			out.append({"p": p, "fora": na.lerp(nb, float(k) / partes).normalized(), "bloco": bloco,
+				"livre": clampf((_ate_outra_ilha(p, il) - 2.0) / 5.0, 0.0, 1.0)})
+			falta -= 1
+			if falta <= 0:
+				bloco += 1
+				falta = 1 + int(_hash2(bloco, 3, 55) * 3.0)
+	return out
+
+
+func _ate_outra_ilha(p: Vector2, il: Dictionary) -> float:
+	var d := 99.0
+	for outra in ilhas_m:
+		if outra == il or p.distance_to(p.clamp((outra["caixa"] as Rect2).position, (outra["caixa"] as Rect2).end)) > d:
+			continue
+		var q: PackedVector2Array = outra["pontos"]
+		for i in range(q.size()):
+			d = minf(d, p.distance_to(Geometry2D.get_closest_point_to_segment(p, q[i], q[(i + 1) % q.size()])))
+	return d
 
 
 # Véu do fora de visão (arena3d/jogo_base.gd) só em cima das ilhas e pontes, sumindo num palmo depois da beira.
@@ -381,79 +428,119 @@ func manto_visao(y: float) -> Mesh:
 	return st.commit()
 
 
-# Ponte de tábuas com guarda de pedra dos dois lados: o desenho cobre exatamente onde dá para andar.
-func _ponte(r: Rect2, leste_oeste: bool) -> void:
-	var comp := r.size.x if leste_oeste else r.size.y
-	var larg_p := r.size.y if leste_oeste else r.size.x
-	var raiz := Node3D.new()
-	raiz.position = Vector3(r.get_center().x, 0, r.get_center().y)
-	raiz.rotation.y = 0.0 if leste_oeste else PI * 0.5
-	add_child(raiz)
-	var n := int(comp / 0.62)
-	var passo := comp / n
-	var mm := MultiMesh.new()
-	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = true
-	var tabua := BoxMesh.new()
-	tabua.size = Vector3(passo * 0.9, 0.22, larg_p - 0.25)
-	mm.mesh = tabua
-	mm.instance_count = n
-	for i in range(n):
-		var h := _hash2(i, int(raiz.position.x), 17)
-		mm.set_instance_transform(i, Transform3D(Basis(Vector3.UP, (h - 0.5) * 0.05), Vector3(-comp * 0.5 + (i + 0.5) * passo, -0.10 + h * 0.03, 0)))
-		mm.set_instance_color(i, Color(0.86, 0.70, 0.54).darkened(h * 0.28))
-	var mi := MultiMeshInstance3D.new()
-	mi.multimesh = mm
-	var mat := _mat_textura("carvalho", 0.36, Color.WHITE)
-	mat.vertex_color_use_as_albedo = true
-	mi.material_override = mat
-	raiz.add_child(mi)
-	custo_malhas += 1
-	for lado in [-1.0, 1.0]:
-		_bloco(raiz, Vector3(comp, 0.34, 0.26), Vector3(0, -0.16, lado * (larg_p * 0.5 - 0.02)), "madeira")
-		for k in [-0.5, 0.0, 0.5]:
-			var x: float = k * (comp - 1.4)
-			_bloco(raiz, Vector3(0.38, 0.95, 0.38), Vector3(x, 0.30, lado * (larg_p * 0.5 + 0.12)), "arenito")
-			_bloco(raiz, Vector3(0.50, 0.12, 0.50), Vector3(x, 0.82, lado * (larg_p * 0.5 + 0.12)), "bronze")
-		_bloco(raiz, Vector3(comp - 1.4, 0.10, 0.10), Vector3(0, 0.55, lado * (larg_p * 0.5 + 0.12)), "madeira")
+# Pontes e o que pende da beirada (ferramentas/blender/pecas_runas.py) entram na mesma fila das pedras e árvores:
+# mesmo material, mesma luz, e o que se repete vira um lote só.
+func _carregar_pecas() -> void:
+	props_biomas.material.set_shader_parameter("some_na_nevoa", true)
+	_mat_chao.set_shader_parameter("pinceladas", props_biomas.material.get_shader_parameter("pinceladas"))
+	var cena := (load(PASTA_RUNAS + "pecas_runas.glb") as PackedScene).instantiate()
+	for mi in cena.find_children("*", "MeshInstance3D", true, false):
+		var nome := str(mi.name)
+		if nome.begins_with("ponte"):
+			props_biomas._malhas["runas/" + nome] = mi.mesh
+		else:
+			var chave := nome.replace("_", "/")
+			props_biomas._malhas[chave] = mi.mesh
+			props_biomas._malhas[chave + "_lod1"] = mi.mesh
+	cena.free()
+	# pedra que mora no degrau ou no meio do grupo usa sempre a versão leve: de cima não dá para ver diferença
+	for b in PropsBiomas.BIOMAS:
+		for peca in ["rocha_p", "rocha_m"]:
+			var leve: Mesh = props_biomas.malha(b, peca + "_lod1")
+			props_biomas._malhas["%s/%s_leve" % [b, peca]] = leve
+			props_biomas._malhas["%s/%s_leve_lod1" % [b, peca]] = leve
 
 
-func _bloco(pai: Node3D, tam: Vector3, pos: Vector3, mat: String) -> void:
-	var mi := MeshInstance3D.new()
-	var caixa := BoxMesh.new()
-	caixa.size = tam
-	mi.mesh = caixa
-	mi.material_override = _mat(mat)
-	mi.position = pos
-	pai.add_child(mi)
-	custo_malhas += 1
+# O tabuleiro cobre exatamente onde dá para andar; mourões, corda e as pedras que seguram a ponte ficam de fora.
+func _ponte(i: int) -> void:
+	var r: Rect2 = pontes[i]["r"]
+	var em_x: bool = pontes[i]["eixo"] == "x"
+	var c := r.get_center()
+	props_biomas.por("runas", "ponte_%d" % (i / 2), PropsBiomas._pose(Vector3(c.x, 0, c.y), 0.0 if em_x else PI * 0.5, Vector3.ONE))
+	var anda_x := Vector2(1, 0) if em_x else Vector2(0, 1)
+	var lado_z := Vector2(0, 1) if em_x else Vector2(1, 0)
+	var comp := r.size.dot(anda_x)
+	var larg_p := r.size.dot(lado_z)
+	for ponta in [-1.0, 1.0]:
+		for lado in [-1.0, 1.0]:
+			# do canto para o meio do vão, até achar onde ninguém pisa
+			for k in range(8):
+				var p: Vector2 = c + anda_x * ponta * (comp * 0.5 + 0.6 - k * 0.3) + lado_z * lado * (larg_p * 0.5 + 1.15)
+				if [Vector2.ZERO, Vector2(0.5, 0), Vector2(-0.5, 0), Vector2(0, 0.5), Vector2(0, -0.5)].any(func(o): return anda(celula(p.x + o.x, p.y + o.y))):
+					continue
+				var b := bioma_do_ponto(p.x, p.y)
+				var h := _hash2(int(p.x * 3.0), int(p.y * 3.0), 8)
+				props_biomas.por(b, "rocha_m", PropsBiomas._pose(Vector3(p.x, -1.0, p.y), h * TAU, Vector3(0.72, 0.78, 0.72)))
+				props_biomas.por(b, "rocha_p", PropsBiomas._pose(Vector3(p.x, -0.9, p.y) + Vector3(lado_z.x, 0, lado_z.y) * lado * 0.9, h * 9.0, Vector3(0.8, 0.7, 0.8)))
+				break
 
 
-# Pedras na beirada das ilhas, com vão onde tem ponte: dizem de longe onde o chão acaba.
-func _costa() -> void:
+# Limite natural das ilhas: pedras em grupos, mato, raízes e o que escorre da beirada, com respiro entre eles.
+# Árvore e ruína só do lado norte e nos lados, onde não ficam entre a câmera e o herói. Tudo fora de onde se anda.
+func _beirada() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 2412
 	for il in ilhas_m:
 		var pts: PackedVector2Array = il["pontos"]
-		var n := pts.size()
-		var falta := 0.0
+		if Geometry2D.is_polygon_clockwise(pts):
+			pts = pts.duplicate()
+			pts.reverse()
+		var b: String = BIOMA_DO_TIPO[il["tipo"]]
+		var colunas := _colunas(pts, il)
+		var n := colunas.size()
+		var grupo := rng.randi_range(1, 3)      # colunas até o próximo grupo de pedras
+		var alto := 2                           # colunas até a próxima árvore ou ruína
 		for i in range(n):
-			var a := pts[i]
-			var b := pts[(i + 1) % n]
-			var fora := (b - a).orthogonal().normalized()
-			if Geometry2D.is_point_in_polygon((a + b) * 0.5 + fora * 0.1, pts):
-				fora = -fora
-			var comp := a.distance_to(b)
-			while falta < comp:
-				var p := a.lerp(b, falta / comp) + fora * 0.35
-				falta += rng.randf_range(1.5, 3.2)
-				if pontes.any(func(o): return (o["r"] as Rect2).grow(0.9).has_point(p)):
-					continue
-				var baixa := 0.55 if fora.y > 0.3 else 1.0   # no sul a pedra é baixa: fica entre a câmera e o herói
-				props_biomas.por(BIOMA_DO_TIPO[il["tipo"]], "rocha_p" if rng.randf() < 0.7 else "rocha_m",
-					PropsBiomas._pose(Vector3(p.x, -0.45, p.y), rng.randf() * TAU,
-						Vector3(0.75, rng.randf_range(0.6, 0.95) * baixa, 0.75) * rng.randf_range(0.6, 0.95)), true)
-			falta -= comp
+			var c: Dictionary = colunas[i]
+			var p: Vector2 = c["p"]
+			var fora: Vector2 = c["fora"]
+			if pontes.any(func(o): return (o["r"] as Rect2).grow(1.3).has_point(p)):
+				continue
+			var sul := fora.y > 0.25
+			var giro := atan2(fora.x, fora.y)
+			var livre: float = c["livre"]
+			grupo -= 1
+			alto -= 1
+			if alto <= 0 and fora.y < 0.05 and livre > 0.7 and not pontes.any(func(o): return (o["r"] as Rect2).grow(4.2).has_point(p)):
+				alto = rng.randi_range(6, 11)
+				grupo = maxi(grupo, 2)
+				if rng.randf() < 0.62:
+					_na_borda(b, "arvore_g", p, fora, 1.7, -0.95, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.72, 1.0))
+					_na_borda(b, "arbusto", p, fora, 1.0, -0.3, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.8, 1.1), false)
+				else:
+					_na_borda(b, ["ruina_alta_4", "coluna", "ruina_baixa_4"][rng.randi() % 3], p, fora, 1.05, rng.randf_range(-0.9, -0.5), giro + rng.randf_range(-0.12, 0.12), Vector3(1, 0.9, 1))
+				continue
+			if grupo <= 0:
+				grupo = rng.randi_range(4, 8)
+				var t := fora.orthogonal()
+				# a pedra grande sobe do degrau; no sul só o topo aparece acima do chão
+				if livre > 0.45:
+					var s := rng.randf_range(0.55, 0.85)
+					_na_borda(b, "rocha_g", p, fora, 1.55, (0.15 if sul else 0.95) - 3.0 * s, rng.randf() * TAU, Vector3.ONE * s)
+				for k in range(rng.randi_range(2, 4)):
+					var s := rng.randf_range(0.5, 0.95)
+					_na_borda(b, "rocha_m_leve" if rng.randf() < 0.55 else "rocha_p_leve", p + t * rng.randf_range(-2.0, 2.0), fora, rng.randf_range(0.75, 1.3),
+						(-0.05 if sul else 0.45) - 1.5 * s, rng.randf() * TAU, Vector3(s, s * 0.95, s), k == 0)
+				if livre > 0.45:
+					_na_borda(b, "rocha_m_leve", p + t * rng.randf_range(-1.6, 1.6), fora, 2.1, -3.4, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.7, 1.1), false)
+				continue
+			var sorte := rng.randf()
+			if sorte < (0.3 if b == "lava" else 0.62):
+				_na_borda(b, "pende", p, fora, 0.12, 0.0, giro + rng.randf_range(-0.15, 0.15), Vector3.ONE * rng.randf_range(0.8, 1.15), false)
+			if sorte > 0.92:
+				_na_borda(b, "raizes", p, fora, 0.05, 0.0, giro, Vector3.ONE * rng.randf_range(0.95, 1.35), false)
+			elif sorte > 0.5 and livre > 0.3:
+				_na_borda(b, "arbusto", p, fora, 1.0, -0.55 if sul else -0.3, rng.randf() * TAU, Vector3.ONE * rng.randf_range(0.6, 1.05), false)
+
+
+# para fora da linha por onde se anda; se cair em cima de outra ilha ou de ponte, não entra
+func _na_borda(b: String, peca: String, p: Vector2, fora: Vector2, dist: float, y: float, giro: float, escala: Vector3, sombra := true) -> void:
+	var q := p + fora * dist
+	if dist > 0.5 and (anda(celula(q.x, q.y)) or anda(celula(q.x + fora.x * 0.5, q.y + fora.y * 0.5))):
+		return
+	if pontes.any(func(o): return (o["r"] as Rect2).grow(0.8).has_point(q)):
+		return
+	props_biomas.por(b, peca, PropsBiomas._pose(Vector3(q.x, y, q.y), giro, escala), sombra)
 
 
 func _tufos() -> void:
@@ -462,6 +549,8 @@ func _tufos() -> void:
 		ocupado.append_array(inst["rects"])
 	for c: Vector2 in runas_m + bases_m:
 		ocupado.append(Rect2(c, Vector2.ZERO))
+	for p in pontes:
+		ocupado.append(p["r"])
 	var pintura: Image = (load(PASTA_RUNAS + "pintura_runas.png") as Texture2D).get_image()
 	if pintura.is_compressed():
 		pintura.decompress()

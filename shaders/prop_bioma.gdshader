@@ -7,6 +7,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "res://shaders/zona_veu.gdshaderinc"
+#include "res://shaders/profundidade_runas.gdshaderinc"
 
 global uniform vec3 heroi_pos_m;    // herói que a câmera segue (m)
 global uniform float heroi_abre;    // 1 = abre janela nos props que tapam o herói
@@ -22,6 +23,7 @@ uniform float raio_janela_m = 1.5;     // metros em volta do herói totalmente a
 uniform float borda_janela_m = 1.3;    // até onde a janela vai fechando
 uniform float base_solida_m = 0.55;    // altura da base que nunca some
 uniform float pulso = 0.6;
+uniform bool some_na_nevoa = false;    // só nas Ilhas Partidas: o que está preso no penhasco some com ele
 
 varying vec3 mundo;
 varying vec3 dir;
@@ -104,6 +106,9 @@ void fragment() {
 		luz = COLOR.rgb * brilho * (0.75 + 0.25 * sin(TIME * 1.5 + mundo.x + mundo.z) * pulso);
 	}
 	cor = cor / (1.0 + 0.45 * cor);   // segura o branco da neve
+	if (some_na_nevoa && mundo.y < -0.6) {
+		desce_na_nevoa(mundo.y, tinta, cor, luz);
+	}
 	zona_veu(mundo.xz, cor, luz);
 	ALBEDO = cor;
 	EMISSION = luz;

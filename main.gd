@@ -3701,7 +3701,7 @@ func draw_shadows(ci: CanvasItem) -> void:
 			continue
 		var fade: float = (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
 		if m.hp <= 0.0 and mode in ["3x3", "ffa", "runas"]:
-			fade *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+			fade *= clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 		ci.draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
 		ci.draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(1, 1, 1, 0.8 * fade))
 		var stex := get_tex(m.cls, sprite_name(m))
@@ -6599,6 +6599,8 @@ func step() -> void:
 	if state == "play":
 		boletim.passo(self, DT)
 	gtime += DT
+	for m in P:
+		m.renascer_cargas_t = maxf(0.0, m.renascer_cargas_t - DT)
 	for e in feed:
 		e["t"] -= DT
 	feed = feed.filter(func(e): return e["t"] > 0.0)
@@ -7358,15 +7360,37 @@ func _zone_pre_close() -> bool:
 	return zone_manager.avisando() or zone_manager.pulsando_para_fase()
 
 
-func respawn_time() -> float:
+# Respawn gradual (debuff): a base de cada modo comeca menor e cada morte
+# dentro da janela apos renascer soma 1 carga, que aumenta o tempo ate o teto.
+func respawn_base() -> float:
 	if mode == "runas":
 		return RUNAS.n("renascer_s", 8.0)
 	return ccfg("tempo_renascer", 3.0) if mode == "ffa" else gv("tempo_renascer_3x3", 4.0)
 
+func respawn_cargas(m) -> int:
+	if m == null or m.renascer_cargas_t <= 0.0:
+		return 0
+	return maxi(0, m.renascer_cargas)
+
+func respawn_time(m = null) -> float:
+	var teto: float = gv("tempo_renascer_maximo", 15.0)
+	return minf(teto, respawn_base() + float(respawn_cargas(m)) * gv("tempo_renascer_acrescimo_por_carga", 1.0))
+
+# Registra a morte no debuff e devolve o tempo de renascer ja com as cargas.
+# Sobreviver a janela inteira apos renascer zera as cargas na proxima morte.
+func registrar_morte_renascer(m) -> float:
+	if m.renascer_cargas_t > 0.0:
+		m.renascer_cargas += 1
+	else:
+		m.renascer_cargas = 0
+	var tempo := respawn_time(m)
+	m.renascer_cargas_t = tempo + gv("tempo_renascer_janela_cargas", 60.0)
+	return tempo
+
 
 # no 3x3 o corpo some um pouco depois de cair
 func body_visible(m) -> bool:
-	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time() - 1.4
+	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time(m) - 1.4
 
 
 func draw_fighter(m: Fighter, is_player: bool) -> void:
@@ -7393,7 +7417,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
 		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0) * invis_a
 		if dead and mode in ["3x3", "ffa", "runas"]:
-			sa *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+			sa *= clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 		draw_cast_shadow(stex, Vector2(m.x, foot - 2.0), ssz, cos(m.f) < 0.0, sa, m.z)
 	# aura comprada no Mercado (só a do jogador)
 	if is_player and not dead and P.size() > 0 and m == P[0]:
@@ -7457,7 +7481,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		var wf := 6.0 if m.flash > 0.07 else 2.2
 		mod = Color(wf, wf, wf, mod.a)
 	if dead and mode in ["3x3", "ffa", "runas"]:
-		mod.a = clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+		mod.a = clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 	if m.flash <= 0.0:
 		var lc := light_at(m.x, m.y)
 		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
