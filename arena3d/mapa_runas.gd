@@ -220,40 +220,51 @@ func construir() -> void:
 			_circulo_no_chao((il["caixa"] as Rect2).get_center(), 1.0)
 
 
-# luz fria de cima: as ilhas claras destacam do céu de nuvens e estrelas lá embaixo
-func _ambiente() -> void:
+# Embaixo das ilhas fica o mesmo vale do mapa normal, visto do alto e com a mesma névoa (mapa_modular.gd),
+# e por cima dele nuvens de desenho em 3D: três tons chapados, como as árvores e pedras do jogo.
+func _nuvens_e_poeira() -> void:
 	super()
+	for nome in ["VeuNevoaCeu1", "VeuNevoaCeu2"]:   # só a névoa mais funda: as de cima lavariam a rocha das ilhas
+		var veu := get_node_or_null(nome)
+		if veu != null:
+			veu.free()
 	for filho in get_children():
 		if filho is WorldEnvironment and filho.environment != null:
-			filho.environment.background_mode = Environment.BG_COLOR
-			filho.environment.background_color = Color(0.10, 0.11, 0.26)
-			filho.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			filho.environment.ambient_light_color = Color(0.62, 0.70, 0.95)
-			filho.environment.ambient_light_energy = 0.42
-
-
-# sem o cone de rocha da arena: aqui cada ilha tem a rocha dela. Embaixo fica o céu pintado de nuvens e
-# estrelas, com um véu fino de nuvem entre ele e as ilhas (o véu anda mais que o céu quando a câmera anda).
-func _nuvens_e_poeira() -> void:
-	for camada in [[load("res://assets/arena3d/ceu_abaixo_arena.png"), 250.0, -44.0, Color(1.25, 1.2, 1.3)],
-			[_tex_nuvens(), 420.0, -17.0, Color(0.50, 0.56, 0.95, 0.30)]]:
-		var mi := MeshInstance3D.new()
-		var plano := PlaneMesh.new()
-		plano.size = Vector2.ONE * float(camada[1])
-		mi.mesh = plano
-		var m := StandardMaterial3D.new()
-		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.disable_fog = true
-		m.albedo_texture = camada[0]
-		m.albedo_color = camada[3]
-		if (camada[3] as Color).a < 1.0:
-			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-			m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-		mi.material_override = m
-		mi.position = Vector3(0, float(camada[2]), -6.0)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(mi)
-		custo_malhas += 1
+			filho.environment.ambient_light_energy = 0.40
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 811
+	var puffs: Array = []        # [posição, tamanho, cor]
+	for c in range(46):
+		var centro := Vector3(rng.randf_range(-95.0, 95.0), rng.randf_range(-27.0, -17.0), rng.randf_range(-75.0, 62.0))
+		var grande := rng.randf_range(0.7, 1.5)
+		var cor := Color(clampf((-17.0 - centro.y) / 10.0, 0.0, 1.0) * 0.45, rng.randf(), 0.0)
+		var n := rng.randi_range(6, 9)
+		for i in range(n):
+			var k := (float(i) + 0.5) / n * 2.0 - 1.0       # fila comprida: gorda no meio, fina nas pontas
+			var r := grande * (1.9 + 2.6 * (1.0 - k * k)) * rng.randf_range(0.8, 1.15)
+			puffs.append([centro + Vector3(k * grande * 9.0, 0.25 * r, rng.randf_range(-2.4, 2.4) * grande), Vector3(r, r * 0.62, r * 0.86), cor])
+	var bola := SphereMesh.new()
+	bola.radius = 1.0
+	bola.height = 2.0
+	bola.radial_segments = 20
+	bola.rings = 10
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = bola
+	mm.instance_count = puffs.size()
+	for i in range(puffs.size()):
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(puffs[i][1]), puffs[i][0]))
+		mm.set_instance_color(i, puffs[i][2])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/nuvem_runas.gdshader")
+	var mi := MultiMeshInstance3D.new()
+	mi.name = "Nuvens"
+	mi.multimesh = mm
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+	custo_malhas += 1
 
 
 # Todas as ilhas numa malha só: o tampo reto e o penhasco que afina até a ponta de baixo.
