@@ -4,7 +4,7 @@
 - Quem fecha o match point é sempre o 1º lugar no pódio, no boletim e no ouro, mesmo se um rival tiver mais pontos.
 - Os avisos de match point aparecem do ponto de vista de cada jogador, também na sala em rede, e não somem mais atrás do aviso de fim de rodada (`data/avisos.json`).
 - No topo da tela, quem está em match point ganha estrela e moldura dourada.
-- Som de fundo bem mais baixo: ambiência do mapa e loops da zona (borda/final/fora) caíram 8 dB (categoria Ambiente de +6 para -2 dB em `data/audio.json`); loop agora respeita `sons_db`. Música, som e narração de decisão tocam só quando a rodada pode mesmo fechar a partida.
+- Som de fundo bem mais baixo: ambiência do mapa e loops da zona (borda/final/fora) caíram 8 dB (categoria Ambiente de +6 para -2 dB em `data/audio.json`); loop agora respeita `sons_db`. Música, som e narração de decisão tocam só quando a rodada pode mesmo fechar a partida. Vorana bem mais fraca: básico (5 projéteis) de 1207 para 625 DPS se todos pegam, Q e Brasa menores, ult com menos batidas e dano final menor.
 ## Próxima versão: combo sem poluir a tela
 - O contador de combo virou uma linha pequena em cima do minimapa e só aparece a partir de 5 golpes seguidos.
 - Saíram os avisos grandes de combo no meio da tela, o texto "combo quebrado" sobre o herói e o "COMBO FINAL" do K.O.
