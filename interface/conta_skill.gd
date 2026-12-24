@@ -165,7 +165,7 @@ static func comparar(g, me, c: Dictionary) -> Array:
 		var rec := float(H.get("skills", {}).get(k, {}).get("recarga", 0.0))
 		if rec > 0.0 and _soma(g, depois, "trava_" + k) <= 0.0:
 			_linha(out, IDIOMA.t("Recarga") + " · " + str(teclas_txt[k]), rec / pressa(g, antes, k), rec / pressa(g, depois, k), "s", false)
-	var vida := float(H.get("vida", 0.0))
+	var vida: float = g.vida_base(cls) if g.CLS.has(cls) else float(H.get("vida", 0.0))
 	_linha(out, IDIOMA.t("Vida máxima"), vida * maxf(0.25, 1.0 + float(antes.get("vida", 0.0))), vida * maxf(0.25, 1.0 + float(depois.get("vida", 0.0))), "", true)
 	for par in [["resistencia", "Dano recebido"], ["tenacidade", "Controle em você"]]:
 		_linha(out, IDIOMA.t(par[1]), CARTAS.fator_menos(_soma(g, antes, par[0])), CARTAS.fator_menos(_soma(g, depois, par[0])), "%", false)

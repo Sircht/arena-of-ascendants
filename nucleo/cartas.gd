@@ -86,7 +86,7 @@ static func recalcular(g, m) -> void:
 	var mods := mods_de(g, m.cards, str(m.cls), combos_ativos(g, m.cards))
 	m.mods = mods
 	# vida: base do herói x (1 + soma de "vida"); quem ganhou vida máx ganha a mesma vida atual
-	var base: float = float(g.CLS[m.cls]["hp"]) if g.CLS.has(m.cls) else m.maxhp
+	var base: float = g.vida_base(m.cls) if g.CLS.has(m.cls) else m.maxhp
 	var novo := maxf(base * 0.25, base * (1.0 + float(mods.get("vida", 0.0))))
 	var dif: float = novo - m.maxhp
 	m.maxhp = novo
