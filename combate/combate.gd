@@ -23,7 +23,7 @@ const STATUS := preload("res://interface/status_personagem.gd")   # efeitos espe
 
 # acumula frio; com 3 cargas o alvo congela
 static func frio(g, t, n: float, origem = null) -> void:
-	if g.gtime < t.congelar_cd_ate:
+	if t.na_base or g.gtime < t.congelar_cd_ate:
 		return  # mesmo alvo em cooldown: frio nao acumula (dano segue normal)
 	t.cold += n
 	g.sfx.play("mag_frio", -8.0, 0.9 + t.cold * 0.12)
@@ -35,7 +35,7 @@ static func frio(g, t, n: float, origem = null) -> void:
 
 # tipo: "stun", "frz" ou "root" (propriedades do lutador). Depois dá imunidade curta.
 static func controle(g, t, tipo: String, duracao: float, origem = null) -> void:
-	if t.imm > 0.0 or t.hp <= 0.0:
+	if t.imm > 0.0 or t.hp <= 0.0 or t.na_base:
 		return
 	duracao *= CARTAS.fator_menos(g.modv(t, "tenacidade"))   # carta Vontade de Ferro: controle dura menos
 	g.boletim.somar(g, origem, "cc")
@@ -71,7 +71,7 @@ static func formula_dano(g, s, src: String, valor: float, opcoes: Dictionary = {
 	if tipo == "":
 		tipo = str(S.get("tipo_dano", ""))
 	if tipo == "":
-		tipo = {"zona": "verdadeiro", "adm": "verdadeiro", "meteoro": "magico", "queimar": "magico",
+		tipo = {"zona": "verdadeiro", "base": "verdadeiro", "adm": "verdadeiro", "meteoro": "magico", "queimar": "magico",
 			"explosao": "magico", "espinhos": "fisico"}.get(src, "")
 	var escala := 0.0
 	if not S.is_empty() and not opcoes.get("sem_escala", false):
@@ -122,12 +122,19 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	var res := {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
 	if t.hp <= 0.0 or g.DOJO.tiro_de_treino(g, t, s):
 		return res
+	# Disputa das Runas: dentro da própria base ninguém perde vida (nem dá esquiva perfeita de graça)
+	if t.na_base:
+		res["esquiva"] = true
+		if t.pd <= 0.0 and s != null:
+			t.pd = 0.8
+			g.ft(t, "PROTEGIDO", Color(0.75, 0.9, 1.0), 13, 0.6)
+		return res
 	var hsrc := str(o.get("src", ""))
 	var formula := formula_dano(g, s, hsrc, n, o)
 	n = float(formula["bruto"])
 	res["tipo_dano"] = str(formula["tipo"])
 	res["bruto"] = n
-	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao", "meteoro"]:
+	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao", "meteoro", "base"]:
 		t.hit_src = hsrc
 	elif s != null and s != t:
 		t.hit_src = s.last_cast
@@ -321,7 +328,7 @@ static func morte(g, alvo, atacante) -> void:
 			g.team_kills[killer.team] += 1
 		g.somar_pontos_time(killer.team, g.pcfg("pontos_eliminacao", 100), "ELIMINAÇÃO")
 	g.boletim.queda(g, t, killer, helpers)
-	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao", "meteoro"] else "",
+	g.feed.push_front({"k": killer, "v": t, "a": helpers.size(), "t": 5.0, "src": t.hit_src if killer == s or t.hit_src in ["zona", "espinhos", "queimar", "explosao", "meteoro", "base"] else "",
 		"kc": killer.cls if killer != null else "", "vc": t.cls})
 	if g.feed.size() > 5:
 		g.feed.resize(5)
@@ -355,8 +362,11 @@ static func morte(g, alvo, atacante) -> void:
 		if killer != null:
 			killer.pts += int(g.ccfg("pontos_por_abate", 1))
 		t.pts += g.P.filter(func(o): return o != t and o.team != t.team and o.hp <= 0.0).size()
-	if g.mode in ["3x3", "ffa"]:
-		t.respawn = g.gv("tempo_renascer_3x3", 4.0) if g.mode == "3x3" else g.ccfg("tempo_renascer", 3.0)
+	if g.mode in ["3x3", "ffa", "runas"]:
+		if g.mode == "runas":
+			g.RUNAS.abate(g, t, killer)   # o time de quem caiu perde pontos e ele renasce na base
+		else:
+			t.respawn = g.gv("tempo_renascer_3x3", 4.0) if g.mode == "3x3" else g.ccfg("tempo_renascer", 3.0)
 		t.kx += randf_range(-200, 200)
 		# sequência de abates do jogador (abate duplo, triplo, massacre)
 		if killer == g.P[0]:

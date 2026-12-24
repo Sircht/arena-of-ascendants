@@ -11,6 +11,7 @@ extends RefCounted
 const ARQ := "res://data/sala_personalizada.json"
 const VAL := preload("res://rede/validacao.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
+const RUNAS := preload("res://nucleo/modo_runas.gd")
 const CORES_RESERVA := ["60e4ff", "ff8995", "bc9aff", "72ecab", "ffda86",
 	"ff91df", "9eaaff", "ffae76", "bbdf72", "73baef"]
 
@@ -403,6 +404,13 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 		return "Todo mundo está na mesma cor. Clique na cor do seu cartão para trocar de equipe."
 	if ocupadas < 2:
 		return "Precisa de pelo menos 2 jogadores ou bots na sala."
+	if str(cfg.get("modo", "")) == "runas":
+		var lados := equipes(vagas)
+		if lados.size() != 2:
+			return "Disputa das Runas precisa de exatamente dois times. Deixe todo mundo em duas cores."
+		for cor in lados:
+			if lados[cor].size() > int(RUNAS.n("jogadores_por_time", 5)):
+				return "Disputa das Runas aceita até %d por time." % int(RUNAS.n("jogadores_por_time", 5))
 	var faltam := faltam_pronto(players, order)
 	if not faltam.is_empty():
 		return "Falta dar pronto: " + ", ".join(faltam) + "."
@@ -410,7 +418,7 @@ static func motivo_nao_iniciar(cfg: Dictionary, vagas: Array, players: Dictionar
 
 
 static func rotulo_modo(cfg: Dictionary, vagas: Array = []) -> String:
-	var modo := "ASCENSÃO" if str(cfg.get("modo", "")) == "ascensao" else "CAOS"
+	var modo: String = {"ascensao": "ASCENSÃO", "runas": "DISPUTA DAS RUNAS"}.get(str(cfg.get("modo", "")), "CAOS")
 	var formato := formato_texto(vagas) if not vagas.is_empty() else ""
 	var base := modo if formato == "" or formato == "sem jogadores" else "%s %s" % [modo, formato]
 	if not vagas.is_empty() and todos_contra_todos(vagas):

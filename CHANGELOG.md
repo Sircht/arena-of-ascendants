@@ -1,3 +1,12 @@
+## Próxima versão: Disputa das Runas, minimapa ajustável e mapa repintado
+- Modo novo 5 contra 5, Disputa das Runas. Cada time começa com 150 pontos: abate tira 6 e runa capturada tira 1. A cada 120 s, quem tem mais runas tira pontos do inimigo (20 no primeiro ciclo, 30 no segundo e 40 daí em diante) e elas voltam a ficar neutras.
+- Para capturar, clique na runa e canalize por 4 s. Apanhar interrompe.
+- A base cura e protege quem é do time e fere o inimigo que entrar. Cada uma tem uma estátua rúnica acesa na cor do time.
+- Mapa novo, Ilhas Partidas, com o mar de nuvens e as outras Ilhas dos Ascendentes ao fundo. Números em `data/runas.json`, mapa em `data/mapas3d/ilhas_runas.json`.
+- Minimapa ajustável em todos os modos: Configurações > Minimapa. Arraste, puxe o canto, mude zoom, opacidade e símbolos. A rodinha em cima dele muda o zoom.
+- Mapa normal repintado: chão dos quatro biomas, folhagem, pedras, casas e a praça do centro.
+- Rede: versão `aoa-lan-20` (todos na sala precisam da mesma versão).
+
 ## Próxima versão: match point decide a partida
 - A partida não acaba mais sozinha na rodada 6. Ela só termina quando um lado bate a meta de pontos (entra em MATCHPOINT) e depois vence uma rodada. O teto de 12 rodadas ficou só como trava (`maximo_rounds` em `data/pontos_partida.json`).
 - Bater a meta na última rodada também dá direito à rodada decisiva.

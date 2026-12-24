@@ -61,7 +61,7 @@ static func rematch(g) -> void:
 		return
 	var h: Dictionary = g.hist[0]
 	var md: String = h.get("mode", g.mode)
-	if md != "ffa" or h.get("vs", "bots") != "bots":
+	if not md in ["ffa", "runas"] or h.get("vs", "bots") != "bots":
 		go_select(g, "ffa")
 		return
 	g.diff = int(h.get("diff", g.diff))

@@ -63,5 +63,7 @@ static func click(g, mp: Vector2) -> void:
 	if sair_rect().has_point(mp):
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
 			g.logout_confirm = true
-	elif CFG.click(g, linhas(), mp, origem(), coluna()) == "teclas":
-		g.UIPA.press(g, "teclas")
+	else:
+		var id := CFG.click(g, linhas(), mp)
+		if id in ["teclas", "minimapa"]:
+			g.UIPA.press(g, id)

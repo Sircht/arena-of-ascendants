@@ -1072,7 +1072,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	# Quanto: data/balance.json geral.moita_transparencia_aliado
 	if sim != null and not sim.P.is_empty() and m.team == sim.visao_time() and sim.escondido_na_moita(m):
 		transp = maxf(transp, sim.gv("moita_transparencia_aliado", 0.5))
-	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa"]:
+	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa", "runas"]:
 		transp = 1.0 - clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	# Aion duas formas, leitura imediata: Ponteiro do Ocaso maior (corpo a
 	# corpo) e Tecelão das Eras menor (distância), espada contra círculos nas

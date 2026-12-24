@@ -24,6 +24,8 @@
  "jogar": {
   "titulo": "JOGAR",
   "modo_info": "%d jogadores, todos contra todos",
+  "runas_info": "%d contra %d, com bots",
+  "runas_regra": "Zere os %d pontos do rival",
   "solo": "Solo",
   "duplas": "Duplas",
   "botao": "JOGAR CONTRA BOTS",
@@ -372,7 +374,7 @@
   "voltar": "Voltar",
   "grupos": {
    "som": "Som",
-   "controles": "Controles",
+   "controles": "Controles e minimapa",
    "video": "Vídeo",
    "jogo": "Jogo"
   },
@@ -384,6 +386,12 @@
    "narracao": "Voz do Helmy",
    "som_hover": "Som ao passar o mouse",
    "teclas": "Teclas e controle",
+   "minimapa": "Minimapa",
+   "mapa_on": "Mostrar minimapa",
+   "mapa_tam": "Tamanho",
+   "mapa_zoom": "Zoom",
+   "mapa_opac": "Opacidade",
+   "mapa_simb": "Símbolos",
    "qualidade": "Qualidade",
    "tela_cheia": "Tela cheia",
    "zoom": "Zoom da câmera",
@@ -412,8 +420,14 @@
   },
   "botoes": {
    "teclas": "Alterar",
+   "minimapa": "Ajustar",
    "dojo_heroi": "Trocar (H)",
    "dojo_simulador": "Trazer"
+  },
+  "minimapa": {
+   "titulo": "Minimapa",
+   "dica": "Arraste o minimapa para o lugar que quiser. Puxe o canto para mudar o tamanho.",
+   "restaurar": "Restaurar"
   },
   "dojo": {
    "titulo": "Dojo",

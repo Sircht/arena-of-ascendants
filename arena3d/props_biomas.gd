@@ -53,6 +53,8 @@ func _pinceladas() -> Texture2DArray:
 
 # bioma que manda no ponto (x, z), pelo mesmo mapa que pinta o chão
 func bioma_em(x: float, z: float) -> String:
+	if _mapa.has_method("bioma_do_ponto"):
+		return _mapa.bioma_do_ponto(x, z)   # mapa que não usa a pintura da arena (mapa_runas.gd)
 	var u := clampi(int((x / _mapa.larg + 0.5) * _img_biomas.get_width()), 0, _img_biomas.get_width() - 1)
 	var w := clampi(int((z / _mapa.prof + 0.5) * _img_biomas.get_height()), 0, _img_biomas.get_height() - 1)
 	var c := _img_biomas.get_pixel(u, w)

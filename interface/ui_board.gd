@@ -223,27 +223,32 @@ static func board(g) -> void:
 	if g.mode == "ffa":
 		board_ffa(g)
 		return
-	var panel := Rect2(110, 86, 740, 410)
+	var runas: bool = g.mode == "runas"
+	var panel := Rect2(110, 26, 740, 550) if runas else Rect2(110, 86, 740, 410)
 	g.draw_rect(Rect2(-400, -300, 1760, 1200), Color(0, 0, 0, 0.35))
 	g.draw_rect(panel, Color(0.04, 0.045, 0.08, 0.95))
 	g.draw_rect(panel, GOLD, false, 2.0)
 	var title := "PLACAR  -  %s  ·  %s PONTOS · META %d" % ["3 x 3" if g.mode == "3x3" else "1 x 1", g.placar_pontos_texto(), g.meta_pontos_partida]
+	if runas:
+		title = "PLACAR  -  DISPUTA DAS RUNAS  ·  CICLO %d" % int(g.runas.get("ciclo", 1))
 	UI.text(g, title, Vector2(panel.position.x, panel.position.y + 32), 22, GOLD, HORIZONTAL_ALIGNMENT_CENTER, panel.size.x, true)
 	var cols := {"K": 470.0, "D": 520.0, "A": 570.0, "KDA": 625.0, "DANO": 690.0}
-	var y := panel.position.y + 62.0
+	if runas:
+		cols["RUNAS"] = 415.0
+	var y := panel.position.y + (50.0 if runas else 62.0)
 	for team in [g.P[0].team, 1 - g.P[0].team]:
 		var members: Array = g.P.filter(func(o): return o.team == team)
 		members.sort_custom(func(a, b): return a.kills * 3 + a.assists > b.kills * 3 + b.assists)
 		var col := team_color(g, team)
 		var tk: int = g.score[team]
-		var label := ("SEU TIME" if team == g.P[0].team else "INIMIGOS") + ("   %d pontos · %d rounds" % [g.pontos_do_time(team), tk])
+		var label: String = ("SEU TIME" if team == g.P[0].team else "INIMIGOS") + ("   " + str(g.HUD_RUNAS.linha_do_time(g, team)) if runas else "   %d pontos · %d rounds" % [g.pontos_do_time(team), tk])
 		g.draw_rect(Rect2(panel.position.x + 16, y, panel.size.x - 32, 24), Color(col.r * 0.25, col.g * 0.25, col.b * 0.25, 0.9))
 		UI.text(g, label, Vector2(panel.position.x + 26, y + 17), 13, col, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		for k in cols:
 			UI.text(g, k, Vector2(panel.position.x + cols[k] - 30, y + 17), 11, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 		y += 30.0
 		for m in members:
-			var row := Rect2(panel.position.x + 16, y, panel.size.x - 32, 40)
+			var row := Rect2(panel.position.x + 16, y, panel.size.x - 32, 38 if runas else 40)
 			var me: bool = m == g.P[0]
 			g.draw_rect(row, Color(0.12, 0.1, 0.05, 0.9) if me else Color(0.08, 0.09, 0.13, 0.9))
 			if me:
@@ -259,11 +264,11 @@ static func board(g) -> void:
 				UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))
-			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done))}
+			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done)), "RUNAS": str(m.runas_capturadas)}
 			for k in cols:
 				UI.text(g, vals[k], Vector2(panel.position.x + cols[k] - 30, y + 26), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
-			y += 44.0
-		y += 10.0
+			y += 41.0 if runas else 44.0
+		y += 6.0 if runas else 10.0
 	UI.text(g, "Segure TAB para ver o placar", Vector2(panel.position.x, panel.end.y - 10), 10, Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 
 

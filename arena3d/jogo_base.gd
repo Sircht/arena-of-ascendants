@@ -48,6 +48,8 @@ const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (pad
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
+const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
+const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -149,6 +151,7 @@ var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
 var bau3d: Node3D = null
+var runas3d: Node3D = null   # arena3d/runas_3d.gd, só na Disputa das Runas
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -240,6 +243,8 @@ func _carregar_ascensao() -> void:
 	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
 	if str(_cfg_partida.get("mode", "")) == "treino":
 		mapa = MAPA_DOJO.new()
+	elif str(_cfg_partida.get("mode", "")) == "runas":
+		mapa = MAPA_RUNAS.new()
 	else:
 		mapa = criar_mapa(OS.get_cmdline_user_args())
 	_tem_mirante = mapa.has_method("revela_mirante")
@@ -338,6 +343,11 @@ func _carregar_ascensao() -> void:
 	bau3d.preparar(Callable(self, "mundo"), sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
 	add_child(bau3d)
 	meteoro3d.preparar(Callable(self, "_mundo"))
+	if mapa is MAPA_RUNAS:
+		runas3d = RUNAS_3D.new()
+		runas3d.name = "Runas3D"
+		add_child(runas3d)
+		runas3d.preparar(mapa)
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -615,7 +625,7 @@ func _criar_fog() -> void:
 		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
 	mat.render_priority = 1
 	var mi := MeshInstance3D.new()
-	mi.mesh = _manto(0.18)
+	mi.mesh = mapa.manto_visao(0.18) if mapa.has_method("manto_visao") else _manto(0.18)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -948,7 +958,7 @@ func _lutando() -> bool:
 
 func _quem_segue():
 	var p0 = sim.P[0]
-	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3"]:
+	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3", "runas"]:
 		return sim.spect_target()
 	return p0
 
@@ -1214,7 +1224,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		mod = Color(0.7, 0.9, 1.0, 1.0)
 	if m.flash > 0.0:
 		mod = Color(3.0, 3.0, 3.0, mod.a)
-	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
+	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa", "runas"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	sp.modulate = mod
 	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
@@ -1443,6 +1453,8 @@ func atualizar_cena(dt: float) -> void:
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+	if runas3d != null:
+		runas3d.atualizar(sim, dt)
 	if mapa.has_method("atualizar_dojo"):
 		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
 	_sincronizar_gelo()

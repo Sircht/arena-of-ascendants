@@ -113,13 +113,13 @@ func fechar(g) -> void:
 		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone), "moldura":str(m.get("moldura_eq")), "adorno":str(m.get("adorno_eq")),
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,
-			"ouro":_ouro_base(caos, lugar, r, tempo) if humano and not g.adm_used else -1})
+			"ouro":_ouro_base(caos or g.mode == "runas", lugar, r, tempo) if humano and not g.adm_used else -1})
 		for k in ["dano","recebido","cura","abs","oferta"]:
 			r[k] = roundi(r[k])
 		lista.append(r)
 	final = apurar(lista, tempo, abates_caos if caos else -1)
-	final.merge({"mapa":"Mapa base" if g.render3d else {"ceu":"Céu","vulcao":"Vulcão"}.get(g.map_name,g.map_name.capitalize()),
-		"modo":("Ascensão" if g.render3d else ("Caos em duplas" if g.ffa_duplas else "Caos")) if caos else g.mode,
+	final.merge({"mapa":"Ilhas Partidas" if g.mode == "runas" else "Mapa base" if g.render3d else {"ceu":"Céu","vulcao":"Vulcão"}.get(g.map_name,g.map_name.capitalize()),
+		"modo":"Disputa das Runas" if g.mode == "runas" else ("Ascensão" if g.render3d else ("Caos em duplas" if g.ffa_duplas else "Caos")) if caos else g.mode,
 		"caos":caos, "rede":rede})
 
 static func total(lista:Array, time_id:int, chave:String) -> int:

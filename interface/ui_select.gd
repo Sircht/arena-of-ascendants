@@ -49,7 +49,7 @@ static func bloco_modo_bots_visivel() -> bool:
 
 
 static func subtitulo_modo(g) -> String:
-	return {"1x1": "DUELO", "3x3": "TIMES", "ffa": "ASCENSÃO · PEDRALUZ · CARTAS"}.get(g.mode, "")
+	return {"1x1": "DUELO", "3x3": "TIMES", "ffa": "ASCENSÃO · PEDRALUZ · CARTAS", "runas": "DISPUTA DAS RUNAS · 5 CONTRA 5"}.get(g.mode, "")
 
 
 static func logout_rect() -> Rect2:
@@ -490,9 +490,10 @@ static func draw_top(g, mp: Vector2) -> void:
 static func draw_team(g, cls: String) -> void:
 	painel(g, Rect2(8, 80, 156, 462))
 	UI.title(g, "SUA EQUIPE", Vector2(20, 108), 17, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-	var n := 3 if g.mode == "3x3" else 1
+	var n: int = {"3x3": 3, "runas": 5}.get(g.mode, 1)
+	var passo := 84 if n > 4 else 96
 	for i in range(n):
-		var r := Rect2(16, 120 + i * 96, 140, 88)
+		var r := Rect2(16, 120 + i * passo, 140, passo - 8)
 		var c2: String = cls
 		var known := i == 0
 		if i > 0 and g.sel_phase == "lock":
@@ -509,7 +510,7 @@ static func draw_team(g, cls: String) -> void:
 			UI.text(g, "BOT", r.position + Vector2(58, 26), 14, CREAM)
 		UI.text(g, g.acc_name if i == 0 else "escolhe no fim", r.position + Vector2(58, 44), 11, Color(0.7, 0.82, 0.95))
 		var conf: bool = i == 0 and g.sel_phase == "lock"
-		UI.text(g, "CONFIRMADO" if conf else "ESCOLHENDO", r.position + Vector2(8, 78), 12,
+		UI.text(g, "CONFIRMADO" if conf else "ESCOLHENDO", r.position + Vector2(8, passo - 18), 12,
 			Color(0.45, 1.0, 0.6) if conf else GOLD)
 	var lr := logout_rect()
 	painel(g, lr, Color(GOLD, 0.5))

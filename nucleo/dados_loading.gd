@@ -6,6 +6,8 @@ extends RefCounted
 
 const MAPA := "res://data/mapas3d/arena_definitiva.json"
 const MODOS := "res://data/modos_menu.json"
+const MAPA_RUNAS := "res://data/mapas3d/ilhas_runas.json"
+const RUNAS := "res://data/runas.json"
 const PONTOS := "res://data/pontos_partida.json"
 
 static var _cache := {}
@@ -22,6 +24,8 @@ static func _json(p: String) -> Dictionary:
 static func nome_mapa(modo: String) -> String:
 	if modo == "treino":
 		return ""
+	if modo == "runas":
+		return str(_json(MAPA_RUNAS).get("nome", ""))
 	return str(_json(MAPA).get("nome", "")).get_slice("(", 0).strip_edges()
 
 
@@ -34,6 +38,8 @@ static func rotulo_modo(modo: String) -> String:
 static func meta(modo: String, sala_cfg := {}) -> int:
 	if modo == "treino":
 		return 0
+	if modo == "runas":
+		return int(_json(RUNAS).get("pontos_iniciais", 150))   # pontos com que cada time começa
 	return int(sala_cfg.get("meta_pontos", _json(PONTOS).get("meta_padrao", 0)))
 
 
@@ -54,6 +60,9 @@ static func da_partida(cfg: Dictionary, sala := {}) -> Dictionary:
 	# mesma ordem de main.gd start_round: os nomes dos bots saem do fim da lista
 	var nomes: Array = (cfg.get("bot_names", []) as Array).duplicate()
 	var foes: Array = cfg.get("foe_cls", [])
+	if modo == "runas":
+		for cls in cfg.get("ally_cls", []):
+			lista.append(_bot(str(nomes.pop_back()) if not nomes.is_empty() else "", str(cls), 0))
 	for i in foes.size():
 		var duo := bool(cfg.get("ffa_duplas", false)) and (i + 1) / 2 == 0
 		lista.append(_bot(str(nomes.pop_back()) if not nomes.is_empty() else "", str(foes[i]), 0 if duo else 1))
@@ -103,9 +112,11 @@ static func do_jogo(g) -> Dictionary:
 		return out
 	var COL = load("res://nucleo/colecao.gd")
 	var perfil: Dictionary = g.prof if g.prof is Dictionary else {}
-	out["jogadores"] = da_partida({"acc_name": g.acc_name, "my_cls": g.my_cls, "mode": modo, "foe_cls": g.foe_cls,
+	out["jogadores"] = da_partida({"acc_name": g.acc_name, "my_cls": g.my_cls, "mode": modo, "foe_cls": g.foe_cls, "ally_cls": g.ally_cls,
 		"ffa_duplas": g.ffa_duplas, "visual": COL.visual(perfil), "bot_names": g.nomes_bots,
 		"skin": load("res://nucleo/skins_heroi.gd").equipada(g.my_cls, perfil)})["jogadores"]
+	if modo == "runas":
+		return out   # da_partida já pôs os aliados
 	var amigos: Array = []
 	for i in g.ally_cls.size():
 		var p: Dictionary = g.party[i] if i < g.party.size() and g.party[i] is Dictionary else {}

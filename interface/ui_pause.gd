@@ -12,7 +12,7 @@ const CTRL := preload("res://nucleo/controles.gd")
 const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
 const E := preload("res://interface/hub/estilo.gd")
 const TX := preload("res://interface/hub/textos.gd")
-const LARGURA := {"config": 654.0, "dojo": 440.0}   # as outras páginas usam LARGURA_MENU
+const LARGURA := {"config": 654.0, "dojo": 440.0, "minimapa": 400.0}   # as outras páginas usam LARGURA_MENU
 const LARGURA_MENU := 360.0
 # canais de som que cada volume controla (mixagem em data/audio.json)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "passos": ["Passos"],
@@ -92,7 +92,7 @@ static func close(g) -> void:
 
 static func back(g) -> void:
 	CFG.soltar(g)
-	if g.pause_page == "teclas":
+	if g.pause_page in ["teclas", "minimapa"]:
 		sair_das_teclas(g)
 	elif g.pause_page in ["main", "dojo"]:
 		close(g)
@@ -102,7 +102,7 @@ static func back(g) -> void:
 	g.sfx.play("click", -6.0)
 
 
-## Teclas e controle abre pela lista do menu ou pela aba do hub: volta para onde estava.
+## Teclas e controle e o ajuste do minimapa abrem pela lista do menu ou pela aba do hub: voltam para onde estavam.
 static func sair_das_teclas(g) -> void:
 	if g.state == "hub" and g.hub_tab == "config":
 		close(g)
@@ -126,6 +126,7 @@ static func painel(g, pagina: String) -> Rect2:
 	match pagina:
 		"main": altura = 84.0 + itens_main(g).size() * 56.0 + 26.0
 		"config": altura = 66.0 + CFG.tamanho().y + 74.0
+		"minimapa": altura = 112.0 + CFG.dados()["minimapa"].size() * CFG.LINHA + 74.0
 		"dojo": altura = 76.0 + CFG.dados()["dojo"].size() * CFG.LINHA + 82.0
 	var larg: float = LARGURA.get(pagina, LARGURA_MENU)
 	return Rect2(480.0 - larg * 0.5, 300.0 - altura * 0.5, larg, altura)
@@ -135,7 +136,9 @@ static func painel(g, pagina: String) -> Rect2:
 static func linhas(g) -> Array:
 	var p := painel(g, g.pause_page)
 	if g.pause_page == "dojo":
-		return CFG.linhas_dojo(Rect2(p.position.x + 32.0, p.position.y + 76.0, p.size.x - 64.0, 0.0))
+		return CFG.linhas_de("dojo", Rect2(p.position.x + 32.0, p.position.y + 76.0, p.size.x - 64.0, 0.0))
+	if g.pause_page == "minimapa":
+		return CFG.linhas_de("minimapa", Rect2(p.position.x + 32.0, p.position.y + 106.0, p.size.x - 64.0, 0.0))
 	return CFG.linhas(origem_lista(g)) if g.pause_page == "config" else []
 
 
@@ -158,6 +161,10 @@ static func buttons(g, pagina := "") -> Array:
 				y += 56
 		"config":
 			out.append([Rect2(painel.get_center().x - 100.0, painel.end.y - 56.0, 200.0, 38.0), "back", TX.t("config.voltar")])
+		"minimapa":
+			var metade := w * 0.5 - 6.0
+			out.append([Rect2(x, painel.end.y - 58.0, metade, 38.0), "mapa_restaurar", TX.t("config.minimapa.restaurar")])
+			out.append([Rect2(x + metade + 12.0, painel.end.y - 58.0, metade, 38.0), "mapa_voltar", TX.t("config.voltar")])
 		"dojo":
 			var meio := w * 0.5 - 6.0
 			out.append([Rect2(x, painel.end.y - 60.0, meio, 40.0), "leave", TX.t("config.dojo.sair")])
@@ -175,8 +182,13 @@ static func click(g, mp: Vector2) -> void:
 	if g.pause_page == "teclas":
 		UIT.click(g, mp)
 		return
-	var id := CFG.click(g, linhas(g), mp, origem_lista(g))
-	if id in ["teclas", "dojo_heroi", "dojo_simulador"]:
+	if g.pause_page == "minimapa":
+		var pega: String = g.MINIMAPA.pegar(g, mp)   # ele fica por cima do painel
+		if pega != "":
+			g.slider_ativo = pega
+			return
+	var id := CFG.click(g, linhas(g), mp)
+	if id in ["teclas", "minimapa", "dojo_heroi", "dojo_simulador"]:
 		press(g, id)
 	if id != "":
 		return
@@ -191,7 +203,12 @@ static func press(g, id: String) -> void:
 	match id:
 		"resume":
 			close(g)
-		"config", "teclas":
+		"mapa_restaurar":
+			g.MINIMAPA.restaurar(g)
+			save_settings(g)
+		"mapa_voltar":
+			back(g)
+		"config", "teclas", "minimapa":
 			g.pause_open = true
 			g.pause_page = id
 		"dojo_heroi":
@@ -241,15 +258,17 @@ static func draw(g) -> void:
 	var mp: Vector2 = g.get_global_mouse_position()
 	C.cortina(g)
 	C.painel(g, painel, true)
-	var title: String = {"main": "PAUSA", "config": TX.t("config.titulo"), "dojo": TX.t("config.dojo.titulo"), "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?"}.get(g.pause_page, "")
+	var title: String = {"main": "PAUSA", "config": TX.t("config.titulo"), "dojo": TX.t("config.dojo.titulo"), "minimapa": TX.t("config.minimapa.titulo"), "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?"}.get(g.pause_page, "")
 	C.nobre(g, title, Vector2(painel.position.x, painel.position.y + 42), 24, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 	match g.pause_page:
 		"main":
-			var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
+			var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "runas": "Disputa das Runas", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
 			UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 			UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
-		"config", "dojo":
+		"config", "dojo", "minimapa":
 			CFG.draw(g, linhas(g), mp)
+			if g.pause_page == "minimapa":
+				C.paragrafo(g, TX.t("config.minimapa.dica"), painel.position + Vector2(32.0, 68.0), painel.size.x - 64.0, E.T_CORPO, E.APAGADO, 0, 1.35, HORIZONTAL_ALIGNMENT_CENTER)
 			if g.pause_page == "dojo":
 				C.texto(g, TX.t("config.dojo.dica"), Vector2(painel.position.x, painel.position.y + 61), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 		_:
@@ -260,3 +279,5 @@ static func draw(g) -> void:
 	for b in buttons(g):
 		var principal: bool = b[1] == "resume" or (b[1] == "back" and g.pause_page != "config")
 		C.botao(g, b[0], b[2], mp, "principal" if principal else "comum", true, E.T_DESTAQUE)
+	if g.pause_page == "minimapa":
+		g.MINIMAPA.desenhar_ajuste(g, mp)

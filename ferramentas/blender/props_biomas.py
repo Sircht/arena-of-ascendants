@@ -815,4 +815,5 @@ def main():
         print(f"{k:14s} triângulos (cheia, leve) {v}")
 
 
-main()
+if __name__ == "__main__":
+    main()

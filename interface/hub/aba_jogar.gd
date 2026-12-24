@@ -8,9 +8,12 @@ const TX := preload("res://interface/hub/textos.gd")
 const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
 const PALCO := preload("res://interface/hub/palco.gd")
+const RUNAS := preload("res://nucleo/modo_runas.gd")
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 
 const RODAPE_Y := 532.0
+const MODOS := ["ffa", "runas"]     # rótulos em data/modos_menu.json
+static var modo_escolhido := "ffa"  # g.mode muda no Dojo e na sala; a escolha do painel fica aqui
 
 
 # ---------------------------------------------------------------- áreas clicáveis
@@ -21,8 +24,8 @@ static func _linha(y: float, h: float) -> Rect2:
 	var p := painel_rect()
 	return Rect2(p.position.x + E.RESPIRO, p.position.y + y, p.size.x - E.RESPIRO * 2.0, h)
 
-static func modo_rect() -> Rect2:
-	return _linha(44, 52)
+static func modo_rect(i := 0) -> Rect2:
+	return _linha(38 + i * 28, 25)
 
 static func formato_rect(i: int) -> Rect2:
 	return C.segmento_rect(_linha(108, 28), i, 2)
@@ -75,12 +78,24 @@ static func _painel(g, mp: Vector2) -> void:
 	var p := painel_rect()
 	C.painel(g, p)
 	C.secao(g, TX.t("jogar.titulo"), p, p.position.y + 28, E.T_SECAO)
-	# só existe um modo fora da sala personalizada: é informação, não botão
-	var mr := modo_rect()
-	C.placa(g, mr, Color(E.OURO, 0.24), Color(E.OURO_FUNDO, 0.12), E.OURO)
-	C.nobre(g, str(D.json("modos_menu.json").get("rotulos", {}).get("ffa", "")), Vector2(mr.position.x, mr.position.y + 25), 20, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x)
-	C.texto(g, TX.t("jogar.modo_info", [ASC_BOTS.jogadores(bool(g.ffa_duplas))]), Vector2(mr.position.x, mr.position.y + 42), E.T_LEGENDA + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x)
-	C.segmentos(g, _linha(108, 28), [TX.t("jogar.solo"), TX.t("jogar.duplas")], 1 if g.ffa_duplas else 0, mp)
+	for i in range(MODOS.size()):
+		var mr := modo_rect(i)
+		var on: bool = modo_escolhido == MODOS[i]
+		var sobre := mr.has_point(mp)
+		C.UI.hov(g, mr, sobre)
+		if on:
+			C.placa(g, mr, Color(E.OURO, 0.24), Color(E.OURO_FUNDO, 0.12), E.OURO)
+		else:
+			g.draw_rect(mr, Color(E.CAMPO_HOVER, 0.6 if sobre else 0.25))
+			g.draw_rect(mr, E.LINHA_FRACA, false, 1.0)
+		C.nobre(g, str(D.json("modos_menu.json").get("rotulos", {}).get(MODOS[i], "")), Vector2(mr.position.x, mr.position.y + 18), 15, E.OURO_CLARO if on or sobre else E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, mr.size.x)
+	var lf := _linha(108, 28)
+	if modo_escolhido == "runas":
+		# sem solo nem duplas: são sempre dois times de cinco
+		C.texto(g, TX.t("jogar.runas_info", [int(RUNAS.n("jogadores_por_time", 5)), int(RUNAS.n("jogadores_por_time", 5))]), Vector2(lf.position.x, lf.position.y + 11), E.T_CORPO, E.TEXTO, HORIZONTAL_ALIGNMENT_CENTER, lf.size.x)
+		C.texto(g, TX.t("jogar.runas_regra", [int(RUNAS.n("pontos_iniciais", 150))]), Vector2(lf.position.x, lf.position.y + 26), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lf.size.x)
+	else:
+		C.segmentos(g, lf, [TX.t("jogar.solo"), TX.t("jogar.duplas")], 1 if g.ffa_duplas else 0, mp)
 	C.segmentos(g, _linha(146, 28), g.DIFF_NAMES, g.diff, mp)
 	C.botao(g, jogar_rect(), TX.t("jogar.botao"), mp, "principal", true, 19)
 	var yy := p.position.y + 268.0
@@ -127,8 +142,14 @@ static func _rodape(g, mp: Vector2) -> void:
 
 # ---------------------------------------------------------------- clique
 static func click(g, mp: Vector2) -> void:
+	for i in range(MODOS.size()):
+		if modo_rect(i).has_point(mp):
+			modo_escolhido = MODOS[i]
+			_preparar(g)
+			g.sfx.play("click")
+			return
 	for i in range(2):
-		if formato_rect(i).has_point(mp):
+		if modo_escolhido == "ffa" and formato_rect(i).has_point(mp):
 			g.ffa_duplas = i == 1
 			_preparar(g)
 			g.sfx.play("click")
@@ -144,7 +165,7 @@ static func click(g, mp: Vector2) -> void:
 			return
 	if jogar_rect().has_point(mp):
 		_preparar(g)
-		g.UIH.go_select(g, "ffa")
+		g.UIH.go_select(g, modo_escolhido)
 	elif treinar_rect().has_point(mp):
 		g.go_training()
 	elif rodape_rect(0).has_point(mp) or rodape_rect(1).has_point(mp):
@@ -154,10 +175,10 @@ static func click(g, mp: Vector2) -> void:
 		g.UIH.AMIGOS.abrir(g)
 
 
-# fora da sala personalizada o modo é sempre Ascensão contra bots (data/modos_menu.json)
+# fora da sala personalizada são dois modos, sempre contra bots: Ascensão e Disputa das Runas (data/modos_menu.json)
 static func _preparar(g) -> void:
 	g.modo3d = true
-	g.mode = "ffa"
+	g.mode = modo_escolhido
 	g.match_vs = "bots"
 	ASC_BOTS.aplicar(g)
 
