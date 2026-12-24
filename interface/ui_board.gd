@@ -235,7 +235,7 @@ static func board(g) -> void:
 	var cols := {"K": 470.0, "D": 520.0, "A": 570.0, "KDA": 625.0, "DANO": 690.0}
 	if runas:
 		cols["RUNAS"] = 415.0
-	var y := panel.position.y + 62.0
+	var y := panel.position.y + (50.0 if runas else 62.0)
 	for team in [g.P[0].team, 1 - g.P[0].team]:
 		var members: Array = g.P.filter(func(o): return o.team == team)
 		members.sort_custom(func(a, b): return a.kills * 3 + a.assists > b.kills * 3 + b.assists)
@@ -248,7 +248,7 @@ static func board(g) -> void:
 			UI.text(g, k, Vector2(panel.position.x + cols[k] - 30, y + 17), 11, Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 60.0)
 		y += 30.0
 		for m in members:
-			var row := Rect2(panel.position.x + 16, y, panel.size.x - 32, 40)
+			var row := Rect2(panel.position.x + 16, y, panel.size.x - 32, 38 if runas else 40)
 			var me: bool = m == g.P[0]
 			g.draw_rect(row, Color(0.12, 0.1, 0.05, 0.9) if me else Color(0.08, 0.09, 0.13, 0.9))
 			if me:
@@ -267,8 +267,8 @@ static func board(g) -> void:
 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done)), "RUNAS": str(m.runas_capturadas)}
 			for k in cols:
 				UI.text(g, vals[k], Vector2(panel.position.x + cols[k] - 30, y + 26), 16, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
-			y += 44.0
-		y += 10.0
+			y += 41.0 if runas else 44.0
+		y += 6.0 if runas else 10.0
 	UI.text(g, "Segure TAB para ver o placar", Vector2(panel.position.x, panel.end.y - 10), 10, Color(0.7, 0.72, 0.82), HORIZONTAL_ALIGNMENT_CENTER, panel.size.x)
 
 

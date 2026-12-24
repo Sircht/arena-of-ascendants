@@ -30,7 +30,7 @@
     "CAPTURANDO": "CAPTURING",
     "INIMIGO CAPTURANDO": "ENEMY CAPTURING",
     "Fique parado para capturar": "Stand still to capture",
-    "%d pontos · %d runas agora": "%d points · %d runes now",
+    "%d pontos · runas: %d": "%d points · runes: %d",
     "PLACAR  -  DISPUTA DAS RUNAS  ·  CICLO %d": "SCOREBOARD  -  RUNE DISPUTE  ·  CYCLE %d",
     "SUA BASE · protegido": "YOUR BASE · protected",
     "SUA BASE · protegido, recuperando vida": "YOUR BASE · protected, recovering health",

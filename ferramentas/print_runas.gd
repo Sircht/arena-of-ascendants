@@ -34,6 +34,9 @@ func _esperar(quadros: int) -> void:
 # adianta a partida sem desenhar cada passo (PC sem placa de vídeo leva segundos por quadro)
 func _simular(pronto: Callable) -> void:
 	for i in range(600):
+		for m in cena.sim.P.slice(1):
+			m.lock = 1.0   # os bots ficam parados na pose
+			m.hp = maxf(m.hp, m.maxhp * 0.3)
 		cena.sim.step()
 		if pronto.call():
 			break
@@ -54,6 +57,15 @@ func _menu() -> void:
 	g.UIH.go_select(g, "runas")
 	await _esperar(40)
 	await _salvar("selecao")
+	g.go_hub()
+	g.UILAN.open(g, true)
+	await _esperar(10)
+	if g.net.role != "host":
+		g.net.host("Runas")
+	g.net.host_set_cfg({"modo": "runas"})
+	g.UILAN.config_aberta = true
+	await _esperar(20)
+	await _salvar("sala")
 	quit(0)
 
 
@@ -81,13 +93,22 @@ func _jogo() -> void:
 	await _esperar(25)
 	await _salvar("inicio")
 	var eu = sim.P[0]
+	sim.proj.clear()
+	sim.areas.clear()
 	for m in sim.P:
 		m.bot = false
+		m.fire = false
+		m.mx = 0.0
+		m.my = 0.0
+		if m.hp <= 0.0:
+			sim.respawn(m)
+		m.hp = m.maxhp * (1.0 - 0.12 * m.slot)
+		m.lock = 30.0 if m != eu else 0.0
 	var r: Dictionary = sim.runas["lista"][0]
 	var C := Vector2(float(r["x"]), float(r["y"]))
 	var lugares := [Vector2(-40, 26), Vector2(-150, 70), Vector2(-190, -40), Vector2(-120, 150), Vector2(-230, 60)]
 	for m in sim.P:
-		var k: Vector2 = lugares[m.slot] if m.team == 0 else -lugares[m.slot] + Vector2(60, 0)
+		var k: Vector2 = lugares[m.slot] if m.team == 0 else -lugares[m.slot] * 1.6 + Vector2(60, 0)
 		m.x = C.x + k.x
 		m.y = C.y + k.y
 	sim.pontos_time = [112, 87]

@@ -12,7 +12,7 @@ const NOITE := Color(0.03, 0.04, 0.08, 0.82)
 const ORDEM_TELA := [1, 0, 2]      # no topo: runa do norte, do centro e do sul
 
 static var _lido := 0              # último aviso já mostrado neste PC
-static var _descontos: Array = []  # números que sobem ao lado do placar: [time, texto, tempo que resta]
+static var _descontos: Array = []  # números que sobem ao lado do placar: [time, pontos perdidos, tempo que resta]
 static var _avisou_ciclo := -1
 static var _msec := 0
 static var _mostra := [150.0, 150.0]   # a barra desce devagar até o valor de verdade
@@ -71,9 +71,9 @@ static func _um_aviso(g, eu: int, tipo: String, time: int, valor: int) -> void:
 	var ruim := CORES.cor_relacao("inimigo").lightened(0.25)
 	match tipo:
 		"abate":
-			_descontos.append([1 - time, "-%d" % valor, 1.6])
+			_desconto(1 - time, valor, 1.6)
 		"captura":
-			_descontos.append([1 - time, "-%d" % int(REGRA.n("perda_por_captura", 1)), 1.6])
+			_desconto(1 - time, int(REGRA.n("perda_por_captura", 1)), 1.6)
 			g._aviso_local("%s %s" % [REGRA.NOMES[valor], "É NOSSA" if nosso else "É DO INIMIGO"], bom if nosso else ruim, 24,
 				"brilho_cristal" if nosso else "zona_borda")
 		"interrompida":
@@ -84,10 +84,20 @@ static func _um_aviso(g, eu: int, tipo: String, time: int, valor: int) -> void:
 			if time < 0:
 				g._aviso_local("CICLO EMPATADO · RUNAS NEUTRAS", Color.WHITE, 30, "round")
 				return
-			_descontos.append([1 - time, "-%d" % valor, 2.4])
+			_desconto(1 - time, valor, 2.4)
 			g._aviso_local(("O INIMIGO PERDE %d PONTOS" if nosso else "SEU TIME PERDE %d PONTOS") % valor, bom if nosso else ruim, 34,
 				"round_win" if nosso else "round_lose")
 			g._aviso_local("Novo ciclo: as três runas estão neutras", Color.WHITE, 18)
+
+
+# perdas seguidas do mesmo time somam num número só
+static func _desconto(time: int, valor: int, segundos: float) -> void:
+	for d in _descontos:
+		if int(d[0]) == time:
+			d[1] = int(d[1]) + valor
+			d[2] = segundos
+			return
+	_descontos.append([time, valor, segundos])
 
 
 # ------------------------------------------------------------------ topo da tela
@@ -153,14 +163,12 @@ static func _lado(g, lado: int, time: int, dt: float) -> void:
 			g.draw_rect(Rect2(x, 65, 26, 3), Color(0, 0, 0, 0.7))
 			g.draw_rect(Rect2(x, 65, 26.0 * clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0), 3), Color(0.35, 0.95, 0.5))
 		i += 1
-	var pilha := 0
 	for d in _descontos:
 		if int(d[0]) != time:
 			continue
 		var x := barra.position.x - 46.0 if lado == 0 else barra.end.x + 6.0
-		UI.title(g, str(d[1]), Vector2(x, 30.0 + pilha * 20.0), 20, Color(1.0, 0.45, 0.35, clampf(float(d[2]) * 1.5, 0.0, 1.0)),
+		UI.title(g, "-%d" % int(d[1]), Vector2(x, 30.0), 20, Color(1.0, 0.45, 0.35, clampf(float(d[2]) * 1.5, 0.0, 1.0)),
 			HORIZONTAL_ALIGNMENT_RIGHT if lado == 0 else HORIZONTAL_ALIGNMENT_LEFT, 40.0)
-		pilha += 1
 
 
 # o que acontece se o ciclo acabar agora
@@ -249,7 +257,7 @@ static func no_minimapa(g, ponto: Callable) -> void:
 
 # ------------------------------------------------------------------ placar do TAB e fim
 static func linha_do_time(g, time: int) -> String:
-	return "%d pontos · %d runas agora" % [g.pontos_do_time(time), REGRA.contagem(g)[time]]
+	return "%d pontos · runas: %d" % [g.pontos_do_time(time), REGRA.contagem(g)[time]]
 
 
 static func fim(g) -> void:

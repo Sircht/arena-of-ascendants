@@ -473,7 +473,7 @@ static func draw_resumo_config(g, _mp: Vector2) -> void:
 	var r := Rect2(P.position.x + 640, P.position.y + 96, 232, 150)
 	g.draw_rect(r, Color(0.04, 0.05, 0.1, 0.72))
 	g.draw_rect(r, Color(GOLD, 0.45), false, 1.0)
-	var linhas := [mapa_rotulo(g), "Modo: " + nome_modo(str(cfg.get("modo", "ascensao"))), "Vagas: %d" % SALA.capacidade_limpa(cfg.get("capacidade", 2)), "Meta: %d pontos" % int(cfg.get("meta_pontos", 1300)), "Equipes: %s x %s" % [SALA.nome_cor_time(cfg, 0), SALA.nome_cor_time(cfg, 1)]]
+	var linhas := [mapa_rotulo(g), "Modo: " + nome_modo(str(cfg.get("modo", "ascensao"))), "Vagas: %d" % SALA.capacidade_limpa(cfg.get("capacidade", 2)), "Meta: %d pontos" % (int(g.RUNAS.n("pontos_iniciais", 150)) if str(cfg.get("modo", "")) == "runas" else int(cfg.get("meta_pontos", 1300))), "Equipes: %s x %s" % [SALA.nome_cor_time(cfg, 0), SALA.nome_cor_time(cfg, 1)]]
 	for i in range(linhas.size()):
 		UI.text(g, linhas[i], Vector2(r.position.x + 14, r.position.y + 30 + i * 24), 12, Color.WHITE if i == 0 else Color(0.85, 0.86, 0.92), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 28, i == 0)
 
@@ -591,17 +591,22 @@ static func draw_painel_dir(g, mp: Vector2) -> void:
 	UI.text(g, "PRESET: " + SALA.rotulo_preset(str(cfg.get("preset", "padrao"))), Vector2(pr.position.x + 10, pr.get_center().y + 4), 12, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, pr.size.x - 36, true)
 	g.draw_colored_polygon(PackedVector2Array([Vector2(pr.end.x - 22, pr.get_center().y - 4), Vector2(pr.end.x - 10, pr.get_center().y - 4), Vector2(pr.end.x - 16, pr.get_center().y + 5)]), GOLD)
 	# meta de pontos com slider (só o dono muda)
-	var meta_atual := int(cfg.get("meta_pontos", 1300))
-	UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
-	var msr := meta_slider_rect()
-	if dono and arrastando_meta:
-		if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			slider_para_meta(g, mp.x)
-		else:
-			arrastando_meta = false
-	var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 500)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500))), 0.0, 1.0)
-	draw_slider(g, msr, mfrac, mp_op, [0.0, 0.25, 0.5, 0.75, 1.0], dono and arrastando_meta)
-	UI.text(g, str(meta_atual), Vector2(msr.end.x + 10, msr.get_center().y + 5), 13, Color.WHITE)
+	if str(cfg.get("modo", "")) == "runas":
+		# pontos fixos do modo (data/runas.json): sem slider
+		UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
+		UI.text(g, "Zere os %d pontos do rival" % int(g.RUNAS.n("pontos_iniciais", 150)), Vector2(r.position.x + 10, r.position.y + 372), 13, Color.WHITE)
+	else:
+		var meta_atual := int(cfg.get("meta_pontos", 1300))
+		UI.text(g, "META DE PONTOS", Vector2(r.position.x + 10, r.position.y + 352), 10, GOLD)
+		var msr := meta_slider_rect()
+		if dono and arrastando_meta:
+			if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+				slider_para_meta(g, mp.x)
+			else:
+				arrastando_meta = false
+		var mfrac := clampf(float(meta_atual - PONTOS.valor("meta_minima", 500)) / float(maxi(1, PONTOS.valor("meta_maxima", 3000) - PONTOS.valor("meta_minima", 500))), 0.0, 1.0)
+		draw_slider(g, msr, mfrac, mp_op, [0.0, 0.25, 0.5, 0.75, 1.0], dono and arrastando_meta)
+		UI.text(g, str(meta_atual), Vector2(msr.end.x + 10, msr.get_center().y + 5), 13, Color.WHITE)
 	# resumo das configurações
 	var linhas: Array = SALA.resumo(cfg, net.sala_vagas)
 	for i in range(mini(linhas.size(), 5)):
@@ -789,7 +794,7 @@ static func click(g, mp: Vector2) -> void:
 		if toggle_rect(3).has_point(mp):
 			_cfg_erro(g, net.host_set_cfg({"sem_bots": not bool(cfg.get("sem_bots", false))}))
 			return
-		if meta_slider_rect().grow(6).has_point(mp):
+		if str(cfg.get("modo", "")) != "runas" and meta_slider_rect().grow(6).has_point(mp):
 			arrastando_meta = true
 			slider_para_meta(g, mp.x)
 			return
