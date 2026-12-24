@@ -1,3 +1,7 @@
+## Próxima versão: vida maior na Ascensão
+- Todos os heróis têm 80% mais vida na Ascensão, igual à Disputa das Runas. As lutas duram mais e dá tempo de reagir. Número em `data/cartas.json`, `config.vida_mult`.
+- Cura, zona e poção em porcentagem da vida acompanham sozinhas. Dano, escudos de valor fixo e o Dojo não mudaram.
+
 ## Próxima versão: Disputa das Runas, minimapa ajustável e mapa repintado
 - Modo novo 5 contra 5, Disputa das Runas. Cada time começa com 150 pontos: abate tira 6 e runa capturada tira 1. A cada 120 s, quem tem mais runas tira pontos do inimigo (20 no primeiro ciclo, 30 no segundo e 40 daí em diante) e elas voltam a ficar neutras.
 - Para capturar, clique na runa e canalize por 4 s. Apanhar interrompe.

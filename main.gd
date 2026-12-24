@@ -4005,14 +4005,19 @@ func cur(m: Fighter, maxd: float) -> Vector2:
 	var k := minf(1.0, maxd / d)
 	return clamp_point(Vector2(m.x + dx * k, m.y + dy * k))
 
+# vida do herói antes das cartas. Na Ascensão ela é maior para todos: data/cartas.json, config.vida_mult
+func vida_base(c: String) -> float:
+	return float(CLS[c]["hp"]) * (ccfg("vida_mult", 1.0) if mode == "ffa" else 1.0)
+
+
 func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 	var m := Fighter.new()
 	m.cls = c
 	m.bot = bot
 	m.x = x
 	m.y = CENTER.y
-	m.hp = CLS[c]["hp"]
-	m.maxhp = CLS[c]["hp"]
+	m.maxhp = vida_base(c)
+	m.hp = m.maxhp
 	m.f = PI if bot else 0.0
 	m.ult = gv("ult_inicial", 30.0)
 	m.ghost_hp = m.hp
