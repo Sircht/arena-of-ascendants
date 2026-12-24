@@ -5,6 +5,7 @@ shader_type spatial;
 render_mode specular_disabled;
 
 #include "res://shaders/zona_veu.gdshaderinc"
+#include "res://shaders/profundidade_runas.gdshaderinc"
 
 uniform sampler2D grama : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ruina : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -21,8 +22,6 @@ uniform vec3 trilha_ruina = vec3(0.90, 0.72, 0.55);
 uniform sampler2DArray pinceladas : filter_linear_mipmap, repeat_enable;
 const vec3 pedra_escura[4] = { vec3(0.144, 0.109, 0.067), vec3(0.254, 0.122, 0.054), vec3(0.112, 0.147, 0.231), vec3(0.044, 0.036, 0.044) };   // grama, ruína, gelo, lava
 const vec3 pedra_clara[4] = { vec3(0.485, 0.366, 0.202), vec3(0.624, 0.381, 0.184), vec3(0.381, 0.462, 0.578), vec3(0.175, 0.144, 0.156) };
-uniform vec3 nevoa : source_color = vec3(0.37, 0.44, 0.68);   // para onde o penhasco some
-uniform vec2 nevoa_m = vec2(-3.5, -11.0);
 
 varying vec3 mundo;
 varying vec3 normal_mundo;
@@ -86,6 +85,7 @@ void fragment() {
 		cor *= mix(vec3(1.0), vec3(0.42, 0.36, 0.50), q.b * 0.75);
 		cor *= mix(1.0, 0.72, smoothstep(-0.02, -0.75, mundo.y));   // dobra da beirada
 	}
+	vec3 brilho = vec3(0.0);
 	if (rocha > 0.01) {
 		int b = quente > 0.5 ? 3 : (frio > 0.5 ? 2 : (COLOR.g > 0.5 ? 1 : 0));
 		vec3 n = normalize(normal_mundo);
@@ -100,10 +100,10 @@ void fragment() {
 		r = mix(vec3(dot(r, vec3(0.3, 0.59, 0.11))), r, 0.80);
 		r *= mix(0.74, 1.26, tinta) * 1.12;
 		r *= mix(1.0, 0.62, smoothstep(-0.9, -0.5, mundo.y) * (1.0 - cima));      // sombra debaixo da grama
-		r = mix(r, nevoa, smoothstep(nevoa_m.x, nevoa_m.y, mundo.y) * 0.9);
+		desce_na_nevoa(mundo.y, tinta, r, brilho);
+		brilho *= rocha;
 		cor = mix(cor, r, rocha);
 	}
-	vec3 brilho = vec3(0.0);
 	if (rocha < 0.5 && quente > 0.5) {
 		// as rachaduras de lava respiram
 		float fogo = smoothstep(0.25, 0.6, cor.r - cor.b);

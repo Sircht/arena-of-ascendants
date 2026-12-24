@@ -1,6 +1,7 @@
 ## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
 - As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.
 - Pontes refeitas em tábua lascada, com sinais entalhados, mourões e corda, no mesmo material das pedras e árvores do mapa.
+- Os penhascos escurecem e esfriam conforme descem, até se misturar com o mar de nuvens.
 
 ## Próxima versão: mapa mais nítido e com mais volume
 - Bordas do chão e das pedras mais firmes, com sombra embaixo do que tem altura e luz quente nas quinas.

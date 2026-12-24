@@ -431,6 +431,7 @@ func manto_visao(y: float) -> Mesh:
 # Pontes e o que pende da beirada (ferramentas/blender/pecas_runas.py) entram na mesma fila das pedras e árvores:
 # mesmo material, mesma luz, e o que se repete vira um lote só.
 func _carregar_pecas() -> void:
+	props_biomas.material.set_shader_parameter("some_na_nevoa", true)
 	_mat_chao.set_shader_parameter("pinceladas", props_biomas.material.get_shader_parameter("pinceladas"))
 	var cena := (load(PASTA_RUNAS + "pecas_runas.glb") as PackedScene).instantiate()
 	for mi in cena.find_children("*", "MeshInstance3D", true, false):
