@@ -2,6 +2,7 @@
 # Um GLB por bioma em assets/arena3d/biomas/<bioma>.glb, com uma malha por peça e a versão leve
 # (<peca>_lod1). Tudo usa UM material: a cor pintada vai no vértice e o alfa diz qual quadro do atlas
 # (assets/arena3d/biomas/atlas_props.png) dá a pincelada: 0 pedra, 1 folha, 2 madeira, 3 liso, 4 brilho.
+# As duas UVs não são coordenadas: levam a cor do que pousa em cima da pedra (UV.xy, UV2.x) e quanto (UV2.y).
 # Uso: python3 ferramentas/blender/props_biomas.py
 # ONDE MUDAR: cores em PALETA; forma de cada peça na função com o nome dela.
 # Bioma em PINTADOS usa a folhagem de folhas soltas, a lâmina clara e a pedra de quina marcada.
@@ -54,6 +55,7 @@ class Peca:
         self.bioma = bioma
         self.r = random.Random(semente)
         self.v, self.f, self.cor = [], [], []
+        self.capa = []                    # por canto: cor do que pousa em cima (musgo, neve, areia, cinza) e quanto
         self.nor, self.solta = [], []     # por face: normal pintada (ou None) e se some na versão leve
         self.pintado = bioma in PINTADOS
 
@@ -63,10 +65,17 @@ class Peca:
         bm.verts.index_update()
         for v in bm.verts:
             self.v.append(tuple(v.co))
+        # quanto cada vértice olha para cima, já somando as faces vizinhas: o shader rasga a borda daí
+        cobre = getattr(pinta, "cobre", None) if self.pintado else None
+        cima = {}
+        if cobre:
+            for v in bm.verts:
+                m = sum((f.normal for f in v.link_faces), Vector())
+                cima[v.index] = max(0, m.normalized().y) * min(1, max(0, (v.co.y - .25) / .3)) if m.length > 1e-6 else 0
         for f in bm.faces:
             tom = self.r.uniform(-.07, .07)
             if self.pintado:
-                tom = tom * .6 + (.10 if f in claras and f.normal.y > -.1 else 0)    # quina gasta, mais clara
+                tom = tom * .6 + (self.r.uniform(.06, .34) if f in claras and f.normal.y > -.1 else 0)    # quina gasta, mais clara
             self.nor.append(normal and [normal(v.co) for v in f.verts]); self.solta.append(False)
             self.f.append([base + v.index for v in f.verts])
             for v in f.verts:
@@ -75,6 +84,7 @@ class Peca:
                     q, t = q
                 q = q * (1 + tom)
                 self.cor.append((max(0, q.x), max(0, q.y), max(0, q.z), (t + .5) / 8))
+                self.capa.append((*self.c["topo"], cima[v.index]) if cobre else (0, 0, 0, 0))
         bm.free()
 
     # --- tintas
@@ -85,9 +95,10 @@ class Peca:
             q = c["p0"].lerp(c["p1"], .12 + .62 * h + .22 * max(0, n.y) + .08 * -n.x)
             if self.bioma == "deserto":     # camadas de arenito
                 q = q * (1 + .10 * math.sin(p.y * 7.0 + p.x))
-            if n.y > topo and p.y > .35:
+            if n.y > topo and p.y > .35 and not self.pintado:
                 q = q.lerp(c["topo"], .85)
             return q
+        f.cobre = True
         return f
 
     def grad(self, a, b, y0, y1):
@@ -120,7 +131,21 @@ class Peca:
                 q = k * r.uniform(.88, 1.0)
                 hy = h * y * (r.uniform(.8, 1) if y == 1 else 1)
                 pts.append((cx + math.cos(a) * s * l / 2 * q, y0 + hy, cz + math.sin(a) * s * p / 2 * q))
+        if self.pintado and pinta is None and max(l, p, h) > .9:
+            pts = self.lapida(pts, Vector((cx, y0 + h * .45, cz)), (l, h, p))
+            chanfro = .05 + .02 * max(l, p, h)
         self.casco(pts, pinta or self.pedra(h, y0=y0), chanfro)
+
+    def lapida(self, pts, meio, tam):
+        """Corta lascas grandes do ovo: sobram poucos planos largos, com quina viva entre eles."""
+        r, pts = self.r, [Vector(q) for q in pts]
+        giro = r.uniform(0, math.tau)
+        for i in range(6):
+            a = giro + i * math.tau / 6 + r.uniform(-.3, .3)
+            n = Vector((math.cos(a) / tam[0], r.uniform(.15, .75) / tam[1], math.sin(a) / tam[2])).normalized()
+            d = max((q - meio).dot(n) for q in pts) * r.uniform(.76, .90)
+            pts = [q - n * max(0, (q - meio).dot(n) - d) if q.y > .12 else q for q in pts]
+        return pts
 
     def bloco(self, cx, cy, cz, l, h, p, giro=0.0, pinta=None, tile=PEDRA, chanfro=.06, torto=.04, alt=3.0):
         r, pts = self.r, []
@@ -687,7 +712,7 @@ def malha(q, sem_soltas=False):
     """(posições, normais, cores) por canto de triângulo, com sombreado facetado."""
     pos, cor, nor, k = [], [], [], 0
     for f, pintada, solta in zip(q.f, q.nor, q.solta):
-        c = q.cor[k:k + len(f)]
+        c = [a + b for a, b in zip(q.cor[k:k + len(f)], q.capa[k:k + len(f)])]
         k += len(f)
         if solta and sem_soltas:
             continue
@@ -709,7 +734,7 @@ def normais(pos, cor, pintadas=None):
     if pintadas is not None:
         g = pintadas.reshape(-1, 3, 3)[ok].reshape(-1, 3)
         n = np.where(np.abs(g).sum(1, keepdims=True) > 0, g, n)
-    return t[ok].reshape(-1, 3), n, cor.reshape(-1, 3, 4)[ok].reshape(-1, 4)
+    return t[ok].reshape(-1, 3), n, cor.reshape(-1, 3, cor.shape[-1])[ok].reshape(-1, cor.shape[-1])
 
 
 def leve(pos, cor, ralo=False):
@@ -732,7 +757,7 @@ def leve(pos, cor, ralo=False):
         ok = (t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 0] != t[:, 2])
         if ok.sum() < alvo * .5:
             break   # passou do ponto: fica com a versão anterior
-        saida = (media[inv].reshape(-1, 3, 3)[ok].reshape(-1, 3), cor.reshape(-1, 3, 4)[ok].reshape(-1, 4))
+        saida = (media[inv].reshape(-1, 3, 3)[ok].reshape(-1, 3), cor.reshape(-1, 3, cor.shape[-1])[ok].reshape(-1, cor.shape[-1]))
         if ok.sum() <= alvo:
             break
     return normais(*saida)
@@ -746,7 +771,8 @@ def grava_glb(caminho, malhas):
         linha = np.round(np.hstack([pos, nor, cor]), 4)
         u, inv = np.unique(linha, axis=0, return_inverse=True)
         blocos = [(u[:, :3].astype("<f4"), 5126, "VEC3", 34962), (u[:, 3:6].astype("<f4"), 5126, "VEC3", 34962),
-                  ((np.clip(u[:, 6:], 0, 1) * 65535).round().astype("<u2"), 5123, "VEC4", 34962), (inv.ravel().astype("<u2"), 5123, "SCALAR", 34963)]
+                  ((np.clip(u[:, 6:10], 0, 1) * 65535).round().astype("<u2"), 5123, "VEC4", 34962),
+                  (u[:, 10:12].astype("<f4"), 5126, "VEC2", 34962), (u[:, 12:14].astype("<f4"), 5126, "VEC2", 34962), (inv.ravel().astype("<u2"), 5123, "SCALAR", 34963)]
         ids = []
         for dado, tipo, forma, alvo in blocos:
             b = dado.tobytes()
@@ -758,7 +784,7 @@ def grava_glb(caminho, malhas):
                 a["min"], a["max"] = dado.min(0).tolist(), dado.max(0).tolist()
             acess.append(a); ids.append(len(acess) - 1)
             buf += b + b"\0" * (-len(b) % 4)
-        meshes.append({"name": nome, "primitives": [{"attributes": {"POSITION": ids[0], "NORMAL": ids[1], "COLOR_0": ids[2]}, "indices": ids[3]}]})
+        meshes.append({"name": nome, "primitives": [{"attributes": {"POSITION": ids[0], "NORMAL": ids[1], "COLOR_0": ids[2], "TEXCOORD_0": ids[3], "TEXCOORD_1": ids[4]}, "indices": ids[5]}]})
     g = {"asset": {"version": "2.0", "generator": "props_biomas.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(meshes)))}],
          "nodes": [{"name": m["name"], "mesh": i} for i, m in enumerate(meshes)], "meshes": meshes, "accessors": acess, "bufferViews": vistas,
          "buffers": [{"byteLength": len(buf)}]}

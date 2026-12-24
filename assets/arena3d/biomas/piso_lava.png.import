@@ -3,20 +3,21 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://de8yobl2joc"
-path="res://.godot/imported/piso_lava.png-e4d9e6b8dd50a10932f2b28b188a99f6.ctex"
+path.bptc="res://.godot/imported/piso_lava.png-e4d9e6b8dd50a10932f2b28b188a99f6.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/arena3d/biomas/piso_lava.png"
-dest_files=["res://.godot/imported/piso_lava.png-e4d9e6b8dd50a10932f2b28b188a99f6.ctex"]
+dest_files=["res://.godot/imported/piso_lava.png-e4d9e6b8dd50a10932f2b28b188a99f6.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0

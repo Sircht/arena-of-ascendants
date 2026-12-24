@@ -45,15 +45,28 @@ void vertex() {
 	normal_mundo = NORMAL;
 }
 
-// duas leituras da mesma pintura (a segunda girada e maior) trocadas por mancha: esconde a repetição
-vec3 pinta(sampler2D t, vec2 p, float m) {
-	vec2 a = p / ladrilho_m;
-	vec2 b = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8)) * p / (ladrilho_m * 1.31) + 0.37;
-	return mix(texture(t, a).rgb, texture(t, b).rgb, m);
+// duas leituras da mesma pintura (a segunda girada e maior) trocadas por mancha: esconde a repetição.
+// Fora da transição só uma das duas aparece, então só ela é lida (o chão cobre quase a tela toda).
+// dx e dy vêm prontos porque dentro de um if a placa não calcula o mipmap direito.
+const mat2 GIRO = mat2(vec2(0.8, 0.6), vec2(-0.6, 0.8));
+
+vec3 pinta(sampler2D t, vec2 p, vec2 dx, vec2 dy, float m) {
+	vec3 a = vec3(0.0);
+	vec3 b = vec3(0.0);
+	if (m < 1.0) {
+		a = textureGrad(t, p / ladrilho_m, dx / ladrilho_m, dy / ladrilho_m).rgb;
+	}
+	if (m > 0.0) {
+		float l = ladrilho_m * 1.31;
+		b = textureGrad(t, GIRO * p / l + 0.37, GIRO * dx / l, GIRO * dy / l).rgb;
+	}
+	return mix(a, b, m);
 }
 
 void fragment() {
 	vec2 p = mundo.xz;
+	vec2 dx = dFdx(p);
+	vec2 dy = dFdy(p);
 	vec4 b = texture(biomas, UV);
 	vec3 q = texture(pintura, UV).rgb;
 	float centro = max(0.0, 1.0 - b.r - b.g - b.b - b.a);
@@ -65,26 +78,26 @@ void fragment() {
 	float cheio = 1.0 - centro;
 	float relva = 0.45 * centro;   // claridade do chão do bioma: a parte clara avança sobre a pedra do caminho
 	if (b.r > 0.004) {
-		vec3 g = pinta(jardim, p, m);
+		vec3 g = pinta(jardim, p, dx, dy, m);
 		relva += g.g * b.r;
 		cor += g * tinta_jardim * b.r;
 		trilha += laje * trilha_jardim * b.r;
 	}
 	if (b.g > 0.004) {
-		vec3 g = pinta(gelo, p, m);
+		vec3 g = pinta(gelo, p, dx, dy, m);
 		relva += (g.g - 0.32) * b.g;
 		cor += g * tinta_gelo * b.g;
 		trilha += laje * trilha_gelo * b.g;
 		brilho += b.g * cintila * 0.22 * smoothstep(0.80, 0.92, g.r) * pow(max(0.0, sin(1.4 * TIME + p.x * 1.7 + p.y * 2.3)), 14.0) * vec3(0.7, 0.9, 1.0);
 	}
 	if (b.b > 0.004) {
-		vec3 g = pinta(deserto, p, m);
+		vec3 g = pinta(deserto, p, dx, dy, m);
 		relva += (g.g - 0.20) * b.b;
 		cor += g * tinta_deserto * b.b;
 		trilha += laje * trilha_deserto * b.b;
 	}
 	if (b.a > 0.004) {
-		vec3 l = pinta(lava, p, m);
+		vec3 l = pinta(lava, p, dx, dy, m);
 		relva += (l.g + 0.08) * b.a;
 		cor += l * tinta_lava * b.a;
 		trilha += laje * trilha_lava * b.a;

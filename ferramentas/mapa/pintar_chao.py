@@ -1,11 +1,11 @@
-# Pinta o chão dos quatro biomas, a pedra do caminho e a pincelada de folha dos props.
+# Pinta o chão dos quatro biomas, a pedra do caminho e as pinceladas de folha e de pedra dos props.
 # Regra de todos: área calma para o olho descansar, detalhe em grupos, nada salpicado por igual.
 #   piso_jardim.png    relva em vários verdes, com touceiras agrupadas
 #   piso_gelo.png      neve macia com poças de gelo liso
 #   piso_deserto.png   areia com ondas do vento só em alguns trechos
 #   piso_lava.png      placas de basalto, com brasa em poucas juntas
 #   piso_caminho.png   pedras de tamanhos bem diferentes assentadas em terra batida
-#   atlas_props.png    só o quadro da folha (os outros ficam como estavam)
+#   atlas_props.png    os quadros da folha e da pedra (os outros ficam como estavam)
 # Uso: python3 ferramentas/mapa/pintar_chao.py [pasta de saída]
 # ONDE MUDAR: cores no começo da função de cada chão.
 import math, os, sys
@@ -103,7 +103,7 @@ def diagrama(raios, torto=9):
                 break
         P.append((melhor, r))
     y, x = np.mgrid[0:T, 0:T].astype(np.float32)
-    x, y = x + torto * (ruido(30) + .33 * ruido(9)), y + torto * (ruido(30) + .33 * ruido(9))
+    x, y = x + torto * (ruido(30, T) + .33 * ruido(9, T)), y + torto * (ruido(30, T) + .33 * ruido(9, T))
     d1 = np.full((T, T), 1e9, np.float32); d2 = d1.copy(); k1 = np.zeros((T, T), int); k2 = k1.copy()
     for i, (p, r) in enumerate(P):
         d = ((x - p[0] + T / 2) % T - T / 2) ** 2 + ((y - p[1] + T / 2) % T - T / 2) ** 2 - r * r
@@ -259,6 +259,30 @@ def quadro_folha():
     return a
 
 
+def quadro_pedra():
+    """Pedra talhada: planos largos de tom diferente, pincelada em diagonal e poucas trincas com lábio claro."""
+    global T
+    velho, T = T, 512
+    P, C, k, junta, _, _ = diagrama(np.concatenate([rng.uniform(70, 100, 6), rng.uniform(34, 52, 9)]), 12)
+    v = .50 + .085 * rng.uniform(-1, 1, len(P))[k] + .035 * ruido(26, T)
+    gy, gx = np.gradient(gaussian_filter(np.minimum(junta, 14), 2, mode="wrap"))
+    v += np.clip(gx * .6 + gy * .8, -1, 1) * np.exp(-junta / 7) * .15 * passo(-.6, .8, ruido(30, T))
+    im = Image.fromarray((np.clip(np.repeat(v[..., None], 3, -1), 0, 1) * 255).astype(np.uint8)); dr = ImageDraw.Draw(im, "RGBA")
+    for _ in range(420):
+        x, y = rng.integers(0, T, 2)
+        q = float(np.clip(v[y, x] + rng.normal(0, .035), 0, 1))
+        folha(dr, x, y, -.9 + rng.normal(0, .3), rng.uniform(26, 60), rng.uniform(9, 18), (q, q, q), 130, rng.normal(0, .25))
+    for _ in range(5):                                  # trinca: risco escuro com luz do lado de baixo
+        x, y, a = *rng.uniform(0, T, 2), rng.uniform(.6, 2.4)
+        for _ in range(rng.integers(3, 6)):
+            c = rng.uniform(14, 30); a += rng.normal(0, .5)
+            folha(dr, x + 1.8, y + 1.8, a, c * 1.15, 4, (.68, .68, .68), 170); folha(dr, x, y, a, c * 1.15, 4.5, (.24, .24, .24), 220)
+            x, y = x + math.cos(a) * c, y + math.sin(a) * c
+    a = gaussian_filter(np.asarray(im)[..., 0].astype(np.float32), .7, mode="wrap")
+    T = velho
+    return a
+
+
 def salva(nome, a):
     Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(f"{S}/{nome}")
 
@@ -271,4 +295,5 @@ if __name__ == "__main__":
     salva("piso_caminho.png", pedras())
     atlas = np.asarray(Image.open(R + "/assets/arena3d/biomas/atlas_props.png").convert("L")).copy()
     atlas[:512, 512:] = quadro_folha()
+    atlas[:512, :512] = quadro_pedra()
     Image.fromarray(atlas).save(S + "/atlas_props.png")
