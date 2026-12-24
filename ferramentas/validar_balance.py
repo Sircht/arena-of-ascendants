@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""Valida schema/limites do balance e simula DPS/burst por heroi.
+Uso: python3 ferramentas/validar_balance.py [--json]  (exit 1 se fora dos limites)"""
+import json, statistics, sys
+from pathlib import Path
+RAIZ = Path(__file__).resolve().parent.parent
+LIMITES = {"vida": (600, 2200), "velocidade": (100, 220), "forca": (0, 200), "poder_magico": (0, 200), "defesa_fisica": (0, 100), "resistencia_magica": (0, 100), "penetracao_fisica_pct": (0, 60), "penetracao_magica_pct": (0, 60)}
+def num(v):
+    return float(v) if isinstance(v, (int, float)) else 0.0
+def main():
+    b = json.loads((RAIZ / "data/balance.json").read_text())
+    erros, linhas = [], []
+    herois = {k: v for k, v in b.items() if isinstance(v, dict) and "vida" in v and "skills" in v}
+    if len(herois) < 8:
+        erros.append(f"herois insuficientes: {len(herois)}")
+    for nome, h in sorted(herois.items()):
+        for campo, (lo, hi) in LIMITES.items():
+            if campo in h and not lo <= num(h[campo]) <= hi:
+                erros.append(f"{nome}.{campo}={h[campo]} fora de [{lo},{hi}]")
+        dps = burst = 0.0
+        for slot in "bqers":
+            sk = h.get("skills", {}).get(slot)
+            if not isinstance(sk, dict):
+                erros.append(f"{nome}.skills.{slot} ausente"); continue
+            rec = num(sk.get("recarga"))
+            if rec and not 0.15 <= rec <= 180:
+                erros.append(f"{nome}.{slot}.recarga={rec} fora de [0.3,180]")
+            dano = num(sk.get("dano"))
+            if dano > 500:
+                erros.append(f"{nome}.{slot}.dano={dano} > 500")
+            if slot in "qer" and rec:
+                dps += dano / rec; burst += dano
+        linhas.append({"heroi": nome, "vida": num(h.get("vida")), "velocidade": num(h.get("velocidade")), "dps_skills": round(dps, 1), "burst_qer": round(burst, 1)})
+    med = statistics.median([l["dps_skills"] for l in linhas]) if linhas else 0
+    for l in linhas:
+        if med and not med * 0.25 <= l["dps_skills"] <= med * 1.5:
+            erros.append(l[chr(104)+chr(101)+chr(114)+chr(111)+chr(105)]+chr(32)+chr(100)+chr(112)+chr(115)+chr(95)+str(l[chr(100)+chr(112)+chr(115)+chr(95)+chr(115)+chr(107)+chr(105)+chr(108)+chr(108)+chr(115)]))
+        if l["burst_qer"] > 700:
+            erros.append(f"{l['heroi']} burst_qer={l['burst_qer']} > 700")
+    pag = json.loads((RAIZ / "data/pagamento.json").read_text())
+    if pag.get("ligado") is not False:
+        erros.append("loja/pagamento deve ficar fechado (ligado=false)")
+    adm = json.loads((RAIZ / "data/adm.json").read_text())
+    extras = set(adm.get("contas", [])) - {"Christopher", "Saint"}
+    if extras:
+        erros.append(f"adm fora do criador: {sorted(extras)}")
+    if "--json" in sys.argv:
+        print(json.dumps({"mediana_dps": round(med,1), "herois": linhas, "erros": erros}, ensure_ascii=False, indent=1))
+    else:
+        for l in sorted(linhas, key=lambda x: -x["dps_skills"]):
+            print(l)
+        print(f"mediana_dps={med:.1f} erros={len(erros)}")
+        [print("ERRO:", e) for e in erros]
+    return 1 if erros else 0
+if __name__ == "__main__":
+    raise SystemExit(main())

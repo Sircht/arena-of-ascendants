@@ -67,6 +67,7 @@ const PONTOS := preload("res://nucleo/pontos_partida.gd")
 const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
+const ADMINC := preload("res://nucleo/admin_console.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
@@ -3042,6 +3043,21 @@ func _on_chat_submit(t: String) -> void:
 		close_chat()
 	else:
 		le_chat.text = ""
+	if t.strip_edges().to_lower().begins_with("/admin"):
+		var adm: Dictionary = ADMINC.executar(t, acc_name, supabase.logado_online(), supabase.configurado())
+		var resp := str(adm.get("resposta", ""))
+		match str(adm.get("acao", "")):
+			"gold":
+				accounts.add_gold(acc_name, int(adm.get("valor", 0)))
+				resp = "gold: " + str(accounts.gold_of(acc_name))
+			"status":
+				resp = "admin " + acc_name + " | loja fechada | amigos online: " + str(supabase.logado_online())
+			"amigos":
+				resp = "amigos: painel no hub (online se logado e schema aplicado)"
+		net.add_chat("", resp, "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
+		UICHAT.selecionar(self, "sistema")
+		le_chat.grab_focus()
+		return
 		le_chat.grab_focus()
 	if net.playing() or (na_sala and net.role != ""):
 		net.send_chat(msg_txt, canal, alvo)

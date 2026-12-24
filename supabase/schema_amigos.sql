@@ -138,3 +138,8 @@ as $$
 $$;
 revoke all on function public.buscar_jogador(text) from public;
 grant execute on function public.buscar_jogador(text) to authenticated;
+
+-- Nomes por ids (so id+nome, autenticados). Aplicar manualmente.
+create or replace function public.perfis_por_ids(p_ids uuid[]) returns table (id uuid, nome text) language sql stable security definer set search_path = public as $$ select p.id, p.nome from public.perfis p where p.id = any(p_ids); $$;
+revoke all on function public.perfis_por_ids(uuid[]) from public;
+grant execute on function public.perfis_por_ids(uuid[]) to authenticated;
