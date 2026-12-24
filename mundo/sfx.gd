@@ -202,7 +202,8 @@ var rec = null   # partida em rede: o anfitrião grava os sons para mandar aos o
 func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
 	var chave := "%s|%d|%d|%d" % [superficie, variante % 4, int(corte_hz / 500.0), int(pan * 4.0)]
 	if not _passo_cache.has(chave):
-		_passo_cache[chave] = PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
+		var amostra := stream_for("passo_chao_%s_%d" % [superficie, variante % 4 + 1])
+		_passo_cache[chave] = amostra if amostra != null else PASSOS.gerar(superficie, variante % 4, corte_hz, pan)
 	for p in pool:
 		if not p.playing:
 			p.stream = _passo_cache[chave]
