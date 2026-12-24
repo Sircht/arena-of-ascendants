@@ -1,0 +1,32 @@
+name: temp-audio-christopher
+on:
+  push:
+    branches: ["audio/passos-e-skills-christopher"]
+    paths: [".github/workflows/temp-audio-christopher.yml"]
+permissions:
+  contents: write
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: audio/passos-e-skills-christopher
+      - name: Diagnostico
+        run: |
+          which ffmpeg ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          ls -l ferramentas/fontes_audio_temp assets/sfx | head -120
+          for f in ferramentas/fontes_audio_temp/*.mp3; do echo "== $f"; ffprobe -v error -show_entries format=duration -show_entries stream=sample_rate,channels -of csv "$f"; ffmpeg -i "$f" -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'; ffmpeg -i "$f" -af silencedetect=noise=-35dB:d=0.08 -f null - 2>&1 | grep -E 'silence_(start|end)' | head -40; done
+          echo ===SFX_GREP===; grep -n -E 'func passo|passo_chao|func toca|assets/sfx|variac|_passo_cache|PASSOS' mundo/sfx.gd
+          echo ===PASSOS===; cat mundo/passos.gd
+          echo ===SFX===; sed -n '1,280p' mundo/sfx.gd
+          echo ===JOGO_PASSO===; grep -n -B4 -A18 -E '_passo_no_pe|pisou|passo_efeito|sfx\.passo|\.passo\(' arena3d/jogo_base.gd | head -220
+          echo ===PESO===; cat arena3d/peso_corpo.gd
+
+
+
+          echo ===SKILLS_SOM===; grep -R -n -i -E '"som"|vorana|boreas|lyra' data/efeitos_skill data/herois herois 2>/dev/null | head -240
+          echo ===AUDIOJSON===; grep -n -i -E 'passo|vorana|boreas|lyra|arco|flecha' data/audio.json | head -120; sed -n '1,80p' data/audio.json
+          echo ===IMPORT===; ls assets/sfx/passo_chao* 2>/dev/null; cat assets/sfx/passo_chao_grama_1.ogg.import 2>/dev/null; ls assets/sfx/*.ogg | head -30
+          echo ===DOCS===; sed -n '1,60p' CHANGELOG.md; grep -n -i -B2 -A4 'passo\|Christopher' docs/AUDIO.md | head -100
+          echo ===GATE===; cat .github/workflows/gate-abas.yml
