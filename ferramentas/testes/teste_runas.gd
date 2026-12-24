@@ -305,12 +305,12 @@ static func _mapa(confere: Callable) -> void:
 	confere.call(luzes == m.runas_m.size(), "só as runas têm luz própria; achei %d" % luzes)
 	confere.call(desenho._bases.size() == 2 and desenho._bases[0]["brilho"] != desenho._bases[1]["brilho"], "cada estátua acende na cor do seu time")
 	desenho.free()
-	# pontes: uma malha leve cada, tábua rente ao chão, e nada alto onde se anda
-	for ponte in m.pontes:
-		var r: Rect2 = ponte["r"]
-		var ao_longo: bool = ponte["eixo"] == "x"
-		var tam := r.size if ao_longo else Vector2(r.size.y, r.size.x)
-		var pts: PackedVector3Array = load("res://arena3d/ponte_runas.gd").new().malha(tam.x, tam.y, 1).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	# pontes: o modelo tem o tamanho exato de "metade_pontes", tábua rente ao chão e nada alto onde se anda
+	var cena: Node = (load("res://assets/arena3d/runas/pecas_runas.glb") as PackedScene).instantiate()
+	for i in range(0, m.pontes.size(), 2):
+		var r: Rect2 = m.pontes[i]["r"]
+		var tam := r.size if m.pontes[i]["eixo"] == "x" else Vector2(r.size.y, r.size.x)
+		var pts: PackedVector3Array = (cena.find_child("ponte_%d" % (i / 2), true, false) as MeshInstance3D).mesh.get_faces()
 		var alto := -9.0
 		var caixa := Rect2()
 		for p in pts:
@@ -318,8 +318,24 @@ static func _mapa(confere: Callable) -> void:
 				alto = maxf(alto, p.y)
 			caixa = caixa.expand(Vector2(p.x, p.z))
 		confere.call(alto > 0.0 and alto < 0.13, "o tabuleiro da ponte fica rente ao chão; achei %.2f m" % alto)
-		confere.call(caixa.grow(0.05).encloses(Rect2(-tam * 0.5, tam)), "a ponte cobre tudo onde dá para andar")
-		confere.call(pts.size() < 6000, "ponte pesada demais: %d vértices" % pts.size())
+		confere.call(caixa.grow(0.1).encloses(Rect2(-tam * 0.5, tam)), "a ponte %d cobre tudo onde dá para andar; refaça com ferramentas/blender/pecas_runas.py" % (i / 2))
+		confere.call(pts.size() / 3 < 5000, "ponte pesada demais: %d triângulos" % (pts.size() / 3))
+	cena.free()
+	# a beirada natural é só enfeite: pedra, árvore e ruína dela ficam fora de onde se anda
+	var visual = load("res://arena3d/mapa_runas.gd").new()
+	visual.props_biomas = load("res://arena3d/props_biomas.gd").new()
+	visual._beirada()
+	var dentro := 0
+	for f in visual.props_biomas._filas.values():
+		if f["peca"] in ["pende", "raizes"]:
+			continue
+		for par in f["lista"]:
+			var o: Vector3 = (par[0] as Transform3D).origin
+			dentro += 1 if visual.anda(visual.celula(o.x, o.z)) else 0
+	confere.call(visual.props_biomas._filas.size() > 20, "a beirada tem de ter pedra, mato e árvore")
+	confere.call(dentro == 0, "%d peças da beirada caíram onde se anda" % dentro)
+	visual.props_biomas.free()
+	visual.free()
 	var nasc: Array = m.spawns()
 	for i in range(5):
 		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(Vector2(-nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)

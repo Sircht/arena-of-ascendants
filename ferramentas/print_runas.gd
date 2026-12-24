@@ -186,6 +186,9 @@ func _pontes(sim, eu) -> void:
 		sim.snap_cam()
 		await _esperar(12)
 		await _salvar("ponte_%d" % (i / 2))
+		print("CUSTO ponte_%d: %d mil triângulos, %d chamadas de desenho" % [i / 2,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
 	quit(0)
 
 

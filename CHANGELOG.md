@@ -1,5 +1,6 @@
-## Próxima versão: pontes entalhadas nas Ilhas Partidas
-- Pontes da Disputa das Runas refeitas: madeira envelhecida, vigas com trança e runas entalhadas, cintas de ferro, postes com lanterna. Só visual, o caminho é o mesmo.
+## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
+- As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.
+- Pontes refeitas em tábua lascada, com sinais entalhados, mourões e corda, no mesmo material das pedras e árvores do mapa.
 
 ## Próxima versão: Disputa das Runas, minimapa ajustável e mapa repintado
 - Modo novo 5 contra 5, Disputa das Runas. Cada time começa com 150 pontos: abate tira 6 e runa capturada tira 1. A cada 120 s, quem tem mais runas tira pontos do inimigo (20 no primeiro ciclo, 30 no segundo e 40 daí em diante) e elas voltam a ficar neutras.
