@@ -297,7 +297,7 @@ func play_loop(kind: String, vol: float = -10.0) -> void:
 	if not enabled or kind == "" or not has_file(kind):
 		return
 	if loops.has(kind) and loops[kind].playing:
-		loops[kind].volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(bus_for(kind))
+		loops[kind].volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(bus_for(kind)) + MIX.ganho_som(kind)
 		return
 	var p: AudioStreamPlayer = loops.get(kind, null)
 	if p == null:
@@ -306,7 +306,7 @@ func play_loop(kind: String, vol: float = -10.0) -> void:
 		loops[kind] = p
 	p.stream = stream_for(kind)
 	p.bus = bus_for(kind)
-	p.volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(p.bus)
+	p.volume_db = vol + float(VOL.get(kind, 0.0)) + MIX.ganho_categoria(p.bus) + MIX.ganho_som(kind)
 	p.pitch_scale = 1.0
 	p.play()
 
