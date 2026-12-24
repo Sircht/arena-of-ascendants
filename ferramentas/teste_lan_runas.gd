@@ -138,7 +138,15 @@ func luta(c) -> bool:
 		sim.pontos_time = [88, 71]
 		sim.runas["lista"][1]["dono"] = 0
 		sim.runas["lista"][2]["dono"] = 1
+		# o convidado fica ao lado da runa do centro; quem clica é ele, no PC dele
+		for m in sim.P:
+			if m.peer != 0:
+				m.x = float(sim.runas["lista"][0]["x"]) + 40.0
+				m.y = float(sim.runas["lista"][0]["y"])
+	if papel == 0 and passo == 2 and sim.runas["lista"][0]["quem"] != null and sim.runas["lista"][0]["quem"].peer != 0:
+		viu["canalizou"] = true
 	if papel == 0 and t_fase > 9.0 and passo == 2:
+		confere(viu.has("canalizou"), "o clique do convidado na runa não começou a canalizar no anfitrião")
 		passo = 3
 		sim.pontos_time[1] = 6
 		sim.RUNAS.abate(sim, sim.P.filter(func(m): return m.team == 1)[0], sim.P[0])
@@ -148,6 +156,10 @@ func luta(c) -> bool:
 			var donos: Array = sim.runas["lista"].map(func(r): return int(r["dono"]))
 			print("VISTO [1] pontos %s, donos %s, ciclo em %.0f s" % [str(sim.pontos_time), str(donos), sim.runas["ciclo_t"]])
 			confere(donos.slice(1) == [0, 1], "donos das runas no convidado: %s" % str(donos))
+			var r: Dictionary = sim.runas["lista"][0]
+			sim.mira3d = func() -> Vector2: return Vector2(float(r["x"]), float(r["y"]))
+			viu["clicou"] = sim.clicar_runa()
+			confere(viu["clicou"], "o convidado está ao lado da runa e o clique não pegou")
 			confere(float(sim.runas["ciclo_t"]) < 119.0, "o relógio do ciclo não chegou ao convidado")
 		if sim.state == "over" or sim.net.in_match == false:
 			viu["fim"] = true

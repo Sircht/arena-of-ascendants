@@ -1528,6 +1528,26 @@ func send_press(k: String) -> void:
 		c_press.rpc_id(1, k)
 
 
+# ---------------------------------------------------------------- clique na runa (Disputa das Runas)
+func send_runa(i: int) -> void:
+	if is_client_match():
+		c_runa.rpc_id(1, i)
+
+
+# o convidado só diz em qual runa clicou; alcance, dono e canalização são conferidos em nucleo/modo_runas.gd
+@rpc("any_peer", "call_remote", "reliable")
+func c_runa(i) -> void:
+	if role != "host" or not in_match or g.mode != "runas":
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	var limpa: int = VAL.limpar_runa(i, g.runas.get("lista", []).size())
+	if limpa < 0 or not VAL.pode_apertar(_press_rate, peer, Time.get_ticks_msec() / 1000.0):
+		return
+	for m in g.P:
+		if m.peer == peer:
+			g.RUNAS.pedir(g, m, limpa)
+
+
 # ---------------------------------------------------------------- emotes (roda do T, só visual)
 func send_emote(id: String) -> void:
 	if is_client_match():

@@ -1,8 +1,9 @@
 extends "res://arena3d/mapa_modular.gd"
 
 # ILHAS PARTIDAS — mapa do modo Disputa das Runas (5 x 5).
-# Nove ilhas flutuantes ligadas por pontes: uma ilha de base por time, duas ilhas de runa, a ilha do
-# centro com a terceira runa e dois mirantes redondos com buff. Os lados são iguais por meia volta.
+# Sete ilhas flutuantes ligadas por pontes curtas. As três runas ficam numa linha reta de oeste a leste, cada
+# uma no meio de uma praça aberta onde cabe a luta inteira. Uma base de cada lado da linha, com três saídas,
+# e dois mirantes redondos com buff nas pontas. Os lados são iguais por meia volta.
 #
 #   data/mapas3d/ilhas_runas.json ......... contornos, pontes, runas, bases e peças (só metade; a outra é girada)
 #   ferramentas/mapa/pintar_runas.py ...... pinta o chão e o minimapa a partir do mesmo arquivo
@@ -129,7 +130,7 @@ func anda(c: String) -> bool:
 	return c != " "
 
 
-# grama nas bases, ruína do deserto nas ilhas de runa, lava no centro e gelo nos mirantes (arena3d/props_biomas.gd)
+# grama nas bases, ruína do deserto nas praças de runa, lava no centro e gelo nos mirantes (arena3d/props_biomas.gd)
 func bioma_do_ponto(x: float, z: float) -> String:
 	var perto := "deserto"
 	var melhor := INF
@@ -213,7 +214,7 @@ func construir() -> void:
 	props_biomas.montar()
 	custo_malhas += props_biomas.total_malhas
 	for c in runas_m:
-		_circulo_no_chao(c, 1.0)
+		_circulo_no_chao(c, 1.0, true)
 	for il in ilhas_m:
 		if il["id"] == "mirante":
 			_circulo_no_chao((il["caixa"] as Rect2).get_center(), 1.0)
@@ -410,8 +411,8 @@ func _tufos() -> void:
 	props_biomas.decorar(ocupado, pintura, 0.55)
 
 
-# mosaico redondo em volta das runas e no meio dos mirantes (o de fora marca a área de captura)
-func _circulo_no_chao(centro: Vector2, escala: float) -> void:
+# mosaico redondo no meio dos mirantes e em volta das runas; nas runas ele cresce em anéis até a beira da praça
+func _circulo_no_chao(centro: Vector2, escala: float, praca := false) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
@@ -420,6 +421,10 @@ func _circulo_no_chao(centro: Vector2, escala: float) -> void:
 	_anel(st, 1.22, 2.36, 12, 0.055, Color("8f8a86"), true)
 	_anel(st, 2.42, 2.62, 24, 0.07, Color("d9ad62"))
 	_anel(st, 2.68, 3.50, 24, 0.045, Color("7b7f8c"))
+	if praca:
+		_anel(st, 5.60, 5.78, 40, 0.05, Color("d9ad62"))
+		_anel(st, 5.84, 6.90, 40, 0.04, Color("8f8a86"), true)
+		_anel(st, 6.96, 7.14, 40, 0.05, Color("d9ad62"))
 	st.generate_normals()
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()

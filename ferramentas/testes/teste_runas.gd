@@ -62,10 +62,18 @@ static func _limpar(g) -> void:
 		r["dono"] = -1
 		r["quem"] = null
 		r["t"] = 0.0
+	for m in g.P:
+		m.runa_pedida_t = 0.0
 	g.runas["espera"] = {}
 	g.runas["ciclo_t"] = REGRA.n("ciclo_s", 120.0)
 	g.pontos_time = [150, 150]
 	g.state = "play"
+
+
+# leva o herói até a runa e clica nela
+static func _clicar(g, m, i: int) -> void:
+	_na_runa(g, m, i)
+	REGRA.pedir(g, m, i)
 
 
 static func _na_runa(g, m, i: int) -> void:
@@ -110,14 +118,54 @@ static func _captura(g, confere: Callable) -> void:
 	var tempo := REGRA.n("capturar_s", 4.0)
 	_limpar(g)
 	_na_runa(g, a, 0)
+	_andar(g, tempo + 1.0)
+	confere.call(g.runas["lista"][0]["quem"] == null and int(g.runas["lista"][0]["dono"]) == -1, "sem clicar na runa ninguém captura")
+	# o clique: em cima da runa e perto dela canaliza; fora dela ou de longe, não
+	a = g.P[0]
+	b = _de_time(g, 1 - a.team)
+	var runa := Vector2(float(g.runas["lista"][0]["x"]), float(g.runas["lista"][0]["y"]))
+	_na_runa(g, a, 0)
+	g.mira3d = func() -> Vector2: return runa + Vector2(150, 0)
+	confere.call(not g.clicar_runa(), "clique fora da runa tem de continuar sendo ataque")
+	g.mira3d = func() -> Vector2: return runa + Vector2(6, 4)
+	a.x = runa.x + (REGRA.n("raio_m", 3.2) + 1.0) * PPM
+	confere.call(not g.clicar_runa(), "de longe o clique na runa não canaliza")
+	_na_runa(g, a, 0)
+	var botao := InputEventMouseButton.new()
+	botao.button_index = MOUSE_BUTTON_LEFT
+	botao.pressed = true
+	confere.call(g.play_action(botao) and g.clique_runa, "clique na runa, de perto, tem de começar a canalizar e não pode virar ataque")
+	REGRA.passo(g, g.DT)
+	confere.call(g.runas["lista"][0]["quem"] == a, "clicou, começa a canalizar no mesmo instante")
+	g.mira3d = Callable()
+	# clicou ainda andando: espera ele parar, mas só um instante
+	_limpar(g)
+	_clicar(g, a, 0)
+	a.mx = 1.0
+	_andar(g, 0.15)
+	a.mx = 0.0
+	_andar(g, 0.1)
+	confere.call(g.runas["lista"][0]["quem"] == a, "clicou andando e parou logo: canaliza")
+	_limpar(g)
+	_clicar(g, a, 0)
+	a.mx = 1.0
+	_andar(g, 0.6)
+	a.mx = 0.0
+	_andar(g, 0.2)
+	confere.call(g.runas["lista"][0]["quem"] == null, "clique antigo não pode começar a captura depois")
+	a = _de_time(g, 0)
+	b = _de_time(g, 1)
+	_limpar(g)
+	_clicar(g, a, 0)
 	_andar(g, tempo - 0.3)
 	confere.call(int(g.runas["lista"][0]["dono"]) == -1, "a runa não pode virar antes do tempo de captura")
 	_andar(g, 0.5)
-	confere.call(int(g.runas["lista"][0]["dono"]) == 0, "parado no círculo captura a runa")
+	confere.call(int(g.runas["lista"][0]["dono"]) == 0, "canalizar até o fim captura a runa")
 	confere.call(g.pontos_time == [150, 149], "capturar tira 1 do outro time: %s" % str(g.pontos_time))
+	REGRA.pedir(g, a, 0)
 	_andar(g, tempo + 1.0)
-	confere.call(g.pontos_time == [150, 149], "ficar numa runa que já é sua não tira mais nada")
-	_na_runa(g, b, 0)
+	confere.call(g.pontos_time == [150, 149], "clicar numa runa que já é sua não tira mais nada")
+	_clicar(g, b, 0)
 	_andar(g, tempo + 0.2)
 	confere.call(int(g.runas["lista"][0]["dono"]) == 1 and g.pontos_time == [149, 149], "o inimigo pode tomar a runa de volta")
 	# o que interrompe
@@ -132,13 +180,16 @@ static func _captura(g, confere: Callable) -> void:
 	for nome in casos:
 		_limpar(g)
 		a.cd["q"] = 0.0
-		_na_runa(g, a, 1)
+		_clicar(g, a, 1)
 		_andar(g, tempo - 0.5)
 		casos[nome].call(a)
 		REGRA.passo(g, g.DT)
 		confere.call(g.runas["lista"][1]["quem"] == null and float(g.runas["lista"][1]["t"]) == 0.0, "%s deveria interromper a captura" % nome)
-		_andar(g, 0.6)
-		confere.call(int(g.runas["lista"][1]["dono"]) == -1, "%s: a captura tem de recomeçar do zero" % nome)
+		for campo in ["mx", "stun", "flash"]:
+			a.set(campo, 0.0)
+		a.fire = false
+		_andar(g, tempo + 1.0)
+		confere.call(int(g.runas["lista"][1]["dono"]) == -1, "%s: depois de interromper, só recomeça com outro clique" % nome)
 	a.cd["q"] = 0.0
 
 
@@ -245,6 +296,16 @@ static func _mapa(confere: Callable) -> void:
 	var nasc: Array = m.spawns()
 	for i in range(5):
 		confere.call(Vector2(nasc[i][0], nasc[i][1]).is_equal_approx(-Vector2(nasc[i + 5][0], nasc[i + 5][1])), "nascer %d deveria ser espelhado" % i)
+	# as runas em linha reta, com praça aberta em volta: nada sólido até 6 m da pedra
+	confere.call(m.runas_m.all(func(r): return absf(r.y - m.runas_m[0].y) < 0.1), "as três runas ficam numa linha reta")
+	for r: Vector2 in m.runas_m:
+		var aberto := true
+		for k in range(48):
+			for d in [3.0, 4.5, 6.0]:
+				var p: Vector2 = r + Vector2.from_angle(TAU * k / 48.0) * d
+				for s in m.solidos:
+					aberto = aberto and not Rect2(float(s[0]) - float(s[2]) * 0.5, float(s[1]) - float(s[3]) * 0.5, float(s[2]), float(s[3])).has_point(p)
+		confere.call(aberto, "a praça da runa em %s tem de ficar livre" % str(r))
 	# distância de cada base às runas, andando pelo chão
 	var solidos: Array = m.retangulos_obstaculo(1.0, Vector2.ZERO)
 	var livre := func(p: Vector2) -> bool:
@@ -260,6 +321,9 @@ static func _mapa(confere: Callable) -> void:
 		confere.call(dist[0][i] > 0 and dist[1][i] > 0, "não dá para andar da base até a runa %d" % i)
 	confere.call(absi(dist[0][0] - dist[1][0]) <= 1, "a runa do centro tem de ficar à mesma distância das duas bases: %s" % str(dist))
 	confere.call(absi(dist[0][1] - dist[1][2]) <= 2 and absi(dist[0][2] - dist[1][1]) <= 2, "as runas de fora têm de ser justas para os dois times: %s" % str(dist))
+	confere.call(absi(dist[0][1] - dist[0][2]) <= 3, "cada time fica à mesma distância das duas runas de fora: %s" % str(dist))
+	var VAL = load("res://rede/validacao.gd")
+	confere.call(VAL.limpar_runa(2, 3) == 2 and [3, -1, 1.0, "1", null].all(func(x): return VAL.limpar_runa(x, 3) == -1), "o anfitrião só aceita clique em runa que existe")
 	m.free()
 
 

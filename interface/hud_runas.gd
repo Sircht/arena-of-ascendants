@@ -9,7 +9,7 @@ const REGRA := preload("res://nucleo/modo_runas.gd")
 const OURO := Color(0.94, 0.72, 0.32)
 const NEUTRO := Color(0.80, 0.80, 0.84)
 const NOITE := Color(0.03, 0.04, 0.08, 0.82)
-const ORDEM_TELA := [1, 0, 2]      # no topo: runa do norte, do centro e do sul
+const ORDEM_TELA := [2, 0, 1]      # no topo, na ordem do mapa: runa do oeste, do centro e do leste
 
 static var _lido := 0              # último aviso já mostrado neste PC
 static var _descontos: Array = []  # números que sobem ao lado do placar: [time, pontos perdidos, tempo que resta]
@@ -216,10 +216,32 @@ static func _icone_runa(g, c: Vector2, raio: float, dono: int, r: Dictionary) ->
 
 
 # ------------------------------------------------------------------ sobre o mundo
-## Barra de captura em cima da pedra, e a dica para quem está no círculo sem estar parado.
+## Runa embaixo do cursor (ou da mira do controle); -1 = nenhuma. Vale a pedra inteira na tela, não só o pé.
+static func no_cursor(g) -> int:
+	if g.runas.is_empty() or g.P.is_empty() or g.state != "play":
+		return -1
+	var mira: Vector2 = g.local_controls()["aim"]
+	var mouse: Vector2 = g.get_global_mouse_position()
+	var melhor := -1
+	var perto := INF
+	for i in range(g.runas["lista"].size()):
+		var p := Vector2(float(g.runas["lista"][i]["x"]), float(g.runas["lista"][i]["y"]))
+		var d := mira.distance_to(p) / (1.1 * REGRA.PPM)
+		if g.render3d and not g.CTRL.usando_controle:
+			var pe: Vector2 = g.head(p.x, p.y, 8.0)
+			var topo: Vector2 = g.head(p.x, p.y, 88.0)
+			d = minf(d, mouse.distance_to(Geometry2D.get_closest_point_to_segment(mouse, pe, topo)) / maxf(16.0, pe.distance_to(topo) * 0.36))
+		if d <= 1.0 and d < perto:
+			perto = d
+			melhor = i
+	return melhor
+
+
+## Barra de captura em cima da pedra, e a dica para quem está perto ou com o cursor numa runa que pode tomar.
 static func no_mundo(g) -> void:
 	if g.runas.is_empty() or g.P.is_empty() or g.adm_fantasma:
 		return
+	var cursor := no_cursor(g)
 	for i in range(g.runas["lista"].size()):
 		var r: Dictionary = g.runas["lista"][i]
 		var p := Vector2(float(r["x"]), float(r["y"]))
@@ -237,9 +259,10 @@ static func no_mundo(g) -> void:
 			UI.text(g, "CAPTURANDO" if quem.team == g.visao_time() else "INIMIGO CAPTURANDO", Vector2(topo.x - 90.0, topo.y - 5.0), 12, Color.WHITE,
 				HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
 			g.world_begin()
-		elif dentro and int(r["dono"]) != eu.team:
+		elif eu.hp > 0.0 and int(r["dono"]) != eu.team and (dentro or cursor == i):
 			g.screen_begin()
-			UI.text(g, "Fique parado para capturar", Vector2(topo.x - 110.0, topo.y + 8.0), 13, OURO.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, 220.0, true)
+			g.draw_rect(Rect2(topo.x - 106.0, topo.y - 24.0, 212, 19), Color(0, 0, 0, 0.62))
+			UI.text(g, "Clique na runa para capturar" if dentro else "Chegue mais perto para capturar", Vector2(topo.x - 110.0, topo.y - 10.0), 13, OURO.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, 220.0, true)
 			g.world_begin()
 
 

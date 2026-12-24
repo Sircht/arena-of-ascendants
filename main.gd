@@ -5377,6 +5377,7 @@ func respawn(m: Fighter) -> void:
 # no fim da recarga) saem assim que der, em vez de serem perdidos
 const BUF_T := 0.2
 var in_buf := {}
+var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
 # 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
@@ -5519,7 +5520,9 @@ func local_controls() -> Dictionary:
 	# ALT + clique e a roda de pings não atacam
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		PINGS.bloquear_clique = false
-	var pinging: bool = PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+	if not Input.is_action_pressed(CTRL.A("ataque")) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		clique_runa = false
+	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
 
@@ -5572,6 +5575,9 @@ func play_action(event: InputEvent) -> bool:
 		else:
 			PINGS.soltar_roda(self, "alt")
 		return true
+	if mode == "runas" and not clique_runa and ((mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed) or event.is_action_pressed(CTRL.A("ataque"))):
+		if clicar_runa():
+			return true
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 	var used := false
 	for id in PLAY_ACTIONS:
@@ -5589,6 +5595,19 @@ func play_action(event: InputEvent) -> bool:
 		elif event.is_action_released(CTRL.A(id)):
 			used = play_press(id, false, pad) or used
 	return used
+
+
+## Clique em cima de uma runa ao alcance: começa a canalizar em vez de atacar. Longe dela, o clique ataca normal.
+func clicar_runa() -> bool:
+	var i: int = HUD_RUNAS.no_cursor(self)
+	if i < 0 or not RUNAS.pode_pedir(P[0], runas["lista"][i]):
+		return false
+	clique_runa = true
+	if net.is_client_match():
+		net.send_runa(i)   # em rede quem começa a canalização é o anfitrião
+	else:
+		RUNAS.pedir(self, P[0], i)
+	return true
 
 
 func play_press(id: String, down: bool, pad: bool) -> bool:

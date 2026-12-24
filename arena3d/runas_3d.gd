@@ -1,11 +1,13 @@
 extends Node3D
 # RUNAS E SANTUÁRIOS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
 # Cada runa é uma laje de pedra rachada com um símbolo próprio que acende na cor do dono (azul do seu
-# time, vermelho do inimigo, cinza sem dono). O anel no chão enche enquanto alguém captura.
+# time, vermelho do inimigo, cinza sem dono). Com o cursor em cima ela acende: é nela que se clica.
+# Enquanto alguém captura, o anel no chão enche e um fio de luz liga o herói à pedra.
 # O santuário marca onde cada time nasce. Medidas em metros.
 
 const CORES := preload("res://interface/cores_leitura.gd")
 const REGRA := preload("res://nucleo/modo_runas.gd")
+const HUD := preload("res://interface/hud_runas.gd")
 const NEUTRO := Color(0.86, 0.88, 0.95)
 
 # símbolo de cada runa: traços em volta de (0, 0), y para cima
@@ -136,11 +138,15 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 		var lasca := _peca(no, _tronco(0.0, 0.11, 0.30, 4), Vector3.ZERO, brilho, false)
 		lasca.name = "Lasca_%d" % k
 	var chao := _chao()
-	var raio := REGRA.n("raio_m", 2.6)
+	var raio := REGRA.n("raio_m", 3.2)
 	var borda := _peca(no, _malha_anel(raio - 0.10, raio, 1.0), Vector3(0, 0.13, 0), chao, false)
 	var cheio := chao.duplicate() as StandardMaterial3D
 	var anel := _peca(no, _malha_anel(raio - 0.42, raio - 0.12, 0.01), Vector3(0, 0.14, 0), cheio, false)
 	borda.name = "Borda"
+	var fio_mat := _chao()
+	fio_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	var fio := _peca(no, _tronco(0.05, 0.05, 1.0, 6), Vector3.ZERO, fio_mat, false)
+	fio.visible = false
 	var luz := OmniLight3D.new()
 	luz.omni_range = 6.0
 	luz.light_energy = 0.8
@@ -148,7 +154,7 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	luz.position = Vector3(0, 1.9, 0.9)
 	no.add_child(luz)
 	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "anel_mat": cheio, "luz": luz,
-		"cor": NEUTRO, "k": -1.0, "dono": -1, "pulso": 0.0})
+		"fio": fio, "fio_mat": fio_mat, "foco": 0.0, "cor": NEUTRO, "k": -1.0, "dono": -1, "pulso": 0.0})
 
 
 # santuário: tambor baixo com seis colunas e um cristal na cor do time. Fica fora do caminho dos heróis:
@@ -213,6 +219,7 @@ func atualizar(sim, dt: float) -> void:
 		(b["cristal"] as Node3D).rotation.y = _t * 0.7
 		(b["cristal"] as Node3D).position.y = 1.45 + 0.08 * sin(_t * 1.6)
 	var lista: Array = sim.runas.get("lista", [])
+	var cursor: int = HUD.no_cursor(sim)
 	for i in range(mini(_runas.size(), lista.size())):
 		var v: Dictionary = _runas[i]
 		var r: Dictionary = lista[i]
@@ -227,13 +234,16 @@ func atualizar(sim, dt: float) -> void:
 		v["cor"] = (v["cor"] as Color).lerp(alvo, minf(1.0, dt * 6.0))
 		var cor: Color = v["cor"]
 		var forca := (0.7 if dono < 0 else 1.9) + 2.5 * float(v["pulso"]) + (0.8 * (0.5 + 0.5 * sin(_t * 12.0)) if quem != null else 0.0)
+		var foco: bool = cursor == i and dono != sim.visao_time()
+		v["foco"] = move_toward(float(v["foco"]), 1.0 if foco else 0.0, dt * 7.0)
+		forca += 1.6 * float(v["foco"])
 		var m: StandardMaterial3D = v["brilho"]
 		m.albedo_color = cor
 		m.emission = cor
 		m.emission_energy_multiplier = forca
 		(v["luz"] as OmniLight3D).light_color = cor
 		(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45
-		(v["borda"] as StandardMaterial3D).albedo_color = Color(cor, 0.75)
+		(v["borda"] as StandardMaterial3D).albedo_color = Color(cor.lerp(Color.WHITE, 0.5 * float(v["foco"])), 0.75 + 0.25 * float(v["foco"]))
 		(v["laje"] as Node3D).position.y = 0.78 + 0.05 * sin(_t * 1.3 + i) + 0.18 * float(v["pulso"])
 		for j in range(3):
 			var ang := _t * 0.9 + TAU * j / 3.0
@@ -241,7 +251,25 @@ func atualizar(sim, dt: float) -> void:
 			lasca.position = Vector3(cos(ang) * 1.05, 1.5 + 0.25 * sin(_t * 1.7 + j * 2.0), sin(ang) * 1.05)
 		var anel: MeshInstance3D = v["anel"]
 		anel.visible = quem != null
+		_fio(v, quem, sim)
 		if quem != null and absf(k - float(v["k"])) > 0.012:
 			v["k"] = k
-			anel.mesh = _malha_anel(REGRA.n("raio_m", 2.6) - 0.42, REGRA.n("raio_m", 2.6) - 0.12, maxf(k, 0.01))
+			anel.mesh = _malha_anel(REGRA.n("raio_m", 3.2) - 0.42, REGRA.n("raio_m", 3.2) - 0.12, maxf(k, 0.01))
 			(v["anel_mat"] as StandardMaterial3D).albedo_color = Color(_cor(sim, quem.team).lightened(0.15), 0.9)
+
+
+# fio de luz da mão de quem canaliza até a pedra (some para quem não o está vendo)
+func _fio(v: Dictionary, quem, sim) -> void:
+	var fio: MeshInstance3D = v["fio"]
+	fio.visible = quem != null and sim.seen_by(sim.visao_time(), quem)
+	if not fio.visible:
+		return
+	var pedra := Vector3(0, 1.75, 0.1)
+	var no: Node3D = v["no"]
+	var mao := Vector3((quem.x - sim.CENTER.x) / REGRA.PPM - no.position.x, 1.25, (quem.y - sim.CENTER.y) / REGRA.PPM - no.position.z)
+	var d := pedra - mao
+	var grosso := 1.0 + 0.35 * sin(_t * 17.0)
+	var y := d.normalized()
+	var x := y.cross(Vector3.FORWARD).normalized()
+	fio.transform = Transform3D(Basis(x * grosso, d, x.cross(y) * grosso), mao + d * 0.5)
+	(v["fio_mat"] as StandardMaterial3D).albedo_color = Color(_cor(sim, quem.team).lightened(0.25), 0.85)

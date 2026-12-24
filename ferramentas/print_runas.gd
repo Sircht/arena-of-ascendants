@@ -117,7 +117,27 @@ func _jogo() -> void:
 	sim.runas["ciclo_t"] = 47.0
 	sim.fx.banners.clear()
 	sim.snap_cam()
-	await _simular(func(): return r["quem"] == eu and float(r["t"]) > 2.2)
+	# clique de verdade: leva o mouse até a pedra na tela e aperta o botão esquerdo
+	await _esperar(20)
+	var tela: Vector2 = sim.get_viewport().get_screen_transform() * (sim.get_canvas_transform() * sim.head(C.x, C.y, 60.0))
+	Input.warp_mouse(tela)
+	await _esperar(6)
+	await _salvar("dica")
+	for aperta in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = aperta
+		ev.position = tela
+		ev.global_position = tela
+		Input.parse_input_event(ev)
+		await _esperar(2)
+	print("CLIQUE mouse em %s, runa sob o cursor %d, canalizando %s" % [str(tela), sim.HUD_RUNAS.no_cursor(sim), str(r["quem"] == eu)])
+	await _simular(func():
+		sim.areas.clear()   # sobra de golpe da partida não pode interromper a foto
+		sim.proj.clear()
+		if r["quem"] == null:
+			sim.RUNAS.pedir(sim, eu, 0)
+		return r["quem"] == eu and float(r["t"]) > 2.2)
 	await _salvar("captura")
 	await _simular(func(): return int(r["dono"]) == 0)
 	await _esperar(6)

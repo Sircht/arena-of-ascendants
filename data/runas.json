@@ -1,5 +1,5 @@
 {
- "_LEIA": "Números da Disputa das Runas (5 x 5). Regra em nucleo/modo_runas.gd, mapa em data/mapas3d/ilhas_runas.json. Segundos em *_s, metros em *_m.",
+ "_LEIA": "Números da Disputa das Runas (5 x 5). Regra em nucleo/modo_runas.gd, mapa em data/mapas3d/ilhas_runas.json. Segundos em *_s, metros em *_m. raio_m: até onde dá para clicar na runa e capturar. pedido_s: quanto tempo o clique espera o herói parar de andar ou acabar o golpe.",
  "pontos_iniciais": 150,
  "perda_por_abate": 6,
  "perda_por_captura": 1,
@@ -7,11 +7,12 @@
  "perda_no_ciclo": [20, 30, 40],
  "limite_s": 900,
  "capturar_s": 4.0,
- "raio_m": 2.6,
- "espera_interrompido_s": 1.0,
+ "raio_m": 3.2,
+ "pedido_s": 0.35,
+ "espera_interrompido_s": 0.6,
  "deslize_m": 0.6,
  "renascer_s": 12.0,
- "vida_mult": 1.5,
+ "vida_mult": 1.8,
  "protegido_ao_renascer_s": 3.0,
  "base": {
   "_LEIA": "Base de cada time. Quem é do time não perde vida nem sofre controle ali dentro e se cura aos poucos; o inimigo que entrar perde vida. cura_por_s e dano_por_s: parte da vida máxima por segundo (0.05 = 5%). O dano ignora defesa. bot_volta_vida: bot com menos vida que isto volta para se curar, se não houver inimigo por perto; bot_sai_vida: sai da base com esta vida.",

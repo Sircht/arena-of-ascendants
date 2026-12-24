@@ -3,7 +3,8 @@ extends RefCounted
 #
 #   Cada time começa com 150 pontos e perde pontos até um deles zerar.
 #   Abate ............ o time de quem caiu perde 6.
-#   Runa capturada ... o outro time perde 1. Captura = ficar parado no círculo por 4 s, sem agir e sem apanhar.
+#   Runa capturada ... o outro time perde 1. Captura = clicar na runa de perto e canalizar por 4 s,
+#                      sem andar, sem agir e sem apanhar. Interrompeu, precisa clicar de novo.
 #   Fim do ciclo ..... a cada 120 s, quem tem menos runas perde 20, 30 ou 40 (vantagem de 1, 2 ou 3).
 #                      Depois disso as três runas voltam a ser neutras.
 #   Base ............. quem é do time se cura aos poucos e não morre lá dentro; o inimigo que entrar perde vida.
@@ -16,7 +17,7 @@ const MODO := "runas"
 const ARQUIVO := "res://data/runas.json"
 const PPM := 24.0            # pixels da simulação por metro
 const NEUTRA := -1
-const NOMES := ["RUNA DO CENTRO", "RUNA DO NORTE", "RUNA DO SUL"]
+const NOMES := ["RUNA DO CENTRO", "RUNA DO LESTE", "RUNA DO OESTE"]
 
 static var _cfg := {}
 
@@ -81,6 +82,8 @@ static func passo(g, dt: float) -> void:
 			espera.erase(i)
 	for i in range(g.runas["lista"].size()):
 		_canalizar(g, i, dt)
+	for m in g.P:
+		m.runa_pedida_t = maxf(0.0, m.runa_pedida_t - dt)
 	g.runas["ciclo_t"] = float(g.runas["ciclo_t"]) - dt
 	if float(g.runas["ciclo_t"]) <= 0.0:
 		_fechar_ciclo(g)
@@ -135,6 +138,20 @@ static func _na_base(g, m, dt: float) -> void:
 
 
 # ------------------------------------------------------------------ captura
+## Clique na runa `i`: a canalização começa assim que ele estiver parado (o pedido vale por pedido_s).
+## Jogador local, convidado (rede/net.gd c_runa) e bot passam todos por aqui.
+static func pedir(g, m, i: int) -> void:
+	if i < 0 or i >= g.runas.get("lista", []).size() or not pode_pedir(m, g.runas["lista"][i]):
+		return
+	m.runa_pedida = i
+	m.runa_pedida_t = n("pedido_s", 0.35)
+
+
+## Está perto o bastante de uma runa que ainda não é do time dele?
+static func pode_pedir(m, r: Dictionary) -> bool:
+	return m.hp > 0.0 and int(r["dono"]) != m.team and no_circulo(m, r)
+
+
 ## Está parado e livre para canalizar? Andar, atacar, usar skill, dash, bloqueio e controle interrompem.
 static func pode_canalizar(m) -> bool:
 	return m.hp > 0.0 and absf(m.mx) + absf(m.my) < 0.1 and not m.fire and m.lock <= 0.0 and m.dash <= 0.0 \
@@ -142,7 +159,7 @@ static func pode_canalizar(m) -> bool:
 
 
 static func no_circulo(m, r: Dictionary) -> bool:
-	return Vector2(m.x - float(r["x"]), m.y - float(r["y"])).length() <= n("raio_m", 2.6) * PPM
+	return Vector2(m.x - float(r["x"]), m.y - float(r["y"])).length() <= n("raio_m", 3.2) * PPM
 
 
 static func _canalizar(g, i: int, dt: float) -> void:
@@ -154,7 +171,7 @@ static func _canalizar(g, i: int, dt: float) -> void:
 		var motivo := _interrompeu(m, r)
 		if motivo != "":
 			if motivo == "golpe":
-				g.runas["espera"][g.P.find(m)] = n("espera_interrompido_s", 1.0)
+				g.runas["espera"][g.P.find(m)] = n("espera_interrompido_s", 0.6)
 				avisar(g, "interrompida", m.team, i)
 			_soltar(r)
 			return
@@ -164,11 +181,13 @@ static func _canalizar(g, i: int, dt: float) -> void:
 		if float(r["t"]) >= n("capturar_s", 4.0):
 			_capturar(g, i, m)
 		return
-	# livre: começa quem está parado mais perto da pedra
+	# livre: começa quem clicou nela; se dois clicaram juntos, o que está mais perto da pedra
 	var melhor = null
 	var perto := INF
 	for o in g.P:
-		if o.team == int(r["dono"]) or g.runas["espera"].has(g.P.find(o)) or not no_circulo(o, r) or not pode_canalizar(o):
+		if o.runa_pedida != i or o.runa_pedida_t <= 0.0 or not pode_pedir(o, r):
+			continue
+		if g.runas["espera"].has(g.P.find(o)) or not pode_canalizar(o):
 			continue
 		if o.dummy or (g.adm_fantasma and o == g.P[0]):
 			continue
@@ -177,6 +196,7 @@ static func _canalizar(g, i: int, dt: float) -> void:
 			perto = d
 			melhor = o
 	if melhor != null:
+		melhor.runa_pedida_t = 0.0
 		r.merge({"quem": melhor, "t": 0.0, "px": melhor.x, "py": melhor.y, "vida": melhor.hp, "cd": _recargas(melhor)}, true)
 
 
@@ -314,9 +334,12 @@ static func plano_bot(g, m, visivel: bool, dist_inimigo: float) -> Dictionary:
 	var alvo: Dictionary = g.runas["lista"][melhor]
 	var centro := Vector2(float(alvo["x"]), float(alvo["y"]))
 	# cada um para num lado da pedra, para o time não se empurrar
-	var raio := n("raio_m", 2.6) * PPM
+	var raio := n("raio_m", 3.2) * PPM
 	var minha: bool = int(alvo["dono"]) == m.team
 	var ponto := centro + Vector2.from_angle(TAU * float(m.slot) / 5.0 + 0.6 * m.team) * (bot("guarda_m", 3.5) * PPM if minha else raio * 0.68)
 	if minha:
 		return {"destino": ponto, "parar": pos.distance_to(ponto) < 16.0}
-	return {"destino": ponto, "parar": no_circulo(m, alvo) and pos.distance_to(ponto) < 14.0}
+	var chegou: bool = no_circulo(m, alvo) and pos.distance_to(ponto) < 14.0
+	if chegou:
+		pedir(g, m, melhor)
+	return {"destino": ponto, "parar": chegou}

@@ -2,7 +2,8 @@
   "_LEIA": "Mapa da DISPUTA DAS RUNAS (arena3d/mapa_runas.gd). Metros: x = leste, z = sul, centro = (0, 0). Só metade do mapa mora aqui: tudo que está nas listas 'metade_*' ganha uma cópia girada em meia volta ((x, z) vira (-x, -z)), por isso os dois lados são sempre iguais. Mudou ilha, ponte, runa ou base de lugar: rode ferramentas/mapa/pintar_runas.py para o chão pintado e o minimapa acompanharem.",
   "nome": "Ilhas Partidas",
   "simetria": "meia volta",
-  "celulas": [70, 62],
+  "_TRACADO": "As três runas ficam numa linha reta de oeste a leste, em praças grandes e abertas. Cada time tem a base de um lado da linha (norte e sul), com três saídas curtas, uma para cada praça.",
+  "celulas": [70, 54],
   "celula_colisao_m": 0.75,
   "spawns_ffa": [],
   "terreno": [],
@@ -14,19 +15,19 @@
       "tipo": "jardim",
       "suave": true,
       "fundura_m": 13.0,
-      "pontos": [[-30, -31], [-21, -32], [-13.5, -27], [-12, -20], [-11.5, -13], [-16, -7.5], [-20.5, -1], [-23.5, 6], [-30, 14], [-39, 15.5], [-47, 8], [-48, 0], [-41, -10], [-34, -17], [-32, -24]]
+      "pontos": [[-8, -35.5], [0, -37], [8, -35.5], [12.4, -29.8], [19, -25], [25.2, -22], [26, -18.4], [21.5, -16.9], [16, -18.4], [10.5, -21.6], [5.6, -20.4], [3.6, -17], [-3.6, -17], [-5.6, -20.4], [-10.5, -21.6], [-16, -18.4], [-21.5, -16.9], [-26, -18.4], [-25.2, -22], [-19, -25], [-12.4, -29.8]]
     },
     {
       "id": "runa",
       "tipo": "ruina",
       "suave": true,
       "fundura_m": 10.0,
-      "pontos": [[-6, -14], [-6.5, -21], [-2, -26], [6, -27.5], [13, -32], [21, -33], [28, -27.5], [28.5, -19], [24, -11.5], [18.5, -6], [17.5, 0.5], [13.5, 3], [10.2, 0], [10.5, -6], [7, -11], [1, -12]]
+      "pontos": [[14.6, 4.8], [14.6, -4.8], [17, -10], [22.5, -13], [30, -13.4], [37, -10.8], [41, -5], [41.4, 2], [38.6, 8.6], [32, 12.8], [24, 13.3], [17.2, 10.2]]
     },
     {
       "id": "mirante",
       "tipo": "gelo",
-      "circulo": [0, -36, 7.0],
+      "circulo": [44.2, -11.5, 5.2],
       "fundura_m": 8.0
     }
   ],
@@ -36,58 +37,52 @@
       "tipo": "lava",
       "suave": false,
       "fundura_m": 9.0,
-      "pontos": [[-3.6, -7.3], [3.6, -7.3], [7.3, -3.6], [7.3, 3.6], [3.6, 7.3], [-3.6, 7.3], [-7.3, 3.6], [-7.3, -3.6]]
+      "pontos": [[-6.6, -11.8], [6.6, -11.8], [11.8, -6.6], [11.8, 6.6], [6.6, 11.8], [-6.6, 11.8], [-11.8, 6.6], [-11.8, -6.6]]
     }
   ],
   "_PONTES": "[x, z, largura, profundidade, direção]: x = a ponte cruza de leste a oeste, z = de norte a sul",
   "metade_pontes": [
-    [-9.0, -17.0, 8.0, 5.0, "x"],
-    [21.2, -6.6, 7.6, 5.0, "x"],
-    [2.4, -9.4, 5.0, 7.0, "z"],
-    [0.4, -28.0, 6.0, 6.0, "z"]
+    [13.2, 0, 4.0, 8.5, "x"],
+    [21.6, -14.9, 7.5, 5.2, "z"],
+    [-21.6, -14.9, 7.5, 5.2, "z"],
+    [0, -14.4, 6.5, 6.4, "z"],
+    [38.9, -10.2, 3.6, 4.4, "x"]
   ],
-  "_RUNAS": "[x, z]: a primeira é a do centro",
-  "runas": [[0, 0], [19.5, -23], [-19.5, 23]],
+  "_RUNAS": "[x, z]: a primeira é a do centro, depois a do leste e a do oeste",
+  "runas": [[0, 0], [28, 0], [-28, 0]],
   "_BASES": "um santuário por time: posição e os cinco lugares onde o time nasce em volta dele",
-  "bases": [[-22, -24], [22, 24]],
-  "metade_nascer": [[-18.5, -21.5], [-22, -19.5], [-25.5, -21.5], [-18, -25.5], [-26, -25.5]],
-  "spawns_times": [[-22, -19.5], [22, 19.5]],
-  "metade_loot": [[0, -36], [-41, 7]],
+  "bases": [[0, -28.5], [0, 28.5]],
+  "metade_nascer": [[0, -24.5], [3.8, -26.6], [-3.8, -26.6], [3.6, -31], [-3.6, -31]],
+  "spawns_times": [[0, -24.5], [0, 24.5]],
+  "metade_loot": [[44.2, -11.5]],
   "zona_centro_m": [0, 0],
   "metade_pecas": [
-  ["estandarte", -27.5, -28.5, 0],
-  ["estandarte", -17, -29, 0],
-  ["arvore_g", -31, -21, 0],
-  ["ruina_baixa_4", -20.5, -11, 0],
-  ["moita_alta", -32, -12, 0],
-  ["rocha_g", -35, -4.5, 0],
-  ["ruina_baixa_4", -26, -3, 90],
-  ["coluna", -23, 1, 0],
-  ["moita_alta", -38, 12, 0],
-  ["rocha_m", -35, 5, 0],
-  ["tronco", -29.5, 9.5, 0],
-  ["coluna", 25.6, -18, 0],
-  ["ruina_alta_4", 6.5, -23.5, 0],
-  ["rocha_m", -2.6, -13.6, 0],
-  ["barris_b", -2.8, -22.5, 0],
-  ["moita_alta", 20.5, -13.5, 0],
-  ["muro_3", 11.2, -13.5, 0],
-  ["ruina_baixa_2", 14.2, -3, 0],
-  ["coluna", 5.4, -4.4, 0],
-  ["ruina_baixa_2", -5.6, -0.8, 90],
-  ["coluna", -4.6, -39.4, 0],
-  ["coluna", 4.6, -39.4, 0],
-  ["casa_p", -41.5, -4.5, 0],
-  ["arvore_g", -45, 3.5, 0],
-  ["muro_3", -18.5, -12.4, 0],
-  ["arco_ruina", -14.6, -17, 90],
-  ["casa_p", 11, -26.8, 0],
-  ["ruina_baixa_4", 14.4, -20.6, 90],
-  ["torre", 24.2, -29, 0],
-  ["cristal_g", 0, -41, 0],
-  ["cristal_g", -4.6, 4.8, 0]
+  ["estandarte", -8.2, -32.6, 0],
+  ["estandarte", 8.2, -32.6, 0],
+  ["cristal_g", 0, -35.6, 0],
+  ["arvore_g", -12.6, -27.6, 0],
+  ["rocha_m", 13, -27.4, 0],
+  ["moita_alta", -23.8, -21.6, 0],
+  ["moita_alta", 11.5, -23.2, 0],
+  ["arvore_g", 23.6, -21.8, 0],
+  ["coluna", -4.9, -18.6, 0],
+  ["coluna", 4.9, -18.6, 0],
+  ["ruina_baixa_4", 30, -11.2, 0],
+  ["ruina_baixa_4", 29, 11.3, 0],
+  ["torre", 37, 6.6, 0],
+  ["coluna", 17.4, -7.2, 0],
+  ["coluna", 17.4, 7.2, 0],
+  ["ruina_baixa_2", 36.4, -4.6, 90],
+  ["barris_b", 37.2, 2.6, 90],
+  ["moita_alta", 34.5, 9.8, 0],
+  ["moita_alta", 25.4, -11.4, 0],
+  ["coluna", 8.4, -8.4, 0],
+  ["coluna", -8.4, -8.4, 0],
+  ["ruina_baixa_2", 10.6, 6.4, 90],
+  ["cristal_g", 47.4, -13.6, 0],
+  ["coluna", 45.6, -7.6, 0]
  ],
   "cenario": {
-    "ilhas": [[-58, -6, -26, 3.0], [-60, -9, 26, 2.4], [56, -7, -22, 2.6], [62, -6, 24, 3.0], [-14, -7, -48, 2.4], [36, -9, -46, 2.2], [16, -7, 50, 2.6], [-40, -8, 42, 2.2], [-7, -7, -6.5, 1.5], [8, -8, 8, 1.4], [-26, -9, 24, 2.0], [27, -9, -4, 1.4]]
+    "ilhas": [[-58, -6, -20, 3.0], [-60, -9, 24, 2.4], [58, -7, -26, 2.6], [62, -6, 18, 3.0], [-26, -7, -46, 2.4], [30, -9, -44, 2.2], [20, -7, 48, 2.6], [-36, -8, 44, 2.2], [-10, -8, -16.5, 1.3], [10.5, -8, 16.5, 1.3], [-34, -9, -27, 2.0], [36, -9, 26, 1.8]]
   }
 }

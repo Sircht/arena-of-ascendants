@@ -68,10 +68,11 @@ passa = mascara(lambda d: [d.polygon(px(p), fill=255) for _, p in ilhas] + [d.re
 
 # trilhas: da base para as pontes, das pontes para as runas (metade; a outra metade é a cópia girada)
 b0, r0 = L["bases"][0], L["runas"][1]
-linhas = [[b0, [-15, -18.5], [-9, -17], [-1, -17], [4, -16], [10, -17.5], r0],
-          [b0, [-24, -15], [-28.5, -6], [-27, 3], [-21.5, 6.6]],
-          [[4, -16], [2.4, -9.5], [0, 0]], [[4, -16], [0.4, -23], [0.4, -28], [0, -36]],
-          [r0, [18, -14], [15.5, -8.5], [21, -6.6]], [[-27, 3], [-34, 9.5], [-41, 7]]]
+linhas = [[b0, [-0.4, -22], [0.4, -14.4], [0, 0]],
+          [b0, [9, -26.5], [18, -22.5], [21.6, -15], [24, -7], r0],
+          [b0, [-9, -26.5], [-18, -22.5], [-21.6, -15], [-24, -7], [-r0[0], 0]],
+          [[0, 0], [7, 0.5], [13.2, -0.4], [20, 0.4], r0],
+          [r0, [34, -7], [38.9, -10.2], L["metade_loot"][0]]]
 
 
 def trilhas(d):
@@ -81,7 +82,7 @@ def trilhas(d):
             fino = curva(np.concatenate([c, c[::-1][1:-1]]), 12)
             d.line(px(fino), fill=255, width=int(2.7 * PX), joint="curve")
     for x, z in L["runas"]:
-        d.ellipse([*caixa(x, z, 9.5, 9.5)[0], *caixa(x, z, 9.5, 9.5)[1]], fill=255)
+        d.ellipse([*caixa(x, z, 16, 16)[0], *caixa(x, z, 16, 16)[1]], fill=255)
     for x, z in L["bases"]:
         d.ellipse([*caixa(x, z, 11, 11)[0], *caixa(x, z, 11, 11)[1]], fill=255)
 
