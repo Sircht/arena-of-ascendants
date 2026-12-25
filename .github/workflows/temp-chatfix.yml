@@ -95,9 +95,9 @@ jobs:
           wr('main.gd',s[:m.start()]+novo+s[m.end():])
           # envio: em partida desfoca e mantem visivel (some por inatividade); na sala mantem foco
           s=rd('main.gd')
-          m=re.search(r'(?m)^('+T+r'*)if not na_sala:\n'+T+r'+close_chat\(\)\n'+T+r'*else:\n'+T+r'+le_chat\.text\s*=\s*""',s)
+          m=re.search(r'(?m)^('+T+r'*)if not na_sala:\n'+T+r'+close_chat\(\)\n'+T+r'*else:\n'+T+r'+le_chat\.text\s*=\s*""',s
           assert m,'submit chat'
-          ind=m.group(1)
+          ind=T
           novo=NL.join([ind+'le_chat.text = ""',ind+'if na_sala:',ind+T+'le_chat.grab_focus()',ind+'else:',ind+T+'le_chat.release_focus()',ind+T+'UICHAT.tocar(self)'])
           s=s[:m.start()]+novo+s[m.end():]
           ini=s.find('func _on_chat_submit')
