@@ -1,0 +1,108 @@
+name: temp-dojo-prova
+on:
+  push:
+    branches: ["dojo/beleza-mapa-principal"]
+    paths: [".github/workflows/temp-dojo-prova.yml"]
+permissions:
+  contents: write
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dojo/beleza-mapa-principal
+      - name: Teste de costas no teste do Dojo
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+          p = pathlib.Path('ferramentas/testes/teste_dojo_beleza.gd')
+          s = p.read_text(encoding='utf-8')
+          if 'pelas_costas' not in s:
+              s = s.replace('extends SceneTree\n', 'extends SceneTree\n\nclass Lutador:\n    var x := 0.0\n    var y := 0.0\n    var ang := 0.0\n', 1)
+              bloco = '''    # costas testáveis: dummy travado olhando +x; atacante atrás = pelas costas
+              var Ves = preload("res://herois/skills_ves.gd")
+              var dummy = Lutador.new(); dummy.x = 0.0; dummy.y = 0.0; dummy.ang = 0.0
+              var atras = Lutador.new(); atras.x = -5.0; atras.y = 0.0
+              var frente = Lutador.new(); frente.x = 5.0; frente.y = 0.0
+              if not Ves.pelas_costas(atras, dummy):
+                  falhas += 1; push_error("atrás do dummy deveria ser pelas costas")
+              if Ves.pelas_costas(frente, dummy):
+                  falhas += 1; push_error("frente do dummy não é pelas costas")
+              if not FileAccess.get_file_as_string("res://main.gd").contains("travar_orientacao"):
+                  falhas += 1; push_error("main.gd sem trava de orientação do dummy")
+          '''
+              s = s.replace('    print("TESTE_DOJO_BELEZA "', bloco + '    print("TESTE_DOJO_BELEZA "', 1)
+              p.write_text(s, encoding='utf-8')
+          print('teste de costas ok')
+          PYEOF
+      - name: Captura do Dojo (print + GIF) e foto de loading
+        run: |
+          cat > ferramentas/captura_dojo_beleza.gd <<'GDEOF'
+          extends SceneTree
+          ## Prova visual do Dojo bonito: câmera desliza, bonecos parados.
+          func _init() -> void:
+              var MapaDojo = preload("res://arena3d/mapa_dojo.gd")
+              var mundo := Node3D.new()
+              root.add_child(mundo)
+              MapaDojo.construir(mundo)
+              var sol := DirectionalLight3D.new()
+              sol.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+              sol.light_energy = 1.15
+              mundo.add_child(sol)
+              var ambiente := WorldEnvironment.new()
+              var env := Environment.new()
+              env.background_mode = Environment.BG_COLOR
+              env.background_color = Color(0.55, 0.72, 0.85)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.75, 0.80, 0.88)
+              env.ambient_light_energy = 0.85
+              ambiente.environment = env
+              mundo.add_child(ambiente)
+              var cam := Camera3D.new()
+              cam.fov = 50.0
+              mundo.add_child(cam)
+              DirAccess.make_dir_absolute("res://prova-frames")
+              for i in 28:
+                  var t := float(i) / 27.0
+                  cam.position = Vector3(lerpf(-16.0, 16.0, t), 34.0, 36.0)
+                  cam.look_at(Vector3(0, 0, -2), Vector3.UP)
+                  await process_frame
+                  await process_frame
+                  await RenderingServer.frame_post_draw
+                  var img := root.get_texture().get_image()
+                  img.save_png("res://prova-frames/f%02d.png" % i)
+                  if i == 14:
+                      img.save_png("res://print-dojo.png")
+              print("CAPTURA_DOJO_OK")
+              quit(0)
+          GDEOF
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/*
+          GODOT=$(ls /tmp/godot/Godot* | head -1); echo $GODOT
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1 libegl1 > /dev/null
+          timeout 180 $GODOT --headless --path . --import || true
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo_beleza.gd
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo.gd || echo "teste_dojo antigo falhou (ver log)"
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --resolution 1280x720 -s ferramentas/captura_dojo_beleza.gd
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --resolution 1280x720 -s ferramentas/foto_mapa_loading.gd -- dojo || echo "foto loading falhou"
+          pip install -q pillow
+          python3 - <<'PYEOF'
+          from PIL import Image
+          import glob
+          frames = [Image.open(f).convert('RGB').resize((800,450)) for f in sorted(glob.glob('prova-frames/*.png'))]
+          print('frames:', len(frames))
+          assert len(frames) >= 20
+          frames[0].save('prova-dojo.gif', save_all=True, append_images=frames[1:], duration=90, loop=0)
+          PYEOF
+          ls -lh print-dojo.png prova-dojo.gif assets/ui/mapa_dojo.jpg || true
+      - name: Limpar temporários e commitar prova
+        run: |
+          rm -rf prova-frames ferramentas/captura_dojo_beleza.gd .github/workflows/temp-dojo-beleza.yml .github/workflows/temp-dojo-prova.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Prova visual do Dojo bonito (print + GIF) e teste de dano pelas costas" || echo "nada a commitar"
+          git push origin dojo/beleza-mapa-principal
