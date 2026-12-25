@@ -26,9 +26,9 @@ func _process(_delta: float) -> bool:
 	if t == 5:
 		var mapa = cena.mapa
 		var eu_m := Vector2(-float(mapa.larg) / 2.0 + 7.0, float(mapa.prof) / 2.0 - 7.0)
-		sim.P[0].pos = cena.CENTRO + eu_m * cena.PPM
+		sim.P[0].pos = Vector2(468, 334) + eu_m * 24.0
 		for i in range(1, sim.P.size()):
-			sim.P[i].pos = cena.CENTRO + Vector2(float(mapa.larg) / 2.0 - 8.0, -float(mapa.prof) / 2.0 + 8.0) * cena.PPM
+			sim.P[i].pos = Vector2(468, 334) + Vector2(float(mapa.larg) / 2.0 - 8.0, -float(mapa.prof) / 2.0 + 8.0) * 24.0
 		cena._mover_heroi_visual(0)
 		cena._camera_seguir(0.0, true)
 	if t == 90 and not pronto:
@@ -39,7 +39,7 @@ func _process(_delta: float) -> bool:
 		img.save_png("res://docs/provas/fog-cobertura-%s.png" % nome)
 		print("PRINT_FOG_COBERTURA ", nome, " ", img.get_size())
 		if depois:
-			var mi: MeshInstance3D = cena.fog_mi
+			var mi: MeshInstance3D = cena.get_children().filter(func(c): return c is MeshInstance3D and c.material_override == cena._fog_mat)[0]
 			var pm := mi.mesh as PlaneMesh
 			var mat := mi.material_override as ShaderMaterial
 			print("FOG_MESH ", pm.size if pm else Vector2.ZERO, " prioridade=", mat.render_priority, " alfa_fora=", mat.get_shader_parameter("alfa_fora"))
