@@ -1,0 +1,18 @@
+name: temp-pedra
+on:
+  push:
+    branches: [audio/passo-pedra-caminho]
+jobs:
+  testar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Baixar Godot
+        run: |
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.7.1-stable/Godot_v4.7.1-stable_linux.x86_64.zip
+          unzip -q godot.zip && chmod +x Godot_v4.7.1-stable_linux.x86_64
+      - name: Teste de passos
+        run: ./Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script res://ferramentas/testes/teste_passos.gd
+      - name: Suite completa
+        run: ./Godot_v4.7.1-stable_linux.x86_64 --headless --path . --script res://ferramentas/testar.gd
