@@ -15,7 +15,7 @@ jobs:
           ref: vfx/vorana-chama-sem-borda-azul
       - name: deps e godot
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil python3-numpy imagemagick > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil python3-numpy python3-scipy imagemagick > /dev/null
           curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q /tmp/g.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
       - name: chama pintada sem borda de equipe
@@ -25,35 +25,37 @@ jobs:
           p = pathlib.Path('ferramentas/vorana/pecas_2d.py')
           s = p.read_text()
           if 'FOGO_TIRO' not in s:
-              fogo = re.search(r'^FOGO = .*\n', s, re.M)
-              assert fogo, 'FOGO nao achado'
+              s = s.replace('com contorno azul (aliado) ou vermelho (inimigo)', 'em chama pintada sem contorno de equipe (aliado ambar, inimigo vermelho profundo)')
+              fogo = re.search(r'^FOGO = .*\n', s, re.M); assert fogo
               extra = '''# Tiro basico/Q: chama pintada na identidade de fogo da Vorana, SEM contorno
           # de equipe (nada de borda azul/vermelha dilatada) e sem nucleo branco estourado.
           # Aliado le ambar, inimigo vermelho profundo: os dois sao fogo, sem linha no chao.
           FOGO_TIRO = {
-              "aliado": [(HEX("4a0d18"), -.02), (HEX("9c1e10"), .016), (HEX("e04a12"), .048),
-                         (HEX("f9821e"), .088), (HEX("ffc44d"), .132), (HEX("ffe08a"), .175)],
-              "inimigo": [(HEX("420a16"), -.02), (HEX("8f140f"), .016), (HEX("c92e10"), .048),
-                          (HEX("e85d16"), .088), (HEX("f99a2e"), .132), (HEX("ffd06a"), .175)],
+              "aliado": [("4a0d18", -.02), ("9c1e10", .016), ("e04a12", .048), ("f9821e", .088), ("ffc44d", .132), ("ffe08a", .175)],
+              "inimigo": [("420a16", -.02), ("8f140f", .016), ("c92e10", .048), ("e85d16", .088), ("f99a2e", .132), ("ffd06a", .175)],
           }
           '''
               s = s[:fogo.end()] + extra + s[fogo.end():]
-              s, n = re.subn(r'def tiro\(nome, cor_borda,', 'def tiro(nome, equipe,', s); assert n == 1, n
-              s = s.replace('contorno de equipe (azul aliado, vermelho inimigo)', 'chama de fogo pintada, sem contorno de equipe')
-              s, n = re.subn(r'quente = \.55 \+ \.45', 'quente = .38 + .30', s); assert n == 1, ('quente', n)
-              cab, sep, resto = s.partition('def tiro('); resto, n = re.subn(r'for cor, lim in FOGO:', 'for cor, lim in FOGO_TIRO[equipe]:', resto); assert n == 1, n; s = cab + sep + resto
-              # remove a dilatacao da borda colorida: fica so a silhueta da chama
-              s, n = re.subn(r' *A = np\.where\(d < \.065.*\n *c = np\.where\(\(d >= 0\.\)[^\n]*\n *folha\[py:py\+h, px:px\+w\] = np\.dstack\(\[c, A\*255\]\)\.astype\(np\.uint8\)', '        folha[py:py+h, px:px+w] = np.dstack([cor, a*255]).astype(np.uint8)', s)
-              assert n == 1, ('borda', n)
-              s = s.replace('"52dcff"', '"aliado"').replace('"ff5a5a"', '"inimigo"')
-              # chama mais legivel em partida (so visual; balance/hitbox intocados)
-              s, n = re.subn(r'(tiro\("vorana_(?:q_)?(?:aliado|inimigo)", "(?:aliado|inimigo)", 128, 72, )1\.9, \.36', r'\g<1>2.05, .42', s); assert n == 2, ('basico', n)
-              s, n = re.subn(r'(tiro\("vorana_q_(?:aliado|inimigo)", "(?:aliado|inimigo)", 128, 72, )2\.45, \.46', r'\g<1>2.55, .52', s); assert n == 2, ('q', n)
-              assert '52dcff' not in s and 'cor_borda' not in s
+              s, n = re.subn(r'folhas = \{"aliado": HEX\("52dcff"\), "inimigo": HEX\("ff5a5a"\)\}', 'folhas = FOGO_TIRO', s); assert n == 1, ('folhas', n)
+              s, n = re.subn(r'quente = d \* np\.clip\(\.55 \+ \.75 \* \(base\.X - \(cab - comp\)\) / comp, \.4, 1\.25\)', 'quente = d * np.clip(.38 + .45 * (base.X - (cab - comp)) / comp, .3, .95)', s); assert n == 1, ('quente', n)
+              # cor por paleta de fogo, dentro do laco das folhas
+              velho = re.compile(r' *cor = np\.tile\(HEX\(FOGO\[0\]\[0\]\), d\.shape \+ \(1,\)\)\n *for cc, lim in FOGO\[1:\]:\n *k = np\.clip\(\(quente - lim\) / \.014, 0, 1\)\[\.\.\., None\]\n *cor = cor \* \(1 - k\) \+ HEX\(cc\) \* k\n *a = np\.clip\(d / \.02 \+ \.5, 0, 1\)\n *for time, borda in folhas\.items\(\):\n *b = np\.clip\(\(d \+ \.065\) / \.02 \+ \.5, 0, 1\) \* \(1 - some \* \.6\)\n *c = cor \* a\[\.\.\., None\] \+ borda \* \(1 - a\)\[\.\.\., None\]\n *A = np\.maximum\(a, b \* \.92\)')
+              novo = ('        a = np.clip(d / .02 + .5, 0, 1)\n'
+                      '        for time, paleta in folhas.items():\n'
+                      '            cor = np.tile(HEX(paleta[0][0]), d.shape + (1,))\n'
+                      '            for cc, lim in paleta[1:]:\n'
+                      '                k = np.clip((quente - lim) / .014, 0, 1)[..., None]\n'
+                      '                cor = cor * (1 - k) + HEX(cc) * k\n'
+                      '            c = cor\n'
+                      '            A = a')
+              s, n = velho.subn(novo, s); assert n == 1, ('cor/borda', n)
+              s, n = re.subn(r'tiro\("vorana", 128, 72, 1\.9, \.36, 4\)', 'tiro("vorana", 128, 72, 2.05, .42, 4)', s); assert n == 1, ('basico', n)
+              s, n = re.subn(r'tiro\("vorana_q", 128, 72, 2\.45, \.46, 5\)', 'tiro("vorana_q", 128, 72, 2.55, .52, 5)', s); assert n == 1, ('q', n)
+              assert '52dcff' not in s and 'ff5a5a' not in s
               p.write_text(s)
           print('patch ok')
           PY
-          grep -n "FOGO_TIRO\|def tiro\|vorana_.*aliado\|vorana_.*inimigo" ferramentas/vorana/pecas_2d.py | head -20
+          sed -n '95,165p' ferramentas/vorana/pecas_2d.py
       - name: regenera atlas e gate de pixels
         run: |
           python3 - <<'PY'
@@ -61,20 +63,18 @@ jobs:
           sys.path.insert(0, 'ferramentas/vorana')
           spec = importlib.util.spec_from_file_location('pecas_vorana', 'ferramentas/vorana/pecas_2d.py')
           m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
-          m.tiro('vorana_aliado', 'aliado', 128, 72, 2.05, .42, 4)
-          m.tiro('vorana_inimigo', 'inimigo', 128, 72, 2.05, .42, 4)
-          m.tiro('vorana_q_aliado', 'aliado', 128, 72, 2.55, .52, 5)
-          m.tiro('vorana_q_inimigo', 'inimigo', 128, 72, 2.55, .52, 5)
+          m.tiro('vorana', 128, 72, 2.05, .42, 4)
+          m.tiro('vorana_q', 128, 72, 2.55, .52, 5)
           from PIL import Image
           import numpy as np, pathlib
           for nome in ['vorana_aliado','vorana_inimigo','vorana_q_aliado','vorana_q_inimigo']:
-              caminho = next(pathlib.Path('assets').rglob(nome + '.png'))
+              caminho = pathlib.Path('assets/vfx/projeteis') / (nome + '.png')
               a = np.asarray(Image.open(caminho).convert('RGBA')).astype(int)
               vis = a[...,3] > 10
               azul = int((vis & (a[...,2] > a[...,0] + 25)).sum())
               branco = int((vis & (a[...,0] > 245) & (a[...,1] > 235) & (a[...,2] > 200)).sum())
               quente = int((vis & (a[...,0] > 150) & (a[...,0] > a[...,2] + 60)).sum())
-              print(nome, caminho, a.shape, 'azul', azul, 'branco', branco, 'quente', quente)
+              print(nome, a.shape, 'azul', azul, 'branco', branco, 'quente', quente)
               assert azul == 0 and branco == 0 and quente > 500
           print('GATE PIXELS OK sem azul sem branco')
           PY
