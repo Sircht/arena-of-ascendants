@@ -267,8 +267,8 @@ func _gravar(dir: String, log: Dictionary, seg: float) -> void:
 				"som": c.get("som", ""), "arte": str(c.get("textura", c.get("forma", ""))), "db": c.get("vol_db", 0.0), "tom": c.get("tom", 1.0)})
 		sim.fx.skills.registro.clear()
 		log["vivos_max"] = maxi(int(log.get("vivos_max", 0)), cena.vfx_camadas.vivos())
-		if int(round(relogio * FPS)) % 2 == 0:
+		if int(round(relogio * FPS)) % (1 if OS.get_environment("PROVA_PASSO1") == "1" else 2) == 0:
 			_foto()
-			olho.get_texture().get_image().save_jpg(dir.path_join("%04d.jpg" % log["n"]), 0.92)
+			(root.get_texture().get_image() if OS.get_environment("PROVA_RAIZ") == "1" else olho.get_texture().get_image()).save_jpg(dir.path_join("%04d.jpg" % log["n"]), 0.92)
 			log["n"] += 1
 		relogio += 1.0 / FPS
