@@ -84,13 +84,8 @@ Fontes fornecidas pelo Christopher para uso no jogo, sem credito nem royalties. 
 
 ## Confirmacao de parry (`parry_confirmacao`)
 
-'
         '- Fonte aprovada por Christopher: `03-espada-basico.mp3` - "Fantasy Game Sword Cut", Pixabay: https://pixabay.com/sound-effects/film-special-effects-fantasy-game-sword-cut-339824/
-'
         '- Licenca: Pixabay Content License (uso comercial permitido; credito nao obrigatorio). Proveniencia registrada aqui por rastreabilidade, sem atribuicao obrigatoria no jogo.
-'
         '- Processamento: corte de silencio nas pontas, teto de 1,10 s, highpass 70 Hz, loudnorm I=-15 LUFS / TP=-2,0 dB, fade-out de 80 ms, OGG Vorbis 44,1 kHz em `assets/sfx/parry_confirmacao.ogg`.
-'
         '- Evento: toca somente no acerto confirmado do parry/defesa (`combate/combate.gd`: `res["parry"]` dentro da janela `blk_t` frontal -> `IMPACTO.parry`, receita `war/e_parry`). Nao toca no cast da Guarda de Ferro (`e_guard`/`guard`) nem no ataque basico (`swing`/`hit`).
-'
         '- Variacao discreta por dados em `data/audio.json` (`variacao_sons.parry_confirmacao`): pitch 0,97-1,03 e volume +/-0,8 dB, aplicados em `mundo/sfx.gd`.
