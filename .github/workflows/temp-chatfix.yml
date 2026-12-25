@@ -11,37 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: chatfix, fetch-depth: 0}
-      - name: dump
+      - name: dump2
         run: |
           python3 - <<'PY'
-          import os,re
-          pats=[r'chat',r'cursor',r'captura',r'ult',r'digitando|texto_selecionado|foco']
+          import re
+          R=[('main.gd',[(680,730),(1290,1330),(2980,3050),(5600,5700),(5940,6050),(6150,6300),(6500,6580),(7900,8080)]),('interface/ui_chat.gd',[(1,220),(480,700)]),('interface/ui_config.gd',[(1,120)]),('data/interface.json',[(1,80)]),('data/chat.json',[(1,80)])]
           out=[]
-          for root,dirs,files in os.walk('.'):
-           if '/.git' in root: continue
-           for f in sorted(files):
-            p=os.path.join(root,f)[2:]
-            if p.endswith(('.gd','.json','.yml','.cfg')): out.append('FILE '+p)
-          out.append('=== GREP ===')
-          for root,dirs,files in os.walk('.'):
-           if '/.git' in root: continue
-           for f in sorted(files):
-            p=os.path.join(root,f)[2:]
-            if not p.endswith('.gd'): continue
-            lines=open(p,errors='ignore').read().splitlines()
-            hits=set()
-            for i,l in enumerate(lines):
-             if re.search('|'.join(pats),l,re.I):
-              for j in range(max(0,i-2),min(len(lines),i+3)): hits.add(j)
-            if hits:
-             out.append(f'\n## {p} ({len(lines)} linhas)')
-             prev=-9
-             for j in sorted(hits):
-              if j>prev+1: out.append('...')
-              out.append(f'{j+1}: {lines[j]}')
-              prev=j
-          open('_dump.txt','w').write('\n'.join(out))
-          print(len(out))
+          for p,ranges in R:
+           lines=open(p,errors='ignore').read().splitlines()
+           out.append('## '+p+' total '+str(len(lines)))
+           for a,b in ranges:
+            out.append(f'-- {a}-{b}')
+            for i in range(a-1,min(b,len(lines))): out.append(f'{i+1}: {lines[i]}')
+          out.append('## GREP ult/runas/dojo em main')
+          lines=open('main.gd').read().splitlines()
+          for i,l in enumerate(lines):
+           if re.search(r'ult|runas|dojo|modo_jogo|game_mode',l,re.I): out.append(f'{i+1}: {l}')
+          open('_dump2.txt','w').write(chr(10).join(out))
           PY
           git config user.name bot; git config user.email bot@users.noreply.github.com
-          git add _dump.txt; git commit -m 'dump [dump]'; git push origin HEAD:chatfix
+          git add _dump2.txt; git commit -m 'dump2 [dump]'; git push origin HEAD:chatfix
