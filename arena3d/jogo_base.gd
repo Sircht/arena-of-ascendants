@@ -594,6 +594,9 @@ var _fog_img: Image
 var _fog_tex: ImageTexture
 
 
+var _fog_mat: ShaderMaterial
+var _fog_particulas: Array = []
+
 func _criar_fog() -> void:
 	var nunca := alfa_nunca()
 	_fog_cols = int(mapa.larg / CELULA_FOG)
@@ -623,9 +626,18 @@ func _criar_fog() -> void:
 	var tinta: Array = _vis_cfg.get("tinta_cor", [0.10, 0.12, 0.22])
 	if tinta.size() >= 3:
 		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
-	mat.render_priority = 1
+	mat.set_shader_parameter("tamanho_mapa", Vector2(float(mapa.larg), float(mapa.prof)))
+	mat.set_shader_parameter("alfa_max", alfa_nunca())
+	mat.set_shader_parameter("alfa_fora", 1.0)
+	mat.set_shader_parameter("fade_fora_m", maxf(2.5, _vis_num("fade_borda_m", 5.5) * 0.65))
+	_fog_mat = mat
+	# Acima da zona (2), do selo (3) e das particulas (0): nada vaza pela fog.
+	# (a zona em si nao muda; so o veu passa a cobri-la fora da visao)
+	mat.render_priority = 6
 	var mi := MeshInstance3D.new()
-	mi.mesh = mapa.manto_visao(0.18) if mapa.has_method("manto_visao") else _manto(0.18)
+	# Cobertura TOTAL: plano gigante centrado no mapa. O manto so das ilhas
+	# deixava grade/cidade/zona sem fog alem da borda, com linha reta dura.
+	mi.mesh = _manto_total(0.18)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -636,6 +648,12 @@ func _criar_fog() -> void:
 
 
 # pele que cobre o mapa todo a `y` metros do chão: segue o relevo, ou é um plano se o mapa é liso
+func _manto_total(y: float) -> PlaneMesh:
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1600.0, 1600.0) # alem do far da camera/espectador
+	pm.center_offset = Vector3(0, y, 0)
+	return pm
+
 func _manto(y: float) -> Mesh:
 	if mapa.has_method("altura"):
 		return mapa.relevo.malha_manto(y)
@@ -689,11 +707,36 @@ func _fog_carregar(time: int) -> bool:
 # recalcula o que o time dos olhos da tela vê (10x por segundo; alfa suaviza).
 # Vivo, é o seu time. Espectando, é o time de quem você assiste, igualzinho.
 # Sem fog só no Dojo e no observador ADM fantasma, que é outra coisa.
+func _coletar_particulas(no: Node) -> void:
+	for filho in no.get_children():
+		if filho is CPUParticles3D:
+			_fog_particulas.append(filho)
+		_coletar_particulas(filho)
+
+func _fog_particulas_atualizar(sem_fog: bool) -> void:
+	if _fog_particulas.is_empty():
+		_coletar_particulas(self) # cenario vivo + lava ja existem aqui
+	for p in _fog_particulas:
+		if not is_instance_valid(p):
+			continue
+		if sem_fog:
+			p.visible = true
+			continue
+		var pos: Vector3 = p.global_position
+		var cx := int((pos.x + float(mapa.larg) / 2.0) / CELULA_FOG)
+		var cz := int((pos.z + float(mapa.prof) / 2.0) / CELULA_FOG)
+		# foguinhos/brasas so onde faz sentido: area ja vista pelo time.
+		# Em area nunca vista ficam ocultos (nao vazam pela fog).
+		p.visible = cx >= 0 and cz >= 0 and cx < _fog_cols and cz < _fog_lins and _fog_visto[cz * _fog_cols + cx]
+
 func _passo_fog() -> void:
 	if sim == null or sim.P.is_empty():
 		return
 	var _modo = str(sim.mode)
 	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
+	if _fog_mat != null:
+		_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_modo == "treino" or _adm_sem_fog) else 1.0)
+	_fog_particulas_atualizar(_modo == "treino" or _adm_sem_fog)
 	if _modo == "treino" or _adm_sem_fog:
 		_fog_guardar()
 		_fog_time_atual = -999999
