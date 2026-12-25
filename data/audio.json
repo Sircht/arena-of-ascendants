@@ -42,6 +42,7 @@
       "Vozes": 1.0
     },
     "sons_db": {
+    "parry_confirmacao": -1.0,
       "hover": 0.0,
       "click": -2.0,
       "chat": -2.0,
@@ -159,5 +160,6 @@
     "segundos": 0.045,
     "escala": 0.12,
     "recarga_s": 0.25
-  }
+  },
+  "variacao_sons": {"parry_confirmacao": {"pitch_min": 0.97, "pitch_max": 1.03, "volume_var_db": 0.8}}
 }
