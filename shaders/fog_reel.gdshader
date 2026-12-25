@@ -45,7 +45,7 @@ void fragment() {
 		}
 	}
 	a /= peso;
-	float k = clamp(a / max(alfa_max, 0.001), 0.0, 1.0);
+	float k = smoothstep(0.0, 1.0, clamp(a / max(alfa_max, 0.001), 0.0, 1.0));
 	vec2 fora = abs(mundo) - tamanho_mapa * 0.5;
 	float d_fora = max(fora.x, fora.y);
 	float ondula_fora = sin(mundo.x * 0.33) * sin(mundo.y * 0.29) * 1.6 + sin((mundo.x + mundo.y) * 0.13) * 1.1;
@@ -56,9 +56,9 @@ void fragment() {
 	vec3 cor = mix(fundo, vec3(cinza), tirar_cor * k);
 	cor *= 1.0 - escurecer * k;
 	cor = mix(cor, tinta, tinta_forca * k);
-	vec2 grade = mod(FRAGCOORD.xy, vec2(pontos_passo)) - pontos_passo * 0.5;
+	vec2 grade = mod(vec2(FRAGCOORD.x + FRAGCOORD.y * 0.5, FRAGCOORD.y), vec2(pontos_passo)) - pontos_passo * 0.5;
 	float ponto = smoothstep(pontos_raio, pontos_raio * 0.4, length(grade));
 	cor *= 1.0 - pontos_forca * k * ponto;
 	ALBEDO = cor;
-	ALPHA = 1.0;
+	ALPHA = clamp(k * 1.15, 0.0, 1.0) * COLOR.a;
 }
