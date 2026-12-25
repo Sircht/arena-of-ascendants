@@ -55,7 +55,7 @@ static func esquiva(g, t, near: bool) -> void:
 static func parry(g, t, near: bool) -> void:
 	g.ft(t, "PARRY!", Color(1, 0.85, 0.3), 26, 1.0)
 	if not _receita(g, t, "e_parry"):
-		g.sfx.play("parry")
+		g.sfx.play("parry_confirmacao")
 		g.fx.ring(t.x, t.y, 44.0, Color(1, 0.9, 0.5), 0.35, 5.0)
 		g.fx.burst(t.x + cos(t.f) * 24.0, t.y - 10.0, Color(1, 0.95, 0.6), 16, 280.0, 0.3, 2.5)
 	if near:

@@ -80,3 +80,17 @@ pocao_cura etc.). Os demais precisam de chamada/mapeamento novo, em especial:
 ## Christopher (passos e skills)
 
 Fontes fornecidas pelo Christopher para uso no jogo, sem credito nem royalties. Cortes individuais masterizados (fade curto, limiter, pico de passos entre -12 e -10 dB): jardim/grama, deserto/areia (terra), gelo e lava (cascalho modulado), pedra (geral + cascalho) e madeira. Som no contato do pe (pisou), sincronizado com a corrida, fallback sintetizado, volume discreto (-18 dB). Skills: whoosh de fogo no Q da Vorana, gelo no Q do Boreas, arco curto no basico da Lyra e arco longo no Q, cortados com compressor e limiter.
+
+
+## Confirmacao de parry (`parry_confirmacao`)
+
+'
+        '- Fonte aprovada por Christopher: `03-espada-basico.mp3` - "Fantasy Game Sword Cut", Pixabay: https://pixabay.com/sound-effects/film-special-effects-fantasy-game-sword-cut-339824/
+'
+        '- Licenca: Pixabay Content License (uso comercial permitido; credito nao obrigatorio). Proveniencia registrada aqui por rastreabilidade, sem atribuicao obrigatoria no jogo.
+'
+        '- Processamento: corte de silencio nas pontas, teto de 1,10 s, highpass 70 Hz, loudnorm I=-15 LUFS / TP=-2,0 dB, fade-out de 80 ms, OGG Vorbis 44,1 kHz em `assets/sfx/parry_confirmacao.ogg`.
+'
+        '- Evento: toca somente no acerto confirmado do parry/defesa (`combate/combate.gd`: `res["parry"]` dentro da janela `blk_t` frontal -> `IMPACTO.parry`, receita `war/e_parry`). Nao toca no cast da Guarda de Ferro (`e_guard`/`guard`) nem no ataque basico (`swing`/`hit`).
+'
+        '- Variacao discreta por dados em `data/audio.json` (`variacao_sons.parry_confirmacao`): pitch 0,97-1,03 e volume +/-0,8 dB, aplicados em `mundo/sfx.gd`.

@@ -239,7 +239,12 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	p.bus = bus_for(kind)
 	# mixagem: chamada + distância + VOL embutido + categoria + ajuste fino (JSON), teto -1 dB por voz
 	p.volume_db = minf(vol + bias + float(VOL.get(kind, 0.0)) - 3.0 + MIX.ganho_categoria(p.bus) + MIX.ganho_som(kind), -1.0)
-	p.pitch_scale = pitch * randf_range(0.96, 1.04)
+	var _pmin := MIX.num(["variacao_sons", kind, "pitch_min"], 0.96)
+	var _pmax := MIX.num(["variacao_sons", kind, "pitch_max"], 1.04)
+	var _vvar := MIX.num(["variacao_sons", kind, "volume_var_db"], 0.0)
+	p.pitch_scale = pitch * randf_range(_pmin, _pmax)
+	if _vvar > 0.0:
+		p.volume_db = minf(-1.0, p.volume_db + randf_range(-_vvar, _vvar))
 	p.play()
 	if registro != null:
 		registro.append({"som": kind, "arquivo": st.resource_path if st != null else "", "db": p.volume_db, "tom": p.pitch_scale, "bus": str(p.bus), "stream": st})

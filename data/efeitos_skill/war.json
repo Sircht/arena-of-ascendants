@@ -127,7 +127,7 @@
         {"usa": "riscos_2d", "tamanho_m": 4.6, "altura_m": 1.3, "frente_m": 1.0},
         {"usa": "faisca_aco", "quantidade": 22, "frente_m": 0.9, "altura_m": 1.3, "abertura_graus": 80},
         {"usa": "luz_golpe", "energia": 3.0},
-        {"tipo": "som", "som": "valeron_parry", "vol_db": 2}
+        {"tipo": "som", "som": "parry_confirmacao", "vol_db": 2}
       ]
     },
     "r": {
