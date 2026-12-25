@@ -271,14 +271,14 @@ static func _rotacao(principal, confere: Callable) -> void:
 	var g = _nova(principal)
 	_limpar(g)
 	var lista: Array = g.runas["lista"]
-	var base0: Vector2 = g.runas["bases"][0]
-	var base1: Vector2 = g.runas["bases"][1]
+	var base0 := Vector2(float(g.runas["bases"][0][0]), float(g.runas["bases"][0][1]))
+	var base1 := Vector2(float(g.runas["bases"][1][0]), float(g.runas["bases"][1][1]))
 	var perto := 0
 	var longe := 0
 	for i in lista.size():
-		if base0.distance_to(lista[i]["pos"]) < base0.distance_to(lista[perto]["pos"]):
+		if base0.distance_to(Vector2(float(lista[i]["x"]), float(lista[i]["y"]))) < base0.distance_to(Vector2(float(lista[perto]["x"]), float(lista[perto]["y"]))):
 			perto = i
-		if base0.distance_to(lista[i]["pos"]) > base0.distance_to(lista[longe]["pos"]):
+		if base0.distance_to(Vector2(float(lista[i]["x"]), float(lista[i]["y"]))) > base0.distance_to(Vector2(float(lista[longe]["x"]), float(lista[longe]["y"]))):
 			longe = i
 	var m = null
 	var inimigo = null
@@ -292,7 +292,7 @@ static func _rotacao(principal, confere: Callable) -> void:
 			inimigo = o
 	m.bot = true
 	m.hp = m.maxhp
-	var pp: Vector2 = lista[perto]["pos"]
+	var pp := Vector2(float(lista[perto]["x"]), float(lista[perto]["y"]))
 	m.x = pp.x
 	m.y = pp.y
 	for i in lista.size():
