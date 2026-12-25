@@ -104,7 +104,7 @@ jobs:
           mm=re.search(NL+T+r'le_chat\.grab_focus\(\)',s[ini:]); pos=ini+mm.start() if mm else -1
           print('grab final pos',pos,'ini',ini)
           s=(s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):] if pos>ini else s)
-          wr('main.gd',s)
+          wr('main.gd',s); print(NL.join(str(i+1)+':'+l for i,l in enumerate(s.splitlines()) if 3180<i<3240))
           # captura/runas: ult vazia + cooldown inicial so neste modo
           s=rd('nucleo/modo_runas.gd')
           m=re.search(r'(?m)^('+T+r'+)m\.hp = m\.maxhp$',s)
