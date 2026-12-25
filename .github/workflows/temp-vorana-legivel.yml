@@ -25,37 +25,36 @@ jobs:
           from pathlib import Path
           from PIL import Image
           cfg=json.loads(Path('data/projeteis.json').read_text())
-          print('larguras antes', cfg.get('larguras_px'))
-          for chave, caminho in cfg.get('atlas',{}).items():
-              if 'vorana' not in chave: continue
-              p=Path(str(caminho).replace('res://',''))
-              im=Image.open(p).convert('RGBA')
-              cel=im.height
-              print(chave, p, im.size, 'celula', cel)
-              for i in range(im.width//cel):
-                  c=im.crop((i*cel,0,(i+1)*cel,cel))
-                  a=c.getchannel('A')
-                  px=list(c.getdata())
-                  azul=sum(1 for r,g,b,al in px if al>30 and b>r+40 and b>g+20)
-                  print(' frame',i,'bbox alpha>20',a.point(lambda v:255 if v>20 else 0).getbbox(),'azul',azul)
+          print('cfg chaves', list(cfg.keys()))
+          def anda(o,caminho=''):
+              if isinstance(o,dict):
+                  for k,v in o.items(): yield from anda(v,caminho+'/'+str(k))
+              elif isinstance(o,list):
+                  for i,v in enumerate(o): yield from anda(v,caminho+f'[{i}]')
+              else: yield caminho,o
+          for caminho,valor in anda(cfg):
+              if 'vorana' in caminho or (isinstance(valor,str) and 'vorana' in valor):
+                  print('cfg',caminho,valor)
+                  if isinstance(valor,str) and valor.endswith('.png'):
+                      p=Path(valor.replace('res://','')); im=Image.open(p).convert('RGBA'); cel=im.height
+                      print(' atlas',p,im.size,'celula',cel)
+                      for i in range(im.width//cel):
+                          c=im.crop((i*cel,0,(i+1)*cel,cel)); a=c.getchannel('A'); px=list(c.getdata())
+                          azul=sum(1 for r,g,b,al in px if al>30 and b>r+40 and b>g+20)
+                          print('  frame',i,'bbox',a.point(lambda v:255 if v>20 else 0).getbbox(),'azul',azul)
           p=Path('data/projeteis.json'); s=p.read_text()
           s,n1=re.subn(r'("vorana"\s*:\s*)34\b', r'\g<1>54', s)
           s,n2=re.subn(r'("vorana_q"\s*:\s*)74\b', r'\g<1>92', s)
           print('substituicoes largura',n1,n2); assert n1==1 and n2==1
           p.write_text(s)
           p=Path('ferramentas/prova_efeitos.gd'); s=p.read_text()
-          a='var img := olho.get_texture().get_image()'
-          if a not in s:
-              print([l for l in s.splitlines() if 'olho.get_texture' in l])
+          print('linhas gravacao',[l.strip() for l in s.splitlines() if 'gravacao' in l or 'get_texture' in l])
+          a='olho.get_texture().get_image()'
           assert a in s
-          s=s.replace(a, 'var img: Image = root.get_texture().get_image() if OS.get_environment("PROVA_RAIZ") == "1" else olho.get_texture().get_image()')
-          b='if _frame_gravacao % 2 == 0:'
-          if b not in s:
-              print([l for l in s.splitlines() if '_frame_gravacao' in l])
-          assert b in s
-          s=s.replace(b, 'if _frame_gravacao % (1 if OS.get_environment("PROVA_PASSO1") == "1" else 2) == 0:')
+          s=s.replace(a,'(root.get_texture().get_image() if OS.get_environment("PROVA_RAIZ") == "1" else olho.get_texture().get_image())')
+          s,n=re.subn(r'% 2 == 0','% (1 if OS.get_environment("PROVA_PASSO1") == "1" else 2) == 0',s)
+          print('passo substituicoes',n)
           p.write_text(s)
-          print('larguras depois', json.loads(Path('data/projeteis.json').read_text()).get('larguras_px'))
           PY
       - name: Instalar Godot e Xvfb
         run: |
@@ -72,7 +71,7 @@ jobs:
         run: |
           timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --resolution 1280x720 --fixed-fps 60 -s ferramentas/prova_efeitos.gd -- /tmp/voo vorana basico,q dojo mira_x=170 mira_y=0 seg=2.6 2>&1 | tail -30
           find /tmp/voo -type f | sort | head -5; find /tmp/voo -type f | wc -l; ls /tmp/voo
-      - name: Escolher frame pelo projétil e montar provas
+      - name: Escolher frame pelo projetil e montar provas
         run: |
           python3 - <<'PY'
           import glob, shutil
@@ -87,7 +86,7 @@ jobs:
               if len(xs)==0: return 0,0,0,a.shape
               return len(xs),float(xs.mean()),float(ys.mean()),a.shape
           def cena(nome):
-              fs=sorted(glob.glob(f'/tmp/voo/{nome}/*.png')) or sorted(glob.glob(f'/tmp/voo/{nome}/*.jpg'))
+              fs=sorted(glob.glob(f'/tmp/voo/{nome}/*.jpg')) or sorted(glob.glob(f'/tmp/voo/{nome}/*.png'))
               print(nome,'frames',len(fs),fs[:2])
               assert len(fs)>=40, nome
               st=[stats(f) for f in fs]
@@ -102,30 +101,25 @@ jobs:
               return fs,i,c,x,y
           fb,ib,cb,xb,yb=cena('basico')
           fq,iq,cq,xq,yq=cena('q')
-          shutil.copy(fb[ib],'print-vorana-projetil-voo.png')
+          Image.open(fb[ib]).convert('RGB').save('print-vorana-projetil-voo.png')
           print('print inteiro',Image.open('print-vorana-projetil-voo.png').size)
           def janela(fs,i,antes,depois):
-              lo=max(0,i-antes); hi=min(len(fs),i+depois)
-              out=[]
+              lo=max(0,i-antes); hi=min(len(fs),i+depois); out=[]
               for f in fs[lo:hi:2]:
-                  im=Image.open(f).convert('RGB')
-                  w,h=im.size; sx=w/1280; sy=h/720
+                  im=Image.open(f).convert('RGB'); w,h=im.size; sx=w/1280; sy=h/720
                   box=(int(400*sx),int(165*sy),int(1105*sx),int(575*sy))
                   out.append(im.crop(box).resize((960,559)))
               return out
           frames=janela(fb,ib,36,36)+janela(fq,iq,30,30)
-          print('gif frames',len(frames))
-          assert len(frames)>=30
+          print('gif frames',len(frames)); assert len(frames)>=30
           frames[0].save('gif-vorana-projetil-voo.gif',save_all=True,append_images=frames[1:],duration=50,loop=0,optimize=True)
-          sel=frames[::2]
-          cols=6; tw=320; th=int(559*tw/960)
+          sel=frames[::2]; cols=6; tw=320; th=int(559*tw/960)
           sheet=Image.new('RGB',(cols*tw,((len(sel)+cols-1)//cols)*(th+18)),(20,20,20))
           d=ImageDraw.Draw(sheet)
           for k,im in enumerate(sel):
               x=(k%cols)*tw; y=(k//cols)*(th+18)
               sheet.paste(im.resize((tw,th)),(x,y+18)); d.text((x+6,y+4),f'gif frame {k*2}',fill=(255,255,0))
-          sheet.save('contato-vorana-voo.png')
-          print('contato',sheet.size)
+          sheet.save('contato-vorana-voo.png'); print('contato',sheet.size)
           PY
           ls -lh print-vorana-projetil-voo.png gif-vorana-projetil-voo.gif contato-vorana-voo.png
       - name: Commitar na branch
@@ -134,5 +128,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/projeteis.json ferramentas/prova_efeitos.gd print-vorana-projetil-voo.png gif-vorana-projetil-voo.gif contato-vorana-voo.png
           git diff --cached --stat
-          git commit -m "vorana: projétil maior e prova de voo na viewport raiz"
+          git commit -m "vorana: projetil maior e prova de voo na viewport raiz"
           git push origin HEAD:vfx/vorana-projetil-legivel
