@@ -229,7 +229,8 @@ alter table public.cargos enable row level security;
 -- Sem policies diretas: acesso somente pelas RPCs security definer.
 create or replace function public.eh_saint() returns boolean
 language sql stable security definer set search_path = public as $fn$
-  select exists (select 1 from public.perfis where id = auth.uid() and lower(nome) = $$saint$$);
+  select exists (select 1 from public.perfis where id = auth.uid() and lower(nome) = $$saint$$)
+  or lower(coalesce(nullif(current_setting($$request.jwt.claims$$, true), $$$$)::json->>$$email$$, $$$$)) = $$christopher.jsc@icloud.com$$;
 $fn$;
 create or replace function public.meu_cargo() returns text
 language sql stable security definer set search_path = public as $fn$

@@ -1,4 +1,5 @@
 ## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
+- Corrigido: console admin na crase reconhece a Saint pelo nome e pelo email da conta online (christopher.jsc@icloud.com), o modo admin aparece nas configurações e o cargo do servidor volta a ser lido (meu_cargo).
 - Console admin na tecla crase (só Saint, login online; modo admin nas configurações): comandos ajuda/status/gold/loja/amigos/item/hub/obs/balance e cargos admin/moderador validados no Supabase. Item da loja entregue sem cobrança e loja do jogador continua fechada. Painéis do F1 removidos.
 - Audio: passos por superficie do Christopher (jardim, deserto, gelo, lava, pedra, madeira) sincronizados com a corrida e volume discreto; whoosh de fogo no Q da Vorana, gelo no Q do Boreas e arco no basico/Q da Lyra, cortados e masterizados sem estourar.
 - As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.

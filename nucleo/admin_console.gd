@@ -6,14 +6,15 @@ extends RefCounted
 ## A loja continua fechada para jogador e dar item aqui nunca cobra nada.
 const LOJA := preload("res://nucleo/loja_gold.gd")
 const SUPREMO := "Saint"
+const EMAIL_SUPREMO := "christopher.jsc@icloud.com"
 const CARGOS := ["admin", "moderador"]
 const TODOS := ["ajuda", "status", "gold", "loja", "amigos", "item", "cargos", "hub", "obs", "balance", "limpar", "fechar"]
 
-static func eh_saint(nome: String) -> bool:
-	return nome.strip_edges().to_lower() == SUPREMO.to_lower()
+static func eh_saint(nome: String, email: String = "") -> bool:
+	return nome.strip_edges().to_lower() == SUPREMO.to_lower() or email.strip_edges().to_lower() == EMAIL_SUPREMO
 
-static func cargo_efetivo(nome: String, cargo_servidor: String) -> String:
-	if eh_saint(nome):
+static func cargo_efetivo(nome: String, cargo_servidor: String, email: String = "") -> String:
+	if eh_saint(nome, email):
 		return "saint"
 	var c := cargo_servidor.strip_edges().to_lower()
 	return c if c in CARGOS else ""

@@ -19,6 +19,9 @@ static func rodar(_g) -> Array:
 	var prof := {"gold": 5, "colecao": []}
 	var ctx := {"cargo": "", "online": true, "amigos": 0, "loja_aberta": false}
 	if bool(ADMIN.executar("/admin ajuda", "Christopher", prof, ctx).get("ok", false)): p.append("Christopher nao pode ser admin")
+	if not ADMIN.eh_saint("Christopher", " Christopher.JSC@iCloud.com "): p.append("Saint por email falhou")
+	if ADMIN.eh_saint("Christopher", "outro@icloud.com"): p.append("email errado virou Saint")
+	if ADMIN.cargo_efetivo("Christopher", "", "christopher.jsc@icloud.com") != "saint": p.append("cargo Saint por email falhou")
 	if bool(ADMIN.executar("/admin ajuda", "Saint", prof, {"cargo": "", "online": false}).get("ok", false)): p.append("admin sem login online passou")
 	var ajuda: Dictionary = ADMIN.executar("/admin ajuda", "Saint", prof, ctx)
 	if not bool(ajuda.get("ok", false)) or not str(ajuda.get("linhas", [])).contains("item dar"): p.append("ajuda do Saint falhou")

@@ -3,6 +3,9 @@
   "contas": [
     "Saint"
   ],
+  "emails_saint": [
+    "christopher.jsc@icloud.com"
+  ],
   "observador": {
     "_LEIA": "zoom_min e zoom_max são o limite da rodinha com o zoom destravado (0,8 é o zoom padrão da partida, menor afasta até ver o mapa inteiro e maior aproxima muito). velocidade_m_s é a velocidade base do voo. Os sliders do painel vão de velocidade_min_pct a velocidade_max_pct e de inclinacao_min_graus a inclinacao_max_graus. altura_min_m e altura_max_m limitam o Espaço e o Ctrl. multiplicador_shift acelera o voo com Shift. margem_mapa_m é quanto a câmera pode passar da borda do mapa voando.",
     "zoom_min": 0.12,

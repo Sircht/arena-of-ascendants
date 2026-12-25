@@ -703,25 +703,28 @@ func pagamento_pedir(meio: String, pacote: String, maior: bool) -> Dictionary:
 
 
 ## Cargo do console admin validado no servidor (Saint/admin/moderador/"").
+func email_online() -> String:
+	return str(sessao.get("email", "")).strip_edges().to_lower() if logado_online() else ""
+
 func meu_cargo() -> Dictionary:
 	if not configurado() or not logado_online():
 		return {"ok": false, "cargo": "", "erro": "offline"}
-	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/meu_cargo", {}, true, "")
-	if not bool(r.get("ok", false)):
-		return {"ok": false, "cargo": "", "erro": String(r.get("erro", "rpc"))}
-	return {"ok": true, "cargo": String(r.get("dados", "")).to_lower()}
+	var r: Dictionary = await _requisicao("POST", "/rest/v1/rpc/meu_cargo", {}, true, "")
+	if int(r.get("codigo", 0)) < 200 or int(r.get("codigo", 0)) >= 300:
+		return {"ok": false, "cargo": "", "erro": codigo_de_erro(int(r.get("codigo", 0)), r.get("dados", {}))}
+	return {"ok": true, "cargo": str(r.get("dados", "")).to_lower()}
 
 func cargos_listar() -> Dictionary:
-	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/admin_listar_cargos", {}, true, "")
-	if not bool(r.get("ok", false)):
-		return {"ok": false, "erro": String(r.get("erro", "rpc"))}
+	var r: Dictionary = await _requisicao("POST", "/rest/v1/rpc/admin_listar_cargos", {}, true, "")
+	if int(r.get("codigo", 0)) < 200 or int(r.get("codigo", 0)) >= 300:
+		return {"ok": false, "erro": codigo_de_erro(int(r.get("codigo", 0)), r.get("dados", {}))}
 	return {"ok": true, "cargos": r.get("dados", [])}
 
 func cargo_definir(nome: String, cargo: String) -> Dictionary:
-	var r: Dictionary = await _enviar("POST", "/rest/v1/rpc/admin_definir_cargo", {"p_nome": nome, "p_cargo": cargo}, true, "")
-	if not bool(r.get("ok", false)):
-		return {"ok": false, "erro": String(r.get("erro", "rpc"))}
-	return {"ok": true, "msg": String(r.get("dados", ""))}
+	var r: Dictionary = await _requisicao("POST", "/rest/v1/rpc/admin_definir_cargo", {"p_nome": nome, "p_cargo": cargo}, true, "")
+	if int(r.get("codigo", 0)) < 200 or int(r.get("codigo", 0)) >= 300:
+		return {"ok": false, "erro": codigo_de_erro(int(r.get("codigo", 0)), r.get("dados", {}))}
+	return {"ok": true, "msg": str(r.get("dados", ""))}
 
 func _renovar_sessao() -> bool:
 	var conta := str(sessao.get("user_id", ""))
