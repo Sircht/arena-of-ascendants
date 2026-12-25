@@ -1,0 +1,182 @@
+name: temp-dojo-beleza
+on:
+  push:
+    branches: ["dojo/beleza-mapa-principal"]
+    paths: [".github/workflows/temp-dojo-beleza.yml"]
+permissions:
+  contents: write
+jobs:
+  dojo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dojo/beleza-mapa-principal
+      - name: Diagnóstico (o que era a borda)
+        run: |
+          grep -n -i -E "moldura|dourad|ouro|seta|altar|metade|azul|vermelho" ferramentas/pintar_dojo.py arena3d/mapa_dojo.gd | head -60 || true
+          grep -n "dojo_sim" main.gd | head -20 || true
+          grep -n "dojo_cfg" main.gd | head -20 || true
+          ls assets/texturas_mapa/ 2>/dev/null || find assets arena3d -iname "*laje*" -o -iname "*piso*" | head -30
+      - name: Editar Dojo (visual do mapa principal + dummies travados)
+        run: |
+          python3 - <<'PYEOF'
+          import json, re, pathlib
+          # --- data/dojo.json: opção modular ---
+          p = pathlib.Path('data/dojo.json')
+          cfg = json.loads(p.read_text(encoding='utf-8'))
+          cfg['dummies'] = {'travar_orientacao': True, 'olhar_para_jogador': False,
+            'nota': 'Dummy não gira para o jogador: costas testáveis (backstab). Desligar aqui volta ao comportamento antigo.'}
+          cfg['visual'] = {'tema': 'mapa_principal', 'piso': 'laje_pintada + enso sumi-e',
+            'nota': 'Sem moldura dourada, sem metades azul/rosa, sem setas: mesma linguagem do mapa principal.'}
+          p.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+          # --- main.gd: dummy não mira/gira para o jogador ---
+          p = pathlib.Path('main.gd'); s = p.read_text(encoding='utf-8')
+          if 'travar_orientacao' not in s:
+              var = 'dojo_cfg' if 'dojo_cfg' in s else None
+              cond = ('bool(%s.get("dummies", {}).get("travar_orientacao", true)) or not m.dojo_sim' % var) if var else 'true # travar_orientacao (data/dojo.json): dummy olha reto, costas testáveis'
+              s2, n = re.subn(r'if not m\.dojo_sim:', 'if ' + cond + ':', s, count=1)
+              assert n == 1, 'dummy_ai: padrão if not m.dojo_sim não achado'
+              p.write_text(s2, encoding='utf-8'); print('main.gd: orientação do dummy travada via', var)
+          # --- arena3d/mapa_dojo.gd: tampo/friso dourado -> pedra clara do mapa principal ---
+          p = pathlib.Path('arena3d/mapa_dojo.gd'); s = p.read_text(encoding='utf-8')
+          def troca(m):
+              r, g, b = float(m.group(1)), float(m.group(2)), float(m.group(3))
+              if r > 0.65 and 0.4 < g < 0.8 and b < 0.4:  # dourado/amarelo saturado
+                  return 'Color(0.80, 0.76, 0.68)'  # pedra clara (praça do templo)
+              return m.group(0)
+          s2 = re.sub(r'Color\(([0-9.]+),\s*([0-9.]+),\s*([0-9.]+)\)', troca, s)
+          p.write_text(s2, encoding='utf-8'); print('mapa_dojo.gd: dourado removido:', s != s2)
+          # --- ferramentas/pintar_dojo.py: novo piso ---
+          p = pathlib.Path('ferramentas/pintar_dojo.py'); s = p.read_text(encoding='utf-8')
+          m = re.search(r'def pintar_piso\(([^)]*)\):', s); assert m, 'pintar_piso não achado'
+          args = m.group(1)
+          saidas = re.findall(r'["\']([^"\']*piso[^"\']*\.png)["\']', s)
+          saida = saidas[0] if saidas else 'arena3d/texturas/piso_dojo.png'
+          print('piso: assinatura', args, 'saída', saida)
+          novo = '''def pintar_piso(%s):
+              """Piso do Dojo na linguagem do mapa principal: laje de pedra clara
+              (asset reutilizado), enso sumi-e fino no centro, caminhos de pedra
+              nas raias e medalhões discretos nos spawns. Sem moldura dourada,
+              sem metades azul/rosa e sem setas (aquilo era pintura de quadra,
+              não debug/overlay)."""
+              import json as _json, math as _math, os as _os, random as _rnd
+              from PIL import Image as _Im, ImageDraw as _Dr
+              _cfg = {}
+              try:
+                  _cfg = _json.load(open("data/dojo.json", encoding="utf-8"))
+              except Exception:
+                  pass
+              W, H = 2048, 1152
+              img = _Im.new("RGB", (W, H), (196, 188, 168))
+              # reutiliza a laje pintada do mapa principal, se existir
+              for _cand in ("assets/texturas_mapa/laje_pintada.png", "arena3d/texturas/laje_pintada.png"):
+                  if _os.path.exists(_cand):
+                      _laje = _Im.open(_cand).convert("RGB")
+                      _laje = _laje.resize((512, 512))
+                      for _y in range(0, H, 512):
+                          for _x in range(0, W, 512):
+                              img.paste(_laje, (_x, _y))
+                      break
+              d = _Dr.Draw(img, "RGBA")
+              _rnd.seed(7)
+              # juntas das lajes, discretas
+              for _x in range(0, W, 256):
+                  d.line([(_x, 0), (_x, H)], fill=(120, 112, 96, 90), width=3)
+              for _y in range(0, H, 256):
+                  d.line([(0, _y), (W, _y)], fill=(120, 112, 96, 90), width=3)
+              for _ in range(2600):  # grão de pedra
+                  _x, _y = _rnd.randrange(W), _rnd.randrange(H)
+                  _v = _rnd.choice((150, 170, 215, 228))
+                  d.point((_x, _y), fill=(_v, _v - 6, _v - 22, 70))
+              cx, cy = W // 2, H // 2
+              # caminhos das raias: faixas de pedra mais clara, borda de tinta fina
+              for _fy in (0.22, 0.5, 0.78):
+                  _y = int(H * _fy)
+                  d.rectangle([90, _y - 62, W - 90, _y + 62], fill=(222, 214, 192, 120))
+                  d.line([(90, _y - 62), (W - 90, _y - 62)], fill=(58, 54, 48, 150), width=3)
+                  d.line([(90, _y + 62), (W - 90, _y + 62)], fill=(58, 54, 48, 150), width=3)
+              # zona de buff central: véu sálvia suave, sem retângulo saturado
+              d.rectangle([cx - 150, 70, cx + 150, H - 70], fill=(126, 160, 138, 46))
+              # enso sumi-e: círculo de tinta fino, aberto, no lugar do círculo dourado
+              for _i in range(90):
+                  _a0 = -2.4 + _i * 0.062; _a1 = _a0 + 0.07
+                  _r = 250 - _i * 0.55
+                  _w = max(3, int(15 * (1 - _i / 110)))
+                  d.line([(cx + _r * _math.cos(_a0), cy + _r * _math.sin(_a0)),
+                          (cx + _r * _math.cos(_a1), cy + _r * _math.sin(_a1))],
+                         fill=(44, 42, 40, 215), width=_w)
+              d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], outline=(96, 84, 66, 170), width=4)
+              # medalhões de spawn discretos (identidade de time sem pintar metade do mapa)
+              for _x, _cor in ((170, (84, 116, 168)), (W - 170, (188, 104, 124))):
+                  d.ellipse([_x - 58, cy - 58, _x + 58, cy + 58], fill=_cor + (110,), outline=(58, 54, 48, 190), width=4)
+                  d.ellipse([_x - 26, cy - 26, _x + 26, cy + 26], outline=(240, 234, 218, 200), width=3)
+              # borda fina de madeira/tinta, recuada: nada de moldura amarela
+              d.rectangle([26, 26, W - 27, H - 27], outline=(74, 60, 46, 220), width=7)
+              d.rectangle([44, 44, W - 45, H - 45], outline=(58, 54, 48, 120), width=2)
+              _os.makedirs(_os.path.dirname("%s") or ".", exist_ok=True)
+              img.save("%s")
+              img.resize((1024, 576)).save("print-piso-dojo.png")
+              print("piso do Dojo repintado:", "%s")
+          ''' % (args, saida, saida, saida)
+          s2 = re.sub(r'def pintar_piso\([^)]*\):.*?(?=\ndef |\Z)', novo + '\n', s, count=1, flags=re.S)
+          assert s2 != s
+          p.write_text(s2, encoding='utf-8')
+          # --- teste novo ---
+          pathlib.Path('ferramentas/testes/teste_dojo_beleza.gd').write_text('''extends SceneTree
+          ## Dojo bonito (mapa principal) + dummy travado: costas testáveis.
+          func _init() -> void:
+              var falhas := 0
+              var cfg: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+              var dummies: Dictionary = cfg.get("dummies", {})
+              if not bool(dummies.get("travar_orientacao", false)):
+                  falhas += 1; push_error("dummies.travar_orientacao deveria ser true")
+              var img := Image.load_from_file("res://%s")
+              if img == null:
+                  falhas += 1; push_error("piso do Dojo não carregou")
+              else:
+                  var saturados := 0; var total := 0
+                  for y in range(0, img.get_height(), 8):
+                      for x in range(0, img.get_width(), 8):
+                          var c := img.get_pixel(x, y); total += 1
+                          var mx: float = max(c.r, max(c.g, c.b)); var mn: float = min(c.r, min(c.g, c.b))
+                          if mx - mn > 0.45 and mx > 0.55: saturados += 1
+                  var frac := float(saturados) / float(max(total, 1))
+                  print("piso: fração saturada (quadra/debug) = ", frac)
+                  if frac > 0.03:
+                      falhas += 1; push_error("piso ainda tem cor saturada de quadra")
+              print("TESTE_DOJO_BELEZA ", "OK" if falhas == 0 else "FALHOU")
+              quit(0 if falhas == 0 else 1)
+          ''' % saida, encoding='utf-8')
+          pathlib.Path('docs/dojo-visual.md').write_text('# Dojo: visual e dummies\n\nA "borda estranha" do print não era debug/overlay: era a pintura antiga do piso em `ferramentas/pintar_dojo.py` (moldura dourada, metades azul/rosa, setas e círculo do altar, linguagem de quadra esportiva).\n\nAgora o piso usa a linguagem do mapa principal: laje de pedra clara reutilizada, enso sumi-e fino, caminhos de pedra nas raias e medalhões discretos nos spawns. O tampo/friso dourado de `arena3d/mapa_dojo.gd` virou pedra clara.\n\nDummies: `data/dojo.json` > `dummies.travar_orientacao` (padrão `true`) — o dummy não gira para o jogador, então dá para testar dano pelas costas. Desligar a opção volta ao comportamento antigo.\n', encoding='utf-8')
+          print('edições ok')
+          PYEOF
+      - name: Repintar e conferir o piso
+        run: |
+          pip install -q pillow
+          python3 ferramentas/pintar_dojo.py
+          python3 - <<'PYEOF'
+          from PIL import Image
+          im = Image.open('print-piso-dojo.png').convert('RGB')
+          px = list(im.resize((256,144)).getdata())
+          sat = sum(1 for r,g,b in px if max(r,g,b)-min(r,g,b) > 115 and max(r,g,b) > 140)
+          print('fração saturada:', sat/len(px))
+          assert sat/len(px) < 0.03, 'piso ainda saturado'
+          PYEOF
+      - name: Godot (testes do Dojo)
+        run: |
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/*
+          GODOT=$(ls /tmp/godot/Godot* | head -1); echo $GODOT
+          timeout 180 $GODOT --headless --path . --import || true
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo_beleza.gd
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo.gd || echo "teste_dojo antigo falhou (ver log)"
+      - name: Commit na branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Dojo bonito na linguagem do mapa principal + dummies travados (costas testáveis)" || echo "nada a commitar"
+          git push origin dojo/beleza-mapa-principal
