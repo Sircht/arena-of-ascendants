@@ -52,20 +52,20 @@ jobs:
           'static func digitando(g) -> bool:',
           T+'return g.chat_open and is_instance_valid(g.le_chat) and g.le_chat.has_focus()',
           'static func sobre_painel_visivel(g) -> bool:',
-          T+'return visivel(g) and fator_atual(g) > 0.01 and painel(g).has_point(g.get_global_mouse_position())',
+          T+'var pr := painel_partida(g); return visivel(g) and fator_atual(g, pr, g.get_global_mouse_position()) > 0.01 and pr.has_point(g.get_global_mouse_position())',
           'static func fator_fade(tempo: float, opacidade: float, decorrido: float, ativo: bool) -> float:',
           T+'if not ativo:',T+T+'return 0.0',
           T+'if tempo <= 0.0 or decorrido <= tempo:',T+T+'return 1.0',
           T+'return clampf(opacidade, 0.0, 1.0)'])
           rep('interface/ui_chat.gd',r'static func fator_fade\([^\)]*\)[^\n]*\n(?:'+T+r'[^\n]*\n)+',bloco)
           bloco2=gd([
-          'static func fator_atual(g) -> float:',
+          'static func fator_atual(g, painel_rect: Rect2, mp: Vector2) -> float:',
           T+'if not visivel(g):',T+T+'return 0.0',
-          T+'if digitando(g) or painel(g).has_point(g.get_global_mouse_position()):',
+          T+'if digitando(g) or painel_rect.has_point(mp):',
           T+T+'g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0',T+T+'return 1.0',
           T+'var decorrido := Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade)',
           T+'return fator_fade(tempo_inatividade(g), float(cfg(g).get("chat_fade_opacidade", 0.0)), decorrido, true)'])
-          rep('interface/ui_chat.gd',r'static func fator_atual\(g\)[^\n]*\n(?:'+T+r'[^\n]*\n)+',bloco2)
+          rep('interface/ui_chat.gd',r'static func fator_atual\(g,[^\n]*\n(?:'+T+r'[^\n]*\n)+',bloco2)
           s=rd('interface/ui_chat.gd')
           m=re.search(r'static func visivel\(g\)[^\n]*\n'+T+r'return ([^\n]+)',s)
           assert m,'visivel'
@@ -82,7 +82,7 @@ jobs:
                   achou+=1
           assert achou>=1,'cursor vsize'
           wr('interface/ui_chat.gd',NL.join(linhas))
-          rep('interface/ui_chat.gd',r'(static func clique\([^\n]*\n)',r'\1'+T+'if g.chat_open and fator_atual(g) <= 0.01:'+NL+T+T+'return false'+NL)
+          rep('interface/ui_chat.gd',r'(static func clique\([^\n]*\n)',r'\1'+T+'if g.chat_open and fator_atual(g, painel, mp) <= 0.01:'+NL+T+T+'return false'+NL)
           # main: movimento/ataque/teclas so bloqueiam digitando; clique na UI nao ataca
           rep('main.gd',r'elif chat_open:','elif UICHAT.digitando(self):')
           s=rd('main.gd'); assert 'and not chat_open' in s; wr('main.gd',s.replace('and not chat_open','and not UICHAT.digitando(self)'))
