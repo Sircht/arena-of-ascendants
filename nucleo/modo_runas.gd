@@ -53,6 +53,8 @@ static func iniciar(g, pontos_m: Array, bases_m: Array = []) -> void:
 	for m in g.P:
 		m.maxhp *= n("vida_mult", 1.0)
 		m.hp = m.maxhp
+		m.ult = n("ult_inicial", 0.0)
+		m.cd["r"] = maxf(float(m.cd.get("r", 0.0)), n("ult_cooldown_inicial_s", 8.0))
 		m.ghost_hp = m.maxhp
 	var inicio := int(n("pontos_iniciais", 150))
 	g.pontos_time = [inicio, inicio]

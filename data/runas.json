@@ -1,6 +1,8 @@
 {
  "_LEIA": "Números da Disputa das Runas (5 x 5). Regra em nucleo/modo_runas.gd, mapa em data/mapas3d/ilhas_runas.json. Segundos em *_s, metros em *_m. raio_m: até onde dá para clicar na runa e capturar. pedido_s: quanto tempo o clique espera o herói parar de andar ou acabar o golpe.",
  "pontos_iniciais": 150,
+  "ult_inicial": 0.0,
+  "ult_cooldown_inicial_s": 8.0,
  "perda_por_abate": 6,
  "perda_por_captura": 1,
  "ciclo_s": 120,

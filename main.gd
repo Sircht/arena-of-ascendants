@@ -3205,10 +3205,12 @@ func _on_chat_submit(t: String) -> void:
 	if canal == "sussurro":
 		chat_alvo = alvo
 	var na_sala: bool = state == "hub" and lan_open
-	if not na_sala:
-		close_chat()
+	le_chat.text = ""
+	if na_sala:
+		le_chat.grab_focus()
 	else:
-		le_chat.text = ""
+		le_chat.release_focus()
+		UICHAT.tocar(self)
 	if t.strip_edges().to_lower().begins_with("/admin"):
 		chat_tab = "sistema"
 		admin_executar(t, "chat")
@@ -5635,7 +5637,7 @@ func read_input() -> void:
 	if adm_edit != "" or pick_open:
 		m.mx = 0.0
 		m.my = 0.0
-	elif chat_open:
+	elif UICHAT.digitando(self):
 		# Digitar não congela o boneco: setas e controle continuam movendo.
 		# WASD vira texto enquanto o foco está no chat.
 		m.mx = Input.get_axis("ui_left", "ui_right")
@@ -5649,7 +5651,7 @@ func read_input() -> void:
 	m.fire = ctl["fire"]
 	if admin_console_aberto or pick_open:
 		m.fire = false
-	m.eh = ctl["eh"] and not chat_open
+	m.eh = ctl["eh"] and not UICHAT.digitando(self)
 
 
 # teclado + mouse + controle do jogador deste PC (as teclas vêm de nucleo/controles.gd)
@@ -5969,7 +5971,7 @@ func _input(event: InputEvent) -> void:
 			CTRL.usando_controle = true
 		var jb := event as InputEventJoypadButton
 		var fixed: bool = jb != null and jb.button_index == JOY_BUTTON_START
-		if assistindo() and jb != null and jb.pressed and not pause_open and not chat_open \
+		if assistindo() and jb != null and jb.pressed and not pause_open and not UICHAT.digitando(self) \
 				and jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 			trocar_espectador(-1 if jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER] else 1)
 			return
@@ -5984,7 +5986,7 @@ func _input(event: InputEvent) -> void:
 	# roda de emotes: segurar T abre, soltar T confirma na direção do mouse, Esc cancela.
 	# Não consome movimento nem skills: WASD, mouse e Q/E/R/SHIFT seguem normais com ela aberta.
 	var ke_emote := event as InputEventKey
-	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open and not adm_fantasma:
+	if ke_emote != null and state == "play" and not UICHAT.digitando(self) and not pause_open and not card_open and not pick_open and not adm_fantasma:
 		if ke_emote.keycode == KEY_T and not ke_emote.echo:
 			if ke_emote.pressed:
 				EMOTES.abrir(self)
@@ -5994,7 +5996,7 @@ func _input(event: InputEvent) -> void:
 		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
 			EMOTES.cancelar()
 			return
-	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
+	if mode == "treino" and state == "play" and not pause_open and not pick_open and not UICHAT.digitando(self) and not adm_fantasma:
 		var ke_dojo := event as InputEventKey
 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
 			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
@@ -6005,7 +6007,7 @@ func _input(event: InputEvent) -> void:
 			UIP.open(self, "simulador")
 			get_viewport().set_input_as_handled()
 			return
-	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
+	if play_controls_ok() and not (UICHAT.digitando(self) and event is InputEventKey) and not (event is InputEventMouseButton and UICHAT.sobre_painel_visivel(self)) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
 	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
@@ -6065,7 +6067,7 @@ func _input(event: InputEvent) -> void:
 			adm_aplicar_roda_zoom(giro)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
-			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
+			and not card_open and not pick_open and not pause_open and not UICHAT.digitando(self) and not adm_open:
 		var mp_spect := get_global_mouse_position()
 		if (spect_botoes.get("anterior", Rect2()) as Rect2).has_point(mp_spect):
 			trocar_espectador(-1)
@@ -6178,7 +6180,7 @@ func _input(event: InputEvent) -> void:
 				logout_confirm = false
 			get_viewport().set_input_as_handled()
 			return
-		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not UICHAT.digitando(self) and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
@@ -6192,7 +6194,10 @@ func _input(event: InputEvent) -> void:
 		if pause_open:
 			UIPA.key(self, ke.keycode)
 			return
-		if chat_open:
+		if chat_open and not UICHAT.digitando(self) and ke.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			open_chat()
+			return
+		if UICHAT.digitando(self):
 			if ke.keycode == KEY_ESCAPE:
 				close_chat()
 				get_viewport().set_input_as_handled()
@@ -6246,7 +6251,7 @@ func _input(event: InputEvent) -> void:
 				le_adm.release_focus()
 				get_viewport().set_input_as_handled()
 			return
-		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not chat_open and not net.is_client_match():
+		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not UICHAT.digitando(self) and not net.is_client_match():
 			msg_t = 0.35  # pula a espera do fim da rodada
 			sfx.play("click", -6.0)
 			return
@@ -6262,7 +6267,7 @@ func _input(event: InputEvent) -> void:
 			return
 		if mode == "treino" and state == "play" and not adm_fantasma and training_key(ke.keycode):
 			return
-		if assistindo() and not chat_open and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
+		if assistindo() and not UICHAT.digitando(self) and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
 			# morto, Tab troca de assistido (segurar continua mostrando o placar)
 			var dir_spect := -1 if ke.keycode in [KEY_LEFT, KEY_A] or (ke.keycode == KEY_TAB and ke.shift_pressed) else 1
 			trocar_espectador(dir_spect)
@@ -8314,7 +8319,7 @@ func _draw() -> void:
 	if legenda_helmy != "" and Time.get_ticks_msec() < legenda_helmy_ate:
 		draw_rect(Rect2(180, 512, 600, 34), Color(0, 0, 0, 0.55))
 		UI.text(self, "HELMY: " + legenda_helmy, Vector2(190, 535), 15, Color(1, 0.92, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 580.0, true)
-	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and not mode in ["ffa", "runas"])):
+	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not UICHAT.digitando(self)) or force_board or (final_over and msg_t < 3.0 and not mode in ["ffa", "runas"])):
 		BOARD.board(self)
 	if card_open:
 		UIC.draw(self)
