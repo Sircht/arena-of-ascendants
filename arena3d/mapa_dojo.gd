@@ -137,7 +137,7 @@ func _plataforma() -> void:
 	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "deck", Vector2(9, 6))
 	# friso dourado fino na quina da plataforma, leitura de borda a 60 graus
 	_caixa_cor(Vector3(larg + 0.24, 0.14, prof + 0.24), Vector3(0, -0.1, 0),
-		Color(0.72, 0.52, 0.22), 0.45, 0.4)
+		Color(0.42, 0.34, 0.26), 0.45, 0.4)
 	var rocha := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = larg * 0.42
