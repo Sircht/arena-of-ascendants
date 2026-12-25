@@ -1,0 +1,104 @@
+name: temp-parry-confirmacao
+
+on:
+  push:
+    branches: [feat/parry-confirmacao-som]
+    paths: [.github/workflows/temp-parry-confirmacao.yml]
+permissions:
+  contents: write
+jobs:
+  integrar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/parry-confirmacao-som
+      - name: Cortar, masterizar e ligar parry_confirmacao
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          SRC=ferramentas/audio_fontes/03-espada-basico.mp3
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 "$SRC"
+          ffmpeg -v error -y -i "$SRC" -af "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.02,areverse,highpass=f=70" /tmp/trim.wav
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 /tmp/trim.wav)
+          echo "duracao apos corte: $DUR"
+          python3 - "$DUR" <<'PY'
+          import hashlib, json, pathlib, re, subprocess, sys
+          dur=float(sys.argv[1]); cap=min(dur,1.10); fade=max(0.0,cap-0.08)
+          subprocess.run(['ffmpeg','-v','error','-y','-i','/tmp/trim.wav','-t',str(cap),'-af',f'loudnorm=I=-15:TP=-2.0:LRA=7,afade=t=out:st={fade:.3f}:d=0.08','-ar','44100','-c:a','libvorbis','-q:a','5','assets/sfx/parry_confirmacao.ogg'],check=True)
+          tpl=pathlib.Path('assets/sfx/valeron_parry.ogg.import').read_text()
+          h=hashlib.md5(b'res://assets/sfx/parry_confirmacao.ogg').hexdigest()
+          uid='uid://'+hashlib.md5(b'parry_confirmacao').hexdigest()[:13]
+          out=tpl.replace('valeron_parry','parry_confirmacao')
+          out=re.sub(r'parry_confirmacao\.ogg-[0-9a-f]+',f'parry_confirmacao.ogg-{h}',out)
+          out=re.sub(r'uid="uid://[^"]+"',f'uid="{uid}"',out)
+          pathlib.Path('assets/sfx/parry_confirmacao.ogg.import').write_text(out)
+          def edit(path, old, new):
+              p=pathlib.Path(path); s=p.read_text(); assert old in s, (path,old); p.write_text(s.replace(old,new,1))
+          edit('data/efeitos_skill/war.json','"valeron_parry"','"parry_confirmacao"')
+          edit('combate/impacto.gd','g.sfx.play("parry", alvo.global_position, 2.0)','g.sfx.play("parry_confirmacao", alvo.global_position, 1.0)')
+          old='\tp.pitch_scale = randf_range(0.96, 1.04)'
+          new=('\tvar _pmin := MIX.num(["variacao_sons", kind, "pitch_min"], 0.96)\n'
+               '\tvar _pmax := MIX.num(["variacao_sons", kind, "pitch_max"], 1.04)\n'
+               '\tvar _vvar := MIX.num(["variacao_sons", kind, "volume_var_db"], 0.0)\n'
+               '\tp.pitch_scale = randf_range(_pmin, _pmax)\n'
+               '\tif _vvar > 0.0:\n\t\tp.volume_db = minf(-1.0, p.volume_db + randf_range(-_vvar, _vvar))')
+          edit('mundo/sfx.gd',old,new)
+          p=pathlib.Path('data/audio.json'); s=p.read_text(); json.loads(s)
+          assert 'parry_confirmacao' not in s
+          s=re.sub(r'("sons_db"\s*:\s*\{)',r'\1\n    "parry_confirmacao": -1.0,',s,count=1)
+          assert '"parry_confirmacao": -1.0' in s, s[:800]
+          s=s.rstrip(); assert s.endswith('}')
+          s=s[:-1].rstrip()+',\n  "variacao_sons": {"parry_confirmacao": {"pitch_min": 0.97, "pitch_max": 1.03, "volume_var_db": 0.8}}\n}\n'
+          json.loads(s); p.write_text(s)
+          doc=pathlib.Path('docs/AUDIO.md'); t=doc.read_text()
+          if 'parry_confirmacao' not in t:
+              t+=('''\n\n## Confirmacao de parry (`parry_confirmacao`)\n\n'
+                  '- Fonte aprovada por Christopher: `03-espada-basico.mp3` - "Fantasy Game Sword Cut", Pixabay: https://pixabay.com/sound-effects/film-special-effects-fantasy-game-sword-cut-339824/\n'
+                  '- Licenca: Pixabay Content License (uso comercial permitido; credito nao obrigatorio). Proveniencia registrada aqui por rastreabilidade, sem atribuicao obrigatoria no jogo.\n'
+                  '- Processamento: corte de silencio nas pontas, teto de 1,10 s, highpass 70 Hz, loudnorm I=-15 LUFS / TP=-2,0 dB, fade-out de 80 ms, OGG Vorbis 44,1 kHz em `assets/sfx/parry_confirmacao.ogg`.\n'
+                  '- Evento: toca somente no acerto confirmado do parry/defesa (`combate/combate.gd`: `res["parry"]` dentro da janela `blk_t` frontal -> `IMPACTO.parry`, receita `war/e_parry`). Nao toca no cast da Guarda de Ferro (`e_guard`/`guard`) nem no ataque basico (`swing`/`hit`).\n'
+                  '- Variacao discreta por dados em `data/audio.json` (`variacao_sons.parry_confirmacao`): pitch 0,97-1,03 e volume +/-0,8 dB, aplicados em `mundo/sfx.gd`.\n''')
+              doc.write_text(t)
+          PY
+          ffprobe -v error -show_entries format=duration,size -of default=nw=1 assets/sfx/parry_confirmacao.ogg
+          ffmpeg -i assets/sfx/parry_confirmacao.ogg -af volumedetect -f null - 2>&1 | grep -E 'mean_volume|max_volume'
+      - name: Gate estatico do parry
+        run: |
+          cat > ferramentas/teste_parry_confirmacao.py <<'PY'
+          import json, pathlib, sys
+          R=pathlib.Path('.')
+          def ler(p): return (R/p).read_text(errors='ignore')
+          erros=[]
+          def ok(cond,msg):
+              print(('OK  ' if cond else 'FALHA ')+msg)
+              if not cond: erros.append(msg)
+          ogg=R/'assets/sfx/parry_confirmacao.ogg'
+          ok(ogg.exists() and ogg.stat().st_size>5000,'ogg existe e nao e vazio')
+          ok((R/'assets/sfx/parry_confirmacao.ogg.import').exists(),'.import existe')
+          txt=json.dumps(json.loads(ler('data/efeitos_skill/war.json')))
+          ok('parry_confirmacao' in txt and 'valeron_parry' not in txt,'receita e_parry usa parry_confirmacao')
+          imp=ler('combate/impacto.gd'); com=ler('combate/combate.gd'); sfx=ler('mundo/sfx.gd')
+          ok('play("parry_confirmacao"' in imp,'fallback de impacto.parry')
+          ok(com.count('IMPACTO.parry')==1 and 'res["parry"]' in com,'um unico disparo, no acerto confirmado')
+          ok('parry_confirmacao' not in com,'combate nao toca direto (via impacto/receita)')
+          audio=json.loads(ler('data/audio.json')); v=audio.get('variacao_sons',{}).get('parry_confirmacao',{})
+          ok(0.9<v.get('pitch_min',0)<1<v.get('pitch_max',0)<1.1 and 0<v.get('volume_var_db',9)<=1.0,'variacao discreta pitch/volume')
+          ok('variacao_sons' in sfx and 'volume_var_db' in sfx,'sfx aplica variacao por dados')
+          doc=ler('docs/AUDIO.md')
+          ok('fantasy-game-sword-cut-339824' in doc and 'credito nao obrigatorio' in doc,'proveniencia Pixabay em AUDIO.md')
+          print('RESULTADO:', 'PASS' if not erros else f'FAIL {erros}')
+          sys.exit(1 if erros else 0)
+          PY
+          python3 ferramentas/teste_parry_confirmacao.py
+      - name: Commit na branch
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -q ferramentas/audio_fontes/03-espada-basico.mp3 .github/workflows/temp-parry-confirmacao.yml
+          git add -A
+          git status --short
+          git commit -m "audio: confirmacao de parry com som aprovado (Pixabay), so no acerto confirmado"
+          git push origin HEAD:feat/parry-confirmacao-som
+
