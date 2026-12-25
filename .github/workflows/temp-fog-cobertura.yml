@@ -23,7 +23,7 @@ jobs:
           xvfb-run -a /tmp/godot --headless --path . --import 2>&1 | tail -3 || true
       - name: Ferramenta de prova (antes e depois)
         run: |
-          cat > ferramentas/print_fog_cobertura.gd <<'GD'
+          cat > /tmp/ignorar.gd <<'GD'
           extends SceneTree
           func _initialize() -> void:
           	var args := OS.get_cmdline_user_args()
