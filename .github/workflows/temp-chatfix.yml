@@ -99,7 +99,7 @@ jobs:
           assert m,'submit chat'
           ind=T
           novo=NL.join([ind+'le_chat.text = ""',ind+'if na_sala:',ind+T+'le_chat.grab_focus()',ind+'else:',ind+T+'le_chat.release_focus()',ind+T+'UICHAT.tocar(self)'])
-          s=s[:m.start()]+novo+s[m.end():]
+          s=s[:m.start()]+novo+s[m.end():]; s=s.replace('tocar(self)"','tocar(self)')
           ini=s.find('func _on_chat_submit')
           mm=re.search(NL+T+r'le_chat\.grab_focus\(\)',s[ini:]); pos=ini+mm.start() if mm else -1
           print('grab final pos',pos,'ini',ini)
