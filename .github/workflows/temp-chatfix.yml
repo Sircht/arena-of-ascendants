@@ -135,7 +135,7 @@ jobs:
           T+'sim.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0 - 999.0',
           T+'root.warp_mouse(Vector2(960, 120))',T+'await _esperar(25)',T+'_salvar("chat_sumiu_inatividade")',
           T+'sim.net.chat_msgs.append({"nome": "Prova", "cor": Color(0.6, 0.9, 1.0), "texto": "reapareci ao receber mensagem", "canal": "geral"})',
-          T+'preload("res://interface/ui_chat.gd").tocar(sim)',T+'await _esperar(25)',T+'_salvar("chat_reapareceu_mensagem")',
+          T+'load("res://interface/ui_chat.gd").tocar(sim)',T+'await _esperar(25)',T+'_salvar("chat_reapareceu_mensagem")',
           T+'root.warp_mouse(Vector2(200, 700))',T+'await _esperar(25)',T+'_salvar("chat_cursor_lobby_sobre_painel")',
           T+'print("cursor_sobre_chat=", Input.get_current_cursor_shape())',T+'sim.close_chat()'])
           marca=T+'# Esc fecha'
