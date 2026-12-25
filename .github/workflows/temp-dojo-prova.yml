@@ -1,4 +1,4 @@
-name: temp-dojo-prova
+name: temp-dojo-prova2
 on:
   push:
     branches: ["dojo/beleza-mapa-principal"]
