@@ -6,9 +6,6 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
-concurrency:
-  group: temp-vorana-legivel
-  cancel-in-progress: false
 jobs:
   legivel:
     runs-on: ubuntu-latest
@@ -21,27 +18,18 @@ jobs:
         run: |
           python3 -m pip install -q pillow numpy
           python3 - <<'PY'
-          import json, re
+          import json, re, glob
           from pathlib import Path
           from PIL import Image
           cfg=json.loads(Path('data/projeteis.json').read_text())
-          print('cfg chaves', list(cfg.keys()))
-          def anda(o,caminho=''):
-              if isinstance(o,dict):
-                  for k,v in o.items(): yield from anda(v,caminho+'/'+str(k))
-              elif isinstance(o,list):
-                  for i,v in enumerate(o): yield from anda(v,caminho+f'[{i}]')
-              else: yield caminho,o
-          for caminho,valor in anda(cfg):
-              if 'vorana' in caminho or (isinstance(valor,str) and 'vorana' in valor):
-                  print('cfg',caminho,valor)
-                  if isinstance(valor,str) and valor.endswith('.png'):
-                      p=Path(valor.replace('res://','')); im=Image.open(p).convert('RGBA'); cel=im.height
-                      print(' atlas',p,im.size,'celula',cel)
-                      for i in range(im.width//cel):
-                          c=im.crop((i*cel,0,(i+1)*cel,cel)); a=c.getchannel('A'); px=list(c.getdata())
-                          azul=sum(1 for r,g,b,al in px if al>30 and b>r+40 and b>g+20)
-                          print('  frame',i,'bbox',a.point(lambda v:255 if v>20 else 0).getbbox(),'azul',azul)
+          print('visual vorana',cfg['visual'].get('vorana'),'vorana_q',cfg['visual'].get('vorana_q'))
+          for nome in sorted(glob.glob('assets/vfx/projeteis/vorana*.png')):
+              im=Image.open(nome).convert('RGBA'); cel=im.height
+              print('atlas',nome,im.size,'celula',cel)
+              for i in range(im.width//cel):
+                  c=im.crop((i*cel,0,(i+1)*cel,cel)); a=c.getchannel('A'); px=list(c.getdata())
+                  azul=sum(1 for r,g,b,al in px if al>30 and b>r+40 and b>g+20)
+                  print(' frame',i,'bbox',a.point(lambda v:255 if v>20 else 0).getbbox(),'azul',azul)
           p=Path('data/projeteis.json'); s=p.read_text()
           s,n1=re.subn(r'("vorana"\s*:\s*)34\b', r'\g<1>54', s)
           s,n2=re.subn(r'("vorana_q"\s*:\s*)74\b', r'\g<1>92', s)
@@ -56,11 +44,11 @@ jobs:
           print('passo substituicoes',n)
           p.write_text(s)
           PY
-      - name: Instalar Godot e Xvfb
+      - name: Instalar Godot 4.7 e Xvfb
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb unzip > /dev/null
-          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q /tmp/godot.zip -d /tmp/godot && mv /tmp/godot/Godot_v4.3-stable_linux.x86_64 ./godot && chmod +x ./godot
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && mv /tmp/godot/Godot_v4.7-stable_linux.x86_64 ./godot && chmod +x ./godot
           ./godot --version
       - name: Importar projeto
         run: ./godot --headless --path . --import 2>&1 | tail -20
@@ -69,12 +57,12 @@ jobs:
           PROVA_RAIZ: '1'
           PROVA_PASSO1: '1'
         run: |
-          timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --resolution 1280x720 --fixed-fps 60 -s ferramentas/prova_efeitos.gd -- /tmp/voo vorana basico,q dojo mira_x=170 mira_y=0 seg=2.6 2>&1 | tail -30
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --resolution 1280x720 --fixed-fps 60 -s ferramentas/prova_efeitos.gd -- /tmp/voo vorana basico,q dojo mira_x=170 mira_y=0 seg=2.6 2>&1 | tail -30
           find /tmp/voo -type f | sort | head -5; find /tmp/voo -type f | wc -l; ls /tmp/voo
       - name: Escolher frame pelo projetil e montar provas
         run: |
           python3 - <<'PY'
-          import glob, shutil
+          import glob
           import numpy as np
           from PIL import Image, ImageDraw
           def stats(p):
