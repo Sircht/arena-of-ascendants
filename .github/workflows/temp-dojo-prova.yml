@@ -20,10 +20,10 @@ jobs:
           p = pathlib.Path('ferramentas/testes/teste_dojo_beleza.gd')
           s = p.read_text(encoding='utf-8')
           if 'pelas_costas' not in s:
-              s = s.replace('extends SceneTree\n', 'extends SceneTree\n\nclass Lutador:\n    var x := 0.0\n    var y := 0.0\n    var ang := 0.0\n', 1)
+              s = s.replace('extends SceneTree\n', 'extends SceneTree\n\nclass Lutador:\n    var x := 0.0\n    var y := 0.0\n    var f:= 0.0\n', 1)
               bloco = '''    # costas testáveis: dummy travado olhando +x; atacante atrás = pelas costas
               var Ves = preload("res://herois/skills_ves.gd")
-              var dummy = Lutador.new(); dummy.x = 0.0; dummy.y = 0.0; dummy.ang = 0.0
+              var dummy = Lutador.new(); dummy.x = 0.0; dummy.y = 0.0; dummy.f = 0.0
               var atras = Lutador.new(); atras.x = -5.0; atras.y = 0.0
               var frente = Lutador.new(); frente.x = 5.0; frente.y = 0.0
               if not Ves.pelas_costas(atras, dummy):
