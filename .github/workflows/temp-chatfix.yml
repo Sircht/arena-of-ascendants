@@ -14,19 +14,20 @@ jobs:
       - name: dump2
         run: |
           python3 - <<'PY'
-          import re
-          R=[('main.gd',[(680,730),(1290,1330),(2980,3050),(5600,5700),(5940,6050),(6150,6300),(6500,6580),(7900,8080)]),('interface/ui_chat.gd',[(1,220),(480,700)]),('interface/ui_config.gd',[(1,120)]),('data/interface.json',[(1,80)]),('data/chat.json',[(1,80)])]
-          out=[]
+          import re,os,glob
+          R=[('main.gd',[(680,730),(1290,1330),(2980,3050),(5600,5700),(5940,6050),(6150,6300),(6500,6580),(7900,8080)]),('interface/ui_chat.gd',[(1,220),(480,700)])]
+          out=['ARQUIVOS '+str(sorted(glob.glob('interface/*.gd')+glob.glob('data/*.json')+glob.glob('tests/*.gd')+glob.glob('ferramentas/*')))]
           for p,ranges in R:
-           lines=open(p,errors='ignore').read().splitlines()
+           lines=open(p,errors='ignore').read().splitlines() if os.path.exists(p) else []
            out.append('## '+p+' total '+str(len(lines)))
            for a,b in ranges:
             out.append(f'-- {a}-{b}')
             for i in range(a-1,min(b,len(lines))): out.append(f'{i+1}: {lines[i]}')
-          out.append('## GREP ult/runas/dojo em main')
-          lines=open('main.gd').read().splitlines()
-          for i,l in enumerate(lines):
-           if re.search(r'ult|runas|dojo|modo_jogo|game_mode',l,re.I): out.append(f'{i+1}: {l}')
+          out.append('## GREP')
+          for p in glob.glob('**/*.gd',recursive=True):
+           lines=open(p,errors='ignore').read().splitlines()
+           for i,l in enumerate(lines):
+            if re.search(r'ult_|runas|dojo|chat_fade_tempo',l,re.I): out.append(f'{p}:{i+1}: {l}')
           open('_dump2.txt','w').write(chr(10).join(out))
           PY
           git config user.name bot; git config user.email bot@users.noreply.github.com
