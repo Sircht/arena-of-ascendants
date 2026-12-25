@@ -70,7 +70,7 @@ jobs:
           m=re.search(r'static func visivel\(g\)[^\n]*\n'+T+r'return ([^\n]+)',s)
           assert m,'visivel'
           expr=m.group(1).strip()
-          novo=gd(['static func visivel(g) -> bool:',T+'if '+expr+':',T+T+'return true',T+'var msgs: Array = (g.net.chat_msgs if not (g is Dictionary) else []) if is_instance_valid(g.net) else []',T+'return not msgs.is_empty() and Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade) < tempo_inatividade(g)'])
+          novo=gd(['static func visivel(g) -> bool:',T+'if '+expr+':',T+T+'return true',T+'if g is Dictionary:',T+T+'return false',T+'var msgs: Array = (g.net.chat_msgs if not (g is Dictionary) else []) if is_instance_valid(g.net) else []',T+'return not msgs.is_empty() and Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade) < tempo_inatividade(g)'])
           wr('interface/ui_chat.gd',s[:m.start()]+novo+s[m.end():])
           # cursor: sobre painel visivel = seta do lobby; fora, mira em partida
           s=rd('interface/ui_chat.gd')
