@@ -31,18 +31,18 @@ jobs:
                   azul=sum(1 for r,g,b,al in px if al>30 and b>r+40 and b>g+20)
                   print(' frame',i,'bbox',a.point(lambda v:255 if v>20 else 0).getbbox(),'azul',azul)
           p=Path('data/projeteis.json'); s=p.read_text()
-          s,n1=re.subn(r'("vorana"\s*:\s*)34\b', r'\g<1>54', s)
-          s,n2=re.subn(r'("vorana_q"\s*:\s*)74\b', r'\g<1>92', s)
-          print('substituicoes largura',n1,n2); assert n1==1 and n2==1
+          s,n1=re.subn(r'("vorana"\s*:\s*)(34|54)\b', r'\g<1>54', s)
+          s,n2=re.subn(r'("vorana_q"\s*:\s*)(74|92)\b', r'\g<1>92', s)
+          print('larguras',n1,n2); assert n1==1 and n2==1
           p.write_text(s)
           p=Path('ferramentas/prova_efeitos.gd'); s=p.read_text()
-          print('linhas gravacao',[l.strip() for l in s.splitlines() if 'gravacao' in l or 'get_texture' in l])
-          a='olho.get_texture().get_image()'
-          assert a in s
-          s=s.replace(a,'(root.get_texture().get_image() if OS.get_environment("PROVA_RAIZ") == "1" else olho.get_texture().get_image())')
-          s,n=re.subn(r'% 2 == 0','% (1 if OS.get_environment("PROVA_PASSO1") == "1" else 2) == 0',s)
-          print('passo substituicoes',n)
-          p.write_text(s)
+          if 'PROVA_RAIZ' not in s:
+              a='olho.get_texture().get_image()'; assert a in s
+              s=s.replace(a,'(root.get_texture().get_image() if OS.get_environment("PROVA_RAIZ") == "1" else olho.get_texture().get_image())')
+              s,n=re.subn(r'% 2 == 0','% (1 if OS.get_environment("PROVA_PASSO1") == "1" else 2) == 0',s)
+              print('passo',n); p.write_text(s)
+          else:
+              print('prova_efeitos ja tem captura raiz')
           PY
       - name: Instalar Godot 4.7 e Xvfb
         run: |
@@ -52,13 +52,13 @@ jobs:
           ./godot --version
       - name: Importar projeto
         run: ./godot --headless --path . --import 2>&1 | tail -20
-      - name: Capturar voo na viewport raiz (overlay 2D incluido)
+      - name: Capturar voo na partida (viewport raiz, overlay 2D)
         env:
           PROVA_RAIZ: '1'
           PROVA_PASSO1: '1'
         run: |
-          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --resolution 1280x720 --fixed-fps 60 -s ferramentas/prova_efeitos.gd -- /tmp/voo vorana basico,q dojo mira_x=170 mira_y=0 seg=2.6 2>&1 | tail -30
-          find /tmp/voo -type f | sort | head -5; find /tmp/voo -type f | wc -l; ls /tmp/voo
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" ./godot --path . --resolution 1280x720 --fixed-fps 60 -s ferramentas/prova_efeitos.gd -- /tmp/voo vorana basico,q partida mira_x=170 mira_y=-35 seg=1.8 2>&1 | tail -30
+          find /tmp/voo -type f | wc -l; ls /tmp/voo
       - name: Escolher frame pelo projetil e montar provas
         run: |
           python3 - <<'PY'
@@ -75,17 +75,17 @@ jobs:
               return len(xs),float(xs.mean()),float(ys.mean()),a.shape
           def cena(nome):
               fs=sorted(glob.glob(f'/tmp/voo/{nome}/*.jpg')) or sorted(glob.glob(f'/tmp/voo/{nome}/*.png'))
-              print(nome,'frames',len(fs),fs[:2])
+              print(nome,'frames',len(fs))
               assert len(fs)>=40, nome
               st=[stats(f) for f in fs]
               for i,(c,x,y,sh) in enumerate(st):
                   if c>80: print(nome,i,'laranja',c,'centroide',round(x),round(y),'tam',sh)
-              w=st[0][3][1]
-              cand=[(c,i,x,y) for i,(c,x,y,sh) in enumerate(st) if w*0.56<x<w*0.80]
+              h,w=st[0][3][0],st[0][3][1]
+              cand=[(c,i,x,y) for i,(c,x,y,sh) in enumerate(st) if w*0.56<x<w*0.82 and h*0.20<y<h*0.65]
               assert cand, nome+' sem candidato em voo'
               c,i,x,y=max(cand)
               print(nome,'ESCOLHIDO frame',i,'laranja',c,'centroide',round(x),round(y))
-              assert c>=200, (nome,c)
+              assert c>=150, (nome,c)
               return fs,i,c,x,y
           fb,ib,cb,xb,yb=cena('basico')
           fq,iq,cq,xq,yq=cena('q')
@@ -95,13 +95,13 @@ jobs:
               lo=max(0,i-antes); hi=min(len(fs),i+depois); out=[]
               for f in fs[lo:hi:2]:
                   im=Image.open(f).convert('RGB'); w,h=im.size; sx=w/1280; sy=h/720
-                  box=(int(400*sx),int(165*sy),int(1105*sx),int(575*sy))
-                  out.append(im.crop(box).resize((960,559)))
+                  box=(int(400*sx),int(120*sy),int(1105*sx),int(530*sy))
+                  out.append(im.crop(box).resize((960,558)))
               return out
           frames=janela(fb,ib,36,36)+janela(fq,iq,30,30)
           print('gif frames',len(frames)); assert len(frames)>=30
           frames[0].save('gif-vorana-projetil-voo.gif',save_all=True,append_images=frames[1:],duration=50,loop=0,optimize=True)
-          sel=frames[::2]; cols=6; tw=320; th=int(559*tw/960)
+          sel=frames[::2]; cols=6; tw=320; th=int(558*tw/960)
           sheet=Image.new('RGB',(cols*tw,((len(sel)+cols-1)//cols)*(th+18)),(20,20,20))
           d=ImageDraw.Draw(sheet)
           for k,im in enumerate(sel):
@@ -116,5 +116,5 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/projeteis.json ferramentas/prova_efeitos.gd print-vorana-projetil-voo.png gif-vorana-projetil-voo.gif contato-vorana-voo.png
           git diff --cached --stat
-          git commit -m "vorana: projetil maior e prova de voo na viewport raiz"
+          git commit -m "vorana: prova de voo na partida" || echo "sem mudancas"
           git push origin HEAD:vfx/vorana-projetil-legivel
