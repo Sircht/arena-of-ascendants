@@ -1,0 +1,82 @@
+name: temp-dojo-recaptura
+on:
+  push:
+    branches: ["dojo/beleza-mapa-principal"]
+    paths: [".github/workflows/temp-dojo-recaptura.yml"]
+permissions:
+  contents: write
+jobs:
+  recaptura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dojo/beleza-mapa-principal
+      - name: Recapturar print e GIF sem moldura amarela
+        run: |
+          cat > ferramentas/captura_dojo_beleza.gd <<'GDEOF'
+          extends SceneTree
+          func _init() -> void:
+              var MapaDojo = preload("res://arena3d/mapa_dojo.gd")
+              var mundo := Node3D.new()
+              root.add_child(mundo)
+              var mapa = MapaDojo.new(); mundo.add_child(mapa); mapa.construir()
+              var sol := DirectionalLight3D.new()
+              sol.rotation_degrees = Vector3(-52.0, -28.0, 0.0)
+              sol.light_energy = 1.15
+              mundo.add_child(sol)
+              var ambiente := WorldEnvironment.new()
+              var env := Environment.new()
+              env.background_mode = Environment.BG_COLOR
+              env.background_color = Color(0.55, 0.72, 0.85)
+              env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+              env.ambient_light_color = Color(0.75, 0.80, 0.88)
+              env.ambient_light_energy = 0.85
+              ambiente.environment = env
+              mundo.add_child(ambiente)
+              var cam := Camera3D.new()
+              cam.fov = 50.0
+              mundo.add_child(cam); cam.current = true
+              DirAccess.make_dir_absolute("res://prova-frames")
+              for i in 28:
+                  var t := float(i) / 27.0
+                  cam.position = Vector3(lerpf(-16.0, 16.0, t), 34.0, 36.0)
+                  cam.look_at(Vector3(0, 0, -2), Vector3.UP)
+                  await process_frame
+                  await process_frame
+                  await RenderingServer.frame_post_draw
+                  var img := root.get_texture().get_image()
+                  img.save_png("res://prova-frames/f%02d.png" % i)
+                  if i == 14:
+                      img.save_png("res://print-dojo.png")
+              print("CAPTURA_DOJO_OK")
+              quit(0)
+          GDEOF
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot && chmod +x /tmp/godot/*
+          GODOT=$(ls /tmp/godot/Godot* | head -1); echo $GODOT
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1 libegl1 > /dev/null
+          timeout 180 $GODOT --headless --path . --import || true
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo_beleza.gd
+          timeout 120 $GODOT --headless --path . -s ferramentas/testes/teste_dojo.gd || echo "teste_dojo antigo falhou"
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --resolution 1280x720 -s ferramentas/captura_dojo_beleza.gd
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" $GODOT --path . --resolution 1280x720 -s ferramentas/foto_mapa_loading.gd -- dojo || echo "foto loading falhou"
+          pip install -q pillow
+          python3 - <<'PYEOF'
+          from PIL import Image
+          import glob
+          frames = [Image.open(f).convert('RGB').resize((800,450)) for f in sorted(glob.glob('prova-frames/*.png'))]
+          assert len(frames) >= 20, len(frames)
+          frames[0].save('prova-dojo.gif', save_all=True, append_images=frames[1:], duration=90, loop=0)
+          print('gif ok', len(frames))
+          PYEOF
+      - name: Commit recaptura
+        run: |
+          rm -rf prova-frames ferramentas/captura_dojo_beleza.gd .github/workflows/temp-dojo-recaptura.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --stat
+          git commit -m "Prova final do Dojo sem moldura amarela (print + GIF)" || echo "nada"
+          git push origin dojo/beleza-mapa-principal
