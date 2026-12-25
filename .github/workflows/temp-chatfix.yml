@@ -82,7 +82,7 @@ jobs:
                   achou+=1
           assert achou>=1,'cursor vsize'
           wr('interface/ui_chat.gd',NL.join(linhas))
-          rep('interface/ui_chat.gd',r'(static func clique\(g, painel[^\n]*\n)',r'\1'+T+'if g.chat_open and fator_atual(g, painel, mp) <= 0.01:'+NL+T+T+'return false'+NL)
+          rep('interface/ui_chat.gd',r'(static func clique\(g, painel[^\n]*\n)','static func clique(g, painel: Rect2, mp: Vector2) -> bool:'+NL+T+'if g.chat_open and fator_atual(g, painel, mp) <= 0.01:'+NL+T+T+'return false'+NL)
           # main: movimento/ataque/teclas so bloqueiam digitando; clique na UI nao ataca
           rep('main.gd',r'elif chat_open:','elif UICHAT.digitando(self):')
           s=rd('main.gd'); assert 'and not chat_open' in s; wr('main.gd',s.replace('and not chat_open','and not UICHAT.digitando(self)'))
