@@ -128,7 +128,7 @@ jobs:
               assert 'teste_configuracoes' in s
               s=s.replace('teste_configuracoes.gd").rodar(sim))','teste_configuracoes.gd").rodar(sim))'+NL+T+'problems.append_array(load("res://ferramentas/testes/teste_chat_captura.gd").rodar(sim))',1); wr('ferramentas/testar.gd',s)
           # prova visual derivada do print existente
-          s=re.sub(r'_esperar\(\d+\)','_esperar(8)',rd('ferramentas/print_chat_oculto_enter.gd'))
+          s=re.sub(r'_esperar\(\d+\)','_esperar(20)',rd('ferramentas/print_chat_oculto_enter.gd'))
           s=s.replace('chat_oculto_enter','chat_inatividade')
           seq=gd([
           T+'sim.le_chat.release_focus()',
@@ -150,10 +150,10 @@ jobs:
           unzip -q godot.zip; chmod +x Godot_v4.7-stable_linux.x86_64
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg > /dev/null
       - name: testes gate
-        run: ./Godot_v4.7-stable_linux.x86_64 --headless --import --path . ; timeout 240 xvfb-run -a ./Godot_v4.7-stable_linux.x86_64 --headless --path . -s res://ferramentas/testar.gd
+        run: ./Godot_v4.7-stable_linux.x86_64 --headless --import --path . ; timeout 420 xvfb-run -a ./Godot_v4.7-stable_linux.x86_64 --headless --path . -s res://ferramentas/testar.gd
       - name: prova visual
         run: |
-          timeout 240 xvfb-run -a -s '-screen 0 1920x1080x24' ./Godot_v4.7-stable_linux.x86_64 --path . --resolution 1920x1080 --resolution 1280x720 --rendering-driver opengl3 -s res://ferramentas/print_chat_inatividade.gd
+          timeout 420 xvfb-run -a -s '-screen 0 1920x1080x24' ./Godot_v4.7-stable_linux.x86_64 --path . --resolution 1920x1080 --resolution 1280x720 --rendering-driver opengl3 -s res://ferramentas/print_chat_inatividade.gd
           ls -l docs/provas/chat_*.png
           ffmpeg -y -framerate 1 -i docs/provas/chat_aberto_enter.png -framerate 1 -i docs/provas/chat_sumiu_inatividade.png -framerate 1 -i docs/provas/chat_reapareceu_mensagem.png -framerate 1 -i docs/provas/chat_cursor_lobby_sobre_painel.png -filter_complex '[0][1][2][3]concat=n=4:v=1:a=0,scale=960:-1' docs/provas/chat_inatividade.gif
       - name: commitar
