@@ -28,16 +28,14 @@ func _init() -> void:
 	for inst in Passos.instancias_kit():
 		if typeof(inst) != TYPE_DICTIONARY: continue
 		var peca := String(inst.get("peca", ""))
-		var pos: Array = inst.get("pos", [])
-		if pos.size() < 3: continue
-		var p := Vector2(float(pos[0]), float(pos[2]))
+		var p := Vector2(float(inst.get("x", 9999.0)), float(inst.get("z", 9999.0)))
 		if p.length() <= 10.0: continue
 		var sup := Passos.superficie_em("ilha", centro + p * 24.0, centro, 24.0)
 		if peca == "laje_pedra" and not achou_pedra:
 			achou_pedra = true
 			print("caminho pedra em ", p, " -> ", sup)
 			if sup != "pedra": falhas += 1; printerr("caminho de pedra soou ", sup)
-		if peca == "laje_grama" and not achou_grama:
+		if peca.begins_with("laje_grama") and not achou_grama:
 			achou_grama = true
 			print("laje grama em ", p, " -> ", sup)
 			if sup != "grama": falhas += 1; printerr("laje grama soou ", sup)
