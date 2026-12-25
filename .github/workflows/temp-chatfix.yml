@@ -11,24 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: {ref: chatfix, fetch-depth: 0}
-      - name: dump2
+      - name: dump3
         run: |
-          python3 - <<'PY'
-          import re,os,glob
-          R=[('main.gd',[(680,730),(1290,1330),(2980,3050),(5600,5700),(5940,6050),(6150,6300),(6500,6580),(7900,8080)]),('interface/ui_chat.gd',[(1,220),(480,700)])]
-          out=['ARQUIVOS '+str(sorted(glob.glob('interface/*.gd')+glob.glob('data/*.json')+glob.glob('tests/*.gd')+glob.glob('ferramentas/*')))]
-          for p,ranges in R:
-           lines=open(p,errors='ignore').read().splitlines() if os.path.exists(p) else []
-           out.append('## '+p+' total '+str(len(lines)))
-           for a,b in ranges:
-            out.append(f'-- {a}-{b}')
-            for i in range(a-1,min(b,len(lines))): out.append(f'{i+1}: {lines[i]}')
-          out.append('## GREP')
-          for p in glob.glob('**/*.gd',recursive=True):
-           lines=open(p,errors='ignore').read().splitlines()
-           for i,l in enumerate(lines):
-            if re.search(r'ult_|runas|dojo|chat_fade_tempo',l,re.I): out.append(f'{p}:{i+1}: {l}')
-          open('_dump2.txt','w').write(chr(10).join(out))
-          PY
+          { echo MAIN1700; awk 'NR>=1680&&NR<=1820{print NR": "$0}' main.gd; echo MAIN4100; awk 'NR>=4080&&NR<=4260{print NR": "$0}' main.gd; echo MAIN5550; awk 'NR>=5530&&NR<=5760{print NR": "$0}' main.gd; echo MAIN5950; awk 'NR>=5930&&NR<=6320{print NR": "$0}' main.gd; echo MAIN6500; awk 'NR>=6480&&NR<=6620{print NR": "$0}' main.gd; echo MAIN7900; awk 'NR>=7880&&NR<=8120{print NR": "$0}' main.gd; echo UICHAT; awk '{print NR": "$0}' interface/ui_chat.gd; echo GREPCHAT; grep -rn 'chat_' interface nucleo rede --include='*.gd' | head -n 300; echo CURSORJSON; cat data/cursor.json; echo GATE; cat ferramentas/gate_abas.py; echo GATEYML; cat .github/workflows/gate-abas.yml; } > _dump3.txt
           git config user.name bot; git config user.email bot@users.noreply.github.com
-          git add _dump2.txt; git commit -m 'dump2 [dump]'; git push origin HEAD:chatfix
+          git add _dump3.txt; git commit -m 'dump3 [dump]'; git push origin HEAD:chatfix
