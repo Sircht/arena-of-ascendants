@@ -1,3 +1,6 @@
+## Próxima versão: bots das Runas rotacionam em vez de guardar ponto seguro
+- Disputa das Runas: bot não fica guardando runa segura/perto da base sem ameaça; rotaciona para runa contestada, do inimigo ou ameaçada, e só defende com inimigo perto ou captura em risco. Sem disputa, segura a frente longe da base. Números em `data/runas.json`, `bots`.
+
 ## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
 - Corrigido: console admin na crase reconhece a Saint pelo nome e pelo email da conta online (christopher.jsc@icloud.com), o modo admin aparece nas configurações e o cargo do servidor volta a ser lido (meu_cargo).
 - Console admin na tecla crase (só Saint, login online; modo admin nas configurações): comandos ajuda/status/gold/loja/amigos/item/hub/obs/balance e cargos admin/moderador validados no Supabase. Item da loja entregue sem cobrança e loja do jogador continua fechada. Painéis do F1 removidos.
