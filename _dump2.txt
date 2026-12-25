@@ -1,0 +1,2393 @@
+ARQUIVOS ['data/adm.json', 'data/ambiente_arena.json', 'data/amigos.json', 'data/arena.json', 'data/artes_padronizadas.json', 'data/ascensao_bots.json', 'data/atlas_3d.json', 'data/atlas_animacao.json', 'data/atlas_escudos_orbitais.json', 'data/atlas_glow_fissuras.json', 'data/atlas_ouro_metalico.json', 'data/atlas_parede_chao_rachado.json', 'data/atlas_peito.json', 'data/atlas_pintura_uv.json', 'data/audio.json', 'data/aura_corpo_ult.json', 'data/avisos.json', 'data/balance.json', 'data/bau_3d.json', 'data/binds_hud.json', 'data/buffs_3d.json', 'data/camera.json', 'data/cartas.json', 'data/cartas_arte.json', 'data/cartas_gabarito.json', 'data/ceu_arena.json', 'data/chat.json', 'data/cidade.json', 'data/clan.json', 'data/colecao.json', 'data/colecao_layout.json', 'data/configuracoes.json', 'data/conquistas.json', 'data/cores_leitura.json', 'data/correio.json', 'data/cursor.json', 'data/daiken_pernas.json', 'data/daiken_q.json', 'data/dicas.json', 'data/dojo.json', 'data/emotes.json', 'data/faccoes.json', 'data/falas_helmy_60.json', 'data/feedback_combate.json', 'data/fim_partida_layout.json', 'data/fontes.json', 'data/fundo_hub.json', 'data/glitchless.json', 'data/herois_3d.json', 'data/holograma_aion.json', 'data/hub_textos.json', 'data/icones_hud.json', 'data/icones_skill_pintados.json', 'data/icones_skill_svg.json', 'data/idioma_en.json', 'data/indicadores_range.json', 'data/itens.json', 'data/login_layout.json', 'data/loja.json', 'data/loja_gold.json', 'data/lore.json', 'data/maos_aion.json', 'data/mapa_ilha_kit.json', 'data/mapa_visual.json', 'data/meteoro_3d.json', 'data/missoes.json', 'data/modos_menu.json', 'data/movimento.json', 'data/musica_epica.json', 'data/musica_login.json', 'data/narracao_helmy.json', 'data/nocthar_visual.json', 'data/nome_jogador.json', 'data/pagamento.json', 'data/passe.json', 'data/pecas_atlas.json', 'data/pecas_valeron.json', 'data/personagens_lore.json', 'data/pontos_partida.json', 'data/projeteis.json', 'data/runas.json', 'data/sala_personalizada.json', 'data/selecao_layout.json', 'data/selo_arcano.json', 'data/simbolos.json', 'data/simbolos_atributos.json', 'data/skins_atlas.json', 'data/skins_valeron.json', 'data/slash_espada.json', 'data/status_personagem.json', 'data/supabase.json', 'data/telemetria.json', 'data/testers.json', 'data/textos_amigos.json', 'data/textos_fim_partida.json', 'data/textos_login.json', 'data/textos_patch_notes.json', 'data/textos_selecao.json', 'data/textos_versus.json', 'data/versao.json', 'data/versus_layout.json', 'data/vfx_juicy.json', 'data/visao.json', 'ferramentas/LEIA-ME.md', 'ferramentas/_achar_godot.bat', 'ferramentas/admin_correio_gold.py', 'ferramentas/aion', 'ferramentas/ajustar_proporcao_aion.py', 'ferramentas/aplicar_peito_atlas.py', 'ferramentas/atlas', 'ferramentas/auditar_cartas.gd', 'ferramentas/auditar_cartas.gd.uid', 'ferramentas/balancear.bat', 'ferramentas/balancear.gd', 'ferramentas/balancear.gd.uid', 'ferramentas/balancear_cartas.bat', 'ferramentas/balancear_cartas.gd', 'ferramentas/balancear_cartas.gd.uid', 'ferramentas/blender', 'ferramentas/boneco', 'ferramentas/brom', 'ferramentas/codigos_admin', 'ferramentas/codigos_promocionais.bat', 'ferramentas/conferir_traducao.gd', 'ferramentas/conferir_traducao.gd.uid', 'ferramentas/correio_admin.html', 'ferramentas/corrigir_pegada_martelo_brom.py', 'ferramentas/criar_vesper.py', 'ferramentas/daiken', 'ferramentas/discord_avisar_release.py', 'ferramentas/discord_embeds_oficiais.py', 'ferramentas/estabilizar_cenas.py', 'ferramentas/fatiar_sprites.bat', 'ferramentas/fatiar_sprites.gd', 'ferramentas/fatiar_sprites.gd.uid', 'ferramentas/foto_mapa_loading.gd', 'ferramentas/foto_mapa_loading.gd.uid', 'ferramentas/gate_abas.py', 'ferramentas/gerar_aion_3d.py', 'ferramentas/gerar_atlas_3d.py', 'ferramentas/gerar_clipes_skill.py', 'ferramentas/gerar_fanfarra_vitoria.py', 'ferramentas/gerar_gif_atlas.py', 'ferramentas/gerar_lyra_andar_mirando.py', 'ferramentas/gerar_lyra_identidade.py', 'ferramentas/gerar_mapa_kit.py', 'ferramentas/gerar_musica_epica.py', 'ferramentas/gerar_pecas_2d.py', 'ferramentas/gerar_pecas_telas.py', 'ferramentas/gerar_prova_chao_rachado.py', 'ferramentas/gerar_rework_personagens.py', 'ferramentas/gerar_simbolos_atributos.py', 'ferramentas/gerar_skins_atlas.py', 'ferramentas/gerar_splash_atlas.py', 'ferramentas/gerar_valeron.py', 'ferramentas/gif_abas.py', 'ferramentas/lyra', 'ferramentas/mapa', 'ferramentas/medir_altura_placa.gd', 'ferramentas/medir_custo_ik.gd', 'ferramentas/medir_custo_ik.gd.uid', 'ferramentas/medir_fps_ambiente.gd', 'ferramentas/medir_fps_ambiente.gd.uid', 'ferramentas/medir_mapa.gd', 'ferramentas/medir_mapa.gd.uid', 'ferramentas/medir_partida.gd', 'ferramentas/medir_partida.gd.uid', 'ferramentas/medir_valeron.py', 'ferramentas/montar_prova_efeitos.py', 'ferramentas/nocthar', 'ferramentas/nocthar_partida.gd', 'ferramentas/nocthar_partida.gd.uid', 'ferramentas/pintar_aion.py', 'ferramentas/pintar_atlas_uv.py', 'ferramentas/pintar_dojo.py', 'ferramentas/pranchas_valeron.py', 'ferramentas/print_aion.gd', 'ferramentas/print_aion_costas.gd', 'ferramentas/print_aion_espada_unica.gd', 'ferramentas/print_aion_formas.gd', 'ferramentas/print_aion_hud_melee.gd', 'ferramentas/print_alinhamento.gd', 'ferramentas/print_alinhamento.gd.uid', 'ferramentas/print_altura_mapa.gd', 'ferramentas/print_altura_placa.gd', 'ferramentas/print_arena3d.gd', 'ferramentas/print_arena3d.gd.uid', 'ferramentas/print_artes_padronizadas.gd', 'ferramentas/print_ascensao_1v1.gd', 'ferramentas/print_atlas_bots.gd', 'ferramentas/print_atlas_destino.gd', 'ferramentas/print_atlas_escala_exposicao.gd', 'ferramentas/print_avisos_vesper.gd', 'ferramentas/print_barra_dash.gd', 'ferramentas/print_bau_3d.gd', 'ferramentas/print_buffs_3d.gd', 'ferramentas/print_buffs_3d.gd.uid', 'ferramentas/print_camera_50_60_75.gd', 'ferramentas/print_cartas.gd', 'ferramentas/print_cartas.gd.uid', 'ferramentas/print_ceu_arena.gd', 'ferramentas/print_chat_abas.gd', 'ferramentas/print_chat_comandos_resize_fade.gd', 'ferramentas/print_chat_oculto_enter.gd', 'ferramentas/print_checkpoint_qc.gd', 'ferramentas/print_checkpoint_qc.gd.uid', 'ferramentas/print_codigos.gd', 'ferramentas/print_combo_tela.gd', 'ferramentas/print_config.gd', 'ferramentas/print_config.gd.uid', 'ferramentas/print_config_dojo.gd', 'ferramentas/print_conta_skill.gd', 'ferramentas/print_dash_espaco.gd', 'ferramentas/print_decal_range.gd', 'ferramentas/print_direito_pt.gd', 'ferramentas/print_dojo_simulador.gd', 'ferramentas/print_draft_cartas.gd', 'ferramentas/print_draft_cartas.gd.uid', 'ferramentas/print_emotes.gd', 'ferramentas/print_emotes.gd.uid', 'ferramentas/print_espectador.gd', 'ferramentas/print_espectador.gd.uid', 'ferramentas/print_fade_parede.gd', 'ferramentas/print_fila_regras.gd', 'ferramentas/print_fila_regras_partida.gd', 'ferramentas/print_fog_fade.gd', 'ferramentas/print_fundo_hub.gd', 'ferramentas/print_heroi_vistas.gd', 'ferramentas/print_heroi_vistas.gd.uid', 'ferramentas/print_herois_3d.gd', 'ferramentas/print_herois_3d.gd.uid', 'ferramentas/print_hud_circular.gd', 'ferramentas/print_hud_topo_chat.gd', 'ferramentas/print_hud_topo_simples.gd', 'ferramentas/print_icones_minimalistas.gd', 'ferramentas/print_icones_minimalistas.gd.uid', 'ferramentas/print_icones_vetor_hud.gd', 'ferramentas/print_juice.gd', 'ferramentas/print_juice.gd.uid', 'ferramentas/print_kaykit.gd', 'ferramentas/print_kaykit.gd.uid', 'ferramentas/print_lan_salas.gd', 'ferramentas/print_lan_salas.gd.uid', 'ferramentas/print_leitura.gd', 'ferramentas/print_limpeza.gd', 'ferramentas/print_loading.gd', 'ferramentas/print_login_hub.gd', 'ferramentas/print_loja_colecao.gd', 'ferramentas/print_loja_colecao.gd.uid', 'ferramentas/print_loja_gold.gd', 'ferramentas/print_lyra_feedback.gd', 'ferramentas/print_mapa_definitivo.gd', 'ferramentas/print_mapa_modular.gd', 'ferramentas/print_mapa_modular.gd.uid', 'ferramentas/print_marca_vesper.gd', 'ferramentas/print_menu_arrumado.gd', 'ferramentas/print_menu_esc.gd', 'ferramentas/print_meta_pontos.gd', 'ferramentas/print_meteoro_3d.gd', 'ferramentas/print_moita.gd', 'ferramentas/print_molduras.gd', 'ferramentas/print_movimento.gd', 'ferramentas/print_numeros_combate.gd', 'ferramentas/print_observador_adm.gd', 'ferramentas/print_observador_adm.gd.uid', 'ferramentas/print_pacotes.gd', 'ferramentas/print_pacotes.gd.uid', 'ferramentas/print_peca_kit.gd', 'ferramentas/print_peca_kit.gd.uid', 'ferramentas/print_pontos_skills.gd', 'ferramentas/print_projeteis_unicos.gd', 'ferramentas/print_projeteis_unicos.gd.uid', 'ferramentas/print_qc02.gd', 'ferramentas/print_qc02.gd.uid', 'ferramentas/print_reroll_cartas.gd', 'ferramentas/print_rework_personagens.gd', 'ferramentas/print_runas.gd', 'ferramentas/print_runas.gd.uid', 'ferramentas/print_sala_personalizada.gd', 'ferramentas/print_selecao_nova.gd', 'ferramentas/print_selecao_padronizada.gd', 'ferramentas/print_selecao_rodinha.gd', 'ferramentas/print_selecao_sem_modo.gd', 'ferramentas/print_selecao_versus_fim.gd', 'ferramentas/print_selecao_versus_fim.gd.uid', 'ferramentas/print_selo_arcano.gd', 'ferramentas/print_so_3d.gd', 'ferramentas/print_tela_inicial_abas.gd', 'ferramentas/print_tela_login.gd', 'ferramentas/print_telas.gd', 'ferramentas/print_telas.gd.uid', 'ferramentas/print_tooltip_simbolos.gd', 'ferramentas/print_ue_fonte.gd', 'ferramentas/print_ue_fonte.gd.uid', 'ferramentas/print_vfx_brom.gd', 'ferramentas/print_vfx_piloto.gd', 'ferramentas/print_vfx_piloto.gd.uid', 'ferramentas/print_visao.gd', 'ferramentas/print_zona.gd', 'ferramentas/print_zona.gd.uid', 'ferramentas/prova_aion.py', 'ferramentas/prova_aion_ritmo.gd', 'ferramentas/prova_atlas.gd', 'ferramentas/prova_atlas_dojo.gd', 'ferramentas/prova_boreas.gd', 'ferramentas/prova_boreas.gd.uid', 'ferramentas/prova_brom.gd', 'ferramentas/prova_brom.gd.uid', 'ferramentas/prova_correio_daiken.gd', 'ferramentas/prova_daiken.gd', 'ferramentas/prova_daiken.gd.uid', 'ferramentas/prova_dash.gd', 'ferramentas/prova_efeitos.gd', 'ferramentas/prova_efeitos.gd.uid', 'ferramentas/prova_espada_tecido.py', 'ferramentas/prova_fluxo.gd', 'ferramentas/prova_movimento_herois.gd', 'ferramentas/prova_nocthar.gd', 'ferramentas/prova_nocthar.gd.uid', 'ferramentas/prova_passos.gd', 'ferramentas/prova_passos_gif.gd', 'ferramentas/prova_skins_atlas.gd', 'ferramentas/prova_valeron.gd', 'ferramentas/prova_valeron.gd.uid', 'ferramentas/prova_valeron_partida.gd', 'ferramentas/prova_vesper.gd', 'ferramentas/prova_vesper.gd.uid', 'ferramentas/simular_ascensao_bots.gd', 'ferramentas/testar.bat', 'ferramentas/testar.gd', 'ferramentas/testar.gd.uid', 'ferramentas/testar_fluxo_launcher_login.gd', 'ferramentas/testar_sementes.gd', 'ferramentas/testar_sementes.gd.uid', 'ferramentas/testar_supabase.gd', 'ferramentas/testar_um.gd', 'ferramentas/testar_um.gd.uid', 'ferramentas/teste_ascensao_conquistas.gd', 'ferramentas/teste_ascensao_conquistas.gd.uid', 'ferramentas/teste_lan_duas_instancias.gd', 'ferramentas/teste_lan_duas_instancias.gd.uid', 'ferramentas/teste_lan_runas.gd', 'ferramentas/teste_lan_runas.gd.uid', 'ferramentas/teste_lan_skins.gd', 'ferramentas/teste_parry_confirmacao.py', 'ferramentas/testes', 'ferramentas/transformar_assets_livres.py', 'ferramentas/trava_anti_regresso.py', 'ferramentas/uv_aion.py', 'ferramentas/valeron', 'ferramentas/valeron_arena.gd', 'ferramentas/valeron_arena.gd.uid', 'ferramentas/validar_balance.py', 'ferramentas/validar_imperial.gd', 'ferramentas/validar_imperial.gd.uid', 'ferramentas/validar_provas.py', 'ferramentas/verificar_aion_mao_uv.py', 'ferramentas/vesper', 'ferramentas/vfx_skills', 'ferramentas/video_rodada.gd', 'ferramentas/video_rodada.gd.uid', 'ferramentas/vorana', 'interface/barra_vida.gd', 'interface/cartas_arte.gd', 'interface/conta_skill.gd', 'interface/cores_leitura.gd', 'interface/hud_runas.gd', 'interface/idioma.gd', 'interface/indicadores.gd', 'interface/minimapa.gd', 'interface/moldura.gd', 'interface/splash.gd', 'interface/status_personagem.gd', 'interface/tela_fim_partida.gd', 'interface/tela_login.gd', 'interface/tela_modular.gd', 'interface/tela_selecao.gd', 'interface/tela_versus.gd', 'interface/ui.gd', 'interface/ui_adm.gd', 'interface/ui_admin_console.gd', 'interface/ui_board.gd', 'interface/ui_cards.gd', 'interface/ui_chat.gd', 'interface/ui_city.gd', 'interface/ui_config.gd', 'interface/ui_editor.gd', 'interface/ui_hub.gd', 'interface/ui_hub_adm.gd', 'interface/ui_lan.gd', 'interface/ui_menu.gd', 'interface/ui_mercado.gd', 'interface/ui_pause.gd', 'interface/ui_pick.gd', 'interface/ui_pos_partida.gd', 'interface/ui_select.gd', 'interface/ui_teclas.gd']
+## main.gd total 8433
+-- 680-730
+680: 	if mode != "treino":
+681: 		finish_match(false, true)
+682: 	else:
+683: 		mode = "1x1"
+684: 	if test_map != "":
+685: 		UIE.open(self, test_map)
+686: 		return
+687: 	UIS.reset(self)
+688: 	go_hub()
+689: 
+690: 
+691: func go_hub() -> void:
+692: 	state = "hub"
+693: 	arena_opts = []   # relê a lista (o editor pode ter criado mapas novos)
+694: 	hub_anim = 0.0
+695: 	close_chat_if_open()
+696: 	refresh_profile()
+697: 	UIH.ao_entrar(self)
+698: 
+699: 
+700: func close_chat_if_open() -> void:
+701: 	if chat_open and le_chat != null:
+702: 		close_chat()
+703: 
+704: 
+705: # ---------------------------------------------------------------- narração do Helmy
+706: func narracao_anunciar(evento: String) -> void:
+707: 	if narracao != null and not headless:
+708: 		narracao.anunciar(evento)
+709: 
+710: 
+711: func _legenda_helmy(texto: String, segundos: float) -> void:
+712: 	legenda_helmy = texto
+713: 	legenda_helmy_ate = Time.get_ticks_msec() + int(segundos * 1000.0)
+714: 
+715: 
+716: func _helmy_reset_round() -> void:
+717: 	helmy_primeira_round = false
+718: 	helmy_ultimos10 = false
+719: 
+720: 
+721: # liderança só anuncia quando muda, nada de repetir a cada rodada
+722: func _helmy_lideranca() -> void:
+723: 	if P.is_empty():
+724: 		return
+725: 	var lider := 0
+726: 	if mode == "ffa":
+727: 		lider = 1 if ffa_rank(P[0]) == 1 else -1
+728: 	elif score[0] != score[1]:
+729: 		lider = 1 if score[0] > score[1] else -1
+730: 	if lider != 0 and lider != helmy_lider:
+-- 1290-1330
+1290: 	if not adm_fantasma or dt <= 0.0:
+1291: 		return
+1292: 	var vel := adm_obs_num("velocidade_m_s", 14.0) * 24.0 * adm_obs_vel_pct / 100.0
+1293: 	if acelerar:
+1294: 		vel *= adm_obs_num("multiplicador_shift", 3.0)
+1295: 	# WASD acompanha o giro da câmera: W voa para onde a câmera olha
+1296: 	var giro := deg_to_rad(adm_obs_giro_graus)
+1297: 	var frente := Vector2(-sin(giro), -cos(giro))
+1298: 	var direita := Vector2(cos(giro), -sin(giro))
+1299: 	var dir := direita * eixo.x + frente * -eixo.y
+1300: 	if dir.length() > 1.0:
+1301: 		dir = dir.normalized()
+1302: 	adm_obs_pos += dir * vel * dt
+1303: 	var margem := adm_obs_num("margem_mapa_m", 18.0) * 24.0
+1304: 	adm_obs_pos.x = clampf(adm_obs_pos.x, CENTER.x - RAD.x - margem, CENTER.x + RAD.x + margem)
+1305: 	adm_obs_pos.y = clampf(adm_obs_pos.y, CENTER.y - RAD.y - margem, CENTER.y + RAD.y + margem)
+1306: 	adm_obs_altura_m = clampf(adm_obs_altura_m + subir * vel / 24.0 * dt,
+1307: 		adm_obs_num("altura_min_m", 0.0), adm_obs_num("altura_max_m", 30.0))
+1308: 
+1309: 
+1310: func adm_obs_passo(dt: float) -> void:
+1311: 	if not adm_fantasma or pause_open or chat_open or adm_open or card_open or pick_open:
+1312: 		return
+1313: 	var eixo := Vector2(Input.get_axis(CTRL.A("esq"), CTRL.A("dir")),
+1314: 		Input.get_axis(CTRL.A("cima"), CTRL.A("baixo")))
+1315: 	var subir := (1.0 if Input.is_key_pressed(KEY_SPACE) else 0.0) \
+1316: 		- (1.0 if Input.is_key_pressed(KEY_CTRL) else 0.0)
+1317: 	adm_obs_mover(dt, eixo, subir, Input.is_key_pressed(KEY_SHIFT))
+1318: 
+1319: 
+1320: # cliques da seção de câmera do painel ADM (interface/ui_adm.gd chama aqui)
+1321: func adm_obs_acao(id: String) -> bool:
+1322: 	match id:
+1323: 		"zoom_livre":
+1324: 			return adm_definir_zoom_livre(not adm_zoom_livre)
+1325: 		"fantasma":
+1326: 			return adm_sair_fantasma() if adm_fantasma else adm_entrar_fantasma()
+1327: 		"obs_sem_fog":
+1328: 			if not adm_pode_observador():
+1329: 				return false
+1330: 			adm_obs_sem_fog = not adm_obs_sem_fog
+-- 2980-3050
+2980: ## ESPAÇO ou clique no versus: só começa quando tudo carregou de verdade.
+2981: func versus_pular() -> void:
+2982: 	if state == "vs" and vs_t > 0.6 and not net.is_client_match() and versus_pronto():
+2983: 		start_round()
+2984: 
+2985: 
+2986: # mostra a tela de login só no estado "login" (e esconde enquanto as configurações estão abertas)
+2987: func sync_text_inputs() -> void:
+2988: 	if login_layer == null:
+2989: 		return
+2990: 	var on_login := state == "login"
+2991: 	var estava := login_layer.visible
+2992: 	login_layer.visible = on_login and not pause_open
+2993: 	if on_login and not estava and login_layer.visible:
+2994: 		tela_login.abrir()
+2995: 
+2996: 
+2997: # idioma trocou nas configurações: a tela de login refaz os textos dos campos
+2998: func update_pass_hint() -> void:
+2999: 	if tela_login != null:
+3000: 		tela_login._atualizar_dicas()
+3001: 
+3002: 
+3003: 
+3004: func chat_painel() -> Rect2:
+3005: 	return UICHAT.painel_lobby(self) if state == "hub" and lan_open else UICHAT.painel_partida(self)
+3006: 
+3007: 
+3008: func open_chat(canal := "") -> void:
+3009: 	UICHAT.tocar(self)
+3010: 	chat_config_open = false
+3011: 	chat_aviso_msg = {}
+3012: 	chat_aviso_ate = 0.0
+3013: 	UICHAT.selecionar(self, canal if canal != "" else chat_tab)
+3014: 	chat_open = true
+3015: 	chat_scroll = 0
+3016: 	if P.size() > 0:
+3017: 		P[0].aim = ""
+3018: 	le_chat.text = ""
+3019: 	le_chat.placeholder_text = UICHAT.placeholder(self)
+3020: 	UICHAT.aplicar_layout(self)
+3021: 	le_chat.visible = true
+3022: 	le_chat.grab_focus()
+3023: 
+3024: 
+3025: func close_chat() -> void:
+3026: 	chat_open = false
+3027: 	chat_config_open = false
+3028: 	chat_slider_ativo = ""
+3029: 	chat_resize_ativo = ""
+3030: 	chat_aviso_msg = {}
+3031: 	chat_aviso_ate = 0.0
+3032: 	if le_chat != null:
+3033: 		le_chat.visible = false
+3034: 		le_chat.release_focus()
+3035: 
+3036: 
+3037: ## Console admin: crase + /admin. Saint supremo; admin/moderador via Supabase.
+3038: func admin_email() -> String:
+3039: 	var e: String = supabase.email_online() if supabase != null else ""
+3040: 	if e == "" and accounts != null and acc_name != "":
+3041: 		e = str(accounts.email_of(acc_name)).strip_edges().to_lower()
+3042: 	return e
+3043: 
+3044: func admin_cargo_atual() -> String:
+3045: 	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor, admin_email())
+3046: 
+3047: func admin_online() -> bool:
+3048: 	return supabase != null and supabase.configurado() and supabase.logado_online()
+3049: 
+3050: func admin_pode_abrir() -> bool:
+-- 5600-5700
+5600: 		return
+5601: 	if net.is_client_match():
+5602: 		net.send_emote(emocao)
+5603: 	else:
+5604: 		tocar_emote(P[0], emocao)
+5605: 
+5606: 
+5607: func queue_press(m: Fighter, k: String) -> void:
+5608: 	if k == "p":
+5609: 		if net.is_client_match() and not P.is_empty() and m == P[0]:
+5610: 			net.send_press("p")   # em rede quem usa a poção é o anfitrião
+5611: 			return
+5612: 		use_pocao(m)
+5613: 		return
+5614: 	if net.is_client_match() and not P.is_empty() and m == P[0]:
+5615: 		net.send_press(k)   # em rede quem usa a skill é o anfitrião
+5616: 		return
+5617: 	m.set("p" + k, true)
+5618: 	if not P.is_empty() and m == P[0]:
+5619: 		in_buf[k] = BUF_T
+5620: 	elif m.peer != 0:
+5621: 		m.buf[k] = BUF_T
+5622: 
+5623: 
+5624: func read_input() -> void:
+5625: 	var m: Fighter = P[0]
+5626: 	if adm_fantasma:
+5627: 		_adm_limpar_input_heroi()   # WASD voa a câmera, o herói não anda nem usa skill
+5628: 		return
+5629: 	if auto_play:
+5630: 		run_ai(m, ai_target(m), DT)
+5631: 		return
+5632: 	var ctl := local_controls()
+5633: 	m.mx = ctl["mx"]
+5634: 	m.my = ctl["my"]
+5635: 	if adm_edit != "" or pick_open:
+5636: 		m.mx = 0.0
+5637: 		m.my = 0.0
+5638: 	elif chat_open:
+5639: 		# Digitar não congela o boneco: setas e controle continuam movendo.
+5640: 		# WASD vira texto enquanto o foco está no chat.
+5641: 		m.mx = Input.get_axis("ui_left", "ui_right")
+5642: 		m.my = Input.get_axis("ui_up", "ui_down")
+5643: 		var eixo := Vector2(Input.get_joy_axis(0, JOY_AXIS_LEFT_X), Input.get_joy_axis(0, JOY_AXIS_LEFT_Y))
+5644: 		if eixo.length() > 0.2:
+5645: 			m.mx = eixo.x
+5646: 			m.my = eixo.y
+5647: 	m.ax = ctl["aim"].x
+5648: 	m.ay = ctl["aim"].y
+5649: 	m.fire = ctl["fire"]
+5650: 	if admin_console_aberto or pick_open:
+5651: 		m.fire = false
+5652: 	m.eh = ctl["eh"] and not chat_open
+5653: 
+5654: 
+5655: # teclado + mouse + controle do jogador deste PC (as teclas vêm de nucleo/controles.gd)
+5656: func local_controls() -> Dictionary:
+5657: 	var mx := Input.get_axis(CTRL.A("esq"), CTRL.A("dir"))
+5658: 	var my := Input.get_axis(CTRL.A("cima"), CTRL.A("baixo"))
+5659: 	var aim := get_local_mouse_position()
+5660: 	if render3d and mira3d.is_valid():
+5661: 		var a3: Vector2 = mira3d.call()
+5662: 		if a3.is_finite():
+5663: 			aim = a3
+5664: 	if CTRL.usando_controle and not P.is_empty():
+5665: 		aim = CTRL.mira_mundo(P[0])
+5666: 	# WASD continua nos eixos da tela, mas o mouse influencia o ângulo (slider
+5667: 	# "Mouse no WASD" nas Configurações, padrão em data/balance.json geral.mouse_no_wasd):
+5668: 	# 0% = WASD puro da tela, 100% = WASD em volta da mira (W para o mouse, A/D de lado)
+5669: 	if not P.is_empty() and not CTRL.usando_controle and (mx != 0.0 or my != 0.0):
+5670: 		var geral: Dictionary = BAL.get("geral", {})
+5671: 		var influencia: float = 0.0  # WASD puro, mouse so mira (Christopher)
+5672: 		if influencia > 0.0:
+5673: 			var v := mover_com_influencia_mouse(Vector2(mx, my), aim - Vector2(P[0].x, P[0].y), influencia,
+5674: 				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))
+5675: 			mx = v.x
+5676: 			my = v.y
+5677: 	# ALT + clique e a roda de pings não atacam
+5678: 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+5679: 		PINGS.bloquear_clique = false
+5680: 	if not Input.is_action_pressed(CTRL.A("ataque")) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+5681: 		clique_runa = false
+5682: 	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+5683: 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
+5684: 		"eh": Input.is_action_pressed(CTRL.A("e"))}
+5685: 
+5686: 
+5687: # W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
+5688: static func mover_pela_mira(wasd: Vector2, para_mira: Vector2) -> Vector2:
+5689: 	if para_mira.length() < 8.0:
+5690: 		return wasd   # mouse em cima do herói: a direção ficaria girando, usa os eixos da tela
+5691: 	var f := para_mira.normalized()
+5692: 	var dir := Vector2(-f.y, f.x)
+5693: 	return f * -wasd.y + dir * wasd.x
+5694: 
+5695: 
+5696: # pode usar os comandos da luta agora? (sem chat, pausa, cartas, escolha de herói ou edição ADM abertos)
+5697: static func mover_com_influencia_mouse(wasd: Vector2, para_mira: Vector2, influencia: float, perto_px := 48.0, longe_px := 168.0) -> Vector2:
+5698: 	if wasd.length() < 0.001 or influencia <= 0.0:
+5699: 		return wasd
+5700: 	var dist := para_mira.length()
+-- 5940-6050
+5940: 		var mm_obs := event as InputEventMouseMotion
+5941: 		if mm_obs != null and adm_obs_arrastando:
+5942: 			adm_obs_giro_graus = wrapf(adm_obs_giro_graus + mm_obs.relative.x * 0.25, -180.0, 180.0)
+5943: 			adm_obs_inclinacao = clampf(adm_obs_inclinacao - mm_obs.relative.y * 0.2,
+5944: 				adm_obs_num("inclinacao_min_graus", 25.0), adm_obs_num("inclinacao_max_graus", 85.0))
+5945: 			get_viewport().set_input_as_handled()
+5946: 			return
+5947: 	if state == "pos":
+5948: 		pos_ui.entrada(self, event)
+5949: 		return
+5950: 	if state in ["selecao", "fim"]:
+5951: 		return   # as telas modulares (interface/tela_selecao.gd, tela_fim_partida.gd) cuidam do mouse e do teclado
+5952: 	# tela de trocar teclas esperando a tecla nova: ela pega o evento antes de tudo
+5953: 	if pause_open and pause_page == "teclas" and UIT.capturando():
+5954: 		if UIT.capturar(self, event):
+5955: 			get_viewport().set_input_as_handled()
+5956: 		return
+5957: 	# escolha de cartas com controle: D-pad/analógico escolhe, A pega, Y sorteia de novo
+5958: 	if card_open and state == "play" and not pause_open and UIC.pad(self, event):
+5959: 		get_viewport().set_input_as_handled()
+5960: 		return
+5961: 	# usou mouse/teclado de novo: a mira e os nomes das teclas voltam para o mouse/teclado
+5962: 	var mm := event as InputEventMouseMotion
+5963: 	if CTRL.usando_controle and ((mm != null and state == "play" and not pause_open and mm.relative.length() > 3.0) or (event is InputEventKey and event.is_pressed() and event.device != CTRL.DEV_FALSO)):
+5964: 		CTRL.usando_controle = false
+5965: 	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+5966: 		if not CTRL.valido(event.device):
+5967: 			return   # teclado analógico/aparelho que não é controle: ignora
+5968: 		if event is InputEventJoypadButton and event.is_pressed():
+5969: 			CTRL.usando_controle = true
+5970: 		var jb := event as InputEventJoypadButton
+5971: 		var fixed: bool = jb != null and jb.button_index == JOY_BUTTON_START
+5972: 		if assistindo() and jb != null and jb.pressed and not pause_open and not chat_open \
+5973: 				and jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+5974: 			trocar_espectador(-1 if jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER] else 1)
+5975: 			return
+5976: 		if play_controls_ok() and not fixed:
+5977: 			play_action(event)
+5978: 		elif state != "editor":
+5979: 			pad_menu_event(event)
+5980: 		return
+5981: 	if state == "editor":
+5982: 		UIE.input(self, event)
+5983: 		return
+5984: 	# roda de emotes: segurar T abre, soltar T confirma na direção do mouse, Esc cancela.
+5985: 	# Não consome movimento nem skills: WASD, mouse e Q/E/R/SHIFT seguem normais com ela aberta.
+5986: 	var ke_emote := event as InputEventKey
+5987: 	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open and not adm_fantasma:
+5988: 		if ke_emote.keycode == KEY_T and not ke_emote.echo:
+5989: 			if ke_emote.pressed:
+5990: 				EMOTES.abrir(self)
+5991: 			else:
+5992: 				pedir_emote(EMOTES.soltar(self))
+5993: 			return
+5994: 		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
+5995: 			EMOTES.cancelar()
+5996: 			return
+5997: 	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
+5998: 		var ke_dojo := event as InputEventKey
+5999: 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
+6000: 			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
+6001: 			get_viewport().set_input_as_handled()
+6002: 			return
+6003: 		# perto do terminal a tecla é dele, mesmo que o jogador use F em outra ação
+6004: 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == DOJO.TECLA and DOJO.perto_terminal(self):
+6005: 			UIP.open(self, "simulador")
+6006: 			get_viewport().set_input_as_handled()
+6007: 			return
+6008: 	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
+6009: 		return
+6010: 	var mb := event as InputEventMouseButton
+6011: 	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
+6012: 	if slider_ativo != "" and event is InputEventMouse:
+6013: 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+6014: 			UIPA.CFG.arrastar(self, get_canvas_transform().affine_inverse() * event.position)
+6015: 		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
+6016: 			UIPA.CFG.soltar(self)
+6017: 		get_viewport().set_input_as_handled()
+6018: 		return
+6019: 	if pause_open and state in ["play", "over", "hub", "login"] and event is InputEventMouse:
+6020: 		if state == "hub":
+6021: 			get_viewport().set_input_as_handled()   # overlay modal, clique não atravessa
+6022: 		var pos_menu: Vector2 = get_canvas_transform().affine_inverse() * event.position
+6023: 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+6024: 			UIPA.click(self, pos_menu)
+6025: 		return
+6026: 	if chat_resize_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+6027: 		var mp_resize := get_global_mouse_position()
+6028: 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+6029: 			UICHAT.soltar_resize(self)
+6030: 			get_viewport().set_input_as_handled()
+6031: 			return
+6032: 		if event is InputEventMouseMotion:
+6033: 			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+6034: 				UICHAT.arrastar_resize(self, chat_painel(), mp_resize)
+6035: 			else:
+6036: 				UICHAT.soltar_resize(self)
+6037: 			get_viewport().set_input_as_handled()
+6038: 			return
+6039: 	if chat_slider_ativo != "" and (state in ["play", "over"] or (state == "hub" and lan_open)):
+6040: 		var mp_slider := get_global_mouse_position()
+6041: 		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+6042: 			UICHAT.soltar_slider(self)
+6043: 			get_viewport().set_input_as_handled()
+6044: 			return
+6045: 		if event is InputEventMouseMotion:
+6046: 			if event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+6047: 				UICHAT.arrastar_slider(self, chat_painel(), mp_slider)
+6048: 			else:
+6049: 				UICHAT.soltar_slider(self)
+6050: 			get_viewport().set_input_as_handled()
+-- 6150-6300
+6150: 			tela_login.cancelar_auto()
+6151: 			get_viewport().set_input_as_handled()
+6152: 		return   # o texto e o TAB ficam com a tela de login (interface/tela_login.gd)
+6153: 	if ke.keycode == KEY_F5:
+6154: 		reload_balance()
+6155: 		return
+6156: 	if ke.keycode == KEY_TAB:
+6157: 		get_viewport().set_input_as_handled()
+6158: 	if ke.echo:
+6159: 		return
+6160: 	if state == "vs":
+6161: 		if net.playing():
+6162: 			return
+6163: 		if ke.keycode == KEY_ESCAPE:
+6164: 			state = "menu"
+6165: 			UIS.reset(self)
+6166: 		elif ke.keycode in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
+6167: 			versus_pular()
+6168: 		return
+6169: 	if state == "menu":
+6170: 		UIS.key(self, ke.keycode)
+6171: 		return
+6172: 	if state == "hub":
+6173: 		navegacao_hub.sincronizar(hub_tab, logout_confirm)
+6174: 		var nome_tecla := "enter" if ke.keycode == KEY_ENTER else ("kp_enter" if ke.keycode == KEY_KP_ENTER else ("esc" if ke.keycode == KEY_ESCAPE else "outra"))
+6175: 		if logout_confirm:
+6176: 			# Modal de sair da conta: ESC cancela, Enter e o resto não atravessam.
+6177: 			if navegacao_hub.ao_teclar(nome_tecla) == NAVHUB.ACAO_CANCELAR_SAIDA:
+6178: 				logout_confirm = false
+6179: 			get_viewport().set_input_as_handled()
+6180: 			return
+6181: 		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
+6182: 			get_viewport().set_input_as_handled()
+6183: 			return
+6184: 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
+6185: 			return
+6186: 			get_viewport().set_input_as_handled()
+6187: 			return
+6188: 		if UIH.CAMPOS.com_foco(self):
+6189: 			if ke.keycode == KEY_ESCAPE:
+6190: 				UIH.CAMPOS.soltar(self)
+6191: 			return   # digitando: nenhuma tecla vira atalho do hub
+6192: 		if pause_open:
+6193: 			UIPA.key(self, ke.keycode)
+6194: 			return
+6195: 		if chat_open:
+6196: 			if ke.keycode == KEY_ESCAPE:
+6197: 				close_chat()
+6198: 				get_viewport().set_input_as_handled()
+6199: 			return
+6200: 		if city.has("le") and city["le"].has_focus():
+6201: 			if ke.keycode == KEY_ESCAPE:
+6202: 				city["le"].release_focus()
+6203: 			return
+6204: 		if ke.keycode == KEY_ESCAPE and hub_tab == "cidade" and UIH.UICITY.has_panel(self):
+6205: 			UIH.UICITY.close_panel(self)
+6206: 			return
+6207: 		if ke.keycode == KEY_ESCAPE and UIH.voltar(self):
+6208: 			get_viewport().set_input_as_handled()
+6209: 			return
+6210: 		if ke.keycode == KEY_ESCAPE:
+6211: 			# nas abas do hub o ESC volta para a tela principal do hub (Jogar),
+6212: 			# sem sair do jogo e sem voltar para o login. Diferente do Dojo,
+6213: 			# onde ESC so abre pausa/configuracoes e nao sai do treino.
+6214: 			if hub_tab != "jogar":
+6215: 				UIH.set_tab(self, "jogar")
+6216: 				sfx.play("click")
+6217: 				get_viewport().set_input_as_handled()
+6218: 				return
+6219: 			# ja na tela principal do hub, o ESC abre o menu: continuar,
+6220: 			# configurações e fechar jogo
+6221: 			UIPA.open(self)
+6222: 			return
+6223: 		UIH.key(self, ke.keycode)
+6224: 		return
+6225: 	else:
+6226: 		if chat_open:
+6227: 			if ke.keycode == KEY_ESCAPE:
+6228: 				close_chat()
+6229: 				get_viewport().set_input_as_handled()
+6230: 			return
+6231: 		if pause_open:
+6232: 			UIPA.key(self, ke.keycode)
+6233: 			get_viewport().set_input_as_handled()
+6234: 			return
+6235: 		if pick_open:
+6236: 			UIP.key(self, ke.keycode)
+6237: 			get_viewport().set_input_as_handled()
+6238: 			return
+6239: 		if card_open and state == "play" and ke.keycode != KEY_ESCAPE:
+6240: 			UIC.key(self, ke.keycode)
+6241: 			get_viewport().set_input_as_handled()
+6242: 			return
+6243: 		if adm_edit != "":
+6244: 			if ke.keycode == KEY_ESCAPE:
+6245: 				adm_cancel_edit()
+6246: 				le_adm.release_focus()
+6247: 				get_viewport().set_input_as_handled()
+6248: 			return
+6249: 		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not chat_open and not net.is_client_match():
+6250: 			msg_t = 0.35  # pula a espera do fim da rodada
+6251: 			sfx.play("click", -6.0)
+6252: 			return
+6253: 		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER] and P.size() >= 2:
+6254: 			open_chat()
+6255: 			get_viewport().set_input_as_handled()
+6256: 			return
+6257: 		if ke.keycode == KEY_ESCAPE:
+6258: 			if admin_console_aberto:
+6259: 				adm_open = false
+6260: 				return
+6261: 			UIPA.open(self)   # também no fim da rodada: sair da partida ou fechar o jogo
+6262: 			return
+6263: 		if mode == "treino" and state == "play" and not adm_fantasma and training_key(ke.keycode):
+6264: 			return
+6265: 		if assistindo() and not chat_open and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
+6266: 			# morto, Tab troca de assistido (segurar continua mostrando o placar)
+6267: 			var dir_spect := -1 if ke.keycode in [KEY_LEFT, KEY_A] or (ke.keycode == KEY_TAB and ke.shift_pressed) else 1
+6268: 			trocar_espectador(dir_spect)
+6269: 			get_viewport().set_input_as_handled()
+6270: 			return
+6271: 		# Q/E/R/SHIFT e pings: play_action() no começo do _input (teclas trocáveis)
+6272: 
+6273: # telas mais largas (16:9) ou mais altas que 960x600: a área do jogo fica no meio e o
+6274: # fundo/arena preenche as laterais (project.godot: stretch aspect = expand)
+6275: var scr_off := Vector2.ZERO
+6276: var scr_size := Vector2(960, 600)
+6277: 
+6278: func screen_rect() -> Rect2:
+6279: 	return Rect2(-scr_off, scr_size)
+6280: 
+6281: 
+6282: func fit_screen() -> void:
+6283: 	var vs := get_viewport().get_visible_rect().size
+6284: 	var off := ((vs - Vector2(960, 600)) * 0.5).floor()
+6285: 	off = Vector2(maxf(0.0, off.x), maxf(0.0, off.y))
+6286: 	if off != scr_off or vs != scr_size:
+6287: 		scr_off = off
+6288: 		scr_size = vs
+6289: 		get_viewport().canvas_transform = Transform2D(0.0, scr_off)
+6290: 		if ui_layer != null:
+6291: 			ui_layer.offset = scr_off
+6292: 
+6293: 
+6294: func _process(delta: float) -> void:
+6295: 	if not headless:
+6296: 		fit_screen()
+6297: 	tick(delta)
+6298: 	sync_telas()
+6299: 	if not headless:
+6300: 		update_transition(delta)
+-- 6500-6580
+6500: 		Input.mouse_mode = want
+6501: 	if state == "menu":
+6502: 		sel_anim += delta
+6503: 		UIS.update(self, delta)
+6504: 	if state == "hub":
+6505: 		hub_anim += delta
+6506: 		if hub_tab == "herois":
+6507: 			UIH.PERSONAGENS.update(self, delta)
+6508: 		elif hub_tab == "cidade":
+6509: 			UIH.UICITY.update(self, delta)
+6510: 		lvl_up_t = maxf(0.0, lvl_up_t - delta)
+6511: 		hub_msg_t = maxf(0.0, hub_msg_t - delta)
+6512: 	if state == "play" or state == "over":
+6513: 		for m in P:
+6514: 			m.say_t = maxf(0.0, m.say_t - delta)
+6515: 		if bot_reply_t > 0.0:
+6516: 			bot_reply_t -= delta
+6517: 			var bots: Array = P.filter(func(o): return o != P[0] and not o.dummy)
+6518: 			if bot_reply_t <= 0.0 and not bots.is_empty():
+6519: 				say(bots[randi() % bots.size()], BOT_REPLIES[randi() % BOT_REPLIES.size()])
+6520: 		if net.is_client_match():
+6521: 			if card_open:
+6522: 				card_tick(delta)   # convidado: a tela de cartas dele (as opções vêm do anfitrião)
+6523: 			net.client_update(delta)   # convidado: quem roda a luta é o anfitrião
+6524: 		elif pause_open and not net.playing():
+6525: 			pass
+6526: 		elif card_open:
+6527: 			card_tick(delta)
+6528: 		elif net.role == "host" and net.in_match and net.cartas_pendentes():
+6529: 			net.cartas_passo(delta)   # o anfitrião já escolheu: espera os outros (o jogo fica parado)
+6530: 		else:
+6531: 			step()
+6532: 			# puxões e teleportes depois do passo do lutador: garante que ninguém fique fora do chão pintado
+6533: 			if floor_on and not render3d:
+6534: 				for f in P:
+6535: 					if f.hp > 0.0:
+6536: 						clamp_arena(f)
+6537: 	else:
+6538: 		# fora da partida o chat só fica aberto na praça da cidade (antes ele fechava a cada quadro e não dava para digitar)
+6539: 		if chat_open and not (state == "hub" and (hub_tab == "cidade" or lan_open)):
+6540: 			close_chat()
+6541: 	_depois_do_tick(delta)
+6542: 
+6543: 
+6544: # escolha de carta: o jogo fica parado até todos escolherem (no anfitrião e no convidado)
+6545: func card_tick(delta: float) -> void:
+6546: 	if net.role == "host" and net.in_match:
+6547: 		net.cartas_passo(delta)
+6548: 	card_t += delta
+6549: 	var anim0 := card_anim
+6550: 	card_anim += delta
+6551: 	# som de cada carta virando (no meio da virada, igual ao desenho de interface/ui_cards.gd)
+6552: 	if card_pick < 0:
+6553: 		for i in range(card_opts.size()):
+6554: 			var meio := i * 0.1 + 0.4 / 2.6
+6555: 			if anim0 < meio and card_anim >= meio:
+6556: 				sfx.play("card_flip", 0.0, randf_range(0.92, 1.08))
+6557: 				var rar := str(card_opts[i].get("raridade", ""))
+6558: 				if rar == "lendaria":
+6559: 					sfx.play("card_legend")
+6560: 				elif rar == "maldita":
+6561: 					sfx.play("card_curse")
+6562: 	if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0) - 5.0 and card_t - delta < ccfg("segundos_para_escolher", 15.0) - 5.0:
+6563: 		sfx.play("carta_tempo", -4.0)
+6564: 	if card_pick < 0 and card_t >= ccfg("segundos_para_escolher", 15.0):
+6565: 		choose_card(randi() % card_opts.size())
+6566: 	if card_pick >= 0 and card_anim >= 0.7:
+6567: 		card_open = false
+6568: 		if net.role == "host" and net.in_match:
+6569: 			net.enviar_rivais()   # a carta do anfitrião aparece na lista dos outros
+6570: 
+6571: 
+6572: func _depois_do_tick(delta: float) -> void:
+6573: 	if state in ["play", "over"]:
+6574: 		if net.is_client_match() or not (card_open or (pause_open and not net.playing())):
+6575: 			fx.skills.passo(self, DT)   # camadas de efeito e som das skills, no anfitrião e no convidado
+6576: 		proj_visual.atualizar(proj, delta, float(projeteis_cfg().get("visual", {}).get("dissipacao_s", 0.18)))
+6577: 	else:
+6578: 		proj_visual.limpar()
+6579: 	net.status_t = maxf(0.0, net.status_t - delta)
+6580: 	UILAN.sync_inputs(self)
+-- 7900-8080
+7900: 	var tex := ui_tex("res://assets/aion/selecao.png")
+7901: 	if tex == null:
+7902: 		return
+7903: 	var alt := 78.0
+7904: 	var larg := alt * float(tex.get_width()) / float(maxi(1, tex.get_height()))
+7905: 	var rect := Rect2(c + Vector2(-larg * 0.5, -alt), Vector2(larg, alt))
+7906: 	if cos(f.aion_marcador_f) < 0.0:
+7907: 		rect.position.x += larg
+7908: 		rect.size.x = -larg
+7909: 	draw_texture_rect(tex, rect, false, Color(0.45, 0.95, 1.0, 0.55 * pulso))
+7910: 	# scanlines subindo pelo corpo da projeção
+7911: 	for i in range(9):
+7912: 		var yy := c.y - alt + fmod(t * 26.0 + float(i) * 9.0, alt)
+7913: 		draw_line(Vector2(c.x - larg * 0.32, yy), Vector2(c.x + larg * 0.32, yy),
+7914: 			Color(0.75, 0.98, 1.0, 0.35 * pulso), 1.5)
+7915: 	world_begin()
+7916: 
+7917: 
+7918: func draw_mark(f: Fighter) -> void:
+7919: 	var tt: Texture2D = fx.tex("circle")
+7920: 	var sc := 56.0 / tt.get_size().x
+7921: 	var xf := Transform2D(0.0, Vector2(1.0, 0.6), 0.0, Vector2(f.mark_x, f.mark_y)) * Transform2D(Time.get_ticks_msec() / 400.0, Vector2(sc, sc), 0.0, Vector2.ZERO)
+7922: 	draw_set_transform_matrix(xf)
+7923: 	draw_texture_rect(tt, Rect2(-tt.get_size() * 0.5, tt.get_size()), false, Color(1, 1, 1, 0.55 + 0.3 * sin(Time.get_ticks_msec() / 150.0)))
+7924: 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+7925: 	draw_arc(Vector2(f.mark_x, f.mark_y), 30.0, -PI * 0.5, -PI * 0.5 + TAU * f.mark_t / 4.0, 24, Color(0.8, 0.5, 1.0, 0.9), 2.0)
+7926: 
+7927: # ---- Cursores e indicadores com arte (assets/ui/). Sem o PNG, cai no desenho por código.
+7928: const CURSOR_DIR := "res://assets/ui/cursores/"
+7929: const IND_DIR := "res://assets/ui/indicadores/"
+7930: const CURSOR_TAM := 40.0   # tamanho da mira/espada na tela, em px
+7931: var ui_tex_cache := {}
+7932: 
+7933: # carrega um PNG (lê do disco primeiro, para pegar PNG recém-colado que o Godot ainda não importou)
+7934: func ui_tex(path: String) -> Texture2D:
+7935: 	if not ui_tex_cache.has(path):
+7936: 		var t: Texture2D = null
+7937: 		var full := ProjectSettings.globalize_path(path)
+7938: 		if FileAccess.file_exists(full):
+7939: 			var img := Image.load_from_file(full)
+7940: 			if img != null and not img.is_empty():
+7941: 				t = ImageTexture.create_from_image(img)
+7942: 		if t == null and ResourceLoader.exists(path):
+7943: 			t = load(path)
+7944: 		ui_tex_cache[path] = t
+7945: 	return ui_tex_cache[path]
+7946: 
+7947: 
+7948: # cursor do sistema nos menus: seta dourada (normal) e mão (botões). O número é a ponta (hotspot).
+7949: func setup_cursors() -> void:
+7950: 	if headless:
+7951: 		return
+7952: 	var seta := ui_tex(CURSOR_DIR + "seta.png")
+7953: 	if seta != null:
+7954: 		Input.set_custom_mouse_cursor(seta, Input.CURSOR_ARROW, Vector2(1, 1))
+7955: 	var mao := ui_tex(CURSOR_DIR + "mao.png")
+7956: 	if mao != null:
+7957: 		Input.set_custom_mouse_cursor(mao, Input.CURSOR_POINTING_HAND, Vector2(9, 1))
+7958: 
+7959: 
+7960: # inimigo embaixo da mira? (aí o cursor vira espada)
+7961: func enemy_under_aim() -> bool:
+7962: 	if P.is_empty():
+7963: 		return false
+7964: 	var me: Fighter = P[0]
+7965: 	for o in enemies(me):
+7966: 		if Vector2(o.x - me.ax, o.y - 30.0 - me.ay).length() < 46.0:
+7967: 			return true
+7968: 	return false
+7969: 
+7970: 
+7971: # desenha um indicador de assets/ui/indicadores/ pintado com col. pivot: ponto da imagem que fica em c (0..1)
+7972: func draw_ind(nm: String, c: Vector2, w: float, h: float, rot: float, col: Color, pivot: Vector2 = Vector2(0.5, 0.5)) -> bool:
+7973: 	var t := ui_tex(IND_DIR + nm + ".png")
+7974: 	if t == null:
+7975: 		return false
+7976: 	draw_set_transform(c, rot, Vector2.ONE)
+7977: 	draw_texture_rect(t, Rect2(-w * pivot.x, -h * pivot.y, w, h), false, col)
+7978: 	world_begin()
+7979: 	return true
+7980: 
+7981: 
+7982: func draw_crosshair() -> void:
+7983: 	if state != "play":
+7984: 		return
+7985: 	var p := get_global_mouse_position()
+7986: 	if CTRL.usando_controle and not P.is_empty():
+7987: 		p = head(P[0].ax, P[0].ay, 0.0)
+7988: 	# Mira simples própria, modular em data/cursor.json: ponto central e
+7989: 	# 4 arcos curtos nos cantos. A cor muda por alvo e alcance.
+7990: 	var cfg: Dictionary = {}
+7991: 	if FileAccess.file_exists("res://data/cursor.json"):
+7992: 		cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
+7993: 	var tam := float(cfg.get("tamanho_px", 28.0))
+7994: 	var cor := Color.html(str(cfg.get("cor_neutra", "ffffff")))
+7995: 	var alfa := 0.95
+7996: 	if not P.is_empty():
+7997: 		var me: Fighter = P[0]
+7998: 		var alvo := Vector2(me.ax, me.ay)
+7999: 		var sobre_inimigo := false
+8000: 		var sobre_aliado := false
+8001: 		for o in P:
+8002: 			if o == me or o.hp <= 0.0:
+8003: 				continue
+8004: 			if Vector2(o.x - alvo.x, o.y - 30.0 - alvo.y).length() < 46.0:
+8005: 				if o.team != me.team:
+8006: 					sobre_inimigo = true
+8007: 				else:
+8008: 					sobre_aliado = true
+8009: 		var alcance := 240.0
+8010: 		var sb: Dictionary = sk(me, "b")
+8011: 		if sb.has("alcance"):
+8012: 			alcance = float(sb["alcance"])
+8013: 		if me.cls == "aion" and int(me.aion_forma) == 1:
+8014: 			alcance = 96.0
+8015: 		if sobre_inimigo:
+8016: 			cor = Color.html(str(cfg.get("cor_inimigo", "ff5a46")))
+8017: 		elif sobre_aliado:
+8018: 			cor = Color.html(str(cfg.get("cor_aliado", "4ade80")))
+8019: 		elif Vector2(alvo.x - me.x, alvo.y - me.y).length() > alcance:
+8020: 			cor = Color.html(str(cfg.get("cor_fora_alcance", "8a93a6")))
+8021: 			alfa = 0.55
+8022: 	screen_begin()
+8023: 	# Só ponto e 4 arcos nos cantos, sem traços cardinais nem círculo fechado.
+8024: 	# Contorno escuro por baixo mantém a leitura em piso claro ou escuro.
+8025: 	var raio := clampf(tam, 20.0, 40.0) * 0.5
+8026: 	var espessura := clampf(float(cfg.get("espessura_px", 3.0)), 1.5, 6.0)
+8027: 	var ponto_raio := clampf(float(cfg.get("ponto_raio_px", 2.2)), 1.0, 5.0)
+8028: 	var arco := deg_to_rad(clampf(float(cfg.get("arco_graus", 54.0)), 20.0, 80.0))
+8029: 	var contorno := Color.html(str(cfg.get("cor_contorno", "101018")))
+8030: 	contorno.a = 0.9 * alfa
+8031: 	cor.a = alfa
+8032: 	for canto in range(4):
+8033: 		var centro_arco := PI * 0.25 + canto * PI * 0.5
+8034: 		draw_arc(p, raio, centro_arco - arco * 0.5, centro_arco + arco * 0.5, 16, contorno, espessura + 1.6, true)
+8035: 	for canto in range(4):
+8036: 		var centro_arco := PI * 0.25 + canto * PI * 0.5
+8037: 		draw_arc(p, raio, centro_arco - arco * 0.5, centro_arco + arco * 0.5, 16, cor, espessura, true)
+8038: 	draw_circle(p, ponto_raio + 0.9, contorno)
+8039: 	draw_circle(p, ponto_raio, cor)
+8040: 	if acerto_x_t > 0.0:
+8041: 		# hit confirm: X curto na mira, vermelho no abate
+8042: 		var kx := clampf(acerto_x_t / maxf(0.01, FEEDBACK.num("acerto_x_s", 0.22)), 0.0, 1.0)
+8043: 		var tam_x := FEEDBACK.num("acerto_x_tamanho_px", 13.0) * (1.25 - 0.25 * kx)
+8044: 		var cx := FEEDBACK.cor("acerto_x_abate_cor" if acerto_x_abate else "acerto_x_cor",
+8045: 			"ff3b30" if acerto_x_abate else "ffffff")
+8046: 		for sg in [Vector2(1, 1), Vector2(1, -1), Vector2(-1, 1), Vector2(-1, -1)]:
+8047: 			draw_line(p + sg * tam_x * 0.45, p + sg * tam_x,
+8048: 				Color(cx.r, cx.g, cx.b, kx), 3.0, true)
+8049: 	world_begin()
+8050: 
+8051: 
+8052: func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void:
+8053: 	var pts := PackedVector2Array([c])
+8054: 	var n := 20
+8055: 	for i in range(n + 1):
+8056: 		var an := a - arc * 0.5 + arc * float(i) / float(n)
+8057: 		pts.append(c + Vector2(cos(an), sin(an)) * r)
+8058: 	draw_colored_polygon(pts, col)
+8059: 	pts.append(c)
+8060: 	draw_polyline(pts, Color(col.r, col.g, col.b, 0.9), 2.0)
+8061: 
+8062: func draw_text(s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0) -> void:
+8063: 	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
+8064: 
+8065: func _draw() -> void:
+8066: 	if state == "pos":
+8067: 		draw_set_transform_matrix(transform.affine_inverse())
+8068: 		pos_ui.desenhar(self)
+8069: 		return
+8070: 	UI.hover_tick(self)   # som quando o mouse entra num botão (interface/ui.gd)
+8071: 	var in_fight := state == "play" or state == "over" or state == "editor"
+8072: 	if not in_fight and not (layer_city != null and layer_city.visible):
+8073: 		draw_rect(Rect2(-400, -300, 1760, 1200), Color(0.04, 0.05, 0.07))
+8074: 	if state == "rede":
+8075: 		return   # quem aparece é a tela de loading, esperando os outros jogadores
+8076: 	if state == "login":
+8077: 		# a tela de login é desenhada pela própria camada (interface/tela_login.gd);
+8078: 		# aqui só o fundo e o painel de configurações, quando ele está aberto
+8079: 		if pause_open:
+8080: 			draw_bg(0.35)
+## interface/ui_chat.gd total 700
+-- 1-220
+1: extends RefCounted
+2: # CHAT COM ABAS, desenho próprio do Arena.
+3: # Fechado, some 100%: só o Enter abre o painel e o Esc fecha. Mensagem nova
+4: # de jogador vira um aviso curto de uma linha, sem painel nem abas.
+5: # Configurável pela engrenagem: abas visíveis, cor por canal, tamanho, opacidade,
+6: # posição, linhas do histórico, horário, prefixo e aviso de não lidas.
+7: # Tudo fica em g.settings (salvo por ui_pause.save_settings) e vale na hora.
+8: # Quem recebe cada mensagem continua sendo o anfitrião em rede/chat.gd.
+9: 
+10: const UI := preload("res://interface/ui.gd")
+11: const CANAIS := ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]
+12: const ROTULOS := {"geral": "Geral", "equipe": "Equipe", "guild": "Guild", "sussurro": "Sussurro", "sistema": "Sistema", "combate": "Combate"}
+13: const CORES := {
+14: 	"geral": Color(0.94, 0.92, 0.86),
+15: 	"equipe": Color(0.45, 0.95, 0.62),
+16: 	"guild": Color(0.72, 0.52, 1.0),
+17: 	"sussurro": Color(0.92, 0.58, 1.0),
+18: 	"sistema": Color(0.55, 0.82, 1.0),
+19: 	"combate": Color(1.0, 0.62, 0.42),
+20: }
+21: const PALETA := [Color(0.94, 0.92, 0.86), Color(0.45, 0.95, 0.62), Color(0.92, 0.58, 1.0),
+22: 	Color(0.55, 0.82, 1.0), Color(1.0, 0.62, 0.42), Color(1.0, 0.82, 0.35), Color(0.45, 0.92, 0.92)]
+23: const OURO := Color(0.94, 0.7, 0.29)
+24: const TAMANHOS := {
+25: 	"compacto": {"w": 340.0, "h": 150.0, "fonte": 10},
+26: 	"normal": {"w": 404.0, "h": 190.0, "fonte": 11},
+27: 	"grande": {"w": 470.0, "h": 232.0, "fonte": 13},
+28: }
+29: const LARG_MIN := 300.0
+30: const LARG_MAX := 620.0
+31: const ALT_MIN := 120.0
+32: const ALT_MAX := 320.0
+33: const PADRAO := {
+34: 	"chat_tamanho": "normal", "chat_largura": 0, "chat_altura": 0,
+35: 	"chat_fonte_pct": 100, "chat_opacidade": 0.9, "chat_posicao": "esquerda",
+36: 	"chat_linhas": 7, "chat_fade_tempo": 0, "chat_fade_opacidade": 0.0, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
+37: 	"chat_canais": ["geral", "equipe", "guild", "sussurro", "sistema", "combate"], "chat_cores": {},
+38: }
+39: 
+40: 
+41: static func cfg(g) -> Dictionary:
+42: 	var out := PADRAO.duplicate(true)
+43: 	if g != null and g.get("settings") is Dictionary:
+44: 		for k in PADRAO:
+45: 			if g.settings.has(k):
+46: 				out[k] = g.settings[k]
+47: 	if not TAMANHOS.has(str(out.chat_tamanho)):
+48: 		out.chat_tamanho = "normal"
+49: 	out.chat_fonte_pct = clampi(int(roundf(float(out.chat_fonte_pct) / 5.0) * 5.0), 80, 140)
+50: 	out.chat_opacidade = clampf(roundf(float(out.chat_opacidade) * 20.0) / 20.0, 0.4, 1.0)
+51: 	out.chat_linhas = clampi(int(out.chat_linhas), 3, 12)
+52: 	# 0 = tamanho do preset; arrastar a borda grava largura/altura próprias dentro dos limites
+53: 	out.chat_largura = 0 if int(out.chat_largura) <= 0 else clampi(int(out.chat_largura), int(LARG_MIN), int(LARG_MAX))
+54: 	out.chat_altura = 0 if int(out.chat_altura) <= 0 else clampi(int(out.chat_altura), int(ALT_MIN), int(ALT_MAX))
+55: 	out.chat_fade_tempo = clampi(int(out.chat_fade_tempo), 0, 30)
+56: 	out.chat_fade_opacidade = clampf(roundf(float(out.chat_fade_opacidade) * 20.0) / 20.0, 0.0, 0.9)
+57: 	if not str(out.chat_posicao) in ["esquerda", "direita"]:
+58: 		out.chat_posicao = "esquerda"
+59: 	var canais: Array = []
+60: 	if out.chat_canais is Array:
+61: 		for c in out.chat_canais:
+62: 			if str(c) in CANAIS and not str(c) in canais:
+63: 				canais.append(str(c))
+64: 	# quem tinha o padrão antigo (sem guild) ganha a aba nova; escolha própria fica como está
+65: 	if canais == ["geral", "equipe", "sussurro", "sistema", "combate"]:
+66: 		canais.insert(2, "guild")
+67: 	out.chat_canais = canais if not canais.is_empty() else ["geral"]
+68: 	if not out.chat_cores is Dictionary:
+69: 		out.chat_cores = {}
+70: 	return out
+71: 
+72: 
+73: static func salvar(g, chave: String, valor) -> void:
+74: 	g.settings[chave] = valor
+75: 	if g.get("UIPA") != null:
+76: 		g.UIPA.save_settings(g)
+77: 	aplicar_layout(g)
+78: 
+79: 
+80: static func canais_visiveis(g) -> Array:
+81: 	return cfg(g).chat_canais
+82: 
+83: 
+84: static func cor(g, canal: String) -> Color:
+85: 	var cores: Dictionary = cfg(g).chat_cores
+86: 	if cores.has(canal):
+87: 		return Color.html(str(cores[canal])) if Color.html_is_valid(str(cores[canal])) else CORES.get(canal, Color.WHITE)
+88: 	return CORES.get(canal, Color.WHITE)
+89: 
+90: 
+91: static func fonte(g) -> int:
+92: 	var c := cfg(g)
+93: 	return maxi(8, roundi(float(TAMANHOS[c.chat_tamanho].fonte) * float(c.chat_fonte_pct) / 100.0))
+94: 
+95: 
+96: static func tamanho_painel(g = null) -> Vector2:
+97: 	var c := cfg(g)
+98: 	var t: Dictionary = TAMANHOS[c.chat_tamanho]
+99: 	var w := float(c.chat_largura) if int(c.chat_largura) > 0 else float(t.w)
+100: 	var h := float(c.chat_altura) if int(c.chat_altura) > 0 else float(t.h)
+101: 	return Vector2(clampf(w, LARG_MIN, LARG_MAX), clampf(h, ALT_MIN, ALT_MAX))
+102: 
+103: 
+104: static func painel_partida(g = null) -> Rect2:
+105: 	var c := cfg(g)
+106: 	var tam := tamanho_painel(g)
+107: 	var x := 12.0 if c.chat_posicao == "esquerda" else 948.0 - tam.x
+108: 	return Rect2(x, 546.0 - tam.y, tam.x, tam.y)
+109: 
+110: 
+111: static func painel_lobby(g = null) -> Rect2:
+112: 	# Lobby tem layout próprio, mas respeita tamanho arrastado e opacidade escolhidos.
+113: 	var c := cfg(g)
+114: 	var tam := tamanho_painel(g)
+115: 	var w := clampf(tam.x + (26.0 if int(c.chat_largura) <= 0 else 0.0), LARG_MIN, 470.0)
+116: 	var h := clampf(tam.y, ALT_MIN, 220.0)
+117: 	return Rect2(148, 524.0 - h, w, h)
+118: 
+119: 
+120: static func engrenagem_rect(painel: Rect2, esquerda := true) -> Rect2:
+121: 	# esquerda: quininha ocupa o canto de cima da direita, engrenagem anda para o lado dela
+122: 	var x := painel.end.x - 53.0 if esquerda else painel.end.x - 27.0
+123: 	return Rect2(x, painel.position.y + 2, 24, 20)
+124: 
+125: 
+126: static func aba_rect(g, painel: Rect2, i: int) -> Rect2:
+127: 	var n := maxi(1, canais_visiveis(g).size())
+128: 	var reserva := 55.0 if _ancorado_esquerda(g, painel) else 29.0
+129: 	var larg := (painel.size.x - reserva) / n
+130: 	return Rect2(painel.position.x + i * larg, painel.position.y, larg, 24)
+131: 
+132: 
+133: static func entrada_rect(painel: Rect2) -> Rect2:
+134: 	return Rect2(painel.position.x + 6, painel.end.y - 34, painel.size.x - 12, 28)
+135: 
+136: 
+137: static func historico_rect(painel: Rect2) -> Rect2:
+138: 	return Rect2(painel.position.x + 6, painel.position.y + 28, painel.size.x - 12, painel.size.y - 66)
+139: 
+140: 
+141: static func aplicar_layout(g) -> void:
+142: 	if g == null or g.get("le_chat") == null:
+143: 		return
+144: 	var painel: Rect2 = g.chat_painel() if g.has_method("chat_painel") else painel_partida(g)
+145: 	var entrada := entrada_rect(painel)
+146: 	g.le_chat.position = entrada.position
+147: 	g.le_chat.size = entrada.size
+148: 	g.le_chat.add_theme_font_size_override("font_size", fonte(g) + 1)
+149: 
+150: 
+151: static func canal_envio(g) -> String:
+152: 	return g.chat_tab if g.chat_tab in ["geral", "equipe", "guild", "sussurro"] else "geral"
+153: 
+154: 
+155: static func mensagens(g) -> Array:
+156: 	var out: Array = []
+157: 	for m in g.net.chat_msgs:
+158: 		if str(m.get("c", "geral")) == g.chat_tab:
+159: 			out.append(m)
+160: 	return out
+161: 
+162: 
+163: const AVISO_SEGUNDOS := 4.0
+164: 
+165: 
+166: ## Painel só existe aberto pelo Enter (ou com a configuração aberta a partir dele).
+167: static func visivel(g) -> bool:
+168: 	return g != null and (bool(g.get("chat_open")) or bool(g.get("chat_config_open")))
+169: 
+170: 
+171: ## Só conversa de jogador avisa fechado. Sistema e combate já têm HUD e feed próprios.
+172: static func deve_avisar(canal: String) -> bool:
+173: 	return canal in ["geral", "equipe", "guild", "sussurro"]
+174: 
+175: 
+176: static func aviso_alpha(restante: float) -> float:
+177: 	return clampf(restante / 0.6, 0.0, 1.0)
+178: 
+179: 
+180: static func atualizar_nao_lidas(g) -> void:
+181: 	var maior := 0
+182: 	for m in g.net.chat_msgs:
+183: 		maior = maxi(maior, int(m.get("id", 0)))
+184: 	# primeira leitura e troca de histórico não viram aviso: é passado, não mensagem nova
+185: 	if not bool(g.get("chat_historico_visto")) or maior < int(g.chat_ultimo_id):
+186: 		g.chat_historico_visto = true
+187: 		g.chat_ultimo_id = maior
+188: 		g.chat_aviso_msg = {}
+189: 		g.chat_aviso_ate = 0.0
+190: 		return
+191: 	for m in g.net.chat_msgs:
+192: 		var id := int(m.get("id", 0))
+193: 		if id > g.chat_ultimo_id:
+194: 			var canal := str(m.get("c", "geral"))
+195: 			if not visivel(g) and canal in canais_visiveis(g):
+196: 				g.chat_nao_lidas[canal] = int(g.chat_nao_lidas.get(canal, 0)) + 1
+197: 				var autor := str(m.get("a", ""))
+198: 				if deve_avisar(canal) and autor != "" and autor != str(g.get("f_name")) and autor != "Você":
+199: 					g.chat_aviso_msg = m.duplicate()
+200: 					g.chat_aviso_ate = Time.get_ticks_msec() / 1000.0 + AVISO_SEGUNDOS
+201: 			g.chat_ultimo_id = maxi(g.chat_ultimo_id, id)
+202: 
+203: 
+204: static func selecionar(g, canal: String) -> void:
+205: 	if not canal in CANAIS:
+206: 		return
+207: 	g.chat_tab = canal
+208: 	g.chat_scroll = 0
+209: 	g.chat_nao_lidas[canal] = 0
+210: 	if g.le_chat != null:
+211: 		g.le_chat.placeholder_text = placeholder(g)
+212: 
+213: 
+214: static func placeholder(g) -> String:
+215: 	match canal_envio(g):
+216: 		"equipe":
+217: 			return "[Equipe] Mensagem... /a todos, /p equipe, /w nome"
+218: 		"guild":
+219: 			return "[Guild] Mensagem... /p equipe, /w nome"
+220: 		"sussurro":
+-- 480-700
+480: 		return true
+481: 	return true
+482: 
+483: 
+484: 
+485: # ---------------------------------------------------------------- redimensionar arrastando
+486: ## Borda de cima muda a altura, borda de dentro muda a largura, canto de dentro muda os dois.
+487: ## Esquerda: borda de dentro é a direita. Direita: borda de dentro é a esquerda. Fundo fica ancorado.
+488: 
+489: ## Lado ancorado pelo painel real: partida direita encosta em 948, esquerda/lobby encostam na esquerda.
+490: static func _ancorado_esquerda(g, painel: Rect2) -> bool:
+491: 	if painel.end.x >= 940.0:
+492: 		return false
+493: 	if painel.position.x <= 160.0:
+494: 		return true
+495: 	return cfg(g).chat_posicao == "esquerda"
+496: 
+497: static func zona_resize(g, painel: Rect2, mp: Vector2) -> String:
+498: 	var esquerda: bool = _ancorado_esquerda(g, painel)
+499: 	var x_dentro := painel.end.x if esquerda else painel.position.x
+500: 	var no_topo: bool = absf(mp.y - painel.position.y) <= 7.0 and mp.x >= painel.position.x - 4.0 and mp.x <= painel.end.x + 4.0
+501: 	var no_lado: bool = absf(mp.x - x_dentro) <= 7.0 and mp.y >= painel.position.y - 4.0 and mp.y <= painel.end.y
+502: 	if no_topo and absf(mp.x - x_dentro) <= 16.0:
+503: 		return "canto"
+504: 	if no_topo:
+505: 		return "topo"
+506: 	if no_lado:
+507: 		return "lado"
+508: 	return ""
+509: 
+510: 
+511: static func novo_tamanho(painel: Rect2, mp: Vector2, esquerda: bool, modo: String) -> Vector2:
+512: 	var w := painel.size.x
+513: 	var h := painel.size.y
+514: 	if modo in ["lado", "canto"]:
+515: 		w = mp.x - painel.position.x if esquerda else painel.end.x - mp.x
+516: 	if modo in ["topo", "canto"]:
+517: 		h = painel.end.y - mp.y
+518: 	return Vector2(clampf(w, LARG_MIN, LARG_MAX), clampf(h, ALT_MIN, ALT_MAX))
+519: 
+520: 
+521: static func arrastar_resize(g, painel: Rect2, mp: Vector2) -> bool:
+522: 	var modo := str(g.get("chat_resize_ativo"))
+523: 	if not modo in ["topo", "lado", "canto"]:
+524: 		return false
+525: 	var esquerda: bool = _ancorado_esquerda(g, painel)
+526: 	var tam := novo_tamanho(painel, mp, esquerda, modo)
+527: 	g.settings["chat_largura"] = int(roundf(tam.x))
+528: 	g.settings["chat_altura"] = int(roundf(tam.y))
+529: 	aplicar_layout(g)
+530: 	g.queue_redraw()
+531: 	return true
+532: 
+533: 
+534: static func soltar_resize(g) -> void:
+535: 	if str(g.get("chat_resize_ativo")) != "":
+536: 		g.chat_resize_ativo = ""
+537: 		if g.get("UIPA") != null:
+538: 			g.UIPA.save_settings(g)
+539: 		g.queue_redraw()
+540: 
+541: 
+542: 
+543: # ---------------------------------------------------------------- fade ocioso
+544: static func tocar(g) -> void:
+545: 	if g != null and not g is Dictionary:
+546: 		g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0
+547: 
+548: 
+549: ## Compatível com os testes antigos: fechado é 0, aberto é 1. Sem meio-termo e sem hover.
+550: static func fator_fade(_tempo_s: int, _opacidade_ociosa: float, _decorrido: float, ativo: bool) -> float:
+551: 	return 1.0 if ativo else 0.0
+552: 
+553: 
+554: static func fator_atual(g, _painel: Rect2, _mp: Vector2) -> float:
+555: 	return 1.0 if visivel(g) else 0.0
+556: 
+557: 
+558: ## Aviso discreto de mensagem nova: uma linha só, sem painel, abas ou campo.
+559: static func desenhar_aviso(g, painel: Rect2) -> void:
+560: 	var msg: Dictionary = g.get("chat_aviso_msg") if g.get("chat_aviso_msg") is Dictionary else {}
+561: 	var restante := float(g.get("chat_aviso_ate")) - Time.get_ticks_msec() / 1000.0
+562: 	if msg.is_empty() or restante <= 0.0:
+563: 		return
+564: 	# na praça o log da cidade já é o aviso discreto, não duplica
+565: 	if str(g.get("state")) == "hub" and str(g.get("hub_tab")) == "cidade" and not bool(g.get("lan_open")):
+566: 		return
+567: 	var c := cfg(g)
+568: 	var alfa := aviso_alpha(restante)
+569: 	var w := minf(painel.size.x, 430.0)
+570: 	var x := painel.position.x if _ancorado_esquerda(g, painel) else painel.end.x - w
+571: 	var r := Rect2(x, painel.end.y - 24.0, w, 22.0)
+572: 	var canal := str(msg.get("c", "geral"))
+573: 	g.draw_rect(r, Color(0.025, 0.03, 0.045, 0.62 * alfa))
+574: 	g.draw_rect(Rect2(r.position, Vector2(3.0, r.size.y)), Color(cor(g, canal), alfa))
+575: 	UI.text(g, linha(msg, c.chat_prefixo, c.chat_horario), Vector2(r.position.x + 9.0, r.position.y + 15.0),
+576: 		fonte(g), Color(cor(g, canal), alfa), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16.0, true)
+577: 
+578: 
+579: # ---------------------------------------------------------------- desenho
+580: static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
+581: 	atualizar_nao_lidas(g)
+582: 	if not visivel(g):
+583: 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+584: 		desenhar_aviso(g, painel)
+585: 		return
+586: 	var c := cfg(g)
+587: 	var visiveis := canais_visiveis(g)
+588: 	if not g.chat_tab in visiveis:
+589: 		g.chat_tab = visiveis[0]
+590: 	var fator := fator_atual(g, painel, mp)
+591: 	var op := float(c.chat_opacidade) * fator
+592: 	g.draw_rect(painel, Color(0.025, 0.03, 0.045, op))
+593: 	g.draw_rect(painel, Color(0.48, 0.38, 0.22, minf(1.0, op + 0.1 * fator)), false, 1.0)
+594: 	# quininha visível de arrastar no canto de cima de dentro, com cursor de redimensionar
+595: 	var zona := zona_resize(g, painel, mp)
+596: 	var ativa_resize: bool = str(g.get("chat_resize_ativo")) != ""
+597: 	var esquerda_grip: bool = _ancorado_esquerda(g, painel)
+598: 	if not g.chat_config_open:
+599: 		match zona:
+600: 			"canto":
+601: 				Input.set_default_cursor_shape(Input.CURSOR_BDIAGSIZE if esquerda_grip else Input.CURSOR_FDIAGSIZE)
+602: 			"topo":
+603: 				Input.set_default_cursor_shape(Input.CURSOR_VSIZE)
+604: 			"lado":
+605: 				Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+606: 			_:
+607: 				Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+608: 	if zona != "" or ativa_resize:
+609: 		g.draw_rect(painel, Color(OURO, 0.95), false, 1.8)
+610: 	for i in visiveis.size():
+611: 		var canal: String = visiveis[i]
+612: 		var r := aba_rect(g, painel, i)
+613: 		var ativa: bool = canal == g.chat_tab
+614: 		var cor_canal := cor(g, canal)
+615: 		g.draw_rect(r, Color(cor_canal.r, cor_canal.g, cor_canal.b, 0.24 * fator) if ativa else Color(1, 1, 1, 0.045 * fator))
+616: 		if r.has_point(mp) and not ativa:
+617: 			g.draw_rect(r, Color(1, 1, 1, 0.08 * fator))
+618: 		g.draw_line(Vector2(r.position.x, r.end.y), Vector2(r.end.x, r.end.y), Color(cor_canal, fator) if ativa else Color(0.35, 0.32, 0.28, fator), 2.0 if ativa else 1.0)
+619: 		var rotulo: String = ROTULOS[canal]
+620: 		var nao_lidas := int(g.chat_nao_lidas.get(canal, 0)) if c.chat_nao_lidas else 0
+621: 		if nao_lidas > 0:
+622: 			rotulo += " %d" % mini(nao_lidas, 99)
+623: 		UI.text(g, rotulo, Vector2(r.position.x, r.position.y + 16), maxi(10, fonte(g) - (1 if compacto else 0)),
+624: 			Color(cor_canal, fator) if ativa or nao_lidas > 0 else Color(0.72, 0.7, 0.68, fator),
+625: 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x, true)
+626: 	var gear := engrenagem_rect(painel, esquerda_grip)
+627: 	g.draw_rect(gear, Color(OURO, 0.22 * fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.05 * fator))
+628: 	# engrenagem recortada da folha de elementos do Chat, fundo limpo
+629: 	g.draw_texture_rect(preload("res://assets/ui/hud/engrenagem_flow.png"), gear.grow(-2.0), false, Color(1, 1, 1, fator) if gear.has_point(mp) or g.chat_config_open else Color(1, 1, 1, 0.8 * fator))
+630: 	var canto := Vector2(painel.end.x, painel.position.y) if esquerda_grip else painel.position
+631: 	var dir_grip := -1.0 if esquerda_grip else 1.0
+632: 	var tam_grip := 30.0 if zona == "canto" or ativa_resize else 26.0
+633: 	var alfa_grip := maxf(fator, 0.6)
+634: 	var tri := PackedVector2Array([canto, canto + Vector2(dir_grip * tam_grip, 0), canto + Vector2(0, tam_grip)])
+635: 	g.draw_colored_polygon(tri, Color(0.16, 0.11, 0.03, 0.95 * alfa_grip))
+636: 	g.draw_line(tri[1], tri[2], Color(OURO, alfa_grip), 1.8)
+637: 	for i in 3:
+638: 		var d := 6.0 + i * 5.0
+639: 		g.draw_line(canto + Vector2(dir_grip * 2.0, d), canto + Vector2(dir_grip * d, 2.0),
+640: 			Color(1.0, 0.88, 0.55, alfa_grip), 2.4)
+641: 	var hist := historico_rect(painel)
+642: 	var lista := mensagens(g)
+643: 	var altura_linha := float(fonte(g) + 5)
+644: 	var cabem := maxi(3, int(hist.size.y / altura_linha))
+645: 	var por_pagina := mini(cabem, int(c.chat_linhas))
+646: 	g.chat_scroll = clampi(g.chat_scroll, 0, maxi(0, lista.size() - por_pagina))
+647: 	var fim: int = lista.size() - g.chat_scroll
+648: 	var inicio: int = maxi(0, fim - por_pagina)
+649: 	if lista.is_empty():
+650: 		UI.text(g, "Sem mensagens nesta aba.", Vector2(hist.position.x + 4, hist.position.y + 16), fonte(g), Color(0.62, 0.64, 0.7, fator))
+651: 	for i in range(inicio, fim):
+652: 		var m: Dictionary = lista[i]
+653: 		var canal := str(m.get("c", "geral"))
+654: 		UI.text(g, linha(m, c.chat_prefixo, c.chat_horario), Vector2(hist.position.x + 4, hist.position.y + fonte(g) + 4 + (i - inicio) * altura_linha),
+655: 			fonte(g), Color(cor(g, canal), fator), HORIZONTAL_ALIGNMENT_LEFT, hist.size.x - 8, true)
+656: 	if g.chat_scroll > 0:
+657: 		UI.text(g, "histórico, roda do mouse volta", Vector2(hist.end.x - 150, hist.position.y + 12), 9, Color(OURO, fator),
+658: 			HORIZONTAL_ALIGNMENT_RIGHT, 146)
+659: 	if not g.chat_open:
+660: 		var r := entrada_rect(painel)
+661: 		g.draw_rect(r, Color(0, 0, 0, 0.42 * fator))
+662: 		g.draw_rect(r, Color(0.42, 0.36, 0.26, 0.8 * fator), false, 1.0)
+663: 		UI.text(g, "ENTER conversa  ·  /a todos  ·  /p equipe  ·  /w nome sussurro", Vector2(r.position.x + 8, r.position.y + 18),
+664: 			fonte(g), Color(0.78, 0.76, 0.72, fator), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 16, true)
+665: 	if g.chat_config_open:
+666: 		desenhar_config(g, painel, mp)
+667: 
+668: 
+669: static func clique(g, painel: Rect2, mp: Vector2) -> bool:
+670: 	if not visivel(g):
+671: 		return false
+672: 	var zona := zona_resize(g, painel, mp)
+673: 	if zona != "" and not g.chat_config_open:
+674: 		g.chat_resize_ativo = zona
+675: 		g.queue_redraw()
+676: 		return true
+677: 	if g.chat_config_open and clique_config(g, painel, mp):
+678: 		return true
+679: 	if engrenagem_rect(painel, _ancorado_esquerda(g, painel)).has_point(mp):
+680: 		g.chat_config_open = not g.chat_config_open
+681: 		g.sfx.play("click", -8.0)
+682: 		g.queue_redraw()
+683: 		return true
+684: 	var visiveis := canais_visiveis(g)
+685: 	for i in visiveis.size():
+686: 		if aba_rect(g, painel, i).has_point(mp):
+687: 			selecionar(g, visiveis[i])
+688: 			g.sfx.play("click", -8.0)
+689: 			return true
+690: 	if entrada_rect(painel).has_point(mp):
+691: 		g.open_chat()
+692: 		return true
+693: 	return painel.has_point(mp)
+694: 
+695: 
+696: static func roda(g, painel: Rect2, mp: Vector2, direcao: int) -> bool:
+697: 	if not visivel(g) or not painel.has_point(mp):
+698: 		return false
+699: 	g.chat_scroll = maxi(0, g.chat_scroll + direcao)
+700: 	return true
+## GREP
+main.gd:60: const DOJO := preload("res://nucleo/dojo.gd")
+main.gd:61: const RECARGA := preload("res://nucleo/recarga.gd")  # buff de recarga: Dojo zera ult, fora só reduz percentual limitado
+main.gd:67: const RUNAS := preload("res://nucleo/modo_runas.gd")   # Disputa das Runas (5 x 5): regra do modo
+main.gd:68: const HUD_RUNAS := preload("res://interface/hud_runas.gd")
+main.gd:69: const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
+main.gd:133: var last_ult_kill_t := -99.0
+main.gd:217: var runas := {}                 # Disputa das Runas: estado do modo (nucleo/modo_runas.gd)
+main.gd:355: const ULT_NAMES := HEROIS.NOMES_ULT
+main.gd:437: var dojo_inimigo_modo := "atirando"   # parado, atirando (reto, na raia), andando ou atacando
+main.gd:438: var dojo_ult_cheia := false
+main.gd:439: var _dojo_cfg := {}
+main.gd:440: var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de data/dojo.json)
+main.gd:441: var dojo_sim_skin := ""
+main.gd:442: var dojo_carga_t := 0.0       # tempo até a carga suprema voltar
+main.gd:443: var dojo_recarga_t := 0.0     # tempo até o círculo de recarga voltar
+main.gd:444: var dojo_dentro := {}         # círculo -> o jogador está em cima dele (carga suprema e recarga)
+main.gd:445: var dojo_tiros := {}          # dummy -> hora do próximo tiro
+main.gd:545: 	if not get_tree().root.has_node("CodigoDoJogo"):
+main.gd:547: 		guarda.name = "CodigoDoJogo"
+main.gd:785: 		"rank": ffa_rank(me) if mode == "ffa" else ((1 if win else 2) if mode == "runas" else 0), "id_partida": id_partida}
+main.gd:866: # ---------------------------------------------------------------- Dojo
+main.gd:868: # Textos, alvos e teclas em data/dojo.json para Christopher trocar sem código.
+main.gd:869: func dojo_cfg() -> Dictionary:
+main.gd:870: 	if _dojo_cfg.is_empty() and FileAccess.file_exists("res://data/dojo.json"):
+main.gd:871: 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+main.gd:873: 			_dojo_cfg = d
+main.gd:874: 	return _dojo_cfg
+main.gd:878: # bloco mapa em data/dojo.json: a colisão é o mesmo retângulo que o mapa desenha
+main.gd:879: func _dojo_bordas() -> Array:
+main.gd:880: 	var m: Dictionary = dojo_cfg().get("mapa", {})
+main.gd:892: 	# base do terminal do simulador, a mesma de arena3d/mapa_dojo.gd (_terminal_solido)
+main.gd:893: 	var S := DOJO.bloco(self, "simulador")
+main.gd:896: 		out.append(Rect2(DOJO.ponto(self, S) - lado * 0.5, lado))
+main.gd:901: func dojo_reset_skills() -> void:
+main.gd:911: 	m.ult_ready = true
+main.gd:942: 	var inicio := DOJO.ponto(self, DOJO.bloco(self, "inicio"))
+main.gd:945: 	# mapa do Dojo (arena3d/mapa_dojo.gd): só as bordas baixas colidem, lidas de
+main.gd:946: 	# data/dojo.json; nada de partida vaza para o treino
+main.gd:947: 	obstacles = _dojo_bordas()
+main.gd:960: 	DOJO.montar(self)   # dummies e herói do simulador
+main.gd:972: 	dojo_reset_skills()
+main.gd:973: 	fx.banner(str(dojo_cfg().get("titulo", "DOJO")), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
+main.gd:974: 	narracao_anunciar("dojo")
+main.gd:981: 	begin()   # em 3D troca para jogo_base e o begin de lá abre o Dojo; sem partida
+main.gd:1010: 	var vel := float(dojo_cfg().get("velocidade_bonecos", 1.0))
+main.gd:1011: 	if dojo_inimigo_modo == "atacando" and m.team != P[0].team:
+main.gd:1020: 	elif dojo_inimigo_modo == "andando":
+main.gd:1029: 		if not m.dojo_sim:   # dummy de raia olha reto para o da frente
+main.gd:1030: 			m.ax = m.x + cos(DOJO.frente(self, m)) * 200.0
+main.gd:1054: 		# um tempo sem apanhar (data/dojo.json, medidor.recupera_s), o boneco se cura
+main.gd:1055: 		if gtime - m.dlast_t > DOJO.recupera_s(self) and m.hp < m.maxhp:
+main.gd:1061: 	if dojo_ult_cheia:
+main.gd:1063: 		P[0].ult_ready = true
+main.gd:1064: 	DOJO.passo(self)
+main.gd:1088: # Dojo: H abre a escolha de herói; o resto fica na aba do ESC (interface/ui_config.gd, linhas dojo_*)
+main.gd:1096: ## Muda uma opção do Dojo. "heroi" abre a escolha de herói; as outras recebem o valor novo.
+main.gd:1097: func dojo_acao(id: String, valor: Variant = null) -> void:
+main.gd:1102: 			dojo_ult_cheia = valor   # ligada, o passo do treino mantém a ult cheia
+main.gd:1105: 				P[0].ult_ready = true
+main.gd:1108: 		"inimigo": dojo_inimigo_modo = valor
+main.gd:1162: # mesma trava do F1: conta ADM, dentro da partida ou do Dojo, nunca em rede
+main.gd:1275: # sair da partida, do Dojo ou começar outra: observador nunca vaza para a próxima tela
+main.gd:1521: 	if mode in ["treino", "runas"] or pontos_encerrada or quantos <= 0 or time < 0:
+main.gd:1553: 	if mode == "runas":
+main.gd:1554: 		HUD_RUNAS.avisar(self)
+main.gd:1749: 			m.ult = maxf(m.ult, gv("ult_inicial", 30.0))
+main.gd:2079: 				if not b.get("fixo", false):   # no Dojo cada ponto tem sempre o mesmo buff
+main.gd:2109: 			# Fora do Dojo nunca reseta a ult: só reduz percentual limitado (balance.json); no treino zera.
+main.gd:2477: # pinta uma variação: cristal e fogo trocam de matiz; pedra troca a cor da rocha (musgo e runas ficam)
+main.gd:3361: 	return state == "play" and mode in ["ffa", "3x3", "runas"] and P.size() > 1 and P[0].hp <= 0.0
+main.gd:3366: 	if mode in ["3x3", "runas"]:
+main.gd:3541: 	shadow_vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
+main.gd:3710: 		if m.hp <= 0.0 and mode in ["3x3", "ffa", "runas"]:
+main.gd:4174: 	m.ult = gv("ult_inicial", 30.0)
+main.gd:4195: 		return   # Disputa das Runas: a própria base protege
+main.gd:4291: 		if gtime - last_ult_kill_t < 2.5:
+main.gd:4292: 			add_st("ult_multipla")
+main.gd:4293: 		last_ult_kill_t = gtime
+main.gd:4341: 	a["r"] = float(a["r"]) * CARTAS.mult_alcance_perto(self, a)   # carta Titã: golpe de perto vai mais longe
+main.gd:5016: 	if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos   # mapa base: parede alta esconde de verdade
+main.gd:5081: 	elif mode == "runas":
+main.gd:5082: 		var por_time := int(RUNAS.n("jogadores_por_time", 5))
+main.gd:5114: 		if foe_cls.is_empty() and mode in ["ffa", "runas"]:
+main.gd:5154: 	last_ult_kill_t = -99.0
+main.gd:5159: 			or (mode == "runas" and not net.in_match and foe_cls.size() != int(RUNAS.n("jogadores_por_time", 5))):
+main.gd:5179: 		# Dojo não é partida: sem versus, carta, zona, buff, baú, meteoro ou placar.
+main.gd:5296: func ult_ready(m: Fighter) -> bool:
+main.gd:5308: func ult_cinematic(m: Fighter) -> void:
+main.gd:5309: 	m.ult_ready = false
+main.gd:5311: 		ft(m, ULT_NAMES[m.cls], UI.CLS_COL[m.cls].lightened(0.3), 16, 1.0)
+main.gd:5318: 		fx.banner(ULT_NAMES[m.cls], c.lightened(0.3), 44, 1.0, 140.0 if m == P[0] else 120.0)
+main.gd:5361: 	if mode == "runas" and spawns_mapa.size() >= 10:
+main.gd:5362: 		# Disputa das Runas: cinco lugares em volta do santuário de cada time
+main.gd:5426: 	elif mode in ["3x3", "runas"]:
+main.gd:5428: 		var names: Array = (nomes_bots if mode == "runas" and not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # runas: os mesmos nomes do loading
+main.gd:5482: 	elif mode == "runas":
+main.gd:5483: 		RUNAS.iniciar(self, RUNAS.pontos_do_mapa(), RUNAS.pontos_do_mapa("bases"))
+main.gd:5484: 		HUD_RUNAS.comecar(self)
+main.gd:5521: 	m.ult = maxf(m.ult, gv("ult_inicial", 30.0) * 0.5)
+main.gd:5713: 	# Cursor livre do Dojo só libera clique no menu. Ele nunca pode travar
+main.gd:5735: 	if mode == "runas" and not clique_runa and ((mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed) or event.is_action_pressed(CTRL.A("ataque"))):
+main.gd:5759: 	var i: int = HUD_RUNAS.no_cursor(self)
+main.gd:5760: 	if i < 0 or not RUNAS.pode_pedir(P[0], runas["lista"][i]):
+main.gd:5766: 		RUNAS.pedir(self, P[0], i)
+main.gd:5812: 				return false   # no Dojo, C sem recarga para quem nao troca de forma
+main.gd:5998: 		var ke_dojo := event as InputEventKey
+main.gd:5999: 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
+main.gd:6000: 			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
+main.gd:6004: 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == DOJO.TECLA and DOJO.perto_terminal(self):
+main.gd:6212: 			# sem sair do jogo e sem voltar para o login. Diferente do Dojo,
+main.gd:6638: 			elif mode == "runas":
+main.gd:6641: 				res_text += "   |   Você: %d/%d/%d, %d runas" % [P[0].kills, P[0].deaths, P[0].assists, P[0].runas_capturadas]
+main.gd:6672: 				elif mode != "runas" and (enemies(m).is_empty() or round_end_t >= 0.0):
+main.gd:6702: 				if mode in ["3x3", "ffa", "runas"]:
+main.gd:6734: 			if m.ult_ready and m.ult < 100.0:
+main.gd:6735: 				ult_cinematic(m)
+main.gd:6741: 			if ult_ready(m) and not m.ult_ready:
+main.gd:6742: 				m.ult_ready = true
+main.gd:6746: 				m.ult_ready = false
+main.gd:6802: 	if mode == "runas":
+main.gd:6804: 		RUNAS.passo(self, DT)
+main.gd:7373: 	if mode == "runas":
+main.gd:7374: 		return RUNAS.n("renascer_s", 8.0)
+main.gd:7426: 		if dead and mode in ["3x3", "ffa", "runas"]:
+main.gd:7490: 	if dead and mode in ["3x3", "ffa", "runas"]:
+main.gd:7670: 		DOJO.desenhar_medidor(self, m, a, bw)
+main.gd:7821: 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
+main.gd:7860: 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
+main.gd:7864: 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
+main.gd:8247: 		DOJO.desenhar_rotulos(self)
+main.gd:8248: 	if mode == "runas" and state == "play":
+main.gd:8249: 		HUD_RUNAS.no_mundo(self)
+main.gd:8269: 		elif mode == "runas":
+main.gd:8270: 			HUD_RUNAS.desenhar(self)
+main.gd:8271: 		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
+main.gd:8305: 	elif state == "over" and mode == "runas":
+main.gd:8306: 		HUD_RUNAS.fim(self)
+main.gd:8317: 	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and not mode in ["ffa", "runas"])):
+interface/ui_pause.gd:3: # No Dojo o ESC abre direto a aba do Dojo (página "dojo"), e só ela.
+interface/ui_pause.gd:15: const LARGURA := {"config": 654.0, "dojo": 440.0, "minimapa": 400.0}   # as outras páginas usam LARGURA_MENU
+interface/ui_pause.gd:75: static func no_dojo(g) -> bool:
+interface/ui_pause.gd:81: 	g.pause_page = "dojo" if no_dojo(g) else "main"
+interface/ui_pause.gd:97: 	elif g.pause_page in ["main", "dojo"]:
+interface/ui_pause.gd:130: 		"dojo": altura = 76.0 + CFG.dados()["dojo"].size() * CFG.LINHA + 82.0
+interface/ui_pause.gd:135: ## Linhas da lista na página aberta (a geral ou a do Dojo).
+interface/ui_pause.gd:138: 	if g.pause_page == "dojo":
+interface/ui_pause.gd:139: 		return CFG.linhas_de("dojo", Rect2(p.position.x + 32.0, p.position.y + 76.0, p.size.x - 64.0, 0.0))
+interface/ui_pause.gd:168: 		"dojo":
+interface/ui_pause.gd:170: 			out.append([Rect2(x, painel.end.y - 60.0, meio, 40.0), "leave", TX.t("config.dojo.sair")])
+interface/ui_pause.gd:171: 			out.append([Rect2(x + meio + 12.0, painel.end.y - 60.0, meio, 40.0), "resume", TX.t("config.dojo.voltar")])
+interface/ui_pause.gd:191: 	if id in ["teclas", "minimapa", "dojo_heroi", "dojo_simulador"]:
+interface/ui_pause.gd:214: 		"dojo_heroi":
+interface/ui_pause.gd:216: 			g.dojo_acao("heroi")
+interface/ui_pause.gd:217: 		"dojo_simulador":
+interface/ui_pause.gd:219: 			g.dojo_acao("simulador")
+interface/ui_pause.gd:247: 	elif code == KEY_H and g.pause_page == "dojo":
+interface/ui_pause.gd:248: 		press(g, "dojo_heroi")
+interface/ui_pause.gd:261: 	var title: String = {"main": "PAUSA", "config": TX.t("config.titulo"), "dojo": TX.t("config.dojo.titulo"), "minimapa": TX.t("config.minimapa.titulo"), "confirm_leave": "SAIR DA PARTIDA?", "confirm_quit": "FECHAR O JOGO?"}.get(g.pause_page, "")
+interface/ui_pause.gd:265: 			var sub: String = {"1x1": "1 x 1", "3x3": "3 x 3", "ffa": "Todos contra todos", "runas": "Disputa das Runas", "treino": "Sala de treino"}.get(g.mode, g.mode) if g.state in ["play", "over"] else ("Lobby" if g.state == "hub" else "Arena of Ascendants")
+interface/ui_pause.gd:268: 		"config", "dojo", "minimapa":
+interface/ui_pause.gd:272: 			if g.pause_page == "dojo":
+interface/ui_pause.gd:273: 				C.texto(g, TX.t("config.dojo.dica"), Vector2(painel.position.x, painel.position.y + 61), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
+interface/tela_login.gd:537: 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if h != "" else Control.CURSOR_ARROW
+interface/ui_lan.gd:325: 	if m == "runas":
+interface/ui_lan.gd:326: 		return "RUNAS"
+interface/ui_lan.gd:417: 	if str(cfg.get("modo", "")) == "runas":
+interface/ui_lan.gd:476: 	var linhas := [mapa_rotulo(g), "Modo: " + nome_modo(str(cfg.get("modo", "ascensao"))), "Vagas: %d" % SALA.capacidade_limpa(cfg.get("capacidade", 2)), "Meta: %d pontos" % (int(g.RUNAS.n("pontos_iniciais", 150)) if str(cfg.get("modo", "")) == "runas" else int(cfg.get("meta_pontos", 1300))), "Equipes: %s x %s" % [SALA.nome_cor_time(cfg, 0), SALA.nome_cor_time(cfg, 1)]]
+interface/ui_lan.gd:581: 	C.botao(g, mode_rect(2), "RUNAS", mp_op, "em_uso" if str(cfg.get("modo", "")) == "runas" else "comum", true, 10)
+interface/ui_lan.gd:594: 	if str(cfg.get("modo", "")) == "runas":
+interface/ui_lan.gd:595: 		# pontos fixos do modo (data/runas.json): sem slider
+interface/ui_lan.gd:597: 		UI.text(g, "Zere os %d pontos do rival" % int(g.RUNAS.n("pontos_iniciais", 150)), Vector2(r.position.x + 10, r.position.y + 372), 13, Color.WHITE)
+interface/ui_lan.gd:778: 				_cfg_erro(g, net.host_set_cfg({"modo": ["ascensao", "caos", "runas"][i]}))
+interface/ui_lan.gd:797: 		if str(cfg.get("modo", "")) != "runas" and meta_slider_rect().grow(6).has_point(mp):
+interface/ui_select.gd:52: 	return {"1x1": "DUELO", "3x3": "TIMES", "ffa": "ASCENSÃO · PEDRALUZ · CARTAS", "runas": "DISPUTA DAS RUNAS · 5 CONTRA 5"}.get(g.mode, "")
+interface/ui_select.gd:493: 	var n: int = {"3x3": 3, "runas": 5}.get(g.mode, 1)
+interface/ui_board.gd:226: 	var runas: bool = g.mode == "runas"
+interface/ui_board.gd:227: 	var panel := Rect2(110, 26, 740, 550) if runas else Rect2(110, 86, 740, 410)
+interface/ui_board.gd:232: 	if runas:
+interface/ui_board.gd:233: 		title = "PLACAR  -  DISPUTA DAS RUNAS  ·  CICLO %d" % int(g.runas.get("ciclo", 1))
+interface/ui_board.gd:236: 	if runas:
+interface/ui_board.gd:237: 		cols["RUNAS"] = 415.0
+interface/ui_board.gd:238: 	var y := panel.position.y + (50.0 if runas else 62.0)
+interface/ui_board.gd:244: 		var label: String = ("SEU TIME" if team == g.P[0].team else "INIMIGOS") + ("   " + str(g.HUD_RUNAS.linha_do_time(g, team)) if runas else "   %d pontos · %d rounds" % [g.pontos_do_time(team), tk])
+interface/ui_board.gd:251: 			var row := Rect2(panel.position.x + 16, y, panel.size.x - 32, 38 if runas else 40)
+interface/ui_board.gd:267: 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done)), "RUNAS": str(m.runas_capturadas)}
+interface/ui_board.gd:270: 			y += 41.0 if runas else 44.0
+interface/ui_board.gd:271: 		y += 6.0 if runas else 10.0
+interface/ui_city.gd:767: 	# runas subindo
+interface/ui_chat.gd:36: 	"chat_linhas": 7, "chat_fade_tempo": 0, "chat_fade_opacidade": 0.0, "chat_horario": false, "chat_prefixo": true, "chat_nao_lidas": true,
+interface/ui_chat.gd:55: 	out.chat_fade_tempo = clampi(int(out.chat_fade_tempo), 0, 30)
+interface/ui_chat.gd:305: 		"fade_tempo": return "Nunca" if int(c.chat_fade_tempo) <= 0 else "%ds" % int(c.chat_fade_tempo)
+interface/ui_chat.gd:341: 		"fade_tempo": return float(c.chat_fade_tempo) / 30.0
+interface/ui_chat.gd:356: 		"fade_tempo": salvar(g, "chat_fade_tempo", clampi(roundi(frac * 30.0), 0, 30))
+interface/ui_chat.gd:583: 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+interface/ui_chat.gd:601: 				Input.set_default_cursor_shape(Input.CURSOR_BDIAGSIZE if esquerda_grip else Input.CURSOR_FDIAGSIZE)
+interface/ui_chat.gd:603: 				Input.set_default_cursor_shape(Input.CURSOR_VSIZE)
+interface/ui_chat.gd:605: 				Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
+interface/ui_chat.gd:607: 				Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+interface/tela_selecao.gd:188: 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if h != "" else Control.CURSOR_ARROW
+interface/minimapa.gd:44: # lugar na tela: quadrado nos mapas quadrados; em mapa comprido (Disputa das Runas) fica deitado, na proporção dele
+interface/minimapa.gd:47: 	if g.mode == "runas" and g.HALF3D.x > 0.0 and g.state in ["play", "over"]:
+interface/minimapa.gd:139: 	if g.mode == "runas":
+interface/minimapa.gd:140: 		g.HUD_RUNAS.no_minimapa(g, func(p: Vector2) -> Vector2: return ponto(g, p), q, simb)
+interface/conta_skill.gd:47: static func mult_dano(g, mods: Dictionary, tecla: String) -> float:
+interface/conta_skill.gd:131: 			"dano": out += str(roundi((v + escala(H, S)) * mult_dano(g, mods_de_quem(m), tecla)))
+interface/conta_skill.gd:132: 			"extra": out += str(roundi(v * mult_dano(g, mods_de_quem(m), tecla)))
+interface/conta_skill.gd:163: 		_linha(out, IDIOMA.t("Dano") + " · " + str(teclas_txt[k]), base * mult_dano(g, antes, k), base * mult_dano(g, depois, k), "", true)
+interface/tela_versus.gd:2: # TELA DE LOADING DA PARTIDA (Ascensão, sala em rede e Dojo). É a única: aparece no primeiro quadro
+interface/tela_versus.gd:169: 	var t_meta := tx("meta_runas") % m if modo == "runas" else tx("meta") % m if m > 0 else tx("sem_meta")
+interface/ui_config.gd:3: # no menu do ESC (interface/ui_pause.gd) e, com as linhas do Dojo, na aba que o ESC abre no Dojo.
+interface/ui_config.gd:79: ## Lista de uma coluna só: "dojo" ou "minimapa".
+interface/ui_config.gd:114: 		"dojo_ult": return g.dojo_ult_cheia
+interface/ui_config.gd:115: 		"dojo_cd": return g.tr_nocd
+interface/ui_config.gd:116: 		"dojo_vida": return g.tr_god
+interface/ui_config.gd:117: 		"dojo_inimigo": return g.dojo_inimigo_modo
+interface/ui_config.gd:125: 		"dojo_ult", "dojo_cd", "dojo_vida", "dojo_inimigo":
+interface/ui_config.gd:126: 			g.dojo_acao(id.trim_prefix("dojo_"), novo)
+interface/ui.gd:870: 			ready = g.ult_ready(m)
+interface/ui.gd:878: 			if m.cls == "vorana" and float(m.chg_t.get("vult_n", 0.0)) > 0.0:
+interface/ui.gd:883: 				label = "x%d" % int(m.chg_t["vult_n"])
+interface/ui.gd:907: 			g.sfx.play(str(fb.cfg().get("ult_som", "confirm_4")),
+interface/ui.gd:908: 				fb.num("ult_som_volume_db", -8.0), fb.num("ult_som_pitch", 1.25))
+interface/ui.gd:969: 			fb.num("ult_brilho_alpha", 0.16) * (0.6 + 0.4 * pulso)))
+interface/ui.gd:970: 		g.draw_arc(c, rr + fb.num("ult_anel_raio_extra_px", 5.0) + pulso * fb.num("ult_anel_pulso_px", 2.0),
+interface/ui.gd:1386: 	var mult := CONTA.mult_dano(g, mods, tecla)
+interface/tela_fim_partida.gd:116: 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if h != "" else Control.CURSOR_ARROW
+interface/ui_pick.gd:2: # Escolha de herói no Dojo (tecla H), no padrão visual do hub: nome e skills à esquerda, arte no centro,
+interface/ui_pick.gd:3: # fileira de retratos embaixo. A mesma tela escolhe o herói do simulador (terminal do Dojo, tecla F):
+interface/ui_pick.gd:12: const DOJO := preload("res://nucleo/dojo.gd")
+interface/ui_pick.gd:32: 	return g.dojo_sim_cls if g.pick_alvo == "simulador" else g.my_cls
+interface/ui_pick.gd:39: 	g.pick_skin = g.dojo_sim_skin if alvo == "simulador" else ""
+interface/ui_pick.gd:52: 		DOJO.trazer(g, g.pick_sel, g.pick_skin)
+interface/ui_pick.gd:75: 		var skins := DOJO.skins_de(g.pick_sel)
+interface/ui_pick.gd:110: 	C.nobre(g, TX.t("config.dojo.sim_escolha" if sim else "config.dojo.escolha"), Vector2(0, 46), E.T_TITULO, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+interface/ui_pick.gd:150: 			C.texto(g, TX.t("config.dojo.atual"), Vector2(r.position.x, r.end.y - 4.0), E.T_LEGENDA, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+interface/ui_pick.gd:151: 	C.botao(g, confirm_rect(), TX.t("config.dojo.sim_trazer" if sim else "config.dojo.trocar"), mp, "principal", true, E.T_SECAO)
+interface/ui_pick.gd:152: 	C.texto(g, TX.t("config.dojo.sim_ajuda" if sim else "config.dojo.ajuda"), Vector2(0, 592), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, 960.0)
+interface/ui_pick.gd:157: 	var caminho := str(DOJO.SKINS.dados(cls, g.pick_skin).get("recorte", ""))
+interface/ui_pick.gd:167: 		linhas.append([campo, v, TX.t("config.dojo.reduz") % roundi(100.0 * v / (v + constante))])
+interface/ui_pick.gd:171: 		C.texto(g, TX.t("config.dojo." + str(linhas[i][0])), Vector2(x + 14.0, y + 26.0), E.T_DESTAQUE, E.TEXTO)
+interface/ui_pick.gd:174: 	var skins := DOJO.skins_de(cls)
+interface/ui_pick.gd:176: 		C.texto(g, TX.t("config.dojo.sim_visual"), Vector2(760.0, 194.0), E.T_DESTAQUE, E.OURO)
+interface/ui_hub.gd:64: 	if not md in ["ffa", "runas"] or h.get("vs", "bots") != "bots":
+interface/hud_runas.gd:2: # TELA DA DISPUTA DAS RUNAS: placar do topo (pontos dos dois times, três runas e relógio do ciclo),
+interface/hud_runas.gd:3: # barra de captura sobre a pedra, marcas no minimapa e avisos. Só lê g.runas e g.pontos_time; a regra
+interface/hud_runas.gd:4: # mora em nucleo/modo_runas.gd. Os avisos são montados em cada PC, do ponto de vista de quem joga.
+interface/hud_runas.gd:8: const REGRA := preload("res://nucleo/modo_runas.gd")
+interface/hud_runas.gd:29: 	g._aviso_local("DISPUTA DAS RUNAS", OURO, 40, "round_1")
+interface/hud_runas.gd:44: 	if g.runas.is_empty() or g.P.is_empty() or g.fx == null:
+interface/hud_runas.gd:46: 	if int(g.runas["avisos_n"]) < _lido:
+interface/hud_runas.gd:49: 	for a in g.runas["avisos"]:
+interface/hud_runas.gd:55: 	var resta := float(g.runas["ciclo_t"])
+interface/hud_runas.gd:56: 	if g.state == "play" and resta <= REGRA.n("aviso_ciclo_s", 15.0) and _avisou_ciclo != int(g.runas["ciclo"]):
+interface/hud_runas.gd:57: 		_avisou_ciclo = int(g.runas["ciclo"])
+interface/hud_runas.gd:60: 		var texto := "FIM DO CICLO EM %d s · RUNAS EMPATADAS" % int(ceil(resta))
+interface/hud_runas.gd:62: 			texto = "FIM DO CICLO EM %d s · SEGURE AS RUNAS" % int(ceil(resta))
+interface/hud_runas.gd:81: 			if nosso and g.runas["espera"].has(int(g.net.my_idx) if g.net.is_client_match() else 0):
+interface/hud_runas.gd:85: 				g._aviso_local("CICLO EMPATADO · RUNAS NEUTRAS", Color.WHITE, 30, "round")
+interface/hud_runas.gd:90: 			g._aviso_local("Novo ciclo: as três runas estão neutras", Color.WHITE, 18)
+interface/hud_runas.gd:105: 	if g.runas.is_empty() or g.P.is_empty() or g.pontos_time.size() < 2:
+interface/hud_runas.gd:114: 	var resta := maxi(0, int(ceil(float(g.runas["ciclo_t"]))))
+interface/hud_runas.gd:118: 	# três runas: cor do dono, e um arco enquanto alguém canaliza
+interface/hud_runas.gd:120: 		if k >= g.runas["lista"].size():
+interface/hud_runas.gd:122: 		var r: Dictionary = g.runas["lista"][ORDEM_TELA[k]]
+interface/hud_runas.gd:241: 	if g.runas.is_empty() or g.P.is_empty() or g.state != "play":
+interface/hud_runas.gd:247: 	for i in range(g.runas["lista"].size()):
+interface/hud_runas.gd:248: 		var p := Vector2(float(g.runas["lista"][i]["x"]), float(g.runas["lista"][i]["y"]))
+interface/hud_runas.gd:262: 	if g.runas.is_empty() or g.P.is_empty() or g.adm_fantasma:
+interface/hud_runas.gd:265: 	for i in range(g.runas["lista"].size()):
+interface/hud_runas.gd:266: 		var r: Dictionary = g.runas["lista"][i]
+interface/hud_runas.gd:289: ## Bases e runas no minimapa (interface/minimapa.gd passa a conta que converte a posição, o quadro e o tamanho
+interface/hud_runas.gd:292: 	var bases: Array = g.runas.get("bases", [])
+interface/hud_runas.gd:302: 	for r in g.runas.get("lista", []):
+interface/hud_runas.gd:308: 	return "%d pontos · runas: %d" % [g.pontos_do_time(time), REGRA.contagem(g)[time]]
+interface/hud_runas.gd:320: 	UI.text(g, "%d x %d" % [g.pontos_do_time(eu), g.pontos_do_time(1 - eu)] + ("  ·  tempo esgotado" if str(g.runas.get("por", "")) == "tempo" else ""),
+interface/hub/aba_jogar.gd:3: # missões, passe, dojo e amigos em áreas próprias. Sem seletor de mapa.
+interface/hub/aba_jogar.gd:11: const RUNAS := preload("res://nucleo/modo_runas.gd")
+interface/hub/aba_jogar.gd:15: const MODOS := ["ffa", "runas"]     # rótulos em data/modos_menu.json
+interface/hub/aba_jogar.gd:16: static var modo_escolhido := "ffa"  # g.mode muda no Dojo e na sala; a escolha do painel fica aqui
+interface/hub/aba_jogar.gd:43: # rodapé: missões, passe, dojo e amigos
+interface/hub/aba_jogar.gd:93: 	if modo_escolhido == "runas":
+interface/hub/aba_jogar.gd:95: 		C.texto(g, TX.t("jogar.runas_info", [int(RUNAS.n("jogadores_por_time", 5)), int(RUNAS.n("jogadores_por_time", 5))]), Vector2(lf.position.x, lf.position.y + 11), E.T_CORPO, E.TEXTO, HORIZONTAL_ALIGNMENT_CENTER, lf.size.x)
+interface/hub/aba_jogar.gd:96: 		C.texto(g, TX.t("jogar.runas_regra", [int(RUNAS.n("pontos_iniciais", 150))]), Vector2(lf.position.x, lf.position.y + 26), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lf.size.x)
+interface/hub/aba_jogar.gd:113: 	var icones := ["missoes", "passe", "dojo", "amigos"]
+interface/hub/aba_jogar.gd:136: 				C.texto(g, TX.t("jogar.dojo_info"), Vector2(x, r.position.y + 40), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, treinar_rect().position.x - x - 8.0)
+interface/hub/aba_jogar.gd:178: # fora da sala personalizada são dois modos, sempre contra bots: Ascensão e Disputa das Runas (data/modos_menu.json)
+herois/skills_atlas.gd:25: 	elif m.pr and g.ult_ready(m):
+herois/skills_dk.gd:15: 	elif m.pr and g.ult_ready(m):
+herois/skills_war.gd:18: 	elif m.pr and g.ult_ready(m):
+herois/skills_mag.gd:13: 	elif m.pr and g.ult_ready(m):
+herois/skills_daiken.gd:9: # limpa m.chg todo frame e mataria a aura no Dojo. Q em
+herois/skills_daiken.gd:11: # m.chg_t["resson"], pelo mesmo motivo: em m.chg o Dojo sem recarga so mostrava o Q1.
+herois/skills_daiken.gd:17: static func ult_ativa(m) -> bool:
+herois/skills_daiken.gd:21: static func _mult_dano(g, m) -> float:
+herois/skills_daiken.gd:22: 	return 1.0 + float(g.sk(m, "r").get("dano_extra", 0.35)) if ult_ativa(m) else 1.0
+herois/skills_daiken.gd:25: static func _mult_alcance(g, m) -> float:
+herois/skills_daiken.gd:26: 	return float(g.sk(m, "r").get("multiplicador_ampliado", 1.4)) if ult_ativa(m) else 1.0
+herois/skills_daiken.gd:36: 	if ult_ativa(m):
+herois/skills_daiken.gd:48: 	if m.pr and ult_ativa(m):
+herois/skills_daiken.gd:50: 	elif m.pr and g.ult_ready(m):
+herois/skills_daiken.gd:64: 	return "carregada" if carregada else ("aura" if ult_ativa(m) else "")
+herois/skills_daiken.gd:79: 	var aura := ult_ativa(m)
+herois/skills_daiken.gd:83: 	var dano: float = (S.get("dano_final", 112.0) if last else S.get("dano", 78.0)) * _mult_dano(g, m)
+herois/skills_daiken.gd:87: 		"r": (S.get("raio_final", 84.0) if last else S.get("raio", 72.0)) * _mult_alcance(g, m),
+herois/skills_daiken.gd:114: 	var av: float = (S.get("avanco_final", 320.0) if last else S.get("avanco", 260.0)) * _mult_alcance(g, m)
+herois/skills_daiken.gd:119: 	var aura := ult_ativa(m)
+herois/skills_daiken.gd:122: 		"r": (S.get("raio_final", 112.0) if last else S.get("raio", 88.0)) * _mult_alcance(g, m),
+herois/skills_daiken.gd:124: 		"dmg": (S.get("dano_final", 138.0) if last else S.get("dano", 88.0)) * _mult_dano(g, m),
+herois/skills_daiken.gd:140: 		"r": S.get("raio", 110.0) * _mult_alcance(g, m), "delay": 0.3, "dmg": S.get("dano", 96.0) * _mult_dano(g, m),
+herois/skills_daiken.gd:142: 		"col": OURO if ult_ativa(m) else COL, "fx": "smash", "snd": "heavy",
+herois/skills_daiken.gd:171: 	g.set_sp(m, ["ult_recast"], 0.7)
+herois/skills_brom.gd:15: 	elif m.pr and g.ult_ready(m) and m.rage_t <= 0.0:
+herois/skills_vorana.gd:16: # Estado da ult em m.chg_t, que o HUD e o bot leem: vult (segundos que restam da janela), vult_n (dashes que faltam).
+herois/skills_vorana.gd:28: 	return m.hp > 0.0 and float(m.chg_t.get("vult", 0.0)) > 0.0 and float(m.chg_t.get("vult_n", 0.0)) > 0.0
+herois/skills_vorana.gd:38: 	elif m.pr and not na_ult(m) and g.ult_ready(m) and m.root <= 0.0:
+herois/skills_vorana.gd:133: 	m.chg_t["vult_n"] = float(S.get("dashes", 3.0))
+herois/skills_vorana.gd:141: 	m.chg_t["vult_n"] = float(m.chg_t["vult_n"]) - 1.0
+herois/skills_vorana.gd:142: 	var ultimo: bool = float(m.chg_t["vult_n"]) <= 0.0
+herois/skills_vorana.gd:185: 		m.chg_t["vult_n"] = 0.0
+herois/_modelo_heroi.gd:77: #    g.ult_ready(m)      true quando a barra da ultimate está cheia e sem recarga
+herois/_modelo_heroi.gd:96: 	elif m.pr and g.ult_ready(m):
+herois/skills_ves.gd:46: 	if m.pr and g.ult_ready(m):
+herois/skills_ves.gd:212: 	g.set_sp(m, ["ult_some"], sumir)   # gira para dentro da capa e some
+herois/skills_ves.gd:232: 			gg.set_sp(m, ["ult_c%d" % (i + 1)], 0.22 if not ultimo else 0.4)   # cada corte tem clipe próprio
+herois/skills_aion.gd:52: #   aion_ult_tempos = {lutador: segundos parado} (dano do fim do R).
+herois/skills_aion.gd:126: 	elif m.pr and g.ult_ready(m):
+herois/skills_aion.gd:498: 	m.set_meta("aion_ult_tempos", {})
+herois/skills_aion.gd:504: 		var tempos: Dictionary = meta(m, "aion_ult_tempos", {})
+herois/skills_aion.gd:510: 		m.set_meta("aion_ult_tempos", {}))
+herois/skills_aion.gd:562: 			var tempos: Dictionary = meta(m, "aion_ult_tempos", {})
+herois/skills_aion.gd:571: 			m.set_meta("aion_ult_tempos", tempos)
+herois/skills_arc.gd:19: 	elif m.pr and g.ult_ready(m):
+herois/skills_arc.gd:153: 	g.ft(m, FB.texto_impacto("ult_lyra"), COL.lightened(0.25), 20, 1.0)
+herois/herois.gd:3: # O main.gd lê tudo daqui (SK, ORDER, ULT_NAMES, CLS, FR, REFS).
+addons/godot_mcp_toolkit/versioning/update_check.gd:84: static func default_state() -> Dictionary:
+addons/godot_mcp_toolkit/versioning/update_check.gd:96: ## Returns a dictionary in the shape of [method default_state]; [param text] that is
+addons/godot_mcp_toolkit/versioning/update_check.gd:97: ## not a JSON object gives [method default_state] itself.
+addons/godot_mcp_toolkit/versioning/update_check.gd:99: 	var state := default_state()
+addons/godot_mcp_toolkit/versioning/update_check.gd:232: ## [param default_host].
+addons/godot_mcp_toolkit/versioning/update_check.gd:233: static func resolve_host(env_host: String, default_host: String) -> String:
+addons/godot_mcp_toolkit/versioning/update_check.gd:236: 		return default_host
+addons/godot_mcp_toolkit/versioning/update_check_runner.gd:181: 	var ok := result == HTTPRequest.RESULT_SUCCESS and response_code == 200
+addons/godot_mcp_toolkit/versioning/update_check_runner.gd:237: 		return UpdateCheck.default_state()
+addons/godot_mcp_toolkit/versioning/update_check_runner.gd:240: 		return UpdateCheck.default_state()
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:103: const DEFAULT_HINTS := {
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:142: ## [param code] has a [constant DEFAULT_HINTS] entry, that default hint is attached.
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:156: 	elif DEFAULT_HINTS.has(code):
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:157: 		result["hint"] = DEFAULT_HINTS[code]
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:249: 	var hint := DEFAULT_HINTS["RESPONSE_TOO_LARGE"]
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:250: 	var result_payload = response.get("result")
+addons/godot_mcp_toolkit/contract/mcp_toolkit_error.gd:251: 	if typeof(result_payload) == TYPE_DICTIONARY and (result_payload as Dictionary).has("image_base64"):
+addons/godot_mcp_toolkit/transport/ws_transport.gd:28: const _DEFAULT_BUFFER_KB := 1024
+addons/godot_mcp_toolkit/transport/ws_transport.gd:69: #   connection; runtime → the project value. Empty → _DEFAULT_BUFFER_KB.
+addons/godot_mcp_toolkit/transport/ws_transport.gd:417: 	var buffer_kb := _DEFAULT_BUFFER_KB
+addons/godot_mcp_toolkit/transport/mcp_toolkit_command_registry.gd:30: const _DEFAULT_TIMEOUT_MS := 30000
+addons/godot_mcp_toolkit/transport/mcp_toolkit_command_registry.gd:139: 	var timeout_ms: int = _DEFAULT_TIMEOUT_MS
+addons/godot_mcp_toolkit/transport/mcp_toolkit_command_registry.gd:212: 	var timeout_ms: int = entry.get("timeout_ms", _DEFAULT_TIMEOUT_MS)
+addons/godot_mcp_toolkit/transport/mcp_toolkit_command_registry.gd:213: 	if timeout_ms != _DEFAULT_TIMEOUT_MS:
+addons/godot_mcp_toolkit/transport/port_config.gd:33: ## ("..._PORT_MIN" / "..._PORT_MAX"). [param default_min] / [param default_max]
+addons/godot_mcp_toolkit/transport/port_config.gd:52: 		default_min: int, default_max: int, getenv := Callable()) -> Dictionary:
+addons/godot_mcp_toolkit/transport/port_config.gd:88: 			"port_min": default_min,
+addons/godot_mcp_toolkit/transport/port_config.gd:89: 			"port_max": default_max,
+addons/godot_mcp_toolkit/transport/port_config.gd:97: 	var low := default_min
+addons/godot_mcp_toolkit/transport/port_config.gd:98: 	var high := default_max
+addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd:65: const _DEFAULT_LOG_LIMIT := 200
+addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd:722: 	var limit := _DEFAULT_LOG_LIMIT
+addons/godot_mcp_toolkit/runtime/mcp_runtime_server.gd:724: 		limit = max(1, int(params.get("limit", _DEFAULT_LOG_LIMIT)))
+addons/godot_mcp_toolkit/ui/dock/ext/info_dialog.gd:17: const _DEFAULT_SIZE := Vector2i(520, 460)
+addons/godot_mcp_toolkit/ui/dock/ext/info_dialog.gd:182: 	var limits := fit_to_window(_DEFAULT_SIZE, EditorInterface.get_base_control().get_window().size)
+addons/godot_mcp_toolkit/ui/dock/ext/extension_catalog_fetcher.gd:41: 	if result != HTTPRequest.RESULT_SUCCESS or response_code != 200:
+addons/godot_mcp_toolkit/ui/dock/ext/extension_catalog_fetcher.gd:42: 		var code := response_code if result == HTTPRequest.RESULT_SUCCESS else result
+addons/godot_mcp_toolkit/commands/scene_commands.gd:794: 	# below. `results[i]` lines up with `instances[i]`. `_result_slots` maps each
+addons/godot_mcp_toolkit/commands/scene_commands.gd:797: 	var _result_slots: Array = []
+addons/godot_mcp_toolkit/commands/scene_commands.gd:879: 		_result_slots.append(slot)
+addons/godot_mcp_toolkit/commands/scene_commands.gd:897: 		var slot: Dictionary = _result_slots[idx]
+addons/godot_mcp_toolkit/commands/spatial_commands.gd:19: const DEFAULT_MAX_NODES := 200
+addons/godot_mcp_toolkit/commands/spatial_commands.gd:46: 	var max_nodes := int(parameters.get("max_nodes", DEFAULT_MAX_NODES))
+addons/godot_mcp_toolkit/commands/spatial_commands.gd:48: 		max_nodes = DEFAULT_MAX_NODES
+addons/godot_mcp_toolkit/commands/audiobus_commands.gd:264: 	ResourceSaver.save(layout, "res://default_bus_layout.tres")
+addons/godot_mcp_toolkit/commands/texture_commands.gd:16: const DEFAULT_DIM := 64
+addons/godot_mcp_toolkit/commands/texture_commands.gd:44: 	var width: int = clampi(int(parameters.get("width", DEFAULT_DIM)), 1, MAX_DIM)
+addons/godot_mcp_toolkit/commands/texture_commands.gd:45: 	var height: int = clampi(int(parameters.get("height", DEFAULT_DIM)), 1, MAX_DIM)
+addons/godot_mcp_toolkit/commands/texture_commands.gd:266: ## or null (returns default_color). Alpha 0 = "layer absent".
+addons/godot_mcp_toolkit/commands/texture_commands.gd:267: static func _parse_color(raw: Variant, default_color: Color) -> Color:
+addons/godot_mcp_toolkit/commands/texture_commands.gd:270: 			return default_color
+addons/godot_mcp_toolkit/commands/texture_commands.gd:274: 			return Color.from_string(str(raw), default_color)
+addons/godot_mcp_toolkit/commands/texture_commands.gd:289: 	return default_color
+addons/godot_mcp_toolkit/commands/node_commands.gd:22: const _DUPLICATE_DEFAULT_FLAGS := (Node.DUPLICATE_SIGNALS | Node.DUPLICATE_GROUPS
+addons/godot_mcp_toolkit/commands/node_commands.gd:945: 	var dup := node.duplicate(_DUPLICATE_DEFAULT_FLAGS | duplicate_from_editor_flag())
+addons/godot_mcp_toolkit/commands/script_commands.gd:80: 		var result_text := "\n".join(slice)
+addons/godot_mcp_toolkit/commands/script_commands.gd:81: 		var result_bytes := result_text.to_utf8_buffer().size()
+addons/godot_mcp_toolkit/commands/script_commands.gd:83: 		if result_bytes > cap_kb * 1024:
+addons/godot_mcp_toolkit/commands/script_commands.gd:95: 				"content": Untrusted.wrap("script", file_path, result_text),
+addons/godot_mcp_toolkit/commands/particle_commands.gd:537: 	var default_name := "GPUParticles3D" if is_3d else "GPUParticles2D"
+addons/godot_mcp_toolkit/commands/particle_commands.gd:542: 	node.name = str(parameters.get("name", default_name))
+addons/godot_mcp_toolkit/commands/sound_commands.gd:17: const DEFAULT_DURATION := 0.3
+addons/godot_mcp_toolkit/commands/sound_commands.gd:18: const DEFAULT_DECLICK := 0.003  # 3 ms auto fade to avoid start/stop clicks
+addons/godot_mcp_toolkit/commands/sound_commands.gd:45: 	var duration: float = clampf(float(parameters.get("duration", DEFAULT_DURATION)), 0.001, MAX_DURATION)
+addons/godot_mcp_toolkit/commands/sound_commands.gd:53: 	var fade_in: float = maxf(0.0, float(parameters.get("fade_in", DEFAULT_DECLICK)))
+addons/godot_mcp_toolkit/commands/sound_commands.gd:54: 	var fade_out: float = maxf(0.0, float(parameters.get("fade_out", DEFAULT_DECLICK)))
+addons/godot_mcp_toolkit/commands/input_map/input_map_commands.gd:61: 		var default_setting := _settings.get_default(action)
+addons/godot_mcp_toolkit/commands/input_map/input_map_commands.gd:63: 			"deadzone": default_setting["deadzone"],
+addons/godot_mcp_toolkit/commands/input_map/input_map_commands.gd:64: 			"events": InputEventCodec.serialise_all(default_setting["events"]),
+addons/godot_mcp_toolkit/commands/input_map/input_map_commands.gd:238: 	var new_deadzone := float(deadzone) if is_number else _settings.default_deadzone()
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:72: ## [method default_deadzone], as the engine reads it when it loads the project.
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:88: 	var default_setting := _read_default(action)
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:89: 	if default_setting.is_empty():
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:91: 	return {"deadzone": _deadzone_of(default_setting), "events": _events_of(default_setting)}
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:100: 	var default_setting := _read_default(action)
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:101: 	if default_setting.is_empty():
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:104: 	if not is_equal_approx(_deadzone_of(setting), _deadzone_of(default_setting)):
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:107: 	var default_events := _events_of(default_setting)
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:108: 	if events.size() != default_events.size():
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:112: 		var default_event: Variant = default_events[index]
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:113: 		if not (event is InputEvent and default_event is InputEvent):
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:115: 		if not (default_event as InputEvent).is_match(event as InputEvent, true):
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:126: 	var default_value: Variant = ProjectSettings.property_get_revert(setting_name)
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:127: 	if typeof(default_value) != TYPE_DICTIONARY:
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:129: 	return ProjectSettings.get_setting(setting_name) == default_value
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:145: func default_deadzone() -> float:
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:149: 		var defaults: Array = method.get("default_args", [])
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:152: 	# The engine's default: InputMap::DEFAULT_DEADZONE (0.2) from 4.4, a literal 0.5 in
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:207: 	var default_setting: Variant = ProjectSettings.property_get_revert(_SETTING_PREFIX + action)
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:208: 	if typeof(default_setting) != TYPE_DICTIONARY:
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:210: 	return default_setting
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:214: ## [method default_deadzone] when it sets none.
+addons/godot_mcp_toolkit/commands/input_map/input_action_settings.gd:217: 		return default_deadzone()
+addons/godot_mcp_toolkit/core/settings_registration.gd:70: 				ResponseLimits.default_kb(key), ResponseLimits.range_hint(key))
+addons/godot_mcp_toolkit/core/settings_registration.gd:103: static func _register_basic_bool(key: String, default_value: bool, description: String) -> void:
+addons/godot_mcp_toolkit/core/settings_registration.gd:104: 	_register_basic(key, TYPE_BOOL, default_value, PROPERTY_HINT_NONE, description)
+addons/godot_mcp_toolkit/core/settings_registration.gd:107: static func _register_basic_int(key: String, default_value: int, description: String) -> void:
+addons/godot_mcp_toolkit/core/settings_registration.gd:108: 	_register_basic(key, TYPE_INT, default_value, PROPERTY_HINT_NONE, description)
+addons/godot_mcp_toolkit/core/settings_registration.gd:121: 		key: String, default_value: int, range_hint: String) -> void:
+addons/godot_mcp_toolkit/core/settings_registration.gd:122: 	_register_basic(key, TYPE_INT, default_value, PROPERTY_HINT_RANGE, range_hint)
+addons/godot_mcp_toolkit/core/settings_registration.gd:126: 		key: String, variant_type: int, default_value: Variant,
+addons/godot_mcp_toolkit/core/settings_registration.gd:128: 	_register_setting(key, variant_type, default_value, hint, hint_string, true)
+addons/godot_mcp_toolkit/core/settings_registration.gd:135: 		key: String, variant_type: int, default_value: Variant,
+addons/godot_mcp_toolkit/core/settings_registration.gd:138: 		ProjectSettings.set_setting(key, default_value)
+addons/godot_mcp_toolkit/core/settings_registration.gd:139: 	ProjectSettings.set_initial_value(key, default_value)
+addons/godot_mcp_toolkit/core/response_limits.gd:78: static func default_kb(key: String) -> int:
+addons/godot_mcp_toolkit/core/response_limits.gd:111: 	return int(ProjectSettings.get_setting(setting_path(key), default_kb(key)))
+addons/godot_mcp_toolkit/core/compile_probe.gd:28: const _DEFAULT_TEMPLATES_FOLDER := "res://script_templates"
+addons/godot_mcp_toolkit/core/compile_probe.gd:87: 	var templates_folder := _DEFAULT_TEMPLATES_FOLDER
+addons/godot_mcp_toolkit/core/dock_host.gd:53: 		dock.call("set_default_slot", _DOCK_SLOT_BOTTOM)
+addons/godot_mcp_toolkit/core/disable_cleanup_coordinator.gd:33: 	"mcp_toolkit/personal/dock_default_visible",
+addons/glitchless/bug_report.gd:230: 	t.default_font_size = 13
+addons/glitchless/steam.gd:70: 			return int(result.status) == 0  # STEAM_API_INIT_RESULT_OK
+addons/glitchless/sketch.gd:15: const DEFAULT_ALPHA := 0.02
+addons/glitchless/sketch.gd:28: func _init(alpha: float = DEFAULT_ALPHA) -> void:
+addons/glitchless/glitchless.gd:2330: 		code = r[1] if r[0] == HTTPRequest.RESULT_SUCCESS else 0
+addons/glitchless/glitchless.gd:2461: 	if answer.is_empty() or answer[0] != HTTPRequest.RESULT_SUCCESS or answer[1] != 200:
+addons/glitchless/glitchless.gd:2533: 	if result == HTTPRequest.RESULT_SUCCESS and code >= 200 and code < 300:
+addons/glitchless/glitchless.gd:2539: 	elif result == HTTPRequest.RESULT_SUCCESS and code >= 400 and code < 500 and code != 408 and code != 429:
+arena3d/props_biomas.gd:60: 		return _mapa.bioma_do_ponto(x, z)   # mapa que não usa a pintura da arena (mapa_runas.gd)
+arena3d/heroi_visual_3d.gd:257: 	return n == "ult_colosso" or (n.begins_with("colosso_") and n != "colosso_volta" and n != "colosso_die")
+arena3d/heroi_visual_3d.gd:260: ## Liga e desliga a forma no mesmo modelo: o corpo cresce dentro do clipe do R (ult_colosso)
+arena3d/heroi_visual_3d.gd:949: 		var ult_viva: bool = float(m.chg_t.get("dult", 0.0)) > 0.0 and m.hp > 0.0
+arena3d/heroi_visual_3d.gd:950: 		if ult_viva:
+arena3d/heroi_visual_3d.gd:957: 			if chave_seq == "ult_recast":
+arena3d/heroi_visual_3d.gd:959: 			elif ult_viva and chave_seq in ["q1u", "q2u", "q3u"]:
+arena3d/heroi_visual_3d.gd:1075: 	if m.hp <= 0.0 and sim != null and sim.mode in ["3x3", "ffa", "runas"]:
+arena3d/heroi_visual_3d.gd:1375: 			# Runas do mago legiveis na camera do jogo: anel maior, marcas de
+arena3d/heroi_visual_3d.gd:1377: 			# a mao nao esconder o circulo. Numeros em arma_forma.runas.
+arena3d/heroi_visual_3d.gd:1378: 			var runas: Dictionary = arma.get("runas", {})
+arena3d/heroi_visual_3d.gd:1380: 				ancora.position = Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
+arena3d/heroi_visual_3d.gd:1382: 				ancora.position += Vector3(0.0, float(runas.get("altura_mao_m", 0.04)), float(runas.get("afastamento_mao_m", 0.10)))
+arena3d/heroi_visual_3d.gd:1391: 				mat.emission_energy_multiplier = float(runas.get("brilho", 2.4))
+arena3d/heroi_visual_3d.gd:1392: 				mat.no_depth_test = bool(runas.get("sem_profundidade", true))
+arena3d/heroi_visual_3d.gd:1405: 				anel.rotation.x = PI * 0.5  # anel no mesmo plano XY das marcas e runas
+arena3d/heroi_visual_3d.gd:1409: 			var marcas := int(runas.get("marcas", 12))
+arena3d/heroi_visual_3d.gd:1410: 			var raio_marca := float(runas.get("raio_marcas_m", 0.235))
+arena3d/heroi_visual_3d.gd:1422: 			var qtd_runas := int(runas.get("quantidade", 6))
+arena3d/heroi_visual_3d.gd:1423: 			for ri2 in range(qtd_runas):
+arena3d/heroi_visual_3d.gd:1424: 				var ang2 := TAU * float(ri2) / float(maxi(qtd_runas, 1)) + 0.26
+arena3d/mapa_dojo.gd:3: # MAPA DO DOJO — mapa único do treino, organizado em três faixas de cima para baixo:
+arena3d/mapa_dojo.gd:10: # Posições e números: data/dojo.json. Chão, madeira e parede são pintados por
+arena3d/mapa_dojo.gd:11: # ferramentas/pintar_dojo.py (assets/arena3d/dojo_piso.png, dojo_deck.png e dojo_parede.png);
+arena3d/mapa_dojo.gd:22: var _mats_dojo := {}
+arena3d/mapa_dojo.gd:26: var _dojo: Dictionary = {}          # data/dojo.json inteiro (simulador e carga_suprema ficam fora do bloco mapa)
+arena3d/mapa_dojo.gd:33: 	cfg = _ler_mapa_dojo()
+arena3d/mapa_dojo.gd:46: static func _ler_mapa_dojo() -> Dictionary:
+arena3d/mapa_dojo.gd:47: 	if not FileAccess.file_exists("res://data/dojo.json"):
+arena3d/mapa_dojo.gd:49: 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+arena3d/mapa_dojo.gd:65: 		[0.0, -z, tl + esp * 2.0, esp, alt, "borda_dojo"],
+arena3d/mapa_dojo.gd:66: 		[0.0, z, tl + esp * 2.0, esp, alt, "borda_dojo"],
+arena3d/mapa_dojo.gd:67: 		[-x, 0.0, esp, tp, alt, "borda_dojo"],
+arena3d/mapa_dojo.gd:68: 		[x, 0.0, esp, tp, alt, "borda_dojo"],
+arena3d/mapa_dojo.gd:72: # base do terminal: única peça do meio do Dojo com colisão (a mesma conta de main.gd, _dojo_bordas)
+arena3d/mapa_dojo.gd:74: 	var b := _bloco_dojo("simulador")
+arena3d/mapa_dojo.gd:78: 	var pos := _pos_dojo(b)
+arena3d/mapa_dojo.gd:79: 	return [[pos.x, pos.z, lado, lado, 1.3, "terminal_dojo"]]
+arena3d/mapa_dojo.gd:87: # O Dojo não herda o cone gigante de rocha nem o mar de nuvens do mapa
+arena3d/mapa_dojo.gd:90: # os da casa, o fundo do Dojo é o _fundo_epico daqui.
+arena3d/mapa_dojo.gd:95: # céu do Dojo mais claro que o fim de tarde do mapa principal, cores em
+arena3d/mapa_dojo.gd:96: # data/dojo.json, mapa.fundo_ceu, para as ilhas lerem em volta da plataforma
+arena3d/mapa_dojo.gd:134: # plataforma de madeira escura com saia de rocha por baixo: o Dojo flutua igual a arena
+arena3d/mapa_dojo.gd:137: 	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "deck", Vector2(9, 6))
+arena3d/mapa_dojo.gd:159: 	_plano_dojo(Vector2(tl, tp), Vector3(0, 0.03, 0), "piso", false)
+arena3d/mapa_dojo.gd:164: 		if str(s[5]) != "borda_dojo":
+arena3d/mapa_dojo.gd:171: 		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "deck", Vector2(maxf(1.0, l / 4.0), maxf(1.0, p / 4.0)))
+arena3d/mapa_dojo.gd:184: 			_caixa_dojo(Vector3(0.34, alt, 0.34), pos + Vector3(0, alt * 0.5, 0),
+arena3d/mapa_dojo.gd:195: 	_caixa_dojo(Vector3(comp, alt, 0.5), Vector3(0, alt * 0.5, z), "deck", Vector2(9, 1))
+arena3d/mapa_dojo.gd:200: 	mi.material_override = _mat_dojo("parede", Vector2(vaos * 0.5, 1), false)
+arena3d/mapa_dojo.gd:207: 		_cilindro_dojo(self, 0.30, 0.34, alt + 0.3, Vector3(x, (alt + 0.3) * 0.5, z + 0.3), _mat_cor(PEDRA, 0.0, 0.85), 12)
+arena3d/mapa_dojo.gd:208: 		_cilindro_dojo(self, 0.44, 0.48, 0.28, Vector3(x, 0.14, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
+arena3d/mapa_dojo.gd:209: 		_cilindro_dojo(self, 0.48, 0.34, 0.24, Vector3(x, alt + 0.4, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
+arena3d/mapa_dojo.gd:221: 		mi.material_override = _mat_dojo("estandarte", Vector2.ONE, true)
+arena3d/mapa_dojo.gd:242: 	_cilindro_dojo(no, 0.52, 0.36, 0.55, Vector3(0, 0.28, 0), _mat_cor(PEDRA, 0.0, 0.85), 10)
+arena3d/mapa_dojo.gd:243: 	_cilindro_dojo(no, 0.58, 0.58, 0.10, Vector3(0, 0.55, 0), _mat_cor(OURO, 0.5, 0.38), 10)
+arena3d/mapa_dojo.gd:246: 		_cilindro_dojo(no, 0.10 if i == 2 else 0.30 - i * 0.05, 0.56 - i * 0.12, 0.62, Vector3(0, 0.88 + i * 0.46, 0),
+arena3d/mapa_dojo.gd:284: # Posições em data/dojo.json (pixels da simulação, 24 = 1 m). A regra mora em nucleo/dojo.gd.
+arena3d/mapa_dojo.gd:285: func _bloco_dojo(nome: String) -> Dictionary:
+arena3d/mapa_dojo.gd:286: 	if _dojo.is_empty() and FileAccess.file_exists("res://data/dojo.json"):
+arena3d/mapa_dojo.gd:287: 		var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+arena3d/mapa_dojo.gd:288: 		_dojo = d if d is Dictionary else {}
+arena3d/mapa_dojo.gd:289: 	var b = _dojo.get(nome, {})
+arena3d/mapa_dojo.gd:293: func _pos_dojo(b: Dictionary, cx := "x", cy := "y") -> Vector3:
+arena3d/mapa_dojo.gd:299: 	var b := _bloco_dojo("simulador")
+arena3d/mapa_dojo.gd:304: 	no.position = _pos_dojo(b)
+arena3d/mapa_dojo.gd:308: 	_cilindro_dojo(no, 0.62, 0.72, 0.22, Vector3(0, 0.11, 0), _mat_cor(ouro, 0.5, 0.38), 6)
+arena3d/mapa_dojo.gd:309: 	_cilindro_dojo(no, 0.34, 0.46, 1.05, Vector3(0, 0.74, 0), _mat_cor(azul, 0.2, 0.6), 6)
+arena3d/mapa_dojo.gd:310: 	_cilindro_dojo(no, 0.48, 0.36, 0.14, Vector3(0, 1.32, 0), _mat_cor(ouro, 0.5, 0.38), 6)
+arena3d/mapa_dojo.gd:312: 	var moldura := _cilindro_dojo(no, 0.66, 0.66, 0.10, Vector3(0, 1.72, 0.05), _mat_cor(ouro, 0.5, 0.38), 6)
+arena3d/mapa_dojo.gd:314: 	var tela := _cilindro_dojo(no, 0.54, 0.54, 0.12, Vector3(0, 1.725, 0.06), _mat_luz(Color(0.10, 0.55, 0.95), 0.6), 6)
+arena3d/mapa_dojo.gd:319: 	_cilindro_dojo(_sim_holo, 0.0, 0.17, 0.24, Vector3(0, 0.12, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.7), 4)
+arena3d/mapa_dojo.gd:320: 	_cilindro_dojo(_sim_holo, 0.17, 0.0, 0.24, Vector3(0, -0.12, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.7), 4)
+arena3d/mapa_dojo.gd:325: 	var b := _bloco_dojo("simulador")
+arena3d/mapa_dojo.gd:330: 	no.position = _pos_dojo(b, "plataforma_x", "plataforma_y")
+arena3d/mapa_dojo.gd:333: 	_cilindro_dojo(no, r + 0.10, r + 0.20, 0.06, Vector3(0, 0.05, 0), _mat_cor(OURO, 0.5, 0.38), 6)
+arena3d/mapa_dojo.gd:334: 	_cilindro_dojo(no, r - 0.06, r - 0.02, 0.06, Vector3(0, 0.07, 0), _mat_cor(AZUL, 0.2, 0.6), 6)
+arena3d/mapa_dojo.gd:335: 	_cilindro_dojo(no, r - 0.36, r - 0.36, 0.06, Vector3(0, 0.08, 0), _mat_luz(Color(0.10, 0.55, 0.95), 0.4), 6)
+arena3d/mapa_dojo.gd:336: 	_cilindro_dojo(no, r - 0.46, r - 0.46, 0.06, Vector3(0, 0.085, 0), _mat_cor(Color(0.20, 0.27, 0.50), 0.0, 0.9), 6)
+arena3d/mapa_dojo.gd:339: 		_cilindro_dojo(no, 0.0, 0.13, 0.34, Vector3(sin(a) * (r + 0.02), 0.26, cos(a) * (r + 0.02)), _mat_luz(Color(0.10, 0.55, 0.95), 0.6), 4)
+arena3d/mapa_dojo.gd:346: 	var B := _bloco_dojo("buffs")
+arena3d/mapa_dojo.gd:350: 	var C := _bloco_dojo("carga_suprema")
+arena3d/mapa_dojo.gd:353: 	var R := _bloco_dojo("recarga")
+arena3d/mapa_dojo.gd:362: 	no.position = _pos_dojo(b)
+arena3d/mapa_dojo.gd:365: 	_cilindro_dojo(no, r, r + 0.10, 0.08, Vector3(0, 0.06, 0), _mat_cor(AZUL, 0.2, 0.6), 40)
+arena3d/mapa_dojo.gd:366: 	_cilindro_dojo(no, r - 0.10, r - 0.10, 0.08, Vector3(0, 0.07, 0), _mat_cor(OURO, 0.5, 0.38), 40)
+arena3d/mapa_dojo.gd:368: 	_cilindro_dojo(no, r - 0.24, r - 0.24, 0.08, Vector3(0, 0.08, 0), disco, 40)
+arena3d/mapa_dojo.gd:369: 	_cilindro_dojo(no, r - 0.44, r - 0.44, 0.08, Vector3(0, 0.085, 0), _mat_cor(cor.darkened(0.62), 0.0, 0.9), 40)
+arena3d/mapa_dojo.gd:405: 	_cilindro_dojo(no, 0.27, 0.04, 0.36, Vector3(0, 0.19, 0), azul, 12)
+arena3d/mapa_dojo.gd:406: 	_cilindro_dojo(no, 0.04, 0.27, 0.36, Vector3(0, -0.19, 0), azul, 12)
+arena3d/mapa_dojo.gd:408: 		_cilindro_dojo(no, 0.33, 0.33, 0.09, Vector3(0, y, 0), _mat_luz(Color(1.0, 0.68, 0.12), 0.6), 12)
+arena3d/mapa_dojo.gd:411: 		_cilindro_dojo(no, 0.03, 0.03, 0.80, Vector3(cos(a) * 0.29, 0, sin(a) * 0.29), _mat_luz(Color(1.0, 0.68, 0.12), 0.6), 6)
+arena3d/mapa_dojo.gd:430: func atualizar_dojo(sim, dt: float) -> void:
+arena3d/mapa_dojo.gd:441: 			falta = float(sim.dojo_carga_t if c["fonte"] == "carga" else sim.dojo_recarga_t)
+arena3d/mapa_dojo.gd:462: func _cilindro_dojo(pai: Node3D, topo: float, base: float, alt: float, pos: Vector3, mat: Material, lados: int) -> MeshInstance3D:
+arena3d/mapa_dojo.gd:478: func _mat_dojo(nome: String, repete: Vector2, transparente: bool) -> StandardMaterial3D:
+arena3d/mapa_dojo.gd:480: 	if _mats_dojo.has(chave):
+arena3d/mapa_dojo.gd:481: 		return _mats_dojo[chave]
+arena3d/mapa_dojo.gd:496: 	_mats_dojo[chave] = m
+arena3d/mapa_dojo.gd:515: 	if _mats_dojo.has(chave):
+arena3d/mapa_dojo.gd:516: 		return _mats_dojo[chave]
+arena3d/mapa_dojo.gd:522: 	_mats_dojo[chave] = m
+arena3d/mapa_dojo.gd:526: func _caixa_dojo(tam: Vector3, pos: Vector3, nome: String, repete: Vector2) -> void:
+arena3d/mapa_dojo.gd:531: 	mi.material_override = _mat_dojo(nome, repete, false)
+arena3d/mapa_dojo.gd:546: func _plano_dojo(tam: Vector2, pos: Vector3, nome: String, transparente: bool) -> void:
+arena3d/mapa_dojo.gd:551: 	mi.material_override = _mat_dojo(nome, Vector2.ONE, transparente)
+arena3d/mapa_dojo.gd:561: # pesada e sem fog de gameplay. Números em data/dojo.json, mapa.fundo_ceu.
+arena3d/boneco_treino_3d.gd:2: # BONECO DE PALHA DO DOJO: corpo dos dummies aliados e inimigos (o herói do simulador usa o
+arena3d/boneco_treino_3d.gd:4: # Quem cria e atualiza: arena3d/jogo_base.gd (_sincronizar_corpo). Regra: nucleo/dojo.gd.
+arena3d/buffs_3d.gd:369: 		(pt["anel"] as MeshInstance3D).scale = Vector3.ONE * float(b.get("raio_px", raio_coleta_m * PPM)) / (raio_coleta_m * PPM)   # Dojo usa círculo menor
+arena3d/buffs_3d.gd:388: ## Buff de lugar fixo (Dojo): símbolo menor, centrado no círculo e virado para a câmera, que balança
+arena3d/mapa_runas.gd:3: # ILHAS PARTIDAS — mapa do modo Disputa das Runas (5 x 5).
+arena3d/mapa_runas.gd:4: # Sete ilhas flutuantes num arco só: base, runa, runa do centro, runa, base. As três runas ficam numa linha
+arena3d/mapa_runas.gd:8: #   data/mapas3d/ilhas_runas.json ......... contornos, pontes, runas, bases e peças (só metade; a outra é o espelho)
+arena3d/mapa_runas.gd:9: #   ferramentas/mapa/pintar_runas.py ...... pinta o chão e o minimapa a partir do mesmo arquivo
+arena3d/mapa_runas.gd:10: #   arena3d/runas_3d.gd ................... pedras de runa e santuários (mudam de cor com a partida)
+arena3d/mapa_runas.gd:15: const LAYOUT := "res://data/mapas3d/ilhas_runas.json"
+arena3d/mapa_runas.gd:16: const PASTA_RUNAS := "res://assets/arena3d/runas/"
+arena3d/mapa_runas.gd:17: const PARTES_CURVA := 8          # pontos por trecho da curva (igual a pintar_runas.py)
+arena3d/mapa_runas.gd:23: var runas_m: Array = []          # Vector2 de cada runa, a do centro primeiro
+arena3d/mapa_runas.gd:51: 	for r in layout.get("runas", []):
+arena3d/mapa_runas.gd:52: 		runas_m.append(Vector2(float(r[0]), float(r[1])))
+arena3d/mapa_runas.gd:206: 	return load(PASTA_RUNAS + "minimapa.png")
+arena3d/mapa_runas.gd:227: 	for c in runas_m:
+arena3d/mapa_runas.gd:254: 	mat.set_shader_parameter("pintura", load(PASTA_RUNAS + "mar_nuvens.png"))
+arena3d/mapa_runas.gd:256: 	var cena := (load(PASTA_RUNAS + "ilhas_ascendentes.glb") as PackedScene).instantiate()
+arena3d/mapa_runas.gd:290: 	mat.shader = load("res://shaders/piso_runas.gdshader")
+arena3d/mapa_runas.gd:296: 	mat.set_shader_parameter("pintura", load(PASTA_RUNAS + "pintura_runas.png"))
+arena3d/mapa_runas.gd:431: # Pontes e o que pende da beirada (ferramentas/blender/pecas_runas.py) entram na mesma fila das pedras e árvores:
+arena3d/mapa_runas.gd:436: 	var cena := (load(PASTA_RUNAS + "pecas_runas.glb") as PackedScene).instantiate()
+arena3d/mapa_runas.gd:440: 			props_biomas._malhas["runas/" + nome] = mi.mesh
+arena3d/mapa_runas.gd:459: 	props_biomas.por("runas", "ponte_%d" % (i / 2), PropsBiomas._pose(Vector3(c.x, 0, c.y), 0.0 if em_x else PI * 0.5, Vector3.ONE))
+arena3d/mapa_runas.gd:550: 	for c: Vector2 in runas_m + bases_m:
+arena3d/mapa_runas.gd:554: 	var pintura: Image = (load(PASTA_RUNAS + "pintura_runas.png") as Texture2D).get_image()
+arena3d/mapa_runas.gd:560: # praça redonda de pedra, a mesma pintura do centro do mapa normal: em volta das runas, nos mirantes e nas bases
+arena3d/jogo_base.gd:49: const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
+arena3d/jogo_base.gd:51: const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
+arena3d/jogo_base.gd:52: const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
+arena3d/jogo_base.gd:53: const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
+arena3d/jogo_base.gd:154: var runas3d: Node3D = null   # arena3d/runas_3d.gd, só na Disputa das Runas
+arena3d/jogo_base.gd:243: 	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
+arena3d/jogo_base.gd:245: 		mapa = MAPA_DOJO.new()
+arena3d/jogo_base.gd:246: 	elif str(_cfg_partida.get("mode", "")) == "runas":
+arena3d/jogo_base.gd:247: 		mapa = MAPA_RUNAS.new()
+arena3d/jogo_base.gd:346: 	if mapa is MAPA_RUNAS:
+arena3d/jogo_base.gd:347: 		runas3d = RUNAS_3D.new()
+arena3d/jogo_base.gd:348: 		runas3d.name = "Runas3D"
+arena3d/jogo_base.gd:349: 		add_child(runas3d)
+arena3d/jogo_base.gd:350: 		runas3d.preparar(mapa)
+arena3d/jogo_base.gd:370: 		# Dojo vem do hub com mode treino: respeitar, nao forcar partida ffa
+arena3d/jogo_base.gd:691: # Sem fog só no Dojo e no observador ADM fantasma, que é outra coisa.
+arena3d/jogo_base.gd:961: 	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3", "runas"]:
+arena3d/jogo_base.gd:1181: 	var palha: bool = m.dummy and not m.dojo_sim
+arena3d/jogo_base.gd:1227: 	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa", "runas"]:
+arena3d/jogo_base.gd:1355: 	return Passos.superficie_em("dojo" if mapa.get_script() == MAPA_DOJO else "", pos, CENTRO, PPM)
+arena3d/jogo_base.gd:1464: 	if runas3d != null:
+arena3d/jogo_base.gd:1465: 		runas3d.atualizar(sim, dt)
+arena3d/jogo_base.gd:1466: 	if mapa.has_method("atualizar_dojo"):
+arena3d/jogo_base.gd:1467: 		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
+arena3d/runas_3d.gd:2: # RUNAS E ESTÁTUAS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
+arena3d/runas_3d.gd:9: const REGRA := preload("res://nucleo/modo_runas.gd")
+arena3d/runas_3d.gd:10: const HUD := preload("res://interface/hud_runas.gd")
+arena3d/runas_3d.gd:20: var _runas: Array = []         # {brilho, anel, luz, flutua, cor, forca}
+arena3d/runas_3d.gd:26: 	for i in range(mapa.runas_m.size()):
+arena3d/runas_3d.gd:27: 		_criar_runa(mapa.runas_m[i], i)
+arena3d/runas_3d.gd:157: 	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "anel_mat": cheio, "luz": luz,
+arena3d/runas_3d.gd:170: 	var cena := (load("res://assets/arena3d/runas/estatua_runica.glb") as PackedScene).instantiate()
+arena3d/runas_3d.gd:209: 	var lista: Array = sim.runas.get("lista", [])
+arena3d/runas_3d.gd:211: 	for i in range(mini(_runas.size(), lista.size())):
+arena3d/runas_3d.gd:212: 		var v: Dictionary = _runas[i]
+nucleo/bot.gd:13: #   ult_espera      segundos que o bot espera com a ultimate pronta antes de usar
+nucleo/bot.gd:33: 	"facil": {"reacao": 0.65, "erro_mira": 55.0, "previsao": 0.35, "desvio": 0.12, "uso_skill": 0.4, "ult_espera": 3.0,
+nucleo/bot.gd:36: 	"normal": {"reacao": 0.32, "erro_mira": 24.0, "previsao": 0.7, "desvio": 0.35, "uso_skill": 0.8, "ult_espera": 1.2,
+nucleo/bot.gd:39: 	"dificil": {"reacao": 0.2, "erro_mira": 14.0, "previsao": 0.9, "desvio": 0.6, "uso_skill": 1.0, "ult_espera": 0.4,
+nucleo/bot.gd:80: 			continue   # Disputa das Runas: protegido na base dele, não adianta bater
+nucleo/bot.gd:234: 	a.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+nucleo/bot.gd:235: 	a.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
+nucleo/bot.gd:519: 	# Disputa das Runas: sem inimigo por perto, vai pegar ou guardar uma runa (nucleo/modo_runas.gd)
+nucleo/bot.gd:520: 	var plano: Dictionary = g.RUNAS.plano_bot(g, m, visivel, d) if g.mode == "runas" else {}
+nucleo/bot.gd:552: 		if Vector2(m.mx, m.my).length() > 0.5 and not travado and m.ai_ult_pos.distance_to(pos) < 14.0:
+nucleo/bot.gd:556: 		m.ai_ult_pos = pos
+nucleo/bot.gd:584: 	if g.ult_ready(m):
+nucleo/bot.gd:585: 		m.ai_ult_t += dt
+nucleo/bot.gd:587: 		m.ai_ult_t = 0.0
+nucleo/bot.gd:679: 	var ult: bool = g.ult_ready(m) and m.ai_ult_t >= cfg(g, m, "ult_espera")
+nucleo/bot.gd:849: 		var ult_vale: bool = agrupados >= 2 or alvo_fraco or areia_cheia or m.ai_ult_t > 20.0
+nucleo/bot.gd:850: 		if ult and ult_vale:
+nucleo/lutador.gd:75: var na_base := false           # Disputa das Runas: dentro da própria base (não perde vida nem sofre controle)
+nucleo/lutador.gd:76: var base_tique := 0.0          # Disputa das Runas: conta o dano por estar na base inimiga
+nucleo/lutador.gd:77: var ai_cura := false           # Disputa das Runas: bot voltando à base para se curar
+nucleo/lutador.gd:78: var runas_capturadas := 0      # Disputa das Runas: quantas runas pegou na partida
+nucleo/lutador.gd:86: var ult_ready := false         # ultimate cheia (aviso já mostrado)
+nucleo/lutador.gd:188: var runa_pedida := -1           # Disputa das Runas: runa em que ele clicou (só no anfitrião)
+nucleo/lutador.gd:190: var ai_runa := -1               # Disputa das Runas: runa que o bot escolheu
+nucleo/lutador.gd:191: var ai_ult_pos := Vector2.INF
+nucleo/lutador.gd:203: var ai_ult_t := 0.0            # há quanto tempo a ultimate está pronta
+nucleo/lutador.gd:238: var dojo_sim := false          # herói do simulador do Dojo (com vida e defesas reais), e não boneco de palha
+nucleo/dados_loading.gd:9: const MAPA_RUNAS := "res://data/mapas3d/ilhas_runas.json"
+nucleo/dados_loading.gd:10: const RUNAS := "res://data/runas.json"
+nucleo/dados_loading.gd:23: ## Nome do mapa sem a medida entre parênteses. O Dojo tem mapa próprio, com nome em textos_versus.json.
+nucleo/dados_loading.gd:27: 	if modo == "runas":
+nucleo/dados_loading.gd:28: 		return str(_json(MAPA_RUNAS).get("nome", ""))
+nucleo/dados_loading.gd:37: ## Pontos para vencer. 0 = modo sem meta (Dojo).
+nucleo/dados_loading.gd:41: 	if modo == "runas":
+nucleo/dados_loading.gd:42: 		return int(_json(RUNAS).get("pontos_iniciais", 150))   # pontos com que cada time começa
+nucleo/dados_loading.gd:63: 	if modo == "runas":
+nucleo/dados_loading.gd:118: 	if modo == "runas":
+nucleo/dojo.gd:2: # SIMULADOR DO DOJO: tudo que existe no Dojo além do mapa e das opções do ESC.
+nucleo/dojo.gd:8: # Lugares, nomes e tempos: data/dojo.json (blocos alvos, disparos, simulador, carga_suprema, recarga, buffs, medidor).
+nucleo/dojo.gd:9: # Desenho das peças em 3D: arena3d/mapa_dojo.gd. Boneco de palha: arena3d/boneco_treino_3d.gd.
+nucleo/dojo.gd:22: 	var b = g.dojo_cfg().get(nome, {})
+nucleo/dojo.gd:33: 		if m.dummy and m.dojo_sim:
+nucleo/dojo.gd:40: 	g.dojo_carga_t = 0.0
+nucleo/dojo.gd:41: 	g.dojo_recarga_t = 0.0
+nucleo/dojo.gd:42: 	g.dojo_tiros.clear()
+nucleo/dojo.gd:43: 	g.dojo_dentro.clear()
+nucleo/dojo.gd:45: 	for a in g.dojo_cfg().get("alvos", []):
+nucleo/dojo.gd:51: 	if g.dojo_sim_cls == "":
+nucleo/dojo.gd:52: 		g.dojo_sim_cls = str(S.get("heroi_inicial", "war"))
+nucleo/dojo.gd:53: 	trazer(g, g.dojo_sim_cls, g.dojo_sim_skin, false)
+nucleo/dojo.gd:74: 	m.dojo_sim = true
+nucleo/dojo.gd:89: 	g.dojo_sim_cls = cls
+nucleo/dojo.gd:90: 	g.dojo_sim_skin = skin
+nucleo/dojo.gd:100: 	var out: Array = [["", TX.t("config.dojo.visual_normal")]]
+nucleo/dojo.gd:120: 	g.dojo_carga_t = maxf(0.0, g.dojo_carga_t - g.DT)
+nucleo/dojo.gd:121: 	g.dojo_recarga_t = maxf(0.0, g.dojo_recarga_t - g.DT)
+nucleo/dojo.gd:125: 			g.dojo_dentro.erase(nome)   # saiu, até durante a recarga: a próxima pisada responde
+nucleo/dojo.gd:128: 	if g.dojo_carga_t <= 0.0 and m.rage_t <= 0.0 and _pisou(g, m, "carga_suprema", m.ult < 100.0):
+nucleo/dojo.gd:131: 		g.dojo_carga_t = float(bloco(g, "carga_suprema").get("recarga_s", 1.5))
+nucleo/dojo.gd:132: 		_festa(g, "carga_suprema", "config.dojo.ult_pronta", Color(1.0, 0.82, 0.3))
+nucleo/dojo.gd:133: 	if g.dojo_recarga_t <= 0.0 and _pisou(g, m, "recarga", _tem_recarga(m)):
+nucleo/dojo.gd:134: 		RECARGA.aplicar(m.cd, {}, true)  # no Dojo zera também o tempo da ult
+nucleo/dojo.gd:137: 		g.dojo_recarga_t = float(bloco(g, "recarga").get("recarga_s", 1.5))
+nucleo/dojo.gd:138: 		_festa(g, "recarga", "config.dojo.recarga_pronta", Color(0.45, 0.75, 1.0))
+nucleo/dojo.gd:155: 	var entrou: bool = not g.dojo_dentro.has(nome)
+nucleo/dojo.gd:156: 	g.dojo_dentro[nome] = true
+nucleo/dojo.gd:162: 	for k in ["q", "e", "s", "p", "f", "r"]:  # a ult conta: a recarga do Dojo zera o tempo dela
+nucleo/dojo.gd:196: 	if g.dojo_inimigo_modo != "atirando":
+nucleo/dojo.gd:197: 		g.dojo_tiros.clear()
+nucleo/dojo.gd:204: 		if not m.dummy or m.dojo_sim:
+nucleo/dojo.gd:208: 		if not g.dojo_tiros.has(m):
+nucleo/dojo.gd:209: 			g.dojo_tiros[m] = g.gtime + 0.8 + float(ordem[m.dhome.y])
+nucleo/dojo.gd:210: 		if g.gtime < float(g.dojo_tiros[m]):
+nucleo/dojo.gd:212: 		g.dojo_tiros[m] = g.gtime + float(D.get("intervalo_s", 1.8))
+nucleo/dojo.gd:218: 			float(D.get("dano", 20.0)), {"src": "dojo", "col": g.team_col(m), "origem_x": m.x + cos(a) * 20.0, "origem_y": m.dhome.y})
+nucleo/dojo.gd:256: 		g.ft(t, TX.t("config.dojo.eliminado"), Color(1.0, 0.45, 0.35), 20, 1.1)
+nucleo/dojo.gd:265: 	var out: Array = [[TX.t("config.dojo.dps"), "%d" % roundi(g.dummy_dps(m))],
+nucleo/dojo.gd:266: 		[TX.t("config.dojo.total"), "%d" % roundi(m.dtotal)],
+nucleo/dojo.gd:267: 		[TX.t("config.dojo.maior"), "%d" % roundi(m.dbig)],
+nucleo/dojo.gd:268: 		[TX.t("config.dojo.golpes"), "%d" % m.dgolpes]]
+nucleo/dojo.gd:270: 		out.append([TX.t("config.dojo.eliminado_em"), ("%.1f s" % m.dqueda_t).replace(".", ",")])
+nucleo/dojo.gd:300: 			var s := TX.t("config.dojo.trazer_heroi")
+nucleo/dojo.gd:310: 			_rotulo(g, TX.t("config.dojo.simulador"), t)
+nucleo/dojo.gd:311: 	_rotulo_buff(g, bloco(g, "carga_suprema"), "config.dojo.carga")
+nucleo/dojo.gd:312: 	_rotulo_buff(g, bloco(g, "recarga"), "config.dojo.recarga")
+nucleo/dojo.gd:315: 		_rotulo_buff(g, b.merged(B), "config.dojo.buff_" + str(b.get("tipo", "")))
+nucleo/cartas.gd:419: 	var ui: float = g.modv(m, "ult_inicial")
+nucleo/cartas.gd:426: static func mult_ataque(g, s, t, src: String = "") -> float:
+nucleo/cartas.gd:548: static func mult_alcance_perto(g, a: Dictionary) -> float:
+nucleo/cartas.gd:558: static func mult_alcance_mira(g, m, k: String) -> float:
+nucleo/pos_partida.gd:116: 			"ouro":_ouro_base(caos or g.mode == "runas", lugar, r, tempo) if humano and not g.adm_used else -1})
+nucleo/pos_partida.gd:121: 	final.merge({"mapa":"Ilhas Partidas" if g.mode == "runas" else "Mapa base" if g.render3d else {"ceu":"Céu","vulcao":"Vulcão"}.get(g.map_name,g.map_name.capitalize()),
+nucleo/pos_partida.gd:122: 		"modo":"Disputa das Runas" if g.mode == "runas" else ("Ascensão" if g.render3d else ("Caos em duplas" if g.ffa_duplas else "Caos")) if caos else g.mode,
+nucleo/accounts.gd:631: 	if str(rec.get("mode", "")) in ["ffa", "runas"]:
+nucleo/accounts.gd:632: 		# Caos, Ascensão e Disputa das Runas: tabela própria com tetos, anti-farm e pagamento único (nucleo/colecao.gd)
+nucleo/projeteis.gd:53: 	if src == "dojo":
+nucleo/projeteis.gd:54: 		return "treino"   # tiro dos dummies do Dojo
+nucleo/recarga.gd:3: ## No Dojo ele zera o tempo de TODAS as habilidades, inclusive o da ult ("r") —
+nucleo/recarga.gd:4: ## é área de treino. Fora do Dojo ele nunca reseta a ult: só reduz o tempo
+nucleo/recarga.gd:7: ## aqui: quem enche a carga é o círculo de carga suprema do Dojo.
+nucleo/recarga.gd:12: static func aplicar(cd: Dictionary, cfg: Dictionary, no_dojo: bool) -> void:
+nucleo/recarga.gd:15: 	if no_dojo:
+nucleo/recarga.gd:18: 	var maxima := clampf(float(cfg.get("reducao_maxima_ult_fora_dojo", 0.5)), 0.0, 0.99)
+nucleo/recarga.gd:19: 	var reducao := clampf(float(cfg.get("reducao_percentual_ult_fora_dojo", 0.2)), 0.0, maxima)
+nucleo/modo_runas.gd:2: # DISPUTA DAS RUNAS (modo 5 x 5): regra pura, só a simulação local/anfitriã roda isto.
+nucleo/modo_runas.gd:8: #   Fim do ciclo ..... a cada 120 s, quem tem menos runas perde 20, 30 ou 40 (vantagem de 1, 2 ou 3).
+nucleo/modo_runas.gd:9: #                      Depois disso as três runas voltam a ser neutras.
+nucleo/modo_runas.gd:13: # Números: data/runas.json. Estado: g.runas (vai inteiro no snapshot da rede). Os pontos moram em
+nucleo/modo_runas.gd:14: # g.pontos_time, iguais aos dos outros modos. Tela: interface/hud_runas.gd. 3D: arena3d/runas_3d.gd.
+nucleo/modo_runas.gd:16: const MODO := "runas"
+nucleo/modo_runas.gd:17: const ARQUIVO := "res://data/runas.json"
+nucleo/modo_runas.gd:50: 	g.runas = {"lista": lista, "ciclo": 1, "ciclo_t": n("ciclo_s", 120.0), "tempo": 0.0, "avisos": [], "avisos_n": 0,
+nucleo/modo_runas.gd:52: 	# luta de dez jogadores: vida extra igual para todos, para a briga durar e o ciclo das runas decidir
+nucleo/modo_runas.gd:62: ## Lugares das runas (metros), do mesmo arquivo que monta o mapa.
+nucleo/modo_runas.gd:63: static func pontos_do_mapa(chave := "runas") -> Array:
+nucleo/modo_runas.gd:64: 	var d = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapas3d/ilhas_runas.json"))
+nucleo/modo_runas.gd:69: 	if g.runas.is_empty() or g.state != "play":
+nucleo/modo_runas.gd:71: 	g.runas["tempo"] = float(g.runas["tempo"]) + dt
+nucleo/modo_runas.gd:78: 	var espera: Dictionary = g.runas["espera"]
+nucleo/modo_runas.gd:83: 	for i in range(g.runas["lista"].size()):
+nucleo/modo_runas.gd:87: 	g.runas["ciclo_t"] = float(g.runas["ciclo_t"]) - dt
+nucleo/modo_runas.gd:88: 	if float(g.runas["ciclo_t"]) <= 0.0:
+nucleo/modo_runas.gd:115: 	var bases: Array = g.runas.get("bases", [])
+nucleo/modo_runas.gd:144: 	if i < 0 or i >= g.runas.get("lista", []).size() or not pode_pedir(m, g.runas["lista"][i]):
+nucleo/modo_runas.gd:166: 	var r: Dictionary = g.runas["lista"][i]
+nucleo/modo_runas.gd:174: 				g.runas["espera"][g.P.find(m)] = n("espera_interrompido_s", 0.6)
+nucleo/modo_runas.gd:190: 		if g.runas["espera"].has(g.P.find(o)) or not pode_canalizar(o):
+nucleo/modo_runas.gd:227: 	var r: Dictionary = g.runas["lista"][i]
+nucleo/modo_runas.gd:230: 	m.runas_capturadas += 1
+nucleo/modo_runas.gd:235: ## Quantas runas cada time tem agora: [time 0, time 1].
+nucleo/modo_runas.gd:238: 	for r in g.runas.get("lista", []):
+nucleo/modo_runas.gd:257: 	for r in g.runas["lista"]:
+nucleo/modo_runas.gd:260: 	g.runas["ciclo"] = int(g.runas["ciclo"]) + 1
+nucleo/modo_runas.gd:261: 	g.runas["ciclo_t"] = n("ciclo_s", 120.0)
+nucleo/modo_runas.gd:269: 	var tempo_acabou: bool = float(g.runas["tempo"]) >= n("limite_s", 900.0)
+nucleo/modo_runas.gd:274: 	g.runas["por"] = "tempo" if a > 0 and b > 0 else "pontos"
+nucleo/modo_runas.gd:275: 	for r in g.runas["lista"]:
+nucleo/modo_runas.gd:283: ## Os avisos vão no estado, numerados: cada PC monta o texto do seu ponto de vista (interface/hud_runas.gd).
+nucleo/modo_runas.gd:285: 	g.runas["avisos_n"] = int(g.runas["avisos_n"]) + 1
+nucleo/modo_runas.gd:286: 	var fila: Array = g.runas["avisos"]
+nucleo/modo_runas.gd:287: 	fila.append([g.runas["avisos_n"], tipo, time, valor])
+nucleo/modo_runas.gd:295: 	if g.runas.is_empty():
+nucleo/modo_runas.gd:298: 	for r in g.runas["lista"]:
+nucleo/modo_runas.gd:303: 	var minha_base := Vector2(float(g.runas["bases"][m.team][0]), float(g.runas["bases"][m.team][1])) if g.runas["bases"].size() > 1 else pos
+nucleo/modo_runas.gd:316: 	for i in range(g.runas["lista"].size()):
+nucleo/modo_runas.gd:317: 		var r: Dictionary = g.runas["lista"][i]
+nucleo/modo_runas.gd:334: 	var alvo: Dictionary = g.runas["lista"][melhor]
+ferramentas/prova_movimento_herois.gd:2: ## Prova Atlas real do jogo no Dojo, sem arte gerada: 8 direcoes idle, virada, ataque e print a 60 graus. Timing/peso em data/atlas_animacao.json.
+ferramentas/prova_movimento_herois.gd:29: 		push_error("ATLAS FALHOU: Dojo sem lutador")
+ferramentas/print_camera_50_60_75.gd:40: 	sim.settings["chat_fade_tempo"] = 1
+ferramentas/prova_daiken.gd:5: #        -s res://ferramentas/prova_daiken.gd -- <pasta> <cenas> [modo=dojo|1x1|ffa60] [recorte=0.36]
+ferramentas/prova_daiken.gd:21: var modo := "dojo"
+ferramentas/prova_daiken.gd:41: 		"dojo":
+ferramentas/print_aion_hud_melee.gd:36: 	func ult_ready(m) -> bool:
+ferramentas/print_runas.gd:2: # Fotos da Disputa das Runas: menu, seleção, loading, partida, captura, placar e fim.
+ferramentas/print_runas.gd:3: # Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes]
+ferramentas/print_runas.gd:5: var out := "user://prints-runas"
+ferramentas/print_runas.gd:53: 	g.UIH.JOGAR.modo_escolhido = "runas"
+ferramentas/print_runas.gd:56: 	g.mode = "runas"
+ferramentas/print_runas.gd:57: 	g.UIH.go_select(g, "runas")
+ferramentas/print_runas.gd:64: 		g.net.host("Runas")
+ferramentas/print_runas.gd:65: 	g.net.host_set_cfg({"modo": "runas"})
+ferramentas/print_runas.gd:75: 		"diff": 1, "mode": "runas", "ally_cls": ["arc", "mag", "brom", "ves"], "foe_cls": ["vorana", "aion", "dk", "atlas", "daiken"],
+ferramentas/print_runas.gd:87: 		if sim != null and sim.state == "play" and not sim.runas.is_empty():   # no aquecimento o estado também é "play"
+ferramentas/print_runas.gd:90: 		push_error("print_runas: a partida nao comecou")
+ferramentas/print_runas.gd:107: 	var r: Dictionary = sim.runas["lista"][0]
+ferramentas/print_runas.gd:118: 	sim.runas["lista"][1]["dono"] = 0
+ferramentas/print_runas.gd:119: 	sim.runas["lista"][2]["dono"] = 1
+ferramentas/print_runas.gd:120: 	sim.runas["ciclo_t"] = 47.0
+ferramentas/print_runas.gd:140: 	print("CLIQUE mouse em %s, runa sob o cursor %d, canalizando %s" % [str(tela), sim.HUD_RUNAS.no_cursor(sim), str(r["quem"] == eu)])
+ferramentas/print_runas.gd:145: 			sim.RUNAS.pedir(sim, eu, 0)
+ferramentas/print_runas.gd:155: 	sim.runas["ciclo_t"] = 0.1
+ferramentas/print_runas.gd:156: 	await _simular(func(): return int(sim.runas["ciclo"]) > 1)
+ferramentas/print_runas.gd:161: 		eu.x = float(sim.runas["bases"][lado][0]) + 40.0
+ferramentas/print_runas.gd:162: 		eu.y = float(sim.runas["bases"][lado][1]) + 60.0
+ferramentas/print_runas.gd:169: 	sim.RUNAS.abate(sim, sim.P[6], eu)
+ferramentas/print_runas.gd:178: 	var a: Dictionary = sim.runas["lista"][0]
+ferramentas/print_runas.gd:179: 	var b: Dictionary = sim.runas["lista"][1]
+ferramentas/print_runas.gd:180: 	var ppm: float = (float(b["x"]) - float(a["x"])) / (cena.mapa.runas_m[1].x - cena.mapa.runas_m[0].x)
+ferramentas/print_runas.gd:182: 		var c: Vector2 = (cena.mapa.pontes[i]["r"] as Rect2).get_center() - cena.mapa.runas_m[0]
+ferramentas/print_runas.gd:200: 	var r: Dictionary = sim.runas["lista"][0]
+ferramentas/prova_correio_daiken.gd:35: 	await cap("atlas-alpha-dojo")
+ferramentas/teste_lan_runas.gd:2: # DISPUTA DAS RUNAS EM REDE COM DUAS CÓPIAS DO JOGO no mesmo PC, uma em cada time, com bots completando.
+ferramentas/teste_lan_runas.gd:3: # Confere se o convidado vê os mesmos pontos, runas e relógio do anfitrião e recebe o fim certo.
+ferramentas/teste_lan_runas.gd:5: #   XDG_DATA_HOME=/tmp/r0 godot --headless --path . -s res://ferramentas/teste_lan_runas.gd -- --papel 0
+ferramentas/teste_lan_runas.gd:6: #   XDG_DATA_HOME=/tmp/r1 godot --headless --path . -s res://ferramentas/teste_lan_runas.gd -- --papel 1
+ferramentas/teste_lan_runas.gd:55: 			if c != null and c.sim != null and c.sim.net.in_match and c.sim.state == "play" and not c.sim.runas.is_empty():
+ferramentas/teste_lan_runas.gd:66: 	var erro: String = g.net.host("Runas") if papel == 0 else g.net.join("127.0.0.1")
+ferramentas/teste_lan_runas.gd:70: 		erro = g.net.host_set_cfg({"modo": "runas"})
+ferramentas/teste_lan_runas.gd:72: 			falhas.append("escolher runas deveria abrir 10 vagas: %s %d" % [erro, g.net.sala_vagas.size()])
+ferramentas/teste_lan_runas.gd:129: 		confere(sim.mode == "runas" and sim.P.size() == 10, "modo %s com %d lutadores" % [sim.mode, sim.P.size()])
+ferramentas/teste_lan_runas.gd:132: 		confere(c.runas3d != null, "as pedras das runas não foram montadas")
+ferramentas/teste_lan_runas.gd:139: 		sim.runas["lista"][1]["dono"] = 0
+ferramentas/teste_lan_runas.gd:140: 		sim.runas["lista"][2]["dono"] = 1
+ferramentas/teste_lan_runas.gd:144: 				m.x = float(sim.runas["lista"][0]["x"]) + 40.0
+ferramentas/teste_lan_runas.gd:145: 				m.y = float(sim.runas["lista"][0]["y"])
+ferramentas/teste_lan_runas.gd:146: 	if papel == 0 and passo == 2 and sim.runas["lista"][0]["quem"] != null and sim.runas["lista"][0]["quem"].peer != 0:
+ferramentas/teste_lan_runas.gd:152: 		sim.RUNAS.abate(sim, sim.P.filter(func(m): return m.team == 1)[0], sim.P[0])
+ferramentas/teste_lan_runas.gd:156: 			var donos: Array = sim.runas["lista"].map(func(r): return int(r["dono"]))
+ferramentas/teste_lan_runas.gd:157: 			print("VISTO [1] pontos %s, donos %s, ciclo em %.0f s" % [str(sim.pontos_time), str(donos), sim.runas["ciclo_t"]])
+ferramentas/teste_lan_runas.gd:158: 			confere(donos.slice(1) == [0, 1], "donos das runas no convidado: %s" % str(donos))
+ferramentas/teste_lan_runas.gd:159: 			var r: Dictionary = sim.runas["lista"][0]
+ferramentas/teste_lan_runas.gd:163: 			confere(float(sim.runas["ciclo_t"]) < 119.0, "o relógio do ciclo não chegou ao convidado")
+ferramentas/prova_efeitos.gd:10: #   opções: dojo | n=60 (lutadores) | impacto=0.3 (receita direto) | variante=ampliado
+ferramentas/prova_efeitos.gd:34: 	if op.has("dojo"):
+ferramentas/prova_efeitos.gd:60: 	base = cena.CENTRO + (Vector2(0, 40) if op.has("dojo") else Vector2(-60.0, 90.0))
+ferramentas/print_icones_vetor_hud.gd:35: 	func ult_ready(m) -> bool:
+ferramentas/foto_mapa_loading.gd:5: #   godot --path . --resolution 1280x720 -s res://ferramentas/foto_mapa_loading.gd -- dojo
+ferramentas/foto_mapa_loading.gd:8: const CENTRO := {"arena": Vector3(0, 0, 2), "dojo": Vector3.ZERO}
+ferramentas/foto_mapa_loading.gd:9: const DISTANCIA := {"arena": 62.0, "dojo": 34.0}
+ferramentas/foto_mapa_loading.gd:20: 	var mapa = load("res://arena3d/mapa_dojo.gd").new() if qual == "dojo" else load("res://arena3d/mapa_modular.gd").new()
+ferramentas/prova_skins_atlas.gd:2: ## Prova Atlas real do jogo no Dojo, sem arte gerada: 8 direcoes idle, virada, ataque e print a 60 graus. Timing/peso em data/atlas_animacao.json.
+ferramentas/prova_skins_atlas.gd:35: 		push_error("ATLAS FALHOU: Dojo sem lutador")
+ferramentas/prova_atlas_dojo.gd:2: ## Prova Atlas real do jogo no Dojo, sem arte gerada: 8 direcoes idle, virada, ataque e print a 60 graus. Timing/peso em data/atlas_animacao.json.
+ferramentas/prova_atlas_dojo.gd:29: 		push_error("ATLAS FALHOU: Dojo sem lutador")
+ferramentas/testar.gd:19: 	"recarga_ponteiro", "reducao_percentual_ult_fora_dojo", "reducao_maxima_ult_fora_dojo", "dano_ponteiro", "raio_ponteiro", "alcance_ponteiro", "velocidade_tecelao", "velocidade_ponteiro",
+ferramentas/testar.gd:30: const BOT_KEYS := ["reacao", "erro_mira", "previsao", "desvio", "uso_skill", "ult_espera", "cadencia", "pocao_vida", "carta_aleatoria", "dividir_alvos", "recuo", "passeio_frac", "esquiva_andando", "vida_recuo", "recuo_segundos", "recuo_espera", "busca_buff"]
+ferramentas/testar.gd:161: 	problems.append_array(load("res://ferramentas/testes/teste_runas.gd").rodar(sim))
+ferramentas/testar.gd:190: 	problems.append_array(load("res://ferramentas/testes/teste_dojo.gd").rodar(sim))
+ferramentas/testar.gd:191: 	problems.append_array(load("res://ferramentas/testes/teste_dojo_simulador.gd").rodar(sim))
+ferramentas/testar.gd:367: 		"queimar", "furia", "escudo_por_round", "explosao_ao_morrer", "velocidade_ao_abater", "ult_inicial", "cacador"]:
+ferramentas/print_hud_circular.gd:115: 	_salvar("hud_ult_pronta")
+ferramentas/print_config_dojo.gd:2: # Prova das Configurações e do Dojo com mouse e teclado de verdade: arrasta um volume, fecha e reabre,
+ferramentas/print_config_dojo.gd:3: # entra no Dojo, abre a aba com ESC, liga a ult cheia, fecha com ESC e troca de herói com H.
+ferramentas/print_config_dojo.gd:4: # Uso: godot --path . --resolution 1920x1080 -s res://ferramentas/print_config_dojo.gd -- <pasta> [en] [hub]
+ferramentas/print_config_dojo.gd:5: # "hub" para depois das configurações, sem entrar no Dojo.
+ferramentas/print_config_dojo.gd:101: 	g.P[0].ult_ready = false   # senão o jogo acha que a ult acabou de sair
+ferramentas/print_config_dojo.gd:102: 	await _foto("dojo_limpo")
+ferramentas/print_config_dojo.gd:105: 	_clicar(g, _linha(g.UIPA.linhas(g), "dojo_ult")["c"].get_center())
+ferramentas/print_config_dojo.gd:106: 	print("ult cheia: ", g.dojo_ult_cheia, " ult=", g.P[0].ult)
+ferramentas/print_config_dojo.gd:107: 	await _foto("dojo_aba")
+ferramentas/print_config_dojo.gd:110: 	await _foto("dojo_ult_cheia")
+ferramentas/print_config_dojo.gd:116: 	await _foto("dojo_escolha")
+ferramentas/print_config_dojo.gd:121: 	await _foto("dojo_heroi_trocado")
+ferramentas/print_icones_minimalistas.gd:52: 	func ult_ready(m) -> bool:
+ferramentas/prova_atlas.gd:8: #   dojo = no Dojo; sessenta = partida com 60; filme = usar com --write-movie arquivo.avi, sai com som;
+ferramentas/prova_atlas.gd:22: var dojo := false       # argumento dojo: grava no Dojo
+ferramentas/prova_atlas.gd:37: 	if "dojo" in ua:
+ferramentas/prova_atlas.gd:39: 		dojo = true
+ferramentas/print_dojo_simulador.gd:2: # Prova do simulador do Dojo dentro do jogo: terminal com F, escolha do herói, dano com medidor,
+ferramentas/print_dojo_simulador.gd:4: # Uso: godot --path . --resolution 1280x800 -s res://ferramentas/print_dojo_simulador.gd -- <pasta>
+ferramentas/print_dojo_simulador.gd:6: var out := "user://prints-dojo"
+ferramentas/print_dojo_simulador.gd:68: 	await _foto("dojo_inicio")
+ferramentas/print_dojo_simulador.gd:84: 	var alvo = g.DOJO.boneco_simulado(g)
+ferramentas/print_dojo_simulador.gd:92: 	g.P[0].ult_ready = false
+ferramentas/print_observador_adm.gd:2: # Prova visual do observador ADM e do Dojo sem menu no canto: entra no Dojo,
+ferramentas/print_observador_adm.gd:50: 				_salvar("print-dojo-sem-menu.png")
+ferramentas/print_observador_adm.gd:63: 			# voo roteirizado: sobe, afasta o zoom, atravessa o Dojo e volta
+ferramentas/print_loading.gd:2: # Prints da tela de loading sem precisar carregar a partida: livre com 8, equipes, um contra um, Dojo e erro.
+ferramentas/print_loading.gd:27: 	var dojo := {"mode": "treino", "acc_name": "Christopher", "my_cls": "atlas"}
+ferramentas/print_loading.gd:28: 	for caso in [["livre_8", cfg, {}, ""], ["equipes_sala", cfg, sala, ""], ["duelo", duelo, {}, ""], ["dojo", dojo, {}, ""],
+ferramentas/print_aion_formas.gd:66: # Espera por relogio, mesmo padrao do prova_fluxo e do prova_atlas_dojo:
+ferramentas/print_chat_comandos_resize_fade.gd:40: 	sim.settings["chat_fade_tempo"]=0; sim.settings["chat_fade_opacidade"]=0.15
+ferramentas/print_chat_comandos_resize_fade.gd:56: 	sim.settings["chat_fade_tempo"]=8; sim.chat_tab="geral"; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0-30.0
+ferramentas/print_chat_comandos_resize_fade.gd:60: 	sim.settings["chat_fade_tempo"]=0; sim.chat_ultima_atividade=Time.get_ticks_msec()/1000.0
+ferramentas/print_chat_comandos_resize_fade.gd:67: 	for k in ["chat_posicao","chat_largura","chat_altura","chat_fade_tempo","chat_fade_opacidade"]:
+ferramentas/print_hud_topo_simples.gd:40: 	sim.settings["chat_fade_tempo"] = 1
+ferramentas/prova_valeron_partida.gd:5: #        -s res://ferramentas/prova_valeron_partida.gd -- <pasta> war <cenas> [dojo | n=60] [recorte=0.42]
+ferramentas/prova_vesper.gd:8: #   dojo = roda no Dojo (treino); bots=60 = partida todos contra todos com 60; largura=18 muda o zoom.
+ferramentas/prova_vesper.gd:20: var dojo := false
+ferramentas/prova_vesper.gd:30: 		if a == "dojo":
+ferramentas/prova_vesper.gd:31: 			dojo = true
+ferramentas/prova_vesper.gd:39: 	if dojo:
+ferramentas/prova_vesper.gd:167: 		if sim.state == "play" and (sim.P.size() >= 2 or dojo):
+ferramentas/testes/teste_vorana.gd:120: 	for c in ["idle", "run", "stun", "selecao", "tiro_d", "tiro_e", "q_engatilha", "e_aro", "ult_liga", "ult_giro", "risca", "die"]:
+ferramentas/testes/teste_configuracoes.gd:3: # arrastar muda na hora, salvar e reabrir volta igual; no Dojo o ESC abre só a aba do Dojo.
+ferramentas/testes/teste_configuracoes.gd:8: 	"view_zoom_target", "dojo_ult_cheia", "tr_god", "tr_nocd", "dojo_inimigo_modo", "P", "my_cls", "hub_tab"]
+ferramentas/testes/teste_configuracoes.gd:19: 	_dojo(sim, falha)
+ferramentas/testes/teste_configuracoes.gd:32: 	for id in lista + CFG.dados()["dojo"]:
+ferramentas/testes/teste_configuracoes.gd:109: static func _dojo(sim, falha: Callable) -> void:
+ferramentas/testes/teste_configuracoes.gd:115: 	if not sim.pause_open or sim.pause_page != "dojo":
+ferramentas/testes/teste_configuracoes.gd:116: 		falha.call("ESC no Dojo não abriu a aba do Dojo")
+ferramentas/testes/teste_configuracoes.gd:119: 	if not "dojo_ult" in ids or not "dojo_heroi" in ids:
+ferramentas/testes/teste_configuracoes.gd:120: 		falha.call("aba do Dojo sem ult cheia ou troca de herói")
+ferramentas/testes/teste_configuracoes.gd:122: 	sim.dojo_ult_cheia = false
+ferramentas/testes/teste_configuracoes.gd:124: 		if l["id"] == "dojo_ult":
+ferramentas/testes/teste_configuracoes.gd:126: 	if not sim.dojo_ult_cheia or sim.P[0].ult != 100.0:
+ferramentas/testes/teste_configuracoes.gd:130: 		falha.call("ESC não fechou a aba do Dojo ou saiu do treino")
+ferramentas/testes/teste_daiken.gd:19: 	for trecho in ["Tres Badaladas", "Passo do Sino", "Toque que Para o Ar", "Grande Badalada", "dq_buf", "daiken/palma%d", "daiken/q%d", "r_ativar_aura", "r_onda_cone", "dult", "ult_recast", "q1u"]:
+ferramentas/testes/teste_daiken.gd:31: 	for k in ["q1", "q2", "q3", "q3u", "ult", "ult_recast"]:
+ferramentas/testes/teste_daiken.gd:37: 	# o Dojo sem recarga limpa m.chg todo quadro: guardado la, o Q nunca passava da primeira badalada
+ferramentas/testes/teste_daiken.gd:39: 		falhas.append("contador das badaladas em m.chg: no Dojo so sai o Q1")
+ferramentas/testes/teste_selo_arcano.gd:47: 		var ult_q: Dictionary = quads[0]
+ferramentas/testes/teste_selo_arcano.gd:48: 		var mi := ult_q["mi"] as MeshInstance3D
+ferramentas/testes/teste_selo_arcano.gd:51: 		var mat := ult_q["mat"] as ShaderMaterial
+ferramentas/testes/teste_observador_adm.gd:5: # Também trava o Dojo sem menu no canto: sem caixa CONTROLE na tela e com
+ferramentas/testes/teste_observador_adm.gd:6: # as ações do Dojo seguindo no ESC, aba Dojo. Devolve a lista de problemas.
+ferramentas/testes/teste_observador_adm.gd:20: 	# Dojo sem menu no canto, ações no ESC
+ferramentas/testes/teste_observador_adm.gd:23: 	if main_txt.contains("dojo_aba_aberta") or main_txt.contains("dojo_cursor_livre") \
+ferramentas/testes/teste_observador_adm.gd:24: 			or main_txt.contains("dojo_botoes") or main_txt.contains('"CONTROLE "'):
+ferramentas/testes/teste_observador_adm.gd:25: 		falha.call("caixa CONTROLE voltou para o canto do Dojo")
+ferramentas/testes/teste_observador_adm.gd:26: 	if not main_txt.contains("func dojo_acao"):
+ferramentas/testes/teste_observador_adm.gd:27: 		falha.call("dojo_acao sumiu, a aba Dojo do ESC ficou sem ações")
+ferramentas/testes/teste_observador_adm.gd:28: 	if not pausa_txt.contains('"dojo" if no_dojo(g) else "main"'):
+ferramentas/testes/teste_observador_adm.gd:29: 		falha.call("ESC sem aba Dojo dentro do Dojo")
+ferramentas/testes/teste_observador_adm.gd:31: 		falha.call("aba Dojo vazou para fora do Dojo")
+ferramentas/testes/teste_observador_adm.gd:33: 	# cena mínima: eu e um inimigo no Dojo
+ferramentas/testes/teste_espectador.gd:161: 	if jogo_base.contains("espectador pos-morte com visao clara") or jogo_base.contains("sem fog no Dojo e espectador claro"):
+ferramentas/testes/teste_cartas.gd:83: 		for outro in ["treino", "runas", "3x3"]:   # runas multiplica sozinho (data/runas.json)
+ferramentas/testes/teste_recarga_buff.gd:2: # Buff de recarga (Christopher, 23/12/2026): no Dojo zera o tempo da ult;
+ferramentas/testes/teste_recarga_buff.gd:3: # fora do Dojo nunca reseta a ult, só reduz percentual limitado do balance.json.
+ferramentas/testes/teste_recarga_buff.gd:26: 	var reducao := float(cfg.get("reducao_percentual_ult_fora_dojo", -1.0))
+ferramentas/testes/teste_recarga_buff.gd:27: 	var maxima := float(cfg.get("reducao_maxima_ult_fora_dojo", -1.0))
+ferramentas/testes/teste_recarga_buff.gd:29: 		falha.call("percentual fora do Dojo fora do limite: %s (máximo %s)" % [reducao, maxima])
+ferramentas/testes/teste_recarga_buff.gd:30: 	# Dojo: zera tudo, inclusive o tempo da ult
+ferramentas/testes/teste_recarga_buff.gd:31: 	var cd_dojo := _cd()
+ferramentas/testes/teste_recarga_buff.gd:32: 	RECARGA.aplicar(cd_dojo, cfg, true)
+ferramentas/testes/teste_recarga_buff.gd:33: 	for k in cd_dojo:
+ferramentas/testes/teste_recarga_buff.gd:34: 		if float(cd_dojo[k]) != 0.0:
+ferramentas/testes/teste_recarga_buff.gd:35: 			falha.call("no Dojo não zerou %s" % k)
+ferramentas/testes/teste_recarga_buff.gd:36: 	# Fora do Dojo: habilidades zeram, ult só reduz o percentual configurado
+ferramentas/testes/teste_recarga_buff.gd:41: 			falha.call("fora do Dojo não zerou %s" % k)
+ferramentas/testes/teste_recarga_buff.gd:43: 		falha.call("fora do Dojo a ult devia cair só %s, ficou %s" % [reducao, cd_fora["r"]])
+ferramentas/testes/teste_recarga_buff.gd:46: 	RECARGA.aplicar(cd_teto, {"reducao_percentual_ult_fora_dojo": 1.0, "reducao_maxima_ult_fora_dojo": 0.5}, false)
+ferramentas/testes/teste_recarga_buff.gd:48: 		falha.call("teto de redução fora do Dojo não segurou: %s" % cd_teto["r"])
+ferramentas/testes/teste_recarga_buff.gd:50: 	RECARGA.aplicar(cd_absurdo, {"reducao_percentual_ult_fora_dojo": 1.0, "reducao_maxima_ult_fora_dojo": 1.0}, false)
+ferramentas/testes/teste_recarga_buff.gd:52: 		falha.call("fora do Dojo a recarga resetou a ult")
+ferramentas/testes/teste_hub_dojo_teclas.gd:2: ## Hub e Dojo: regra modular, Enter inerte, engrenagem separada,
+ferramentas/testes/teste_hub_dojo_teclas.gd:3: ## sair da conta com confirmação e teclas do Dojo travadas.
+ferramentas/testes/teste_hub_dojo_teclas.gd:4: ## Rode com: godot --headless --path . -s res://ferramentas/testes/teste_hub_dojo_teclas.gd
+ferramentas/testes/teste_hub_dojo_teclas.gd:25: 	if not main.contains("code == KEY_H"): falhas.append("Dojo sem trava de teclas")
+ferramentas/testes/teste_hub_dojo_teclas.gd:26: 	if main.contains("training_key(KEY_Y)") or main.contains("training_key(KEY_0)"): falhas.append("atalho escondido do Dojo")
+ferramentas/testes/teste_hub_dojo_teclas.gd:27: 	if main.contains("dojo_aba_aberta") or main.contains("dojo_cursor_livre") or main.contains("dojo_botoes"): falhas.append("caixa CONTROLE do Dojo voltou")
+ferramentas/testes/teste_hub_dojo_teclas.gd:28: 	if main.contains('"CONTROLE "'): falhas.append("aba CONTROLE desenhada na tela do Dojo")
+ferramentas/testes/teste_hub_dojo_teclas.gd:29: 	if not main.contains("tr_nocd = false"): falhas.append("Dojo não nasce sem recarga")
+ferramentas/testes/teste_hub_dojo_teclas.gd:30: 	if not pausa.contains('"dojo" if no_dojo(g) else "main"'): falhas.append("ESC no Dojo não abre a aba do Dojo")
+ferramentas/testes/teste_hub_dojo_teclas.gd:31: 	if not pausa.contains('g.mode == "treino" and g.state == "play"'): falhas.append("aba Dojo vazou para fora do Dojo")
+ferramentas/testes/teste_hub_dojo_teclas.gd:32: 	if main.contains("RESETAR SKILLS (0)"): falhas.append("reset duplicado voltou para a direita do Dojo")
+ferramentas/testes/teste_hub_dojo_teclas.gd:64: 		print("TESTE HUB DOJO TECLAS OK")
+ferramentas/testes/teste_valeron_modelo.gd:14: const DUAS_MAOS := {"attack3": Vector2(0.0, 0.5), "q_sismico": Vector2(0.15, 0.9), "ult_quebra": Vector2(0.1, 1.1)}
+ferramentas/testes/teste_brom_forma.gd:45: 	for n in ["idle", "run", "attack2", "q_terremoto", "colosso_idle", "colosso_run", "colosso_attack2", "colosso_q_terremoto", "ult_colosso"]:
+ferramentas/testes/teste_brom_forma.gd:69: 	if v.clipe != "ult_colosso":
+ferramentas/testes/teste_lyra_feedback.gd:181: 	if fonte_ui.contains("ult_barra") or fonte_ui.contains("ULT PRONTA"):
+ferramentas/testes/teste_lyra_feedback.gd:183: 	if not fonte_ui.contains("ult_som") or not fonte_ui.contains("ult_anel_pulso_px"):
+ferramentas/testes/teste_runas.gd:2: # DISPUTA DAS RUNAS: pontos, captura, ciclo, fim, mapa e sala. Cria a própria simulação, sem tela.
+ferramentas/testes/teste_runas.gd:4: const REGRA := preload("res://nucleo/modo_runas.gd")
+ferramentas/testes/teste_runas.gd:12: 			problemas.append("Runas: " + texto)
+ferramentas/testes/teste_runas.gd:31: 	var m = load("res://arena3d/mapa_runas.gd").new()
+ferramentas/testes/teste_runas.gd:39: 	g.mode = "runas"
+ferramentas/testes/teste_runas.gd:61: 	for r in g.runas["lista"]:
+ferramentas/testes/teste_runas.gd:67: 	g.runas["espera"] = {}
+ferramentas/testes/teste_runas.gd:68: 	g.runas["ciclo_t"] = REGRA.n("ciclo_s", 120.0)
+ferramentas/testes/teste_runas.gd:80: 	m.x = float(g.runas["lista"][i]["x"]) + 30.0
+ferramentas/testes/teste_runas.gd:81: 	m.y = float(g.runas["lista"][i]["y"])
+ferramentas/testes/teste_runas.gd:122: 	confere.call(g.runas["lista"][0]["quem"] == null and int(g.runas["lista"][0]["dono"]) == -1, "sem clicar na runa ninguém captura")
+ferramentas/testes/teste_runas.gd:126: 	var runa := Vector2(float(g.runas["lista"][0]["x"]), float(g.runas["lista"][0]["y"]))
+ferramentas/testes/teste_runas.gd:139: 	confere.call(g.runas["lista"][0]["quem"] == a, "clicou, começa a canalizar no mesmo instante")
+ferramentas/testes/teste_runas.gd:148: 	confere.call(g.runas["lista"][0]["quem"] == a, "clicou andando e parou logo: canaliza")
+ferramentas/testes/teste_runas.gd:155: 	confere.call(g.runas["lista"][0]["quem"] == null, "clique antigo não pode começar a captura depois")
+ferramentas/testes/teste_runas.gd:161: 	confere.call(int(g.runas["lista"][0]["dono"]) == -1, "a runa não pode virar antes do tempo de captura")
+ferramentas/testes/teste_runas.gd:163: 	confere.call(int(g.runas["lista"][0]["dono"]) == 0, "canalizar até o fim captura a runa")
+ferramentas/testes/teste_runas.gd:170: 	confere.call(int(g.runas["lista"][0]["dono"]) == 1 and g.pontos_time == [149, 149], "o inimigo pode tomar a runa de volta")
+ferramentas/testes/teste_runas.gd:187: 		confere.call(g.runas["lista"][1]["quem"] == null and float(g.runas["lista"][1]["t"]) == 0.0, "%s deveria interromper a captura" % nome)
+ferramentas/testes/teste_runas.gd:192: 		confere.call(int(g.runas["lista"][1]["dono"]) == -1, "%s: depois de interromper, só recomeça com outro clique" % nome)
+ferramentas/testes/teste_runas.gd:200: 	var minha: Array = g.runas["bases"][0]
+ferramentas/testes/teste_runas.gd:238: 			g.runas["lista"][i]["dono"] = caso[0][i]
+ferramentas/testes/teste_runas.gd:239: 		var ciclo := int(g.runas["ciclo"])
+ferramentas/testes/teste_runas.gd:244: 		confere.call(REGRA.contagem(g) == [0, 0] and int(g.runas["ciclo"]) == ciclo + 1, "depois do ciclo as runas voltam a ser neutras")
+ferramentas/testes/teste_runas.gd:251: 	g.runas["tempo"] = 0.0
+ferramentas/testes/teste_runas.gd:263: 		g.runas["tempo"] = REGRA.n("limite_s", 900.0)
+ferramentas/testes/teste_runas.gd:268: # dez bots jogam sozinhos: disputam runas, ninguém para no vazio
+ferramentas/testes/teste_runas.gd:273: 	var m = load("res://arena3d/mapa_runas.gd").new()
+ferramentas/testes/teste_runas.gd:285: 		capturas += o.runas_capturadas
+ferramentas/testes/teste_runas.gd:286: 	confere.call(capturas >= 2, "em 45 s os bots deveriam capturar runas: %d" % capturas)
+ferramentas/testes/teste_runas.gd:293: 	var m = load("res://arena3d/mapa_runas.gd").new()
+ferramentas/testes/teste_runas.gd:294: 	confere.call(m.runas_m.size() == 3 and m.bases_m.size() == 2 and m.spawns().size() == 10, "o mapa tem 3 runas, 2 bases e 10 pontos de nascer")
+ferramentas/testes/teste_runas.gd:295: 	confere.call(m.runas_m[1].is_equal_approx(m.runas_m[2] * Vector2(-1, 1)) and m.bases_m[0].is_equal_approx(m.bases_m[1] * Vector2(-1, 1)), "os dois lados do mapa têm de ser espelhados")
+ferramentas/testes/teste_runas.gd:302: 	var desenho = load("res://arena3d/runas_3d.gd").new()
+ferramentas/testes/teste_runas.gd:305: 	confere.call(luzes == m.runas_m.size(), "só as runas têm luz própria; achei %d" % luzes)
+ferramentas/testes/teste_runas.gd:309: 	var cena: Node = (load("res://assets/arena3d/runas/pecas_runas.glb") as PackedScene).instantiate()
+ferramentas/testes/teste_runas.gd:321: 		confere.call(caixa.grow(0.1).encloses(Rect2(-tam * 0.5, tam)), "a ponte %d cobre tudo onde dá para andar; refaça com ferramentas/blender/pecas_runas.py" % (i / 2))
+ferramentas/testes/teste_runas.gd:325: 	var visual = load("res://arena3d/mapa_runas.gd").new()
+ferramentas/testes/teste_runas.gd:342: 	# as runas em linha reta, com praça aberta em volta: nada sólido até 6 m da pedra
+ferramentas/testes/teste_runas.gd:343: 	confere.call(m.runas_m.all(func(r): return absf(r.y - m.runas_m[0].y) < 0.1), "as três runas ficam numa linha reta")
+ferramentas/testes/teste_runas.gd:344: 	for r: Vector2 in m.runas_m:
+ferramentas/testes/teste_runas.gd:352: 	# distância de cada base às runas, andando pelo chão
+ferramentas/testes/teste_runas.gd:362: 		dist.append(_andando(Vector2(nasc[lado * 5][0], nasc[lado * 5][1]), livre, m.runas_m))
+ferramentas/testes/teste_runas.gd:366: 	confere.call(absi(dist[0][1] - dist[1][2]) <= 2 and absi(dist[0][2] - dist[1][1]) <= 2, "as runas de fora têm de ser justas para os dois times: %s" % str(dist))
+ferramentas/testes/teste_runas.gd:398: 	var cfg: Dictionary = SALA.limpar_cfg({"modo": "runas", "capacidade": 10}, [], SALA.padrao("Teste"))
+ferramentas/testes/teste_runas.gd:399: 	confere.call(str(cfg["modo"]) == "runas", "a sala deveria aceitar o modo")
+ferramentas/testes/teste_loading_partida.gd:34: 		erros.append("loading: Dojo não tem meta de pontos")
+ferramentas/testes/teste_vesper_animacao.gd:33: 				[["ult_some"], "r"], [["ult_c1"], "r"], [["ult_c2"], "r"], [["ult_c3"], "r"], [["passo"], "s"]]:
+ferramentas/testes/teste_aion.gd:456: 	bot.ai_ult_t = 99.0
+ferramentas/testes/teste_aion.gd:535: 	bot.ai_ult_t = 10.0
+ferramentas/testes/teste_atlas.gd:373: 		var runas_aion: Dictionary = h3.get("aion", {}).get("arma_forma", {}).get("runas", {})
+ferramentas/testes/teste_atlas.gd:374: 		if int(runas_aion.get("marcas", 0)) < 12 or int(runas_aion.get("quantidade", 0)) < 6:
+ferramentas/testes/teste_atlas.gd:375: 			falha.call("runas do Aion mago precisam de marcas e losangos")
+ferramentas/testes/teste_minimapa.gd:14: 	for k in ["settings", "pause_open", "pause_page", "slider_ativo", "minimapa_tex", "accounts", "runas", "render3d", "HALF3D", "RAD", "mode", "state", "P", "foe_cls", "my_cls", "match_vs", "los_mapa", "obstacles", "obs_draw", "spawns_mapa", "floor_on"]:
+ferramentas/testes/teste_dojo.gd:2: # Dojo: botão no hub, mapa único e novo, alvos, reset de skills e saída fácil.
+ferramentas/testes/teste_dojo.gd:6: 	var falha := func(s: String): problemas.append("Dojo: " + s)
+ferramentas/testes/teste_dojo.gd:7: 	var cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/dojo.json"))
+ferramentas/testes/teste_dojo.gd:9: 		falha.call("data/dojo.json sem alvos suficientes")
+ferramentas/testes/teste_dojo.gd:11: 	if not hub.contains("treinar_rect") or not hub.contains('"dojo"') or not hub.contains("go_training()"):
+ferramentas/testes/teste_dojo.gd:12: 		falha.call("botão Dojo não voltou no hub")
+ferramentas/testes/teste_dojo.gd:14: 	for velho in ["dojo_sair_rect", "draw_training_hud", "botao_sair"]:
+ferramentas/testes/teste_dojo.gd:16: 			falha.call("menu de canto do Dojo voltou: " + velho)
+ferramentas/testes/teste_dojo.gd:17: 	for trecho in ["dojo_reset_skills", "ESC no Dojo abre só a aba do Dojo", "nas abas do hub o ESC volta para a tela principal do hub", 'UIH.set_tab(self, "jogar")']:
+ferramentas/testes/teste_dojo.gd:26: 		falha.call("Dojo não abriu direto, sem partida")
+ferramentas/testes/teste_dojo.gd:28: 		falha.call("Dojo sem as quatro bordas baixas e o terminal, ou com buff sorteado de partida")
+ferramentas/testes/teste_dojo.gd:34: 		falha.call("Dojo sem bonecos de treino")
+ferramentas/testes/teste_dojo.gd:39: 		sim.dojo_reset_skills()
+ferramentas/testes/teste_dojo.gd:45: 	var mapa_src := FileAccess.get_file_as_string("res://arena3d/mapa_dojo.gd")
+ferramentas/testes/teste_dojo.gd:46: 	for trecho in ["_piso", "_bordas", "_parede_norte", "_faixa_de_buffs", "_terminal_solido", "borda_dojo", "_fundo_epico", "_ilha_fundo", "_nuvens_e_poeira", "ilha_flutuante", "nevoa_violeta", "cachoeira"]:
+ferramentas/testes/teste_dojo.gd:48: 			falha.call("mapa_dojo.gd sem " + trecho)
+ferramentas/testes/teste_dojo.gd:50: 	if not jogo_src.contains("mapa = MAPA_DOJO.new()"):
+ferramentas/testes/teste_dojo.gd:51: 		falha.call("jogo_base não abre o mapa do Dojo no treino")
+ferramentas/testes/teste_dojo.gd:56: 		falha.call("data/dojo.json sem bloco mapa do Dojo")
+ferramentas/testes/teste_dojo.gd:60: 		falha.call("Dojo sem ilhas flutuantes suficientes no fundo_ceu")
+ferramentas/testes/teste_dojo.gd:66: 		falha.call("ilhas do Dojo altas demais para a câmera de 60 graus")
+ferramentas/testes/teste_nocthar.gd:7: const CLIPES := ["idle", "run", "attack", "q_corrente", "q_puxao", "e_marca", "e_chegada", "ult_eclipse", "dash", "hurt", "stun", "die"]
+ferramentas/testes/teste_nocthar.gd:36: 	for par in [["atk1", "b", "attack"], ["q1", "q", "q_corrente"], ["step4", "e", "e_marca"], ["step1", "e", "e_chegada"], ["ult1", "r", "ult_eclipse"]]:
+ferramentas/testes/teste_passos.gd:10:     if Passos.superficie_em("dojo", Vector2.ZERO, centro, 24.0) != "madeira": falhas += 1
+ferramentas/testes/teste_narracao_helmy.gd:16: 		"vitoria", "derrota", "empate", "dojo"]
+ferramentas/testes/teste_dojo_simulador.gd:2: # Simulador do Dojo (nucleo/dojo.gd): trazer herói com vida e defesas reais, medidor de dano,
+ferramentas/testes/teste_dojo_simulador.gd:5: const DOJO := preload("res://nucleo/dojo.gd")
+ferramentas/testes/teste_dojo_simulador.gd:10: 	var falha := func(s: String): problemas.append("Simulador do Dojo: " + s)
+ferramentas/testes/teste_dojo_simulador.gd:12: 	for campo in ["mode", "match_vs", "state", "P", "my_cls", "tr_god", "tr_nocd", "dojo_ult_cheia", "dojo_inimigo_modo",
+ferramentas/testes/teste_dojo_simulador.gd:13: 			"dojo_sim_cls", "dojo_sim_skin", "buffs", "proj", "pick_open", "pause_open", "obstacles", "gtime"]:
+ferramentas/testes/teste_dojo_simulador.gd:18: 	sim.dojo_sim_cls = ""
+ferramentas/testes/teste_dojo_simulador.gd:19: 	sim.dojo_sim_skin = ""
+ferramentas/testes/teste_dojo_simulador.gd:20: 	sim.dojo_ult_cheia = false
+ferramentas/testes/teste_dojo_simulador.gd:21: 	sim.dojo_inimigo_modo = "parado"
+ferramentas/testes/teste_dojo_simulador.gd:42: 	var S := DOJO.bloco(sim, "simulador")
+ferramentas/testes/teste_dojo_simulador.gd:43: 	var altar := DOJO.ponto(sim, S, "plataforma_x", "plataforma_y")
+ferramentas/testes/teste_dojo_simulador.gd:44: 	if DOJO.ponto(sim, S).distance_to(altar) > 110.0:
+ferramentas/testes/teste_dojo_simulador.gd:49: 		if m.dummy and not m.dojo_sim:
+ferramentas/testes/teste_dojo_simulador.gd:56: 	var y_buff := DOJO.ponto(sim, DOJO.bloco(sim, "carga_suprema")).y
+ferramentas/testes/teste_dojo_simulador.gd:57: 	if DOJO.ponto(sim, DOJO.bloco(sim, "recarga")).y != y_buff or sim.buffs.size() != 3 or not sim.buffs.all(func(b): return b["y"] == y_buff):
+ferramentas/testes/teste_dojo_simulador.gd:67: 	var palha: Array = sim.P.filter(func(m): return m.dummy and not m.dojo_sim)
+ferramentas/testes/teste_dojo_simulador.gd:68: 	sim.dojo_inimigo_modo = "parado"
+ferramentas/testes/teste_dojo_simulador.gd:72: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:75: 	sim.dojo_inimigo_modo = "atirando"
+ferramentas/testes/teste_dojo_simulador.gd:79: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:92: 	sim.dojo_tiros.clear()
+ferramentas/testes/teste_dojo_simulador.gd:93: 	sim.tr_god = false   # o Dojo nasce com vida infinita ligada
+ferramentas/testes/teste_dojo_simulador.gd:100: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:108: 	sim.dojo_inimigo_modo = "parado"
+ferramentas/testes/teste_dojo_simulador.gd:112: 	var m = DOJO.boneco_simulado(sim)
+ferramentas/testes/teste_dojo_simulador.gd:123: 	var c := DOJO.ponto(sim, DOJO.bloco(sim, "recarga"))
+ferramentas/testes/teste_dojo_simulador.gd:130: 	sim.dojo_recarga_t = 0.0
+ferramentas/testes/teste_dojo_simulador.gd:131: 	DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:132: 	if eu.cd["q"] != 0.0 or eu.cd["s"] != 0.0 or sim.dojo_recarga_t <= 0.0:
+ferramentas/testes/teste_dojo_simulador.gd:135: 		falha.call("círculo de recarga do Dojo não zerou o tempo da ult")
+ferramentas/testes/teste_dojo_simulador.gd:144: 		var timer: String = {"carga_suprema": "dojo_carga_t", "recarga": "dojo_recarga_t"}[nome]
+ferramentas/testes/teste_dojo_simulador.gd:145: 		var c := DOJO.ponto(sim, DOJO.bloco(sim, nome))
+ferramentas/testes/teste_dojo_simulador.gd:153: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:156: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:160: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:215: 	var palha: Array = sim.P.filter(func(m): return m.dummy and not m.dojo_sim)
+ferramentas/testes/teste_dojo_simulador.gd:223: 	sim.dojo_inimigo_modo = "atacando"
+ferramentas/testes/teste_dojo_simulador.gd:232: 	sim.dojo_inimigo_modo = "parado"
+ferramentas/testes/teste_dojo_simulador.gd:245: 		DOJO.trazer(sim, cls)
+ferramentas/testes/teste_dojo_simulador.gd:246: 		var m = DOJO.boneco_simulado(sim)
+ferramentas/testes/teste_dojo_simulador.gd:250: 		if sim.P.filter(func(o): return o.dojo_sim).size() != 1:
+ferramentas/testes/teste_dojo_simulador.gd:260: 	DOJO.trazer(sim, "atlas", "beta")
+ferramentas/testes/teste_dojo_simulador.gd:261: 	if sim.SKINS_HEROI.na_luta(sim, DOJO.boneco_simulado(sim)) != "beta":
+ferramentas/testes/teste_dojo_simulador.gd:266: 	DOJO.trazer(sim, "mag")
+ferramentas/testes/teste_dojo_simulador.gd:267: 	var m = DOJO.boneco_simulado(sim)
+ferramentas/testes/teste_dojo_simulador.gd:294: 	var c := DOJO.ponto(sim, DOJO.bloco(sim, "carga_suprema"))
+ferramentas/testes/teste_dojo_simulador.gd:297: 	sim.dojo_carga_t = 0.0
+ferramentas/testes/teste_dojo_simulador.gd:301: 	DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:306: 	DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:307: 	if not sim.ult_ready(eu) or sim.dojo_carga_t <= 0.0:
+ferramentas/testes/teste_dojo_simulador.gd:310: 	DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:314: 		DOJO.passo(sim)
+ferramentas/testes/teste_dojo_simulador.gd:321: 	var t := DOJO.ponto(sim, DOJO.bloco(sim, "simulador"))
+ferramentas/testes/teste_dojo_simulador.gd:324: 	if not DOJO.perto_terminal(sim):
+ferramentas/testes/teste_dojo_simulador.gd:326: 	_tecla(sim, DOJO.TECLA)
+ferramentas/testes/teste_dojo_simulador.gd:332: 	if sim.pick_open or DOJO.boneco_simulado(sim).cls != "brom" or sim.P[0].cls != meu:
+ferramentas/testes/teste_dojo_simulador.gd:336: 	_tecla(sim, DOJO.TECLA)
+mundo/passos.gd:17:     if map_id == "dojo":
+launcher/app/interface/item_menu.gd:22: 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+launcher/app/interface/principal.gd:299: 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+launcher/app/interface/cartao_noticia.gd:22: 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+launcher/app/interface/botao_jogar.gd:24: 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+launcher/app/interface/tema.gd:24: 	t.default_font = fonte_texto
+launcher/app/interface/tema.gd:25: 	t.default_font_size = 18
+launcher/app/interface/tema.gd:27: 	t.set_color("default_color", "RichTextLabel", cor("texto"))
+launcher/app/nucleo/rede.gd:25: 	if resultado != HTTPRequest.RESULT_SUCCESS:
+launcher/app/nucleo/rede.gd:83: 		HTTPRequest.RESULT_CANT_CONNECT, HTTPRequest.RESULT_CANT_RESOLVE:
+launcher/app/nucleo/rede.gd:85: 		HTTPRequest.RESULT_TIMEOUT:
+launcher/app/nucleo/rede.gd:87: 		HTTPRequest.RESULT_TLS_HANDSHAKE_ERROR:
+launcher/app/nucleo/rede.gd:89: 		HTTPRequest.RESULT_DOWNLOAD_FILE_CANT_OPEN, HTTPRequest.RESULT_DOWNLOAD_FILE_WRITE_ERROR:
+launcher/app/nucleo/rede.gd:91: 		HTTPRequest.RESULT_CONNECTION_ERROR:
+launcher/app/nucleo/baixador.gd:71: 	if resultado != HTTPRequest.RESULT_SUCCESS:
+rede/descoberta.gd:78: 	if str(cfg.get("modo", "")) == "runas":
+rede/validacao.gd:64: # clique numa runa (Disputa das Runas): só o número de uma runa que existe; -1 = recusado
+rede/sala_personalizada.gd:14: const RUNAS := preload("res://nucleo/modo_runas.gd")
+rede/sala_personalizada.gd:407: 	if str(cfg.get("modo", "")) == "runas":
+rede/sala_personalizada.gd:410: 			return "Disputa das Runas precisa de exatamente dois times. Deixe todo mundo em duas cores."
+rede/sala_personalizada.gd:412: 			if lados[cor].size() > int(RUNAS.n("jogadores_por_time", 5)):
+rede/sala_personalizada.gd:413: 				return "Disputa das Runas aceita até %d por time." % int(RUNAS.n("jogadores_por_time", 5))
+rede/sala_personalizada.gd:421: 	var modo: String = {"ascensao": "ASCENSÃO", "runas": "DISPUTA DAS RUNAS"}.get(str(cfg.get("modo", "")), "CAOS")
+rede/net.gd:18: const VERSION := "aoa-lan-20"   # aoa-lan-20: Disputa das Runas (modo runas na sala, runas no snapshot); aoa-lan-19: ferida e ferida_t no snapshot (carta Ferro em Brasa); aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+rede/net.gd:20: const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "dojo_sim", "dgolpes", "dinicio", "dqueda_t", "dnova", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_runa", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_esquiva", "ai_esquiva_t", "ai_retirada_t", "ai_ult_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd", "ai_desvio", "ai_desvio_t", "atlas_peca"]
+rede/net.gd:584: 	if str(bruta.get("modo", "")) == "runas" and str(sala_cfg.get("modo", "")) != "runas":
+rede/net.gd:587: 		bruta["capacidade"] = 2 * int(g.RUNAS.n("jogadores_por_time", 5))
+rede/net.gd:879: 	# runas: a simulação só conhece os times 0 e 1, qualquer que seja a cor escolhida na sala
+rede/net.gd:880: 	var runas := str(sala_cfg.get("modo", "")) == "runas"
+rede/net.gd:887: 		if runas:
+rede/net.gd:910: 	g.mode = "runas" if runas else "ffa"
+rede/net.gd:913: 	g.ffa_duplas = not runas
+rede/net.gd:914: 	g.equipes_partida = [0, 1] if runas else lados
+rede/net.gd:1142: 	return {"runas": enc(g.runas, idx), "st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
+rede/net.gd:1235: 	g.runas = {}
+rede/net.gd:1356: 	g.runas = dec(d.get("runas", {}))
+rede/net.gd:1393: 		if g.mode == "runas":
+rede/net.gd:1394: 			g.HUD_RUNAS.comecar(g)
+rede/net.gd:1531: # ---------------------------------------------------------------- clique na runa (Disputa das Runas)
+rede/net.gd:1537: # o convidado só diz em qual runa clicou; alcance, dono e canalização são conferidos em nucleo/modo_runas.gd
+rede/net.gd:1540: 	if role != "host" or not in_match or g.mode != "runas":
+rede/net.gd:1543: 	var limpa: int = VAL.limpar_runa(i, g.runas.get("lista", []).size())
+rede/net.gd:1548: 			g.RUNAS.pedir(g, m, limpa)
+rede/net.gd:1663: 	elif g.mode == "runas":
+rede/net.gd:1716: 	var runas := str(sala_cfg.get("modo", "")) == "runas"
+rede/net.gd:1721: 		"ffa_duplas": not runas, "my_pocao": g.my_pocao, "rede": true, "mode": "runas" if runas else "ffa"})
+combate/combate.gd:123: 	if t.hp <= 0.0 or g.DOJO.tiro_de_treino(g, t, s):
+combate/combate.gd:125: 	# Disputa das Runas: dentro da própria base ninguém perde vida (nem dá esquiva perfeita de graça)
+combate/combate.gd:150: 		n *= CARTAS.mult_ataque(g, s, t, hsrc)
+combate/combate.gd:237: 		g.DOJO.registrar_golpe(g, t, n, bool(o.get("dot", false)))   # medidor; se a vida acabou, volta cheia
+combate/combate.gd:241: 		t.ult = minf(100.0, t.ult + n * g.gv("ult_por_dano_recebido", 2.4) * fury_t)
+combate/combate.gd:247: 				s.ult = minf(100.0, s.ult + n * g.gv("ult_por_dano_causado", 1.8) * (1.0 + g.modv(s, "ult")) * fury_s)
+combate/combate.gd:365: 	if g.mode in ["3x3", "ffa", "runas"]:
+combate/combate.gd:366: 		if g.mode == "runas":
+combate/combate.gd:367: 			g.RUNAS.abate(g, t, killer)   # o time de quem caiu perde pontos e ele renasce na base
+combate/feedback.gd:104: 		"ult_lyra":
+combate/feedback.gd:105: 			return texto("ult_lyra", "CHUVA DE FLECHAS!")
