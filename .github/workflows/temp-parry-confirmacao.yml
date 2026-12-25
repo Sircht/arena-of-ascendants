@@ -37,11 +37,11 @@ jobs:
               p=pathlib.Path(path); s=p.read_text(); assert old in s, (path,old); p.write_text(s.replace(old,new,1))
           edit('data/efeitos_skill/war.json','"valeron_parry"','"parry_confirmacao"')
           edit('combate/impacto.gd','g.sfx.play("parry")','g.sfx.play("parry_confirmacao")')
-          old='\tp.pitch_scale = randf_range(0.96, 1.04)'
+          old='\tp.pitch_scale = pitch * randf_range(0.96, 1.04)'
           new=('\tvar _pmin := MIX.num(["variacao_sons", kind, "pitch_min"], 0.96)\n'
                '\tvar _pmax := MIX.num(["variacao_sons", kind, "pitch_max"], 1.04)\n'
                '\tvar _vvar := MIX.num(["variacao_sons", kind, "volume_var_db"], 0.0)\n'
-               '\tp.pitch_scale = randf_range(_pmin, _pmax)\n'
+               '\tp.pitch_scale = pitch * randf_range(_pmin, _pmax)\n'
                '\tif _vvar > 0.0:\n\t\tp.volume_db = minf(-1.0, p.volume_db + randf_range(-_vvar, _vvar))')
           edit('mundo/sfx.gd',old,new)
           p=pathlib.Path('data/audio.json'); s=p.read_text(); json.loads(s)
