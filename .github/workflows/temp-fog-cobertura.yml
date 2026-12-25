@@ -73,7 +73,7 @@ jobs:
           		print("FOG_COBERTURA_OK")
           	quit(0)
           GD
-          timeout 240 xvfb-run -a -s "-screen 0 960x540x24" /tmp/godot --rendering-driver opengl3 --path . -s ferramentas/print_fog_cobertura.gd -- antes 2>&1 | grep -E "PRINT_FOG|ERROR|SCRIPT" | head -20
+          git show origin/main:shaders/fog_reel.gdshader > shaders/fog_reel.gdshader && timeout 240 xvfb-run -a -s "-screen 0 960x540x24" /tmp/godot --rendering-driver opengl3 --path . -s ferramentas/print_fog_cobertura.gd -- antes; git checkout -- shaders/fog_reel.gdshader 2>&1 | grep -E "PRINT_FOG|ERROR|SCRIPT" | head -20
           ls -la docs/provas/fog-cobertura-antes.png
       - name: Aplicar correcao fog + particulas
         run: |
@@ -111,7 +111,7 @@ jobs:
           	ALPHA = alfa * escurecer;
           }
           '''
-          pathlib.Path('shaders/fog_reel.gdshader').write_text(shader)
+          pass # shader ja commitado na branch
           p = pathlib.Path('arena3d/jogo_base.gd')
           s = p.read_text()
           def troca(velho, novo):
@@ -120,10 +120,10 @@ jobs:
               s = s.replace(velho, novo)
           troca('func _criar_fog() -> void:', 'var _fog_mat: ShaderMaterial\nvar _fog_particulas: Array = []\n\nfunc _criar_fog() -> void:')
           troca('\tmi.mesh = mapa.manto_visao(0.18) if mapa.has_method("manto_visao") else _manto(0.18)', '\t# Cobertura TOTAL: plano gigante centrado no mapa. O manto so das ilhas\n\t# deixava grade/cidade/zona sem fog alem da borda, com linha reta dura.\n\tmi.mesh = _manto_total(0.18)')
-          troca('\tmat.render_priority = 1\n', '\tmat.set_shader_parameter("tamanho_mapa", Vector2(float(mapa.larg), float(mapa.prof)))\n\tmat.set_shader_parameter("alfa_max", _vis_num("alfa_nunca_visto", 0.55))\n\tmat.set_shader_parameter("alfa_fora", 0.0 if (modo_treino or adm_livre) else 1.0)\n\tmat.set_shader_parameter("fade_fora_m", maxf(2.5, _vis_num("fade_borda_m", 5.5) * 0.65))\n\t_fog_mat = mat\n\t# Acima da zona (2), do selo (3) e das particulas (0): nada vaza pela fog.\n\t# (a zona em si nao muda; so o veu passa a cobri-la fora da visao)\n\tmat.render_priority = 6\n')
+          troca('\tmat.render_priority = 1\n', '\tmat.set_shader_parameter("tamanho_mapa", Vector2(float(mapa.larg), float(mapa.prof)))\n\tmat.set_shader_parameter("alfa_max", _alfa_nunca())\n\tmat.set_shader_parameter("alfa_fora", 1.0)\n\tmat.set_shader_parameter("fade_fora_m", maxf(2.5, _num("fade_borda_m", 5.5) * 0.65))\n\t_fog_mat = mat\n\t# Acima da zona (2), do selo (3) e das particulas (0): nada vaza pela fog.\n\t# (a zona em si nao muda; so o veu passa a cobri-la fora da visao)\n\tmat.render_priority = 6\n')
           troca('func _manto(y: float) -> Mesh:', 'func _manto_total(y: float) -> PlaneMesh:\n\tvar pm := PlaneMesh.new()\n\tpm.size = Vector2(1600.0, 1600.0) # alem do far da camera/espectador\n\tpm.center_offset = Vector3(0, y, 0)\n\treturn pm\n\nfunc _manto(y: float) -> Mesh:')
           # particulas ambientes: coletar uma vez e ligar so onde ja foi visto
-          troca('func _passo_fog(delta: float) -> void:', '''func _coletar_particulas(no: Node) -> void:
+          troca('func _passo_fog() -> void:', '''func _coletar_particulas(no: Node) -> void:
           \tfor filho in no.get_children():
           \t\tif filho is CPUParticles3D:
           \t\t\t_fog_particulas.append(filho)
@@ -139,14 +139,14 @@ jobs:
           \t\t\tp.visible = true
           \t\t\tcontinue
           \t\tvar pos: Vector3 = p.global_position
-          \t\tvar cx := int((pos.x + float(mapa.larg) / 2.0) / fog_celula)
-          \t\tvar cz := int((pos.z + float(mapa.prof) / 2.0) / fog_celula)
+          \t\tvar cx := int((pos.x + float(mapa.larg) / 2.0) / CELULA_FOG)
+          \t\tvar cz := int((pos.z + float(mapa.prof) / 2.0) / CELULA_FOG)
           \t\t# foguinhos/brasas so onde faz sentido: area ja vista pelo time.
           \t\t# Em area nunca vista ficam ocultos (nao vazam pela fog).
-          \t\tp.visible = cx >= 0 and cz >= 0 and cx < fog_nx and cz < fog_nz and _fog_visto[cz * fog_nx + cx]
+          \t\tp.visible = cx >= 0 and cz >= 0 and cx < _fog_cols and cz < _fog_lins and _fog_visto[cz * _fog_cols + cx]
           
-          func _passo_fog(delta: float) -> void:''')
-          troca('\tif modo_treino or adm_livre:\n', '\tif _fog_mat != null:\n\t\t_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (modo_treino or adm_livre) else 1.0)\n\t_fog_particulas_atualizar(modo_treino or adm_livre)\n\tif modo_treino or adm_livre:\n')
+          func _passo_fog() -> void:''')
+          troca('\tif _modo == "treino" or _adm_sem_fog:\n', '\tif _fog_mat != null:\n\t\t_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_modo == "treino" or _adm_sem_fog) else 1.0)\n\t_fog_particulas_atualizar(_modo == "treino" or _adm_sem_fog)\n\tif _modo == "treino" or _adm_sem_fog:\n')
           p.write_text(s)
           print('PATCH_OK')
           PY
