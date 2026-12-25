@@ -101,7 +101,7 @@ jobs:
           novo=NL.join([ind+'le_chat.text = ""',ind+'if na_sala:',ind+T+'le_chat.grab_focus()',ind+'else:',ind+T+'le_chat.release_focus()',ind+T+'UICHAT.tocar(self)'])
           s=s[:m.start()]+novo+s[m.end():]
           ini=s.find('func _on_chat_submit')
-          mm=re.search(r'	le_chat\.grab_focus\(\)',s[ini:]); pos=ini+mm.start() if mm else -1
+          mm=re.search(NL+T+r'le_chat\.grab_focus\(\)',s[ini:]); pos=ini+mm.start() if mm else -1
           print('grab final pos',pos,'ini',ini)
           s=(s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):] if pos>ini else s)
           wr('main.gd',s)
@@ -121,7 +121,7 @@ jobs:
           T+'falha.call(UICHAT.fator_fade(8.0, 0.0, 9.0, false) == 0.0, "chat fechado continua oculto")',
           T+'falha.call(UICHAT.inatividade_dados() > 0.0, "tempo de inatividade modular em data/chat.json")',
           T+'falha.call(RUNAS.n("ult_inicial", 99.0) == 0.0, "captura comeca sem ult")',
-          T+'falha.call(RUNAS.n("ult_cooldown_inicial_s", 0.0) > 0.0, "captura tem cooldown inicial de ult")',T+'return problemas'])
+          T+'falha.call(RUNAS.n("ult_cooldown_inicial_s", 0.0) > 0.0, "captura tem cooldown inicial de ult")',T+'return problemas',T+'return problemas'])
           wr('ferramentas/testes/teste_chat_captura.gd',teste)
           s=rd('ferramentas/testar.gd')
           if 'teste_chat_captura' not in s:
