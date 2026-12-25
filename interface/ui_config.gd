@@ -49,16 +49,16 @@ static func limites(id: String) -> Array:
 
 
 # ---------------------------------------------------------------- onde fica cada linha
-static func tamanho(conta := "") -> Vector2:
+static func tamanho(conta := "", email := "") -> Vector2:
 	var fundo := 0.0
-	for l in linhas(Vector2.ZERO, COLUNA, conta):
+	for l in linhas(Vector2.ZERO, COLUNA, conta, email):
 		fundo = maxf(fundo, l["r"].end.y)
 	return Vector2(COLUNA * 2.0 + ENTRE_COLUNAS, fundo)
 
 
 ## Linhas da lista geral com o canto em `origem`: [{id, tipo, r (linha inteira), c (controle)}].
 ## tipo "grupo" é o nome do grupo.
-static func linhas(origem: Vector2, coluna := COLUNA, conta := "") -> Array:
+static func linhas(origem: Vector2, coluna := COLUNA, conta := "", email := "") -> Array:
 	var out: Array = []
 	var y := [0.0, 0.0]
 	for grupo in dados()["grupos"]:
@@ -69,7 +69,7 @@ static func linhas(origem: Vector2, coluna := COLUNA, conta := "") -> Array:
 		out.append({"id": grupo["id"], "tipo": "grupo", "r": Rect2(x, origem.y + y[col], coluna, TITULO)})
 		y[col] += TITULO
 		for id in grupo["linhas"]:
-			if id == "modo_admin" and conta.strip_edges().to_lower() != "saint":
+			if id == "modo_admin" and conta.strip_edges().to_lower() != "saint" and email.strip_edges().to_lower() != "christopher.jsc@icloud.com":
 				continue
 			out.append(_linha(id, Rect2(x, origem.y + y[col], coluna, LINHA)))
 			y[col] += LINHA

@@ -3035,8 +3035,14 @@ func close_chat() -> void:
 
 
 ## Console admin: crase + /admin. Saint supremo; admin/moderador via Supabase.
+func admin_email() -> String:
+	var e: String = supabase.email_online() if supabase != null else ""
+	if e == "" and accounts != null and acc_name != "":
+		e = str(accounts.email_of(acc_name)).strip_edges().to_lower()
+	return e
+
 func admin_cargo_atual() -> String:
-	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor)
+	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor, admin_email())
 
 func admin_online() -> bool:
 	return supabase != null and supabase.configurado() and supabase.logado_online()
@@ -3047,7 +3053,7 @@ func admin_pode_abrir() -> bool:
 func admin_atualizar_cargo() -> void:
 	if not admin_online():
 		admin_cargo_servidor = ""
-		is_adm = ADMINC.eh_saint(acc_name)
+		is_adm = ADMINC.eh_saint(acc_name, admin_email())
 		return
 	var r: Dictionary = await supabase.meu_cargo()
 	if bool(r.get("ok", false)):
@@ -3087,7 +3093,7 @@ func admin_executar(texto: String, origem: String) -> void:
 			return
 	prof["gold"] = accounts.gold_of(acc_name)
 	var gold_antes := int(prof["gold"])
-	var ctx := {"cargo": admin_cargo_servidor, "online": true, "amigos": party.size(), "loja_aberta": false}
+	var ctx := {"cargo": cargo, "online": true, "amigos": party.size(), "loja_aberta": false}
 	var r: Dictionary = ADMINC.executar(texto, acc_name, prof, ctx)
 	if bool(r.get("alterou", false)):
 		var delta := int(prof.get("gold", gold_antes)) - gold_antes
@@ -3313,6 +3319,7 @@ func entrar_conta(n: String) -> void:
 func _reabrir_conta_online(n: String) -> void:
 	if supabase == null or not await supabase.ao_entrar_conta(n):
 		return
+	admin_atualizar_cargo()
 	if acc_name == n and state == "hub":
 		prof = accounts.get_profile(acc_name)
 		UIH.recarregar_conta(self)

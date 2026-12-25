@@ -1,9 +1,9 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.84-alpha",
+  "versao": "0.1.85-alpha",
   "build": "",
-  "codinome": "Vesper sem esbranquiçar",
+  "codinome": "Saint reconhecida",
   "destaques": [
-    "Vesper nao fica mais esbranquicada no render da arena: o roxo e o preto da roupa voltam a aparecer"
+    "Console admin na crase reconhece a Saint pelo nome e pelo email da conta online"
   ]
 }
