@@ -108,3 +108,45 @@ static func medir(s: AudioStreamWAV) -> Dictionary:
         pico = maxf(pico, absf(v))
         soma += v * v
     return {"dur_s": float(n) / TAXA, "pico": pico, "rms": sqrt(soma / maxf(1.0, float(n)))}
+## Superficie pela laje do kit modular (2x2 m) sob o pe: caminho de pedra
+## fora do centro tambem e pedra (antes so o raio do centro contava, e a
+## avenida de laje_pedra soava grama/terra/areia pelo quadrante).
+## Retorna "" quando nao ha laje de chao no ponto.
+static func superficie_kit(instancias: Array, p: Vector2) -> String:
+	for inst in instancias:
+		if typeof(inst) != TYPE_DICTIONARY:
+			continue
+		var peca := String(inst.get("peca", ""))
+		if not peca.begins_with("laje_"):
+			continue
+		var pos: Array = inst.get("pos", [])
+		if pos.size() < 3:
+			continue
+		if absf(p.x - float(pos[0])) > 1.0 or absf(p.y - float(pos[2])) > 1.0:
+			continue
+		match peca:
+			"laje_pedra", "laje_pedra_quente", "laje_clara":
+				return "pedra"
+			"laje_grama":
+				return "grama"
+			"laje_terra":
+				return "terra"
+			_:
+				return ""
+	return ""
+
+static var _kit_cache: Array = []
+
+## Instancias do kit da ilha (cache; o JSON e a mesma fonte do visual).
+static func instancias_kit() -> Array:
+	if not _kit_cache.is_empty():
+		return _kit_cache
+	var f := FileAccess.open("res://data/mapa_ilha_kit.json", FileAccess.READ)
+	if f == null:
+		return _kit_cache
+	var d: Variant = JSON.parse_string(f.get_as_text())
+	if typeof(d) == TYPE_DICTIONARY:
+		var inst: Variant = (d as Dictionary).get("instancias", [])
+		if typeof(inst) == TYPE_ARRAY:
+			_kit_cache = inst
+	return _kit_cache
