@@ -17,8 +17,8 @@ jobs:
       - name: Godot + xvfb
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri unzip > /dev/null
-          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip
-          unzip -q /tmp/godot.zip -d /tmp && mv /tmp/Godot_v4.3-stable_linux.x86_64 /tmp/godot && chmod +x /tmp/godot
+          curl -sL -o /tmp/godot.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q /tmp/godot.zip -d /tmp && mv /tmp/Godot_v4.7-stable_linux.x86_64 /tmp/godot && chmod +x /tmp/godot
           /tmp/godot --version
           xvfb-run -a /tmp/godot --headless --path . --import 2>&1 | tail -3 || true
       - name: Ferramenta de prova (antes e depois)
@@ -28,19 +28,19 @@ jobs:
           func _initialize() -> void:
           	var args := OS.get_cmdline_user_args()
           	var depois: bool = args.has("depois")
-          	var cena = load("res://arena3d/jogo.tscn").instantiate()
-          	cena.set_meta("modo", "partida")
-          	cena.set_meta("mapa", "cidade_flutuante")
-          	cena.set_meta("personagem", "aion")
-          	cena.set_meta("time", 0)
+          	var cena = load("res://arena3d/jogo_base.tscn").instantiate()
+          	Engine.set_meta("arena3d_partida", {"mapa": "cidade_flutuante", "modo": "partida", "personagem": "aion", "time": 0, "espectador": false})
+          	pass
+          	pass
+          	pass
           	root.size = Vector2i(960, 540)
           	root.add_child(cena)
           	for i in 25:
           		await process_frame
           	var mapa = cena.mapa
           	var eu_m := Vector2(-float(mapa.larg) / 2.0 + 7.0, float(mapa.prof) / 2.0 - 7.0)
-          	cena.sim.definir_posicao(0, eu_m)
-          	cena.sim.definir_posicao(1, Vector2(float(mapa.larg) / 2.0 - 8.0, -float(mapa.prof) / 2.0 + 8.0))
+          	cena.sim.herois[cena.eu_idx].pos_m = eu_m
+          	cena.sim.herois[1 - cena.eu_idx].pos_m = ( Vector2(float(mapa.larg) / 2.0 - 8.0, -float(mapa.prof) / 2.0 + 8.0))
           	for i in 45:
           		await process_frame
           	var img := root.get_texture().get_image()
