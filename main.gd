@@ -1026,7 +1026,7 @@ func dummy_ai(m: Fighter) -> void:
 	else:
 		m.mx = 0.0
 		m.my = 0.0
-		if not m.dojo_sim:   # dummy de raia olha reto para o da frente
+		if bool(dojo_cfg().get("dummies", {}).get("travar_orientacao", true)) or not m.dojo_sim:   # dummy de raia olha reto para o da frente
 			m.ax = m.x + cos(DOJO.frente(self, m)) * 200.0
 			m.ay = m.y
 		# empurrado para longe: volta para o lugar dele quando param de bater
