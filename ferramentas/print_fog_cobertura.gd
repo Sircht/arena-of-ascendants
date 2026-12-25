@@ -53,12 +53,12 @@ func _process(_delta: float) -> bool:
 					ocultas += 1
 			print("PARTICULAS_OCULTAS_FOG ", ocultas, "/", cena._fog_particulas.size())
 			assert(ocultas > 0)
-			cena.modo_treino = true
-			cena._passo_fog(0.016)
+			sim.mode = "treino"
+			cena._passo_fog()
 			print("DOJO_ALFA_FORA ", mat.get_shader_parameter("alfa_fora"))
 			assert(float(mat.get_shader_parameter("alfa_fora")) < 0.01)
-			cena.modo_treino = false
-			cena._passo_fog(0.016)
+			sim.mode = "ffa"
+			cena._passo_fog()
 			assert(float(mat.get_shader_parameter("alfa_fora")) > 0.99)
 			print("FOG_COBERTURA_OK")
 		quit(0)
