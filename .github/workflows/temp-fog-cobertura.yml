@@ -33,15 +33,15 @@ jobs:
           	cena.set_meta("mapa", "cidade_flutuante")
           	cena.set_meta("personagem", "aion")
           	cena.set_meta("time", 0)
-          	root.size = Vector2i(1280, 720)
+          	root.size = Vector2i(960, 540)
           	root.add_child(cena)
-          	for i in 90:
+          	for i in 25:
           		await process_frame
           	var mapa = cena.mapa
           	var eu_m := Vector2(-float(mapa.larg) / 2.0 + 7.0, float(mapa.prof) / 2.0 - 7.0)
           	cena.sim.definir_posicao(0, eu_m)
           	cena.sim.definir_posicao(1, Vector2(float(mapa.larg) / 2.0 - 8.0, -float(mapa.prof) / 2.0 + 8.0))
-          	for i in 150:
+          	for i in 45:
           		await process_frame
           	var img := root.get_texture().get_image()
           	var nome := "depois" if depois else "antes"
@@ -73,7 +73,7 @@ jobs:
           		print("FOG_COBERTURA_OK")
           	quit(0)
           GD
-          xvfb-run -a /tmp/godot --path . -s ferramentas/print_fog_cobertura.gd -- antes 2>&1 | grep -E "PRINT_FOG|ERROR|SCRIPT" | head -20
+          timeout 240 xvfb-run -a -s "-screen 0 960x540x24" /tmp/godot --rendering-driver opengl3 --path . -s ferramentas/print_fog_cobertura.gd -- antes 2>&1 | grep -E "PRINT_FOG|ERROR|SCRIPT" | head -20
           ls -la docs/provas/fog-cobertura-antes.png
       - name: Aplicar correcao fog + particulas
         run: |
@@ -154,7 +154,7 @@ jobs:
           git diff --stat
       - name: Print depois + asserts
         run: |
-          xvfb-run -a /tmp/godot --path . -s ferramentas/print_fog_cobertura.gd -- depois 2>&1 | tee /tmp/depois.log | grep -E "PRINT_FOG|FOG_|PARTICULA|DOJO|ERROR|SCRIPT" | head -40
+          timeout 240 xvfb-run -a -s "-screen 0 960x540x24" /tmp/godot --rendering-driver opengl3 --path . -s ferramentas/print_fog_cobertura.gd -- depois 2>&1 | tee /tmp/depois.log | grep -E "PRINT_FOG|FOG_|PARTICULA|DOJO|ERROR|SCRIPT" | head -40
           grep -q FOG_COBERTURA_OK /tmp/depois.log
           ls -la docs/provas/fog-cobertura-*.png
       - name: Gate
