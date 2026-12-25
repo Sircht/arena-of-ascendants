@@ -200,7 +200,7 @@ func _parede_norte() -> void:
 	mi.material_override = _mat_dojo("parede", Vector2(vaos * 0.5, 1), false)
 	mi.position = Vector3(0, alt * 0.5, z + 0.26)
 	add_child(mi)
-	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), Color(0.80, 0.76, 0.68)), 0.5, 0.38)
+	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), Color(0.80, 0.76, 0.68), 0.5, 0.38)
 	_caixa_cor(Vector3(comp + 0.2, 0.22, 0.6), Vector3(0, alt + 0.26, z), AZUL, 0.2, 0.6)
 	for i in range(vaos + 1):
 		var x := -comp * 0.5 + comp * float(i) / float(vaos)
