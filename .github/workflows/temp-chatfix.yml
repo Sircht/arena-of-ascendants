@@ -5,14 +5,161 @@ on:
 permissions:
   contents: write
 jobs:
-  dump:
-    if: ${{ !contains(github.event.head_commit.message, '[dump]') }}
+  fix:
+    if: ${{ !contains(github.event.head_commit.message, '[dump]') && !contains(github.event.head_commit.message, 'chat: some') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with: {ref: chatfix, fetch-depth: 0}
-      - name: dump3
+      - name: aplicar correcoes
         run: |
-          { echo MAIN1700; awk 'NR>=1680&&NR<=1820{print NR": "$0}' main.gd; echo MAIN4100; awk 'NR>=4080&&NR<=4260{print NR": "$0}' main.gd; echo MAIN5550; awk 'NR>=5530&&NR<=5760{print NR": "$0}' main.gd; echo MAIN5950; awk 'NR>=5930&&NR<=6320{print NR": "$0}' main.gd; echo MAIN6500; awk 'NR>=6480&&NR<=6620{print NR": "$0}' main.gd; echo MAIN7900; awk 'NR>=7880&&NR<=8120{print NR": "$0}' main.gd; echo UICHAT; awk '{print NR": "$0}' interface/ui_chat.gd; echo GREPCHAT; grep -rn 'chat_' interface nucleo rede --include='*.gd' | head -n 300; echo CURSORJSON; cat data/cursor.json; echo GATE; cat ferramentas/gate_abas.py; echo GATEYML; cat .github/workflows/gate-abas.yml; } > _dump3.txt
+          python3 - <<'PY'
+          import re,json,os
+          T=chr(9); NL=chr(10)
+          def rd(p):
+              return open(p,encoding='utf-8').read()
+          def wr(p,s):
+              open(p,'w',encoding='utf-8').write(s)
+          def rep(p,pat,new,cnt=1,flags=0):
+              s=rd(p); s2,n=re.subn(pat,lambda m:new,s,count=cnt,flags=flags)
+              assert n==cnt,(p,pat,n); wr(p,s2); print('ok',p,pat[:50])
+          def gd(lines):
+              return NL.join(lines)+NL
+          # dados modulares
+        
+          s=rd('data/chat.json')
+          if 'inatividade_segundos' not in s:
+              s=s.replace('"max_caracteres": 180,','"max_caracteres": 180,'+NL+'  "inatividade_segundos": 8.0,',1); wr('data/chat.json',s)
+          s=rd('data/runas.json')
+          if 'ult_inicial' not in s:
+              s=s.replace('"duracao_s": 240.0,','"duracao_s": 240.0,'+NL+'  "ult_inicial": 0.0,'+NL+'  "ult_cooldown_inicial_s": 8.0,',1); wr('data/runas.json',s)
+          assert 'inatividade_segundos' in rd('data/chat.json')
+          assert 'ult_cooldown_inicial_s' in rd('data/runas.json')
+          # ui_chat: fade/inatividade/digitando/cursor
+          bloco=gd([
+          'static var _inatividade_cache := -1.0',
+          'static func inatividade_dados() -> float:',
+          T+'if _inatividade_cache >= 0.0:',T+T+'return _inatividade_cache',
+          T+'_inatividade_cache = 8.0',
+          T+'var f := FileAccess.open("res://data/chat.json", FileAccess.READ)',
+          T+'if f != null:',
+          T+T+'var d = JSON.parse_string(f.get_as_text())',
+          T+T+'if d is Dictionary:',T+T+T+'_inatividade_cache = maxf(0.0, float(d.get("inatividade_segundos", 8.0)))',
+          T+'return _inatividade_cache',
+          'static func tempo_inatividade(g) -> float:',
+          T+'var t := float(cfg(g).get("chat_fade_tempo", 0.0))',
+          T+'return t if t > 0.0 else inatividade_dados()',
+          'static func digitando(g) -> bool:',
+          T+'return g.chat_open and is_instance_valid(g.le_chat) and g.le_chat.has_focus()',
+          'static func sobre_painel_visivel(g) -> bool:',
+          T+'return visivel(g) and fator_atual(g) > 0.01 and painel(g).has_point(g.get_global_mouse_position())',
+          'static func fator_fade(tempo: float, opacidade: float, decorrido: float, ativo: bool) -> float:',
+          T+'if not ativo:',T+T+'return 0.0',
+          T+'if tempo <= 0.0 or decorrido <= tempo:',T+T+'return 1.0',
+          T+'return clampf(opacidade, 0.0, 1.0)'])
+          rep('interface/ui_chat.gd',r'static func fator_fade\([^\)]*\)[^\n]*\n(?:'+T+r'[^\n]*\n)+',bloco)
+          bloco2=gd([
+          'static func fator_atual(g) -> float:',
+          T+'if not visivel(g):',T+T+'return 0.0',
+          T+'if digitando(g) or painel(g).has_point(g.get_global_mouse_position()):',
+          T+T+'g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0',T+T+'return 1.0',
+          T+'var decorrido := Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade)',
+          T+'return fator_fade(tempo_inatividade(g), float(cfg(g).get("chat_fade_opacidade", 0.0)), decorrido, true)'])
+          rep('interface/ui_chat.gd',r'static func fator_atual\(g\)[^\n]*\n(?:'+T+r'[^\n]*\n)+',bloco2)
+          s=rd('interface/ui_chat.gd')
+          m=re.search(r'static func visivel\(g\)[^\n]*\n'+T+r'return ([^\n]+)',s)
+          assert m,'visivel'
+          expr=m.group(1).strip()
+          novo=gd(['static func visivel(g) -> bool:',T+'if '+expr+':',T+T+'return true',T+'var msgs: Array = g.net.chat_msgs if is_instance_valid(g.net) else []',T+'return not msgs.is_empty() and Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade) < tempo_inatividade(g)'])
+          wr('interface/ui_chat.gd',s[:m.start()]+novo+s[m.end():])
+          # cursor: sobre painel visivel = seta do lobby; fora, mira em partida
+          s=rd('interface/ui_chat.gd')
+          linhas=s.split(NL); achou=0
+          for i,l in enumerate(linhas):
+              if 'CURSOR_VSIZE' in l:
+                  ind=l[:len(l)-len(l.lstrip())]
+                  linhas[i]=ind+'Input.set_default_cursor_shape((Input.CURSOR_VSIZE if mp.y >= painel.end.y - 10.0 else Input.CURSOR_ARROW) if painel.has_point(mp) else (Input.CURSOR_CROSS if g.state == "play" else Input.CURSOR_ARROW))'
+                  achou+=1
+          assert achou>=1,'cursor vsize'
+          wr('interface/ui_chat.gd',NL.join(linhas))
+          rep('interface/ui_chat.gd',r'(static func clique\([^\n]*\n)',r'\1'+T+'if g.chat_open and fator_atual(g) <= 0.01:'+NL+T+T+'return false'+NL)
+          # main: movimento/ataque/teclas so bloqueiam digitando; clique na UI nao ataca
+          rep('main.gd',r'elif chat_open:','elif UICHAT.digitando(self):')
+          s=rd('main.gd'); assert 'and not chat_open' in s; wr('main.gd',s.replace('and not chat_open','and not UICHAT.digitando(self)'))
+          rep('main.gd',r'if not \(chat_open and key\):','if not (UICHAT.digitando(self) and key) and not (Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and UICHAT.sobre_painel_visivel(self)):')
+          s=rd('main.gd')
+          m=re.search(r'(?m)^('+T+r'*)if chat_open:\n('+T+r'+)if event\.keycode == KEY_ESCAPE:',s)
+          assert m,'branch esc chat'
+          ind=m.group(1)
+          novo=ind+'if chat_open and not UICHAT.digitando(self) and event.keycode in [KEY_ENTER, KEY_KP_ENTER]:'+NL+ind+T+'open_chat()'+NL+ind+T+'return'+NL+ind+'if UICHAT.digitando(self):'+NL+m.group(2)+'if event.keycode == KEY_ESCAPE:'
+          wr('main.gd',s[:m.start()]+novo+s[m.end():])
+          # envio: em partida desfoca e mantem visivel (some por inatividade); na sala mantem foco
+          s=rd('main.gd')
+          m=re.search(r'(?m)^('+T+r'*)if not na_sala:\n'+T+r'+close_chat\(\)\n'+T+r'*else:\n'+T+r'+le_chat\.text = ""',s)
+          assert m,'submit chat'
+          ind=m.group(1)
+          novo=NL.join([ind+'le_chat.text = ""',ind+'if na_sala:',ind+T+'le_chat.grab_focus()',ind+'else:',ind+T+'le_chat.release_focus()',ind+T+'UICHAT.tocar(self)'])
+          s=s[:m.start()]+novo+s[m.end():]
+          ini=s.find('func _on_chat_text_submitted')
+          pos=s.find(NL+T+'le_chat.grab_focus()',ini)
+          assert ini>=0 and pos>ini,'grab final submit'
+          s=s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):]
+          wr('main.gd',s)
+          # captura/runas: ult vazia + cooldown inicial so neste modo
+          s=rd('nucleo/modo_runas.gd')
+          m=re.search(r'(?m)^('+T+r'+)m\.hp = m\.hp_max$',s)
+          assert m,'runas hp'
+          ind=m.group(1)
+          novo=m.group(0)+NL+ind+'m.ult = n("ult_inicial", 0.0)'+NL+ind+'m.cd["r"] = maxf(float(m.cd.get("r", 0.0)), n("ult_cooldown_inicial_s", 8.0))'
+          wr('nucleo/modo_runas.gd',s[:m.start()]+novo+s[m.end():])
+          # teste novo registrado no gate
+          teste=gd([
+          'extends RefCounted','const UICHAT := preload("res://interface/ui_chat.gd")','const RUNAS := preload("res://nucleo/modo_runas.gd")',
+          'func rodar(sim) -> void:',
+          T+'sim._check(UICHAT.fator_fade(8.0, 0.0, 1.0, true) == 1.0, "chat visivel dentro do tempo de inatividade")',
+          T+'sim._check(UICHAT.fator_fade(8.0, 0.0, 9.0, true) == 0.0, "chat some apos inatividade")',
+          T+'sim._check(UICHAT.fator_fade(8.0, 0.0, 9.0, false) == 0.0, "chat fechado continua oculto")',
+          T+'sim._check(UICHAT.inatividade_dados() > 0.0, "tempo de inatividade modular em data/chat.json")',
+          T+'sim._check(RUNAS.n("ult_inicial", 99.0) == 0.0, "captura comeca sem ult")',
+          T+'sim._check(RUNAS.n("ult_cooldown_inicial_s", 0.0) > 0.0, "captura tem cooldown inicial de ult")'])
+          wr('ferramentas/testes/teste_chat_captura.gd',teste)
+          s=rd('ferramentas/testar.gd')
+          if 'teste_chat_captura' not in s:
+              assert 'teste_configuracoes' in s
+              s=s.replace('teste_configuracoes','teste_chat_captura", "teste_configuracoes',1); wr('ferramentas/testar.gd',s)
+          # prova visual derivada do print existente
+          s=rd('ferramentas/print_chat_oculto_enter.gd')
+          s=s.replace('chat_oculto_enter','chat_inatividade')
+          seq=gd([
+          T+'sim.le_chat.release_focus()',
+          T+'sim.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0 - 999.0',
+          T+'root.warp_mouse(Vector2(960, 120))',T+'await _esperar(25)',T+'_salvar("chat_sumiu_inatividade")',
+          T+'sim.net.chat_msgs.append({"nome": "Prova", "cor": Color(0.6, 0.9, 1.0), "texto": "reapareci ao receber mensagem", "canal": "geral"})',
+          T+'preload("res://interface/ui_chat.gd").tocar(sim)',T+'await _esperar(25)',T+'_salvar("chat_reapareceu_mensagem")',
+          T+'root.warp_mouse(Vector2(200, 700))',T+'await _esperar(25)',T+'_salvar("chat_cursor_lobby_sobre_painel")',
+          T+'print("cursor_sobre_chat=", Input.get_current_cursor_shape())',T+'sim.close_chat()'])
+          marca=T+'# Esc fecha'
+          assert marca in s,'marca esc prova'
+          s=s.replace(marca,seq+marca,1)
+          wr('ferramentas/print_chat_inatividade.gd',s)
+          print('correcoes aplicadas')
+          PY
+      - name: baixar godot
+        run: |
+          curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q godot.zip; chmod +x Godot_v4.4.1-stable_linux.x86_64
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb ffmpeg > /dev/null
+      - name: testes gate
+        run: xvfb-run -a ./Godot_v4.4.1-stable_linux.x86_64 --headless --path . -s res://ferramentas/testar.gd
+      - name: prova visual
+        run: |
+          xvfb-run -a -s '-screen 0 1920x1080x24' ./Godot_v4.4.1-stable_linux.x86_64 --path . --resolution 1920x1080 -s res://ferramentas/print_chat_inatividade.gd
+          ls -l docs/provas/chat_*.png
+          ffmpeg -y -framerate 1 -i docs/provas/chat_aberto_enter.png -framerate 1 -i docs/provas/chat_sumiu_inatividade.png -framerate 1 -i docs/provas/chat_reapareceu_mensagem.png -framerate 1 -i docs/provas/chat_cursor_lobby_sobre_painel.png -filter_complex '[0][1][2][3]concat=n=4:v=1:a=0,scale=960:-1' docs/provas/chat_inatividade.gif
+      - name: commitar
+        run: |
+          rm -f _dump.txt _dump2.txt _dump3.txt .github/workflows/temp-chatfix.yml
           git config user.name bot; git config user.email bot@users.noreply.github.com
-          git add _dump3.txt; git commit -m 'dump3 [dump]'; git push origin HEAD:chatfix
+          git add -A; git status --short
+          git commit -m 'chat: some por inatividade, cursor do lobby e clique sem ataque; captura sem ult inicial'
+          git push origin HEAD:chatfix
