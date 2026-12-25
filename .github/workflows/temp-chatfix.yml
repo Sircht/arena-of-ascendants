@@ -160,6 +160,6 @@ jobs:
         run: |
           rm -f _dump.txt _dump2.txt _dump3.txt .github/workflows/temp-chatfix.yml
           git config user.name bot; git config user.email bot@users.noreply.github.com
-          git add -A; git status --short
+          git add main.gd interface/ui_chat.gd nucleo/modo_runas.gd data/chat.json data/runas.json ferramentas/testar.gd ferramentas/testes/teste_chat_captura.gd ferramentas/print_chat_inatividade.gd docs/provas/chat_aberto_enter.png docs/provas/chat_sumiu_inatividade.png docs/provas/chat_reapareceu_mensagem.png docs/provas/chat_cursor_lobby_sobre_painel.png docs/provas/chat_inatividade.gif .github/workflows/temp-chatfix.yml _dump.txt _dump2.txt _dump3.txt; git status --short
           git commit -m 'chat: some por inatividade, cursor do lobby e clique sem ataque; captura sem ult inicial'
           git push origin HEAD:chatfix
