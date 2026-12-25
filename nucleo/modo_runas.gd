@@ -313,22 +313,39 @@ static func plano_bot(g, m, visivel: bool, dist_inimigo: float) -> Dictionary:
 		return {}
 	var melhor := -1
 	var nota := INF
+	var melhor_classe := 9
 	for i in range(g.runas["lista"].size()):
 		var r: Dictionary = g.runas["lista"][i]
 		var p := Vector2(float(r["x"]), float(r["y"]))
 		var v := pos.distance_to(p) / PPM
+		var dono := int(r["dono"])
+		var canal = r["quem"]
+		var canal_inimigo: bool = canal != null and canal.team != m.team
+		var inimigo_m := INF
+		for o in g.P:
+			if o.team >= 0 and o.team != m.team and o.hp > 0.0:
+				inimigo_m = minf(inimigo_m, Vector2(o.x, o.y).distance_to(p) / PPM)
+		# defesa só com ameaça real: inimigo perto da pedra ou já canalizando nela
+		var ameaca: bool = dono == m.team and (canal_inimigo or inimigo_m <= bot("ameaca_m", 18.0))
+		var segura: bool = dono == m.team and not ameaca
+		# classe 0 (ameaçada/contestada/capturável) sempre vence a segura: sem camp na base
+		var classe := 1 if segura else 0
 		for o in g.P:
 			if o != m and o.team == m.team and o.hp > 0.0 and o.ai_runa == i and o.bot:
 				v += bot("aliado_na_mesma_m", 16.0)
-		if m.ai_runa == i:
-			v -= 6.0   # não troca de ideia a cada passo
-		var canal = r["quem"]
-		if canal != null and canal.team != m.team and int(r["dono"]) == m.team:
+		if m.ai_runa == i and not segura:
+			v -= bot("teimosia_m", 6.0)  # não troca de ideia a cada passo
+		if ameaca:
 			v -= bot("defende_m", 14.0)
-		elif int(r["dono"]) == m.team:
-			v += 45.0   # já é nossa: só guarda se não houver outra para pegar
-		if v < nota:
+			if canal_inimigo:
+				v -= bot("canal_inimigo_m", 20.0)  # captura em risco: interromper vale mais
+		elif segura:
+			v -= minha_base.distance_to(p) / PPM * bot("frente_segura", 1.25)  # sem disputa: segura a frente longe da base, não campa o ponto seguro
+		elif canal_inimigo or inimigo_m <= bot("ameaca_m", 18.0):
+			v -= bot("contestada_m", 10.0)  # inimigo nela/perto: rotaciona para a disputa
+		if classe < melhor_classe or (classe == melhor_classe and v < nota):
 			nota = v
+			melhor_classe = classe
 			melhor = i
 	m.ai_runa = melhor
 	var alvo: Dictionary = g.runas["lista"][melhor]

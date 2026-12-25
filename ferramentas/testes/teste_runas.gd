@@ -18,6 +18,7 @@ static func rodar(principal) -> Array:
 	_ciclo(g, confere)
 	_fim(g, confere)
 	g.free()
+	_rotacao(principal, confere)
 	_bots(principal, confere)
 	_sala(confere)
 	return problemas
@@ -264,6 +265,62 @@ static func _fim(g, confere: Callable) -> void:
 		REGRA.passo(g, g.DT)
 		confere.call(g.state == "over" and g.vencedor_pontos_final() == caso[1], "fim por tempo com %s: %d" % [str(caso[0]), g.vencedor_pontos_final()])
 
+
+# rotação: ponto seguro perto da base sem ameaça não segura o bot; ameaça/canal defende
+static func _rotacao(principal, confere: Callable) -> void:
+	var g = _nova(principal)
+	_limpar(g)
+	var lista: Array = g.runas["lista"]
+	var base0: Vector2 = g.runas["bases"][0]
+	var base1: Vector2 = g.runas["bases"][1]
+	var perto := 0
+	var longe := 0
+	for i in lista.size():
+		if base0.distance_to(lista[i]["pos"]) < base0.distance_to(lista[perto]["pos"]):
+			perto = i
+		if base0.distance_to(lista[i]["pos"]) > base0.distance_to(lista[longe]["pos"]):
+			longe = i
+	var m = null
+	var inimigo = null
+	for o in g.P:
+		o.ai_runa = -1
+		if o.team == 1:
+			o.hp = 0.0
+		if m == null and o.team == 0:
+			m = o
+		if inimigo == null and o.team == 1:
+			inimigo = o
+	m.bot = true
+	m.hp = m.maxhp
+	var pp: Vector2 = lista[perto]["pos"]
+	m.x = pp.x
+	m.y = pp.y
+	for i in lista.size():
+		lista[i]["dono"] = 0 if i == perto else 1
+		lista[i]["quem"] = null
+	m.ai_runa = perto
+	REGRA.plano_bot(g, m, false, INF)
+	confere.call(m.ai_runa != perto, "bot não campa ponto seguro perto da base: escolheu %d" % m.ai_runa)
+	for i in lista.size():
+		lista[i]["dono"] = 0
+	inimigo.hp = inimigo.maxhp
+	inimigo.x = pp.x + 10.0 * PPM
+	inimigo.y = pp.y
+	m.ai_runa = -1
+	REGRA.plano_bot(g, m, false, INF)
+	confere.call(m.ai_runa == perto, "bot defende ponto com inimigo perto")
+	inimigo.x = base1.x
+	inimigo.y = base1.y
+	lista[perto]["quem"] = inimigo
+	m.ai_runa = -1
+	REGRA.plano_bot(g, m, false, INF)
+	confere.call(m.ai_runa == perto, "bot defende captura em risco")
+	lista[perto]["quem"] = null
+	inimigo.hp = 0.0
+	m.ai_runa = perto
+	REGRA.plano_bot(g, m, false, INF)
+	confere.call(m.ai_runa == longe, "sem ameaça, bot segura a frente longe da base: %d" % m.ai_runa)
+	g.free()
 
 # dez bots jogam sozinhos: disputam runas, ninguém para no vazio
 static func _bots(principal, confere: Callable) -> void:
