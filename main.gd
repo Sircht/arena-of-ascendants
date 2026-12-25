@@ -5863,10 +5863,30 @@ func admin_abrir_apos_cargo() -> void:
 			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
 	queue_redraw()
 
+## Fallback clicavel: o hint "` console ADM" (so desenhado para quem tem cargo,
+## em state play) abre o console com clique, sem elemento novo na tela.
+func admin_clique_hint(event) -> bool:
+	if not (event is InputEventMouseButton) or not event.pressed:
+		return false
+	if event.button_index != MOUSE_BUTTON_LEFT or admin_console_aberto:
+		return false
+	if state != "play" or not ADMINC.hint_rect().has_point(event.position):
+		return false
+	if admin_pode_abrir():
+		admin_console_aberto = true
+		if admin_linhas.is_empty():
+			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+		queue_redraw()
+		return true
+	if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
+		admin_abrir_apos_cargo()
+		return true
+	return admin_cargo_atual() != ""
+
 func admin_tecla(event) -> bool:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return false
-	var crase: bool = event.keycode == KEY_QUOTELEFT or event.physical_keycode == KEY_QUOTELEFT or event.unicode == 96
+	var crase: bool = ADMINC.eh_tecla_crase(event)
 	if crase:
 		if admin_console_aberto:
 			admin_console_aberto = false
@@ -5904,7 +5924,7 @@ func admin_tecla(event) -> bool:
 	return true
 
 func _input(event: InputEvent) -> void:
-	if admin_tecla(event):
+	if admin_tecla(event) or admin_clique_hint(event):
 		get_viewport().set_input_as_handled()
 		return
 	# ESC na tela de login: confirma e fecha o jogo (nao abre menu nem trava).
