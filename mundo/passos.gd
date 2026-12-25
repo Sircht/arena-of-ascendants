@@ -128,15 +128,12 @@ static func superficie_kit(instancias: Array, p: Vector2) -> String:
 		var peca := String(inst.get("peca", ""))
 		if not peca.begins_with("laje_"):
 			continue
-		var pos: Array = inst.get("pos", [])
-		if pos.size() < 3:
-			continue
-		if absf(p.x - float(pos[0])) > 1.0 or absf(p.y - float(pos[2])) > 1.0:
+		if absf(p.x - float(inst.get("x", 9999.0))) > 1.0 or absf(p.y - float(inst.get("z", 9999.0))) > 1.0:
 			continue
 		match peca:
 			"laje_pedra", "laje_pedra_quente", "laje_clara":
 				return "pedra"
-			"laje_grama":
+			"laje_grama", "laje_grama_clara":
 				return "grama"
 			"laje_terra":
 				return "terra"
