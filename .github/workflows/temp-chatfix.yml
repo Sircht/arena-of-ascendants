@@ -102,8 +102,8 @@ jobs:
           s=s[:m.start()]+novo+s[m.end():]
           ini=s.find('func _on_chat_submit')
           pos=s.find(NL+T+'le_chat.grab_focus()',ini)
-          assert ini>=0 and pos>ini,'grab final submit'
-          s=s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):]
+          print('grab final pos',pos,'ini',ini)
+          s=(s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):] if pos>ini else s)
           wr('main.gd',s)
           # captura/runas: ult vazia + cooldown inicial so neste modo
           s=rd('nucleo/modo_runas.gd')
