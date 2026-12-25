@@ -1,7 +1,7 @@
 """Desenhos 2D da Vorana: peças de efeito (assets/vfx/vorana/) e os tiros (assets/vfx/projeteis/vorana*.png).
 Peças: o cinza é o TOM (escuro = contorno, médio = cor do herói, claro = núcleo) e o jogo pinta com a paleta
 (docs/EFEITOS_SKILL.md, "desenho"). Tira 4 x 2 = 8 quadros. Tiros: tira 8 x 1, 4 de voo e 4 apagando, já em cores,
-com contorno azul (aliado) ou vermelho (inimigo). Uso: python ferramentas/vorana/pecas_2d.py"""
+em chama pintada sem contorno de equipe (aliado ambar, inimigo vermelho profundo). Uso: python ferramentas/vorana/pecas_2d.py"""
 import os
 import sys
 from pathlib import Path
@@ -95,12 +95,19 @@ def boca(t):
 # ------------------------------------------------------------------ tiros
 HEX = lambda h: np.array([int(h[i:i + 2], 16) for i in (0, 2, 4)], float) / 255
 FOGO = [("5a1220", -.02), ("c22818", .018), ("f4641a", .050), ("ffae34", .090), ("fff0a4", .140)]
+# Tiro basico/Q: chama pintada na identidade de fogo da Vorana, SEM contorno
+# de equipe (nada de borda azul/vermelha dilatada) e sem nucleo branco estourado.
+# Aliado le ambar, inimigo vermelho profundo: os dois sao fogo, sem linha no chao.
+FOGO_TIRO = {
+    "aliado": [("4a0d18", -.02), ("9c1e10", .016), ("e04a12", .048), ("f9821e", .088), ("ffc44d", .132), ("ffe08a", .175)],
+    "inimigo": [("420a16", -.02), ("8f140f", .016), ("c92e10", .048), ("e85d16", .088), ("f99a2e", .132), ("ffd06a", .175)],
+}
 
 
 def tiro(nome, w, h, comp, larg, lingua):
     """bala de fogo: cabeça redonda à direita, cauda em línguas. comp e larg na escala da altura"""
     ss = 3
-    folhas = {"aliado": HEX("52dcff"), "inimigo": HEX("ff5a5a")}
+    folhas = FOGO_TIRO
     out = {k: np.zeros((h, w * 8, 4)) for k in folhas}
     xs = (np.arange(w * ss) + .5) / ss / h * 2                 # 0 .. 2w/h
     ys = (np.arange(h * ss) + .5) / ss / h * 2 - 1
@@ -127,16 +134,15 @@ def tiro(nome, w, h, comp, larg, lingua):
         if some:
             d = d - (ruido * .9 + .1) * some * larg * 1.5
         # o miolo é mais quente perto da cabeça
-        quente = d * np.clip(.55 + .75 * (base.X - (cab - comp)) / comp, .4, 1.25) * (.36 / larg) ** .8
-        cor = np.tile(HEX(FOGO[0][0]), d.shape + (1,))
-        for cc, lim in FOGO[1:]:
-            k = np.clip((quente - lim) / .014, 0, 1)[..., None]
-            cor = cor * (1 - k) + HEX(cc) * k
+        quente = d * np.clip(.38 + .45 * (base.X - (cab - comp)) / comp, .3, .95) * (.36 / larg) ** .8
         a = np.clip(d / .02 + .5, 0, 1)
-        for time, borda in folhas.items():
-            b = np.clip((d + .065) / .02 + .5, 0, 1) * (1 - some * .6)
-            c = cor * a[..., None] + borda * (1 - a)[..., None]
-            A = np.maximum(a, b * .92)
+        for time, paleta in folhas.items():
+            cor = np.tile(HEX(paleta[0][0]), d.shape + (1,))
+            for cc, lim in paleta[1:]:
+                k = np.clip((quente - lim) / .014, 0, 1)[..., None]
+                cor = cor * (1 - k) + HEX(cc) * k
+            c = cor
+            A = a
             pr = (c * A[..., None]).reshape(h, ss, w, ss, 3).mean((1, 3))
             am = A.reshape(h, ss, w, ss).mean((1, 3))
             out[time][:, i * w:(i + 1) * w, :3] = pr / np.maximum(am, 1e-4)[..., None]
@@ -150,6 +156,6 @@ if __name__ == "__main__":
     base.DEST.mkdir(parents=True, exist_ok=True)
     for nome, n, f in (("aro", 384, aro), ("piao", 384, piao), ("rajada", 448, rajada), ("boca", 192, boca)):
         salvar(nome, n, f)
-    tiro("vorana", 128, 72, 1.9, .36, 4)
-    tiro("vorana_q", 128, 72, 2.45, .46, 5)
+    tiro("vorana", 128, 72, 2.05, .42, 4)
+    tiro("vorana_q", 128, 72, 2.55, .52, 5)
     print("desenhos em", base.DEST)
