@@ -88,7 +88,7 @@ jobs:
           s=rd('main.gd'); assert 'and not chat_open' in s; wr('main.gd',s.replace('and not chat_open','and not UICHAT.digitando(self)'))
           rep('main.gd',r'not \(chat_open and event is InputEventKey\)','not (UICHAT.digitando(self) and event is InputEventKey) and not (event is InputEventMouseButton and UICHAT.sobre_painel_visivel(self))')
           s=rd('main.gd')
-          m=re.search(r'(?m)^('+T+r'*)if chat_open:\n('+T+r'+)if event\.keycode == KEY_ESCAPE:',s)
+          m=re.search(r'(?m)^('+T+r'*)if chat_open:\n('+T+r'+)if ke\.keycode == KEY_ESCAPE:',s)
           assert m,'branch esc chat'
           ind=m.group(1)
           novo=ind+'if chat_open and not UICHAT.digitando(self) and ke.keycode in [KEY_ENTER, KEY_KP_ENTER]:'+NL+ind+T+'open_chat()'+NL+ind+T+'return'+NL+ind+'if UICHAT.digitando(self):'+NL+m.group(2)+'if ke.keycode == KEY_ESCAPE:'
@@ -100,7 +100,7 @@ jobs:
           ind=m.group(1)
           novo=NL.join([ind+'le_chat.text = ""',ind+'if na_sala:',ind+T+'le_chat.grab_focus()',ind+'else:',ind+T+'le_chat.release_focus()',ind+T+'UICHAT.tocar(self)'])
           s=s[:m.start()]+novo+s[m.end():]
-          ini=s.find('func _on_chat_text_submitted')
+          ini=s.find('func _on_chat_submit')
           pos=s.find(NL+T+'le_chat.grab_focus()',ini)
           assert ini>=0 and pos>ini,'grab final submit'
           s=s[:pos]+s[pos+len(NL+T+'le_chat.grab_focus()'):]
