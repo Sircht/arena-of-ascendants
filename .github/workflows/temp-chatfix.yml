@@ -121,7 +121,7 @@ jobs:
           T+'falha.call(UICHAT.fator_fade(8.0, 0.0, 9.0, false) == 0.0, "chat fechado continua oculto")',
           T+'falha.call(UICHAT.inatividade_dados() > 0.0, "tempo de inatividade modular em data/chat.json")',
           T+'falha.call(RUNAS.n("ult_inicial", 99.0) == 0.0, "captura comeca sem ult")',
-          T+'falha.call(RUNAS.n("ult_cooldown_inicial_s", 0.0) > 0.0, "captura tem cooldown inicial de ult")),T+'return problemas''])
+          T+'falha.call(RUNAS.n("ult_cooldown_inicial_s", 0.0) > 0.0, "captura tem cooldown inicial de ult")'),T+'return problemas''])
           wr('ferramentas/testes/teste_chat_captura.gd',teste)
           s=rd('ferramentas/testar.gd')
           if 'teste_chat_captura' not in s:
