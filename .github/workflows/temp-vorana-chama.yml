@@ -1,0 +1,101 @@
+name: temp-vorana-chama
+on:
+  push:
+    branches: ['vfx/vorana-chama-sem-borda-azul']
+    paths: ['.github/workflows/temp-vorana-chama.yml']
+permissions:
+  contents: write
+jobs:
+  chama:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: vfx/vorana-chama-sem-borda-azul
+      - name: deps e godot
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil python3-numpy imagemagick > /dev/null
+          curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          unzip -q /tmp/g.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
+      - name: chama pintada sem borda de equipe
+        run: |
+          python3 - <<'PY'
+          import re, pathlib
+          p = pathlib.Path('ferramentas/vorana/pecas_2d.py')
+          s = p.read_text()
+          if 'FOGO_TIRO' not in s:
+              fogo = re.search(r'^FOGO = .*\n', s, re.M)
+              assert fogo, 'FOGO nao achado'
+              extra = '''# Tiro basico/Q: chama pintada na identidade de fogo da Vorana, SEM contorno
+          # de equipe (nada de borda azul/vermelha dilatada) e sem nucleo branco estourado.
+          # Aliado le ambar, inimigo vermelho profundo: os dois sao fogo, sem linha no chao.
+          FOGO_TIRO = {
+              "aliado": [(HEX("4a0d18"), -.02), (HEX("9c1e10"), .016), (HEX("e04a12"), .048),
+                         (HEX("f9821e"), .088), (HEX("ffc44d"), .132), (HEX("ffe08a"), .175)],
+              "inimigo": [(HEX("420a16"), -.02), (HEX("8f140f"), .016), (HEX("c92e10"), .048),
+                          (HEX("e85d16"), .088), (HEX("f99a2e"), .132), (HEX("ffd06a"), .175)],
+          }
+          '''
+              s = s[:fogo.end()] + extra + s[fogo.end():]
+              s, n = re.subn(r'def tiro\(nome, cor_borda,', 'def tiro(nome, equipe,', s); assert n == 1, n
+              s = s.replace('contorno de equipe (azul aliado, vermelho inimigo)', 'chama de fogo pintada, sem contorno de equipe')
+              s, n = re.subn(r'quente = \.55 \+ \.45', 'quente = .38 + .30', s); assert n == 1, ('quente', n)
+              cab, sep, resto = s.partition('def tiro('); resto, n = re.subn(r'for cor, lim in FOGO:', 'for cor, lim in FOGO_TIRO[equipe]:', resto); assert n == 1, n; s = cab + sep + resto
+              # remove a dilatacao da borda colorida: fica so a silhueta da chama
+              s, n = re.subn(r' *A = np\.where\(d < \.065.*\n *c = np\.where\(\(d >= 0\.\)[^\n]*\n *folha\[py:py\+h, px:px\+w\] = np\.dstack\(\[c, A\*255\]\)\.astype\(np\.uint8\)', '        folha[py:py+h, px:px+w] = np.dstack([cor, a*255]).astype(np.uint8)', s)
+              assert n == 1, ('borda', n)
+              s = s.replace('"52dcff"', '"aliado"').replace('"ff5a5a"', '"inimigo"')
+              # chama mais legivel em partida (so visual; balance/hitbox intocados)
+              s, n = re.subn(r'(tiro\("vorana_(?:q_)?(?:aliado|inimigo)", "(?:aliado|inimigo)", 128, 72, )1\.9, \.36', r'\g<1>2.05, .42', s); assert n == 2, ('basico', n)
+              s, n = re.subn(r'(tiro\("vorana_q_(?:aliado|inimigo)", "(?:aliado|inimigo)", 128, 72, )2\.45, \.46', r'\g<1>2.55, .52', s); assert n == 2, ('q', n)
+              assert '52dcff' not in s and 'cor_borda' not in s
+              p.write_text(s)
+          print('patch ok')
+          PY
+          grep -n "FOGO_TIRO\|def tiro\|vorana_.*aliado\|vorana_.*inimigo" ferramentas/vorana/pecas_2d.py | head -20
+      - name: regenera atlas e gate de pixels
+        run: |
+          python3 - <<'PY'
+          import importlib.util, sys
+          sys.path.insert(0, 'ferramentas/vorana')
+          spec = importlib.util.spec_from_file_location('pecas_vorana', 'ferramentas/vorana/pecas_2d.py')
+          m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+          m.tiro('vorana_aliado', 'aliado', 128, 72, 2.05, .42, 4)
+          m.tiro('vorana_inimigo', 'inimigo', 128, 72, 2.05, .42, 4)
+          m.tiro('vorana_q_aliado', 'aliado', 128, 72, 2.55, .52, 5)
+          m.tiro('vorana_q_inimigo', 'inimigo', 128, 72, 2.55, .52, 5)
+          from PIL import Image
+          import numpy as np, pathlib
+          for nome in ['vorana_aliado','vorana_inimigo','vorana_q_aliado','vorana_q_inimigo']:
+              caminho = next(pathlib.Path('assets').rglob(nome + '.png'))
+              a = np.asarray(Image.open(caminho).convert('RGBA')).astype(int)
+              vis = a[...,3] > 10
+              azul = int((vis & (a[...,2] > a[...,0] + 25)).sum())
+              branco = int((vis & (a[...,0] > 245) & (a[...,1] > 235) & (a[...,2] > 200)).sum())
+              quente = int((vis & (a[...,0] > 150) & (a[...,0] > a[...,2] + 60)).sum())
+              print(nome, caminho, a.shape, 'azul', azul, 'branco', branco, 'quente', quente)
+              assert azul == 0 and branco == 0 and quente > 500
+          print('GATE PIXELS OK sem azul sem branco')
+          PY
+      - name: prova em partida dojo basico e q
+        run: |
+          G=/tmp/godot/Godot_v4.7-stable_linux.x86_64
+          timeout 300 xvfb-run -a $G --headless --path . --import > /tmp/import.log 2>&1 || true
+          tail -5 /tmp/import.log
+          mkdir -p /tmp/prova-vorana
+          timeout 300 xvfb-run -a $G --path . --fixed-fps 30 --resolution 960x540 --rendering-driver opengl3 -s res://ferramentas/prova_efeitos.gd -- /tmp/prova-vorana vorana basico,q dojo > /tmp/prova.log 2>&1 || true
+          grep -E 'PROVA|SCRIPT ERROR|Parse|ERROR' /tmp/prova.log | head -40 || true
+          ls -la /tmp/prova-vorana | head -30
+          python3 ferramentas/montar_prova_efeitos.py /tmp/prova-vorana || true
+          ls -la /tmp/prova-vorana
+      - name: folha atlas e commit
+        run: |
+          ls /tmp/prova-vorana/*.gif 2>/dev/null && cp $(ls -S /tmp/prova-vorana/*.gif | head -1) gif-vorana-tiros-chama.gif || echo SEM-GIF
+          montage assets/vfx/projeteis/vorana_aliado.png assets/vfx/projeteis/vorana_inimigo.png assets/vfx/projeteis/vorana_q_aliado.png assets/vfx/projeteis/vorana_q_inimigo.png -tile 1x4 -geometry +6+6 -background '#14100e' -resize 300% print-vorana-tiros-atlas.png || true
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add ferramentas/vorana/pecas_2d.py assets/vfx/projeteis/vorana_aliado.png assets/vfx/projeteis/vorana_inimigo.png assets/vfx/projeteis/vorana_q_aliado.png assets/vfx/projeteis/vorana_q_inimigo.png gif-vorana-tiros-chama.gif print-vorana-tiros-atlas.png
+          git status --short
+          git commit -m 'vorana: tiros basico e Q em chama pintada sem borda azul' || echo sem-mudanca
+          git push origin HEAD:vfx/vorana-chama-sem-borda-azul
