@@ -52,7 +52,7 @@ static func rodar(_g) -> Array:
 	var schema := FileAccess.get_file_as_string("res://supabase/schema.sql")
 	if not schema.contains("admin_definir_cargo") or not schema.contains("eh_saint"): p.append("RPC de cargos ausente")
 	var main_src := FileAccess.get_file_as_string("res://main.gd")
-	if main_src.contains("KEY_F1") or not main_src.contains("KEY_QUOTELEFT"): p.append("F1/crase errados no main")
+	if main_src.contains("KEY_F1") or not main_src.contains("eh_tecla_crase"): p.append("F1/crase errados no main")
 	if BOT.estado_decisao(0.2, 100, 300, true, false) != "desviar_parede": p.append("bot fugir c/ parede falhou")
 	if BOT.estado_decisao(0.9, 100, 300, false, false) != "kite": p.append("bot kite falhou")
 	if BOT.estado_decisao(0.9, 500, 300, false, true) != "desviar_parede": p.append("bot parede frente falhou")
