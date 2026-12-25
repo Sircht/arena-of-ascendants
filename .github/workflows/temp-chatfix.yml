@@ -154,7 +154,7 @@ jobs:
       - name: prova visual
         run: |
           timeout 420 xvfb-run -a -s '-screen 0 1920x1080x24' ./Godot_v4.7-stable_linux.x86_64 --path . --resolution 1920x1080 --resolution 1280x720 --rendering-driver opengl3 -s res://ferramentas/print_chat_inatividade.gd
-          ls -l docs/provas/chat_*.png
+          mkdir -p docs/provas; cp ~/.local/share/godot/app_userdata/*/prints-chat-oculto-enter/chat_enter_aberto_foco_1920x1080.png docs/provas/chat_aberto_enter.png; cp ~/.local/share/godot/app_userdata/*/prints-chat-oculto-enter/chat_sumiu_inatividade_1920x1080.png docs/provas/chat_sumiu_inatividade.png; cp ~/.local/share/godot/app_userdata/*/prints-chat-oculto-enter/chat_reapareceu_mensagem_1920x1080.png docs/provas/chat_reapareceu_mensagem.png; cp ~/.local/share/godot/app_userdata/*/prints-chat-oculto-enter/chat_cursor_lobby_sobre_painel_1920x1080.png docs/provas/chat_cursor_lobby_sobre_painel.png; ls -l docs/provas/chat_*.png
           ffmpeg -y -framerate 1 -i docs/provas/chat_aberto_enter.png -framerate 1 -i docs/provas/chat_sumiu_inatividade.png -framerate 1 -i docs/provas/chat_reapareceu_mensagem.png -framerate 1 -i docs/provas/chat_cursor_lobby_sobre_painel.png -filter_complex '[0][1][2][3]concat=n=4:v=1:a=0,scale=960:-1' docs/provas/chat_inatividade.gif
       - name: commitar
         run: |
