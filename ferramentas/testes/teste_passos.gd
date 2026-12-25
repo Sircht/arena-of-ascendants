@@ -3,7 +3,8 @@ const Passos = preload("res://mundo/passos.gd")
 func _init() -> void:
 	var falhas := 0
 	var centro := Vector2(1000, 1000)
-	var casos := [[Vector2(400, 400), "grama"], [Vector2(1600, 400), "gelo"], [Vector2(400, 1600), "areia"], [Vector2(1600, 1600), "lava"], [centro, "pedra"]]
+	# Quadrantes fora do kit (dentro, a laje sob o pe manda: ver abaixo).
+	var casos := [[Vector2(0, 0), "grama"], [Vector2(2000, 0), "gelo"], [Vector2(0, 2000), "areia"], [Vector2(2000, 2000), "lava"], [centro, "pedra"]]
 	for c in casos:
 		if Passos.superficie_em("ilha", c[0], centro, 24.0) != c[1]:
 			falhas += 1; printerr("superficie errada ", c)
@@ -20,9 +21,6 @@ func _init() -> void:
 		var m := Passos.medir(a)
 		print(sup, " dur=", m["dur_s"], " pico=", m["pico"], " rms=", m["rms"])
 		if float(m["dur_s"]) > 0.22 or float(m["pico"]) > 0.8 or float(m["rms"]) < 0.005 or a.data == b.data: falhas += 1; printerr("som ", sup)
-	# Caminho de pedra: laje_pedra do kit real fora do raio do centro
-	# tem de soar pedra (antes caia no quadrante grama/gelo/areia/lava),
-	# e laje de grama/terra nao pode virar pedra.
 	var achou_pedra := false
 	var achou_grama := false
 	for inst in Passos.instancias_kit():
