@@ -4,7 +4,7 @@ extends RefCounted
 # Shift o acento agudo (180), com Shift a crase (96), e como dead key o
 # Windows pode mandar unicode 0/keycode 0. Nao pode roubar o colchete US,
 # nem reativar F1, nem disparar em eco/soltura.
-const ADMINC := preload("res://interface/ui_admin_console.gd")
+const ADMINC := preload("res://nucleo/admin_console.gd")
 
 static func _ev(kc: int, fis: int, rot: int, uni: int, shift := false) -> InputEventKey:
 	var k := InputEventKey.new()

@@ -10,6 +10,32 @@ const EMAIL_SUPREMO := "christopher.jsc@icloud.com"
 const CARGOS := ["admin", "moderador"]
 const TODOS := ["ajuda", "status", "gold", "loja", "amigos", "item", "cargos", "hub", "obs", "balance", "limpar", "fechar"]
 
+## Tecla crase (bind principal) em qualquer layout. No ABNT2 ela NAO e a tecla
+## fisica QUOTELEFT (essa e o apostrofo no canto): e a dead key a direita do P,
+## posicao fisica BRACKETLEFT. Sem Shift sai o acento agudo (180) e com Shift
+## sai a crase (96); como dead key, Windows/Godot pode entregar unicode 0 e
+## keycode 0/180 em vez de 96 -- por isso o teste antigo (so QUOTELEFT/96)
+## nao abria nada no ABNT2. A posicao fisica so vale se nao for um colchete
+## de verdade (unicode 91/123), para nao roubar o colchete de layout US. Sem F1.
+static func eh_tecla_crase(k: InputEventKey) -> bool:
+	if k == null or not k.pressed or k.echo:
+		return false
+	var kc := int(k.keycode) & 0x3FFFFF
+	var fis := int(k.physical_keycode) & 0x3FFFFF
+	var rot := int(k.key_label) & 0x3FFFFF
+	if kc == KEY_QUOTELEFT or fis == KEY_QUOTELEFT or rot == KEY_QUOTELEFT:
+		return true
+	if k.unicode == 96 or k.unicode == 180 or kc == 180 or rot == 180:
+		return true
+	if fis == KEY_BRACKETLEFT and k.unicode != 91 and k.unicode != 123:
+		return k.unicode == 0 or kc == KEY_NONE or kc == 180 or rot == 96 or rot == 180
+	return false
+
+## Area clicavel do hint desenhado pelo main em (846, 590): fallback discreto,
+## sem elemento novo na tela, para quem nao achar a tecla.
+static func hint_rect() -> Rect2:
+	return Rect2(840.0, 576.0, 124.0, 22.0)
+
 static func eh_saint(nome: String, email: String = "") -> bool:
 	return nome.strip_edges().to_lower() == SUPREMO.to_lower() or email.strip_edges().to_lower() == EMAIL_SUPREMO
 
