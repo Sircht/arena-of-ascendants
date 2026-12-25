@@ -22,7 +22,7 @@ func _process(_delta: float) -> bool:
 		if sim.has_method("start_match"):
 			sim.start_match()
 		return false
-	t += 1
+	t += 1; sim.card_open = false
 	if t == 5:
 		var mapa = cena.mapa
 		var eu_m := Vector2(-float(mapa.larg) / 2.0 + 7.0, float(mapa.prof) / 2.0 - 7.0)
