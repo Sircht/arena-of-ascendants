@@ -126,7 +126,7 @@ jobs:
           s=rd('ferramentas/testar.gd')
           if 'teste_chat_captura' not in s:
               assert 'teste_configuracoes' in s
-              s=s.replace('teste_configuracoes','teste_chat_captura", "teste_configuracoes',1); wr('ferramentas/testar.gd',s)
+              s=s.replace('teste_configuracoes.gd").rodar(sim))','teste_configuracoes.gd").rodar(sim))'+NL+T+'problems.append_array(load("res://ferramentas/testes/teste_chat_captura.gd").rodar(sim))',1); wr('ferramentas/testar.gd',s)
           # prova visual derivada do print existente
           s=rd('ferramentas/print_chat_oculto_enter.gd')
           s=s.replace('chat_oculto_enter','chat_inatividade')
