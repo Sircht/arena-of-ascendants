@@ -29,10 +29,10 @@ jobs:
         
           s=rd('data/chat.json')
           if 'inatividade_segundos' not in s:
-              s=s.replace('"max_caracteres": 180,','"max_caracteres": 180,'+NL+'  "inatividade_segundos": 8.0,',1); wr('data/chat.json',s)
+              s=s.replace('"limite_caracteres": 100,','"limite_caracteres": 100,'+NL+'  "inatividade_segundos": 8.0,',1); wr('data/chat.json',s)
           s=rd('data/runas.json')
           if 'ult_inicial' not in s:
-              s=s.replace('"duracao_s": 240.0,','"duracao_s": 240.0,'+NL+'  "ult_inicial": 0.0,'+NL+'  "ult_cooldown_inicial_s": 8.0,',1); wr('data/runas.json',s)
+              s=s.replace('"pontos_iniciais": 150,','"pontos_iniciais": 150,'+NL+'  "ult_inicial": 0.0,'+NL+'  "ult_cooldown_inicial_s": 8.0,',1); wr('data/runas.json',s)
           assert 'inatividade_segundos' in rd('data/chat.json')
           assert 'ult_cooldown_inicial_s' in rd('data/runas.json')
           # ui_chat: fade/inatividade/digitando/cursor
