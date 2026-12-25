@@ -171,7 +171,7 @@ func _bordas() -> void:
 		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "deck", Vector2(maxf(1.0, l / 4.0), maxf(1.0, p / 4.0)))
 		# tampo dourado: a borda lê de longe sem virar parede
 		_caixa_cor(Vector3(l + 0.08, 0.09, p + 0.08), Vector3(x, alt + 0.045, z),
-			Color(0.78, 0.56, 0.24), 0.5, 0.38)
+			Color(0.80, 0.76, 0.68), 0.5, 0.38)
 
 
 func _postes_canto() -> void:
