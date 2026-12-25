@@ -15,7 +15,7 @@ jobs:
           ref: vfx/vorana-chama-sem-borda-azul
       - name: deps e godot
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil python3-numpy python3-scipy imagemagick > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb python3-pil python3-numpy python3-scipy imagemagick ffmpeg > /dev/null
           curl -sL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -q /tmp/g.zip -d /tmp/godot && chmod +x /tmp/godot/Godot_v4.7-stable_linux.x86_64
       - name: chama pintada sem borda de equipe
@@ -91,11 +91,11 @@ jobs:
           ls -la /tmp/prova-vorana
       - name: folha atlas e commit
         run: |
-          ls /tmp/prova-vorana/*.gif 2>/dev/null && cp $(ls -S /tmp/prova-vorana/*.gif | head -1) gif-vorana-tiros-chama.gif || echo SEM-GIF
+          find /tmp/prova-vorana -type f | sort; cp /tmp/prova-vorana/basico.gif gif-vorana-tiros-chama.gif; cp /tmp/prova-vorana/q.gif gif-vorana-q-chama.gif; cp $(ls /tmp/prova-vorana/basico/*.png | sed -n '40p') print-vorana-tiros-partida.png; cp $(ls /tmp/prova-vorana/q/*.png | sed -n '40p') print-vorana-q-partida.png
           montage assets/vfx/projeteis/vorana_aliado.png assets/vfx/projeteis/vorana_inimigo.png assets/vfx/projeteis/vorana_q_aliado.png assets/vfx/projeteis/vorana_q_inimigo.png -tile 1x4 -geometry +6+6 -background '#14100e' -resize 300% print-vorana-tiros-atlas.png || true
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add ferramentas/vorana/pecas_2d.py assets/vfx/projeteis/vorana_aliado.png assets/vfx/projeteis/vorana_inimigo.png assets/vfx/projeteis/vorana_q_aliado.png assets/vfx/projeteis/vorana_q_inimigo.png gif-vorana-tiros-chama.gif print-vorana-tiros-atlas.png
+          git add ferramentas/vorana/pecas_2d.py assets/vfx/projeteis/vorana_aliado.png assets/vfx/projeteis/vorana_inimigo.png assets/vfx/projeteis/vorana_q_aliado.png assets/vfx/projeteis/vorana_q_inimigo.png gif-vorana-tiros-chama.gif gif-vorana-q-chama.gif print-vorana-tiros-partida.png print-vorana-q-partida.png print-vorana-tiros-atlas.png
           git status --short
           git commit -m 'vorana: tiros basico e Q em chama pintada sem borda azul' || echo sem-mudanca
           git push origin HEAD:vfx/vorana-chama-sem-borda-azul
