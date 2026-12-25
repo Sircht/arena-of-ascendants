@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   fix:
-    if: ${{ !contains(github.event.head_commit.message, '[dump]') && !contains(github.event.head_commit.message, 'chat: some') }}
+    if: ${{ !contains(github.event.head_commit.message, '[dump]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
