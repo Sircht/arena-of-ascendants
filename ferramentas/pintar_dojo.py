@@ -20,11 +20,11 @@ rng = np.random.default_rng(7)
 
 PEDRA = (58, 66, 92)        # laje azul do pátio
 CREME = (158, 141, 113)      # pedra clara do altar e da faixa dos buffs
-OURO = (196, 140, 52)
-OURO_ESC = (112, 74, 28)
+OURO = (150, 124, 84)
+OURO_ESC = (92, 72, 50)
 NOITE = (34, 40, 72)
-AZUL = (44, 104, 206)
-VERM = (190, 52, 52)
+AZUL = (84, 110, 150)
+VERM = (158, 92, 92)
 
 
 def px(x_sim, y_sim):        # pixel da simulação (24 = 1 m, relativo ao centro) -> pixel da pintura

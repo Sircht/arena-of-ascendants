@@ -2,7 +2,7 @@ extends "res://arena3d/mapa_base.gd"
 
 # MAPA DO DOJO — mapa único do treino, organizado em três faixas de cima para baixo:
 #   1. altar do herói simulado, com o terminal ao lado
-#   2. quadra com três raias: dummies aliados (azul) à esquerda, inimigos (vermelho) à direita
+#   2. pátio de pedra clara (linguagem do mapa principal) com três raias de treino
 #   3. faixa dos buffs, todos na mesma linha, com a carga suprema no meio
 # Em volta: borda baixa com colisão, parede azul ao fundo com colunas e estandartes, e vasos.
 # Sem pilar, baú, meteoro, zona, carta ou evento de partida.
@@ -14,8 +14,8 @@ extends "res://arena3d/mapa_base.gd"
 
 const BUFFS := preload("res://arena3d/buffs_3d.gd")   # usa só o extrudar(), para o raio da carga suprema
 
-const OURO := Color(0.72, 0.50, 0.18)
-const AZUL := Color(0.10, 0.18, 0.46)
+const OURO := Color(0.66, 0.55, 0.38)  # tom do mapa principal, sem saturação de quadra
+const AZUL := Color(0.38, 0.50, 0.68)  # tom do mapa principal, sem saturação de quadra
 const PEDRA := Color(0.62, 0.55, 0.44)
 
 var cfg: Dictionary = {}
