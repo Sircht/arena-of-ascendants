@@ -34,10 +34,25 @@ static func _dados(erros: Array) -> void:
 		erros.append("loading: Dojo não tem meta de pontos")
 	# sala em rede: a meta é a que o dono da sala escolheu e só aparece quem está na sala
 	var sala := {"sala_cfg": {"meta_pontos": 900}, "order": [1, 2], "players": {
-		1: {"n": "Eu", "cls": "war", "team": 0}, 2: {"n": "Rival", "cls": "dk", "team": 1}}}
+		1: {"n": "Eu", "title": "Ascendido", "cls": "war", "team": 0}, 2: {"n": "Rival", "title": "Lenda", "icone": "ico_avatar_brasa", "skins": {"dk": "alpha", "war": "beta"}, "cls": "dk", "team": 1}}}
 	var r := DADOS.da_partida(cfg, sala)
 	if r["meta"] != 900 or r["jogadores"].size() != 2 or r["jogadores"][1]["lado"] != 1:
 		erros.append("loading: sala em rede com meta ou jogadores errados")
+	# título do jogador: aparece no loading, vem de quem equipou, e bot não tem
+	if r["jogadores"].map(func(j): return j["titulo"]) != ["Ascendido", "Lenda"]:
+		erros.append("loading: título dos jogadores da sala não chegou à tela")
+	# foto redonda: a imagem de perfil do jogador, não o retrato do herói
+	if r["jogadores"][1]["icone"] != "ico_avatar_brasa":
+		erros.append("loading: imagem de perfil da sala não chegou à tela")
+	if r["jogadores"][1]["skin"] != "alpha" or r["jogadores"][0]["skin"] != "":
+		erros.append("loading: skin do herói escolhido não chegou à tela")
+	if not FileAccess.get_file_as_string("res://interface/tela_versus.gd").contains("foto_perfil("):
+		erros.append("loading: cartão sem a imagem de perfil do jogador")
+	cfg["acc_title"] = "Ascendido"
+	if DADOS.da_partida(cfg)["jogadores"].map(func(j): return j["titulo"]) != ["Ascendido", "", ""]:
+		erros.append("loading: título do jogador contra bots errado")
+	if DADOS._da_vaga({"n": "Bot", "title": "BOT DIFÍCIL"}, 0, false, 1)["titulo"] != "":
+		erros.append("loading: dificuldade do bot virou título")
 
 
 static func _progresso(erros: Array) -> void:

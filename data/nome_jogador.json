@@ -33,7 +33,6 @@
 	"inclinacao": 0.0,
 	"largura_maxima": 170,
 	"tamanho": 12,
-	"tamanho_titulo": 9,
 	"barra_topo": {
 		"explicacao": "Jogadores no topo da partida (interface/ui_board.gd). retrato = lado do quadrado; altura = altura da vida; placa_alpha = força do fundo escuro. Cores da barra: as mesmas de barra_vida.",
 		"retrato": 30,

@@ -2,7 +2,7 @@ extends "res://interface/tela_modular.gd"
 # TELA DE LOADING DA PARTIDA (Ascensão, sala em rede e Dojo). É a única: aparece no primeiro quadro
 # depois do Jogar e só sai quando a partida está pronta para jogar.
 # Fundo: foto do mapa da partida, desfocada e escurecida. Em cima: nome do mapa, modo e meta.
-# No meio: um cartão por jogador (arte e retrato do herói, nome do jogador, título do herói).
+# No meio: um cartão por jogador (arte do herói, imagem de perfil, nome e título do jogador, título do herói).
 # Embaixo: dica e a barra geral.
 #
 # PROGRESSO REAL (nucleo/carregamento_partida.gd): tarefas que este PC terminou / total.
@@ -245,13 +245,13 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 		cores.append(Color(topo.lerp(fim, 1.0 - u if espelho else u), a))
 	draw_polygon(corpo, cores)
 	_faixa_arte(j, r, espelho, a)
-	# retrato: círculo com aro da cor do lado (ou a moldura que o jogador equipou)
+	# imagem de perfil do jogador (sem uma escolhida, o avatar do herói): círculo com aro da cor do lado (ou a moldura que o jogador equipou)
 	var raio := rl.size.y * 0.37
 	var cx := rl.size.x - rl.size.y * 0.55 if espelho else rl.size.y * 0.55
 	var centro := base + (rl.position + Vector2(cx, rl.size.y * 0.5)) * k
 	var rects_m := rects_moldura(str(j.get("moldura", "")), centro, raio * k)
 	var raio_foto: float = raio * k if rects_m.is_empty() else (rects_m[1] as Rect2).size.x * 0.5
-	retrato_circulo(str(j["cls"]), centro, raio_foto, Color(1, 1, 1, a), _retratos)
+	foto_perfil(str(j.get("icone", "")), str(j["cls"]), centro, raio_foto, _retratos, Color(1, 1, 1, a))
 	if not moldura_circulo(str(j.get("moldura", "")), centro, raio * k, Color(1, 1, 1, a)):
 		draw_arc(centro, raio * k, 0, TAU, 56, Color(cor("ouro") if j["voce"] else c_lado, a), 4.0 * k * e, true)
 	# borda e barra lateral do lado, mais grossa no seu cartão
@@ -270,11 +270,17 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 	if nome == "":
 		nome = tx("bot") if j["bot"] else tx("jogador")
 	nome = GUILD.nome(str(j.get("guild", "")), nome)
-	texto(nome, py.call(0.27 if tem_barra else 0.34), 42 * e, Color(1, 1, 1, a), "negrito", al, true, larg)
+	# com título do jogador são três linhas (nome, título, herói); sem título, duas
+	var tit_jog := str(j.get("titulo", ""))
+	var ys := [0.27, 0.0, 0.54] if tem_barra else [0.34, 0.0, 0.66]
+	if tit_jog != "":
+		ys = [0.2, 0.42, 0.61] if tem_barra else [0.25, 0.5, 0.74]
+		texto("<%s>" % IDIOMA.t(tit_jog), py.call(ys[1]), 24 * e, Color(cor("ouro"), a), "negrito", al, true, larg)
+	texto(nome, py.call(ys[0]), 42 * e, Color(1, 1, 1, a), "negrito", al, true, larg)
 	var h: Dictionary = _herois.get(str(j["cls"]), {})
 	var titulo := str(h.get("titulo", ""))
 	var heroi := str(h.get("heroi", j["cls"]))
-	texto(heroi + (", " + IDIOMA.t(titulo) if titulo != "" else ""), py.call(0.54 if tem_barra else 0.66), 27 * e, Color(cor("ouro_claro"), a), "texto", al, true, larg)
+	texto(heroi + (", " + IDIOMA.t(titulo) if titulo != "" else ""), py.call(ys[2]), 27 * e, Color(cor("ouro_claro"), a), "texto", al, true, larg)
 	if tem_barra:
 		_barra_jogador(j, rl, tx_x, larg, espelho, e, a)
 
