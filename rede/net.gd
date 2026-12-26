@@ -1139,7 +1139,7 @@ func snapshot() -> Dictionary:
 			if e[0] == "banner" and str(e[1][0]) in HOST_ONLY_BANNERS:
 				continue
 			fxe.append([e[0], enc(e[1], idx)])
-	return {"runas": enc(g.runas, idx), "st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
+	return {"runas": enc(g.runas, idx), "bau": enc(g.bau, idx), "bau_fim": g.bau_fim, "st": g.state, "rid": rid, "P": ps, "ack": ack, "proj": enc(g.proj, idx), "areas": enc(g.areas, idx), "walls": enc(g.walls, idx),
 		"traps": enc(g.traps, idx), "txt": enc(g.txt, idx), "feed": enc(g.feed, idx), "buffs": enc(g.buffs, idx),
 		"g": [g.score, g.rodada, g.rodada_t, g.round_end_t, g.match_t, g.zone_k, g.zone_from, g.zone_to, g.zone_anim, g.msg_t, g.res_text, g.gtime, g.team_kills, g.overtime, g.pontos_time, g.meta_pontos_partida, g.pontos_vencedor, g.pontos_encerrada, g.pontos_matchpoint, g.zona_destino],
 		"fx": fxe, "sfx": g.sfx.rec if g.sfx.rec != null else []}
@@ -1354,6 +1354,8 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 	g.proj = proj_novos
 	g.areas = dec(d["areas"])
 	g.runas = dec(d.get("runas", {}))
+	g.bau = dec(d.get("bau", {}))
+	g.bau_fim = dec(d.get("bau_fim", {}))
 	g.walls = dec(d["walls"])
 	g.traps = dec(d["traps"])
 	g.txt = dec(d["txt"])

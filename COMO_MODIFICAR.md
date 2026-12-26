@@ -47,7 +47,7 @@ Tudo em `data/`: `itens.json`, `loja.json`, `cartas.json` (modo todos contra tod
 
 Coisas do modo de cartas que você muda só no `data/cartas.json` (F5 recarrega):
 - **Combos secretos** (`combos`): duas cartas certas juntas ligam um bônus escondido. Copie um combo, troque `id`, `nome`, `cartas` (ids das cartas) e `efeitos`. A tela só avisa "completa um combo secreto"; o nome aparece quando liga e fica salvo no perfil (contador "combos descobertos").
-- **Baú de cartas** (`config`: `chance_bau`, `bau_aparece_em`, `bau_segundos_para_abrir`, `bau_raio`, `bots_buscam_bau`): cai no meio do round; quem fica sozinho no anel ganha 1 carta surpresa.
+- **Baú de cartas** (`config`: `chance_bau`, `bau_aparece_em`, `bau_segundos_para_abrir`, `bau_raio`, `bots_buscam_bau`): cai no meio do round; quem fica sozinho no anel ganha 1 carta surpresa. O que pode vir em cada qualidade de baú fica em `data/bau_loot.json`.
 - **Eventos especiais**: `"bau": true` (Febre do Ouro: baú garantido e mais cedo) e `"meteoros": true` (Chuva de Meteoros, números `meteoro_*` no `config`).
 - **Novo número no `config`**: coloque também o nome na lista `cfg_ok` de `ferramentas/testar.gd`, senão o teste acusa.
 - **Bots**: dificuldade (reação, erro de mira, previsão, desvio, uso de skills, cartas) em `data/balance.json` → `"bots"` → `facil` / `normal` / `dificil`. Decisões (agressividade, recuo, buffs, ult, confronto entre heróis, carta) em `data/ia_bots.json`; dá para testar no Dojo: ESC → Bonecos → Lutando. Comportamento de cada herói em `nucleo/bot.gd` → `skills()`.

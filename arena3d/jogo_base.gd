@@ -342,7 +342,9 @@ func _carregar_ascensao() -> void:
 	meteoro3d.name = "Meteoro3D"
 	add_child(meteoro3d)
 	bau3d = Bau3DScript.new()
-	bau3d.preparar(Callable(self, "mundo"), sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
+	bau3d.name = "Bau3D"
+	bau3d.preparar(Callable(self, "_mundo"), sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5),
+		mapa.props_biomas.material.get_shader_parameter("pinceladas") if mapa.get("props_biomas") != null else null)
 	add_child(bau3d)
 	meteoro3d.preparar(Callable(self, "_mundo"))
 	if mapa is MAPA_RUNAS:
@@ -1478,6 +1480,8 @@ func atualizar_cena(dt: float) -> void:
 			buffs3d.visible = false
 		if meteoro3d != null:
 			meteoro3d.visible = false
+		if bau3d != null:
+			bau3d.esconder()
 		if selo_arcano != null:
 			selo_arcano.esconder()
 		return
@@ -1488,6 +1492,8 @@ func atualizar_cena(dt: float) -> void:
 	if meteoro3d != null:
 		meteoro3d.visible = true
 		meteoro3d.atualizar(sim, dt)
+	if bau3d != null:
+		bau3d.atualizar(sim, dt)
 	var foco = _quem_segue()
 	var foco_px: Vector2 = sim.adm_obs_pos if sim.adm_fantasma else (Vector2(foco.x, foco.y) if foco != null else Vector2.ZERO)
 	# plano na altura do foco: sem isto a beirada do platô entortaria o desenho do chão
