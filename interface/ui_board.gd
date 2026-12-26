@@ -164,7 +164,7 @@ static func board_ffa(g) -> void:
 
 # ---------------------------------------------------------------- feed de abates (canto direito)
 static func feed(g) -> void:
-	var y := 84.0
+	var y := 14.0 if g.mode == "runas" else 84.0   # nas runas o canto de cima é livre: sai de cima da luta
 	for e in g.feed:
 		var a := clampf(e["t"] * 2.0, 0.0, 1.0)
 		var k = e["k"]

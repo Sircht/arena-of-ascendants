@@ -1126,7 +1126,7 @@ static func renascer_tip(g, m, anchor: Vector2) -> void:
 	text(g, "Se morrer de novo: %.0fs - expiram em %ds" % [prox, int(ceil(m.renascer_cargas_t))], r.position + Vector2(14, 88), 12, Color(0.92, 0.9, 0.85), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
 
 static func hud(g) -> void:
-	# HUD circular: item à esquerda, skills no centro inferior e extras menores à direita.
+	# HUD circular numa fila só: item, skills no centro inferior e extras menores logo depois.
 	# Sem moldura grande e sem painel no meio, para o centro da tela ficar livre durante o combate.
 	var m = g.P[0]
 	var y := 558.0
@@ -1134,18 +1134,11 @@ static func hud(g) -> void:
 	var tip := -1
 	var centros := {}
 	# item consumível separado à esquerda
-	var item_c := Vector2(252.0, y)
+	var item_c := Vector2(334.0, y)
 	centros[5] = item_c
 	slot(g, m, 5, item_c, 17.0, true)
 	if mp.distance_to(item_c) < 20.0:
 		tip = 5
-	# tecla C do Aion: forma atual visível, entre a poção e o básico
-	if m.cls == "aion":
-		var forma_c := Vector2(322.0, y)
-		centros[6] = forma_c
-		slot(g, m, 6, forma_c, 19.0, true)
-		if mp.distance_to(forma_c) < 22.0:
-			tip = 6
 	# básico, Q, E, ultimate e dash no centro inferior; ult um pouco maior
 	var ordem := [0, 1, 2, 3, 4]
 	var raios := [17.0, 19.0, 19.0, 22.0, 18.0]
@@ -1157,15 +1150,15 @@ static func hud(g) -> void:
 		if mp.distance_to(c) < raios[j] + 3.0:
 			tip = idx
 	# ult sem texto e sem barra: pronta e so brilho, anel dourado pulsante e som curto no icone (slot)
-	var extras_x := 654.0
+	var extras_x := 622.0
 	if m.cls == "aion":
 		# C troca de forma: icone metade ranged metade melee, recarga do f
-		var forma_c := Vector2(616.0, y)
+		var forma_c := Vector2(618.0, y)
 		centros[6] = forma_c
 		slot(g, m, 6, forma_c, 17.0, true)
 		if mp.distance_to(forma_c) < 20.0:
 			tip = 6
-		extras_x = 676.0
+		extras_x = 664.0
 	hud_extras(g, m, Vector2(extras_x, y), mp)
 	if tip >= 0:
 		var c: Vector2 = centros[tip]

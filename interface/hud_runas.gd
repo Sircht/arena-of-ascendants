@@ -1,6 +1,6 @@
 extends RefCounted
-# TELA DA DISPUTA DAS RUNAS: placar do topo (pontos dos dois times, três runas e relógio do ciclo),
-# barra de captura no pé de quem canaliza, marcas no minimapa e avisos. Só lê g.runas e g.pontos_time; a regra
+# TELA DA DISPUTA DAS RUNAS: placa pequena no topo (pontos dos dois times, relógio do ciclo e uma gema por
+# runa), coluna fina com os aliados à esquerda, barra de captura no pé de quem canaliza, marcas no minimapa e avisos. Só lê g.runas e g.pontos_time; a regra
 # mora em nucleo/modo_runas.gd. Os avisos são montados em cada PC, do ponto de vista de quem joga.
 
 const UI := preload("res://interface/ui.gd")
@@ -9,6 +9,12 @@ const REGRA := preload("res://nucleo/modo_runas.gd")
 const OURO := Color(0.94, 0.72, 0.32)
 const NEUTRO := Color(0.80, 0.80, 0.84)
 const NOITE := Color(0.03, 0.04, 0.08, 0.82)
+const E := preload("res://interface/hub/estilo.gd")
+const PLACA := Rect2(364, 8, 232, 32)   # a placa do topo inteira
+const RELOGIO_L := 72.0                 # largura da casa do relógio, no meio dela
+const PONTA := 14.0                     # quanto as pontas da placa afinam
+const ALIADOS := Rect2(12, 150, 28, 28) # primeiro retrato da coluna de aliados
+const ALIADOS_PASSO := 37.0
 const ORDEM_TELA := [2, 0, 1]      # no topo, na ordem do mapa: runa do oeste, do centro e do leste
 
 static var _lido := 0              # último aviso já mostrado neste PC
@@ -59,9 +65,9 @@ static func avisar(g) -> void:
 		var dif: int = c[eu] - c[1 - eu]
 		var texto := "FIM DO CICLO EM %d s · RUNAS EMPATADAS" % int(ceil(resta))
 		if dif > 0:
-			texto = "FIM DO CICLO EM %d s · SEGURE AS RUNAS" % int(ceil(resta))
+			texto = "FIM DO CICLO EM %d s · O INIMIGO VAI PERDER %d" % [int(ceil(resta)), REGRA.perda_do_ciclo(dif)]
 		elif dif < 0:
-			texto = "FIM DO CICLO EM %d s · TOME UMA RUNA" % int(ceil(resta))
+			texto = "FIM DO CICLO EM %d s · SEU TIME VAI PERDER %d" % [int(ceil(resta)), REGRA.perda_do_ciclo(-dif)]
 		g._aviso_local(texto, OURO, 24, "zona_aviso")
 
 
@@ -108,23 +114,11 @@ static func desenhar(g) -> void:
 	var dt := clampf(float(agora - _msec) / 1000.0, 0.0, 0.1)
 	_msec = agora
 	var eu: int = g.visao_time()
-	g.draw_rect(Rect2(384, 6, 192, 62), NOITE)
-	g.draw_rect(Rect2(384, 6, 192, 62), Color(OURO, 0.7), false, 1.5)
-	# relógio do ciclo
-	var resta := maxi(0, int(ceil(float(g.runas["ciclo_t"]))))
-	var perto: bool = resta <= int(REGRA.n("aviso_ciclo_s", 15))
-	var cor_t := Color(1.0, 0.55, 0.35) if perto and int(g.gtime * 3.0) % 2 == 0 else Color.WHITE
-	UI.title(g, "%d:%02d" % [resta / 60, resta % 60], Vector2(384, 28), 19, cor_t, HORIZONTAL_ALIGNMENT_CENTER, 192.0)
-	# três runas: cor do dono, e um arco enquanto alguém canaliza
-	for k in range(3):
-		if k >= g.runas["lista"].size():
-			break
-		var r: Dictionary = g.runas["lista"][ORDEM_TELA[k]]
-		_icone_runa(g, Vector2(432 + k * 48, 49), 12.0, int(r["dono"]), r)
 	for lado in range(2):
 		var time: int = eu if lado == 0 else 1 - eu
 		_lado(g, lado, time, dt)
-	_previsao(g, eu)
+	_relogio(g)
+	_aliados(g, eu)
 	_renascer(g)
 	_na_base(g)
 	for d in _descontos:
@@ -132,54 +126,93 @@ static func desenhar(g) -> void:
 	_descontos = _descontos.filter(func(d): return float(d[2]) > 0.0)
 
 
-# metade do placar: barra de pontos crescendo do relógio para fora, número grande e retratos do time
+# casa do meio: relógio do ciclo e, presas na borda de baixo, três gemas na cor do dono de cada runa.
+# O lugar de cada runa e o desenho dela ficam no minimapa.
+static func _relogio(g) -> void:
+	var casa := Rect2(PLACA.get_center().x - RELOGIO_L * 0.5, PLACA.position.y - 2.0, RELOGIO_L, PLACA.size.y + 4.0)
+	g.draw_rect(casa, Color(0.04, 0.05, 0.09, 0.95))
+	var resta := maxi(0, int(ceil(float(g.runas["ciclo_t"]))))
+	var perto: bool = resta <= int(REGRA.n("aviso_ciclo_s", 15))
+	var cor_t := Color(1.0, 0.55, 0.35) if perto and int(g.gtime * 3.0) % 2 == 0 else Color(0.93, 0.92, 0.88)
+	UI.title(g, "%d:%02d" % [resta / 60, resta % 60], Vector2(casa.position.x, casa.position.y + 23.0), 17, cor_t, HORIZONTAL_ALIGNMENT_CENTER, casa.size.x, false)
+	for y in [casa.position.y, casa.end.y]:
+		g.draw_line(Vector2(casa.position.x, y), Vector2(casa.end.x, y), Color(OURO, 0.8), 1.0)
+	for k in range(mini(3, g.runas["lista"].size())):
+		_gema(g, Vector2(casa.get_center().x + (k - 1) * 19.0, casa.end.y), g.runas["lista"][ORDEM_TELA[k]])
+
+
+# gema de uma runa: cor do dono; enquanto alguém captura, enche de baixo para cima na cor de quem captura
+static func _gema(g, c: Vector2, r: Dictionary) -> void:
+	_losango(g, c, 7.5, Color(0.02, 0.03, 0.06, 0.95))
+	_losango(g, c, 5.5, cor_time(g, int(r["dono"])) if int(r["dono"]) >= 0 else Color(0.42, 0.43, 0.50))
+	if r["quem"] == null:
+		return
+	var raio := 5.5
+	var nivel := raio - 2.0 * raio * clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.04, 1.0)   # altura do líquido
+	var meia := raio - absf(nivel)
+	var forma := PackedVector2Array([c + Vector2(-meia, nivel)])
+	if nivel < 0.0:
+		forma.append(c + Vector2(-raio, 0))
+	forma.append(c + Vector2(0, raio))
+	if nivel < 0.0:
+		forma.append(c + Vector2(raio, 0))
+	if meia > 0.05:
+		forma.append(c + Vector2(meia, nivel))
+	if forma.size() >= 3:
+		g.draw_colored_polygon(forma, cor_time(g, r["quem"].team).lightened(0.3))
+
+
+static func _losango(g, c: Vector2, raio: float, cor: Color) -> void:
+	g.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -raio), c + Vector2(raio, 0), c + Vector2(0, raio), c + Vector2(-raio, 0)]), cor)
+
+
+# um lado da placa: a cor do time nasce na ponta e some para o relógio; número no meio e, embaixo,
+# um fio com os pontos que sobram
 static func _lado(g, lado: int, time: int, dt: float) -> void:
 	var cor := cor_time(g, time)
 	var pts := int(g.pontos_time[time])
 	var cheio := REGRA.n("pontos_iniciais", 150)
 	_mostra[time] = move_toward(float(_mostra[time]), float(pts), maxf(12.0, absf(float(_mostra[time]) - pts) * 2.0) * dt)
-	var barra := Rect2(176, 12, 204, 20) if lado == 0 else Rect2(580, 12, 204, 20)
-	g.draw_rect(barra.grow(2.0), NOITE)
-	for par in [[float(_mostra[time]), Color(1, 1, 1, 0.55)], [float(pts), cor]]:
-		var w := barra.size.x * clampf(float(par[0]) / cheio, 0.0, 1.0)
-		g.draw_rect(Rect2(barra.end.x - w if lado == 0 else barra.position.x, barra.position.y, w, barra.size.y), par[1])
-	g.draw_rect(Rect2(barra.position, Vector2(barra.size.x, 6)), Color(1, 1, 1, 0.16))
-	g.draw_rect(barra.grow(2.0), Color(OURO, 0.55), false, 1.0)
-	UI.title(g, str(pts), Vector2(barra.position.x + 8, 30), 21, Color.WHITE,
-		HORIZONTAL_ALIGNMENT_RIGHT if lado == 0 else HORIZONTAL_ALIGNMENT_LEFT, barra.size.x - 16.0)
-	var i := 0
-	for m in g.P:
-		if m.team != time or i >= 5:
-			continue
-		var x := barra.end.x - 26.0 - i * 31.0 if lado == 0 else barra.position.x + i * 31.0
-		var q := Rect2(x, 38, 26, 26)
-		var caido: bool = m.hp <= 0.0
-		UI.portrait(g, m.cls, q, caido)
-		g.draw_rect(q, OURO if m == g.P[0] else Color(cor, 0.9), false, 1.5)
-		if caido:
-			UI.text(g, str(int(ceil(m.respawn))), Vector2(x, 56), 14, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, 26.0, true)
-		elif time == g.visao_time():
-			# vida só do próprio time: a do inimigo entregaria quem está fora da visão
-			g.draw_rect(Rect2(x, 65, 26, 3), Color(0, 0, 0, 0.7))
-			g.draw_rect(Rect2(x, 65, 26.0 * clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0), 3), Color(0.35, 0.95, 0.5))
-		i += 1
+	var s := -1.0 if lado == 0 else 1.0        # para que lado fica a ponta
+	var meio := PLACA.get_center().x
+	var dentro := meio + s * RELOGIO_L * 0.5
+	var fora := meio + s * PLACA.size.x * 0.5
+	var y0 := PLACA.position.y
+	var y1 := PLACA.end.y
+	var forma := PackedVector2Array([Vector2(dentro, y0), Vector2(fora, y0), Vector2(fora - s * PONTA, y1), Vector2(dentro, y1)])
+	var escuro := Color(0.04, 0.05, 0.09, 0.88)
+	var tinta := Color(cor.darkened(0.42), 0.92)
+	g.draw_polygon(forma, PackedColorArray([escuro, tinta, tinta, escuro]))
+	# fio dos pontos: o pedaço claro é o que acabou de sair
+	var larg := absf(fora - s * PONTA - dentro)
+	for par in [[1.0, Color(0, 0, 0, 0.55)], [float(_mostra[time]) / cheio, Color(1, 1, 1, 0.7)], [float(pts) / cheio, cor.lightened(0.1)]]:
+		var w := larg * clampf(float(par[0]), 0.0, 1.0)
+		g.draw_rect(Rect2(dentro if lado == 1 else dentro - w, y1 - 3.0, w, 3.0), par[1])
+	var casa := minf(dentro, fora - s * PONTA)
+	UI.title(g, str(pts), Vector2(casa, y0 + 22.0), 21, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, larg)
 	for d in _descontos:
-		if int(d[0]) != time:
+		if int(d[0]) == time:
+			UI.title(g, "-%d" % int(d[1]), Vector2(fora - 46.0 if lado == 0 else fora + 6.0, y0 + 22.0), 18,
+				Color(1.0, 0.45, 0.35, clampf(float(d[2]) * 1.5, 0.0, 1.0)),
+				HORIZONTAL_ALIGNMENT_RIGHT if lado == 0 else HORIZONTAL_ALIGNMENT_LEFT, 40.0)
+
+
+# coluna fina à esquerda com o resto do time: retrato, vida em pé ao lado e, caído, os segundos que faltam.
+# O inimigo não aparece aqui: quem quer ver todo mundo segura TAB.
+static func _aliados(g, time: int) -> void:
+	var r := Rect2(ALIADOS.position - Vector2(clampf(g.scr_off.x, 0.0, E.SOBRA_MAX), 0), ALIADOS.size)   # encosta na borda da tela larga
+	for m in g.P:
+		if m.team != time or m == g.visao_quem():
 			continue
-		var x := barra.position.x - 46.0 if lado == 0 else barra.end.x + 6.0
-		UI.title(g, "-%d" % int(d[1]), Vector2(x, 30.0), 20, Color(1.0, 0.45, 0.35, clampf(float(d[2]) * 1.5, 0.0, 1.0)),
-			HORIZONTAL_ALIGNMENT_RIGHT if lado == 0 else HORIZONTAL_ALIGNMENT_LEFT, 40.0)
-
-
-# o que acontece se o ciclo acabar agora
-static func _previsao(g, eu: int) -> void:
-	var c: Array = REGRA.contagem(g)
-	var dif: int = c[eu] - c[1 - eu]
-	if dif == 0:
-		return
-	var perda: int = REGRA.perda_do_ciclo(absi(dif))
-	UI.text(g, ("No fim do ciclo o inimigo perde %d" if dif > 0 else "No fim do ciclo seu time perde %d") % perda, Vector2(384, 82), 11,
-		cor_time(g, eu if dif > 0 else 1 - eu).lightened(0.4), HORIZONTAL_ALIGNMENT_CENTER, 192.0, true)
+		var caido: bool = m.hp <= 0.0
+		g.draw_rect(Rect2(r.position - Vector2.ONE, r.size + Vector2(7, 2)), Color(0.02, 0.03, 0.06, 0.85))
+		UI.portrait(g, m.cls, r, caido)
+		if caido:
+			UI.title(g, str(int(ceil(m.respawn))), Vector2(r.position.x, r.position.y + 20.0), 16, Color(1, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		else:
+			var k := clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
+			g.draw_rect(Rect2(r.end.x + 1.0, r.end.y - r.size.y * k, 4.0, r.size.y * k), cor_time(g, time) if k > 0.3 else Color(1.0, 0.62, 0.25))
+		r.position.y += ALIADOS_PASSO
 
 
 static func _renascer(g) -> void:

@@ -155,15 +155,13 @@ static func desenhar(g) -> void:
 
 static func _fundo(g, q: Rect2, tex: Texture2D, janela: Array) -> void:
 	var opac := float(ajuste(g, "mapa_opac"))
-	var fundo := q.grow(5.0)
-	g.draw_rect(fundo, Color(0.05, 0.06, 0.10, 0.75 * opac))
+	var fundo := q.grow(2.0)
+	g.draw_rect(fundo.grow(1.0), Color(0.02, 0.03, 0.05, 0.9 * opac))
 	var inteiro := tex.get_size()
 	var meio := float(janela[1])
 	g.draw_texture_rect_region(tex, q, Rect2(((janela[0] as Vector2) + Vector2.ONE * (1.0 - meio)) * 0.5 * inteiro, inteiro * meio), Color(1, 1, 1, opac))
-	g.draw_rect(fundo, Color(0.80, 0.64, 0.34, maxf(opac, 0.5)), false, 2.0)
-	g.draw_rect(q.grow(2.0), Color(0.02, 0.03, 0.05, 0.9 * opac), false, 1.0)
-	for canto in [fundo.position, Vector2(fundo.end.x, fundo.position.y), fundo.end, Vector2(fundo.position.x, fundo.end.y)]:
-		_losango(g, canto, 5.0, Color(0.95, 0.80, 0.45))
+	# moldura de um fio só: o mapa aparece, o enfeite não
+	g.draw_rect(fundo, Color(0.80, 0.64, 0.34, 0.75 * maxf(opac, 0.5)), false, 1.0)
 
 
 static func _seta(g, p: Vector2, a: float, simb: float) -> void:
