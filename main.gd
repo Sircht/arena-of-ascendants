@@ -202,6 +202,7 @@ var _proj_cfg := {}
 var areas: Array = []
 var _indicadores_range_cfg := {}
 var _indicadores_range_lido := false
+const IND_CHAO := preload("res://interface/indicadores.gd")   # todo desenho de mira, aviso e zona no chão
 var walls: Array = []
 var traps: Array = []
 var pegadas: Array = []        # pegadas na areia do deserto, so desenho
@@ -5541,6 +5542,7 @@ func respawn(m: Fighter) -> void:
 # no fim da recarga) saem assim que der, em vez de serem perdidos
 const BUF_T := 0.2
 var in_buf := {}
+var clique_basico = preload("res://nucleo/clique_basico.gd").new()   # toque ataca, segurar só mostra o alcance
 var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
@@ -5681,14 +5683,26 @@ func local_controls() -> Dictionary:
 				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))
 			mx = v.x
 			my = v.y
+	return {"mx": mx, "my": my, "aim": aim, "fire": clique_basico.fogo,
+		"eh": Input.is_action_pressed(CTRL.A("e"))}
+
+
+# lê o botão do básico uma vez por quadro (a regra de toque e segurar está em nucleo/clique_basico.gd)
+func passo_clique_basico(delta: float) -> void:
+	if not _indicadores_range_lido:
+		_decal_confirmacao_ligado()   # carrega data/indicadores_range.json
 	# ALT + clique e a roda de pings não atacam
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		PINGS.bloquear_clique = false
 	if not Input.is_action_pressed(CTRL.A("ataque")) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		clique_runa = false
 	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
-	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
-		"eh": Input.is_action_pressed(CTRL.A("e"))}
+	var m: Fighter = P[0] if not P.is_empty() else null
+	var livre: bool = m != null and state == "play" and m.hp > 0.0 and not pinging and not pause_open and not pick_open \
+		and not card_open and not admin_console_aberto and adm_edit == "" and not adm_fantasma
+	var recarga: float = float(m.cd["b"]) if m != null else 0.0
+	var pronto: bool = livre and recarga <= 0.0 and m.lock <= 0.0 and m.dash <= 0.0 and m.stun <= 0.0 and m.frz <= 0.0
+	clique_basico.passo(Input.is_action_pressed(CTRL.A("ataque")), livre, livre and m.cls == "arc", pronto, recarga, delta)
 
 
 # W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
@@ -6324,6 +6338,7 @@ func fit_screen() -> void:
 func _process(delta: float) -> void:
 	if not headless:
 		fit_screen()
+	passo_clique_basico(delta)
 	tick(delta)
 	sync_telas()
 	if not headless:
@@ -7712,6 +7727,7 @@ func _decal_confirmacao_ligado() -> bool:
 		var parsed = JSON.parse_string(txt)
 		if typeof(parsed) == TYPE_DICTIONARY:
 			_indicadores_range_cfg = parsed
+			clique_basico.configurar(parsed.get("clique_basico", {}))
 	return bool(_indicadores_range_cfg.get("decal_confirmacao_ligado", false))
 
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
@@ -7739,7 +7755,7 @@ func draw_area(a: Dictionary) -> void:
 	var c := Vector2(a["x"], a["y"])
 	var enemy: bool = a["o"].team != visao_time()
 	var tcol := Color(1.0, 0.25, 0.2) if enemy else Color(0.35, 0.7, 1.0)
-	var t_ms := Time.get_ticks_msec() / 1000.0
+	var t_ms := Time.get_ticks_msec() / 1000.0   # marcas de relógio do Aion, no fim
 	# o chão desta zona já é desenhado em 3D (ult do Boreas): aqui fica só a borda, o tempo e o aviso vermelho do inimigo
 	var chao_proprio: bool = render3d and a.get("chao_proprio", false)
 	if not active:
@@ -7748,39 +7764,20 @@ func draw_area(a: Dictionary) -> void:
 		var rc: Color = tcol if enemy else col
 		if chao_proprio and not enemy:
 			rc.a = 0.0
-		var base := Color(rc.r, rc.g, rc.b, 0.16 if enemy else 0.14 * rc.a)
-		var inner := Color(rc.r, rc.g, rc.b, 0.25 + 0.25 * prog if enemy else (0.22 + 0.25 * prog) * rc.a)
-		var pulse := 0.6 + 0.4 * sin(t_ms * (10.0 + prog * 20.0))
-		var ec := Color(tcol.r, tcol.g, tcol.b, 0.55 + 0.4 * pulse)
+		var forca: float = 1.0 if enemy else rc.a
 		if a["k"] == "f":
-			draw_sector(c, a["r"], a["a"], a["arc"], base)
-			draw_sector(c, a["r"] * prog, a["a"], a["arc"], inner)
-			var a0: float = a["a"] - a["arc"] * 0.5
-			var a1: float = a["a"] + a["arc"] * 0.5
-			draw_arc(c, a["r"], a0, a1, 24, ec, 3.0)
-			draw_line(c, c + Vector2(cos(a0), sin(a0)) * a["r"], ec, 2.0)
-			draw_line(c, c + Vector2(cos(a1), sin(a1)) * a["r"], ec, 2.0)
+			IND_CHAO.aviso_cone(self, c, a["r"], a["a"], a["arc"], prog, rc, tcol, forca)
 		else:
-			draw_circle(c, a["r"], base)
-			draw_circle(c, a["r"] * prog, inner)
-			draw_arc(c, a["r"], 0.0, TAU, 48, ec, 3.0 if enemy else 2.0)
-			if enemy and a["delay"] >= 0.3:
-				# marcas de perigo girando na borda
-				for k in range(4):
-					var an := t_ms * 2.0 + k * PI * 0.5
-					draw_arc(c, a["r"] + 5.0, an, an + 0.5, 8, Color(tcol.r, tcol.g, tcol.b, 0.8), 3.0)
+			IND_CHAO.aviso_area(self, c, a["r"], prog, rc, tcol, forca, enemy and a["delay"] >= 0.3)
 	else:
-		var al: float = 0.0 if chao_proprio else 0.22 if a["dur"] > 0.0 else 0.6 * (1.0 - (a["t"] - a["delay"]) / 0.15)
-		var fc := Color(col.r, col.g, col.b, maxf(0.0, al))
+		var dur: float = a["dur"]
+		var passou: float = a["t"] - a["delay"]
+		var al: float = 0.0 if chao_proprio else 1.0 if dur > 0.0 else maxf(0.0, 1.0 - passou / 0.15)
 		if a["k"] == "f":
-			draw_sector(c, a["r"], a["a"], a["arc"], fc)
+			IND_CHAO.zona_cone(self, c, a["r"], a["a"], a["arc"], col, al)
 		else:
-			draw_circle(c, a["r"], fc)
-			draw_arc(c, a["r"], 0.0, TAU, 48, Color(col.r, col.g, col.b, 0.8), 2.0)
-			if a["dur"] > 0.0:
-				# quanto tempo a zona ainda dura
-				var left: float = 1.0 - (a["t"] - a["delay"]) / a["dur"]
-				draw_arc(c, a["r"] + 4.0, -PI * 0.5, -PI * 0.5 + TAU * left, 48, Color(tcol.r, tcol.g, tcol.b, 0.7), 2.0)
+			# quanto tempo a zona ainda dura: o arco de fora vai fechando
+			IND_CHAO.zona(self, c, a["r"], col, tcol, al, 1.0 - passou / dur if dur > 0.0 else 0.0)
 	if a.get("aion_bolha", false) or a.get("aion_ult", false) or a.get("aion_aviso", false):
 		# marcas de relógio girando na borda (Bolha de Duração e Fim das Eras)
 		for k in range(12):
@@ -7836,70 +7833,80 @@ func preview_path(start: Vector2, ang: float, length: float, bounces: int) -> Pa
 	return pts
 
 
-# indicador de mira do jogador enquanto segura Q/E/R (e enquanto carrega o tiro da arqueira)
+# até onde o básico do herói chega agora, com as cartas e a forma do Aion (px da simulação)
+func alcance_do_basico(m: Fighter) -> float:
+	var S := SK["aion"].numeros(self, m, "b") if m.cls == "aion" else sk(m, "b")
+	match str(S.get("indicador", "linha")):
+		"cone", "em_volta":
+			return float(S.get("raio", 60.0)) * CARTAS.mult_alcance_mira(self, m, "b")
+		"area":
+			return float(S.get("alcance", 300.0)) * (1.0 + modv(m, "alcance"))
+	var alc := float(S.get("alcance", 300.0))
+	if m.cls == "arc":
+		# a carga estica o tiro, e o círculo cresce junto (mesma conta de skills_arc.gd _disparar)
+		var p := clampf(m.ch / maxf(0.01, float(S.get("carga_max", 0.8))), 0.0, 1.0)
+		alc = lerpf(alc, float(S.get("alcance_carregado", alc)), p) * (1.0 + modv(m, "alcance_tiro_carregado") * p)
+	return 18.0 + alc * (1.0 + modv(m, "alcance"))   # o projétil nasce 18 px à frente do herói
+
+
+# indicador de mira do jogador enquanto segura Q/E/R, e o círculo de alcance ao segurar o básico
 func draw_aim(m: Fighter) -> void:
 	if state != "play" or m.hp <= 0.0:
 		return
 	var k := m.aim
-	var charging: bool = m.ch > 0.0 and k == ""
-	if charging or (m.fire and k == ""):
-		k = "b"   # segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0])
 	if k == "":
+		# segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0]):
+		# um círculo com o herói no centro, sem atacar
+		if clique_basico.mirando or m.ch > 0.0:
+			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m), SK[m.cls].COL)
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# branco = "minha skill"; cinza = ainda recarregando
 	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
-	var edge := Color(col.r, col.g, col.b, 0.9)
+	# recheio na cor do herói; o contorno continua branco
+	var tinta: Color = SK[m.cls].COL if ready else col
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)
 	# desenho procedural (interface/indicadores.gd). Os PNGs de assets/ui/indicadores/ saíram
 	# da mira das skills (continuam no disco; draw_ind ainda serve a outros usos).
-	var IND := preload("res://interface/indicadores.gd")
+	var IND := IND_CHAO
 	match ind:
 		"linha":
 			# mesmos números do shoot()/spawn_proj(): alcance e raio com as cartas, e o projétil
 			# nasce 18 px à frente do pivô, então a ponta real fica em 18 + alcance (QC 2026-12-13, IND-1)
 			var rng := float(S.get("alcance", 500.0)) * (1.0 + modv(m, "alcance"))
 			var rad := float(S.get("raio", 6.0))
-			if charging:
-				var p := m.ch / float(S.get("carga_max", 0.8))
-				rad = lerpf(rad, float(S.get("raio_carregado", rad)), p)
 			rad *= 1.0 + modv(m, "tamanho_projetil")
 			if int(S.get("quica", 0)) == 0:
-				IND.linha(self, o, a, rng + 18.0, rad, col)
+				IND.linha(self, o, a, rng + 18.0, rad, col, tinta)
 			else:
 				var start := o + Vector2(cos(a), sin(a)) * 18.0
-				IND.caminho(self, preview_path(start, a, rng, int(S.get("quica", 0))), rad, col)
-			if int(S.get("perfura", 0)) > 0:
-				draw_arc(o, 26.0, a - 0.3, a + 0.3, 8, edge, 3.0)
+				IND.caminho(self, preview_path(start, a, rng, int(S.get("quica", 0))), rad, col, tinta)
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
-			if k == "b":   # básico em área (Boreas): as cartas de tiro valem para alcance e tamanho
-				rng *= 1.0 + modv(m, "alcance")
-				rad *= 1.0 + modv(m, "tamanho_projetil")
 			var t := cur(m, rng)
-			IND.alcance(self, o, rng, col)
+			IND.alcance(self, o, rng, tinta)
 			IND.guia(self, o, t, col)
-			IND.area(self, t, rad, col)
+			IND.area(self, t, rad, col, tinta)
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
-			IND.area(self, c, rad, col)
+			IND.area(self, c, rad, col, tinta)
 		"cone":
 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
-			IND.cone(self, o, rad, a, arc, col)
+			IND.cone(self, o, rad, a, arc, col, tinta)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
-			IND.alcance(self, o, float(S.get("alcance", 230.0)), col)
+			IND.alcance(self, o, float(S.get("alcance", 230.0)), tinta)
 			IND.guia(self, o, t, col)
 			# 1 círculo por pilar, nos mesmos números que levantam a parede
-			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 4)), col,
+			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 4)), col, tinta,
 				float(S.get("espacamento", 45.0)), float(S.get("raio_bloco", 26.0)))
 	if not ready:
 		var left: float = m.cd[k]
