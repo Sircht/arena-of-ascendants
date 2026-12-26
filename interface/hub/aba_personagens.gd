@@ -232,8 +232,7 @@ static func _palco(g, cls: String, mp: Vector2) -> void:
 	if cls == "aion":
 		forma = "ponteiro" if forma_aion == 1 else "tecelao"
 	PALCO.heroi(g, cls, pe, 366.0, 116.0, 504.0, g.gal_pop, forma)
-	if ANIM.tem_quadros(cls):
-		C.botao(g, animar_rect(), TX.t("personagens.ver_animacoes"), mp, "comum", true, E.T_LEGENDA + 1, "filme")
+
 
 
 # esquerda: nome, função, dificuldade, resumo e atributos
