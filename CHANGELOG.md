@@ -3,6 +3,8 @@
 - Mira das skills, avisos de golpe inimigo e zonas no chão redesenhados: recheio na cor do herói que acende na borda, fio claro mais fino e sombra por fora. O aviso inimigo continua vermelho.
 - Tempos em `data/indicadores_range.json`, bloco `clique_basico`. Desenho em `interface/indicadores.gd`. Fotos: `ferramentas/print_decals.gd`.
 
+## Próxima versão: alt-tab não joga por você
+- Corrigido: sem foco na janela, teclas, mouse, gamepad, hover e sons de UI não influenciam o jogo (hub, partida, chat e console); o áudio silencia e a rede segue. Ao voltar do alt-tab, o clique/tecla de retorno é consumido, sem clique ou tecla fantasma.
 ## Próxima versão: barras de vida no topo da partida
 - As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
 - A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.

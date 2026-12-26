@@ -5631,6 +5631,7 @@ func queue_press(m: Fighter, k: String) -> void:
 
 
 func read_input() -> void:
+	if not FocoJanela.ativo(): _adm_limpar_input_heroi(); return
 	var m: Fighter = P[0]
 	if adm_fantasma:
 		_adm_limpar_input_heroi()   # WASD voa a câmera, o herói não anda nem usa skill
@@ -5698,7 +5699,7 @@ func passo_clique_basico(delta: float) -> void:
 		clique_runa = false
 	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	var m: Fighter = P[0] if not P.is_empty() else null
-	var livre: bool = m != null and state == "play" and m.hp > 0.0 and not pinging and not pause_open and not pick_open \
+	var livre: bool = FocoJanela.ativo() and m != null and state == "play" and m.hp > 0.0 and not pinging and not pause_open and not pick_open \
 		and not card_open and not admin_console_aberto and adm_edit == "" and not adm_fantasma
 	var recarga: float = float(m.cd["b"]) if m != null else 0.0
 	var pronto: bool = livre and recarga <= 0.0 and m.lock <= 0.0 and m.dash <= 0.0 and m.stun <= 0.0 and m.frz <= 0.0
@@ -5945,6 +5946,7 @@ func admin_tecla(event) -> bool:
 	return true
 
 func _input(event: InputEvent) -> void:
+	if FocoJanela.deve_consumir_evento(event): get_viewport().set_input_as_handled(); return
 	if admin_tecla(event) or admin_clique_hint(event):
 		get_viewport().set_input_as_handled()
 		return
