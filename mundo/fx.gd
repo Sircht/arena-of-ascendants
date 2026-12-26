@@ -3,6 +3,7 @@ extends RefCounted
 
 const EFEITOS := preload("res://nucleo/efeitos_skill.gd")   # VFX + SFX em camadas (data/efeitos_skill/)
 const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
+const UI := preload("res://interface/ui.gd")   # fonte de título dos avisos
 
 var parts: Array = []
 var rings: Array = []
@@ -486,15 +487,14 @@ func pontos(texto: String, col: Color) -> void:
 		pontos_hud.pop_front()
 
 
-# Texto grande no centro da tela que entra com "pop".
+# Aviso curto no topo da tela, abaixo do relógio. Tamanho e altura vêm de data/avisos.json, na_tela;
+# os que chegam na chamada (size, y) ficaram só pelo formato da mensagem de rede.
 # Fila única: um aviso por vez, o próximo espera o atual sair (nada sobrepõe).
 # Prioridade, duração e espera máxima de cada categoria ficam em data/avisos.json.
 # Fim de round e de partida interrompem um aviso menor na tela (ex.: "VOCÊ CAIU"
 # espera "VOCÊ VENCEU O ROUND!" sair); o interrompido volta para a fila e aparece
 # depois com o tempo que faltava. Aviso velho demais na fila é descartado.
 func banner(s: String, col: Color, size: int, life: float = 1.0, y: float = 210.0) -> void:
-	if s.contains("ULT") or s in ["QUEDA DO FIRMAMENTO!", "FÚRIA TITÂNICA!", "TEMPESTADE ARCANA!", "CHUVA DE FLECHAS!", "FÚRIA DO COLOSSO!", "PRISÃO DE GELO!", "MARÉ MORTAL!", "RAJADA DE LUZ!"]:
-		return
 	_r("banner", [s, col, size, life, y])
 	var cfg := _cfg_avisos()
 	if bool(cfg.get("ignorar_repetido", true)):
@@ -770,20 +770,43 @@ func draw_over(ci: CanvasItem) -> void:
 			ci.draw_circle(Vector2(p["x"], p["y"]) - Vector2(rr * 0.25, rr * 0.3), rr * 0.42, Color(1, 1, 1, c.a * 0.9))
 
 
+# Aviso em uma linha pequena no topo, abaixo do relógio: fundo escuro que some nas pontas e dois fios na cor
+# do aviso. Entra descendo de leve, sem crescer, para não tampar a luta.
+func _desenhar_aviso(ci: CanvasItem, b: Dictionary) -> void:
+	var tela: Dictionary = _cfg_avisos().get("na_tela", {})
+	var sz := int(tela.get("tamanho_destaque" if int(b["prio"]) >= int(tela.get("prioridade_destaque", 85)) else "tamanho", 16))
+	var restante: float = float(b["life"]) - float(b["t"])
+	var a := clampf(minf(float(b["t"]) / 0.12, restante / 0.25), 0.0, 1.0)
+	var texto := IDIOMA.t(b["s"])
+	var f: Font = UI.title_font()
+	var larg := f.get_string_size(texto, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x
+	if larg > 640.0:
+		sz = int(sz * 640.0 / larg)
+		larg = 640.0
+	var meio := float(tela.get("y_runas" if str(ci.get("mode")) == "runas" else "y", 62)) - 5.0 * (1.0 - a)
+	var c := Color(b["col"], a)
+	var alt := sz * 0.5 + 5.0
+	var ponta := larg * 0.5 + 46.0
+	_fita(ci, meio - alt, meio + alt, ponta, Color(0.02, 0.03, 0.06, 0.74 * a))
+	_fita(ci, meio - alt - 1.0, meio - alt, ponta, Color(c, 0.75 * a))
+	_fita(ci, meio + alt, meio + alt + 1.0, ponta, Color(c, 0.75 * a))
+	var pos := Vector2(0.0, meio + sz * 0.36)
+	ci.draw_string_outline(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, 3, Color(0, 0, 0, 0.7 * a))
+	ci.draw_string(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)
+
+
+# faixa centrada na tela que vai de cheia no meio a transparente nas pontas
+func _fita(ci: CanvasItem, y0: float, y1: float, meia: float, cor: Color) -> void:
+	var some := Color(cor, 0.0)
+	ci.draw_polygon(PackedVector2Array([Vector2(480.0 - meia, y0), Vector2(480, y0), Vector2(480, y1), Vector2(480.0 - meia, y1)]), PackedColorArray([some, cor, cor, some]))
+	ci.draw_polygon(PackedVector2Array([Vector2(480, y0), Vector2(480.0 + meia, y0), Vector2(480.0 + meia, y1), Vector2(480, y1)]), PackedColorArray([cor, some, some, cor]))
+
+
 func draw_banners(ci: CanvasItem) -> void:
 	var f := ThemeDB.fallback_font
 	# um aviso por vez: só o atual da fila é desenhado, o resto espera
 	for b in ([_aviso_atual] if _aviso_atual != null and banners.has(_aviso_atual) else []):
-		var p: float = b["t"] / b["life"]
-		var pop := 1.0 + 1.2 * maxf(0.0, 1.0 - p * 7.0)
-		var sz := int(b["size"] * pop)
-		var a := 1.0 if p < 0.75 else (1.0 - p) * 4.0
-		var c: Color = b["col"]
-		c.a = a
-		var pos := Vector2(0.0, b["y"] + sz * 0.35)
-		var texto := IDIOMA.t(b["s"])
-		ci.draw_string_outline(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, maxi(3, sz / 6), Color(0, 0, 0, 0.9 * a))
-		ci.draw_string(f, pos, texto, HORIZONTAL_ALIGNMENT_CENTER, 960.0, sz, c)
+		_desenhar_aviso(ci, b)
 	# fila compacta de pontos acima das skills: o mais novo embaixo, os antigos sobem
 	var pcfg := _cfg_pontos_hud()
 	var fade := maxf(0.01, float(pcfg.get("fade_s", 0.5)))

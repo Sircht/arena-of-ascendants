@@ -11,10 +11,12 @@
 - Rede: versão `aoa-lan-22` (todos na sala precisam da mesma versão).
 
 ## Próxima versão: zona que muda de lugar e captura de runa mais bonita
-- Ascensão: a zona não fecha mais sempre no centro. A cada rodada o fim é sorteado entre o centro, o jardim, o gelo, o deserto e a lava, sem repetir o da rodada anterior. O alvo dourado no minimapa mostra o lugar desde o começo, e o aviso diz onde vai ser. O círculo novo sempre cabe dentro do anterior. Lugares em `data/mapas3d/arena_definitiva.json`, `zona_finais`.
-- Disputa das Runas: saiu todo texto de cima da runa. A pedra acende quando o cursor passa nela, e a barra de captura virou uma linha fina no pé de quem está canalizando.
+- Ascensão: a zona não fecha mais sempre no centro. A cada rodada o fim é sorteado entre o centro, o jardim, o gelo, o deserto e a lava, sem repetir o da rodada anterior. Nada na tela conta o lugar: quem joga lê pelo círculo que se move. O círculo novo sempre cabe dentro do anterior. Lugares em `data/mapas3d/arena_definitiva.json`, `zona_finais`.
+- Disputa das Runas: saiu todo texto de cima da runa. A pedra acende quando o cursor passa nela, e a barra de captura virou um fio fino e translúcido no pé de quem está canalizando; o anel no chão mostra o progresso.
 - Canalização nova: um feixe na cor do time liga o herói à pedra, a cor sobe pelo símbolo, riscos de luz correm pelo chão e uma onda abre quando a captura termina. Desenho em `shaders/runa_*.gdshader`.
 - Missão do dia nova: capture 3 runas na Disputa das Runas (no lugar da partida 3x3). As conquistas Massacre e Pilar do Time também passam a ser da Disputa das Runas; quem já tinha o título continua com ele.
+- Avisos da partida menores: uma linha pequena no topo, abaixo do relógio, no lugar das letras grandes no meio da luta. Tamanho e altura em `data/avisos.json`, `na_tela`.
+- Nenhuma ult escreve o nome na tela. Decal, efeito, som e narração continuam avisando.
 - Rede: versão `aoa-lan-21` (todos na sala precisam da mesma versão).
 
 ## Próxima versão: arca de cartas nova

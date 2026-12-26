@@ -15,7 +15,6 @@ extends RefCounted
 #  3. Abra herois/herois.gd e coloque "lad" em:
 #       LISTA      -> ["war", "arc", "mag", "dk", "brom", "lad"]
 #       SKILLS     -> "lad": preload("res://herois/skills_lad.gd")
-#       NOMES_ULT  -> "lad": "NOME DA ULT!"
 #       DADOS      -> copie a linha do "mag" e troque nome, classe e nomes das teclas
 #       QUADROS    -> copie a linha do "mag" e troque pelos nomes dos seus PNG
 #       ALTURA_REF -> opcional (só se todos os PNG tiverem a mesma escala)

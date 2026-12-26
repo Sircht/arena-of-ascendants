@@ -17,7 +17,7 @@ A tabela completa de campos de projétil está em `ferramentas/LEIA-ME.md`.
 Passo a passo completo no topo de **`herois/_modelo_heroi.gd`** (é um herói inteiro comentado, para copiar). Resumo:
 1. Escolha a classe (palavra curta, minúscula, ex.: `lad`).
 2. Copie `herois/_modelo_heroi.gd` para `herois/skills_lad.gd` e ajuste as skills.
-3. Em `herois/herois.gd`, coloque `lad` em `LISTA`, `SKILLS`, `NOMES_ULT`, `DADOS` e `QUADROS` (copie a linha do `mag`).
+3. Em `herois/herois.gd`, coloque `lad` em `LISTA`, `SKILLS`, `DADOS` e `QUADROS` (copie a linha do `mag`).
 4. Em `data/balance.json`, copie o bloco `"mag": {...}`, troque para `"lad"` e ajuste nome, vida, velocidade e skills.
 5. Crie `assets/lad/` com os PNG (use `ferramentas/fatiar_sprites.bat` para cortar uma folha de sprites).
 6. Copie a linha do `mag` nas telas: `interface/ui.gd` (`CLS_COL`), `interface/ui_menu.gd` (`DESC`), `interface/splash.gd` (`POSE`, `POSE_H`, `QUOTE`), `interface/hub/personagens_animacao.gd` (`ANIMS`).

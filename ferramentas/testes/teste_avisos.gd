@@ -117,4 +117,44 @@ static func rodar(sim = null) -> Array:
 	if seq4 != ["EMPATE", "LUTE!"]:
 		falha.call("empate devia interromper o LUTE, que volta depois: %s" % [seq4])
 
+	# aviso em linha pequena, e nenhuma ult escreve texto na tela
+	var tela: Dictionary = cfg.get("na_tela", {})
+	if int(tela.get("tamanho", 99)) > 18 or int(tela.get("tamanho_destaque", 99)) > 22 or float(tela.get("y", 999)) > 90.0:
+		falha.call("aviso grande ou baixo demais: %s" % [tela])
+	if sim != null:
+		_ults_sem_texto(sim, falha)
 	return problemas
+
+
+static func _ults_sem_texto(sim, falha: Callable) -> void:
+	var salvo := {}
+	for k in ["P", "fx", "txt", "mode", "areas", "proj"]:
+		salvo[k] = sim.get(k)
+	sim.mode = "ffa"
+	for cls in sim.ORDER:
+		var h = sim.make_team_fighter(cls, 0, 0)
+		var alvo = sim.make_team_fighter("war", 1, 0)
+		h.x = sim.CENTER.x
+		h.y = sim.CENTER.y
+		alvo.x = h.x + 60.0
+		alvo.y = h.y
+		h.ax = alvo.x
+		h.ay = alvo.y
+		h.ult = 100.0
+		h.cd["r"] = 0.0
+		h.ult_ready = true
+		h.pr = true
+		sim.P = [h, alvo]
+		sim.fx = FX.new()
+		sim.txt = []
+		sim.areas = []
+		sim.proj = []
+		sim.SK[cls].act(sim, h)
+		if h.ult >= 100.0:
+			falha.call("a ult de %s não saiu no teste" % cls)
+		sim.ult_cinematic(h)
+		var escrito: Array = sim.txt.filter(func(x): return not str(x.get("s", "")).trim_suffix("!").is_valid_int())
+		if not sim.fx.banners.is_empty() or not escrito.is_empty():
+			falha.call("a ult de %s escreveu na tela: %s %s" % [cls, sim.fx.avisos_na_ordem(), escrito])
+	for k in salvo:
+		sim.set(k, salvo[k])

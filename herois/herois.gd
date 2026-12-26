@@ -1,11 +1,11 @@
 extends RefCounted
 # REGISTRO DOS HERÓIS: o lugar único onde a lista de heróis do jogo fica escrita.
-# O main.gd lê tudo daqui (SK, ORDER, ULT_NAMES, CLS, FR, REFS).
+# O main.gd lê tudo daqui (SK, ORDER, CLS, FR, REFS).
 # Para criar um herói novo, veja o passo a passo em herois/_modelo_heroi.gd.
 #
 # A "classe" é uma palavra curta, sem espaço nem acento (ex.: "war", "mag").
 # Ela precisa ser IGUAL em todos estes lugares:
-#   - aqui (LISTA, SKILLS, NOMES_ULT, DADOS, QUADROS)
+#   - aqui (LISTA, SKILLS, DADOS, QUADROS)
 #   - o nome do bloco em data/balance.json
 #   - a pasta dos desenhos assets/<classe>/
 
@@ -26,9 +26,6 @@ const SKILLS := {
 	"vorana": preload("res://herois/skills_vorana.gd"),
 	"mori": preload("res://herois/skills_mori.gd")
 }
-
-# frase grande que aparece na tela quando o herói solta a ultimate
-const NOMES_ULT := {"war": "QUEBRA-TERRA!", "arc": "CHUVA DE FLECHAS!", "mag": "ZERO ABSOLUTO!", "dk": "ECLIPSE!", "brom": "COLOSSO DE FÚRIA!", "ves": "DANÇA DAS LÂMINAS!", "aion": "FIM DAS ERAS!", "atlas": "QUEDA DO FIRMAMENTO!", "daiken": "GRANDE BADALADA!", "vorana": "PIÃO DE FOGO!", "mori": "VIGÍLIA ETERNA!"}
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
 # carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.

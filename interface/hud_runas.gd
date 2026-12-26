@@ -268,12 +268,11 @@ static func no_mundo(g) -> void:
 			continue
 		var pe: Vector2 = g.head(quem.x, quem.y, 0.0) if g.render3d else g.transform * Vector2(quem.x, quem.y)
 		var k := clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.0, 1.0)
-		var caixa := Rect2(roundf(pe.x) - 32.0, roundf(pe.y) + 14.0, 64, 5)
+		# fio fino e translúcido: quem conta o progresso de longe é o anel no chão
+		var fio := Rect2(roundf(pe.x) - 18.0, roundf(pe.y) + 17.0, 36, 2)
 		g.screen_begin()
-		g.draw_rect(caixa.grow(1.5), Color(0.02, 0.03, 0.06, 0.85))
-		g.draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * k, caixa.size.y)), cor_time(g, quem.team))
-		g.draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * k, 1.5)), Color(1, 1, 1, 0.45))
-		g.draw_rect(Rect2(caixa.position.x + caixa.size.x * k - 1.0, caixa.position.y - 1.0, 2.0, caixa.size.y + 2.0), Color.WHITE)
+		g.draw_rect(fio, Color(0.02, 0.03, 0.06, 0.55))
+		g.draw_rect(Rect2(fio.position, Vector2(fio.size.x * k, fio.size.y)), Color(cor_time(g, quem.team).lightened(0.25), 0.85))
 		g.world_begin()
 
 

@@ -46,8 +46,7 @@
     "caiu": "CAIU!",
     "congelado": "CONGELADO!",
     "dano_grande": "IMPACTO!",
-    "preso": "PRESO!",
-    "ult_lyra": "CHUVA DE FLECHAS!"
+    "preso": "PRESO!"
   },
   "tiro_andando_carga_fator": 1.0,
   "tracer_comprimento_px": 72.0,
