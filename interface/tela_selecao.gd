@@ -18,6 +18,7 @@ const ARQ_TEXTOS := "res://data/textos_selecao.json"
 const UI := preload("res://interface/ui.gd")
 const UIS := preload("res://interface/ui_select.gd")   # cortar_texto/linhas_texto do painel COMO JOGAR
 const SPL := preload("res://interface/splash.gd")      # padronização da arte (artes_destaque)
+const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const SK_ORDEM := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]]
 
 var olhando := ""          # herói que ESTE jogador está vendo no destaque (segue o anfitrião)
@@ -138,6 +139,8 @@ func tecla(code: int) -> void:
 	match code:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			confirmar()
+		KEY_F:
+			SP.trocar(g)
 		KEY_LEFT, KEY_A, KEY_RIGHT, KEY_D, KEY_UP, KEY_W, KEY_DOWN, KEY_S:
 			var d := 0
 			if code in [KEY_LEFT, KEY_A]:
@@ -200,6 +203,8 @@ func _gui_input(ev: InputEvent) -> void:
 			var f := id.trim_prefix("filtro:")
 			filtro = "" if f == filtro else f
 			g.sfx.play("click", -6.0)
+		elif id.begins_with("pocao:"):
+			SP.escolher(g, id.trim_prefix("pocao:"))   # vale até a seleção fechar, mesmo com o herói confirmado
 		elif id.begins_with("skill:"):
 			skill_vista = int(id.trim_prefix("skill:"))
 			g.sfx.play("click", -6.0)
@@ -401,6 +406,7 @@ func _centro() -> void:
 			x += w + float(d.get("espaco", 10))
 	_grade()
 	_info_centro()
+	_pocoes()
 
 
 func _grade() -> void:
@@ -521,6 +527,20 @@ func _info_centro() -> void:
 	if desc != "":
 		draw_multiline_string(f2, Vector2(x, y), desc, HORIZONTAL_ALIGNMENT_LEFT, largura, fs2, -1,
 			cor(str(dd.get("cor", "texto_suave"))))
+
+
+## Poção da partida: duas placas ao lado do CONFIRMAR (interface/seletor_pocao.gd).
+func _pocoes() -> void:
+	if not visivel("pocao_sala"):
+		return
+	var d := peca("pocao_sala")
+	var tam := Vector2(float(d.get("largura", 218)), float(d.get("altura", 88)))
+	for i in SP.TIPOS.size():
+		var tipo: String = SP.TIPOS[i]
+		var r := Rect2(ponto(d, Vector2((tam.x + float(d.get("espaco", 12))) * i, 0)), tam * k)
+		alvos["pocao:" + tipo] = r
+		SP.desenhar_placa(self, g, tipo, r, hover == "pocao:" + tipo, fonte("titulo"), fonte("negrito"))
+	texto(SP.dica(g), ponto(d, Vector2(0, tam.y + 14.0)), float(d.get("tamanho_dica", 17)), cor("texto_suave"), "negrito")
 
 
 ## Destaque à direita: splash atrás, arte grande, nome enorme, função e tags, habilidades.
