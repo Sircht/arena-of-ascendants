@@ -1,7 +1,7 @@
 extends Node3D
-# LANTERNA E FIO DE LUZ DO MORI. Só desenho: a regra é de herois/skills_mori.gd e o estado vem de m.chg_t e m.mori_elo.
+# LANTERNA E FIO DE LUZ DO MORI. Só desenho: a regra é de herois/skills_mori.gd e o estado vem de m.chg_t.
 # A lanterna plantada no chão é a mesma do cinto dele, recortada do próprio modelo: mesma malha, mesma pintura.
-# O fio liga o Mori ao aliado do Elo ou à lanterna no chão. Medidas em metros.
+# Um fio de luz sai da lanterna, no cinto ou no chão, até cada um que está no Elo. Medidas em metros.
 
 const SM := preload("res://herois/skills_mori.gd")
 const Brilho := preload("res://arena3d/brilho_heroi.gd")
@@ -105,6 +105,20 @@ func _montar() -> Dictionary:
 	poca.position.y = 0.05
 	poca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	lanterna.add_child(poca)
+	var area := MeshInstance3D.new()     # até onde a luz alcança o Mori: véu leve com a beira acesa
+	area.mesh = PlaneMesh.new()
+	var veu := StandardMaterial3D.new()
+	veu.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	veu.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	veu.albedo_texture = _beira()
+	veu.albedo_color = Color(LUZ, 0.0)
+	area.material_override = veu
+	area.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(area)
+	return {"lanterna": lanterna, "halo": halo.material_override, "area": area, "fios": [], "idade": 0.0}
+
+
+func _novo_fio() -> Dictionary:
 	var fita := QuadMesh.new()           # a posição de verdade sai do shader
 	fita.size = Vector2.ONE
 	fita.subdivide_width = 12
@@ -118,7 +132,7 @@ func _montar() -> Dictionary:
 	fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fio.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 20, 80))
 	add_child(fio)
-	return {"lanterna": lanterna, "halo": halo.material_override, "fio": fio, "mat": mat, "idade": 0.0, "a": 0.0}
+	return {"no": fio, "mat": mat, "de": null, "a": 0.0}
 
 
 static var _tex: GradientTexture2D
@@ -137,6 +151,22 @@ static func _degrade() -> GradientTexture2D:
 	return _tex
 
 
+static var _tex_beira: GradientTexture2D
+static func _beira() -> GradientTexture2D:
+	if _tex_beira == null:
+		var g := Gradient.new()
+		g.colors = PackedColorArray([Color(1, 1, 1, 0.10), Color(1, 1, 1, 0.16), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0.95), Color(1, 1, 1, 0)])
+		g.offsets = PackedFloat32Array([0.0, 0.93, 0.96, 0.98, 1.0])
+		_tex_beira = GradientTexture2D.new()
+		_tex_beira.gradient = g
+		_tex_beira.fill = GradientTexture2D.FILL_RADIAL
+		_tex_beira.fill_from = Vector2(0.5, 0.5)
+		_tex_beira.fill_to = Vector2(1.0, 0.5)
+		_tex_beira.width = 512
+		_tex_beira.height = 512
+	return _tex_beira
+
+
 ## Uma vez por quadro. `ve` diz se o corpo do lutador aparece nesta tela: o fio não entrega quem está escondido.
 func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 	var n := 0
@@ -148,29 +178,57 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 		var c: Dictionary = _conjuntos[n]
 		n += 1
 		var no: Node3D = c["lanterna"]
+		var area: MeshInstance3D = c["area"]
 		var plantada: bool = SM.tem_lanterna(m)
 		c["idade"] = c["idade"] + dt if plantada else 0.0
 		no.visible = plantada
-		var ate := Vector3.INF
+		area.visible = plantada
+		var ligados: Array = []
+		var luz := no.position + Vector3(0, 0.45, 0)
 		if plantada:
-			no.position = mundo.call(SM.tempo(m, "ml_x"), SM.tempo(m, "ml_y"))
+			var S: Dictionary = sim.sk(m, "e")
+			var x := SM.tempo(m, "ml_x")
+			var y := SM.tempo(m, "ml_y")
+			no.position = mundo.call(x, y)
 			var k := clampf(c["idade"] / NASCE_S, 0.0, 1.0)
 			no.scale = Vector3.ONE * (k * (1.0 + 0.35 * sin(k * PI)))
-			var vida := clampf(SM.tempo(m, "ml_v") / maxf(1.0, m.maxhp * float(sim.sk(m, "e").get("vida_lanterna", 0.08))), 0.0, 1.0)
+			var vida := clampf(SM.tempo(m, "ml_v") / maxf(1.0, m.maxhp * float(S.get("vida_lanterna", 0.2))), 0.0, 1.0)
 			(c["halo"] as ShaderMaterial).set_shader_parameter("forca", 0.45 + 0.55 * vida)   # quase quebrando, quase apagada
-			ate = no.position + Vector3(0, 0.45, 0)
-		elif m.mori_elo != null and ve.call(m.mori_elo):
-			ate = mundo.call(m.mori_elo.x, m.mori_elo.y) + Vector3(0, 1.15, 0)
-		var liga: bool = ate != Vector3.INF and ve.call(m)
-		c["a"] = move_toward(c["a"], 1.0 if liga else 0.0, dt * 6.0)
-		var fio: MeshInstance3D = c["fio"]
-		fio.visible = c["a"] > 0.01 and (liga or fio.visible)
-		if fio.visible:
-			var mat: ShaderMaterial = c["mat"]
-			mat.set_shader_parameter("ativo", c["a"] * 0.8)
-			if liga:
-				mat.set_shader_parameter("de", mundo.call(m.x, m.y) + Vector3(0, 0.95, 0))
-				mat.set_shader_parameter("ate", ate)
+			var raio_m := no.position.distance_to(mundo.call(x + float(S.get("raio", 200.0)), y))
+			(area.mesh as PlaneMesh).size = Vector2.ONE * raio_m * 2.0
+			area.scale = Vector3.ONE * (0.4 + 0.6 * k)
+			area.position = no.position + Vector3(0, 0.06, 0)
+			var some := clampf(SM.tempo(m, "ml") / 0.3, 0.0, 1.0)
+			(area.material_override as StandardMaterial3D).albedo_color.a = 0.75 * k * some
+			luz = no.position + Vector3(0, 0.45, 0)
+			ligados = SM.ligados(sim, m).filter(func(o): return ve.call(o))
+		elif SM.elo_aceso(m) and ve.call(m):
+			luz = mundo.call(m.x, m.y) + Vector3(0, 0.95, 0)
+			ligados = SM.ligados(sim, m).filter(func(o): return o != m and ve.call(o))
+		_fios(c, ligados, luz, mundo, dt)
 	for i in range(n, _conjuntos.size()):
 		(_conjuntos[i]["lanterna"] as Node3D).visible = false
-		(_conjuntos[i]["fio"] as Node3D).visible = false
+		(_conjuntos[i]["area"] as Node3D).visible = false
+		_fios(_conjuntos[i], [], Vector3.ZERO, mundo, dt)
+
+
+# um fio da lanterna até cada ligado; some aos poucos quando o elo quebra
+func _fios(c: Dictionary, ligados: Array, luz: Vector3, mundo: Callable, dt: float) -> void:
+	var fios: Array = c["fios"]
+	for o in ligados:
+		if not fios.any(func(f): return f["de"] == o):
+			var livre: Array = fios.filter(func(f): return f["de"] == null)
+			var f: Dictionary = livre[0] if not livre.is_empty() else _novo_fio()
+			if livre.is_empty():
+				fios.append(f)
+			f["de"] = o
+	for f in fios:
+		var ligado: bool = f["de"] != null and ligados.has(f["de"])
+		f["a"] = move_toward(f["a"], 1.0 if ligado else 0.0, dt * 6.0)
+		(f["no"] as Node3D).visible = f["a"] > 0.01
+		if ligado:
+			f["mat"].set_shader_parameter("de", mundo.call(f["de"].x, f["de"].y) + Vector3(0, 1.0, 0))
+			f["mat"].set_shader_parameter("ate", luz)
+		elif f["a"] <= 0.01:
+			f["de"] = null
+		f["mat"].set_shader_parameter("ativo", f["a"] * 0.8)

@@ -770,11 +770,11 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 
 
 # ---------------------------------------------------------------- skills de cada herói
-# Mori: liga o Elo no aliado mais ferido (sozinho, planta a lanterna do lado), abre o jardim na briga e guarda a
+# Mori: planta a lanterna no meio do time (sozinho, do lado), abre o jardim na briga e guarda a
 # Vigília para quando ele ou um aliado estão perto de cair. Durante ela, não sai do círculo.
 static func _skills_mori(g, m, d: float, u: Vector2, r: float, ult: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
 	var MORI = g.SK["mori"]
-	if MORI.em_vigilia(m):
+	if MORI.em_vigilia(m):   # fica no círculo: a cura do fim só pega quem está dentro
 		var volta := Vector2(MORI.tempo(m, "mv_x") - m.x, MORI.tempo(m, "mv_y") - m.y)
 		if volta.length() > float(rr.get("raio", 170.0)) * 0.6:
 			m.mx = volta.normalized().x
@@ -782,7 +782,7 @@ static func _skills_mori(g, m, d: float, u: Vector2, r: float, ult: bool, q: Dic
 		m.ps = false
 	var ferido = null
 	for o in MORI.aliados(g, m, false):
-		if not o.dummy and Vector2(o.x - m.x, o.y - m.y).length() < float(e.get("alcance_elo", 260.0)) * 0.95 and (ferido == null or o.hp / o.maxhp < ferido.hp / ferido.maxhp):
+		if not o.dummy and Vector2(o.x - m.x, o.y - m.y).length() < float(e.get("raio", 200.0)) * 1.4 and (ferido == null or o.hp / o.maxhp < ferido.hp / ferido.maxhp):
 			ferido = o
 	var vida: float = m.hp / maxf(1.0, m.maxhp)
 	var vida_aliado: float = ferido.hp / maxf(1.0, ferido.maxhp) if ferido != null else 1.0
@@ -792,16 +792,21 @@ static func _skills_mori(g, m, d: float, u: Vector2, r: float, ult: bool, q: Dic
 	if float(m.cd.get("q", 0.0)) <= 0.0 and r < 0.45 and d < float(q.get("raio", 120.0)) * 0.95:
 		m.pq = true
 	if float(m.cd.get("e", 0.0)) <= 0.0 and r < 0.5:
-		# troca o Elo só quando o outro aliado está bem pior que o atual
-		if ferido != null and ferido != m.mori_elo and (m.mori_elo == null or vida_aliado < m.mori_elo.hp / m.mori_elo.maxhp - 0.25):
+		if MORI.elo_aceso(m) and not MORI.tem_lanterna(m):
+			# corre até o ligado mais ferido quando ele está longe
+			if ferido != null and Vector2(ferido.x - m.x, ferido.y - m.y).length() > 130.0 and vida_aliado < 0.6:
+				m.pe = true
+				m.ax = ferido.x
+				m.ay = ferido.y
+		elif MORI.tem_lanterna(m):
+			# volta para a luz quando a briga o tirou de lá
+			var falta := Vector2(MORI.tempo(m, "ml_x") - m.x, MORI.tempo(m, "ml_y") - m.y).length()
+			m.pe = falta > float(e.get("raio", 200.0)) * 0.7 and vida < 0.5
+		elif d < 260.0 or (vida_aliado < 0.8 and not MORI.ao_alcance_do_elo(g, m).is_empty()):
+			var onde := u.orthogonal() * (1.0 if randf() < 0.5 else -1.0) * 70.0 - u * 40.0
 			m.pe = true
-			m.ax = ferido.x
-			m.ay = ferido.y
-		elif ferido == null and m.mori_elo == null and not MORI.tem_lanterna(m) and d < 170.0:
-			var lado := u.orthogonal() * (1.0 if randf() < 0.5 else -1.0) * 70.0 - u * 40.0
-			m.pe = true
-			m.ax = m.x + lado.x
-			m.ay = m.y + lado.y
+			m.ax = m.x + onde.x
+			m.ay = m.y + onde.y
 	if float(m.cd.get("s", 0.0)) <= 0.0 and d > 130.0 and d < 330.0 and r < 0.3 and not MORI.em_vigilia(m):
 		_dash_para(m, u)
 

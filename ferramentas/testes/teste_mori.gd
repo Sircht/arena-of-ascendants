@@ -1,6 +1,6 @@
 extends RefCounted
-# Mori: o que faz o kit dele ser dele. Guarda de frente, Jazigo, Elo no aliado e lanterna no chão,
-# Vigília que não deixa cair, Chama Teimosa com uma carga só e os clipes do modelo.
+# Mori: o que faz o kit dele ser dele. Guarda de frente, Jazigo, Elo que liga o time,
+# Vigília em que ninguém cai, Chama Teimosa com uma carga só e os clipes do modelo.
 
 const SM := preload("res://herois/skills_mori.gd")
 
@@ -11,6 +11,7 @@ static func _trio(sim, dx := 60.0) -> Array:
 	var b = sim.make_fighter("brom", sim.CENTER.x - 80.0, true)
 	var c = sim.make_fighter("brom", sim.CENTER.x + dx, true)
 	c.team = 1
+	b.slot = 1   # vaga no time: é por ela que o Elo sabe quem está ligado
 	for m in [a, b, c]:
 		m.y = sim.CENTER.y
 		m.mods = {}
@@ -40,9 +41,9 @@ static func _bate(sim, alvo, n: float, quem, src := "adaga") -> float:
 	return antes - alvo.hp
 
 
-static func _elo(sim, a, b) -> void:
-	a.ax = b.x
-	a.ay = b.y
+static func _lanterna(sim, a) -> void:
+	a.ax = a.x + 20.0
+	a.ay = a.y
 	a.pe = true
 	SM.act(sim, a)
 	a.pe = false
@@ -85,12 +86,12 @@ static func rodar(sim) -> Array:
 	_bate(sim, t[0], 99999.0, null, "zona")
 	confere.call(t[0].hp <= 0.0, "a zona não pode ser segurada pela Chama")
 
-	# Marcha Fúnebre: frente protegida, costas não, tiro some, aliado de trás ganha escudo, atacar baixa a guarda
+	# Marcha Fúnebre: frente protegida, costas não, tiro some, aliado de trás ganha escudo, atacar não baixa a guarda
 	t = _trio(sim)
 	SM.shift(sim, t[0], 0.0)
 	confere.call(t[1].escudo > 0.0, "o aliado logo atrás não ganhou escudo na Marcha")
 	var frente := _bate(sim, t[0], 100.0, t[2])
-	confere.call(absf(frente - 40.0) < 0.5, "guarda de frente deixou passar %.0f de 100" % frente)
+	confere.call(absf(frente - 60.0) < 0.5, "guarda de frente deixou passar %.0f de 100" % frente)
 	SM.passo(sim, t[0], sim.DT)
 	confere.call(t[0].escudo > 0.0, "segurar um golpe tem de dar escudo ao Mori")
 	t[0].escudo = 0.0
@@ -107,7 +108,10 @@ static func rodar(sim) -> Array:
 			sim.step_proj()
 		confere.call((t[0].hp == vida) == caso[1], "tiro de %s tratado errado pela guarda" % ("frente" if caso[1] else "costas"))
 	SM.basico(sim, t[0])
-	confere.call(not SM.guardando(t[0]), "atacar tem de baixar o escudo de caixão")
+	_anda(sim, t[0], 1.8)
+	confere.call(SM.guardando(t[0]), "o escudo de caixão tem de durar, mesmo atacando")
+	_anda(sim, t[0], 1.0)
+	confere.call(not SM.guardando(t[0]), "o escudo de caixão não baixou")
 
 	# Jazigo: cura o time, fere e deixa lento em 30%, prende só o primeiro dash
 	t = _trio(sim)
@@ -128,59 +132,85 @@ static func rodar(sim) -> Array:
 	SM.passo(sim, t[0], sim.DT)
 	confere.call(t[2].root == 0.0, "o Jazigo prendeu duas vezes na mesma skill")
 
-	# Elo: divide o dano do aliado, solta longe, nunca mata o Mori e salva o aliado com a Chama
+	# Elo: liga quem está por perto, acompanha, cura, divide por igual, e ninguém cai pela parte dos outros
 	t = _trio(sim)
-	_elo(sim, t[0], t[1])
-	confere.call(t[0].mori_elo == t[1] and not SM.tem_lanterna(t[0]), "mirar no aliado tinha de ligar o Elo")
+	_lanterna(sim, t[0])
+	confere.call(not SM.tem_lanterna(t[0]) and SM.ligados(sim, t[0]).size() == 2, "o E tinha de ligar o Mori e o aliado")
 	var vida_mori: float = t[0].hp
 	var no_aliado := _bate(sim, t[1], 200.0, t[2])
-	confere.call(absf(no_aliado - 150.0) < 0.5 and absf(vida_mori - t[0].hp - 35.0) < 0.5,
+	confere.call(absf(no_aliado - 100.0) < 0.5 and absf(vida_mori - t[0].hp - 100.0) < 0.5,
 		"Elo dividiu errado: %.0f no aliado, %.0f no Mori" % [no_aliado, vida_mori - t[0].hp])
+	confere.call(absf(_bate(sim, t[0], 200.0, t[2]) - 100.0) < 0.5, "o dano do Mori também tinha de ser dividido")
 	t[0].hp = 10.0
-	_bate(sim, t[1], 200.0, t[2])
-	confere.call(t[0].hp == 10.0 and t[0].mori_elo == null, "o Elo tinha de soltar antes de matar o Mori")
-	t = _trio(sim)
-	_elo(sim, t[0], t[1])
-	_bate(sim, t[1], 99999.0, t[2])
-	confere.call(t[1].hp <= 0.0, "golpe que o Mori não consegue dividir tinha de derrubar o aliado")
-	t = _trio(sim)
-	_elo(sim, t[0], t[1])
-	t[1].hp = 50.0
-	_bate(sim, t[1], 400.0, t[2])
-	confere.call(t[1].hp == 1.0 and t[1].escudo > 0.0, "a Chama não salvou o aliado do Elo")
-	confere.call(not SM.chama_pronta(sim, t[0]) and t[0].mori_elo == null, "salvar o aliado tem de gastar a Chama e soltar o Elo")
-	t = _trio(sim)
-	_elo(sim, t[0], t[1])
-	t[1].x = t[0].x - 400.0
-	SM.passo(sim, t[0], sim.DT)
-	confere.call(t[0].mori_elo == null and t[0].cd["e"] > 7.0, "o Elo não soltou com o aliado longe")
-
-	# Lanterna no chão: leva parte do dano do Mori, tem vida e quebra com golpe inimigo
-	t = _trio(sim)
+	confere.call(absf(_bate(sim, t[1], 200.0, t[2]) - 200.0) < 0.5 and t[0].hp == 10.0, "o Elo não pode derrubar quem divide")
+	var zona := _bate(sim, t[1], 100.0, null, "zona")
+	confere.call(absf(zona - 100.0) < 0.5, "dano da zona não se divide")
+	for m in t:
+		m.hp = m.maxhp * 0.5
+	t[1].x = t[0].x - 280.0
+	_anda(sim, t[0], 1.0)
+	confere.call(absf(t[1].hp / t[1].maxhp - 0.51) < 0.002 and t[0].hp > t[0].maxhp * 0.505 and t[2].hp == t[2].maxhp * 0.5, "o Elo tinha de curar os ligados, e só eles")
+	t[0].ax = t[1].x
+	t[0].cd["e"] = 0.0
 	t[0].pe = true
 	SM.act(sim, t[0])
 	t[0].pe = false
-	confere.call(SM.tem_lanterna(t[0]) and t[0].mori_elo == null, "mirar no chão tinha de plantar a lanterna")
+	confere.call(t[0].dash > 0.0 and t[0].dvx < 0.0 and t[0].escudo > 0.0 and absf(t[0].dash_destino_x - t[1].x - 40.0) < 2.0, "E de novo tinha de puxar o Mori até o aliado")
+	confere.call(SM.ligados(sim, t[0]).size() == 2 and t[0].cd["e"] > 8.0, "o elo tinha de seguir, com a recarga já contando")
+	t[0].escudo = 0.0
+	t[1].x = t[0].x - 900.0
+	_anda(sim, t[0], 0.1)
+	confere.call(not SM.elo_aceso(t[0]) and t[0].cd["e"] > 7.0, "o elo não quebrou em quem se afastou")
+	confere.call(absf(_bate(sim, t[1], 100.0, t[2]) - 100.0) < 0.5, "aliado longe continuou dividindo")
+	t = _trio(sim)
+	_lanterna(sim, t[0])
+	t[1].hp = 50.0
+	_bate(sim, t[1], 400.0, t[2])
+	confere.call(t[1].hp == 1.0 and t[1].escudo > 0.0, "a Chama não salvou o aliado do Elo")
+	confere.call(not SM.chama_pronta(sim, t[0]) and not SM.elo_aceso(t[0]), "salvar o aliado tem de gastar a Chama e soltar o Elo")
+
+	# sozinho: a lanterna leva parte do dano, tem vida, quebra com golpe inimigo e puxa o Mori uma vez
+	t = _trio(sim)
+	t[1].x = t[0].x - 900.0
+	_lanterna(sim, t[0])
 	confere.call(absf(_bate(sim, t[0], 100.0, t[2]) - 65.0) < 0.5, "a lanterna não levou 35% do dano")
 	SM.golpe_na_lanterna(sim, {"o": t[1], "k": "c", "x": t[0].chg_t["ml_x"], "y": t[0].chg_t["ml_y"], "r": 50.0, "dmg": 9999.0})
 	confere.call(SM.tem_lanterna(t[0]), "aliado quebrou a lanterna")
 	SM.golpe_na_lanterna(sim, {"o": t[2], "k": "c", "x": t[0].chg_t["ml_x"], "y": t[0].chg_t["ml_y"], "r": 50.0, "dmg": 9999.0})
-	confere.call(not SM.tem_lanterna(t[0]), "inimigo não conseguiu quebrar a lanterna")
+	confere.call(not SM.tem_lanterna(t[0]) and t[0].cd["e"] > 7.0, "inimigo não quebrou a lanterna, ou a recarga não começou")
+	t = _trio(sim)
+	t[1].x = t[0].x - 900.0
+	_lanterna(sim, t[0])
+	t[0].x = t[0].chg_t["ml_x"] - 180.0
+	t[0].cd["e"] = 0.0
+	_lanterna(sim, t[0])
+	confere.call(t[0].dash > 0.0 and t[0].dvx > 0.0 and t[0].escudo > 0.0, "E de novo tinha de puxar o Mori até a lanterna")
+	confere.call(SM.tem_lanterna(t[0]) and t[0].cd["e"] > 8.0, "a lanterna tinha de seguir acesa, com a recarga já contando")
+	t = _trio(sim)
+	t[1].x = t[0].x - 900.0
+	_lanterna(sim, t[0])
+	_anda(sim, t[0], 6.2)
+	confere.call(not SM.tem_lanterna(t[0]) and t[0].cd["e"] > 7.0, "a recarga tinha de começar quando a lanterna apaga")
 
-	# Vigília: ninguém do time cai por golpe lá dentro, a zona mata, sair encerra, atordoar antes impede
+	# Vigília: ninguém passa do piso de vida lá dentro, nem inimigo; no piso não há cura; a zona mata; o fim cura só o time
 	t = _trio(sim)
 	_vigilia(sim, t[0])
 	_anda(sim, t[0], 0.7)
 	confere.call(SM.em_vigilia(t[0]), "a Vigília não acendeu")
+	_bate(sim, t[2], 99999.0, t[0])
 	_bate(sim, t[1], 99999.0, t[2])
 	_bate(sim, t[0], 99999.0, t[2])
-	confere.call(t[1].hp == 1.0 and t[0].hp == 1.0, "alguém caiu dentro da Vigília")
+	for m in t:
+		confere.call(absf(m.hp - m.maxhp * 0.1) < 0.5, "%s tinha de parar em 10%% da vida na Vigília" % m.cls)
+		sim.curar(m, 500.0)
+		confere.call(_bate(sim, m, 300.0, t[2] if m != t[2] else t[0]) == 0.0 and absf(m.hp - m.maxhp * 0.1) < 0.5, "no piso da Vigília a vida não desce nem sobe")
 	confere.call(SM.chama_pronta(sim, t[0]), "a Vigília não pode gastar a Chama")
-	t[0].hp = 500.0
-	confere.call(absf(_bate(sim, t[0], 100.0, t[2]) - 70.0) < 0.5, "inimigo dentro da Vigília tem de bater 30% menos")
+	confere.call(t[2].slow == 0.0, "a Vigília não deixa ninguém lento")
+	confere.call(is_equal_approx(SM.fator_andar(sim, t[0]), 1.0), "a Vigília não pode deixar o Mori lento")
 	_anda(sim, t[0], 4.0)
-	confere.call(not SM.em_vigilia(t[0]) and t[1].escudo > 0.0, "o fim da Vigília não deu escudo a quem ela segurou")
-	confere.call(t[2].kx > 0.0, "o fim da Vigília não empurrou o inimigo para fora")
+	confere.call(not SM.em_vigilia(t[0]) and absf(t[0].hp / t[0].maxhp - 0.25) < 0.005 and absf(t[1].hp / t[1].maxhp - 0.25) < 0.005, "o fim da Vigília não curou o time")
+	confere.call(absf(t[2].hp - t[2].maxhp * 0.1) < 0.5, "o fim da Vigília não cura nem fere o inimigo")
+	confere.call(t.all(func(m): return m.say == ""), "o Mori falou no balão durante a partida")
 	t = _trio(sim)
 	_vigilia(sim, t[0])
 	_anda(sim, t[0], 0.7)
@@ -188,7 +218,7 @@ static func rodar(sim) -> Array:
 	confere.call(t[1].hp <= 0.0, "a zona tem de matar dentro da Vigília")
 	t[0].x += 300.0
 	SM.passo(sim, t[0], sim.DT)
-	confere.call(not SM.em_vigilia(t[0]), "a Vigília continuou sem o Mori")
+	confere.call(SM.em_vigilia(t[0]), "o círculo tem de continuar aceso quando o Mori sai dele")
 	t = _trio(sim)
 	_vigilia(sim, t[0])
 	t[0].stun = 1.0
@@ -197,10 +227,10 @@ static func rodar(sim) -> Array:
 
 	# morrer apaga tudo
 	t = _trio(sim)
-	_elo(sim, t[0], t[1])
+	_lanterna(sim, t[0])
 	t[0].hp = 0.0
 	SM.caido(sim, t[0])
-	confere.call(t[0].mori_elo == null, "Mori caído continuou com o Elo")
+	confere.call(not SM.elo_aceso(t[0]), "Mori caído continuou com o Elo")
 
 	# básico cura com a pétala só quando acerta
 	for caso in [[50.0, true], [400.0, false]]:

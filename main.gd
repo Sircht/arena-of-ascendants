@@ -4215,6 +4215,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 # ---------------------------------------------------------------- dano / CC
 func curar(m: Fighter, valor: float) -> void:
+	if SK["mori"].trava_cura(self, m):
+		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
 	if m.ferida_t > 0.0:
 		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
@@ -4445,7 +4447,12 @@ static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: f
 # Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
 # Usado pelo SHIFT e por skill que também dá dash (ult da Vorana).
 func medir_destino_dash(m: Fighter, alcance: float) -> Vector2:
-	var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
+	return medir_destino_dash_ate(m, destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance))
+
+
+# o mesmo, para um ponto já escolhido (Mori puxado até a lanterna)
+func medir_destino_dash_ate(m: Fighter, ponto: Vector2) -> Vector2:
+	var destino := ponto
 	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
 	var origem_dash := Vector2(m.x, m.y)
 	if render3d:
@@ -4769,7 +4776,7 @@ func upd(m: Fighter, dt: float) -> void:
 					m.dvx = 0.0
 					m.dvy = 0.0
 					break
-		if m.cls in ["war", "brom"] and not m.pushed:
+		if m.cls in ["war", "brom", "mori"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
 				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 10.0 + corpo(m) + corpo(f):
@@ -7908,6 +7915,8 @@ func draw_aim(m: Fighter) -> void:
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
+	if m.cls == "mori" and k == "e":
+		ind = SK["mori"].indicador_do_elo(self, m, ind)
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# cores, opacidade e espessura da mira: data/indicadores_range.json, bloco "mira" (cinza = recarregando)
 	var o := Vector2(m.x, m.y)
