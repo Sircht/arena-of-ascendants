@@ -1,21 +1,42 @@
 extends RefCounted
-# INDICADORES DE MIRA DAS SKILLS (segurar Q/E/R): desenho procedural, sem PNG.
-# Estilo arena moderna: preenchimento translúcido com degradê que acende na direção do golpe,
-# contorno fino e nítido, uma "varredura" de luz correndo do herói até a ponta, e anel que
-# pulsa no centro das áreas. Tudo em coordenadas da simulação (o chão), então a câmera
-# deita as formas no ângulo certo sozinha.
-# Quem chama: main.gd draw_aim(). Onde mudar o visual: as constantes abaixo.
+# DESENHOS NO CHÃO: mira das skills (segurar Q/E/R), alcance do básico (segurar o ataque),
+# aviso de golpe inimigo e zonas que ficam no chão. Tudo procedural, sem PNG.
+# Mira: véu ciano leve que acende perto da borda e um fio fino e brilhante. Cor, opacidade e
+# espessura ficam em data/indicadores_range.json, bloco "mira".
+# Avisos e zonas: as constantes abaixo.
+# Coordenadas da simulação (o chão), então a câmera deita as formas no ângulo certo sozinha.
+# Custo: cada decal é UMA malha de triângulos, com a borda suavizada na própria malha.
+# Quem chama: main.gd draw_aim() e draw_area().
 
-const ALFA_FUNDO := 0.10        # preenchimento perto do herói
-const ALFA_PONTA := 0.30        # preenchimento na ponta (o golpe "acende" para frente)
-const ALFA_BORDA := 0.95        # contorno
-const BORDA_PX := 2.0           # espessura do contorno (px da simulação)
-const VARREDURA_S := 0.85       # segundos para a faixa de luz ir do herói à ponta
-const VARREDURA_LARG := 0.16    # largura da faixa (fração do comprimento)
-const VARREDURA_ALFA := 0.35
-const PULSO_S := 0.9            # anel que nasce no centro da área e cresce até a borda
-const ALCANCE_ALFA := 0.22      # círculo de alcance máximo (tracejado)
-const SEGMENTOS := 48
+const ARQUIVO := "res://data/indicadores_range.json"
+const FIO_PX := 2.2             # espessura do fio claro da borda (px da simulação)
+const FIO_ALFA := 0.95
+const SOMBRA_PX := 5.0          # sombra por fora do fio
+const SOMBRA_ALFA := 0.38
+const MIOLO_ALFA := 0.07        # recheio no meio
+const BORDA_ALFA := 0.36        # recheio encostado no fio
+const BORDA_FRAC := 0.62        # onde o recheio começa a acender (fração do raio)
+const ONDA_S := 1.1             # segundos de uma onda, do herói à ponta
+const ONDA_ALFA := 0.30
+const SEGMENTOS := 64
+
+static var _mira := {}          # bloco "mira" do arquivo de dados
+
+
+static func configurar(cfg: Dictionary) -> void:
+	_mira = cfg
+
+
+static func _num(campo: String) -> float:
+	if _mira.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+		_mira = d.get("mira", {}) if d is Dictionary else {}
+	return float(_mira.get(campo, 0.0))
+
+
+static func _cor_mira(campo: String, pronta: bool, opacidade: String) -> Color:
+	var a := _num(opacidade)   # primeiro: garante o arquivo lido
+	return Color(Color.html(str(_mira.get(campo if pronta else "cor_recarga", "ffffff"))), a)
 
 
 static func _t() -> float:
@@ -26,121 +47,282 @@ static func _cor(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, a)
 
 
-## Skillshot reto: faixa com pontas arredondadas da largura do projétil, cabeça de seta.
-static func linha(g: CanvasItem, o: Vector2, ang: float, alcance: float, raio: float, cor: Color) -> void:
-	var d := Vector2(cos(ang), sin(ang))
+# ---------------------------------------------------------------- malha
+# Junta as peças de um decal e manda tudo de uma vez para a placa.
+class Malha:
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+
+	# faixa entre duas linhas de pontos (mesma quantidade nas duas), com uma cor em cada ponto
+	func faixa(a: PackedVector2Array, b: PackedVector2Array, ca: PackedColorArray, cb: PackedColorArray) -> void:
+		var i0 := pts.size()
+		var n := a.size()
+		pts.append_array(a)
+		pts.append_array(b)
+		cols.append_array(ca)
+		cols.append_array(cb)
+		for i in n - 1:
+			idx.append_array([i0 + i, i0 + i + 1, i0 + n + i, i0 + i + 1, i0 + n + i + 1, i0 + n + i])
+
+	func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, ca: Color, cb: Color, cc: Color, cd: Color) -> void:
+		var i0 := pts.size()
+		pts.append_array([a, b, c, d])
+		cols.append_array([ca, cb, cc, cd])
+		idx.append_array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3])
+
+	# pedaço de anel com a cor passando de r0 para r1
+	func anel(c: Vector2, r0: float, r1: float, a0: float, arco: float, c0: Color, c1: Color, n: int) -> void:
+		if r1 - r0 < 0.01:
+			return
+		var dentro := PackedVector2Array()
+		var fora := PackedVector2Array()
+		for i in n + 1:
+			var u := Vector2.from_angle(a0 + arco * i / n)
+			dentro.append(c + u * r0)
+			fora.append(c + u * r1)
+		var ca := PackedColorArray()
+		ca.resize(n + 1)
+		ca.fill(c0)
+		var cb := PackedColorArray()
+		cb.resize(n + 1)
+		cb.fill(c1)
+		faixa(dentro, fora, ca, cb)
+
+	# arco fino com os dois lados suavizados
+	func fio_arco(c: Vector2, r: float, a0: float, arco: float, larg: float, cor: Color, n: int) -> void:
+		var zero := Color(cor.r, cor.g, cor.b, 0.0)
+		var m := larg * 0.5
+		anel(c, maxf(0.0, r - m - 0.8), maxf(0.0, r - m + 0.4), a0, arco, zero, cor, n)
+		anel(c, maxf(0.0, r - m + 0.4), r + m - 0.4, a0, arco, cor, cor, n)
+		anel(c, r + m - 0.4, r + m + 0.8, a0, arco, cor, zero, n)
+
+	# traço reto com os lados suavizados e uma cor em cada ponta
+	func fio(a: Vector2, b: Vector2, larg: float, ca: Color, cb: Color) -> void:
+		var d := (b - a).normalized()
+		var p := Vector2(-d.y, d.x)
+		var za := Color(ca.r, ca.g, ca.b, 0.0)
+		var zb := Color(cb.r, cb.g, cb.b, 0.0)
+		var m := larg * 0.5
+		var i := p * maxf(0.1, m - 0.4)
+		var e := p * (m + 0.8)
+		quad(a + e, b + e, b + i, a + i, za, zb, cb, ca)
+		quad(a + i, b + i, b - i, a - i, ca, cb, cb, ca)
+		quad(a - i, b - i, b - e, a - e, ca, cb, zb, za)
+
+	func enviar(g: CanvasItem) -> void:
+		if not idx.is_empty():
+			RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), idx, pts, cols)
+
+
+# ---------------------------------------------------------------- peças comuns
+# recheio do disco ou do setor: quase nada no meio, aceso na borda
+static func _recheio(k: Malha, c: Vector2, r: float, a0: float, arco: float, cor: Color, forca: float, n: int) -> void:
+	k.anel(c, 0.0, r * BORDA_FRAC, a0, arco, _cor(cor, MIOLO_ALFA * forca), _cor(cor, MIOLO_ALFA * 1.5 * forca), n)
+	k.anel(c, r * BORDA_FRAC, r, a0, arco, _cor(cor, MIOLO_ALFA * 1.5 * forca), _cor(cor, BORDA_ALFA * forca), n)
+
+
+static func _contorno(k: Malha, c: Vector2, r: float, a0: float, arco: float, cor: Color, forca: float, n: int) -> void:
+	k.anel(c, r, r + SOMBRA_PX, a0, arco, Color(0, 0, 0, SOMBRA_ALFA * forca), Color(0, 0, 0, 0), n)
+	k.fio_arco(c, r, a0, arco, FIO_PX, _cor(cor, FIO_ALFA * forca), n)
+
+
+# quatro cantoneiras girando devagar por dentro do fio
+static func _marcas(k: Malha, c: Vector2, r: float, cor: Color, giro: float) -> void:
+	for i in 4:
+		var a := giro + i * PI * 0.5
+		k.fio_arco(c, r - 5.0, a - 0.24, 0.48, 3.0, cor, 8)
+		var u := Vector2.from_angle(a)
+		k.fio(c + u * (r - 7.0), c + u * (r - minf(16.0, r * 0.28)), 2.0, cor, _cor(cor, 0.0))
+
+
+# onda larga e macia: apagada atrás, acesa na frente
+static func _onda(k: Malha, c: Vector2, r: float, a0: float, arco: float, cor: Color, forca: float, n: int) -> void:
+	var v := fmod(_t() / ONDA_S, 1.0)
+	var al := ONDA_ALFA * forca * sin(v * PI)
+	k.anel(c, maxf(0.0, r * (v - 0.22)), r * v, a0, arco, _cor(cor, 0.0), _cor(cor, al), n)
+
+
+# ---------------------------------------------------------------- mira das skills
+# `pronta` false = skill recarregando, a mesma forma em cinza.
+
+# véu do disco ou do setor: leve no centro, acende até a borda
+static func _veu(k: Malha, c: Vector2, r: float, a0: float, arco: float, pronta: bool, n: int) -> void:
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var ini := r * clampf(_num("recheio_inicio"), 0.0, 0.99)
+	k.anel(c, 0.0, ini, a0, arco, meio, meio, n)
+	k.anel(c, ini, r, a0, arco, meio, _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda"), n)
+
+
+# fio fino da borda com um brilho macio por fora
+static func _borda(k: Malha, c: Vector2, r: float, a0: float, arco: float, pronta: bool, n: int) -> void:
+	var brilho := _cor_mira("cor_borda", pronta, "brilho_opacidade")
+	k.anel(c, r, r + _num("brilho_espessura_px"), a0, arco, brilho, _cor(brilho, 0.0), n)
+	k.fio_arco(c, r, a0, arco, _num("borda_espessura_px"), _cor_mira("cor_borda", pronta, "borda_opacidade"), n)
+
+
+static func _traco(k: Malha, a: Vector2, b: Vector2, pronta: bool, forca_a := 1.0) -> void:
+	var cor := _cor_mira("cor_borda", pronta, "borda_opacidade")
+	k.fio(a, b, _num("borda_espessura_px"), _cor(cor, cor.a * forca_a), cor)
+
+
+## Linha: faixa da largura do projétil, com a ponta em seta onde o tiro acaba.
+static func linha(g: CanvasItem, o: Vector2, ang: float, alcance_px: float, raio: float, pronta := true) -> void:
+	var d := Vector2.from_angle(ang)
 	var p := Vector2(-d.y, d.x)
 	var meia := maxf(7.0, raio + 3.0)
+	var cab := meia * 1.3
 	var ini := o + d * 16.0
-	var corpo := maxf(10.0, alcance - 16.0 - meia * 1.4)
-	var fim := ini + d * corpo
-	# corpo com degradê (fundo -> ponta)
-	g.draw_polygon(PackedVector2Array([ini + p * meia, fim + p * meia, fim - p * meia, ini - p * meia]),
-		PackedColorArray([_cor(cor, ALFA_FUNDO), _cor(cor, ALFA_PONTA), _cor(cor, ALFA_PONTA), _cor(cor, ALFA_FUNDO)]))
-	# cabeça de seta (chevron largo) na ponta
-	var cab := meia * 1.4
+	var fim := ini + d * maxf(10.0, alcance_px - 16.0 - cab)
 	var ponta := fim + d * cab
-	var cabeca := PackedVector2Array([fim + p * (meia + 5.0), ponta, fim - p * (meia + 5.0), fim - d * 3.0])
-	g.draw_colored_polygon(cabeca, _cor(cor, ALFA_PONTA + 0.1))
-	# varredura de luz
-	var k := fmod(_t() / VARREDURA_S, 1.0)
-	var a0 := clampf(k - VARREDURA_LARG, 0.0, 1.0) * corpo
-	var a1 := k * corpo
-	if a1 > a0:
-		g.draw_polygon(PackedVector2Array([ini + d * a0 + p * meia, ini + d * a1 + p * meia, ini + d * a1 - p * meia, ini + d * a0 - p * meia]),
-			PackedColorArray([_cor(cor, 0.0), _cor(cor, VARREDURA_ALFA), _cor(cor, VARREDURA_ALFA), _cor(cor, 0.0)]))
-	# contorno nítido: laterais, cabeça e fundo arredondado
-	var borda := _cor(cor, ALFA_BORDA)
-	g.draw_line(ini + p * meia, fim + p * meia, borda, BORDA_PX, true)
-	g.draw_line(ini - p * meia, fim - p * meia, borda, BORDA_PX, true)
-	g.draw_polyline(PackedVector2Array([fim + p * meia, fim + p * (meia + 5.0), ponta, fim - p * (meia + 5.0), fim - p * meia]), borda, BORDA_PX, true)
-	g.draw_arc(ini, meia, ang + PI * 0.5, ang + PI * 1.5, 12, borda, BORDA_PX, true)
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var cheio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda")
+	var brilho := _cor_mira("cor_borda", pronta, "brilho_opacidade")
+	var k := Malha.new()
+	for s in [1.0, -1.0]:
+		var q: Vector2 = p * s
+		var fora: Vector2 = q * (meia + _num("brilho_espessura_px"))
+		k.quad(ini, fim, fim + q * meia, ini + q * meia, meio, meio, cheio, _cor(cheio, cheio.a * 0.4))
+		k.quad(fim, ponta, ponta, fim + q * meia, meio, cheio, cheio, cheio)
+		k.quad(ini + q * meia, fim + q * meia, fim + fora, ini + fora, _cor(brilho, brilho.a * 0.4), brilho, _cor(brilho, 0.0), _cor(brilho, 0.0))
+		_traco(k, ini + q * meia, fim + q * meia, pronta, 0.4)
+		_traco(k, fim + q * meia, ponta, pronta)
+	k.enviar(g)
 
 
-## Caminho com ricochete: mesma linguagem, segmento por segmento, com pontos nos quiques.
-static func caminho(g: CanvasItem, pts: PackedVector2Array, raio: float, cor: Color) -> void:
+## Linha com ricochete: a mesma faixa, trecho por trecho, com um anel em cada quique.
+static func caminho(g: CanvasItem, pts: PackedVector2Array, raio: float, pronta := true) -> void:
 	if pts.size() < 2:
 		return
 	var meia := maxf(7.0, raio + 3.0)
-	g.draw_polyline(pts, _cor(cor, ALFA_FUNDO + 0.08), meia * 2.0, true)
-	for i in range(pts.size() - 1):
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var cheio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda")
+	var k := Malha.new()
+	for i in pts.size() - 1:
 		var d := (pts[i + 1] - pts[i]).normalized()
-		var p := Vector2(-d.y, d.x)
-		g.draw_line(pts[i] + p * meia, pts[i + 1] + p * meia, _cor(cor, ALFA_BORDA), BORDA_PX, true)
-		g.draw_line(pts[i] - p * meia, pts[i + 1] - p * meia, _cor(cor, ALFA_BORDA), BORDA_PX, true)
+		for s in [1.0, -1.0]:
+			var q: Vector2 = Vector2(-d.y, d.x) * s * meia
+			k.quad(pts[i], pts[i + 1], pts[i + 1] + q, pts[i] + q, meio, meio, cheio, cheio)
+			_traco(k, pts[i] + q, pts[i + 1] + q, pronta, 0.4 if i == 0 else 1.0)
 	for j in range(1, pts.size() - 1):
-		g.draw_circle(pts[j], 4.0, _cor(cor, ALFA_BORDA))
+		_borda(k, pts[j], 6.0, 0.0, TAU, pronta, 16)
 	var fim := pts[pts.size() - 1]
 	var dir := (fim - pts[pts.size() - 2]).normalized()
-	var pp := Vector2(-dir.y, dir.x)
-	g.draw_colored_polygon(PackedVector2Array([fim + dir * 14.0, fim + pp * (meia + 4.0), fim - pp * (meia + 4.0)]), _cor(cor, ALFA_BORDA))
+	for s in [1.0, -1.0]:
+		_traco(k, fim + Vector2(-dir.y, dir.x) * s * meia, fim + dir * meia * 1.3, pronta)
+	k.enviar(g)
 
 
-## Área no chão: disco com degradê (borda mais acesa), contorno, anel pulsando e cruz no centro.
-static func area(g: CanvasItem, c: Vector2, raio: float, cor: Color) -> void:
-	var pts := PackedVector2Array()
-	var cols := PackedColorArray()
-	pts.append(c)
-	cols.append(_cor(cor, ALFA_FUNDO))
-	for i in SEGMENTOS + 1:
-		var a := TAU * i / SEGMENTOS
-		pts.append(c + Vector2(cos(a), sin(a)) * raio)
-		cols.append(_cor(cor, ALFA_PONTA))
-	# leque de triângulos (centro -> borda) para o degradê radial
-	for i in SEGMENTOS:
-		g.draw_polygon(PackedVector2Array([pts[0], pts[i + 1], pts[i + 2]]), PackedColorArray([cols[0], cols[i + 1], cols[i + 2]]))
-	var k := fmod(_t() / PULSO_S, 1.0)
-	g.draw_arc(c, raio * k, 0.0, TAU, SEGMENTOS, _cor(cor, 0.45 * (1.0 - k)), BORDA_PX + 1.0, true)
-	g.draw_arc(c, raio, 0.0, TAU, SEGMENTOS, _cor(cor, ALFA_BORDA), BORDA_PX, true)
-	var x := minf(6.0, raio * 0.15)
-	g.draw_line(c - Vector2(x, 0), c + Vector2(x, 0), _cor(cor, 0.8), 1.5, true)
-	g.draw_line(c - Vector2(0, x), c + Vector2(0, x), _cor(cor, 0.8), 1.5, true)
+## Círculo: área no chão, no ponto mirado ou em volta do herói.
+static func area(g: CanvasItem, c: Vector2, raio: float, pronta := true) -> void:
+	var k := Malha.new()
+	_circulo(k, c, raio, pronta, SEGMENTOS)
+	k.enviar(g)
 
 
-## Alcance máximo: círculo tracejado bem discreto.
-static func alcance(g: CanvasItem, o: Vector2, raio: float, cor: Color) -> void:
-	var n := 40
-	for i in n:
-		if i % 2 == 0:
-			var a0 := TAU * i / n
-			g.draw_arc(o, raio, a0, a0 + TAU / n, 4, _cor(cor, ALCANCE_ALFA), 1.5, true)
+static func _circulo(k: Malha, c: Vector2, raio: float, pronta: bool, n: int) -> void:
+	_veu(k, c, raio, 0.0, TAU, pronta, n)
+	_borda(k, c, raio, 0.0, TAU, pronta, n)
 
 
-## Linha fina pontilhada do herói até o alvo da área.
-static func guia(g: CanvasItem, o: Vector2, t: Vector2, cor: Color) -> void:
-	var d := t - o
-	var L := d.length()
-	if L < 20.0:
+## Alcance do básico (segurar o ataque): o mesmo círculo, com o herói no centro.
+static func alcance_basico(g: CanvasItem, o: Vector2, raio: float) -> void:
+	area(g, o, raio)
+
+
+## Alcance máximo da skill: só um fio discreto em volta do herói.
+static func alcance(g: CanvasItem, o: Vector2, raio: float, pronta := true) -> void:
+	var k := Malha.new()
+	k.fio_arco(o, raio, 0.0, TAU, _num("borda_espessura_px"), _cor_mira("cor_borda", pronta, "alcance_opacidade"), SEGMENTOS)
+	k.enviar(g)
+
+
+## Traço do herói até o alvo da área, apagado no herói.
+static func guia(g: CanvasItem, o: Vector2, t: Vector2, pronta := true) -> void:
+	var L := o.distance_to(t)
+	if L < 30.0:
 		return
-	var u := d / L
-	var s := 18.0
-	while s < L - 10.0:
-		g.draw_circle(o + u * s, 1.6, _cor(cor, 0.45))
-		s += 10.0
+	var u := (t - o) / L
+	var cor := _cor_mira("cor_borda", pronta, "guia_opacidade")
+	var k := Malha.new()
+	k.fio(o + u * 18.0, t - u * 8.0, _num("borda_espessura_px"), _cor(cor, 0.0), cor)
+	k.enviar(g)
 
 
-## Cone: setor com degradê radial, bordas laterais e arco da ponta acesos.
-static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: float, cor: Color) -> void:
-	var n := 24
+## Cone: o mesmo véu em setor, com os dois lados saindo do herói.
+static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: float, pronta := true) -> void:
+	var n := maxi(12, int(abertura * 14.0))
 	var a0 := ang - abertura * 0.5
-	for i in n:
-		var aa := a0 + abertura * i / n
-		var ab := a0 + abertura * (i + 1) / n
-		g.draw_polygon(PackedVector2Array([o, o + Vector2(cos(aa), sin(aa)) * raio, o + Vector2(cos(ab), sin(ab)) * raio]),
-			PackedColorArray([_cor(cor, ALFA_FUNDO * 0.5), _cor(cor, ALFA_PONTA), _cor(cor, ALFA_PONTA)]))
-	var k := fmod(_t() / VARREDURA_S, 1.0)
-	g.draw_arc(o, raio * k, a0, a0 + abertura, n, _cor(cor, VARREDURA_ALFA * (1.0 - k * 0.5)), 3.0, true)
-	var borda := _cor(cor, ALFA_BORDA)
-	g.draw_line(o, o + Vector2(cos(a0), sin(a0)) * raio, borda, BORDA_PX, true)
-	g.draw_line(o, o + Vector2(cos(a0 + abertura), sin(a0 + abertura)) * raio, borda, BORDA_PX, true)
-	g.draw_arc(o, raio, a0, a0 + abertura, n, borda, BORDA_PX + 0.5, true)
+	var k := Malha.new()
+	_veu(k, o, raio, a0, abertura, pronta, n)
+	_borda(k, o, raio, a0, abertura, pronta, n)
+	for a in [a0, a0 + abertura]:
+		var u := Vector2.from_angle(a)
+		_traco(k, o + u * minf(14.0, raio * 0.2), o + u * raio, pronta, 0.4)
+	k.enviar(g)
 
 
 ## Muro: 1 círculo por pilar, espaçamento e raio reais da parede (balance).
-static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, cor: Color,
+static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, pronta := true,
 		espacamento := 45.0, raio := 26.0) -> void:
-	var d := Vector2(cos(ang_perp), sin(ang_perp))
+	var d := Vector2.from_angle(ang_perp)
+	var k := Malha.new()
 	for i in blocos:
-		var kk := float(i) - (blocos - 1) * 0.5
-		var c := t + d * kk * espacamento
-		area(g, c, raio, cor)
+		_circulo(k, t + d * (float(i) - (blocos - 1) * 0.5) * espacamento, raio, pronta, 28)
+	k.enviar(g)
+
+
+static func _lados(k: Malha, o: Vector2, raio: float, a0: float, abertura: float, cor: Color, forca: float) -> void:
+	for a in [a0, a0 + abertura]:
+		var u := Vector2.from_angle(a)
+		k.fio(o + u * minf(14.0, raio * 0.2), o + u * raio, FIO_PX, _cor(cor, 0.3 * forca), _cor(cor, FIO_ALFA * forca))
+
+
+# ---------------------------------------------------------------- avisos e zonas (draw_area)
+## Golpe que ainda vai cair: o recheio cresce do centro e acerta quando encosta na borda.
+static func aviso_area(g: CanvasItem, c: Vector2, raio: float, prog: float, cor: Color, borda: Color, forca: float, perigo: bool) -> void:
+	var k := Malha.new()
+	_aviso(k, c, raio, 0.0, TAU, prog, cor, borda, forca, SEGMENTOS)
+	if perigo:
+		_marcas(k, c, raio, _cor(borda.lerp(Color.WHITE, 0.35), 0.9), _t() * 1.6)
+	k.enviar(g)
+
+
+static func aviso_cone(g: CanvasItem, c: Vector2, raio: float, ang: float, abertura: float, prog: float, cor: Color, borda: Color, forca: float) -> void:
+	var k := Malha.new()
+	var a0 := ang - abertura * 0.5
+	_aviso(k, c, raio, a0, abertura, prog, cor, borda, forca, maxi(12, int(abertura * 14.0)))
+	_lados(k, c, raio, a0, abertura, borda, 1.0)
+	k.enviar(g)
+
+
+static func _aviso(k: Malha, c: Vector2, raio: float, a0: float, arco: float, prog: float, cor: Color, borda: Color, forca: float, n: int) -> void:
+	_recheio(k, c, raio, a0, arco, cor, forca, n)
+	# frente do golpe: cheia por dentro e com um fio aceso na ponta
+	k.anel(c, 0.0, raio * prog, a0, arco, _cor(cor, 0.10 * forca), _cor(cor, (0.30 + 0.22 * prog) * forca), n)
+	k.fio_arco(c, raio * prog, a0, arco, 1.8, _cor(cor.lerp(Color.WHITE, 0.4), 0.75 * forca), n)
+	var pulso := 0.85 + 0.15 * sin(_t() * (10.0 + prog * 16.0))
+	_contorno(k, c, raio, a0, arco, borda, pulso, n)
+
+
+## Zona ativa no chão. `alfa` 0 = o 3D já pintou o chão, fica só a borda. `resta` = tempo que falta (0 a 1).
+static func zona(g: CanvasItem, c: Vector2, raio: float, cor: Color, time_cor: Color, alfa: float, resta: float) -> void:
+	var k := Malha.new()
+	if alfa > 0.0:
+		_recheio(k, c, raio, 0.0, TAU, cor, 1.3 * alfa, SEGMENTOS)
+		if resta > 0.0:
+			_onda(k, c, raio, 0.0, TAU, cor, 0.6, SEGMENTOS)
+	_contorno(k, c, raio, 0.0, TAU, cor, 0.85, SEGMENTOS)
+	if resta > 0.0:
+		k.fio_arco(c, raio + 5.0, -PI * 0.5, TAU * resta, 2.4, _cor(time_cor, 0.85), SEGMENTOS)
+	k.enviar(g)
+
+
+static func zona_cone(g: CanvasItem, c: Vector2, raio: float, ang: float, abertura: float, cor: Color, alfa: float) -> void:
+	var k := Malha.new()
+	var n := maxi(12, int(abertura * 14.0))
+	var a0 := ang - abertura * 0.5
+	_recheio(k, c, raio, a0, abertura, cor, 1.5 * alfa, n)
+	_contorno(k, c, raio, a0, abertura, cor, alfa, n)
+	_lados(k, c, raio, a0, abertura, cor, alfa)
+	k.enviar(g)

@@ -1,3 +1,8 @@
+## Próxima versão: alcance do básico e mira das skills
+- Clique rápido no ataque básico ataca. Segurar o botão não ataca: mostra um círculo em volta do herói com o alcance do básico, já com as cartas. Lyra continua puxando o arco ao segurar, e o círculo cresce com a carga.
+- Mira das skills em ciano: segurar a tecla mostra a forma (círculo, cone ou linha) com um véu leve e borda fina brilhante, que acompanha a mira. Soltar dispara e a mira some. Cancelar, abrir menu ou sair da janela também some, sem disparar.
+- Avisos de golpe inimigo (vermelhos) e zonas no chão com borda mais limpa.
+- Cor, opacidade, espessura e tempos em `data/indicadores_range.json`, blocos `mira` e `clique_basico`. Desenho em `interface/indicadores.gd`. Fotos e quadros: `ferramentas/print_decals.gd`.
 ## Próxima versão: Dojo novo
 - O Dojo virou uma ilha de jardim no mar de nuvens, com quadra de pedra, sol de pedra no centro, mureta e muro entalhados, estandartes, cristais e árvores, na mesma arte e luz dos outros mapas.
 - Dummies, altar, terminal, círculos e colisão continuam no mesmo lugar.
