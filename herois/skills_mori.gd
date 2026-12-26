@@ -512,7 +512,6 @@ static func segurar(g, t, src: String) -> bool:
 				salvos.append(t)
 				m.set_meta("mori_salvos", salvos)
 				g.fx.skill("mori/salvo", t)
-				g.ft(t, "HOJE NÃO!", COL, 18, 0.9)
 			return true
 	for m in g.P:
 		if m.cls == "mori" and m.hp > 0.0 and m != t and m.mori_elo == t and chama_pronta(g, m):
