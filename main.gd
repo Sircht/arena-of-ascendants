@@ -434,8 +434,9 @@ var adm_zoom_antes := 0.8            # zoom normal para restaurar ao sair do fan
 var _adm_obs_cfg := {}
 var tr_god := true
 var tr_nocd := false
-var dojo_inimigo_modo := "atirando"   # parado, atirando (reto, na raia), andando ou atacando
+var dojo_inimigo_modo := "atirando"   # parado, atirando (reto, na raia), andando, atacando ou lutando (o herói simulado joga de verdade)
 var dojo_ult_cheia := false
+var dojo_bot := {}            # controles do bot do simulador no ESC: por cima do perfil (nucleo/bot.gd, perfil)
 var _dojo_cfg := {}
 var dojo_sim_cls := ""        # herói do simulador ("" = o heroi_inicial de data/dojo.json)
 var dojo_sim_skin := ""
@@ -1004,6 +1005,9 @@ func remove_dummies() -> void:
 
 
 func dummy_ai(m: Fighter) -> void:
+	if DOJO.lutando(self, m):
+		run_ai(m, P[0], DT)   # herói do simulador joga com o cérebro dos bots
+		return
 	m.fire = false
 	m.ax = P[0].x
 	m.ay = P[0].y
@@ -1106,6 +1110,7 @@ func dojo_acao(id: String, valor: Variant = null) -> void:
 		"cd": tr_nocd = valor
 		"vida": tr_god = valor
 		"inimigo": dojo_inimigo_modo = valor
+		"agressividade", "limiar_recuo", "valor_buff": dojo_bot[id] = float(valor)
 	queue_redraw()
 
 

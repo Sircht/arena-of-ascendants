@@ -174,10 +174,21 @@ static func _festa(g, nome: String, texto: String, cor: Color) -> void:
 	g.sfx.play("buff_surge", -3.0)
 
 
+## Modo "lutando": o herói simulado desce do altar e joga com o cérebro dos bots (nucleo/bot.gd).
+static func lutando(g, m) -> bool:
+	return m.dojo_sim and g.dojo_inimigo_modo == "lutando"
+
+
+## Controle do bot no ESC: o que o jogador mexeu, ou o número do perfil da dificuldade.
+static func controle_bot(g, nome: String) -> float:
+	var p: Dictionary = g.BOT.CEREBRO.perfil(g.BOT.NIVEIS[clampi(g.diff, 0, 2)])
+	return float(g.dojo_bot.get(nome, p.get(nome, 0.5)))
+
+
 ## O herói simulado não sai do altar: empurrão, puxão e esbarrão não movem ele.
 static func _firmar_simulado(g) -> void:
 	var m = boneco_simulado(g)
-	if m == null:
+	if m == null or lutando(g, m):
 		return
 	m.x = m.dhome.x
 	m.y = m.dhome.y

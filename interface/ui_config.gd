@@ -115,6 +115,7 @@ static func valor(g, id: String) -> Variant:
 		"dojo_cd": return g.tr_nocd
 		"dojo_vida": return g.tr_god
 		"dojo_inimigo": return g.dojo_inimigo_modo
+		"dojo_agressividade", "dojo_limiar_recuo", "dojo_valor_buff": return g.DOJO.controle_bot(g, id.trim_prefix("dojo_"))
 	return g.settings.get(id, padroes().get(id))
 
 
@@ -122,7 +123,7 @@ static func mudar(g, id: String, novo: Variant) -> void:
 	match id:
 		"zoom":
 			g.view_zoom_target = float(novo)
-		"dojo_ult", "dojo_cd", "dojo_vida", "dojo_inimigo":
+		"dojo_ult", "dojo_cd", "dojo_vida", "dojo_inimigo", "dojo_agressividade", "dojo_limiar_recuo", "dojo_valor_buff":
 			g.dojo_acao(id.trim_prefix("dojo_"), novo)
 			return
 		"compartilhar":

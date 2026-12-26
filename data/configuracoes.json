@@ -49,7 +49,10 @@
     "dojo_simulador",
     "dojo_cd",
     "dojo_vida",
-    "dojo_inimigo"
+    "dojo_inimigo",
+    "dojo_agressividade",
+    "dojo_limiar_recuo",
+    "dojo_valor_buff"
   ],
   "minimapa": [
     "mapa_on",
@@ -142,15 +145,19 @@
         "en"
       ]
     },
+    "dojo_agressividade": { "tipo": "porcento", "min": 0.0, "max": 1.0, "cem": 1.0 },
+    "dojo_limiar_recuo": { "tipo": "porcento", "min": 0.0, "max": 0.8, "cem": 1.0 },
+    "dojo_valor_buff": { "tipo": "porcento", "min": 0.0, "max": 2.0, "cem": 1.0 },
     "dojo_inimigo": {
       "tipo": "opcoes",
       "opcoes": [
         "parado",
         "atirando",
         "andando",
-        "atacando"
+        "atacando",
+        "lutando"
       ],
-      "largura": 296
+      "largura": 316
     },
     "teclas": {
       "tipo": "botao",

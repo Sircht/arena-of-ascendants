@@ -323,6 +323,8 @@ static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
 	var cont := contar_familias(g, m.cards)
 	var best: Dictionary = opts[0]
 	var bs := -1.0
+	var ctx: Dictionary = g.BOT.contexto_carta(g, m)
+	var perfil: Dictionary = g.BOT.perfil(g, m)
 	for c in opts:
 		var s := {"comum": 1.0, "rara": 2.0, "lendaria": 3.5, "maldita": 2.5}.get(str(c.get("raridade", "comum")), 1.0) as float
 		s += 1.5 * float(cont.get(str(c.get("familia", "")), 0)) + randf() * 1.5
@@ -330,6 +332,8 @@ static func escolha_do_bot(g, m, opts: Array) -> Dictionary:
 			s += 2.0   # bot também quer a carta do próprio herói
 		if not completa_combo(g, m, c).is_empty():
 			s += 2.0   # bot também gosta de fechar combo
+		# e o momento da partida: cura para quem anda caindo, área com muita gente, fuga para quem está atrás
+		s += g.BOT.CEREBRO.nota_carta(efeitos_da_carta(c, m.cls), ctx, perfil)
 		if s > bs:
 			bs = s
 			best = c
