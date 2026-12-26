@@ -5,6 +5,11 @@
 - Missão do dia nova: capture 3 runas na Disputa das Runas (no lugar da partida 3x3). As conquistas Massacre e Pilar do Time também passam a ser da Disputa das Runas; quem já tinha o título continua com ele.
 - Rede: versão `aoa-lan-21` (todos na sala precisam da mesma versão).
 
+## Próxima versão: arca de cartas nova
+- Corrigido: o baú de cartas não aparecia na partida 3D, só o aviso. Agora aparece, também para quem entra na sala de outro jogador.
+- Arca refeita: nogueira escura, quatro marcos de pedra rúnica e um selo de sol que se parte quando a tampa abre. A carta que veio sobe de dentro.
+- O baú agora tem qualidade: comum, raro, lendário ou maldito. Fechado, os sinais entalhados dão uma pista discreta na cor. Aberto, ele acende na cor da raridade do que veio.
+- O que pode vir em cada qualidade fica em `data/bau_loot.json`. Cores, luz e tempos em `data/bau_3d.json`. Fotos: `ferramentas/print_bau_3d.gd`.
 ## Próxima versão: alcance do básico e mira das skills
 - Clique rápido no ataque básico ataca. Segurar o botão não ataca: mostra um círculo em volta do herói com o alcance do básico, já com as cartas. Lyra continua puxando o arco ao segurar, e o círculo cresce com a carga.
 - Mira das skills em ciano: segurar a tecla mostra a forma (círculo, cone ou linha) com um véu leve e borda fina brilhante, que acompanha a mira. Soltar dispara e a mira some. Cancelar, abrir menu ou sair da janela também some, sem disparar.
