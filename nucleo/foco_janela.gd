@@ -22,6 +22,8 @@ static var _forcar_foco := -1
 
 var _mudo_antes := false
 var _silenciou := false
+# Teste liga para exercitar as notificacoes mesmo em headless.
+var _processar_headless := false
 
 
 static func ativo() -> bool:
@@ -95,7 +97,7 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	# Headless (suite) dispara focus-out na partida e nunca focus-in:
 	# o autoload ignora; instancia fora da arvore (teste) processa.
-	if DisplayServer.get_name() == "headless" and is_inside_tree():
+	if DisplayServer.get_name() == "headless" and not _processar_headless:
 		return
 	match what:
 		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT:
