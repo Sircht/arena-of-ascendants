@@ -5,6 +5,7 @@ extends RefCounted
 # Fundo novo do hub. Todos os números mostrados vêm de data/balance.json (mudou lá, muda aqui).
 
 const UI := preload("res://interface/ui.gd")
+const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const SPL := preload("res://interface/splash.gd")
 const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal contra bots: quantidade fixa
@@ -189,10 +190,13 @@ static func skill_rect(i: int) -> Rect2:
 	return Rect2(640.0 + i * 62.0, 486.0, 54.0, 54.0)
 
 static func pocao_rect(tipo: String) -> Rect2:
-	return Rect2(176.0, 512.0, 52.0, 52.0) if tipo == "cura" else Rect2(234.0, 512.0, 52.0, 52.0)
+	var d: Dictionary = solo().get("pocao", {})
+	var larg := float(d.get("largura", 132))
+	return Rect2(float(d.get("x", 176)) + (0.0 if tipo == "cura" else larg + float(d.get("espaco", 8))),
+		float(d.get("y", 509)), larg, float(d.get("altura", 58)))
 
 static func ready_rect() -> Rect2:
-	return Rect2(310.0, 508.0, 240.0, 60.0)
+	return Rect2(458.0, 508.0, 152.0, 60.0)
 
 static func arrow_rect(i: int) -> Rect2:
 	return Rect2(612.0 if i == 0 else 916.0, 210.0, 32.0, 70.0)
@@ -297,11 +301,9 @@ static func click(g, mp: Vector2) -> void:
 			g.sel_skill = i
 			g.sfx.play("click", -4.0, 1.2)
 	if pocao_rect("cura").has_point(mp):
-		g.my_pocao = "cura"
-		g.sfx.play("click")
+		SP.escolher(g, "cura")
 	elif pocao_rect("escudo").has_point(mp):
-		g.my_pocao = "escudo"
-		g.sfx.play("click")
+		SP.escolher(g, "escudo")
 	for i in range(2):
 		if seta_visivel(i) and arrow_rect(i).has_point(mp):
 			cycle(g, -1 if i == 0 else 1)
@@ -339,8 +341,7 @@ static func key(g, code: int) -> void:
 			ASC_BOTS.aplicar(g)
 			g.sfx.play("click")
 		KEY_F:
-			g.my_pocao = "escudo" if g.my_pocao == "cura" else "cura"
-			g.sfx.play("click")
+			SP.trocar(g)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			lock_in(g)
 		KEY_ESCAPE:
@@ -778,21 +779,12 @@ static func draw_band(g, cls: String, col: Color, mp: Vector2) -> void:
 		var kb := Rect2(r.end.x - kw, r.end.y - 13, kw, 13)
 		g.draw_rect(kb, Color(0, 0, 0, 0.75))
 		UI.text(g, UI.key_name(g, i), Vector2(kb.position.x, kb.end.y - 2), 11, CREAM, HORIZONTAL_ALIGNMENT_CENTER, kw)
-	for tipo in ["cura", "escudo"]:
+	for tipo in SP.TIPOS:
 		var mr := pocao_rect(tipo)
-		var pcol := Color(0.95, 0.25, 0.30) if tipo == "cura" else Color(0.4, 0.7, 1.0)
-		var sel: bool = g.my_pocao == tipo
 		var hov := mr.has_point(mp)
 		UI.hov(g, mr, hov)
-		g.draw_rect(mr, Color(pcol.r, pcol.g, pcol.b, 0.55 if sel else (0.38 if hov else 0.22)))
-		var ptex = g.ui_tex("res://assets/ui/icones/pocao_%s.png" % tipo)
-		if ptex != null:
-			g.draw_texture_rect(ptex, Rect2(mr.get_center() - Vector2(22, 22), Vector2(44, 44)), false,
-				Color(1, 1, 1, 1.0 if sel else 0.55))
-		else:
-			UI.icon(g, 5, mr.get_center(), Color(pcol, 1.0 if sel else 0.55))
-		g.draw_rect(mr, GOLD if sel else pcol, false, 2.0 if sel else 1.0)
-	UI.text(g, "POÇÃO · F", Vector2(176, 580), 10, Color(0.72, 0.82, 0.95), HORIZONTAL_ALIGNMENT_CENTER, 110.0)
+		SP.desenhar_placa(g, g, tipo, mr, hov, UI.title_font(), UI.body_font())
+	UI.text(g, SP.dica(g), Vector2(pocao_rect("cura").position.x, pocao_rect("cura").end.y + 12.0), 10, Color(0.72, 0.82, 0.95))
 
 
 static func shown_skill(g, mp: Vector2) -> int:
@@ -811,7 +803,7 @@ static func draw_ready(g, mp: Vector2, t: float) -> void:
 	g.draw_colored_polygon(bp, GOLD.lightened(0.15 * pulse) if not locking else Color(0.3, 0.8, 0.45))
 	g.draw_polyline(bp + PackedVector2Array([bp[0]]), CREAM if rr.has_point(mp) else INK, 3.0)
 	var lbl := "CONFIRMAR" if not locking else ("BUSCANDO" + ".".repeat(1 + int(g.sel_t * 6.0) % 3))
-	UI.title(g, lbl, Vector2(rr.position.x, rr.position.y + 40), 28, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, false)
+	UI.title(g, lbl, Vector2(rr.position.x, rr.position.y + 38), 23, INK, HORIZONTAL_ALIGNMENT_CENTER, rr.size.x, false)
 
 
 static func lore_lines(g, cls: String) -> Array:
