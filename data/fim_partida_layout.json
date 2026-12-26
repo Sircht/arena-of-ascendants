@@ -27,7 +27,7 @@
   "enfeite_placar_meu": { "arquivo": "enfeite-placar.png", "x": 40, "y": 222, "largura": 300, "visivel": true },
   "enfeite_placar_inimigo": { "arquivo": "enfeite-placar.png", "x": 1580, "y": 222, "largura": 300, "visivel": true },
   "brilho_chao": { "arquivo": "brilho-chao.png", "x": 160, "y": 640, "largura": 1600, "opacidade": 0.7, "visivel": true },
-  "herois": { "explicacao": "centro_x = meio da fileira; espaco = distância entre um herói e o próximo; pe_y = onde ficam os pés; altura = altura da arte (assets/<classe>/selecao.png).", "centro_x": 960, "espaco": 540, "pe_y": 800, "altura": 640, "entrada_s": 0.45 },
+  "herois": { "explicacao": "centro_x = meio da fileira; espaco = distância entre um herói e o próximo (diminui sozinha quando a equipe não cabe, junto com heróis e cartões); margem = sobra mínima de cada lado da tela; vao_minimo = menor vão entre dois cartões; pe_y = onde ficam os pés; altura = altura da arte (assets/<classe>/selecao.png).", "centro_x": 960, "espaco": 540, "margem": 40, "vao_minimo": 20, "pe_y": 800, "altura": 640, "entrada_s": 0.45 },
   "cartao": { "arquivo": "cartao-jogador.png", "arquivo_mvp": "cartao-jogador-mvp.png", "arquivo_derrota": "cartao-jogador-derrota.png", "y": 700, "largura": 440, "altura": 250 },
   "foto_cartao": { "x": 64, "y": 66, "raio": 42, "moldura": "res://assets/interface/selecao/moldura-retrato.png" },
   "heroi_cartao": { "x": 262, "y": 50, "tamanho": 48, "fonte": "titulo", "alinhar": "centro", "largura": 300 },

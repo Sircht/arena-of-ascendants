@@ -1,3 +1,6 @@
+## Próxima versão: fim de partida com o time inteiro
+- Corrigido: na Disputa das Runas, a tela de fim de partida cortava o primeiro e o último jogador do time. Agora os cinco aparecem inteiros. Com até três jogadores a tela não muda.
+
 ## Próxima versão: Mori, o Coveiro que Não Enterra Ninguém
 - Herói novo, tanque de suporte: segura golpe com o escudo de caixão, cura com lírios e divide a dor dos aliados pela lanterna. Funciona sozinho na Ascensão e com o time na Disputa das Runas.
 - Passiva Chama Teimosa: o golpe que mataria deixa ele com 1 de vida e um escudo por 3 s. Volta em 90 s.
