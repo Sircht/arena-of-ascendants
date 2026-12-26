@@ -103,7 +103,7 @@ static func rodar(g) -> Array:
 	if not tela_mp.contains("MATCHPOINT") or not tela_mp.contains("fechar_matchpoint"):
 		problemas.append("banner e fechamento de MATCHPOINT fora do main")
 	# texto de pontos vai para a fila compacta acima das skills, nunca banner central
-	var main_txt := FileAccess.get_file_as_string("res://main.gd")
+	var main_txt := FileAccess.get_file_as_string("res://main.gd").replace("\r\n", "\n")
 	if not main_txt.contains('fx.pontos("+%d %s"') or main_txt.contains('fx.banner("+%d %s"'):
 		problemas.append("pontos deveriam usar fx.pontos acima das skills, nao banner central")
 	# popup de pontos e so do seu time: +100 de kill alheia nao pode parecer seu
