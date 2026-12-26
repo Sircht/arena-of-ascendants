@@ -19,7 +19,7 @@
     "bloqueado": "BLOQUEADO",
     "em_breve": "EM BREVE",
     "ultimate": "ULT",
-    "dica_teclas": "Clique para ver · clique de novo ou ENTER para confirmar · 1-7, setas e busca",
+    "dica_teclas": "ENTER confirma · 1-9 e setas mudam o herói",
     "esperando": "Aguardando os aliados confirmarem...",
     "avisos": {
       "repetido": "Um aliado já confirmou esse herói. Escolha outro.",
@@ -66,7 +66,7 @@
     "bloqueado": "TAKEN",
     "em_breve": "COMING SOON",
     "ultimate": "ULT",
-    "dica_teclas": "Click to preview · click again or ENTER to lock in · 1-7, arrows and search",
+    "dica_teclas": "ENTER locks in · 1-9 and arrows change hero",
     "esperando": "Waiting for allies to lock in...",
     "avisos": {
       "repetido": "An ally already locked this hero. Pick another one.",

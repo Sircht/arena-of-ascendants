@@ -10,6 +10,14 @@
 - Lentidão agora pode ter força própria por golpe (`lentidao_forca`); as que já existiam continuam em 50%.
 - Rede: versão `aoa-lan-22` (todos na sala precisam da mesma versão).
 
+## Próxima versão: poções novas
+- Frascos redesenhados: a cura é redonda e vermelha, o escudo tem a silhueta de um escudo e é azul. Dá para distinguir pela forma, não só pela cor.
+- Seletor novo na escolha de herói: duas placas com o frasco, o nome e o que cada poção faz. A escolhida acende em dourado e ganha um visto. Clique ou F.
+- Corrigido: na escolha de herói da sala não havia como escolher a poção. Agora tem, e vale até a seleção fechar.
+- O jogo lembra a última poção escolhida.
+- O botão da poção na partida mostra o frasco escolhido, em preto e branco durante a recarga. Números das poções não mudaram.
+- Peça em `interface/seletor_pocao.gd`, lugar e tamanho em `data/selecao_layout.json`, arte em `ferramentas/arte_pocoes/`. Fotos: `ferramentas/print_pocoes.gd`.
+
 ## Próxima versão: zona que muda de lugar e captura de runa mais bonita
 - Ascensão: a zona não fecha mais sempre no centro. A cada rodada o fim é sorteado entre o centro, o jardim, o gelo, o deserto e a lava, sem repetir o da rodada anterior. Nada na tela conta o lugar: quem joga lê pelo círculo que se move. O círculo novo sempre cabe dentro do anterior. Lugares em `data/mapas3d/arena_definitiva.json`, `zona_finais`.
 - Disputa das Runas: saiu todo texto de cima da runa. A pedra acende quando o cursor passa nela, e a barra de captura virou um fio fino e translúcido no pé de quem está canalizando; o anel no chão mostra o progresso.

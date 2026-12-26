@@ -191,11 +191,11 @@
   "tempo_alerta_s": 10,
   "botao_confirmar": {
     "arquivo": "botao-confirmar.png",
-    "x": 502,
+    "x": 800,
     "y": 952,
-    "largura": 400,
-    "altura": 96,
-    "tamanho_texto": 44,
+    "largura": 264,
+    "altura": 88,
+    "tamanho_texto": 34,
     "visivel": true
   },
   "painel_equipe": {
@@ -378,14 +378,24 @@
     "tamanho_texto": 28,
     "visivel": true
   },
+  "pocao_sala": {
+    "explicacao": "As duas placas de poção da sala, ao lado do CONFIRMAR. Desenho em interface/seletor_pocao.gd; a arte e o texto acompanham a largura.",
+    "x": 340,
+    "y": 952,
+    "largura": 218,
+    "altura": 88,
+    "espaco": 12,
+    "tamanho_dica": 17,
+    "visivel": true
+  },
   "dica_teclas": {
     "x": 40,
-    "y": 1044,
-    "tamanho": 20,
+    "y": 1056,
+    "tamanho": 15,
     "fonte": "texto",
     "cor": "texto_suave",
     "alinhar": "esquerda",
-    "largura": 500,
+    "largura": 290,
     "visivel": true
   },
   "barra_tempo": {
@@ -483,6 +493,13 @@
       "espaco_x": 6,
       "espaco_y": 8,
       "passo_rodinha": 1
+    },
+    "pocao": {
+      "x": 176,
+      "y": 509,
+      "largura": 132,
+      "altura": 58,
+      "espaco": 8
     },
     "info": {
       "x": 176,

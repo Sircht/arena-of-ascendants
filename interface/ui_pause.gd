@@ -32,6 +32,8 @@ static func load_settings(g) -> void:
 		s["idioma"] = "pt" # portugues e o padrao; ingles so se o jogador trocar
 	var migrou: bool = CTRL.migrar(s)   # poção F vira tecla 1, só padrão antigo salvo
 	g.settings = s
+	if "my_pocao" in g:
+		g.my_pocao = load("res://interface/seletor_pocao.gd").guardada(s)   # a poção da última partida
 	save_settings(g)
 	CTRL.aplicar(s)   # teclas e controle escolhidos (nucleo/controles.gd)
 	apply(g)

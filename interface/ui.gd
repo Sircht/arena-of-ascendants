@@ -535,6 +535,22 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 # direto do arquivo modular em tempo de execução, com cache por caminho.
 static var _tex_svg_cache: Dictionary = {}
 
+## Frasco da poção ("cura" ou "escudo"); pb = versão preto e branco da recarga.
+## Vai dentro de uma CanvasTexture porque a tela do jogo desenha sem suavizar, e o frasco reduzido serrilhava.
+static var _pocoes_tex: Dictionary = {}
+
+static func arte_pocao(tipo: String, pb := false) -> Texture2D:
+	var p := "res://assets/ui/icones/pocao_%s%s.png" % [tipo, "_pb" if pb else ""]
+	if not _pocoes_tex.has(p):
+		var ct: CanvasTexture = null
+		if ResourceLoader.exists(p):
+			ct = CanvasTexture.new()
+			ct.diffuse_texture = load(p)
+			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		_pocoes_tex[p] = ct
+	return _pocoes_tex[p]
+
+
 static func tex_svg(caminho: String) -> Texture2D:
 	if _tex_svg_cache.has(caminho):
 		return _tex_svg_cache[caminho]
@@ -930,11 +946,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	g.draw_circle(c + Vector2(0, 2.0), rr + 2.0, Color(0, 0, 0, 0.55))
 	g.draw_circle(c, rr, fundo)
 	if idx == 5:
-		var base: Transform2D = g.get_transform().affine_inverse()
-		var sc := rr / 24.0
-		g.draw_set_transform_matrix(base * Transform2D(0.0, Vector2(sc, sc), 0.0, c * (1.0 - sc)))
-		icon(g, idx, c, simbolo if not ready else cor_moldura)
-		g.draw_set_transform_matrix(base)
+		# frasco da poção escolhida; em recarga entra a versão preto e branco
+		var frasco := arte_pocao(m.pocao_tipo, not ready)
+		if frasco != null:
+			var lado := rr * 1.95
+			g.draw_texture_rect(frasco, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false,
+				Color.WHITE if ready else Color(0.6, 0.6, 0.6))
 	elif idx == 6 and arte_forma_aion(g, forma) != null:
 		# arte da forma vinda do JSON modular; em recarga entra cinza (preto e branco)
 		var arte := arte_forma_aion(g, forma)
