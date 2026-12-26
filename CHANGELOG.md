@@ -1,3 +1,8 @@
+## Próxima versão: alcance do básico e mira das skills
+- Clique rápido no ataque básico ataca. Segurar o botão não ataca: mostra um círculo em volta do herói com o alcance do básico, já com as cartas. Lyra continua puxando o arco ao segurar, e o círculo cresce com a carga.
+- Mira das skills, avisos de golpe inimigo e zonas no chão redesenhados: recheio na cor do herói que acende na borda, fio claro mais fino e sombra por fora. O aviso inimigo continua vermelho.
+- Tempos em `data/indicadores_range.json`, bloco `clique_basico`. Desenho em `interface/indicadores.gd`. Fotos: `ferramentas/print_decals.gd`.
+
 ## Próxima versão: barras de vida no topo da partida
 - As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
 - A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.

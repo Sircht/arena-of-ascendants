@@ -141,20 +141,20 @@ static func linha(g: CanvasItem, o: Vector2, ang: float, alcance_px: float, raio
 	for s in [1.0, -1.0]:
 		var q: Vector2 = p * s
 		k.quad(ini + q * meia, fim + q * meia, fim + q * (meia + SOMBRA_PX), ini + q * (meia + SOMBRA_PX),
-			Color(0, 0, 0, 0), Color(0, 0, 0, SOMBRA_ALFA), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
+			Color(0, 0, 0, SOMBRA_ALFA * 0.5), Color(0, 0, 0, SOMBRA_ALFA), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
 		# recheio: mais aceso no lado do que no meio
 		k.quad(ini, fim, fim + q * meia, ini + q * meia,
-			_cor(tinta, 0.0), _cor(tinta, MIOLO_ALFA * 2.0), _cor(tinta, BORDA_ALFA), _cor(tinta, 0.04))
+			_cor(tinta, 0.0), _cor(tinta, MIOLO_ALFA * 2.0), _cor(tinta, BORDA_ALFA), _cor(tinta, 0.16))
 		k.quad(fim, ponta, ponta, fim + q * meia,
 			_cor(tinta, MIOLO_ALFA * 2.0), _cor(tinta, BORDA_ALFA + 0.2), _cor(tinta, BORDA_ALFA + 0.2), _cor(tinta, BORDA_ALFA))
-		k.fio(ini + q * meia, fim + q * meia, FIO_PX, _cor(cor, 0.12), _cor(cor, FIO_ALFA))
+		k.fio(ini + q * meia, fim + q * meia, FIO_PX, _cor(cor, 0.45), _cor(cor, FIO_ALFA))
 		k.fio(fim + q * meia, ponta, FIO_PX, _cor(cor, FIO_ALFA), _cor(cor, FIO_ALFA))
 	# setas correndo para a frente
 	var passo := maxf(34.0, meia * 2.4)
 	var x := fmod(_t() / ONDA_S, 1.0) * passo
 	while x < corpo:
 		var f := x / corpo
-		var al := 0.55 * f * clampf((corpo - x) / 14.0, 0.0, 1.0)
+		var al := (0.25 + 0.45 * f) * clampf((corpo - x) / 14.0, 0.0, 1.0)
 		var b := ini + d * x
 		for s in [1.0, -1.0]:
 			k.fio(b + d * meia * 0.45, b + p * s * meia * 0.55, 2.0, _cor(cor, al), _cor(cor, al * 0.3))
@@ -247,7 +247,7 @@ static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: f
 static func _lados(k: Malha, o: Vector2, raio: float, a0: float, abertura: float, cor: Color, forca: float) -> void:
 	for a in [a0, a0 + abertura]:
 		var u := Vector2.from_angle(a)
-		k.fio(o + u * minf(14.0, raio * 0.2), o + u * raio, FIO_PX, _cor(cor, 0.05 * forca), _cor(cor, FIO_ALFA * forca))
+		k.fio(o + u * minf(14.0, raio * 0.2), o + u * raio, FIO_PX, _cor(cor, 0.3 * forca), _cor(cor, FIO_ALFA * forca))
 
 
 ## Muro: 1 círculo por pilar, espaçamento e raio reais da parede (balance).
