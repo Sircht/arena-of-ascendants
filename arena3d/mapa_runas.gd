@@ -28,8 +28,8 @@ var _mat_chao: ShaderMaterial
 var nascer_m: Array = []         # [time][vaga] -> Vector2
 
 
-func _init() -> void:
-	super(LAYOUT, KIT_PADRAO)
+func _init(caminho := LAYOUT) -> void:
+	super(caminho, KIT_PADRAO)
 
 
 # ------------------------------------------------------------------ dados (sem desenho)
@@ -202,6 +202,11 @@ func retangulos_tiro(ppm: float, centro: Vector2) -> Array:
 	return out
 
 
+# máscara do chão: o Dojo usa a dele (arena3d/cenario_dojo.gd)
+func _pintura() -> String:
+	return PASTA_RUNAS + "pintura_runas.png"
+
+
 func minimapa() -> Texture2D:
 	return load(PASTA_RUNAS + "minimapa.png")
 
@@ -293,7 +298,7 @@ func _chao() -> void:
 	mat.set_shader_parameter("gelo", load(PropsBiomas.PASTA + "piso_gelo.png"))
 	mat.set_shader_parameter("lava", load(PropsBiomas.PASTA + "piso_lava.png"))
 	mat.set_shader_parameter("pedra", load(PropsBiomas.PASTA + "piso_caminho.png"))
-	mat.set_shader_parameter("pintura", load(PASTA_RUNAS + "pintura_runas.png"))
+	mat.set_shader_parameter("pintura", load(_pintura()))
 	mat.set_shader_parameter("tamanho_m", Vector2(larg, prof))
 	_mat_chao = mat
 	var st := SurfaceTool.new()
@@ -551,7 +556,7 @@ func _tufos() -> void:
 		ocupado.append(Rect2(c, Vector2.ZERO))
 	for p in pontes:
 		ocupado.append(p["r"])
-	var pintura: Image = (load(PASTA_RUNAS + "pintura_runas.png") as Texture2D).get_image()
+	var pintura: Image = (load(_pintura()) as Texture2D).get_image()
 	if pintura.is_compressed():
 		pintura.decompress()
 	props_biomas.decorar(ocupado, pintura, 0.55)

@@ -1,3 +1,7 @@
+## Próxima versão: Dojo novo
+- O Dojo virou uma ilha de jardim no mar de nuvens, com quadra de pedra, sol de pedra no centro, mureta e muro entalhados, estandartes, cristais e árvores, na mesma arte e luz dos outros mapas.
+- Dummies, altar, terminal, círculos e colisão continuam no mesmo lugar.
+
 ## Próxima versão: barras de vida no topo da partida
 - As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
 - A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.
