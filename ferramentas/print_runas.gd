@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da Disputa das Runas: menu, seleção, loading, partida, captura, placar e fim.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes]
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes|canal]
 
 var out := "user://prints-runas"
 var parte := "jogo"
@@ -137,6 +137,10 @@ func _jogo() -> void:
 		ev.global_position = tela
 		Input.parse_input_event(ev)
 		await _esperar(2)
+	if "canal" in OS.get_cmdline_user_args():
+		sim.set_process(false)   # as fotos põem a captura no ponto certo; a partida não corre sozinha
+		await _canal(sim, eu, r)
+		return
 	print("CLIQUE mouse em %s, runa sob o cursor %d, canalizando %s" % [str(tela), sim.HUD_RUNAS.no_cursor(sim), str(r["quem"] == eu)])
 	await _simular(func():
 		sim.areas.clear()   # sobra de golpe da partida não pode interromper a foto
@@ -242,3 +246,33 @@ func _arrasta(sim, de: Vector2, ate: Vector2) -> void:
 		ev.global_position = tela
 		Input.parse_input_event(ev)
 		await _esperar(1)
+
+
+# a canalização do começo ao fim: três momentos, a onda da captura e o inimigo capturando
+func _canal(sim, eu, r: Dictionary) -> void:
+	for quem in [eu, sim.P[6]]:
+		var nome := "meu" if quem == eu else "inimigo"
+		r["dono"] = -1
+		quem.lock = 0.0
+		if quem != eu:
+			quem.x = float(r["x"]) + 55.0
+			quem.y = float(r["y"]) + 20.0
+		for m in sim.P:
+			if m != quem:   # ninguém por perto para interromper
+				m.x = float(r["x"]) - 150.0 - m.slot * 40.0
+				m.y = float(r["y"]) + (60.0 if m.team == 0 else 150.0)
+		r.merge({"quem": quem, "t": 0.0}, true)
+		for t in [0.8, 2.2, 3.5]:
+			r["t"] = t
+			sim.areas.clear()
+			sim.proj.clear()
+			for q in range(9):
+				sim.queue_redraw()
+				await process_frame
+			await _salvar("canal_%s_%d" % [nome, int(t * 10)])
+		if r["quem"] != null:
+			sim.RUNAS._capturar(sim, 0, quem)
+		sim.queue_redraw()
+		await _esperar(12)
+		await _salvar("canal_%s_fim" % nome)
+	quit(0)

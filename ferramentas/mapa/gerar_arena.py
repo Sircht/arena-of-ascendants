@@ -317,6 +317,7 @@ lay = {
     "nome": "Arena dos Anéis (105 m)", "tamanho_m": [105, 105], "simetria": "espelho_x",
     "terreno": T, "relevo": REL, "relevo_cfg": L.RELEVO_CFG, "pecas": P, "cenario": L.cenario(), "cristais_borda": [],
     "spawns_times": L.SPAWNS_TIMES, "spawns_ffa": [list(p) for p in usados], "loot": L.LOOT, "zona_centro_m": [0, 0],
+    "zona_finais": L.ZONA_FINAIS,
     "fluxo": L.FLUXO, "zonas": L.ZONAS, "ligacoes": L.LIGACOES, "mecanicas": L.MECANICAS}
 s = ["{"]
 for n, (k, v) in enumerate(lay.items()):

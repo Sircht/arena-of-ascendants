@@ -82,6 +82,7 @@ var n_col := 0
 var n_lin := 0
 var spawns_times: Array = []    # [x, z] dos 2 times (1x1/3x3)
 var zona_centro_m := Vector2.ZERO
+var zona_finais: Array = []   # lugares onde a zona pode terminar (nucleo sorteia um por rodada)
 var instancias: Array = []      # {id, x, z, rot, rects: Array[Rect2], alt}
 var custo_malhas := 0           # malhas desenhadas pelo mapa (relatório de desempenho)
 var _fade_kit: Array = []       # {nos: Array[GeometryInstance3D], rect: Rect2, alt: float, alfa: float}
@@ -109,6 +110,7 @@ func _init(caminho_layout: String = LAYOUT_PADRAO, caminho_kit: String = KIT_PAD
 	spawns_times = layout.get("spawns_times", [])
 	var zc: Array = layout.get("zona_centro_m", [0, 0])
 	zona_centro_m = Vector2(float(zc[0]), float(zc[1]))
+	zona_finais = layout.get("zona_finais", [])
 	relevo = Relevo.new(layout.get("relevo", []), layout.get("relevo_cfg", {}), n_col, n_lin, CELULA)
 	props = []
 	moitas = []

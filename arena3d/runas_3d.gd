@@ -2,7 +2,8 @@ extends Node3D
 # RUNAS E ESTÁTUAS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
 # Cada runa é uma laje de pedra rachada com um símbolo próprio que acende na cor do dono (azul do seu
 # time, vermelho do inimigo, cinza sem dono). Com o cursor em cima ela acende: é nela que se clica.
-# Enquanto alguém captura, o anel no chão enche e um fio de luz liga o herói à pedra.
+# Enquanto alguém captura, um feixe liga o herói à pedra, a cor dele sobe pelo símbolo e o trilho no chão
+# enche; no fim, uma onda abre. Desenho nos shaders runa_fio, runa_simbolo e runa_canal_chao.
 # Em cada base, uma estátua rúnica acesa na cor do time. Medidas em metros.
 
 const CORES := preload("res://interface/cores_leitura.gd")
@@ -17,7 +18,7 @@ const SIMBOLOS := [
 	[[0, 0.62, 0, -0.62], [0, 0.35, 0.4, 0.62], [0, 0.35, -0.4, 0.62], [0, -0.1, 0.36, -0.4], [0, -0.1, -0.36, -0.4]],
 ]
 
-var _runas: Array = []         # {brilho, anel, luz, flutua, cor, forca}
+var _runas: Array = []         # um dicionário por runa, montado em _criar_runa
 var _bases: Array = []         # {brilho, faixa, campo, veu}
 var _t := 0.0
 
@@ -30,12 +31,9 @@ func preparar(mapa) -> void:
 		_criar_base(b, perto[0])
 
 
-static func _luz(forca: float) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_color = NEUTRO
-	m.emission_enabled = true
-	m.emission = NEUTRO
-	m.emission_energy_multiplier = forca
+static func _material(shader: String) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://shaders/%s.gdshader" % shader)
 	return m
 
 
@@ -124,7 +122,7 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	var ponta := _peca(laje, _tronco(0.0, 0.40, 0.42, 6), Vector3(0, 1.96, 0), pedra)
 	ponta.scale.z = 0.48
 	ponta.rotation.y = PI / 6.0
-	var brilho := _luz(1.6)
+	var brilho := _material("runa_simbolo")
 	var simbolo := Node3D.new()
 	simbolo.position = Vector3(0, 0.98, 0.30)
 	simbolo.rotation_degrees.x = -5.0
@@ -141,12 +139,15 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	var chao := _chao()
 	var raio := REGRA.n("raio_m", 3.2)
 	var borda := _peca(no, _malha_anel(raio - 0.10, raio, 1.0), Vector3(0, 0.13, 0), chao, false)
-	var cheio := chao.duplicate() as StandardMaterial3D
-	var anel := _peca(no, _malha_anel(raio - 0.42, raio - 0.12, 0.01), Vector3(0, 0.14, 0), cheio, false)
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * raio * 2.0
+	var anel := _peca(no, plano, Vector3(0, 0.14, 0), _material("runa_canal_chao"), false)
+	anel.visible = false
 	borda.name = "Borda"
-	var fio_mat := _chao()
-	fio_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	var fio := _peca(no, _tronco(0.05, 0.05, 1.0, 6), Vector3.ZERO, fio_mat, false)
+	var fita := QuadMesh.new()   # a posição de verdade sai do shader; a caixa só serve para não ser cortada da tela
+	fita.size = Vector2.ONE
+	var fio := _peca(no, fita, Vector3.ZERO, _material("runa_fio"), false)
+	fio.custom_aabb = AABB(Vector3(-raio, 0, -raio), Vector3(raio * 2.0, 3.0, raio * 2.0))
 	fio.visible = false
 	var luz := OmniLight3D.new()
 	luz.omni_range = 6.0
@@ -154,8 +155,8 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	luz.shadow_enabled = false
 	luz.position = Vector3(0, 1.9, 0.9)
 	no.add_child(luz)
-	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "anel_mat": cheio, "luz": luz,
-		"fio": fio, "fio_mat": fio_mat, "foco": 0.0, "cor": NEUTRO, "k": -1.0, "dono": -1, "pulso": 0.0})
+	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "luz": luz, "pedra": pedra,
+		"fio": fio, "fio_a": 0.0, "canal": 0.0, "k": 0.0, "foco": 0.0, "cor": NEUTRO, "cor_nova": NEUTRO, "dono": -1, "pulso": 0.0, "giro": 0.0})
 
 
 # base: a estátua rúnica do time e o limite da área que cura. A cor é a do time (azul para o seu, vermelho para
@@ -221,43 +222,60 @@ func atualizar(sim, dt: float) -> void:
 		var alvo := _cor(sim, dono)
 		v["cor"] = (v["cor"] as Color).lerp(alvo, minf(1.0, dt * 6.0))
 		var cor: Color = v["cor"]
-		var forca := (0.7 if dono < 0 else 1.9) + 2.5 * float(v["pulso"]) + (0.8 * (0.5 + 0.5 * sin(_t * 12.0)) if quem != null else 0.0)
+		var forca := (0.7 if dono < 0 else 1.9) + 2.5 * float(v["pulso"])
 		var foco: bool = cursor == i and dono != sim.visao_time()
 		v["foco"] = move_toward(float(v["foco"]), 1.0 if foco else 0.0, dt * 7.0)
 		forca += 1.6 * float(v["foco"])
-		var m: StandardMaterial3D = v["brilho"]
-		m.albedo_color = cor
-		m.emission = cor
-		m.emission_energy_multiplier = forca
-		(v["luz"] as OmniLight3D).light_color = cor
-		(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45
+		# canalizando: a cor de quem captura sobe pelo símbolo e a luz da runa vai junto
+		v["canal"] = move_toward(float(v["canal"]), 1.0 if quem != null else 0.0, dt * 5.0)
+		if quem != null:
+			v["cor_nova"] = _cor(sim, quem.team)
+			v["k"] = k
+		var canal := float(v["canal"])
+		var m: ShaderMaterial = v["brilho"]
+		m.set_shader_parameter("cor", cor)
+		m.set_shader_parameter("cor_nova", v["cor_nova"])
+		m.set_shader_parameter("k", k)
+		m.set_shader_parameter("forca", forca)
+		(v["luz"] as OmniLight3D).light_color = cor.lerp(v["cor_nova"], canal)
+		(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45 + canal * (0.5 + 0.9 * k)
+		(v["pedra"] as StandardMaterial3D).albedo_color = Color("8d94a8").lerp(cor.lerp(v["cor_nova"], canal * k), 0.0 if dono < 0 and canal <= 0.0 else 0.35)
 		(v["borda"] as StandardMaterial3D).albedo_color = Color(cor.lerp(Color.WHITE, 0.5 * float(v["foco"])), 0.75 + 0.25 * float(v["foco"]))
 		(v["laje"] as Node3D).position.y = 0.78 + 0.05 * sin(_t * 1.3 + i) + 0.18 * float(v["pulso"])
+		v["giro"] = float(v["giro"]) + dt * (0.9 + 4.0 * canal * float(v["k"]))   # as lascas aceleram e se juntam
 		for j in range(3):
-			var ang := _t * 0.9 + TAU * j / 3.0
+			var ang := float(v["giro"]) + TAU * j / 3.0
 			var lasca := (v["no"] as Node3D).get_node("Lasca_%d" % j) as Node3D
-			lasca.position = Vector3(cos(ang) * 1.05, 1.5 + 0.25 * sin(_t * 1.7 + j * 2.0), sin(ang) * 1.05)
+			lasca.position = Vector3(cos(ang), 0, sin(ang)) * (1.05 - 0.2 * canal * float(v["k"])) + Vector3(0, 1.5 + 0.25 * sin(_t * 1.7 + j * 2.0), 0)
 		var anel: MeshInstance3D = v["anel"]
-		anel.visible = quem != null
-		_fio(v, quem, sim)
-		if quem != null and absf(k - float(v["k"])) > 0.012:
-			v["k"] = k
-			anel.mesh = _malha_anel(REGRA.n("raio_m", 3.2) - 0.42, REGRA.n("raio_m", 3.2) - 0.12, maxf(k, 0.01))
-			(v["anel_mat"] as StandardMaterial3D).albedo_color = Color(_cor(sim, quem.team).lightened(0.15), 0.9)
+		anel.visible = canal > 0.0 or float(v["pulso"]) > 0.0
+		if anel.visible:
+			var chao: ShaderMaterial = anel.material_override
+			chao.set_shader_parameter("cor", v["cor_nova"] if canal > 0.0 else cor)
+			chao.set_shader_parameter("k", v["k"])
+			chao.set_shader_parameter("ativo", canal)
+			chao.set_shader_parameter("onda", v["pulso"])
+		_fio(v, quem, sim, k, dt)
 
 
-# fio de luz da mão de quem canaliza até a pedra (some para quem não o está vendo)
-func _fio(v: Dictionary, quem, sim) -> void:
+# feixe de luz da mão de quem canaliza até a pedra (some para quem não o está vendo)
+func _fio(v: Dictionary, quem, sim, k: float, dt: float) -> void:
 	var fio: MeshInstance3D = v["fio"]
-	fio.visible = quem != null and sim.seen_by(sim.visao_time(), quem)
+	var mat: ShaderMaterial = fio.material_override
+	var ve: bool = quem != null and sim.seen_by(sim.visao_time(), quem)
+	v["fio_a"] = move_toward(float(v["fio_a"]), 1.0 if ve else 0.0, dt * 7.0)
+	fio.visible = float(v["fio_a"]) > 0.0
 	if not fio.visible:
 		return
-	var pedra := Vector3(0, 1.75, 0.1)
+	mat.set_shader_parameter("ativo", v["fio_a"])
+	if not ve:
+		return
 	var no: Node3D = v["no"]
-	var mao := Vector3((quem.x - sim.CENTER.x) / REGRA.PPM - no.position.x, 1.25, (quem.y - sim.CENTER.y) / REGRA.PPM - no.position.z)
-	var d := pedra - mao
-	var grosso := 1.0 + 0.35 * sin(_t * 17.0)
-	var y := d.normalized()
-	var x := y.cross(Vector3.FORWARD).normalized()
-	fio.transform = Transform3D(Basis(x * grosso, d, x.cross(y) * grosso), mao + d * 0.5)
-	(v["fio_mat"] as StandardMaterial3D).albedo_color = Color(_cor(sim, quem.team).lightened(0.25), 0.85)
+	var pedra := no.position + Vector3(0, 1.75, 0.15)
+	var corpo := Vector3((quem.x - sim.CENTER.x) / REGRA.PPM, 1.2, (quem.y - sim.CENTER.y) / REGRA.PPM)
+	var rumo := pedra - corpo
+	rumo.y = 0.0
+	mat.set_shader_parameter("de", corpo + rumo.limit_length(0.45))
+	mat.set_shader_parameter("ate", pedra)
+	mat.set_shader_parameter("k", k)
+	mat.set_shader_parameter("cor", _cor(sim, quem.team))
