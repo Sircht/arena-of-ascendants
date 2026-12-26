@@ -84,7 +84,9 @@ static func limpar_simulacao() -> void:
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process_input(true)
-	if DisplayServer.get_name() != "headless":
+	# No editor/xvfb a janela nasce sem foco e nunca recebe focus-in:
+	# sincronizar so no jogo exportado, senao a suite fica sem input.
+	if DisplayServer.get_name() != "headless" and not OS.has_feature("editor"):
 		registrar_foco(get_window().has_focus())
 		if not ativo():
 			_ao_perder_foco()
