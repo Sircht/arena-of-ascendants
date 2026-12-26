@@ -17,7 +17,7 @@ const CARENCIA_RETORNO_MSEC := 250
 
 static var _com_foco := true
 static var _retorno_em_msec := -1000000
-# -1 = automatico (janela real); 0/1 = foco forcado, so para testes.
+# -1 = automatico (notificacoes da janela); 0/1 = foco forcado, so testes.
 static var _forcar_foco := -1
 
 var _mudo_antes := false
@@ -27,9 +27,7 @@ var _silenciou := false
 static func ativo() -> bool:
 	if _forcar_foco >= 0:
 		return _forcar_foco == 1
-	if DisplayServer.get_name() == "headless":
-		return _com_foco
-	return _com_foco and DisplayServer.window_has_focus()
+	return _com_foco
 
 
 static func em_carencia(agora_msec: int = -1) -> bool:
@@ -87,7 +85,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process_input(true)
 	if DisplayServer.get_name() != "headless":
-		registrar_foco(DisplayServer.window_has_focus())
+		registrar_foco(get_window().has_focus())
 		if not ativo():
 			_ao_perder_foco()
 
