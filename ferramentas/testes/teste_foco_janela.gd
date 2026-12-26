@@ -47,6 +47,7 @@ static func rodar(_sim) -> Array:
 	FOCO.limpar_simulacao()
 	var mudo_antes := AudioServer.is_bus_mute(0)
 	var gate = FOCO.new()
+	gate._processar_headless = true
 	gate._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	if FOCO.ativo(): falhas.append("notificacao de perda: ativo() devia ser false")
 	if not AudioServer.is_bus_mute(0): falhas.append("notificacao de perda: audio devia silenciar")
