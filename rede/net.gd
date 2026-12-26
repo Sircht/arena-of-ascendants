@@ -234,7 +234,7 @@ func my_info() -> Dictionary:
 	if g.accounts != null and g.acc_name != "":
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
 	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
-	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else "",
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": g.acc_guild,
 		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", "")),
 		"moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", "")),
 		"skins": SKINS.equipadas(g.prof) if g.prof is Dictionary else {}}
@@ -273,6 +273,7 @@ func c_visual(info: Dictionary) -> void:
 	players[id]["adorno"] = v["adorno"]
 	players[id]["skins"] = v["skins"]
 	players[id]["title"] = VAL.limpar_texto(info.get("title", ""), 40)
+	players[id]["guild"] = VAL.limpar_tag(info.get("guild", ""))
 	send_lobby()
 
 
@@ -286,6 +287,7 @@ func avisar_visual() -> void:
 		players[1]["adorno"] = v["adorno"]
 		players[1]["skins"] = v["skins"]
 		players[1]["title"] = g.acc_title
+		players[1]["guild"] = g.acc_guild
 		send_lobby()
 	elif role == "client":
 		c_visual.rpc_id(1, my_info())
@@ -431,7 +433,7 @@ func c_hello(info: Dictionary) -> void:
 	sala_vagas[vaga_livre]["peer"] = id
 	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv,
 		"team": SALA.cor_da_vaga(sala_vagas, vaga_livre), "vaga": vaga_livre, "pronto": false, "pocao": pc,
-		"guild": VAL.limpar_texto(info.get("guild", ""), 24),
+		"guild": VAL.limpar_tag(info.get("guild", "")),
 		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"], "skins": vis["skins"]}
 	order.append(id)
 	_reset_prontos()   # entrou gente nova: todo mundo confirma de novo
@@ -895,7 +897,7 @@ func start() -> String:
 			var peer := int(v["peer"])
 			var jog: Dictionary = players[peer]
 			jog["cls"] = cls
-			roster.append({"peer": peer, "n": jog["n"], "title": jog["title"], "cls": cls, "team": tm,
+			roster.append({"peer": peer, "n": jog["n"], "guild": str(jog.get("guild", "")), "title": jog["title"], "cls": cls, "team": tm,
 				"slot": slot, "vaga": vaga, "dif": 1,
 				"pocao": jog.get("pocao", "cura"), "icone": jog.get("icone", ""), "emote": jog.get("emote", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""),
@@ -951,6 +953,7 @@ func build_fighters() -> Array:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.guild_tag = str(e.get("guild", ""))
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
@@ -1259,6 +1262,7 @@ func _make_fighters() -> void:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.guild_tag = str(e.get("guild", ""))
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
@@ -1717,7 +1721,7 @@ func restaurar(d: Dictionary) -> void:
 func _trocar_para_3d() -> void:
 	var runas := str(sala_cfg.get("modo", "")) == "runas"
 	Engine.set_meta("arena3d_rede", estado_sala())
-	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title,
+	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title, "acc_guild": g.acc_guild,
 		"favs": g.favs, "is_adm": g.is_adm, "my_cls": g.my_cls, "diff": g.diff,
 		"ffa_n": maxi(2, SALA.contar(sala_vagas, "humano") + SALA.contar(sala_vagas, "bot")),
 		"ffa_duplas": not runas, "my_pocao": g.my_pocao, "rede": true, "mode": "runas" if runas else "ffa"})
@@ -1910,7 +1914,7 @@ func _iniciar_selecao() -> void:
 		if str(v.get("tipo", "")) == "humano":
 			var peer := int(v["peer"])
 			var jog: Dictionary = players[peer]
-			lista.append({"id": peer, "n": jog["n"], "team": team, "icone": jog.get("icone", ""),
+			lista.append({"id": peer, "n": jog["n"], "guild": str(jog.get("guild", "")), "team": team, "icone": jog.get("icone", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""), "lv": jog.get("lv", 1),
 				"cls": "", "bot": false, "vaga": vaga})
 		elif str(v.get("tipo", "")) == "bot":

@@ -365,6 +365,7 @@ func _carregar_ascensao() -> void:
 		sim.acc_name = str(cfg.get("acc_name", ""))
 		sim.f_name = str(cfg.get("f_name", ""))
 		sim.acc_title = str(cfg.get("acc_title", ""))
+		sim.acc_guild = str(cfg.get("acc_guild", ""))
 		sim.favs = cfg.get("favs", [])
 		sim.is_adm = bool(cfg.get("is_adm", false))
 		sim.my_cls = str(cfg.get("my_cls", sim.my_cls))
@@ -1443,7 +1444,7 @@ func _process(dt: float) -> void:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true
 		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
-			"acc_title": sim.acc_title, "favs": sim.favs, "is_adm": sim.is_adm,
+			"acc_title": sim.acc_title, "acc_guild": sim.acc_guild, "favs": sim.favs, "is_adm": sim.is_adm,
 			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
 			"ffa_duplas": sim.ffa_duplas,
 			"hub_resultado": resultado_partida(sim),

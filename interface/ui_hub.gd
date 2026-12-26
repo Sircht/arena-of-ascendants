@@ -11,6 +11,7 @@ const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")   # destinos, engrenagem, Enter e sair da conta
 const NUCLEO_CORREIO := preload("res://nucleo/correio.gd")
 const NUCLEO_GOLD := preload("res://nucleo/loja_gold.gd")
+const NUCLEO_GUILD := preload("res://nucleo/guild.gd")
 const NUCLEO_CODIGOS := preload("res://nucleo/codigos.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
@@ -34,6 +35,7 @@ const CONFIG := preload("res://interface/hub/aba_config.gd")
 const CODIGO := preload("res://interface/hub/painel_codigo.gd")
 const CORREIO := preload("res://interface/hub/painel_correio.gd")
 const AMIGOS := preload("res://interface/hub/painel_amigos.gd")
+const GUILD := preload("res://interface/hub/painel_guild.gd")
 const OURO := preload("res://interface/hub/painel_ouro.gd")
 
 const ABAS := {"jogar": JOGAR, "herois": PERSONAGENS, "missoes": MISSOES, "colecao": COLECAO, "loja": LOJA,
@@ -102,6 +104,7 @@ static func set_tab(g, tab: String) -> void:
 static func ao_entrar(g) -> void:
 	CORREIO.aberto = false
 	AMIGOS.aberto = false
+	GUILD.aberto = false
 	COMPRA_GOLD.fechar()
 	PAGAR.fechar()
 	DETALHE.fechar()
@@ -113,6 +116,7 @@ static func ao_entrar(g) -> void:
 # cartas e prêmios da conta online: ao entrar no hub e quando a conta online reabre
 static func recarregar_conta(g) -> void:
 	NUCLEO_CORREIO.carregar(g)
+	NUCLEO_GUILD.carregar(g)        # tag antes do nome e convites recebidos
 	await NUCLEO_CODIGOS.repor(g)   # prêmio de código confirmado que não chegou neste PC
 	await NUCLEO_GOLD.carregar(g)   # saldo de Gold e conjuntos comprados; depois do de cima, para não salvarem juntos
 
@@ -127,6 +131,8 @@ static func janela(g) -> Variant:
 		return COMPRA_GOLD
 	if PAGAR.aberto():
 		return PAGAR
+	if GUILD.aberto:
+		return GUILD
 	return AMIGOS if AMIGOS.aberto else null
 
 
@@ -222,6 +228,8 @@ static func voltar(g) -> bool:
 		PAGAR.fechar()
 	elif AMIGOS.aberto:
 		AMIGOS.fechar(g)
+	elif GUILD.aberto:
+		GUILD.fechar(g)
 	elif DETALHE.aberto():
 		DETALHE.fechar()
 	elif g.hub_tab == "herois" and PERSONAGENS.voltar(g):

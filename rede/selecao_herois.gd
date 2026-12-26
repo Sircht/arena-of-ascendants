@@ -40,7 +40,7 @@ func iniciar(lista: Array, herois_validos: Array, segundos: float) -> void:
 		var cls := str(e.get("cls", ""))
 		if not cls in herois:
 			cls = ""
-		jogadores[id] = {"n": str(e.get("n", "Jogador")), "team": int(e.get("team", 0)), "icone": str(e.get("icone", "")),
+		jogadores[id] = {"n": str(e.get("n", "Jogador")), "guild": str(e.get("guild", "")), "team": int(e.get("team", 0)), "icone": str(e.get("icone", "")),
 			"moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")),
 			"lv": int(e.get("lv", 1)), "cls": cls, "estado": ESCOLHENDO, "bot": bool(e.get("bot", false)), "vaga": int(e.get("vaga", -1))}
 		ordem.append(id)
@@ -178,9 +178,9 @@ func publico(team: int) -> Dictionary:
 	for id in ordem:
 		var j: Dictionary = jogadores[id]
 		if team >= 0 and int(j["team"]) != team:
-			resumo_inimigos.append({"n": j["n"], "lv": j["lv"], "estado": j["estado"], "bot": j["bot"]})
+			resumo_inimigos.append({"n": j["n"], "guild": j["guild"], "lv": j["lv"], "estado": j["estado"], "bot": j["bot"]})
 			continue
-		lista.append({"id": id, "n": j["n"], "team": j["team"], "icone": j["icone"], "moldura": j.get("moldura", ""), "adorno": j.get("adorno", ""), "lv": j["lv"],
+		lista.append({"id": id, "n": j["n"], "guild": j["guild"], "team": j["team"], "icone": j["icone"], "moldura": j.get("moldura", ""), "adorno": j.get("adorno", ""), "lv": j["lv"],
 			"cls": j["cls"], "estado": j["estado"], "bot": j["bot"]})
 	return {"v": versao, "tempo": tempo, "total": tempo_total, "fechada": fechada, "jogadores": lista,
 		"inimigos": resumo_inimigos.size(), "inimigos_resumo": resumo_inimigos,
