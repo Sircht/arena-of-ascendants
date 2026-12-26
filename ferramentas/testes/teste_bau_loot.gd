@@ -108,6 +108,22 @@ static func rodar(sim) -> Array:
 	elif int(sim.bau_fim.get("n", 0)) != n + 1 or str(sim.bau_fim.get("rar", "")) != str(sim.card_by_id(a.cards[0])["raridade"]):
 		falha.call("a raridade avisada ao desenho não é a da carta: %s" % sim.bau_fim)
 
+	# a zona anda para o lugar sorteado: o baú tem de cair dentro dela
+	var destino: Vector2 = sim.zone_manager.destino_m
+	var tempo: float = sim.zone_manager.tempo
+	var zona_k: float = sim.zone_k
+	sim.zone_manager.destino_m = Vector2(25, 0)
+	sim.zone_manager.tempo = 75.0
+	sim.zone_k = sim.zone_manager.fracao_atual()
+	for i in range(60):
+		var p: Vector2 = CARTAS._lugar_do_bau(sim)
+		if p.distance_to(sim.zone_manager.centro_px) > maxf(sim.RAD.x, sim.RAD.y) * sim.zone_k:
+			falha.call("baú caiu fora da zona que andou")
+			break
+	sim.zone_manager.destino_m = destino
+	sim.zone_manager.tempo = tempo
+	sim.zone_k = zona_k
+
 	for k in GUARDAR:
 		sim.set(k, salvo[k])
 	return problemas

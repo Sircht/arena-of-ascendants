@@ -705,10 +705,11 @@ static func _abrir_bau(g, m) -> void:
 
 # lugar do baú: ponto sorteado no miolo da zona, longe dos obstáculos
 static func _lugar_do_bau(g) -> Vector2:
+	var meio: Vector2 = g.zone_manager.centro_px   # a zona anda para o lugar sorteado da rodada
 	for i in range(30):
 		var a := randf() * TAU
 		var r: float = sqrt(randf()) * 0.55 * g.zone_k
-		var p: Vector2 = Vector2(g.CENTER.x + cos(a) * g.RAD.x * r, g.CENTER.y + sin(a) * g.RAD.y * r)
+		var p: Vector2 = Vector2(meio.x + cos(a) * g.RAD.x * r, meio.y + sin(a) * g.RAD.y * r)
 		var livre := true
 		for o in g.obstacles:
 			if o.grow(40.0).has_point(p):
@@ -716,7 +717,7 @@ static func _lugar_do_bau(g) -> Vector2:
 				break
 		if livre:
 			return p
-	return g.CENTER
+	return meio
 
 
 # bot: vale a pena ir no baú? (perto o bastante, ou já está abrindo). Devolve a direção ou ZERO.
