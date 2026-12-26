@@ -241,7 +241,11 @@ static func _ficha(g, cls: String, d: Dictionary) -> void:
 	var w := 214.0
 	var nome := str(d.get("heroi", cls)).to_upper()
 	C.nobre(g, nome, Vector2(x, 164), C.tam_que_cabe(nome, E.T_NOME, w, E.nobre(), 24))
-	C.texto(g, str(d.get("titulo", "")), Vector2(x, 188), E.T_SECAO, E.OURO, HORIZONTAL_ALIGNMENT_LEFT, w)
+	var tit := str(d.get("titulo", ""))
+	var tam_tit: int = E.T_SECAO   # título comprido diminui em vez de ser cortado
+	while tam_tit > 11 and C.largura_texto(tit, tam_tit) > w:
+		tam_tit -= 1
+	C.texto(g, tit, Vector2(x, 188), tam_tit, E.OURO, HORIZONTAL_ALIGNMENT_LEFT, w)
 	C.divisor(g, x, x + w, 200, true)
 	var ex := x
 	var vistos: Array = []

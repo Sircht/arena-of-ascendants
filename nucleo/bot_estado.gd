@@ -25,7 +25,7 @@ static func ler(g, m, f, raio: float) -> Dictionary:
 		"ult_pronta": g.ult_ready(m),
 		"ult_espera": float(m.ai_ult_t),
 		"pocao_pronta": _pronta(m, "p"),
-		"transformado": float(m.rage_t) > 0.0 or float(m.chg_t.get("dult", 0.0)) > 0.0 or float(m.chg_t.get("vult", 0.0)) > 0.0,
+		"transformado": float(m.rage_t) > 0.0 or float(m.chg_t.get("dult", 0.0)) > 0.0 or float(m.chg_t.get("vult", 0.0)) > 0.0 or float(m.chg_t.get("mv", 0.0)) > 0.0,
 		"zona": zona,
 		"cartas": m.cards,
 		"efeitos": m.mods,
@@ -65,7 +65,7 @@ static func ler(g, m, f, raio: float) -> Dictionary:
 	if not e["alvo"].is_empty():
 		var r: Dictionary = g.SK["aion"].numeros(g, m, "r") if m.cls == "aion" else g.sk(m, "r")
 		# ult que sai em volta do próprio herói conta gente perto dele; as outras, perto do alvo
-		var em_volta: bool = str(m.cls) in ["brom", "daiken", "vorana"]
+		var em_volta: bool = str(m.cls) in ["brom", "daiken", "vorana", "mori"]
 		var raio_ult := maxf(float(r.get("raio", 0.0)), float(r.get("raio_onda", 0.0)))
 		if em_volta:
 			raio_ult = maxf(raio_ult, 180.0)

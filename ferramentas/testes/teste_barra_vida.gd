@@ -8,7 +8,7 @@ const HV := preload("res://arena3d/heroi_visual_3d.gd")
 const TOPO := preload("res://arena3d/topo_heroi.gd")
 const BARRA := preload("res://interface/barra_vida.gd")
 const CASOS := [["arc", ""], ["dk", ""], ["war", ""], ["war", "alpha"], ["brom", ""], ["mag", ""], ["ves", ""],
-	["aion", ""], ["atlas", ""], ["atlas", "alpha"], ["atlas", "beta"], ["daiken", ""], ["vorana", ""]]
+	["aion", ""], ["atlas", ""], ["atlas", "alpha"], ["atlas", "beta"], ["daiken", ""], ["vorana", ""], ["mori", ""]]
 const INCLINACOES := [50.0, 60.0, 75.0]
 const FOLGA_MAX_M := 0.60   # sobra máxima, na tela, no lado em que a cabeça aparece mais baixa
 

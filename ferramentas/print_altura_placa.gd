@@ -14,7 +14,7 @@ const LINHA := ["atlas", "daiken", "ves", "arc", "dk", "brom"]
 const DESLOC := [0.0, -150.0, -90.0, -30.0, 42.0, 112.0]
 const NOMES := {"daiken": "Daiken", "ves": "Vesper", "arc": "Lyra", "dk": "Nocthar",
 	"atlas": "Atlas", "brom": "Brom", "aion": "Aion",
-	"war": "Valeron", "mag": "Boreas", "vorana": "Vorana"}
+	"war": "Valeron", "mag": "Boreas", "vorana": "Vorana", "mori": "Mori"}
 
 
 func _initialize() -> void:
@@ -184,7 +184,7 @@ func _barra(sim) -> void:
 
 
 # Os 10 heróis em duas filas, sem luta: você (verde), aliados (azul) e inimigos (vermelho).
-const ELENCO := ["aion", "mag", "atlas", "brom", "war", "ves", "arc", "daiken", "dk", "vorana"]
+const ELENCO := ["aion", "mag", "atlas", "brom", "war", "ves", "arc", "daiken", "dk", "vorana", "mori"]
 
 
 func _elenco(sim) -> void:

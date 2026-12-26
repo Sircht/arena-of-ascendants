@@ -10,7 +10,7 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
 
 # arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
 const SKILLS := {
@@ -23,7 +23,8 @@ const SKILLS := {
 	"aion": preload("res://herois/skills_aion.gd"),
 	"atlas": preload("res://herois/skills_atlas.gd"),
 	"daiken": preload("res://herois/skills_daiken.gd"),
-	"vorana": preload("res://herois/skills_vorana.gd")
+	"vorana": preload("res://herois/skills_vorana.gd"),
+	"mori": preload("res://herois/skills_mori.gd")
 }
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
@@ -48,7 +49,9 @@ const DADOS := {
 	"daiken": {"name": "Daiken", "classe": "Lutador", "titulo": "o Monge das Ondas", "hp": 1150.0, "spd": 172.0, "q": 7.0, "e": 9.0, "s": 6.0,
 		"keys": ["Palmas", "Três Badaladas", "Toque que Para o Ar", "Grande Badalada", "Passo do Sino"]},
 	"vorana": {"name": "Vorana", "classe": "Pistoleira", "titulo": "a Faísca Errante", "hp": 900.0, "spd": 146.0, "q": 5.5, "e": 9.0, "s": 7.0,
-		"keys": ["Dedo no Gatilho", "Tiro Engatilhado", "Aro de Fogo", "Pião de Fogo", "Risca-Fósforo"]}
+		"keys": ["Dedo no Gatilho", "Tiro Engatilhado", "Aro de Fogo", "Pião de Fogo", "Risca-Fósforo"]},
+	"mori": {"name": "Mori", "classe": "Coveiro", "titulo": "o Coveiro que Não Enterra Ninguém", "hp": 1650.0, "spd": 116.0, "q": 10.0, "e": 14.0, "s": 9.0,
+		"keys": ["Pá Fúnebre", "Jazigo de Lírios", "Elo da Lanterna", "Vigília Eterna", "Marcha Fúnebre"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -96,9 +99,12 @@ const QUADROS := {
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Vorana: modelo 3D (assets/vorana/3d/vorana.glb), sprite e a arte da selecao.
 	"vorana": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 11.0,
+		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
+	# Mori: modelo 3D (assets/mori/3d/mori.glb), sprite e a arte da selecao.
+	"mori": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 9.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0}

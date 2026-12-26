@@ -1,7 +1,7 @@
 extends SceneTree
 # Mede herói contra herói (bot difícil dos dois lados) e imprime a vantagem de cada um, de -1 a 1.
 # É daqui que sai o bloco "confrontos" de data/ia_bots.json: rode de novo quando o balance.json mudar bastante.
-# Uso: godot --headless --path . -s res://ferramentas/medir_confrontos.gd -- lutas=12 parte=0 partes=4
+# Uso: godot --headless --path . -s res://ferramentas/medir_confrontos.gd -- lutas=12 parte=0 partes=4 [heroi=mori]
 # "parte" e "partes" dividem os pares entre processos rodando ao mesmo tempo.
 
 const PASSO := 1.0 / 30.0
@@ -32,6 +32,8 @@ func _process(_dt: float) -> bool:
 	var n := 0
 	for i in range(sim.ORDER.size()):
 		for j in range(i + 1, sim.ORDER.size()):
+			if arg.has("heroi") and not arg["heroi"] in [sim.ORDER[i], sim.ORDER[j]]:
+				continue   # heroi=mori mede só os pares dele
 			n += 1
 			if n % int(arg["partes"]) == int(arg["parte"]):
 				_par(sim.ORDER[i], sim.ORDER[j])

@@ -127,6 +127,12 @@
    "nome": "Vorana",
    "simbolos": {}
   },
+  "mori": {
+   "cor_predominante": "#E8B45C",
+   "cor_simbolo": "#FFF6E2",
+   "nome": "Mori",
+   "simbolos": {}
+  },
   "daiken": {
    "cor_predominante": "#F2B632",
    "cor_simbolo": "#FFF3D6",

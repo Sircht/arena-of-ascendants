@@ -27,7 +27,7 @@ const NOME_CATEGORIA := {"titulos": "TÍTULOS", "icones": "IMAGENS DE PERFIL", "
 	"molduras": "MOLDURAS", "adornos": "ADORNOS DE NOME", "emotes": "EMOTES", "mercado": "MERCADO"}
 const COMO_BETA := "Fase beta ou código de resgate"
 const COMO_ALPHA := "Fase alpha ou código de resgate"
-const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana"]
+const HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
 const EMOTES := [["gg", "/gg", "GG!"], ["acenar", "/acenar", "o/"], ["dancar", "/dancar", "~ ~"],
 	["rir", "/rir", "kkk"], ["raiva", "/raiva", "!!"]]
 const DIR_CARTAS := "res://assets/ui/cartas/"

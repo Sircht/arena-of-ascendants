@@ -269,7 +269,8 @@
       "dk": "res://assets/colecao/avatares/dk.webp",
       "aion": "res://assets/colecao/avatares/aion.webp",
       "daiken": "res://assets/colecao/avatares/daiken.webp",
-      "vorana": "res://assets/colecao/avatares/vorana.webp"
+      "vorana": "res://assets/colecao/avatares/vorana.webp",
+      "mori": "res://assets/colecao/avatares/mori.webp"
     },
     "herois_sem_avatar": [],
     "exclusivos": [

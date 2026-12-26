@@ -1,0 +1,189 @@
+{
+  "_leia": "MORI: luz de vela, pétala de lírio e madeira de caixão. Guia: docs/EFEITOS_SKILL.md. Desenhos próprios em assets/vfx/mori (ferramentas/mori/pecas_2d.py), sons mori_* (ferramentas/mori/sons.py). O jardim do Q e as velas e a cúpula da ult são cenas 3D (assets/mori/efeitos/jardim.gd). O fio do Elo e a lanterna no chão ficam em arena3d/mori_lanterna_3d.gd; o brilho das velas do corpo, em arena3d/brilho_heroi.gd.",
+  "paleta": {"principal": "e8b45c", "nucleo": "fff6dc", "sombra": "3a2c22", "lirio": "efe6cf", "folha": "8fae72", "brasa": "ff9a3c", "poeira": "b3a58c", "madeira": "8a6a48", "pedra": "7d7468"},
+  "modelos": {
+    "pa_corte": {"tipo": "sprite", "textura": "mori/corte", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 0.98, "altura_m": 0.85, "vida": 0.30, "entra": 0.0, "sai": 0.9, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "petalas_2d": {"tipo": "sprite", "textura": "mori/petalas", "grade": [4, 2], "desenho": true, "tamanho_m": 2.0, "altura_m": 1.2, "vida": 0.45, "giro_sorteado": true, "entra": 0.0, "sai": 0.85, "ordem": 2, "cor": "@lirio", "nucleo": "ffffff"},
+    "tampa_2d": {"tipo": "sprite", "textura": "mori/tampa", "grade": [4, 2], "desenho": true, "tamanho_m": 2.3, "altura_m": 1.15, "vida": 0.40, "entra": 0.0, "sai": 0.8, "ordem": 2, "cor": "@principal", "nucleo": "@nucleo"},
+    "aco_da_pa": {"tipo": "rastro", "ancora": "osso", "osso": "pa", "base": [0, -0.45, 0], "ponta": [0, -1.2, 0], "cauda_s": 0.14, "vida": 0.34, "cor": "@principal:0.55", "nucleo": "@nucleo"},
+    "torrao": {"usa": "lascas_pedra", "quantidade": 8, "cor": "@madeira"},
+    "luz_vela": {"usa": "luz_golpe", "cor": "@brasa"},
+    "brasa_vela": {"usa": "brasas", "cor": "@brasa", "quantidade": 7}
+  },
+  "skills": {
+    "pa1": {
+      "nome": "Pá Fúnebre: primeiro golpe",
+      "preparo": [{"usa": "aco_da_pa"}, {"tipo": "som", "som": "mori_pa_1", "vol_db": -4, "tom_varia": 0.05}],
+      "impacto": [{"usa": "pa_corte", "atraso": -0.05}],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.7},
+        {"usa": "petalas_2d", "tamanho_m": 1.8, "importancia": "enfeite"},
+        {"usa": "faiscas", "quantidade": 6},
+        {"tipo": "som", "som": "mori_acerto_1", "vol_db": -3, "tom_varia": 0.05, "cansa": true},
+        {"tipo": "tremor", "forca": 1.6, "pausa_s": 0.02}
+      ]
+    },
+    "pa2": {
+      "nome": "Pá Fúnebre: golpe pesado que empurra",
+      "preparo": [{"usa": "aco_da_pa", "vida": 0.42, "cor": "@principal:0.8"}, {"tipo": "som", "som": "mori_pa_2", "atraso": 0.05, "vol_db": -2, "tom": 0.88, "tom_varia": 0.04}],
+      "impacto": [
+        {"usa": "pa_corte", "atraso": -0.05, "inverte": true, "tamanho_raios": 1.02, "vida": 0.34},
+        {"usa": "poeira_2d", "tamanho_raios": 0.8, "frente_raios": 0.4, "importancia": "enfeite"},
+        {"usa": "torrao", "frente_raios": 0.6, "quantidade": 6},
+        {"tipo": "tremor", "forca": 1.5}
+      ],
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 2.3},
+        {"usa": "riscos_2d", "tamanho_m": 2.6},
+        {"usa": "petalas_2d", "tamanho_m": 2.4},
+        {"tipo": "som", "som": "mori_acerto_2", "vol_db": -1, "tom": 0.9, "tom_varia": 0.04},
+        {"tipo": "tremor", "forca": 3.0, "pausa_s": 0.035}
+      ]
+    },
+    "petala": {
+      "nome": "Pétala que cura",
+      "preparo": [
+        {"usa": "petalas_2d", "tamanho_m": 1.5, "altura_m": 1.5, "vida": 0.5, "segue": true},
+        {"usa": "brasas", "quantidade": 4, "segue": true, "cor": "@lirio"},
+        {"tipo": "som", "som": "mori_petala", "vol_db": -9, "tom_varia": 0.04, "cansa": true}
+      ]
+    },
+    "shift": {
+      "nome": "Marcha Fúnebre: passo pesado com o escudo na frente",
+      "preparo": [
+        {"usa": "poeira_2d", "tamanho_m": 2.4, "vida": 0.45, "importancia": "enfeite"},
+        {"usa": "torrao", "quantidade": 5, "direcao": [-1, 0.6, 0], "importancia": "enfeite"},
+        {"tipo": "som", "som": "mori_marcha", "vol_db": -2},
+        {"usa": "tampa_2d", "atraso": 0.12, "frente_m": 0.9, "segue": true, "vida": 0.34, "cor": "@principal:0.8"},
+        {"tipo": "tremor", "atraso": 0.18, "forca": 1.6}
+      ]
+    },
+    "guarda_segura": {
+      "nome": "O escudo de caixão segura um golpe",
+      "preparo": [
+        {"usa": "tampa_2d", "frente_m": 1.0, "segue": true, "importancia": "essencial"},
+        {"usa": "faiscas", "quantidade": 9, "frente_m": 1.0},
+        {"usa": "luz_vela", "frente_m": 1.0, "energia": 1.4},
+        {"tipo": "som", "som": "mori_segura_1", "vol_db": -2, "tom_varia": 0.07, "cansa": true},
+        {"tipo": "tremor", "forca": 1.4, "pausa_s": 0.02}
+      ]
+    },
+    "escudo": {
+      "nome": "Aliado logo atrás recebe a tampa",
+      "preparo": [
+        {"usa": "tampa_2d", "segue": true, "tamanho_m": 2.6, "vida": 0.5},
+        {"tipo": "som", "som": "mori_segura_2", "vol_db": -8}
+      ]
+    },
+    "q": {
+      "nome": "Jazigo de Lírios: crava a pá e o jardim nasce em volta",
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "aco_da_pa", "vida": 0.34, "importancia": "normal"},
+        {"tipo": "cena", "cena": "res://assets/mori/efeitos/jardim.tscn", "ancora": "ponto", "ate_saida": true, "tamanho_raios": 0.5, "importancia": "essencial"},
+        {"tipo": "som", "som": "mori_crava", "vol_db": -4}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.36, "espessura": 0.10, "cor": "@principal:0.7"},
+        {"usa": "torrao", "ancora": "ponto", "quantidade": 10},
+        {"usa": "petalas_2d", "ancora": "ponto", "tamanho_m": 4.2, "altura_m": 0.9, "vida": 0.6},
+        {"tipo": "som", "som": "mori_jardim", "ancora": "ponto", "vol_db": -4},
+        {"tipo": "tremor", "forca": 2.4}
+      ]
+    },
+    "raiz": {
+      "nome": "Quem atravessa o jardim de dash fica preso nas flores",
+      "acerto": [
+        {"usa": "onda_chao", "ancora": "alvo", "tamanho_m": 2.2, "vida": 0.3, "cor": "@folha"},
+        {"usa": "petalas_2d", "tamanho_m": 2.6, "altura_m": 0.7, "importancia": "essencial"},
+        {"usa": "torrao", "quantidade": 7},
+        {"tipo": "som", "som": "mori_raiz", "vol_db": 0},
+        {"tipo": "tremor", "forca": 2.2, "pausa_s": 0.03}
+      ]
+    },
+    "elo": {
+      "nome": "Elo da Lanterna acende num aliado",
+      "preparo": [
+        {"tipo": "anel", "tamanho_m": 2.4, "escala": [1.2, 0.55], "vida": 0.4, "espessura": 0.09, "segue": true, "entra": 0.05, "sai": 0.6, "cor": "@principal:0.9", "nucleo": "@nucleo", "importancia": "essencial"},
+        {"usa": "brasa_vela", "segue": true},
+        {"usa": "luz_vela", "vida": 0.35},
+        {"tipo": "som", "som": "mori_elo", "vol_db": -3}
+      ]
+    },
+    "elo_quebra": {
+      "nome": "Elo se parte",
+      "preparo": [
+        {"usa": "faiscas", "quantidade": 7, "direcao": [0, 1, 0], "abertura_graus": 80},
+        {"tipo": "som", "som": "mori_elo_quebra", "vol_db": -6}
+      ]
+    },
+    "lanterna": {
+      "nome": "Planta a lanterna no chão",
+      "preparo": [
+        {"usa": "onda_chao", "ancora": "ponto", "tamanho_m": 2.6, "vida": 0.4, "cor": "@brasa:0.8"},
+        {"usa": "brasa_vela", "ancora": "ponto", "quantidade": 9},
+        {"usa": "poeira_2d", "ancora": "ponto", "tamanho_m": 1.6, "vida": 0.4, "importancia": "enfeite"},
+        {"usa": "luz_vela", "ancora": "ponto", "vida": 0.4},
+        {"tipo": "som", "som": "mori_lanterna", "ancora": "ponto", "vol_db": -3}
+      ]
+    },
+    "lanterna_quebra": {
+      "nome": "A lanterna quebra ou se apaga",
+      "preparo": [
+        {"usa": "estouro_2d", "ancora": "ponto", "tamanho_m": 1.6, "altura_m": 0.6, "cor": "@brasa"},
+        {"usa": "faiscas", "ancora": "ponto", "quantidade": 12, "direcao": [0, 1, 0], "abertura_graus": 75, "altura_m": 0.5},
+        {"usa": "poeira", "ancora": "ponto", "quantidade": 4, "tamanhos_m": [0.3, 0.5]},
+        {"tipo": "som", "som": "mori_elo_quebra", "ancora": "ponto", "vol_db": -3, "tom": 0.85}
+      ]
+    },
+    "teima": {
+      "nome": "Chama Teimosa: o golpe que mataria não mata",
+      "preparo": [
+        {"usa": "chama_2d", "segue": true, "tamanho_m": 2.8, "altura_m": 1.5, "vida": 0.7, "cor": "@brasa", "importancia": "essencial"},
+        {"usa": "onda_chao", "tamanho_m": 5.0, "vida": 0.5, "cor": "@brasa:0.85"},
+        {"usa": "petalas_2d", "tamanho_m": 3.6, "vida": 0.7},
+        {"usa": "brasa_vela", "quantidade": 18, "segue": true},
+        {"usa": "luz_vela", "energia": 3.0, "vida": 0.5, "alcance_m": 6.5},
+        {"tipo": "som", "som": "mori_chama", "vol_db": 0},
+        {"tipo": "tremor", "forca": 3.5, "pausa_s": 0.06}
+      ]
+    },
+    "salvo": {
+      "nome": "Aliado salvo do golpe fatal",
+      "preparo": [
+        {"usa": "chama_2d", "segue": true, "tamanho_m": 2.0, "altura_m": 1.3, "vida": 0.55, "cor": "@brasa", "importancia": "essencial"},
+        {"usa": "petalas_2d", "segue": true, "tamanho_m": 2.8, "vida": 0.6},
+        {"usa": "luz_vela", "energia": 2.4, "vida": 0.35},
+        {"tipo": "som", "som": "mori_chama", "vol_db": -4, "tom": 1.12, "cansa": true}
+      ]
+    },
+    "r": {
+      "nome": "Vigília Eterna: velas em volta e a cúpula de luz",
+      "aviso_padrao": false,
+      "preparo": [
+        {"usa": "aco_da_pa", "vida": 0.62, "cor": "@brasa:0.8", "importancia": "essencial"},
+        {"usa": "carga_no_osso", "osso": "pa", "tamanho_m": 1.6, "cor": "@brasa"},
+        {"usa": "aviso_chao"},
+        {"tipo": "cena", "cena": "res://assets/mori/efeitos/vigilia.tscn", "ancora": "ponto", "ate_saida": true, "tamanho_raios": 0.5, "importancia": "essencial"},
+        {"tipo": "som", "som": "mori_vigilia", "vol_db": 0}
+      ],
+      "impacto": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.5, "espessura": 0.12, "cor": "@brasa:0.9"},
+        {"usa": "petalas_2d", "ancora": "ponto", "tamanho_m": 6.0, "altura_m": 1.0, "vida": 0.8},
+        {"usa": "torrao", "ancora": "ponto", "quantidade": 14},
+        {"usa": "brasa_vela", "ancora": "ponto", "quantidade": 26, "espalha_m": 6.4, "nasce_no_anel": true, "vida": 1.1, "importancia": "normal"},
+        {"usa": "luz_vela", "ancora": "ponto", "energia": 3.0, "vida": 0.5, "alcance_m": 9.0},
+        {"tipo": "tremor", "forca": 5.0, "pausa_s": 0.04}
+      ]
+    },
+    "r_fim": {
+      "nome": "A Vigília termina: as velas sopram e o empurrão sai",
+      "preparo": [
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.42, "escala": [0.5, 1.1], "espessura": 0.12},
+        {"usa": "petalas_2d", "ancora": "ponto", "tamanho_m": 6.0, "altura_m": 1.0, "vida": 0.7},
+        {"tipo": "som", "som": "mori_vigilia_fim", "ancora": "ponto", "vol_db": -2},
+        {"tipo": "tremor", "forca": 2.5}
+      ]
+    }
+  }
+}

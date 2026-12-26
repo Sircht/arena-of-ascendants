@@ -19,3 +19,6 @@ Atualizacao 22/12/2026: os sons `daiken_*` sao sintese propria, gerados por
 
 Atualizacao 22/12/2026: os sons `vorana_*` sao sintese propria, gerados por
 `ferramentas/vorana/sons.py`, sem sample de terceiros.
+
+Atualizacao 26/12/2026: os sons `mori_*` sao sintese propria, gerados por
+`ferramentas/mori/sons.py`, sem sample de terceiros.

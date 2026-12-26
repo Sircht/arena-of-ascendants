@@ -4218,6 +4218,8 @@ func curar(m: Fighter, valor: float) -> void:
 	var antes := m.hp
 	if m.ferida_t > 0.0:
 		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
+	if m.cls == "mori":
+		valor *= SK["mori"].fator_cura(self, m)   # Chama Teimosa acesa cura mais
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
 
@@ -4225,13 +4227,16 @@ func escudar(m: Fighter, valor: float) -> void:
 	boletim.somar(self, m, "oferta", valor - m.escudo)
 	m.escudo = valor
 
-func lentidao(t: Fighter, duracao: float, origem) -> void:
+# `forca` = fração da velocidade que some (a mais forte vale enquanto houver lentidão)
+func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
 	if t.na_base:
 		return   # Disputa das Runas: a própria base protege
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
 		boletim.somar(self, origem, "cc")
+	if duracao > 0.0:
+		t.slow_forca = maxf(t.slow_forca, forca) if t.slow > 0.0 else forca
 	t.slow = maxf(t.slow, duracao)
 	STATUS.registrar(t, "slow", duracao)
 	if novo:
@@ -4398,7 +4403,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4646,6 +4651,8 @@ func upd(m: Fighter, dt: float) -> void:
 		SK["aion"].passo(self, m, dt)
 	if m.cls == "atlas":
 		SK["atlas"].passo(self, m, dt)   # passiva Placas do Firmamento
+	if m.cls == "mori":
+		SK["mori"].passo(self, m, dt)   # guarda, Jazigo, Elo e Vigília andam mesmo com ele atordoado
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
@@ -4848,6 +4855,8 @@ func andar(m: Fighter, dt: float) -> void:
 	var sp: float = CLS[m.cls]["spd"] * (1.0 + modv(m, "velocidade"))
 	if m.cls == "aion":
 		sp *= SK["aion"].velocidade_forma(self, m)
+	elif m.cls == "mori":
+		sp *= SK["mori"].fator_andar(self, m)
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -4855,7 +4864,7 @@ func andar(m: Fighter, dt: float) -> void:
 	if m.lock > 0.0:
 		sp *= m.lmv
 	if m.slow > 0.0:
-		sp *= 0.5
+		sp *= 1.0 - m.slow_forca
 	if m.blk:
 		sp *= 0.5
 	if m.root > 0.0:
@@ -6765,6 +6774,8 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
+				if m.cls == "mori":
+					SK["mori"].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
 				m.x += m.kx * DT
@@ -7058,7 +7069,7 @@ func step_areas() -> void:
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y, corpo(tg)):
 						if a["slow"] > 0.0:
-							lentidao(tg, a["slow"], a.o)
+							lentidao(tg, a["slow"], a.o, float(a.get("slow_forca", 0.5)))
 						if a["zone"]:
 							# zona de gelo (Zero Absoluto): lentidão mínima de 0,6 s + Frio a cada tick
 							lentidao(tg, 0.6, a.o)
@@ -7075,6 +7086,7 @@ func step_areas() -> void:
 			if not a["done"]:
 				a["done"] = true
 				area_impact(a)
+				SK["mori"].golpe_na_lanterna(self, a)
 				if a.has("cb"):
 					# golpe agendado por um herói (ex.: Vesper): a função decide quem acerta e quanto
 					if a["o"] != null and a["o"].hp > 0.0:
@@ -7244,6 +7256,9 @@ func step_proj() -> void:
 			continue
 		# parede de vento inimiga: apaga o tiro ANTES de ele acertar alguém neste quadro
 		if blocked_by_wind(p):
+			continue
+		# escudo de caixão do Mori e a lanterna dele no chão
+		if SK["mori"].barra_tiro(self, p, ox, oy) or SK["mori"].tiro_na_lanterna(self, p, ox, oy):
 			continue
 		for pt in enemies(p["o"]):
 			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + corpo(pt):

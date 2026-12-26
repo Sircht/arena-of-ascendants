@@ -47,6 +47,7 @@ const ALTURA_SPRITE := 1.45          # altura aparente do sprite a 50 graus; esc
 const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (padrão); "-- --pedraluz" usa o antigo
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
+const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -98,6 +99,7 @@ var largura_override := -1.0         # só para print comparativo na mesma cena
 var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
+var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
@@ -1520,6 +1522,7 @@ func atualizar_cena(dt: float) -> void:
 	if _chao_rachado != null:
 		_chao_rachado.call("sincronizar", sim.walls, Callable(self, "_mundo"))
 	_sincronizar_hologramas_aion(dt)
+	_sincronizar_lanternas(dt)
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
 		selo_arcano.atualizar(sim, _mundo)
@@ -1581,6 +1584,18 @@ func _drenar_vfx_piloto() -> void:
 				_vfx_piloto.atlas(str(e.get("nome", "")), pos, float(e["angulo"]), raio_m, float(e.get("vida", 0.8)))
 
 # o Aion de verdade (moita e névoa escondem o clone junto, sem revelar destino).
+# lanterna no chão e fio de luz do Mori: só existe se houver um na partida
+func _sincronizar_lanternas(dt: float) -> void:
+	if _lanternas == null:
+		if not sim.P.any(func(m): return m.cls == "mori"):
+			return
+		_lanternas = MoriLanterna.new()
+		add_child(_lanternas)
+	_lanternas.atualizar(sim, _mundo, func(m) -> bool:
+		var i: int = sim.P.find(m)
+		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
 func _sincronizar_hologramas_aion(dt: float) -> void:
 	while hologramas_aion.size() < sim.P.size():
 		hologramas_aion.append(_criar_holograma_aion())

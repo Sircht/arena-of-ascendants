@@ -1312,6 +1312,142 @@
     },
     "tecido_amplitude": 0.8
   },
+  "mori": {
+    "_nota": "GLB gerado por ferramentas/mori/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe: pa1 e pa2 são os dois golpes de pá, guarda segura o escudo de caixão enquanto o Shift dura, teima é a passiva. brilhos = velas e lanterna acesas (arena3d/brilho_heroi.gd).",
+    "vel_ref": 116,
+    "modelo": "res://assets/mori/3d/mori.glb",
+    "altura_m": 2.4,
+    "altura_corpo_geo_m": 2.31,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "dash": "marcha",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "pa1": {
+        "clipe": "pa_1",
+        "velocidade": 1.0,
+        "impacto": 0.17,
+        "loop": false
+      },
+      "pa2": {
+        "clipe": "pa_2",
+        "velocidade": 1.0,
+        "impacto": 0.25,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_jazigo",
+        "velocidade": 1.0,
+        "impacto": 0.3,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_elo",
+        "velocidade": 1.0,
+        "impacto": 0.18,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_vigilia",
+        "velocidade": 1.0,
+        "impacto": 0.6,
+        "loop": false
+      },
+      "guarda": {
+        "clipe": "guarda",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": true
+      },
+      "teima": {
+        "clipe": "teima",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "pa_1": 0.17,
+      "pa_2": 0.25,
+      "q_jazigo": 0.3,
+      "e_elo": 0.18,
+      "ult_vigilia": 0.6,
+      "teima": 0.0,
+      "marcha": 0.0,
+      "guarda": 0.0
+    },
+    "loop": [
+      "idle",
+      "run",
+      "stun",
+      "selecao",
+      "guarda"
+    ],
+    "locomocao": {
+      "_nota": "Peso de tanque velho, passo arrastado (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 7,
+      "por_aceleracao": 0.008,
+      "por_giro": 0.03,
+      "frequencia_hz": 1.8,
+      "amortecimento": 0.5,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.28,
+      "pe_baixo_m": 0.2
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas andam por baixo da guarda e dos golpes de pá (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 4.83,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.12,
+      "torcao_graus": 60,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 260,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "Osso claro e armadura escura: exposição segura a caveira; velas e lanterna acendem.",
+      "exposicao": 0.6,
+      "levantar_escuro": 0.0,
+      "rim": 0.05,
+      "emissao_teto": 0.8
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.35,
+    "brilhos": [
+      {"osso": "ombreira.R", "pos_m": [0.60, 2.42, -0.02], "raio_m": 0.62, "cor": "ffb04ae0", "pulso": 0.16, "papel": "chama"},
+      {"osso": "lanterna_1", "pos_m": [-0.235, 0.77, 0.47], "raio_m": 0.55, "cor": "ffa63cc8", "pulso": 0.1, "papel": "lanterna"}
+    ]
+  },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
     "ativo": true,

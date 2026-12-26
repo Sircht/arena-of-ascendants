@@ -20,6 +20,7 @@
    }
   },
   "vorana": {"nome": "Vorana", "splash": "res://assets/vorana/splash_padronizada.png", "retrato": "res://assets/vorana/retrato_padronizado.png"},
+  "mori": {"nome": "Mori", "splash": "res://assets/mori/splash_padronizada.png", "retrato": "res://assets/mori/retrato_padronizado.png"},
   "atlas": {"nome": "Atlas", "pendente_padronizar": true, "splash": "res://assets/atlas/selecao.png", "retrato": "res://assets/atlas/selecao.png"}
  }
 }

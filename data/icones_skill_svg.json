@@ -89,6 +89,17 @@
     "r": "res://assets/ui/icones_skill/vorana/vorana_ult.svg"
    }
   },
+  "mori": {
+   "nome": "Mori",
+   "icones": {
+    "p": "res://assets/ui/icones_skill/mori/mori_passiva.svg",
+    "b": "res://assets/ui/icones_skill/mori/mori_basico.svg",
+    "q": "res://assets/ui/icones_skill/mori/mori_q.svg",
+    "e": "res://assets/ui/icones_skill/mori/mori_e.svg",
+    "s": "res://assets/ui/icones_skill/mori/mori_shift.svg",
+    "r": "res://assets/ui/icones_skill/mori/mori_ult.svg"
+   }
+  },
   "daiken": {
    "nome": "Daiken",
    "icones": {

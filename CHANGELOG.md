@@ -1,3 +1,15 @@
+## Próxima versão: Mori, o Coveiro que Não Enterra Ninguém
+- Herói novo, tanque de suporte: segura golpe com o escudo de caixão, cura com lírios e divide a dor dos aliados pela lanterna. Funciona sozinho na Ascensão e com o time na Disputa das Runas.
+- Passiva Chama Teimosa: o golpe que mataria deixa ele com 1 de vida e um escudo por 3 s. Volta em 90 s.
+- Básico Pá Fúnebre: dois golpes; acertar solta uma pétala que cura quem está no Elo, ou ele mesmo.
+- SHIFT Marcha Fúnebre: um passo com o escudo erguido. Segura tiro de frente e reduz o dano que vem de frente.
+- Q Jazigo de Lírios: jardim que cura por 4 s, e o primeiro inimigo que atravessa de dash fica preso.
+- E Elo da Lanterna: mirou num aliado, divide o dano dele; mirou no chão, planta a lanterna, que leva parte do dano do Mori até quebrar.
+- R Vigília Eterna: dentro do círculo de velas ninguém do time cai por golpe durante 4 s. A zona ainda mata.
+- Modelo, animações, sons e efeitos próprios, com as velas e a lanterna acesas no jogo. Números em `data/balance.json` (`mori`), efeitos em `data/efeitos_skill/mori.json`, regras em `herois/skills_mori.gd`.
+- Lentidão agora pode ter força própria por golpe (`lentidao_forca`); as que já existiam continuam em 50%.
+- Rede: versão `aoa-lan-22` (todos na sala precisam da mesma versão).
+
 ## Próxima versão: poções novas
 - Frascos redesenhados: a cura é redonda e vermelha, o escudo tem a silhueta de um escudo e é azul. Dá para distinguir pela forma, não só pela cor.
 - Seletor novo na escolha de herói: duas placas com o frasco, o nome e o que cada poção faz. A escolhida acende em dourado e ganha um visto. Clique ou F.

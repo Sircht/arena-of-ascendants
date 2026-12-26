@@ -113,20 +113,22 @@
     "aion": {"troca": 5, "alcance": 6, "mobilidade": 6, "burst": 6, "controle": 7},
     "atlas": {"troca": 9, "alcance": 3, "mobilidade": 4, "burst": 5, "controle": 9},
     "daiken": {"troca": 7, "alcance": 3, "mobilidade": 7, "burst": 6, "controle": 6},
-    "vorana": {"troca": 4, "alcance": 8, "mobilidade": 8, "burst": 7, "controle": 2}
+    "vorana": {"troca": 4, "alcance": 8, "mobilidade": 8, "burst": 7, "controle": 2},
+    "mori": {"troca": 8, "alcance": 2, "mobilidade": 3, "burst": 3, "controle": 5}
   },
   "_confrontos": "Vantagem do herói da linha contra o da coluna, de -1 a 1. MEDIDA com bots difíceis (ferramentas/medir_confrontos.gd), não é opinião. Refazer quando o balance.json mudar bastante.",
   "confrontos": {
-    "war": {"arc": 0.0, "ves": -0.25, "vorana": -0.75, "mag": -0.58, "aion": -0.25, "brom": -1.0, "daiken": 0.25, "dk": -0.67, "atlas": -1.0},
-    "arc": {"war": 0.0, "ves": 0.33, "vorana": -0.42, "mag": -0.83, "aion": -0.17, "brom": -0.75, "daiken": -0.08, "dk": -0.17, "atlas": -0.67},
-    "mag": {"aion": 0.92, "war": 0.58, "arc": 0.83, "dk": 0.75, "atlas": 0.08, "ves": 1.0, "vorana": 0.58, "brom": 0.58, "daiken": 0.75},
-    "dk": {"brom": 0.0, "daiken": 0.83, "mag": -0.75, "ves": 0.83, "vorana": -0.25, "atlas": -0.42, "war": 0.67, "arc": 0.17, "aion": 0.25},
-    "brom": {"dk": 0.0, "atlas": -0.33, "daiken": 1.0, "war": 1.0, "arc": 0.75, "aion": 0.58, "mag": -0.58, "ves": 1.0, "vorana": -1.0},
-    "ves": {"war": 0.25, "arc": -0.33, "atlas": -0.92, "dk": -0.83, "daiken": 0.0, "mag": -1.0, "aion": -0.25, "brom": -1.0, "vorana": -0.92},
-    "aion": {"mag": -0.92, "daiken": 0.58, "war": 0.25, "arc": 0.17, "vorana": -0.5, "brom": -0.58, "ves": 0.25, "atlas": -0.83, "dk": -0.25},
-    "atlas": {"brom": 0.33, "ves": 0.92, "mag": -0.08, "dk": 0.42, "aion": 0.83, "vorana": -0.5, "war": 1.0, "arc": 0.67, "daiken": 1.0},
-    "daiken": {"dk": -0.83, "aion": -0.58, "vorana": -1.0, "brom": -1.0, "ves": 0.0, "war": -0.25, "arc": 0.08, "mag": -0.75, "atlas": -1.0},
-    "vorana": {"war": 0.75, "arc": 0.42, "daiken": 1.0, "dk": 0.25, "aion": 0.5, "mag": -0.58, "atlas": 0.5, "brom": 1.0, "ves": 0.92}
+    "war": {"arc": 0.0, "ves": -0.25, "vorana": -0.75, "mag": -0.58, "aion": -0.25, "brom": -1.0, "daiken": 0.25, "dk": -0.67, "atlas": -1.0, "mori": -0.5},
+    "arc": {"war": 0.0, "ves": 0.33, "vorana": -0.42, "mag": -0.83, "aion": -0.17, "brom": -0.75, "daiken": -0.08, "dk": -0.17, "atlas": -0.67, "mori": 0.5},
+    "mag": {"aion": 0.92, "war": 0.58, "arc": 0.83, "dk": 0.75, "atlas": 0.08, "ves": 1.0, "vorana": 0.58, "brom": 0.58, "daiken": 0.75, "mori": 0.83},
+    "dk": {"brom": 0.0, "daiken": 0.83, "mag": -0.75, "ves": 0.83, "vorana": -0.25, "atlas": -0.42, "war": 0.67, "arc": 0.17, "aion": 0.25, "mori": 0.83},
+    "brom": {"dk": 0.0, "atlas": -0.33, "daiken": 1.0, "war": 1.0, "arc": 0.75, "aion": 0.58, "mag": -0.58, "ves": 1.0, "vorana": -1.0, "mori": 1},
+    "ves": {"war": 0.25, "arc": -0.33, "atlas": -0.92, "dk": -0.83, "daiken": 0.0, "mag": -1.0, "aion": -0.25, "brom": -1.0, "vorana": -0.92, "mori": 0.5},
+    "aion": {"mag": -0.92, "daiken": 0.58, "war": 0.25, "arc": 0.17, "vorana": -0.5, "brom": -0.58, "ves": 0.25, "atlas": -0.83, "dk": -0.25, "mori": 0.67},
+    "atlas": {"brom": 0.33, "ves": 0.92, "mag": -0.08, "dk": 0.42, "aion": 0.83, "vorana": -0.5, "war": 1.0, "arc": 0.67, "daiken": 1.0, "mori": 1},
+    "daiken": {"dk": -0.83, "aion": -0.58, "vorana": -1.0, "brom": -1.0, "ves": 0.0, "war": -0.25, "arc": 0.08, "mag": -0.75, "atlas": -1.0, "mori": -0.67},
+    "vorana": {"war": 0.75, "arc": 0.42, "daiken": 1.0, "dk": 0.25, "aion": 0.5, "mag": -0.58, "atlas": 0.5, "brom": 1.0, "ves": 0.92, "mori": 1},
+    "mori": {"mag": -0.83, "ves": -0.5, "daiken": 0.67, "war": 0.5, "dk": -0.83, "aion": -0.67, "vorana": -1, "arc": -0.5, "brom": -1, "atlas": -1}
   },
   "_cartas": "Efeitos que o bot prefere em cada momento: sobreviver (anda caindo), agrupamento (muita gente viva), fuga (está atrás no placar), dano (está ganhando as brigas).",
   "cartas": {

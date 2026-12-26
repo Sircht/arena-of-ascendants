@@ -118,6 +118,7 @@ var stun := 0.0                # atordoado: não faz nada
 var root := 0.0                # preso: não anda, mas ataca
 var frz := 0.0                 # congelado
 var slow := 0.0                # lento
+var slow_forca := 0.5          # quanto da velocidade a lentidão atual tira
 var cold := 0.0                # acúmulo de frio (vira congelado)
 var cold_t := 0.0
 var congelar_cd_ate := 0.0  # gtime ate quando o frio nao acumula neste alvo (Boreas)              # tempo até o frio sumir
@@ -143,6 +144,7 @@ var boreas_ritmo := 0          # Boreas: ataques básicos seguidos da passiva Ri
 var ferida := 0.0              # carta Ferro em Brasa: fração da cura que some enquanto ferida_t > 0
 var ferida_t := 0.0            # quanto tempo o ferimento ainda dura
 var boreas_ritmo_t := 0.0      # Boreas: tempo que o ritmo ainda dura sem atacar de novo
+var mori_elo = null              # Mori: aliado ligado pelo Elo da Lanterna (o resto do estado fica em chg_t)
 var ves_marcado_t := 0.0       # marcado pela Marca da Morte da Vesper (E): tempo que o símbolo sobre a cabeça ainda dura
 
 # ---- entrada (teclas e mouse deste quadro; jogador, bot ou rede preenchem)

@@ -4,7 +4,7 @@ extends SceneTree
 # godot --headless --path . -s res://ferramentas/medir_altura_placa.gd
 
 const HV := preload("res://arena3d/heroi_visual_3d.gd")
-const CLASSES := ["arc", "dk", "war", "brom", "mag", "ves", "aion", "atlas", "daiken", "vorana"]
+const CLASSES := ["arc", "dk", "war", "brom", "mag", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
 
 
 func _topo_malha(hv) -> float:
