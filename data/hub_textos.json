@@ -406,7 +406,10 @@
    "dojo_simulador": "Herói simulado",
    "dojo_cd": "Sem recarga",
    "dojo_vida": "Vida infinita",
-   "dojo_inimigo": "Bonecos"
+   "dojo_inimigo": "Bonecos",
+   "dojo_agressividade": "Bot: agressividade",
+   "dojo_limiar_recuo": "Bot: vida para recuar",
+   "dojo_valor_buff": "Bot: valor do buff"
   },
   "opcoes": {
    "baixa": "Baixa",
@@ -417,7 +420,8 @@
    "parado": "Parados",
    "atirando": "Atirando",
    "andando": "Andando",
-   "atacando": "Atacando"
+   "atacando": "Atacando",
+   "lutando": "Lutando"
   },
   "botoes": {
    "teclas": "Alterar",

@@ -50,7 +50,7 @@ Coisas do modo de cartas que você muda só no `data/cartas.json` (F5 recarrega)
 - **Baú de cartas** (`config`: `chance_bau`, `bau_aparece_em`, `bau_segundos_para_abrir`, `bau_raio`, `bots_buscam_bau`): cai no meio do round; quem fica sozinho no anel ganha 1 carta surpresa.
 - **Eventos especiais**: `"bau": true` (Febre do Ouro: baú garantido e mais cedo) e `"meteoros": true` (Chuva de Meteoros, números `meteoro_*` no `config`).
 - **Novo número no `config`**: coloque também o nome na lista `cfg_ok` de `ferramentas/testar.gd`, senão o teste acusa.
-- **Bots**: dificuldade (reação, erro de mira, previsão, desvio, uso de skills, cartas) em `data/balance.json` → `"bots"` → `facil` / `normal` / `dificil`. Comportamento de cada herói em `nucleo/bot.gd` → `skills()`.
+- **Bots**: dificuldade (reação, erro de mira, previsão, desvio, uso de skills, cartas) em `data/balance.json` → `"bots"` → `facil` / `normal` / `dificil`. Decisões (agressividade, recuo, buffs, ult, confronto entre heróis, carta) em `data/ia_bots.json`; dá para testar no Dojo: ESC → Bonecos → Lutando. Comportamento de cada herói em `nucleo/bot.gd` → `skills()`.
   - A reação é o intervalo exato entre decisões de skills/desvio (Fácil 0,50 s; Normal 0,32 s; Difícil 0,20 s), sem jitter que misture os tiers.
   - O erro de mira é sorteado dentro do máximo em pixels de cada eixo (40/24/14); previsão (0,35/0,70/0,90) adianta usando apenas posição e velocidade atuais do alvo. O erro e a previsão são dimensões independentes.
   - Desvio (0,12/0,35/0,60) é a chance por ameaça detectada; uso de skills (0,55/0,80/1,00) escala as probabilidades das decisões de habilidade. Todos esses números são do `balance.json`, não aumentam atributos do herói e não consultam input futuro.

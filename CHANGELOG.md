@@ -2,10 +2,17 @@
 - O Dojo virou uma ilha de jardim no mar de nuvens, com quadra de pedra, sol de pedra no centro, mureta e muro entalhados, estandartes, cristais e árvores, na mesma arte e luz dos outros mapas.
 - Dummies, altar, terminal, círculos e colisão continuam no mesmo lugar.
 
+## Próxima versão: alt-tab não joga por você
+- Corrigido: sem foco na janela, teclas, mouse, gamepad, hover e sons de UI não influenciam o jogo (hub, partida, chat e console); o áudio silencia e a rede segue. Ao voltar do alt-tab, o clique/tecla de retorno é consumido, sem clique ou tecla fantasma.
 ## Próxima versão: barras de vida no topo da partida
 - As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
 - A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.
 - Tamanhos em `data/nome_jogador.json`, bloco `barra_topo`. Foto: `ferramentas/print_barras_topo.gd`.
+
+## Próxima versão: bots que conhecem os heróis
+- Bots decidem pela situação: recuam feridos ou em desvantagem, perseguem quando estão ganhando, seguram distância enquanto a recarga volta, disputam buff quando vale o risco e guardam a ult para alvo fraco ou grupo.
+- Tabela de confronto herói contra herói, medida em lutas de bots, pesa na escolha do alvo. A carta escolhida considera o momento da partida.
+- Números em `data/ia_bots.json`. No Dojo, ESC, Bonecos em "Lutando": o herói simulado joga de verdade, com controles de agressividade, vida para recuar e valor do buff.
 
 ## Próxima versão: bots das Runas rotacionam em vez de guardar ponto seguro
 - Disputa das Runas: bot não fica guardando runa segura/perto da base sem ameaça; rotaciona para runa contestada, do inimigo ou ameaçada, e só defende com inimigo perto ou captura em risco. Sem disputa, segura a frente longe da base. Números em `data/runas.json`, `bots`.

@@ -22,8 +22,14 @@ extends RefCounted
 #   busca_buff      distância (px) em que vai pegar um buff do mapa (0 = ignora)
 #   recuo           0..1: herói de longe, chance de recuar quando o inimigo chega perto (senão anda de lado)
 #
+# CÉREBRO: a escolha do que fazer (atacar, caçar, manter distância, recuar, buff, zona, ult, poção, carta) fica em
+# nucleo/bot_decisao.gd, com o que o bot enxerga vindo de nucleo/bot_estado.gd e os números em data/ia_bots.json.
+# Este arquivo é o corpo: anda, mira, desvia e aperta as teclas para cumprir a decisão.
+#
 # ONDE MUDAR: comportamento de cada herói em `skills()`; caminho/paredes em `livre()` e `caminho()`.
 
+const ESTADO := preload("res://nucleo/bot_estado.gd")
+const CEREBRO := preload("res://nucleo/bot_decisao.gd")
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
 const DESVIO_FIRME := 0.6   # segundos sem dar meia-volta depois de escolher por onde desviar
@@ -58,6 +64,63 @@ static func cfg(g, m, k: String) -> float:
 	return float(d.get(k, PADRAO[nome].get(k, 0.0)))
 
 
+# Perfil do cérebro: o do próprio bot (ai_perfil) ou o da dificuldade. No Dojo, os controles do ESC entram por cima.
+static func perfil(g, m) -> Dictionary:
+	var p: Dictionary = CEREBRO.perfil(m.ai_perfil if m.ai_perfil != "" else NIVEIS[nivel(g, m)])
+	return p.merged(g.dojo_bot, true) if m.dojo_sim else p
+
+
+# Pensa de novo a cada "reacao" segundos e guarda a decisão em m.ai_dec. Recuo tem duração e descanso (data/ia_bots.json):
+# sem isso o bot passaria a rodada fugindo.
+static func decidir(g, m, f, dt: float) -> void:
+	m.ai_dec_t -= dt
+	m.ai_retirada_t -= dt
+	if m.ai_dec_t > 0.0:
+		return
+	m.ai_dec_t = cfg(g, m, "reacao")
+	var p := perfil(g, m)
+	if not bool(p.get("decide", false)):
+		m.ai_dec = {}
+		return
+	var e := ESTADO.ler(g, m, f, float(p["raio_luta_m"]) * 24.0)
+	var d := CEREBRO.decidir(e, p)
+	if d["acao"] == "recuar":
+		if m.ai_retirada_t <= -float(p["recuo_espera"]):
+			m.ai_retirada_t = float(p["recuo_segundos"])
+		elif m.ai_retirada_t <= 0.0:
+			d["acao"] = "atacar"
+			d["motivo"] = "já recuou há pouco"
+	if d["acao"] in ["recuar", "manter"]:
+		d["rumo"] = rumo_fuga(g, m, e)
+	m.ai_dec = d
+
+
+# Melhor direção para abrir distância: longe de todos os inimigos perto, com chão livre à frente,
+# para o lado do aliado e sem sair da zona.
+static func rumo_fuga(g, m, e: Dictionary) -> Vector2:
+	var pos: Vector2 = e["pos"]
+	var quer := Vector2.ZERO
+	for o in e["inimigos"]:
+		quer += (pos - o["pos"]).normalized() * 100.0 / maxf(40.0, o["dist"])
+	for a in e["aliados"]:
+		quer += (a["pos"] - pos).normalized() * 0.4
+	var zona: Dictionary = e["zona"]
+	if zona["ativa"] and zona["margem"] < 200.0:
+		quer += (zona["centro"] - pos).normalized() * (1.0 - zona["margem"] / 200.0)
+	var base: Vector2 = quer.normalized() if quer.length() > 0.05 else Vector2.RIGHT * m.ai_sd
+	var melhor := base
+	var nota := -INF
+	for i in range(12):
+		var d := base.rotated(i * TAU / 12.0)
+		var n: float = d.dot(base) + (0.0 if linha_livre(g, pos, pos + d * 130.0, 6.0) else -1.0)
+		if zona["ativa"] and g.zone_u(pos.x + d.x * 130.0, pos.y + d.y * 130.0) > 1.0:
+			n -= 1.0
+		if n > nota:
+			nota = n
+			melhor = d
+	return melhor
+
+
 # Combina antecipação e erro de mira. O peso da previsão não escala o erro:
 # o erro vem do tier e continua independente da precisão da antecipação.
 static func ponto_previsto(posicao: Vector2, velocidade: Vector2, tempo: float, peso: float, erro: Vector2 = Vector2.ZERO) -> Vector2:
@@ -75,6 +138,7 @@ static func alvo(g, m):
 	m.ai_tg_t = 0.6 + randf() * 0.6
 	var best = null
 	var bs := INF
+	var meu_perfil := perfil(g, m)
 	for o in g.enemies(m):
 		if o.na_base:
 			continue   # Disputa das Runas: protegido na base dele, não adianta bater
@@ -111,6 +175,8 @@ static func alvo(g, m):
 				if x != m and x != o and x.team != m.team and x.hp > 0.0 and x.ai_tg == o:
 					n += 1
 			sc *= 1.0 + cfg(g, m, "dividir_alvos") * n
+		# confronto ruim afasta, confronto bom atrai (data/ia_bots.json -> confrontos)
+		sc *= CEREBRO.peso_alvo(m.cls, o.cls, meu_perfil)
 		if sc < bs:
 			bs = sc
 			best = o
@@ -420,7 +486,10 @@ static func pensar(g, m, f, dt: float) -> void:
 	var c: String = m.cls
 	if f == null:
 		f = g.foe(m)
-	if m.hp > 0.0 and m.hp < m.maxhp * cfg(g, m, "pocao_vida") and float(m.cd.get("p", 0.0)) <= 0.0:
+	decidir(g, m, f, dt)
+	var dec: Dictionary = m.ai_dec
+	var acao: String = dec.get("acao", "")   # "" = perfil sem cérebro: só as regras antigas
+	if m.hp > 0.0 and (bool(dec["pocao"]) if dec.has("pocao") else m.hp < m.maxhp * cfg(g, m, "pocao_vida")) and float(m.cd.get("p", 0.0)) <= 0.0:
 		g.use_pocao(m)
 	var pos := Vector2(m.x, m.y)
 	var visivel: bool = f != m and f.hp > 0.0 and g.seen_by(m.team, f)
@@ -471,6 +540,10 @@ static func pensar(g, m, f, dt: float) -> void:
 	var lado: Vector2 = Vector2(-u.y, u.x) * m.ai_sd
 	var quer := Vector2.ZERO
 	var pref := alc * 0.72 if longe else 0.0
+	if longe and acao == "manter":
+		pref = alc * 0.9    # perdendo a troca: atira do limite do alcance
+	elif longe and acao == "cacar":
+		pref = alc * 0.62   # ganhando: encurta para não deixar escapar
 	if not visivel:
 		# não vê o alvo: vai até onde o viu por último; chegando lá, procura pelo mapa.
 		# Sumiu colado numa moita = entrou nela: o bot perde o rastro e não vai atrás
@@ -509,10 +582,22 @@ static func pensar(g, m, f, dt: float) -> void:
 		quer = lado * 0.7 + (u * 0.3 if not longe else Vector2.ZERO)
 	# pouca vida: abre distância (de lado, para não levar tiro em linha reta)
 	# só herói de longe: corpo a corpo que vira as costas só apanha mais (medido em bot novo x antigo)
-	if visivel and longe and quer_recuar(g, m, f, d, dt):
+	if acao == "" and visivel and longe and quer_recuar(g, m, f, d, dt):
 		quer = -u + lado * 0.45
+	# decisões do cérebro que mudam para onde anda
+	if visivel and acao == "recuar":
+		quer = dec["rumo"] + lado * 0.3
+	elif visivel and acao == "manter":
+		if longe and d < pref - 30.0:
+			quer = dec["rumo"] + lado * 0.5
+		elif not longe and d < alcance_corpo + 60.0:
+			quer = dec["rumo"] + lado * 0.6   # fora do alcance dele até uma skill voltar
+		elif not longe and d < alcance_corpo + 120.0:
+			quer = lado
 	# buff do mapa: busca quando está perto e ninguém está colado
-	if not visivel or d > 170.0:
+	if acao == "buff":
+		quer = caminho(g, m, dec["buff"])
+	elif acao == "" and (not visivel or d > 170.0):
 		var pb := buff_perto(g, m, visivel, fp)
 		if pb != Vector2.INF:
 			quer = caminho(g, m, pb)
@@ -529,7 +614,7 @@ static func pensar(g, m, f, dt: float) -> void:
 		quer = caminho(g, m, plano["destino"])
 	# baú de cartas perto: larga a briga e corre para abrir
 	var rumo: Vector2 = g.CARTAS.bau_rumo(g, m)
-	if rumo != Vector2.ZERO:
+	if rumo != Vector2.ZERO and acao != "recuar":
 		quer = Vector2.ZERO if rumo.length() < 0.01 else caminho(g, m, Vector2(float(g.bau["x"]), float(g.bau["y"])))
 	# saindo andando da frente de um tiro ou área (decidido lá embaixo, no desvio)
 	if m.ai_esquiva_t > 0.0:
@@ -639,6 +724,22 @@ static func pensar(g, m, f, dt: float) -> void:
 			m.ai_esquiva = dd
 			m.ai_esquiva_t = 0.35
 	skills(g, m, f, d, u)
+	# recuando: o SHIFT serve para sair, nunca para entrar. Atlas, Aion e Lyra têm SHIFT próprio, tratado em skills()
+	if acao == "recuar" and not c in ["atlas", "aion", "arc"]:
+		m.ps = false
+		if d < 200.0 and float(m.cd.get("s", 0.0)) <= 0.0:
+			_dash_para(m, dec["rumo"])
+
+
+# momento da partida na hora de escolher a carta (nucleo/cartas.gd, escolha_do_bot)
+static func contexto_carta(g, m) -> Dictionary:
+	var times: int = maxi(2, g.ffa_times())
+	return {
+		"morre": clampf(float(m.deaths) / maxf(1.0, float(m.kills + m.deaths)), 0.0, 1.0) if m.deaths + m.kills > 0 else 0.5,
+		"atras": clampf(float(g.ffa_rank(m) - 1) / float(times - 1), 0.0, 1.0),
+		"multidao": clampf(float(g.enemies(m).size()) / 6.0, 0.0, 1.0),
+		"longe": ESTADO.de_longe(g, m),
+	}
 
 
 # primeira direção livre perto da que o bot queria (para sair de onde encalhou)
@@ -673,10 +774,11 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
 	var c: String = m.cls
-	var r := randf() / maxf(0.05, cfg(g, m, "uso_skill"))
+	var dec: Dictionary = m.ai_dec
+	var r := randf() / maxf(0.05, cfg(g, m, "uso_skill") * float(dec.get("skill", 1.0)))
 	var peso_previsao := cfg(g, m, "previsao")
 	var erro_mira := Vector2(m.ai_nx, m.ai_ny)
-	var ult: bool = g.ult_ready(m) and m.ai_ult_t >= cfg(g, m, "ult_espera")
+	var ult: bool = g.ult_ready(m) and m.ai_ult_t >= cfg(g, m, "ult_espera") and bool(dec.get("ult", true))
 	var q: Dictionary = g.SK["aion"].numeros(g, m, "q") if c == "aion" else g.sk(m, "q")
 	var e: Dictionary = g.SK["aion"].numeros(g, m, "e") if c == "aion" else g.sk(m, "e")
 	var rr: Dictionary = g.SK["aion"].numeros(g, m, "r") if c == "aion" else g.sk(m, "r")

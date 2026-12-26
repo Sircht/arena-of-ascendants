@@ -214,6 +214,8 @@ func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, varia
 			return true
 	return false
 func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
+	if not FocoJanela.ativo():
+			return
 	if rec != null:
 		rec.append([kind, vol, pitch])
 	if not enabled or pool.is_empty() or kind == "":

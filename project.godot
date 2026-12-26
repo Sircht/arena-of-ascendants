@@ -27,6 +27,7 @@ config/features=PackedStringArray("4.7")
 [autoload]
 
 Glitchless="*res://addons/glitchless/glitchless.gd"
+Foco="*res://nucleo/foco_janela.gd"
 
 [debug]
 
