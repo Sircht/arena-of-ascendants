@@ -197,11 +197,11 @@ LOOT = [[0, 4.5], [0, -37.5], [0, 30], [-28.5, -29], [28.5, -29], [-33, 28.5], [
         [-41.5, -4], [41.5, -4], [-22, -11], [22, -11], [-24, 20.5], [24, 20.5]]
 # Onde a zona pode terminar na Ascensão: o jogo sorteia um por rodada. Precisa de chão livre em volta.
 ZONA_FINAIS = [
-    {"aviso": "NO CENTRO", "pos": [0, 0]},
-    {"aviso": "NO JARDIM", "pos": [-31, -29]},
-    {"aviso": "NO GELO", "pos": [31, -29]},
-    {"aviso": "NO DESERTO", "pos": [-23, 20]},
-    {"aviso": "NA LAVA", "pos": [23, 20]}]
+    {"nome": "centro", "pos": [0, 0]},
+    {"nome": "jardim", "pos": [-31, -29]},
+    {"nome": "gelo", "pos": [31, -29]},
+    {"nome": "deserto", "pos": [-23, 20]},
+    {"nome": "lava", "pos": [23, 20]}]
 SPAWNS_TIMES = [[-43.5, 0], [43.5, 0]]
 
 # FLUXO: emboscada -> respiro -> saída justa. Só o lado oeste (o leste é espelho). Para cada ponto quente:

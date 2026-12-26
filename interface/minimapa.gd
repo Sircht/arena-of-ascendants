@@ -16,7 +16,6 @@ const PUXADOR := 18.0              # canto de cima à esquerda, que muda o taman
 const COR_EU := Color(1.0, 0.95, 0.7)
 const COR_BUFF := Color(1.0, 0.83, 0.35)
 const COR_ZONA := Color(1.0, 0.35, 0.5)
-const COR_ZONA_FIM := Color(1.0, 0.84, 0.35)   # onde a zona vai terminar
 const COR_BORDA := Color(0.02, 0.03, 0.05, 0.95)
 const VISTO_CADA_S := 0.2          # de quanto em quanto tempo confere quem está à vista
 const AJUSTES := ["mapa_on", "mapa_tam", "mapa_zoom", "mapa_opac", "mapa_simb", "mapa_x", "mapa_y"]
@@ -201,7 +200,6 @@ static func desenhar_ajuste(g, mp: Vector2) -> void:
 
 # círculo da zona, só o pedaço que cai dentro do quadro
 static func _zona(g) -> void:
-	_zona_fim(g)
 	var c := ponto(g, g.zona_centro_px())
 	var q := quadro(g)
 	var r: float = g.zona_raio_px() / g.HALF3D.x * q.size.x * 0.5 / float(_janela(g)[1])
@@ -213,20 +211,6 @@ static func _zona(g) -> void:
 		if q.has_point(p) and q.has_point(antes):
 			g.draw_line(antes, p, COR_ZONA, 1.6)
 		antes = p
-
-
-# onde a zona vai terminar nesta rodada (Ascensão): alvo dourado que pulsa. Fora do quadro, encosta na borda.
-static func _zona_fim(g) -> void:
-	if g.zona_destino < 0:
-		return
-	var simb := float(ajuste(g, "mapa_simb"))
-	var borda := quadro(g).grow(-6.0 * simb)
-	var p := ponto(g, g.zone_manager.final_px()).clamp(borda.position, borda.end)
-	var onda := fmod(Time.get_ticks_msec() / 1000.0, 1.4) / 1.4
-	g.draw_arc(p, (5.0 + 7.0 * onda) * simb, 0.0, TAU, 24, Color(COR_ZONA_FIM, 1.0 - onda), 1.4)
-	g.draw_arc(p, 5.4 * simb, 0.0, TAU, 20, COR_BORDA, 3.6)
-	g.draw_arc(p, 5.4 * simb, 0.0, TAU, 20, COR_ZONA_FIM, 2.0)
-	g.draw_circle(p, 1.6 * simb, COR_ZONA_FIM)
 
 
 static func _losango(g, p: Vector2, r: float, cor: Color) -> void:

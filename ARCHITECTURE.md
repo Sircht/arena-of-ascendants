@@ -47,7 +47,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - `static func act(g, m) -> void` — chamado todo passo. Leia `m.fire` (botão esquerdo), `m.pq / m.pe / m.pr / m.ps` (Q, E, R, SHIFT apertados), `m.cd["b"|"q"|"e"|"r"|"s"]` (recargas).
 - `static func shift(g, m, a: float) -> void` — dash.
 - Pode usar: `g.sk(m, "q")` (números do balance.json), `g.add_area({...})`, `g.shoot(m, S, ângulo)`, `g.spawn_proj(...)`, `g.dmg(alvo, n, m, {...})`, `g.cc(alvo, "stun", s)`, `g.set_sp(m, quadros, tempo)`, `g.cur(m, distância)`, `g.ult_ready(m)`, `g.spend_ult(m)`, `g.enemies(m)`, `g.fx.*`, `g.sfx.play(...)`.
-- Registro: `herois/herois.gd` (`LISTA`, `SKILLS`, `NOMES_ULT`, `DADOS`, `QUADROS`, `ALTURA_REF`).
+- Registro: `herois/herois.gd` (`LISTA`, `SKILLS`, `DADOS`, `QUADROS`, `ALTURA_REF`).
 
 ### Combate (`combate/combate.gd`, só `static func`)
 - `dano(g, alvo, valor, atacante, opcoes = {}) -> {aplicado, esquiva, bloqueado, parry, morreu}`
