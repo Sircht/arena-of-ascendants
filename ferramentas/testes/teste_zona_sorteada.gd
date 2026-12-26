@@ -36,7 +36,7 @@ static func _zona(principal, falha: Callable) -> void:
 		var p: Vector2 = g.CENTER + Vector2(z["pos"][0], z["pos"][1]) * PPM
 		for r: Rect2 in g.obstacles:
 			if p.distance_to(p.clamp(r.position, r.end)) < 1.0 * PPM:
-				falha.call("%s termina colado em obstáculo" % z["aviso"])
+				falha.call("%s termina colado em obstáculo" % z["nome"])
 				break
 	# sorteio: nunca repete a rodada anterior e passa por todos
 	var vistos := {}
@@ -73,7 +73,7 @@ static func _zona(principal, falha: Callable) -> void:
 			c0 = c1
 			r0 = r1
 		if c0.distance_to(zm.final_px()) > 0.5:
-			falha.call("lugar %d: não terminou no ponto marcado no minimapa" % i)
+			falha.call("lugar %d: não terminou no ponto sorteado" % i)
 		# ponto seguro do bot fica dentro do círculo de daqui a pouco
 		g.receber_zona(50.0, zm.fracao_em(50.0), i)
 		var seguro: Vector2 = g.zona_ponto_seguro(g.CENTER + Vector2(-900, 700))
@@ -90,12 +90,6 @@ static func _zona(principal, falha: Callable) -> void:
 	g.receber_zona(60.0, 0.4, 99)
 	if g.zona_destino != -1:
 		falha.call("lugar inexistente deveria virar o centro")
-	# todo aviso tem tradução
-	var en: String = FileAccess.get_file_as_string("res://data/idioma_en.json")
-	for i in range(g.zona_finais.size()):
-		g.definir_zona_destino(i)
-		if not en.contains("\"%s\"" % g.zona_aviso_texto()):
-			falha.call("aviso sem tradução: " + g.zona_aviso_texto())
 	# outros modos continuam fechando no centro
 	g.mode = "3x3"
 	g.sortear_zona()

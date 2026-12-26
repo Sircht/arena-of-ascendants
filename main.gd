@@ -188,7 +188,7 @@ var zone_k := 1.0              # espelho para rede e HUD: fração do raio inici
 var zone_from := 1.0
 var zone_to := 1.0
 var zone_anim := 0.0           # espelho para rede e HUD: progresso do fechamento
-var zona_finais: Array = []      # lugares onde a zona pode terminar, do mapa: {aviso, pos em metros}
+var zona_finais: Array = []      # lugares onde a zona pode terminar, do mapa: {nome, pos em metros}
 var zona_destino := -1           # lugar sorteado nesta rodada (posição em zona_finais); -1 = centro do mapa
 var zone_manager = ZoneManager.new()  # regra da zona; dano continua em step_ffa via dmg()
 var _zona_cfg_chave := ""
@@ -1926,6 +1926,7 @@ func reiniciar_zona() -> void:
 
 # Ascensão: sorteia onde a zona termina nesta rodada, sem repetir o lugar da rodada anterior.
 # Lugares em data/mapas3d/arena_definitiva.json, zona_finais. Mapa sem lista fecha no centro, como antes.
+# O lugar não aparece na tela: quem joga lê pelo círculo que se move no chão e no minimapa.
 # Só o anfitrião sorteia; o convidado recebe o número do lugar no estado da partida.
 func sortear_zona() -> void:
 	if net.is_client_match():
@@ -1941,10 +1942,6 @@ func definir_zona_destino(i: int) -> void:
 	zona_destino = i if i >= 0 and i < zona_finais.size() else -1
 	var p: Array = zona_finais[zona_destino]["pos"] if zona_destino >= 0 else [0.0, 0.0]
 	zone_manager.destino_m = Vector2(float(p[0]), float(p[1]))
-
-
-func zona_aviso_texto() -> String:
-	return "A ZONA VAI FECHAR" if zona_destino < 0 else "A ZONA VAI FECHAR " + str(zona_finais[zona_destino]["aviso"])
 
 
 # No convidado, espelha o relógio e o raio enviados pelo anfitrião.
@@ -2020,7 +2017,7 @@ func step_ffa(dt: float) -> void:
 	var eventos: Dictionary = zone_manager.avancar(dt_round)
 	_sincronizar_zona_legado()
 	if bool(eventos.get("aviso", false)):
-		fx.banner(zona_aviso_texto(), Color(0.94, 0.7, 0.29), 24, 1.4, 200.0)
+		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
 		sfx.play("zona_aviso", -2.0)
 		if not net.is_client_match():
 			net.add_chat("", "A zona vai fechar.", "sistema")
