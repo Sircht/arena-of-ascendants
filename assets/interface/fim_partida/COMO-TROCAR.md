@@ -7,6 +7,8 @@ de lá, REVANCHE ou VOLTAR AO LOBBY seguem como antes.
 
 - **trocar uma imagem**: salve por cima do PNG, com o mesmo nome, nesta pasta;
 - **mover ou redimensionar**: `data/fim_partida_layout.json` (pixels de uma tela 1920x1080);
+- **equipe grande (5x5)**: heróis e cartões diminuem sozinhos até caber todo mundo; a sobra dos lados é
+  `herois` -> `margem` e o vão entre cartões é `herois` -> `vao_minimo`;
 - **mudar um texto (PT ou EN)**: `data/textos_fim_partida.json` (VITÓRIA, DERROTA, EMPATE, MVP, ...);
 - **cores** da palavra e do placar: `data/fim_partida_layout.json` -> `cores`.
 
