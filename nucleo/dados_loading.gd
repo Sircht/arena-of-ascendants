@@ -52,7 +52,7 @@ static func da_partida(cfg: Dictionary, sala := {}) -> Dictionary:
 		_da_sala(lista, sala, cfg)
 		return out
 	var vis: Dictionary = cfg.get("visual", {})
-	lista.append({"n": str(cfg.get("acc_name", "")), "cls": str(cfg.get("my_cls", "")), "skin": str(cfg.get("skin", "")),
+	lista.append({"n": str(cfg.get("acc_name", "")), "titulo": str(cfg.get("acc_title", "")), "cls": str(cfg.get("my_cls", "")), "skin": str(cfg.get("skin", "")),
 		"icone": str(vis.get("icone", "")), "moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", "")),
 		"lado": 0, "voce": true, "bot": false, "peer": 1})
 	if modo == "treino":
@@ -70,7 +70,7 @@ static func da_partida(cfg: Dictionary, sala := {}) -> Dictionary:
 
 
 static func _bot(nome: String, cls: String, lado: int) -> Dictionary:
-	return {"n": nome, "cls": cls, "skin": "", "icone": "", "moldura": "", "adorno": "", "lado": lado, "voce": false, "bot": true, "peer": 0}
+	return {"n": nome, "titulo": "", "cls": cls, "skin": "", "icone": "", "moldura": "", "adorno": "", "lado": lado, "voce": false, "bot": true, "peer": 0}
 
 
 # sala em rede antes de o anfitrião começar: só quem está mesmo na sala (os bots entram com o roster)
@@ -93,7 +93,8 @@ static func _da_sala(lista: Array, sala: Dictionary, cfg: Dictionary) -> void:
 
 
 static func _da_vaga(e: Dictionary, peer: int, voce: bool, lado: int) -> Dictionary:
-	return {"n": str(e.get("n", "")), "cls": str(e.get("cls", "")), "skin": str(e.get("skin", "")),
+	# título é só de jogador de verdade: na vaga de bot o campo guarda a dificuldade
+	return {"n": str(e.get("n", "")), "titulo": str(e.get("title", "")) if peer != 0 else "", "cls": str(e.get("cls", "")), "skin": str(e.get("skin", "")),
 		"icone": str(e.get("icone", "")), "moldura": str(e.get("moldura", "")), "adorno": str(e.get("adorno", "")),
 		"lado": lado, "voce": voce, "bot": peer == 0, "peer": peer}
 
@@ -112,7 +113,7 @@ static func do_jogo(g) -> Dictionary:
 		return out
 	var COL = load("res://nucleo/colecao.gd")
 	var perfil: Dictionary = g.prof if g.prof is Dictionary else {}
-	out["jogadores"] = da_partida({"acc_name": g.acc_name, "my_cls": g.my_cls, "mode": modo, "foe_cls": g.foe_cls, "ally_cls": g.ally_cls,
+	out["jogadores"] = da_partida({"acc_name": g.acc_name, "acc_title": g.acc_title, "my_cls": g.my_cls, "mode": modo, "foe_cls": g.foe_cls, "ally_cls": g.ally_cls,
 		"ffa_duplas": g.ffa_duplas, "visual": COL.visual(perfil), "bot_names": g.nomes_bots,
 		"skin": load("res://nucleo/skins_heroi.gd").equipada(g.my_cls, perfil)})["jogadores"]
 	if modo == "runas":

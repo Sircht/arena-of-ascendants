@@ -10,6 +10,7 @@ Desenho em `interface/tela_versus.gd`; quem está na partida em `nucleo/dados_lo
 | nome do mapa | `data/mapas3d/arena_definitiva.json` -> `nome` (o Dojo: `mapa_treino` nos textos) |
 | nome do modo | `data/modos_menu.json` -> `rotulos` |
 | meta de pontos | `data/pontos_partida.json` -> `meta_padrao`, ou a sala |
+| título do jogador | o que ele equipou na Coleção ou nas Conquistas (bot não tem) |
 | título do herói | `data/balance.json` -> `titulo` |
 | recorte da arte do herói no cartão | `data/versus_layout.json` -> `arte.focos` |
 | tempo mínimo e espera máxima na rede | `data/versus_layout.json` -> `regras` |

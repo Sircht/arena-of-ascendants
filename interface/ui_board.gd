@@ -278,14 +278,16 @@ static func board(g) -> void:
 			if me:
 				g.draw_rect(row, GOLD, false, 1.5)
 			UI.avatar_moldura(g, m.icone, m.cls, Rect2(row.position.x + 6, y + 4, 32, 32), str(m.get("moldura_eq")), m.hp <= 0.0)
+			# título do jogador não entra no placar; aqui só o aviso de quem saiu da partida
+			var saiu: String = m.title if str(m.title).begins_with("saiu") else ""
 			# adorno de nome atrás do nome, sem tapar as colunas de números
 			if str(m.get("adorno_eq")) != "":
 				var nome_r := UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y + 2, 150, 24), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
 				UI.text(g, m.pname, Vector2(nome_r.position.x, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x, true)
-				if m.title != "":
-					UI.text(g, "<%s>" % m.title, Vector2(row.position.x + 200, y + 18), 11, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 160.0)
+				if saiu != "":
+					UI.text(g, "<%s>" % saiu, Vector2(row.position.x + 200, y + 18), 11, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 160.0)
 			else:
-				UI.text(g, m.pname + ("  <%s>" % m.title if m.title != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+				UI.text(g, m.pname + ("  <%s>" % saiu if saiu != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))
 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done)), "RUNAS": str(m.runas_capturadas)}

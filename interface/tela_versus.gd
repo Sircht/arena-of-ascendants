@@ -2,7 +2,7 @@ extends "res://interface/tela_modular.gd"
 # TELA DE LOADING DA PARTIDA (Ascensão, sala em rede e Dojo). É a única: aparece no primeiro quadro
 # depois do Jogar e só sai quando a partida está pronta para jogar.
 # Fundo: foto do mapa da partida, desfocada e escurecida. Em cima: nome do mapa, modo e meta.
-# No meio: um cartão por jogador (arte e retrato do herói, nome do jogador, título do herói).
+# No meio: um cartão por jogador (arte e retrato do herói, nome e título do jogador, título do herói).
 # Embaixo: dica e a barra geral.
 #
 # PROGRESSO REAL (nucleo/carregamento_partida.gd): tarefas que este PC terminou / total.
@@ -268,11 +268,17 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 	var nome := str(j["n"])
 	if nome == "":
 		nome = tx("bot") if j["bot"] else tx("jogador")
-	texto(nome, py.call(0.27 if tem_barra else 0.34), 42 * e, Color(1, 1, 1, a), "negrito", al, true, larg)
+	# com título do jogador são três linhas (nome, título, herói); sem título, duas
+	var tit_jog := str(j.get("titulo", ""))
+	var ys := [0.27, 0.0, 0.54] if tem_barra else [0.34, 0.0, 0.66]
+	if tit_jog != "":
+		ys = [0.2, 0.42, 0.61] if tem_barra else [0.25, 0.5, 0.74]
+		texto("<%s>" % IDIOMA.t(tit_jog), py.call(ys[1]), 24 * e, Color(cor("ouro"), a), "negrito", al, true, larg)
+	texto(nome, py.call(ys[0]), 42 * e, Color(1, 1, 1, a), "negrito", al, true, larg)
 	var h: Dictionary = _herois.get(str(j["cls"]), {})
 	var titulo := str(h.get("titulo", ""))
 	var heroi := str(h.get("heroi", j["cls"]))
-	texto(heroi + (", " + IDIOMA.t(titulo) if titulo != "" else ""), py.call(0.54 if tem_barra else 0.66), 27 * e, Color(cor("ouro_claro"), a), "texto", al, true, larg)
+	texto(heroi + (", " + IDIOMA.t(titulo) if titulo != "" else ""), py.call(ys[2]), 27 * e, Color(cor("ouro_claro"), a), "texto", al, true, larg)
 	if tem_barra:
 		_barra_jogador(j, rl, tx_x, larg, espelho, e, a)
 

@@ -1,3 +1,6 @@
+## Próxima versão: título fora da luta
+- O título do jogador agora aparece só na tela de carregamento da partida, no hub e na sala. Saiu de cima do personagem e do placar.
+
 ## Próxima versão: Mori mais forte e mais móvel
 - E Elo da Lanterna: liga na hora todos os aliados por perto por 6 s. O elo acompanha cada um, cura aos poucos, divide o dano por igual entre os ligados e só quebra em quem se afasta. E de novo puxa o Mori até um deles, com um escudo. Sozinho, ele planta a lanterna, que leva 35% do dano dele, e o E puxa até ela.
 - R Vigília Eterna: ninguém morre dentro do círculo por 4 s, nem inimigo. Quem chega a 10% da vida não leva mais dano nem recebe cura até acabar. No fim, cura 15% da vida do Mori e dos aliados que ficaram. Não deixa mais o Mori lento e continua acesa se ele sair. A zona ainda mata.
