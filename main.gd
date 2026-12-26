@@ -163,12 +163,14 @@ var CARD_CFG: Dictionary = {}
 var CARD_INFO: Dictionary = {}  # cartas.json "efeitos_info": rótulo de cada efeito
 var CARD_FAM: Dictionary = {}   # cartas.json "familias": cor, ícone e bônus de conjunto
 var CARD_COMBOS: Array = []     # cartas.json "combos": pares de cartas com bônus escondido (nucleo/cartas.gd)
+var BAU_LOOT: Dictionary = {}   # data/bau_loot.json: o que vem no baú, por qualidade (nucleo/bau_loot.gd)
 var CARD_EVENTS: Array = []     # cartas.json "eventos": modificadores de rodada para todos
 var evento: Dictionary = {}     # evento da rodada atual ({} = nenhum)
 var ev_mods: Dictionary = {}    # efeitos do evento atual (somados em modv para todo mundo)
 var evento_ant := ""            # evento da rodada anterior (não repete)
 var card_rivais: Array = []    # o que os bots escolheram nesta rodada ({m, c}): aparece na tela de cartas
 var bau: Dictionary = {}        # baú de cartas da rodada (nucleo/cartas.gd, bau_passo): {x, y, cai, abre, quem}
+var bau_fim: Dictionary = {}    # último baú aberto: {rar, n}, só para o desenho (arena3d/bau_3d.gd)
 var bau_sorteado := false
 var meteoros: Array = []        # evento Chuva de Meteoros: avisos no chão {x, y, t} (nucleo/cartas.gd)
 var meteoro_t := 0.0           # tempo até o próximo meteoro       # esta rodada já tentou soltar o baú

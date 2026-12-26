@@ -34,11 +34,11 @@ func preparar(mapa) -> void:
 		_img_biomas.decompress()
 	material = ShaderMaterial.new()
 	material.shader = load("res://shaders/prop_bioma.gdshader")
-	material.set_shader_parameter("pinceladas", _pinceladas())
+	material.set_shader_parameter("pinceladas", fatiar_pinceladas())
 
 
 # fatia o atlas em camadas: assim cada pincelada repete sozinha, sem vazar na vizinha
-func _pinceladas() -> Texture2DArray:
+static func fatiar_pinceladas() -> Texture2DArray:
 	var atlas: Image = (load(PASTA + "atlas_props.png") as Texture2D).get_image()
 	if atlas.is_compressed():
 		atlas.decompress()

@@ -200,7 +200,7 @@ func _skills() -> void:
 		_limpar_luta()
 
 
-# o que não vem de skill: escudo, cura, buffs, meteoro, congelado e invisível
+# o que não vem de skill: escudo, cura, buffs, meteoro, baú, congelado e invisível
 func _avulsos() -> void:
 	if _parou() or sim.mode == "treino" or Time.get_ticks_msec() > _ate_ms:
 		return
@@ -211,12 +211,15 @@ func _avulsos() -> void:
 		m.set(casos[i], 40.0 if casos[i] == "escudo" else 0.5)
 	var eu = sim.P[0]
 	sim.meteoros = [{"x": eu.x + 40.0, "y": eu.y, "t": 0.0}]
+	sim.bau = {"x": eu.x - 60.0, "y": eu.y, "cai": 1.0, "abre": 1.0, "quem": null}   # baú abrindo...
 	for q in 3:
 		_passo_luta()
 		await _quadro()
 		if _parou():
 			return
 	sim.meteoros = []      # o meteoro cai: impacto, cratera e fragmentos
+	sim.bau = {}
+	sim.bau_fim = {"rar": "lendaria", "n": 1}      # ...e aberto, com a carta e as partículas
 	for q in 2:
 		_passo_luta()
 		await _quadro()
@@ -247,6 +250,9 @@ func _desfazer() -> void:
 		return
 	_limpar_luta()
 	sim.meteoros = []
+	sim.bau = {}
+	sim.bau_fim = {}
+	cena.bau3d.esconder()
 	sim.P = []
 	sim.fx = sim.FX.new()
 	sim.fx.skills.pele = sim._skin_de

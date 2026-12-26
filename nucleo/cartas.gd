@@ -7,6 +7,7 @@ extends RefCounted
 
 const STATUS := preload("res://interface/status_personagem.gd")
 const IDIOMA := preload("res://interface/idioma.gd")
+const BAU_LOOT := preload("res://nucleo/bau_loot.gd")   # o que vem no baú (data/bau_loot.json)
 const RARIDADES := ["comum", "rara", "lendaria", "maldita"]
 
 
@@ -38,7 +39,7 @@ static func carregar(g, path: String) -> String:
 	for cb in js.data.get("combos", []):
 		if typeof(cb) == TYPE_DICTIONARY and cb.has("id"):
 			g.CARD_COMBOS.append(cb)
-	return ""
+	return BAU_LOOT.carregar(g)
 
 
 # ---------------------------------------------------------------- famílias e conjuntos
@@ -214,18 +215,18 @@ static func completa_combo(g, m, c: Dictionary) -> Dictionary:
 # ---------------------------------------------------------------- sorteio
 # sorteia as cartas oferecidas (3, ou 'cartas_para_o_ultimo' para quem está em último).
 # Lendárias ficam mais comuns nas rodadas finais; malditas só a partir de 'maldita_a_partir_da_rodada'.
-static func sortear(g, m, quantas: int = 3) -> Array:
+# Com `raridade`, só entram cartas dela (tabela do baú).
+static func sortear(g, m, quantas: int = 3, raridade := "") -> Array:
 	var pesos: Dictionary = g.CARD_CFG.get("peso_raridade", {"comum": 60, "rara": 30, "lendaria": 10, "maldita": 8})
 	var maldita_ok: bool = g.rodada >= int(g.ccfg("maldita_a_partir_da_rodada", 2))
 	var pool: Array = []
 	for c in g.CARDS:
-		if (c.has("herois") and not c["herois"].has(m.cls)) or not pode_repetir(g, m, c):
+		if raridade != "" and str(c.get("raridade", "comum")) != raridade:
 			continue
 		if not maldita_ok and str(c.get("raridade", "")) == "maldita":
 			continue
-		if carta_inutil(g, m, c):
-			continue
-		pool.append(c)
+		if serve(g, m, c):
+			pool.append(c)
 	var out: Array = []
 	for i in range(quantas):
 		if pool.is_empty():
@@ -252,6 +253,13 @@ static func sortear(g, m, quantas: int = 3) -> Array:
 		out.append(pool[k])
 		pool.remove_at(k)
 	return out
+
+
+# a carta serve para este lutador agora? (herói certo, ainda cabe na build e não briga com ela)
+static func serve(g, m, c: Dictionary) -> bool:
+	if c.has("herois") and not c["herois"].has(m.cls):
+		return false
+	return pode_repetir(g, m, c) and not carta_inutil(g, m, c)
 
 
 # nível da carta na build (quantas cópias o lutador tem)
@@ -293,19 +301,29 @@ static func carta_inutil(g, m, c: Dictionary) -> bool:
 static func puxar_surpresa(g, m, n: int) -> Array:
 	var out: Array = []
 	for i in range(n):
-		var opts: Array = sortear(g, m, 6).filter(func(c): return not c.get("efeitos", {}).has("coringa"))
-		if opts.is_empty():
+		var c := uma_surpresa(g, m)
+		if c.is_empty():
 			break
-		var c: Dictionary = opts[randi() % opts.size()]
-		m.cards.append(str(c["id"]))
+		dar_surpresa(g, m, c)
 		out.append(c)
-		# carta surpresa (Coringa ou baú) também conta para as conquistas de cartas
-		if m == g.P[0] and not m.bot:
-			g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + 1
-			if str(c.get("raridade", "")) == "lendaria":
-				g.mstats["cartas_lendarias"] = int(g.mstats.get("cartas_lendarias", 0)) + 1
 	recalcular(g, m)
 	return out
+
+
+# sorteia uma carta surpresa sem entregar ({} = nenhuma serve). Com `raridade`, só dela.
+static func uma_surpresa(g, m, raridade := "") -> Dictionary:
+	var opts: Array = sortear(g, m, 6, raridade).filter(func(c): return not c.get("efeitos", {}).has("coringa"))
+	return {} if opts.is_empty() else opts[randi() % opts.size()]
+
+
+# entrega a carta surpresa (Coringa ou baú); ela também conta para as conquistas de cartas
+static func dar_surpresa(g, m, c: Dictionary) -> void:
+	m.cards.append(str(c["id"]))
+	if m == g.P[0] and not m.bot:
+		g.mstats["cartas"] = int(g.mstats.get("cartas", 0)) + 1
+		if str(c.get("raridade", "")) == "lendaria":
+			g.mstats["cartas_lendarias"] = int(g.mstats.get("cartas_lendarias", 0)) + 1
+	recalcular(g, m)
 
 
 # quantas cartas o lutador vê neste round (o último colocado vê mais)
@@ -623,7 +641,7 @@ static func bau_passo(g, dt: float) -> void:
 		if not febre and randf() >= g.ccfg("chance_bau", 0.6):
 			return
 		var pos := _lugar_do_bau(g)
-		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null}
+		g.bau = {"x": pos.x, "y": pos.y, "cai": 0.0, "abre": 0.0, "quem": null, "qual": BAU_LOOT.sortear_qualidade(g)}
 		g.fx.banner("UM BAÚ DE CARTAS CAIU NA ARENA!", Color(1.0, 0.8, 0.35), 22, 1.8, 140.0)
 		if g.has_method("narracao_anunciar"):
 			g.narracao_anunciar("bau")
@@ -660,9 +678,16 @@ static func _abrir_bau(g, m) -> void:
 	g.somar_pontos_time(m.team, g.pcfg("pontos_objetivo", 150), "OBJETIVO")
 	var b: Dictionary = g.bau
 	var antes := combos_ativos(g, m.cards)
-	var ganhou := puxar_surpresa(g, m, 1)
+	var ganhou: Array = BAU_LOOT.abrir(g, m, str(b.get("qual", "comum")))
 	anunciar_combos(g, m, antes)
 	g.bau = {}
+	# o que saiu, para o desenho acender na cor certa: a carta mais rara, se vier mais de uma
+	var rar := "comum"
+	for c in ganhou:
+		var rc := str(c.get("raridade", "comum"))
+		if RARIDADES.find(rc) > RARIDADES.find(rar):
+			rar = rc
+	g.bau_fim = {"rar": rar, "n": int(g.bau_fim.get("n", 0)) + 1}
 	g.fx.pixel_burst(b["x"], b["y"] - 10.0, Color(1.0, 0.8, 0.35), 26)
 	g.fx.ring(b["x"], b["y"], 60.0, Color(1.0, 0.85, 0.4), 0.45)
 	var nome := str(ganhou[0].get("nome", "")).to_upper() if not ganhou.is_empty() else "NADA"
@@ -673,14 +698,19 @@ static func _abrir_bau(g, m) -> void:
 		g.fx.banner("%s ABRIU O BAÚ: %s" % [m.pname.to_upper(), nome], Color(1.0, 0.8, 0.35), 18, 1.8, 330.0)
 	g.sfx.stop_loop("bau_loop")
 	g.sfx.play("bau_abre")
+	if rar == "lendaria":
+		g.sfx.play("card_legend")
+	elif rar == "maldita":
+		g.sfx.play("card_curse")
 
 
 # lugar do baú: ponto sorteado no miolo da zona, longe dos obstáculos
 static func _lugar_do_bau(g) -> Vector2:
+	var meio: Vector2 = g.zone_manager.centro_px   # a zona anda para o lugar sorteado da rodada
 	for i in range(30):
 		var a := randf() * TAU
 		var r: float = sqrt(randf()) * 0.55 * g.zone_k
-		var p: Vector2 = Vector2(g.CENTER.x + cos(a) * g.RAD.x * r, g.CENTER.y + sin(a) * g.RAD.y * r)
+		var p: Vector2 = Vector2(meio.x + cos(a) * g.RAD.x * r, meio.y + sin(a) * g.RAD.y * r)
 		var livre := true
 		for o in g.obstacles:
 			if o.grow(40.0).has_point(p):
@@ -688,7 +718,7 @@ static func _lugar_do_bau(g) -> Vector2:
 				break
 		if livre:
 			return p
-	return g.CENTER
+	return meio
 
 
 # bot: vale a pena ir no baú? (perto o bastante, ou já está abrindo). Devolve a direção ou ZERO.

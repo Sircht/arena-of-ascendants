@@ -11,6 +11,6 @@ static func rodar(sim) -> Array:
 	var texto := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
 	if texto.contains("sim.P.is_empty() and _rede.is_empty()"):
 		erros.append("validacao de spawn bloqueia solo antes do versus")
-	if not texto.contains("bau3d.preparar(Callable(self, \"mundo\"), sim.ccfg"):
+	if not texto.contains("bau3d.preparar(Callable(self, \"_mundo\"), sim.ccfg"):
 		erros.append("bau3d.preparar sem raio/tempo dos dados")
 	return erros

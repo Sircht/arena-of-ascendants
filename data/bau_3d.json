@@ -1,1 +1,26 @@
-{"_LEIA":"Visual 3D do baú de cartas (arena3d/bau_3d.gd). Só aparência: quando cai, tempo para abrir e carta surpresa continuam em data/cartas.json e nucleo/cartas.gd. Medidas em metros, ângulos em graus. Troque cor e tamanho aqui, sem mexer no código. Passo a passo em arena3d/COMO-TROCAR-BAU.md.","altura_corpo_m":0.72,"altura_tampa_m":0.42,"anel_forca":0.9,"coluna_luz_forca":0.16,"cor_azul_profundo":"#12266e","cor_azul_royal":"#1d3fae","cor_brilho_interior":"#ffe9a3","cor_dourado":"#e8a91c","cor_dourado_claro":"#ffd35c","cor_gema":"#22d3ee","cor_madeira":"#6b3a1e","cor_madeira_clara":"#8a5228","faiscas_quantidade":36,"largura_m":1.5,"luz_alcance_m":5.0,"luz_energia":2.2,"profundidade_m":1.0,"queda_altura_m":7.0,"rotulo":"BAÚ DE CARTAS","rotulo_abrindo":"ABRINDO...","tampa_abre_graus":58.0,"tampa_abre_total_graus":102.0}
+{
+  "_LEIA": "Visual 3D da arca de cartas (arena3d/bau_3d.gd). Só aparência: quando cai e quanto demora para abrir ficam em data/cartas.json, e o que vem dentro fica em data/bau_loot.json. Medidas em metros, ângulos em graus, tempos em segundos. Passo a passo em arena3d/COMO-TROCAR-BAU.md.",
+  "escala": 1.12,
+  "giro_graus": -16.0,
+  "dobradica_m": [0.0, 0.8, -0.52],
+  "queda_altura_m": 7.0,
+  "tampa_abre_graus": 24.0,
+  "tampa_abre_total_graus": 108.0,
+  "brilho_fechado": 0.95,
+  "brilho_abrindo": 1.2,
+  "brilho_aberto": 1.45,
+  "anel_forca": 0.5,
+  "feixe_forca": 0.13,
+  "feixe_altura_m": 5.0,
+  "carta_sobe_m": 1.25,
+  "rotulo": "BAÚ DE CARTAS",
+  "rotulo_abrindo": "ABRINDO...",
+  "rotulo_altura_m": 2.2,
+  "raridades": {
+    "_LEIA": "Luz de cada raridade. halo: força da luz em volta da arca aberta. raios: 0 = nenhum, 1 = feixes marcados. particulas: 0 a 1. sobe: velocidade das partículas (negativo desce pela borda). gira: rodopio. pulsa: tremida da luz. dura_s: tempo que a arca fica aberta.",
+    "comum": {"cor": "#a9d8ea", "halo": 0.30, "raios": 0.0, "particulas": 0.25, "sobe": 0.9, "gira": 0.0, "pulsa": 0.0, "dura_s": 2.0},
+    "rara": {"cor": "#b07cff", "halo": 0.42, "raios": 0.0, "particulas": 0.55, "sobe": 0.8, "gira": 1.6, "pulsa": 0.12, "dura_s": 2.4},
+    "lendaria": {"cor": "#ffbf3d", "halo": 0.55, "raios": 0.55, "particulas": 1.0, "sobe": 1.7, "gira": 0.4, "pulsa": 0.06, "dura_s": 3.0},
+    "maldita": {"cor": "#f0384e", "halo": 0.42, "raios": 0.0, "particulas": 0.8, "sobe": -0.7, "gira": 0.0, "pulsa": 0.45, "dura_s": 2.6}
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "_LEIA": "O que pode vir no baú de cartas, por QUALIDADE do baú (F5 recarrega). Quando o baú cai, o jogo sorteia a qualidade por 'peso' (maior = mais comum). Quando alguém abre, sorteia um item da tabela dessa qualidade por 'chance'. As chances de uma tabela somam 100. Regra em nucleo/bau_loot.gd. O brilho de cada raridade fica em data/bau_3d.json.",
+  "_CAMPOS": {
+    "peso": "quanto essa qualidade aparece em relação às outras",
+    "peso_por_rodada": "quanto o peso cresce a cada rodada depois da primeira",
+    "a_partir_da_rodada": "antes dessa rodada, essa qualidade não cai",
+    "cartas": "quantas cartas o baú dá",
+    "itens": "cada item é {\"raridade\": \"rara\", \"chance\": 30} para qualquer carta daquela raridade, ou {\"carta\": \"ima_de_ouro\", \"chance\": 5} para uma carta certa (o id em data/cartas.json). Raridades: comum, rara, lendaria, maldita. Carta que não serve para o herói, ou que já está no máximo, dá lugar a outro item da tabela."
+  },
+  "qualidades": {
+    "comum": {
+      "peso": 55, "peso_por_rodada": 0, "a_partir_da_rodada": 1, "cartas": 1,
+      "itens": [
+        {"raridade": "comum", "chance": 76},
+        {"raridade": "rara", "chance": 23},
+        {"raridade": "lendaria", "chance": 1}
+      ]
+    },
+    "rara": {
+      "peso": 32, "peso_por_rodada": 0, "a_partir_da_rodada": 1, "cartas": 1,
+      "itens": [
+        {"raridade": "comum", "chance": 30},
+        {"raridade": "rara", "chance": 64},
+        {"raridade": "lendaria", "chance": 6}
+      ]
+    },
+    "lendaria": {
+      "peso": 5, "peso_por_rodada": 4, "a_partir_da_rodada": 1, "cartas": 1,
+      "itens": [
+        {"raridade": "rara", "chance": 50},
+        {"raridade": "lendaria", "chance": 50}
+      ]
+    },
+    "maldita": {
+      "peso": 5, "peso_por_rodada": 0, "a_partir_da_rodada": 2, "cartas": 1,
+      "itens": [
+        {"raridade": "rara", "chance": 25},
+        {"raridade": "lendaria", "chance": 35},
+        {"raridade": "maldita", "chance": 40}
+      ]
+    }
+  }
+}

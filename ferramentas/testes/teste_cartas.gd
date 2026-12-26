@@ -4,7 +4,7 @@ extends RefCounted
 # Devolve a lista de problemas (vazia = tudo certo).
 
 const CARTAS := preload("res://nucleo/cartas.gd")
-const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t", "match_t"]
+const GUARDAR := ["P", "mode", "mstats", "gtime", "team_kills", "feed", "streak_n", "streak_t", "last_hit", "ev_mods", "evento", "crown", "rodada", "bau", "bau_fim", "bau_sorteado", "rodada_t", "meteoros", "meteoro_t", "match_t"]
 
 
 static func rodar(sim) -> Array:
