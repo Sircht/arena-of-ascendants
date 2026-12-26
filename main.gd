@@ -3280,7 +3280,7 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 	var h := maxf(24.0, lines.y + 10.0)
 	var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (SAY_TIME - m.say_t) * 8.0)
 	var a := minf(1.0, m.say_t * 2.0)
-	var base := head(m.x, m.y, 98.0 + (12.0 if m.title != "" else 0.0) + m.z)
+	var base := head(m.x, m.y, 98.0 + m.z)
 	screen_begin()
 	var r := Rect2(base.x - w * 0.5 * pop, base.y - h * pop, w * pop, h * pop)
 	var bg := Color(1, 1, 1, 0.94 * a) if is_player else (Color(0.9, 0.95, 1, 0.94 * a) if is_ally(m) else Color(1, 0.92, 0.9, 0.94 * a))
@@ -7761,12 +7761,12 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
+	STATUS.desenhar(self, m, a, bw, by)   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
 	if m.dummy:
 		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":
-		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
+		UIC.crown_mark(self, a + Vector2(0, -22.0))
 	world_begin()
 
 # Regra de Christopher, 18/12/2026: skills e basicos sem decal de

@@ -1258,13 +1258,13 @@ static func top_bars(g) -> void:
 			var srect := Rect2(bar.position.x + bar.size.x * pct, bar.position.y, sw, bar.size.y) if side == 0 else Rect2(bar.end.x - bar.size.x * pct - sw, bar.position.y, sw, bar.size.y)
 			g.draw_rect(Rect2(srect.position, Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.9))
 			g.draw_rect(Rect2(srect.position + Vector2(srect.size.x * 0.5, 0.0), Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.4))
-		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
-		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
+		text(g, f.pname, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
 	text(g, g.placar_pontos_texto(), Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	text(g, g.matchpoint_texto() + " · vença a rodada" if g.matchpoint_texto() != "" else "Meta: %d pontos · matchpoint" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(1.0, 0.85, 0.3) if g.matchpoint_texto() != "" else Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
-# Nome acima do personagem; título <Título> logo abaixo do nome
+# Nome acima do personagem. O título do jogador não aparece na partida: só no loading
+# (interface/tela_versus.gd), no hub e na sala.
 static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF)) -> void:
 	if anchor.x == INF:
 		anchor = Vector2(f.x, f.y - 78.0)
@@ -1273,10 +1273,6 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
 	var ny := by - 5.0   # acima da moldura da barra
-	if f.title != "":
-		# titulo pequeno e com respiro do nome e da barra, sem embolar
-		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 5.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
-		ny = by - 17.0
 	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
 	var fonte := nome_font()
 	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026

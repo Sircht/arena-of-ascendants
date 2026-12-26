@@ -18,10 +18,10 @@ func _rodar() -> void:
 		load("res://interface/idioma.gd").atual = a[1]
 	await process_frame
 	var nomes := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed"]
-	var cfg := {"mode": "ffa", "acc_name": "Christopher", "my_cls": "war", "foe_cls": ["atlas", "dk", "arc", "mag", "ves", "aion", "daiken"], "bot_names": nomes}
-	var j := func(n: String, cls: String, time: int) -> Dictionary: return {"n": n, "cls": cls, "team": time}
-	var sala := {"sala_cfg": {"meta_pontos": 900}, "order": [1, 2, 3, 4, 5, 6], "players": {1: j.call("Christopher", "war", 0), 2: j.call("Amigo", "brom", 0),
-		3: j.call("Luma", "arc", 0), 4: j.call("Rival com nome bem comprido", "dk", 1), 5: j.call("Dante", "atlas", 1), 6: j.call("Sora", "ves", 1)}}
+	var cfg := {"mode": "ffa", "acc_name": "Christopher", "acc_title": "Pioneiro da Ascensão", "my_cls": "war", "foe_cls": ["atlas", "dk", "arc", "mag", "ves", "aion", "daiken"], "bot_names": nomes}
+	var j := func(n: String, cls: String, time: int, titulo := "") -> Dictionary: return {"n": n, "cls": cls, "team": time, "title": titulo}
+	var sala := {"sala_cfg": {"meta_pontos": 900}, "order": [1, 2, 3, 4, 5, 6], "players": {1: j.call("Christopher", "war", 0, "Pioneiro da Ascensão"), 2: j.call("Amigo", "brom", 0),
+		3: j.call("Luma", "arc", 0), 4: j.call("Rival com nome bem comprido", "dk", 1, "Ascendido"), 5: j.call("Dante", "atlas", 1), 6: j.call("Sora", "ves", 1)}}
 	var duelo := cfg.duplicate()
 	duelo["foe_cls"] = ["brom"]
 	var dojo := {"mode": "treino", "acc_name": "Christopher", "my_cls": "atlas"}
