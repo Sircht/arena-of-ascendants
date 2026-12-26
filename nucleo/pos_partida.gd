@@ -110,7 +110,7 @@ func fechar(g) -> void:
 		if caos:
 			# mesma classificação do placar e do pódio: quem fechou o matchpoint é o 1º
 			lugar = 1 if venc == m.team else g.ffa_rank(m)
-		r.merge({"nome":m.pname if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone), "moldura":str(m.get("moldura_eq")), "adorno":str(m.get("adorno_eq")),
+		r.merge({"nome":m.nome_tela() if m.pname != "" else "Jogador", "cls":m.cls, "icone":str(m.icone), "moldura":str(m.get("moldura_eq")), "adorno":str(m.get("adorno_eq")),
 			"heroi":g.CLS.get(m.cls,{}).get("name",m.cls), "time":m.team, "lv":lv,
 			"lugar":lugar, "pontos":pontos, "primeiro":i == primeiro,
 			"ouro":_ouro_base(caos or g.mode == "runas", lugar, r, tempo) if humano and not g.adm_used else -1})

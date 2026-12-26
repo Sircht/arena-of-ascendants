@@ -35,7 +35,7 @@ static func rodar(sim) -> Array:
 	problemas.append_array(testar_conta(sim))
 	# painel de jogar e rodape nao cobrem o heroi
 	var centro := Rect2(270, 150, 240, 340)
-	for r in [JOGAR.painel_rect(), JOGAR.rodape_rect(0), JOGAR.rodape_rect(1), JOGAR.rodape_rect(3)]:
+	for r in [JOGAR.painel_rect(), JOGAR.rodape_rect(0), JOGAR.rodape_rect(1), JOGAR.rodape_rect(3), JOGAR.rodape_rect(4)]:
 		if r.intersects(centro):
 			problemas.append("Hub lobby: painel %s cobre o heroi" % str(r))
 	# o passe fica no rodape, fora do painel de jogar

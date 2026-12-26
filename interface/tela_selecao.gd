@@ -13,6 +13,7 @@ extends "res://interface/tela_modular.gd"
 # Peças: assets/interface/selecao/ · Layout: data/selecao_layout.json · Textos: data/textos_selecao.json
 # Guia: assets/interface/selecao/COMO-TROCAR.md
 
+const GUILD := preload("res://nucleo/guild.gd")
 const ARQ_LAYOUT := "res://data/selecao_layout.json"
 const ARQ_TEXTOS := "res://data/textos_selecao.json"
 const UI := preload("res://interface/ui.gd")
@@ -320,7 +321,7 @@ func _equipe() -> void:
 			var tm := textura(str(fp.get("moldura", "")))
 			if tm != null:
 				draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.18, Vector2.ONE * raio * 2.36), false)
-		var nome := str(j["n"]) + ("  (" + tx("voce") + ")" if mine else "")
+		var nome := GUILD.nome(str(j.get("guild", "")), str(j["n"])) + ("  (" + tx("voce") + ")" if mine else "")
 		var nd := peca("nome_aliado")
 		var adorno := str(j.get("adorno", ""))
 		if tex_item(adorno) == null:
@@ -362,7 +363,7 @@ func _inimigos() -> void:
 		draw_circle(c, 34.0 * k, Color(0.1, 0.04, 0.1, 0.95))
 		draw_arc(c, 34.0 * k, 0.0, TAU, 40, cor("bloqueado") if conf else Color(cor("ouro_forte"), 0.6), maxf(1.0, 2.0 * k))
 		texto("?", c, 40.0, cor("bloqueado") if conf else cor("texto_suave"), "titulo", "centro")
-		var nome := str(j.get("n", tx("inimigo") + " " + str(i + 1)))
+		var nome := GUILD.nome(str(j.get("guild", "")), str(j.get("n", tx("inimigo") + " " + str(i + 1))))
 		if bool(j.get("bot", false)):
 			nome = tx("bot")
 		texto(nome, r.position + Vector2(88, 36) * k, 24.0, cor("texto_claro"), "negrito", "esquerda", true, 82.0)

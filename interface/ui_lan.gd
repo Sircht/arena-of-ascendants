@@ -6,6 +6,7 @@ extends RefCounted
 # Regra e rede em rede/net.gd + rede/sala_personalizada.gd. Herói só se escolhe depois
 # que o dono inicia (seleção), nunca dentro da sala.
 
+const GUILD := preload("res://nucleo/guild.gd")
 const UI := preload("res://interface/ui.gd")
 const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
 const SALA := preload("res://rede/sala_personalizada.gd")
@@ -706,7 +707,7 @@ static func draw_vaga(g, mp: Vector2, vaga: int, capacidade: int) -> void:
 		g.draw_rect(sr2, cor_time)
 		UI.text(g, selo, Vector2(sr2.position.x, sr2.position.y + 14), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, sr2.size.x, true)
 	var guild := str(jog.get("guild", ""))
-	var nome := ("[" + guild + "] " if guild != "" else "") + str(jog.get("n", "?")) + (" (você)" if peer == me else "")
+	var nome := GUILD.nome(guild, str(jog.get("n", "?"))) + (" (você)" if peer == me else "")
 	UI.text(g, nome, Vector2(rodape.position.x + 8, rodape.position.y + 17), 13, cor_time.lerp(Color.WHITE, 0.35), HORIZONTAL_ALIGNMENT_LEFT, rodape.size.x - 16, true)
 	var pronto: bool = bool(jog.get("pronto", false))
 	UI.text(g, ("PRONTO" if pronto else "aguardando pronto") + "  ·  nv %d" % int(jog.get("lv", 1)) + (("  ·  <%s>" % str(jog["title"])) if str(jog.get("title", "")) != "" else ""),
