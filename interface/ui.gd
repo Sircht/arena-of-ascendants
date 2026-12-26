@@ -110,8 +110,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -1021,6 +1021,8 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
 	elif m.cls == "atlas":
 		frac_passiva = clampf(float(m.atlas_placas) / maxf(1.0, float(g.sk(m, "b").get("placas_max", 4.0))), 0.0, 1.0)
+	elif m.cls == "mori":
+		frac_passiva = g.SK["mori"].chama_fracao(g, m)   # cheio = a Chama Teimosa está acesa
 	elif m.cls == "mag":
 		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})

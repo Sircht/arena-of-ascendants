@@ -542,6 +542,20 @@
       "meta": 50
     },
     {
+      "id": "mori_k_100",
+      "titulo": "Desculpa",
+      "desc": "100 abates com Mori",
+      "stat": "heroi:mori:k",
+      "meta": 100
+    },
+    {
+      "id": "mori_w_50",
+      "titulo": "Cova Vazia",
+      "desc": "50 vitórias com Mori",
+      "stat": "heroi:mori:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
@@ -682,6 +696,14 @@
         "5": "Rastro de Brasa",
         "6": "Tiro Certeiro",
         "7": "Faísca Errante"
+      },
+      "mori": {
+        "2": "Aprendiz de Mori",
+        "3": "Mão na Pá",
+        "4": "Lírio no Bolso",
+        "5": "Vela Acesa",
+        "6": "Escudo dos Outros",
+        "7": "O que Não Enterra"
       }
     }
   }

@@ -113,7 +113,8 @@
     "aion": {"troca": 5, "alcance": 6, "mobilidade": 6, "burst": 6, "controle": 7},
     "atlas": {"troca": 9, "alcance": 3, "mobilidade": 4, "burst": 5, "controle": 9},
     "daiken": {"troca": 7, "alcance": 3, "mobilidade": 7, "burst": 6, "controle": 6},
-    "vorana": {"troca": 4, "alcance": 8, "mobilidade": 8, "burst": 7, "controle": 2}
+    "vorana": {"troca": 4, "alcance": 8, "mobilidade": 8, "burst": 7, "controle": 2},
+    "mori": {"troca": 8, "alcance": 2, "mobilidade": 3, "burst": 3, "controle": 5}
   },
   "_confrontos": "Vantagem do herói da linha contra o da coluna, de -1 a 1. MEDIDA com bots difíceis (ferramentas/medir_confrontos.gd), não é opinião. Refazer quando o balance.json mudar bastante.",
   "confrontos": {

@@ -100,6 +100,17 @@
     "p": "res://assets/ui/icones_skill_pintados/vorana/vorana_passiva.png"
    }
   },
+  "mori": {
+   "nome": "Mori",
+   "icones": {
+    "b": "res://assets/ui/icones_skill_pintados/mori/mori_basico.png",
+    "q": "res://assets/ui/icones_skill_pintados/mori/mori_q.png",
+    "e": "res://assets/ui/icones_skill_pintados/mori/mori_e.png",
+    "s": "res://assets/ui/icones_skill_pintados/mori/mori_shift.png",
+    "r": "res://assets/ui/icones_skill_pintados/mori/mori_r.png",
+    "p": "res://assets/ui/icones_skill_pintados/mori/mori_passiva.png"
+   }
+  },
   "aion": {
    "nome": "Aion",
    "tecelao": {

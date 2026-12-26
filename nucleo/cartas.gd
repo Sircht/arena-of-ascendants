@@ -414,6 +414,7 @@ static func escolher_coroa(g) -> void:
 # bônus que valem a cada round: escudo, ult inicial, voltas da morte. Chame depois de escolher a carta.
 static func bonus_de_round(g, m) -> void:
 	m.voltas = 0
+	m.chg_t.erase("mchama_ate")   # Mori: a Chama Teimosa volta acesa em todo round
 	m.burn_t = 0.0
 	m.burn_dps = 0.0
 	var esc: float = g.modv(m, "escudo_por_round")

@@ -7,8 +7,8 @@ const SKINS := preload("res://nucleo/skins_heroi.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const DUR := 3.8   # dá tempo de ler a dica (ESPAÇO pula)
 # pose de destaque de cada classe na splash
-const POSE := {"war": "atk3", "arc": "pierce3", "mag": "atk4", "dk": "ult4", "brom": "atk4", "ves": "atk_s2", "aion": "selecao", "atlas": "selecao", "daiken": "selecao", "vorana": "selecao"}
-const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0, "ves": 280.0, "aion": 300.0, "atlas": 320.0, "daiken": 300.0, "vorana": 300.0}
+const POSE := {"war": "atk3", "arc": "pierce3", "mag": "atk4", "dk": "ult4", "brom": "atk4", "ves": "atk_s2", "aion": "selecao", "atlas": "selecao", "daiken": "selecao", "vorana": "selecao", "mori": "selecao"}
+const POSE_H := {"war": 270.0, "arc": 270.0, "mag": 250.0, "dk": 300.0, "brom": 300.0, "ves": 280.0, "aion": 300.0, "atlas": 320.0, "daiken": 300.0, "vorana": 300.0, "mori": 310.0}
 const QUOTE := {
 	"war": "\"Fique de pé, se conseguir.\"",
 	"arc": "\"Uma flecha. Um alvo. Fim.\"",
@@ -19,7 +19,8 @@ const QUOTE := {
 	"aion": "\"Eu conheço a última hora de todas as coisas.\"",
 	"atlas": "\"O céu não cai. Eu seguro.\"",
 	"daiken": "\"Escuta. O ar já bateu.\"",
-	"vorana": "\"Mão pra cima. A minha já tá.\""
+	"vorana": "\"Mão pra cima. A minha já tá.\"",
+	"mori": "\"Não, não, não. Hoje ninguém morre.\""
 }
 
 

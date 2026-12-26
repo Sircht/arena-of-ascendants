@@ -22,6 +22,8 @@ const KayKit := preload("res://arena3d/kaykit_retarget.gd")
 const PecasAtlas := preload("res://arena3d/pecas_atlas.gd")
 const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
+const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
+const SkMori := preload("res://herois/skills_mori.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
@@ -76,6 +78,7 @@ var _yaw_ant := 0.0
 var holograma := false           # clone do Passo Anterior: modelo translúcido ciano (virar_holograma)
 var _holo_mat: ShaderMaterial    # material único do holograma, números em data/holograma_aion.json
 var _holo_atacando_ant := 0
+var brilhos := BrilhoHeroi.new()        # velas e lanterna acesas (bloco brilhos do herói)
 var pernas_vivas := PernasVivas.new()   # pernas correm durante o golpe (bloco pernas_vivas do herói)
 var _pernas := {}                # data/daiken_pernas.json (locomocao nas oito direcoes, so quem tem pernas_arquivo)
 var _peso_ninja := 0.0           # peso continuo da pose ninja aplicado agora (0 guarda, 1 bracos para tras)
@@ -209,6 +212,7 @@ func configurar(c: String, caminho := "", skin_id := "") -> bool:
 	_altura_placa_atual = altura_placa_alvo_m()
 	_montar_aura()
 	pernas_vivas.montar(cfg.get("pernas_vivas", {}), esqueleto, ap)
+	brilhos.montar(cfg.get("brilhos", []), esqueleto)
 	return true
 
 
@@ -1092,6 +1096,10 @@ func sincronizar(m, sim, dt: float) -> void:
 		_aion_arma(int(m.aion_forma), dt)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
+	if cls == "mori" and sim != null:
+		var vela: float = 0.25 if not SkMori.chama_pronta(sim, m) else 1.0   # vela fraca = a Chama Teimosa já foi gasta
+		var forte: float = 1.5 if SkMori.em_vigilia(m) else 1.0
+		brilhos.passo(1.0 - transp, {"chama": vela * forte, "lanterna": 0.0 if SkMori.tem_lanterna(m) else forte, "": forte}, dt)
 	# Escudos orbitais leem as placas da passiva: 1, 2 ou 3 escudos.
 	# Fog: este visual so sincroniza quando o corpo esta visivel
 	# (jogo_base seen_by), entao escudo some junto do Atlas, sem xray.
@@ -1252,6 +1260,7 @@ const COR_HEROI := {
 	"brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0),
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
 	"vorana": Color(1.0, 0.56, 0.2),
+	"mori": Color(0.96, 0.84, 0.6),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

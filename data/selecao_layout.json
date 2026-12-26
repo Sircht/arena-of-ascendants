@@ -43,7 +43,8 @@
       "ves",
       "daiken",
       "atlas",
-      "vorana"
+      "vorana",
+      "mori"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -95,6 +96,11 @@
       524,
       225,
       330
+    ],
+    "mori": [
+      470,
+      372,
+      310
     ]
   },
   "fundo": {

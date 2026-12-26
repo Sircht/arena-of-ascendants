@@ -16,6 +16,13 @@
       "dash_impacto": 0.25,
       "dash_pouso_s": 0.08
     },
+    "mori": {
+      "aceleracao_s": 0.13,
+      "parada_s": 0.09,
+      "dash_rastro_s": 0.16,
+      "dash_impacto": 0.5,
+      "dash_pouso_s": 0.14
+    },
     "daiken": {
       "aceleracao_s": 0.055,
       "parada_s": 0.04,

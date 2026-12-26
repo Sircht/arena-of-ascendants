@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://assets/mori/efeitos/jardim.gd" id="1"]
+
+[node name="Vigilia" type="Node3D"]
+script = ExtResource("1")
+raio_m = 7.08
+na_borda = 30
+no_meio = 8
+velas = 9
+cupula = true
+nasce_s = 0.3

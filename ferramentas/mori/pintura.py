@@ -224,6 +224,25 @@ def pintar(G):
     cor[s] = mistura(cor[s], HEX("6a4630"), np.clip((.0055 * (1.3 - t) - d) / .003, 0, 1) * fr * .85)
     cor[s] = mistura(cor[s], HEX("f6e8c8"), np.clip(N[s][:, 1] - .35 + larga[s], 0, 1) * .55)
     cor[s] = mistura(cor[s], HEX("a87c58"), np.clip((-y - .09) / .10, 0, 1) * .55)
+    # alto da cabeça: é o que a câmera do jogo mais vê, então leva sutura, manchas de osso velho e têmpora funda
+    alto = np.clip(N[s][:, 1] * 1.6 - .35, 0, 1)
+    cor[s] = mistura(cor[s], HEX("a98a62"), np.clip(.35 + larga[s] * 3.0 + pinc[s] * 1.1, 0, 1) * (.25 + .45 * alto))
+    zz = .012 * np.sign(np.sin(q[:, 2] * 150)) * np.abs(np.sin(q[:, 2] * 150)) ** .5
+    sut = np.abs(x + zz * .6)
+    zz = .010 * np.sin(x * 170)
+    sut = np.minimum(sut, np.abs(q[:, 2] - .035 + zz))
+    cor[s] = mistura(cor[s], HEX("5e4130"), np.clip((.0075 - sut) / .004, 0, 1) * alto * .85)
+    for pts in ([(-.10, .10), (-.06, .05), (-.085, .00), (-.045, -.06)], [(-.06, .05), (-.02, .035)], [(.11, -.02), (.07, -.05), (.085, -.10)]):
+        d, t = risco(x, q[:, 2], pts)
+        cor[s] = mistura(cor[s], HEX("4a3024"), np.clip((.006 * (1.4 - t) - d) / .003, 0, 1) * alto * .9)
+    cor[s] = mistura(cor[s], HEX("7a5a44"), np.exp(-((ax - .165) / .035) ** 2) * np.clip(1 - np.abs(y - .03) / .10, 0, 1) * .55)
+
+    # acerto para a luz do jogo: o sol da arena bate de cima e clareia tudo que olha para o céu.
+    # Sem isto o azul da folha vira azul-claro e a prata vira branco. (peso, puxa para)
+    for nomes_, peso, tom in (("placa caixao", .66, "1a2440"), ("capa capa_dentro", .70, "141f4a"), ("prata aco", .74, "5a5650"), ("barba", .84, "6e6a70"), ("osso", .93, "a88a62")):
+        s = eh(*nomes_.split())
+        ceu = np.clip(N[s][:, 1], 0, 1)
+        cor[s] = mistura(cor[s] * (1 - (1 - peso) * (.45 + .55 * ceu))[:, None], HEX(tom), .10 + .14 * ceu)
 
     # fogo: miolo claro, ponta laranja; vidro da lanterna com a vela desenhada por dentro
     for nome, c0, h in (("chama", VELA, .165), ("olho", OLHO - (0, .034, 0), .085)):

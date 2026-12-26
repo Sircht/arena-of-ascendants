@@ -9,7 +9,7 @@ static func rodar(_sim) -> Array:
 	if not reg is Dictionary:
 		return ["Ícones pintados: falta data/icones_skill_pintados.json válido"]
 	var herois: Dictionary = reg.get("herois", {})
-	for cls in ["arc", "dk", "war", "brom", "mag", "ves", "atlas", "daiken", "vorana"]:
+	for cls in ["arc", "dk", "war", "brom", "mag", "ves", "atlas", "daiken", "vorana", "mori"]:
 		var icones: Dictionary = herois.get(cls, {}).get("icones", {})
 		for tecla in ["p", "b", "q", "e", "s", "r"]:
 			var caminho := str(icones.get(tecla, ""))

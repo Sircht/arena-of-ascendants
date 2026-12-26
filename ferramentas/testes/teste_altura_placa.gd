@@ -8,7 +8,7 @@ extends RefCounted
 # muda aqui, só a âncora sobe e desce.
 
 const HV := preload("res://arena3d/heroi_visual_3d.gd")
-const HEROIS := ["arc", "dk", "war", "brom", "mag", "ves", "aion", "atlas", "daiken", "vorana"]
+const HEROIS := ["arc", "dk", "war", "brom", "mag", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
 
 
 static func rodar(sim) -> Array:

@@ -17,6 +17,7 @@ extends RefCounted
 
 const IMPACTO := preload("res://combate/impacto.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")
+const MORI := preload("res://herois/skills_mori.gd")
 const FB := preload("res://combate/feedback.gd")
 const STATUS := preload("res://interface/status_personagem.gd")   # efeitos especiais das cartas (todos contra todos)
 
@@ -205,6 +206,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		o = {"src": keep_src}
 		res["bloqueado"] = true
 		IMPACTO.bloqueio(g, t)
+	n = MORI.reduzir(g, t, s, n, hsrc)   # escudo de caixão erguido e Vigília Eterna
 	# vida "fantasma" (barra que desce devagar)
 	if t.ghost_d <= 0.0:
 		t.ghost_hp = maxf(t.ghost_hp, t.hp)
@@ -220,6 +222,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.sfx.play("escudo_quebra", -4.0)
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
+	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: parte do dano vai para o Mori ou para a lanterna
 	var real := minf(n, t.hp)
 	g.boletim.somar(g, t, "recebido", real)
 	if s != null and s.team != t.team:
@@ -282,6 +285,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		o["nivel"] = IMPACTO.FB.nivel_golpe(hsrc, valor, g.sk(s, "b") if s != null else {}, bool(o.get("dot", false)))
 		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
+	if t.hp <= 0.0:
+		MORI.segurar(g, t, hsrc)   # Vigília Eterna e Chama Teimosa
 	# carta "volta da morte": segura o golpe fatal uma vez por round
 	if t.hp <= 0.0 and CARTAS.segurar_morte(g, t):
 		IMPACTO.volta_da_morte(g, t)

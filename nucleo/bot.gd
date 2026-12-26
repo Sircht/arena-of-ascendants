@@ -770,6 +770,42 @@ static func _direcao_livre(g, pos: Vector2, quer: Vector2) -> Vector2:
 
 
 # ---------------------------------------------------------------- skills de cada herói
+# Mori: liga o Elo no aliado mais ferido (sozinho, planta a lanterna do lado), abre o jardim na briga e guarda a
+# Vigília para quando ele ou um aliado estão perto de cair. Durante ela, não sai do círculo.
+static func _skills_mori(g, m, d: float, u: Vector2, r: float, ult: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
+	var MORI = g.SK["mori"]
+	if MORI.em_vigilia(m):
+		var volta := Vector2(MORI.tempo(m, "mv_x") - m.x, MORI.tempo(m, "mv_y") - m.y)
+		if volta.length() > float(rr.get("raio", 170.0)) * 0.6:
+			m.mx = volta.normalized().x
+			m.my = volta.normalized().y
+		m.ps = false
+	var ferido = null
+	for o in MORI.aliados(g, m, false):
+		if not o.dummy and Vector2(o.x - m.x, o.y - m.y).length() < float(e.get("alcance_elo", 260.0)) * 0.95 and (ferido == null or o.hp / o.maxhp < ferido.hp / ferido.maxhp):
+			ferido = o
+	var vida: float = m.hp / maxf(1.0, m.maxhp)
+	var vida_aliado: float = ferido.hp / maxf(1.0, ferido.maxhp) if ferido != null else 1.0
+	if ult and d < float(rr.get("raio", 170.0)) * 1.3 and minf(vida, vida_aliado) < 0.45:
+		m.pr = true
+		return
+	if float(m.cd.get("q", 0.0)) <= 0.0 and r < 0.45 and d < float(q.get("raio", 120.0)) * 0.95:
+		m.pq = true
+	if float(m.cd.get("e", 0.0)) <= 0.0 and r < 0.5:
+		# troca o Elo só quando o outro aliado está bem pior que o atual
+		if ferido != null and ferido != m.mori_elo and (m.mori_elo == null or vida_aliado < m.mori_elo.hp / m.mori_elo.maxhp - 0.25):
+			m.pe = true
+			m.ax = ferido.x
+			m.ay = ferido.y
+		elif ferido == null and m.mori_elo == null and not MORI.tem_lanterna(m) and d < 170.0:
+			var lado := u.orthogonal() * (1.0 if randf() < 0.5 else -1.0) * 70.0 - u * 40.0
+			m.pe = true
+			m.ax = m.x + lado.x
+			m.ay = m.y + lado.y
+	if float(m.cd.get("s", 0.0)) <= 0.0 and d > 130.0 and d < 330.0 and r < 0.3 and not MORI.em_vigilia(m):
+		_dash_para(m, u)
+
+
 # Os alcances vêm do balance.json (g.sk), então mudar um número lá já muda o bot.
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
@@ -836,6 +872,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		if pronto.call("s"):
 			if not piao and d < 100.0 and r < 0.5:
 				_dash_para(m, -u)
+	elif c == "mori":
+		_skills_mori(g, m, d, u, r, ult, q, e, rr)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true

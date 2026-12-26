@@ -190,10 +190,13 @@ func _cena(pasta: String, nome: String) -> void:
 				_andar(0, 0)
 				await _gravar(dir, log, 0.6)
 			"basico":
-				Input.action_press(CTRL.A("ataque"))
-				await _gravar(dir, log, maxf(seg, 1.5))
-				Input.action_release(CTRL.A("ataque"))
-				await _gravar(dir, log, 0.8)
+				# toque rápido: o golpe sai ao soltar o botão (nucleo/clique_basico.gd)
+				for i in range(int(maxf(seg, 1.8) / 0.3)):
+					Input.action_press(CTRL.A("ataque"))
+					await _gravar(dir, log, 0.07)
+					Input.action_release(CTRL.A("ataque"))
+					await _gravar(dir, log, 0.23)
+				await _gravar(dir, log, 0.6)
 			"shift":
 				_andar(1, 0)
 				await _gravar(dir, log, 0.2)

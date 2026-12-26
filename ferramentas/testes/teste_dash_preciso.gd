@@ -12,7 +12,7 @@ static func rodar(sim) -> Array:
 	var bal = JSON.parse_string(FileAccess.get_file_as_string("res://data/balance.json"))
 	if float(bal.get("geral", {}).get("dash_preciso", 0.0)) < 0.5:
 		falhas.append("dash_preciso desligado em data/balance.json")
-	for cls in ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]:
+	for cls in ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori"]:
 		var s: Dictionary = bal.get(cls, {}).get("skills", {}).get("s", {})
 		var alcance := float(s.get("distancia", float(s.get("velocidade", 0.0)) * float(s.get("duracao", 0.0))))
 		if alcance <= 0.0:
@@ -39,7 +39,7 @@ static func rodar(sim) -> Array:
 	if absf(inicio_zona - origem.x) > 0.001 or absf(fim_zona - destino_curto.x) > 0.001:
 		falhas.append("zona de slow do Nocthar nao acompanha o dash curto")
 	var main_gd := FileAccess.get_file_as_string("res://main.gd")
-	if not main_gd.contains('const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana"]'):
+	if not main_gd.contains('const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori"]'):
 		falhas.append("heroi fora do dash preciso todos")
 	if not main_gd.contains("tempo_dash := minf(dt, m.dash)"):
 		falhas.append("ultimo quadro do dash ainda pode passar do destino")

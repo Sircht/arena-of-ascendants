@@ -23,7 +23,8 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"canalizacao_ponteiro", "quantidade_lancas_ponteiro", "dano_lanca_ponteiro", "raio_lanca_ponteiro", "lentidao_lanca_ponteiro",
 	"placas_max", "placas_tempo", "placas_reducao", "atraso_final", "avanco_final", "raio_bloco", "espacamento", "velocidade_inicial", "velocidade_maxima", "giro_inicial_graus", "giro_final_graus", "giro_final_porcentagem", "dano_maximo", "raio_impacto", "atordoa_maximo", "controle_mouse", "tempo_aceleracao", "reboque_distancia_frente", "reboque_distancia_maxima", "reboque_dano_parede", "reboque_dano_parede_extra", "reboque_atordoa_parede", "reboque_atordoa_parede_extra", "knockup_raio_extra", "knockup_duracao",
 	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira",
-	"andar_conjurando", "cooldown_congelar_mesmo_alvo_s", "parar_para_castar", "tempo_parado_castando_s", "ritmo_max", "ritmo_bonus", "ritmo_janela"]
+	"andar_conjurando", "cooldown_congelar_mesmo_alvo_s", "parar_para_castar", "tempo_parado_castando_s", "ritmo_max", "ritmo_bonus", "ritmo_janela",
+	"petala", "petala_aliado", "petala_lanterna", "chama_recarga", "chama_escudo", "chama_duracao", "chama_corrida", "chama_cura_extra", "cura_aliado", "lentidao_forca", "recarga_quebra", "recarga_salvar", "alcance_elo", "alcance_quebra", "raio_mira", "divide_aliado", "divide_paga", "divide_lanterna", "vida_lanterna", "custo_salvar", "lentidao_propria", "ult_por_protecao", "andar_guardando", "guarda_duracao", "alcance_aliado"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -143,6 +144,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_chat.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_mori.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_boreas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_kit.gd").rodar(sim))
@@ -624,8 +626,8 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-21":
-		problems.append("Rede: VERSION deveria ser aoa-lan-21 (Atlas jogavel, placas no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-22":
+		problems.append("Rede: VERSION deveria ser aoa-lan-22 (Atlas jogavel, placas no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
