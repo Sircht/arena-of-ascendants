@@ -3,6 +3,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SALA := preload("res://rede/sala_personalizada.gd")   # cor de cada equipe
+const BARRA_VIDA := preload("res://interface/barra_vida.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome sempre branco na partida
 const GOLD := Color(0.94, 0.7, 0.29)
 const BLUE := Color(0.35, 0.7, 1.0)
@@ -26,26 +27,49 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false) -> void:
 # Referencia do Christopher (13/12/2026): retratos pequenos com barrinha dos
 # dois lados e centro minimo. Sem capsula grande, sem nomes, sem placar no topo.
 # Detalhe completo continua no TAB.
-static func _chip_topo(g, m, x: float, espelhado: bool, cor: Color, rotulo := "") -> void:
+# Desde 24/12/2026 a barra é a mesma que fica sobre o herói (interface/barra_vida.gd): verde você,
+# azul aliado, vermelho inimigo. A cor da equipe virou a faixa embaixo do retrato.
+# `lugar` = posição no ranking (0 esconde). Onde mudar tamanho e cores: data/nome_jogador.json, bloco barra_topo.
+static func _chip_topo(g, m, x: float, espelhado: bool, cor: Color, lugar := 0, pontos := "") -> void:
+	var c: Dictionary = UI.nome_cfg().get("barra_topo", {})
+	var estilo: Dictionary = BARRA_VIDA.cfg(UI.nome_cfg())
+	var moldura := Color.html(str(estilo.get("cor_moldura", "c9b98f")))
 	var dead: bool = m.hp <= 0.0
-	var pr := Rect2(x + 76.0 if espelhado else x, 8, 28, 28)
+	var eu: bool = m == g.P[0]
+	var lado := float(c.get("retrato", 30.0))
+	var pr := Rect2(x + 104.0 - lado if espelhado else x, 7.0, lado, lado)
+	# placa escura que some para o centro: o texto lê em qualquer chão
+	var forte := Color(0.02, 0.025, 0.04, float(c.get("placa_alpha", 0.6)))
+	var fraca := Color(forte, 0.0)
+	var placa := Rect2(x, 7.0, 104.0, lado)
+	var esq := fraca if espelhado else forte
+	var dir := forte if espelhado else fraca
+	g.draw_polygon(PackedVector2Array([placa.position, Vector2(placa.end.x, placa.position.y), placa.end, Vector2(placa.position.x, placa.end.y)]),
+		PackedColorArray([esq, dir, dir, esq]))
+	# barra primeiro: o retrato fica por cima da ponta dela, como uma peça só
+	var larg := 104.0 - lado - 3.0
+	var barra := Rect2(x + 1.0 if espelhado else pr.end.x + 2.0, 11.0, larg, float(c.get("altura", 9.0)))
+	BARRA_VIDA.desenhar_painel(g, m, eu, barra, estilo, espelhado)
 	portrait(g, m.cls, pr, dead)
-	if m == g.P[0]:
-		g.draw_rect(pr.grow(2.0), GOLD, false, 2.0)
+	var faixa := Rect2(pr.position.x, pr.end.y - 3.0, lado, 3.0)
+	g.draw_rect(faixa, cor.darkened(0.55) if dead else cor)
+	g.draw_rect(pr.grow(1.0), Color(0.02, 0.03, 0.05, 0.9), false, 1.0)
+	g.draw_rect(pr, GOLD if eu else (moldura.darkened(0.45) if dead else moldura), false, 2.0 if eu else 1.0)
 	if dead:
-		UI.text(g, "X", Vector2(pr.position.x, pr.position.y + 21), 16, Color(1, 0.4, 0.35), HORIZONTAL_ALIGNMENT_CENTER, 28.0, true)
-	# barrinha de vida colada no retrato, crescendo para o centro da tela
-	var bx := x if espelhado else x + 32.0
-	var fundo := Rect2(bx, 17, 72, 9)
-	g.draw_rect(fundo.grow(1.5), Color(0, 0, 0, 0.75))
-	g.draw_rect(fundo, Color(0.08, 0.08, 0.12, 0.9))
-	if not dead:
-		var w := fundo.size.x * clampf(m.hp / maxf(1.0, m.maxhp), 0.0, 1.0)
-		var fill := Rect2(fundo.end.x - w, fundo.position.y, w, fundo.size.y) if espelhado else Rect2(fundo.position, Vector2(w, fundo.size.y))
-		g.draw_rect(fill, Color(cor, 0.95))
-		g.draw_rect(Rect2(fill.position, Vector2(fill.size.x, 3)), Color(1, 1, 1, 0.35))
-	if rotulo != "":
-		UI.text(g, rotulo, Vector2(bx, 38), 10, Color(1, 1, 1, 0.92), HORIZONTAL_ALIGNMENT_RIGHT if espelhado else HORIZONTAL_ALIGNMENT_LEFT, 72.0, true)
+		var k := pr.grow(-8.0)
+		for par in [[k.position, k.end], [Vector2(k.end.x, k.position.y), Vector2(k.position.x, k.end.y)]]:
+			g.draw_line(par[0], par[1], Color(0.02, 0.03, 0.05, 0.9), 5.0)
+			g.draw_line(par[0], par[1], Color(0.95, 0.27, 0.24), 2.5)
+	if lugar <= 0:
+		return
+	var al := HORIZONTAL_ALIGNMENT_RIGHT if espelhado else HORIZONTAL_ALIGNMENT_LEFT
+	var alfa := 0.55 if dead else 1.0
+	# lugar em dourado, pontos em branco
+	var t_lugar := "%dº" % lugar
+	var fonte := ThemeDB.fallback_font
+	var w := fonte.get_string_size(t_lugar, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 5.0
+	UI.text(g, t_lugar, Vector2(barra.position.x, 34.0), 11, Color(GOLD.lightened(0.25), alfa), al, larg, true)
+	UI.text(g, pontos, Vector2(barra.position.x if espelhado else barra.position.x + w, 34.0), 11, Color(1, 1, 1, alfa), al, larg - w, true)
 
 
 static func _centro_topo(g, titulo: String, detalhe: String, resta: int) -> void:
@@ -78,7 +102,7 @@ static func top_ffa(g) -> void:
 		var x := 10.0 + j * 112.0 if not espelhado else 622.0 + j * 112.0
 		var cor: Color = SALA.cor_equipe(m.team)
 		var na_meta: bool = g.em_matchpoint(m.team)
-		_chip_topo(g, m, x, espelhado, cor, ("★ " if na_meta else "") + "#%d  %d" % [i + 1, g.ffa_pts(m)])
+		_chip_topo(g, m, x, espelhado, cor, i + 1, ("★ %d" if na_meta else "%d pts") % g.ffa_pts(m))
 		if na_meta:
 			# quem está em matchpoint brilha em dourado: é quem precisa cair nesta rodada
 			var brilho := 0.55 + 0.45 * absf(sin(g.gtime * 4.0))

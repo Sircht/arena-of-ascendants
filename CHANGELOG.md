@@ -1,3 +1,8 @@
+## Próxima versão: barras de vida no topo da partida
+- As barras dos jogadores no topo usam a mesma barra que fica sobre o herói: moldura clara, divisões e o pedaço perdido em claro. Verde você, azul aliado, vermelho inimigo.
+- A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.
+- Tamanhos em `data/nome_jogador.json`, bloco `barra_topo`. Foto: `ferramentas/print_barras_topo.gd`.
+
 ## Próxima versão: bots das Runas rotacionam em vez de guardar ponto seguro
 - Disputa das Runas: bot não fica guardando runa segura/perto da base sem ameaça; rotaciona para runa contestada, do inimigo ou ameaçada, e só defende com inimigo perto ou captura em risco. Sem disputa, segura a frente longe da base. Números em `data/runas.json`, `bots`.
 
