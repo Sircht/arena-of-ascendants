@@ -9,6 +9,7 @@ const D := preload("res://interface/hub/dados.gd")
 const MINI := preload("res://interface/hub/miniaturas.gd")
 const NAV := preload("res://nucleo/navegacao_hub.gd")
 const CORREIO := preload("res://nucleo/correio.gd")
+const GUILD := preload("res://nucleo/guild.gd")
 const MARCA := "res://assets/interface/hub/marca-hub.png"
 const LINHA_Y := 62.0
 
@@ -107,7 +108,7 @@ static func _conta(g, mp: Vector2) -> void:
 	if str(eq.get("adorno", "")) != "":
 		nome_r = UI.adorno_atras(g, str(eq["adorno"]), Rect2(x - 4, 6, w + 6, 22))
 		tam = E.T_CORPO
-	C.texto(g, g.acc_name, Vector2(nome_r.position.x, nome_r.get_center().y + tam * 0.36 if tam == E.T_CORPO else 23.0), tam, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
+	C.texto(g, GUILD.nome(g.acc_guild, g.acc_name), Vector2(nome_r.position.x, nome_r.get_center().y + tam * 0.36 if tam == E.T_CORPO else 23.0), tam, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
 	C.texto(g, ("<%s>" % g.acc_title) if g.acc_title != "" else TX.t("perfil.sem_titulo"), Vector2(x, 35), E.T_LEGENDA, E.OURO if g.acc_title != "" else E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w)
 	C.barra(g, Rect2(x, 39, w, 4), nv["frac"])
 	C.texto(g, "%d / %d XP" % [nv["xp"], nv["meta"]], Vector2(x, 54), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w)

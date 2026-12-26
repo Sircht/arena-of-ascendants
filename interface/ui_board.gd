@@ -147,7 +147,7 @@ static func board_ffa(g) -> void:
 		UI.text(g, "%dº" % (g.ffa_rank(m) if g.ffa_duplas else i + 1), Vector2(row.position.x + 6, mid + 5), 14, GOLD if i == 0 else Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
 		var ps := rh - 10.0
 		portrait(g, m.cls, Rect2(row.position.x + 40, y + 3, ps, ps), m.hp <= 0.0)
-		UI.text(g, m.pname, Vector2(row.position.x + 48 + ps, mid + 5), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
+		UI.text(g, m.nome_tela(), Vector2(row.position.x + 48 + ps, mid + 5), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 230.0, true)
 		var vals := {"PTS": str(g.pontos_do_time(m.team)), "ROUNDS": str(m.rwins), "K": str(m.kills), "D": str(m.deaths), "DANO": str(int(m.dmg_done))}
 		for k in hdr:
 			UI.text(g, vals[k], Vector2(panel.position.x + hdr[k] - 30, mid + 6), 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 60.0, true)
@@ -283,11 +283,11 @@ static func board(g) -> void:
 			# adorno de nome atrás do nome, sem tapar as colunas de números
 			if str(m.get("adorno_eq")) != "":
 				var nome_r := UI.adorno_atras(g, str(m.get("adorno_eq")), Rect2(row.position.x + 44, y + 2, 150, 24), Color(1, 1, 1, 0.55) if m.hp <= 0.0 else Color.WHITE)
-				UI.text(g, m.pname, Vector2(nome_r.position.x, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x, true)
+				UI.text(g, m.nome_tela(), Vector2(nome_r.position.x, y + 18), 13, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x, true)
 				if saiu != "":
 					UI.text(g, "<%s>" % saiu, Vector2(row.position.x + 200, y + 18), 11, Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_LEFT, 160.0)
 			else:
-				UI.text(g, m.pname + ("  <%s>" % saiu if saiu != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
+				UI.text(g, m.nome_tela() + ("  <%s>" % saiu if saiu != "" else ""), Vector2(row.position.x + 48, y + 18), 14, CORES.cor_nome(), HORIZONTAL_ALIGNMENT_LEFT, 280.0, true)
 			UI.text(g, g.CLS[m.cls]["name"], Vector2(row.position.x + 48, y + 33), 10, UI.CLS_COL[m.cls].lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 280.0)
 			var kda := float(m.kills + m.assists) / maxf(1.0, float(m.deaths))
 			var vals := {"K": str(m.kills), "D": str(m.deaths), "A": str(m.assists), "KDA": "%.1f" % kda, "DANO": str(int(m.dmg_done)), "RUNAS": str(m.runas_capturadas)}

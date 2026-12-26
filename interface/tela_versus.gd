@@ -14,6 +14,7 @@ extends "res://interface/tela_modular.gd"
 
 signal voltar                     # botão da mensagem de erro
 
+const GUILD := preload("res://nucleo/guild.gd")
 const ARQ_LAYOUT := "res://data/versus_layout.json"
 const ARQ_TEXTOS := "res://data/textos_versus.json"
 const SEL_LAYOUT := "res://data/selecao_layout.json"
@@ -268,6 +269,7 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 	var nome := str(j["n"])
 	if nome == "":
 		nome = tx("bot") if j["bot"] else tx("jogador")
+	nome = GUILD.nome(str(j.get("guild", "")), nome)
 	# com título do jogador são três linhas (nome, título, herói); sem título, duas
 	var tit_jog := str(j.get("titulo", ""))
 	var ys := [0.27, 0.0, 0.54] if tem_barra else [0.34, 0.0, 0.66]

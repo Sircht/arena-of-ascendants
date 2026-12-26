@@ -4,6 +4,8 @@ extends RefCounted
 # A rede (rede/net.gd) copia automaticamente todos os campos daqui para os outros PCs,
 # menos os da lista SKIP de net.gd. Campo novo aqui já vai junto na rede.
 
+const GUILD := preload("res://nucleo/guild.gd")
+
 # ---- identidade
 var cls := "war"               # classe do herói (chave em herois/herois.gd e data/balance.json)
 var bot := false               # controlado pela IA
@@ -125,7 +127,7 @@ var congelar_cd_ate := 0.0  # gtime ate quando o frio nao acumula neste alvo (Bo
 var status_total := {}         # id do status -> duracao total (barra em data/status_personagem.json)
 var status_flash := {}         # id do status -> tempo do flash de aplicacao no chip
 var reveal_t := 0.0            # bateu ou apanhou: aparece mesmo dentro da moita
-var clan_tag := ""           # clan: tag curta antes do nome, data/clan.json
+var guild_tag := ""          # tag da guild, sem colchetes (nucleo/guild.gd)
 var aion_forma := 0            # Aion: 0 Tecelão das Eras (distância), 1 Ponteiro do Ocaso (corpo a corpo)
 var atlas_placas := 0            # Atlas: placas da passiva Placas do Firmamento (0 ate placas_max)
 var atlas_parado_t := 0.0        # Atlas: tempo parado acumulando placa
@@ -247,3 +249,8 @@ var dnova := true              # o próximo golpe começa uma sequência nova
 
 # ---- rede
 var peer := 0                  # partida em rede: id do PC que controla este lutador (0 = este PC ou bot)
+
+
+## Nome como aparece na tela, com a tag da guild: [AOA] Saint. pname continua sem a tag.
+func nome_tela() -> String:
+	return GUILD.nome(guild_tag, pname)

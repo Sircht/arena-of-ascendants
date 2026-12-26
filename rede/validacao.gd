@@ -79,6 +79,17 @@ static func escolha_valida(chave: String, valor, classes: Array) -> bool:
 
 
 # texto vindo de convidado (chat, nome, título): sem quebras de linha nem caracteres de controle, cortado
+# tag da guild: 2 a 5 letras ou números, sem acento; qualquer outra coisa vira "" (sem tag)
+static func limpar_tag(s) -> String:
+	var t := limpar_texto(s, 24).to_upper()
+	if t.length() < 2 or t.length() > 5:
+		return ""
+	for c in t:
+		if not (c >= "A" and c <= "Z") and not (c >= "0" and c <= "9"):
+			return ""
+	return t
+
+
 static func limpar_texto(s, max_len: int = 200) -> String:
 	if typeof(s) != TYPE_STRING and typeof(s) != TYPE_STRING_NAME:
 		return ""

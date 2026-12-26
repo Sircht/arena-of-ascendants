@@ -689,6 +689,11 @@ func codigo_entregas() -> Dictionary:
 	return await _requisicao("POST", "/rest/v1/rpc/minhas_entregas_codigo", {}, true, "")
 
 
+# ---------------------------------------------------------------- guild (nucleo/guild.gd)
+func guild_chamar(funcao: String, corpo: Dictionary) -> Dictionary:
+	return await _requisicao("POST", "/rest/v1/rpc/guild_" + funcao, corpo, true, "")
+
+
 # ---------------------------------------------------------------- loja de Gold (nucleo/loja_gold.gd)
 func loja_gold_ver() -> Dictionary:
 	return await _requisicao("POST", "/rest/v1/rpc/loja_gold_ver", {}, true, "")

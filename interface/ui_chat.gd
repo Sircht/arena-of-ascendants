@@ -8,6 +8,7 @@ extends RefCounted
 # Quem recebe cada mensagem continua sendo o anfitrião em rede/chat.gd.
 
 const UI := preload("res://interface/ui.gd")
+const GUILD := preload("res://nucleo/guild.gd")
 const CANAIS := ["geral", "equipe", "guild", "sussurro", "sistema", "combate"]
 const ROTULOS := {"geral": "Geral", "equipe": "Equipe", "guild": "Guild", "sussurro": "Sussurro", "sistema": "Sistema", "combate": "Combate"}
 const CORES := {
@@ -273,6 +274,8 @@ static func linha(m: Dictionary, prefixo := true, horario := false) -> String:
 		pre += "[%d:%02d] " % [t / 60, t % 60]
 	if prefixo and canal != "geral":
 		pre += "[%s] " % ROTULOS.get(canal, canal)
+	if autor != "" and canal != "guild":      # no canal da guild todos têm a mesma tag
+		autor = GUILD.nome(str(m.get("guild", "")), autor)
 	match canal:
 		"sussurro":
 			var alvo := str(m.get("alvo", ""))

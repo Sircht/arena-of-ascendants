@@ -3,6 +3,7 @@ extends RefCounted
 # Configurações formam um grupo com as mesmas subabas (opcoes), aberto pelo cartão da conta.
 # Dados: nucleo/accounts.gd (get_profile e get_history), gravados ao fim de cada partida.
 
+const GUILD := preload("res://nucleo/guild.gd")
 const PRG := preload("res://nucleo/progress.gd")
 const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
@@ -64,7 +65,7 @@ static func _resumo(g) -> void:
 	var com_adorno := str(eq.get("adorno", "")) != ""
 	if com_adorno:
 		nome_r = g.UI.adorno_atras(g, str(eq["adorno"]), Rect2(tx - 6, r.position.y + 16, 210, 34))
-	C.nobre(g, g.acc_name, Vector2(nome_r.position.x, r.position.y + (39 if com_adorno else 40)), E.T_TITULO - (3 if com_adorno else 0), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
+	C.nobre(g, GUILD.nome(g.acc_guild, g.acc_name), Vector2(nome_r.position.x, r.position.y + (39 if com_adorno else 40)), E.T_TITULO - (3 if com_adorno else 0), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, nome_r.size.x)
 	var pioneiro := D.numero_pioneiro(g)
 	var linha := ("<%s>" % g.acc_title) if g.acc_title != "" else C.UI.IDIOMA.t(TX.t("perfil.sem_titulo"))
 	if pioneiro > 0:

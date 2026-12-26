@@ -238,6 +238,7 @@ var sfx
 var fx
 var acc_name := ""
 var acc_title := ""
+var acc_guild := ""     # tag da guild, sem colchetes (nucleo/guild.gd)
 var accounts
 var supabase   # nucleo/supabase_cliente.gd: login online, nome único e progresso (offline cai no local)
 var f_name := ""               # nome da conta que entrou (chave da conta em nucleo/accounts.gd)
@@ -620,6 +621,7 @@ func _ready() -> void:
 			f_name = str(volta.get("f_name", ""))
 			acc_name = str(volta["acc_name"])
 			acc_title = str(volta.get("acc_title", ""))
+			acc_guild = str(volta.get("acc_guild", ""))
 			favs = volta.get("favs", [])
 			is_adm = bool(volta.get("is_adm", false))
 			my_cls = str(volta.get("my_cls", my_cls))
@@ -937,10 +939,7 @@ func dojo_reset_skills() -> void:
 func start_training() -> void:
 	P = [make_team_fighter(my_cls, 0, 0)]
 	P[0].pname = acc_name
-	if FileAccess.file_exists("res://data/clan.json"):
-		var clan_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/clan.json"))
-		if clan_cfg is Dictionary:
-			P[0].clan_tag = str(clan_cfg.get("tag", "")).strip_edges().left(5).to_upper()
+	P[0].guild_tag = acc_guild
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
@@ -3376,6 +3375,7 @@ func logout() -> void:
 	hadm_acc = ""
 	acc_name = ""
 	acc_title = ""
+	UIH.NUCLEO_GUILD.limpar(self)
 	favs = []
 	# sair da conta = esquecer a senha lembrada (e o entrar automático) neste computador
 	accounts.forget()
@@ -5167,7 +5167,7 @@ func begin() -> void:
 		var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
-			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
+			"acc_title": acc_title, "acc_guild": acc_guild, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
 			"enemy_cls": enemy_cls, "bot_names": bot_names,
@@ -5502,6 +5502,7 @@ func start_round() -> void:
 	for i in range(mini(P.size(), keep_pocao.size())):
 		P[i].cd["p"] = float(keep_pocao[i])
 	P[0].pname = acc_name
+	P[0].guild_tag = acc_guild
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""

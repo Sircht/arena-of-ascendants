@@ -19,7 +19,10 @@
   "colecao": "Pesquisar...",
   "conquistas": "Pesquisar conquista...",
   "codigo": "Código de resgate",
-  "amigo": "Nome do jogador"
+  "amigo": "Nome do jogador",
+  "guild_nome": "Nome da guild",
+  "guild_tag": "Tag",
+  "guild_convite": "Nome do jogador"
  },
  "jogar": {
   "titulo": "JOGAR",
@@ -38,7 +41,8 @@
    "missoes": "Missões do dia",
    "passe": "Passe da Ascensão",
    "dojo": "Dojo",
-   "amigos": "Amigos"
+   "amigos": "Amigos",
+   "guild": "Guild"
   }
  },
  "personagens": {
@@ -278,6 +282,76 @@
   "remover": "Remover",
   "cancelar": "Cancelar"
  },
+ "guild": {
+  "titulo": "Guild",
+  "sem": "Sem guild",
+  "um_convite": "1 convite",
+  "convites_n": "%d convites",
+  "criar_titulo": "Criar uma guild",
+  "criar_info": "A tag tem de 2 a 5 letras ou números e aparece antes do seu nome. Nome e tag não mudam depois.",
+  "previa": "Vai aparecer assim:",
+  "criar": "Criar",
+  "convites": "Convites recebidos",
+  "sem_convites": "Nenhum convite",
+  "sem_convites_info": "Quando uma guild convidar você, o convite aparece aqui.",
+  "convite_de": "Convite de %s",
+  "aceitar": "Aceitar",
+  "recusar": "Recusar",
+  "convidar": "Convidar",
+  "cancelar": "Cancelar",
+  "enviado": "Convite enviado",
+  "membros": "%d de 50 membros",
+  "sair": "Sair da guild",
+  "confirmar": "Confirmar?",
+  "expulsar": "Expulsar",
+  "promover": "Promover",
+  "rebaixar": "Rebaixar",
+  "liderar": "Dar liderança",
+  "cargos": {
+   "lider": "Líder",
+   "oficial": "Oficial",
+   "membro": "Membro"
+  },
+  "tentar": "Tentar de novo",
+  "estados": {
+   "sem_conta": "Entre com a conta online",
+   "indisponivel": "Guild ainda não está disponível",
+   "rede": "Sem conexão com o servidor",
+   "erro": "O servidor não respondeu direito"
+  },
+  "estados_info": {
+   "sem_conta": "A guild fica guardada na sua conta online, para valer em qualquer computador.",
+   "indisponivel": "Volte daqui a pouco.",
+   "rede": "Confira a internet e tente de novo.",
+   "erro": "Tente de novo daqui a pouco."
+  },
+  "feito": {
+   "criar": "Guild criada!",
+   "convidar": "Convite enviado",
+   "sair": "Você saiu da guild",
+   "aceitar": "Bem-vindo à guild!"
+  },
+  "erros": {
+   "espere": "Espere o pedido anterior terminar.",
+   "sem_conta": "Entre com a conta online.",
+   "indisponivel": "Guild ainda não está disponível.",
+   "rede": "Sem conexão. Tente de novo.",
+   "erro": "Não deu certo. Tente de novo.",
+   "tag_invalida": "A tag precisa de 2 a 5 letras ou números, sem acento.",
+   "nome_invalido": "O nome precisa de 3 a 24 letras ou números.",
+   "tag_em_uso": "Essa tag já está em uso.",
+   "nome_em_uso": "Já existe uma guild com esse nome.",
+   "ja_tem_guild": "Você já está em uma guild.",
+   "sem_guild": "Você não está mais nessa guild.",
+   "sem_permissao": "Seu cargo não permite isso.",
+   "jogador_nao_existe": "Jogador não encontrado.",
+   "jogador_tem_guild": "Esse jogador já está em uma guild.",
+   "guild_cheia": "A guild está cheia.",
+   "muitos_convites": "Convites demais esperando resposta.",
+   "convite_nao_existe": "Esse convite não vale mais.",
+   "cargo_invalido": "Cargo inválido."
+  }
+ },
  "ouro": {
   "titulo": "Prata da partida",
   "total": "Total",
@@ -401,7 +475,7 @@
    "tremor": "Tremida da tela",
    "numeros_dano": "Números de dano",
    "compartilhar": "Enviar dados anônimos",
-  "modo_admin": "Modo admin (console na crase)",
+   "modo_admin": "Modo admin (console na crase)",
    "dojo_ult": "Ult cheia",
    "dojo_heroi": "Seu herói",
    "dojo_simulador": "Herói simulado",

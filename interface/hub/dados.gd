@@ -10,6 +10,7 @@ const PRG := preload("res://nucleo/progress.gd")
 const COL := preload("res://nucleo/colecao.gd")
 const SKINS := preload("res://nucleo/skins_heroi.gd")
 const SPL := preload("res://interface/splash.gd")
+const GUILD := preload("res://nucleo/guild.gd")
 const AMIGOS := preload("res://nucleo/amigos.gd")
 
 static var _json := {}
@@ -129,6 +130,17 @@ static func resumo_amigos(g) -> String:
 	if n == 0:
 		return TX.t("amigos.nenhum")
 	return TX.t("amigos.um") if n == 1 else TX.t("amigos.varios", [n])
+
+
+static func convites_guild() -> int:
+	return GUILD.dados.get("convites", []).size()
+
+
+static func resumo_guild() -> String:
+	if GUILD.tem():
+		return "[%s]" % GUILD.dados["guild"]["tag"]
+	var n := convites_guild()
+	return TX.t("guild.sem") if n == 0 else (TX.t("guild.um_convite") if n == 1 else TX.t("guild.convites_n", [n]))
 
 
 # ---------------------------------------------------------------- coleção
