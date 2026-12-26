@@ -51,7 +51,7 @@ static func rodar(sim) -> Array:
 					dano_txt = str(r[1])
 			if dano_txt.get_slice(" ", 0) != str(roundi(f["bruto"])):
 				problemas.append("Skills: tooltip %s.%s '%s' não mostra o total da fórmula %s" % [cls, tecla, dano_txt, UI.num(f["bruto"])])
-			var tipo_txt: String = {"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(str(S["tipo_dano"]), "")
+			var tipo_txt: String = UI.IDIOMA.t({"fisico": "físico", "magico": "mágico", "verdadeiro": "verdadeiro"}.get(str(S["tipo_dano"]), ""))
 			if not dano_txt.contains(tipo_txt) or not dano_txt.contains("[icone:%s]" % str(S["tipo_dano"])):
 				problemas.append("Skills: tooltip %s.%s sem símbolo PNG e tipo %s" % [cls, tecla, tipo_txt])
 			for emoji in ["⚔", "✦", "◆", "♥"]:
