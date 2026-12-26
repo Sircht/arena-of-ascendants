@@ -40,6 +40,7 @@ static func rodar(sim) -> Array:
 	sim.remove_child(cam)
 	cam.free()
 	_passivas(sim, falha)
+	_topo(sim, falha)
 	return problemas
 
 
@@ -90,3 +91,16 @@ static func _passivas(sim, falha: Callable) -> void:
 		sem.cls = "war"
 		if not BARRA.passiva(sim, sem, c).is_empty() or BARRA.altura_total(m, c) <= BARRA.altura_total(sem, c):
 			falha.call("espaço da faixa da passiva errado")
+
+
+# Barras do topo da partida, pedido de Christopher em 24/12/2026: mesma barra de cima do herói,
+# e a do lado direito esvazia para o centro da tela, encostada no retrato.
+static func _topo(sim, falha: Callable) -> void:
+	var r := Rect2(100, 10, 70, 9)
+	if BARRA._fatia(r, 0.0, 0.5) != Rect2(100, 10, 35, 9) or BARRA._fatia(r, 0.0, 0.5, true) != Rect2(135, 10, 35, 9):
+		falha.call("barra espelhada do topo não encosta no retrato")
+	var c: Dictionary = sim.UI.nome_cfg().get("barra_topo", {})
+	if c.is_empty():
+		falha.call("bloco barra_topo ausente em data/nome_jogador.json")
+	if not FileAccess.get_file_as_string("res://interface/ui_board.gd").contains("BARRA_VIDA.desenhar_painel"):
+		falha.call("topo da partida deixou de usar a barra padrão")

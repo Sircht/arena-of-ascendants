@@ -57,19 +57,30 @@ static func desenhar(g, m, is_player: bool, topo: Vector2, c: Dictionary) -> voi
 	_marcadores(g, m, Vector2(vida.position.x, caixa.end.y + mold + 2.0), larg)
 
 
-static func _vida(g, m, is_player: bool, r: Rect2, c: Dictionary) -> void:
+## Mesma barra dentro da interface fixa: `r` é a área da vida. Espelhada, a vida esvazia para o
+## outro lado. Usada nos jogadores do topo da partida (interface/ui_board.gd).
+static func desenhar_painel(g, m, is_player: bool, r: Rect2, c: Dictionary, espelhada := false) -> void:
+	var mold := float(c.get("moldura_px", 1.0))
+	g.draw_rect(r.grow(mold + 1.0), _cor(c, "cor_sombra", "05070db0"))
+	var cor_mold := _cor(c, "cor_moldura", "c9b98f")
+	g.draw_rect(r.grow(mold), cor_mold.darkened(0.45) if m.hp <= 0.0 else cor_mold)   # eliminado: apagada
+	g.draw_rect(r, _cor(c, "cor_fundo", "1a1c22"))
+	_vida(g, m, is_player, r, c, espelhada)
+
+
+static func _vida(g, m, is_player: bool, r: Rect2, c: Dictionary, espelhada := false) -> void:
 	var total := maxf(1.0, m.maxhp)
 	var pct := clampf(m.hp / total, 0.0, 1.0)
 	var fantasma := clampf(m.ghost_hp / total, pct, 1.0)
 	var escudo_pct := clampf(m.escudo / total, 0.0, 1.0)
 	# pedaço que acabou de perder: claro, some devagar
 	if fantasma > pct:
-		g.draw_rect(_fatia(r, pct, fantasma), _cor(c, "cor_perda", "fff4dc"))
-	_faixa(g, _fatia(r, 0.0, pct), CORES.cor(g, m, is_player), c)
+		g.draw_rect(_fatia(r, pct, fantasma, espelhada), _cor(c, "cor_perda", "fff4dc"))
+	_faixa(g, _fatia(r, 0.0, pct, espelhada), CORES.cor(g, m, is_player), c)
 	if escudo_pct > 0.0:
 		# escudo segue depois da vida; com a vida cheia, cobre o fim da barra para nunca sumir
 		var ini := minf(pct, 1.0 - escudo_pct)
-		_faixa(g, _fatia(r, ini, ini + escudo_pct), _cor(c, "cor_escudo", "bfe6ff"), c)
+		_faixa(g, _fatia(r, ini, ini + escudo_pct, espelhada), _cor(c, "cor_escudo", "bfe6ff"), c)
 	_tiques(g, r, maxi(1, int(c.get("segmentos", 5))), c)
 
 
@@ -83,7 +94,9 @@ static func _passiva(g, r: Rect2, pas: Dictionary, c: Dictionary) -> void:
 	_tiques(g, r, pas["maximo"], c)
 
 
-static func _fatia(r: Rect2, de: float, ate: float) -> Rect2:
+static func _fatia(r: Rect2, de: float, ate: float, espelhada := false) -> Rect2:
+	if espelhada:
+		return Rect2(r.end.x - r.size.x * ate, r.position.y, r.size.x * (ate - de), r.size.y)
 	return Rect2(r.position.x + r.size.x * de, r.position.y, r.size.x * (ate - de), r.size.y)
 
 
