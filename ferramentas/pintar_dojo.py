@@ -20,11 +20,11 @@ rng = np.random.default_rng(7)
 
 PEDRA = (58, 66, 92)        # laje azul do pátio
 CREME = (158, 141, 113)      # pedra clara do altar e da faixa dos buffs
-OURO = (196, 140, 52)
-OURO_ESC = (112, 74, 28)
+OURO = (150, 124, 84)
+OURO_ESC = (92, 72, 50)
 NOITE = (34, 40, 72)
-AZUL = (44, 104, 206)
-VERM = (190, 52, 52)
+AZUL = (84, 110, 150)
+VERM = (158, 92, 92)
 
 
 def px(x_sim, y_sim):        # pixel da simulação (24 = 1 m, relativo ao centro) -> pixel da pintura
@@ -65,89 +65,55 @@ def mascara(desenho, borrar=0):
 
 
 def pintar_piso():
-    im = lajes(W, H, int(E * 1.6), PEDRA, NOITE)
-    creme = lajes(W, H, int(E * 1.0), CREME, (104, 88, 66), 7)
-    d = ImageDraw.Draw(im)
-    alvos = D["alvos"]
-    xs = [a["x"] for a in alvos]
-    ys = sorted({a["y"] for a in alvos})
-    x0, x1 = px(min(xs) - 42, 0)[0], px(max(xs) + 42, 0)[0]
-    y0, y1 = px(0, ys[0] - 36)[1], px(0, ys[-1] + 36)[1]
-    meio = W / 2
-
-    # quadra: metade azul do time aliado, metade vermelha do inimigo
-    esq = mascara(lambda q: q.rectangle([x0, y0, meio, y1], fill=255))
-    dir_ = mascara(lambda q: q.rectangle([meio, y0, x1, y1], fill=255))
-    tingir(im, esq, AZUL, 0.15)
-    tingir(im, dir_, VERM, 0.22)
-    # raias: faixa mais clara por onde os tiros passam
-    for y in ys:
-        cy = px(0, y)[1]
-        tingir(im, mascara(lambda q: q.rectangle([x0, cy - E * .52, x1, cy + E * .52], fill=255)), (150, 160, 205), 0.17)
-        for lado, cor in ((-1, AZUL), (1, VERM)):
-            for k in range(3):   # setas apontando para o outro lado
-                cx = meio + lado * E * (2.2 + k * 1.15)
-                p = -lado
-                d.line([(cx - p * 13, cy - 24), (cx + p * 13, cy), (cx - p * 13, cy + 24)],
-                       fill=tuple(min(255, int(c * .75 + 50)) for c in cor), width=9, joint="curve")
-        for yy in (cy - E * .52, cy + E * .52):
-            d.line([(x0, yy), (x1, yy)], fill=(98, 108, 150), width=3)
-    moldura(d, [x0, y0, x1, y1])
-    d.line([(meio, y0), (meio, y1)], fill=OURO_ESC, width=14)
-    d.line([(meio, y0), (meio, y1)], fill=OURO, width=7)
-    for a in alvos:              # base de cada dummy na cor do time
-        cx, cy = px(a["x"], a["y"])
-        anel(d, cx, cy, E * .86, 10, OURO_ESC, NOITE)
-        anel(d, cx, cy, E * .76, 9, AZUL if a["time"] == "aliado" else VERM, NOITE)
-
-    # altar: medalhão de pedra clara, com um menor para o terminal, ligados por um passo
-    S = D["simulador"]
-    ax, ay = px(S["plataforma_x"], S["plataforma_y"])
-    tx, ty = px(S["x"], S["y"])
-    R, r = E * (float(S["plataforma_raio_m"]) + 1.0), E * 1.05
-    for extra, cor in ((13, OURO_ESC), (9, OURO), (0, None)):
-        def forma(q, e=extra):
-            q.ellipse([ax - R - e, ay - R - e, ax + R + e, ay + R + e], fill=255)
-            q.ellipse([tx - r - e, ty - r - e, tx + r + e, ty + r + e], fill=255)
-            q.rectangle([tx, ty - E * .5 - e, ax, ty + E * .5 + e], fill=255)
-        m = mascara(forma)
-        if cor:
-            im.paste(cor, (0, 0), m)
-        else:
-            im.paste(creme, (0, 0), m)
-    d.ellipse([ax - R + 22, ay - R + 22, ax + R - 22, ay + R - 22], outline=OURO_ESC, width=5)
-    for k in range(16):          # raios de sol em volta do altar
-        a = math.tau * k / 16
-        r0, r1 = R - 26, R - (62 if k % 2 else 48)
-        d.line([(ax + math.cos(a) * r0, ay + math.sin(a) * r0), (ax + math.cos(a) * r1, ay + math.sin(a) * r1)], fill=OURO, width=7)
-
-    # faixa dos buffs: uma laje clara só, com todos na mesma linha
-    pecas = [D["carga_suprema"], D["recarga"]] + D["buffs"]["pontos"]
-    bx = [b["x"] for b in pecas]
-    a0, b0 = px(min(bx) - 52, pecas[0]["y"] - 35)
-    a1, b1 = px(max(bx) + 52, pecas[0]["y"] + 35)
-    im.paste(creme, (0, 0), mascara(lambda q: q.rounded_rectangle([a0, b0, a1, b1], 26, fill=255)))
-    moldura(d, [a0, b0, a1, b1], 26)
-    ordem = sorted(bx)
-    for u, v in zip(ordem, ordem[1:]):   # losango de ouro entre um buff e outro
-        cx, cy = px((u + v) / 2, pecas[0]["y"])
-        d.polygon([(cx, cy - 20), (cx + 13, cy), (cx, cy + 20), (cx - 13, cy)], fill=OURO, outline=OURO_ESC)
-
-    # friso em volta de tudo e cantos
-    moldura(d, [26, 26, W - 26, H - 26])
-    for sx in (0, 1):
-        for sy in (0, 1):
-            cx, cy = (W - 74 if sx else 74), (H - 74 if sy else 74)
-            d.polygon([(cx, cy - 26), (cx + 26, cy), (cx, cy + 26), (cx - 26, cy)], fill=OURO, outline=OURO_ESC)
-
-    # sombra suave na beirada e grão de pincel
-    a = np.asarray(im, np.float32)
-    yy, xx = np.mgrid[0:H, 0:W]
-    beira = np.minimum(np.minimum(xx, W - xx), np.minimum(yy, H - yy)).astype(np.float32)
-    a *= (0.74 + 0.26 * np.clip(beira / 170, 0, 1))[..., None]
-    a += (ruido(W, H, 90, 20) + ruido(W, H, 14, 9))[..., None]
-    Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).save(SAIDA / "dojo_piso.png")
-
+        """Piso do Dojo na linguagem do mapa principal: laje de pedra clara
+        (asset reutilizado), enso sumi-e fino, caminhos de pedra nas raias e
+        medalhões discretos nos spawns. Sem moldura dourada, sem metades
+        azul/rosa e sem setas (era pintura de quadra, não debug/overlay)."""
+        import math as _math, os as _os, random as _rnd
+        from PIL import Image as _Im, ImageDraw as _Dr
+        W, H = 2048, 1152
+        img = _Im.new("RGB", (W, H), (196, 188, 168))
+        for _cand in ("assets/arena3d/laje_pintada.png", "assets/texturas_mapa/laje_pintada.png"):
+            if _os.path.exists(_cand):
+                _laje = _Im.open(_cand).convert("RGB").resize((512, 512))
+                for _y in range(0, H, 512):
+                    for _x in range(0, W, 512):
+                        img.paste(_laje, (_x, _y))
+                break
+        d = _Dr.Draw(img, "RGBA")
+        _rnd.seed(7)
+        for _x in range(0, W, 256):
+            d.line([(_x, 0), (_x, H)], fill=(120, 112, 96, 90), width=3)
+        for _y in range(0, H, 256):
+            d.line([(0, _y), (W, _y)], fill=(120, 112, 96, 90), width=3)
+        for _ in range(2600):
+            _x, _y = _rnd.randrange(W), _rnd.randrange(H)
+            _v = _rnd.choice((150, 170, 215, 228))
+            d.point((_x, _y), fill=(_v, _v - 6, _v - 22, 70))
+        cx, cy = W // 2, H // 2
+        for _fy in (0.22, 0.5, 0.78):
+            _y = int(H * _fy)
+            d.rectangle([90, _y - 62, W - 90, _y + 62], fill=(222, 214, 192, 120))
+            d.line([(90, _y - 62), (W - 90, _y - 62)], fill=(58, 54, 48, 150), width=3)
+            d.line([(90, _y + 62), (W - 90, _y + 62)], fill=(58, 54, 48, 150), width=3)
+        d.rectangle([cx - 150, 70, cx + 150, H - 70], fill=(126, 160, 138, 46))
+        for _i in range(90):
+            _a0 = -2.4 + _i * 0.062; _a1 = _a0 + 0.07
+            _r = 250 - _i * 0.55
+            _w = max(3, int(15 * (1 - _i / 110)))
+            d.line([(cx + _r * _math.cos(_a0), cy + _r * _math.sin(_a0)),
+                    (cx + _r * _math.cos(_a1), cy + _r * _math.sin(_a1))],
+                   fill=(44, 42, 40, 215), width=_w)
+        d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], outline=(96, 84, 66, 170), width=4)
+        for _x, _cor in ((170, (84, 116, 168)), (W - 170, (188, 104, 124))):
+            d.ellipse([_x - 58, cy - 58, _x + 58, cy + 58], fill=_cor + (110,), outline=(58, 54, 48, 190), width=4)
+            d.ellipse([_x - 26, cy - 26, _x + 26, cy + 26], outline=(240, 234, 218, 200), width=3)
+        d.rectangle([26, 26, W - 27, H - 27], outline=(74, 60, 46, 220), width=7)
+        d.rectangle([44, 44, W - 45, H - 45], outline=(58, 54, 48, 120), width=2)
+        img.save("assets/arena3d/dojo_piso.png")
+        img.resize((1024, 576)).save("print-piso-dojo.png")
+        print("piso do Dojo repintado")
+    
 
 def anel(d, cx, cy, r, larg, cor, miolo):
     d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=cor)

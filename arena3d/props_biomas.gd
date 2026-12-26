@@ -12,6 +12,9 @@ const PASTA := "res://assets/arena3d/biomas/"
 const BIOMAS := ["jardim", "gelo", "deserto", "lava"]   # ordem dos canais de mapa_biomas.png; o resto é "centro"
 const SETOR_M := 35.0      # lado do setor (m)
 const LOD_M := 62.0        # daqui para longe, modelo leve (a câmera de jogo fica a ~40 m)
+# luz em volta do cristal grande de cada bioma: cor e força (alfa); bioma fora da lista não brilha
+const HALO := {"gelo": Color(0.45, 0.85, 1.0, 0.30), "lava": Color(1.0, 0.32, 0.10, 0.42), "centro": Color(0.40, 0.85, 1.0, 0.36)}
+const HALO_RAIO_M := 3.4
 const LADO_ATLAS := 2      # o atlas tem 2 x 2 pinceladas
 
 var material: ShaderMaterial
@@ -53,6 +56,8 @@ func _pinceladas() -> Texture2DArray:
 
 # bioma que manda no ponto (x, z), pelo mesmo mapa que pinta o chão
 func bioma_em(x: float, z: float) -> String:
+	if _mapa.has_method("bioma_do_ponto"):
+		return _mapa.bioma_do_ponto(x, z)   # mapa que não usa a pintura da arena (mapa_runas.gd)
 	var u := clampi(int((x / _mapa.larg + 0.5) * _img_biomas.get_width()), 0, _img_biomas.get_width() - 1)
 	var w := clampi(int((z / _mapa.prof + 0.5) * _img_biomas.get_height()), 0, _img_biomas.get_height() - 1)
 	var c := _img_biomas.get_pixel(u, w)
@@ -85,6 +90,7 @@ func por(bioma: String, peca: String, t: Transform3D, sombra := true, dono := -1
 
 # transforma as filas em MultiMesh
 func montar() -> void:
+	_halos()
 	for f in _filas.values():
 		var cheia := malha(f["bioma"], f["peca"])
 		var leve := malha(f["bioma"], str(f["peca"]) + "_lod1")
@@ -102,6 +108,35 @@ func montar() -> void:
 			_no(longe, 0.0, LOD_M, GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY)
 		total_instancias += (f["lista"] as Array).size()
 	_filas.clear()
+
+
+func _halos() -> void:
+	var lista := []
+	for f in _filas.values():
+		if f["peca"] == "cristal_g" and HALO.has(f["bioma"]):
+			for item in f["lista"]:
+				lista.append([(item[0] as Transform3D).origin + Vector3(0, 1.3, 0), HALO[f["bioma"]]])
+	if lista.is_empty():
+		return
+	var quadro := QuadMesh.new()
+	quadro.size = Vector2(2, 2)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_colors = true
+	mm.mesh = quadro
+	mm.instance_count = lista.size()
+	for k in range(lista.size()):
+		mm.set_instance_transform(k, Transform3D(Basis.from_scale(Vector3.ONE * HALO_RAIO_M), lista[k][0]))
+		mm.set_instance_color(k, lista[k][1])
+	var no := MultiMeshInstance3D.new()
+	no.name = "HaloCristais"
+	no.multimesh = mm
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/halo_cristal.gdshader")
+	no.material_override = mat
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(no)
+	total_malhas += 1
 
 
 func _lote(m: Mesh, lista: Array) -> MultiMesh:
@@ -144,6 +179,9 @@ func opacidade(dono: int, alfa: float) -> void:
 func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1050
+	var canteiro := FastNoiseLite.new()
+	canteiro.seed = 24
+	canteiro.frequency = 0.09
 	var lado: float = _mapa.larg * 0.5 - 1.0
 	for k in range(int(densidade * _mapa.larg * _mapa.prof)):
 		var p := Vector2(rng.randf_range(-lado, lado), rng.randf_range(-lado, lado))
@@ -163,8 +201,12 @@ func decorar(ocupado: Array, trilha: Image, densidade: float) -> void:
 		# colado na peça sempre entra; em chão aberto só um em cada cinco
 		if perto < 0.35 or sorte > (0.95 if perto < 1.6 else 0.2):
 			continue
+		var bioma := bioma_em(p.x, p.y)
+		# o mato nasce em grupos: canteiros cheios e clareiras limpas, em vez de salpicado por igual
+		if perto >= 1.0 and canteiro.get_noise_2d(p.x, p.y) < 0.12:
+			continue
 		var peca := "enfeite" if rng.randf() < 0.16 else "tufo"
-		por(bioma_em(p.x, p.y), peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
+		por(bioma, peca, _pose(Vector3(p.x, _mapa.altura(p.x, p.y), p.y), giro, Vector3.ONE * tam), false)
 
 
 # pedras que escondem a borda reta das células: costa (grandes, descendo no vazio) e beiradas do platô

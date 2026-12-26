@@ -61,6 +61,11 @@ static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_se
 	return true
 
 
+# clique numa runa (Disputa das Runas): só o número de uma runa que existe; -1 = recusado
+static func limpar_runa(i, total: int) -> int:
+	return i if typeof(i) == TYPE_INT and i >= 0 and i < total else -1
+
+
 # escolhas do lobby (c_set): só herói que existe e cor de equipe da paleta
 static func escolha_valida(chave: String, valor, classes: Array) -> bool:
 	match chave:

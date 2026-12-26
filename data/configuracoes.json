@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Configurações do jogo. grupos = o que aparece na lista geral, em que coluna e em que ordem. dojo = o que aparece na aba que o ESC abre no Dojo. linhas = tipo de cada controle: porcento (min, max e cem = o valor que aparece como 100%), liga, opcoes ou botao. padroes = valor de quem nunca mexeu. Os textos ficam em data/hub_textos.json, bloco config.",
+  "_LEIA": "Configurações do jogo. grupos = o que aparece na lista geral, em que coluna e em que ordem. minimapa = o que aparece na tela de ajuste do minimapa. dojo = o que aparece na aba que o ESC abre no Dojo. linhas = tipo de cada controle: porcento (min, max e cem = o valor que aparece como 100%), liga, opcoes ou botao. padroes = valor de quem nunca mexeu; mapa_x e mapa_y = canto de baixo à direita do minimapa na tela 960x600. Os textos ficam em data/hub_textos.json, bloco config.",
   "grupos": [
     {
       "id": "som",
@@ -17,7 +17,8 @@
       "id": "controles",
       "coluna": 0,
       "linhas": [
-        "teclas"
+        "teclas",
+        "minimapa"
       ]
     },
     {
@@ -37,7 +38,8 @@
         "idioma",
         "tremor",
         "numeros_dano",
-        "compartilhar"
+        "compartilhar",
+        "modo_admin"
       ]
     }
   ],
@@ -48,6 +50,13 @@
     "dojo_cd",
     "dojo_vida",
     "dojo_inimigo"
+  ],
+  "minimapa": [
+    "mapa_on",
+    "mapa_tam",
+    "mapa_zoom",
+    "mapa_opac",
+    "mapa_simb"
   ],
   "linhas": {
     "volume": {
@@ -152,6 +161,40 @@
     },
     "dojo_simulador": {
       "tipo": "botao"
+    },
+    "minimapa": {
+      "tipo": "botao",
+      "largura": 96
+    },
+    "mapa_on": {
+      "tipo": "liga"
+    },
+    "mapa_tam": {
+      "tipo": "porcento",
+      "min": 0.7,
+      "max": 2.0,
+      "cem": 1.0
+    },
+    "mapa_zoom": {
+      "tipo": "porcento",
+      "min": 1.0,
+      "max": 3.0,
+      "cem": 1.0
+    },
+    "mapa_opac": {
+      "tipo": "porcento",
+      "min": 0.2,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "mapa_simb": {
+      "tipo": "porcento",
+      "min": 0.7,
+      "max": 1.8,
+      "cem": 1.0
+    },
+    "modo_admin": {
+      "tipo": "liga"
     }
   },
   "padroes": {
@@ -167,7 +210,15 @@
     "mostrar_fps": false,
     "tremor": 1.0,
     "numeros_dano": true,
-    "compartilhar": false
+    "compartilhar": false,
+    "mapa_on": true,
+    "mapa_tam": 1.0,
+    "mapa_zoom": 1.0,
+    "mapa_opac": 0.95,
+    "mapa_simb": 1.0,
+    "mapa_x": 950.0,
+    "mapa_y": 584.0,
+    "modo_admin": true
   },
   "qualidade": {
     "baixa": {

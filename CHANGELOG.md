@@ -3,6 +3,35 @@
 - A cor da equipe virou uma faixa embaixo do retrato. O escudo agora aparece no topo também, e quem foi eliminado fica apagado.
 - Tamanhos em `data/nome_jogador.json`, bloco `barra_topo`. Foto: `ferramentas/print_barras_topo.gd`.
 
+## Próxima versão: bots das Runas rotacionam em vez de guardar ponto seguro
+- Disputa das Runas: bot não fica guardando runa segura/perto da base sem ameaça; rotaciona para runa contestada, do inimigo ou ameaçada, e só defende com inimigo perto ou captura em risco. Sem disputa, segura a frente longe da base. Números em `data/runas.json`, `bots`.
+
+## Próxima versão: bordas naturais e pontes novas nas Ilhas Partidas
+- Corrigido: console admin na crase reconhece a Saint pelo nome e pelo email da conta online (christopher.jsc@icloud.com), o modo admin aparece nas configurações e o cargo do servidor volta a ser lido (meu_cargo).
+- Console admin na tecla crase (só Saint, login online; modo admin nas configurações): comandos ajuda/status/gold/loja/amigos/item/hub/obs/balance e cargos admin/moderador validados no Supabase. Item da loja entregue sem cobrança e loja do jogador continua fechada. Painéis do F1 removidos.
+- Audio: passos por superficie do Christopher (jardim, deserto, gelo, lava, pedra, madeira) sincronizados com a corrida e volume discreto; whoosh de fogo no Q da Vorana, gelo no Q do Boreas e arco no basico/Q da Lyra, cortados e masterizados sem estourar.
+- As ilhas da Disputa das Runas terminam em beirada natural: penhasco em degraus que some na névoa, capim e raízes caindo, pedras em grupos, árvores e pedaços de ruína. Onde dá para andar não mudou.
+- Pontes refeitas em tábua lascada, com sinais entalhados, mourões e corda, no mesmo material das pedras e árvores do mapa.
+- Os penhascos escurecem e esfriam conforme descem, até se misturar com o mar de nuvens.
+
+## Próxima versão: mapa mais nítido e com mais volume
+- Bordas do chão e das pedras mais firmes, com sombra embaixo do que tem altura e luz quente nas quinas.
+- Muros, pilares, arcos e torres com molduras e runas entalhadas. Pedras grandes lapidadas.
+- Cores novas: luz dourada, sombra arroxeada, relva verde oliva, neve mais lisa e pinheiros carregados de neve. A lava e os cristais grandes têm halo.
+
+## Próxima versão: vida maior na Ascensão
+- Todos os heróis têm 80% mais vida na Ascensão, igual à Disputa das Runas. As lutas duram mais e dá tempo de reagir. Número em `data/cartas.json`, `config.vida_mult`.
+- Cura, zona e poção em porcentagem da vida acompanham sozinhas. Dano, escudos de valor fixo e o Dojo não mudaram.
+
+## Próxima versão: Disputa das Runas, minimapa ajustável e mapa repintado
+- Modo novo 5 contra 5, Disputa das Runas. Cada time começa com 150 pontos: abate tira 6 e runa capturada tira 1. A cada 120 s, quem tem mais runas tira pontos do inimigo (20 no primeiro ciclo, 30 no segundo e 40 daí em diante) e elas voltam a ficar neutras.
+- Para capturar, clique na runa e canalize por 4 s. Apanhar interrompe.
+- A base cura e protege quem é do time e fere o inimigo que entrar. Cada uma tem uma estátua rúnica acesa na cor do time.
+- Mapa novo, Ilhas Partidas, com o mar de nuvens e as outras Ilhas dos Ascendentes ao fundo. Números em `data/runas.json`, mapa em `data/mapas3d/ilhas_runas.json`.
+- Minimapa ajustável em todos os modos: Configurações > Minimapa. Arraste, puxe o canto, mude zoom, opacidade e símbolos. A rodinha em cima dele muda o zoom.
+- Mapa normal repintado: chão dos quatro biomas, folhagem, pedras, casas e a praça do centro.
+- Rede: versão `aoa-lan-20` (todos na sala precisam da mesma versão).
+
 ## Próxima versão: match point decide a partida
 - A partida não acaba mais sozinha na rodada 6. Ela só termina quando um lado bate a meta de pontos (entra em MATCHPOINT) e depois vence uma rodada. O teto de 12 rodadas ficou só como trava (`maximo_rounds` em `data/pontos_partida.json`).
 - Bater a meta na última rodada também dá direito à rodada decisiva.

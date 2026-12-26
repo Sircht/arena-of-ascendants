@@ -1,7 +1,10 @@
 {
-  "_LEIA": "Contas ADM: coloque aqui os nomes das contas (sem diferenciar maiúsculas). Uma conta ADM abre o painel de ADM com F1 dentro da partida ou da sala de treino (balancear ao vivo, resetar recargas, vida infinita, gerar boneco etc.) e pode usar o título ADM. O bloco observador guarda os números da câmera de inspeção do painel ADM: zoom destravado e modo fantasma, só observador, sem personagem nenhum. Partida com painel ADM não conta no perfil e nada disso abre em partida em rede.",
+  "_LEIA": "Unica conta admin suprema: Saint. Console admin na crase (modo admin nas configuracoes) e /admin no chat, so com login online. Admin/moderador sao concedidos pelo Saint e validados no Supabase.",
   "contas": [
-    "Christopher", "Saint"
+    "Saint"
+  ],
+  "emails_saint": [
+    "christopher.jsc@icloud.com"
   ],
   "observador": {
     "_LEIA": "zoom_min e zoom_max são o limite da rodinha com o zoom destravado (0,8 é o zoom padrão da partida, menor afasta até ver o mapa inteiro e maior aproxima muito). velocidade_m_s é a velocidade base do voo. Os sliders do painel vão de velocidade_min_pct a velocidade_max_pct e de inclinacao_min_graus a inclinacao_max_graus. altura_min_m e altura_max_m limitam o Espaço e o Ctrl. multiplicador_shift acelera o voo com Shift. margem_mapa_m é quanto a câmera pode passar da borda do mapa voando.",

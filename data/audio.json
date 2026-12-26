@@ -42,6 +42,7 @@
       "Vozes": 1.0
     },
     "sons_db": {
+    "parry_confirmacao": -1.0,
       "hover": 0.0,
       "click": -2.0,
       "chat": -2.0,
@@ -108,7 +109,7 @@
           "tom_hz": 135,
           "ganho": 0.8,
           "cliques": 0,
-          "clique_hz": 0
+          "clique_hz":0
         },
         "lava": {
           "dur_s": 0.15,
@@ -120,13 +121,14 @@
           "clique_hz": 850
         },
         "pedra": {
-          "dur_s": 0.12,
-          "corte_hz": 1400,
-          "corpo": 0.35,
-          "tom_hz": 210,
+          "dur_s": 0.09,
+          "corte_hz": 2600,
+          "corpo": 0.22,
+          "tom_hz": 165,
           "ganho": 0.8,
-          "cliques": 1,
-          "clique_hz": 1800
+          "cliques": 2,
+          "clique_hz": 3200,
+          "pico":0.40
         },
         "madeira": {
           "dur_s": 0.11,
@@ -141,11 +143,11 @@
     }
   },
   "passos": {
-    "volume_db": -14.0,
+    "volume_db": -18,
     "pan_max": 0.7,
     "raio_m": 18.0,
     "superficies": {
-      "pedra": 1.0,
+      "pedra": 0.72,
       "terra": 0.8,
       "metal": 1.15
     }
@@ -159,5 +161,6 @@
     "segundos": 0.045,
     "escala": 0.12,
     "recarga_s": 0.25
-  }
+  },
+  "variacao_sons": {"parry_confirmacao": {"pitch_min": 0.97, "pitch_max": 1.03, "volume_var_db": 0.8}}
 }

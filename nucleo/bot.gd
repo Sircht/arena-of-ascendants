@@ -70,12 +70,14 @@ static func ponto_previsto(posicao: Vector2, velocidade: Vector2, tempo: float, 
 # caçam quem usa a coroa e evitam se amontoar todos no mesmo alvo.
 static func alvo(g, m):
 	m.ai_tg_t -= g.DT
-	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and m.ai_tg.team != m.team and g.seen_by(m.team, m.ai_tg) and (g.crown == null or m.ai_tg == g.crown):
+	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and not m.ai_tg.na_base and m.ai_tg.team != m.team and g.seen_by(m.team, m.ai_tg) and (g.crown == null or m.ai_tg == g.crown):
 		return m.ai_tg
 	m.ai_tg_t = 0.6 + randf() * 0.6
 	var best = null
 	var bs := INF
 	for o in g.enemies(m):
+		if o.na_base:
+			continue   # Disputa das Runas: protegido na base dele, não adianta bater
 		if not g.seen_by(m.team, o) and not (o == g.crown and g.mode in ["ffa", "caos"]):
 			continue
 		var sc: float = g.hyp(o.x - m.x, o.y - m.y) * (0.6 + 0.4 * o.hp / o.maxhp)
@@ -514,6 +516,17 @@ static func pensar(g, m, f, dt: float) -> void:
 		var pb := buff_perto(g, m, visivel, fp)
 		if pb != Vector2.INF:
 			quer = caminho(g, m, pb)
+	# Disputa das Runas: sem inimigo por perto, vai pegar ou guardar uma runa (nucleo/modo_runas.gd)
+	var plano: Dictionary = g.RUNAS.plano_bot(g, m, visivel, d) if g.mode == "runas" else {}
+	if not plano.is_empty():
+		if plano["parar"]:
+			m.mx = 0.0
+			m.my = 0.0
+			m.fire = false
+			m.eh = false
+			m.ai_preso = 0
+			return
+		quer = caminho(g, m, plano["destino"])
 	# baú de cartas perto: larga a briga e corre para abrir
 	var rumo: Vector2 = g.CARTAS.bau_rumo(g, m)
 	if rumo != Vector2.ZERO:

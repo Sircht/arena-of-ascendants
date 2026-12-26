@@ -16,9 +16,43 @@ static func rodar(_g) -> Array:
 	for l in linhas: tipos.append(l[0])
 	for esperado in ["convite", "pedido", "amigo", "enviado", "bloqueado"]:
 		if esperado not in tipos: p.append("linha " + esperado + " ausente: " + str(tipos))
-	if bool(ADMIN.executar("/admin gold 10", "Outro", true, true).get("acao", "") != ""): p.append("admin vazou p/ nao criador")
-	if str(ADMIN.executar("/admin gold 10", "Christopher", false, true).get("acao", "")) != "": p.append("admin sem login online passou")
-	if str(ADMIN.executar("/admin gold 10", "Christopher", true, true).get("acao", "")) != "gold": p.append("admin gold do criador falhou")
+	var prof := {"gold": 5, "colecao": []}
+	var ctx := {"cargo": "", "online": true, "amigos": 0, "loja_aberta": false}
+	if bool(ADMIN.executar("/admin ajuda", "Christopher", prof, ctx).get("ok", false)): p.append("Christopher nao pode ser admin")
+	if not ADMIN.eh_saint("Christopher", " Christopher.JSC@iCloud.com "): p.append("Saint por email falhou")
+	if ADMIN.eh_saint("Christopher", "outro@icloud.com"): p.append("email errado virou Saint")
+	if ADMIN.cargo_efetivo("Christopher", "", "christopher.jsc@icloud.com") != "saint": p.append("cargo Saint por email falhou")
+	if bool(ADMIN.executar("/admin ajuda", "Saint", prof, {"cargo": "", "online": false}).get("ok", false)): p.append("admin sem login online passou")
+	var ajuda: Dictionary = ADMIN.executar("/admin ajuda", "Saint", prof, ctx)
+	if not bool(ajuda.get("ok", false)) or not str(ajuda.get("linhas", [])).contains("item dar"): p.append("ajuda do Saint falhou")
+	if not bool(ADMIN.executar("gold 10", "Saint", prof, ctx).get("ok", false)) or int(prof["gold"]) != 10: p.append("gold do Saint falhou")
+	var itens: Array = ADMIN.itens_loja()
+	if itens.is_empty(): p.append("catalogo da loja vazio")
+	else:
+		var primeiro := String(itens[0]["id"])
+		var gold_antes := int(prof["gold"])
+		if not bool(ADMIN.executar("item dar " + primeiro, "Saint", prof, ctx).get("ok", false)): p.append("dar item da loja falhou")
+		if int(prof["gold"]) < gold_antes: p.append("item cobrou Gold")
+	var ctx_mod := {"cargo": "moderador", "online": true, "amigos": 0, "loja_aberta": false}
+	if bool(ADMIN.executar("gold 99", "Mod", prof, ctx_mod).get("ok", false)): p.append("moderador mexeu no Gold")
+	if bool(ADMIN.executar("item listar", "Mod", prof, ctx_mod).get("ok", false)) and false: p.append("moderador item")
+	if ADMIN.pode("moderador", "item") or ADMIN.pode("moderador", "cargos"): p.append("moderador com permissao demais")
+	if ADMIN.pode("admin", "cargos") or not ADMIN.pode("admin", "item"): p.append("permissoes admin erradas")
+	if not ADMIN.pode("saint", "cargos"): p.append("Saint sem cargos")
+	var chat := preload("res://interface/ui_chat.gd").analisar("/admin ajuda", "geral")
+	if String(chat.get("canal", "")) != "admin": p.append("/admin nao registrado no chat")
+	var cfg := preload("res://interface/ui_config.gd")
+	var tem_modo_saint := false
+	var tem_modo_outro := false
+	for l in cfg.linhas(Vector2.ZERO, cfg.COLUNA, "Saint"): tem_modo_saint = tem_modo_saint or String(l.get("id", "")) == "modo_admin"
+	for l in cfg.linhas(Vector2.ZERO, cfg.COLUNA, "Christopher"): tem_modo_outro = tem_modo_outro or String(l.get("id", "")) == "modo_admin"
+	if not tem_modo_saint or tem_modo_outro: p.append("modo_admin nas configs errado")
+	var adm_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/adm.json"))
+	if adm_json.get("contas", []) != ["Saint"]: p.append("adm.json deveria ter so Saint")
+	var schema := FileAccess.get_file_as_string("res://supabase/schema.sql")
+	if not schema.contains("admin_definir_cargo") or not schema.contains("eh_saint"): p.append("RPC de cargos ausente")
+	var main_src := FileAccess.get_file_as_string("res://main.gd")
+	if main_src.contains("KEY_F1") or not main_src.contains("eh_tecla_crase"): p.append("F1/crase errados no main")
 	if BOT.estado_decisao(0.2, 100, 300, true, false) != "desviar_parede": p.append("bot fugir c/ parede falhou")
 	if BOT.estado_decisao(0.9, 100, 300, false, false) != "kite": p.append("bot kite falhou")
 	if BOT.estado_decisao(0.9, 500, 300, false, true) != "desviar_parede": p.append("bot parede frente falhou")

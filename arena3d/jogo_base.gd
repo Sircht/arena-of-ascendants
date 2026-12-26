@@ -48,6 +48,8 @@ const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (pad
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
+const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
+const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
@@ -149,6 +151,7 @@ var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
 var bau3d: Node3D = null
+var runas3d: Node3D = null   # arena3d/runas_3d.gd, só na Disputa das Runas
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -240,6 +243,8 @@ func _carregar_ascensao() -> void:
 	# Dojo: mapa único e novo do treino, sem os elementos do mapa de partida.
 	if str(_cfg_partida.get("mode", "")) == "treino":
 		mapa = MAPA_DOJO.new()
+	elif str(_cfg_partida.get("mode", "")) == "runas":
+		mapa = MAPA_RUNAS.new()
 	else:
 		mapa = criar_mapa(OS.get_cmdline_user_args())
 	_tem_mirante = mapa.has_method("revela_mirante")
@@ -338,6 +343,11 @@ func _carregar_ascensao() -> void:
 	bau3d.preparar(Callable(self, "mundo"), sim.ccfg("bau_raio", 34.0), sim.ccfg("bau_segundos_para_abrir", 2.5))
 	add_child(bau3d)
 	meteoro3d.preparar(Callable(self, "_mundo"))
+	if mapa is MAPA_RUNAS:
+		runas3d = RUNAS_3D.new()
+		runas3d.name = "Runas3D"
+		add_child(runas3d)
+		runas3d.preparar(mapa)
 	sim.set_process(false)
 	sim.set_process_input(false)
 	sim.set_process_unhandled_input(false)
@@ -584,6 +594,9 @@ var _fog_img: Image
 var _fog_tex: ImageTexture
 
 
+var _fog_mat: ShaderMaterial
+var _fog_particulas: Array = []
+
 func _criar_fog() -> void:
 	var nunca := alfa_nunca()
 	_fog_cols = int(mapa.larg / CELULA_FOG)
@@ -613,9 +626,18 @@ func _criar_fog() -> void:
 	var tinta: Array = _vis_cfg.get("tinta_cor", [0.10, 0.12, 0.22])
 	if tinta.size() >= 3:
 		mat.set_shader_parameter("tinta", Vector3(float(tinta[0]), float(tinta[1]), float(tinta[2])))
-	mat.render_priority = 1
+	mat.set_shader_parameter("tamanho_mapa", Vector2(float(mapa.larg), float(mapa.prof)))
+	mat.set_shader_parameter("alfa_max", alfa_nunca())
+	mat.set_shader_parameter("alfa_fora", 1.0)
+	mat.set_shader_parameter("fade_fora_m", maxf(2.5, _vis_num("fade_borda_m", 5.5) * 0.65))
+	_fog_mat = mat
+	# Acima da zona (2), do selo (3) e das particulas (0): nada vaza pela fog.
+	# (a zona em si nao muda; so o veu passa a cobri-la fora da visao)
+	mat.render_priority = 6
 	var mi := MeshInstance3D.new()
-	mi.mesh = _manto(0.18)
+	# Cobertura TOTAL: plano gigante centrado no mapa. O manto so das ilhas
+	# deixava grade/cidade/zona sem fog alem da borda, com linha reta dura.
+	mi.mesh = _manto_total(0.18)
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -626,6 +648,12 @@ func _criar_fog() -> void:
 
 
 # pele que cobre o mapa todo a `y` metros do chão: segue o relevo, ou é um plano se o mapa é liso
+func _manto_total(y: float) -> PlaneMesh:
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(1600.0, 1600.0) # alem do far da camera/espectador
+	pm.center_offset = Vector3(0, y, 0)
+	return pm
+
 func _manto(y: float) -> Mesh:
 	if mapa.has_method("altura"):
 		return mapa.relevo.malha_manto(y)
@@ -679,11 +707,36 @@ func _fog_carregar(time: int) -> bool:
 # recalcula o que o time dos olhos da tela vê (10x por segundo; alfa suaviza).
 # Vivo, é o seu time. Espectando, é o time de quem você assiste, igualzinho.
 # Sem fog só no Dojo e no observador ADM fantasma, que é outra coisa.
+func _coletar_particulas(no: Node) -> void:
+	for filho in no.get_children():
+		if filho is CPUParticles3D:
+			_fog_particulas.append(filho)
+		_coletar_particulas(filho)
+
+func _fog_particulas_atualizar(sem_fog: bool) -> void:
+	if _fog_particulas.is_empty():
+		_coletar_particulas(self) # cenario vivo + lava ja existem aqui
+	for p in _fog_particulas:
+		if not is_instance_valid(p):
+			continue
+		if sem_fog:
+			p.visible = true
+			continue
+		var pos: Vector3 = p.global_position
+		var cx := int((pos.x + float(mapa.larg) / 2.0) / CELULA_FOG)
+		var cz := int((pos.z + float(mapa.prof) / 2.0) / CELULA_FOG)
+		# foguinhos/brasas so onde faz sentido: area ja vista pelo time.
+		# Em area nunca vista ficam ocultos (nao vazam pela fog).
+		p.visible = cx >= 0 and cz >= 0 and cx < _fog_cols and cz < _fog_lins and _fog_visto[cz * _fog_cols + cx]
+
 func _passo_fog() -> void:
 	if sim == null or sim.P.is_empty():
 		return
 	var _modo = str(sim.mode)
 	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
+	if _fog_mat != null:
+		_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_modo == "treino" or _adm_sem_fog) else 1.0)
+	_fog_particulas_atualizar(_modo == "treino" or _adm_sem_fog)
 	if _modo == "treino" or _adm_sem_fog:
 		_fog_guardar()
 		_fog_time_atual = -999999
@@ -948,7 +1001,7 @@ func _lutando() -> bool:
 
 func _quem_segue():
 	var p0 = sim.P[0]
-	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3"]:
+	if p0.hp <= 0.0 and sim.mode in ["ffa", "3x3", "runas"]:
 		return sim.spect_target()
 	return p0
 
@@ -1214,7 +1267,7 @@ func _sincronizar_corpo(corpo: Node3D, m, dt: float) -> void:
 		mod = Color(0.7, 0.9, 1.0, 1.0)
 	if m.flash > 0.0:
 		mod = Color(3.0, 3.0, 3.0, mod.a)
-	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa"]:
+	if m.hp <= 0.0 and sim.mode in ["3x3", "ffa", "runas"]:
 		mod.a = clampf((m.respawn - (sim.respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
 	sp.modulate = mod
 	contorno.modulate = Color(0.02, 0.03, 0.08, 0.95 * mod.a)
@@ -1350,7 +1403,7 @@ func _superficie_em(pos: Vector2) -> String:
 ## não tem ou não está à vista: aí vale o passo comum, por cadência, e a poeira não entrega ninguém escondido.
 func _passo_no_pe(f) -> bool:
 	var modelo = _modelo_do_lutador(f)
-	if modelo == null or not corpos[sim.P.find(f)].visible or str(modelo.peso.cfg.get("passo_efeito", "")) == "":
+	if modelo == null or not corpos[sim.P.find(f)].visible or modelo.peso.cfg.get("pes", []).is_empty():
 		return false
 	if modelo.peso.pisou.get_connections().is_empty():
 		modelo.peso.pisou.connect(_pisou.bind(modelo))
@@ -1365,6 +1418,14 @@ func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> 
 	var cfg: Dictionary = modelo.peso.cfg
 	var chave := str(cfg.get("passo_efeito_dash" if estado == "dash" else "passo_efeito", ""))
 	# disparar direto (sem g.fx.skill): cada PC anima os próprios corpos, então isto não vai pela rede
+	# som do passo no contato do pe (sincroniza com a corrida)
+	var eu_passo = sim.visao_quem()
+	var pos_passo := Vector2(f.x, f.y)
+	var aud_passo: Dictionary = Passos.audibilidade(pos_passo.distance_to(Vector2(eu_passo.x, eu_passo.y)) / PPM, f == eu_passo)
+	if float(aud_passo["vol_db"]) > -59.0:
+		var var_passo: int = int(modelo.get_meta("var_passo", 0))
+		modelo.set_meta("var_passo", var_passo + 1)
+		sim.sfx.passo(_superficie_em(pos_passo), float(aud_passo["vol_db"]), Passos.pan_de((pos_passo - Vector2(eu_passo.x, eu_passo.y)) / PPM), float(aud_passo["corte_hz"]), var_passo)
 	sim.fx.skills.disparar(chave, f, {"x": posicao.x * PPM + CENTRO.x, "y": posicao.z * PPM + CENTRO.y, "variante": _skin(f)})
 
 
@@ -1443,6 +1504,8 @@ func atualizar_cena(dt: float) -> void:
 		corpos[i].visible = mostrar
 		if mostrar:
 			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+	if runas3d != null:
+		runas3d.atualizar(sim, dt)
 	if mapa.has_method("atualizar_dojo"):
 		mapa.atualizar_dojo(sim, dt)   # carga suprema acesa ou recarregando
 	_sincronizar_gelo()

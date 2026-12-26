@@ -69,6 +69,7 @@ const TEX_TERRENO := {
 }
 const Relevo := preload("res://arena3d/relevo_mapa.gd")
 const PropsBiomas := preload("res://arena3d/props_biomas.gd")
+const RAIO_SELO_M := 8.5   # praça pintada do centro (a última pedra termina a 95% disto)
 const MODO_VIVO := {"lava_kit": 1, "gelo_kit": 2}   # terreno_vivo.gdshader
 const KIT_PADRAO := "res://data/mapas3d/kit_modular.json"
 const LAYOUT_PADRAO := "res://data/mapas3d/arena_definitiva.json"
@@ -187,7 +188,11 @@ func _montar_dados() -> void:
 	# beirada de platô e lado de rampa: baixa, para o corpo e deixa o tiro passar
 	for r: Rect2 in relevo.beiradas():
 		solidos.append([r.get_center().x, r.get_center().y, r.size.x, r.size.y, 1.0, "beirada"])
-	# 2) peças do kit: colisão = retângulos do kit girados
+	_montar_pecas()
+
+
+# 2) peças do kit: colisão = retângulos do kit girados
+func _montar_pecas() -> void:
 	for p in layout.get("pecas", []):
 		var id := str(p[0])
 		var peca: Dictionary = kit["pecas"].get(id, {})
@@ -554,56 +559,22 @@ func _margens_de_pedra(margens: Array) -> void:
 	custo_malhas += 1
 
 
+# Praça do centro: um plano só, com a pintura de ferramentas/mapa/pintar_selo.py.
 func _selo_solar() -> void:
-	var malha := SurfaceTool.new()
-	malha.begin(Mesh.PRIMITIVE_TRIANGLES)
-	malha.set_smooth_group(-1)
-	_anel(malha, 0.02, 5.87, 1, 0.012, Color("394050"))
-	_anel(malha, 0.05, 2.12, 12, 0.05, Color("788294"))
-	_anel(malha, 2.16, 2.35, 12, 0.082, Color("dcb577"))
-	_anel(malha, 2.39, 3.95, 16, 0.095, Color("8392ad"), true)
-	_anel(malha, 4.00, 4.19, 24, 0.088, Color("eac68a"))
-	_anel(malha, 4.24, 5.54, 24, 0.075, Color("919cae"))
-	_anel(malha, 5.58, 5.84, 32, 0.048, Color("687784"))
-	malha.generate_normals()
-	var selo := MeshInstance3D.new()
-	selo.mesh = malha.commit()
+	var plano := PlaneMesh.new()
+	plano.size = Vector2.ONE * RAIO_SELO_M * 2.0
 	var material := ShaderMaterial.new()
 	material.shader = load("res://shaders/selo_pintado.gdshader")
-	material.set_shader_parameter("laje", load("res://assets/arena3d/laje_pintada.png"))
-	material.set_shader_parameter("desgaste", load("res://assets/arena3d/campo_nebulosa.png"))
-	material.next_pass = _zona_superficie()
+	material.set_shader_parameter("pintura", load(PropsBiomas.PASTA + "selo_centro.png"))
+	var selo := MeshInstance3D.new()
+	selo.name = "SeloCentro"
+	selo.mesh = plano
 	selo.material_override = material
-	selo.position = Vector3(zona_centro_m.x, 0, zona_centro_m.y)
-	selo.scale = Vector3(1.4, 1.0, 1.4)   # praça de 8,2 m de raio
+	selo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	selo.position = Vector3(zona_centro_m.x, 0.03, zona_centro_m.y)
 	add_child(selo)
 	custo_malhas += 1
 	_cristal_centro()
-
-
-func _anel(st: SurfaceTool, interno: float, externo: float, blocos: int, altura: float, cor: Color, raios := false) -> void:
-	var passos := maxi(6, 144 / blocos)
-	var arco := TAU / blocos
-	var folga := 0.0 if blocos == 1 else 0.016 / externo
-	for bloco in range(blocos):
-		var tom := cor.darkened(0.09 * _hash2(bloco, blocos, 51))
-		var anterior: Array[Vector3] = []
-		for i in range(passos + 1):
-			var t := float(i) / passos
-			var ang := bloco * arco + lerpf(folga, arco - folga, t)
-			var dir := Vector3(cos(ang), 0, sin(ang))
-			var ponta := 1.0 - absf(2.0 * t - 1.0)
-			var raio := externo - (0.63 * (1.0 - ponta) if raios else 0.0)
-			var topo := Vector3.UP * altura
-			var linha: Array[Vector3] = [
-				dir * interno, dir * (interno + 0.055) + topo,
-				dir * (raio - 0.055) + topo, dir * raio]
-			if i > 0:
-				for j in range(3):
-					st.set_color(tom if j == 1 else tom.darkened(0.24))
-					for v in [anterior[j], anterior[j+1], linha[j], linha[j], anterior[j+1], linha[j+1]]:
-						st.add_vertex(v)
-			anterior = linha
 
 
 func _caixa_kit(tam: Vector3, pos: Vector3, mat: String) -> MeshInstance3D:
@@ -990,8 +961,8 @@ func _nuvens_e_poeira() -> void:
 			filho.environment.background_mode = Environment.BG_COLOR
 			filho.environment.background_color = Color(0.07, 0.06, 0.18)
 			filho.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			filho.environment.ambient_light_color = Color(0.55, 0.5, 0.85)
-			filho.environment.ambient_light_energy = 0.32
+			filho.environment.ambient_light_color = Color(0.67, 0.66, 0.90)
+			filho.environment.ambient_light_energy = 0.55
 			filho.environment.fog_light_color = Color(0.32, 0.26, 0.55)
 	# veus de fog em camadas subindo pelas bordas da ilha, parallax ao mexer
 	# a camera. Ficam abaixo do chao jogavel, entao nao tampam o combate.
@@ -1385,8 +1356,8 @@ func _fragmento(st: SurfaceTool, origem: Vector3, dir: Vector3, raio: float, alt
 # Só desenho, a colisão do altar continua a do kit (2x2 m).
 func _cristal_centro() -> void:
 	var centro := Vector3(zona_centro_m.x, 0, zona_centro_m.y)
-	# base esculpida: patamar octogonal de pedra, anel dourado e pétalas
-	for dados in [[1.15, 0.30, 0.15, "marmore_ilha"], [0.92, 0.34, 0.42, "pedra_mural"], [0.98, 0.10, 0.62, "bronze"]]:
+	# base: dois degraus octogonais de pedra e um aro fino de bronze
+	for dados in [[1.15, 0.30, 0.15, "marmore_ilha"], [0.92, 0.34, 0.42, "pedra_mural"], [0.98, 0.10, 0.62, "marmore_ilha"], [0.74, 0.05, 0.69, "bronze"]]:
 		var mi := MeshInstance3D.new()
 		var cm := CylinderMesh.new()
 		cm.top_radius = float(dados[0]) * 0.92
@@ -1399,11 +1370,6 @@ func _cristal_centro() -> void:
 		mi.rotation.y = PI / 8.0
 		add_child(mi)
 		custo_malhas += 1
-	for i in range(8):
-		var a := TAU * i / 8.0
-		var petala := _caixa_kit(Vector3(0.34, 0.16, 0.62), centro + Vector3(cos(a) * 0.78, 0.66, sin(a) * 0.78), "bronze")
-		petala.rotation.y = -a + PI * 0.5
-		petala.rotation.x = 0.35
 	# lascas facetadas: prisma hexagonal afunilado com ponta, tons por face
 	var lascas := [[0.0, 0.0, 0.34, 1.85, 0.0], [0.34, 0.18, 0.20, 1.05, 0.38], [-0.36, 0.14, 0.17, 0.88, -0.42],
 		[0.16, -0.34, 0.15, 0.72, 0.30], [-0.20, -0.30, 0.13, 0.60, -0.34]]

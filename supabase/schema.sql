@@ -217,3 +217,62 @@ create or replace view public.telemetria_resumo as
     avg(fps_medio) fps_medio, min(fps_minimo) fps_minimo
   from public.telemetria_eventos group by 1,2,3,4,5,6,7;
 revoke all on public.telemetria_resumo from public, anon, authenticated;
+
+-- Console admin: cargos concedidos somente pela conta Saint (servidor).
+create table if not exists public.cargos (
+  perfil_id uuid primary key references public.perfis(id) on delete cascade,
+  cargo text not null check (cargo in ($$admin$$, $$moderador$$)),
+  concedido_por uuid references public.perfis(id),
+  criado_em timestamptz not null default now()
+);
+alter table public.cargos enable row level security;
+-- Sem policies diretas: acesso somente pelas RPCs security definer.
+create or replace function public.eh_saint() returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select exists (select 1 from public.perfis where id = auth.uid() and lower(nome) = $$saint$$)
+  or lower(coalesce(nullif(current_setting($$request.jwt.claims$$, true), $$$$)::json->>$$email$$, $$$$)) = $$christopher.jsc@icloud.com$$;
+$fn$;
+create or replace function public.meu_cargo() returns text
+language sql stable security definer set search_path = public as $fn$
+  select case when public.eh_saint() then $$saint$$
+    else coalesce((select cargo from public.cargos where perfil_id = auth.uid()), $$$$) end;
+$fn$;
+create or replace function public.admin_listar_cargos()
+returns table(nome text, cargo text)
+language plpgsql stable security definer set search_path = public as $fn$
+begin
+  if not public.eh_saint() then raise exception $$sem_permissao$$; end if;
+  return query select p.nome, c.cargo from public.cargos c
+    join public.perfis p on p.id = c.perfil_id order by lower(p.nome);
+end;
+$fn$;
+create or replace function public.admin_definir_cargo(p_nome text, p_cargo text)
+returns text language plpgsql security definer set search_path = public as $fn$
+declare alvo uuid; alvo_nome text;
+begin
+  if not public.eh_saint() then raise exception $$sem_permissao$$; end if;
+  if lower(coalesce(p_cargo, $$$$)) not in ($$admin$$, $$moderador$$, $$$$) then
+    raise exception $$cargo_invalido$$; end if;
+  select id, nome into alvo, alvo_nome from public.perfis
+    where lower(nome) = lower(trim(coalesce(p_nome, $$$$))) limit 1;
+  if alvo is null then raise exception $$jogador_nao_encontrado$$; end if;
+  if lower(alvo_nome) = $$saint$$ then raise exception $$saint_imutavel$$; end if;
+  if coalesce(p_cargo, $$$$) = $$$$ then
+    delete from public.cargos where perfil_id = alvo;
+    return alvo_nome || $$: cargo removido$$;
+  end if;
+  insert into public.cargos(perfil_id, cargo, concedido_por)
+    values (alvo, lower(p_cargo), auth.uid())
+    on conflict (perfil_id) do update set cargo = excluded.cargo,
+      concedido_por = excluded.concedido_por, criado_em = now();
+  return alvo_nome || $$: $$ || lower(p_cargo);
+end;
+$fn$;
+revoke all on function public.eh_saint() from public, anon;
+revoke all on function public.meu_cargo() from public, anon;
+revoke all on function public.admin_listar_cargos() from public, anon;
+revoke all on function public.admin_definir_cargo(text, text) from public, anon;
+grant execute on function public.eh_saint() to authenticated;
+grant execute on function public.meu_cargo() to authenticated;
+grant execute on function public.admin_listar_cargos() to authenticated;
+grant execute on function public.admin_definir_cargo(text, text) to authenticated;

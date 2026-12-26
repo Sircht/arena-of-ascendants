@@ -64,10 +64,13 @@ const UIPA := preload("res://interface/ui_pause.gd")
 const UIHA := preload("res://interface/ui_hub_adm.gd")
 const NET := preload("res://rede/net.gd")
 const PONTOS := preload("res://nucleo/pontos_partida.gd")
+const RUNAS := preload("res://nucleo/modo_runas.gd")   # Disputa das Runas (5 x 5): regra do modo
+const HUD_RUNAS := preload("res://interface/hud_runas.gd")
 const MOVIMENTO := preload("res://nucleo/movimento.gd")   # Dojo 2 local dev, so ADM no treino
 const SALA := preload("res://rede/sala_personalizada.gd")  # cor de equipe/matchpoint da sala   # meta de pontos da partida (data/pontos_partida.json)
 const UILAN := preload("res://interface/ui_lan.gd")
 const ADMINC := preload("res://nucleo/admin_console.gd")
+const UIADMIN := preload("res://interface/ui_admin_console.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
 const CH := preload("res://mundo/chao.gd")
@@ -136,6 +139,10 @@ var hadm_hero := 0
 var hadm_confirm := ""
 var hadm_msg := ""
 var hadm_msg_t := 0.0
+var admin_cargo_servidor := ""
+var admin_console_aberto := false
+var admin_console_texto := ""
+var admin_linhas: Array = []
 var slider_ativo := ""
 var pause_open := false        # menu do ESC
 var logout_confirm := false   # espelho para o desenho, regra em navegacao_hub
@@ -207,6 +214,7 @@ var score := [0, 0]   # rodadas vencidos por time
 var pontos_time := [0, 0]   # pontos da partida por time (meta em data/pontos_partida.json)
 var meta_pontos_partida := 1300   # alvo do matchpoint; a sala ajusta com slider
 var pontos_vencedor := -1   # quem fechou o matchpoint vencendo a rodada; -1 ninguém
+var runas := {}                 # Disputa das Runas: estado do modo (nucleo/modo_runas.gd)
 var pontos_encerrada := false   # partida já virou fim (matchpoint fechado ou limite)
 var pontos_matchpoint := []   # times que começaram ESTE rodada em matchpoint (foto do começo)
 var matchpoint_avisados := []   # times na meta que este PC já anunciou
@@ -774,7 +782,7 @@ func finish_match(win: bool, left: bool = false) -> void:
 		"foes": P.filter(func(o): return o.team != me.team).map(func(o): return o.cls),
 		"score": ("%dº/%d" % [ffa_rank(me), ffa_times()]) if mode == "ffa" else placar_pontos_texto(),
 		"k": me.kills, "d": me.deaths, "a": me.assists, "dmg": int(me.dmg_done), "dur": int(gtime - match_t0), "combo": best_combo,
-		"rank": ffa_rank(me) if mode == "ffa" else 0, "id_partida": id_partida}
+		"rank": ffa_rank(me) if mode == "ffa" else ((1 if win else 2) if mode == "runas" else 0), "id_partida": id_partida}
 	if not left and not boletim.final.is_empty():
 		var fim: Dictionary = boletim.final
 		var r: Dictionary = fim.lista[net.my_idx if net.role == "client" else 0]
@@ -1018,7 +1026,7 @@ func dummy_ai(m: Fighter) -> void:
 	else:
 		m.mx = 0.0
 		m.my = 0.0
-		if not m.dojo_sim:   # dummy de raia olha reto para o da frente
+		if bool(dojo_cfg().get("dummies", {}).get("travar_orientacao", true)) or not m.dojo_sim:   # dummy de raia olha reto para o da frente
 			m.ax = m.x + cos(DOJO.frente(self, m)) * 200.0
 			m.ay = m.y
 		# empurrado para longe: volta para o lugar dele quando param de bater
@@ -1510,7 +1518,7 @@ func definir_meta_pontos(bruta) -> void:
 
 
 func somar_pontos_time(time: int, quantos: int, motivo := "") -> void:
-	if mode == "treino" or pontos_encerrada or quantos <= 0 or time < 0:
+	if mode in ["treino", "runas"] or pontos_encerrada or quantos <= 0 or time < 0:
 		return
 	if net.is_client_match():
 		return
@@ -1542,6 +1550,9 @@ func armar_matchpoint_do_round() -> void:
 # recebe pelo snapshot). Assim cada jogador lê do ponto de vista dele: "vença"
 # para quem está em matchpoint, "não deixe fechar" para os outros.
 func passo_matchpoint() -> void:
+	if mode == "runas":
+		HUD_RUNAS.avisar(self)
+		return
 	if state != "play" or mode == "treino" or P.is_empty() or fx == null or pontos_vencedor != -1:
 		return
 	var na_meta := times_em_matchpoint()
@@ -3023,6 +3034,161 @@ func close_chat() -> void:
 		le_chat.release_focus()
 
 
+## Console admin: crase + /admin. Saint supremo; admin/moderador via Supabase.
+func admin_email() -> String:
+	var e: String = supabase.email_online() if supabase != null else ""
+	if e == "" and accounts != null and acc_name != "":
+		e = str(accounts.email_of(acc_name)).strip_edges().to_lower()
+	return e
+
+func admin_cargo_atual() -> String:
+	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor, admin_email())
+
+func admin_online() -> bool:
+	return supabase != null and supabase.configurado() and supabase.logado_online()
+
+func admin_pode_abrir() -> bool:
+	return admin_cargo_atual() != "" and admin_online() and bool(settings.get("modo_admin", true))
+
+func admin_atualizar_cargo() -> void:
+	if not admin_online():
+		admin_cargo_servidor = ""
+		is_adm = ADMINC.eh_saint(acc_name, admin_email())
+		return
+	var r: Dictionary = await supabase.meu_cargo()
+	if bool(r.get("ok", false)):
+		admin_cargo_servidor = String(r.get("cargo", ""))
+	is_adm = admin_cargo_atual() in ["saint", "admin"]
+	if not admin_pode_abrir():
+		admin_console_aberto = false
+
+func admin_saida(linhas: Array, origem: String) -> void:
+	for l in linhas:
+		admin_linhas.append(String(l))
+		if origem == "chat":
+			net.add_chat("", String(l), "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
+	while admin_linhas.size() > 120:
+		admin_linhas.pop_front()
+	queue_redraw()
+
+func admin_salvar() -> void:
+	accounts.save_profile(acc_name, prof)
+	if admin_online():
+		supabase.salvar_progresso(prof.duplicate(true), accounts.get_title(acc_name))
+
+func admin_executar(texto: String, origem: String) -> void:
+	var cargo := admin_cargo_atual()
+	if cargo == "" or not admin_online():
+		if origem == "chat":
+			admin_saida(["Comando indisponivel."], origem)
+		return
+	var analise: Dictionary = ADMINC.analisar(texto)
+	var cmd := String(analise.get("comando", ""))
+	# Validacao no servidor quando possivel: atualiza cargo antes de agir.
+	if cmd in ["gold", "item", "cargos", "hub", "obs", "balance"]:
+		await admin_atualizar_cargo()
+		cargo = admin_cargo_atual()
+		if cargo == "":
+			admin_saida(["Sem permissao (cargo nao confirmado no servidor)."], origem)
+			return
+	prof["gold"] = accounts.gold_of(acc_name)
+	var gold_antes := int(prof["gold"])
+	var ctx := {"cargo": cargo, "online": true, "amigos": party.size(), "loja_aberta": false}
+	var r: Dictionary = ADMINC.executar(texto, acc_name, prof, ctx)
+	if bool(r.get("alterou", false)):
+		var delta := int(prof.get("gold", gold_antes)) - gold_antes
+		if delta != 0:
+			accounts.add_gold(acc_name, delta)
+		admin_salvar()
+	admin_saida(r.get("linhas", []), origem)
+	match String(r.get("acao", "")):
+		"fechar":
+			admin_console_aberto = false
+		"limpar":
+			admin_linhas.clear()
+		"cargos":
+			await admin_cargos(r.get("args", []), origem)
+		"hub":
+			admin_hub(r.get("args", []), origem)
+		"obs":
+			admin_obs(r.get("args", []), origem)
+		"balance":
+			admin_balance(r.get("args", []), origem)
+	queue_redraw()
+
+func admin_cargos(args: Array, origem: String) -> void:
+	if admin_cargo_atual() != "saint":
+		admin_saida(["Somente Saint gerencia cargos."], origem)
+		return
+	var sub := String(args[0]).to_lower() if not args.is_empty() else "listar"
+	if sub in ["listar", "lista"]:
+		var r: Dictionary = await supabase.cargos_listar()
+		if not bool(r.get("ok", false)):
+			admin_saida(["Cargos indisponiveis no servidor: " + String(r.get("erro", ""))], origem)
+			return
+		var linhas := ["Cargos (Saint e supremo, nao listado):"]
+		for c in r.get("cargos", []):
+			linhas.append("%s - %s" % [String(c.get("nome", "?")), String(c.get("cargo", "?"))])
+		if linhas.size() == 1:
+			linhas.append("(nenhum admin/moderador)")
+		admin_saida(linhas, origem)
+		return
+	if sub in ["adicionar", "add"] and args.size() == 3 and String(args[2]).to_lower() in ["admin", "moderador"]:
+		var r2: Dictionary = await supabase.cargo_definir(String(args[1]), String(args[2]).to_lower())
+		admin_saida([String(r2.get("msg", "")) if bool(r2.get("ok", false)) else "Falhou no servidor: " + String(r2.get("erro", ""))], origem)
+		return
+	if sub in ["remover", "remove"] and args.size() == 2:
+		var r3: Dictionary = await supabase.cargo_definir(String(args[1]), "")
+		admin_saida([String(r3.get("msg", "")) if bool(r3.get("ok", false)) else "Falhou no servidor: " + String(r3.get("erro", ""))], origem)
+		return
+	admin_saida(["Uso: cargos listar | cargos adicionar <nome> <admin|moderador> | cargos remover <nome>"], origem)
+
+func admin_hub(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["hub <id> [heroi] - acoes do antigo painel do lobby:"]
+		for b in UIHA.buttons(self):
+			linhas.append("%s - %s" % [String(b[0]), String(b[1])])
+		admin_saida(linhas, origem)
+		return
+	if args.size() > 1:
+		hadm_hero = maxi(0, ORDER.find(String(args[1])))
+	UIHA.press(self, String(args[0]))
+	admin_saida([hadm_msg if hadm_msg != "" else "hub: " + String(args[0])], origem)
+
+func admin_obs(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["obs <id> - observador da partida:"]
+		for b in UIA.buttons():
+			linhas.append("%s - %s" % [String(b[0]), String(b[1])])
+		for t in UIA.obs_toggles():
+			linhas.append("%s - %s" % [String(t[0]), String(t[1])])
+		admin_saida(linhas, origem)
+		return
+	var oid := String(args[0]).to_lower()
+	if oid == "zoom_atual":
+		adm_msg = "Zoom atual: %d%%" % adm_zoom_pct()
+	elif not adm_obs_acao(oid):
+		adm_action(oid)
+	admin_saida([adm_msg if adm_msg != "" else "obs: " + String(args[0])], origem)
+
+func admin_balance(args: Array, origem: String) -> void:
+	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
+		var linhas := ["balance <campo> <valor> | balance salvar:"]
+		for f in UIA.field_list(self):
+			var fid := String(f.get("id", f.get("campo", ""))) if f is Dictionary else String(f)
+			linhas.append("%s = %s" % [fid, str(UIA.get_field(self, fid))])
+		admin_saida(linhas, origem)
+		return
+	if String(args[0]).to_lower() == "salvar":
+		adm_save_balance()
+		admin_saida([adm_msg if adm_msg != "" else "Balance salvo."], origem)
+		return
+	if args.size() == 2 and String(args[1]).is_valid_float():
+		UIA.set_field(self, String(args[0]), float(args[1]))
+		admin_saida(["%s = %s (balance salvar para gravar)" % [String(args[0]), String(args[1])]], origem)
+		return
+	admin_saida(["Uso: balance listar | balance <campo> <valor> | balance salvar"], origem)
+
 func _on_chat_submit(t: String) -> void:
 	UICHAT.tocar(self)
 	var analise: Dictionary = UICHAT.analisar(t, chat_tab, chat_alvo)
@@ -3039,23 +3205,15 @@ func _on_chat_submit(t: String) -> void:
 	if canal == "sussurro":
 		chat_alvo = alvo
 	var na_sala: bool = state == "hub" and lan_open
-	if not na_sala:
-		close_chat()
+	le_chat.text = ""
+	if na_sala:
+		le_chat.grab_focus()
 	else:
-		le_chat.text = ""
+		le_chat.release_focus()
+		UICHAT.tocar(self)
 	if t.strip_edges().to_lower().begins_with("/admin"):
-		var adm: Dictionary = ADMINC.executar(t, acc_name, supabase.logado_online(), supabase.configurado())
-		var resp := str(adm.get("resposta", ""))
-		match str(adm.get("acao", "")):
-			"gold":
-				accounts.add_gold(acc_name, int(adm.get("valor", 0)))
-				resp = "gold: " + str(accounts.gold_of(acc_name))
-			"status":
-				resp = "admin " + acc_name + " | loja fechada | amigos online: " + str(supabase.logado_online())
-			"amigos":
-				resp = "amigos: painel no hub (online se logado e schema aplicado)"
-		net.add_chat("", resp, "sistema", [multiplayer.get_unique_id()] if net.role != "" else [])
-		UICHAT.selecionar(self, "sistema")
+		chat_tab = "sistema"
+		admin_executar(t, "chat")
 		le_chat.grab_focus()
 		return
 		le_chat.grab_focus()
@@ -3146,6 +3304,7 @@ func entrar_conta(n: String) -> void:
 	acc_name = f_name
 	PRG.load_all()
 	is_adm = PRG.is_adm(acc_name)
+	admin_atualizar_cargo()
 	acc_title = accounts.get_title(f_name)
 	favs = accounts.get_favs(f_name)
 	res_text = ""
@@ -3162,6 +3321,7 @@ func entrar_conta(n: String) -> void:
 func _reabrir_conta_online(n: String) -> void:
 	if supabase == null or not await supabase.ao_entrar_conta(n):
 		return
+	admin_atualizar_cargo()
 	if acc_name == n and state == "hub":
 		prof = accounts.get_profile(acc_name)
 		UIH.recarregar_conta(self)
@@ -3200,12 +3360,12 @@ func logout() -> void:
 # (3x3 e duplas) ou em quem te derrubou. É só ponto de vista local: não manda nada para
 # a rede, o snapshot continua o mesmo e o anfitrião não precisa validar nada.
 func assistindo() -> bool:
-	return state == "play" and mode in ["ffa", "3x3"] and P.size() > 1 and P[0].hp <= 0.0
+	return state == "play" and mode in ["ffa", "3x3", "runas"] and P.size() > 1 and P[0].hp <= 0.0
 
 
 # partida de time: espectador só assiste aliado, para não virar ghosting
 func spect_modo_time() -> bool:
-	if mode == "3x3":
+	if mode in ["3x3", "runas"]:
 		return true
 	if mode != "ffa" or not ffa_duplas or P.is_empty():
 		return false
@@ -3549,8 +3709,8 @@ func draw_shadows(ci: CanvasItem) -> void:
 			ci.draw_circle(Vector2.ZERO, 18.0, Color(1, 1, 1, 0.8))
 			continue
 		var fade: float = (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0)
-		if m.hp <= 0.0 and mode in ["3x3", "ffa"]:
-			fade *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+		if m.hp <= 0.0 and mode in ["3x3", "ffa", "runas"]:
+			fade *= clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 		ci.draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.35))
 		ci.draw_circle(Vector2.ZERO, 20.0 * (1.0 - m.z / 220.0), Color(1, 1, 1, 0.8 * fade))
 		var stex := get_tex(m.cls, sprite_name(m))
@@ -3999,14 +4159,19 @@ func cur(m: Fighter, maxd: float) -> Vector2:
 	var k := minf(1.0, maxd / d)
 	return clamp_point(Vector2(m.x + dx * k, m.y + dy * k))
 
+# vida do herói antes das cartas. Na Ascensão ela é maior para todos: data/cartas.json, config.vida_mult
+func vida_base(c: String) -> float:
+	return float(CLS[c]["hp"]) * (ccfg("vida_mult", 1.0) if mode == "ffa" else 1.0)
+
+
 func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 	var m := Fighter.new()
 	m.cls = c
 	m.bot = bot
 	m.x = x
 	m.y = CENTER.y
-	m.hp = CLS[c]["hp"]
-	m.maxhp = CLS[c]["hp"]
+	m.maxhp = vida_base(c)
+	m.hp = m.maxhp
 	m.f = PI if bot else 0.0
 	m.ult = gv("ult_inicial", 30.0)
 	m.ghost_hp = m.hp
@@ -4028,6 +4193,8 @@ func escudar(m: Fighter, valor: float) -> void:
 	m.escudo = valor
 
 func lentidao(t: Fighter, duracao: float, origem) -> void:
+	if t.na_base:
+		return   # Disputa das Runas: a própria base protege
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
@@ -4090,6 +4257,8 @@ func track_kill(t: Fighter, killer) -> void:
 		var evento := "%s abateu %s." % [killer.pname, t.pname] if killer != null else "%s caiu." % t.pname
 		if src == "zona":
 			evento = "%s caiu para a zona." % t.pname
+		elif src == "base":
+			evento = "%s caiu na base inimiga." % t.pname
 		net.add_chat("", evento, "combate")
 	if killer != null and not first_blood:
 		first_blood = true
@@ -4911,6 +5080,14 @@ func pick_teams() -> void:
 			var cls := _pick_bot_hero(usados, evitar)
 			foe_cls.append(cls)
 			usados.append(cls)
+	elif mode == "runas":
+		var por_time := int(RUNAS.n("jogadores_por_time", 5))
+		for i in range(por_time - 1):
+			ally_cls.append(_pick_bot_hero(usados, [my_cls] + ally_cls))
+			usados.append(ally_cls.back())
+		for i in range(por_time):
+			foe_cls.append(_pick_bot_hero(usados, foe_cls))
+			usados.append(foe_cls.back())
 	elif mode == "3x3":
 		for i in range(mini(2, party.size())):
 			ally_cls.append(party[i]["cls"])
@@ -4936,7 +5113,7 @@ func begin() -> void:
 		# Só modo 3D (headless é a suíte de testes, que roda a simulação direto): toda partida roda na cena do mapa base, com a mesma conta e herói;
 		# ao terminar (ou sair pelo ESC), jogo_base.gd devolve para cá, direto no hub.
 		modo3d = true
-		if foe_cls.is_empty() and mode == "ffa":
+		if foe_cls.is_empty() and mode in ["ffa", "runas"]:
 			pick_teams()
 		var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
@@ -4980,7 +5157,8 @@ func begin() -> void:
 	was_last = false
 	adm_used = false
 	adm_obs_resetar()
-	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1):
+	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1) \
+			or (mode == "runas" and not net.in_match and foe_cls.size() != int(RUNAS.n("jogadores_por_time", 5))):
 		pick_teams()
 	if not render3d:
 		var aerr := load_arena(test_map if mode == "treino" and test_map != "" else map_for_mode(mode))
@@ -5182,6 +5360,17 @@ func place_at_spawn(m: Fighter) -> void:
 			push_out(m, r, 14.0)
 		spawn_fix(m)
 		return
+	if mode == "runas" and spawns_mapa.size() >= 10:
+		# Disputa das Runas: cinco lugares em volta do santuário de cada time
+		var vaga: Vector2 = spawns_mapa[clampi(m.team, 0, 1) * 5 + posmod(m.slot, 5)]
+		m.x = vaga.x
+		m.y = vaga.y
+		m.ax = CENTER.x
+		m.ay = CENTER.y
+		m.f = atan2(CENTER.y - m.y, CENTER.x - m.x)
+		m.okx = m.x
+		m.oky = m.y
+		return
 	var sx := SPAWN3D if render3d else 420.0
 	var side := -1.0 if m.team == 0 else 1.0
 	m.x = CENTER.x + side * sx
@@ -5236,10 +5425,11 @@ func start_round() -> void:
 				e.title = "SUA DUPLA · " + e.title
 			P.append(e)
 		spawn_ring = false
-	elif mode == "3x3":
+	elif mode in ["3x3", "runas"]:
 		P = [make_team_fighter(my_cls, 0, 0)]
-		var names: Array = BOT_NAMES.duplicate()
-		names.shuffle()
+		var names: Array = (nomes_bots if mode == "runas" and not nomes_bots.is_empty() else BOT_NAMES).duplicate()   # runas: os mesmos nomes do loading
+		if mode == "3x3":
+			names.shuffle()
 		for i in range(ally_cls.size()):
 			var a := make_team_fighter(ally_cls[i], 0, i + 1)
 			a.pname = names.pop_back()
@@ -5291,6 +5481,9 @@ func start_round() -> void:
 		fx.banner("MODO CAOS · " + ffa_rotulo_formato(), Color(0.94, 0.7, 0.29), 40, 1.2, 200.0)
 		fx.banner("META: %d PONTOS · BATEU, MATCHPOINT: VENÇA MAIS UM ROUND" % meta_pontos_partida, Color.WHITE, 24, 1.6, 260.0)
 		start_card_round()
+	elif mode == "runas":
+		RUNAS.iniciar(self, RUNAS.pontos_do_mapa(), RUNAS.pontos_do_mapa("bases"))
+		HUD_RUNAS.comecar(self)
 	elif mode == "3x3":
 		fx.banner("3 x 3", Color(0.94, 0.7, 0.29), 40, 1.0, 200.0)
 		rodada = 1
@@ -5334,6 +5527,7 @@ func respawn(m: Fighter) -> void:
 	fx.ring(m.x, m.y + 12.0, 60.0, Color(1, 1, 1), 0.5, 4.0)
 	fx.burst(m.x, m.y - 10.0, UI.CLS_COL[m.cls], 20, 220.0, 0.5, 3.0, -100.0)
 	if m == P[0] and mode != "ffa":
+		snap_cam()
 		sfx.play("respawn")
 		fx.banner("DE VOLTA!", Color(0.6, 1.0, 0.7), 30, 0.8, 200.0)
 
@@ -5342,6 +5536,7 @@ func respawn(m: Fighter) -> void:
 # no fim da recarga) saem assim que der, em vez de serem perdidos
 const BUF_T := 0.2
 var in_buf := {}
+var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
 # 1 tipo por partida, escolhido no loadout (my_pocao): cura 30% da vida máx ou
@@ -5442,7 +5637,7 @@ func read_input() -> void:
 	if adm_edit != "" or pick_open:
 		m.mx = 0.0
 		m.my = 0.0
-	elif chat_open:
+	elif UICHAT.digitando(self):
 		# Digitar não congela o boneco: setas e controle continuam movendo.
 		# WASD vira texto enquanto o foco está no chat.
 		m.mx = Input.get_axis("ui_left", "ui_right")
@@ -5454,9 +5649,9 @@ func read_input() -> void:
 	m.ax = ctl["aim"].x
 	m.ay = ctl["aim"].y
 	m.fire = ctl["fire"]
-	if (adm_open and UIA.PANEL.has_point(get_global_mouse_position())) or pick_open:
+	if admin_console_aberto or pick_open:
 		m.fire = false
-	m.eh = ctl["eh"] and not chat_open
+	m.eh = ctl["eh"] and not UICHAT.digitando(self)
 
 
 # teclado + mouse + controle do jogador deste PC (as teclas vêm de nucleo/controles.gd)
@@ -5484,7 +5679,9 @@ func local_controls() -> Dictionary:
 	# ALT + clique e a roda de pings não atacam
 	if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 		PINGS.bloquear_clique = false
-	var pinging: bool = PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
+	if not Input.is_action_pressed(CTRL.A("ataque")) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+		clique_runa = false
+	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	return {"mx": mx, "my": my, "aim": aim, "fire": Input.is_action_pressed(CTRL.A("ataque")) and not pinging,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
 
@@ -5537,6 +5734,9 @@ func play_action(event: InputEvent) -> bool:
 		else:
 			PINGS.soltar_roda(self, "alt")
 		return true
+	if mode == "runas" and not clique_runa and ((mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed) or event.is_action_pressed(CTRL.A("ataque"))):
+		if clicar_runa():
+			return true
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
 	var used := false
 	for id in PLAY_ACTIONS:
@@ -5554,6 +5754,19 @@ func play_action(event: InputEvent) -> bool:
 		elif event.is_action_released(CTRL.A(id)):
 			used = play_press(id, false, pad) or used
 	return used
+
+
+## Clique em cima de uma runa ao alcance: começa a canalizar em vez de atacar. Longe dela, o clique ataca normal.
+func clicar_runa() -> bool:
+	var i: int = HUD_RUNAS.no_cursor(self)
+	if i < 0 or not RUNAS.pode_pedir(P[0], runas["lista"][i]):
+		return false
+	clique_runa = true
+	if net.is_client_match():
+		net.send_runa(i)   # em rede quem começa a canalização é o anfitrião
+	else:
+		RUNAS.pedir(self, P[0], i)
+	return true
 
 
 func play_press(id: String, down: bool, pad: bool) -> bool:
@@ -5644,7 +5857,78 @@ func press_skill(m: Fighter, k: String) -> void:
 		m.aim = k
 
 
+func admin_abrir_apos_cargo() -> void:
+	await admin_atualizar_cargo()
+	if admin_pode_abrir():
+		admin_console_aberto = true
+		if admin_linhas.is_empty():
+			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+	queue_redraw()
+
+## Fallback clicavel: o hint "` console ADM" (so desenhado para quem tem cargo,
+## em state play) abre o console com clique, sem elemento novo na tela.
+func admin_clique_hint(event) -> bool:
+	if not (event is InputEventMouseButton) or not event.pressed:
+		return false
+	if event.button_index != MOUSE_BUTTON_LEFT or admin_console_aberto:
+		return false
+	if state != "play" or not ADMINC.hint_rect().has_point(event.position):
+		return false
+	if admin_pode_abrir():
+		admin_console_aberto = true
+		if admin_linhas.is_empty():
+			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+		queue_redraw()
+		return true
+	if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
+		admin_abrir_apos_cargo()
+		return true
+	return admin_cargo_atual() != ""
+
+func admin_tecla(event) -> bool:
+	if not (event is InputEventKey) or not event.pressed or event.echo:
+		return false
+	var crase: bool = ADMINC.eh_tecla_crase(event)
+	if crase:
+		if admin_console_aberto:
+			admin_console_aberto = false
+			queue_redraw()
+			return true
+		if admin_pode_abrir():
+			admin_console_aberto = true
+			if admin_linhas.is_empty():
+				admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+			queue_redraw()
+			return true
+		if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
+			admin_abrir_apos_cargo()
+		return admin_cargo_atual() != ""
+	if not admin_console_aberto:
+		return false
+	if not admin_pode_abrir():
+		admin_console_aberto = false
+		return false
+	match event.keycode:
+		KEY_ESCAPE:
+			admin_console_aberto = false
+		KEY_ENTER, KEY_KP_ENTER:
+			var cmd := admin_console_texto
+			admin_console_texto = ""
+			admin_saida(["> " + cmd], "console")
+			admin_executar(cmd, "console")
+		KEY_BACKSPACE:
+			if admin_console_texto.length() > 0:
+				admin_console_texto = admin_console_texto.substr(0, admin_console_texto.length() - 1)
+		_:
+			if event.unicode >= 32:
+				admin_console_texto += char(event.unicode)
+	queue_redraw()
+	return true
+
 func _input(event: InputEvent) -> void:
+	if admin_tecla(event) or admin_clique_hint(event):
+		get_viewport().set_input_as_handled()
+		return
 	# ESC na tela de login: confirma e fecha o jogo (nao abre menu nem trava).
 	if state == "login" and not tela_login.aguardando and tela_login.auto_t <= 0.0 and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_ESCAPE:
 		get_viewport().set_input_as_handled()
@@ -5707,7 +5991,7 @@ func _input(event: InputEvent) -> void:
 			CTRL.usando_controle = true
 		var jb := event as InputEventJoypadButton
 		var fixed: bool = jb != null and jb.button_index == JOY_BUTTON_START
-		if assistindo() and jb != null and jb.pressed and not pause_open and not chat_open \
+		if assistindo() and jb != null and jb.pressed and not pause_open and not UICHAT.digitando(self) \
 				and jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
 			trocar_espectador(-1 if jb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER] else 1)
 			return
@@ -5722,7 +6006,7 @@ func _input(event: InputEvent) -> void:
 	# roda de emotes: segurar T abre, soltar T confirma na direção do mouse, Esc cancela.
 	# Não consome movimento nem skills: WASD, mouse e Q/E/R/SHIFT seguem normais com ela aberta.
 	var ke_emote := event as InputEventKey
-	if ke_emote != null and state == "play" and not chat_open and not pause_open and not card_open and not pick_open and not adm_fantasma:
+	if ke_emote != null and state == "play" and not UICHAT.digitando(self) and not pause_open and not card_open and not pick_open and not adm_fantasma:
 		if ke_emote.keycode == KEY_T and not ke_emote.echo:
 			if ke_emote.pressed:
 				EMOTES.abrir(self)
@@ -5732,7 +6016,7 @@ func _input(event: InputEvent) -> void:
 		if ke_emote.keycode == KEY_ESCAPE and ke_emote.pressed and EMOTES.aberta:
 			EMOTES.cancelar()
 			return
-	if mode == "treino" and state == "play" and not pause_open and not pick_open and not chat_open and not adm_fantasma:
+	if mode == "treino" and state == "play" and not pause_open and not pick_open and not UICHAT.digitando(self) and not adm_fantasma:
 		var ke_dojo := event as InputEventKey
 		if ke_dojo != null and ke_dojo.pressed and not ke_dojo.echo and ke_dojo.keycode == KEY_ESCAPE and not EMOTES.aberta:
 			UIPA.open(self)   # ESC no Dojo abre só a aba do Dojo; sair é por ela
@@ -5743,13 +6027,13 @@ func _input(event: InputEvent) -> void:
 			UIP.open(self, "simulador")
 			get_viewport().set_input_as_handled()
 			return
-	if play_controls_ok() and not (chat_open and event is InputEventKey) and not event is InputEventMouseMotion and play_action(event):
+	if play_controls_ok() and not (UICHAT.digitando(self) and event is InputEventKey) and not (event is InputEventMouseButton and UICHAT.sobre_painel_visivel(self)) and not event is InputEventMouseMotion and play_action(event):
 		return
 	var mb := event as InputEventMouseButton
 	# controle deslizante das configurações preso no mouse (menu do ESC ou aba do hub): interface/ui_config.gd
 	if slider_ativo != "" and event is InputEventMouse:
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
-			UIPA.CFG.arrastar(self, (get_canvas_transform().affine_inverse() * event.position).x)
+			UIPA.CFG.arrastar(self, get_canvas_transform().affine_inverse() * event.position)
 		elif event is InputEventMouseMotion or (mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed):
 			UIPA.CFG.soltar(self)
 		get_viewport().set_input_as_handled()
@@ -5796,26 +6080,14 @@ func _input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT and (painel_chat.grow(8).has_point(mp_chat) or chat_config_open) and UICHAT.clique(self, painel_chat, mp_chat):
 			get_viewport().set_input_as_handled()
 			return
-	if adm_open and state in ["play", "over"] and event is InputEventMouse:
-		if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed and adm_obs_slider_ativo != "":
-			adm_obs_slider_ativo = ""
-			return
-		if event is InputEventMouseMotion and adm_obs_slider_ativo != "" and (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
-			UIA.arrastar_slider(self, get_global_mouse_position())
-			return
-	if mb != null and mb.pressed and adm_open and state in ["play", "over"]:
-		var vp := get_global_mouse_position()
-		if mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and UIA.PANEL.has_point(vp):
-			UIA.wheel(self, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
-			return
-		if mb.button_index == MOUSE_BUTTON_LEFT and UIA.click(self, vp):
-			return
 	if mb != null and mb.pressed and state in ["play", "over"] and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		# rodinha: para cima aproxima, para baixo afasta (destravada no observador ADM)
-		adm_aplicar_roda_zoom(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+		# rodinha em cima do minimapa: zoom dele. No resto da tela: câmera, para cima aproxima, para baixo afasta (destravada no observador ADM)
+		var giro := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1
+		if not MINIMAPA.roda(self, get_canvas_transform().affine_inverse() * mb.position, giro):
+			adm_aplicar_roda_zoom(giro)
 		return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and assistindo() \
-			and not card_open and not pick_open and not pause_open and not chat_open and not adm_open:
+			and not card_open and not pick_open and not pause_open and not UICHAT.digitando(self) and not adm_open:
 		var mp_spect := get_global_mouse_position()
 		if (spect_botoes.get("anterior", Rect2()) as Rect2).has_point(mp_spect):
 			trocar_espectador(-1)
@@ -5830,7 +6102,7 @@ func _input(event: InputEvent) -> void:
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and pick_open and state == "play":
 		UIP.click(self, get_canvas_transform().affine_inverse() * mb.position)
 		return
-	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not hadm_open and not logout_confirm:
+	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT and state == "hub" and not admin_console_aberto and not logout_confirm:
 		if UIH.CONQUISTAS.adm_alternar(self, get_global_mouse_position()):
 			return
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
@@ -5851,7 +6123,7 @@ func _input(event: InputEvent) -> void:
 			# Consome sempre: engrenagem nunca vira perfil, sair da conta ou
 			# fechar painel. Com modal de saída ou painel ADM abertos, não faz
 			# nada; fora isso, só abre configurações sem trocar a aba.
-			if not hadm_open and not lan_open and UIH.janela(self) == null:
+			if not admin_console_aberto and not lan_open and UIH.janela(self) == null:
 				navegacao_hub.sincronizar(hub_tab, logout_confirm)
 				if navegacao_hub.ao_clicar_engrenagem(pause_open) == NAVHUB.ACAO_ABRIR_CONFIGURACOES:
 					open_settings()
@@ -5859,15 +6131,11 @@ func _input(event: InputEvent) -> void:
 			return
 		if state == "login":
 			pass   # a tela de login (interface/tela_login.gd) cuida dos próprios cliques
-		elif state == "menu":
+		if state == "menu":
 			UIS.click(self, mp)
-		elif state == "hub":
-			if hadm_open and is_adm:
-				UIHA.click(self, mp)
-			elif lan_open:
+		if state == "hub":
+			if lan_open:
 				UILAN.click(self, mp)
-			elif is_adm and UIH.CABECALHO.adm_rect().has_point(mp):
-				UIHA.open(self)
 			else:
 				UIH.click(self, mp)
 				if logout_confirm or pause_open:
@@ -5888,7 +6156,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if mb != null and mb.pressed and state == "hub" and not logout_confirm and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		var wd := 1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
-		if not lan_open and not hadm_open and not pause_open:
+		if not lan_open and not admin_console_aberto and not pause_open:
 			UIH.wheel(self, wd, get_canvas_transform().affine_inverse() * mb.position)
 		return
 	var ke := event as InputEventKey
@@ -5932,18 +6200,8 @@ func _input(event: InputEvent) -> void:
 				logout_confirm = false
 			get_viewport().set_input_as_handled()
 			return
-		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not chat_open and not UIH.CAMPOS.com_foco(self):
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not UICHAT.digitando(self) and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
-			return
-		if ke.keycode == KEY_F1 and is_adm:
-			if hadm_open:
-				UIHA.close(self)
-			else:
-				UIHA.open(self)
-			return
-		if hadm_open:
-			if ke.keycode == KEY_ESCAPE:
-				UIHA.close(self)
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):
 			return
@@ -5956,7 +6214,10 @@ func _input(event: InputEvent) -> void:
 		if pause_open:
 			UIPA.key(self, ke.keycode)
 			return
-		if chat_open:
+		if chat_open and not UICHAT.digitando(self) and ke.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+			open_chat()
+			return
+		if UICHAT.digitando(self):
 			if ke.keycode == KEY_ESCAPE:
 				close_chat()
 				get_viewport().set_input_as_handled()
@@ -6010,7 +6271,7 @@ func _input(event: InputEvent) -> void:
 				le_adm.release_focus()
 				get_viewport().set_input_as_handled()
 			return
-		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not chat_open and not net.is_client_match():
+		if state == "over" and ke.keycode == KEY_SPACE and not adm_fantasma and msg_t > 0.35 and not UICHAT.digitando(self) and not net.is_client_match():
 			msg_t = 0.35  # pula a espera do fim da rodada
 			sfx.play("click", -6.0)
 			return
@@ -6018,21 +6279,15 @@ func _input(event: InputEvent) -> void:
 			open_chat()
 			get_viewport().set_input_as_handled()
 			return
-		if ke.keycode == KEY_F1 and is_adm and state in ["play", "over"] and not net.playing():
-			adm_open = not adm_open
-			adm_cancel_edit()
-			adm_hero = P[0].cls if P.size() > 0 else adm_hero
-			sfx.play("click")
-			return
 		if ke.keycode == KEY_ESCAPE:
-			if adm_open:
+			if admin_console_aberto:
 				adm_open = false
 				return
 			UIPA.open(self)   # também no fim da rodada: sair da partida ou fechar o jogo
 			return
 		if mode == "treino" and state == "play" and not adm_fantasma and training_key(ke.keycode):
 			return
-		if assistindo() and not chat_open and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
+		if assistindo() and not UICHAT.digitando(self) and ke.keycode in [KEY_TAB, KEY_LEFT, KEY_RIGHT, KEY_A, KEY_D]:
 			# morto, Tab troca de assistido (segurar continua mostrando o placar)
 			var dir_spect := -1 if ke.keycode in [KEY_LEFT, KEY_A] or (ke.keycode == KEY_TAB and ke.shift_pressed) else 1
 			trocar_espectador(dir_spect)
@@ -6265,7 +6520,7 @@ func tick(delta: float) -> void:
 		pick_open = false
 	if not state in ["play", "over", "hub", "login"]:
 		pause_open = false
-	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not adm_open and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
+	var want := Input.MOUSE_MODE_HIDDEN if state == "play" and not admin_console_aberto and not pick_open and not card_open and not pause_open else Input.MOUSE_MODE_VISIBLE
 	if Input.mouse_mode != want and not headless:
 		Input.mouse_mode = want
 	if state == "menu":
@@ -6349,7 +6604,7 @@ func _depois_do_tick(delta: float) -> void:
 	net.status_t = maxf(0.0, net.status_t - delta)
 	UILAN.sync_inputs(self)
 	UIH.CAMPOS.sincronizar(self)
-	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and hadm_open and is_adm):
+	if city.has("adm_le") and is_instance_valid(city["adm_le"]) and not (state == "hub" and admin_console_aberto):
 		city["adm_le"].visible = false
 	if state == "vs":
 		vs_t += delta
@@ -6376,6 +6631,8 @@ func step() -> void:
 	if state == "play":
 		boletim.passo(self, DT)
 	gtime += DT
+	for m in P:
+		m.renascer_cargas_t = maxf(0.0, m.renascer_cargas_t - DT)
 	for e in feed:
 		e["t"] -= DT
 	feed = feed.filter(func(e): return e["t"] > 0.0)
@@ -6402,6 +6659,12 @@ func step() -> void:
 				if P[0].cards.size() > 0:
 					res_text += "   |   Build: " + ", ".join(P[0].cards.map(func(id): return str(card_by_id(id).get("nome", id))))
 				finish_match(venc_f == P[0].team)
+				mostrar_resultado()
+			elif mode == "runas":
+				var venc_r := vencedor_pontos_final()
+				res_text = ("Empate! " if venc_r == -2 else ("Vitória do seu time! " if venc_r == P[0].team else "Derrota. ")) + "%s pontos" % placar_pontos_texto()
+				res_text += "   |   Você: %d/%d/%d, %d runas" % [P[0].kills, P[0].deaths, P[0].assists, P[0].runas_capturadas]
+				finish_match(venc_r == P[0].team)
 				mostrar_resultado()
 			elif mode == "3x3":
 				var venc3 := vencedor_pontos_final()
@@ -6431,7 +6694,7 @@ func step() -> void:
 					m.mx = 0.0
 					m.my = 0.0
 					m.fire = false
-				elif enemies(m).is_empty() or round_end_t >= 0.0:
+				elif mode != "runas" and (enemies(m).is_empty() or round_end_t >= 0.0):
 					# rodada decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
 					m.mx = 0.0
 					m.my = 0.0
@@ -6461,7 +6724,7 @@ func step() -> void:
 				m.ky *= kd
 				clamp_arena(m)
 				m.ghost_hp = move_toward(m.ghost_hp, 0.0, m.maxhp * 0.9 * DT)
-				if mode in ["3x3", "ffa"]:
+				if mode in ["3x3", "ffa", "runas"]:
 					m.respawn = maxf(0.0, m.respawn - DT)
 					pass
 				m.pq = false
@@ -6560,6 +6823,10 @@ func ultimo_abatido():
 func check_end() -> void:
 	if mode == "treino":
 		training_step()
+		return
+	if mode == "runas":
+		match_t += DT
+		RUNAS.passo(self, DT)
 		return
 	if mode == "ffa":
 		match_t += DT
@@ -7125,13 +7392,37 @@ func _zone_pre_close() -> bool:
 	return zone_manager.avisando() or zone_manager.pulsando_para_fase()
 
 
-func respawn_time() -> float:
+# Respawn gradual (debuff): a base de cada modo comeca menor e cada morte
+# dentro da janela apos renascer soma 1 carga, que aumenta o tempo ate o teto.
+func respawn_base() -> float:
+	if mode == "runas":
+		return RUNAS.n("renascer_s", 8.0)
 	return ccfg("tempo_renascer", 3.0) if mode == "ffa" else gv("tempo_renascer_3x3", 4.0)
+
+func respawn_cargas(m) -> int:
+	if m == null or m.renascer_cargas_t <= 0.0:
+		return 0
+	return maxi(0, m.renascer_cargas)
+
+func respawn_time(m = null) -> float:
+	var teto: float = gv("tempo_renascer_maximo", 15.0)
+	return minf(teto, respawn_base() + float(respawn_cargas(m)) * gv("tempo_renascer_acrescimo_por_carga", 1.0))
+
+# Registra a morte no debuff e devolve o tempo de renascer ja com as cargas.
+# Sobreviver a janela inteira apos renascer zera as cargas na proxima morte.
+func registrar_morte_renascer(m) -> float:
+	if m.renascer_cargas_t > 0.0:
+		m.renascer_cargas += 1
+	else:
+		m.renascer_cargas = 0
+	var tempo := respawn_time(m)
+	m.renascer_cargas_t = tempo + gv("tempo_renascer_janela_cargas", 60.0)
+	return tempo
 
 
 # no 3x3 o corpo some um pouco depois de cair
 func body_visible(m) -> bool:
-	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time() - 1.4
+	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time(m) - 1.4
 
 
 func draw_fighter(m: Fighter, is_player: bool) -> void:
@@ -7157,8 +7448,8 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 	if stex != null and island_mat != null and shadow_vp == null:
 		var ssz := stex.get_size() * (SPR_H / sprite_ref(m.cls, sprite_name(m)))
 		var sa := 0.32 * (0.55 if m.inv > 0.0 else 1.0) * (1.0 - m.z / 260.0) * invis_a
-		if dead and mode in ["3x3", "ffa"]:
-			sa *= clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+		if dead and mode in ["3x3", "ffa", "runas"]:
+			sa *= clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 		draw_cast_shadow(stex, Vector2(m.x, foot - 2.0), ssz, cos(m.f) < 0.0, sa, m.z)
 	# aura comprada no Mercado (só a do jogador)
 	if is_player and not dead and P.size() > 0 and m == P[0]:
@@ -7221,8 +7512,8 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 		# piscar branco: primeiro quadro bem estourado (silhueta branca), depois volta
 		var wf := 6.0 if m.flash > 0.07 else 2.2
 		mod = Color(wf, wf, wf, mod.a)
-	if dead and mode in ["3x3", "ffa"]:
-		mod.a = clampf((m.respawn - (respawn_time() - 1.4)) / 0.6, 0.0, 1.0)
+	if dead and mode in ["3x3", "ffa", "runas"]:
+		mod.a = clampf((m.respawn - (respawn_time(m) - 1.4)) / 0.6, 0.0, 1.0)
 	if m.flash <= 0.0:
 		var lc := light_at(m.x, m.y)
 		mod = Color(mod.r * lc.r, mod.g * lc.g, mod.b * lc.b, mod.a)
@@ -7823,8 +8114,6 @@ func _draw() -> void:
 			UILAN.draw(self, get_global_mouse_position())
 		elif hub_tab == "cidade":
 			UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
-		if hadm_open and is_adm:
-			UIHA.draw(self)
 		if pause_open:
 			UIPA.draw(self)
 		if logout_confirm:
@@ -7981,6 +8270,8 @@ func _draw() -> void:
 	draw_fog()
 	if mode == "treino" and state == "play":
 		DOJO.desenhar_rotulos(self)
+	if mode == "runas" and state == "play":
+		HUD_RUNAS.no_mundo(self)
 	if not adm_fantasma:
 		draw_crosshair()
 	# daqui em diante, interface fixa na tela (não treme nem dá zoom)
@@ -8000,6 +8291,8 @@ func _draw() -> void:
 			BOARD.top_ffa(self)
 		elif mode == "3x3":
 			BOARD.top_3x3(self)
+		elif mode == "runas":
+			HUD_RUNAS.desenhar(self)
 		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
 		UI.hud(self)
@@ -8034,6 +8327,8 @@ func _draw() -> void:
 
 	if state == "over" and mode == "ffa":
 		BOARD.podio_ffa(self)   # pódio com os 3 primeiros e as builds
+	elif state == "over" and mode == "runas":
+		HUD_RUNAS.fim(self)
 	elif state == "over":
 		draw_rect(Rect2(0, 330, 960, 50), Color(0, 0, 0, 0.45))
 		draw_text(msg, Vector2(0, 366), 30, Color(0.94, 0.7, 0.29), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
@@ -8044,7 +8339,7 @@ func _draw() -> void:
 	if legenda_helmy != "" and Time.get_ticks_msec() < legenda_helmy_ate:
 		draw_rect(Rect2(180, 512, 600, 34), Color(0, 0, 0, 0.55))
 		UI.text(self, "HELMY: " + legenda_helmy, Vector2(190, 535), 15, Color(1, 0.92, 0.75), HORIZONTAL_ALIGNMENT_CENTER, 580.0, true)
-	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not chat_open) or force_board or (final_over and msg_t < 3.0 and mode != "ffa")):
+	if mode != "treino" and ((Input.is_action_pressed(CTRL.A("placar")) and not UICHAT.digitando(self)) or force_board or (final_over and msg_t < 3.0 and not mode in ["ffa", "runas"])):
 		BOARD.board(self)
 	if card_open:
 		UIC.draw(self)
@@ -8059,14 +8354,14 @@ func _draw() -> void:
 		UIPA.draw(self)
 	if pick_open:
 		UIP.draw(self)
-	if adm_open:
-		UIA.draw(self)
+	if admin_console_aberto:
+		UIADMIN.desenhar(self)
 	elif adm_fantasma and not adm_obs_esconder_hud:
 		draw_rect(Rect2(8, 572, 430, 22), Color(0.03, 0.035, 0.06, 0.82))
-		UI.text(self, "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · F1 painel",
+		UI.text(self, "OBSERVADOR · WASD voa · Espaço sobe · Ctrl desce · crase console",
 			Vector2(16, 587), 11, Color(0.94, 0.85, 0.6, 0.95), HORIZONTAL_ALIGNMENT_LEFT, 420.0, true)
 	elif is_adm and state == "play" and not adm_fantasma:
-		UI.text(self, "F1 painel ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
+		UI.text(self, "crase console ADM", Vector2(846, 590), 9, Color(0.94, 0.7, 0.29, 0.8), HORIZONTAL_ALIGNMENT_LEFT, 110.0)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -8155,7 +8450,7 @@ func draw_combo() -> void:
 		return
 	var cor := Color(Color.html(str(c["cor"])), float(c["opacidade"]))
 	var x := float(c["x_direita"])
-	var y := float(c["y"])
+	var y := MINIMAPA.desviar(self, Rect2(x - 100.0, float(c["y"]) - 14.0, 100.0, 22.0)) + 14.0
 	var barra := float(c["barra_px"])
 	UI.text(self, "COMBO x%d" % combo_n, Vector2(x - 200.0, y), int(c["tamanho"]), cor, HORIZONTAL_ALIGNMENT_RIGHT, 200.0, true)
 	# risco fino: quanto tempo falta para o combo acabar

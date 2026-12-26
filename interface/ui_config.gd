@@ -23,8 +23,7 @@ const ROTULO_MIN := 122.0      # espaço do nome da linha, menos nas que têm "l
 const NUMERO := 50.0           # espaço do "85%"
 
 static var _dados := {}
-static var _origem := Vector2.ZERO    # canto e coluna da lista em que o deslizante foi pego
-static var _coluna := COLUNA
+static var _trilho := Rect2()         # trilho do deslizante que foi pego
 
 
 # ---------------------------------------------------------------- dados
@@ -50,16 +49,16 @@ static func limites(id: String) -> Array:
 
 
 # ---------------------------------------------------------------- onde fica cada linha
-static func tamanho() -> Vector2:
+static func tamanho(conta := "", email := "") -> Vector2:
 	var fundo := 0.0
-	for l in linhas(Vector2.ZERO):
+	for l in linhas(Vector2.ZERO, COLUNA, conta, email):
 		fundo = maxf(fundo, l["r"].end.y)
 	return Vector2(COLUNA * 2.0 + ENTRE_COLUNAS, fundo)
 
 
 ## Linhas da lista geral com o canto em `origem`: [{id, tipo, r (linha inteira), c (controle)}].
 ## tipo "grupo" é o nome do grupo.
-static func linhas(origem: Vector2, coluna := COLUNA) -> Array:
+static func linhas(origem: Vector2, coluna := COLUNA, conta := "", email := "") -> Array:
 	var out: Array = []
 	var y := [0.0, 0.0]
 	for grupo in dados()["grupos"]:
@@ -70,14 +69,17 @@ static func linhas(origem: Vector2, coluna := COLUNA) -> Array:
 		out.append({"id": grupo["id"], "tipo": "grupo", "r": Rect2(x, origem.y + y[col], coluna, TITULO)})
 		y[col] += TITULO
 		for id in grupo["linhas"]:
+			if id == "modo_admin" and conta.strip_edges().to_lower() != "saint" and email.strip_edges().to_lower() != "christopher.jsc@icloud.com":
+				continue
 			out.append(_linha(id, Rect2(x, origem.y + y[col], coluna, LINHA)))
 			y[col] += LINHA
 	return out
 
 
-static func linhas_dojo(r: Rect2) -> Array:
+## Lista de uma coluna só: "dojo" ou "minimapa".
+static func linhas_de(chave: String, r: Rect2) -> Array:
 	var out: Array = []
-	for id in dados()["dojo"]:
+	for id in dados()[chave]:
 		out.append(_linha(id, Rect2(r.position.x, r.position.y + out.size() * LINHA, r.size.x, LINHA)))
 	return out
 
@@ -147,16 +149,15 @@ static func fracao(g, id: String) -> float:
 
 # ---------------------------------------------------------------- mouse
 ## Clique numa das linhas. Devolve o id ("" = clicou fora). Botão não faz nada aqui: quem chamou decide.
-static func click(g, lista: Array, mp: Vector2, origem := Vector2.ZERO, coluna := COLUNA) -> String:
+static func click(g, lista: Array, mp: Vector2) -> String:
 	for l in lista:
 		var c: Rect2 = l["c"] if l.has("c") else Rect2()
 		match l["tipo"]:
 			"porcento":
 				if trilho_de(l).grow_individual(8, 12, 8, 12).has_point(mp):
 					g.slider_ativo = l["id"]
-					_origem = origem
-					_coluna = coluna
-					arrastar(g, mp.x)
+					_trilho = trilho_de(l)
+					arrastar(g, mp)
 					return l["id"]
 			"liga":
 				if l["r"].has_point(mp):
@@ -179,11 +180,15 @@ static func click(g, lista: Array, mp: Vector2, origem := Vector2.ZERO, coluna :
 	return ""
 
 
-static func arrastar(g, x: float) -> void:
+static func arrastar(g, mp: Vector2) -> void:
 	var id: String = g.slider_ativo
-	var r := trilho(id, _origem, _coluna)
+	if id in ["mapa_lugar", "mapa_canto"]:
+		g.MINIMAPA.arrastar(g, id, mp)   # o próprio minimapa preso no mouse, na tela de ajuste dele
+		g.queue_redraw()
+		return
+	var r := _trilho
 	var lim := limites(id)
-	var v := lerpf(lim[0], lim[1], clampf((x - r.position.x) / r.size.x, 0.0, 1.0))
+	var v := lerpf(lim[0], lim[1], clampf((mp.x - r.position.x) / r.size.x, 0.0, 1.0))
 	# anda de 1% em 1%, sem passar do limite
 	mudar(g, id, clampf(roundf(v / lim[2] * 100.0) / 100.0 * lim[2], lim[0], lim[1]))
 	g.queue_redraw()

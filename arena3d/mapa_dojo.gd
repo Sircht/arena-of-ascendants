@@ -2,7 +2,7 @@ extends "res://arena3d/mapa_base.gd"
 
 # MAPA DO DOJO — mapa único do treino, organizado em três faixas de cima para baixo:
 #   1. altar do herói simulado, com o terminal ao lado
-#   2. quadra com três raias: dummies aliados (azul) à esquerda, inimigos (vermelho) à direita
+#   2. pátio de pedra clara (linguagem do mapa principal) com três raias de treino
 #   3. faixa dos buffs, todos na mesma linha, com a carga suprema no meio
 # Em volta: borda baixa com colisão, parede azul ao fundo com colunas e estandartes, e vasos.
 # Sem pilar, baú, meteoro, zona, carta ou evento de partida.
@@ -14,8 +14,8 @@ extends "res://arena3d/mapa_base.gd"
 
 const BUFFS := preload("res://arena3d/buffs_3d.gd")   # usa só o extrudar(), para o raio da carga suprema
 
-const OURO := Color(0.72, 0.50, 0.18)
-const AZUL := Color(0.10, 0.18, 0.46)
+const OURO := Color(0.66, 0.55, 0.38)  # tom do mapa principal, sem saturação de quadra
+const AZUL := Color(0.38, 0.50, 0.68)  # tom do mapa principal, sem saturação de quadra
 const PEDRA := Color(0.62, 0.55, 0.44)
 
 var cfg: Dictionary = {}
@@ -137,7 +137,7 @@ func _plataforma() -> void:
 	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "deck", Vector2(9, 6))
 	# friso dourado fino na quina da plataforma, leitura de borda a 60 graus
 	_caixa_cor(Vector3(larg + 0.24, 0.14, prof + 0.24), Vector3(0, -0.1, 0),
-		Color(0.72, 0.52, 0.22), 0.45, 0.4)
+		Color(0.42, 0.34, 0.26), 0.45, 0.4)
 	var rocha := MeshInstance3D.new()
 	var cone := CylinderMesh.new()
 	cone.top_radius = larg * 0.42
@@ -171,7 +171,7 @@ func _bordas() -> void:
 		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "deck", Vector2(maxf(1.0, l / 4.0), maxf(1.0, p / 4.0)))
 		# tampo dourado: a borda lê de longe sem virar parede
 		_caixa_cor(Vector3(l + 0.08, 0.09, p + 0.08), Vector3(x, alt + 0.045, z),
-			Color(0.78, 0.56, 0.24), 0.5, 0.38)
+			Color(0.80, 0.76, 0.68), 0.5, 0.38)
 
 
 func _postes_canto() -> void:
@@ -200,7 +200,7 @@ func _parede_norte() -> void:
 	mi.material_override = _mat_dojo("parede", Vector2(vaos * 0.5, 1), false)
 	mi.position = Vector3(0, alt * 0.5, z + 0.26)
 	add_child(mi)
-	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), OURO, 0.5, 0.38)
+	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), Color(0.80, 0.76, 0.68), 0.5, 0.38)
 	_caixa_cor(Vector3(comp + 0.2, 0.22, 0.6), Vector3(0, alt + 0.26, z), AZUL, 0.2, 0.6)
 	for i in range(vaos + 1):
 		var x := -comp * 0.5 + comp * float(i) / float(vaos)

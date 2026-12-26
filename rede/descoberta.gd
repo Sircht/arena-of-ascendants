@@ -75,6 +75,8 @@ func info_sala() -> Dictionary:
 		if str(v.get("tipo", "")) == "vazia":
 			livres += 1
 	var mapa := "Arena dos Anéis" if str(cfg.get("modo", "")) == "ascensao" else str(cfg.get("mapa", ""))
+	if str(cfg.get("modo", "")) == "runas":
+		mapa = "Ilhas Partidas"
 	if mapa == "" and net.g != null and net.g.has_method("map_for_mode"):
 		mapa = str(net.g.map_for_mode("ffa"))
 	return {"id": _id_sala(), "n": str(cfg.get("nome", "Sala personalizada")), "mapa": mapa,

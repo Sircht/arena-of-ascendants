@@ -165,7 +165,13 @@ const AVISO_SEGUNDOS := 4.0
 
 ## Painel só existe aberto pelo Enter (ou com a configuração aberta a partir dele).
 static func visivel(g) -> bool:
-	return g != null and (bool(g.get("chat_open")) or bool(g.get("chat_config_open")))
+	if g != null and (bool(g.get("chat_open")) or bool(g.get("chat_config_open"))):
+		return true
+	if g is Dictionary:
+		return false
+	var msgs: Array = (g.net.chat_msgs if not (g is Dictionary) else []) if is_instance_valid(g.net) else []
+	return not msgs.is_empty() and Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade) < tempo_inatividade(g)
+
 
 
 ## Só conversa de jogador avisa fechado. Sistema e combate já têm HUD e feed próprios.
@@ -236,6 +242,8 @@ static func analisar(texto: String, canal_atual: String, alvo_atual := "") -> Di
 	var espaco := resto.find(" ")
 	var comando := (resto if espaco < 0 else resto.substr(0, espaco)).to_lower()
 	var corpo := "" if espaco < 0 else resto.substr(espaco + 1).strip_edges()
+	if comando == "admin":
+			return {"ok": true, "canal": "admin", "alvo": "", "texto": corpo}
 	match comando:
 		"geral", "all", "a":
 			return {"ok": corpo != "", "canal": "geral", "alvo": "", "texto": corpo, "erro": "Escreva a mensagem depois de /geral."}
@@ -545,12 +553,40 @@ static func tocar(g) -> void:
 
 
 ## Compatível com os testes antigos: fechado é 0, aberto é 1. Sem meio-termo e sem hover.
-static func fator_fade(_tempo_s: int, _opacidade_ociosa: float, _decorrido: float, ativo: bool) -> float:
-	return 1.0 if ativo else 0.0
+static var _inatividade_cache := -1.0
+static func inatividade_dados() -> float:
+	if _inatividade_cache >= 0.0:
+		return _inatividade_cache
+	_inatividade_cache = 8.0
+	var f := FileAccess.open("res://data/chat.json", FileAccess.READ)
+	if f != null:
+		var d = JSON.parse_string(f.get_as_text())
+		if d is Dictionary:
+			_inatividade_cache = maxf(0.0, float(d.get("inatividade_segundos", 8.0)))
+	return _inatividade_cache
+static func tempo_inatividade(g) -> float:
+	var t := float(cfg(g).get("chat_fade_tempo", 0.0))
+	return t if t > 0.0 else inatividade_dados()
+static func digitando(g) -> bool:
+	return g.chat_open and is_instance_valid(g.le_chat) and g.le_chat.has_focus()
+static func sobre_painel_visivel(g) -> bool:
+	var pr := painel_partida(g); return visivel(g) and fator_atual(g, pr, g.get_global_mouse_position()) > 0.01 and pr.has_point(g.get_global_mouse_position())
+static func fator_fade(tempo: float, opacidade: float, decorrido: float, ativo: bool) -> float:
+	if not ativo:
+		return 0.0
+	if tempo <= 0.0 or decorrido <= tempo:
+		return 1.0
+	return clampf(opacidade, 0.0, 1.0)
 
 
-static func fator_atual(g, _painel: Rect2, _mp: Vector2) -> float:
-	return 1.0 if visivel(g) else 0.0
+static func fator_atual(g, painel_rect: Rect2, mp: Vector2) -> float:
+	if not visivel(g):
+		return 0.0
+	if digitando(g) or painel_rect.has_point(mp):
+		g.chat_ultima_atividade = Time.get_ticks_msec() / 1000.0
+		return 1.0
+	var decorrido := Time.get_ticks_msec() / 1000.0 - float(g.chat_ultima_atividade)
+	return fator_fade(tempo_inatividade(g), float(cfg(g).get("chat_fade_opacidade", 0.0)), decorrido, true)
 
 
 ## Aviso discreto de mensagem nova: uma linha só, sem painel, abas ou campo.
@@ -598,7 +634,7 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 			"canto":
 				Input.set_default_cursor_shape(Input.CURSOR_BDIAGSIZE if esquerda_grip else Input.CURSOR_FDIAGSIZE)
 			"topo":
-				Input.set_default_cursor_shape(Input.CURSOR_VSIZE)
+				Input.set_default_cursor_shape((Input.CURSOR_VSIZE if mp.y >= painel.end.y - 10.0 else Input.CURSOR_ARROW) if painel.has_point(mp) else (Input.CURSOR_CROSS if g.state == "play" else Input.CURSOR_ARROW))
 			"lado":
 				Input.set_default_cursor_shape(Input.CURSOR_HSIZE)
 			_:
@@ -665,6 +701,8 @@ static func desenhar(g, painel: Rect2, mp: Vector2, compacto := false) -> void:
 
 
 static func clique(g, painel: Rect2, mp: Vector2) -> bool:
+	if g.chat_open and fator_atual(g, painel, mp) <= 0.01:
+		return false
 	if not visivel(g):
 		return false
 	var zona := zona_resize(g, painel, mp)

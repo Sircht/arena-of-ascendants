@@ -3,27 +3,28 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bx6dxu4c2g7l7"
-path="res://.godot/imported/piso_deserto.png-be0c385ec1d2101fb8ef2b6c69c0dec7.ctex"
+path.bptc="res://.godot/imported/piso_deserto.png-be0c385ec1d2101fb8ef2b6c69c0dec7.bptc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/arena3d/biomas/piso_deserto.png"
-dest_files=["res://.godot/imported/piso_deserto.png-be0c385ec1d2101fb8ef2b6c69c0dec7.ctex"]
+dest_files=["res://.godot/imported/piso_deserto.png-be0c385ec1d2101fb8ef2b6c69c0dec7.bptc.ctex"]
 
 [params]
 
-compress/mode=0
-compress/high_quality=false
+compress/mode=2
+compress/high_quality=true
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""
