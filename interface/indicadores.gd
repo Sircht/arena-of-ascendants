@@ -7,6 +7,8 @@ extends RefCounted
 # Custo: cada decal é UMA malha de triângulos, com a borda suavizada na própria malha.
 # Quem chama: main.gd draw_aim() e draw_area(). Onde mudar o visual: as constantes abaixo.
 
+const MIRA_FIO := Color(1.0, 0.90, 0.55)       # borda da mira do jogador: dourado claro
+const MIRA_RECHEIO := Color(1.0, 0.78, 0.18)   # recheio da mira do jogador: dourado
 const FIO_PX := 2.2             # espessura do fio claro da borda (px da simulação)
 const FIO_ALFA := 0.95
 const SOMBRA_PX := 5.0          # sombra por fora do fio
@@ -216,7 +218,7 @@ static func alcance(g: CanvasItem, o: Vector2, raio: float, tinta: Color) -> voi
 static func alcance_basico(g: CanvasItem, o: Vector2, raio: float, tinta: Color) -> void:
 	var k := Malha.new()
 	k.anel(o, raio * 0.72, raio, 0.0, TAU, _cor(tinta, 0.0), _cor(tinta, 0.20), SEGMENTOS)
-	_contorno(k, o, raio, 0.0, TAU, tinta.lerp(Color.WHITE, 0.65), 0.95, SEGMENTOS)
+	_contorno(k, o, raio, 0.0, TAU, MIRA_FIO, 0.95, SEGMENTOS)
 	k.enviar(g)
 
 

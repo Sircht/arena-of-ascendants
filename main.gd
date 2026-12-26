@@ -7860,15 +7860,14 @@ func draw_aim(m: Fighter) -> void:
 		# segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0]):
 		# um círculo com o herói no centro, sem atacar
 		if clique_basico.mirando or m.ch > 0.0:
-			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m), SK[m.cls].COL)
+			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m), IND_CHAO.MIRA_RECHEIO)
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
-	# branco = "minha skill"; cinza = ainda recarregando
-	var col: Color = Color(1, 1, 1) if ready else Color(0.6, 0.6, 0.66)
-	# recheio na cor do herói; o contorno continua branco
-	var tinta: Color = SK[m.cls].COL if ready else col
+	# dourado = "minha skill" (igual para todo herói); cinza = ainda recarregando
+	var col: Color = IND_CHAO.MIRA_FIO if ready else Color(0.6, 0.6, 0.66)
+	var tinta: Color = IND_CHAO.MIRA_RECHEIO if ready else col
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)
 	# desenho procedural (interface/indicadores.gd). Os PNGs de assets/ui/indicadores/ saíram
