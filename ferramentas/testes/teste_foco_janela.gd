@@ -26,6 +26,7 @@ static func rodar(_sim) -> Array:
 	if not FOCO.deve_consumir_evento(movimento, 1100): falhas.append("sem foco: mouse motion devia ser consumido")
 	if not FOCO.deve_consumir_evento(pad, 1100): falhas.append("sem foco: gamepad devia ser consumido")
 	var sfx = SFX.new()
+	sfx.rec = []
 	sfx.play("hover")
 	if sfx.rec.size() > 0: falhas.append("sem foco: sfx nao devia tocar hover")
 	# Notificacao duplicada (WM + APPLICATION) e no-op.
