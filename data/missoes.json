@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Missões do dia: todo dia cada conta recebe 3 missões sorteadas desta lista. stat = o que conta (partidas, vitorias, abates, assistencias, dano, combo, parries, esquivas, abates_ult, primeiro_sangue, heroi, modo). meta = quanto precisa. xp = recompensa. tipo \"max\" = precisa fazer numa partida só. heroi \"?\" = sorteia um herói. bonus_todas = XP extra por completar as 3 do dia.",
+  "_LEIA": "Missões do dia: todo dia cada conta recebe 3 missões sorteadas desta lista. stat = o que conta (partidas, vitorias, abates, assistencias, dano, combo, parries, esquivas, abates_ult, primeiro_sangue, heroi, modo, runas). meta = quanto precisa. xp = recompensa. tipo \"max\" = precisa fazer numa partida só. heroi \"?\" = sorteia um herói. bonus_todas = XP extra por completar as 3 do dia.",
   "bonus_todas": 100,
   "missoes": [
     {"id": "jogar_3", "desc": "Jogue 3 partidas", "stat": "partidas", "meta": 3, "xp": 60},
@@ -14,6 +14,6 @@
     {"id": "sangue_1", "desc": "Consiga o primeiro abate da partida", "stat": "primeiro_sangue", "meta": 1, "xp": 60},
     {"id": "heroi_2", "desc": "Jogue 2 partidas com {heroi}", "stat": "heroi", "heroi": "?", "meta": 2, "xp": 70},
     {"id": "ffa_1", "desc": "Jogue 1 partida de Todos contra todos", "stat": "modo", "modo": "ffa", "meta": 1, "xp": 60},
-    {"id": "time_1", "desc": "Jogue 1 partida 3x3", "stat": "modo", "modo": "3x3", "meta": 1, "xp": 60}
+    {"id": "runas_3", "desc": "Capture 3 runas na Disputa das Runas", "stat": "runas", "meta": 3, "xp": 60}
   ]
 }

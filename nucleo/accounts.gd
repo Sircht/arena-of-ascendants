@@ -595,9 +595,22 @@ func get_profile(n: String) -> Dictionary:
 	var base := empty_profile()
 	if p is Dictionary:
 		base.merge(p, true)
+	_herdar_conquistas(base)
 	base["tester"] = get_tester(n)
 	base["liberadas"] = get_unlocked(n)
 	return base
+
+
+# Duas conquistas do 3x3 viraram conquistas da Disputa das Runas. Quem já tinha o título continua com ele:
+# na primeira leitura a conta nova recebe o que a antiga valia; depois disso só conta o modo novo.
+const CONQUISTAS_HERDADAS := {"runas_triplos": "abates_triplos", "runas_sem_morrer": "3x3_sem_morrer"}
+
+
+static func _herdar_conquistas(p: Dictionary) -> void:
+	p["stats"] = (p.get("stats", {}) as Dictionary).duplicate()
+	for nova in CONQUISTAS_HERDADAS:
+		if not p["stats"].has(nova):
+			p["stats"][nova] = mini(1, int(p["stats"].get(CONQUISTAS_HERDADAS[nova], 0)))
 
 
 func get_history(n: String) -> Array:

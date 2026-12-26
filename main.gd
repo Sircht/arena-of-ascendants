@@ -188,6 +188,8 @@ var zone_k := 1.0              # espelho para rede e HUD: fração do raio inici
 var zone_from := 1.0
 var zone_to := 1.0
 var zone_anim := 0.0           # espelho para rede e HUD: progresso do fechamento
+var zona_finais: Array = []      # lugares onde a zona pode terminar, do mapa: {aviso, pos em metros}
+var zona_destino := -1           # lugar sorteado nesta rodada (posição em zona_finais); -1 = centro do mapa
 var zone_manager = ZoneManager.new()  # regra da zona; dano continua em step_ffa via dmg()
 var _zona_cfg_chave := ""
 var round_end_t := -1.0        # fim de rodada: contagem até o próximo (-1 = rodada rolando)
@@ -817,8 +819,10 @@ func finish_match(win: bool, left: bool = false) -> void:
 			st["build_divina"] = 1
 		if me.kills >= 20:
 			st["ffa_20_abates"] = 1
-	if win and not left and mode == "3x3" and me.deaths == 0:
-		st["3x3_sem_morrer"] = 1
+	if mode == "runas":
+		st["runas"] = me.runas_capturadas
+		if win and not left and me.deaths == 0:
+			st["runas_sem_morrer"] = 1
 	if render3d and modo3d and not left:
 		# ASCENSÃO 3D: conquistas próprias do modo (as de ffa/abates/cartas já contam acima)
 		st["ascensao_partidas"] = 1
@@ -1739,6 +1743,7 @@ func start_card_round() -> void:
 	rodada_t = 0.0
 	round_end_t = -1.0
 	round_winner = null
+	sortear_zona()
 	reiniciar_zona()
 	proj.clear()
 	proj_visual.limpar()
@@ -1919,10 +1924,34 @@ func reiniciar_zona() -> void:
 		m.ai_zona_rumo = Vector2.ZERO
 
 
+# Ascensão: sorteia onde a zona termina nesta rodada, sem repetir o lugar da rodada anterior.
+# Lugares em data/mapas3d/arena_definitiva.json, zona_finais. Mapa sem lista fecha no centro, como antes.
+# Só o anfitrião sorteia; o convidado recebe o número do lugar no estado da partida.
+func sortear_zona() -> void:
+	if net.is_client_match():
+		return
+	if mode != "ffa" or zona_finais.is_empty():
+		definir_zona_destino(-1)
+		return
+	var opcoes := range(zona_finais.size()).filter(func(i): return i != zona_destino)
+	definir_zona_destino(int(opcoes.pick_random()) if not opcoes.is_empty() else 0)
+
+
+func definir_zona_destino(i: int) -> void:
+	zona_destino = i if i >= 0 and i < zona_finais.size() else -1
+	var p: Array = zona_finais[zona_destino]["pos"] if zona_destino >= 0 else [0.0, 0.0]
+	zone_manager.destino_m = Vector2(float(p[0]), float(p[1]))
+
+
+func zona_aviso_texto() -> String:
+	return "A ZONA VAI FECHAR" if zona_destino < 0 else "A ZONA VAI FECHAR " + str(zona_finais[zona_destino]["aviso"])
+
+
 # No convidado, espelha o relógio e o raio enviados pelo anfitrião.
 # Não avança a simulação, não aplica dano nem repete avisos.
-func receber_zona(tempo: float, fracao: float) -> void:
+func receber_zona(tempo: float, fracao: float, destino: int = -1) -> void:
 	_configurar_zona()
+	definir_zona_destino(destino)
 	zone_manager.tempo = clampf(tempo, 0.0, zone_manager.tempo_maximo_round)
 	zone_manager.raio_atual_px = zone_manager.raio_inicial_px * clampf(fracao, 0.0, 1.0)
 	_sincronizar_zona_legado()
@@ -1991,7 +2020,7 @@ func step_ffa(dt: float) -> void:
 	var eventos: Dictionary = zone_manager.avancar(dt_round)
 	_sincronizar_zona_legado()
 	if bool(eventos.get("aviso", false)):
-		fx.banner("A ZONA VAI FECHAR", Color(0.94, 0.7, 0.29), 30, 1.4, 200.0)
+		fx.banner(zona_aviso_texto(), Color(0.94, 0.7, 0.29), 24, 1.4, 200.0)
 		sfx.play("zona_aviso", -2.0)
 		if not net.is_client_match():
 			net.add_chat("", "A zona vai fechar.", "sistema")
@@ -5176,6 +5205,7 @@ func begin() -> void:
 	bau = {}
 	bau_sorteado = false
 	meteoros = []
+	definir_zona_destino(-1)
 	reiniciar_zona()
 	reiniciar_rerolls_do_round()
 	round_end_t = -1.0

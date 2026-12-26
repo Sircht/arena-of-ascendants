@@ -376,6 +376,8 @@ static func morte(g, alvo, atacante) -> void:
 				g.mstats["abates_duplos"] = int(g.mstats.get("abates_duplos", 0)) + 1
 			if g.streak_n == 3:
 				g.mstats["abates_triplos"] = int(g.mstats.get("abates_triplos", 0)) + 1
+				if g.mode == "runas":
+					g.mstats["runas_triplos"] = int(g.mstats.get("runas_triplos", 0)) + 1
 			if g.streak_n == 4:
 				g.mstats["massacres"] = int(g.mstats.get("massacres", 0)) + 1
 			if g.streak_n >= 2 and g.has_method("narracao_anunciar"):

@@ -77,6 +77,7 @@ func _aplicar_etapa() -> void:
 	var nome: String = ETAPAS[etapa][0]
 	var tempo: float = ETAPAS[etapa][1]
 	sim.state = "over" if nome == "t90" else "play"
+	sim.definir_zona_destino(-1)   # fotos com a zona fechando no centro
 	sim.reiniciar_zona()
 	sim.rodada_t = tempo
 	sim.zone_manager.tempo = tempo

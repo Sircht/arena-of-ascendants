@@ -1,6 +1,6 @@
 extends RefCounted
 # TELA DA DISPUTA DAS RUNAS: placar do topo (pontos dos dois times, três runas e relógio do ciclo),
-# barra de captura sobre a pedra, marcas no minimapa e avisos. Só lê g.runas e g.pontos_time; a regra
+# barra de captura no pé de quem canaliza, marcas no minimapa e avisos. Só lê g.runas e g.pontos_time; a regra
 # mora em nucleo/modo_runas.gd. Os avisos são montados em cada PC, do ponto de vista de quem joga.
 
 const UI := preload("res://interface/ui.gd")
@@ -257,33 +257,24 @@ static func no_cursor(g) -> int:
 	return melhor
 
 
-## Barra de captura em cima da pedra, e a dica para quem está perto ou com o cursor numa runa que pode tomar.
+## Barra fina no pé de quem está canalizando, na cor do time. Sem texto em cima da runa: quem mostra que dá
+## para clicar é a própria pedra, que acende com o cursor (arena3d/runas_3d.gd).
 static func no_mundo(g) -> void:
 	if g.runas.is_empty() or g.P.is_empty() or g.adm_fantasma:
 		return
-	var cursor := no_cursor(g)
-	for i in range(g.runas["lista"].size()):
-		var r: Dictionary = g.runas["lista"][i]
-		var p := Vector2(float(r["x"]), float(r["y"]))
+	for r: Dictionary in g.runas["lista"]:
 		var quem = r["quem"]
-		var eu = g.P[0]
-		var dentro: bool = eu.hp > 0.0 and REGRA.no_circulo(eu, r)
-		var topo: Vector2 = g.head(p.x, p.y, 118.0) if g.render3d else g.transform * (p + Vector2(0, -70))
-		if quem != null and g.seen_by(g.visao_time(), quem):
-			g.screen_begin()
-			var cor := cor_time(g, quem.team)
-			var caixa := Rect2(topo.x - 48.0, topo.y, 96, 9)
-			g.draw_rect(caixa.grow(2.0), Color(0, 0, 0, 0.8))
-			g.draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.0, 1.0), caixa.size.y)), cor)
-			g.draw_rect(caixa.grow(2.0), Color(OURO, 0.8), false, 1.0)
-			UI.text(g, "CAPTURANDO" if quem.team == g.visao_time() else "INIMIGO CAPTURANDO", Vector2(topo.x - 90.0, topo.y - 5.0), 12, Color.WHITE,
-				HORIZONTAL_ALIGNMENT_CENTER, 180.0, true)
-			g.world_begin()
-		elif eu.hp > 0.0 and int(r["dono"]) != eu.team and (dentro or cursor == i):
-			g.screen_begin()
-			g.draw_rect(Rect2(topo.x - 106.0, topo.y - 24.0, 212, 19), Color(0, 0, 0, 0.62))
-			UI.text(g, "Clique na runa para capturar" if dentro else "Chegue mais perto para capturar", Vector2(topo.x - 110.0, topo.y - 10.0), 13, OURO.lightened(0.3), HORIZONTAL_ALIGNMENT_CENTER, 220.0, true)
-			g.world_begin()
+		if quem == null or not g.seen_by(g.visao_time(), quem):
+			continue
+		var pe: Vector2 = g.head(quem.x, quem.y, 0.0) if g.render3d else g.transform * Vector2(quem.x, quem.y)
+		var k := clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.0, 1.0)
+		var caixa := Rect2(roundf(pe.x) - 32.0, roundf(pe.y) + 14.0, 64, 5)
+		g.screen_begin()
+		g.draw_rect(caixa.grow(1.5), Color(0.02, 0.03, 0.06, 0.85))
+		g.draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * k, caixa.size.y)), cor_time(g, quem.team))
+		g.draw_rect(Rect2(caixa.position, Vector2(caixa.size.x * k, 1.5)), Color(1, 1, 1, 0.45))
+		g.draw_rect(Rect2(caixa.position.x + caixa.size.x * k - 1.0, caixa.position.y - 1.0, 2.0, caixa.size.y + 2.0), Color.WHITE)
+		g.world_begin()
 
 
 ## Bases e runas no minimapa (interface/minimapa.gd passa a conta que converte a posição, o quadro e o tamanho

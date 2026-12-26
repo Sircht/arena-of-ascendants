@@ -114,7 +114,7 @@ static func _zona(g, pos: Vector2) -> Dictionary:
 	var u: float = g.zone_u(pos.x, pos.y)
 	var raio := float(z["raio_m"]) * PPM
 	var margem := raio * (1.0 - u) if u < INF else -INF
-	var anda := float(z["velocidade_m_s"]) * PPM
+	var anda: float = float(z["velocidade_m_s"]) * PPM * g.zone_manager.pressa_da_borda(pos)
 	return {
 		"ativa": true, "u": u, "dentro": u <= 1.0,
 		"margem": margem,   # px até a borda (negativo = fora)

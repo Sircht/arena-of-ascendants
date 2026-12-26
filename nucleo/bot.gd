@@ -251,12 +251,12 @@ static func rumo_zona_segura(g, m) -> Vector2:
 	# No fim, espalha os bots pelo anel seguro em vez de empilhar todos no centro.
 	var estado: Dictionary = g.zona_estado()
 	if float(estado["raio_futuro_m"]) < 6.0:
-		var centro: Vector2 = g.zona_centro_px()
+		var centro: Vector2 = g.zone_manager.centro_futuro()
 		var raio_seguro := maxf(0.0, destino.distance_to(centro))
 		var ang := (destino - centro).angle() + float(m.slot) * 0.55
 		destino = centro + Vector2(cos(ang), sin(ang)) * raio_seguro
 	if pos.distance_to(destino) < 8.0:
-		m.ai_zona_rumo = (g.zona_centro_px() - pos).normalized()
+		m.ai_zona_rumo = (g.zone_manager.centro_futuro() - pos).normalized()
 	else:
 		m.ai_zona_rumo = caminho(g, m, destino)
 	return m.ai_zona_rumo

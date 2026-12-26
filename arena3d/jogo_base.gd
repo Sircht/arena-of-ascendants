@@ -307,6 +307,8 @@ func _carregar_ascensao() -> void:
 	if mapa.has_method("altura"):
 		sim.obstacles_tiro = mapa.retangulos_tiro(PPM, CENTRO)
 	sim.spawns_mapa = _pontos_px(mapa.spawns())
+	if "zona_finais" in mapa:
+		sim.zona_finais = mapa.zona_finais
 	if mapa.has_method("spawns_de_time"):
 		sim.spawns_times_mapa = _pontos_px(mapa.spawns_de_time())
 	if mapa.has_method("minimapa"):

@@ -1,6 +1,6 @@
 extends RefCounted
 # ZoneManager: regra independente da zona segura circular.
-# Calcula centro fixo, raio contínuo por fases, dano percentual, avisos e
+# Calcula centro, raio contínuo por fases, dano percentual, avisos e
 # ponto seguro dos bots. Quem aplica dano continua sendo main.gd por dmg(),
 # a via existente de combate. Quem desenha é arena3d/jogo_base.gd.
 # Números configuráveis em data/balance.json, bloco "zona".
@@ -8,8 +8,16 @@ extends RefCounted
 const PPM := 24.0
 const Zona := preload("res://nucleo/zona.gd")  # contas puras: k_em, raio, centro, u e dano
 
-var centro_px := Vector2.ZERO
-var centro_m := Vector2.ZERO
+# O círculo abre em base_m e anda até base_m + destino_m conforme fecha. Como destino_m é menor que o raio
+# inicial, o círculo novo sempre cabe dentro do anterior: nenhum lugar volta a ficar seguro.
+# O centro sai do raio atual, então o convidado só precisa do raio e do destino.
+var base_px := Vector2.ZERO
+var base_m := Vector2.ZERO
+var destino_m := Vector2.ZERO
+var centro_m: Vector2:
+	get: return base_m + destino_m * (1.0 - fracao_atual())
+var centro_px: Vector2:
+	get: return base_px + destino_m * PPM * (1.0 - fracao_atual())
 var raio_inicial_px := 1.0
 var raio_final_px := 0.0
 var raio_atual_px := 1.0
@@ -31,8 +39,8 @@ var _pulsos_avisados := {}
 
 
 func configurar(cfg: Dictionary, centro_base_px: Vector2, meia_diagonal_px: float) -> void:
-	centro_m = _vetor(cfg.get("centro_m", [0.0, 0.0]))
-	centro_px = Zona.centro_px(centro_base_px, centro_m)
+	base_m = _vetor(cfg.get("centro_m", [0.0, 0.0]))
+	base_px = Zona.centro_px(centro_base_px, base_m)
 	var raio_m := float(cfg.get("raio_inicial_m", 0.0))
 	if raio_m > 0.0:
 		raio_inicial_px = raio_m * PPM
@@ -107,6 +115,27 @@ func raio_em(t: float) -> float:
 	return Zona.raio_px(raio_inicial_px, fases, t)
 
 
+# Centro do círculo no instante t.
+func centro_em(t: float) -> Vector2:
+	return base_px + destino_m * PPM * (1.0 - fracao_em(t))
+
+
+# Onde o círculo termina, em px.
+func final_px() -> Vector2:
+	return base_px + destino_m * PPM
+
+
+# Centro para onde os bots olham: o de daqui a alguns segundos.
+func centro_futuro() -> Vector2:
+	return centro_em(tempo + antecipacao_efetiva())
+
+
+# Quanto a borda anda mais rápido (acima de 1) ou mais devagar (abaixo de 1) no lado de pos,
+# porque o centro também se move.
+func pressa_da_borda(pos: Vector2) -> float:
+	return 1.0 - (pos - centro_px).normalized().dot(destino_m) * PPM / maxf(1.0, raio_inicial_px)
+
+
 # Velocidade atual da fronteira em metros por segundo, negativa fechando.
 func velocidade_m_s(t: float = -1.0) -> float:
 	var instante := tempo if t < 0.0 else t
@@ -174,11 +203,11 @@ func margem_efetiva_px() -> float:
 
 
 func ponto_seguro(pos: Vector2) -> Vector2:
-	return Zona.ponto_seguro(pos, centro_px, raio_em(tempo + antecipacao_efetiva()), margem_efetiva_px())
+	return Zona.ponto_seguro(pos, centro_futuro(), raio_em(tempo + antecipacao_efetiva()), margem_efetiva_px())
 
 
 func precisa_buscar_seguranca(pos: Vector2) -> bool:
-	return tempo >= tempo_maximo_round or distancia_px(pos) > maxf(0.0, raio_em(tempo + antecipacao_efetiva()) - margem_efetiva_px())
+	return tempo >= tempo_maximo_round or pos.distance_to(centro_futuro()) > maxf(0.0, raio_em(tempo + antecipacao_efetiva()) - margem_efetiva_px())
 
 
 func dano_pct_maxhp_s(t: float = -1.0) -> float:
