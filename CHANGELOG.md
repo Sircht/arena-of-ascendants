@@ -1,7 +1,11 @@
 ## Próxima versão: alcance do básico e mira das skills
 - Clique rápido no ataque básico ataca. Segurar o botão não ataca: mostra um círculo em volta do herói com o alcance do básico, já com as cartas. Lyra continua puxando o arco ao segurar, e o círculo cresce com a carga.
-- Mira das skills, avisos de golpe inimigo e zonas no chão redesenhados: dourado para a sua mira, com recheio que acende na borda, fio claro mais fino e sombra por fora. O aviso inimigo continua vermelho.
-- Tempos em `data/indicadores_range.json`, bloco `clique_basico`. Desenho em `interface/indicadores.gd`. Fotos: `ferramentas/print_decals.gd`.
+- Mira das skills em ciano: segurar a tecla mostra a forma (círculo, cone ou linha) com um véu leve e borda fina brilhante, que acompanha a mira. Soltar dispara e a mira some. Cancelar, abrir menu ou sair da janela também some, sem disparar.
+- Avisos de golpe inimigo (vermelhos) e zonas no chão com borda mais limpa.
+- Cor, opacidade, espessura e tempos em `data/indicadores_range.json`, blocos `mira` e `clique_basico`. Desenho em `interface/indicadores.gd`. Fotos e quadros: `ferramentas/print_decals.gd`.
+## Próxima versão: Dojo novo
+- O Dojo virou uma ilha de jardim no mar de nuvens, com quadra de pedra, sol de pedra no centro, mureta e muro entalhados, estandartes, cristais e árvores, na mesma arte e luz dos outros mapas.
+- Dummies, altar, terminal, círculos e colisão continuam no mesmo lugar.
 
 ## Próxima versão: alt-tab não joga por você
 - Corrigido: sem foco na janela, teclas, mouse, gamepad, hover e sons de UI não influenciam o jogo (hub, partida, chat e console); o áudio silencia e a rede segue. Ao voltar do alt-tab, o clique/tecla de retorno é consumido, sem clique ou tecla fantasma.

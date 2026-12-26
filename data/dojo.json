@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Dojo: mapa unico e novo, arena3d/mapa_dojo.gd le o bloco mapa daqui. Alvos sao relativos ao centro, em pixels da simulacao (24 px = 1 m). No bloco mapa.fundo_ceu ficam as ilhas flutuantes em volta da plataforma: cada ilha e [x, altura, z, escala, templo 0 ou 1], altura negativa fica abaixo da plataforma e aparece a camera de 60 graus. Troque nome, posicao e tamanho sem mexer no codigo.",
+  "_LEIA": "Dojo: mapa unico e novo, arena3d/mapa_dojo.gd le o bloco mapa daqui. Alvos sao relativos ao centro, em pixels da simulacao (24 px = 1 m). O cenario em volta (ilha, muros, arvores e fundo) fica em data/mapas3d/dojo_ilha.json.",
   "_alvos": "Dummies de palha, vida fixa de 1000. time = inimigo ou aliado. Cada aliado fica na mesma altura (y) do inimigo da frente: a raia deles. Mudou alguma posicao? Rode python3 ferramentas/pintar_dojo.py para repintar o chao.",
   "alvos": [
     {
@@ -111,151 +111,12 @@
   },
   "velocidade_bonecos": 1.0,
   "mapa": {
-    "parede_altura_m": 2.6,
     "borda_altura_m": 0.55,
     "borda_espessura_m": 0.45,
     "largura_m": 40.0,
-    "plataforma_altura_m": 1.0,
-    "poste_canto_altura_m": 1.15,
     "profundidade_m": 28.0,
     "tatame_largura_m": 32.0,
-    "tatame_profundidade_m": 20.0,
-    "texturas": {
-      "deck": "res://assets/arena3d/dojo_deck.png",
-      "estandarte": "res://assets/interface/login/estandarte.png",
-      "parede": "res://assets/arena3d/dojo_parede.png",
-      "piso": "res://assets/arena3d/dojo_piso.png"
-    },
-    "fundo_ceu": {
-      "balanco_altura_m": 0.45,
-      "balanco_velocidade": 0.45,
-      "nuvem_velocidade_m_s": 1.1,
-      "nuvem_limite_x_m": 85.0,
-      "nevoa_raio_m": 48.0,
-      "nevoa_altura_m": -9.0,
-      "nevoa_opacidade": 0.13,
-      "ilhas": [],
-      "_ilhas_antigas": [
-        [
-          -24,
-          -4,
-          -20,
-          1.1,
-          1
-        ],
-        [
-          25,
-          -3,
-          -22,
-          1.25,
-          1
-        ],
-        [
-          -29,
-          -7,
-          -2,
-          0.9,
-          0
-        ],
-        [
-          30,
-          -6,
-          0,
-          0.95,
-          0
-        ],
-        [
-          -15,
-          -1,
-          -34,
-          1.4,
-          0
-        ],
-        [
-          15,
-          0,
-          -37,
-          1.55,
-          1
-        ],
-        [
-          0,
-          -4,
-          -46,
-          1.8,
-          0
-        ],
-        [
-          -38,
-          -2,
-          -28,
-          1.3,
-          0
-        ],
-        [
-          39,
-          -1,
-          -30,
-          1.4,
-          0
-        ],
-        [
-          -23,
-          -11,
-          18,
-          0.75,
-          0
-        ],
-        [
-          24,
-          -10,
-          20,
-          0.8,
-          0
-        ],
-        [
-          0,
-          -3,
-          -25,
-          1.15,
-          1
-        ],
-        [
-          -18,
-          -4,
-          -19,
-          0.95,
-          0
-        ],
-        [
-          18,
-          -4,
-          -19,
-          0.95,
-          0
-        ]
-      ],
-      "ceu_topo": [
-        0.25,
-        0.52,
-        0.92
-      ],
-      "ceu_horizonte": [
-        0.78,
-        0.86,
-        1.0
-      ],
-      "ceu_chao": [
-        0.42,
-        0.55,
-        0.88
-      ],
-      "ceu_chao_horizonte": [
-        0.72,
-        0.8,
-        0.98
-      ]
-    }
+    "tatame_profundidade_m": 20.0
   },
   "titulo": "DOJO",
   "dummies": {

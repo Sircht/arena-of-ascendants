@@ -1,19 +1,26 @@
 extends SceneTree
-# Fotos da mira das skills, do círculo do básico e do aviso inimigo na partida 3D.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_decals.gd -- <pasta> <classe>
+# Quadros da mira na partida 3D: a tecla desce, a mira acompanha o cursor, a tecla sobe e a skill sai.
+# Passa pelo mesmo caminho do teclado (play_press). Um aviso inimigo e uma zona ficam ao lado, para comparar.
+# Uso: xvfb-run godot --path . --fixed-fps 30 --resolution 960x540 -s res://ferramentas/print_decals.gd -- <pasta> <classe> <teclas>
+# Ex.: ... -- /tmp/fotos mag qr     (b = segurar o ataque básico)
 
 const PPM := 24.0
+const ANTES := 8       # passos com a tecla solta
+const SEGURA := 40     # passos segurando
+const DEPOIS := 20     # passos depois de soltar
 var cena
 var out := "user://prints-decals"
-var cls := "war"
+var cls := "mag"
+var teclas := "qr"
 var t := -1
-var fila := ["b", "q", "e", "r"]
+var foco := Vector2.ZERO
 
 
 func _initialize() -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	out = args[0] if args.size() > 0 else out
 	cls = args[1] if args.size() > 1 else cls
+	teclas = args[2] if args.size() > 2 else teclas
 	DirAccess.make_dir_recursive_absolute(out)
 	Engine.set_meta("arena3d_partida", {"acc_name": "Jogador", "f_name": "Jogador", "my_cls": cls,
 		"diff": 1, "ffa_n": 3, "ffa_duplas": false})
@@ -22,57 +29,52 @@ func _initialize() -> void:
 
 
 func _por(m, x: float, y: float) -> void:
-	var p: Vector2 = cena.CENTRO + Vector2(x, y) * PPM
-	m.x = p.x
-	m.y = p.y
-	m.mx = 0.0
-	m.my = 0.0
-	m.fire = false
+	m.x = cena.CENTRO.x + x * PPM
+	m.y = cena.CENTRO.y + y * PPM
+	m.hp = m.maxhp
 
 
 func _process(_dt: float) -> bool:
 	if cena.sim == null or cena.carregando or cena.sim.state != "play" or cena.sim.P.size() < 3:
 		return false
 	var s = cena.sim
-	if s.fx != null:
-		s.fx.banners.clear()
 	if s.card_open:
 		if s.card_pick < 0:
 			s.choose_card(0)
 		return false
+	if s.fx != null:
+		s.fx.banners.clear()
 	var eu = s.P[0]
-	if t < 0:
-		t = 0
-		s.set_process(false)
-		s.add_area({"o": s.P[1], "x": 0.0, "y": 0.0, "r": 58.0, "delay": 0.9, "dur": 0.0, "col": Color(1.0, 0.3, 0.25), "src": "q"})
-		s.add_area({"o": s.P[1], "x": 0.0, "y": 0.0, "r": 58.0, "delay": 0.1, "dur": 4.0, "col": Color(0.72, 0.4, 1.0), "src": "e"})
+	t += 1
+	if t == 0:
+		s.adm["freeze"] = true
+		s.mira3d = func(): return foco
 	_por(eu, -4.0, 0.0)
 	_por(s.P[1], 3.5, -1.0)
 	_por(s.P[2], 6.0, 4.0)
-	var n: int = s.areas.size()
-	var c: Vector2 = cena.CENTRO
-	s.areas[n - 2]["x"] = c.x - 9.0 * PPM
-	s.areas[n - 2]["y"] = c.y + 1.0 * PPM
-	s.areas[n - 2]["t"] = 0.55
-	s.areas[n - 1]["x"] = c.x - 4.0 * PPM
-	s.areas[n - 1]["y"] = c.y + 5.5 * PPM
-	s.areas[n - 1]["t"] = 1.4
-	eu.ax = c.x + 2.0 * PPM
-	eu.ay = c.y - 1.5 * PPM
 	eu.ult = 100.0
-	for k in eu.cd:
-		eu.cd[k] = 0.0
-	var i := int(t / 12.0)
-	if i >= fila.size():
+	if t % 26 == 0:
+		s.add_area({"o": s.P[1], "x": cena.CENTRO.x - 9.0 * PPM, "y": cena.CENTRO.y + 2.0 * PPM, "r": 50.0, "delay": 0.8,
+			"dur": 0.0, "col": Color(1.0, 0.3, 0.25), "src": "q"})
+	if t % 120 == 0:
+		s.add_area({"o": s.P[1], "x": cena.CENTRO.x - 4.0 * PPM, "y": cena.CENTRO.y + 5.5 * PPM, "r": 50.0, "delay": 0.0,
+			"dur": 4.0, "col": Color(0.72, 0.4, 1.0), "src": "e"})
+	var ciclo := ANTES + SEGURA + DEPOIS
+	var i := int(t / float(ciclo))
+	if i >= teclas.length():
 		return true
-	var tecla: String = fila[i]
-	eu.aim = "" if tecla == "b" else tecla
-	if "clique_basico" in s:
-		s.clique_basico.mirando = tecla == "b"
-	else:
-		eu.fire = tecla == "b"
-	s.queue_redraw()
-	if t % 12 == 11:
-		root.get_texture().get_image().save_png(out.path_join("%s_%s.png" % [cls, tecla]))
-	t += 1
+	var tecla := teclas[i]
+	var p := t % ciclo
+	var vai := clampf(float(p - ANTES) / SEGURA, 0.0, 1.0)
+	foco = Vector2(eu.x, eu.y) + Vector2.from_angle(lerpf(-0.75, 0.35, smoothstep(0.0, 1.0, vai))) * 6.5 * PPM
+	if p == 0:
+		eu.cd[tecla] = 0.0
+	if tecla == "b":
+		s.clique_basico.mirando = p >= ANTES and p < ANTES + SEGURA
+	elif p == ANTES:
+		s.play_press(tecla, true, false)
+	elif p == ANTES + SEGURA:
+		s.play_press(tecla, false, false)
+	if t % 2 == 1:
+		root.get_texture().get_image().save_jpg(out.path_join("%s_%s_%03d.jpg" % [cls, tecla, p]), 0.92)
 	return false

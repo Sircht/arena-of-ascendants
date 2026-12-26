@@ -1,14 +1,14 @@
 extends RefCounted
 # DESENHOS NO CHÃO: mira das skills (segurar Q/E/R), alcance do básico (segurar o ataque),
 # aviso de golpe inimigo e zonas que ficam no chão. Tudo procedural, sem PNG.
-# Linguagem: recheio que quase some no meio e acende perto da borda, fio claro e fino,
-# sombra por fora (separa da neve e da areia clara) e um movimento lento.
+# Mira: véu ciano leve que acende perto da borda e um fio fino e brilhante. Cor, opacidade e
+# espessura ficam em data/indicadores_range.json, bloco "mira".
+# Avisos e zonas: as constantes abaixo.
 # Coordenadas da simulação (o chão), então a câmera deita as formas no ângulo certo sozinha.
 # Custo: cada decal é UMA malha de triângulos, com a borda suavizada na própria malha.
-# Quem chama: main.gd draw_aim() e draw_area(). Onde mudar o visual: as constantes abaixo.
+# Quem chama: main.gd draw_aim() e draw_area().
 
-const MIRA_FIO := Color(1.0, 0.90, 0.55)       # borda da mira do jogador: dourado claro
-const MIRA_RECHEIO := Color(1.0, 0.78, 0.18)   # recheio da mira do jogador: dourado
+const ARQUIVO := "res://data/indicadores_range.json"
 const FIO_PX := 2.2             # espessura do fio claro da borda (px da simulação)
 const FIO_ALFA := 0.95
 const SOMBRA_PX := 5.0          # sombra por fora do fio
@@ -18,9 +18,25 @@ const BORDA_ALFA := 0.36        # recheio encostado no fio
 const BORDA_FRAC := 0.62        # onde o recheio começa a acender (fração do raio)
 const ONDA_S := 1.1             # segundos de uma onda, do herói à ponta
 const ONDA_ALFA := 0.30
-const GIRO := 0.35              # giro das marcas da área (radianos por segundo)
-const ALCANCE_ALFA := 0.40      # alcance máximo em volta do herói
 const SEGMENTOS := 64
+
+static var _mira := {}          # bloco "mira" do arquivo de dados
+
+
+static func configurar(cfg: Dictionary) -> void:
+	_mira = cfg
+
+
+static func _num(campo: String) -> float:
+	if _mira.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ARQUIVO))
+		_mira = d.get("mira", {}) if d is Dictionary else {}
+	return float(_mira.get(campo, 0.0))
+
+
+static func _cor_mira(campo: String, pronta: bool, opacidade: String) -> Color:
+	var a := _num(opacidade)   # primeiro: garante o arquivo lido
+	return Color(Color.html(str(_mira.get(campo if pronta else "cor_recarga", "ffffff"))), a)
 
 
 static func _t() -> float:
@@ -128,121 +144,131 @@ static func _onda(k: Malha, c: Vector2, r: float, a0: float, arco: float, cor: C
 
 
 # ---------------------------------------------------------------- mira das skills
-## Tiro reto: faixa da largura do projétil, que nasce apagada no herói e acende até a ponta.
-static func linha(g: CanvasItem, o: Vector2, ang: float, alcance_px: float, raio: float, cor: Color, tinta := Color.WHITE) -> void:
+# `pronta` false = skill recarregando, a mesma forma em cinza.
+
+# véu do disco ou do setor: leve no centro, acende até a borda
+static func _veu(k: Malha, c: Vector2, r: float, a0: float, arco: float, pronta: bool, n: int) -> void:
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var ini := r * clampf(_num("recheio_inicio"), 0.0, 0.99)
+	k.anel(c, 0.0, ini, a0, arco, meio, meio, n)
+	k.anel(c, ini, r, a0, arco, meio, _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda"), n)
+
+
+# fio fino da borda com um brilho macio por fora
+static func _borda(k: Malha, c: Vector2, r: float, a0: float, arco: float, pronta: bool, n: int) -> void:
+	var brilho := _cor_mira("cor_borda", pronta, "brilho_opacidade")
+	k.anel(c, r, r + _num("brilho_espessura_px"), a0, arco, brilho, _cor(brilho, 0.0), n)
+	k.fio_arco(c, r, a0, arco, _num("borda_espessura_px"), _cor_mira("cor_borda", pronta, "borda_opacidade"), n)
+
+
+static func _traco(k: Malha, a: Vector2, b: Vector2, pronta: bool, forca_a := 1.0) -> void:
+	var cor := _cor_mira("cor_borda", pronta, "borda_opacidade")
+	k.fio(a, b, _num("borda_espessura_px"), _cor(cor, cor.a * forca_a), cor)
+
+
+## Linha: faixa da largura do projétil, com a ponta em seta onde o tiro acaba.
+static func linha(g: CanvasItem, o: Vector2, ang: float, alcance_px: float, raio: float, pronta := true) -> void:
 	var d := Vector2.from_angle(ang)
 	var p := Vector2(-d.y, d.x)
 	var meia := maxf(7.0, raio + 3.0)
 	var cab := meia * 1.3
 	var ini := o + d * 16.0
-	var corpo := maxf(10.0, alcance_px - 16.0 - cab)
-	var fim := ini + d * corpo
+	var fim := ini + d * maxf(10.0, alcance_px - 16.0 - cab)
 	var ponta := fim + d * cab
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var cheio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda")
+	var brilho := _cor_mira("cor_borda", pronta, "brilho_opacidade")
 	var k := Malha.new()
-	# sombra dos lados
 	for s in [1.0, -1.0]:
 		var q: Vector2 = p * s
-		k.quad(ini + q * meia, fim + q * meia, fim + q * (meia + SOMBRA_PX), ini + q * (meia + SOMBRA_PX),
-			Color(0, 0, 0, SOMBRA_ALFA * 0.5), Color(0, 0, 0, SOMBRA_ALFA), Color(0, 0, 0, 0), Color(0, 0, 0, 0))
-		# recheio: mais aceso no lado do que no meio
-		k.quad(ini, fim, fim + q * meia, ini + q * meia,
-			_cor(tinta, 0.0), _cor(tinta, MIOLO_ALFA * 2.0), _cor(tinta, BORDA_ALFA), _cor(tinta, 0.16))
-		k.quad(fim, ponta, ponta, fim + q * meia,
-			_cor(tinta, MIOLO_ALFA * 2.0), _cor(tinta, BORDA_ALFA + 0.2), _cor(tinta, BORDA_ALFA + 0.2), _cor(tinta, BORDA_ALFA))
-		k.fio(ini + q * meia, fim + q * meia, FIO_PX, _cor(cor, 0.45), _cor(cor, FIO_ALFA))
-		k.fio(fim + q * meia, ponta, FIO_PX, _cor(cor, FIO_ALFA), _cor(cor, FIO_ALFA))
-	# setas correndo para a frente
-	var passo := maxf(34.0, meia * 2.4)
-	var x := fmod(_t() / ONDA_S, 1.0) * passo
-	while x < corpo:
-		var f := x / corpo
-		var al := (0.25 + 0.45 * f) * clampf((corpo - x) / 14.0, 0.0, 1.0)
-		var b := ini + d * x
-		for s in [1.0, -1.0]:
-			k.fio(b + d * meia * 0.45, b + p * s * meia * 0.55, 2.0, _cor(cor, al), _cor(cor, al * 0.3))
-		x += passo
+		var fora: Vector2 = q * (meia + _num("brilho_espessura_px"))
+		k.quad(ini, fim, fim + q * meia, ini + q * meia, meio, meio, cheio, _cor(cheio, cheio.a * 0.4))
+		k.quad(fim, ponta, ponta, fim + q * meia, meio, cheio, cheio, cheio)
+		k.quad(ini + q * meia, fim + q * meia, fim + fora, ini + fora, _cor(brilho, brilho.a * 0.4), brilho, _cor(brilho, 0.0), _cor(brilho, 0.0))
+		_traco(k, ini + q * meia, fim + q * meia, pronta, 0.4)
+		_traco(k, fim + q * meia, ponta, pronta)
 	k.enviar(g)
 
 
-## Caminho com ricochete: a mesma faixa, trecho por trecho, com um anel em cada quique.
-static func caminho(g: CanvasItem, pts: PackedVector2Array, raio: float, cor: Color, tinta := Color.WHITE) -> void:
+## Linha com ricochete: a mesma faixa, trecho por trecho, com um anel em cada quique.
+static func caminho(g: CanvasItem, pts: PackedVector2Array, raio: float, pronta := true) -> void:
 	if pts.size() < 2:
 		return
 	var meia := maxf(7.0, raio + 3.0)
+	var meio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_centro")
+	var cheio := _cor_mira("cor_recheio", pronta, "recheio_opacidade_borda")
 	var k := Malha.new()
 	for i in pts.size() - 1:
 		var d := (pts[i + 1] - pts[i]).normalized()
-		var p := Vector2(-d.y, d.x)
 		for s in [1.0, -1.0]:
-			var q: Vector2 = p * s * meia
-			k.quad(pts[i], pts[i + 1], pts[i + 1] + q, pts[i] + q, _cor(tinta, MIOLO_ALFA), _cor(tinta, MIOLO_ALFA),
-				_cor(tinta, BORDA_ALFA * 0.8), _cor(tinta, BORDA_ALFA * 0.8))
-			k.fio(pts[i] + q, pts[i + 1] + q, FIO_PX, _cor(cor, 0.2 if i == 0 else FIO_ALFA), _cor(cor, FIO_ALFA))
+			var q: Vector2 = Vector2(-d.y, d.x) * s * meia
+			k.quad(pts[i], pts[i + 1], pts[i + 1] + q, pts[i] + q, meio, meio, cheio, cheio)
+			_traco(k, pts[i] + q, pts[i + 1] + q, pronta, 0.4 if i == 0 else 1.0)
 	for j in range(1, pts.size() - 1):
-		k.fio_arco(pts[j], 6.0, 0.0, TAU, 2.0, _cor(cor, FIO_ALFA), 16)
+		_borda(k, pts[j], 6.0, 0.0, TAU, pronta, 16)
 	var fim := pts[pts.size() - 1]
 	var dir := (fim - pts[pts.size() - 2]).normalized()
-	var pp := Vector2(-dir.y, dir.x)
 	for s in [1.0, -1.0]:
-		k.fio(fim + pp * s * meia, fim + dir * meia * 1.3, FIO_PX, _cor(cor, FIO_ALFA), _cor(cor, FIO_ALFA))
+		_traco(k, fim + Vector2(-dir.y, dir.x) * s * meia, fim + dir * meia * 1.3, pronta)
 	k.enviar(g)
 
 
-## Área no chão: disco que acende na borda, cantoneiras girando e um ponto no centro.
-static func area(g: CanvasItem, c: Vector2, raio: float, cor: Color, tinta := Color.WHITE) -> void:
+## Círculo: área no chão, no ponto mirado ou em volta do herói.
+static func area(g: CanvasItem, c: Vector2, raio: float, pronta := true) -> void:
 	var k := Malha.new()
-	_area(k, c, raio, cor, tinta)
+	_circulo(k, c, raio, pronta, SEGMENTOS)
 	k.enviar(g)
 
 
-static func _area(k: Malha, c: Vector2, raio: float, cor: Color, tinta: Color, simples := false) -> void:
-	var n := 28 if simples else SEGMENTOS
-	_recheio(k, c, raio, 0.0, TAU, tinta, 1.0, n)
-	_contorno(k, c, raio, 0.0, TAU, cor, 1.0, n)
-	if simples:
-		return
-	_onda(k, c, raio, 0.0, TAU, tinta, 1.0, n)
-	_marcas(k, c, raio, _cor(cor, 0.8), _t() * GIRO)
-	k.anel(c, 0.0, 3.5, 0.0, TAU, _cor(cor, 0.9), _cor(cor, 0.0), 12)
+static func _circulo(k: Malha, c: Vector2, raio: float, pronta: bool, n: int) -> void:
+	_veu(k, c, raio, 0.0, TAU, pronta, n)
+	_borda(k, c, raio, 0.0, TAU, pronta, n)
 
 
-## Alcance máximo da skill: anel discreto em volta do herói.
-static func alcance(g: CanvasItem, o: Vector2, raio: float, tinta: Color) -> void:
+## Alcance do básico (segurar o ataque): o mesmo círculo, com o herói no centro.
+static func alcance_basico(g: CanvasItem, o: Vector2, raio: float) -> void:
+	area(g, o, raio)
+
+
+## Alcance máximo da skill: só um fio discreto em volta do herói.
+static func alcance(g: CanvasItem, o: Vector2, raio: float, pronta := true) -> void:
 	var k := Malha.new()
-	k.anel(o, raio - 14.0, raio, 0.0, TAU, _cor(tinta, 0.0), _cor(tinta, ALCANCE_ALFA * 0.3), SEGMENTOS)
-	k.fio_arco(o, raio, 0.0, TAU, 1.4, _cor(tinta, ALCANCE_ALFA), SEGMENTOS)
-	k.enviar(g)
-
-
-## Alcance do básico (segurar o ataque): só um círculo, com o herói no centro.
-static func alcance_basico(g: CanvasItem, o: Vector2, raio: float, tinta: Color) -> void:
-	var k := Malha.new()
-	k.anel(o, raio * 0.72, raio, 0.0, TAU, _cor(tinta, 0.0), _cor(tinta, 0.20), SEGMENTOS)
-	_contorno(k, o, raio, 0.0, TAU, MIRA_FIO, 0.95, SEGMENTOS)
+	k.fio_arco(o, raio, 0.0, TAU, _num("borda_espessura_px"), _cor_mira("cor_borda", pronta, "alcance_opacidade"), SEGMENTOS)
 	k.enviar(g)
 
 
 ## Traço do herói até o alvo da área, apagado no herói.
-static func guia(g: CanvasItem, o: Vector2, t: Vector2, cor: Color) -> void:
-	var d := t - o
-	var L := d.length()
+static func guia(g: CanvasItem, o: Vector2, t: Vector2, pronta := true) -> void:
+	var L := o.distance_to(t)
 	if L < 30.0:
 		return
-	var u := d / L
+	var u := (t - o) / L
+	var cor := _cor_mira("cor_borda", pronta, "guia_opacidade")
 	var k := Malha.new()
-	k.fio(o + u * 18.0, t - u * 8.0, 1.6, _cor(cor, 0.0), _cor(cor, 0.5))
+	k.fio(o + u * 18.0, t - u * 8.0, _num("borda_espessura_px"), _cor(cor, 0.0), cor)
 	k.enviar(g)
 
 
-## Cone: acende na ponta, lados que nascem apagados no herói e uma onda saindo dele.
-static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: float, cor: Color, tinta := Color.WHITE) -> void:
+## Cone: o mesmo véu em setor, com os dois lados saindo do herói.
+static func cone(g: CanvasItem, o: Vector2, raio: float, ang: float, abertura: float, pronta := true) -> void:
 	var n := maxi(12, int(abertura * 14.0))
 	var a0 := ang - abertura * 0.5
 	var k := Malha.new()
-	_recheio(k, o, raio, a0, abertura, tinta, 1.0, n)
-	_onda(k, o, raio, a0, abertura, tinta, 1.3, n)
-	_contorno(k, o, raio, a0, abertura, cor, 1.0, n)
-	_lados(k, o, raio, a0, abertura, cor, 1.0)
+	_veu(k, o, raio, a0, abertura, pronta, n)
+	_borda(k, o, raio, a0, abertura, pronta, n)
+	for a in [a0, a0 + abertura]:
+		var u := Vector2.from_angle(a)
+		_traco(k, o + u * minf(14.0, raio * 0.2), o + u * raio, pronta, 0.4)
+	k.enviar(g)
+
+
+## Muro: 1 círculo por pilar, espaçamento e raio reais da parede (balance).
+static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, pronta := true,
+		espacamento := 45.0, raio := 26.0) -> void:
+	var d := Vector2.from_angle(ang_perp)
+	var k := Malha.new()
+	for i in blocos:
+		_circulo(k, t + d * (float(i) - (blocos - 1) * 0.5) * espacamento, raio, pronta, 28)
 	k.enviar(g)
 
 
@@ -250,16 +276,6 @@ static func _lados(k: Malha, o: Vector2, raio: float, a0: float, abertura: float
 	for a in [a0, a0 + abertura]:
 		var u := Vector2.from_angle(a)
 		k.fio(o + u * minf(14.0, raio * 0.2), o + u * raio, FIO_PX, _cor(cor, 0.3 * forca), _cor(cor, FIO_ALFA * forca))
-
-
-## Muro: 1 círculo por pilar, espaçamento e raio reais da parede (balance).
-static func muro(g: CanvasItem, t: Vector2, ang_perp: float, blocos: int, cor: Color, tinta := Color.WHITE,
-		espacamento := 45.0, raio := 26.0) -> void:
-	var d := Vector2.from_angle(ang_perp)
-	var k := Malha.new()
-	for i in blocos:
-		_area(k, t + d * (float(i) - (blocos - 1) * 0.5) * espacamento, raio, cor, tinta, true)
-	k.enviar(g)
 
 
 # ---------------------------------------------------------------- avisos e zonas (draw_area)

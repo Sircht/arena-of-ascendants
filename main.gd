@@ -5699,6 +5699,9 @@ func passo_clique_basico(delta: float) -> void:
 		clique_runa = false
 	var pinging: bool = clique_runa or PINGS.bloquear_clique or Input.is_key_pressed(KEY_ALT) or not PINGS.segurando.is_empty()
 	var m: Fighter = P[0] if not P.is_empty() else null
+	# menu, carta, chat do ADM ou janela sem foco com a tecla segurada: a mira cancela em vez de ficar presa
+	if m != null and m.aim != "" and not (play_controls_ok() and FocoJanela.ativo()):
+		m.aim = ""
 	var livre: bool = FocoJanela.ativo() and m != null and state == "play" and m.hp > 0.0 and not pinging and not pause_open and not pick_open \
 		and not card_open and not admin_console_aberto and adm_edit == "" and not adm_fantasma
 	var recarga: float = float(m.cd["b"]) if m != null else 0.0
@@ -7730,6 +7733,7 @@ func _decal_confirmacao_ligado() -> bool:
 		if typeof(parsed) == TYPE_DICTIONARY:
 			_indicadores_range_cfg = parsed
 			clique_basico.configurar(parsed.get("clique_basico", {}))
+			IND_CHAO.configurar(parsed.get("mira", {}))
 	return bool(_indicadores_range_cfg.get("decal_confirmacao_ligado", false))
 
 # área no chão: enquanto carrega, um preenchimento cresce do centro até a borda (chega na borda = acerta).
@@ -7860,14 +7864,12 @@ func draw_aim(m: Fighter) -> void:
 		# segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0]):
 		# um círculo com o herói no centro, sem atacar
 		if clique_basico.mirando or m.ch > 0.0:
-			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m), IND_CHAO.MIRA_RECHEIO)
+			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m))
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
-	# dourado = "minha skill" (igual para todo herói); cinza = ainda recarregando
-	var col: Color = IND_CHAO.MIRA_FIO if ready else Color(0.6, 0.6, 0.66)
-	var tinta: Color = IND_CHAO.MIRA_RECHEIO if ready else col
+	# cores, opacidade e espessura da mira: data/indicadores_range.json, bloco "mira" (cinza = recarregando)
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)
 	# desenho procedural (interface/indicadores.gd). Os PNGs de assets/ui/indicadores/ saíram
@@ -7881,33 +7883,33 @@ func draw_aim(m: Fighter) -> void:
 			var rad := float(S.get("raio", 6.0))
 			rad *= 1.0 + modv(m, "tamanho_projetil")
 			if int(S.get("quica", 0)) == 0:
-				IND.linha(self, o, a, rng + 18.0, rad, col, tinta)
+				IND.linha(self, o, a, rng + 18.0, rad, ready)
 			else:
 				var start := o + Vector2(cos(a), sin(a)) * 18.0
-				IND.caminho(self, preview_path(start, a, rng, int(S.get("quica", 0))), rad, col, tinta)
+				IND.caminho(self, preview_path(start, a, rng, int(S.get("quica", 0))), rad, ready)
 		"area":
 			var rng := float(S.get("alcance", 300.0))
 			var rad := float(S.get("raio", S.get("raio_gatilho", 50.0)))
 			var t := cur(m, rng)
-			IND.alcance(self, o, rng, tinta)
-			IND.guia(self, o, t, col)
-			IND.area(self, t, rad, col, tinta)
+			IND.alcance(self, o, rng, ready)
+			IND.guia(self, o, t, ready)
+			IND.area(self, t, rad, ready)
 		"em_volta":
 			# skill no próprio lugar (não dá para mirar): só mostra a área real em volta do herói.
 			# "deslocamento" = quanto a área sai para a frente do herói (o mesmo valor que a skill usa).
 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var c := o + Vector2(cos(a), sin(a)) * float(S.get("deslocamento", 0.0))
-			IND.area(self, c, rad, col, tinta)
+			IND.area(self, c, rad, ready)
 		"cone":
 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
-			IND.cone(self, o, rad, a, arc, col, tinta)
+			IND.cone(self, o, rad, a, arc, ready)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
-			IND.alcance(self, o, float(S.get("alcance", 230.0)), tinta)
-			IND.guia(self, o, t, col)
+			IND.alcance(self, o, float(S.get("alcance", 230.0)), ready)
+			IND.guia(self, o, t, ready)
 			# 1 círculo por pilar, nos mesmos números que levantam a parede
-			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 4)), col, tinta,
+			IND.muro(self, t, a + PI * 0.5, int(S.get("blocos", 4)), ready,
 				float(S.get("espacamento", 45.0)), float(S.get("raio_bloco", 26.0)))
 	if not ready:
 		var left: float = m.cd[k]

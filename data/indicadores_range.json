@@ -11,5 +11,20 @@
     "segurar_s": 0.18,
     "espera_s": 0.35,
     "pulso_s": 0.1
+  },
+  "_mira": "Mira das skills (segurar a tecla) e circulo do basico. Opacidades de 0 a 1, espessuras em px do chao. recheio_inicio = onde o veu comeca a acender (0 centro, 1 borda).",
+  "mira": {
+    "cor_borda": "8ff4ff",
+    "cor_recheio": "4fd8f0",
+    "cor_recarga": "9999a8",
+    "borda_opacidade": 0.95,
+    "borda_espessura_px": 1.8,
+    "brilho_opacidade": 0.3,
+    "brilho_espessura_px": 5.0,
+    "recheio_opacidade_centro": 0.05,
+    "recheio_opacidade_borda": 0.38,
+    "recheio_inicio": 0.45,
+    "alcance_opacidade": 0.45,
+    "guia_opacidade": 0.4
   }
 }
