@@ -304,7 +304,7 @@ static func analogico(esq: bool) -> Vector2:
 
 # chamado todo quadro: mira pelo analógico direito e setinha virtual nos menus
 static func atualizar(g, delta: float, em_jogo: bool) -> void:
-	if not tem_controle():
+	if not tem_controle()||!FocoJanela.ativo():
 		return
 	var dir := analogico(false)
 	if em_jogo:

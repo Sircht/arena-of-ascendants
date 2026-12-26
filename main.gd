@@ -5629,6 +5629,7 @@ func queue_press(m: Fighter, k: String) -> void:
 
 
 func read_input() -> void:
+	if not FocoJanela.ativo(): _adm_limpar_input_heroi(); return
 	var m: Fighter = P[0]
 	if adm_fantasma:
 		_adm_limpar_input_heroi()   # WASD voa a câmera, o herói não anda nem usa skill
@@ -5931,6 +5932,7 @@ func admin_tecla(event) -> bool:
 	return true
 
 func _input(event: InputEvent) -> void:
+	if FocoJanela.deve_consumir_evento(event): get_viewport().set_input_as_handled(); return
 	if admin_tecla(event) or admin_clique_hint(event):
 		get_viewport().set_input_as_handled()
 		return

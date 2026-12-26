@@ -1685,6 +1685,7 @@ static var _hov_any := false
 
 
 static func hov(_g, r: Rect2, on: bool) -> void:
+	on= on and FocoJanela.aceita_hover()
 	if on:
 		_hov_now = r
 		_hov_any = true
