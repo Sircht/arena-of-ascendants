@@ -1,9 +1,9 @@
 {
   "explicacao": "Fonte unica da versao e do nome da release. Avancar versao a cada release publica.",
-  "versao": "0.1.85-alpha",
+  "versao": "0.1.86-alpha",
   "build": "",
-  "codinome": "Saint reconhecida",
+  "codinome": "Alt-tab nao joga",
   "destaques": [
-    "Console admin na crase reconhece a Saint pelo nome e pelo email da conta online"
+    "Sem foco na janela (alt-tab), teclas, mouse, gamepad, hover e sons nao influenciam o jogo; ao voltar, sem clique ou tecla fantasma"
   ]
 }
