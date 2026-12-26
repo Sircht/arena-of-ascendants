@@ -2,7 +2,7 @@ extends "res://interface/tela_modular.gd"
 # TELA DE LOADING DA PARTIDA (Ascensão, sala em rede e Dojo). É a única: aparece no primeiro quadro
 # depois do Jogar e só sai quando a partida está pronta para jogar.
 # Fundo: foto do mapa da partida, desfocada e escurecida. Em cima: nome do mapa, modo e meta.
-# No meio: um cartão por jogador (arte e retrato do herói, nome e título do jogador, título do herói).
+# No meio: um cartão por jogador (arte do herói, imagem de perfil, nome e título do jogador, título do herói).
 # Embaixo: dica e a barra geral.
 #
 # PROGRESSO REAL (nucleo/carregamento_partida.gd): tarefas que este PC terminou / total.
@@ -244,13 +244,13 @@ func _cartao(j: Dictionary, rl: Rect2, espelho: bool, ordem: int) -> void:
 		cores.append(Color(topo.lerp(fim, 1.0 - u if espelho else u), a))
 	draw_polygon(corpo, cores)
 	_faixa_arte(j, r, espelho, a)
-	# retrato: círculo com aro da cor do lado (ou a moldura que o jogador equipou)
+	# imagem de perfil do jogador (sem uma escolhida, o avatar do herói): círculo com aro da cor do lado (ou a moldura que o jogador equipou)
 	var raio := rl.size.y * 0.37
 	var cx := rl.size.x - rl.size.y * 0.55 if espelho else rl.size.y * 0.55
 	var centro := base + (rl.position + Vector2(cx, rl.size.y * 0.5)) * k
 	var rects_m := rects_moldura(str(j.get("moldura", "")), centro, raio * k)
 	var raio_foto: float = raio * k if rects_m.is_empty() else (rects_m[1] as Rect2).size.x * 0.5
-	retrato_circulo(str(j["cls"]), centro, raio_foto, Color(1, 1, 1, a), _retratos)
+	foto_perfil(str(j.get("icone", "")), str(j["cls"]), centro, raio_foto, _retratos, Color(1, 1, 1, a))
 	if not moldura_circulo(str(j.get("moldura", "")), centro, raio * k, Color(1, 1, 1, a)):
 		draw_arc(centro, raio * k, 0, TAU, 56, Color(cor("ouro") if j["voce"] else c_lado, a), 4.0 * k * e, true)
 	# borda e barra lateral do lado, mais grossa no seu cartão

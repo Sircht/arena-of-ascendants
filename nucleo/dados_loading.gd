@@ -89,6 +89,8 @@ static func _da_sala(lista: Array, sala: Dictionary, cfg: Dictionary) -> void:
 		var item := _da_vaga(j, int(id), sou, 0 if sou or int(j.get("team", 0)) == int(eu.get("team", -1)) else 1)
 		if sou and str(cfg.get("my_cls", "")) != "":
 			item["cls"] = str(cfg["my_cls"])
+		# na sala, cada jogador manda as skins de todos os heróis: vale a do herói escolhido
+		item["skin"] = str((j.get("skins", {}) as Dictionary).get(item["cls"], ""))
 		lista.append(item)
 
 

@@ -1,5 +1,6 @@
 ## Próxima versão: título fora da luta
 - O título do jogador agora aparece só na tela de carregamento da partida, no hub e na sala. Saiu de cima do personagem e do placar.
+- A tela de carregamento mostra a imagem de perfil de cada jogador, não mais o retrato do herói.
 
 ## Próxima versão: Mori mais forte e mais móvel
 - E Elo da Lanterna: liga na hora todos os aliados por perto por 6 s. O elo acompanha cada um, cura aos poucos, divide o dano por igual entre os ligados e só quebra em quem se afasta. E de novo puxa o Mori até um deles, com um escudo. Sozinho, ele planta a lanterna, que leva 35% do dano dele, e o E puxa até ela.
