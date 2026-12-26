@@ -1,7 +1,7 @@
 extends SceneTree
 # Quadros da mira na partida 3D: a tecla desce, a mira acompanha o cursor, a tecla sobe e a skill sai.
 # Passa pelo mesmo caminho do teclado (play_press). Um aviso inimigo e uma zona ficam ao lado, para comparar.
-# Uso: xvfb-run godot --path . --fixed-fps 30 --resolution 960x540 -s res://ferramentas/print_decals.gd -- <pasta> <classe> <teclas>
+# Uso: xvfb-run godot --path . --fixed-fps 30 --resolution 1280x720 -s res://ferramentas/print_decals.gd -- <pasta> <classe> <teclas>
 # Ex.: ... -- /tmp/fotos mag qr     (b = segurar o ataque básico)
 
 const PPM := 24.0
@@ -70,7 +70,10 @@ func _process(_dt: float) -> bool:
 	if p == 0:
 		eu.cd[tecla] = 0.0
 	if tecla == "b":
-		s.clique_basico.mirando = p >= ANTES and p < ANTES + SEGURA
+		if p == ANTES:
+			Input.action_press(s.CTRL.A("ataque"))
+		elif p == ANTES + SEGURA:
+			Input.action_release(s.CTRL.A("ataque"))
 	elif p == ANTES:
 		s.play_press(tecla, true, false)
 	elif p == ANTES + SEGURA:
