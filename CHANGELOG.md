@@ -1,3 +1,7 @@
+## Próxima versão: Dojo novo
+- O Dojo virou uma ilha de jardim no mar de nuvens, com quadra de pedra, sol de pedra no centro, mureta e muro entalhados, estandartes, cristais e árvores, na mesma arte e luz dos outros mapas.
+- Dummies, altar, terminal, círculos e colisão continuam no mesmo lugar.
+
 ## Próxima versão: alt-tab não joga por você
 - Corrigido: sem foco na janela, teclas, mouse, gamepad, hover e sons de UI não influenciam o jogo (hub, partida, chat e console); o áudio silencia e a rede segue. Ao voltar do alt-tab, o clique/tecla de retorno é consumido, sem clique ou tecla fantasma.
 ## Próxima versão: barras de vida no topo da partida

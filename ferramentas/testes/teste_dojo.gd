@@ -43,7 +43,7 @@ static func rodar(sim) -> Array:
 		if sim.P[0].ult != 100.0:
 			falha.call("reset não encheu a ult")
 	var mapa_src := FileAccess.get_file_as_string("res://arena3d/mapa_dojo.gd")
-	for trecho in ["_piso", "_bordas", "_parede_norte", "_faixa_de_buffs", "_terminal_solido", "borda_dojo", "_fundo_epico", "_ilha_fundo", "_nuvens_e_poeira", "ilha_flutuante", "nevoa_violeta", "cachoeira"]:
+	for trecho in ["_cenario", "_bordas_solidos", "_faixa_de_buffs", "_terminal_solido", "borda_dojo", "cenario_dojo.gd"]:
 		if not mapa_src.contains(trecho):
 			falha.call("mapa_dojo.gd sem " + trecho)
 	var jogo_src := FileAccess.get_file_as_string("res://arena3d/jogo_base.gd")
@@ -52,16 +52,16 @@ static func rodar(sim) -> Array:
 	if not jogo_src.contains('sim.mode = str(cfg.get("mode", "ffa"))'):
 		falha.call("jogo_base força partida e ignora o treino do hub")
 	var cfg_mapa: Dictionary = cfg.get("mapa", {})
-	if float(cfg_mapa.get("largura_m", 0.0)) <= 0.0 or cfg_mapa.get("texturas", {}).is_empty():
+	if float(cfg_mapa.get("largura_m", 0.0)) <= 0.0:
 		falha.call("data/dojo.json sem bloco mapa do Dojo")
-	var fundo: Dictionary = cfg_mapa.get("fundo_ceu", {})
-	var ilhas: Array = fundo.get("ilhas", [])
-	if ilhas.size() > 0:
-		falha.call("Dojo sem ilhas flutuantes suficientes no fundo_ceu")
-	var abaixo := 0
-	for ilha in ilhas:
-		if ilha is Array and ilha.size() >= 5 and float(ilha[1]) <= 0.0:
-			abaixo += 1
-	if abaixo > 0:
-		falha.call("ilhas do Dojo altas demais para a câmera de 60 graus")
+	# o cenário não pode mentir sobre a colisão: nenhuma peça dentro da quadra, só na linha da mureta ou fora
+	var meia := Vector2(float(cfg_mapa.get("tatame_largura_m", 32.0)), float(cfg_mapa.get("tatame_profundidade_m", 20.0))) * 0.5
+	var ilha: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/mapas3d/dojo_ilha.json"))
+	if ilha.get("enfeites", []).size() < 20:
+		falha.call("Dojo sem cenário em data/mapas3d/dojo_ilha.json")
+	for e in ilha.get("enfeites", []):
+		if absf(float(e[2])) < meia.x and absf(float(e[3])) < meia.y:
+			falha.call("peça do cenário dentro da quadra do Dojo: " + str(e))
+	if not ResourceLoader.exists("res://assets/arena3d/dojo_pintura.png"):
+		falha.call("falta a máscara do chão do Dojo: rode ferramentas/pintar_dojo.py")
 	return problemas

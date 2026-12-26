@@ -1,28 +1,23 @@
 extends "res://arena3d/mapa_base.gd"
 
-# MAPA DO DOJO — mapa único do treino, organizado em três faixas de cima para baixo:
+# MAPA DO DOJO: mapa único do treino, organizado em três faixas de cima para baixo:
 #   1. altar do herói simulado, com o terminal ao lado
-#   2. pátio de pedra clara (linguagem do mapa principal) com três raias de treino
+#   2. quadra de pedra com três raias de treino e o sol de pedra no meio
 #   3. faixa dos buffs, todos na mesma linha, com a carga suprema no meio
-# Em volta: borda baixa com colisão, parede azul ao fundo com colunas e estandartes, e vasos.
+# Em volta: mureta baixa com colisão, muro com estandartes ao fundo e a ilha de jardim no mar de nuvens.
 # Sem pilar, baú, meteoro, zona, carta ou evento de partida.
 #
-# Posições e números: data/dojo.json. Chão, madeira e parede são pintados por
-# ferramentas/pintar_dojo.py (assets/arena3d/dojo_piso.png, dojo_deck.png e dojo_parede.png);
-# mudou altar, dummies ou buffs de lugar, rode o script de novo para o desenho acompanhar.
-# Cada peça é uma função separada: para mudar uma, mexa só nela.
+# Aqui ficam a colisão, o terminal, o altar e os círculos (data/dojo.json). O cenário é desenhado por
+# arena3d/cenario_dojo.gd, com as peças e tintas dos outros mapas.
 
 const BUFFS := preload("res://arena3d/buffs_3d.gd")   # usa só o extrudar(), para o raio da carga suprema
 
-const OURO := Color(0.66, 0.55, 0.38)  # tom do mapa principal, sem saturação de quadra
-const AZUL := Color(0.38, 0.50, 0.68)  # tom do mapa principal, sem saturação de quadra
-const PEDRA := Color(0.62, 0.55, 0.44)
+const CENARIO := preload("res://arena3d/cenario_dojo.gd")
+const OURO := Color(0.66, 0.50, 0.27)
+const AZUL := Color(0.30, 0.29, 0.33)   # ardósia do sol de pedra: aro dos círculos, altar e terminal
 
 var cfg: Dictionary = {}
 var _mats_dojo := {}
-var _ilhas_fundo: Array = []
-var _nuvens_fundo: Array = []
-var _tempo_fundo := 0.0
 var _dojo: Dictionary = {}          # data/dojo.json inteiro (simulador e carga_suprema ficam fora do bloco mapa)
 var _circulos: Array = []            # círculos de buff: {no, disco, luz, forca, fonte, total}
 var _sim_holo: Node3D                # losango girando em cima do terminal
@@ -88,165 +83,35 @@ func construir_async() -> void:
 # principal: era esse cone, com textura de pedra, que lia como chão de
 # tijolo em volta da plataforma e tampava as ilhas. Céu e sol continuam
 # os da casa, o fundo do Dojo é o _fundo_epico daqui.
-func _nuvens_e_poeira() -> void:
-	pass
-
-
 # céu do Dojo mais claro que o fim de tarde do mapa principal, cores em
 # data/dojo.json, mapa.fundo_ceu, para as ilhas lerem em volta da plataforma
-func _ambiente() -> void:
-	super._ambiente()
-	var fundo: Dictionary = cfg.get("fundo_ceu", {})
-	for filho in get_children():
-		if filho is WorldEnvironment and filho.environment != null \
-				and filho.environment.sky != null:
-			var mat = filho.environment.sky.sky_material
-			if mat is ProceduralSkyMaterial:
-				mat.sky_top_color = _cor_fundo(fundo.get("ceu_topo", []), mat.sky_top_color)
-				mat.sky_horizon_color = _cor_fundo(fundo.get("ceu_horizonte", []), mat.sky_horizon_color)
-				mat.ground_bottom_color = _cor_fundo(fundo.get("ceu_chao", []), mat.ground_bottom_color)
-				mat.ground_horizon_color = _cor_fundo(fundo.get("ceu_chao_horizonte", []), mat.ground_horizon_color)
-
-
-func _cor_fundo(valor: Variant, reserva: Color) -> Color:
-	if valor is Array and valor.size() >= 3:
-		return Color(float(valor[0]), float(valor[1]), float(valor[2]))
-	return reserva
-
-
 func construir() -> void:
-	_ambiente()   # céu e sol da casa, herdados de mapa_base.gd
-	_plataforma()
-	_piso()
-	_bordas()
-	_postes_canto()
-	_parede_norte()
-	_estandartes()
-	_vasos()
+	_cenario()
 	_terminal_simulador()
 	_plataforma_simulador()
 	_faixa_de_buffs()
 	_petalas()
-	_fundo_epico()
+
+
+# ilha, muros, árvores, luz e mar de nuvens. A luz e o ambiente passam para cá: arena3d/ambiente_arena.gd
+# procura os dois entre os filhos diretos do mapa.
+func _cenario() -> void:
+	var c := CENARIO.new()
+	c.name = "Cenario"
+	add_child(c)
+	c.construir()
+	for filho in c.get_children():
+		if filho is WorldEnvironment or filho is DirectionalLight3D:
+			c.remove_child(filho)
+			add_child(filho)
 
 
 # ------------------------------------------------------------------ peças
 # plataforma de madeira escura com saia de rocha por baixo: o Dojo flutua igual a arena
-func _plataforma() -> void:
-	var alt := float(cfg.get("plataforma_altura_m", 1.0))
-	_caixa_dojo(Vector3(larg, alt, prof), Vector3(0, -alt * 0.5, 0), "deck", Vector2(9, 6))
-	# friso dourado fino na quina da plataforma, leitura de borda a 60 graus
-	_caixa_cor(Vector3(larg + 0.24, 0.14, prof + 0.24), Vector3(0, -0.1, 0),
-		Color(0.42, 0.34, 0.26), 0.45, 0.4)
-	var rocha := MeshInstance3D.new()
-	var cone := CylinderMesh.new()
-	cone.top_radius = larg * 0.42
-	cone.bottom_radius = 4.0
-	cone.height = 13.0
-	cone.radial_segments = 20
-	rocha.mesh = cone
-	rocha.material_override = _mat("rocha")
-	rocha.position = Vector3(0, -alt - 6.2, 0)
-	rocha.scale = Vector3(1.0, 1.0, prof / larg)
-	rocha.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(rocha)
-
-
 # chão pintado numa imagem só: pátio, altar, raias dos dummies e faixa dos buffs
-func _piso() -> void:
-	var tl := float(cfg.get("tatame_largura_m", 32.0))
-	var tp := float(cfg.get("tatame_profundidade_m", 20.0))
-	_plano_dojo(Vector2(tl, tp), Vector3(0, 0.03, 0), "piso", false)
-
-
-func _bordas() -> void:
-	for s in solidos:
-		if str(s[5]) != "borda_dojo":
-			continue   # o terminal tem desenho próprio
-		var x := float(s[0])
-		var z := float(s[1])
-		var l := float(s[2])
-		var p := float(s[3])
-		var alt := float(s[4])
-		_caixa_dojo(Vector3(l, alt, p), Vector3(x, alt * 0.5, z), "deck", Vector2(maxf(1.0, l / 4.0), maxf(1.0, p / 4.0)))
-		# tampo dourado: a borda lê de longe sem virar parede
-		_caixa_cor(Vector3(l + 0.08, 0.09, p + 0.08), Vector3(x, alt + 0.045, z),
-			Color(0.80, 0.76, 0.68), 0.5, 0.38)
-
-
-func _postes_canto() -> void:
-	var tl := float(cfg.get("tatame_largura_m", 32.0))
-	var tp := float(cfg.get("tatame_profundidade_m", 20.0))
-	var alt := float(cfg.get("poste_canto_altura_m", 1.15))
-	for sx in [-1.0, 1.0]:
-		for sz in [-1.0, 1.0]:
-			var pos := Vector3(sx * (tl * 0.5 + 0.7), 0, sz * (tp * 0.5 + 0.7))
-			_caixa_dojo(Vector3(0.34, alt, 0.34), pos + Vector3(0, alt * 0.5, 0),
-				"deck", Vector2(1, 1))
-			_esfera(0.24, pos + Vector3(0, alt + 0.26, 0), "lampada")
-
-
 # parede do fundo: painéis azuis com a estrela da casa, colunas claras e cumeeira dourada
-func _parede_norte() -> void:
-	var alt := float(cfg.get("parede_altura_m", 2.6))
-	var z := -prof * 0.5 + 0.9
-	var comp := larg - 2.0
-	var vaos := 8
-	_caixa_dojo(Vector3(comp, alt, 0.5), Vector3(0, alt * 0.5, z), "deck", Vector2(9, 1))
-	var mi := MeshInstance3D.new()
-	var quad := QuadMesh.new()
-	quad.size = Vector2(comp, alt)
-	mi.mesh = quad
-	mi.material_override = _mat_dojo("parede", Vector2(vaos * 0.5, 1), false)
-	mi.position = Vector3(0, alt * 0.5, z + 0.26)
-	add_child(mi)
-	_caixa_cor(Vector3(comp + 0.5, 0.16, 0.8), Vector3(0, alt + 0.08, z), Color(0.80, 0.76, 0.68), 0.5, 0.38)
-	_caixa_cor(Vector3(comp + 0.2, 0.22, 0.6), Vector3(0, alt + 0.26, z), AZUL, 0.2, 0.6)
-	for i in range(vaos + 1):
-		var x := -comp * 0.5 + comp * float(i) / float(vaos)
-		_cilindro_dojo(self, 0.30, 0.34, alt + 0.3, Vector3(x, (alt + 0.3) * 0.5, z + 0.3), _mat_cor(PEDRA, 0.0, 0.85), 12)
-		_cilindro_dojo(self, 0.44, 0.48, 0.28, Vector3(x, 0.14, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
-		_cilindro_dojo(self, 0.48, 0.34, 0.24, Vector3(x, alt + 0.4, z + 0.3), _mat_cor(OURO, 0.5, 0.38), 12)
-
-
 # dois estandartes marcando o altar
-func _estandartes() -> void:
-	var z := -prof * 0.5 + 1.75
-	for sx in [-1.0, 1.0]:
-		var x: float = sx * 7.1
-		var mi := MeshInstance3D.new()
-		var quad := QuadMesh.new()
-		quad.size = Vector2(1.7, 3.1)
-		mi.mesh = quad
-		mi.material_override = _mat_dojo("estandarte", Vector2.ONE, true)
-		mi.position = Vector3(x, 1.95, z)
-		add_child(mi)
-		_caixa_cor(Vector3(2.0, 0.12, 0.12), Vector3(x, 3.56, z), OURO, 0.5, 0.38)
-
-
 # vasos com cipreste fora da borda, em pares iguais dos dois lados: cenário, sem colisão
-func _vasos() -> void:
-	var lx := float(cfg.get("tatame_largura_m", 32.0)) * 0.5 + 2.1
-	for sx in [-1.0, 1.0]:
-		for z in [-7.5, -2.5, 2.5, 7.5]:
-			_vaso(Vector3(sx * lx, 0, z), 1.0)
-		for x in [4.6, 11.8]:
-			_vaso(Vector3(sx * x, 0, -prof * 0.5 + 2.4), 0.85)
-
-
-func _vaso(pos: Vector3, escala: float) -> void:
-	var no := Node3D.new()
-	no.position = pos
-	no.scale = Vector3.ONE * escala
-	add_child(no)
-	_cilindro_dojo(no, 0.52, 0.36, 0.55, Vector3(0, 0.28, 0), _mat_cor(PEDRA, 0.0, 0.85), 10)
-	_cilindro_dojo(no, 0.58, 0.58, 0.10, Vector3(0, 0.55, 0), _mat_cor(OURO, 0.5, 0.38), 10)
-	var folhas := [Color(0.10, 0.28, 0.16), Color(0.14, 0.36, 0.19), Color(0.20, 0.44, 0.22)]
-	for i in range(3):
-		_cilindro_dojo(no, 0.10 if i == 2 else 0.30 - i * 0.05, 0.56 - i * 0.12, 0.62, Vector3(0, 0.88 + i * 0.46, 0),
-			_mat_cor(folhas[i], 0.0, 0.95), 9)
-
-
 func _petalas() -> void:
 	var poeira := GPUParticles3D.new()
 	poeira.amount = 70
@@ -475,41 +340,6 @@ func _cilindro_dojo(pai: Node3D, topo: float, base: float, alt: float, pos: Vect
 
 
 # ------------------------------------------------------------------ materiais próprios
-func _mat_dojo(nome: String, repete: Vector2, transparente: bool) -> StandardMaterial3D:
-	var chave := nome + "|" + str(repete) + "|" + str(transparente)
-	if _mats_dojo.has(chave):
-		return _mats_dojo[chave]
-	var m := StandardMaterial3D.new()
-	var caminho := str(cfg.get("texturas", {}).get(nome, ""))
-	if caminho != "" and ResourceLoader.exists(caminho):
-		m.albedo_texture = load(caminho)
-	else:
-		m.albedo_color = _cor_reserva(nome)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	m.uv1_scale = Vector3(repete.x, repete.y, 1)
-	m.roughness = 0.92
-	if transparente:
-		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		m.alpha_scissor_threshold = 0.5
-		m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	m.next_pass = _zona_superficie()
-	_mats_dojo[chave] = m
-	return m
-
-
-func _cor_reserva(nome: String) -> Color:
-	match nome:
-		"piso":
-			return Color(0.24, 0.29, 0.44)
-		"deck":
-			return Color(0.44, 0.27, 0.16)
-		"parede":
-			return Color(0.16, 0.23, 0.48)
-		"estandarte":
-			return Color(0.12, 0.24, 0.62)
-	return Color(1, 1, 1)
-
-
 func _mat_cor(cor: Color, metalico: float, rugosidade: float) -> StandardMaterial3D:
 	var chave := "cor|" + str(cor)
 	if _mats_dojo.has(chave):
@@ -523,167 +353,13 @@ func _mat_cor(cor: Color, metalico: float, rugosidade: float) -> StandardMateria
 	return m
 
 
-func _caixa_dojo(tam: Vector3, pos: Vector3, nome: String, repete: Vector2) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = tam
-	mi.mesh = bm
-	mi.material_override = _mat_dojo(nome, repete, false)
-	mi.position = pos
-	add_child(mi)
-
-
-func _caixa_cor(tam: Vector3, pos: Vector3, cor: Color, metalico: float, rugosidade: float) -> void:
-	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = tam
-	mi.mesh = bm
-	mi.material_override = _mat_cor(cor, metalico, rugosidade)
-	mi.position = pos
-	add_child(mi)
-
-
-func _plano_dojo(tam: Vector2, pos: Vector3, nome: String, transparente: bool) -> void:
-	var mi := MeshInstance3D.new()
-	var plano := PlaneMesh.new()
-	plano.size = tam
-	mi.mesh = plano
-	mi.material_override = _mat_dojo(nome, Vector2.ONE, transparente)
-	mi.position = pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
-
 # Céu e ilhas flutuantes em volta da plataforma, no lugar do chão em volta.
 # A linguagem é a do fundo épico que já existia, rocha violeta e névoa
 # violeta, mas as ilhas descem para camadas visíveis na câmera de 60 graus:
 # ilha acima do nível da plataforma sai do quadro, um pouco abaixo aparece
 # em volta sem competir com o treino. Só cenário, sem colisão, sem sombra
 # pesada e sem fog de gameplay. Números em data/dojo.json, mapa.fundo_ceu.
-func _fundo_epico() -> void:
-	var fundo: Dictionary = cfg.get("fundo_ceu", {})
-	var ilhas: Array = fundo.get("ilhas", [])
-	var fase := 0.4
-	for item in ilhas:
-		if item is Array and item.size() >= 5:
-			_ilha_fundo(Vector3(float(item[0]), float(item[1]), float(item[2])),
-				float(item[3]), int(item[4]) == 1, fase)
-			fase += 1.7
-	# névoa violeta baixa, só cenário, sem esconder inimigo nem alvo
-	var raio_nevoa := float(fundo.get("nevoa_raio_m", 48.0))
-	for i in range(9):
-		var ang := TAU * float(i) / 9.0
-		_peca_fundo("esfera", Color(0.62, 0.45, 0.92, float(fundo.get("nevoa_opacidade", 0.13))),
-			Vector3(cos(ang) * raio_nevoa, float(fundo.get("nevoa_altura_m", -9.0)), sin(ang) * raio_nevoa),
-			Vector3(15.4, 3.5, 11.0), "nevoa_violeta")
-	# nuvens baixas passando devagar por baixo das ilhas
-	for i in range(10):
-		var nuvem := Node3D.new()
-		nuvem.name = "nuvem_baixa"
-		nuvem.position = Vector3(-70.0 + float(i) * 15.0, -11.0 + float(i % 4) * 2.0,
-			-20.0 - float(i % 3) * 10.0)
-		add_child(nuvem)
-		for j in range(3):
-			var parte := _peca_fundo("esfera", Color(1, 1, 1, 0.82),
-				Vector3(float(j - 1) * 2.6, 0, 0),
-				Vector3(2.4 - float(abs(j - 1)) * 0.5, 1.0, 2.4 - float(abs(j - 1)) * 0.5) * 2.0,
-				"nuvem", nuvem)
-			parte.scale.y *= 0.42
-		_nuvens_fundo.append(nuvem)
-
-
 # uma ilha flutuante: cone de rocha violeta, topo de grama, borda de terra,
 # árvores simples bem feitas, templo em algumas e cachoeira fina na borda
-func _ilha_fundo(pos: Vector3, escala: float, com_templo: bool, fase: float) -> void:
-	var raiz := Node3D.new()
-	raiz.name = "ilha_flutuante"
-	raiz.position = pos
-	add_child(raiz)
-	_peca_fundo("cone", Color(0.36, 0.27, 0.48), Vector3.ZERO,
-		Vector3(8.4, 6.5, 8.4) * escala, "rocha", raiz)
-	_peca_fundo("cilindro", Color(0.30, 0.62, 0.34), Vector3(0, 3.1 * escala, 0),
-		Vector3(8.4, 0.7, 8.4) * escala, "topo_grama", raiz)
-	_peca_fundo("cilindro", Color(0.55, 0.40, 0.30), Vector3(0, 2.65 * escala, 0),
-		Vector3(9.0, 0.35, 9.0) * escala, "borda_terra", raiz)
-	for i in range(3):
-		var a := fase + float(i) * 2.1
-		var pe := Vector3(cos(a) * 2.4 * escala, 3.45 * escala, sin(a) * 2.4 * escala)
-		_peca_fundo("cilindro", Color(0.40, 0.27, 0.18), pe + Vector3(0, 0.5 * escala, 0),
-			Vector3(0.34, 1.0, 0.34) * escala, "tronco", raiz)
-		_peca_fundo("esfera", Color(0.22, 0.55, 0.30), pe + Vector3(0, 1.5 * escala, 0),
-			Vector3(1.9, 1.7, 1.9) * escala, "copa", raiz)
-	if com_templo:
-		for sx in [-1.0, 1.0]:
-			_peca_fundo("cilindro", Color(0.92, 0.88, 0.80),
-				Vector3(sx * 1.3 * escala, 4.3 * escala, 0),
-				Vector3(0.44, 1.8, 0.44) * escala, "pilar_templo", raiz)
-		_peca_fundo("caixa", Color(0.16, 0.28, 0.62), Vector3(0, 5.45 * escala, 0),
-			Vector3(3.6, 0.35, 1.6) * escala, "telhado_templo", raiz)
-		_peca_fundo("caixa", Color(0.85, 0.65, 0.25), Vector3(0, 5.75 * escala, 0),
-			Vector3(2.6, 0.3, 1.2) * escala, "cumeeira_templo", raiz)
-	_peca_fundo("caixa", Color(0.65, 0.85, 1.0, 0.45), Vector3(3.4 * escala, -0.5 * escala, 0),
-		Vector3(0.5, 6.0, 0.08) * escala, "cachoeira", raiz)
-	_ilhas_fundo.append({"no": raiz, "y": pos.y, "fase": fase})
-
-
 # peça do fundo com malha simples e material por cor, sem sombra e sem colisão
-func _peca_fundo(tipo: String, cor: Color, pos: Vector3, tam: Vector3,
-		nome: String, pai: Node3D = null) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = nome
-	match tipo:
-		"cone":
-			var cone := CylinderMesh.new()
-			cone.top_radius = 0.5
-			cone.bottom_radius = 0.04
-			cone.height = 1.0
-			cone.radial_segments = 10
-			mi.mesh = cone
-		"cilindro":
-			var cil := CylinderMesh.new()
-			cil.top_radius = 0.5
-			cil.bottom_radius = 0.5
-			cil.height = 1.0
-			cil.radial_segments = 12
-			mi.mesh = cil
-		"esfera":
-			var esf := SphereMesh.new()
-			esf.radius = 0.5
-			esf.height = 1.0
-			esf.radial_segments = 14
-			esf.rings = 8
-			mi.mesh = esf
-		_:
-			var caixa := BoxMesh.new()
-			caixa.size = Vector3.ONE
-			mi.mesh = caixa
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = cor
-	mat.roughness = 0.9
-	if cor.a < 1.0:
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
-	mi.material_override = mat
-	mi.position = pos
-	mi.scale = tam
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	(pai if pai != null else self).add_child(mi)
-	return mi
-
-
 # ilhas balançando leve e nuvens passando, só o fundo se mexe
-func _process(delta: float) -> void:
-	if _ilhas_fundo.is_empty() and _nuvens_fundo.is_empty():
-		return
-	var fundo: Dictionary = cfg.get("fundo_ceu", {})
-	_tempo_fundo += delta
-	var balanco := float(fundo.get("balanco_altura_m", 0.45))
-	var velocidade := float(fundo.get("balanco_velocidade", 0.45))
-	for item in _ilhas_fundo:
-		var no: Node3D = item["no"]
-		no.position.y = float(item["y"]) + sin(_tempo_fundo * velocidade + float(item["fase"])) * balanco
-	var limite := float(fundo.get("nuvem_limite_x_m", 85.0))
-	for nuvem in _nuvens_fundo:
-		nuvem.position.x += delta * float(fundo.get("nuvem_velocidade_m_s", 1.1))
-		if nuvem.position.x > limite:
-			nuvem.position.x = -limite
