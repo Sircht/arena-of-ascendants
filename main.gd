@@ -355,7 +355,6 @@ const BOT_WIN := ["gg ez", "mais uma?", "treina mais", "fácil", "gg"]
 const BOT_LOSE := ["foi sorte", "gg wp", "lag!", "de novo!", "ok, essa foi boa"]
 var vs_hit := false
 const COMBO_WINDOW := 2.2
-const ULT_NAMES := HEROIS.NOMES_ULT
 # balanceamento (data/balance.json), modos e placar
 var BAL := {}
 var bal_err := ""
@@ -5340,17 +5339,14 @@ func spend_ult(m: Fighter) -> void:
 	m.cd["r"] = float(sk(m, "r").get("recarga", 40.0))
 
 
+# Nenhuma ult escreve o nome na tela: quem avisa é o decal no chão, o efeito, o som e a narração.
 func ult_cinematic(m: Fighter) -> void:
 	m.ult_ready = false
 	if not near_player(m):
-		ft(m, ULT_NAMES[m.cls], UI.CLS_COL[m.cls].lightened(0.3), 16, 1.0)
 		return
 	fx.slow(0.32, 0.2)
 	fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
 	fx.screen(Color(0.02, 0.02, 0.06), 0.45)
-	var c: Color = UI.CLS_COL[m.cls]
-	if m.cls != "aion": # sem anuncio ult aion
-		fx.banner(ULT_NAMES[m.cls], c.lightened(0.3), 44, 1.0, 140.0 if m == P[0] else 120.0)
 
 
 func make_team_fighter(c: String, team: int, slot: int) -> Fighter:

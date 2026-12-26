@@ -3,6 +3,8 @@
 - Disputa das Runas: saiu todo texto de cima da runa. A pedra acende quando o cursor passa nela, e a barra de captura virou um fio fino e translúcido no pé de quem está canalizando; o anel no chão mostra o progresso.
 - Canalização nova: um feixe na cor do time liga o herói à pedra, a cor sobe pelo símbolo, riscos de luz correm pelo chão e uma onda abre quando a captura termina. Desenho em `shaders/runa_*.gdshader`.
 - Missão do dia nova: capture 3 runas na Disputa das Runas (no lugar da partida 3x3). As conquistas Massacre e Pilar do Time também passam a ser da Disputa das Runas; quem já tinha o título continua com ele.
+- Avisos da partida menores: uma linha pequena no topo, abaixo do relógio, no lugar das letras grandes no meio da luta. Tamanho e altura em `data/avisos.json`, `na_tela`.
+- Nenhuma ult escreve o nome na tela. Decal, efeito, som e narração continuam avisando.
 - Rede: versão `aoa-lan-21` (todos na sala precisam da mesma versão).
 
 ## Próxima versão: alcance do básico e mira das skills

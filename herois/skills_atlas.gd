@@ -176,7 +176,6 @@ static func r_firmamento(g, m) -> void:
 		"dmg": S.get("dano", 0.0),
 		"end_dmg": S.get("dano_final", 340.0), "end_stun": S.get("atordoa_final", 0.0),
 		"col": CEU, "firmamento": true, "efx": "atlas/r", "efx_variante": variante(g, m)})
-	g.fx.banner("QUEDA DO FIRMAMENTO!", CIANO, 30, 1.6, 300.0)
 	g.sfx.play("ultcast", -4.0)
 
 

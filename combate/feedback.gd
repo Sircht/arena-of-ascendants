@@ -101,8 +101,6 @@ static func texto_impacto(tipo: String) -> String:
 			return texto("congelado", "CONGELADO!")
 		"root":
 			return texto("preso", "PRESO!")
-		"ult_lyra":
-			return texto("ult_lyra", "CHUVA DE FLECHAS!")
 		"abate":
 			return texto("abate", "ABATE!")
 		"caiu":
