@@ -79,6 +79,25 @@ RACHAS = [[(.0, .07), (-.03, .15), (-.02, .21), (-.055, .29)], [(-.03, .15), (-.
 COSTURAS = [[(-8, 1.36), (-26, 1.30), (-44, 1.20), (-60, 1.08)], [(12, 1.38), (32, 1.33), (52, 1.22), (70, 1.14)], [(150, 1.55), (165, 1.40), (190, 1.30)]]
 
 
+def _cortes(cor, p, n, quantos=150):
+    """cortes de lâmina na chapa: sulco escuro com a beira de baixo em metal vivo (medidas em metros)"""
+    sorte = np.random.default_rng(7)
+    for i in sorte.integers(0, len(p), quantos):
+        t = np.cross(n[i], sorte.normal(size=3) * (1, .5, 1))
+        t /= max(np.linalg.norm(t), 1e-6)
+        lado = np.cross(n[i], t)
+        lado *= -1 if lado[1] > 0 else 1                                  # a beira clara fica embaixo
+        meia, grossa = sorte.uniform(.05, .17), sorte.uniform(.008, .018)
+        v = p - p[i]
+        perto = (np.abs(v @ n[i]) < .05) & (n @ n[i] > .5)
+        c, d = v[perto] @ t, v[perto] @ lado
+        fino = grossa * np.clip(1 - (c / meia) ** 2, 0, 1)
+        d = d + .10 * c * c / meia
+        cor[perto] = mistura(cor[perto], HEX("0c0e16"), np.clip((fino - np.abs(d)) / .002, 0, 1) * .85)
+        cor[perto] = mistura(cor[perto], HEX("a4abb4"), np.clip((fino * .8 - np.abs(d - fino * 1.5)) / .002, 0, 1) * .80)
+    return cor
+
+
 def pintar(G):
     B, ID, PC = rasterizar(G)
     m = ID >= 0
@@ -100,7 +119,7 @@ def pintar(G):
         base, esc, luz = (np.tile(HEX(h), (s.sum(), 1)) for h in PALETA[nome])
         v = .54 + .30 * N[s][:, 1] + .08 * N[s][:, 2] + .24 * larga[s] + .12 * pinc[s] + .75 * (ao[s] - .80)
         c = np.where((v < .5)[:, None], mistura(esc, base, v * 2), mistura(base, luz, (v - .5) * 1.5))
-        quina = .35 if nome in ("osso", "barba", "petala", "cera") else .80
+        quina = .35 if nome in ("osso", "barba", "petala", "cera") else .22 if nome in ("placa", "caixao") else .80
         c = mistura(c, luz, np.clip(bo[s] * 1.2 - .14 + pinc[s] * .35, 0, quina))
         cor[s] = mistura(c, esc, np.clip(-bo[s] * 1.1, 0, .5))
 
@@ -109,8 +128,8 @@ def pintar(G):
     f = np.exp(-((N[s][:, 1] - .50 - larga[s] * .5) / .20) ** 2)
     cor[s] = mistura(cor[s], HEX("5a7db8"), f * .34)
     dobra = np.sin((P[s][:, 0] * .6 + P[s][:, 1] + P[s][:, 2] * .4) * 38 + larga[s] * 14) * .5 + pinc[s]
-    cor[s] = mistura(cor[s], HEX("0d1530"), np.clip(dobra - .32, 0, 1) * .42)
-    cor[s] = mistura(cor[s], HEX("3e5c94"), np.clip(-dobra - .42, 0, 1) * .40)
+    cor[s] = mistura(cor[s], HEX("0d1530"), np.clip(dobra - .32, 0, 1) * .20)
+    cor[s] = mistura(cor[s], HEX("3e5c94"), np.clip(-dobra - .42, 0, 1) * .16)
     cor[s] = mistura(cor[s], HEX("7e9cc8"), np.clip((fina[s] - .36) * 9, 0, 1) * np.clip(larga[s] * 6, 0, 1) * .55)
     cor[s] = mistura(cor[s], HEX("5a3426"), np.clip(-N[s][:, 1] * .9 - .02 + larga[s] * 1.3 + pinc[s] * .5, 0, 1) * .34)
     # mossas e arranhões largos: mancha funda com a beira de baixo clara, risco cruzado de lâmina
@@ -243,6 +262,21 @@ def pintar(G):
         s = eh(*nomes_.split())
         ceu = np.clip(N[s][:, 1], 0, 1)
         cor[s] = mistura(cor[s] * (1 - (1 - peso) * (.45 + .55 * ceu))[:, None], HEX(tom), .10 + .14 * ceu)
+
+    # ferro velho: cinza quase neutro aqui, porque a luz da arena já devolve o azulado.
+    # A quina mostra metal vivo lascado e os cortes são largos para ler de longe.
+    s = eh("placa", "caixao")
+    cinza = (cor[s] @ np.array([.3, .5, .2]))[:, None] * np.array([1.12, 1.17, 1.21]) * 1.38
+    cor[s] = mistura(cor[s], cinza, np.full(s.sum(), .80))
+    lasca = np.clip((bo[s] - np.percentile(bo[s], 93) + pinc[s] * .12) * 6, 0, 1)
+    cor[s] = mistura(cor[s], HEX("8f959c"), lasca * .62)
+    cor[s] = _cortes(cor[s], P[s], N[s])
+    s = eh("prata", "aco")
+    cor[s] = cor[s] * np.array([1.0, .98, .86])
+    cor[s] = mistura(cor[s], HEX("34313a"), np.clip((larga[s] + pinc[s] * .7 - .10) * 4, 0, 1) * .45)
+    s = eh("capa", "capa_dentro")
+    cinza = (cor[s] @ np.array([.3, .5, .2]))[:, None] * np.array([1.0, 1.10, 1.55])
+    cor[s] = mistura(cor[s], cinza, np.full(s.sum(), .66))
 
     # fogo: miolo claro, ponta laranja; vidro da lanterna com a vela desenhada por dentro
     for nome, c0, h in (("chama", VELA, .165), ("olho", OLHO - (0, .034, 0), .085)):
