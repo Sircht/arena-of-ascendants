@@ -147,6 +147,7 @@ var ferida := 0.0              # carta Ferro em Brasa: fração da cura que some
 var ferida_t := 0.0            # quanto tempo o ferimento ainda dura
 var boreas_ritmo_t := 0.0      # Boreas: tempo que o ritmo ainda dura sem atacar de novo
 var ves_marcado_t := 0.0       # marcado pela Marca da Morte da Vesper (E): tempo que o símbolo sobre a cabeça ainda dura
+var ves_marca_skin := ""       # skin de quem marcou: troca o símbolo da marca (campo "marca" em data/skins_vesper.json)
 var war_impeto := 0            # Valeron: acúmulos de Ímpeto da passiva Postura de Vanguarda (0 até impeto_max)
 var war_golpe_seq := 0         # Valeron: id crescente de cada ataque básico
 var war_impeto_golpe := 0      # Valeron: id do básico que já consumiu o Ímpeto, para o bônus valer em todos os alvos

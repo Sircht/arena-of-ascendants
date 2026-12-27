@@ -1,5 +1,5 @@
 {
-  "_LEIA": "Skins da Vesper (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa, outras lâminas e um osso a mais em cada chifre do capuz (ferramentas/vesper/gerar.py --arlequim). Cor dos efeitos: data/efeitos_skill/ves.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "_LEIA": "Skins da Vesper (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa, outras lâminas e um osso a mais em cada chifre do capuz (ferramentas/vesper/gerar.py --arlequim). marca e marca_cor = símbolo da Marca da Morte (E) sobre a cabeça do alvo e a cor do arco do tempo; sem eles, vale o da Vesper normal. Cor dos efeitos: data/efeitos_skill/ves.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
   "skins": {
     "arlequim": {
       "nome": "Reflexo da Loucura",
@@ -7,7 +7,9 @@
       "efeito": "FF62C6",
       "splash": "res://assets/ves/arte_vesper_arlequim.webp",
       "recorte": "res://assets/ves/splash_vesper_arlequim.webp",
-      "modelo": "res://assets/ves/3d/vesper_arlequim.glb"
+      "modelo": "res://assets/ves/3d/vesper_arlequim.glb",
+      "marca": "res://assets/ui/marca_reflexo.png",
+      "marca_cor": "FF62C6"
     }
   }
 }

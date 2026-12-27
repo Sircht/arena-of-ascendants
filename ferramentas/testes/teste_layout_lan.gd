@@ -5,6 +5,7 @@ const ASSINATURAS := {
 	"aoa-lan-23": "7530e3f128dfe84eefa0c74f57b1472ffad855d3f69781dfd8c198709e42a506",
 	"aoa-lan-24": "15846a76832d285119b87f10991694970f68cce2e39385a3071a407e364da679",
 	"aoa-lan-25": "d643e54f59860ec19c9f86fb86d19024e515732ffbbc54ec7a432c4ce1c398bb",
+	"aoa-lan-26": "d1d0d2c3e549aa0ae1f08e98e3c06a22a0f2dbc6203f2d5e7bbf0c0ffc8e655f",
 }
 
 static func assinatura(net) -> String:
