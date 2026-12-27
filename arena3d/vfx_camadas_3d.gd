@@ -19,6 +19,7 @@ var _vivos: Array = []        # efeitos na tela
 var _continuos := {}          # "id|chave|n" -> efeito que acompanha o skill_nivel
 var _livres := {"quad": [], "corte": [], "gota": [], "luz": [], "rastro": []}
 var _tex := {}
+var _cenas := {}   # cenas de efeito já lidas: sem guardar, cada golpe abria o arquivo do disco de novo
 var _malhas := {}
 var _materiais_gota := {}
 var _processos := {}
@@ -156,7 +157,7 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 		"rastro":
 			_criar_rastro(e, c)
 		"cena":
-			var cena = load(EFEITOS.caminho_arte(str(c["cena"])))
+			var cena = _cena_pronta(str(c["cena"]))
 			if not cena is PackedScene:
 				return {}
 			e["no"] = cena.instantiate()
@@ -193,6 +194,12 @@ func _textura(nome: String) -> Texture2D:
 		var caminho := EFEITOS.caminho_arte(nome)
 		_tex[nome] = load(caminho) if ResourceLoader.exists(caminho) else null
 	return _tex[nome]
+
+
+func _cena_pronta(nome: String) -> PackedScene:
+	if not _cenas.has(nome):
+		_cenas[nome] = load(EFEITOS.caminho_arte(nome)) as PackedScene
+	return _cenas[nome]
 
 
 func _criar_quad(e: Dictionary, c: Dictionary) -> void:

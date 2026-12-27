@@ -88,6 +88,7 @@ func _aplicar_modo() -> void:
 		mi.visible = modo != SO_OSSOS
 		mi.material_override = _mat_clay if modo == CLAY else null
 	_linhas.visible = modo != MODELO
+	set_process(modo != MODELO)   # na partida o modo é sempre MODELO: nada a fazer por quadro
 
 
 func _process(_dt: float) -> void:
