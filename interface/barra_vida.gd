@@ -111,8 +111,9 @@ static func _faixa(g, r: Rect2, cor: Color, c: Dictionary) -> void:
 
 
 static func _tiques(g, r: Rect2, partes: int, c: Dictionary) -> void:
+	var cor := _cor(c, "cor_tique", "0b0d12cc")
 	for k in range(1, partes):
-		g.draw_rect(Rect2(r.position.x + r.size.x * k / partes - 0.5, r.position.y, 1.0, r.size.y), _cor(c, "cor_tique", "0b0d12cc"))
+		g.draw_rect(Rect2(r.position.x + r.size.x * k / partes - 0.5, r.position.y, 1.0, r.size.y), cor)
 
 
 ## Frio acumulado (à esquerda) e buffs do mapa (à direita), numa linha só embaixo da barra.

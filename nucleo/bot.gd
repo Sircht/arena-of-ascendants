@@ -139,6 +139,13 @@ static func alvo(g, m):
 	var best = null
 	var bs := INF
 	var meu_perfil := perfil(g, m)
+	# A escolha anterior de cada bot já vale para o próximo. Contar uma vez por
+	# decisão, nunca guardar entre bots ou quadros.
+	var perseguidores := {}
+	if g.mode == "ffa" or g.mode == "caos":
+		for x in g.P:
+			if x.team != m.team and x.hp > 0.0 and x.ai_tg != null and x.ai_tg != x:
+				perseguidores[x.ai_tg] = int(perseguidores.get(x.ai_tg, 0)) + 1
 	for o in g.enemies(m):
 		if o.na_base:
 			continue   # Disputa das Runas: protegido na base dele, não adianta bater
@@ -170,10 +177,7 @@ static func alvo(g, m):
 			if o == m.nemesis and g.modv(m, "vinganca") > 0.0:
 				sc *= g.ccfg("bots_cacam_rancor", 0.8)
 			# quantos outros (de outros times) já estão caçando esse alvo
-			var n := 0
-			for x in g.P:
-				if x != m and x != o and x.team != m.team and x.hp > 0.0 and x.ai_tg == o:
-					n += 1
+			var n := int(perseguidores.get(o, 0))
 			sc *= 1.0 + cfg(g, m, "dividir_alvos") * n
 		# confronto ruim afasta, confronto bom atrai (data/ia_bots.json -> confrontos)
 		sc *= CEREBRO.peso_alvo(m.cls, o.cls, meu_perfil)
@@ -199,7 +203,7 @@ static func livre(g, x: float, y: float, folga: float = RAIO, paredes: bool = tr
 				and CH.walk_ok(g, x, y + f2 * 0.7) and CH.walk_ok(g, x, y - f2 * 0.7)):
 			return false
 	var p := Vector2(x, y)
-	for r in (obs if not obs.is_empty() else g.obstacles):
+	for r: Rect2 in (obs if not obs.is_empty() else g.obstacles):
 		if r.grow(folga).has_point(p):
 			return false
 	if paredes:
@@ -213,7 +217,7 @@ static func livre(g, x: float, y: float, folga: float = RAIO, paredes: bool = tr
 static func obs_perto(g, a: Vector2, b: Vector2, folga: float) -> Array:
 	var caixa := Rect2(a, Vector2.ZERO).expand(b).grow(folga + 2.0)
 	var out: Array = []
-	for r in g.obstacles:
+	for r: Rect2 in g.obstacles:
 		if caixa.intersects(r):
 			out.append(r)
 	if out.is_empty():
@@ -265,11 +269,13 @@ static func rumo_zona_segura(g, m) -> Vector2:
 # o tiro passa de a até b? (projéteis batem nos obstáculos, mas voam por cima da água)
 static func linha_tiro(g, a: Vector2, b: Vector2) -> bool:
 	# mesma lista que o projétil usa (main.gd): cobertura baixa e beirada de platô não param tiro
-	for r in (g.obstacles_tiro if not g.obstacles_tiro.is_empty() else g.obstacles):
-		if r.grow(4.0).intersects(Rect2(a, Vector2.ZERO).expand(b)):
+	var caixa := Rect2(a, Vector2.ZERO).expand(b)
+	for r: Rect2 in (g.obstacles_tiro if not g.obstacles_tiro.is_empty() else g.obstacles):
+		var obstaculo := r.grow(4.0)
+		if obstaculo.intersects(caixa):
 			var n := maxi(1, int(a.distance_to(b) / 12.0))
 			for i in range(1, n):
-				if r.grow(4.0).has_point(a.lerp(b, float(i) / n)):
+				if obstaculo.has_point(a.lerp(b, float(i) / n)):
 					return false
 	for w in g.walls:
 		var c := Vector2(w["x"], w["y"])

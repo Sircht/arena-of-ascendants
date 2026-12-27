@@ -767,9 +767,24 @@ func _passo_fog() -> void:
 		_fog_concluir()
 
 
+func _fog_agendar(dt: float) -> LoteVisao:
+	if _fog_etapa != 1 or _fog_olhos.is_empty() or OS.get_processor_count() <= 1:
+		return null
+	var lote := _fog_lote(_fog_olhos.slice(0, _fog_quantidade(dt)))
+	lote.tarefa = WorkerThreadPool.add_task(lote.medir, true, "Visão da arena")
+	return lote
+
+
+func _fog_quantidade(dt: float) -> int:
+	return mini(_fog_olhos.size(), ceili(_fog_olhos.size() * dt / FOG_MEDIR_S))
+
+
 # O mesmo passo repartido entre os quadros: um olho por quadro e, no fim, a máscara. Feito de uma vez só,
 # ele segurava a imagem 10 vezes por segundo. Com FPS baixo mede mais olhos por quadro para não atrasar.
-func _fog_por_quadro(dt: float) -> void:
+func _fog_por_quadro(dt: float, lote: LoteVisao = null) -> void:
+	# Nenhuma tarefa sobrevive ao quadro, à troca de cena ou de espectador.
+	if lote != null:
+		WorkerThreadPool.wait_for_task_completion(lote.tarefa)
 	# mapa aberto: o véu nem é desenhado (transparente ele ainda faria a placa copiar a tela inteira)
 	_fog_malha.visible = not (sim.modo_sem_nevoa() or (_fog_aberta and _fog_fila.is_empty()))
 	_fog_t += dt
@@ -783,8 +798,11 @@ func _fog_por_quadro(dt: float) -> void:
 				_suavizar_fog(_fog_t)   # sem fog (Dojo, observador): só termina de abrir
 				_fog_t = 0.0
 		1:
-			var n := mini(_fog_olhos.size(), ceili(_fog_olhos.size() * dt / FOG_MEDIR_S))
-			_fog_medir_olhos(_fog_olhos.slice(0, n))
+			var n := _fog_quantidade(dt)
+			if lote == null:
+				_fog_medir_olhos(_fog_olhos.slice(0, n))
+			else:
+				_fog_receber(lote)
 			_fog_olhos = _fog_olhos.slice(n)
 			if _fog_olhos.is_empty():
 				_fog_etapa = 2
@@ -871,63 +889,108 @@ func _fog_concluir() -> void:
 		_suavizar_fog(0.2)
 
 
-# Para cada célula ao alcance de um olho: distância do mais perto que a enxerga e do mais perto de todos.
-# É a conta mais pesada da partida (milhares de células por olho), então roda sem chamar função por célula
-# e pula a linha de visão onde o resultado não mudaria: `claro` é a distância até onde o véu já é zero.
 func _fog_medir_olhos(olhos: Array) -> void:
-	var raio := raio_visao_m()
-	var fade_m := _vis_num("fade_borda_m", 5.5)
-	var alcance := raio + fade_m * 0.5
-	var claro := raio - maxf(0.1, fade_m) * 0.5
-	var meia_l: float = mapa.larg * 0.5
-	var meio_p: float = mapa.prof * 0.5
+	var lote := _fog_lote(olhos)
+	lote.medir()
+	_fog_receber(lote)
+
+
+func _fog_lote(olhos: Array) -> LoteVisao:
+	var lote := LoteVisao.new()
+	lote.raio = raio_visao_m()
+	lote.fade_m = _vis_num("fade_borda_m", 5.5)
+	lote.meia_l = mapa.larg * 0.5
+	lote.meio_p = mapa.prof * 0.5
+	lote.cols = _fog_cols
+	lote.lins = _fog_lins
+	lote.altos = mapa.altos.duplicate()
+	# RelevoMapa é RefCounted, com tabelas imutáveis depois da construção.
 	var relevo = mapa.get("relevo")
-	var com_relevo: bool = relevo != null and relevo.tem
+	if relevo != null and relevo.tem:
+		lote.relevo = relevo
 	for olho: Vector2 in olhos:
-		var raio_mirante := 0.0
-		if _tem_mirante and mapa.revela_mirante(olho, olho):
-			raio_mirante = float(mapa.layout["mecanicas"]["mirante"]["raio_m"])
-		var longe := maxf(alcance, raio_mirante)
-		# paredes ao alcance do olho: a linha de visão não testa o mapa inteiro
-		var volta := Rect2(olho, Vector2.ZERO).grow(raio)
-		var paredes: Array[Rect2] = []
-		for r: Rect2 in mapa.altos:
-			if volta.intersects(r):
-				paredes.append(r.grow(-0.04))
-		var c0 := maxi(0, int((olho.x - longe + meia_l) / CELULA_FOG))
-		var c1 := mini(_fog_cols - 1, int((olho.x + longe + meia_l) / CELULA_FOG))
-		var l0 := maxi(0, int((olho.y - longe + meio_p) / CELULA_FOG))
-		var l1 := mini(_fog_lins - 1, int((olho.y + longe + meio_p) / CELULA_FOG))
-		for l in range(l0, l1 + 1):
-			var y := -meio_p + (l + 0.5) * CELULA_FOG
-			for c in range(c0, c1 + 1):
-				var i := l * _fog_cols + c
-				if _fog_marca[i] == 0:
-					_fog_marca[i] = 1
-					_fog_perto.append(i)
-					_fog_dist_vis[i] = LONGE_FOG
-					_fog_dist_olho[i] = LONGE_FOG
-				var centro := Vector2(-meia_l + (c + 0.5) * CELULA_FOG, y)
-				var d := olho.distance_to(centro)
-				if d < _fog_dist_olho[i]:
-					_fog_dist_olho[i] = d
-				var ja := _fog_dist_vis[i]
-				if ja <= d or ja <= claro:
-					continue
-				var livre := d < VISAO_PERTO
-				if not livre and d <= raio:
-					livre = true
-					var caixa := Rect2(olho, Vector2.ZERO).expand(centro)
-					for parede in paredes:
-						if caixa.intersects(parede) and mapa._segmento_cruza_rect(olho, centro, parede):
-							livre = false
-							break
-					if livre and com_relevo:
-						livre = relevo.visao_livre(olho, centro)
-				if livre:
-					_fog_dist_vis[i] = d
-				elif d <= raio_mirante:
-					_fog_marca[i] = 2
+		lote.olhos.append(olho)
+		var mirante: bool = _tem_mirante and mapa.revela_mirante(olho, olho)
+		lote.mirantes.append(float(mapa.layout["mecanicas"]["mirante"]["raio_m"]) if mirante else 0.0)
+	lote.marca = _fog_marca.duplicate()
+	lote.perto = _fog_perto.duplicate()
+	lote.dist_vis = _fog_dist_vis.duplicate()
+	lote.dist_olho = _fog_dist_olho.duplicate()
+	return lote
+
+
+func _fog_receber(lote: LoteVisao) -> void:
+	_fog_marca = lote.marca
+	_fog_perto = lote.perto
+	_fog_dist_vis = lote.dist_vis
+	_fog_dist_olho = lote.dist_olho
+
+
+# Um lote usa só dados próprios e lê os olhos na mesma ordem da simulação.
+class LoteVisao:
+	var tarefa := -1
+	var raio: float
+	var fade_m: float
+	var meia_l: float
+	var meio_p: float
+	var cols: int
+	var lins: int
+	var altos: Array
+	var relevo: RefCounted
+	var olhos := PackedVector2Array()
+	var mirantes := PackedFloat64Array()
+	var marca: PackedByteArray
+	var perto: PackedInt32Array
+	var dist_vis: PackedFloat32Array
+	var dist_olho: PackedFloat32Array
+
+	func medir() -> void:
+		var alcance := raio + fade_m * 0.5
+		var claro := raio - maxf(0.1, fade_m) * 0.5
+		for indice in olhos.size():
+			var olho := olhos[indice]
+			var raio_mirante := mirantes[indice]
+			var longe := maxf(alcance, raio_mirante)
+			# paredes ao alcance do olho: a linha de visão não testa o mapa inteiro
+			var volta := Rect2(olho, Vector2.ZERO).grow(raio)
+			var paredes: Array[Rect2] = []
+			for r: Rect2 in altos:
+				if volta.intersects(r):
+					paredes.append(r.grow(-0.04))
+			var c0 := maxi(0, int((olho.x - longe + meia_l) / CELULA_FOG))
+			var c1 := mini(cols - 1, int((olho.x + longe + meia_l) / CELULA_FOG))
+			var l0 := maxi(0, int((olho.y - longe + meio_p) / CELULA_FOG))
+			var l1 := mini(lins - 1, int((olho.y + longe + meio_p) / CELULA_FOG))
+			for l in range(l0, l1 + 1):
+				var y := -meio_p + (l + 0.5) * CELULA_FOG
+				for c in range(c0, c1 + 1):
+					var i := l * cols + c
+					if marca[i] == 0:
+						marca[i] = 1
+						perto.append(i)
+						dist_vis[i] = LONGE_FOG
+						dist_olho[i] = LONGE_FOG
+					var centro := Vector2(-meia_l + (c + 0.5) * CELULA_FOG, y)
+					var d := olho.distance_to(centro)
+					if d < dist_olho[i]:
+						dist_olho[i] = d
+					var ja := dist_vis[i]
+					if ja <= d or ja <= claro:
+						continue
+					var livre := d < VISAO_PERTO
+					if not livre and d <= raio:
+						livre = true
+						var caixa := Rect2(olho, Vector2.ZERO).expand(centro)
+						for parede in paredes:
+							if caixa.intersects(parede) and MAPA._segmento_cruza_rect(olho, centro, parede):
+								livre = false
+								break
+						if livre and relevo != null:
+							livre = relevo.visao_livre(olho, centro)
+					if livre:
+						dist_vis[i] = d
+					elif d <= raio_mirante:
+						marca[i] = 2
 
 
 # põe células na fila de suavização; quem já chegou no alvo sai dela em _suavizar_fog
@@ -1624,6 +1687,8 @@ func atualizar_cena(dt: float) -> void:
 	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
 	if not sim.modo_sem_nevoa() and sim.visao_time() != _fog_time_atual:
 		_passo_fog()
+	# Enquanto o jogo atualiza os modelos, medir as linhas de visão sem acessar a cena.
+	var lote := _fog_agendar(dt)
 	_garantir_corpos(sim.P.size())
 	for i in range(corpos.size()):
 		var mostrar: bool = i < sim.P.size() and sim.body_visible(sim.P[i]) \
@@ -1657,7 +1722,7 @@ func atualizar_cena(dt: float) -> void:
 		synty.atualizar(sim)
 	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
 		if sim.adm_fantasma else _metros(_quem_segue()), dt)
-	_fog_por_quadro(dt)
+	_fog_por_quadro(dt, lote)
 
 
 # Piloto VFX Unreal licenciado: consome pedidos das skills sem tocar na regra.

@@ -48,7 +48,8 @@ static func rodar(sim) -> Array:
 	for linha in piso.shader.code.split("\n"):
 		if not linha.begins_with("uniform ") or "=" in linha or "sampler" in linha:
 			continue
-		var nome := str(linha.get_slice(" ", 2)).trim_suffix(";")
+		# No checkout CRLF o retorno de carro vem depois do ponto e vírgula.
+		var nome := str(linha.get_slice(" ", 2)).strip_edges().trim_suffix(";")
 		var valor = piso.get_shader_parameter(nome)
 		if valor == null:
 			falha.call("parâmetro do piso sem dado: " + nome)

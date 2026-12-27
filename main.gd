@@ -2857,6 +2857,13 @@ func enemies(m) -> Array:
 	# observador fantasma não é alvo de ninguém: sem personagem nenhum
 	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]))
 
+
+func _tem_inimigo(m: Fighter) -> bool:
+	for o: Fighter in P:
+		if o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]):
+			return true
+	return false
+
 func is_ally(m) -> bool:
 	# relativo a quem a tela assiste: morto assistindo um inimigo, o time dele é o "seu"
 	return P.size() > 0 and m.team == visao_time()
@@ -3979,6 +3986,14 @@ func head(x: float, y: float, up_px: float) -> Vector2:
 
 # Barra colada no eixo do tronco animado. Sem pose 3D, volta ao pivô da simulação.
 func ancora_vida(m: Fighter) -> Vector2:
+	if _desenhando_luta:
+		if not _ancoras.has(m):
+			_ancoras[m] = _projetar_vida(m)
+		return _ancoras[m]
+	return _projetar_vida(m)
+
+
+func _projetar_vida(m: Fighter) -> Vector2:
 	if render3d and ancora_pose.is_valid():
 		var a: Vector2 = ancora_pose.call(m)
 		if a.is_finite():
@@ -3998,6 +4013,14 @@ func _skin_de(m) -> String:
 
 
 func centro_visual(m: Fighter) -> Vector2:
+	if _desenhando_luta:
+		if not _centros.has(m):
+			_centros[m] = _projetar_centro(m)
+		return _centros[m]
+	return _projetar_centro(m)
+
+
+func _projetar_centro(m: Fighter) -> Vector2:
 	if render3d and centro_pose.is_valid():
 		var c: Vector2 = centro_pose.call(m)
 		if c.is_finite():
@@ -4934,9 +4957,11 @@ func colidir_cenario(m: Fighter) -> void:
 		if dd < w["r"] + 14.0 and dd > 0.0:
 			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
+	var pos_corpo := Vector2(m.x, m.y)
 	for r: Rect2 in obstacles:
-		if r.grow(14.0).has_point(Vector2(m.x, m.y)):   # quase todos estão longe: nem chama a conta
+		if r.grow(14.0).has_point(pos_corpo):
 			push_out(m, r, 14.0)
+			pos_corpo = Vector2(m.x, m.y)
 	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
@@ -5072,6 +5097,15 @@ func fog_on() -> bool:
 
 # "team" enxerga "o"?
 func seen_by(team: int, o: Fighter) -> bool:
+	# A sonda muda de posição entre chamadas, mesmo durante o desenho.
+	if _desenhando_luta and o != _sonda and team == _time_desenho:
+		if not _visiveis.has(o):
+			_visiveis[o] = _verificar_visao(team, o)
+		return _visiveis[o]
+	return _verificar_visao(team, o)
+
+
+func _verificar_visao(team: int, o: Fighter) -> bool:
 	if adm_fantasma and adm_obs_sem_fog:
 		return true   # inspeção de mapa sem fog, só no observador ADM
 	if o.team == team or o.hp <= 0.0:
@@ -5093,7 +5127,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 	var ob := bush_at(o.x, o.y) if o.reveal_t <= 0.0 else -1
 	var fog := fog_on()
 	var seen := not fog
-	for a in P:
+	for a: Fighter in P:
 		if a.team != team or a.hp <= 0.0:
 			continue
 		var d := hyp(a.x - o.x, a.y - o.y)
@@ -5102,6 +5136,7 @@ func seen_by(team: int, o: Fighter) -> bool:
 				return true
 		elif fog and d < vis_r:
 			seen = true
+			break
 	var visivel := seen and ob < 0
 	if visivel and fog and los_mapa.is_valid():  # Dojo sem fog: LOS nao esconde inimigos   # mapa base: parede alta esconde de verdade
 		visivel = bool(los_mapa.call(team, o))
@@ -6836,7 +6871,7 @@ func step() -> void:
 					m.mx = 0.0
 					m.my = 0.0
 					m.fire = false
-				elif mode != "runas" and (enemies(m).is_empty() or round_end_t >= 0.0):
+				elif mode != "runas" and (round_end_t >= 0.0 or not _tem_inimigo(m)):
 					# rodada decidido (ou nenhum inimigo vivo): o bot para e não ataca ninguém
 					m.mx = 0.0
 					m.my = 0.0
@@ -7577,14 +7612,14 @@ func body_visible(m) -> bool:
 func draw_fighter(m: Fighter, is_player: bool) -> void:
 	var foot := m.y + 16.0
 	var dead := m.hp <= 0.0
+	if render3d:
+		draw_fighter_marks(m, is_player, dead)
+		return
 	var ring_col := team_col(m)
 	# invisibilidade: só aliados e você chegam aqui (inimigo é filtrado por seen_by no _draw)
 	var invis_a := 1.0
 	if m.invis_t > 0.0 and not dead:
 		invis_a = 0.5 if (not P.is_empty() and m == visao_quem()) else 0.4
-	if render3d:
-		draw_fighter_marks(m, is_player, dead)
-		return
 	if m.dummy:
 		draw_dummy(m)
 		draw_fighter_marks(m, false, false)
@@ -8233,6 +8268,14 @@ func draw_sector(c: Vector2, r: float, a: float, arc: float, col: Color) -> void
 func draw_text(s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0) -> void:
 	draw_string(ThemeDB.fallback_font, pos, s, align, w, size, col)
 
+# Projeção e visibilidade são constantes somente dentro da mesma chamada de desenho.
+var _desenhando_luta := false
+var _time_desenho := 0
+var _visiveis := {}
+var _ancoras := {}
+var _centros := {}
+
+
 func _draw() -> void:
 	if state == "pos":
 		draw_set_transform_matrix(transform.affine_inverse())
@@ -8272,6 +8315,17 @@ func _draw() -> void:
 		UIE.draw(self)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		return
+	_desenhando_luta = render3d and not P.is_empty()
+	if _desenhando_luta:
+		_time_desenho = visao_time()
+	_desenhar_luta()
+	_desenhando_luta = false
+	_visiveis.clear()
+	_ancoras.clear()
+	_centros.clear()
+
+
+func _desenhar_luta() -> void:
 	for pg in pegadas:
 		var kp: float = 1.0 - pg["t"] / pg["life"]
 		var cp := FEEDBACK.cor("pegada_cor", "8a5a33")

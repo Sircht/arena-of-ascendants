@@ -69,8 +69,10 @@ static func _janela(g) -> Array:
 
 # ponto da simulação (px) -> ponto da tela (pode cair fora do quadro quando há zoom)
 static func ponto(g, p: Vector2) -> Vector2:
-	var q := quadro(g)
-	var j := _janela(g)
+	return _projetar(g, p, quadro(g), _janela(g))
+
+
+static func _projetar(g, p: Vector2, q: Rect2, j: Array) -> Vector2:
 	return q.get_center() + ((p - g.CENTER) / g.HALF3D - (j[0] as Vector2)) / float(j[1]) * q.size * 0.5
 
 
@@ -129,28 +131,30 @@ static func desenhar(g) -> void:
 		_visto_t = agora
 		_vistos = visiveis(g)
 	var q := quadro(g)
-	_fundo(g, q, g.minimapa_tex, _janela(g))
+	# Todos os símbolos usam o mesmo enquadramento neste desenho.
+	var j := _janela(g)
+	_fundo(g, q, g.minimapa_tex, j)
 	var dentro := q.grow(-2.0)
 	var simb := float(ajuste(g, "mapa_simb"))
 	for b in g.buffs:
-		var p: Vector2 = ponto(g, Vector2(b["x"], b["y"]))
+		var p := _projetar(g, Vector2(b["x"], b["y"]), q, j)
 		if dentro.has_point(p):
 			_losango(g, p, 3.0 * simb, COR_BUFF)
 	if g.mode == "runas":
-		g.HUD_RUNAS.no_minimapa(g, func(p: Vector2) -> Vector2: return ponto(g, p), q, simb)
+		g.HUD_RUNAS.no_minimapa(g, func(p: Vector2) -> Vector2: return _projetar(g, p, q, j), q, simb)
 	if g.mode in ["ffa", "3x3"]:
-		_zona(g)
+		_zona(g, q, j)
 	var eu = g.visao_quem()
 	for o in _vistos:
 		if o == eu or o.hp <= 0.0 or (g.adm_fantasma and o == g.P[0]):
 			continue
-		var p: Vector2 = ponto(g, Vector2(o.x, o.y))
+		var p := _projetar(g, Vector2(o.x, o.y), q, j)
 		if dentro.has_point(p):
 			g.draw_circle(p, 3.4 * simb, COR_BORDA)
 			g.draw_circle(p, 2.5 * simb, g.team_col(o))
 	if eu != null and eu.hp > 0.0 and not g.adm_fantasma:
 		# seta: aponta para onde você mira
-		_seta(g, ponto(g, Vector2(eu.x, eu.y)), Vector2(eu.ax - eu.x, eu.ay - eu.y).angle(), simb)
+		_seta(g, _projetar(g, Vector2(eu.x, eu.y), q, j), Vector2(eu.ax - eu.x, eu.ay - eu.y).angle(), simb)
 
 
 static func _fundo(g, q: Rect2, tex: Texture2D, janela: Array) -> void:
@@ -197,10 +201,9 @@ static func desenhar_ajuste(g, mp: Vector2) -> void:
 
 
 # círculo da zona, só o pedaço que cai dentro do quadro
-static func _zona(g) -> void:
-	var c := ponto(g, g.zona_centro_px())
-	var q := quadro(g)
-	var r: float = g.zona_raio_px() / g.HALF3D.x * q.size.x * 0.5 / float(_janela(g)[1])
+static func _zona(g, q: Rect2, j: Array) -> void:
+	var c := _projetar(g, g.zona_centro_px(), q, j)
+	var r: float = g.zona_raio_px() / g.HALF3D.x * q.size.x * 0.5 / float(j[1])
 	if r <= 0.5:
 		return
 	var antes := c + Vector2(r, 0)
