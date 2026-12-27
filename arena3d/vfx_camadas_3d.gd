@@ -439,7 +439,7 @@ func _criar_luz(e: Dictionary, c: Dictionary) -> bool:
 	for v in _vivos:
 		if v["tipo"] == "luz":
 			acesas += 1
-	if acesas >= int(EFEITOS.limite("luzes_max", 4.0) * GRAFICOS.efeitos("luzes")):
+	if acesas >= int(EFEITOS.limite("luzes_max", 4.0) * (1.0 if e["meu"] else GRAFICOS.efeitos("luzes"))):
 		return false
 	e["reserva"] = "luz"
 	var l: OmniLight3D = _pegar("luz", func(): return OmniLight3D.new())
