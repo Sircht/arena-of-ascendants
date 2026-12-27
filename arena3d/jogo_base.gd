@@ -15,6 +15,8 @@ const ChaoRachadoAtlasScript = preload("res://arena3d/chao_rachado_atlas.gd")
 ## Altura (m, antes da escala do herói) em que os tiros voam: o peito do modelo. A sombra e a
 ## colisão continuam no chão, na posição da simulação.
 const ALTURA_TIRO_M := 1.0
+const MEDIDOR := preload("res://nucleo/medidor_quadro.gd")
+const TEL := preload("res://nucleo/telemetria.gd")
 const TELA_LOADING := preload("res://interface/tela_versus.gd")   # a única tela de loading da partida
 const CARGA := preload("res://nucleo/carregamento_partida.gd")   # o progresso real dela
 const PREAQUECIMENTO := preload("res://arena3d/preaquecimento.gd")   # shaders e imagens prontos antes da luta
@@ -1626,6 +1628,8 @@ func _pisou(posicao: Vector3, _forca: float, estado: String, modelo: Node3D) -> 
 func _process(dt: float) -> void:
 	if carregando or sim == null or mapa == null:
 		return
+	MEDIDOR.quadro(sim, TEL.mede_quadro(sim))
+	var medida := MEDIDOR.agora()
 	_passos(dt)
 	if _partida_do_menu and not _voltando and sim.state in ["hub", "login", "pos"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
@@ -1643,6 +1647,7 @@ func _process(dt: float) -> void:
 	sim.RAD = sim.HALF3D
 	_rede_passo(dt)
 	atualizar_cena(dt)
+	MEDIDOR.somar(MEDIDOR.CENA, medida)
 
 
 ## Põe na cena 3D o que está acontecendo na simulação: câmera, corpos, efeitos, zona e névoa.

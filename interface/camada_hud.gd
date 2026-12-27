@@ -13,6 +13,7 @@ const REFAZ_S := 0.024   # 60 FPS ou mais: um quadro sim, um não
 const UI := preload("res://interface/ui.gd")
 const HUD_RUNAS := preload("res://interface/hud_runas.gd")
 const MINIMAPA := preload("res://interface/minimapa.gd")
+const MEDIDOR := preload("res://nucleo/medidor_quadro.gd")
 
 var jogo
 var _refeito_ms := -1.0e9
@@ -66,8 +67,10 @@ func mostrar(base_da_tela: Transform2D) -> void:
 func _draw() -> void:
 	if jogo == null or jogo.P.is_empty():
 		return
+	var medida := MEDIDOR.agora()
 	UI.hud(self)
 	MINIMAPA.desenhar(self)
+	MEDIDOR.somar(MEDIDOR.INTERFACE, medida)
 
 
 ## A camada já fica encaixada na tela: aqui não há câmera para desfazer.

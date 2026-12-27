@@ -74,6 +74,7 @@ const ADMINC := preload("res://nucleo/admin_console.gd")
 const UIADMIN := preload("res://interface/ui_admin_console.gd")
 const UICHAT := preload("res://interface/ui_chat.gd")
 const TEL := preload("res://nucleo/telemetria.gd")
+const MEDIDOR := preload("res://nucleo/medidor_quadro.gd")   # peso de cada parte do quadro
 const CH := preload("res://mundo/chao.gd")
 const MUS := preload("res://nucleo/musica.gd")
 const NARRACAO := preload("res://nucleo/narracao_helmy.gd")  # Helmy narrador: 60 falas, fila com prioridade
@@ -111,6 +112,7 @@ const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminh
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const MINIMAPA := preload("res://interface/minimapa.gd")   # minimapa da partida 3D
+const CAMADA_PLACAR := preload("res://interface/camada_placar.gd")   # placar do topo, refeito quando muda
 const CAMADA_HUD := preload("res://interface/camada_hud.gd")   # skills e minimapa, refeitos menos vezes
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
@@ -5234,7 +5236,9 @@ func ai_target(m: Fighter) -> Fighter:
 
 
 func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
+	var medida := MEDIDOR.agora()
 	BOT.pensar(self, m, f, dt)
+	MEDIDOR.somar(MEDIDOR.BOTS, medida)
 
 
 # ---------------------------------------------------------------- fluxo de jogo
@@ -5862,6 +5866,8 @@ func read_input() -> void:
 const BARRA_SKILLS := Rect2(305, 510, 560, 85)   # skills e ícones ao lado, com folga
 var camada_hud: Node2D = null
 var camada_usada := false
+var camada_placar: Node2D = null
+var placar_usado := false
 var mira_lida := Vector2.ZERO   # mira do jogador na última leitura e o quadro dela
 var mira_quadro := -1
 
@@ -6568,6 +6574,7 @@ func fit_screen() -> void:
 
 
 func _process(delta: float) -> void:
+	var medida := MEDIDOR.agora()
 	if not headless:
 		fit_screen()
 	passo_clique_basico(delta)
@@ -6576,6 +6583,7 @@ func _process(delta: float) -> void:
 	if not headless:
 		update_transition(delta)
 		queue_redraw()
+	MEDIDOR.somar(MEDIDOR.LUTA, medida)
 
 
 func setup_transition() -> void:
@@ -8352,10 +8360,28 @@ var _centros := {}
 
 
 func _draw() -> void:
+	var medida := MEDIDOR.agora()
 	camada_usada = false
+	placar_usado = false
 	_desenhar_tela()
 	if camada_hud != null and not camada_usada:
 		camada_hud.visible = false
+	if camada_placar != null and not placar_usado:
+		camada_placar.visible = false
+	MEDIDOR.somar(MEDIDOR.INTERFACE, medida)
+
+
+# a camada pronta, ou uma nova; a do placar nasce antes e fica por baixo do minimapa, como no desenho de sempre
+func _camada(atual: Node2D, roteiro: GDScript) -> Node2D:
+	if atual != null:
+		return atual
+	var nova: Node2D = roteiro.new()
+	nova.set("jogo", self)
+	nova.visible = false
+	add_child(nova)
+	if roteiro == CAMADA_PLACAR and camada_hud != null:
+		move_child(nova, camada_hud.get_index())
+	return nova
 
 
 ## Desfaz a câmera: quem desenha com esta matriz fica parado na tela.
@@ -8590,7 +8616,12 @@ func _desenhar_luta() -> void:
 			draw_offscreen()
 		PINGS.desenhar(self)
 		EMOTES.desenhar_roda(self)
-		if mode == "ffa":
+		var na_camada := _painel_na_camada()
+		if na_camada and mode in ["ffa", "runas"] and not UICHAT.visivel(self):   # chat aberto pode cobrir a coluna de aliados
+			camada_placar = _camada(camada_placar, CAMADA_PLACAR)
+			camada_placar.mostrar(tela_base())
+			placar_usado = true
+		elif mode == "ffa":
 			BOARD.top_ffa(self)
 		elif mode == "3x3":
 			BOARD.top_3x3(self)
@@ -8598,12 +8629,8 @@ func _desenhar_luta() -> void:
 			HUD_RUNAS.desenhar(self)
 		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
-		if _painel_na_camada():
-			if camada_hud == null:
-				camada_hud = CAMADA_HUD.new()
-				camada_hud.jogo = self
-				camada_hud.visible = false
-				add_child(camada_hud)
+		if na_camada:
+			camada_hud = _camada(camada_hud, CAMADA_HUD)
 			camada_hud.mostrar(tela_base())
 			camada_usada = true
 		else:

@@ -5,6 +5,7 @@ extends RefCounted
 # Opt-in desligado por padrão. O jogador liga em ESC -> Configurações -> "Enviar dados anônimos".
 # Builds de debug (rodando pelo editor) só enviam com --glitchless (project.godot: editor/run/main_run_args).
 
+const MEDIDOR := preload("res://nucleo/medidor_quadro.gd")
 const SERVICE := "arena-of-ascendants"
 
 
@@ -55,7 +56,14 @@ static func profile(g) -> void:
 	G.set_properties({"level_band": "%d-%d" % [lo, lo + 9]})
 
 
+## Este quadro entra na medida por parte? Só partida de verdade, em foco e com o envio anônimo ligado.
+static func mede_quadro(g) -> bool:
+	return g.state == "play" and g.mode != "treino" and not g.headless and bool(g.settings.get("compartilhar", false)) \
+		and g.get_window().has_focus()
+
+
 static func match_start(g) -> void:
+	MEDIDOR.zerar()
 	var G = gl(g)
 	if G == null or g.mode == "treino":
 		return
@@ -81,6 +89,10 @@ static func match_end(g, rec: Dictionary) -> void:
 	G.track("match_end", {"mode": g.mode, "vs": g.match_vs, "hero": rec.get("hero", ""), "map": str(g.map_name),
 		"won": won, "left": left, "kills": int(rec.get("k", 0)), "deaths": int(rec.get("d", 0)),
 		"assists": int(rec.get("a", 0)), "duration_s": int(rec.get("dur", 0)), "allies": rec.get("allies", []), "foes": rec.get("foes", [])})
+	var peso: Dictionary = MEDIDOR.resumo()
+	if not peso.is_empty():
+		peso.merge({"mode": g.mode, "vs": g.match_vs, "lutadores": g.P.size(), "limite_fps": Engine.max_fps})
+		G.track("quadro_partes", peso)
 	G.set_group("match", null)
 
 
