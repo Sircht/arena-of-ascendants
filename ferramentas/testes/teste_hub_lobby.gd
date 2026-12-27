@@ -33,6 +33,7 @@ static func rodar(sim) -> Array:
 			problemas.append("Hub lobby: trocar para %s saiu do hub" % a)
 	UIHUB.set_tab(sim, "jogar")
 	problemas.append_array(testar_conta(sim))
+	problemas.append_array(testar_chat_sala(sim))
 	# painel de jogar e rodape nao cobrem o heroi
 	var centro := Rect2(270, 150, 240, 340)
 	for r in [JOGAR.painel_rect(), JOGAR.rodape_rect(0), JOGAR.rodape_rect(1), JOGAR.rodape_rect(3), JOGAR.rodape_rect(4)]:
@@ -166,3 +167,60 @@ static func testar_conta(sim) -> Array:
 	UIHUB.OURO.aberto = ouro_antes
 	print("   hub engrenagem/saída: ok = ", falhas.is_empty())
 	return falhas
+
+
+## Chat da sala online: o Enter tem de abrir o campo e enviar a mensagem.
+## Entre dois jogos de verdade: ferramentas/teste_lan_chat.gd.
+static func testar_chat_sala(sim) -> Array:
+	var falhas: Array = []
+	var net = sim.net
+	var antes := {}
+	for chave in ["state", "hub_tab", "lan_open", "pause_open", "logout_confirm", "chat_open", "transform"]:
+		antes[chave] = sim.get(chave)
+	var rede_antes := [net.role, net.players, net.order, net.chat_host, net.chat_log, net.chat_msgs]
+	sim.state = "hub"
+	sim.hub_tab = "jogar"
+	sim.lan_open = true
+	sim.pause_open = false
+	sim.logout_confirm = false
+	sim.chat_open = false
+	sim.transform = Transform2D.IDENTITY
+	net.role = "host"
+	net.players = {1: {"n": "Dono", "team": 0, "guild": ""}}
+	net.order = [1]
+	net.chat_host = null
+	net.chat_log = []
+	net.chat_msgs = []
+	sim.UILAN.sync_inputs(sim)
+	var campo: LineEdit = sim.UILAN.le(sim, "lan_chat")
+	campo.release_focus()
+	teclar_enter(sim)
+	if not campo.has_focus() or not campo.is_editing():
+		falhas.append("Chat da sala: Enter não abriu o campo para digitar")
+	for texto in ["oi sala", "segunda mensagem"]:
+		campo.text = texto
+		teclar_enter(sim)
+		if not net.chat_log.has(["Dono", texto]):
+			falhas.append("Chat da sala: Enter não enviou '%s'" % texto)
+		if campo.text != "" or not campo.is_editing():
+			falhas.append("Chat da sala: o campo não ficou pronto para a próxima mensagem")
+	campo.release_focus()
+	campo.visible = false
+	net.role = rede_antes[0]
+	net.players = rede_antes[1]
+	net.order = rede_antes[2]
+	net.chat_host = rede_antes[3]
+	net.chat_log = rede_antes[4]
+	net.chat_msgs = rede_antes[5]
+	for chave in antes:
+		sim.set(chave, antes[chave])
+	print("   chat da sala: ok = ", falhas.is_empty())
+	return falhas
+
+
+static func teclar_enter(sim) -> void:
+	for apertada in [true, false]:
+		var e := InputEventKey.new()
+		e.keycode = KEY_ENTER
+		e.pressed = apertada
+		sim.get_viewport().push_input(e)

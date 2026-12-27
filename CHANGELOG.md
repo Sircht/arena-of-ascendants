@@ -1,3 +1,7 @@
+## Próxima versão: chat da sala online
+- O Enter voltou a funcionar na sala: abre o chat, envia a mensagem e já deixa o campo pronto para a próxima. Antes a mensagem ficava escrita e nunca saía.
+- O Enter também voltou a valer nos campos de criar sala e de entrar por código, IP e senha.
+
 ## Próxima versão: seleção de herói sem atalhos escritos
 - Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
 - Embaixo das poções fica só a recarga.

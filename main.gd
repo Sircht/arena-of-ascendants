@@ -6340,7 +6340,8 @@ func _input(event: InputEvent) -> void:
 				logout_confirm = false
 			get_viewport().set_input_as_handled()
 			return
-		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not UICHAT.digitando(self) and not UIH.CAMPOS.com_foco(self):
+		# a sala online tem campos próprios (chat, código, senha): lá o Enter é decidido por UILAN.key
+		if NAVHUB.eh_enter(nome_tecla) and not pause_open and not lan_open and not UICHAT.digitando(self) and not UIH.CAMPOS.com_foco(self):
 			get_viewport().set_input_as_handled()
 			return
 		if lan_open and not pause_open and UILAN.key(self, ke.keycode):

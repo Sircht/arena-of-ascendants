@@ -48,3 +48,6 @@ XDG_DATA_HOME=/tmp/lanB godot --headless --path . -s res://ferramentas/teste_lan
 Com `--modo ascensao` nos dois comandos (precisa de tela: no Linux use xvfb-run), o teste faz a
 Ascensão: troca para a cena 3D nos dois, partida, e volta para a sala. Sem isso, o anfitrião cria a sala em CAOS 1v1; o amigo acha a sala na lista e clica nela; jogam uma partida
 (a zona fecha até acabar o round), voltam à sala e jogam a revanche.
+
+Chat da sala, com teclado e clique simulados nos dois jogos (cerca de 12 s): os mesmos dois comandos com
+`ferramentas/teste_lan_chat.gd`.
