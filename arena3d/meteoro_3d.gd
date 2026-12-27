@@ -209,6 +209,9 @@ func _disco(mat: Material, y: float) -> MeshInstance3D:
 	return mi
 
 
+var _mats_vivos: Array = []   # guardado: sem ninguém usando o material, o Godot joga fora o shader e refaz no próximo
+
+
 func _particulas(qtd: int, vida: float, tamanho: float, cor_ini: Color, cor_fim: Color,
 		vel: float, grav: float, espalha: float) -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -239,6 +242,8 @@ func _particulas(qtd: int, vida: float, tamanho: float, cor_ini: Color, cor_fim:
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.vertex_color_use_as_albedo = true
 	m.albedo_texture = _textura_redonda()   # sem isto a partícula é um quadrado
+	if _mats_vivos.is_empty():
+		_mats_vivos = [pm, m]
 	q.material = m
 	p.draw_pass_1 = q
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

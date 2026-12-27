@@ -543,6 +543,9 @@ func _animar(pt: Dictionary, ativo: bool, tipo: String, carga: float, dt: float)
 
 
 # ------------------------------------------------------------------ efeitos curtos
+var _mat_vivo: Material   # guardado: sem ninguém usando o material, o Godot joga fora o shader e refaz no próximo
+
+
 func _estouro(pos: Vector3, c: Color, n: int, vel: float, vida: float) -> void:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -567,6 +570,8 @@ func _estouro(pos: Vector3, c: Color, n: int, vel: float, vida: float) -> void:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	m.albedo_color = c
+	if _mat_vivo == null:
+		_mat_vivo = m
 	q.material = m
 	p.mesh = q
 	add_child(p)

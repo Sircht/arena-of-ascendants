@@ -202,6 +202,27 @@ func _cena_pronta(nome: String) -> PackedScene:
 	return _cenas[nome]
 
 
+## Lê na tela de loading as imagens e cenas dos efeitos destes heróis (e das cartas): cada uma lida no meio da
+## luta segurava o quadro por alguns milissegundos. O ensaio das skills não passa por todas as variações.
+func aquecer_arte(herois: Array) -> void:
+	var fila: Array = [EFEITOS.arquivo("_base"), EFEITOS.arquivo("cartas")]
+	for h in herois:
+		fila.append(EFEITOS.arquivo(str(h)))
+	while not fila.is_empty():
+		var item = fila.pop_back()
+		if item is Array:
+			fila.append_array(item)
+		elif item is Dictionary:
+			for campo in item:
+				var valor = item[campo]
+				if valor is Dictionary or valor is Array:
+					fila.append(valor)
+				elif valor is String and campo in ["textura", "ruido"]:
+					_textura(valor)
+				elif valor is String and campo == "cena":
+					_cena_pronta(valor)
+
+
 func _criar_quad(e: Dictionary, c: Dictionary) -> void:
 	e["reserva"] = "quad"
 	var mi: MeshInstance3D = _pegar("quad", _novo_mesh)
