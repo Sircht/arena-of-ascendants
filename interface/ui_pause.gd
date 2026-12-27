@@ -14,6 +14,7 @@ const E := preload("res://interface/hub/estilo.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const LARGURA := {"config": 654.0, "dojo": 440.0, "minimapa": 400.0}   # as outras páginas usam LARGURA_MENU
 const LARGURA_MENU := 360.0
+const LARGURA_LISTA := 594.0   # faixa de abas + linhas, dentro do painel de configurações
 # canais de som que cada volume controla (mixagem em data/audio.json)
 const CANAIS := {"volume": ["Master"], "musica": ["Musica"], "passos": ["Passos"],
 	"efeitos": ["Efeitos", "Interface", "Ambiente", "Vozes"], "narracao": []}
@@ -127,7 +128,7 @@ static func painel(g, pagina: String) -> Rect2:
 	var altura := 262.0
 	match pagina:
 		"main": altura = 84.0 + itens_main(g).size() * 56.0 + 26.0
-		"config": altura = 66.0 + CFG.tamanho(g.acc_name, g.admin_email()).y + 74.0
+		"config": altura = 66.0 + CFG.altura(g.admin_tem_cargo()) + 74.0
 		"minimapa": altura = 112.0 + CFG.dados()["minimapa"].size() * CFG.LINHA + 74.0
 		"dojo": altura = 76.0 + CFG.dados()["dojo"].size() * CFG.LINHA + 82.0
 	var larg: float = LARGURA.get(pagina, LARGURA_MENU)
@@ -141,7 +142,7 @@ static func linhas(g) -> Array:
 		return CFG.linhas_de("dojo", Rect2(p.position.x + 32.0, p.position.y + 76.0, p.size.x - 64.0, 0.0))
 	if g.pause_page == "minimapa":
 		return CFG.linhas_de("minimapa", Rect2(p.position.x + 32.0, p.position.y + 106.0, p.size.x - 64.0, 0.0))
-	return CFG.linhas(origem_lista(g), CFG.COLUNA, g.acc_name, g.admin_email()) if g.pause_page == "config" else []
+	return CFG.linhas(origem_lista(g), LARGURA_LISTA, g.admin_tem_cargo()) if g.pause_page == "config" else []
 
 
 static func origem_lista(g) -> Vector2:
@@ -189,8 +190,10 @@ static func click(g, mp: Vector2) -> void:
 		if pega != "":
 			g.slider_ativo = pega
 			return
+	if g.pause_page == "config" and CFG.click_abas(g, origem_lista(g), mp):
+		return
 	var id := CFG.click(g, linhas(g), mp)
-	if id in ["teclas", "minimapa", "dojo_heroi", "dojo_simulador"]:
+	if id in ["teclas", "minimapa", "dojo_heroi", "dojo_simulador", "admin_console"]:
 		press(g, id)
 	if id != "":
 		return
@@ -213,6 +216,12 @@ static func press(g, id: String) -> void:
 		"config", "teclas", "minimapa":
 			g.pause_open = true
 			g.pause_page = id
+		"admin_console":
+			close(g)
+			if g.admin_pode_abrir():
+				g.admin_abrir_console()
+			else:
+				g.logout_confirm = true   # só no lobby: sair para entrar com a conta online
 		"dojo_heroi":
 			close(g)
 			g.dojo_acao("heroi")
@@ -268,7 +277,10 @@ static func draw(g) -> void:
 			UI.text(g, sub + ("  ·  o jogo está parado" if g.state in ["play", "over"] else ""), Vector2(painel.position.x, painel.position.y + 66), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 			UI.text(g, "ESC continua", Vector2(painel.position.x, painel.end.y - 12), E.T_LEGENDA, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, painel.size.x)
 		"config", "dojo", "minimapa":
-			CFG.draw(g, linhas(g), mp)
+			if g.pause_page == "config":
+				CFG.draw_abas(g, origem_lista(g), LARGURA_LISTA, mp)
+			else:
+				CFG.draw(g, linhas(g), mp)
 			if g.pause_page == "minimapa":
 				C.paragrafo(g, TX.t("config.minimapa.dica"), painel.position + Vector2(32.0, 68.0), painel.size.x - 64.0, E.T_CORPO, E.APAGADO, 0, 1.35, HORIZONTAL_ALIGNMENT_CENTER)
 			if g.pause_page == "dojo":

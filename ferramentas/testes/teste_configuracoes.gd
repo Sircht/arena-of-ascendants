@@ -1,22 +1,26 @@
 extends RefCounted
-# Configurações: lista única vinda de data/configuracoes.json, % ao lado de todo ajuste contínuo,
+# Configurações: uma aba por categoria (a de admin só para quem tem cargo), lista única vinda de data/configuracoes.json, % ao lado de todo ajuste contínuo,
 # arrastar muda na hora, salvar e reabrir volta igual; no Dojo o ESC abre só a aba do Dojo.
 
 const CFG := preload("res://interface/ui_config.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
 const GUARDAR := ["state", "mode", "pause_open", "pause_page", "pick_open", "settings", "accounts", "slider_ativo",
-	"view_zoom_target", "dojo_ult_cheia", "tr_god", "tr_nocd", "dojo_inimigo_modo", "P", "my_cls", "hub_tab"]
+	"view_zoom_target", "dojo_ult_cheia", "tr_god", "tr_nocd", "dojo_inimigo_modo", "P", "my_cls", "hub_tab",
+	"acc_name", "admin_cargo_servidor"]
 
 
 static func rodar(sim) -> Array:
 	var problemas: Array = []
 	var falha := func(s: String): problemas.append("Configurações: " + s)
 	var antes := {}
+	var aba_antes: String = CFG.aba
 	for k in GUARDAR:
 		antes[k] = sim.get(k)
 	_dados(falha)
+	_abas(sim, falha)
 	_geral(sim, falha)
 	_dojo(sim, falha)
+	CFG.aba = aba_antes
 	for k in GUARDAR:
 		sim.set(k, antes[k])
 	UIPA.apply(sim)
@@ -33,12 +37,54 @@ static func _dados(falha: Callable) -> void:
 		if vistas.has(id):
 			falha.call("controle duplicado " + id)
 		vistas[id] = true
-		if not str(CFG.info(id).get("tipo", "")) in ["porcento", "liga", "opcoes", "botao"]:
+		if not str(CFG.info(id).get("tipo", "")) in ["porcento", "liga", "opcoes", "botao", "info"]:
 			falha.call("controle sem tipo " + id)
 		if CFG.TX.t("config.linhas." + id).begins_with("config."):
 			falha.call("controle sem texto " + id)
-		if id in lista and CFG.info(id)["tipo"] != "botao" and id != "idioma" and not CFG.padroes().has(id):
+		if id in lista and not CFG.info(id)["tipo"] in ["botao", "info"] and id != "idioma" and not CFG.padroes().has(id):
 			falha.call("controle sem padrão " + id)
+
+
+# a faixa troca de aba no clique; admin só aparece com cargo e some se o cargo sair
+static func _abas(sim, falha: Callable) -> void:
+	sim.state = "hub"
+	sim.pause_open = true
+	sim.pause_page = "config"
+	sim.admin_cargo_servidor = ""
+	var ids := func(l): return l["id"]
+	sim.acc_name = "Jogador"
+	if "admin" in CFG.abas(sim.admin_tem_cargo()).map(ids):
+		falha.call("jogador comum vê a aba Admin")
+	for conta in ["Saint", "Jogador"]:
+		sim.acc_name = conta
+		sim.admin_cargo_servidor = "" if conta == "Saint" else "moderador"
+		if not "admin" in CFG.abas(sim.admin_tem_cargo()).map(ids):
+			falha.call("quem tem cargo não vê a aba Admin (%s)" % conta)
+	var p := UIPA.painel(sim, "config")
+	var lista := CFG.abas(true)
+	for i in range(lista.size()):
+		UIPA.click(sim, CFG.aba_rect(UIPA.origem_lista(sim), i).get_center())
+		if CFG.aba != lista[i]["id"]:
+			falha.call("clique não abriu a aba " + lista[i]["id"])
+		var linhas := UIPA.linhas(sim)
+		if linhas.map(ids) != lista[i]["linhas"]:
+			falha.call("aba %s com linhas trocadas" % lista[i]["id"])
+		for l in linhas:
+			if not p.grow(-20.0).encloses(l["r"]) or l["r"].end.y > UIPA.buttons(sim)[0][0].position.y:
+				falha.call("linha %s fora do painel" % l["id"])
+		if not ResourceLoader.exists(CFG.C.DIR_ICONES + lista[i]["icone"] + ".svg"):
+			falha.call("aba sem ícone " + lista[i]["id"])
+	sim.admin_cargo_servidor = ""   # perdeu o cargo com a aba de admin aberta
+	if CFG.aberta(sim.admin_tem_cargo())["id"] == "admin":
+		falha.call("aba Admin continuou aberta sem cargo")
+
+
+# todas as linhas, aba por aba: chama f(linha) com a aba dela aberta
+static func _cada_linha(sim, f: Callable) -> void:
+	for grupo in CFG.abas():
+		CFG.aba = grupo["id"]
+		for l in UIPA.linhas(sim):
+			f.call(l)
 
 
 static func _mouse(sim, tipo: String, pos: Vector2) -> void:
@@ -71,9 +117,9 @@ static func _geral(sim, falha: Callable) -> void:
 	sim.pause_open = true
 	sim.pause_page = "config"
 	var esperado := {}
-	for l in UIPA.linhas(sim):
+	_cada_linha(sim, func(l):
 		if l["tipo"] != "porcento":
-			continue
+			return
 		var r: Rect2 = CFG.trilho_de(l)
 		_mouse(sim, "aperta", r.get_center())
 		var meio: int = CFG.porcento(sim, l["id"])
@@ -84,16 +130,16 @@ static func _geral(sim, falha: Callable) -> void:
 		_mouse(sim, "solta", r.position)
 		if CFG.porcento(sim, l["id"]) != pct or sim.slider_ativo != "":
 			falha.call("soltar mudou ou prendeu " + l["id"])
-		esperado[l["id"]] = pct
+		esperado[l["id"]] = pct)
 	if esperado.size() < 7:
 		falha.call("faltam ajustes com porcentagem: " + str(esperado.keys()))
-	for l in UIPA.linhas(sim):
+	_cada_linha(sim, func(l):
 		if l["tipo"] == "liga" and l["id"] != "tela_cheia":
 			var era: bool = CFG.valor(sim, l["id"])
 			UIPA.click(sim, l["c"].get_center())
 			if CFG.valor(sim, l["id"]) == era:
 				falha.call("interruptor não mudou " + l["id"])
-			esperado[l["id"]] = not era
+			esperado[l["id"]] = not era)
 	# reabrir o jogo
 	sim.accounts = sim.ACC.new(arq)
 	sim.settings = {}

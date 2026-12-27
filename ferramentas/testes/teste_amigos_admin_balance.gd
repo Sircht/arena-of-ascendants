@@ -42,11 +42,10 @@ static func rodar(_g) -> Array:
 	var chat := preload("res://interface/ui_chat.gd").analisar("/admin ajuda", "geral")
 	if String(chat.get("canal", "")) != "admin": p.append("/admin nao registrado no chat")
 	var cfg := preload("res://interface/ui_config.gd")
-	var tem_modo_saint := false
-	var tem_modo_outro := false
-	for l in cfg.linhas(Vector2.ZERO, cfg.COLUNA, "Saint"): tem_modo_saint = tem_modo_saint or String(l.get("id", "")) == "modo_admin"
-	for l in cfg.linhas(Vector2.ZERO, cfg.COLUNA, "Christopher"): tem_modo_outro = tem_modo_outro or String(l.get("id", "")) == "modo_admin"
-	if not tem_modo_saint or tem_modo_outro: p.append("modo_admin nas configs errado")
+	for admin in [true, false]:
+		var linhas_cfg: Array = []
+		for grupo in cfg.abas(admin): linhas_cfg.append_array(grupo["linhas"])
+		if ("modo_admin" in linhas_cfg) != admin: p.append("modo_admin nas configs errado")
 	var adm_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/adm.json"))
 	if adm_json.get("contas", []) != ["Saint"]: p.append("adm.json deveria ter so Saint")
 	var schema := FileAccess.get_file_as_string("res://supabase/schema.sql")

@@ -23,7 +23,7 @@ O resto fica em `interface/hub/`. Toda aba usa as mesmas peças; nenhuma define 
 | Loja, seção Gold | `loja_gold.gd`, `painel_compra_gold.gd`, `painel_pagamento.gd` | servidor (`supabase/loja_gold.sql`), vitrine em `loja_gold.json` |
 | Resgatar código (dentro de Configurações) | `painel_codigo.gd`, `nucleo/codigos.gd` | servidor (`supabase/codigos_promocionais.sql`), guia em `CODIGOS_PROMOCIONAIS.md` |
 | Correio | `painel_correio.gd`, `nucleo/correio.gd` | servidor (`supabase/correio.sql`), `correio.json` |
-| Perfil, Conquistas, Configurações | `aba_perfil.gd`, `aba_conquistas.gd`, `aba_config.gd` | conta |
+| Perfil, Conquistas, Configurações | `aba_perfil.gd`, `aba_conquistas.gd`, `aba_config.gd` (abas por categoria em `interface/ui_config.gd` e `data/configuracoes.json`; a de Admin só com cargo) | conta |
 | Guild | `painel_guild.gd`, `nucleo/guild.gd` | servidor (`supabase/guild.sql`), guia em `GUILD.md` |
 | Amigos, ouro da partida, avisos | `painel_amigos.gd`, `painel_ouro.gd`, `avisos.gd` | conta |
 

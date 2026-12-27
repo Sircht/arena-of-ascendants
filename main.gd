@@ -3078,6 +3078,9 @@ func admin_email() -> String:
 func admin_cargo_atual() -> String:
 	return ADMINC.cargo_efetivo(acc_name, admin_cargo_servidor, admin_email())
 
+func admin_tem_cargo() -> bool:
+	return acc_name != "" and admin_cargo_atual() != ""
+
 func admin_online() -> bool:
 	return supabase != null and supabase.configurado() and supabase.logado_online()
 
@@ -3376,6 +3379,10 @@ func logout() -> void:
 	hadm_open = false
 	hadm_acc = ""
 	acc_name = ""
+	admin_cargo_servidor = ""
+	admin_console_aberto = false
+	admin_linhas.clear()
+	is_adm = false
 	acc_title = ""
 	UIH.NUCLEO_GUILD.limpar(self)
 	favs = []
@@ -5941,52 +5948,73 @@ func press_skill(m: Fighter, k: String) -> void:
 		m.aim = k
 
 
-func admin_abrir_apos_cargo() -> void:
-	await admin_atualizar_cargo()
-	if admin_pode_abrir():
-		admin_console_aberto = true
-		if admin_linhas.is_empty():
-			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
+func admin_abrir_console() -> void:
+	admin_console_aberto = true
+	if admin_linhas.is_empty():
+		admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
 	queue_redraw()
 
-## Fallback clicavel: o hint "` console ADM" (so desenhado para quem tem cargo,
-## em state play) abre o console com clique, sem elemento novo na tela.
+func admin_abrir_apos_cargo() -> void:
+	await admin_atualizar_cargo()
+	if admin_pode_abrir() and admin_tela_ok():
+		admin_abrir_console()
+
+## So abre onde o console e desenhado, e nunca no meio de um texto (no teclado
+## brasileiro a mesma tecla faz o acento agudo).
+func admin_tela_ok() -> bool:
+	var foco := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	return state in ["hub", "play", "over"] and not (foco is LineEdit) and not UICHAT.digitando(self)
+
+## Tem cargo mas entrou so neste PC: mostra a aba Admin, que explica o que falta.
+func admin_mostrar_motivo() -> void:
+	if admin_online() or not bool(settings.get("modo_admin", true)):
+		return
+	UIPA.CFG.aba = "admin"
+	open_settings()
+	queue_redraw()
+
+## Clique na frase do canto (so para quem tem cargo, na partida) abre o console.
+## Com ele aberto, o X fecha e o clique nao atravessa para a tela de tras.
 func admin_clique_hint(event) -> bool:
 	if not (event is InputEventMouseButton) or not event.pressed:
 		return false
-	if event.button_index != MOUSE_BUTTON_LEFT or admin_console_aberto:
+	var mp: Vector2 = get_canvas_transform().affine_inverse() * event.position
+	if admin_console_aberto:
+		if event.button_index == MOUSE_BUTTON_LEFT and UIADMIN.fechar_rect(self).has_point(mp):
+			admin_console_aberto = false
+			queue_redraw()
+			return true
+		return state == "hub" or UIADMIN.caixa_rect(self).has_point(mp)
+	if event.button_index != MOUSE_BUTTON_LEFT or pause_open or not is_adm:
 		return false
-	if state != "play" or not ADMINC.hint_rect().has_point(event.position):
+	if state != "play" or not ADMINC.hint_rect().has_point(mp):
 		return false
 	if admin_pode_abrir():
-		admin_console_aberto = true
-		if admin_linhas.is_empty():
-			admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
-		queue_redraw()
-		return true
-	if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
-		admin_abrir_apos_cargo()
-		return true
-	return admin_cargo_atual() != ""
+		admin_abrir_console()
+	else:
+		admin_mostrar_motivo()
+	return true
 
 func admin_tecla(event) -> bool:
 	if not (event is InputEventKey) or not event.pressed or event.echo:
 		return false
 	var crase: bool = ADMINC.eh_tecla_crase(event)
+	if crase and admin_console_aberto:
+		admin_console_aberto = false
+		queue_redraw()
+		return true
 	if crase:
-		if admin_console_aberto:
-			admin_console_aberto = false
-			queue_redraw()
-			return true
+		if not admin_tela_ok():
+			return false
 		if admin_pode_abrir():
-			admin_console_aberto = true
-			if admin_linhas.is_empty():
-				admin_saida(ADMINC.ajuda(admin_cargo_atual()), "console")
-			queue_redraw()
+			admin_abrir_console()
 			return true
-		if admin_online() and bool(settings.get("modo_admin", true)) and admin_cargo_atual() == "":
+		if admin_tem_cargo():
+			admin_mostrar_motivo()
+			return true
+		if admin_online() and bool(settings.get("modo_admin", true)):
 			admin_abrir_apos_cargo()
-		return admin_cargo_atual() != ""
+		return false
 	if not admin_console_aberto:
 		return false
 	if not admin_pode_abrir():
@@ -8202,6 +8230,7 @@ func _draw() -> void:
 			UIPA.draw(self)
 		if logout_confirm:
 			UIH.AVISOS.draw_sair(self, get_global_mouse_position())
+		UIADMIN.desenhar(self)
 		return
 	if state in ["vs", "selecao", "fim"]:
 		return   # desenhadas pela camada das telas modulares (interface/tela_versus.gd, tela_selecao.gd, tela_fim_partida.gd)

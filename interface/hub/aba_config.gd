@@ -1,5 +1,5 @@
 extends RefCounted
-# CONFIGURAÇÕES: a mesma lista do menu do ESC (interface/ui_config.gd), o resgate de código
+# CONFIGURAÇÕES: as mesmas abas do menu do ESC (interface/ui_config.gd), o resgate de código
 # (painel próprio, interface/hub/painel_codigo.gd) e a conta.
 
 const CFG := preload("res://interface/ui_config.gd")
@@ -13,15 +13,15 @@ const PERFIL := preload("res://interface/hub/aba_perfil.gd")
 static func lista_rect() -> Rect2:
 	return Rect2(E.esq(), 108.0, maxf(548.0, E.largura() - 420.0 - E.VAO), 476.0)
 
-# as duas colunas de configurações, com 22 px de respiro dos lados do painel
-static func coluna() -> float:
-	return (lista_rect().size.x - 44.0 - CFG.ENTRE_COLUNAS) * 0.5
+# faixa de abas e linhas, com respiro dos lados do painel
+static func largura() -> float:
+	return lista_rect().size.x - 42.0
 
-static func linhas(conta := "", email := "") -> Array:
-	return CFG.linhas(origem(), coluna(), conta, email)
+static func linhas(admin := false) -> Array:
+	return CFG.linhas(origem(), largura(), admin)
 
 static func origem() -> Vector2:
-	return lista_rect().position + Vector2(22.0, 20.0)
+	return lista_rect().position + Vector2(18.0, 20.0)
 
 static func codigo_painel() -> Rect2:
 	var x := lista_rect().end.x + E.VAO
@@ -39,7 +39,7 @@ static func sair_rect() -> Rect2:
 static func draw(g, mp: Vector2) -> void:
 	C.subabas(g, PERFIL.opcoes(), "config", mp)
 	C.painel(g, lista_rect())
-	CFG.draw(g, linhas(g.acc_name, g.admin_email()), mp)
+	CFG.draw_abas(g, origem(), largura(), mp)
 	C.texto(g, TX.t("config.salvo"), Vector2(lista_rect().position.x, lista_rect().end.y - 20.0), E.T_CORPO, E.APAGADO, HORIZONTAL_ALIGNMENT_CENTER, lista_rect().size.x)
 	CODIGO.draw(g, codigo_painel(), mp)
 	var c := conta_painel()
@@ -58,12 +58,14 @@ static func draw(g, mp: Vector2) -> void:
 static func click(g, mp: Vector2) -> void:
 	if PERFIL.click_subabas(g, mp):
 		return
+	if CFG.click_abas(g, origem(), mp):
+		return
 	if CODIGO.click(g, codigo_painel(), mp):
 		return
 	if sair_rect().has_point(mp):
 		if g.navegacao_hub.pedir_sair_da_conta() == NAV.ACAO_CONFIRMAR_SAIDA:
 			g.logout_confirm = true
 	else:
-		var id := CFG.click(g, linhas(g.acc_name, g.admin_email()), mp)
-		if id in ["teclas", "minimapa"]:
+		var id := CFG.click(g, linhas(g.admin_tem_cargo()), mp)
+		if id in ["teclas", "minimapa", "admin_console"]:
 			g.UIPA.press(g, id)

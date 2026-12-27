@@ -34,6 +34,7 @@ var contas_locais = null          # nucleo/accounts.gd (fallback offline e espel
 var transporte: Callable          # teste injeta um transporte falso aqui
 var modo := "offline"             # online | offline
 # Estáticos: a partida 3D troca de cena e recria este cliente; a conta online continua aberta.
+static var senha_recusada := false   # o servidor recusou a senha e a entrada valeu so neste PC (aba Admin)
 static var sessao := {}           # {access_token, refresh_token, user_id, email}
 static var perfil := {}           # linha da tabela perfis da conta logada
 var fila_path := ARQ_FILA
@@ -282,6 +283,7 @@ func cadastrar(email: String, nome: String, senha: String, senha2: String) -> Di
 
 
 func entrar(email: String, senha: String) -> Dictionary:
+	senha_recusada = false
 	email = email.strip_edges()
 	if email == "":
 		return _resultado(false, "preencha_email", modo)
@@ -305,7 +307,9 @@ func entrar(email: String, senha: String) -> Dictionary:
 		# senha incorreta, mas a senha certa local tem que entrar (fallback).
 		# Senha errada nos dois continua recusada, com o erro local e o bloqueio.
 		if erro_online == "senha_incorreta" and _fallback() and contas_locais.name_by_ident(email) != "":
-			return _entrar_local(email, senha)
+			var so_aqui := _entrar_local(email, senha)
+			senha_recusada = bool(so_aqui["ok"])
+			return so_aqui
 		return _resultado(false, erro_online, "online")
 	_guardar_sessao(r["dados"] if r["dados"] is Dictionary else {})
 	var p := await carregar_perfil()

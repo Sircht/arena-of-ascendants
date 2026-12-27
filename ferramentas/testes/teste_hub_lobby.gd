@@ -129,6 +129,7 @@ static func testar_conta(sim) -> Array:
 		var ids: Array = []
 		for b in UIPA.buttons(sim):
 			ids.append(b[1])
+		UIPA.CFG.aba = "controles"
 		for l in UIPA.linhas(sim):
 			ids.append(l["id"])
 		if "teclas" not in ids or "back" not in ids:

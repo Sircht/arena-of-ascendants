@@ -1,3 +1,9 @@
+## Próxima versão: configurações em abas e console de admin
+- Configurações agora têm uma aba por categoria: Jogo, Controles, Vídeo e Som, no hub e no menu do ESC. Abas e ordem em `data/configuracoes.json`, `grupos`.
+- Aba Admin, só para quem tem cargo: mostra conta, cargo e conexão, liga o modo admin e abre o console. Se o console não puder abrir, ela diz o motivo.
+- Corrigido: o console de admin abria mas não aparecia (erro ao calcular o tamanho) e nem era desenhado no hub. Ganhou um X para fechar.
+- Corrigido: digitar acento no chat ou em outro campo de texto não abre mais o console.
+
 ## Próxima versão: texto dentro das cartas
 - Corrigido: na escolha de cartas, os efeitos da Skilled Sniper, Supernova, Sangue de Vulcão e Marca Sem Nome passavam da borda de baixo. Agora todas as cartas cabem, em português e em inglês.
 - Corrigido: a partir de 9 cartas, o painel SUA BUILD vazava para fora. Ele ganha uma terceira fileira mais baixa, e nome comprido termina em "...".
