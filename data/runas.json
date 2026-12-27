@@ -1,5 +1,5 @@
 {
- "_LEIA": "Números da Disputa das Runas (5 x 5). Regra em nucleo/modo_runas.gd, mapa em data/mapas3d/ilhas_runas.json. Segundos em *_s, metros em *_m. raio_m: até onde dá para clicar na runa e capturar. pedido_s: quanto tempo o clique espera o herói parar de andar ou acabar o golpe.",
+ "_LEIA": "Números da Disputa das Runas (5 x 5). Regra em nucleo/modo_runas.gd, mapa em data/mapas3d/ilhas_runas.json. Segundos em *_s, metros em *_m. raio_m: até onde dá para clicar na runa e capturar. pedido_s: quanto tempo o clique espera o herói parar de andar ou acabar o golpe. seta_ate_m: inimigo fora da tela até esta distância ganha seta na borda; mais longe, só no minimapa.",
  "pontos_iniciais": 150,
   "ult_inicial": 0.0,
   "ult_cooldown_inicial_s": 8.0,
@@ -13,6 +13,7 @@
  "pedido_s": 0.35,
  "espera_interrompido_s": 0.6,
  "deslize_m": 0.6,
+ "seta_ate_m": 30.0,
  "renascer_s": 12.0,
  "vida_mult": 1.8,
  "protegido_ao_renascer_s": 3.0,

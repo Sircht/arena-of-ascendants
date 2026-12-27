@@ -616,6 +616,7 @@ var _fog_tex: ImageTexture
 
 
 var _fog_mat: ShaderMaterial
+var _fog_malha: MeshInstance3D
 var _fog_particulas: Array = []
 
 func _criar_fog() -> void:
@@ -661,6 +662,7 @@ func _criar_fog() -> void:
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
+	_fog_malha = mi
 	# slider Fog de visão do F10 escala a força do véu ao vivo
 	if ambiente != null and ambiente.has_method("ligar_fog"):
 		ambiente.ligar_fog(mat, _vis_num("escurecer", 0.38),
@@ -768,6 +770,8 @@ func _passo_fog() -> void:
 # O mesmo passo repartido entre os quadros: um olho por quadro e, no fim, a máscara. Feito de uma vez só,
 # ele segurava a imagem 10 vezes por segundo. Com FPS baixo mede mais olhos por quadro para não atrasar.
 func _fog_por_quadro(dt: float) -> void:
+	# mapa aberto: o véu nem é desenhado (transparente ele ainda faria a placa copiar a tela inteira)
+	_fog_malha.visible = not (sim.modo_sem_nevoa() or (_fog_aberta and _fog_fila.is_empty()))
 	_fog_t += dt
 	_fog_mistura = minf(1.0, _fog_mistura + dt / 0.1)
 	_fog_mat.set_shader_parameter("mistura", _fog_mistura)
@@ -802,12 +806,12 @@ func _fog_comecar() -> bool:
 	_fog_etapa = 0
 	if sim == null or sim.P.is_empty():
 		return false
-	var _modo = str(sim.mode)
+	var _sem_nevoa: bool = sim.modo_sem_nevoa()
 	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
 	if _fog_mat != null:
-		_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_modo == "treino" or _adm_sem_fog) else 1.0)
-	_fog_particulas_atualizar(_modo == "treino" or _adm_sem_fog)
-	if _modo == "treino" or _adm_sem_fog:
+		_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_sem_nevoa or _adm_sem_fog) else 1.0)
+	_fog_particulas_atualizar(_sem_nevoa or _adm_sem_fog)
+	if _sem_nevoa or _adm_sem_fog:
 		if not _fog_aberta:
 			_fog_aberta = true
 			_fog_guardar()
@@ -1612,7 +1616,7 @@ func atualizar_cena(dt: float) -> void:
 		var p := _mundo(x, y)
 		return cam.unproject_position(Vector3(p.x, h_foco, p.z)), sim.scr_off, foco_px)
 	# trocou de espectado, a fog troca antes dos corpos, no mesmo frame
-	if str(sim.mode) != "treino" and sim.visao_time() != _fog_time_atual:
+	if not sim.modo_sem_nevoa() and sim.visao_time() != _fog_time_atual:
 		_passo_fog()
 	_garantir_corpos(sim.P.size())
 	for i in range(corpos.size()):

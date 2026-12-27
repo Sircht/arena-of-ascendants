@@ -3,6 +3,13 @@
 - Cura aos poucos soma e sobe num número só, cerca de um por segundo, para não encher a tela. Vida cheia não mostra nada.
 - A opção "Números de dano" das configurações liga e desliga os dois. Limites em `data/feedback_combate.json`, `numero_cura`.
 
+## Próxima versão: Disputa das Runas sem névoa de guerra
+- O mapa das runas fica todo aberto: os dois times aparecem na tela e no minimapa, de qualquer distância. Quem está invisível continua escondido.
+- Mais leve: a névoa era uma das contas mais pesadas do modo, e o véu também não é mais desenhado. No Dojo o véu, que já era transparente, também saiu.
+- A seta de inimigo fora da tela só aparece para quem está a até 30 m (`seta_ate_m` em `data/runas.json`); mais longe, o minimapa mostra.
+- A Ascensão continua com névoa. Onde mudar: `MODOS_SEM_NEVOA` em `main.gd`.
+
+
 ## Próxima versão: opções de gráficos
 - Nova aba Gráficos nas configurações, no hub e no menu do ESC: resolução do 3D, suavização, sombras, efeitos de skill, partículas do mapa, brilho e filtro de cor e movimento das roupas. Tudo muda na hora, até no meio da partida.
 - Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.
