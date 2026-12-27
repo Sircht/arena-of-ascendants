@@ -15,7 +15,9 @@ var rastros: Array = []   # rastro de dash no chao, tambem na partida 3D
 var shake := 0.0
 var hitstop := 0.0
 var sprs: Array = []
-var texcache := {}
+# As imagens valem para o jogo inteiro: cada partida (e o ensaio do loading) cria um FX novo, e com a
+# lista nele o primeiro golpe da luta lia tudo do disco outra vez.
+static var texcache := {}
 var flash_col := Color(1, 1, 1, 0)
 # câmera lenta (tempo real), zoom de câmera, chute direcional e faixas de texto grandes
 var slow_t := 0.0
@@ -43,9 +45,9 @@ var lights: Array = []   # clarão de luz no chão no momento do impacto
 const USE_THIRD_PARTY := false
 const VFX_OWN_DIR := "res://assets/vfx/proprios/"
 const VFX_DIR := "res://assets/vfx/terceiros/"
-var vfx_meta := {}
-var vfx_dir := {}   # nome -> pasta de onde o efeito vem
-var vfx_tex := {}
+static var vfx_meta := {}
+static var vfx_dir := {}   # nome -> pasta de onde o efeito vem
+static var vfx_tex := {}
 var anims: Array = []
 # partida em rede: o anfitrião grava os efeitos de cada quadro para mandar aos outros PCs (net.gd)
 var rec = null

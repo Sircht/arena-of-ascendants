@@ -11,6 +11,11 @@
 - O Enter voltou a funcionar na sala: abre o chat, envia a mensagem e já deixa o campo pronto para a próxima. Antes a mensagem ficava escrita e nunca saía.
 - O Enter também voltou a valer nos campos de criar sala e de entrar por código, IP e senha.
 
+## Próxima versão: menos leitura de disco na luta
+- O gelo do mago e as imagens de efeito ficam guardados depois da primeira leitura. Antes o gelo relia o arquivo do disco a cada golpe, e cada partida relia as imagens.
+- Imagens que só existem importadas não geram mais um erro cada ao abrir o jogo.
+- Teste: `teste_quadro_leve.gd`.
+
 ## Próxima versão: seleção de herói sem atalhos escritos
 - Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
 - Embaixo das poções fica só a recarga.

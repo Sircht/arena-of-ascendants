@@ -3320,7 +3320,9 @@ var marca_tex: Texture2D
 
 
 func load_png(path: String) -> Texture2D:
-	var img := Image.load_from_file(ProjectSettings.globalize_path(path))
+	# no jogo publicado o PNG solto não existe (só o importado): tentar abrir gerava um erro por imagem
+	var solto := ProjectSettings.globalize_path(path)
+	var img: Image = Image.load_from_file(solto) if FileAccess.file_exists(solto) else null
 	if img != null and not img.is_empty():
 		return ImageTexture.create_from_image(img)
 	if ResourceLoader.exists(path):
