@@ -60,7 +60,6 @@ static func _retangulo_redondo(g, r: Rect2, raio: float, fundo: Color, borda: Co
 static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> void:
 	var cfg := binds_cfg()
 	var b: Array = CTRL.atual(g.settings, KEY_ACTS[idx], "controle" if CTRL.usando_controle else "teclas")
-	var rotulo := key_name(g, idx)
 	var fundo := _bind_cor("cor_fundo", "#101722")
 	var borda := _bind_cor("cor_borda", "#E8EEF7")
 	var apertado := _bind_cor("cor_apertado", "#F2B632")
@@ -112,6 +111,7 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 		return
 	# Tecla e controle: contorno de keycap com a letra ou nome dentro.
 	# O rotulo vem da bind atual em g.settings, entao trocar a bind troca o desenho.
+	var rotulo := key_name(g, idx)
 	var fonte := 9 if rotulo.length() > 2 else 10
 	var texto_w := ThemeDB.fallback_font.get_string_size(rotulo, HORIZONTAL_ALIGNMENT_LEFT, -1, fonte).x
 	var w := clampf(texto_w + 8.0, _bind_num("largura_tecla", 17.0), _bind_num("largura_tecla_longa_max", 42.0))
@@ -493,15 +493,28 @@ static func adorno_atras(g, id: String, r: Rect2, mod: Color = Color.WHITE) -> R
 	return rects[1]
 
 
+static var _leques := {}   # 3 a 48 triângulos, sem retriangular a recarga a cada quadro
+
+
 static func pie(g, c: Vector2, r: float, frac: float, col: Color) -> void:
 	if frac <= 0.0:
 		return
-	var pts := PackedVector2Array([c])
-	var n := maxi(3, int(48.0 * minf(frac, 1.0)))
+	frac = minf(frac, 1.0)
+	var n := maxi(3, int(48.0 * frac))
+	if not _leques.has(n):
+		var indices := PackedInt32Array()
+		for i in n:
+			indices.append(0)   # centro
+			indices.append(i + 1)
+			indices.append(i + 2)
+		_leques[n] = indices
+	var pts := PackedVector2Array()
+	pts.resize(n + 2)
+	pts[0] = c
 	for i in range(n + 1):
-		var a := -PI * 0.5 + TAU * minf(frac, 1.0) * float(i) / float(n)
-		pts.append(c + Vector2(cos(a), sin(a)) * r)
-	g.draw_colored_polygon(pts, col)
+		var a := -PI * 0.5 + TAU * frac * float(i) / float(n)
+		pts[i + 1] = c + Vector2.from_angle(a) * r
+	RenderingServer.canvas_item_add_triangle_array(g.get_canvas_item(), _leques[n], pts, PackedColorArray([col]))
 
 
 static func icon(g, idx: int, c: Vector2, col: Color) -> void:
@@ -953,8 +966,6 @@ static func simbolo_vetor(g, nome: String, c: Vector2, r: float, col: Color, des
 
 static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) -> void:
 	var cd: Dictionary = g.CLS[m.cls]
-	var bs: Dictionary = g.sk(m, "b")
-	var bcd := maxf(float(bs.get("recarga", BCD.get(m.cls, 0.4))), float(bs.get("recarga_final", 0.0)))
 	var t := Time.get_ticks_msec() / 1000.0
 	var col: Color = cor_predominante(m.cls)
 	var frac := 0.0
@@ -963,6 +974,8 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 	var label := ""
 	match idx:
 		0:
+			var bs: Dictionary = g.sk(m, "b")
+			var bcd := maxf(float(bs.get("recarga", BCD.get(m.cls, 0.4))), float(bs.get("recarga_final", 0.0)))
 			secs = m.cd["b"]
 			frac = clampf(m.cd["b"] / bcd, 0.0, 1.0)
 			ready = m.cd["b"] <= 0.0

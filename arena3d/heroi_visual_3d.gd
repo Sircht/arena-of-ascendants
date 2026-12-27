@@ -134,7 +134,7 @@ static func limpar_cache() -> void:
 static func tem_modelo(c: String) -> bool:
 	var b: Dictionary = config().get(c, {})
 	var p := str(forcar.get(c, b.get("modelo", "")))
-	return p != "" and (ResourceLoader.exists(p) or FileAccess.file_exists(p))
+	return p != "" and (_cenas.get(p) != null or ResourceLoader.exists(p) or FileAccess.file_exists(p))
 
 
 ## Carrega o modelo da classe. Devolve false se não deu (o chamador usa o sprite).

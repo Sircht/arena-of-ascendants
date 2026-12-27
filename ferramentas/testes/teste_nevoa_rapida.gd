@@ -50,7 +50,16 @@ static func rodar(_sim) -> Array:
 			else:
 				cena._fog_t = 1.0
 				for quadro in range(40):   # o caminho da partida: um pedaço por quadro
-					cena._fog_por_quadro(1.0 / 60.0)
+					var dt := 1.0 / 60.0
+					var lote = cena._fog_agendar(dt) if volta == 2 else null
+					var referencia = null
+					if lote != null:
+						referencia = cena._fog_lote(cena._fog_olhos.slice(0, cena._fog_quantidade(dt)))
+						referencia.medir()
+					cena._fog_por_quadro(dt, lote)
+					if lote != null and (referencia.perto != lote.perto or referencia.marca != lote.marca
+							or referencia.dist_vis != lote.dist_vis or referencia.dist_olho != lote.dist_olho):
+						problemas.append("Névoa (%s): lote paralelo diferente do sequencial" % nome)
 					if quadro > 1 and cena._fog_etapa == 0:
 						break
 			var certo := _conta_lenta(cena, visto)

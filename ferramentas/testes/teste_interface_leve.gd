@@ -51,4 +51,28 @@ static func _fora_da_tela(principal, problemas: Array) -> void:
 			[Vector2(-900, 300), 950.0, true], [Vector2(480, 1200), 200.0, false]]:
 		if g.na_tela_chao(caso[0].x, caso[0].y, caso[1]) != caso[2]:
 			problemas.append("Interface leve: área em %s com raio %d devia %s" % [caso[0], caso[1], "aparecer" if caso[2] else "ser pulada"])
+	_visao_no_desenho(g, problemas)
 	g.free()
+
+
+static func _visao_no_desenho(g, problemas: Array) -> void:
+	g.render3d = true
+	g.mode = "ffa"
+	g.state = "play"
+	g.P = [g.make_team_fighter("war", 0, 0), g.make_team_fighter("atlas", 1, 0)]
+	var rival = g.P[1]
+	for m in g.P:
+		m.x = 100.0
+		m.y = 100.0
+	g.los_mapa = func(_time, o): return o.x < 150.0
+	g.ancora_pose = func(o): return Vector2(o.x, o.y)
+	g._desenhando_luta = true
+	g._time_desenho = 0
+	if not g.seen_by(0, rival) or g.ancora_vida(rival) != Vector2(100, 100):
+		problemas.append("Interface leve: rival ou âncora incorreta")
+	if not g.ponto_visto_por(0, 100, 100) or g.ponto_visto_por(0, 200, 100):
+		problemas.append("Interface leve: a sonda reutilizou a posição anterior")
+	g._desenhando_luta = false
+	rival.x = 200.0
+	if g.seen_by(0, rival) or g.ancora_vida(rival) != Vector2(200, 100):
+		problemas.append("Interface leve: a simulação usou a visão do desenho")

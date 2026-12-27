@@ -316,7 +316,7 @@ func linha_visao_livre(a: Vector2, b: Vector2, paredes: Array = altos) -> bool:
 	return true
 
 
-func _segmento_cruza_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
+static func _segmento_cruza_rect(a: Vector2, b: Vector2, r: Rect2) -> bool:
 	# método das lajes: intervalo do parâmetro t dentro do retângulo em cada eixo
 	var t0 := 0.0
 	var t1 := 1.0
