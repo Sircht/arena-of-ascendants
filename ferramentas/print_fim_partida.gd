@@ -25,9 +25,10 @@ func _initialize() -> void:
 		var lista := []
 		for i in n * 2:
 			var cls: String = ELENCO[i % ELENCO.size()]
-			lista.append({"id": i, "nome": "NomeCompridoTeste" if i == 1 else "Jogador %d" % (i + 1), "cls": cls,
+			lista.append({"id": i, "nome": ["Saint", "[AOA] NomeCompridoTeste", "Sora", "Torin", "[AOA] Nara"][i % 5], "cls": cls,
 				"heroi": tela.nome_heroi(cls), "time": 0 if i < n else 1, "pontos": 69 if (i < n) == ganhou else 0,
-				"k": i + 8, "d": 12, "a": 14, "nota": 30000 + i * 4000, "icone": ""})
+				"k": i + 8, "d": 12, "a": 14, "nota": 30000 + i * 4000, "icone": "",
+				"adorno": {0: "adorno_nome_beta", 3: "adorno_primeira_luz", 4: "adorno_nome_beta"}.get(i, ""), "moldura": ""})
 		tela.abrir({"lista": lista, "mvp": n * 2 - 1, "caos": false, "mapa": "Ilhas Partidas"}, 0)
 		tela.t = 5.0
 		for i in 3:
