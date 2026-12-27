@@ -378,6 +378,12 @@ static func _mapa(confere: Callable) -> void:
 	var luzes: int = desenho.find_children("*", "Light3D", true, false).size()
 	confere.call(luzes == m.runas_m.size(), "só as runas têm luz própria; achei %d" % luzes)
 	confere.call(desenho._bases.size() == 2 and desenho._bases[0]["brilho"] != desenho._bases[1]["brilho"], "cada estátua acende na cor do seu time")
+	# o loading desenha até o que nasce escondido (anel e feixe da captura): senão a primeira captura engasga
+	desenho.ensaiar_captura(true)
+	var fora: Array = desenho.find_children("*", "GeometryInstance3D", true, false).filter(func(q): return not q.visible)
+	confere.call(fora.is_empty(), "peça das runas fora do ensaio do loading: %s" % str(fora))
+	desenho.ensaiar_captura(false)
+	confere.call(desenho._runas.all(func(v): return not v["anel"].visible and not v["fio"].visible), "o ensaio do loading deixou a captura acesa")
 	desenho.free()
 	# pontes: o modelo tem o tamanho exato de "metade_pontes", tábua rente ao chão e nada alto onde se anda
 	var cena: Node = (load("res://assets/arena3d/runas/pecas_runas.glb") as PackedScene).instantiate()

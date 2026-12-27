@@ -220,6 +220,13 @@ func _cor(sim, time: int) -> Color:
 	return NEUTRO if time < 0 else CORES.cor_relacao("aliado" if time == sim.visao_time() else "inimigo")
 
 
+# mostra ou esconde o que só aparece na captura, para o loading desenhar uma vez (arena3d/preaquecimento.gd)
+func ensaiar_captura(mostrar: bool) -> void:
+	for v in _runas:
+		(v["anel"] as MeshInstance3D).visible = mostrar
+		(v["fio"] as MeshInstance3D).visible = mostrar
+
+
 func atualizar(sim, dt: float) -> void:
 	_t += dt
 	for i in range(_bases.size()):
