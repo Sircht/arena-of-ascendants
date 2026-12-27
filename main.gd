@@ -238,6 +238,7 @@ var sfx
 var fx
 var acc_name := ""
 var acc_title := ""
+var acc_guild := ""     # tag da guild, sem colchetes (nucleo/guild.gd)
 var accounts
 var supabase   # nucleo/supabase_cliente.gd: login online, nome único e progresso (offline cai no local)
 var f_name := ""               # nome da conta que entrou (chave da conta em nucleo/accounts.gd)
@@ -620,6 +621,7 @@ func _ready() -> void:
 			f_name = str(volta.get("f_name", ""))
 			acc_name = str(volta["acc_name"])
 			acc_title = str(volta.get("acc_title", ""))
+			acc_guild = str(volta.get("acc_guild", ""))
 			favs = volta.get("favs", [])
 			is_adm = bool(volta.get("is_adm", false))
 			my_cls = str(volta.get("my_cls", my_cls))
@@ -937,10 +939,7 @@ func dojo_reset_skills() -> void:
 func start_training() -> void:
 	P = [make_team_fighter(my_cls, 0, 0)]
 	P[0].pname = acc_name
-	if FileAccess.file_exists("res://data/clan.json"):
-		var clan_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/clan.json"))
-		if clan_cfg is Dictionary:
-			P[0].clan_tag = str(clan_cfg.get("tag", "")).strip_edges().left(5).to_upper()
+	P[0].guild_tag = acc_guild
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
@@ -2828,6 +2827,8 @@ func shoot(m: Fighter, S: Dictionary, a: float, look: Dictionary = {}, src: Stri
 		"cold": float(S.get("frio", 0.0)), "slow": float(S.get("lentidao", 0.0)), "src": src,
 		"bloqueia_proj": bool(S.get("bloqueia_projeteis", false))}
 	extra.merge(look, true)
+	if m.cls == "arc":
+		extra["conjuro"] = COMBATE.nova_conjuracao_lyra(m)
 	if not m.mods.is_empty():
 		extra["bounce"] += int(modv(m, "quica"))
 		extra["pierce"] += int(modv(m, "perfura"))
@@ -3280,7 +3281,7 @@ func draw_bubble(m: Fighter, is_player: bool) -> void:
 	var h := maxf(24.0, lines.y + 10.0)
 	var pop := 1.0 + 0.25 * maxf(0.0, 1.0 - (SAY_TIME - m.say_t) * 8.0)
 	var a := minf(1.0, m.say_t * 2.0)
-	var base := head(m.x, m.y, 98.0 + (12.0 if m.title != "" else 0.0) + m.z)
+	var base := head(m.x, m.y, 98.0 + m.z)
 	screen_begin()
 	var r := Rect2(base.x - w * 0.5 * pop, base.y - h * pop, w * pop, h * pop)
 	var bg := Color(1, 1, 1, 0.94 * a) if is_player else (Color(0.9, 0.95, 1, 0.94 * a) if is_ally(m) else Color(1, 0.92, 0.9, 0.94 * a))
@@ -3376,6 +3377,7 @@ func logout() -> void:
 	hadm_acc = ""
 	acc_name = ""
 	acc_title = ""
+	UIH.NUCLEO_GUILD.limpar(self)
 	favs = []
 	# sair da conta = esquecer a senha lembrada (e o entrar automático) neste computador
 	accounts.forget()
@@ -4215,6 +4217,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 # ---------------------------------------------------------------- dano / CC
 func curar(m: Fighter, valor: float) -> void:
+	if SK["mori"].trava_cura(self, m):
+		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
 	if m.ferida_t > 0.0:
 		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
@@ -4380,6 +4384,10 @@ func add_area(d: Dictionary) -> void:
 	a.merge(d, true)
 	a["r"] = float(a["r"]) * CARTAS.mult_alcance_perto(self, a)   # carta Titã: golpe de perto vai mais longe
 	a["hit"] = []
+	if a.get("o") != null and a["o"].cls == "arc" and not a.has("conjuro"):
+		a["conjuro"] = COMBATE.nova_conjuracao_lyra(a["o"])
+	if a.get("o") != null and a["o"].cls == "war" and str(a.get("src", "")) == "b" and not a.has("war_golpe"):
+		a["war_golpe"] = COMBATE.novo_golpe_valeron(a["o"])
 	if a.has("efx") and not fx.EFEITOS.existe(str(a["efx"])):
 		push_warning("efx sem receita em data/efeitos_skill/: " + str(a["efx"]))
 		a.erase("efx")   # volta para o efeito genérico: a skill nunca fica muda
@@ -4445,7 +4453,12 @@ static func pontos_rastro_dash(origem: Vector2, destino: Vector2, raio_maximo: f
 # Onde um dash até o mouse para: no ponto do mouse ou no limite do alcance, nunca dentro de parede.
 # Usado pelo SHIFT e por skill que também dá dash (ult da Vorana).
 func medir_destino_dash(m: Fighter, alcance: float) -> Vector2:
-	var destino := destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance)
+	return medir_destino_dash_ate(m, destino_dash_preciso(Vector2(m.x, m.y), Vector2(m.ax, m.ay), alcance))
+
+
+# o mesmo, para um ponto já escolhido (Mori puxado até a lanterna)
+func medir_destino_dash_ate(m: Fighter, ponto: Vector2) -> Vector2:
+	var destino := ponto
 	# destino parede: nunca dentro de borda/obstaculo; recua pelo segmento
 	var origem_dash := Vector2(m.x, m.y)
 	if render3d:
@@ -4594,7 +4607,7 @@ func area_end(a: Dictionary) -> void:
 		_area_end_generico(a)
 	for tg in enemies(a["o"]):
 		if in_shape(a, tg.x, tg.y, corpo(tg) - 4.0):
-			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", "")})
+			dmg(tg, a["end_dmg"], a["o"], {"stun": a["end_stun"], "kb": 450.0, "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "conjuro": a.get("conjuro", 0), "war_golpe": a.get("war_golpe", 0)})
 			if a.has("efx"):
 				fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 
@@ -4769,7 +4782,7 @@ func upd(m: Fighter, dt: float) -> void:
 					m.dvx = 0.0
 					m.dvy = 0.0
 					break
-		if m.cls in ["war", "brom"] and not m.pushed:
+		if m.cls in ["war", "brom", "mori"] and not m.pushed:
 			var S := sk(m, "s")
 			for f in enemies(m):
 				if not m.push_list.has(f) and hyp(m.x - f.x, m.y - f.y) < 10.0 + corpo(m) + corpo(f):
@@ -5160,7 +5173,7 @@ func begin() -> void:
 		var bot_names = BOT_NAMES.duplicate()
 		bot_names.shuffle()
 		Engine.set_meta("arena3d_partida", {"acc_name": acc_name, "f_name": f_name,
-			"acc_title": acc_title, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
+			"acc_title": acc_title, "acc_guild": acc_guild, "favs": favs, "is_adm": is_adm, "my_cls": my_cls,
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
 			"enemy_cls": enemy_cls, "bot_names": bot_names,
@@ -5495,6 +5508,7 @@ func start_round() -> void:
 	for i in range(mini(P.size(), keep_pocao.size())):
 		P[i].cd["p"] = float(keep_pocao[i])
 	P[0].pname = acc_name
+	P[0].guild_tag = acc_guild
 	P[0].title = acc_title
 	P[0].icone = str(COL.visual(prof).get("icone", "")) if prof is Dictionary else ""
 	P[0].emote_eq = str(COL.visual(prof).get("emote", "")) if prof is Dictionary else ""
@@ -5552,6 +5566,15 @@ func respawn(m: Fighter) -> void:
 	for key in ["stun", "root", "frz", "slow", "dash", "lock", "armor", "cold", "jump", "z", "kx", "ky", "ch", "tiro_carregado_buf", "tiro_carregado_carga", "mark_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "boreas_ritmo_t"]:
 		m.set(key, 0.0)
 	m.boreas_ritmo = 0
+	# Passivas por cargas reiniciam ao renascer; o contador de ids da Lyra
+	# permanece monotônico para não colidir com conjurações que ainda estão no mundo.
+	m.war_impeto = 0
+	m.war_impeto_golpe = 0
+	m.lyra_cargas = 0
+	m.lyra_conjuro_carga = 0
+	m.lyra_conjuros_carga.clear()
+	m.lyra_conjuro_bonus = 0
+	m.lyra_bonus_t = -1.0
 	m.escudo = 0.0
 	m.regen = 0.0
 	m.status_total.clear()
@@ -7036,7 +7059,7 @@ func step_traps() -> void:
 			if hyp(tf.x - tr["x"], tf.y - tr["y"]) < tr.get("rad", 42.0) + corpo(tf) - 14.0:
 				cc(tf, "root", tr.get("root", 1.0), tr.o)
 				tf.reveal_t = maxf(tf.reveal_t, float(tr.get("revela", 2.5)))
-				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e"})
+				dmg(tf, tr.get("dmg", 8.0), tr["o"], {"snd": "", "src": "e", "conjuro": tr.get("conjuro", 0)})
 				sfx.play("arc_armadilha_prende", dist_db(tr["x"], tr["y"]))
 				fx.burst(tr["x"], tr["y"], Color(0.7, 0.9, 0.4), 12, 200.0, 0.4, 2.5)
 				tr["dead"] = true
@@ -7076,7 +7099,7 @@ func step_areas() -> void:
 							add_cold(tg, a["cold"], a.o)
 						# dano por tick (zonas de gelo também machucam se a skill tiver "dano")
 						if a["dmg"] > 0.0:
-							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true, "tipo_dano": a.get("tipo_dano", ""), "sem_escala": a.get("sem_escala", false)})
+							dmg(tg, a["dmg"], a["o"], {"src": a.get("src", ""), "dot": true, "tipo_dano": a.get("tipo_dano", ""), "sem_escala": a.get("sem_escala", false), "conjuro": a.get("conjuro", 0), "war_golpe": a.get("war_golpe", 0)})
 							if a.has("efx"):
 								fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 			if a["t"] >= a["delay"] + a["dur"]:
@@ -7095,7 +7118,7 @@ func step_areas() -> void:
 					continue
 				for tg in targets:
 					if in_shape(a, tg.x, tg.y, corpo(tg)):
-						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0), "cold": a["cold"]})
+						dmg(tg, a["dmg"], a["o"], {"stun": a["stun"], "kb": a["kb"], "ka": atan2(tg.y - a["y"], tg.x - a["x"]), "snd": "", "src": a.get("src", ""), "elo": a.get("elo", 0), "cold": a["cold"], "conjuro": a.get("conjuro", 0), "war_golpe": a.get("war_golpe", 0)})
 						if a.has("efx"):
 							fx.skill_acerto(str(a["efx"]), a["o"], tg, fx.opcoes_area(a))
 				for w in walls:
@@ -7268,7 +7291,7 @@ func step_proj() -> void:
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
 			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
-				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false)})
+				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false), "conjuro": p.get("conjuro", 0)})
 			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
 			if p.get("marca_lyra", false) and pt.hp > 0.0:
 				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)
@@ -7754,12 +7777,12 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 		draw_rect(Rect2(a.x - 30.0, by - 16.0, 60.0 * clampf(m.invis_t / total_inv, 0.0, 1.0), 5.0), Color(0.32, 0.94, 1.0))
 		if is_player:
 			UI.text(self, "INVISÍVEL %.1fs" % m.invis_t, Vector2(a.x - 70.0, by - 34.0), 15, Color(0.32, 0.94, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 140.0, true)
-	STATUS.desenhar(self, m, a, bw, by, m.title != "")   # chips acima do nome, barra acima da vida
+	STATUS.desenhar(self, m, a, bw, by)   # chips acima do nome, barra acima da vida
 	UI.name_tag(self, m, is_player, a)
 	if m.dummy:
 		DOJO.desenhar_medidor(self, m, a, bw)
 	if m == crown and mode == "ffa":
-		UIC.crown_mark(self, a + Vector2(0, -34.0 if m.title != "" else -22.0))
+		UIC.crown_mark(self, a + Vector2(0, -22.0))
 	world_begin()
 
 # Regra de Christopher, 18/12/2026: skills e basicos sem decal de
@@ -7908,6 +7931,8 @@ func draw_aim(m: Fighter) -> void:
 		return
 	var S := SK["aion"].numeros(self, m, k) if m.cls == "aion" else sk(m, k)
 	var ind: String = S.get("indicador", "linha")
+	if m.cls == "mori" and k == "e":
+		ind = SK["mori"].indicador_do_elo(self, m, ind)
 	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# cores, opacidade e espessura da mira: data/indicadores_range.json, bloco "mira" (cinza = recarregando)
 	var o := Vector2(m.x, m.y)

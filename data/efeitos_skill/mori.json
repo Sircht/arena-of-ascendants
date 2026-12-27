@@ -58,6 +58,25 @@
         {"tipo": "tremor", "atraso": 0.18, "forca": 1.6}
       ]
     },
+    "s": {
+      "nome": "Marcha Fúnebre: a tampa do caixão atropela",
+      "acerto": [
+        {"usa": "estouro_2d", "tamanho_m": 1.9},
+        {"usa": "faiscas", "quantidade": 7},
+        {"tipo": "som", "som": "mori_segura_1", "vol_db": -1, "tom": 0.9, "tom_varia": 0.05, "cansa": true},
+        {"tipo": "tremor", "forca": 2.2, "pausa_s": 0.025}
+      ]
+    },
+    "puxa": {
+      "nome": "O fio de luz puxa o Mori até a lanterna ou o aliado",
+      "preparo": [
+        {"usa": "onda_chao", "tamanho_m": 2.6, "vida": 0.34, "cor": "@brasa:0.8"},
+        {"usa": "brasa_vela", "quantidade": 12, "segue": true},
+        {"usa": "petalas_2d", "segue": true, "tamanho_m": 2.2, "vida": 0.45},
+        {"usa": "luz_vela", "energia": 1.8, "vida": 0.35},
+        {"tipo": "som", "som": "mori_elo", "vol_db": -2, "tom": 1.15}
+      ]
+    },
     "guarda_segura": {
       "nome": "O escudo de caixão segura um golpe",
       "preparo": [
@@ -149,7 +168,7 @@
       ]
     },
     "salvo": {
-      "nome": "Aliado salvo do golpe fatal",
+      "nome": "A vela segura quem ia cair",
       "preparo": [
         {"usa": "chama_2d", "segue": true, "tamanho_m": 2.0, "altura_m": 1.3, "vida": 0.55, "cor": "@brasa", "importancia": "essencial"},
         {"usa": "petalas_2d", "segue": true, "tamanho_m": 2.8, "vida": 0.6},
@@ -177,7 +196,7 @@
       ]
     },
     "r_fim": {
-      "nome": "A Vigília termina: as velas sopram e o empurrão sai",
+      "nome": "A Vigília termina: as velas sopram e a luz cura quem ficou",
       "preparo": [
         {"usa": "onda_chao", "ancora": "ponto", "vida": 0.42, "escala": [0.5, 1.1], "espessura": 0.12},
         {"usa": "petalas_2d", "ancora": "ponto", "tamanho_m": 6.0, "altura_m": 1.0, "vida": 0.7},

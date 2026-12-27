@@ -15,7 +15,7 @@ const DESC := {
 	"atlas": ["Tanque controlador de zona", "Puxa para a órbita e levanta pilares", "Parado vira muralha de placas"],
 	"daiken": ["Lutador de mobilidade e ritmo", "Três badaladas e dash com escudo de onda", "Explosão de aura na Grande Badalada"],
 	"vorana": ["Atiradora de fogo, luta andando", "Q deixa Brasa, o tiro seguinte explode", "Pião de Fogo: 3 dashes com rajada"],
-	"mori": ["Tanque que protege o time", "Lanterna divide a dor do aliado, ou a dele", "Vigília Eterna: ninguém cai lá dentro"]
+	"mori": ["Tanque que protege o time", "Lanterna liga o time e divide o dano", "Vigília Eterna: ninguém cai lá dentro"]
 }
 
 

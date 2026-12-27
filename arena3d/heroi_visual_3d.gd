@@ -1099,7 +1099,7 @@ func sincronizar(m, sim, dt: float) -> void:
 	if cls == "mori" and sim != null:
 		var vela: float = 0.25 if not SkMori.chama_pronta(sim, m) else 1.0   # vela fraca = a Chama Teimosa já foi gasta
 		var forte: float = 1.5 if SkMori.em_vigilia(m) else 1.0
-		brilhos.passo(1.0 - transp, {"chama": vela * forte, "lanterna": 0.0 if SkMori.tem_lanterna(m) else forte, "": forte}, dt)
+		brilhos.passo(1.0 - transp, {"chama": vela * forte, "lanterna": 0.0 if SkMori.tem_lanterna(m) else (1.8 if SkMori.elo_aceso(m) else forte), "": forte}, dt)
 	# Escudos orbitais leem as placas da passiva: 1, 2 ou 3 escudos.
 	# Fog: este visual so sincroniza quando o corpo esta visivel
 	# (jogo_base seen_by), entao escudo some junto do Atlas, sem xray.

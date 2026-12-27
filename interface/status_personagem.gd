@@ -127,7 +127,7 @@ static func desenhar_anel(g, m, centro: Vector2) -> void:
 # Fio de duracao acima da vida e rotulos acima do nome. Sem retangulo de
 # fundo, sem borda, sem faixa e sem selo circular: so icone, palavra e
 # sombra. anchor e o centro da barra de vida; by e o topo dela.
-static func desenhar(g, m, anchor: Vector2, bw: float, by: float, tem_titulo: bool) -> void:
+static func desenhar(g, m, anchor: Vector2, bw: float, by: float) -> void:
 	var v := visiveis(m)
 	var rotulos: Array = v["chips"]
 	if rotulos.is_empty():
@@ -158,7 +158,7 @@ static func desenhar(g, m, anchor: Vector2, bw: float, by: float, tem_titulo: bo
 		total_w += fonte.get_string_size("+%d" % int(v["extras"]), HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x + respiro
 	total_w -= respiro
 	var x := anchor.x - total_w * 0.5
-	var y := by - (50.0 if tem_titulo else 38.0)
+	var y := by - 38.0
 	for i in range(rotulos.size()):
 		var s: Dictionary = rotulos[i]
 		var w := float(larguras[i])

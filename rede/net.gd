@@ -15,7 +15,8 @@ const PORT := 7777
 const MAX_PEERS := 9   # capacidade máxima da sala (10) menos o anfitrião
 const SNAP_DT := 1.0 / 30.0
 var partida_id := ""
-const VERSION := "aoa-lan-22"   # aoa-lan-22: Mori jogável (mori_elo e slow_forca no snapshot, Vigília, jardim e lanterna em chg_t); aoa-lan-21: lugar sorteado da zona no snapshot (zona_destino); aoa-lan-20: Disputa das Runas (modo runas na sala, runas no snapshot); aoa-lan-19: ferida e ferida_t no snapshot (carta Ferro em Brasa); aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
+const VERSION := "aoa-lan-25"   # Passivas de Valeron e Lyra com Mori e guild_tag. A 24 usa o Fighter sem Mori.
+# aoa-lan-23: Elo do Mori liga vários aliados (sai mori_elo do snapshot, entra ml_n em chg_t) e a Vigília segura todo mundo no piso de vida; aoa-lan-22: Mori jogável (mori_elo e slow_forca no snapshot, Vigília, jardim e lanterna em chg_t); aoa-lan-21: lugar sorteado da zona no snapshot (zona_destino); aoa-lan-20: Disputa das Runas (modo runas na sala, runas no snapshot); aoa-lan-19: ferida e ferida_t no snapshot (carta Ferro em Brasa); aoa-lan-18: skin de cada jogador visível para todos (skins em my_info e c_visual, skin no roster, skin_eq no snapshot); aoa-lan-17: Atlas jogavel (atlas_placas e atlas_parado_t no snapshot, pilares nas walls); aoa-lan-16: sala de formato livre por cor e status no personagem (status_total e status_flash no snapshot); aoa-lan-14: Marca da Morte da Vesper sobre a cabeça (ves_marcado_t no snapshot); aoa-lan-13: Aion duas formas de verdade e Passo Anterior com relógio no chão (aion_marcador_x/y/ativo no snapshot, forma já ia desde a 12); aoa-lan-12: Aion duas formas (aion_forma no snapshot); aoa-lan-11: Aion jogável (campos aion_areia e aion_marcado_t e áreas temporais no snapshot; histórico e marca só no anfitrião); aoa-lan-10: roda de emotes com arte por herói (c_emote validado, balão no snapshot); aoa-lan-9: pacote beta tester na Coleção (moldura e adorno de nome em my_info, c_visual, sala, seleção, roster e boletim, validados por lista de ids conhecidos; bots sem pacote); aoa-lan-8: seleção de heróis da sala com herói único por time decidido no anfitrião (h_selecao, c_sel_olhar, c_sel_confirmar, h_sel_aviso) e carregamento versus com progresso real de cada jogador (c_carga, h_carga); aoa-lan-7: resultado final autoritativo por partida (gid, boletim), Coleção (icone, emote, c_visual, tecla T) e ouro validado no anfitrião (h_end val, id_partida); aoa-lan-6: cartas escolhidas na tela de cada jogador (h_cartas, c_carta, c_rerolar, h_rivais); aoa-lan-5: chat por canal
 # campos do lutador que não vão pela rede (referências e coisas que só o anfitrião usa)
 const SKIP := ["ai_tg", "dmg_by", "push_list", "atlas_rebocado", "dhits", "dojo_sim", "dgolpes", "dinicio", "dqueda_t", "dnova", "ai_t", "ai_sd", "ai_st", "ai_fire", "ai_nx", "ai_ny", "ai_nt", "ai_tg_t", "ai_nivel", "ai_pausa", "ai_path", "ai_path_t", "ai_path_alvo", "ai_linha_ok", "ai_linha_t", "ai_linha_alvo", "ai_tiro_ok", "ai_tiro_t", "ai_visto", "ai_passeio", "ai_passeio_t", "ai_chk_t", "ai_runa", "ai_ult_pos", "ai_preso", "ai_fuga", "ai_fuga_t", "ai_lado", "ai_recua", "ai_desv_t", "ai_esquiva", "ai_esquiva_t", "ai_retirada_t", "ai_ult_t", "ai_perfil", "ai_dec", "ai_dec_t", "buf", "tiro_carregado_buf", "tiro_carregado_carga", "fire_antes", "peer", "okx", "oky", "cd", "cd_prev", "emote_cd", "ai_desvio", "ai_desvio_t", "atlas_peca"]
 const CD_KEYS := ["b", "q", "e", "s", "r", "p", "f"]   # recargas vão junto com os números
@@ -234,7 +235,7 @@ func my_info() -> Dictionary:
 	if g.accounts != null and g.acc_name != "":
 		lv = int(g.accounts.level_of(int(g.prof.get("xp", 0)))[0])
 	var vis: Dictionary = COL.visual(g.prof) if g.prof is Dictionary else {}
-	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": str(g.get("acc_guild")) if g.get("acc_guild") != null else "",
+	return {"n": g.acc_name if g.acc_name != "" else "Jogador", "cls": g.my_cls, "title": g.acc_title, "lv": lv, "team": 0, "v": VERSION, "pocao": g.my_pocao, "guild": g.acc_guild,
 		"icone": str(vis.get("icone", "")), "emote": str(vis.get("emote", "")),
 		"moldura": str(vis.get("moldura", "")), "adorno": str(vis.get("adorno", "")),
 		"skins": SKINS.equipadas(g.prof) if g.prof is Dictionary else {}}
@@ -273,6 +274,7 @@ func c_visual(info: Dictionary) -> void:
 	players[id]["adorno"] = v["adorno"]
 	players[id]["skins"] = v["skins"]
 	players[id]["title"] = VAL.limpar_texto(info.get("title", ""), 40)
+	players[id]["guild"] = VAL.limpar_tag(info.get("guild", ""))
 	send_lobby()
 
 
@@ -286,6 +288,7 @@ func avisar_visual() -> void:
 		players[1]["adorno"] = v["adorno"]
 		players[1]["skins"] = v["skins"]
 		players[1]["title"] = g.acc_title
+		players[1]["guild"] = g.acc_guild
 		send_lobby()
 	elif role == "client":
 		c_visual.rpc_id(1, my_info())
@@ -431,7 +434,7 @@ func c_hello(info: Dictionary) -> void:
 	sala_vagas[vaga_livre]["peer"] = id
 	players[id] = {"n": n, "cls": cls, "title": VAL.limpar_texto(info.get("title", ""), 40), "lv": lv,
 		"team": SALA.cor_da_vaga(sala_vagas, vaga_livre), "vaga": vaga_livre, "pronto": false, "pocao": pc,
-		"guild": VAL.limpar_texto(info.get("guild", ""), 24),
+		"guild": VAL.limpar_tag(info.get("guild", "")),
 		"icone": vis["icone"], "emote": vis["emote"], "moldura": vis["moldura"], "adorno": vis["adorno"], "skins": vis["skins"]}
 	order.append(id)
 	_reset_prontos()   # entrou gente nova: todo mundo confirma de novo
@@ -895,7 +898,7 @@ func start() -> String:
 			var peer := int(v["peer"])
 			var jog: Dictionary = players[peer]
 			jog["cls"] = cls
-			roster.append({"peer": peer, "n": jog["n"], "title": jog["title"], "cls": cls, "team": tm,
+			roster.append({"peer": peer, "n": jog["n"], "guild": str(jog.get("guild", "")), "title": jog["title"], "cls": cls, "team": tm,
 				"slot": slot, "vaga": vaga, "dif": 1,
 				"pocao": jog.get("pocao", "cura"), "icone": jog.get("icone", ""), "emote": jog.get("emote", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""),
@@ -951,6 +954,7 @@ func build_fighters() -> Array:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.guild_tag = str(e.get("guild", ""))
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
@@ -1259,6 +1263,7 @@ func _make_fighters() -> void:
 	for e in roster:
 		var m = g.make_team_fighter(e["cls"], e["team"], e["slot"])
 		m.pname = e["n"]
+		m.guild_tag = str(e.get("guild", ""))
 		m.pocao_tipo = str(e.get("pocao", "cura"))
 		m.title = e["title"]
 		m.icone = str(e.get("icone", ""))
@@ -1717,7 +1722,7 @@ func restaurar(d: Dictionary) -> void:
 func _trocar_para_3d() -> void:
 	var runas := str(sala_cfg.get("modo", "")) == "runas"
 	Engine.set_meta("arena3d_rede", estado_sala())
-	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title,
+	Engine.set_meta("arena3d_partida", {"acc_name": g.acc_name, "f_name": g.f_name, "acc_title": g.acc_title, "acc_guild": g.acc_guild,
 		"favs": g.favs, "is_adm": g.is_adm, "my_cls": g.my_cls, "diff": g.diff,
 		"ffa_n": maxi(2, SALA.contar(sala_vagas, "humano") + SALA.contar(sala_vagas, "bot")),
 		"ffa_duplas": not runas, "my_pocao": g.my_pocao, "rede": true, "mode": "runas" if runas else "ffa"})
@@ -1910,7 +1915,7 @@ func _iniciar_selecao() -> void:
 		if str(v.get("tipo", "")) == "humano":
 			var peer := int(v["peer"])
 			var jog: Dictionary = players[peer]
-			lista.append({"id": peer, "n": jog["n"], "team": team, "icone": jog.get("icone", ""),
+			lista.append({"id": peer, "n": jog["n"], "guild": str(jog.get("guild", "")), "team": team, "icone": jog.get("icone", ""),
 				"moldura": jog.get("moldura", ""), "adorno": jog.get("adorno", ""), "lv": jog.get("lv", 1),
 				"cls": "", "bot": false, "vaga": vaga})
 		elif str(v.get("tipo", "")) == "bot":

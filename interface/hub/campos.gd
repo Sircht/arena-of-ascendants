@@ -6,6 +6,7 @@ extends RefCounted
 const E := preload("res://interface/hub/estilo.gd")
 const TX := preload("res://interface/hub/textos.gd")
 
+const LIMITES := {"guild_nome": 24, "guild_tag": 5, "guild_convite": 16}     # letras por campo; os outros, 40
 const CHAVE := "campo_hub_"
 static var _mostrados := {}      # nome -> quadro em que a aba pediu o campo
 
@@ -25,7 +26,7 @@ static func de(g, nome: String) -> LineEdit:
 	le.add_theme_color_override("font_placeholder_color", Color(E.APAGADO, 0.85))
 	le.add_theme_color_override("clear_button_color", E.OURO)
 	le.add_theme_color_override("clear_button_color_pressed", E.OURO_CLARO)
-	le.max_length = 40
+	le.max_length = int(LIMITES.get(nome, 40))
 	le.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	le.clear_button_enabled = true
 	le.visible = false
@@ -45,6 +46,10 @@ static func _enter(g, nome: String) -> void:
 		g.UIH.AMIGOS.adicionar(g)
 	elif nome == "codigo":
 		g.UIH.CODIGO.resgatar(g)
+	elif nome == "guild_convite":
+		g.UIH.GUILD.convidar(g)
+	elif nome in ["guild_nome", "guild_tag"]:
+		g.UIH.GUILD.criar(g)
 
 
 static func texto(g, nome: String) -> String:

@@ -78,9 +78,8 @@ func receber(peer: int, canal, texto, alvo, jogadores: Dictionary, agora: float)
 				return {"ok": false, "erro": ""}
 			para = [peer, alvo_id]
 	var msg := _registrar(canal, str(autor.get("n", "?")), int(autor.get("team", -1)), s, agora, para)
-	if canal == "guild":
-		msg["guild"] = str(autor.get("guild", "")).strip_edges()
-		historico[-1]["guild"] = msg["guild"]
+	msg["guild"] = str(autor.get("guild", "")).strip_edges()     # vira a tag antes do nome na linha do chat
+	historico[-1]["guild"] = msg["guild"]
 	if canal == "sussurro":
 		msg["alvo"] = str(jogadores[para[1]].get("n", "?"))
 	return {"ok": true, "msg": msg, "para": para}

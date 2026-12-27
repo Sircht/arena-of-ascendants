@@ -624,15 +624,61 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
-static func arte_passiva(g, cls: String, forma: int = 0) -> Texture2D:
-	var pintado := caminho_icone_pintado(cls, "p", forma)
+static func arte_passiva(g, cls: String, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+	var pintado := caminho_icone_pintado(cls, "p", forma, preto_branco)
 	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
 	var caminho := caminho_icone_skill(cls, "p", forma)
-	if caminho != "" and FileAccess.file_exists(caminho):
+	if caminho != "" and FileAccess.file_exists(caminho) and not preto_branco:
 		return tex_svg(caminho)
 	var prefixo := "aionm" if cls == "aion" and forma == 1 else cls
-	return g.ui_tex("res://assets/ui/skills/%s_p.png" % prefixo)
+	return g.ui_tex("res://assets/ui/skills/%s_p%s.png" % [prefixo, "_pb" if preto_branco else ""])
+
+
+# Fatia do icone, do mesmo jeito da varredura das skills: comeca no topo e anda no sentido horario.
+static func fatia_icone(g, tex: Texture2D, c: Vector2, lado: float, frac_ini: float, frac_fim: float) -> void:
+	if tex == null or frac_fim <= frac_ini + 0.001:
+		return
+	var meio := lado * 0.5
+	var origem := c - Vector2(meio, meio)
+	var pts := PackedVector2Array([c])
+	var uvs := PackedVector2Array([Vector2(0.5, 0.5)])
+	var cols := PackedColorArray([Color.WHITE])
+	var passos := maxi(3, int(ceil(48.0 * (frac_fim - frac_ini))))
+	for i in range(passos + 1):
+		var f := frac_ini + (frac_fim - frac_ini) * float(i) / float(passos)
+		var a := -PI * 0.5 + TAU * f
+		var p := c + Vector2(cos(a), sin(a)) * meio
+		pts.append(p)
+		uvs.append((p - origem) / lado)
+		cols.append(Color.WHITE)
+	g.draw_polygon(pts, cols, uvs, tex)
+
+
+# Passiva com tempo: a parte ainda ativa fica colorida, a parte ja gasta fica preto e branco,
+# e a linha branca marca a varredura, como no cooldown das skills.
+static func desenhar_passiva_tempo(g, m, c: Vector2, frac: float) -> void:
+	var forma := int(m.aion_forma) if m.cls == "aion" else 0
+	var arte: Texture2D = arte_passiva(g, m.cls, forma, false)
+	var arte_pb: Texture2D = arte_passiva(g, m.cls, forma, true)
+	var lado := 22.0
+	var cheio := clampf(frac, 0.0, 1.0)
+	if arte == null and arte_pb == null:
+		var base_t: Transform2D = g.get_transform().affine_inverse()
+		g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
+		icon(g, 3, c, Color(0.55, 0.55, 0.55) if cheio < 1.0 else CLS_COL[m.cls].lightened(0.25))
+		g.draw_set_transform_matrix(base_t)
+	elif cheio >= 0.999 or arte_pb == null:
+		g.draw_texture_rect(arte if arte != null else arte_pb, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false)
+	elif cheio <= 0.001:
+		g.draw_texture_rect(arte_pb, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false)
+	else:
+		g.draw_texture_rect(arte_pb, Rect2(c - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false)
+		fatia_icone(g, arte if arte != null else arte_pb, c, lado, 0.0, cheio)
+	if cheio < 0.999:
+		var ang := -PI * 0.5 + TAU * cheio
+		g.draw_line(c, c + Vector2(cos(ang), sin(ang)) * 11.0, Color.WHITE, 1.6, true)
+		g.draw_arc(c, 13.5, -PI * 0.5, -PI * 0.5 + TAU * cheio, 28, Color.WHITE, 1.8, true)
 
 
 static func arte_forma(g, forma: int = 0, preto_branco: bool = false) -> Texture2D:
@@ -1026,13 +1072,30 @@ static func mini_hud(g, c: Vector2, r: float, col: Color, frac: float = 1.0) -> 
 		g.draw_arc(c, r + 2.5, -PI * 0.5, -PI * 0.5 + TAU * clampf(frac, 0.0, 1.0), 32, Color(col.lightened(0.3), 0.95), 2.5)
 
 
+# Tooltip do HUD some se o heroi caiu, o menu abriu ou a janela perdeu o foco.
+static func tooltip_pode_aparecer(g, m) -> bool:
+	if m == null:
+		return false
+	if "hp" in m and float(m.hp) <= 0.0:
+		return false
+	if "pause_open" in g and bool(g.pause_open):
+		return false
+	if not FocoJanela.aceita_hover():
+		return false
+	if g.has_method("get_window"):
+		var janela = g.get_window()
+		if janela != null and not janela.has_focus():
+			return false
+	return true
+
+
 static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> void:
 	# Direita menor: passiva do herói, cartas escolhidas e buffs ativos com tempo restante.
 	var itens: Array = []
 	var cc := STATUS.cc_principal(m)
 	if not cc.is_empty():
 		itens.append({"tipo": "cc", "icone": str(cc["icone"]), "col": cc["cor"],
-			"frac": float(cc["fracao"]), "numero": int(ceilf(float(cc["restante"])))})
+			"frac": float(cc["fracao"]), "numero": int(ceilf(float(cc["restante"]))), "status": cc})
 	var frac_passiva := 1.0
 	if m.cls == "aion":
 		frac_passiva = clampf(float(m.aion_areia) / maxf(1.0, float(g.sk(m, "b").get("areia_max", 5.0))), 0.0, 1.0)
@@ -1049,22 +1112,23 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 			itens.append({"tipo": "carta", "cd": cd, "col": Color(0.65, 0.8, 1.0), "frac": 1.0})
 	var bc: Dictionary = g.BAL.get("buffs", {})
 	if m.buff_dano_t > 0.0:
-		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.42, 0.22), "frac": m.buff_dano_t / maxf(0.1, float(bc.get("dano", {}).get("duracao", 12.0)))})
+		itens.append({"tipo": "buff", "id": "dano", "icone": 3, "col": Color(1.0, 0.42, 0.22), "frac": m.buff_dano_t / maxf(0.1, float(bc.get("dano", {}).get("duracao", 12.0)))})
 	if m.buff_vel_t > 0.0:
-		itens.append({"tipo": "buff", "icone": 4, "col": Color(0.3, 0.9, 0.85), "frac": m.buff_vel_t / maxf(0.1, float(bc.get("velocidade", {}).get("duracao", 12.0)))})
+		itens.append({"tipo": "buff", "id": "velocidade", "icone": 4, "col": Color(0.3, 0.9, 0.85), "frac": m.buff_vel_t / maxf(0.1, float(bc.get("velocidade", {}).get("duracao", 12.0)))})
 	if m.regen_t > 0.0:
-		itens.append({"tipo": "buff", "icone": 5, "col": Color(0.45, 0.95, 0.45), "frac": m.regen_t / maxf(0.1, float(bc.get("regeneracao", {}).get("duracao", 10.0)))})
+		itens.append({"tipo": "buff", "id": "regeneracao", "icone": 5, "col": Color(0.45, 0.95, 0.45), "frac": m.regen_t / maxf(0.1, float(bc.get("regeneracao", {}).get("duracao", 10.0)))})
 	if m.rage_t > 0.0:
-		itens.append({"tipo": "buff", "icone": 3, "col": Color(1.0, 0.5, 0.2), "frac": clampf(m.rage_t / 8.0, 0.0, 1.0)})
+		itens.append({"tipo": "buff", "id": "fúria", "icone": 3, "col": Color(1.0, 0.5, 0.2), "frac": clampf(m.rage_t / 8.0, 0.0, 1.0)})
 	if m.cold > 0.0:
-		itens.append({"tipo": "buff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf(m.cold / 3.0, 0.0, 1.0)})
+		itens.append({"tipo": "buff", "id": "frio", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf(m.cold / 3.0, 0.0, 1.0)})
 	elif m.congelar_cd_ate > g.gtime:  # cooldown de recongelar o mesmo alvo (Boreas)
 		var cd_total := maxf(0.01, float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0)))
-		itens.append({"tipo": "debuff", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
+		itens.append({"tipo": "debuff", "id": "imunidade_frio", "icone": 2, "col": Color(0.5, 0.88, 1.0), "frac": clampf((m.congelar_cd_ate - g.gtime) / cd_total, 0.0, 1.0)})
 	if g.respawn_cargas(m) > 0:
 		var janela: float = g.gv("tempo_renascer_janela_cargas", 60.0)
 		itens.append({"tipo": "renascer", "col": Color(0.9, 0.3, 0.38), "frac": clampf(m.renascer_cargas_t / maxf(0.1, g.respawn_time(m) + janela), 0.0, 1.0)})
 	var renascer_hover := Vector2.INF
+	var status_hover := {}
 	var uic = load("res://interface/ui_cards.gd")
 	for i in range(itens.size()):
 		var it: Dictionary = itens[i]
@@ -1073,6 +1137,8 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		if it["tipo"] == "cc":
 			STATUS.desenhar_icone(g, str(it["icone"]), c + Vector2(0, -3), 5.5, col.lightened(0.2))
 			text(g, "%ds" % int(it["numero"]), c + Vector2(-12, 11), 10, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 24.0, true)
+			if mp.distance_to(c) <= 15.0:
+				status_hover = {"tipo": "cc", "item": it, "anchor": c}
 		elif it["tipo"] == "carta":
 			col = uic.rar_col(str(it["cd"].get("raridade", "comum")))
 		mini_hud(g, c, 12.5, col, float(it.get("frac", 1.0)))
@@ -1084,22 +1150,155 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 			if mp.distance_to(c) <= 15.0:
 				renascer_hover = c
 		elif it["tipo"] == "passiva":
-			var arte_p: Texture2D = arte_passiva(g, m.cls, int(m.aion_forma) if m.cls == "aion" else 0)
-			if arte_p != null:
-				g.draw_texture_rect(arte_p, Rect2(c - Vector2(11, 11), Vector2(22, 22)), false)
-			else:
-				var base_t: Transform2D = g.get_transform().affine_inverse()
-				g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
-				icon(g, 3, c, col.lightened(0.25))
-				g.draw_set_transform_matrix(base_t)
+			desenhar_passiva_tempo(g, m, c, float(it.get("frac", 1.0)))
+			if mp.distance_to(c) <= 15.0:
+				status_hover = {"tipo": "passiva", "anchor": c}
 		else:
 			var base_t: Transform2D = g.get_transform().affine_inverse()
 			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
 			icon(g, int(it["icone"]), c, col.lightened(0.2))
 			g.draw_set_transform_matrix(base_t)
+			if it["tipo"] in ["buff", "debuff"] and mp.distance_to(c) <= 15.0:
+				status_hover = {"tipo": str(it["tipo"]), "item": it, "anchor": c}
 
+	if not tooltip_pode_aparecer(g, m):
+		return
 	if renascer_hover != Vector2.INF:
 		renascer_tip(g, m, renascer_hover)
+	elif not status_hover.is_empty():
+		status_tip(g, m, status_hover, g.gtime)
+
+
+# A seta ocupa 8 px. Reserve a faixa de Helmy (y=512) e os ícones abaixo dela.
+static func _quadro_tooltip(g, anchor: Vector2, w: float, h: float) -> Rect2:
+	var tela: Rect2 = g.screen_rect().grow(-6.0)
+	var limite := anchor.y - 14.0
+	if g.get("state") == "play":
+		limite = minf(limite, 498.0)
+	var x := clampf(anchor.x - w * 0.5, tela.position.x, tela.end.x - w)
+	var y := clampf(limite - h, tela.position.y, maxf(tela.position.y, tela.end.y - h))
+	var r := Rect2(x, y, w, h)
+	if g.get("minimapa_tex") != null and g.MINIMAPA.aparece(g):
+		var mapa: Rect2 = g.MINIMAPA.quadro(g).grow(12.0)
+		if r.intersects(mapa):
+			if mapa.position.y - h >= tela.position.y:
+				r.position.y = mapa.position.y - h
+			elif mapa.position.x - w >= tela.position.x:
+				r.position.x = mapa.position.x - w
+			else:
+				r.position.x = minf(mapa.end.x, tela.end.x - w)
+	return r
+
+
+static func _seta_tooltip(g, r: Rect2, anchor: Vector2) -> void:
+	var x := clampf(anchor.x, r.position.x + 10.0, r.end.x - 10.0)
+	g.draw_colored_polygon(PackedVector2Array([Vector2(x - 7, r.end.y), Vector2(x + 7, r.end.y), Vector2(x, r.end.y + 8)]), GOLD)
+
+
+static func status_tip(g, m, hover: Dictionary, agora: float) -> void:
+	var titulo := ""
+	var desc := ""
+	var tempo := ""
+	var col: Color = CLS_COL.get(m.cls, GOLD)
+	var item: Dictionary = hover.get("item", {})
+	if str(hover.get("tipo", "")) == "passiva":
+		var p: Dictionary = passiva_dados(g, m)
+		titulo = str(p.get("nome", "Passiva"))
+		desc = str(p.get("desc", ""))
+	elif str(hover.get("tipo", "")) == "cc":
+		var status: Dictionary = item.get("status", {})
+		titulo = str(status.get("rotulo", "Status"))
+		desc = "Efeito de controle ativo por %s s." % num(float(status.get("restante", 0.0)))
+		col = status.get("cor", col)
+	else:
+		var bc: Dictionary = g.BAL.get("buffs", {})
+		var id := str(item.get("id", ""))
+		match id:
+			"dano":
+				titulo = "Fúria do mapa"
+				desc = "Aumenta o dano causado em %s por %s s." % [CONTA.pct(float(bc.get("dano", {}).get("bonus", 0.25))), num(float(bc.get("dano", {}).get("duracao", 10.0)))]
+				col = Color(1.0, 0.42, 0.22)
+			"fúria":
+				titulo = "Fúria"
+				desc = "Durante a transformação Colosso, Brom fica mais veloz."
+				col = Color(1.0, 0.5, 0.2)
+			"velocidade":
+				titulo = "Velocidade"
+				desc = "Aumenta a velocidade de movimento em %s por %s s." % [CONTA.pct(float(bc.get("velocidade", {}).get("bonus", 0.2))), num(float(bc.get("velocidade", {}).get("duracao", 10.0)))]
+				col = Color(0.3, 0.9, 0.85)
+			"regeneracao":
+				titulo = "Regeneração"
+				desc = "Recupera %s da vida máxima por segundo durante %s s." % [CONTA.pct(float(bc.get("regeneracao", {}).get("pct_por_seg", 0.06))), num(float(bc.get("regeneracao", {}).get("duracao", 5.0)))]
+				col = Color(0.45, 0.95, 0.45)
+			"imunidade_frio":
+				titulo = "Imunidade a congelamento"
+				var dur := float(g.BAL.get("mag", {}).get("cooldown_congelar_mesmo_alvo_s", 6.0))
+				desc = "Após descongelar, este alvo não pode receber Frio por mais %s s." % num(dur)
+				col = Color(0.5, 0.88, 1.0)
+			"frio":
+				titulo = "Frio"
+				desc = "Acúmulos de Frio deixam o alvo mais lento. A duração depende do efeito que aplicou Frio."
+				col = Color(0.5, 0.88, 1.0)
+		if id != "frio":
+			var restante := float(item.get("frac", 0.0))
+			match id:
+				"imunidade_frio": restante = maxf(0.0, float(m.congelar_cd_ate) - agora)
+				"dano": restante = float(m.buff_dano_t)
+				"velocidade": restante = float(m.buff_vel_t)
+				"regeneracao": restante = float(m.regen_t)
+				"fúria": restante = float(m.rage_t)
+			tempo = " " + IDIOMA.t("Restante: %s s." % num(restante))
+	var f := ThemeDB.fallback_font
+	var w := 280.0
+	var corpo := IDIOMA.t(desc) + tempo
+	var dh := f.get_multiline_string_size(corpo, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
+	var h := 50.0 + dh + 10.0
+	var anchor: Vector2 = hover.get("anchor", Vector2.ZERO)
+	var r := _quadro_tooltip(g, anchor, w, h)
+	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
+	panel_bg(g, r)
+	g.draw_rect(r, GOLD, false, 1.5)
+	g.draw_rect(Rect2(r.position, Vector2(4.0, r.size.y)), col)
+	text(g, IDIOMA.t(titulo), r.position + Vector2(12.0, 25.0), tooltip_tamanho("titulo_tamanho", 16), Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, true)
+	g.draw_multiline_string(f, r.position + Vector2(12.0, 48.0), corpo, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
+	_seta_tooltip(g, r, anchor)
+
+
+static func passiva_dados(g, m) -> Dictionary:
+	var B: Dictionary = g.sk(m, "b")
+	match m.cls:
+		"aion": return {"nome": "Última Hora", "desc": "A cada %s s marca o inimigo visível mais próximo por %s s. Acertá-lo com o básico ou Q reduz recargas em %s s e gera 1 Areia; com %s Areia, a próxima skill sai ampliada." % [num(float(B.get("marca_intervalo", 12.0))), num(float(B.get("marca_duracao", 3.0))), num(float(B.get("areia_recarga", 0.0))), num(float(B.get("areia_max", 5.0)))]}
+		"atlas": return {"nome": "Placas do Firmamento", "desc": "Parado, ganha 1 placa a cada %s s, até %s placas. Cada placa reduz o dano recebido em %s; andar derruba as placas." % [num(float(B.get("placas_tempo", 0.8))), num(float(B.get("placas_max", 4.0))), CONTA.pct(float(B.get("placas_reducao", 0.06)))]}
+		"mag": return {"nome": "Ritmo Glacial", "desc": "Cada ataque seguido conjura e recarrega %s mais rápido, até %s acúmulos. Ficar %s s sem atacar zera o ritmo." % [CONTA.pct(float(B.get("ritmo_bonus", 0.08))), num(float(B.get("ritmo_max", 5.0))), num(float(B.get("ritmo_janela", 1.4)))]}
+		"ves": return {"nome": "Caça Silenciosa", "desc": "Golpes pelas costas causam %s do dano normal e aplicam 1 Sombra por %s s. Com %s Sombras, o próximo golpe explode e causa %s de dano adicional." % [CONTA.pct(float(B.get("dano_costas", 1.5))), num(float(B.get("sombra_dur", 4.0))), num(float(B.get("sombra_max", 3.0))), num(float(B.get("dano_sombra", 98.0)))]}
+		"mori":
+			var E: Dictionary = g.sk(m, "e")
+			var corrida := num(B.get("chama_corrida", 1.5))
+			if IDIOMA.atual == "en":
+				corrida = corrida.replace(",", ".")
+			return {"nome": "Chama Teimosa", "desc": "Um golpe fatal deixa Mori com 1 de vida. Por %s s, ganha escudo de %s da vida máxima e recebe %s mais cura. Corre mais rápido por %s s. A mesma carga pode salvar um aliado do Elo com 1 de vida e escudo de %s da vida máxima de Mori por %s s. Mori perde %s da vida atual e o Elo termina. Recarga de %s s." % [
+				num(B.get("chama_duracao", 3.0)), CONTA.pct(B.get("chama_escudo", 0.12)),
+				CONTA.pct(B.get("chama_cura_extra", 0.5)), corrida,
+				CONTA.pct(E.get("escudo", 0.08)), num(E.get("escudo_duracao", 2.0)),
+				CONTA.pct(E.get("custo_salvar", 0.15)), num(B.get("chama_recarga", 90.0))]}
+		"vorana":
+			var Q: Dictionary = g.BAL.get("vorana", {}).get("skills", {}).get("q", {})
+			return {"nome": "Pavio Aceso", "desc": "Q aplica Brasa por %s s. O próximo tiro da Vorana no alvo consome a marca e explode, causando %s de dano em área de %s m." % [num(float(Q.get("marca_duracao", 4.0))), num(float(Q.get("dano_brasa", 80.0))), num(float(Q.get("raio_brasa", 54.0)) / 24.0)]}
+		"daiken": return {"nome": "Ressonância", "desc": "Usar Q, E, R ou SHIFT carrega a próxima palma básica com uma onda dourada e dano extra."}
+		"brom": return {"nome": "Fúria", "desc": "Causar e receber dano enche a barra da Fúria. O ganho base de Brom é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso."}
+		"war":
+			var war: Dictionary = g.BAL.get("war", {})
+			if war.has_all(["passiva", "impeto_max", "impeto_bonus"]):
+				return {"nome": war.passiva, "desc": "Ao sofrer dano, bloquear ou aparar um golpe de herói, ganha 1 Ímpeto por golpe. Com %s, o próximo básico que acertar consome tudo e causa %s a mais de dano base em todos os alvos." % [int(war.impeto_max), CONTA.pct(float(war.impeto_bonus))]}
+		"arc":
+			var arc: Dictionary = g.BAL.get("arc", {})
+			if arc.has_all(["passiva", "ressonancia_max", "ressonancia_bonus"]):
+				return {"nome": arc.passiva, "desc": "Cada habilidade que acerta um herói gera 1 carga por conjuração. Com %s, o próximo acerto de uma habilidade ofensiva consome as cargas e soma %s do poder mágico como dano mágico. Na Chuva, o bônus vale só na primeira onda que acertar." % [int(arc.ressonancia_max), CONTA.pct(float(arc.ressonancia_bonus))]}
+		"dk":
+			# O Pacto veio no mesmo pacote de passivas, sem chave própria no balanceamento.
+			if g.BAL.get("war", {}).has("impeto_max") and g.BAL.get("arc", {}).has("ressonancia_max"):
+				return {"nome": "Pacto do Sepulcro", "desc": "Ao eliminar um herói, recupera 8% da vida máxima em vez da cura padrão. Se estava abaixo de 50% de vida, recupera 12%. Assistências não curam."}
+	return {"nome": "Sem passiva própria", "desc": "O código atual não implementa uma passiva separada para este herói."}
 
 # Simbolo proprio do debuff: ampulheta rachada (o tempo de renascer pesando).
 static func simbolo_renascer(g, c: Vector2, col: Color) -> void:
@@ -1131,20 +1330,21 @@ static func hud(g) -> void:
 	var m = g.P[0]
 	var y := 558.0
 	var mp: Vector2 = g.get_global_mouse_position()
+	var mostrar_tip := tooltip_pode_aparecer(g, m)
 	var tip := -1
 	var centros := {}
 	# item consumível separado à esquerda
 	var item_c := Vector2(252.0, y)
 	centros[5] = item_c
 	slot(g, m, 5, item_c, 17.0, true)
-	if mp.distance_to(item_c) < 20.0:
+	if mostrar_tip and mp.distance_to(item_c) < 20.0:
 		tip = 5
 	# tecla C do Aion: forma atual visível, entre a poção e o básico
 	if m.cls == "aion":
 		var forma_c := Vector2(322.0, y)
 		centros[6] = forma_c
 		slot(g, m, 6, forma_c, 19.0, true)
-		if mp.distance_to(forma_c) < 22.0:
+		if mostrar_tip and mp.distance_to(forma_c) < 22.0:
 			tip = 6
 	# básico, Q, E, ultimate e dash no centro inferior; ult um pouco maior
 	var ordem := [0, 1, 2, 3, 4]
@@ -1154,7 +1354,7 @@ static func hud(g) -> void:
 		var c := Vector2(480.0 + (float(j) - 2.0) * 46.0, y)
 		centros[idx] = c
 		slot(g, m, idx, c, raios[j], true)
-		if mp.distance_to(c) < raios[j] + 3.0:
+		if mostrar_tip and mp.distance_to(c) < raios[j] + 3.0:
 			tip = idx
 	# ult sem texto e sem barra: pronta e so brilho, anel dourado pulsante e som curto no icone (slot)
 	var extras_x := 654.0
@@ -1163,10 +1363,10 @@ static func hud(g) -> void:
 		var forma_c := Vector2(616.0, y)
 		centros[6] = forma_c
 		slot(g, m, 6, forma_c, 17.0, true)
-		if mp.distance_to(forma_c) < 20.0:
+		if mostrar_tip and mp.distance_to(forma_c) < 20.0:
 			tip = 6
 		extras_x = 676.0
-	hud_extras(g, m, Vector2(extras_x, y), mp)
+	hud_extras(g, m, Vector2(extras_x, y), mp if mostrar_tip else Vector2(-999.0, -999.0))
 	if tip >= 0:
 		var c: Vector2 = centros[tip]
 		if tip == 5:
@@ -1258,13 +1458,13 @@ static func top_bars(g) -> void:
 			var srect := Rect2(bar.position.x + bar.size.x * pct, bar.position.y, sw, bar.size.y) if side == 0 else Rect2(bar.end.x - bar.size.x * pct - sw, bar.position.y, sw, bar.size.y)
 			g.draw_rect(Rect2(srect.position, Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.9))
 			g.draw_rect(Rect2(srect.position + Vector2(srect.size.x * 0.5, 0.0), Vector2(srect.size.x * 0.5, srect.size.y)), Color(0.45, 0.75, 1.0, 0.4))
-		var nm: String = f.pname + ("  <%s>" % f.title if f.title != "" else "")
-		text(g, nm, Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
+		text(g, f.nome_tela(), Vector2(x, 24.0), 13, Color.WHITE, al, 300.0, true)
 	text(g, g.placar_pontos_texto(), Vector2(0, 44.0), 26, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
 	text(g, g.matchpoint_texto() + " · vença a rodada" if g.matchpoint_texto() != "" else "Meta: %d pontos · matchpoint" % g.meta_pontos_partida, Vector2(0, 58.0), 10, Color(1.0, 0.85, 0.3) if g.matchpoint_texto() != "" else Color(0.8, 0.82, 0.9), HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 
 
-# Nome acima do personagem; título <Título> logo abaixo do nome
+# Nome acima do personagem. O título do jogador não aparece na partida: só no loading
+# (interface/tela_versus.gd), no hub e na sala.
 static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF)) -> void:
 	if anchor.x == INF:
 		anchor = Vector2(f.x, f.y - 78.0)
@@ -1273,11 +1473,7 @@ static func name_tag(g, f, is_player: bool, anchor: Vector2 = Vector2(INF, INF))
 	var tam := int(cfg.get("tamanho", 11))
 	var larg := float(cfg.get("largura_maxima", 140.0))
 	var ny := by - 5.0   # acima da moldura da barra
-	if f.title != "":
-		# titulo pequeno e com respiro do nome e da barra, sem embolar
-		text(g, "<%s>" % f.title, Vector2(anchor.x - larg * 0.5, by - 5.0), int(cfg.get("tamanho_titulo", 9)), Color(0.95, 0.85, 0.5), HORIZONTAL_ALIGNMENT_CENTER, larg, true)
-		ny = by - 17.0
-	var nome: String = ("[%s] " % f.clan_tag if str(f.clan_tag) != "" else "") + f.pname
+	var nome: String = f.nome_tela()
 	var fonte := nome_font()
 	var cor := CORES.cor_nome()   # nome sempre branco, ordem de 15/12/2026
 	g.draw_string_outline(fonte, Vector2(anchor.x - larg * 0.5, ny), nome, HORIZONTAL_ALIGNMENT_CENTER, larg, tam, int(cfg.get("contorno_px", 2)), Color.html(str(cfg.get("cor_contorno", "05070d"))))
@@ -1606,9 +1802,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	var dica: bool = not CONTA.detalhe() and rows.any(func(l): return l[0] in ["DANO", "CURA"])
 	var topo := 58.0   # a descrição começa embaixo do ícone, para não passar por cima dele
 	var h := topo - 8.0 + dh + 10.0 + rows_height(rows, w - 24.0) + (20.0 if dica else 4.0)
-	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
-	var r := Rect2(p, Vector2(w, h))
+	var r := _quadro_tooltip(g, anchor, w, h)
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
 	g.draw_rect(r, GOLD, false, 1.5)
@@ -1629,7 +1823,7 @@ static func skill_tip(g, cls: String, idx: int, anchor: Vector2, m = null) -> vo
 	if dica:
 		text(g, "Segure CTRL para ver a conta", Vector2(r.position.x, r.end.y - 8.0), 10, Color(0.62, 0.68, 0.8), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
 	# setinha apontando para o ícone
-	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+	_seta_tooltip(g, r, anchor)
 
 
 # tooltip do C do Aion: trocar de forma, dois kits de skills
@@ -1641,9 +1835,7 @@ static func forma_tip(g, m, anchor: Vector2) -> void:
 	var f := ThemeDB.fallback_font
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 52.0 + dh + 22.0
-	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
-	var r := Rect2(p, Vector2(w, h))
+	var r := _quadro_tooltip(g, anchor, w, h)
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
 	g.draw_rect(r, GOLD, false, 1.5)
@@ -1656,7 +1848,7 @@ static func forma_tip(g, m, anchor: Vector2) -> void:
 	text(g, key_name(g, 6), Vector2(r.position.x + 60.0, r.position.y + 42.0), 11, Color(col.r, col.g, col.b).lightened(0.35))
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 64.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
 	text(g, "RECARGA  %s s" % num(float(S.get("recarga", 5.0))), Vector2(r.position.x + 12.0, r.end.y - 8.0), 11, Color(0.85, 0.9, 1.0))
-	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+	_seta_tooltip(g, r, anchor)
 
 
 # tooltip do slot de poção (6º slot do HUD)
@@ -1677,9 +1869,7 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	var desc := IDIOMA.t("Escolhida no loadout, antes da partida. Começa pronta.")
 	var dh := f.get_multiline_string_size(desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13)).y
 	var h := 40.0 + dh + 10.0 + rows_height(rows, w - 24.0) + 4.0
-	var sr: Rect2 = g.screen_rect()
-	var p := Vector2(clampf(anchor.x - w * 0.5, sr.position.x + 6.0, sr.end.x - w - 6.0), clampf(anchor.y - h - 14.0, sr.position.y + 6.0, maxf(sr.position.y + 6.0, sr.end.y - h - 6.0)))
-	var r := Rect2(p, Vector2(w, h))
+	var r := _quadro_tooltip(g, anchor, w, h)
 	g.draw_rect(Rect2(r.position + Vector2(3, 4), r.size), Color(0, 0, 0, 0.45))
 	panel_bg(g, r)
 	g.draw_rect(r, GOLD, false, 1.5)
@@ -1692,7 +1882,7 @@ static func pocao_tip(g, m, anchor: Vector2) -> void:
 	text(g, "CONSUMÍVEL", Vector2(r.position.x, r.position.y + 24.0), 9, Color(col.r, col.g, col.b).lightened(0.3), HORIZONTAL_ALIGNMENT_RIGHT, w - 12.0)
 	g.draw_multiline_string(f, Vector2(r.position.x + 12.0, r.position.y + 48.0), desc, HORIZONTAL_ALIGNMENT_LEFT, w - 24.0, tooltip_tamanho("descricao_tamanho", 13), -1, Color(0.85, 0.86, 0.94))
 	draw_skill_rows(g, rows, Vector2(r.position.x + 12.0, r.position.y + 48.0 + dh + 10.0), w - 24.0, col)
-	g.draw_colored_polygon(PackedVector2Array([Vector2(anchor.x - 7, r.end.y), Vector2(anchor.x + 7, r.end.y), Vector2(anchor.x, r.end.y + 8)]), GOLD)
+	_seta_tooltip(g, r, anchor)
 
 
 # ---------------------------------------------------------------- som de hover

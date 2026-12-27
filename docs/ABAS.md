@@ -24,6 +24,7 @@ O resto fica em `interface/hub/`. Toda aba usa as mesmas peças; nenhuma define 
 | Resgatar código (dentro de Configurações) | `painel_codigo.gd`, `nucleo/codigos.gd` | servidor (`supabase/codigos_promocionais.sql`), guia em `CODIGOS_PROMOCIONAIS.md` |
 | Correio | `painel_correio.gd`, `nucleo/correio.gd` | servidor (`supabase/correio.sql`), `correio.json` |
 | Perfil, Conquistas, Configurações | `aba_perfil.gd`, `aba_conquistas.gd`, `aba_config.gd` | conta |
+| Guild | `painel_guild.gd`, `nucleo/guild.gd` | servidor (`supabase/guild.sql`), guia em `GUILD.md` |
 | Amigos, ouro da partida, avisos | `painel_amigos.gd`, `painel_ouro.gd`, `avisos.gd` | conta |
 
 Gate: `.github/workflows/gate-abas.yml` roda `ferramentas/gate_abas.py`, a suíte completa e os

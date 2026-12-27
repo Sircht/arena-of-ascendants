@@ -112,6 +112,152 @@ static func formula_cura(g, m, src: String) -> float:
 	return m.maxhp * float(S.get("cura", 0.0)) + float(S.get("escala_cura", 0.0)) * atributo(g, m, "forca")
 
 
+# Passiva Postura de Vanguarda (Valeron) e Ressonância Astral (Lyra).
+# Números em data/balance.json. O bônus entra no mesmo evento de dano.
+static func _heroi(m) -> bool:
+	return m != null and str(m.cls) != ""
+
+
+static func nova_conjuracao_lyra(m) -> int:
+	if m == null or m.cls != "arc":
+		return 0
+	m.lyra_conjuro = int(m.lyra_conjuro) + 1
+	return int(m.lyra_conjuro)
+
+
+static func novo_golpe_valeron(m) -> int:
+	if m == null or m.cls != "war":
+		return 0
+	m.war_golpe_seq = int(m.war_golpe_seq) + 1
+	return int(m.war_golpe_seq)
+
+
+static func _impeto_max(g) -> int:
+	return maxi(1, int(g.BAL.get("war", {}).get("impeto_max", 3)))
+
+
+static func _impeto_bonus(g) -> float:
+	return maxf(0.0, float(g.BAL.get("war", {}).get("impeto_bonus", 0.2)))
+
+
+static func _ressonancia_max(g) -> int:
+	return maxi(1, int(g.BAL.get("arc", {}).get("ressonancia_max", 3)))
+
+
+static func _ressonancia_bonus(g) -> float:
+	return maxf(0.0, float(g.BAL.get("arc", {}).get("ressonancia_bonus", 0.15)))
+
+
+static func _ganhar_impeto(g, t) -> void:
+	if t == null or t.cls != "war":
+		return
+	t.war_impeto = mini(_impeto_max(g), int(t.war_impeto) + 1)
+
+
+static func _bonus_ataque(g, s, hsrc: String, valor: float, o: Dictionary) -> Dictionary:
+	var out := {"fisico": 0.0, "magico": 0.0, "consome_impeto": false, "consome_cargas": false, "golpe": 0, "conjuro": 0}
+	if s == null:
+		return out
+	if s.cls == "war" and hsrc == "b":
+		var golpe := int(o.get("war_golpe", 0))
+		var pronto: bool = int(s.war_impeto) >= _impeto_max(g)
+		var mesmo: bool = golpe > 0 and int(s.war_impeto_golpe) == golpe
+		if pronto or mesmo:
+			out["fisico"] = valor * _impeto_bonus(g)
+			out["consome_impeto"] = pronto
+			out["golpe"] = golpe
+	if s.cls == "arc":
+		var conj := int(o.get("conjuro", s.lyra_conjuro))
+		out["conjuro"] = conj
+		var ofensiva: bool = hsrc in ["q", "e", "r", "s"]
+		# A conjuração que completa a terceira carga não é a próxima skill.
+		var mesma_carga: bool = conj > 0 and _lyra_ja_carregou(s, conj)
+		var cargas_prontas: bool = int(s.lyra_cargas) >= _ressonancia_max(g) and not mesma_carga
+		var mesmo_bonus: bool = conj > 0 and int(s.lyra_conjuro_bonus) == conj
+		# Chuva: o bônus vale só no tick que consumiu, em todos os alvos desse tick.
+		if mesmo_bonus and hsrc == "r":
+			mesmo_bonus = is_equal_approx(float(g.gtime), float(s.lyra_bonus_t))
+		if ofensiva and (cargas_prontas or mesmo_bonus):
+			out["magico"] = atributo(g, s, "poder_magico") * _ressonancia_bonus(g)
+			out["consome_cargas"] = cargas_prontas
+	return out
+
+
+static func _lyra_ja_carregou(s, conj: int) -> bool:
+	if conj <= 0:
+		return false
+	if int(s.lyra_conjuro_carga) == conj:
+		return true
+	return conj in s.lyra_conjuros_carga
+
+
+static func _lyra_conjuro_vivo(g, s, conj: int) -> bool:
+	if conj <= 0 or g == null:
+		return false
+	for p in g.proj:
+		if p.get("o") == s and int(p.get("conjuro", 0)) == conj:
+			return true
+	for a in g.areas:
+		if a.get("o") == s and int(a.get("conjuro", 0)) == conj:
+			return true
+	for tr in g.traps:
+		if tr.get("o") == s and int(tr.get("conjuro", 0)) == conj:
+			return true
+	return false
+
+
+static func _lyra_limpar_conjuros(g, s) -> void:
+	if s == null or s.cls != "arc":
+		return
+	var vivos: Array = []
+	for c in s.lyra_conjuros_carga:
+		var id := int(c)
+		# Mantém a conjuração ainda ativa e a última que deu carga, para o mesmo golpe não somar de novo.
+		if id == int(s.lyra_conjuro_carga) or id == int(s.lyra_conjuro_bonus) or _lyra_conjuro_vivo(g, s, id):
+			if id not in vivos:
+				vivos.append(id)
+	s.lyra_conjuros_carga = vivos
+
+
+static func _apos_acerto_lyra(g, s, t, hsrc: String, bonus: Dictionary) -> void:
+	if s == null or s.cls != "arc" or not _heroi(t) or s == t:
+		return
+	# Tiro básico não dá carga: só skill (Q, E, R, S).
+	if hsrc not in ["q", "e", "r", "s"]:
+		return
+	var conj := int(bonus.get("conjuro", 0))
+	if bool(bonus.get("consome_cargas", false)):
+		s.lyra_cargas = 0
+		s.lyra_conjuro_bonus = conj
+		s.lyra_bonus_t = float(g.gtime)
+		if conj > 0 and not _lyra_ja_carregou(s, conj):
+			s.lyra_conjuros_carga.append(conj)
+			s.lyra_conjuro_carga = conj
+		_lyra_limpar_conjuros(g, s)
+		return
+	if conj > 0 and int(s.lyra_conjuro_bonus) == conj:
+		_lyra_limpar_conjuros(g, s)
+		return
+	if _lyra_ja_carregou(s, conj):
+		_lyra_limpar_conjuros(g, s)
+		return
+	s.lyra_cargas = mini(_ressonancia_max(g), int(s.lyra_cargas) + 1)
+	if conj > 0:
+		s.lyra_conjuros_carga.append(conj)
+		s.lyra_conjuro_carga = conj
+	_lyra_limpar_conjuros(g, s)
+
+
+static func _apos_acerto_valeron(g, s, bonus: Dictionary) -> void:
+	if s == null or s.cls != "war":
+		return
+	if bool(bonus.get("consome_impeto", false)):
+		s.war_impeto = 0
+		var golpe := int(bonus.get("golpe", 0))
+		if golpe > 0:
+			s.war_impeto_golpe = golpe
+
+
 # aplica `valor` de dano em `alvo` vindo de `atacante` (pode ser null).
 # opcoes: src (b/q/e/r/s/zona/espinhos), snd, dot, cold, stun, slow, kb+ka, ric...
 # aplicado = vida realmente tirada (no boneco de treino, o dano inteiro).
@@ -131,10 +277,20 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.ft(t, "PROTEGIDO", Color(0.75, 0.9, 1.0), 13, 0.6)
 		return res
 	var hsrc := str(o.get("src", ""))
+	if s != null and ((s.cls == "war" and hsrc == "b" and int(o.get("war_golpe", 0)) <= 0) or (s.cls == "arc" and int(o.get("conjuro", 0)) <= 0)):
+		o = o.duplicate()
+		if s.cls == "war" and hsrc == "b" and int(o.get("war_golpe", 0)) <= 0:
+			o["war_golpe"] = novo_golpe_valeron(s)
+		if s.cls == "arc" and int(o.get("conjuro", 0)) <= 0:
+			o["conjuro"] = nova_conjuracao_lyra(s)
+	var bonus := _bonus_ataque(g, s, hsrc, valor, o)
+	n += float(bonus["fisico"])
 	var formula := formula_dano(g, s, hsrc, n, o)
 	n = float(formula["bruto"])
 	res["tipo_dano"] = str(formula["tipo"])
 	res["bruto"] = n
+	res["bonus_fisico"] = float(bonus["fisico"])
+	res["bonus_magico"] = float(bonus["magico"])
 	if hsrc in ["b", "q", "e", "r", "s", "zona", "espinhos", "queimar", "explosao", "meteoro", "base"]:
 		t.hit_src = hsrc
 	elif s != null and s != t:
@@ -167,6 +323,11 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
 	var mitigado := mitigar(g, t, n, formula)
 	n = float(mitigado["final"])
+	if float(bonus["magico"]) > 0.0:
+		var mag := {"tipo": "magico", "penetracao": atributo(g, s, "penetracao_magica"),
+			"penetracao_pct": clampf(atributo(g, s, "penetracao_magica_pct"), 0.0, g.gv("penetracao_pct_maxima", 0.9)),
+			"parte_verdadeira": 0.0}
+		n += float(mitigar(g, t, float(bonus["magico"]), mag)["final"])
 	res["defesa_efetiva"] = float(mitigado["defesa_efetiva"])
 	res["reducao_defesa"] = float(mitigado["reducao"])
 	var near: bool = g.near_player(t, s)
@@ -197,6 +358,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 				g.mstats["parries"] = int(g.mstats.get("parries", 0)) + 1
 				g.last_parry_t = g.gtime
 			res["parry"] = true
+			if _heroi(s):
+				_ganhar_impeto(g, t)   # parry conta como bloqueio, sem dano no mesmo evento
 			IMPACTO.parry(g, t, near)
 			IMPACTO.limpar_som(g)
 			return res
@@ -206,7 +369,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		o = {"src": keep_src}
 		res["bloqueado"] = true
 		IMPACTO.bloqueio(g, t)
-	n = MORI.reduzir(g, t, s, n, hsrc)   # escudo de caixão erguido e Vigília Eterna
+	var acertou := true
+	n = MORI.reduzir(g, t, s, n, hsrc)   # escudo de caixão erguido
 	# vida "fantasma" (barra que desce devagar)
 	if t.ghost_d <= 0.0:
 		t.ghost_hp = maxf(t.ghost_hp, t.hp)
@@ -222,7 +386,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.sfx.play("escudo_quebra", -4.0)
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
-	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: parte do dano vai para o Mori ou para a lanterna
+	n = MORI.limitar(g, t, n, hsrc)   # Vigília Eterna: ninguém passa do piso de vida lá dentro
+	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: os ligados dividem o golpe
 	var real := minf(n, t.hp)
 	g.boletim.somar(g, t, "recebido", real)
 	if s != null and s.team != t.team:
@@ -285,8 +450,15 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 		o["nivel"] = IMPACTO.FB.nivel_golpe(hsrc, valor, g.sk(s, "b") if s != null else {}, bool(o.get("dot", false)))
 		IMPACTO.golpe(g, t, s, n, o, near)
 	res["aplicado"] = real
+	# Postura de Vanguarda: 1 Ímpeto por evento de bloqueio ou dano de herói, nunca os dois no mesmo golpe.
+	if acertou and _heroi(s) and s != t:
+		_ganhar_impeto(g, t)
+	# Ressonância Astral e consumo do Ímpeto só depois do acerto confirmado.
+	if acertou and s != null and s != t and _heroi(t):
+		_apos_acerto_valeron(g, s, bonus)
+		_apos_acerto_lyra(g, s, t, hsrc, bonus)
 	if t.hp <= 0.0:
-		MORI.segurar(g, t, hsrc)   # Vigília Eterna e Chama Teimosa
+		MORI.segurar(g, t, hsrc)   # Chama Teimosa
 	# carta "volta da morte": segura o golpe fatal uma vez por round
 	if t.hp <= 0.0 and CARTAS.segurar_morte(g, t):
 		IMPACTO.volta_da_morte(g, t)
@@ -345,7 +517,13 @@ static func morte(g, alvo, atacante) -> void:
 		# Carta cura_ao_abater (sede de sangue e afins) soma por cima no caos.
 		# Só o autor do abate cura: assistência não cura, morto não cura e o
 		# teto é a vida máxima. O anfitrião decide aqui e o snapshot leva a vida.
-		var pct: float = clampf(g.gv("cura_ao_eliminar_pct", 0.12), 0.0, 1.0)
+		var pct: float
+		if killer.cls == "dk":
+			# Pacto do Sepulcro substitui a cura global ao eliminar; considera a vida
+			# imediatamente antes do abate, sem envolver os herois que deram assistencia.
+			pct = 0.12 if killer.hp < killer.maxhp * 0.5 else 0.08
+		else:
+			pct = clampf(g.gv("cura_ao_eliminar_pct", 0.12), 0.0, 1.0)
 		if g.mode == "ffa":
 			pct += g.modv(killer, "cura_ao_abater")
 		if pct > 0.0:

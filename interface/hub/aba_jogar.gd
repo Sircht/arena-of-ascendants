@@ -40,9 +40,9 @@ static func sala_rect(i: int) -> Rect2:
 	var r := _linha(292, 38)
 	return Rect2(r.position.x + i * (r.size.x + 10.0) * 0.5, r.position.y, (r.size.x - 10.0) * 0.5, r.size.y)
 
-# rodapé: missões, passe, dojo e amigos
+# rodapé: missões, passe, dojo, amigos e guild
 static func rodape_rect(i: int) -> Rect2:
-	var partes := [0.23, 0.29, 0.27, 0.21]
+	var partes := [0.193, 0.257, 0.205, 0.21, 0.135]
 	var x := E.esq()
 	for k in range(i):
 		x += E.largura() * partes[k]
@@ -110,8 +110,8 @@ static func _rodape(g, mp: Vector2) -> void:
 	g.draw_line(Vector2(tela.position.x, RODAPE_Y), Vector2(tela.end.x, RODAPE_Y), E.LINHA_FRACA, 1.0)
 	var m := D.missoes(g)
 	var pa := D.passe(g)
-	var icones := ["missoes", "passe", "dojo", "amigos"]
-	for i in range(4):
+	var icones := ["missoes", "passe", "dojo", "amigos", "guild"]
+	for i in range(5):
 		var r := rodape_rect(i)
 		var clica := i != 2
 		var sobre := clica and r.has_point(mp)
@@ -138,6 +138,11 @@ static func _rodape(g, mp: Vector2) -> void:
 			3:
 				C.texto(g, D.resumo_amigos(g), Vector2(x, r.position.y + 40), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w - 16.0)
 				C.icone(g, "direita", Vector2(r.end.x - 14, r.get_center().y), 12.0, E.OURO_CLARO if sobre else E.OURO)
+			4:
+				C.texto(g, D.resumo_guild(), Vector2(x, r.position.y + 40), E.T_LEGENDA + 1, E.APAGADO, HORIZONTAL_ALIGNMENT_LEFT, w - 16.0)
+				C.icone(g, "direita", Vector2(r.end.x - 14, r.get_center().y), 12.0, E.OURO_CLARO if sobre else E.OURO)
+				if D.convites_guild() > 0:
+					C.aviso_novo(g, Vector2(r.position.x + 42, r.get_center().y - 12), D.convites_guild())
 
 
 # ---------------------------------------------------------------- clique
@@ -173,6 +178,8 @@ static func click(g, mp: Vector2) -> void:
 		g.sfx.play("click")
 	elif rodape_rect(3).has_point(mp):
 		g.UIH.AMIGOS.abrir(g)
+	elif rodape_rect(4).has_point(mp):
+		g.UIH.GUILD.abrir(g)
 
 
 # fora da sala personalizada são dois modos, sempre contra bots: Ascensão e Disputa das Runas (data/modos_menu.json)

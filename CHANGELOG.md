@@ -1,6 +1,18 @@
 ## Próxima versão: fim de partida com o time inteiro
 - Corrigido: na Disputa das Runas, a tela de fim de partida cortava o primeiro e o último jogador do time. Agora os cinco aparecem inteiros. Com até três jogadores a tela não muda.
 
+## Próxima versão: título fora da luta
+- O título do jogador agora aparece só na tela de carregamento da partida, no hub e na sala. Saiu de cima do personagem e do placar.
+- A tela de carregamento mostra a imagem de perfil de cada jogador, não mais o retrato do herói.
+
+## Próxima versão: Mori mais forte e mais móvel
+- E Elo da Lanterna: liga na hora todos os aliados por perto por 6 s. O elo acompanha cada um, cura aos poucos, divide o dano por igual entre os ligados e só quebra em quem se afasta. E de novo puxa o Mori até um deles, com um escudo. Sozinho, ele planta a lanterna, que leva 35% do dano dele, e o E puxa até ela.
+- R Vigília Eterna: ninguém morre dentro do círculo por 4 s, nem inimigo. Quem chega a 10% da vida não leva mais dano nem recebe cura até acabar. No fim, cura 15% da vida do Mori e dos aliados que ficaram. Não deixa mais o Mori lento e continua acesa se ele sair. A zona ainda mata.
+- SHIFT Marcha Fúnebre: avança mais longe, atropela quem está na frente, volta mais cedo e o escudo fica erguido por 2,5 s (era 1,2), mesmo atacando. Em troca, segura 40% do dano de frente (era 60%).
+- Q Jazigo de Lírios: dá dano ao abrir, cura mais, volta mais cedo, e o Mori anda mais rápido dentro do jardim.
+- Básico bate um pouco mais forte. O Mori não fala mais no balão durante a partida.
+- Rede: versão `aoa-lan-23` (todos na sala precisam da mesma versão).
+
 ## Próxima versão: Mori, o Coveiro que Não Enterra Ninguém
 - Herói novo, tanque de suporte: segura golpe com o escudo de caixão, cura com lírios e divide a dor dos aliados pela lanterna. Funciona sozinho na Ascensão e com o time na Disputa das Runas.
 - Passiva Chama Teimosa: o golpe que mataria deixa ele com 1 de vida e um escudo por 3 s. Volta em 90 s.
