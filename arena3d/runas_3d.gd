@@ -1,9 +1,10 @@
 extends Node3D
 # RUNAS E ESTÁTUAS EM 3D (Disputa das Runas). Só desenho: lê sim.runas; a regra é de nucleo/modo_runas.gd.
-# Cada runa é uma laje de pedra rachada com um símbolo próprio que acende na cor do dono (azul do seu
-# time, vermelho do inimigo, cinza sem dono). Com o cursor em cima ela acende: é nela que se clica.
-# Enquanto alguém captura, um feixe liga o herói à pedra, a cor dele sobe pelo símbolo e o trilho no chão
-# enche; no fim, uma onda abre. Desenho nos shaders runa_fio, runa_simbolo e runa_canal_chao.
+# Cada runa é uma mão de pedra que rasgou o chão, com a algema partida: segura uma esfera de luz com um símbolo
+# próprio, e as rachaduras dela acendem na cor do dono (azul do seu time, vermelho do inimigo, cinza sem dono). Com o cursor em cima ela acende: é nela que se clica.
+# Enquanto alguém captura, um feixe liga o herói à esfera, a cor dele sobe pelas rachaduras e pela esfera, e o trilho no chão
+# enche; no fim, uma onda abre. Desenho nos shaders mao_runica, runa_esfera, runa_simbolo,
+# runa_fio e runa_canal_chao; modelo em ferramentas/blender/mao_runica.py.
 # Em cada base, uma estátua rúnica acesa na cor do time. Medidas em metros.
 
 const CORES := preload("res://interface/cores_leitura.gd")
@@ -11,12 +12,18 @@ const REGRA := preload("res://nucleo/modo_runas.gd")
 const HUD := preload("res://interface/hud_runas.gd")
 const NEUTRO := Color(0.86, 0.88, 0.95)
 
-# símbolo de cada runa: traços em volta de (0, 0), y para cima
+# símbolo de cada runa: traços em volta de (0, 0), y para cima. São inventados (gema, asas, coroa):
+# não usar runa nórdica de verdade, porque algumas viraram símbolo de ódio
 const SIMBOLOS := [
 	[[0, 0.62, 0.42, 0], [0.42, 0, 0, -0.62], [0, -0.62, -0.42, 0], [-0.42, 0, 0, 0.62], [0, 0.3, 0, -0.3]],
-	[[-0.34, 0.55, 0.34, 0.2], [0.34, 0.2, -0.34, -0.15], [-0.34, -0.15, 0.34, -0.5]],
-	[[0, 0.62, 0, -0.62], [0, 0.35, 0.4, 0.62], [0, 0.35, -0.4, 0.62], [0, -0.1, 0.36, -0.4], [0, -0.1, -0.36, -0.4]],
+	[[-0.44, 0.1, 0, 0.52], [0, 0.52, 0.44, 0.1], [-0.44, -0.38, 0, 0.04], [0, 0.04, 0.44, -0.38]],
+	[[-0.46, 0.38, -0.36, -0.36], [-0.36, -0.36, 0.36, -0.36], [0.36, -0.36, 0.46, 0.38], [0.46, 0.38, 0, -0.04], [0, -0.04, -0.46, 0.38]],
 ]
+
+const ESFERA := Vector3(-0.02, 3.34, -0.14)   # onde a luz flutua, entre a palma e os dedos
+const ESFERA_R := 0.47
+const PE_M := 0.1       # a captura sobe desta altura...
+const TOPO_M := 3.9    # ...até esta
 
 var _runas: Array = []         # um dicionário por runa, montado em _criar_runa
 var _bases: Array = []         # {brilho, faixa, campo, veu}
@@ -34,16 +41,6 @@ func preparar(mapa) -> void:
 static func _material(shader: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = load("res://shaders/%s.gdshader" % shader)
-	return m
-
-
-static func _pedra(cor: Color) -> StandardMaterial3D:
-	var m := StandardMaterial3D.new()
-	m.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
-	m.albedo_color = cor
-	m.uv1_triplanar = true
-	m.uv1_scale = Vector3.ONE * 0.3
-	m.roughness = 0.95
 	return m
 
 
@@ -82,6 +79,22 @@ static func _malha_anel(de: float, ate: float, k: float) -> ArrayMesh:
 	return st.commit()
 
 
+# círculo partido em arcos, com uma ponta para fora no fim de cada um, como um elo aberto
+static func _malha_arcos(de: float, ate: float, quantos: int) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	st.set_normal(Vector3.UP)
+	for q in range(quantos):
+		for i in range(12):
+			var a := Vector2.from_angle(TAU * (q + 0.05 + 0.90 * i / 12.0) / quantos)
+			var b := Vector2.from_angle(TAU * (q + 0.05 + 0.90 * (i + 1) / 12.0) / quantos)
+			var fa := ate + (0.12 if i == 0 else 0.0)
+			var fb := ate + (0.12 if i == 11 else 0.0)
+			for p: Vector2 in [a * de, a * fa, b * fb, a * de, b * fb, b * de]:
+				st.add_vertex(Vector3(p.x, 0, p.y))
+	return st.commit()
+
+
 static func _chao() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -108,37 +121,45 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	no.name = "Runa_%d" % i
 	no.position = Vector3(centro.x, 0, centro.y)
 	add_child(no)
-	var pedra := _pedra(Color("8d94a8"))
-	_peca(no, _tronco(0.78, 0.98, 0.34, 8), Vector3(0, 0.17, 0), _pedra(Color("6d7288")))
-	_peca(no, _tronco(0.60, 0.72, 0.16, 8), Vector3(0, 0.42, 0), _pedra(Color("d5ac66")))
-	# a laje flutua um palmo acima do pedestal, de frente para a câmera
+	var brilho_mao := _material("mao_runica")
+	brilho_mao.set_shader_parameter("grao", load("res://assets/arena3d/laje_pintada.png"))
+	brilho_mao.set_shader_parameter("pe_m", PE_M)
+	brilho_mao.set_shader_parameter("topo_m", TOPO_M)
+	var cena := (load("res://assets/arena3d/runas/mao_runica.glb") as PackedScene).instantiate()
+	for par in [["mao", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], ["mao_lod1", GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
+		_peca(no, (cena.find_child(par[0], true, false) as MeshInstance3D).mesh, Vector3.ZERO, brilho_mao).cast_shadow = par[1]
+	cena.free()
+	# a esfera flutua na palma, com o símbolo da runa virado para a câmera
 	var laje := Node3D.new()
-	laje.position = Vector3(0, 0.78, 0)
-	laje.rotation_degrees.x = -14.0
+	laje.position = ESFERA
 	no.add_child(laje)
-	var corpo := _peca(laje, _tronco(0.40, 0.72, 1.75, 6), Vector3(0, 0.88, 0), pedra)
-	corpo.scale.z = 0.48
-	corpo.rotation.y = PI / 6.0
-	var ponta := _peca(laje, _tronco(0.0, 0.40, 0.42, 6), Vector3(0, 1.96, 0), pedra)
-	ponta.scale.z = 0.48
-	ponta.rotation.y = PI / 6.0
+	var bola := SphereMesh.new()
+	bola.radius = ESFERA_R
+	bola.height = ESFERA_R * 2.0
+	bola.radial_segments = 24
+	bola.rings = 12
+	var luz_bola := _material("runa_esfera")
+	luz_bola.set_shader_parameter("pe_m", PE_M)
+	luz_bola.set_shader_parameter("topo_m", TOPO_M)
+	_peca(laje, bola, Vector3.ZERO, luz_bola, false)
 	var brilho := _material("runa_simbolo")
+	brilho.set_shader_parameter("pe_m", PE_M)
+	brilho.set_shader_parameter("topo_m", TOPO_M)
 	var simbolo := Node3D.new()
-	simbolo.position = Vector3(0, 0.98, 0.30)
-	simbolo.rotation_degrees.x = -5.0
+	simbolo.rotation_degrees.x = -50.0
 	laje.add_child(simbolo)
 	for t in SIMBOLOS[i % SIMBOLOS.size()]:
-		var a := Vector3(t[0], t[1], 0) * 0.82
-		var b := Vector3(t[2], t[3], 0) * 0.82
+		var a := Vector3(t[0], t[1], 0) * 0.52
+		var b := Vector3(t[2], t[3], 0) * 0.52
 		var traco := BoxMesh.new()
-		traco.size = Vector3(a.distance_to(b) + 0.07, 0.10, 0.10)
-		_peca(simbolo, traco, (a + b) * 0.5, brilho, false).rotation.z = (b - a).angle_to(Vector3.RIGHT) * (1.0 if b.y >= a.y else -1.0)
+		traco.size = Vector3(a.distance_to(b) + 0.03, 0.065, 0.03)
+		_peca(simbolo, traco, (a + b) * 0.5 + Vector3(0, 0, ESFERA_R + 0.03), brilho, false).rotation.z = (b - a).angle_to(Vector3.RIGHT) * (1.0 if b.y >= a.y else -1.0)
 	for k in range(3):
-		var lasca := _peca(no, _tronco(0.0, 0.11, 0.30, 4), Vector3.ZERO, brilho, false)
+		var lasca := _peca(no, _tronco(0.0, 0.06, 0.18, 4), Vector3.ZERO, brilho, false)
 		lasca.name = "Lasca_%d" % k
 	var chao := _chao()
 	var raio := REGRA.n("raio_m", 3.2)
-	var borda := _peca(no, _malha_anel(raio - 0.10, raio, 1.0), Vector3(0, 0.13, 0), chao, false)
+	var borda := _peca(no, _malha_arcos(raio - 0.10, raio, 6), Vector3(0, 0.13, 0), chao, false)
 	var plano := PlaneMesh.new()
 	plano.size = Vector2.ONE * raio * 2.0
 	var anel := _peca(no, plano, Vector3(0, 0.14, 0), _material("runa_canal_chao"), false)
@@ -153,9 +174,9 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	luz.omni_range = 6.0
 	luz.light_energy = 0.8
 	luz.shadow_enabled = false
-	luz.position = Vector3(0, 1.9, 0.9)
+	luz.position = ESFERA + Vector3(0, 0.1, 0.7)
 	no.add_child(luz)
-	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "luz": luz, "pedra": pedra,
+	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "luz": luz, "mao": brilho_mao, "bola": luz_bola,
 		"fio": fio, "fio_a": 0.0, "canal": 0.0, "k": 0.0, "foco": 0.0, "cor": NEUTRO, "cor_nova": NEUTRO, "dono": -1, "pulso": 0.0, "giro": 0.0})
 
 
@@ -232,21 +253,20 @@ func atualizar(sim, dt: float) -> void:
 			v["cor_nova"] = _cor(sim, quem.team)
 			v["k"] = k
 		var canal := float(v["canal"])
-		var m: ShaderMaterial = v["brilho"]
-		m.set_shader_parameter("cor", cor)
-		m.set_shader_parameter("cor_nova", v["cor_nova"])
-		m.set_shader_parameter("k", k)
-		m.set_shader_parameter("forca", forca)
+		for m: ShaderMaterial in [v["brilho"], v["mao"], v["bola"]]:
+			m.set_shader_parameter("cor", cor)
+			m.set_shader_parameter("cor_nova", v["cor_nova"])
+			m.set_shader_parameter("k", k)
+			m.set_shader_parameter("forca", forca)
 		(v["luz"] as OmniLight3D).light_color = cor.lerp(v["cor_nova"], canal)
 		(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45 + canal * (0.5 + 0.9 * k)
-		(v["pedra"] as StandardMaterial3D).albedo_color = Color("8d94a8").lerp(cor.lerp(v["cor_nova"], canal * k), 0.0 if dono < 0 and canal <= 0.0 else 0.35)
 		(v["borda"] as StandardMaterial3D).albedo_color = Color(cor.lerp(Color.WHITE, 0.5 * float(v["foco"])), 0.75 + 0.25 * float(v["foco"]))
-		(v["laje"] as Node3D).position.y = 0.78 + 0.05 * sin(_t * 1.3 + i) + 0.18 * float(v["pulso"])
+		(v["laje"] as Node3D).position.y = ESFERA.y + 0.05 * sin(_t * 1.3 + i) + 0.18 * float(v["pulso"])
 		v["giro"] = float(v["giro"]) + dt * (0.9 + 4.0 * canal * float(v["k"]))   # as lascas aceleram e se juntam
 		for j in range(3):
 			var ang := float(v["giro"]) + TAU * j / 3.0
 			var lasca := (v["no"] as Node3D).get_node("Lasca_%d" % j) as Node3D
-			lasca.position = Vector3(cos(ang), 0, sin(ang)) * (1.05 - 0.2 * canal * float(v["k"])) + Vector3(0, 1.5 + 0.25 * sin(_t * 1.7 + j * 2.0), 0)
+			lasca.position = Vector3(cos(ang), 0, sin(ang)) * (0.62 - 0.16 * canal * float(v["k"])) + Vector3(ESFERA.x, ESFERA.y + 0.12 * sin(_t * 1.7 + j * 2.0), ESFERA.z)
 		var anel: MeshInstance3D = v["anel"]
 		anel.visible = canal > 0.0 or float(v["pulso"]) > 0.0
 		if anel.visible:
@@ -271,7 +291,7 @@ func _fio(v: Dictionary, quem, sim, k: float, dt: float) -> void:
 	if not ve:
 		return
 	var no: Node3D = v["no"]
-	var pedra := no.position + Vector3(0, 1.75, 0.15)
+	var pedra := no.position + ESFERA
 	var corpo := Vector3((quem.x - sim.CENTER.x) / REGRA.PPM, 1.2, (quem.y - sim.CENTER.y) / REGRA.PPM)
 	var rumo := pedra - corpo
 	rumo.y = 0.0
