@@ -79,7 +79,7 @@ static func cobrir() -> void:
 
 # chamado a cada quadro pelo main.gd, antes do desenho
 static func sincronizar(g) -> void:
-	var livre: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not g.logout_confirm
+	var livre: bool = g.state == "hub" and not g.lan_open and not g.hadm_open and not g.pause_open and not g.logout_confirm and not g.admin_console_aberto
 	for nome in _mostrados:
 		var le := de(g, nome)
 		var ver: bool = livre and Engine.get_process_frames() - int(_mostrados[nome]) <= 1

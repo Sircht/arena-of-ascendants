@@ -1,11 +1,16 @@
 extends SceneTree
-# Print da aba CONFIG do hub: som, idioma, tela, perfil e conquistas direto na tela, sem submenu.
-# Uso: xvfb-run godot --path . --resolution 1600x1000 -s res://ferramentas/print_config.gd -- <pasta> [pt|en]
+# Prints das abas de Configurações (hub e menu do ESC) e do console de admin (hub e partida).
+# A conta online é de mentira e só existe na memória deste script.
+# Uso: xvfb-run godot --path . --resolution 1600x900 -s res://ferramentas/print_config.gd -- <pasta> [pt|en]
+
+const INICIO := 45     # a vinheta de abertura já saiu
+const ESPERA := 8      # quadros entre arrumar a tela e fotografar
 
 var g
 var out := "user://prints-config"
 var idioma := "pt"
 var frames := 0
+var cenas: Array = []
 
 
 func _initialize() -> void:
@@ -17,19 +22,60 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
+	for aba in ["jogo", "controles", "video", "som"]:
+		cenas.append(["hub_" + aba, _hub.bind("Jogador", aba, false)])
+	cenas.append(["hub_admin", _hub.bind("Saint", "admin", true)])
+	cenas.append(["hub_admin_sem_rede", _hub.bind("Saint", "admin", false)])
+	cenas.append(["esc_admin", _esc])
+	cenas.append(["console_hub", _console.bind("hub")])
+	cenas.append(["console_partida", _console.bind("play")])
+
+
+func _conta(nome: String, online: bool) -> void:
+	g.acc_name = nome
+	g.is_adm = nome == "Saint"
+	g.supabase.sessao = {"access_token": "x", "user_id": "x", "email": ""} if online else {}
+	g.pause_open = false
+	g.admin_console_aberto = false
+
+
+func _hub(nome: String, aba: String, online: bool) -> void:
+	_conta(nome, online)
+	g.go_hub()
+	g.hub_tab = "config"
+	g.UIPA.CFG.aba = aba
+
+
+func _esc() -> void:
+	_hub("Saint", "admin", true)
+	g.hub_tab = "jogar"
+	g.open_settings()
+
+
+func _console(tela: String) -> void:
+	_hub("Saint", "admin", true)
+	if tela == "play":
+		g.my_cls = "war"
+		g.mode = "treino"
+		g.start_training()
+	g.admin_abrir_console()
 
 
 func _process(_dt: float) -> bool:
 	frames += 1
-	if frames == 6:
-		g.acc_name = "Christopher"
+	if frames < INICIO:
+		return false
+	if frames == INICIO:
 		g.settings["idioma"] = idioma
 		g.UI.IDIOMA.definir(idioma)
-		g.go_hub()
-		g.hub_tab = "config"
-	if frames == 45:
-		var nome := "config_tudo_na_tela_%s.png" % idioma
-		root.get_texture().get_image().save_png(out.path_join(nome))
-		print("print: ", nome)
-		return true
+	var passo := frames - INICIO
+	var i := int(passo / ESPERA)
+	if passo % ESPERA == 0:
+		if i > 0:
+			var nome := "%s_%s.png" % [cenas[i - 1][0], idioma]
+			root.get_texture().get_image().save_png(out.path_join(nome))
+			print("print: ", nome)
+		if i == cenas.size():
+			return true
+		cenas[i][1].call()
 	return false

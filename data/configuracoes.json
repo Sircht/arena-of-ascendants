@@ -1,9 +1,38 @@
 {
-  "_LEIA": "Configurações do jogo. grupos = o que aparece na lista geral, em que coluna e em que ordem. minimapa = o que aparece na tela de ajuste do minimapa. dojo = o que aparece na aba que o ESC abre no Dojo. linhas = tipo de cada controle: porcento (min, max e cem = o valor que aparece como 100%), liga, opcoes ou botao. padroes = valor de quem nunca mexeu; mapa_x e mapa_y = canto de baixo à direita do minimapa na tela 960x600. Os textos ficam em data/hub_textos.json, bloco config.",
+  "_LEIA": "Configurações do jogo. grupos = as abas, na ordem em que aparecem, com o ícone (assets/interface/hub/icones) e as linhas de cada uma; so_admin = aba que só aparece para quem tem cargo. minimapa = o que aparece na tela de ajuste do minimapa. dojo = o que aparece na aba que o ESC abre no Dojo. linhas = tipo de cada controle: porcento (min, max e cem = o valor que aparece como 100%), liga, opcoes, botao ou info (só leitura). padroes = valor de quem nunca mexeu; mapa_x e mapa_y = canto de baixo à direita do minimapa na tela 960x600. Os textos ficam em data/hub_textos.json, bloco config.",
   "grupos": [
     {
+      "id": "jogo",
+      "icone": "engrenagem",
+      "linhas": [
+        "idioma",
+        "tremor",
+        "numeros_dano",
+        "compartilhar"
+      ]
+    },
+    {
+      "id": "controles",
+      "icone": "controle",
+      "linhas": [
+        "teclas",
+        "atacar_segurando",
+        "minimapa"
+      ]
+    },
+    {
+      "id": "video",
+      "icone": "monitor",
+      "linhas": [
+        "qualidade",
+        "tela_cheia",
+        "zoom",
+        "mostrar_fps"
+      ]
+    },
+    {
       "id": "som",
-      "coluna": 0,
+      "icone": "som",
       "linhas": [
         "volume",
         "musica",
@@ -14,33 +43,15 @@
       ]
     },
     {
-      "id": "controles",
-      "coluna": 0,
+      "id": "admin",
+      "icone": "escudo",
+      "so_admin": true,
       "linhas": [
-        "teclas",
-        "atacar_segurando",
-        "minimapa"
-      ]
-    },
-    {
-      "id": "video",
-      "coluna": 1,
-      "linhas": [
-        "qualidade",
-        "tela_cheia",
-        "zoom",
-        "mostrar_fps"
-      ]
-    },
-    {
-      "id": "jogo",
-      "coluna": 1,
-      "linhas": [
-        "idioma",
-        "tremor",
-        "numeros_dano",
-        "compartilhar",
-        "modo_admin"
+        "admin_conta",
+        "admin_cargo",
+        "admin_rede",
+        "modo_admin",
+        "admin_console"
       ]
     }
   ],
@@ -149,9 +160,24 @@
         "en"
       ]
     },
-    "dojo_agressividade": { "tipo": "porcento", "min": 0.0, "max": 1.0, "cem": 1.0 },
-    "dojo_limiar_recuo": { "tipo": "porcento", "min": 0.0, "max": 0.8, "cem": 1.0 },
-    "dojo_valor_buff": { "tipo": "porcento", "min": 0.0, "max": 2.0, "cem": 1.0 },
+    "dojo_agressividade": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "dojo_limiar_recuo": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 0.8,
+      "cem": 1.0
+    },
+    "dojo_valor_buff": {
+      "tipo": "porcento",
+      "min": 0.0,
+      "max": 2.0,
+      "cem": 1.0
+    },
     "dojo_inimigo": {
       "tipo": "opcoes",
       "opcoes": [
@@ -206,6 +232,18 @@
     },
     "modo_admin": {
       "tipo": "liga"
+    },
+    "admin_conta": {
+      "tipo": "info"
+    },
+    "admin_cargo": {
+      "tipo": "info"
+    },
+    "admin_rede": {
+      "tipo": "info"
+    },
+    "admin_console": {
+      "tipo": "botao"
     }
   },
   "padroes": {

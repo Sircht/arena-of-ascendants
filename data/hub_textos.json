@@ -449,9 +449,10 @@
   "voltar": "Voltar",
   "grupos": {
    "som": "Som",
-   "controles": "Controles e minimapa",
+   "controles": "Controles",
    "video": "Vídeo",
-   "jogo": "Jogo"
+   "jogo": "Jogo",
+   "admin": "Admin"
   },
   "linhas": {
    "volume": "Volume geral",
@@ -476,7 +477,11 @@
    "tremor": "Tremida da tela",
    "numeros_dano": "Números de dano",
    "compartilhar": "Enviar dados anônimos",
-   "modo_admin": "Modo admin (console na crase)",
+   "modo_admin": "Modo admin",
+   "admin_conta": "Conta",
+   "admin_cargo": "Cargo",
+   "admin_rede": "Conexão",
+   "admin_console": "Console de admin",
    "dojo_ult": "Ult cheia",
    "dojo_heroi": "Seu herói",
    "dojo_simulador": "Herói simulado",
@@ -502,8 +507,21 @@
   "botoes": {
    "teclas": "Alterar",
    "minimapa": "Ajustar",
+   "admin_console": "Abrir",
+   "admin_entrar": "Entrar online",
    "dojo_heroi": "Trocar (H)",
    "dojo_simulador": "Trazer"
+  },
+  "admin": {
+   "saint": "Suprema",
+   "admin": "Admin",
+   "moderador": "Moderador",
+   "online": "Online",
+   "offline": "Só neste PC",
+   "pronto": "Também abre com a tecla crase, à direita do P no teclado brasileiro. No chat, use /admin ajuda.",
+   "desligado": "Ligue o modo admin para abrir o console.",
+   "sem_rede": "Você entrou só neste PC, por isso o console fica fechado. No lobby, clique em Entrar online e use o e-mail e a senha da conta online.",
+   "recusada": "O servidor recusou esta senha e o jogo entrou só neste PC, por isso o console fica fechado. Entre de novo com a senha da conta online."
   },
   "minimapa": {
    "titulo": "Minimapa",

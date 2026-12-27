@@ -1,8 +1,9 @@
 extends RefCounted
 # LISTA DE CONFIGURAÇÕES: a mesma lista aparece na aba Configurações do hub (interface/hub/aba_config.gd),
 # no menu do ESC (interface/ui_pause.gd) e, com as linhas do Dojo, na aba que o ESC abre no Dojo.
+# Cada grupo é uma aba na faixa da esquerda; a de admin só aparece para quem tem cargo.
 #
-# Quer mudar o que aparece, a ordem, o padrão ou o limite? data/configuracoes.json.
+# Quer mudar as abas, o que aparece, a ordem, o padrão ou o limite? data/configuracoes.json.
 # Quer mudar o texto? data/hub_textos.json, bloco "config".
 # Aqui fica só o que cada linha FAZ (valor, mudar) e como ela é desenhada. Tudo vale na hora e fica
 # salvo neste PC (ui_pause.gd save_settings).
@@ -13,16 +14,20 @@ const TX := preload("res://interface/hub/textos.gd")
 const IDIOMA := preload("res://interface/idioma.gd")
 const ARQ := "res://data/configuracoes.json"
 
-const COLUNA := 280.0          # largura de cada coluna da lista (o hub usa menos quando falta espaço)
-const ENTRE_COLUNAS := 28.0
-const LINHA := 38.0            # altura de cada linha
-const TITULO := 34.0           # altura do nome do grupo
-const ENTRE_GRUPOS := 16.0
+const FAIXA := 142.0           # largura da faixa de abas
+const ABA := 38.0              # altura de cada aba
+const VAO_FAIXA := 24.0        # espaço entre a faixa e as linhas
+const LINHA := 38.0            # altura de cada linha no Dojo e no minimapa
+const LINHA_ABA := 44.0        # altura de cada linha dentro de uma aba
+const TITULO := 42.0           # altura do nome da aba, em cima das linhas
+const AVISO := 58.0            # espaço da explicação embaixo das linhas de admin
+const CONTROLE_ABA := 220.0    # largura do controle dentro de uma aba
 const CONTROLE := 156.0        # largura do controle deslizante, do seletor e do botão
 const ROTULO_MIN := 122.0      # espaço do nome da linha, menos nas que têm "largura" própria nos dados
 const NUMERO := 50.0           # espaço do "85%"
 
 static var _dados := {}
+static var aba := "jogo"              # aba aberta, a mesma no hub e no menu do ESC
 static var _trilho := Rect2()         # trilho do deslizante que foi pego
 
 
@@ -48,31 +53,63 @@ static func limites(id: String) -> Array:
 	return [float(i.get("min", 0.0)), float(i.get("max", 1.0)), float(i.get("cem", 1.0))]
 
 
-# ---------------------------------------------------------------- onde fica cada linha
-static func tamanho(conta := "", email := "") -> Vector2:
-	var fundo := 0.0
-	for l in linhas(Vector2.ZERO, COLUNA, conta, email):
-		fundo = maxf(fundo, l["r"].end.y)
-	return Vector2(COLUNA * 2.0 + ENTRE_COLUNAS, fundo)
+# ---------------------------------------------------------------- abas
+## Abas que esta conta vê. admin = a conta tem cargo (main.gd, admin_tem_cargo).
+static func abas(admin := false) -> Array:
+	return dados()["grupos"].filter(func(grupo): return admin or not grupo.get("so_admin", false))
 
 
-## Linhas da lista geral com o canto em `origem`: [{id, tipo, r (linha inteira), c (controle)}].
-## tipo "grupo" é o nome do grupo.
-static func linhas(origem: Vector2, coluna := COLUNA, conta := "", email := "") -> Array:
-	var out: Array = []
-	var y := [0.0, 0.0]
+## Grupo da aba aberta. Quem perdeu o cargo com a aba de admin aberta volta para a primeira.
+static func aberta(admin := false) -> Dictionary:
+	var lista := abas(admin)
+	for grupo in lista:
+		if grupo["id"] == aba:
+			return grupo
+	return lista[0]
+
+
+## Aba onde a linha mora ("" = nenhuma).
+static func aba_de(id: String) -> String:
 	for grupo in dados()["grupos"]:
-		var col := int(grupo["coluna"])
-		if y[col] > 0.0:
-			y[col] += ENTRE_GRUPOS
-		var x := origem.x + col * (coluna + ENTRE_COLUNAS)
-		out.append({"id": grupo["id"], "tipo": "grupo", "r": Rect2(x, origem.y + y[col], coluna, TITULO)})
-		y[col] += TITULO
-		for id in grupo["linhas"]:
-			if id == "modo_admin" and conta.strip_edges().to_lower() != "saint" and email.strip_edges().to_lower() != "christopher.jsc@icloud.com":
-				continue
-			out.append(_linha(id, Rect2(x, origem.y + y[col], coluna, LINHA)))
-			y[col] += LINHA
+		if id in grupo["linhas"]:
+			return grupo["id"]
+	return ""
+
+
+static func aba_rect(origem: Vector2, i: int) -> Rect2:
+	return Rect2(origem.x, origem.y + i * (ABA + 4.0), FAIXA, ABA)
+
+
+## Clique na faixa de abas: true se caiu em uma.
+static func click_abas(g, origem: Vector2, mp: Vector2) -> bool:
+	var lista := abas(g.admin_tem_cargo())
+	for i in range(lista.size()):
+		if aba_rect(origem, i).has_point(mp):
+			aba = lista[i]["id"]
+			g.sfx.play("click", -4.0)
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- onde fica cada linha
+## Altura que serve para a aba mais cheia: o painel não muda de tamanho ao trocar de aba.
+static func altura(admin := false) -> float:
+	var maior := 0.0
+	for grupo in abas(admin):
+		maior = maxf(maior, TITULO + grupo["linhas"].size() * LINHA_ABA + (AVISO if grupo.get("so_admin", false) else 0.0))
+	return maior
+
+
+static func _conteudo(origem: Vector2, largura: float) -> Rect2:
+	return Rect2(origem.x + FAIXA + VAO_FAIXA, origem.y, largura - FAIXA - VAO_FAIXA, 0.0)
+
+
+## Linhas da aba aberta, com o canto da faixa em `origem`: [{id, tipo, r (linha inteira), c (controle)}].
+static func linhas(origem: Vector2, largura: float, admin := false) -> Array:
+	var out: Array = []
+	var q := _conteudo(origem, largura)
+	for id in aberta(admin)["linhas"]:
+		out.append(_linha(id, Rect2(q.position.x, q.position.y + TITULO + out.size() * LINHA_ABA, q.size.x, LINHA_ABA), CONTROLE_ABA))
 	return out
 
 
@@ -84,10 +121,10 @@ static func linhas_de(chave: String, r: Rect2) -> Array:
 	return out
 
 
-static func _linha(id: String, r: Rect2) -> Dictionary:
+static func _linha(id: String, r: Rect2, controle := CONTROLE) -> Dictionary:
 	var tipo := str(info(id).get("tipo", ""))
-	var larg := float(info(id).get("largura", minf(CONTROLE, r.size.x - ROTULO_MIN)))
-	var c := Rect2(r.end.x - larg, r.position.y + 5.0, larg, r.size.y - 10.0)
+	var larg := float(info(id).get("largura", minf(controle, r.size.x - ROTULO_MIN)))
+	var c := Rect2(r.end.x - larg, r.get_center().y - 14.0, larg, 28.0)
 	if tipo == "liga":
 		c = Rect2(r.end.x - 46.0, r.get_center().y - 11.0, 46.0, 22.0)
 	return {"id": id, "tipo": tipo, "r": r, "c": c}
@@ -98,8 +135,8 @@ static func trilho_de(l: Dictionary) -> Rect2:
 	return Rect2(c.position.x + 6.0, c.get_center().y - 2.0, c.size.x - 6.0 - NUMERO, 4.0)
 
 
-static func trilho(id: String, origem: Vector2, coluna := COLUNA) -> Rect2:
-	for l in linhas(origem, coluna):
+static func trilho(id: String, origem: Vector2, largura: float) -> Rect2:
+	for l in linhas(origem, largura):
 		if l["id"] == id and l["tipo"] == "porcento":
 			return trilho_de(l)
 	return Rect2()
@@ -110,6 +147,9 @@ static func trilho(id: String, origem: Vector2, coluna := COLUNA) -> Rect2:
 static func valor(g, id: String) -> Variant:
 	match id:
 		"zoom": return g.view_zoom_target
+		"admin_conta": return g.acc_name
+		"admin_cargo": return TX.t("config.admin." + g.admin_cargo_atual()) if g.admin_tem_cargo() else ""
+		"admin_rede": return TX.t("config.admin." + ("online" if g.admin_online() else "offline"))
 		"idioma": return IDIOMA.atual
 		"dojo_ult": return g.dojo_ult_cheia
 		"dojo_cd": return g.tr_nocd
@@ -139,6 +179,18 @@ static func mudar(g, id: String, novo: Variant) -> void:
 		g.update_pass_hint()
 
 
+## O botão do console abre o console ou, no lobby sem internet na conta, leva para o login.
+static func _console_ativo(g) -> bool:
+	return g.admin_pode_abrir() or (g.state == "hub" and not g.admin_online())
+
+
+## Por que o console abre ou não abre, em uma frase.
+static func aviso_admin(g) -> String:
+	if not g.admin_online():
+		return "recusada" if g.supabase != null and g.supabase.senha_recusada else "sem_rede"
+	return "pronto" if g.admin_pode_abrir() else "desligado"
+
+
 static func porcento(g, id: String) -> int:
 	return roundi(float(valor(g, id)) / limites(id)[2] * 100.0)
 
@@ -152,7 +204,7 @@ static func fracao(g, id: String) -> float:
 ## Clique numa das linhas. Devolve o id ("" = clicou fora). Botão não faz nada aqui: quem chamou decide.
 static func click(g, lista: Array, mp: Vector2) -> String:
 	for l in lista:
-		var c: Rect2 = l["c"] if l.has("c") else Rect2()
+		var c: Rect2 = l["c"]
 		match l["tipo"]:
 			"porcento":
 				if trilho_de(l).grow_individual(8, 12, 8, 12).has_point(mp):
@@ -176,6 +228,9 @@ static func click(g, lista: Array, mp: Vector2) -> String:
 					return l["id"]
 			"botao":
 				if c.has_point(mp):
+					if l["id"] == "admin_console" and not _console_ativo(g):
+						g.sfx.play("block")
+						return ""
 					g.sfx.play("click", -4.0)
 					return l["id"]
 	return ""
@@ -205,14 +260,35 @@ static func soltar(g) -> void:
 
 
 # ---------------------------------------------------------------- desenho
+## Faixa de abas, nome da aba aberta e as linhas dela.
+static func draw_abas(g, origem: Vector2, largura: float, mp: Vector2) -> void:
+	var admin: bool = g.admin_tem_cargo()
+	var atual := aberta(admin)
+	var lista := abas(admin)
+	for i in range(lista.size()):
+		var r := aba_rect(origem, i)
+		var on: bool = lista[i]["id"] == atual["id"]
+		var sobre := r.has_point(mp)
+		C.UI.hov(g, r, sobre)
+		if on or sobre:
+			C.placa(g, r, Color(E.AZUL_TOPO, 0.42) if on else E.CAMPO_HOVER, Color(E.AZUL_BASE, 0.55) if on else E.CAMPO, E.LINHA if on else E.LINHA_FRACA, 6.0)
+		if on:
+			g.draw_rect(Rect2(r.position.x, r.position.y + 9.0, 2.5, r.size.y - 18.0), E.OURO_CLARO)
+		C.icone(g, lista[i]["icone"], Vector2(r.position.x + 24.0, r.get_center().y), 18.0, E.OURO_CLARO if on else (E.OURO if sobre else E.APAGADO))
+		C.texto(g, TX.t("config.grupos." + lista[i]["id"]), Vector2(r.position.x + 44.0, r.get_center().y + 5.0), E.T_DESTAQUE, E.MARFIM if on else E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 50.0)
+	var q := _conteudo(origem, largura)
+	C.nobre(g, TX.t("config.grupos." + atual["id"]), q.position + Vector2(0, 24), E.T_SECAO + 2, E.OURO_CLARO)
+	g.draw_line(q.position + Vector2(0, TITULO - 6.0), Vector2(q.end.x, q.position.y + TITULO - 6.0), E.LINHA_FRACA, 1.0)
+	var linhas_ := linhas(origem, largura, admin)
+	draw(g, linhas_, mp)
+	if atual.get("so_admin", false):
+		C.paragrafo(g, TX.t("config.admin." + aviso_admin(g)), Vector2(q.position.x, linhas_[-1]["r"].end.y + 18.0), q.size.x, E.T_CORPO, E.APAGADO, 3)
+
+
 static func draw(g, lista: Array, mp: Vector2) -> void:
 	for l in lista:
 		var r: Rect2 = l["r"]
 		var id: String = l["id"]
-		if l["tipo"] == "grupo":
-			C.nobre(g, TX.t("config.grupos." + id), r.position + Vector2(0, 19), E.T_SECAO, E.OURO_CLARO)
-			g.draw_line(Vector2(r.position.x, r.end.y - 6.0), Vector2(r.end.x, r.end.y - 6.0), E.LINHA_FRACA, 1.0)
-			continue
 		var c: Rect2 = l["c"]
 		var meio := r.get_center().y
 		C.texto(g, TX.t("config.linhas." + id), Vector2(r.position.x, meio + 4.5), E.T_CORPO + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, c.position.x - r.position.x - 5.0)
@@ -225,5 +301,11 @@ static func draw(g, lista: Array, mp: Vector2) -> void:
 			"opcoes":
 				var ids: Array = info(id)["opcoes"]
 				C.segmentos(g, c, ids.map(func(o): return TX.t("config.opcoes." + o)), ids.find(valor(g, id)), mp)
+			"info":
+				var cor := E.MARFIM
+				if id == "admin_rede":
+					cor = E.BOM if g.admin_online() else E.RUIM
+				C.texto(g, str(valor(g, id)), Vector2(c.position.x, meio + 5.0), E.T_DESTAQUE, cor, HORIZONTAL_ALIGNMENT_RIGHT, c.size.x)
 			"botao":
-				C.botao(g, c, TX.t("config.botoes." + id), mp, "comum", true, E.T_CORPO)
+				var nome := "admin_entrar" if id == "admin_console" and not g.admin_online() else id
+				C.botao(g, c, TX.t("config.botoes." + nome), mp, "comum", id != "admin_console" or _console_ativo(g), E.T_CORPO)
