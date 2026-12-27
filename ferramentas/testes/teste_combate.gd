@@ -389,6 +389,55 @@ static func rodar(sim) -> Array:
 		falha.call("cura ao eliminar passou do teto: %.1f de %.1f" % [a.hp, a.maxhp])
 	if not sim.txt.any(func(tx): return str(tx["s"]) == "+10"):
 		falha.call("cura ao eliminar no teto: número deveria ser +10, veio %s" % str(sim.txt.map(func(tx): return tx["s"])))
+	# números de cura: forte sobe na hora, pulso pequeno soma num número só, vida cheia não mostra nada
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	a.mods = {}
+	var opcao_numeros = sim.settings.get("numeros_dano", true)
+	sim.settings["numeros_dano"] = true
+	sim.txt = []
+	sim.cura_soma.clear()
+	a.hp = a.maxhp
+	sim.curar(a, 100.0)
+	if not sim.txt.is_empty() or not sim.cura_soma.is_empty():
+		falha.call("números de cura: vida cheia mostrou cura")
+	a.hp = a.maxhp * 0.5
+	sim.curar(a, a.maxhp * 0.10)
+	if sim.txt.size() != 1 or str(sim.txt[0]["s"]) != "+%d" % int(a.maxhp * 0.10 + 0.01):
+		falha.call("números de cura: cura forte não subiu na hora (ficou %s)" % str(sim.txt.map(func(tx): return tx["s"])))
+	sim.txt = []
+	var vida_pulsos: float = a.hp
+	var subiram := 0
+	var somado := 0
+	for i in range(60):   # dois segundos de 5% da vida por segundo, como na base das runas
+		sim.gtime += sim.DT
+		sim.curar(a, a.maxhp * 0.05 * sim.DT)
+		sim.IMPACTO.passo_cura(sim, sim.DT)
+		for tx in sim.txt:
+			subiram += 1
+			somado += int(str(tx["s"]))
+		sim.txt = []
+	for i in range(30):   # a cura parou: o resto da soma sobe
+		sim.IMPACTO.passo_cura(sim, sim.DT)
+	for tx in sim.txt:
+		subiram += 1
+		somado += int(str(tx["s"]))
+	if subiram < 2 or subiram > 3:
+		falha.call("números de cura: 2 s de cura aos poucos deram %d números (esperado 2 ou 3)" % subiram)
+	if absf(float(somado) - (a.hp - vida_pulsos)) > 3.0:
+		falha.call("números de cura: os números somam %d e a vida subiu %.1f" % [somado, a.hp - vida_pulsos])
+	if not sim.cura_soma.is_empty():
+		falha.call("números de cura: sobrou soma depois que a cura parou")
+	# opção desligada esconde a cura junto com o dano
+	sim.txt = []
+	sim.settings["numeros_dano"] = false
+	a.hp = a.maxhp * 0.5
+	sim.curar(a, a.maxhp * 0.10)
+	if not sim.txt.is_empty():
+		falha.call("números de cura: apareceram com a opção desligada")
+	sim.settings["numeros_dano"] = opcao_numeros
+	sim.txt = []
 	# morte sem atacante (zona, sem ninguém ter batido): ninguém cura
 	testes += 1
 	d = _dupla(sim)

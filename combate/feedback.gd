@@ -20,6 +20,11 @@ static func num(chave: String, reserva: float) -> float:
 	return float(cfg().get(chave, reserva))
 
 
+# bloco numero_cura: quando a cura sobe na hora e quando soma os pulsos
+static func cura(chave: String, reserva: float) -> float:
+	return float(cfg().get("numero_cura", {}).get(chave, reserva))
+
+
 static func cor(chave: String, reserva: String) -> Color:
 	return Color.html(str(cfg().get(chave, reserva)))
 

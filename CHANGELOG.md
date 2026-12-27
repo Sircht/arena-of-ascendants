@@ -2,11 +2,17 @@
 - Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
 - Embaixo das poções fica só a recarga.
 
+## Próxima versão: números de cura
+- Toda cura agora sobe em verde, como o dano: skills, elo e lírios do Mori, roubo de vida, regeneração e base das runas. Antes só a poção e o abate mostravam.
+- Cura aos poucos soma e sobe num número só, cerca de um por segundo, para não encher a tela. Vida cheia não mostra nada.
+- A opção "Números de dano" das configurações liga e desliga os dois. Limites em `data/feedback_combate.json`, `numero_cura`.
+
 ## Próxima versão: Disputa das Runas sem névoa de guerra
 - O mapa das runas fica todo aberto: os dois times aparecem na tela e no minimapa, de qualquer distância. Quem está invisível continua escondido.
 - Mais leve: a névoa era uma das contas mais pesadas do modo, e o véu também não é mais desenhado. No Dojo o véu, que já era transparente, também saiu.
 - A seta de inimigo fora da tela só aparece para quem está a até 30 m (`seta_ate_m` em `data/runas.json`); mais longe, o minimapa mostra.
 - A Ascensão continua com névoa. Onde mudar: `MODOS_SEM_NEVOA` em `main.gd`.
+
 
 ## Próxima versão: opções de gráficos
 - Nova aba Gráficos nas configurações, no hub e no menu do ESC: resolução do 3D, suavização, sombras, efeitos de skill, partículas do mapa, brilho e filtro de cor e movimento das roupas. Tudo muda na hora, até no meio da partida.
