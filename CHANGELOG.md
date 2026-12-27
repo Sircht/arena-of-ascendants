@@ -1,3 +1,6 @@
+## Próxima versão: nome do jogador em destaque no fim de partida
+- No cartão do fim de partida, o nome do jogador fica em cima e grande; o do herói, embaixo e pequeno. O adorno de nome cresceu junto, e o "(você)" foi para a linha do herói.
+
 ## Próxima versão: chat da sala online
 - O Enter voltou a funcionar na sala: abre o chat, envia a mensagem e já deixa o campo pronto para a próxima. Antes a mensagem ficava escrita e nunca saía.
 - O Enter também voltou a valer nos campos de criar sala e de entrar por código, IP e senha.

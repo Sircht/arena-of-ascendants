@@ -227,6 +227,22 @@ func _heroi(r: Dictionary, cx: float, i: int, hd: Dictionary) -> void:
 	draw_texture_rect(art, Rect2(pe.x - w * 0.5, pe.y - h, w, h), false, Color(1, 1, 1, ease))
 
 
+## Adorno na altura toda de `r`: as pontas não deformam, só o meio liso da arte encurta.
+## meio = [início, fim] desse trecho liso, em fração da largura. Devolve o espaço livre para o nome.
+func _adorno_curto(id: String, arte: Texture2D, r: Rect2, meio: Array, mod: Color) -> Rect2:
+	var ts := arte.get_size()
+	var inteira := ts.x * r.size.y / ts.y   # largura que a arte teria sem encurtar
+	var esq := inteira * float(meio[0])
+	var dir := inteira * (1.0 - float(meio[1]))
+	var xs := [r.position.x, r.position.x + esq, r.end.x - dir, r.end.x]
+	var us := [0.0, ts.x * float(meio[0]), ts.x * float(meio[1]), ts.x]
+	for i in 3:
+		draw_texture_rect_region(arte, Rect2(xs[i], r.position.y, xs[i + 1] - xs[i], r.size.y), Rect2(us[i], 0, us[i + 1] - us[i], ts.y), mod)
+	var mi: Array = load("res://nucleo/colecao.gd").item_exclusivo(id).get("miolo", [0, 1])
+	var x0 := r.position.x + inteira * float(mi[0])
+	return Rect2(x0, r.position.y, r.end.x - inteira * (1.0 - float(mi[1])) - x0, r.size.y)
+
+
 func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 	var cd: Dictionary = L.get("cartao", {})
 	var w := float(cd.get("largura", 440))
@@ -258,15 +274,21 @@ func _cartao(r: Dictionary, cx: float, i: int, res: String, sl: Array) -> void:
 		if tm != null:
 			draw_texture_rect(tm, Rect2(cf - Vector2.ONE * raio * 1.2, Vector2.ONE * raio * 2.4), false, Color(1, 1, 1, a))
 	var c_nome := cor("ouro") if tem_selo else cor("texto_claro")
-	var hdp := peca("heroi_cartao")
-	texto(str(r.get("heroi", nome_heroi(str(r.get("cls", ""))))).to_upper(), at.call("heroi_cartao"), float(hdp.get("tamanho", 48)), Color(c_nome, a), "titulo", "centro", true, float(hdp.get("largura", 300)))
-	var nome := str(r.get("nome", "")) + ("  (" + tx("voce") + ")" if int(r.get("id", -1)) == eu else "")
+	# nome do jogador em cima, grande, com o adorno equipado atrás; herói embaixo, pequeno
+	var nome := str(r.get("nome", ""))
 	var jd := peca("jogador_cartao")
-	# adorno de nome atrás do nome do jogador, no cartão
-	var nome_pos: Vector2 = at.call("jogador_cartao")
-	var nome_r := adorno_atras(str(r.get("adorno", "")), Rect2(base + (o + Vector2(float(jd.get("x", 262)) - 110, float(jd.get("y", 96)) - 4)) * k, Vector2(220, 38) * k), Color(1, 1, 1, a))
-	var com_adorno := tex_item(str(r.get("adorno", ""))) != null
-	texto(nome, nome_r.get_center() if com_adorno else nome_pos, 23.0 if com_adorno else float(jd.get("tamanho", 28)), Color(cor("texto_suave"), a), "negrito", "centro", true, nome_r.size.x / k if com_adorno else float(jd.get("largura", 300)))
+	var fonte_nome := str(jd.get("fonte", "titulo"))
+	var ta := tex_item(str(r.get("adorno", "")))
+	if ta != null:
+		var ad := peca("adorno_cartao")
+		var faixa := Rect2(at.call("adorno_cartao"), Vector2(float(ad.get("largura", 300)), float(ad.get("altura", 68))) * k)
+		var livre := _adorno_curto(str(r.get("adorno", "")), ta, faixa, ad.get("meio", [0.3, 0.88]), Color(1, 1, 1, a))
+		texto(nome, livre.get_center() + Vector2(0, float(ad.get("sobe", -3))) * k, float(ad.get("tamanho", 37)), Color(c_nome, a), fonte_nome, "centro", true, livre.size.x / k * 0.88)
+	else:
+		texto(nome, at.call("jogador_cartao"), float(jd.get("tamanho", 48)), Color(c_nome, a), fonte_nome, "centro", true, float(jd.get("largura", 300)))
+	var hdp := peca("heroi_cartao")
+	var heroi := str(r.get("heroi", nome_heroi(str(r.get("cls", ""))))).to_upper() + ("  (" + tx("voce") + ")" if int(r.get("id", -1)) == eu else "")
+	texto(heroi, at.call("heroi_cartao"), float(hdp.get("tamanho", 28)), Color(cor("texto_suave"), a), str(hdp.get("fonte", "negrito")), "centro", true, float(hdp.get("largura", 300)))
 	var ld := peca("linha_cartao")
 	var pl: Vector2 = at.call("linha_cartao")
 	draw_line(pl, pl + Vector2(float(ld.get("largura", 368)) * k, 0), Color(0.9, 0.75, 0.45, 0.35 * a), maxf(1.0, 1.5 * k))
