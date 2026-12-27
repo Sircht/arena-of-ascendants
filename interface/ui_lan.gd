@@ -65,6 +65,7 @@ static func le(g, k: String) -> LineEdit:
 		"lan_chat":
 			e.max_length = 120
 			e.placeholder_text = "Conversar na sala... (ENTER envia)"
+			e.keep_editing_on_text_submit = true   # manda uma e já escreve a próxima, sem clicar de novo
 			e.text_submitted.connect(func(t):
 				g.net.send_chat(t)
 				e.text = "")
@@ -915,7 +916,10 @@ static func key(g, code: int) -> bool:
 	if code == KEY_ESCAPE:
 		close(g)
 		return true
-	if code in [KEY_ENTER, KEY_KP_ENTER] and g.net.role != "" and not g.net.players.is_empty():
-		le(g, "lan_chat").grab_focus()
+	if code in [KEY_ENTER, KEY_KP_ENTER]:
+		# este Enter só abre o chat: se chegasse ao campo, enviaria vazio e fecharia a digitação
+		g.get_viewport().set_input_as_handled()
+		if g.net.role != "" and not g.net.players.is_empty():
+			le(g, "lan_chat").grab_focus()
 		return true
 	return true
