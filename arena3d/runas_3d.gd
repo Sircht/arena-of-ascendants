@@ -154,9 +154,11 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 		var traco := BoxMesh.new()
 		traco.size = Vector3(a.distance_to(b) + 0.03, 0.065, 0.03)
 		_peca(simbolo, traco, (a + b) * 0.5 + Vector3(0, 0, ESFERA_R + 0.03), brilho, false).rotation.z = (b - a).angle_to(Vector3.RIGHT) * (1.0 if b.y >= a.y else -1.0)
+	var lascas: Array[Node3D] = []
 	for k in range(3):
 		var lasca := _peca(no, _tronco(0.0, 0.06, 0.18, 4), Vector3.ZERO, brilho, false)
 		lasca.name = "Lasca_%d" % k
+		lascas.append(lasca)
 	var chao := _chao()
 	var raio := REGRA.n("raio_m", 3.2)
 	var borda := _peca(no, _malha_arcos(raio - 0.10, raio, 6), Vector3(0, 0.13, 0), chao, false)
@@ -176,7 +178,7 @@ func _criar_runa(centro: Vector2, i: int) -> void:
 	luz.shadow_enabled = false
 	luz.position = ESFERA + Vector3(0, 0.1, 0.7)
 	no.add_child(luz)
-	_runas.append({"no": no, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "luz": luz, "mao": brilho_mao, "bola": luz_bola,
+	_runas.append({"no": no, "lascas": lascas, "laje": laje, "brilho": brilho, "borda": chao, "anel": anel, "luz": luz, "mao": brilho_mao, "bola": luz_bola,
 		"fio": fio, "fio_a": 0.0, "canal": 0.0, "k": 0.0, "foco": 0.0, "cor": NEUTRO, "cor_nova": NEUTRO, "dono": -1, "pulso": 0.0, "giro": 0.0})
 
 
@@ -223,12 +225,14 @@ func atualizar(sim, dt: float) -> void:
 	for i in range(_bases.size()):
 		var b: Dictionary = _bases[i]
 		var c := _cor(sim, i)
-		(b["brilho"] as ShaderMaterial).set_shader_parameter("cor", c)
-		(b["faixa"] as StandardMaterial3D).albedo_color = Color(c, 0.8)
+		if b.get("cor") != c:   # a cor do time só muda ao trocar quem você assiste
+			b["cor"] = c
+			(b["brilho"] as ShaderMaterial).set_shader_parameter("cor", c)
+			(b["faixa"] as StandardMaterial3D).albedo_color = Color(c, 0.8)
+			(b["veu"] as StandardMaterial3D).albedo_color = Color(c, 0.38)
 		(b["campo"] as StandardMaterial3D).albedo_color = Color(c, 0.09 + 0.03 * sin(_t * 1.8))
-		(b["veu"] as StandardMaterial3D).albedo_color = Color(c, 0.38)
 	var lista: Array = sim.runas.get("lista", [])
-	var cursor: int = HUD.no_cursor(sim)
+	var cursor: int = HUD.no_cursor(sim, true)
 	for i in range(mini(_runas.size(), lista.size())):
 		var v: Dictionary = _runas[i]
 		var r: Dictionary = lista[i]
@@ -240,7 +244,7 @@ func atualizar(sim, dt: float) -> void:
 		var quem = r["quem"]
 		var k := clampf(float(r["t"]) / REGRA.n("capturar_s", 4.0), 0.0, 1.0) if quem != null else 0.0
 		var alvo := _cor(sim, dono)
-		v["cor"] = (v["cor"] as Color).lerp(alvo, minf(1.0, dt * 6.0))
+		v["cor"] = alvo if (v["cor"] as Color).is_equal_approx(alvo) else (v["cor"] as Color).lerp(alvo, minf(1.0, dt * 6.0))
 		var cor: Color = v["cor"]
 		var forca := (0.7 if dono < 0 else 1.9) + 2.5 * float(v["pulso"])
 		var foco: bool = cursor == i and dono != sim.visao_time()
@@ -252,19 +256,23 @@ func atualizar(sim, dt: float) -> void:
 			v["cor_nova"] = _cor(sim, quem.team)
 			v["k"] = k
 		var canal := float(v["canal"])
-		for m: ShaderMaterial in [v["brilho"], v["mao"], v["bola"]]:
-			m.set_shader_parameter("cor", cor)
-			m.set_shader_parameter("cor_nova", v["cor_nova"])
-			m.set_shader_parameter("k", k)
-			m.set_shader_parameter("forca", forca)
-		(v["luz"] as OmniLight3D).light_color = cor.lerp(v["cor_nova"], canal)
-		(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45 + canal * (0.5 + 0.9 * k)
-		(v["borda"] as StandardMaterial3D).albedo_color = Color(cor.lerp(Color.WHITE, 0.5 * float(v["foco"])), 0.75 + 0.25 * float(v["foco"]))
+		# runa parada (a maior parte da partida) não reenvia cor nem luz para a placa
+		var pintura := [cor, v["cor_nova"], k, forca, canal, v["foco"]]
+		if v.get("pintura") != pintura:
+			v["pintura"] = pintura
+			for m: ShaderMaterial in [v["brilho"], v["mao"], v["bola"]]:
+				m.set_shader_parameter("cor", cor)
+				m.set_shader_parameter("cor_nova", v["cor_nova"])
+				m.set_shader_parameter("k", k)
+				m.set_shader_parameter("forca", forca)
+			(v["luz"] as OmniLight3D).light_color = cor.lerp(v["cor_nova"], canal)
+			(v["luz"] as OmniLight3D).light_energy = 0.4 + forca * 0.45 + canal * (0.5 + 0.9 * k)
+			(v["borda"] as StandardMaterial3D).albedo_color = Color(cor.lerp(Color.WHITE, 0.5 * float(v["foco"])), 0.75 + 0.25 * float(v["foco"]))
 		(v["laje"] as Node3D).position.y = ESFERA.y + 0.05 * sin(_t * 1.3 + i) + 0.18 * float(v["pulso"])
 		v["giro"] = float(v["giro"]) + dt * (0.9 + 4.0 * canal * float(v["k"]))   # as lascas aceleram e se juntam
 		for j in range(3):
 			var ang := float(v["giro"]) + TAU * j / 3.0
-			var lasca := (v["no"] as Node3D).get_node("Lasca_%d" % j) as Node3D
+			var lasca: Node3D = v["lascas"][j]
 			lasca.position = Vector3(cos(ang), 0, sin(ang)) * (0.62 - 0.16 * canal * float(v["k"])) + Vector3(ESFERA.x, ESFERA.y + 0.12 * sin(_t * 1.7 + j * 2.0), ESFERA.z)
 		var anel: MeshInstance3D = v["anel"]
 		anel.visible = canal > 0.0 or float(v["pulso"]) > 0.0

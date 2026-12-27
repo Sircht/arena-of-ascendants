@@ -270,10 +270,11 @@ static func _icone_base(g, c: Vector2, raio: float, cor: Color) -> void:
 
 # ------------------------------------------------------------------ sobre o mundo
 ## Runa embaixo do cursor (ou da mira do controle); -1 = nenhuma. Vale a pedra inteira na tela, não só o pé.
-static func no_cursor(g) -> int:
+static func no_cursor(g, mira_do_quadro := false) -> int:
 	if g.runas.is_empty() or g.P.is_empty() or g.state != "play":
 		return -1
-	var mira: Vector2 = g.local_controls()["aim"]
+	# o destaque da pedra usa a mira que a luta já leu neste quadro; o clique lê na hora
+	var mira: Vector2 = g.mira_lida if mira_do_quadro and g.mira_quadro == Engine.get_process_frames() else g.local_controls()["aim"]
 	var mouse: Vector2 = g.get_global_mouse_position()
 	var melhor := -1
 	var perto := INF

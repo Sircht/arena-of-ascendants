@@ -711,7 +711,7 @@ static func desenhar_passiva_tempo(g, m, c: Vector2, frac: float) -> void:
 	var lado := 22.0
 	var cheio := clampf(frac, 0.0, 1.0)
 	if arte == null and arte_pb == null:
-		var base_t: Transform2D = g.get_transform().affine_inverse()
+		var base_t: Transform2D = g.tela_base()
 		g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
 		icon(g, 3, c, Color(0.55, 0.55, 0.55) if cheio < 1.0 else CLS_COL[m.cls].lightened(0.25))
 		g.draw_set_transform_matrix(base_t)
@@ -1210,7 +1210,7 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 			if mp.distance_to(c) <= 15.0:
 				status_hover = {"tipo": "passiva", "anchor": c}
 		else:
-			var base_t: Transform2D = g.get_transform().affine_inverse()
+			var base_t: Transform2D = g.tela_base()
 			g.draw_set_transform_matrix(base_t * Transform2D(0.0, Vector2(0.55, 0.55), 0.0, c * 0.45))
 			icon(g, int(it["icone"]), c, col.lightened(0.2))
 			g.draw_set_transform_matrix(base_t)

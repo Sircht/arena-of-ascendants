@@ -32,6 +32,13 @@
 - Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.
 - Aba Vídeo ganhou limite de FPS e sincronia vertical.
 
+## Próxima versão: luta mais leve
+- Barra de skills e minimapa têm desenho próprio, refeito um quadro sim, um não, em FPS alto. O visual é o mesmo. Onde mudar: `REFAZ_S` em `interface/camada_hud.gd`.
+- Herói fora da tela atualiza a pose a cada 4 quadros (`FORA_DA_TELA` em `arena3d/jogo_base.gd`).
+- Bots da Disputa das Runas escolhem a runa a cada 0,1 s, e não em todo quadro (`PLANO_S` em `nucleo/bot.gd`).
+- Runas paradas não reenviam cor e luz para a placa de vídeo, e a mira é lida uma vez por quadro.
+- Névoa medida em outros núcleos do processador e menos contas repetidas no desenho, no minimapa e nos bots.
+
 ## Próxima versão: interface da partida mais leve
 - Barra de vida, nome e área de skill que estão fora da tela não são mais desenhados. O que aparece na tela não muda.
 - Círculos e cones das skills, ícones e teclas guardam a conta em vez de refazer tudo a cada quadro.

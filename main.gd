@@ -110,6 +110,7 @@ const BOT := preload("res://nucleo/bot.gd")          # IA dos bots (alvo, caminh
 const ZoneManager := preload("res://nucleo/zone_manager.gd")  # zona segura circular: centro, raio, tempo e dano
 const CTRL := preload("res://nucleo/controles.gd")    # teclas e controle (trocáveis nas configurações)
 const MINIMAPA := preload("res://interface/minimapa.gd")   # minimapa da partida 3D
+const CAMADA_HUD := preload("res://interface/camada_hud.gd")   # skills e minimapa, refeitos menos vezes
 const PINGS := preload("res://nucleo/pings.gd")       # pings no mapa para o time (G, ALT + clique, V)
 const EMOTES := preload("res://nucleo/emotes.gd")     # roda de emotes (segurar T, mouse aponta, soltar confirma)
 const NAVHUB := preload("res://nucleo/navegacao_hub.gd")   # regra de abas, engrenagem, Enter e sair da conta
@@ -4720,8 +4721,59 @@ func upd(m: Fighter, dt: float) -> void:
 	if m.regen_t > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * m.regen * dt)
 	var invis_antes: float = m.invis_t
-	for k in ["lock", "stun", "root", "frz", "slow", "inv", "armor", "imm", "blk_t", "combo_t", "pd", "seq_left", "flash", "mark_t", "reveal_t", "escudo_t", "buff_dano_t", "buff_vel_t", "regen_t", "invis_t", "aion_marcado_t", "ves_marcado_t", "lyra_marca_t", "recuo_t", "boreas_ritmo_t", "ferida_t"]:
-		m.set(k, maxf(0.0, m.get(k) - dt))
+	# um por um, sem procurar o campo pelo nome: são 26 contagens por lutador em todo passo
+	if m.lock != 0.0:
+		m.lock = maxf(0.0, m.lock - dt)
+	if m.stun != 0.0:
+		m.stun = maxf(0.0, m.stun - dt)
+	if m.root != 0.0:
+		m.root = maxf(0.0, m.root - dt)
+	if m.frz != 0.0:
+		m.frz = maxf(0.0, m.frz - dt)
+	if m.slow != 0.0:
+		m.slow = maxf(0.0, m.slow - dt)
+	if m.inv != 0.0:
+		m.inv = maxf(0.0, m.inv - dt)
+	if m.armor != 0.0:
+		m.armor = maxf(0.0, m.armor - dt)
+	if m.imm != 0.0:
+		m.imm = maxf(0.0, m.imm - dt)
+	if m.blk_t != 0.0:
+		m.blk_t = maxf(0.0, m.blk_t - dt)
+	if m.combo_t != 0.0:
+		m.combo_t = maxf(0.0, m.combo_t - dt)
+	if m.pd != 0.0:
+		m.pd = maxf(0.0, m.pd - dt)
+	if m.seq_left != 0.0:
+		m.seq_left = maxf(0.0, m.seq_left - dt)
+	if m.flash != 0.0:
+		m.flash = maxf(0.0, m.flash - dt)
+	if m.mark_t != 0.0:
+		m.mark_t = maxf(0.0, m.mark_t - dt)
+	if m.reveal_t != 0.0:
+		m.reveal_t = maxf(0.0, m.reveal_t - dt)
+	if m.escudo_t != 0.0:
+		m.escudo_t = maxf(0.0, m.escudo_t - dt)
+	if m.buff_dano_t != 0.0:
+		m.buff_dano_t = maxf(0.0, m.buff_dano_t - dt)
+	if m.buff_vel_t != 0.0:
+		m.buff_vel_t = maxf(0.0, m.buff_vel_t - dt)
+	if m.regen_t != 0.0:
+		m.regen_t = maxf(0.0, m.regen_t - dt)
+	if m.invis_t != 0.0:
+		m.invis_t = maxf(0.0, m.invis_t - dt)
+	if m.aion_marcado_t != 0.0:
+		m.aion_marcado_t = maxf(0.0, m.aion_marcado_t - dt)
+	if m.ves_marcado_t != 0.0:
+		m.ves_marcado_t = maxf(0.0, m.ves_marcado_t - dt)
+	if m.lyra_marca_t != 0.0:
+		m.lyra_marca_t = maxf(0.0, m.lyra_marca_t - dt)
+	if m.recuo_t != 0.0:
+		m.recuo_t = maxf(0.0, m.recuo_t - dt)
+	if m.boreas_ritmo_t != 0.0:
+		m.boreas_ritmo_t = maxf(0.0, m.boreas_ritmo_t - dt)
+	if m.ferida_t != 0.0:
+		m.ferida_t = maxf(0.0, m.ferida_t - dt)
 	if m.boreas_ritmo_t <= 0.0:
 		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
 	for id in m.status_flash.keys():
@@ -5792,6 +5844,12 @@ func read_input() -> void:
 
 
 # teclado + mouse + controle do jogador deste PC (as teclas vêm de nucleo/controles.gd)
+const BARRA_SKILLS := Rect2(305, 510, 560, 85)   # skills e ícones ao lado, com folga
+var camada_hud: Node2D = null
+var camada_usada := false
+var mira_lida := Vector2.ZERO   # mira do jogador na última leitura e o quadro dela
+var mira_quadro := -1
+
 func local_controls() -> Dictionary:
 	var mx := Input.get_axis(CTRL.A("esq"), CTRL.A("dir"))
 	var my := Input.get_axis(CTRL.A("cima"), CTRL.A("baixo"))
@@ -5813,6 +5871,8 @@ func local_controls() -> Dictionary:
 				float(geral.get("mouse_no_wasd_perto_px", 48.0)), float(geral.get("mouse_no_wasd_longe_px", 168.0)))
 			mx = v.x
 			my = v.y
+	mira_lida = aim
+	mira_quadro = Engine.get_process_frames()
 	return {"mx": mx, "my": my, "aim": aim, "fire": clique_basico.fogo,
 		"eh": Input.is_action_pressed(CTRL.A("e"))}
 
@@ -8277,6 +8337,31 @@ var _centros := {}
 
 
 func _draw() -> void:
+	camada_usada = false
+	_desenhar_tela()
+	if camada_hud != null and not camada_usada:
+		camada_hud.visible = false
+
+
+## Desfaz a câmera: quem desenha com esta matriz fica parado na tela.
+func tela_base() -> Transform2D:
+	return transform.affine_inverse()
+
+
+## Skills e minimapa podem sair na camada própria (interface/camada_hud.gd)? Só com a luta correndo e nada para
+## abrir por cima deles: a camada fica na frente do resto. Mouse na barra de skills abre explicação, que é
+## maior que a barra e também precisa da ordem de sempre.
+func _painel_na_camada() -> bool:
+	if not render3d or state != "play" or assistindo() or force_board:
+		return false
+	if pause_open or card_open or pick_open or admin_console_aberto:
+		return false
+	if Input.is_action_pressed(CTRL.A("placar")):
+		return false
+	return not BARRA_SKILLS.has_point(get_global_mouse_position())
+
+
+func _desenhar_tela() -> void:
 	if state == "pos":
 		draw_set_transform_matrix(transform.affine_inverse())
 		pos_ui.desenhar(self)
@@ -8498,8 +8583,17 @@ func _desenhar_luta() -> void:
 			HUD_RUNAS.desenhar(self)
 		elif mode != "treino":   # Dojo: tela limpa, tudo fica na aba do ESC
 			UI.top_bars(self)
-		UI.hud(self)
-		MINIMAPA.desenhar(self)
+		if _painel_na_camada():
+			if camada_hud == null:
+				camada_hud = CAMADA_HUD.new()
+				camada_hud.jogo = self
+				camada_hud.visible = false
+				add_child(camada_hud)
+			camada_hud.mostrar(tela_base())
+			camada_usada = true
+		else:
+			UI.hud(self)
+			MINIMAPA.desenhar(self)
 		UICHAT.desenhar(self, UICHAT.painel_partida(self), get_global_mouse_position())
 		BOARD.feed(self)
 		draw_combo()

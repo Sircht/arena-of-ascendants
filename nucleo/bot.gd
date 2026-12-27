@@ -33,6 +33,7 @@ const CEREBRO := preload("res://nucleo/bot_decisao.gd")
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
 const DESVIO_FIRME := 0.6   # segundos sem dar meia-volta depois de escolher por onde desviar
+const PLANO_S := 0.1       # Disputa das Runas: de quanto em quanto tempo o bot escolhe de novo a runa
 const NIVEIS := ["facil", "normal", "dificil"]
 # valores usados se faltar algo no balance.json (os mesmos do arquivo)
 const PADRAO := {
@@ -608,7 +609,16 @@ static func pensar(g, m, f, dt: float) -> void:
 		if pb != Vector2.INF:
 			quer = caminho(g, m, pb)
 	# Disputa das Runas: sem inimigo por perto, vai pegar ou guardar uma runa (nucleo/modo_runas.gd)
-	var plano: Dictionary = g.RUNAS.plano_bot(g, m, visivel, d) if g.mode == "runas" else {}
+	# O plano vale por PLANO_S: escolher a runa olha todos os lutadores e não muda de um quadro para o outro.
+	var plano: Dictionary = {}
+	if g.mode == "runas":
+		# guardado em meta: campo novo no lutador mudaria o formato da partida em rede
+		var falta: float = m.get_meta("plano_t", 0.0) - dt
+		if falta <= 0.0:
+			falta = PLANO_S + 0.01 * (m.slot % 5)   # cada um num quadro diferente
+			m.set_meta("plano", g.RUNAS.plano_bot(g, m, visivel, d))
+		m.set_meta("plano_t", falta)
+		plano = m.get_meta("plano")
 	if not plano.is_empty():
 		if plano["parar"]:
 			m.mx = 0.0

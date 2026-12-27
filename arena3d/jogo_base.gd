@@ -163,6 +163,8 @@ var _rede := {}            # Ascensão em rede: estado da sala que veio da cena 
 var _rede_espera_t := 0.0  # anfitrião: tempo esperando os convidados carregarem
 var _vfx_piloto
 var selo_arcano   # arena3d/selo_arcano.gd
+const FORA_DA_TELA := 4
+var _tempo_corpo: Array[float] = []
 var vfx_camadas   # arena3d/vfx_camadas_3d.gd
 var buffs3d  # arena3d/buffs_3d.gd: chama, asas e cruz flutuando, sem pedestal
 var meteoro3d  # arena3d/meteoro_3d.gd: rocha, aviso no chão, rastro e impacto do evento
@@ -1696,7 +1698,9 @@ func atualizar_cena(dt: float) -> void:
 			and not (sim.get("adm_fantasma") == true and i == 0)
 		corpos[i].visible = mostrar
 		if mostrar:
-			_sincronizar_corpo(corpos[i], sim.P[i], dt)
+			var passo := _passo_do_corpo(i, sim.P[i], dt)
+			if passo > 0.0:
+				_sincronizar_corpo(corpos[i], sim.P[i], passo)
 	if runas3d != null:
 		runas3d.atualizar(sim, dt)
 	if mapa.has_method("atualizar_dojo"):
@@ -1723,6 +1727,20 @@ func atualizar_cena(dt: float) -> void:
 	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
 		if sim.adm_fantasma else _metros(_quem_segue()), dt)
 	_fog_por_quadro(dt, lote)
+
+
+## Quanto tempo a pose do lutador anda neste quadro. Quem está longe da tela só atualiza a pose a cada
+## FORA_DA_TELA quadros, cada um na sua vez, com o tempo somado; perto da borda já volta a ser todo quadro.
+func _passo_do_corpo(i: int, m, dt: float) -> float:
+	while _tempo_corpo.size() <= i:
+		_tempo_corpo.append(0.0)
+	_tempo_corpo[i] += dt
+	if (Engine.get_process_frames() + i) % FORA_DA_TELA != 0 and dt > 0.0 \
+			and not sim.na_tela_chao(m.x, m.y, 60.0):
+		return 0.0
+	var passo := _tempo_corpo[i]
+	_tempo_corpo[i] = 0.0
+	return passo
 
 
 # Piloto VFX Unreal licenciado: consome pedidos das skills sem tocar na regra.
