@@ -133,7 +133,8 @@ static func e_trap(g, m) -> void:
 		g.traps.erase(minhas.pop_front())   # Jardim de Espinhos: a mais antiga sai
 	g.traps.append({"o": m, "x": t.x, "y": t.y, "t": 0.0, "dead": false, "arm": S.get("armar", 0.6),
 		"rad": S.get("raio_gatilho", 42.0), "dmg": S.get("dano", 60.0), "root": S.get("prende", 1.0),
-		"visao_raio": FB.num("armadilha_visao_raio_px", 170.0), "revela": FB.num("armadilha_revela_s", 2.5)})
+		"visao_raio": FB.num("armadilha_visao_raio_px", 170.0), "revela": FB.num("armadilha_revela_s", 2.5),
+		"conjuro": g.COMBATE.nova_conjuracao_lyra(m)})
 	g.sfx.play("arc_armadilha", -6.0, 1.0)
 	g.fx.ring(t.x, t.y, 24.0, COL, 0.3, 3.0)
 
