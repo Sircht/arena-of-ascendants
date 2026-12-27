@@ -1271,6 +1271,16 @@ static func passiva_dados(g, m) -> Dictionary:
 		"atlas": return {"nome": "Placas do Firmamento", "desc": "Parado, ganha 1 placa a cada %s s, até %s placas. Cada placa reduz o dano recebido em %s; andar derruba as placas." % [num(float(B.get("placas_tempo", 0.8))), num(float(B.get("placas_max", 4.0))), CONTA.pct(float(B.get("placas_reducao", 0.06)))]}
 		"mag": return {"nome": "Ritmo Glacial", "desc": "Cada ataque seguido conjura e recarrega %s mais rápido, até %s acúmulos. Ficar %s s sem atacar zera o ritmo." % [CONTA.pct(float(B.get("ritmo_bonus", 0.08))), num(float(B.get("ritmo_max", 5.0))), num(float(B.get("ritmo_janela", 1.4)))]}
 		"ves": return {"nome": "Caça Silenciosa", "desc": "Golpes pelas costas causam %s do dano normal e aplicam 1 Sombra por %s s. Com %s Sombras, o próximo golpe explode e causa %s de dano adicional." % [CONTA.pct(float(B.get("dano_costas", 1.5))), num(float(B.get("sombra_dur", 4.0))), num(float(B.get("sombra_max", 3.0))), num(float(B.get("dano_sombra", 98.0)))]}
+		"mori":
+			var E: Dictionary = g.sk(m, "e")
+			var corrida := num(B.get("chama_corrida", 1.5))
+			if IDIOMA.atual == "en":
+				corrida = corrida.replace(",", ".")
+			return {"nome": "Chama Teimosa", "desc": "Um golpe fatal deixa Mori com 1 de vida. Por %s s, ganha escudo de %s da vida máxima e recebe %s mais cura. Corre mais rápido por %s s. A mesma carga pode salvar um aliado do Elo com 1 de vida e escudo de %s da vida máxima de Mori por %s s. Mori perde %s da vida atual e o Elo termina. Recarga de %s s." % [
+				num(B.get("chama_duracao", 3.0)), CONTA.pct(B.get("chama_escudo", 0.12)),
+				CONTA.pct(B.get("chama_cura_extra", 0.5)), corrida,
+				CONTA.pct(E.get("escudo", 0.08)), num(E.get("escudo_duracao", 2.0)),
+				CONTA.pct(E.get("custo_salvar", 0.15)), num(B.get("chama_recarga", 90.0))]}
 		"vorana":
 			var Q: Dictionary = g.BAL.get("vorana", {}).get("skills", {}).get("q", {})
 			return {"nome": "Pavio Aceso", "desc": "Q aplica Brasa por %s s. O próximo tiro da Vorana no alvo consome a marca e explode, causando %s de dano em área de %s m." % [num(float(Q.get("marca_duracao", 4.0))), num(float(Q.get("dano_brasa", 80.0))), num(float(Q.get("raio_brasa", 54.0)) / 24.0)]}
