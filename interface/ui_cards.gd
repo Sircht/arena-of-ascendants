@@ -58,6 +58,71 @@ static func ca(c: Color, a: float) -> Color:
 	return Color(c.r, c.g, c.b, c.a * a)
 
 
+# ---------------------------------------------------------------- texto que nunca passa da borda
+# Com a janela ampliada a letra sai até uns 2% mais larga do que a medida, e o Godot corta a última.
+# Por isso a conta usa 97% da largura.
+const FOLGA_LETRA := 0.97
+const PE_EFEITOS := 13.0   # folga entre a última linha de efeito e a borda de baixo (onde fica a tecla)
+
+
+# maior tamanho de letra, de "tam" até "minimo", em que a frase (já traduzida) cabe na largura
+static func tam_que_cabe(s: String, tam: int, larg: float, minimo: int = 8, fonte: Font = null) -> int:
+	var f := fonte if fonte != null else UI.body_font()
+	while tam > minimo and f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg * FOLGA_LETRA:
+		tam -= 1
+	return tam
+
+
+# separa a frase nas linhas que cabem na largura, sem cortar palavra
+static func quebrar(s: String, tam: int, larg: float) -> Array:
+	var f := UI.body_font()
+	var out: Array = [""]
+	for p in s.split(" ", false):
+		var junto: String = (str(out[-1]) + " " + p).strip_edges()
+		if out[-1] == "" or f.get_string_size(junto, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x <= larg * FOLGA_LETRA:
+			out[-1] = junto
+		else:
+			out.append(p)
+	return out
+
+
+# escreve em uma linha: diminui a letra (até 9) e, se ainda não couber, termina em "..."
+static func texto_cabe(g, s: String, pos: Vector2, tam: int, col: Color, larg: float) -> void:
+	s = UI.IDIOMA.t(s)
+	var f := UI.body_font()
+	tam = tam_que_cabe(s, tam, larg, 9)
+	if f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg * FOLGA_LETRA:
+		while s.length() > 1 and f.get_string_size(s + "...", HORIZONTAL_ALIGNMENT_LEFT, -1, tam).x > larg * FOLGA_LETRA:
+			s = s.left(-1).strip_edges()
+		s += "..."
+	g.draw_string(f, pos, s, HORIZONTAL_ALIGNMENT_LEFT, -1, tam, col)
+
+
+# onde cai cada linha de efeito da carta. Mede quantas linhas cada frase ocupa de verdade e, se a soma
+# passar de "alt", diminui a letra até caber. y e "fim" contam da primeira linha de base.
+static func layout_efeitos(lines: Array, larg_carta: float, alt: float) -> Dictionary:
+	var f := UI.body_font()
+	var itens: Array = []
+	var fim := 0.0
+	for base in [13, 12, 11, 10, 9]:
+		itens = []
+		fim = 0.0
+		var y := 0.0
+		for ln in lines:
+			var x := 24.0 if ln["v"] == "" else 62.0
+			var larg := larg_carta - x - 4.0
+			var txt := UI.IDIOMA.t(str(ln["r"]))
+			# uma linha só, se der; senão quebra com a letra um ponto menor
+			var tam := tam_que_cabe(txt, base, larg, maxi(9, base - 1))
+			var partes := quebrar(txt, tam, larg)
+			itens.append({"ln": ln, "linhas": partes, "x": x, "larg": larg, "tam": tam, "y": y})
+			fim = y + (partes.size() - 1) * f.get_height(tam)
+			y = fim + 19.0 - (13 - base)
+		if fim <= alt:
+			break
+	return {"itens": itens, "fim": fim}
+
+
 # ---------------------------------------------------------------- posições
 static func card_rect(g, i: int) -> Rect2:
 	var n: int = g.card_opts.size()
@@ -550,9 +615,9 @@ static func _header(g, a: float) -> void:
 		g.draw_circle(r.position + Vector2(36, 26), 15.0, Color(col.r * 0.35, col.g * 0.35, col.b * 0.35, a))
 		g.draw_arc(r.position + Vector2(36, 26), 15.0 + pulse * 2.0, 0.0, TAU, 28, ca(col, (0.4 + 0.4 * pulse) * a), 1.5)
 		icon(g, str(ev.get("icone", "estrela")), r.position + Vector2(36, 26), 9.0, ca(col.lightened(0.3), a))
-		UI.text(g, "EVENTO DA RODADA", Vector2(r.position.x + 60, r.position.y + 14), 10, ca(col, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
-		UI.title(g, str(ev.get("nome", "")).to_upper(), Vector2(r.position.x + 60, r.position.y + 32), 15, ca(CREAM, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
-		g.draw_multiline_string(UI.body_font(), Vector2(r.position.x + 60, r.position.y + 44), str(ev.get("desc", "")), HORIZONTAL_ALIGNMENT_LEFT, r.size.x - 80.0, 12, 3, ca(Color(0.85, 0.9, 0.9), a))
+		UI.text(g, "EVENTO DA RODADA", Vector2(r.position.x + 60, r.position.y + 12), 10, ca(col, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, true)
+		UI.title(g, str(ev.get("nome", "")).to_upper(), Vector2(r.position.x + 60, r.position.y + 28), 15, ca(CREAM, a), HORIZONTAL_ALIGNMENT_LEFT, -1.0, false)
+		texto_cabe(g, str(ev.get("desc", "")), Vector2(r.position.x + 60, r.position.y + 41), 12, ca(Color(0.85, 0.9, 0.9), a), r.size.x - 80.0)
 	elif g.crown != null:
 		var who: String = "VOCÊ USA A COROA: TODOS QUEREM SUA CABEÇA" if g.crown == g.P[0] else "%s USA A COROA  ·  DERRUBE PARA +%d PONTOS" % [g.crown.pname.to_upper(), int(g.ccfg("pontos_por_derrubar_coroa", 2))]
 		icon(g, "coroa", Vector2(480, 112), 8.0, ca(GOLD, a))
@@ -586,9 +651,9 @@ static func _rivais(g, a: float) -> void:
 		g.draw_rect(row, Color(0.02, 0.07, 0.085, 0.85 * k))
 		g.draw_rect(Rect2(row.position, Vector2(3, row.size.y)), ca(col, k))
 		UI.portrait(g, m.cls, Rect2(row.position.x + 6, ry + 2, 17, 17), false, k)
-		UI.text(g, "%dº %s" % [g.ffa_rank(m), m.pname], Vector2(row.position.x + 28, ry + 15), 11, Color(0.85, 0.9, 0.9, k), HORIZONTAL_ALIGNMENT_LEFT, 78.0)
+		texto_cabe(g, "%dº %s" % [g.ffa_rank(m), m.pname], Vector2(row.position.x + 28, ry + 15), 11, Color(0.85, 0.9, 0.9, k), 78.0)
 		icon_carta(g, c, Vector2(row.position.x + 116, ry + 10.5), 6.0, ca(fcol.lightened(0.3), k))
-		UI.text(g, str(c.get("nome", "")), Vector2(row.position.x + 127, ry + 15), 11, ca(col.lightened(0.25), k), HORIZONTAL_ALIGNMENT_LEFT, 106.0)
+		texto_cabe(g, str(c.get("nome", "")), Vector2(row.position.x + 127, ry + 15), 11, ca(col.lightened(0.25), k), 106.0)
 
 
 # uma carta, com entrada virando (verso -> frente), destaque ao passar o mouse e brilho por raridade
@@ -719,15 +784,16 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 			var an := ms * 2.0 + TAU * k / 4.0
 			g.draw_rect(Rect2(ac + Vector2(cos(an) * 44.0, sin(an) * 30.0) - Vector2(1.5, 1.5), Vector2(3, 3)), Color(0.95, 0.6, 1.0, 0.8 * al))
 	# nome e família
-	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), 19 if str(c.get("nome", "")).length() < 18 else 16, ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
+	UI.title(g, str(c.get("nome", "")), Vector2(inner.position.x + 4, art.end.y + 25), tam_que_cabe(UI.IDIOMA.t(str(c.get("nome", ""))), 19 if str(c.get("nome", "")).length() < 18 else 16, inner.size.x - 8.0, 10, UI.title_font()), ca(CREAM, al), HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 8.0)
 	var ft := ("%s  %d → %d" % [fam_name(g, fam).to_upper(), cj["antes"], cj["depois"]]) if lv == 0 else "%s  ·  SOBE DE NÍVEL" % fam_name(g, fam).to_upper()
 	ft = UI.IDIOMA.t(ft)
-	var fw := UI.body_font().get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 22.0
+	var ftam := tam_que_cabe(ft, 11, inner.size.x - 34.0)
+	var fw := UI.body_font().get_string_size(ft, HORIZONTAL_ALIGNMENT_LEFT, -1, ftam).x + 22.0
 	var chip := Rect2(r.get_center().x - fw * 0.5, art.end.y + 32, fw, 15)
 	g.draw_rect(chip, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, al))
 	g.draw_rect(chip, Color(fcol.r, fcol.g, fcol.b, 0.7 * al), false, 1.0)
 	icon(g, str(g.CARD_FAM.get(fam, {}).get("icone", "estrela")), chip.position + Vector2(9, 7.5), 4.5, ca(fcol, al))
-	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), 11, ca(fcol.lightened(0.25), al))
+	UI.text(g, ft, Vector2(chip.position.x + 16, chip.position.y + 11.5), ftam, ca(fcol.lightened(0.25), al))
 	# efeitos: número grande colorido + rótulo
 	var y := art.end.y + 66.0
 	# CTRL: em vez da % da carta, mostra o que ela muda no SEU herói (antes → depois)
@@ -735,38 +801,24 @@ static func _front(g, c: Dictionary, me, r: Rect2, i: int, hover: bool, chosen: 
 	if no_heroi:
 		_no_seu_heroi(g, UI.CONTA.comparar(g, me, c), inner, y, al)
 	var lines: Array = [] if no_heroi else CARTAS.linhas(g, CARTAS.efeitos_da_carta(c, str(g.P[0].cls) if not g.P.is_empty() else ""))
-	for ln in lines:
-		var vc: Color = GOOD if ln["bom"] else BAD
+	var lay := layout_efeitos(lines, inner.size.x, inner.end.y - PE_EFEITOS - y)
+	for it in lay["itens"]:
+		var ln: Dictionary = it["ln"]
+		var ly: float = y + float(it["y"])
+		var tam := int(it["tam"])
+		var lx: float = inner.position.x + float(it["x"])
 		if ln["v"] == "":
-			UI.simbolo(g, "verdadeiro" if ln["bom"] else "check", Vector2(inner.position.x + 14, y - 4), 14.0, al)
-			# frase comprida desce para outras linhas em vez de ser cortada na borda
-			var larg := inner.size.x - 30.0
-			var frase := UI.IDIOMA.t(str(ln["r"]))
-			var fonte := UI.body_font()
-			if fonte.get_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= larg:
-				UI.text(g, frase, Vector2(inner.position.x + 24, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, larg)
-			else:
-				g.draw_multiline_string(fonte, Vector2(inner.position.x + 24, y), frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3, ca(CREAM, al))
-				y += fonte.get_multiline_string_size(frase, HORIZONTAL_ALIGNMENT_LEFT, larg, 12, 3).y - fonte.get_height(12)
+			UI.simbolo(g, "verdadeiro" if ln["bom"] else "check", Vector2(inner.position.x + 14, ly - 4), 14.0, al)
 		else:
-			UI.title(g, ln["v"], Vector2(inner.position.x + 6, y + 1), 15, ca(vc, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
-			# rótulo comprido quebra em duas linhas
-			var lw := inner.size.x - 66.0
-			ln["r"] = UI.IDIOMA.t(str(ln["r"]))   # mede já traduzido
-			var bf := UI.body_font()
-			if bf.get_string_size(ln["r"], HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x <= lw:
-				UI.text(g, ln["r"], Vector2(inner.position.x + 62, y), 13, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, lw)
-			elif bf.get_string_size(ln["r"], HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x <= lw:
-				UI.text(g, ln["r"], Vector2(inner.position.x + 62, y), 12, ca(CREAM, al), HORIZONTAL_ALIGNMENT_LEFT, lw)
-			else:
-				g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 62, y - 1), ln["r"], HORIZONTAL_ALIGNMENT_LEFT, lw, 12, 4, ca(CREAM, al))
-				y += 39.0
-		y += 19.0
+			UI.title(g, ln["v"], Vector2(inner.position.x + 6, ly + 1), 15, ca(GOOD if ln["bom"] else BAD, al), HORIZONTAL_ALIGNMENT_RIGHT, 50.0, false)
+		for k in range(it["linhas"].size()):
+			g.draw_string(UI.body_font(), Vector2(lx, ly + k * UI.body_font().get_height(tam)), it["linhas"][k], HORIZONTAL_ALIGNMENT_LEFT, -1, tam, ca(CREAM, al))
+	y += float(lay["fim"]) + 19.0
 	# lore no pé da carta
 	var lore := UI.IDIOMA.t(str(c.get("lore", "")))
 	if lore != "" and not no_heroi and y < inner.end.y - 58:
-		g.draw_line(Vector2(inner.position.x + 30, inner.end.y - 36), Vector2(inner.end.x - 30, inner.end.y - 36), Color(col.r, col.g, col.b, 0.3 * al), 1.0)
-		g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 10, inner.end.y - 22), lore, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 20.0, 11, 2, Color(0.62, 0.72, 0.74, al))
+		g.draw_line(Vector2(inner.position.x + 30, inner.end.y - 42), Vector2(inner.end.x - 30, inner.end.y - 42), Color(col.r, col.g, col.b, 0.3 * al), 1.0)
+		g.draw_multiline_string(UI.body_font(), Vector2(inner.position.x + 10, inner.end.y - 28), lore, HORIZONTAL_ALIGNMENT_CENTER, inner.size.x - 20.0, 11, 2, Color(0.62, 0.72, 0.74, al))
 	# borda (mais grossa no hover) e brilho correndo nas lendárias
 	outline(g, sh, ca(col, al), 3.0 if hover or chosen else 2.0)
 	outline(g, ish, Color(col.r, col.g, col.b, 0.35 * al), 1.0)
@@ -851,19 +903,38 @@ static func _build(g, me, box: Rect2) -> void:
 	for id in me.cards:
 		if not unicas.has(id):
 			unicas.append(id)
-	for i in range(unicas.size()):
+	var gr := grade_build(unicas.size(), box)
+	for i in range(gr["rects"].size()):
+		var cr: Rect2 = gr["rects"][i]
+		var base := cr.get_center().y + 4.0
+		if i == gr["rects"].size() - 1 and int(gr["sobra"]) > 0:
+			UI.text(g, "+%d" % int(gr["sobra"]), Vector2(cr.position.x, base), 12, GOLD, HORIZONTAL_ALIGNMENT_CENTER, cr.size.x)
+			break
 		var cd: Dictionary = g.card_by_id(unicas[i])
 		var lv := CARTAS.nivel(me, str(unicas[i]))
 		var col := rar_col(str(cd.get("raridade", "comum")))
 		var fcol := fam_col(g, str(cd.get("familia", "")))
-		var cr := Rect2(box.position.x + 10 + (i % 4) * 114, box.position.y + 28 + int(i / 4) * 30, 108, 25)
 		var shp := chamfer(cr, 5.0)
 		g.draw_colored_polygon(shp, Color(fcol.r * 0.16, fcol.g * 0.16, fcol.b * 0.16, 0.95))
 		outline(g, shp, Color(col, 0.8), 1.0)
 		if lv > 1:
-			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, cr.position.y + 17), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
-		icon_carta(g, cd, cr.position + Vector2(13, 12.5), 7.0, fcol.lightened(0.3))
-		UI.text(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, cr.position.y + 17), 11, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 80.0 if lv <= 1 else 60.0)
+			UI.title(g, "x%d" % lv, Vector2(cr.end.x - 22, base), 12, GOLD, HORIZONTAL_ALIGNMENT_RIGHT, 18.0, false)
+		icon_carta(g, cd, Vector2(cr.position.x + 13, cr.get_center().y), minf(7.0, cr.size.y * 0.3), fcol.lightened(0.3))
+		texto_cabe(g, str(cd.get("nome", "")), Vector2(cr.position.x + 25, base), 11, CREAM, cr.size.x - (28.0 if lv <= 1 else 48.0))
+
+
+# onde fica cada carta do "SUA BUILD": até 8 em duas fileiras; mais que isso, três fileiras mais baixas.
+# Nada passa do painel: o que não couber vira "+N" no último lugar ("sobra").
+static func grade_build(n: int, box: Rect2) -> Dictionary:
+	var cols := 4 if n <= 12 else 5
+	var fileiras := 2 if n <= 8 else 3
+	var passo := Vector2((box.size.x - 14.0) / cols, 30.0 if fileiras == 2 else 21.0)
+	var tam := Vector2(passo.x - 6.0, 25.0 if fileiras == 2 else 18.0)
+	var cabem := mini(n, cols * fileiras)
+	var rects: Array = []
+	for i in range(cabem):
+		rects.append(Rect2(box.position + Vector2(10.0 + (i % cols) * passo.x, 26.0 + int(i / cols) * passo.y), tam))
+	return {"rects": rects, "sobra": n - cabem + 1 if n > cabem else 0}
 
 
 # painel "CONJUNTOS": famílias que você tem, degraus e o que a carta sob o mouse muda
@@ -892,7 +963,7 @@ static func _sets(g, me, box: Rect2, hov_fam: String) -> void:
 			g.draw_rect(row, Color(fcol.r * 0.2, fcol.g * 0.2, fcol.b * 0.2, 0.9))
 			g.draw_rect(row, Color(fcol, 0.6), false, 1.0)
 		icon(g, str(g.CARD_FAM.get(fam, {}).get("icone", "estrela")), row.position + Vector2(11, 9.5), 6.0, fcol)
-		UI.text(g, fam_name(g, fam).to_upper(), Vector2(row.position.x + 22, row.position.y + 14), 12, fcol.lightened(0.2), HORIZONTAL_ALIGNMENT_LEFT, 70.0)
+		texto_cabe(g, fam_name(g, fam).to_upper(), Vector2(row.position.x + 22, row.position.y + 14), 12, fcol.lightened(0.2), 70.0)
 		# pips até o maior degrau
 		var ds: Array = CARTAS.degraus(g, fam)
 		var top := 4
@@ -918,5 +989,5 @@ static func _sets(g, me, box: Rect2, hov_fam: String) -> void:
 			if d[0] <= n:
 				txt = "%d: " % d[0] + ", ".join(CARTAS.linhas(g, d[1]).map(func(l): return (l["v"] + " " + l["r"]).strip_edges()))
 				tc = GOOD
-		UI.text(g, txt, Vector2(row.position.x + 100 + top * 11 + 6, row.position.y + 14), 11, tc, HORIZONTAL_ALIGNMENT_LEFT, row.size.x - 110.0 - top * 11.0)
+		texto_cabe(g, txt, Vector2(row.position.x + 100 + top * 11 + 6, row.position.y + 14), 11, tc, row.size.x - 110.0 - top * 11.0)
 		y += 20.0

@@ -1,3 +1,9 @@
+## Próxima versão: texto dentro das cartas
+- Corrigido: na escolha de cartas, os efeitos da Skilled Sniper, Supernova, Sangue de Vulcão e Marca Sem Nome passavam da borda de baixo. Agora todas as cartas cabem, em português e em inglês.
+- Corrigido: a partir de 9 cartas, o painel SUA BUILD vazava para fora. Ele ganha uma terceira fileira mais baixa, e nome comprido termina em "...".
+- Corrigido: a descrição comprida do evento da rodada e a etiqueta "SOBE DE NÍVEL" também passavam da borda.
+- Onde mudar: `layout_efeitos` e `grade_build` em `interface/ui_cards.gd`. O teste `teste_cartas_texto.gd` acusa carta nova com texto grande demais.
+
 ## Próxima versão: tela limpa na Disputa das Runas
 - Topo novo: uma placa pequena com os pontos dos dois times e o relógio no meio. Embaixo do relógio, três gemas na cor do dono de cada runa, que enchem durante a captura.
 - Saíram do topo as barras largas, os dez retratos e a frase fixa do fim do ciclo. Quanto cada time vai perder aparece no aviso dos últimos 15 segundos.
