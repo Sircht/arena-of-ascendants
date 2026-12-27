@@ -612,11 +612,13 @@ static func pensar(g, m, f, dt: float) -> void:
 	# O plano vale por PLANO_S: escolher a runa olha todos os lutadores e não muda de um quadro para o outro.
 	var plano: Dictionary = {}
 	if g.mode == "runas":
-		m.ai_plano_t -= dt
-		if m.ai_plano_t <= 0.0:
-			m.ai_plano_t = PLANO_S + 0.01 * (m.slot % 5)   # cada um num quadro diferente
-			m.ai_plano = g.RUNAS.plano_bot(g, m, visivel, d)
-		plano = m.ai_plano
+		# guardado em meta: campo novo no lutador mudaria o formato da partida em rede
+		var falta: float = m.get_meta("plano_t", 0.0) - dt
+		if falta <= 0.0:
+			falta = PLANO_S + 0.01 * (m.slot % 5)   # cada um num quadro diferente
+			m.set_meta("plano", g.RUNAS.plano_bot(g, m, visivel, d))
+		m.set_meta("plano_t", falta)
+		plano = m.get_meta("plano")
 	if not plano.is_empty():
 		if plano["parar"]:
 			m.mx = 0.0
