@@ -1,6 +1,7 @@
 extends RefCounted
 # A névoa é medida por um caminho rápido e repartido entre os quadros (arena3d/jogo_base.gd). Aqui ela é
-# comparada, célula por célula, com a conta simples e lenta, nos dois mapas em que se luta com névoa.
+# comparada, célula por célula, com a conta simples e lenta, nos dois formatos de mapa. A luta é de mentira: hoje a
+# Disputa das Runas joga sem névoa (main.gd, MODOS_SEM_NEVOA) e isso é testado em teste_runas.gd.
 
 const JOGO := preload("res://arena3d/jogo_base.gd")
 const MAPAS := {"Ilhas Partidas": "res://arena3d/mapa_runas.gd", "Ascensão": "res://arena3d/mapa_modular.gd"}
@@ -8,9 +9,11 @@ const MAPAS := {"Ilhas Partidas": "res://arena3d/mapa_runas.gd", "Ascensão": "r
 
 class Luta:
 	var P: Array = []
-	var mode := "runas"
+	var mode := "ffa"
 	func visao_time() -> int:
 		return 0
+	func modo_sem_nevoa() -> bool:
+		return false
 
 
 class Alguem:

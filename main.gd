@@ -5043,8 +5043,15 @@ func perto_de_moita(x: float, y: float, margem: float) -> bool:
 	return false
 
 
+# Dojo e Disputa das Runas: mapa aberto, todo mundo se vê. Invisível e moita continuam escondendo (seen_by).
+const MODOS_SEM_NEVOA := ["treino", "runas"]
+
+func modo_sem_nevoa() -> bool:
+	return mode in MODOS_SEM_NEVOA
+
+
 func fog_on() -> bool:
-	return (gv("neblina", 0.0) > 0.5 or los_mapa.is_valid()) and mode != "treino" \
+	return (gv("neblina", 0.0) > 0.5 or los_mapa.is_valid()) and not modo_sem_nevoa() \
 		and state != "editor" and (not render3d or los_mapa.is_valid())
 
 
@@ -8547,6 +8554,8 @@ func draw_offscreen() -> void:
 		var sp: Vector2 = ancora_vida(o) if render3d else transform * Vector2(o.x, o.y - 30.0)
 		if Rect2(0, 0, 960, 600).has_point(sp):
 			continue
+		if mode == "runas" and hyp(o.x - visao_quem().x, o.y - visao_quem().y) > RUNAS.n("seta_ate_m", 30.0) * 24.0:
+			continue   # sem névoa os cinco apareceriam sempre, um por cima do outro
 		var c := Vector2(480, 300)
 		var d := sp - c
 		var k := minf(absf((scr.size.x * 0.5) / maxf(absf(d.x), 0.001)), absf((scr.size.y * 0.5) / maxf(absf(d.y), 0.001)))

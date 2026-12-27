@@ -12,6 +12,7 @@ static func rodar(principal) -> Array:
 			problemas.append("Runas: " + texto)
 	_mapa(confere)
 	var g = _nova(principal)
+	_sem_nevoa(g, confere)
 	_pontos(g, confere)
 	_captura(g, confere)
 	_base(g, confere)
@@ -44,6 +45,22 @@ static func _nova(principal):
 	g.begin()
 	g.start_round()
 	return g
+
+
+# mapa aberto: inimigo longe e atrás de parede aparece; invisível continua escondido
+static func _sem_nevoa(g, confere: Callable) -> void:
+	_limpar(g)
+	g.los_mapa = func(_time, _quem) -> bool: return false   # tudo tapado: com névoa ninguém seria visto
+	var rival = g.P.filter(func(o): return o.team != g.P[0].team)[0]
+	confere.call(g.seen_by(g.P[0].team, rival), "inimigo longe não aparece, e o modo é sem névoa")
+	confere.call(g.ponto_visto_por(g.P[0].team, rival.x, rival.y), "ponto do outro lado do mapa ficou coberto")
+	rival.invis_t = 1.0
+	confere.call(not g.seen_by(g.P[0].team, rival), "inimigo invisível apareceu")
+	rival.invis_t = 0.0
+	g.mode = "ffa"
+	confere.call(not g.seen_by(g.P[0].team, rival), "a Ascensão perdeu a névoa")
+	g.mode = "runas"
+	g.los_mapa = Callable()
 
 
 # todo mundo de volta à base, parado e inteiro
