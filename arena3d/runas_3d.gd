@@ -5,7 +5,7 @@ extends Node3D
 # Enquanto alguém captura, um feixe liga o herói à esfera, a cor dele sobe pelas rachaduras e pela esfera, e o trilho no chão
 # enche; no fim, uma onda abre. Desenho nos shaders mao_runica, runa_esfera, runa_simbolo,
 # runa_fio e runa_canal_chao; modelo em ferramentas/blender/mao_runica.py.
-# Em cada base, uma estátua rúnica acesa na cor do time. Medidas em metros.
+# Em cada base, uma estátua rúnica com o mesmo acabamento, acesa na cor do time (ferramentas/blender/estatua_runica.py). Medidas em metros.
 
 const CORES := preload("res://interface/cores_leitura.gd")
 const REGRA := preload("res://nucleo/modo_runas.gd")
@@ -186,8 +186,8 @@ func _criar_base(centro: Vector2, estatua: Vector2) -> void:
 	var no := Node3D.new()
 	no.position = Vector3(centro.x, 0, centro.y)
 	add_child(no)
-	var brilho := ShaderMaterial.new()
-	brilho.shader = load("res://shaders/estatua_runica.gdshader")
+	var brilho := _material("mao_runica")   # mesma pedra, bronze e rachadura da mão das runas
+	brilho.set_shader_parameter("forca", 1.15)   # mais que isso o vermelho estoura em rosa
 	brilho.set_shader_parameter("grao", load("res://assets/arena3d/laje_pintada.png"))
 	var cena := (load("res://assets/arena3d/runas/estatua_runica.glb") as PackedScene).instantiate()
 	for par in [["estatua", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF], ["estatua_lod1", GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY]]:
@@ -223,8 +223,7 @@ func atualizar(sim, dt: float) -> void:
 	for i in range(_bases.size()):
 		var b: Dictionary = _bases[i]
 		var c := _cor(sim, i)
-		var l := c.srgb_to_linear()
-		(b["brilho"] as ShaderMaterial).set_shader_parameter("cor_time", Vector3(l.r, l.g, l.b))
+		(b["brilho"] as ShaderMaterial).set_shader_parameter("cor", c)
 		(b["faixa"] as StandardMaterial3D).albedo_color = Color(c, 0.8)
 		(b["campo"] as StandardMaterial3D).albedo_color = Color(c, 0.09 + 0.03 * sin(_t * 1.8))
 		(b["veu"] as StandardMaterial3D).albedo_color = Color(c, 0.38)
