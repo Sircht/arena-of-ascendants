@@ -206,7 +206,7 @@ def dist_linhas(p, linhas):
     return melhor
 
 
-def pintar_mao(bm, v, eixos, linhas, r):
+def pintar_mao(bm, v, eixos, linhas, r, alto_m=3.2):
     ori = np.array([e[0] for e in eixos])
     le = lambda p: float(map_coordinates(v, ((np.array(p) - ori) / PASSO)[:, None], order=1, mode="nearest")[0])
     canto = {}
@@ -221,7 +221,7 @@ def pintar_mao(bm, v, eixos, linhas, r):
         n = f.normal
         for x in f.verts:
             fecha, quina, racha = canto[x.index]
-            alto = min(1, max(0, (x.co.y - .1) / 3.2))
+            alto = min(1, max(0, (x.co.y - .1) / alto_m))
             c = ESCURA.lerp(CLARA, .10 + .34 * alto + .40 * max(0, n.y * .75 + n.z * .35) + .10 * -n.x)
             c = c.lerp(QUENTE, .45 * quina)
             c = c * (.38 + .66 * fecha) * (1 + tom)
@@ -231,7 +231,7 @@ def pintar_mao(bm, v, eixos, linhas, r):
     return pos, nor, cor
 
 
-def fitas(bm, linhas):
+def fitas(bm, linhas, grossa=1.0):
     """o traço que acende: tira fina no fundo de cada sulco"""
     bvh = BVHTree.FromBMesh(bm)
     pos, nor, cor = [], [], []
@@ -247,7 +247,7 @@ def fitas(bm, linhas):
                 continue
             fora = Vector((0, .75, .66))
             n = (n + fora).normalized()
-            lado = d.cross(n).normalized() * (.036 - .021 * i / len(fino))
+            lado = d.cross(n).normalized() * (.036 - .021 * i / len(fino)) * grossa
             par = (q + n * .030 - lado, q + n * .030 + lado)
             if ant and (par[0] - ant[0]).length < .3:
                 for t in ((ant[0], ant[1], par[1]), (ant[0], par[1], par[0])):

@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da Disputa das Runas: menu, seleção, loading, partida, captura, placar e fim.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes|canal|tela]
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes|estatuas|canal|tela]
 
 var out := "user://prints-runas"
 var parte := "jogo"
@@ -114,6 +114,9 @@ func _jogo() -> void:
 	if "pontes" in OS.get_cmdline_user_args():
 		await _pontes(sim, eu)
 		return
+	if "estatuas" in OS.get_cmdline_user_args():
+		await _estatuas(sim, eu)
+		return
 	sim.pontos_time = [112, 87]
 	sim.runas["lista"][1]["dono"] = 0
 	sim.runas["lista"][2]["dono"] = 1
@@ -196,6 +199,39 @@ func _pontes(sim, eu) -> void:
 		print("CUSTO ponte_%d: %d mil triângulos, %d chamadas de desenho" % [i / 2,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
 			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+	quit(0)
+
+
+# o herói ao pé da estátua de cada base: como aparece na partida e de perto, na mesma direção da câmera
+func _estatuas(sim, eu) -> void:
+	var a: Dictionary = sim.runas["lista"][0]
+	var b: Dictionary = sim.runas["lista"][1]
+	var ppm: float = (float(b["x"]) - float(a["x"])) / (cena.mapa.runas_m[1].x - cena.mapa.runas_m[0].x)
+	for i in range(cena.mapa.estatuas_m.size()):
+		var e: Vector2 = cena.mapa.estatuas_m[i]
+		var c: Vector2 = e - cena.mapa.runas_m[0] + Vector2(-signf(e.x) * 3.4, 1.5)
+		eu.x = float(a["x"]) + c.x * ppm
+		eu.y = float(a["y"]) + c.y * ppm
+		sim.fx.banners.clear()
+		sim.snap_cam()
+		await _esperar(12)
+		await _salvar("estatua_%d" % i)
+		print("CUSTO estatua_%d: %d mil triângulos, %d chamadas de desenho" % [i,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME) / 1000,
+			RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+		var cam := Camera3D.new()
+		cena.add_child(cam)
+		cam.global_transform = root.get_camera_3d().global_transform
+		cam.fov = 32.0
+		cam.global_position = Vector3(e.x, 3.6, e.y) + cam.global_transform.basis.z * 14.0
+		cam.make_current()
+		await _salvar("estatua_%d_perto" % i)
+		cam.queue_free()
+		eu.x = float(a["x"]) + (e.x - cena.mapa.runas_m[0].x) * ppm   # atrás dela: a pedra abre para mostrar o herói
+		eu.y = float(a["y"]) + (e.y - cena.mapa.runas_m[0].y - 2.6) * ppm
+		sim.snap_cam()
+		await _esperar(12)
+		await _salvar("estatua_%d_atras" % i)
 	quit(0)
 
 
