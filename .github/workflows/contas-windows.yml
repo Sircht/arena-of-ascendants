@@ -21,7 +21,7 @@ jobs:
         shell: bash
         run: |
           curl -sfL -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip
-          unzip -oq g.zip -d godot
+          powershell -NoProfile -Command "Expand-Archive -Force g.zip godot"
           mkdir -p prova/nucleo prova/nativo prova/.godot
           cp nucleo/contas.gdextension prova/nucleo/
           cp -r nativo/bin prova/nativo/
