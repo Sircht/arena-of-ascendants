@@ -98,7 +98,7 @@ static func trazer(g, cls: String, skin := "", avisar := true) -> void:
 ## Skins que dá para escolher para o herói simulado: [[id, nome]], a primeira é a normal.
 static func skins_de(cls: String) -> Array:
 	var out: Array = [["", TX.t("config.dojo.visual_normal")]]
-	for id in ["alpha", "beta"]:
+	for id in SKINS.ids(cls):
 		var s := SKINS.dados(cls, id)
 		if not s.is_empty():
 			out.append([id, str(s.get("nome", id))])

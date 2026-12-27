@@ -1,0 +1,13 @@
+{
+  "_LEIA": "Skins da Vesper (nucleo/skins_heroi.gd). modelo = mesmo esqueleto e mesmas poses da normal, com outra roupa, outras lâminas e um osso a mais em cada chifre do capuz (ferramentas/vesper/gerar.py --arlequim). Cor dos efeitos: data/efeitos_skill/ves.json, variantes. item = id em data/colecao.json. splash = cena inteira (hub e carregamento), recorte = boneco sem fundo (seleção e versus).",
+  "skins": {
+    "arlequim": {
+      "nome": "Reflexo da Loucura",
+      "item": "skin_vesper_arlequim",
+      "efeito": "FF62C6",
+      "splash": "res://assets/ves/arte_vesper_arlequim.webp",
+      "recorte": "res://assets/ves/splash_vesper_arlequim.webp",
+      "modelo": "res://assets/ves/3d/vesper_arlequim.glb"
+    }
+  }
+}

@@ -5,6 +5,7 @@ extends RefCounted
 ## (ajuda/status/loja/amigos), sem Gold, sem item e sem cargos.
 ## A loja continua fechada para jogador e dar item aqui nunca cobra nada.
 const LOJA := preload("res://nucleo/loja_gold.gd")
+const COLECAO := preload("res://nucleo/colecao.gd")
 const SUPREMO := "Saint"
 const EMAIL_SUPREMO := "christopher.jsc@icloud.com"
 const CARGOS := ["admin", "moderador"]
@@ -105,6 +106,8 @@ static func itens_loja() -> Array:
 			if iid != "" and not vistos.has(iid):
 				vistos[iid] = true
 				out.append({"id": iid, "nome": iid, "tipo": "colecao"})
+	for s in COLECAO.itens_skins_avulsas():
+		out.append({"id": String(s["id"]), "nome": String(s["nome"]), "tipo": "colecao"})
 	for p in cat.get("pacotes", []):
 		var pid := String(p.get("id", ""))
 		if pid != "" and not vistos.has(pid):

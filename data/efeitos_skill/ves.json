@@ -1,6 +1,9 @@
 {
   "_leia": "Efeitos da VESPER (visual + som). Guia: docs/EFEITOS_SKILL.md. Ciano = lâmina; roxo = sombra, golpe que decide. Quase tudo é desenho 2D (corte, estouro, riscos, poeira, chama); em 3D só o rastro preso nas adagas. adaga.R = mão direita, adaga.L = esquerda, lâmina no Z do osso.",
   "paleta": {"principal": "35dcf2", "nucleo": "effeff", "sombra": "2a1550", "roxo": "9a4dff", "lilas": "f0dcff", "bruma": "b48cff", "poeira": "8d7fa6"},
+  "variantes": {
+    "arlequim": {"paleta": {"principal": "ff62c6", "nucleo": "ffffff", "sombra": "2a0a22", "roxo": "d0208f", "lilas": "ffe6f7", "bruma": "d8c8ff", "poeira": "a79fb4"}}
+  },
   "modelos": {
     "fio_direito": {"usa": "rastro_arma", "osso": "adaga.R", "base": [0, 0, 0.30], "ponta": [0, 0, 0.86], "cauda_s": 0.11, "vida": 0.3},
     "fio_esquerdo": {"usa": "rastro_arma", "osso": "adaga.L", "base": [0, 0, 0.30], "ponta": [0, 0, 0.86], "cauda_s": 0.11, "vida": 0.3},

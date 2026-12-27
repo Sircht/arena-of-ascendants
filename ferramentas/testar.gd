@@ -121,6 +121,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_pecas_atlas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_valeron_alpha.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_skins_rede.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_vesper_arlequim.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_correio.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_loading_partida.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_moita.gd").rodar(sim))
