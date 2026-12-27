@@ -20,7 +20,7 @@ static func rodar(sim) -> Array:
 
 static func _mapa(sim, problemas: Array) -> void:
 	var salvo := {}
-	for k in ["obstacles", "walls", "render3d"]:
+	for k in ["obstacles", "walls", "render3d", "HALF3D"]:
 		salvo[k] = sim.get(k)
 	var nativo = CONTAS.mapa
 	var r := RandomNumberGenerator.new()
@@ -31,7 +31,9 @@ static func _mapa(sim, problemas: Array) -> void:
 	sim.obstacles = pecas
 	sim.walls = []
 	sim.render3d = true
+	sim.HALF3D = Vector2(520, 340) + (sim.CENTER - Vector2(450, 300)).abs()   # parte dos pontos cai na borda da arena
 	var m = sim.Fighter.new()
+	var rumos := [0, 0]
 	var achou := {"perto": 0, "preso": 0, "empurrado": 0}
 	for i in range(600):
 		# metade dos pontos colada na borda de uma peça, onde um erro de conta apareceria
@@ -40,6 +42,8 @@ static func _mapa(sim, problemas: Array) -> void:
 			var peca: Rect2 = pecas[i % pecas.size()]
 			p = peca.position + Vector2(-[0.0, 10.0, 14.0, 18.0][i % 4], r.randf_range(0, peca.size.y))
 		var q := p + Vector2(r.randf_range(-120, 120), r.randf_range(-120, 120))
+		# de vez em quando uma parede de gelo no caminho
+		sim.walls = [{"x": p.x + 30.0, "y": p.y + 8.0, "r": 20.0}] if i % 4 == 1 else []
 		var respostas: Array = []
 		for versao in [nativo, null]:
 			CONTAS.mapa = versao
@@ -50,6 +54,11 @@ static func _mapa(sim, problemas: Array) -> void:
 			sim.colidir_cenario(m)
 			respostas.append([BOT.obs_perto(sim, p, q, 18.0), BOT.livre(sim, p.x, p.y, 18.0, false),
 				BOT.livre(sim, p.x, p.y, 2.0, false), sim.corpo_apertado(p.x, p.y), Vector2(m.x, m.y), BOT.linha_livre(sim, p, q)])
+			m.ai_lado = 1.0 if i % 3 else -1.0
+			m.ai_path = PackedVector2Array([q]) if i % 5 == 0 else PackedVector2Array()
+			var rumo := BOT._direcao_desvio(sim, m, (q - p).normalized(), p, BOT.obs_perto(sim, p - Vector2(70, 70), p + Vector2(70, 70), BOT.RAIO))
+			respostas[-1].append_array([rumo.snapped(Vector2(0.0001, 0.0001)), m.ai_lado])
+			rumos[int(rumo.is_equal_approx((q - p).normalized()))] += 1
 		if respostas[0] != respostas[1]:
 			problemas.append("Contas: em %s o mapa respondeu %s em C++ e %s no GDScript" % [p, respostas[0], respostas[1]])
 			break
@@ -57,6 +66,8 @@ static func _mapa(sim, problemas: Array) -> void:
 		achou["preso"] += int(respostas[0][3])
 		achou["empurrado"] += int(respostas[0][4] != p)
 	CONTAS.mapa = nativo
+	if mini(rumos[0], rumos[1]) < 40:
+		problemas.append("Contas: o desvio quase não foi testado (%s)" % [rumos])
 	for k in achou:
 		if achou[k] < 20:
 			problemas.append("Contas: o teste do mapa quase não passou pelo caso '%s' (%d)" % [k, achou[k]])
