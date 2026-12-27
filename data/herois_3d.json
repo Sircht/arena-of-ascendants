@@ -1448,6 +1448,69 @@
       {"osso": "lanterna_1", "pos_m": [-0.235, 0.77, 0.47], "raio_m": 0.55, "cor": "ffa63cc8", "pulso": 0.1, "papel": "lanterna"}
     ]
   },
+  "voraz": {
+    "_nota": "EM TESTE: corpo e clipes do Nocthar, tingidos de vermelho em arena3d/heroi_visual_3d.gd, até ter modelo próprio.",
+    "vel_ref": 86,
+    "modelo": "res://assets/dk/3d/nocthar.glb",
+    "altura_m": 2.055,
+    "altura_corpo_geo_m": 2.055,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "dash": "dash",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt"
+    },
+    "golpes": {
+      "vz_b": {
+        "clipe": "attack",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "vz_q": {
+        "clipe": "q_corrente",
+        "velocidade": 0.35,
+        "impacto": 0.26,
+        "loop": false
+      },
+      "vz_e": {
+        "clipe": "e_marca",
+        "velocidade": 1.0,
+        "impacto": 0.13,
+        "loop": false
+      },
+      "vz_r": {
+        "clipe": "ult_eclipse",
+        "velocidade": 1.6,
+        "impacto": 0.78,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "attack": 0.2,
+      "q_corrente": 0.26,
+      "q_puxao": 0.1,
+      "e_marca": 0.13,
+      "e_chegada": 0.16,
+      "ult_eclipse": 0.78
+    },
+    "loop": [
+      "idle",
+      "run",
+      "stun"
+    ],
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.8,
+    "golpe_exato": true
+  },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
     "ativo": true,

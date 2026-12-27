@@ -26,6 +26,7 @@ const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
+const SkVoraz := preload("res://herois/skills_voraz.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
@@ -1102,6 +1103,12 @@ func sincronizar(m, sim, dt: float) -> void:
 		if tinta_alfa > 0.0 and m.flash <= 0.0 and m.frz <= 0.0 and m.invis_t <= 0.0:
 			_brilho.albedo_color = Color(1.0, 0.78, 0.25, tinta_alfa) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, tinta_alfa)
 		_aion_arma(int(m.aion_forma), dt)
+	if cls == "voraz" and modelo != null:
+		# em teste: corpo emprestado, tingido de sangue; na ult ele cresce
+		var ult: bool = SkVoraz.na_ult(m)
+		modelo.scale = modelo.scale.lerp(Vector3.ONE * _escala_base * (1.3 if ult else 1.0), clampf(dt * 6.0, 0.0, 1.0))
+		if m.flash <= 0.0 and m.frz <= 0.0 and m.invis_t <= 0.0:
+			_brilho.albedo_color = Color(0.9, 0.05, 0.16, 0.34 if ult else (0.24 if SkVoraz.drenando(m) else 0.14))
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 	if cls == "mori" and sim != null:
@@ -1269,6 +1276,7 @@ const COR_HEROI := {
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
 	"vorana": Color(1.0, 0.56, 0.2),
 	"mori": Color(0.96, 0.84, 0.6),
+	"voraz": Color(0.86, 0.16, 0.3),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

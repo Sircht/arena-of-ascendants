@@ -22,6 +22,8 @@ static func passiva(g, m, c: Dictionary) -> Dictionary:
 	var p: Dictionary = c.get("passivas", {}).get(m.cls, {})
 	if p.is_empty():
 		return {}
+	if p.has("fracao"):   # segunda barra contínua (Reserva do Voraz): casas de 25%
+		return {"atual": 4.0 * g.SK[m.cls].reserva_fracao(g, m), "maximo": 4, "cor": Color.html(str(p.get("cor", "ffffff")))}
 	var maximo := maxi(1, int(g.sk(m, "b").get(str(p["maximo"]), 5.0)))
 	return {"atual": clampi(int(m.get(str(p["campo"]))), 0, maximo), "maximo": maximo,
 		"cor": Color.html(str(p.get("cor", "ffffff")))}

@@ -23,6 +23,7 @@
 			"mag": 2.12,
 			"ves": 2.05,
 			"mori": 2.55,
+			"voraz": 2.06,
 			"vorana": 2.3,
 			"war": 2.18
 		},
@@ -69,7 +70,8 @@
 				"campo": "atlas_placas",
 				"maximo": "placas_max",
 				"cor": "d9a86a"
-			}
+			},
+			"voraz": {"fracao": "reserva_fracao", "cor": "e0304e"}
 		}
 	}
 }

@@ -702,6 +702,8 @@ static func pensar(g, m, f, dt: float) -> void:
 	else:
 		m.ai_ult_t = 0.0
 	m.ai_desv_t -= dt
+	if c == "voraz":
+		m.eh = g.SK["voraz"].bot_segura(g, m)   # tecla do Q segurada: decide todo quadro
 	# ---- decisões (skills, desvio): só de tempos em tempos, como o tempo de reação de uma pessoa
 	m.ai_t -= dt
 	if m.ai_t > 0.0:
@@ -709,7 +711,7 @@ static func pensar(g, m, f, dt: float) -> void:
 	m.ai_t = cfg(g, m, "reacao")
 	if c == "war" and m.blk:
 		m.eh = m.blk_d < 0.7
-	elif not m.blk:
+	elif not m.blk and c != "voraz":
 		m.eh = false
 	if not visivel:
 		return
@@ -842,6 +844,44 @@ static func _skills_mori(g, m, d: float, u: Vector2, r: float, ult: bool, q: Dic
 		_dash_para(m, u)
 
 
+# Voraz: drena quem está no cone, oferece a vida que sobra (aliado ferido primeiro) e guarda a ult
+# para quando há mais de um por perto ou a vida aperta. O segundo R sai com o tempo acabando.
+static func _skills_voraz(g, m, f, d: float, u: Vector2, r: float, ult: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
+	var V = g.SK["voraz"]
+	var vida: float = m.hp / maxf(1.0, m.maxhp)
+	var na_ult: bool = V.na_ult(m)
+	var perto: int = V.em_volta(g, m).size()
+	if na_ult:
+		if V.tempo(m, "vz_r") < 0.6 and perto > 0:
+			m.pr = true
+	elif ult and d < float(rr.get("raio", 180.0)) and (perto > 1 or vida < 0.6 or f.hp < f.maxhp * 0.5):
+		m.pr = true
+		return
+	if float(m.cd.get("q", 0.0)) <= 0.0 and not V.drenando(m) and m.ai_tiro_ok and d < float(q.get("raio", 185.0)) * 0.85 and (r < 0.6 or vida < 0.7):
+		m.pq = true
+		m.eh = true
+		return
+	if float(m.cd.get("e", 0.0)) <= 0.0:
+		var folga: bool = na_ult or V.reserva_fracao(g, m) > 0.3 or vida > 0.45
+		var alc := float(e.get("alcance", 230.0))
+		var ferido = null
+		for o in g.P:
+			if o != m and o.team == m.team and o.hp > 0.0 and not o.dummy and o.hp < o.maxhp * 0.75 and Vector2(o.x - m.x, o.y - m.y).length() < alc + 40.0 \
+					and (ferido == null or o.hp / o.maxhp < ferido.hp / ferido.maxhp):
+				ferido = o
+		if folga and ferido != null:
+			m.pe = true
+			_mirar(m, ferido, float(e.get("atraso", 0.25)), 1.0, Vector2.ZERO)
+		elif folga and d < alc and r < 0.4:
+			m.pe = true
+			_mirar(m, f, float(e.get("atraso", 0.25)), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+	if float(m.cd.get("s", 0.0)) <= 0.0 and r < 0.35:
+		if vida < 0.35 and d < 130.0 and not na_ult:
+			_dash_para(m, -u)
+		elif d > 190.0 and d < 380.0 and (na_ult or vida > 0.5):
+			_dash_para(m, u)
+
+
 # Os alcances vêm do balance.json (g.sk), então mudar um número lá já muda o bot.
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
@@ -910,6 +950,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 				_dash_para(m, -u)
 	elif c == "mori":
 		_skills_mori(g, m, d, u, r, ult, q, e, rr)
+	elif c == "voraz":
+		_skills_voraz(g, m, f, d, u, r, ult, q, e, rr)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true
