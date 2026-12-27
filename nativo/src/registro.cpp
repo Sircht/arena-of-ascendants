@@ -1,5 +1,7 @@
 // Porta de entrada da biblioteca: classe nova entra aqui.
 #include "faiscas.h"
+#include "mapa.h"
+#include "pano.h"
 
 #include <gdextension_interface.h>
 #include <godot_cpp/core/class_db.hpp>
@@ -10,6 +12,8 @@ using namespace godot;
 static void ligar(ModuleInitializationLevel nivel) {
 	if (nivel == MODULE_INITIALIZATION_LEVEL_SCENE) {
 		GDREGISTER_CLASS(FaiscasNativas);
+		GDREGISTER_CLASS(MapaNativo);
+		GDREGISTER_CLASS(PanoNativo);
 	}
 }
 
