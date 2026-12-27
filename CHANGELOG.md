@@ -4,6 +4,14 @@
 - Corrigido: a descrição comprida do evento da rodada e a etiqueta "SOBE DE NÍVEL" também passavam da borda.
 - Onde mudar: `layout_efeitos` e `grade_build` em `interface/ui_cards.gd`. O teste `teste_cartas_texto.gd` acusa carta nova com texto grande demais.
 
+## Próxima versão: Mão do Primeiro Ascendente
+- Disputa das Runas: o pilar de captura virou uma mão de pedra gigante que rasga o chão, com a algema partida no pulso e uma esfera de luz na palma.
+- As rachaduras da mão e a esfera acendem na cor do dono. Na captura, a cor de quem canaliza sobe do chão até a esfera.
+- Cada runa tem um símbolo na esfera: gema no centro, asas e coroa dos lados. O limite da captura virou um círculo partido em arcos, do mesmo tamanho de antes.
+- O piso redondo embaixo das runas saiu: a mão nasce do chão de cada ilha. Quem passa por trás dela continua visível.
+- Só visual: alcance, tempo de captura e pontos não mudam.
+- Onde mudar: modelo em `ferramentas/blender/mao_runica.py`, brilho em `shaders/mao_runica.gdshader` e `shaders/runa_esfera.gdshader`, montagem em `arena3d/runas_3d.gd`.
+
 ## Próxima versão: tela limpa na Disputa das Runas
 - Topo novo: uma placa pequena com os pontos dos dois times e o relógio no meio. Embaixo do relógio, três gemas na cor do dono de cada runa, que enchem durante a captura.
 - Saíram do topo as barras largas, os dez retratos e a frase fixa do fim do ciclo. Quanto cada time vai perder aparece no aviso dos últimos 15 segundos.

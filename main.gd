@@ -4791,6 +4791,8 @@ func upd(m: Fighter, dt: float) -> void:
 					if fx.EFEITOS.existe(m.cls + "/s"):   # investida com receita própria: camadas de acerto na vítima
 						fx.skill_acerto(m.cls + "/s", m, f)
 	elif not busy:
+		# carta "volta da morte": dash e skill têm invulnerabilidade própria, mais curta, e não podem cortar a da volta
+		var inv_volta: float = m.inv if m.voltas > 0 else 0.0
 		andar(m, dt)
 		if m.ps and m.cd["s"] <= 0.0 and m.root <= 0.0:
 			do_shift(m)
@@ -4819,6 +4821,7 @@ func upd(m: Fighter, dt: float) -> void:
 			# ult da Vesper, que some de propósito)
 			if usou != "" and not (m.cls == "ves" and usou == "r"):
 				revelar_na_moita(m)
+		m.inv = maxf(m.inv, inv_volta)
 	colidir_cenario(m)
 	for f in P:
 		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:

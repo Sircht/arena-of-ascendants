@@ -105,6 +105,44 @@ static func rodar(sim) -> Array:
 	if b.hp > 0.0:
 		falha.call("volta da morte segurou duas vezes no mesmo round")
 
+	# 3b. dash ou skill logo depois de voltar não encurta a proteção (todo herói)
+	testes += 1
+	var prot_volta: float = sim.ccfg("segunda_chance_invulneravel", 1.2)
+	for cls in sim.ORDER:
+		d = _dupla(sim)
+		a = d[0]
+		b = sim.make_fighter(cls, sim.CENTER.x + 200.0, false)
+		b.team = 1
+		b.mods = {"segunda_chance": 1.0}
+		b.inv = 0.0
+		b.chg_t["mchama_ate"] = sim.gtime + 99.0   # Mori: a Chama Teimosa já foi, quem segura é a carta
+		sim.P[2] = b
+		sim.dmg(b, 9999.0, a)
+		b.ps = true
+		b.cd["s"] = 0.0
+		sim.upd(b, 1.0 / 30.0)
+		if b.cd["s"] <= 0.0:
+			falha.call("%s não deu dash depois de voltar da morte" % cls)
+		if b.inv < prot_volta - 0.1:
+			falha.call("%s: o dash encurtou a proteção da volta da morte para %.2f s" % [cls, b.inv])
+
+	# 3c. Mori com a carta: a Chama Teimosa segura o primeiro golpe fatal e a carta, o segundo
+	testes += 1
+	d = _dupla(sim)
+	a = d[0]
+	b = sim.make_fighter("mori", sim.CENTER.x + 20.0, false)
+	b.team = 1
+	b.mods = {"segunda_chance": 1.0}
+	b.inv = 0.0
+	sim.P[2] = b
+	sim.dmg(b, 9999.0, a)
+	if b.hp != 1.0 or b.voltas != 0:
+		falha.call("Mori: a carta foi gasta junto com a Chama Teimosa (vida %.1f, voltas %d)" % [b.hp, b.voltas])
+	b.inv = 0.0
+	sim.dmg(b, 9999.0, a)
+	if b.voltas != 1 or not is_equal_approx(b.hp, b.maxhp * sim.ccfg("segunda_chance_vida", 0.35)):
+		falha.call("Mori: a carta não segurou depois da Chama Teimosa (vida %.1f, voltas %d)" % [b.hp, b.voltas])
+
 	# 4. carta maldita que sangra nunca mata
 	testes += 1
 	d = _dupla(sim)
