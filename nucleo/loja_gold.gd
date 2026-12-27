@@ -6,6 +6,7 @@ extends RefCounted
 # A entrega usa o mesmo recibo dos códigos promocionais (nucleo/codigos.gd): cada recibo entra uma vez.
 
 const COD := preload("res://nucleo/codigos.gd")
+const PRG := preload("res://nucleo/progress.gd")
 const ARQ := "res://data/loja_gold.json"
 
 static var _cfg := {}
@@ -52,7 +53,7 @@ static func pacotes() -> Array:
 
 
 static func tem_item(prof: Dictionary, id: String) -> bool:
-	return id in prof.get("colecao", []) or id in prof.get("owned", []) or int(prof.get("inv", {}).get(id, 0)) > 0
+	return PRG.tudo_liberado or id in prof.get("colecao", []) or id in prof.get("owned", []) or int(prof.get("inv", {}).get(id, 0)) > 0
 
 
 static func itens(c: Dictionary) -> Array:

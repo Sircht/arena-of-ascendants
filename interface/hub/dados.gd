@@ -147,7 +147,7 @@ static func resumo_guild() -> String:
 # Itens de uma categoria. É a lista de nucleo/colecao.gd; em Skins entra também a aparência
 # original de cada herói (todo mundo tem). Só recalcula quando a conta muda.
 static func itens(g, categoria: String) -> Array:
-	var marca := hash([g.prof.hash(), g.acc_name, g.acc_title, g.ORDER.size()])
+	var marca := hash([g.prof.hash(), g.acc_name, g.acc_title, g.ORDER.size(), PRG.tudo_liberado])
 	var c: Dictionary = _colecao.get(categoria, {})
 	if c.get("marca", 0) == marca and not c.is_empty():
 		return c["itens"]

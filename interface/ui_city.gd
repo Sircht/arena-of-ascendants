@@ -9,6 +9,7 @@ extends RefCounted
 const UI := preload("res://interface/ui.gd")
 const AM := preload("res://nucleo/amigos.gd")
 const MERC := preload("res://nucleo/mercado.gd")
+const PRG := preload("res://nucleo/progress.gd")
 const UIMK := preload("res://interface/ui_mercado.gd")
 const GOLD := Color(0.94, 0.7, 0.29)
 const SPEED := 240.0
@@ -1046,7 +1047,6 @@ static func draw_shop(g, mp: Vector2) -> void:
 	coin(g, Vector2(PR.position.x + 30.0, PR.position.y + 30.0))
 	UI.text(g, UI.num(gold(g)), Vector2(PR.position.x + 42.0, PR.position.y + 35.0), 15, Color(1, 0.9, 0.55), HORIZONTAL_ALIGNMENT_LEFT, -1, true)
 	var items := a_venda(g)
-	var owned: Array = g.prof.get("owned", [])
 	var eq: Dictionary = g.prof.get("equip", {})
 	var t: float = Time.get_ticks_msec() / 1000.0
 	for i in range(mini(items.size(), 15)):
@@ -1063,7 +1063,7 @@ static func draw_shop(g, mp: Vector2) -> void:
 		UI.text(g, it["nome"], Vector2(r.position.x + 62.0, r.position.y + 20.0), 12, Color(1, 0.95, 0.85), HORIZONTAL_ALIGNMENT_LEFT, 134.0, true)
 		g.draw_multiline_string(ThemeDB.fallback_font, Vector2(r.position.x + 62.0, r.position.y + 34.0), UI.IDIOMA.t(str(it.get("desc", ""))), HORIZONTAL_ALIGNMENT_LEFT, 134.0, 10, 2, Color(0.75, 0.72, 0.68))
 		var br2 := shop_btn(i)
-		if owned.has(it["id"]):
+		if tem_item(g, str(it["id"])):
 			var on: bool = str(eq.get(it["tipo"], "")) == it["id"]
 			button(g, br2, "EQUIPADO" if on else "EQUIPAR", mp, Color(0.5, 1.0, 0.6) if on else GOLD)
 		else:
@@ -1093,7 +1093,7 @@ static func preview(g, it: Dictionary, pc: Vector2, t: float, sz: float = 1.0) -
 
 
 static func tem_item(g, id: String) -> bool:
-	return id in g.prof.get("owned", []) or int(g.prof.get("inv", {}).get(id, 0)) > 0
+	return PRG.tudo_liberado or id in g.prof.get("owned", []) or int(g.prof.get("inv", {}).get(id, 0)) > 0
 
 
 # Compra o item (já equipa) ou, se a conta tem, equipa/tira. Devolve {"ok", "msg", "comprou"}.

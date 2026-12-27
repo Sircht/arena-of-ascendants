@@ -416,7 +416,10 @@ var ouro_val := {}            # rede: números do anfitrião para o ouro do conv
 var round_log: Array = []     # quem ganhou cada rodada do 1x1 (0 = você)
 var unlocks: Array = []       # títulos novos para mostrar no hub
 var unlock_t := 0.0
-var is_adm := false
+var is_adm := false:          # ADM usa a coleção inteira (nucleo/progress.gd, tudo_liberado)
+	set(v):
+		is_adm = v
+		PRG.tudo_liberado = v
 var adm_open := false
 var adm_used := false         # partida com trapaça do ADM não conta no perfil
 var adm := {"god": false, "nocd": false, "ult": false, "freeze": false, "speed": 1.0}

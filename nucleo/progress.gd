@@ -16,6 +16,11 @@ static var _adm: Array = []
 static var _testers := {}
 static var _loaded := false
 
+## Conta de administrador aberta neste PC: a coleção inteira fica liberada (títulos aqui embaixo,
+## o resto em nucleo/colecao.gd, possui). Quem liga e desliga é o is_adm do main.gd. Não grava
+## nada no perfil: quem perde o cargo volta a ter só o que era seu.
+static var tudo_liberado := false
+
 
 static func load_all() -> void:
 	_loaded = true
@@ -150,6 +155,8 @@ static func tester_phases(p: Dictionary, name: String) -> Array:
 
 
 static func titles(p: Dictionary, name: String, hero_names: Dictionary) -> Array:
+	if tudo_liberado:
+		return todos_os_titulos(hero_names)
 	var out: Array = []
 	if is_adm(name):
 		out.append("ADM")
@@ -168,6 +175,26 @@ static func titles(p: Dictionary, name: String, hero_names: Dictionary) -> Array
 	for it in col.catalogo():
 		if it["tipo"] == "titulo" and it["id"] in p.get("colecao", []):
 			out.append(str(it["nome"]))
+	return out
+
+
+# todos os títulos do jogo, sem repetir (conta de administrador)
+static func todos_os_titulos(hero_names: Dictionary) -> Array:
+	var col = load("res://nucleo/colecao.gd")
+	var topo := int(mastery_cfg().get("niveis", [0]).back())
+	var herois := {}
+	for h in hero_names:
+		herois[h] = {"mxp": topo}
+	var lista: Array = ["ADM"] + TESTER_TITLES.values()
+	lista.append_array(achievements().map(func(a): return str(a.get("titulo", ""))))
+	lista.append_array(mastery_titles({"heroes": herois}, hero_names))
+	for it in col.itens_beta() + col.catalogo():
+		if str(it.get("tipo", "")) == "titulo":
+			lista.append(str(it.get("nome", "")))
+	var out: Array = []
+	for t in lista:
+		if t != "" and not t in out:
+			out.append(t)
 	return out
 
 
