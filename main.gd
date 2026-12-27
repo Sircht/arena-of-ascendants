@@ -4919,8 +4919,9 @@ func colidir_cenario(m: Fighter) -> void:
 		if dd < w["r"] + 14.0 and dd > 0.0:
 			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
-	for r in obstacles:
-		push_out(m, r, 14.0)
+	for r: Rect2 in obstacles:
+		if r.grow(14.0).has_point(Vector2(m.x, m.y)):   # quase todos estão longe: nem chama a conta
+			push_out(m, r, 14.0)
 	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
@@ -4937,7 +4938,7 @@ func colidir_cenario(m: Fighter) -> void:
 # Só olhar o centro não basta: numa fresta o centro cabe, o corpo não, e o lutador nunca saía dela.
 func corpo_apertado(x: float, y: float) -> bool:
 	var p := Vector2(x, y)
-	for r in obstacles:
+	for r: Rect2 in obstacles:
 		if r.grow(10.0).has_point(p) and p.distance_to(p.clamp(r.position, r.end)) < 10.0:
 			return true
 	return false
@@ -5085,17 +5086,21 @@ func seen_by(team: int, o: Fighter) -> bool:
 	return visivel
 
 
+var _sonda: Fighter   # lutador de mentira, parado no ponto que ponto_visto_por pergunta
+
 # O ponto do chão está visível para o time? Serve para projeção, área e
 # projétil de quem está escondido não vazarem na tela do espectador.
 func ponto_visto_por(time: int, x: float, y: float) -> bool:
 	if not fog_on():
 		return true
-	var sonda := Fighter.new()
-	sonda.team = -999
-	sonda.hp = 1.0
-	sonda.x = x
-	sonda.y = y
-	return seen_by(time, sonda)
+	# a mesma sonda serve para todas as perguntas: criar um lutador inteiro a cada uma pesava no quadro
+	if _sonda == null:
+		_sonda = Fighter.new()
+		_sonda.team = -999
+		_sonda.hp = 1.0
+	_sonda.x = x
+	_sonda.y = y
+	return seen_by(time, _sonda)
 
 
 # IA dos bots: tudo mora em nucleo/bot.gd (alvo, caminho sem prender em parede, mira, skills).
@@ -8116,6 +8121,8 @@ func draw_ind(nm: String, c: Vector2, w: float, h: float, rot: float, col: Color
 	return true
 
 
+var _cursor_cfg: Dictionary = {}   # data/cursor.json
+
 func draw_crosshair() -> void:
 	if state != "play":
 		return
@@ -8124,9 +8131,10 @@ func draw_crosshair() -> void:
 		p = head(P[0].ax, P[0].ay, 0.0)
 	# Mira simples própria, modular em data/cursor.json: ponto central e
 	# 4 arcos curtos nos cantos. A cor muda por alvo e alcance.
-	var cfg: Dictionary = {}
-	if FileAccess.file_exists("res://data/cursor.json"):
-		cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
+	# lido do disco uma vez só: aqui passa todo quadro
+	if _cursor_cfg.is_empty() and FileAccess.file_exists("res://data/cursor.json"):
+		_cursor_cfg = JSON.parse_string(FileAccess.get_file_as_string("res://data/cursor.json"))
+	var cfg: Dictionary = _cursor_cfg
 	var tam := float(cfg.get("tamanho_px", 28.0))
 	var cor := Color.html(str(cfg.get("cor_neutra", "ffffff")))
 	var alfa := 0.95

@@ -732,6 +732,28 @@ func draw_under(ci: CanvasItem) -> void:
 			Color(1, 1, 1, 0.30 * k), 2.0, true)
 
 
+# Disco branco de borda lisa, pintado uma vez. Com ele as faíscas vão todas juntas para a placa de vídeo;
+# um draw_circle para cada uma mandava 3 desenhos por faísca.
+const DISCO_LADO := 64
+static var _disco_tex: ImageTexture
+
+static func _textura_disco() -> Texture2D:
+	if _disco_tex == null:
+		var img := Image.create_empty(DISCO_LADO, DISCO_LADO, false, Image.FORMAT_RGBA8)
+		var meio := DISCO_LADO * 0.5
+		for y in range(DISCO_LADO):
+			for x in range(DISCO_LADO):
+				var d := Vector2(x + 0.5 - meio, y + 0.5 - meio).length()
+				img.set_pixel(x, y, Color(1, 1, 1, clampf(meio - 0.5 - d, 0.0, 1.0)))
+		_disco_tex = ImageTexture.create_from_image(img)
+	return _disco_tex
+
+
+static func _disco(ci: CanvasItem, tex: Texture2D, meio: Vector2, raio: float, cor: Color) -> void:
+	raio *= DISCO_LADO / (DISCO_LADO - 2.0)   # a imagem tem 1 pixel de folga em volta do disco
+	ci.draw_texture_rect(tex, Rect2(meio.x - raio, meio.y - raio, raio * 2.0, raio * 2.0), false, cor)
+
+
 func draw_over(ci: CanvasItem) -> void:
 	for tr in tracers:
 		var k: float = 1.0 - tr["t"] / tr["life"]
@@ -755,6 +777,7 @@ func draw_over(ci: CanvasItem) -> void:
 		ci.draw_arc(center, s["r"], tail, a1, 20, c, 11.0 * (1.0 - p) + 2.0)
 		var w := Color(1, 1, 1, c.a)
 		ci.draw_arc(center, s["r"] * 0.92, tail, a1, 20, w, 4.0 * (1.0 - p) + 1.0)
+	var bola := _textura_disco()
 	for p in parts:
 		var k: float = 1.0 - p["t"] / p["life"]
 		var c: Color = p["col"]
@@ -765,9 +788,10 @@ func draw_over(ci: CanvasItem) -> void:
 		else:
 			# esfera de energia: glow translúcido, corpo colorido e núcleo claro
 			var rr: float = maxf(1.2, float(p["size"]) * (0.45 + 0.55 * k))
-			ci.draw_circle(Vector2(p["x"], p["y"]), rr * 2.0, Color(c.r, c.g, c.b, c.a * 0.16))
-			ci.draw_circle(Vector2(p["x"], p["y"]), rr, c)
-			ci.draw_circle(Vector2(p["x"], p["y"]) - Vector2(rr * 0.25, rr * 0.3), rr * 0.42, Color(1, 1, 1, c.a * 0.9))
+			var meio := Vector2(p["x"], p["y"])
+			_disco(ci, bola, meio, rr * 2.0, Color(c.r, c.g, c.b, c.a * 0.16))
+			_disco(ci, bola, meio, rr, c)
+			_disco(ci, bola, meio - Vector2(rr * 0.25, rr * 0.3), rr * 0.42, Color(1, 1, 1, c.a * 0.9))
 
 
 # Aviso em uma linha pequena no topo, abaixo do relógio: fundo escuro que some nas pontas e dois fios na cor

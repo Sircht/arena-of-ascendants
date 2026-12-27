@@ -54,6 +54,9 @@ const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
+const FOG_CADA_S := 0.06            # intervalo mínimo entre um passo do fog e o próximo
+const FOG_MEDIR_S := 0.05           # tempo para medir todos os olhos, repartido entre os quadros
+const LONGE_FOG := 999.0             # distância de quem nenhum olho enxerga
 const CELULA_FOG := 0.75             # tamanho da célula do fog (m): menor, corte mais preciso
 const ALFA_NUNCA := 0.55             # reserva do fog: lugar nunca visto (manda data/visao.json)
 const ALFA_EXPLORADO := 0.32         # reserva do fog: já visto, fora da visão agora
@@ -111,11 +114,21 @@ var herois_3d := not ("--sprites" in OS.get_cmdline_user_args())
 # fog de linha de visão
 var _fog_cols := 0
 var _fog_lins := 0
-var _fog_alfa: Array = []    # alfa atual de cada célula
-var _fog_alvo: Array = []    # alfa desejado
-var _fog_visto: Array = []   # já foi visto alguma vez
-var _fog_mostrado: Array = []  # alfa exibido (suavizado entre vizinhos)
-var _fog_t := 0.0
+var _fog_alfa := PackedFloat32Array()      # alfa atual de cada célula
+var _fog_alvo := PackedFloat32Array()      # alfa desejado
+var _fog_visto := PackedByteArray()        # 1 = já foi visto alguma vez
+var _fog_mostrado := PackedFloat32Array()  # alfa exibido (suavizado entre vizinhos)
+var _fog_dist_vis := PackedFloat32Array()  # conta do passo: distância do olho mais perto que enxerga a célula
+var _fog_dist_olho := PackedFloat32Array() # conta do passo: distância do olho mais perto, enxergando ou não
+var _fog_bytes := PackedByteArray()        # a máscara pronta para a textura (RGBA)
+var _fog_t := FOG_CADA_S               # tempo desde a última máscara mostrada
+var _fog_etapa := 0                    # onde está o passo repartido entre quadros (_fog_por_quadro)
+var _fog_olhos: Array = []             # quem enxerga neste passo e ainda não foi medido (metros)
+var _fog_refazer := PackedInt32Array() # células do passo anterior, que voltam ao véu de base
+var _fog_mexidas := PackedInt32Array() # células que mudaram na última máscara enviada
+var _fog_mistura := 1.0                # 0 = máscara anterior, 1 = a atual (shaders/fog_reel.gdshader)
+var _fog_trocou := false               # o passo é de um time recém-espectado
+var _fog_aberta := false               # sem fog (Dojo, observador) e já aberta
 var _fog_perto := PackedInt32Array()    # células ao alcance de algum olho no último passo
 var _fog_marca := PackedByteArray()     # 1 = já está em _fog_perto
 var _fog_fila := PackedInt32Array()     # células cujo véu ainda está mudando
@@ -608,16 +621,15 @@ func _criar_fog() -> void:
 	var nunca := alfa_nunca()
 	_fog_cols = int(mapa.larg / CELULA_FOG)
 	_fog_lins = int(mapa.prof / CELULA_FOG)
-	for l in range(_fog_lins):
-		for c in range(_fog_cols):
-			_fog_alfa.append(nunca)
-			_fog_alvo.append(nunca)
-			_fog_visto.append(false)
-			_fog_mostrado.append(nunca)
-	_fog_marca.resize(_fog_alvo.size())
-	_fog_na_fila.resize(_fog_alvo.size())
+	_fog_zerar(nunca)
+	var n := _fog_cols * _fog_lins
+	_fog_marca.resize(n)
+	_fog_na_fila.resize(n)
+	_fog_dist_vis.resize(n)
+	_fog_dist_olho.resize(n)
 	_fog_img = Image.create(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8)
-	_fog_img.fill(Color(0.05, 0.06, 0.16, nunca))
+	_fog_img.fill(Color(nunca, 0.0, 0.0, nunca))   # vermelho = passo anterior, alfa = passo atual
+	_fog_bytes = _fog_img.get_data()
 	_fog_tex = ImageTexture.create_from_image(_fog_img)
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/fog_reel.gdshader")
@@ -670,9 +682,17 @@ func _manto(y: float) -> Mesh:
 	return plano
 
 
-func _centro_celula(c: int, l: int) -> Vector2:
-	return Vector2(-mapa.larg * 0.5 + (c + 0.5) * CELULA_FOG,
-		-mapa.prof * 0.5 + (l + 0.5) * CELULA_FOG)
+# máscara nova: nada visto ainda
+func _fog_zerar(mostrado: float) -> void:
+	var n := _fog_cols * _fog_lins
+	_fog_alfa.resize(n)
+	_fog_alvo.resize(n)
+	_fog_mostrado.resize(n)
+	_fog_visto.resize(n)
+	_fog_alfa.fill(alfa_nunca())
+	_fog_alvo.fill(alfa_nunca())
+	_fog_mostrado.fill(mostrado)
+	_fog_visto.fill(0)
 
 
 # guarda a máscara do time atual antes de trocar de espectado
@@ -692,16 +712,11 @@ func _fog_carregar(time: int) -> bool:
 	_fog_guardar()
 	var salvo: Dictionary = _fog_por_time.get(time, {})
 	if salvo.is_empty():
-		var n := _fog_cols * _fog_lins
-		_fog_alfa = []
-		_fog_alvo = []
-		_fog_visto = []
-		_fog_mostrado = []
-		for i in range(n):
-			_fog_alfa.append(alfa_nunca())
-			_fog_alvo.append(alfa_nunca())
-			_fog_visto.append(false)
-			_fog_mostrado.append(-1.0)
+		_fog_alfa = PackedFloat32Array()
+		_fog_alvo = PackedFloat32Array()
+		_fog_visto = PackedByteArray()
+		_fog_mostrado = PackedFloat32Array()
+		_fog_zerar(-1.0)
 	else:
 		_fog_alfa = salvo["alfa"].duplicate()
 		_fog_alvo = salvo["alvo"].duplicate()
@@ -734,98 +749,174 @@ func _fog_particulas_atualizar(sem_fog: bool) -> void:
 		var cz := int((pos.z + float(mapa.prof) / 2.0) / CELULA_FOG)
 		# foguinhos/brasas so onde faz sentido: area ja vista pelo time.
 		# Em area nunca vista ficam ocultos (nao vazam pela fog).
-		p.visible = cx >= 0 and cz >= 0 and cx < _fog_cols and cz < _fog_lins and _fog_visto[cz * _fog_cols + cx]
+		p.visible = cx >= 0 and cz >= 0 and cx < _fog_cols and cz < _fog_lins and _fog_visto[cz * _fog_cols + cx] == 1
 
+# passo inteiro de uma vez: troca de espectado, testes e fotos
 func _passo_fog() -> void:
+	if _fog_comecar():
+		_fog_medir_olhos(_fog_olhos)
+		_fog_concluir()
+
+
+# O mesmo passo repartido entre os quadros: um olho por quadro e, no fim, a máscara. Feito de uma vez só,
+# ele segurava a imagem 10 vezes por segundo. Com FPS baixo mede mais olhos por quadro para não atrasar.
+func _fog_por_quadro(dt: float) -> void:
+	_fog_t += dt
+	_fog_mistura = minf(1.0, _fog_mistura + dt / 0.1)
+	_fog_mat.set_shader_parameter("mistura", _fog_mistura)
+	match _fog_etapa:
+		0:
+			if _fog_t >= FOG_CADA_S and _fog_comecar():
+				_fog_etapa = 1
+			elif _fog_t >= FOG_CADA_S:
+				_suavizar_fog(_fog_t)   # sem fog (Dojo, observador): só termina de abrir
+				_fog_t = 0.0
+		1:
+			var n := mini(_fog_olhos.size(), ceili(_fog_olhos.size() * dt / FOG_MEDIR_S))
+			_fog_medir_olhos(_fog_olhos.slice(0, n))
+			_fog_olhos = _fog_olhos.slice(n)
+			if _fog_olhos.is_empty():
+				_fog_etapa = 2
+		2:
+			_fog_concluir()
+			_fog_etapa = 3
+		3:
+			if _suavizar_fog(_fog_t):
+				_fog_mistura = 0.0
+				_fog_mat.set_shader_parameter("mistura", 0.0)
+			_fog_t = 0.0
+			_fog_etapa = 0
+
+
+# prepara o passo: quem são os olhos e quais células voltam ao véu de base. Falso = não há o que medir.
+func _fog_comecar() -> bool:
+	if _fog_etapa == 1 or _fog_etapa == 2:
+		_fog_mexer(_fog_refazer)   # passo cortado no meio (troca de espectado): o que ele já apagou não fica para trás
+	_fog_etapa = 0
 	if sim == null or sim.P.is_empty():
-		return
+		return false
 	var _modo = str(sim.mode)
 	var _adm_sem_fog: bool = sim.get("adm_fantasma") == true and sim.get("adm_obs_sem_fog") == true
 	if _fog_mat != null:
 		_fog_mat.set_shader_parameter("alfa_fora", 0.0 if (_modo == "treino" or _adm_sem_fog) else 1.0)
 	_fog_particulas_atualizar(_modo == "treino" or _adm_sem_fog)
 	if _modo == "treino" or _adm_sem_fog:
-		_fog_guardar()
-		_fog_time_atual = -999999
-		for f in range(_fog_alvo.size()):
-			_fog_alvo[f] = 0.0
-		_fog_mexer_tudo()
-		return
+		if not _fog_aberta:
+			_fog_aberta = true
+			_fog_guardar()
+			_fog_time_atual = -999999
+			_fog_alvo.fill(0.0)
+			_fog_mexer_tudo()
+		return false
+	_fog_aberta = false
 	var time: int = sim.visao_time()
-	var trocou_time := _fog_carregar(time)
-	var olhos: Array = []
+	_fog_trocou = _fog_carregar(time)
+	_fog_olhos = []
 	for a in sim.P:
 		if a.team == time and a.hp > 0.0:
-			olhos.append(_metros(a))
+			_fog_olhos.append(_metros(a))
+	var nunca := alfa_nunca()
+	var explorado := alfa_explorado()
+	# Só as células perto de um olho mudam; as que ele acabou de deixar voltam ao véu de base.
+	_fog_refazer = PackedInt32Array(range(_fog_alvo.size())) if _fog_trocou else _fog_perto
+	_fog_perto = PackedInt32Array()
+	for i in _fog_refazer:
+		_fog_marca[i] = 0
+		_fog_alvo[i] = explorado if _fog_visto[i] == 1 else nunca
+	return true
+
+
+# com todos os olhos medidos, decide o véu de cada célula
+func _fog_concluir() -> void:
 	var raio := raio_visao_m()
 	var fade_m := _vis_num("fade_borda_m", 5.5)
 	var nunca := alfa_nunca()
 	var explorado := alfa_explorado()
-	# Só as células perto de um olho mudam; as que ele acabou de deixar voltam ao véu de base.
-	var refazer := PackedInt32Array(range(_fog_alvo.size())) if trocou_time else _fog_perto
-	_fog_perto = PackedInt32Array()
-	for i in refazer:
-		_fog_marca[i] = 0
-		_fog_alvo[i] = explorado if _fog_visto[i] else nunca
 	var alcance := raio + fade_m * 0.5
+	for i in _fog_perto:
+		var dist_vis := _fog_dist_vis[i]
+		if dist_vis < LONGE_FOG:
+			_fog_visto[i] = 1
+			# degradê largo na borda do raio: dentro claro, na borda meio véu
+			_fog_alvo[i] = explorado * forca_fog(dist_vis, raio, fade_m)
+		elif _fog_marca[i] == 2:   # só o Mirante enxerga
+			_fog_visto[i] = 1
+			_fog_alvo[i] = 0.0
+		else:
+			var base: float = explorado if _fog_visto[i] == 1 else nunca
+			# fora do raio o véu fecha aos poucos na mesma largura do fade,
+			# sem degrau de anel entre a última célula vista e o nunca visto.
+			# Atrás de parede dentro do raio, quem suaviza o corte é o
+			# desfoque da máscara no shader (suave_celulas).
+			var dist_olho := _fog_dist_olho[i]
+			_fog_alvo[i] = lerpf(explorado, base, smoothstep(raio, alcance, dist_olho)) if dist_olho > raio else base
+	_fog_mexer(_fog_refazer)
+	_fog_mexer(_fog_perto)
+	if _fog_trocou:
+		# troca de espectado troca a fog no mesmo passo, sem frame da anterior
+		_fog_alfa = _fog_alvo.duplicate()
+		_fog_mostrado.fill(-1.0)
+		_fog_mexer_tudo()
+		_suavizar_fog(0.2)
+
+
+# Para cada célula ao alcance de um olho: distância do mais perto que a enxerga e do mais perto de todos.
+# É a conta mais pesada da partida (milhares de células por olho), então roda sem chamar função por célula
+# e pula a linha de visão onde o resultado não mudaria: `claro` é a distância até onde o véu já é zero.
+func _fog_medir_olhos(olhos: Array) -> void:
+	var raio := raio_visao_m()
+	var fade_m := _vis_num("fade_borda_m", 5.5)
+	var alcance := raio + fade_m * 0.5
+	var claro := raio - maxf(0.1, fade_m) * 0.5
+	var meia_l: float = mapa.larg * 0.5
+	var meio_p: float = mapa.prof * 0.5
+	var relevo = mapa.get("relevo")
+	var com_relevo: bool = relevo != null and relevo.tem
 	for olho: Vector2 in olhos:
-		var longe := alcance
+		var raio_mirante := 0.0
 		if _tem_mirante and mapa.revela_mirante(olho, olho):
-			longe = maxf(longe, float(mapa.layout["mecanicas"]["mirante"]["raio_m"]))
-		var c0 := maxi(0, int((olho.x - longe + mapa.larg * 0.5) / CELULA_FOG))
-		var c1 := mini(_fog_cols - 1, int((olho.x + longe + mapa.larg * 0.5) / CELULA_FOG))
-		var l0 := maxi(0, int((olho.y - longe + mapa.prof * 0.5) / CELULA_FOG))
-		var l1 := mini(_fog_lins - 1, int((olho.y + longe + mapa.prof * 0.5) / CELULA_FOG))
+			raio_mirante = float(mapa.layout["mecanicas"]["mirante"]["raio_m"])
+		var longe := maxf(alcance, raio_mirante)
+		# paredes ao alcance do olho: a linha de visão não testa o mapa inteiro
+		var volta := Rect2(olho, Vector2.ZERO).grow(raio)
+		var paredes: Array[Rect2] = []
+		for r: Rect2 in mapa.altos:
+			if volta.intersects(r):
+				paredes.append(r.grow(-0.04))
+		var c0 := maxi(0, int((olho.x - longe + meia_l) / CELULA_FOG))
+		var c1 := mini(_fog_cols - 1, int((olho.x + longe + meia_l) / CELULA_FOG))
+		var l0 := maxi(0, int((olho.y - longe + meio_p) / CELULA_FOG))
+		var l1 := mini(_fog_lins - 1, int((olho.y + longe + meio_p) / CELULA_FOG))
 		for l in range(l0, l1 + 1):
+			var y := -meio_p + (l + 0.5) * CELULA_FOG
 			for c in range(c0, c1 + 1):
 				var i := l * _fog_cols + c
 				if _fog_marca[i] == 0:
 					_fog_marca[i] = 1
 					_fog_perto.append(i)
-	# paredes ao alcance de cada olho: a linha de visão não testa o mapa inteiro
-	var paredes: Array = []
-	for olho: Vector2 in olhos:
-		var volta := Rect2(olho, Vector2.ZERO).grow(raio)
-		paredes.append(mapa.altos.filter(func(r: Rect2) -> bool: return volta.intersects(r)))
-	for i in _fog_perto:
-		var centro := _centro_celula(i % _fog_cols, i / _fog_cols)
-		var visivel := false
-		var mirante := false
-		var dist_vis := 999.0
-		var dist_olho := 999.0
-		for k in range(olhos.size()):
-			var olho: Vector2 = olhos[k]
-			var d := olho.distance_to(centro)
-			dist_olho = minf(dist_olho, d)
-			if d < VISAO_PERTO or (d <= raio and mapa.linha_visao_livre(olho, centro, paredes[k])):
-				visivel = true
-				dist_vis = minf(dist_vis, d)
-			elif _tem_mirante and mapa.revela_mirante(olho, centro):
-				mirante = true
-		if visivel:
-			_fog_visto[i] = true
-			# degradê largo na borda do raio: dentro claro, na borda meio véu
-			_fog_alvo[i] = explorado * forca_fog(dist_vis, raio, fade_m)
-		elif mirante:
-			_fog_visto[i] = true
-			_fog_alvo[i] = 0.0
-		else:
-			var base: float = explorado if _fog_visto[i] else nunca
-			# fora do raio o véu fecha aos poucos na mesma largura do fade,
-			# sem degrau de anel entre a última célula vista e o nunca visto.
-			# Atrás de parede dentro do raio, quem suaviza o corte é o
-			# desfoque da máscara no shader (suave_celulas).
-			var fecha := smoothstep(raio, alcance, dist_olho)
-			_fog_alvo[i] = lerpf(explorado, base, fecha) if dist_olho > raio else base
-	_fog_mexer(refazer)
-	_fog_mexer(_fog_perto)
-	if trocou_time:
-		# troca de espectado troca a fog no mesmo passo, sem frame da anterior
-		_fog_alfa = _fog_alvo.duplicate()
-		for j in range(_fog_mostrado.size()):
-			_fog_mostrado[j] = -1.0
-		_fog_mexer_tudo()
-		_suavizar_fog(0.2)
+					_fog_dist_vis[i] = LONGE_FOG
+					_fog_dist_olho[i] = LONGE_FOG
+				var centro := Vector2(-meia_l + (c + 0.5) * CELULA_FOG, y)
+				var d := olho.distance_to(centro)
+				if d < _fog_dist_olho[i]:
+					_fog_dist_olho[i] = d
+				var ja := _fog_dist_vis[i]
+				if ja <= d or ja <= claro:
+					continue
+				var livre := d < VISAO_PERTO
+				if not livre and d <= raio:
+					livre = true
+					var caixa := Rect2(olho, Vector2.ZERO).expand(centro)
+					for parede in paredes:
+						if caixa.intersects(parede) and mapa._segmento_cruza_rect(olho, centro, parede):
+							livre = false
+							break
+					if livre and com_relevo:
+						livre = relevo.visao_livre(olho, centro)
+				if livre:
+					_fog_dist_vis[i] = d
+				elif d <= raio_mirante:
+					_fog_marca[i] = 2
 
 
 # põe células na fila de suavização; quem já chegou no alvo sai dela em _suavizar_fog
@@ -840,26 +931,35 @@ func _fog_mexer_tudo() -> void:
 	_fog_mexer(PackedInt32Array(range(_fog_alvo.size())))
 
 
-func _suavizar_fog(dt: float) -> void:
+# Anda o véu até o alvo e manda a máscara nova para a placa. Verdadeiro = a máscara mudou.
+func _suavizar_fog(dt: float) -> bool:
 	var k := minf(1.0, dt * 9.0)
-	var mudou := false
 	var ainda := PackedInt32Array()
+	var mexidas := PackedInt32Array()
+	for i in _fog_mexidas:
+		_fog_bytes[i * 4] = _fog_bytes[i * 4 + 3]   # chegou: o passo anterior é igual ao atual
 	for i in _fog_fila:
-		var alvo := float(_fog_alvo[i])
-		var alfa := lerpf(float(_fog_alfa[i]), alvo, k)
-		if absf(alfa - alvo) < 0.002:
+		var alvo := _fog_alvo[i]
+		var alfa := lerpf(_fog_alfa[i], alvo, k)
+		var chegou := absf(alfa - alvo) < 0.002
+		if chegou:
 			alfa = alvo
 			_fog_na_fila[i] = 0
 		else:
 			ainda.append(i)
 		_fog_alfa[i] = alfa
-		if absf(alfa - float(_fog_mostrado[i])) > 0.004 or (alfa == alvo and alfa != float(_fog_mostrado[i])):
+		var antes := _fog_mostrado[i]
+		if absf(alfa - antes) > 0.004 or (chegou and alfa != antes):
 			_fog_mostrado[i] = alfa
-			_fog_img.set_pixel(i % _fog_cols, i / _fog_cols, Color(0.05, 0.06, 0.16, alfa))
-			mudou = true
+			_fog_bytes[i * 4 + 3] = clampi(int(alfa * 255.0), 0, 255)
+			mexidas.append(i)
 	_fog_fila = ainda
+	var mudou := not mexidas.is_empty() or not _fog_mexidas.is_empty()
+	_fog_mexidas = mexidas
 	if mudou:
+		_fog_img.set_data(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8, _fog_bytes)
 		_fog_tex.update(_fog_img)
+	return mudou
 
 
 # ------------------------------------------------------------------ Zona Juízo Celestial
@@ -1540,11 +1640,7 @@ func atualizar_cena(dt: float) -> void:
 		synty.atualizar(sim)
 	mapa.atualizar_fade(Vector2((sim.adm_obs_pos.x - CENTRO.x) / PPM, (sim.adm_obs_pos.y - CENTRO.y) / PPM) \
 		if sim.adm_fantasma else _metros(_quem_segue()), dt)
-	_fog_t -= dt
-	if _fog_t <= 0.0:
-		_fog_t = 0.1
-		_passo_fog()
-		_suavizar_fog(0.1)
+	_fog_por_quadro(dt)
 
 
 # Piloto VFX Unreal licenciado: consome pedidos das skills sem tocar na regra.
@@ -1718,7 +1814,24 @@ func _faixa_veio(bloco: int) -> Rect2:
 	return Rect2((bloco - 1) * 341.0 / 1024.0, 0.5, 341.0 / 1024.0, 0.5)
 
 
+# Pedra pronta de cada skin (malha e material). A parede do Atlas ergue vários pilares de uma vez, e montar
+# a pedra de novo em cada um dava um tranco no quadro em que ela nascia.
+var _pilar_pronto := {}
+
 func _criar_pilar_atlas(skin: String = "") -> Node3D:
+	if not _pilar_pronto.has(skin):
+		_pilar_pronto[skin] = _montar_pedra_pilar(skin)
+	var mi := MeshInstance3D.new()
+	mi.mesh = _pilar_pronto[skin][0]
+	mi.material_override = _pilar_pronto[skin][1]
+	var no := Node3D.new()
+	no.add_child(mi)
+	no.set_meta("skin", skin)
+	add_child(no)
+	return no
+
+
+func _montar_pedra_pilar(skin: String) -> Array:
 	var cfg: Dictionary = _cfg_pilar()
 	var pil: Dictionary = cfg.get("pilares", {})
 	# cor da pedra e do veio pela skin: data/atlas_3d.json, pilares.variantes (sem variante = cinza de sempre)
@@ -1759,9 +1872,6 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 			Vector3.RIGHT.rotated(Vector3.UP, ang),
 			0.24, altura * 0.16, 0.7, basalto.darkened(0.15), pedra)
 	st.generate_normals()
-	var no := Node3D.new()
-	var mi := MeshInstance3D.new()
-	mi.mesh = st.commit()
 	# mesmo material das falésias da borda: laje_pintada triplanar + cor de vertice
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = load("res://assets/arena3d/laje_pintada.png")
@@ -1782,11 +1892,7 @@ func _criar_pilar_atlas(skin: String = "") -> Node3D:
 	mat.emission_texture = load("res://assets/atlas/3d/veio_pilar_luz.png")
 	mat.emission = Color(str(cores.get("ciano", "35E9F5")))
 	mat.emission_energy_multiplier = float(cores.get("veio_brilho", pil.get("veio_brilho", 1.0)))
-	mi.material_override = mat
-	no.add_child(mi)
-	no.set_meta("skin", skin)
-	add_child(no)
-	return no
+	return [st.commit(), mat]
 
 
 # Meteoro da Queda do Firmamento: esfera de pedra com textura de ceu no shader
