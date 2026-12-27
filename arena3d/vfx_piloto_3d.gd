@@ -32,6 +32,7 @@ const UE_BRILHO := ["T_Lyra_FlechaPerfurante", "T_Thalion_Estilhaco", "T_Nyxar_O
 var uso_ue := {}                 # textura do lote -> vezes que entrou (prova nos testes e prints)
 var _efeitos: Array = []
 var _tex := {}
+var _poeiras := {}   # receita da partícula -> [movimento, malha com material]; ver _poeira()
 
 
 func _textura(nome: String, dir: String = DIR) -> Texture2D:
@@ -64,13 +65,12 @@ func _quad(nome: String, tamanho: Vector2, cor: Color, vida: float, grade := Vec
 	return mi
 
 
-func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: float, tamanho: float, gradiente := "", textura_ue := "", folhas := 1) -> void:
-	var p := GPUParticles3D.new()
-	p.amount = n
-	p.lifetime = vida
-	p.one_shot = true
-	p.explosiveness = 0.92
-	p.local_coords = false
+# Movimento e malha da partícula, guardados por receita: são os mesmos em todo golpe igual. Criar de novo a cada um
+# custava alguns milissegundos no meio da luta, porque o Godot joga fora o shader do material que ninguém mais usa.
+func _poeira(cor: Color, velocidade: float, tamanho: float, gradiente: String, textura_ue: String, folhas: int) -> Array:
+	var chave := [cor, velocidade, tamanho, gradiente, textura_ue, folhas]
+	if _poeiras.has(chave):
+		return _poeiras[chave]
 	var pm := ParticleProcessMaterial.new()
 	pm.direction = Vector3(0, 1, 0)
 	pm.spread = 72.0
@@ -85,10 +85,8 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	if gradiente != "" and _ue_existe(gradiente):
 		pm.color = Color(1, 1, 1, cor.a)
 		pm.color_ramp = _textura(gradiente, DIR_UE)
-		uso_ue[gradiente] = int(uso_ue.get(gradiente, 0)) + 1
 	if folhas > 1:
 		pm.anim_offset_max = 1.0   # cada partícula pega uma variação da tira (lascas de pedra)
-	p.process_material = pm
 	var q := QuadMesh.new()
 	q.size = Vector2(0.16, 0.16)
 	q.orientation = PlaneMesh.FACE_Z
@@ -99,7 +97,6 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 	mat.albedo_texture = _textura("brilho_mascara")
 	if textura_ue != "" and _ue_existe(textura_ue):
 		mat.albedo_texture = _textura(textura_ue, DIR_UE)
-		uso_ue[textura_ue] = int(uso_ue.get(textura_ue, 0)) + 1
 		if folhas > 1:
 			mat.blend_mode = BaseMaterial3D.BLEND_MODE_MIX
 			mat.particles_anim_h_frames = folhas
@@ -110,7 +107,23 @@ func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: floa
 		mat.vertex_color_use_as_albedo = true
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	q.material = mat
-	p.draw_pass_1 = q
+	_poeiras[chave] = [pm, q]
+	return _poeiras[chave]
+
+
+func _particulas(pos: Vector3, cor: Color, n: int, velocidade: float, vida: float, tamanho: float, gradiente := "", textura_ue := "", folhas := 1) -> void:
+	var p := GPUParticles3D.new()
+	p.amount = n
+	p.lifetime = vida
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.local_coords = false
+	for usada in [gradiente, textura_ue]:
+		if usada != "" and _ue_existe(usada):
+			uso_ue[usada] = int(uso_ue.get(usada, 0)) + 1
+	var pronta := _poeira(cor, velocidade, tamanho, gradiente, textura_ue, folhas)
+	p.process_material = pronta[0]
+	p.draw_pass_1 = pronta[1]
 	p.position = pos
 	add_child(p)
 	p.emitting = true

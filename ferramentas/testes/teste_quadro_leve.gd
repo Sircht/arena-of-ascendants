@@ -4,6 +4,8 @@ extends RefCounted
 
 const FX := preload("res://mundo/fx.gd")
 const CAMADAS := preload("res://arena3d/vfx_camadas_3d.gd")
+const PILOTO := preload("res://arena3d/vfx_piloto_3d.gd")
+const JUICE := preload("res://arena3d/efeitos_juice.gd")
 const ESQUELETO := preload("res://arena3d/esqueleto_debug_3d.gd")
 const GELO := "res://assets/mag/efeitos/estilhaco_gelo.tscn"
 
@@ -19,7 +21,24 @@ static func rodar(principal) -> Array:
 	var cena = camadas._cena_pronta(GELO)
 	if cena == null or camadas._cenas.get(GELO) != cena:
 		problemas.append("Quadro leve: a cena do gelo não ficou guardada")
+	camadas.aquecer_arte(["war", "vorana"])
+	for arte in ["valeron/corte_fogo", "vorana/piao"]:
+		if camadas._tex.get(arte) == null:
+			problemas.append("Quadro leve: a imagem '%s' fica para ser lida no meio da luta" % arte)
 	camadas.free()
+
+	# golpe igual usa o mesmo material: um novo a cada golpe faz o Godot refazer o shader
+	var piloto = PILOTO.new()
+	if piloto._poeira(Color.RED, 3.4, 0.85, "", "", 1)[0] != piloto._poeira(Color.RED, 3.4, 0.85, "", "", 1)[0]:
+		problemas.append("Quadro leve: a partícula do golpe cria material novo toda vez")
+	if piloto._poeira(Color.RED, 3.4, 0.85, "", "", 1)[1] == piloto._poeira(Color.BLUE, 3.4, 0.85, "", "", 1)[1]:
+		problemas.append("Quadro leve: golpes de cores diferentes dividem o mesmo material")
+	piloto.free()
+	var juice = JUICE.new()
+	var fixo := BaseMaterial3D.BILLBOARD_DISABLED
+	if juice._brilho(Color.RED, fixo, false) != juice._brilho(Color.RED, fixo, false) or juice._brilho(Color.RED, fixo, false) == juice._brilho(Color.BLUE, fixo, false):
+		problemas.append("Quadro leve: o brilho das partículas não está guardado por cor")
+	juice.free()
 
 	var dbg = ESQUELETO.new()
 	dbg.definir_modo(ESQUELETO.MODELO)
