@@ -16,6 +16,11 @@
 - O jogo ganhou um arquivo ao lado do executável, `contas.windows.x86_64.dll`. Se ele faltar, o jogo abre igual e usa a conta antiga. Nesta atualização o launcher baixa o jogo inteiro uma vez.
 - Onde mexer: `nativo/LEIA-ME.md`. Testes: `teste_faiscas_nativas.gd` e `teste_contas_nativas.gd`.
 
+## Próxima versão: placar mais leve e peso de cada parte do quadro
+- O placar do topo, nas runas e na Ascensão, só é redesenhado quando algo nele muda. A imagem é a mesma, comparada ponto a ponto. O tempo da interface caiu 13% nas runas e 22% na Ascensão, medido sem placa de vídeo.
+- Com "Enviar dados anônimos" ligado, o fim da partida registra quanto do quadro foi para luta, bots, cena, interface e desenho, com o 1% mais lento à parte. Nada do jogador vai junto.
+- Onde mexer: `interface/camada_placar.gd`, `nucleo/medidor_quadro.gd` e `docs/TELEMETRIA.md`. Testes: `teste_camada_hud.gd` e `teste_medidor_quadro.gd`.
+
 ## Próxima versão: menos leitura de disco na luta
 - O gelo do mago e as imagens de efeito ficam guardados depois da primeira leitura. Antes o gelo relia o arquivo do disco a cada golpe, e cada partida relia as imagens.
 - Imagens que só existem importadas não geram mais um erro cada ao abrir o jogo.

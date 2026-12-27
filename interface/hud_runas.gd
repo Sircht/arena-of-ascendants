@@ -107,6 +107,15 @@ static func _desconto(time: int, valor: int, segundos: float) -> void:
 
 
 # ------------------------------------------------------------------ topo da tela
+## Barra de pontos descendo ou número de perda na tela? Parado, o relógio da animação acompanha, para ela não
+## começar com um salto (interface/camada_placar.gd só desenha quando algo muda).
+static func mexendo(g) -> bool:
+	if not _descontos.is_empty() or float(_mostra[0]) != float(g.pontos_time[0]) or float(_mostra[1]) != float(g.pontos_time[1]):
+		return true
+	_msec = Time.get_ticks_msec()
+	return false
+
+
 static func desenhar(g) -> void:
 	if g.runas.is_empty() or g.P.is_empty() or g.pontos_time.size() < 2:
 		return
