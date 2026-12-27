@@ -89,6 +89,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_cartas_absurdas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_reroll_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_passivas_aprovadas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_peso_golpe.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combo_tela.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_projeteis.gd").rodar(sim))
@@ -629,8 +630,9 @@ func check_pocao_buffs() -> void:
 	# rede: whitelist, CD_KEYS e versão
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
-	if str(sim.net.VERSION) != "aoa-lan-23":
-		problems.append("Rede: VERSION deveria ser aoa-lan-23 (Atlas jogavel, placas no snapshot)")
+	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
+	if str(sim.net.VERSION) != "aoa-lan-25":
+		problems.append("Rede: VERSION deveria ser aoa-lan-25 (passivas e Mori no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

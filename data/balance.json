@@ -268,6 +268,9 @@
     "penetracao_magica": 0.0,
     "penetracao_fisica_pct": 0.0,
     "penetracao_magica_pct": 0.0,
+    "passiva": "Postura de Vanguarda",
+    "impeto_max": 3,
+    "impeto_bonus": 0.2,
     "skills": {
       "b": {
         "nome": "Combo",
@@ -360,6 +363,9 @@
     "penetracao_magica": 0.0,
     "penetracao_fisica_pct": 0.05,
     "penetracao_magica_pct": 0.0,
+    "passiva": "Ressonância Astral",
+    "ressonancia_max": 3,
+    "ressonancia_bonus": 0.15,
     "skills": {
       "b": {
         "nome": "Tiro",
