@@ -1,6 +1,6 @@
 extends SceneTree
 # Fotos da Disputa das Runas: menu, seleção, loading, partida, captura, placar e fim.
-# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes|canal]
+# Uso: xvfb-run godot --path . --resolution 1280x720 -s res://ferramentas/print_runas.gd -- <pasta> [menu|jogo] [minimapa|pontes|canal|tela]
 
 var out := "user://prints-runas"
 var parte := "jogo"
@@ -129,6 +129,9 @@ func _jogo() -> void:
 	if "minimapa" in OS.get_cmdline_user_args():
 		await _minimapa(sim)
 		return
+	if "tela" in OS.get_cmdline_user_args():
+		await _tela(sim, eu, r)
+		return
 	for aperta in [true, false]:
 		var ev := InputEventMouseButton.new()
 		ev.button_index = MOUSE_BUTTON_LEFT
@@ -246,6 +249,37 @@ func _arrasta(sim, de: Vector2, ate: Vector2) -> void:
 		ev.global_position = tela
 		Input.parse_input_event(ev)
 		await _esperar(1)
+
+
+# a tela da luta inteira: aliado caído, runa sendo capturada, abates na lista, pontos perdidos e fim do ciclo
+func _tela(sim, eu, r: Dictionary) -> void:
+	sim.set_process(false)
+	eu.cd["q"] = 5.9
+	eu.cd["r"] = 39.0
+	sim.P[1].hp = 0.0
+	sim.P[1].respawn = 7.4
+	sim.P[2].hp = sim.P[2].maxhp * 0.2
+	r.merge({"quem": eu, "t": 2.4}, true)
+	for par in [[eu, sim.P[6], "q"], [sim.P[7], sim.P[1], "r"]]:
+		sim.feed.push_front({"k": par[0], "v": par[1], "a": 1, "t": 5.0, "src": par[2], "kc": par[0].cls, "vc": par[1].cls})
+	await _quadros(sim, 9)
+	await _salvar("tela")
+	sim.runas["ciclo_t"] = 14.0
+	r["quem"] = null
+	r["dono"] = 0
+	sim.HUD_RUNAS._desconto(1, 6, 60.0)
+	sim.HUD_RUNAS.avisar(sim)
+	for i in range(8):
+		sim.fx.update(0.05)
+	await _quadros(sim, 9)
+	await _salvar("tela_fim_do_ciclo")
+	quit(0)
+
+
+func _quadros(sim, n: int) -> void:
+	for i in range(n):
+		sim.queue_redraw()
+		await process_frame
 
 
 # a canalização do começo ao fim: três momentos, a onda da captura e o inimigo capturando

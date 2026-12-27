@@ -1,3 +1,11 @@
+## Próxima versão: tela limpa na Disputa das Runas
+- Topo novo: uma placa pequena com os pontos dos dois times e o relógio no meio. Embaixo do relógio, três gemas na cor do dono de cada runa, que enchem durante a captura.
+- Saíram do topo as barras largas, os dez retratos e a frase fixa do fim do ciclo. Quanto cada time vai perder aparece no aviso dos últimos 15 segundos.
+- Os aliados ficam em uma coluna fina à esquerda, com a vida ao lado do retrato e os segundos para voltar. Os inimigos continuam no TAB.
+- A lista de abates sobe para o canto de cima nesse modo.
+- Todos os modos: poção, skills e passiva ficam juntas em uma fila, e o minimapa tem moldura de um fio só. O símbolo da forma do Aion, que aparecia duas vezes, aparece uma.
+- Onde mudar: tamanhos no começo de `interface/hud_runas.gd`. Fotos: `ferramentas/print_runas.gd`, opção `tela`.
+
 ## Próxima versão: fim de partida com o time inteiro
 - Corrigido: na Disputa das Runas, a tela de fim de partida cortava o primeiro e o último jogador do time. Agora os cinco aparecem inteiros. Com até três jogadores a tela não muda.
 
