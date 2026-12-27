@@ -528,10 +528,9 @@ static func morte(g, alvo, atacante) -> void:
 			pct += g.modv(killer, "cura_ao_abater")
 		if pct > 0.0:
 			var antes: float = killer.hp
-			g.curar(killer, killer.maxhp * pct)
-			var curado: float = killer.hp - antes
-			if curado > 0.5:
-				IMPACTO.cura(g, killer, curado)   # número verde subindo, só o que curou de verdade
+			g.curar(killer, killer.maxhp * pct, true)   # o número verde sobe junto, só o que curou de verdade
+			if killer.hp - antes > 0.5:
+				IMPACTO.som_cura(g)
 	if killer != null and g.mode == "ffa":
 		if g.modv(killer, "recarga_ao_abater") > 0.0:
 			for k in killer.cd:

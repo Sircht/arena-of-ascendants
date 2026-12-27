@@ -12,6 +12,10 @@
     "_LEIA": "Contador de combo durante a luta. minimo = golpes seguidos para aparecer (999 esconde), x_direita e y = canto direito e linha do texto na tela 960x600 (o minimapa comeca em y 441; se o jogador aumentar ou mover o minimapa, a linha sai da frente sozinha), tamanho = letra, barra_px = largura do risco de tempo.",
     "minimo": 5, "x_direita": 950, "y": 430, "tamanho": 13, "barra_px": 60, "cor": "ffd27a", "opacidade": 0.85
   },
+  "numero_cura": {
+    "_LEIA": "Numero verde de cura. na_hora_pct = fracao da vida maxima a partir da qual a cura sobe na hora. Abaixo disso os pulsos (base, regeneracao, elo, roubo de vida) somam e sobem juntos: no minimo a cada intervalo_s e com minimo_pct da vida maxima somados, ou parou_s depois que a cura para. espera_com_textos = com tantos textos na tela a cura aos poucos espera, para nao tirar o lugar do dano.",
+    "na_hora_pct": 0.02, "intervalo_s": 1.0, "minimo_pct": 0.015, "parou_s": 0.5, "espera_com_textos": 18
+  },
   "acerto_x_abate_cor": "ff3b30",
   "acerto_x_cor": "ffffff",
   "acerto_x_s": 0.22,

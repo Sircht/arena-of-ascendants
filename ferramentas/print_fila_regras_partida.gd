@@ -84,8 +84,7 @@ func _rodar() -> void:
 	# cura ao eliminar: 12% da vida máxima, número verde subindo
 	var m = sim.P[0]
 	var cura: float = m.maxhp * 0.12
-	m.hp = minf(m.maxhp, m.hp + cura)
-	load("res://combate/impacto.gd").cura(sim, m, cura)
+	sim.curar(m, cura, true)
 	print("cura ao eliminar: +", int(round(cura)), " de ", int(m.maxhp))
 	for passo in range(4):
 		for i in range(8):
