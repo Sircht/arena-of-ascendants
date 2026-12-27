@@ -24,10 +24,25 @@
       "id": "video",
       "icone": "monitor",
       "linhas": [
-        "qualidade",
         "tela_cheia",
+        "vsync",
+        "limite_fps",
         "zoom",
         "mostrar_fps"
+      ]
+    },
+    {
+      "id": "graficos",
+      "icone": "raio",
+      "linhas": [
+        "qualidade",
+        "resolucao_3d",
+        "serrilhado",
+        "sombras",
+        "efeitos_luta",
+        "particulas",
+        "brilho",
+        "tecido"
       ]
     },
     {
@@ -145,11 +160,12 @@
     },
     "qualidade": {
       "tipo": "opcoes",
-      "largura": 168,
+      "largura": 236,
       "opcoes": [
         "baixa",
         "media",
-        "alta"
+        "alta",
+        "manual"
       ]
     },
     "idioma": {
@@ -244,6 +260,62 @@
     },
     "admin_console": {
       "tipo": "botao"
+    },
+    "resolucao_3d": {
+      "tipo": "porcento",
+      "min": 0.5,
+      "max": 1.0,
+      "cem": 1.0
+    },
+    "serrilhado": {
+      "tipo": "opcoes",
+      "largura": 236,
+      "opcoes": [
+        "sem",
+        "x2",
+        "x4"
+      ]
+    },
+    "sombras": {
+      "tipo": "opcoes",
+      "largura": 236,
+      "opcoes": [
+        "sem",
+        "simples",
+        "completas"
+      ]
+    },
+    "efeitos_luta": {
+      "tipo": "opcoes",
+      "largura": 236,
+      "opcoes": [
+        "poucos",
+        "medios",
+        "todos"
+      ]
+    },
+    "particulas": {
+      "tipo": "liga"
+    },
+    "brilho": {
+      "tipo": "liga"
+    },
+    "tecido": {
+      "tipo": "liga"
+    },
+    "vsync": {
+      "tipo": "liga"
+    },
+    "limite_fps": {
+      "tipo": "opcoes",
+      "largura": 236,
+      "opcoes": [
+        "f60",
+        "f120",
+        "f144",
+        "f240",
+        "livre"
+      ]
     }
   },
   "padroes": {
@@ -268,20 +340,64 @@
     "mapa_simb": 1.0,
     "mapa_x": 950.0,
     "mapa_y": 584.0,
-    "modo_admin": true
+    "modo_admin": true,
+    "resolucao_3d": 0.85,
+    "serrilhado": "x2",
+    "sombras": "completas",
+    "efeitos_luta": "todos",
+    "particulas": true,
+    "brilho": true,
+    "tecido": true,
+    "vsync": true,
+    "limite_fps": "livre"
   },
-  "qualidade": {
-    "baixa": {
-      "escala_3d": 0.7,
-      "msaa": 0
+  "graficos": {
+    "_LEIA": "niveis = o que cada qualidade pronta liga; mexer em uma opção sozinha vira \"manual\". efeitos_luta = quanto aparece das camadas, partículas e luzes das skills (1 = tudo); o que é essencial para ler a luta e os efeitos do próprio jogador nunca são cortados.",
+    "niveis": {
+      "baixa": {
+        "resolucao_3d": 0.7,
+        "serrilhado": "sem",
+        "sombras": "simples",
+        "efeitos_luta": "poucos",
+        "particulas": false,
+        "brilho": true,
+        "tecido": false
+      },
+      "media": {
+        "resolucao_3d": 0.85,
+        "serrilhado": "x2",
+        "sombras": "completas",
+        "efeitos_luta": "todos",
+        "particulas": true,
+        "brilho": true,
+        "tecido": true
+      },
+      "alta": {
+        "resolucao_3d": 1.0,
+        "serrilhado": "x4",
+        "sombras": "completas",
+        "efeitos_luta": "todos",
+        "particulas": true,
+        "brilho": true,
+        "tecido": true
+      }
     },
-    "media": {
-      "escala_3d": 0.85,
-      "msaa": 2
-    },
-    "alta": {
-      "escala_3d": 1.0,
-      "msaa": 4
+    "efeitos_luta": {
+      "poucos": {
+        "camadas": 0.35,
+        "particulas": 0.4,
+        "luzes": 0.0
+      },
+      "medios": {
+        "camadas": 0.65,
+        "particulas": 0.7,
+        "luzes": 0.5
+      },
+      "todos": {
+        "camadas": 1.0,
+        "particulas": 1.0,
+        "luzes": 1.0
+      }
     }
   }
 }

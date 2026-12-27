@@ -1,3 +1,8 @@
+## Próxima versão: opções de gráficos
+- Nova aba Gráficos nas configurações, no hub e no menu do ESC: resolução do 3D, suavização, sombras, efeitos de skill, partículas do mapa, brilho e filtro de cor e movimento das roupas. Tudo muda na hora, até no meio da partida.
+- Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.
+- Aba Vídeo ganhou limite de FPS e sincronia vertical.
+
 ## Próxima versão: configurações em abas e console de admin
 - Configurações agora têm uma aba por categoria: Jogo, Controles, Vídeo e Som, no hub e no menu do ESC. Abas e ordem em `data/configuracoes.json`, `grupos`.
 - Aba Admin, só para quem tem cargo: mostra conta, cargo e conexão, liga o modo admin e abre o console. Se o console não puder abrir, ela diz o motivo.

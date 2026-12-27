@@ -26,6 +26,7 @@ const Bau3DScript := preload("res://arena3d/bau_3d.gd")
 const SELO_ARCANO := preload("res://arena3d/selo_arcano.gd")   # chão do E e do R do Aion (data/selo_arcano.json)
 const VfxCamadas3D := preload("res://arena3d/vfx_camadas_3d.gd")   # skills em camadas: docs/EFEITOS_SKILL.md
 const SFX := preload("res://mundo/sfx.gd")
+const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const AMBIENTE := preload("res://arena3d/ambiente_arena.gd")
 const PPM := 24.0                    # pixels da simulação por metro
 const CENTRO := Vector2(468, 334)    # centro da simulação (main.gd CENTER)
@@ -738,11 +739,17 @@ func _coletar_particulas(no: Node) -> void:
 func _fog_particulas_atualizar(sem_fog: bool) -> void:
 	if _fog_particulas.is_empty():
 		_coletar_particulas(self) # cenario vivo + lava ja existem aqui
+		for p in _fog_particulas:
+			if mapa.is_ancestor_of(p):
+				p.set_meta("do_mapa", true)
+	var ligada: bool = GRAFICOS.em_uso("particulas")
 	for p in _fog_particulas:
 		if not is_instance_valid(p):
 			continue
-		if sem_fog:
-			p.visible = true
+		if p.has_meta("do_mapa") and p.emitting != ligada:
+			p.emitting = ligada
+		if sem_fog or not ligada:
+			p.visible = ligada or not p.has_meta("do_mapa")
 			continue
 		var pos: Vector3 = p.global_position
 		var cx := int((pos.x + float(mapa.larg) / 2.0) / CELULA_FOG)
