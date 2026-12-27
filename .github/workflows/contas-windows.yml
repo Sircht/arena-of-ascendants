@@ -1,0 +1,32 @@
+# Abre a biblioteca em C++ (nativo/) num Windows de verdade. Só roda quando ela muda.
+name: Contas em C++ no Windows
+on:
+  pull_request:
+    paths: ['nativo/**', 'nucleo/contas.gdextension', 'ferramentas/prova_nativa.gd', '.github/workflows/contas-windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  abrir:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            nativo
+            nucleo
+            ferramentas
+      - name: Abrir a biblioteca e fazer uma conta
+        shell: bash
+        run: |
+          curl -sfL -o g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_win64.exe.zip
+          unzip -oq g.zip -d godot
+          mkdir -p prova/nucleo prova/nativo prova/.godot
+          cp nucleo/contas.gdextension prova/nucleo/
+          cp -r nativo/bin prova/nativo/
+          cp ferramentas/prova_nativa.gd prova/
+          echo 'config_version=5' > prova/project.godot
+          echo 'res://nucleo/contas.gdextension' > prova/.godot/extension_list.cfg
+          ./godot/Godot_v4.7-stable_win64_console.exe --headless --path prova -s res://prova_nativa.gd | tee prova.log
+          grep -q "CONTAS OK em Windows" prova.log

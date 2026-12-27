@@ -11,6 +11,11 @@
 - O Enter voltou a funcionar na sala: abre o chat, envia a mensagem e já deixa o campo pronto para a próxima. Antes a mensagem ficava escrita e nunca saía.
 - O Enter também voltou a valer nos campos de criar sala e de entrar por código, IP e senha.
 
+## Próxima versão: faíscas dos golpes em C++
+- As faíscas e partículas dos golpes, a conta mais pesada de cada quadro numa luta cheia, passaram para C++. Ficaram cerca de 9 vezes mais rápidas e a imagem é a mesma, pixel a pixel. No quadro inteiro das runas dá uns 4%.
+- O jogo ganhou um arquivo ao lado do executável, `contas.windows.x86_64.dll`. Se ele faltar, o jogo abre igual e usa a conta antiga. Nesta atualização o launcher baixa o jogo inteiro uma vez.
+- Onde mexer: `nativo/LEIA-ME.md`. Teste: `teste_faiscas_nativas.gd`.
+
 ## Próxima versão: menos leitura de disco na luta
 - O gelo do mago e as imagens de efeito ficam guardados depois da primeira leitura. Antes o gelo relia o arquivo do disco a cada golpe, e cada partida relia as imagens.
 - Imagens que só existem importadas não geram mais um erro cada ao abrir o jogo.

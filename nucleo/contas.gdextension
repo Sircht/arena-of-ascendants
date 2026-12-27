@@ -1,0 +1,10 @@
+[configuration]
+
+entry_symbol = "contas_iniciar"
+compatibility_minimum = "4.5"
+reloadable = false
+
+[libraries]
+
+windows.x86_64 = "res://nativo/bin/contas.windows.x86_64.dll"
+linux.x86_64 = "res://nativo/bin/contas.linux.x86_64.so"

@@ -66,6 +66,8 @@ jobs:
 
       - name: Importar e testar
         run: |
+          # a biblioteca em C++ precisa estar na lista antes da 1ª importação: achada no meio dela, o editor fecha com erro
+          mkdir -p .godot && echo 'res://nucleo/contas.gdextension' > .godot/extension_list.cfg
           ~/godot/godot --headless --import --path . || true
           python3 ferramentas/estabilizar_cenas.py ~/cenas-importadas "$GODOT_VERSION-$GODOT_RELEASE"
           ~/godot/godot --headless --path . -s res://ferramentas/testar.gd | tee /tmp/teste.log
@@ -82,6 +84,8 @@ jobs:
           PY
           mkdir -p build/windows
           ~/godot/godot --headless --path . --export-release "Windows Desktop" "build/windows/Arena of Ascendants.exe"
+          # contas em C++ (nativo/): sem ela o jogo abre, mas perde o ganho de FPS
+          test -s build/windows/contas.windows.x86_64.dll
 
       # Launcher gráfico (projeto Godot separado em launcher/app, ver launcher/LEIA-ME.md).
       # A versão do launcher é o hash da pasta launcher/app: só muda quando o launcher muda,
@@ -185,7 +189,7 @@ jobs:
           import hashlib, json, os
           pasta = "build/windows"
           arquivos = {}
-          for nome in ["Arena of Ascendants.exe", "Arena of Ascendants.pck"]:
+          for nome in ["Arena of Ascendants.exe", "Arena of Ascendants.pck", "contas.windows.x86_64.dll"]:
               with open(os.path.join(pasta, nome), "rb") as f:
                   dados = f.read()
               arquivos[nome] = {"tamanho": len(dados), "sha256": hashlib.sha256(dados).hexdigest()}
@@ -196,7 +200,7 @@ jobs:
           cp build/windows/manifesto.json build/manifesto.json
           # launcher simples em PowerShell continua no zip para quem já usa o .bat
           cp launcher/arena_launcher.ps1 "launcher/Iniciar Arena of Ascendants.bat" build/windows/
-          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena of Ascendants.bat")
+          (cd build/windows && zip -9 ../ArenaOfAscendants-windows.zip "Arena of Ascendants.exe" "Arena of Ascendants.pck" contas.windows.x86_64.dll versao.txt manifesto.json arena_launcher.ps1 "Iniciar Arena of Ascendants.bat")
           pwsh -NoProfile -Command '$e=$null; [System.Management.Automation.Language.Parser]::ParseFile("launcher/arena_launcher.ps1", [ref]$null, [ref]$e) | Out-Null; if ($e.Count) { $e; exit 1 }'
           # Launcher portátil (alternativa ao instalador): o launcher numa pasta qualquer
           # instala, atualiza, verifica e abre o jogo. O próprio launcher se atualiza por este zip.
@@ -212,6 +216,7 @@ jobs:
           path: |
             build/windows/Arena of Ascendants.exe
             build/windows/Arena of Ascendants.pck
+            build/windows/contas.windows.x86_64.dll
             build/windows/versao.txt
             build/windows/manifesto.json
             build/launcher/Arena of Ascendants Launcher.exe

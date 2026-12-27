@@ -40,7 +40,10 @@ jobs:
           curl -sfL -o /tmp/g.zip https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
           unzip -oq /tmp/g.zip -d /tmp/godot && mv /tmp/godot/Godot_v4.7-stable_linux.x86_64 /tmp/godot/godot
       - name: Importar projeto
-        run: timeout 600 /tmp/godot/godot --headless --import --path .
+        run: |
+          # a biblioteca em C++ precisa estar na lista antes da 1ª importação: achada no meio dela, o editor fecha com erro
+          mkdir -p .godot && echo 'res://nucleo/contas.gdextension' > .godot/extension_list.cfg
+          timeout 600 /tmp/godot/godot --headless --import --path .
       - name: Validacao de balance (schema, limites, loja fechada)
         run: python3 ferramentas/validar_balance.py
       - name: Suite completa

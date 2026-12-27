@@ -64,7 +64,7 @@ func _limpar(sim) -> void:
 	sim.fx._atlas_ativos.clear()
 	sim.fx.rings.clear()
 	sim.fx.slashes.clear()
-	sim.fx.parts.clear()
+	sim.fx.limpar_partes()
 	sim.fx.anims.clear()
 	sim.fx.sprs.clear()
 	sim.fx.ghosts.clear()

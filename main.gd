@@ -2699,24 +2699,24 @@ func map_particles(dt: float) -> void:
 				var x: float = p.x + randf_range(-0.5, 0.5) * w
 				if m["cor"] == "lava":
 					# brasas subindo da lava que cai
-					fx.parts.append({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30), "t": 0.0,
+					fx.parte({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30),
 						"life": randf_range(0.8, 1.6), "col": cs[randi() % 2], "size": randf_range(2.0, 3.5), "grav": -10.0})
 				else:
 					# gota caindo pela cachoeira
-					fx.parts.append({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120), "t": 0.0,
+					fx.parte({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120),
 						"life": randf_range(0.5, 0.9), "col": cs[randi() % 2], "size": randf_range(2.0, 3.0), "grav": 420.0})
 				if randf() < 0.35:
 					# respingo / névoa na beirada de cima
 					var c0: Color = cs[0]
-					fx.parts.append({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
-						"t": 0.0, "life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
+					fx.parte({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
+						"life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
 		else:
 			m["acc"] += dt * 3.0
 			while m["acc"] >= 1.0:
 				m["acc"] -= 1.0
 				var col: Color = LIGHT_COLS.get(m["cor"], Color.WHITE)
-				fx.parts.append({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
-					"t": 0.0, "life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
+				fx.parte({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
+					"life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
 
 
 func v2(a, def: Vector2) -> Vector2:
@@ -4694,7 +4694,7 @@ func area_ambient(a: Dictionary) -> void:
 			var ga := randf() * TAU
 			var gx: float = a["x"] + cos(ga) * a["r"] * 1.5
 			var gy: float = a["y"] + sin(ga) * a["r"] * 1.1
-			fx.parts.append({"x": gx, "y": gy, "vx": (a["x"] - gx) * 2.4, "vy": (a["y"] - gy) * 2.4, "t": 0.0,
+			fx.parte({"x": gx, "y": gy, "vx": (a["x"] - gx) * 2.4, "vy": (a["y"] - gy) * 2.4,
 				"life": 0.42, "col": Color(0.7, 0.4, 1.0), "size": 3.0, "grav": 1.0})
 
 
@@ -7704,7 +7704,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 			var ac: Color = UIH.UICITY.item_col(au)
 			UIH.UICITY.draw_aura(self, Vector2(m.x, foot - 4.0), ac, gtime)
 			if randf() < 0.25:
-				fx.parts.append({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60), "t": 0.0,
+				fx.parte({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60),
 					"life": 0.5, "col": ac.lightened(0.2), "size": 2.5, "grav": 0.0})
 	draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.45))
 	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, Color(ring_col, ring_col.a * invis_a), 2.0)

@@ -108,6 +108,8 @@ Name: "{app}"; Permissions: users-modify
 Source: "{#PastaBuild}\launcher\{#ExeLauncher}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\{#ExeJogo}"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\{#PckJogo}"; DestDir: "{app}"; Flags: ignoreversion
+; contas em C++ (nativo/LEIA-ME.md)
+Source: "{#PastaBuild}\windows\contas.windows.x86_64.dll"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\versao.txt"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "..\assets\logo\icone.ico"; DestDir: "{app}"; DestName: "{#IconeAtalho}"; Flags: ignoreversion
 Source: "{#PastaBuild}\windows\manifesto.json"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
