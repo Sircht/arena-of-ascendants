@@ -1,3 +1,9 @@
+## Próxima versão: texto dentro das cartas
+- Corrigido: na escolha de cartas, os efeitos da Skilled Sniper, Supernova, Sangue de Vulcão e Marca Sem Nome passavam da borda de baixo. Agora todas as cartas cabem, em português e em inglês.
+- Corrigido: a partir de 9 cartas, o painel SUA BUILD vazava para fora. Ele ganha uma terceira fileira mais baixa, e nome comprido termina em "...".
+- Corrigido: a descrição comprida do evento da rodada e a etiqueta "SOBE DE NÍVEL" também passavam da borda.
+- Onde mudar: `layout_efeitos` e `grade_build` em `interface/ui_cards.gd`. O teste `teste_cartas_texto.gd` acusa carta nova com texto grande demais.
+
 ## Próxima versão: segurar o ataque continua batendo
 - Segurar o ataque básico repete o golpe no ritmo do herói, e o círculo de alcance aparece junto. O primeiro golpe sai ao apertar. Na Lyra, segurar continua puxando o arco e soltar atira.
 - Opção nova em Configurações, Controles: "Atacar ao segurar". Desligada, segurar só mostra o alcance e o toque ataca ao soltar.
