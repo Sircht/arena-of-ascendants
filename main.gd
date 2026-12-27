@@ -5602,7 +5602,7 @@ func respawn(m: Fighter) -> void:
 # no fim da recarga) saem assim que der, em vez de serem perdidos
 const BUF_T := 0.2
 var in_buf := {}
-var clique_basico = preload("res://nucleo/clique_basico.gd").new()   # toque ataca, segurar só mostra o alcance
+var clique_basico = preload("res://nucleo/clique_basico.gd").new()   # apertar, segurar e soltar o ataque
 var clique_runa := false        # o botão de ataque está segurado por um clique na runa: não ataca até soltar
 
 # ---------------------------------------------------------------- poção (tecla 1)
@@ -5766,7 +5766,8 @@ func passo_clique_basico(delta: float) -> void:
 		and not card_open and not admin_console_aberto and adm_edit == "" and not adm_fantasma
 	var recarga: float = float(m.cd["b"]) if m != null else 0.0
 	var pronto: bool = livre and recarga <= 0.0 and m.lock <= 0.0 and m.dash <= 0.0 and m.stun <= 0.0 and m.frz <= 0.0
-	clique_basico.passo(Input.is_action_pressed(CTRL.A("ataque")), livre, livre and m.cls == "arc", pronto, recarga, delta)
+	clique_basico.passo(Input.is_action_pressed(CTRL.A("ataque")), livre, livre and m.cls == "arc",
+		bool(UIPA.CFG.valor(self, "atacar_segurando")), pronto, recarga, delta)
 
 
 # W = para a mira, S = de costas, D = direita da mira, A = esquerda (eixo da tela: y para baixo)
@@ -7928,7 +7929,7 @@ func draw_aim(m: Fighter) -> void:
 	var k := m.aim
 	if k == "":
 		# segurar o básico mostra o range só para o próprio jogador (draw_aim é só P[0]):
-		# um círculo com o herói no centro, sem atacar
+		# um círculo com o herói no centro, batendo ou não (opção "Atacar ao segurar")
 		if clique_basico.mirando or m.ch > 0.0:
 			IND_CHAO.alcance_basico(self, Vector2(m.x, m.y), alcance_do_basico(m))
 		return

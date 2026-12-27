@@ -4,6 +4,10 @@
 - Corrigido: a descrição comprida do evento da rodada e a etiqueta "SOBE DE NÍVEL" também passavam da borda.
 - Onde mudar: `layout_efeitos` e `grade_build` em `interface/ui_cards.gd`. O teste `teste_cartas_texto.gd` acusa carta nova com texto grande demais.
 
+## Próxima versão: segurar o ataque continua batendo
+- Segurar o ataque básico repete o golpe no ritmo do herói, e o círculo de alcance aparece junto. O primeiro golpe sai ao apertar. Na Lyra, segurar continua puxando o arco e soltar atira.
+- Opção nova em Configurações, Controles: "Atacar ao segurar". Desligada, segurar só mostra o alcance e o toque ataca ao soltar.
+
 ## Próxima versão: Mão do Primeiro Ascendente
 - Disputa das Runas: o pilar de captura virou uma mão de pedra gigante que rasga o chão, com a algema partida no pulso e uma esfera de luz na palma.
 - As rachaduras da mão e a esfera acendem na cor do dono. Na captura, a cor de quem canaliza sobe do chão até a esfera.
