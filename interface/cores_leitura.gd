@@ -8,6 +8,7 @@ extends RefCounted
 
 const CAMINHO := "res://data/cores_leitura.json"
 static var _cfg := {}
+static var _cores := {}   # relação -> Color já lida do JSON
 
 
 static func cfg() -> Dictionary:
@@ -27,8 +28,10 @@ static func relacao(g, m, is_player := false) -> String:
 
 
 static func cor_relacao(rel: String) -> Color:
-	var reserva := {"proprio": "2ee66b", "aliado": "2f7bff", "inimigo": "ff2f45"}
-	return Color.html(str(cfg().get(rel, {}).get("cor", reserva.get(rel, "ffffff"))))
+	if not _cores.has(rel):   # pedida dezenas de vezes por quadro: o texto da cor é lido uma vez só
+		var reserva := {"proprio": "2ee66b", "aliado": "2f7bff", "inimigo": "ff2f45"}
+		_cores[rel] = Color.html(str(cfg().get(rel, {}).get("cor", reserva.get(rel, "ffffff"))))
+	return _cores[rel]
 
 
 # Nome sempre branco na partida, sem cor de relacao nem de time.
