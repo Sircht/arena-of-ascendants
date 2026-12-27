@@ -558,20 +558,23 @@ static func icon(g, idx: int, c: Vector2, col: Color) -> void:
 # direto do arquivo modular em tempo de execução, com cache por caminho.
 static var _tex_svg_cache: Dictionary = {}
 
-## Frasco da poção ("cura" ou "escudo"); pb = versão preto e branco da recarga.
-## Vai dentro de uma CanvasTexture porque a tela do jogo desenha sem suavizar, e o frasco reduzido serrilhava.
-static var _pocoes_tex: Dictionary = {}
+## Arte lida com suavização: a tela do jogo desenha sem suavizar, e arte grande reduzida serrilhava.
+static var _suaves: Dictionary = {}
 
-static func arte_pocao(tipo: String, pb := false) -> Texture2D:
-	var p := "res://assets/ui/icones/pocao_%s%s.png" % [tipo, "_pb" if pb else ""]
-	if not _pocoes_tex.has(p):
+static func tex_suave(caminho: String) -> Texture2D:
+	if not _suaves.has(caminho):
 		var ct: CanvasTexture = null
-		if ResourceLoader.exists(p):
+		if ResourceLoader.exists(caminho):
 			ct = CanvasTexture.new()
-			ct.diffuse_texture = load(p)
+			ct.diffuse_texture = load(caminho)
 			ct.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_pocoes_tex[p] = ct
-	return _pocoes_tex[p]
+		_suaves[caminho] = ct
+	return _suaves[caminho]
+
+
+## Frasco da poção ("cura" ou "escudo"); pb = versão preto e branco da recarga.
+static func arte_pocao(tipo: String, pb := false) -> Texture2D:
+	return tex_suave("res://assets/ui/icones/pocao_%s%s.png" % [tipo, "_pb" if pb else ""])
 
 
 static func tex_svg(caminho: String) -> Texture2D:

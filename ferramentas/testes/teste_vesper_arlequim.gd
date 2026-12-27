@@ -24,6 +24,10 @@ static func rodar(sim) -> Array:
 		falha.call("recorte precisa ter fundo transparente e não ser deitado")
 	_colecao(falha)
 	_corpo(sim, falha)
+	_marca(sim, falha)
+	var splash := Image.load_from_file(ProjectSettings.globalize_path(str(d.get("splash", ""))))
+	if splash == null or splash.get_width() < 1920 or splash.get_height() < 1080:
+		falha.call("splash menor que Full HD: aparece borrada no hub")
 	var receitas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/efeitos_skill/ves.json"))
 	for cor in receitas["paleta"]:
 		if not (receitas["variantes"]["arlequim"]["paleta"] as Dictionary).has(cor):
@@ -53,6 +57,34 @@ static func _colecao(falha: Callable) -> void:
 		falha.call("o avatar não veio junto com a skin")
 	if not ResourceLoader.exists(COL.arte_do_item(ITEM)):
 		falha.call("sem miniatura na Coleção")
+
+
+# a marca do E leva a skin de quem marcou, e volta à normal quando outra Vesper marca
+static func _marca(sim, falha: Callable) -> void:
+	var antes := [sim.P, sim.state, sim.mode]
+	sim.mode = "1x1"
+	sim.state = "play"
+	var c: Vector2 = sim.CENTER
+	var lutador := func(cls: String, time: int, x: float):
+		var m = sim.make_team_fighter(cls, time, 0)
+		m.x = x
+		m.y = c.y
+		return m
+	var ves = lutador.call("ves", 0, c.x)
+	var alvo = lutador.call("war", 1, c.x + 80.0)
+	sim.P = [ves, alvo]
+	for skin in ["arlequim", ""]:
+		ves.skin_eq = skin
+		ves.ax = alvo.x
+		ves.ay = alvo.y
+		sim.SK["ves"].e_marca(sim, ves)
+		if alvo.ves_marcado_t <= 0.0 or alvo.ves_marca_skin != skin:
+			falha.call("marca do E com a skin errada (esperava '%s')" % skin)
+	if not ResourceLoader.exists(str(Skins.dados("ves", "arlequim").get("marca", ""))):
+		falha.call("símbolo da marca não existe")
+	sim.P = antes[0]
+	sim.state = antes[1]
+	sim.mode = antes[2]
 
 
 static func _corpo(sim, falha: Callable) -> void:

@@ -642,8 +642,8 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-25":
-		problems.append("Rede: VERSION deveria ser aoa-lan-25 (passivas e Mori no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-26":
+		problems.append("Rede: VERSION deveria ser aoa-lan-26 (passivas, Mori e skin da marca no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

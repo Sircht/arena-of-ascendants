@@ -1,3 +1,9 @@
+## Próxima versão: Reflexo da Loucura mais nítida e com marca própria
+- Splash, corpo inteiro e ícone da skin refeitos em alta resolução. A splash anterior estava borrada.
+- As artes do hub e da seleção são desenhadas com suavização: nenhuma splash serrilha mais ao ser esticada até a tela.
+- A Marca da Morte (E) feita com a skin mostra uma máscara de palhaço sobre o alvo, com o arco do tempo em magenta. A Vesper normal continua com a dela. Onde trocar: `marca` e `marca_cor` em `data/skins_vesper.json`.
+- Rede `aoa-lan-26`: todos na sala veem a marca certa. Quem está na versão anterior precisa atualizar para jogar junto.
+
 ## Próxima versão: Vesper Reflexo da Loucura
 - Skin nova da Vesper: arlequim de máscara de espelho e lâminas de cristal, com modelo próprio, arte, ícone de perfil que vem junto e efeitos das skills em magenta e branco. Golpes, tempos e alcance não mudam.
 - O modelo é mais leve que o da Vesper normal: 7.834 triângulos contra 9.880, com as mesmas animações.

@@ -6580,6 +6580,8 @@ func _process(delta: float) -> void:
 	passo_clique_basico(delta)
 	tick(delta)
 	sync_telas()
+	# hub e seleção mostram arte grande esticada até a tela: sem suavizar, ela serrilha
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if state in ["hub", "menu"] else CanvasItem.TEXTURE_FILTER_NEAREST
 	if not headless:
 		update_transition(delta)
 		queue_redraw()
@@ -7924,18 +7926,19 @@ func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
 	if m.ves_marcado_t > 0.0:
 		# Marca da Morte da Vesper: símbolo SOBRE A CABEÇA seguindo a pessoa
 		# (antes ficava no chão). Arte modular em assets/ui/marca_morte.png,
-		# trocar o arquivo troca o símbolo. Arco ciano mostra o tempo que resta.
+		# trocar o arquivo troca o símbolo; skin com "marca" usa o dela. O arco mostra o tempo que resta.
 		var flutua := sin(gtime * 6.0) * 2.5
 		var cc2 := Vector2(a.x, by - 36.0 + flutua)
 		var total_marca := maxf(0.1, float(BAL.get("ves", {}).get("skills", {}).get("e", {}).get("duracao", 4.0)))
-		var tex_marca: Texture2D = ui_tex("res://assets/ui/marca_morte.png")
+		var skin_marca: Dictionary = SKINS_HEROI.dados("ves", m.ves_marca_skin)
+		var tex_marca: Texture2D = UI.tex_suave(str(skin_marca.get("marca", "res://assets/ui/marca_morte.png")))
 		if tex_marca != null:
-			var tam_marca := 40.0
+			var tam_marca := 40.0 if skin_marca.is_empty() else 46.0
 			draw_texture_rect(tex_marca, Rect2(cc2 - Vector2(tam_marca, tam_marca) * 0.5, Vector2(tam_marca, tam_marca)), false)
 		else:
 			draw_circle(cc2, 13.0, Color(0.05, 0.03, 0.10, 0.88))
 			draw_arc(cc2, 13.0, 0.0, TAU, 32, Color(1.0, 0.18, 0.32, 0.9), 2.5)
-		draw_arc(cc2, 23.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(m.ves_marcado_t / total_marca, 0.0, 1.0), 32, Color(0.32, 0.94, 1.0, 0.95), 2.5)
+		draw_arc(cc2, 23.0 if skin_marca.is_empty() else 27.0, -PI * 0.5, -PI * 0.5 + TAU * clampf(m.ves_marcado_t / total_marca, 0.0, 1.0), 32, Color(Color(str(skin_marca.get("marca_cor", "52F0FF"))), 0.95), 2.5)
 	if m.lyra_marca_t > 0.0:
 		# marca da Q da Lyra: losango verde com arco do tempo que resta
 		var cm := FEEDBACK.cor("q_marca_cor", "b6ff5e")

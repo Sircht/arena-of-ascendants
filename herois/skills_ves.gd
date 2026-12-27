@@ -187,6 +187,7 @@ static func e_marca(g, m) -> void:
 	m.set_meta("ves_alvo", melhor)
 	m.set_meta("ves_marca_ate", g.gtime + float(S.get("duracao", 4.0)))
 	melhor.ves_marcado_t = float(S.get("duracao", 4.0))   # símbolo sobre a cabeça, segue a pessoa (snapshot)
+	melhor.ves_marca_skin = g._skin_de(m)
 	m.lock = 0.12
 	m.lmv = 0.6
 	g.set_sp(m, quadros(m, 0), float(S.get("pose_dur", 0.42)))   # só a pose: a trava continua 0,12 s
