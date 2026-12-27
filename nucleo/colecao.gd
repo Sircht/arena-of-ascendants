@@ -357,6 +357,9 @@ static func compras(p: Dictionary) -> Array:
 
 
 static func possui(p: Dictionary, id: String) -> bool:
+	# administrador tem tudo, menos as imagens de carta, que saíram do jogo
+	if PRG.tudo_liberado and not (id.begins_with("ico_") and icones_de_carta().any(func(it): return it["id"] == id)):
+		return true
 	if id.begins_with("ico_heroi_") or id in compras(p):
 		return true
 	if itens_skins_avulsas().any(func(it): return str(it.get("avatar", "")) == id and str(it["id"]) in compras(p)):
@@ -435,7 +438,7 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 				var inv: Dictionary = p.get("inv", {})
 				for it in js.data.get("itens", []):
 					var id := str(it.get("id", ""))
-					out.append({"id": id, "nome": str(it.get("nome", id)), "tem": int(inv.get(id, 0)) > 0 or id in p.get("owned", []),
+					out.append({"id": id, "nome": str(it.get("nome", id)), "tem": PRG.tudo_liberado or int(inv.get(id, 0)) > 0 or id in p.get("owned", []),
 						"como": "Fora da loja" if it.get("fora_da_loja", false) else "Mercado (%d de Prata)" % int(it.get("preco", 0)), "raridade": "comum",
 						"equipado": str(eq.get(str(it.get("tipo", "")), "")) == id, "tipo_mercado": str(it.get("tipo", ""))})
 		"molduras", "adornos":
