@@ -1,3 +1,7 @@
+## Próxima versão: seleção de herói sem atalhos escritos
+- Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
+- Embaixo das poções fica só a recarga.
+
 ## Próxima versão: opções de gráficos
 - Nova aba Gráficos nas configurações, no hub e no menu do ESC: resolução do 3D, suavização, sombras, efeitos de skill, partículas do mapa, brilho e filtro de cor e movimento das roupas. Tudo muda na hora, até no meio da partida.
 - Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.

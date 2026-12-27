@@ -388,16 +388,6 @@
     "tamanho_dica": 17,
     "visivel": true
   },
-  "dica_teclas": {
-    "x": 40,
-    "y": 1056,
-    "tamanho": 15,
-    "fonte": "texto",
-    "cor": "texto_suave",
-    "alinhar": "esquerda",
-    "largura": 290,
-    "visivel": true
-  },
   "barra_tempo": {
     "x": 700,
     "y": 138,

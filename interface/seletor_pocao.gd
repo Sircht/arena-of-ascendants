@@ -53,7 +53,7 @@ static func efeito(g, tipo: String) -> String:
 
 
 static func dica(g) -> String:
-	return UI.IDIOMA.t("POÇÃO DA PARTIDA  ·  F troca  ·  recarga %d s" % roundi(float(g.BAL.get("pocao", {}).get("recarga", 40.0))))
+	return UI.IDIOMA.t("POÇÃO DA PARTIDA  ·  recarga %d s" % roundi(float(g.BAL.get("pocao", {}).get("recarga", 40.0))))
 
 
 # ---------------------------------------------------------------- desenho

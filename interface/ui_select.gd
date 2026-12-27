@@ -457,8 +457,6 @@ static func draw(g) -> void:
 	draw_ready(g, mp, t)
 	if g.bal_err != "":
 		UI.text(g, g.bal_err, Vector2(0, 74), 11, Color(1, 0.5, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 960.0, true)
-	UI.text(g, "1-9 ou A/D: herói · rodinha: rolar grade   ·   G: filtro   ·   W/S: habilidade   ·   F: poção   ·   ENTER: confirmar   ·   ESC: voltar",
-		Vector2(176, 594), 11, Color(0.65, 0.78, 0.9))
 
 
 static func draw_top(g, mp: Vector2) -> void:
