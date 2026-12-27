@@ -39,6 +39,7 @@ func rodar(herois: Array) -> void:
 	await _corpos(herois)
 	await _skills()
 	await _avulsos()
+	await _runas()
 	_desfazer()
 
 
@@ -223,6 +224,19 @@ func _avulsos() -> void:
 	for q in 2:
 		_passo_luta()
 		await _quadro()
+
+
+# Disputa das Runas: as três runas e as bases com a câmera alta, já com o anel e o feixe da captura, que na luta
+# só aparecem quando alguém canaliza
+func _runas() -> void:
+	if cena.runas3d == null or _parou():
+		return
+	cena.runas3d.ensaiar_captura(true)
+	cena.cam.position = VISTA_MAPA
+	cena.cam.look_at(Vector3.ZERO, Vector3.UP)
+	for q in 2:
+		await _quadro()
+	cena.runas3d.ensaiar_captura(false)
 
 
 func _limpar_luta() -> void:

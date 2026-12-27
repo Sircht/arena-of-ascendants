@@ -21,6 +21,10 @@
 - Imagens que só existem importadas não geram mais um erro cada ao abrir o jogo.
 - Teste: `teste_quadro_leve.gd`.
 
+## Próxima versão: captura de runa pronta no loading
+- O anel no chão e o feixe de luz da captura são preparados na tela de carregamento. Antes a placa de vídeo só os preparava quando alguém canalizava pela primeira vez, no meio da luta.
+- Medido numa partida de runas com dez heróis: antes, dois materiais novos nos primeiros 20 segundos de luta; agora, nenhum.
+
 ## Próxima versão: seleção de herói sem atalhos escritos
 - Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
 - Embaixo das poções fica só a recarga.
