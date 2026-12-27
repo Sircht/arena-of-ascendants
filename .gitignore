@@ -59,3 +59,8 @@ ferramentas/godot_path.txt
 /addons/crisp_juice_fx/
 /Assets/
 launcher/app/config/build.json
+
+# Compilação em C++ (nativo/)
+nativo/**/*.o
+nativo/**/*.os
+nativo/.sconsign*.dblite

@@ -1,12 +1,26 @@
 extends RefCounted
 # Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
 
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const EFEITOS := preload("res://nucleo/efeitos_skill.gd")   # VFX + SFX em camadas (data/efeitos_skill/)
 const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
 const UI := preload("res://interface/ui.gd")   # fonte de título dos avisos
 
 var parts: Array = []
+# As faíscas são muitas (mais de 200 numa luta cheia) e andam em todo quadro: a conta e o desenho delas ficam em
+# C++ (nativo/src/faiscas.cpp). Sem a biblioteca, _passo_partes e _desenhar_partes fazem o mesmo aqui, com `parts`.
+var faiscas = CONTAS.criar(&"FaiscasNativas")
+
+
+## Põe uma faísca no mundo. `p`: x, y, vx, vy, life, col, size, grav e, se for risco, streak.
+func parte(p: Dictionary) -> void:
+	if faiscas == null:
+		p["t"] = 0.0
+		parts.append(p)
+	else:
+		faiscas.adicionar(p["x"], p["y"], p["vx"], p["vy"], p["life"], p["col"], p["size"], p["grav"], p.get("streak", false))
+
 var rings: Array = []
 var slashes: Array = []
 var ghosts: Array = []
@@ -67,7 +81,7 @@ func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size
 	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var s := spd * randf_range(0.3, 1.0)
-		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s, "t": 0.0,
+		parte({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s,
 			"life": life * randf_range(0.6, 1.0), "col": col, "size": size * randf_range(0.6, 1.3), "grav": grav})
 
 
@@ -77,7 +91,7 @@ func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float =
 	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var sp := spd * randf_range(0.45, 1.0)
-		parts.append({"x": x, "y": y, "vx": cos(a) * sp, "vy": sin(a) * sp, "t": 0.0, "life": randf_range(0.12, 0.22),
+		parte({"x": x, "y": y, "vx": cos(a) * sp, "vy": sin(a) * sp, "life": randf_range(0.12, 0.22),
 			"col": col if randf() < 0.6 else Color(1, 1, 0.9), "size": 2.0, "grav": 0.0, "streak": true})
 
 
@@ -87,7 +101,7 @@ func burst_redondo(x: float, y: float, col: Color, n: int = 12, spd: float = 220
 	for i in range(_quantas(n)):
 		var a := randf() * TAU
 		var v := spd * randf_range(0.25, 1.0)
-		parts.append({"x": x, "y": y, "vx": cos(a) * v, "vy": sin(a) * v, "t": 0.0,
+		parte({"x": x, "y": y, "vx": cos(a) * v, "vy": sin(a) * v,
 			"life": life * randf_range(0.6, 1.0), "col": col, "size": size * randf_range(0.65, 1.3), "grav": 0.0, "redondo": true})
 
 
@@ -659,14 +673,7 @@ func update(dt: float) -> void:
 	for item in pontos_hud:
 		item["t"] = float(item["t"]) + dt
 	pontos_hud = pontos_hud.filter(func(item): return float(item["t"]) < float(item["life"]))
-	for p in parts:
-		p["t"] += dt
-		p["x"] += p["vx"] * dt
-		p["y"] += p["vy"] * dt
-		p["vy"] += p["grav"] * dt
-		p["vx"] *= pow(0.12, dt)
-		p["vy"] *= pow(0.12, dt) if p["grav"] == 0.0 else 1.0
-	parts = parts.filter(func(p): return p["t"] < p["life"])
+	_passo_partes(dt)
 	for r in rings:
 		r["t"] += dt
 	rings = rings.filter(func(r): return r["t"] < r["life"])
@@ -785,7 +792,34 @@ func draw_over(ci: CanvasItem) -> void:
 		ci.draw_arc(center, s["r"], tail, a1, 20, c, 11.0 * (1.0 - p) + 2.0)
 		var w := Color(1, 1, 1, c.a)
 		ci.draw_arc(center, s["r"] * 0.92, tail, a1, 20, w, 4.0 * (1.0 - p) + 1.0)
+	_desenhar_partes(ci)
+
+
+func limpar_partes() -> void:
+	parts.clear()
+	if faiscas != null:
+		faiscas.limpar()
+
+
+func _passo_partes(dt: float) -> void:
+	if faiscas != null:
+		faiscas.passo(dt)
+		return
+	for p in parts:
+		p["t"] += dt
+		p["x"] += p["vx"] * dt
+		p["y"] += p["vy"] * dt
+		p["vy"] += p["grav"] * dt
+		p["vx"] *= pow(0.12, dt)
+		p["vy"] *= pow(0.12, dt) if p["grav"] == 0.0 else 1.0
+	parts = parts.filter(func(p): return p["t"] < p["life"])
+
+
+func _desenhar_partes(ci: CanvasItem) -> void:
 	var bola := _textura_disco()
+	if faiscas != null:
+		faiscas.desenhar(ci.get_canvas_item(), bola.get_rid())
+		return
 	for p in parts:
 		var k: float = 1.0 - p["t"] / p["life"]
 		var c: Color = p["col"]

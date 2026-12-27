@@ -50,6 +50,7 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
@@ -2699,24 +2700,24 @@ func map_particles(dt: float) -> void:
 				var x: float = p.x + randf_range(-0.5, 0.5) * w
 				if m["cor"] == "lava":
 					# brasas subindo da lava que cai
-					fx.parts.append({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30), "t": 0.0,
+					fx.parte({"x": x, "y": p.y + randf() * h, "vx": randf_range(-12, 12), "vy": randf_range(-70, -30),
 						"life": randf_range(0.8, 1.6), "col": cs[randi() % 2], "size": randf_range(2.0, 3.5), "grav": -10.0})
 				else:
 					# gota caindo pela cachoeira
-					fx.parts.append({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120), "t": 0.0,
+					fx.parte({"x": x, "y": p.y + randf() * h * 0.3, "vx": randf_range(-6, 6), "vy": randf_range(60, 120),
 						"life": randf_range(0.5, 0.9), "col": cs[randi() % 2], "size": randf_range(2.0, 3.0), "grav": 420.0})
 				if randf() < 0.35:
 					# respingo / névoa na beirada de cima
 					var c0: Color = cs[0]
-					fx.parts.append({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
-						"t": 0.0, "life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
+					fx.parte({"x": p.x + randf_range(-0.6, 0.6) * w, "y": p.y + randf_range(-4, 10), "vx": randf_range(-20, 20), "vy": randf_range(-26, -8),
+						"life": randf_range(0.5, 1.0), "col": Color(c0.r, c0.g, c0.b, 0.8), "size": randf_range(3.0, 5.0), "grav": 30.0})
 		else:
 			m["acc"] += dt * 3.0
 			while m["acc"] >= 1.0:
 				m["acc"] -= 1.0
 				var col: Color = LIGHT_COLS.get(m["cor"], Color.WHITE)
-				fx.parts.append({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
-					"t": 0.0, "life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
+				fx.parte({"x": p.x + randf_range(-18, 18), "y": p.y + randf_range(-30, 16), "vx": randf_range(-6, 6), "vy": randf_range(-30, -14),
+					"life": randf_range(0.9, 1.6), "col": col.lightened(0.35), "size": randf_range(2.0, 3.0), "grav": -4.0})
 
 
 func v2(a, def: Vector2) -> Vector2:
@@ -4694,7 +4695,7 @@ func area_ambient(a: Dictionary) -> void:
 			var ga := randf() * TAU
 			var gx: float = a["x"] + cos(ga) * a["r"] * 1.5
 			var gy: float = a["y"] + sin(ga) * a["r"] * 1.1
-			fx.parts.append({"x": gx, "y": gy, "vx": (a["x"] - gx) * 2.4, "vy": (a["y"] - gy) * 2.4, "t": 0.0,
+			fx.parte({"x": gx, "y": gy, "vx": (a["x"] - gx) * 2.4, "vy": (a["y"] - gy) * 2.4,
 				"life": 0.42, "col": Color(0.7, 0.4, 1.0), "size": 3.0, "grav": 1.0})
 
 
@@ -5012,10 +5013,17 @@ func colidir_cenario(m: Fighter) -> void:
 			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
 	var pos_corpo := Vector2(m.x, m.y)
-	for r: Rect2 in obstacles:
-		if r.grow(14.0).has_point(pos_corpo):
-			push_out(m, r, 14.0)
+	if CONTAS.mapa != null:
+		var i: int = CONTAS.mapa.dentro(obstacles, pos_corpo, 14.0, 0)
+		while i >= 0:
+			push_out(m, obstacles[i], 14.0)
 			pos_corpo = Vector2(m.x, m.y)
+			i = CONTAS.mapa.dentro(obstacles, pos_corpo, 14.0, i + 1)
+	else:
+		for r: Rect2 in obstacles:
+			if r.grow(14.0).has_point(pos_corpo):
+				push_out(m, r, 14.0)
+				pos_corpo = Vector2(m.x, m.y)
 	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
@@ -5032,6 +5040,8 @@ func colidir_cenario(m: Fighter) -> void:
 # Só olhar o centro não basta: numa fresta o centro cabe, o corpo não, e o lutador nunca saía dela.
 func corpo_apertado(x: float, y: float) -> bool:
 	var p := Vector2(x, y)
+	if CONTAS.mapa != null:
+		return CONTAS.mapa.apertado(obstacles, p, 10.0)
 	for r: Rect2 in obstacles:
 		if r.grow(10.0).has_point(p) and p.distance_to(p.clamp(r.position, r.end)) < 10.0:
 			return true
@@ -7704,7 +7714,7 @@ func draw_fighter(m: Fighter, is_player: bool) -> void:
 			var ac: Color = UIH.UICITY.item_col(au)
 			UIH.UICITY.draw_aura(self, Vector2(m.x, foot - 4.0), ac, gtime)
 			if randf() < 0.25:
-				fx.parts.append({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60), "t": 0.0,
+				fx.parte({"x": m.x + randf_range(-18, 18), "y": foot - 6.0, "vx": 0.0, "vy": -randf_range(30, 60),
 					"life": 0.5, "col": ac.lightened(0.2), "size": 2.5, "grav": 0.0})
 	draw_set_transform(Vector2(m.x, foot - 4.0), 0.0, Vector2(1.0, 0.45))
 	draw_arc(Vector2.ZERO, 24.0, 0.0, TAU, 32, Color(ring_col, ring_col.a * invis_a), 2.0)

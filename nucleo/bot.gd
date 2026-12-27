@@ -29,6 +29,7 @@ extends RefCounted
 # ONDE MUDAR: comportamento de cada herói em `skills()`; caminho/paredes em `livre()` e `caminho()`.
 
 const ESTADO := preload("res://nucleo/bot_estado.gd")
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const CEREBRO := preload("res://nucleo/bot_decisao.gd")
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
@@ -204,9 +205,14 @@ static func livre(g, x: float, y: float, folga: float = RAIO, paredes: bool = tr
 				and CH.walk_ok(g, x, y + f2 * 0.7) and CH.walk_ok(g, x, y - f2 * 0.7)):
 			return false
 	var p := Vector2(x, y)
-	for r: Rect2 in (obs if not obs.is_empty() else g.obstacles):
-		if r.grow(folga).has_point(p):
+	var lista: Array = obs if not obs.is_empty() else g.obstacles
+	if CONTAS.mapa != null:
+		if CONTAS.mapa.dentro(lista, p, folga, 0) >= 0:
 			return false
+	else:
+		for r: Rect2 in lista:
+			if r.grow(folga).has_point(p):
+				return false
 	if paredes:
 		for w in g.walls:
 			if g.hyp(x - w["x"], y - w["y"]) < w["r"] + folga:
@@ -218,9 +224,12 @@ static func livre(g, x: float, y: float, folga: float = RAIO, paredes: bool = tr
 static func obs_perto(g, a: Vector2, b: Vector2, folga: float) -> Array:
 	var caixa := Rect2(a, Vector2.ZERO).expand(b).grow(folga + 2.0)
 	var out: Array = []
-	for r: Rect2 in g.obstacles:
-		if caixa.intersects(r):
-			out.append(r)
+	if CONTAS.mapa != null:
+		out = CONTAS.mapa.perto(g.obstacles, caixa)
+	else:
+		for r: Rect2 in g.obstacles:
+			if caixa.intersects(r):
+				out.append(r)
 	if out.is_empty():
 		out.append(Rect2(-99999, -99999, 1, 1))   # lista nunca vazia (vazia = "use todos")
 	return out
