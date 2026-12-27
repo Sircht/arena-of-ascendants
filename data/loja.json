@@ -8,7 +8,7 @@
 		{"id": "aura_ascendente", "nome": "Aura Ascendente", "fora_da_loja": true, "tipo": "aura", "cor": [1.0, 0.82, 0.35], "preco": 450, "desc": "A luz dourada dos campeões."},
 		{"id": "nome_ouro", "nome": "Nome Dourado", "tipo": "nome", "cor": [1.0, 0.82, 0.35], "preco": 250, "desc": "Seu nome em ouro na cidade e nas partidas."},
 		{"id": "nome_rubi", "nome": "Nome Rubi", "tipo": "nome", "cor": [1.0, 0.42, 0.45], "preco": 120, "desc": "Vermelho de quem não foge da briga."},
-		{"id": "nome_esmeralda", "nome": "Nome Esmeralda", "tipo": "nome", "cor": [0.45, 1.0, 0.6], "preco": 120, "desc": "Verde como as copas da Floresta Velha."},
+		{"id": "nome_esmeralda", "nome": "Nome Esmeralda", "tipo": "nome", "cor": [0.45, 1.0, 0.6], "preco": 120, "desc": "Verde como as copas ancestrais de Vaelora."},
 		{"id": "nome_ametista", "nome": "Nome Ametista", "tipo": "nome", "cor": [0.8, 0.6, 1.0], "preco": 120, "desc": "Roxo dos pactos antigos."},
 		{"id": "balao_pergaminho", "nome": "Balão Pergaminho", "tipo": "balao", "cor": [0.93, 0.85, 0.66], "preco": 90, "desc": "Fale como um cronista."},
 		{"id": "balao_noite", "nome": "Balão da Noite", "tipo": "balao", "cor": [0.16, 0.18, 0.32], "preco": 90, "desc": "Escuro, com letras claras."},

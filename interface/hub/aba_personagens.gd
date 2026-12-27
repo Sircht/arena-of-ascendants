@@ -371,7 +371,10 @@ static func _historia(g, cls: String, d: Dictionary) -> void:
 	var com := desenha_emblema(g, cls, Vector2(x + 24, y + 26), 48.0)
 	var tx := x + (58.0 if com else 0.0)
 	C.texto(g, str(fac.get("nome", TX.t("personagens.sem_faccao"))), Vector2(tx, y + 15), E.T_CORPO + 1, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_LEFT, p.end.x - 14 - tx)
-	C.texto(g, str(canon.get("terra", fac.get("cidade", ""))), Vector2(tx, y + 31), E.T_LEGENDA + 1, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, p.end.x - 14 - tx)
+	var terra := str(canon.get("terra", fac.get("cidade", "")))
+	var largura_terra := p.end.x - 14 - tx
+	var tam_terra := C.tam_que_cabe(terra, E.T_LEGENDA + 1, largura_terra, E.corpo(), E.T_LEGENDA)
+	C.texto(g, terra, Vector2(tx, y + 31), tam_terra, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, largura_terra)
 	if str(fac.get("lema", "")) != "":
 		C.paragrafo(g, "“%s”" % UI.IDIOMA.t(str(fac["lema"])), Vector2(tx, y + 36), p.end.x - 14 - tx, E.T_LEGENDA, E.APAGADO, 2, 1.25)
 	y += 68.0

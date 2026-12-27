@@ -474,28 +474,28 @@
     {
       "id": "mag_k_100",
       "titulo": "Arcanista",
-      "desc": "100 abates com Thalion",
+      "desc": "100 abates com Boreas",
       "stat": "heroi:mag:k",
       "meta": 100
     },
     {
       "id": "mag_w_50",
       "titulo": "Senhor do Gelo",
-      "desc": "50 vitórias com Thalion",
+      "desc": "50 vitórias com Boreas",
       "stat": "heroi:mag:w",
       "meta": 50
     },
     {
       "id": "dk_k_100",
       "titulo": "Mão das Sombras",
-      "desc": "100 abates com Nyxar",
+      "desc": "100 abates com Nocthar",
       "stat": "heroi:dk:k",
       "meta": 100
     },
     {
       "id": "dk_w_50",
       "titulo": "Arauto do Vazio",
-      "desc": "50 vitórias com Nyxar",
+      "desc": "50 vitórias com Nocthar",
       "stat": "heroi:dk:w",
       "meta": 50
     },
@@ -658,7 +658,7 @@
         "7": "A Flecha que Não Erra"
       },
       "mag": {
-        "2": "Aprendiz de Thalion",
+        "2": "Aprendiz de Boreas",
         "3": "Faísca Arcana",
         "4": "Coração de Gelo",
         "5": "Tecelão de Runas",
@@ -666,7 +666,7 @@
         "7": "O Arquimago"
       },
       "dk": {
-        "2": "Iniciado de Nyxar",
+        "2": "Iniciado de Nocthar",
         "3": "Sussurro do Vazio",
         "4": "Passo Sombrio",
         "5": "Devorador de Luz",

@@ -254,7 +254,7 @@
   "war": {
     "nome": "Guerreiro",
     "heroi": "Valeron",
-    "titulo": "a Lâmina de Brasa",
+    "titulo": "o Cavaleiro da Chama Eterna",
     "papel": "Lutador",
     "dificuldade": 1.0,
     "frase": "Avança, aguenta o tranco e pune quem erra.",
@@ -349,7 +349,7 @@
   "arc": {
     "nome": "Arqueira",
     "heroi": "Lyra",
-    "titulo": "a Flecha do Vento",
+    "titulo": "a Flecha do Horizonte",
     "papel": "Atiradora",
     "dificuldade": 2.0,
     "frase": "Mantém distância e cobra cada erro de posição.",
@@ -463,7 +463,7 @@
     "cooldown_congelar_mesmo_alvo_s": 6.0,
     "parar_para_castar": true,
     "tempo_parado_castando_s": 0.35,
-    "titulo": "o Coração do Inverno",
+    "titulo": "o Guardião do Instante Branco",
     "papel": "Controle",
     "dificuldade": 2.0,
     "frase": "Congela o ritmo da luta. Três acúmulos de Frio congelam.",
@@ -555,7 +555,7 @@
   "dk": {
     "nome": "Feiticeiro",
     "heroi": "Nocthar",
-    "titulo": "o Arauto do Eclipse",
+    "titulo": "o Herdeiro do Eclipse",
     "papel": "Assassino",
     "dificuldade": 3.0,
     "frase": "Puxa, some e reaparece onde ninguém espera.",
@@ -660,7 +660,7 @@
   "brom": {
     "nome": "Tanque",
     "heroi": "Brom",
-    "titulo": "o Inabalável",
+    "titulo": "o Coração da Montanha",
     "papel": "Tanque",
     "dificuldade": 1.0,
     "frase": "Apanha, se enfurece e vira um colosso.",
@@ -765,7 +765,7 @@
   "ves": {
     "nome": "Assassina",
     "heroi": "Vesper",
-    "titulo": "a Sem-Rosto",
+    "titulo": "a Lâmina entre Sombras",
     "papel": "Assassino",
     "dificuldade": 3.0,
     "frase": "Entra pelas costas, mata em 3 segundos e some.",

@@ -17,9 +17,9 @@ const DIR := "res://assets/cidade/"
 
 const BOT_POOL := ["Nara", "Torin", "Kaz", "Luma", "Brakk", "Iris", "Sora", "Dante", "Zed", "Bolt"]
 const BOT_TITLES := ["Novato", "Mestre do Parry", "Caçador de Bots", "Rei do 1x1", "Sem Medo", "Lenda da Taverna", "Arqueira Fantasma", ""]
-const CHATTER := ["alguém pra um 3x3?", "o Nyxar tá roubado kkk", "bora x1 no portal", "gg a última", "quanto custa a aura dourada?",
+const CHATTER := ["alguém pra um 3x3?", "o Nocthar tá roubado kkk", "bora x1 no portal", "gg a última", "quanto custa a aura dourada?",
 	"a Mira tá com promoção?", "subi de nível!", "alguém sabe parry?", "esse Brom me amassou", "vou treinar nos bonecos",
-	"Thalion congela demais", "boa noite, galera", "quem quer entrar no grupo?", "a Lyra de longe é covardia", "acabei de pegar a Fúria",
+	"Boreas congela demais", "boa noite, galera", "quem quer entrar no grupo?", "a Lyra de longe é covardia", "acabei de pegar a Fúria",
 	"vou comprar um balão novo", "a fonte tá bonita hoje", "partiu fila", "alguém viu o cronista?", "missão do dia feita"]
 const REPLIES := {
 	"oi": ["oi!", "eae", "salve!", "olá!"], "ola": ["olá!", "eae!"], "eae": ["eae!", "salve"], "salve": ["salve!", "fala!"],

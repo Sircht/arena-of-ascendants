@@ -30,17 +30,17 @@ const SKILLS := {
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
 # carrega, o main.gd troca estes valores pelos de lá; ficam só para o caso de o arquivo faltar.
 const DADOS := {
-	"war": {"name": "Valeron", "classe": "Guerreiro", "titulo": "a Lâmina de Brasa", "hp": 1450.0, "spd": 138.0, "q": 5.5, "e": 4.5, "s": 3.5,
+	"war": {"name": "Valeron", "classe": "Guerreiro", "titulo": "o Cavaleiro da Chama Eterna", "hp": 1450.0, "spd": 138.0, "q": 5.5, "e": 4.5, "s": 3.5,
 		"keys": ["Combo", "Sísmico", "Guarda", "Quebra-Terra", "Investida"]},
-	"arc": {"name": "Lyra", "classe": "Arqueira", "titulo": "a Flecha do Vento", "hp": 950.0, "spd": 182.0, "q": 5.5, "e": 8.0, "s": 3.0,
+	"arc": {"name": "Lyra", "classe": "Arqueira", "titulo": "a Flecha do Horizonte", "hp": 950.0, "spd": 182.0, "q": 5.5, "e": 8.0, "s": 3.0,
 		"keys": ["Tiro", "Perfurante", "Armadilha", "Chuva", "Rolamento"]},
-	"mag": {"name": "Thalion", "classe": "Mago", "titulo": "o Coração do Inverno", "hp": 1050.0, "spd": 168.0, "q": 4.5, "e": 9.0, "s": 4.0,
+	"mag": {"name": "Boreas", "classe": "Mago", "titulo": "o Guardião do Instante Branco", "hp": 1050.0, "spd": 168.0, "q": 4.5, "e": 9.0, "s": 4.0,
 		"keys": ["Estilhaço", "Lança", "Muralha", "Zero Abs.", "Blink"]},
-	"dk": {"name": "Nyxar", "classe": "Feiticeiro", "titulo": "o Arauto do Eclipse", "hp": 900.0, "spd": 176.0, "q": 5.5, "e": 9.0, "s": 4.0,
+	"dk": {"name": "Nocthar", "classe": "Feiticeiro", "titulo": "o Herdeiro do Eclipse", "hp": 900.0, "spd": 176.0, "q": 5.5, "e": 9.0, "s": 4.0,
 		"keys": ["Orbes", "Corrente", "Passo Sombrio", "Eclipse", "Névoa"]},
-	"brom": {"name": "Brom", "classe": "Tanque", "titulo": "o Inabalável", "hp": 1700.0, "spd": 134.0, "q": 6.0, "e": 9.0, "s": 4.0,
+	"brom": {"name": "Brom", "classe": "Tanque", "titulo": "o Coração da Montanha", "hp": 1700.0, "spd": 134.0, "q": 6.0, "e": 9.0, "s": 4.0,
 		"keys": ["Martelada", "Terremoto", "Rugido", "Colosso", "Avalanche"]},
-	"ves": {"name": "Vesper", "classe": "Assassina", "titulo": "a Sem-Rosto", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
+	"ves": {"name": "Vesper", "classe": "Assassina", "titulo": "a Lâmina entre Sombras", "hp": 1000.0, "spd": 160.0, "q": 6.0, "e": 10.0, "s": 8.0,
 		"keys": ["Corte Duplo", "Corte em X", "Marca da Morte", "Dança das Lâminas", "Passo Sombrio"]},
 	"aion": {"name": "Aion", "classe": "Cronomante", "titulo": "o Último Éon", "hp": 1000.0, "spd": 140.0, "q": 4.5, "e": 10.0, "s": 10.0,
 		"keys": ["Ponteiro", "Corte do Segundo", "Bolha de Duração", "Fim das Eras", "Passo Anterior"]},

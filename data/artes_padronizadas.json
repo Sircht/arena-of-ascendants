@@ -5,10 +5,10 @@
  "recorte_retrato": [384, 360, 700],
  "herois": {
   "arc": {"nome": "Lyra", "splash": "res://assets/arc/splash_padronizada.png", "retrato": "res://assets/arc/retrato_padronizado.png"},
-  "dk": {"nome": "Nyxar", "splash": "res://assets/dk/splash_padronizada.png", "retrato": "res://assets/dk/retrato_padronizado.png"},
+  "dk": {"nome": "Nocthar", "splash": "res://assets/dk/splash_padronizada.png", "retrato": "res://assets/dk/retrato_padronizado.png"},
   "war": {"nome": "Valeron", "splash": "res://assets/war/splash_padronizada.png", "retrato": "res://assets/war/retrato_padronizado.png"},
   "brom": {"nome": "Brom", "splash": "res://assets/brom/splash_padronizada.png", "retrato": "res://assets/brom/retrato_padronizado.png"},
-  "mag": {"nome": "Thalion", "splash": "res://assets/mag/splash_padronizada.png", "retrato": "res://assets/mag/retrato_padronizado.png"},
+  "mag": {"nome": "Boreas", "splash": "res://assets/mag/splash_padronizada.png", "retrato": "res://assets/mag/retrato_padronizado.png"},
   "ves": {"nome": "Vesper", "splash": "res://assets/ves/splash_padronizada.png", "retrato": "res://assets/ves/retrato_padronizado.png", "limite": "A fenda da máscara lê como olho nesta arte. Registrado sem bloquear a ordem de Christopher, corrigir numa próxima arte mantendo máscara branca lisa com fenda vertical sem virar olho."},
   "aion": {
    "nome": "Aion",

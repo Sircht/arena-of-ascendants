@@ -6,8 +6,8 @@
 		{"id": "fragmento", "nome": "Fragmento Rúnico", "desc": "Pedaço dos pilares da arena. Cai em toda partida.", "cor": [0.75, 0.72, 0.68], "valor": 6},
 		{"id": "ess_aco", "nome": "Essência de Aço", "desc": "Cai jogando com Valeron.", "cor": [1.0, 0.78, 0.4], "valor": 14},
 		{"id": "ess_fogo", "nome": "Essência de Fogo", "desc": "Cai jogando com Brom.", "cor": [1.0, 0.5, 0.2], "valor": 14},
-		{"id": "ess_gelo", "nome": "Essência de Gelo", "desc": "Cai jogando com Thalion.", "cor": [0.55, 0.88, 1.0], "valor": 14},
-		{"id": "ess_sombra", "nome": "Essência de Sombra", "desc": "Cai jogando com Nyxar.", "cor": [0.7, 0.4, 1.0], "valor": 16},
+		{"id": "ess_gelo", "nome": "Essência de Gelo", "desc": "Cai jogando com Boreas.", "cor": [0.55, 0.88, 1.0], "valor": 14},
+		{"id": "ess_sombra", "nome": "Essência de Sombra", "desc": "Cai jogando com Nocthar.", "cor": [0.7, 0.4, 1.0], "valor": 16},
 		{"id": "ess_bosque", "nome": "Essência do Bosque", "desc": "Cai jogando com Lyra.", "cor": [0.5, 0.95, 0.45], "valor": 14},
 		{"id": "cristal", "nome": "Cristal Ascendente", "desc": "Raro: chance maior quando você vence.", "cor": [1.0, 0.85, 0.35], "valor": 90}
 	],
