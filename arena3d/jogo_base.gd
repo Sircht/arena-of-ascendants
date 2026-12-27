@@ -57,6 +57,7 @@ const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
 const MAPA_DOJO := preload("res://arena3d/mapa_dojo.gd")   # Dojo: mapa único e novo do treino (16/12)
 const VISAO_PERTO := 4.0             # raio (m) em que sempre se vê, mesmo sem linha de visão
 const RAIO_VISAO := 13.2             # reserva do fog em metros (manda geral.visao_raio do balance.json: 316 px)
+const CONTAS := preload("res://nucleo/contas.gd")   # névoa em C++ quando a biblioteca abre
 const FOG_CADA_S := 0.06            # intervalo mínimo entre um passo do fog e o próximo
 const FOG_MEDIR_S := 0.05           # tempo para medir todos os olhos, repartido entre os quadros
 const LONGE_FOG := 999.0             # distância de quem nenhum olho enxerga
@@ -778,7 +779,8 @@ func _passo_fog() -> void:
 
 
 func _fog_agendar(dt: float) -> LoteVisao:
-	if _fog_etapa != 1 or _fog_olhos.is_empty() or OS.get_processor_count() <= 1:
+	# em C++ a conta é mais curta que o vaivém de entregar a outro núcleo e esperar
+	if _fog_etapa != 1 or _fog_olhos.is_empty() or OS.get_processor_count() <= 1 or CONTAS.nevoa != null:
 		return null
 	var lote := _fog_lote(_fog_olhos.slice(0, _fog_quantidade(dt)))
 	lote.tarefa = WorkerThreadPool.add_task(lote.medir, true, "Visão da arena")
@@ -859,6 +861,11 @@ func _fog_comecar() -> bool:
 	# Só as células perto de um olho mudam; as que ele acabou de deixar voltam ao véu de base.
 	_fog_refazer = PackedInt32Array(range(_fog_alvo.size())) if _fog_trocou else _fog_perto
 	_fog_perto = PackedInt32Array()
+	if CONTAS.nevoa != null:
+		var feito: Array = CONTAS.nevoa.comecar(_fog_refazer, _fog_marca, _fog_alvo, _fog_visto, nunca, explorado)
+		_fog_marca = feito[0]
+		_fog_alvo = feito[1]
+		return true
 	for i in _fog_refazer:
 		_fog_marca[i] = 0
 		_fog_alvo[i] = explorado if _fog_visto[i] == 1 else nunca
@@ -872,7 +879,14 @@ func _fog_concluir() -> void:
 	var nunca := alfa_nunca()
 	var explorado := alfa_explorado()
 	var alcance := raio + fade_m * 0.5
-	for i in _fog_perto:
+	var por_celula := _fog_perto
+	if CONTAS.nevoa != null:
+		var feito: Array = CONTAS.nevoa.concluir([_fog_marca, _fog_perto, _fog_dist_vis, _fog_dist_olho, LONGE_FOG],
+			_fog_visto, _fog_alvo, raio, fade_m, nunca, explorado)
+		_fog_visto = feito[0]
+		_fog_alvo = feito[1]
+		por_celula = PackedInt32Array()
+	for i in por_celula:
 		var dist_vis := _fog_dist_vis[i]
 		if dist_vis < LONGE_FOG:
 			_fog_visto[i] = 1
@@ -955,6 +969,16 @@ class LoteVisao:
 	var dist_olho: PackedFloat32Array
 
 	func medir() -> void:
+		if CONTAS.nevoa != null:
+			var alto: Array = [] if relevo == null else [relevo._h, relevo._gx, relevo._gz, relevo.celula_m, relevo.n_col, relevo.n_lin,
+				relevo.plato_m, relevo.visao_beirada_m]
+			var feito: Array = CONTAS.nevoa.medir(olhos, mirantes, altos, PackedFloat64Array([raio, fade_m, meia_l, meio_p, CELULA_FOG,
+				LONGE_FOG, VISAO_PERTO, cols, lins]), alto, [marca, perto, dist_vis, dist_olho])
+			marca = feito[0]
+			perto = feito[1]
+			dist_vis = feito[2]
+			dist_olho = feito[3]
+			return
 		var alcance := raio + fade_m * 0.5
 		var claro := raio - maxf(0.1, fade_m) * 0.5
 		for indice in olhos.size():
@@ -1005,6 +1029,11 @@ class LoteVisao:
 
 # põe células na fila de suavização; quem já chegou no alvo sai dela em _suavizar_fog
 func _fog_mexer(lista: PackedInt32Array) -> void:
+	if CONTAS.nevoa != null:
+		var feito: Array = CONTAS.nevoa.mexer(_fog_fila, _fog_na_fila, lista)
+		_fog_fila = feito[0]
+		_fog_na_fila = feito[1]
+		return
 	for i in lista:
 		if _fog_na_fila[i] == 0:
 			_fog_na_fila[i] = 1
@@ -1018,6 +1047,16 @@ func _fog_mexer_tudo() -> void:
 # Anda o véu até o alvo e manda a máscara nova para a placa. Verdadeiro = a máscara mudou.
 func _suavizar_fog(dt: float) -> bool:
 	var k := minf(1.0, dt * 9.0)
+	if CONTAS.nevoa != null:
+		var havia := not _fog_mexidas.is_empty()
+		var feito: Array = CONTAS.nevoa.suavizar([_fog_alfa, _fog_mostrado, _fog_na_fila, _fog_bytes, _fog_fila, _fog_mexidas], _fog_alvo, k)
+		_fog_alfa = feito[0]
+		_fog_mostrado = feito[1]
+		_fog_na_fila = feito[2]
+		_fog_bytes = feito[3]
+		_fog_fila = feito[4]
+		_fog_mexidas = feito[5]
+		return _fog_mandar(havia or not _fog_mexidas.is_empty())
 	var ainda := PackedInt32Array()
 	var mexidas := PackedInt32Array()
 	for i in _fog_mexidas:
@@ -1040,6 +1079,10 @@ func _suavizar_fog(dt: float) -> bool:
 	_fog_fila = ainda
 	var mudou := not mexidas.is_empty() or not _fog_mexidas.is_empty()
 	_fog_mexidas = mexidas
+	return _fog_mandar(mudou)
+
+
+func _fog_mandar(mudou: bool) -> bool:
 	if mudou:
 		_fog_img.set_data(_fog_cols, _fog_lins, false, Image.FORMAT_RGBA8, _fog_bytes)
 		_fog_tex.update(_fog_img)

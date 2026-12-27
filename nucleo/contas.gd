@@ -3,6 +3,7 @@ extends RefCounted
 # para quando a biblioteca não abre: criar() devolve null nesse caso.
 
 static var mapa = criar(&"MapaNativo")   # perguntas aos obstáculos; não guarda nada, um serve para o jogo todo
+static var nevoa = criar(&"NevoaNativa")   # névoa de guerra, célula por célula; também sem memória
 
 
 static func criar(classe: StringName):

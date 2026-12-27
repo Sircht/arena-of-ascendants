@@ -237,6 +237,8 @@ static func obs_perto(g, a: Vector2, b: Vector2, folga: float) -> Array:
 
 # dá para andar em linha reta de a até b?
 static func linha_livre(g, a: Vector2, b: Vector2, folga: float = RAIO) -> bool:
+	if CONTAS.mapa != null and g.render3d:
+		return CONTAS.mapa.linha(g.obstacles, g.walls, Rect2(g.CENTER, g.HALF3D), a, b, folga)
 	var obs := obs_perto(g, a, b, folga)
 	var n := maxi(1, int(a.distance_to(b) / 14.0))
 	for i in range(1, n + 1):
@@ -413,8 +415,6 @@ static func desviar(g, m, quer: Vector2) -> Vector2:
 
 # a direção livre mais perto da desejada (a própria `base` se nada atrapalha)
 static func _direcao_desvio(g, m, base: Vector2, pos: Vector2, obs: Array) -> Vector2:
-	# já está raspando em algo (empurrão, blink, zona): testa com folga mínima para conseguir sair
-	var folga := RAIO - 4.0 if livre(g, pos.x, pos.y, RAIO - 4.0, true, obs) else 2.0
 	# indo para um ponto do caminho que já foi conferido: basta olhar até ele. Olhar além fazia o bot
 	# desviar da quina que o próprio caminho ia contornar e ficar dançando no mesmo lugar.
 	var ate := 52.0
@@ -422,6 +422,12 @@ static func _direcao_desvio(g, m, base: Vector2, pos: Vector2, obs: Array) -> Ve
 		var falta: Vector2 = m.ai_path[0] - pos
 		if falta.length() < ate and falta.normalized().dot(base) > 0.98:
 			ate = falta.length()
+	if CONTAS.mapa != null and g.render3d:
+		var r: Vector3 = CONTAS.mapa.desvio(g.obstacles, g.walls, Rect2(g.CENTER, g.HALF3D), pos, base, ate, m.ai_lado, RAIO - 4.0)
+		m.ai_lado = r.z
+		return Vector2(r.x, r.y)
+	# já está raspando em algo (empurrão, blink, zona): testa com folga mínima para conseguir sair
+	var folga := RAIO - 4.0 if livre(g, pos.x, pos.y, RAIO - 4.0, true, obs) else 2.0
 	# se nada passa com a folga normal, tenta de novo raspando: é a saída de uma fresta apertada
 	for f in ([folga, 2.0] if folga > 2.0 else [folga]):
 		if _reto_livre(g, pos, base, obs, f, ate):

@@ -5111,13 +5111,18 @@ func draw_fog() -> void:
 # (data/mapas3d/kit_modular.json, peça moita) com cantos arredondados e uma margem
 # pequena (geral.moita_margem_px): a elipse antiga cortava os cantos e, com o ponto
 # do pé 10 px ao sul, a borda sul visual já não escondia.
+var _moitas: Array = []    # índices de obs_draw que são moita, refeitos quando a lista do mapa muda
+var _moitas_de: Array = []
+var _moitas_n := -1
+
 func bush_at(x: float, y: float) -> int:
 	var margem := gv("moita_margem_px", 6.0)
-	for i in range(obs_draw.size()):
-		var ob: Dictionary = obs_draw[i]
-		if not PROP_INFO.get(ob["tipo"], {}).get("moita", false):
-			continue
-		var r: Rect2 = ob["r"]
+	if not is_same(_moitas_de, obs_draw) or _moitas_n != obs_draw.size():
+		_moitas_de = obs_draw
+		_moitas_n = obs_draw.size()
+		_moitas = range(_moitas_n).filter(func(k): return PROP_INFO.get(obs_draw[k]["tipo"], {}).get("moita", false))
+	for i: int in _moitas:
+		var r: Rect2 = obs_draw[i]["r"]
 		var c := r.get_center()
 		var dx := absf(x - c.x) / (r.size.x * 0.5 + margem)
 		var dy := absf(y - c.y) / (r.size.y * 0.5 + margem)
@@ -5195,6 +5200,8 @@ func _verificar_visao(team: int, o: Fighter) -> bool:
 	# reveal_t só cancela o esconderijo da moita, o resto segue fog e linha de visão
 	var ob := bush_at(o.x, o.y) if o.reveal_t <= 0.0 else -1
 	var fog := fog_on()
+	if not fog and ob < 0:
+		return true   # mapa aberto e fora de moita: não há o que conferir com cada aliado
 	var seen := not fog
 	for a: Fighter in P:
 		if a.team != team or a.hp <= 0.0:

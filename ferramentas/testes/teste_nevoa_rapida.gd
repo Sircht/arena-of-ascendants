@@ -3,6 +3,7 @@ extends RefCounted
 # comparada, célula por célula, com a conta simples e lenta, nos dois formatos de mapa. A luta é de mentira: hoje a
 # Disputa das Runas joga sem névoa (main.gd, MODOS_SEM_NEVOA) e isso é testado em teste_runas.gd.
 
+const CONTAS := preload("res://nucleo/contas.gd")
 const JOGO := preload("res://arena3d/jogo_base.gd")
 const MAPAS := {"Ilhas Partidas": "res://arena3d/mapa_runas.gd", "Ascensão": "res://arena3d/mapa_modular.gd"}
 
@@ -25,11 +26,57 @@ class Alguem:
 
 static func rodar(_sim) -> Array:
 	var problemas: Array = []
+	var nativa = CONTAS.nevoa
+	if nativa == null and OS.get_name() in ["Windows", "Linux"]:
+		problemas.append("Névoa: a biblioteca nativa não abriu")
+	_conferir("GDScript", null, problemas)
+	if nativa != null:
+		_conferir("C++", nativa, problemas)
+		_mesmos_bytes(nativa, problemas)
+	CONTAS.nevoa = nativa
+	return problemas
+
+
+# as duas versões mandam para a placa a mesma máscara, byte a byte
+static func _mesmos_bytes(nativa, problemas: Array) -> void:
+	for nome in MAPAS:
+		var fotos: Array = []
+		for versao in [nativa, null]:
+			CONTAS.nevoa = versao
+			var cena = JOGO.new()
+			cena.mapa = load(MAPAS[nome]).new()
+			cena._tem_mirante = cena.mapa.has_method("revela_mirante")
+			cena.sim = Luta.new()
+			for i in range(5):
+				cena.sim.P.append(Alguem.new())
+			cena._criar_fog()
+			var serie: Array = []
+			for passo in range(25):
+				for i in range(5):
+					var ang := passo * 0.21 + i * 1.3
+					cena.sim.P[i].x = cena.CENTRO.x + cos(ang) * 0.33 * cena.mapa.larg * cena.PPM
+					cena.sim.P[i].y = cena.CENTRO.y + sin(ang * 1.4) * 0.33 * cena.mapa.prof * cena.PPM
+				cena._passo_fog()
+				var mudou: bool = cena._suavizar_fog(0.06)
+				serie.append([mudou, cena._fog_bytes.duplicate(), cena._fog_fila.duplicate(), cena._fog_visto.duplicate(), cena._fog_marca.duplicate()])
+			fotos.append(serie)
+			cena.mapa.free()
+			cena.free()
+		for passo in range(fotos[0].size()):
+			if fotos[0][passo] != fotos[1][passo]:
+				var quais := range(5).filter(func(k): return fotos[0][passo][k] != fotos[1][passo][k])
+				problemas.append("Névoa (%s): C++ e GDScript dão resultados diferentes no passo %d, campos %s" % [nome, passo, quais])
+				break
+
+
+static func _conferir(versao: String, conta, problemas: Array) -> void:
+	CONTAS.nevoa = conta
 	var sorte := RandomNumberGenerator.new()
 	sorte.seed = 7
-	for nome in MAPAS:
+	for mapa in MAPAS:
+		var nome := "%s, %s" % [mapa, versao]
 		var cena = JOGO.new()
-		cena.mapa = load(MAPAS[nome]).new()
+		cena.mapa = load(MAPAS[mapa]).new()
 		cena._tem_mirante = cena.mapa.has_method("revela_mirante")
 		cena.sim = Luta.new()
 		for i in range(5):
@@ -77,7 +124,6 @@ static func rodar(_sim) -> Array:
 			problemas.append("Névoa (%s): o véu não chega no alvo" % nome)
 		cena.mapa.free()
 		cena.free()
-	return problemas
 
 
 static func _conta_lenta(cena, visto: PackedByteArray) -> PackedFloat32Array:
