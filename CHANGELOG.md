@@ -1,3 +1,6 @@
+## Próxima versão: fim de partida com o time inteiro
+- Corrigido: na Disputa das Runas, a tela de fim de partida cortava o primeiro e o último jogador do time. Agora os cinco aparecem inteiros. Com até três jogadores a tela não muda.
+
 ## Próxima versão: título fora da luta
 - O título do jogador agora aparece só na tela de carregamento da partida, no hub e na sala. Saiu de cima do personagem e do placar.
 - A tela de carregamento mostra a imagem de perfil de cada jogador, não mais o retrato do herói.
