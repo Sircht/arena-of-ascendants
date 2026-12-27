@@ -229,8 +229,6 @@ func construir() -> void:
 	_tufos()
 	props_biomas.montar()
 	custo_malhas += props_biomas.total_malhas
-	for c in runas_m:
-		_circulo_no_chao(c, 7.2)
 	for c in bases_m:
 		_circulo_no_chao(c, 3.4)
 	for il in ilhas_m:
