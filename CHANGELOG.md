@@ -1,3 +1,7 @@
+## Próxima versão: seleção de herói sem atalhos escritos
+- Saíram as linhas de atalhos do rodapé na escolha de herói, contra bots e na sala. As teclas continuam funcionando.
+- Embaixo das poções fica só a recarga.
+
 ## Próxima versão: números de cura
 - Toda cura agora sobe em verde, como o dano: skills, elo e lírios do Mori, roubo de vida, regeneração e base das runas. Antes só a poção e o abate mostravam.
 - Cura aos poucos soma e sobe num número só, cerca de um por segundo, para não encher a tela. Vida cheia não mostra nada.

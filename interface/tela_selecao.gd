@@ -246,7 +246,6 @@ func _draw() -> void:
 	_centro()
 	_topo()
 	_aviso()
-	texto_peca("dica_teclas", tx("dica_teclas"), cor("texto_suave"))
 
 
 ## Painel escuro azul royal com borda dourada fina (busca, grade, informações, inimigos).
