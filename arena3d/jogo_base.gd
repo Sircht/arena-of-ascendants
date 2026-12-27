@@ -1460,6 +1460,17 @@ static func resultado_partida(s) -> Dictionary:
 		"last_rec": s.last_rec.duplicate(true) if s.last_rec is Dictionary else {}}
 
 
+## Tudo que a cena principal precisa ao receber o jogador de volta. O modo vai junto para a revanche
+## abrir a mesma partida; o Dojo não é partida e volta para a Ascensão, o padrão do menu.
+static func dados_volta(s) -> Dictionary:
+	return {"acc_name": s.acc_name, "f_name": s.f_name,
+		"acc_title": s.acc_title, "acc_guild": s.acc_guild, "favs": s.favs, "is_adm": s.is_adm,
+		"my_cls": s.my_cls, "diff": s.diff, "ffa_n": s.ffa_n,
+		"ffa_duplas": s.ffa_duplas, "mode": "ffa" if s.mode == "treino" else s.mode,
+		"hub_resultado": resultado_partida(s),
+		"rede": s.net.estado_sala() if s.net != null and s.net.role != "" else {}}
+
+
 ## F4: desenho de diagnóstico de hitbox, origem das skills e eixo do modelo (arena3d/debug_alinhamento.gd).
 func ligar_debug_alinhamento(ligar: bool) -> void:
 	if ligar and _debug_alinhamento == null:
@@ -1554,12 +1565,7 @@ func _process(dt: float) -> void:
 	if _partida_do_menu and not _voltando and sim.state in ["hub", "login", "pos"]:
 		# fim da partida ou saída pelo ESC: devolve para a cena principal, direto no hub
 		_voltando = true
-		Engine.set_meta("arena3d_volta", {"acc_name": sim.acc_name, "f_name": sim.f_name,
-			"acc_title": sim.acc_title, "acc_guild": sim.acc_guild, "favs": sim.favs, "is_adm": sim.is_adm,
-			"my_cls": sim.my_cls, "diff": sim.diff, "ffa_n": sim.ffa_n,
-			"ffa_duplas": sim.ffa_duplas,
-			"hub_resultado": resultado_partida(sim),
-			"rede": sim.net.estado_sala() if sim.net != null and sim.net.role != "" else {}})
+		Engine.set_meta("arena3d_volta", dados_volta(sim))
 		if sim.state == "pos":
 			var volta: Dictionary = Engine.get_meta("arena3d_volta")
 			volta.resultado = sim.boletim.final

@@ -81,6 +81,11 @@ static func rodar(g) -> Array:
 	ui.sair(g,false)
 	ui.sair(g,true)
 	ok.call(g.state=="hub","lobby bloqueia segundo clique")
+	# a luta 3D devolve o modo para o menu: sem ele a revanche das runas abria uma Ascensão
+	var jogo3d = load("res://arena3d/jogo_base.gd")
+	for par in [["runas","runas"],["ffa","ffa"],["treino","ffa"]]:
+		g.mode = par[0]
+		ok.call(jogo3d.dados_volta(g).get("mode","")==par[1],"modo %s volta para o menu como %s" % par)
 	g.mode = "ffa"
 	g.ffa_n = 4
 	g.ffa_duplas = true
