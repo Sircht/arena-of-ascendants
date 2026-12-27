@@ -16,6 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
+const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const TopoHeroi := preload("res://arena3d/topo_heroi.gd")
 const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
 const KayKit := preload("res://arena3d/kaykit_retarget.gd")
@@ -1501,7 +1502,11 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 				var giro_proprio := Quaternion(Vector3.UP, _atlas_esfera_angulo)
 				esqueleto.set_bone_pose_rotation(_atlas_esfera_osso, base * giro_proprio)
 	var fisica: Dictionary = config().get("tecido_fisica", {})
-	if not bool(fisica.get("ativo", true)):
+	if not bool(fisica.get("ativo", true)) or not GRAFICOS.em_uso("tecido"):
+		for alvo in _tecido_alvos:
+			if alvo[2] != null:   # nó rígido não volta sozinho para o lugar; osso volta com a animação
+				(alvo[2] as Node3D).rotation = Vector3.ZERO
+		_tecido_estado.clear()
 		_vel_ant = velocidade_px
 		_yaw_ant = _yaw
 		return

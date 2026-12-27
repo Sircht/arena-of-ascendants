@@ -452,7 +452,8 @@
    "controles": "Controles",
    "video": "Vídeo",
    "jogo": "Jogo",
-   "admin": "Admin"
+   "admin": "Admin",
+   "graficos": "Gráficos"
   },
   "linhas": {
    "volume": "Volume geral",
@@ -490,7 +491,16 @@
    "dojo_inimigo": "Bonecos",
    "dojo_agressividade": "Bot: agressividade",
    "dojo_limiar_recuo": "Bot: vida para recuar",
-   "dojo_valor_buff": "Bot: valor do buff"
+   "dojo_valor_buff": "Bot: valor do buff",
+   "resolucao_3d": "Resolução do 3D",
+   "serrilhado": "Suavização",
+   "sombras": "Sombras",
+   "efeitos_luta": "Efeitos de skill",
+   "particulas": "Partículas do mapa",
+   "brilho": "Brilho e filtro de cor",
+   "tecido": "Movimento das roupas",
+   "vsync": "Sincronia vertical",
+   "limite_fps": "Limite de FPS"
   },
   "opcoes": {
    "baixa": "Baixa",
@@ -502,7 +512,21 @@
    "atirando": "Atirando",
    "andando": "Andando",
    "atacando": "Atacando",
-   "lutando": "Lutando"
+   "lutando": "Lutando",
+   "manual": "Manual",
+   "sem": "Sem",
+   "x2": "2x",
+   "x4": "4x",
+   "simples": "Simples",
+   "completas": "Completas",
+   "poucos": "Poucos",
+   "medios": "Médios",
+   "todos": "Todos",
+   "f60": "60",
+   "f120": "120",
+   "f144": "144",
+   "f240": "240",
+   "livre": "Sem"
   },
   "botoes": {
    "teclas": "Alterar",

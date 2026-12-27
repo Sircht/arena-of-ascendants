@@ -5,6 +5,7 @@ extends Node3D
 # Campos de cada tipo de camada: docs/EFEITOS_SKILL.md.
 
 const EFEITOS := preload("res://nucleo/efeitos_skill.gd")
+const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const SH_SOMA := preload("res://shaders/vfx_camada_soma.gdshader")
 const SH_MISTURA := preload("res://shaders/vfx_camada_mistura.gdshader")
 const SH_CORTE := preload("res://shaders/vfx_camada_corte.gdshader")
@@ -115,6 +116,9 @@ func _cabe(c: Dictionary, p: Dictionary, meu: bool) -> bool:
 	if meu:
 		return _vivos.size() < int(EFEITOS.limite("vivos_max", 220.0))
 	var cheio := float(_vivos.size()) / maxf(1.0, EFEITOS.limite("vivos_max", 220.0))
+	var essencial := str(c.get("importancia", "normal")) == "essencial"
+	if not essencial:   # quem escolheu menos efeitos nas configurações chega no teto antes
+		cheio /= maxf(0.05, GRAFICOS.efeitos("camadas"))
 	match str(c.get("importancia", "normal")):
 		"enfeite":
 			return cheio < 0.4 and d < EFEITOS.limite("alcance_enfeite_m", 18.0)
@@ -132,7 +136,7 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 	var dir := Vector3(cos(p["ang"]), 0.0, sin(p["ang"]))
 	var desloca := dir * (float(c.get("frente_m", 0.0)) * float(p["escala"]) + float(c.get("frente_raios", 0.0)) * float(p["raio_px"]) / 24.0)
 	desloca += dir.cross(Vector3.UP) * float(c.get("lado_m", 0.0)) + Vector3.UP * float(c.get("altura_m", 0.0))
-	var e := {"tipo": c["tipo"], "c": c, "m": p["m"], "alvo": p.get("alvo"), "ang": float(p["ang"]), "dir": dir,
+	var e := {"meu": meu, "tipo": c["tipo"], "c": c, "m": p["m"], "alvo": p.get("alvo"), "ang": float(p["ang"]), "dir": dir,
 		"ancora": p["ancora"], "chave": p["chave"], "fase": p["fase"], "t": 0.0,
 		"vida": maxf(0.03, float(p.get("vida", c.get("vida", 0.3)))), "tam": tam, "desloca": desloca,
 		"base": _cena._mundo(float(p["x"]), float(p["y"])),
@@ -293,7 +297,7 @@ func _criar_gotas(e: Dictionary, c: Dictionary, p: Dictionary) -> void:
 	g.one_shot = not solta
 	g.explosiveness = 0.0 if solta else float(c.get("explosao", 0.95))
 	g.amount = clampi(int(float(c.get("por_segundo", 20.0)) * vida) if solta else int(c.get("quantidade", 12)), 1, int(EFEITOS.limite("particulas_por_camada", 48.0)))
-	g.amount_ratio = 1.0
+	g.amount_ratio = 1.0 if e["meu"] else GRAFICOS.efeitos("particulas")
 	g.lifetime = vida
 	g.local_coords = false
 	g.process_material = _processo(c, float(e["opac"]))
@@ -435,7 +439,7 @@ func _criar_luz(e: Dictionary, c: Dictionary) -> bool:
 	for v in _vivos:
 		if v["tipo"] == "luz":
 			acesas += 1
-	if acesas >= int(EFEITOS.limite("luzes_max", 4.0)):
+	if acesas >= int(EFEITOS.limite("luzes_max", 4.0) * GRAFICOS.efeitos("luzes")):
 		return false
 	e["reserva"] = "luz"
 	var l: OmniLight3D = _pegar("luz", func(): return OmniLight3D.new())

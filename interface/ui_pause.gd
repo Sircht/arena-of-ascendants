@@ -8,6 +8,7 @@ extends RefCounted
 const UI := preload("res://interface/ui.gd")
 const UIT := preload("res://interface/ui_teclas.gd")   # página "teclas e controle"
 const CFG := preload("res://interface/ui_config.gd")
+const GRAFICOS := preload("res://nucleo/graficos.gd")
 const CTRL := preload("res://nucleo/controles.gd")
 const C := preload("res://interface/hub/componentes.gd")   # mesmas peças das abas do hub
 const E := preload("res://interface/hub/estilo.gd")
@@ -53,11 +54,14 @@ static func apply(g) -> void:
 	g.SFX.ensure_buses()
 	for chave in CANAIS:
 		aplicar_volume(g, chave)
+	GRAFICOS.usar(g.settings)
 	if not g.headless:
-		var niveis: Dictionary = CFG.dados()["qualidade"]
-		var q: Dictionary = niveis.get(str(g.settings.get("qualidade")), niveis["media"])
-		g.get_viewport().scaling_3d_scale = float(q["escala_3d"])
-		g.get_viewport().msaa_3d = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X}[int(q["msaa"])]
+		g.get_viewport().scaling_3d_scale = clampf(float(GRAFICOS.em_uso("resolucao_3d")), 0.5, 1.0)
+		g.get_viewport().msaa_3d = {"x2": Viewport.MSAA_2X, "x4": Viewport.MSAA_4X}.get(GRAFICOS.em_uso("serrilhado"), Viewport.MSAA_DISABLED)
+		Engine.max_fps = int(str(g.settings.get("limite_fps", "livre")).trim_prefix("f"))   # "livre" vira 0, sem limite
+		var sincronia := DisplayServer.VSYNC_ENABLED if g.settings.get("vsync", true) else DisplayServer.VSYNC_DISABLED
+		if DisplayServer.window_get_vsync_mode() != sincronia:
+			DisplayServer.window_set_vsync_mode(sincronia)
 		var fs: bool = g.settings.get("tela_cheia", false)
 		var want := DisplayServer.WINDOW_MODE_FULLSCREEN if fs else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want and not (not fs and DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_MAXIMIZED):

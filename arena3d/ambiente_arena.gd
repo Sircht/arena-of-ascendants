@@ -15,6 +15,7 @@ extends Node
 const ARQ := "user://ambiente_arena.cfg"
 const PADRAO := "res://data/ambiente_arena.json"
 const POS := preload("res://shaders/ambiente_pos.gdshader")
+const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 
 # [propriedade, rótulo, mínimo, máximo, passo]
 const SLIDERS := [
@@ -52,6 +53,7 @@ var _poeira: CPUParticles3D
 var _fog_mat: ShaderMaterial
 var _fog_base := Vector3(0.38, 0.42, 0.18)   # escurecer, tirar_cor, tinta_forca de data/visao.json
 var _painel: PanelContainer
+var _graficos_vistos := -1
 var _ui := {}
 
 
@@ -155,6 +157,9 @@ func _criar_poeira() -> void:
 
 
 func _process(_dt: float) -> void:
+	if _graficos_vistos != GRAFICOS.mudancas:
+		_graficos_vistos = GRAFICOS.mudancas
+		aplicar()
 	if _poeira != null and cam != null:
 		# a caixa da poeira acompanha o ponto que a câmera olha (chão, 1,5 m de altura)
 		var alvo := cam.global_position
@@ -189,7 +194,7 @@ func v(nome: String) -> float:
 
 func aplicar() -> void:
 	if _pos_mat != null:
-		_pos_rect.visible = ligado and (v("color_grade") > 0.0 or v("vinheta") > 0.0)
+		_pos_rect.visible = ligado and GRAFICOS.em_uso("brilho") and (v("color_grade") > 0.0 or v("vinheta") > 0.0)
 		_pos_mat.set_shader_parameter("grade", v("color_grade"))
 		_pos_mat.set_shader_parameter("calor", v("calor"))
 		_pos_mat.set_shader_parameter("saturacao", float(valores["saturacao"]) if ligado else 1.0)
@@ -198,7 +203,7 @@ func aplicar() -> void:
 		# Bloom da borda da zona: limiar alto, só emissão HDR (anel, faixa do
 		# relevo, faíscas e skills brilhantes) espalha. Slider no F10.
 		var bloom := v("bloom_zona")
-		_env.glow_enabled = ligado and bloom > 0.01
+		_env.glow_enabled = ligado and GRAFICOS.em_uso("brilho") and bloom > 0.01
 		_env.glow_intensity = 0.55 * bloom
 		_env.glow_strength = 1.15 * bloom
 		_env.glow_bloom = 0.12 * bloom
@@ -216,7 +221,7 @@ func aplicar() -> void:
 		var s := float(valores["sol"]) if ligado else _sol_energia0
 		_sol.light_energy = s if ligado else _sol_energia0
 		_sol.light_color = _sol_cor0.lerp(Color(1.0, 0.9, 0.74), v("calor") * 0.6)
-		var q := int(valores["sombras_sol"]) if ligado else 2
+		var q := mini(int(valores["sombras_sol"]) if ligado else 2, ["sem", "simples", "completas"].find(GRAFICOS.em_uso("sombras")))
 		_sol.shadow_enabled = q > 0
 		_sol.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL if q == 1 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	if mapa != null and "materiais_vivos" in mapa:
@@ -230,7 +235,7 @@ func aplicar() -> void:
 			# a sombra de contato é pintada no chão (mapa_pintura.png): o slider regula a força dela
 			mapa.piso_pintado.set_shader_parameter("sombra_forca", clampf(v("sombras_contato") * 2.5, 0.0, 1.0))
 	if _poeira != null:
-		var n := int(v("poeira"))
+		var n := int(v("poeira")) if GRAFICOS.em_uso("particulas") else 0
 		_poeira.emitting = n > 0
 		_poeira.visible = n > 0
 		if n > 0 and _poeira.amount != n:

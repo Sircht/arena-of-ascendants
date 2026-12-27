@@ -2,6 +2,7 @@ extends RefCounted
 # Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
 
 const EFEITOS := preload("res://nucleo/efeitos_skill.gd")   # VFX + SFX em camadas (data/efeitos_skill/)
+const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
 const UI := preload("res://interface/ui.gd")   # fonte de título dos avisos
 
@@ -54,9 +55,14 @@ func _r(nm: String, a: Array) -> void:
 		rec.append([nm, a])
 
 
+# faíscas de um estouro, conforme a opção "Efeitos de skill" das configurações
+func _quantas(n: int) -> int:
+	return maxi(mini(n, 2), roundi(n * GRAFICOS.efeitos("particulas")))
+
+
 func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size: float = 3.0, grav: float = 0.0, ang: float = 0.0, spread: float = TAU) -> void:
 	_r("burst", [x, y, col, n, spd, life, size, grav, ang, spread])
-	for i in range(n):
+	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var s := spd * randf_range(0.3, 1.0)
 		parts.append({"x": x, "y": y, "vx": cos(a) * s, "vy": sin(a) * s, "t": 0.0,
@@ -66,7 +72,7 @@ func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size
 # faíscas: riscos rápidos saindo na direção do golpe (desenhados como traços, não bolinhas)
 func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float = 420.0, spread: float = 1.3) -> void:
 	_r("sparks", [x, y, ang, col, n, spd, spread])
-	for i in range(n):
+	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var sp := spd * randf_range(0.45, 1.0)
 		parts.append({"x": x, "y": y, "vx": cos(a) * sp, "vy": sin(a) * sp, "t": 0.0, "life": randf_range(0.12, 0.22),
@@ -76,7 +82,7 @@ func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float =
 # partículas redondas de energia (glow + núcleo), sem quadradinho pixel
 func burst_redondo(x: float, y: float, col: Color, n: int = 12, spd: float = 220.0, life: float = 0.34, size: float = 3.4) -> void:
 	_r("burst_redondo", [x, y, col, n, spd, life, size])
-	for i in range(n):
+	for i in range(_quantas(n)):
 		var a := randf() * TAU
 		var v := spd * randf_range(0.25, 1.0)
 		parts.append({"x": x, "y": y, "vx": cos(a) * v, "vy": sin(a) * v, "t": 0.0,

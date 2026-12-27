@@ -12,6 +12,7 @@ const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const IDIOMA := preload("res://interface/idioma.gd")
+const GRAFICOS := preload("res://nucleo/graficos.gd")
 const ARQ := "res://data/configuracoes.json"
 
 const FAIXA := 142.0           # largura da faixa de abas
@@ -156,6 +157,8 @@ static func valor(g, id: String) -> Variant:
 		"dojo_vida": return g.tr_god
 		"dojo_inimigo": return g.dojo_inimigo_modo
 		"dojo_agressividade", "dojo_limiar_recuo", "dojo_valor_buff": return g.DOJO.controle_bot(g, id.trim_prefix("dojo_"))
+	if GRAFICOS.e_opcao(id):
+		return GRAFICOS.valor(g.settings, id)
 	return g.settings.get(id, padroes().get(id))
 
 
@@ -170,10 +173,15 @@ static func mudar(g, id: String, novo: Variant) -> void:
 			g.settings[id] = novo
 			g.TEL.set_enabled(g, novo)
 		_:
-			g.settings[id] = novo
+			if GRAFICOS.e_opcao(id):
+				GRAFICOS.mudar(g.settings, id, novo)
+			elif id == "qualidade" and novo == "manual":
+				GRAFICOS.virar_manual(g.settings)
+			else:
+				g.settings[id] = novo
 	if g.UIPA.CANAIS.has(id):
 		g.UIPA.aplicar_volume(g, id)
-	elif id in ["qualidade", "tela_cheia", "idioma"]:
+	elif GRAFICOS.e_opcao(id) or id in ["qualidade", "tela_cheia", "vsync", "limite_fps", "idioma"]:
 		g.UIPA.apply(g)
 	if id == "idioma":
 		g.update_pass_hint()

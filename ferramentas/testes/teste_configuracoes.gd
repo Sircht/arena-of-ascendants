@@ -19,6 +19,7 @@ static func rodar(sim) -> Array:
 	_dados(falha)
 	_abas(sim, falha)
 	_geral(sim, falha)
+	_graficos(sim, falha)
 	_dojo(sim, falha)
 	CFG.aba = aba_antes
 	for k in GUARDAR:
@@ -150,6 +151,37 @@ static func _geral(sim, falha: Callable) -> void:
 		if volta != esperado[id]:
 			falha.call("%s não voltou igual ao reabrir (%s, %s)" % [id, esperado[id], volta])
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(arq))
+
+
+# nível pronto manda em todas as opções; mexer em uma só guarda as outras como estavam e vira manual
+static func _graficos(sim, falha: Callable) -> void:
+	var G := CFG.GRAFICOS
+	var niveis: Dictionary = G.dados()["niveis"]
+	var na_aba: Array = CFG.dados()["grupos"].filter(func(x): return x["id"] == "graficos")[0]["linhas"]
+	for n in niveis:
+		if niveis[n].keys() != niveis["media"].keys():
+			falha.call("nível %s não diz o valor de todas as opções" % n)
+		for id in niveis[n]:
+			if not id in na_aba:
+				falha.call("opção de gráficos sem linha na aba: " + id)
+			if CFG.info(id)["tipo"] == "opcoes" and not niveis[n][id] in CFG.info(id)["opcoes"]:
+				falha.call("nível %s usa opção que não existe em %s" % [n, id])
+	sim.settings = CFG.padroes().duplicate()
+	CFG.mudar(sim, "qualidade", "baixa")
+	for id in niveis["baixa"]:
+		if CFG.valor(sim, id) != niveis["baixa"][id] or G.em_uso(id) != niveis["baixa"][id]:
+			falha.call("qualidade baixa não mudou " + id)
+	var antes: int = G.mudancas
+	CFG.mudar(sim, "sombras", "completas")
+	if CFG.valor(sim, "qualidade") != "manual" or G.em_uso("sombras") != "completas" or G.mudancas == antes:
+		falha.call("mexer em uma opção não valeu na hora ou não virou manual")
+	if G.em_uso("resolucao_3d") != niveis["baixa"]["resolucao_3d"] or G.em_uso("tecido"):
+		falha.call("mexer em uma opção mudou as outras")
+	if G.efeitos("camadas") >= 1.0:
+		falha.call("poucos efeitos não reduz as camadas")
+	CFG.mudar(sim, "qualidade", "alta")
+	if G.em_uso("resolucao_3d") != 1.0 or G.efeitos("camadas") != 1.0:
+		falha.call("qualidade alta não voltou tudo")
 
 
 static func _dojo(sim, falha: Callable) -> void:

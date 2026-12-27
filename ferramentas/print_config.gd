@@ -22,7 +22,7 @@ func _initialize() -> void:
 	DirAccess.make_dir_recursive_absolute(out)
 	g = load("res://main.tscn").instantiate()
 	root.add_child(g)
-	for aba in ["jogo", "controles", "video", "som"]:
+	for aba in ["jogo", "controles", "video", "graficos", "som"]:
 		cenas.append(["hub_" + aba, _hub.bind("Jogador", aba, false)])
 	cenas.append(["hub_admin", _hub.bind("Saint", "admin", true)])
 	cenas.append(["hub_admin_sem_rede", _hub.bind("Saint", "admin", false)])
