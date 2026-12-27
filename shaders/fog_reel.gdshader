@@ -5,12 +5,14 @@
 // fade ondulado e suave. Antes o manto so cobria as ilhas e a borda reta da
 // malha revelava grade/cidade/faixa da zona abaixo (print do Christopher).
 // O alfa de fog_tex diz a forca: 0 = visivel, alfa_explorado = ja visto, alfa_nunca = nunca visto.
+// O vermelho guarda a força do passo anterior: `mistura` leva de um passo ao outro sem degrau.
 // Onde mudar: data/visao.json, o jogo passa os numeros para os uniform abaixo.
 shader_type spatial;
 render_mode unshaded, depth_draw_never, depth_test_disabled, cull_disabled, shadows_disabled;
 
 uniform sampler2D fog_tex : filter_linear;
-uniform sampler2D tela : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D tela : hint_screen_texture, filter_linear;
+uniform float mistura = 1.0;
 uniform float alfa_max = 0.55;
 uniform float escurecer = 0.38;
 uniform float tirar_cor = 0.42;
@@ -40,7 +42,8 @@ void fragment() {
 	for (int i = -1; i <= 1; i++) {
 		for (int j = -1; j <= 1; j++) {
 			float w = (2.0 - abs(float(i))) * (2.0 - abs(float(j)));
-			a += texture(fog_tex, uv + vec2(float(i), float(j)) * tx * suave).a * w;
+			vec4 passo = texture(fog_tex, uv + vec2(float(i), float(j)) * tx * suave);
+			a += mix(passo.r, passo.a, mistura) * w;
 			peso += w;
 		}
 	}

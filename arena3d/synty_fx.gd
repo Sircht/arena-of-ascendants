@@ -21,8 +21,13 @@ var dash_ant := {}       # lutador -> dash do quadro anterior
 var contagem := {"flechas": 0, "poeira_dash": 0, "ambiente": 0}
 
 
+static var _disponivel := -1   # -1 = ainda não olhou no disco
+
+
 static func disponivel() -> bool:
-	return ResourceLoader.exists(FX + "FX_Dust_01.tscn")
+	if _disponivel < 0:
+		_disponivel = int(ResourceLoader.exists(FX + "FX_Dust_01.tscn"))
+	return _disponivel == 1
 
 
 func _cena(caminho: String) -> PackedScene:

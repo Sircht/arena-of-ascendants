@@ -67,6 +67,8 @@ var _atlas_esfera_osso := -2    # osso "esfera": pivot no centro do globo, preso
 var _atlas_esfera_angulo := 0.0 # angulo absoluto, nunca volta no loop do clipe
 var _atlas_escudos: Node3D      # escudos orbitais da passiva (1 a 3 placas), filho deste visual: fog esconde junto do corpo
 var _pecas_atlas                # PecasAtlas: asas e halo modulares da skin (Alpha)
+var _tecido_alvos: Array = []   # ossos e nós de tecido deste modelo, achados uma vez (_achar_tecido)
+var _tecido_pronto := false
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
@@ -362,6 +364,8 @@ func _limpar() -> void:
 	_atlas_escudos = null
 	_pecas_atlas = null
 	_tecido_estado.clear()
+	_tecido_alvos = []
+	_tecido_pronto = false
 	_vel_ant = Vector2.ZERO
 	_yaw_ant = 0.0
 	_seq_ref = []
@@ -1444,7 +1448,8 @@ func _aion_arma(forma: int, dt: float) -> void:
 	_aion_costas(forma, dt, arma)
 	if holograma and _holo_mat != null:
 		for no in [_aion_espada, _aion_aura_costas, _aion_lancas_costas] + _aion_circulos:
-			if no != null:
+			if no != null and not no.has_meta("holo"):   # uma vez por peça: ela nasce depois do corpo
+				no.set_meta("holo", true)
 				_aplicar_holo(no)
 	var forma_espada := int(arma.get("forma_com_espada", 1))
 	if _aion_espada != null:
@@ -1533,6 +1538,45 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	if estado.begins_with("golpe") or estado == "dash":
 		alvo_x = clampf(alvo_x - 0.07 * amplitude * fluidez, -angulo_max, angulo_max)
 		balanco *= 1.6
+	if not _tecido_pronto:
+		_tecido_pronto = true
+		_tecido_alvos = _achar_tecido()
+	for alvo in _tecido_alvos:
+		var chave := str(alvo[0])
+		if not _tecido_estado.has(chave):
+			_tecido_estado[chave] = [0.0, 0.0, 0.0, 0.0,
+					float(alvo[5]) if alvo.size() > 5 else 0.0, float(alvo[3])]
+		var st: Array = _tecido_estado[chave]
+		var peso := float(st[5])
+		# sinal: capa e tunica atrasam PARA TRAS do movimento. Com o sinal
+		# antigo a barra girava para a frente e atravessava perna e corpo,
+		# o tecido bugando que Christopher apontou. Toga do Atlas mantem o
+		# sinal aprovado, so osso de capa, tunica, casaco e saia inverte.
+		var sinal := -1.0 if alvo.size() > 6 and float(alvo[6]) > 0.5 else 1.0
+		var tx := (alvo_x * sinal + sin(_tecido_t * 2.1 + float(st[4])) * balanco) * peso
+		var tz := (alvo_z + cos(_tecido_t * 1.7 + float(st[4])) * balanco * 0.7) * peso
+		var nivel_elo := float(alvo[4]) if alvo.size() > 4 else 1.0
+		var rig_elo := rigidez / (1.0 + (nivel_elo - 1.0) * 0.85)
+		var amo_elo := amortecimento / (1.0 + (nivel_elo - 1.0) * 0.45)
+		var passos := maxi(1, int(ceil(dt / 0.016)))
+		var h := dt / float(passos)
+		for _passo in range(passos):
+			st[2] = float(st[2]) + ((tx - float(st[0])) * rig_elo - float(st[2]) * amo_elo) * h
+			st[3] = float(st[3]) + ((tz - float(st[1])) * rig_elo - float(st[3]) * amo_elo) * h
+			var teto := angulo_max * maxf(peso, 0.30) * 1.7
+			st[0] = clampf(float(st[0]) + float(st[2]) * h, -teto, teto)
+			st[1] = clampf(float(st[1]) + float(st[3]) * h, -teto, teto)
+		_tecido_estado[chave] = st
+		if int(alvo[1]) >= 0 and esqueleto != null:
+			var base := esqueleto.get_bone_pose_rotation(int(alvo[1]))
+			var extra := Quaternion(Vector3.RIGHT, float(st[0])) * Quaternion(Vector3.BACK, float(st[1]))
+			esqueleto.set_bone_pose_rotation(int(alvo[1]), base * extra)
+		elif alvo[2] != null:
+			(alvo[2] as Node3D).rotation = Vector3(float(st[0]), 0.0, float(st[1]))
+
+
+# ossos e nós de tecido do modelo: a lista não muda, só o balanço
+func _achar_tecido() -> Array:
 	var alvos: Array = []
 	if esqueleto != null:
 		for i in range(esqueleto.get_bone_count()):
@@ -1569,38 +1613,7 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 		var no_tecido := modelo.find_child(nome_no, true, false) as Node3D
 		if no_tecido != null:
 			alvos.append(["no:" + nome_no, -1, no_tecido, 1.0 if nome_no == "toga_torso" else 0.72, 1.0, 0.0, 0.0])
-	for alvo in alvos:
-		var chave := str(alvo[0])
-		if not _tecido_estado.has(chave):
-			_tecido_estado[chave] = [0.0, 0.0, 0.0, 0.0,
-					float(alvo[5]) if alvo.size() > 5 else 0.0, float(alvo[3])]
-		var st: Array = _tecido_estado[chave]
-		var peso := float(st[5])
-		# sinal: capa e tunica atrasam PARA TRAS do movimento. Com o sinal
-		# antigo a barra girava para a frente e atravessava perna e corpo,
-		# o tecido bugando que Christopher apontou. Toga do Atlas mantem o
-		# sinal aprovado, so osso de capa, tunica, casaco e saia inverte.
-		var sinal := -1.0 if alvo.size() > 6 and float(alvo[6]) > 0.5 else 1.0
-		var tx := (alvo_x * sinal + sin(_tecido_t * 2.1 + float(st[4])) * balanco) * peso
-		var tz := (alvo_z + cos(_tecido_t * 1.7 + float(st[4])) * balanco * 0.7) * peso
-		var nivel_elo := float(alvo[4]) if alvo.size() > 4 else 1.0
-		var rig_elo := rigidez / (1.0 + (nivel_elo - 1.0) * 0.85)
-		var amo_elo := amortecimento / (1.0 + (nivel_elo - 1.0) * 0.45)
-		var passos := maxi(1, int(ceil(dt / 0.016)))
-		var h := dt / float(passos)
-		for _passo in range(passos):
-			st[2] = float(st[2]) + ((tx - float(st[0])) * rig_elo - float(st[2]) * amo_elo) * h
-			st[3] = float(st[3]) + ((tz - float(st[1])) * rig_elo - float(st[3]) * amo_elo) * h
-			var teto := angulo_max * maxf(peso, 0.30) * 1.7
-			st[0] = clampf(float(st[0]) + float(st[2]) * h, -teto, teto)
-			st[1] = clampf(float(st[1]) + float(st[3]) * h, -teto, teto)
-		_tecido_estado[chave] = st
-		if int(alvo[1]) >= 0 and esqueleto != null:
-			var base := esqueleto.get_bone_pose_rotation(int(alvo[1]))
-			var extra := Quaternion(Vector3.RIGHT, float(st[0])) * Quaternion(Vector3.BACK, float(st[1]))
-			esqueleto.set_bone_pose_rotation(int(alvo[1]), base * extra)
-		elif alvo[2] != null:
-			(alvo[2] as Node3D).rotation = Vector3(float(st[0]), 0.0, float(st[1]))
+	return alvos
 
 
 # ------------------------------------------------------------------ holograma do Aion
