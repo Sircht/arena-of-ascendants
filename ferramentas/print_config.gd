@@ -26,7 +26,8 @@ func _initialize() -> void:
 		cenas.append(["hub_" + aba, _hub.bind("Jogador", aba, false)])
 	cenas.append(["hub_admin", _hub.bind("Saint", "admin", true)])
 	cenas.append(["hub_admin_sem_rede", _hub.bind("Saint", "admin", false)])
-	cenas.append(["esc_admin", _esc])
+	cenas.append(["esc_admin", _esc.bind("admin")])
+	cenas.append(["esc_graficos", _esc.bind("graficos")])
 	cenas.append(["console_hub", _console.bind("hub")])
 	cenas.append(["console_partida", _console.bind("play")])
 
@@ -46,8 +47,8 @@ func _hub(nome: String, aba: String, online: bool) -> void:
 	g.UIPA.CFG.aba = aba
 
 
-func _esc() -> void:
-	_hub("Saint", "admin", true)
+func _esc(aba: String) -> void:
+	_hub("Saint", aba, true)
 	g.hub_tab = "jogar"
 	g.open_settings()
 
