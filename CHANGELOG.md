@@ -3,6 +3,11 @@
 - Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.
 - Aba Vídeo ganhou limite de FPS e sincronia vertical.
 
+## Próxima versão: interface da partida mais leve
+- Barra de vida, nome e área de skill que estão fora da tela não são mais desenhados. O que aparece na tela não muda.
+- Círculos e cones das skills, ícones e teclas guardam a conta em vez de refazer tudo a cada quadro.
+- Onde mudar: `na_tela_chao` e `FOLGA_FORA_DA_TELA` em `main.gd`. Teste: `teste_interface_leve.gd`.
+
 ## Próxima versão: configurações em abas e console de admin
 - Configurações agora têm uma aba por categoria: Jogo, Controles, Vídeo e Som, no hub e no menu do ESC. Abas e ordem em `data/configuracoes.json`, `grupos`.
 - Aba Admin, só para quem tem cargo: mostra conta, cargo e conexão, liga o modo admin e abre o console. Se o console não puder abrir, ela diz o motivo.
