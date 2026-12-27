@@ -257,6 +257,9 @@ func _passo_eclipses(sim, mundo: Callable, dt: float) -> void:
 			_por_eclipse(e, 1.0, 1.0, e["fim"] / fechar, dt)
 
 
+var _mat_vivo: Material   # guardado: sem ninguém usando o material, o Godot joga fora o shader e refaz no próximo
+
+
 func _criar_eclipse(pos: Vector3, raio_m: float) -> Dictionary:
 	var no := Node3D.new()
 	no.position = pos
@@ -281,6 +284,8 @@ func _criar_eclipse(pos: Vector3, raio_m: float) -> Dictionary:
 	# por cima do atlas pintado do chão, que é translúcido e não testa profundidade
 	preto.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	preto.render_priority = 20
+	if _mat_vivo == null:
+		_mat_vivo = preto
 	sm.material = preto
 	esfera.mesh = sm
 	esfera.position.y = n("eclipse", "altura_m", 4.2)

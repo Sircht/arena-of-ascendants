@@ -36,6 +36,7 @@ func _init(jogo, contador) -> void:
 func rodar(herois: Array) -> void:
 	_ate_ms = Time.get_ticks_msec() + int(cena.tela_loading.num("regras", "preaquecimento_maximo_s", 12.0) * 1000.0)
 	_preparar()
+	cena.vfx_camadas.aquecer_arte(herois)
 	await _corpos(herois)
 	await _skills()
 	await _avulsos()
@@ -138,6 +139,8 @@ func _corpos(herois: Array) -> void:
 	_arrumar("")
 	for i in herois.size():
 		cena.aquecer_corpo(i)
+		if str(herois[i]) == "atlas":
+			cena.aquecer_pilar(sim._skin_de(sim.P[i]))
 		carga.concluir("heroi", str(herois[i]))
 		await _quadro()
 		if _parou():

@@ -32,6 +32,11 @@
 - Com "Enviar dados anônimos" ligado, o fim da partida registra quanto do quadro foi para luta, bots, cena, interface e desenho, com o 1% mais lento à parte. Nada do jogador vai junto.
 - Onde mexer: `interface/camada_placar.gd`, `nucleo/medidor_quadro.gd` e `docs/TELEMETRIA.md`. Testes: `teste_camada_hud.gd` e `teste_medidor_quadro.gd`.
 
+## Próxima versão: menos engasgos na hora do golpe
+- As faíscas dos golpes, buffs, cura, meteoro e eclipse reaproveitam o mesmo material. Antes cada golpe criava um novo, e o motor refazia o shader dele se o anterior já tivesse sumido. Medido sem placa de vídeo, um golpe de espada isolado custava 18 ms a mais no quadro; agora, menos de 1 ms. O visual não muda.
+- As imagens dos efeitos dos heróis da partida e a pedra do pilar do Atlas ficam prontas no loading. Antes algumas eram lidas ou montadas no primeiro uso, no meio da luta.
+- Regra para efeito novo que nasce e some: guardar o material, nunca criar um por golpe. Teste: `teste_quadro_leve.gd`.
+
 ## Próxima versão: menos leitura de disco na luta
 - O gelo do mago e as imagens de efeito ficam guardados depois da primeira leitura. Antes o gelo relia o arquivo do disco a cada golpe, e cada partida relia as imagens.
 - Imagens que só existem importadas não geram mais um erro cada ao abrir o jogo.

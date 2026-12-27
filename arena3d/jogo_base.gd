@@ -474,6 +474,12 @@ func aquecer_corpo(i: int) -> void:
 	_sincronizar_corpo(corpos[i], sim.P[i], 0.016)
 
 
+## A pedra do pilar do Atlas é montada por código: no loading, e não no primeiro pilar da luta.
+func aquecer_pilar(skin: String) -> void:
+	if not _pilar_pronto.has(skin):
+		_pilar_pronto[skin] = _montar_pedra_pilar(skin)
+
+
 func _preaquecer_audio() -> void:
 	if sim == null:
 		return
@@ -1939,8 +1945,7 @@ func _faixa_veio(bloco: int) -> Rect2:
 var _pilar_pronto := {}
 
 func _criar_pilar_atlas(skin: String = "") -> Node3D:
-	if not _pilar_pronto.has(skin):
-		_pilar_pronto[skin] = _montar_pedra_pilar(skin)
+	aquecer_pilar(skin)
 	var mi := MeshInstance3D.new()
 	mi.mesh = _pilar_pronto[skin][0]
 	mi.material_override = _pilar_pronto[skin][1]

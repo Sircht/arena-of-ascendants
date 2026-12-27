@@ -319,14 +319,7 @@ func _mais(pe: Vector3, cor: Color, n: int, vida: float) -> void:
 	p.scale_amount_curve = curva
 	var q := QuadMesh.new()
 	q.size = Vector2(0.32, 0.32)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	mat.vertex_color_use_as_albedo = true
-	mat.albedo_color = cor.lightened(0.2)
-	mat.albedo_texture = _tex_mais()
+	var mat := _brilho(cor.lightened(0.2), BaseMaterial3D.BILLBOARD_PARTICLES, true, _tex_mais())
 	q.material = mat
 	p.mesh = q
 	p.position = pe + Vector3.UP * 0.4
@@ -374,13 +367,7 @@ func _aura(pe: Vector3, cor: Color) -> Node3D:
 	p.scale_amount_curve = curva
 	var q := QuadMesh.new()
 	q.size = Vector2(0.06, 0.45)
-	var qm := StandardMaterial3D.new()
-	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	qm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	qm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-	qm.vertex_color_use_as_albedo = true
-	qm.albedo_color = cor.lightened(0.25)
+	var qm := _brilho(cor.lightened(0.25), BaseMaterial3D.BILLBOARD_FIXED_Y, true)
 	q.material = qm
 	p.mesh = q
 	raiz.add_child(p)
@@ -408,6 +395,24 @@ func _tirar_aura(e: Dictionary) -> void:
 
 
 # ------------------------------------------------------------------ peças comuns
+# Material das partículas que somam luz, guardado por receita. Um novo a cada golpe fazia o Godot refazer o shader
+# sempre que o anterior já tinha sumido da tela. Ninguém muda estes materiais depois de prontos.
+var _brilhos := {}
+func _brilho(cor: Color, vira: BaseMaterial3D.BillboardMode, cor_por_ponto: bool, textura: Texture2D = null) -> StandardMaterial3D:
+	var chave := [cor, vira, cor_por_ponto, textura]
+	if not _brilhos.has(chave):
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		m.billboard_mode = vira
+		m.vertex_color_use_as_albedo = cor_por_ponto
+		m.albedo_color = cor
+		m.albedo_texture = textura
+		_brilhos[chave] = m
+	return _brilhos[chave]
+
+
 func _estouro(pos: Vector3, cor: Color, n: int, vel: float, vida: float, tam: float, gravidade := false) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
 	p.one_shot = true
@@ -430,11 +435,7 @@ func _estouro(pos: Vector3, cor: Color, n: int, vel: float, vida: float, tam: fl
 	esf.height = tam * 2.0
 	esf.radial_segments = 6
 	esf.rings = 3
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.albedo_color = cor
+	var m := _brilho(cor, BaseMaterial3D.BILLBOARD_DISABLED, false)
 	esf.material = m
 	p.mesh = esf
 	p.position = pos
@@ -511,11 +512,7 @@ func _fogo_proprio(pos: Vector3, escala: float) -> Node3D:
 	esf.height = 0.44 * escala
 	esf.radial_segments = 6
 	esf.rings = 3
-	var m := StandardMaterial3D.new()
-	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	m.vertex_color_use_as_albedo = true
+	var m := _brilho(Color.WHITE, BaseMaterial3D.BILLBOARD_DISABLED, true)
 	esf.material = m
 	p.mesh = esf
 	p.position = pos
