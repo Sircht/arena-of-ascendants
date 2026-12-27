@@ -604,9 +604,26 @@ static func caminho_icone_skill(cls: String, tecla: String, forma: int = 0) -> S
 	return str(heroi.get("icones", {}).get(tecla, ""))
 
 
+# Imagens de skill, passiva e forma já achadas. A barra de skills pede todas em todo quadro, e achar de novo
+# era perguntar ao disco se o arquivo existe dezenas de vezes por quadro.
+static var _arte_achada: Dictionary = {}
+
+static func _guardar_arte(chave: String, tex: Texture2D) -> Texture2D:
+	if tex != null:
+		_arte_achada[chave] = tex
+	return tex
+
+
 static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: bool = false) -> Texture2D:
 	if idx < 0 or idx > 4:
 		return null
+	var chave := "%s%d%d%d" % [cls, idx, forma, int(preto_branco)]
+	if _arte_achada.has(chave):
+		return _arte_achada[chave]
+	return _guardar_arte(chave, _achar_arte_skill(g, cls, idx, forma, preto_branco))
+
+
+static func _achar_arte_skill(g, cls: String, idx: int, forma: int, preto_branco: bool) -> Texture2D:
 	var pintado := caminho_icone_pintado(cls, ["b", "q", "e", "r", "s"][idx], forma, preto_branco)
 	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
@@ -625,6 +642,13 @@ static func arte_skill(g, cls: String, idx: int, forma: int = 0, preto_branco: b
 # passiva do heroi (6o icone da folha) e C do Aion (trocar de forma, metade
 # ranged metade melee). Arquivo trocavel em assets/ui/skills/, sem codigo.
 static func arte_passiva(g, cls: String, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+	var chave := "%sp%d%d" % [cls, forma, int(preto_branco)]
+	if _arte_achada.has(chave):
+		return _arte_achada[chave]
+	return _guardar_arte(chave, _achar_arte_passiva(g, cls, forma, preto_branco))
+
+
+static func _achar_arte_passiva(g, cls: String, forma: int, preto_branco: bool) -> Texture2D:
 	var pintado := caminho_icone_pintado(cls, "p", forma, preto_branco)
 	if pintado != "" and ResourceLoader.exists(pintado):   # no jogo exportado o PNG só existe como recurso importado
 		return g.ui_tex(pintado)
@@ -682,10 +706,13 @@ static func desenhar_passiva_tempo(g, m, c: Vector2, frac: float) -> void:
 
 
 static func arte_forma(g, forma: int = 0, preto_branco: bool = false) -> Texture2D:
+	var chave := "forma%d%d" % [forma, int(preto_branco)]
+	if _arte_achada.has(chave):
+		return _arte_achada[chave]
 	var caminho := caminho_icone_skill("aion", "c", forma)
 	if caminho != "" and FileAccess.file_exists(caminho):
-		return tex_svg(caminho)
-	return g.ui_tex("res://assets/ui/skills/%s_f%s.png" % ["aionm" if forma == 1 else "aion", "_pb" if preto_branco else ""])
+		return _guardar_arte(chave, tex_svg(caminho))
+	return _guardar_arte(chave, g.ui_tex("res://assets/ui/skills/%s_f%s.png" % ["aionm" if forma == 1 else "aion", "_pb" if preto_branco else ""]))
 
 
 

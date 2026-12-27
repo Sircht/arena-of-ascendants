@@ -11,6 +11,7 @@ const CAMINHO_DADOS := "res://data/atlas_parede_chao_rachado.json"
 
 var _cfg: Dictionary = {}
 var _pool: Array[MeshInstance3D] = []
+var _malha: PlaneMesh
 var _materiais: Array[ShaderMaterial] = []
 
 
@@ -33,11 +34,12 @@ func _num(chave: String, padrao: float) -> float:
 
 
 func _criar_marca() -> MeshInstance3D:
-	var subdivisoes := int(_cfg.get("subdivisoes", 28))
-	var malha := PlaneMesh.new()
-	malha.size = Vector2.ONE * _num("raio_m", 1.55) * 2.0
-	malha.subdivide_width = subdivisoes
-	malha.subdivide_depth = subdivisoes
+	if _malha == null:   # a malha é igual em todas as marcas: monta uma vez e divide
+		var subdivisoes := int(_cfg.get("subdivisoes", 28))
+		_malha = PlaneMesh.new()
+		_malha.size = Vector2.ONE * _num("raio_m", 1.55) * 2.0
+		_malha.subdivide_width = subdivisoes
+		_malha.subdivide_depth = subdivisoes
 
 	var material := ShaderMaterial.new()
 	material.shader = load(str(_cfg.get("shader",
@@ -50,7 +52,7 @@ func _criar_marca() -> MeshInstance3D:
 	material.render_priority = 2
 
 	var marca := MeshInstance3D.new()
-	marca.mesh = malha
+	marca.mesh = _malha
 	marca.material_override = material
 	marca.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(marca)
