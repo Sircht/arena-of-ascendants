@@ -4009,14 +4009,25 @@ func screen_begin() -> void:
 	draw_set_transform_matrix(transform.affine_inverse())
 
 
+const FOLGA_FORA_DA_TELA := 240.0   # px em volta da tela onde a barra e o nome ainda são desenhados
+
 ## Desenho no chão com a projeção da câmara 3D linearizada no ponto (x, y) da simulação:
 ## exato nesse ponto (e muito perto dele), em vez da aproximação única feita junto ao herói.
 func chao_local(x: float, y: float) -> void:
+	draw_set_transform_matrix(transform.affine_inverse() * _chao_em(x, y))
+
+
+func _chao_em(x: float, y: float) -> Transform2D:
 	var o := _hud_3d(x, y, 0.0)
 	var bx := (_hud_3d(x + 8.0, y, 0.0) - o) / 8.0
 	var by := (_hud_3d(x, y + 8.0, 0.0) - o) / 8.0
-	var local := Transform2D(bx, by, o - bx * x - by * y)
-	draw_set_transform_matrix(transform.affine_inverse() * local)
+	return Transform2D(bx, by, o - bx * x - by * y)
+
+
+## Um círculo no chão com este raio (px da simulação) tem algum pedaço na tela? Na dúvida, sim.
+func na_tela_chao(x: float, y: float, raio: float) -> bool:
+	var t := _chao_em(x, y)
+	return screen_rect().grow(raio * (t.x.length() + t.y.length()) + 60.0).has_point(t * Vector2(x, y))
 
 
 func world_begin() -> void:
@@ -7743,6 +7754,8 @@ func _draw_proj_3d(p: Dictionary) -> void:
 
 # seta de mira, guarda, carga, barra de vida e nome (comum ao 2D e ao 3D)
 func draw_fighter_marks(m: Fighter, is_player: bool, dead: bool) -> void:
+	if render3d and not is_player and not screen_rect().grow(FOLGA_FORA_DA_TELA).has_point(ancora_vida(m)):
+		return   # barra, nome e marcas cairiam todos fora da tela
 	var centro := centro_visual(m)
 	if not dead:
 		STATUS.desenhar_anel(self, m, centro)   # anel nos pes na cor do status
@@ -8287,6 +8300,8 @@ func _draw() -> void:
 		# Ascensão 3D: cada área é desenhada com a perspetiva linearizada no SEU centro
 		# (exata ali), não perto do herói; longe dele a aproximação única desviava ~60 px.
 		if render3d and proj3d.is_valid() and not a.has("cb"):
+			if not na_tela_chao(float(a["x"]), float(a["y"]), float(a["r"])):
+				continue
 			chao_local(float(a["x"]), float(a["y"]))
 		draw_area(a)
 	world_begin()

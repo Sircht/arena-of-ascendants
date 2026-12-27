@@ -37,15 +37,25 @@ static func _bind_num(chave: String, padrao: float) -> float:
 static func _bind_cor(chave: String, padrao: String) -> Color:
 	return Color.html(str(binds_cfg().get(chave, padrao)))
 
+static var _cantos: Dictionary = {}   # contorno de cada tamanho, a partir da origem: as teclas não mudam de forma
+
+static func _contorno_redondo(tam: Vector2, raio: float) -> PackedVector2Array:
+	var chave := Vector3(tam.x, tam.y, raio)
+	if not _cantos.has(chave):
+		var pts := PackedVector2Array()
+		var centros := [Vector2(raio, raio), Vector2(tam.x - raio, raio), tam - Vector2(raio, raio), Vector2(raio, tam.y - raio)]
+		for i in range(4):
+			for j in range(5):
+				pts.append(centros[i] + Vector2.from_angle(PI + float(i) * PI * 0.5 + float(j) * PI / 8.0) * raio)
+		_cantos[chave] = pts
+	return _cantos[chave]
+
+
 static func _retangulo_redondo(g, r: Rect2, raio: float, fundo: Color, borda: Color) -> void:
-	var pts := PackedVector2Array()
-	var centros := [r.position + Vector2(raio, raio), Vector2(r.end.x - raio, r.position.y + raio), r.end - Vector2(raio, raio), Vector2(r.position.x + raio, r.end.y - raio)]
-	for i in range(4):
-		for j in range(5):
-			var a := PI + float(i) * PI * 0.5 + float(j) * PI / 8.0
-			pts.append(centros[i] + Vector2(cos(a), sin(a)) * raio)
+	var pts := Transform2D(0.0, r.position) * _contorno_redondo(r.size, raio)
 	g.draw_colored_polygon(pts, fundo)
-	g.draw_polyline(pts + PackedVector2Array([pts[0]]), borda, 1.4, true)
+	pts.append(pts[0])
+	g.draw_polyline(pts, borda, 1.4, true)
 
 static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> void:
 	var cfg := binds_cfg()
@@ -731,13 +741,19 @@ static func _cor_cfg(valor, padrao: Color) -> Color:
 	return Color.html(texto) if texto.begins_with("#") and texto.length() >= 7 else padrao
 
 
+static var _heroi_icones: Dictionary = {}   # já montado, por herói: é pedido várias vezes por quadro
+
+## Só para leitura: o mesmo dicionário volta para todo mundo.
 static func heroi_icones(cls: String) -> Dictionary:
+	if _heroi_icones.has(cls):
+		return _heroi_icones[cls]
 	var d: Dictionary = icones_cfg().get("herois", {}).get(cls, {}).duplicate()
 	if cls == "aion" and not d.has("arte_ponteiro_svg"):
 		var sim: Dictionary = {} 
 		if FileAccess.file_exists("res://data/simbolos.json"):
 			sim = JSON.parse_string(FileAccess.get_file_as_string("res://data/simbolos.json"))
 		d["arte_ponteiro_svg"] = sim.get("aion_ponteiro", "")
+	_heroi_icones[cls] = d
 	return d
 
 

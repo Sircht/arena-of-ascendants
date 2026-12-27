@@ -55,6 +55,9 @@ class Malha:
 	var idx := PackedInt32Array()
 
 	# faixa entre duas linhas de pontos (mesma quantidade nas duas), com uma cor em cada ponto
+	# (os índices só dependem de onde a faixa começa e de quantos pontos tem: ficam guardados)
+	static var _indices := {}
+
 	func faixa(a: PackedVector2Array, b: PackedVector2Array, ca: PackedColorArray, cb: PackedColorArray) -> void:
 		var i0 := pts.size()
 		var n := a.size()
@@ -62,8 +65,15 @@ class Malha:
 		pts.append_array(b)
 		cols.append_array(ca)
 		cols.append_array(cb)
-		for i in n - 1:
-			idx.append_array([i0 + i, i0 + i + 1, i0 + n + i, i0 + i + 1, i0 + n + i + 1, i0 + n + i])
+		var chave := Vector2i(i0, n)
+		if not _indices.has(chave):
+			var novos := PackedInt32Array()
+			for i in n - 1:
+				novos.append_array([i0 + i, i0 + i + 1, i0 + n + i, i0 + i + 1, i0 + n + i + 1, i0 + n + i])
+			if _indices.size() > 500:
+				_indices.clear()
+			_indices[chave] = novos
+		idx.append_array(_indices[chave])
 
 	func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, ca: Color, cb: Color, cc: Color, cd: Color) -> void:
 		var i0 := pts.size()
@@ -72,15 +82,26 @@ class Malha:
 		idx.append_array([i0, i0 + 1, i0 + 2, i0, i0 + 2, i0 + 3])
 
 	# pedaço de anel com a cor passando de r0 para r1
+	# (os pontos do arco de raio 1 são feitos uma vez; o motor estica e move todos de uma vez só)
+	static var _arcos := {}
+
+	static func arco_unitario(a0: float, arco: float, n: int) -> PackedVector2Array:
+		var chave := Vector3(a0, arco, n)
+		if not _arcos.has(chave):
+			var u := PackedVector2Array()
+			for i in n + 1:
+				u.append(Vector2.from_angle(a0 + arco * i / n))
+			if _arcos.size() > 200:   # ângulos que mudam a cada quadro não podem encher a memória
+				_arcos.clear()
+			_arcos[chave] = u
+		return _arcos[chave]
+
 	func anel(c: Vector2, r0: float, r1: float, a0: float, arco: float, c0: Color, c1: Color, n: int) -> void:
 		if r1 - r0 < 0.01:
 			return
-		var dentro := PackedVector2Array()
-		var fora := PackedVector2Array()
-		for i in n + 1:
-			var u := Vector2.from_angle(a0 + arco * i / n)
-			dentro.append(c + u * r0)
-			fora.append(c + u * r1)
+		var u := arco_unitario(a0, arco, n)
+		var dentro := Transform2D(Vector2(r0, 0.0), Vector2(0.0, r0), c) * u
+		var fora := Transform2D(Vector2(r1, 0.0), Vector2(0.0, r1), c) * u
 		var ca := PackedColorArray()
 		ca.resize(n + 1)
 		ca.fill(c0)
