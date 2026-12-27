@@ -161,7 +161,7 @@ static func itens(g, categoria: String) -> Array:
 static func heroi_da_skin(it: Dictionary) -> String:
 	if it.has("heroi"):
 		return str(it["heroi"])
-	for i in [COL.item_alpha(str(it.get("id", ""))), COL.item_beta(str(it.get("id", "")))]:
+	for i in [COL.item_exclusivo(str(it.get("id", "")))]:
 		if not i.is_empty():
 			return str(i.get("heroi", ""))
 	return ""
@@ -184,11 +184,11 @@ static func skins_do_heroi(g, cls: String) -> Array:
 	return todas.filter(func(x): return x.get("original", false)) + todas.filter(func(x): return not x.get("original", false))
 
 
-# "alpha", "beta" ou "original": a forma que interface/splash.gd desenha
+# id da skin ("alpha", "beta", "arlequim"...) ou "original": a forma que interface/splash.gd desenha
 static func forma_da_skin(it: Dictionary) -> String:
 	if it.get("original", false):
 		return "original"
-	for i in [COL.item_alpha(str(it.get("id", ""))), COL.item_beta(str(it.get("id", "")))]:
+	for i in [COL.item_exclusivo(str(it.get("id", "")))]:
 		if not i.is_empty():
 			return str(i.get("skin", "original"))
 	return "original"

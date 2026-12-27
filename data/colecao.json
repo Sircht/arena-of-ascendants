@@ -291,6 +291,31 @@
         "preco": 0,
         "arte": "res://assets/colecao/avatares/eclipse.webp",
         "descricao": "A sombra que engoliu o sol."
+      },
+      {
+        "id": "ico_avatar_reflexo",
+        "tipo": "icone",
+        "nome": "Reflexo da Loucura",
+        "raridade": "lendario",
+        "preco": 0,
+        "arte": "res://assets/colecao/avatares/reflexo.webp",
+        "descricao": "O rosto que só devolve o seu."
+      }
+    ]
+  },
+  "skins_avulsas": {
+    "_LEIA": "Skins fora dos pacotes alpha e beta. Aparecem na Coleção bloqueadas, com o texto de como, e liberam quando o id entra em colecao no perfil da conta (console de admin: item dar <id>). avatar = imagem de perfil que vem junto. Modelo e artes: data/skins_<heroi>.json.",
+    "como": "Em breve",
+    "itens": [
+      {
+        "id": "skin_vesper_arlequim",
+        "tipo": "skin",
+        "nome": "Reflexo da Loucura",
+        "raridade": "lendario",
+        "arte": "res://assets/ves/arte_vesper_arlequim.webp",
+        "avatar": "ico_avatar_reflexo",
+        "heroi": "ves",
+        "skin": "arlequim"
       }
     ]
   },

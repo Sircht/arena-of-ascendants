@@ -5,9 +5,11 @@ extends SceneTree
 #   cenas separadas por vírgula: idle,corrida,giro,basico,basico_correndo,q,e,r,shift,parar,dano,morte
 #   carga e carga_correndo = segura o clique e solta (Lyra); forma=1 começa na outra forma (Aion)
 #   tela = um print do quadro inteiro, com interface (use --resolution 1280x720)
+#   skin=arlequim veste a skin pelo item equipado (perfil só na memória, nada é salvo)
 #   dojo = roda no Dojo (treino); bots=60 = partida todos contra todos com 60; largura=18 muda o zoom.
 
 const CTRL := preload("res://nucleo/controles.gd")
+const SKINS := preload("res://nucleo/skins_heroi.gd")
 var cena
 var sim
 var m
@@ -170,6 +172,13 @@ func _rodar() -> void:
 	m = sim.P[0]
 	outro = sim.P[1] if sim.P.size() > 1 else m
 	outro.bot = false
+	for a in args:
+		if a.begins_with("skin="):
+			var item: String = SKINS.dados(classe, a.trim_prefix("skin=")).get("item", "")
+			if not (sim.prof is Dictionary):
+				sim.prof = {}
+			sim.prof["equip"] = sim.prof.get("equip", {})
+			sim.prof["equip"][SKINS.vaga(classe)] = item
 	base = cena.CENTRO + Vector2(-60.0, 90.0)
 	await _montar_olho()
 	base = cena.CENTRO + Vector2(-60.0, 90.0)

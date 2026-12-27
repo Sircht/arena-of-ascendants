@@ -1,3 +1,9 @@
+## Próxima versão: Vesper Reflexo da Loucura
+- Skin nova da Vesper: arlequim de máscara de espelho e lâminas de cristal, com modelo próprio, arte, ícone de perfil que vem junto e efeitos das skills em magenta e branco. Golpes, tempos e alcance não mudam.
+- O modelo é mais leve que o da Vesper normal: 7.834 triângulos contra 9.880, com as mesmas animações.
+- Aparece na Coleção como "Em breve". Para liberar numa conta: `item dar skin_vesper_arlequim` no console de admin.
+- Onde mexer: `data/skins_vesper.json`, `skins_avulsas` em `data/colecao.json` e `ferramentas/vesper/arlequim.py`.
+
 ## Próxima versão: nome do jogador em destaque no fim de partida
 - No cartão do fim de partida, o nome do jogador fica em cima e grande; o do herói, embaixo e pequeno. O adorno de nome cresceu junto, e o "(você)" foi para a linha do herói.
 

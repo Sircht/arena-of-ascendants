@@ -3,7 +3,7 @@ extends RefCounted
 ## (nome, modelo, asas, halo, splash). Herói novo com skin: some uma linha em ARQUIVOS.
 ## O Atlas continua com o arquivo dele, nucleo/skins_atlas.gd: aqui só se repassa.
 
-const ARQUIVOS := {"war": "res://data/skins_valeron.json"}
+const ARQUIVOS := {"war": "res://data/skins_valeron.json", "ves": "res://data/skins_vesper.json"}
 const Atlas := preload("res://nucleo/skins_atlas.gd")
 
 static var _cfg: Dictionary = {}      # herói -> conteúdo do JSON
@@ -20,13 +20,23 @@ static func dados(cls: String, id: String) -> Dictionary:
 	return (_cfg[cls].get("skins", {}) as Dictionary).get(id, {})
 
 
+## Ids das skins que existem para este herói, na ordem do arquivo de dados.
+static func ids(cls: String) -> Array:
+	if cls == "atlas":
+		return (Atlas.cfg().get("skins", {}) as Dictionary).keys()
+	if not ARQUIVOS.has(cls):
+		return []
+	dados(cls, "alpha")   # carrega o arquivo
+	return (_cfg[cls].get("skins", {}) as Dictionary).keys()
+
+
 ## Onde o item equipado fica em prof["equip"]. Cada herói tem a sua vaga: equipar uma skin do
 ## Valeron não tira a do Atlas. O Atlas usa a vaga antiga, para não mexer em conta salva.
 static func vaga(cls: String) -> String:
 	return "skin" if cls in ["atlas", ""] else "skin_" + cls
 
 
-## Skin equipada para este herói ("alpha", "beta" ou vazio).
+## Skin equipada para este herói ("alpha", "beta", "arlequim"... ou vazio).
 static func equipada(cls: String, prof: Dictionary) -> String:
 	if cls == "atlas":
 		return Atlas.equipada(prof)

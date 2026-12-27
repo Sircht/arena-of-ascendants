@@ -203,6 +203,12 @@ static func tem_primeira_luz(p: Dictionary) -> bool:
 	return possui(p, str(cfg().get("pacote_primeira_luz", {}).get("dado_por", "skin_atlas_alpha")))
 
 
+## Skins fora dos pacotes alpha e beta (data/colecao.json, skins_avulsas): bloqueadas até o id entrar
+## em prof["colecao"]. O avatar escrito na skin vem junto com ela.
+static func itens_skins_avulsas() -> Array:
+	return cfg().get("skins_avulsas", {}).get("itens", [])
+
+
 ## Molduras ainda sem forma de conseguir (data/colecao.json, molduras_novas): bloqueadas até o id
 ## entrar em prof["colecao"].
 static func itens_molduras_novas() -> Array:
@@ -230,9 +236,9 @@ static func comprar_moldura(p: Dictionary, id: String) -> Dictionary:
 	return {"ok": false, "msg": "Item desconhecido."}
 
 
-## Item de qualquer pacote exclusivo (beta, Primeira Luz, molduras novas ou alpha). {} = não é exclusivo.
+## Item de qualquer pacote exclusivo (beta, Primeira Luz, molduras novas, alpha ou skin avulsa). {} = não é exclusivo.
 static func item_exclusivo(id: String) -> Dictionary:
-	for it in itens_beta() + itens_primeira_luz() + itens_molduras_novas() + itens_alpha():
+	for it in itens_beta() + itens_primeira_luz() + itens_molduras_novas() + itens_alpha() + itens_skins_avulsas():
 		if str(it.get("id", "")) == id:
 			return it
 	return {}
@@ -353,6 +359,8 @@ static func compras(p: Dictionary) -> Array:
 static func possui(p: Dictionary, id: String) -> bool:
 	if id.begins_with("ico_heroi_") or id in compras(p):
 		return true
+	if itens_skins_avulsas().any(func(it): return str(it.get("avatar", "")) == id and str(it["id"]) in compras(p)):
+		return true
 	if itens_primeira_luz().any(func(it): return str(it.get("id", "")) == id):
 		return tem_primeira_luz(p)
 	return (not item_alpha(id).is_empty() and tem_pacote_alpha(p)) or (not item_beta(id).is_empty() and tem_pacote_beta(p))
@@ -433,12 +441,16 @@ static func itens(p: Dictionary, categoria: String, nome_conta: String, herois: 
 		"molduras", "adornos":
 			out.append_array(_exclusivos_do_tipo(p, nome_conta, "moldura" if categoria == "molduras" else "adorno", ""))
 		"skins":
-			for it in itens_alpha() + itens_beta():
+			var avulsas := itens_skins_avulsas()
+			for it in itens_alpha() + itens_beta() + avulsas:
 				if str(it.get("tipo", "")) != "skin":
 					continue
 				var sid := str(it.get("id", ""))
 				var vaga: String = SKINS.vaga(str(it.get("heroi", "")))   # uma vaga por herói
-				out.append({"id": sid, "vaga": vaga, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA, "raridade": str(it.get("raridade", "lendario")), "equipado": str(eq.get(vaga, "")) == sid, "arte": str(it.get("arte", ""))})
+				var como := COMO_ALPHA if sid.ends_with("alpha") else COMO_BETA
+				if it in avulsas:
+					como = str(cfg()["skins_avulsas"].get("como", ""))
+				out.append({"id": sid, "vaga": vaga, "nome": str(it.get("nome", sid)), "tem": possui(p, sid), "como": como, "raridade": str(it.get("raridade", "lendario")), "equipado": str(eq.get(vaga, "")) == sid, "arte": str(it.get("arte", ""))})
 		_:
 			pass
 	return out
