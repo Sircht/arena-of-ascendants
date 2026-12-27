@@ -18,6 +18,7 @@
       "coluna": 0,
       "linhas": [
         "teclas",
+        "atacar_segurando",
         "minimapa"
       ]
     },
@@ -108,6 +109,9 @@
       "tipo": "liga"
     },
     "tela_cheia": {
+      "tipo": "liga"
+    },
+    "atacar_segurando": {
       "tipo": "liga"
     },
     "mostrar_fps": {
@@ -211,6 +215,7 @@
     "passos": 0.8,
     "narracao": 0.9,
     "som_hover": true,
+    "atacar_segurando": true,
     "qualidade": "media",
     "tela_cheia": false,
     "zoom": 0.8,

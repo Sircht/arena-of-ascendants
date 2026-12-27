@@ -1,3 +1,7 @@
+## Próxima versão: segurar o ataque continua batendo
+- Segurar o ataque básico repete o golpe no ritmo do herói, e o círculo de alcance aparece junto. O primeiro golpe sai ao apertar. Na Lyra, segurar continua puxando o arco e soltar atira.
+- Opção nova em Configurações, Controles: "Atacar ao segurar". Desligada, segurar só mostra o alcance e o toque ataca ao soltar.
+
 ## Próxima versão: tela limpa na Disputa das Runas
 - Topo novo: uma placa pequena com os pontos dos dois times e o relógio no meio. Embaixo do relógio, três gemas na cor do dono de cada runa, que enchem durante a captura.
 - Saíram do topo as barras largas, os dez retratos e a frase fixa do fim do ciclo. Quanto cada time vai perder aparece no aviso dos últimos 15 segundos.
