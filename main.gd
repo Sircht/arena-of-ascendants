@@ -214,6 +214,7 @@ var acerto_x_t := 0.0          # X de acerto na mira, tempo que ainda aparece
 var acerto_x_abate := false    # X vermelho quando o acerto foi abate
 var buffs: Array = []   # buffs lootáveis no mapa: {tipo, x, y, t, ativo}
 var txt: Array = []
+var cura_soma := {}   # cura aos poucos ainda não mostrada, por lutador (combate/impacto.gd numero_cura)
 var state := "menu"
 var score := [0, 0]   # rodadas vencidos por time
 var pontos_time := [0, 0]   # pontos da partida por time (meta em data/pontos_partida.json)
@@ -971,6 +972,7 @@ func start_training() -> void:
 	traps.clear()
 	pegadas.clear()
 	txt.clear()
+	cura_soma.clear()
 	combo_n = 0
 	combo_left = 0.0
 	tr_nocd = false
@@ -4223,7 +4225,8 @@ func make_fighter(c: String, x: float, bot: bool) -> Fighter:
 
 
 # ---------------------------------------------------------------- dano / CC
-func curar(m: Fighter, valor: float) -> void:
+# na_hora: o número verde sobe já, sem esperar a soma dos pulsos (poção e abate)
+func curar(m: Fighter, valor: float, na_hora := false) -> void:
 	if SK["mori"].trava_cura(self, m):
 		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
@@ -4233,6 +4236,7 @@ func curar(m: Fighter, valor: float) -> void:
 		valor *= SK["mori"].fator_cura(self, m)   # Chama Teimosa acesa cura mais
 	m.hp = minf(m.maxhp, antes + valor)
 	boletim.somar(self, m, "cura", m.hp - antes)
+	IMPACTO.numero_cura(self, m, m.hp - antes, na_hora)
 
 func escudar(m: Fighter, valor: float) -> void:
 	boletim.somar(self, m, "oferta", valor - m.escudo)
@@ -5541,6 +5545,7 @@ func start_round() -> void:
 	traps.clear()
 	pegadas.clear()
 	txt.clear()
+	cura_soma.clear()
 	init_buffs()
 	combo_n = 0
 	combo_left = 0.0
@@ -5644,10 +5649,9 @@ func use_pocao(m: Fighter) -> void:
 		if not P.is_empty() and m == P[0]:
 			sfx.play("block", -6.0)
 		return
-	var vida_antes := m.hp
-	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)))
+	curar(m, m.maxhp * float(PC.get("cura_pct", 0.30)), true)
 	m.cd["p"] = rec
-	IMPACTO.cura(self, m, m.hp - vida_antes)   # só o que curou de verdade
+	IMPACTO.som_cura(self)
 	fx.ring(m.x, m.y + 12.0, 44.0, Color(0.95, 0.3, 0.35), 0.7, 3.0)
 	sfx.play("pocao_cura", -6.0 + dist_db(m.x, m.y), 1.0)
 	if helmy_pocao:
@@ -6907,6 +6911,7 @@ func step() -> void:
 		step_areas()
 		step_proj()
 		step_buffs()
+		IMPACTO.passo_cura(self, DT)
 		for w in walls:
 			w["t"] -= DT
 		for w in walls:

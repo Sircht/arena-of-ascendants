@@ -157,10 +157,52 @@ static func controle(g, t, k: String) -> void:
 	g.fx.burst(t.x, t.y - 14.0, Color(0.7, 0.95, 1.0) if k == "frz" else Color(1, 0.95, 0.4), 10, 160.0, 0.4, 2.5)
 
 
-# "+N" de vida ao abater (cartas)
-static func cura(g, t, valor: float) -> void:
-	g.ft(t, "+%d" % int(valor), Color(0.5, 1, 0.6), 15, 0.8, {"fonte": "cura"})
+# som da cura de uma vez (poção, abate). O número "+N" sai de numero_cura, chamado por main.gd curar()
+static func som_cura(g) -> void:
 	g.sfx.play("cura", -8.0)
+
+
+# "+N" verde de toda vida recuperada. Recebe só o que curou de verdade (vida cheia não mostra nada).
+# Cura forte, ou com na_hora, sobe na hora. Pulso pequeno (base, regeneração, elo, roubo de vida) vai
+# somando em g.cura_soma e sobe num número só, para não encher a tela.
+# Limites: data/feedback_combate.json, bloco numero_cura.
+static func numero_cura(g, t, valor: float, na_hora := false) -> void:
+	if valor <= 0.0 or t.hp <= 0.0 or not g.settings.get("numeros_dano", true):
+		return
+	if na_hora or valor >= t.maxhp * FB.cura("na_hora_pct", 0.02):
+		_subir_cura(g, t, int(valor), "cura")
+		return
+	var soma: Dictionary = g.cura_soma.get_or_add(t, {"v": 0.0, "t": 0.0, "parado": 0.0})
+	soma["v"] += valor
+	soma["parado"] = 0.0
+
+
+# uma vez por passo da simulação: solta as somas que já deram o tempo, ou cuja cura parou
+static func passo_cura(g, dt: float) -> void:
+	if g.cura_soma.is_empty():
+		return
+	for t in g.cura_soma.keys():
+		var soma: Dictionary = g.cura_soma[t]
+		soma["t"] += dt
+		soma["parado"] += dt
+		var parou: bool = soma["parado"] >= FB.cura("parou_s", 0.5)
+		if t.hp <= 0.0 or (parou and soma["v"] < 1.0):
+			g.cura_soma.erase(t)
+			continue
+		var pronto: bool = soma["t"] >= FB.cura("intervalo_s", 1.0) and soma["v"] >= t.maxhp * FB.cura("minimo_pct", 0.015)
+		# tela cheia de números: a cura aos poucos espera, sem tirar o lugar do dano
+		if (parou or pronto) and g.txt.size() < int(FB.cura("espera_com_textos", 18.0)):
+			_subir_cura(g, t, int(soma["v"]), "cura_aos_poucos")
+			g.cura_soma.erase(t)
+
+
+static func _subir_cura(g, t, n: int, fonte: String) -> void:
+	if n < 1:
+		return
+	var cor := Color(0.5, 1, 0.6)
+	if not g.near_player(t, null):
+		cor.a = 0.75
+	g.ft(t, "+%d" % n, cor, 14 + int(sqrt(float(n)) * 0.55), 0.8, {"fonte": fonte})
 
 
 # ---------------------------------------------------------------- cartas (todos contra todos)

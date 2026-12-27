@@ -1,3 +1,8 @@
+## Próxima versão: números de cura
+- Toda cura agora sobe em verde, como o dano: skills, elo e lírios do Mori, roubo de vida, regeneração e base das runas. Antes só a poção e o abate mostravam.
+- Cura aos poucos soma e sobe num número só, cerca de um por segundo, para não encher a tela. Vida cheia não mostra nada.
+- A opção "Números de dano" das configurações liga e desliga os dois. Limites em `data/feedback_combate.json`, `numero_cura`.
+
 ## Próxima versão: opções de gráficos
 - Nova aba Gráficos nas configurações, no hub e no menu do ESC: resolução do 3D, suavização, sombras, efeitos de skill, partículas do mapa, brilho e filtro de cor e movimento das roupas. Tudo muda na hora, até no meio da partida.
 - Qualidade Baixa, Média e Alta ajustam todas de uma vez; mexer em uma sozinha vira Manual. A Baixa ficou mais leve. Números em `data/configuracoes.json`, `graficos`.
