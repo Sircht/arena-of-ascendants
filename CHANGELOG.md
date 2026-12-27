@@ -6,6 +6,9 @@
 - Todos os modos: poção, skills e passiva ficam juntas em uma fila, e o minimapa tem moldura de um fio só. O símbolo da forma do Aion, que aparecia duas vezes, aparece uma.
 - Onde mudar: tamanhos no começo de `interface/hud_runas.gd`. Fotos: `ferramentas/print_runas.gd`, opção `tela`.
 
+## Próxima versão: fim de partida com o time inteiro
+- Corrigido: na Disputa das Runas, a tela de fim de partida cortava o primeiro e o último jogador do time. Agora os cinco aparecem inteiros. Com até três jogadores a tela não muda.
+
 ## Próxima versão: título fora da luta
 - O título do jogador agora aparece só na tela de carregamento da partida, no hub e na sala. Saiu de cima do personagem e do placar.
 - A tela de carregamento mostra a imagem de perfil de cada jogador, não mais o retrato do herói.

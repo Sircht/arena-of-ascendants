@@ -156,13 +156,20 @@ func _draw() -> void:
 	# heróis + cartões
 	var eq := equipe()
 	var hd: Dictionary = L.get("herois", {})
-	var esp := float(hd.get("espaco", 540))
-	var cx0 := float(hd.get("centro_x", 960)) - esp * (eq.size() - 1) * 0.5
+	var f := fileira(eq.size())
 	var sl := selo()
+	var k_tela := k
+	var base_tela := base
+	_reduzir(f["escala_heroi"], f["pe_heroi"], float(hd.get("pe_y", 800)))
 	for i in eq.size():
-		_heroi(eq[i], cx0 + esp * i, i, hd)
+		_heroi(eq[i], f["centro_x"] + (f["x"][i] - f["centro_x"]) / f["escala_heroi"], i, hd)
+	k = k_tela
+	base = base_tela
+	_reduzir(f["escala_cartao"], f["pe_cartao"], f["pe_cartao"])
 	for i in eq.size():
-		_cartao(eq[i], cx0 + esp * i, i, res, sl)
+		_cartao(eq[i], f["centro_x"] + (f["x"][i] - f["centro_x"]) / f["escala_cartao"], i, res, sl)
+	k = k_tela
+	base = base_tela
 	# botão continuar
 	if visivel("botao_continuar"):
 		var d := peca("botao_continuar")
@@ -172,6 +179,37 @@ func _draw() -> void:
 		fatiado(tb, r, estado_botao("continuar", t > 0.4))
 		texto(tx("continuar"), r.get_center(), float(d.get("tamanho_texto", 36)), cor("texto_botao"), "negrito", "centro")
 	texto_peca("rodape", tx("rodape") % [(IDIOMA.t(str(fim.get("mapa", ""))) if idioma() == "en" else str(fim.get("mapa", ""))).to_upper(), tx(res)])
+
+
+## Lugar e tamanho da equipe para caber inteira na tela (medidas de 1920x1080). Até 3 jogadores nada
+## muda; com mais gente os heróis se aproximam e, se ainda faltar espaço, heróis e cartões diminuem.
+## x = centro de cada um; pe_cartao = base dos cartões, que não sai do lugar; pe_heroi = pés dos heróis.
+func fileira(n: int) -> Dictionary:
+	var hd: Dictionary = L.get("herois", {})
+	var cd: Dictionary = L.get("cartao", {})
+	var espaco := float(hd.get("espaco", 540))
+	var centro := float(hd.get("centro_x", 960))
+	var largura := float(cd.get("largura", 440))
+	var vao := float(hd.get("vao_minimo", 20))
+	var util := REF.x - 2.0 * float(hd.get("margem", 40))
+	var passo := espaco
+	var esc := 1.0
+	if n > 1 and espaco * (n - 1) + largura > util:
+		esc = minf(1.0, (util - vao * (n - 1)) / (largura * n))
+		passo = (util - largura * esc) / (n - 1)
+	var x := []
+	for i in n:
+		x.append(centro + passo * (i - (n - 1) * 0.5))
+	var pe_cartao := float(cd.get("y", 700)) + float(cd.get("altura", 250))
+	return {"x": x, "centro_x": centro, "escala_cartao": esc, "escala_heroi": passo / espaco,
+		"pe_cartao": pe_cartao, "pe_heroi": pe_cartao - (pe_cartao - float(hd.get("pe_y", 800))) * esc}
+
+
+## Diminui o que for desenhado em seguida, em volta do centro da fileira: a altura `de` do layout cai em `para`.
+func _reduzir(esc: float, para: float, de: float) -> void:
+	var cx := float(L.get("herois", {}).get("centro_x", 960))
+	base += (Vector2(cx, para) - Vector2(cx, de) * esc) * k
+	k *= esc
 
 
 func _heroi(r: Dictionary, cx: float, i: int, hd: Dictionary) -> void:

@@ -232,6 +232,18 @@ static func _fim(sim, falha: Callable) -> void:
 	if t.tx("empate") == "empate" or t.tx("vitoria") == "VITÓRIA":
 		falha.call("tradução EN de resultado faltando")
 	sim.settings["idioma"] = idioma_anterior
+	# a equipe inteira cabe na tela, sem cartão por cima de cartão (modo 5x5)
+	var larg := float(t.L["cartao"]["largura"])
+	for n in range(1, 6):
+		var f: Dictionary = t.fileira(n)
+		var w: float = larg * f["escala_cartao"]
+		if f["x"].size() != n or f["x"][0] - w * 0.5 < 0.0 or f["x"][n - 1] + w * 0.5 > 1920.0:
+			falha.call("equipe de %d não cabe na tela de fim de partida" % n)
+		for i in range(1, n):
+			if f["x"][i] - f["x"][i - 1] < w:
+				falha.call("equipe de %d: cartões %d e %d um por cima do outro" % [n, i, i + 1])
+		if n <= 3 and (f["escala_cartao"] != 1.0 or f["escala_heroi"] != 1.0):
+			falha.call("equipe de %d não precisa diminuir no fim de partida" % n)
 	t.free()
 	# fluxo: fim de partida -> CONTINUAR -> estatísticas (estado "pos")
 	if sim.tela_fim != null:
