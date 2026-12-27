@@ -12,6 +12,13 @@ extends RefCounted
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
 const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
 
+# heróis em teste: jogáveis, mas fora de LISTA. Só a conta de administrador vê, e só fora da rede
+# (main.gd ORDER). Bot nunca escolhe um deles e a partida não conta no perfil. Aprovou? Passa para LISTA.
+const EM_TESTE := ["voraz"]
+
+# skill de segurar que não é o E: qual tecla o campo "eh" do lutador representa neste herói
+const TECLA_SEGURADA := {"voraz": "q"}
+
 # arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
 const SKILLS := {
 	"war": preload("res://herois/skills_war.gd"),
@@ -24,7 +31,8 @@ const SKILLS := {
 	"atlas": preload("res://herois/skills_atlas.gd"),
 	"daiken": preload("res://herois/skills_daiken.gd"),
 	"vorana": preload("res://herois/skills_vorana.gd"),
-	"mori": preload("res://herois/skills_mori.gd")
+	"mori": preload("res://herois/skills_mori.gd"),
+	"voraz": preload("res://herois/skills_voraz.gd")
 }
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
@@ -51,7 +59,9 @@ const DADOS := {
 	"vorana": {"name": "Vorana", "classe": "Pistoleira", "titulo": "a Faísca Errante", "hp": 900.0, "spd": 146.0, "q": 5.5, "e": 9.0, "s": 7.0,
 		"keys": ["Dedo no Gatilho", "Tiro Engatilhado", "Aro de Fogo", "Pião de Fogo", "Risca-Fósforo"]},
 	"mori": {"name": "Mori", "classe": "Coveiro", "titulo": "o Coveiro que Não Enterra Ninguém", "hp": 1650.0, "spd": 116.0, "q": 10.0, "e": 14.0, "s": 9.0,
-		"keys": ["Pá Fúnebre", "Jazigo de Lírios", "Elo da Lanterna", "Vigília Eterna", "Marcha Fúnebre"]}
+		"keys": ["Pá Fúnebre", "Jazigo de Lírios", "Elo da Lanterna", "Vigília Eterna", "Marcha Fúnebre"]},
+	"voraz": {"name": "Voraz", "classe": "Sanguinário", "titulo": "nome provisório", "hp": 1200.0, "spd": 128.0, "q": 6.0, "e": 2.5, "s": 8.0,
+		"keys": ["Mordida Sombria", "Drenar", "Oferenda", "Ascensão Voraz", "Revoada"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -102,9 +112,12 @@ const QUADROS := {
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Mori: modelo 3D (assets/mori/3d/mori.glb), sprite e a arte da selecao.
 	"mori": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 9.0,
+		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
+	# Voraz (em teste): usa o corpo do Nocthar até ter modelo próprio (data/herois_3d.json).
+	"voraz": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0, "voraz": 900.0}

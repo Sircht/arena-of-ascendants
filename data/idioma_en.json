@@ -2849,6 +2849,25 @@
     "O código atual não implementa uma passiva separada para este herói.": "The current code does not implement a separate passive for this hero.",
     "Causar e receber dano enche a barra da Fúria. O ganho base de Brom é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso.": "Dealing and taking damage fills the Fury meter. Brom's base gain is 1.3× the normal rate; furia_ganho modifiers change this multiplier. With the meter full, R transforms him into the Colossus.",
     "Causar e receber dano carrega a Fúria; com a barra cheia, R transforma Brom no Colosso. O jogo não expõe os valores de ganho no registro atual.": "Dealing and taking damage builds Rage; at full meter, R transforms Brom into the Colossus. Gain values are not exposed in the current registry.",
-    "Durante a transformação Colosso, Brom fica mais veloz.": "During the Colossus transformation, Brom moves faster."
+    "Durante a transformação Colosso, Brom fica mais veloz.": "During the Colossus transformation, Brom moves faster.",
+    "Voraz": "Voraz",
+    "Sanguinário": "Bloodbound",
+    "nome provisório": "working name",
+    "Mordida Sombria": "Dark Bite",
+    "Drenar": "Drain",
+    "Oferenda": "Offering",
+    "Ascensão Voraz": "Voracious Ascension",
+    "Revoada": "Swarm",
+    "Reserva": "Reserve",
+    "Cura com a própria vida": "Heals with his own health",
+    "Segurar Q drena e enche a Reserva": "Holding Q drains and fills the Reserve",
+    "Ascensão Voraz drena todos em volta": "Voracious Ascension drains everyone around",
+    "\"O que é meu, eu divido. O que é seu, eu bebo.\"": "\"What is mine, I share. What is yours, I drink.\"",
+    "Gasta a própria vida para curar e recupera drenando os inimigos. Na ult, drena todos em volta e divide a cura com o time.": "Spends his own health to heal and wins it back by draining enemies. In his ultimate, he drains everyone around and shares the healing with the team.",
+    "Tiro sombrio de alcance médio que devolve {cura:%} da vida ao acertar. Passiva Reserva: cura além da vida cheia vira uma segunda barra de até {reserva_max:%} da vida, que apanha primeiro e paga a Oferenda.": "Medium-range dark shot that returns {cura:%} of health on hit. Passive Reserve: healing past full health becomes a second bar of up to {reserva_max:%} of health, which takes damage first and pays for Offering.",
+    "SEGURE por até {duracao} s: suga todos no cone à frente, cada vez mais forte, e recupera vida. Anda devagar e vira a mira. Atordoar ou empurrar corta. Dá para usar a Oferenda e a Revoada sem soltar.": "HOLD for up to {duracao} s: drains everyone in the cone ahead, stronger and stronger, and recovers health. He walks slowly and turns with the aim. Stuns and knockback interrupt it. Offering and Swarm can be used without letting go.",
+    "Paga {custo:%} da própria vida e derrama numa área: cura {cura_aliado:%} da vida dos aliados e fere inimigos. Acertar um inimigo devolve {devolve:%} do que pagou. Gasta a Reserva primeiro e nunca mata.": "Pays {custo:%} of his own health and pours it over an area: heals allies for {cura_aliado:%} of health and hurts enemies. Hitting an enemy returns {devolve:%} of what he paid. Spends the Reserve first and never kills him.",
+    "Transforma-se por {duracao} s e drena todos em volta: cura ele e os aliados na área. Cada inimigo drenado estica o tempo, até {duracao_max} s. A Oferenda sai de graça. R de novo solta o que bebeu: fere em volta e dá um último pulso de cura. Sozinho, a cura do time fica com ele.": "Transforms for {duracao} s and drains everyone around: heals him and the allies in the area. Each drained enemy extends the time, up to {duracao_max} s. Offering is free. R again releases what he drank: hurts everyone around and gives one last pulse of healing. Alone, the team's healing goes to him.",
+    "Vira um bando de sombras e atravessa os inimigos sem levar dano. Não corta o Drenar.": "Turns into a swarm of shadows and passes through enemies without taking damage. Does not interrupt Drain."
   }
 }

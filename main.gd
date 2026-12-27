@@ -86,7 +86,13 @@ const HEROIS := preload("res://herois/herois.gd")   # registro dos heróis (list
 const SK := HEROIS.SKILLS
 const SPR_H := 80.0
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
-var ORDER: Array = HEROIS.LISTA.duplicate()
+# heróis que dá para escolher agora. Os de HEROIS.EM_TESTE entram só para o administrador, fora da rede.
+var _ordem: Array = HEROIS.LISTA.duplicate()
+var ORDER: Array:
+	get:
+		return _ordem + HEROIS.EM_TESTE if testa_herois() else _ordem
+	set(v):
+		_ordem = v
 const BOT_NAMES := ["Nara", "Torin", "Kaz", "Mira", "Bolt", "Nyx", "Zed", "Luma", "Brakk", "Iris", "Dante", "Sora"]
 
 var CLS: Dictionary = HEROIS.DADOS.duplicate(true)   # o load do balance.json troca pelos números de lá
@@ -1489,7 +1495,8 @@ func apply_balance() -> void:
 	for c in BAL.keys():
 		if c == "geral" or c.begins_with("_") or not SK.has(c):
 			continue
-		order.append(c)
+		if not c in HEROIS.EM_TESTE:
+			order.append(c)
 		var d: Dictionary = BAL[c]
 		var sks: Dictionary = d.get("skills", {})
 		var names: Array = []
@@ -1500,6 +1507,11 @@ func apply_balance() -> void:
 			"e": float(sks.get("e", {}).get("recarga", 6.0)), "s": float(sks.get("s", {}).get("recarga", 3.5)), "keys": names}
 	if not order.is_empty():
 		ORDER = order
+
+
+## Heróis em teste aparecem na escolha? Só com conta de administrador e fora de sala online.
+func testa_herois() -> bool:
+	return is_adm and (net == null or net.role == "") and not state in ["login", "hub"]
 
 
 # ---------------------------------------------------------------- cartas (todos contra todos)
@@ -4465,7 +4477,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori", "voraz"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4720,6 +4732,8 @@ func upd(m: Fighter, dt: float) -> void:
 		SK["atlas"].passo(self, m, dt)   # passiva Placas do Firmamento
 	if m.cls == "mori":
 		SK["mori"].passo(self, m, dt)   # guarda, Jazigo, Elo e Vigília andam mesmo com ele atordoado
+	if m.cls == "voraz":
+		SK["voraz"].passo(self, m, dt)   # Reserva, Drenar e ult andam também no meio do dash
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
@@ -4978,6 +4992,8 @@ func andar(m: Fighter, dt: float) -> void:
 		sp *= SK["aion"].velocidade_forma(self, m)
 	elif m.cls == "mori":
 		sp *= SK["mori"].fator_andar(self, m)
+	elif m.cls == "voraz":
+		sp *= SK["voraz"].fator_andar(self, m)
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -5244,9 +5260,9 @@ func run_ai(m: Fighter, f: Fighter, dt: float) -> void:
 # ---------------------------------------------------------------- fluxo de jogo
 # Sorteia entre os heróis menos usados, preservando a variedade da partida.
 func _pick_bot_hero(usados: Array, evitar: Array) -> String:
-	var candidatos: Array = ORDER.filter(func(k): return not k in evitar)
+	var candidatos: Array = _ordem.filter(func(k): return not k in evitar)   # sem os heróis em teste
 	if candidatos.is_empty():
-		candidatos = ORDER.duplicate()
+		candidatos = _ordem.duplicate()
 	var melhores: Array = []
 	var menor := usados.size() + 1
 	for k in candidatos:
@@ -5353,7 +5369,7 @@ func begin() -> void:
 	last_parry_t = -99.0
 	last_ult_kill_t = -99.0
 	was_last = false
-	adm_used = false
+	adm_used = my_cls in HEROIS.EM_TESTE   # partida com herói em teste não conta no perfil
 	adm_obs_resetar()
 	if foe_cls.is_empty() or (mode == "3x3" and foe_cls.size() < 3) or (mode == "1x1" and foe_cls.size() != 1) or (mode == "ffa" and foe_cls.size() != ffa_n - 1) \
 			or (mode == "runas" and not net.in_match and foe_cls.size() != int(RUNAS.n("jogadores_por_time", 5))):
@@ -5895,7 +5911,7 @@ func local_controls() -> Dictionary:
 	mira_lida = aim
 	mira_quadro = Engine.get_process_frames()
 	return {"mx": mx, "my": my, "aim": aim, "fire": clique_basico.fogo,
-		"eh": Input.is_action_pressed(CTRL.A("e"))}
+		"eh": Input.is_action_pressed(CTRL.A(str(HEROIS.TECLA_SEGURADA.get(P[0].cls, "e")) if not P.is_empty() else "e"))}
 
 
 # lê o botão do básico uma vez por quadro (a regra de toque e segurar está em nucleo/clique_basico.gd)
@@ -6084,7 +6100,8 @@ func pad_menu_event(event: InputEvent) -> void:
 # Q/E/R: segura para mirar (indicador na tela) e solta para usar; skills sem indicador saem na hora
 func press_skill(m: Fighter, k: String) -> void:
 	var ind: String = sk(m, k).get("indicador", "linha")
-	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0)
+	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0) \
+		or (m.cls == "voraz" and k == "r" and SK["voraz"].na_ult(m))   # o segundo R solta na hora
 	if instant:
 		queue_press(m, k)
 	else:
@@ -6977,8 +6994,8 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls == "mori":
-					SK["mori"].caido(self, m)
+				if m.cls in ["mori", "voraz"]:
+					SK[m.cls].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
 				m.x += m.kx * DT
@@ -7488,6 +7505,8 @@ func step_proj() -> void:
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
 			if p.get("vorana", false):
 				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
+			if p.get("voraz", false):
+				SK["voraz"].mordeu(self, p["o"], pt)   # a mordida devolve vida
 			if p["chain"] > 0:
 				# salta: vai para o próximo inimigo que ainda não foi atingido
 				var nxt = null
@@ -8117,7 +8136,7 @@ func draw_aim(m: Fighter) -> void:
 	var ind: String = S.get("indicador", "linha")
 	if m.cls == "mori" and k == "e":
 		ind = SK["mori"].indicador_do_elo(self, m, ind)
-	var ready: bool = (ult_ready(m) or (m.cls == "vorana" and SK["vorana"].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
+	var ready: bool = (ult_ready(m) or (m.cls in ["vorana", "voraz"] and SK[m.cls].na_ult(m))) if k == "r" else m.cd[k] <= 0.0
 	# cores, opacidade e espessura da mira: data/indicadores_range.json, bloco "mira" (cinza = recarregando)
 	var o := Vector2(m.x, m.y)
 	var a := atan2(m.ay - m.y, m.ax - m.x)

@@ -18,6 +18,7 @@ extends RefCounted
 const IMPACTO := preload("res://combate/impacto.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")
 const MORI := preload("res://herois/skills_mori.gd")
+const VORAZ := preload("res://herois/skills_voraz.gd")
 const FB := preload("res://combate/feedback.gd")
 const STATUS := preload("res://interface/status_personagem.gd")   # efeitos especiais das cartas (todos contra todos)
 
@@ -386,6 +387,7 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.sfx.play("escudo_quebra", -4.0)
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
+	n = VORAZ.absorver(g, t, n)   # Reserva: a segunda barra apanha antes da vida
 	n = MORI.limitar(g, t, n, hsrc)   # Vigília Eterna: ninguém passa do piso de vida lá dentro
 	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: os ligados dividem o golpe
 	var real := minf(n, t.hp)
@@ -437,7 +439,8 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	if o.get("kb", 0.0) > 0.0 and t.armor <= 0.0:
 		t.kx += cos(o["ka"]) * o["kb"]
 		t.ky += sin(o["ka"]) * o["kb"]
-	t.flash = FB.num("flash_alvo_s", 0.16)   # flash no alvo, data/feedback_combate.json
+	if not o.get("sem_flash", false):   # dreno contínuo: piscar a cada pulso deixaria o alvo branco o tempo todo
+		t.flash = FB.num("flash_alvo_s", 0.16)   # flash no alvo, data/feedback_combate.json
 	# moita: apanhar ou bater revela por um tempo
 	t.reveal_t = maxf(t.reveal_t, g.gv("moita_revela_ao_apanhar", 0.6))
 	if s != null and s != t:

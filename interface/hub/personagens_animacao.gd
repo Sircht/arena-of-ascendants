@@ -33,6 +33,7 @@ const ANIMS := {
 	# Vorana: modelo 3D na partida, galeria usa a arte da selecao
 	"vorana": {"b": [["selecao"], 0.5], "q": [["selecao"], 0.7], "e": [["selecao"], 0.7],
 		"r": [["selecao"], 1.1], "s": [["selecao"], 0.4]},
+	"voraz": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7], "r": [["selecao"], 0.9], "s": [["selecao"], 0.4]},
 	# Mori: modelo 3D na partida, galeria usa a arte da selecao
 	"mori": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7],
 		"r": [["selecao"], 1.2], "s": [["selecao"], 0.5]},

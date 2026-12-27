@@ -120,8 +120,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48, "voraz": 0.6}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6), "voraz": Color(0.86, 0.16, 0.3)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -1002,6 +1002,12 @@ static func slot(g, m, idx: int, c: Vector2, r: float, compact: bool = false) ->
 				ready = true
 				frac = 0.0
 				label = "x%d" % int(m.chg_t["vult_n"])
+			elif m.cls == "voraz" and g.SK["voraz"].na_ult(m):
+				# transformado: quanto falta, e o R de novo solta o acumulado
+				secs = 0.0
+				ready = true
+				frac = 0.0
+				label = "%d s" % ceili(float(m.chg_t["vz_r"]))
 		6:
 			# tecla C do Aion: recarga da troca de forma (balance aion.skills.f)
 			secs = float(m.cd.get("f", 0.0))
@@ -1162,6 +1168,8 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		frac_passiva = clampf(float(m.atlas_placas) / maxf(1.0, float(g.sk(m, "b").get("placas_max", 4.0))), 0.0, 1.0)
 	elif m.cls == "mori":
 		frac_passiva = g.SK["mori"].chama_fracao(g, m)   # cheio = a Chama Teimosa está acesa
+	elif m.cls == "voraz":
+		frac_passiva = g.SK["voraz"].reserva_fracao(g, m)
 	elif m.cls == "mag":
 		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
@@ -1343,6 +1351,7 @@ static func passiva_dados(g, m) -> Dictionary:
 		"vorana":
 			var Q: Dictionary = g.BAL.get("vorana", {}).get("skills", {}).get("q", {})
 			return {"nome": "Pavio Aceso", "desc": "Q aplica Brasa por %s s. O próximo tiro da Vorana no alvo consome a marca e explode, causando %s de dano em área de %s m." % [num(float(Q.get("marca_duracao", 4.0))), num(float(Q.get("dano_brasa", 80.0))), num(float(Q.get("raio_brasa", 54.0)) / 24.0)]}
+		"voraz": return {"nome": "Reserva", "desc": "Cura que passaria da vida cheia vira Reserva, até %s da vida máxima. Ela apanha antes da vida e paga a Oferenda primeiro. Depois de %s s sem encher, escorre aos poucos." % [CONTA.pct(B.get("reserva_max", 0.3)), num(B.get("reserva_segura", 4.0))]}
 		"daiken": return {"nome": "Ressonância", "desc": "Usar Q, E, R ou SHIFT carrega a próxima palma básica com uma onda dourada e dano extra."}
 		"brom": return {"nome": "Fúria", "desc": "Causar e receber dano enche a barra da Fúria. O ganho base de Brom é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso."}
 		"war":

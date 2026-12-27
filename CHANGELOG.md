@@ -1,3 +1,8 @@
+## Próxima versão: herói em teste, Voraz
+- Healer que gasta a própria vida para curar e recupera drenando os inimigos. Só a conta de administrador vê, na seleção fora da rede (Dojo, Ascensão e Runas contra bots). Não aparece para os jogadores, os bots não escolhem e a partida não conta no perfil.
+- Nome, corpo (o do Nocthar em vermelho), ícones e voz são provisórios.
+- Onde mexer: `herois/skills_voraz.gd`, `voraz` em `data/balance.json` e `EM_TESTE` em `herois/herois.gd`. Teste: `teste_voraz.gd`. Medir qualquer herói com bots: `ferramentas/medir_heroi.gd`.
+
 ## Próxima versão: Reflexo da Loucura mais nítida e com marca própria
 - Splash, corpo inteiro e ícone da skin refeitos em alta resolução. A splash anterior estava borrada.
 - As artes do hub e da seleção são desenhadas com suavização: nenhuma splash serrilha mais ao ser esticada até a tela.

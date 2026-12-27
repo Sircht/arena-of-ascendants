@@ -127,6 +127,12 @@
    "nome": "Vorana",
    "simbolos": {}
   },
+  "voraz": {
+   "cor_predominante": "#DB294D",
+   "cor_simbolo": "#FFE6EA",
+   "nome": "Voraz",
+   "simbolos": {}
+  },
   "mori": {
    "cor_predominante": "#E8B45C",
    "cor_simbolo": "#FFF6E2",
