@@ -50,6 +50,7 @@ const UIH := preload("res://interface/ui_hub.gd")
 const COMBATE := preload("res://combate/combate.gd")
 const IMPACTO := preload("res://combate/impacto.gd")   # efeitos de cura/golpe (usado pela poção)
 const FEEDBACK := preload("res://combate/feedback.gd")
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const BARRA_VIDA := preload("res://interface/barra_vida.gd")   # barra fina + faixa da passiva, data/nome_jogador.json
 const STATUS := preload("res://interface/status_personagem.gd")
 const CORES := preload("res://interface/cores_leitura.gd")   # nome branco, relacao so barra, anel e seta   # status no personagem, data/status_personagem.json   # mira, marca, tracer, ult legivel, data/feedback_combate.json
@@ -5012,10 +5013,17 @@ func colidir_cenario(m: Fighter) -> void:
 			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
 	var pos_corpo := Vector2(m.x, m.y)
-	for r: Rect2 in obstacles:
-		if r.grow(14.0).has_point(pos_corpo):
-			push_out(m, r, 14.0)
+	if CONTAS.mapa != null:
+		var i: int = CONTAS.mapa.dentro(obstacles, pos_corpo, 14.0, 0)
+		while i >= 0:
+			push_out(m, obstacles[i], 14.0)
 			pos_corpo = Vector2(m.x, m.y)
+			i = CONTAS.mapa.dentro(obstacles, pos_corpo, 14.0, i + 1)
+	else:
+		for r: Rect2 in obstacles:
+			if r.grow(14.0).has_point(pos_corpo):
+				push_out(m, r, 14.0)
+				pos_corpo = Vector2(m.x, m.y)
 	# vão mais estreito que o corpo: uma peça empurra para dentro da outra e ele nunca sai.
 	# Nesse caso volta para o último ponto livre (guardado aqui a cada passo).
 	if not render3d:
@@ -5032,6 +5040,8 @@ func colidir_cenario(m: Fighter) -> void:
 # Só olhar o centro não basta: numa fresta o centro cabe, o corpo não, e o lutador nunca saía dela.
 func corpo_apertado(x: float, y: float) -> bool:
 	var p := Vector2(x, y)
+	if CONTAS.mapa != null:
+		return CONTAS.mapa.apertado(obstacles, p, 10.0)
 	for r: Rect2 in obstacles:
 		if r.grow(10.0).has_point(p) and p.distance_to(p.clamp(r.position, r.end)) < 10.0:
 			return true

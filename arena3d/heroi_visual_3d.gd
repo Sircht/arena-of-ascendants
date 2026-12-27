@@ -16,6 +16,7 @@ extends Node3D
 
 const CONFIG := "res://data/herois_3d.json"
 const EsqueletoDebug := preload("res://arena3d/esqueleto_debug_3d.gd")
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const TopoHeroi := preload("res://arena3d/topo_heroi.gd")
 const SkinsHeroi := preload("res://nucleo/skins_heroi.gd")
@@ -70,6 +71,7 @@ var _atlas_escudos: Node3D      # escudos orbitais da passiva (1 a 3 placas), fi
 var _pecas_atlas                # PecasAtlas: asas e halo modulares da skin (Alpha)
 var _tecido_alvos: Array = []   # ossos e nós de tecido deste modelo, achados uma vez (_achar_tecido)
 var _tecido_pronto := false
+var _pano = null                # o balanço em C++ (nativo/src/pano.cpp), quando dá
 var _tecido_estado := {}        # chave -> [angulo_x, angulo_z, vel_x, vel_z, fase, peso]
 var _aion_forma := 0            # 0 Tecelao, 1 Ponteiro esgrimista
 # pose de punho e dedos aplicada direto nos ossos (ver _pose_mao_aion)
@@ -366,6 +368,7 @@ func _limpar() -> void:
 	_pecas_atlas = null
 	_tecido_estado.clear()
 	_tecido_alvos = []
+	_pano = null
 	_tecido_pronto = false
 	_vel_ant = Vector2.ZERO
 	_yaw_ant = 0.0
@@ -1507,6 +1510,8 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 			if alvo[2] != null:   # nó rígido não volta sozinho para o lugar; osso volta com a animação
 				(alvo[2] as Node3D).rotation = Vector3.ZERO
 		_tecido_estado.clear()
+		if _pano != null:
+			_pano.parar()
 		_vel_ant = velocidade_px
 		_yaw_ant = _yaw
 		return
@@ -1546,6 +1551,15 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 	if not _tecido_pronto:
 		_tecido_pronto = true
 		_tecido_alvos = _achar_tecido()
+		_pano = _novo_pano()
+	if _pano != null:
+		_pano.passo(esqueleto, dt, _tecido_t, alvo_x, alvo_z, balanco, rigidez, amortecimento, angulo_max)
+	else:
+		_balancar_tecido(dt, alvo_x, alvo_z, balanco, rigidez, amortecimento, angulo_max)
+
+
+# A mesma conta existe em C++ (nativo/src/pano.cpp), que cuida dos modelos só com ossos. Mudou aqui, mude lá.
+func _balancar_tecido(dt: float, alvo_x: float, alvo_z: float, balanco: float, rigidez: float, amortecimento: float, angulo_max: float) -> void:
 	for alvo in _tecido_alvos:
 		var chave := str(alvo[0])
 		if not _tecido_estado.has(chave):
@@ -1578,6 +1592,17 @@ func _movimento_secundario(dt: float, velocidade_px: Vector2) -> void:
 			esqueleto.set_bone_pose_rotation(int(alvo[1]), base * extra)
 		elif alvo[2] != null:
 			(alvo[2] as Node3D).rotation = Vector3(float(st[0]), 0.0, float(st[1]))
+
+
+# a versão em C++ deste modelo; null se a biblioteca não abriu ou se há nó rígido de roupa (toga do Atlas)
+func _novo_pano():
+	if esqueleto == null or _tecido_alvos.is_empty() or _tecido_alvos.any(func(alvo): return int(alvo[1]) < 0):
+		return null
+	var pano = CONTAS.criar(&"PanoNativo")
+	if pano != null:
+		for alvo in _tecido_alvos:
+			pano.osso(int(alvo[1]), float(alvo[3]), float(alvo[4]), float(alvo[5]), -1.0 if float(alvo[6]) > 0.5 else 1.0)
+	return pano
 
 
 # ossos e nós de tecido do modelo: a lista não muda, só o balanço

@@ -1,6 +1,7 @@
 extends RefCounted
 # Efeitos visuais: partículas, anéis, cortes, rastros de dash e tremor de tela.
 
+const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const EFEITOS := preload("res://nucleo/efeitos_skill.gd")   # VFX + SFX em camadas (data/efeitos_skill/)
 const GRAFICOS := preload("res://nucleo/graficos.gd")   # o que o jogador escolheu nas configurações
 const IDIOMA := preload("res://interface/idioma.gd")   # faixas de texto traduzidas
@@ -9,11 +10,7 @@ const UI := preload("res://interface/ui.gd")   # fonte de título dos avisos
 var parts: Array = []
 # As faíscas são muitas (mais de 200 numa luta cheia) e andam em todo quadro: a conta e o desenho delas ficam em
 # C++ (nativo/src/faiscas.cpp). Sem a biblioteca, _passo_partes e _desenhar_partes fazem o mesmo aqui, com `parts`.
-var faiscas = nova_faisca()
-
-
-static func nova_faisca():
-	return ClassDB.instantiate(&"FaiscasNativas") if ClassDB.class_exists(&"FaiscasNativas") else null
+var faiscas = CONTAS.criar(&"FaiscasNativas")
 
 
 ## Põe uma faísca no mundo. `p`: x, y, vx, vy, life, col, size, grav e, se for risco, streak.
