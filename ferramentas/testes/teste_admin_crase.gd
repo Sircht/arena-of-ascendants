@@ -98,10 +98,11 @@ static func _abrir(sim, falha: Callable) -> void:
 		if not sim.admin_clique_hint(x) or sim.admin_console_aberto:
 			falha.call("o X nao fechou o console em " + tela)
 		cliente.sessao = {}
-		cfg.aba = "som"
+		sim.admin_console_aberto = false
 		sim.admin_tecla(crase)
-		if sim.admin_console_aberto or not sim.pause_open or cfg.aba != "admin":
-			falha.call("sem login online a crase nao mostrou o motivo em " + tela)
+		if not sim.admin_console_aberto:
+			falha.call("Saint offline nao abriu painel local em " + tela)
+		sim.admin_console_aberto = false
 		sim.pause_open = false
 	sim.acc_name = "Jogador"
 	sim.is_adm = false
