@@ -1,3 +1,7 @@
+## Próxima versão: Aurelia com a maça erguida
+- Parada e correndo, a Aurelia segura a maça em pé, como um cetro, com o sol virado para a câmera. Os golpes saem dessa pose e voltam para ela.
+- Onde mexer: `BASE` e `CORRE` em `ferramentas/aurelia/animacao.py` (`rr` é o giro do cetro).
+
 ## Próxima versão: ALT + skill em você
 - Segurar ALT e apertar Q, E ou R usa a skill em cima do próprio herói, na hora, sem abrir a mira. Vale para as skills miradas no chão e para as que já saem em volta dele. Skill de direção abre a mira de sempre.
 - A versão da rede passou para `aoa-lan-28`: todo mundo na sala precisa do jogo atualizado.
