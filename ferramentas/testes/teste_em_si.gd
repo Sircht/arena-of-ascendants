@@ -5,7 +5,7 @@ extends RefCounted
 const VAL := preload("res://rede/validacao.gd")
 # herói -> skills que têm que sair nele mesmo com ALT
 const NO_CHAO := {"war": ["r"], "arc": ["e", "r"], "mag": ["r"], "dk": ["e", "r"], "ves": ["r"], "aion": ["e", "r"],
-	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"], "solenne": ["e"]}
+	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"], "solenne": ["e"], "tekton": ["q", "r"]}
 const DIRECAO := {"war": ["q"], "arc": ["q"], "mag": ["q", "e"], "dk": ["q"], "ves": ["q"], "aion": ["q"],
 	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"], "gravion": ["q", "r"], "anthares": ["q", "e", "r"], "solenne": ["q", "r"]}
 
@@ -62,6 +62,9 @@ static func _distancia(sim, m, k: String, o: Vector2) -> float:
 			p = Vector2(m.chg_t["ml_x"], m.chg_t["ml_y"])
 	elif m.cls == "solenne":
 		p = Vector2(m.chg_t.get("sl_x", INF), m.chg_t.get("sl_y", INF))
+	elif m.cls == "tekton" and k == "r":   # a pirâmide não é área: vale o meio dela
+		if not m.tekton_pir.is_empty():
+			p = sim.SK["tekton"].centro(m.tekton_pir)
 	elif m.cls == "ves":
 		if m.invis_t > 0.0:   # a área da dança só existe como efeito: ela reaparece no ponto escolhido
 			for i in int(1.3 / sim.DT):

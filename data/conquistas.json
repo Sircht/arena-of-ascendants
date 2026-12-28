@@ -584,6 +584,20 @@
       "meta": 50
     },
     {
+      "id": "tekton_k_100",
+      "titulo": "Planta Baixa",
+      "desc": "100 abates com Tekton",
+      "stat": "heroi:tekton:k",
+      "meta": 100
+    },
+    {
+      "id": "tekton_w_50",
+      "titulo": "Obra Entregue",
+      "desc": "50 vitórias com Tekton",
+      "stat": "heroi:tekton:w",
+      "meta": 50
+    },
+    {
       "id": "anthares_k_100",
       "titulo": "Sem Plateia",
       "desc": "100 abates com Anthares",
@@ -792,6 +806,14 @@
         "5": "Mira Piedosa",
         "6": "Vidro Quebrado",
         "7": "Sol Nascente"
+      },
+      "tekton": {
+        "2": "Ajudante de Obra",
+        "3": "Primeira Pedra",
+        "4": "Linha Reta",
+        "5": "Mestre das Três Pontas",
+        "6": "Guardião da Pirâmide",
+        "7": "Arquiteto Astral"
       }
     }
   }

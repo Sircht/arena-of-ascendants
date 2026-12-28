@@ -110,6 +110,7 @@ static func bater(g, m, t, base: float, src: String, kb: float = 0.0) -> void:
 static func golpe_area(g, m, x: float, y: float, r: float, arc_graus: float, dano: float, src: String, kb: float, efx: String, extra = null) -> void:
 	r *= 1.0 + g.modv(m, "alcance_perto")   # carta Titã
 	var a := {"k": "f" if arc_graus > 0.0 else "c", "x": x, "y": y, "a": m.f, "r": r, "arc": deg_to_rad(arc_graus)}
+	g.SK["tekton"].golpe_na_area(g, a.merged({"o": m, "src": src}))
 	for t in g.enemies(m):
 		if g.in_shape(a, t.x, t.y, g.corpo(t)):
 			var v := dano

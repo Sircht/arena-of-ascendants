@@ -53,6 +53,7 @@ const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies
 const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
+const TektonObeliscos := preload("res://arena3d/tekton_obeliscos_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
 const Solenne3D := preload("res://arena3d/solenne_3d.gd")
 const ChaoVivo := preload("res://arena3d/chao_vivo_3d.gd")   # rastros que queimam e áreas que ficam no chão
@@ -115,6 +116,7 @@ var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
 var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
 var _duelo := {}                 # Duelo Real de quem está na tela (anthares_3d.gd duelo_na_tela); vazio = mapa à vista
+var _obeliscos: Node3D = null    # obeliscos, linhas, tiro e pirâmide do Tekton
 var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
 var _solenne: Node3D = null      # tiros, frasco, luz no chão e mira da ult da Solenne
 var _muralha: Node3D = null      # parede de gelo do Boreas
@@ -1795,6 +1797,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_lanternas(dt)
 	_sincronizar_drenos(dt)
 	_sincronizar_laminas()
+	_sincronizar_obeliscos(dt)
 	_sincronizar_anthares(dt)
 	_sincronizar_solenne(dt)
 	_chao_vivo.atualizar(sim, _mundo, dt)
@@ -1891,6 +1894,16 @@ func _sincronizar_drenos(dt: float) -> void:
 	_drenos.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
+# obeliscos do Tekton e o que liga eles: só existe se houver um na partida
+func _sincronizar_obeliscos(dt: float) -> void:
+	if _obeliscos == null:
+		if not sim.P.any(func(m): return m.cls == "tekton"):
+			return
+		_obeliscos = TektonObeliscos.new()
+		add_child(_obeliscos)
+	_obeliscos.atualizar(sim, _mundo, dt)
 
 
 # lâminas do Gravion no chão e no ar: só existe se houver um na partida

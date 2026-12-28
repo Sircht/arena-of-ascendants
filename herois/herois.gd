@@ -10,7 +10,7 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares", "solenne", "tekton"]
 
 # heróis em teste: jogáveis, mas fora de LISTA. Só a conta de administrador vê, e só fora da rede
 # (main.gd ORDER). Bot nunca escolhe um deles e a partida não conta no perfil. Aprovou? Passa para LISTA.
@@ -32,7 +32,8 @@ const SKILLS := {
 	"aurelia": preload("res://herois/skills_aurelia.gd"),
 	"gravion": preload("res://herois/skills_gravion.gd"),
 	"anthares": preload("res://herois/skills_anthares.gd"),
-	"solenne": preload("res://herois/skills_solenne.gd")
+	"solenne": preload("res://herois/skills_solenne.gd"),
+	"tekton": preload("res://herois/skills_tekton.gd")
 }
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
@@ -67,7 +68,9 @@ const DADOS := {
 	"anthares": {"name": "Anthares", "classe": "Lutador", "titulo": "o Rei da Estrela Vermelha", "hp": 1550.0, "spd": 120.0, "q": 6.5, "e": 10.0, "s": 9.0,
 		"keys": ["Corte Real", "Maré de Fogo", "Exílio", "Duelo Real", "Marcha do Rei"]},
 	"solenne": {"name": "Solenne", "classe": "Guardiã", "titulo": "a Guardiã do Sol Nascente", "hp": 1050.0, "spd": 136.0, "q": 6.5, "e": 10.0, "s": 8.0,
-		"keys": ["Fragmentos Solares", "Luz Concentrada", "Essência do Alvorecer", "Nascer do Sol", "Propulsão Solar"]}
+		"keys": ["Fragmentos Solares", "Luz Concentrada", "Essência do Alvorecer", "Nascer do Sol", "Propulsão Solar"]},
+	"tekton": {"name": "Tekton", "classe": "Mago", "titulo": "o Arquiteto Astral", "hp": 950.0, "spd": 132.0, "q": 7.0, "e": 10.0, "s": 9.0,
+		"keys": ["Prisma", "Erguer Obelisco", "Fechar a Linha", "Pirâmide Celeste", "Trânsito Astral"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -130,9 +133,12 @@ const QUADROS := {
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Solenne: modelo 3D (assets/solenne/3d/solenne.glb), sprite é a arte da seleção.
 	"solenne": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 11.0,
+		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
+	# Tekton: modelo 3D (assets/tekton/3d/tekton.glb), sprite é a arte da seleção.
+	"tekton": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0, "aurelia": 900.0, "gravion": 900.0, "anthares": 900.0, "solenne": 900.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0, "aurelia": 900.0, "gravion": 900.0, "anthares": 900.0, "solenne": 900.0, "tekton": 900.0}

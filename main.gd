@@ -4485,7 +4485,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori", "aurelia", "gravion"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori", "aurelia", "gravion", "tekton"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4757,6 +4757,8 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["mori"].passo(self, m, dt)   # guarda, Jazigo, Elo e Vigília andam mesmo com ele atordoado
 	if m.cls == "gravion":
 		SK["gravion"].passo(self, m)   # lâminas, corte da Atração e arremesso andam também no meio do dash
+	if m.cls == "tekton":
+		SK["tekton"].passo(self, m)   # obeliscos, linhas, viagem e pirâmide andam mesmo com ele atordoado
 	if m.cls == "anthares":
 		SK["anthares"].passo(self, m)   # espetado, brasa e o fim do duelo andam mesmo com ele atordoado
 	if m.duelo_com != null:
@@ -5074,6 +5076,7 @@ func plano_de(m: Fighter) -> int:
 func colidir_cenario(m: Fighter) -> void:
 	if m.duelo_com != null:
 		SK["anthares"].prender_no_anel(self, m)
+	SK["tekton"].barrar(self, m)   # paredes da Pirâmide Celeste inimiga
 	var plano := plano_de(m)
 	for w in walls:
 		if int(w.get("plano", -1)) != plano:
@@ -7072,7 +7075,7 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne"] or m.duelo_com != null:
+				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne", "tekton"] or m.duelo_com != null:
 					SK[m.cls if m.duelo_com == null else "anthares"].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
@@ -7386,6 +7389,7 @@ func step_areas() -> void:
 				a["done"] = true
 				area_impact(a)
 				SK["mori"].golpe_na_lanterna(self, a)
+				SK["tekton"].golpe_na_area(self, a)
 				if a.has("cb"):
 					# golpe agendado por um herói (ex.: Vesper): a função decide quem acerta e quanto
 					if a["o"] != null and a["o"].hp > 0.0:
@@ -7561,6 +7565,7 @@ func step_proj() -> void:
 			continue
 		if p.get("solenne", false):
 			SK["solenne"].no_voo(self, p, ox, oy)   # cura o time no caminho e fortalece o tiro
+		SK["tekton"].tiro_no_obelisco(self, p, ox, oy)
 		for pt in enemies(p["o"]):
 			if p.get("gravion", false) and str(p["src"]) != "b":
 				# esfera e onda do Gravion: encostou, estoura; quem fere é a área
@@ -7575,7 +7580,7 @@ func step_proj() -> void:
 			if p["hit"].size() > 1:
 				dm *= float(p.get("dano_apos_primeiro", 1.0))   # Corte do Segundo: 2º alvo leva menos
 			var golpe := dmg(pt, dm, p["o"], {"cold": p["cold"], "kb": p["kb"], "ka": atan2(p["vy"], p["vx"]) + (PI if p["pull"] else 0.0),
-				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false), "conjuro": p.get("conjuro", 0)})
+				"stun": p["stun"], "slow": p["slow"], "snd": p["hitsnd"], "src": p["src"], "ric": p.get("ric", false), "conjuro": p.get("conjuro", 0), "escala_mult": p.get("tk_mult", 1.0)})
 			CARTAS.trocar_de_lugar(self, p, pt, golpe)   # Troca de Destino
 			if p.get("marca_lyra", false) and pt.hp > 0.0:
 				pt.lyra_marca_t = FEEDBACK.num("q_marca_s", 4.0)
@@ -7618,6 +7623,8 @@ func step_proj() -> void:
 				if not _retornar_aion(p):
 					p["dead"] = true
 				break
+		if p.get("tekton", false) and not p["dead"]:
+			SK["tekton"].dobrar(self, p, ox, oy)   # passou por um obelisco dele: dobra
 	# projéteis NÃO colidem entre si. A exceção é quem tem "bloqueia_proj" (ex.: parede de vento):
 	# ele apaga os projéteis do time inimigo que tocar e segue inteiro. Repetido aqui no fim para pegar
 	# os tiros que já tinham andado antes de a parede se mexer neste quadro.

@@ -122,6 +122,17 @@
     "p": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_passiva.png"
    }
   },
+  "tekton": {
+    "nome": "Tekton",
+    "icones": {
+      "b": "res://assets/ui/icones_skill_pintados/tekton/tekton_basico.png",
+      "q": "res://assets/ui/icones_skill_pintados/tekton/tekton_q.png",
+      "e": "res://assets/ui/icones_skill_pintados/tekton/tekton_e.png",
+      "s": "res://assets/ui/icones_skill_pintados/tekton/tekton_shift.png",
+      "r": "res://assets/ui/icones_skill_pintados/tekton/tekton_r.png",
+      "p": "res://assets/ui/icones_skill_pintados/tekton/tekton_passiva.png"
+    }
+  },
   "anthares": {
     "nome": "Anthares",
     "icones": {

@@ -501,7 +501,9 @@ func topo_cabeca_global(cam: Camera3D) -> Vector3:
 		t *= modelo.scale.y / _escala_base
 	t *= global_transform.basis.get_scale().y
 	fundo.y = 0.0
-	return global_position + Vector3.UP * t.y + fundo.normalized() * t.x
+	# respiro acima do topo medido, para a barra nunca encostar na cabeça (Tekton em 60 graus)
+	var respiro_topo := float(placa_cfg().get("respiro_topo_m", 0.12))
+	return global_position + Vector3.UP * (t.y + respiro_topo) + fundo.normalized() * t.x
 
 
 ## Eixo visual do tronco na pose já animada. Cabeça, peito e quadril mandam;
@@ -1109,6 +1111,8 @@ func sincronizar(m, sim, dt: float) -> void:
 		brilhos.passo(1.0 - transp, {"aura": _asas_k}, dt)   # a aura dourada acende e apaga junto com as asas
 	if cls == "gravion":
 		_passo_laminas(dt, m)
+	if cls == "tekton":
+		_passo_obeliscos(dt, m)
 	if cls == "anthares" and sim != null:
 		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
 	_passo_vulto(sim != null and m.duelo_com != null and sim.visao_quem() != null and not m.no_plano(sim.visao_quem()))
@@ -1141,6 +1145,21 @@ func _passo_laminas(dt: float, m) -> void:
 		var i := esqueleto.find_bone("lam_%d" % (LAMINAS_ORDEM[n] + 1))
 		if i >= 0 and (_lam_k[n] < 1.0 or esqueleto.get_bone_pose_scale(i) != Vector3.ONE):
 			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _lam_k[n]))
+
+
+# Tekton: cada obelisco erguido no chão some das costas dele e volta a crescer quando ele o recebe.
+var _obe_k: Array = [1.0, 1.0, 1.0]
+
+func _passo_obeliscos(dt: float, m) -> void:
+	if esqueleto == null:
+		return
+	var fora: int = m.tekton_obes.size()
+	for n in 3:
+		var tem: bool = n >= fora
+		_obe_k[n] = move_toward(_obe_k[n], 1.0 if tem else 0.0, dt / (0.30 if tem else 0.10))
+		var i := esqueleto.find_bone("obe_%d" % (n + 1))
+		if i >= 0 and (_obe_k[n] < 1.0 or esqueleto.get_bone_pose_scale(i) != Vector3.ONE):
+			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _obe_k[n]))
 
 
 # Anthares: o fogo da lâmina some apagado e estica 0,4 m por nível da passiva (mesmo alcance da simulação).
@@ -1355,6 +1374,7 @@ const COR_HEROI := {
 	"gravion": Color(0.42, 0.6, 1.0),
 	"anthares": Color(1.0, 0.36, 0.22),
 	"solenne": Color(1.0, 0.82, 0.36),
+	"tekton": Color(0.5, 0.62, 1.0),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

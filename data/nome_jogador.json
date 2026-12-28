@@ -27,10 +27,12 @@
 			"gravion": 2.05,
 			"anthares": 2.4,
 			"solenne": 2.15,
+			"tekton": 2.6,
 			"vorana": 2.3,
 			"war": 2.18
 		},
 		"respiro_m": 0.2,
+		"respiro_topo_m": 0.12,
 		"transicao_s": 0.35,
 		"ajuste_px": {}
 	},

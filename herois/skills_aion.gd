@@ -252,6 +252,7 @@ static func basico(g, m) -> void:
 		var forma := {"k": "f", "x": m.x, "y": m.y, "a": m.f, "r": float(S.get("raio", 48.0)), "arc": deg_to_rad(float(S.get("arco", 130.0)))}
 		gg.fx.vfx3d("slash_espada", m.x, m.y, m.f, float(S.get("raio", 48.0)), COL, 0.0, acertos >= 3, "aion:%d" % (acertos % 2))
 		var acertou := false
+		gg.SK["tekton"].golpe_na_area(gg, forma.merged({"o": m, "src": "b"}))
 		for t in gg.enemies(m):
 			if not gg.in_shape(forma, t.x, t.y, gg.corpo(t)):
 				continue
