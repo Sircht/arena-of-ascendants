@@ -53,7 +53,7 @@ static func em_volta(g, m) -> Array:
 
 
 static func aliados(g, m) -> Array:
-	return g.P.filter(func(o): return o != m and o.team == m.team and o.hp > 0.0 and not o.dummy)
+	return g.P.filter(func(o): return o != m and o.team == m.team and o.hp > 0.0 and not g.DOJO.so_alvo(g, o))
 
 
 ## Aliados que a ult cura agora, sem ela.

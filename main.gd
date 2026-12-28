@@ -1076,7 +1076,8 @@ func training_step() -> void:
 			continue
 		m.dhits = m.dhits.filter(func(h): return gtime - float(h[0]) <= 5.0)
 		# um tempo sem apanhar (data/dojo.json, medidor.recupera_s), o boneco se cura
-		if gtime - m.dlast_t > DOJO.recupera_s(self) and m.hp < m.maxhp:
+		# o aliado não: ele fica ferido de propósito (DOJO._ferir_aliados)
+		if not DOJO.aliado(self, m) and gtime - m.dlast_t > DOJO.recupera_s(self) and m.hp < m.maxhp:
 			m.hp = m.maxhp
 			m.ghost_hp = m.hp
 	if tr_god or P[0].hp <= 0.0:

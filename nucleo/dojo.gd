@@ -4,8 +4,9 @@ extends RefCounted
 #   - faixa de buffs: carga suprema (enche a ult), recarga (zera as habilidades) e os três
 #     buffs das partidas (dano, velocidade e regeneração), sempre no mesmo lugar
 #   - dummies aliados e inimigos (bonecos de palha de vida fixa), em raias, atirando em linha reta
+#   - os aliados ficam feridos e tomam os tiros dos inimigos, para dar o que curar, proteger e ligar
 #   - medidor de dano ao lado da barra de vida de cada um
-# Lugares, nomes e tempos: data/dojo.json (blocos alvos, disparos, simulador, carga_suprema, recarga, buffs, medidor).
+# Lugares, nomes e tempos: data/dojo.json (blocos alvos, aliados, disparos, simulador, carga_suprema, recarga, buffs, medidor).
 # Desenho das peças em 3D: arena3d/mapa_dojo.gd. Boneco de palha: arena3d/boneco_treino_3d.gd.
 # Dano continua só em combate/combate.gd, que avisa aqui cada golpe (registrar_golpe).
 
@@ -28,6 +29,16 @@ static func ponto(g, b: Dictionary, cx := "x", cy := "y") -> Vector2:
 	return g.CENTER + Vector2(float(b.get(cx, 0.0)), float(b.get(cy, 0.0)))
 
 
+## Dummy do lado do jogador: vale como aliado de verdade para cura, escudo, elo e ult.
+static func aliado(g, m) -> bool:
+	return m.dummy and not m.dojo_sim and not g.P.is_empty() and m.team == g.P[0].team
+
+
+## Boneco de treino que NÃO conta como aliado de ninguém: os inimigos de palha e o herói simulado.
+static func so_alvo(g, m) -> bool:
+	return m.dummy and not aliado(g, m)
+
+
 static func boneco_simulado(g):
 	for m in g.P:
 		if m.dummy and m.dojo_sim:
@@ -42,9 +53,18 @@ static func montar(g) -> void:
 	g.dojo_tiros.clear()
 	g.dojo_dentro.clear()
 	_montar_buffs(g)
+	var vagas := [0, 0]
 	for a in g.dojo_cfg().get("alvos", []):
 		if a is Dictionary:
-			g.add_dummy(ponto(g, a), str(a.get("nome", "Boneco")), 0 if str(a.get("time", "inimigo")) == "aliado" else 1)
+			var time := 0 if str(a.get("time", "inimigo")) == "aliado" else 1
+			g.add_dummy(ponto(g, a), str(a.get("nome", "Boneco")), time)
+			var m = g.P.back()
+			vagas[time] += 1
+			m.slot = vagas[time]   # vaga própria no time (0 é o herói): é por ela que o Elo e a Égide sabem quem é quem
+			if aliado(g, m):
+				m.hp = vida_repouso(g, m)
+				m.ghost_hp = m.hp
+				m.set_meta("dojo_vida", m.hp)
 	var S := bloco(g, "simulador")
 	if S.is_empty():
 		return
@@ -116,6 +136,7 @@ static func perto_terminal(g) -> bool:
 # ---------------------------------------------------------------- cada passo da simulação
 static func passo(g) -> void:
 	_firmar_simulado(g)
+	_ferir_aliados(g)
 	_disparos(g)
 	g.dojo_carga_t = maxf(0.0, g.dojo_carga_t - g.DT)
 	g.dojo_recarga_t = maxf(0.0, g.dojo_recarga_t - g.DT)
@@ -196,6 +217,25 @@ static func _firmar_simulado(g) -> void:
 	m.ky = 0.0
 
 
+# ---------------------------------------------------------------- aliados feridos
+## Vida em que o dummy aliado descansa: abaixo da cheia, para a cura ter o que curar.
+static func vida_repouso(g, m) -> float:
+	return m.maxhp * clampf(float(bloco(g, "aliados").get("vida_repouso", 0.5)), 0.05, 1.0)
+
+
+## Um tempo depois da última cura, a vida do aliado volta aos poucos para o repouso.
+static func _ferir_aliados(g) -> void:
+	var A := bloco(g, "aliados")
+	for m in g.P:
+		if not aliado(g, m):
+			continue
+		if m.hp > float(m.get_meta("dojo_vida", m.hp)) + 0.01:
+			m.set_meta("dojo_cura_t", g.gtime)
+		if g.gtime - float(m.get_meta("dojo_cura_t", -99.0)) > float(A.get("espera_s", 4.0)):
+			m.hp = move_toward(m.hp, vida_repouso(g, m), m.maxhp * float(A.get("volta_por_s", 0.1)) * g.DT)
+		m.set_meta("dojo_vida", m.hp)
+
+
 # ---------------------------------------------------------------- tiros dos dummies
 ## Lado para onde o dummy olha: o aliado para a direita, o inimigo para a esquerda.
 static func frente(g, m) -> float:
@@ -229,9 +269,10 @@ static func _disparos(g) -> void:
 			float(D.get("dano", 20.0)), {"src": "dojo", "col": g.team_col(m), "origem_x": m.x + cos(a) * 20.0, "origem_y": m.dhome.y})
 
 
-## Tiro de um dummy no outro: só pisca e balança. Não tira vida e não suja o medidor.
+## Tiro de um dummy no inimigo de palha ou no herói simulado: só pisca e balança. Não tira vida e não suja o medidor.
+## No dummy aliado o tiro vale, para testar escudo, elo e ult de proteção.
 static func tiro_de_treino(g, alvo, atacante) -> bool:
-	if g.mode != "treino" or atacante == null or not atacante.dummy or not alvo.dummy:
+	if g.mode != "treino" or atacante == null or not atacante.dummy or not so_alvo(g, alvo):
 		return false
 	alvo.flash = maxf(alvo.flash, 0.05)
 	return true
@@ -242,6 +283,12 @@ static func tiro_de_treino(g, alvo, atacante) -> bool:
 ## Sequência nova zera os números: depois da pausa ou de o boneco ter caído.
 static func registrar_golpe(g, t, n: float, continuo: bool) -> void:
 	if n <= 0.0:
+		return
+	if aliado(g, t):
+		# aliado não tem medidor. Se cair e nada o salvar, volta para a vida de repouso
+		if t.hp <= 0.0 and not g.SK["mori"].segurar(g, t, t.hit_src):
+			t.hp = vida_repouso(g, t)
+			t.ghost_hp = t.hp
 		return
 	if t.dnova or g.gtime - t.dlast_t > recupera_s(g):
 		t.dnova = false
