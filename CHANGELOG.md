@@ -1,3 +1,9 @@
+## Próxima versão: o que dá para quebrar mostra a vida
+- Obelisco do Tekton, lanterna do Mori no chão, muralha do Boreas e pilar do Atlas ganharam uma mini barra de vida em cima, que só aparece depois que alguém bate. Inteiro, não mostra nada.
+- No obelisco cada casa é um golpe de básico que falta: 5, ou 8 nos cantos da pirâmide.
+- Verde é sua, azul é do aliado, vermelha é do inimigo. Muralha e pilar são laranja, porque os dois times quebram. O que está na névoa não mostra barra.
+- Nenhum número de luta mudou. Tamanho, altura e cor em `data/quebraveis.json`; desenho em `interface/barra_quebravel.gd`. Teste: `teste_barra_quebravel.gd`.
+
 ## Próxima versão: munição da Solenne na barra de vida
 - Embaixo da barra de vida da Solenne aparecem dois cartuchos dourados, um por tiro. O tiro dado apaga um; na recarga eles enchem de novo, e a Propulsão Solar enche os dois na hora. Aliados e inimigos também veem.
 - Visual em `data/nome_jogador.json` (`barra_vida.municao`), desenho em `interface/barra_vida.gd`.
