@@ -1914,5 +1914,129 @@
     },
     "tecido_amplitude": 0.45,
     "brilhos": []
+  },
+  "solenne": {
+    "_nota": "GLB gerado por ferramentas/solenne/gerar.py (malha, pintura, rig, clipes e panos simulados). Ossos arma, canos e boca são da espingarda: os canos caem na recarga e os efeitos de tiro saem da boca.",
+    "vel_ref": 136,
+    "modelo": "res://assets/solenne/3d/solenne.glb",
+    "altura_m": 2.15,
+    "altura_corpo_geo_m": 2.0,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "andar_mirando": "andar_mirando",
+      "dash": "recuo",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "tiro1": {
+        "clipe": "tiro_1",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "tiro2": {
+        "clipe": "tiro_2",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_luz",
+        "velocidade": 1.0,
+        "impacto": 0.22,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_frasco",
+        "velocidade": 1.0,
+        "impacto": 0.12,
+        "loop": false
+      },
+      "recuo": {
+        "clipe": "recuo",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_sol",
+        "velocidade": 1.0,
+        "impacto": 0.9,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "tiro_1": 0.0,
+      "tiro_2": 0.0,
+      "q_luz": 0.22,
+      "e_frasco": 0.12,
+      "recuo": 0.0,
+      "ult_sol": 0.9
+    },
+    "loop": [
+      "idle",
+      "run",
+      "andar_mirando",
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Passo firme de quem carrega arma pesada (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 9,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.8,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas correm por baixo do tiro (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.9,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "Exposição baixa segura o marfim e o louro no sol da arena; câmara, frascos e sardas acendem.",
+      "exposicao": 0.74,
+      "levantar_escuro": 0.04,
+      "emissao_teto": 0.9
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.6
   }
 }

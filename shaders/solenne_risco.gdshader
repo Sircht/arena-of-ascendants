@@ -1,0 +1,22 @@
+shader_type spatial;
+// Rastro de tiro da Solenne: fita que afina na cauda (UV.x 0) e termina cheia na ponta (UV.x 1).
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled;
+#include "res://shaders/chao_vivo.gdshaderinc"
+
+uniform vec3 cor : source_color = vec3(1.0, 0.66, 0.16);
+uniform vec3 beira : source_color = vec3(0.40, 0.97, 0.70);
+uniform vec3 nucleo : source_color = vec3(1.0, 0.98, 0.86);
+uniform float some : hint_range(0.0, 1.0) = 0.0;      // o raio do Q se desmancha depois de passar
+uniform float comprido = 1.0;                          // metros, para o ruído não esticar
+
+void fragment() {
+	float t = UV.x;
+	float v = abs(UV.y - 0.5) * 2.0;
+	float n = ch_ruido(vec2(t * comprido * 2.6 - TIME * 9.0, UV.y * 3.0));
+	float larga = pow(t, 0.7) * smoothstep(1.0, 0.94, t) * (1.0 - some) * (0.72 + n * 0.45);
+	float f = 1.0 - v / max(larga, 0.001);
+	if (f < 0.0 || n < some * 0.8) { discard; }
+	vec3 c = mix(beira, cor, step(0.22, f));
+	ALBEDO = mix(c, nucleo, step(0.56, f)) * COLOR.rgb;
+	ALPHA = 0.55 + step(0.22, f) * 0.4;
+}

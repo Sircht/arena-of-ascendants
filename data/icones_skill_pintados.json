@@ -133,6 +133,17 @@
       "p": "res://assets/ui/icones_skill_pintados/anthares/anthares_passiva.png"
     }
   },
+  "solenne": {
+    "nome": "Solenne",
+    "icones": {
+      "b": "res://assets/ui/icones_skill_pintados/solenne/solenne_basico.png",
+      "q": "res://assets/ui/icones_skill_pintados/solenne/solenne_q.png",
+      "e": "res://assets/ui/icones_skill_pintados/solenne/solenne_e.png",
+      "s": "res://assets/ui/icones_skill_pintados/solenne/solenne_shift.png",
+      "r": "res://assets/ui/icones_skill_pintados/solenne/solenne_r.png",
+      "p": "res://assets/ui/icones_skill_pintados/solenne/solenne_passiva.png"
+    }
+  },
   "gravion": {
    "nome": "Gravion",
    "icones": {
