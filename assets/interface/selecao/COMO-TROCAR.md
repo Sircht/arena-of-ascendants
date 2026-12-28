@@ -51,7 +51,7 @@ cadeado (`assets/interface/login/icone-cadeado.png`).
 Herói que ainda não existe no jogo (hoje o **Aion**, que não tem bloco no `data/balance.json`) aparece
 como EM BREVE, escuro e sem clique. Quando ele entrar no jogo, ele fica escolhível sozinho. A ordem da
 grade fica em `herois_grade` -> `ordem`. A última carta da grade é o ALEATÓRIO (só olha um herói
-livre, confirmar continua sendo decisão do jogador). Busca (`busca`), chips de função (`filtros`),
+livre, confirmar continua sendo decisão do jogador). Busca (`busca`), botões de símbolo por função (`filtros`; desenho em `interface/filtro_funcao.gd`, símbolos em `data/simbolos.json` -> `papeis`),
 grade (`grade`), informações (`info_centro`) e coluna de inimigos (`painel_inimigos`,
 `cartao_inimigo`) têm posição e tamanho no layout, desenhados pelo código com as cores do layout.
 

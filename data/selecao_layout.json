@@ -424,6 +424,7 @@
   "filtros": {
     "x": 340,
     "y": 234,
+    "largura": 54,
     "altura": 44,
     "espaco": 10,
     "tamanho": 23,

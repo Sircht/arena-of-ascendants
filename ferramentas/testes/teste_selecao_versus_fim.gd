@@ -96,7 +96,58 @@ static func _busca_filtro(sim, falha: Callable) -> void:
 	tela.filtro = ""
 	if not tela.carta_visivel("brom"):
 		falha.call("limpar o filtro não trouxe as cartas de volta")
+	# quem é de outra função sai da grade (não fica apagado no lugar) e o resto se junta no começo
+	for papel in tela.funcoes():
+		tela.filtro = papel
+		var lista: Array = tela.na_grade()
+		if lista.is_empty():
+			falha.call("filtro %s da sala ficou sem herói" % papel)
+		for cls in lista:
+			if str(sim.BAL[cls].get("papel", "")) != papel:
+				falha.call("filtro %s da sala deixou %s na grade" % [papel, cls])
+		if tela.FF.simbolo(papel) == null:
+			falha.call("função %s sem símbolo em data/simbolos.json" % papel)
+		for lingua in ["pt", "en"]:
+			if not tela.T.get(lingua, {}).get("funcoes", {}).has(papel):
+				falha.call("função %s sem nome (%s) em data/textos_selecao.json" % [papel, lingua])
+	if tela.FF.simbolo("") == null:
+		falha.call("botão de todas as funções sem símbolo")
 	tela.free()
+	_filtro_solo(sim, falha)
+
+
+# seleção contra bots: clique, tecla de número e rolagem seguem só quem está na grade filtrada
+static func _filtro_solo(sim, falha: Callable) -> void:
+	var uis = load("res://interface/ui_select.gd")
+	var antes := [sim.my_cls, sim.sel_phase, uis.filtro, uis.grade_scroll]
+	sim.sel_phase = "pick"
+	for papel in uis.funcoes(sim):
+		uis.filtro = ""
+		uis.grade_scroll = uis.grade_max_scroll(sim)
+		uis.click(sim, uis.chip_rect(sim, uis.funcoes(sim).find(papel) + 1).get_center())
+		var certos: Array = sim.ORDER.filter(func(c): return str(sim.BAL[c].get("papel", "")) == papel)
+		if uis.filtro != papel or uis.na_grade(sim) != certos:
+			falha.call("filtro %s da seleção solo não deixou só os heróis da função" % papel)
+			continue
+		if uis.grade_scroll > uis.grade_max_scroll(sim):
+			falha.call("filtro %s deixou a grade rolada no vazio" % papel)
+		for i in mini(certos.size(), 8):
+			sim.my_cls = "nenhum"
+			uis.grade_scroll = 0
+			uis.click(sim, uis.card_rect(sim, i).get_center())
+			if sim.my_cls != certos[i]:
+				falha.call("filtro %s: clique na carta %d não escolheu %s" % [papel, i + 1, certos[i]])
+			sim.my_cls = "nenhum"
+			uis.key(sim, KEY_1 + i)
+			if sim.my_cls != certos[i]:
+				falha.call("filtro %s: tecla %d não escolheu %s" % [papel, i + 1, certos[i]])
+		uis.aleatorio(sim)
+		if not sim.my_cls in certos:
+			falha.call("filtro %s: ALEATÓRIO escolheu herói de outra função" % papel)
+	sim.my_cls = antes[0]
+	sim.sel_phase = antes[1]
+	uis.filtro = antes[2]
+	uis.grade_scroll = antes[3]
 
 
 # ---------------------------------------------------------------- anfitrião (rede/net.gd)
