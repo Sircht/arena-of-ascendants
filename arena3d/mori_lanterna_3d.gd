@@ -1,11 +1,11 @@
 extends Node3D
-# LANTERNA E FIO DE LUZ DO MORI. Só desenho: a regra é de herois/skills_mori.gd e o estado vem de m.chg_t.
+# LANTERNA E RAMO DE LÍRIOS DO MORI. Só desenho: a regra é de herois/skills_mori.gd e o estado vem de m.chg_t.
 # A lanterna plantada no chão é a mesma do cinto dele, recortada do próprio modelo: mesma malha, mesma pintura.
-# Um fio de luz sai da lanterna, no cinto ou no chão, até cada um que está no Elo. Medidas em metros.
+# Um ramo de lírios sai da lanterna, no cinto ou no chão, até cada um que está no Elo. Medidas em metros.
 
 const SM := preload("res://herois/skills_mori.gd")
 const Brilho := preload("res://arena3d/brilho_heroi.gd")
-const FIO := preload("res://shaders/runa_fio.gdshader")
+const FIO := preload("res://shaders/mori_elo.gdshader")
 const LUZ := Color(1.0, 0.72, 0.34)
 const NASCE_S := 0.22
 
@@ -127,7 +127,6 @@ func _novo_fio() -> Dictionary:
 	var mat := ShaderMaterial.new()
 	mat.shader = FIO
 	mat.set_shader_parameter("cor", LUZ)
-	mat.set_shader_parameter("largura", 0.34)
 	fio.material_override = mat
 	fio.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	fio.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 20, 80))
@@ -231,4 +230,4 @@ func _fios(c: Dictionary, ligados: Array, luz: Vector3, mundo: Callable, dt: flo
 			f["mat"].set_shader_parameter("ate", luz)
 		elif f["a"] <= 0.01:
 			f["de"] = null
-		f["mat"].set_shader_parameter("ativo", f["a"] * 0.8)
+		f["mat"].set_shader_parameter("ativo", f["a"])
