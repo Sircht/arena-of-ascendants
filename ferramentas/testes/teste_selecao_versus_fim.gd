@@ -112,8 +112,53 @@ static func _busca_filtro(sim, falha: Callable) -> void:
 				falha.call("função %s sem nome (%s) em data/textos_selecao.json" % [papel, lingua])
 	if tela.FF.simbolo("") == null:
 		falha.call("botão de todas as funções sem símbolo")
+	tela.filtro = ""
+	_rolagem_sala(sim, tela, falha)
 	tela.free()
 	_filtro_solo(sim, falha)
+
+
+# grade da sala: todo herói do jogo está nela, a rolagem alcança todos e nenhuma carta entra no COMO JOGAR
+static func _rolagem_sala(sim, tela, falha: Callable) -> void:
+	tela.size = Vector2(1920, 1080)
+	tela.recalcular()
+	for cls in sim.HEROIS.LISTA:
+		if not cls in tela.grade():
+			falha.call("%s fora da grade da sala (data/selecao_layout.json -> herois_grade)" % cls)
+	var topo_info: float = tela.ponto(tela.peca("info_centro")).y
+	var vistos := {}
+	for r in tela.rolagem_max() + 1:
+		tela.rolagem = r
+		for i in tela.na_grade().size() + 1:
+			if tela.carta_na_area(i):
+				vistos[i] = true
+				if tela.carta_rect(i).end.y > topo_info:
+					falha.call("carta %d da sala fica atrás do COMO JOGAR" % (i + 1))
+	if vistos.size() != tela.na_grade().size() + 1:
+		falha.call("a rolagem da sala não alcança todas as cartas")
+	# o topo mostra o nome do modo, nunca a chave do texto ("modo_4x2")
+	var sala := [sim.net.sala_cfg, sim.net.sala_vagas, sim.net.lobby_mode]
+	sim.net.sala_vagas = []
+	sim.net.lobby_mode = "4x2"
+	for modo in ["ascensao", "runas", "caos"]:
+		sim.net.sala_cfg = {"modo": modo}
+		if tela.nome_modo().begins_with("modo_"):
+			falha.call("seleção da sala mostra %s no lugar do nome do modo" % tela.nome_modo())
+	sim.net.sala_cfg = sala[0]
+	sim.net.sala_vagas = sala[1]
+	sim.net.lobby_mode = sala[2]
+	tela.rolagem = 0
+	for cls in tela.grade():
+		tela.olhando = cls
+		tela.mostrar_olhando()
+		if not tela.carta_na_area(tela.na_grade().find(cls)):
+			falha.call("escolher %s na sala não rolou a grade até ele" % cls)
+	tela.rolagem = tela.rolagem_max()
+	tela.filtro = "Lutador"
+	tela.lista_mudou()
+	if tela.rolagem != 0:
+		falha.call("filtrar na sala não voltou a grade para o começo")
+	tela.filtro = ""
 
 
 # seleção contra bots: clique, tecla de número e rolagem seguem só quem está na grade filtrada
