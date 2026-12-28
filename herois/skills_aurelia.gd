@@ -1,5 +1,5 @@
 extends RefCounted
-# AURELIA, a Paladina da Aurora (herói EM TESTE: veja HEROIS.EM_TESTE). Healer de linha de frente: bate de maça,
+# AURELIA, a Paladina da Aurora. Healer de linha de frente: bate de maça,
 # protege com luz e, na ult, abre as asas. Sozinha, toda cura e barreira é dela.
 # Os números vêm de data/balance.json -> "aurelia". Cura e barreira são fração da vida MÁXIMA de quem recebe.
 #

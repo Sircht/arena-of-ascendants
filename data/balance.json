@@ -1509,7 +1509,7 @@
     "penetracao_magica": 0.0,
     "penetracao_fisica_pct": 0.0,
     "penetracao_magica_pct": 0.0,
-    "_medidas": "Herói EM TESTE (herois/herois.gd, EM_TESTE). Cura e barreira são fração da vida máxima de quem recebe (0.05 = 5%).",
+    "_medidas": "Cura e barreira são fração da vida máxima de quem recebe (0.05 = 5%).",
     "skills": {
       "b": {
         "nome": "Maça da Aurora",

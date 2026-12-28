@@ -21,7 +21,7 @@ class SomFalso:
 
 
 class JogoFalso:
-	var ORDER: Array = ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
+	var ORDER: Array = ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia"]
 	var BAL: Dictionary = {}
 	var my_cls := "aion"
 	var my_pocao := "cura"
@@ -116,10 +116,13 @@ static func rodar(g) -> Array:
 	UIS.wheel(g, 1, centro_grade)
 	if UIS.grade_scroll != 1:
 		falhas.append("rodinha sobre card nao rolou a grade para baixo")
-	UIS.wheel(g, 1, centro_grade)
-	if UIS.grade_scroll != UIS.grade_max_scroll(g):
+	var fundo: int = UIS.grade_max_scroll(g)   # cresce com o elenco
+	for i in fundo:
+		UIS.wheel(g, 1, centro_grade)
+	if UIS.grade_scroll != fundo:
 		falhas.append("rodinha passou do limite de baixo da grade")
-	UIS.wheel(g, -1, centro_grade)
+	for i in fundo:
+		UIS.wheel(g, -1, centro_grade)
 	if UIS.grade_scroll != 0:
 		falhas.append("rodinha sobre card nao rolou a grade para cima")
 	UIS.wheel(g, -1, centro_grade)
@@ -144,7 +147,7 @@ static func rodar(g) -> Array:
 	if not UIS.arrastando_barra:
 		falhas.append("clique no polegar nao comecou o arrasto")
 	UIS.arrastar_barra(g, Vector2(polegar.x, UIS.grade_scrollbar_rect(g).end.y))
-	if UIS.grade_scroll != 1:
+	if UIS.grade_scroll != fundo:
 		falhas.append("arrastar o polegar para baixo nao rolou a grade")
 	UIS.arrastar_barra(g, Vector2(polegar.x, UIS.grade_scrollbar_rect(g).position.y))
 	if UIS.grade_scroll != 0:
@@ -222,7 +225,7 @@ static func rodar(g) -> Array:
 	# boneco exposto estavel: mesmo quadro ao longo do tempo simulado,
 	# para o Aion e para um heroi de cada categoria, sem troca de textura
 	# fora da troca de heroi escolhida pelo jogador
-	for cls in ["aion", "arc", "brom", "ves", "atlas", "daiken", "vorana", "mori"]:
+	for cls in ["aion", "arc", "brom", "ves", "atlas", "daiken", "vorana", "mori", "aurelia"]:
 		var quadro0: String = UIS.frame_destaque(g, cls)
 		for passo in range(49):
 			g.sel_anim = passo * 0.25

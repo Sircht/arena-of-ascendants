@@ -1,3 +1,9 @@
+## Próxima versão: Aurelia para todos
+- A Aurelia, Paladina da Aurora, está liberada para todos os jogadores, em todos os modos e na sala online. Os bots também escolhem ela.
+- Entraram a história e as frases dela, duas conquistas (100 abates e 50 vitórias), os títulos de maestria, a imagem de perfil e as cartas Rastro de Pólvora e Dominó.
+- A versão da rede passou para `aoa-lan-27`: todo mundo na sala precisa do jogo atualizado.
+- Teste da sala online: `ferramentas/teste_lan_aurelia.gd`. A lista de heróis em teste (`EM_TESTE` em `herois/herois.gd`) ficou vazia, pronta para o próximo.
+
 ## Próxima versão: mão da maça da Aurelia
 - A mão que segura a maça dobrava quase em ângulo reto e deixava um vão até o braçal. Agora ela para com a maça mais para o lado, o pulso fica natural em todas as animações e a luva entra no braçal.
 - Onde mexer: `PULSO_MAX` em `ferramentas/aurelia/poses.py`, a guarda em `BASE` de `animacao.py`, a luva em `modelo.py`.

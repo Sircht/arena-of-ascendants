@@ -1,6 +1,6 @@
 extends RefCounted
-# Aurelia (em teste): o terceiro golpe cura, o Golpe Solar fere e cura, a sobra da Égide vira cura, o salto termina
-# numa onda que empurra, a ult divide a cura, e ela não aparece para jogador comum nem para bot.
+# Aurelia: o terceiro golpe cura, o Golpe Solar fere e cura, a sobra da Égide vira cura, o salto termina
+# numa onda que empurra, a ult divide a cura, e ela está liberada para todos.
 
 const V := preload("res://herois/skills_aurelia.gd")
 
@@ -151,16 +151,15 @@ static func rodar(sim) -> Array:
 		curas.append(t[0].hp)
 	ok.call(curas[1] > curas[0] * 1.05, "sozinho ele não se cura mais na ult")
 
-	# em teste: jogador comum e hub não veem, administrador vê fora da rede, bot nunca escolhe
-	sim.state = "play"
+	# liberada: aparece para jogador comum, na luta e no hub, e os bots também escolhem
 	sim.is_adm = false
-	ok.call(not "aurelia" in sim.ORDER, "apareceu para jogador comum")
-	sim.is_adm = true
-	ok.call("aurelia" in sim.ORDER, "não apareceu para o administrador")
-	for i in 40:
-		ok.call(sim._pick_bot_hero([], []) != "aurelia", "um bot escolheu o herói em teste")
-	sim.state = "hub"
-	ok.call(not "aurelia" in sim.ORDER, "apareceu no hub")
+	for estado in ["play", "hub"]:
+		sim.state = estado
+		ok.call("aurelia" in sim.ORDER, "não apareceu para jogador comum em " + estado)
+	var bot_escolheu := false
+	for i in 400:
+		bot_escolheu = bot_escolheu or sim._pick_bot_hero([], []) == "aurelia"
+	ok.call(bot_escolheu, "nenhum bot escolheu a Aurelia")
 
 	for k in guarda:
 		sim.set(k, guarda[k])
