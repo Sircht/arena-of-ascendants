@@ -267,7 +267,8 @@ var dhome := Vector2.ZERO      # lugar onde o boneco volta
 var dojo_sim := false          # herói do simulador do Dojo (com vida e defesas reais), e não boneco de palha
 var dgolpes := 0               # golpes da sequência atual
 var dinicio := 0.0             # momento do primeiro golpe da sequência
-var dqueda_t := -1.0           # segundos até cair na última sequência (-1 = não caiu)
+var dqueda_t := -1.0           # segundos até cair na sequência atual (-1 = não caiu nela)
+var dultima_queda_t := -1.0    # segundos da última queda, fica na tela a sessão toda (-1 = nunca caiu)
 var dnova := true              # o próximo golpe começa uma sequência nova
 
 # ---- rede

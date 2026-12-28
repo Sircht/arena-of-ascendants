@@ -308,6 +308,7 @@ static func registrar_golpe(g, t, n: float, continuo: bool) -> void:
 	if t.hp <= 0.0:
 		# caiu: guarda quanto demorou e volta inteiro para a próxima tentativa
 		t.dqueda_t = g.gtime - t.dinicio
+		t.dultima_queda_t = t.dqueda_t   # fica visível até cair de novo, mesmo com sequência nova no meio
 		t.dnova = true
 		t.hp = t.maxhp
 		t.ghost_hp = t.maxhp
@@ -324,22 +325,25 @@ static func linhas_medidor(g, m) -> Array:
 		[TX.t("config.dojo.total"), "%d" % roundi(m.dtotal)],
 		[TX.t("config.dojo.maior"), "%d" % roundi(m.dbig)],
 		[TX.t("config.dojo.golpes"), "%d" % m.dgolpes]]
-	if m.dqueda_t >= 0.0:
-		out.append([TX.t("config.dojo.eliminado_em"), ("%.1f s" % m.dqueda_t).replace(".", ",")])
+	if m.dultima_queda_t >= 0.0:
+		out.append([TX.t("config.dojo.eliminado_em"), ("%.1f s" % m.dultima_queda_t).replace(".", ",")])
 	return out
 
 
 ## Medidor ao lado da barra de vida. `a` = topo da barra, em coordenadas de tela.
 static func desenhar_medidor(g, m, a: Vector2, barra_larg: float) -> void:
-	if g.gtime - m.dlast_t > float(bloco(g, "medidor").get("mostra_s", 8.0)):
-		return
 	var linhas := linhas_medidor(g, m)
+	if g.gtime - m.dlast_t > float(bloco(g, "medidor").get("mostra_s", 8.0)):
+		# medidor cheio some, mas o tempo da última queda fica sempre, numa linha só
+		if m.dultima_queda_t < 0.0 or not bool(bloco(g, "medidor").get("mostra_ultima_sempre", true)):
+			return
+		linhas = [linhas[linhas.size() - 1]]
 	var r := Rect2(a.x + barra_larg * 0.5 + 9.0, a.y - 6.0, 128.0, linhas.size() * 14.0 + 8.0)
 	g.draw_rect(r, Color(E.NOITE, 0.82))
 	g.draw_rect(Rect2(r.position, Vector2(2.0, r.size.y)), E.OURO)
 	for i in range(linhas.size()):
 		var y := r.position.y + 14.0 + i * 14.0
-		var forte: bool = i == 0 or i == 4
+		var forte: bool = i == 0 or (i == linhas.size() - 1 and m.dultima_queda_t >= 0.0)
 		UI.text(g, linhas[i][0], Vector2(r.position.x + 8.0, y), 10, E.APAGADO)
 		UI.text(g, linhas[i][1], Vector2(r.position.x + 8.0, y), 12 if forte else 11, E.OURO_CLARO if forte else E.MARFIM,
 			HORIZONTAL_ALIGNMENT_RIGHT, r.size.x - 14.0, forte)
