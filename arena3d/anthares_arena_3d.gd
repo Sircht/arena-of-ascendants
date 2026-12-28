@@ -14,6 +14,7 @@ const GIRO := PI / 8.0        # nenhuma lança bem atrás (é o lugar do eclipse
 const FRENTE := 0.62          # as da frente são menores para não tapar a luta
 const RAIO_CHAO := 12.1
 const MIOLO := 4.4            # daqui para dentro o chão nunca cai
+const LARGURA_MIN := 30.0     # metros de chão na tela para caber o anel aberto
 const INCLINACAO := 39.0      # graus; mais deitada que a câmera de partida, para o céu aparecer
 const PASSAGEM_S := 0.5
 
@@ -209,7 +210,8 @@ func atualizar(aberta: bool, centro: Vector3, anel: float, idade: float, cam: Ca
 	_corrente_mat.set_shader_parameter("some", clampf((idade - 0.55) / 0.25, 0.0, 1.0))
 
 
-## Câmera do duelo: parada no centro da arena, com o céu no alto da tela, e chega mais perto quando o anel fecha.
-static func camera(centro: Vector3, anel: float, proporcao: float) -> Dictionary:
-	return {"alvo": centro + Vector3(0, 0, -anel * 0.24), "inclinacao": INCLINACAO,
-		"largura": (anel * 2.35 + 8.0) * maxf(1.0, proporcao / 1.7778)}
+## Câmera do duelo: parada do começo ao fim, com o céu no alto da tela. `largura` é a da partida, para entrar e
+## sair sem zoom; só abre mais se o jogador usa uma vista tão perto que as lanças ficariam de fora.
+static func camera(centro: Vector3, largura: float, proporcao: float) -> Dictionary:
+	return {"alvo": centro + Vector3(0, 0, -2.6), "inclinacao": INCLINACAO,
+		"largura": maxf(largura, LARGURA_MIN * maxf(1.0, proporcao / 1.7778))}
