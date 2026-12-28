@@ -1,5 +1,5 @@
 {
- "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
+ "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
  "paleta": {
   "principal": "ff4a22",
   "nucleo": "ffe6b0",
@@ -26,24 +26,6 @@
    "vida": 0.36,
    "cor": "@principal:0.85",
    "nucleo": "@nucleo"
-  },
-  "brasa_no_chao": {
-   "tipo": "sprite",
-   "forma": "disco",
-   "ancora": "ponto",
-   "plano": "chao",
-   "altura_m": 0.06,
-   "tamanho_m": 1.7,
-   "vida": 2.0,
-   "escala": [
-    0.7,
-    1.0
-   ],
-   "entra": 0.04,
-   "sai": 0.7,
-   "cor": "@vermelho:0.75",
-   "nucleo": "@principal",
-   "importancia": "essencial"
   }
  },
  "skills": {
@@ -393,30 +375,6 @@
     {
      "tipo": "tremor",
      "forca": 2.0
-    }
-   ]
-  },
-  "brasa": {
-   "nome": "Marcha do Rei: o chão em brasa",
-   "preparo": [
-    {
-     "usa": "brasa_no_chao"
-    },
-    {
-     "usa": "chama_2d",
-     "ancora": "ponto",
-     "tamanho_m": 1.05,
-     "altura_m": 0.45,
-     "vida": 0.9
-    },
-    {
-     "usa": "chama_2d",
-     "ancora": "ponto",
-     "tamanho_m": 0.8,
-     "altura_m": 0.35,
-     "vida": 0.9,
-     "atraso": 0.85,
-     "importancia": "enfeite"
     }
    ]
   },

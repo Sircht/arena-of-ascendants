@@ -28,11 +28,10 @@ def corte(n, forte):
 
 
 R = {
-    "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
+    "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
     "paleta": {"principal": "ff4a22", "nucleo": "ffe6b0", "ouro": "ffb64a", "vermelho": "c81c14", "poeira": "b09a8c"},
     "modelos": {
         "fio_da_lanca": {"tipo": "rastro", "ancora": "osso", "osso": "fogo", "base": [0, .25, 0], "ponta": [0, 1.2, 0], "cauda_s": .13, "vida": .36, "cor": "@principal:0.85", "nucleo": "@nucleo"},
-        "brasa_no_chao": {"tipo": "sprite", "forma": "disco", "ancora": "ponto", "plano": "chao", "altura_m": .06, "tamanho_m": 1.7, "vida": 2.0, "escala": [.7, 1.0], "entra": .04, "sai": .7, "cor": "@vermelho:0.75", "nucleo": "@principal", "importancia": "essencial"},
     },
     "skills": {
         "corte_1": corte(1, False), "corte_2": corte(2, False), "corte_3": corte(3, True),
@@ -48,10 +47,6 @@ R = {
               "acerto": [usa("estouro_2d", tamanho_m=2.3), usa("riscos_2d", tamanho_m=2.2), usa("faiscas", quantidade=12), som("espeta", -2), tremor(2.5, .05)]},
         "e_joga": {"nome": "Exílio: o arremesso", "preparo": [usa("fio_da_lanca", vida=.4), usa("poeira_2d", tamanho_m=2.4, importancia="enfeite"), som("joga", -3), tremor(2.0)]},
         "shift": {"nome": "Marcha do Rei", "preparo": [usa("onda_chao", tamanho_m=3.6, vida=.36), usa("chama_2d", tamanho_m=2.4, altura_m=.7), usa("brasas", segue=True, quantidade=12), som("marcha", -3), tremor(2.0)]},
-        "brasa": {"nome": "Marcha do Rei: o chão em brasa", "preparo": [
-            usa("brasa_no_chao"),
-            usa("chama_2d", ancora="ponto", tamanho_m=1.05, altura_m=.45, vida=.9),
-            usa("chama_2d", ancora="ponto", tamanho_m=.8, altura_m=.35, vida=.9, atraso=.85, importancia="enfeite")]},
         "r": {"nome": "Duelo Real: o desafio", "preparo": [usa("carga_no_osso", osso="fogo", tamanho_m=1.5), usa("aviso_chao", importancia="enfeite"), som("desafio", -1)],
               "impacto": [usa("onda_chao", vida=.4), usa("luz_golpe", energia=2.6), tremor(3.0)]},
         "r_alvo": {"nome": "Duelo Real: o aviso no pé de quem foi escolhido", "acerto": [

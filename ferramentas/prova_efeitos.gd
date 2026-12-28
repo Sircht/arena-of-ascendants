@@ -44,7 +44,7 @@ func _rodar(pasta: String, cenas: String) -> void:
 	for i in range(8000):
 		await process_frame
 		sim = cena.sim
-		if sim == null:
+		if sim == null or cena.carregando:   # o ensaio do carregamento também põe lutadores em jogo
 			continue
 		if op.has("alvo") and sim.P.is_empty() and not sim.foe_cls.is_empty():
 			sim.foe_cls[0] = op["alvo"]   # troca o herói sorteado antes de montar os lutadores
