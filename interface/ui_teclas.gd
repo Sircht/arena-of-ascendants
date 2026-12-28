@@ -12,9 +12,9 @@ const SCROLL_CIMA := preload("res://assets/interface/binds/bind_scroll_cima.svg"
 const SCROLL_BAIXO := preload("res://assets/interface/binds/bind_scroll_baixo.svg")
 const GOLD := Color(0.94, 0.7, 0.29)
 const LINE := Color(0.42, 0.34, 0.25)
-const PANEL := Rect2(170, 30, 620, 540)
+const PANEL := Rect2(170, 9, 620, 582)
 const LINHA := 22.0
-const TOPO := 118.0                       # y da primeira ação
+const TOPO := 97.0                        # y da primeira ação
 const COL_TEC := Rect2(420, 0, 160, 20)   # x e largura da coluna Teclado
 const COL_PAD := Rect2(600, 0, 160, 20)   # x e largura da coluna Controle
 
@@ -34,7 +34,7 @@ static func celula(i: int, col: String) -> Rect2:
 
 
 static func botoes() -> Array:
-	var y := PANEL.end.y - 52.0
+	var y := PANEL.end.y - 47.0
 	return [[Rect2(PANEL.position.x + 40, y, 250, 36), "padrao", "PADRÃO"], [Rect2(PANEL.end.x - 290, y, 250, 36), "voltar", "VOLTAR"]]
 
 
@@ -135,7 +135,7 @@ static func draw(g) -> void:
 	if msg != "":
 		UI.text(g, msg, Vector2(PANEL.position.x, fy), 12, Color(1.0, 0.86, 0.5), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x, true)
 	# Acompanhar o fim da dica de zoom mesmo quando o idioma muda.
-	var fixas := "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + clique ping  ·  rodinha zoom"
+	var fixas := "Fixas: ESC / START pausa  ·  ENTER chat  ·  ALT + skill em você  ·  ALT + clique ping  ·  rodinha zoom"
 	UI.text(g, fixas, Vector2(PANEL.position.x, fy + 18), 9, Color(0.65, 0.68, 0.8), HORIZONTAL_ALIGNMENT_CENTER, PANEL.size.x)
 	var largura := ThemeDB.fallback_font.get_string_size(UI.IDIOMA.t(fixas), HORIZONTAL_ALIGNMENT_LEFT, -1, 9).x
 	var x_roda := PANEL.get_center().x + largura * 0.5 + 6.0

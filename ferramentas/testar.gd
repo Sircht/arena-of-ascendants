@@ -9,7 +9,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"duracao_max", "janela_parry", "dano_bloqueado", "atordoa_parry", "alcance", "velocidade", "velocidade_carregado",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco", "palma_atraso", "emergir_intervalo",
-	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
+	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "em_si", "cargas",
 	"trava_movimento_s", "velocidade_atirando", "luz_cura", "luz_aliado", "luz_sozinha", "luz_alcance", "escudo_sozinha", "sobra_vira_cura", "dano_brasa", "raio_brasa", "dashes", "tempo_dash", "batidas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
@@ -219,6 +219,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_decal_range.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_clique_basico.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mira_segurar.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_em_si.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_simbolos_svg.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_skill_svg.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_icones_pintados.gd").rodar(sim))
@@ -646,8 +647,8 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-27":
-		problems.append("Rede: VERSION deveria ser aoa-lan-27 (Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-28":
+		problems.append("Rede: VERSION deveria ser aoa-lan-28 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5
