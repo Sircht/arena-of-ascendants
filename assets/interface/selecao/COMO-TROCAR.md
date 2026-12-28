@@ -48,11 +48,11 @@ cadeado (`assets/interface/login/icone-cadeado.png`).
   `data/selecao_layout.json` -> `retratos` (`[x do meio, y do meio, lado]`, em pixels da imagem).
   Se um rosto ficar torto, ajuste esses três números.
 
-Herói que ainda não existe no jogo (hoje o **Aion**, que não tem bloco no `data/balance.json`) aparece
+Herói que ainda não existe no jogo (sem bloco no `data/balance.json`) aparece
 como EM BREVE, escuro e sem clique. Quando ele entrar no jogo, ele fica escolhível sozinho. A ordem da
 grade fica em `herois_grade` -> `ordem`. A última carta da grade é o ALEATÓRIO (só olha um herói
 livre, confirmar continua sendo decisão do jogador). Busca (`busca`), botões de símbolo por função (`filtros`; desenho em `interface/filtro_funcao.gd`, símbolos em `data/simbolos.json` -> `papeis`),
-grade (`grade`), informações (`info_centro`) e coluna de inimigos (`painel_inimigos`,
+grade (`grade`; mostra `linhas_visiveis` fileiras e rola o resto), informações (`info_centro`) e coluna de inimigos (`painel_inimigos`,
 `cartao_inimigo`) têm posição e tamanho no layout, desenhados pelo código com as cores do layout.
 
 ## Como trocar uma peça
