@@ -337,37 +337,20 @@ static func ornate_button(g, r: Rect2, label: String, size: int, hot: bool, enab
 
 
 # ---------------------------------------------------------------- retrato do herói
-# recorte do rosto: acha onde o desenho começa (pixels não transparentes) e pega um quadrado
-# em volta da cabeça, com uma folguinha em cima (o cabelo não fica mais cortado)
-static var _face := {}
+# assets/ui/rostos/<classe>.png: rosto pequeno tirado da mesma arte da seleção e da aba Personagens
+# (ferramentas/gerar_rostos.py), para o herói ser o mesmo no placar, nos abates, nos aliados, nas
+# cartas e no Dojo. Pequeno de propósito: abrir a arte inteira no meio da luta dava engasgo.
+static var _rostos := {}   # classe -> textura, lida uma vez
 
-static func face_rect(g, cls: String, tex: Texture2D) -> Rect2:
-	if _face.has(cls):
-		return _face[cls]
-	var sz := tex.get_size()
-	var out := Rect2(0, 0, sz.x, sz.x)
-	var img: Image = tex.get_image()
-	if img != null and not img.is_empty():
-		if img.is_compressed():
-			img.decompress()
-		var used := img.get_used_rect()
-		if used.size.x > 0:
-			var side := minf(float(used.size.x) * 0.92, float(used.size.y) * 0.55)
-			var cx := float(used.position.x) + float(used.size.x) * 0.5
-			# centro da cabeça: média dos pixels opacos no quinto de cima do desenho
-			var sx := 0.0
-			var n := 0
-			for y in range(used.position.y, used.position.y + int(used.size.y * 0.2)):
-				for x in range(used.position.x, used.end.x):
-					if img.get_pixel(x, y).a > 0.5:
-						sx += x
-						n += 1
-			if n > 20:
-				cx = clampf(sx / n, float(used.position.x) + side * 0.5, float(used.end.x) - side * 0.5)
-			var top := float(used.position.y) - side * 0.06
-			out = Rect2(cx - side * 0.5, top, side, side)
-	_face[cls] = out
-	return out
+static func caminho_rosto(cls: String) -> String:
+	return "res://assets/ui/rostos/%s.png" % cls
+
+
+static func rosto(cls: String) -> Texture2D:
+	if not _rostos.has(cls):
+		var p := caminho_rosto(cls)
+		_rostos[cls] = load(p) if ResourceLoader.exists(p) else null
+	return _rostos[cls]
 
 
 static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0) -> void:
@@ -378,11 +361,10 @@ static func portrait(g, cls: String, r: Rect2, dim: bool = false, a: float = 1.0
 	g.draw_polygon(PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]), PackedColorArray([top, top, bot, bot]))
 	if not dim:
 		g.draw_circle(r.get_center() + Vector2(0, r.size.y * 0.08), r.size.x * 0.42, Color(col, 0.22 * a))
-	var tex: Texture2D = g.get_tex(cls, "idle") if g.ORDER.has(cls) else null
+	var tex := rosto(cls)
 	if tex != null:
-		var src := face_rect(g, cls, tex)
 		var inner := r.grow(-2.0)
-		g.draw_texture_rect_region(tex, inner, src, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
+		g.draw_texture_rect(MOLDURA.reduzida(g, tex, caminho_rosto(cls), inner.size.x), inner, false, Color(0.42, 0.42, 0.48, a) if dim else Color(1, 1, 1, a))
 	# moldura: fio escuro, fio dourado, fio da cor do herói por dentro e cantos com gema
 	var gd := GOLD.darkened(0.25) if dim else GOLD
 	g.draw_rect(r.grow(1.0), Color(0, 0, 0, 0.7 * a), false, 1.0)
@@ -467,17 +449,11 @@ static func foto_redonda(g, icone: String, cls: String, r: Rect2, dim: bool = fa
 		if tex != null:
 			var lado := minf(tex.get_width(), tex.get_height())
 			src = Rect2((tex.get_size() - Vector2(lado, lado)) * 0.5, Vector2(lado, lado))
-	elif ResourceLoader.exists("res://assets/%s/retrato_padronizado.png" % cls):   # o mesmo retrato da seleção
-		chave = "res://assets/%s/retrato_padronizado.png" % cls
-		tex = g.ui_tex(chave) if g.has_method("ui_tex") else load(chave)
+	else:   # o mesmo rosto do placar
+		chave = caminho_rosto(cls)
+		tex = rosto(cls)
 		if tex != null:
-			src = Rect2(Vector2.ZERO, Vector2.ONE * minf(tex.get_width(), tex.get_height()))
-	elif g.ORDER.has(cls):
-		g.draw_circle(r.get_center(), r.size.x * 0.42, Color(CLS_COL.get(cls, GOLD), 0.22), true, -1.0, true)
-		tex = g.get_tex(cls, "idle")
-		chave = "rosto_" + cls
-		if tex != null:
-			src = face_rect(g, cls, tex)
+			src = Rect2(Vector2.ZERO, tex.get_size())
 	if tex != null:
 		g.draw_texture_rect(MOLDURA.redonda(g, tex, chave, src, r.size.x), r, false, Color(0.45, 0.45, 0.5) if dim else Color.WHITE)
 
