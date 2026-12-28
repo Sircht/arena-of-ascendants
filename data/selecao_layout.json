@@ -489,47 +489,11 @@
   }
 },
   "selecao_solo": {
-    "explicacao": "Números da seleção solo contra bots (interface/ui_select.gd), em pixels do quadro lógico 960x600, que escala igual para 720p e 1080p. Grade de cartas, painel COMO JOGAR e herói em destaque. O painel empilha o texto medido e corta com reticências no máximo de linhas, sem sobreposição. bloco_modo_bots desligado tira o bloco de modo e bots do topo direito, desenho, clique e tecla M juntos, porque modo e dificuldade já foram escolhidos antes de entrar na seleção. O subtítulo do modo continua como leitura.",
-    "bloco_modo_bots": false,
-    "chips_y": 78,
+    "explicacao": "Seleção contra bots (interface/ui_select.gd). Cores, letra e margens são as do hub (interface/hub/estilo.gd); aqui só a grade: colunas, fileiras que aparecem de uma vez (o resto rola) e quantas fileiras a rodinha anda.",
     "grade": {
-      "x": 176,
-      "y": 112,
-      "colunas": 4,
-            "linhas_visiveis": 2,
-      "largura_carta": 102,
-      "altura_carta": 126,
-      "espaco_x": 6,
-      "espaco_y": 8,
+      "colunas": 8,
+      "linhas_visiveis": 2,
       "passo_rodinha": 1
-    },
-    "pocao": {
-      "x": 176,
-      "y": 509,
-      "largura": 132,
-      "altura": 58,
-      "espaco": 8
-    },
-    "info": {
-      "x": 176,
-      "y": 378,
-      "largura": 434,
-      "altura": 124,
-      "margem": 8,
-      "titulo_tamanho": 15,
-      "frase_tamanho": 13,
-      "frase_max_linhas": 2,
-      "skill_tamanho": 14,
-      "desc_tamanho": 13,
-      "desc_max_linhas": 2,
-      "espaco_antes_skill": 8
-    },
-    "destaque": {
-      "centro_x": 788,
-      "pe_y": 392,
-      "altura_arte": 290,
-      "seta_esquerda": false,
-      "seta_direita": false
     }
   }
 }

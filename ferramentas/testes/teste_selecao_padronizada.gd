@@ -21,9 +21,8 @@ static func rodar(sim) -> Array:
 		return problemas
 	_retratos(d, falha)
 	_artes(d, falha)
-	_texto_solo(sim, d, falha)
 	_texto_sala(sim, d, falha)
-	_grade_sem_sobreposicao(sim, falha)
+	_grade_sem_sobreposicao(falha)
 	_texto_destaque(sim, d, falha)
 	print("   seleção padronizada: ok = %s" % str(problemas.is_empty()))
 	return problemas
@@ -71,34 +70,6 @@ static func _artes(d: Dictionary, falha: Callable) -> void:
 				falha.call("arte padronizada de %s com %s diferente dos outros" % [cls, campo])
 
 
-# painel COMO JOGAR solo: frase e descrição de todos os heróis cabem empilhadas no painel
-static func _texto_solo(sim, d: Dictionary, falha: Callable) -> void:
-	var info: Dictionary = d.get("selecao_solo", {}).get("info", {})
-	var f := UI.body_font()
-	var largura := float(info.get("largura", 434)) - float(info.get("margem", 14)) * 2.0
-	var frase_tam := int(info.get("frase_tamanho", 13))
-	var desc_tam := int(info.get("desc_tamanho", 13))
-	var frase_max := int(info.get("frase_max_linhas", 2))
-	var desc_max := int(info.get("desc_max_linhas", 2))
-	# altura empilhada no pior caso (frase e descrição no máximo de linhas)
-	var pior := float(info.get("margem", 14)) + float(info.get("titulo_tamanho", 15)) * 0.8 \
-		+ f.get_height(frase_tam) * (0.9 + float(frase_max - 1)) \
-		+ float(info.get("espaco_antes_skill", 8)) + f.get_height(int(info.get("skill_tamanho", 14))) * 0.9 \
-		+ f.get_height(desc_tam) * (0.95 + float(desc_max - 1)) + f.get_height(desc_tam) * 0.3
-	if pior > float(info.get("altura", 122)):
-		falha.call("texto do painel solo não cabe na altura (%.0f > %.0f)" % [pior, float(info.get("altura", 122))])
-	for cls in HEROIS:
-		var bd: Dictionary = sim.BAL.get(cls, {})
-		var frase := UIS.cortar_texto(f, str(bd.get("frase", "")), largura, frase_tam, frase_max)
-		if UIS.linhas_texto(f, frase, largura, frase_tam) > frase_max:
-			falha.call("frase de %s passa de %d linhas no painel solo" % [cls, frase_max])
-		for chave in ["b", "q", "e", "r", "s"]:
-			var desc := UIS.cortar_texto(f, UI.CONTA.descricao(sim, cls, chave, bd.get("skills", {}).get(chave, {})),
-				largura, desc_tam, desc_max)
-			if UIS.linhas_texto(f, desc, largura, desc_tam) > desc_max:
-				falha.call("descrição %s de %s passa de %d linhas no painel solo" % [chave, cls, desc_max])
-
-
 # painel COMO JOGAR da sala: mesma conta, em pixels do quadro 1920x1080
 static func _texto_sala(sim, d: Dictionary, falha: Callable) -> void:
 	var info: Dictionary = d.get("info_centro", {})
@@ -127,20 +98,26 @@ static func _texto_sala(sim, d: Dictionary, falha: Callable) -> void:
 				falha.call("descrição %s de %s passa de %d linhas no painel da sala" % [chave, cls, desc_max])
 
 
-# grade, painel, poções e CONFIRMAR sem se encostar no quadro lógico 960x600
-static func _grade_sem_sobreposicao(sim, falha: Callable) -> void:
-	var info: Dictionary = UIS.solo().get("info", {})
-	var painel := Rect2(float(info.get("x", 176)), float(info.get("y", 378)),
-		float(info.get("largura", 434)), float(info.get("altura", 122)))
-	for i in range(8):
-		var carta := UIS.card_rect(sim, i)
-		if carta.intersects(painel):
-			falha.call("carta %d da grade sobrepõe o painel COMO JOGAR" % (i + 1))
-		if not Rect2(0, 0, 960, 600).encloses(carta):
-			falha.call("carta %d da grade vaza da tela" % (i + 1))
-	if painel.intersects(UIS.ready_rect()) or painel.intersects(UIS.pocao_rect("cura")) \
-			or painel.intersects(UIS.pocao_rect("escudo")):
-		falha.call("painel COMO JOGAR sobrepõe poção ou CONFIRMAR")
+# seleção contra bots: grade, painel, ícones, poções e botões sem se encostar e dentro da tela,
+# na tela 4:3 (sem sobra dos lados) e na 16:9
+static func _grade_sem_sobreposicao(falha: Callable) -> void:
+	var sobra0: float = UIS.E.sobra
+	for sobra in [0.0, UIS.E.SOBRA_MAX]:
+		UIS.E.sobra = sobra
+		var tela := Rect2(-sobra, 0, 960.0 + sobra * 2.0, 600)
+		var pecas := {"grade": UIS.grade_area(), "Como jogar": UIS.info_rect(), "Voltar": UIS.voltar_rect(), "cura": UIS.pocao_rect("cura"),
+			"escudo": UIS.pocao_rect("escudo"), "Confirmar": UIS.ready_rect(), "Aleatório": UIS.aleatorio_rect(), "último filtro": UIS.chip_rect(7)}
+		var nomes := pecas.keys()
+		for i in nomes.size():
+			if not tela.encloses(pecas[nomes[i]]):
+				falha.call("%s vaza da tela (sobra %d)" % [nomes[i], sobra])
+			for j in range(i + 1, nomes.size()):
+				if (pecas[nomes[i]] as Rect2).intersects(pecas[nomes[j]]):
+					falha.call("%s encosta em %s (sobra %d)" % [nomes[i], nomes[j], sobra])
+		for i in UIS.FORMA + 1:
+			if not UIS.info_rect().encloses(UIS.skill_rect(i)):
+				falha.call("ícone %d vaza do Como jogar (sobra %d)" % [i, sobra])
+	UIS.E.sobra = sobra0
 
 
 # destaque da sala: faixa de função, título e nomes das habilidades cabem sem vazar
