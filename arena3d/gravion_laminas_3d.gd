@@ -178,6 +178,12 @@ func atualizar(sim, mundo: Callable, ve: Callable) -> void:
 				continue
 			var pe: Vector3 = mundo.call(l[0], l[1])
 			var idade := agora - float(l[3])
+			if idade < 0.0:   # lançada pelo Shift, ainda no ar: sai da mão e desce até o ponto
+				var ida := clampf(1.0 + idade / maxf(0.05, float(sim.sk(m, "s").get("voo_lamina", 0.2))), 0.0, 1.0)
+				var mao: Vector3 = mundo.call(m.x, m.y) + Vector3(0, 1.3, 0)
+				var rumo: Vector3 = pe - mao
+				_por(mao + rumo * ida, rumo, DE_FRENTE, 1.45)
+				continue
 			var resta := float(l[4]) - agora
 			var k := clampf(idade / 0.10, 0.0, 1.0)
 			var some := clampf(resta / 0.30, 0.0, 1.0)

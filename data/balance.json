@@ -1712,7 +1712,7 @@
       },
       "s": {
         "nome": "Atração",
-        "desc": "É puxado até a lâmina cravada mais perto do mouse, cortando no caminho. Sem lâmina por perto, lança uma e vai até ela. Cortar um inimigo marcado gasta a marca e zera a recarga.",
+        "desc": "É puxado até a lâmina cravada mais perto do mouse, cortando no caminho. Sem lâmina por perto, lança uma, espera ela cravar e voa até ela. Cortar um inimigo marcado gasta a marca e zera a recarga.",
         "indicador": "dash",
         "tipo_dano": "fisico",
         "escala_forca": 0.4,
@@ -1721,6 +1721,8 @@
         "dano": 70.0,
         "distancia": 240.0,
         "distancia_sem_lamina": 120.0,
+        "voo_lamina": 0.2,
+        "velocidade_voo": 460.0,
         "velocidade": 1050.0,
         "raio": 26.0,
         "duracao": 0.22

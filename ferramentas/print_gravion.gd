@@ -57,6 +57,11 @@ func _cena(pasta: String, nome: String) -> void:
 			await _gravar(dir, log, 0.1)
 			await _tecla("dash")
 			await _gravar(dir, log, 0.8)
+		"voo":   # Shift sem lâmina: ela voa, crava e puxa
+			m.gravion_laminas = []
+			sim.mira3d = func() -> Vector2: return Vector2(m.x + 180.0, m.y + 60.0)
+			await _tecla("dash")
+			await _gravar(dir, log, 0.7)
 		"ult":
 			sim.mira3d = func() -> Vector2: return Vector2(sim.P[2].x, sim.P[2].y + 20.0)
 			await _tecla("r")

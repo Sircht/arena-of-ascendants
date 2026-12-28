@@ -103,6 +103,11 @@ static func rodar(sim) -> Array:
 	var x0: float = a.x
 	a.mx = 1.0
 	a.ps = true
+	_andar(sim, 0.13)
+	ok.call(absf(a.x - x0) < 16.0 and a.dash <= 0.0 and a.gravion_laminas.size() == 1, "sem lâmina ele tem de esperar a lâmina cravar: andou %s" % absf(a.x - x0))
+	ok.call(SG.cravadas(a, sim.gtime).is_empty(), "lâmina no ar já conta como cravada")
+	_andar(sim, 0.12)
+	ok.call(a.dash > 0.0 and absf(a.x - x0) < 100.0, "o puxão tem de ser um voo, não um salto")
 	_andar(sim, 0.4)
 	a.mx = 0.0
 	ok.call(absf(a.x - x0) > 60.0 and a.cd["s"] > 5.0, "sem lâmina a Atração não foi para a frente")

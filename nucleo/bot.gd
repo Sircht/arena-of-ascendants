@@ -893,7 +893,7 @@ static func _skills_gravion(g, m, f, d: float, u: Vector2, r: float, ult: bool, 
 	var G = g.SK["gravion"]
 	var alvo := Vector2(f.x, f.y)
 	var eu := Vector2(m.x, m.y)
-	var chao: Array = G.cravadas(m)
+	var chao: Array = G.cravadas(m, g.gtime)
 	var bola = G.esfera(g, m)
 	if bola != null:
 		var falta := alvo - Vector2(bola["x"], bola["y"])

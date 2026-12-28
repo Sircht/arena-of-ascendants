@@ -27,8 +27,9 @@ static func meta(o, k: String, def = 0.0):
 	return o.get_meta(k) if o.has_meta(k) else def
 
 
-static func cravadas(m) -> Array:
-	return m.gravion_laminas.filter(func(l): return l.size() < 6)
+## Com `agora`, deixa de fora a que o Shift lançou e ainda está no ar (nasce no futuro).
+static func cravadas(m, agora := INF) -> Array:
+	return m.gravion_laminas.filter(func(l): return l.size() < 6 and l[3] <= agora)
 
 
 static func marcado(g, m, alvo) -> bool:
@@ -48,7 +49,7 @@ static func lamina_do_shift(g, m) -> Array:
 	var melhor := []
 	var falta := INF
 	var alc := float(g.sk(m, "s").get("distancia", 240.0))
-	for l in cravadas(m):
+	for l in cravadas(m, g.gtime):
 		if Vector2(l[0] - m.x, l[1] - m.y).length() > alc:
 			continue
 		var d := Vector2(l[0] - m.ax, l[1] - m.ay).length()
@@ -72,7 +73,7 @@ static func zerar(m) -> void:
 	m.gravion_marca_de = null
 	m.set_meta("gv_pisadas", [])
 	m.set_meta("gv_afiada", false)
-	for k in ["gv_dash", "gv_volta", "gv_voando"]:
+	for k in ["gv_dash", "gv_puxa", "gv_volta", "gv_voando"]:
 		m.set_meta(k, {})
 
 
@@ -103,7 +104,7 @@ static func _passo_passiva(g, m) -> void:
 	var B: Dictionary = g.BAL["gravion"]
 	var raio := float(B.get("passiva_raio", 36.0))
 	var pisadas: Array = meta(m, "gv_pisadas", [])
-	for l in cravadas(m):
+	for l in cravadas(m, g.gtime):
 		if l[3] in pisadas or Vector2(l[0] - m.x, l[1] - m.y).length() > raio:
 			continue
 		m.set_meta("gv_pisadas", pisadas.slice(-11) + [l[3]])
@@ -121,7 +122,7 @@ static func act(g, m) -> void:
 		_dobrar(g, m, esfera(g, m))
 	elif m.pq and m.cd["q"] <= 0.0:
 		q_desvio(g, m)
-	elif m.pe and m.cd["e"] <= 0.0 and not cravadas(m).is_empty():
+	elif m.pe and m.cd["e"] <= 0.0 and not cravadas(m, g.gtime).is_empty():
 		e_retorno(g, m)
 	elif m.fire and m.cd["b"] <= 0.0:
 		basico(g, m)
@@ -135,6 +136,7 @@ static func passo(g, m) -> void:
 		m.gravion_laminas = m.gravion_laminas.filter(func(l): return g.gtime < (l[5] + VOLTA_S if l.size() > 5 else l[4]))
 	_passo_passiva(g, m)
 	_passo_volta(g, m)
+	_passo_puxao(g, m)
 	_passo_atracao(g, m)
 	_passo_arremessados(g, m)
 	for p in g.proj:
@@ -279,7 +281,7 @@ static func e_retorno(g, m) -> void:
 	var lista := []
 	for l in m.gravion_laminas:
 		var n: Array = l.duplicate()
-		if n.size() < 6:
+		if n.size() < 6 and n[3] <= g.gtime:
 			n.append(g.gtime)
 			n[4] = g.gtime + 5.0
 		lista.append(n)
@@ -321,10 +323,39 @@ static func shift(g, m, a: float) -> void:
 		var alvo: Vector2 = Vector2(m.x, m.y) + Vector2.from_angle(a) * float(S.get("distancia_sem_lamina", 120.0))
 		alvo = g.medir_destino_dash_ate(m, alvo)
 		l = cravar(g, m, alvo.x, alvo.y, a)
+		var voo := float(S.get("voo_lamina", 0.2))   # a lâmina voa, crava e só então puxa
+		l[3] += voo
+		l[4] += voo
+		m.f = a
+		m.lock = voo + 0.02
+		m.lmv = 0.35
+		g.set_sp(m, ["lanca1"], voo + 0.1)
 		g.fx.skill("gravion/lanca", m)
+		m.set_meta("gv_puxa", {"lamina": l})
+		return
+	_puxar(g, m, l, float(S.get("velocidade", 1050.0)))
+
+
+# espera a lâmina lançada cravar; atordoado ou preso antes disso, ela fica no chão e ele não vai
+static func _passo_puxao(g, m) -> void:
+	var c: Dictionary = meta(m, "gv_puxa", {})
+	if c.is_empty():
+		return
+	var l: Array = c["lamina"]
+	if m.stun <= 0.0 and m.root <= 0.0 and g.gtime < l[3]:
+		return
+	m.set_meta("gv_puxa", {})
+	if m.stun > 0.0 or m.root > 0.0 or not l in m.gravion_laminas:
+		return
+	g.fx.skill("gravion/crava", m, {"x": l[0], "y": l[1]})
+	m.lock = 0.0
+	_puxar(g, m, l, float(g.sk(m, "s").get("velocidade_voo", 460.0)))
+
+
+static func _puxar(g, m, l: Array, velocidade: float) -> void:
 	var destino: Vector2 = g.medir_destino_dash_ate(m, Vector2(l[0], l[1]))
 	var d := destino - Vector2(m.x, m.y)
-	m.dash = clampf(d.length() / float(S.get("velocidade", 1050.0)), 0.09, 0.26)
+	m.dash = clampf(d.length() / velocidade, 0.09, 0.28)
 	m.steer = false
 	m.dash_destino_x = destino.x
 	m.dash_destino_y = destino.y

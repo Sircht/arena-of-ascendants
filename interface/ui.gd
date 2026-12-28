@@ -1171,7 +1171,7 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 	elif m.cls == "aurelia":
 		frac_passiva = g.SK["aurelia"].luz_fracao(m)   # cheio = o próximo golpe cura
 	elif m.cls == "gravion":
-		frac_passiva = clampf(float(g.SK["gravion"].cravadas(m).size()) / maxf(1.0, float(g.sk(m, "b").get("limite", 6.0))), 0.0, 1.0)   # lâminas no chão
+		frac_passiva = clampf(float(g.SK["gravion"].cravadas(m, g.gtime).size()) / maxf(1.0, float(g.sk(m, "b").get("limite", 6.0))), 0.0, 1.0)   # lâminas no chão
 	elif m.cls == "mag":
 		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
