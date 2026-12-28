@@ -64,6 +64,7 @@
       "run",
       "stun"
     ],
+    "pernas_vivas": {"_nota": "As pernas andam por baixo do combo de espada (arena3d/pernas_vivas.gd): ele nunca desliza batendo em movimento.", "clipe": "run", "vel_ref_m_s": 5.75, "vel_min_m_s": 1.0, "troca_s": 0.1, "torcao_graus": 70, "golpe_ate": 0.62, "virada_graus_s": 320, "raiz": "Root", "quadril": "hips", "tronco": "spine", "ossos": ["thigh.R", "shin.R", "foot.R", "thigh.L", "shin.L", "foot.L", "saia_FR", "saia_R", "saia_TR", "saia_FL", "saia_L", "saia_TL"]},
     "locomocao": {
       "_nota": "Peso de duelista (arena3d/peso_corpo.gd, vem com a branch do Atlas; sem ela este bloco e ignorado). So desenho: velocidade, mira e golpe nao mudam.",
       "giro_graus_s": 640,
