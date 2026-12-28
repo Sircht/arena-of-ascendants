@@ -6,7 +6,7 @@ extends RefCounted
 #    linha deixa lento. Longe demais do Tekton, o obelisco volta para ele. O novo dá lugar ao mais antigo.
 #    Só ataque básico quebra obelisco, em "golpes" golpes, no máximo um a cada "intervalo_golpe" s.
 # M1 Prisma: tiro que, ao tocar um obelisco dele, dobra e vai mais forte no inimigo mais perto dali.
-# Q  Erguer Obelisco: cai do céu, fere e empurra. Duas cargas.
+# Q  Erguer Obelisco: cai do céu, fere e empurra. Três cargas acumuláveis, recarga por carga (data/balance.json).
 # E  Fechar a Linha: as linhas acendem; quem cruza leva dano e fica preso. Com um obelisco só, a linha vai até o Tekton.
 # R  Pirâmide Celeste: três obeliscos viram uma prisão. Tocar na parede atordoa, dentro dói e atrasa, no fim desaba.
 #    Quebrar um obelisco abre as duas paredes dele e cancela o desabamento.
@@ -129,7 +129,7 @@ static func _tirar(m, o: Array) -> void:
 static func _devolver(g, m) -> void:
 	var cheio := float(g.sk(m, "q").get("recarga", 7.0))
 	var parte := cheio * float(_p(g).get("devolve", 0.5))
-	if int(m.chg.get("q", 2)) >= g.max_charges(m, "q"):
+	if int(m.chg.get("q", g.max_charges(m, "q"))) >= g.max_charges(m, "q"):
 		return
 	var soma: float = float(m.chg_t.get("q", 0.0)) + parte
 	if int(m.chg["q"]) <= 0:
