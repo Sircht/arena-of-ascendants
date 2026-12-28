@@ -18,7 +18,6 @@ extends RefCounted
 const IMPACTO := preload("res://combate/impacto.gd")
 const CARTAS := preload("res://nucleo/cartas.gd")
 const MORI := preload("res://herois/skills_mori.gd")
-const VORAZ := preload("res://herois/skills_voraz.gd")
 const FB := preload("res://combate/feedback.gd")
 const STATUS := preload("res://interface/status_personagem.gd")   # efeitos especiais das cartas (todos contra todos)
 
@@ -387,7 +386,6 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 			g.sfx.play("escudo_quebra", -4.0)
 		if n <= 0.0:
 			g.ft(t, "ESCUDO!", Color(0.45, 0.75, 1.0), 14, 0.7)
-	n = VORAZ.absorver(g, t, n)   # Reserva: a segunda barra apanha antes da vida
 	n = MORI.limitar(g, t, n, hsrc)   # Vigília Eterna: ninguém passa do piso de vida lá dentro
 	n = MORI.dividir(g, t, n, hsrc)   # Elo da Lanterna: os ligados dividem o golpe
 	var real := minf(n, t.hp)

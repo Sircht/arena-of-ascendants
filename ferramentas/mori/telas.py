@@ -33,22 +33,27 @@ def fundo_vela(n):
     return Image.fromarray(np.clip(noite * (1.15 - d[..., None] * .6) + brilho * k * .8, 0, 255).astype(np.uint8)).convert("RGBA")
 
 
-if __name__ == "__main__":
-    r = limpar(Image.open(sys.argv[1]))
+def montar(heroi, corpo, avatar, rosto):
+    """rosto = (x do meio, y do meio, meia largura) na arte de 1024 x 1536; avatar = imagem quadrada ou None"""
+    r = limpar(Image.open(corpo))
     sel = quadro(r, 1024, 1536, 24)
     for n in ("selecao", "splash_padronizada"):
-        sel.save(os.path.join(RAIZ, f"assets/mori/{n}.png"))
-    cx, cy, m = 494, 330, 232                                             # rosto na arte de 1024 x 1536
-    rosto = r.crop((cx - m, cy - m, cx + m, cy + m)).resize((1024, 1024), Image.LANCZOS)
-    rosto = Image.merge("RGBA", (*rosto.convert("RGB").filter(ImageFilter.UnsharpMask(3, 60, 2)).split(), rosto.getchannel("A")))
+        sel.save(os.path.join(RAIZ, f"assets/{heroi}/{n}.png"))
+    cx, cy, m = rosto
+    busto = r.crop((cx - m, cy - m, cx + m, cy + m)).resize((1024, 1024), Image.LANCZOS)
+    busto = Image.merge("RGBA", (*busto.convert("RGB").filter(ImageFilter.UnsharpMask(3, 60, 2)).split(), busto.getchannel("A")))
     y, x = np.mgrid[0:1024, 0:1024]
-    ret = np.asarray(rosto).copy()
+    ret = np.asarray(busto).copy()
     ret[..., 3] = ret[..., 3] * np.clip(505 - np.hypot(x - 511.5, y - 511.5), 0, 1)
     for n in ("retrato", "retrato_padronizado"):
-        Image.fromarray(ret).save(os.path.join(RAIZ, f"assets/mori/{n}.png"))
-    if len(sys.argv) > 2:
-        av = Image.open(sys.argv[2]).convert("RGB")
+        Image.fromarray(ret).save(os.path.join(RAIZ, f"assets/{heroi}/{n}.png"))
+    if avatar:
+        av = Image.open(avatar).convert("RGB")
     else:
         av = fundo_vela(1024)
-        av.alpha_composite(rosto)
-    av.convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(RAIZ, "assets/colecao/avatares/mori.webp"), quality=92)
+        av.alpha_composite(busto)
+    av.convert("RGB").resize((512, 512), Image.LANCZOS).save(os.path.join(RAIZ, f"assets/colecao/avatares/{heroi}.webp"), quality=92)
+
+
+if __name__ == "__main__":
+    montar("mori", sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else None, (494, 330, 232))

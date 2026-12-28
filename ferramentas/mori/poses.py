@@ -4,6 +4,7 @@ Contas de rotação e IK são as mesmas da Vesper."""
 import importlib.util
 import os
 import numpy as np
+import modelo
 from modelo import JUNTAS, J, PEGA, PA, ESCUDO
 
 _s = importlib.util.spec_from_file_location("poses_vesper", os.path.join(os.path.dirname(os.path.abspath(__file__)), "../vesper/poses.py"))
@@ -11,6 +12,9 @@ _m = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(_m)
 v, unit, rot, euler, quat, dequat, meio_giro, quadro, dois_ossos = (getattr(_m, k) for k in ("v", "unit", "rot", "euler", "quat", "dequat", "meio_giro", "quadro", "dois_ossos"))
 PULSO = 68.0            # maior dobra do pulso em graus
+# a Aurelia usa esta mesma pose com o pé e o osso da arma dela
+PE = getattr(modelo, "PE", dict(meia=.15, tras=-.21, frente=.39, alto=.160))
+OSSO_ARMA = getattr(modelo, "OSSO_ARMA", "pa")
 
 
 def aponta(az, el):
@@ -82,7 +86,7 @@ def resolver(p, erros):
     for lado, k in (("R", "d"), ("L", "e")):
         b = "foot." + lado
         F = euler(p[k + "p"], p[k + "w"], 0)
-        baixo = min((F @ v(sx * .15, -.160, z))[1] for sx in (-1, 1) for z in (-.21, .39))
+        baixo = min((F @ v(sx * PE["meia"], -PE["alto"], z))[1] for sx in (-1, 1) for z in (PE["tras"], PE["frente"]))
         pes[lado] = (v(Q[b][0] + p[k + "x"], p[k + "y"] - baixo, Q[b][2] + p[k + "z"]), F)
     R["hips"] = euler(p["hp"], p["hw"], p["hr"])
     for _ in range(12):                                     # o quadril desce se a perna não alcança o pé
@@ -126,7 +130,7 @@ def resolver(p, erros):
         W = R["chest"] @ v(p[m + "c"] * s, -.55, -.55)
         eixo = -M[:, 1] if m == "r" else M[:, 0]
         falta = mao(R, T, lado, ombro, pega, W, eixo, erros)
-        arma = "pa" if m == "r" else "escudo"
+        arma = OSSO_ARMA if m == "r" else "escudo"
         R[arma], T[arma] = M, pega + falta
     G = R["Root"]
     for b in T:

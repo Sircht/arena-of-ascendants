@@ -10,6 +10,7 @@ extends Node3D
 # Escudo, buff e cura são feitos aqui, do zero (shader + partículas), sem copiar o pack.
 # Tudo é só visual: lê o estado dos lutadores (escudo, vida, buffs) e não mexe na regra.
 
+const AURELIA := preload("res://herois/skills_aurelia.gd")
 const CRISP := "res://addons/crisp_juice_fx/fx3d/"
 const CRISP_CENAS := {"fogo": "elements/fire_3d.tscn", "acerto": "combat/hit_impact_3d.tscn",
 	"fumaca": "elements/smoke_puff_3d.tscn", "brilhos": "magic/magic_sparkles_3d.tscn"}
@@ -149,7 +150,8 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 		# ESCUDO: bolha enquanto houver escudo; estala quando acaba
 		var esc := float(m.escudo)
 		if esc > 0.5 and e["bolha"] == null:
-			e["bolha"] = _bolha(pe)
+			e["cor_bolha"] = _cor_da_bolha(m, lutadores)
+			e["bolha"] = _bolha(pe, e["cor_bolha"])
 		elif esc <= 0.5 and e["bolha"] != null:
 			_tirar_bolha(e, true)
 		if e["bolha"] != null:
@@ -197,7 +199,16 @@ func acompanhar(lutadores: Array, pes: Array, dt: float) -> void:
 
 
 # ------------------------------------------------------------------ ESCUDO (próprio)
-func _bolha(pe: Vector3) -> Node3D:
+# a barreira da Aurelia é de ouro, nela e no aliado que ela protegeu; as outras seguem azuis
+func _cor_da_bolha(m, lutadores: Array) -> Color:
+	for a in lutadores:
+		if a.cls == "aurelia" and a.team == m.team and AURELIA.com_egide(a) \
+				and (a == m or int(AURELIA.tempo(a, "au_eg_n")) == int(m.slot) + 1):
+			return AURELIA.COL
+	return COR_ESCUDO
+
+
+func _bolha(pe: Vector3, cor: Color) -> Node3D:
 	_conta("escudo")
 	var raiz := Node3D.new()
 	raiz.position = pe
@@ -213,20 +224,20 @@ func _bolha(pe: Vector3) -> Node3D:
 	esfera.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := ShaderMaterial.new()
 	mat.shader = _sh_escudo
-	mat.set_shader_parameter("cor", COR_ESCUDO)
+	mat.set_shader_parameter("cor", cor)
 	esfera.material_override = mat
 	esfera.name = "esfera"
 	raiz.add_child(esfera)
 	# brilho no chão
-	raiz.add_child(_disco(1.25, COR_ESCUDO, 0.55))
+	raiz.add_child(_disco(1.25, cor, 0.55))
 	# entrada com mola: 0 -> 1,18 -> 1
 	raiz.scale = Vector3.ONE * 0.05
 	var tw := raiz.create_tween()
 	tw.tween_property(raiz, "scale", Vector3.ONE * 1.18, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.tween_property(raiz, "scale", Vector3.ONE, 0.18).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_anel(pe, COR_ESCUDO, 1.8, 0.35)
-	_estouro(pe + Vector3.UP * 1.0, COR_ESCUDO.lightened(0.4), 14, 3.0, 0.35, 0.06)
-	_luz(pe + Vector3.UP * 1.0, COR_ESCUDO, 2.5, 0.3)
+	_anel(pe, cor, 1.8, 0.35)
+	_estouro(pe + Vector3.UP * 1.0, cor.lightened(0.4), 14, 3.0, 0.35, 0.06)
+	_luz(pe + Vector3.UP * 1.0, cor, 2.5, 0.3)
 	return raiz
 
 
@@ -250,9 +261,10 @@ func _tirar_bolha(e: Dictionary, estalo: bool) -> void:
 		return
 	if estalo:
 		_conta("escudo_quebra")
+		var cor: Color = e.get("cor_bolha", COR_ESCUDO)
 		var pe: Vector3 = (b as Node3D).position
-		_estouro(pe + Vector3.UP * 1.0, COR_ESCUDO.lightened(0.3), 26, 5.5, 0.45, 0.08, true)
-		_anel(pe, COR_ESCUDO, 2.2, 0.3)
+		_estouro(pe + Vector3.UP * 1.0, cor.lightened(0.3), 26, 5.5, 0.45, 0.08, true)
+		_anel(pe, cor, 2.2, 0.3)
 	var tw := (b as Node3D).create_tween()
 	tw.tween_property(b, "scale", Vector3.ONE * (1.3 if estalo else 0.01), 0.12)
 	tw.tween_callback((b as Node3D).queue_free)

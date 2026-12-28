@@ -11,11 +11,12 @@ from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, AQUI)
+sys.path.append(AQUI)
 from gerar import geometria          # já com as prioridades de textura do Mori
 import pintura
-SAIDA = os.path.join(AQUI, "../../assets/ui/icones_skill_pintados/mori")
-MEMO = os.path.join(tempfile.gettempdir(), "mori_malha.pkl")       # o mesmo rascunho que gerar.py deixa
+HEROI = getattr(pintura, "HEROI", "mori")                          # a Aurelia usa este mesmo arquivo, com o modelo e a pintura dela
+SAIDA = os.path.join(AQUI, "../../assets/ui/icones_skill_pintados", HEROI)
+MEMO = os.path.join(tempfile.gettempdir(), HEROI + "_malha.pkl")       # o mesmo rascunho que gerar.py deixa
 TMP = tempfile.mkdtemp()
 N = 768
 AMBAR, CLARO, FOGO = (255, 190, 84), (255, 246, 214), (255, 128, 40)
@@ -48,7 +49,7 @@ def material():
         p = os.path.join(TMP, nome + ".png")
         Image.fromarray(a).save(p)
         im.append(bpy.data.images.load(p))
-    m = bpy.data.materials.new("mori")
+    m = bpy.data.materials.new(HEROI)
     m.use_nodes = True
     no, li = m.node_tree.nodes, m.node_tree.links
     no.clear()
@@ -289,10 +290,10 @@ def gravar(nome, im):
     y, x = np.mgrid[0:512, 0:512]
     m = np.clip(254.5 - np.hypot(x - 255.5, y - 255.5), 0, 1)
     c = Image.fromarray(np.dstack([np.asarray(im), m * 255]).astype(np.uint8)).resize((256, 256), Image.LANCZOS)
-    c.save(os.path.join(SAIDA, f"mori_{nome}.png"))
+    c.save(os.path.join(SAIDA, f"{HEROI}_{nome}.png"))
     a = np.asarray(c).astype(float)
     g = a[..., :3] @ [.30, .59, .11] * .62
-    Image.fromarray(np.dstack([g, g, g, a[..., 3]]).astype(np.uint8)).save(os.path.join(SAIDA, f"mori_{nome}_pb.png"))
+    Image.fromarray(np.dstack([g, g, g, a[..., 3]]).astype(np.uint8)).save(os.path.join(SAIDA, f"{HEROI}_{nome}_pb.png"))
 
 
 if __name__ == "__main__":

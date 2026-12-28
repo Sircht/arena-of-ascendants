@@ -51,7 +51,7 @@ const MAPA_ILHA := preload("res://arena3d/mapa_ilha.gd")   # Ilha-Templo v2 (pad
 const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos Anéis (kit modular próprio): padrão
 const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
 const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
-const VorazDreno := preload("res://arena3d/voraz_dreno_3d.gd")
+const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -108,7 +108,7 @@ var corpos: Array = []
 var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo do Aion em holograma)
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
-var _drenos: Node3D = null       # área e fios do dreno do Voraz
+var _drenos: Node3D = null       # área e fios da ult da Aurelia
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
@@ -1850,12 +1850,12 @@ func _sincronizar_lanternas(dt: float) -> void:
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
 
 
-# cone, círculo e fios do dreno do Voraz: só existe se houver um na partida
+# círculo e fios de luz da ult da Aurelia: só existe se houver uma na partida
 func _sincronizar_drenos(dt: float) -> void:
 	if _drenos == null:
-		if not sim.P.any(func(m): return m.cls == "voraz"):
+		if not sim.P.any(func(m): return m.cls == "aurelia"):
 			return
-		_drenos = VorazDreno.new()
+		_drenos = AureliaUlt.new()
 		add_child(_drenos)
 	_drenos.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)

@@ -111,6 +111,17 @@
     "p": "res://assets/ui/icones_skill_pintados/mori/mori_passiva.png"
    }
   },
+  "aurelia": {
+   "nome": "Aurelia",
+   "icones": {
+    "b": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_basico.png",
+    "q": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_q.png",
+    "e": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_e.png",
+    "s": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_shift.png",
+    "r": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_r.png",
+    "p": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_passiva.png"
+   }
+  },
   "aion": {
    "nome": "Aion",
    "tecelao": {

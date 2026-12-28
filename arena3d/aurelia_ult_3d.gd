@@ -1,16 +1,16 @@
 extends Node3D
-# DRENO DO VORAZ: a área no chão (cone do Q ou círculo da ult) e os fios de luz. Só desenho: a regra é de
-# herois/skills_voraz.gd e o estado vem de m.chg_t. O fio vermelho corre do inimigo para ele; o verde, dele
-# para o aliado que a ult cura. Os nós são guardados e reaproveitados.
+# ULT DA AURELIA: o círculo de luz no chão e os fios. Só desenho: a regra é de herois/skills_aurelia.gd e o estado
+# vem de m.chg_t. O fio dourado corre do inimigo para ela; o verde claro, dela para o aliado que a ult cura.
+# As asas e a auréola são do próprio modelo (arena3d/heroi_visual_3d.gd). Os nós são guardados e reaproveitados.
 
-const SV := preload("res://herois/skills_voraz.gd")
+const SA := preload("res://herois/skills_aurelia.gd")
 const FIO := preload("res://shaders/runa_fio.gdshader")
-const AREA := preload("res://shaders/voraz_dreno.gdshader")
-const SANGUE := Color(1.0, 0.22, 0.36)
-const VERDE := Color(0.45, 1.0, 0.6)
+const AREA := preload("res://shaders/aurelia_aura.gdshader")
+const OURO := Color(1.0, 0.8, 0.3)
+const CURA := Color(0.62, 1.0, 0.62)
 
-var _areas: Array = []    # uma por Voraz na partida
-var _fios: Array = []     # {no, mat, usado}
+var _areas: Array = []    # uma por Aurelia na partida
+var _fios: Array = []     # {no, mat}
 
 
 func _nova_area() -> Dictionary:
@@ -48,16 +48,14 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 	var n := 0
 	var f := 0
 	for m in sim.P:
-		if m.cls != "voraz":
+		if m.cls != "aurelia":
 			continue
 		if n >= _areas.size():
 			_areas.append(_nova_area())
 		var c: Dictionary = _areas[n]
 		n += 1
-		var ult: bool = SV.na_ult(m)
-		var dreno: bool = SV.drenando(m)
-		var aceso: bool = (ult or dreno) and ve.call(m)
-		c["a"] = move_toward(c["a"], 1.0 if aceso else 0.0, dt * 7.0)
+		var aceso: bool = SA.na_ult(m) and ve.call(m)
+		c["a"] = move_toward(c["a"], 1.0 if aceso else 0.0, dt * 5.0)
 		var no: Node3D = c["no"]
 		no.visible = c["a"] > 0.01
 		if not no.visible:
@@ -68,26 +66,18 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 		no.position = pe + Vector3(0, 0.07, 0)
 		if not aceso:
 			continue
-		var S: Dictionary = sim.sk(m, "r" if ult else "q")
-		var raio: float = float(S.get("raio", 180.0)) * sim.CARTAS.mult_alcance_mira(sim, m, "r" if ult else "q")
-		var ponta: Vector3 = mundo.call(m.x + cos(m.f) * raio, m.y + sin(m.f) * raio) - pe
-		no.scale = Vector3(ponta.length(), 1.0, ponta.length())
-		no.rotation.y = atan2(-ponta.z, ponta.x)
-		mat.set_shader_parameter("meio_arco", PI if ult else deg_to_rad(float(S.get("arco", 60.0))) * 0.5)
-		mat.set_shader_parameter("cheio", 1.0 if ult else clampf(SV.tempo(m, "vz_q") / maxf(0.1, float(S.get("duracao", 3.0))), 0.0, 1.0))
-		var peito := pe + Vector3(0, 1.15, 0)
-		var alvos: Array = SV.em_volta(sim, m) if ult else []
-		if dreno:
-			for o in SV.no_cone(sim, m):
-				if not alvos.has(o):
-					alvos.append(o)
+		var raio: float = float(sim.sk(m, "r").get("raio", 180.0)) * sim.CARTAS.mult_alcance_mira(sim, m, "r")
+		var r3: float = (mundo.call(m.x + raio, m.y) - pe).length()
+		no.scale = Vector3(r3, 1.0, r3)
+		var peito := pe + Vector3(0, 1.3, 0)
+		var alvos: Array = SA.em_volta(sim, m)
 		for o in alvos:
 			if ve.call(o):
-				f = _ligar(f, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), peito, SANGUE)
-		if ult and not alvos.is_empty():
-			for o in SV.aliados_na_ult(sim, m):
+				f = _ligar(f, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), peito, OURO)
+		if not alvos.is_empty():
+			for o in SA.aliados_na_ult(sim, m):
 				if ve.call(o):
-					f = _ligar(f, peito, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), VERDE)
+					f = _ligar(f, peito, mundo.call(o.x, o.y) + Vector3(0, 1.0, 0), CURA)
 	for i in range(n, _areas.size()):
 		(_areas[i]["no"] as Node3D).visible = false
 	for i in range(f, _fios.size()):

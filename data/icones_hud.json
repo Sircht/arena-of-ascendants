@@ -127,10 +127,10 @@
    "nome": "Vorana",
    "simbolos": {}
   },
-  "voraz": {
-   "cor_predominante": "#DB294D",
-   "cor_simbolo": "#FFE6EA",
-   "nome": "Voraz",
+  "aurelia": {
+   "cor_predominante": "#FFC93C",
+   "cor_simbolo": "#FFF6D8",
+   "nome": "Aurelia",
    "simbolos": {}
   },
   "mori": {

@@ -10,7 +10,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"duracao", "carga_max", "carga_completa_frac", "carga_buffer_s", "alcance_carregado", "perfura", "quica", "salta", "quantidade", "espalhamento", "teleguiado", "aceleracao",
 	"frio", "lentidao", "bonus_distancia", "prende", "raio_gatilho", "armar", "tick", "tiro", "blocos", "vida_bloco", "palma_atraso", "emergir_intervalo",
 	"distancia", "forca_puxao", "janela", "puxao", "dano_final", "atordoa_final", "indicador", "cargas",
-	"trava_movimento_s", "velocidade_atirando", "dano_brasa", "raio_brasa", "dashes", "tempo_dash", "batidas",
+	"trava_movimento_s", "velocidade_atirando", "luz_cura", "luz_aliado", "luz_sozinha", "luz_alcance", "escudo_sozinha", "sobra_vira_cura", "dano_brasa", "raio_brasa", "dashes", "tempo_dash", "batidas",
 	"dano_costas", "sombra_max", "sombra_dur", "dano_sombra", "executa", "invis_duracao", "bloqueia_projeteis", "deslocamento",
 	"marca_intervalo", "marca_duracao", "marca_alcance", "areia_max", "areia_recarga", "sequencia_janela", "dano_onda",
 	"lentidao_onda", "raio_onda", "dano_segundo", "dano_volta", "pausa_recarga", "dano_tick_ponteiro", "bonus_recarga_aliado", "raio_ampliado",
@@ -25,7 +25,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"recarga_entre", "raio_rastro", "duracao_rastro", "intervalo_rastro", "velocidade_bonus", "duracao_bonus", "escudo", "escudo_duracao", "velocidades", "px_por_metro", "mapa_lado_m", "round_s", "travessia_min_s", "travessia_max_s", "dash_comum_min_m", "dash_comum_max_m", "dash_preciso", "projetil_basico_tempo_min_s", "projetil_basico_tempo_max_s", "tipo_dano", "escala_forca", "escala_magia", "escala_cura", "penetracao_pct", "parte_verdadeira",
 	"andar_conjurando", "cooldown_congelar_mesmo_alvo_s", "parar_para_castar", "tempo_parado_castando_s", "ritmo_max", "ritmo_bonus", "ritmo_janela",
 	"petala", "petala_aliado", "petala_lanterna", "chama_recarga", "chama_escudo", "chama_duracao", "chama_corrida", "chama_cura_extra", "cura_aliado", "lentidao_forca", "recarga_quebra", "recarga_salvar", "alcance_elo", "alcance_quebra", "raio_mira", "divide_aliado", "divide_paga", "divide_lanterna", "vida_lanterna", "custo_salvar", "andar_no_jardim", "dano_abre", "cura_final", "recarga_puxar", "puxa_folga", "piso_vida", "puxa_velocidade", "puxa_escudo", "ult_por_protecao", "andar_guardando", "guarda_duracao", "alcance_aliado",
-	"reserva_max", "reserva_segura", "reserva_escorre", "cresce", "cura_outros", "andar_drenando", "minimo", "corta_empurrao", "custo", "devolve", "invulneravel",
+	"invulneravel",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
@@ -91,7 +91,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_cartas_absurdas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_reroll_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_combate.gd").rodar(sim))
-	problems.append_array(load("res://ferramentas/testes/teste_voraz.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_aurelia.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_passivas_aprovadas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_respawn_passivas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_peso_golpe.gd").rodar(sim))

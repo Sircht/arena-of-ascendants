@@ -26,7 +26,7 @@ const AtlasOrbitais := preload("res://arena3d/atlas_orbitais.gd")
 const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
-const SkVoraz := preload("res://herois/skills_voraz.gd")
+const SkAurelia := preload("res://herois/skills_aurelia.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
@@ -1103,12 +1103,9 @@ func sincronizar(m, sim, dt: float) -> void:
 		if tinta_alfa > 0.0 and m.flash <= 0.0 and m.frz <= 0.0 and m.invis_t <= 0.0:
 			_brilho.albedo_color = Color(1.0, 0.78, 0.25, tinta_alfa) if int(m.aion_forma) == 1 else Color(0.35, 0.55, 1.0, tinta_alfa)
 		_aion_arma(int(m.aion_forma), dt)
-	if cls == "voraz" and modelo != null:
-		# em teste: corpo emprestado, tingido de sangue; na ult ele cresce
-		var ult: bool = SkVoraz.na_ult(m)
-		modelo.scale = modelo.scale.lerp(Vector3.ONE * _escala_base * (1.3 if ult else 1.0), clampf(dt * 6.0, 0.0, 1.0))
-		if m.flash <= 0.0 and m.frz <= 0.0 and m.invis_t <= 0.0:
-			_brilho.albedo_color = Color(0.9, 0.05, 0.16, 0.34 if ult else (0.24 if SkVoraz.drenando(m) else 0.14))
+	if cls == "aurelia":
+		_passo_asas(dt, SkAurelia.na_ult(m))
+		brilhos.passo(1.0 - transp, {"aura": _asas_k}, dt)   # a aura dourada acende e apaga junto com as asas
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 	if cls == "mori" and sim != null:
@@ -1121,6 +1118,26 @@ func sincronizar(m, sim, dt: float) -> void:
 	if cls == "atlas" and _atlas_escudos != null:
 		_atlas_escudos.definir_visivel_no_fog(true)
 		_atlas_escudos.set_charges(0 if m.hp <= 0.0 else mini(3, int(m.atlas_placas)))
+
+
+# Aurelia: asas e auréola são uma malha do próprio modelo ("asas" em data/herois_3d.json). Crescem das costas quando a
+# ult começa, recolhem quando acaba e, fechadas, nem são desenhadas.
+var _asas_k := 0.0
+
+func _passo_asas(dt: float, abertas: bool) -> void:
+	var dados: Dictionary = cfg.get("asas", {})
+	if dados.is_empty() or esqueleto == null:
+		return
+	_asas_k = move_toward(_asas_k, 1.0 if abertas else 0.0, dt / maxf(0.05, float(dados.get("abre_s" if abertas else "fecha_s", 0.35))))
+	var k := maxf(0.02, _asas_k * _asas_k * (3.0 - 2.0 * _asas_k) * (1.0 + 0.35 * sin(_asas_k * PI)))   # passa um pouco e assenta
+	for mi in malhas:
+		if str(mi.name).contains(str(dados.get("malha", "Asas"))):
+			(mi as MeshInstance3D).visible = _asas_k > 0.0
+	if _asas_k > 0.0:
+		for osso in dados.get("ossos", []):
+			var i := esqueleto.find_bone(str(osso))
+			if i >= 0:
+				esqueleto.set_bone_pose_scale(i, Vector3.ONE * k)
 
 
 ## Pose de punho e dedos do Aion por forma e skill, por cima do clipe do
@@ -1276,7 +1293,7 @@ const COR_HEROI := {
 	"aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70),
 	"vorana": Color(1.0, 0.56, 0.2),
 	"mori": Color(0.96, 0.84, 0.6),
-	"voraz": Color(0.86, 0.16, 0.3),
+	"aurelia": Color(1.0, 0.85, 0.48),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

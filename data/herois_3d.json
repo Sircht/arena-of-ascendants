@@ -1448,68 +1448,185 @@
       {"osso": "lanterna_1", "pos_m": [-0.235, 0.77, 0.47], "raio_m": 0.55, "cor": "ffa63cc8", "pulso": 0.1, "papel": "lanterna"}
     ]
   },
-  "voraz": {
-    "_nota": "EM TESTE: corpo e clipes do Nocthar, tingidos de vermelho em arena3d/heroi_visual_3d.gd, até ter modelo próprio.",
-    "vel_ref": 86,
-    "modelo": "res://assets/dk/3d/nocthar.glb",
-    "altura_m": 2.055,
-    "altura_corpo_geo_m": 2.055,
+  "aurelia": {
+    "_nota": "GLB gerado por ferramentas/aurelia/gerar.py (malha, pintura, rig, clipes e panos simulados). O nome do quadro da skill escolhe o clipe. asas = malha das asas e da auréola, que só abre na ult (heroi_visual_3d.gd, _passo_asas).",
+    "vel_ref": 128,
+    "modelo": "res://assets/aurelia/3d/aurelia.glb",
+    "altura_m": 2.06,
+    "altura_corpo_geo_m": 2.06,
     "giro_graus": 0.0,
     "virar_para": "movimento",
     "terminar_golpe": true,
+    "golpe_exato": true,
     "clipes": {
       "idle": "idle",
       "run": "run",
-      "dash": "dash",
+      "walk": "run",
+      "dash": "salto",
+      "parar": "freada",
+      "virar": "virada",
       "stun": "stun",
       "die": "die",
-      "hurt": "hurt"
+      "hurt": "hurt",
+      "selecao": "selecao"
     },
     "golpes": {
-      "vz_b": {
-        "clipe": "attack",
+      "maca1": {
+        "clipe": "maca_1",
         "velocidade": 1.0,
-        "impacto": 0.2,
+        "impacto": 0.16,
         "loop": false
       },
-      "vz_q": {
-        "clipe": "q_corrente",
-        "velocidade": 0.35,
-        "impacto": 0.26,
-        "loop": false
-      },
-      "vz_e": {
-        "clipe": "e_marca",
+      "maca2": {
+        "clipe": "maca_2",
         "velocidade": 1.0,
-        "impacto": 0.13,
+        "impacto": 0.16,
         "loop": false
       },
-      "vz_r": {
-        "clipe": "ult_eclipse",
-        "velocidade": 1.6,
-        "impacto": 0.78,
+      "maca3": {
+        "clipe": "maca_3",
+        "velocidade": 1.0,
+        "impacto": 0.24,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_golpe_solar",
+        "velocidade": 1.0,
+        "impacto": 0.45,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_egide",
+        "velocidade": 1.0,
+        "impacto": 0.12,
+        "loop": false
+      },
+      "salto": {
+        "clipe": "salto",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "crava": {
+        "clipe": "crava",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_ascensao",
+        "velocidade": 1.0,
+        "impacto": 0.8,
+        "loop": false
+      },
+      "ult_fim": {
+        "clipe": "ult_solta",
+        "velocidade": 1.0,
+        "impacto": 0.12,
         "loop": false
       }
     },
     "impacto": {
-      "attack": 0.2,
-      "q_corrente": 0.26,
-      "q_puxao": 0.1,
-      "e_marca": 0.13,
-      "e_chegada": 0.16,
-      "ult_eclipse": 0.78
+      "maca_1": 0.16,
+      "maca_2": 0.16,
+      "maca_3": 0.24,
+      "q_golpe_solar": 0.45,
+      "e_egide": 0.12,
+      "salto": 0.0,
+      "crava": 0.0,
+      "ult_ascensao": 0.8,
+      "ult_solta": 0.12
     },
     "loop": [
       "idle",
       "run",
-      "stun"
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Armadura leve, passo decidido (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 7,
+      "por_aceleracao": 0.01,
+      "por_giro": 0.03,
+      "frequencia_hz": 2.2,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.19
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas andam por baixo dos golpes de maça (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.33,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.12,
+      "torcao_graus": 60,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 300,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "Armadura branca: exposição baixa segura o desenho; ouro, gema e asas acendem.",
+      "exposicao": 0.8,
+      "levantar_escuro": 0.0,
+      "rim": 0.06,
+      "emissao_teto": 0.9
+    },
+    "asas": {
+      "malha": "Asas",
+      "ossos": [
+        "asa_1.R",
+        "asa_1.L",
+        "halo"
+      ],
+      "abre_s": 0.42,
+      "fecha_s": 0.35
+    },
+    "brilhos": [
+      {
+        "osso": "chest",
+        "pos_m": [
+          0,
+          1.35,
+          -0.1
+        ],
+        "raio_m": 1.7,
+        "cor": "ffc94a66",
+        "pulso": 0.1,
+        "papel": "aura"
+      },
+      {
+        "osso": "halo",
+        "pos_m": [
+          0,
+          2.15,
+          -0.02
+        ],
+        "raio_m": 0.62,
+        "cor": "ffd86bb0",
+        "pulso": 0.12,
+        "papel": "aura"
+      }
     ],
     "kaykit": {
       "die": "Death_A",
       "hurt": "Hit_A"
     },
-    "tecido_amplitude": 0.8,
-    "golpe_exato": true
+    "tecido_amplitude": 0.35
   },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",

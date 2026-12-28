@@ -10,6 +10,7 @@ from geometria import TAM
 
 NOME = getattr(modelo, "NOME", "Vesper")                      # a Vorana usa este mesmo arquivo, com o modelo dela
 MALHAS = getattr(modelo, "MALHAS", ("Vesper_Corpo", "Vesper_Adagas"))
+GRUPOS = getattr(modelo, "GRUPOS", (ARMA,))                   # começo do nome das peças de cada malha depois da primeira
 
 
 class Escritor:
@@ -62,8 +63,9 @@ def escrever(G, cor, emi, clipes, saida):
         ibm[i, 3, :3] = -J[b]
     pele = {"joints": [ind[b] for b in OSSOS], "skeleton": ind["Root"], "inverseBindMatrices": e.ac(ibm.reshape(-1, 16), "MAT4")}
     malhas = []
-    arma = np.array([n.startswith(ARMA) for n in G["nomes"]])[G["peca"]]
-    for nome, filtro in ((MALHAS[0], ~arma), (MALHAS[1], arma)):
+    grupo = np.array([next((i + 1 for i, g in enumerate(GRUPOS) if n.startswith(g)), 0) for n in G["nomes"]])[G["peca"]]
+    for i_malha, nome in enumerate(MALHAS):
+        filtro = grupo == i_malha
         us, inv = np.unique(G["idx"][filtro[G["idx"][:, 0]]], return_inverse=True)
         W = G["W"][us]
         o = np.argsort(-W, axis=1)[:, :4]

@@ -2,14 +2,14 @@ extends SceneTree
 # Mede um herói nos dois modos, só com bots, no mapa de verdade.
 #   modo=ascensao  solo: ele e mais cinco sorteados. Imprime pontos, abates e quedas por herói, para ver onde ele cai.
 #   modo=runas     5 contra 5 com os mesmos quatro companheiros dos dois lados: muda só ele contra `contra`.
-# Uso: godot --headless --path . -s res://ferramentas/medir_heroi.gd -- heroi=voraz modo=ascensao partidas=4 semente=1 [contra=mori]
+# Uso: godot --headless --path . -s res://ferramentas/medir_heroi.gd -- heroi=aurelia modo=ascensao partidas=4 semente=1 [contra=mori]
 # Só compara: bot não joga como gente. Para juntar processos, some as linhas LINHA.
 
 const PASSO := 1.0 / 30.0
 const PX_POR_M := 24.0
 var sim
 var feito := false
-var arg := {"heroi": "voraz", "modo": "ascensao", "partidas": "4", "semente": "1", "contra": "mori", "dif": "2", "n": "6"}
+var arg := {"heroi": "aurelia", "modo": "ascensao", "partidas": "4", "semente": "1", "contra": "mori", "dif": "2", "n": "6"}
 
 
 func _initialize() -> void:
