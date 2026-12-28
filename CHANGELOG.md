@@ -1,6 +1,6 @@
 ## Próxima versão: o que dá para quebrar mostra a vida
-- Obelisco do Tekton, lanterna do Mori no chão, muralha do Boreas e pilar do Atlas ganharam uma mini barra de vida em cima.
-- No obelisco cada casa é um golpe de básico que falta: 5, ou 8 nos cantos da pirâmide. No primeiro segundo, quando ele ainda não leva golpe, a barra fica clara.
+- Obelisco do Tekton, lanterna do Mori no chão, muralha do Boreas e pilar do Atlas ganharam uma mini barra de vida em cima, que só aparece depois que alguém bate. Inteiro, não mostra nada.
+- No obelisco cada casa é um golpe de básico que falta: 5, ou 8 nos cantos da pirâmide.
 - Verde é sua, azul é do aliado, vermelha é do inimigo. Muralha e pilar são laranja, porque os dois times quebram. O que está na névoa não mostra barra.
 - Nenhum número de luta mudou. Tamanho, altura e cor em `data/quebraveis.json`; desenho em `interface/barra_quebravel.gd`. Teste: `teste_barra_quebravel.gd`.
 

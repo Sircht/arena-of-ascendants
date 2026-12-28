@@ -1,5 +1,5 @@
 extends RefCounted
-# Mini barra do que dá para quebrar (interface/barra_quebravel.gd): obelisco conta golpes, lanterna, muralha e pilar
+# Mini barra do que dá para quebrar (interface/barra_quebravel.gd): só depois do primeiro golpe; obelisco conta golpes, lanterna, muralha e pilar
 # contam vida, e o que está na névoa não aparece.
 
 const BQ := preload("res://interface/barra_quebravel.gd")
@@ -26,17 +26,12 @@ static func rodar(sim) -> Array:
 	var b = d[1]
 	ok.call(BQ.lista(sim).is_empty(), "sem nada quebrável não devia haver barra")
 
-	# obelisco: uma casa por golpe, e cada golpe de verdade tira uma
+	# inteiro não mostra nada; depois do primeiro golpe, uma casa por golpe
 	var o: Array = TT._por(sim, a, 60.0, 0.0)
-	var l: Array = BQ.lista(sim)
-	ok.call(l.size() == 1 and l[0]["casas"] == int(sim.BAL["tekton"]["golpes"]) and l[0]["resta"] == 1.0 and not l[0]["protegido"], "obelisco novo: barra cheia com uma casa por golpe")
+	ok.call(BQ.lista(sim).is_empty(), "obelisco inteiro não devia ter barra")
 	TK._levar(sim, a, o)
-	l = BQ.lista(sim)
-	ok.call(l.size() == 1 and absf(l[0]["resta"] - (1.0 - 1.0 / l[0]["casas"])) < 0.001, "um golpe devia tirar uma casa")
-	a.tekton_obes = [[o[0], o[1], 99.5, 0]]
-	ok.call(BQ.lista(sim)[0]["protegido"], "obelisco recém-caído devia aparecer protegido")
-	a.tekton_obes = [[o[0], o[1], 101.0, 0]]
-	ok.call(BQ.lista(sim).is_empty(), "obelisco ainda caindo não tem barra")
+	var l: Array = BQ.lista(sim)
+	ok.call(l.size() == 1 and l[0]["casas"] == int(sim.BAL["tekton"]["golpes"]) and absf(l[0]["resta"] - (1.0 - 1.0 / l[0]["casas"])) < 0.001, "o primeiro golpe devia mostrar a barra com uma casa a menos")
 	# na pirâmide aguenta mais; fora do canto, não
 	a.tekton_obes = [[o[0], o[1], 90.0, 6]]
 	a.tekton_pir = [o[0], o[1], o[0] + 90.0, o[1], o[0], o[1] + 90.0, 99.0, 103.0, 0]
@@ -55,18 +50,19 @@ static func rodar(sim) -> Array:
 	mori.chg_t["ml_y"] = sim.CENTER.y
 	mori.chg_t["ml_v"] = mori.maxhp * float(sim.sk(mori, "e")["vida_lanterna"])
 	sim.P = [mori, b]
-	l = BQ.lista(sim)
-	ok.call(l.size() == 1 and l[0]["tipo"] == "lanterna" and absf(l[0]["resta"] - 1.0) < 0.001, "lanterna nova: barra cheia")
+	ok.call(BQ.lista(sim).is_empty(), "lanterna inteira não devia ter barra")
 	sim.SK["mori"]._ferir_lanterna(sim, mori, mori.chg_t["ml_v"] * 0.5)
-	ok.call(absf(BQ.lista(sim)[0]["resta"] - 0.5) < 0.001, "metade da vida da lanterna, metade da barra")
+	l = BQ.lista(sim)
+	ok.call(l.size() == 1 and l[0]["tipo"] == "lanterna" and absf(l[0]["resta"] - 0.5) < 0.001, "metade da vida da lanterna, metade da barra")
 	mori.chg_t["ml"] = 0.0
 
 	# muralha e pilar; em outro plano (duelo) não aparece
 	sim.walls = [{"x": a.x, "y": a.y, "r": 15.0, "hp": 70.0, "hp_max": 280.0, "t": 3.0, "gelo": true},
+		{"x": a.x, "y": a.y, "r": 26.0, "hp": 160.0, "hp_max": 320.0, "t": 3.0, "atlas_pilar": true},
 		{"x": a.x, "y": a.y, "r": 26.0, "hp": 320.0, "hp_max": 320.0, "t": 3.0, "atlas_pilar": true},
-		{"x": a.x, "y": a.y, "r": 26.0, "hp": 320.0, "hp_max": 320.0, "t": 3.0, "atlas_pilar": true, "plano": 1}]
+		{"x": a.x, "y": a.y, "r": 26.0, "hp": 160.0, "hp_max": 320.0, "t": 3.0, "atlas_pilar": true, "plano": 1}]
 	l = BQ.lista(sim)
-	ok.call(l.size() == 2 and l[0]["tipo"] == "gelo" and absf(l[0]["resta"] - 0.25) < 0.001 and l[1]["tipo"] == "pilar", "muralha e pilar deviam mostrar a própria vida, e só no mesmo plano")
+	ok.call(l.size() == 2 and l[0]["tipo"] == "gelo" and absf(l[0]["resta"] - 0.25) < 0.001 and l[1]["tipo"] == "pilar", "só muralha e pilar feridos, e no mesmo plano, mostram a própria vida")
 
 	# névoa: o que o time não vê não ganha barra; o que é do próprio time aparece sempre
 	sim.mode = "ffa"

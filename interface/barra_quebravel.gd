@@ -1,6 +1,7 @@
 extends RefCounted
 ## Mini barra de vida em cima do que dá para quebrar: obelisco do Tekton, lanterna do Mori no chão, muralha do
-## Boreas e pilar do Atlas. É a barra dos heróis em miniatura (interface/barra_vida.gd), sem nome.
+## Boreas e pilar do Atlas. Só aparece depois do primeiro golpe: inteiro, nada (Christopher, 28/12/2026).
+## É a barra dos heróis em miniatura (interface/barra_vida.gd), sem nome.
 ## Tamanho e altura: data/quebraveis.json. Coisa nova que quebra = um item a mais em lista() e um tipo no JSON.
 ## Só lê o que já vai na rede, então o convidado vê o mesmo que o anfitrião.
 
@@ -19,8 +20,8 @@ static func cfg() -> Dictionary:
 	return _cfg
 
 
-## Tudo que dá para quebrar e que esta tela pode ver:
-## {tipo, x, y, resta (0 a 1), casas (golpes que aguenta, 1 = vida corrida), dono (null = os dois times quebram), protegido}.
+## O que já levou golpe e que esta tela pode ver:
+## {tipo, x, y, resta (0 a 1), casas (golpes que aguenta, 1 = vida corrida), dono (null = os dois times quebram)}.
 static func lista(g) -> Array:
 	var out: Array = []
 	var quem = g.visao_quem()
@@ -35,18 +36,17 @@ static func lista(g) -> Array:
 				var casas := int(T.get("golpes_ult", 8.0) if _no_canto(g, m, o) else T.get("golpes", 5.0))
 				# depois da ult o limite volta a 5: quem já levou mais que isso cai no próximo golpe
 				_por(g, out, {"tipo": "obelisco", "x": o[0], "y": o[1], "casas": casas, "dono": m,
-					"resta": float(maxi(1, casas - int(o[3]))) / casas,
-					"protegido": g.gtime < float(o[2]) + float(T.get("protegido", 1.0))})
+					"resta": float(maxi(1, casas - int(o[3]))) / casas})
 		elif m.cls == "mori" and MORI.tem_lanterna(m):
 			var cheia: float = m.maxhp * float(g.sk(m, "e").get("vida_lanterna", 0.2))
 			_por(g, out, {"tipo": "lanterna", "x": MORI.tempo(m, "ml_x"), "y": MORI.tempo(m, "ml_y"), "casas": 1, "dono": m,
-				"resta": MORI.tempo(m, "ml_v") / maxf(1.0, cheia), "protegido": false})
+				"resta": MORI.tempo(m, "ml_v") / maxf(1.0, cheia)})
 	if not g.walls.is_empty():
 		var plano: int = g.plano_de(quem)
 		for w in g.walls:
 			if int(w.get("plano", -1)) == plano and float(w["hp"]) > 0.0:
 				_por(g, out, {"tipo": "pilar" if w.get("atlas_pilar", false) else "gelo", "x": w["x"], "y": w["y"], "casas": 1, "dono": null,
-					"resta": float(w["hp"]) / maxf(1.0, float(w.get("hp_max", w["hp"]))), "protegido": false})
+					"resta": float(w["hp"]) / maxf(1.0, float(w.get("hp_max", w["hp"])))})
 	return out
 
 
@@ -61,6 +61,9 @@ static func _no_canto(g, m, o: Array) -> bool:
 
 
 static func _por(g, out: Array, q: Dictionary) -> void:
+	q["resta"] = clampf(q["resta"], 0.0, 1.0)
+	if q["resta"] >= 0.999:
+		return   # ninguém bateu ainda
 	q["topo"] = g.head(q["x"], q["y"], float(cfg()["tipos"][q["tipo"]]["altura_m"]) * 24.0 / 0.78)   # head() trabalha em px de sprite
 	if g.render3d and not g.screen_rect().grow(30.0).has_point(q["topo"]):
 		return
@@ -68,7 +71,6 @@ static func _por(g, out: Array, q: Dictionary) -> void:
 	var time: int = g.visao_time()
 	if (q["dono"] == null or q["dono"].team != time) and not g.ponto_visto_por(time, q["x"], q["y"]):
 		return
-	q["resta"] = clampf(q["resta"], 0.0, 1.0)
 	out.append(q)
 
 
@@ -86,8 +88,6 @@ static func desenhar(g) -> void:
 		var cor := Color.html(str(cfg()["cor_neutra"]))
 		if q["dono"] != null:
 			cor = CORES.cor(g, q["dono"], q["dono"] == g.visao_quem())
-		if q["protegido"]:   # acabou de nascer: ainda não leva golpe, cor de escudo
-			cor = BARRA._cor(c, "cor_escudo", "bfe6ff")
 		g.draw_rect(r.grow(2.0), BARRA._cor(c, "cor_sombra", "05070db0"))
 		g.draw_rect(r.grow(1.0), BARRA._cor(c, "cor_moldura", "c9b98f"))
 		g.draw_rect(r, BARRA._cor(c, "cor_fundo", "1a1c22"))
