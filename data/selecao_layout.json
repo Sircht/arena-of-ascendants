@@ -45,7 +45,8 @@
       "atlas",
       "vorana",
       "mori",
-      "aurelia"
+      "aurelia",
+      "gravion"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -107,6 +108,11 @@
       505,
       250,
       330
+    ],
+    "gravion": [
+      505,
+      180,
+      270
     ]
   },
   "fundo": {

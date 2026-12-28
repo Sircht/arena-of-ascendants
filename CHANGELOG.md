@@ -1,3 +1,11 @@
+## Próxima versão: Gravion, o Gume Suspenso
+- Herói novo, assassino, liberado para todos em todos os modos, na sala online e nos bots. As lâminas que ele arremessa ficam cravadas no chão e o resto do kit usa elas.
+- Passiva Seis Lâminas: passar por uma lâmina cravada acelera ele por 1,5 s e o próximo básico causa 40% a mais. Cada lâmina vale uma vez.
+- Lâmina Cravada (básico): corta e fica 4 s no chão, até seis. Atração (Shift): ele é puxado até a lâmina perto do mouse; cortar um inimigo marcado zera a recarga. Desvio (Q): esfera que dobra o caminho ao apertar de novo, arremessa e atordoa quem bate na parede ou em outro inimigo. Retorno (E): as lâminas voltam cortando, e duas no mesmo alvo deixam a marca. Suspensão (R): onda guiada que ergue, derruba e deixa seis lâminas cravadas.
+- Entraram história, frases, conquistas, títulos de maestria, imagem de perfil, ícones e sons próprios.
+- A versão da rede passou para `aoa-lan-29`: todo mundo na sala precisa do jogo atualizado.
+- Onde mexer: números em `data/balance.json` (`gravion`), regras em `herois/skills_gravion.gd`, efeitos em `data/efeitos_skill/gravion.json` e `arena3d/gravion_laminas_3d.gd`, modelo e arte em `ferramentas/gravion/`. Teste: `teste_gravion.gd`.
+
 ## Próxima versão: Aurelia com a maça erguida
 - Parada e correndo, a Aurelia segura a maça em pé, como um cetro, com o sol virado para a câmera. Os golpes saem dessa pose e voltam para ela.
 - Onde mexer: `BASE` e `CORRE` em `ferramentas/aurelia/animacao.py` (`rr` é o giro do cetro).

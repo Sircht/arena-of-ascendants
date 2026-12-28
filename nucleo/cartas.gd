@@ -433,8 +433,9 @@ static func escolher_coroa(g) -> void:
 static func bonus_de_round(g, m) -> void:
 	m.voltas = 0
 	m.chg_t.erase("mchama_ate")   # Mori: a Chama Teimosa volta acesa em todo round
-	if m.cls == "aurelia":
-		g.SK["aurelia"].zerar(m)
+	if m.cls in ["aurelia", "gravion"]:
+		g.SK[m.cls].zerar(m)
+	m.gravion_marca_ate = 0.0
 	m.burn_t = 0.0
 	m.burn_dps = 0.0
 	var esc: float = g.modv(m, "escudo_por_round")

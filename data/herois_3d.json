@@ -1629,6 +1629,137 @@
     },
     "tecido_amplitude": 0.35
   },
+  "gravion": {
+    "_nota": "GLB gerado por ferramentas/gravion/gerar.py (malha, pintura, rig, clipes e panos simulados). lam_1 a lam_6 são as lâminas soltas: cada uma cravada no chão some do leque (heroi_visual_3d.gd, _passo_laminas) e a primeira é recortada para desenhar as do chão (gravion_laminas_3d.gd).",
+    "vel_ref": 140,
+    "modelo": "res://assets/gravion/3d/gravion.glb",
+    "altura_m": 2.05,
+    "altura_corpo_geo_m": 2.03,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "andar_mirando": "andar_mirando",
+      "dash": "atracao",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "lanca1": {
+        "clipe": "lanca_d",
+        "velocidade": 1.0,
+        "impacto": 0.08,
+        "loop": false
+      },
+      "lanca2": {
+        "clipe": "lanca_e",
+        "velocidade": 1.0,
+        "impacto": 0.08,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_desvio",
+        "velocidade": 1.0,
+        "impacto": 0.16,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_retorno",
+        "velocidade": 1.0,
+        "impacto": 0.12,
+        "loop": false
+      },
+      "atracao": {
+        "clipe": "atracao",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_onda",
+        "velocidade": 1.0,
+        "impacto": 0.22,
+        "loop": false
+      },
+      "ult2": {
+        "clipe": "ult_derruba",
+        "velocidade": 1.0,
+        "impacto": 1.1,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "lanca_d": 0.08,
+      "lanca_e": 0.08,
+      "q_desvio": 0.16,
+      "e_retorno": 0.12,
+      "atracao": 0.0,
+      "ult_onda": 0.22,
+      "ult_derruba": 1.1
+    },
+    "loop": [
+      "idle",
+      "run",
+      "andar_mirando",
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Peso leve e baixo, de quem caça (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 13,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.8,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas correm por baixo do arremesso (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "O sol da arena clareia o azul: exposição baixa segura o casaco; fio das lâminas e olhos acendem.",
+      "exposicao": 0.78,
+      "levantar_escuro": 0.0,
+      "emissao_teto": 0.9
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.6
+  },
   "tecido_fisica": {
     "_nota": "Fisica secundaria do tecido em arena3d/heroi_visual_3d.gd: mola amortecida nos ossos cape/coat/skirt/hair/beard/hood/tabard/mantle/braid/sash e nos nos toga_torso/toga_quadril do Atlas. tecido_amplitude por heroi escala o balanco (capa longa balanca mais que barba). rigidez maior devolve mais rapido, amortecimento maior balanca menos, angulo_max_graus limita a dobra, balanco_graus e o respiro parado. Golpe e dash empurram o tecido para tras. fluidez_porcentagem e slider: 100 padrao aprovado da toga do Atlas, heroi pode subir com tecido_fluidez_porcentagem, tecido_angulo_max_graus e tecido_forca_velocidade proprios. Cadeia cape/tunica _1 _2 _3 balanca em onda, elo fundo mais mole e atrasado.",
     "ativo": true,

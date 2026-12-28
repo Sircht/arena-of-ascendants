@@ -52,6 +52,7 @@ const MAPA_MODULAR := preload("res://arena3d/mapa_modular.gd")   # Arena dos An�
 const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies do Dojo
 const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
+const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -109,6 +110,7 @@ var hologramas_aion: Array = []   # clone do Passo Anterior por lutador (modelo 
 var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
+var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
@@ -1767,6 +1769,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_hologramas_aion(dt)
 	_sincronizar_lanternas(dt)
 	_sincronizar_drenos(dt)
+	_sincronizar_laminas()
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
 		selo_arcano.atualizar(sim, _mundo)
@@ -1860,6 +1863,18 @@ func _sincronizar_drenos(dt: float) -> void:
 	_drenos.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
+# lâminas do Gravion no chão e no ar: só existe se houver um na partida
+func _sincronizar_laminas() -> void:
+	if _laminas == null:
+		if not sim.P.any(func(m): return m.cls == "gravion"):
+			return
+		_laminas = GravionLaminas.new()
+		add_child(_laminas)
+	_laminas.atualizar(sim, _mundo, func(m) -> bool:
+		var i: int = sim.P.find(m)
+		return i >= 0 and i < corpos.size() and corpos[i].visible)
 
 
 func _sincronizar_hologramas_aion(dt: float) -> void:

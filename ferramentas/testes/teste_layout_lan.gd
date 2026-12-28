@@ -8,6 +8,7 @@ const ASSINATURAS := {
 	"aoa-lan-26": "d1d0d2c3e549aa0ae1f08e98e3c06a22a0f2dbc6203f2d5e7bbf0c0ffc8e655f",
 	"aoa-lan-27": "d1d0d2c3e549aa0ae1f08e98e3c06a22a0f2dbc6203f2d5e7bbf0c0ffc8e655f",
 	"aoa-lan-28": "d1d0d2c3e549aa0ae1f08e98e3c06a22a0f2dbc6203f2d5e7bbf0c0ffc8e655f",
+	"aoa-lan-29": "bbb67c95fffd3336cff92ae9bb8bd44c3fd15e838e322ef3827b93e61ef07e59",
 }
 
 static func assinatura(net) -> String:

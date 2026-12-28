@@ -4479,7 +4479,7 @@ func in_shape(a: Dictionary, px: float, py: float, pad: float = 14.0) -> bool:
 
 
 # ---------------------------------------------------------------- dash
-const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori", "aurelia"]
+const DASH_PRECISO_HEROIS := ["war", "arc", "mag", "dk", "brom", "ves", "daiken", "vorana", "mori", "aurelia", "gravion"]
 
 
 static func destino_dash_preciso(origem: Vector2, mouse: Vector2, alcance: float) -> Vector2:
@@ -4734,6 +4734,8 @@ func upd(m: Fighter, dt: float) -> void:
 		SK["atlas"].passo(self, m, dt)   # passiva Placas do Firmamento
 	if m.cls == "mori":
 		SK["mori"].passo(self, m, dt)   # guarda, Jazigo, Elo e Vigília andam mesmo com ele atordoado
+	if m.cls == "gravion":
+		SK["gravion"].passo(self, m)   # lâminas, corte da Atração e arremesso andam também no meio do dash
 	if m.cls == "aurelia":
 		SK["aurelia"].passo(self, m, dt)   # Égide, ult e a queda do salto andam também no meio do dash
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
@@ -6123,7 +6125,8 @@ func pad_menu_event(event: InputEvent) -> void:
 func press_skill(m: Fighter, k: String) -> void:
 	var ind: String = sk(m, k).get("indicador", "linha")
 	var instant: bool = ind == "nenhum" or gv("conjurar_ao_soltar", 1.0) < 0.5 or (m.cls == "dk" and k == "e" and m.mark_t > 0.0) \
-		or (m.cls == "aurelia" and k == "r" and SK["aurelia"].na_ult(m))   # o segundo R solta na hora
+		or (m.cls == "aurelia" and k == "r" and SK["aurelia"].na_ult(m)) \
+		or (m.cls == "gravion" and k == "q" and SK["gravion"].esfera(self, m) != null)   # o segundo toque sai na hora
 	if instant:
 		queue_press(m, k)
 	else:
@@ -7016,7 +7019,7 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls in ["mori", "aurelia"]:
+				if m.cls in ["mori", "aurelia", "gravion"]:
 					SK[m.cls].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
@@ -7504,6 +7507,12 @@ func step_proj() -> void:
 		if SK["mori"].barra_tiro(self, p, ox, oy) or SK["mori"].tiro_na_lanterna(self, p, ox, oy):
 			continue
 		for pt in enemies(p["o"]):
+			if p.get("gravion", false) and str(p["src"]) != "b":
+				# esfera e onda do Gravion: encostou, estoura; quem fere é a área
+				if distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) < p["r"] + corpo(pt):
+					p["dead"] = true
+					break
+				continue
 			if p["hit"].has(pt) or distancia_segmento(pt.x, pt.y, ox, oy, p["x"], p["y"]) >= p["r"] + corpo(pt):
 				continue
 			p["hit"].append(pt)
@@ -7565,6 +7574,8 @@ func step_proj() -> void:
 	for p in proj:
 		if p["dead"]:
 			proj_visual.encerrar(p)
+			if p.get("gravion", false):
+				SK["gravion"].projetil_acabou(self, p)   # a lâmina crava, a esfera estoura, a onda ergue
 	proj = proj.filter(func(p): return not p["dead"])
 
 

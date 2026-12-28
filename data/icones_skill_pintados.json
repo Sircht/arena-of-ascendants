@@ -122,6 +122,17 @@
     "p": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_passiva.png"
    }
   },
+  "gravion": {
+   "nome": "Gravion",
+   "icones": {
+    "b": "res://assets/ui/icones_skill_pintados/gravion/gravion_basico.png",
+    "q": "res://assets/ui/icones_skill_pintados/gravion/gravion_q.png",
+    "e": "res://assets/ui/icones_skill_pintados/gravion/gravion_e.png",
+    "s": "res://assets/ui/icones_skill_pintados/gravion/gravion_shift.png",
+    "r": "res://assets/ui/icones_skill_pintados/gravion/gravion_r.png",
+    "p": "res://assets/ui/icones_skill_pintados/gravion/gravion_passiva.png"
+   }
+  },
   "aion": {
    "nome": "Aion",
    "tecelao": {

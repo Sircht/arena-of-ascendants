@@ -54,6 +54,6 @@ static func rodar(sim) -> Array:
 	if str(v2["chips"][0]["rotulo"]) != "CONTRA-ATAQUE" \
 			or str(v2["chips"][1]["rotulo"]) != "ACELERAÇÃO":
 		problemas.append("Status: buffs contra-ataque e aceleracao deveriam aparecer")
-	if str(sim.net.VERSION) != "aoa-lan-28":
-		problemas.append("Status: VERSION da rede deveria ser aoa-lan-28 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-29":
+		problemas.append("Status: VERSION da rede deveria ser aoa-lan-29 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
 	return problemas

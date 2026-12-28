@@ -133,6 +133,12 @@
    "nome": "Aurelia",
    "simbolos": {}
   },
+  "gravion": {
+   "cor_predominante": "#5C8CFF",
+   "cor_simbolo": "#EAF0FF",
+   "nome": "Gravion",
+   "simbolos": {}
+  },
   "mori": {
    "cor_predominante": "#E8B45C",
    "cor_simbolo": "#FFF6E2",

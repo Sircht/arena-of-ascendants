@@ -1,0 +1,515 @@
+{
+ "_leia": "GRAVION: azul e ouro, roxo só no fio da lâmina. Guia: docs/EFEITOS_SKILL.md. Lâminas no chão e no ar, esfera, onda e marca: arena3d/gravion_laminas_3d.gd. Sons próprios gravion_* (ferramentas/gravion/sons.py).",
+ "paleta": {
+  "principal": "4f86ff",
+  "nucleo": "f2f6ff",
+  "ouro": "ffc75a",
+  "fio": "a45cff",
+  "sombra": "101a4a",
+  "poeira": "b4b2bc"
+ },
+ "modelos": {
+  "corte_fino": {
+   "tipo": "sprite",
+   "textura": "pecas_2d/riscos",
+   "grade": [
+    4,
+    2
+   ],
+   "desenho": true,
+   "vida": 0.18,
+   "tamanho_m": 1.7,
+   "giro_sorteado": true,
+   "altura_m": 1.1,
+   "entra": 0.0,
+   "sai": 0.9,
+   "ordem": 2,
+   "cor": "@fio",
+   "nucleo": "@nucleo"
+  },
+  "rastro_garra": {
+   "tipo": "rastro",
+   "ancora": "osso",
+   "osso": "hand.R",
+   "base": [
+    0,
+    0.02,
+    0
+   ],
+   "ponta": [
+    0.12,
+    -0.28,
+    0
+   ],
+   "cauda_s": 0.14,
+   "vida": 0.3,
+   "cor": "@principal:0.8",
+   "nucleo": "@nucleo"
+  }
+ },
+ "skills": {
+  "lanca": {
+   "nome": "Lâmina Cravada: arremesso e corte",
+   "preparo": [
+    {
+     "tipo": "som",
+     "som": "gravion_lanca",
+     "vol_db": -6,
+     "tom_varia": 0.06
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "corte_fino"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 5,
+     "tamanhos_m": [
+      0.12,
+      0.26
+     ]
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_corte",
+     "vol_db": -6,
+     "tom_varia": 0.06,
+     "cansa": true
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.0,
+     "pausa_s": 0.015
+    }
+   ]
+  },
+  "crava": {
+   "nome": "Lâmina Cravada: fica no chão",
+   "preparo": [
+    {
+     "usa": "faiscas",
+     "ancora": "ponto",
+     "quantidade": 4,
+     "altura_m": 0.15,
+     "tamanhos_m": [
+      0.1,
+      0.22
+     ],
+     "cor": "@ouro",
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_crava",
+     "vol_db": -10,
+     "ancora": "ponto",
+     "tom_varia": 0.08,
+     "cansa": true
+    }
+   ]
+  },
+  "q": {
+   "nome": "Desvio: a esfera sai",
+   "preparo": [
+    {
+     "usa": "clarao",
+     "frente_m": 1.0,
+     "tamanho_m": 1.5
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_esfera",
+     "vol_db": -4
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.8
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 8
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_corte",
+     "vol_db": -4,
+     "tom": 0.85
+    }
+   ]
+  },
+  "q_curva": {
+   "nome": "Desvio: dobra o caminho",
+   "preparo": [
+    {
+     "usa": "clarao",
+     "ancora": "ponto",
+     "tamanho_m": 1.9,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "ponto",
+     "quantidade": 8,
+     "cor": "@ouro"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_esfera",
+     "vol_db": -5,
+     "tom": 1.35,
+     "ancora": "ponto"
+    }
+   ]
+  },
+  "q_estouro": {
+   "nome": "Desvio: estoura",
+   "preparo": [
+    {
+     "usa": "onda_chao",
+     "ancora": "ponto",
+     "vida": 0.3
+    },
+    {
+     "usa": "estouro_2d",
+     "ancora": "ponto",
+     "tamanho_m": 3.8
+    },
+    {
+     "usa": "luz_golpe",
+     "ancora": "ponto"
+    },
+    {
+     "usa": "poeira_2d",
+     "ancora": "ponto",
+     "tamanho_m": 3.2,
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_estouro",
+     "vol_db": -3,
+     "ancora": "ponto",
+     "tom_varia": 0.04
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.5
+    }
+   ]
+  },
+  "q_batida": {
+   "nome": "Desvio: bateu na parede ou em outro",
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.4,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "lascas_pedra",
+     "quantidade": 7
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_batida",
+     "vol_db": -2
+    },
+    {
+     "tipo": "tremor",
+     "forca": 3.5,
+     "pausa_s": 0.035
+    }
+   ]
+  },
+  "e": {
+   "nome": "Retorno: chama as lâminas",
+   "preparo": [
+    {
+     "usa": "rastro_garra"
+    },
+    {
+     "usa": "rastro_garra",
+     "osso": "hand.L",
+     "ponta": [
+      -0.12,
+      -0.28,
+      0
+     ]
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_volta",
+     "vol_db": -3
+    }
+   ],
+   "saida": [
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.8
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 8,
+     "abertura_graus": 180,
+     "cor": "@ouro"
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "corte_fino",
+     "tamanho_m": 2.0
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 6,
+     "cor": "@fio"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_corte",
+     "vol_db": -4,
+     "tom": 1.12,
+     "tom_varia": 0.06,
+     "cansa": true
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.2,
+     "pausa_s": 0.015
+    }
+   ]
+  },
+  "shift": {
+   "nome": "Atração: puxado até a lâmina",
+   "preparo": [
+    {
+     "usa": "rastro_garra",
+     "vida": 0.34,
+     "cauda_s": 0.24,
+     "cor": "@ouro",
+     "importancia": "essencial"
+    },
+    {
+     "usa": "rastro_garra",
+     "osso": "hand.L",
+     "ponta": [
+      -0.12,
+      -0.28,
+      0
+     ],
+     "vida": 0.34,
+     "cauda_s": 0.24
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_m": 1.8,
+     "vida": 0.4,
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_puxa",
+     "vol_db": -3,
+     "tom_varia": 0.04
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "corte_fino",
+     "tamanho_m": 2.5,
+     "cor": "@principal"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 9,
+     "cor": "@ouro"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_corte",
+     "vol_db": -2,
+     "tom": 0.92,
+     "tom_varia": 0.05
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.0,
+     "pausa_s": 0.03
+    }
+   ]
+  },
+  "passiva": {
+   "nome": "Seis Lâminas: passou por uma lâmina",
+   "preparo": [
+    {
+     "usa": "faiscas",
+     "quantidade": 6,
+     "altura_m": 0.3,
+     "cor": "@ouro",
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_crava",
+     "vol_db": -9,
+     "tom": 1.5,
+     "so_dono": true
+    }
+   ]
+  },
+  "zera": {
+   "nome": "Atração pronta de novo",
+   "preparo": [
+    {
+     "tipo": "anel",
+     "tamanho_m": 2.4,
+     "escala": [
+      1.2,
+      0.3
+     ],
+     "vida": 0.3,
+     "espessura": 0.12,
+     "segue": true,
+     "entra": 0.05,
+     "sai": 0.7,
+     "cor": "@ouro",
+     "nucleo": "@nucleo"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_zera",
+     "vol_db": -5,
+     "so_dono": true
+    }
+   ]
+  },
+  "r": {
+   "nome": "Suspensão: lança a onda",
+   "preparo": [
+    {
+     "usa": "clarao",
+     "tamanho_m": 2.6,
+     "frente_m": 1.0
+    },
+    {
+     "usa": "onda_chao",
+     "vida": 0.4,
+     "tamanho_m": 4.0
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 2.4
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_onda",
+     "vol_db": -2
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.5
+    }
+   ]
+  },
+  "r_queda": {
+   "nome": "Suspensão: ergue e derruba",
+   "preparo": [
+    {
+     "usa": "aviso_chao"
+    },
+    {
+     "tipo": "particulas",
+     "ancora": "ponto",
+     "ate_impacto": true,
+     "por_segundo": 22,
+     "vida": 0.6,
+     "espalha_m": 3.0,
+     "velocidade": [
+      2.0,
+      4.0
+     ],
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 8,
+     "gravidade": -1,
+     "tamanhos_m": [
+      0.08,
+      0.18
+     ],
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_ergue",
+     "vol_db": -3,
+     "ancora": "ponto"
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "onda_chao",
+     "ancora": "ponto",
+     "importancia": "essencial"
+    },
+    {
+     "usa": "estouro_2d",
+     "ancora": "ponto",
+     "tamanho_m": 5.4,
+     "cor": "@ouro"
+    },
+    {
+     "usa": "lascas_pedra",
+     "ancora": "ponto",
+     "quantidade": 14,
+     "espalha_m": 2.0
+    },
+    {
+     "usa": "poeira_2d",
+     "ancora": "ponto",
+     "tamanho_m": 7.0
+    },
+    {
+     "usa": "luz_golpe",
+     "ancora": "ponto",
+     "energia": 3.0
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_queda",
+     "vol_db": 0,
+     "ancora": "ponto"
+    },
+    {
+     "tipo": "tremor",
+     "forca": 6,
+     "pausa_s": 0.04
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "corte_fino",
+     "tamanho_m": 3.0
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 12,
+     "cor": "@ouro"
+    },
+    {
+     "tipo": "som",
+     "som": "gravion_corte",
+     "vol_db": -1,
+     "tom": 0.75
+    }
+   ]
+  }
+ }
+}
