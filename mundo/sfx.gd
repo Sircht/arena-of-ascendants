@@ -197,6 +197,8 @@ func _process(_dt: float) -> void:
 
 
 var registro = null   # ferramentas/prova_efeitos.gd: anota o que tocou de verdade, para montar o vídeo com áudio
+var autor = null       # de quem é o som (main.gd vez_de); null = interface, narração e aviso do mapa
+var fora: Callable     # main.gd fora_da_tela
 var rec = null   # partida em rede: o anfitrião grava os sons para mandar aos outros PCs
 
 func passo(superficie: String, vol_db: float, pan: float, corte_hz: float, variante: int) -> bool:
@@ -217,9 +219,11 @@ func play(kind: String, vol: float = 0.0, pitch: float = 1.0) -> void:
 	if not FocoJanela.ativo():
 			return
 	if rec != null:
-		rec.append([kind, vol, pitch])
+		rec.append([kind, vol, pitch, autor])
 	if not enabled or pool.is_empty() or kind == "":
 		return
+	if autor != null and fora.is_valid() and fora.call(autor):
+		return   # é de fora do Duelo Real
 	if vol + bias <= -60.0:
 		return   # longe demais (main.gd dist_db): não gasta voz do pool
 	var now := Time.get_ticks_msec()

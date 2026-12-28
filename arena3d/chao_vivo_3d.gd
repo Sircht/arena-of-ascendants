@@ -25,7 +25,7 @@ func atualizar(sim, mundo: Callable, dt: float) -> void:
 	var grupos := {}
 	var usadas := 0
 	var meu: int = sim.visao_time()
-	for a in sim.areas:
+	for a in sim.na_tela(sim.areas):
 		if not (a is Dictionary) or float(a.get("dur", 0.0)) <= 0.0 or str(a.get("k", "c")) != "c" or a.get("o") == null:
 			continue
 		var inimigo: bool = a["o"].team != meu

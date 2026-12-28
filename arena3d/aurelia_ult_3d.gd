@@ -48,7 +48,7 @@ func atualizar(sim, mundo: Callable, ve: Callable, dt: float) -> void:
 	var n := 0
 	var f := 0
 	for m in sim.P:
-		if m.cls != "aurelia":
+		if m.cls != "aurelia" or sim.fora_da_tela(m):
 			continue
 		if n >= _areas.size():
 			_areas.append(_nova_area())

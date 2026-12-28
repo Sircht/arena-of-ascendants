@@ -68,9 +68,22 @@ var anims: Array = []
 # partida em rede: o anfitrião grava os efeitos de cada quadro para mandar aos outros PCs (net.gd)
 var rec = null
 
-func _r(nm: String, a: Array) -> void:
+var autor = null       # de quem é o efeito que está sendo solto (main.gd vez_de); null = do mapa
+var fora: Callable     # main.gd fora_da_tela: quem está no Duelo Real não vê o que é de fora
+
+
+## Grava para a rede e diz se o efeito aparece nesta tela.
+func _r(nm: String, a: Array) -> bool:
 	if rec != null:
-		rec.append([nm, a])
+		rec.append([nm, a, autor])
+	return not (fora.is_valid() and fora.call(autor))
+
+
+## A tela entrou no Duelo Real: o que ainda estava no ar ficou no mapa.
+func trocar_plano() -> void:
+	limpar_partes()
+	for l in [rings, slashes, ghosts, tracers, rastros, sprs, anims, lights, vfx3d_fila]:
+		l.clear()
 
 
 # faíscas de um estouro, conforme a opção "Efeitos de skill" das configurações
@@ -79,7 +92,8 @@ func _quantas(n: int) -> int:
 
 
 func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size: float = 3.0, grav: float = 0.0, ang: float = 0.0, spread: float = TAU) -> void:
-	_r("burst", [x, y, col, n, spd, life, size, grav, ang, spread])
+	if not _r("burst", [x, y, col, n, spd, life, size, grav, ang, spread]):
+		return
 	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var s := spd * randf_range(0.3, 1.0)
@@ -89,7 +103,8 @@ func burst(x: float, y: float, col: Color, n: int, spd: float, life: float, size
 
 # faíscas: riscos rápidos saindo na direção do golpe (desenhados como traços, não bolinhas)
 func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float = 420.0, spread: float = 1.3) -> void:
-	_r("sparks", [x, y, ang, col, n, spd, spread])
+	if not _r("sparks", [x, y, ang, col, n, spd, spread]):
+		return
 	for i in range(_quantas(n)):
 		var a := ang + (randf() - 0.5) * spread
 		var sp := spd * randf_range(0.45, 1.0)
@@ -99,7 +114,8 @@ func sparks(x: float, y: float, ang: float, col: Color, n: int = 8, spd: float =
 
 # partículas redondas de energia (glow + núcleo), sem quadradinho pixel
 func burst_redondo(x: float, y: float, col: Color, n: int = 12, spd: float = 220.0, life: float = 0.34, size: float = 3.4) -> void:
-	_r("burst_redondo", [x, y, col, n, spd, life, size])
+	if not _r("burst_redondo", [x, y, col, n, spd, life, size]):
+		return
 	for i in range(_quantas(n)):
 		var a := randf() * TAU
 		var v := spd * randf_range(0.25, 1.0)
@@ -116,14 +132,16 @@ func pixel_burst(x: float, y: float, col: Color, n: int = 14, spd: float = 240.0
 
 
 func light(x: float, y: float, r: float, col: Color, life: float = 0.2) -> void:
-	_r("light", [x, y, r, col, life])
+	if not _r("light", [x, y, r, col, life]):
+		return
 	if lights.size() > 40:
 		return
 	lights.append({"x": x, "y": y, "r": r, "col": col, "t": 0.0, "life": life})
 
 
 func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float = 4.0) -> void:
-	_r("ring", [x, y, r, col, life, w])
+	if not _r("ring", [x, y, r, col, life, w]):
+		return
 	if render3d and life >= 0.2:   # na partida 3D não existe círculo no chão: a onda é desenhada em arena3d/vfx_camadas_3d.gd
 		skills.onda_chao(x, y, r, col, life * 1.4)
 		return
@@ -131,13 +149,15 @@ func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float
 
 
 func slash(x: float, y: float, a: float, r: float, arc: float, col: Color, life: float = 0.2) -> void:
-	_r("slash", [x, y, a, r, arc, col, life])
+	if not _r("slash", [x, y, a, r, arc, col, life]):
+		return
 	slashes.append({"x": x, "y": y, "a": a, "r": r, "arc": arc, "t": 0.0, "life": life, "col": col})
 
 
 # Piloto VFX 3D: skill pede, cena 3D desenha. Rede grava igual aos outros efeitos.
 func vfx3d(tipo: String, x: float, y: float, angulo: float = 0.0, raio_px: float = 72.0, cor: Color = Color.WHITE, atraso: float = 0.0, grande: bool = false, nome: String = "", vida: float = 0.0) -> void:
-	_r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande, nome, vida])
+	if not _r("vfx3d", [tipo, x, y, angulo, raio_px, cor, atraso, grande, nome, vida]):
+		return
 	vfx3d_fila.append({"tipo": tipo, "x": x, "y": y, "angulo": angulo, "raio_px": raio_px, "cor": cor, "atraso": atraso, "grande": grande, "nome": nome, "vida": vida})
 
 
@@ -148,7 +168,8 @@ var skills := EFEITOS.new()
 
 # ex.: g.fx.skill("daiken/q1", m, {"impacto": 0.16, "raio_px": 88.0}). m pode ser null (evento solto com x/y)
 func skill(chave: String, m, o: Dictionary = {}) -> void:
-	_r("skill", [chave, m, o])
+	if not _r("skill", [chave, m, o]) and m == null:
+		return   # evento solto (sem dono) de quem está em outro plano
 	skills.disparar(chave, m, o)
 
 
@@ -263,7 +284,8 @@ func atlas_entre(chave: String, x0: float, y0: float, x1: float, y1: float, angu
 
 # Tracer da flecha: segmento reto curto que some rapido, sem curva mole.
 func tracer(pts: Array, col: Color, life: float = 0.1, larg: float = 3.0) -> void:
-	_r("tracer", [pts, col, life, larg])
+	if not _r("tracer", [pts, col, life, larg]):
+		return
 	if tracers.size() > 80:
 		tracers.pop_front()
 	tracers.append({"pts": pts, "col": col, "t": 0.0, "life": life, "larg": larg})
@@ -271,13 +293,16 @@ func tracer(pts: Array, col: Color, life: float = 0.1, larg: float = 3.0) -> voi
 
 # Rastro de dash: disco achatado no chao na cor do heroi, desenhado sob os corpos.
 func rastro(x: float, y: float, ang: float, col: Color, life: float = 0.34, larg: float = 34.0) -> void:
-	_r("rastro", [x, y, ang, col, life, larg])
+	if not _r("rastro", [x, y, ang, col, life, larg]):
+		return
 	if rastros.size() > 120:
 		rastros.pop_front()
 	rastros.append({"x": x, "y": y, "a": ang, "col": col, "t": 0.0, "life": life, "larg": larg})
 
 
 func ghost(tex: Texture2D, x: float, foot: float, sz: Vector2, flip: bool, col: Color, life: float = 0.25) -> void:
+	if fora.is_valid() and fora.call(autor):
+		return
 	ghosts.append({"tex": tex, "x": x, "foot": foot, "sz": sz, "flip": flip, "col": col, "t": 0.0, "life": life})
 
 
@@ -289,7 +314,8 @@ func tex(nm: String) -> Texture2D:
 
 # Sprite de efeito. size = largura em px. ground=true: achatado no chão (2.5D) e desenhado sob os personagens.
 func sprite(nm: String, x: float, y: float, size: float, life: float, rot: float = 0.0, spin: float = 0.0, grow: float = 0.0, ground: bool = false, alpha: float = 1.0) -> void:
-	_r("sprite", [nm, x, y, size, life, rot, spin, grow, ground, alpha])
+	if not _r("sprite", [nm, x, y, size, life, rot, spin, grow, ground, alpha]):
+		return
 	sprs.append({"tex": tex(nm), "x": x, "y": y, "size": size, "life": life, "t": 0.0, "rot": rot, "spin": spin,
 		"grow": grow, "ground": ground, "alpha": alpha})
 
@@ -341,7 +367,8 @@ func vfx_texture(nm: String) -> Texture2D:
 #   follow (lutador que o efeito acompanha), dx/dy (deslocamento do follow), delay (segundos).
 # Retorna false se o efeito não existe (aí quem chamou usa o efeito antigo).
 func anim(nm: String, x: float, y: float, w: float, o: Dictionary = {}) -> bool:
-	_r("anim", [nm, x, y, w, o])
+	if not _r("anim", [nm, x, y, w, o]):
+		return has_vfx(nm)
 	if not has_vfx(nm):
 		return false
 	var m: Dictionary = vfx_meta[nm]
@@ -432,7 +459,8 @@ func draw_screen(ci: CanvasItem) -> void:
 var shake_mul := 1.0   # configuração "tremor da tela" (menu do ESC)
 
 func add_shake(v: float) -> void:
-	_r("add_shake", [v])
+	if not _r("add_shake", [v]):
+		return
 	shake = maxf(shake, v * shake_mul)
 
 

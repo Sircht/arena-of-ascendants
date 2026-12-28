@@ -71,6 +71,18 @@ func limpar() -> void:
 	_continuos.clear()
 
 
+## Duelo Real: o que estava no ar e é de quem ficou no outro plano some na hora.
+func trocar_plano(sim) -> void:
+	for e in _vivos:
+		if sim.fora_da_tela(e["m"]):
+			e["t"] = 1.0e9
+	_vivos = _vivos.filter(_manter)
+	for ch in _continuos.keys():
+		if sim.fora_da_tela(_continuos[ch]["m"]):
+			_guardar(_continuos[ch])
+			_continuos.erase(ch)
+
+
 func _manter(e: Dictionary) -> bool:
 	if float(e["t"]) < float(e["vida"]) + float(e.get("resto", 0.0)):
 		return true
