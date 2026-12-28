@@ -1,3 +1,7 @@
+## Próxima versão: Valeron anda enquanto bate
+- O Valeron não fica mais preso no lugar no ataque básico: anda na metade da velocidade, igual ao Mori, e as pernas acompanham o passo em vez de deslizar. Dano, alcance e ritmo do combo não mudam.
+- Onde mexer: `velocidade_atirando` em `data/balance.json` (`war`, básico) e `pernas_vivas` em `data/herois_3d.json`.
+
 ## Próxima versão: herói em teste, Voraz
 - Healer que gasta a própria vida para curar e recupera drenando os inimigos. Só a conta de administrador vê, na seleção fora da rede (Dojo, Ascensão e Runas contra bots). Não aparece para os jogadores, os bots não escolhem e a partida não conta no perfil.
 - Nome, corpo (o do Nocthar em vermelho), ícones e voz são provisórios.

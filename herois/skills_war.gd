@@ -31,9 +31,7 @@ static func basic_combo(g, m) -> void:
 	m.combo = (c + 1) % 3
 	m.combo_t = 0.9
 	m.lock = S.get("recarga_final", 0.42) if last else S.get("recarga", 0.26)
-	m.lmv = 0.0
-	m.vx = 0.0
-	m.vy = 0.0
+	m.lmv = S.get("velocidade_atirando", 0.5)   # anda devagar enquanto bate
 	m.cd["b"] = m.lock
 	var seqs := [["atk1", "atk2"], ["atk3", "atk4"], ["atk5", "atk6"]]
 	g.set_sp(m, seqs[c], m.lock)
@@ -43,7 +41,7 @@ static func basic_combo(g, m) -> void:
 		"dmg": (S.get("dano_final", 110.0) * (1.0 + g.modv(m, "dano_final_combo"))) if last else S.get("dano", 70.0),
 		"kb": 0.0, "col": COL,
 		"fx": "slash", "snd": "heavy" if last else "hit", "efx": "war/basico%d" % (c + 1)})
-	# sem empurrao e sem mini dash no basico: golpe plantado no lugar, mobilidade fica no Shift e na ult
+	# sem empurrao e sem mini dash no basico: ele só continua andando para onde o jogador manda, mais devagar
 
 
 # ---- Q: Golpe Sísmico (cone com delay, atordoa, super armor)
