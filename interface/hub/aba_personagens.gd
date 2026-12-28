@@ -465,11 +465,7 @@ static func _fileira(g, mp: Vector2) -> void:
 
 
 static func retrato(cls: String) -> String:
-	var p := SPL.caminho_arte_padronizada(cls, "retrato")
-	if p != "" and ResourceLoader.exists(p):
-		return p
-	p = "res://assets/%s/retrato_padronizado.png" % cls
-	return p if ResourceLoader.exists(p) else "res://assets/%s/selecao.png" % cls
+	return UIS.retrato(cls)
 
 
 # ---------------------------------------------------------------- entrada

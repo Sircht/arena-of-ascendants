@@ -2937,6 +2937,15 @@
     "Um círculo de luz cai onde ela mira: fere os inimigos e cura {cura_aliado:%} da vida dos aliados que estiverem dentro. Se ela estiver dentro, cura {cura:%} da vida dela.": "A circle of light falls where she aims: hurts enemies and heals allies inside for {cura_aliado:%} of health. If she is inside, heals her for {cura:%} of health.",
     "Barreira de {escudo:%} da vida nela e no aliado mais perto da mira, por {duracao} s. No fim, {sobra_vira_cura:%} do que sobrar vira cura. Sem aliado por perto, a barreira dela é maior.": "Barrier of {escudo:%} of health on her and the ally closest to the aim, for {duracao} s. When it ends, {sobra_vira_cura:%} of what is left turns into healing. With no ally nearby, her barrier is stronger.",
     "Abre as asas por {duracao} s e drena a luz de todos em volta: cura ela e os aliados na área. Cada inimigo drenado estica o tempo, até {duracao_max} s. R de novo solta a luz acumulada: fere em volta e dá um último pulso de cura. Sozinha, a cura do time fica com ela.": "Opens her wings for {duracao} s and drains light from everyone around: heals her and allies in the area. Each drained enemy extends the time, up to {duracao_max} s. R again releases the stored light: hurts everyone around and gives one last pulse of healing. Alone, the team's healing goes to her.",
-    "Salta e crava a maça onde cai: a onda de choque fere e empurra quem está em volta.": "Leaps and slams the mace where she lands: the shockwave hurts and pushes everyone around."
+    "Salta e crava a maça onde cai: a onda de choque fere e empurra quem está em volta.": "Leaps and slams the mace where she lands: the shockwave hurts and pushes everyone around.",
+    "Confirmar": "Confirm",
+    "Buscando": "Searching",
+    "Aleatório": "Random",
+    "Passiva": "Passive",
+    "Você": "You",
+    "Ascensão · Pedraluz · Cartas": "Ascension · Lightstone · Cards",
+    "Disputa das Runas · 5 contra 5": "Rune Dispute · 5 vs 5",
+    "Duelo": "Duel",
+    "Times": "Teams"
   }
 }

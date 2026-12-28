@@ -79,16 +79,16 @@ func _process(dt: float) -> bool:
 		# eventos da rodinha por tempo, uma vez cada
 		if tempo > 1.0 and not has_meta("r1"):
 			set_meta("r1", true)
-			rodinha(UIS.card_rect(g, 6).get_center(), true)
+			rodinha(UIS.card_rect(6).get_center(), true)
 		if tempo > 2.0 and not has_meta("r2"):
 			set_meta("r2", true)
-			rodinha(UIS.card_rect(g, 6).get_center(), false)
+			rodinha(UIS.card_rect(6).get_center(), false)
 		if tempo > 3.5 and not has_meta("r3"):
 			set_meta("r3", true)
-			rodinha(UIS.grade_scrollbar_rect(g).get_center(), true)
+			rodinha(UIS.grade_scrollbar_rect().get_center(), true)
 		if tempo > 5.0 and not has_meta("r4"):
 			set_meta("r4", true)
-			rodinha(UIS.grade_scrollbar_rect(g).get_center(), false)
+			rodinha(UIS.grade_scrollbar_rect().get_center(), false)
 		if tempo >= 7.0:
 			etapa = 2
 			tempo = 0.0

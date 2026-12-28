@@ -65,22 +65,22 @@ func _process(_dt: float) -> bool:
 			quadro_gif()
 		24:
 			quadro_gif()
-			rodinha(UIS.card_rect(g, 6).get_center(), true)
+			rodinha(UIS.card_rect(6).get_center(), true)
 		32:
 			quadro_gif()
 		44:
 			quadro_gif()
-			rodinha(UIS.card_rect(g, 6).get_center(), false)
+			rodinha(UIS.card_rect(6).get_center(), false)
 		52:
 			quadro_gif()
 		64:
 			quadro_gif()
-			rodinha(UIS.grade_scrollbar_rect(g).get_center(), true)
+			rodinha(UIS.grade_scrollbar_rect().get_center(), true)
 		72:
 			quadro_gif()
 		84:
 			quadro_gif()
-			rodinha(UIS.grade_scrollbar_rect(g).get_center(), false)
+			rodinha(UIS.grade_scrollbar_rect().get_center(), false)
 		92:
 			quadro_gif()
 			print("fim: grade_scroll=", UIS.grade_scroll, " heroi=", g.my_cls)

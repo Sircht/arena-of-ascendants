@@ -169,7 +169,7 @@ static func _filtro_solo(sim, falha: Callable) -> void:
 	for papel in uis.funcoes(sim):
 		uis.filtro = ""
 		uis.grade_scroll = uis.grade_max_scroll(sim)
-		uis.click(sim, uis.chip_rect(sim, uis.funcoes(sim).find(papel) + 1).get_center())
+		uis.click(sim, uis.chip_rect(uis.funcoes(sim).find(papel) + 1).get_center())
 		var certos: Array = sim.ORDER.filter(func(c): return str(sim.BAL[c].get("papel", "")) == papel)
 		if uis.filtro != papel or uis.na_grade(sim) != certos:
 			falha.call("filtro %s da seleção solo não deixou só os heróis da função" % papel)
@@ -179,7 +179,7 @@ static func _filtro_solo(sim, falha: Callable) -> void:
 		for i in mini(certos.size(), 8):
 			sim.my_cls = "nenhum"
 			uis.grade_scroll = 0
-			uis.click(sim, uis.card_rect(sim, i).get_center())
+			uis.click(sim, uis.card_rect(i).get_center())
 			if sim.my_cls != certos[i]:
 				falha.call("filtro %s: clique na carta %d não escolheu %s" % [papel, i + 1, certos[i]])
 			sim.my_cls = "nenhum"
