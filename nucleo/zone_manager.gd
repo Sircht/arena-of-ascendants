@@ -29,6 +29,9 @@ var aviso_antes := 5.0
 var pulso_fase_antes := 3.0
 var tolerancia_primeira_exposicao := 0.5
 var tick_dano := 0.5
+var morte_subita_dano_inicial := 0.2
+var morte_subita_aumento_s := 0.05
+var morte_subita_dano_maximo := 1.0
 var margem_bot_px := 54.0
 var antecipacao_bot := 6.0
 var decisao_bot := 0.35
@@ -62,6 +65,9 @@ func configurar(cfg: Dictionary, centro_base_px: Vector2, meia_diagonal_px: floa
 	pulso_fase_antes = maxf(0.0, float(cfg.get("pulso_fase_antes", 3.0)))
 	tolerancia_primeira_exposicao = maxf(0.0, float(cfg.get("tolerancia_primeira_exposicao", 0.5)))
 	tick_dano = clampf(float(cfg.get("tick_dano", 0.5)), 0.05, 2.0)
+	morte_subita_dano_inicial = maxf(0.0, float(cfg.get("morte_subita_dano_inicial", 0.2)))
+	morte_subita_aumento_s = maxf(0.0, float(cfg.get("morte_subita_aumento_por_segundo", 0.05)))
+	morte_subita_dano_maximo = maxf(morte_subita_dano_inicial, float(cfg.get("morte_subita_dano_maximo", 1.0)))
 	margem_bot_px = clampf(float(cfg.get("bot_margem_m", 2.25)), 1.5, 3.0) * PPM
 	antecipacao_bot = maxf(0.0, float(cfg.get("bot_antecipacao_segundos", 6.0)))
 	decisao_bot = clampf(float(cfg.get("bot_decisao_segundos", 0.35)), 0.25, 0.5)
@@ -212,6 +218,9 @@ func precisa_buscar_seguranca(pos: Vector2) -> bool:
 
 func dano_pct_maxhp_s(t: float = -1.0) -> float:
 	var instante := tempo if t < 0.0 else t
+	if instante >= tempo_maximo_round:
+		# Morte súbita: dano crescente garante morte decisiva, sem empate.
+		return minf(morte_subita_dano_maximo, morte_subita_dano_inicial + (instante - tempo_maximo_round) * morte_subita_aumento_s)
 	return Zona.dano_pct_maxhp_s(fases, instante)
 
 

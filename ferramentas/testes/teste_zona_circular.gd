@@ -195,8 +195,8 @@ static func rodar(sim) -> Array:
 	if tempo_fim > 90.0:
 		falha.call("rodada de luta passou de 90 s: %.1f" % tempo_fim)
 
-	# Esconderijo no centro exato: aos 90 s toda a arena é insegura e mais de
-	# um time vivo é empate explícito, sem desempate por vida e sem prorrogação.
+	# Esconderijo no centro exato: relógio em zero, zona zerada, morte súbita
+	# com dano crescente até alguém morrer. Sem empate por tempo.
 	sim.P = []
 	sim.reiniciar_zona()
 	var escondido_a = sim.make_fighter("war", sim.CENTER.x, false)
@@ -212,13 +212,16 @@ static func rodar(sim) -> Array:
 	sim.P = [escondido_a, escondido_b]
 	sim.reiniciar_zona()
 	sim.rodada_t = 89.0
-	sim.step_ffa(5.0)
-	if sim.rodada_t != 90.0 or sim.round_timeout_team != -1:
-		falha.call("esconderijo devia empatar aos 90 s, tempo=%.2f resultado=%d" % [sim.rodada_t, sim.round_timeout_team])
+	for passo in range(600):
+		sim.step_ffa(1.0 / 30.0)
+		if escondido_a.hp <= 0.0 or escondido_b.hp <= 0.0:
+			break
+	if sim.rodada_t <= 90.0 or sim.round_timeout_team == -1:
+		falha.call("morte súbita devia passar do zero sem empate, tempo=%.2f resultado=%d" % [sim.rodada_t, sim.round_timeout_team])
 	if sim.zone_u(sim.CENTER.x, sim.CENTER.y) <= 1.0:
-		falha.call("centro exato continuou seguro aos 90 s")
-	if escondido_a.hp <= 0.0 or escondido_b.hp <= 0.0:
-		falha.call("limite de 90 s matou alguém por decreto antes do encerramento")
+		falha.call("centro exato continuou seguro na morte súbita")
+	if escondido_b.hp > 0.0:
+		falha.call("zona zerada não matou o mais fraco na morte súbita")
 
 	# Um time só vivo no limite vence, mesmo escondido no centro.
 	escondido_b.hp = 0.0
@@ -239,7 +242,7 @@ static func rodar(sim) -> Array:
 	if sim.zone_manager.antecipacao_efetiva() > 6.0 or sim.zone_manager.margem_efetiva_px() >= sim.zone_manager.margem_bot_px:
 		falha.call("antecipação ou margem do bot não adaptou no fim")
 
-	# Integração com fim de round: check_end fecha em empate aos 90 s.
+	# Integração: check_end não fecha no zero, fecha com morte decisiva.
 	# Isola a meta de pontos: teste anterior pode ter fechado a partida reusando o sim.
 	sim.pontos_time = [0, 0]
 	sim.pontos_vencedor = -1
@@ -252,14 +255,16 @@ static func rodar(sim) -> Array:
 	sim.round_winner = null
 	sim.rodada = 1
 	sim.reiniciar_zona()
+	escondido_a.hp = escondido_a.maxhp
+	escondido_b.hp = escondido_b.maxhp * 0.10
 	sim.rodada_t = 89.99
-	sim.DT = 1.0 / 60.0   # passo fixo: numa máquina rápida o quadro anterior deixava um passo menor que o centésimo que falta
-	sim.check_end()
-	if sim.rodada_t > 90.0 or sim.round_end_t < 0.0 or sim.round_winner != null:
-		falha.call("check_end não encerrou em empate aos 90 s")
-
-	if sim.fx.banners[-2].s != "EMPATE":
-		falha.call("empate no limite deve anunciar empate, sem derrota")
+	sim.DT = 1.0 / 30.0
+	for passo in range(900):
+		sim.check_end()
+		if sim.round_end_t >= 0.0:
+			break
+	if sim.round_end_t < 0.0 or sim.round_winner == null:
+		falha.call("check_end não fechou com morte decisiva na morte súbita")
 
 	# O convidado só lê o snapshot. Consultar o desenho não pode reabrir o círculo.
 	sim.reiniciar_zona()
@@ -269,6 +274,8 @@ static func rodar(sim) -> Array:
 		if absf(espelho.raio_m - raio_m * par[1]) > 0.001 or sim.zone_manager.tempo != par[0]:
 			falha.call("snapshot da zona divergente em %.1f s" % par[0])
 
+	escondido_a.hp = escondido_a.maxhp
+	escondido_b.hp = escondido_b.maxhp * 0.10
 	sim.mode = "3x3"
 	sim.score = [1, 1]
 	sim.round_log = []
@@ -276,16 +283,14 @@ static func rodar(sim) -> Array:
 	sim.reiniciar_zona()
 	sim.rodada_t = 0.0
 	sim.DT = 1.0 / 30.0  # passo controlado, sem herdar o delta do teste anterior
-	for passo in range(2700):
+	for passo in range(3600):
 		sim.check_end()
 		if sim.round_end_t >= 0.0:
-			if passo != 2699:
-				falha.call("fim prematuro do 3x3 no passo %d" % (passo + 1))
 			break
-	if sim.rodada_t != 90.0 or sim.zona_raio_px() != 0.0:
-		falha.call("o passo 2700 deve fechar com raio zero aos 90 s")
-	if sim.score != [1, 1] or sim.round_log != [-1] or sim.round_end_t < 0.0:
-		falha.call("empate no 3x3 deve fechar sem ponto")
+	if sim.rodada_t <= 90.0 or sim.zona_raio_px() != 0.0:
+		falha.call("3x3 devia passar do zero com raio zero até morte decisiva")
+	if sim.round_log == [-1] or sim.round_end_t < 0.0:
+		falha.call("3x3 não pode empatar por tempo")
 
 	# Reset de rodada: tempo, raio, tolerância e decisão do bot voltam ao início.
 	sim.P = lutadores

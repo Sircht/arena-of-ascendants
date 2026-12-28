@@ -2026,9 +2026,9 @@ func step_ffa(dt: float) -> void:
 	_configurar_zona()
 	var limite: float = zone_manager.tempo_maximo_round
 	var antes: float = rodada_t
-	rodada_t = minf(limite, rodada_t + maxf(0.0, dt))
-	if limite - rodada_t < 0.000001:  # arredondamento do passo 1/30 no último quadro
-		rodada_t = limite
+	# Relógio chegou a zero fica em zero na tela, mas a rodada continua em
+	# morte súbita: zona zerada, dano crescente, só fecha com morte decisiva.
+	rodada_t += maxf(0.0, dt)
 	var dt_round := maxf(0.0, rodada_t - antes)
 	CARTAS.bau_passo(self, dt_round)   # baú de cartas (só no todos contra todos)
 	CARTAS.meteoros_passo(self, dt_round)   # evento Chuva de Meteoros
@@ -2074,14 +2074,10 @@ func step_ffa(dt: float) -> void:
 			m.zone_t = 0.0
 
 
-	if rodada_t >= limite:
-		_resolver_limite_round()
 
 
-# Limite duro da rodada: aos 90 s toda a arena fica insegura, inclusive o
-# centro exato. O host encerra a simulação competitiva sem prorrogação e sem
-# desempate por vida. Um time vivo vence; mais de um time vivo é empate
-# explícito, sem eliminar ninguém artificialmente.
+# Morte súbita: relógio em zero, zona zerada e dano crescente até alguém
+# morrer para a zona ou para outra pessoa. Sem empate por tempo.
 func _resolver_limite_round() -> void:
 	if round_timeout_team != -999999:
 		return
@@ -2093,8 +2089,8 @@ func _resolver_limite_round() -> void:
 		round_timeout_team = int(times.keys()[0])
 		round_timeout_criterio = "tempo esgotado, um time vivo"
 	else:
-		round_timeout_team = -1
-		round_timeout_criterio = "tempo esgotado, empate"
+		round_timeout_team = -999999
+		round_timeout_criterio = "morte súbita, relógio em zero"
 
 
 # Fração da vida máxima por segundo na fase atual.
@@ -7198,7 +7194,7 @@ func check_end() -> void:
 		var alive := ffa_alive()
 		var vivos_t := ffa_times_vivos()
 		if round_end_t < 0.0 and (vivos_t.size() <= 1 or round_timeout_team != -999999):
-			# fim da rodada: último de pé, última dupla ou empate no limite
+			# fim da rodada: último de pé ou última dupla, sem empate por tempo
 			round_end_t = ccfg("segundos_entre_rounds", 4.0)
 			round_winner = alive[0] if vivos_t.size() == 1 else null
 			IMPACTO.golpe_final(self, ultimo_abatido())
@@ -7261,7 +7257,7 @@ func check_end() -> void:
 		if round_end_t < 0.0 and (vivos[0] == 0 or vivos[1] == 0 or round_timeout_team != -999999):
 			round_end_t = gv("segundos_entre_rounds_3x3", 3.5)
 			if round_timeout_team == -1 or (vivos[0] == 0 and vivos[1] == 0):
-				# Aos 90 s com os dois times vivos: empate explícito, sem ponto.
+				# Os dois times caíram juntos na morte súbita, sem ponto.
 				round_log.append(-1)
 				fx.banner("EMPATE", Color(0.94, 0.7, 0.29), 44, 2.0, 200.0)
 				narracao_anunciar("empate")
