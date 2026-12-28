@@ -1863,7 +1863,7 @@
     "skills": {
       "b": {
         "nome": "Fragmentos Solares",
-        "desc": "Um tiro em leque por cano, depois a recarga. Cada fragmento fere o inimigo que acertar. O tiro atravessa os aliados e cura {cura:%} da vida de até {aliados_max} deles.",
+        "desc": "Dois tiros em leque e a recarga. Cada tiro fere os inimigos e cura {cura:%} da vida de até {aliados_max} aliados no caminho.",
         "indicador": "cone",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
