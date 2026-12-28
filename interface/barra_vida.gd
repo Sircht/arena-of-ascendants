@@ -3,7 +3,7 @@ extends RefCounted
 ## escuros e, colada embaixo, uma segunda faixa. O jogo não tem
 ## mana, então ela mostra a passiva que enche (Areia do Aion, Ritmo Glacial do Boreas, Placas do Atlas).
 ## Tamanho, cores e passivas: data/nome_jogador.json, bloco barra_vida. Passiva nova que enche =
-## uma linha em barra_vida.passivas. Cor da vida: data/cores_leitura.json (verde você, azul aliado,
+## uma linha em barra_vida.passivas. Herói que atira e recarrega (bloco municao) mostra ali um cartucho por tiro. Cor da vida: data/cores_leitura.json (verde você, azul aliado,
 ## vermelho inimigo).
 
 const CORES := preload("res://interface/cores_leitura.gd")
@@ -27,12 +27,19 @@ static func passiva(g, m, c: Dictionary) -> Dictionary:
 		"cor": Color.html(str(p.get("cor", "ffffff")))}
 
 
+## Tiros carregados deste herói, contados pela regra dele em herois/ (função municao). Vazio se ele não recarrega.
+static func municao(g, m, c: Dictionary) -> Dictionary:
+	return g.SK[m.cls].municao(g, m) if c.get("municao", {}).has(m.cls) else {}
+
+
 ## Do topo da barra até o fim do que é desenhado embaixo dela. Quem ancora na cabeça usa isto
 ## para a barra inteira caber acima do personagem.
 static func altura_total(m, c: Dictionary) -> float:
 	var h := float(c.get("altura", 7.0)) + float(c.get("moldura_px", 1.0))
 	if c.get("passivas", {}).has(m.cls):
 		h += float(c.get("passiva_altura", 4.0)) + 1.0
+	elif c.get("municao", {}).has(m.cls):
+		h += float(c["municao"][m.cls].get("altura", 6.0)) + 1.0
 	return h + float(c.get("respiro_px", 6.0))
 
 
@@ -41,10 +48,11 @@ static func desenhar(g, m, is_player: bool, topo: Vector2, c: Dictionary) -> voi
 	var larg := float(c.get("largura", 72.0))
 	var alt := float(c.get("altura", 7.0))
 	var pas := passiva(g, m, c)
-	var alt_p := float(c.get("passiva_altura", 4.0))
+	var mun := municao(g, m, c)
+	var alt_p := float(c["municao"][m.cls].get("altura", 6.0)) if not mun.is_empty() else float(c.get("passiva_altura", 4.0))
 	var vida := Rect2(topo.x - larg * 0.5, topo.y, larg, alt)
 	var caixa := vida
-	if not pas.is_empty():
+	if not pas.is_empty() or not mun.is_empty():
 		caixa.size.y += 1.0 + alt_p
 	# sombra, moldura clara e fundo
 	var mold := float(c.get("moldura_px", 1.0))
@@ -54,6 +62,8 @@ static func desenhar(g, m, is_player: bool, topo: Vector2, c: Dictionary) -> voi
 	_vida(g, m, is_player, vida, c)
 	if not pas.is_empty():
 		_passiva(g, Rect2(vida.position.x, vida.end.y + 1.0, larg, alt_p), pas, c)
+	if not mun.is_empty():
+		_municao(g, Rect2(vida.position.x, vida.end.y + 1.0, larg, alt_p), mun, c["municao"][m.cls], c)
 	_marcadores(g, m, Vector2(vida.position.x, caixa.end.y + mold + 2.0), larg)
 
 
@@ -92,6 +102,27 @@ static func _passiva(g, r: Rect2, pas: Dictionary, c: Dictionary) -> void:
 	if pas["atual"] > 0:
 		_faixa(g, _fatia(r, 0.0, float(pas["atual"]) / pas["maximo"]), cor, c)
 	_tiques(g, r, pas["maximo"], c)
+
+
+## Um cartucho por tiro, deitado: base escura e corpo cheio quando está pronto. O vazio fica escuro e enche
+## apagado durante a recarga, um depois do outro.
+static func _municao(g, r: Rect2, mun: Dictionary, est: Dictionary, c: Dictionary) -> void:
+	var cor := _cor(est, "cor", "f7c948")
+	var base := _cor(est, "cor_base", "a8641c")
+	var vazio := _cor(est, "cor_vazio", "3a3222")
+	var vao := float(est.get("vao_px", 3.0))
+	var maximo := int(mun["maximo"])
+	var casa := (r.size.x - vao * (maximo - 1)) / maximo
+	var vazios := maxi(1, maximo - int(mun["atual"]))
+	for k in maximo:
+		var q := Rect2(r.position.x + k * (casa + vao), r.position.y, casa, r.size.y)
+		if k < int(mun["atual"]):
+			_faixa(g, q, cor, c)
+			g.draw_rect(Rect2(q.position, Vector2(casa * 0.2, q.size.y)), base)
+			continue
+		g.draw_rect(q, vazio)
+		var cheio := clampf(float(mun["enchendo"]) * vazios - (k - int(mun["atual"])), 0.0, 1.0)
+		g.draw_rect(_fatia(q, 0.0, cheio), cor.darkened(0.45))
 
 
 static func _fatia(r: Rect2, de: float, ate: float, espelhada := false) -> Rect2:

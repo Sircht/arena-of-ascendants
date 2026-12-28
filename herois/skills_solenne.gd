@@ -44,6 +44,21 @@ static func canos(g, m) -> float:
 	return clampf(float(m.chg_t.get("sl_canos", canos_max(g, m))), 0.0, canos_max(g, m))
 
 
+# O que a faixa embaixo da barra de vida mostra (interface/barra_vida.gd): canos prontos, limite e quanto falta para
+# encher os vazios (0 a 1). Depois do último tiro os canos já valem cheios nas contas, mas ela só atira no fim da
+# recarga: até lá aparecem vazios, enchendo.
+static func municao(g, m) -> Dictionary:
+	var S: Dictionary = g.sk(m, "b")
+	var maximo := int(canos_max(g, m))
+	var tem := int(canos(g, m))
+	if tem < maximo:
+		return {"atual": tem, "maximo": maximo, "enchendo": clampf(tempo(m, "sl_ocio") / maxf(0.05, float(S.get("recarga_parada", 1.6))), 0.0, 1.0)}
+	var falta := float(m.cd.get("b", 0.0))
+	if falta <= 0.0:
+		return {"atual": maximo, "maximo": maximo, "enchendo": 0.0}
+	return {"atual": 0, "maximo": maximo, "enchendo": clampf(1.0 - falta / maxf(0.05, float(S.get("recarga_canos", 1.0))), 0.0, 1.0)}
+
+
 static func aliados(g, m) -> Array:
 	return g.P.filter(func(o): return o != m and o.team == m.team and o.hp > 0.0 and o.no_plano(m) and not g.DOJO.so_alvo(g, o))
 
