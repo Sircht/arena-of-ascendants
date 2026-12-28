@@ -2,10 +2,10 @@
 - Herói novo, lutador pesado, liberado para todos em todos os modos, na sala online e nos bots. Aguenta muito, bate de perto e escolhe com quem luta.
 - Passiva Lâmina Acesa: cada golpe que acerta um herói acende mais a lança, até três vezes, e o ataque básico alcança mais longe. Apaga depois de 5 s sem acertar.
 - Corte Real (básico): dois cortes largos e um pesado. Maré de Fogo (Q): onda que atravessa todo mundo na linha. Exílio (E): espeta o primeiro inimigo e joga para onde está o mouse. Marcha do Rei (Shift): 2 s mais rápido, nada para ele e o chão queima atrás. Duelo Real (R): leva um inimigo para outro plano por 7 s; ninguém de fora acerta nem cura os dois, o anel de fogo fecha e a lança desce no fim.
-- Para quem está no duelo, a arena vira uma sala debaixo de uma estrela vermelha gigante. Para os outros, os dois são vultos. A zona continua ferindo, o duelo não captura runa e acaba na hora se um dos dois cair.
+- Duelo Real refeito: quem está nele sai do mapa e vai para uma arena de mármore vermelho debaixo de um eclipse, cercada de lanças gigantes com estandartes e correntes em chamas. A câmera mostra a arena inteira e chega perto conforme as lanças fecham; o chão de fora quebra e cai. O anel ficou maior (11 m, fecha em 4,5 m) e pedras e paredes do mapa não atrapalham os dois. Para os outros, os dois são vultos. A zona continua ferindo, o duelo não captura runa e acaba na hora se um dos dois cair.
 - Entraram história, frases, conquistas, títulos de maestria, imagem de perfil, ícones e sons próprios.
-- A versão da rede passou para `aoa-lan-30`: todo mundo na sala precisa do jogo atualizado.
-- Onde mexer: números em `data/balance.json` (`anthares`), regras em `herois/skills_anthares.gd`, efeitos em `data/efeitos_skill/anthares.json` e `arena3d/anthares_3d.gd`, modelo e arte em `ferramentas/anthares/`. Teste: `teste_anthares.gd`.
+- A versão da rede passou para `aoa-lan-31`: todo mundo na sala precisa do jogo atualizado.
+- Onde mexer: números em `data/balance.json` (`anthares`), regras em `herois/skills_anthares.gd`, efeitos em `data/efeitos_skill/anthares.json`, `arena3d/anthares_3d.gd` e a arena do duelo em `arena3d/anthares_arena_3d.gd`, modelo e arte em `ferramentas/anthares/`. Teste: `teste_anthares.gd`.
 
 ## Próxima versão: Gravion mais forte
 - Vida 950 para 1050 e defesas 38 para 44. Básico 62 para 74 de dano. Desvio (Q) 95 para 130. Retorno (E) 45 para 60 por lâmina, recarga 9 para 8 s. Atração (Shift) 70 para 90 de dano, recarga 7 para 6 s. A ult não mudou.

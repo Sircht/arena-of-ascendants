@@ -1,5 +1,5 @@
 extends "res://ferramentas/print_gravion.gd"
-# Fotos do Anthares numa luta montada. Para a sala do duelo usar PROVA_RAIZ=1: grava a tela inteira, com a interface.
+# Fotos do Anthares numa luta montada. Para a arena do duelo usar PROVA_RAIZ=1: grava a tela inteira, com a interface.
 # Uso: xvfb-run -a godot --path . --fixed-fps 30 --resolution 960x540 \
 #        -s res://ferramentas/print_anthares.gd -- <pasta> anthares basico,q,e,shift,ult,fora n=5 recorte=0.75
 
@@ -9,9 +9,11 @@ func _montar_olho() -> void:
 	root.disable_3d = OS.get_environment("PROVA_RAIZ") != "1"
 
 
-# anda no tempo sem tirar foto
+# anda no tempo sem tirar foto. Sem desenhar até os últimos quadros: só vale com --fixed-fps e sem partículas de GPU.
 func _pular(seg: float) -> void:
-	for i in int(seg * FPS):
+	var total := int(seg * FPS)
+	for i in total:
+		RenderingServer.render_loop_enabled = i >= total - 5
 		await process_frame
 		_segurar()
 	sim.sfx.registro.clear()
@@ -60,11 +62,9 @@ func _cena(pasta: String, nome: String) -> void:
 			await _gravar(dir, log, 0.6)
 		"ult":
 			await _tecla("r")
-			await _gravar(dir, log, 0.8)
-			await _pular(3.0)
-			await _gravar(dir, log, 0.2)
-			await _pular(2.9)
-			await _gravar(dir, log, 1.4)
+			for espera in [0.55, 0.3, 0.6, 2.2, 2.4, 0.3, 0.3, 0.3, 0.3]:   # chegada, arena aberta, meio, fim, golpe e volta
+				await _pular(espera)
+				await _gravar(dir, log, 0.07)
 		"fora":   # dois outros em duelo, visto de quem está de fora
 			sim.SK["anthares"].comecar_duelo(sim, sim.P[3], sim.P[4])
 			await _pular(1.0)

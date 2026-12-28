@@ -13,7 +13,7 @@ extends RefCounted
 #    cara e a lança desce. Acaba na hora se um cair. A zona da Ascensão continua valendo para os dois.
 #
 # Quem está em qual plano: nucleo/lutador.gd `no_plano`. main.gd (enemies, dmg, cc, lentidao) usa isso em tudo.
-# Visual e som: data/efeitos_skill/anthares.json. Lâmina, onda, anel, sala e vultos: arena3d/anthares_3d.gd.
+# Visual e som: data/efeitos_skill/anthares.json. Lâmina, onda, anel, arena e vultos: arena3d/anthares_3d.gd.
 # Estado que a rede, o HUD, o bot e o desenho leem (nucleo/lutador.gd), com as horas em g.gtime:
 #   anthares_nivel, anthares_ate, anthares_marcha_ate; nos dois do duelo: duelo_com, duelo_desde, duelo_ate,
 #   duelo_x, duelo_y; duelo_rei só em quem chamou.
@@ -330,6 +330,9 @@ static func _desafia(g, a: Dictionary) -> void:
 static func comecar_duelo(g, m, t) -> void:
 	var S: Dictionary = g.sk(m, "r")
 	var centro := Vector2(m.x + t.x, m.y + t.y) * 0.5
+	if g.render3d:   # a arena inteira cabe dentro do mapa, mesmo chamada na beirada
+		var folga: Vector2 = (g.HALF3D * 0.95 - Vector2.ONE * float(S.get("anel", 190.0))).max(Vector2.ZERO)
+		centro = centro.clamp(g.CENTER - folga, g.CENTER + folga)
 	for o in [m, t]:
 		o.duelo_com = t if o == m else m
 		o.duelo_desde = g.gtime
@@ -408,8 +411,32 @@ static func encerrar_duelo(g, m) -> void:
 	if o == null:
 		return
 	g.fx.skill("anthares/duelo_fim", m if m.duelo_rei else o, {"x": m.duelo_x, "y": m.duelo_y})
+	var plano: int = g.plano_de(m)
+	g.walls = g.walls.filter(func(w): return int(w.get("plano", -1)) != plano)   # o que foi erguido na arena some com ela
 	for x in [m, o]:
+		x.set_meta("an_volta", true)
 		x.duelo_com = null
 		x.duelo_ate = 0.0
 		x.duelo_rei = false
 		x.set_meta("an_sentenca", false)
+
+
+## Fim do duelo: quem acabou em cima de pedra ou parede vai para o chão livre mais perto.
+static func voltar_ao_mapa(g, m) -> void:
+	m.remove_meta("an_volta")
+	if m.hp <= 0.0 or not g.render3d:
+		return
+	var aqui := Vector2(m.x, m.y)
+	for raio in range(0, 300, 12):
+		var voltas := maxi(1, int(raio / 3.0))
+		for i in voltas:
+			var p := aqui + Vector2.from_angle(TAU * i / voltas) * float(raio)
+			if g.ellipse_u(p.x, p.y) < 0.96 and not g.corpo_apertado(p.x, p.y) and not g.blocked(p.x, p.y):
+				m.x = p.x
+				m.y = p.y
+				m.okx = p.x
+				m.oky = p.y
+				return
+	if m.okx != INF:
+		m.x = m.okx
+		m.y = m.oky

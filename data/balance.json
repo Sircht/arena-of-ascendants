@@ -1815,8 +1815,8 @@
         "arco": 50.0,
         "atraso": 0.4,
         "duracao": 7.0,
-        "anel": 190.0,
-        "anel_final": 44.0,
+        "anel": 264.0,
+        "anel_final": 108.0,
         "dano_anel": 15.0,
         "devolve_erro": 0.5
       },

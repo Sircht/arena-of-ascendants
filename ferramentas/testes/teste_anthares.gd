@@ -141,8 +141,29 @@ static func rodar(sim) -> Array:
 	b.x = a.duelo_x + 900.0
 	_andar(sim, 0.05)
 	ok.call(Vector2(b.x - a.duelo_x, b.y - a.duelo_y).length() <= SA.raio_anel(sim, a), "saiu do anel")
-	_andar(sim, float(bloco["r"]["duracao"]) - 0.75)
-	ok.call(a.duelo_com == b and SA.raio_anel(sim, a) < 60.0, "o anel não fechou")
+	# a arena é outro plano: pedra do mapa e parede erguida por quem está fora não seguram os dois
+	var pedras: Array = sim.obstacles
+	sim.obstacles = [Rect2(Vector2(b.x, b.y) - Vector2(60, 60), Vector2(120, 120))]
+	sim.walls = [{"x": b.x + 5.0, "y": b.y, "r": 26.0, "hp": 900.0, "t": 30.0, "plano": sim.plano_de(fora)}]
+	var parado := Vector2(b.x, b.y)
+	_andar(sim, 0.05)
+	ok.call(Vector2(b.x, b.y).distance_to(parado) < 6.0, "o cenário do mapa empurrou quem está no duelo")
+	ok.call(sim.obstacles.size() == 1, "o mapa perdeu as pedras depois do passo do duelo")
+	# na volta, quem ficou em cima de pedra vai para o chão livre
+	var era3d: bool = sim.render3d
+	var meia: Vector2 = sim.HALF3D
+	sim.render3d = true
+	sim.HALF3D = Vector2(2000, 2000)
+	SA.voltar_ao_mapa(sim, b)
+	ok.call(not sim.blocked(b.x, b.y) and Vector2(b.x, b.y).distance_to(parado) < 130.0, "a volta do duelo deixou o lutador dentro da pedra")
+	sim.render3d = era3d
+	sim.HALF3D = meia
+	sim.obstacles = pedras
+	sim.walls = []
+	b.x = parado.x
+	b.y = parado.y
+	_andar(sim, float(bloco["r"]["duracao"]) - 0.80)
+	ok.call(a.duelo_com == b and SA.raio_anel(sim, a) < float(bloco["r"]["anel_final"]) + 16.0, "o anel não fechou")
 	hp = b.hp
 	_andar(sim, 0.6)
 	ok.call(hp - b.hp > 100.0, "a lança não desceu no fim: %.0f" % (hp - b.hp))

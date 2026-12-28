@@ -1,5 +1,5 @@
 {
- "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e sala do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
+ "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
  "paleta": {
   "principal": "ff4a22",
   "nucleo": "ffe6b0",
@@ -542,7 +542,7 @@
    ]
   },
   "duelo_fim": {
-   "nome": "Duelo Real: a sala se desfaz",
+   "nome": "Duelo Real: a arena se desfaz",
    "preparo": [
     {
      "usa": "onda_chao",

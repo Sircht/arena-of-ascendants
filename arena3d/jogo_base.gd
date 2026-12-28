@@ -54,6 +54,7 @@ const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
+const ARENA_DUELO := preload("res://arena3d/anthares_arena_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -112,6 +113,8 @@ var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
 var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
+var _duelo := {}                 # Duelo Real de quem está na tela (anthares_3d.gd duelo_na_tela); vazio = mapa à vista
+var _voltou_do_duelo := false
 var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
@@ -546,6 +549,8 @@ func _mundo(x: float, y: float) -> Vector3:
 
 
 func _altura(mx: float, mz: float) -> float:
+	if not _duelo.is_empty():
+		return 0.0   # a arena do Duelo Real é plana
 	return mapa.altura(mx, mz) if mapa != null and mapa.has_method("altura") else 0.0
 
 
@@ -765,6 +770,9 @@ func _fog_particulas_atualizar(sem_fog: bool) -> void:
 	for p in _fog_particulas:
 		if not is_instance_valid(p):
 			continue
+		if not _duelo.is_empty():
+			p.visible = false   # Duelo Real: os fogos somem com o mapa
+			continue
 		if p.has_meta("do_mapa") and p.emitting != ligada:
 			p.emitting = ligada
 		if sem_fog or not ligada:
@@ -804,7 +812,7 @@ func _fog_por_quadro(dt: float, lote: LoteVisao = null) -> void:
 	if lote != null:
 		WorkerThreadPool.wait_for_task_completion(lote.tarefa)
 	# mapa aberto: o véu nem é desenhado (transparente ele ainda faria a placa copiar a tela inteira)
-	_fog_malha.visible = not (sim.modo_sem_nevoa() or (_fog_aberta and _fog_fila.is_empty()))
+	_fog_malha.visible = _duelo.is_empty() and not (sim.modo_sem_nevoa() or (_fog_aberta and _fog_fila.is_empty()))
 	_fog_t += dt
 	_fog_mistura = minf(1.0, _fog_mistura + dt / 0.1)
 	_fog_mat.set_shader_parameter("mistura", _fog_mistura)
@@ -1159,7 +1167,7 @@ func _criar_anel_zona(mat: Material, y: float) -> MeshInstance3D:
 	return mi
 
 func _atualizar_zona() -> void:
-	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"]
+	var mostrar: bool = sim.mode in ["ffa", "3x3"] and sim.state in ["play", "over"] and _duelo.is_empty()
 	var estado: Dictionary = sim.zona_estado()
 	var raio: float = float(estado["raio_m"])
 	var raio_destino: float = sim.zone_manager.raio_em(minf(sim.zone_manager.duracao_total, sim.zone_manager.tempo + 10.0)) / PPM
@@ -1329,6 +1337,7 @@ static func escala_heroi() -> float:
 
 
 func _atualizar_camera(dt: float) -> void:
+	_trocar_plano()
 	var alvo := Vector3.ZERO
 	var zoom := 1.0
 	var observador: bool = sim != null and sim.adm_fantasma
@@ -1348,7 +1357,13 @@ func _atualizar_camera(dt: float) -> void:
 	if not observador:
 		alvo.x = clampf(alvo.x, -mapa.larg * 0.5 + 6.0, mapa.larg * 0.5 - 6.0)
 		alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
-	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
+	var no_duelo := {}
+	if not _duelo.is_empty() and not observador:
+		var tela := cam.get_viewport().get_visible_rect().size
+		no_duelo = ARENA_DUELO.camera(_mundo(_duelo["x"], _duelo["y"]), _duelo["anel"], tela.x / tela.y)
+		alvo = no_duelo["alvo"]
+	cam_alvo = alvo if not no_duelo.is_empty() or _voltou_do_duelo else cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
+	_voltou_do_duelo = false
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
 	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento.
 	# Zoom destravado do painel ADM passa bem além, até ver o mapa inteiro.
@@ -1357,8 +1372,11 @@ func _atualizar_camera(dt: float) -> void:
 		else clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	var largura := largura_vista() / (zoom * zoom_vista)
-	cam.size = largura
 	var pr := deg_to_rad(inclinacao_atual())
+	if not no_duelo.is_empty():
+		largura = no_duelo["largura"]
+		pr = deg_to_rad(no_duelo["inclinacao"])
+	cam.size = largura
 	var dist: float = 46.0
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
 		# perspectiva: a distância dá a mesma largura de chão no ponto seguido
@@ -1370,6 +1388,20 @@ func _atualizar_camera(dt: float) -> void:
 	var tremor: Vector2 = sim.fx.offset() / PPM if _lutando() else Vector2.ZERO
 	cam.h_offset = -tremor.x * 0.6
 	cam.v_offset = tremor.y * 0.6
+
+
+## Duelo Real: quem está nele deixa de ver o mapa e tudo o que é do mapa, e a câmera corta de um plano para o outro.
+func _trocar_plano() -> void:
+	var antes := not _duelo.is_empty()
+	_duelo = Anthares3D.duelo_na_tela(sim) if sim != null and _lutando() and not sim.adm_fantasma else {}
+	var agora := not _duelo.is_empty()
+	if agora == antes:
+		return
+	_voltou_do_duelo = antes
+	for no in [mapa, _chao_rachado, bau3d, runas3d, synty]:
+		if no is Node3D:
+			no.visible = not agora
+	_fog_particulas_atualizar(sim.modo_sem_nevoa())
 
 
 # um boneco por lutador: 12 já prontos e o resto criado quando a fila é maior (até 60)
@@ -1732,10 +1764,10 @@ func atualizar_cena(dt: float) -> void:
 		return
 	_garantir_loot()
 	if buffs3d != null:
-		buffs3d.visible = true
+		buffs3d.visible = _duelo.is_empty()
 		buffs3d.atualizar(sim, dt)
 	if meteoro3d != null:
-		meteoro3d.visible = true
+		meteoro3d.visible = _duelo.is_empty()
 		meteoro3d.atualizar(sim, dt)
 	if bau3d != null:
 		bau3d.atualizar(sim, dt)

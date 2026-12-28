@@ -1,23 +1,20 @@
 extends Node3D
-# ANTHARES fora do corpo dele: a onda do Q, o anel de fogo do duelo e a sala com a estrela vermelha.
+# ANTHARES fora do corpo dele: a onda do Q, o anel de fogo do duelo e a arena dele.
 # Só desenho: a regra é de herois/skills_anthares.gd. Quem olha de fora vê o anel fraco e os dois como vultos
-# (heroi_visual_3d.gd); quem está dentro vê a sala. Os nós são guardados e reaproveitados. Medidas em metros.
+# (heroi_visual_3d.gd); quem está dentro vê a arena (anthares_arena_3d.gd). Os nós são guardados e reaproveitados. Medidas em metros.
 
 const SA := preload("res://herois/skills_anthares.gd")
 const FOGO := preload("res://shaders/anthares_fogo.gdshader")
-const SALA := preload("res://shaders/anthares_sala.gdshader")
+const Arena := preload("res://arena3d/anthares_arena_3d.gd")
 const PPM := 24.0
-const ALTO_ANEL := 2.1
+const ALTO_ANEL := 1.2
 
 static var _malha_anel: ArrayMesh
 static var _malha_onda: ArrayMesh
 
 var _aneis: Array = []      # {no, mat, a}
 var _ondas: Array = []      # {no, mat}
-var _sala: ColorRect
-var _sala_mat: ShaderMaterial
-var _sala_k := 0.0
-var _ultimo := {}           # centro e raio do duelo que acabou, para a sala sumir no lugar
+var _arena: Arena
 
 
 ## Parede em arco de raio 1 e altura 1, aberta em cima e embaixo. UV.x corre pelo arco.
@@ -56,67 +53,49 @@ func _no(malha: Mesh, voltas: float, pontas: float) -> Dictionary:
 	return {"no": no, "mat": mat, "a": 0.0}
 
 
-func _montar_sala() -> void:
-	var camada := CanvasLayer.new()
-	camada.layer = -1            # por cima do 3D e por baixo de vidas, números e interface
-	add_child(camada)
-	_sala = ColorRect.new()
-	_sala.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_sala.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_sala_mat = ShaderMaterial.new()
-	_sala_mat.shader = SALA
-	_sala.material = _sala_mat
-	camada.add_child(_sala)
-
-
 ## Uma vez por quadro. `ve` diz se o corpo do lutador aparece nesta tela.
 func atualizar(sim, cam: Camera3D, mundo: Callable, ve: Callable, dt: float) -> void:
 	var eu = sim.visao_quem()
 	var n := 0
 	for m in sim.P:
-		if m.duelo_com == null or not m.duelo_rei or not ve.call(m):
-			continue
+		if m.duelo_com == null or not m.duelo_rei or not ve.call(m) or eu == m or eu == m.duelo_com:
+			continue            # quem está dentro vê a arena, não o anel
 		if n >= _aneis.size():
 			_aneis.append(_no(_malha_anel, 64.0, 0.0))
 		var c: Dictionary = _aneis[n]
 		n += 1
-		var dentro: bool = eu == m or eu == m.duelo_com
 		var idade: float = sim.gtime - m.duelo_desde
 		var no: Node3D = c["no"]
 		no.visible = true
 		no.position = mundo.call(m.duelo_x, m.duelo_y)
 		var r: float = SA.raio_anel(sim, m) / PPM * clampf(idade / 0.22, 0.05, 1.0)
-		no.scale = Vector3(r, ALTO_ANEL * (1.0 if dentro else 0.55), r)
-		(c["mat"] as ShaderMaterial).set_shader_parameter("forca", 1.0 if dentro else 0.4)
+		no.scale = Vector3(r, ALTO_ANEL, r)
+		(c["mat"] as ShaderMaterial).set_shader_parameter("forca", 0.4)
 	for i in range(n, _aneis.size()):
 		(_aneis[i]["no"] as Node3D).visible = false
-	_passo_sala(sim, eu, cam, mundo, dt)
+	_passo_arena(sim, cam, mundo, dt)
 	_passo_ondas(sim, mundo)
 
 
-func _passo_sala(sim, eu, cam: Camera3D, mundo: Callable, dt: float) -> void:
-	var dentro: bool = eu != null and eu.duelo_com != null and eu.hp > 0.0
-	if dentro and _sala == null:
-		_montar_sala()
-	if _sala == null:
-		return
-	_sala_k = move_toward(_sala_k, 1.0 if dentro else 0.0, dt / (0.28 if dentro else 0.35))
-	_sala.visible = _sala_k > 0.005
-	if not _sala.visible:
-		return
-	if dentro:
-		_ultimo = {"x": eu.duelo_x, "y": eu.duelo_y, "r": SA.raio_anel(sim, eu),
-			"fim": clampf((sim.gtime - eu.duelo_desde) / maxf(0.1, eu.duelo_ate - eu.duelo_desde), 0.0, 1.0)}
-	var tela: Vector2 = _sala.get_viewport_rect().size
-	var o: Vector3 = mundo.call(_ultimo["x"], _ultimo["y"])
-	var r: float = float(_ultimo["r"]) / PPM * (1.0 if dentro else 1.0 + (1.0 - _sala_k) * 4.0)   # no fim a sala se abre para fora
-	var c := cam.unproject_position(o)
-	_sala_mat.set_shader_parameter("tela", tela)
-	_sala_mat.set_shader_parameter("centro", c)
-	_sala_mat.set_shader_parameter("raio", Vector2(absf(cam.unproject_position(o + Vector3(r, 0, 0)).x - c.x), absf(cam.unproject_position(o + Vector3(0, 0, r)).y - c.y)))
-	_sala_mat.set_shader_parameter("corpo", absf(cam.unproject_position(o + Vector3(0, 2.7, 0)).y - c.y))
-	_sala_mat.set_shader_parameter("forca", _sala_k)
-	_sala_mat.set_shader_parameter("fim", _ultimo["fim"])
+## O duelo de quem está na tela: centro em px da simulação, anel em metros e idade. Vazio = não está em duelo.
+static func duelo_na_tela(sim) -> Dictionary:
+	var eu = sim.visao_quem()
+	if eu == null or eu.duelo_com == null or eu.hp <= 0.0:
+		return {}
+	return {"x": eu.duelo_x, "y": eu.duelo_y, "anel": SA.raio_anel(sim, eu) / PPM, "idade": sim.gtime - eu.duelo_desde}
+
+
+func _passo_arena(sim, cam: Camera3D, mundo: Callable, dt: float) -> void:
+	var d := duelo_na_tela(sim)
+	if _arena == null:
+		if d.is_empty():
+			return
+		_arena = Arena.new()
+		add_child(_arena)
+	if d.is_empty():
+		_arena.atualizar(false, Vector3.ZERO, 0.0, 0.0, cam, dt)
+	else:
+		_arena.atualizar(true, mundo.call(d["x"], d["y"]), d["anel"], d["idade"], cam, dt)
 
 
 func _passo_ondas(sim, mundo: Callable) -> void:
