@@ -133,6 +133,12 @@
    "nome": "Aurelia",
    "simbolos": {}
   },
+  "anthares": {
+    "cor_predominante": "#E0402A",
+    "cor_simbolo": "#FFE6C8",
+    "nome": "Anthares",
+    "simbolos": {}
+  },
   "gravion": {
    "cor_predominante": "#5C8CFF",
    "cor_simbolo": "#EAF0FF",

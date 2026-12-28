@@ -122,6 +122,17 @@
     "p": "res://assets/ui/icones_skill_pintados/aurelia/aurelia_passiva.png"
    }
   },
+  "anthares": {
+    "nome": "Anthares",
+    "icones": {
+      "b": "res://assets/ui/icones_skill_pintados/anthares/anthares_basico.png",
+      "q": "res://assets/ui/icones_skill_pintados/anthares/anthares_q.png",
+      "e": "res://assets/ui/icones_skill_pintados/anthares/anthares_e.png",
+      "s": "res://assets/ui/icones_skill_pintados/anthares/anthares_shift.png",
+      "r": "res://assets/ui/icones_skill_pintados/anthares/anthares_r.png",
+      "p": "res://assets/ui/icones_skill_pintados/anthares/anthares_passiva.png"
+    }
+  },
   "gravion": {
    "nome": "Gravion",
    "icones": {

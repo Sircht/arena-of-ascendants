@@ -2876,12 +2876,12 @@ func alive(m) -> bool:
 
 func enemies(m) -> Array:
 	# observador fantasma não é alvo de ninguém: sem personagem nenhum
-	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]))
+	return P.filter(func(o): return o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m))
 
 
 func _tem_inimigo(m: Fighter) -> bool:
 	for o: Fighter in P:
-		if o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]):
+		if o.team != m.team and o.hp > 0.0 and not (adm_fantasma and o == P[0]) and o.no_plano(m):
 			return true
 	return false
 
@@ -4303,6 +4303,8 @@ func escudar(m: Fighter, valor: float) -> void:
 func lentidao(t: Fighter, duracao: float, origem, forca: float = 0.5) -> void:
 	if t.na_base:
 		return   # Disputa das Runas: a própria base protege
+	if origem is Fighter and not t.no_plano(origem) or gtime < t.anthares_marcha_ate:
+		return   # em outro plano (Duelo Real) ou na Marcha do Rei
 	duracao *= CARTAS.fator_menos(modv(t, "tenacidade"))   # carta Vontade de Ferro
 	var novo := t.slow <= 0.0 and t.hp > 0.0 and duracao > 0.0
 	if novo:
@@ -4320,11 +4322,13 @@ func add_cold(t: Fighter, n: float, origem = null) -> void:
 func cc(t: Fighter, k: String, d: float, origem = null) -> void:
 	if adm_fantasma and not P.is_empty() and t == P[0]:
 		return
+	if origem is Fighter and not t.no_plano(origem):
+		return
 	COMBATE.controle(self, t, k, d, origem)
 
 # regras em combate/combate.gd, efeitos em combate/impacto.gd
 func dmg(t: Fighter, n: float, s, o: Dictionary = {}) -> Dictionary:
-	if adm_fantasma and not P.is_empty() and t == P[0]:
+	if (adm_fantasma and not P.is_empty() and t == P[0]) or (s != null and not t.no_plano(s)):
 		return {"aplicado": 0.0, "esquiva": false, "bloqueado": false, "parry": false, "morreu": false, "critico": false}
 	var r: Dictionary = COMBATE.dano(self, t, n, s, o)
 	if s != null:
@@ -4736,6 +4740,10 @@ func upd(m: Fighter, dt: float) -> void:
 		SK["mori"].passo(self, m, dt)   # guarda, Jazigo, Elo e Vigília andam mesmo com ele atordoado
 	if m.cls == "gravion":
 		SK["gravion"].passo(self, m)   # lâminas, corte da Atração e arremesso andam também no meio do dash
+	if m.cls == "anthares":
+		SK["anthares"].passo(self, m)   # espetado, brasa e o fim do duelo andam mesmo com ele atordoado
+	if m.duelo_com != null:
+		SK["anthares"].passo_duelo(self, m)   # vale para o rival também, de qualquer herói
 	if m.cls == "aurelia":
 		SK["aurelia"].passo(self, m, dt)   # Égide, ult e a queda do salto andam também no meio do dash
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
@@ -4949,7 +4957,7 @@ func upd(m: Fighter, dt: float) -> void:
 		m.inv = maxf(m.inv, inv_volta)
 	colidir_cenario(m)
 	for f in P:
-		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0:
+		if f == m or f.hp <= 0.0 or m.dash > 0.0 or f.dash > 0.0 or not f.no_plano(m):
 			continue
 		if adm_fantasma and (f == P[0] or m == P[0]):
 			continue   # observador não colide com ninguém
@@ -4960,6 +4968,8 @@ func upd(m: Fighter, dt: float) -> void:
 		if d2 < perto and d2 > 0.0:
 			m.x += ddx / d2 * (perto - d2) * 0.5
 			m.y += ddy / d2 * (perto - d2) * 0.5
+	if m.duelo_com != null:
+		SK["anthares"].prender_no_anel(self, m)
 	clamp_arena(m)
 	m.vx = (m.x - ox) / dt
 	m.vy = (m.y - oy) / dt
@@ -5000,6 +5010,8 @@ func andar(m: Fighter, dt: float) -> void:
 		sp *= SK["mori"].fator_andar(self, m)
 	elif m.cls == "aurelia":
 		sp *= SK["aurelia"].fator_andar(self, m)
+	elif m.cls == "anthares":
+		sp *= SK["anthares"].fator_andar(self, m)
 	if m.buff_vel_t > 0.0:
 		sp *= 1.0 + float(buffs_cfg().get("velocidade", {}).get("bonus", 0.20))
 	if m.rage_t > 0.0:
@@ -5032,6 +5044,8 @@ func andar(m: Fighter, dt: float) -> void:
 
 # empurra o lutador para fora das paredes de gelo/pedra (walls) e dos obstáculos do mapa
 func colidir_cenario(m: Fighter) -> void:
+	if m.duelo_com != null:
+		SK["anthares"].prender_no_anel(self, m)
 	for w in walls:
 		var dx: float = m.x - w["x"]
 		var dy: float = m.y - w["y"]
@@ -7019,8 +7033,8 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls in ["mori", "aurelia", "gravion"]:
-					SK[m.cls].caido(self, m)
+				if m.cls in ["mori", "aurelia", "gravion", "anthares"] or m.duelo_com != null:
+					SK[m.cls if m.duelo_com == null else "anthares"].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
 				m.x += m.kx * DT
@@ -7534,6 +7548,8 @@ func step_proj() -> void:
 				SK["aion"].registrar_basico(self, p["o"], pt)   # básico do Tecelão: passiva e 3º golpe
 			if p.get("aion_e_ponteiro", false):
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
+			if p.get("anthares", false):
+				SK["anthares"].onda_acertou(self, p["o"], pt, golpe)
 			if p.get("vorana", false):
 				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
@@ -7741,6 +7757,9 @@ func registrar_morte_renascer(m) -> float:
 
 # no 3x3 o corpo some um pouco depois de cair
 func body_visible(m) -> bool:
+	var eu = visao_quem()
+	if eu != null and eu.duelo_com != null and not m.no_plano(eu):
+		return false   # Duelo Real: quem está dentro só vê o rival
 	return m.hp > 0.0 or mode == "1x1" or m.respawn > respawn_time(m) - 1.4
 
 
@@ -8141,7 +8160,8 @@ func alcance_do_basico(m: Fighter) -> float:
 	var S := SK["aion"].numeros(self, m, "b") if m.cls == "aion" else sk(m, "b")
 	match str(S.get("indicador", "linha")):
 		"cone", "em_volta":
-			return float(S.get("raio", 60.0)) * CARTAS.mult_alcance_mira(self, m, "b")
+			var acesa: float = SK["anthares"].alcance_extra(self, m) if m.cls == "anthares" else 0.0
+			return (float(S.get("raio", 60.0)) + acesa) * CARTAS.mult_alcance_mira(self, m, "b")
 		"area":
 			return float(S.get("alcance", 300.0)) * (1.0 + modv(m, "alcance"))
 	var alc := float(S.get("alcance", 300.0))
@@ -8201,6 +8221,8 @@ func draw_aim(m: Fighter) -> void:
 			IND.area(self, c, rad, ready)
 		"cone":
 			var rad := float(S.get("raio", 100.0)) * CARTAS.mult_alcance_mira(self, m, k)
+			if m.cls == "anthares" and k == "b":
+				rad = alcance_do_basico(m)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			IND.cone(self, o, rad, a, arc, ready)
 		"muro":

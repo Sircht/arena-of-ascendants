@@ -81,8 +81,8 @@ static func rodar(sim) -> Array:
 		falha.call("modelo do Aion não existe no caminho do herois_3d.json")
 	if not VAL.escolha_valida("cls", "aion", sim.ORDER):
 		falha.call("validação de rede recusou cls aion")
-	if str(sim.net.VERSION) != "aoa-lan-29":
-		falha.call("VERSION da rede não subiu para aoa-lan-29")
+	if str(sim.net.VERSION) != "aoa-lan-30":
+		falha.call("VERSION da rede não subiu para aoa-lan-30")
 	var campos: Array = sim.net.fields()
 	if not "aion_areia" in campos or not "aion_marcado_t" in campos or not "aion_forma" in campos:
 		falha.call("campos do Aion fora do snapshot da rede")

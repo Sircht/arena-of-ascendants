@@ -10,7 +10,7 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia", "gravion", "anthares"]
 
 # heróis em teste: jogáveis, mas fora de LISTA. Só a conta de administrador vê, e só fora da rede
 # (main.gd ORDER). Bot nunca escolhe um deles e a partida não conta no perfil. Aprovou? Passa para LISTA.
@@ -30,7 +30,8 @@ const SKILLS := {
 	"vorana": preload("res://herois/skills_vorana.gd"),
 	"mori": preload("res://herois/skills_mori.gd"),
 	"aurelia": preload("res://herois/skills_aurelia.gd"),
-	"gravion": preload("res://herois/skills_gravion.gd")
+	"gravion": preload("res://herois/skills_gravion.gd"),
+	"anthares": preload("res://herois/skills_anthares.gd")
 }
 
 # números de reserva (vida, velocidade, recargas e nomes das teclas). Quando o data/balance.json
@@ -61,7 +62,9 @@ const DADOS := {
 	"aurelia": {"name": "Aurelia", "classe": "Paladina", "titulo": "a Paladina da Aurora", "hp": 1500.0, "spd": 128.0, "q": 6.5, "e": 10.0, "s": 8.0,
 		"keys": ["Maça da Aurora", "Golpe Solar", "Égide da Aurora", "Ascensão Seráfica", "Queda do Julgamento"]},
 	"gravion": {"name": "Gravion", "classe": "Assassino", "titulo": "o Gume Suspenso", "hp": 950.0, "spd": 150.0, "q": 7.0, "e": 9.0, "s": 7.0,
-		"keys": ["Lâmina Cravada", "Desvio", "Retorno", "Suspensão", "Atração"]}
+		"keys": ["Lâmina Cravada", "Desvio", "Retorno", "Suspensão", "Atração"]},
+	"anthares": {"name": "Anthares", "classe": "Lutador", "titulo": "o Rei da Estrela Vermelha", "hp": 1550.0, "spd": 120.0, "q": 6.5, "e": 10.0, "s": 9.0,
+		"keys": ["Corte Real", "Maré de Fogo", "Exílio", "Duelo Real", "Marcha do Rei"]}
 }
 
 # quadros (nomes dos PNG em assets/<classe>/, sem o .png) de cada estado do herói na luta.
@@ -118,9 +121,12 @@ const QUADROS := {
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
 	# Gravion: modelo 3D (assets/gravion/3d/gravion.glb), sprite é a arte da seleção.
 	"gravion": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 12.0,
+		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true},
+	# Anthares: modelo 3D (assets/anthares/3d/anthares.glb), sprite é a arte da seleção.
+	"anthares": {"idle": ["selecao"], "run": ["selecao"], "run_fps": 10.0,
 		"dash": "selecao", "stun": "selecao", "down": "selecao", "soft": true}
 }
 
 # opcional: altura em pixels que o herói tem dentro dos PNG dele (todos na mesma escala;
 # o ferramentas/fatiar_sprites.gd mostra o número). Sem entrada, usa 225 para "idle" e 132 para o resto.
-const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0, "aurelia": 900.0, "gravion": 900.0}
+const ALTURA_REF := {"war": 184.0, "arc": 180.0, "mag": 170.0, "dk": 193.0, "brom": 163.0, "ves": 200.0, "aion": 1018.0, "atlas": 900.0, "daiken": 900.0, "vorana": 900.0, "mori": 900.0, "aurelia": 900.0, "gravion": 900.0, "anthares": 900.0}

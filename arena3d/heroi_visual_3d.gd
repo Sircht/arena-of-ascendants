@@ -27,6 +27,7 @@ const AuraCorpoUlt := preload("res://arena3d/aura_corpo_ult.gd")
 const BrilhoHeroi := preload("res://arena3d/brilho_heroi.gd")
 const SkMori := preload("res://herois/skills_mori.gd")
 const SkAurelia := preload("res://herois/skills_aurelia.gd")
+const SkAnthares := preload("res://herois/skills_anthares.gd")
 const ESCUDO_ORBITAL := preload("res://assets/atlas/3d/escudo_orbital.glb")
 const MISTURA := 0.12            # s de transição entre animações (crossfade)
 const SALTO_CHEGADA_PX := 40.0  # andou mais que isso num quadro sem dash = teleporte (clipe "chegada")
@@ -1108,6 +1109,9 @@ func sincronizar(m, sim, dt: float) -> void:
 		brilhos.passo(1.0 - transp, {"aura": _asas_k}, dt)   # a aura dourada acende e apaga junto com as asas
 	if cls == "gravion":
 		_passo_laminas(dt, m)
+	if cls == "anthares" and sim != null:
+		_passo_lamina_acesa(dt, SkAnthares.nivel(sim, m) if m.hp > 0.0 else 0)
+	_passo_vulto(sim != null and m.duelo_com != null and sim.visao_quem() != null and not m.no_plano(sim.visao_quem()))
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 	if cls == "mori" and sim != null:
@@ -1137,6 +1141,41 @@ func _passo_laminas(dt: float, m) -> void:
 		var i := esqueleto.find_bone("lam_%d" % (LAMINAS_ORDEM[n] + 1))
 		if i >= 0 and (_lam_k[n] < 1.0 or esqueleto.get_bone_pose_scale(i) != Vector3.ONE):
 			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _lam_k[n]))
+
+
+# Anthares: o fogo da lâmina some apagado e estica 0,4 m por nível da passiva (mesmo alcance da simulação).
+var _fogo_k := 0.0
+
+func _passo_lamina_acesa(dt: float, nivel: int) -> void:
+	if esqueleto == null:
+		return
+	var i := esqueleto.find_bone("fogo")
+	if i < 0:
+		return
+	_fogo_k = move_toward(_fogo_k, float(nivel), dt * 9.0)
+	var treme := 1.0 + 0.03 * sin(Time.get_ticks_msec() * 0.021)
+	var grosso := clampf(_fogo_k, 0.001, 1.0) * (0.9 + 0.14 * _fogo_k)
+	esqueleto.set_bone_pose_scale(i, Vector3(grosso, maxf(0.001, minf(1.0, _fogo_k) + 0.32 * _fogo_k) * treme, grosso))
+
+
+# Duelo Real visto de fora: os dois viram vultos escuros de beirada vermelha. Material trocado só quando muda.
+static var _mat_vulto: ShaderMaterial
+var _vulto := false
+
+func _passo_vulto(sim_vulto: bool) -> void:
+	if holograma or sim_vulto == _vulto:
+		return
+	_vulto = sim_vulto
+	if _mat_vulto == null:
+		_mat_vulto = ShaderMaterial.new()
+		_mat_vulto.shader = load("res://shaders/holograma_aion.gdshader")
+		_mat_vulto.set_shader_parameter("cor", Color(0.10, 0.01, 0.02))
+		_mat_vulto.set_shader_parameter("cor_borda", Color(0.95, 0.16, 0.08))
+		_mat_vulto.set_shader_parameter("opacidade", 0.34)
+		_mat_vulto.set_shader_parameter("opacidade_borda", 0.5)
+		_mat_vulto.set_shader_parameter("scanlines_forca", 0.0)
+	for mi in malhas:
+		(mi as MeshInstance3D).material_override = _mat_vulto if _vulto else null
 
 
 # Aurelia: asas e auréola são uma malha do próprio modelo ("asas" em data/herois_3d.json). Crescem das costas quando a
@@ -1314,6 +1353,7 @@ const COR_HEROI := {
 	"mori": Color(0.96, 0.84, 0.6),
 	"aurelia": Color(1.0, 0.85, 0.48),
 	"gravion": Color(0.42, 0.6, 1.0),
+	"anthares": Color(1.0, 0.36, 0.22),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

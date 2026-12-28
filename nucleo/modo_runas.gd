@@ -153,7 +153,7 @@ static func pedir(g, m, i: int) -> void:
 
 ## Está perto o bastante de uma runa que ainda não é do time dele?
 static func pode_pedir(m, r: Dictionary) -> bool:
-	return m.hp > 0.0 and int(r["dono"]) != m.team and no_circulo(m, r)
+	return m.hp > 0.0 and m.duelo_com == null and int(r["dono"]) != m.team and no_circulo(m, r)
 
 
 ## Está parado e livre para canalizar? Andar, atacar, usar skill, dash, bloqueio e controle interrompem.
@@ -220,7 +220,7 @@ static func _recargas(m) -> float:
 static func _interrompeu(m, r: Dictionary) -> String:
 	if m.hp < float(r["vida"]) - 0.5 or m.stun > 0.0 or m.frz > 0.0 or m.flash > 0.12:
 		return "golpe"
-	if not pode_canalizar(m) or not no_circulo(m, r) or _recargas(m) > float(r["cd"]) + 0.05:
+	if m.duelo_com != null or not pode_canalizar(m) or not no_circulo(m, r) or _recargas(m) > float(r["cd"]) + 0.05:
 		return "saiu"
 	if Vector2(m.x - float(r["px"]), m.y - float(r["py"])).length() > n("deslize_m", 0.6) * PPM:
 		return "golpe"   # foi empurrado ou puxado

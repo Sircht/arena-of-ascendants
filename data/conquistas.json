@@ -584,6 +584,20 @@
       "meta": 50
     },
     {
+      "id": "anthares_k_100",
+      "titulo": "Sem Plateia",
+      "desc": "100 abates com Anthares",
+      "stat": "heroi:anthares:k",
+      "meta": 100
+    },
+    {
+      "id": "anthares_w_50",
+      "titulo": "A Coroa Não Cai",
+      "desc": "50 vitórias com Anthares",
+      "stat": "heroi:anthares:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
@@ -748,6 +762,14 @@
         "5": "Dono do Chão",
         "6": "Queda Marcada",
         "7": "Gume Suspenso"
+      },
+      "anthares": {
+        "2": "Escudeiro de Anthares",
+        "3": "Lâmina Morna",
+        "4": "Três Brasas",
+        "5": "Dono da Marcha",
+        "6": "Juiz do Anel",
+        "7": "Estrela Vermelha"
       }
     }
   }

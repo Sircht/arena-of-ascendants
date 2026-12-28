@@ -17,7 +17,8 @@ const DESC := {
 	"vorana": ["Atiradora de fogo, luta andando", "Q deixa Brasa, o tiro seguinte explode", "Pião de Fogo: 3 dashes com rajada"],
 	"mori": ["Tanque que protege o time", "Lanterna liga o time e divide o dano", "Vigília Eterna: ninguém cai lá dentro"],
 	"aurelia": ["Cura o time brigando de perto", "Barreira de luz que vira cura", "Ascensão Seráfica: asas que drenam e curam"],
-	"gravion": ["Assassino de lâminas, muito móvel", "Crava lâminas e é puxado até elas", "Chama tudo de volta cortando no caminho"]
+	"gravion": ["Assassino de lâminas, muito móvel", "Crava lâminas e é puxado até elas", "Chama tudo de volta cortando no caminho"],
+	"anthares": ["Aguenta muito e bate pesado de perto", "A lâmina cresce enquanto ele acerta", "Duelo Real: leva um inimigo para outro plano"]
 }
 
 

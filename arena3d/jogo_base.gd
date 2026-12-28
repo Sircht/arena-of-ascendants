@@ -53,6 +53,7 @@ const BonecoTreino3D := preload("res://arena3d/boneco_treino_3d.gd")   # dummies
 const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
+const Anthares3D := preload("res://arena3d/anthares_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -111,6 +112,7 @@ var _holo_cfg := {}               # data/holograma_aion.json (lido uma vez)
 var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
 var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
+var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
@@ -1770,6 +1772,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_lanternas(dt)
 	_sincronizar_drenos(dt)
 	_sincronizar_laminas()
+	_sincronizar_anthares(dt)
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
 		selo_arcano.atualizar(sim, _mundo)
@@ -1875,6 +1878,18 @@ func _sincronizar_laminas() -> void:
 	_laminas.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible)
+
+
+# onda, anel e sala do duelo do Anthares: só existe se houver um na partida
+func _sincronizar_anthares(dt: float) -> void:
+	if _anthares == null:
+		if not sim.P.any(func(m): return m.cls == "anthares"):
+			return
+		_anthares = Anthares3D.new()
+		add_child(_anthares)
+	_anthares.atualizar(sim, cam, _mundo, func(m) -> bool:
+		var i: int = sim.P.find(m)
+		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
 
 
 func _sincronizar_hologramas_aion(dt: float) -> void:

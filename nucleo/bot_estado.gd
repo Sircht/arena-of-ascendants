@@ -42,7 +42,7 @@ static func ler(g, m, f, raio: float) -> Dictionary:
 		"alvo_coroa": false,
 	}
 	for o in g.P:
-		if o == m or o.hp <= 0.0:
+		if o == m or o.hp <= 0.0 or not o.no_plano(m):
 			continue
 		var d := pos.distance_to(Vector2(o.x, o.y))
 		if o.team == m.team:
@@ -143,6 +143,6 @@ static func _buff(g, m, b: Dictionary, pos: Vector2) -> Dictionary:
 static func agrupados(g, m, centro: Vector2, raio: float) -> int:
 	var n := 0
 	for o in g.P:
-		if o.team != m.team and o.hp > 0.0 and centro.distance_to(Vector2(o.x, o.y)) <= raio and g.seen_by(m.team, o):
+		if o.team != m.team and o.hp > 0.0 and o.no_plano(m) and centro.distance_to(Vector2(o.x, o.y)) <= raio and g.seen_by(m.team, o):
 			n += 1
 	return n
