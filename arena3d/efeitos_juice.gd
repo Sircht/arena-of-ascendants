@@ -121,7 +121,9 @@ func acender_lava(mapa) -> void:
 		if escolhidos.size() >= 5:
 			break
 	for p in escolhidos:
-		fogo(p, 0.9)
+		var no := fogo(p, 0.9)
+		if no != null and no.get_parent() != null:
+			no.reparent(mapa)      # é do mapa: some junto com ele no Duelo Real
 
 
 # ------------------------------------------------------------------ acompanhar os lutadores

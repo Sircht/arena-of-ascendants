@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgdgkfn2umakc"
-path="res://.godot/imported/eclipse.webp-0e5685eec71409b4b1cf631351683ef4.ctex"
+uid="uid://cnx74ngx8g2u6"
+path="res://.godot/imported/pedra.webp-c3632b710261e364195555c9bda070ad.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/anthares/duelo/eclipse.webp"
-dest_files=["res://.godot/imported/eclipse.webp-0e5685eec71409b4b1cf631351683ef4.ctex"]
+source_file="res://assets/anthares/duelo/pedra.webp"
+dest_files=["res://.godot/imported/pedra.webp-c3632b710261e364195555c9bda070ad.ctex"]
 
 [params]
 

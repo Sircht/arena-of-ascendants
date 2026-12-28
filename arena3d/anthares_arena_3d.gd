@@ -1,6 +1,6 @@
 extends Node3D
-# Arena do DUELO REAL (Anthares), só na tela de quem está no duelo: chão de mármore com a estrela, lanças gigantes
-# com estandartes, correntes em chamas e o céu do eclipse. Enquanto ela está aberta o mapa fica escondido
+# Arena do DUELO REAL (Anthares), só na tela de quem está no duelo: chão da mesma pedra entalhada da praça do mapa, com a
+# estrela, lanças gigantes com estandartes, correntes em chamas e o eclipse. A câmera é a da partida. Enquanto ela está aberta o mapa fica escondido
 # (jogo_base.gd), então é uma cena no lugar da outra, não uma por cima da outra. Só desenho. Medidas em metros.
 
 const CEU := preload("res://shaders/anthares_ceu.gdshader")
@@ -14,8 +14,6 @@ const GIRO := PI / 8.0        # nenhuma lança bem atrás (é o lugar do eclipse
 const FRENTE := 0.62          # as da frente são menores para não tapar a luta
 const RAIO_CHAO := 12.1
 const MIOLO := 4.4            # daqui para dentro o chão nunca cai
-const LARGURA_MIN := 30.0     # metros de chão na tela para caber o anel aberto
-const INCLINACAO := 39.0      # graus; mais deitada que a câmera de partida, para o céu aparecer
 const PASSAGEM_S := 0.5
 
 var _chao_mat: ShaderMaterial
@@ -63,7 +61,7 @@ func _malha(malha: Mesh, mat: Material, sombra := false) -> MeshInstance3D:
 
 func _montar_ceu() -> void:
 	_ceu_mat = _material(CEU)
-	_ceu_mat.set_shader_parameter("ceu", load(PASTA + "eclipse.webp"))
+	_ceu_mat.set_shader_parameter("nuvens", load("res://assets/arena3d/ceu_abaixo_arena.png"))
 	_malha(QuadMesh.new(), _ceu_mat)
 
 
@@ -108,7 +106,7 @@ func _montar_chao() -> void:
 				for v in [Vector3(a.x, 0, a.y), Vector3(b.x, 0, b.y), Vector3(b.x, -fundo, b.y), Vector3(a.x, 0, a.y), Vector3(b.x, -fundo, b.y), Vector3(a.x, -fundo, a.y)]:
 					st.add_vertex(v)
 	_chao_mat = _material(CHAO)
-	_chao_mat.set_shader_parameter("pintura", load(PASTA + "marmore.webp"))
+	_chao_mat.set_shader_parameter("pintura", load(PASTA + "pedra.webp"))
 	_chao_mat.set_shader_parameter("medida", RAIO_CHAO)
 	_malha(st.commit(), _chao_mat)
 
@@ -158,8 +156,8 @@ func _varias(malha: Mesh, mat: Material, sombra: bool) -> MultiMesh:
 ## vem da câmera para o rosto dos dois não ficar no escuro.
 func _montar_luz() -> void:
 	var eclipse := DirectionalLight3D.new()
-	eclipse.light_color = Color(1.0, 0.36, 0.24)
-	eclipse.light_energy = 1.5
+	eclipse.light_color = Color(1.0, 0.74, 0.58)
+	eclipse.light_energy = 1.7
 	eclipse.shadow_enabled = true
 	eclipse.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	eclipse.directional_shadow_max_distance = 80.0
@@ -167,7 +165,7 @@ func _montar_luz() -> void:
 	add_child(eclipse)
 	var rosto := DirectionalLight3D.new()
 	rosto.light_color = Color(1.0, 0.86, 0.76)
-	rosto.light_energy = 1.5
+	rosto.light_energy = 1.9
 	rosto.rotation_degrees = Vector3(-40, 24, 0)
 	add_child(rosto)
 
@@ -192,6 +190,9 @@ func atualizar(aberta: bool, centro: Vector3, anel: float, idade: float, cam: Ca
 		return
 	position = centro
 	_ceu_mat.set_shader_parameter("proporcao", tela.x / tela.y)
+	# o céu anda bem menos que o chão quando a câmera segue o jogador: dá distância
+	var foi := cam.global_position - centro
+	_ceu_mat.set_shader_parameter("desvia", Vector2(-foi.x, -(foi.z - foi.y / tan(-cam.global_rotation.x))) * 0.006)
 	_chao_mat.set_shader_parameter("anel", anel)
 	_chao_mat.set_shader_parameter("beira", anel + 1.55)
 	# as lanças caem do céu uma atrás da outra e depois acompanham o anel
@@ -208,10 +209,3 @@ func atualizar(aberta: bool, centro: Vector3, anel: float, idade: float, cam: Ca
 	_corrente_mat.set_shader_parameter("alto", 3.2 * porte)
 	_corrente_mat.set_shader_parameter("barriga", 1.5 * porte * lerpf(0.55, 1.0, clampf((anel - 4.5) / 6.5, 0.0, 1.0)))
 	_corrente_mat.set_shader_parameter("some", clampf((idade - 0.55) / 0.25, 0.0, 1.0))
-
-
-## Câmera do duelo: parada do começo ao fim, com o céu no alto da tela. `largura` é a da partida, para entrar e
-## sair sem zoom; só abre mais se o jogador usa uma vista tão perto que as lanças ficariam de fora.
-static func camera(centro: Vector3, largura: float, proporcao: float) -> Dictionary:
-	return {"alvo": centro + Vector3(0, 0, -2.6), "inclinacao": INCLINACAO,
-		"largura": maxf(largura, LARGURA_MIN * maxf(1.0, proporcao / 1.7778))}

@@ -56,7 +56,6 @@ const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
 const Solenne3D := preload("res://arena3d/solenne_3d.gd")
 const ChaoVivo := preload("res://arena3d/chao_vivo_3d.gd")   # rastros que queimam e áreas que ficam no chão
-const ARENA_DUELO := preload("res://arena3d/anthares_arena_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
 const RUNAS_3D := preload("res://arena3d/runas_3d.gd")
@@ -116,7 +115,6 @@ var _lanternas: Node3D = null    # lanterna no chão e fio de luz do Mori
 var _drenos: Node3D = null       # área e fios da ult da Aurelia
 var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
 var _duelo := {}                 # Duelo Real de quem está na tela (anthares_3d.gd duelo_na_tela); vazio = mapa à vista
-var _voltou_do_duelo := false
 var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
 var _solenne: Node3D = null      # tiros, frasco, luz no chão e mira da ult da Solenne
 var _muralha: Node3D = null      # parede de gelo do Boreas
@@ -1339,13 +1337,6 @@ static func escala_heroi() -> float:
 	return _cam_num("escala_heroi", ESCALA_HEROI)
 
 
-func _zoom_vista(observador: bool) -> float:
-	if sim.adm_zoom_livre or observador:
-		return sim.view_zoom / ZOOM_PADRAO
-	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
-	return clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
-
-
 func _atualizar_camera(dt: float) -> void:
 	_trocar_plano()
 	var alvo := Vector3.ZERO
@@ -1360,30 +1351,23 @@ func _atualizar_camera(dt: float) -> void:
 		# olha para onde o jogador mira: anda um pouco na direção do mouse
 		if quem == sim.P[0] and quem.hp > 0.0 and sim.state == "play":
 			alvo += olhar_mira(quem)
-		zoom = sim.fx.zoom
+		zoom = sim.fx.zoom if _duelo.is_empty() else 1.0   # no Duelo Real a câmera é a da partida, sem aproximar
 		if zoom > 1.01:
 			alvo = alvo.lerp(_mundo(sim.fx.focus.x, sim.fx.focus.y),
 				clampf((zoom - 1.0) / 0.4, 0.0, 1.0) * 0.85)
 	if not observador:
 		alvo.x = clampf(alvo.x, -mapa.larg * 0.5 + 6.0, mapa.larg * 0.5 - 6.0)
 		alvo.z = clampf(alvo.z, -mapa.prof * 0.5 + 5.0, mapa.prof * 0.5 - 5.0)
-	var no_duelo := {}
-	if not _duelo.is_empty() and not observador:
-		var tela := cam.get_viewport().get_visible_rect().size
-		no_duelo = ARENA_DUELO.camera(_mundo(_duelo["x"], _duelo["y"]), largura_vista() / _zoom_vista(false), tela.x / tela.y)
-		alvo = no_duelo["alvo"]
-	cam_alvo = alvo if not no_duelo.is_empty() or _voltou_do_duelo else cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
-	_voltou_do_duelo = false
+	cam_alvo = cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
 	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento.
 	# Zoom destravado do painel ADM passa bem além, até ver o mapa inteiro.
-	var zoom_vista := _zoom_vista(observador)
+	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
+	var zoom_vista: float = sim.view_zoom / ZOOM_PADRAO if (sim.adm_zoom_livre or observador) \
+		else clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	var largura := largura_vista() / (zoom * zoom_vista)
 	var pr := deg_to_rad(inclinacao_atual())
-	if not no_duelo.is_empty():
-		largura = no_duelo["largura"]
-		pr = deg_to_rad(no_duelo["inclinacao"])
 	cam.size = largura
 	var dist: float = 46.0
 	if cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
@@ -1405,7 +1389,6 @@ func _trocar_plano() -> void:
 	var agora := not _duelo.is_empty()
 	if agora == antes:
 		return
-	_voltou_do_duelo = antes
 	for no in [mapa, _chao_rachado, bau3d, runas3d, synty]:
 		if no is Node3D:
 			no.visible = not agora
