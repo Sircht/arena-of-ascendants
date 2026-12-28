@@ -110,10 +110,11 @@
       }
     ]
   },
-  "_medidor": "recupera_s = tempo sem apanhar para o boneco curar e a contagem recomecar; mostra_s = quanto tempo os numeros ficam na tela depois do ultimo golpe.",
+  "_medidor": "recupera_s = tempo sem apanhar para o boneco curar e a contagem recomecar; mostra_s = quanto tempo os numeros ficam na tela depois do ultimo golpe; mostra_ultima_sempre = o tempo da ultima queda fica na tela a sessao toda, ate cair de novo.",
   "medidor": {
     "recupera_s": 3.0,
-    "mostra_s": 8.0
+    "mostra_s": 8.0,
+    "mostra_ultima_sempre": true
   },
   "velocidade_bonecos": 1.0,
   "mapa": {

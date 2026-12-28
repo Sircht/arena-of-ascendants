@@ -275,12 +275,17 @@ static func _medidor(sim, falha: Callable) -> void:
 		falha.call("medidor errou a conta: total %s, maior %s, golpes %s" % [m.dtotal, m.dbig, m.dgolpes])
 	sim.gtime = 102.5
 	sim.dmg(m, m.maxhp, sim.P[0], o)
-	if absf(m.dqueda_t - 2.5) > 0.01 or m.hp != m.maxhp or m.dgolpes != 3:
+	if absf(m.dqueda_t - 2.5) > 0.01 or absf(m.dultima_queda_t - 2.5) > 0.01 or m.hp != m.maxhp or m.dgolpes != 3:
 		falha.call("queda errada: %s s, vida %s, golpes %s" % [m.dqueda_t, m.hp, m.dgolpes])
 	sim.gtime = 103.0
 	sim.dmg(m, 50.0, sim.P[0], o)
 	if m.dtotal != 50.0 or m.dgolpes != 1 or m.dqueda_t >= 0.0:
 		falha.call("sequência nova não zerou o medidor depois da queda")
+	if absf(m.dultima_queda_t - 2.5) > 0.01:
+		falha.call("tempo da última queda sumiu ao começar sequência nova: %s" % m.dultima_queda_t)
+	var linhas := DOJO.linhas_medidor(sim, m)
+	if linhas.size() != 5 or not str(linhas[4][1]).begins_with("2,5"):
+		falha.call("linha do tempo da última queda errada: %s" % str(linhas))
 	sim.gtime = 120.0
 	sim.training_step()
 	if m.hp != m.maxhp:
