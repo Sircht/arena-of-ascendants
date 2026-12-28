@@ -6,6 +6,7 @@ extends Node3D
 const SA := preload("res://herois/skills_anthares.gd")
 const FOGO := preload("res://shaders/anthares_fogo.gdshader")
 const Arena := preload("res://arena3d/anthares_arena_3d.gd")
+const Rastro := preload("res://arena3d/anthares_rastro_3d.gd")
 const PPM := 24.0
 const ALTO_ANEL := 1.2
 
@@ -15,6 +16,7 @@ static var _malha_onda: ArrayMesh
 var _aneis: Array = []      # {no, mat, a}
 var _ondas: Array = []      # {no, mat}
 var _arena: Arena
+var _rastros := {}          # lutador -> Rastro
 
 
 ## Parede em arco de raio 1 e altura 1, aberta em cima e embaixo. UV.x corre pelo arco.
@@ -75,6 +77,7 @@ func atualizar(sim, cam: Camera3D, mundo: Callable, ve: Callable, dt: float) -> 
 		(_aneis[i]["no"] as Node3D).visible = false
 	_passo_arena(sim, cam, mundo, dt)
 	_passo_ondas(sim, mundo)
+	_passo_rastros(sim, mundo, ve)
 
 
 ## O duelo de quem está na tela: centro em px da simulação, anel em metros e idade. Vazio = não está em duelo.
@@ -120,3 +123,30 @@ func _passo_ondas(sim, mundo: Callable) -> void:
 		no.scale = Vector3(larga, 1.9 * andou, larga)
 	for i in range(n, _ondas.size()):
 		(_ondas[i]["no"] as Node3D).visible = false
+
+
+# O fogo no chão da Marcha do Rei. Quem está na arena do duelo não vê o rastro que ficou no mapa, e o contrário também.
+func _passo_rastros(sim, mundo: Callable, ve: Callable) -> void:
+	for m in _rastros.keys():
+		if not m in sim.P:
+			(_rastros[m] as Node).queue_free()
+			_rastros.erase(m)
+	var eu = sim.visao_quem()
+	for m in sim.P:
+		if m.cls != "anthares":
+			continue
+		var marcha: bool = m.hp > 0.0 and SA.marchando(sim, m) and ve.call(m)
+		if not _rastros.has(m):
+			if not marcha:
+				continue
+			_rastros[m] = Rastro.new()
+			add_child(_rastros[m])
+		var r: Rastro = _rastros[m]
+		var plano: int = sim.plano_de(m)
+		if int(r.get_meta("plano", plano)) != plano:
+			r.limpar()
+		r.set_meta("plano", plano)
+		var S: Dictionary = sim.BAL["anthares"]["skills"]["s"]
+		r.atualizar(marcha, mundo.call(m.x, m.y), sim.gtime, float(S.get("brasa_raio", 24.0)) / PPM, float(S.get("brasa_duracao", 2.0)))
+		if eu != null and sim.plano_de(eu) != plano:
+			r.visible = false

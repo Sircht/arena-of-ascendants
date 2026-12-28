@@ -55,11 +55,16 @@ func _cena(pasta: String, nome: String) -> void:
 		"shift":
 			_andar(1, 0)
 			await _tecla("dash")
-			await _gravar(dir, log, 1.2)
+			await _pular(0.9)
+			await _gravar(dir, log, 0.07)
 			_andar(0, 1)
-			await _gravar(dir, log, 1.0)
-			_andar(0, 0)
-			await _gravar(dir, log, 0.6)
+			await _pular(0.8)
+			await _gravar(dir, log, 0.07)
+			_andar(-1, 0)
+			for espera in [0.7, 0.9, 0.5]:   # inteiro, esfriando e quase apagado
+				await _pular(espera)
+				await _gravar(dir, log, 0.07)
+				_andar(0, 0)
 		"ult":
 			await _tecla("r")
 			for espera in [0.2, 0.3, 0.7, 0.6, 4.7, 0.6, 0.3]:   # aviso, chegada, arena aberta, meio, fim, golpe e volta

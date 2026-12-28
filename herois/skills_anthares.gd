@@ -281,7 +281,6 @@ static func _passo_marcha(g, m) -> void:
 		if brasa.is_empty() or aqui.distance_to(brasa[-1]["p"]) >= 22.0:
 			brasa.append({"p": aqui, "ate": g.gtime + float(S.get("brasa_duracao", 2.0))})
 			m.set_meta("an_brasa", brasa)
-			g.fx.skill("anthares/brasa", m, {"x": m.x, "y": m.y})
 	if brasa.is_empty():
 		return
 	while not brasa.is_empty() and g.gtime >= float(brasa[0]["ate"]):
