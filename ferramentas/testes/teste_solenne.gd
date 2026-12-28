@@ -114,7 +114,7 @@ static func rodar(sim) -> Array:
 	ok.call(absf(g[1].hp - v - 100.0 * (1.0 + float(S["e"]["cura_extra"]))) < 0.5, "aliado na luz não recebeu a cura a mais: %.1f" % (g[1].hp - v))
 	v = g[2].hp
 	sim.curar(g[2], 100.0)
-	ok.call(absf(g[2].hp - v - 65.0) < 0.5, "inimigo na luz não recebeu 35%% a menos: %.1f" % (g[2].hp - v))
+	ok.call(absf(g[2].hp - v - 100.0 * (1.0 - float(S["e"]["corta_cura"]))) < 0.5, "inimigo na luz não sofreu a anticura do balance: %.1f" % (g[2].hp - v))
 	v = g[3].hp
 	var d1: float = sim.dmg(g[0], 100.0, g[2], {"src": "dojo"})["aplicado"]
 	var d2: float = sim.dmg(g[0], 100.0, g[3], {"src": "dojo"})["aplicado"]
