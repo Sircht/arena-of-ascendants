@@ -1,3 +1,7 @@
+## Próxima versão: a Atração do Gravion voa
+- Sem lâmina por perto, o Shift lança a lâmina, ela voa e crava, e só então Gravion voa até ela. Antes ele aparecia lá quase na hora. Atordoado ou preso no meio, a lâmina fica no chão e ele não vai. Com lâmina cravada, nada mudou.
+- Onde mexer: `voo_lamina` (segundos da lâmina no ar) e `velocidade_voo` em `data/balance.json`, Gravion, `s`.
+
 ## Próxima versão: Gravion, o Gume Suspenso
 - Herói novo, assassino, liberado para todos em todos os modos, na sala online e nos bots. As lâminas que ele arremessa ficam cravadas no chão e o resto do kit usa elas.
 - Passiva Seis Lâminas: passar por uma lâmina cravada acelera ele por 1,5 s e o próximo básico causa 40% a mais. Cada lâmina vale uma vez.
