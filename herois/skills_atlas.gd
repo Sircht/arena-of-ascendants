@@ -132,7 +132,7 @@ static func e_pilares(g, m) -> void:
 				gg.walls.append({"x": wx, "y": wy, "r": S.get("raio_bloco", 26.0),
 					"hp": S.get("vida_bloco", 320.0), "hp_max": S.get("vida_bloco", 320.0),
 					"t": S.get("duracao", 6.0), "t_total": S.get("duracao", 6.0),
-					"atlas_pilar": true, "skin": pele, "dono_time": m.team})
+					"atlas_pilar": true, "plano": gg.plano_de(m), "skin": pele, "dono_time": m.team})
 				# pilar surgindo onde alguem esta: joga para cima (jump),
 				# dano e atordoamento dos numeros do balance (atlas.e)
 				for foe in gg.enemies(m):

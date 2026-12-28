@@ -950,7 +950,7 @@ static func _skills_gravion(g, m, f, d: float, u: Vector2, r: float, ult: bool, 
 static func _skills_anthares(g, m, f, d: float, u: Vector2, r: float, ult: bool, linha: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
 	var vida: float = m.hp / maxf(1.0, m.maxhp)
 	var vida_f: float = f.hp / maxf(1.0, f.maxhp)
-	if ult and linha and d < float(rr.get("raio", 144.0)) * 0.85 and f.inv <= 0.0 and f.dash <= 0.0 and (vida > vida_f * 0.7 or vida_f < 0.45):
+	if ult and linha and d < float(rr.get("alcance", 144.0)) * 0.95 and f.inv <= 0.0 and f.dash <= 0.0 and (vida > vida_f * 0.7 or vida_f < 0.45):
 		m.pr = true
 		_mirar(m, f, float(rr.get("atraso", 0.4)), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
 		return

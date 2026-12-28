@@ -4,7 +4,7 @@ extends RefCounted
 
 const CAMPOS := ["borda_opacidade", "borda_espessura_px", "brilho_opacidade", "brilho_espessura_px",
 	"recheio_opacidade_centro", "recheio_opacidade_borda", "recheio_inicio", "alcance_opacidade", "guia_opacidade"]
-const FORMAS := ["linha", "area", "em_volta", "cone", "muro", "nenhum", "dash"]
+const FORMAS := ["linha", "area", "em_volta", "cone", "muro", "nenhum", "dash", "alvo"]
 
 
 static func rodar(sim) -> Array:

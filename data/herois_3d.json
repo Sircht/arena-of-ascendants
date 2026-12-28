@@ -1830,7 +1830,7 @@
       },
       "ult_duelo": {
         "clipe": "ult_duelo",
-        "velocidade": 1.0,
+        "velocidade": 0.62,
         "impacto": 0.5,
         "loop": false
       },

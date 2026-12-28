@@ -80,7 +80,7 @@ static func e_wall(g, m) -> void:
 		var wx: float = t.x + cos(pa) * k * 26.0
 		var wy: float = t.y + sin(pa) * k * 26.0
 		g.walls.append({"x": wx, "y": wy, "r": 15.0, "hp": S.get("vida_bloco", 280.0), "t": S.get("duracao", 3.5),
-			"gelo": true, "ang": pa, "hp_max": S.get("vida_bloco", 280.0), "t_total": S.get("duracao", 3.5)})   # só para o desenho 3D
+			"gelo": true, "ang": pa, "plano": g.plano_de(m), "hp_max": S.get("vida_bloco", 280.0), "t_total": S.get("duracao", 3.5)})   # só para o desenho 3D
 		g.fx.skill("mag/e", m, {"x": wx, "y": wy, "raio_px": 15.0})
 	g.sfx.play("mag_muralha")
 

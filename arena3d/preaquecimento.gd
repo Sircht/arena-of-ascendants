@@ -39,6 +39,7 @@ func rodar(herois: Array) -> void:
 	cena.vfx_camadas.aquecer_arte(herois)
 	await _corpos(herois)
 	await _skills()
+	await _duelo(herois)
 	await _avulsos()
 	await _runas()
 	_desfazer()
@@ -202,6 +203,27 @@ func _skills() -> void:
 		for m in sim.P:
 			carga.concluir("skill", str(m.cls))
 		_limpar_luta()
+
+
+# a arena do Duelo Real só aparece com o duelo valendo, e as bases, onde o ensaio acontece, não deixam começar um
+func _duelo(herois: Array) -> void:
+	var i := herois.find("anthares")
+	if i < 0 or _parou() or Time.get_ticks_msec() > _ate_ms:
+		return
+	_arrumar("")
+	if sim.P.size() < 2:
+		sim.P.append(sim.make_team_fighter("anthares", 1, 1))
+	var regras = sim.SK["anthares"]
+	regras.comecar_duelo(sim, sim.P[i], sim.P[1 if i == 0 else 0])   # quem está na tela é sempre o P[0]
+	for q in 3:
+		_passo_luta()
+		await _quadro()
+		if _parou():
+			return
+	regras.encerrar_duelo(sim, sim.P[i])
+	_passo_luta()        # devolve o mapa e a câmera
+	await _quadro()
+	_limpar_luta()
 
 
 # o que não vem de skill: escudo, cura, buffs, meteoro, baú, congelado e invisível

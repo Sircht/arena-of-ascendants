@@ -28,7 +28,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"invulneravel",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min",
 	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina",
-	"segura", "arremesso", "anel", "anel_final", "dano_anel", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo"]
+	"segura", "arremesso", "anel", "anel_final", "dano_anel", "alcance_foge", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -460,8 +460,8 @@ func check_skill_keys(where: String, d: Dictionary) -> void:
 			elif float(d[k]) < 0.1 or float(d[k]) > float(d.get("duracao", 10.0)):
 				problems.append("balance.json: 'tempo_aceleracao' em %s fora da faixa de 0,1 s até a duração da skill (%.2f s)" % [where, float(d.get("duracao", 10.0))])
 		elif k == "indicador":
-			if not d[k] in ["linha", "area", "em_volta", "cone", "muro", "dash", "nenhum"]:
-				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, em_volta, cone, muro, dash ou nenhum)" % [d[k], where])
+			if not d[k] in ["linha", "area", "em_volta", "cone", "muro", "dash", "nenhum", "alvo"]:
+				problems.append("balance.json: indicador '%s' em %s não existe (use linha, area, em_volta, cone, muro, dash, alvo ou nenhum)" % [d[k], where])
 		elif not k in ["nome", "desc", "desc_longe", "desc_perto", "tiro"] and not (d[k] is float or d[k] is int):
 			problems.append("balance.json: '%s' em %s precisa ser número" % [k, where])
 		elif not k in ["nome", "desc", "desc_longe", "desc_perto", "tiro"] and float(d[k]) < 0.0 and k != "aceleracao":
@@ -651,8 +651,8 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-30":
-		problems.append("Rede: VERSION deveria ser aoa-lan-30 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-31":
+		problems.append("Rede: VERSION deveria ser aoa-lan-31 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

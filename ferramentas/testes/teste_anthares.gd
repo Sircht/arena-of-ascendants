@@ -127,7 +127,7 @@ static func rodar(sim) -> Array:
 	g[3].hp = g[3].maxhp
 	a.ult = 100.0
 	a.pr = true
-	_andar(sim, 0.5)
+	_andar(sim, float(bloco["r"]["atraso"]) + 0.1)
 	ok.call(a.duelo_com == b and b.duelo_com == a and a.duelo_rei and not b.duelo_rei, "o duelo não começou com o mais perto")
 	ok.call(sim.enemies(a) == [b] and sim.enemies(b) == [a] and not (a in sim.enemies(fora)), "alguém de fora está no mesmo plano")
 	hp = b.hp
@@ -141,8 +141,29 @@ static func rodar(sim) -> Array:
 	b.x = a.duelo_x + 900.0
 	_andar(sim, 0.05)
 	ok.call(Vector2(b.x - a.duelo_x, b.y - a.duelo_y).length() <= SA.raio_anel(sim, a), "saiu do anel")
-	_andar(sim, float(bloco["r"]["duracao"]) - 0.75)
-	ok.call(a.duelo_com == b and SA.raio_anel(sim, a) < 60.0, "o anel não fechou")
+	# a arena é outro plano: pedra do mapa e parede erguida por quem está fora não seguram os dois
+	var pedras: Array = sim.obstacles
+	sim.obstacles = [Rect2(Vector2(b.x, b.y) - Vector2(60, 60), Vector2(120, 120))]
+	sim.walls = [{"x": b.x + 5.0, "y": b.y, "r": 26.0, "hp": 900.0, "t": 30.0, "plano": sim.plano_de(fora)}]
+	var parado := Vector2(b.x, b.y)
+	_andar(sim, 0.05)
+	ok.call(Vector2(b.x, b.y).distance_to(parado) < 6.0, "o cenário do mapa empurrou quem está no duelo")
+	ok.call(sim.obstacles.size() == 1, "o mapa perdeu as pedras depois do passo do duelo")
+	# na volta, quem ficou em cima de pedra vai para o chão livre
+	var era3d: bool = sim.render3d
+	var meia: Vector2 = sim.HALF3D
+	sim.render3d = true
+	sim.HALF3D = Vector2(2000, 2000)
+	SA.voltar_ao_mapa(sim, b)
+	ok.call(not sim.blocked(b.x, b.y) and Vector2(b.x, b.y).distance_to(parado) < 130.0, "a volta do duelo deixou o lutador dentro da pedra")
+	sim.render3d = era3d
+	sim.HALF3D = meia
+	sim.obstacles = pedras
+	sim.walls = []
+	b.x = parado.x
+	b.y = parado.y
+	_andar(sim, float(bloco["r"]["duracao"]) - 0.80)
+	ok.call(a.duelo_com == b and SA.raio_anel(sim, a) < float(bloco["r"]["anel_final"]) + 16.0, "o anel não fechou")
 	hp = b.hp
 	_andar(sim, 0.6)
 	ok.call(hp - b.hp > 100.0, "a lança não desceu no fim: %.0f" % (hp - b.hp))
@@ -160,12 +181,35 @@ static func rodar(sim) -> Array:
 	SA.caido(sim, g[0])
 	ok.call(g[0].duelo_com == null and g[1].duelo_com == null, "o duelo seguiu com o rei caído")
 
-	# sem ninguém à frente, metade da barra volta
+	# trava em quem está perto do mouse, mesmo pelas costas e mesmo que ele corra; sem alvo no alcance a ult não sai
+	g = _grupo(sim, [Vector2.ZERO, Vector2(60, 0), Vector2(-110, 0)], ["anthares", "brom", "war"])
+	g[0].ax = g[2].x
+	g[0].ay = g[2].y
+	g[0].ult = 100.0
+	g[0].pr = true
+	_andar(sim, 0.1)
+	ok.call(g[2].duelo_com == null, "o desafio não deu tempo de reagir")
+	g[2].x -= 70.0
+	_andar(sim, 0.8)
+	ok.call(g[0].duelo_com == g[2] and g[1].duelo_com == null, "o duelo não travou em quem estava perto do mouse")
+	SA.encerrar_duelo(sim, g[0])
+	# três jeitos de escapar do aviso: longe demais, invulnerável na hora ou Anthares atordoado
+	for jeito in ["longe", "esquiva", "atordoa"]:
+		g = _grupo(sim, [Vector2.ZERO, Vector2(80, 0)], ["anthares", "brom"])
+		g[0].ult = 100.0
+		g[0].pr = true
+		_andar(sim, float(bloco["r"]["atraso"]) - 0.2)
+		match jeito:
+			"longe": g[1].x += 200.0
+			"esquiva": g[1].inv = 0.5
+			"atordoa": sim.cc(g[0], "stun", 0.6, g[1])
+		_andar(sim, 0.4)
+		ok.call(g[0].duelo_com == null and g[0].ult >= 49.0 and g[0].ult < 70.0, "não dá para escapar do desafio (%s), ult %.0f" % [jeito, g[0].ult])
 	g = _grupo(sim, [Vector2.ZERO, Vector2(-300, 0)], ["anthares", "brom"])
 	g[0].ult = 100.0
 	g[0].pr = true
-	_andar(sim, 0.6)
-	ok.call(g[0].duelo_com == null and g[0].ult >= 49.0 and g[0].ult < 70.0, "errar o duelo não devolveu metade da barra: %.0f" % g[0].ult)
+	_andar(sim, 1.0)
+	ok.call(g[0].duelo_com == null and g[0].ult >= 100.0, "sem alvo a ult foi gasta: %.0f" % g[0].ult)
 
 	sim.P = salvo[0]
 	sim.mode = salvo[1]

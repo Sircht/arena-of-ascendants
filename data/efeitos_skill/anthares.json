@@ -1,5 +1,5 @@
 {
- "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e sala do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
+ "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
  "paleta": {
   "principal": "ff4a22",
   "nucleo": "ffe6b0",
@@ -453,6 +453,53 @@
     }
    ]
   },
+  "r_alvo": {
+   "nome": "Duelo Real: o aviso no pé de quem foi escolhido",
+   "acerto": [
+    {
+     "usa": "onda_chao",
+     "segue": true,
+     "tamanho_m": 3.6,
+     "vida": 0.8,
+     "escala": [
+      1.0,
+      0.5
+     ],
+     "espessura": 0.09,
+     "erosao": 0.0,
+     "entra": 0.06,
+     "sai": 0.92,
+     "importancia": "essencial"
+    },
+    {
+     "usa": "onda_chao",
+     "segue": true,
+     "tamanho_m": 1.85,
+     "vida": 0.8,
+     "escala": [
+      1.0,
+      1.0
+     ],
+     "espessura": 0.12,
+     "erosao": 0.0,
+     "entra": 0.06,
+     "sai": 0.92,
+     "cor": "@vermelho:0.95",
+     "importancia": "essencial"
+    },
+    {
+     "usa": "brasas",
+     "segue": true,
+     "quantidade": 8
+    },
+    {
+     "tipo": "som",
+     "som": "anthares_desafio",
+     "vol_db": -4,
+     "tom": 1.15
+    }
+   ]
+  },
   "duelo": {
    "nome": "Duelo Real: os dois mudam de plano",
    "preparo": [
@@ -542,7 +589,7 @@
    ]
   },
   "duelo_fim": {
-   "nome": "Duelo Real: a sala se desfaz",
+   "nome": "Duelo Real: a arena se desfaz",
    "preparo": [
     {
      "usa": "onda_chao",

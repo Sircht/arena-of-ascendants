@@ -4724,6 +4724,21 @@ func area_ambient(a: Dictionary) -> void:
 
 # ---------------------------------------------------------------- update de um lutador
 func upd(m: Fighter, dt: float) -> void:
+	if m.duelo_com == null:
+		if m.has_meta("an_volta"):
+			SK["anthares"].voltar_ao_mapa(self, m)
+		_passo_lutador(m, dt)
+		return
+	# Duelo Real é outro plano: para quem está nele o cenário não existe (nem parede, nem pedra)
+	var cenario := [obstacles, obstacles_tiro]
+	obstacles = []
+	obstacles_tiro = []
+	_passo_lutador(m, dt)
+	obstacles = cenario[0]
+	obstacles_tiro = cenario[1]
+
+
+func _passo_lutador(m: Fighter, dt: float) -> void:
 	sfx.bias = dist_db(m.x, m.y)
 	var ox := m.x
 	var oy := m.y
@@ -5042,17 +5057,27 @@ func andar(m: Fighter, dt: float) -> void:
 	m.y += m.sy * sp * dt
 
 
+# de qual Duelo Real é este lutador: a vaga de quem chamou, ou -1 no plano de todo mundo
+func plano_de(m: Fighter) -> int:
+	return -1 if m.duelo_com == null else P.find(m if m.duelo_rei else m.duelo_com)
+
+
 # empurra o lutador para fora das paredes de gelo/pedra (walls) e dos obstáculos do mapa
 func colidir_cenario(m: Fighter) -> void:
 	if m.duelo_com != null:
 		SK["anthares"].prender_no_anel(self, m)
+	var plano := plano_de(m)
 	for w in walls:
+		if int(w.get("plano", -1)) != plano:
+			continue
 		var dx: float = m.x - w["x"]
 		var dy: float = m.y - w["y"]
 		var dd := hyp(dx, dy)
 		if dd < w["r"] + 14.0 and dd > 0.0:
 			m.x = w["x"] + dx / dd * (w["r"] + 14.0)
 			m.y = w["y"] + dy / dd * (w["r"] + 14.0)
+	if m.duelo_com != null:
+		return   # a arena do duelo não tem o cenário do mapa
 	var pos_corpo := Vector2(m.x, m.y)
 	if CONTAS.mapa != null:
 		var i: int = CONTAS.mapa.dentro(obstacles, pos_corpo, 14.0, 0)
@@ -5222,6 +5247,8 @@ func _verificar_visao(team: int, o: Fighter) -> bool:
 		return true
 	if o.invis_t > 0.0:
 		return false  # invisível: só o próprio time vê (aliado já voltou true acima)
+	if o.duelo_com != null and o.duelo_com.team == team:
+		return true   # Duelo Real: a arena não tem parede nem moita entre os dois
 	# Q marcadora da Lyra: o time que marcou enxerga o marcado, mesmo longe
 	if o.lyra_marca_t > 0.0 and o.lyra_marca_time == team:
 		return true
@@ -5262,6 +5289,9 @@ var _sonda: Fighter   # lutador de mentira, parado no ponto que ponto_visto_por 
 func ponto_visto_por(time: int, x: float, y: float) -> bool:
 	if not fog_on():
 		return true
+	var eu = visao_quem()
+	if eu != null and eu.duelo_com != null and eu.team == time:
+		return true   # na arena do Duelo Real não há véu
 	# a mesma sonda serve para todas as perguntas: criar um lutador inteiro a cada uma pesava no quadro
 	if _sonda == null:
 		_sonda = Fighter.new()
@@ -7492,7 +7522,7 @@ func step_proj() -> void:
 		for passo in range(1, passos + 1):
 			var sx := lerpf(ox, p["x"], float(passo) / float(passos))
 			var sy := lerpf(oy, p["y"], float(passo) / float(passos))
-			ob = obstacle_at(sx, sy)
+			ob = obstacle_at(sx, sy) if p["o"].duelo_com == null else null
 			if ob != null:
 				p["x"] = sx
 				p["y"] = sy
@@ -7505,7 +7535,7 @@ func step_proj() -> void:
 			sfx.play("block", -8.0 + dist_db(p["x"], p["y"]), 1.6)
 			continue
 		for w in walls:
-			if not p["dead"] and hyp(p["x"] - w["x"], p["y"] - w["y"]) < w["r"] + p["r"]:
+			if not p["dead"] and int(w.get("plano", -1)) == plano_de(p["o"]) and hyp(p["x"] - w["x"], p["y"] - w["y"]) < w["r"] + p["r"]:
 				w["hp"] -= p["dmg"]
 				sfx.play("block", -6.0 + dist_db(p["x"], p["y"]), 1.4)
 				if p["bounce"] > 0:
@@ -8225,6 +8255,12 @@ func draw_aim(m: Fighter) -> void:
 				rad = alcance_do_basico(m)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			IND.cone(self, o, rad, a, arc, ready)
+		"alvo":
+			# trava em alguém: o alcance em volta e uma marca no pé de quem seria levado agora
+			IND.alcance(self, o, float(S.get("alcance", 144.0)), ready)
+			var quem = SK["anthares"].alvo_do_duelo(self, m)
+			if quem != null:
+				IND.area(self, Vector2(quem.x, quem.y), 12.0 + corpo(quem), ready)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
 			IND.alcance(self, o, float(S.get("alcance", 230.0)), ready)
