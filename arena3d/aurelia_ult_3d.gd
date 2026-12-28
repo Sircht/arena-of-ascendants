@@ -1,13 +1,13 @@
 extends Node3D
-# ULT DA AURELIA: o círculo de luz no chão e os fios. Só desenho: a regra é de herois/skills_aurelia.gd e o estado
-# vem de m.chg_t. O fio dourado corre do inimigo para ela; o verde claro, dela para o aliado que a ult cura.
+# ULT DA AURELIA: o círculo de luz no chão e as penas de luz. Só desenho: a regra é de herois/skills_aurelia.gd e o estado
+# vem de m.chg_t. Penas douradas voam do inimigo para ela; as verdes claras, dela para o aliado que a ult cura.
 # As asas e a auréola são do próprio modelo (arena3d/heroi_visual_3d.gd). Os nós são guardados e reaproveitados.
 
 const SA := preload("res://herois/skills_aurelia.gd")
-const FIO := preload("res://shaders/runa_fio.gdshader")
+const FIO := preload("res://shaders/aurelia_fio.gdshader")
 const AREA := preload("res://shaders/aurelia_aura.gdshader")
-const OURO := Color(1.0, 0.8, 0.3)
-const CURA := Color(0.62, 1.0, 0.62)
+const OURO := Color(1.0, 0.7, 0.12)
+const CURA := Color(0.45, 0.95, 0.62)
 
 var _areas: Array = []    # uma por Aurelia na partida
 var _fios: Array = []     # {no, mat}
@@ -29,13 +29,12 @@ func _nova_area() -> Dictionary:
 func _novo_fio() -> Dictionary:
 	var fita := QuadMesh.new()           # a posição de verdade sai do shader
 	fita.size = Vector2.ONE
-	fita.subdivide_width = 12
+	fita.subdivide_width = 20
 	var no := MeshInstance3D.new()
 	no.mesh = fita
 	var mat := ShaderMaterial.new()
 	mat.shader = FIO
-	mat.set_shader_parameter("largura", 0.4)
-	mat.set_shader_parameter("ativo", 0.85)
+	mat.set_shader_parameter("ativo", 0.95)
 	no.material_override = mat
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.custom_aabb = AABB(Vector3(-40, -5, -40), Vector3(80, 20, 80))
