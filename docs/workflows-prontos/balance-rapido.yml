@@ -1,0 +1,21 @@
+name: Balance rapido
+on:
+  push:
+    branches: [main]
+    paths:
+      - "data/**"
+      - "ferramentas/validar_balance.py"
+  pull_request:
+    paths:
+      - "data/**"
+      - "ferramentas/validar_balance.py"
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validacao leve de balance por papel
+        run: python3 ferramentas/validar_balance.py
