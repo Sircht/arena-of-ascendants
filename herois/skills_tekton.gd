@@ -6,7 +6,7 @@ extends RefCounted
 #    linha deixa lento. Longe demais do Tekton, o obelisco volta para ele. O novo dá lugar ao mais antigo.
 #    Só ataque básico quebra obelisco, em "golpes" golpes, no máximo um a cada "intervalo_golpe" s.
 # M1 Prisma: tiro que, ao tocar um obelisco dele, dobra e vai mais forte no inimigo mais perto dali.
-# Q  Erguer Obelisco: cai do céu, fere e empurra. Duas cargas.
+# Q  Erguer Obelisco: cai do céu, fere e empurra. Três cargas acumuláveis, recarga por carga (data/balance.json).
 # E  Fechar a Linha: as linhas acendem; quem cruza leva dano e fica preso. Com um obelisco só, a linha vai até o Tekton.
 # R  Pirâmide Celeste: três obeliscos viram uma prisão. Tocar na parede atordoa, dentro dói e atrasa, no fim desaba.
 #    Quebrar um obelisco abre as duas paredes dele e cancela o desabamento.
@@ -129,7 +129,7 @@ static func _tirar(m, o: Array) -> void:
 static func _devolver(g, m) -> void:
 	var cheio := float(g.sk(m, "q").get("recarga", 7.0))
 	var parte := cheio * float(_p(g).get("devolve", 0.5))
-	if int(m.chg.get("q", 2)) >= g.max_charges(m, "q"):
+	if int(m.chg.get("q", g.max_charges(m, "q"))) >= g.max_charges(m, "q"):
 		return
 	var soma: float = float(m.chg_t.get("q", 0.0)) + parte
 	if int(m.chg["q"]) <= 0:
@@ -178,14 +178,52 @@ static func basico(g, m) -> void:
 
 
 ## O tiro passou por um obelisco dele? Dobra para o inimigo mais perto dali (main.gd step_proj).
+## Na ult, ricocheteia por todos os pilares uma vez e só depois vai ao jogador, bônus com teto.
 static func dobrar(g, p: Dictionary, ox: float, oy: float) -> void:
-	if bool(p.get("tk_dobrou", false)):
-		return
 	var m = p["o"]
 	var S: Dictionary = g.sk(m, "b")
+	var ult: bool = na_ult(g, m)
+	if bool(p.get("tk_dobrou", false)) and not ult:
+		return
+	var visitados: Array = p.get("tk_pilares", [])
 	for o in de_pe(g, m):
+		if o[2] in visitados:
+			continue
 		if g.distancia_segmento(o[0], o[1], ox, oy, p["x"], p["y"]) > float(p["r"]) + float(_p(g).get("raio_obelisco", 14.0)):
 			continue
+		var v := Vector2(p["vx"], p["vy"]).length()
+		if ult:
+			visitados.append(o[2])
+			p["tk_pilares"] = visitados
+			var restantes := de_pe(g, m).filter(func(x): return not x[2] in visitados)
+			var bonus: float = minf(float(S.get("bonus_pilar", 0.15)), maxf(0.0, float(S.get("teto_bonus_pilar", 0.45)) - float(p.get("tk_bonus", 0.0))))
+			p["tk_bonus"] = float(p.get("tk_bonus", 0.0)) + bonus
+			p["dmg"] = float(p["dmg"]) * (1.0 + bonus)
+			p["x"] = o[0]
+			p["y"] = o[1]
+			p["dist"] = 0.0
+			p["rng"] = 520.0
+			var rumo := Vector2.ZERO
+			if not restantes.is_empty():
+				rumo = Vector2(restantes[0][0] - o[0], restantes[0][1] - o[1])
+			else:
+				var alvo = null
+				var perto := INF
+				for t in g.enemies(m):
+					var d := Vector2(t.x - o[0], t.y - o[1]).length()
+					if d < perto and not p["hit"].has(t) and g.seen_by(m.team, t):
+						perto = d
+						alvo = t
+				if alvo == null:
+					continue
+				rumo = Vector2(alvo.x - o[0], alvo.y - o[1])
+				p["homing"] = maxf(float(p["homing"]), deg_to_rad(float(S.get("curva_dobra", 160.0))))
+				p["tk_dobrou"] = true
+			rumo = rumo.normalized() if rumo.length() > 1.0 else Vector2.from_angle(m.f)
+			p["vx"] = rumo.x * v
+			p["vy"] = rumo.y * v
+			g.fx.skill("tekton/dobra", m, {"x": o[0], "y": o[1], "angulo": rumo.angle()})
+			return
 		var alvo = null
 		var perto := float(S.get("alcance_dobra", 192.0))
 		for t in g.enemies(m):
@@ -195,7 +233,6 @@ static func dobrar(g, p: Dictionary, ox: float, oy: float) -> void:
 				alvo = t
 		if alvo == null:
 			continue
-		var v := Vector2(p["vx"], p["vy"]).length()
 		var rumo := Vector2(alvo.x - o[0], alvo.y - o[1])
 		rumo = rumo.normalized() if rumo.length() > 1.0 else Vector2.from_angle(m.f)
 		p["tk_dobrou"] = true
@@ -322,6 +359,7 @@ static func e_fechar(g, m) -> void:
 	var acende: float = g.gtime + float(S.get("atraso", 0.3))
 	m.tekton_linha = [acende, acende + float(S.get("duracao", 2.0))]
 	m.set_meta("tk_presos", [])
+	m.set_meta("tk_tick_e", {})
 	g.fx.skill("tekton/e", m, {"impacto": S.get("atraso", 0.3)})
 
 
@@ -342,13 +380,18 @@ static func _passo_linhas(g, m) -> void:
 		for l in ls:
 			var d: float = g.distancia_segmento(t.x, t.y, l[0].x, l[0].y, l[1].x, l[1].y)
 			if acesa:
-				if t in presos or d > float(S.get("raio", 10.0)) + g.corpo(t):
+				if d > float(S.get("raio", 10.0)) + g.corpo(t):
 					continue
-				presos.append(t)
-				g.dmg(t, float(S.get("dano", 80.0)), m, {"src": "e", "snd": ""})
-				if t.hp > 0.0:
-					g.cc(t, "root", float(S.get("prende", 0.8)), m)
-				g.fx.skill_acerto("tekton/e", m, t)
+				var ticks: Dictionary = meta(m, "tk_tick_e", {})
+				if g.gtime >= float(ticks.get(t, -9.0)) + float(S.get("intervalo_tick", 0.25)) - 0.001:
+					ticks[t] = g.gtime
+					m.set_meta("tk_tick_e", ticks)
+					g.dmg(t, float(S.get("dano_tick", 10.0)), m, {"src": "e", "dot": true, "snd": ""})
+					g.fx.skill_acerto("tekton/e", m, t)
+				if not t in presos:
+					presos.append(t)
+					if t.hp > 0.0:
+						g.cc(t, "root", float(S.get("prende", 0.8)), m)
 				break
 			if d < 12.0 and g.gtime >= float(lentos.get(t, 0.0)):
 				lentos[t] = g.gtime + 0.5   # parado em cima da linha, renova duas vezes por segundo

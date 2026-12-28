@@ -1991,13 +1991,13 @@
     "skills": {
       "b": {
         "nome": "Prisma",
-        "desc": "Tiro de luz. Se tocar um obelisco seu, dobra para o inimigo mais perto dali e causa {bonus_dobra:%} a mais.",
+        "desc": "Tiro de luz rápido. Se tocar um obelisco seu, dobra para o inimigo mais perto dali e causa {bonus_dobra:%} a mais. Na ult, ricocheteia por todos os pilares antes de ir ao jogador.",
         "indicador": "linha",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
-        "escala_magia": 0.4,
-        "recarga": 0.7,
-        "dano": 84.0,
+        "escala_magia": 0.257,
+        "recarga": 0.45,
+        "dano": 54.0,
         "alcance": 288.0,
         "raio": 9.0,
         "velocidade": 620.0,
@@ -2008,18 +2008,20 @@
         "curva_dobra": 160.0,
         "perfura": 0.0,
         "quica": 0.0,
-        "salta": 0.0
+        "salta": 0.0,
+        "bonus_pilar": 0.15,
+        "teto_bonus_pilar": 0.45
       },
       "q": {
         "nome": "Erguer Obelisco",
-        "desc": "Um obelisco cai onde você mirar, fere e joga para o lado. Ele fica de pé, até três. O quarto dá lugar ao mais antigo. Guarda {cargas} cargas.",
+        "desc": "Um obelisco cai onde você mirar, fere e joga para o lado. Ele fica de pé, até três. O quarto dá lugar ao mais antigo. Guarda {cargas} cargas, cada uma volta em {recarga} s.",
         "indicador": "area",
         "em_si": 1,
         "tipo_dano": "magico",
         "escala_forca": 0.0,
         "escala_magia": 0.45,
         "recarga": 7.0,
-        "cargas": 2.0,
+        "cargas": 3.0,
         "dano": 90.0,
         "alcance": 264.0,
         "raio": 48.0,
@@ -2028,7 +2030,7 @@
       },
       "e": {
         "nome": "Fechar a Linha",
-        "desc": "As linhas entre os obeliscos acendem por {duracao} s. Quem cruzar leva dano e fica preso por {prende} s, uma vez por inimigo. Com um obelisco só, a linha vai dele até você.",
+        "desc": "As linhas entre os obeliscos acendem por {duracao} s. Quem ficar na linha leva dano por ticks e fica preso por {prende} s uma vez. Com um obelisco só, a linha vai dele até você.",
         "indicador": "nenhum",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -2038,7 +2040,9 @@
         "raio": 10.0,
         "atraso": 0.3,
         "duracao": 2.0,
-        "prende": 0.8
+        "prende": 0.8,
+        "dano_tick": 10.0,
+        "intervalo_tick": 0.25
       },
       "r": {
         "nome": "Pirâmide Celeste",
