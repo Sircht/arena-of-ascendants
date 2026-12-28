@@ -46,7 +46,7 @@
 		"placa_alpha": 0.6
 	},
 	"barra_vida": {
-		"explicacao": "Barra de vida fina com moldura clara, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. respiro_px é a folga entre a barra e a cabeça.",
+		"explicacao": "Barra de vida fina com moldura clara, pedido de Christopher em 23/12/2026. Desenho em interface/barra_vida.gd. passivas = heróis com passiva que enche, mostrada na faixa de baixo: campo é o contador em nucleo/lutador.gd e maximo é o nome do limite no básico do herói em data/balance.json. municao = heróis que atiram e recarregam, um cartucho por tiro na mesma faixa; a conta fica na função municao da skill do herói. respiro_px é a folga entre a barra e a cabeça.",
 		"largura": 72,
 		"altura": 7,
 		"moldura_px": 1,
@@ -75,6 +75,15 @@
 				"campo": "atlas_placas",
 				"maximo": "placas_max",
 				"cor": "d9a86a"
+			}
+		},
+		"municao": {
+			"solenne": {
+				"altura": 6,
+				"vao_px": 3,
+				"cor": "f7c948",
+				"cor_base": "a8641c",
+				"cor_vazio": "3a3222"
 			}
 		}
 	}
