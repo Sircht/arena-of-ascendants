@@ -1106,6 +1106,8 @@ func sincronizar(m, sim, dt: float) -> void:
 	if cls == "aurelia":
 		_passo_asas(dt, SkAurelia.na_ult(m))
 		brilhos.passo(1.0 - transp, {"aura": _asas_k}, dt)   # a aura dourada acende e apaga junto com as asas
+	if cls == "gravion":
+		_passo_laminas(dt, m)
 	for mi in malhas:
 		(mi as MeshInstance3D).transparency = 0.0 if holograma else transp
 	if cls == "mori" and sim != null:
@@ -1118,6 +1120,23 @@ func sincronizar(m, sim, dt: float) -> void:
 	if cls == "atlas" and _atlas_escudos != null:
 		_atlas_escudos.definir_visivel_no_fog(true)
 		_atlas_escudos.set_charges(0 if m.hp <= 0.0 else mini(3, int(m.atlas_placas)))
+
+
+# Gravion: cada lâmina cravada no chão some do leque nas costas e volta a crescer quando ele a recebe.
+# A primeira a sair é a do lado que lançou; a contagem é a mesma que a simulação usa.
+const LAMINAS_ORDEM := [0, 1, 2, 3, 4, 5]
+var _lam_k: Array = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+
+func _passo_laminas(dt: float, m) -> void:
+	if esqueleto == null:
+		return
+	var fora: int = m.gravion_laminas.size()
+	for n in 6:
+		var tem: bool = n >= fora
+		_lam_k[n] = move_toward(_lam_k[n], 1.0 if tem else 0.0, dt / (0.16 if tem else 0.05))
+		var i := esqueleto.find_bone("lam_%d" % (LAMINAS_ORDEM[n] + 1))
+		if i >= 0 and (_lam_k[n] < 1.0 or esqueleto.get_bone_pose_scale(i) != Vector3.ONE):
+			esqueleto.set_bone_pose_scale(i, Vector3.ONE * maxf(0.001, _lam_k[n]))
 
 
 # Aurelia: asas e auréola são uma malha do próprio modelo ("asas" em data/herois_3d.json). Crescem das costas quando a
@@ -1294,6 +1313,7 @@ const COR_HEROI := {
 	"vorana": Color(1.0, 0.56, 0.2),
 	"mori": Color(0.96, 0.84, 0.6),
 	"aurelia": Color(1.0, 0.85, 0.48),
+	"gravion": Color(0.42, 0.6, 1.0),
 }
 
 ## Troca um material do GLB por um shader próprio: data/herois_3d.json, bloco do herói,

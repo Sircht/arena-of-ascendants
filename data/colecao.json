@@ -271,7 +271,8 @@
       "daiken": "res://assets/colecao/avatares/daiken.webp",
       "vorana": "res://assets/colecao/avatares/vorana.webp",
       "mori": "res://assets/colecao/avatares/mori.webp",
-      "aurelia": "res://assets/colecao/avatares/aurelia.webp"
+      "aurelia": "res://assets/colecao/avatares/aurelia.webp",
+      "gravion": "res://assets/colecao/avatares/gravion.webp"
     },
     "herois_sem_avatar": [],
     "exclusivos": [

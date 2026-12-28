@@ -570,6 +570,20 @@
       "meta": 50
     },
     {
+      "id": "gravion_k_100",
+      "titulo": "Já Estava Cravada",
+      "desc": "100 abates com Gravion",
+      "stat": "heroi:gravion:k",
+      "meta": 100
+    },
+    {
+      "id": "gravion_w_50",
+      "titulo": "Ninguém Toca o Chão",
+      "desc": "50 vitórias com Gravion",
+      "stat": "heroi:gravion:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
@@ -726,6 +740,14 @@
         "5": "Primeira Luz do Dia",
         "6": "Asas Abertas",
         "7": "Paladina da Aurora"
+      },
+      "gravion": {
+        "2": "Aprendiz de Gravion",
+        "3": "Mão Leve",
+        "4": "Seis de Seis",
+        "5": "Dono do Chão",
+        "6": "Queda Marcada",
+        "7": "Gume Suspenso"
       }
     }
   }

@@ -34,6 +34,7 @@ const ANIMS := {
 	"vorana": {"b": [["selecao"], 0.5], "q": [["selecao"], 0.7], "e": [["selecao"], 0.7],
 		"r": [["selecao"], 1.1], "s": [["selecao"], 0.4]},
 	"aurelia": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7], "r": [["selecao"], 0.9], "s": [["selecao"], 0.4]},
+	"gravion": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.8], "r": [["selecao"], 1.6], "s": [["selecao"], 0.5]},
 	# Mori: modelo 3D na partida, galeria usa a arte da selecao
 	"mori": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7],
 		"r": [["selecao"], 1.2], "s": [["selecao"], 0.5]},

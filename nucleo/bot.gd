@@ -887,6 +887,58 @@ static func _skills_aurelia(g, m, f, d: float, u: Vector2, r: float, ult: bool, 
 			_dash_para(m, u)
 
 
+# Gravion: planta com o básico, chama de volta quando o inimigo está no caminho das lâminas, dobra a esfera se ele
+# desviou e é puxado para a lâmina perto do alvo (ou, com pouca vida, para a mais longe dele).
+static func _skills_gravion(g, m, f, d: float, u: Vector2, r: float, ult: bool, linha: bool, q: Dictionary, rr: Dictionary, s: Dictionary) -> void:
+	var G = g.SK["gravion"]
+	var alvo := Vector2(f.x, f.y)
+	var eu := Vector2(m.x, m.y)
+	var chao: Array = G.cravadas(m)
+	var bola = G.esfera(g, m)
+	if bola != null:
+		var falta := alvo - Vector2(bola["x"], bola["y"])
+		if absf(g.adiff(falta.angle(), atan2(bola["vy"], bola["vx"]))) > 0.35 and falta.length() < 150.0:
+			m.pq = true
+			_mirar(m, f, 0.15, cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+			return
+	if ult and d < float(rr.get("alcance", 216.0)) and linha:
+		m.pr = true
+		return
+	if float(m.cd.get("e", 0.0)) <= 0.0:
+		var no_caminho := chao.filter(func(l): return g.distancia_segmento(f.x, f.y, l[0], l[1], m.x, m.y) < 34.0).size()
+		if no_caminho >= 3 or (no_caminho == 2 and r < 0.35) or (no_caminho > 0 and f.hp < 70.0 * no_caminho):
+			m.pe = true
+			return
+	if float(m.cd.get("q", 0.0)) <= 0.0 and bola == null and linha and d < float(q.get("alcance", 192.0)) and r < 0.35:
+		m.pq = true
+		_mirar(m, f, d / maxf(200.0, float(q.get("velocidade", 430.0))), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+		return
+	if float(m.cd.get("s", 0.0)) > 0.0 or r > 0.45:
+		return
+	var foge: bool = m.hp < m.maxhp * 0.3 and f.hp > m.hp
+	var melhor := []
+	var nota := 0.0
+	for l in chao:
+		var p := Vector2(l[0], l[1])
+		if p.distance_to(eu) > float(s.get("distancia", 240.0)):
+			continue
+		# quanto mais perto do alvo melhor; atravessar o alvo vale mais, marcado vale muito
+		var n := (p.distance_to(alvo) - d) / 100.0
+		if not foge:
+			n = 1.2 - p.distance_to(alvo) / 100.0
+			if g.distancia_segmento(f.x, f.y, m.x, m.y, p.x, p.y) < 34.0:
+				n += 2.0 if G.marcado(g, m, f) else 0.8
+		if n > nota:
+			nota = n
+			melhor = l
+	if not melhor.is_empty() and (foge or d > 60.0 or G.marcado(g, m, f)):
+		_dash_para(m, (Vector2(melhor[0], melhor[1]) - eu).normalized())
+		m.ax = melhor[0]
+		m.ay = melhor[1]
+	elif chao.is_empty() and d > 110.0 and d < 230.0 and r < 0.2:
+		_dash_para(m, u)
+
+
 # Os alcances vêm do balance.json (g.sk), então mudar um número lá já muda o bot.
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
@@ -957,6 +1009,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		_skills_mori(g, m, d, u, r, ult, q, e, rr)
 	elif c == "aurelia":
 		_skills_aurelia(g, m, f, d, u, r, ult, q, e, rr)
+	elif c == "gravion":
+		_skills_gravion(g, m, f, d, u, r, ult, linha, q, rr, s)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true

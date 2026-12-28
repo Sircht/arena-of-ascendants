@@ -7,7 +7,7 @@ const VAL := preload("res://rede/validacao.gd")
 const NO_CHAO := {"war": ["r"], "arc": ["e", "r"], "mag": ["r"], "dk": ["e", "r"], "ves": ["r"], "aion": ["e", "r"],
 	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"]}
 const DIRECAO := {"war": ["q"], "arc": ["q"], "mag": ["q", "e"], "dk": ["q"], "ves": ["q"], "aion": ["q"],
-	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"]}
+	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"], "gravion": ["q", "r"]}
 
 
 static func _tecla(k: String, desce: bool, alt: bool) -> InputEventKey:
