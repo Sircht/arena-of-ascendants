@@ -1,3 +1,7 @@
+## Próxima versão: Gravion mais forte
+- Vida 950 para 1050 e defesas 38 para 44. Básico 62 para 74 de dano. Desvio (Q) 95 para 130. Retorno (E) 45 para 60 por lâmina, recarga 9 para 8 s. Atração (Shift) 70 para 90 de dano, recarga 7 para 6 s. A ult não mudou.
+- Onde mexer: bloco `gravion` em `data/balance.json`. A tabela de confrontos dos bots foi medida de novo.
+
 ## Próxima versão: a Atração do Gravion voa
 - Sem lâmina por perto, o Shift lança a lâmina, ela voa e crava, e só então Gravion voa até ela. Antes ele aparecia lá quase na hora. Atordoado ou preso no meio, a lâmina fica no chão e ele não vai. Com lâmina cravada, nada mudou.
 - Onde mexer: `voo_lamina` (segundos da lâmina no ar) e `velocidade_voo` em `data/balance.json`, Gravion, `s`.
