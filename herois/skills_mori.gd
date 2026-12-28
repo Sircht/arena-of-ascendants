@@ -69,7 +69,7 @@ static func _dentro(o, x: float, y: float, r: float) -> bool:
 
 
 static func aliados(g, m, com_ele := true) -> Array:
-	return g.P.filter(func(o): return o.team == m.team and o.hp > 0.0 and not o.dummy and (com_ele or o != m))
+	return g.P.filter(func(o): return o.team == m.team and o.hp > 0.0 and not g.DOJO.so_alvo(g, o) and (com_ele or o != m))
 
 
 # barra da ult: bloquear, dividir dano e curar aliado também enchem
@@ -538,7 +538,7 @@ static func trava_cura(g, t) -> bool:
 
 ## Quanto do golpe ainda passa em quem está na Vigília (combate.gd, antes do Elo).
 static func limitar(g, t, n: float, src: String) -> float:
-	if n <= 0.0 or t.dummy or src in SEM_SALVAR:
+	if n <= 0.0 or g.DOJO.so_alvo(g, t) or src in SEM_SALVAR:
 		return n
 	var cabe := maxf(0.0, t.hp - _piso(g, t))
 	if n <= cabe or _piso(g, t) <= 0.0:
@@ -569,7 +569,7 @@ static func reduzir(g, t, s, n: float, src: String) -> float:
 ## Depois dos escudos: quem está no Elo divide o golpe por igual com os outros ligados. Devolve a parte de quem levou.
 ## O que vai para os outros encolhe um pouco no caminho (divide_paga) e nunca derruba ninguém: o que não cabe volta.
 static func dividir(g, t, n: float, src: String) -> float:
-	if n <= 0.0 or t.dummy or src in SEM_SALVAR:
+	if n <= 0.0 or g.DOJO.so_alvo(g, t) or src in SEM_SALVAR:
 		return n
 	for m in g.P:
 		if m.cls != "mori" or m.team != t.team or not elo_aceso(m):
@@ -602,7 +602,7 @@ static func dividir(g, t, n: float, src: String) -> float:
 
 ## Golpe fatal: a Chama num aliado do Elo, depois a Chama no próprio Mori. true = ficou de pé.
 static func segurar(g, t, src: String) -> bool:
-	if t.dummy or src in SEM_SALVAR:
+	if g.DOJO.so_alvo(g, t) or src in SEM_SALVAR:
 		return false
 	for m in g.P:
 		if m.cls == "mori" and m.hp > 0.0 and m != t and m.team == t.team and chama_pronta(g, m) and no_elo(g, m, t):

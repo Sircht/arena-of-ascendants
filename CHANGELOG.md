@@ -2,6 +2,15 @@
 - O Elo da Lanterna do Mori virou um ramo de lírios brancos. Antes usava o mesmo cordão trançado da ult da Aurelia e os dois se confundiam. A Aurelia fica com o cordão de luz.
 - Onde mexer: `shaders/mori_elo.gdshader` (tamanho e distância das flores).
 
+## Próxima versão: dummies aliados do Dojo valem como aliados
+- Curas, escudos, Elo da Lanterna, Vigília e a ult da Aurelia agora pegam nos dummies aliados do Dojo. Antes as skills do Mori e da Aurelia ignoravam qualquer boneco.
+- Os dummies aliados ficam com metade da vida, para a cura aparecer, e perdem vida com os tiros dos dummies inimigos, para dar para ver escudo e divisão de dano. Um tempo depois da última cura, voltam para a metade.
+- Onde mexer: bloco `aliados` em `data/dojo.json`. Teste: `teste_dojo_aliados.gd`.
+
+## Próxima versão: ligação da Aurelia diferente da do Mori
+- Na ult, a Aurelia se liga a cada um por um arco de penas de luz: douradas vindo do inimigo, verdes indo para o aliado. Antes usava o mesmo cordão trançado do Elo da Lanterna e os dois se confundiam. O do Mori não mudou.
+- Onde mexer: `shaders/aurelia_fio.gdshader` (tamanho, distância entre penas e altura do arco) e as cores em `arena3d/aurelia_ult_3d.gd`.
+
 ## Próxima versão: Aurelia no lugar do Voraz (em teste)
 - Aurelia, Paladina da Aurora: luta de perto com maça e escudo e transforma luz em cura. O terceiro golpe que acerta cura ela e o aliado mais ferido por perto. Q Golpe Solar fere e cura no mesmo círculo. E Égide da Aurora protege ela e um aliado, e o que sobra da barreira vira cura. Shift Queda do Julgamento salta e empurra com uma onda de choque. R Ascensão Seráfica é a mesma ult de antes, agora com asas, auréola e aura dourada.
 - Modelo, pintura, animações, efeitos, ícones e artes próprios. O Voraz saiu do jogo.

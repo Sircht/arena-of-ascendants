@@ -61,7 +61,8 @@ static func _planta(sim, falha: Callable) -> void:
 			falha.call("jogador nasce dentro de uma peça")
 
 
-# os tiros atravessam a raia em linha reta, não machucam o outro dummy e machucam o jogador no caminho
+# os tiros atravessam a raia em linha reta, não machucam o dummy inimigo e machucam o jogador no caminho
+# (o aliado leva dano de verdade: teste_dojo_aliados.gd)
 static func _raias(sim, falha: Callable) -> void:
 	var eu = sim.P[0]
 	var palha: Array = sim.P.filter(func(m): return m.dummy and not m.dojo_sim)
@@ -86,8 +87,8 @@ static func _raias(sim, falha: Callable) -> void:
 	if donos.size() != palha.size():
 		falha.call("só %d de %d dummies atiraram" % [donos.size(), palha.size()])
 	for m in palha:
-		if m.hp != m.maxhp or m.dtotal != 0.0:
-			falha.call("tiro de um dummy tirou vida ou sujou o medidor do outro")
+		if m.dtotal != 0.0 or (m.team != eu.team and m.hp != m.maxhp):
+			falha.call("tiro de um dummy sujou o medidor do outro ou tirou vida do inimigo")
 	sim.proj.clear()
 	sim.dojo_tiros.clear()
 	sim.tr_god = false   # o Dojo nasce com vida infinita ligada

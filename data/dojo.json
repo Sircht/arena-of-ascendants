@@ -39,7 +39,13 @@
       "y": 95
     }
   ],
-  "_disparos": "Tiro reto dos dummies de um lado para o outro. dano = quanto tira de voce se acertar (um dummy nao machuca o outro). atraso_raia_s = diferenca de tempo entre uma raia e a proxima.",
+  "_aliados": "Dummies aliados ficam feridos para receber cura. vida_repouso = parte da vida em que descansam; espera_s = tempo depois da ultima cura ate a vida voltar para o repouso; volta_por_s = parte da vida que anda por segundo nessa volta.",
+  "aliados": {
+    "vida_repouso": 0.5,
+    "espera_s": 4.0,
+    "volta_por_s": 0.1
+  },
+  "_disparos": "Tiro reto dos dummies de um lado para o outro. dano = quanto tira de voce ou de um dummy aliado se acertar (o dummy inimigo nao perde vida com eles). atraso_raia_s = diferenca de tempo entre uma raia e a proxima.",
   "disparos": {
     "intervalo_s": 1.8,
     "atraso_raia_s": 0.3,
