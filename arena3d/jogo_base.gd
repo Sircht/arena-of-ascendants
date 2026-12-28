@@ -55,6 +55,7 @@ const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
 const TektonObeliscos := preload("res://arena3d/tekton_obeliscos_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
+const Solenne3D := preload("res://arena3d/solenne_3d.gd")
 const ChaoVivo := preload("res://arena3d/chao_vivo_3d.gd")   # rastros que queimam e áreas que ficam no chão
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
@@ -117,6 +118,7 @@ var _laminas: Node3D = null      # lâminas, esfera e marca do Gravion
 var _duelo := {}                 # Duelo Real de quem está na tela (anthares_3d.gd duelo_na_tela); vazio = mapa à vista
 var _obeliscos: Node3D = null    # obeliscos, linhas, tiro e pirâmide do Tekton
 var _anthares: Node3D = null     # onda, anel e sala do duelo do Anthares
+var _solenne: Node3D = null      # tiros, frasco, luz no chão e mira da ult da Solenne
 var _muralha: Node3D = null      # parede de gelo do Boreas
 var _chao_rachado: Node3D
 var _pilar_cfg := {}         # data/atlas_3d.json -> pilares + cores
@@ -1797,6 +1799,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_laminas()
 	_sincronizar_obeliscos(dt)
 	_sincronizar_anthares(dt)
+	_sincronizar_solenne(dt)
 	_chao_vivo.atualizar(sim, _mundo, dt)
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
@@ -1932,6 +1935,18 @@ func _sincronizar_anthares(dt: float) -> void:
 		_anthares = Anthares3D.new()
 		add_child(_anthares)
 	_anthares.atualizar(sim, cam, _mundo, func(m) -> bool:
+		var i: int = sim.P.find(m)
+		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
+
+
+# tiros, frasco, luz no chão e mira da ult da Solenne: só existe se houver uma na partida
+func _sincronizar_solenne(dt: float) -> void:
+	if _solenne == null:
+		if not sim.P.any(func(m): return m.cls == "solenne"):
+			return
+		_solenne = Solenne3D.new()
+		add_child(_solenne)
+	_solenne.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible, dt)
 

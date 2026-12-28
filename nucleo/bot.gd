@@ -990,6 +990,63 @@ static func _skills_anthares(g, m, f, d: float, u: Vector2, r: float, ult: bool,
 			_dash_para(m, -u)
 
 
+# Solenne: guarda a ult para quando o cone pega gente, joga o frasco em quem está mais ferido, atira por cima do aliado
+# e usa o recuo quando colam nela. Sem inimigo na mira boa, o básico vai no aliado ferido.
+static func _skills_solenne(g, m, f, d: float, u: Vector2, r: float, ult: bool, linha: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
+	var L = g.SK["solenne"]
+	var vida: float = m.hp / maxf(1.0, m.maxhp)
+	var ferido = null
+	for o in L.aliados(g, m):
+		if g.hyp(o.x - m.x, o.y - m.y) < float(q.get("alcance", 336.0)) * 0.9 and (ferido == null or o.hp / o.maxhp < ferido.hp / ferido.maxhp):
+			ferido = o
+	var vida_a: float = ferido.hp / maxf(1.0, ferido.maxhp) if ferido != null else 1.0
+	var longe_a: float = g.hyp(ferido.x - m.x, ferido.y - m.y) if ferido != null else 9999.0
+	if L.carregando(m):
+		if vida_a < 0.35 and d > 200.0:
+			_mirar(m, ferido, 0.1, 1.0, Vector2.ZERO)
+		return
+	if ult and d > 60.0:
+		var cone := {"k": "f", "x": m.x, "y": m.y, "a": atan2(u.y, u.x), "r": float(rr.get("raio", 264.0)) * 0.85, "arc": deg_to_rad(float(rr.get("arco", 70.0)))}
+		var pega := 0.0
+		for o in g.enemies(m):
+			if g.in_shape(cone, o.x, o.y, 0.0):
+				pega += 1.0 + (1.0 if o.hp < o.maxhp * 0.4 else 0.0)
+		for o in L.aliados(g, m):
+			if g.in_shape(cone, o.x, o.y, 0.0):
+				pega += 1.6 * (1.0 - o.hp / maxf(1.0, o.maxhp))
+		if pega >= 1.8 or (pega >= 1.0 and f.stun + f.root + f.frz > 0.3):
+			m.pr = true
+			_mirar(m, f, float(rr.get("carga", 0.9)) * 0.5, cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+			return
+	if float(m.cd.get("s", 0.0)) <= 0.0 and d < 78.0 and r < 0.6 and m.root <= 0.0:
+		m.ps = true   # atira na cara dele e voa para o outro lado
+		m.ax = f.x
+		m.ay = f.y
+		return
+	if float(m.cd.get("e", 0.0)) <= 0.0 and r < 0.7:
+		if ferido != null and vida_a < 0.75 and longe_a < float(e.get("alcance", 240.0)):
+			m.pe = true
+			_mirar(m, ferido, 0.3, 0.6, Vector2.ZERO)
+			return
+		if d < 230.0 and (vida < 0.7 or d < 130.0):
+			m.pe = true   # no meio dos dois: ela atira através da luz
+			m.ax = m.x + u.x * minf(60.0, d * 0.5)
+			m.ay = m.y + u.y * minf(60.0, d * 0.5)
+			return
+	if float(m.cd.get("q", 0.0)) <= 0.0:
+		if ferido != null and vida_a < 0.6:
+			m.pq = true
+			_mirar(m, ferido, 0.3, 1.0, Vector2.ZERO)
+			return
+		if linha and d < float(q.get("alcance", 336.0)) * 0.9 and r < 0.4:
+			m.pq = true
+			_mirar(m, f, float(q.get("atraso", 0.22)) + d / maxf(200.0, float(q.get("velocidade", 1500.0))), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+			return
+	if ferido != null and vida_a < 0.8 and longe_a < float(g.sk(m, "b").get("alcance", 180.0)) and (d > 200.0 or r < 0.25):
+		m.fire = true
+		_mirar(m, ferido, 0.1, 1.0, Vector2.ZERO)
+
+
 # Os alcances vêm do balance.json (g.sk), então mudar um número lá já muda o bot.
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
@@ -1066,6 +1123,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		OBELISCOS.skills(g, m, f, d, u, r, ult, erro_mira, peso_previsao)
 	elif c == "anthares":
 		_skills_anthares(g, m, f, d, u, r, ult, linha, q, e, rr)
+	elif c == "solenne":
+		_skills_solenne(g, m, f, d, u, r, ult, linha, q, e, rr)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true

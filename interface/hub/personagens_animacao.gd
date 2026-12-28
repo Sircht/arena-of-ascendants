@@ -37,6 +37,7 @@ const ANIMS := {
 	"gravion": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.8], "r": [["selecao"], 1.6], "s": [["selecao"], 0.5]},
 	"tekton": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.9], "r": [["selecao"], 1.4], "s": [["selecao"], 0.5]},
 	"anthares": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.8], "r": [["selecao"], 1.6], "s": [["selecao"], 0.5]},
+	"solenne": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.7], "e": [["selecao"], 0.6], "r": [["selecao"], 1.5], "s": [["selecao"], 0.5]},
 	# Mori: modelo 3D na partida, galeria usa a arte da selecao
 	"mori": {"b": [["selecao"], 0.6], "q": [["selecao"], 0.8], "e": [["selecao"], 0.7],
 		"r": [["selecao"], 1.2], "s": [["selecao"], 0.5]},

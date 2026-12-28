@@ -274,6 +274,7 @@
       "aurelia": "res://assets/colecao/avatares/aurelia.webp",
       "gravion": "res://assets/colecao/avatares/gravion.webp",
       "anthares": "res://assets/colecao/avatares/anthares.webp",
+      "solenne": "res://assets/colecao/avatares/solenne.webp",
       "tekton": "res://assets/colecao/avatares/tekton.webp"
     },
     "herois_sem_avatar": [],

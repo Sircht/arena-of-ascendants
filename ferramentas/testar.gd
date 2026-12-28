@@ -29,6 +29,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min",
 	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina",
 	"segura", "arremesso", "anel", "anel_final", "dano_anel", "alcance_foge", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo",
+	"aliados_max", "canos", "carga", "corta_cura", "corta_dano", "cura_extra", "cura_outros", "cura_sozinha", "recarga_canos", "recarga_parada", "velocidade_carregando", "voo"]
 	"bonus_dobra", "alcance_dobra", "curva_dobra", "prende", "pulsos", "dano_final", "escala_final", "lentidao_forca", "atordoa", "largura_minima", "viagem", "intervalo"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
@@ -165,6 +166,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_gravion.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_anthares.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_solenne.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_tekton.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mori.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_boreas.gd").rodar(sim))
@@ -654,8 +656,8 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-31":
-		problems.append("Rede: VERSION deveria ser aoa-lan-31 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-33":
+		problems.append("Rede: VERSION deveria ser aoa-lan-33 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

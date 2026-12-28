@@ -612,6 +612,20 @@
       "meta": 50
     },
     {
+      "id": "solenne_k_100",
+      "titulo": "Efeito Colateral",
+      "desc": "100 abates com Solenne",
+      "stat": "heroi:solenne:k",
+      "meta": 100
+    },
+    {
+      "id": "solenne_w_50",
+      "titulo": "Amanheceu de Novo",
+      "desc": "50 vitórias com Solenne",
+      "stat": "heroi:solenne:w",
+      "meta": 50
+    },
+    {
       "id": "ffa_rounds_10",
       "titulo": "Sobrevivente",
       "desc": "Seja o último de pé em 10 rodadas do todos contra todos",
@@ -784,6 +798,14 @@
         "5": "Dono da Marcha",
         "6": "Juiz do Anel",
         "7": "Estrela Vermelha"
+      },
+      "solenne": {
+        "2": "Aprendiz de Solenne",
+        "3": "Porta-Frascos",
+        "4": "Pólvora Dourada",
+        "5": "Mira Piedosa",
+        "6": "Vidro Quebrado",
+        "7": "Sol Nascente"
       },
       "tekton": {
         "2": "Ajudante de Obra",

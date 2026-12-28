@@ -1371,6 +1371,7 @@ const COR_HEROI := {
 	"aurelia": Color(1.0, 0.85, 0.48),
 	"gravion": Color(0.42, 0.6, 1.0),
 	"anthares": Color(1.0, 0.36, 0.22),
+	"solenne": Color(1.0, 0.82, 0.36),
 	"tekton": Color(0.5, 0.62, 1.0),
 }
 

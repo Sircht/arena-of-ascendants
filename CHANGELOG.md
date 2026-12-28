@@ -1,3 +1,13 @@
+## Próxima versão: Solenne, a Guardiã do Sol Nascente
+- Heroína nova, suporte de espingarda, liberada para todos em todos os modos, na sala online e nos bots. O mesmo tiro cura o aliado e fere quem está atrás dele. Toda cura é uma parte da vida máxima de quem recebe.
+- Passiva Luz Atravessada: o tiro que passa por um aliado, ou pela luz do frasco, causa 25% a mais de dano e, se acertar um inimigo, cura a Solenne. Vale uma vez por tiro.
+- Fragmentos Solares (básico): dois tiros em leque e a recarga. Luz Concentrada (Q): raio que atravessa todo mundo na linha. Essência do Alvorecer (E): frasco que deixa luz no chão por 4 s; o aliado cura e recebe 25% a mais de qualquer cura, o inimigo recebe 35% a menos de cura e causa 15% a menos de dano. Propulsão Solar (Shift): o coice joga ela para trás, empurra quem está na frente e recarrega os dois canos. Nascer do Sol (R): 0,9 s de carga e um cone enorme que fere, cura e tira lentidão e atordoamento do time.
+- Atordoar a Solenne, ou ela usar o Shift, durante a carga da ult cancela o tiro e devolve metade da barra.
+- Dois avisos novos em cima da barra de vida: NA LUZ (recebe mais cura) e FRACO (causa menos dano).
+- Entraram história, frases, conquistas, títulos de maestria, imagem de perfil, ícones e sons próprios.
+- A versão da rede passou para `aoa-lan-32`: todo mundo na sala precisa do jogo atualizado.
+- Onde mexer: números em `data/balance.json` (`solenne`), regras em `herois/skills_solenne.gd`, efeitos em `data/efeitos_skill/solenne.json` e `arena3d/solenne_3d.gd`, modelo e arte em `ferramentas/solenne/`. Teste: `teste_solenne.gd`.
+
 ## Próxima versão: Anthares, o Rei da Estrela Vermelha
 - Herói novo, lutador pesado, liberado para todos em todos os modos, na sala online e nos bots. Aguenta muito, bate de perto e escolhe com quem luta.
 - Passiva Lâmina Acesa: cada golpe que acerta um herói acende mais a lança, até três vezes, e o ataque básico alcança mais longe. Apaga depois de 5 s sem acertar.

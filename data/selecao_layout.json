@@ -48,6 +48,7 @@
       "aurelia",
       "gravion",
       "anthares",
+      "solenne",
       "tekton"
     ],
     "nomes_em_breve": {
@@ -125,6 +126,11 @@
       300,
       532,
       250
+    ],
+    "solenne": [
+      488,
+      172,
+      280
     ]
   },
   "fundo": {
