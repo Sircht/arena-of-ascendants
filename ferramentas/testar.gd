@@ -83,6 +83,7 @@ func _process(_dt: float) -> bool:
 	smoke()
 	check_pocao_buffs()
 	check_market()
+	problems.append_array(load("res://ferramentas/testes/teste_rostos.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_cartas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_amigos_admin_balance.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_altura_placa.gd").rodar(sim))
