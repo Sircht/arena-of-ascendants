@@ -31,6 +31,7 @@ extends RefCounted
 const ESTADO := preload("res://nucleo/bot_estado.gd")
 const CONTAS := preload("res://nucleo/contas.gd")   # contas em C++, quando a biblioteca abre
 const CEREBRO := preload("res://nucleo/bot_decisao.gd")
+const OBELISCOS := preload("res://nucleo/bot_obeliscos.gd")   # Tekton: jogar com ele e contra ele
 const RAIO := 18.0          # folga do corpo (px) para não raspar em parede, pilar ou água
 const CELULA := 24.0        # tamanho do quadrado da grade de caminhos (px)
 const DESVIO_FIRME := 0.6   # segundos sem dar meia-volta depois de escolher por onde desviar
@@ -546,6 +547,11 @@ static func pensar(g, m, f, dt: float) -> void:
 			# espetou: joga para trás de si, para o inimigo não ganhar distância. Quase caindo, joga para longe
 			m.ax = pos.x * 2.0 - fp.x
 			m.ay = pos.y * 2.0 - fp.y
+		if c == "tekton" and cfg(g, m, "previsao") > 0.4:
+			var espelho := OBELISCOS.espelho(g, m, f)
+			if espelho != Vector2.INF:
+				m.ax = espelho.x
+				m.ay = espelho.y
 	else:
 		# não vê (moita, névoa, parede): não mira na posição real, senão o boneco vira para
 		# quem está escondido e entrega onde ele está. Olha para onde viu por último ou para onde anda.
@@ -685,6 +691,19 @@ static func pensar(g, m, f, dt: float) -> void:
 	if m.ai_fuga_t > 0.0:
 		m.ai_fuga_t -= dt
 		quer = m.ai_fuga
+	# obeliscos do Tekton inimigo: não atravessa linha acesa nem parede, e quebra o que estiver na mão
+	var ha_obelisco: bool = g.P.any(func(t): return not t.tekton_obes.is_empty() and t.team != m.team)
+	var obelisco := Vector2.INF
+	if ha_obelisco and acao != "recuar":
+		var alc_obe := alc * 0.9 if longe else alcance_corpo - 22.0
+		obelisco = OBELISCOS.quebrar(g, m, visivel and tiro_ok and d < (alc if longe else alcance_corpo), alc_obe)
+		if obelisco != Vector2.INF:
+			m.ax = obelisco.x
+			m.ay = obelisco.y
+			if pos.distance_to(obelisco) > alc_obe * 0.8:
+				quer = obelisco - pos
+	if ha_obelisco:
+		quer = OBELISCOS.rumo(g, m, quer)
 	var mv := desviar(g, m, quer)
 	m.mx = mv.x
 	m.my = mv.y
@@ -702,6 +721,8 @@ static func pensar(g, m, f, dt: float) -> void:
 	var alcance_fogo := alcance_corpo
 	var no_alcance: bool = d < alc * 0.95 if longe else d < alcance_fogo
 	m.fire = visivel and tiro_ok and no_alcance and m.ai_fire > 0.0
+	if obelisco != Vector2.INF:
+		m.fire = m.ai_fire > 0.0 and pos.distance_to(obelisco) < (alc if longe else alcance_corpo)
 	# ---- ultimate pronta: conta quanto tempo está esperando
 	if g.ult_ready(m):
 		m.ai_ult_t += dt
@@ -1041,6 +1062,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		_skills_aurelia(g, m, f, d, u, r, ult, q, e, rr)
 	elif c == "gravion":
 		_skills_gravion(g, m, f, d, u, r, ult, linha, q, rr, s)
+	elif c == "tekton":
+		OBELISCOS.skills(g, m, f, d, u, r, ult, erro_mira, peso_previsao)
 	elif c == "anthares":
 		_skills_anthares(g, m, f, d, u, r, ult, linha, q, e, rr)
 	elif c == "brom":

@@ -18,7 +18,8 @@ const DESC := {
 	"mori": ["Tanque que protege o time", "Lanterna liga o time e divide o dano", "Vigília Eterna: ninguém cai lá dentro"],
 	"aurelia": ["Cura o time brigando de perto", "Barreira de luz que vira cura", "Ascensão Seráfica: asas que drenam e curam"],
 	"gravion": ["Assassino de lâminas, muito móvel", "Crava lâminas e é puxado até elas", "Chama tudo de volta cortando no caminho"],
-	"anthares": ["Aguenta muito e bate pesado de perto", "A lâmina cresce enquanto ele acerta", "Duelo Real: leva um inimigo para outro plano"]
+	"anthares": ["Aguenta muito e bate pesado de perto", "A lâmina cresce enquanto ele acerta", "Duelo Real: leva um inimigo para outro plano"],
+	"tekton": ["Ergue obeliscos e controla o espaço", "O tiro dobra no obelisco e sai mais forte", "Pirâmide Celeste: fecha o inimigo numa prisão"]
 }
 
 

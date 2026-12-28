@@ -273,7 +273,8 @@
       "mori": "res://assets/colecao/avatares/mori.webp",
       "aurelia": "res://assets/colecao/avatares/aurelia.webp",
       "gravion": "res://assets/colecao/avatares/gravion.webp",
-      "anthares": "res://assets/colecao/avatares/anthares.webp"
+      "anthares": "res://assets/colecao/avatares/anthares.webp",
+      "tekton": "res://assets/colecao/avatares/tekton.webp"
     },
     "herois_sem_avatar": [],
     "exclusivos": [

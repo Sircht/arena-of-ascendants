@@ -1914,5 +1914,136 @@
     },
     "tecido_amplitude": 0.45,
     "brilhos": []
+  },
+  "tekton": {
+    "_nota": "GLB gerado por ferramentas/tekton/gerar.py (malha, pintura, rig, clipes e panos simulados). obe_1 a obe_3 são os obeliscos que flutuam nas costas: cada um erguido no chão some de lá (heroi_visual_3d.gd, _passo_obeliscos) e o primeiro é recortado para desenhar os do chão (tekton_obeliscos_3d.gd).",
+    "vel_ref": 140,
+    "modelo": "res://assets/tekton/3d/tekton.glb",
+    "altura_m": 2.3,
+    "altura_corpo_geo_m": 2.36,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "andar_mirando": "andar_mirando",
+      "dash": "transito",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "prisma1": {
+        "clipe": "prisma_d",
+        "velocidade": 1.0,
+        "impacto": 0.14,
+        "loop": false
+      },
+      "prisma2": {
+        "clipe": "prisma_e",
+        "velocidade": 1.0,
+        "impacto": 0.14,
+        "loop": false
+      },
+      "q": {
+        "clipe": "q_ergue",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "e": {
+        "clipe": "e_fecha",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "transito": {
+        "clipe": "transito",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": false
+      },
+      "ult": {
+        "clipe": "ult_piramide",
+        "velocidade": 1.0,
+        "impacto": 0.3,
+        "loop": false
+      },
+      "ult2": {
+        "clipe": "ult_desaba",
+        "velocidade": 1.0,
+        "impacto": 0.14,
+        "loop": false
+      }
+    },
+    "impacto": {
+      "prisma_d": 0.14,
+      "prisma_e": 0.14,
+      "q_ergue": 0.2,
+      "e_fecha": 0.2,
+      "transito": 0.0,
+      "ult_piramide": 0.3,
+      "ult_desaba": 0.14
+    },
+    "loop": [
+      "idle",
+      "run",
+      "andar_mirando",
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Peso leve e baixo, de quem caça (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 13,
+      "por_aceleracao": 0.006,
+      "por_giro": 0.035,
+      "frequencia_hz": 2.8,
+      "amortecimento": 0.55,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.26,
+      "pe_baixo_m": 0.18
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas correm por baixo do arremesso (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.75,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.1,
+      "torcao_graus": 70,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 320,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "O sol da arena clareia o azul: exposição baixa segura o casaco; fio das lâminas e olhos acendem.",
+      "exposicao": 0.78,
+      "levantar_escuro": 0.0,
+      "emissao_teto": 0.9
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.6
   }
 }

@@ -47,7 +47,8 @@
       "mori",
       "aurelia",
       "gravion",
-      "anthares"
+      "anthares",
+      "tekton"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -114,6 +115,11 @@
       505,
       180,
       270
+    ],
+    "tekton": [
+      300,
+      532,
+      250
     ],
     "anthares": [
       300,
