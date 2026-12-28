@@ -8104,6 +8104,8 @@ func draw_area(a: Dictionary) -> void:
 	if a["o"] != null and a["o"].team != visao_time() and not ponto_visto_por(visao_time(), float(a["x"]), float(a["y"])):
 		return   # projeção inimiga fora da fog do espectado não vaza
 	var active: bool = a["t"] >= a["delay"]
+	if render3d and a["dur"] > 0.0 and a["k"] == "c" and a["decal"] == "" and (active or a.has("trilha") or a["o"].team == visao_time()):
+		return   # área que fica: o chão dela é 3D, sem círculo em volta (arena3d/chao_vivo_3d.gd). Só o aviso do inimigo continua aqui
 	var col: Color = a["col"]
 	var c := Vector2(a["x"], a["y"])
 	var enemy: bool = a["o"].team != visao_time()

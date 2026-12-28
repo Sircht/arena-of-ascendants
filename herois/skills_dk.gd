@@ -93,7 +93,6 @@ static func r_eclipse(g, m) -> void:
 	m.lmv = 0.2
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.5)
 	var t: Vector2 = g.cur(m, S.get("alcance", 380.0))
-	g.fx.atlas_skill("dk_r", t.x, t.y, m.f, m)  # atlas no centro do Eclipse, nao no Nyxar
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 120.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 2.6), "tick": S.get("tick", 0.5), "dmg": S.get("dano", 40.0), "pull": S.get("puxao", 210.0),
 		"end_dmg": S.get("dano_final", 220.0), "end_stun": S.get("atordoa_final", 0.8), "col": DARK, "fx": "shadow",
@@ -114,10 +113,13 @@ static func shift(g, m, a: float) -> void:
 	var dur: float = S.get("duracao", 0.16)
 	var origem := Vector2(m.x, m.y)
 	var destino := Vector2(m.dash_destino_x, m.dash_destino_y) if m.dash_preciso else origem + Vector2(cos(a), sin(a)) * sp * dur
-	g.fx.atlas_entre("dk_s", m.x, m.y, destino.x, destino.y, a, m)  # atlas no meio do rastro real
+	var nome := "%d|%.2f" % [m.get_instance_id(), g.gtime]   # as três viram uma faixa só: arena3d/chao_vivo_3d.gd
+	var i := 0
 	for ponto in g.pontos_rastro_dash(origem, destino, float(S.get("raio_rastro", 28.0))):
 		g.add_area({"o": m, "src": "s", "k": "c", "x": ponto.x, "y": ponto.y,
-			"r": ponto.z, "delay": 0.0, "dur": S.get("duracao_rastro", 1.6), "tick": S.get("intervalo_rastro", 0.4), "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow"})
+			"r": ponto.z, "delay": 0.0, "dur": S.get("duracao_rastro", 1.6), "tick": S.get("intervalo_rastro", 0.4), "dmg": S.get("dano", 20.0), "slow": S.get("lentidao", 0.5), "col": DARK, "fx": "shadow",
+			"trilha": nome, "ordem": i, "trilha_alto": 0.8})
+		i += 1
 	m.dash = dur
 	m.dash_preciso = false
 	m.steer = true

@@ -1,5 +1,6 @@
 {
   "_leia": "Efeitos do Atlas (visual + som). Guia: docs/EFEITOS_SKILL.md. Quem chama: herois/skills_atlas.gd; passo pesado: arena3d/jogo_base.gd. Desenhos 2D: ferramentas/atlas/pecas2d.py. Sons: ferramentas/atlas/sons.py. Ideia: pedra e poeira dão o peso, ciano e estrelas só marcam a magia do céu.",
+  "terra": 1,
   "paleta": {"principal": "38d4f5", "nucleo": "f4fdff", "ceu": "2b74ff", "ouro": "ffc24a", "pedra": "9698a6", "poeira": "b7a996"},
   "variantes": {
     "alpha": {"paleta": {"principal": "6fb6ff", "nucleo": "ffffff", "ceu": "2f7dff", "ouro": "ffd277", "pedra": "dfe3ec", "poeira": "c4bdb4"}},

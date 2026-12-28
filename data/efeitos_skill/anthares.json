@@ -1,5 +1,6 @@
 {
  "_leia": "ANTHARES: carmim, brasa e ouro, a cor da estrela vermelha. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/anthares/receitas.py. Onda do Q, rastro da Marcha, anel e arena do duelo: arena3d/anthares_3d.gd. Sons próprios anthares_* (ferramentas/anthares/sons.py).",
+ "terra": 1,
  "paleta": {
   "principal": "ff4a22",
   "nucleo": "ffe6b0",

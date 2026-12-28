@@ -198,10 +198,11 @@ static func shift(g, m, a: float) -> void:
 	if m.dash_preciso:
 		fim = Vector2(m.dash_destino_x, m.dash_destino_y)
 	g.fx.skill("vorana/shift", m, {"angulo": a})
-	# três poças de fogo no trecho percorrido, acendendo na ordem em que ela passa
+	# três áreas no trecho percorrido, acendendo na ordem em que ela passa; o desenho é uma faixa só (arena3d/chao_vivo_3d.gd)
+	var nome := "%d|%.2f" % [m.get_instance_id(), g.gtime]
 	var i := 0
 	for p in g.pontos_rastro_dash(ini, fim, float(S.get("raio_rastro", 30.0))):
 		g.add_area({"o": m, "src": "s", "k": "c", "x": p.x, "y": p.y, "r": p.z, "delay": 0.06 + 0.06 * i,
 			"dur": S.get("duracao_rastro", 1.6), "tick": S.get("tick", 0.4), "dmg": S.get("dano", 24.0),
-			"col": COL, "efx": "vorana/trilha"})
+			"col": COL, "efx": "vorana/trilha", "trilha": nome, "ordem": i})
 		i += 1

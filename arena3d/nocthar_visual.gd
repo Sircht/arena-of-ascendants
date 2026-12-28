@@ -363,6 +363,7 @@ void fragment() {
 
 # chão: disco escuro do tamanho exato da área, lua dourada fechando durante o aviso e braços sendo sugados
 const SHADER_CHAO := "shader_type spatial;
+#include \"res://shaders/chao_vivo.gdshaderinc\"
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, fog_disabled;
 uniform vec4 cor : source_color;
 uniform vec4 ouro : source_color;
@@ -371,13 +372,17 @@ uniform float abre = 1.0;
 uniform float ativo = 0.0;
 uniform float fecha = 0.0;
 uniform float giro = 0.0;
+varying vec2 lugar;
+void vertex() { lugar = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz; }
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	float a = atan(p.y, p.x);
-	float dentro = 1.0 - smoothstep(0.985, 1.0, r);
+	float n = ch_ruido(lugar * 2.4 + giro * 0.4) * 0.6 + ch_ruido(lugar * 6.0) * 0.4;
+	float beira = 1.0 - r - n * 0.13;   // a escuridão termina roída, em brasa dourada, sem aro
+	float dentro = smoothstep(0.0, 0.012, beira);
 	float sombra = 1.0 - smoothstep(abre - 0.03, abre + 0.001, r);
-	float borda = smoothstep(0.93, 0.95, r) * dentro;
+	float borda = (1.0 - smoothstep(0.012, 0.055, beira)) * dentro;
 	float braco = smoothstep(0.62, 0.80, 0.5 + 0.5 * cos(a * 5.0 + giro * 3.0 - 7.0 * log(max(r, 0.05)))) * smoothstep(0.12, 0.35, r) * (1.0 - smoothstep(0.80, 0.93, r));
 	vec3 c = mix(vec3(0.05, 0.02, 0.12), cor.rgb * 0.75, braco * ativo);
 	c = mix(c, mix(cor.rgb, ouro.rgb, abre), borda);

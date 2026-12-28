@@ -1,5 +1,6 @@
 {
   "_leia": "Efeitos do BOREAS (visual + som). Guia: docs/EFEITOS_SKILL.md. basico = o estilhaço de gelo que cai no ponto clicado e explode; a queda dura exatamente a conjuração, então acelera junto com a passiva Ritmo Glacial. r = Zero Absoluto; a nevasca e os cristais da borda são a cena assets/mag/efeitos/zero_absoluto.gd, e o estouro final é só visual.",
+  "terra": 1,
   "paleta": {"principal": "7fdcff", "nucleo": "f2fdff", "gelo": "a9ecff", "fundo": "2f7fdc", "lasca": "5cbcff", "nevoa": "c9ecfa"},
   "skills": {
     "basico": {

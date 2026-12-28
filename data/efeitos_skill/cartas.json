@@ -1,5 +1,6 @@
 {
   "_leia": "Efeitos das cartas que mudam o jeito de jogar (nucleo/cartas.gd). Guia: docs/EFEITOS_SKILL.md. Tudo curto e sem clarão de tela, para continuar legível em luta cheia. Números de regra ficam em data/cartas.json.",
+  "terra": 1,
   "paleta": {"principal": "ff9a3c", "nucleo": "fff3cf", "poeira": "b8a78c", "pedra": "8b8a90"},
   "skills": {
     "polvora": {

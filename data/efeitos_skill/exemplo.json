@@ -1,5 +1,6 @@
 {
   "_leia": "EXEMPLO para copiar. Não é usado por nenhum herói: serve de modelo, de teste automático e de prova visual. Cada skill mostra um jeito de usar a base. Guia: docs/EFEITOS_SKILL.md.",
+  "terra": 1,
   "paleta": {"principal": "4fb8ff", "nucleo": "f2fbff", "sombra": "1c2b52"},
   "variantes": {
     "ampliado": {"paleta": {"principal": "ffc24a", "nucleo": "fff6dc"}, "escala": 1.2, "vol_db": 1.0, "tom": 0.92},

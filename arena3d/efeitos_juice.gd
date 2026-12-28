@@ -498,39 +498,33 @@ func _luz(pos: Vector3, cor: Color, energia: float, vida: float) -> void:
 	tw.tween_callback(l.queue_free)
 
 
+# fogo aceso no mapa: três tufos de chama parados, sem partícula
+const CHAMA := preload("res://shaders/anthares_labareda.gdshader")
+static var _mat_fogo: ShaderMaterial
+static var _quad_fogo: QuadMesh
+
 func _fogo_proprio(pos: Vector3, escala: float) -> Node3D:
-	var p := CPUParticles3D.new()
-	p.amount = 22
-	p.lifetime = 0.8
-	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
-	p.emission_sphere_radius = 0.25 * escala
-	p.direction = Vector3.UP
-	p.spread = 10.0
-	p.initial_velocity_min = 1.0 * escala
-	p.initial_velocity_max = 2.0 * escala
-	p.gravity = Vector3(0, 1.5, 0)
-	var curva := Curve.new()
-	curva.add_point(Vector2(0, 0.5))
-	curva.add_point(Vector2(0.2, 1.0))
-	curva.add_point(Vector2(1, 0))
-	p.scale_amount_curve = curva
-	var g := Gradient.new()
-	g.set_color(0, Color(1.0, 0.95, 0.6, 1.0))
-	g.set_color(1, Color(0.9, 0.15, 0.05, 0.0))
-	g.add_point(0.4, Color(1.0, 0.55, 0.1, 0.9))
-	p.color_ramp = g
-	var esf := SphereMesh.new()
-	esf.radius = 0.22 * escala
-	esf.height = 0.44 * escala
-	esf.radial_segments = 6
-	esf.rings = 3
-	var m := _brilho(Color.WHITE, BaseMaterial3D.BILLBOARD_DISABLED, true)
-	esf.material = m
-	p.mesh = esf
-	p.position = pos
-	add_child(p)
-	p.emitting = true
-	return p
+	if _mat_fogo == null:
+		_mat_fogo = ShaderMaterial.new()
+		_mat_fogo.shader = CHAMA
+		_quad_fogo = QuadMesh.new()
+		_quad_fogo.center_offset = Vector3(0, 0.5, 0)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.use_custom_data = true
+	mm.mesh = _quad_fogo
+	mm.instance_count = 3
+	for i in 3:
+		var alto: float = [1.7, 1.1, 1.0][i] * escala
+		mm.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(alto * 0.95, alto, 1.0)), Vector3([0.0, -0.32, 0.34][i], 0.0, [0.0, 0.12, 0.10][i]) * escala))
+		mm.set_instance_custom_data(i, Color(fposmod(pos.x * 0.37 + i * 0.31, 1.0), 1.0, 0.0))
+	var no := MultiMeshInstance3D.new()
+	no.multimesh = mm
+	no.material_override = _mat_fogo
+	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	no.position = pos
+	add_child(no)
+	return no
 
 
 var _mais_tex: ImageTexture

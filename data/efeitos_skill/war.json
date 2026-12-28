@@ -1,13 +1,14 @@
 {
   "_leia": "VALERON: aço longo que queima. Guia: docs/EFEITOS_SKILL.md. Desenhos 2D próprios em assets/vfx/valeron (ferramentas/valeron/pecas_2d.py) e sons próprios valeron_* (ferramentas/valeron/sons.py). O leão aparece só na Guarda de Ferro: é o aviso do parry.",
+  "terra": 1,
   "paleta": {"principal": "f4600f", "nucleo": "ffdc6e", "sombra": "6a1020", "vinho": "c42a2c", "poeira": "bfa98a", "pedra": "8f8580", "fenda": "ffa030"},
   "variantes": {
     "alpha": {"paleta": {"principal": "2f8fff", "nucleo": "d6f6ff", "sombra": "10246a", "vinho": "1d43b4", "poeira": "c4c6d0", "pedra": "dfe3ec", "fenda": "7fd4ff"}}
   },
   "modelos": {
     "lamina": {"usa": "rastro_arma", "osso": "espada", "base": [0, 0, 0.45], "ponta": [0, 0, 1.38], "cauda_s": 0.09, "cor": "@principal:0.75", "importancia": "enfeite"},
-    "corte_fogo": {"tipo": "sprite", "textura": "valeron/corte_fogo", "grade": [4, 2], "desenho": true, "plano": "chao", "tamanho_raios": 1.12, "altura_m": 0.9, "vida": 0.26, "entra": 0.0, "sai": 0.92, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
-    "coroa": {"tipo": "sprite", "textura": "valeron/coroa", "grade": [4, 2], "desenho": true, "plano": "chao", "vida": 0.55, "giro_sorteado": true, "entra": 0.0, "sai": 0.85, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
+    "corte_fogo": {"usa": "corte_chama"},
+    "coroa": {"usa": "muro_fogo", "muro_m": 1.7, "vida": 0.7},
     "leao": {"tipo": "sprite", "textura": "valeron/leao", "grade": [4, 2], "desenho": true, "vida": 0.4, "tamanho_m": 2.0, "altura_m": 1.3, "frente_m": 1.3, "entra": 0.08, "sai": 0.85, "ordem": 3, "cor": "@principal", "nucleo": "@nucleo", "importancia": "essencial"},
     "faisca_aco": {"usa": "faiscas", "quantidade": 9, "velocidade": [5, 10], "tamanhos_m": [0.16, 0.36]},
     "acerto_corte": [
@@ -99,7 +100,7 @@
       "preparo": [
         {"tipo": "som", "som": "valeron_guarda", "vol_db": 1},
         {"usa": "leao", "ate_impacto": true},
-        {"tipo": "anel", "vida": 0.24, "tamanho_m": 2.8, "escala": [1.3, 0.75], "espessura": 0.14, "cor": "@principal:0.8", "nucleo": "@nucleo"}
+        {"tipo": "anel", "vida": 0.24, "tamanho_m": 2.8, "escala": [1.3, 0.75], "terra": 0, "cor": "@principal:0.8", "nucleo": "@nucleo"}
       ],
       "impacto": [
         {"usa": "brasas", "quantidade": 7, "frente_m": 0.9, "altura_m": 1.2, "espalha_m": 0.4, "vida": 0.5}
@@ -144,7 +145,7 @@
       "impacto": [
         {"usa": "coroa", "ancora": "ponto", "tamanho_raios": 1.02},
         {"usa": "coroa", "ancora": "ponto", "tamanho_raios": 0.62, "atraso": 0.07, "vida": 0.5, "cor": "@vinho", "ordem": 1, "inverte": true, "importancia": "normal"},
-        {"usa": "onda_chao", "ancora": "ponto", "cor": "@nucleo:0.8", "espessura": 0.08, "vida": 0.30},
+        {"usa": "onda_chao", "ancora": "ponto", "vida": 0.450},
         {"usa": "lascas_pedra", "ancora": "ponto", "quantidade": 20, "velocidade": [5, 11], "tamanhos_m": [0.18, 0.46], "espalha_m": 1.2, "vida": 0.85},
         {"usa": "faiscas", "ancora": "ponto", "quantidade": 24, "direcao": [0, 1, 0], "abertura_graus": 65, "velocidade": [6, 13], "altura_m": 0.3, "vida": 0.45},
         {"usa": "poeira", "ancora": "ponto", "quantidade": 14, "espalha_m": 2.4, "velocidade": [2, 5]},

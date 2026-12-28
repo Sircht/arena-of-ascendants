@@ -18,7 +18,7 @@ extends RefCounted
 
 const PASTA := "res://data/efeitos_skill/"
 const FASES := ["preparo", "impacto", "saida", "acerto", "continuo"]
-const TIPOS := ["sprite", "corte", "anel", "particulas", "rastro", "luz", "cena", "som", "tremor"]
+const TIPOS := ["sprite", "corte", "anel", "muro", "particulas", "rastro", "luz", "cena", "som", "tremor"]
 const CORES := ["cor", "nucleo", "cor_fim"]
 const NIVEL_VALE_S := 0.3      # sem novo skill_nivel por este tempo, a camada contínua apaga
 const FILA_MAX := 400          # sem cena 3D ninguém esvazia a fila: não deixa crescer
@@ -84,6 +84,8 @@ static func receita(chave: String, variante := "") -> Dictionary:
 			var camadas: Array = []
 			for c in crua.get(fase, []):
 				for pronta in _expandir(c, modelos, 0):
+					if str(pronta.get("tipo", "")) == "anel" and not pronta.has("terra"):
+						pronta["terra"] = float(arq.get("terra", 0.0))   # 1 = as ondas deste herói racham o chão; 0 = energia rasteira
 					camadas.append(_colorir(pronta, paleta))
 			r[fase] = camadas
 	_prontas[id] = r
@@ -319,6 +321,13 @@ func _soltar(g, ev: Dictionary, c: Dictionary, fase: String) -> void:
 			elif bool(c.get("ate_saida", false)):
 				pedido["vida"] = maxf(0.05, float(ev["fim"]) - float(ev["t"]))
 			_enfileirar(pedido)
+
+
+## Onda solta no chão, sem receita (mundo/fx.gd ring() na partida 3D).
+func onda_chao(x: float, y: float, raio: float, cor: Color, vida: float) -> void:
+	_enfileirar({"c": {"tipo": "anel", "ancora": "ponto", "tamanho_raios": 1.0, "entra": 0.02, "sai": 0.4, "cor": Color(cor, 0.9), "nucleo": cor.lightened(0.55)},
+		"m": null, "alvo": null, "x": x, "y": y, "ang": 0.0, "ancora": "ponto", "raio_px": raio, "escala": 1.0, "intensidade": 1.0,
+		"chave": "", "fase": "impacto", "ativa": 0.0, "vida": vida})
 
 
 func _enfileirar(p: Dictionary) -> void:

@@ -11,16 +11,22 @@ const SH_MISTURA := preload("res://shaders/vfx_camada_mistura.gdshader")
 const SH_CORTE := preload("res://shaders/vfx_camada_corte.gdshader")
 const SH_GOTA := preload("res://shaders/vfx_camada_gota.gdshader")
 const SH_RASTRO := preload("res://shaders/vfx_camada_rastro.gdshader")
-const FORMAS := {"textura": 0.0, "anel": 1.0, "disco": 2.0}
+const SH_CHAMA := preload("res://shaders/vfx_chama.gdshader")        # fogo no desenho das correntes do Duelo Real
+const SH_MURO := preload("res://shaders/vfx_chama_muro.gdshader")
+const SH_ARCO := preload("res://shaders/vfx_chama_arco.gdshader")
+const SH_CHAO := preload("res://shaders/vfx_chao.gdshader")          # chão rachado em brasa ou energia rasteira
+const ARCO_PADRAO := {"bracos": 1.0, "largura_faixa": 0.3, "r0": 0.7, "r1": 0.74, "varre": 0.45}
+const FORMAS := {"textura": 0.0, "disco": 2.0}
 
 var contagem := {}            # tipo -> quantas camadas nasceram (testes e provas)
 var descartadas := 0          # camadas cortadas pelo teto ou pela distância
 var _vivos: Array = []        # efeitos na tela
 var _continuos := {}          # "id|chave|n" -> efeito que acompanha o skill_nivel
-var _livres := {"quad": [], "corte": [], "gota": [], "luz": [], "rastro": []}
+var _livres := {"quad": [], "muro": [], "corte": [], "gota": [], "luz": [], "rastro": []}
 var _tex := {}
 var _cenas := {}   # cenas de efeito já lidas: sem guardar, cada golpe abria o arquivo do disco de novo
 var _malhas := {}
+var _ensaio: Array = []       # peças que só existem durante o carregamento
 var _materiais_gota := {}
 var _processos := {}
 var _cena                     # jogo_base.gd
@@ -36,6 +42,7 @@ func atualizar(cena, dt: float) -> void:
 	var sim = cena.sim
 	if sim == null or sim.fx == null:
 		return
+	sim.fx.render3d = true
 	# os efeitos andam no tempo da luta (pausa do golpe e câmera lenta), junto da animação
 	var passo: float = float(sim.DT) if sim.state in ["play", "over"] else dt
 	var fila: Array = sim.fx.skills.fila_visual
@@ -55,6 +62,9 @@ func atualizar(cena, dt: float) -> void:
 
 
 func limpar() -> void:
+	for no in _ensaio:
+		no.queue_free()
+	_ensaio.clear()
 	for e in _vivos + _continuos.values():
 		_guardar(e)
 	_vivos.clear()
@@ -144,9 +154,17 @@ func _criar(c: Dictionary, p: Dictionary, meu: bool) -> Dictionary:
 		"opac": 1.0 if meu else EFEITOS.limite("opacidade_outros", 0.8),
 		"inten": float(p["intensidade"]) * float(c.get("intensidade", 1.0)),
 		"giro0": randf() * 360.0 if bool(c.get("giro_sorteado", false)) else float(c.get("giro", 0.0))}
+	if c.has("vida_mult") and not bool(c.get("ate_impacto", false)) and not bool(c.get("ate_saida", false)):
+		e["vida"] *= float(c["vida_mult"])   # o chão esfria depois que a onda passou
 	match str(c["tipo"]):
 		"sprite", "anel":
-			_criar_quad(e, c)
+			var forma := str(c.get("forma", "chao" if c["tipo"] == "anel" else "textura"))
+			if forma in ["chama", "arco_chama", "chao"]:
+				_criar_vivo(e, c, forma)
+			else:
+				_criar_quad(e, c)
+		"muro":
+			_criar_muro(e, c)
 		"corte":
 			_criar_corte(e, c, p)
 		"particulas":
@@ -205,6 +223,7 @@ func _cena_pronta(nome: String) -> PackedScene:
 ## Lê na tela de loading as imagens e cenas dos efeitos destes heróis (e das cartas): cada uma lida no meio da
 ## luta segurava o quadro por alguns milissegundos. O ensaio das skills não passa por todas as variações.
 func aquecer_arte(herois: Array) -> void:
+	_ensaiar_fogo()
 	var fila: Array = [EFEITOS.arquivo("_base"), EFEITOS.arquivo("cartas")]
 	for h in herois:
 		fila.append(EFEITOS.arquivo(str(h)))
@@ -223,7 +242,20 @@ func aquecer_arte(herois: Array) -> void:
 					_cena_pronta(valor)
 
 
-func _criar_quad(e: Dictionary, c: Dictionary) -> void:
+# Fogo e chão aparecem no golpe de quase todo herói: compilam já no carregamento, mesmo que o ensaio das skills
+# acabe antes por tempo. Peças transparentes, desenhadas em qualquer posição da câmera; limpar() tira.
+func _ensaiar_fogo() -> void:
+	for sh in [SH_CHAMA, SH_MURO, SH_ARCO, SH_CHAO]:
+		var mi := _novo_mesh()
+		mi.mesh = QuadMesh.new()
+		mi.extra_cull_margin = 16384.0
+		mi.material_override.shader = sh
+		mi.material_override.set_shader_parameter("opacidade", 0.0)
+		add_child(mi)
+		_ensaio.append(mi)
+
+
+func _novo_quad(e: Dictionary) -> MeshInstance3D:
 	e["reserva"] = "quad"
 	var mi: MeshInstance3D = _pegar("quad", _novo_mesh)
 	if not _malhas.has("quad"):
@@ -232,12 +264,77 @@ func _criar_quad(e: Dictionary, c: Dictionary) -> void:
 		_malhas["quad"] = q
 	mi.mesh = _malhas["quad"]
 	e["no"] = mi
-	var anel: bool = c["tipo"] == "anel"
+	return mi
+
+
+# desenhos feitos na placa, sem folha de sprites: fogo solto, fogo em arco e chão atingido
+func _criar_vivo(e: Dictionary, c: Dictionary, forma: String) -> void:
+	var mat: ShaderMaterial = _novo_quad(e).material_override
+	var esc: Array = c.get("escala", [1.0, 1.0])
+	var campos := {"semente": randf() * 40.0}
+	match forma:
+		"chama":
+			mat.shader = SH_CHAMA
+			campos["metros"] = float(e["tam"])
+		"arco_chama":
+			mat.shader = SH_ARCO
+			campos["raio_m"] = float(e["tam"]) * 0.5
+			campos["arco"] = deg_to_rad(float(c.get("arco_graus", 140.0)))
+			for k in ARCO_PADRAO:
+				campos[k] = float(c.get(k, ARCO_PADRAO[k]))
+		"chao":
+			mat.shader = SH_CHAO
+			campos = {"terra": float(c.get("terra", 0.0)), "abre": float(c.get("abre", 0.22)), "aviso": float(c.get("aviso", 0.0)),
+				"raio_m": float(e["tam"]) * 0.5 * maxf(float(esc[0]), float(esc[1])), "quente": 1.0, "limite": 0.0, "miolo": 1.0}
+	_por_campos(e, c, mat, campos)
+	e["plano"] = str(c.get("plano", "camera" if forma == "chama" else "chao"))
+
+
+func _por_campos(e: Dictionary, c: Dictionary, mat: ShaderMaterial, campos: Dictionary) -> void:
+	campos.merge({"cor": c.get("cor", Color.WHITE), "nucleo": c.get("nucleo", Color.WHITE), "entra": float(c.get("entra", 0.1)),
+		"sai": float(c.get("sai", 0.5)), "idade": 0.0, "opacidade": e["opac"]})
+	for k in campos:
+		mat.set_shader_parameter(k, campos[k])
+	mat.render_priority = int(c.get("ordem", 0))
+	e["mat"] = mat
+
+
+# parede de fogo em volta de um ponto, com as línguas em pé
+func _criar_muro(e: Dictionary, c: Dictionary) -> void:
+	e["reserva"] = "muro"
+	var mi: MeshInstance3D = _pegar("muro", _novo_mesh)
+	if not _malhas.has("muro"):
+		_malhas["muro"] = _malha_muro()
+	mi.mesh = _malhas["muro"]
+	e["no"] = mi
+	var mat: ShaderMaterial = mi.material_override
+	mat.shader = SH_MURO
+	_por_campos(e, c, mat, {"semente": randf() * 40.0, "volta_m": PI * float(e["tam"]), "alto_m": float(c.get("muro_m", 1.2))})
+	e["plano"] = "muro"
+
+
+# raio 1 e altura 1; o shader deita as línguas para fora
+func _malha_muro() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 49:
+		var a := TAU * i / 48.0
+		for alto in [1.0, 0.0]:
+			st.set_uv(Vector2(i / 48.0, 1.0 - alto))
+			st.add_vertex(Vector3(cos(a), alto, sin(a)))
+	for i in 48:
+		for k in [0, 1, 2, 1, 3, 2]:
+			st.add_index(i * 2 + k)
+	return st.commit()
+
+
+func _criar_quad(e: Dictionary, c: Dictionary) -> void:
+	var mi := _novo_quad(e)
 	var mat: ShaderMaterial = mi.material_override
 	mat.shader = SH_MISTURA if str(c.get("mistura", "soma")) == "normal" else SH_SOMA
 	var grade: Array = c.get("grade", [1, 1])
 	var cor: Color = c.get("cor", Color.WHITE)
-	var padrao := {"forma": FORMAS.get(str(c.get("forma", "anel" if anel else "textura")), 0.0),
+	var padrao := {"forma": FORMAS.get(str(c.get("forma", "textura")), 0.0),
 		"mascara": _textura(str(c["textura"])) if c.has("textura") else null,
 		"ruido": _textura(str(c.get("ruido", "ue_fonte/T_VFX_Ruido_Perlin_Tile"))),
 		"cor": cor, "nucleo": c.get("nucleo", Color(1, 1, 1, 1)), "cor_fim": c.get("cor_fim", cor),
@@ -251,7 +348,7 @@ func _criar_quad(e: Dictionary, c: Dictionary) -> void:
 		mat.set_shader_parameter(k, padrao[k])
 	mat.render_priority = int(c.get("ordem", 0))
 	e["mat"] = mat
-	e["plano"] = str(c.get("plano", "chao" if anel else "camera"))
+	e["plano"] = str(c.get("plano", "camera"))
 
 
 # corte: fita em arco da base à ponta da lâmina
@@ -540,6 +637,9 @@ func _andar(e: Dictionary, k: float, dt: float) -> void:
 			no.position.y += 0.2 + 0.01 * int(c.get("ordem", 0))
 			no.rotation_degrees = Vector3(-90.0, giro + solto, 0.0)
 			no.scale = Vector3(s * float(c.get("largura", 1.0)), s * espelho, 1.0)
+		"muro":
+			no.position.y += 0.05
+			no.scale = Vector3(s * 0.5, float(c.get("muro_m", 1.2)), s * 0.5)
 		"camera":
 			# de frente para a câmera; "pela_mira" gira a arte para a direção do golpe na tela
 			var b: Basis = _cena.cam.global_transform.basis.orthonormalized() if _cena.cam != null else Basis.IDENTITY

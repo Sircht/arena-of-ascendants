@@ -54,6 +54,7 @@ const MoriLanterna := preload("res://arena3d/mori_lanterna_3d.gd")
 const AureliaUlt := preload("res://arena3d/aurelia_ult_3d.gd")
 const GravionLaminas := preload("res://arena3d/gravion_laminas_3d.gd")
 const Anthares3D := preload("res://arena3d/anthares_3d.gd")
+const ChaoVivo := preload("res://arena3d/chao_vivo_3d.gd")   # rastros que queimam e áreas que ficam no chão
 const ARENA_DUELO := preload("res://arena3d/anthares_arena_3d.gd")
 const MuralhaGelo := preload("res://assets/mag/efeitos/muralha_gelo.gd")
 const MAPA_RUNAS := preload("res://arena3d/mapa_runas.gd")   # Ilhas Partidas: mapa da Disputa das Runas
@@ -1810,6 +1811,7 @@ func atualizar_cena(dt: float) -> void:
 	_sincronizar_drenos(dt)
 	_sincronizar_laminas()
 	_sincronizar_anthares(dt)
+	_chao_vivo.atualizar(sim, _mundo, dt)
 	_drenar_vfx_piloto()
 	if selo_arcano != null:
 		selo_arcano.atualizar(sim, _mundo)
@@ -1915,6 +1917,15 @@ func _sincronizar_laminas() -> void:
 	_laminas.atualizar(sim, _mundo, func(m) -> bool:
 		var i: int = sim.P.find(m)
 		return i >= 0 and i < corpos.size() and corpos[i].visible)
+
+
+# rastros e áreas que ficam no chão, de qualquer herói
+@onready var _chao_vivo := _novo_chao_vivo()
+
+func _novo_chao_vivo() -> Node3D:
+	var no := ChaoVivo.new()
+	add_child(no)
+	return no
 
 
 # onda, anel e sala do duelo do Anthares: só existe se houver um na partida
