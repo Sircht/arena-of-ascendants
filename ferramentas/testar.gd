@@ -29,7 +29,7 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min",
 	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina",
 	"segura", "arremesso", "anel", "anel_final", "dano_anel", "alcance_foge", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo",
-	"aliados_max", "canos", "carga", "corta_cura", "corta_dano", "cura_extra", "cura_outros", "cura_sozinha", "recarga_canos", "recarga_parada", "velocidade_carregando", "voo",
+	"aliados_max", "cura_minima", "canos", "carga", "corta_cura", "corta_dano", "cura_extra", "cura_outros", "cura_sozinha", "recarga_canos", "recarga_parada", "velocidade_carregando", "voo",
 	"bonus_dobra", "alcance_dobra", "curva_dobra", "bonus_pilar", "teto_bonus_pilar", "dano_tick", "intervalo_tick", "prende", "pulsos", "dano_final", "escala_final", "lentidao_forca", "atordoa", "largura_minima", "viagem", "intervalo"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)

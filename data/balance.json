@@ -1863,7 +1863,7 @@
     "skills": {
       "b": {
         "nome": "Fragmentos Solares",
-        "desc": "Dois tiros em leque e a recarga. Cada tiro fere os inimigos e cura {cura:%} da vida de até {aliados_max} aliados no caminho.",
+        "desc": "Dois tiros em leque e a recarga. Cada tiro fere os inimigos e cura pelo menos {cura_minima} de vida de até {aliados_max} aliados no caminho, ou {cura:%} da vida se for maior.",
         "indicador": "cone",
         "tipo_dano": "magico",
         "escala_forca": 0.0,
@@ -1882,6 +1882,7 @@
         "trava_movimento_s": 0.14,
         "velocidade_atirando": 0.6,
         "cura": 0.025,
+        "cura_minima": 50.0,
         "aliados_max": 2.0
       },
       "q": {
