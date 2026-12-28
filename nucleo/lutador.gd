@@ -171,6 +171,7 @@ var pr := false                # apertou R (ultimate) neste quadro
 var pf := false                # apertou C neste quadro (trocar de forma, Aion)
 var ps := false                # apertou SHIFT (dash) neste quadro
 var buf := {}                  # comandos guardados um instante (como o in_buf do jogador local)
+var em_si := {}                # Q/E/R pedidos com ALT: caem no próprio herói (nucleo/em_si.gd)
 var say := ""                  # balão de fala
 var say_t := 0.0               # tempo que o balão ainda aparece
 

@@ -49,6 +49,16 @@ static func seq_nova(seq: int, ultima: int) -> bool:
 	return seq >= 0 and seq > ultima
 
 
+# tecla de skill do convidado (c_press). "*" no fim = apertou com ALT, quer a skill nele mesmo (nucleo/em_si.gd);
+# só Q, E e R aceitam. Devolve [tecla, em_si] ou [] se for inválida. Se a skill permite, quem confere é a simulação.
+static func limpar_tecla(k: String) -> Array:
+	if k in ["q", "e", "r", "s", "p", "t", "f"]:
+		return [k, false]
+	if k in ["q*", "e*", "r*"]:
+		return [k[0], true]
+	return []
+
+
 # limite de envios por peer: janela deslizante de 1 segundo guardada em `estado` (peer -> [tempos])
 static func pode_apertar(estado: Dictionary, peer: int, agora: float, max_por_seg: int = 12) -> bool:
 	var tempos: Array = estado.get(peer, [])

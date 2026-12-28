@@ -59,6 +59,7 @@ const PRG := preload("res://nucleo/progress.gd")
 const UIA := preload("res://interface/ui_adm.gd")
 const UIP := preload("res://interface/ui_pick.gd")
 const DOJO := preload("res://nucleo/dojo.gd")
+const EM_SI := preload("res://nucleo/em_si.gd")   # ALT + skill no próprio herói
 const RECARGA := preload("res://nucleo/recarga.gd")  # buff de recarga: Dojo zera ult, fora só reduz percentual limitado
 const UIE := preload("res://interface/ui_editor.gd")
 const UIPA := preload("res://interface/ui_pause.gd")
@@ -4920,7 +4921,9 @@ func upd(m: Fighter, dt: float) -> void:
 			var cd0: Dictionary = m.cd.duplicate()
 			var u0 := m.ult
 			CARTAS.travar_skills(self, m)
+			var mira_antes: Dictionary = EM_SI.aplicar(self, m, in_buf if not P.is_empty() and m == P[0] else m.buf) if not m.em_si.is_empty() else {}
 			SK[m.cls].act(self, m)
+			EM_SI.devolver(m, mira_antes)
 			# descobre qual skill saiu (a recarga subiu ou a ult foi gasta)
 			var usou := ""
 			if m.ult < u0 - 1.0 or float(m.cd.get("r", 0.0)) > float(cd0.get("r", 0.0)):
@@ -5837,7 +5840,8 @@ func pedir_emote(emocao: String) -> void:
 		tocar_emote(P[0], emocao)
 
 
-func queue_press(m: Fighter, k: String) -> void:
+# em_si = ALT + skill: pede para cair no próprio herói (nucleo/em_si.gd)
+func queue_press(m: Fighter, k: String, em_si := false) -> void:
 	if k == "p":
 		if net.is_client_match() and not P.is_empty() and m == P[0]:
 			net.send_press("p")   # em rede quem usa a poção é o anfitrião
@@ -5845,8 +5849,12 @@ func queue_press(m: Fighter, k: String) -> void:
 		use_pocao(m)
 		return
 	if net.is_client_match() and not P.is_empty() and m == P[0]:
-		net.send_press(k)   # em rede quem usa a skill é o anfitrião
+		net.send_press(k, em_si)   # em rede quem usa a skill é o anfitrião
 		return
+	if em_si:
+		m.em_si[k] = true
+	else:
+		m.em_si.erase(k)
 	m.set("p" + k, true)
 	if not P.is_empty() and m == P[0]:
 		in_buf[k] = BUF_T
@@ -5996,6 +6004,9 @@ func play_action(event: InputEvent) -> bool:
 		if clicar_runa():
 			return true
 	var pad: bool = event is InputEventJoypadButton or event is InputEventJoypadMotion
+	# ALT + skill: no próprio herói (tecla ou botão do mouse; o controle não tem ALT)
+	var mod := event as InputEventWithModifiers
+	var em_si: bool = mod != null and mod.alt_pressed
 	var used := false
 	for id in PLAY_ACTIONS:
 		if not event.is_action(CTRL.A(id)):
@@ -6008,7 +6019,7 @@ func play_action(event: InputEvent) -> bool:
 			pad_axis_prev[id] = now
 			used = play_press(id, now, pad) or used
 		elif event.is_action_pressed(CTRL.A(id)):
-			used = play_press(id, true, pad) or used
+			used = play_press(id, true, pad, em_si) or used
 		elif event.is_action_released(CTRL.A(id)):
 			used = play_press(id, false, pad) or used
 	return used
@@ -6027,7 +6038,7 @@ func clicar_runa() -> bool:
 	return true
 
 
-func play_press(id: String, down: bool, pad: bool) -> bool:
+func play_press(id: String, down: bool, pad: bool, em_si := false) -> bool:
 	var m: Fighter = P[0]
 	var alive: bool = m.hp > 0.0
 	match id:
@@ -6055,7 +6066,10 @@ func play_press(id: String, down: bool, pad: bool) -> bool:
 		"q", "e", "r":
 			# segura para mirar e solta para usar
 			if down:
-				if alive:
+				if alive and em_si and EM_SI.vale(self, m, id):
+					m.aim = ""
+					queue_press(m, id, true)
+				elif alive:
 					press_skill(m, id)
 			elif m.aim == id:
 				m.aim = ""

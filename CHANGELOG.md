@@ -1,3 +1,8 @@
+## Próxima versão: ALT + skill em você
+- Segurar ALT e apertar Q, E ou R usa a skill em cima do próprio herói, na hora, sem abrir a mira. Vale para as skills miradas no chão e para as que já saem em volta dele. Skill de direção abre a mira de sempre.
+- A versão da rede passou para `aoa-lan-28`: todo mundo na sala precisa do jogo atualizado.
+- Onde mexer: `"em_si": 1` na skill em `data/balance.json`; a regra fica em `nucleo/em_si.gd`. Teste: `teste_em_si.gd`.
+
 ## Próxima versão: Aurelia para todos
 - A Aurelia, Paladina da Aurora, está liberada para todos os jogadores, em todos os modos e na sala online. Os bots também escolhem ela.
 - Entraram a história e as frases dela, duas conquistas (100 abates e 50 vitórias), os títulos de maestria, a imagem de perfil e as cartas Rastro de Pólvora e Dominó.

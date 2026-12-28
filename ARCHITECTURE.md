@@ -66,7 +66,7 @@ main.gd  (loop de 30 passos/s, telas, física, bot, entrada)
 - Só dados. Em `main.gd` ele se chama `Fighter` (`const Fighter := preload(...)`). A rede copia os campos pela lista de propriedades, então **campo novo entra automaticamente no snapshot**.
 
 ### Rede (`rede/net.gd` + `rede/validacao.gd`)
-- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)`, `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`, `c_emote(id)` (roda do T, antispam no anfitrião, balão vai no snapshot).
+- Convidado → anfitrião: `c_input([mx, my, ax, ay, fire, eh], n)` (n = número do comando, para a previsão), `c_press(tecla)` (`q*`, `e*`, `r*` = com ALT, no próprio herói), `c_set(chave, valor)`, `c_chat(texto)`, `c_hello(info)`, `c_emote(id)` (roda do T, antispam no anfitrião, balão vai no snapshot).
 - Anfitrião → convidados: `h_lobby`, `h_start`, `h_snap` (estado comprimido), `h_end`.
 - **Seleção de heróis (1x1 e 3x3 na sala):** COMEÇAR abre a seleção (estado `selecao`). Convidado → anfitrião: `c_sel_olhar(cls)`, `c_sel_confirmar(cls)`. Anfitrião → cada convidado: `h_selecao` (só o time dele), `h_sel_aviso(código)` (ex.: `repetido`, só para quem tentou), `h_sel_cancelar`. A regra (herói confirmado por aliado fica bloqueado; pedidos tratados em ordem de chegada; bots escolhem por último sem repetir) fica em `rede/selecao_herois.gd`. Quando acaba, o `start()` monta a partida com as escolhas.
 - **Carregamento versus:** cada PC manda `c_carga(fração)` (só sobe, 0..1) e o anfitrião repassa `h_carga` para todos. A partida começa quando todos chegaram a 100% (ou no tempo máximo de `data/versus_layout.json`).
