@@ -1,3 +1,10 @@
+## Próxima versão: Tekton, o Arquiteto Astral
+- Mago de controle, para todos. Ergue até três obeliscos; perto um do outro, eles se ligam por uma linha de luz que deixa lento quem cruza.
+- Prisma (básico): dobra ao tocar um obelisco dele e sai 40% mais forte. Erguer Obelisco (Q): duas cargas, fere e empurra. Fechar a Linha (E): as linhas acendem, ferem e prendem. Pirâmide Celeste (R): três obeliscos viram uma prisão que desaba no fim. Trânsito Astral (Shift): viaja até um obelisco, que se quebra.
+- Contra ele: obelisco só quebra com ataque básico, em 5 golpes (8 na ult). Quebrar um canto da pirâmide abre a saída e cancela o desabamento.
+- Sala online: o relógio do convidado agora é o do anfitrião. Antes, lâminas do Gravion e lâmina acesa do Anthares podiam aparecer fora de hora na tela dele.
+- Números em `data/balance.json`, bloco `tekton`; efeitos em `data/efeitos_skill/tekton.json`. Rede `aoa-lan-33`.
+
 ## Próxima versão: Solenne, a Guardiã do Sol Nascente
 - Heroína nova, suporte de espingarda, liberada para todos em todos os modos, na sala online e nos bots. O mesmo tiro cura o aliado e fere quem está atrás dele. Toda cura é uma parte da vida máxima de quem recebe.
 - Passiva Luz Atravessada: o tiro que passa por um aliado, ou pela luz do frasco, causa 25% a mais de dano e, se acertar um inimigo, cura a Solenne. Vale uma vez por tiro.

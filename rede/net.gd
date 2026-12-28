@@ -1383,6 +1383,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 		g.receber_zona(g.rodada_t, g.zone_k, int(gv[19]))
 	g.msg_t = gv[9]
 	g.res_text = gv[10]
+	g.gtime = float(gv[11])   # o relógio é o do anfitrião: lâminas, obeliscos e lâmina acesa guardam horas dele
 	g.team_kills = gv[12]
 	g.overtime = gv[13]
 	if gv.size() > 17:
@@ -1416,6 +1417,7 @@ func h_snap(bytes: PackedByteArray, raw: int) -> void:
 func client_update(delta: float) -> void:
 	if not is_client_match() or g.P.is_empty():
 		return
+	g.gtime += delta   # anda sozinho entre um retrato e outro
 	var m = g.P[0]
 	var mx := 0.0
 	var my := 0.0
