@@ -1,3 +1,7 @@
+## Próxima versão: munição da Solenne na barra de vida
+- Embaixo da barra de vida da Solenne aparecem dois cartuchos dourados, um por tiro. O tiro dado apaga um; na recarga eles enchem de novo, e a Propulsão Solar enche os dois na hora. Aliados e inimigos também veem.
+- Visual em `data/nome_jogador.json` (`barra_vida.municao`), desenho em `interface/barra_vida.gd`.
+
 ## Próxima versão: Tekton, o Arquiteto Astral
 - Mago de controle, para todos. Ergue até três obeliscos; perto um do outro, eles se ligam por uma linha de luz que deixa lento quem cruza.
 - Prisma (básico): dobra ao tocar um obelisco dele e sai 40% mais forte. Erguer Obelisco (Q): duas cargas, fere e empurra. Fechar a Linha (E): as linhas acendem, ferem e prendem. Pirâmide Celeste (R): três obeliscos viram uma prisão que desaba no fim. Trânsito Astral (Shift): viaja até um obelisco, que se quebra.

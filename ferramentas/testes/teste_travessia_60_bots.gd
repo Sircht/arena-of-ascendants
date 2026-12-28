@@ -194,6 +194,11 @@ static func _luta(sim, m, problemas: Array) -> void:
 			var p := _pos(sim, o)
 			quadrantes[Vector2i(signi(int(p.x / 6.0)), signi(int(p.y / 6.0)))] = true
 			var solto: bool = o.stun <= 0.0 and o.root <= 0.0 and o.frz <= 0.0 and o.lock <= 0.0
+			# pilar do Atlas colado nele: a skill pode prender alguém contra a pedra do mapa enquanto dura (6 s).
+			# Se ele continuar parado depois de o pilar cair, conta a partir daí.
+			for w in sim.walls:
+				if w.has("atlas_pilar") and Vector2(w["x"] - o.x, w["y"] - o.y).length() < float(w["r"]) + sim.BOT.RAIO:
+					solto = false
 			if p.distance_to(ancora[i]) > 1.0 or not solto or Vector2(o.mx, o.my).length() < 0.5:
 				ancora[i] = p
 				parado[i] = 0.0
