@@ -6,6 +6,7 @@ extends RefCounted
 
 const UI := preload("res://interface/ui.gd")
 const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
+const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
 const SPL := preload("res://interface/splash.gd")
 const CARTAS := preload("res://interface/ui_cards.gd")  # arte dos ícones de skill (cartas existentes)
 const ASC_BOTS := preload("res://nucleo/ascensao_bots.gd")   # Ascensão normal contra bots: quantidade fixa
@@ -78,8 +79,13 @@ static func grade_cols() -> int:
 static func grade_linhas_vis() -> int:
 	return maxi(1, int(grade_cfg().get("linhas_visiveis", 2)))
 
+## Heróis que estão na grade agora: quem não é da função filtrada sai, e o resto se junta no começo.
+## A posição na grade (card_rect) e o número da carta seguem esta lista; depois dela vem o ALEATÓRIO.
+static func na_grade(g) -> Array:
+	return g.ORDER.filter(func(c): return carta_visivel(g, c))
+
 static func grade_linhas(g) -> int:
-	return int(ceil(float(g.ORDER.size() + 1) / float(grade_cols())))
+	return int(ceil(float(na_grade(g).size() + 1) / float(grade_cols())))
 
 static func grade_max_scroll(g) -> int:
 	return maxi(0, grade_linhas(g) - grade_linhas_vis())
@@ -154,7 +160,7 @@ static func soltar_barra() -> void:
 
 # rola o minimo para o heroi escolhido aparecer inteiro na area
 static func mostrar_escolhido(g) -> void:
-	var i: int = g.ORDER.find(g.my_cls)
+	var i: int = na_grade(g).find(g.my_cls)
 	if i < 0:
 		return
 	var linha := i / grade_cols()
@@ -164,23 +170,18 @@ static func mostrar_escolhido(g) -> void:
 		grade_scroll = linha - grade_linhas_vis() + 1
 	grade_scroll = clampi(grade_scroll, 0, grade_max_scroll(g))
 
-static func chip_rect(g, i: int) -> Rect2:
-	var x := 176.0
-	for n in i:
-		x += chip_largura(g, n) + 6.0
-	return Rect2(x, float(solo().get("chips_y", 78)), chip_largura(g, i), 28.0)
-
-static func chip_largura(g, i: int) -> float:
-	var rot: String = "TODOS" if i == 0 else str(funcoes(g)[i - 1]).to_upper()
-	return UI.body_font().get_string_size(UI.IDIOMA.t(rot), HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x + 22.0
+static func chip_rect(_g, i: int) -> Rect2:
+	return Rect2(176.0 + i * 40.0, float(solo().get("chips_y", 78)), 34.0, 28.0)
 
 static func funcoes(g) -> Array:
-	var out: Array = []
-	for cls in g.ORDER:
-		var papel := str(g.BAL.get(cls, {}).get("papel", ""))
-		if papel != "" and not papel in out:
-			out.append(papel)
-	return out
+	return FF.funcoes(g.BAL, g.ORDER)
+
+## Liga a função na grade ("" = todas; a mesma de novo desliga) e volta a rolagem para o começo.
+static func filtrar(g, f: String) -> void:
+	filtro = "" if f == filtro else f
+	grade_scroll = 0
+	mostrar_escolhido(g)
+	g.sfx.play("click", -6.0)
 
 static func carta_visivel(g, cls: String) -> bool:
 	return filtro == "" or str(g.BAL.get(cls, {}).get("papel", "")) == filtro
@@ -285,17 +286,18 @@ static func click(g, mp: Vector2) -> void:
 		elif mp.y > th.end.y:
 			rolar_grade(g, 1)
 		return   # a barra manda no clique dela, sem cair na seta nem no card
-	for i in range(g.ORDER.size() + 1):
+	var lista := na_grade(g)
+	for i in range(lista.size() + 1):
 		if card_na_area(g, i) and card_rect(g, i).has_point(mp):
-			if i < g.ORDER.size() and carta_visivel(g, g.ORDER[i]):
-				choose(g, g.ORDER[i])
-			elif i == g.ORDER.size():
+			if i < lista.size():
+				choose(g, str(lista[i]))
+			else:
 				aleatorio(g)
+			break
 	for i in range(funcoes(g).size() + 1):
 		if chip_rect(g, i).has_point(mp):
-			var f: String = "" if i == 0 else str(funcoes(g)[i - 1])
-			filtro = "" if f == filtro else f
-			g.sfx.play("click", -6.0)
+			filtrar(g, "" if i == 0 else str(funcoes(g)[i - 1]))
+			break
 	for i in range(5):
 		if skill_rect(i).has_point(mp):
 			g.sel_skill = i
@@ -317,14 +319,14 @@ static func key(g, code: int) -> void:
 	match code:
 		KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9:
 			var i := code - KEY_1
-			if i < g.ORDER.size():
-				choose(g, g.ORDER[i])
-			elif i == g.ORDER.size():
+			var lista := na_grade(g)   # o número é o da carta que está na tela
+			if i < lista.size():
+				choose(g, str(lista[i]))
+			elif i == lista.size():
 				aleatorio(g)
 		KEY_G:
 			var ops: Array = [""] + funcoes(g)
-			filtro = str(ops[posmod(ops.find(filtro) + 1, ops.size())])
-			g.sfx.play("click", -6.0)
+			filtrar(g, str(ops[posmod(ops.find(filtro) + 1, ops.size())]))
 		KEY_LEFT, KEY_A:
 			cycle(g, -1)
 		KEY_RIGHT, KEY_D:
@@ -516,54 +518,56 @@ static func draw_team(g, cls: String) -> void:
 	UI.text(g, "< VOLTAR", Vector2(lr.position.x, lr.position.y + 22), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER, lr.size.x)
 
 
+# um botão de símbolo por função; o nome aparece à direita da fileira
 static func draw_chips(g, mp: Vector2) -> void:
-	for i in range(funcoes(g).size() + 1):
+	var ops: Array = [""] + funcoes(g)
+	var nome := filtro
+	for i in ops.size():
 		var r := chip_rect(g, i)
-		var f: String = "" if i == 0 else str(funcoes(g)[i - 1])
-		var on: bool = filtro == f
-		UI.hov(g, r, r.has_point(mp))
-		g.draw_rect(r, Color(0.07, 0.23, 0.62, 0.95) if on else Color(0.016, 0.045, 0.14, 0.85))
-		g.draw_rect(r, CIANO if on else Color(GOLD, 0.45), false, 1.5)
-		UI.text(g, "TODOS" if i == 0 else f.to_upper(), Vector2(r.position.x, r.position.y + 19), 14,
-			CREAM if on else Color(0.72, 0.82, 0.95), HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		var hov := r.has_point(mp)
+		UI.hov(g, r, hov)
+		if hov:
+			nome = ops[i]
+		FF.desenhar_botao(g, ops[i], r, filtro == ops[i], hov, 1.5)
+	var fim := chip_rect(g, ops.size() - 1)
+	UI.text(g, "TODOS" if nome == "" else nome.to_upper(), Vector2(fim.end.x + 12.0, fim.position.y + 19.0), 14, CREAM)
 
 
 # grade de cartas no centro: retrato grande, nome e função embaixo, número no canto
 static func draw_roster(g, cls: String, mp: Vector2) -> void:
 	grade_scroll = clampi(grade_scroll, 0, grade_max_scroll(g))
-	for i in range(g.ORDER.size() + 1):
+	var lista := na_grade(g)
+	for i in range(lista.size() + 1):
 		if not card_na_area(g, i):
 			continue   # fora da area limitada: nao desenha, nao invade o COMO JOGAR
-		var aleatorio: bool = i == g.ORDER.size()
-		var c3: String = "" if aleatorio else g.ORDER[i]
+		var aleatorio: bool = i == lista.size()
+		var c3: String = "" if aleatorio else str(lista[i])
 		var r := card_rect(g, i)
 		var sel: bool = not aleatorio and c3 == cls
-		var vis: bool = aleatorio or carta_visivel(g, c3)
-		var hov := r.has_point(mp) and vis
+		var hov := r.has_point(mp)
 		UI.hov(g, r, hov)
-		var alfa := 1.0 if vis else 0.16
 		if sel:
 			for n in 4:
 				g.draw_rect(r.grow(6.0 - n * 1.5), Color(0.98, 0.8, 0.4, 0.05 + n * 0.03))
-		painel(g, r, Color(GOLD, alfa) if sel else (Color(CIANO, alfa) if hov else Color(GOLD, 0.45 * alfa)))
+		painel(g, r, GOLD if sel else (CIANO if hov else Color(GOLD, 0.45)))
 		var arte := Rect2(r.position + Vector2(3, 3), Vector2(r.size.x - 6, r.size.y - 40))
 		if aleatorio:
-			g.draw_rect(arte, Color(0.05, 0.1, 0.3, alfa))
-			UI.title(g, "?", Vector2(arte.position.x, arte.get_center().y + 22), 54, Color(CIANO, alfa),
+			g.draw_rect(arte, Color(0.05, 0.1, 0.3))
+			UI.title(g, "?", Vector2(arte.position.x, arte.get_center().y + 22), 54, CIANO,
 				HORIZONTAL_ALIGNMENT_CENTER, arte.size.x, false)
 		else:
-			retrato_carta(g, c3, arte, alfa)
+			retrato_carta(g, c3, arte, 1.0)
 		var nome: String = "ALEATÓRIO" if aleatorio else str(g.BAL.get(c3, {}).get("heroi", c3)).to_upper()
-		UI.text(g, nome, Vector2(r.position.x, r.end.y - 22), 15, Color(GOLD if sel else CREAM, alfa),
+		UI.text(g, nome, Vector2(r.position.x, r.end.y - 22), 15, GOLD if sel else CREAM,
 			HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		var sub := "" if aleatorio else str(g.BAL.get(c3, {}).get("papel", "")).to_upper()
 		if sub != "":
-			UI.text(g, sub, Vector2(r.position.x, r.end.y - 7), 11, Color(0.7, 0.82, 0.95, alfa),
+			UI.text(g, sub, Vector2(r.position.x, r.end.y - 7), 11, Color(0.7, 0.82, 0.95),
 				HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
 		var nb := Rect2(r.position + Vector2(4, 4), Vector2(17, 17))
-		g.draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85 * alfa))
-		g.draw_rect(nb, Color(GOLD, 0.6 * alfa), false, 1.0)
-		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 3), 12, Color(CREAM, alfa),
+		g.draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85))
+		g.draw_rect(nb, Color(GOLD, 0.6), false, 1.0)
+		UI.text(g, str(i + 1), Vector2(nb.position.x, nb.end.y - 3), 12, CREAM,
 			HORIZONTAL_ALIGNMENT_CENTER, nb.size.x)
 
 
