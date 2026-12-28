@@ -10,17 +10,18 @@ _s = importlib.util.spec_from_file_location("animacao_mori", os.path.join(os.pat
 _m = importlib.util.module_from_spec(_s)
 _s.loader.exec_module(_m)
 FPS, olhar, assar, facilita = _m.FPS, _m.olhar, _m.assar, _m.facilita
-# guarda: maça baixa ao lado, escudo na frente do outro ombro, peito aberto
+# guarda: maça erguida como cetro ao lado do corpo, com o sol virado para a câmera (rr), escudo na frente do outro ombro, peito aberto
 BASE = dict(hx=0, hy=-.035, hz=0, hp=2, hw=14, hr=0, sp=1, sw=-4, sr=0, cp=2, cw=-4, cr=0, kp=-6, kw=-5, kr=0, gy=0, om=0, enterra=0, asa=0, asa2=0, varre=4,
-            rx=.38, ry=1.00, rz=.08, raz=62, rel=-14, rr=0, rc=.75, rsolta=0, lx=-.36, ly=1.10, lz=.28, laz=-34, lel=2, lr=0, lc=.8, lsolta=0,
+            rx=.41, ry=1.12, rz=.28, raz=95, rel=68, rr=60, rc=.75, rsolta=0, lx=-.36, ly=1.10, lz=.28, laz=-34, lel=2, lr=0, lc=.8, lsolta=0,
             dx=.035, dy=0, dz=-.09, dw=26, dp=0, ex=-.03, ey=0, ez=.11, ew=-10, ep=0)
 CORRE = dict(BASE, hy=-.060, hp=11, hw=0, sp=5, sw=0, cp=5, cw=0, kp=-19, kw=0, asa=-6, varre=16,
-             rx=.44, ry=1.06, rz=-.10, raz=138, rel=-28, rc=.7, lx=-.35, ly=1.13, lz=.27, laz=-30, lel=4, lr=6)
+             rx=.44, ry=1.14, rz=.28, raz=95, rel=62, rr=60, rc=.7, lx=-.35, ly=1.13, lz=.27, laz=-30, lel=4, lr=6)
 SOLTA = lambda **k: dict(k)
 
 
 def serie(lista, base=BASE):
-    return _m.serie(lista, base)
+    """O giro do cetro (rr) é só da guarda: a chave que aponta a maça para outro lugar (raz) desfaz o giro, se não disser outro."""
+    return _m.serie([(t, e, dict({"rr": 0}, **d) if d and "raz" in d else d) for t, e, d in lista], base)
 
 
 def _bate(ps, forca=7.0, voltas=1):
@@ -56,7 +57,7 @@ def corrida(T=.6, passada=.36, apoio=.34, alt=.17, base=CORRE):
 
 
 def tonta(dur=1.6):
-    b = dict(BASE, hw=0, sw=0, cw=0, hy=-.09, hp=8, sp=6, cp=12, kp=6, kw=0, rx=.40, ry=.92, rz=.20, raz=30, rel=-62, lx=-.42, ly=.95, lz=.16, laz=-60, lel=-10, lr=12, dx=.05, ex=-.05, dz=-.03, ez=.05, asa=-22, asa2=-14)
+    b = dict(BASE, hw=0, sw=0, cw=0, hy=-.09, hp=8, sp=6, cp=12, kp=6, kw=0, rx=.40, ry=.92, rz=.20, raz=30, rel=-62, rr=0, lx=-.42, ly=.95, lz=.16, laz=-60, lel=-10, lr=12, dx=.05, ex=-.05, dz=-.03, ez=.05, asa=-22, asa2=-14)
     ps, n = [], round(dur * FPS)
     for i in range(n + 1):
         a = 2 * np.pi * i / n
@@ -103,8 +104,8 @@ SMITE = [(0, "s", olhar(dict(hw=16, sw=4, cw=10, hy=-.05, rx=.46, ry=1.34, rz=.1
          (.60, "s", dict(rel=-4)),
          (.90, "s", None)]
 # ---- E Égide da Aurora: planta o escudo na frente e ergue; a luz sai dele. Impacto .12
-EGIDE = [(0, "s", dict(hw=-6, sw=0, cw=-4, kw=4, hy=-.10, hp=6, cp=6, lx=-.16, ly=1.02, lz=.38, laz=-8, lel=-4, rx=.46, ry=1.04, rz=-.10, raz=120, rel=-24)),
-         (.12, "x", dict(hw=-16, sw=-4, cw=-14, kw=22, hy=-.04, hz=.08, hp=2, sp=-2, cp=-5, kp=-10, lx=-.12, ly=1.40, lz=.44, laz=0, lel=16, lr=0, rx=.50, ry=1.08, rz=-.16, raz=130, rel=-10, ez=.24, dz=-.14, dp=10, asa=18, asa2=12, varre=-12)),
+EGIDE = [(0, "s", dict(hw=-6, sw=0, cw=-4, kw=4, hy=-.10, hp=6, cp=6, lx=-.16, ly=1.02, lz=.38, laz=-8, lel=-4, rx=.46, ry=1.06, rz=.16)),
+         (.12, "x", dict(hw=-16, sw=-4, cw=-14, kw=22, hy=-.04, hz=.08, hp=2, sp=-2, cp=-5, kp=-10, lx=-.12, ly=1.40, lz=.44, laz=0, lel=16, lr=0, rx=.52, ry=1.12, rz=.08, ez=.24, dz=-.14, dp=10, asa=18, asa2=12, varre=-12)),
          (.38, "s", dict(ly=1.42, lel=20)),
          (.70, "s", None)]
 # ---- Shift Queda do Julgamento: salta com a maça atrás da cabeça (dura .36) e crava no chão
@@ -132,8 +133,8 @@ SOLTA_LUZ = [(0, "s", dict(hw=0, sw=0, cw=0, kw=0, hy=-.12, hp=10, sp=6, cp=12, 
              (.30, "s", dict(cp=-12, asa=-20)),
              (.60, "s", None)]
 FREIA = [(0, "s", dict(CORRE, dz=-.14, ez=.28, ep=-8)),
-         (.09, "d", dict(hy=-.12, hp=-5, sp=-3, cp=-4, kp=-4, hz=.04, ez=.30, ep=0, rx=.46, ry=1.10, rz=.06, raz=70, rel=-30, lz=.34)),
-         (.22, "s", dict(hy=-.07, hp=3, cp=3, hz=.02, ez=.20, raz=52)),
+         (.09, "d", dict(hy=-.12, hp=-5, sp=-3, cp=-4, kp=-4, hz=.04, ez=.30, ep=0, rx=.46, ry=1.10, rz=.22, lz=.34)),
+         (.22, "s", dict(hy=-.07, hp=3, cp=3, hz=.02, ez=.20)),
          (.44, "s", None)]
 VIRA = [(0, "s", {}), (.09, "d", dict(hy=-.02, ey=.07, ez=.05, ep=16, hr=3)), (.18, "s", dict(ey=0, ez=.11, ep=0, dy=.07, dz=-.04, dp=18, hr=-3, hy=-.05)), (.27, "s", dict(dy=0, dz=-.09, dp=0, hr=-1)), (.38, "s", None)]
 DANO = [(0, "s", {}),
@@ -153,7 +154,7 @@ MORTE = [(0, "s", {}),
 
 def selecao():
     """apresenta a maça e o escudo, depois volta à guarda."""
-    b = dict(BASE, hw=4, cw=0, sw=0, rx=.48, ry=1.50, rz=.26, raz=36, rel=64, lx=-.34, ly=1.18, lz=.34, laz=-20, lel=6, kp=-10, kw=6, cp=-3)
+    b = dict(BASE, hw=4, cw=0, sw=0, rx=.46, ry=1.50, rz=.26, raz=95, rel=74, lx=-.34, ly=1.18, lz=.34, laz=-20, lel=6, kp=-10, kw=6, cp=-3)
     ini, fim = parada(4.0, BASE, .9), parada(4.0, b, .8)
     out = []
     for i, (p, q) in enumerate(zip(ini, fim)):
