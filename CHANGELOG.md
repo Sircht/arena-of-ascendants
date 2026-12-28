@@ -1,6 +1,7 @@
 ## Próxima versão: Aurelia no lugar do Voraz (em teste)
 - Aurelia, Paladina da Aurora: luta de perto com maça e escudo e transforma luz em cura. O terceiro golpe que acerta cura ela e o aliado mais ferido por perto. Q Golpe Solar fere e cura no mesmo círculo. E Égide da Aurora protege ela e um aliado, e o que sobra da barreira vira cura. Shift Queda do Julgamento salta e empurra com uma onda de choque. R Ascensão Seráfica é a mesma ult de antes, agora com asas, auréola e aura dourada.
 - Modelo, pintura, animações, efeitos, ícones e artes próprios. O Voraz saiu do jogo.
+- Na seleção de herói, quem tem ícone de skill pintado mostra o ícone pintado (antes o Mori e outros mostravam um símbolo genérico).
 - Continua em teste: só a conta de administrador vê, na seleção fora da rede (Dojo, Ascensão e Runas contra bots).
 - Onde mexer: `herois/skills_aurelia.gd`, `aurelia` em `data/balance.json`, `data/efeitos_skill/aurelia.json` e `ferramentas/aurelia/` (modelo e animações). Teste: `teste_aurelia.gd`.
 

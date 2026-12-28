@@ -253,6 +253,7 @@ static func rodar(sim) -> Array:
 	sim.rodada = 1
 	sim.reiniciar_zona()
 	sim.rodada_t = 89.99
+	sim.DT = 1.0 / 60.0   # passo fixo: numa máquina rápida o quadro anterior deixava um passo menor que o centésimo que falta
 	sim.check_end()
 	if sim.rodada_t > 90.0 or sim.round_end_t < 0.0 or sim.round_winner != null:
 		falha.call("check_end não encerrou em empate aos 90 s")

@@ -25,7 +25,7 @@ void fragment() {
 		a = clamp(disco * 0.8 + sol * 0.75 + aro + 0.1 * step(d, 0.96), 0.0, 0.95);
 	} else {
 		// normal contra a câmera: o miolo fica cheio e a beirada some, sem linha dura
-		float beira = pow(abs(dot(normalize(NORMAL), normalize(VIEW))), 1.7);
+		float beira = pow(min(1.0, abs(dot(normalize(NORMAL), normalize(VIEW))) * 1.7), 1.5);   // 1.7 desconta a câmera vir de cima
 		float faixa = 0.8 + 0.2 * sin(UV.x * 75.4 + giro * 5.0);
 		float alto = min(1.0, UV.y * 2.0);                       // a lateral do cilindro usa meia folha: 0 em cima, 1 no chão
 		luz = beira * alto;
