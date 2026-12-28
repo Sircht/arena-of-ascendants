@@ -81,8 +81,8 @@ static func rodar(sim) -> Array:
 	_andar(sim, 0.02)
 	a.fire = false
 	_andar(sim, 0.4)
-	ok.call(absf(g[1].hp - 5000.0 - 10000.0 * float(S["b"]["cura"])) < 1.0, "o aliado não curou uma vez só: %.0f" % (g[1].hp - 5000.0))
-	ok.call(absf(a.hp - 5000.0 - 10000.0 * float(B["passiva_cura"])) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
+	ok.call(absf(g[1].hp - 5000.0 - maxf(10000.0 * float(S["b"]["cura"]), float(S["b"]["cura_minima"]))) < 1.0, "o aliado não curou uma vez só: %.0f" % (g[1].hp - 5000.0))
+	ok.call(absf(a.hp - 5000.0 - maxf(10000.0 * float(B["passiva_cura"]), float(S["b"]["cura_minima"]))) < 1.0, "a passiva não curou ela uma vez: %.0f" % (a.hp - 5000.0))
 	var com: float = 5000.0 - g[2].hp
 	g = _grupo(sim, [Vector2.ZERO, Vector2(0, 300), Vector2(120, 0)], ["solenne", "war", "brom"], [0, 0, 1])
 	g[0].fire = true
