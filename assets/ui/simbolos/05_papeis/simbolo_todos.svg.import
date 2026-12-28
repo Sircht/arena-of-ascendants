@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bgdgkfn2umakc"
-path="res://.godot/imported/eclipse.webp-0e5685eec71409b4b1cf631351683ef4.ctex"
+uid="uid://c2ja3sfkmutg1"
+path="res://.godot/imported/simbolo_todos.svg-42ccc64cf72490515a20f7a37d24f5b3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/anthares/duelo/eclipse.webp"
-dest_files=["res://.godot/imported/eclipse.webp-0e5685eec71409b4b1cf631351683ef4.ctex"]
+source_file="res://assets/ui/simbolos/05_papeis/simbolo_todos.svg"
+dest_files=["res://.godot/imported/simbolo_todos.svg-42ccc64cf72490515a20f7a37d24f5b3.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=1.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

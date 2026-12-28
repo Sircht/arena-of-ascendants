@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bi8cs343ihgph"
-path="res://.godot/imported/marmore.webp-aae7868597fddf1543aeaf09fb54d968.ctex"
+uid="uid://cnx74ngx8g2u6"
+path="res://.godot/imported/pedra.webp-c3632b710261e364195555c9bda070ad.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/anthares/duelo/marmore.webp"
-dest_files=["res://.godot/imported/marmore.webp-aae7868597fddf1543aeaf09fb54d968.ctex"]
+source_file="res://assets/anthares/duelo/pedra.webp"
+dest_files=["res://.godot/imported/pedra.webp-c3632b710261e364195555c9bda070ad.ctex"]
 
 [params]
 

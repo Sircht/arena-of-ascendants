@@ -32,7 +32,8 @@
       "Atiradora": "ATIRADORA",
       "Controle": "CONTROLE",
       "Assassino": "ASSASSINO",
-      "Tanque": "TANQUE"
+      "Tanque": "TANQUE",
+      "Suporte": "SUPORTE"
     },
     "modo_ascensao": "ASCENSÃO",
     "modo_caos1v1": "CAOS 1v1",
@@ -78,7 +79,8 @@
       "Atiradora": "MARKSMAN",
       "Controle": "CONTROL",
       "Assassino": "ASSASSIN",
-      "Tanque": "TANK"
+      "Tanque": "TANK",
+      "Suporte": "SUPPORT"
     },
     "modo_ascensao": "ASCENSION",
     "modo_caos1v1": "CHAOS 1v1",

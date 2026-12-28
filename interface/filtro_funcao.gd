@@ -1,0 +1,44 @@
+extends RefCounted
+# FILTRO POR FUNÇÃO da seleção de herói: um botão com símbolo por função (Lutador, Tanque...).
+# A mesma peça serve a tela contra bots (interface/ui_select.gd) e a da sala (interface/tela_selecao.gd).
+# O nome da função aparece à direita da fileira: a do mouse, ou a que está ligada.
+# Trocar símbolo: data/simbolos.json -> papeis (SVG branco, tingido aqui). Função "" = todas.
+
+const ARQ := "res://data/simbolos.json"
+const CIANO := Color(0.3, 0.89, 1.0)
+const OURO := Color(0.94, 0.7, 0.29)
+const CLARO := Color(0.98, 0.93, 0.8)
+const SUAVE := Color(0.72, 0.82, 0.95)
+
+static var _tex: Dictionary = {}
+
+
+static func simbolo(funcao: String) -> Texture2D:
+	if _tex.is_empty():
+		var d = JSON.parse_string(FileAccess.get_file_as_string(ARQ))
+		var papeis: Dictionary = d.get("papeis", {}) if d is Dictionary else {}
+		for p in papeis:
+			_tex[p] = load(str(papeis[p]))
+	return _tex.get("todos" if funcao == "" else funcao)
+
+
+## Funções dos heróis da lista, sem repetir, na ordem em que aparecem.
+static func funcoes(bal: Dictionary, herois: Array) -> Array:
+	var out: Array = []
+	for cls in herois:
+		var papel := str(bal.get(cls, {}).get("papel", ""))
+		if papel != "" and not papel in out:
+			out.append(papel)
+	return out
+
+
+## tela = quem desenha (o jogo ou a tela da sala); r = botão em pixels de quem desenha.
+static func desenhar_botao(tela, funcao: String, r: Rect2, ligado: bool, em_cima: bool, traco: float) -> void:
+	tela.draw_rect(r, Color(0.07, 0.23, 0.62, 0.95) if ligado else (Color(0.05, 0.12, 0.3, 0.95) if em_cima else Color(0.016, 0.045, 0.14, 0.85)))
+	tela.draw_rect(r, CIANO if ligado or em_cima else Color(OURO, 0.45), false, traco)
+	var tex := simbolo(funcao)
+	if tex == null:
+		return
+	var lado := r.size.y * 0.68
+	tela.draw_texture_rect(tex, Rect2(r.get_center() - Vector2(lado, lado) * 0.5, Vector2(lado, lado)), false,
+		CLARO if ligado or em_cima else SUAVE)
