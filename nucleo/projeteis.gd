@@ -49,7 +49,7 @@ func unicos(lista: Array) -> Array:
 	return saida
 
 
-# "gravion" e "anthares" não têm folha 2D: os deles são 3D (arena3d/gravion_laminas_3d.gd e anthares_3d.gd)
+# "gravion", "anthares" e "solenne" não têm folha 2D: os deles são 3D (arena3d/gravion_laminas_3d.gd, anthares_3d.gd e solenne_3d.gd)
 static func pele(classe: String, src: String) -> String:
 	if src == "dojo":
 		return "treino"   # tiro dos dummies do Dojo
@@ -59,7 +59,7 @@ static func pele(classe: String, src: String) -> String:
 		return "vorana_q"
 	if classe == "aion" and src in ["q", "e"]:
 		return "aion_" + src   # Q: lua do tempo do Tecelão. E: espada-ponteiro arremessada
-	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana", "gravion", "anthares"] else "atlas"
+	return classe if classe in ["arc", "mag", "dk", "war", "ves", "aion", "atlas", "vorana", "gravion", "anthares", "solenne"] else "atlas"
 
 
 # Guardamos só o estado visual, não o lutador ou a lista de acertos.

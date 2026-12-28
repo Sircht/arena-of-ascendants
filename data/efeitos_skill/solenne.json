@@ -1,0 +1,572 @@
+{
+ "_leia": "SOLENNE: dourado = dano, verde-menta = cura, branco = impacto. Guia: docs/EFEITOS_SKILL.md. Escrito por ferramentas/solenne/receitas.py. Fragmentos, raio, frasco no ar, luz no chão e cone da ult: arena3d/solenne_3d.gd. Sons próprios solenne_* (ferramentas/solenne/sons.py).",
+ "paleta": {
+  "principal": "ffb930",
+  "nucleo": "fffbe6",
+  "cura": "66f7b4",
+  "vidro": "d8fff0",
+  "poeira": "d8c49a"
+ },
+ "skills": {
+  "tiro": {
+   "nome": "Fragmentos Solares: um cano",
+   "preparo": [
+    {
+     "usa": "estouro_2d",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 1.35,
+     "vida": 0.16,
+     "altura_m": 0
+    },
+    {
+     "usa": "clarao",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 1.08,
+     "vida": 0.09,
+     "altura_m": 0,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "osso",
+     "osso": "boca",
+     "quantidade": 7,
+     "vida": 0.22,
+     "altura_m": 0,
+     "velocidade": [
+      5,
+      11
+     ],
+     "abertura_graus": 24
+    },
+    {
+     "usa": "luz_golpe",
+     "vida": 0.1,
+     "energia": 1.6
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_tiro",
+     "vol_db": -4,
+     "tom_varia": 0.05
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.0
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.05
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 0.63,
+     "vida": 0.09,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 4
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_acerto",
+     "vol_db": -9,
+     "tom_varia": 0.08
+    }
+   ]
+  },
+  "recarrega": {
+   "nome": "Fragmentos Solares: recarga",
+   "preparo": [
+    {
+     "tipo": "som",
+     "som": "solenne_recarga",
+     "vol_db": -10,
+     "atraso": 0.3,
+     "so_dono": true
+    },
+    {
+     "tipo": "particulas",
+     "forma": "faisca",
+     "atraso": 0.34,
+     "ancora": "osso",
+     "osso": "arma",
+     "quantidade": 5,
+     "vida": 0.35,
+     "velocidade": [
+      1.0,
+      2.2
+     ],
+     "direcao": [
+      -0.4,
+      1,
+      0
+     ],
+     "abertura_graus": 30,
+     "gravidade": 7,
+     "tamanhos_m": [
+      0.08,
+      0.16
+     ],
+     "cor": "@principal",
+     "nucleo": "@nucleo",
+     "importancia": "enfeite"
+    }
+   ]
+  },
+  "cura": {
+   "nome": "Cura do tiro",
+   "preparo": [
+    {
+     "tipo": "particulas",
+     "forma": "faisca",
+     "segue": true,
+     "quantidade": 7,
+     "vida": 0.75,
+     "velocidade": [
+      0.9,
+      2.2
+     ],
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 16,
+     "gravidade": -0.8,
+     "tamanhos_m": [
+      0.12,
+      0.3
+     ],
+     "espalha_m": 0.42,
+     "altura_m": 0.4,
+     "cor": "@cura",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "clarao",
+     "segue": true,
+     "tamanho_m": 1.5,
+     "vida": 0.22,
+     "altura_m": 1.0,
+     "cor": "@cura:0.45",
+     "nucleo": "@cura"
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_cura",
+     "vol_db": -10,
+     "tom_varia": 0.06
+    }
+   ]
+  },
+  "cura_forte": {
+   "nome": "Cura da ult",
+   "preparo": [
+    {
+     "tipo": "particulas",
+     "forma": "faisca",
+     "segue": true,
+     "quantidade": 16,
+     "vida": 0.75,
+     "velocidade": [
+      0.9,
+      2.2
+     ],
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 16,
+     "gravidade": -0.8,
+     "tamanhos_m": [
+      0.12,
+      0.3
+     ],
+     "espalha_m": 0.42,
+     "altura_m": 0.4,
+     "cor": "@cura",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "clarao",
+     "segue": true,
+     "tamanho_m": 2.6,
+     "vida": 0.22,
+     "altura_m": 1.0,
+     "cor": "@cura:0.45",
+     "nucleo": "@cura"
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_cura",
+     "vol_db": -5,
+     "tom": 0.85
+    }
+   ]
+  },
+  "q": {
+   "nome": "Luz Concentrada",
+   "preparo": [
+    {
+     "usa": "carga_no_osso",
+     "osso": "boca",
+     "tamanho_m": 0.9,
+     "cor": "@cura"
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_foca",
+     "vol_db": -7
+    }
+   ],
+   "impacto": [
+    {
+     "usa": "estouro_2d",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 2.0,
+     "vida": 0.16,
+     "altura_m": 0
+    },
+    {
+     "usa": "clarao",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 1.6,
+     "vida": 0.09,
+     "altura_m": 0,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "osso",
+     "osso": "boca",
+     "quantidade": 12,
+     "vida": 0.22,
+     "altura_m": 0,
+     "velocidade": [
+      5,
+      11
+     ],
+     "abertura_graus": 24
+    },
+    {
+     "usa": "luz_golpe",
+     "vida": 0.1,
+     "energia": 1.6
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_raio",
+     "vol_db": -2
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.2
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.9
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.14,
+     "vida": 0.09,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 9
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_acerto",
+     "vol_db": -4,
+     "tom": 0.8
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.6,
+     "pausa_s": 0.02
+    }
+   ]
+  },
+  "e": {
+   "nome": "Essência do Alvorecer: arremesso",
+   "preparo": [
+    {
+     "tipo": "som",
+     "som": "solenne_joga",
+     "vol_db": -7
+    }
+   ]
+  },
+  "quebra": {
+   "nome": "Essência do Alvorecer: o frasco quebra",
+   "preparo": [
+    {
+     "usa": "estouro_2d",
+     "ancora": "ponto",
+     "tamanho_m": 2.6,
+     "altura_m": 0.35,
+     "cor": "@cura",
+     "nucleo": "@nucleo"
+    },
+    {
+     "tipo": "particulas",
+     "forma": "cristal",
+     "ancora": "ponto",
+     "quantidade": 14,
+     "vida": 0.55,
+     "velocidade": [
+      2.5,
+      5.5
+     ],
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 62,
+     "gravidade": 15,
+     "tamanhos_m": [
+      0.1,
+      0.24
+     ],
+     "altura_m": 0.15,
+     "cor": "@vidro",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "ponto",
+     "quantidade": 10,
+     "direcao": [
+      0,
+      1,
+      0
+     ],
+     "abertura_graus": 70,
+     "altura_m": 0.2
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_quebra",
+     "vol_db": -3,
+     "ancora": "ponto"
+    }
+   ]
+  },
+  "s": {
+   "nome": "Propulsão Solar",
+   "impacto": [
+    {
+     "usa": "estouro_2d",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 2.3,
+     "vida": 0.16,
+     "altura_m": 0
+    },
+    {
+     "usa": "clarao",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 1.8399999999999999,
+     "vida": 0.09,
+     "altura_m": 0,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "osso",
+     "osso": "boca",
+     "quantidade": 14,
+     "vida": 0.22,
+     "altura_m": 0,
+     "velocidade": [
+      5,
+      11
+     ],
+     "abertura_graus": 24
+    },
+    {
+     "usa": "luz_golpe",
+     "vida": 0.1,
+     "energia": 1.6
+    },
+    {
+     "usa": "riscos_2d",
+     "frente_m": 1.3,
+     "tamanho_m": 2.4,
+     "plano": "chao",
+     "pela_mira": true,
+     "giro_sorteado": false,
+     "vida": 0.2
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_raios": 0.45,
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_propulsao",
+     "vol_db": -2
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.6
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 1.9
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.14,
+     "vida": 0.09,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 9
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_acerto",
+     "vol_db": -4,
+     "tom": 0.75
+    },
+    {
+     "tipo": "tremor",
+     "forca": 1.8,
+     "pausa_s": 0.02
+    }
+   ]
+  },
+  "r_carga": {
+   "nome": "Nascer do Sol: carga",
+   "preparo": [
+    {
+     "usa": "carga_no_osso",
+     "osso": "boca",
+     "tamanho_m": 2.0,
+     "vida": 0.9,
+     "ate_impacto": false
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_carga",
+     "vol_db": -2
+    }
+   ]
+  },
+  "r": {
+   "nome": "Nascer do Sol",
+   "impacto": [
+    {
+     "usa": "estouro_2d",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 3.4,
+     "vida": 0.16,
+     "altura_m": 0
+    },
+    {
+     "usa": "clarao",
+     "ancora": "osso",
+     "osso": "boca",
+     "tamanho_m": 2.72,
+     "vida": 0.09,
+     "altura_m": 0,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "ancora": "osso",
+     "osso": "boca",
+     "quantidade": 24,
+     "vida": 0.22,
+     "altura_m": 0,
+     "velocidade": [
+      5,
+      11
+     ],
+     "abertura_graus": 24
+    },
+    {
+     "usa": "luz_golpe",
+     "vida": 0.1,
+     "energia": 1.6
+    },
+    {
+     "usa": "luz_golpe",
+     "energia": 3.2,
+     "vida": 0.3
+    },
+    {
+     "usa": "poeira_2d",
+     "tamanho_raios": 0.24,
+     "importancia": "enfeite"
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_nascer",
+     "vol_db": 0
+    },
+    {
+     "tipo": "tremor",
+     "forca": 5.0,
+     "pausa_s": 0.05
+    }
+   ],
+   "acerto": [
+    {
+     "usa": "estouro_2d",
+     "tamanho_m": 2.8
+    },
+    {
+     "usa": "clarao",
+     "tamanho_m": 1.68,
+     "vida": 0.09,
+     "cor": "@nucleo",
+     "nucleo": "@nucleo"
+    },
+    {
+     "usa": "faiscas",
+     "quantidade": 14
+    },
+    {
+     "tipo": "som",
+     "som": "solenne_acerto",
+     "vol_db": -2,
+     "tom": 0.65
+    },
+    {
+     "tipo": "tremor",
+     "forca": 2.5,
+     "pausa_s": 0.03
+    }
+   ]
+  }
+ }
+}

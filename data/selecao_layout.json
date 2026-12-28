@@ -47,7 +47,8 @@
       "mori",
       "aurelia",
       "gravion",
-      "anthares"
+      "anthares",
+      "solenne"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -119,6 +120,11 @@
       300,
       532,
       250
+    ],
+    "solenne": [
+      490,
+      165,
+      290
     ]
   },
   "fundo": {

@@ -5,9 +5,9 @@ extends RefCounted
 const VAL := preload("res://rede/validacao.gd")
 # herói -> skills que têm que sair nele mesmo com ALT
 const NO_CHAO := {"war": ["r"], "arc": ["e", "r"], "mag": ["r"], "dk": ["e", "r"], "ves": ["r"], "aion": ["e", "r"],
-	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"]}
+	"atlas": ["q", "r"], "daiken": ["e"], "mori": ["e"], "aurelia": ["q"], "solenne": ["e"]}
 const DIRECAO := {"war": ["q"], "arc": ["q"], "mag": ["q", "e"], "dk": ["q"], "ves": ["q"], "aion": ["q"],
-	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"], "gravion": ["q", "r"], "anthares": ["q", "e", "r"]}
+	"atlas": ["e"], "daiken": ["q"], "vorana": ["q", "r"], "gravion": ["q", "r"], "anthares": ["q", "e", "r"], "solenne": ["q", "r"]}
 
 
 static func _tecla(k: String, desce: bool, alt: bool) -> InputEventKey:
@@ -60,6 +60,8 @@ static func _distancia(sim, m, k: String, o: Vector2) -> float:
 	elif m.cls == "mori":
 		if float(m.chg_t.get("ml", 0.0)) > 0.0:
 			p = Vector2(m.chg_t["ml_x"], m.chg_t["ml_y"])
+	elif m.cls == "solenne":
+		p = Vector2(m.chg_t.get("sl_x", INF), m.chg_t.get("sl_y", INF))
 	elif m.cls == "ves":
 		if m.invis_t > 0.0:   # a área da dança só existe como efeito: ela reaparece no ponto escolhido
 			for i in int(1.3 / sim.DT):

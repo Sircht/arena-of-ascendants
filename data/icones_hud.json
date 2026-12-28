@@ -139,6 +139,12 @@
     "nome": "Anthares",
     "simbolos": {}
   },
+  "solenne": {
+    "cor_predominante": "#5CDBA8",
+    "cor_simbolo": "#FFF3CF",
+    "nome": "Solenne",
+    "simbolos": {}
+  },
   "gravion": {
    "cor_predominante": "#5C8CFF",
    "cor_simbolo": "#EAF0FF",

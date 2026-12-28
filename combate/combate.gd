@@ -321,6 +321,9 @@ static func dano(g, alvo, valor: float, atacante, opcoes: Dictionary = {}) -> Di
 	# buff de Fúria (loot do mapa): +dano por tempo limitado
 	if s != null and s != t and s.buff_dano_t > 0.0:
 		n *= 1.0 + float(g.BAL.get("buffs", {}).get("dano", {}).get("bonus", 0.25))
+	# luz do frasco da Solenne: o inimigo dentro dela bate mais fraco
+	if s != null and s != t and s.luz_fraco_t > 0.0:
+		n *= 1.0 - s.luz_fraco
 	var mitigado := mitigar(g, t, n, formula)
 	n = float(mitigado["final"])
 	if float(bonus["magico"]) > 0.0:

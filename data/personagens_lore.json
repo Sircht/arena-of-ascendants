@@ -56,6 +56,10 @@
   "anthares": {
     "terra": "O reino debaixo da estrela vermelha",
     "resumo": "No reino de Anthares não existe noite: uma estrela vermelha gigante ocupa metade do céu e nunca se põe. O rei acendeu a própria lança nela e desde então julga tudo do mesmo jeito, um contra um, longe de todo mundo. Não tem corte, não tem exército e não aceita ajuda. Quem ele chama entra no anel e só um sai."
+  },
+  "solenne": {
+    "terra": "O farol no fim da noite",
+    "resumo": "Solenne cuidava do farol mais alto da costa, onde o sol encosta primeiro. Quando a escuridão subiu, os remédios acabaram e só sobrou a luz: ela guardou o amanhecer em frascos de vidro, carregou a espingarda do avô com ele e atirou no primeiro ferido que viu. Funcionou. Desde então cura à distância, mira em quem está atrás e só fica brava com quem se abaixa."
   }
  }
 }

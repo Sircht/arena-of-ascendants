@@ -4288,7 +4288,9 @@ func curar(m: Fighter, valor: float, na_hora := false) -> void:
 		return   # Vigília Eterna: no piso de vida ninguém cai nem se cura
 	var antes := m.hp
 	if m.ferida_t > 0.0:
-		valor *= 1.0 - m.ferida   # carta Ferro em Brasa: ferido cura menos
+		valor *= 1.0 - m.ferida   # carta Ferro em Brasa e luz da Solenne: ferido cura menos
+	if m.luz_cura_t > 0.0:
+		valor *= 1.0 + m.luz_cura   # luz do frasco da Solenne: cura mais
 	if m.cls == "mori":
 		valor *= SK["mori"].fator_cura(self, m)   # Chama Teimosa acesa cura mais
 	m.hp = minf(m.maxhp, antes + valor)
@@ -4761,6 +4763,8 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		SK["anthares"].passo_duelo(self, m)   # vale para o rival também, de qualquer herói
 	if m.cls == "aurelia":
 		SK["aurelia"].passo(self, m, dt)   # Égide, ult e a queda do salto andam também no meio do dash
+	if m.cls == "solenne":
+		SK["solenne"].passo(self, m, dt)   # canos, frasco e a carga da ult andam mesmo com ela atordoada
 	if modv(m, "regeneracao") > 0.0 and m.hp > 0.0:
 		curar(m, m.maxhp * modv(m, "regeneracao") * dt)
 	elif modv(m, "regeneracao") < 0.0 and m.hp > 1.0:
@@ -4823,6 +4827,10 @@ func _passo_lutador(m: Fighter, dt: float) -> void:
 		m.boreas_ritmo_t = maxf(0.0, m.boreas_ritmo_t - dt)
 	if m.ferida_t != 0.0:
 		m.ferida_t = maxf(0.0, m.ferida_t - dt)
+	if m.luz_cura_t != 0.0:
+		m.luz_cura_t = maxf(0.0, m.luz_cura_t - dt)
+	if m.luz_fraco_t != 0.0:
+		m.luz_fraco_t = maxf(0.0, m.luz_fraco_t - dt)
 	if m.boreas_ritmo_t <= 0.0:
 		m.boreas_ritmo = 0   # Boreas parou de atacar: a passiva Ritmo Glacial recomeça
 	for id in m.status_flash.keys():
@@ -7064,7 +7072,7 @@ func step() -> void:
 		for m in P:
 			if m.hp <= 0.0:
 				# caído: escorrega com o impacto e renasce no 3x3
-				if m.cls in ["mori", "aurelia", "gravion", "anthares"] or m.duelo_com != null:
+				if m.cls in ["mori", "aurelia", "gravion", "anthares", "solenne"] or m.duelo_com != null:
 					SK[m.cls if m.duelo_com == null else "anthares"].caido(self, m)
 				m.anim += DT
 				m.dead_t += DT
@@ -7551,6 +7559,8 @@ func step_proj() -> void:
 		# escudo de caixão do Mori e a lanterna dele no chão
 		if SK["mori"].barra_tiro(self, p, ox, oy) or SK["mori"].tiro_na_lanterna(self, p, ox, oy):
 			continue
+		if p.get("solenne", false):
+			SK["solenne"].no_voo(self, p, ox, oy)   # cura o time no caminho e fortalece o tiro
 		for pt in enemies(p["o"]):
 			if p.get("gravion", false) and str(p["src"]) != "b":
 				# esfera e onda do Gravion: encostou, estoura; quem fere é a área
@@ -7581,6 +7591,8 @@ func step_proj() -> void:
 				SK["aion"].acertou_e_ponteiro(self, p["o"], pt, atan2(p["vy"], p["vx"]))
 			if p.get("anthares", false):
 				SK["anthares"].onda_acertou(self, p["o"], pt, golpe)
+			if p.get("solenne", false):
+				SK["solenne"].acertou(self, p["o"], pt, p, golpe)
 			if p.get("vorana", false):
 				SK["vorana"].acertou(self, p["o"], pt, str(p["src"]))   # Brasa: o Q acende, o tiro seguinte explode
 			if p["chain"] > 0:
@@ -8191,7 +8203,7 @@ func preview_path(start: Vector2, ang: float, length: float, bounces: int) -> Pa
 # até onde o básico do herói chega agora, com as cartas e a forma do Aion (px da simulação)
 func alcance_do_basico(m: Fighter) -> float:
 	var S := SK["aion"].numeros(self, m, "b") if m.cls == "aion" else sk(m, "b")
-	match str(S.get("indicador", "linha")):
+	match "linha" if m.cls == "solenne" else str(S.get("indicador", "linha")):   # o leque da Solenne é de projéteis
 		"cone", "em_volta":
 			var acesa: float = SK["anthares"].alcance_extra(self, m) if m.cls == "anthares" else 0.0
 			return (float(S.get("raio", 60.0)) + acesa) * CARTAS.mult_alcance_mira(self, m, "b")

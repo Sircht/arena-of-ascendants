@@ -120,8 +120,8 @@ static func desenhar_bind(g, idx: int, centro: Vector2, pronta: bool = true) -> 
 	_retangulo_redondo(g, r, _bind_num("raio_canto", 4.0), fundo, borda)
 	g.draw_line(Vector2(r.position.x + 3.0, r.end.y - 2.5), Vector2(r.end.x - 3.0, r.end.y - 2.5), apertado, 1.4, true)
 	text(g, rotulo, Vector2(r.position.x, centro.y + 3.5), fonte, _bind_cor("cor_texto", "#FFFFFF"), HORIZONTAL_ALIGNMENT_CENTER, w, true)
-const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48, "aurelia": 0.48, "gravion": 0.38, "anthares": 0.5}
-const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6), "aurelia": Color(1.0, 0.85, 0.48), "gravion": Color(0.32, 0.5, 1.0), "anthares": Color(0.95, 0.26, 0.16)}
+const BCD := {"war": 0.42, "arc": 0.28, "mag": 0.38, "dk": 0.55, "brom": 0.55, "ves": 0.22, "aion": 0.42, "atlas": 0.5, "daiken": 0.34, "vorana": 0.27, "mori": 0.48, "aurelia": 0.48, "gravion": 0.38, "anthares": 0.5, "solenne": 0.5}
+const CLS_COL := {"war": Color(0.9, 0.5, 0.28), "arc": Color(0.5, 0.82, 0.42), "mag": Color(0.45, 0.78, 1.0), "dk": Color(0.72, 0.4, 1.0), "brom": Color(1.0, 0.42, 0.2), "ves": Color(0.6, 0.36, 1.0), "aion": Color(0.94, 0.75, 0.32), "atlas": Color(0.62, 0.65, 0.70), "daiken": Color(0.25, 0.62, 0.95), "vorana": Color(1.0, 0.56, 0.2), "mori": Color(0.96, 0.84, 0.6), "aurelia": Color(1.0, 0.85, 0.48), "gravion": Color(0.32, 0.5, 1.0), "anthares": Color(0.95, 0.26, 0.16), "solenne": Color(0.36, 0.86, 0.66)}
 
 
 static func text(g, s: String, pos: Vector2, size: int, col: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, w: float = -1.0, outline: bool = false) -> void:
@@ -1174,6 +1174,8 @@ static func hud_extras(g, m, base: Vector2, mp := Vector2(-999.0, -999.0)) -> vo
 		frac_passiva = clampf(float(g.SK["gravion"].cravadas(m, g.gtime).size()) / maxf(1.0, float(g.sk(m, "b").get("limite", 6.0))), 0.0, 1.0)   # lâminas no chão
 	elif m.cls == "anthares":
 		frac_passiva = g.SK["anthares"].fracao(g, m)   # tempo até a lâmina apagar
+	elif m.cls == "solenne":
+		frac_passiva = g.SK["solenne"].canos(g, m) / g.SK["solenne"].canos_max(g, m)   # canos carregados
 	elif m.cls == "mag":
 		frac_passiva = clampf(float(m.boreas_ritmo) / maxf(1.0, float(g.sk(m, "b").get("ritmo_max", 5.0))), 0.0, 1.0)
 	itens.append({"tipo": "passiva", "col": CLS_COL[m.cls], "frac": frac_passiva})
@@ -1358,6 +1360,7 @@ static func passiva_dados(g, m) -> Dictionary:
 		"aurelia": return {"nome": "Luz da Aurora", "desc": "O terceiro golpe da maça, quando acerta, cura Aurelia em %s da vida máxima e o aliado mais ferido por perto em %s. Sem aliado ferido por perto, a cura dela aumenta %s." % [CONTA.pct(B.get("luz_cura", 0.02)), CONTA.pct(B.get("luz_aliado", 0.03)), CONTA.pct(float(B.get("luz_sozinha", 1.5)) - 1.0)]}
 		"gravion": return {"nome": "Seis Lâminas", "desc": "Passar por uma lâmina cravada deixa Gravion %s mais rápido por %s s e faz o próximo ataque básico causar %s a mais de dano. Cada lâmina vale uma vez. Cabem até %s no chão." % [CONTA.pct(float(g.buffs_cfg().get("velocidade", {}).get("bonus", 0.2))), num(float(g.BAL["gravion"].get("passiva_corrida", 1.5))), CONTA.pct(g.BAL["gravion"].get("passiva_dano", 0.4)), num(float(B.get("limite", 6.0)))]}
 		"anthares": return {"nome": "Lâmina Acesa", "desc": "Cada golpe que acerta um herói acende mais a lâmina, até %s vezes, e cada vez o ataque básico alcança %s m a mais. Apaga depois de %s s sem acertar ninguém." % [num(float(g.BAL["anthares"].get("passiva_niveis", 3.0))), num(snappedf(float(g.BAL["anthares"].get("passiva_alcance", 10.0)) / 24.0, 0.1)), num(float(g.BAL["anthares"].get("passiva_duracao", 5.0)))]}
+		"solenne": return {"nome": "Luz Atravessada", "desc": "Fragmento do básico ou raio do Q que passa por um aliado ou pela luz do frasco causa %s a mais de dano e, se acertar um inimigo, cura Solenne em %s da vida máxima. Sem aliado por perto, a cura sobe para %s. Vale uma vez por tiro." % [CONTA.pct(g.BAL["solenne"].get("passiva_dano", 0.25)), CONTA.pct(g.BAL["solenne"].get("passiva_cura", 0.015)), CONTA.pct(g.BAL["solenne"].get("passiva_cura_sozinha", 0.025))]}
 		"daiken": return {"nome": "Ressonância", "desc": "Usar Q, E, R ou SHIFT carrega a próxima palma básica com uma onda dourada e dano extra."}
 		"brom": return {"nome": "Fúria", "desc": "Causar e receber dano enche a barra da Fúria. O ganho base de Brom é 1,3× a taxa normal; modificadores de furia_ganho alteram esse multiplicador. Com a barra cheia, R o transforma no Colosso."}
 		"war":
