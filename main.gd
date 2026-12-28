@@ -152,6 +152,7 @@ var hadm_msg := ""
 var hadm_msg_t := 0.0
 var admin_cargo_servidor := ""
 var admin_console_aberto := false
+var adm_observar_bots_pendente := false
 var admin_console_texto := ""
 var admin_linhas: Array = []
 var slider_ativo := ""
@@ -3114,8 +3115,13 @@ func admin_tem_cargo() -> bool:
 func admin_online() -> bool:
 	return supabase != null and supabase.configurado() and supabase.logado_online()
 
+func admin_offline_local() -> bool:
+	# Sem internet: Saint ou conta em data/adm.json neste PC abre painel local.
+	# Online continua valendo cargo do servidor, jogador comum nunca entra.
+	return not admin_online() and (ADMINC.eh_saint(acc_name, admin_email()) or PRG.is_adm(acc_name))
+
 func admin_pode_abrir() -> bool:
-	return admin_cargo_atual() != "" and admin_online() and bool(settings.get("modo_admin", true))
+	return bool(settings.get("modo_admin", true)) and (admin_offline_local() or (admin_cargo_atual() != "" and admin_online()))
 
 func admin_atualizar_cargo() -> void:
 	if not admin_online():
@@ -3145,14 +3151,19 @@ func admin_salvar() -> void:
 
 func admin_executar(texto: String, origem: String) -> void:
 	var cargo := admin_cargo_atual()
-	if cargo == "" or not admin_online():
+	if cargo == "" and admin_offline_local():
+		cargo = "saint" if ADMINC.eh_saint(acc_name, admin_email()) else "admin"
+	if cargo == "" or (not admin_online() and not admin_offline_local()):
 		if origem == "chat":
 			admin_saida(["Comando indisponivel."], origem)
 		return
 	var analise: Dictionary = ADMINC.analisar(texto)
 	var cmd := String(analise.get("comando", ""))
 	# Validacao no servidor quando possivel: atualiza cargo antes de agir.
-	if cmd in ["gold", "item", "cargos", "hub", "obs", "balance"]:
+	if not admin_online() and cmd in ["gold", "item", "cargos", "amigos"]:
+		admin_saida(["Offline: comando de servidor indisponivel. Use ajuda, status, obs e balance."], origem)
+		return
+	if admin_online() and cmd in ["gold", "item", "cargos", "hub", "obs", "balance"]:
 		await admin_atualizar_cargo()
 		cargo = admin_cargo_atual()
 		if cargo == "":
@@ -3160,7 +3171,7 @@ func admin_executar(texto: String, origem: String) -> void:
 			return
 	prof["gold"] = accounts.gold_of(acc_name)
 	var gold_antes := int(prof["gold"])
-	var ctx := {"cargo": cargo, "online": true, "amigos": party.size(), "loja_aberta": false}
+	var ctx := {"cargo": cargo, "online": admin_online(), "offline_local": admin_offline_local(), "amigos": party.size(), "loja_aberta": false}
 	var r: Dictionary = ADMINC.executar(texto, acc_name, prof, ctx)
 	if bool(r.get("alterou", false)):
 		var delta := int(prof.get("gold", gold_antes)) - gold_antes
@@ -3232,11 +3243,31 @@ func admin_obs(args: Array, origem: String) -> void:
 		admin_saida(linhas, origem)
 		return
 	var oid := String(args[0]).to_lower()
+	if oid in ["bots", "observar_bots", "partida_bots"]:
+		admin_observar_bots(origem)
+		return
 	if oid == "zoom_atual":
 		adm_msg = "Zoom atual: %d%%" % adm_zoom_pct()
 	elif not adm_obs_acao(oid):
 		adm_action(oid)
 	admin_saida([adm_msg if adm_msg != "" else "obs: " + String(args[0])], origem)
+
+func admin_observar_bots(origem: String) -> void:
+	# Partida local so de bots para observar: entra fantasma, zoom livre,
+	# heroi fora de alvo e sem input. Nunca em sala online.
+	if net != null and net.playing():
+		admin_saida(["Observador de bots e local, nao entra em sala online."], origem)
+		return
+	mode = "ffa"
+	ffa_n = maxi(ffa_n, 6)
+	foe_cls.clear()
+	pick_teams()
+	admin_console_aberto = false
+	adm_observar_bots_pendente = true
+	begin()
+	adm_entrar_fantasma()
+	adm_obs_sem_fog = true
+	admin_saida(["Partida de bots em observador fantasma. WASD voa, Espaco sobe, Ctrl desce, rodinha zoom."], origem)
 
 func admin_balance(args: Array, origem: String) -> void:
 	if args.is_empty() or String(args[0]).to_lower() in ["listar", "lista"]:
@@ -5404,7 +5435,7 @@ func begin() -> void:
 			"diff": diff, "ffa_n": ffa_n, "ffa_duplas": ffa_duplas, "my_pocao": my_pocao,
 			"mode": mode, "match_vs": match_vs, "foe_cls": foe_cls, "ally_cls": ally_cls,
 			"enemy_cls": enemy_cls, "bot_names": bot_names,
-			"visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
+			"adm_observar_bots": adm_observar_bots_pendente, "visual": COL.visual(prof) if prof is Dictionary else {}, "skin": SKINS_HEROI.equipada(my_cls, prof if prof is Dictionary else {})})
 		get_tree().change_scene_to_file("res://arena3d/jogo_base.tscn")
 		return
 	score = [0, 0]

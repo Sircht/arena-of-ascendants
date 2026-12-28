@@ -444,6 +444,9 @@ func _carregar_ascensao() -> void:
 				sim.pick_teams()
 			sim.begin()
 		sim.sync_text_inputs()
+		if bool(_cfg_partida.get("adm_observar_bots", false)) and sim.is_adm and _rede.is_empty():
+			sim.adm_entrar_fantasma()
+			sim.adm_obs_sem_fog = true
 	var erro := _validar_spawn_rede()
 	_marcar_etapa("partida", t)
 	if erro != "":
