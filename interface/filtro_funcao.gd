@@ -2,7 +2,7 @@ extends RefCounted
 # FILTRO POR FUNÇÃO da seleção de herói: um botão com símbolo por função (Lutador, Tanque...).
 # A mesma peça serve a tela contra bots (interface/ui_select.gd) e a da sala (interface/tela_selecao.gd).
 # O nome da função aparece à direita da fileira: a do mouse, ou a que está ligada.
-# Trocar símbolo: data/simbolos.json -> papeis (SVG branco, tingido aqui). Função "" = todas.
+# Trocar símbolo: data/simbolos.json -> papeis (SVG branco em assets/ui/classes, tingido aqui). Função "" = todas.
 
 const ARQ := "res://data/simbolos.json"
 const CIANO := Color(0.3, 0.89, 1.0)

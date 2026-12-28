@@ -28,12 +28,12 @@
   },
   "papeis": {
     "todos": "res://assets/ui/simbolos/05_papeis/simbolo_todos.svg",
-    "Lutador": "res://assets/ui/simbolos/05_papeis/simbolo_lutador.svg",
-    "Atiradora": "res://assets/ui/simbolos/05_papeis/simbolo_atirador.svg",
-    "Controle": "res://assets/ui/simbolos/02_status/simbolo_atordoamento.svg",
-    "Assassino": "res://assets/ui/simbolos/05_papeis/simbolo_assassino.svg",
-    "Tanque": "res://assets/ui/simbolos/05_papeis/simbolo_tanque.svg",
-    "Suporte": "res://assets/ui/simbolos/05_papeis/simbolo_suporte.svg"
+    "Lutador": "res://assets/ui/classes/classe_guerreiro.svg",
+    "Atiradora": "res://assets/ui/classes/classe_atirador.svg",
+    "Controle": "res://assets/ui/classes/classe_mago.svg",
+    "Assassino": "res://assets/ui/classes/classe_assassino.svg",
+    "Tanque": "res://assets/ui/classes/classe_tanque.svg",
+    "Suporte": "res://assets/ui/classes/classe_suporte.svg"
   },
   "aion_ponteiro": {
     "b": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/basico_ponteiro.svg",
