@@ -19,7 +19,7 @@ const DESC := {
 	"aurelia": ["Cura o time brigando de perto", "Barreira de luz que vira cura", "Ascensão Seráfica: asas que drenam e curam"],
 	"gravion": ["Assassino de lâminas, muito móvel", "Crava lâminas e é puxado até elas", "Chama tudo de volta cortando no caminho"],
 	"anthares": ["Aguenta muito e bate pesado de perto", "A lâmina cresce enquanto ele acerta", "Duelo Real: leva um inimigo para outro plano"],
-	"solenne": ["Cura o time com tiros de espingarda", "O mesmo tiro fere quem está atrás do aliado", "Nascer do Sol: cone enorme que cura e fere"]
+	"solenne": ["Cura o time com tiros de espingarda", "O mesmo tiro fere quem está atrás do aliado", "Nascer do Sol: cone enorme que cura e fere"],
 	"tekton": ["Ergue obeliscos e controla o espaço", "O tiro dobra no obelisco e sai mais forte", "Pirâmide Celeste: fecha o inimigo numa prisão"]
 }
 

@@ -24,7 +24,7 @@ const QUOTE := {
 	"aurelia": "\"A noite acaba onde eu piso.\"",
 	"gravion": "\"Pode correr. A lâmina já está na sua frente.\"",
 	"anthares": "\"Você e eu. O resto só atrapalha.\"",
-	"solenne": "\"Fica na frente. Desta vez é bom levar um tiro meu.\""
+	"solenne": "\"Fica na frente. Desta vez é bom levar um tiro meu.\"",
 	"tekton": "\"Pode correr. Eu já desenhei a parede.\""
 }
 
