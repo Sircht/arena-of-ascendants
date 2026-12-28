@@ -8,7 +8,7 @@ extends RefCounted
 # Q  Maré de Fogo: onda reta que atravessa todo mundo.
 # E  Exílio: estocada longa que espeta o primeiro inimigo e arremessa para onde está o mouse.
 # SHIFT Marcha do Rei: 2 s mais rápido, sem parar por nada, deixando o chão em brasa atrás dele. Não é dash.
-# R  Duelo Real: leva um inimigo para outro plano. Os dois ficam no mesmo lugar do mapa, mas ninguém de fora
+# R  Duelo Real: trava no inimigo mais perto do mouse e o leva para outro plano. Os dois ficam no mesmo lugar do mapa, mas ninguém de fora
 #    acerta, cura ou esbarra neles, e eles não alcançam ninguém. O anel de fogo fecha até os dois ficarem cara a
 #    cara e a lança desce. Acaba na hora se um cair. A zona da Ascensão continua valendo para os dois.
 #
@@ -297,32 +297,50 @@ static func _passo_marcha(g, m) -> void:
 
 
 # ---------------------------------------------------------------- R: Duelo Real
+## Quem o R desafiaria agora: o inimigo à vista mais perto do mouse, dentro do alcance. null = ninguém, e a ult não sai.
+static func alvo_do_duelo(g, m):
+	var alcance: float = g.sk(m, "r").get("alcance", 144.0)
+	var melhor = null
+	var perto := INF
+	for t in g.enemies(m):
+		if not _pode_duelar(t) or g.hyp(t.x - m.x, t.y - m.y) > alcance + g.corpo(t) or not g.seen_by(m.team, t) or _parede_no_meio(g, m, t):
+			continue
+		var d: float = g.hyp(t.x - m.ax, t.y - m.ay)
+		if d < perto:
+			perto = d
+			melhor = t
+	return melhor
+
+
+static func _pode_duelar(t) -> bool:
+	return t.hp > 0.0 and not t.na_base and t.inv <= 0.0 and t.duelo_com == null
+
+
 static func r_duelo(g, m) -> void:
+	var alvo = null if m.na_base else alvo_do_duelo(g, m)
+	if alvo == null:
+		return
 	var S: Dictionary = g.sk(m, "r")
 	var atraso: float = S.get("atraso", 0.4)
 	g.spend_ult(m)
+	m.f = atan2(alvo.y - m.y, alvo.x - m.x)
 	m.lock = atraso + 0.15
-	m.lmv = 0.3
-	m.armor = maxf(m.armor, atraso + 0.1)
+	m.lmv = 0.4
 	g.set_sp(m, ["ult_duelo"], atraso + 0.4)
-	g.add_area({"o": m, "src": "r", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": S.get("raio", 144.0),
-		"arc": deg_to_rad(float(S.get("arco", 50.0))), "delay": atraso, "col": COL, "efx": "anthares/r", "cb": _desafia})
+	g.fx.skill_acerto("anthares/r_alvo", m, alvo)   # o aviso no pé de quem foi escolhido: dá tempo de reagir
+	g.add_area({"o": m, "src": "r", "k": "f", "x": m.x, "y": m.y, "a": m.f, "r": float(S.get("alcance", 144.0)),
+		"arc": deg_to_rad(20.0), "delay": atraso, "col": COL, "efx": "anthares/r", "cb": _desafia, "desafiado": alvo})
 
 
+# A lança desce e leva o alvo travado. Ele escapa se nesse instante estiver longe demais ("alcance_foge"), invulnerável
+# ou na base, ou se alguém atordoar, congelar ou derrubar o Anthares antes. Aí volta só metade da barra.
 static func _desafia(g, a: Dictionary) -> void:
 	var m = a["o"]
-	var alvo = null
-	var perto := INF
-	for t in g.enemies(m):
-		var d := Vector2(t.x - m.x, t.y - m.y).length()
-		if t.na_base or t.inv > 0.0 or t.duelo_com != null or d >= perto or not g.in_shape(a, t.x, t.y, g.corpo(t)):
-			continue
-		if _parede_no_meio(g, m, t):
-			continue
-		perto = d
-		alvo = t
-	if alvo == null or m.duelo_com != null or m.na_base:
-		m.ult = maxf(m.ult, 100.0 * float(g.sk(m, "r").get("devolve_erro", 0.5)))   # ninguém aceitou: volta metade da barra
+	var alvo = a["desafiado"]
+	var S: Dictionary = g.sk(m, "r")
+	if alvo == null or not (alvo in g.P) or not _pode_duelar(alvo) or m.duelo_com != null or m.na_base or m.hp <= 0.0 \
+			or m.stun > 0.0 or m.frz > 0.0 or g.hyp(alvo.x - m.x, alvo.y - m.y) > float(S.get("alcance_foge", 204.0)):
+		m.ult = maxf(m.ult, 100.0 * float(S.get("devolve_erro", 0.5)))
 		return
 	comecar_duelo(g, m, alvo)
 

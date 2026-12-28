@@ -8255,6 +8255,12 @@ func draw_aim(m: Fighter) -> void:
 				rad = alcance_do_basico(m)
 			var arc := deg_to_rad(float(S.get("arco", 100.0)))
 			IND.cone(self, o, rad, a, arc, ready)
+		"alvo":
+			# trava em alguém: o alcance em volta e uma marca no pé de quem seria levado agora
+			IND.alcance(self, o, float(S.get("alcance", 144.0)), ready)
+			var quem = SK["anthares"].alvo_do_duelo(self, m)
+			if quem != null:
+				IND.area(self, Vector2(quem.x, quem.y), 12.0 + corpo(quem), ready)
 		"muro":
 			var t := cur(m, float(S.get("alcance", 230.0)))
 			IND.alcance(self, o, float(S.get("alcance", 230.0)), ready)

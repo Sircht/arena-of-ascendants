@@ -62,7 +62,7 @@ func _cena(pasta: String, nome: String) -> void:
 			await _gravar(dir, log, 0.6)
 		"ult":
 			await _tecla("r")
-			for espera in [0.55, 0.3, 0.6, 2.2, 2.4, 0.3, 0.3, 0.3, 0.3]:   # chegada, arena aberta, meio, fim, golpe e volta
+			for espera in [0.2, 0.3, 0.7, 0.6, 4.7, 0.6, 0.3]:   # aviso, chegada, arena aberta, meio, fim, golpe e volta
 				await _pular(espera)
 				await _gravar(dir, log, 0.07)
 		"fora":   # dois outros em duelo, visto de quem está de fora

@@ -54,6 +54,10 @@ R = {
             usa("chama_2d", ancora="ponto", tamanho_m=.8, altura_m=.35, vida=.9, atraso=.85, importancia="enfeite")]},
         "r": {"nome": "Duelo Real: o desafio", "preparo": [usa("carga_no_osso", osso="fogo", tamanho_m=1.5), usa("aviso_chao", importancia="enfeite"), som("desafio", -1)],
               "impacto": [usa("onda_chao", vida=.4), usa("luz_golpe", energia=2.6), tremor(3.0)]},
+        "r_alvo": {"nome": "Duelo Real: o aviso no pé de quem foi escolhido", "acerto": [
+            usa("onda_chao", segue=True, tamanho_m=3.6, vida=.8, escala=[1.0, .5], espessura=.09, erosao=0.0, entra=.06, sai=.92, importancia="essencial"),
+            usa("onda_chao", segue=True, tamanho_m=1.85, vida=.8, escala=[1.0, 1.0], espessura=.12, erosao=0.0, entra=.06, sai=.92, cor="@vermelho:0.95", importancia="essencial"),
+            usa("brasas", segue=True, quantidade=8), som("desafio", -4, tom=1.15)]},
         "duelo": {"nome": "Duelo Real: os dois mudam de plano", "preparo": [
             usa("onda_chao", ancora="ponto", tamanho_m=15.8, vida=.45), usa("estouro_2d", ancora="ponto", tamanho_m=4.6),
             usa("faiscas", ancora="ponto", quantidade=20), som("duelo", 0, ancora="ponto"), tremor(4.0, .05)]},

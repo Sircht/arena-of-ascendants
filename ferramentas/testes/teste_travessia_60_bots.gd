@@ -204,6 +204,8 @@ static func _luta(sim, m, problemas: Array) -> void:
 					presos[i] = p
 		if int(t / PASSO) % 30 == 0:
 			for o in sim.P:
+				if o.duelo_com != null or o.has_meta("an_volta"):
+					continue   # Duelo Real: na arena não existe o cenário; ele volta para o chão livre no passo seguinte
 				if o.hp > 0.0 and o.dash <= 0.0 and _dentro_de_algo(m, _pos(sim, o)):
 					fora += 1
 	for i in presos:
