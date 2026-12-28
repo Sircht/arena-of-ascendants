@@ -16,12 +16,14 @@ void fragment() {
 	float n2 = texture(ruido, p * 1.3 - tempo * vec2(0.02, 0.01)).r;
 	float raio = abre;
 	float dentro = 1.0 - smoothstep(raio - 0.02, raio, r);
-	// a beira: linha fina firme e um véu largo que respira por dentro
-	float linha = smoothstep(0.030, 0.006, abs(r - (raio - 0.022)));
+	// a beira: luz roída que escorre para dentro entre os lírios, sem fio em volta
+	float n3 = texture(ruido, p * 2.6 + tempo * vec2(0.03, 0.04)).r;
+	float falta = raio - r - (n3 - 0.35) * 0.16;           // quanto falta para a beira, com dentes
+	float linha = smoothstep(0.0, 0.012, falta) * (1.0 - smoothstep(0.02, 0.10, falta)) * dentro;
 	float veu = smoothstep(raio - 0.34, raio - 0.03, r + (n - 0.5) * 0.10) * dentro;
 	float luz = pow(max(0.0, 1.0 - r / max(raio, 0.01)), 1.4) * dentro;
 	float manchas = smoothstep(0.52, 0.74, n2) * dentro * 0.5;
 	vec3 morno = vec3(1.0, 0.86, 0.62);
 	ALBEDO = mix(mix(morno, borda, veu * 0.8), mix(borda, vec3(1.0), 0.35), linha);
-	ALPHA = clamp(linha * 0.85 + veu * 0.26 + luz * 0.20 + manchas * 0.10, 0.0, 0.9) * forca;
+	ALPHA = clamp(linha * 0.62 + veu * 0.34 + luz * 0.20 + manchas * 0.10, 0.0, 0.9) * forca;
 }

@@ -85,8 +85,9 @@ Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidad
 
 | Tipo | Serve para | Campos próprios |
 |---|---|---|
-| `sprite` | arte 2D, disco de luz | `textura`, `grade`, `desenho`, `colorido`, `forma` (`disco`), `plano` (`camera`, `chao`, `em_pe`), `tamanho_m` ou `tamanho_raios`, `escala` [começo, fim], `giro`, `giro_sorteado`, `gira_graus_s`, `pela_mira`, `inverte`, `entra`, `sai`, `erosao`, `mistura`, `perto_m` |
-| `anel` | onda, aviso no chão | os do sprite e `espessura` |
+| `sprite` | arte 2D, disco de luz | `textura`, `grade`, `desenho`, `colorido`, `forma` (`disco`, `chama`, `arco_chama`), `plano` (`camera`, `chao`, `em_pe`), `tamanho_m` ou `tamanho_raios`, `escala` [começo, fim], `giro`, `giro_sorteado`, `gira_graus_s`, `pela_mira`, `inverte`, `entra`, `sai`, `erosao`, `mistura`, `perto_m` |
+| `anel` | onda e aviso no chão, com a beira roída (não desenha círculo) | `terra` (1 pedra rachada em brasa, 0 energia rasteira), `abre` (fração da vida até chegar na beira), `aviso` (1 = a área inteira já aparece fraca), `vida_mult`, `tamanho_raios`, `entra`, `sai` |
+| `muro` | parede de fogo em volta de um ponto | `muro_m` (altura), `tamanho_raios`, `escala`, `entra`, `sai` |
 | `corte` | fita em arco 3D | `raio_raios` ou `raio_m`, `raio_interno`, `arco_graus`, `alturas_m`, `inclina_graus`, `inverte`, `varre`, `cauda` |
 | `rastro` | fita que segue a arma ou a mão | `osso`, `base`, `ponta` (metros no osso), `cauda_s` |
 | `particulas` | faísca, fumaça, pedra, cristal | `forma`, `quantidade` ou `por_segundo`, `velocidade`, `direcao`, `abertura_graus`, `gravidade`, `freio`, `tamanhos_m`, `cresce`, `espalha_m`, `puxa` |
@@ -98,6 +99,18 @@ Campos comuns: `atraso` (s), `vida` (s), `cor`, `nucleo`, `cor_fim`, `intensidad
 O eixo da lâmina muda de modelo para modelo. No osso `Espada` do Valeron ela vai no Z: `"base": [0, 0, 0.7], "ponta": [0, 0, 1.8]`. Na Vesper, as adagas são os ossos `Adaga_D_2` (na mão esquerda do esqueleto) e `Adaga_E_2`. Teste o eixo com a prova.
 
 No `continuo`, `tamanho_nivel` e `opacidade_nivel` são pares [em 0, em 1]. `corte`, `luz` e `tremor` não funcionam nessa fase.
+
+## Fogo e chão
+
+Todo fogo de skill usa o mesmo desenho: três tons com corte seco, feito na placa, sem folha de sprites. A conta fica em `shaders/chama_viva.gdshaderinc`. Só `cor` e `nucleo` mudam de herói para herói; o contorno escuro sai da própria `cor`.
+
+- `chama_2d`: tufo em pé, virado para a câmera.
+- `muro_fogo`: explosão ou coroa de fogo em volta de um ponto.
+- `corte_chama`: fogo deitado seguindo o golpe. Campos: `arco_graus` (360 = volta inteira), `r0` e `r1` (raio no começo e no fim, de 0 a 1), `largura_faixa`, `bracos`, `varre`.
+
+No chão não há círculo em volta. `aviso_chao` e `onda_chao` racham a pedra quando o arquivo do herói tem `"terra": 1`; sem o campo, correm como energia pelo chão. `fx.ring()` também vira onda no chão na partida 3D.
+
+Área que dura (`dur` maior que zero) ganha o chão sozinha em `arena3d/chao_vivo_3d.gd`: beira na cor do herói, vermelha se for do inimigo. Com receita (`efx`) ela desenha só a beira. Rastro de dash: dê às áreas o mesmo texto em `"trilha"` e a posição em `"ordem"`, e elas viram uma faixa única com labaredas (`"trilha_alto"` muda a altura do fogo). O aviso vermelho do golpe inimigo continua em `interface/indicadores.gd`.
 
 ## Juicy sem poluir
 

@@ -21,6 +21,8 @@ func parte(p: Dictionary) -> void:
 	else:
 		faiscas.adicionar(p["x"], p["y"], p["vx"], p["vy"], p["life"], p["col"], p["size"], p["grav"], p.get("streak", false))
 
+## true na partida 3D (arena3d/vfx_camadas_3d.gd)
+var render3d := false
 var rings: Array = []
 var slashes: Array = []
 var ghosts: Array = []
@@ -122,6 +124,9 @@ func light(x: float, y: float, r: float, col: Color, life: float = 0.2) -> void:
 
 func ring(x: float, y: float, r: float, col: Color, life: float = 0.35, w: float = 4.0) -> void:
 	_r("ring", [x, y, r, col, life, w])
+	if render3d and life >= 0.2:   # na partida 3D não existe círculo no chão: a onda é desenhada em arena3d/vfx_camadas_3d.gd
+		skills.onda_chao(x, y, r, col, life * 1.4)
+		return
 	rings.append({"x": x, "y": y, "r": r, "t": 0.0, "life": life, "col": col, "w": w})
 
 
@@ -708,7 +713,7 @@ func update(dt: float) -> void:
 
 func draw_under(ci: CanvasItem) -> void:
 	# clarões no chão: 3 elipses em degraus (sem degradê suave, combina com o pixel art)
-	for L in lights:
+	for L in (lights if not render3d else []):   # no 3D cada golpe já tem o clarão dele
 		var k: float = 1.0 - L["t"] / L["life"]
 		var c: Color = L["col"]
 		ci.draw_set_transform(Vector2(L["x"], L["y"]), 0.0, Vector2(1.0, 0.55))

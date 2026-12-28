@@ -57,9 +57,9 @@ static func rodar(sim) -> Array:
 	# skills de area/alvo nao podem voltar a nascer no heroi
 	var fontes_destino := {
 		"res://herois/skills_war.gd": ["\"src\": \"r\", \"k\": \"c\", \"x\": t.x, \"y\": t.y", "\"efx\": \"war/r\""],  # receita em camadas nasce no centro da área; âncora conferida em teste_valeron_modelo
-		"res://herois/skills_arc.gd": ["atlas_skill(\"arc_e\", t.x, t.y", "atlas_skill(\"arc_r\", t.x, t.y"],
+		"res://herois/skills_arc.gd": ["atlas_skill(\"arc_e\", t.x, t.y"],
 		"res://herois/skills_mag.gd": ["\"mag/e\", m, {\"x\": wx, \"y\": wy", "\"src\": \"r\", \"k\": \"c\", \"x\": t.x, \"y\": t.y", "\"efx\": \"mag/r\""],
-		"res://herois/skills_dk.gd": ["atlas_skill(\"dk_e\", t.x, t.y", "atlas_skill(\"dk_e\", m.mark_x, m.mark_y", "atlas_skill(\"dk_r\", t.x, t.y"],
+		"res://herois/skills_dk.gd": ["atlas_skill(\"dk_e\", t.x, t.y", "atlas_skill(\"dk_e\", m.mark_x, m.mark_y"],
 		"res://herois/skills_ves.gd": ["ves_marcado_t", "atlas_skill(\"ves_r\", alvo.x, alvo.y"],  # ves_e virou símbolo sobre a cabeça, sem atlas no chão
 		"res://herois/skills_brom.gd": ["atlas_skill(\"brom_q\", m.x + cos(m.f) * S.get(\"deslocamento\""],
 	}
@@ -97,7 +97,8 @@ static func rodar(sim) -> Array:
 		"res://herois/skills_brom.gd": ["atlas_skill(\"brom_b\"", "slash_branco"],
 		"res://herois/skills_ves.gd": ["atlas_skill(\"ves_b\"", "atlas_skill(\"ves_q\"", "slash_branco"],
 		"res://herois/skills_mag.gd": ["rajada_gelo"],
-		"res://herois/skills_dk.gd": ["atlas_entre(\"dk_q\"", "anim(\"correntes\"", "sprite(\"chain\""],
+		"res://herois/skills_arc.gd": ["atlas_skill(\"arc_r\""],   # aro de luz: o chão da chuva é de arena3d/chao_vivo_3d.gd
+		"res://herois/skills_dk.gd": ["atlas_skill(\"dk_r\"", "atlas_entre(\"dk_s\"", "atlas_entre(\"dk_q\"", "anim(\"correntes\"", "sprite(\"chain\""],
 	}
 	for caminho in proibidos:
 		var fonte := FileAccess.get_file_as_string(caminho)

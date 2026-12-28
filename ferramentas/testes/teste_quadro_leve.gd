@@ -21,8 +21,8 @@ static func rodar(principal) -> Array:
 	var cena = camadas._cena_pronta(GELO)
 	if cena == null or camadas._cenas.get(GELO) != cena:
 		problemas.append("Quadro leve: a cena do gelo não ficou guardada")
-	camadas.aquecer_arte(["war", "vorana"])
-	for arte in ["valeron/corte_fogo", "vorana/piao"]:
+	camadas.aquecer_arte(["war", "mori"])
+	for arte in ["valeron/fenda", "mori/petalas"]:
 		if camadas._tex.get(arte) == null:
 			problemas.append("Quadro leve: a imagem '%s' fica para ser lida no meio da luta" % arte)
 	camadas.free()

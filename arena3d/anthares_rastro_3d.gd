@@ -1,5 +1,6 @@
 extends Node3D
-# MARCHA DO REI: o rastro de um Anthares. Uma faixa contínua de chão rachado em brasa e labaredas de tamanhos
+# O RASTRO QUE QUEIMA: Marcha do Rei do Anthares e, com outras cores, os dashes que deixam trilha
+# (arena3d/chao_vivo_3d.gd). Uma faixa contínua de chão rachado em brasa e labaredas de tamanhos
 # sorteados por cima dela, em duas chamadas de desenho. Só desenho: quem queima é herois/skills_anthares.gd.
 # Os pontos nascem de onde o corpo aparece nesta tela, então vale igual para quem hospeda e para o convidado.
 
@@ -20,6 +21,8 @@ var _pontos: Array = []      # {p, t, novo, quem}
 var _faixa: MeshInstance3D
 var _malha := ArrayMesh.new()
 var _chamas: MultiMesh
+var _no_chamas: MultiMeshInstance3D
+var baixa := 1.0             # altura das labaredas (1 = as do Anthares)
 var _sorte := RandomNumberGenerator.new()
 
 
@@ -50,7 +53,28 @@ func _init() -> void:
 	no.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	no.custom_aabb = AABB(Vector3(-200, -5, -200), Vector3(400, 20, 400))
 	add_child(no)
+	_no_chamas = no
 	visible = false
+
+
+static var _tintas := {}     # cor -> [material do chão, material das labaredas]
+
+## Troca o vermelho do Anthares pela cor do dono. Um par de materiais por cor, guardado para sempre.
+func pintar(cor: Color, nucleo: Color) -> void:
+	var chave := cor.to_html() + nucleo.to_html()
+	if not _tintas.has(chave):
+		var chao := _mat_chao.duplicate() as ShaderMaterial
+		chao.set_shader_parameter("cinza", Color(0.30, 0.20, 0.24).lerp(cor, 0.12) * 0.9)
+		chao.set_shader_parameter("brasa", cor)
+		chao.set_shader_parameter("nucleo", nucleo)
+		var chama := _mat_chama.duplicate() as ShaderMaterial
+		var funda := cor.srgb_to_linear()
+		chama.set_shader_parameter("borda", (Color(funda.r * funda.r, funda.g * funda.g, funda.b * funda.b) * 0.72).linear_to_srgb())
+		chama.set_shader_parameter("meio", cor)
+		chama.set_shader_parameter("nucleo", nucleo)
+		_tintas[chave] = [chao, chama]
+	_faixa.material_override = _tintas[chave][0]
+	_no_chamas.material_override = _tintas[chave][1]
 
 
 func limpar() -> void:
@@ -82,7 +106,7 @@ func _marcar(aqui: Vector3, agora: float) -> void:
 	for i in POR_PONTO:
 		var lado := _sorte.randf_range(-0.78, 0.78)
 		# as do meio são as altas; perto da beira só labareda baixa
-		var alto := lerpf(1.25, 0.55, absf(lado)) * _sorte.randf_range(0.65, 1.2)
+		var alto := lerpf(1.25, 0.55, absf(lado)) * _sorte.randf_range(0.65, 1.2) * baixa
 		chamas.append({"lado": lado, "alto": alto, "larg": alto * _sorte.randf_range(0.8, 1.1), "vai": _sorte.randf_range(-0.2, 0.2), "sorte": _sorte.randf(), "vida": _sorte.randf_range(0.72, 1.0)})
 	_pontos.append({"p": aqui, "t": agora, "novo": novo, "chamas": chamas})
 	if _pontos.size() > MAX_PONTOS:

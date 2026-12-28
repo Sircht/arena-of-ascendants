@@ -147,7 +147,6 @@ static func r_rain(g, m) -> void:
 	m.lmv = FB.num("r_andando_fator", 0.7)
 	g.set_sp(m, ["ult1", "ult2", "ult3", "ult4", "ult5", "ult6"], 0.7)
 	var t: Vector2 = g.cur(m, S.get("alcance", 420.0))
-	g.fx.atlas_skill("arc_r", t.x, t.y, m.f, m)  # atlas no centro da chuva, nao na Lyra
 	g.add_area({"o": m, "src": "r", "k": "c", "x": t.x, "y": t.y, "r": S.get("raio", 115.0), "delay": S.get("atraso", 0.6),
 		"dur": S.get("duracao", 3.0), "tick": S.get("tick", 0.5),
 		"dmg": S.get("dano", 85.0), "col": Color(0.55, 1.0, 0.45), "fx": "rain", "snd": "rain"})

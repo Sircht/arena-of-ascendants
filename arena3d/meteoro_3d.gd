@@ -122,6 +122,17 @@ func _mat_shader(codigo: String) -> ShaderMaterial:
 	return m
 
 
+const CHAO := preload("res://shaders/vfx_chao.gdshader")   # o mesmo chão rachado em brasa das skills
+
+
+func _mat_chao(tinta: Color) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = CHAO
+	m.set_shader_parameter("cor", tinta)
+	m.set_shader_parameter("nucleo", Color(1.0, 0.78, 0.40))
+	return m
+
+
 const SH_ROCHA := """
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
@@ -140,34 +151,19 @@ void fragment() {
 
 const SH_CHAMA := """
 shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
-uniform vec4 cor_base : source_color = vec4(1.0, 0.45, 0.08, 1.0);
-uniform vec4 cor_ponta : source_color = vec4(1.0, 0.15, 0.02, 1.0);
-varying float altura;
-void vertex() { altura = UV.y; }
-void fragment() {
-	float tremor = 0.8 + 0.35 * sin(TIME * 31.0 + altura * 14.0);
-	ALBEDO = mix(cor_base.rgb, cor_ponta.rgb, altura) * 1.35 * tremor;
-	ALPHA = pow(1.0 - altura, 1.6) * 0.45;
-}
-"""
-
-const SH_AVISO := """
-shader_type spatial;
 render_mode unshaded, blend_mix, depth_draw_never, cull_disabled;
-uniform vec4 cor : source_color = vec4(1.0, 0.23, 0.1, 1.0);
-uniform float progresso = 0.0;
-uniform float tempo = 0.0;
+#include "res://shaders/chama_viva.gdshaderinc"
+uniform vec4 cor_base : source_color = vec4(1.0, 0.45, 0.08, 1.0);
+uniform vec4 nucleo : source_color = vec4(1.0, 0.80, 0.42, 1.0);
+uniform float comprimento = 4.2;
+varying float alto;
+void vertex() { alto = VERTEX.y / comprimento + 0.5; }   // 0 na pedra, 1 na ponta de trás
 void fragment() {
-	vec2 c = UV * 2.0 - 1.0;
-	float r = length(c);
-	if (r > 1.0) discard;
-	float pisca = 0.65 + 0.35 * sin(tempo * (10.0 + progresso * 22.0));
-	float anel = smoothstep(0.06, 0.0, abs(r - 0.97));
-	float miolo = step(r, progresso) * 0.30;
-	float mira = smoothstep(0.05, 0.0, abs(r - 0.35)) * 0.7;
-	ALBEDO = cor.rgb * 1.6;
-	ALPHA = clamp(0.14 * pisca + miolo + anel * 0.9 + mira, 0.0, 1.0);
+	vec2 p = vec2(UV.x * 7.0, alto * -3.4 + TIME * 3.4);
+	float n = cv_ruido_volta(p, 7.0) * 0.6 + cv_ruido_volta(vec2(p.x * 2.0, p.y * 2.1 + 5.0), 14.0) * 0.4;
+	vec4 c = cv_tons(n * 1.25 + 0.42 - alto * 0.95, cor_base.rgb, nucleo.rgb);
+	ALBEDO = c.rgb;
+	ALPHA = c.a * 0.94;
 }
 """
 
@@ -180,20 +176,6 @@ void fragment() {
 	if (r > 1.0) discard;
 	ALBEDO = vec3(0.02, 0.01, 0.01);
 	ALPHA = forca * pow(1.0 - r, 1.4);
-}
-"""
-
-const SH_ONDA := """
-shader_type spatial;
-render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
-uniform vec4 cor : source_color = vec4(1.0, 0.5, 0.15, 1.0);
-uniform float progresso = 0.0;
-void fragment() {
-	float r = length(UV * 2.0 - 1.0);
-	if (r > 1.0) discard;
-	float anel = smoothstep(0.18, 0.0, abs(r - progresso));
-	ALBEDO = cor.rgb * 2.4;
-	ALPHA = anel * (1.0 - progresso);
 }
 """
 
@@ -271,8 +253,10 @@ func _criar_slot(i: int) -> Dictionary:
 	raiz.name = "Meteoro_%d" % i
 	raiz.visible = false
 	add_child(raiz)
-	var mat_aviso := _mat_shader(SH_AVISO)
-	mat_aviso.set_shader_parameter("cor", cor("aviso_cor", "#ff3b1a"))
+	var mat_aviso := _mat_chao(cor("aviso_cor", "#ff3b1a"))   # a área inteira já aparece; as rachaduras chegam na beira junto com a pedra
+	for campo in ["aviso", "abre", "sai"]:
+		mat_aviso.set_shader_parameter(campo, 1.0)
+	mat_aviso.set_shader_parameter("entra", 0.0)
 	var aviso := _disco(mat_aviso, 0.06)
 	aviso.name = "AvisoNoChao"
 	raiz.add_child(aviso)
@@ -304,7 +288,9 @@ func _criar_slot(i: int) -> Dictionary:
 	cone.cap_top = false
 	cone.cap_bottom = false   # tampa do cone virava quadrado branco aditivo
 	chama.mesh = cone
-	chama.material_override = _mat_shader(SH_CHAMA)
+	var mat_chama := _mat_shader(SH_CHAMA)
+	mat_chama.set_shader_parameter("comprimento", cone.height)
+	chama.material_override = mat_chama
 	chama.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	chama.extra_cull_margin = 12.0
 	corpo.add_child(chama)
@@ -332,7 +318,10 @@ func _criar_impacto(i: int) -> Dictionary:
 	raiz.name = "Impacto_%d" % i
 	raiz.visible = false
 	add_child(raiz)
-	var mat_onda := _mat_shader(SH_ONDA)
+	var mat_onda := _mat_chao(Color(1.0, 0.42, 0.12))
+	mat_onda.set_shader_parameter("abre", 0.10)
+	mat_onda.set_shader_parameter("sai", 0.6)
+	mat_onda.set_shader_parameter("entra", 0.0)
 	var onda := _disco(mat_onda, 0.12)
 	onda.name = "Onda"
 	raiz.add_child(onda)
@@ -375,7 +364,8 @@ func _impactar(pos: Vector3, raio_m: float) -> void:
 	imp["raio"] = raio_m
 	imp["raiz"].position = pos
 	imp["raiz"].visible = true
-	imp["onda"].scale = Vector3(raio_m * 1.7, 1, raio_m * 1.7)
+	imp["onda"].scale = Vector3(raio_m, 1, raio_m)
+	imp["mat_onda"].set_shader_parameter("raio_m", raio_m)
 	imp["cratera"].scale = Vector3(raio_m, 1, raio_m)
 	imp["explosao"].position.y = 0.4
 	imp["explosao"].restart()
@@ -420,8 +410,8 @@ func atualizar(sim, dt: float) -> void:
 		s["raiz"].visible = true
 		s["raiz"].position = chao
 		s["aviso"].scale = Vector3(raio_m, 1, raio_m)
-		s["mat_aviso"].set_shader_parameter("progresso", k)
-		s["mat_aviso"].set_shader_parameter("tempo", _t)
+		s["mat_aviso"].set_shader_parameter("idade", k)
+		s["mat_aviso"].set_shader_parameter("raio_m", raio_m)
 		var queda := k * k
 		var alt := num("altura_queda_m", 15.0) * (1.0 - queda)
 		var desvio := num("desvio_queda_m", 6.5) * (1.0 - queda)
@@ -455,7 +445,7 @@ func atualizar(sim, dt: float) -> void:
 			continue
 		imp["t"] = float(imp["t"]) + dt
 		var t: float = imp["t"]
-		imp["mat_onda"].set_shader_parameter("progresso", clampf(t / 0.55, 0.0, 1.0))
+		imp["mat_onda"].set_shader_parameter("idade", clampf(t / num("cratera_segundos", 4.0), 0.0, 1.0))
 		imp["mat_cratera"].set_shader_parameter("forca",
 			0.75 * clampf(1.0 - t / num("cratera_segundos", 4.0), 0.0, 1.0))
 		imp["luz"].light_energy = maxf(0.0, num("luz_energia", 2.2) * 3.0 * (1.0 - t / 0.4))
