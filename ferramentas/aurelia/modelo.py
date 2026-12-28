@@ -242,6 +242,8 @@ def montar():
     mt = ha + PEGA
     an = [(mt + v3(dx, -t, 0) * E, X * rx * E, Z * rz * E, 3.0) for t, rx, rz, dx in ((-.19, .080, .092, .0), (-.10, .100, .118, .026), (-.03, .088, .134, .072), (.05, .080, .138, .086), (.10, .062, .130, .074), (.128, .030, .110, .055))]
     add(loft("dorso_mao", an, n_seg=12, mats="couro", pesos=[{"forearm.R": .4, "hand.R": .6}] + [{"hand.R": 1}] * 5), True)
+    add(membro("punho_luva", fa, ha, [(.74, .046, .050), (.90, .047, .051), (1.03, .046, .050), (1.12, .040, .046)], n_seg=12, mats="couro",      # cano da luva: tapa o vão entre o braçal e a mão
+               pesos=[{"forearm.R": 1}, {"forearm.R": .85, "hand.R": .15}, {"forearm.R": .5, "hand.R": .5}, {"hand.R": 1}], tampa=(False, False)), True)
     for i in range(4):
         z = -.105 + .070 * i
         cur, ra = [], []
