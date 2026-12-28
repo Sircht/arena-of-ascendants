@@ -26,6 +26,15 @@
       "cor": "#7ee787"
     }
   },
+  "papeis": {
+    "todos": "res://assets/ui/simbolos/05_papeis/simbolo_todos.svg",
+    "Lutador": "res://assets/ui/simbolos/05_papeis/simbolo_lutador.svg",
+    "Atiradora": "res://assets/ui/simbolos/05_papeis/simbolo_atirador.svg",
+    "Controle": "res://assets/ui/simbolos/02_status/simbolo_atordoamento.svg",
+    "Assassino": "res://assets/ui/simbolos/05_papeis/simbolo_assassino.svg",
+    "Tanque": "res://assets/ui/simbolos/05_papeis/simbolo_tanque.svg",
+    "Suporte": "res://assets/ui/simbolos/05_papeis/simbolo_suporte.svg"
+  },
   "aion_ponteiro": {
     "b": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/basico_ponteiro.svg",
     "q": "res://assets/ui/simbolos/09_formas_de_heroi/ponteiro/q_corte_do_segundo.svg",
@@ -47,5 +56,5 @@
     "08_interface",
     "09_formas_de_heroi"
   ],
-  "fora_por_sem_lugar_ainda": "Status, mapa, papeis, elementos, raridade e interface da folha ficam registrados na pasta para quando cada tela pedir, sem criar elemento novo de interface nesta frente. Cadeado, check, estrela e robo seguem PNG porque nao tem equivalente na folha aprovada."
+  "fora_por_sem_lugar_ainda": "Status, mapa, elementos, raridade e interface da folha ficam registrados na pasta para quando cada tela pedir, sem criar elemento novo de interface nesta frente. Cadeado, check, estrela e robo seguem PNG porque nao tem equivalente na folha aprovada."
 }

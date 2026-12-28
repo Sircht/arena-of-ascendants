@@ -19,6 +19,7 @@ const ARQ_TEXTOS := "res://data/textos_selecao.json"
 const UI := preload("res://interface/ui.gd")
 const UIS := preload("res://interface/ui_select.gd")   # cortar_texto/linhas_texto do painel COMO JOGAR
 const SPL := preload("res://interface/splash.gd")      # padronização da arte (artes_destaque)
+const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
 const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
 const SK_ORDEM := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]]
 
@@ -81,12 +82,12 @@ func tempo_restante() -> float:
 # ---------------------------------------------------------------- busca e filtro da grade
 ## Funções que existem nos heróis da grade, na ordem em que aparecem (chips do filtro).
 func funcoes() -> Array:
-	var out: Array = []
-	for cls in grade():
-		var papel := str(g.BAL.get(cls, {}).get("papel", ""))
-		if papel != "" and not papel in out:
-			out.append(papel)
-	return out
+	return FF.funcoes(g.BAL, grade())
+
+
+## Heróis que estão na grade agora: quem não passa na busca e no filtro sai, e o resto se junta no começo.
+func na_grade() -> Array:
+	return grade().filter(carta_visivel)
 
 
 ## A carta aparece na grade com a busca e o filtro atuais? (nome, classe e função entram)
@@ -119,7 +120,7 @@ func escolher(cls: String) -> void:
 ## Carta "?" da grade: olha um herói livre qualquer (confirmar continua sendo decisão do jogador).
 func escolher_aleatorio() -> void:
 	var livres: Array = []
-	for cls in grade():
+	for cls in na_grade():
 		if jogavel(cls) and not cls in bloqueados() and cls != olhando:
 			livres.append(cls)
 	if not livres.is_empty():
@@ -136,7 +137,7 @@ func confirmar() -> void:
 
 
 func tecla(code: int) -> void:
-	var gr := grade()
+	var gr := na_grade()
 	match code:
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			confirmar()
@@ -152,10 +153,16 @@ func tecla(code: int) -> void:
 				d = -int(peca("grade").get("colunas", 4))
 			else:
 				d = int(peca("grade").get("colunas", 4))
+			if gr.size() <= absi(d):
+				d = signi(d)   # uma fileira só: cima e baixo andam de carta em carta
 			var i := gr.find(olhando)
+			if i < 0 and d < 0:
+				i = 0   # o herói do destaque está fora do filtro: para trás começa pela última carta
 			for n in gr.size():
 				i = posmod(i + d, gr.size())
-				if jogavel(gr[i]) and carta_visivel(gr[i]):
+				if gr[i] == olhando:
+					return   # deu a volta: escolher o mesmo de novo confirmaria o herói
+				if jogavel(gr[i]):
 					escolher(gr[i])
 					return
 		_:
@@ -390,20 +397,21 @@ func _centro() -> void:
 	if visivel("filtros"):
 		var d := peca("filtros")
 		var trad: Dictionary = T.get(idioma(), {}).get("funcoes", {})
+		var lado := Vector2(float(d.get("largura", 54)), float(d.get("altura", 44)))
 		var x := float(d.get("x", 356))
-		var opcoes: Array = [""] + funcoes()
-		for op in opcoes:
-			var rot: String = tx("todos") if op == "" else str(trad.get(op, str(op).to_upper()))
-			var f := fonte("negrito")
-			var fs := int(float(d.get("tamanho", 22)) * k)
-			var w := (f.get_string_size(rot, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x / k) + 36.0
-			var r := Rect2(base + Vector2(x, float(d.get("y", 236))) * k, Vector2(w, float(d.get("altura", 42))) * k)
-			alvos["filtro:" + str(op)] = r
-			var on: bool = filtro == op
-			draw_rect(r, Color(0.07, 0.23, 0.62, 0.95) if on else Color(0.016, 0.045, 0.14, 0.85))
-			draw_rect(r, cor("ciano") if on else Color(cor("ouro_forte"), 0.45), false, maxf(1.0, 1.6 * k))
-			texto(rot, r.get_center(), float(d.get("tamanho", 22)), cor("texto_claro") if on else cor("texto_suave"), "negrito", "centro")
-			x += w + float(d.get("espaco", 10))
+		var y := float(d.get("y", 236))
+		var nome := filtro
+		for op in [""] + funcoes():
+			var r := Rect2(base + Vector2(x, y) * k, lado * k)
+			var id := "filtro:" + str(op)
+			alvos[id] = r
+			if hover == id:
+				nome = op
+			FF.desenhar_botao(self, op, r, filtro == op, hover == id, maxf(1.0, 1.6 * k))
+			x += lado.x + float(d.get("espaco", 10))
+		# o nome da função fica à direita da fileira de símbolos
+		texto(tx("todos") if nome == "" else str(trad.get(nome, nome.to_upper())),
+			base + Vector2(x + 8.0, y + lado.y * 0.5) * k, float(d.get("tamanho", 23)), cor("texto_claro"), "negrito")
 	_grade()
 	_info_centro()
 	_pocoes()
@@ -419,10 +427,9 @@ func _grade() -> void:
 	var cols := int(d.get("colunas", 4))
 	var cw := float(d.get("largura_carta", 164))
 	var ch := float(d.get("altura_carta", 196))
-	var gr := grade()
-	var algum := false
+	var gr := na_grade()
 	# 9 heróis + carta aleatória fecha a grade 5 por 2 (colunas em data/selecao_layout.json)
-	for i in gr.size() + 1:
+	for i in (gr.size() + 1 if not gr.is_empty() else 0):
 		var aleatorio := i == gr.size()
 		var cls: String = "" if aleatorio else str(gr[i])
 		var r := Rect2(base + (Vector2(float(d.get("x", 356)), float(d.get("y", 296)))
@@ -431,27 +438,23 @@ func _grade() -> void:
 		var ok := aleatorio or jogavel(cls)
 		var travado := not aleatorio and cls in bl
 		var sel := not aleatorio and cls == olhando and ok
-		var vis := aleatorio or carta_visivel(cls)
-		if vis and ok:
-			algum = true
 		var hov := hover == ("aleatorio" if aleatorio else "heroi:" + cls)
-		if vis and ok and not confirmei():
+		if ok and not confirmei():
 			alvos["aleatorio" if aleatorio else "heroi:" + cls] = r
-		var alfa := 1.0 if vis else 0.16
 		if sel:
 			for n in 4:
 				draw_rect(r.grow((10.0 - n * 2.5) * k), Color(0.98, 0.8, 0.4, 0.05 + n * 0.03))
-		painel(r, cor("ouro") if sel else (cor("ciano") if hov and vis else Color(cor("ouro_forte"), 0.45 * alfa)))
+		painel(r, cor("ouro") if sel else (cor("ciano") if hov else Color(cor("ouro_forte"), 0.45)))
 		var arte_r := Rect2(r.position + Vector2(4, 4) * k, Vector2(cw - 8, ch - 52) * k)
 		if aleatorio:
-			draw_rect(arte_r, Color(0.05, 0.1, 0.3, alfa))
-			texto("?", arte_r.get_center(), 92.0, Color(cor("ciano"), alfa), "titulo", "centro")
+			draw_rect(arte_r, Color(0.05, 0.1, 0.3))
+			texto("?", arte_r.get_center(), 92.0, cor("ciano"), "titulo", "centro")
 		elif ok:
-			var mod := Color(0.32, 0.32, 0.38, alfa) if travado or (confirmei() and not sel) else Color(1.08, 1.08, 1.08, alfa) if hov else Color(1, 1, 1, alfa)
+			var mod := Color(0.32, 0.32, 0.38) if travado or (confirmei() and not sel) else Color(1.08, 1.08, 1.08) if hov else Color.WHITE
 			retrato_ret(cls, arte_r, mod, retratos)
 		else:
-			draw_rect(arte_r, Color(0.05, 0.08, 0.18, alfa))
-			texto("?", arte_r.get_center(), 84.0, Color(0.55, 0.6, 0.75, 0.8 * alfa), "titulo", "centro")
+			draw_rect(arte_r, Color(0.05, 0.08, 0.18))
+			texto("?", arte_r.get_center(), 84.0, Color(0.55, 0.6, 0.75, 0.8), "titulo", "centro")
 		if travado:
 			var tc := textura(str(d.get("cadeado", "")))
 			if tc != null:
@@ -460,7 +463,7 @@ func _grade() -> void:
 				draw_texture_rect(tc, Rect2(arte_r.get_center() - Vector2(w, h) * 0.5, Vector2(w, h)), false)
 		var nome: String = tx("aleatorio") if aleatorio else (nome_heroi(cls).to_upper() if ok else str(em_breve.get(cls, cls)).to_upper())
 		texto(nome, Vector2(r.get_center().x, r.end.y - 30.0 * k), float(d.get("tamanho_nome", 26)),
-			Color(cor("ouro") if sel else cor("texto_claro"), alfa), "negrito", "centro", true, cw - 12.0)
+			cor("ouro") if sel else cor("texto_claro"), "negrito", "centro", true, cw - 12.0)
 		var sub := ""
 		if travado:
 			sub = tx("bloqueado")
@@ -471,13 +474,13 @@ func _grade() -> void:
 			sub = str(T.get(idioma(), {}).get("funcoes", {}).get(papel, papel.to_upper()))
 		if sub != "":
 			texto(sub, Vector2(r.get_center().x, r.end.y - 9.0 * k), 17.0,
-				Color(cor("bloqueado") if travado else cor("texto_suave"), alfa), "negrito", "centro")
+				cor("bloqueado") if travado else cor("texto_suave"), "negrito", "centro")
 		if ok and not aleatorio:
 			var nb := Rect2(r.position + Vector2(6, 6) * k, Vector2(26, 26) * k)
-			draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85 * alfa))
-			draw_rect(nb, Color(cor("ouro_forte"), 0.6 * alfa), false, maxf(1.0, k))
-			texto(str(i + 1), nb.get_center(), 19.0, Color(cor("texto_claro"), alfa), "negrito", "centro")
-	if not algum:
+			draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85))
+			draw_rect(nb, Color(cor("ouro_forte"), 0.6), false, maxf(1.0, k))
+			texto(str(i + 1), nb.get_center(), 19.0, cor("texto_claro"), "negrito", "centro")
+	if gr.is_empty():
 		var d2 := peca("grade")
 		texto(tx("sem_resultado"), base + Vector2(float(d2.get("x", 356)) + 346, float(d2.get("y", 296)) + 200) * k,
 			26.0, cor("texto_suave"), "negrito", "centro")
