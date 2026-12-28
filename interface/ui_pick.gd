@@ -1,6 +1,6 @@
 extends RefCounted
 # Escolha de herói no Dojo (tecla H), no padrão visual do hub: nome e skills à esquerda, arte no centro,
-# fileira de retratos embaixo. A mesma tela escolhe o herói do simulador (terminal do Dojo, tecla F):
+# grade de retratos embaixo. A mesma tela escolhe o herói do simulador (terminal do Dojo, tecla F):
 # g.pick_alvo diz para quem é a escolha, "eu" ou "simulador".
 # Clique num retrato para ver; de novo, ENTER ou o botão para trocar. H ou ESC fecha.
 
@@ -10,17 +10,35 @@ const E := preload("res://interface/hub/estilo.gd")
 const C := preload("res://interface/hub/componentes.gd")
 const TX := preload("res://interface/hub/textos.gd")
 const DOJO := preload("res://nucleo/dojo.gd")
-const TILE := 66.0
+# Grade de retratos em duas fileiras, o tamanho encolhe conforme o elenco cresce,
+# para caber todos na largura da tela sem rolagem nem página.
+const TILE_MAX := 58.0
+const TILE_GAP := 6.0
+const GRADE_LARGURA := 880.0
+const GRADE_BASE := 526.0
+
+
+static func grade(g) -> Dictionary:
+	var n: int = maxi(1, g.ORDER.size())
+	var cols: int = mini(10, int(ceil(n / 2.0)))
+	var linhas: int = int(ceil(float(n) / float(cols)))
+	var tile: float = minf(TILE_MAX, (GRADE_LARGURA - float(cols - 1) * TILE_GAP) / float(cols))
+	return {"cols": cols, "linhas": linhas, "tile": tile}
 
 
 static func tile_rect(g, i: int) -> Rect2:
-	var n: int = g.ORDER.size()
-	var w := n * TILE + (n - 1) * 8.0
-	return Rect2(480.0 - w * 0.5 + i * (TILE + 8.0), 452.0, TILE, TILE)
+	var gr := grade(g)
+	var cols: int = gr["cols"]
+	var tile: float = gr["tile"]
+	var w := cols * tile + float(cols - 1) * TILE_GAP
+	var h := float(gr["linhas"]) * tile + float(int(gr["linhas"]) - 1) * TILE_GAP
+	var col := i % cols
+	var linha := i / cols
+	return Rect2(480.0 - w * 0.5 + col * (tile + TILE_GAP), GRADE_BASE - h + linha * (tile + TILE_GAP), tile, tile)
 
 
 static func confirm_rect() -> Rect2:
-	return Rect2(380, 532, 200, 40)
+	return Rect2(380, 534, 200, 38)
 
 
 ## Botões de skin do herói simulado, à direita.
@@ -88,8 +106,9 @@ static func key(g, code: int) -> void:
 			close(g)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
 			confirm(g)
-		KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT:
-			var d := -1 if code in [KEY_A, KEY_LEFT] else 1
+		KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT, KEY_W, KEY_UP, KEY_S, KEY_DOWN:
+			var cols: int = grade(g)["cols"]
+			var d := -1 if code in [KEY_A, KEY_LEFT] else (1 if code in [KEY_D, KEY_RIGHT] else (-cols if code in [KEY_W, KEY_UP] else cols))
 			var i: int = (g.ORDER.find(g.pick_sel) + d + g.ORDER.size()) % g.ORDER.size()
 			choose(g, g.ORDER[i])
 		_:
@@ -109,11 +128,11 @@ static func draw(g) -> void:
 	C.cortina(g, 0.86)
 	C.nobre(g, TX.t("config.dojo.sim_escolha" if sim else "config.dojo.escolha"), Vector2(0, 46), E.T_TITULO, E.OURO_CLARO, HORIZONTAL_ALIGNMENT_CENTER, 960.0)
 	# arte grande no centro
-	if not SPL.draw_rework(g, cls, 600.0 + (1.0 - ease) * 60.0, 436.0, 370.0, false, ease, 0.0, "", _arte_skin(g, cls)):
+	if not SPL.draw_rework(g, cls, 600.0 + (1.0 - ease) * 60.0, 404.0, 330.0, false, ease, 0.0, "", _arte_skin(g, cls)):
 		var t: Texture2D = g.get_tex(cls, "idle")
 		if t != null:
 			var sz: Vector2 = t.get_size() * (360.0 / g.sprite_ref(cls, "idle"))
-			g.draw_texture_rect(t, Rect2(600.0 - sz.x * 0.5, 436.0 - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
+			g.draw_texture_rect(t, Rect2(600.0 - sz.x * 0.5, 404.0 - sz.y, sz.x, sz.y), false, Color(1, 1, 1, ease))
 	# esquerda: nome, título e habilidades
 	var x := 40.0
 	C.nobre(g, str(d.get("heroi", cls)), Vector2(x, 128), E.T_NOME, E.MARFIM)
@@ -134,7 +153,7 @@ static func draw(g) -> void:
 			UI.icon(g, int(it[1]), caixa.get_center(), E.OURO)
 		C.texto(g, str(it[2]), Vector2(x + 50, caixa.get_center().y + 5), E.T_CORPO, E.OURO)
 		C.texto(g, str(sks.get(it[0], {}).get("nome", "")), Vector2(x + 96, caixa.get_center().y + 5), E.T_DESTAQUE, E.TEXTO, HORIZONTAL_ALIGNMENT_LEFT, 230.0)
-	# fileira de retratos: o atual tem a etiqueta, o escolhido tem a borda dourada
+	# grade de retratos: o atual tem a etiqueta, o escolhido tem a borda dourada
 	for i in range(g.ORDER.size()):
 		var c: String = g.ORDER[i]
 		var r := tile_rect(g, i)
