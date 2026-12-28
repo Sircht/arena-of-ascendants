@@ -501,7 +501,9 @@ func topo_cabeca_global(cam: Camera3D) -> Vector3:
 		t *= modelo.scale.y / _escala_base
 	t *= global_transform.basis.get_scale().y
 	fundo.y = 0.0
-	return global_position + Vector3.UP * t.y + fundo.normalized() * t.x
+	# respiro acima do topo medido, para a barra nunca encostar na cabeça (Tekton em 60 graus)
+	var respiro_topo := float(placa_cfg().get("respiro_topo_m", 0.12))
+	return global_position + Vector3.UP * (t.y + respiro_topo) + fundo.normalized() * t.x
 
 
 ## Eixo visual do tronco na pose já animada. Cabeça, peito e quadril mandam;
