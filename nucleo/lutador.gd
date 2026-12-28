@@ -154,6 +154,15 @@ var war_impeto_golpe := 0      # Valeron: id do básico que já consumiu o Ímpe
 var gravion_laminas: Array = []   # Gravion: lâminas cravadas e voltando, [x, y, ângulo, nasceu, some, saiu] em gtime (herois/skills_gravion.gd)
 var gravion_marca_ate := 0.0   # marcado pelo Retorno do Gravion: gtime em que a marca acaba
 var gravion_marca_de = null    # Gravion que marcou
+var anthares_nivel := 0        # Anthares: nível da Lâmina Acesa (herois/skills_anthares.gd)
+var anthares_ate := 0.0        # Anthares: gtime em que a lâmina apaga
+var anthares_marcha_ate := 0.0 # Anthares: gtime em que a Marcha do Rei acaba
+var duelo_com = null           # Duelo Real: contra quem ele está em outro plano. null = no plano de todo mundo
+var duelo_rei := false         # Duelo Real: foi ele que chamou
+var duelo_desde := 0.0         # Duelo Real: gtime em que começou
+var duelo_ate := 0.0           # Duelo Real: gtime em que a lança desce
+var duelo_x := 0.0             # Duelo Real: centro do anel
+var duelo_y := 0.0
 var lyra_cargas := 0           # Lyra: cargas da passiva Ressonância Astral (0 até ressonancia_max)
 var lyra_conjuro := 0          # Lyra: id da última conjuração disparada
 var lyra_conjuro_carga := 0    # Lyra: última conjuração que já deu carga
@@ -266,5 +275,10 @@ var peer := 0                  # partida em rede: id do PC que controla este lut
 
 
 ## Nome como aparece na tela, com a tag da guild: [AOA] Saint. pname continua sem a tag.
+## Está no mesmo plano que `o`? Quem está no Duelo Real do Anthares só alcança o rival, e só o rival o alcança.
+func no_plano(o) -> bool:
+	return duelo_com == o.duelo_com or duelo_com == o
+
+
 func nome_tela() -> String:
 	return GUILD.nome(guild_tag, pname)

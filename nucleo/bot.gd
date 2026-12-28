@@ -135,7 +135,7 @@ static func ponto_previsto(posicao: Vector2, velocidade: Vector2, tempo: float, 
 # caçam quem usa a coroa e evitam se amontoar todos no mesmo alvo.
 static func alvo(g, m):
 	m.ai_tg_t -= g.DT
-	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and not m.ai_tg.na_base and m.ai_tg.team != m.team and g.seen_by(m.team, m.ai_tg) and (g.crown == null or m.ai_tg == g.crown):
+	if m.ai_tg_t > 0.0 and g.alive(m.ai_tg) and not m.ai_tg.na_base and m.ai_tg.team != m.team and m.ai_tg.no_plano(m) and g.seen_by(m.team, m.ai_tg) and (g.crown == null or m.ai_tg == g.crown):
 		return m.ai_tg
 	m.ai_tg_t = 0.6 + randf() * 0.6
 	var best = null
@@ -525,6 +525,8 @@ static func pensar(g, m, f, dt: float) -> void:
 	var longe: bool = b.has("alcance") and not (c == "aion" and int(m.aion_forma) == 1)
 	var alc := float(b.get("alcance", 0.0))
 	var alcance_corpo := maxf(float(b.get("raio", 50.0)) + 32.0, alc if not longe else 0.0)
+	if c == "anthares":
+		alcance_corpo += g.SK[c].alcance_extra(g, m)   # lâmina acesa alcança mais longe
 	m.ai_nt -= dt
 	if m.ai_nt <= 0.0:
 		m.ai_nt = 0.3
@@ -540,6 +542,10 @@ static func pensar(g, m, f, dt: float) -> void:
 		var mira := ponto_previsto(fp, Vector2(f.vx, f.vy), adianta, cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
 		m.ax = mira.x
 		m.ay = mira.y
+		if c == "anthares" and not m.get_meta("an_preso", {}).is_empty() and m.hp > m.maxhp * 0.3:
+			# espetou: joga para trás de si, para o inimigo não ganhar distância. Quase caindo, joga para longe
+			m.ax = pos.x * 2.0 - fp.x
+			m.ay = pos.y * 2.0 - fp.y
 	else:
 		# não vê (moita, névoa, parede): não mira na posição real, senão o boneco vira para
 		# quem está escondido e entrega onde ele está. Olha para onde viu por último ou para onde anda.
@@ -939,6 +945,30 @@ static func _skills_gravion(g, m, f, d: float, u: Vector2, r: float, ult: bool, 
 		_dash_para(m, u)
 
 
+# Anthares: a Marcha é para chegar (ou sair) sem ser parado, a onda sai com linha livre, o Exílio joga o alvo para
+# trás dele, na direção dos aliados, e o duelo vai em quem ele consegue ganhar sozinho.
+static func _skills_anthares(g, m, f, d: float, u: Vector2, r: float, ult: bool, linha: bool, q: Dictionary, e: Dictionary, rr: Dictionary) -> void:
+	var vida: float = m.hp / maxf(1.0, m.maxhp)
+	var vida_f: float = f.hp / maxf(1.0, f.maxhp)
+	if ult and linha and d < float(rr.get("raio", 144.0)) * 0.85 and f.inv <= 0.0 and f.dash <= 0.0 and (vida > vida_f * 0.7 or vida_f < 0.45):
+		m.pr = true
+		_mirar(m, f, float(rr.get("atraso", 0.4)), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+		return
+	if float(m.cd.get("e", 0.0)) <= 0.0 and linha and d < float(e.get("alcance", 96.0)) * 0.9 and r < 0.4:
+		m.pe = true
+		_mirar(m, f, float(e.get("atraso", 0.2)), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+		return
+	if float(m.cd.get("q", 0.0)) <= 0.0 and linha and d < float(q.get("alcance", 192.0)) * 0.9 and r < 0.4:
+		m.pq = true
+		_mirar(m, f, float(q.get("atraso", 0.3)) + d / maxf(200.0, float(q.get("velocidade", 520.0))), cfg(g, m, "previsao"), Vector2(m.ai_nx, m.ai_ny))
+		return
+	if float(m.cd.get("s", 0.0)) <= 0.0:
+		if (d > 90.0 and d < 330.0 and r < 0.5 and vida > 0.3) or m.slow > 0.0:
+			_dash_para(m, u)
+		elif vida < 0.25 and d < 150.0:
+			_dash_para(m, -u)
+
+
 # Os alcances vêm do balance.json (g.sk), então mudar um número lá já muda o bot.
 # `uso` (dificuldade) multiplica as chances de Q/E/SHIFT.
 static func skills(g, m, f, d: float, u: Vector2) -> void:
@@ -1011,6 +1041,8 @@ static func skills(g, m, f, d: float, u: Vector2) -> void:
 		_skills_aurelia(g, m, f, d, u, r, ult, q, e, rr)
 	elif c == "gravion":
 		_skills_gravion(g, m, f, d, u, r, ult, linha, q, rr, s)
+	elif c == "anthares":
+		_skills_anthares(g, m, f, d, u, r, ult, linha, q, e, rr)
 	elif c == "brom":
 		if d < float(e.get("raio", 160.0)) * 0.9 and r < 0.3 and pronto.call("e"):
 			m.pe = true

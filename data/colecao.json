@@ -272,7 +272,8 @@
       "vorana": "res://assets/colecao/avatares/vorana.webp",
       "mori": "res://assets/colecao/avatares/mori.webp",
       "aurelia": "res://assets/colecao/avatares/aurelia.webp",
-      "gravion": "res://assets/colecao/avatares/gravion.webp"
+      "gravion": "res://assets/colecao/avatares/gravion.webp",
+      "anthares": "res://assets/colecao/avatares/anthares.webp"
     },
     "herois_sem_avatar": [],
     "exclusivos": [

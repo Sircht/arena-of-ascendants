@@ -547,7 +547,7 @@ static func _areas_temporais(g, m, dt: float) -> void:
 		if a.get("aion_bolha", false) and float(a["t"]) >= float(a["delay"]):
 			var S: Dictionary = g.sk(m, "e")
 			for t in g.P:
-				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y, g.corpo(t)):
+				if t == m or t.hp <= 0.0 or not t.no_plano(m) or not g.in_shape(a, t.x, t.y, g.corpo(t)):
 					continue
 				if t.team != m.team:
 					# pausa a recarga: devolve o tempo que o upd tirou
@@ -561,7 +561,7 @@ static func _areas_temporais(g, m, dt: float) -> void:
 			var S: Dictionary = g.sk(m, "r")
 			var tempos: Dictionary = meta(m, "aion_ult_tempos", {})
 			for t in g.P:
-				if t == m or t.hp <= 0.0 or not g.in_shape(a, t.x, t.y, g.corpo(t)):
+				if t == m or t.hp <= 0.0 or not t.no_plano(m) or not g.in_shape(a, t.x, t.y, g.corpo(t)):
 					continue
 				if t.team != m.team:
 					t.frz = maxf(t.frz, 0.15)   # tempo parado: renova enquanto estiver dentro

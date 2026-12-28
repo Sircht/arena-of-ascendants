@@ -27,7 +27,8 @@ const KNOWN := ["nome", "pose_dur", "aceleracao_s", "parada_s", "cura", "furia",
 	"petala", "petala_aliado", "petala_lanterna", "chama_recarga", "chama_escudo", "chama_duracao", "chama_corrida", "chama_cura_extra", "cura_aliado", "lentidao_forca", "recarga_quebra", "recarga_salvar", "alcance_elo", "alcance_quebra", "raio_mira", "divide_aliado", "divide_paga", "divide_lanterna", "vida_lanterna", "custo_salvar", "andar_no_jardim", "dano_abre", "cura_final", "recarga_puxar", "puxa_folga", "piso_vida", "puxa_velocidade", "puxa_escudo", "ult_por_protecao", "andar_guardando", "guarda_duracao", "alcance_aliado",
 	"invulneravel",
 	"estica", "acaba_sozinho", "cura_max", "cura_sozinho", "ult_por_cura", "acumulo_cheio", "dano_final_min",
-	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina", "voo_lamina", "velocidade_voo"]
+	"duracao_lamina", "limite", "alcance_curva", "impulso_curva", "raio_estouro", "dano_batida", "atordoa_batida", "max_por_alvo", "curva_graus", "raio_area", "suspende", "distancia_sem_lamina",
+	"segura", "arremesso", "anel", "anel_final", "dano_anel", "devolve_erro", "brasa_raio", "brasa_duracao", "brasa_tique", "voo_lamina", "velocidade_voo"]
 
 # números da dificuldade dos bots em balance.json -> "bots" (veja nucleo/bot.gd)
 const ZONA_KEYS := ["centro_m", "raio_inicial_m", "raio_inicial_fracao_diagonal", "duracao_total", "tempo_maximo_round", "fases", "aviso_antes", "pulso_fase_antes", "tolerancia_primeira_exposicao", "tick_dano", "bot_margem_m", "bot_antecipacao_segundos", "bot_decisao_segundos", "terreno_escurecer", "terreno_dessaturar", "terreno_tingir_violeta", "superficie_forca", "anel_glow", "overlay_cor", "anel_nucleo_m", "anel_faixa_m", "parede_altura_m", "parede_opacidade_media", "parede_opacidade_maxima", "bloom_intensidade", "anel_halo_m", "borda_relevo_m", "borda_relevo_forca", "faiscas_quantidade"]
@@ -161,6 +162,7 @@ func _process(_dt: float) -> bool:
 	problems.append_array(load("res://ferramentas/testes/teste_menu_esc.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_vorana.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_gravion.gd").rodar(sim))
+	problems.append_array(load("res://ferramentas/testes/teste_anthares.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mori.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_boreas.gd").rodar(sim))
 	problems.append_array(load("res://ferramentas/testes/teste_mapa_cache.gd").rodar(sim))
@@ -649,8 +651,8 @@ func check_pocao_buffs() -> void:
 	if not "p" in sim.net.CD_KEYS:
 		problems.append("Poção: 'p' não está em CD_KEYS (rede)")
 	problems.append_array(load("res://ferramentas/testes/teste_layout_lan.gd").rodar(sim))
-	if str(sim.net.VERSION) != "aoa-lan-29":
-		problems.append("Rede: VERSION deveria ser aoa-lan-29 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
+	if str(sim.net.VERSION) != "aoa-lan-30":
+		problems.append("Rede: VERSION deveria ser aoa-lan-30 (ALT + skill, Aurelia, passivas, Mori e skin da marca no snapshot)")
 	# cura: 35% da vida máx, cooldown 40 s
 	m.pocao_tipo = "cura"
 	m.hp = m.maxhp * 0.5

@@ -30,6 +30,13 @@
       "dash_impacto": 0.15,
       "dash_pouso_s": 0.06
     },
+    "anthares": {
+      "aceleracao_s": 0.08,
+      "parada_s": 0.06,
+      "dash_rastro_s": 0.2,
+      "dash_impacto": 0.3,
+      "dash_pouso_s": 0.08
+    },
     "mori": {
       "aceleracao_s": 0.13,
       "parada_s": 0.09,

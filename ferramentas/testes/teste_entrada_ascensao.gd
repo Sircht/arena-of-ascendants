@@ -1,9 +1,9 @@
 extends RefCounted
-## Trava: Ascensao solo contra bots entra na partida (elenco esperado, nao P vazio no loading), selecao com 13 herois incluindo Aion, rodada padrao de 120s.
+## Trava: Ascensao solo contra bots entra na partida (elenco esperado, nao P vazio no loading), selecao com 14 herois incluindo Aion, rodada padrao de 120s.
 static func rodar(sim) -> Array:
 	var erros: Array = []
-	if load("res://herois/herois.gd").LISTA.size() != 13:
-		erros.append("selecao deveria ter 13 herois, tem %d" % load("res://herois/herois.gd").LISTA.size())
+	if load("res://herois/herois.gd").LISTA.size() != 14:
+		erros.append("selecao deveria ter 14 herois, tem %d" % load("res://herois/herois.gd").LISTA.size())
 	if not load("res://herois/herois.gd").LISTA.has("aion"):
 		erros.append("Aion fora da selecao")
 	if int(sim.ccfg("segundos_por_rodada", 0)) != 120:

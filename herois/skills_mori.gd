@@ -69,7 +69,7 @@ static func _dentro(o, x: float, y: float, r: float) -> bool:
 
 
 static func aliados(g, m, com_ele := true) -> Array:
-	return g.P.filter(func(o): return o.team == m.team and o.hp > 0.0 and not g.DOJO.so_alvo(g, o) and (com_ele or o != m))
+	return g.P.filter(func(o): return o.team == m.team and o.hp > 0.0 and o.no_plano(m) and not g.DOJO.so_alvo(g, o) and (com_ele or o != m))
 
 
 # barra da ult: bloquear, dividir dano e curar aliado também enchem
@@ -251,7 +251,7 @@ static func _segurou(g, m, valor: float) -> void:
 ## Tiro inimigo que chega de frente no escudo erguido some (main.gd step_proj). Devolve true se segurou.
 static func barra_tiro(g, p: Dictionary, ox: float, oy: float) -> bool:
 	for m in g.P:
-		if not guardando(m) or m.team == p["o"].team:
+		if not guardando(m) or m.team == p["o"].team or not m.no_plano(p["o"]):
 			continue
 		if g.distancia_segmento(m.x, m.y, ox, oy, p["x"], p["y"]) >= p["r"] + g.corpo(m) + 10.0:
 			continue
@@ -319,7 +319,7 @@ static func ligados(g, m) -> Array:
 
 ## Sem olhar a vida de `o`: quem pergunta pode estar caindo agora.
 static func no_elo(g, m, o) -> bool:
-	if not elo_aceso(m) or o.team != m.team:
+	if not elo_aceso(m) or o.team != m.team or not o.no_plano(m):
 		return false
 	if tem_lanterna(m):
 		return o == m and _dentro(m, tempo(m, "ml_x"), tempo(m, "ml_y"), float(g.sk(m, "e").get("raio", 200.0)))
@@ -373,7 +373,7 @@ static func _passo_elo(g, m, dt: float) -> void:
 	for o in g.P:
 		if o == m or o.team != m.team or (bits & (1 << o.slot)) == 0:
 			continue
-		if o.hp <= 0.0 or not _dentro(o, m.x, m.y, float(S.get("alcance_quebra", 320.0))):
+		if o.hp <= 0.0 or not o.no_plano(m) or not _dentro(o, m.x, m.y, float(S.get("alcance_quebra", 320.0))):
 			bits &= ~(1 << o.slot)
 			g.fx.skill("mori/elo_quebra", o)
 		else:
@@ -500,7 +500,7 @@ static func _passo_vigilia(g, m, dt: float, travado: bool) -> void:
 
 
 static func na_vigilia(g, m, o) -> bool:
-	return _dentro(o, tempo(m, "mv_x"), tempo(m, "mv_y"), float(g.sk(m, "r").get("raio", 170.0)))
+	return o.no_plano(m) and _dentro(o, tempo(m, "mv_x"), tempo(m, "mv_y"), float(g.sk(m, "r").get("raio", 170.0)))
 
 
 static func _encerrar_vigilia(g, m, completa: bool) -> void:

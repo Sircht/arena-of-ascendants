@@ -1768,5 +1768,151 @@
     "angulo_max_graus": 16.0,
     "balanco_graus": 2.2,
     "fluidez_porcentagem": 100
+  },
+  "anthares": {
+    "_nota": "GLB gerado por ferramentas/anthares/gerar.py (malha, pintura, rig, clipes e panos simulados). O osso fogo é a lâmina de chama da passiva: apagada some, acesa cresce por nível (heroi_visual_3d.gd, _passo_lamina_acesa). marcha é a corrida pesada do Shift.",
+    "vel_ref": 120,
+    "modelo": "res://assets/anthares/3d/anthares.glb",
+    "altura_m": 2.4,
+    "altura_corpo_geo_m": 2.26,
+    "giro_graus": 0.0,
+    "virar_para": "movimento",
+    "terminar_golpe": true,
+    "golpe_exato": true,
+    "clipes": {
+      "idle": "idle",
+      "run": "run",
+      "walk": "run",
+      "dash": "marcha",
+      "parar": "freada",
+      "virar": "virada",
+      "stun": "stun",
+      "die": "die",
+      "hurt": "hurt",
+      "selecao": "selecao"
+    },
+    "golpes": {
+      "corte_1": {
+        "clipe": "corte_1",
+        "velocidade": 1.0,
+        "impacto": 0.18,
+        "loop": false
+      },
+      "corte_2": {
+        "clipe": "corte_2",
+        "velocidade": 1.0,
+        "impacto": 0.18,
+        "loop": false
+      },
+      "corte_3": {
+        "clipe": "corte_3",
+        "velocidade": 1.0,
+        "impacto": 0.28,
+        "loop": false
+      },
+      "q_mare": {
+        "clipe": "q_mare",
+        "velocidade": 1.0,
+        "impacto": 0.3,
+        "loop": false
+      },
+      "e_espeta": {
+        "clipe": "e_espeta",
+        "velocidade": 1.0,
+        "impacto": 0.2,
+        "loop": false
+      },
+      "e_joga": {
+        "clipe": "e_joga",
+        "velocidade": 1.0,
+        "impacto": 0.18,
+        "loop": false
+      },
+      "ult_duelo": {
+        "clipe": "ult_duelo",
+        "velocidade": 1.0,
+        "impacto": 0.5,
+        "loop": false
+      },
+      "ult_sentenca": {
+        "clipe": "ult_sentenca",
+        "velocidade": 1.0,
+        "impacto": 0.4,
+        "loop": false
+      },
+      "marcha": {
+        "clipe": "marcha",
+        "velocidade": 1.0,
+        "impacto": 0.0,
+        "loop": true
+      }
+    },
+    "impacto": {
+      "corte_1": 0.18,
+      "corte_2": 0.18,
+      "corte_3": 0.28,
+      "q_mare": 0.3,
+      "e_espeta": 0.2,
+      "e_joga": 0.18,
+      "ult_duelo": 0.5,
+      "ult_sentenca": 0.4,
+      "marcha": 0.0
+    },
+    "loop": [
+      "idle",
+      "run",
+      "marcha",
+      "stun",
+      "selecao"
+    ],
+    "locomocao": {
+      "_nota": "Peso de rei em armadura: passo firme, tronco quase reto (arena3d/peso_corpo.gd).",
+      "osso": "spine",
+      "inclina_graus": 8,
+      "por_aceleracao": 0.008,
+      "por_giro": 0.03,
+      "frequencia_hz": 2.0,
+      "amortecimento": 0.5,
+      "pes": [
+        "foot.R",
+        "foot.L"
+      ],
+      "pe_alto_m": 0.28,
+      "pe_baixo_m": 0.2
+    },
+    "pernas_vivas": {
+      "_nota": "As pernas andam por baixo dos cortes (arena3d/pernas_vivas.gd).",
+      "clipe": "run",
+      "vel_ref_m_s": 5.0,
+      "vel_min_m_s": 1.0,
+      "troca_s": 0.12,
+      "torcao_graus": 60,
+      "golpe_ate": 0.62,
+      "virada_graus_s": 260,
+      "raiz": "Root",
+      "quadril": "hips",
+      "tronco": "spine",
+      "ossos": [
+        "thigh.R",
+        "shin.R",
+        "foot.R",
+        "thigh.L",
+        "shin.L",
+        "foot.L"
+      ]
+    },
+    "luz": {
+      "_nota": "Carmim e ouro sob o sol da arena: exposição baixa segura o manto; fogo, gemas e tatuagem acendem.",
+      "exposicao": 0.72,
+      "levantar_escuro": 0.0,
+      "rim": 0.05,
+      "emissao_teto": 0.95
+    },
+    "kaykit": {
+      "die": "Death_A",
+      "hurt": "Hit_A"
+    },
+    "tecido_amplitude": 0.45,
+    "brilhos": []
   }
 }

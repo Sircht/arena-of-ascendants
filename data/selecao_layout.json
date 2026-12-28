@@ -46,7 +46,8 @@
       "vorana",
       "mori",
       "aurelia",
-      "gravion"
+      "gravion",
+      "anthares"
     ],
     "nomes_em_breve": {
       "aion": "Aion"
@@ -113,6 +114,11 @@
       505,
       180,
       270
+    ],
+    "anthares": [
+      300,
+      532,
+      250
     ]
   },
   "fundo": {
