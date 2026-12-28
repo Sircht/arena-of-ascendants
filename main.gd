@@ -5585,7 +5585,8 @@ func ult_cinematic(m: Fighter) -> void:
 	if not near_player(m):
 		return
 	fx.slow(0.32, 0.2)
-	fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
+	if m.cls != "anthares":   # a ult dele já troca a tela inteira: mais um zoom antes disso enjoa
+		fx.punch_zoom(1.15, Vector2(m.x, m.y - 20.0), 0.35)
 	fx.screen(Color(0.02, 0.02, 0.06), 0.45)
 
 

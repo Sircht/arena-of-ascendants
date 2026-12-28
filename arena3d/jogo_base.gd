@@ -1336,6 +1336,13 @@ static func escala_heroi() -> float:
 	return _cam_num("escala_heroi", ESCALA_HEROI)
 
 
+func _zoom_vista(observador: bool) -> float:
+	if sim.adm_zoom_livre or observador:
+		return sim.view_zoom / ZOOM_PADRAO
+	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
+	return clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
+
+
 func _atualizar_camera(dt: float) -> void:
 	_trocar_plano()
 	var alvo := Vector3.ZERO
@@ -1360,16 +1367,14 @@ func _atualizar_camera(dt: float) -> void:
 	var no_duelo := {}
 	if not _duelo.is_empty() and not observador:
 		var tela := cam.get_viewport().get_visible_rect().size
-		no_duelo = ARENA_DUELO.camera(_mundo(_duelo["x"], _duelo["y"]), _duelo["anel"], tela.x / tela.y)
+		no_duelo = ARENA_DUELO.camera(_mundo(_duelo["x"], _duelo["y"]), largura_vista() / _zoom_vista(false), tela.x / tela.y)
 		alvo = no_duelo["alvo"]
 	cam_alvo = alvo if not no_duelo.is_empty() or _voltou_do_duelo else cam_alvo.lerp(alvo, minf(1.0, dt * (12.0 if observador else 5.0)))
 	_voltou_do_duelo = false
 	sim.view_zoom = lerpf(sim.view_zoom, sim.view_zoom_target, minf(1.0, dt * 10.0))
 	# a rodinha do jogo vai de 0,55 a 1,3; aqui ela só ajusta mais ou menos 10 por cento.
 	# Zoom destravado do painel ADM passa bem além, até ver o mapa inteiro.
-	var faixa := _cam_num("zoom_faixa", ZOOM_FAIXA)
-	var zoom_vista: float = sim.view_zoom / ZOOM_PADRAO if (sim.adm_zoom_livre or observador) \
-		else clampf(sim.view_zoom / ZOOM_PADRAO, 1.0 - faixa, 1.0 + faixa)
+	var zoom_vista := _zoom_vista(observador)
 	cam.keep_aspect = Camera3D.KEEP_WIDTH
 	var largura := largura_vista() / (zoom * zoom_vista)
 	var pr := deg_to_rad(inclinacao_atual())
