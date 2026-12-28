@@ -1,3 +1,7 @@
+## Próxima versão: mão da maça da Aurelia
+- A mão que segura a maça dobrava quase em ângulo reto e deixava um vão até o braçal. Agora ela para com a maça mais para o lado, o pulso fica natural em todas as animações e a luva entra no braçal.
+- Onde mexer: `PULSO_MAX` em `ferramentas/aurelia/poses.py`, a guarda em `BASE` de `animacao.py`, a luva em `modelo.py`.
+
 ## Próxima versão: ramo de lírios no Elo do Mori
 - O Elo da Lanterna do Mori virou um ramo de lírios brancos. Antes usava o mesmo cordão trançado da ult da Aurelia e os dois se confundiam. A Aurelia fica com o cordão de luz.
 - Onde mexer: `shaders/mori_elo.gdshader` (tamanho e distância das flores).

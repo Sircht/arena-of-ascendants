@@ -12,7 +12,7 @@ _s.loader.exec_module(_m)
 FPS, olhar, assar, facilita = _m.FPS, _m.olhar, _m.assar, _m.facilita
 # guarda: maça baixa ao lado, escudo na frente do outro ombro, peito aberto
 BASE = dict(hx=0, hy=-.035, hz=0, hp=2, hw=14, hr=0, sp=1, sw=-4, sr=0, cp=2, cw=-4, cr=0, kp=-6, kw=-5, kr=0, gy=0, om=0, enterra=0, asa=0, asa2=0, varre=4,
-            rx=.44, ry=1.03, rz=.10, raz=48, rel=-34, rr=0, rc=.75, rsolta=0, lx=-.36, ly=1.10, lz=.28, laz=-34, lel=2, lr=0, lc=.8, lsolta=0,
+            rx=.38, ry=1.00, rz=.08, raz=62, rel=-14, rr=0, rc=.75, rsolta=0, lx=-.36, ly=1.10, lz=.28, laz=-34, lel=2, lr=0, lc=.8, lsolta=0,
             dx=.035, dy=0, dz=-.09, dw=26, dp=0, ex=-.03, ey=0, ez=.11, ew=-10, ep=0)
 CORRE = dict(BASE, hy=-.060, hp=11, hw=0, sp=5, sw=0, cp=5, cw=0, kp=-19, kw=0, asa=-6, varre=16,
              rx=.44, ry=1.06, rz=-.10, raz=138, rel=-28, rc=.7, lx=-.35, ly=1.13, lz=.27, laz=-30, lel=4, lr=6)
