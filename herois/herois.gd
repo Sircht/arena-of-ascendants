@@ -10,11 +10,11 @@ extends RefCounted
 #   - a pasta dos desenhos assets/<classe>/
 
 # ordem dos heróis nas telas (o main.gd segue a ordem do balance.json quando ele carrega)
-const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori"]
+const LISTA := ["war", "arc", "mag", "dk", "brom", "ves", "aion", "atlas", "daiken", "vorana", "mori", "aurelia"]
 
 # heróis em teste: jogáveis, mas fora de LISTA. Só a conta de administrador vê, e só fora da rede
 # (main.gd ORDER). Bot nunca escolhe um deles e a partida não conta no perfil. Aprovou? Passa para LISTA.
-const EM_TESTE := ["aurelia"]
+const EM_TESTE := []
 
 # arquivo com as skills de cada herói (precisa ter act(g, m) e shift(g, m, a))
 const SKILLS := {
