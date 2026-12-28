@@ -21,7 +21,8 @@ const UIS := preload("res://interface/ui_select.gd")   # cortar_texto/linhas_tex
 const SPL := preload("res://interface/splash.gd")      # padronização da arte (artes_destaque)
 const FF := preload("res://interface/filtro_funcao.gd")   # botões de símbolo do filtro
 const SP := preload("res://interface/seletor_pocao.gd")   # placas de poção
-const SK_ORDEM := [["b", 0, "M1"], ["q", 1, "Q"], ["e", 2, "E"], ["s", 4, "SHIFT"], ["r", 3, "R"]]
+const SALA := preload("res://rede/sala_personalizada.gd")
+const SK_ORDEM := [["b", 0], ["q", 1], ["e", 2], ["s", 4], ["r", 3]]   # a tecla vem de UI.key_name (Configurações)
 
 var olhando := ""          # herói que ESTE jogador está vendo no destaque (segue o anfitrião)
 var anim := 0.0            # tempo desde a última troca de herói no destaque (entrada deslizando)
@@ -29,6 +30,9 @@ var t := 0.0
 var busca := ""            # texto da busca na grade (só visual, desta tela)
 var busca_ativa := false   # clicou na caixa de busca: o teclado digita nela
 var filtro := ""           # função filtrada na grade ("" = todas)
+var rolagem := 0           # primeira fileira visível da grade
+var arrastando := false    # segurando a barra de rolagem da grade
+var arrasto_y := 0.0       # onde o mouse pegou dentro da barra
 var skill_vista := 3       # habilidade com a descrição aberta (começa na ultimate)
 
 
@@ -90,6 +94,85 @@ func na_grade() -> Array:
 	return grade().filter(carta_visivel)
 
 
+# ---------------------------------------------------------------- rolagem da grade
+# Só "linhas_visiveis" fileiras aparecem (data/selecao_layout.json -> grade); o resto rola com a
+# rodinha, a barra à direita ou a escolha de um herói. Assim a grade nunca entra no COMO JOGAR.
+func linhas_visiveis() -> int:
+	return maxi(1, int(peca("grade").get("linhas_visiveis", 2)))
+
+
+func rolagem_max() -> int:
+	var cols := maxi(1, int(peca("grade").get("colunas", 4)))
+	return maxi(0, ceili(float(na_grade().size() + 1) / cols) - linhas_visiveis())
+
+
+func rolar(d: int) -> void:
+	var nova := clampi(rolagem + d, 0, rolagem_max())
+	if nova != rolagem:
+		rolagem = nova
+		g.sfx.play("click", -8.0, 1.2)
+
+
+## Rola o mínimo para o herói do destaque aparecer.
+func mostrar_olhando() -> void:
+	var i := na_grade().find(olhando)
+	if i >= 0:
+		var linha := i / maxi(1, int(peca("grade").get("colunas", 4)))
+		rolagem = clampi(rolagem, linha - linhas_visiveis() + 1, linha)
+	rolagem = clampi(rolagem, 0, rolagem_max())
+
+
+## Busca ou filtro mudou: a grade volta para o começo.
+func lista_mudou() -> void:
+	rolagem = 0
+	mostrar_olhando()
+
+
+func carta_rect(i: int) -> Rect2:
+	var d := peca("grade")
+	var cols := maxi(1, int(d.get("colunas", 4)))
+	var tam := Vector2(float(d.get("largura_carta", 164)), float(d.get("altura_carta", 196)))
+	var passo := tam + Vector2(float(d.get("espaco_x", 12)), float(d.get("espaco_y", 14)))
+	return Rect2(base + (Vector2(float(d.get("x", 356)), float(d.get("y", 296))) + passo * Vector2(i % cols, i / cols - rolagem)) * k, tam * k)
+
+
+func carta_na_area(i: int) -> bool:
+	var linha := i / maxi(1, int(peca("grade").get("colunas", 4)))
+	return linha >= rolagem and linha < rolagem + linhas_visiveis()
+
+
+func barra_rect() -> Rect2:
+	var n := maxi(1, int(peca("grade").get("colunas", 4)))
+	var topo := carta_rect(rolagem * n)
+	var fim := carta_rect((rolagem + linhas_visiveis()) * n - 1).end
+	return Rect2(fim.x + 5.0 * k, topo.position.y, 8.0 * k, fim.y - topo.position.y)
+
+
+func polegar_rect() -> Rect2:
+	var r := barra_rect()
+	var mx := rolagem_max()
+	var h := r.size.y * linhas_visiveis() / float(linhas_visiveis() + mx)
+	return Rect2(r.position.x, r.position.y + ((r.size.y - h) * rolagem / mx if mx > 0 else 0.0), r.size.x, h)
+
+
+func arrastar(y: float) -> void:
+	var r := barra_rect()
+	var viagem := r.size.y - polegar_rect().size.y
+	if viagem > 0.0:
+		rolagem = clampi(roundi((y - arrasto_y - r.position.y) / viagem * rolagem_max()), 0, rolagem_max())
+
+
+func clicar_barra(p: Vector2) -> void:
+	var pol := polegar_rect()
+	if p.y < pol.position.y:
+		rolar(-1)
+	elif p.y > pol.end.y:
+		rolar(1)
+	else:
+		arrastando = true
+		arrasto_y = p.y - pol.position.y
+
+
 ## A carta aparece na grade com a busca e o filtro atuais? (nome, classe e função entram)
 func carta_visivel(cls: String) -> bool:
 	var bd: Dictionary = g.BAL.get(cls, {}) if g != null else {}
@@ -113,6 +196,7 @@ func escolher(cls: String) -> void:
 		return
 	olhando = cls
 	anim = 0.0
+	mostrar_olhando()
 	g.sfx.play("select", -4.0, 1.0 + grade().find(cls) * 0.04)
 	g.net.sel_olhar(cls)
 
@@ -183,12 +267,17 @@ func _process(delta: float) -> void:
 		if c != "":
 			olhando = c
 			anim = 0.0
+			mostrar_olhando()
 	queue_redraw()
 
 
 func _gui_input(ev: InputEvent) -> void:
 	var mm := ev as InputEventMouseMotion
-	if mm != null:
+	if mm != null and arrastando:
+		arrastando = bool(mm.button_mask & MOUSE_BUTTON_MASK_LEFT)
+		if arrastando:
+			arrastar(mm.position.y)
+	elif mm != null:
 		var h := alvo_em(mm.position)
 		if h != hover:
 			hover = h
@@ -198,6 +287,12 @@ func _gui_input(ev: InputEvent) -> void:
 				g.sfx.play("hover", -12.0)
 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if h != "" else Control.CURSOR_ARROW
 	var mb := ev as InputEventMouseButton
+	if mb != null and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+		arrastando = false
+	if mb != null and mb.pressed and mb.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		if carta_rect(rolagem * int(peca("grade").get("colunas", 4))).merge(barra_rect()).has_point(mb.position):
+			rolar(1 if mb.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+			accept_event()
 	if mb != null and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		var id := alvo_em(mb.position)
 		busca_ativa = id == "busca"
@@ -205,11 +300,14 @@ func _gui_input(ev: InputEvent) -> void:
 			confirmar()
 		elif id == "aleatorio":
 			escolher_aleatorio()
+		elif id == "barra":
+			clicar_barra(mb.position)
 		elif id.begins_with("heroi:"):
 			escolher(id.trim_prefix("heroi:"))
 		elif id.begins_with("filtro:"):
 			var f := id.trim_prefix("filtro:")
 			filtro = "" if f == filtro else f
+			lista_mudou()
 			g.sfx.play("click", -6.0)
 		elif id.begins_with("pocao:"):
 			SP.escolher(g, id.trim_prefix("pocao:"))   # vale até a seleção fechar, mesmo com o herói confirmado
@@ -235,6 +333,7 @@ func _unhandled_key_input(ev: InputEvent) -> void:
 			confirmar()
 		elif ke.unicode >= 32 and busca.length() < 24:
 			busca += char(ke.unicode)
+		lista_mudou()
 		get_viewport().set_input_as_handled()
 		return
 	tecla(ke.keycode)
@@ -262,10 +361,19 @@ func painel(r: Rect2, borda := Color(0.91, 0.75, 0.42, 0.55)) -> void:
 	draw_rect(r.grow(-3.0 * k), Color(0.3, 0.89, 1.0, 0.14), false, maxf(1.0, k))
 
 
+## Modo da sala e o formato pelas cores ocupadas, ex.: DISPUTA DAS RUNAS 5x5.
+func nome_modo() -> String:
+	if g.net.sala_cfg.is_empty():
+		return tx("modo_" + str(g.net.lobby_mode))
+	var modo := IDIOMA.t(SALA.rotulo_modo({"modo": g.net.sala_cfg.get("modo", "")}))
+	var formato := SALA.formato_texto(g.net.sala_vagas) if not g.net.sala_vagas.is_empty() else ""
+	return modo if formato in ["", "sem jogadores"] else modo + " " + formato
+
+
 func _topo() -> void:
 	peca_png("barra_topo")
 	texto_peca("titulo_jogo", tx("titulo_jogo"))
-	texto_peca("texto_modo", tx("modo_" + str(g.net.lobby_mode)))
+	texto_peca("texto_modo", nome_modo())
 	texto_peca("titulo_tela", tx("titulo_tela"))
 	# timer grande no centro, piscando no fim, com a barra do tempo que resta
 	var s := tempo_restante()
@@ -424,17 +532,16 @@ func _grade() -> void:
 	var retratos: Dictionary = L.get("retratos", {})
 	var em_breve: Dictionary = L.get("herois_grade", {}).get("nomes_em_breve", {})
 	var bl := bloqueados()
-	var cols := int(d.get("colunas", 4))
 	var cw := float(d.get("largura_carta", 164))
 	var ch := float(d.get("altura_carta", 196))
 	var gr := na_grade()
-	# 9 heróis + carta aleatória fecha a grade 5 por 2 (colunas em data/selecao_layout.json)
+	rolagem = clampi(rolagem, 0, rolagem_max())
 	for i in (gr.size() + 1 if not gr.is_empty() else 0):
+		if not carta_na_area(i):
+			continue   # fileira fora da área: não desenha nem recebe clique
 		var aleatorio := i == gr.size()
 		var cls: String = "" if aleatorio else str(gr[i])
-		var r := Rect2(base + (Vector2(float(d.get("x", 356)), float(d.get("y", 296)))
-			+ Vector2((cw + float(d.get("espaco_x", 12))) * (i % cols), (ch + float(d.get("espaco_y", 14))) * (i / cols))) * k,
-			Vector2(cw, ch) * k)
+		var r := carta_rect(i)
 		var ok := aleatorio or jogavel(cls)
 		var travado := not aleatorio and cls in bl
 		var sel := not aleatorio and cls == olhando and ok
@@ -480,6 +587,12 @@ func _grade() -> void:
 			draw_rect(nb, Color(0.02, 0.05, 0.16, 0.85))
 			draw_rect(nb, Color(cor("ouro_forte"), 0.6), false, maxf(1.0, k))
 			texto(str(i + 1), nb.get_center(), 19.0, cor("texto_claro"), "negrito", "centro")
+	if rolagem_max() > 0:
+		var br := barra_rect()
+		alvos["barra"] = br.grow_individual(4.0 * k, 0, 8.0 * k, 0)
+		draw_rect(br, Color(0.02, 0.05, 0.16, 0.85))
+		draw_rect(br, Color(cor("ouro_forte"), 0.35), false, maxf(1.0, k))
+		draw_rect(polegar_rect(), cor("ouro") if arrastando or hover == "barra" else cor("ouro_forte"))
 	if gr.is_empty():
 		var d2 := peca("grade")
 		texto(tx("sem_resultado"), base + Vector2(float(d2.get("x", 356)) + 346, float(d2.get("y", 296)) + 200) * k,
@@ -519,7 +632,7 @@ func _info_centro() -> void:
 	var nome_sk := str(sk.get("nome", ""))
 	var skill_tam := float(d.get("skill_tamanho", 24))
 	y += float(d.get("espaco_antes_skill", 16)) * k + f.get_height(maxi(6, int(skill_tam * k))) * 0.85
-	texto("%s · %s" % [str(it[2]), (IDIOMA.t(nome_sk) if en else nome_sk).to_upper()],
+	texto("%s · %s" % [UI.key_name(g, int(it[1])), (IDIOMA.t(nome_sk) if en else nome_sk).to_upper()],
 		Vector2(x, y), skill_tam, cor("ciano"), "negrito")
 	var dd := peca("descricao_habilidade")
 	var f2 := fonte(str(dd.get("fonte", "texto")))
@@ -617,7 +730,7 @@ func _destaque() -> void:
 				draw_texture_rect(tm, Rect2(c - Vector2.ONE * raio * 1.12, Vector2.ONE * raio * 2.24), false,
 					Color(1.15, 1.15, 1.15) if vista else Color.WHITE)
 			var nome_sk := str(sks.get(it[0], {}).get("nome", ""))
-			var tecla_txt: String = tx("ultimate") if it[0] == "r" else str(it[2])
+			var tecla_txt: String = tx("ultimate") if it[0] == "r" else UI.key_name(g, int(it[1]))
 			texto(tecla_txt, c + Vector2(0, -raio - 10.0 * k), float(hd.get("tamanho_tecla", 15)), cor("ouro_forte"), "negrito", "centro")
 			# nome da habilidade em até duas linhas centradas: numa linha só os nomes
 			# vizinhos encostavam e liam sobrepostos (print do Aion em 15/12/2026)
